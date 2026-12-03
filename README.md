@@ -1,0 +1,13 @@
+# Monotile Maker
+
+A browser tool for sculpting tiles that cover the plane with no gaps or overlaps.
+
+It is a single file, `index.html`, with no build step and no dependencies. Open it in a browser to use it.
+
+## Features
+
+- Push, grow and carve a pixel tile
+- Slide, half-turn, quarter-turn and mirrored (glide) repeats, with one or two tile species
+- Smooth edges, drawing inside tiles and a Metamorphosis view
+- Fit a silhouette, breed mutations, replay your edits and solve puzzles
+- Export SVG, PNG and STL (zipped), and save or reopen projects

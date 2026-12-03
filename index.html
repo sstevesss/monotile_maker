@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monotile Sculptor</title>
+<style>
+:root{--bg:#f4f2ee;--panel:#fff;--ink:#22252b;--line:#d5d1c8;--on:#2e5eaa}
+@media (prefers-color-scheme:dark){:root{--bg:#17191d;--panel:#22252b;--ink:#eceae4;--line:#3a3e47;--on:#5b8fe0}}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;display:flex}
+</style>
+</head>
+<body>
+<style>
+#side{width:290px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#main{flex:1;position:relative;min-width:0;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+button,select,input[type=number]{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}button:disabled,input:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--on);border-color:var(--on);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#top{padding:8px;border-bottom:1px solid var(--line)}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;border:0;border-radius:0;padding:8px 0;font-size:13px}
+.page{padding:10px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:11px}
+.page[hidden]{display:none}
+h3{margin:6px 0 -4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.65}
+.sl{display:grid;grid-template-columns:1fr 70px;gap:2px 8px;align-items:center}
+.sl span{grid-column:1/3}.sl input{width:100%;box-sizing:border-box;min-width:0}
+p{margin:0;font-size:12.5px;line-height:1.4;opacity:.75}
+.sw{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid var(--line)}
+.sw[aria-pressed=true]{outline:3px solid var(--on);outline-offset:1px}
+#status{position:absolute;left:10px;bottom:10px;right:10px;pointer-events:none}
+#status span{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px}
+#breed{position:absolute;inset:0;background:var(--bg);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center}
+#breed[hidden]{display:none}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,640px)}
+#grid button{padding:0;aspect-ratio:1;overflow:hidden}#grid canvas{width:100%;height:100%;display:block}
+@media (max-width:700px){body{flex-direction:column-reverse}#side{width:100%;height:46%;border-right:0;border-top:1px solid var(--line)}}
+</style>
+<aside id="side">
+  <div id="top" class="row">
+    <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Shift+Z">Redo</button>
+    <button id="view">Reset view</button><button id="reset">New tile</button>
+  </div>
+  <div id="tabs" role="tablist"></div>
+
+  <section class="page" data-name="Shape">
+    <div class="row" id="tools">
+      <button data-tool="push">Push (1)</button><button data-tool="add">Grow (2)</button><button data-tool="remove">Carve (3)</button>
+    </div>
+    <p id="toolHint"></p>
+    <div data-slider="brush|Brush size|1|12|1|6"></div>
+    <label class="row"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
+    <h3>How copies repeat</h3>
+    <select id="sym">
+      <option value="p1">Slide only</option>
+      <option value="p2">Slide + half turns</option>
+      <option value="p4">Quarter turns</option>
+      <option value="pg">Mirrored rows (glide)</option>
+      <option value="pgg">Mirrors + half turns</option>
+    </select>
+    <label class="row">Tile species <select id="species"><option value="1">One</option><option value="2">Two</option></select></label>
+    <p>Changing either of these starts a new tile (Undo brings the old one back).</p>
+    <div data-slider="angle|Corner angle (slide and half-turn modes)|15|90|0.01|90"></div>
+    <label class="row">Pixel detail <select id="detail"><option>16</option><option selected>32</option><option>64</option></select></label>
+    <button id="round">Roundest shape</button>
+  </section>
+
+  <section class="page" data-name="Draw">
+    <p>Draw inside any tile. Every copy gets the same marks, turned or mirrored to match.</p>
+    <div class="row" id="swatches"></div>
+    <div data-slider="pen|Pen width|0.3|6|0.1|1.2"></div>
+    <div class="row"><button id="erase" aria-pressed="false">Eraser</button><button id="clear">Clear drawing</button></div>
+  </section>
+
+  <section class="page" data-name="Explore">
+    <h3>Fit my silhouette</h3>
+    <p>Get the closest tile to a shape of your own.</p>
+    <div class="row"><button id="lasso" aria-pressed="false">Draw outline</button><button id="upload">Upload image</button><input id="img" type="file" accept="image/*" hidden></div>
+    <p>Images work best as one solid shape on a plain or transparent background.</p>
+    <h3>Breed shapes</h3>
+    <button id="breedBtn">Show 8 mutations</button>
+    <div data-slider="wild|Mutation strength|1|10|1|4"></div>
+    <h3>Replay</h3>
+    <button id="replay">Play my editing history</button>
+    <h3>Puzzle</h3>
+    <div class="row"><button id="puzzle">New puzzle</button><button id="quit" disabled>End puzzle</button></div>
+    <p>Match the dashed target using as few Push drags as you can.</p>
+  </section>
+
+  <section class="page" data-name="View">
+    <div data-slider="smooth|Smooth edges|0|40|1|0"></div>
+    <div data-slider="rot|Rotate view (degrees)|-180|180|0.01|0"></div>
+    <div data-slider="zoom|Zoom|10|90|0.01|32"></div>
+    <label class="row"><input id="lines" type="checkbox" checked> Tile outlines</label>
+    <label class="row"><input id="morph" type="checkbox"> Metamorphosis</label>
+    <p>Edges start straight on the left and turn into your shape towards the right. Neighbours still fit exactly.</p>
+  </section>
+
+  <section class="page" data-name="Export">
+    <div data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
+    <h3>Flat</h3>
+    <div class="row"><button id="svg">SVG outline</button><button id="png">Tile PNG</button><button id="pattern">Pattern PNG</button></div>
+    <h3>3D print (STL in a zip)</h3>
+    <div data-slider="depth|Height (mm)|1|40|0.5|8"></div>
+    <div class="row"><button id="stl">Solid tile</button><button id="cutter">Cutter</button></div>
+    <p>Exports use your current smoothing and view rotation. Check a cutter in your slicer before printing.</p>
+    <h3>Project</h3>
+    <div class="row"><button id="save">Save</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden></div>
+  </section>
+</aside>
+<main id="main">
+  <canvas id="c" aria-label="Tiling editor"></canvas>
+  <div id="breed" hidden><p>Click a favourite to adopt it and breed again.</p><div id="grid"></div><button id="closeBreed">Done</button></div>
+  <div id="status" role="status"></div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id), cv=$('c'), ctx=cv.getContext('2d');
+const mod=(a,n)=>((a%n)+n)%n;
+
+// ---------- symmetry ----------
+// A group element is an integer affine map [a,b,c,d,e,f]: (x,y) -> (ax+cy+e, bx+dy+f).
+const I=[1,0,0,1,0,0];
+const comp=(g,h)=>[g[0]*h[0]+g[2]*h[1], g[1]*h[0]+g[3]*h[1], g[0]*h[2]+g[2]*h[3], g[1]*h[2]+g[3]*h[3],
+  g[0]*h[4]+g[2]*h[5]+g[4], g[1]*h[4]+g[3]*h[5]+g[5]];
+const inv=g=>{const det=g[0]*g[3]-g[1]*g[2],a=g[3]*det,b=-g[1]*det,c=-g[2]*det,d=g[0]*det;
+  return [a,b,c,d,-(a*g[4]+c*g[5]),-(b*g[4]+d*g[5])];};
+const ap=(g,x,y)=>[g[0]*x+g[2]*y+g[4], g[1]*x+g[3]*y+g[5]];
+const same=(g,h)=>g.every((v,i)=>v===h[i]);
+const GROUPS={
+  p1:N=>({W:N,H:N,ops:[I]}),
+  p2:N=>({W:2*N,H:N,ops:[I,[-1,0,0,-1,0,0]]}),
+  p4:N=>({W:2*N,H:2*N,ops:[I,[0,1,-1,0,0,0],[-1,0,0,-1,0,0],[0,-1,1,0,0,0]]}),
+  pg:N=>({W:N,H:2*N,ops:[I,[-1,0,0,1,0,N]]}),
+  pgg:N=>({W:2*N,H:2*N,ops:[I,[-1,0,0,-1,0,0],[1,0,0,-1,N,N],[-1,0,0,1,N,N]]})
+};
+const FREE_ANGLE={p1:true,p2:true};
+
+// ---------- tile state ----------
+// Every set of matching pixels has one base pixel in the N x N square. For base pixel k we store
+// which species and which copy owns it, so gaps and overlaps are impossible by construction.
+let S, G, table;
+function setup(N,sym){
+  G=GROUPS[sym](N);G.N=N;G.sym=sym;
+  table=new Array(G.W*G.H);
+  for(let k=0;k<N*N;k++)for(const op of G.ops){
+    const [px,py]=ap(op,k%N+0.5,(k/N|0)+0.5),m=Math.floor(px/G.W),n=Math.floor(py/G.H);
+    table[(py-n*G.H-0.5)*G.W+(px-m*G.W-0.5)]={k,g:comp([1,0,0,1,-m*G.W,-n*G.H],op)};
+  }
+}
+function fresh(N,sym,count){
+  setup(N,sym);
+  S={N,sym,count,h:Array.from({length:N*N},()=>I),s:Array.from({length:N*N},(_,k)=>count===2&&k%N>=N/2?1:0),deco:[]};
+}
+const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),deco:t.deco.slice()});
+const load=t=>{S=copy(t);setup(S.N,S.sym);$('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();};
+function lookup(x,y){
+  const m=Math.floor(x/G.W),n=Math.floor(y/G.H),e=table[(y-n*G.H)*G.W+(x-m*G.W)];
+  return {k:e.k,g:comp([1,0,0,1,m*G.W,n*G.H],e.g)};
+}
+function owner(x,y){const {k,g}=lookup(x,y);return {s:S.s[k],t:comp(g,S.h[k])};}
+const is=(o,t)=>o.s===t.s&&same(o.t,t.t);
+// give pixel (x,y), and every matching pixel, to tile "target" as seen from here
+function assign(x,y,target){const {k,g}=lookup(x,y);S.s[k]=target.s;S.h[k]=comp(inv(g),target.t);}
+// the pixels of the central copy of species s
+function tilePixels(s){
+  const out=[];
+  for(let k=0;k<S.N*S.N;k++)if(S.s[k]===s){const [x,y]=ap(inv(S.h[k]),k%S.N+0.5,(k/S.N|0)+0.5);out.push([x-0.5,y-0.5]);}
+  return out;
+}
+const D=[[1,0],[-1,0],[0,1],[0,-1]];
+function components(s){
+  const left=new Map(tilePixels(s).map(p=>[p+'',p])),out=[];
+  while(left.size){
+    const [key,start]=left.entries().next().value;left.delete(key);const c=[start];
+    for(let i=0;i<c.length;i++)for(const [dx,dy] of D){const q=(c[i][0]+dx)+','+(c[i][1]+dy),p=left.get(q);if(p){left.delete(q);c.push(p);}}
+    out.push(c);
+  }
+  return out.sort((a,b)=>b.length-a.length);
+}
+const whole=()=>[...Array(S.count).keys()].every(s=>components(s).length===1);
+function tidy(){
+  for(let pass=0;pass<40;pass++){
+    if(whole())return true;
+    for(let s=0;s<S.count;s++)for(const c of components(s).slice(1))for(const [x,y] of c){
+      const me={s,t:I};if(!is(owner(x,y),me))continue;
+      for(const [dx,dy] of D){const o=owner(x+dx,y+dy);if(!is(o,me)){assign(x,y,o);break;}}
+    }
+  }
+  return whole();
+}
+const changed=a=>a.s.some((v,k)=>v!==S.s[k]||!same(a.h[k],S.h[k]))||a.deco!==S.deco&&(a.deco.length!==S.deco.length||a.deco.some((v,i)=>v!==S.deco[i]));
+
+// ---------- history ----------
+let past=[],future=[];
+function remember(before){past.push(before);if(past.length>150)past.shift();future=[];}
+function commit(fn){const before=copy(S);fn();remember(before);refresh();}
+function undo(){if(drag||!past.length)return;stopReplay();future.push(copy(S));load(past.pop());refresh();}
+function redo(){if(drag||!future.length)return;stopReplay();past.push(copy(S));load(future.pop());refresh();}
+
+// ---------- geometry ----------
+const val=id=>+$(id).value;
+const angle=()=>(FREE_ANGLE[S.sym]?val('angle'):90)*Math.PI/180;
+// linear map from pixel units to a space where one pixel edge has length 1
+function basis(rotDeg){
+  const th=angle(),r=rotDeg*Math.PI/180+Math.PI/4;
+  return {a:Math.cos(r-th/2),b:Math.sin(r-th/2),c:Math.cos(r+th/2),d:Math.sin(r+th/2)};
+}
+function screen(){
+  const M=basis(val('rot')),s=Math.min(cv.clientWidth,cv.clientHeight)*val('zoom')/100/S.N;
+  const a=M.a*s,b=M.b*s,c=M.c*s,d=M.d*s,mid=S.N/2;
+  return {a,b,c,d,e:cv.clientWidth/2-(a+c)*mid,f:cv.clientHeight/2-(b+d)*mid,s};
+}
+const P=(M,x,y)=>[M.a*x+M.c*y+M.e,M.b*x+M.d*y+M.f];
+function toGrid(px,py){const M=screen(),det=M.a*M.d-M.b*M.c,x=px-M.e,y=py-M.f;return [(M.d*x-M.c*y)/det,(-M.b*x+M.a*y)/det];}
+const dist=(M,u,v)=>Math.hypot(M.a*u+M.c*v,M.b*u+M.d*v);
+
+// ---------- outlines and smoothing ----------
+// Vertices where three or more tiles meet stay fixed; the rest are averaged along the edge.
+// Both neighbours see the same edge, so smoothed tiles still fit exactly.
+function outline(s,smooth){
+  const next=new Map(),me={s,t:I},mine=(x,y)=>is(owner(x,y),me);
+  const add=(a,b)=>{const k=a+'';if(!next.has(k))next.set(k,[]);next.get(k).push(b);};
+  for(const [x,y] of tilePixels(s)){
+    if(!mine(x,y-1))add([x,y],[x+1,y]);
+    if(!mine(x+1,y))add([x+1,y],[x+1,y+1]);
+    if(!mine(x,y+1))add([x+1,y+1],[x,y+1]);
+    if(!mine(x-1,y))add([x,y+1],[x,y]);
+  }
+  const junction=([x,y])=>{
+    const q=[[x-1,y-1],[x,y-1],[x,y],[x-1,y]].map(p=>{const o=owner(...p);return o.s+':'+o.t;});
+    let cuts=0;for(let i=0;i<4;i++)if(q[i]!==q[(i+1)%4])cuts++;
+    return cuts>2;
+  };
+  const loops=[];
+  while(next.size){
+    const first=next.keys().next().value;let k=first,pts=[];
+    do{const list=next.get(k),b=list.pop();if(!list.length)next.delete(k);pts.push(b);k=b+'';}while(k!==first);
+    const fixed=pts.map(junction),n=pts.length;
+    for(let it=0;it<smooth;it++)pts=pts.map((p,i)=>{if(fixed[i])return p;const a=pts[(i+n-1)%n],c=pts[(i+1)%n];
+      return [(a[0]+2*p[0]+c[0])/4,(a[1]+2*p[1]+c[1])/4];});
+    // chord = where each point would sit if the edge between two junctions were straight
+    const chord=pts.slice(),js=[...pts.keys()].filter(i=>fixed[i]);
+    js.forEach((j,x)=>{const end=js[(x+1)%js.length],len=mod(end-j,n)||n;
+      for(let i=1;i<len;i++){const f=i/len;chord[(j+i)%n]=[pts[j][0]*(1-f)+pts[end][0]*f,pts[j][1]*(1-f)+pts[end][1]*f];}});
+    loops.push({pts,chord});
+  }
+  return loops;
+}
+let cache=null;
+const shapes=()=>cache||(cache=[...Array(S.count).keys()].map(s=>outline(s,val('smooth'))));
+const refresh=()=>{cache=null;autosave();redraw();};
+const pathOf=lists=>{const p=new Path2D();for(const l of lists){l.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();}return p;};
+
+// ---------- drawing ----------
+const COLS=[['#e9a23b','#c7772e','#f2c568','#b98a3c'],['#4f8fc0','#37699b','#7ab8cf','#5b6fae']];
+const MONO=['#e9a23b','#4f8fc0','#7fb069','#c86b85'];
+function colour(s,g){
+  const op=G.ops.findIndex(o=>o[0]===g[0]&&o[1]===g[1]&&o[2]===g[2]&&o[3]===g[3]&&mod(g[4]-o[4],G.W)===0&&mod(g[5]-o[5],G.H)===0);
+  const o=G.ops[op],m=(g[4]-o[4])/G.W,n=(g[5]-o[5])/G.H;
+  const i=G.ops.length===1?mod(m,2)+2*mod(n,2):G.ops.length===2?op+2*mod(m+n,2):op;
+  return S.count===1?MONO[i]:COLS[s][i];
+}
+function instances(M,W,H){
+  const cs=[[0,0],[W,0],[0,H],[W,H]].map(p=>{const det=M.a*M.d-M.b*M.c,x=p[0]-M.e,y=p[1]-M.f;return [(M.d*x-M.c*y)/det,(-M.b*x+M.a*y)/det];});
+  const x0=Math.min(...cs.map(p=>p[0])),x1=Math.max(...cs.map(p=>p[0])),y0=Math.min(...cs.map(p=>p[1])),y1=Math.max(...cs.map(p=>p[1]));
+  const out=[];
+  shapes().forEach((loops,s)=>{
+    const all=loops.flatMap(l=>l.pts);if(!all.length)return;
+    const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),box=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+    for(const op of G.ops){
+      const a=ap(op,box[0],box[2]),b=ap(op,box[1],box[3]),ax=Math.min(a[0],b[0]),bx=Math.max(a[0],b[0]),ay=Math.min(a[1],b[1]),by=Math.max(a[1],b[1]);
+      for(let m=Math.ceil((x0-bx)/G.W);m<=Math.floor((x1-ax)/G.W);m++)
+        for(let n=Math.ceil((y0-by)/G.H);n<=Math.floor((y1-ay)/G.H);n++)out.push({s,g:comp([1,0,0,1,m*G.W,n*G.H],op)});
+    }
+  });
+  return out;
+}
+function paintDeco(c,s,lw){
+  c.lineCap=c.lineJoin='round';
+  for(const k of S.deco)if(k.s===s){
+    c.strokeStyle=k.c;c.lineWidth=k.w;c.beginPath();
+    k.p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
+    if(k.p.length===1)c.lineTo(k.p[0][0]+0.01,k.p[0][1]);c.stroke();
+  }
+}
+// draw the pattern into any canvas context
+function render(c,M,W,H,dpr,opts={}){
+  const set=g=>{c.setTransform(dpr,0,0,dpr,0,0);c.transform(M.a,M.b,M.c,M.d,M.e,M.f);if(g)c.transform(...g);};
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  const sh=shapes(),paths=sh.map(loops=>pathOf(loops.map(l=>l.pts))),morph=opts.morph;
+  const items=instances(M,W,H);
+  for(const {s,g} of items){
+    let path=paths[s];
+    if(morph)path=pathOf(sh[s].map(l=>l.pts.map((p,i)=>{
+      const q=ap(g,...l.chord[i]),t=Math.min(1,Math.max(0,(P(M,...q)[0]/W-0.2)/0.6)),r=ap(g,...p);
+      return [q[0]+(r[0]-q[0])*t,q[1]+(r[1]-q[1])*t];})));
+    const base=morph?null:g;
+    set(base);c.fillStyle=colour(s,g);c.fill(path);
+    // hairline in the fill colour hides anti-aliasing seams
+    c.lineWidth=0.8/M.s;c.strokeStyle=c.fillStyle;c.stroke(path);
+    if(opts.lines){c.lineWidth=1.2/M.s;c.strokeStyle='rgba(20,20,30,.6)';c.stroke(path);}
+    if(S.deco.length){
+      let t=1;if(morph){const q=ap(g,S.N/2,S.N/2);t=Math.min(1,Math.max(0,(P(M,...q)[0]/W-0.2)/0.6));}
+      c.save();set(base);c.clip(path);set(g);c.globalAlpha=t;paintDeco(c,s);c.restore();
+    }
+  }
+  if(opts.centre&&!morph){set();c.lineWidth=3/M.s;c.strokeStyle='#15161c';for(const p of paths)c.stroke(p);}
+}
+function draw(){
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  const M=screen();
+  render(ctx,M,W,H,dpr,{lines:$('lines').checked,centre:true,morph:$('morph').checked});
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(target){ctx.setLineDash([7,5]);for(const [col,w] of [['#000',5],['#fff',2]]){ctx.strokeStyle=col;ctx.lineWidth=w;
+      for(const loops of target.loops)ctx.stroke(pathOf(loops.map(l=>l.pts.map(p=>P(M,...p)))));}ctx.setLineDash([]);}
+  if(lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
+  if(hover&&!lassoOn){
+    const r=tab==='Draw'?Math.max(3,val('pen')*M.s/2):tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
+    ctx.beginPath();ctx.arc(hover[0],hover[1],r,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
+  }
+}
+let queued=false;
+const redraw=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw();});}};
+const say=t=>{$('status').innerHTML='';if(t){const s=document.createElement('span');s.textContent=t;$('status').append(s);}};
+
+// ---------- push and paint ----------
+const pushRadius=M=>Math.max(2,val('brush')*1.8)*M.s;
+// A displacement field with the same symmetry as the tiling: every copy of the grab moves its own way.
+function field(from,delta,R,M){
+  const src=[],m0=Math.floor(from[0]/G.W),n0=Math.floor(from[1]/G.H),c=[from[0]-m0*G.W,from[1]-n0*G.H];
+  for(const op of G.ops){
+    let [x,y]=ap(op,...c);x-=Math.floor(x/G.W)*G.W;y-=Math.floor(y/G.H)*G.H;
+    // the delta was measured at "from"; carry it to this copy
+    const v=[op[0]*delta[0]+op[2]*delta[1],op[1]*delta[0]+op[3]*delta[1]];
+    for(let m=-2;m<=2;m++)for(let n=-2;n<=2;n++)src.push([x+m*G.W,y+n*G.H,v[0],v[1]]);
+  }
+  return (px,py)=>{
+    const bx=Math.floor(px/G.W)*G.W,by=Math.floor(py/G.H)*G.H;let u=0,v=0;
+    for(const [x,y,dx,dy] of src){
+      const d=dist(M,px-bx-x,py-by-y);if(d<R){const w=(1-(d/R)**2)**2;u+=dx*w;v+=dy*w;}
+    }
+    return [u,v];
+  };
+}
+function push(from,to,start,R,M){
+  let dx=to[0]-from[0],dy=to[1]-from[1];
+  const len=dist(M,dx,dy),max=R*0.65;if(len>max){dx*=max/len;dy*=max/len;}
+  const f=field(from,[dx,dy],R,M),h=new Array(S.N*S.N),s=new Array(S.N*S.N);
+  const now=S;S=start;
+  for(let k=0;k<S.N*S.N;k++){
+    const x=k%S.N+0.5,y=(k/S.N|0)+0.5,[u,v]=f(x,y),o=owner(Math.floor(x-u),Math.floor(y-v));
+    h[k]=o.t;s[k]=o.s;
+  }
+  S=now;S.h=h;S.s=s;
+  // carry the drawing along
+  S.deco=start.deco.map(k=>({...k,p:k.p.map(([x,y])=>{const [u,v]=f(x,y);return [x+u,y+v];})}));
+}
+function brushAt(g){
+  const M=screen(),R=(val('brush')-0.5)*M.s,out=[],cx=Math.floor(g[0]),cy=Math.floor(g[1]),reach=Math.min(S.N,Math.ceil(val('brush')*4));
+  for(let y=cy-reach;y<=cy+reach;y++)for(let x=cx-reach;x<=cx+reach;x++)if(dist(M,x-cx,y-cy)<=R+0.01)out.push([x,y]);
+  return out;
+}
+function paint(g,brushTile){
+  const adding=tool==='add',keep=$('one').checked;let pending=brushAt(g),progress=true;
+  while(progress&&pending.length){
+    progress=false;const next=[];
+    for(const [x,y] of pending){
+      const o=owner(x,y);
+      if(adding?is(o,brushTile):!is(o,brushTile))continue;
+      let to=null;
+      for(const [dx,dy] of D){const q=owner(x+dx,y+dy);if(adding?is(q,brushTile):!is(q,brushTile)){to=q;break;}}
+      if(!to){if(adding&&!keep)to=brushTile;else{next.push([x,y]);continue;}}
+      assign(x,y,to);progress=true;
+    }
+    pending=next;
+  }
+  if(keep)tidy();
+}
+function drawAt(g){
+  const o=owner(Math.floor(g[0]),Math.floor(g[1])),local=ap(inv(o.t),g[0],g[1]);
+  if(drag.erase){
+    const left=S.deco.filter(k=>k.s!==o.s||!k.p.some(p=>Math.hypot(p[0]-local[0],p[1]-local[1])<val('pen')+k.w/2));
+    if(left.length!==S.deco.length)S.deco=left;return;
+  }
+  const key=o.s+':'+o.t;
+  if(drag.key!==key){drag.key=key;S.deco=[...S.deco,{s:o.s,c:ink,w:val('pen'),p:[local]}];}
+  else{const k=S.deco[S.deco.length-1];S.deco[S.deco.length-1]={...k,p:[...k.p,local]};}
+}
+
+// ---------- fit to a target shape ----------
+// Grow the tile pixel by pixel, always taking the best-scoring neighbour whose matching set is unused.
+function grow(score,start){
+  const used=new Set(),heap=[],seen=new Set();
+  const put=(x,y)=>{const key=x+','+y;if(seen.has(key))return;seen.add(key);
+    const item=[score(x+0.5,y+0.5),x,y];let i=heap.push(item)-1;
+    while(i){const p=(i-1)>>1;if(heap[p][0]>=item[0])break;heap[i]=heap[p];i=p;}heap[i]=item;};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){let i=0;for(;;){let c=2*i+1;if(c>=heap.length)break;
+      if(c+1<heap.length&&heap[c+1][0]>heap[c][0])c++;if(heap[c][0]<=last[0])break;heap[i]=heap[c];i=c;}heap[i]=last;}return top;};
+  put(...start);
+  while(heap.length&&used.size<S.N*S.N){
+    const [,x,y]=pop(),{k,g}=lookup(x,y);if(used.has(k))continue;
+    used.add(k);S.h[k]=inv(g);S.s[k]=0;for(const [dx,dy] of D)put(x+dx,y+dy);
+  }
+}
+function roundest(){
+  commit(()=>{
+    if(S.count===2){say('Roundest works with one species. Switched to one.');fresh(S.N,S.sym,1);$('species').value=1;}
+    // centre away from rotation points so the whole shape can stay round
+    const M=screen(),c=[S.N/2,S.N/2];
+    grow((x,y)=>-dist(M,x-c[0],y-c[1]),[S.N/2,S.N/2]);
+  });
+}
+// mask: canvas of black-on-transparent silhouette
+function fitMask(mask){
+  const mw=mask.width,mh=mask.height,data=mask.getContext('2d').getImageData(0,0,mw,mh).data;
+  const inside=new Uint8Array(mw*mh);let area=0,sx=0,sy=0;
+  for(let i=0;i<mw*mh;i++)if(data[4*i+3]>128){inside[i]=1;area++;sx+=i%mw;sy+=i/mw|0;}
+  if(area<50){say('That shape is too small or blank. Try a solid shape.');return;}
+  // signed distance: positive inside, negative outside (two-pass approximation)
+  const df=want=>{const d=new Float32Array(mw*mh).fill(1e6);
+    for(let i=0;i<mw*mh;i++)if(inside[i]===want)d[i]=0;
+    const relax=(x,y,dx,dy,w)=>{const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<mw&&Y<mh)d[y*mw+x]=Math.min(d[y*mw+x],d[Y*mw+X]+w);};
+    for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){relax(x,y,-1,0,1);relax(x,y,0,-1,1);relax(x,y,-1,-1,1.41);relax(x,y,1,-1,1.41);}
+    for(let y=mh-1;y>=0;y--)for(let x=mw-1;x>=0;x--){relax(x,y,1,0,1);relax(x,y,0,1,1);relax(x,y,1,1,1.41);relax(x,y,-1,1,1.41);}
+    return d;};
+  const dIn=df(0),dOut=df(1);
+  let result=0;
+  commit(()=>{
+    if(S.count===2){fresh(S.N,S.sym,1);$('species').value=1;}
+    S.deco=[];
+    // try several placements (and corner angles, where allowed) and keep the closest
+    const N=S.N,angles=FREE_ANGLE[S.sym]?[val('angle'),90,75,60,45]:[90];
+    let best=null;
+    for(const deg of angles){
+      $('angle').value=deg;
+      const M=screen(),scale=Math.sqrt(area/(N*N*Math.abs(M.a*M.d-M.b*M.c)));
+      for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+        const c=[N/2+i*N/4,N/2+j*N/4];
+        const score=(x,y)=>{
+          const X=Math.round(sx/area+(M.a*(x-c[0])+M.c*(y-c[1]))*scale),Y=Math.round(sy/area+(M.b*(x-c[0])+M.d*(y-c[1]))*scale);
+          if(X<0||Y<0||X>=mw||Y>=mh)return -1e5-Math.hypot(x-c[0],y-c[1]);
+          return dIn[Y*mw+X]-dOut[Y*mw+X];
+        };
+        // start at the pixel deepest inside the shape
+        let start=[0,0],top=-1e9;
+        for(let y=Math.floor(c[1]-N/4);y<c[1]+N/4;y++)for(let x=Math.floor(c[0]-N/4);x<c[0]+N/4;x++){const v=score(x+0.5,y+0.5);if(v>top){top=v;start=[x,y];}}
+        grow(score,start);
+        const match=tilePixels(0).filter(([x,y])=>score(x+0.5,y+0.5)>0).length/(N*N);
+        if(!best||match>best.match+1e-9)best={match,deg,h:S.h.slice(),at:c};
+      }
+    }
+    S.h=best.h;result=best.match;setSlider('angle',best.deg);
+    // bring the result back to the middle of the view
+    const px=tilePixels(0),mean=[0,1].map(i=>px.reduce((t,p)=>t+p[i],0)/px.length);
+    const shift=lookup(Math.round(mean[0]),Math.round(mean[1])).g;
+    if(shift[0]===1&&shift[3]===1)S.h=S.h.map(h=>comp(h,shift));
+  });
+  say(`Closest tile found: ${Math.round(result*100)}% overlap with your shape. Other repeat modes may do better.`);
+}
+function maskFromPoints(pts){
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);
+  const k=300/Math.max(1,Math.max(...xs)-x0,Math.max(...ys)-y0),c=document.createElement('canvas');c.width=c.height=320;
+  c.getContext('2d').fill(pathOf([pts.map(p=>[(p[0]-x0)*k+10,(p[1]-y0)*k+10])]));return c;
+}
+async function maskFromFile(f){
+  const img=await createImageBitmap(f),k=300/Math.max(img.width,img.height),c=document.createElement('canvas');
+  c.width=Math.ceil(img.width*k)+20;c.height=Math.ceil(img.height*k)+20;const x=c.getContext('2d');
+  x.drawImage(img,10,10,img.width*k,img.height*k);
+  const d=x.getImageData(0,0,c.width,c.height),iw=Math.floor(img.width*k),ih=Math.floor(img.height*k);
+  // transparent pictures: the opaque part is the shape. Otherwise: whatever differs from the corner colour.
+  const at=(X,Y)=>4*(Y*c.width+X);let clear=0;
+  for(let Y=11;Y<9+ih;Y++)for(let X=11;X<9+iw;X++)if(d.data[at(X,Y)+3]<128)clear++;
+  const byAlpha=clear>iw*ih*0.005,corner=at(11,11),bg=[0,1,2].map(i=>d.data[corner+i]);
+  const differs=i=>Math.hypot(d.data[i]-bg[0],d.data[i+1]-bg[1],d.data[i+2]-bg[2])>70;
+  // a picture that is one solid colour edge to edge counts as a filled shape
+  let any=byAlpha;for(let i=0;!any&&i<d.data.length;i+=4)any=d.data[i+3]>128&&differs(i);
+  for(let i=0;i<d.data.length;i+=4){
+    d.data[i+3]=d.data[i+3]>128&&(byAlpha||!any||differs(i))?255:0;d.data[i]=d.data[i+1]=d.data[i+2]=0;
+  }
+  x.putImageData(d,0,0);return c;
+}
+
+// ---------- breed, replay, puzzle ----------
+function mutate(strength){
+  const M=basis(val('rot')),N=S.N;
+  for(let i=0;i<1+Math.ceil(strength/3);i++){
+    const from=[Math.random()*N,Math.random()*N],a=Math.random()*7,R=N*(0.18+Math.random()*0.22),len=R*(0.15+strength*0.05);
+    push(from,[from[0]+Math.cos(a)*len,from[1]+Math.sin(a)*len],copy(S),R,M);
+  }
+  if($('one').checked)return tidy();
+  return true;
+}
+function child(){const parent=copy(S);let t;for(let i=0;i<6;i++){load(parent);if(mutate(val('wild'))){break;}}t=copy(S);load(parent);return t;}
+function breed(){
+  $('breed').hidden=false;const grid=$('grid');grid.innerHTML='';
+  const parent=copy(S),kids=[parent,...Array.from({length:8},child)];
+  kids.forEach((kid,i)=>{
+    const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=240;
+    b.title=i?'Mutation '+i:'Current tile';b.setAttribute('aria-pressed',!i);b.append(c);grid.append(b);
+    load(kid);cache=null;
+    const s=240*0.42/S.N,m=basis(val('rot')),M={a:m.a*s,b:m.b*s,c:m.c*s,d:m.d*s,s};
+    M.e=120-(M.a+M.c)*S.N/2;M.f=120-(M.b+M.d)*S.N/2;
+    render(c.getContext('2d'),M,240,240,1,{lines:true,centre:true});
+    b.onclick=()=>{if(i){remember(copy(S));load(kid);refresh();}breed();};
+  });
+  load(parent);cache=null;redraw();
+}
+let timer=null,latest=null;
+function stopReplay(){if(!timer)return;clearInterval(timer);timer=null;load(latest);cache=null;$('replay').textContent='Play my editing history';say('');redraw();}
+function replay(){
+  if(timer){stopReplay();return;}
+  if(!past.length){say('Nothing to replay yet. Make a few edits first.');return;}
+  latest=copy(S);const frames=[...past,latest];let i=0;
+  $('replay').textContent='Stop replay';
+  const step=()=>{if(i>=frames.length){stopReplay();return;}load(frames[i++]);cache=null;redraw();say(`Replay ${i} / ${frames.length}`);};
+  step();timer=setInterval(step,Math.max(90,Math.min(500,8000/frames.length)));
+}
+let target=null,moves=0;
+function overlap(){let n=0;for(let s=0;s<S.count;s++)for(const [x,y] of tilePixels(s))if(target.set.has(s+':'+x+','+y))n++;return 100*n/(S.N*S.N);}
+function newPuzzle(){
+  commit(()=>{
+    fresh(S.N,S.sym,S.count);const start=copy(S);
+    // keep mutating until the target is clearly different from the starting tile
+    for(let tries=0;tries<12;tries++){
+      load(start);for(let i=0;i<3;i++)mutate(6);tidy();
+      target={loops:[...Array(S.count).keys()].map(s=>outline(s,val('smooth'))),
+        set:new Set([...Array(S.count).keys()].flatMap(s=>tilePixels(s).map(p=>s+':'+p)))};
+      load(start);if(overlap()<90)break;
+    }
+  });
+  moves=0;$('quit').disabled=false;setTool('push');report();
+}
+const report=()=>{const m=overlap();say(m>=96?`Solved! ${m.toFixed(1)}% match in ${moves} pushes.`:`Match ${m.toFixed(1)}% after ${moves} pushes. Reach 96%.`);};
+function endPuzzle(){target=null;$('quit').disabled=true;say('');redraw();}
+
+// ---------- export ----------
+const host=window.claude&&window.claude.use?window.claude.use('downloads'):Promise.resolve(null);
+async function save(filename,data){
+  try{
+    const dl=await host;
+    if(dl)await dl.save({filename,data});
+    else{const a=document.createElement('a'),type=filename.endsWith('.svg')?'image/svg+xml':'application/octet-stream';
+      a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+    say('Exported '+filename);
+  }catch(e){say(e&&e.code==='declined'?'Export cancelled':'Could not export: '+(e&&(e.code||e.message)));}
+}
+// tiles in output units, "edge" = length of one side of the starting square; species sit side by side
+function flat(edge){
+  const m=basis(val('rot')),k=edge/S.N,T=p=>[(m.a*p[0]+m.c*p[1])*k,(m.b*p[0]+m.d*p[1])*k];
+  let x=0,h=0;
+  const parts=shapes().map((loops,s)=>{
+    const ls=loops.map(l=>l.pts.map(T)),all=ls.flat(),x0=Math.min(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1]));
+    const w=Math.max(...all.map(p=>p[0]))-x0,hh=Math.max(...all.map(p=>p[1]))-y0,dx=x-x0,dy=-y0;
+    x+=w+edge*0.15;h=Math.max(h,hh);
+    return {s,w,h:hh,loops:ls.map(l=>l.map(p=>[p[0]+dx,p[1]+dy])),matrix:[m.a*k,m.b*k,m.c*k,m.d*k,dx,dy]};
+  });
+  return {parts,w:x-edge*0.15,h};
+}
+const f3=v=>v.toFixed(3);
+const dPath=loops=>loops.map(l=>'M'+l.map(p=>f3(p[0])+' '+f3(p[1])).join('L')+'Z').join('');
+function svgText(){
+  const {parts,w,h}=flat(val('mm'));
+  const body=parts.map(p=>{
+    const lines=S.deco.filter(k=>k.s===p.s).map(k=>{const pts=k.p.length>1?k.p:[k.p[0],[k.p[0][0]+0.01,k.p[0][1]]];
+      return `<polyline points="${pts.map(q=>f3(q[0])+','+f3(q[1])).join(' ')}" fill="none" stroke="${/^#[0-9a-f]{6}$/i.test(k.c)?k.c:'#000000'}" stroke-width="${+k.w}" stroke-linecap="round" stroke-linejoin="round"/>`;}).join('');
+    return `<path d="${dPath(p.loops)}" fill="${S.count===1?MONO[0]:COLS[p.s][0]}" stroke="#15161c" stroke-width="0.2"/>`+
+      (lines?`<clipPath id="c${p.s}"><path d="${dPath(p.loops)}"/></clipPath><g clip-path="url(#c${p.s})"><g transform="matrix(${p.matrix.join(' ')})">${lines}</g></g>`:'');
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${f3(w)}mm" height="${f3(h)}mm" viewBox="0 0 ${f3(w)} ${f3(h)}">${body}</svg>`;
+}
+function tilePng(){
+  const probe=flat(1),k=1200/Math.max(probe.w,probe.h),{parts,w,h}=flat(k);
+  const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);const x=c.getContext('2d');
+  for(const p of parts){const path=pathOf(p.loops);x.fillStyle=S.count===1?MONO[0]:COLS[p.s][0];x.fill(path);
+    x.save();x.clip(path);x.setTransform(...p.matrix);paintDeco(x,p.s);x.restore();}
+  c.toBlob(b=>save('monotile.png',b));
+}
+// Rasterise each tile at fine resolution and build a closed mesh from the filled cells.
+function mesh(cutter){
+  const {parts,w,h}=flat(val('mm')),pad=3,step=Math.max(0.25,Math.max(w,h)/300),height=val('depth');
+  const W=Math.ceil((w+2*pad)/step),H=Math.ceil((h+2*pad)/step),c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');x.setTransform(1/step,0,0,1/step,pad/step,pad/step);x.lineJoin='round';
+  for(const p of parts){const path=pathOf(p.loops);if(cutter){x.lineWidth=1.2;x.stroke(path);}else x.fill(path);}
+  const d=x.getImageData(0,0,W,H).data,on=new Uint8Array(W*H);
+  for(let i=0;i<W*H;i++)on[i]=d[4*i+3]>127?1:0;
+  const at=(i,j)=>i>=0&&j>=0&&i<W&&j<H&&on[j*W+i];
+  // fill diagonal pinches so every edge of the mesh joins exactly two faces
+  for(let again=true;again;){again=false;
+    for(let j=0;j<H-1;j++)for(let i=0;i<W-1;i++){const a=at(i,j),b=at(i+1,j),e=at(i,j+1),f=at(i+1,j+1);
+      if(a&&f&&!b&&!e){on[j*W+i+1]=1;again=true;}if(b&&e&&!a&&!f){on[j*W+i]=1;again=true;}}}
+  const tris=[];
+  const quad=(a,b,c2,d2)=>tris.push([a,b,c2],[a,c2,d2]);
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+    if(!at(i,j))continue;
+    // y is flipped so the print is not a mirror image of the screen
+    const X=i*step,X2=(i+1)*step,Y=(H-j-1)*step,Y2=(H-j)*step,z=height;
+    quad([X,Y,z],[X2,Y,z],[X2,Y2,z],[X,Y2,z]);
+    quad([X,Y,0],[X,Y2,0],[X2,Y2,0],[X2,Y,0]);
+    if(!at(i-1,j))quad([X,Y,0],[X,Y,z],[X,Y2,z],[X,Y2,0]);
+    if(!at(i+1,j))quad([X2,Y,0],[X2,Y2,0],[X2,Y2,z],[X2,Y,z]);
+    if(!at(i,j+1))quad([X,Y,0],[X2,Y,0],[X2,Y,z],[X,Y,z]);
+    if(!at(i,j-1))quad([X,Y2,0],[X,Y2,z],[X2,Y2,z],[X2,Y2,0]);
+  }
+  return tris;
+}
+function stl(tris){
+  const buf=new ArrayBuffer(84+50*tris.length),v=new DataView(buf);v.setUint32(80,tris.length,true);let o=84;
+  for(const [a,b,c] of tris){o+=12;for(const p of [a,b,c])for(const q of p){v.setFloat32(o,q,true);o+=4;}o+=2;}
+  return new Uint8Array(buf);
+}
+function zip(name,data){
+  let crc=~0;for(const b of data){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}crc=~crc>>>0;
+  const n=new TextEncoder().encode(name),rec=(size,fields)=>{const u=new Uint8Array(size),v=new DataView(u.buffer);
+    for(const [at,val2,len] of fields)len===4?v.setUint32(at,val2,true):v.setUint16(at,val2,true);return u;};
+  const local=rec(30,[[0,0x04034b50,4],[4,20,2],[12,33,2],[14,crc,4],[18,data.length,4],[22,data.length,4],[26,n.length,2]]);
+  const central=rec(46,[[0,0x02014b50,4],[4,20,2],[6,20,2],[14,33,2],[16,crc,4],[20,data.length,4],[24,data.length,4],[28,n.length,2]]);
+  const end=rec(22,[[0,0x06054b50,4],[8,1,2],[10,1,2],[12,46+n.length,4],[16,30+n.length+data.length,4]]);
+  return new Blob([local,n,data,central,n,end]);
+}
+const export3d=name=>{say('Building the mesh…');setTimeout(()=>save(name+'.zip',zip(name+'.stl',stl(mesh(name.includes('cutter'))))),30);};
+
+// ---------- project files ----------
+const project=()=>({app:'monotile',v:2,N:S.N,sym:S.sym,count:S.count,s:S.s,h:S.h.flat(),deco:S.deco,
+  view:Object.fromEntries(['angle','rot','zoom','smooth'].map(id=>[id,val(id)]))});
+function openProject(p){
+  const num=v=>Number.isFinite(v)&&Math.abs(v)<1e5;
+  if(!p||p.app!=='monotile'||![16,32,64].includes(p.N))throw new Error('bad');
+  const n=p.N*p.N;let t;
+  if(!p.v){// files from the first version
+    if(p.tm.length!==n||p.tn.length!==n||![...p.tm,...p.tn].every(num))throw new Error('bad');
+    t={N:p.N,sym:'p1',count:1,s:Array(n).fill(0),h:p.tm.map((m,k)=>[1,0,0,1,m*p.N,p.tn[k]*p.N]),deco:[]};
+    p.view={angle:p.angle,rot:p.rot};
+  }else{
+    if(!(p.sym in GROUPS)||![1,2].includes(p.count)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
+    const deco=(p.deco||[]).filter(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(q=>num(q[0])&&num(q[1])));
+    t={N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),deco};
+  }
+  load(t);
+  for(const [id,v] of Object.entries(p.view||{}))if($(id)&&num(v))setSlider(id,v);
+}
+let saveTimer;
+function autosave(){clearTimeout(saveTimer);if(timer)return;saveTimer=setTimeout(()=>{try{localStorage.setItem('monotile',JSON.stringify(project()));}catch(e){}},600);}
+
+// ---------- interface ----------
+let tool='push',tab='Shape',drag=null,hover=null,lassoOn=false,lasso=null,ink='#15161c',pinch=null;
+const pointers=new Map();
+for(const el of document.querySelectorAll('[data-slider]')){
+  const [id,label,min,max,step,value]=el.dataset.slider.split('|');
+  el.className='sl';el.innerHTML=`<span>${label}</span><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label}"><input id="${id}N" type="number" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label} value">`;
+  const r=$(id),n=$(id+'N'),after=()=>{if(id==='smooth')cache=null;redraw();};
+  r.oninput=()=>{n.value=r.value;after();};
+  n.oninput=()=>{const v=n.valueAsNumber;if(v>=+r.min&&v<=+r.max){r.value=v;after();}};
+  n.onchange=()=>{if(!Number.isNaN(n.valueAsNumber))r.value=n.valueAsNumber;n.value=r.value;after();};
+}
+function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth')cache=null;redraw();}
+function syncAngle(){const locked=!FREE_ANGLE[$('sym').value];$('angle').disabled=$('angleN').disabled=locked;}
+for(const page of document.querySelectorAll('.page')){
+  const b=document.createElement('button');b.textContent=page.dataset.name;b.setAttribute('role','tab');
+  b.onclick=()=>{tab=page.dataset.name;lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);
+    document.querySelectorAll('.page').forEach(p=>p.hidden=p!==page);
+    [...$('tabs').children].forEach(c=>c.setAttribute('aria-selected',c===b));redraw();};
+  $('tabs').append(b);
+}
+const HINTS={push:'Drag any edge or area. Every copy moves to match.',
+  add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
+  remove:'Start inside a tile and drag over it to carve. Those pixels reappear elsewhere.'};
+function setTool(t){tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$('toolHint').textContent=HINTS[t];redraw();}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+for(const c of ['#15161c','#ffffff','#c0392b','#1f6f50','#2e5eaa','#f4d03f']){
+  const b=document.createElement('button');b.className='sw';b.style.background=c;b.title=c;b.setAttribute('aria-pressed',c===ink);
+  b.onclick=()=>{ink=c;[...$('swatches').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('erase').setAttribute('aria-pressed',false);};
+  $('swatches').append(b);
+}
+const erasing=()=>$('erase').getAttribute('aria-pressed')==='true';
+$('erase').onclick=()=>$('erase').setAttribute('aria-pressed',!erasing());
+$('clear').onclick=()=>{if(S.deco.length)commit(()=>S.deco=[]);};
+
+const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+function finish(){
+  if(!drag)return;
+  const d=drag;drag=null;
+  if(d.kind==='push'&&$('one').checked&&changed(d.start)&&!tidy()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag.');}
+  if(changed(d.start)){remember(d.start);if(target&&d.kind!=='draw'){moves++;report();}}
+  refresh();
+}
+cv.onpointerdown=e=>{
+  if(e.button)return;stopReplay();cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
+  if(pointers.size===2){// pinch to zoom: abandon the stroke the first finger started
+    if(drag){load(drag.start);drag=null;cache=null;}lasso=null;
+    const [a,b]=[...pointers.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom')};redraw();return;}
+  if(pointers.size>1)return;
+  if(lassoOn){lasso=[pos(e)];redraw();return;}
+  if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (View tab) to edit.');return;}
+  say('');
+  const g=toGrid(...pos(e)),kind=tab==='Draw'?'draw':tool;
+  drag={kind,from:g,last:g,start:copy(S),erase:erasing(),brush:owner(Math.floor(g[0]),Math.floor(g[1])),M:screen()};
+  if(kind==='draw')drawAt(g);else if(kind!=='push')paint(g,drag.brush);
+  cache=null;redraw();
+};
+cv.onpointermove=e=>{
+  hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
+  if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);return;}
+  if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
+  if(drag){
+    const g=toGrid(...hover);
+    if(drag.kind==='push')push(drag.from,g,drag.start,pushRadius(drag.M),drag.M);
+    else{
+      const n=Math.min(200,Math.ceil(Math.hypot(g[0]-drag.last[0],g[1]-drag.last[1])*(drag.kind==='draw'?2:1)));
+      for(let i=1;i<=n;i++){const q=[drag.last[0]+(g[0]-drag.last[0])*i/n,drag.last[1]+(g[1]-drag.last[1])*i/n];
+        drag.kind==='draw'?drawAt(q):paint(q,drag.brush);}
+      drag.last=g;
+    }
+    if(drag.kind!=='draw')cache=null;
+  }
+  redraw();
+};
+cv.onpointerup=cv.onpointercancel=e=>{
+  pointers.delete(e.pointerId);if(pinch){if(!pointers.size)pinch=null;return;}
+  if(lasso){const pts=lasso;lasso=null;lassoOn=false;$('lasso').setAttribute('aria-pressed',false);
+    if(e.type==='pointerup'&&pts.length>5)fitMask(maskFromPoints(pts));redraw();return;}
+  finish();
+};
+cv.onpointerleave=()=>{hover=null;redraw();};
+cv.addEventListener('wheel',e=>{e.preventDefault();setSlider('zoom',val('zoom')*Math.exp(-e.deltaY*0.001));},{passive:false});
+
+$('undo').onclick=undo;$('redo').onclick=redo;
+$('view').onclick=()=>{setSlider('rot',0);setSlider('zoom',32);};
+$('reset').onclick=()=>{endPuzzle();commit(()=>fresh(S.N,S.sym,S.count));};
+$('sym').onchange=()=>{endPuzzle();const v=$('sym').value;commit(()=>{fresh(S.N,v,S.count);if(!FREE_ANGLE[v])setSlider('angle',90);syncAngle();});};
+$('species').onchange=()=>{endPuzzle();commit(()=>fresh(S.N,S.sym,+$('species').value));};
+$('detail').onchange=()=>{endPuzzle();commit(()=>{
+  const old=copy(S),N=+$('detail').value,r=N/old.N;
+  fresh(N,old.sym,old.count);const next=copy(S);
+  for(let k=0;k<N*N;k++){
+    load(old);const o=owner(Math.floor((k%N+0.5)/r),Math.floor(((k/N|0)+0.5)/r));
+    next.s[k]=o.s;next.h[k]=[o.t[0],o.t[1],o.t[2],o.t[3],o.t[4]*r,o.t[5]*r];
+  }
+  next.deco=old.deco.map(s=>({...s,w:s.w*r,p:s.p.map(p=>[p[0]*r,p[1]*r])}));
+  load(next);tidy();
+});};
+$('angle').addEventListener('change',autosave);
+$('round').onclick=roundest;
+$('lines').onchange=redraw;$('morph').onchange=()=>{say('');redraw();};
+$('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'');redraw();};
+$('upload').onclick=()=>$('img').click();
+$('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitMask(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
+$('breedBtn').onclick=()=>{stopReplay();endPuzzle();breed();};
+$('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
+$('replay').onclick=replay;$('puzzle').onclick=()=>{stopReplay();newPuzzle();};$('quit').onclick=endPuzzle;
+$('svg').onclick=()=>save('monotile.svg',svgText());
+$('png').onclick=tilePng;
+$('pattern').onclick=()=>{const h=hover;hover=null;draw();cv.toBlob(b=>save('monotile-pattern.png',b));hover=h;};
+$('stl').onclick=()=>export3d('monotile-solid');$('cutter').onclick=()=>export3d('monotile-cutter');
+$('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
+  try{const p=JSON.parse(await f.text()),before=copy(S);endPuzzle();openProject(p);remember(before);refresh();say('Opened '+f.name);}
+  catch(e){say('That file is not a monotile project.');}};
+addEventListener('keydown',e=>{
+  if(e.target.type==='number'||!$('breed').hidden)return;
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();}
+  else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();}
+  else if(k==='1')setTool('push');else if(k==='2')setTool('add');else if(k==='3')setTool('remove');
+});
+
+fresh(32,'p1',1);syncAngle();
+try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}
+$('tabs').children[0].click();setTool('push');
+new ResizeObserver(redraw).observe($('main'));
+</script>
+</body>
+</html>
