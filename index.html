@@ -51,6 +51,8 @@ p{margin:0;font-size:12.5px;line-height:1.4;opacity:.75}
       <button data-tool="push">Push (1)</button><button data-tool="add">Grow (2)</button><button data-tool="remove">Carve (3)</button>
     </div>
     <p id="toolHint"></p>
+    <button id="soften">Smooth step</button>
+    <p>Trims spikes and fills notches in the tile itself. Click again for more; Undo steps back.</p>
     <div data-slider="brush|Brush size|1|12|1|6"></div>
     <label class="row"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
     <h3>How copies repeat</h3>
@@ -65,7 +67,7 @@ p{margin:0;font-size:12.5px;line-height:1.4;opacity:.75}
     <p>Changing either of these starts a new tile (Undo brings the old one back).</p>
     <div data-slider="angle|Corner angle (slide and half-turn modes)|15|90|0.01|90"></div>
     <label class="row">Pixel detail <select id="detail"><option>16</option><option selected>32</option><option>64</option></select></label>
-    <button id="round">Roundest shape</button>
+    <button id="round">Reset to roundest</button>
   </section>
 
   <section class="page" data-name="Draw">
@@ -390,6 +392,26 @@ function drawAt(g){
   const key=o.s+':'+o.t;
   if(drag.key!==key){drag.key=key;S.deco=[...S.deco,{s:o.s,c:ink,w:val('pen'),p:[local]}];}
   else{const k=S.deco[S.deco.length-1];S.deco[S.deco.length-1]={...k,p:[...k.p,local]};}
+}
+
+// ---------- smooth step ----------
+// Each pixel joins whichever tile holds most of the area around it. The same rule applies
+// to every copy, so the result still tiles.
+function soften(){
+  const m=basis(0),near=[];
+  for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const d=dist(m,x,y);if(d<=2.5)near.push([x,y,Math.exp(-d*d/4)]);}
+  const before=copy(S),h=S.h.slice(),sp=S.s.slice();
+  for(let k=0;k<S.N*S.N;k++){
+    const x=k%S.N,y=k/S.N|0,votes=new Map(),mine=S.s[k]+':'+S.h[k];
+    for(const [dx,dy,w] of near){const o=owner(x+dx,y+dy),key=o.s+':'+o.t,v=votes.get(key)||{o,w:0};v.w+=w;votes.set(key,v);}
+    let best=votes.get(mine),top=best?best.w+1e-9:0;
+    for(const v of votes.values())if(v.w>top){best=v;top=v.w;}
+    h[k]=best.o.t;sp[k]=best.o.s;
+  }
+  S.h=h;S.s=sp;
+  if($('one').checked&&!tidy()){load(before);say('Smoothing would have torn the tile, so nothing changed.');return;}
+  if(!changed(before)){say('This is as smooth as a step can make it.');return;}
+  say('');remember(before);refresh();if(target){moves++;report();}
 }
 
 // ---------- fit to a target shape ----------
@@ -745,6 +767,7 @@ $('detail').onchange=()=>{endPuzzle();commit(()=>{
 });};
 $('angle').addEventListener('change',autosave);
 $('round').onclick=roundest;
+$('soften').onclick=()=>{stopReplay();soften();};
 $('lines').onchange=redraw;$('morph').onchange=()=>{say('');redraw();};
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'');redraw();};
 $('upload').onclick=()=>$('img').click();
