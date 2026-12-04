@@ -83,6 +83,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | Done, pushed |
 | 3 | New desktop layout from the approved mockup | L | Done, pushed |
 | 4 | Phone layout, finger taps for undo/redo, pen | M | Done, pushed |
+| 4b | Calmer layout: gentle refinements (`mockups/calmer.html`) | S-M | Mockup made; awaiting the owner's choice |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | |
 | 6 | Edge partners and turning points light up on hover | S-M | |
 | 7 | My designs gallery, share by link, install/offline, one export window | 3M | |
@@ -215,3 +216,11 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
   - (Added after the owner's try) In Aperiodic mode two fingers now move the pattern as well as zoom.
   - No real phone or pen has been tried. The checks use simulated touches and a simulated pen.
 - Timings: unchanged (old and new side by side).
+
+### Phase 4b (2026-12-05, mockup only)
+- The owner first found the phone screen cluttered, then saw the old layout had been showing before the
+  update loaded, and said the new one feels quite good. So `mockups/calmer.html` shows gentle refinements
+  beside the current layout rather than a rethink: "Polished" (fading messages, controls fading while
+  drawing, a low "peek" sheet, Redo only when there is something to redo) and "Tidy" (also one small mode
+  button with a menu, Undo in the bottom toolbar, Fit and light/dark under More), plus a shorter desktop
+  panel with "More settings". Nothing in the app has changed; the owner picks which ideas to build.
