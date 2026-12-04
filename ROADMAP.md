@@ -1,0 +1,103 @@
+# Roadmap: the artist-friendly update
+
+## The brief (the owner's words)
+
+DESIGN PRINCIPLES (artist-friendly, put on a designer hat)
+- The artwork is the hero: edge-to-edge canvas, quiet neutral interface.
+- Direct manipulation, plain words, no maths jargon.
+- Safe to experiment: autosave, undo, never silently wipe work.
+- Show tools only when relevant; rarely used settings under "Advanced".
+- Works with mouse, finger and pen; big touch targets (about 44px).
+- Colour is a first-class tool.
+- Borrow good patterns from other tessellation tools, but keep our own
+  look, icons and wording.
+
+FIXES
+- "Size of tile A" shows in One tile mode.
+- Triangle-grid starting tiles have jagged edges.
+
+LAYOUT AND USABILITY
+- Slim tool strip; floating undo, redo, zoom; one contextual side panel.
+- Phone: bottom toolbar and pull-up sheet.
+- Aperiodic mode laid out like the other modes.
+- Picture cards for symmetry types; keep or warn before replacing work.
+- Drag to pan; "one tile" and "whole pattern" views; one key hides guides.
+- Hovering an edge highlights its partner edges and turning points.
+- First-run hint and a few starter designs.
+- Plainer labels, correct on both square and triangle grids.
+- Keyboard shortcut list; two-finger tap undo, three-finger redo.
+- Light/dark switch.
+- Palettes with harmonious auto-pick; art colours that can follow tile colour.
+
+SIMPLE FEATURES
+- "My designs" gallery with thumbnails.
+- Share by link (tell me what a link can't carry, e.g. large paintings).
+- Installable and works offline (small extra files are OK).
+- One export window with previews and size presets.
+
+BIGGER FEATURES
+- Edit tile outlines as curves with points.
+- More tiling types.
+- Print-ready kits: fit clearance, multi-colour 3D, laser-cut sheets.
+- Hexagon + triangle pairs.
+- Photo or texture inside a tile.
+
+DEVELOPER WORK
+- Split the aperiodic file; one versioned save format (old saves must
+  still open); tests for painting and touch; faster smoothing of painted
+  triangle tiles.
+
+NOT WANTED for now: creature finder, morph posters, 3D wrapping, jigsaw
+maker, daily challenge, sound.
+
+YOUR PLAN SHOULD
+- Split this into small phases, each usable on its own, with a rough idea
+  of relative effort so I can pace my usage limits.
+- Start by saving this brief as ROADMAP.md, then mock up the new desktop
+  and phone layouts for me to approve before changing the app.
+- Do fixes and developer groundwork early where later phases depend on it.
+- For curve editing and new tiling types, explain how they fit with the
+  current cell-based tiles, the trade-offs, and any licence questions.
+- Keep it buttery smooth; say how you'll measure that.
+- Ask me about anything that's my call.
+
+## Decisions made
+- Mockups live in the project (`mockups/layout.html`).
+- Curve editing: curves drive the cells (cells stay the source of truth, so no gaps).
+- First big feature: curve editing.
+- Light/dark: follow the device at first, then remember the switch.
+- Work goes one phase at a time: checks and timings before and after, commit per phase,
+  then stop for the owner to try it. Nothing is pushed until the owner says yes.
+
+## Effort sizes
+S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, over several sessions.
+
+## Phases
+| # | Phase | Effort | Status |
+|---|-------|--------|--------|
+| 0 | Brief saved here; desktop and phone mockups (`mockups/layout.html`) | S | Done, awaiting approval |
+| 1 | Fixes: "Size of tile A" in One tile mode; straight-edged triangle starting tiles | S | |
+| 2a | One versioned save format (v3), old saves upgraded, sample old files tested | M | |
+| 2b | Tests for painting tools and touch; frame-time check | M | |
+| 2c | Split the aperiodic file (byte-identical build) | S | |
+| 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | |
+| 3 | New desktop layout from the approved mockup | L | |
+| 4 | Phone layout, finger taps for undo/redo, pen | M | |
+| 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | |
+| 6 | Edge partners and turning points light up on hover | S-M | |
+| 7 | My designs gallery, share by link, install/offline, one export window | 3M | |
+| 8 | Curve editing (curves drive the cells) | XL | |
+| 9 | More tiling types | L each | |
+| 10 | Hexagon + triangle pairs | L | |
+| 11 | Print-ready kits | L-XL | |
+| 12 | Photo or texture inside a tile | M | |
+
+The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
+agreed on 2026-12-04. Notes per phase are added below as each one finishes.
+
+## Phase notes
+
+### Phase 0 (2026-12-04)
+- `mockups/layout.html` is a picture-only page: nothing in it works and the app is unchanged.
+  It shows the desktop layout, the phone layout (sheet closed and open), the picture cards for
+  "How copies repeat", the aperiodic mode in the same frame, and light and dark side by side.

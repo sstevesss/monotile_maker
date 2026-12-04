@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monotile Sculptor: layout mockup</title>
+<style>
+/* This page is a picture of the planned layout. Nothing in it works; the app itself is unchanged. */
+body{margin:0;background:#e9e6e0;color:#22252b;font:15px/1.45 system-ui,sans-serif}
+.doc{max-width:1260px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:38px 0 6px}
+.lead{max-width:760px;opacity:.8;margin:0 0 6px}
+.bar{display:flex;gap:16px;align-items:center;margin:10px 0 0;font-size:14px}
+.pair{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;margin-top:14px}
+.cap{font-size:13px;opacity:.7;margin:6px 0 0}
+ol.legend{max-width:900px;padding-left:22px;margin:14px 0 0}ol.legend li{margin:3px 0}
+.zoomed .frame.desk{zoom:.62}.zoomed .frame.phone{zoom:.82}
+/* ---- the app frames ---- */
+.light{--ui:rgba(255,255,255,.93);--ink:#22252b;--soft:#6b6f78;--line:#e2ded6;--on:#2e5eaa;--chip:#f1eee8;--bgc:#f4f2ee;--shadow:0 2px 10px rgba(0,0,0,.10)}
+.dark{--ui:rgba(34,37,43,.93);--ink:#eceae4;--soft:#9aa0aa;--line:#3a3e47;--on:#5b8fe0;--chip:#2c3038;--bgc:#17191d;--shadow:0 2px 12px rgba(0,0,0,.45)}
+.frame{position:relative;overflow:hidden;border-radius:14px;background:var(--bgc);color:var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.18);font:13px system-ui,sans-serif;flex:none}
+.frame.desk{width:960px;height:600px}
+.frame.phone{width:360px;height:740px;border-radius:34px;border:8px solid #111}
+.art{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pill{position:absolute;background:var(--ui);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);display:flex;align-items:center;gap:2px;padding:4px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.b{display:flex;align-items:center;justify-content:center;gap:6px;min-width:36px;height:36px;padding:0 8px;border-radius:9px;color:var(--ink);white-space:nowrap;box-sizing:border-box}
+.b.on{background:var(--on);color:#fff}
+.b.t{font-weight:600}
+.seg{display:flex;background:var(--chip);border-radius:9px;padding:2px;gap:2px}
+.seg span{padding:6px 12px;border-radius:7px;white-space:nowrap}
+.seg span.on{background:var(--ui);box-shadow:var(--shadow);font-weight:600}
+.strip{flex-direction:column;gap:2px;padding:5px}
+.tool{display:flex;flex-direction:column;align-items:center;justify-content:center;width:56px;height:52px;border-radius:9px;font-size:10.5px;gap:3px;color:var(--ink)}
+.tool.on{background:var(--on);color:#fff}
+.sep{width:36px;height:1px;background:var(--line);margin:3px auto}
+.panel{position:absolute;right:12px;top:64px;bottom:12px;width:282px;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px;box-sizing:border-box;display:flex;flex-direction:column;gap:11px;overflow:hidden}
+.panel h4{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.panel h5{margin:4px 0 -3px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
+.hint{color:var(--soft);font-size:12.5px;line-height:1.35;margin:0}
+.slider{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:12.5px}
+.track{grid-column:1/3;height:4px;border-radius:2px;background:var(--line);position:relative}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--on)}
+.track b{position:absolute;top:-6px;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--on);margin-left:-8px;box-sizing:border-box}
+.btn{border:1px solid var(--line);border-radius:9px;padding:8px 10px;text-align:center;background:var(--chip)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.card{border:1px solid var(--line);border-radius:9px;padding:3px 2px 4px;text-align:center;font-size:9.5px;line-height:1.15;background:var(--chip)}
+.card.on{border:2px solid var(--on);padding:2px 1px 3px}
+.card svg{width:100%;aspect-ratio:1;display:block;color:var(--ink)}
+.chips{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.chip{width:24px;height:24px;border-radius:7px;border:1px solid rgba(0,0,0,.15)}
+.chip.on{outline:2px solid var(--on);outline-offset:2px}
+.tag{font-size:11.5px;border:1px solid var(--line);border-radius:20px;padding:3px 9px;background:var(--chip);white-space:nowrap}
+.tag.on{background:var(--on);color:#fff;border-color:var(--on)}
+.adv{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:9px;color:var(--soft)}
+.n{position:absolute;width:20px;height:20px;border-radius:50%;background:#e4572e;color:#fff;font:bold 11px/20px system-ui;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3);z-index:5}
+.toast{position:absolute;left:50%;transform:translateX(-50%);background:var(--ui);border:1px solid var(--line);border-radius:20px;padding:7px 14px;box-shadow:var(--shadow);white-space:nowrap}
+/* phone */
+.phone .top{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between}
+.phone .top .pill{position:static}
+.dock{position:absolute;left:0;right:0;bottom:0;height:70px;background:var(--ui);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding:0 4px 6px;}
+.dock .tool{width:56px;height:56px;font-size:11px}
+.dock .ic{width:23px;height:23px}
+.big .b{min-width:44px;height:44px}
+.sheet{position:absolute;left:0;right:0;bottom:70px;height:330px;background:var(--ui);border-radius:18px 18px 0 0;border:1px solid var(--line);box-shadow:0 -4px 18px rgba(0,0,0,.18);padding:8px 16px 14px;box-sizing:border-box;display:flex;flex-direction:column;gap:11px;}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 2px}
+.ptools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ptools span{height:48px;border-radius:10px;background:var(--chip);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;gap:2px}
+.ptools span.on{background:var(--on);color:#fff}
+.hintcard{position:absolute;left:24px;right:24px;top:40%;background:var(--ui);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:8px;}
+.hintcard b{font-size:15px}
+.edgebox{border:1px solid var(--line);border-radius:10px;background:var(--chip)}
+.extras{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px}
+.extras .frame{width:340px;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:9px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:12.5px}
+kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
+</style>
+</head>
+<body>
+<!-- shared drawings: icons (our own), the repeating motif for the picture cards, and the sample tile pattern -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-push" viewBox="0 0 24 24"><path d="M3 12h9M8.5 8l4 4-4 4"/><path d="M17 3c3.5 5 3.5 13 0 18"/></symbol>
+    <symbol id="i-grow" viewBox="0 0 24 24"><path d="M12 4c5 0 8 3 8 8s-3 8-8 8-8-3-8-8 3-8 8-8z"/><path d="M12 8.5v7M8.5 12h7"/></symbol>
+    <symbol id="i-carve" viewBox="0 0 24 24"><path d="M12 4c5 0 8 3 8 8s-3 8-8 8-8-3-8-8 3-8 8-8z" stroke-dasharray="3 2.6"/><path d="M8.5 12h7"/></symbol>
+    <symbol id="i-paint" viewBox="0 0 24 24"><path d="M14 4l6 6-8 8-6-6z"/><path d="M6 12c-2 2-3 5-3 8 3 0 6-1 8-3"/></symbol>
+    <symbol id="i-curve" viewBox="0 0 24 24"><path d="M4 18C7 6 17 18 20 6"/><path d="M4 18l4-9M20 6l-3 8"/><circle cx="4" cy="18" r="1.8"/><circle cx="20" cy="6" r="1.8"/></symbol>
+    <symbol id="i-pan" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></symbol>
+    <symbol id="i-smooth" viewBox="0 0 24 24"><path d="M3 9l3-3 3 4 3-4 3 4 3-4 3 3"/><path d="M3 17c4-2 14-2 18 0"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 006.4 0l3-3a4.5 4.5 0 00-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 00-6.4 0l-3 3a4.5 4.5 0 006.4 6.4l1-1"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></symbol>
+    <symbol id="i-designs" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V12M11 11.5V4.5a1.5 1.5 0 013 0V12M14 11.5V6a1.5 1.5 0 013 0v7c0 4-2.5 7-6 7-2.5 0-4-1.3-5.3-3.3L3.5 13a1.5 1.5 0 012.5-1.6L8 14"/></symbol>
+    <symbol id="i-doodle" viewBox="0 0 24 24"><path d="M3 17c3-6 5-6 6-2s3 4 5-2 4-5 7-1"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17v.5"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></symbol>
+    <symbol id="i-fill" viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z"/><path d="M20 15c0 2-1 3-2 3s-2-1-2-3l2-3z"/></symbol>
+    <symbol id="i-erase" viewBox="0 0 24 24"><path d="M8 20l-4-4L14 6l5 5-9 9zM9 9l6 6M8 20h12"/></symbol>
+    <symbol id="i-spray" viewBox="0 0 24 24"><rect x="9" y="9" width="7" height="11" rx="1.5"/><path d="M11 9V6h3v3M4 5h.1M6 3h.1M4 8h.1M6 6.5h.1"/></symbol>
+    <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3" y="11" width="9" height="9" rx="1"/><circle cx="16" cy="8" r="5"/></symbol>
+    <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/></symbol>
+    <symbol id="i-pick" viewBox="0 0 24 24"><path d="M14 6l4 4M5 19l1-3 8-8 2 2-8 8z"/><path d="M15 5l2-2 4 4-2 2"/></symbol>
+    <!-- an asymmetric little flag, so turns and mirrors show in the picture cards -->
+    <symbol id="m" viewBox="-10 -10 20 20" overflow="visible"><path d="M-6,-8 h10 l-4,5 h5 l-9,11 l2,-8 h-4z" fill="currentColor" stroke="none"/></symbol>
+    <!-- the sample artwork: one wavy tile repeated by sliding, coloured like a checkerboard -->
+    <path id="tile" d="M0,0 C15,-14 35,14 60,0 C74,15 46,40 60,60 C35,74 15,46 0,60 C-14,40 14,15 0,0Z"/>
+    <g id="face"><circle cx="22" cy="24" r="6.5" fill="#fff"/><circle cx="24" cy="25" r="3" fill="#1b1d22"/><circle cx="38" cy="24" r="6.5" fill="#fff"/><circle cx="40" cy="25" r="3" fill="#1b1d22"/><path d="M22 40c5 5 12 5 17 0" fill="none" stroke="#1b1d22" stroke-width="2.4" stroke-linecap="round"/></g>
+    <pattern id="tiles" patternUnits="userSpaceOnUse" width="120" height="120" patternTransform="scale(1.6)">
+      <g stroke="#26282d" stroke-width="1.6" stroke-linejoin="round">
+        <use href="#tile" x="-60" y="-60" fill="#f2b84b"/><use href="#tile" x="0" y="-60" fill="#5a8f7b"/><use href="#tile" x="60" y="-60" fill="#f2b84b"/>
+        <use href="#tile" x="-60" y="0" fill="#5a8f7b"/><use href="#tile" x="0" y="0" fill="#f2b84b"/><use href="#tile" x="60" y="0" fill="#5a8f7b"/><use href="#tile" x="120" y="0" fill="#f2b84b"/>
+        <use href="#tile" x="-60" y="60" fill="#f2b84b"/><use href="#tile" x="0" y="60" fill="#5a8f7b"/><use href="#tile" x="60" y="60" fill="#f2b84b"/><use href="#tile" x="120" y="60" fill="#5a8f7b"/>
+        <use href="#tile" x="0" y="120" fill="#f2b84b"/><use href="#tile" x="60" y="120" fill="#5a8f7b"/>
+      </g>
+      <use href="#face"/><use href="#face" x="60"/><use href="#face" y="60"/><use href="#face" x="60" y="60"/>
+    </pattern>
+    <pattern id="tilesSmall" href="#tiles" patternTransform="translate(10 30) scale(1.25)"/>
+  </defs>
+</svg>
+
+<div class="doc">
+<h1>Monotile Sculptor: new layout (mockup for approval)</h1>
+<p class="lead">A picture of how the app could look after phases 3 and 4. Nothing here works yet, and the app is unchanged.
+The tile pattern is a stand-in for your artwork. Icons are our own simple line drawings; final ones will match this style.
+Numbered dots are explained under each picture.</p>
+<label class="bar"><input type="checkbox" id="big"> Show pictures full size (one per row)</label>
+
+<h2>1. Desktop: One tile, Push tool (light and dark)</h2>
+<div class="pair zoomed" id="deskPair"></div>
+<ol class="legend">
+  <li><b>Mode switch</b> at the top: One tile, Two tiles, Aperiodic. Each mode keeps its own design.</li>
+  <li><b>My designs, Share, Export</b> (one export window with previews), the <b>light/dark switch</b> and <b>?</b> for the shortcut list.</li>
+  <li><b>Slim tool strip</b>: Push, Grow, Carve, Paint, Curves, Pan, then Smooth step. Each has a plain label and a tooltip.</li>
+  <li><b>One panel</b> that changes with the tool. Here: Push settings, "How copies repeat" picture cards, detail and tile colours.
+      Rarely used settings (corner angle, smooth edges, jelly, metamorphosis...) sit under <b>Advanced</b>. The panel can be folded away.</li>
+  <li><b>Picture cards</b> instead of a menu. Switching keeps your tile for that type, so going back brings it back.</li>
+  <li><b>Floating Undo / Redo</b>, bottom left.</li>
+  <li><b>Zoom, Fit</b>, the <b>One tile / Whole pattern</b> view and the <b>guides</b> eye (key G), bottom right.</li>
+  <li><b>Hover an edge</b>: its matching edge lights up, so you see which edges move together (phase 6).</li>
+</ol>
+
+<h2>2. Phone (light and dark)</h2>
+<div class="pair zoomed" id="phonePair"></div>
+<ol class="legend">
+  <li><b>First visit</b>: one short hint card, shown once. Undo and redo also work as two- and three-finger taps.</li>
+  <li><b>Bottom toolbar</b> with 44px+ buttons; tapping the current tool again pulls up its sheet.</li>
+  <li><b>Pull-up sheet</b> (right picture): drag the handle to half or full height. Here: Paint with harmony colours and
+      "Follow tile colour" ink.</li>
+  <li><b>Undo / Redo</b> and <b>Fit</b> float above the toolbar, within thumb reach.</li>
+</ol>
+
+<h2>3. Aperiodic mode in the same frame</h2>
+<div class="pair zoomed" id="aperPair"></div>
+<ol class="legend">
+  <li>Same top bar and tool strip. Tools here: Move, Doodle, Edge.</li>
+  <li>Tilings as <b>picture cards</b> (rough drawings for now), then the edge editor and its ready-made edges.</li>
+  <li>Export goes through the same export window as the other modes.</li>
+</ol>
+
+<h2>4. Small pieces</h2>
+<div class="extras" id="extras"></div>
+</div>
+
+<!-- ============ templates (each is drawn in light and dark) ============ -->
+<template id="tDesk">
+  <div class="frame desk">
+    <svg class="art" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid slice">
+      <rect width="960" height="600" fill="url(#tiles)"/>
+      <!-- hover highlight: the edge under the pointer and its partner -->
+      <g transform="scale(1.6) translate(240 120)" fill="none" stroke-linecap="round">
+        <use href="#tile" stroke="#fff" stroke-width="3.4"/>
+        <path d="M0,0 C15,-14 35,14 60,0" stroke="#e4572e" stroke-width="4.5"/>
+        <path d="M0,60 C15,46 35,74 60,60" stroke="#e4572e" stroke-width="4.5" stroke-dasharray="6 4"/>
+        <circle cx="30" cy="0" r="4" fill="#e4572e" stroke="#fff" stroke-width="1.5"/>
+      </g>
+    </svg>
+    <div class="toast" style="top:405px;left:470px;font-size:12px">These two edges move together</div>
+
+    <div class="pill" style="left:12px;top:12px;padding:4px 10px 4px 12px;gap:10px"><b style="font-size:14px">Monotile</b>
+      <div class="seg"><span class="on">One tile</span><span>Two tiles</span><span>Aperiodic</span></div></div>
+    <div class="pill" style="right:12px;top:12px">
+      <span class="b"><svg class="ic"><use href="#i-designs"/></svg>My designs</span>
+      <span class="b"><svg class="ic"><use href="#i-share"/></svg>Share</span>
+      <span class="b on"><svg class="ic"><use href="#i-export"/></svg>Export</span>
+      <span class="b theme"></span>
+      <span class="b"><svg class="ic"><use href="#i-help"/></svg></span>
+    </div>
+
+    <div class="pill strip" style="left:12px;top:50%;transform:translateY(-50%)">
+      <span class="tool on"><svg class="ic"><use href="#i-push"/></svg>Push</span>
+      <span class="tool"><svg class="ic"><use href="#i-grow"/></svg>Grow</span>
+      <span class="tool"><svg class="ic"><use href="#i-carve"/></svg>Carve</span>
+      <span class="tool"><svg class="ic"><use href="#i-paint"/></svg>Paint</span>
+      <span class="tool"><svg class="ic"><use href="#i-curve"/></svg>Curves</span>
+      <span class="tool"><svg class="ic"><use href="#i-pan"/></svg>Pan</span>
+      <span class="sep"></span>
+      <span class="tool"><svg class="ic"><use href="#i-smooth"/></svg>Smooth</span>
+    </div>
+
+    <div class="panel">
+      <h4>Push <span style="color:var(--soft);font-weight:400;font-size:12px">fold ›</span></h4>
+      <p class="hint">Drag any edge or area. Every copy moves to match.</p>
+      <div class="slider">Brush size<span style="color:var(--soft)">6</span><div class="track"><i style="width:45%"></i><b style="left:45%"></b></div></div>
+      <div class="slider">Strength<span style="color:var(--soft)">1.5</span><div class="track"><i style="width:28%"></i><b style="left:28%"></b></div></div>
+      <h5>How copies repeat</h5>
+      <div class="cards">
+        <div class="card on"><svg viewBox="-40 -40 80 80"><use href="#m" width="20" height="20" x="-28" y="-28"/><use href="#m" width="20" height="20" x="8" y="-28"/><use href="#m" width="20" height="20" x="-28" y="8"/><use href="#m" width="20" height="20" x="8" y="8"/></svg>Slide</div>
+        <div class="card"><svg viewBox="-40 -40 80 80"><g transform="translate(-18 -18)"><use href="#m" width="20" height="20" x="-10" y="-10"/></g><g transform="translate(18 -18) rotate(180)"><use href="#m" width="20" height="20" x="-10" y="-10"/></g><g transform="translate(-18 18) rotate(180)"><use href="#m" width="20" height="20" x="-10" y="-10"/></g><g transform="translate(18 18)"><use href="#m" width="20" height="20" x="-10" y="-10"/></g></svg>Half turns</div>
+        <div class="card"><svg viewBox="-40 -40 80 80"><g id="q"><use href="#m" width="22" height="22" x="-3" y="-31"/></g><use href="#q" transform="rotate(90)"/><use href="#q" transform="rotate(180)"/><use href="#q" transform="rotate(270)"/></svg>Quarter turns</div>
+        <div class="card"><svg viewBox="-40 -40 80 80"><use href="#m" width="20" height="20" x="-28" y="-28"/><use href="#m" width="20" height="20" x="8" y="-28"/><g transform="scale(-1 1)"><use href="#m" width="20" height="20" x="-10" y="8"/><use href="#m" width="20" height="20" x="26" y="8"/><use href="#m" width="20" height="20" x="-46" y="8"/></g></svg>Mirrored rows</div>
+        <div class="card"><svg viewBox="-40 -40 80 80"><g transform="translate(-18 -18)"><use href="#m" width="20" height="20" x="-10" y="-10"/></g><g transform="translate(18 -18) scale(-1 1)"><use href="#m" width="20" height="20" x="-10" y="-10"/></g><g transform="translate(-18 18) scale(1 -1)"><use href="#m" width="20" height="20" x="-10" y="-10"/></g><g transform="translate(18 18) rotate(180)"><use href="#m" width="20" height="20" x="-10" y="-10"/></g></svg>Mirrors + half turns</div>
+        <div class="card"><svg viewBox="-40 -40 80 80"><g id="t3"><use href="#m" width="22" height="22" x="-11" y="-33"/></g><use href="#t3" transform="rotate(120)"/><use href="#t3" transform="rotate(240)"/></svg>Third turns</div>
+        <div class="card"><svg viewBox="-40 -40 80 80"><g id="t6"><use href="#m" width="16" height="16" x="-8" y="-34"/></g><use href="#t6" transform="rotate(60)"/><use href="#t6" transform="rotate(120)"/><use href="#t6" transform="rotate(180)"/><use href="#t6" transform="rotate(240)"/><use href="#t6" transform="rotate(300)"/></svg>Sixth turns</div>
+        <div class="card"><svg viewBox="-40 -40 80 80"><g id="tm"><use href="#m" width="16" height="16" x="-16" y="-34"/><use href="#m" width="16" height="16" x="-16" y="-34" transform="scale(-1 1)"/></g><use href="#tm" transform="rotate(120)"/><use href="#tm" transform="rotate(240)"/></svg>Third turns + mirrors</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">Detail <div class="seg" style="font-size:12px"><span>Coarse</span><span class="on">Medium</span><span>Fine</span></div></div>
+      <h5>Tile colours</h5>
+      <div class="chips"><span class="chip on" style="background:#f2b84b"></span><span class="chip" style="background:#5a8f7b"></span><span class="tag">Harmony: two-tone ▾</span><span class="tag">Auto-pick</span></div>
+      <div class="btn">Reset to roundest</div>
+      <div class="adv"><span>Advanced</span><span>▸</span></div>
+    </div>
+
+    <div class="pill" style="left:84px;bottom:12px">
+      <span class="b"><svg class="ic"><use href="#i-undo"/></svg></span><span class="b"><svg class="ic"><use href="#i-redo"/></svg></span>
+    </div>
+    <div class="pill" style="right:306px;bottom:12px">
+      <div class="seg"><span>One tile</span><span class="on">Whole pattern</span></div>
+      <span class="b"><svg class="ic"><use href="#i-eye"/></svg></span>
+      <span class="b"><svg class="ic"><use href="#i-minus"/></svg></span><span style="width:40px;text-align:center">100%</span><span class="b"><svg class="ic"><use href="#i-plus"/></svg></span>
+      <span class="b"><svg class="ic"><use href="#i-fit"/></svg>Fit</span>
+    </div>
+
+    <span class="n" style="left:166px;top:4px">1</span><span class="n" style="right:250px;top:4px">2</span>
+    <span class="n" style="left:4px;top:126px">3</span><span class="n" style="right:284px;top:70px">4</span>
+    <span class="n" style="right:284px;top:178px">5</span><span class="n" style="left:76px;bottom:44px">6</span>
+    <span class="n" style="right:298px;bottom:44px">7</span><span class="n" style="left:440px;top:170px">8</span>
+  </div>
+</template>
+
+<template id="tPhone">
+  <div class="frame phone">
+    <svg class="art" viewBox="0 0 344 724" preserveAspectRatio="xMidYMid slice"><rect width="344" height="724" fill="url(#tilesSmall)"/></svg>
+    <div class="top">
+      <div class="pill" style="padding:4px"><div class="seg" style="font-size:12px"><span class="on">One</span><span>Two</span><span>Aperiodic</span></div></div>
+      <div class="pill big"><span class="b theme"></span><span class="b"><svg class="ic"><use href="#i-more"/></svg></span></div>
+    </div>
+    <div class="pill big undo" style="left:10px;bottom:82px"><span class="b"><svg class="ic"><use href="#i-undo"/></svg></span><span class="b"><svg class="ic"><use href="#i-redo"/></svg></span></div>
+    <div class="pill big" style="right:10px;bottom:82px"><span class="b"><svg class="ic"><use href="#i-fit"/></svg></span></div>
+    <div class="slot"></div>
+    <div class="dock">
+      <span class="tool on"><svg class="ic"><use href="#i-push"/></svg>Push</span>
+      <span class="tool"><svg class="ic"><use href="#i-grow"/></svg>Grow</span>
+      <span class="tool"><svg class="ic"><use href="#i-carve"/></svg>Carve</span>
+      <span class="tool"><svg class="ic"><use href="#i-paint"/></svg>Paint</span>
+      <span class="tool"><svg class="ic"><use href="#i-more"/></svg>More</span>
+    </div>
+  </div>
+</template>
+
+<template id="tHint">
+  <div class="hintcard"><b>Drag an edge: every copy follows</b>
+    <span class="hint">Pinch to zoom. Two-finger tap undoes, three-finger tap redoes.</span>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><span class="tag">Show me a starter design</span><span class="tag on">Got it</span></div></div>
+  <span class="n" style="left:14px;top:300px">1</span><span class="n" style="left:120px;bottom:52px">2</span><span class="n" style="left:6px;bottom:126px">4</span>
+</template>
+
+<template id="tSheet">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">Paint</b><span class="hint">Every copy gets it too</span></div>
+    <div class="ptools">
+      <span class="on"><svg class="ic"><use href="#i-pencil"/></svg>Pencil</span><span><svg class="ic"><use href="#i-spray"/></svg>Spray</span>
+      <span><svg class="ic"><use href="#i-fill"/></svg>Fill</span><span><svg class="ic"><use href="#i-erase"/></svg>Eraser</span>
+      <span><svg class="ic"><use href="#i-shape"/></svg>Shapes</span><span><svg class="ic"><use href="#i-stamp"/></svg>Stamp</span>
+      <span><svg class="ic"><use href="#i-pick"/></svg>Pick</span><span><svg class="ic"><use href="#i-more"/></svg>More</span>
+    </div>
+    <div class="chips"><span class="chip on" style="background:#1b1d22;width:32px;height:32px"></span><span class="chip" style="background:#fff;width:32px;height:32px"></span><span class="chip" style="background:#e4572e;width:32px;height:32px"></span><span class="chip" style="background:#f2b84b;width:32px;height:32px"></span><span class="chip" style="background:#5a8f7b;width:32px;height:32px"></span><span class="chip" style="background:#2e5eaa;width:32px;height:32px"></span></div>
+    <div class="chips"><span class="tag">Harmony: warm ▾</span><span class="tag on">Follow tile colour</span><span class="tag">More colours…</span></div>
+    <div class="slider">Brush size<span style="color:var(--soft)">1.2</span><div class="track"><i style="width:20%"></i><b style="left:20%"></b></div></div>
+  </div>
+  <span class="n" style="left:150px;top:396px">3</span><span class="n" style="left:150px;bottom:52px">2</span>
+</template>
+
+<template id="tAper">
+  <div class="frame desk">
+    <canvas class="art penrose" width="960" height="600"></canvas>
+    <div class="pill" style="left:12px;top:12px;padding:4px 10px 4px 12px;gap:10px"><b style="font-size:14px">Monotile</b>
+      <div class="seg"><span>One tile</span><span>Two tiles</span><span class="on">Aperiodic</span></div></div>
+    <div class="pill" style="right:12px;top:12px">
+      <span class="b"><svg class="ic"><use href="#i-designs"/></svg>My designs</span>
+      <span class="b"><svg class="ic"><use href="#i-share"/></svg>Share</span>
+      <span class="b on"><svg class="ic"><use href="#i-export"/></svg>Export</span>
+      <span class="b theme"></span>
+      <span class="b"><svg class="ic"><use href="#i-help"/></svg></span>
+    </div>
+    <div class="pill strip" style="left:12px;top:50%;transform:translateY(-50%)">
+      <span class="tool on"><svg class="ic"><use href="#i-move"/></svg>Move</span>
+      <span class="tool"><svg class="ic"><use href="#i-doodle"/></svg>Doodle</span>
+      <span class="tool"><svg class="ic"><use href="#i-curve"/></svg>Edge</span>
+    </div>
+    <div class="panel">
+      <h4>Tiling</h4>
+      <div class="cards" style="grid-template-columns:repeat(3,1fr)">
+        <div class="card on"><svg viewBox="-40 -40 80 80"><path d="M-22,-14 l12,-8 14,6 10,-6 12,10 -4,14 8,10 -10,12 -14,-4 -10,8 -14,-8 2,-14 -10,-8z" fill="currentColor" opacity=".8"/></svg>Spectre</div>
+        <div class="card"><svg viewBox="-40 -40 80 80"><path d="M-24,4 l10,-18 h14 l8,-12 16,8 -4,14 10,10 -10,16 h-20 l-8,-10z" fill="currentColor" opacity=".8"/></svg>Hat to turtle</div>
+        <div class="card"><svg viewBox="-40 -40 80 80"><path d="M-30,10 l16,-22 h30 l-16,22z" fill="currentColor" opacity=".8"/><path d="M-6,18 l30,0 10,-14 -30,0z" fill="currentColor" opacity=".45"/></svg>Penrose rhombs</div>
+        <div class="card"><svg viewBox="-40 -40 80 80"><path d="M-12,-26 l14,22 -14,10 -14,-10z" fill="currentColor" opacity=".8"/><path d="M14,-14 l14,22 -14,-6 -14,6z" fill="currentColor" opacity=".45"/></svg>Kite and dart</div>
+        <div class="card"><svg viewBox="-40 -40 80 80"><rect x="-28" y="-14" width="26" height="26" fill="currentColor" opacity=".8"/><path d="M4,12 l18,-18 h18 l-18,18z" transform="translate(-6 0)" fill="currentColor" opacity=".45"/></svg>Ammann-Beenker</div>
+        <div class="card"><svg viewBox="-40 -40 80 80"><path d="M-28,8 l10,-24 h20 l-6,14 h10 l-6,10z" fill="currentColor" opacity=".8"/><path d="M8,20 l8,-18 h16 l-8,18z" fill="currentColor" opacity=".45"/></svg>Ammann A2</div>
+      </div>
+      <h5>Edge shape</h5>
+      <svg class="edgebox" viewBox="0 0 250 120"><path d="M20 60 C70 10 110 110 160 50 S220 40 230 60" fill="none" stroke="var(--on)" stroke-width="3"/><path d="M20 60h210" stroke="var(--line)" stroke-dasharray="4 4"/><g fill="var(--ui)" stroke="var(--on)" stroke-width="2.5"><circle cx="20" cy="60" r="5"/><circle cx="95" cy="62" r="6"/><circle cx="160" cy="50" r="6"/><circle cx="230" cy="60" r="5"/></g></svg>
+      <div class="chips"><span class="tag">Straight</span><span class="tag on">Wave</span><span class="tag">Bump</span><span class="tag">Hook</span><span class="tag">Zigzag</span><span class="tag">Random</span></div>
+      <h5>Colour tiles by</h5>
+      <div class="seg" style="font-size:12px"><span class="on">Direction</span><span>Family</span><span>Odd ones</span></div>
+      <div class="adv"><span>Advanced</span><span>▸</span></div>
+    </div>
+    <div class="pill" style="left:84px;bottom:12px"><span class="b"><svg class="ic"><use href="#i-undo"/></svg></span><span class="b"><svg class="ic"><use href="#i-redo"/></svg></span></div>
+    <div class="pill" style="right:306px;bottom:12px"><span class="b"><svg class="ic"><use href="#i-eye"/></svg></span><span class="b"><svg class="ic"><use href="#i-minus"/></svg></span><span style="width:40px;text-align:center">100%</span><span class="b"><svg class="ic"><use href="#i-plus"/></svg></span><span class="b"><svg class="ic"><use href="#i-fit"/></svg>Fit</span></div>
+    <span class="n" style="left:4px;top:226px">1</span><span class="n" style="right:284px;top:70px">2</span><span class="n" style="right:120px;top:4px">3</span>
+  </div>
+</template>
+
+<template id="tExtras">
+  <div class="frame light"><b style="font-size:15px">Keyboard shortcuts (press ?)</b>
+    <div class="keys">
+      <kbd>1</kbd><span>Push</span><kbd>2</kbd><span>Grow</span><kbd>3</kbd><span>Carve</span><kbd>P</kbd><span>Paint</span><kbd>C</kbd><span>Curves</span>
+      <kbd>Space + drag</kbd><span>Pan</span><kbd>G</kbd><span>Hide or show guides</span><kbd>F</kbd><span>Fit to screen</span>
+      <kbd>Ctrl Z</kbd><span>Undo</span><kbd>Ctrl Shift Z</kbd><span>Redo</span><kbd>?</kbd><span>This list</span>
+    </div></div>
+  <div class="frame dark"><b style="font-size:15px">Never silently wipe work</b>
+    <p class="hint">Anything that would replace your tile asks first, and your current tile is kept in My designs.</p>
+    <div style="border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--chip)">
+      <b>Start from this starter design?</b><span class="hint">Your current tile is saved in My designs as "Untitled 3".</span>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><span class="tag">Keep editing</span><span class="tag on">Start</span></div></div></div>
+  <div class="frame light"><b style="font-size:15px">Advanced (opened)</b>
+    <div class="slider">Corner angle<span style="color:var(--soft)">90°</span><div class="track"><i style="width:100%"></i><b style="left:100%"></b></div></div>
+    <div class="slider">Smooth edges<span style="color:var(--soft)">0</span><div class="track"><i style="width:0"></i><b style="left:0"></b></div></div>
+    <label><input type="checkbox" checked disabled> Keep each tile in one piece</label>
+    <label><input type="checkbox" disabled> Straighten near-straight edges</label>
+    <label><input type="checkbox" disabled> Jelly wobble</label>
+    <label><input type="checkbox" disabled> Metamorphosis</label></div>
+</template>
+
+<script>
+// fill in the light and dark copies of each picture (layout only; nothing is interactive)
+const T=id=>document.getElementById(id).content.cloneNode(true);
+function frame(tpl,theme){const f=T(tpl).firstElementChild;f.classList.add(theme);
+  f.querySelectorAll('.theme').forEach(b=>b.innerHTML=`<svg class="ic"><use href="#i-${theme==='light'?'moon':'sun'}"/></svg>`);return f;}
+document.getElementById('deskPair').append(frame('tDesk','light'),frame('tDesk','dark'));
+const p1=frame('tPhone','light'),p2=frame('tPhone','dark');
+p1.querySelector('.slot').replaceWith(T('tHint'));
+p2.querySelector('.slot').replaceWith(T('tSheet'));p2.querySelector('.undo').style.bottom='412px';p2.querySelectorAll('.dock .tool').forEach((t,i)=>t.classList.toggle('on',i===3));
+p2.querySelector('.pill.big[style*="right:10px;bottom"]').style.display='none';
+document.getElementById('phonePair').append(p1,p2);
+document.getElementById('aperPair').append(frame('tAper','light'),frame('tAper','dark'));
+document.getElementById('extras').append(T('tExtras'));
+// a quick Penrose rhomb patch (Robinson triangles, split a few times) as stand-in art for the aperiodic mode
+function penrose(cv){
+  const x=cv.getContext('2d'),phi=(1+Math.sqrt(5))/2;let tris=[];
+  for(let i=0;i<10;i++){let b=[Math.cos((2*i-1)*Math.PI/10),Math.sin((2*i-1)*Math.PI/10)],c=[Math.cos((2*i+1)*Math.PI/10),Math.sin((2*i+1)*Math.PI/10)];
+    if(i%2===0)[b,c]=[c,b];tris.push([0,[0,0],b,c]);}
+  const mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+  for(let n=0;n<6;n++){const out=[];for(const [k,A,B,C] of tris){
+    if(k===0){const P=mix(A,B,1/phi);out.push([0,C,P,B],[1,P,C,A]);}
+    else{const Q=mix(B,A,1/phi),R=mix(B,C,1/phi);out.push([1,R,C,A],[1,Q,R,B],[0,R,Q,A]);}}tris=out;}
+  const s=900,ox=480,oy=300;x.lineJoin='round';
+  for(const [k,A,B,C] of tris){x.beginPath();x.moveTo(ox+A[0]*s,oy+A[1]*s);x.lineTo(ox+B[0]*s,oy+B[1]*s);x.lineTo(ox+C[0]*s,oy+C[1]*s);x.closePath();
+    x.fillStyle=k?'#5a8f7b':'#f2b84b';x.fill();x.strokeStyle=x.fillStyle;x.lineWidth=1;x.stroke();}
+  x.strokeStyle='#26282d';x.lineWidth=1.6;
+  for(const [,A,B,C] of tris){x.beginPath();x.moveTo(ox+C[0]*s,oy+C[1]*s);x.lineTo(ox+A[0]*s,oy+A[1]*s);x.lineTo(ox+B[0]*s,oy+B[1]*s);x.stroke();}
+}
+document.querySelectorAll('canvas.penrose').forEach(penrose);
+document.getElementById('big').onchange=e=>document.querySelectorAll('.pair').forEach(p=>p.classList.toggle('zoomed',!e.target.checked));
+</script>
+</body>
+</html>

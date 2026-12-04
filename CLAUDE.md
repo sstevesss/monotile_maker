@@ -131,6 +131,19 @@ Commit after each step; stop and report after steps 1 and 2.
 
 For each new symmetry group, prove with a test that tiles are gap-free and symmetric copies agree.
 
+## Current work: the artist-friendly update (see ROADMAP.md)
+`ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.
+Work one phase at a time: run `tests/check.py` and `tests/bench.py` before and after, commit per phase,
+update ROADMAP.md and this file, then stop and tell the owner what changed, what to try and what was not
+tested. **Do not push until the owner has tried it and said yes.** Sub-agents (Sonnet) only for review and testing.
+- Phase 0 done: `mockups/layout.html` is a picture-only mockup of the new desktop, phone and aperiodic
+  layouts (light and dark). It is not part of the app or the build. Phase 3 and 4 follow it once approved.
+- Decisions: curves drive the cells (cells stay the source of truth); curve editing is the first big
+  feature; light/dark follows the device, then remembers the switch.
+- Timing baseline noticed in phase 0: aperiodic "frame zoom 6" takes 36-77 ms for spectre, penrose,
+  kite and ab (zoomed right out), and p6 smooth step 48-66 ms; two runs of an unchanged app differed by
+  up to 50% on those rows, so compare side by side. Worth a look when the aperiodic file is split (phase 2c).
+
 ## Publishing
 Commit and push to `main` (GitHub Pages serves it). A separate copy was published as a claude.ai artifact
 during earlier chat sessions; pushing here does not update that copy.
