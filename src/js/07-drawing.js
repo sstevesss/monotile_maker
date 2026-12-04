@@ -82,5 +82,9 @@ function draw(){
 }
 let queued=false,hideLabels=false;
 const redraw=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw();});}};
-const say=t=>{$('status').innerHTML='';if(t){const s=document.createElement('span');s.textContent=t;$('status').append(s);}};
+// A message shows for a few seconds (longer ones a little longer), then fades. stay: keep it until the next one.
+let sayTimer=0;
+const say=(t,stay)=>{const st=$('status');clearTimeout(sayTimer);st.classList.remove('gone');st.innerHTML='';
+  if(!t)return;const s=document.createElement('span');s.textContent=t;st.append(s);
+  if(!stay)sayTimer=setTimeout(()=>{st.classList.add('gone');sayTimer=setTimeout(()=>{st.innerHTML='';st.classList.remove('gone');},650);},Math.min(9000,2500+45*t.length));};
 

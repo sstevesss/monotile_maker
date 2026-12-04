@@ -71,6 +71,11 @@ body[data-aper] .tiles-only,body:not([data-aper]) .aper-only{display:none!import
 body.one .two{display:none}
 #hex{font-family:ui-monospace,monospace;padding:5px 7px}
 #status{position:fixed;z-index:3;left:calc(50% - 150px);bottom:72px;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100% - 420px));pointer-events:none;text-align:center}
+#status.gone{opacity:0;transition:opacity .6s}
+/* while a stroke is drawn, everything but the artwork fades to a whisper (the switch is under More settings) */
+.pill,#side,#status{transition:opacity .25s}
+body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transition:opacity .2s .12s}
+#redo[hidden],#pullUp[hidden]{display:none!important}
 #status span{display:inline-block;background:var(--ui);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow)}
 #ask{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;gap:10px;align-items:center}
 #ask[hidden]{display:none}#ask #askYes{background:var(--on);border-color:var(--on);color:#fff}
@@ -111,6 +116,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   #side button,#side select,#side input[type=number]{min-height:40px}
   #paintTools button{min-height:44px}
   #status{left:50%;top:64px;bottom:auto;max-width:calc(100% - 20px)}
+  #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
   #more{display:grid;grid-template-columns:1fr 1fr;gap:8px}#more button{min-height:48px}
 }
 </style>
@@ -174,7 +180,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 
 <div id="undoPill" class="pill">
   <button id="undo" class="b" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
-  <button id="redo" class="b" aria-label="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
+  <button id="redo" class="b" aria-label="Redo" hidden><svg class="ic"><use href="#i-redo"/></svg></button>
 </div>
 <div id="viewPill" class="pill">
   <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button></div>
@@ -192,8 +198,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <section class="page" data-page="Shape">
     <p id="toolHint"></p>
     <div data-slider="brush|Brush size|1|12|1|6"></div>
-    <div data-slider="strength|Push strength|0.5|4|0.1|1.5"></div>
-    <label class="row"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
+    <div data-slider="strength|Push strength|0.5|4|0.1|1.5" data-peek></div>
     <h3>How copies repeat</h3>
     <div class="cards" id="symCards">
       <button data-sym="p1"><svg viewBox="-40 -40 80 80"><use href="#m" width="20" height="20" x="-28" y="-28"/><use href="#m" width="20" height="20" x="8" y="-28"/><use href="#m" width="20" height="20" x="-28" y="8"/><use href="#m" width="20" height="20" x="8" y="8"/></svg><span></span></button>
@@ -211,11 +216,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <option value="p3">Third turns</option><option value="p6">Sixth turns</option><option value="p31m">Third turns + mirrors</option>
     </select>
     <select id="species" hidden><option value="1">One</option><option value="2">Two</option></select>
-    <p>Switching keeps your tile for each type, so going back brings it back.</p>
-    <div class="row" style="justify-content:space-between">Detail
-      <div class="seg" id="detailSeg" role="group" aria-label="Detail"><button data-detail="0">Coarse</button><button data-detail="1">Medium</button><button data-detail="2">Fine</button></div></div>
     <select id="detail" hidden aria-label="Detail"><option>16</option><option selected>32</option><option>64</option></select>
-    <label class="row">Tile colours <select id="theme"></select></label>
     <label class="row two">Starting pair <select id="family">
       <option value="">Choose a family…</option>
       <option value="checker">Checkerboard (diamonds)</option>
@@ -225,6 +226,12 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <option value="waves">Wavy strips</option>
     </select></label>
     <div class="two" data-slider="balance|Size of tile A (%)|20|80|1|50"></div>
+    <details class="more" id="shapeMore"><summary>More settings</summary><div>
+    <div class="row" style="justify-content:space-between">Detail
+      <div class="seg" id="detailSeg" role="group" aria-label="Detail"><button data-detail="0">Coarse</button><button data-detail="1">Medium</button><button data-detail="2">Fine</button></div></div>
+    <label class="row">Tile colours <select id="theme"></select></label>
+    <label class="row"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
+    <label class="row"><input id="fadeUi" type="checkbox" checked> Fade buttons while drawing</label>
     <button id="round">Reset to roundest</button>
     <details><summary>Advanced</summary><div>
       <div data-slider="angle|Corner angle|15|90|0.01|90"></div>
@@ -235,11 +242,12 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <label class="row"><input id="morph" type="checkbox"> Metamorphosis</label>
       <p>Metamorphosis: edges start straight on the left and turn into your shape towards the right. Neighbours still fit exactly.</p>
     </div></details>
+    </div></details>
   </section>
 
   <section class="page" data-page="Draw" hidden>
     <p>Paint on any tile. Every copy gets the same, turned or mirrored to match.</p>
-    <div id="paintTools">
+    <div id="paintTools" data-peek>
       <button data-paint="pencil">Pencil</button><button data-paint="spray">Spray</button><button data-paint="erase">Eraser</button><button data-paint="fill">Fill</button>
       <button data-paint="stamp">Stamp</button>
       <button data-paint="line">Line</button><button data-paint="rect">Rectangle</button><button data-paint="ellipse">Ellipse</button><button data-paint="pick">Pick</button>
@@ -253,9 +261,11 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <h3>Recent colours</h3>
     <div id="recent"></div>
     <div data-slider="pen|Brush and outline size|0.3|6|0.1|1.2"></div>
-    <label class="row"><input id="filled" type="checkbox"> Filled rectangles and ellipses</label>
     <button id="clear">Clear drawing</button>
-    <p>Fill stays inside one tile and stops at your lines.</p>
+    <details class="more" id="drawMore"><summary>More settings</summary><div>
+      <label class="row"><input id="filled" type="checkbox"> Filled rectangles and ellipses</label>
+      <p>Fill stays inside one tile and stops at your lines.</p>
+    </div></details>
   </section>
 
   <section class="page" data-page="View" hidden>
@@ -355,6 +365,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div class="row"><button id="asave">Save</button><button id="aopen">Open</button><input id="afile" type="file" accept=".json" hidden></div>
   </section>
   </div>
+  <button id="pullUp" class="phone-only" hidden>Pull up for more <span aria-hidden="true">⌃</span></button>
 </aside>
 
 <div id="status" role="status"></div>

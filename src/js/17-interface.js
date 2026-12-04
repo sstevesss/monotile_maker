@@ -1,5 +1,5 @@
 // ---------- interface ----------
-let tool='push',shown='Shape',drag=null,spaceHeld=false,guides=true,single=false,hover=null,lassoOn=false,lasso=null,ink='#000000',pinch=null,paintTool='pencil',beforePick='pencil',recent=[];
+let peeking=true,tool='push',shown='Shape',drag=null,spaceHeld=false,guides=true,single=false,hover=null,lassoOn=false,lasso=null,ink='#000000',pinch=null,paintTool='pencil',beforePick='pencil',recent=[];
 const pointers=new Map();
 for(const el of document.querySelectorAll('[data-slider]')){
   const [id,label,min,max,step,value]=el.dataset.slider.split('|');
@@ -26,6 +26,7 @@ function syncPage(){
   $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');
   // opening Export, Explore or More shows the panel; picking a tool leaves it as it is
   if(folded()&&['Export','Explore','More'].includes(shown))fold(false);
+  else if(peeking&&phone())sizeSheet();
 }
 const HINTS={push:'Drag any edge or area. Every copy moves to match.',
   add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
@@ -48,15 +49,25 @@ const folded=()=>$('side').classList.contains('folded');
 let sheetH=0;
 // full height leaves room above the sheet for the top bar, a message and Undo/Fit
 const sheetMost=()=>Math.max(200,innerHeight-260),sheetHalf=()=>Math.round(innerHeight*0.45);
-function fold(on){$('side').classList.toggle('folded',on);document.body.classList.toggle('folded-panel',on);
+function fold(on){if(!on)peeking=true;$('side').classList.toggle('folded',on);document.body.classList.toggle('folded-panel',on);
   $('fold').textContent=on?'‹':'›';$('fold').title=on?'Open the panel':phone()?'Put the panel away':'Fold the panel away';sizeSheet();}
+// The sheet opens low ("peeking"), down to the element marked data-peek on the page shown (pages without
+// one open halfway); "Pull up for more" shows when there is more below.
+function peekH(){
+  const page=document.querySelector('#pages>.page:not([hidden])'),m=page&&page.querySelector('[data-peek]');
+  if(!m||folded())return sheetHalf();
+  $('pages').scrollTop=0;return Math.round(m.getBoundingClientRect().bottom-$('side').getBoundingClientRect().top+6+44);
+}
 function sizeSheet(h){
   // the chosen height is kept; a smaller window (or a phone's keyboard) only shrinks it while it lasts
-  if(h!==undefined)sheetH=Math.max(120,Math.min(sheetMost(),h));if(!sheetH)sheetH=sheetHalf();
-  const used=Math.max(120,Math.min(sheetMost(),sheetH)),on=phone()&&!folded();
+  if(h!==undefined){sheetH=Math.max(120,Math.min(sheetMost(),h));peeking=false;}if(!sheetH)sheetH=sheetHalf();
+  const on=phone()&&!folded(),used=Math.max(120,Math.min(sheetMost(),peeking&&on?peekH():sheetH));
   $('side').style.height=phone()?used+'px':'';
   document.body.style.setProperty('--sheetH',on?used+'px':'0px');
+  const pages=$('pages'),more=on&&used<sheetMost()-10&&pages.scrollHeight>pages.clientHeight+($('pullUp').hidden?0:44)+4;
+  if($('pullUp').hidden===more)$('pullUp').hidden=!more;
 }
+$('pullUp').onclick=()=>sizeSheet(sheetMost());
 addEventListener('resize',()=>sizeSheet());
 // crossing into phone size puts the sheet away; going back to a wide window opens the panel
 matchMedia('(max-width:700px)').addEventListener('change',e=>fold(e.matches));
@@ -119,7 +130,12 @@ setPaintTool('pencil');setInk(ink);
 $('clear').onclick=()=>{if(S.paint.some(a=>a)){const before=copy(S);S.paint=[null,null];remember(before);refresh();}};
 
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+// everything but the artwork fades while a stroke is drawn (unless switched off)
+function fadeUi(on){document.body.classList.toggle('drawing',on&&$('fadeUi').checked);}
+try{if(localStorage.getItem('monotile-fade')==='off')$('fadeUi').checked=false;}catch(e){}
+$('fadeUi').onchange=()=>{try{localStorage.setItem('monotile-fade',$('fadeUi').checked?'on':'off');}catch(e){}};
 function finish(){
+  fadeUi(false);
   if(!drag)return;
   const d=drag;drag=null;
   if(d.kind==='pan'){cv.style.cursor=tool==='pan'||spaceHeld?'grab':'crosshair';return;}
@@ -141,7 +157,7 @@ cv.onpointerdown=e=>{
   if(e.pointerType==='touch'&&performance.now()-penAt<1000)return;
   penInfo(e);stopReplay();cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
   if(pointers.size===2){// two fingers zoom and move the view: abandon the stroke the first finger started
-    if(drag){if(drag.start)load(drag.start);drag=null;cache=null;}lasso=null;
+    if(drag){if(drag.start)load(drag.start);drag=null;cache=null;}lasso=null;fadeUi(false);
     const [a,b]=[...pointers.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid)};redraw();return;}
   if(pointers.size>1)return;
@@ -153,6 +169,7 @@ cv.onpointerdown=e=>{
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M:screen()};
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
+  if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
 };
 cv.onpointermove=e=>{
@@ -230,7 +247,7 @@ $('angle').addEventListener('change',autosave);
 $('round').onclick=()=>ask('Replace your tile with the roundest one?',roundest);
 $('soften').onclick=()=>{stopReplay();soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};
-$('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'');redraw();};
+$('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
 $('upload').onclick=()=>$('img').click();
 $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitMask(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
 $('breedBtn').onclick=()=>{stopReplay();breed();};

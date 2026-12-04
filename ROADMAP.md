@@ -83,7 +83,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | Done, pushed |
 | 3 | New desktop layout from the approved mockup | L | Done, pushed |
 | 4 | Phone layout, finger taps for undo/redo, pen | M | Done, pushed |
-| 4b | Calmer layout: gentle refinements (`mockups/calmer.html`) | S-M | Mockup made; awaiting the owner's choice |
+| 4b | Calmer layout: gentle refinements (`mockups/calmer.html`) | S-M | Done (Polished chosen); not pushed yet |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | |
 | 6 | Edge partners and turning points light up on hover | S-M | |
 | 7 | My designs gallery, share by link, install/offline, one export window | 3M | |
@@ -223,4 +223,21 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
   beside the current layout rather than a rethink: "Polished" (fading messages, controls fading while
   drawing, a low "peek" sheet, Redo only when there is something to redo) and "Tidy" (also one small mode
   button with a menu, Undo in the bottom toolbar, Fit and light/dark under More), plus a shorter desktop
-  panel with "More settings". Nothing in the app has changed; the owner picks which ideas to build.
+  panel with "More settings". The owner chose **Polished**.
+- Built (Polished, phone and desktop):
+  - Messages fade after a few seconds (longer messages stay a little longer). The lasso instruction stays
+    until you draw.
+  - While you push, grow, carve, paint or doodle, the buttons and panel fade almost away and come back when
+    you let go. "Fade buttons while drawing" under More settings switches it off; the choice is remembered.
+  - Redo only shows when there is something to redo (in whichever editor is showing).
+  - The panel is shorter: Push/Grow/Carve show brush size, push strength and "How copies repeat"; Detail,
+    Tile colours, Keep each tile in one piece, the fade switch, Reset to roundest and Advanced sit under
+    "More settings". Paint moves "Filled rectangles and ellipses" there. Two tiles still shows its
+    starting pair and "Size of tile A" up front.
+  - Phone: the sheet opens low, just tall enough for the main settings (Push: brush and strength; Paint:
+    the tools); "Pull up for more" or the handle shows the rest. Other pages open halfway as before.
+- Not changed: Aperiodic mode's panel (it already had Advanced). The fade switch lives in the tile
+  panel but also applies to aperiodic doodling.
+- Timings: script time per frame unchanged (old and new side by side); whole frames stay at 60 a second
+  with fading on or off (headless browser, so a real phone may differ). Fingerprints unchanged.
+- Not tested on a real phone or pen.

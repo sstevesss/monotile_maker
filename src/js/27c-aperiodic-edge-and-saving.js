@@ -56,10 +56,10 @@
     if(+$('ahat').value!==D.angle)setSlider('ahat',D.angle);
   }
   function changed(){layout();rebuild();panel();drawEdge();draw();keep();}
-  function remember(was){if(was===text())return;past.push(was);if(past.length>150)past.shift();future=[];}
+  function remember(was){if(was===text())return;past.push(was);if(past.length>150)past.shift();future=[];if(on)showRedo(false);}
   function restore(t){const {app,...o}=JSON.parse(t);D=o;picked=-1;changed();}
-  const undo=()=>{if(act||!past.length)return;future.push(text());restore(past.pop());};
-  const redo=()=>{if(act||!future.length)return;past.push(text());restore(future.pop());};
+  const undo=()=>{if(act||!past.length)return;future.push(text());restore(past.pop());showRedo(true);};
+  const redo=()=>{if(act||!future.length)return;past.push(text());restore(future.pop());showRedo(future.length>0);};
   function edit(fn){const was=text();fn();remember(was);changed();}
   // check an aperiodic design (the design part of a saved file) and fill in what older files lack
   function parse(o){

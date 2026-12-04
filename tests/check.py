@@ -292,7 +292,7 @@ with page_with_hooks(HOOK) as (page, errors):
     for sym, n, count in [("p1", 32, 1), ("p4", 32, 2), ("p3", 36, 1), ("p31m", 18, 2)]:
         page.evaluate(SEEDED)
         page.evaluate("""([N,sym,count])=>{$('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);
-          setSlider('zoom',32);setSlider('rot',0);setSlider('pen',1.2);$('rainbow').checked=false;$('filled').checked=false;$('stampKind').value='eye';refresh();}""",
+          setSlider('zoom',32);setSlider('rot',0);setSlider('pen',1.2);$('rainbow').checked=false;$('filled').checked=false;$('stampKind').value='eye';document.querySelectorAll('details.more').forEach(d=>d.open=true);refresh();}""",
                       [n, sym, count])
         page.click('[data-tool="paint"]')
         tag = f"{sym}/{count}/"
@@ -501,6 +501,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-tool="push"]')
     page.click('[data-mode="1"]')
     page.click('[data-sym="p3"]')
+    page.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
     for i, size in enumerate(["18", "36", "72"]):
         page.click(f'[data-detail="{i}"]')
         check(f"triangle grid: Detail button {i} picks {size}", page.evaluate("S.N") == int(size))
@@ -605,6 +606,7 @@ with page_with_hooks(HOOK) as (page, errors):
     asked = page.is_visible("#ask")
     page.keyboard.press("Escape")
     check("New asks first when the tile has been edited; Escape keeps it", asked and not page.is_visible("#ask") and page.evaluate(tile) == mine)
+    page.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
     page.click("#round")
     page.click("#askNo")
     check("Reset to roundest asks too; Keep mine keeps it", page.evaluate(tile) == mine)
@@ -645,6 +647,54 @@ with page_with_hooks(HOOK) as (page, errors):
     folded = not page.is_visible("#brush")
     page.click("#fold")
     check("the panel folds away and opens again", folded and page.is_visible("#brush"))
+    # ----- the calmer layout (4b): More settings, Redo only when useful, fading messages and controls
+    closed = not page.is_visible("#round") and not page.is_visible('[data-detail="0"]') and not page.is_visible("#one")
+    page.click("#shapeMore summary")
+    opened = page.is_visible("#round") and page.is_visible('[data-detail="0"]') and page.is_visible("#fadeUi")
+    page.click("#shapeMore summary")
+    check("rarer settings sit under More settings, which opens and closes", closed and opened and not page.is_visible("#round"), [closed, opened])
+    no_redo = not page.is_visible("#redo")
+    opacity = lambda: float(page.evaluate("getComputedStyle($('side')).opacity"))
+    page.mouse.move(cx - 128, cy)
+    page.mouse.down()
+    page.mouse.move(cx - 90, cy + 20, steps=6)
+    page.wait_for_timeout(450)
+    faded = opacity()
+    page.mouse.up()
+    page.wait_for_timeout(450)
+    back = opacity()
+    check("the panel and buttons fade while dragging and come back after", faded < 0.3 and back == 1, [faded, back])
+    edited = page.evaluate("past.length") > 0
+    still = not page.is_visible("#redo")
+    page.keyboard.press("Control+z")
+    shown = page.is_visible("#redo")
+    page.click("#amode")
+    page.wait_for_timeout(200)
+    aper_none = not page.is_visible("#redo")
+    page.click('[data-mode="1"]')
+    page.wait_for_timeout(200)
+    tiles_again = page.is_visible("#redo")
+    page.keyboard.press("Control+Shift+z")
+    check("Redo shows only when there is something to redo (in the editor showing)",
+          no_redo and edited and still and shown and aper_none and tiles_again and not page.is_visible("#redo"),
+          [no_redo, edited, still, shown, aper_none, tiles_again])
+    page.click("#shapeMore summary")
+    page.uncheck("#fadeUi")
+    page.mouse.move(cx - 128, cy)
+    page.mouse.down()
+    page.mouse.move(cx - 100, cy + 10, steps=6)
+    page.wait_for_timeout(450)
+    kept = opacity()
+    page.mouse.up()
+    page.reload()
+    page.wait_for_timeout(300)
+    remembered = page.evaluate("$('fadeUi').checked") is False
+    page.evaluate("localStorage.removeItem('monotile-fade');$('fadeUi').checked=true")
+    check("fading can be switched off, and the choice is remembered", kept == 1 and remembered, [kept, remembered])
+    page.evaluate("say('A short message')")
+    there = page.inner_text("#status") == "A short message"
+    page.wait_for_timeout(3800)
+    check("messages fade away after a few seconds", there and page.inner_text("#status") == "")
     page.click("#amode")
     page.wait_for_timeout(200)
     aper_panel = page.is_visible("#akindCards") and not page.is_visible("#symCards") and page.is_visible('[data-atool="move"]') and not page.is_visible('[data-tool="push"]')
@@ -667,13 +717,18 @@ with page_with_hooks(HOOK) as (page, errors):
     page.reload()
     page.wait_for_timeout(300)
     box_of = lambda sel: page.locator(sel).bounding_box()
-    dock = ['[data-tool="push"]', '[data-tool="add"]', '[data-tool="remove"]', '[data-tool="paint"]', "#moreBtn", "#undo", "#redo", "#view", "#look"]
+    dock = ['[data-tool="push"]', '[data-tool="add"]', '[data-tool="remove"]', '[data-tool="paint"]', "#moreBtn", "#undo", "#view", "#look"]
     small = [s for s in dock if not page.is_visible(s) or min(box_of(s)["width"], box_of(s)["height"]) < 44]
     check("phone: toolbar and floating buttons are shown and at least 44 pixels", not small, small)
     check("phone: Pan, Smooth and Explore move under More; the sheet starts put away",
           not any(page.is_visible(s) for s in ['[data-tool="pan"]', "#soften", "#exploreBtn"]) and not page.is_visible("#side"))
     page.click('[data-tool="push"]')
     opened = page.is_visible("#brush")
+    side, strength = box_of("#side"), box_of("#strength")
+    low = side["height"] < 844 * 0.4 and strength["y"] + strength["height"] <= side["y"] + side["height"] and page.is_visible("#pullUp")
+    page.click("#pullUp")
+    tall = box_of("#side")["height"] > side["height"] + 150 and not page.is_visible("#pullUp")
+    check("phone: the sheet opens low with the main settings, and Pull up for more shows the rest", low and tall, [side["height"], low, tall])
     page.click('[data-tool="paint"]')
     switched = page.is_visible("#paintTools") and page.evaluate("tool") == "paint"
     page.click('[data-tool="paint"]')

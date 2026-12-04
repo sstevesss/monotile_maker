@@ -71,6 +71,11 @@ body[data-aper] .tiles-only,body:not([data-aper]) .aper-only{display:none!import
 body.one .two{display:none}
 #hex{font-family:ui-monospace,monospace;padding:5px 7px}
 #status{position:fixed;z-index:3;left:calc(50% - 150px);bottom:72px;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100% - 420px));pointer-events:none;text-align:center}
+#status.gone{opacity:0;transition:opacity .6s}
+/* while a stroke is drawn, everything but the artwork fades to a whisper (the switch is under More settings) */
+.pill,#side,#status{transition:opacity .25s}
+body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transition:opacity .2s .12s}
+#redo[hidden],#pullUp[hidden]{display:none!important}
 #status span{display:inline-block;background:var(--ui);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow)}
 #ask{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;gap:10px;align-items:center}
 #ask[hidden]{display:none}#ask #askYes{background:var(--on);border-color:var(--on);color:#fff}
@@ -111,6 +116,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   #side button,#side select,#side input[type=number]{min-height:40px}
   #paintTools button{min-height:44px}
   #status{left:50%;top:64px;bottom:auto;max-width:calc(100% - 20px)}
+  #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
   #more{display:grid;grid-template-columns:1fr 1fr;gap:8px}#more button{min-height:48px}
 }
 </style>
@@ -174,7 +180,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 
 <div id="undoPill" class="pill">
   <button id="undo" class="b" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
-  <button id="redo" class="b" aria-label="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
+  <button id="redo" class="b" aria-label="Redo" hidden><svg class="ic"><use href="#i-redo"/></svg></button>
 </div>
 <div id="viewPill" class="pill">
   <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button></div>
@@ -192,8 +198,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <section class="page" data-page="Shape">
     <p id="toolHint"></p>
     <div data-slider="brush|Brush size|1|12|1|6"></div>
-    <div data-slider="strength|Push strength|0.5|4|0.1|1.5"></div>
-    <label class="row"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
+    <div data-slider="strength|Push strength|0.5|4|0.1|1.5" data-peek></div>
     <h3>How copies repeat</h3>
     <div class="cards" id="symCards">
       <button data-sym="p1"><svg viewBox="-40 -40 80 80"><use href="#m" width="20" height="20" x="-28" y="-28"/><use href="#m" width="20" height="20" x="8" y="-28"/><use href="#m" width="20" height="20" x="-28" y="8"/><use href="#m" width="20" height="20" x="8" y="8"/></svg><span></span></button>
@@ -211,11 +216,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <option value="p3">Third turns</option><option value="p6">Sixth turns</option><option value="p31m">Third turns + mirrors</option>
     </select>
     <select id="species" hidden><option value="1">One</option><option value="2">Two</option></select>
-    <p>Switching keeps your tile for each type, so going back brings it back.</p>
-    <div class="row" style="justify-content:space-between">Detail
-      <div class="seg" id="detailSeg" role="group" aria-label="Detail"><button data-detail="0">Coarse</button><button data-detail="1">Medium</button><button data-detail="2">Fine</button></div></div>
     <select id="detail" hidden aria-label="Detail"><option>16</option><option selected>32</option><option>64</option></select>
-    <label class="row">Tile colours <select id="theme"></select></label>
     <label class="row two">Starting pair <select id="family">
       <option value="">Choose a family…</option>
       <option value="checker">Checkerboard (diamonds)</option>
@@ -225,6 +226,12 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <option value="waves">Wavy strips</option>
     </select></label>
     <div class="two" data-slider="balance|Size of tile A (%)|20|80|1|50"></div>
+    <details class="more" id="shapeMore"><summary>More settings</summary><div>
+    <div class="row" style="justify-content:space-between">Detail
+      <div class="seg" id="detailSeg" role="group" aria-label="Detail"><button data-detail="0">Coarse</button><button data-detail="1">Medium</button><button data-detail="2">Fine</button></div></div>
+    <label class="row">Tile colours <select id="theme"></select></label>
+    <label class="row"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
+    <label class="row"><input id="fadeUi" type="checkbox" checked> Fade buttons while drawing</label>
     <button id="round">Reset to roundest</button>
     <details><summary>Advanced</summary><div>
       <div data-slider="angle|Corner angle|15|90|0.01|90"></div>
@@ -235,11 +242,12 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <label class="row"><input id="morph" type="checkbox"> Metamorphosis</label>
       <p>Metamorphosis: edges start straight on the left and turn into your shape towards the right. Neighbours still fit exactly.</p>
     </div></details>
+    </div></details>
   </section>
 
   <section class="page" data-page="Draw" hidden>
     <p>Paint on any tile. Every copy gets the same, turned or mirrored to match.</p>
-    <div id="paintTools">
+    <div id="paintTools" data-peek>
       <button data-paint="pencil">Pencil</button><button data-paint="spray">Spray</button><button data-paint="erase">Eraser</button><button data-paint="fill">Fill</button>
       <button data-paint="stamp">Stamp</button>
       <button data-paint="line">Line</button><button data-paint="rect">Rectangle</button><button data-paint="ellipse">Ellipse</button><button data-paint="pick">Pick</button>
@@ -253,9 +261,11 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <h3>Recent colours</h3>
     <div id="recent"></div>
     <div data-slider="pen|Brush and outline size|0.3|6|0.1|1.2"></div>
-    <label class="row"><input id="filled" type="checkbox"> Filled rectangles and ellipses</label>
     <button id="clear">Clear drawing</button>
-    <p>Fill stays inside one tile and stops at your lines.</p>
+    <details class="more" id="drawMore"><summary>More settings</summary><div>
+      <label class="row"><input id="filled" type="checkbox"> Filled rectangles and ellipses</label>
+      <p>Fill stays inside one tile and stops at your lines.</p>
+    </div></details>
   </section>
 
   <section class="page" data-page="View" hidden>
@@ -355,6 +365,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div class="row"><button id="asave">Save</button><button id="aopen">Open</button><input id="afile" type="file" accept=".json" hidden></div>
   </section>
   </div>
+  <button id="pullUp" class="phone-only" hidden>Pull up for more <span aria-hidden="true">⌃</span></button>
 </aside>
 
 <div id="status" role="status"></div>
@@ -719,7 +730,7 @@ let past=[],future=[];
 // Undo keeps 150 steps, fewer once there are many different versions of the drawing to hold.
 const PAINT_VERSIONS=80;
 function remember(before){
-  past.push(before);if(past.length>150)past.shift();future=[];
+  past.push(before);if(past.length>150)past.shift();future=[];if(!aperOn())showRedo(false);
   const held=new Set();
   for(let i=past.length-1;i>=0;i--){
     for(const a of past[i].paint)if(a)held.add(a);
@@ -727,8 +738,8 @@ function remember(before){
   }
 }
 function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);remember(before);refresh();}
-function undo(){if(drag||!past.length)return;stopReplay();future.push(copy(S));load(past.pop());refresh();}
-function redo(){if(drag||!future.length)return;stopReplay();past.push(copy(S));load(future.pop());refresh();}
+function undo(){if(drag||!past.length)return;stopReplay();future.push(copy(S));load(past.pop());refresh();showRedo(true);}
+function redo(){if(drag||!future.length)return;stopReplay();past.push(copy(S));load(future.pop());refresh();showRedo(future.length>0);}
 
 // ---------- geometry ----------
 const val=id=>+$(id).value;
@@ -872,7 +883,11 @@ function draw(){
 }
 let queued=false,hideLabels=false;
 const redraw=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw();});}};
-const say=t=>{$('status').innerHTML='';if(t){const s=document.createElement('span');s.textContent=t;$('status').append(s);}};
+// A message shows for a few seconds (longer ones a little longer), then fades. stay: keep it until the next one.
+let sayTimer=0;
+const say=(t,stay)=>{const st=$('status');clearTimeout(sayTimer);st.classList.remove('gone');st.innerHTML='';
+  if(!t)return;const s=document.createElement('span');s.textContent=t;st.append(s);
+  if(!stay)sayTimer=setTimeout(()=>{st.classList.add('gone');sayTimer=setTimeout(()=>{st.innerHTML='';st.classList.remove('gone');},650);},Math.min(9000,2500+45*t.length));};
 
 // ---------- paint layers ----------
 // One pixel layer per species, in the tile's own coordinates, covering -1.5N .. 2.5N.
@@ -1684,7 +1699,7 @@ function openFile(text,name){
 let saveTimer;
 function autosave(){clearTimeout(saveTimer);if(timer)return;saveTimer=setTimeout(()=>{try{localStorage.setItem('monotile',JSON.stringify(project()));}catch(e){}},600);}
 // ---------- interface ----------
-let tool='push',shown='Shape',drag=null,spaceHeld=false,guides=true,single=false,hover=null,lassoOn=false,lasso=null,ink='#000000',pinch=null,paintTool='pencil',beforePick='pencil',recent=[];
+let peeking=true,tool='push',shown='Shape',drag=null,spaceHeld=false,guides=true,single=false,hover=null,lassoOn=false,lasso=null,ink='#000000',pinch=null,paintTool='pencil',beforePick='pencil',recent=[];
 const pointers=new Map();
 for(const el of document.querySelectorAll('[data-slider]')){
   const [id,label,min,max,step,value]=el.dataset.slider.split('|');
@@ -1711,6 +1726,7 @@ function syncPage(){
   $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');
   // opening Export, Explore or More shows the panel; picking a tool leaves it as it is
   if(folded()&&['Export','Explore','More'].includes(shown))fold(false);
+  else if(peeking&&phone())sizeSheet();
 }
 const HINTS={push:'Drag any edge or area. Every copy moves to match.',
   add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
@@ -1733,15 +1749,25 @@ const folded=()=>$('side').classList.contains('folded');
 let sheetH=0;
 // full height leaves room above the sheet for the top bar, a message and Undo/Fit
 const sheetMost=()=>Math.max(200,innerHeight-260),sheetHalf=()=>Math.round(innerHeight*0.45);
-function fold(on){$('side').classList.toggle('folded',on);document.body.classList.toggle('folded-panel',on);
+function fold(on){if(!on)peeking=true;$('side').classList.toggle('folded',on);document.body.classList.toggle('folded-panel',on);
   $('fold').textContent=on?'‹':'›';$('fold').title=on?'Open the panel':phone()?'Put the panel away':'Fold the panel away';sizeSheet();}
+// The sheet opens low ("peeking"), down to the element marked data-peek on the page shown (pages without
+// one open halfway); "Pull up for more" shows when there is more below.
+function peekH(){
+  const page=document.querySelector('#pages>.page:not([hidden])'),m=page&&page.querySelector('[data-peek]');
+  if(!m||folded())return sheetHalf();
+  $('pages').scrollTop=0;return Math.round(m.getBoundingClientRect().bottom-$('side').getBoundingClientRect().top+6+44);
+}
 function sizeSheet(h){
   // the chosen height is kept; a smaller window (or a phone's keyboard) only shrinks it while it lasts
-  if(h!==undefined)sheetH=Math.max(120,Math.min(sheetMost(),h));if(!sheetH)sheetH=sheetHalf();
-  const used=Math.max(120,Math.min(sheetMost(),sheetH)),on=phone()&&!folded();
+  if(h!==undefined){sheetH=Math.max(120,Math.min(sheetMost(),h));peeking=false;}if(!sheetH)sheetH=sheetHalf();
+  const on=phone()&&!folded(),used=Math.max(120,Math.min(sheetMost(),peeking&&on?peekH():sheetH));
   $('side').style.height=phone()?used+'px':'';
   document.body.style.setProperty('--sheetH',on?used+'px':'0px');
+  const pages=$('pages'),more=on&&used<sheetMost()-10&&pages.scrollHeight>pages.clientHeight+($('pullUp').hidden?0:44)+4;
+  if($('pullUp').hidden===more)$('pullUp').hidden=!more;
 }
+$('pullUp').onclick=()=>sizeSheet(sheetMost());
 addEventListener('resize',()=>sizeSheet());
 // crossing into phone size puts the sheet away; going back to a wide window opens the panel
 matchMedia('(max-width:700px)').addEventListener('change',e=>fold(e.matches));
@@ -1804,7 +1830,12 @@ setPaintTool('pencil');setInk(ink);
 $('clear').onclick=()=>{if(S.paint.some(a=>a)){const before=copy(S);S.paint=[null,null];remember(before);refresh();}};
 
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+// everything but the artwork fades while a stroke is drawn (unless switched off)
+function fadeUi(on){document.body.classList.toggle('drawing',on&&$('fadeUi').checked);}
+try{if(localStorage.getItem('monotile-fade')==='off')$('fadeUi').checked=false;}catch(e){}
+$('fadeUi').onchange=()=>{try{localStorage.setItem('monotile-fade',$('fadeUi').checked?'on':'off');}catch(e){}};
 function finish(){
+  fadeUi(false);
   if(!drag)return;
   const d=drag;drag=null;
   if(d.kind==='pan'){cv.style.cursor=tool==='pan'||spaceHeld?'grab':'crosshair';return;}
@@ -1826,7 +1857,7 @@ cv.onpointerdown=e=>{
   if(e.pointerType==='touch'&&performance.now()-penAt<1000)return;
   penInfo(e);stopReplay();cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
   if(pointers.size===2){// two fingers zoom and move the view: abandon the stroke the first finger started
-    if(drag){if(drag.start)load(drag.start);drag=null;cache=null;}lasso=null;
+    if(drag){if(drag.start)load(drag.start);drag=null;cache=null;}lasso=null;fadeUi(false);
     const [a,b]=[...pointers.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid)};redraw();return;}
   if(pointers.size>1)return;
@@ -1838,6 +1869,7 @@ cv.onpointerdown=e=>{
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M:screen()};
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
+  if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
 };
 cv.onpointermove=e=>{
@@ -1915,7 +1947,7 @@ $('angle').addEventListener('change',autosave);
 $('round').onclick=()=>ask('Replace your tile with the roundest one?',roundest);
 $('soften').onclick=()=>{stopReplay();soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};
-$('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'');redraw();};
+$('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
 $('upload').onclick=()=>$('img').click();
 $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitMask(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
 $('breedBtn').onclick=()=>{stopReplay();breed();};
@@ -2052,7 +2084,8 @@ const TIPS={
   mm:'Real-world size for SVG and 3D exports',svg:'Save the tile as a scalable vector outline',png:'Save one tile as a picture with a transparent background',
   pattern:'Save a picture of the pattern as shown on screen',depth:'How tall the 3D print is',
   stl:'Save a solid 3D tile (STL file in a zip)',cutter:'Save a thin-walled outline for cutting (STL file in a zip)',
-  save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor'
+  save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor',
+  fadeUi:'While you push, grow, carve, paint or doodle, the buttons and panel fade so you can see the whole pattern',pullUp:'Show the rest of the settings'
 };
 for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;if(el.closest('label,.sl'))el.title=tip;}
 for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the tile (1)',add:'Grow: drag outwards from a tile to add to it (2)',remove:'Carve: drag over a tile to take some away (3)',
@@ -2697,10 +2730,10 @@ const aper=(()=>{
     if(+$('ahat').value!==D.angle)setSlider('ahat',D.angle);
   }
   function changed(){layout();rebuild();panel();drawEdge();draw();keep();}
-  function remember(was){if(was===text())return;past.push(was);if(past.length>150)past.shift();future=[];}
+  function remember(was){if(was===text())return;past.push(was);if(past.length>150)past.shift();future=[];if(on)showRedo(false);}
   function restore(t){const {app,...o}=JSON.parse(t);D=o;picked=-1;changed();}
-  const undo=()=>{if(act||!past.length)return;future.push(text());restore(past.pop());};
-  const redo=()=>{if(act||!future.length)return;past.push(text());restore(future.pop());};
+  const undo=()=>{if(act||!past.length)return;future.push(text());restore(past.pop());showRedo(true);};
+  const redo=()=>{if(act||!future.length)return;past.push(text());restore(future.pop());showRedo(future.length>0);};
   function edit(fn){const was=text();fn();remember(was);changed();}
   // check an aperiodic design (the design part of a saved file) and fill in what older files lack
   function parse(o){
@@ -2847,7 +2880,7 @@ const aper=(()=>{
     if(ev.pointerType==='touch'&&performance.now()-penAt<1000)return;if(ev.pointerType==='pen')penAt=performance.now();
     acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
     if(points.size===2){
-      if(act&&act.kind==='doodle'){D.strokes.pop();clearInk();}act=null;
+      if(act&&act.kind==='doodle'){D.strokes.pop();clearInk();fadeUi(false);}act=null;
       const [p,q]=[...points.values()],mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
       pinching={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:val('azoom'),pan:pan.slice(),w:toWorld(mid)};draw();return;}
     if(points.size>2)return; // a third finger (a three-finger tap) starts nothing
@@ -2855,7 +2888,7 @@ const aper=(()=>{
     if(tool==='move'){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
     const was=text(),stroke={c:$('apen').value,w:val('awidth')/20/size(),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))]};
-    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,last:hit.p};draw();
+    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,last:hit.p};fadeUi(true);draw();
   };
   acv.onpointermove=ev=>{
     if(ev.pointerType==='pen')penAt=performance.now();
@@ -2885,7 +2918,7 @@ const aper=(()=>{
   acv.onpointerup=acv.onpointercancel=ev=>{
     if(!points.delete(ev.pointerId))return;
     if(pinching){if(!points.size){pinching=null;act=null;}return;}
-    if(act&&act.kind==='doodle'){remember(act.was);keep();}act=null;
+    if(act&&act.kind==='doodle'){remember(act.was);keep();fadeUi(false);}act=null;
   };
   acv.addEventListener('wheel',ev=>{ev.preventDefault();zoomTo(val('azoom')*Math.exp(-ev.deltaY*0.001));},{passive:false});
 
@@ -3031,7 +3064,7 @@ const aper=(()=>{
   setAtool('move');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
-  return {get on(){return on;},enter,leave,open,drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
+  return {get on(){return on;},get canRedo(){return future.length>0;},enter,leave,open,drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
 })();
 // ---------- frame: picture cards, zoom and view buttons, light/dark, shortcuts ----------
 // The floating pieces around the artwork. They act on whichever editor is showing.
@@ -3060,6 +3093,8 @@ function syncAkind(){for(const b of document.querySelectorAll('[data-akind]'))pr
 document.querySelectorAll('[data-akind]').forEach(b=>{b.title=b.textContent.trim();b.onclick=()=>{if($('akind').value!==b.dataset.akind){$('akind').value=b.dataset.akind;$('akind').onchange();}syncAkind();};});
 syncAkind();
 for(const [side,tip] of [['one','Shape the side marked with one arrow'],['two','Shape the side marked with two arrows']])document.querySelector(`[data-side=${side}]`).title=tip;
+// Redo shows only when there is something to redo (in the editor showing)
+function showRedo(n){if($('redo').hidden===!!n)$('redo').hidden=!n;}
 // zoom, shown as a percentage of the usual size
 function aperOn(){return !!document.body.dataset.aper;}
 function showZoom(){const t=Math.round(aperOn()?val('azoom')/26*100:val('zoom')/32*100)+'%',el=$('zoomPct');if(el.textContent!==t)el.textContent=t;}
@@ -3095,7 +3130,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='0')$('view').click();
 });
 // the panel follows the editor when switching between the tile editor and the aperiodic one
-new MutationObserver(()=>{syncPage();showZoom();pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper']});
+new MutationObserver(()=>{syncPage();showZoom();showRedo(aperOn()?aper.canRedo:future.length>0);pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper']});
 syncPage();syncControls();showZoom();
 
 // ---------- phone: bottom toolbar, pull-up sheet, More, finger taps ----------
@@ -3123,9 +3158,11 @@ $('grab').onpointerdown=e=>{grabbing={y:e.clientY,h:$('side').offsetHeight,moved
 $('grab').onpointermove=e=>{if(!grabbing)return;const dy=e.clientY-grabbing.y;if(Math.abs(dy)>6)grabbing.moved=true;if(grabbing.moved)sizeSheet(grabbing.h-dy);};
 $('grab').onpointerup=$('grab').onpointercancel=()=>{
   if(!grabbing)return;const g=grabbing,half=sheetHalf(),most=sheetMost();grabbing=null;
-  if(!g.moved)sizeSheet(sheetH<most-10?most:half);
-  else if(sheetH<Math.max(half*0.6,130)){sheetH=half;fold(true);}
-  else sizeSheet(Math.abs(sheetH-half)<Math.abs(sheetH-most)?half:most);
+  // a tap switches between the low sheet and full height; a drag settles on whichever is nearer
+  const low=Math.min(peekH(),most);
+  if(!g.moved){if(peeking||sheetH<most-10)sizeSheet(most);else{peeking=true;sizeSheet();}}
+  else if(sheetH<Math.max(low*0.6,110)){sheetH=half;fold(true);}
+  else if(Math.abs(sheetH-low)<Math.abs(sheetH-most)){peeking=true;sizeSheet();}else sizeSheet(most);
 };
 // Two-finger tap undoes, three-finger tap redoes: all fingers down and up within 0.4 s, none moving more
 // than 12 pixels (so a pinch or a drag is never taken for a tap). The small zoom the fingers made is put back.

@@ -19,7 +19,7 @@
     if(ev.pointerType==='touch'&&performance.now()-penAt<1000)return;if(ev.pointerType==='pen')penAt=performance.now();
     acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
     if(points.size===2){
-      if(act&&act.kind==='doodle'){D.strokes.pop();clearInk();}act=null;
+      if(act&&act.kind==='doodle'){D.strokes.pop();clearInk();fadeUi(false);}act=null;
       const [p,q]=[...points.values()],mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
       pinching={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:val('azoom'),pan:pan.slice(),w:toWorld(mid)};draw();return;}
     if(points.size>2)return; // a third finger (a three-finger tap) starts nothing
@@ -27,7 +27,7 @@
     if(tool==='move'){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
     const was=text(),stroke={c:$('apen').value,w:val('awidth')/20/size(),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))]};
-    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,last:hit.p};draw();
+    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,last:hit.p};fadeUi(true);draw();
   };
   acv.onpointermove=ev=>{
     if(ev.pointerType==='pen')penAt=performance.now();
@@ -57,7 +57,7 @@
   acv.onpointerup=acv.onpointercancel=ev=>{
     if(!points.delete(ev.pointerId))return;
     if(pinching){if(!points.size){pinching=null;act=null;}return;}
-    if(act&&act.kind==='doodle'){remember(act.was);keep();}act=null;
+    if(act&&act.kind==='doodle'){remember(act.was);keep();fadeUi(false);}act=null;
   };
   acv.addEventListener('wheel',ev=>{ev.preventDefault();zoomTo(val('azoom')*Math.exp(-ev.deltaY*0.001));},{passive:false});
 

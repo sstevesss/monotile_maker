@@ -87,6 +87,10 @@ from `GRID.cells`. `syncControls()` (from `refresh` and `syncAngle`) keeps cards
 Reset to roundest and a starting pair replace an edited tile (`edited()` compares with `pristine`, the
 tile `fresh()` made); any click elsewhere answers "keep mine", and keys wait while it or the shortcut list
 is open. Space pans only when no control has the keyboard; touching the canvas hands the keyboard back.
+Calmer layout (4b): `say(t,stay)` fades messages after a few seconds; `fadeUi` adds `body.drawing` during a
+stroke (push/grow/carve/paint, aperiodic doodle) so pills and the panel fade, switch `#fadeUi`, remembered in
+`localStorage` `monotile-fade`; `showRedo` hides Redo with nothing to redo (`aper.canRedo` for aperiodic);
+rarer settings sit in `details.more` ("More settings"; tests open them with `d.open=true`).
 Slots keep the corner angle too; a new Slide/Half-turn tile after a fixed-angle group starts square. Pan is `panX`/`panY` in screen pixels inside `screen()`; Fit clears it. `single`
 (One tile view) and `guides` only change `draw()`, never exports. Functions in 28 that earlier files call
 during start-up are function declarations (hoisted); keep them so. The look is `html[data-look]`,
@@ -98,7 +102,8 @@ tool in use toggles the sheet; Pan, Smooth, Explore, New and Export are reached 
 (`zoomAt`; the wheel zooms about the pointer); a two-finger tap undoes and a three-finger tap redoes
 (detector at the end of 28, both canvases). Pen pressure scales `brushPx` (`pressure`); touches within
 1 s of pen use are ignored (both canvases). The aperiodic canvas also zooms about the fingers and pans with
-two (within its usual 60-unit reach); its third finger starts nothing. Crossing 700 px puts the sheet away or opens the panel.
+two (within its usual 60-unit reach); its third finger starts nothing. Crossing 700 px puts the sheet away or opens the panel. The sheet opens low (`peeking`, `peekH`): down to the
+element marked `data-peek` on the page shown, else halfway; `#pullUp` ("Pull up for more") shows when more is below.
 
 **One tile / Two tiles editor** (canvas `#c`)
 - A tile is made of base cells (square pixels or triangles). Base cell k stores its species
@@ -151,7 +156,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on` (and `monotile-look` for light/dark). Old saved projects must keep opening. Every file and autosave is one wrapper,
+`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch). Old saved projects must keep opening. Every file and autosave is one wrapper,
 `{app:'monotile', v:3, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`).
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
 `app:'spectre'`); `openFile` opens any design in the right editor. `tests/saves/` has a sample of each old
@@ -209,6 +214,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   everything else 1-7 ms.
 - Phase 4 done and pushed: phone layout, finger taps, pen. Fingerprints unchanged.
 - Phase 3 done and pushed: the new desktop layout (see "The frame"). Fingerprints unchanged.
+- Phase 4b done, not pushed: the "Polished" calmer layout (`mockups/calmer.html`; see ROADMAP.md).
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

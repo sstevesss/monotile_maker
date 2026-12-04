@@ -25,6 +25,8 @@ function syncAkind(){for(const b of document.querySelectorAll('[data-akind]'))pr
 document.querySelectorAll('[data-akind]').forEach(b=>{b.title=b.textContent.trim();b.onclick=()=>{if($('akind').value!==b.dataset.akind){$('akind').value=b.dataset.akind;$('akind').onchange();}syncAkind();};});
 syncAkind();
 for(const [side,tip] of [['one','Shape the side marked with one arrow'],['two','Shape the side marked with two arrows']])document.querySelector(`[data-side=${side}]`).title=tip;
+// Redo shows only when there is something to redo (in the editor showing)
+function showRedo(n){if($('redo').hidden===!!n)$('redo').hidden=!n;}
 // zoom, shown as a percentage of the usual size
 function aperOn(){return !!document.body.dataset.aper;}
 function showZoom(){const t=Math.round(aperOn()?val('azoom')/26*100:val('zoom')/32*100)+'%',el=$('zoomPct');if(el.textContent!==t)el.textContent=t;}
@@ -60,7 +62,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='0')$('view').click();
 });
 // the panel follows the editor when switching between the tile editor and the aperiodic one
-new MutationObserver(()=>{syncPage();showZoom();pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper']});
+new MutationObserver(()=>{syncPage();showZoom();showRedo(aperOn()?aper.canRedo:future.length>0);pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper']});
 syncPage();syncControls();showZoom();
 
 // ---------- phone: bottom toolbar, pull-up sheet, More, finger taps ----------
@@ -88,9 +90,11 @@ $('grab').onpointerdown=e=>{grabbing={y:e.clientY,h:$('side').offsetHeight,moved
 $('grab').onpointermove=e=>{if(!grabbing)return;const dy=e.clientY-grabbing.y;if(Math.abs(dy)>6)grabbing.moved=true;if(grabbing.moved)sizeSheet(grabbing.h-dy);};
 $('grab').onpointerup=$('grab').onpointercancel=()=>{
   if(!grabbing)return;const g=grabbing,half=sheetHalf(),most=sheetMost();grabbing=null;
-  if(!g.moved)sizeSheet(sheetH<most-10?most:half);
-  else if(sheetH<Math.max(half*0.6,130)){sheetH=half;fold(true);}
-  else sizeSheet(Math.abs(sheetH-half)<Math.abs(sheetH-most)?half:most);
+  // a tap switches between the low sheet and full height; a drag settles on whichever is nearer
+  const low=Math.min(peekH(),most);
+  if(!g.moved){if(peeking||sheetH<most-10)sizeSheet(most);else{peeking=true;sizeSheet();}}
+  else if(sheetH<Math.max(low*0.6,110)){sheetH=half;fold(true);}
+  else if(Math.abs(sheetH-low)<Math.abs(sheetH-most)){peeking=true;sizeSheet();}else sizeSheet(most);
 };
 // Two-finger tap undoes, three-finger tap redoes: all fingers down and up within 0.4 s, none moving more
 // than 12 pixels (so a pinch or a drag is never taken for a tap). The small zoom the fingers made is put back.
