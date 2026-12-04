@@ -77,7 +77,15 @@ body.one .two{display:none}
     <p>Changing this starts a new tile (Undo brings the old one back).</p>
     <div data-slider="angle|Corner angle (slide and half-turn modes)|15|90|0.01|90"></div>
     <label class="row">Pixel detail <select id="detail"><option>16</option><option selected>32</option><option>64</option></select></label>
-    <div class="two" data-slider="balance|Size of tile A (%), for roundest and silhouettes|20|80|1|50"></div>
+    <label class="row two">Starting pair <select id="family">
+      <option value="">Choose a family…</option>
+      <option value="checker">Checkerboard (diamonds)</option>
+      <option value="squares">Big and small squares</option>
+      <option value="octagon">Octagon and square</option>
+      <option value="circles">Circles and stars</option>
+      <option value="waves">Wavy strips</option>
+    </select></label>
+    <div class="two" data-slider="balance|Size of tile A (%)|20|80|1|50"></div>
     <button id="round">Reset to roundest</button>
   </section>
 
@@ -299,7 +307,7 @@ function outline(s,smooth){
 }
 let cache=null;
 const shapes=()=>cache||(cache=[...Array(S.count).keys()].map(s=>outline(s,val('smooth'))));
-const refresh=()=>{cache=null;autosave();redraw();if(document.body.className)showMode();};
+const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;autosave();redraw();if(document.body.className)showMode();};
 const pathOf=lists=>{const p=new Path2D();for(const l of lists){l.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();}return p;};
 
 // ---------- drawing ----------
@@ -792,6 +800,67 @@ function roundest(){
     tidy();recentre();
   });
 }
+// ---------- two-tile families ----------
+// Each family says, for a point of the plane (N = repeat distance, p = share of tile A), which
+// tile it is in and which repeat of that tile: [species, repeats across, repeats down].
+// A is a shape around the middle of the square; B is what is left, centred on (bx,by)
+const around=(x,y,N,inA,bx,by,metric)=>{
+  for(let m=-2;m<=2;m++)for(let n=-2;n<=2;n++)if(inA(x-m*N-N/2,y-n*N-N/2))return [0,m,n];
+  let best=null;
+  for(let m=-2;m<=2;m++)for(let n=-2;n<=2;n++){const d=metric(x-m*N-bx,y-n*N-by);if(!best||d<best.d-1e-7)best={d,m,n};}
+  return [1,best.m,best.n];
+};
+// where the bigger share is B, build the family the other way round and swap the names
+const bigFirst=make=>(N,p)=>{const f=make(N,Math.max(p,1-p));return p<0.5?(x,y)=>{const [s,m,n]=f(x,y);return [1-s,m,n];}:f;};
+const diamond=(u,v)=>Math.abs(u)+Math.abs(v);
+const FAMILIES={
+  checker:{size:50,make:N=>(x,y)=>around(x,y,N,(u,v)=>diamond(u,v)<N/2-1e-7||(diamond(u,v)<=N/2+1e-7&&u<0),0,0,diamond)},
+  // two squares of sides a and b repeat along (a,b) and (-b,a): tilt them so that fits the grid
+  squares:{size:80,make:bigFirst((N,p)=>{
+    const a=N*Math.sqrt(p),b=N*Math.sqrt(1-p),c=a/N,t=b/N,turn=(u,v)=>[c*u-t*v,t*u+c*v];
+    const inA=(u,v)=>turn(u,v).every(w=>w>=-a/2+1e-7&&w<a/2+1e-7);
+    // middle of the small square beside the big one
+    const U=(a+b)/2,V=(b-a)/2,bx=N/2+c*U+t*V,by=N/2-t*U+c*V;
+    return (x,y)=>around(x,y,N,inA,bx,by,(u,v)=>Math.max(...turn(u,v).map(Math.abs)));
+  })},
+  octagon:{size:80,make:bigFirst((N,p)=>{
+    const d=N*Math.sqrt((1-p)/2);
+    return (x,y)=>around(x,y,N,(u,v)=>u>=-N/2&&u<N/2&&v>=-N/2&&v<N/2&&diamond(u,v)<N-d,0,0,diamond);
+  })},
+  circles:{size:75,make:(N,p)=>{
+    const r=Math.min(N/2,N*Math.sqrt(p/Math.PI));
+    return (x,y)=>around(x,y,N,(u,v)=>u*u+v*v<r*r,0,0,Math.hypot);
+  }},
+  // two bands with wavy edges, their joints staggered like brickwork
+  waves:{size:50,make:(N,p)=>(x,y)=>{
+    const v=y-N/8*Math.sin(2*Math.PI*x/N)-N*(1-p)/2,n=Math.floor(v/N);
+    return v-n*N<N*p?[0,Math.floor(x/N),n]:[1,Math.floor(x/N-0.5),n];
+  }}
+};
+let family=null; // the last family built, while its shape is untouched
+const untouched=()=>!!family&&S.count===2&&S.sym==='p1'&&S.N===family.N&&S.s.every((v,k)=>v===family.s[k]&&same(S.h[k],family.h[k]));
+function buildPair(name){
+  const N=S.N,at=FAMILIES[name].make(N,shareA());
+  for(let k=0;k<N*N;k++){
+    const [s,m,n]=at(k%N+0.5,(k/N|0)+0.5);
+    S.s[k]=s;S.h[k]=[1,0,0,1,m*N,n*N];
+  }
+  tidy();recentre();
+  family={name,N,s:S.s.slice(),h:S.h.slice()};
+}
+function pickFamily(){
+  const name=$('family').value;if(!name||S.count!==2)return;
+  stopReplay();endPuzzle();
+  const before=copy(S);
+  fresh(before.N,'p1',2);$('sym').value='p1';syncAngle();setSlider('angle',90);setSlider('balance',FAMILIES[name].size);
+  buildPair(name);remember(before);refresh();
+}
+// resizing an untouched family rebuilds it (the checkerboard only comes in equal halves)
+function resizeFamily(){
+  if(!untouched()||family.name==='checker')return;
+  stopReplay();commit(()=>buildPair(family.name));
+}
+
 // mask: canvas of black-on-transparent silhouette
 function fitMask(mask){
   const mw=mask.width,mh=mask.height,data=mask.getContext('2d').getImageData(0,0,mw,mh).data;
@@ -1271,6 +1340,8 @@ function setMode(count){
   remember(before);say(count===2?'Two tiles: A and B fit together. Your one-tile design is kept.':'One tile. Your two-tile design is kept.');
   showMode();refresh();
 }
+$('family').onchange=pickFamily;
+for(const id of ['balance','balanceN'])$(id).addEventListener('change',resizeFamily);
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(+b.dataset.mode));
 
 // ---------- tooltips ----------
@@ -1280,7 +1351,8 @@ const TIPS={
   soften:'Change the tile itself: trim small spikes and fill small notches',
   brush:'How big an area Push, Grow and Carve affect',one:'Stop edits from breaking a tile into separate bits',
   sym:'How the copies are placed: slid, turned or mirrored. Changing this starts a new tile',
-  balance:'How much of the shared area tile A gets when using roundest or silhouettes',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',
+  family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
+  balance:'How much of the shared area tile A gets. Resizes an unedited starting pair; also used by roundest and silhouettes',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',
   angle:'Corner angle of the starting grid: 90 gives squares, 60 gives rhombuses',
   detail:'Pixels along each side of the starting square. Higher is finer but slower',
   round:'Replace your shape with the roundest tile for these settings',
