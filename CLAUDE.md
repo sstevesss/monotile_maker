@@ -1,0 +1,76 @@
+# Monotile Sculptor: notes for Claude
+
+A tessellation editor in one self-contained HTML page (`index.html`): canvas 2D, no dependencies, no build
+step yet. Hosted with GitHub Pages from `main`.
+
+## Working with the owner
+- Explain things in plain, everyday language, with step-by-step instructions for anything technical.
+- UI text is plain too, and every control has a tooltip (see the two `TIPS` tables).
+- The owner values speed: it should stay smooth. Measure, do not assume.
+- Say plainly when something cannot be done as described or was not tested.
+
+## Checks (run from the repo root)
+- `python tests/check.py`: pass/fail safety net. Run before and after every change.
+- `python tests/bench.py`: timings. Compare only runs from the same computer.
+- Both need Python with Playwright and its Chromium (`pip install playwright`, `playwright install chromium`).
+- `tests/golden_push.json` fingerprints 60 push results. Re-record (`check.py --record`) only after a
+  deliberate change to pushing, never to make a failure go away during a refactor. If it fails on a fresh,
+  unchanged checkout, the computer differs from the one that recorded it: record once before starting.
+- The checks do not cover painting, picker, smoothing, puzzle/breed/replay, touch screens or how 3D files
+  behave in a slicer. Add a check before refactoring an area that has none.
+
+## How the code is laid out
+Sections are marked `// ---------- name ----------`.
+
+**One tile / Two tiles editor** (canvas `#c`)
+- A tile is N x N base pixels (16, 32 or 64). Base pixel k stores its species `S.s[k]` and an integer affine
+  copy `S.h[k]`, so gaps and overlaps are impossible by construction. Keep that property.
+- `GROUPS` holds the symmetry groups p1, p2, p4, pg, pgg. The grid is square; a shear angle makes rhombuses.
+  Square-grid assumptions are everywhere: neighbours (`D`), `tidy`, `outline`, `field`/`push`, `soften`,
+  `roundest`, fit to shape, paint layers, exports, saved files.
+- Paint: one `Uint8Array` of 768 x 768 palette indices per species, copy-on-write, `a.stamp` marks changes.
+  `morphPaint` and `pushPaint` move art with the shape. Only a few layer canvases are cached.
+- `push` composes many small warps that respect the symmetry group.
+
+**Aperiodic editor** (canvas `#ac`, module `const aper`)
+- Layout generators sit above the module: spectre, hat family, Penrose rhombs, kite and dart,
+  Ammann-Beenker (cut and project), Ammann A2 (golden bee substitution).
+- Only side shapes change, never layouts. Hat uses a proportion slider. A2 sides must stay straight.
+- Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
+
+**Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
+`monotile-aper-on`. Old saved projects must keep opening.
+
+**Exports**: `save()` uses the claude.ai downloads feature when present and a normal browser download
+otherwise. Keep both paths.
+
+## Traps already hit
+- Distances for push are in screen units (`S.N*M.s`), not grid units.
+- Translating a whole copy uses `S.h[k]=[1,0,0,1,m*N,n*N]` (sign matters).
+- The self-crossing test ignores "touching" between points a few steps apart, otherwise sharp corners
+  (36 degrees in kite and dart) are rejected wrongly.
+- Compare saved data as parsed objects; key order differs.
+- A layout can look right and have gaps once edges are curved. Verify with the coverage check.
+- Zoomed right out, the spectre patch runs out before the screen does. Known, not yet fixed.
+- The hat layouts were written from the published construction. Do not copy code from other projects
+  without checking its licence with the owner.
+
+## Next big job: triangle/hexagon grid, fully integrated
+Goal: 3-way and 6-way rotation (and later hexagon + triangle pairs) working with push, painting,
+smoothing, mirrors, two tiles and exports, while staying smooth.
+
+Do the core work in one session. Sub-agents are for independent review and testing, not parallel edits.
+Commit after each step; stop and report after steps 1 and 2.
+
+1. Split the source into small files with a tiny build script that still produces the single `index.html`.
+   No behaviour change. Update the checks and these notes.
+2. Put the square grid behind a grid interface (cell indexing, neighbours, symmetry operations, cell
+   geometry, outline tracing, sampling for warps). No behaviour change: push fingerprints must still match.
+3. Add the triangle/hex grid with one tile, 3-fold rotation and push. Let the owner try it before going on.
+4. Then painting, smoothing, 6-fold and mirror groups, two tiles, exports.
+
+For each new symmetry group, prove with a test that tiles are gap-free and symmetric copies agree.
+
+## Publishing
+Commit and push to `main` (GitHub Pages serves it). A separate copy was published as a claude.ai artifact
+during earlier chat sessions; pushing here does not update that copy.
