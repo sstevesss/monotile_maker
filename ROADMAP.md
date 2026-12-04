@@ -78,9 +78,9 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 0 | Brief saved here; desktop and phone mockups (`mockups/layout.html`) | S | Done; layout approved |
 | 1 | Fixes: "Size of tile A" in One tile mode; straight-edged triangle starting tiles | S | Done, pushed |
 | 2a | One versioned save format (v3), old saves upgraded, sample old files tested | M | Done, pushed |
-| 2b | Tests for painting tools and touch; frame-time check | M | Done, awaiting owner's try |
-| 2c | Split the aperiodic file (byte-identical build) | S | Done, awaiting owner's try |
-| 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | Done, awaiting owner's try |
+| 2b | Tests for painting tools and touch; frame-time check | M | Done, pushed |
+| 2c | Split the aperiodic file (byte-identical build) | S | Done, pushed |
+| 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | Done, pushed |
 | 3 | New desktop layout from the approved mockup | L | |
 | 4 | Phone layout, finger taps for undo/redo, pen | M | |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | |

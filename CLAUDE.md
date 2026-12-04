@@ -166,12 +166,12 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   layouts (light and dark). It is not part of the app or the build. Phase 3 and 4 follow it once approved.
 - Phase 1 done and pushed: the "Size of tile A" fix and straight-edged triangle starts.
 - Phase 2a done and pushed: the v3 save format (see Saving).
-- Phase 2c done (awaiting the owner's try): the aperiodic file split into 27a-27g (byte-identical build
+- Phase 2c done and pushed: the aperiodic file split into 27a-27g (byte-identical build
   before the header comments were added).
-- Phase 2b done (awaiting the owner's try): painting, touch and frame-time checks. Frame baseline:
+- Phase 2b done and pushed: painting, touch and frame-time checks. Frame baseline:
   pushing a painted tile has p95 19-22 ms (over budget; 21-30 on a busier day, old and new pages alike);
   everything else 1-7 ms.
-- Phase 2d done (awaiting the owner's try): faster smoothing, results bit-identical (all fingerprints
+- Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated
   local `relax`. An early stop in relax would save more but changes paint slightly (needs re-recording).
