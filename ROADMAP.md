@@ -82,7 +82,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 2c | Split the aperiodic file (byte-identical build) | S | Done, pushed |
 | 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | Done, pushed |
 | 3 | New desktop layout from the approved mockup | L | Done, pushed |
-| 4 | Phone layout, finger taps for undo/redo, pen | M | Done, awaiting owner's try |
+| 4 | Phone layout, finger taps for undo/redo, pen | M | Done, pushed |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | |
 | 6 | Edge partners and turning points light up on hover | S-M | |
 | 7 | My designs gallery, share by link, install/offline, one export window | 3M | |
