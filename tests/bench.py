@@ -37,6 +37,44 @@ for(const kind of ['spectre','hat','penrose','kite','ab','bee']){
 }
 return R;}"""
 
+# Frame times during a real 2-second mouse drag: the script work behind each drawn frame (the pointer
+# handlers since the last frame, plus drawing). Under 16 ms keeps 60 frames a second. Printed as the middle (p50) and the 95th
+# percentile (p95) frame, and how long letting go takes (tidying, moving paint).
+FRAME_SETUP = """([N,sym,painted])=>{const $=id=>document.getElementById(id);
+ $('sym').value=sym;$('detail').value=N;__t.fresh(N,sym,1);__t.setSlider('zoom',32);__t.setSlider('rot',0);
+ if(painted){const a=new Uint8Array(768*768);for(let i=0;i<a.length;i++)a[i]=(i>>9)%3;a.stamp=1e6;__t.S.paint=[a,null];}
+ __t.cache=null;__t.refresh();
+ const f=window.__f||(window.__f={busy:[],cur:0,up:0,on:false});f.busy=[];f.cur=0;f.up=0;
+ if(!window.__wrapped){window.__wrapped=1;
+  const time=(obj,key,into)=>{const g=obj[key];obj[key]=function(...a){const s=performance.now();try{return g.apply(this,a);}finally{f[into]+=performance.now()-s;}};};
+  time(cv,'onpointermove','cur');time(cv,'onpointerdown','cur');time(cv,'onpointerup','up');
+  const d=draw;draw=function(){const s=performance.now();d();f.cur+=performance.now()-s;if(f.on)f.busy.push(f.cur);f.cur=0;};}
+ f.on=true;}"""
+FRAME_READ = """()=>{const f=window.__f;f.on=false;const b=f.busy.slice().sort((x,y)=>x-y),q=p=>b.length?+b[Math.min(b.length-1,Math.floor(p*b.length))].toFixed(1):0;
+ return [q(0.5),q(0.95),b.length,+f.up.toFixed(1)];}"""
+
+
+def frames(page, label, n, sym, key, painted=False):
+    page.evaluate(FRAME_SETUP, [n, sym, painted])
+    if key == "draw":
+        page.get_by_role("tab", name="Draw").click()
+        page.click('[data-paint="pencil"]')
+    else:
+        page.get_by_role("tab", name="Shape").click()
+        page.keyboard.press(key)
+    box = page.locator("#c").bounding_box()
+    cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(cx - 80, cy - 30)
+    page.mouse.down()
+    for i in range(1, 121):  # about 2 seconds of dragging, a small step every frame
+        page.mouse.move(cx - 80 + i * 1.3, cy - 30 + 40 * (i / 120) ** 2)
+        page.wait_for_timeout(16)
+    page.mouse.up()
+    page.wait_for_timeout(150)
+    p50, p95, count, up = page.evaluate(FRAME_READ)
+    print(f"{'frames ' + label:36}{'p50 ' + str(p50):>10}{'p95 ' + str(p95):>11}{'release ' + str(up):>15}  ({count} frames)")
+
+
 with page_with_hooks(HOOK, 1280, 900) as (page, errors):
     page.evaluate("localStorage.clear()")
     page.reload()
@@ -44,4 +82,13 @@ with page_with_hooks(HOOK, 1280, 900) as (page, errors):
     for script in (MAIN, APERIODIC):
         for name, ms in page.evaluate(script).items():
             print(f"{name:36}{ms:>9}")
+    page.click('[data-mode="1"]')
+    page.wait_for_timeout(200)
+    frames(page, "64 p1 push", 64, "p1", "1")
+    frames(page, "64 pgg push painted", 64, "pgg", "1", True)
+    frames(page, "72 p3 push", 72, "p3", "1")
+    frames(page, "72 p6 push painted", 72, "p6", "1", True)
+    frames(page, "72 p3 grow", 72, "p3", "2")
+    frames(page, "64 p1 paint", 64, "p1", "draw")
+    frames(page, "72 p31m paint", 72, "p31m", "draw")
     print("errors", errors)

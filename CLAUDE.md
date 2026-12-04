@@ -45,8 +45,18 @@ with GitHub Pages from `main`.
   with the other tile count keeps the one it replaces.
 - `bench.py` includes `36 p3`, `72 p3`, `72 p6` and `72 p31m` rows for the triangle grid. It swings by about 10% between runs. To judge a refactor, time the old and new `index.html`
   side by side in one browser, alternating, and compare medians (an old-vs-old run shows the noise).
-- The checks do not cover painting tools themselves (pencil, fill, stamps), the picker, breed/replay,
-  touch screens or how 3D files behave in a slicer. Add a check before refactoring an area that has none.
+- Painting tools are driven with the real mouse (every tool, stamps, rainbow, pick, clear + undo) on four
+  setups and fingerprinted in `tests/golden_paint.json` (Math.random is seeded); re-record
+  (`check.py --record-paint`) only after a deliberate change to a painting tool. Touch is checked with real
+  multi-finger touches (CDP `Input.dispatchTouchEvent`): one-finger push/paint, pinch zoom without editing,
+  aperiodic pan and pinch. `bench.py` ends with frame times during a real 2-second drag (work behind each
+  drawn frame, p50/p95, and the release); the target is p95 under 16 ms.
+  It counts script time only (pointer handlers plus `draw`), not the browser's own layout and painting,
+  and each case is one run of about 120 frames, so p95 rests on few samples. Like `golden_push.json`,
+  `golden_paint.json` may need re-recording once on a different computer; spray and googly eyes assume one
+  pointer event per mouse move, so they are the likeliest to differ.
+- The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
+  slicer. Add a check before refactoring an area that has none.
 
 ## How the code is laid out
 Sections are marked `// ---------- name ----------`; each starts its own file in `src/js/` (`00-basics.js`
@@ -153,7 +163,9 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 0 done: `mockups/layout.html` is a picture-only mockup of the new desktop, phone and aperiodic
   layouts (light and dark). It is not part of the app or the build. Phase 3 and 4 follow it once approved.
 - Phase 1 done and pushed: the "Size of tile A" fix and straight-edged triangle starts.
-- Phase 2a done (awaiting the owner's try): the v3 save format (see Saving).
+- Phase 2a done and pushed: the v3 save format (see Saving).
+- Phase 2b done (awaiting the owner's try): painting, touch and frame-time checks. Frame baseline:
+  pushing a painted tile has p95 19-22 ms (over budget); everything else 1-7 ms.
 - Side-by-side timing: keep the old page (`cmd /c "git show HEAD:index.html > file"`; PowerShell's `>`
   writes UTF-16) and run bench.py's MAIN script on old and new in turn, comparing medians.
 - Decisions: curves drive the cells (cells stay the source of truth); curve editing is the first big

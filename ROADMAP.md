@@ -77,8 +77,8 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 |---|-------|--------|--------|
 | 0 | Brief saved here; desktop and phone mockups (`mockups/layout.html`) | S | Done; layout approved |
 | 1 | Fixes: "Size of tile A" in One tile mode; straight-edged triangle starting tiles | S | Done, pushed |
-| 2a | One versioned save format (v3), old saves upgraded, sample old files tested | M | Done, awaiting owner's try |
-| 2b | Tests for painting tools and touch; frame-time check | M | |
+| 2a | One versioned save format (v3), old saves upgraded, sample old files tested | M | Done, pushed |
+| 2b | Tests for painting tools and touch; frame-time check | M | Done, awaiting owner's try |
 | 2c | Split the aperiodic file (byte-identical build) | S | |
 | 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | |
 | 3 | New desktop layout from the approved mockup | L | |
@@ -129,3 +129,16 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - Cannot go backwards: older copies of the app (such as the separate claude.ai copy) cannot open files
   saved by this version.
 - Timings unchanged (old and new side by side).
+- The owner tried it and it was pushed.
+
+### Phase 2b (2026-12-05)
+- New checks, no change to the app. Painting tools are driven with the real mouse on squares and
+  triangles, one and two tiles: pencil, spray, line, rectangle, filled ellipse, fill, the four stamps,
+  eraser, rainbow ink, pick, and clear drawing with undo. 48 steps are fingerprinted in
+  `tests/golden_paint.json`.
+- Touch is checked with real multi-finger touches: one finger pushes and paints, two fingers pinch to
+  zoom without editing, and in aperiodic mode one finger moves the pattern and two fingers zoom.
+- `bench.py` now measures frame times during a real 2-second drag (the work behind each drawn frame).
+  Baseline on the owner's computer: plain push, grow and paint stay at 1-7 ms (95th percentile), well
+  under 16 ms. **Pushing a painted tile reaches 19-22 ms** on the slowest frames, so it can stutter.
+  That is a speed target for later (moving the paint on every step of the drag).

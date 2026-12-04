@@ -156,6 +156,12 @@ SIG = """()=>{if(document.body.dataset.aper)return {mode:'aperiodic',design:JSON
  return {mode:'tiles',sym:S.sym,N:S.N,count:S.count,s:S.s.join(''),h:S.h.join(';'),paint:S.paint.map(lay),theme:$('theme').value,
   straight:$('straight').checked,view:['angle','rot','zoom','smooth'].map(val)};}"""
 
+# every paint layer as one number per layer (colours, not palette numbers, so the palette order does not matter)
+LAYERS = """()=>{const lay=a=>{if(!a)return null;let h=0;for(let i=0;i<a.length;i++){const c=a[i]?parseInt(pal[a[i]].slice(1),16)+1:0;h=(Math.imul(h,31)+c*(i%997+1))|0;}return h;};
+ return JSON.stringify(S.paint.map(lay));}"""
+# a repeatable Math.random, so spray dots and googly eyes land the same way every run
+SEEDED = "()=>{let seed=12345;Math.random=()=>(seed=(seed*16807)%2147483647)/2147483647;}"
+
 failures = []
 
 
@@ -181,6 +187,7 @@ def downloads(page, buttons, label):
 record = "--record" in sys.argv
 record_more = "--record-more" in sys.argv
 record_saves = "--record-saves" in sys.argv  # only ever with the page from before a save-format change
+record_paint = "--record-paint" in sys.argv  # only after a deliberate change to the painting tools
 # tile counts tested on the triangle grid
 TRI_COUNTS = (1, 2)
 random.seed(1)
@@ -255,6 +262,140 @@ with page_with_hooks(HOOK) as (page, errors):
     check("two tiles: Grow and Carve never empty a tile or leave it in pieces", not any(broke.values()), broke)
     gaps = {sym: page.evaluate(PAINT_FILLS, sym) for sym in ["p1", "pgg", "p3", "p6", "p31m"]}
     check("a filled tile stays completely filled after big pushes", not any(gaps.values()), gaps)
+
+    # ----- painting tools, used with the real mouse; each step is fingerprinted
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    box = page.locator("#c").bounding_box()
+    cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+    def stroke(a, b, steps=10):
+        page.mouse.move(cx + a[0], cy + a[1])
+        page.mouse.down()
+        page.mouse.move(cx + b[0], cy + b[1], steps=steps)
+        page.mouse.up()
+
+    def tool(name):
+        page.click(f'[data-paint="{name}"]')
+
+    def ink(hex_):
+        page.evaluate("c=>setInk(c)", hex_)
+
+    paints = {}
+    for sym, n, count in [("p1", 32, 1), ("p4", 32, 2), ("p3", 36, 1), ("p31m", 18, 2)]:
+        page.evaluate(SEEDED)
+        page.evaluate("""([N,sym,count])=>{$('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);
+          setSlider('zoom',32);setSlider('rot',0);setSlider('pen',1.2);$('rainbow').checked=false;$('filled').checked=false;$('stampKind').value='eye';refresh();}""",
+                      [n, sym, count])
+        page.get_by_role("tab", name="Draw").click()
+        tag = f"{sym}/{count}/"
+        tool("pencil"); ink("#d1495b"); stroke((-60, -20), (40, 30))
+        paints[tag + "pencil"] = page.evaluate(LAYERS)
+        tool("spray"); ink("#00798c"); stroke((-30, 40), (30, 40), 6)
+        paints[tag + "spray"] = page.evaluate(LAYERS)
+        tool("line"); ink("#edae49"); page.evaluate("()=>setSlider('pen',2)"); stroke((-50, -50), (50, -40))
+        paints[tag + "line"] = page.evaluate(LAYERS)
+        tool("rect"); ink("#2e5eaa"); stroke((-40, 10), (10, 50))
+        paints[tag + "rect"] = page.evaluate(LAYERS)
+        page.check("#filled"); tool("ellipse"); ink("#6a4c93"); stroke((20, -30), (70, 10)); page.uncheck("#filled")
+        paints[tag + "filled ellipse"] = page.evaluate(LAYERS)
+        tool("fill"); ink("#f4a261"); page.mouse.click(cx + 5, cy + 5)
+        paints[tag + "fill"] = page.evaluate(LAYERS)
+        tool("stamp")
+        for kind, at in [("eye", (-20, 0)), ("smile", (30, 20)), ("heart", (-30, -40)), ("star", (40, -10))]:
+            page.select_option("#stampKind", kind)
+            page.mouse.click(cx + at[0], cy + at[1])
+            paints[tag + "stamp " + kind] = page.evaluate(LAYERS)
+        tool("erase"); stroke((-60, -20), (0, 10))
+        paints[tag + "erase"] = page.evaluate(LAYERS)
+        tool("pencil"); page.check("#rainbow"); stroke((-70, 60), (70, 60)); page.uncheck("#rainbow")
+        paints[tag + "rainbow"] = page.evaluate(LAYERS)
+        # pick takes the colour under the pointer (paint, or the tile's own colour) and goes back to the last tool
+        want = page.evaluate("([x,y])=>{const r=cv.getBoundingClientRect(),{s,t,i}=probe(toGrid(x-r.left,y-r.top)),v=i>=0&&S.paint[s]?S.paint[s][i]:0;return v?pal[v]:colour(s,t).toLowerCase();}",
+                             [cx + 45, cy - 10])
+        tool("pick"); page.mouse.click(cx + 45, cy - 10)
+        check(f"{tag}pick takes the colour under the pointer (a colour painted there) and returns to the pencil",
+              page.evaluate("[$('hex').value,paintTool]") == [want, "pencil"] and want in ("#6a4c93", "#f4a261"),
+              [want, page.evaluate("[$('hex').value,paintTool]")])
+        before_clear = page.evaluate(LAYERS)
+        page.click("#clear")
+        cleared = page.evaluate(LAYERS)
+        page.keyboard.press("Control+z")
+        check(f"{tag}clear drawing empties every layer, and Undo brings it back",
+              cleared == "[null,null]" and page.evaluate(LAYERS) == before_clear, [cleared, page.evaluate(LAYERS) == before_clear])
+        result = page.evaluate(INVARIANTS)
+        check(f"{tag}painting leaves the tiles untouched (gap-free, copies agree)", result == [0, True, True, True], result)
+    golden = TESTS / "golden_paint.json"
+    if record_paint:
+        golden.write_text(json.dumps(paints, indent=0, sort_keys=True), encoding="utf-8")
+        print(f"recorded {len(paints)} painting fingerprints")
+    else:
+        want = json.loads(golden.read_text(encoding="utf-8"))
+        wrong = [k for k in want if paints.get(k) != want[k]]
+        check(f"painting tools give the same results ({len(want)} steps)", not wrong and len(paints) == len(want), wrong[:4])
+        steps = list(paints.items())
+        idle = [k for i, (k, v) in enumerate(steps) if v == "[null,null]" or (i and not k.endswith("pencil") and v == steps[i - 1][1])]
+        check("every painting step changed the painting", not idle, idle[:4])
+    page.get_by_role("tab", name="Shape").click()
+
+    # ----- touch: real multi-finger touches, sent the way a touch screen sends them
+    cdp = page.context.new_cdp_session(page)
+    cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5})
+
+    def touches(paths, steps=8):
+        """Fingers go down at the first points of their paths, move along them together, then lift."""
+        at = lambda i: [{"x": cx + p[min(i, len(p) - 1)][0], "y": cy + p[min(i, len(p) - 1)][1], "id": k} for k, p in enumerate(paths)]
+        points = at(0)
+        for k in range(len(points)):  # fingers land one after another, as real fingers do
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": points[:k + 1]})
+        for i in range(1, steps + 1):
+            moved = [{"x": cx + p[0][0] + (p[-1][0] - p[0][0]) * i / steps, "y": cy + p[0][1] + (p[-1][1] - p[0][1]) * i / steps, "id": k}
+                     for k, p in enumerate(paths)]
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": moved})
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        page.wait_for_timeout(100)
+
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    # note which kind of pointer the canvases see, so these checks know they really were touches
+    seen = "(window.__kinds||[]).join()"
+    page.evaluate("()=>{window.__kinds=[];for(const c of [cv,$('ac')])c.addEventListener('pointerdown',e=>{if(!__kinds.includes(e.pointerType))__kinds.push(e.pointerType);},true);}")
+    tile = "JSON.stringify([S.s,S.h])"
+    page.keyboard.press("1")
+    before = page.evaluate(tile)
+    touches([[(30, 0), (75, 25)]])
+    check("touch: one finger pushes the tile, which stays gap-free",
+          page.evaluate(tile) != before and page.evaluate(INVARIANTS) == [0, True, True, True], page.evaluate(INVARIANTS))
+    before, zoom = page.evaluate(tile), page.evaluate("val('zoom')")
+    touches([[(-40, 0), (-90, 0)], [(40, 0), (90, 0)]])
+    z = page.evaluate("val('zoom')")
+    top = page.evaluate("+$('zoom').max")
+    check("touch: two fingers spreading apart zoom in and leave the tile alone",
+          page.evaluate(tile) == before and z > min(zoom * 1.8, top - 0.5), [zoom, z, page.evaluate(tile) == before])
+    page.get_by_role("tab", name="Draw").click()
+    page.click('[data-paint="pencil"]')
+    touches([[(-30, -10), (30, 20)]])
+    check("touch: one finger paints", page.evaluate(LAYERS) != "[null,null]")
+    page.get_by_role("tab", name="Shape").click()
+    page.click("#amode")
+    page.wait_for_timeout(300)
+    design = page.evaluate("JSON.stringify(aper.data)")
+    spot = page.evaluate("([x,y])=>{const r=$('ac').getBoundingClientRect();return aper.toWorld([x-r.left,y-r.top]);}", [cx, cy])
+    touches([[(0, 0), (60, 40)]])
+    spot2 = page.evaluate("([x,y])=>{const r=$('ac').getBoundingClientRect();return aper.toWorld([x-r.left,y-r.top]);}", [cx, cy])
+    check("touch (aperiodic): one finger moves the pattern and leaves the design alone",
+          spot2 != spot and page.evaluate("JSON.stringify(aper.data)") == design, [spot, spot2])
+    zoom = page.evaluate("val('azoom')")
+    touches([[(-40, 0), (-90, 0)], [(40, 0), (90, 0)]])
+    z = page.evaluate("val('azoom')")
+    top = page.evaluate("+$('azoom').max")
+    check("touch (aperiodic): two fingers spreading apart zoom in", z > min(zoom * 1.8, top - 0.5) and page.evaluate("JSON.stringify(aper.data)") == design, [zoom, z])
+    check("touch: the canvases saw touch pointers only", page.evaluate(seen) == "touch", page.evaluate(seen))
+    page.click('[data-mode="1"]')
+    cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+    cdp.detach()
 
     # ----- one-tile and two-tile editor: tiles stay gap-free through real mouse use
     page.evaluate("localStorage.clear()")
