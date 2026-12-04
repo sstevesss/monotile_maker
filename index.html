@@ -64,6 +64,7 @@ body.one .two{display:none}
     <button id="soften">Smooth step</button>
     <p>Trims spikes and fills notches in the tile itself. Click again for more; Undo steps back.</p>
     <div data-slider="brush|Brush size|1|12|1|6"></div>
+    <div data-slider="strength|Push strength|0.5|4|0.1|1.5"></div>
     <label class="row"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
     <h3>How copies repeat</h3>
     <select id="sym">
@@ -677,9 +678,14 @@ function field(from,delta,R,M){
   };
 }
 function push(from,to,start,R,M){
-  let dx=to[0]-from[0],dy=to[1]-from[1];
-  const len=dist(M,dx,dy),max=R*0.65;if(len>max){dx*=max/len;dy*=max/len;}
-  const f=field(from,[dx,dy],R,M),h=new Array(S.N*S.N),s=new Array(S.N*S.N);
+  let dx=(to[0]-from[0])*val('strength'),dy=(to[1]-from[1])*val('strength');
+  const len=dist(M,dx,dy),most=Math.min(S.N*M.s,12*R);if(len>most){dx*=most/len;dy*=most/len;}
+  // A long push is made of many short ones, each too small to fold the tile over itself.
+  const n=Math.max(1,Math.ceil(Math.min(len,most)/(R*0.5))),steps=[];
+  for(let i=0;i<n;i++)steps.push(field([from[0]+dx*i/n,from[1]+dy*i/n],[dx/n,dy/n],R,M));
+  // where each point came from: undo the short pushes, last one first
+  const f=(px,py)=>{let x=px,y=py;for(let i=n-1;i>=0;i--){const [u,v]=steps[i](x,y);x-=u;y-=v;}return [px-x,py-y];};
+  const h=new Array(S.N*S.N),s=new Array(S.N*S.N);
   const now=S;S=start;
   for(let k=0;k<S.N*S.N;k++){
     const x=k%S.N+0.5,y=(k/S.N|0)+0.5,[u,v]=f(x,y),o=owner(Math.floor(x-u),Math.floor(y-v));
@@ -1180,7 +1186,7 @@ function finish(){
   if(!drag)return;
   const d=drag;drag=null;
   if(d.kind==='push'&&$('one').checked&&changed(d.start)){
-    if(!tidy()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag.');}
+    if(!tidy()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
     else if(d.field){cache=null;pushPaint(d.start,d.field);}
   }
   if(d.kind==='add'||d.kind==='remove'){cache=null;morphPaint(d.start);}
@@ -1349,7 +1355,7 @@ const TIPS={
   undo:'Step back one change (Ctrl+Z)',redo:'Bring back the change you undid (Ctrl+Shift+Z)',
   view:'Put rotation and zoom back to normal. Your tile is not changed',reset:'Start again from a plain tile. Undo brings the old one back',
   soften:'Change the tile itself: trim small spikes and fill small notches',
-  brush:'How big an area Push, Grow and Carve affect',one:'Stop edits from breaking a tile into separate bits',
+  brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',
   sym:'How the copies are placed: slid, turned or mirrored. Changing this starts a new tile',
   family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
   balance:'How much of the shared area tile A gets. Resizes an unedited starting pair; also used by roundest and silhouettes',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',
