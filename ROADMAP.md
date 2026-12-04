@@ -79,7 +79,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 1 | Fixes: "Size of tile A" in One tile mode; straight-edged triangle starting tiles | S | Done, pushed |
 | 2a | One versioned save format (v3), old saves upgraded, sample old files tested | M | Done, pushed |
 | 2b | Tests for painting tools and touch; frame-time check | M | Done, awaiting owner's try |
-| 2c | Split the aperiodic file (byte-identical build) | S | |
+| 2c | Split the aperiodic file (byte-identical build) | S | Done, awaiting owner's try |
 | 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | |
 | 3 | New desktop layout from the approved mockup | L | |
 | 4 | Phone layout, finger taps for undo/redo, pen | M | |
@@ -142,3 +142,8 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
   Baseline on the owner's computer: plain push, grow and paint stay at 1-7 ms (95th percentile), well
   under 16 ms. **Pushing a painted tile reaches 19-22 ms** on the slowest frames, so it can stutter.
   That is a speed target for later (moving the paint on every step of the drag).
+
+### Phase 2c (2026-12-05)
+- The 43 KB aperiodic file is now seven files, `27a` to `27g`: shapes, drawing, edge editor and saving,
+  edge dragging, moving and doodling on the pattern, exports, controls. The built page was byte-for-byte
+  identical before a short header comment was added to each piece. Nothing changes for the owner.

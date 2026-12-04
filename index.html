@@ -2005,7 +2005,7 @@ function beeTiles(levels){
 }
 
 // ---------- aperiodic mode ----------
-// A separate editor. Only the shapes of sides change; the layouts come from the substitutions above.
+// A separate editor, written as one closure split over files 27a-27g (they only work joined, in order). Only the shapes of sides change; the layouts come from the substitutions above.
 const aper=(()=>{
   const acv=$('ac'),a=acv.getContext('2d'),ed=$('edge'),e=ed.getContext('2d');
   const PRESETS={
@@ -2179,6 +2179,8 @@ const aper=(()=>{
         ref:few.map(i=>ref[i]),move:few.map(i=>[def[i][0]-ref[i][0],def[i][1]-ref[i][1]]),ink:null};
     });
   }
+  // ---------- aperiodic: laying out, bending doodles, drawing ----------
+  // (still inside the aperiodic closure, which 27a opens and 27g closes)
   // switch to the chosen tiling, and move hats if their proportions changed
   function layout(){
     const swap=model!==models[D.tiling]||!model;
@@ -2318,6 +2320,8 @@ const aper=(()=>{
   }
   const draw=()=>{if(on&&!queued){queued=true;requestAnimationFrame(drawTiles);}};
 
+  // ---------- aperiodic: edge editor picture, saving, side panel, undo ----------
+  // (still inside the aperiodic closure, which 27a opens and 27g closes)
   // the edge editor in the side panel
   const toEd=([x,y])=>[(x+0.2)/1.4*ed.width,(0.7-y)/1.4*ed.height];
   const fromEd=([X,Y])=>[X/ed.width*1.4-0.2,0.7-Y/ed.height*1.4];
@@ -2398,6 +2402,8 @@ const aper=(()=>{
     return d;
   }
 
+  // ---------- aperiodic: dragging dots in the edge editor ----------
+  // (still inside the aperiodic closure, which 27a opens and 27g closes)
   // edge editor pointer handling
   const edPos=ev=>{const r=ed.getBoundingClientRect();return [(ev.clientX-r.left)/r.width*ed.width,(ev.clientY-r.top)/r.height*ed.height];};
   let grab=null,fence=null,fencing=0;
@@ -2501,6 +2507,8 @@ const aper=(()=>{
   const remove=i=>{if(i>=0&&i<E().pts.length)offer({pts:E().pts.filter((_,j)=>j!==i),smooth:E().smooth},'Removing that dot would make a tile cross itself.');};
   ed.ondblclick=ev=>remove(dotAt(edPos(ev)));
 
+  // ---------- aperiodic: moving, zooming and doodling on the pattern ----------
+  // (still inside the aperiodic closure, which 27a opens and 27g closes)
   // canvas: drag to move around, or doodle on a tile
   const where=ev=>{const r=acv.getBoundingClientRect();return [ev.clientX-r.left,ev.clientY-r.top];};
   const invert=t=>{const d=t[0]*t[3]-t[1]*t[2];return [t[3]/d,-t[1]/d,-t[2]/d,t[0]/d,(t[2]*t[5]-t[3]*t[4])/d,(t[1]*t[4]-t[0]*t[5])/d];};
@@ -2549,6 +2557,8 @@ const aper=(()=>{
   };
   acv.addEventListener('wheel',ev=>{ev.preventDefault();zoomTo(val('azoom')*Math.exp(-ev.deltaY*0.001));},{passive:false});
 
+  // ---------- aperiodic: exports ----------
+  // (still inside the aperiodic closure, which 27a opens and 27g closes)
   // exports: one of each tile type, side by side
   const FILE=()=>({kite:'kite-dart',ab:'ammann-beenker',bee:'ammann-a2'})[D.tiling]||D.tiling;
   function oneEach(k){
@@ -2588,6 +2598,8 @@ const aper=(()=>{
       save(name+'.zip',zip(name+'.stl',stl(mesh(cutter,{parts:parts.map(p=>({loops:[p.loop]})),w,h,height:val('adepth')}))));},30);
   }
 
+  // ---------- aperiodic: controls, switching editors, starting up ----------
+  // (still inside the aperiodic closure, which 27a opens and 27g closes)
   // controls
   for(const name of Object.keys(THEMES))$('atheme').append(new Option(name));
   $('akind').onchange=()=>{

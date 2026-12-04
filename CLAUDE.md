@@ -60,7 +60,9 @@ with GitHub Pages from `main`.
 
 ## How the code is laid out
 Sections are marked `// ---------- name ----------`; each starts its own file in `src/js/` (`00-basics.js`
-holds `$`, `cv`, `ctx`, `mod`). The aperiodic module (`27-aperiodic-mode.js`) is one closure and stays one file.
+holds `$`, `cv`, `ctx`, `mod`). The aperiodic module (`const aper`) is one closure split over `27a`-`27g`
+(shapes, drawing, edge editor and saving, edge dragging, pattern pointer, export, controls): 27a opens it,
+27g closes it, and the pieces share its local names, so they only work joined in that order.
 
 **One tile / Two tiles editor** (canvas `#c`)
 - A tile is made of base cells (square pixels or triangles). Base cell k stores its species
@@ -164,6 +166,8 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   layouts (light and dark). It is not part of the app or the build. Phase 3 and 4 follow it once approved.
 - Phase 1 done and pushed: the "Size of tile A" fix and straight-edged triangle starts.
 - Phase 2a done and pushed: the v3 save format (see Saving).
+- Phase 2c done (awaiting the owner's try): the aperiodic file split into 27a-27g (byte-identical build
+  before the header comments were added).
 - Phase 2b done (awaiting the owner's try): painting, touch and frame-time checks. Frame baseline:
   pushing a painted tile has p95 19-22 ms (over budget); everything else 1-7 ms.
 - Side-by-side timing: keep the old page (`cmd /c "git show HEAD:index.html > file"`; PowerShell's `>`
@@ -172,7 +176,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   feature; light/dark follows the device, then remembers the switch.
 - Timing baseline noticed in phase 0: aperiodic "frame zoom 6" takes 36-77 ms for spectre, penrose,
   kite and ab (zoomed right out), and p6 smooth step 48-66 ms; two runs of an unchanged app differed by
-  up to 50% on those rows, so compare side by side. Worth a look when the aperiodic file is split (phase 2c).
+  up to 50% on those rows, so compare side by side. Not tackled in phase 2c (the split only moved code); still worth a look.
 
 ## Publishing
 Commit and push to `main` (GitHub Pages serves it). A separate copy was published as a claude.ai artifact
