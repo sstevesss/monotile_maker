@@ -214,7 +214,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   everything else 1-7 ms.
 - Phase 4 done and pushed: phone layout, finger taps, pen. Fingerprints unchanged.
 - Phase 3 done and pushed: the new desktop layout (see "The frame"). Fingerprints unchanged.
-- Phase 4b done, not pushed: the "Polished" calmer layout (`mockups/calmer.html`; see ROADMAP.md).
+- Phase 4b done and pushed: the "Polished" calmer layout (`mockups/calmer.html`; see ROADMAP.md).
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated
