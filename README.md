@@ -8,6 +8,6 @@ It is a single file, `index.html`, with no build step and no dependencies. Open 
 
 - Push, grow and carve a pixel tile, then smooth it step by step
 - Slide, half-turn, quarter-turn and mirrored (glide) repeats, with one or two tile species
-- Smooth edges, drawing inside tiles and a Metamorphosis view
+- Smooth edges, paint tools (fill, shapes, spray, hex colours) and a Metamorphosis view
 - Fit a silhouette, breed mutations, replay your edits and solve puzzles
 - Export SVG, PNG and STL (zipped), and save or reopen projects
