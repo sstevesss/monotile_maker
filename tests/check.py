@@ -1,9 +1,12 @@
 """Pass/fail safety net. Run:  python tests/check.py
-Use  python tests/check.py --record  ONLY after a deliberate change to how pushing behaves."""
+Use  python tests/check.py --record  ONLY after a deliberate change to how pushing behaves, and
+     python tests/check.py --record-more  ONLY after a deliberate change to smoothing, the brush, fitting,
+     outlines, colours, resizing or how painted art moves (it re-records tests/golden_more.json)."""
 import hashlib, json, random, sys
 from common import ROOT, TESTS, page_with_hooks
 
-HOOK = "get S(){return S},push,fresh,screen,pushRadius,copy,setSlider"
+HOOK = ("get S(){return S},set cache(v){cache=v},push,pushPaint,soften,roundest,fresh,screen,pushRadius,copy,"
+        "setSlider")
 
 # every pixel must belong to exactly one tile, and symmetric copies must agree
 INVARIANTS = """()=>{let bad=0;for(let i=0;i<400;i++){const x=(Math.random()*200|0)-100,y=(Math.random()*200|0)-100,
@@ -20,6 +23,40 @@ PUSHES = """()=>{const T=__t,res=[];let seed=3;const rnd=()=>(seed=(seed*16807)%
   const M=T.screen(),start=T.copy(T.S),from=[rnd()*N*2-N/2,rnd()*N*2-N/2],to=[from[0]+(rnd()-0.5)*N,from[1]+(rnd()-0.5)*N];
   T.push(from,to,start,T.pushRadius(M),M);res.push(T.S.s.join('')+T.S.h.join(';'));}
  return res;}"""
+
+# Smoothing, grow/carve, fit, outlines, colours, resizing and painted art over every symmetry, one
+# and two tiles. Each case returns text that is fingerprinted, so a refactor must reproduce it exactly.
+MORE = """()=>{const T=__t,out=[];let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const r6=v=>Math.round(v*1e6)/1e6,tile=()=>T.S.s.join('')+T.S.h.join(';');
+ const lay=a=>{if(!a)return '-';let h=0;for(let i=0;i<a.length;i++)h=(h*31+a[i]*(i%997+1))|0;return h+'';};
+ const loops=()=>[...Array(T.S.count).keys()].map(s=>outline(s,6).map(l=>l.pts.map(p=>r6(p[0])+','+r6(p[1])).join(' ')+'|'+l.chord.length).join('/')).join('#');
+ const star=Array.from({length:10},(_,i)=>{const a=i*Math.PI/5,r=i%2?70:160;return [200+r*Math.cos(a),200+r*Math.sin(a)];});
+ for(let k=0;k<20;k++){const sym=['p1','p2','p4','pg','pgg'][k%5],N=[16,32][k%2],count=1+(k>>1)%2;
+  $('detail').value=N;$('sym').value=sym;$('one').checked=k%3!==0;$('straight').checked=k%4<2;
+  T.fresh(N,sym,count);T.setSlider('angle',sym==='p1'||sym==='p2'?[60,90,75][k%3]:90);T.setSlider('rot',k*11%90);T.setSlider('zoom',30);T.setSlider('brush',2+k%4);T.setSlider('strength',1.5);
+  const M=T.screen(),R=T.pushRadius(M);
+  for(let i=0;i<3;i++){const from=[rnd()*N,rnd()*N],to=[from[0]+(rnd()-0.5)*N*0.6,from[1]+(rnd()-0.5)*N*0.6];T.push(from,to,T.copy(T.S),R,M);if($('one').checked)tidy();}
+  out.push('push '+tile());
+  // grow then carve with the brush
+  const px=tilePixels(0),e=px.find(([x,y])=>owner(x+1,y).s!==0||!same(owner(x+1,y).t,I))||px[0];
+  const g=[e[0]+0.5,e[1]+0.5],b=owner(e[0],e[1]),c=[g[0]-1.5,g[1]+0.5];
+  setTool('add');for(let i=0;i<6;i++)paint([g[0]+i*0.7,g[1]+i*0.3],b);
+  setTool('remove');for(let i=0;i<6;i++)paint([c[0]+i*0.5,c[1]-i*0.4],b);setTool('push');
+  out.push('brush '+tile());
+  // painted art: a layer, then a push (art follows) and a smoothing step (art is stretched)
+  const a=new Uint8Array(768*768);for(let i=0;i<a.length;i++)a[i]=((i%768>>4)+(i/768>>4))%3;a.stamp=1;T.S.paint=[a,count===2?a:null];
+  const st=T.copy(T.S),f=T.push([N*0.3,N*0.6],[N*0.3+3,N*0.6-2],st,R,M);if($('one').checked)tidy();T.pushPaint(st,f);
+  out.push('pushPaint '+T.S.paint.map(lay).join(','));
+  T.soften();T.soften();out.push('soften '+tile()+' '+T.S.paint.map(lay).join(','));
+  T.cache=null;out.push('outline '+loops());
+  out.push('colours '+instances(M,600,500).map(({s,g})=>s+colour(s,g)).join(''));
+  if(k<10){T.setSlider('balance',35+k*4);T.roundest();out.push('roundest '+tile()+' '+T.S.paint.map(lay).join(','));}
+  else{fitMask(maskFromPoints(star));out.push('fit '+tile());}
+  if(k%5===2){$('detail').value=N*2;$('detail').onchange();out.push('detail '+tile());}
+ }
+ $('one').checked=true;$('straight').checked=false;
+ for(const name of Object.keys(FAMILIES)){T.fresh(32,'p1',2);T.setSlider('balance',FAMILIES[name].size);buildPair(name);out.push(name+' '+tile());}
+ return out;}"""
 
 # random points near the middle of an aperiodic patch must each lie in exactly one tile
 COVER = """()=>{const o=aper.outlines(),T=aper.tiles();
@@ -53,6 +90,7 @@ def downloads(page, buttons, label):
 
 
 record = "--record" in sys.argv
+record_more = "--record-more" in sys.argv
 random.seed(1)
 
 # ----- index.html must be exactly what build.py makes from src/ (catches edits to the wrong file)
@@ -74,6 +112,21 @@ with page_with_hooks(HOOK) as (page, errors):
         want = json.loads(golden.read_text(encoding="utf-8"))
         same = sum(a == b for a, b in zip(prints, want))
         check("push results unchanged (60 cases)", same == 60, f"only {same} match")
+
+    # ----- smoothing, brush, fit, outlines, colours, resizing and painted art give the same results
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    results = page.evaluate(MORE)
+    prints = [r.split(" ")[0] + " " + hashlib.sha1(r.encode()).hexdigest()[:16] for r in results]
+    golden = TESTS / "golden_more.json"
+    if record_more:
+        golden.write_text(json.dumps(prints, indent=0), encoding="utf-8")
+        print(f"recorded {len(prints)} other fingerprints")
+    else:
+        want = json.loads(golden.read_text(encoding="utf-8"))
+        wrong = [f"case {i} ({p.split()[0]})" for i, (p, w) in enumerate(zip(prints, want)) if p != w]
+        check(f"smoothing, brush, fit, outlines, colours and painted art unchanged ({len(want)} cases)",
+              not wrong and len(prints) == len(want), wrong[:4] or f"{len(prints)} results, {len(want)} expected")
 
     # ----- one-tile and two-tile editor: tiles stay gap-free through real mouse use
     page.evaluate("localStorage.clear()")
