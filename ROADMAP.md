@@ -85,7 +85,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 4 | Phone layout, finger taps for undo/redo, pen | M | Done, pushed |
 | 4b | Calmer layout: gentle refinements (`mockups/calmer.html`) | S-M | Done, pushed |
 | 4c | Sculpt (Push/Grow/Carve in one tool) and a Pattern button (`mockups/sculpt.html`) | S-M | Done, pushed |
-| 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | |
+| 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | Done; not pushed yet |
 | 6 | Edge partners and turning points light up on hover | S-M | |
 | 7 | My designs gallery, share by link, install/offline, one export window | 3M | |
 | 8 | Curve editing (curves drive the cells) | XL | |
@@ -263,4 +263,26 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - Checks updated for the new places (they open Sculpt or Pattern first), with new checks for the Sculpt icon,
   Pattern opening and closing, and the phone Pattern sheet. The message-fade check waited too briefly
   (it failed on the live page too); fixed. Fingerprints unchanged. Timings unchanged (side by side).
+- Not tested on a real phone.
+
+### Phase 5 (2026-12-05)
+- **Your own tile colours.** In Pattern, under Tile colours: "Mix from" a colour you pick, and a kind of mix
+  (Opposites, Neighbours, Three-way, Earthy, Soft). The four colours become "My mix", which is saved with the
+  design. Random makes a calm random mix.
+- **Paint that follows the tile colour.** Paint has a new row, "From the tile colours": the four tile colours
+  (these stay put once painted), then four inks marked +, ++, − and −−. Those paint a lighter or darker
+  shade of whichever tile copy they land on, and change when the tile colours change. (They are stored as
+  see-through white or black, so drawing costs nothing extra.) Pick on such paint picks the ink back up.
+- **Welcome note.** On a first visit (no saved work), a short note explains dragging an edge, with "Show
+  starter designs" and "Got it". Doing anything else also puts it away; it does not come back.
+- **Six starter designs** at the top of Explore, with pictures: Fish (mirrored rows), Pinwheels (quarter
+  turns), Stars (sixth turns), Leaves (slide), Cats (third turns), Circles and stars (two tiles). Each opens
+  like a file: it asks first if your tile is edited, and Undo brings yours back. They were made with
+  `tools/make_starters.py`, which shapes them with push drags and paints them with the real mouse, like a
+  person would; it writes `src/js/29a-starter-data.js` (about 54 KB, pictures included).
+- Saved files: My mix adds a `mix` list; following inks are 8-digit colours (#rrggbbaa) in the paint palette.
+  Older copies of the app open such files with My mix shown as Classic and following inks as plain white or
+  black. No format version change was needed; all old samples still open the same.
+- Timings: unchanged (side by side). The page starts about 4 ms slower (46 instead of 42 ms) because of the
+  starter pictures. Fingerprints unchanged.
 - Not tested on a real phone.

@@ -86,7 +86,7 @@ $('fold').onclick=()=>fold(!$('side').classList.contains('folded'));
 const PALETTE=['#000000','#7f7f7f','#880015','#ed1c24','#ff7f27','#fff200','#22b14c','#00a2e8','#3f48cc','#a349a4',
   '#ffffff','#c3c3c3','#b97a57','#ffaec9','#ffc90e','#efe4b0','#b5e61d','#99d9ea','#7092be','#c8bfe7',
   '#2b2d42','#8d5524','#e0ac69','#f1faee','#e76f51','#f4a261','#2a9d8f','#264653','#6a4c93','#ff595e'];
-function swatch(c){const b=document.createElement('button');b.className='sw';b.style.background=c;b.title=c;b.setAttribute('aria-label',c);b.onclick=()=>setInk(c);return b;}
+function swatch(c){const b=document.createElement('button');b.className='sw';b.style.background=inkLook(c);b.title=inkName(c);b.setAttribute('aria-label',inkName(c));b.onclick=()=>setInk(c);return b;}
 let hsl=[0,0,0];
 function hslHex(h,s,l){
   const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};
@@ -108,9 +108,9 @@ function drawPicker(){
   const g=shade.createLinearGradient(0,0,0,120);g.addColorStop(0,'#fff');g.addColorStop(0.5,hslHex(h,sat,0.5));g.addColorStop(1,'#000');
   shade.fillStyle=g;shade.fillRect(0,0,22,120);
   const Y=Math.min(117,Math.max(0,(1-l)*120-1.5));shade.fillStyle='#000';shade.fillRect(0,Y,22,4);shade.fillStyle='#fff';shade.fillRect(0,Y+1,22,2);
-  $('current').style.background=ink;
+  $('current').style.background=inkLook(ink);
 }
-function setInk(c,keepHsl){ink=c;$('hex').value=c;if(!keepHsl)hsl=hexHsl(c);drawPicker();}
+function setInk(c,keepHsl){ink=c;$('hex').value=follows(c)?'':c;if(!keepHsl&&!follows(c))hsl=hexHsl(c);drawPicker();}
 for(const id of ['spectrum','shade']){
   const el=$(id);
   const pick=e=>{

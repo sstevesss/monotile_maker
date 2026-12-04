@@ -811,6 +811,69 @@ with page_with_hooks(HOOK) as (page, errors):
     page.reload()
     page.wait_for_timeout(300)
 
+    # ----- phase 5: colour mixes, inks that follow the tile colour, the welcome note, starter designs
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    hello = page.is_visible("#hello")
+    page.click("#patternBtn")  # anything else puts the note away
+    gone = not page.is_visible("#hello")
+    page.reload()
+    page.wait_for_timeout(400)
+    check("the welcome note shows on a first visit, goes away when you do something else, and stays away", hello and gone and not page.is_visible("#hello"), [hello, gone])
+    mixes = page.evaluate("""()=>['opposite','neighbours','three','earthy','soft'].map(k=>{$('mixBase').value='#3a6ea5';$('mixKind').value=k;applyMix();
+        return [$('theme').value,MONO.length,new Set(MONO).size,MONO.every(c=>/^#[0-9a-f]{6}$/.test(c))];})""")
+    check("each kind of mix makes four different tile colours and picks My mix", all(m == ["My mix", 4, 4, True] for m in mixes), mixes)
+    mine = page.evaluate("MONO.slice()")
+    saved = page.evaluate("JSON.stringify(project())")
+    page.evaluate("useTheme($('theme').value='Ocean')")
+    page.evaluate("t=>openProject(JSON.parse(t))", saved)
+    reopened = page.evaluate("[$('theme').value,MONO.slice()]")
+    page.wait_for_timeout(800)  # autosave
+    page.reload()
+    page.wait_for_timeout(400)
+    check("My mix is saved with the design and comes back (file and reload)", reopened == ["My mix", mine] and page.evaluate("[$('theme').value,MONO.slice()]") == ["My mix", mine],
+          [reopened, page.evaluate("$('theme').value")])
+    # paint with "darker tile colour" on the middle of the central tile: each copy shows its own colour, darker
+    page.evaluate("$('sym').value='p1';fresh(32,'p1',1);useTheme($('theme').value='Classic');setSlider('zoom',32);setSlider('rot',0);panX=panY=0;refresh()")
+    page.click('[data-tool="paint"]')
+    page.click('[data-paint="pencil"]')
+    page.click('#tileInks button:nth-child(7)')  # the third following ink: darker
+    ink_ok = page.evaluate("ink") == "#0000004d"
+    for dx in (-6, 0, 6):
+        page.mouse.move(cx + dx, cy - 20)
+        page.mouse.down()
+        page.mouse.move(cx + dx, cy + 20, steps=5)
+        page.mouse.up()
+    page.evaluate("guides=false;hover=null;draw()")
+    seen = """()=>{const M=screen(),k=window.devicePixelRatio||1,out=[];
+        for(const [m,n] of [[0,0],[1,0],[0,1]]){const q=P(M,16+32*m,16+32*n),d=ctx.getImageData(Math.round(q[0]*k),Math.round(q[1]*k),1,1).data,
+          want=shadeOf(colour(0,[1,0,0,1,32*m,32*n]),'#0000004d'),w=[1,3,5].map(i=>parseInt(want.slice(i,i+2),16));
+          out.push(Math.max(...w.map((v,i)=>Math.abs(v-d[i]))));}return out;}"""
+    before = page.evaluate(seen)
+    page.evaluate("useTheme($('theme').value='Ocean');draw()")
+    after = page.evaluate(seen)
+    page.evaluate("t=>openProject(JSON.parse(t))", page.evaluate("JSON.stringify(project())"))
+    page.evaluate("cache=null;draw()")
+    kept = page.evaluate(seen)
+    page.evaluate("guides=true")
+    check("an ink that follows the tile colour shows each copy's own colour, darker, and follows a change of colours (and is saved)",
+          ink_ok and max(before + after + kept) <= 3, [ink_ok, before, after, kept])
+    starters = page.evaluate("STARTERS.map(s=>s.name)")
+    results = []
+    for i, name in enumerate(starters):
+        page.click("#exploreBtn") if page.evaluate("shown") != "Explore" else None
+        page.click(f"#starters button:nth-child({i + 1})")
+        if page.is_visible("#ask"):
+            page.click("#askYes")
+        page.wait_for_timeout(150)
+        results.append([name, name in page.inner_text("#status"), page.evaluate(INVARIANTS)])
+    page.keyboard.press("Control+z")
+    undone = page.evaluate("S.count") == page.evaluate("STARTERS[STARTERS.length-2].d.count")
+    check("every starter design opens (asking first once there is work to lose), is gap-free, and Undo goes back",
+          len(starters) >= 4 and all(r[1] and r[2] == [0, True, True, True] for r in results) and undone, [results, undone])
+    page.click('[data-mode="1"]')
+
     # ----- aperiodic editor
     page.click("#amode")
     for kind in ["spectre", "hat", "penrose", "kite", "ab", "bee"]:

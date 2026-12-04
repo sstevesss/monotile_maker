@@ -10,6 +10,7 @@ let MONO,COLS;
 function useTheme(name){
   MONO=THEMES[name]||THEMES.Classic;
   COLS=[0,1].map(i=>[MONO[i],mix(MONO[i],0,0.2),mix(MONO[i],255,0.28),mix(MONO[i],0,0.38)]);
+  showTileInks();
 }
 useTheme('Classic');
 function colour(s,g){

@@ -22,7 +22,8 @@ function layerCanvas(a){
     layerCache.set(a,e);
   }
   const x=e.canvas.getContext('2d'),img=x.createImageData(L,L),out=new Uint32Array(img.data.buffer);
-  const lut=pal.map(h=>h?(0xff000000|parseInt(h.slice(5,7),16)<<16|parseInt(h.slice(3,5),16)<<8|parseInt(h.slice(1,3),16))>>>0:0);
+  // inks that follow the tile colour are see-through white or black (#rrggbbaa), so each copy shows its own shade
+  const lut=pal.map(h=>h?((h.length===9?parseInt(h.slice(7,9),16):255)<<24|parseInt(h.slice(5,7),16)<<16|parseInt(h.slice(3,5),16)<<8|parseInt(h.slice(1,3),16))>>>0:0);
   for(let i=0;i<L*L;i++)if(a[i])out[i]=lut[a[i]];
   x.putImageData(img,0,0);e.stamp=a.stamp;return e.canvas;
 }
@@ -212,7 +213,7 @@ function unpackLayer(runs,colours){
   const a=new Uint8Array(L*L);let at=0;
   for(let r=0;r<runs.length;r+=2){
     const n=runs[r],v=runs[r+1];
-    if(!Number.isInteger(n)||n<1||at+n>L*L||(v!==0&&!/^#[0-9a-f]{6}$/i.test(colours[v])))throw new Error('bad paint');
+    if(!Number.isInteger(n)||n<1||at+n>L*L||(v!==0&&!/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(colours[v])))throw new Error('bad paint');
     if(v)a.fill(colourIndex(colours[v]),at,at+n);at+=n;
   }
   if(at!==L*L)throw new Error('bad paint');

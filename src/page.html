@@ -60,6 +60,8 @@ summary{cursor:pointer;color:var(--soft)}
 .cards svg{width:100%;aspect-ratio:1;display:block;pointer-events:none}
 .cards.three{grid-template-columns:repeat(3,1fr)}
 .sw{width:100%;aspect-ratio:1;border-radius:4px;padding:0;border:1px solid var(--line)}
+#tileInks{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+#tileInks .sw{display:flex;align-items:center;justify-content:center;font:600 13px system-ui,sans-serif;color:#fff;text-shadow:0 0 2px #000}
 #swatches,#recent{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;min-height:23px}
 #paintTools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#paintTools button{padding:6px 0;font-size:12px}
 #picker{display:flex;gap:8px;flex:none}#picker canvas{height:120px;border-radius:6px;touch-action:none;cursor:crosshair}
@@ -81,7 +83,12 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #redo[hidden],#pullUp[hidden]{display:none!important}
 #status span{display:inline-block;background:var(--ui);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow)}
 #ask{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;gap:10px;align-items:center}
-#ask[hidden]{display:none}#ask #askYes{background:var(--on);border-color:var(--on);color:#fff}
+#ask[hidden],#hello[hidden]{display:none}
+#hello{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);width:min(380px,calc(100% - 20px));box-sizing:border-box;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+#hello p{color:var(--ink);font-size:13.5px}#hello .row{justify-content:flex-end}#helloOk{background:var(--on);border-color:var(--on);color:#fff}
+#starters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#starters button{padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
+#starters img{width:100%;aspect-ratio:1;border-radius:6px;display:block}#ask #askYes{background:var(--on);border-color:var(--on);color:#fff}
 #breed{position:absolute;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center}
 #breed[hidden]{display:none}
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,640px)}
@@ -230,6 +237,9 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div class="row" style="justify-content:space-between" data-peek>Detail
       <div class="seg" id="detailSeg" role="group" aria-label="Detail"><button data-detail="0">Coarse</button><button data-detail="1">Medium</button><button data-detail="2">Fine</button></div></div>
     <label class="row">Tile colours <select id="theme"></select></label>
+    <div class="row" id="mixRow"><label class="row">Mix from <input id="mixBase" type="color" value="#e9a23b"></label>
+      <select id="mixKind" aria-label="Kind of mix"><option value="opposite">Opposites</option><option value="neighbours">Neighbours</option><option value="three">Three-way</option><option value="earthy">Earthy</option><option value="soft">Soft</option></select>
+      <button id="mixGo">Random</button></div>
     <label class="row two">Starting pair <select id="family">
       <option value="">Choose a family…</option>
       <option value="checker">Checkerboard (diamonds)</option>
@@ -254,11 +264,13 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 
   <section class="page" data-page="Draw" hidden>
     <p>Paint on any tile. Every copy gets the same, turned or mirrored to match.</p>
-    <div id="paintTools" data-peek>
+    <div id="paintTools">
       <button data-paint="pencil">Pencil</button><button data-paint="spray">Spray</button><button data-paint="erase">Eraser</button><button data-paint="fill">Fill</button>
       <button data-paint="stamp">Stamp</button>
       <button data-paint="line">Line</button><button data-paint="rect">Rectangle</button><button data-paint="ellipse">Ellipse</button><button data-paint="pick">Pick</button>
     </div>
+    <h3>From the tile colours</h3>
+    <div id="tileInks" data-peek></div>
     <label class="row" id="stampRow" hidden>Stamp <select id="stampKind"><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select></label>
     <div id="picker"><canvas id="spectrum" width="180" height="120" aria-label="Hue and saturation"></canvas><canvas id="shade" width="22" height="120" aria-label="Lightness"></canvas></div>
     <div class="row"><span id="current"></span>
@@ -282,6 +294,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   </section>
 
   <section class="page" data-page="Explore" hidden>
+    <h3>Starter designs</h3>
+    <div id="starters"></div>
     <button id="surprise">Surprise me</button>
     <h3>Fit my silhouette</h3>
     <p>Get the closest tile to a shape of your own.</p>
@@ -375,6 +389,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 </aside>
 
 <div id="status" role="status"></div>
+<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Drag any edge of the tile and every copy follows. Paint on it, or press Pattern to change how the copies repeat.</p>
+  <div class="row"><button id="helloStarters">Show starter designs</button><button id="helloOk">Got it</button></div></div>
 <div id="ask" role="alertdialog" aria-labelledby="askText" hidden><span id="askText"></span><button id="askYes">Replace</button><button id="askNo">Keep mine</button></div>
 <dialog id="keys" aria-labelledby="keysTitle">
   <h2 id="keysTitle">Keyboard shortcuts</h2>
