@@ -25,6 +25,7 @@ button[aria-pressed=true],button[aria-selected=true]{background:var(--on);border
 #tabs button{flex:1;border:0;border-radius:0;padding:8px 0;font-size:13px}
 .page{padding:10px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:11px}
 .page[hidden]{display:none}
+.page>*{flex:none}
 h3{margin:6px 0 -4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.65}
 .sl{display:grid;grid-template-columns:1fr 70px;gap:2px 8px;align-items:center}
 .sl span{grid-column:1/3}.sl input{width:100%;box-sizing:border-box;min-width:0}
@@ -36,6 +37,8 @@ p{margin:0;font-size:12.5px;line-height:1.4;opacity:.75}
 #spectrum{flex:1;min-width:0}#shade{width:22px}
 #current{width:52px;height:32px;border-radius:6px;border:1px solid var(--line)}
 #stampRow[hidden]{display:none}
+#modes{display:grid;grid-template-columns:1fr 1fr;width:100%}#modes button:first-child{border-radius:6px 0 0 6px}#modes button:last-child{border-radius:0 6px 6px 0}
+body.one .two{display:none}
 #hex{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font-family:ui-monospace,monospace}
 #status{position:absolute;left:10px;bottom:10px;right:10px;pointer-events:none}
 #status span{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px}
@@ -49,6 +52,7 @@ p{margin:0;font-size:12.5px;line-height:1.4;opacity:.75}
   <div id="top" class="row">
     <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Shift+Z">Redo</button>
     <button id="view">Reset view</button><button id="reset">New tile</button>
+    <div id="modes" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button></div>
   </div>
   <div id="tabs" role="tablist"></div>
 
@@ -69,10 +73,11 @@ p{margin:0;font-size:12.5px;line-height:1.4;opacity:.75}
       <option value="pg">Mirrored rows (glide)</option>
       <option value="pgg">Mirrors + half turns</option>
     </select>
-    <label class="row">Tile species <select id="species"><option value="1">One</option><option value="2">Two</option></select></label>
-    <p>Changing either of these starts a new tile (Undo brings the old one back).</p>
+    <select id="species" hidden><option value="1">One</option><option value="2">Two</option></select>
+    <p>Changing this starts a new tile (Undo brings the old one back).</p>
     <div data-slider="angle|Corner angle (slide and half-turn modes)|15|90|0.01|90"></div>
     <label class="row">Pixel detail <select id="detail"><option>16</option><option selected>32</option><option>64</option></select></label>
+    <div class="two" data-slider="balance|Size of tile A (%), for roundest and silhouettes|20|80|1|50"></div>
     <button id="round">Reset to roundest</button>
   </section>
 
@@ -101,6 +106,7 @@ p{margin:0;font-size:12.5px;line-height:1.4;opacity:.75}
     <button id="surprise">Surprise me</button>
     <h3>Fit my silhouette</h3>
     <p>Get the closest tile to a shape of your own.</p>
+    <label class="row two">Fit the shape to <select id="fitWhich"><option value="0">Tile A</option><option value="1">Tile B</option></select></label>
     <div class="row"><button id="lasso" aria-pressed="false">Draw outline</button><button id="upload">Upload image</button><input id="img" type="file" accept="image/*" hidden></div>
     <p>Images work best as one solid shape on a plain or transparent background.</p>
     <h3>Breed shapes</h3>
@@ -127,6 +133,7 @@ p{margin:0;font-size:12.5px;line-height:1.4;opacity:.75}
 
   <section class="page" data-name="Export">
     <div data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
+    <label class="row two">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
     <h3>Flat</h3>
     <div class="row"><button id="svg">SVG outline</button><button id="png">Tile PNG</button><button id="pattern">Pattern PNG</button></div>
     <h3>Fun prints</h3>
@@ -185,7 +192,8 @@ function fresh(N,sym,count){
   S={N,sym,count,h:Array.from({length:N*N},()=>I),s:Array.from({length:N*N},(_,k)=>count===2&&k%N>=N/2?1:0),paint:[null,null]};
 }
 const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice()});
-const load=t=>{S=copy(t);setup(S.N,S.sym);$('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();};
+const load=t=>{S=copy(t);setup(S.N,S.sym);$('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
+  if(document.body.classList.contains('one')!==(S.count===1)&&typeof showMode==='function')queueMicrotask(showMode);};
 function lookup(x,y){
   const m=Math.floor(x/G.W),n=Math.floor(y/G.H),e=table[(y-n*G.H)*G.W+(x-m*G.W)];
   return {k:e.k,g:comp([1,0,0,1,m*G.W,n*G.H],e.g)};
@@ -226,7 +234,7 @@ const changed=a=>a.s.some((v,k)=>v!==S.s[k]||!same(a.h[k],S.h[k]))||a.paint.some
 // ---------- history ----------
 let past=[],future=[];
 function remember(before){past.push(before);if(past.length>150)past.shift();future=[];}
-function commit(fn){const before=copy(S);fn();remember(before);refresh();}
+function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);remember(before);refresh();}
 function undo(){if(drag||!past.length)return;stopReplay();future.push(copy(S));load(past.pop());refresh();}
 function redo(){if(drag||!future.length)return;stopReplay();past.push(copy(S));load(future.pop());refresh();}
 
@@ -291,7 +299,7 @@ function outline(s,smooth){
 }
 let cache=null;
 const shapes=()=>cache||(cache=[...Array(S.count).keys()].map(s=>outline(s,val('smooth'))));
-const refresh=()=>{cache=null;autosave();redraw();};
+const refresh=()=>{cache=null;autosave();redraw();if(document.body.className)showMode();};
 const pathOf=lists=>{const p=new Path2D();for(const l of lists){l.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();}return p;};
 
 // ---------- drawing ----------
@@ -358,6 +366,14 @@ function draw(){
   const M=screen();
   render(ctx,M,W,H,dpr,{lines:$('lines').checked,centre:true,morph:$('morph').checked});
   ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(S.count===2&&$('lines').checked&&!$('morph').checked&&!hideLabels){
+    ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    for(let s=0;s<2;s++){
+      const px=tilePixels(s);if(!px.length)continue;
+      const m=[0,1].map(i=>px.reduce((t,p)=>t+p[i]+0.5,0)/px.length),at=P(M,...m);
+      ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText('AB'[s],...at);ctx.fillStyle='#15161c';ctx.fillText('AB'[s],...at);
+    }
+  }
   if(target){ctx.setLineDash([7,5]);for(const [col,w] of [['#000',5],['#fff',2]]){ctx.strokeStyle=col;ctx.lineWidth=w;
       for(const loops of target.loops)ctx.stroke(pathOf(loops.map(l=>l.pts.map(p=>P(M,...p)))));}ctx.setLineDash([]);}
   if(lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
@@ -366,7 +382,7 @@ function draw(){
     ctx.beginPath();ctx.arc(hover[0],hover[1],r,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
   }
 }
-let queued=false;
+let queued=false,hideLabels=false;
 const redraw=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw();});}};
 const say=t=>{$('status').innerHTML='';if(t){const s=document.createElement('span');s.textContent=t;$('status').append(s);}};
 
@@ -534,12 +550,7 @@ function pushPaint(start,f){
         }
     }
     // spread a little way outwards, so smoothed outlines and tidied pixels are covered too
-    for(let ring=0;ring<Math.ceil(1.5*k);ring++){
-      const next=[];
-      for(const i of edge){const x=i%L;
-        for(const n of [x?i-1:-1,x<L-1?i+1:-1,i-L,i+L])if(n>=0&&n<L*L&&!done[n]){done[n]=1;a[n]=a[i];next.push(n);}}
-      edge=next;
-    }
+    spread(a,done,edge);
     if(!a.some(v=>v))return null;
     a.stamp=++stampCount;return a;
   });
@@ -572,6 +583,70 @@ function strokesToPaint(strokes){
     const d=sctx.getImageData(0,0,L,L).data,a=writable(q.s===1?1:0,owned),ci=colourIndex(q.c);
     for(let i=0;i<L*L;i++)if(d[4*i+3]>100)a[i]=ci;
   }
+}
+
+// ---------- art follows the tile ----------
+// spread painted values a little way outwards from the pixels already set
+function spread(a,done,edge){
+  for(let ring=0;ring<Math.ceil(1.5*layerScale());ring++){
+    const next=[];
+    for(const i of edge){const x=i%L;
+      for(const n of [x?i-1:-1,x<L-1?i+1:-1,i-L,i+L])if(n>=0&&n<L*L&&!done[n]){done[n]=1;a[n]=a[i];next.push(n);}}
+    edge=next;
+  }
+}
+// pixels of a tile, its corner points, and which corners lie on the edge
+function anatomy(s){
+  const px=tilePixels(s),set=new Set(px.map(p=>p+'')),corners=new Map();
+  for(const [x,y] of px)for(const [dx,dy] of [[0,0],[1,0],[0,1],[1,1]]){
+    const key=(x+dx)+','+(y+dy);
+    if(!corners.has(key))corners.set(key,{x:x+dx,y:y+dy,edge:false,u:0,v:0});
+  }
+  for(const c of corners.values())c.edge=![[-1,-1],[0,-1],[-1,0],[0,0]].every(([dx,dy])=>set.has((c.x+dx)+','+(c.y+dy)));
+  const mean=[0,1].map(i=>px.reduce((t,p)=>t+p[i]+0.5,0)/px.length);
+  return {px,set,corners,mean};
+}
+// Stretch each tile's art from its old outline onto its new one: edge points are matched to the
+// nearest point of the old edge, and the movement is blended smoothly across the inside.
+function morphPaint(before){
+  if(!before.paint.some(a=>a)||before.sym!==S.sym||before.count!==S.count){S.paint=before.paint;return;}
+  const k=layerScale(),off=1.5*S.N,now=S;
+  S=before;const olds=before.paint.map((a,t)=>a&&t<S.count?anatomy(t):null);S=now;
+  S.paint=before.paint.map((old,t)=>{
+    const o=olds[t];if(!old||!o)return old;
+    const n=anatomy(t);if(!n.px.length||!o.px.length)return old;
+    const shared=n.px.filter(p=>o.set.has(p+'')).length/n.px.length;
+    if(shared===1&&n.px.length===o.px.length)return old;
+    // after a wholesale change, line the two centres up first
+    const shift=shared<0.7?[n.mean[0]-o.mean[0],n.mean[1]-o.mean[1]]:[0,0];
+    const rim=[...o.corners.values()].filter(c=>c.edge),free=[];
+    for(const c of n.corners.values()){
+      if(!c.edge){c.near=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>n.corners.get((c.x+dx)+','+(c.y+dy))).filter(Boolean);free.push(c);continue;}
+      let best=1e18;
+      for(const r of rim){const dx=c.x-shift[0]-r.x,dy=c.y-shift[1]-r.y,d=dx*dx+dy*dy;if(d<best){best=d;c.u=c.x-r.x;c.v=c.y-r.y;}}
+    }
+    for(const c of free){c.u=shift[0];c.v=shift[1];}
+    for(let it=0;it<250;it++)for(const c of free){
+      let u=0,v=0;for(const m of c.near){u+=m.u;v+=m.v;}
+      c.u+=1.7*(u/c.near.length-c.u);c.v+=1.7*(v/c.near.length-c.v);
+    }
+    const a=new Uint8Array(L*L),done=new Uint8Array(L*L),edge=[];
+    for(const [cx,cy] of n.px){
+      const A=n.corners.get(cx+','+cy),B=n.corners.get((cx+1)+','+cy),C=n.corners.get(cx+','+(cy+1)),E=n.corners.get((cx+1)+','+(cy+1));
+      for(let Y=Math.max(0,Math.ceil((cy+off)*k-0.5));Y<Math.min(L,(cy+1+off)*k-0.5);Y++)
+        for(let X=Math.max(0,Math.ceil((cx+off)*k-0.5));X<Math.min(L,(cx+1+off)*k-0.5);X++){
+          const u=(X+0.5)/k-off,v=(Y+0.5)/k-off,p=u-cx,q=v-cy;
+          let wx=u-((A.u*(1-p)+B.u*p)*(1-q)+(C.u*(1-p)+E.u*p)*q),wy=v-((A.v*(1-p)+B.v*p)*(1-q)+(C.v*(1-p)+E.v*p)*q);
+          // if that lands outside the old tile, pull towards its centre
+          for(let tries=0;tries<10&&!o.set.has(Math.floor(wx)+','+Math.floor(wy));tries++){wx+=(o.mean[0]-wx)*0.1;wy+=(o.mean[1]-wy)*0.1;}
+          const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
+          a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
+        }
+    }
+    spread(a,done,edge);
+    if(!a.some(v=>v))return null;
+    a.stamp=++stampCount;return a;
+  });
 }
 
 // ---------- push, grow and carve ----------
@@ -627,27 +702,94 @@ function paint(g,brushTile){
   }
   if(keep)tidy();
 }
+// ---------- smooth step ----------
+// Each pixel joins whichever tile holds most of the area around it. The same rule applies
+// to every copy, so the result still tiles.
+function soften(){
+  const m=basis(0),near=[];
+  for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const d=dist(m,x,y);if(d<=2.5)near.push([x,y,Math.exp(-d*d/4)]);}
+  const before=copy(S),h=S.h.slice(),sp=S.s.slice();
+  for(let k=0;k<S.N*S.N;k++){
+    const x=k%S.N,y=k/S.N|0,votes=new Map(),mine=S.s[k]+':'+S.h[k];
+    for(const [dx,dy,w] of near){const o=owner(x+dx,y+dy),key=o.s+':'+o.t,v=votes.get(key)||{o,w:0};v.w+=w;votes.set(key,v);}
+    let best=votes.get(mine),top=best?best.w+1e-9:0;
+    for(const v of votes.values())if(v.w>top){best=v;top=v.w;}
+    h[k]=best.o.t;sp[k]=best.o.s;
+  }
+  S.h=h;S.s=sp;
+  if($('one').checked&&!tidy()){load(before);say('Smoothing would have torn the tile, so nothing changed.');return;}
+  if(!changed(before)){say('This is as smooth as a step can make it.');return;}
+  cache=null;morphPaint(before);
+  say('');remember(before);refresh();if(target){moves++;report();}
+}
+
 // ---------- fit to a target shape ----------
-// Grow the tile pixel by pixel, always taking the best-scoring neighbour whose matching set is unused.
-function grow(score,start){
-  const used=new Set(),heap=[],seen=new Set();
+// Grow a tile pixel by pixel, always taking the best-scoring neighbour whose matching set is unused.
+function grow(score,start,species=0,limit=S.N*S.N,used=new Set()){
+  const heap=[],seen=new Set();let taken=0;
   const put=(x,y)=>{const key=x+','+y;if(seen.has(key))return;seen.add(key);
     const item=[score(x+0.5,y+0.5),x,y];let i=heap.push(item)-1;
     while(i){const p=(i-1)>>1;if(heap[p][0]>=item[0])break;heap[i]=heap[p];i=p;}heap[i]=item;};
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){let i=0;for(;;){let c=2*i+1;if(c>=heap.length)break;
       if(c+1<heap.length&&heap[c+1][0]>heap[c][0])c++;if(heap[c][0]<=last[0])break;heap[i]=heap[c];i=c;}heap[i]=last;}return top;};
   put(...start);
-  while(heap.length&&used.size<S.N*S.N){
+  while(heap.length&&taken<limit&&used.size<S.N*S.N){
     const [,x,y]=pop(),{k,g}=lookup(x,y);if(used.has(k))continue;
-    used.add(k);S.h[k]=inv(g);S.s[k]=0;for(const [dx,dy] of D)put(x+dx,y+dy);
+    used.add(k);taken++;S.h[k]=inv(g);S.s[k]=species;for(const [dx,dy] of D)put(x+dx,y+dy);
+  }
+  return used;
+}
+const shareA=()=>val('balance')/100;
+// the second tile takes everything the first left over
+function growRest(used,other){
+  const N=S.N,first=1-other;
+  // start beside the first tile
+  let start=null;
+  for(const [x,y] of tilePixels(first)){for(const [dx,dy] of D)if(!used.has(lookup(x+dx,y+dy).k)){start=[x+dx,y+dy];break;}if(start)break;}
+  if(!start)return;
+  grow((x,y)=>-Math.hypot(x-start[0],y-start[1]),start,other,N*N,used);
+  // pockets it could not reach join whichever tile they touch
+  for(let pass=0;used.size<N*N&&pass<N;pass++)for(let k=0;k<N*N;k++){
+    if(used.has(k))continue;
+    search:for(const op of G.ops){
+      const [px,py]=ap(op,k%N+0.5,(k/N|0)+0.5),x=px-0.5,y=py-0.5;
+      for(const [dx,dy] of D){const n=lookup(x+dx,y+dy);if(used.has(n.k)){const o=owner(x+dx,y+dy);used.add(k);assign(x,y,o);break search;}}
+    }
+  }
+}
+// relabel which copy counts as "the" tile, so each highlighted tile sits near the middle
+function recentre(){
+  for(let s=0;s<S.count;s++){
+    const px=tilePixels(s);if(!px.length)continue;
+    const mean=[0,1].map(i=>px.reduce((t,p)=>t+p[i],0)/px.length);
+    const shift=lookup(Math.round(mean[0]),Math.round(mean[1])).g;
+    if(shift[0]===1&&shift[3]===1)S.h=S.h.map((h,k)=>S.s[k]===s?comp(h,shift):h);
   }
 }
 function roundest(){
   commit(()=>{
-    if(S.count===2){say('Roundest works with one species. Switched to one.');fresh(S.N,S.sym,1);$('species').value=1;}
-    // centre away from rotation points so the whole shape can stay round
-    const M=screen(),c=[S.N/2,S.N/2];
-    grow((x,y)=>-dist(M,x-c[0],y-c[1]),[S.N/2,S.N/2]);
+    const N=S.N,M=screen();
+    if(S.count===1){const c=[N/2,N/2];grow((x,y)=>-dist(M,x-c[0],y-c[1]),[N/2,N/2]);return;}
+    // two tiles: each pixel set goes to the nearer of two centres, weighted to give the chosen sizes
+    const centres=[[N/4,N/4],[3*N/4,3*N/4]],near=[0,1].map(()=>[]);
+    for(let k=0;k<N*N;k++)for(let s=0;s<2;s++){
+      let best=null;
+      for(const op of G.ops){
+        const [px,py]=ap(op,k%N+0.5,(k/N|0)+0.5);
+        for(let m=-2;m<=2;m++)for(let n=-2;n<=2;n++){
+          const x=px+m*G.W,y=py+n*G.H,d=dist(M,x-centres[s][0],y-centres[s][1])**2;
+          if(!best||d<best.d-1e-9)best={d,x:x-0.5,y:y-0.5};
+        }
+      }
+      near[s][k]=best;
+    }
+    // weight w favours tile A; take the value that gives A its share
+    const gap=near[0].map((a,k)=>a.d-near[1][k].d).sort((a,b)=>a-b),w=gap[Math.min(N*N-1,Math.floor(shareA()*N*N))];
+    for(let k=0;k<N*N;k++){
+      const s=near[0][k].d-near[1][k].d<w?0:1,p=near[s][k],{g}=lookup(p.x,p.y);
+      S.s[k]=s;S.h[k]=inv(g);
+    }
+    tidy();recentre();
   });
 }
 // mask: canvas of black-on-transparent silhouette
@@ -664,16 +806,16 @@ function fitMask(mask){
     for(let y=mh-1;y>=0;y--)for(let x=mw-1;x>=0;x--){relax(x,y,1,0,1);relax(x,y,0,1,1);relax(x,y,1,1,1.41);relax(x,y,-1,1,1.41);}
     return d;};
   const dIn=df(0),dOut=df(1);
+  const two=S.count===2,which=two?+$('fitWhich').value:0;
   let result=0;
   commit(()=>{
-    if(S.count===2){fresh(S.N,S.sym,1);$('species').value=1;}
-    S.paint=[null,null];
     // try several placements (and corner angles, where allowed) and keep the closest
     const N=S.N,angles=FREE_ANGLE[S.sym]?[val('angle'),90,75,60,45]:[90];
+    const limit=two?Math.round(N*N*(which?1-shareA():shareA())):N*N;
     let best=null;
     for(const deg of angles){
       $('angle').value=deg;
-      const M=screen(),scale=Math.sqrt(area/(N*N*Math.abs(M.a*M.d-M.b*M.c)));
+      const M=screen(),scale=Math.sqrt(area/(limit*Math.abs(M.a*M.d-M.b*M.c)));
       for(let i=0;i<4;i++)for(let j=0;j<4;j++){
         const c=[N/2+i*N/4,N/2+j*N/4];
         const score=(x,y)=>{
@@ -684,18 +826,17 @@ function fitMask(mask){
         // start at the pixel deepest inside the shape
         let start=[0,0],top=-1e9;
         for(let y=Math.floor(c[1]-N/4);y<c[1]+N/4;y++)for(let x=Math.floor(c[0]-N/4);x<c[0]+N/4;x++){const v=score(x+0.5,y+0.5);if(v>top){top=v;start=[x,y];}}
-        grow(score,start);
-        const match=tilePixels(0).filter(([x,y])=>score(x+0.5,y+0.5)>0).length/(N*N);
-        if(!best||match>best.match+1e-9)best={match,deg,h:S.h.slice(),at:c};
+        if(two)S.s=S.s.map(()=>1-which);
+        const used=grow(score,start,which,limit);
+        const match=[...used].filter(k=>{const [x,y]=ap(inv(S.h[k]),k%N+0.5,(k/N|0)+0.5);return score(x,y)>0;}).length/limit;
+        if(!best||match>best.match+1e-9)best={match,deg,h:S.h.slice(),s:S.s.slice(),used};
       }
     }
-    S.h=best.h;result=best.match;setSlider('angle',best.deg);
-    // bring the result back to the middle of the view
-    const px=tilePixels(0),mean=[0,1].map(i=>px.reduce((t,p)=>t+p[i],0)/px.length);
-    const shift=lookup(Math.round(mean[0]),Math.round(mean[1])).g;
-    if(shift[0]===1&&shift[3]===1)S.h=S.h.map(h=>comp(h,shift));
+    S.h=best.h;S.s=best.s;result=best.match;setSlider('angle',best.deg);
+    if(two){growRest(best.used,1-which);tidy();}
+    recentre();
   });
-  say(`Closest tile found: ${Math.round(result*100)}% overlap with your shape. Other repeat modes may do better.`);
+  say(`Closest ${two?'tile '+'AB'[which]:'tile'} found: ${Math.round(result*100)}% overlap with your shape.${two?' The other tile fills the gaps.':' Other repeat modes may do better.'}`);
 }
 function maskFromPoints(pts){
   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);
@@ -758,7 +899,7 @@ function replay(){
 let target=null,moves=0;
 function overlap(){let n=0;for(let s=0;s<S.count;s++)for(const [x,y] of tilePixels(s))if(target.set.has(s+':'+x+','+y))n++;return 100*n/(S.N*S.N);}
 function newPuzzle(){
-  commit(()=>{
+  const before=copy(S);{
     fresh(S.N,S.sym,S.count);const start=copy(S);
     // keep mutating until the target is clearly different from the starting tile
     for(let tries=0;tries<12;tries++){
@@ -767,7 +908,8 @@ function newPuzzle(){
         set:new Set([...Array(S.count).keys()].flatMap(s=>tilePixels(s).map(p=>s+':'+p)))};
       load(start);if(overlap()<90)break;
     }
-  });
+  }
+  remember(before);refresh();
   moves=0;$('quit').disabled=false;setTool('push');report();
 }
 const report=()=>{const m=overlap();say(m>=96?`Solved! ${m.toFixed(1)}% match in ${moves} pushes.`:`Match ${m.toFixed(1)}% after ${moves} pushes. Reach 96%.`);};
@@ -788,7 +930,8 @@ async function save(filename,data){
 function flat(edge){
   const m=basis(val('rot')),k=edge/S.N,T=p=>[(m.a*p[0]+m.c*p[1])*k,(m.b*p[0]+m.d*p[1])*k];
   let x=0,h=0;
-  const parts=shapes().map((loops,s)=>{
+  const only=S.count===2?$('which').value:'both';
+  const parts=shapes().map((loops,s)=>({loops,s})).filter(t=>only==='both'||t.s===+only).map(({loops,s})=>{
     const ls=loops.map(l=>l.pts.map(T)),all=ls.flat(),x0=Math.min(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1]));
     const w=Math.max(...all.map(p=>p[0]))-x0,hh=Math.max(...all.map(p=>p[1]))-y0,dx=x-x0,dy=-y0;
     x+=w+edge*0.15;h=Math.max(h,hh);
@@ -961,7 +1104,7 @@ function setPaintTool(t){
 }
 document.querySelectorAll('[data-paint]').forEach(b=>b.onclick=()=>setPaintTool(b.dataset.paint));
 setPaintTool('pencil');setInk(ink);
-$('clear').onclick=()=>{if(S.paint.some(a=>a))commit(()=>S.paint=[null,null]);};
+$('clear').onclick=()=>{if(S.paint.some(a=>a)){const before=copy(S);S.paint=[null,null];remember(before);refresh();}};
 
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
 function finish(){
@@ -971,6 +1114,7 @@ function finish(){
     if(!tidy()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag.');}
     else if(d.field){cache=null;pushPaint(d.start,d.field);}
   }
+  if(d.kind==='add'||d.kind==='remove'){cache=null;morphPaint(d.start);}
   if(changed(d.start)){remember(d.start);if(target&&d.kind!=='draw'){moves++;report();}}
   refresh();
 }
@@ -1016,10 +1160,9 @@ cv.addEventListener('wheel',e=>{e.preventDefault();setSlider('zoom',val('zoom')*
 
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{setSlider('rot',0);setSlider('zoom',32);};
-$('reset').onclick=()=>{endPuzzle();commit(()=>fresh(S.N,S.sym,S.count));};
-$('sym').onchange=()=>{endPuzzle();const v=$('sym').value;commit(()=>{fresh(S.N,v,S.count);if(!FREE_ANGLE[v])setSlider('angle',90);syncAngle();});};
-$('species').onchange=()=>{endPuzzle();commit(()=>fresh(S.N,S.sym,+$('species').value));};
-$('detail').onchange=()=>{endPuzzle();commit(()=>{
+$('reset').onclick=()=>{endPuzzle();{const before=copy(S);fresh(S.N,S.sym,S.count);remember(before);refresh();}};
+$('sym').onchange=()=>{endPuzzle();const v=$('sym').value,before=copy(S);fresh(S.N,v,S.count);if(!FREE_ANGLE[v])setSlider('angle',90);syncAngle();remember(before);refresh();};
+$('detail').onchange=()=>{endPuzzle();const before=copy(S);{
   const old=copy(S),N=+$('detail').value,r=N/old.N;
   fresh(N,old.sym,old.count);const next=copy(S);
   for(let k=0;k<N*N;k++){
@@ -1028,7 +1171,7 @@ $('detail').onchange=()=>{endPuzzle();commit(()=>{
   }
   next.paint=old.paint.slice();
   load(next);tidy();
-});};
+}remember(before);refresh();};
 $('angle').addEventListener('change',autosave);
 $('round').onclick=roundest;
 $('soften').onclick=()=>{stopReplay();soften();};
@@ -1041,7 +1184,7 @@ $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
 $('replay').onclick=replay;$('puzzle').onclick=()=>{stopReplay();newPuzzle();};$('quit').onclick=endPuzzle;
 $('svg').onclick=()=>save('monotile.svg',svgText());
 $('png').onclick=tilePng;
-$('pattern').onclick=()=>{const h=hover;hover=null;draw();cv.toBlob(b=>save('monotile-pattern.png',b));hover=h;};
+$('pattern').onclick=()=>{const h=hover;hover=null;hideLabels=true;draw();cv.toBlob(b=>save('monotile-pattern.png',b));hover=h;hideLabels=false;redraw();};
 $('stl').onclick=()=>export3d('monotile-solid');$('cutter').onclick=()=>export3d('monotile-cutter');
 $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();
@@ -1056,17 +1199,21 @@ addEventListener('keydown',e=>{
   else if(k==='1')setTool('push');else if(k==='2')setTool('add');else if(k==='3')setTool('remove');
 });
 
+document.querySelector('[data-mode="1"]').title='Design a single tile shape';
+document.querySelector('[data-mode="2"]').title='Design two different tiles that fit together';
+
 // ---------- extras ----------
 for(const name of Object.keys(THEMES))$('theme').append(new Option(name));
 $('theme').onchange=()=>{useTheme($('theme').value);autosave();redraw();};
 const pickOne=a=>a[Math.random()*a.length|0];
 $('surprise').onclick=()=>{
   stopReplay();endPuzzle();
-  commit(()=>{
-    const sym=pickOne(Object.keys(GROUPS));$('sym').value=sym;fresh(+$('detail').value,sym,Math.random()<0.25?2:1);
-    $('species').value=S.count;if(!FREE_ANGLE[sym])setSlider('angle',90);else setSlider('angle',pickOne([60,75,90]));syncAngle();
-    for(let i=0;i<4;i++){const before=copy(S);if(!mutate(5))load(before);}
-  });
+  const before=copy(S);{
+    const sym=pickOne(Object.keys(GROUPS));$('sym').value=sym;fresh(+$('detail').value,sym,before.count);
+    if(!FREE_ANGLE[sym])setSlider('angle',90);else setSlider('angle',pickOne([60,75,90]));syncAngle();
+    for(let i=0;i<4;i++){const was=copy(S);if(!mutate(5))load(was);}
+  }
+  remember(before);
   useTheme($('theme').value=pickOne(Object.keys(THEMES)));setSlider('smooth',pickOne([0,6,14]));refresh();
   say('Here you go. Press it again for another, or Undo to get your old tile back.');
 };
@@ -1084,7 +1231,7 @@ function jellyFrame(t){
   wobbling=requestAnimationFrame(jellyFrame);
 }
 function startJelly(){
-  const h=hover;hover=null;draw();hover=h;still.width=cv.width;still.height=cv.height;still.getContext('2d').drawImage(cv,0,0);
+  const h=hover;hover=null;hideLabels=true;draw();hover=h;hideLabels=false;still.width=cv.width;still.height=cv.height;still.getContext('2d').drawImage(cv,0,0);
   if(!wobbling)wobbling=requestAnimationFrame(jellyFrame);
 }
 function stopJelly(){$('jelly').checked=false;cancelAnimationFrame(wobbling);wobbling=0;redraw();}
@@ -1107,6 +1254,25 @@ function print(width,height,name,blank){
 $('wall').onclick=()=>{const [w,h]=$('wallSize').value.split('x').map(Number);print(w,h,'monotile-wallpaper.png',false);};
 $('colouring').onclick=()=>print(2480,3508,'monotile-colouring-page.png',true);
 
+// ---------- one tile or two ----------
+const kept={};
+function showMode(){
+  document.body.className=S.count===2?'two-mode':'one';
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===S.count));
+}
+function setMode(count){
+  if(count===S.count)return;
+  stopReplay();endPuzzle();
+  const text=JSON.stringify(project());kept[S.count]=text;try{localStorage.setItem('monotile-mode'+S.count,text);}catch(e){}
+  const before=copy(S);let saved=kept[count];
+  if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}
+  try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;}
+  catch(e){fresh(before.N,before.sym,count);$('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}
+  remember(before);say(count===2?'Two tiles: A and B fit together. Your one-tile design is kept.':'One tile. Your two-tile design is kept.');
+  showMode();refresh();
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(+b.dataset.mode));
+
 // ---------- tooltips ----------
 const TIPS={
   undo:'Step back one change (Ctrl+Z)',redo:'Bring back the change you undid (Ctrl+Shift+Z)',
@@ -1114,7 +1280,7 @@ const TIPS={
   soften:'Change the tile itself: trim small spikes and fill small notches',
   brush:'How big an area Push, Grow and Carve affect',one:'Stop edits from breaking a tile into separate bits',
   sym:'How the copies are placed: slid, turned or mirrored. Changing this starts a new tile',
-  species:'Use one tile shape, or two different shapes that fit together. Changing this starts a new tile',
+  balance:'How much of the shared area tile A gets when using roundest or silhouettes',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',
   angle:'Corner angle of the starting grid: 90 gives squares, 60 gives rhombuses',
   detail:'Pixels along each side of the starting square. Higher is finer but slower',
   round:'Replace your shape with the roundest tile for these settings',
@@ -1141,7 +1307,7 @@ for(const [t,tip] of Object.entries({pencil:'Freehand drawing',spray:'Spray pain
 
 fresh(32,'p1',1);syncAngle();
 try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}
-$('tabs').children[0].click();setTool('push');
+$('tabs').children[0].click();setTool('push');showMode();
 new ResizeObserver(redraw).observe($('main'));
 </script>
 </body>
