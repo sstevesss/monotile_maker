@@ -86,7 +86,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 4b | Calmer layout: gentle refinements (`mockups/calmer.html`) | S-M | Done, pushed |
 | 4c | Sculpt (Push/Grow/Carve in one tool) and a Pattern button (`mockups/sculpt.html`) | S-M | Done, pushed |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | Done, pushed |
-| 6 | Edge partners and turning points light up on hover | S-M | Done; not pushed yet |
+| 6 | Edge partners and turning points light up on hover | S-M | Done, pushed |
 | 7 | My designs gallery, share by link, install/offline, one export window | 3M | |
 | 8 | Curve editing (curves drive the cells) | XL | |
 | 9 | More tiling types | L each | |
