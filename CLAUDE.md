@@ -33,7 +33,9 @@ with GitHub Pages from `main`.
   is checked automatically. The triangle grid also has real-mouse gap-free checks at every detail level,
   save/open and reload. `tests/golden_tri.json` fingerprints smoothing, brush, fit, outlines, colours and
   paint per group, one and two tiles, as labelled entries (`p6/36/2/soften`), so a new group only adds
-  entries. Mutations, replay and Surprise me on triangles were only tried by hand.
+  entries. Mutations, replay and Surprise me on triangles were only tried by hand. Triangle starting tiles
+  are checked for straight edges (counted corners), placement near the middle, no gaps and copies agreeing;
+  "Size of tile A" is checked hidden in One tile mode and shown in Two tiles mode.
 - Two more checks: two-tile Grow/Carve strokes (with "keep in one piece") never empty a tile or leave it in
   pieces (a brush step that would is undone, like a push); a tile filled with one colour stays 100% filled
   after big pushes. Puzzle mode was removed at the owner's request.
@@ -64,7 +66,10 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
   unit (x>>1, y). Groups: `p3` (third turns), `p6` (sixth turns), `p31m` (third turns + mirrors along
   grid lines). Detail sizes 18/36/72; the six-member groups repeat over 4/3 of that (24/48/96) so tiles
   have similar cell counts. Repeat lengths are multiples of 6, so every turning point is a vertex and every
-  mirror runs along edges: no cell maps onto itself. `p6m` needs mirrors through triangle middles, which
+  mirror runs along edges: no cell maps onto itself. Starting tiles come from `TRIANGLE.start` (straight
+  edges: p3 a regular hexagon, p6 and p31m four-sided shapes), laid out by `startTile` in `fresh()` as the
+  copy nearest the middle of the view. Never change `base()` order: saved files store one entry per base
+  cell in that order (a check guards it); change `start` instead. `p6m` needs mirrors through triangle middles, which
   would cut cells (it needs a finer grid, each triangle split in six); `p3m1` needs a repeat turned 30
   degrees, which the W x H repeat cannot express. Base cells are the
   triangles nearest a point (one per matching set), cached per size.
@@ -138,6 +143,9 @@ update ROADMAP.md and this file, then stop and tell the owner what changed, what
 tested. **Do not push until the owner has tried it and said yes.** Sub-agents (Sonnet) only for review and testing.
 - Phase 0 done: `mockups/layout.html` is a picture-only mockup of the new desktop, phone and aperiodic
   layouts (light and dark). It is not part of the app or the build. Phase 3 and 4 follow it once approved.
+- Phase 1 done (awaiting the owner's try): the "Size of tile A" fix and straight-edged triangle starts.
+- Side-by-side timing: keep the old page (`cmd /c "git show HEAD:index.html > file"`; PowerShell's `>`
+  writes UTF-16) and run bench.py's MAIN script on old and new in turn, comparing medians.
 - Decisions: curves drive the cells (cells stay the source of truth); curve editing is the first big
   feature; light/dark follows the device, then remembers the switch.
 - Timing baseline noticed in phase 0: aperiodic "frame zoom 6" takes 36-77 ms for spectre, penrose,

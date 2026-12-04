@@ -76,7 +76,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | # | Phase | Effort | Status |
 |---|-------|--------|--------|
 | 0 | Brief saved here; desktop and phone mockups (`mockups/layout.html`) | S | Done; layout approved |
-| 1 | Fixes: "Size of tile A" in One tile mode; straight-edged triangle starting tiles | S | |
+| 1 | Fixes: "Size of tile A" in One tile mode; straight-edged triangle starting tiles | S | Done, awaiting owner's try |
 | 2a | One versioned save format (v3), old saves upgraded, sample old files tested | M | |
 | 2b | Tests for painting tools and touch; frame-time check | M | |
 | 2c | Split the aperiodic file (byte-identical build) | S | |
@@ -101,3 +101,15 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - `mockups/layout.html` is a picture-only page: nothing in it works and the app is unchanged.
   It shows the desktop layout, the phone layout (sheet closed and open), the picture cards for
   "How copies repeat", the aperiodic mode in the same frame, and light and dark side by side.
+- The owner approved the layout.
+
+### Phase 1 (2026-12-04)
+- "Size of tile A" now shows only in Two tiles mode (the slider builder was wiping its "two" class).
+- Triangle starting tiles have straight edges along the grid lines. Third turns start as a regular
+  hexagon. Sixth turns and third turns + mirrors start as four-sided shapes. With two tiles, the shape is
+  cut in two along a grid line (equal halves, except sixth turns, which split about 45/55).
+- Saved triangle projects open exactly as before. Only the starting layout changed, not how cells are
+  stored, and a new check guards that.
+- Triangle fingerprints were re-recorded once, in their own commit. Square fingerprints are unchanged.
+- Timings, old and new side by side (medians of 3 runs): no change, except smoothing the starting tile on
+  third turns, which is quicker only because a straight hexagon has less to smooth.
