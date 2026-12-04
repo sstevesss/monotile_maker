@@ -161,7 +161,7 @@ body.one .two{display:none}
     <div class="row"><button id="save">Save</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden></div>
   </section>
   <section id="apanel" aria-label="Aperiodic tiles">
-    <label class="row">Tiling <select id="akind"><option value="spectre">Spectre</option><option value="hat">Hat to turtle</option><option value="penrose">Penrose rhombs</option><option value="kite">Penrose kite and dart</option></select></label>
+    <label class="row">Tiling <select id="akind"><option value="spectre">Spectre</option><option value="hat">Hat to turtle</option><option value="penrose">Penrose rhombs</option><option value="kite">Penrose kite and dart</option><option value="ab">Ammann-Beenker</option><option value="bee">Ammann A2</option></select></label>
     <p id="aintro"></p>
     <div id="edgeBox">
       <div class="row" id="sideRow"><button data-side="one">One-arrow side</button><button data-side="two">Two-arrow side</button></div>
@@ -1650,6 +1650,59 @@ function kiteTiles(levels){
   return out;
 }
 
+// ---------- Ammann-Beenker ----------
+// Squares and 45-degree rhombs, taken as a slice through a four-dimensional grid. Each side
+// carries an arrow, which depends only on where that side sits in the two hidden dimensions.
+function abTiles(radius){
+  const dir=[0,1,2,3].map(k=>[Math.cos(k*Math.PI/4),Math.sin(k*Math.PI/4)]),hidden=[0,1,2,3].map(k=>[Math.cos(3*k*Math.PI/4),Math.sin(3*k*Math.PI/4)]);
+  const proj=(n,B)=>[n[0]*B[0][0]+n[1]*B[1][0]+n[2]*B[2][0]+n[3]*B[3][0],n[0]*B[0][1]+n[1]*B[1][1]+n[2]*B[2][1]+n[3]*B[3][1]];
+  const H=0.5+Math.SQRT1_2,H2=H*Math.SQRT2;
+  const inside=([x,y])=>Math.abs(x)<H&&Math.abs(y)<H&&Math.abs(x+y)<H2&&Math.abs(x-y)<H2;
+  const id=n=>((n[0]+100)*201+n[1]+100)*40401+(n[2]+100)*201+n[3]+100;
+  const seen=new Map(),todo=[[0,0,0,0]];seen.set(id(todo[0]),{n:todo[0],p:[0,0]});
+  while(todo.length){
+    const n=todo.pop();
+    for(let k=0;k<4;k++)for(const d of [1,-1]){
+      const m=n.slice();m[k]+=d;const key=id(m);if(seen.has(key)||!inside(proj(m,hidden)))continue;
+      const p=proj(m,dir);if(Math.hypot(p[0],p[1])>radius)continue;
+      seen.set(key,{n:m,p});todo.push(m);
+    }
+  }
+  const step=(n,k)=>{const m=n.slice();m[k]++;return m;},out=[];
+  // does the arrow on the side from a to b run from b back to a?
+  const back=(a,b)=>{
+    const k=a.n.findIndex((v,i)=>v!==b.n[i]),m=proj(a.n.map((v,i)=>(v+b.n[i])/2),hidden);
+    return (m[0]*hidden[k][0]+m[1]*hidden[k][1]>0)===(b.n[k]>a.n[k])?0:1;
+  };
+  for(const {n} of seen.values())for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
+    let v=[n,step(n,i),step(step(n,i),j),step(n,j)].map(m=>seen.get(id(m)));
+    if(v.some(x=>!x))continue;
+    const square=j-i===2;
+    if(j-i===3)v=[v[1],v[2],v[3],v[0]];// start rhombs at a sharp corner
+    const area=v.reduce((sum,x,c)=>{const y=v[(c+1)%4];return sum+x.p[0]*y.p[1]-y.p[0]*x.p[1];},0);
+    if(area<0)v=[v[0],v[3],v[2],v[1]];
+    if(square){// start squares so their arrows read: with, with, against, against
+      const flags=v.map((x,c)=>back(x,v[(c+1)%4])).join(''),at=[0,1,2,3].find(r=>(flags+flags).slice(r,r+4)==='0011');
+      v=v.map((_,c)=>v[(c+at)%4]);
+    }
+    out.push({col:square?0:1,v:v.map(x=>x.p)});
+  }
+  return out;
+}
+
+// ---------- Ammann A2 ----------
+// Two golden bees: an L shape that splits into two smaller copies of itself.
+const BEE_ROOT=Math.sqrt((1+Math.sqrt(5))/2);
+const BEE=(p=>[[0,0],[p(5),0],[p(5),p(2)],[p(3),p(2)],[p(3),p(4)],[0,p(4)]])(k=>BEE_ROOT**k);
+function beeTiles(levels){
+  const r=1/BEE_ROOT,out=[];
+  const kids=[[[0,-r,r,0,0,BEE_ROOT**4],1],[[-r*r,0,0,r*r,BEE_ROOT**5,0],2]];
+  (function split(t,n){if(n<2){out.push({t,k:n});return;}for(const [m,down] of kids)split(mulT(t,m),n-down);})([1,0,0,1,0,0],levels);
+  // put a roomy part of the big L at the middle, with the small tile's shortest side 1 long
+  const g=BEE_ROOT**levels,all=[g,0,0,g,-1.25*g,-1.15*g];
+  return out.map(q=>{const t=mulT(all,q.t),f=q.k?r:1;return {k:q.k,t:[t[0]*f,t[1]*f,t[2]*f,t[3]*f,t[4],t[5]]};});
+}
+
 // ---------- aperiodic mode ----------
 // A separate editor. Only the shapes of sides change; the layouts come from the substitutions above.
 const aper=(()=>{
@@ -1662,7 +1715,8 @@ const aper=(()=>{
   const clone=o=>JSON.parse(JSON.stringify(o));
   const fresh_=()=>({tiling:'spectre',...clone(PRESETS.wave),angle:60,which:'one',
     pen:{one:{smooth:true,pts:[[0.25,0.12],[0.55,0.07]]},two:{smooth:false,pts:[[0.45,-0.03],[0.7,-0.13]]}},
-    kd:{one:{smooth:true,pts:[[0.3,-0.13],[0.7,0.08]]},two:{smooth:true,pts:[[0.3,-0.12],[0.7,0.07]]}},strokes:[]});
+    kd:{one:{smooth:true,pts:[[0.3,-0.13],[0.7,0.08]]},two:{smooth:true,pts:[[0.3,-0.12],[0.7,0.07]]}},
+    ab:{smooth:true,pts:[[0.3,0.12],[0.7,-0.07]]},strokes:[]});
   let D=fresh_();
   let on=false,model=null,centre=[0,0],pan=[0,0],shape=null,past=[],future=[],picked=-1,tool='move',act=null,pinching=null,queued=false;
   const points=new Map(),models={};
@@ -1673,8 +1727,12 @@ const aper=(()=>{
   const ARROWS=[[['two',0],['two',1],['one',1],['one',0]],[['two',1],['two',0],['one',1],['one',0]]];
   // Kite and dart: "one" is the short side, "two" the long side
   const KITE_ARROWS=[[['two',0],['one',1],['one',0],['two',1]],[['two',0],['two',1],['one',0],['one',1]]];
-  const PAIRS={penrose:{store:'pen',ink:'rose',arrows:ARROWS},kite:{store:'kd',ink:'kite',arrows:KITE_ARROWS}};
+  const PAIRS={penrose:{store:'pen',arrows:ARROWS},kite:{store:'kd',arrows:KITE_ARROWS}};
   const protosOf={};
+  // Ammann-Beenker has one kind of side, arrowed
+  const AB_ARROWS=[[0,0,1,1],[0,1,0,1]];
+  // tilings with their own single edge, and the names doodles are filed under
+  const SOLO={ab:'ab'},INK={penrose:'rose',kite:'kite',ab:'ab',bee:'bee'};
   function makeModel(kind,depth=8){
     if(kind==='spectre'){
       const mid=mean(SPECTRE),names=[...KINDS,'Mystic'];
@@ -1684,6 +1742,20 @@ const aper=(()=>{
       const raw=hatPatch(4),names=['H1','H','T','P','F'];
       return {raw,links:hatLinks(raw),centre:null,angle:null,
         tiles:raw.map(q=>({t:q.t,k:0,c:[0,0],turn:turnOf(q.t,30),family:names.indexOf(q.kind),odd:q.t[0]*q.t[3]-q.t[1]*q.t[2]<0}))};
+    }
+    if(kind==='ab'){
+      const protos=[],tiles=[];
+      for(const r of abTiles(depth===8?56:6)){
+        const [A,B]=r.v,t=[B[0]-A[0],B[1]-A[1],A[1]-B[1],B[0]-A[0],A[0],A[1]];
+        if(!protos[r.col])protos[r.col]=r.v.map(p=>apT(invT(t),p));
+        tiles.push({t,k:r.col,c:mean(r.v),turn:turnOf(t,45),family:r.col*4,odd:r.col===0});
+      }
+      protosOf.ab=protos;
+      return {tiles,centre:[0,0]};
+    }
+    if(kind==='bee'){
+      const mid=[BEE,BEE.map(p=>[p[0]*BEE_ROOT,p[1]*BEE_ROOT])].map(v=>apT([1,0,0,1,0,0],mean(v)));
+      return {tiles:beeTiles(19).map(q=>({t:q.t,k:q.k,c:apT(q.t,mid[q.k]),turn:turnOf(q.t,90),family:q.k*4,odd:q.t[0]*q.t[3]-q.t[1]*q.t[2]<0})),centre:[0,0]};
     }
     if(kind==='kite'){
       const protos=[],tiles=[];
@@ -1742,9 +1814,29 @@ const aper=(()=>{
     return out;
   }
   const straightCurve=c=>c.map((_,i)=>[i/(c.length-1),0]);
+  function abOutline(col,c){
+    const v=protosOf.ab[col],out=[];
+    AB_ARROWS[col].forEach((back,i)=>{
+      const P=v[i],Q=v[(i+1)%4];
+      if(!back)along(out,P,Q,c);
+      else{const side=[];along(side,Q,P,c);side.push(P);side.reverse();side.pop();out.push(...side);}
+    });
+    return out;
+  }
   // each tile type as it is now, and with straight sides (the frame doodles are stored in)
   function outlines(d){
     if(d.tiling==='spectre'){const c=curve(d);return [{def:spectreOutline(c),ref:spectreOutline(straightCurve(c)),sides:Array(14).fill(c.length-1)}];}
+    if(d.tiling==='ab'){
+      const now=curve(d.ab),flat_=straightCurve(now);
+      return [0,1].map(col=>({def:abOutline(col,now),ref:abOutline(col,flat_),sides:Array(4).fill(now.length-1)}));
+    }
+    if(d.tiling==='bee'){
+      // no shaping here: every side meets a mirror image of itself somewhere, so it must stay straight
+      return [1,BEE_ROOT].map(f=>{
+        const out=[];BEE.forEach((P,i)=>{const Q=BEE[(i+1)%6];for(let j=0;j<8;j++)out.push([(P[0]+(Q[0]-P[0])*j/8)*f,(P[1]+(Q[1]-P[1])*j/8)*f]);});
+        return {def:out,ref:out,sides:Array(6).fill(8)};
+      });
+    }
     const pair=PAIRS[d.tiling];
     if(pair){
       const side=d[pair.store],now={one:curve(side.one),two:curve(side.two)},flat_={one:straightCurve(now.one),two:straightCurve(now.two)};
@@ -1826,7 +1918,7 @@ const aper=(()=>{
   const bend=(p,s)=>{const v=shift(p,s);return [p[0]+v[0],p[1]+v[1]];};
   const unbend=(q,s)=>{let p=q.slice();for(let i=0;i<12;i++){const b=bend(p,s);p=[p[0]+0.7*(q[0]-b[0]),p[1]+0.7*(q[1]-b[1])];}return p;};
   // doodles are stored on the straight-edged tile, so they bend when the edges do
-  const strokeKey=k=>PAIRS[D.tiling]?PAIRS[D.tiling].ink+k:D.tiling;
+  const strokeKey=k=>INK[D.tiling]?INK[D.tiling]+k:D.tiling;
   // is the whole line clear of the tile's edge? then it never needs clipping
   function wellInside(pts,x,w){
     const r=w/2+0.02,def=x.def,n=def.length;
@@ -1886,7 +1978,7 @@ const aper=(()=>{
     return q=>by==='turn'?twelve[q.turn]:by==='family'?twelve[q.family]:q.odd?base[0]:mix(base[1],255,q.turn%3*0.14);
   }
   // rhombs are much smaller than the other tiles, so they are shown larger
-  const size=()=>({penrose:2.4,kite:1.9})[D.tiling]||1;
+  const size=()=>({penrose:2.4,kite:1.9,ab:2.2})[D.tiling]||1;
   const view=(w,h)=>{
     const s=val('azoom')*size(),r=val('arot')*Math.PI/180,c=Math.cos(r)*s,n=Math.sin(r)*s;
     return {s,m:[c,n,-n,c,w/2-c*pan[0]+n*pan[1],h/2-n*pan[0]-c*pan[1]]};
@@ -1928,13 +2020,14 @@ const aper=(()=>{
   // the edge editor in the side panel
   const toEd=([x,y])=>[(x+0.2)/1.4*ed.width,(0.7-y)/1.4*ed.height];
   const fromEd=([X,Y])=>[X/ed.width*1.4-0.2,0.7-Y/ed.height*1.4];
-  const E=()=>PAIRS[D.tiling]?D[PAIRS[D.tiling].store][D.which]:D;
+  const E=()=>PAIRS[D.tiling]?D[PAIRS[D.tiling].store][D.which]:SOLO[D.tiling]?D[SOLO[D.tiling]]:D;
   const withE=(d,e)=>{
     const pair=PAIRS[d.tiling];
-    return pair?{...d,[pair.store]:{...d[pair.store],[d.which]:{pts:e.pts,smooth:e.smooth}}}:{...d,pts:e.pts,smooth:e.smooth};
+    const one={pts:e.pts,smooth:e.smooth};
+    return pair?{...d,[pair.store]:{...d[pair.store],[d.which]:one}}:SOLO[d.tiling]?{...d,[SOLO[d.tiling]]:one}:{...d,...one};
   };
   function drawEdge(){
-    if(D.tiling==='hat')return;
+    if(D.tiling==='hat'||D.tiling==='bee')return;
     const css=getComputedStyle(document.body);
     e.clearRect(0,0,ed.width,ed.height);
     e.strokeStyle=css.color;e.globalAlpha=0.3;e.lineWidth=2;e.setLineDash([6,6]);
@@ -1949,21 +2042,26 @@ const aper=(()=>{
     $('adel').disabled=picked<0||picked>=E().pts.length;
   }
 
-  const data=()=>({app:'spectre',tiling:D.tiling,pts:D.pts,smooth:D.smooth,angle:D.angle,pen:D.pen,kd:D.kd,which:D.which,strokes:D.strokes});
+  const data=()=>({app:'spectre',tiling:D.tiling,pts:D.pts,smooth:D.smooth,angle:D.angle,pen:D.pen,kd:D.kd,ab:D.ab,which:D.which,strokes:D.strokes});
   const text=()=>JSON.stringify(data());
   let saving;
   const keep=()=>{clearTimeout(saving);saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify({...data(),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked}));}catch(err){}},400);};
   const INTRO={spectre:'<b>Spectre:</b> one tile that covers the plane but never repeats. Shape its edge and every edge of every tile follows.',
     hat:'<b>The hat family:</b> one tile, sometimes flipped over, that never repeats. Slide to change its proportions.',
     penrose:'<b>Penrose rhombs:</b> two tiles that never repeat. Their sides come in two kinds; shape each one.',
-    kite:'<b>Penrose kite and dart:</b> two tiles that never repeat. Shape the short sides and the long sides.'};
+    kite:'<b>Penrose kite and dart:</b> two tiles that never repeat. Shape the short sides and the long sides.',
+    ab:'<b>Ammann-Beenker:</b> squares and skinny diamonds making eight-point stars in a pattern that never repeats. One edge shapes every side.',
+    bee:'<b>Ammann A2:</b> two L-shaped tiles, one a golden-ratio step bigger, in a pattern that never repeats. Their sides must stay straight, so decorate them with colour and doodles. Loose pieces could also be laid out to repeat.'};
   const BY={spectre:['by which way it faces','by cluster family','to pick out the odd ones'],hat:['by which way it faces','by cluster family','to pick out flipped ones'],
     penrose:['by which way it faces','by tile shape','to pick out the thin ones'],
-    kite:['by which way it faces','by tile shape','to pick out the darts']};
+    kite:['by which way it faces','by tile shape','to pick out the darts'],
+    ab:['by which way it faces','by tile shape','to pick out the squares'],
+    bee:['by which way it faces','by tile size','to pick out flipped ones']};
   function panel(){
     $('akind').value=D.tiling;$('aintro').innerHTML=INTRO[D.tiling];
-    $('edgeBox').hidden=D.tiling==='hat';$('hatBox').hidden=D.tiling!=='hat';$('sideRow').hidden=!PAIRS[D.tiling];
-    $('aedgeHint').textContent=D.tiling==='kite'?'Drag a dot, or click the line to add one. Keep the sides lopsided, so the pieces cannot repeat.':PAIRS[D.tiling]?'Drag a dot, or click the line to add one. Keep the two sides different and lopsided, so the pieces cannot repeat.'
+    $('edgeBox').hidden=D.tiling==='hat'||D.tiling==='bee';$('hatBox').hidden=D.tiling!=='hat';$('sideRow').hidden=!PAIRS[D.tiling];
+    $('aedgeHint').textContent=D.tiling==='ab'?'Drag a dot, or click the line to add one. Left to themselves, these two pieces could also be laid out so they repeat.'
+      :D.tiling==='kite'?'Drag a dot, or click the line to add one. Keep the sides lopsided, so the pieces cannot repeat.':PAIRS[D.tiling]?'Drag a dot, or click the line to add one. Keep the two sides different and lopsided, so the pieces cannot repeat.'
       :'Drag a dot, or click the line to add one. Curved or wiggly edges are what stop flipped copies from fitting.';
     const names=D.tiling==='kite'?{one:['Short side','Shape the short sides of both tiles'],two:['Long side','Shape the long sides of both tiles']}
       :{one:['One-arrow side','Shape the sides marked with one arrow'],two:['Two-arrow side','Shape the sides marked with two arrows']};
@@ -1985,13 +2083,14 @@ const aper=(()=>{
        !o.strokes.every(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(pt)))throw new Error('bad');
     const base=fresh_(),one=e=>({smooth:e.smooth!==false,pts:e.pts});
     const d={...base,pts:o.pts,smooth:o.smooth!==false,
-      tiling:['spectre','hat','penrose','kite'].includes(o.tiling)?o.tiling:'spectre',which:o.which==='two'?'two':'one',
+      tiling:['spectre','hat','penrose','kite','ab','bee'].includes(o.tiling)?o.tiling:'spectre',which:o.which==='two'?'two':'one',
       angle:num(o.angle)?Math.max(10,Math.min(80,o.angle)):60,
       pen:o.pen&&side(o.pen.one)&&side(o.pen.two)?{one:one(o.pen.one),two:one(o.pen.two)}:base.pen,
       kd:o.kd&&side(o.kd.one)&&side(o.kd.two)?{one:one(o.kd.one),two:one(o.kd.two)}:base.kd,
-      strokes:o.strokes.map(k=>({c:k.c,w:k.w,p:k.p,on:['hat','rose0','rose1','kite0','kite1'].includes(k.on)?k.on:'spectre'}))};
-    if(PAIRS[d.tiling]&&!protosOf[d.tiling])makeModel(d.tiling,3);
-    if(!fits({...d,tiling:'spectre'})||(PAIRS[d.tiling]&&!fits(d)))throw new Error('bad');
+      ab:side(o.ab)?one(o.ab):base.ab,
+      strokes:o.strokes.map(k=>({c:k.c,w:k.w,p:k.p,on:['hat','rose0','rose1','kite0','kite1','ab0','ab1','bee0','bee1'].includes(k.on)?k.on:'spectre'}))};
+    if((PAIRS[d.tiling]||d.tiling==='ab')&&!protosOf[d.tiling])makeModel(d.tiling,3);
+    if(!fits({...d,tiling:'spectre'})||(INK[d.tiling]&&!fits(d)))throw new Error('bad');
     return d;
   }
 
@@ -2147,7 +2246,7 @@ const aper=(()=>{
   acv.addEventListener('wheel',ev=>{ev.preventDefault();zoomTo(val('azoom')*Math.exp(-ev.deltaY*0.001));},{passive:false});
 
   // exports: one of each tile type, side by side
-  const FILE=()=>D.tiling==='kite'?'kite-dart':D.tiling;
+  const FILE=()=>({kite:'kite-dart',ab:'ammann-beenker',bee:'ammann-a2'})[D.tiling]||D.tiling;
   function oneEach(k){
     let x=0,h=0;
     const parts=shape.map((s,i)=>{
@@ -2157,7 +2256,7 @@ const aper=(()=>{
     });
     return {parts,w:x-k*0.5,h};
   }
-  const sample=i=>colours()({turn:0,family:i*4,odd:!!PAIRS[D.tiling]&&i===(D.tiling==='kite'?1:0)});
+  const sample=i=>colours()({turn:0,family:i*4,odd:!!INK[D.tiling]&&i===(D.tiling==='kite'||D.tiling==='bee'?1:0)});
   const svgInk=(i,id)=>ink(i).length?`<g clip-path="url(#${id})" fill="none" stroke-linecap="round" stroke-linejoin="round">`+
     ink(i).map(k=>`<path d="M${(k.p.length>1?k.p:[k.p[0],k.p[0]]).map(q=>f3(q[0])+' '+f3(q[1])).join('L')}" stroke="${k.c}" stroke-width="${f3(k.w)}"/>`).join('')+'</g>':'';
   const clips=()=>shape.map((s,i)=>`<clipPath id="t${i}"><path d="${dPath([s.def])}"/></clipPath>`).join('');
@@ -2195,14 +2294,14 @@ const aper=(()=>{
   $('ashape').onchange=()=>{
     const p=PRESETS[$('ashape').value];$('ashape').value='';if(!p)return;
     // (upside down as a last resort, which often fits better against the other side)
-    for(const f of PAIRS[D.tiling]?[1,0.75,0.55,0.4,0.28,-0.75,-0.4,-0.2]:[1]){
-      const e_={smooth:p.smooth,pts:p.pts.map(([x,y])=>[x,PAIRS[D.tiling]?y*f:y])};
+    for(const f of INK[D.tiling]?[1,0.75,0.55,0.4,0.28,-0.75,-0.4,-0.2]:[1]){
+      const e_={smooth:p.smooth,pts:p.pts.map(([x,y])=>[x,INK[D.tiling]?y*f:y])};
       if(fits(withE(D,e_))){offer(e_,'');return;}
     }
     say('That shape will not fit beside the other side. Flatten the other one first.');
   };
   $('arandom').onclick=()=>{
-    const rose=!!PAIRS[D.tiling];
+    const rose=!!INK[D.tiling];
     for(let tries=0;tries<300;tries++){
       const n=2+(Math.random()*(rose?2:3)|0),pts=Array.from({length:n},(_,i)=>[(i+0.5+Math.random()*0.8-0.4)/n,(Math.random()-0.5)*(rose?0.28:0.5)]);
       const e_={pts,smooth:Math.random()<0.7};
@@ -2222,7 +2321,7 @@ const aper=(()=>{
   $('adel').onclick=()=>remove(picked);
   const setAtool=t=>{tool=t;document.querySelectorAll('[data-atool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.atool===t));acv.style.cursor=t==='move'?'grab':'crosshair';};
   document.querySelectorAll('[data-atool]').forEach(b=>b.onclick=()=>setAtool(b.dataset.atool));
-  $('aclear').onclick=()=>{const mine=s=>PAIRS[D.tiling]?s.on.startsWith(PAIRS[D.tiling].ink):s.on===D.tiling;if(D.strokes.some(mine))edit(()=>{D={...D,strokes:D.strokes.filter(s=>!mine(s))};});};
+  $('aclear').onclick=()=>{const mine=s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling;if(D.strokes.some(mine))edit(()=>{D={...D,strokes:D.strokes.filter(s=>!mine(s))};});};
   for(const id of ['atheme','aby','alines'])$(id).onchange=()=>{draw();keep();};
   for(const id of ['azoom','azoomN','arot','arotN'])for(const type of ['input','change'])$(id).addEventListener(type,()=>{draw();keep();});
   $('asvg').onclick=()=>save(FILE()+'-tile.svg',tileSvg());$('apng').onclick=tilePicture;
@@ -2251,8 +2350,8 @@ const aper=(()=>{
   for(const [id,fn] of [['undo',undo],['redo',redo],['view',()=>{pan=centre.slice();setSlider('azoom',26);setSlider('arot',0);draw();keep();}],
       ['reset',()=>edit(()=>{const base=fresh_(),k=D.tiling;
         // only the tiling on screen goes back to its starting shape
-        const mine=s=>PAIRS[k]?s.on.startsWith(PAIRS[k].ink):s.on===k;
-        D={...D,strokes:D.strokes.filter(s=>!mine(s)),...(k==='spectre'?{pts:base.pts,smooth:base.smooth}:k==='hat'?{angle:60}:{[PAIRS[k].store]:base[PAIRS[k].store]})};picked=-1;})]]){
+        const mine=s=>INK[k]?s.on.startsWith(INK[k]):s.on===k;
+        D={...D,strokes:D.strokes.filter(s=>!mine(s)),...(k==='spectre'?{pts:base.pts,smooth:base.smooth}:k==='hat'?{angle:60}:PAIRS[k]?{[PAIRS[k].store]:base[PAIRS[k].store]}:SOLO[k]?{[SOLO[k]]:base[SOLO[k]]}:{})};picked=-1;})]]){
     const usual=$(id).onclick;$(id).onclick=ev=>on?fn():usual(ev);
   }
   $('amode').onclick=enter;
