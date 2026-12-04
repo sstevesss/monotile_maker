@@ -13,18 +13,19 @@ function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smoo
 function syncAngle(){const locked=!isFree($('sym').value);$('angle').disabled=$('angleN').disabled=locked;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
-const PAGE_TITLES={Draw:'Paint',View:'Move and view',Explore:'Explore',Export:'Export and save',Aperiodic:'Never-repeating tiles',AExport:'Export and save'};
+const PAGE_TITLES={More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Export:'Export and save',Aperiodic:'Never-repeating tiles',AExport:'Export and save'};
 const TOOL_NAMES={push:'Push',add:'Grow',remove:'Carve'};
 function showPage(name){
   if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
 }
 function syncPage(){
-  const aper=!!document.body.dataset.aper,page=aper?(shown==='Export'?'AExport':'Aperiodic'):shown;
+  const aper=!!document.body.dataset.aper,page=aper?(shown==='Export'?'AExport':shown==='More'?'More':'Aperiodic'):shown;
   document.querySelectorAll('#pages>.page').forEach(p=>{const off=p.dataset.page!==page;if(p.hidden!==off)p.hidden=off;});
   $('panelTitle').textContent=page==='Shape'?TOOL_NAMES[tool]:PAGE_TITLES[page];
-  $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');
-  if($('side').classList.contains('folded'))fold(false);
+  $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');
+  // opening Export, Explore or More shows the panel; picking a tool leaves it as it is
+  if(folded()&&['Export','Explore','More'].includes(shown))fold(false);
 }
 const HINTS={push:'Drag any edge or area. Every copy moves to match.',
   add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
@@ -40,8 +41,25 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.data
 const toolPage=()=>tool==='paint'?'Draw':tool==='pan'?'View':'Shape';
 $('exploreBtn').onclick=()=>showPage(shown==='Explore'?toolPage():'Explore');
 $('exportBtn').onclick=()=>showPage(shown==='Export'?toolPage():'Export');
+// On a phone the panel is a sheet above the bottom toolbar: folded means put away, and its height
+// (sheetH, in pixels) can be dragged by the handle. The floating buttons sit just above it.
+const phone=()=>matchMedia('(max-width:700px)').matches;
+const folded=()=>$('side').classList.contains('folded');
+let sheetH=0;
+// full height leaves room above the sheet for the top bar, a message and Undo/Fit
+const sheetMost=()=>Math.max(200,innerHeight-260),sheetHalf=()=>Math.round(innerHeight*0.45);
 function fold(on){$('side').classList.toggle('folded',on);document.body.classList.toggle('folded-panel',on);
-  $('fold').textContent=on?'‹':'›';$('fold').title=on?'Open the panel':'Fold the panel away';}
+  $('fold').textContent=on?'‹':'›';$('fold').title=on?'Open the panel':phone()?'Put the panel away':'Fold the panel away';sizeSheet();}
+function sizeSheet(h){
+  // the chosen height is kept; a smaller window (or a phone's keyboard) only shrinks it while it lasts
+  if(h!==undefined)sheetH=Math.max(120,Math.min(sheetMost(),h));if(!sheetH)sheetH=sheetHalf();
+  const used=Math.max(120,Math.min(sheetMost(),sheetH)),on=phone()&&!folded();
+  $('side').style.height=phone()?used+'px':'';
+  document.body.style.setProperty('--sheetH',on?used+'px':'0px');
+}
+addEventListener('resize',()=>sizeSheet());
+// crossing into phone size puts the sheet away; going back to a wide window opens the panel
+matchMedia('(max-width:700px)').addEventListener('change',e=>fold(e.matches));
 $('fold').onclick=()=>fold(!$('side').classList.contains('folded'));
 const PALETTE=['#000000','#7f7f7f','#880015','#ed1c24','#ff7f27','#fff200','#22b14c','#00a2e8','#3f48cc','#a349a4',
   '#ffffff','#c3c3c3','#b97a57','#ffaec9','#ffc90e','#efe4b0','#b5e61d','#99d9ea','#7092be','#c8bfe7',
@@ -113,12 +131,19 @@ function finish(){
   if(changed(d.start))remember(d.start);
   refresh();
 }
+// Pen: its pressure sets the size of the pencil, eraser and spray (light 0.4x to firm 1.6x), and a hand
+// resting on the screen while the pen is in use is ignored.
+let pressure=1,penAt=-1e9;
+function penInfo(e){if(e.pointerType==='pen'){penAt=performance.now();pressure=e.pressure>0?0.4+1.2*e.pressure:1;}else pressure=1;}
 cv.onpointerdown=e=>{
   if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
-  if(e.button>1)return;stopReplay();cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
-  if(pointers.size===2){// pinch to zoom: abandon the stroke the first finger started
+  if(e.button>1)return;
+  if(e.pointerType==='touch'&&performance.now()-penAt<1000)return;
+  penInfo(e);stopReplay();cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
+  if(pointers.size===2){// two fingers zoom and move the view: abandon the stroke the first finger started
     if(drag){if(drag.start)load(drag.start);drag=null;cache=null;}lasso=null;
-    const [a,b]=[...pointers.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom')};redraw();return;}
+    const [a,b]=[...pointers.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid)};redraw();return;}
   if(pointers.size>1)return;
   // moving the view: the Pan tool, Space held down, or the middle mouse button
   if(e.button===1||tool==='pan'||spaceHeld){e.preventDefault();drag={kind:'pan',at:pos(e)};cv.style.cursor='grabbing';return;}
@@ -131,8 +156,11 @@ cv.onpointerdown=e=>{
   cache=null;redraw();
 };
 cv.onpointermove=e=>{
+  if(e.pointerType==='touch'&&!pointers.has(e.pointerId)&&performance.now()-penAt<1000)return;
+  if(e.pointerType==='pen')penInfo(e);
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
-  if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);return;}
+  if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
+    zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2]);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
   if(drag){
@@ -149,14 +177,17 @@ cv.onpointermove=e=>{
   redraw();
 };
 cv.onpointerup=cv.onpointercancel=e=>{
-  pointers.delete(e.pointerId);if(pinch){if(!pointers.size)pinch=null;return;}
+  if(!pointers.delete(e.pointerId))return; // a hand resting on the screen while a pen draws was never counted
+  if(pinch){if(!pointers.size)pinch=null;return;}
   if(lasso){const pts=lasso;lasso=null;lassoOn=false;$('lasso').setAttribute('aria-pressed',false);
     if(e.type==='pointerup'&&pts.length>5)fitMask(maskFromPoints(pts));redraw();return;}
   finish();
 };
 cv.onpointerleave=()=>{hover=null;redraw();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
-cv.addEventListener('wheel',e=>{e.preventDefault();setSlider('zoom',val('zoom')*Math.exp(-e.deltaY*0.001));},{passive:false});
+// zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
+function zoomAt(z,g,at){setSlider('zoom',z);const p=P(screen(),...g);panX+=at[0]-p[0];panY+=at[1]-p[1];}
+cv.addEventListener('wheel',e=>{e.preventDefault();const at=pos(e);zoomAt(val('zoom')*Math.exp(-e.deltaY*0.001),toGrid(...at),at);},{passive:false});
 
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);};

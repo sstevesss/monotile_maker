@@ -62,3 +62,54 @@ addEventListener('keydown',e=>{
 // the panel follows the editor when switching between the tile editor and the aperiodic one
 new MutationObserver(()=>{syncPage();showZoom();pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper']});
 syncPage();syncControls();showZoom();
+
+// ---------- phone: bottom toolbar, pull-up sheet, More, finger taps ----------
+// Tapping the tool already in use pulls its sheet up (or puts it away); picking another tool only switches.
+$('strip').addEventListener('click',e=>{
+  const b=e.target.closest('[data-tool],[data-atool]');
+  if(!b||!phone()||![...$('strip').children].includes(b))return;
+  const away=['Explore','Export','More'].includes(shown);
+  if(b.getAttribute('aria-pressed')!=='true'){if(away&&b.dataset.atool)showPage(toolPage());return;}
+  // the tool in use: show its settings, or put the sheet away if they are already showing
+  e.stopPropagation();
+  if(folded()){if(away)showPage(toolPage());fold(false);}else if(away)showPage(toolPage());else fold(true);
+},true);
+$('moreBtn').onclick=()=>{
+  if(shown==='More'&&!folded()){fold(true);showPage(toolPage());}else showPage('More');
+};
+// the More page stands in for buttons that have no room on a phone
+for(const b of document.querySelectorAll('[data-proxy]'))b.onclick=()=>{
+  const k=b.dataset.proxy;
+  if(k==='pan')setTool('pan');else if(k==='view1')setView(!single);else $(k).click();
+};
+// the sheet's handle: drag to resize, tap to switch between half and full height, drag down to put away
+let grabbing=null;
+$('grab').onpointerdown=e=>{grabbing={y:e.clientY,h:$('side').offsetHeight,moved:false};$('grab').setPointerCapture(e.pointerId);};
+$('grab').onpointermove=e=>{if(!grabbing)return;const dy=e.clientY-grabbing.y;if(Math.abs(dy)>6)grabbing.moved=true;if(grabbing.moved)sizeSheet(grabbing.h-dy);};
+$('grab').onpointerup=$('grab').onpointercancel=()=>{
+  if(!grabbing)return;const g=grabbing,half=sheetHalf(),most=sheetMost();grabbing=null;
+  if(!g.moved)sizeSheet(sheetH<most-10?most:half);
+  else if(sheetH<Math.max(half*0.6,130)){sheetH=half;fold(true);}
+  else sizeSheet(Math.abs(sheetH-half)<Math.abs(sheetH-most)?half:most);
+};
+// Two-finger tap undoes, three-finger tap redoes: all fingers down and up within 0.4 s, none moving more
+// than 12 pixels (so a pinch or a drag is never taken for a tap). The small zoom the fingers made is put back.
+const taps={at:new Map(),most:0,t0:0,moved:false,zoom:0,pan:[0,0]};
+for(const c of [cv,$('ac')]){
+  c.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'||performance.now()-penAt<1000)return;
+    if(taps.at.size&&performance.now()-taps.t0>2000)taps.at.clear(); // a finger whose lift was never seen
+    if(!taps.at.size)Object.assign(taps,{most:0,t0:performance.now(),moved:false,zoom:aperOn()?val('azoom'):val('zoom'),pan:[panX,panY]});
+    taps.at.set(e.pointerId,[e.clientX,e.clientY]);taps.most=Math.max(taps.most,taps.at.size);
+  },true);
+  c.addEventListener('pointermove',e=>{const s=taps.at.get(e.pointerId);if(s&&Math.hypot(e.clientX-s[0],e.clientY-s[1])>12)taps.moved=true;},true);
+  const up=e=>{
+    if(!taps.at.delete(e.pointerId)||taps.at.size)return;
+    if(e.type!=='pointerup'||taps.most<2||taps.moved||performance.now()-taps.t0>400)return;
+    if(aperOn()){setSlider('azoom',taps.zoom);$('azoom').dispatchEvent(new Event('input'));}else{[panX,panY]=taps.pan;setSlider('zoom',taps.zoom);}
+    const two=taps.most===2;$(two?'undo':'redo').click();say(two?'Undone (two-finger tap)':'Redone (three-finger tap)');
+  };
+  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+}
+$('moreBtn').title='More: smooth step, explore, export, new tile and other settings';
+if(phone())fold(true);else sizeSheet();

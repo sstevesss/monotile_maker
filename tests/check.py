@@ -384,7 +384,36 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-paint="pencil"]')
     touches([[(-30, -10), (30, 20)]])
     check("touch: one finger paints", page.evaluate(LAYERS) != "[null,null]")
+    painted, view = page.evaluate(LAYERS), page.evaluate("[panX,panY,val('zoom')]")
+    touches([[(-30, 0)], [(30, 0)]], steps=0)
+    undone = page.evaluate(LAYERS)
+    touches([[(-30, 0)], [(30, 0)], [(0, 40)]], steps=0)
+    check("touch: a two-finger tap undoes and a three-finger tap redoes, leaving the view as it was",
+          undone == "[null,null]" and page.evaluate(LAYERS) == painted and page.evaluate("[panX,panY,val('zoom')]") == view,
+          [undone, page.evaluate("[panX,panY,val('zoom')]"), view])
+    touches([[(-40, 0), (20, 30)], [(40, 0), (100, 30)]])
+    after = page.evaluate("[panX,panY,val('zoom')]")
+    check("touch: two fingers dragging together move the view without painting",
+          abs(after[0] - view[0] - 60) < 1.5 and abs(after[1] - view[1] - 30) < 1.5 and abs(after[2] - view[2]) < 0.01
+          and page.evaluate(LAYERS) == painted, [view, after])
+    # a pen: light pressure paints a thinner line than firm pressure; a hand resting on the screen is ignored
+    def pen(force, y):
+        page.evaluate("S.paint=[null,null];cache=null")
+        base = {"button": "left", "pointerType": "pen", "force": force}
+        cdp.send("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": cx - 60, "y": cy + y, "pointerType": "pen"})
+        cdp.send("Input.dispatchMouseEvent", {"type": "mousePressed", "x": cx - 60, "y": cy + y, "buttons": 1, "clickCount": 1, **base})
+        for i in range(1, 13):
+            cdp.send("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": cx - 60 + i * 10, "y": cy + y, "buttons": 1, **base})
+        cdp.send("Input.dispatchMouseEvent", {"type": "mouseReleased", "x": cx + 60, "y": cy + y, "buttons": 0, "clickCount": 1, **base})
+        return page.evaluate("S.paint[0]?S.paint[0].reduce((n,v)=>n+(v?1:0),0):0")
+    page.click('[data-paint="pencil"]')
+    light, firm = pen(0.1, -40), pen(0.9, -40)
+    check("pen: light pressure paints thinner than firm pressure", 0 < light < firm * 0.7, [light, firm])
     page.click('[data-tool="push"]')
+    before = page.evaluate(tile)
+    touches([[(30, 0), (75, 25)]])
+    check("pen: a touch straight after the pen is used is ignored (a resting hand)", page.evaluate(tile) == before)
+    page.wait_for_timeout(1100)
     page.click("#amode")
     page.wait_for_timeout(300)
     design = page.evaluate("JSON.stringify(aper.data)")
@@ -398,7 +427,14 @@ with page_with_hooks(HOOK) as (page, errors):
     z = page.evaluate("val('azoom')")
     top = page.evaluate("+$('azoom').max")
     check("touch (aperiodic): two fingers spreading apart zoom in", z > min(zoom * 1.8, top - 0.5) and page.evaluate("JSON.stringify(aper.data)") == design, [zoom, z])
-    check("touch: the canvases saw touch pointers only", page.evaluate(seen) == "touch", page.evaluate(seen))
+    page.click("#arandom")
+    changed_design = page.evaluate("JSON.stringify(aper.data)")
+    touches([[(-30, 0)], [(30, 0)]], steps=0)
+    check("touch (aperiodic): a two-finger tap undoes (compared as data: key order differs)",
+          changed_design != design and json.loads(page.evaluate("JSON.stringify(aper.data)")) == json.loads(design))
+    touches([[(-30, 0)], [(30, 0)], [(0, 40)]], steps=0)
+    check("touch (aperiodic): a three-finger tap redoes", json.loads(page.evaluate("JSON.stringify(aper.data)")) == json.loads(changed_design))
+    check("touch: the canvases saw touch (and the pen) pointers, never a mouse", sorted(page.evaluate(seen).split(",")) == ["pen", "touch"], page.evaluate(seen))
     page.click('[data-mode="1"]')
     cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
     cdp.detach()
@@ -618,6 +654,54 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-mode="1"]')
     check("back in One tile mode the tile tools and panel return", page.is_visible("#symCards") and page.is_visible('[data-tool="push"]'))
     page.evaluate("localStorage.removeItem('monotile-look')")
+
+    # ----- phone size: bottom toolbar, pull-up sheet, More (clicked with the mouse; real phones not tested)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.reload()
+    page.wait_for_timeout(300)
+    box_of = lambda sel: page.locator(sel).bounding_box()
+    dock = ['[data-tool="push"]', '[data-tool="add"]', '[data-tool="remove"]', '[data-tool="paint"]', "#moreBtn", "#undo", "#redo", "#view", "#look"]
+    small = [s for s in dock if not page.is_visible(s) or min(box_of(s)["width"], box_of(s)["height"]) < 44]
+    check("phone: toolbar and floating buttons are shown and at least 44 pixels", not small, small)
+    check("phone: Pan, Smooth and Explore move under More; the sheet starts put away",
+          not any(page.is_visible(s) for s in ['[data-tool="pan"]', "#soften", "#exploreBtn"]) and not page.is_visible("#side"))
+    page.click('[data-tool="push"]')
+    opened = page.is_visible("#brush")
+    page.click('[data-tool="paint"]')
+    switched = page.is_visible("#paintTools") and page.evaluate("tool") == "paint"
+    page.click('[data-tool="paint"]')
+    check("phone: tapping the current tool pulls its sheet up or puts it away; another tool just switches",
+          opened and switched and not page.is_visible("#side"), [opened, switched])
+    page.click("#moreBtn")
+    more = page.inner_text("#panelTitle") == "More" and page.is_visible('[data-proxy="soften"]')
+    page.click('[data-proxy="exportBtn"]')
+    check("phone: More holds the other buttons (Export opens from there)", more and page.is_visible("#svg"))
+    half = box_of("#side")["height"]
+    page.click("#grab")
+    full = box_of("#side")["height"]
+    clear = box_of("#undoPill")["y"] > box_of("#topLeft")["y"] + box_of("#topLeft")["height"]
+    g = box_of("#grab")
+    page.mouse.move(g["x"] + g["width"] / 2, g["y"] + 10)
+    page.mouse.down()
+    page.mouse.move(g["x"] + g["width"] / 2, g["y"] + 700, steps=8)
+    page.mouse.up()
+    check("phone: tapping the handle makes the sheet taller, Undo stays clear of the top bar, dragging it down puts it away",
+          full > half + 100 and clear and not page.is_visible("#side"), [half, full, clear])
+    page.click("#moreBtn")
+    page.click('[data-proxy="exploreBtn"]')
+    page.click("#fold")
+    page.click('[data-tool="paint"]')  # Paint is still the tool in use
+    check("phone: after Explore, tapping the tool in use brings up its own settings", page.is_visible("#paintTools"))
+    page.click('[data-tool="push"]')
+    page.set_viewport_size({"width": 809, "height": 850})
+    page.wait_for_timeout(100)
+    check("growing past phone size opens the panel again", page.is_visible("#brush") and page.is_visible('[data-tool="pan"]'))
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(100)
+    check("shrinking to phone size puts the sheet away", not page.is_visible("#side"))
+    page.set_viewport_size({"width": 809, "height": 850})
+    page.reload()
+    page.wait_for_timeout(300)
 
     # ----- aperiodic editor
     page.click("#amode")

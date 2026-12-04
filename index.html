@@ -85,15 +85,33 @@ body.one .two{display:none}
 kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
 @media (max-width:960px){#viewPill .lbl{display:none}}
 @media (max-width:800px){#viewMode{display:none}}
-/* narrow screens (the full phone layout is phase 4): the panel becomes a sheet at the bottom */
+/* phones and narrow windows: a bottom toolbar, a pull-up sheet, and the rest under More */
+.phone-only{display:none!important}
+#grab{display:none}
 @media (max-width:700px){
-  #topLeft b,.b .lbl{display:none}
-  #topLeft{left:8px;padding:3px}#topRight{right:8px;padding:3px}#topRight .b{min-width:32px;padding:0 5px}#modes button{padding:6px 7px;font-size:12.5px}
-  #strip{top:auto;bottom:calc(42% + 18px);left:8px;right:8px;transform:none;flex-direction:row;overflow-x:auto;max-height:none}
-  #strip .sep{width:1px;height:36px;margin:auto 3px}
-  #side{left:8px;right:8px;width:auto;top:auto;height:42%;bottom:8px}#side.folded{height:auto}
-  #undoPill{bottom:calc(42% + 84px)}#viewPill{right:8px;bottom:calc(42% + 84px)}#viewPill .seg{display:none}
+  .phone-only{display:flex!important}
+  #topLeft b,.b .lbl,#reset,#exportBtn,#help{display:none}
+  #topLeft{left:8px;padding:3px}#topRight{right:8px;padding:3px}
+  #modes button{padding:8px 10px;font-size:13px;min-height:40px}
+  .b{min-width:44px;height:44px}
+  #strip{left:0;right:0;bottom:0;top:auto;transform:none;flex-direction:row;justify-content:space-around;gap:0;border-radius:16px 16px 0 0;border-width:1px 0 0;
+    max-height:none;height:70px;box-sizing:border-box;padding:4px 4px 6px;overflow:visible}
+  #strip button{width:auto;flex:1;max-width:76px;height:58px;font-size:11.5px}
+  #strip .ic{width:23px;height:23px}
+  #strip .sep,#strip [data-tool=pan],#soften,#exploreBtn{display:none!important}
+  #undoPill{left:8px;bottom:calc(80px + var(--sheetH,0px))}
+  #viewPill{right:8px;bottom:calc(80px + var(--sheetH,0px))}#viewPill>:not(#view){display:none!important}
+  #side{left:0;right:0;width:auto;top:auto;bottom:70px;height:45%;border-radius:18px 18px 0 0;border-bottom:0}
+  #side.folded{display:none}
+  #side>header{padding:0 10px 4px 16px;flex-wrap:wrap;touch-action:none}
+  #grab{display:block;flex:0 0 100%;height:22px;cursor:ns-resize;position:relative}
+  #grab::after{content:"";position:absolute;left:50%;top:9px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line)}
+  #fold{transform:rotate(90deg)}
+  #pages{padding:4px 16px 16px}
+  #side button,#side select,#side input[type=number]{min-height:40px}
+  #paintTools button{min-height:44px}
   #status{left:50%;top:64px;bottom:auto;max-width:calc(100% - 20px)}
+  #more{display:grid;grid-template-columns:1fr 1fr;gap:8px}#more button{min-height:48px}
 }
 </style>
 <!-- icons: our own simple line drawings -->
@@ -118,6 +136,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-new" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/></symbol>
     <symbol id="i-move" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V12M11 11.5V4.5a1.5 1.5 0 013 0V12M14 11.5V6a1.5 1.5 0 013 0v7c0 4-2.5 7-6 7-2.5 0-4-1.3-5.3-3.3L3.5 13a1.5 1.5 0 012.5-1.6L8 14"/></symbol>
     <symbol id="i-doodle" viewBox="0 0 24 24"><path d="M3 17c3-6 5-6 6-2s3 4 5-2 4-5 7-1"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17v.5"/></symbol>
     <!-- a lopsided little flag, so turns and mirrors show in the picture cards -->
     <symbol id="m" viewBox="-10 -10 20 20" overflow="visible"><path d="M-6,-8 h10 l-4,5 h5 l-9,11 l2,-8 h-4z" fill="currentColor" stroke="none"/></symbol>
@@ -150,6 +169,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <button class="tiles-only" id="exploreBtn" aria-pressed="false"><svg class="ic"><use href="#i-explore"/></svg>Explore</button>
   <button class="aper-only" data-atool="move"><svg class="ic"><use href="#i-move"/></svg>Move</button>
   <button class="aper-only" data-atool="doodle"><svg class="ic"><use href="#i-doodle"/></svg>Doodle</button>
+  <button class="phone-only" id="moreBtn" aria-pressed="false"><svg class="ic"><use href="#i-more"/></svg>More</button>
 </nav>
 
 <div id="undoPill" class="pill">
@@ -166,7 +186,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 </div>
 
 <aside id="side" aria-label="Tool settings">
-  <header><h2 id="panelTitle">Push</h2><button id="fold" class="b" aria-label="Fold the panel away">›</button></header>
+  <header><div id="grab" class="phone-only-grab" title="Drag up or down to resize; tap to switch between half and full height"></div><h2 id="panelTitle">Push</h2><button id="fold" class="b" aria-label="Fold the panel away">›</button></header>
   <div id="pages">
 
   <section class="page" data-page="Shape">
@@ -272,6 +292,20 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <p>Exports use your current smoothing and view rotation. Check a cutter in your slicer before printing.</p>
     <h3>Project</h3>
     <div class="row"><button id="save">Save</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden></div>
+  </section>
+
+  <section class="page" data-page="More" hidden>
+    <div id="more">
+      <button class="tiles-only" data-proxy="soften" title="Trim small spikes and fill small notches in the tile itself">Smooth step</button>
+      <button class="tiles-only" data-proxy="pan" title="Drag with one finger to move the pattern (two fingers always do)">Pan tool</button>
+      <button class="tiles-only" data-proxy="exploreBtn" title="Surprise me, fit your own silhouette, breed shapes and replay">Explore</button>
+      <button data-proxy="exportBtn" title="Save pictures, 3D files and projects">Export and save</button>
+      <button data-proxy="reset" title="Start again from a plain tile (in Aperiodic mode, the plain shape). Undo brings the old one back">Start again</button>
+      <button class="tiles-only" data-proxy="view1" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
+      <button data-proxy="guides" title="Hide or show the outlines">Hide or show outlines</button>
+      <button data-proxy="look" title="Switch between light and dark">Light or dark</button>
+    </div>
+    <p>Two fingers: pinch to zoom, drag to move. Tap with two fingers to undo, three fingers to redo.</p>
   </section>
 
   <section class="page" data-page="Aperiodic" id="apanel" aria-label="Aperiodic tiles" hidden>
@@ -933,7 +967,7 @@ function floodFill(g,ci,owned){
     for(const n of [x?j-1:-1,x<L-1?j+1:-1,j-L,j+L])if(n>=0&&n<L*L&&mask[n]&&a[n]===old){a[n]=ci;stack.push(n);}
   }
 }
-const brushPx=M=>Math.max(1,val('pen')*M.s);
+const brushPx=M=>Math.max(1,val('pen')*M.s*pressure);
 function paintShape(from,to,owned){
   const M=drag.M,w=brushPx(M),ci=paintTool==='erase'?0:$('rainbow').checked?drag.ci:colourIndex(ink),a=P(M,...from),b=P(M,...to),filled=$('filled').checked;
   const box=[Math.min(a[0],b[0])-w,Math.min(a[1],b[1])-w,Math.max(a[0],b[0])+w,Math.max(a[1],b[1])+w];
@@ -1664,18 +1698,19 @@ function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smoo
 function syncAngle(){const locked=!isFree($('sym').value);$('angle').disabled=$('angleN').disabled=locked;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
-const PAGE_TITLES={Draw:'Paint',View:'Move and view',Explore:'Explore',Export:'Export and save',Aperiodic:'Never-repeating tiles',AExport:'Export and save'};
+const PAGE_TITLES={More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Export:'Export and save',Aperiodic:'Never-repeating tiles',AExport:'Export and save'};
 const TOOL_NAMES={push:'Push',add:'Grow',remove:'Carve'};
 function showPage(name){
   if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
 }
 function syncPage(){
-  const aper=!!document.body.dataset.aper,page=aper?(shown==='Export'?'AExport':'Aperiodic'):shown;
+  const aper=!!document.body.dataset.aper,page=aper?(shown==='Export'?'AExport':shown==='More'?'More':'Aperiodic'):shown;
   document.querySelectorAll('#pages>.page').forEach(p=>{const off=p.dataset.page!==page;if(p.hidden!==off)p.hidden=off;});
   $('panelTitle').textContent=page==='Shape'?TOOL_NAMES[tool]:PAGE_TITLES[page];
-  $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');
-  if($('side').classList.contains('folded'))fold(false);
+  $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');
+  // opening Export, Explore or More shows the panel; picking a tool leaves it as it is
+  if(folded()&&['Export','Explore','More'].includes(shown))fold(false);
 }
 const HINTS={push:'Drag any edge or area. Every copy moves to match.',
   add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
@@ -1691,8 +1726,25 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.data
 const toolPage=()=>tool==='paint'?'Draw':tool==='pan'?'View':'Shape';
 $('exploreBtn').onclick=()=>showPage(shown==='Explore'?toolPage():'Explore');
 $('exportBtn').onclick=()=>showPage(shown==='Export'?toolPage():'Export');
+// On a phone the panel is a sheet above the bottom toolbar: folded means put away, and its height
+// (sheetH, in pixels) can be dragged by the handle. The floating buttons sit just above it.
+const phone=()=>matchMedia('(max-width:700px)').matches;
+const folded=()=>$('side').classList.contains('folded');
+let sheetH=0;
+// full height leaves room above the sheet for the top bar, a message and Undo/Fit
+const sheetMost=()=>Math.max(200,innerHeight-260),sheetHalf=()=>Math.round(innerHeight*0.45);
 function fold(on){$('side').classList.toggle('folded',on);document.body.classList.toggle('folded-panel',on);
-  $('fold').textContent=on?'‹':'›';$('fold').title=on?'Open the panel':'Fold the panel away';}
+  $('fold').textContent=on?'‹':'›';$('fold').title=on?'Open the panel':phone()?'Put the panel away':'Fold the panel away';sizeSheet();}
+function sizeSheet(h){
+  // the chosen height is kept; a smaller window (or a phone's keyboard) only shrinks it while it lasts
+  if(h!==undefined)sheetH=Math.max(120,Math.min(sheetMost(),h));if(!sheetH)sheetH=sheetHalf();
+  const used=Math.max(120,Math.min(sheetMost(),sheetH)),on=phone()&&!folded();
+  $('side').style.height=phone()?used+'px':'';
+  document.body.style.setProperty('--sheetH',on?used+'px':'0px');
+}
+addEventListener('resize',()=>sizeSheet());
+// crossing into phone size puts the sheet away; going back to a wide window opens the panel
+matchMedia('(max-width:700px)').addEventListener('change',e=>fold(e.matches));
 $('fold').onclick=()=>fold(!$('side').classList.contains('folded'));
 const PALETTE=['#000000','#7f7f7f','#880015','#ed1c24','#ff7f27','#fff200','#22b14c','#00a2e8','#3f48cc','#a349a4',
   '#ffffff','#c3c3c3','#b97a57','#ffaec9','#ffc90e','#efe4b0','#b5e61d','#99d9ea','#7092be','#c8bfe7',
@@ -1764,12 +1816,19 @@ function finish(){
   if(changed(d.start))remember(d.start);
   refresh();
 }
+// Pen: its pressure sets the size of the pencil, eraser and spray (light 0.4x to firm 1.6x), and a hand
+// resting on the screen while the pen is in use is ignored.
+let pressure=1,penAt=-1e9;
+function penInfo(e){if(e.pointerType==='pen'){penAt=performance.now();pressure=e.pressure>0?0.4+1.2*e.pressure:1;}else pressure=1;}
 cv.onpointerdown=e=>{
   if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
-  if(e.button>1)return;stopReplay();cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
-  if(pointers.size===2){// pinch to zoom: abandon the stroke the first finger started
+  if(e.button>1)return;
+  if(e.pointerType==='touch'&&performance.now()-penAt<1000)return;
+  penInfo(e);stopReplay();cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
+  if(pointers.size===2){// two fingers zoom and move the view: abandon the stroke the first finger started
     if(drag){if(drag.start)load(drag.start);drag=null;cache=null;}lasso=null;
-    const [a,b]=[...pointers.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom')};redraw();return;}
+    const [a,b]=[...pointers.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid)};redraw();return;}
   if(pointers.size>1)return;
   // moving the view: the Pan tool, Space held down, or the middle mouse button
   if(e.button===1||tool==='pan'||spaceHeld){e.preventDefault();drag={kind:'pan',at:pos(e)};cv.style.cursor='grabbing';return;}
@@ -1782,8 +1841,11 @@ cv.onpointerdown=e=>{
   cache=null;redraw();
 };
 cv.onpointermove=e=>{
+  if(e.pointerType==='touch'&&!pointers.has(e.pointerId)&&performance.now()-penAt<1000)return;
+  if(e.pointerType==='pen')penInfo(e);
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
-  if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);return;}
+  if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
+    zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2]);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
   if(drag){
@@ -1800,14 +1862,17 @@ cv.onpointermove=e=>{
   redraw();
 };
 cv.onpointerup=cv.onpointercancel=e=>{
-  pointers.delete(e.pointerId);if(pinch){if(!pointers.size)pinch=null;return;}
+  if(!pointers.delete(e.pointerId))return; // a hand resting on the screen while a pen draws was never counted
+  if(pinch){if(!pointers.size)pinch=null;return;}
   if(lasso){const pts=lasso;lasso=null;lassoOn=false;$('lasso').setAttribute('aria-pressed',false);
     if(e.type==='pointerup'&&pts.length>5)fitMask(maskFromPoints(pts));redraw();return;}
   finish();
 };
 cv.onpointerleave=()=>{hover=null;redraw();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
-cv.addEventListener('wheel',e=>{e.preventDefault();setSlider('zoom',val('zoom')*Math.exp(-e.deltaY*0.001));},{passive:false});
+// zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
+function zoomAt(z,g,at){setSlider('zoom',z);const p=P(screen(),...g);panX+=at[0]-p[0];panY+=at[1]-p[1];}
+cv.addEventListener('wheel',e=>{e.preventDefault();const at=pos(e);zoomAt(val('zoom')*Math.exp(-e.deltaY*0.001),toGrid(...at),at);},{passive:false});
 
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);};
@@ -2777,10 +2842,14 @@ const aper=(()=>{
   }
   function zoomTo(z){setSlider('azoom',Math.max(6,Math.min(90,z)));draw();keep();}
   acv.onpointerdown=ev=>{
-    if(ev.button)return;acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
+    if(ev.button)return;
+    // a hand resting on the screen while a pen is in use is ignored (penAt: see the interface)
+    if(ev.pointerType==='touch'&&performance.now()-penAt<1000)return;if(ev.pointerType==='pen')penAt=performance.now();
+    acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
     if(points.size===2){
       if(act&&act.kind==='doodle'){D.strokes.pop();clearInk();}act=null;
       const [p,q]=[...points.values()];pinching={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:val('azoom')};draw();return;}
+    if(points.size>2)return; // a third finger (a three-finger tap) starts nothing
     say('');
     if(tool==='move'){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
@@ -2788,6 +2857,7 @@ const aper=(()=>{
     D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,last:hit.p};draw();
   };
   acv.onpointermove=ev=>{
+    if(ev.pointerType==='pen')penAt=performance.now();
     if(points.has(ev.pointerId))points.set(ev.pointerId,where(ev));
     if(pinching&&points.size===2){const [p,q]=[...points.values()];zoomTo(pinching.z*Math.hypot(p[0]-q[0],p[1]-q[1])/pinching.d);return;}
     if(!act)return;
@@ -2806,7 +2876,8 @@ const aper=(()=>{
     draw();
   };
   acv.onpointerup=acv.onpointercancel=ev=>{
-    points.delete(ev.pointerId);if(pinching){if(!points.size)pinching=null;return;}
+    if(!points.delete(ev.pointerId))return;
+    if(pinching){if(!points.size){pinching=null;act=null;}return;}
     if(act&&act.kind==='doodle'){remember(act.was);keep();}act=null;
   };
   acv.addEventListener('wheel',ev=>{ev.preventDefault();zoomTo(val('azoom')*Math.exp(-ev.deltaY*0.001));},{passive:false});
@@ -3019,6 +3090,57 @@ addEventListener('keydown',e=>{
 // the panel follows the editor when switching between the tile editor and the aperiodic one
 new MutationObserver(()=>{syncPage();showZoom();pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper']});
 syncPage();syncControls();showZoom();
+
+// ---------- phone: bottom toolbar, pull-up sheet, More, finger taps ----------
+// Tapping the tool already in use pulls its sheet up (or puts it away); picking another tool only switches.
+$('strip').addEventListener('click',e=>{
+  const b=e.target.closest('[data-tool],[data-atool]');
+  if(!b||!phone()||![...$('strip').children].includes(b))return;
+  const away=['Explore','Export','More'].includes(shown);
+  if(b.getAttribute('aria-pressed')!=='true'){if(away&&b.dataset.atool)showPage(toolPage());return;}
+  // the tool in use: show its settings, or put the sheet away if they are already showing
+  e.stopPropagation();
+  if(folded()){if(away)showPage(toolPage());fold(false);}else if(away)showPage(toolPage());else fold(true);
+},true);
+$('moreBtn').onclick=()=>{
+  if(shown==='More'&&!folded()){fold(true);showPage(toolPage());}else showPage('More');
+};
+// the More page stands in for buttons that have no room on a phone
+for(const b of document.querySelectorAll('[data-proxy]'))b.onclick=()=>{
+  const k=b.dataset.proxy;
+  if(k==='pan')setTool('pan');else if(k==='view1')setView(!single);else $(k).click();
+};
+// the sheet's handle: drag to resize, tap to switch between half and full height, drag down to put away
+let grabbing=null;
+$('grab').onpointerdown=e=>{grabbing={y:e.clientY,h:$('side').offsetHeight,moved:false};$('grab').setPointerCapture(e.pointerId);};
+$('grab').onpointermove=e=>{if(!grabbing)return;const dy=e.clientY-grabbing.y;if(Math.abs(dy)>6)grabbing.moved=true;if(grabbing.moved)sizeSheet(grabbing.h-dy);};
+$('grab').onpointerup=$('grab').onpointercancel=()=>{
+  if(!grabbing)return;const g=grabbing,half=sheetHalf(),most=sheetMost();grabbing=null;
+  if(!g.moved)sizeSheet(sheetH<most-10?most:half);
+  else if(sheetH<Math.max(half*0.6,130)){sheetH=half;fold(true);}
+  else sizeSheet(Math.abs(sheetH-half)<Math.abs(sheetH-most)?half:most);
+};
+// Two-finger tap undoes, three-finger tap redoes: all fingers down and up within 0.4 s, none moving more
+// than 12 pixels (so a pinch or a drag is never taken for a tap). The small zoom the fingers made is put back.
+const taps={at:new Map(),most:0,t0:0,moved:false,zoom:0,pan:[0,0]};
+for(const c of [cv,$('ac')]){
+  c.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'||performance.now()-penAt<1000)return;
+    if(taps.at.size&&performance.now()-taps.t0>2000)taps.at.clear(); // a finger whose lift was never seen
+    if(!taps.at.size)Object.assign(taps,{most:0,t0:performance.now(),moved:false,zoom:aperOn()?val('azoom'):val('zoom'),pan:[panX,panY]});
+    taps.at.set(e.pointerId,[e.clientX,e.clientY]);taps.most=Math.max(taps.most,taps.at.size);
+  },true);
+  c.addEventListener('pointermove',e=>{const s=taps.at.get(e.pointerId);if(s&&Math.hypot(e.clientX-s[0],e.clientY-s[1])>12)taps.moved=true;},true);
+  const up=e=>{
+    if(!taps.at.delete(e.pointerId)||taps.at.size)return;
+    if(e.type!=='pointerup'||taps.most<2||taps.moved||performance.now()-taps.t0>400)return;
+    if(aperOn()){setSlider('azoom',taps.zoom);$('azoom').dispatchEvent(new Event('input'));}else{[panX,panY]=taps.pan;setSlider('zoom',taps.zoom);}
+    const two=taps.most===2;$(two?'undo':'redo').click();say(two?'Undone (two-finger tap)':'Redone (three-finger tap)');
+  };
+  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+}
+$('moreBtn').title='More: smooth step, explore, export, new tile and other settings';
+if(phone())fold(true);else sizeSheet();
 </script>
 </body>
 </html>

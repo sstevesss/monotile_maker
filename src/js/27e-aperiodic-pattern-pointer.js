@@ -14,10 +14,14 @@
   }
   function zoomTo(z){setSlider('azoom',Math.max(6,Math.min(90,z)));draw();keep();}
   acv.onpointerdown=ev=>{
-    if(ev.button)return;acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
+    if(ev.button)return;
+    // a hand resting on the screen while a pen is in use is ignored (penAt: see the interface)
+    if(ev.pointerType==='touch'&&performance.now()-penAt<1000)return;if(ev.pointerType==='pen')penAt=performance.now();
+    acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
     if(points.size===2){
       if(act&&act.kind==='doodle'){D.strokes.pop();clearInk();}act=null;
       const [p,q]=[...points.values()];pinching={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:val('azoom')};draw();return;}
+    if(points.size>2)return; // a third finger (a three-finger tap) starts nothing
     say('');
     if(tool==='move'){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
@@ -25,6 +29,7 @@
     D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,last:hit.p};draw();
   };
   acv.onpointermove=ev=>{
+    if(ev.pointerType==='pen')penAt=performance.now();
     if(points.has(ev.pointerId))points.set(ev.pointerId,where(ev));
     if(pinching&&points.size===2){const [p,q]=[...points.values()];zoomTo(pinching.z*Math.hypot(p[0]-q[0],p[1]-q[1])/pinching.d);return;}
     if(!act)return;
@@ -43,7 +48,8 @@
     draw();
   };
   acv.onpointerup=acv.onpointercancel=ev=>{
-    points.delete(ev.pointerId);if(pinching){if(!points.size)pinching=null;return;}
+    if(!points.delete(ev.pointerId))return;
+    if(pinching){if(!points.size){pinching=null;act=null;}return;}
     if(act&&act.kind==='doodle'){remember(act.was);keep();}act=null;
   };
   acv.addEventListener('wheel',ev=>{ev.preventDefault();zoomTo(val('azoom')*Math.exp(-ev.deltaY*0.001));},{passive:false});

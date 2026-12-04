@@ -61,6 +61,10 @@ with GitHub Pages from `main`.
   New and Reset to roundest ask first; ?, light/dark remembered, fold; aperiodic mode in the same frame.
   Tests run at 809 x 850 (bench at 989 x 900), so the drawing is the size it was beside the old side
   column and mouse fingerprints land where they did. Random drags stay left of the panel.
+- Touch and pen (phase 4): two- and three-finger taps (both editors), two-finger pan, pen pressure via CDP
+  `Input.dispatchMouseEvent` with `pointerType:'pen'` and `force`, a touch right after the pen is ignored,
+  and the phone layout at 390 x 844 (44-pixel targets, sheet up/away, More, handle). Phone checks click with
+  the mouse; no real phone has been tried.
 - The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
   slicer. Add a check before refactoring an area that has none.
 
@@ -87,6 +91,14 @@ Slots keep the corner angle too; a new Slide/Half-turn tile after a fixed-angle 
 (One tile view) and `guides` only change `draw()`, never exports. Functions in 28 that earlier files call
 during start-up are function declarations (hoisted); keep them so. The look is `html[data-look]`,
 remembered in `localStorage` `monotile-look`.
+Phones (below 700 px, phase 4): the strip is a bottom toolbar, `#side` a sheet above it (`fold()` puts it
+away; `sizeSheet()` sets its height and `--sheetH`, which lifts Undo/Fit; `#grab` resizes it). Tapping the
+tool in use toggles the sheet; Pan, Smooth, Explore, New and Export are reached through the `More` page
+(`data-proxy` buttons click the real ones). Two fingers zoom about their midpoint and move the view
+(`zoomAt`; the wheel zooms about the pointer); a two-finger tap undoes and a three-finger tap redoes
+(detector at the end of 28, both canvases). Pen pressure scales `brushPx` (`pressure`); touches within
+1 s of pen use are ignored (both canvases). The aperiodic canvas pinches but does not pan with two fingers;
+its third finger starts nothing. Crossing 700 px puts the sheet away or opens the panel.
 
 **One tile / Two tiles editor** (canvas `#c`)
 - A tile is made of base cells (square pixels or triangles). Base cell k stores its species
@@ -195,8 +207,8 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 2b done and pushed: painting, touch and frame-time checks. Frame baseline:
   pushing a painted tile has p95 19-22 ms (over budget; 21-30 on a busier day, old and new pages alike);
   everything else 1-7 ms.
+- Phase 4 done (awaiting the owner's try): phone layout, finger taps, pen. Fingerprints unchanged.
 - Phase 3 done and pushed: the new desktop layout (see "The frame"). Fingerprints unchanged.
-  The full phone layout is phase 4; below 700 px the panel is only a simple bottom sheet.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

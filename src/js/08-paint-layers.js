@@ -91,7 +91,7 @@ function floodFill(g,ci,owned){
     for(const n of [x?j-1:-1,x<L-1?j+1:-1,j-L,j+L])if(n>=0&&n<L*L&&mask[n]&&a[n]===old){a[n]=ci;stack.push(n);}
   }
 }
-const brushPx=M=>Math.max(1,val('pen')*M.s);
+const brushPx=M=>Math.max(1,val('pen')*M.s*pressure);
 function paintShape(from,to,owned){
   const M=drag.M,w=brushPx(M),ci=paintTool==='erase'?0:$('rainbow').checked?drag.ci:colourIndex(ink),a=P(M,...from),b=P(M,...to),filled=$('filled').checked;
   const box=[Math.min(a[0],b[0])-w,Math.min(a[1],b[1])-w,Math.max(a[0],b[0])+w,Math.max(a[1],b[1])+w];

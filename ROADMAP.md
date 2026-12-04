@@ -82,7 +82,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 2c | Split the aperiodic file (byte-identical build) | S | Done, pushed |
 | 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | Done, pushed |
 | 3 | New desktop layout from the approved mockup | L | Done, pushed |
-| 4 | Phone layout, finger taps for undo/redo, pen | M | |
+| 4 | Phone layout, finger taps for undo/redo, pen | M | Done, awaiting owner's try |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | |
 | 6 | Edge partners and turning points light up on hover | S-M | |
 | 7 | My designs gallery, share by link, install/offline, one export window | 3M | |
@@ -192,3 +192,26 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - Timings: unchanged when the drawing is the same size. A full-width window draws about 30% more of the
   pattern, which may add 1-2 ms to painted pushes on sixth turns (these already stutter). Measurements
   differ by more than that between runs.
+
+### Phase 4 (2026-12-05)
+- On a phone (or any window narrower than 700 pixels):
+  - Tools sit in a bottom toolbar: Push, Grow, Carve, Paint and More, or Move, Doodle and More in
+    Aperiodic mode. Every button is at least 44 pixels.
+  - The settings come up in a sheet. Tap the tool you are using to pull it up or put it away. Drag its
+    handle to resize, tap the handle to switch between half and full height, or drag it down to put it
+    away.
+  - More holds Smooth step, Pan, Explore, Export, Start again, one tile / whole pattern, outlines, and
+    light or dark.
+  - Undo, Redo and Fit float just above the sheet.
+- Fingers:
+  - Two fingers pinch to zoom and drag to move the view. The zoom stays centred where the fingers are,
+    and the mouse wheel now zooms around the pointer too.
+  - A quick two-finger tap undoes; a three-finger tap redoes. It works in both editors, and a pinch or
+    drag is never mistaken for a tap.
+- Pen:
+  - Pressing harder makes the pencil, eraser and spray bigger (about 0.4x to 1.6x the set size).
+  - A hand resting on the screen while you use the pen is ignored.
+- Not done:
+  - In Aperiodic mode, two fingers zoom but do not move the pattern (one finger moves it).
+  - No real phone or pen has been tried. The checks use simulated touches and a simulated pen.
+- Timings: unchanged (old and new side by side).
