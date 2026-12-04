@@ -8,18 +8,39 @@ function spread(a,done,edge){
     edge=next;
   }
 }
+// one number for a whole-number point (cells and cell corners), quicker than text keys
+const pairKey=(x,y)=>(x+32768)*65536+(y+32768);
 // cells of a tile, its corner points, and which corners lie on the edge
 function anatomy(s){
-  const px=tilePixels(s),set=new Set(px.map(p=>p+'')),corners=new Map();
+  const px=tilePixels(s),set=new Set(px.map(p=>pairKey(p[0],p[1]))),corners=new Map();
+  // a corner is inside the tile when every cell meeting there belongs to it: count the tile's cells at each corner
   for(const [x,y] of px)for(const [cx,cy] of GRID.corners(x,y)){
-    const key=cx+','+cy;
-    if(!corners.has(key))corners.set(key,{x:cx,y:cy,edge:false,u:0,v:0});
+    const key=pairKey(cx,cy);let c=corners.get(key);
+    if(!c)corners.set(key,c={x:cx,y:cy,edge:false,u:0,v:0,n:0});
+    c.n++;
   }
-  for(const c of corners.values())c.edge=!GRID.around(c.x,c.y).every(p=>set.has(p+''));
+  const meet=GRID.around(0,0).length;
+  for(const c of corners.values())c.edge=c.n<meet;
   const cs=px.map(p=>GRID.centre(...p)),mean=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/px.length);
   // the same cells as numbers, for fast "is this point in the tile" tests
   const ids=new Set(cs.map(c=>GRID.id(c[0],c[1])));
   return {px,set,ids,corners,mean};
+}
+// Blend the movement of the inside corners: 250 rounds, each moving every free corner well past the average
+// of its neighbours (over-relaxation), in a fixed order. Done on plain number arrays for speed; the sums are
+// taken in the same order as on the corner objects, so the result is exactly the same.
+function relax(corners,free){
+  const all=[...corners.values()],at=new Map(all.map((c,i)=>[c,i])),U=new Float64Array(all.length),V=new Float64Array(all.length);
+  all.forEach((c,i)=>{U[i]=c.u;V[i]=c.v;});
+  const F=free.length,me=new Int32Array(F),from=new Int32Array(F+1),nb=[];
+  free.forEach((c,f)=>{me[f]=at.get(c);from[f]=nb.length;for(const m of c.near)nb.push(at.get(m));});from[F]=nb.length;
+  const NB=Int32Array.from(nb);
+  for(let it=0;it<250;it++)for(let f=0;f<F;f++){
+    const i=me[f],a=from[f],b=from[f+1];let u=0,v=0;
+    for(let j=a;j<b;j++){u+=U[NB[j]];v+=V[NB[j]];}
+    U[i]+=1.7*(u/(b-a)-U[i]);V[i]+=1.7*(v/(b-a)-V[i]);
+  }
+  for(const f of free){const i=at.get(f);f.u=U[i];f.v=V[i];}
 }
 // Stretch each tile's art from its old outline onto its new one: edge points are matched to the
 // nearest point of the old edge, and the movement is blended smoothly across the inside.
@@ -30,24 +51,21 @@ function morphPaint(before){
   S.paint=before.paint.map((old,t)=>{
     const o=olds[t];if(!old||!o)return old;
     const n=anatomy(t);if(!n.px.length||!o.px.length)return old;
-    const shared=n.px.filter(p=>o.set.has(p+'')).length/n.px.length;
+    const shared=n.px.filter(p=>o.set.has(pairKey(p[0],p[1]))).length/n.px.length;
     if(shared===1&&n.px.length===o.px.length)return old;
     // after a wholesale change, line the two centres up first
     const shift=shared<0.7?[n.mean[0]-o.mean[0],n.mean[1]-o.mean[1]]:[0,0];
     const rim=[...o.corners.values()].filter(c=>c.edge),free=[];
     for(const c of n.corners.values()){
-      if(!c.edge){c.near=GRID.vertexSteps.map(([dx,dy])=>n.corners.get((c.x+dx)+','+(c.y+dy))).filter(Boolean);free.push(c);continue;}
+      if(!c.edge){c.near=GRID.vertexSteps.map(([dx,dy])=>n.corners.get(pairKey(c.x+dx,c.y+dy))).filter(Boolean);free.push(c);continue;}
       let best=1e18;
       for(const r of rim){const dx=c.x-shift[0]-r.x,dy=c.y-shift[1]-r.y,d=dx*dx+dy*dy;if(d<best){best=d;c.u=c.x-r.x;c.v=c.y-r.y;}}
     }
     for(const c of free){c.u=shift[0];c.v=shift[1];}
-    for(let it=0;it<250;it++)for(const c of free){
-      let u=0,v=0;for(const m of c.near){u+=m.u;v+=m.v;}
-      c.u+=1.7*(u/c.near.length-c.u);c.v+=1.7*(v/c.near.length-c.v);
-    }
+    relax(n.corners,free);
     const a=new Uint8Array(L*L),done=new Uint8Array(L*L),edge=[];
     for(const [cx,cy] of n.px){
-      GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(([x,y])=>{const c=n.corners.get(x+','+y);return [c.u,c.v];}),(X,Y,u,v,du,dv)=>{
+      GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(([x,y])=>{const c=n.corners.get(pairKey(x,y));return [c.u,c.v];}),(X,Y,u,v,du,dv)=>{
         let wx=u-du,wy=v-dv;
         // if that lands outside the old tile, pull towards its centre
         for(let tries=0;tries<10&&!o.ids.has(GRID.id(wx,wy));tries++){wx+=(o.mean[0]-wx)*0.1;wy+=(o.mean[1]-wy)*0.1;}

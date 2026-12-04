@@ -149,8 +149,8 @@ Commit after each step; stop and report after steps 1 and 2.
    geometry, outline tracing, sampling for warps). All 60 push and 149 other fingerprints still match.
 3. DONE (awaiting owner's try): triangle grid with one tile, 3-fold rotation (`p3`) and push. Painting,
    smoothing, fit and exports already run on it through the grid interface; they are not fingerprinted.
-   Painted smoothing at 72 costs about 46 ms per click (p6 about 60; squares at 64 about 10), mostly
-   in morphPaint's corner relaxation (250 rounds).
+   Painted smoothing at 72 now costs about 4 ms per click on p3, 9-14 on p31m and 16-23 on p6 (squares at
+   64 about 3-4), after phase 2d; what is left on p6 is mostly morphPaint (relax about 5 ms, anatomy 2).
 4. DONE (awaiting owner's try): triangle fingerprints; `p6` and `p31m`; two tiles on triangles. Painting,
    smoothing and exports work on all three groups (checked by fingerprints and by hand; exports produce files).
 5. Possible next: hexagon + triangle pairs, `p3m1`/`p6m` on a finer grid, faster morphPaint relaxation.
@@ -169,13 +169,18 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 2c done (awaiting the owner's try): the aperiodic file split into 27a-27g (byte-identical build
   before the header comments were added).
 - Phase 2b done (awaiting the owner's try): painting, touch and frame-time checks. Frame baseline:
-  pushing a painted tile has p95 19-22 ms (over budget); everything else 1-7 ms.
+  pushing a painted tile has p95 19-22 ms (over budget; 21-30 on a busier day, old and new pages alike);
+  everything else 1-7 ms.
+- Phase 2d done (awaiting the owner's try): faster smoothing, results bit-identical (all fingerprints
+  unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
+  250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated
+  local `relax`. An early stop in relax would save more but changes paint slightly (needs re-recording).
 - Side-by-side timing: keep the old page (`cmd /c "git show HEAD:index.html > file"`; PowerShell's `>`
   writes UTF-16) and run bench.py's MAIN script on old and new in turn, comparing medians.
 - Decisions: curves drive the cells (cells stay the source of truth); curve editing is the first big
   feature; light/dark follows the device, then remembers the switch.
 - Timing baseline noticed in phase 0: aperiodic "frame zoom 6" takes 36-77 ms for spectre, penrose,
-  kite and ab (zoomed right out), and p6 smooth step 48-66 ms; two runs of an unchanged app differed by
+  kite and ab (zoomed right out), and p6 smooth step 48-66 ms (now 16-23 after 2d); two runs of an unchanged app differed by
   up to 50% on those rows, so compare side by side. Not tackled in phase 2c (the split only moved code); still worth a look.
 
 ## Publishing

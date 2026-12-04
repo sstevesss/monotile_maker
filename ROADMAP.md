@@ -80,7 +80,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 2a | One versioned save format (v3), old saves upgraded, sample old files tested | M | Done, pushed |
 | 2b | Tests for painting tools and touch; frame-time check | M | Done, awaiting owner's try |
 | 2c | Split the aperiodic file (byte-identical build) | S | Done, awaiting owner's try |
-| 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | |
+| 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | Done, awaiting owner's try |
 | 3 | New desktop layout from the approved mockup | L | |
 | 4 | Phone layout, finger taps for undo/redo, pen | M | |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | |
@@ -147,3 +147,17 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - The 43 KB aperiodic file is now seven files, `27a` to `27g`: shapes, drawing, edge editor and saving,
   edge dragging, moving and doodling on the pattern, exports, controls. The built page was byte-for-byte
   identical before a short header comment was added to each piece. Nothing changes for the owner.
+
+### Phase 2d (2026-12-05)
+- Smoothing a painted tile is much quicker, and gives exactly the same result as before (every
+  fingerprint unchanged, so nothing needed re-recording).
+- Old and new side by side, detail 72, one click of Smooth on a painted tile (average of runs):
+  third turns 15.8 -> 4.5 ms, third turns + mirrors 28.1 -> 9.3 ms, sixth turns 40.3 -> 24.2 ms.
+  Squares at 64 went from about 8 to about 4 ms.
+- Sixth turns is at the 16 ms target once warmed up (about 16 ms from the third click on), but the
+  first click or two after a fresh start take 20-30 ms. Going further would mean stopping the paint's
+  corner relaxation early, which shifts paint very slightly; left for now so no fingerprint changes.
+- How: each cell's owner is worked out once per smoothing step instead of about 40 times; positions
+  are looked up by number instead of by text; the paint's corner relaxation runs on plain number arrays.
+- Pushing a painted tile still stutters a little (95th percentile frames 21-30 ms today, the old page
+  the same); that is a separate job.

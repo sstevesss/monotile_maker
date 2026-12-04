@@ -4,12 +4,22 @@
 function soften(){
   const m=basis(0),near=GRID.types.map(t=>GRID.near(m,2.5,4,t).map(([x,y,d])=>[x,y,Math.exp(-d*d/4)]));
   const before=copy(S),h=S.h.slice(),sp=S.s.slice();
+  // Each cell is looked at by about 40 neighbours, so its owner is worked out once and remembered, in a
+  // flat list over the box around the tile's cells. Votes are kept in small lists in the order they first
+  // appear, so ties resolve as they always did.
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const [x,y] of G.cells){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  const pad=12,bx=x0-pad,by=y0-pad,bw=x1-x0+1+2*pad,bh=y1-y0+1+2*pad,seen=new Array(bw*bh),keys=[],ws=[],os=[];
   for(let k=0;k<G.K;k++){
-    const [x,y]=G.cells[k],votes=new Map(),mine=tileKey(S.s[k],S.h[k]);
-    for(const [dx,dy,w] of near[GRID.type(x,y)]){const o=owner(x+dx,y+dy),key=tileKey(o.s,o.t),v=votes.get(key)||{o,w:0};v.w+=w;votes.set(key,v);}
-    let best=votes.get(mine),top=best?best.w+1e-9:0;
-    for(const v of votes.values())if(v.w>top){best=v;top=v.w;}
-    h[k]=best.o.t;sp[k]=best.o.s;
+    const [x,y]=G.cells[k],mine=tileKey(S.s[k],S.h[k]),list=near[GRID.type(x,y)];keys.length=ws.length=os.length=0;
+    for(let n=0;n<list.length;n++){
+      const nx=x+list[n][0],ny=y+list[n][1],w=list[n][2],at=(ny-by)*bw+(nx-bx);let e=seen[at];
+      if(!e){const o=owner(nx,ny);e={o,key:tileKey(o.s,o.t)};seen[at]=e;}
+      const j=keys.indexOf(e.key);if(j<0){keys.push(e.key);ws.push(w);os.push(e.o);}else ws[j]+=w;
+    }
+    const j=keys.indexOf(mine);let best=j,top=j<0?0:ws[j]+1e-9;
+    for(let i=0;i<keys.length;i++)if(ws[i]>top){best=i;top=ws[i];}
+    h[k]=os[best].t.slice();sp[k]=os[best].s;
   }
   S.h=h;S.s=sp;
   if($('one').checked&&!tidy()){load(before);say('Smoothing would have torn the tile, so nothing changed.');return;}

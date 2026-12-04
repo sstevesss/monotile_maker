@@ -57,10 +57,10 @@ function tilePixels(s){
   return out;
 }
 function components(s){
-  const left=new Map(tilePixels(s).map(p=>[p+'',p])),out=[];
+  const id=(x,y)=>(x+32768)*65536+(y+32768),left=new Map(tilePixels(s).map(p=>[id(p[0],p[1]),p])),out=[];
   while(left.size){
     const [key,start]=left.entries().next().value;left.delete(key);const c=[start];
-    for(let i=0;i<c.length;i++)for(const [dx,dy] of GRID.steps(c[i][0],c[i][1])){const q=(c[i][0]+dx)+','+(c[i][1]+dy),p=left.get(q);if(p){left.delete(q);c.push(p);}}
+    for(let i=0;i<c.length;i++)for(const [dx,dy] of GRID.steps(c[i][0],c[i][1])){const q=id(c[i][0]+dx,c[i][1]+dy),p=left.get(q);if(p){left.delete(q);c.push(p);}}
     out.push(c);
   }
   return out.sort((a,b)=>b.length-a.length);
