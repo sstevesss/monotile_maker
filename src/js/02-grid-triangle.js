@@ -1,0 +1,107 @@
+// The triangle grid. The lattice is sheared to 60 degrees and each unit rhombus is cut along its
+// short diagonal, from (1,0) to (0,1), into two equilateral triangles:
+//   type 0 ("lower"): corners (ux,uy), (ux+1,uy), (ux,uy+1)        centre (ux+1/3, uy+1/3)
+//   type 1 ("upper"): corners (ux+1,uy), (ux+1,uy+1), (ux,uy+1)    centre (ux+2/3, uy+2/3)
+// Cell [x,y] is the triangle of type x&1 in unit (x>>1, y). Six triangles meet at every vertex.
+// Third turns: R maps the lattice direction (1,0) to (-1,1) and (0,1) to (-1,0), a 120-degree turn
+// about the origin when the lattice is drawn at 60 degrees. With a repeat length divisible by 3,
+// every turning point is a vertex, so no triangle is turned onto itself.
+const R3=[-1,1,-1,0,0,0],R3b=[0,-1,1,-1,0,0];
+const TRI_STEPS=[[[1,0],[-1,0],[1,-1]],[[-1,0],[1,0],[-1,1]]];
+const triBase=new Map();
+const TRIANGLE={
+  name:'triangle',
+  groups:{p3:T=>({W:T,H:T,ops:[I,R3,R3b]})},
+  freeAngle:{},
+  angle:60,
+  sizes:[18,36,72],
+  cellArea:0.5,
+  // One triangle from each matching set: those nearest a point near the middle of the screen, so the
+  // starting tile is a compact six-sided patch. Worked out once per size and group.
+  base(N,Gr){
+    const memo=N+':'+Gr.ops.length+':'+Gr.W+':'+Gr.H;
+    if(triBase.has(memo))return triBase.get(memo);
+    const W=Gr.W,H=Gr.H,want=2*W*H/Gr.ops.length,c=[N/2+0.0123,N/2+0.0371],cand=[];
+    for(let uy=-N;uy<2*N;uy++)for(let x=-2*N;x<4*N;x++){
+      const [px,py]=TRIANGLE.centre(x,uy),dx=px-c[0],dy=py-c[1];cand.push([dx*dx+dy*dy+dx*dy,x,uy]);
+    }
+    cand.sort((a,b)=>a[0]-b[0]||a[2]-b[2]||a[1]-b[1]);
+    const taken=new Set(),out=[];
+    for(const [,x,y] of cand){
+      let key=Infinity;
+      for(const op of Gr.ops){
+        const [px,py]=ap(op,...TRIANGLE.centre(x,y)),m=Math.floor(px/W),n=Math.floor(py/H),q=TRIANGLE.cellAt(px-m*W,py-n*H);
+        key=Math.min(key,TRIANGLE.wrap(q[0],q[1],W,H)[2]);
+      }
+      if(taken.has(key))continue;
+      taken.add(key);out.push([x,y]);if(out.length===want)break;
+    }
+    out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+    triBase.set(memo,out);return out;
+  },
+  centre(x,y){const t=x&1,f=t?2/3:1/3;return [(x-t)/2+f,y+f];},
+  cellAt(px,py){const ux=Math.floor(px),uy=Math.floor(py);return [2*ux+(px-ux+py-uy>=1?1:0),uy];},
+  key(px,py){const ux=Math.floor(px),uy=Math.floor(py);return (2*ux+(px-ux+py-uy>=1?1:0))+','+uy;},
+  id(px,py){const ux=Math.floor(px),uy=Math.floor(py);return (2*ux+(px-ux+py-uy>=1?1:0))*65536+uy;},
+  ownerAt(px,py){const ux=Math.floor(px),uy=Math.floor(py);return owner(2*ux+(px-ux+py-uy>=1?1:0),uy);},
+  inUnit:(ux,uy)=>[[2*ux,uy],[2*ux+1,uy]],
+  slots:(W,H)=>2*W*H,
+  wrap(x,y,W,H){const t=x&1,ux=(x-t)/2,m=Math.floor(ux/W),n=Math.floor(y/H);return [m,n,((y-n*H)*W+(ux-m*W))*2+t];},
+  lookupFor(W,H,table){
+    return (x,y)=>{const t=x&1,ux=(x-t)/2,m=Math.floor(ux/W),n=Math.floor(y/H),e=table[((y-n*H)*W+(ux-m*W))*2+t];
+      return {k:e.k,g:comp([1,0,0,1,m*W,n*H],e.g)};};
+  },
+  steps:x=>TRI_STEPS[x&1],
+  types:[0,1],type:x=>x&1,
+  near(M,R,reach,type){
+    const out=[],f0=type?2/3:1/3;
+    for(let uy=-reach;uy<=reach;uy++)for(let ux=-reach;ux<=reach;ux++)for(let t=0;t<2;t++){
+      const f=(t?2/3:1/3)-f0,d=dist(M,ux+f,uy+f);if(d<=R)out.push([2*ux+t-type,uy,d]);
+    }
+    return out;
+  },
+  // edges in the same turning direction as the square grid's, so outline areas come out positive
+  boundary(x,y,mine,add){
+    const t=x&1,ux=(x-t)/2;
+    if(!t){
+      if(!mine(x+1,y-1))add([ux,y],[ux+1,y]);
+      if(!mine(x+1,y))add([ux+1,y],[ux,y+1]);
+      if(!mine(x-1,y))add([ux,y+1],[ux,y]);
+    }else{
+      if(!mine(x+1,y))add([ux+1,y],[ux+1,y+1]);
+      if(!mine(x-1,y+1))add([ux+1,y+1],[ux,y+1]);
+      if(!mine(x-1,y))add([ux,y+1],[ux+1,y]);
+    }
+  },
+  around:(vx,vy)=>[[2*vx,vy],[2*vx-1,vy],[2*vx-2,vy],[2*vx-1,vy-1],[2*vx,vy-1],[2*vx+1,vy-1]],
+  corners(x,y){const t=x&1,ux=(x-t)/2;return t?[[ux+1,y],[ux+1,y+1],[ux,y+1]]:[[ux,y],[ux+1,y],[ux,y+1]];},
+  vertexSteps:[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]],
+  clamp(x,y,px,py){
+    const t=x&1,ux=(x-t)/2;let p=px-ux,q=py-y;
+    if(t){p=1-p;q=1-q;}
+    p=Math.max(0,p);q=Math.max(0,q);const s=p+q;if(s>1){p/=s;q/=s;}
+    // a little towards the centre, so the point is strictly inside
+    p=1/3+(p-1/3)*0.998;q=1/3+(q-1/3)*0.998;
+    if(t){p=1-p;q=1-q;}
+    return [ux+p,y+q];
+  },
+  // like the square version, but only pixels whose centres fall in this half of the unit, blended
+  // between the three corners
+  raster(x,y,k,off,vals,emit){
+    const t=x&1,ux=(x-t)/2,[A,B,C]=vals;
+    for(let Y=Math.max(0,Math.ceil((y+off)*k-0.5));Y<Math.min(L,(y+1+off)*k-0.5);Y++)
+      for(let X=Math.max(0,Math.ceil((ux+off)*k-0.5));X<Math.min(L,(ux+1+off)*k-0.5);X++){
+        const u=(X+0.5)/k-off,v=(Y+0.5)/k-off,p=u-ux,q=v-y;
+        if(t?p+q<1:p+q>=1)continue;
+        const a=t?1-q:1-p-q,b=t?p+q-1:p,c=t?1-p:q;
+        emit(X,Y,u,v,A[0]*a+B[0]*b+C[0]*c,A[1]*a+B[1]*b+C[1]*c);
+      }
+  },
+  basis:SQUARE.basis
+};
+const GRIDS=[SQUARE,TRIANGLE];
+// which grid a symmetry group belongs to (group names are unique across grids)
+const gridOf=sym=>GRIDS.find(g=>Object.hasOwn(g.groups,sym));
+const isFree=sym=>{const g=gridOf(sym);return !!g&&!!g.freeAngle[sym];};
+// the repeat length on sym's grid at the same detail level as length N on the current grid
+const sizeFor=(sym,N)=>{const g=gridOf(sym),i=GRID.sizes.indexOf(N);return g.sizes[i<0?1:i];};

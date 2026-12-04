@@ -78,6 +78,7 @@ body.one .two{display:none}
       <option value="p4">Quarter turns</option>
       <option value="pg">Mirrored rows (glide)</option>
       <option value="pgg">Mirrors + half turns</option>
+      <option value="p3" title="Copies turn a third of the way round. Uses a grid of triangles">Third turns (triangle grid)</option>
     </select>
     <select id="species" hidden><option value="1">One</option><option value="2">Two</option></select>
     <p>Changing this starts a new tile (Undo brings the old one back).</p>
@@ -237,8 +238,12 @@ const SQUARE={
   name:'square',
   groups:GROUPS,          // symmetry groups this grid supports
   freeAngle:FREE_ANGLE,   // groups whose corner angle the user may change
-  // the base cells of an N x N tile, in storage order (S.s[k], S.h[k] belong to cell k)
-  base(N){const out=[];for(let k=0;k<N*N;k++)out.push([k%N,k/N|0]);return out;},
+  angle:90,               // corner angle in degrees when it is not free
+  sizes:[16,32,64],       // "detail" choices: the tile's repeat length N in lattice units
+  cellArea:1,             // area of one cell in lattice units
+  // the base cells of a tile, in storage order (S.s[k], S.h[k] belong to cell k): one cell from each
+  // set of matching cells. Gr is the group (W, H, ops). Here: the N x N square, whatever the group.
+  base(N,Gr){const out=[];for(let k=0;k<N*N;k++)out.push([k%N,k/N|0]);return out;},
   centre:(x,y)=>[x+0.5,y+0.5],
   cellAt:(px,py)=>[Math.floor(px),Math.floor(py)],
   // the owner of the cell under a point (same as owner(...cellAt(px,py)), without the extra list)
@@ -304,14 +309,124 @@ const SQUARE={
   }
 };
 let GRID=SQUARE;
+// The triangle grid. The lattice is sheared to 60 degrees and each unit rhombus is cut along its
+// short diagonal, from (1,0) to (0,1), into two equilateral triangles:
+//   type 0 ("lower"): corners (ux,uy), (ux+1,uy), (ux,uy+1)        centre (ux+1/3, uy+1/3)
+//   type 1 ("upper"): corners (ux+1,uy), (ux+1,uy+1), (ux,uy+1)    centre (ux+2/3, uy+2/3)
+// Cell [x,y] is the triangle of type x&1 in unit (x>>1, y). Six triangles meet at every vertex.
+// Third turns: R maps the lattice direction (1,0) to (-1,1) and (0,1) to (-1,0), a 120-degree turn
+// about the origin when the lattice is drawn at 60 degrees. With a repeat length divisible by 3,
+// every turning point is a vertex, so no triangle is turned onto itself.
+const R3=[-1,1,-1,0,0,0],R3b=[0,-1,1,-1,0,0];
+const TRI_STEPS=[[[1,0],[-1,0],[1,-1]],[[-1,0],[1,0],[-1,1]]];
+const triBase=new Map();
+const TRIANGLE={
+  name:'triangle',
+  groups:{p3:T=>({W:T,H:T,ops:[I,R3,R3b]})},
+  freeAngle:{},
+  angle:60,
+  sizes:[18,36,72],
+  cellArea:0.5,
+  // One triangle from each matching set: those nearest a point near the middle of the screen, so the
+  // starting tile is a compact six-sided patch. Worked out once per size and group.
+  base(N,Gr){
+    const memo=N+':'+Gr.ops.length+':'+Gr.W+':'+Gr.H;
+    if(triBase.has(memo))return triBase.get(memo);
+    const W=Gr.W,H=Gr.H,want=2*W*H/Gr.ops.length,c=[N/2+0.0123,N/2+0.0371],cand=[];
+    for(let uy=-N;uy<2*N;uy++)for(let x=-2*N;x<4*N;x++){
+      const [px,py]=TRIANGLE.centre(x,uy),dx=px-c[0],dy=py-c[1];cand.push([dx*dx+dy*dy+dx*dy,x,uy]);
+    }
+    cand.sort((a,b)=>a[0]-b[0]||a[2]-b[2]||a[1]-b[1]);
+    const taken=new Set(),out=[];
+    for(const [,x,y] of cand){
+      let key=Infinity;
+      for(const op of Gr.ops){
+        const [px,py]=ap(op,...TRIANGLE.centre(x,y)),m=Math.floor(px/W),n=Math.floor(py/H),q=TRIANGLE.cellAt(px-m*W,py-n*H);
+        key=Math.min(key,TRIANGLE.wrap(q[0],q[1],W,H)[2]);
+      }
+      if(taken.has(key))continue;
+      taken.add(key);out.push([x,y]);if(out.length===want)break;
+    }
+    out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+    triBase.set(memo,out);return out;
+  },
+  centre(x,y){const t=x&1,f=t?2/3:1/3;return [(x-t)/2+f,y+f];},
+  cellAt(px,py){const ux=Math.floor(px),uy=Math.floor(py);return [2*ux+(px-ux+py-uy>=1?1:0),uy];},
+  key(px,py){const ux=Math.floor(px),uy=Math.floor(py);return (2*ux+(px-ux+py-uy>=1?1:0))+','+uy;},
+  id(px,py){const ux=Math.floor(px),uy=Math.floor(py);return (2*ux+(px-ux+py-uy>=1?1:0))*65536+uy;},
+  ownerAt(px,py){const ux=Math.floor(px),uy=Math.floor(py);return owner(2*ux+(px-ux+py-uy>=1?1:0),uy);},
+  inUnit:(ux,uy)=>[[2*ux,uy],[2*ux+1,uy]],
+  slots:(W,H)=>2*W*H,
+  wrap(x,y,W,H){const t=x&1,ux=(x-t)/2,m=Math.floor(ux/W),n=Math.floor(y/H);return [m,n,((y-n*H)*W+(ux-m*W))*2+t];},
+  lookupFor(W,H,table){
+    return (x,y)=>{const t=x&1,ux=(x-t)/2,m=Math.floor(ux/W),n=Math.floor(y/H),e=table[((y-n*H)*W+(ux-m*W))*2+t];
+      return {k:e.k,g:comp([1,0,0,1,m*W,n*H],e.g)};};
+  },
+  steps:x=>TRI_STEPS[x&1],
+  types:[0,1],type:x=>x&1,
+  near(M,R,reach,type){
+    const out=[],f0=type?2/3:1/3;
+    for(let uy=-reach;uy<=reach;uy++)for(let ux=-reach;ux<=reach;ux++)for(let t=0;t<2;t++){
+      const f=(t?2/3:1/3)-f0,d=dist(M,ux+f,uy+f);if(d<=R)out.push([2*ux+t-type,uy,d]);
+    }
+    return out;
+  },
+  // edges in the same turning direction as the square grid's, so outline areas come out positive
+  boundary(x,y,mine,add){
+    const t=x&1,ux=(x-t)/2;
+    if(!t){
+      if(!mine(x+1,y-1))add([ux,y],[ux+1,y]);
+      if(!mine(x+1,y))add([ux+1,y],[ux,y+1]);
+      if(!mine(x-1,y))add([ux,y+1],[ux,y]);
+    }else{
+      if(!mine(x+1,y))add([ux+1,y],[ux+1,y+1]);
+      if(!mine(x-1,y+1))add([ux+1,y+1],[ux,y+1]);
+      if(!mine(x-1,y))add([ux,y+1],[ux+1,y]);
+    }
+  },
+  around:(vx,vy)=>[[2*vx,vy],[2*vx-1,vy],[2*vx-2,vy],[2*vx-1,vy-1],[2*vx,vy-1],[2*vx+1,vy-1]],
+  corners(x,y){const t=x&1,ux=(x-t)/2;return t?[[ux+1,y],[ux+1,y+1],[ux,y+1]]:[[ux,y],[ux+1,y],[ux,y+1]];},
+  vertexSteps:[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]],
+  clamp(x,y,px,py){
+    const t=x&1,ux=(x-t)/2;let p=px-ux,q=py-y;
+    if(t){p=1-p;q=1-q;}
+    p=Math.max(0,p);q=Math.max(0,q);const s=p+q;if(s>1){p/=s;q/=s;}
+    // a little towards the centre, so the point is strictly inside
+    p=1/3+(p-1/3)*0.998;q=1/3+(q-1/3)*0.998;
+    if(t){p=1-p;q=1-q;}
+    return [ux+p,y+q];
+  },
+  // like the square version, but only pixels whose centres fall in this half of the unit, blended
+  // between the three corners
+  raster(x,y,k,off,vals,emit){
+    const t=x&1,ux=(x-t)/2,[A,B,C]=vals;
+    for(let Y=Math.max(0,Math.ceil((y+off)*k-0.5));Y<Math.min(L,(y+1+off)*k-0.5);Y++)
+      for(let X=Math.max(0,Math.ceil((ux+off)*k-0.5));X<Math.min(L,(ux+1+off)*k-0.5);X++){
+        const u=(X+0.5)/k-off,v=(Y+0.5)/k-off,p=u-ux,q=v-y;
+        if(t?p+q<1:p+q>=1)continue;
+        const a=t?1-q:1-p-q,b=t?p+q-1:p,c=t?1-p:q;
+        emit(X,Y,u,v,A[0]*a+B[0]*b+C[0]*c,A[1]*a+B[1]*b+C[1]*c);
+      }
+  },
+  basis:SQUARE.basis
+};
+const GRIDS=[SQUARE,TRIANGLE];
+// which grid a symmetry group belongs to (group names are unique across grids)
+const gridOf=sym=>GRIDS.find(g=>Object.hasOwn(g.groups,sym));
+const isFree=sym=>{const g=gridOf(sym);return !!g&&!!g.freeAngle[sym];};
+// the repeat length on sym's grid at the same detail level as length N on the current grid
+const sizeFor=(sym,N)=>{const g=gridOf(sym),i=GRID.sizes.indexOf(N);return g.sizes[i<0?1:i];};
 // ---------- tile state ----------
 // Every set of matching cells has one base cell in the N x N tile. For base cell k we store
 // which species and which copy owns it, so gaps and overlaps are impossible by construction.
 // G.cells[k] / G.centres[k]: base cell k and its centre; G.K: how many base cells there are.
 let S, G, table, lookup;
 function setup(N,sym){
-  G=GRID.groups[sym](N);G.N=N;G.sym=sym;
-  G.cells=GRID.base(N);G.K=G.cells.length;G.centres=G.cells.map(c=>GRID.centre(c[0],c[1]));
+  GRID=gridOf(sym);G=GRID.groups[sym](N);G.N=N;G.sym=sym;
+  // the detail menu offers this grid's sizes
+  const menu=$('detail');
+  if(menu.dataset.grid!==GRID.name){menu.dataset.grid=GRID.name;menu.replaceChildren(...GRID.sizes.map(n=>new Option(n,n)));}
+  G.cells=GRID.base(N,G);G.K=G.cells.length;G.centres=G.cells.map(c=>GRID.centre(c[0],c[1]));
   table=new Array(GRID.slots(G.W,G.H));
   for(let k=0;k<G.K;k++)for(const op of G.ops){
     const [px,py]=ap(op,...G.centres[k]),m=Math.floor(px/G.W),n=Math.floor(py/G.H),c=GRID.cellAt(px-m*G.W,py-n*G.H);
@@ -320,7 +435,7 @@ function setup(N,sym){
   lookup=GRID.lookupFor(G.W,G.H,table);
 }
 function fresh(N,sym,count){
-  setup(N,sym);
+  setup(N,sym);$('detail').value=N;
   S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null]};
 }
 const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice()});
@@ -330,6 +445,9 @@ function owner(x,y){const {k,g}=lookup(x,y);return {s:S.s[k],t:comp(g,S.h[k])};}
 // the owner of the cell under a point in lattice coordinates
 const ownerAt=(px,py)=>GRID.ownerAt(px,py);
 const is=(o,t)=>o.s===t.s&&same(o.t,t.t);
+// one number per tile copy (species s, map t), faster than text keys. Every group's maps have turning
+// parts made of -1, 0 and 1 and whole-number shifts well under a million, so no two copies share a number.
+const tileKey=(s,t)=>s+2*((t[0]+1)+3*((t[1]+1)+3*((t[2]+1)+3*(t[3]+1))))+162*((t[4]+1048576)+2097152*(t[5]+1048576));
 // give cell (x,y), and every matching cell, to tile "target" as seen from here
 function assign(x,y,target){const {k,g}=lookup(x,y);S.s[k]=target.s;S.h[k]=comp(inv(g),target.t);}
 // the cells of the central copy of species s
@@ -378,7 +496,7 @@ function redo(){if(drag||!future.length)return;stopReplay();past.push(copy(S));l
 
 // ---------- geometry ----------
 const val=id=>+$(id).value;
-const angle=()=>(GRID.freeAngle[S.sym]?val('angle'):90)*Math.PI/180;
+const angle=()=>(GRID.freeAngle[S.sym]?val('angle'):GRID.angle)*Math.PI/180;
 // linear map from lattice units to a space where one cell edge has length 1
 const basis=rotDeg=>GRID.basis(angle(),rotDeg);
 function screen(){
@@ -738,7 +856,9 @@ function anatomy(s){
   }
   for(const c of corners.values())c.edge=!GRID.around(c.x,c.y).every(p=>set.has(p+''));
   const cs=px.map(p=>GRID.centre(...p)),mean=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/px.length);
-  return {px,set,corners,mean};
+  // the same cells as numbers, for fast "is this point in the tile" tests
+  const ids=new Set(cs.map(c=>GRID.id(c[0],c[1])));
+  return {px,set,ids,corners,mean};
 }
 // Stretch each tile's art from its old outline onto its new one: edge points are matched to the
 // nearest point of the old edge, and the movement is blended smoothly across the inside.
@@ -769,7 +889,7 @@ function morphPaint(before){
       GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(([x,y])=>{const c=n.corners.get(x+','+y);return [c.u,c.v];}),(X,Y,u,v,du,dv)=>{
         let wx=u-du,wy=v-dv;
         // if that lands outside the old tile, pull towards its centre
-        for(let tries=0;tries<10&&!o.set.has(GRID.key(wx,wy));tries++){wx+=(o.mean[0]-wx)*0.1;wy+=(o.mean[1]-wy)*0.1;}
+        for(let tries=0;tries<10&&!o.ids.has(GRID.id(wx,wy));tries++){wx+=(o.mean[0]-wx)*0.1;wy+=(o.mean[1]-wy)*0.1;}
         const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
         a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
       });
@@ -851,8 +971,8 @@ function soften(){
   const m=basis(0),near=GRID.types.map(t=>GRID.near(m,2.5,4,t).map(([x,y,d])=>[x,y,Math.exp(-d*d/4)]));
   const before=copy(S),h=S.h.slice(),sp=S.s.slice();
   for(let k=0;k<G.K;k++){
-    const [x,y]=G.cells[k],votes=new Map(),mine=S.s[k]+':'+S.h[k];
-    for(const [dx,dy,w] of near[GRID.type(x,y)]){const o=owner(x+dx,y+dy),key=o.s+':'+o.t,v=votes.get(key)||{o,w:0};v.w+=w;votes.set(key,v);}
+    const [x,y]=G.cells[k],votes=new Map(),mine=tileKey(S.s[k],S.h[k]);
+    for(const [dx,dy,w] of near[GRID.type(x,y)]){const o=owner(x+dx,y+dy),key=tileKey(o.s,o.t),v=votes.get(key)||{o,w:0};v.w+=w;votes.set(key,v);}
     let best=votes.get(mine),top=best?best.w+1e-9:0;
     for(const v of votes.values())if(v.w>top){best=v;top=v.w;}
     h[k]=best.o.t;sp[k]=best.o.s;
@@ -1014,7 +1134,7 @@ function fitMask(mask){
   let result=0;
   commit(()=>{
     // try several placements (and corner angles, where allowed) and keep the closest
-    const N=S.N,angles=GRID.freeAngle[S.sym]?[val('angle'),90,75,60,45]:[90];
+    const N=S.N,angles=GRID.freeAngle[S.sym]?[val('angle'),90,75,60,45]:[GRID.angle];
     const limit=two?Math.round(G.K*(which?1-shareA():shareA())):G.K;
     let best=null;
     for(const deg of angles){
@@ -1211,14 +1331,16 @@ const project=()=>({app:'monotile',v:2,N:S.N,sym:S.sym,count:S.count,theme:$('th
   view:Object.fromEntries(['angle','rot','zoom','smooth'].map(id=>[id,val(id)]))});
 function openProject(p){
   const num=v=>Number.isFinite(v)&&Math.abs(v)<1e5;
-  if(!p||p.app!=='monotile'||![16,32,64].includes(p.N))throw new Error('bad');
-  const n=p.N*p.N;let t;
+  // files without a grid-specific group are square-grid files (all files from before the triangle grid)
+  const grid=p&&p.v?gridOf(p.sym):SQUARE;
+  if(!p||p.app!=='monotile'||!grid||!grid.sizes.includes(p.N))throw new Error('bad');
+  const n=p.v?grid.base(p.N,grid.groups[p.sym](p.N)).length:p.N*p.N;let t;
   if(!p.v){// files from the first version
     if(p.tm.length!==n||p.tn.length!==n||![...p.tm,...p.tn].every(num))throw new Error('bad');
     t={N:p.N,sym:'p1',count:1,s:Array(n).fill(0),h:p.tm.map((m,k)=>[1,0,0,1,m*p.N,p.tn[k]*p.N]),paint:[null,null]};
     p.view={angle:p.angle,rot:p.rot};
   }else{
-    if(!(p.sym in GRID.groups)||![1,2].includes(p.count)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
+    if(![1,2].includes(p.count)||p.count===2&&grid!==SQUARE||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
     const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[]));
     t={N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint};
   }
@@ -1241,7 +1363,7 @@ for(const el of document.querySelectorAll('[data-slider]')){
   n.onchange=()=>{if(!Number.isNaN(n.valueAsNumber))r.value=n.valueAsNumber;n.value=r.value;after();};
 }
 function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth')cache=null;redraw();}
-function syncAngle(){const locked=!GRID.freeAngle[$('sym').value];$('angle').disabled=$('angleN').disabled=locked;}
+function syncAngle(){const locked=!isFree($('sym').value);$('angle').disabled=$('angleN').disabled=locked;}
 for(const page of document.querySelectorAll('.page')){
   const b=document.createElement('button');b.textContent=page.dataset.name;b.setAttribute('role','tab');
   b.onclick=()=>{tab=page.dataset.name;lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);
@@ -1366,7 +1488,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();setSlider('zoom',val('zoom')*
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{setSlider('rot',0);setSlider('zoom',32);};
 $('reset').onclick=()=>{endPuzzle();{const before=copy(S);fresh(S.N,S.sym,S.count);remember(before);refresh();}};
-$('sym').onchange=()=>{endPuzzle();const v=$('sym').value,before=copy(S);fresh(S.N,v,S.count);if(!GRID.freeAngle[v])setSlider('angle',90);syncAngle();remember(before);refresh();};
+$('sym').onchange=()=>{endPuzzle();const v=$('sym').value,before=copy(S);fresh(sizeFor(v,S.N),v,S.count);if(!isFree(v))setSlider('angle',GRID.angle);syncAngle();remember(before);refresh();};
 $('detail').onchange=()=>{endPuzzle();const before=copy(S);{
   const old=copy(S),N=+$('detail').value,r=N/old.N;
   fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres;
@@ -1414,8 +1536,10 @@ const pickOne=a=>a[Math.random()*a.length|0];
 $('surprise').onclick=()=>{
   stopReplay();endPuzzle();
   const before=copy(S);{
-    const sym=pickOne(Object.keys(GRID.groups));$('sym').value=sym;fresh(+$('detail').value,sym,before.count);
-    if(!GRID.freeAngle[sym])setSlider('angle',90);else setSlider('angle',pickOne([60,75,90]));syncAngle();
+    // any grid in one-tile mode; two tiles are square-grid only for now
+    const sym=pickOne(GRIDS.filter(g=>before.count===1||g===SQUARE).flatMap(g=>Object.keys(g.groups)));
+    $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,before.count);
+    if(!isFree(sym))setSlider('angle',GRID.angle);else setSlider('angle',pickOne([60,75,90]));syncAngle();
     for(let i=0;i<4;i++){const was=copy(S);if(!mutate(5))load(was);}
   }
   remember(before);
@@ -1464,6 +1588,8 @@ const kept={};
 function showMode(){
   document.body.className=S.count===2?'two-mode':'one';
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',!document.body.dataset.aper&&+b.dataset.mode===S.count));
+  // the triangle grid has one tile only, for now
+  for(const o of $('sym').options)o.disabled=S.count===2&&gridOf(o.value)!==SQUARE;
 }
 function setMode(count){
   if(count===S.count)return;
@@ -1472,7 +1598,7 @@ function setMode(count){
   const before=copy(S);let saved=kept[count];
   if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}
   try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;}
-  catch(e){fresh(before.N,before.sym,count);$('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}
+  catch(e){const sym=count===2&&gridOf(before.sym)!==SQUARE?'p1':before.sym;fresh(sizeFor(sym,before.N),sym,count);$('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}
   remember(before);say(count===2?'Two tiles: A and B fit together. Your one-tile design is kept.':'One tile. Your two-tile design is kept.');
   showMode();refresh();
 }
@@ -1490,7 +1616,7 @@ const TIPS={
   family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
   balance:'How much of the shared area tile A gets. Resizes an unedited starting pair; also used by roundest and silhouettes',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',
   angle:'Corner angle of the starting grid: 90 gives squares, 60 gives rhombuses',
-  detail:'Pixels along each side of the starting square. Higher is finer but slower',
+  detail:'Pixels along each side of the repeat (triangles, on the triangle grid). Higher is finer but slower',
   round:'Replace your shape with the roundest tile for these settings',
   pen:'Size of the pencil, eraser and spray, and thickness of shape outlines',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',wallSize:'Size of the wallpaper picture',wall:'Save the pattern as a wallpaper-sized picture',colouring:'Save a black and white outline page to print and colour in',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',

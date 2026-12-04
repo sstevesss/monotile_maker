@@ -77,7 +77,7 @@ function fitMask(mask){
   let result=0;
   commit(()=>{
     // try several placements (and corner angles, where allowed) and keep the closest
-    const N=S.N,angles=GRID.freeAngle[S.sym]?[val('angle'),90,75,60,45]:[90];
+    const N=S.N,angles=GRID.freeAngle[S.sym]?[val('angle'),90,75,60,45]:[GRID.angle];
     const limit=two?Math.round(G.K*(which?1-shareA():shareA())):G.K;
     let best=null;
     for(const deg of angles){

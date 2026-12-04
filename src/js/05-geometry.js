@@ -1,6 +1,6 @@
 // ---------- geometry ----------
 const val=id=>+$(id).value;
-const angle=()=>(GRID.freeAngle[S.sym]?val('angle'):90)*Math.PI/180;
+const angle=()=>(GRID.freeAngle[S.sym]?val('angle'):GRID.angle)*Math.PI/180;
 // linear map from lattice units to a space where one cell edge has length 1
 const basis=rotDeg=>GRID.basis(angle(),rotDeg);
 function screen(){

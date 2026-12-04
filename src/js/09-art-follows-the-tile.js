@@ -17,7 +17,9 @@ function anatomy(s){
   }
   for(const c of corners.values())c.edge=!GRID.around(c.x,c.y).every(p=>set.has(p+''));
   const cs=px.map(p=>GRID.centre(...p)),mean=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/px.length);
-  return {px,set,corners,mean};
+  // the same cells as numbers, for fast "is this point in the tile" tests
+  const ids=new Set(cs.map(c=>GRID.id(c[0],c[1])));
+  return {px,set,ids,corners,mean};
 }
 // Stretch each tile's art from its old outline onto its new one: edge points are matched to the
 // nearest point of the old edge, and the movement is blended smoothly across the inside.
@@ -48,7 +50,7 @@ function morphPaint(before){
       GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(([x,y])=>{const c=n.corners.get(x+','+y);return [c.u,c.v];}),(X,Y,u,v,du,dv)=>{
         let wx=u-du,wy=v-dv;
         // if that lands outside the old tile, pull towards its centre
-        for(let tries=0;tries<10&&!o.set.has(GRID.key(wx,wy));tries++){wx+=(o.mean[0]-wx)*0.1;wy+=(o.mean[1]-wy)*0.1;}
+        for(let tries=0;tries<10&&!o.ids.has(GRID.id(wx,wy));tries++){wx+=(o.mean[0]-wx)*0.1;wy+=(o.mean[1]-wy)*0.1;}
         const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
         a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
       });

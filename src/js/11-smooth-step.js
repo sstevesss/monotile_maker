@@ -5,8 +5,8 @@ function soften(){
   const m=basis(0),near=GRID.types.map(t=>GRID.near(m,2.5,4,t).map(([x,y,d])=>[x,y,Math.exp(-d*d/4)]));
   const before=copy(S),h=S.h.slice(),sp=S.s.slice();
   for(let k=0;k<G.K;k++){
-    const [x,y]=G.cells[k],votes=new Map(),mine=S.s[k]+':'+S.h[k];
-    for(const [dx,dy,w] of near[GRID.type(x,y)]){const o=owner(x+dx,y+dy),key=o.s+':'+o.t,v=votes.get(key)||{o,w:0};v.w+=w;votes.set(key,v);}
+    const [x,y]=G.cells[k],votes=new Map(),mine=tileKey(S.s[k],S.h[k]);
+    for(const [dx,dy,w] of near[GRID.type(x,y)]){const o=owner(x+dx,y+dy),key=tileKey(o.s,o.t),v=votes.get(key)||{o,w:0};v.w+=w;votes.set(key,v);}
     let best=votes.get(mine),top=best?best.w+1e-9:0;
     for(const v of votes.values())if(v.w>top){best=v;top=v.w;}
     h[k]=best.o.t;sp[k]=best.o.s;

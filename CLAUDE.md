@@ -29,8 +29,12 @@ with GitHub Pages from `main`.
   drawn shape, outlines (smoothed, straight edges), tile colours, changing detail, two-tile families and
   painted art after a push and a smoothing step. Same rule: re-record (`check.py --record-more`) only after a
   deliberate change to one of those.
-- A grid check confirms the grid's pieces agree (see "The grid" below). A new grid must pass it too.
-- `bench.py` swings by about 10% between runs. To judge a refactor, time the old and new `index.html`
+- A grid check confirms each grid's pieces agree (see "The grid" below); it loops over `GRIDS`, so a new grid
+  is checked automatically. The triangle grid also has real-mouse gap-free checks at every detail level,
+  save/open, reload and the two-tile fallback. Its results are not fingerprinted yet. Mutations, puzzle,
+  replay and Surprise me on p3 were only tried by hand.
+- Known, older than the triangle grid: a new puzzle can report "Solved! 100% in 0 pushes" straight away.
+- `bench.py` includes `36 p3` and `72 p3` rows for the triangle grid. It swings by about 10% between runs. To judge a refactor, time the old and new `index.html`
   side by side in one browser, alternating, and compare medians (an old-vs-old run shows the noise).
 - The checks do not cover painting tools themselves (pencil, fill, stamps), the picker, puzzle/breed/replay,
   touch screens or how 3D files behave in a slicer. Add a check before refactoring an area that has none.
@@ -40,22 +44,30 @@ Sections are marked `// ---------- name ----------`; each starts its own file in
 holds `$`, `cv`, `ctx`, `mod`). The aperiodic module (`27-aperiodic-mode.js`) is one closure and stays one file.
 
 **One tile / Two tiles editor** (canvas `#c`)
-- A tile is made of base cells (N x N square pixels today, N = 16, 32 or 64). Base cell k stores its species
+- A tile is made of base cells (square pixels or triangles). Base cell k stores its species
   `S.s[k]` and an integer affine copy `S.h[k]`, so gaps and overlaps are impossible by construction. Keep that.
   `setup()` fills `G.cells`, `G.centres`, `G.K` (cell count) and the `lookup` table for the chosen group.
 - `GROUPS` holds the symmetry groups p1, p2, p4, pg, pgg, acting on lattice coordinates; a shear angle
   makes rhombuses.
 
-**The grid** (`src/js/02-grid.js`; `GRID` is the current grid, `SQUARE` the only one so far)
+**The grids** (`src/js/02-grid-square.js`, `02-grid-triangle.js`; `GRIDS` lists them, `GRID` is the current one)
 Everything that depends on cell shape goes through `GRID`. A cell is a pair of whole numbers; the grid says
 where its centre and corners are in lattice coordinates, and symmetry maps move centres onto centres.
-A new grid (triangles next) must provide: `groups`, `freeAngle`, `base(N)`, `centre`, `cellAt`, `key`, `id`,
+`setup(N,sym)` picks the grid from the group name (`gridOf`; names are unique across grids). A grid provides:
+`name`, `groups`, `freeAngle`, `angle`, `sizes`, `cellArea`, `base(N,G)`, `centre`, `cellAt`, `key`, `id`,
 `ownerAt`, `inUnit`, `slots`, `wrap`, `lookupFor`, `steps`, `types`/`type`, `near`, `boundary`, `around`,
-`corners`, `vertexSteps`, `clamp`, `raster` and `basis`. Each has a comment in the file. Still square-only:
-saved project files (`16-project-files.js` checks N x N), the sizes offered in "Detail", `1.5*S.N` as the
-paint layer's margin, and the two-tile families (written in square lattice terms). Cell corners must be
-whole-number lattice points. The STL export rasterises the outline, so it is expected to work for any grid,
-but that is untested.
+`corners`, `vertexSteps`, `clamp`, `raster` and `basis`. Each has a comment in the square file.
+- Triangle grid: lattice at 60 degrees, each unit rhombus cut into two triangles; cell [x,y] is type x&1 in
+  unit (x>>1, y). Only `p3` (third turns, repeat length 18/36/72, a multiple of 3 so turning points are
+  vertices). Its base cells are the triangles nearest a point (one per matching set), cached per size; the
+  plain starting tile comes out as a rhombus ("stacked cubes").
+- Triangle grid is one-tile only for now: `p3` is disabled in two-tile mode and switching to two tiles falls
+  back to square `p1`. Saved files store `sym`, which names the grid; old files have square groups.
+- Cell corners must be whole-number lattice points (paint keys them as `v*10000+u`). `1.5*S.N` is the paint
+  layer's margin on every grid. The two-tile families are written in square lattice terms. STL export
+  rasterises the outline and produced a file for p3, but no slicer has seen it.
+- `tileKey(s,t)` gives each tile copy one number (used by smoothing votes); it assumes turning parts made of
+  -1/0/1, true for every group so far. Mirror groups on triangles keep that; check before adding others.
 - Speed: hot loops ask the grid once (`lookupFor` builds a specialised `lookup` per setup) and avoid spread
   calls and throwaway arrays per cell or per layer pixel.
 - Paint: one `Uint8Array` of 768 x 768 palette indices per species, copy-on-write, `a.stamp` marks changes.
@@ -96,7 +108,9 @@ Commit after each step; stop and report after steps 1 and 2.
    `index.html`. No behaviour change (the first build was byte-identical). Rollback tag: `before-hex`.
 2. DONE: Put the square grid behind a grid interface (cell indexing, neighbours, symmetry operations, cell
    geometry, outline tracing, sampling for warps). All 60 push and 149 other fingerprints still match.
-3. Add the triangle/hex grid with one tile, 3-fold rotation and push. Let the owner try it before going on.
+3. DONE (awaiting owner's try): triangle grid with one tile, 3-fold rotation (`p3`) and push. Painting,
+   smoothing, fit and exports already run on it through the grid interface; they are not fingerprinted.
+   Painted smoothing at 72 costs about 46 ms per click (squares at 64: about 9 ms), mostly in morphPaint.
 4. Then painting, smoothing, 6-fold and mirror groups, two tiles, exports.
 
 For each new symmetry group, prove with a test that tiles are gap-free and symmetric copies agree.

@@ -13,8 +13,12 @@ const SQUARE={
   name:'square',
   groups:GROUPS,          // symmetry groups this grid supports
   freeAngle:FREE_ANGLE,   // groups whose corner angle the user may change
-  // the base cells of an N x N tile, in storage order (S.s[k], S.h[k] belong to cell k)
-  base(N){const out=[];for(let k=0;k<N*N;k++)out.push([k%N,k/N|0]);return out;},
+  angle:90,               // corner angle in degrees when it is not free
+  sizes:[16,32,64],       // "detail" choices: the tile's repeat length N in lattice units
+  cellArea:1,             // area of one cell in lattice units
+  // the base cells of a tile, in storage order (S.s[k], S.h[k] belong to cell k): one cell from each
+  // set of matching cells. Gr is the group (W, H, ops). Here: the N x N square, whatever the group.
+  base(N,Gr){const out=[];for(let k=0;k<N*N;k++)out.push([k%N,k/N|0]);return out;},
   centre:(x,y)=>[x+0.5,y+0.5],
   cellAt:(px,py)=>[Math.floor(px),Math.floor(py)],
   // the owner of the cell under a point (same as owner(...cellAt(px,py)), without the extra list)

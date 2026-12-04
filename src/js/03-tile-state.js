@@ -4,8 +4,11 @@
 // G.cells[k] / G.centres[k]: base cell k and its centre; G.K: how many base cells there are.
 let S, G, table, lookup;
 function setup(N,sym){
-  G=GRID.groups[sym](N);G.N=N;G.sym=sym;
-  G.cells=GRID.base(N);G.K=G.cells.length;G.centres=G.cells.map(c=>GRID.centre(c[0],c[1]));
+  GRID=gridOf(sym);G=GRID.groups[sym](N);G.N=N;G.sym=sym;
+  // the detail menu offers this grid's sizes
+  const menu=$('detail');
+  if(menu.dataset.grid!==GRID.name){menu.dataset.grid=GRID.name;menu.replaceChildren(...GRID.sizes.map(n=>new Option(n,n)));}
+  G.cells=GRID.base(N,G);G.K=G.cells.length;G.centres=G.cells.map(c=>GRID.centre(c[0],c[1]));
   table=new Array(GRID.slots(G.W,G.H));
   for(let k=0;k<G.K;k++)for(const op of G.ops){
     const [px,py]=ap(op,...G.centres[k]),m=Math.floor(px/G.W),n=Math.floor(py/G.H),c=GRID.cellAt(px-m*G.W,py-n*G.H);
@@ -14,7 +17,7 @@ function setup(N,sym){
   lookup=GRID.lookupFor(G.W,G.H,table);
 }
 function fresh(N,sym,count){
-  setup(N,sym);
+  setup(N,sym);$('detail').value=N;
   S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null]};
 }
 const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice()});
@@ -24,6 +27,9 @@ function owner(x,y){const {k,g}=lookup(x,y);return {s:S.s[k],t:comp(g,S.h[k])};}
 // the owner of the cell under a point in lattice coordinates
 const ownerAt=(px,py)=>GRID.ownerAt(px,py);
 const is=(o,t)=>o.s===t.s&&same(o.t,t.t);
+// one number per tile copy (species s, map t), faster than text keys. Every group's maps have turning
+// parts made of -1, 0 and 1 and whole-number shifts well under a million, so no two copies share a number.
+const tileKey=(s,t)=>s+2*((t[0]+1)+3*((t[1]+1)+3*((t[2]+1)+3*(t[3]+1))))+162*((t[4]+1048576)+2097152*(t[5]+1048576));
 // give cell (x,y), and every matching cell, to tile "target" as seen from here
 function assign(x,y,target){const {k,g}=lookup(x,y);S.s[k]=target.s;S.h[k]=comp(inv(g),target.t);}
 // the cells of the central copy of species s

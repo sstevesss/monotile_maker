@@ -11,9 +11,9 @@ HOOK = ("get S(){return S},set cache(v){cache=v},push,pushPaint,soften,roundest,
 # every pixel must belong to exactly one tile, and symmetric copies must agree
 INVARIANTS = """()=>{let bad=0;for(let i=0;i<400;i++){const x=(Math.random()*200|0)-100,y=(Math.random()*200|0)-100,
   op=G.ops[Math.random()*G.ops.length|0],e=comp([1,0,0,1,G.W*((Math.random()*5|0)-2),G.H*((Math.random()*5|0)-2)],op),
-  q=ap(e,x+.5,y+.5),a=owner(x,y),c=owner(q[0]-.5,q[1]-.5);if(a.s!==c.s||!same(comp(e,a.t),c.t))bad++;}
+  q=ap(e,...GRID.centre(x,y)),a=owner(x,y),c=owner(...GRID.cellAt(q[0],q[1]));if(a.s!==c.s||!same(comp(e,a.t),c.t))bad++;}
   let px=0,area=0;for(let s=0;s<S.count;s++){px+=tilePixels(s).length;for(const l of outline(s,0))l.pts.forEach((p,i)=>{const q=l.pts[(i+1)%l.pts.length];area+=(p[0]*q[1]-q[0]*p[1])/2})}
-  return [bad,px===S.N*S.N,Math.round(area)===S.N*S.N,whole()]}"""
+  return [bad,px===G.K,Math.abs(area-G.K*GRID.cellArea)<1e-6,whole()]}"""
 
 # 60 pushes over every symmetry and detail level; the results are fingerprinted
 PUSHES = """()=>{const T=__t,res=[];let seed=3;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -60,8 +60,8 @@ MORE = """()=>{const T=__t,out=[];let seed=7;const rnd=()=>(seed=(seed*16807)%21
 
 # the grid's own pieces must agree with each other; returns a list of problems (empty = fine)
 GRID_PARTS = """()=>{const bad=[],say=t=>{if(bad.length<5)bad.push(t);},eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];
- for(const N of [16,32])for(const sym of Object.keys(GRID.groups)){
-  setup(N,sym);const tag=N+' '+sym+': ';let area=0;
+ for(const grid of GRIDS)for(const N of grid.sizes.slice(0,2))for(const sym of Object.keys(grid.groups)){
+  setup(N,sym);const tag=grid.name+' '+N+' '+sym+': ';let area=0;
   if(table.some(e=>!e)||table.length!==GRID.slots(G.W,G.H))say(tag+'lookup table has holes');
   if(G.K*G.ops.length!==table.length)say(tag+'table size is not cells x symmetries');
   for(let k=0;k<G.K;k++){const [x,y]=G.cells[k],c=G.centres[k];
@@ -72,7 +72,8 @@ GRID_PARTS = """()=>{const bad=[],say=t=>{if(bad.length<5)bad.push(t);},eq=(a,b)
      if(!GRID.around(...a).some(p=>eq(p,G.cells[k])))say(tag+'a corner does not list its cell');});
    for(const v of GRID.corners(x,y))if(!GRID.around(...v).some(p=>eq(p,G.cells[k])))say(tag+'corners and around disagree');
   }
-  if(Math.abs(area-N*N)>1e-9)say(tag+'cell areas add up to '+area+', not '+N*N);
+  if(Math.abs(area-G.K*GRID.cellArea)>1e-9)say(tag+'cell areas add up to '+area+', not '+G.K*GRID.cellArea);
+  if(Math.abs(G.K*GRID.cellArea*G.ops.length-G.W*G.H)>1e-9)say(tag+'the tile is not the right size for its repeat');
   // the fast lookup agrees with wrap and the table
   for(let i=0;i<300;i++){const x=(Math.random()*6-2)*N|0,y=(Math.random()*6-2)*N|0,w=GRID.wrap(x,y,G.W,G.H),e=table[w[2]],l=lookup(x,y);
    if(l.k!==e.k||!same(l.g,comp([1,0,0,1,w[0]*G.W,w[1]*G.H],e.g)))say(tag+'lookupFor disagrees with wrap');
@@ -84,10 +85,14 @@ GRID_PARTS = """()=>{const bad=[],say=t=>{if(bad.length<5)bad.push(t);},eq=(a,b)
   // painting covers every layer pixel of the tile's area exactly once
   const k=768/(4*N),hits=new Uint8Array(768*768);let twice=0;
   for(const [x,y] of G.cells)GRID.raster(x,y,k,1.5*N,GRID.corners(x,y).map(()=>[0,0]),(X,Y)=>{if(hits[Y*768+X]++)twice++;});
-  if(twice||hits.reduce((t,v)=>t+v,0)!==Math.round(N*k)**2)say(tag+'raster misses or repeats layer pixels');
+  const total=hits.reduce((t,v)=>t+v,0),expect=G.K*GRID.cellArea*k*k;
+  if(twice||Math.abs(total-expect)>expect*0.01)say(tag+'raster misses or repeats layer pixels ('+total+' of '+expect+')');
+  // each cell is in its own neighbourhood, and "B is near A" goes with "A is near B" at the same distance
+  const near=GRID.types.map(t=>GRID.near(basis(0),2.5,4,t)),c0=G.cells.find(c=>GRID.type(...c)===0),c1=G.cells.find(c=>GRID.type(...c)===GRID.types.at(-1));
+  for(const c of [c0,c1])for(const [dx,dy,d] of near[GRID.type(...c)]){const o=[c[0]+dx,c[1]+dy];
+   if(!near[GRID.type(...o)].some(([a,b,e])=>a===-dx&&b===-dy&&Math.abs(e-d)<1e-9))say(tag+'near is not mutual');}
+  if(!GRID.types.every(t=>near[t].some(([x,y,d])=>x===0&&y===0&&d===0)))say(tag+'near misses the cell itself');
  }
- for(const t of GRID.types){const n=GRID.near(basis(0),2.5,4,t);
-  if(!n.some(([x,y])=>x===0&&y===0)||n.some(([x,y])=>!n.some(([a,b])=>a===-x&&b===-y)))say('near is not symmetric or misses the cell itself');}
  setup(S.N,S.sym);return bad;}"""
 
 # random points near the middle of an aperiodic patch must each lie in exactly one tile
@@ -161,7 +166,7 @@ with page_with_hooks(HOOK) as (page, errors):
               not wrong and len(prints) == len(want), wrong[:4] or f"{len(prints)} results, {len(want)} expected")
 
     problems = page.evaluate(GRID_PARTS)
-    check("square grid: cells, neighbours, corners and symmetries agree", not problems, problems)
+    check("square and triangle grids: cells, neighbours, corners and symmetries agree", not problems, problems)
 
     # ----- one-tile and two-tile editor: tiles stay gap-free through real mouse use
     page.evaluate("localStorage.clear()")
@@ -177,8 +182,8 @@ with page_with_hooks(HOOK) as (page, errors):
         page.mouse.move(x + random.randint(-70, 70), y + random.randint(-70, 70), steps=6)
         page.mouse.up()
 
-    for sym in ["p1", "p2", "p4", "pg", "pgg"]:
-        for mode in ["1", "2"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "p3"]:
+        for mode in ["1", "2"] if sym != "p3" else ["1"]:
             page.get_by_role("tab", name="Shape").click()
             page.click(f'[data-mode="{mode}"]')
             page.select_option("#sym", sym)
@@ -205,6 +210,40 @@ with page_with_hooks(HOOK) as (page, errors):
     page.reload()
     page.wait_for_timeout(500)
     check("one tile: survives a reload", page.evaluate(INVARIANTS) == [0, True, True, True])
+
+    # ----- triangle grid: third turns at every detail level, saving, reopening, reloading
+    page.get_by_role("tab", name="Shape").click()
+    page.select_option("#sym", "p3")
+    for size in ["18", "36", "72"]:
+        page.select_option("#detail", size)
+        for tool in "1112233":
+            page.keyboard.press(tool)
+            drag()
+        page.keyboard.press("1")
+        page.click("#soften")
+        result = page.evaluate(INVARIANTS)
+        check(f"triangle grid {size}: gap-free and copies agree after push/grow/carve/smooth", result == [0, True, True, True], result)
+    check("triangle grid: angle slider locked at 60", page.evaluate("[$('angle').disabled,+$('angle').value]") == [True, 60])
+    page.get_by_role("tab", name="Export").click()
+    files = downloads(page, ["#save", "#svg", "#stl"], "triangle grid")
+    if files:
+        files[0].save_as(TESTS / "_tmp_tri.json")
+        before = page.evaluate("JSON.stringify([S.sym,S.N,S.s,S.h])")
+        page.get_by_role("tab", name="Shape").click()
+        page.select_option("#sym", "p1")
+        page.set_input_files("#file", str(TESTS / "_tmp_tri.json"))
+        page.wait_for_timeout(300)
+        check("triangle grid: save then open gives the same tile", page.evaluate("JSON.stringify([S.sym,S.N,S.s,S.h])") == before)
+        (TESTS / "_tmp_tri.json").unlink()
+        page.wait_for_timeout(800)
+        page.reload()
+        page.wait_for_timeout(500)
+        check("triangle grid: survives a reload", page.evaluate("JSON.stringify([S.sym,S.N,S.s,S.h])") == before)
+    page.click('[data-mode="2"]')
+    check("triangle grid: two-tile mode falls back to the square grid",
+          page.evaluate("[S.count,GRID.name,$('sym').querySelector('[value=p3]').disabled]") == [2, "square", True])
+    page.click('[data-mode="1"]')
+    check("triangle grid: one-tile design kept", page.evaluate("S.sym") == "p3")
 
     # ----- aperiodic editor
     page.click("#amode")
