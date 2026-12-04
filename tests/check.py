@@ -128,6 +128,27 @@ PAINT_FILLS = """(sym)=>{let worst=0,seed=11;const rnd=()=>(seed=(seed*16807)%21
    worst=Math.max(worst,100*miss/tot);}}
  return Math.round(worst*100)/100;}"""
 
+# Triangle starting tiles have straight edges: count the real corners of each outline (p3 one tile is a
+# hexagon; the rest four-sided). Also gap-free, copies agree, every tile in one piece, and the tile starts near
+# the middle of the view (its middle within N/3 of (N/2,N/2), measured along the screen). Returns a list of problems.
+TRI_START = """()=>{const bad=[];let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(const sym of Object.keys(TRIANGLE.groups))for(const N of TRIANGLE.sizes)for(const count of [1,2]){
+  fresh(N,sym,count);const want=sym==='p3'&&count===1?6:4;
+  const px=[...Array(count).keys()].flatMap(s=>tilePixels(s).map(c=>GRID.centre(...c))),m=px.reduce((a,p)=>[a[0]+p[0]/px.length,a[1]+p[1]/px.length],[0,0]);
+  if(dist(basis(0),m[0]-N/2,m[1]-N/2)>N/3)bad.push(sym+' '+N+' x'+count+': starts off-centre at '+m.map(Math.round));
+  for(let s=0;s<count;s++)for(const l of outline(s,0)){const p=l.pts;let c=0;
+   for(let i=0;i<p.length;i++){const a=p[(i+p.length-1)%p.length],b=p[i],d=p[(i+1)%p.length];if(Math.abs((b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]))>1e-9)c++;}
+   if(c!==want)bad.push(sym+' '+N+' x'+count+': '+c+' corners, expected '+want);}
+  if(!whole())bad.push(sym+' '+N+' x'+count+': a tile is empty or in pieces');
+  for(let i=0;i<300;i++){const x=(rnd()*200|0)-100,y=(rnd()*200|0)-100,op=G.ops[rnd()*G.ops.length|0],
+   e=comp([1,0,0,1,G.W*((rnd()*5|0)-2),G.H*((rnd()*5|0)-2)],op),q=ap(e,...GRID.centre(x,y)),a=owner(x,y),c=owner(...GRID.cellAt(q[0],q[1]));
+   if(a.s!==c.s||!same(comp(e,a.t),c.t)){bad.push(sym+' '+N+' x'+count+': copies disagree');break;}}}
+ return bad;}"""
+
+# Saved triangle files store one entry per base cell, in base() order: that order must never change.
+TRI_BASE = """()=>{let h=0;for(const sym of Object.keys(TRIANGLE.groups))for(const N of TRIANGLE.sizes){const g=TRIANGLE.groups[sym](N);g.sym=sym;
+ for(const [x,y] of TRIANGLE.base(N,g))h=(h*31+x*7+y*131)|0;}return h;}"""
+
 failures = []
 
 
@@ -216,6 +237,10 @@ with page_with_hooks(HOOK) as (page, errors):
 
     problems = page.evaluate(GRID_PARTS)
     check("square and triangle grids: cells, neighbours, corners and symmetries agree", not problems, problems)
+    problems = page.evaluate(TRI_START)
+    check("triangle grid: starting tiles have straight edges, no gaps, and copies agree", not problems, problems[:4])
+    check("triangle grid: base cell order unchanged (old saved files keep opening)", page.evaluate(TRI_BASE) == -929959496)
+    page.evaluate("fresh(32,'p1',1);setup(S.N,S.sym)")
 
     # ----- grow/carve never swallows or splits a tile; paint fills the whole tile after pushes
     broke = {sym: page.evaluate(BRUSH_KEEPS, sym) for sym in ["p2", "p4", "p3", "p6", "p31m"]}
@@ -251,6 +276,11 @@ with page_with_hooks(HOOK) as (page, errors):
             result = page.evaluate(INVARIANTS)
             check(f"{sym}, {mode} tile(s): gap-free after push/grow/carve", result == [0, True, True, True], result)
 
+    page.click('[data-mode="1"]')
+    page.get_by_role("tab", name="Shape").click()
+    check("one tile: 'Size of tile A' is hidden", not page.is_visible("#balance"))
+    page.click('[data-mode="2"]')
+    check("two tiles: 'Size of tile A' is shown", page.is_visible("#balance"))
     page.click('[data-mode="1"]')
     page.get_by_role("tab", name="Export").click()
     files = downloads(page, ["#svg", "#png", "#pattern", "#stl", "#cutter", "#save"], "one tile")

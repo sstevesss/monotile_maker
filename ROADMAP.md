@@ -75,7 +75,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 ## Phases
 | # | Phase | Effort | Status |
 |---|-------|--------|--------|
-| 0 | Brief saved here; desktop and phone mockups (`mockups/layout.html`) | S | Done, awaiting approval |
+| 0 | Brief saved here; desktop and phone mockups (`mockups/layout.html`) | S | Done; layout approved |
 | 1 | Fixes: "Size of tile A" in One tile mode; straight-edged triangle starting tiles | S | |
 | 2a | One versioned save format (v3), old saves upgraded, sample old files tested | M | |
 | 2b | Tests for painting tools and touch; frame-time check | M | |

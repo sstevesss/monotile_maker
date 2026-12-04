@@ -3,7 +3,7 @@ let tool='push',tab='Shape',drag=null,hover=null,lassoOn=false,lasso=null,ink='#
 const pointers=new Map();
 for(const el of document.querySelectorAll('[data-slider]')){
   const [id,label,min,max,step,value]=el.dataset.slider.split('|');
-  el.className='sl';el.innerHTML=`<span>${label}</span><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label}"><input id="${id}N" type="number" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label} value">`;
+  el.classList.add('sl');el.innerHTML=`<span>${label}</span><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label}"><input id="${id}N" type="number" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label} value">`;
   const r=$(id),n=$(id+'N'),after=()=>{if(id==='smooth')cache=null;redraw();};
   r.oninput=()=>{n.value=r.value;after();};
   n.oninput=()=>{const v=n.valueAsNumber;if(v>=+r.min&&v<=+r.max){r.value=v;after();}};

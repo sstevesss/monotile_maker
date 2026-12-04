@@ -48,6 +48,19 @@ const TRIANGLE={
     out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
     triBase.set(memo,out);return out;
   },
+  // The starting tile: a shape with straight edges along grid lines whose copies fill the plane, in lattice
+  // coordinates (box: the units [u0,u1) x [v0,v1) it lies in). base() picks which cell of each matching set
+  // is stored; this only says where each set's cell sits in the first tile, so saved files are unaffected.
+  //   p3:   a regular hexagon of side W/3 centred at (W/3,0); turning points at its corners.
+  //   p6:   (0,0),(r,0),(r,r),(0,2r) with r=W/3: sixth-turn point at the origin, third-turn point at (r,r).
+  //   p31m: (0,0),(2r,0),(r,r),(0,r): a third of the triangle between three mirrors, turned about its middle.
+  start(Gr){
+    const r=Gr.W/3;
+    if(Gr.sym==='p3')return {box:[0,2*r,-r,r],inside:(u,v)=>Math.max(Math.abs(u-r),Math.abs(v),Math.abs(u-r+v))<r};
+    if(Gr.sym==='p6')return {box:[0,r,0,2*r],inside:(u,v)=>u<r&&u+v<2*r};
+    if(Gr.sym==='p31m')return {box:[0,2*r,0,r],inside:(u,v)=>v<r&&u+v<2*r};
+    return null;
+  },
   centre(x,y){const t=x&1,f=t?2/3:1/3;return [(x-t)/2+f,y+f];},
   cellAt(px,py){const ux=Math.floor(px),uy=Math.floor(py);return [2*ux+(px-ux+py-uy>=1?1:0),uy];},
   key(px,py){const ux=Math.floor(px),uy=Math.floor(py);return (2*ux+(px-ux+py-uy>=1?1:0))+','+uy;},

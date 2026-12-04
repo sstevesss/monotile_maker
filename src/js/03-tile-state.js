@@ -19,6 +19,24 @@ function setup(N,sym){
 function fresh(N,sym,count){
   setup(N,sym);$('detail').value=N;
   S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null]};
+  const shape=GRID.start&&GRID.start(G);if(shape)startTile(shape);
+}
+// Lay the first tile out as the grid's starting shape: every cell whose centre lies inside belongs to the
+// central copy. Of all its copies (turned, mirrored, moved by whole repeats), the one whose middle is nearest
+// the middle of the view is used. Two tiles split it along the grid line nearest its middle, so both halves
+// have straight edges. If the shape does not fit, the start is unchanged.
+function startTile({box:[u0,u1,v0,v1],inside}){
+  const pts=[];
+  for(let uy=v0;uy<v1;uy++)for(let ux=u0;ux<u1;ux++)for(const c of GRID.inUnit(ux,uy)){const p=GRID.centre(c[0],c[1]);if(inside(p[0],p[1]))pts.push(p);}
+  if(pts.length!==G.K)return;
+  const mid=pts.reduce((m,p)=>[m[0]+p[0]/G.K,m[1]+p[1]/G.K],[0,0]),want=S.N/2,b=basis(0);
+  let best=null,bestD=Infinity;
+  for(const op of G.ops){const c=ap(op,mid[0],mid[1]),m0=Math.round((want-c[0])/G.W),n0=Math.round((want-c[1])/G.H);
+    for(let m=m0-1;m<=m0+1;m++)for(let n=n0-1;n<=n0+1;n++){const dx=c[0]+m*G.W-want,dy=c[1]+n*G.H-want,X=b.a*dx+b.c*dy,Y=b.b*dx+b.d*dy,d=X*X+Y*Y;
+      if(d<bestD-1e-9){bestD=d;best=comp([1,0,0,1,m*G.W,n*G.H],op);}}}
+  const split=Math.round(pts.map(p=>p[0]).sort((a,b)=>a-b)[G.K>>1]),got=pts.map(p=>{const q=GRID.cellAt(...ap(best,p[0],p[1]));return lookup(q[0],q[1]);});
+  if(new Set(got.map(o=>o.k)).size!==G.K)return;
+  got.forEach(({k,g},i)=>{S.h[k]=inv(g);S.s[k]=S.count===2&&pts[i][0]>=split?1:0;});
 }
 const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice()});
 const load=t=>{S=copy(t);setup(S.N,S.sym);$('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
