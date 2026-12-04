@@ -187,7 +187,7 @@ function pushPaint(start,f){
     }
     // fill the tidied cells with the nearest colour, however far in they reach
     if(holes){
-      let ring=edge;
+      let ring=edge.slice();
       while(ring.length){
         const next=[];
         for(const i of ring){const x=i%L;

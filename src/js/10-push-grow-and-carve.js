@@ -60,7 +60,7 @@ function paint(g,brushTile){
     }
     pending=next;
   }
-  if(!moved)return;
+  if(!moved){if(keep)tidy();return;}
   // In two-tile mode a stroke can take every last cell of the other tile, or (with "keep in one piece")
   // leave a bit that tidying cannot join back up. Then this step of the stroke is undone, like a push.
   const empty=S.count===2&&(S.s.indexOf(0)<0||S.s.indexOf(1)<0);
