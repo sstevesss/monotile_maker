@@ -41,6 +41,7 @@ p{margin:0;font-size:12.5px;line-height:1.4;opacity:.75}
 #apanel,#ac{display:none}#ac{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 body[data-aper] #tabs,body[data-aper] .page{display:none}body[data-aper] #apanel{display:flex}body[data-aper] #ac{display:block}
 #apanel{padding:10px;overflow:auto;flex:1;flex-direction:column;gap:11px}#apanel>*{flex:none}
+#edgeBox,#hatBox{display:flex;flex-direction:column;gap:11px}#edgeBox[hidden],#hatBox[hidden],#sideRow[hidden]{display:none}
 #edge{width:100%;aspect-ratio:1.4/1;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:pointer}
 body.one .two{display:none}
 #hex{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font-family:ui-monospace,monospace}
@@ -159,13 +160,22 @@ body.one .two{display:none}
     <h3>Project</h3>
     <div class="row"><button id="save">Save</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden></div>
   </section>
-  <section id="apanel" aria-label="Aperiodic tile">
-    <p>This is the <b>spectre</b>: one tile that covers the plane but never repeats. Shape its edge and every edge of every tile follows.</p>
-    <canvas id="edge" width="560" height="400" aria-label="Edge shape editor"></canvas>
-    <div class="row"><select id="ashape" aria-label="Ready-made edges"><option value="">Ready-made edge…</option><option value="straight">Straight</option><option value="wave">Wave</option><option value="bump">Bump</option><option value="hook">Hook</option><option value="zigzag">Zigzag</option><option value="notch">Square notch</option></select>
-      <button id="arandom">Random</button></div>
-    <div class="row"><label><input id="asmooth" type="checkbox" checked> Curved</label><button id="adel" disabled>Remove dot</button></div>
-    <p>Drag a dot, or click the line to add one. Curved or wiggly edges are what stop flipped copies from fitting.</p>
+  <section id="apanel" aria-label="Aperiodic tiles">
+    <label class="row">Tiling <select id="akind"><option value="spectre">Spectre</option><option value="hat">Hat to turtle</option><option value="penrose">Penrose rhombs</option></select></label>
+    <p id="aintro"></p>
+    <div id="edgeBox">
+      <div class="row" id="sideRow"><button data-side="one">One-arrow side</button><button data-side="two">Two-arrow side</button></div>
+      <canvas id="edge" width="560" height="400" aria-label="Edge shape editor"></canvas>
+      <div class="row"><select id="ashape" aria-label="Ready-made edges"><option value="">Ready-made edge…</option><option value="straight">Straight</option><option value="wave">Wave</option><option value="bump">Bump</option><option value="hook">Hook</option><option value="zigzag">Zigzag</option><option value="notch">Square notch</option></select>
+        <button id="arandom">Random</button></div>
+      <div class="row"><label><input id="asmooth" type="checkbox" checked> Curved</label><button id="adel" disabled>Remove dot</button></div>
+      <p id="aedgeHint"></p>
+    </div>
+    <div id="hatBox">
+      <div data-slider="ahat|Shape (30 turtle, 60 hat)|10|80|0.1|60"></div>
+      <div class="row"><button data-angle="30">Turtle</button><button data-angle="45">Halfway</button><button data-angle="60">Hat</button></div>
+      <p>At exactly 45 the shape loses its magic: it could also be laid out in a repeating way.</p>
+    </div>
     <h3>On the pattern</h3>
     <div class="row"><button data-atool="move">Move</button><button data-atool="doodle">Doodle</button><input id="apen" type="color" value="#15161c" aria-label="Doodle colour"><button id="aclear">Clear doodles</button></div>
     <div data-slider="awidth|Doodle thickness|1|10|1|3"></div>
@@ -1464,9 +1474,125 @@ function spectrePatch(levels){
   walk(sys.Delta,[1,0,0,1,0,0]);
   return out;
 }
+// ---------- hat family layout ----------
+// Metatile substitution from Smith, Myers, Kaplan and Goodman-Strauss, "An aperiodic monotile" (2023).
+const hexPt=(x,y)=>[x+0.5*y,HR3*y];
+const HAT=[[0,0],[-1,-1],[0,-2],[2,-2],[2,-1],[4,-2],[5,-1],[4,0],[3,0],[2,2],[0,3],[0,2],[-1,2]].map(p=>hexPt(...p));
+// the same outline with its one double-length side split, and which kind of side follows each corner
+const HAT14=[...HAT.slice(0,3),[0,HAT[2][1]],...HAT.slice(3)];
+const HAT_SIDES=['b','a','a','a','a','b','b','a','a','b','b','a','a','b'];
+const invT=t=>{const d=t[0]*t[3]-t[1]*t[2];return [t[3]/d,-t[1]/d,-t[2]/d,t[0]/d,(t[2]*t[5]-t[3]*t[4])/d,(t[1]*t[4]-t[0]*t[5])/d];};
+const seg=(p,q)=>[q[0]-p[0],q[1]-p[1],p[1]-q[1],q[0]-p[0],p[0],p[1]];
+const matchTwo=(p1,q1,p2,q2)=>mulT(seg(p2,q2),invT(seg(p1,q1)));
+function hatPatch(levels){
+  const add=(p,q)=>[p[0]+q[0],p[1]+q[1]],sub=(p,q)=>[p[0]-q[0],p[1]-q[1]];
+  const rotAbout=(p,deg)=>mulT([1,0,0,1,p[0],p[1]],mulT(turnT(deg),[1,0,0,1,-p[0],-p[1]]));
+  const half=[0.5,0,0,0.5,0,0],hat=kind=>({kind});
+  const H_out=[[0,0],[4,0],[4.5,HR3],[2.5,5*HR3],[1.5,5*HR3],[-0.5,HR3]];
+  let H={shape:H_out,kids:[
+    [hat('H'),matchTwo(HAT[5],HAT[7],H_out[5],H_out[0])],
+    [hat('H'),matchTwo(HAT[9],HAT[11],H_out[1],H_out[2])],
+    [hat('H'),matchTwo(HAT[5],HAT[7],H_out[3],H_out[4])],
+    [hat('H1'),mulT([1,0,0,1,2.5,HR3],mulT([-0.5,HR3,-HR3,-0.5,0,0],[0.5,0,0,-0.5,0,0]))]]};
+  let T={shape:[[0,0],[3,0],[1.5,3*HR3]],kids:[[hat('T'),[0.5,0,0,0.5,0.5,HR3]]]};
+  const pair=kind=>[[hat(kind),[0.5,0,0,0.5,1.5,HR3]],[hat(kind),mulT([1,0,0,1,0,2*HR3],mulT([0.5,-HR3,HR3,0.5,0,0],half))]];
+  let P={shape:[[0,0],[4,0],[3,2*HR3],[-1,2*HR3]],kids:pair('P')};
+  let F={shape:[[0,0],[3,0],[3.5,HR3],[3,2*HR3],[-1,2*HR3]],kids:pair('F')};
+  const RULE=[['H'],[0,0,'P',2],[1,0,'H',2],[2,0,'P',2],[3,0,'H',2],[4,4,'P',2],[0,4,'F',3],[2,4,'F',3],[4,1,3,2,'F',0],
+    [8,3,'H',0],[9,2,'P',0],[10,2,'H',0],[11,4,'P',2],[12,0,'H',2],[13,0,'F',3],[14,2,'F',1],[15,3,'H',4],[8,2,'F',1],
+    [17,3,'H',0],[18,2,'P',0],[19,2,'H',2],[20,4,'F',3],[20,0,'P',2],[22,0,'H',2],[23,4,'F',3],[23,0,'F',3],[16,0,'P',2],
+    [9,4,0,2,'T',2],[4,0,'F',3]];
+  for(let level=0;level<levels;level++){
+    const shapes={H,T,P,F},kids=[];
+    const at=(n,i)=>apT(kids[n][1],kids[n][0].shape[i%kids[n][0].shape.length]);
+    for(const r of RULE){
+      if(r.length===1){kids.push([H,[1,0,0,1,0,0]]);continue;}
+      const long=r.length===6,next=shapes[r[long?4:2]],j=r[long?5:3],s=next.shape;
+      const p=long?at(r[2],r[3]):at(r[0],r[1]+1),q=at(r[0],r[1]);
+      kids.push([next,matchTwo(s[j],s[(j+1)%s.length],p,q)]);
+    }
+    const b1=at(8,2),b2=at(21,2),rb=apT(rotAbout(b1,-120),b2),p72=at(7,2),p252=at(25,2),p62=at(6,2);
+    // where the line b1-rb meets the line p62-p72
+    const d=(p72[1]-p62[1])*(rb[0]-b1[0])-(p72[0]-p62[0])*(rb[1]-b1[1]);
+    const u=((p72[0]-p62[0])*(b1[1]-p62[1])-(p72[1]-p62[1])*(b1[0]-p62[0]))/d;
+    const llc=[b1[0]+u*(rb[0]-b1[0]),b1[1]+u*(rb[1]-b1[1])];
+    let w=sub(p62,llc);
+    const h=[llc,b1];w=apT(turnT(-60),w);h.push(add(h[1],w));h.push(at(14,2));w=apT(turnT(-60),w);h.push(sub(h[3],w));h.push(p62);
+    const make=(shape,list)=>({shape,kids:list.map(i=>kids[i])});
+    const B=add(h[1],sub(h[4],h[5])),C=apT(rotAbout(B,-60),h[2]);
+    H=make(h,[0,9,16,27,26,6,1,8,10,15]);
+    P=make([p72,add(p72,sub(b1,llc)),b1,llc],[7,2,3,4,28]);
+    F=make([b2,at(24,2),at(25,0),p252,add(p252,sub(llc,b1))],[21,20,22,23,24,25]);
+    T=make([B,C,h[2]],[11]);
+  }
+  const out=[];
+  // hats are half size inside the metatiles; scale everything up so their short sides are 1 long
+  const walk=(node,t)=>{if(node.kids)for(const [child,u] of node.kids)walk(child,mulT(t,u));else out.push({t,kind:node.kind});};
+  walk(H,[2,0,0,2,0,0]);
+  return out;
+}
+// Re-proportion a hat patch. a and b are the two side lengths: every hat keeps its facing, and
+// neighbours are placed corner to corner, spreading out from the first one.
+function hatShape(a,b){
+  const out=[[0,0]];
+  for(let i=0;i<13;i++){
+    const p=HAT14[i],q=HAT14[i+1],len=HAT_SIDES[i]==='a'?a:b/Math.sqrt(3),last=out[i];
+    out.push([last[0]+(q[0]-p[0])*len,last[1]+(q[1]-p[1])*len]);
+  }
+  return out;
+}
+function hatLinks(tiles){
+  const at=new Map();
+  tiles.forEach((q,n)=>HAT14.forEach((p,i)=>{const w=apT(q.t,p),k=Math.round(w[0]*100)+','+Math.round(w[1]*100);if(!at.has(k))at.set(k,[]);at.get(k).push([n,i]);}));
+  const near=tiles.map(()=>[]);
+  for(const list of at.values())for(const [n,i] of list)for(const [m,j] of list)if(n!==m)near[n].push([m,i,j]);
+  const order=[],seen=new Uint8Array(tiles.length);seen[0]=1;const queue=[0];
+  for(let h=0;h<queue.length;h++)for(const [m,i,j] of near[queue[h]])if(!seen[m]){seen[m]=1;queue.push(m);order.push([queue[h],m,i,j]);}
+  return {order,reached:queue.length};
+}
+function hatPlace(tiles,links,outline){
+  const t=tiles.map(q=>[q.t[0],q.t[1],q.t[2],q.t[3],0,0]);
+  t[0]=tiles[0].t.slice();
+  for(const [n,m,i,j] of links.order){
+    const w=apT(t[n],outline[i]),v=apT(t[m],outline[j]);t[m][4]=w[0]-v[0];t[m][5]=w[1]-v[1];
+  }
+  return t;
+}
+// ---------- Penrose rhombs ----------
+// Made by repeatedly splitting Robinson triangles; two mirror-image halves make each rhomb.
+function roseTriangles(levels){
+  const PHI=(1+Math.sqrt(5))/2,polar=a=>[Math.cos(a),Math.sin(a)];
+  const between=(p,q)=>[p[0]+(q[0]-p[0])/PHI,p[1]+(q[1]-p[1])/PHI];
+  let list=[];
+  for(let i=0;i<10;i++){
+    let B=polar((2*i-1)*Math.PI/10),C=polar((2*i+1)*Math.PI/10);if(i%2===0)[B,C]=[C,B];
+    list.push([0,[0,0],B,C]);
+  }
+  for(let n=0;n<levels;n++){
+    const next=[];
+    for(const [col,A,B,C] of list){
+      if(col===0){const P=between(A,B);next.push([0,C,P,B],[1,P,C,A]);}
+      else{const Q=between(B,A),R=between(B,C);next.push([1,R,C,A],[1,Q,R,B],[0,R,Q,A]);}
+    }
+    list=next;
+  }
+  const scale=PHI**levels;
+  return list.map(([c,...v])=>[c,...v.map(p=>[p[0]*scale,p[1]*scale])]);
+}
+// whole rhombs as corner lists [A, B, D, C]
+function roseRhombs(levels){
+  const seen=new Map(),out=[];
+  for(const [col,A,B,C] of roseTriangles(levels)){
+    const key=col+':'+Math.round((B[0]+C[0])*500)+','+Math.round((B[1]+C[1])*500);
+    const other=seen.get(key);
+    if(other){const same=Math.hypot(other.B[0]-B[0],other.B[1]-B[1])<1e-6;out.push({col,v:[other.A,other.B,A,other.C],same});seen.delete(key);}
+    else seen.set(key,{A,B,C});
+  }
+  return out;
+}
 
-// ---------- aperiodic mode: the spectre ----------
-// A separate editor. Only the shape of one edge changes; the layout comes from the substitution above.
+// ---------- aperiodic mode ----------
+// A separate editor. Only the shapes of sides change; the layouts come from the substitutions above.
 const aper=(()=>{
   const acv=$('ac'),a=acv.getContext('2d'),ed=$('edge'),e=ed.getContext('2d');
   const PRESETS={
@@ -1475,14 +1601,38 @@ const aper=(()=>{
     hook:{smooth:true,pts:[[0.35,0.1],[0.68,0.2],[0.75,0.02]]},notch:{smooth:false,pts:[[0.38,0],[0.38,0.2],[0.62,0.2],[0.62,0]]}
   };
   const clone=o=>JSON.parse(JSON.stringify(o));
-  let D={...clone(PRESETS.wave),strokes:[]};
-  let on=false,tiles=null,centre=[0,0],pan=[0,0],shape=null,past=[],future=[],picked=-1,tool='move',act=null,pinching=null,queued=false;
-  const points=new Map(),mids=SPECTRE.reduce((m,p)=>[m[0]+p[0]/14,m[1]+p[1]/14],[0,0]);
+  const fresh_=()=>({tiling:'spectre',...clone(PRESETS.wave),angle:60,which:'one',
+    pen:{one:{smooth:true,pts:[[0.25,0.12],[0.55,0.07]]},two:{smooth:false,pts:[[0.45,-0.03],[0.7,-0.13]]}},strokes:[]});
+  let D=fresh_();
+  let on=false,model=null,centre=[0,0],pan=[0,0],shape=null,past=[],future=[],picked=-1,tool='move',act=null,pinching=null,queued=false;
+  const points=new Map(),models={};
+  const ROOT3=Math.sqrt(3),mean=list=>list.reduce((m,p)=>[m[0]+p[0]/list.length,m[1]+p[1]/list.length],[0,0]);
+  const turnOf=(t,step)=>mod(Math.round(Math.atan2(t[1],t[0])*180/Math.PI/step),Math.round(360/step));
 
-  function build(){
-    if(tiles)return;
-    tiles=spectrePatch(4).map(({t,kind})=>({t,kind,c:apT(t,mids),turn:mod(Math.round(Math.atan2(t[1],t[0])*6/Math.PI),12)}));
-    centre=tiles.reduce((m,q)=>[m[0]+q.c[0]/tiles.length,m[1]+q.c[1]/tiles.length],[0,0]);pan=centre.slice();
+  // Penrose sides: which kind of arrow each side carries, and whether it runs backwards
+  const ARROWS=[[['two',0],['two',1],['one',1],['one',0]],[['two',1],['two',0],['one',1],['one',0]]];
+  let roseProtos=null;
+  function makeModel(kind){
+    if(kind==='spectre'){
+      const mid=mean(SPECTRE),names=[...KINDS,'Mystic'];
+      return {tiles:spectrePatch(4).map(({t,kind:k})=>({t,k:0,c:apT(t,mid),turn:turnOf(t,30),family:names.indexOf(k),odd:k==='Mystic'})),centre:null};
+    }
+    if(kind==='hat'){
+      const raw=hatPatch(4),names=['H1','H','T','P','F'];
+      return {raw,links:hatLinks(raw),centre:null,angle:null,
+        tiles:raw.map(q=>({t:q.t,k:0,c:[0,0],turn:turnOf(q.t,30),family:names.indexOf(q.kind),odd:q.t[0]*q.t[3]-q.t[1]*q.t[2]<0}))};
+    }
+    // every rhomb of one type is the same piece turned round, so one outline serves them all
+    const protos=[],tiles=[];
+    for(const r of roseRhombs(8)){
+      let [A,B,E,C]=r.v;
+      if((B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0])<0)[A,E]=[E,A];
+      const dx=E[0]-A[0],dy=E[1]-A[1],len=Math.hypot(dx,dy),t=[dx/len,dy/len,-dy/len,dx/len,A[0],A[1]];
+      if(!protos[r.col])protos[r.col]=[A,B,E,C].map(p=>apT(invT(t),p));
+      tiles.push({t,k:r.col,c:mean([A,B,E,C]),turn:turnOf(t,36),family:r.col*4,odd:r.col===0});
+    }
+    roseProtos=protos;
+    return {tiles,centre:[0,0]};
   }
   // the edge as a list of points from (0,0) to (1,0)
   function curve(d){
@@ -1497,14 +1647,38 @@ const aper=(()=>{
     }
     out.push([1,0]);return out;
   }
-  // Every edge of the tile gets the same curve; every other one is turned round, so neighbours fit.
-  function outline(c){
+  // put a curve on the side from P to Q, leaving off the far end
+  function along(out,P,Q,c){
+    const dx=Q[0]-P[0],dy=Q[1]-P[1];
+    for(let j=0;j<c.length-1;j++){const [x,y]=c[j];out.push([P[0]+x*dx-y*dy,P[1]+x*dy+y*dx]);}
+  }
+  // Spectre: every side gets the same curve, every other one turned round, so neighbours fit.
+  function spectreOutline(c){
     const turned=c.map(([x,y])=>[1-x,-y]).reverse(),out=[];
-    for(let i=0;i<14;i++){
-      const P=SPECTRE[i],Q=SPECTRE[(i+1)%14],dx=Q[0]-P[0],dy=Q[1]-P[1],use=i%2?turned:c;
-      for(let j=0;j<use.length-1;j++){const [x,y]=use[j];out.push([P[0]+x*dx-y*dy,P[1]+x*dy+y*dx]);}
+    for(let i=0;i<14;i++)along(out,SPECTRE[i],SPECTRE[(i+1)%14],i%2?turned:c);
+    return out;
+  }
+  // Penrose: each curve follows its arrow, so both tiles sharing a side draw the same line.
+  function roseOutline(col,curves){
+    const v=roseProtos[col],out=[];
+    for(let i=0;i<4;i++){
+      const [name,back]=ARROWS[col][i],P=v[i],Q=v[(i+1)%4],c=curves[name];
+      if(!back)along(out,P,Q,c);
+      else{const side=[];along(side,Q,P,c);side.push(P);side.reverse();side.pop();out.push(...side);}
     }
     return out;
+  }
+  const straightCurve=c=>c.map((_,i)=>[i/(c.length-1),0]);
+  // each tile type as it is now, and with straight sides (the frame doodles are stored in)
+  function outlines(d){
+    if(d.tiling==='spectre'){const c=curve(d);return [{def:spectreOutline(c),ref:spectreOutline(straightCurve(c))}];}
+    if(d.tiling==='penrose'){
+      const now={one:curve(d.pen.one),two:curve(d.pen.two)},flat_={one:straightCurve(now.one),two:straightCurve(now.two)};
+      return [0,1].map(col=>({def:roseOutline(col,now),ref:roseOutline(col,flat_)}));
+    }
+    const sides=(a,b)=>{const v=hatShape(a,b),out=[];for(let i=0;i<14;i++){const P=v[i],Q=v[(i+1)%14];for(let j=0;j<8;j++)out.push([P[0]+(Q[0]-P[0])*j/8,P[1]+(Q[1]-P[1])*j/8]);}return out;};
+    const th=d.angle*Math.PI/180;
+    return [{def:sides(2*Math.cos(th),2*Math.sin(th)),ref:sides(1,ROOT3)}];
   }
   function crosses(poly){
     const n=poly.length,side=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
@@ -1521,15 +1695,38 @@ const aper=(()=>{
     }
     return false;
   }
-  const fits=d=>!crosses(outline(curve(d)));
+  const fits=d=>d.tiling==='hat'||!outlines(d).some(o=>crosses(o.def));
   function rebuild(){
-    const c=curve(D),def=outline(c),flat_=outline(c.map((_,i)=>[i/(c.length-1),0]));
-    const path=new Path2D();def.forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));path.closePath();
-    shape={def,ref:flat_,path,move:def.map((q,i)=>[q[0]-flat_[i][0],q[1]-flat_[i][1]]),ink:null};
+    shape=outlines(D).map(({def,ref})=>{
+      const path=new Path2D();def.forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));path.closePath();
+      return {def,ref,path,move:def.map((q,i)=>[q[0]-ref[i][0],q[1]-ref[i][1]]),ink:null};
+    });
+  }
+  // switch to the chosen tiling, and move hats if their proportions changed
+  function layout(){
+    const swap=model!==models[D.tiling]||!model;
+    if(swap){
+      if(model)model.pan=pan;
+      if(!models[D.tiling])models[D.tiling]=makeModel(D.tiling);
+      model=models[D.tiling];
+    }
+    if(D.tiling==='hat'&&model.angle!==D.angle){
+      const th=D.angle*Math.PI/180,o=hatShape(2*Math.cos(th),2*Math.sin(th)),placed=hatPlace(model.raw,model.links,o),mid=mean(o);
+      // keep the tile in the middle of the screen where it is
+      let anchor=-1,best=1e18;
+      if(!swap)model.tiles.forEach((q,i)=>{const d=(q.c[0]-pan[0])**2+(q.c[1]-pan[1])**2;if(d<best){best=d;anchor=i;}});
+      const was=anchor<0?null:model.tiles[anchor].c;
+      model.tiles.forEach((q,i)=>{q.t=placed[i];q.c=apT(placed[i],mid);});
+      if(was){pan=[pan[0]+model.tiles[anchor].c[0]-was[0],pan[1]+model.tiles[anchor].c[1]-was[1]];}
+      model.angle=D.angle;model.centre=null;
+    }
+    if(!model.centre)model.centre=mean(model.tiles.map(q=>q.c));
+    centre=model.centre;
+    if(swap)pan=(model.pan||centre).slice();
   }
   // how far a point inside the straight-edged tile travels, blended from how far the edges travel
-  function shift(p){
-    const {ref,move}=shape,n=ref.length,d=ref.map(v=>[v[0]-p[0],v[1]-p[1]]),r=d.map(v=>Math.hypot(...v));
+  function shift(p,s){
+    const {ref,move}=s,n=ref.length,d=ref.map(v=>[v[0]-p[0],v[1]-p[1]]),r=d.map(v=>Math.hypot(...v));
     const t=new Array(n);
     for(let i=0;i<n;i++){
       const j=(i+1)%n,cross=d[i][0]*d[j][1]-d[i][1]*d[j][0],dot=d[i][0]*d[j][0]+d[i][1]*d[j][1];
@@ -1541,11 +1738,12 @@ const aper=(()=>{
     for(let i=0;i<n;i++){const k=(t[(i+n-1)%n]+t[i])/r[i];x+=k*move[i][0];y+=k*move[i][1];w+=k;}
     return Math.abs(w)<1e-9?[0,0]:[x/w,y/w];
   }
-  const bend=p=>{const s=shift(p);return [p[0]+s[0],p[1]+s[1]];};
-  const unbend=q=>{let p=q.slice();for(let i=0;i<12;i++){const b=bend(p);p=[p[0]+0.7*(q[0]-b[0]),p[1]+0.7*(q[1]-b[1])];}return p;};
+  const bend=(p,s)=>{const v=shift(p,s);return [p[0]+v[0],p[1]+v[1]];};
+  const unbend=(q,s)=>{let p=q.slice();for(let i=0;i<12;i++){const b=bend(p,s);p=[p[0]+0.7*(q[0]-b[0]),p[1]+0.7*(q[1]-b[1])];}return p;};
   // doodles are stored on the straight-edged tile, so they bend when the edges do
-  const bentStroke=k=>({c:k.c,w:k.w,p:k.p.map(bend)});
-  const ink=()=>shape.ink||(shape.ink=D.strokes.map(bentStroke));
+  const strokeKey=k=>D.tiling==='penrose'?'rose'+k:D.tiling;
+  const ink=k=>{const s=shape[k];return s.ink||(s.ink=D.strokes.filter(d=>d.on===strokeKey(k)).map(d=>({c:d.c,w:d.w,p:d.p.map(p=>bend(p,s))})));};
+  const clearInk=()=>shape.forEach(s=>s.ink=null);
   function strokeOn(x,list){
     x.lineCap=x.lineJoin='round';
     for(const k of list){x.strokeStyle=k.c;x.lineWidth=k.w;x.beginPath();k.p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));if(k.p.length===1)x.lineTo(k.p[0][0]+0.001,k.p[0][1]);x.stroke();}
@@ -1554,28 +1752,31 @@ const aper=(()=>{
   function colours(){
     const base=THEMES[$('atheme').value]||THEMES.Classic,twelve=[0,1,2].flatMap(i=>base.map(c=>i===0?c:i===1?mix(c,255,0.3):mix(c,0,0.22)));
     const by=$('aby').value;
-    return q=>by==='turn'?twelve[q.turn]:by==='family'?twelve[[...KINDS,'Mystic'].indexOf(q.kind)]:q.kind==='Mystic'?base[0]:mix(base[1],255,q.turn%3*0.14);
+    return q=>by==='turn'?twelve[q.turn]:by==='family'?twelve[q.family]:q.odd?base[0]:mix(base[1],255,q.turn%3*0.14);
   }
+  // rhombs are much smaller than the other tiles, so they are shown larger
+  const size=()=>D.tiling==='penrose'?2.4:1;
   const view=(w,h)=>{
-    const s=val('azoom'),r=val('arot')*Math.PI/180,c=Math.cos(r)*s,n=Math.sin(r)*s;
+    const s=val('azoom')*size(),r=val('arot')*Math.PI/180,c=Math.cos(r)*s,n=Math.sin(r)*s;
     return {s,m:[c,n,-n,c,w/2-c*pan[0]+n*pan[1],h/2-n*pan[0]-c*pan[1]]};
   };
   function visible(w,h){
     const {s,m}=view(w,h),pad=5*s;
-    return tiles.filter(q=>{const [x,y]=apT(m,q.c);return x>-pad&&y>-pad&&x<w+pad&&y<h+pad;});
+    return model.tiles.filter(q=>{const [x,y]=apT(m,q.c);return x>-pad&&y>-pad&&x<w+pad&&y<h+pad;});
   }
   function drawTiles(){
     queued=false;if(!on)return;
     const w=acv.clientWidth,h=acv.clientHeight,k=window.devicePixelRatio||1;if(!w||!h)return;
     if(acv.width!==Math.round(w*k)||acv.height!==Math.round(h*k)){acv.width=Math.round(w*k);acv.height=Math.round(h*k);}
     a.setTransform(1,0,0,1,0,0);a.fillStyle=getComputedStyle(document.body).backgroundColor;a.fillRect(0,0,acv.width,acv.height);
-    const {s,m}=view(w,h),fill=colours(),lines=$('alines').checked,doodles=ink(),list=visible(w,h);
+    const {s,m}=view(w,h),fill=colours(),lines=$('alines').checked,doodles=shape.map((_,i)=>ink(i)),list=visible(w,h);
     for(const q of list){
       a.setTransform(...mulT([k,0,0,k,0,0],mulT(m,q.t)));
-      a.fillStyle=fill(q);a.fill(shape.path);
+      const {path}=shape[q.k];
+      a.fillStyle=fill(q);a.fill(path);
       // a hairline in the fill colour hides the seams between neighbours
-      a.strokeStyle=lines?'#15161c':a.fillStyle;a.lineWidth=(lines?1.1:0.8)/s;a.lineJoin='round';a.stroke(shape.path);
-      if(doodles.length){a.save();a.clip(shape.path);strokeOn(a,doodles);a.restore();}
+      a.strokeStyle=lines?'#15161c':a.fillStyle;a.lineWidth=(lines?1.1:0.8)/s;a.lineJoin='round';a.stroke(path);
+      if(doodles[q.k].length){a.save();a.clip(path);strokeOn(a,doodles[q.k]);a.restore();}
     }
   }
   const draw=()=>{if(on&&!queued){queued=true;requestAnimationFrame(drawTiles);}};
@@ -1583,49 +1784,79 @@ const aper=(()=>{
   // the edge editor in the side panel
   const toEd=([x,y])=>[(x+0.2)/1.4*ed.width,(0.7-y)/1.4*ed.height];
   const fromEd=([X,Y])=>[X/ed.width*1.4-0.2,0.7-Y/ed.height*1.4];
+  const E=()=>D.tiling==='penrose'?D.pen[D.which]:D;
+  const withE=(d,e)=>d.tiling==='penrose'?{...d,pen:{...d.pen,[d.which]:{pts:e.pts,smooth:e.smooth}}}:{...d,pts:e.pts,smooth:e.smooth};
   function drawEdge(){
+    if(D.tiling==='hat')return;
     const css=getComputedStyle(document.body);
     e.clearRect(0,0,ed.width,ed.height);
     e.strokeStyle=css.color;e.globalAlpha=0.3;e.lineWidth=2;e.setLineDash([6,6]);
     e.beginPath();e.moveTo(...toEd([0,0]));e.lineTo(...toEd([1,0]));e.stroke();e.setLineDash([]);e.globalAlpha=1;
-    e.lineWidth=4;e.beginPath();curve(D).forEach((q,i)=>i?e.lineTo(...toEd(q)):e.moveTo(...toEd(q)));e.stroke();
+    e.lineWidth=4;e.beginPath();curve(E()).forEach((q,i)=>i?e.lineTo(...toEd(q)):e.moveTo(...toEd(q)));e.stroke();
     for(const [p,end] of [[[0,0],1],[[1,0],1]]){e.fillStyle=css.color;e.beginPath();e.arc(...toEd(p),7,0,7);e.fill();}
-    D.pts.forEach((p,i)=>{e.fillStyle=i===picked?'#e76f51':'#2e5eaa';e.strokeStyle='#fff';e.lineWidth=3;e.beginPath();e.arc(...toEd(p),11,0,7);e.fill();e.stroke();});
-    $('adel').disabled=picked<0||picked>=D.pts.length;
+    E().pts.forEach((p,i)=>{e.fillStyle=i===picked?'#e76f51':'#2e5eaa';e.strokeStyle='#fff';e.lineWidth=3;e.beginPath();e.arc(...toEd(p),11,0,7);e.fill();e.stroke();});
+    $('adel').disabled=picked<0||picked>=E().pts.length;
   }
 
-  const text=()=>JSON.stringify({app:'spectre',pts:D.pts,smooth:D.smooth,strokes:D.strokes});
+  const data=()=>({app:'spectre',tiling:D.tiling,pts:D.pts,smooth:D.smooth,angle:D.angle,pen:D.pen,which:D.which,strokes:D.strokes});
+  const text=()=>JSON.stringify(data());
   let saving;
-  const keep=()=>{clearTimeout(saving);saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify({...JSON.parse(text()),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked}));}catch(err){}},400);};
-  function changed(){rebuild();$('asmooth').checked=D.smooth;drawEdge();draw();keep();}
+  const keep=()=>{clearTimeout(saving);saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify({...data(),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked}));}catch(err){}},400);};
+  const INTRO={spectre:'<b>Spectre:</b> one tile that covers the plane but never repeats. Shape its edge and every edge of every tile follows.',
+    hat:'<b>The hat family:</b> one tile, sometimes flipped over, that never repeats. Slide to change its proportions.',
+    penrose:'<b>Penrose rhombs:</b> two tiles that never repeat. Their sides come in two kinds; shape each one.'};
+  const BY={spectre:['by which way it faces','by cluster family','to pick out the odd ones'],hat:['by which way it faces','by cluster family','to pick out flipped ones'],
+    penrose:['by which way it faces','by tile shape','to pick out the thin ones']};
+  function panel(){
+    $('akind').value=D.tiling;$('aintro').innerHTML=INTRO[D.tiling];
+    $('edgeBox').hidden=D.tiling==='hat';$('hatBox').hidden=D.tiling!=='hat';$('sideRow').hidden=D.tiling!=='penrose';
+    $('aedgeHint').textContent=D.tiling==='penrose'?'Drag a dot, or click the line to add one. Keep the two sides different and lopsided, so the pieces cannot repeat.'
+      :'Drag a dot, or click the line to add one. Curved or wiggly edges are what stop flipped copies from fitting.';
+    document.querySelectorAll('[data-side]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===D.which));
+    [...$('aby').options].forEach((o,i)=>o.textContent=BY[D.tiling][i]);
+    if(D.tiling!=='hat')$('asmooth').checked=E().smooth;
+    if(+$('ahat').value!==D.angle)setSlider('ahat',D.angle);
+  }
+  function changed(){layout();rebuild();panel();drawEdge();draw();keep();}
   function remember(was){if(was===text())return;past.push(was);if(past.length>150)past.shift();future=[];}
-  function restore(t){const o=JSON.parse(t);D={pts:o.pts,smooth:o.smooth,strokes:o.strokes};picked=-1;changed();}
+  function restore(t){const {app,...o}=JSON.parse(t);D=o;picked=-1;changed();}
   const undo=()=>{if(act||!past.length)return;future.push(text());restore(past.pop());};
   const redo=()=>{if(act||!future.length)return;past.push(text());restore(future.pop());};
   function edit(fn){const was=text();fn();remember(was);changed();}
   function parse(o){
-    const num=v=>Number.isFinite(v)&&Math.abs(v)<100,pt=p=>Array.isArray(p)&&p.length===2&&p.every(num);
-    if(!o||o.app!=='spectre'||!Array.isArray(o.pts)||o.pts.length>8||!o.pts.every(pt)||!Array.isArray(o.strokes)||
-       !o.strokes.every(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(pt))||!fits(o))throw new Error('bad');
-    return {pts:o.pts,smooth:o.smooth!==false,strokes:o.strokes};
+    const num=v=>Number.isFinite(v)&&Math.abs(v)<200,pt=p=>Array.isArray(p)&&p.length===2&&p.every(num);
+    const side=e=>e&&Array.isArray(e.pts)&&e.pts.length<=8&&e.pts.every(pt);
+    if(!o||o.app!=='spectre'||!side(o)||!Array.isArray(o.strokes)||
+       !o.strokes.every(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(pt)))throw new Error('bad');
+    const base=fresh_(),one=e=>({smooth:e.smooth!==false,pts:e.pts});
+    const d={...base,pts:o.pts,smooth:o.smooth!==false,
+      tiling:['spectre','hat','penrose'].includes(o.tiling)?o.tiling:'spectre',which:o.which==='two'?'two':'one',
+      angle:num(o.angle)?Math.max(10,Math.min(80,o.angle)):60,
+      pen:o.pen&&side(o.pen.one)&&side(o.pen.two)?{one:one(o.pen.one),two:one(o.pen.two)}:base.pen,
+      strokes:o.strokes.map(k=>({c:k.c,w:k.w,p:k.p,on:['hat','rose0','rose1'].includes(k.on)?k.on:'spectre'}))};
+    if(d.tiling==='penrose'&&!roseProtos)models.penrose=makeModel('penrose');
+    if(!fits({...d,tiling:'spectre'})||(d.tiling==='penrose'&&!fits(d)))throw new Error('bad');
+    return d;
   }
 
   // edge editor pointer handling
   const edPos=ev=>{const r=ed.getBoundingClientRect();return [(ev.clientX-r.left)/r.width*ed.width,(ev.clientY-r.top)/r.height*ed.height];};
   let grab=null;
+  const dotAt=at=>E().pts.findIndex(p=>{const q=toEd(p);return Math.hypot(q[0]-at[0],q[1]-at[1])<24;});
   ed.onpointerdown=ev=>{
     const at=edPos(ev),was=text();ed.setPointerCapture(ev.pointerId);
-    let i=D.pts.findIndex(p=>{const q=toEd(p);return Math.hypot(q[0]-at[0],q[1]-at[1])<24;});
+    let i=dotAt(at);
     if(i<0){
-      if(D.pts.length>=8){say('Eight points is the limit. Remove one first.');return;}
-      // add a point to whichever stretch of the edge is closest
-      const all=[[0,0],...D.pts,[1,0]].map(toEd);let best=1e9;
+      const pts=E().pts;
+      if(pts.length>=8){say('Eight dots is the limit. Remove one first.');return;}
+      // add a dot to whichever stretch of the side is closest
+      const all=[[0,0],...pts,[1,0]].map(toEd);let best=1e9;
       for(let j=0;j<all.length-1;j++){
         const [A,B]=[all[j],all[j+1]],dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,((at[0]-A[0])*dx+(at[1]-A[1])*dy)/(dx*dx+dy*dy||1)));
         const d=Math.hypot(at[0]-A[0]-t*dx,at[1]-A[1]-t*dy);if(d<best){best=d;i=j;}
       }
-      const next={...D,pts:[...D.pts.slice(0,i),fromEd(at),...D.pts.slice(i)]};
-      if(!fits(next)){say('A point there would make the tile cross itself.');return;}
+      const next=withE(D,{pts:[...pts.slice(0,i),fromEd(at),...pts.slice(i)],smooth:E().smooth});
+      if(!fits(next)){say('A dot there would make a tile cross itself.');return;}
       D=next;
     }
     picked=i;grab={i,was};say('');changed();
@@ -1633,17 +1864,19 @@ const aper=(()=>{
   ed.onpointermove=ev=>{
     if(!grab)return;
     let [x,y]=fromEd(edPos(ev));x=Math.max(-0.15,Math.min(1.15,x));y=Math.max(-0.65,Math.min(0.65,y));
-    const pts=D.pts.slice();pts[grab.i]=[x,y];
-    if(fits({...D,pts})){D={...D,pts};say('');changed();}else say('Stopped there: the tile would cross itself.');
+    const pts=E().pts.slice();pts[grab.i]=[x,y];
+    const next=withE(D,{pts,smooth:E().smooth});
+    if(fits(next)){D=next;say('');changed();}else say('Stopped there: a tile would cross itself.');
   };
   ed.onpointerup=ed.onpointercancel=()=>{if(grab){remember(grab.was);grab=null;}};
-  const remove=i=>{
-    if(i<0||i>=D.pts.length)return;
-    const pts=D.pts.filter((_,j)=>j!==i);
-    if(!fits({...D,pts})){say('Removing that point would make the tile cross itself.');return;}
-    edit(()=>{D={...D,pts};picked=-1;});
-  };
-  ed.ondblclick=ev=>{const at=edPos(ev);remove(D.pts.findIndex(p=>{const q=toEd(p);return Math.hypot(q[0]-at[0],q[1]-at[1])<24;}));};
+  // try a new shape for the selected side; says why if it will not go
+  function offer(e_,why){
+    const next=withE(D,e_);
+    if(!fits(next)){say(why);return false;}
+    say('');edit(()=>{D=next;picked=-1;});return true;
+  }
+  const remove=i=>{if(i>=0&&i<E().pts.length)offer({pts:E().pts.filter((_,j)=>j!==i),smooth:E().smooth},'Removing that dot would make a tile cross itself.');};
+  ed.ondblclick=ev=>remove(dotAt(edPos(ev)));
 
   // canvas: drag to move around, or doodle on a tile
   const where=ev=>{const r=acv.getBoundingClientRect();return [ev.clientX-r.left,ev.clientY-r.top];};
@@ -1651,9 +1884,9 @@ const aper=(()=>{
   const toWorld=p=>apT(invert(view(acv.clientWidth,acv.clientHeight).m),p);
   function tileAt(w){
     a.setTransform(1,0,0,1,0,0);
-    for(const q of tiles){
-      if(Math.abs(q.c[0]-w[0])>6||Math.abs(q.c[1]-w[1])>6)continue;
-      const p=apT(invert(q.t),w);if(a.isPointInPath(shape.path,p[0],p[1]))return {q,p};
+    for(const q of model.tiles){
+      if(Math.abs(q.c[0]-w[0])>7||Math.abs(q.c[1]-w[1])>7)continue;
+      const p=apT(invert(q.t),w);if(a.isPointInPath(shape[q.k].path,p[0],p[1]))return {q,p};
     }
     return null;
   }
@@ -1661,13 +1894,13 @@ const aper=(()=>{
   acv.onpointerdown=ev=>{
     if(ev.button)return;acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
     if(points.size===2){
-      if(act&&act.kind==='doodle'){D.strokes.pop();shape.ink=null;}act=null;
+      if(act&&act.kind==='doodle'){D.strokes.pop();clearInk();}act=null;
       const [p,q]=[...points.values()];pinching={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:val('azoom')};draw();return;}
     say('');
     if(tool==='move'){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
-    const was=text(),stroke={c:$('apen').value,w:val('awidth')/20,p:[unbend(hit.p)]};
-    D.strokes.push(stroke);shape.ink=null;act={kind:'doodle',was,stroke,tile:hit.q,last:hit.p};draw();
+    const was=text(),stroke={c:$('apen').value,w:val('awidth')/20/size(),on:strokeKey(hit.q.k),p:[unbend(hit.p,shape[hit.q.k])]};
+    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,last:hit.p};draw();
   };
   acv.onpointermove=ev=>{
     if(points.has(ev.pointerId))points.set(ev.pointerId,where(ev));
@@ -1680,10 +1913,10 @@ const aper=(()=>{
     }else{
       // the line stays on the tile it started on
       const p=apT(invert(act.tile.t),toWorld(where(ev)));
-      a.setTransform(1,0,0,1,0,0);if(!a.isPointInPath(shape.path,p[0],p[1]))return;
+      const s=shape[act.tile.k];a.setTransform(1,0,0,1,0,0);if(!a.isPointInPath(s.path,p[0],p[1]))return;
       const n=Math.ceil(Math.hypot(p[0]-act.last[0],p[1]-act.last[1])/0.12);
-      for(let i=1;i<=n;i++)act.stroke.p.push(unbend([act.last[0]+(p[0]-act.last[0])*i/n,act.last[1]+(p[1]-act.last[1])*i/n]));
-      act.last=p;shape.ink=null;
+      for(let i=1;i<=n;i++)act.stroke.p.push(unbend([act.last[0]+(p[0]-act.last[0])*i/n,act.last[1]+(p[1]-act.last[1])*i/n],s));
+      act.last=p;clearInk();
     }
     draw();
   };
@@ -1693,74 +1926,100 @@ const aper=(()=>{
   };
   acv.addEventListener('wheel',ev=>{ev.preventDefault();zoomTo(val('azoom')*Math.exp(-ev.deltaY*0.001));},{passive:false});
 
-  // exports
-  function oneTile(){
-    const k=val('amm'),xs=shape.def.map(p=>p[0]),ys=shape.def.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);
-    const w=(Math.max(...xs)-x0)*k,h=(Math.max(...ys)-y0)*k;
-    return {k,x0,y0,w,h,loop:shape.def.map(p=>[(p[0]-x0)*k,(p[1]-y0)*k])};
+  // exports: one of each tile type, side by side
+  const FILE=()=>D.tiling==='penrose'?'penrose':D.tiling;
+  function oneEach(k){
+    let x=0,h=0;
+    const parts=shape.map((s,i)=>{
+      const xs=s.def.map(p=>p[0]),ys=s.def.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=(Math.max(...xs)-x0)*k,hh=(Math.max(...ys)-y0)*k;
+      const matrix=[k,0,0,k,x-x0*k,-y0*k];x+=w+k*0.5;h=Math.max(h,hh);
+      return {i,matrix,loop:s.def.map(p=>apT(matrix,p))};
+    });
+    return {parts,w:x-k*0.5,h};
   }
-  const svgInk=(list,id)=>list.length?`<g clip-path="url(#${id})" fill="none" stroke-linecap="round" stroke-linejoin="round">`+
-    list.map(k=>`<path d="M${(k.p.length>1?k.p:[k.p[0],k.p[0]]).map(q=>f3(q[0])+' '+f3(q[1])).join('L')}" stroke="${k.c}" stroke-width="${f3(k.w)}"/>`).join('')+'</g>':'';
+  const sample=i=>colours()({turn:0,family:i*4,odd:D.tiling==='penrose'&&i===0});
+  const svgInk=(i,id)=>ink(i).length?`<g clip-path="url(#${id})" fill="none" stroke-linecap="round" stroke-linejoin="round">`+
+    ink(i).map(k=>`<path d="M${(k.p.length>1?k.p:[k.p[0],k.p[0]]).map(q=>f3(q[0])+' '+f3(q[1])).join('L')}" stroke="${k.c}" stroke-width="${f3(k.w)}"/>`).join('')+'</g>':'';
+  const clips=()=>shape.map((s,i)=>`<clipPath id="t${i}"><path d="${dPath([s.def])}"/></clipPath>`).join('');
   function tileSvg(){
-    const {k,x0,y0,w,h}=oneTile(),d=dPath([shape.def]),fill=colours()({turn:0,kind:'Delta'});
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${f3(w)}mm" height="${f3(h)}mm" viewBox="0 0 ${f3(w)} ${f3(h)}">`+
-      `<g transform="matrix(${k} 0 0 ${k} ${f3(-x0*k)} ${f3(-y0*k)})"><clipPath id="t"><path d="${d}"/></clipPath>`+
-      `<path d="${d}" fill="${fill}" stroke="#15161c" stroke-width="${f3(0.2/k)}"/>${svgInk(ink(),'t')}</g></svg>`;
+    const k=val('amm'),{parts,w,h}=oneEach(k);
+    const body=parts.map(p=>`<g transform="matrix(${p.matrix.map(f3).join(' ')})"><path d="${dPath([shape[p.i].def])}" fill="${sample(p.i)}" stroke="#15161c" stroke-width="${f3(0.2/k)}"/>${svgInk(p.i,'t'+p.i)}</g>`).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${f3(w)}mm" height="${f3(h)}mm" viewBox="0 0 ${f3(w)} ${f3(h)}"><defs>${clips()}</defs>${body}</svg>`;
   }
   function patternSvg(){
-    const w=acv.clientWidth,h=acv.clientHeight,{s,m}=view(w,h),d=dPath([shape.def]),fill=colours(),lines=$('alines').checked,doodles=svgInk(ink(),'t');
-    const body=visible(w,h).map(q=>`<g transform="matrix(${mulT(m,q.t).map(v=>v.toFixed(4)).join(' ')})"><path d="${d}" fill="${fill(q)}"`+
-      (lines?` stroke="#15161c" stroke-width="${f3(1.1/s)}"`:'')+`/>${doodles}</g>`).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><clipPath id="t"><path d="${d}"/></clipPath></defs>${body}</svg>`;
+    const w=acv.clientWidth,h=acv.clientHeight,{s,m}=view(w,h),fill=colours(),lines=$('alines').checked;
+    const d=shape.map(x=>dPath([x.def])),doodles=shape.map((_,i)=>svgInk(i,'t'+i));
+    const body=visible(w,h).map(q=>`<g transform="matrix(${mulT(m,q.t).map(v=>v.toFixed(4)).join(' ')})"><path d="${d[q.k]}" fill="${fill(q)}"`+
+      (lines?` stroke="#15161c" stroke-width="${f3(1.1/s)}"`:'')+`/>${doodles[q.k]}</g>`).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${clips()}</defs>${body}</svg>`;
   }
   function tilePicture(){
-    const {w,h,x0,y0,k}=oneTile(),f=1200/Math.max(w,h),c=document.createElement('canvas');c.width=Math.ceil(w*f);c.height=Math.ceil(h*f);
-    const x=c.getContext('2d');x.setTransform(k*f,0,0,k*f,-x0*k*f,-y0*k*f);
-    x.fillStyle=colours()({turn:0,kind:'Delta'});x.fill(shape.path);x.clip(shape.path);strokeOn(x,ink());
-    c.toBlob(b=>save('spectre-tile.png',b));
+    const probe=oneEach(1),f=1200/Math.max(probe.w,probe.h),{parts,w,h}=oneEach(f),c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);
+    const x=c.getContext('2d');
+    for(const p of parts){x.save();x.setTransform(...p.matrix);x.fillStyle=sample(p.i);x.fill(shape[p.i].path);x.clip(shape[p.i].path);strokeOn(x,ink(p.i));x.restore();}
+    const name=FILE()+'-tile.png';c.toBlob(b=>save(name,b));
   }
   function solid(cutter){
     say('Building the mesh…');
-    setTimeout(()=>{const {w,h,loop}=oneTile(),name=cutter?'spectre-cutter':'spectre-solid';
-      save(name+'.zip',zip(name+'.stl',stl(mesh(cutter,{parts:[{loops:[loop]}],w,h,height:val('adepth')}))));},30);
+    setTimeout(()=>{const {parts,w,h}=oneEach(val('amm')),name=FILE()+(cutter?'-cutter':'-solid');
+      save(name+'.zip',zip(name+'.stl',stl(mesh(cutter,{parts:parts.map(p=>({loops:[p.loop]})),w,h,height:val('adepth')}))));},30);
   }
 
   // controls
   for(const name of Object.keys(THEMES))$('atheme').append(new Option(name));
-  $('ashape').onchange=()=>{const p=PRESETS[$('ashape').value];if(p)edit(()=>{D={...D,...clone(p)};picked=-1;});$('ashape').value='';};
+  $('akind').onchange=()=>{
+    const was=text();D={...D,tiling:$('akind').value};picked=-1;say('');remember(was);changed();
+  };
+  document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{D={...D,which:b.dataset.side};picked=-1;panel();drawEdge();keep();});
+  // Penrose sides have less room, so ready-made shapes are squashed until they fit
+  $('ashape').onchange=()=>{
+    const p=PRESETS[$('ashape').value];$('ashape').value='';if(!p)return;
+    for(const f of [1,0.75,0.55,0.4,0.28]){
+      const e_={smooth:p.smooth,pts:p.pts.map(([x,y])=>[x,D.tiling==='penrose'?y*f:y])};
+      if(fits(withE(D,e_))){offer(e_,'');return;}
+      if(D.tiling!=='penrose')break;
+    }
+    say('That shape will not fit beside the other side. Flatten the other one first.');
+  };
   $('arandom').onclick=()=>{
-    for(let tries=0;tries<200;tries++){
-      const n=2+(Math.random()*3|0),pts=Array.from({length:n},(_,i)=>[(i+0.5+Math.random()*0.8-0.4)/n,Math.random()*0.5-0.25]);
-      const next={...D,pts,smooth:Math.random()<0.7};
-      if(fits(next)){edit(()=>{D=next;picked=-1;});return;}
+    const rose=D.tiling==='penrose';
+    for(let tries=0;tries<300;tries++){
+      const n=2+(Math.random()*(rose?2:3)|0),pts=Array.from({length:n},(_,i)=>[(i+0.5+Math.random()*0.8-0.4)/n,(Math.random()-0.5)*(rose?0.28:0.5)]);
+      const e_={pts,smooth:Math.random()<0.7};
+      if(fits(withE(D,e_))){offer(e_,'');return;}
     }
   };
   $('asmooth').onchange=()=>{
-    const next={...D,smooth:$('asmooth').checked};
-    if(!fits(next)){$('asmooth').checked=D.smooth;say('That would make the tile cross itself. Move the points in a little first.');return;}
-    edit(()=>{D=next;});
+    if(!offer({pts:E().pts,smooth:$('asmooth').checked},'That would make a tile cross itself. Move the dots in a little first.'))$('asmooth').checked=E().smooth;
   };
+  let sliding=null;
+  const setAngle=v=>{if(sliding===null)sliding=text();D={...D,angle:Math.max(10,Math.min(80,v))};changed();};
+  const settle=()=>{if(sliding!==null){remember(sliding);sliding=null;}};
+  $('ahat').addEventListener('input',()=>setAngle(val('ahat')));
+  $('ahatN').addEventListener('input',()=>{const v=$('ahatN').valueAsNumber;if(v>=10&&v<=80)setAngle(v);});
+  for(const id of ['ahat','ahatN'])$(id).addEventListener('change',()=>{setAngle(val('ahat'));settle();});
+  document.querySelectorAll('[data-angle]').forEach(b=>b.onclick=()=>{setAngle(+b.dataset.angle);setSlider('ahat',D.angle);settle();});
   $('adel').onclick=()=>remove(picked);
   const setAtool=t=>{tool=t;document.querySelectorAll('[data-atool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.atool===t));acv.style.cursor=t==='move'?'grab':'crosshair';};
   document.querySelectorAll('[data-atool]').forEach(b=>b.onclick=()=>setAtool(b.dataset.atool));
-  $('aclear').onclick=()=>{if(D.strokes.length)edit(()=>{D={...D,strokes:[]};});};
+  $('aclear').onclick=()=>{const mine=s=>D.tiling==='penrose'?s.on.startsWith('rose'):s.on===D.tiling;if(D.strokes.some(mine))edit(()=>{D={...D,strokes:D.strokes.filter(s=>!mine(s))};});};
   for(const id of ['atheme','aby','alines'])$(id).onchange=()=>{draw();keep();};
   for(const id of ['azoom','azoomN','arot','arotN'])for(const type of ['input','change'])$(id).addEventListener(type,()=>{draw();keep();});
-  $('asvg').onclick=()=>save('spectre-tile.svg',tileSvg());$('apng').onclick=tilePicture;
-  $('apatsvg').onclick=()=>save('spectre-pattern.svg',patternSvg());
-  $('apatpng').onclick=()=>{drawTiles();acv.toBlob(b=>save('spectre-pattern.png',b));};
+  $('asvg').onclick=()=>save(FILE()+'-tile.svg',tileSvg());$('apng').onclick=tilePicture;
+  $('apatsvg').onclick=()=>save(FILE()+'-pattern.svg',patternSvg());
+  $('apatpng').onclick=()=>{drawTiles();const name=FILE()+'-pattern.png';acv.toBlob(b=>save(name,b));};
   $('astl').onclick=()=>solid(false);$('acutter').onclick=()=>solid(true);
-  $('asave').onclick=()=>save('spectre-project.json',text());
+  $('asave').onclick=()=>save('aperiodic-project.json',text());
   $('aopen').onclick=()=>$('afile').click();
   $('afile').onchange=async()=>{const f=$('afile').files[0];$('afile').value='';if(!f)return;
-    try{const next=parse(JSON.parse(await f.text()));edit(()=>{D=next;picked=-1;});say('Opened '+f.name);}catch(err){say('That file is not a spectre project.');}};
+    try{const next=parse(JSON.parse(await f.text()));edit(()=>{D=next;picked=-1;});say('Opened '+f.name);}catch(err){say('That file is not an aperiodic project.');}};
 
   function enter(){
     if(on)return;
     stopReplay();endPuzzle();if($('jelly').checked)stopJelly();$('breed').hidden=true;drag=null;lasso=null;lassoOn=false;
-    build();on=true;document.body.dataset.aper='1';
+    layout();on=true;document.body.dataset.aper='1';
     document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',false));$('amode').setAttribute('aria-pressed',true);
-    say('Aperiodic: one tile, never repeating. Your other designs are kept.');changed();
+    say('Aperiodic: patterns that never repeat. Your other designs are kept.');changed();
     try{localStorage.setItem('monotile-aper-on','1');}catch(err){}
   }
   function leave(){
@@ -1770,7 +2029,10 @@ const aper=(()=>{
   }
   // the buttons along the top act on whichever editor is showing
   for(const [id,fn] of [['undo',undo],['redo',redo],['view',()=>{pan=centre.slice();setSlider('azoom',26);setSlider('arot',0);draw();keep();}],
-      ['reset',()=>edit(()=>{D={...clone(PRESETS.wave),strokes:[]};picked=-1;})]]){
+      ['reset',()=>edit(()=>{const base=fresh_(),k=D.tiling;
+        // only the tiling on screen goes back to its starting shape
+        const mine=s=>k==='penrose'?s.on.startsWith('rose'):s.on===k;
+        D={...D,strokes:D.strokes.filter(s=>!mine(s)),...(k==='spectre'?{pts:base.pts,smooth:base.smooth}:k==='hat'?{angle:60}:{pen:base.pen})};picked=-1;})]]){
     const usual=$(id).onclick;$(id).onclick=ev=>on?fn():usual(ev);
   }
   $('amode').onclick=enter;
@@ -1783,13 +2045,13 @@ const aper=(()=>{
   });
 
   const TIPS={
-    amode:'One shape that tiles the plane without ever repeating (the spectre)',edge:'Drag the blue dots. Click the line to add a dot, double-click a dot to remove it',
+    amode:'Tiles that cover the plane without ever repeating',akind:'Which never-repeating tiling to play with',ahat:'Proportions of the hat tile: 60 is the hat, 30 the turtle',edge:'Drag the blue dots. Click the line to add a dot, double-click a dot to remove it',
     ashape:'Start from a ready-made edge',arandom:'Try a random edge',asmooth:'Curved edges, or straight lines between dots',adel:'Remove the highlighted dot',
     aclear:'Remove every doodle',apen:'Doodle colour',awidth:'Thickness of the doodle line',atheme:'Colour scheme',aby:'What decides each tile’s colour',
     alines:'Show or hide the lines between tiles',azoom:'Make the tiles bigger or smaller',arot:'Turn the whole pattern',
-    amm:'Real-world length of one of the tile’s edges, for SVG and 3D exports',asvg:'Save one tile as a vector file',apng:'Save one tile as a picture',
+    amm:'Real-world length of one short side of a tile, for SVG and 3D exports',asvg:'Save one of each tile as a vector file',apng:'Save one of each tile as a picture',
     apatsvg:'Save what is on screen as a vector file',apatpng:'Save what is on screen as a picture',adepth:'How tall the 3D print is',
-    astl:'Save a solid 3D tile (STL file in a zip)',acutter:'Save a thin-walled outline for cutting (STL file in a zip)',asave:'Save your edge and doodles to a file',aopen:'Load a spectre file you saved earlier'
+    astl:'Save a solid 3D tile (STL file in a zip)',acutter:'Save a thin-walled outline for cutting (STL file in a zip)',asave:'Save your shapes and doodles to a file',aopen:'Load an aperiodic file you saved earlier'
   };
   for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;el.title=tip;}
   document.querySelector('[data-atool=move]').title='Drag the pattern around';
@@ -1797,10 +2059,13 @@ const aper=(()=>{
 
   try{const o=JSON.parse(localStorage.getItem('monotile-aper'));if(o){D=parse(o);
     if(Object.hasOwn(THEMES,o.theme))$('atheme').value=o.theme;if(['turn','family','odd'].includes(o.by))$('aby').value=o.by;$('alines').checked=o.lines!==false;}}catch(err){}
-  setAtool('move');rebuild();
+  document.querySelector('[data-side=one]').title='Shape the sides marked with one arrow';
+  document.querySelector('[data-side=two]').title='Shape the sides marked with two arrows';
+  for(const b of document.querySelectorAll('[data-angle]'))b.title='Jump to this shape';
+  setAtool('move');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
-  return {get on(){return on;},enter,leave,get data(){return D;},outline:()=>shape.def,tiles:()=>tiles,svg:()=>[tileSvg(),patternSvg()],tileAt,toWorld};
+  return {get on(){return on;},enter,leave,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
 })();
 </script>
 </body>
