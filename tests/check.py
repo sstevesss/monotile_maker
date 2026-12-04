@@ -26,12 +26,17 @@ PUSHES = """()=>{const T=__t,res=[];let seed=3;const rnd=()=>(seed=(seed*16807)%
 
 # Smoothing, grow/carve, fit, outlines, colours, resizing and painted art over every symmetry, one
 # and two tiles. Each case returns text that is fingerprinted, so a refactor must reproduce it exactly.
-MORE = """()=>{const T=__t,out=[];let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+# opt.cases: [{sym,N,count,k}]; k varies the settings. Square cases share one random sequence (as when they
+# were first recorded); triangle cases (opt.label) restart it per case and are labelled, so adding cases
+# later does not disturb the recorded ones.
+MORE = """(opt)=>{const T=__t,out=[];let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const r6=v=>Math.round(v*1e6)/1e6,tile=()=>T.S.s.join('')+T.S.h.join(';');
  const lay=a=>{if(!a)return '-';let h=0;for(let i=0;i<a.length;i++)h=(h*31+a[i]*(i%997+1))|0;return h+'';};
  const loops=()=>[...Array(T.S.count).keys()].map(s=>outline(s,6).map(l=>l.pts.map(p=>r6(p[0])+','+r6(p[1])).join(' ')+'|'+l.chord.length).join('/')).join('#');
  const star=Array.from({length:10},(_,i)=>{const a=i*Math.PI/5,r=i%2?70:160;return [200+r*Math.cos(a),200+r*Math.sin(a)];});
- for(let k=0;k<20;k++){const sym=['p1','p2','p4','pg','pgg'][k%5],N=[16,32][k%2],count=1+(k>>1)%2;
+ for(const {sym,N,count,k} of opt.cases){
+  if(opt.label)seed=7+k*7919+[...sym].reduce((t,c)=>t*31+c.charCodeAt(0),0)%100000+N*13+count;
+  const at=out.length;
   $('detail').value=N;$('sym').value=sym;$('one').checked=k%3!==0;$('straight').checked=k%4<2;
   T.fresh(N,sym,count);T.setSlider('angle',sym==='p1'||sym==='p2'?[60,90,75][k%3]:90);T.setSlider('rot',k*11%90);T.setSlider('zoom',30);T.setSlider('brush',2+k%4);T.setSlider('strength',1.5);
   const M=T.screen(),R=T.pushRadius(M);
@@ -39,7 +44,7 @@ MORE = """()=>{const T=__t,out=[];let seed=7;const rnd=()=>(seed=(seed*16807)%21
   out.push('push '+tile());
   // grow then carve with the brush
   const px=tilePixels(0),e=px.find(([x,y])=>owner(x+1,y).s!==0||!same(owner(x+1,y).t,I))||px[0];
-  const g=[e[0]+0.5,e[1]+0.5],b=owner(e[0],e[1]),c=[g[0]-1.5,g[1]+0.5];
+  const g=GRID.centre(e[0],e[1]),b=owner(e[0],e[1]),c=[g[0]-1.5,g[1]+0.5];
   setTool('add');for(let i=0;i<6;i++)paint([g[0]+i*0.7,g[1]+i*0.3],b);
   setTool('remove');for(let i=0;i<6;i++)paint([c[0]+i*0.5,c[1]-i*0.4],b);setTool('push');
   out.push('brush '+tile());
@@ -53,15 +58,16 @@ MORE = """()=>{const T=__t,out=[];let seed=7;const rnd=()=>(seed=(seed*16807)%21
   if(k<10){T.setSlider('balance',35+k*4);T.roundest();out.push('roundest '+tile()+' '+T.S.paint.map(lay).join(','));}
   else{fitMask(maskFromPoints(star));out.push('fit '+tile());}
   if(k%5===2){$('detail').value=N*2;$('detail').onchange();out.push('detail '+tile());}
+  if(opt.label)for(let i=at;i<out.length;i++)out[i]=sym+'/'+N+'/'+count+'/'+out[i];
  }
  $('one').checked=true;$('straight').checked=false;
- for(const name of Object.keys(FAMILIES)){T.fresh(32,'p1',2);T.setSlider('balance',FAMILIES[name].size);buildPair(name);out.push(name+' '+tile());}
+ if(opt.families)for(const name of Object.keys(FAMILIES)){T.fresh(32,'p1',2);T.setSlider('balance',FAMILIES[name].size);buildPair(name);out.push(name+' '+tile());}
  return out;}"""
 
 # the grid's own pieces must agree with each other; returns a list of problems (empty = fine)
 GRID_PARTS = """()=>{const bad=[],say=t=>{if(bad.length<5)bad.push(t);},eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];
  for(const grid of GRIDS)for(const N of grid.sizes.slice(0,2))for(const sym of Object.keys(grid.groups)){
-  setup(N,sym);const tag=grid.name+' '+N+' '+sym+': ';let area=0;
+  fresh(N,sym,1);const tag=grid.name+' '+N+' '+sym+': ';let area=0;
   if(table.some(e=>!e)||table.length!==GRID.slots(G.W,G.H))say(tag+'lookup table has holes');
   if(G.K*G.ops.length!==table.length)say(tag+'table size is not cells x symmetries');
   for(let k=0;k<G.K;k++){const [x,y]=G.cells[k],c=G.centres[k];
@@ -128,6 +134,8 @@ def downloads(page, buttons, label):
 
 record = "--record" in sys.argv
 record_more = "--record-more" in sys.argv
+# tile counts tested on the triangle grid
+TRI_COUNTS = (1,)
 random.seed(1)
 
 # ----- index.html must be exactly what build.py makes from src/ (catches edits to the wrong file)
@@ -153,7 +161,9 @@ with page_with_hooks(HOOK) as (page, errors):
     # ----- smoothing, brush, fit, outlines, colours, resizing and painted art give the same results
     page.evaluate("localStorage.clear()")
     page.reload()
-    results = page.evaluate(MORE)
+    square_cases = [{"sym": ["p1", "p2", "p4", "pg", "pgg"][k % 5], "N": [16, 32][k % 2], "count": 1 + (k >> 1) % 2, "k": k}
+                    for k in range(20)]
+    results = page.evaluate(MORE, {"cases": square_cases, "families": True})
     prints = [r.split(" ")[0] + " " + hashlib.sha1(r.encode()).hexdigest()[:16] for r in results]
     golden = TESTS / "golden_more.json"
     if record_more:
@@ -164,6 +174,27 @@ with page_with_hooks(HOOK) as (page, errors):
         wrong = [f"case {i} ({p.split()[0]})" for i, (p, w) in enumerate(zip(prints, want)) if p != w]
         check(f"smoothing, brush, fit, outlines, colours and painted art unchanged ({len(want)} cases)",
               not wrong and len(prints) == len(want), wrong[:4] or f"{len(prints)} results, {len(want)} expected")
+
+    # the same on the triangle grid, for each of its groups; labelled, so new groups add entries
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    tri_cases = [{"sym": sym, "N": N, "count": count, "k": k}
+                 for sym in page.evaluate("Object.keys(TRIANGLE.groups)")
+                 for N, count, k in [(18, 1, 0), (36, 1, 11), (18, 2, 2), (36, 2, 13)] if count in TRI_COUNTS]
+    results = page.evaluate(MORE, {"cases": tri_cases, "label": True})
+    prints = {r.split(" ")[0]: hashlib.sha1(r.encode()).hexdigest()[:16] for r in results}
+    golden = TESTS / "golden_tri.json"
+    want = json.loads(golden.read_text(encoding="utf-8")) if golden.exists() else {}
+    if record_more:
+        want.update(prints)
+        golden.write_text(json.dumps(want, indent=0, sort_keys=True), encoding="utf-8")
+        print(f"recorded {len(prints)} triangle fingerprints")
+    else:
+        wrong = [k for k in want if prints.get(k) != want[k]]
+        new = [k for k in prints if k not in want]
+        check(f"triangle grid: smoothing, brush, fit, outlines, colours and painted art unchanged ({len(want)} cases)",
+              not wrong, wrong[:4])
+        check("triangle grid: every case has a recorded fingerprint (--record-more adds new ones)", not new, new[:4])
 
     problems = page.evaluate(GRID_PARTS)
     check("square and triangle grids: cells, neighbours, corners and symmetries agree", not problems, problems)
