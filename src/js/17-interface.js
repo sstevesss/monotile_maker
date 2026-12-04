@@ -13,8 +13,7 @@ function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smoo
 function syncAngle(){const locked=!isFree($('sym').value);$('angle').disabled=$('angleN').disabled=locked;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
-const PAGE_TITLES={More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Export:'Export and save',Aperiodic:'Never-repeating tiles',AExport:'Export and save'};
-const TOOL_NAMES={push:'Push',add:'Grow',remove:'Carve'};
+const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Export:'Export and save',Aperiodic:'Never-repeating tiles',AExport:'Export and save'};
 function showPage(name){
   if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
@@ -22,26 +21,38 @@ function showPage(name){
 function syncPage(){
   const aper=!!document.body.dataset.aper,page=aper?(shown==='Export'?'AExport':shown==='More'?'More':'Aperiodic'):shown;
   document.querySelectorAll('#pages>.page').forEach(p=>{const off=p.dataset.page!==page;if(p.hidden!==off)p.hidden=off;});
-  $('panelTitle').textContent=page==='Shape'?TOOL_NAMES[tool]:PAGE_TITLES[page];
-  $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');
-  // opening Export, Explore or More shows the panel; picking a tool leaves it as it is
-  if(folded()&&['Export','Explore','More'].includes(shown))fold(false);
+  $('panelTitle').textContent=PAGE_TITLES[page];
+  $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');
+  $('strip').classList.toggle('away',AWAY.includes(shown));
+  // opening Pattern, Export, Explore or More shows the panel; picking a tool leaves it as it is
+  if(folded()&&AWAY.includes(shown))fold(false);
   else if(peeking&&phone())sizeSheet();
 }
 const HINTS={push:'Drag any edge or area. Every copy moves to match.',
   add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
   remove:'Start inside a tile and drag over it to carve. Those pixels reappear elsewhere.'};
+// pages that are not a tool's own settings
+const AWAY=['Pattern','Explore','Export','More'];
+// Push, Grow and Carve are one tool, Sculpt: its button shows the icon of the one picked last
+const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve'};
+let sculptWith='push';
 function setTool(t){
-  tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
+  tool=t;if(SCULPT[t])sculptWith=t;
+  document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
+  $('sculptBtn').setAttribute('aria-pressed',!!SCULPT[t]);$('sculptBtn').querySelector('use').setAttribute('href',SCULPT[sculptWith]);
   if(HINTS[t])$('toolHint').textContent=HINTS[t];
   cv.style.cursor=t==='pan'?'grab':'crosshair';
   showPage(t==='paint'?'Draw':t==='pan'?'View':'Shape');
 }
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+$('sculptBtn').onclick=()=>setTool(sculptWith);
 // Explore and Export open their page; pressing again goes back to the tool's settings
 const toolPage=()=>tool==='paint'?'Draw':tool==='pan'?'View':'Shape';
 $('exploreBtn').onclick=()=>showPage(shown==='Explore'?toolPage():'Explore');
 $('exportBtn').onclick=()=>showPage(shown==='Export'?toolPage():'Export');
+// Pattern: how copies repeat, detail, colours. Pressing it again goes back to the tool (on a phone, puts the sheet away)
+$('patternBtn').onclick=()=>{
+  if(shown!=='Pattern')showPage('Pattern');else if(!phone())showPage(toolPage());else if(folded())fold(false);else{fold(true);showPage(toolPage());}};
 // On a phone the panel is a sheet above the bottom toolbar: folded means put away, and its height
 // (sheetH, in pixels) can be dragged by the handle. The floating buttons sit just above it.
 const phone=()=>matchMedia('(max-width:700px)').matches;
@@ -164,7 +175,7 @@ cv.onpointerdown=e=>{
   // moving the view: the Pan tool, Space held down, or the middle mouse button
   if(e.button===1||tool==='pan'||spaceHeld){e.preventDefault();drag={kind:'pan',at:pos(e)};cv.style.cursor='grabbing';return;}
   if(lassoOn){lasso=[pos(e)];redraw();return;}
-  if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (under Advanced) to edit.');return;}
+  if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (Pattern, under More settings) to edit.');return;}
   say('');
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M:screen()};

@@ -34,6 +34,9 @@ button[aria-pressed=true],button[aria-selected=true]{background:var(--on);border
 #strip{left:12px;top:50%;transform:translateY(-50%);flex-direction:column;gap:2px;padding:5px;max-height:calc(100% - 150px);overflow:auto}
 #strip button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;height:52px;padding:0;border:0;border-radius:9px;background:none;font-size:11px;gap:3px;flex:none}
 #strip button:hover{background:var(--chip)}#strip button[aria-pressed=true]{background:var(--on);color:#fff}
+#sculptSeg button{flex:1}
+/* a tool whose settings are not showing (Pattern, Explore, Export or More is open) is marked more quietly */
+#strip.away button[aria-pressed=true]:not(#patternBtn,#exploreBtn,#moreBtn){background:var(--chip);color:var(--ink)}
 .sep{width:36px;height:1px;background:var(--line);margin:3px auto;flex:none}
 #undoPill{left:12px;bottom:12px}
 #viewPill{right:308px;bottom:12px}#zoomPct{width:44px;text-align:center;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -103,7 +106,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     max-height:none;height:70px;box-sizing:border-box;padding:4px 4px 6px;overflow:visible}
   #strip button{width:auto;flex:1;max-width:76px;height:58px;font-size:11.5px}
   #strip .ic{width:23px;height:23px}
-  #strip .sep,#strip [data-tool=pan],#soften,#exploreBtn{display:none!important}
+  #strip .sep,#strip [data-tool=pan],#exploreBtn{display:none!important}
   #undoPill{left:8px;bottom:calc(80px + var(--sheetH,0px))}
   #viewPill{right:8px;bottom:calc(80px + var(--sheetH,0px))}#viewPill>:not(#view){display:none!important}
   #side{left:0;right:0;width:auto;top:auto;bottom:70px;height:45%;border-radius:18px 18px 0 0;border-bottom:0}
@@ -117,6 +120,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   #paintTools button{min-height:44px}
   #status{left:50%;top:64px;bottom:auto;max-width:calc(100% - 20px)}
   #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
+  /* the low sheet shows the Push/Grow/Carve switch and the sliders first; the hint follows them */
+  #toolHint{order:1}.page[data-page=Shape]>label,#soften{order:2}
   #more{display:grid;grid-template-columns:1fr 1fr;gap:8px}#more button{min-height:48px}
 }
 </style>
@@ -129,6 +134,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-paint" viewBox="0 0 24 24"><path d="M14 4l6 6-8 8-6-6z"/><path d="M6 12c-2 2-3 5-3 8 3 0 6-1 8-3"/></symbol>
     <symbol id="i-pan" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></symbol>
     <symbol id="i-smooth" viewBox="0 0 24 24"><path d="M3 9l3-3 3 4 3-4 3 4 3-4 3 3"/><path d="M3 17c4-2 14-2 18 0"/></symbol>
+    <symbol id="i-pattern" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></symbol>
     <symbol id="i-explore" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></symbol>
     <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></symbol>
@@ -165,13 +171,11 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 </div>
 
 <nav id="strip" class="pill" aria-label="Tools">
-  <button class="tiles-only" data-tool="push"><svg class="ic"><use href="#i-push"/></svg>Push</button>
-  <button class="tiles-only" data-tool="add"><svg class="ic"><use href="#i-grow"/></svg>Grow</button>
-  <button class="tiles-only" data-tool="remove"><svg class="ic"><use href="#i-carve"/></svg>Carve</button>
+  <button class="tiles-only" id="sculptBtn" aria-pressed="false"><svg class="ic"><use href="#i-push"/></svg>Sculpt</button>
   <button class="tiles-only" data-tool="paint"><svg class="ic"><use href="#i-paint"/></svg>Paint</button>
+  <button class="tiles-only" id="patternBtn" aria-pressed="false"><svg class="ic"><use href="#i-pattern"/></svg>Pattern</button>
   <button class="tiles-only" data-tool="pan"><svg class="ic"><use href="#i-pan"/></svg>Pan</button>
   <span class="sep tiles-only"></span>
-  <button class="tiles-only" id="soften"><svg class="ic"><use href="#i-smooth"/></svg>Smooth</button>
   <button class="tiles-only" id="exploreBtn" aria-pressed="false"><svg class="ic"><use href="#i-explore"/></svg>Explore</button>
   <button class="aper-only" data-atool="move"><svg class="ic"><use href="#i-move"/></svg>Move</button>
   <button class="aper-only" data-atool="doodle"><svg class="ic"><use href="#i-doodle"/></svg>Doodle</button>
@@ -196,9 +200,15 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <div id="pages">
 
   <section class="page" data-page="Shape">
+    <div class="seg" id="sculptSeg" role="group" aria-label="Sculpt with"><button data-tool="push">Push</button><button data-tool="add">Grow</button><button data-tool="remove">Carve</button></div>
     <p id="toolHint"></p>
     <div data-slider="brush|Brush size|1|12|1|6"></div>
     <div data-slider="strength|Push strength|0.5|4|0.1|1.5" data-peek></div>
+    <label class="row"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
+    <button id="soften">Smooth step</button>
+  </section>
+
+  <section class="page" data-page="Pattern" hidden>
     <h3>How copies repeat</h3>
     <div class="cards" id="symCards">
       <button data-sym="p1"><svg viewBox="-40 -40 80 80"><use href="#m" width="20" height="20" x="-28" y="-28"/><use href="#m" width="20" height="20" x="8" y="-28"/><use href="#m" width="20" height="20" x="-28" y="8"/><use href="#m" width="20" height="20" x="8" y="8"/></svg><span></span></button>
@@ -217,6 +227,9 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     </select>
     <select id="species" hidden><option value="1">One</option><option value="2">Two</option></select>
     <select id="detail" hidden aria-label="Detail"><option>16</option><option selected>32</option><option>64</option></select>
+    <div class="row" style="justify-content:space-between" data-peek>Detail
+      <div class="seg" id="detailSeg" role="group" aria-label="Detail"><button data-detail="0">Coarse</button><button data-detail="1">Medium</button><button data-detail="2">Fine</button></div></div>
+    <label class="row">Tile colours <select id="theme"></select></label>
     <label class="row two">Starting pair <select id="family">
       <option value="">Choose a family…</option>
       <option value="checker">Checkerboard (diamonds)</option>
@@ -226,14 +239,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <option value="waves">Wavy strips</option>
     </select></label>
     <div class="two" data-slider="balance|Size of tile A (%)|20|80|1|50"></div>
-    <details class="more" id="shapeMore"><summary>More settings</summary><div>
-    <div class="row" style="justify-content:space-between">Detail
-      <div class="seg" id="detailSeg" role="group" aria-label="Detail"><button data-detail="0">Coarse</button><button data-detail="1">Medium</button><button data-detail="2">Fine</button></div></div>
-    <label class="row">Tile colours <select id="theme"></select></label>
-    <label class="row"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
-    <label class="row"><input id="fadeUi" type="checkbox" checked> Fade buttons while drawing</label>
     <button id="round">Reset to roundest</button>
-    <details><summary>Advanced</summary><div>
+    <details class="more" id="patternMore"><summary>More settings</summary><div>
       <div data-slider="angle|Corner angle|15|90|0.01|90"></div>
       <div data-slider="smooth|Smooth edges|0|40|1|0"></div>
       <label class="row"><input id="straight" type="checkbox"> Straighten near-straight edges</label>
@@ -241,7 +248,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <label class="row"><input id="jelly" type="checkbox"> Jelly wobble</label>
       <label class="row"><input id="morph" type="checkbox"> Metamorphosis</label>
       <p>Metamorphosis: edges start straight on the left and turn into your shape towards the right. Neighbours still fit exactly.</p>
-    </div></details>
+      <label class="row"><input id="fadeUi" type="checkbox" checked> Fade buttons while drawing</label>
     </div></details>
   </section>
 
@@ -306,7 +313,6 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 
   <section class="page" data-page="More" hidden>
     <div id="more">
-      <button class="tiles-only" data-proxy="soften" title="Trim small spikes and fill small notches in the tile itself">Smooth step</button>
       <button class="tiles-only" data-proxy="pan" title="Drag with one finger to move the pattern (two fingers always do)">Pan tool</button>
       <button class="tiles-only" data-proxy="exploreBtn" title="Surprise me, fit your own silhouette, breed shapes and replay">Explore</button>
       <button data-proxy="exportBtn" title="Save pictures, 3D files and projects">Export and save</button>

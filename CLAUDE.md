@@ -77,8 +77,8 @@ holds `$`, `cv`, `ctx`, `mod`). The aperiodic module (`const aper`) is one closu
 **The frame** (`src/page.html`, `17-interface.js`, `28-frame.js`): the canvases fill the window; floating
 pills (`.pill`) hold the mode switch, New/Export/light-dark/help, the tool strip (`#strip`), Undo/Redo and
 the view pill. One panel (`#side`) shows one `section.page[data-page]` at a time: `showPage(name)` and
-`syncPage()` pick it from the tool (`Shape` for push/add/remove, `Draw` for paint, `View` for pan) or from
-Explore/Export; in aperiodic mode `Aperiodic` or `AExport` (a MutationObserver on `body[data-aper]` resyncs).
+`syncPage()` pick it from the tool (`Shape`, titled Sculpt, for push/add/remove, `Draw` for paint, `View` for pan) or from
+Pattern/Explore/Export; in aperiodic mode `Aperiodic` or `AExport` (a MutationObserver on `body[data-aper]` resyncs).
 `.tiles-only`/`.aper-only` hide strip buttons per editor. `#sym`, `#detail` and `#akind` stay as hidden
 selects; the picture cards (`data-sym`, `data-akind`) and the Detail segment (`data-detail`, an index into
 `GRID.sizes`) set them and call their `onchange`. Card names come from each grid's `names`; Detail tooltips
@@ -87,6 +87,11 @@ from `GRID.cells`. `syncControls()` (from `refresh` and `syncAngle`) keeps cards
 Reset to roundest and a starting pair replace an edited tile (`edited()` compares with `pristine`, the
 tile `fresh()` made); any click elsewhere answers "keep mine", and keys wait while it or the shortcut list
 is open. Space pans only when no control has the keyboard; touching the canvas hands the keyboard back.
+Sculpt and Pattern (4c): Push/Grow/Carve are one strip button, `#sculptBtn`, whose icon follows `sculptWith`;
+the `[data-tool=push|add|remove]` buttons are the switch at the top of the Sculpt page (`data-page="Shape"`).
+`#patternBtn` opens the `Pattern` page (cards, Detail, colours, two-tile settings, roundest, More settings).
+`AWAY` lists pages that are not a tool's own; `#strip.away` pales the tool button while one shows.
+Tests reach them through `sculpt(page)` and `pattern(page)` in check.py.
 Calmer layout (4b): `say(t,stay)` fades messages after a few seconds; `fadeUi` adds `body.drawing` during a
 stroke (push/grow/carve/paint, aperiodic doodle) so pills and the panel fade, switch `#fadeUi`, remembered in
 `localStorage` `monotile-fade`; `showRedo` hides Redo with nothing to redo (`aper.canRedo` for aperiodic);
@@ -97,7 +102,7 @@ during start-up are function declarations (hoisted); keep them so. The look is `
 remembered in `localStorage` `monotile-look`.
 Phones (below 700 px, phase 4): the strip is a bottom toolbar, `#side` a sheet above it (`fold()` puts it
 away; `sizeSheet()` sets its height and `--sheetH`, which lifts Undo/Fit; `#grab` resizes it). Tapping the
-tool in use toggles the sheet; Pan, Smooth, Explore, New and Export are reached through the `More` page
+tool in use toggles the sheet; Pan, Explore, New and Export are reached through the `More` page
 (`data-proxy` buttons click the real ones). Two fingers zoom about their midpoint and move the view
 (`zoomAt`; the wheel zooms about the pointer); a two-finger tap undoes and a three-finger tap redoes
 (detector at the end of 28, both canvases). Pen pressure scales `brushPx` (`pressure`); touches within
@@ -214,6 +219,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   everything else 1-7 ms.
 - Phase 4 done and pushed: phone layout, finger taps, pen. Fingerprints unchanged.
 - Phase 3 done and pushed: the new desktop layout (see "The frame"). Fingerprints unchanged.
+- Phase 4c done, not pushed: Sculpt and Pattern (`mockups/sculpt.html`; see ROADMAP.md).
 - Phase 4b done and pushed: the "Polished" calmer layout (`mockups/calmer.html`; see ROADMAP.md).
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's

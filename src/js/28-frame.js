@@ -68,9 +68,9 @@ syncPage();syncControls();showZoom();
 // ---------- phone: bottom toolbar, pull-up sheet, More, finger taps ----------
 // Tapping the tool already in use pulls its sheet up (or puts it away); picking another tool only switches.
 $('strip').addEventListener('click',e=>{
-  const b=e.target.closest('[data-tool],[data-atool]');
+  const b=e.target.closest('[data-tool],[data-atool],#sculptBtn');
   if(!b||!phone()||![...$('strip').children].includes(b))return;
-  const away=['Explore','Export','More'].includes(shown);
+  const away=AWAY.includes(shown);
   if(b.getAttribute('aria-pressed')!=='true'){if(away&&b.dataset.atool)showPage(toolPage());return;}
   // the tool in use: show its settings, or put the sheet away if they are already showing
   e.stopPropagation();

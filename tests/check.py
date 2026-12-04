@@ -177,6 +177,18 @@ def open_export(page):
         page.click("#exportBtn")
 
 
+def sculpt(page, t="push"):
+    """pick Push, Grow or Carve with the mouse: the Sculpt button, then the switch at the top of its panel"""
+    page.click("#sculptBtn")
+    page.click(f'[data-tool="{t}"]')
+
+
+def pattern(page):
+    """show the Pattern page (how copies repeat, detail, colours)"""
+    if page.evaluate("shown") != "Pattern":
+        page.click("#patternBtn")
+
+
 def downloads(page, buttons, label):
     got = []
     for button in buttons:
@@ -343,7 +355,7 @@ with page_with_hooks(HOOK) as (page, errors):
         steps = list(paints.items())
         idle = [k for i, (k, v) in enumerate(steps) if v == "[null,null]" or (i and not k.endswith("pencil") and v == steps[i - 1][1])]
         check("every painting step changed the painting", not idle, idle[:4])
-    page.click('[data-tool="push"]')
+    sculpt(page)
 
     # ----- touch: real multi-finger touches, sent the way a touch screen sends them
     cdp = page.context.new_cdp_session(page)
@@ -409,7 +421,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-paint="pencil"]')
     light, firm = pen(0.1, -40), pen(0.9, -40)
     check("pen: light pressure paints thinner than firm pressure", 0 < light < firm * 0.7, [light, firm])
-    page.click('[data-tool="push"]')
+    sculpt(page)
     before = page.evaluate(tile)
     touches([[(30, 0), (75, 25)]])
     check("pen: a touch straight after the pen is used is ignored (a resting hand)", page.evaluate(tile) == before)
@@ -463,8 +475,9 @@ with page_with_hooks(HOOK) as (page, errors):
 
     for sym in ["p1", "p2", "p4", "pg", "pgg", "p3", "p6", "p31m"]:
         for mode in ["1", "2"]:
-            page.click('[data-tool="push"]')
+            sculpt(page)
             page.click(f'[data-mode="{mode}"]')
+            pattern(page)
             page.click(f'[data-sym="{sym}"]')
             for tool in "1112233":
                 page.keyboard.press(tool)
@@ -476,9 +489,10 @@ with page_with_hooks(HOOK) as (page, errors):
             check(f"{sym}, {mode} tile(s): gap-free after push/grow/carve", result == [0, True, True, True], result)
 
     page.click('[data-mode="1"]')
-    page.click('[data-tool="push"]')
+    sculpt(page)
     check("one tile: 'Size of tile A' is hidden", not page.is_visible("#balance"))
     page.click('[data-mode="2"]')
+    pattern(page)
     check("two tiles: 'Size of tile A' is shown", page.is_visible("#balance"))
     page.click('[data-mode="1"]')
     open_export(page)
@@ -498,11 +512,13 @@ with page_with_hooks(HOOK) as (page, errors):
     check("one tile: survives a reload", page.evaluate(INVARIANTS) == [0, True, True, True])
 
     # ----- triangle grid: third turns at every detail level, saving, reopening, reloading
-    page.click('[data-tool="push"]')
+    sculpt(page)
     page.click('[data-mode="1"]')
+    pattern(page)
     page.click('[data-sym="p3"]')
     page.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
     for i, size in enumerate(["18", "36", "72"]):
+        pattern(page)
         page.click(f'[data-detail="{i}"]')
         check(f"triangle grid: Detail button {i} picks {size}", page.evaluate("S.N") == int(size))
         for tool in "1112233":
@@ -518,7 +534,8 @@ with page_with_hooks(HOOK) as (page, errors):
     if files:
         files[0].save_as(TESTS / "_tmp_tri.json")
         before = page.evaluate("JSON.stringify([S.sym,S.N,S.s,S.h])")
-        page.click('[data-tool="push"]')
+        sculpt(page)
+        pattern(page)
         page.click('[data-sym="p1"]')
         page.set_input_files("#file", str(TESTS / "_tmp_tri.json"))
         page.wait_for_timeout(300)
@@ -548,11 +565,24 @@ with page_with_hooks(HOOK) as (page, errors):
     for key, name in [("2", "Grow"), ("p", "Paint"), ("h", "Move and view"), ("3", "Carve"), ("1", "Push")]:
         page.keyboard.press(key)
         panels[key] = page.inner_text("#panelTitle")
-    check("tool keys switch the tool and the panel follows", panels == {"2": "Grow", "p": "Paint", "h": "Move and view", "3": "Carve", "1": "Push"}, panels)
+    check("tool keys switch the tool and the panel follows", panels == {"2": "Sculpt", "p": "Paint", "h": "Move and view", "3": "Sculpt", "1": "Sculpt"}, panels)
+    page.keyboard.press("2")
+    icon = page.evaluate("$('sculptBtn').querySelector('use').getAttribute('href')")
+    page.click('[data-tool="remove"]')
+    icon2 = page.evaluate("$('sculptBtn').querySelector('use').getAttribute('href')")
+    page.keyboard.press("p")
+    page.click("#sculptBtn")
+    back = page.evaluate("tool")
+    page.click("#patternBtn")
+    pat = page.inner_text("#panelTitle") == "Pattern" and page.is_visible("#symCards") and page.evaluate("tool") == "remove"
+    page.click("#patternBtn")
+    check("Sculpt shows the icon of whichever of Push, Grow or Carve was picked and brings it back; Pattern opens and closes back",
+          icon == "#i-grow" and icon2 == "#i-carve" and back == "remove" and pat and page.inner_text("#panelTitle") == "Sculpt", [icon, icon2, back, pat])
+    page.keyboard.press("1")
     page.click("#exploreBtn")
     explore = page.inner_text("#panelTitle") == "Explore" and page.is_visible("#surprise")
     page.click("#exploreBtn")
-    check("Explore opens its page and closes back to the tool", explore and page.inner_text("#panelTitle") == "Push")
+    check("Explore opens its page and closes back to the tool", explore and page.inner_text("#panelTitle") == "Sculpt")
     before = page.evaluate(tile)
     page.keyboard.press("h")
     page.mouse.move(cx - 60, cy)
@@ -594,8 +624,10 @@ with page_with_hooks(HOOK) as (page, errors):
     page.mouse.move(cx - 80, cy + 20, steps=6)
     page.mouse.up()
     mine = page.evaluate(tile)
+    pattern(page)
     page.click('[data-sym="p4"]')
     other = page.evaluate(tile)
+    pattern(page)
     page.click('[data-sym="p1"]')
     check("switching to another kind of repeat and back brings the tile back", mine != before and other != mine and page.evaluate(tile) == mine,
           [mine != before, other != mine, page.evaluate(tile) == mine, page.inner_text("#status")])
@@ -607,6 +639,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("Escape")
     check("New asks first when the tile has been edited; Escape keeps it", asked and not page.is_visible("#ask") and page.evaluate(tile) == mine)
     page.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
+    pattern(page)
     page.click("#round")
     page.click("#askNo")
     check("Reset to roundest asks too; Keep mine keeps it", page.evaluate(tile) == mine)
@@ -620,8 +653,10 @@ with page_with_hooks(HOOK) as (page, errors):
     mine = page.evaluate(tile)
     page.click("#reset")
     asked = page.is_visible("#ask")
+    pattern(page)
     page.click('[data-sym="p4"]')
     gone = not page.is_visible("#ask") and page.evaluate("S.sym") == "p4"
+    pattern(page)
     page.click('[data-sym="p1"]')
     check("clicking anything else answers the question with Keep mine", asked and gone and page.evaluate(tile) == mine, [asked, gone])
     page.keyboard.press("?")
@@ -629,10 +664,14 @@ with page_with_hooks(HOOK) as (page, errors):
     opened = page.evaluate("$('keys').open") and page.evaluate("tool") == "push"
     page.keyboard.press("Escape")
     check("? opens the shortcut list (other keys wait) and Escape closes it", opened and not page.evaluate("$('keys').open"))
+    pattern(page)
     page.click('[data-sym="p3"]')
+    pattern(page)
     page.click('[data-sym="p1"]')
+    pattern(page)
     page.click('[data-sym="p2"]')
     check("after a triangle type, a new Slide or Half turns tile starts square", page.evaluate("val('angle')") == 90)
+    page.click("#sculptBtn")
     page.focus("#one")
     page.keyboard.press(" ")
     ticked = page.evaluate("$('one').checked")
@@ -648,11 +687,12 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click("#fold")
     check("the panel folds away and opens again", folded and page.is_visible("#brush"))
     # ----- the calmer layout (4b): More settings, Redo only when useful, fading messages and controls
-    closed = not page.is_visible("#round") and not page.is_visible('[data-detail="0"]') and not page.is_visible("#one")
-    page.click("#shapeMore summary")
-    opened = page.is_visible("#round") and page.is_visible('[data-detail="0"]') and page.is_visible("#fadeUi")
-    page.click("#shapeMore summary")
-    check("rarer settings sit under More settings, which opens and closes", closed and opened and not page.is_visible("#round"), [closed, opened])
+    pattern(page)
+    closed = not page.is_visible("#angle") and not page.is_visible("#fadeUi") and page.is_visible("#round") and page.is_visible('[data-detail="0"]')
+    page.click("#patternMore summary")
+    opened = page.is_visible("#angle") and page.is_visible("#fadeUi")
+    page.click("#patternMore summary")
+    check("Pattern shows repeats, detail, colours and roundest; rarer settings under More settings", closed and opened and not page.is_visible("#angle"), [closed, opened])
     no_redo = not page.is_visible("#redo")
     opacity = lambda: float(page.evaluate("getComputedStyle($('side')).opacity"))
     page.mouse.move(cx - 128, cy)
@@ -678,7 +718,8 @@ with page_with_hooks(HOOK) as (page, errors):
     check("Redo shows only when there is something to redo (in the editor showing)",
           no_redo and edited and still and shown and aper_none and tiles_again and not page.is_visible("#redo"),
           [no_redo, edited, still, shown, aper_none, tiles_again])
-    page.click("#shapeMore summary")
+    pattern(page)
+    page.click("#patternMore summary")
     page.uncheck("#fadeUi")
     page.mouse.move(cx - 128, cy)
     page.mouse.down()
@@ -693,11 +734,11 @@ with page_with_hooks(HOOK) as (page, errors):
     check("fading can be switched off, and the choice is remembered", kept == 1 and remembered, [kept, remembered])
     page.evaluate("say('A short message')")
     there = page.inner_text("#status") == "A short message"
-    page.wait_for_timeout(3800)
+    page.wait_for_timeout(4600)
     check("messages fade away after a few seconds", there and page.inner_text("#status") == "")
     page.click("#amode")
     page.wait_for_timeout(200)
-    aper_panel = page.is_visible("#akindCards") and not page.is_visible("#symCards") and page.is_visible('[data-atool="move"]') and not page.is_visible('[data-tool="push"]')
+    aper_panel = page.is_visible("#akindCards") and not page.is_visible("#symCards") and page.is_visible('[data-atool="move"]') and not page.is_visible("#sculptBtn")
     open_export(page)
     aper_export = page.is_visible("#asvg") and not page.is_visible("#svg")
     page.click("#exportBtn")
@@ -709,7 +750,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("aperiodic mode: same frame, its own tools and panel, Export shows its exports, zoom and G work",
           aper_panel and aper_export and zoom_ok and page.is_visible("#akindCards"), [aper_panel, aper_export, zoom_ok])
     page.click('[data-mode="1"]')
-    check("back in One tile mode the tile tools and panel return", page.is_visible("#symCards") and page.is_visible('[data-tool="push"]'))
+    check("back in One tile mode the tile tools and panel return", page.is_visible("#sculptBtn") and page.is_visible("#patternBtn") and not page.is_visible("#apanel"))
     page.evaluate("localStorage.removeItem('monotile-look')")
 
     # ----- phone size: bottom toolbar, pull-up sheet, More (clicked with the mouse; real phones not tested)
@@ -717,12 +758,12 @@ with page_with_hooks(HOOK) as (page, errors):
     page.reload()
     page.wait_for_timeout(300)
     box_of = lambda sel: page.locator(sel).bounding_box()
-    dock = ['[data-tool="push"]', '[data-tool="add"]', '[data-tool="remove"]', '[data-tool="paint"]', "#moreBtn", "#undo", "#view", "#look"]
+    dock = ["#sculptBtn", '[data-tool="paint"]', "#patternBtn", "#moreBtn", "#undo", "#view", "#look"]
     small = [s for s in dock if not page.is_visible(s) or min(box_of(s)["width"], box_of(s)["height"]) < 44]
     check("phone: toolbar and floating buttons are shown and at least 44 pixels", not small, small)
-    check("phone: Pan, Smooth and Explore move under More; the sheet starts put away",
-          not any(page.is_visible(s) for s in ['[data-tool="pan"]', "#soften", "#exploreBtn"]) and not page.is_visible("#side"))
-    page.click('[data-tool="push"]')
+    check("phone: Pan and Explore move under More; the sheet starts put away",
+          not any(page.is_visible(s) for s in ['[data-tool="pan"]', "#exploreBtn"]) and not page.is_visible("#side"))
+    page.click("#sculptBtn")
     opened = page.is_visible("#brush")
     side, strength = box_of("#side"), box_of("#strength")
     low = side["height"] < 844 * 0.4 and strength["y"] + strength["height"] <= side["y"] + side["height"] and page.is_visible("#pullUp")
@@ -734,8 +775,13 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-tool="paint"]')
     check("phone: tapping the current tool pulls its sheet up or puts it away; another tool just switches",
           opened and switched and not page.is_visible("#side"), [opened, switched])
+    page.click("#patternBtn")
+    side, det = box_of("#side"), box_of('[data-detail="2"]')
+    pat = page.is_visible("#symCards") and det["y"] + det["height"] <= side["y"] + side["height"]
+    page.click("#patternBtn")
+    check("phone: Pattern pulls up its sheet with the repeat cards and Detail; tapping it again puts it away", pat and not page.is_visible("#side"))
     page.click("#moreBtn")
-    more = page.inner_text("#panelTitle") == "More" and page.is_visible('[data-proxy="soften"]')
+    more = page.inner_text("#panelTitle") == "More" and page.is_visible('[data-proxy="exportBtn"]')
     page.click('[data-proxy="exportBtn"]')
     check("phone: More holds the other buttons (Export opens from there)", more and page.is_visible("#svg"))
     half = box_of("#side")["height"]
@@ -754,7 +800,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click("#fold")
     page.click('[data-tool="paint"]')  # Paint is still the tool in use
     check("phone: after Explore, tapping the tool in use brings up its own settings", page.is_visible("#paintTools"))
-    page.click('[data-tool="push"]')
+    page.click("#sculptBtn")
     page.set_viewport_size({"width": 809, "height": 850})
     page.wait_for_timeout(100)
     check("growing past phone size opens the panel again", page.is_visible("#brush") and page.is_visible('[data-tool="pan"]'))

@@ -84,7 +84,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 3 | New desktop layout from the approved mockup | L | Done, pushed |
 | 4 | Phone layout, finger taps for undo/redo, pen | M | Done, pushed |
 | 4b | Calmer layout: gentle refinements (`mockups/calmer.html`) | S-M | Done, pushed |
-| 4c | Sculpt (Push/Grow/Carve in one tool) and a Pattern button (`mockups/sculpt.html`) | S-M | Mockup made; awaiting the owner's choice |
+| 4c | Sculpt (Push/Grow/Carve in one tool) and a Pattern button (`mockups/sculpt.html`) | S-M | Done; not pushed yet |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | |
 | 6 | Edge partners and turning points light up on hover | S-M | |
 | 7 | My designs gallery, share by link, install/offline, one export window | 3M | |
@@ -248,4 +248,19 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
   `mockups/sculpt.html`: one Sculpt tool with a Push / Grow / Carve switch, brush, strength, one piece and
   Smooth step; a new Pattern button for how copies repeat, Detail, colours, roundest, the two-tile settings
   and (under More settings) corner angle and the display options. Phone toolbar: Sculpt, Paint, Pattern, More.
-- Open questions: the name (Pattern or Repeat), and whether a second tap on Sculpt should cycle the three.
+- The owner chose the name Pattern, no cycling, and asked for the Sculpt button to show the icon of whichever of
+  Push, Grow or Carve is picked (Push at first).
+- Built:
+  - Desktop strip: Sculpt, Paint, Pattern, Pan, then Explore. Sculpt's panel: the Push / Grow / Carve switch,
+    the tool's hint, brush size, push strength, Keep each tile in one piece, Smooth step (S still works).
+  - Pattern opens its own page (press it again to go back): how copies repeat, Detail, tile colours, in Two
+    tiles mode the starting pair and Size of tile A, Reset to roundest, and More settings (corner angle,
+    smooth edges, straightening, outlines, jelly, metamorphosis, fade switch). You can keep sculpting while
+    it shows; the Sculpt button turns pale then, to show its settings are not the ones on view.
+  - Phone toolbar: Sculpt, Paint, Pattern, More. Tap Sculpt to bring up its sheet and switch Push / Grow /
+    Carve there; tap again to put it away. Pattern opens tall enough for the cards and Detail. Smooth step
+    left More (it is in Sculpt). On phones the hint sits under the sliders so the low sheet stays low.
+- Checks updated for the new places (they open Sculpt or Pattern first), with new checks for the Sculpt icon,
+  Pattern opening and closing, and the phone Pattern sheet. The message-fade check waited too briefly
+  (it failed on the live page too); fixed. Fingerprints unchanged. Timings unchanged (side by side).
+- Not tested on a real phone.
