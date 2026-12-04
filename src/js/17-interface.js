@@ -134,8 +134,8 @@ cv.addEventListener('wheel',e=>{e.preventDefault();setSlider('zoom',val('zoom')*
 
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{setSlider('rot',0);setSlider('zoom',32);};
-$('reset').onclick=()=>{const before=copy(S);fresh(S.N,S.sym,S.count);remember(before);refresh();};
-$('sym').onchange=()=>{const v=$('sym').value,before=copy(S);fresh(sizeFor(v,S.N),v,S.count);if(!isFree(v))setSlider('angle',GRID.angle);syncAngle();remember(before);refresh();};
+$('reset').onclick=()=>{const before=copy(S);tileMeta={};fresh(S.N,S.sym,S.count);remember(before);refresh();};
+$('sym').onchange=()=>{const v=$('sym').value,before=copy(S);tileMeta={};fresh(sizeFor(v,S.N),v,S.count);if(!isFree(v))setSlider('angle',GRID.angle);syncAngle();remember(before);refresh();};
 $('detail').onchange=()=>{const before=copy(S);{
   const old=copy(S),N=+$('detail').value,r=N/old.N;
   fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres;
@@ -162,9 +162,7 @@ $('pattern').onclick=()=>{const h=hover;hover=null;hideLabels=true;draw();cv.toB
 $('stl').onclick=()=>export3d('monotile-solid');$('cutter').onclick=()=>export3d('monotile-cutter');
 $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();
-$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
-  try{const p=JSON.parse(await f.text()),before=copy(S);openProject(p);remember(before);refresh();say('Opened '+f.name);}
-  catch(e){say('That file is not a monotile project.');}};
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
 addEventListener('keydown',e=>{
   if(e.target.type==='number'||e.target.type==='text'||!$('breed').hidden||document.body.dataset.aper)return;
   const k=e.key.toLowerCase();

@@ -21,7 +21,7 @@ const TIPS={
   mm:'Real-world size for SVG and 3D exports',svg:'Save the tile as a scalable vector outline',png:'Save one tile as a picture with a transparent background',
   pattern:'Save a picture of the pattern as shown on screen',depth:'How tall the 3D print is',
   stl:'Save a solid 3D tile (STL file in a zip)',cutter:'Save a thin-walled outline for cutting (STL file in a zip)',
-  save:'Save your tile and drawing to a file',open:'Load a project file you saved earlier',closeBreed:'Return to the editor'
+  save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor'
 };
 for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;if(el.closest('label,.sl'))el.title=tip;}
 for(const [t,tip] of Object.entries({push:'Drag to bend and stretch the tile',add:'Drag outwards from a tile to add pixels to it',remove:'Drag over a tile to take pixels away'}))

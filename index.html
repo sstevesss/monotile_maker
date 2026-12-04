@@ -1386,30 +1386,79 @@ function zip(name,data){
 const export3d=name=>{say('Building the mesh…');setTimeout(()=>save(name+'.zip',zip(name+'.stl',stl(mesh(name.includes('cutter'))))),30);};
 
 // ---------- project files ----------
-const project=()=>({app:'monotile',v:2,N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),
-  view:Object.fromEntries(['angle','rot','zoom','smooth'].map(id=>[id,val(id)]))});
-function openProject(p){
-  const num=v=>Number.isFinite(v)&&Math.abs(v)<1e5;
-  // files without a grid-specific group are square-grid files (all files from before the triangle grid)
-  const grid=p&&p.v?gridOf(p.sym):SQUARE;
-  if(!p||p.app!=='monotile'||!grid||!grid.sizes.includes(p.N))throw new Error('bad');
-  const n=p.v?grid.base(p.N,grid.groups[p.sym](p.N)).length:p.N*p.N;let t;
-  if(!p.v){// files from the first version
-    if(p.tm.length!==n||p.tn.length!==n||![...p.tm,...p.tn].every(num))throw new Error('bad');
-    t={N:p.N,sym:'p1',count:1,s:Array(n).fill(0),h:p.tm.map((m,k)=>[1,0,0,1,m*p.N,p.tn[k]*p.N]),paint:[null,null]};
-    p.view={angle:p.angle,rot:p.rot};
-  }else{
-    if(![1,2].includes(p.count)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
-    const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[]));
-    t={N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint};
+// Every saved design (files, autosaves, the kept design of the other mode; later the gallery and share links)
+// uses one wrapper:   {app:'monotile', v:3, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}
+// design is the tile editor's data (N, sym, count, s, h, pal, paint, theme, straight, view) or the aperiodic
+// editor's (tiling, pts, smooth, angle, pen, kd, ab, which, strokes; its autosave adds theme, by, lines).
+// upgradeSave() turns every older shape into this one, and nothing else reads the old shapes:
+//   version 1: {app:'monotile', N, tm, tn, angle, rot}: slides only, as whole-repeat moves
+//   version 2: {app:'monotile', v:2, ...tile editor data}   (the first ones carry doodles as deco strokes)
+//   aperiodic: {app:'spectre', ...aperiodic data}            (the first ones only pts, smooth, strokes)
+// tests/saves/ holds a sample of each; a check opens them all.
+const SAVE_V=3;
+function wrapSave(mode,design,meta={}){
+  const now=new Date().toISOString();
+  return {app:'monotile',v:SAVE_V,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now}};
+}
+function upgradeSave(o){
+  const bad=()=>{throw new Error('bad');},str=v=>typeof v==='string'?v.slice(0,200):null;
+  if(!o||typeof o!=='object'||Array.isArray(o))bad();
+  const meta={name:'',created:null,saved:null};
+  if(o.app==='monotile'&&Number.isFinite(o.v)&&o.v>SAVE_V)throw new Error('newer');
+  if(o.app==='monotile'&&o.v===SAVE_V){
+    if(!['tiles','aperiodic'].includes(o.mode)||!o.design||typeof o.design!=='object'||Array.isArray(o.design))bad();
+    const m=o.meta&&typeof o.meta==='object'?o.meta:{};
+    return {app:'monotile',v:SAVE_V,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved)}};
   }
-  load(t);useTheme($('theme').value=Object.hasOwn(THEMES,p.theme)?p.theme:'Classic');if(p.deco&&p.deco.length)strokesToPaint(p.deco.filter(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(q=>num(q[0])&&num(q[1]))));
+  // as before version 3: any other version number reads as version 2, none (or 0) as version 1
+  if(o.app==='monotile'&&o.v){const {app,v,...design}=o;return {app:'monotile',v:SAVE_V,mode:'tiles',design,meta};}
+  if(o.app==='monotile'){
+    const num=v=>Number.isFinite(v)&&Math.abs(v)<1e5,N=o.N,n=N*N;
+    if(!SQUARE.sizes.includes(N)||!Array.isArray(o.tm)||!Array.isArray(o.tn)||o.tm.length!==n||o.tn.length!==n||![...o.tm,...o.tn].every(num))bad();
+    const design={N,sym:'p1',count:1,s:Array(n).fill(0),h:o.tm.flatMap((m,k)=>[1,0,0,1,m*N,o.tn[k]*N]),view:{angle:o.angle,rot:o.rot}};
+    if(o.deco)design.deco=o.deco;
+    return {app:'monotile',v:SAVE_V,mode:'tiles',design,meta};
+  }
+  if(o.app==='spectre'){const {app,...design}=o;return {app:'monotile',v:SAVE_V,mode:'aperiodic',design,meta};}
+  bad();
+}
+const NEWER='That file was made by a newer version of Monotile Sculptor. Reload the page to get the latest version.';
+let tileMeta={};
+const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),
+  view:Object.fromEntries(['angle','rot','zoom','smooth'].map(id=>[id,val(id)]))},tileMeta);
+// open a tile design (any version); throws if it is not one
+function openProject(saved){
+  const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
+  const p=w.design,num=v=>Number.isFinite(v)&&Math.abs(v)<1e5,grid=gridOf(p.sym);
+  if(!grid||!grid.sizes.includes(p.N))throw new Error('bad');
+  const n=grid.base(p.N,grid.groups[p.sym](p.N)).length;
+  if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
+  const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[]));
+  load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint});
+  useTheme($('theme').value=Object.hasOwn(THEMES,p.theme)?p.theme:'Classic');
+  if(Array.isArray(p.deco)&&p.deco.length)strokesToPaint(p.deco.filter(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(q=>num(q[0])&&num(q[1]))));
   $('straight').checked=p.straight===true;cache=null;
   for(const [id,v] of Object.entries(p.view||{}))if($(id)&&num(v))setSlider(id,v);
+  tileMeta=w.meta;
+}
+// open any saved design from a file, switching editors if needed
+function openFile(text,name){
+  let w;
+  try{w=upgradeSave(JSON.parse(text));}catch(e){say(e.message==='newer'?NEWER:'That file is not a Monotile Sculptor design.');return;}
+  try{
+    if(w.mode==='aperiodic')aper.open(w);
+    else{
+      // a design with the other number of tiles switches mode: the one on screen is kept for its own mode
+      const before=copy(S),theme=$('theme').value,straight=$('straight').checked,mine=w.design.count!==S.count?JSON.stringify(project()):null;
+      try{openProject(w);}catch(e){load(before);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
+      if(mine)keepDesign(before.count,mine);
+      aper.leave();remember(before);refresh();
+    }
+    say('Opened '+name);
+  }catch(e){say('That file could not be opened. It may be damaged.');}
 }
 let saveTimer;
 function autosave(){clearTimeout(saveTimer);if(timer)return;saveTimer=setTimeout(()=>{try{localStorage.setItem('monotile',JSON.stringify(project()));}catch(e){}},600);}
-
 // ---------- interface ----------
 let tool='push',tab='Shape',drag=null,hover=null,lassoOn=false,lasso=null,ink='#000000',pinch=null,paintTool='pencil',beforePick='pencil',recent=[];
 const pointers=new Map();
@@ -1546,8 +1595,8 @@ cv.addEventListener('wheel',e=>{e.preventDefault();setSlider('zoom',val('zoom')*
 
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{setSlider('rot',0);setSlider('zoom',32);};
-$('reset').onclick=()=>{const before=copy(S);fresh(S.N,S.sym,S.count);remember(before);refresh();};
-$('sym').onchange=()=>{const v=$('sym').value,before=copy(S);fresh(sizeFor(v,S.N),v,S.count);if(!isFree(v))setSlider('angle',GRID.angle);syncAngle();remember(before);refresh();};
+$('reset').onclick=()=>{const before=copy(S);tileMeta={};fresh(S.N,S.sym,S.count);remember(before);refresh();};
+$('sym').onchange=()=>{const v=$('sym').value,before=copy(S);tileMeta={};fresh(sizeFor(v,S.N),v,S.count);if(!isFree(v))setSlider('angle',GRID.angle);syncAngle();remember(before);refresh();};
 $('detail').onchange=()=>{const before=copy(S);{
   const old=copy(S),N=+$('detail').value,r=N/old.N;
   fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres;
@@ -1574,9 +1623,7 @@ $('pattern').onclick=()=>{const h=hover;hover=null;hideLabels=true;draw();cv.toB
 $('stl').onclick=()=>export3d('monotile-solid');$('cutter').onclick=()=>export3d('monotile-cutter');
 $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();
-$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
-  try{const p=JSON.parse(await f.text()),before=copy(S);openProject(p);remember(before);refresh();say('Opened '+f.name);}
-  catch(e){say('That file is not a monotile project.');}};
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
 addEventListener('keydown',e=>{
   if(e.target.type==='number'||e.target.type==='text'||!$('breed').hidden||document.body.dataset.aper)return;
   const k=e.key.toLowerCase();
@@ -1643,6 +1690,8 @@ $('colouring').onclick=()=>print(2480,3508,'monotile-colouring-page.png',true);
 
 // ---------- one tile or two ----------
 const kept={};
+// the design each mode had last, so switching back brings it back
+function keepDesign(count,text){kept[count]=text;try{localStorage.setItem('monotile-mode'+count,text);}catch(e){}}
 function showMode(){
   document.body.className=S.count===2?'two-mode':'one';
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',!document.body.dataset.aper&&+b.dataset.mode===S.count));
@@ -1650,11 +1699,11 @@ function showMode(){
 function setMode(count){
   if(count===S.count)return;
   stopReplay();
-  const text=JSON.stringify(project());kept[S.count]=text;try{localStorage.setItem('monotile-mode'+S.count,text);}catch(e){}
+  keepDesign(S.count,JSON.stringify(project()));
   const before=copy(S);let saved=kept[count];
   if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}
   try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;}
-  catch(e){fresh(before.N,before.sym,count);$('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}
+  catch(e){tileMeta={};fresh(before.N,before.sym,count);$('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}
   remember(before);say(count===2?'Two tiles: A and B fit together. Your one-tile design is kept.':'One tile. Your two-tile design is kept.');
   showMode();refresh();
 }
@@ -1685,7 +1734,7 @@ const TIPS={
   mm:'Real-world size for SVG and 3D exports',svg:'Save the tile as a scalable vector outline',png:'Save one tile as a picture with a transparent background',
   pattern:'Save a picture of the pattern as shown on screen',depth:'How tall the 3D print is',
   stl:'Save a solid 3D tile (STL file in a zip)',cutter:'Save a thin-walled outline for cutting (STL file in a zip)',
-  save:'Save your tile and drawing to a file',open:'Load a project file you saved earlier',closeBreed:'Return to the editor'
+  save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor'
 };
 for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;if(el.closest('label,.sl'))el.title=tip;}
 for(const [t,tip] of Object.entries({push:'Drag to bend and stretch the tile',add:'Drag outwards from a tile to add pixels to it',remove:'Drag over a tile to take pixels away'}))
@@ -2296,8 +2345,10 @@ const aper=(()=>{
 
   const data=()=>({app:'spectre',tiling:D.tiling,pts:D.pts,smooth:D.smooth,angle:D.angle,pen:D.pen,kd:D.kd,ab:D.ab,which:D.which,strokes:D.strokes});
   const text=()=>JSON.stringify(data());
-  let saving;
-  const keep=()=>{clearTimeout(saving);saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify({...data(),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked}));}catch(err){}},400);};
+  // saved files and the autosave use the shared wrapper (see project files); data() stays the undo snapshot
+  let saving,meta={};
+  const design=()=>{const {app,...d}=data();return d;};
+  const keep=()=>{clearTimeout(saving);saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify(wrapSave('aperiodic',{...design(),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked},meta)));}catch(err){}},400);};
   const INTRO={spectre:'<b>Spectre:</b> one tile that covers the plane but never repeats. Shape its edge and every edge of every tile follows.',
     hat:'<b>The hat family:</b> one tile, sometimes flipped over, that never repeats. Slide to change its proportions.',
     penrose:'<b>Penrose rhombs:</b> two tiles that never repeat. Their sides come in two kinds; shape each one.',
@@ -2328,10 +2379,11 @@ const aper=(()=>{
   const undo=()=>{if(act||!past.length)return;future.push(text());restore(past.pop());};
   const redo=()=>{if(act||!future.length)return;past.push(text());restore(future.pop());};
   function edit(fn){const was=text();fn();remember(was);changed();}
+  // check an aperiodic design (the design part of a saved file) and fill in what older files lack
   function parse(o){
     const num=v=>Number.isFinite(v)&&Math.abs(v)<200,pt=p=>Array.isArray(p)&&p.length===2&&p.every(num);
     const side=e=>e&&Array.isArray(e.pts)&&e.pts.length<=8&&e.pts.every(pt);
-    if(!o||o.app!=='spectre'||!side(o)||!Array.isArray(o.strokes)||
+    if(!o||!side(o)||!Array.isArray(o.strokes)||
        !o.strokes.every(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(pt)))throw new Error('bad');
     const base=fresh_(),one=e=>({smooth:e.smooth!==false,pts:e.pts});
     const d={...base,pts:o.pts,smooth:o.smooth!==false,
@@ -2580,10 +2632,11 @@ const aper=(()=>{
   $('apatsvg').onclick=()=>save(FILE()+'-pattern.svg',patternSvg());
   $('apatpng').onclick=()=>{drawTiles();const name=FILE()+'-pattern.png';acv.toBlob(b=>save(name,b));};
   $('astl').onclick=()=>solid(false);$('acutter').onclick=()=>solid(true);
-  $('asave').onclick=()=>save('aperiodic-project.json',text());
+  $('asave').onclick=()=>save('aperiodic-project.json',JSON.stringify(wrapSave('aperiodic',design(),meta)));
   $('aopen').onclick=()=>$('afile').click();
-  $('afile').onchange=async()=>{const f=$('afile').files[0];$('afile').value='';if(!f)return;
-    try{const next=parse(JSON.parse(await f.text()));edit(()=>{D=next;picked=-1;});say('Opened '+f.name);}catch(err){say('That file is not an aperiodic project.');}};
+  $('afile').onchange=async()=>{const f=$('afile').files[0];$('afile').value='';if(f)openFile(await f.text(),f.name);};
+  // open an upgraded saved design (see project files); throws, changing nothing, if it does not check out
+  function open(w){const next=parse(w.design);enter();edit(()=>{D=next;picked=-1;});meta=w.meta;}
 
   function enter(){
     if(on)return;
@@ -2622,19 +2675,19 @@ const aper=(()=>{
     alines:'Show or hide the lines between tiles',azoom:'Make the tiles bigger or smaller',arot:'Turn the whole pattern',
     amm:'Real-world length of one short side of a tile, for SVG and 3D exports',asvg:'Save one of each tile as a vector file',apng:'Save one of each tile as a picture',
     apatsvg:'Save what is on screen as a vector file',apatpng:'Save what is on screen as a picture',adepth:'How tall the 3D print is',
-    astl:'Save a solid 3D tile (STL file in a zip)',acutter:'Save a thin-walled outline for cutting (STL file in a zip)',asave:'Save your shapes and doodles to a file',aopen:'Load an aperiodic file you saved earlier'
+    astl:'Save a solid 3D tile (STL file in a zip)',acutter:'Save a thin-walled outline for cutting (STL file in a zip)',asave:'Save your shapes and doodles to a file',aopen:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)'
   };
   for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;el.title=tip;}
   document.querySelector('[data-atool=move]').title='Drag the pattern around';
   document.querySelector('[data-atool=doodle]').title='Draw on a tile; every tile gets the same';
 
-  try{const o=JSON.parse(localStorage.getItem('monotile-aper'));if(o){D=parse(o);
+  try{const s=localStorage.getItem('monotile-aper');if(s){const w=upgradeSave(JSON.parse(s)),o=w.design;if(w.mode!=='aperiodic')throw 0;D=parse(o);meta=w.meta;
     if(Object.hasOwn(THEMES,o.theme))$('atheme').value=o.theme;if(['turn','family','odd'].includes(o.by))$('aby').value=o.by;$('alines').checked=o.lines!==false;}}catch(err){}
   for(const b of document.querySelectorAll('[data-angle]'))b.title='Jump to this shape';
   setAtool('move');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
-  return {get on(){return on;},enter,leave,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
+  return {get on(){return on;},enter,leave,open,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
 })();
 </script>
 </body>

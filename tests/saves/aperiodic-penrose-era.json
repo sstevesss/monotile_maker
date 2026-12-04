@@ -1,0 +1,1 @@
+{"app": "spectre", "tiling": "penrose", "pts": [[0.3, 0.18], [0.7, -0.18]], "smooth": true, "angle": 60, "which": "two", "pen": {"one": {"smooth": true, "pts": [[0.25, 0.12], [0.55, 0.07]]}, "two": {"smooth": false, "pts": [[0.45, -0.03], [0.7, -0.13]]}}, "strokes": [{"c": "#1f6f8b", "w": 2, "on": "rose0", "p": [[0.4, 0.2], [0.6, 0.25]]}]}

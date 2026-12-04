@@ -339,8 +339,10 @@ const aper=(()=>{
 
   const data=()=>({app:'spectre',tiling:D.tiling,pts:D.pts,smooth:D.smooth,angle:D.angle,pen:D.pen,kd:D.kd,ab:D.ab,which:D.which,strokes:D.strokes});
   const text=()=>JSON.stringify(data());
-  let saving;
-  const keep=()=>{clearTimeout(saving);saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify({...data(),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked}));}catch(err){}},400);};
+  // saved files and the autosave use the shared wrapper (see project files); data() stays the undo snapshot
+  let saving,meta={};
+  const design=()=>{const {app,...d}=data();return d;};
+  const keep=()=>{clearTimeout(saving);saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify(wrapSave('aperiodic',{...design(),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked},meta)));}catch(err){}},400);};
   const INTRO={spectre:'<b>Spectre:</b> one tile that covers the plane but never repeats. Shape its edge and every edge of every tile follows.',
     hat:'<b>The hat family:</b> one tile, sometimes flipped over, that never repeats. Slide to change its proportions.',
     penrose:'<b>Penrose rhombs:</b> two tiles that never repeat. Their sides come in two kinds; shape each one.',
@@ -371,10 +373,11 @@ const aper=(()=>{
   const undo=()=>{if(act||!past.length)return;future.push(text());restore(past.pop());};
   const redo=()=>{if(act||!future.length)return;past.push(text());restore(future.pop());};
   function edit(fn){const was=text();fn();remember(was);changed();}
+  // check an aperiodic design (the design part of a saved file) and fill in what older files lack
   function parse(o){
     const num=v=>Number.isFinite(v)&&Math.abs(v)<200,pt=p=>Array.isArray(p)&&p.length===2&&p.every(num);
     const side=e=>e&&Array.isArray(e.pts)&&e.pts.length<=8&&e.pts.every(pt);
-    if(!o||o.app!=='spectre'||!side(o)||!Array.isArray(o.strokes)||
+    if(!o||!side(o)||!Array.isArray(o.strokes)||
        !o.strokes.every(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(pt)))throw new Error('bad');
     const base=fresh_(),one=e=>({smooth:e.smooth!==false,pts:e.pts});
     const d={...base,pts:o.pts,smooth:o.smooth!==false,
@@ -623,10 +626,11 @@ const aper=(()=>{
   $('apatsvg').onclick=()=>save(FILE()+'-pattern.svg',patternSvg());
   $('apatpng').onclick=()=>{drawTiles();const name=FILE()+'-pattern.png';acv.toBlob(b=>save(name,b));};
   $('astl').onclick=()=>solid(false);$('acutter').onclick=()=>solid(true);
-  $('asave').onclick=()=>save('aperiodic-project.json',text());
+  $('asave').onclick=()=>save('aperiodic-project.json',JSON.stringify(wrapSave('aperiodic',design(),meta)));
   $('aopen').onclick=()=>$('afile').click();
-  $('afile').onchange=async()=>{const f=$('afile').files[0];$('afile').value='';if(!f)return;
-    try{const next=parse(JSON.parse(await f.text()));edit(()=>{D=next;picked=-1;});say('Opened '+f.name);}catch(err){say('That file is not an aperiodic project.');}};
+  $('afile').onchange=async()=>{const f=$('afile').files[0];$('afile').value='';if(f)openFile(await f.text(),f.name);};
+  // open an upgraded saved design (see project files); throws, changing nothing, if it does not check out
+  function open(w){const next=parse(w.design);enter();edit(()=>{D=next;picked=-1;});meta=w.meta;}
 
   function enter(){
     if(on)return;
@@ -665,17 +669,17 @@ const aper=(()=>{
     alines:'Show or hide the lines between tiles',azoom:'Make the tiles bigger or smaller',arot:'Turn the whole pattern',
     amm:'Real-world length of one short side of a tile, for SVG and 3D exports',asvg:'Save one of each tile as a vector file',apng:'Save one of each tile as a picture',
     apatsvg:'Save what is on screen as a vector file',apatpng:'Save what is on screen as a picture',adepth:'How tall the 3D print is',
-    astl:'Save a solid 3D tile (STL file in a zip)',acutter:'Save a thin-walled outline for cutting (STL file in a zip)',asave:'Save your shapes and doodles to a file',aopen:'Load an aperiodic file you saved earlier'
+    astl:'Save a solid 3D tile (STL file in a zip)',acutter:'Save a thin-walled outline for cutting (STL file in a zip)',asave:'Save your shapes and doodles to a file',aopen:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)'
   };
   for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;el.title=tip;}
   document.querySelector('[data-atool=move]').title='Drag the pattern around';
   document.querySelector('[data-atool=doodle]').title='Draw on a tile; every tile gets the same';
 
-  try{const o=JSON.parse(localStorage.getItem('monotile-aper'));if(o){D=parse(o);
+  try{const s=localStorage.getItem('monotile-aper');if(s){const w=upgradeSave(JSON.parse(s)),o=w.design;if(w.mode!=='aperiodic')throw 0;D=parse(o);meta=w.meta;
     if(Object.hasOwn(THEMES,o.theme))$('atheme').value=o.theme;if(['turn','family','odd'].includes(o.by))$('aby').value=o.by;$('alines').checked=o.lines!==false;}}catch(err){}
   for(const b of document.querySelectorAll('[data-angle]'))b.title='Jump to this shape';
   setAtool('move');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
-  return {get on(){return on;},enter,leave,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
+  return {get on(){return on;},enter,leave,open,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
 })();

@@ -1,25 +1,74 @@
 // ---------- project files ----------
-const project=()=>({app:'monotile',v:2,N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),
-  view:Object.fromEntries(['angle','rot','zoom','smooth'].map(id=>[id,val(id)]))});
-function openProject(p){
-  const num=v=>Number.isFinite(v)&&Math.abs(v)<1e5;
-  // files without a grid-specific group are square-grid files (all files from before the triangle grid)
-  const grid=p&&p.v?gridOf(p.sym):SQUARE;
-  if(!p||p.app!=='monotile'||!grid||!grid.sizes.includes(p.N))throw new Error('bad');
-  const n=p.v?grid.base(p.N,grid.groups[p.sym](p.N)).length:p.N*p.N;let t;
-  if(!p.v){// files from the first version
-    if(p.tm.length!==n||p.tn.length!==n||![...p.tm,...p.tn].every(num))throw new Error('bad');
-    t={N:p.N,sym:'p1',count:1,s:Array(n).fill(0),h:p.tm.map((m,k)=>[1,0,0,1,m*p.N,p.tn[k]*p.N]),paint:[null,null]};
-    p.view={angle:p.angle,rot:p.rot};
-  }else{
-    if(![1,2].includes(p.count)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
-    const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[]));
-    t={N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint};
+// Every saved design (files, autosaves, the kept design of the other mode; later the gallery and share links)
+// uses one wrapper:   {app:'monotile', v:3, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}
+// design is the tile editor's data (N, sym, count, s, h, pal, paint, theme, straight, view) or the aperiodic
+// editor's (tiling, pts, smooth, angle, pen, kd, ab, which, strokes; its autosave adds theme, by, lines).
+// upgradeSave() turns every older shape into this one, and nothing else reads the old shapes:
+//   version 1: {app:'monotile', N, tm, tn, angle, rot}: slides only, as whole-repeat moves
+//   version 2: {app:'monotile', v:2, ...tile editor data}   (the first ones carry doodles as deco strokes)
+//   aperiodic: {app:'spectre', ...aperiodic data}            (the first ones only pts, smooth, strokes)
+// tests/saves/ holds a sample of each; a check opens them all.
+const SAVE_V=3;
+function wrapSave(mode,design,meta={}){
+  const now=new Date().toISOString();
+  return {app:'monotile',v:SAVE_V,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now}};
+}
+function upgradeSave(o){
+  const bad=()=>{throw new Error('bad');},str=v=>typeof v==='string'?v.slice(0,200):null;
+  if(!o||typeof o!=='object'||Array.isArray(o))bad();
+  const meta={name:'',created:null,saved:null};
+  if(o.app==='monotile'&&Number.isFinite(o.v)&&o.v>SAVE_V)throw new Error('newer');
+  if(o.app==='monotile'&&o.v===SAVE_V){
+    if(!['tiles','aperiodic'].includes(o.mode)||!o.design||typeof o.design!=='object'||Array.isArray(o.design))bad();
+    const m=o.meta&&typeof o.meta==='object'?o.meta:{};
+    return {app:'monotile',v:SAVE_V,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved)}};
   }
-  load(t);useTheme($('theme').value=Object.hasOwn(THEMES,p.theme)?p.theme:'Classic');if(p.deco&&p.deco.length)strokesToPaint(p.deco.filter(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(q=>num(q[0])&&num(q[1]))));
+  // as before version 3: any other version number reads as version 2, none (or 0) as version 1
+  if(o.app==='monotile'&&o.v){const {app,v,...design}=o;return {app:'monotile',v:SAVE_V,mode:'tiles',design,meta};}
+  if(o.app==='monotile'){
+    const num=v=>Number.isFinite(v)&&Math.abs(v)<1e5,N=o.N,n=N*N;
+    if(!SQUARE.sizes.includes(N)||!Array.isArray(o.tm)||!Array.isArray(o.tn)||o.tm.length!==n||o.tn.length!==n||![...o.tm,...o.tn].every(num))bad();
+    const design={N,sym:'p1',count:1,s:Array(n).fill(0),h:o.tm.flatMap((m,k)=>[1,0,0,1,m*N,o.tn[k]*N]),view:{angle:o.angle,rot:o.rot}};
+    if(o.deco)design.deco=o.deco;
+    return {app:'monotile',v:SAVE_V,mode:'tiles',design,meta};
+  }
+  if(o.app==='spectre'){const {app,...design}=o;return {app:'monotile',v:SAVE_V,mode:'aperiodic',design,meta};}
+  bad();
+}
+const NEWER='That file was made by a newer version of Monotile Sculptor. Reload the page to get the latest version.';
+let tileMeta={};
+const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),
+  view:Object.fromEntries(['angle','rot','zoom','smooth'].map(id=>[id,val(id)]))},tileMeta);
+// open a tile design (any version); throws if it is not one
+function openProject(saved){
+  const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
+  const p=w.design,num=v=>Number.isFinite(v)&&Math.abs(v)<1e5,grid=gridOf(p.sym);
+  if(!grid||!grid.sizes.includes(p.N))throw new Error('bad');
+  const n=grid.base(p.N,grid.groups[p.sym](p.N)).length;
+  if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
+  const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[]));
+  load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint});
+  useTheme($('theme').value=Object.hasOwn(THEMES,p.theme)?p.theme:'Classic');
+  if(Array.isArray(p.deco)&&p.deco.length)strokesToPaint(p.deco.filter(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(q=>num(q[0])&&num(q[1]))));
   $('straight').checked=p.straight===true;cache=null;
   for(const [id,v] of Object.entries(p.view||{}))if($(id)&&num(v))setSlider(id,v);
+  tileMeta=w.meta;
+}
+// open any saved design from a file, switching editors if needed
+function openFile(text,name){
+  let w;
+  try{w=upgradeSave(JSON.parse(text));}catch(e){say(e.message==='newer'?NEWER:'That file is not a Monotile Sculptor design.');return;}
+  try{
+    if(w.mode==='aperiodic')aper.open(w);
+    else{
+      // a design with the other number of tiles switches mode: the one on screen is kept for its own mode
+      const before=copy(S),theme=$('theme').value,straight=$('straight').checked,mine=w.design.count!==S.count?JSON.stringify(project()):null;
+      try{openProject(w);}catch(e){load(before);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
+      if(mine)keepDesign(before.count,mine);
+      aper.leave();remember(before);refresh();
+    }
+    say('Opened '+name);
+  }catch(e){say('That file could not be opened. It may be damaged.');}
 }
 let saveTimer;
 function autosave(){clearTimeout(saveTimer);if(timer)return;saveTimer=setTimeout(()=>{try{localStorage.setItem('monotile',JSON.stringify(project()));}catch(e){}},600);}
-

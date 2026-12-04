@@ -39,6 +39,10 @@ with GitHub Pages from `main`.
 - Two more checks: two-tile Grow/Carve strokes (with "keep in one piece") never empty a tile or leave it in
   pieces (a brush step that would is undone, like a push); a tile filled with one colour stays 100% filled
   after big pushes. Puzzle mode was removed at the owner's request.
+- Saves: every sample in `tests/saves/` opens as the old page opened it (files, the tile and aperiodic
+  autosaves, a kept design), re-saved as v3 reopens the same, both Open buttons open either kind, newer,
+  foreign and damaged files (including a late failure) change nothing and say why, and opening a design
+  with the other tile count keeps the one it replaces.
 - `bench.py` includes `36 p3`, `72 p3`, `72 p6` and `72 p31m` rows for the triangle grid. It swings by about 10% between runs. To judge a refactor, time the old and new `index.html`
   side by side in one browser, alternating, and compare medians (an old-vs-old run shows the noise).
 - The checks do not cover painting tools themselves (pencil, fill, stamps), the picker, breed/replay,
@@ -99,7 +103,12 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on`. Old saved projects must keep opening.
+`monotile-aper-on`. Old saved projects must keep opening. Every file and autosave is one wrapper,
+`{app:'monotile', v:3, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`).
+`upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
+`app:'spectre'`); `openFile` opens any design in the right editor. `tests/saves/` has a sample of each old
+format and `expected.json`, how the page before v3 opened them. A new format version adds a sample of the
+outgoing one; re-record with `check.py --record-saves` ONLY on the page from before the format change.
 
 **Exports**: `save()` uses the claude.ai downloads feature when present and a normal browser download
 otherwise. Keep both paths.
@@ -143,7 +152,8 @@ update ROADMAP.md and this file, then stop and tell the owner what changed, what
 tested. **Do not push until the owner has tried it and said yes.** Sub-agents (Sonnet) only for review and testing.
 - Phase 0 done: `mockups/layout.html` is a picture-only mockup of the new desktop, phone and aperiodic
   layouts (light and dark). It is not part of the app or the build. Phase 3 and 4 follow it once approved.
-- Phase 1 done (awaiting the owner's try): the "Size of tile A" fix and straight-edged triangle starts.
+- Phase 1 done and pushed: the "Size of tile A" fix and straight-edged triangle starts.
+- Phase 2a done (awaiting the owner's try): the v3 save format (see Saving).
 - Side-by-side timing: keep the old page (`cmd /c "git show HEAD:index.html > file"`; PowerShell's `>`
   writes UTF-16) and run bench.py's MAIN script on old and new in turn, comparing medians.
 - Decisions: curves drive the cells (cells stay the source of truth); curve editing is the first big

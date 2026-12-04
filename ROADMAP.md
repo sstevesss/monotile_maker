@@ -76,8 +76,8 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | # | Phase | Effort | Status |
 |---|-------|--------|--------|
 | 0 | Brief saved here; desktop and phone mockups (`mockups/layout.html`) | S | Done; layout approved |
-| 1 | Fixes: "Size of tile A" in One tile mode; straight-edged triangle starting tiles | S | Done, awaiting owner's try |
-| 2a | One versioned save format (v3), old saves upgraded, sample old files tested | M | |
+| 1 | Fixes: "Size of tile A" in One tile mode; straight-edged triangle starting tiles | S | Done, pushed |
+| 2a | One versioned save format (v3), old saves upgraded, sample old files tested | M | Done, awaiting owner's try |
 | 2b | Tests for painting tools and touch; frame-time check | M | |
 | 2c | Split the aperiodic file (byte-identical build) | S | |
 | 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | |
@@ -113,3 +113,19 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - Triangle fingerprints were re-recorded once, in their own commit. Square fingerprints are unchanged.
 - Timings, old and new side by side (medians of 3 runs): no change, except smoothing the starting tile on
   third turns, which is quicker only because a straight hexagon has less to smooth.
+- The owner tried it and it was pushed.
+
+### Phase 2a (2026-12-04)
+- One save format for everything: files, autosaves and each mode's kept design are
+  `{app:'monotile', v:3, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}`. The gallery,
+  share links and starter designs will use it too.
+- Every older file is upgraded when opened: the very first format (slides only), version 2 tile files
+  (including the earliest, with doodles), and every generation of aperiodic file. `tests/saves/` holds a
+  sample of each, made by the old pages. A check opens each one and compares it with how the old page
+  opened it, then saves it in the new format and reopens it.
+- Either Open button now opens any design and switches to the right editor.
+- A file from a newer version, a file that is not ours and a damaged file each leave everything as it was
+  and say why. Opening a design with the other number of tiles keeps the design it replaces for that mode.
+- Cannot go backwards: older copies of the app (such as the separate claude.ai copy) cannot open files
+  saved by this version.
+- Timings unchanged (old and new side by side).

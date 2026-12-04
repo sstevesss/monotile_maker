@@ -149,6 +149,13 @@ TRI_START = """()=>{const bad=[];let seed=5;const rnd=()=>(seed=(seed*16807)%214
 TRI_BASE = """()=>{let h=0;for(const sym of Object.keys(TRIANGLE.groups))for(const N of TRIANGLE.sizes){const g=TRIANGLE.groups[sym](N);g.sym=sym;
  for(const [x,y] of TRIANGLE.base(N,g))h=(h*31+x*7+y*131)|0;}return h;}"""
 
+# What an opened design looks like to the user, as plain data: compared between the page that recorded
+# tests/saves/expected.json and this one, so old saves keep opening exactly as they did.
+SIG = """()=>{if(document.body.dataset.aper)return {mode:'aperiodic',design:JSON.parse(JSON.stringify(aper.data)),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked};
+ const lay=a=>{if(!a)return null;let h=0;for(let i=0;i<a.length;i++){const c=a[i]?parseInt(pal[a[i]].slice(1),16)+1:0;h=(Math.imul(h,31)+c*(i%997+1))|0;}return h;};
+ return {mode:'tiles',sym:S.sym,N:S.N,count:S.count,s:S.s.join(''),h:S.h.join(';'),paint:S.paint.map(lay),theme:$('theme').value,
+  straight:$('straight').checked,view:['angle','rot','zoom','smooth'].map(val)};}"""
+
 failures = []
 
 
@@ -173,6 +180,7 @@ def downloads(page, buttons, label):
 
 record = "--record" in sys.argv
 record_more = "--record-more" in sys.argv
+record_saves = "--record-saves" in sys.argv  # only ever with the page from before a save-format change
 # tile counts tested on the triangle grid
 TRI_COUNTS = (1, 2)
 random.seed(1)
@@ -343,14 +351,119 @@ with page_with_hooks(HOOK) as (page, errors):
                 page.click("#arandom")
                 worst = max(worst, page.evaluate(COVER))
             check(f"{kind}: no gaps or overlaps with random edges", worst == 0, f"{worst} of 3000 points")
-        downloads(page, ["#asvg", "#apng", "#apatsvg", "#apatpng", "#astl", "#acutter", "#asave"], kind)
+        got_files = downloads(page, ["#asvg", "#apng", "#apatsvg", "#apatpng", "#astl", "#acutter", "#asave"], kind)
         saved = json.loads(page.evaluate("JSON.stringify(aper.data)"))  # compared as data, not as text
+        if len(got_files) == 7:
+            got_files[6].save_as(TESTS / "_tmp_aper.json")
+            f = json.loads((TESTS / "_tmp_aper.json").read_text(encoding="utf-8"))
+            (TESTS / "_tmp_aper.json").unlink()
+            check(f"{kind}: Save writes a version 3 aperiodic file with this design",
+                  f.get("v") == 3 and f.get("mode") == "aperiodic" and f.get("design") == saved)
         page.wait_for_timeout(600)
         page.reload()
         page.wait_for_timeout(700)
         if not page.is_visible("#akind"):
             page.click("#amode")
         check(f"{kind}: survives a reload", json.loads(page.evaluate("JSON.stringify(aper.data)")) == saved)
+
+    # ----- old saves (tests/saves/, one per format ever written) open exactly as they always did
+    saves = sorted((TESTS / "saves").glob("*.json"))
+    saves = [f for f in saves if f.name != "expected.json"]
+    got = {}
+
+    def fresh_page(storage=None):
+        page.evaluate("localStorage.clear()")
+        for key, value in (storage or {}).items():
+            page.evaluate("([k,v])=>localStorage.setItem(k,v)", [key, value])
+        page.reload()
+        page.wait_for_timeout(500)
+
+    for f in saves:
+        aperiodic = f.name.startswith("aperiodic")
+        if "autosave" in f.name:  # autosaved designs come back on reload
+            fresh_page({"monotile-aper": f.read_text(encoding="utf-8"), "monotile-aper-on": "1"})
+        else:
+            fresh_page()
+            if aperiodic:
+                page.click("#amode")
+            page.set_input_files("#afile" if aperiodic else "#file", str(f))
+            page.wait_for_timeout(400)
+        got[f.name] = page.evaluate(SIG)
+        if record_saves:
+            continue
+        # saved again in today's format, then opened with the tile editor's Open button (which switches to
+        # the aperiodic editor for aperiodic designs), it comes back the same
+        if aperiodic:
+            page.wait_for_timeout(700)  # the aperiodic autosave is today's format
+            text = page.evaluate("localStorage.getItem('monotile-aper')")
+        else:
+            text = page.evaluate("JSON.stringify(project())")
+        saved = json.loads(text)
+        check(f"{f.name}: saved as version 3", saved.get("app") == "monotile" and saved.get("v") == 3
+              and saved.get("mode") == ("aperiodic" if aperiodic else "tiles") and isinstance(saved.get("meta"), dict), list(saved)[:6])
+        (TESTS / "_tmp_v3.json").write_text(text, encoding="utf-8")
+        fresh_page()
+        page.set_input_files("#file", str(TESTS / "_tmp_v3.json"))
+        page.wait_for_timeout(400)
+        again = page.evaluate(SIG)
+        same_design = again == got[f.name] if not aperiodic else again.get("design") == got[f.name]["design"]
+        check(f"{f.name}: re-saved as version 3, opens the same (with the One/Two tiles Open button)", same_design)
+    (TESTS / "_tmp_v3.json").unlink(missing_ok=True)
+    if not record_saves:
+        # an aperiodic Open button opens tile designs too; a newer or broken file changes nothing and says why
+        fresh_page()
+        page.click("#amode")
+        page.set_input_files("#afile", str(TESTS / "saves" / "v2-triangle-p3-painted.json"))
+        page.wait_for_timeout(400)
+        check("aperiodic Open button opens a tile design in the tile editor",
+              page.evaluate(SIG) == json.loads((TESTS / "saves" / "expected.json").read_text(encoding="utf-8"))["v2-triangle-p3-painted.json"])
+        before = page.evaluate(SIG)
+        for name, content, words in [("newer", '{"app":"monotile","v":9,"mode":"tiles","design":{}}', "newer version"),
+                                     ("broken", '{"app":"monotile","v":2,"N":32,"sym":"p1","count":1,"s":[0],"h":[1]}', "could not be opened"),
+                                     ("not ours", '{"hello":1}', "not a Monotile Sculptor design")]:
+            (TESTS / "_tmp_bad.json").write_text(content, encoding="utf-8")
+            page.set_input_files("#file", str(TESTS / "_tmp_bad.json"))
+            page.wait_for_timeout(300)
+            check(f"a {name} file changes nothing and says why", page.evaluate(SIG) == before and words in page.inner_text("#status"),
+                  page.inner_text("#status"))
+        (TESTS / "_tmp_bad.json").unlink(missing_ok=True)
+        # a file that passes the first checks but fails late while opening (a view setting naming a control
+        # that is not a slider) puts everything back
+        good = json.loads((TESTS / "saves" / "v2-square-p1-rhombus.json").read_text(encoding="utf-8"))
+        good["view"] = {"sym": 3}
+        (TESTS / "_tmp_bad.json").write_text(json.dumps(good), encoding="utf-8")
+        page.set_input_files("#file", str(TESTS / "_tmp_bad.json"))
+        page.wait_for_timeout(300)
+        check("a file that fails part-way through opening changes nothing", page.evaluate(SIG) == before, page.inner_text("#status"))
+        (TESTS / "_tmp_bad.json").unlink(missing_ok=True)
+        # opening a two-tile design while in One tile mode keeps the one-tile design for when you switch back
+        fresh_page({"monotile": (TESTS / "saves" / "v2-square-p1-rhombus.json").read_text(encoding="utf-8")})
+        mine = page.evaluate(SIG)
+        page.set_input_files("#file", str(TESTS / "saves" / "v2-triangle-p31m-two.json"))
+        page.wait_for_timeout(300)
+        page.click('[data-mode="1"]')
+        page.wait_for_timeout(300)
+        check("opening a two-tile design keeps the one-tile design for its mode", page.evaluate(SIG) == mine)
+        page.click('[data-mode="2"]')
+        page.wait_for_timeout(300)
+        check("... and the opened two-tile design is there in Two tiles mode",
+              page.evaluate(SIG) == json.loads((TESTS / "saves" / "expected.json").read_text(encoding="utf-8"))["v2-triangle-p31m-two.json"])
+    # the tile editor's own autosave, and the kept design of the other mode
+    fresh_page({"monotile": (TESTS / "saves" / "v2-square-p1-rhombus.json").read_text(encoding="utf-8"),
+                "monotile-mode2": (TESTS / "saves" / "v2-square-p4-two-painted.json").read_text(encoding="utf-8")})
+    got["autosave: v2-square-p1-rhombus.json"] = page.evaluate(SIG)
+    page.click('[data-mode="2"]')
+    page.wait_for_timeout(300)
+    got["kept two-tile design: v2-square-p4-two-painted.json"] = page.evaluate(SIG)
+    expected_file = TESTS / "saves" / "expected.json"
+    if record_saves:
+        expected_file.write_text(json.dumps(got, indent=1, sort_keys=True), encoding="utf-8")
+        print(f"recorded how {len(got)} old saves open")
+    else:
+        expected = json.loads(expected_file.read_text(encoding="utf-8"))
+        for name, want in expected.items():
+            check(f"old save opens as before: {name}", got.get(name) == want,
+                  {k: (got.get(name) or {}).get(k) for k in want if (got.get(name) or {}).get(k) != want[k]})
 
     check("no errors in the browser console", not errors, errors[:3])
 
