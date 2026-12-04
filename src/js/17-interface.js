@@ -1,5 +1,5 @@
 // ---------- interface ----------
-let tool='push',tab='Shape',drag=null,hover=null,lassoOn=false,lasso=null,ink='#000000',pinch=null,paintTool='pencil',beforePick='pencil',recent=[];
+let tool='push',shown='Shape',drag=null,spaceHeld=false,guides=true,single=false,hover=null,lassoOn=false,lasso=null,ink='#000000',pinch=null,paintTool='pencil',beforePick='pencil',recent=[];
 const pointers=new Map();
 for(const el of document.querySelectorAll('[data-slider]')){
   const [id,label,min,max,step,value]=el.dataset.slider.split('|');
@@ -10,19 +10,39 @@ for(const el of document.querySelectorAll('[data-slider]')){
   n.onchange=()=>{if(!Number.isNaN(n.valueAsNumber))r.value=n.valueAsNumber;n.value=r.value;after();};
 }
 function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth')cache=null;redraw();}
-function syncAngle(){const locked=!isFree($('sym').value);$('angle').disabled=$('angleN').disabled=locked;}
-for(const page of document.querySelectorAll('.page')){
-  const b=document.createElement('button');b.textContent=page.dataset.name;b.setAttribute('role','tab');
-  b.onclick=()=>{tab=page.dataset.name;lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);
-    document.querySelectorAll('.page').forEach(p=>p.hidden=p!==page);
-    [...$('tabs').children].forEach(c=>c.setAttribute('aria-selected',c===b));redraw();};
-  $('tabs').append(b);
+function syncAngle(){const locked=!isFree($('sym').value);$('angle').disabled=$('angleN').disabled=locked;syncControls();}
+// The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
+// Each page is a section with data-page; the aperiodic editor has its own two pages.
+const PAGE_TITLES={Draw:'Paint',View:'Move and view',Explore:'Explore',Export:'Export and save',Aperiodic:'Never-repeating tiles',AExport:'Export and save'};
+const TOOL_NAMES={push:'Push',add:'Grow',remove:'Carve'};
+function showPage(name){
+  if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
+  shown=name;syncPage();redraw();
+}
+function syncPage(){
+  const aper=!!document.body.dataset.aper,page=aper?(shown==='Export'?'AExport':'Aperiodic'):shown;
+  document.querySelectorAll('#pages>.page').forEach(p=>{const off=p.dataset.page!==page;if(p.hidden!==off)p.hidden=off;});
+  $('panelTitle').textContent=page==='Shape'?TOOL_NAMES[tool]:PAGE_TITLES[page];
+  $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');
+  if($('side').classList.contains('folded'))fold(false);
 }
 const HINTS={push:'Drag any edge or area. Every copy moves to match.',
   add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
   remove:'Start inside a tile and drag over it to carve. Those pixels reappear elsewhere.'};
-function setTool(t){tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$('toolHint').textContent=HINTS[t];redraw();}
+function setTool(t){
+  tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
+  if(HINTS[t])$('toolHint').textContent=HINTS[t];
+  cv.style.cursor=t==='pan'?'grab':'crosshair';
+  showPage(t==='paint'?'Draw':t==='pan'?'View':'Shape');
+}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+// Explore and Export open their page; pressing again goes back to the tool's settings
+const toolPage=()=>tool==='paint'?'Draw':tool==='pan'?'View':'Shape';
+$('exploreBtn').onclick=()=>showPage(shown==='Explore'?toolPage():'Explore');
+$('exportBtn').onclick=()=>showPage(shown==='Export'?toolPage():'Export');
+function fold(on){$('side').classList.toggle('folded',on);document.body.classList.toggle('folded-panel',on);
+  $('fold').textContent=on?'‹':'›';$('fold').title=on?'Open the panel':'Fold the panel away';}
+$('fold').onclick=()=>fold(!$('side').classList.contains('folded'));
 const PALETTE=['#000000','#7f7f7f','#880015','#ed1c24','#ff7f27','#fff200','#22b14c','#00a2e8','#3f48cc','#a349a4',
   '#ffffff','#c3c3c3','#b97a57','#ffaec9','#ffc90e','#efe4b0','#b5e61d','#99d9ea','#7092be','#c8bfe7',
   '#2b2d42','#8d5524','#e0ac69','#f1faee','#e76f51','#f4a261','#2a9d8f','#264653','#6a4c93','#ff595e'];
@@ -84,6 +104,7 @@ const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clie
 function finish(){
   if(!drag)return;
   const d=drag;drag=null;
+  if(d.kind==='pan'){cv.style.cursor=tool==='pan'||spaceHeld?'grab':'crosshair';return;}
   if(d.kind==='push'&&$('one').checked&&changed(d.start)){
     if(!tidy()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
     else if(d.field){cache=null;pushPaint(d.start,d.field);}
@@ -93,15 +114,18 @@ function finish(){
   refresh();
 }
 cv.onpointerdown=e=>{
-  if(e.button)return;stopReplay();cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
+  if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+  if(e.button>1)return;stopReplay();cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
   if(pointers.size===2){// pinch to zoom: abandon the stroke the first finger started
-    if(drag){load(drag.start);drag=null;cache=null;}lasso=null;
+    if(drag){if(drag.start)load(drag.start);drag=null;cache=null;}lasso=null;
     const [a,b]=[...pointers.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom')};redraw();return;}
   if(pointers.size>1)return;
+  // moving the view: the Pan tool, Space held down, or the middle mouse button
+  if(e.button===1||tool==='pan'||spaceHeld){e.preventDefault();drag={kind:'pan',at:pos(e)};cv.style.cursor='grabbing';return;}
   if(lassoOn){lasso=[pos(e)];redraw();return;}
-  if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (View tab) to edit.');return;}
+  if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (under Advanced) to edit.');return;}
   say('');
-  const g=toGrid(...pos(e)),kind=tab==='Draw'?'draw':tool;
+  const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M:screen()};
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   cache=null;redraw();
@@ -110,6 +134,7 @@ cv.onpointermove=e=>{
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
+  if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
   if(drag){
     const g=toGrid(...hover);
     if(drag.kind==='push')drag.field=push(drag.from,g,drag.start,pushRadius(drag.M),drag.M);
@@ -130,12 +155,36 @@ cv.onpointerup=cv.onpointercancel=e=>{
   finish();
 };
 cv.onpointerleave=()=>{hover=null;redraw();};
+cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
 cv.addEventListener('wheel',e=>{e.preventDefault();setSlider('zoom',val('zoom')*Math.exp(-e.deltaY*0.001));},{passive:false});
 
 $('undo').onclick=undo;$('redo').onclick=redo;
-$('view').onclick=()=>{setSlider('rot',0);setSlider('zoom',32);};
-$('reset').onclick=()=>{const before=copy(S);tileMeta={};fresh(S.N,S.sym,S.count);remember(before);refresh();};
-$('sym').onchange=()=>{const v=$('sym').value,before=copy(S);tileMeta={};fresh(sizeFor(v,S.N),v,S.count);if(!isFree(v))setSlider('angle',GRID.angle);syncAngle();remember(before);refresh();};
+$('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);};
+// Before replacing work, ask first (Undo would bring it back too, but that is easy to miss)
+let asking=null;
+function ask(text,yes,no){
+  if(!edited()||(untouched()&&!S.paint.some(a=>a))){yes();return;}
+  $('askText').textContent=text;$('ask').hidden=false;asking={yes,no};$('askYes').focus();
+}
+function answer(ok){const a=asking;asking=null;$('ask').hidden=true;if(a)(ok?a.yes:a.no||(()=>{}))();}
+$('askYes').onclick=()=>answer(true);$('askNo').onclick=()=>answer(false);
+// doing anything else means "keep mine", so the question never acts on a tile you have moved on from
+document.addEventListener('pointerdown',e=>{if(asking&&!e.target.closest('#ask'))answer(false);},true);
+$('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced (Undo brings it back).',()=>{
+  const before=copy(S);tileMeta={};fresh(S.N,S.sym,S.count);remember(before);refresh();});
+// Each kind of repeat keeps its own tile (one set for one tile, one for two), so going back brings it back.
+// Kept for this visit only: autosave and files hold the tile on screen.
+const slots={};
+$('sym').onchange=()=>{
+  const v=$('sym').value;if(v===S.sym)return;
+  const before=copy(S),kept=slots[S.count+v],wasFree=isFree(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle')};
+  if(kept)load(kept.t);else{tileMeta={};fresh(sizeFor(v,S.N),v,S.count);}
+  // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
+  // group, a new tile starts square
+  if(!isFree(v))setSlider('angle',GRID.angle);else if(kept)setSlider('angle',kept.angle);else if(!wasFree)setSlider('angle',90);
+  syncAngle();remember(before);refresh();
+  say(kept?'Your earlier tile for this type is back.':'');
+};
 $('detail').onchange=()=>{const before=copy(S);{
   const old=copy(S),N=+$('detail').value,r=N/old.N;
   fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres;
@@ -147,7 +196,7 @@ $('detail').onchange=()=>{const before=copy(S);{
   load(next);tidy();
 }remember(before);refresh();};
 $('angle').addEventListener('change',autosave);
-$('round').onclick=roundest;
+$('round').onclick=()=>ask('Replace your tile with the roundest one?',roundest);
 $('soften').onclick=()=>{stopReplay();soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'');redraw();};
@@ -164,12 +213,24 @@ $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
 addEventListener('keydown',e=>{
-  if(e.target.type==='number'||e.target.type==='text'||!$('breed').hidden||document.body.dataset.aper)return;
+  if(e.target.type==='number'||e.target.type==='text'||e.target.tagName==='SELECT'||$('keys').open||asking||!$('breed').hidden||document.body.dataset.aper)return;
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();}
   else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();}
+  else if(e.ctrlKey||e.metaKey||e.altKey)return;
   else if(k==='1')setTool('push');else if(k==='2')setTool('add');else if(k==='3')setTool('remove');
+  else if(k==='p'||k==='4')setTool('paint');else if(k==='h')setTool('pan');
+  else if(k==='s')$('soften').click();else if(k==='v')setView(!single);
+  // hold Space to move the view, unless a control has the keyboard (then Space presses or ticks it as usual;
+  // touching the canvas hands the keyboard back)
+  else if(k===' '&&!e.target.closest('button,input,select,textarea,summary,label')){e.preventDefault();
+    if(!e.repeat){spaceHeld=true;if(!drag)cv.style.cursor='grab';redraw();}}
 });
+addEventListener('keyup',e=>{if(e.key===' '&&spaceHeld){spaceHeld=false;if(!drag)cv.style.cursor=tool==='pan'?'grab':'crosshair';redraw();}});
+addEventListener('blur',()=>{spaceHeld=false;});
+// One tile / Whole pattern
+function setView(one){single=one;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.view==='one')===one));redraw();}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view==='one'));
 
 document.querySelector('[data-mode="1"]').title='Design a single tile shape';
 document.querySelector('[data-mode="2"]').title='Design two different tiles that fit together';

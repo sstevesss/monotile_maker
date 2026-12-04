@@ -15,6 +15,11 @@ const SQUARE={
   freeAngle:FREE_ANGLE,   // groups whose corner angle the user may change
   angle:90,               // corner angle in degrees when it is not free
   sizes:[16,32,64],       // "detail" choices: the tile's repeat length N in lattice units
+  cells:'squares',        // what the cells are called in plain words
+  // plain names and descriptions of the groups, for the picture cards
+  names:{p1:['Slide','Copies are only slid, never turned or flipped'],p2:['Half turns','Copies are slid, and every other one is turned upside down'],
+    p4:['Quarter turns','Copies turn a quarter of the way round, four around each corner point'],
+    pg:['Mirrored rows','Every other row is a mirror image, slid along'],pgg:['Mirrors + half turns','Copies are mirrored both ways and turned upside down']},
   cellArea:1,             // area of one cell in lattice units
   // the base cells of a tile, in storage order (S.s[k], S.h[k] belong to cell k): one cell from each
   // set of matching cells. Gr is the group (W, H, ops). Here: the N x N square, whatever the group.

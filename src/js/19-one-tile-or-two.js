@@ -17,7 +17,7 @@ function setMode(count){
   remember(before);say(count===2?'Two tiles: A and B fit together. Your one-tile design is kept.':'One tile. Your two-tile design is kept.');
   showMode();refresh();
 }
-$('family').onchange=pickFamily;
+$('family').onchange=()=>{const v=$('family').value;if(v)ask('Start from this pair? It replaces your two tiles (Undo brings them back).',()=>{$('family').value=v;pickFamily();},()=>{$('family').value='';});};
 for(const id of ['balance','balanceN'])$(id).addEventListener('change',resizeFamily);
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(+b.dataset.mode));
 

@@ -24,6 +24,10 @@ const TRIANGLE={
   freeAngle:{},
   angle:60,
   sizes:[18,36,72],
+  cells:'triangles',
+  names:{p3:['Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles'],
+    p6:['Sixth turns','Copies turn a sixth of the way round, six around each turning point. Uses a grid of triangles'],
+    p31m:['Third turns + mirrors','Copies turn a third of the way round and are mirrored along the grid lines. Uses a grid of triangles']},
   cellArea:0.5,
   // One triangle from each matching set: those nearest a point near the middle of the screen, so the
   // starting tile is a compact six-sided patch. Worked out once per size and group.

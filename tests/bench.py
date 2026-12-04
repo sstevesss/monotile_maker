@@ -57,10 +57,9 @@ FRAME_READ = """()=>{const f=window.__f;f.on=false;const b=f.busy.slice().sort((
 def frames(page, label, n, sym, key, painted=False):
     page.evaluate(FRAME_SETUP, [n, sym, painted])
     if key == "draw":
-        page.get_by_role("tab", name="Draw").click()
+        page.click('[data-tool="paint"]')
         page.click('[data-paint="pencil"]')
     else:
-        page.get_by_role("tab", name="Shape").click()
         page.keyboard.press(key)
     box = page.locator("#c").bounding_box()
     cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
@@ -75,7 +74,7 @@ def frames(page, label, n, sym, key, painted=False):
     print(f"{'frames ' + label:36}{'p50 ' + str(p50):>10}{'p95 ' + str(p95):>11}{'release ' + str(up):>15}  ({count} frames)")
 
 
-with page_with_hooks(HOOK, 1280, 900) as (page, errors):
+with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as before the new layout
     page.evaluate("localStorage.clear()")
     page.reload()
     page.wait_for_timeout(300)

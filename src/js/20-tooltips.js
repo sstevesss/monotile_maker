@@ -1,14 +1,16 @@
 // ---------- tooltips ----------
 const TIPS={
   undo:'Step back one change (Ctrl+Z)',redo:'Bring back the change you undid (Ctrl+Shift+Z)',
-  view:'Put rotation and zoom back to normal. Your tile is not changed',reset:'Start again from a plain tile. Undo brings the old one back',
-  soften:'Change the tile itself: trim small spikes and fill small notches',
+  view:'Fit: put the view back (position, zoom and rotation). Your tile is not changed (key 0)',reset:'New: start again from a plain tile. Undo brings the old one back',
+  exportBtn:'Save pictures, 3D files and projects',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
+  look:'Switch between light and dark',help:'Keyboard shortcuts (?)',guides:'Hide or show the outlines and labels (G)',zoomIn:'Zoom in (+)',zoomOut:'Zoom out (-)',zoomPct:'How big the pattern is shown',
+  fold:'Fold the panel away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
+  soften:'Smooth step: trim small spikes and fill small notches in the tile itself. Click again for more; Undo steps back (S)',
   brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',
-  sym:'How the copies are placed: slid, turned or mirrored. Changing this starts a new tile',
+  sym:'How the copies are placed: slid, turned or mirrored',
   family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
   balance:'How much of the shared area tile A gets. Resizes an unedited starting pair; also used by roundest and silhouettes',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',
-  angle:'Corner angle of the starting grid: 90 gives squares, 60 gives rhombuses',
-  detail:'Pixels along each side of the repeat (triangles, on the triangle grid). Higher is finer but slower',
+  angle:'Corner angle of the grid: 90 gives squares, 60 gives rhombuses. Only for Slide and Half turns',
   round:'Replace your shape with the roundest tile for these settings',
   pen:'Size of the pencil, eraser and spray, and thickness of shape outlines',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',wallSize:'Size of the wallpaper picture',wall:'Save the pattern as a wallpaper-sized picture',colouring:'Save a black and white outline page to print and colour in',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',
@@ -24,15 +26,16 @@ const TIPS={
   save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor'
 };
 for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;if(el.closest('label,.sl'))el.title=tip;}
-for(const [t,tip] of Object.entries({push:'Drag to bend and stretch the tile',add:'Drag outwards from a tile to add pixels to it',remove:'Drag over a tile to take pixels away'}))
+for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the tile (1)',add:'Grow: drag outwards from a tile to add to it (2)',remove:'Carve: drag over a tile to take some away (3)',
+    paint:'Paint on the tiles; every copy gets the same (P)',pan:'Pan: drag to move the pattern around (H, or hold Space)'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
 for(const [t,tip] of Object.entries({pencil:'Freehand drawing',spray:'Spray paint dots',erase:'Rub out paint',fill:'Fill an area with colour, up to the tile edge or your lines',
   line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Click to place a stamp. The size slider scales it',ellipse:'Drag to draw an ellipse or circle',pick:'Click the canvas to copy a colour'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
-[...$('tabs').children].forEach(b=>b.title={Shape:'Edit the tile and how it repeats',Draw:'Decorate the tiles',Explore:'Silhouettes, mutations and replay',View:'Change how the pattern looks',Export:'Save pictures, 3D files and projects'}[b.textContent]);
+document.querySelector('[data-view=one]').title='Show only the tile itself (V)';document.querySelector('[data-view=all]').title='Show the whole repeating pattern (V)';
 
 fresh(32,'p1',1);syncAngle();
 try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}
-$('tabs').children[0].click();setTool('push');showMode();
+setTool('push');setView(false);showMode();
 new ResizeObserver(redraw).observe($('main'));
 

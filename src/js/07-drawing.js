@@ -39,7 +39,8 @@ function render(c,M,W,H,dpr,opts={}){
   const set=g=>{c.setTransform(dpr,0,0,dpr,0,0);c.transform(M.a,M.b,M.c,M.d,M.e,M.f);if(g)c.transform(...g);};
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
   const sh=shapes(),paths=sh.map(loops=>pathOf(loops.map(l=>l.pts))),morph=opts.morph;
-  const items=instances(M,W,H);
+  // "One tile" view: only the central copy of each tile
+  const items=opts.single?sh.map((_,s)=>({s,g:I})):instances(M,W,H);
   for(const {s,g} of items){
     let path=paths[s];
     if(morph)path=pathOf(sh[s].map(l=>l.pts.map((p,i)=>{
@@ -58,13 +59,14 @@ function render(c,M,W,H,dpr,opts={}){
   if(opts.centre&&!morph){set();c.lineWidth=3/M.s;c.strokeStyle='#15161c';for(const p of paths)c.stroke(p);}
 }
 function draw(){
+  showZoom();
   if(document.body.dataset.aper)return;
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
   const M=screen();
-  render(ctx,M,W,H,dpr,{lines:$('lines').checked,centre:true,morph:$('morph').checked});
+  render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides,morph:$('morph').checked,single});
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  if(S.count===2&&$('lines').checked&&!$('morph').checked&&!hideLabels){
+  if(S.count===2&&guides&&$('lines').checked&&!$('morph').checked&&!hideLabels){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(let s=0;s<2;s++){
       const px=tilePixels(s);if(!px.length)continue;
@@ -73,8 +75,8 @@ function draw(){
     }
   }
   if(lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
-  if(hover&&!lassoOn){
-    const r=tab==='Draw'?Math.max(3,val('pen')*M.s/2):tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
+  if(hover&&!lassoOn&&tool!=='pan'&&!spaceHeld){
+    const r=tool==='paint'?Math.max(3,val('pen')*M.s/2):tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
     ctx.beginPath();ctx.arc(hover[0],hover[1],r,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
   }
 }

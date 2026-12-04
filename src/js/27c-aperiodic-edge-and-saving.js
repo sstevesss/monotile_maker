@@ -43,7 +43,7 @@
     ab:['by which way it faces','by tile shape','to pick out the squares'],
     bee:['by which way it faces','by tile size','to pick out flipped ones']};
   function panel(){
-    $('akind').value=D.tiling;$('aintro').innerHTML=INTRO[D.tiling];
+    $('akind').value=D.tiling;syncAkind();$('aintro').innerHTML=INTRO[D.tiling];
     $('edgeBox').hidden=D.tiling==='hat'||D.tiling==='bee';$('hatBox').hidden=D.tiling!=='hat';$('sideRow').hidden=!PAIRS[D.tiling];
     $('aedgeHint').textContent=D.tiling==='ab'?'Drag a dot, or click the line to add one. Left to themselves, these two pieces could also be laid out so they repeat.'
       :D.tiling==='kite'?'Drag a dot, or click the line to add one. Keep the sides lopsided, so the pieces cannot repeat.':PAIRS[D.tiling]?'Drag a dot, or click the line to add one. Keep the two sides different and lopsided, so the pieces cannot repeat.'

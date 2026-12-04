@@ -6,8 +6,10 @@ TESTS = ROOT / "tests"
 
 
 @contextlib.contextmanager
-def page_with_hooks(expose, width=1100, height=850):
-    """Open a temporary copy of index.html with `window.__t = {expose}` added to its script."""
+def page_with_hooks(expose, width=809, height=850):
+    """Open a temporary copy of index.html with `window.__t = {expose}` added to its script.
+    809 x 850 gives the drawing the same size it had beside the old side column (290 pixels plus a border), so mouse
+    strokes in the fingerprints land where they always did."""
     from playwright.sync_api import sync_playwright
 
     html = (ROOT / "index.html").read_text(encoding="utf-8")

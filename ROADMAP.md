@@ -81,7 +81,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 2b | Tests for painting tools and touch; frame-time check | M | Done, pushed |
 | 2c | Split the aperiodic file (byte-identical build) | S | Done, pushed |
 | 2d | Faster smoothing of painted triangle tiles (target under 16 ms) | M | Done, pushed |
-| 3 | New desktop layout from the approved mockup | L | |
+| 3 | New desktop layout from the approved mockup | L | Done, awaiting owner's try |
 | 4 | Phone layout, finger taps for undo/redo, pen | M | |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | |
 | 6 | Edge partners and turning points light up on hover | S-M | |
@@ -161,3 +161,34 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
   are looked up by number instead of by text; the paint's corner relaxation runs on plain number arrays.
 - Pushing a painted tile still stutters a little (95th percentile frames 21-30 ms today, the old page
   the same); that is a separate job.
+
+### Phase 3 (2026-12-05)
+- The artwork fills the window. Everything else floats over it, following the approved mockup:
+  - top left, the mode switch;
+  - top right, New, Export, the light/dark switch and ? for the shortcut list;
+  - on the left, a slim tool strip (Push, Grow, Carve, Paint, Pan, then Smooth and Explore);
+  - bottom left, Undo and Redo;
+  - bottom right, One tile / Whole pattern, the guides eye, zoom - and +, and Fit;
+  - on the right, one panel that changes with the tool and can be folded away.
+- Export and Explore open their own page in the panel. Pressing them again goes back to the tool.
+- Rarely used settings (corner angle, smooth edges, straightening, outlines, jelly, metamorphosis) sit under
+  Advanced.
+- Drag to pan: the Pan tool (H), holding Space with any tool, or the middle mouse button. Fit (key 0) puts
+  the view back.
+- "One tile" shows only the tile itself. G hides the outlines and labels.
+- Picture cards replace the "How copies repeat" menu, with plain names and descriptions from each grid.
+  Each kind of repeat keeps its own tile, so switching back brings it back (for this visit; Undo also
+  works). Detail is Coarse / Medium / Fine on both grids.
+- New, Reset to roundest and choosing a starting pair ask first when the tile has been edited.
+  Undo still brings the old tile back.
+- Aperiodic mode uses the same frame: Move and Doodle in the strip, tilings as picture cards, and its
+  exports under Export.
+- Light/dark follows the device until the switch is used, then remembers the choice.
+- Shortcut list: press ? (or the ? button).
+- Not in this phase:
+  - My designs and Share (phase 7), so the mockup's buttons for them are not there yet.
+  - Curves (phase 8).
+  - The full phone layout (phase 4). For now, narrow screens get a simple bottom panel.
+- Timings: unchanged when the drawing is the same size. A full-width window draws about 30% more of the
+  pattern, which may add 1-2 ms to painted pushes on sixth turns (these already stutter). Measurements
+  differ by more than that between runs.

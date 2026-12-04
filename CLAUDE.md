@@ -55,6 +55,12 @@ with GitHub Pages from `main`.
   and each case is one run of about 120 frames, so p95 rests on few samples. Like `golden_push.json`,
   `golden_paint.json` may need re-recording once on a different computer; spray and googly eyes assume one
   pointer event per mouse move, so they are the likeliest to differ.
+- The frame (phase 3): every visible control has a tooltip (on itself or its label/slider row); tool keys and
+  the panel page; Explore and Export toggle their page; Pan tool, Space and the middle button pan without
+  editing; zoom button and Fit; One tile view; G and the eye; a kind of repeat keeps its tile (and Undo);
+  New and Reset to roundest ask first; ?, light/dark remembered, fold; aperiodic mode in the same frame.
+  Tests run at 809 x 850 (bench at 989 x 900), so the drawing is the size it was beside the old side
+  column and mouse fingerprints land where they did. Random drags stay left of the panel.
 - The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
   slicer. Add a check before refactoring an area that has none.
 
@@ -63,6 +69,24 @@ Sections are marked `// ---------- name ----------`; each starts its own file in
 holds `$`, `cv`, `ctx`, `mod`). The aperiodic module (`const aper`) is one closure split over `27a`-`27g`
 (shapes, drawing, edge editor and saving, edge dragging, pattern pointer, export, controls): 27a opens it,
 27g closes it, and the pieces share its local names, so they only work joined in that order.
+
+**The frame** (`src/page.html`, `17-interface.js`, `28-frame.js`): the canvases fill the window; floating
+pills (`.pill`) hold the mode switch, New/Export/light-dark/help, the tool strip (`#strip`), Undo/Redo and
+the view pill. One panel (`#side`) shows one `section.page[data-page]` at a time: `showPage(name)` and
+`syncPage()` pick it from the tool (`Shape` for push/add/remove, `Draw` for paint, `View` for pan) or from
+Explore/Export; in aperiodic mode `Aperiodic` or `AExport` (a MutationObserver on `body[data-aper]` resyncs).
+`.tiles-only`/`.aper-only` hide strip buttons per editor. `#sym`, `#detail` and `#akind` stay as hidden
+selects; the picture cards (`data-sym`, `data-akind`) and the Detail segment (`data-detail`, an index into
+`GRID.sizes`) set them and call their `onchange`. Card names come from each grid's `names`; Detail tooltips
+from `GRID.cells`. `syncControls()` (from `refresh` and `syncAngle`) keeps cards and Detail pressed.
+`slots` keeps one tile per kind of repeat and tile count for the visit (not saved). `ask()` asks before New,
+Reset to roundest and a starting pair replace an edited tile (`edited()` compares with `pristine`, the
+tile `fresh()` made); any click elsewhere answers "keep mine", and keys wait while it or the shortcut list
+is open. Space pans only when no control has the keyboard; touching the canvas hands the keyboard back.
+Slots keep the corner angle too; a new Slide/Half-turn tile after a fixed-angle group starts square. Pan is `panX`/`panY` in screen pixels inside `screen()`; Fit clears it. `single`
+(One tile view) and `guides` only change `draw()`, never exports. Functions in 28 that earlier files call
+during start-up are function declarations (hoisted); keep them so. The look is `html[data-look]`,
+remembered in `localStorage` `monotile-look`.
 
 **One tile / Two tiles editor** (canvas `#c`)
 - A tile is made of base cells (square pixels or triangles). Base cell k stores its species
@@ -75,7 +99,7 @@ holds `$`, `cv`, `ctx`, `mod`). The aperiodic module (`const aper`) is one closu
 Everything that depends on cell shape goes through `GRID`. A cell is a pair of whole numbers; the grid says
 where its centre and corners are in lattice coordinates, and symmetry maps move centres onto centres.
 `setup(N,sym)` picks the grid from the group name (`gridOf`; names are unique across grids). A grid provides:
-`name`, `groups`, `freeAngle`, `angle`, `sizes`, `cellArea`, `base(N,G)`, `centre`, `cellAt`, `key`, `id`,
+`name`, `groups`, `freeAngle`, `angle`, `sizes`, `cells`, `names`, `cellArea`, `base(N,G)`, `centre`, `cellAt`, `key`, `id`,
 `ownerAt`, `inUnit`, `slots`, `wrap`, `lookupFor`, `steps`, `types`/`type`, `near`, `boundary`, `around`,
 `corners`, `vertexSteps`, `clamp`, `raster` and `basis`. Each has a comment in the square file.
 - Triangle grid: lattice at 60 degrees, each unit rhombus cut into two triangles; cell [x,y] is type x&1 in
@@ -115,7 +139,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on`. Old saved projects must keep opening. Every file and autosave is one wrapper,
+`monotile-aper-on` (and `monotile-look` for light/dark). Old saved projects must keep opening. Every file and autosave is one wrapper,
 `{app:'monotile', v:3, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`).
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
 `app:'spectre'`); `openFile` opens any design in the right editor. `tests/saves/` has a sample of each old
@@ -171,6 +195,8 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 2b done and pushed: painting, touch and frame-time checks. Frame baseline:
   pushing a painted tile has p95 19-22 ms (over budget; 21-30 on a busier day, old and new pages alike);
   everything else 1-7 ms.
+- Phase 3 done (awaiting the owner's try): the new desktop layout (see "The frame"). Fingerprints unchanged.
+  The full phone layout is phase 4; below 700 px the panel is only a simple bottom sheet.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

@@ -20,7 +20,11 @@ function fresh(N,sym,count){
   setup(N,sym);$('detail').value=N;
   S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null]};
   const shape=GRID.start&&GRID.start(G);if(shape)startTile(shape);
+  pristine=copy(S);
 }
+// the tile as fresh() made it, so we can tell whether there is work to lose before replacing it
+let pristine=null;
+const edited=()=>!pristine||pristine.N!==S.N||pristine.sym!==S.sym||pristine.count!==S.count||changed(pristine);
 // Lay the first tile out as the grid's starting shape: every cell whose centre lies inside belongs to the
 // central copy. Of all its copies (turned, mirrored, moved by whole repeats), the one whose middle is nearest
 // the middle of the view is used. Two tiles split it along the grid line nearest its middle, so both halves

@@ -171,6 +171,12 @@ def check(name, ok, detail=""):
         failures.append(name)
 
 
+def open_export(page):
+    """Open the Export panel (the Export button toggles it)."""
+    if page.get_attribute("#exportBtn", "aria-pressed") != "true":
+        page.click("#exportBtn")
+
+
 def downloads(page, buttons, label):
     got = []
     for button in buttons:
@@ -288,7 +294,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.evaluate("""([N,sym,count])=>{$('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);
           setSlider('zoom',32);setSlider('rot',0);setSlider('pen',1.2);$('rainbow').checked=false;$('filled').checked=false;$('stampKind').value='eye';refresh();}""",
                       [n, sym, count])
-        page.get_by_role("tab", name="Draw").click()
+        page.click('[data-tool="paint"]')
         tag = f"{sym}/{count}/"
         tool("pencil"); ink("#d1495b"); stroke((-60, -20), (40, 30))
         paints[tag + "pencil"] = page.evaluate(LAYERS)
@@ -337,7 +343,7 @@ with page_with_hooks(HOOK) as (page, errors):
         steps = list(paints.items())
         idle = [k for i, (k, v) in enumerate(steps) if v == "[null,null]" or (i and not k.endswith("pencil") and v == steps[i - 1][1])]
         check("every painting step changed the painting", not idle, idle[:4])
-    page.get_by_role("tab", name="Shape").click()
+    page.click('[data-tool="push"]')
 
     # ----- touch: real multi-finger touches, sent the way a touch screen sends them
     cdp = page.context.new_cdp_session(page)
@@ -374,11 +380,11 @@ with page_with_hooks(HOOK) as (page, errors):
     top = page.evaluate("+$('zoom').max")
     check("touch: two fingers spreading apart zoom in and leave the tile alone",
           page.evaluate(tile) == before and z > min(zoom * 1.8, top - 0.5), [zoom, z, page.evaluate(tile) == before])
-    page.get_by_role("tab", name="Draw").click()
+    page.click('[data-tool="paint"]')
     page.click('[data-paint="pencil"]')
     touches([[(-30, -10), (30, 20)]])
     check("touch: one finger paints", page.evaluate(LAYERS) != "[null,null]")
-    page.get_by_role("tab", name="Shape").click()
+    page.click('[data-tool="push"]')
     page.click("#amode")
     page.wait_for_timeout(300)
     design = page.evaluate("JSON.stringify(aper.data)")
@@ -404,18 +410,19 @@ with page_with_hooks(HOOK) as (page, errors):
 
     def drag():
         box = page.locator("#c").bounding_box()
-        x = box["x"] + box["width"] / 2 + random.randint(-150, 150)
+        # left of the middle and not too far out, so drags stay clear of the panel and the tool strip
+        x = box["x"] + box["width"] / 2 - 50 + random.randint(-150, 150) // 2
         y = box["y"] + box["height"] / 2 + random.randint(-150, 150)
         page.mouse.move(x, y)
         page.mouse.down()
-        page.mouse.move(x + random.randint(-70, 70), y + random.randint(-70, 70), steps=6)
+        page.mouse.move(x + random.randint(-70, 70) * 0.8, y + random.randint(-70, 70), steps=6)
         page.mouse.up()
 
     for sym in ["p1", "p2", "p4", "pg", "pgg", "p3", "p6", "p31m"]:
         for mode in ["1", "2"]:
-            page.get_by_role("tab", name="Shape").click()
+            page.click('[data-tool="push"]')
             page.click(f'[data-mode="{mode}"]')
-            page.select_option("#sym", sym)
+            page.click(f'[data-sym="{sym}"]')
             for tool in "1112233":
                 page.keyboard.press(tool)
                 drag()
@@ -426,17 +433,19 @@ with page_with_hooks(HOOK) as (page, errors):
             check(f"{sym}, {mode} tile(s): gap-free after push/grow/carve", result == [0, True, True, True], result)
 
     page.click('[data-mode="1"]')
-    page.get_by_role("tab", name="Shape").click()
+    page.click('[data-tool="push"]')
     check("one tile: 'Size of tile A' is hidden", not page.is_visible("#balance"))
     page.click('[data-mode="2"]')
     check("two tiles: 'Size of tile A' is shown", page.is_visible("#balance"))
     page.click('[data-mode="1"]')
-    page.get_by_role("tab", name="Export").click()
+    open_export(page)
     files = downloads(page, ["#svg", "#png", "#pattern", "#stl", "#cutter", "#save"], "one tile")
     if len(files) == 6:
         files[5].save_as(TESTS / "_tmp_project.json")
         before = page.evaluate("JSON.stringify([S.s,S.h])")
         page.click("#reset")
+        check("New asks before replacing an edited tile", page.is_visible("#ask"))
+        page.click("#askYes")
         page.set_input_files("#file", str(TESTS / "_tmp_project.json"))
         page.wait_for_timeout(300)
         check("one tile: save then open gives the same tile", page.evaluate("JSON.stringify([S.s,S.h])") == before)
@@ -446,11 +455,12 @@ with page_with_hooks(HOOK) as (page, errors):
     check("one tile: survives a reload", page.evaluate(INVARIANTS) == [0, True, True, True])
 
     # ----- triangle grid: third turns at every detail level, saving, reopening, reloading
-    page.get_by_role("tab", name="Shape").click()
+    page.click('[data-tool="push"]')
     page.click('[data-mode="1"]')
-    page.select_option("#sym", "p3")
-    for size in ["18", "36", "72"]:
-        page.select_option("#detail", size)
+    page.click('[data-sym="p3"]')
+    for i, size in enumerate(["18", "36", "72"]):
+        page.click(f'[data-detail="{i}"]')
+        check(f"triangle grid: Detail button {i} picks {size}", page.evaluate("S.N") == int(size))
         for tool in "1112233":
             page.keyboard.press(tool)
             drag()
@@ -459,13 +469,13 @@ with page_with_hooks(HOOK) as (page, errors):
         result = page.evaluate(INVARIANTS)
         check(f"triangle grid {size}: gap-free and copies agree after push/grow/carve/smooth", result == [0, True, True, True], result)
     check("triangle grid: angle slider locked at 60", page.evaluate("[$('angle').disabled,+$('angle').value]") == [True, 60])
-    page.get_by_role("tab", name="Export").click()
+    open_export(page)
     files = downloads(page, ["#save", "#svg", "#stl"], "triangle grid")
     if files:
         files[0].save_as(TESTS / "_tmp_tri.json")
         before = page.evaluate("JSON.stringify([S.sym,S.N,S.s,S.h])")
-        page.get_by_role("tab", name="Shape").click()
-        page.select_option("#sym", "p1")
+        page.click('[data-tool="push"]')
+        page.click('[data-sym="p1"]')
         page.set_input_files("#file", str(TESTS / "_tmp_tri.json"))
         page.wait_for_timeout(300)
         check("triangle grid: save then open gives the same tile", page.evaluate("JSON.stringify([S.sym,S.N,S.s,S.h])") == before)
@@ -478,10 +488,141 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-mode="1"]')
     check("triangle grid: one-tile design kept", page.evaluate("S.sym") == "p3")
 
+    # ----- the frame around the artwork (phase 3): tools, panel pages, view buttons, kept tiles, shortcuts
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    box = page.locator("#c").bounding_box()
+    cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    tile = "JSON.stringify([S.sym,S.s,S.h])"
+    # every control has a tooltip: on itself, or on the label or slider row around it (not the artwork itself)
+    bare = page.evaluate("""()=>[...document.querySelectorAll('button,input,select,canvas')].filter(el=>{
+      if(el.type==='file'||el.hidden||el.closest('[hidden],#breed,#keys')||el.id==='c'||el.id==='ac')return false;
+      return !(el.title||(el.closest('label,.sl,[title]')||{}).title);}).map(el=>el.id||el.dataset.tool||el.dataset.paint||el.textContent.trim().slice(0,20))""")
+    check("every control has a tooltip", not bare, bare[:6])
+    panels = {}
+    for key, name in [("2", "Grow"), ("p", "Paint"), ("h", "Move and view"), ("3", "Carve"), ("1", "Push")]:
+        page.keyboard.press(key)
+        panels[key] = page.inner_text("#panelTitle")
+    check("tool keys switch the tool and the panel follows", panels == {"2": "Grow", "p": "Paint", "h": "Move and view", "3": "Carve", "1": "Push"}, panels)
+    page.click("#exploreBtn")
+    explore = page.inner_text("#panelTitle") == "Explore" and page.is_visible("#surprise")
+    page.click("#exploreBtn")
+    check("Explore opens its page and closes back to the tool", explore and page.inner_text("#panelTitle") == "Push")
+    before = page.evaluate(tile)
+    page.keyboard.press("h")
+    page.mouse.move(cx - 60, cy)
+    page.mouse.down()
+    page.mouse.move(cx - 20, cy + 30, steps=5)
+    page.mouse.up()
+    moved = page.evaluate("[panX,panY]")
+    page.keyboard.press("1")
+    page.keyboard.down(" ")
+    page.mouse.move(cx - 60, cy)
+    page.mouse.down()
+    page.mouse.move(cx - 30, cy + 10, steps=5)
+    page.mouse.up()
+    page.keyboard.up(" ")
+    moved2 = page.evaluate("[panX,panY]")
+    page.mouse.move(cx - 60, cy)
+    page.mouse.down(button="middle")
+    page.mouse.move(cx - 70, cy - 20, steps=5)
+    page.mouse.up(button="middle")
+    moved3 = page.evaluate("[panX,panY]")
+    check("Pan tool, Space and the middle button move the view and leave the tile alone",
+          moved == [40, 30] and moved2 == [70, 40] and moved3 == [60, 20] and page.evaluate(tile) == before, [moved, moved2, moved3])
+    page.click("#zoomIn")
+    zoomed = page.evaluate("val('zoom')")
+    page.keyboard.press("0")
+    check("zoom button, then Fit (key 0) puts the view back", abs(zoomed - 40) < 0.01 and page.evaluate("[panX,panY,val('zoom'),val('rot')]") == [0, 0, 32, 0], zoomed)
+    page.click('[data-view="one"]')
+    corner = page.evaluate("draw(),[...ctx.getImageData(2,2,1,1).data][3]")
+    page.keyboard.press("v")
+    corner2 = page.evaluate("draw(),[...ctx.getImageData(2,2,1,1).data][3]")
+    check("One tile view shows only the tile; Whole pattern (key V) fills the screen", corner == 0 and corner2 == 255, [corner, corner2])
+    page.keyboard.press("g")
+    hidden_guides = page.evaluate("guides") is False and page.get_attribute("#guides", "aria-pressed") == "true"
+    page.click("#guides")
+    check("G and the eye button hide and show the guides", hidden_guides and page.evaluate("guides") is True)
+    # each kind of repeat keeps its own tile
+    page.mouse.move(cx - 128, cy)  # the tile's left edge
+    page.mouse.down()
+    page.mouse.move(cx - 80, cy + 20, steps=6)
+    page.mouse.up()
+    mine = page.evaluate(tile)
+    page.click('[data-sym="p4"]')
+    other = page.evaluate(tile)
+    page.click('[data-sym="p1"]')
+    check("switching to another kind of repeat and back brings the tile back", mine != before and other != mine and page.evaluate(tile) == mine,
+          [mine != before, other != mine, page.evaluate(tile) == mine, page.inner_text("#status")])
+    page.keyboard.press("Control+z")
+    check("... and Undo steps back through the switch", page.evaluate("S.sym") == "p4")
+    page.keyboard.press("Control+Shift+z")
+    page.click("#reset")
+    asked = page.is_visible("#ask")
+    page.keyboard.press("Escape")
+    check("New asks first when the tile has been edited; Escape keeps it", asked and not page.is_visible("#ask") and page.evaluate(tile) == mine)
+    page.click("#round")
+    page.click("#askNo")
+    check("Reset to roundest asks too; Keep mine keeps it", page.evaluate(tile) == mine)
+    page.click("#reset")
+    page.click("#askYes")
+    check("... and a plain tile does not ask again", (page.click("#reset"), page.is_visible("#ask"))[1] is False)
+    page.mouse.move(cx - 128, cy)
+    page.mouse.down()
+    page.mouse.move(cx - 80, cy + 20, steps=6)
+    page.mouse.up()
+    mine = page.evaluate(tile)
+    page.click("#reset")
+    asked = page.is_visible("#ask")
+    page.click('[data-sym="p4"]')
+    gone = not page.is_visible("#ask") and page.evaluate("S.sym") == "p4"
+    page.click('[data-sym="p1"]')
+    check("clicking anything else answers the question with Keep mine", asked and gone and page.evaluate(tile) == mine, [asked, gone])
+    page.keyboard.press("?")
+    page.keyboard.press("p")
+    opened = page.evaluate("$('keys').open") and page.evaluate("tool") == "push"
+    page.keyboard.press("Escape")
+    check("? opens the shortcut list (other keys wait) and Escape closes it", opened and not page.evaluate("$('keys').open"))
+    page.click('[data-sym="p3"]')
+    page.click('[data-sym="p1"]')
+    page.click('[data-sym="p2"]')
+    check("after a triangle type, a new Slide or Half turns tile starts square", page.evaluate("val('angle')") == 90)
+    page.focus("#one")
+    page.keyboard.press(" ")
+    ticked = page.evaluate("$('one').checked")
+    page.keyboard.press(" ")
+    check("Space still ticks a focused checkbox (it pans only when no control has the keyboard)", ticked is False and page.evaluate("$('one').checked"))
+    dark = page.evaluate("isDark()")
+    page.click("#look")
+    page.reload()
+    page.wait_for_timeout(300)
+    check("the light/dark switch changes the look and is remembered", page.evaluate("isDark()") == (not dark) and page.evaluate("document.documentElement.dataset.look") == ("light" if dark else "dark"))
+    page.click("#fold")
+    folded = not page.is_visible("#brush")
+    page.click("#fold")
+    check("the panel folds away and opens again", folded and page.is_visible("#brush"))
+    page.click("#amode")
+    page.wait_for_timeout(200)
+    aper_panel = page.is_visible("#akindCards") and not page.is_visible("#symCards") and page.is_visible('[data-atool="move"]') and not page.is_visible('[data-tool="push"]')
+    open_export(page)
+    aper_export = page.is_visible("#asvg") and not page.is_visible("#svg")
+    page.click("#exportBtn")
+    z = page.evaluate("val('azoom')")
+    page.click("#zoomIn")
+    page.keyboard.press("g")
+    zoom_ok = abs(page.evaluate("val('azoom')") - z * 1.25) < 0.02 and page.evaluate("$('alines').checked") is False
+    page.keyboard.press("g")
+    check("aperiodic mode: same frame, its own tools and panel, Export shows its exports, zoom and G work",
+          aper_panel and aper_export and zoom_ok and page.is_visible("#akindCards"), [aper_panel, aper_export, zoom_ok])
+    page.click('[data-mode="1"]')
+    check("back in One tile mode the tile tools and panel return", page.is_visible("#symCards") and page.is_visible('[data-tool="push"]'))
+    page.evaluate("localStorage.removeItem('monotile-look')")
+
     # ----- aperiodic editor
     page.click("#amode")
     for kind in ["spectre", "hat", "penrose", "kite", "ab", "bee"]:
-        page.select_option("#akind", kind)
+        page.click(f'[data-akind="{kind}"]')
         page.wait_for_timeout(200)
         check(f"{kind}: default shape fits", page.evaluate("aper.fits(aper.data)"))
         bad = page.evaluate(COVER)
@@ -492,6 +633,7 @@ with page_with_hooks(HOOK) as (page, errors):
                 page.click("#arandom")
                 worst = max(worst, page.evaluate(COVER))
             check(f"{kind}: no gaps or overlaps with random edges", worst == 0, f"{worst} of 3000 points")
+        open_export(page)
         got_files = downloads(page, ["#asvg", "#apng", "#apatsvg", "#apatpng", "#astl", "#acutter", "#asave"], kind)
         saved = json.loads(page.evaluate("JSON.stringify(aper.data)"))  # compared as data, not as text
         if len(got_files) == 7:
@@ -503,7 +645,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.wait_for_timeout(600)
         page.reload()
         page.wait_for_timeout(700)
-        if not page.is_visible("#akind"):
+        if not page.evaluate("aper.on"):
             page.click("#amode")
         check(f"{kind}: survives a reload", json.loads(page.evaluate("JSON.stringify(aper.data)")) == saved)
 

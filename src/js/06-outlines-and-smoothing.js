@@ -37,6 +37,6 @@ function outline(s,smooth){
 }
 let cache=null;
 const shapes=()=>cache||(cache=[...Array(S.count).keys()].map(s=>outline(s,val('smooth'))));
-const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;autosave();redraw();if(document.body.className)showMode();};
+const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;autosave();redraw();if(document.body.className)showMode();syncControls();};
 const pathOf=lists=>{const p=new Path2D();for(const l of lists){l.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();}return p;};
 
