@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monotile Sculptor</title>
+<style>
+:root{--bg:#f4f2ee;--panel:#fff;--ink:#22252b;--line:#d5d1c8;--on:#2e5eaa}
+@media (prefers-color-scheme:dark){:root{--bg:#17191d;--panel:#22252b;--ink:#eceae4;--line:#3a3e47;--on:#5b8fe0}}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;display:flex}
+</style>
+</head>
+<body>
+<style>
+#side{width:290px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#main{flex:1;position:relative;min-width:0;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+button,select,input[type=number]{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}button:disabled,input:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--on);border-color:var(--on);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#top{padding:8px;border-bottom:1px solid var(--line)}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;border:0;border-radius:0;padding:8px 0;font-size:13px}
+.page{padding:10px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:11px}
+.page[hidden]{display:none}
+.page>*{flex:none}
+h3{margin:6px 0 -4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.65}
+.sl{display:grid;grid-template-columns:1fr 70px;gap:2px 8px;align-items:center}
+.sl span{grid-column:1/3}.sl input{width:100%;box-sizing:border-box;min-width:0}
+p{margin:0;font-size:12.5px;line-height:1.4;opacity:.75}
+.sw{width:100%;aspect-ratio:1;border-radius:4px;padding:0;border:1px solid var(--line)}
+#swatches,#recent{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;min-height:23px}
+#paintTools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#paintTools button{padding:6px 0;font-size:12px}
+#picker{display:flex;gap:8px;flex:none}#picker canvas{height:120px;border-radius:6px;touch-action:none;cursor:crosshair}
+#spectrum{flex:1;min-width:0}#shade{width:22px}
+#current{width:52px;height:32px;border-radius:6px;border:1px solid var(--line)}
+#stampRow[hidden]{display:none}
+#modes{display:grid;grid-template-columns:1fr 1fr 1fr;width:100%}#modes button{border-radius:0;padding:5px 2px}#modes button:first-child{border-radius:6px 0 0 6px}#modes button:last-child{border-radius:0 6px 6px 0}
+#apanel,#ac{display:none}#ac{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+body[data-aper] #tabs,body[data-aper] .page{display:none}body[data-aper] #apanel{display:flex}body[data-aper] #ac{display:block}
+#apanel{padding:10px;overflow:auto;flex:1;flex-direction:column;gap:11px}#apanel>*{flex:none}
+#edgeBox,#hatBox{display:flex;flex-direction:column;gap:11px}#edgeBox[hidden],#hatBox[hidden],#sideRow[hidden]{display:none}
+#edge{width:100%;aspect-ratio:1.4/1;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:pointer}
+body.one .two{display:none}
+#hex{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font-family:ui-monospace,monospace}
+#status{position:absolute;left:10px;bottom:10px;right:10px;pointer-events:none}
+#status span{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px}
+#breed{position:absolute;inset:0;background:var(--bg);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center}
+#breed[hidden]{display:none}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,640px)}
+#grid button{padding:0;aspect-ratio:1;overflow:hidden}#grid canvas{width:100%;height:100%;display:block}
+@media (max-width:700px){body{flex-direction:column-reverse}#side{width:100%;height:46%;border-right:0;border-top:1px solid var(--line)}}
+</style>
+<aside id="side">
+  <div id="top" class="row">
+    <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Shift+Z">Redo</button>
+    <button id="view">Reset view</button><button id="reset">New tile</button>
+    <div id="modes" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Aperiodic</button></div>
+  </div>
+  <div id="tabs" role="tablist"></div>
+
+  <section class="page" data-name="Shape">
+    <div class="row" id="tools">
+      <button data-tool="push">Push (1)</button><button data-tool="add">Grow (2)</button><button data-tool="remove">Carve (3)</button>
+    </div>
+    <p id="toolHint"></p>
+    <button id="soften">Smooth step</button>
+    <p>Trims spikes and fills notches in the tile itself. Click again for more; Undo steps back.</p>
+    <div data-slider="brush|Brush size|1|12|1|6"></div>
+    <div data-slider="strength|Push strength|0.5|4|0.1|1.5"></div>
+    <label class="row"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
+    <h3>How copies repeat</h3>
+    <select id="sym">
+      <option value="p1">Slide only</option>
+      <option value="p2">Slide + half turns</option>
+      <option value="p4">Quarter turns</option>
+      <option value="pg">Mirrored rows (glide)</option>
+      <option value="pgg">Mirrors + half turns</option>
+    </select>
+    <select id="species" hidden><option value="1">One</option><option value="2">Two</option></select>
+    <p>Changing this starts a new tile (Undo brings the old one back).</p>
+    <div data-slider="angle|Corner angle (slide and half-turn modes)|15|90|0.01|90"></div>
+    <label class="row">Pixel detail <select id="detail"><option>16</option><option selected>32</option><option>64</option></select></label>
+    <label class="row two">Starting pair <select id="family">
+      <option value="">Choose a family…</option>
+      <option value="checker">Checkerboard (diamonds)</option>
+      <option value="squares">Big and small squares</option>
+      <option value="octagon">Octagon and square</option>
+      <option value="circles">Circles and stars</option>
+      <option value="waves">Wavy strips</option>
+    </select></label>
+    <div class="two" data-slider="balance|Size of tile A (%)|20|80|1|50"></div>
+    <button id="round">Reset to roundest</button>
+  </section>
+
+  <section class="page" data-name="Draw">
+    <p>Paint on any tile. Every copy gets the same, turned or mirrored to match.</p>
+    <div id="paintTools">
+      <button data-paint="pencil">Pencil</button><button data-paint="spray">Spray</button><button data-paint="erase">Eraser</button><button data-paint="fill">Fill</button>
+      <button data-paint="stamp">Stamp</button>
+      <button data-paint="line">Line</button><button data-paint="rect">Rectangle</button><button data-paint="ellipse">Ellipse</button><button data-paint="pick">Pick</button>
+    </div>
+    <label class="row" id="stampRow" hidden>Stamp <select id="stampKind"><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select></label>
+    <div id="picker"><canvas id="spectrum" width="180" height="120" aria-label="Hue and saturation"></canvas><canvas id="shade" width="22" height="120" aria-label="Lightness"></canvas></div>
+    <div class="row"><span id="current"></span>
+      <label class="row">Hex <input id="hex" type="text" value="#000000" maxlength="7" size="8" spellcheck="false"></label></div>
+    <label class="row"><input id="rainbow" type="checkbox"> Rainbow ink</label>
+    <div id="swatches"></div>
+    <h3>Recent colours</h3>
+    <div id="recent"></div>
+    <div data-slider="pen|Brush and outline size|0.3|6|0.1|1.2"></div>
+    <label class="row"><input id="filled" type="checkbox"> Filled rectangles and ellipses</label>
+    <button id="clear">Clear drawing</button>
+    <p>Fill stays inside one tile and stops at your lines.</p>
+  </section>
+
+  <section class="page" data-name="Explore">
+    <button id="surprise">Surprise me</button>
+    <h3>Fit my silhouette</h3>
+    <p>Get the closest tile to a shape of your own.</p>
+    <label class="row two">Fit the shape to <select id="fitWhich"><option value="0">Tile A</option><option value="1">Tile B</option></select></label>
+    <div class="row"><button id="lasso" aria-pressed="false">Draw outline</button><button id="upload">Upload image</button><input id="img" type="file" accept="image/*" hidden></div>
+    <p>Images work best as one solid shape on a plain or transparent background.</p>
+    <h3>Breed shapes</h3>
+    <button id="breedBtn">Show 8 mutations</button>
+    <div data-slider="wild|Mutation strength|1|10|1|4"></div>
+    <h3>Replay</h3>
+    <button id="replay">Play my editing history</button>
+    <h3>Puzzle</h3>
+    <div class="row"><button id="puzzle">New puzzle</button><button id="quit" disabled>End puzzle</button></div>
+    <p>Match the dashed target using as few Push drags as you can.</p>
+  </section>
+
+  <section class="page" data-name="View">
+    <label class="row">Tile colours <select id="theme"></select></label>
+    <div data-slider="smooth|Smooth edges|0|40|1|0"></div>
+    <div data-slider="rot|Rotate view (degrees)|-180|180|0.01|0"></div>
+    <div data-slider="zoom|Zoom|10|90|0.01|32"></div>
+    <label class="row"><input id="straight" type="checkbox"> Straighten near-straight edges</label>
+    <label class="row"><input id="lines" type="checkbox" checked> Tile outlines</label>
+    <label class="row"><input id="jelly" type="checkbox"> Jelly wobble</label>
+    <label class="row"><input id="morph" type="checkbox"> Metamorphosis</label>
+    <p>Edges start straight on the left and turn into your shape towards the right. Neighbours still fit exactly.</p>
+  </section>
+
+  <section class="page" data-name="Export">
+    <div data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
+    <label class="row two">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
+    <h3>Flat</h3>
+    <div class="row"><button id="svg">SVG outline</button><button id="png">Tile PNG</button><button id="pattern">Pattern PNG</button></div>
+    <h3>Fun prints</h3>
+    <div class="row"><select id="wallSize" aria-label="Wallpaper size"><option value="1920x1080">Desktop 1920 x 1080</option><option value="2560x1440">Desktop 2560 x 1440</option><option value="1080x2340">Phone 1080 x 2340</option></select>
+      <button id="wall">Wallpaper</button><button id="colouring">Colouring page</button></div>
+    <h3>3D print (STL in a zip)</h3>
+    <div data-slider="depth|Height (mm)|1|40|0.5|8"></div>
+    <div class="row"><button id="stl">Solid tile</button><button id="cutter">Cutter</button></div>
+    <p>Exports use your current smoothing and view rotation. Check a cutter in your slicer before printing.</p>
+    <h3>Project</h3>
+    <div class="row"><button id="save">Save</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden></div>
+  </section>
+  <section id="apanel" aria-label="Aperiodic tiles">
+    <label class="row">Tiling <select id="akind"><option value="spectre">Spectre</option><option value="hat">Hat to turtle</option><option value="penrose">Penrose rhombs</option><option value="kite">Penrose kite and dart</option><option value="ab">Ammann-Beenker</option><option value="bee">Ammann A2</option></select></label>
+    <p id="aintro"></p>
+    <div id="edgeBox">
+      <div class="row" id="sideRow"><button data-side="one">One-arrow side</button><button data-side="two">Two-arrow side</button></div>
+      <canvas id="edge" width="560" height="400" aria-label="Edge shape editor"></canvas>
+      <div class="row"><select id="ashape" aria-label="Ready-made edges"><option value="">Ready-made edge…</option><option value="straight">Straight</option><option value="wave">Wave</option><option value="bump">Bump</option><option value="hook">Hook</option><option value="zigzag">Zigzag</option><option value="notch">Square notch</option></select>
+        <button id="arandom">Random</button></div>
+      <div class="row"><label><input id="asmooth" type="checkbox" checked> Curved</label><button id="adel" disabled>Remove dot</button></div>
+      <p id="aedgeHint"></p>
+    </div>
+    <div id="hatBox">
+      <div data-slider="ahat|Shape (30 turtle, 60 hat)|10|80|0.1|60"></div>
+      <div class="row"><button data-angle="30">Turtle</button><button data-angle="45">Halfway</button><button data-angle="60">Hat</button></div>
+      <p>At exactly 45 the shape loses its magic: it could also be laid out in a repeating way.</p>
+    </div>
+    <h3>On the pattern</h3>
+    <div class="row"><button data-atool="move">Move</button><button data-atool="doodle">Doodle</button><input id="apen" type="color" value="#15161c" aria-label="Doodle colour"><button id="aclear">Clear doodles</button></div>
+    <div data-slider="awidth|Doodle thickness|1|10|1|3"></div>
+    <label class="row">Theme <select id="atheme"></select></label>
+    <label class="row">Colour <select id="aby"><option value="turn">by which way it faces</option><option value="family">by cluster family</option><option value="odd">to pick out the odd ones</option></select></label>
+    <label class="row"><input id="alines" type="checkbox" checked> Tile outlines</label>
+    <div data-slider="azoom|Zoom|6|90|0.01|26"></div>
+    <div data-slider="arot|Rotate view (degrees)|-180|180|0.01|0"></div>
+    <h3>Export</h3>
+    <div data-slider="amm|Tile edge length (mm)|3|60|1|12"></div>
+    <div class="row"><button id="asvg">Tile SVG</button><button id="apng">Tile PNG</button><button id="apatsvg">Pattern SVG</button><button id="apatpng">Pattern PNG</button></div>
+    <div data-slider="adepth|3D height (mm)|1|40|0.5|8"></div>
+    <div class="row"><button id="astl">Solid tile</button><button id="acutter">Cutter</button></div>
+    <h3>Project</h3>
+    <div class="row"><button id="asave">Save</button><button id="aopen">Open</button><input id="afile" type="file" accept=".json" hidden></div>
+  </section>
+</aside>
+<main id="main">
+  <canvas id="c" aria-label="Tiling editor"></canvas>
+  <canvas id="ac" aria-label="Aperiodic tiling"></canvas>
+  <div id="breed" hidden><p>Click a favourite to adopt it and breed again.</p><div id="grid"></div><button id="closeBreed">Done</button></div>
+  <div id="status" role="status"></div>
+</main>
+
+<script>
+<!-- build.py puts the code from src/js here -->
+</script>
+</body>
+</html>

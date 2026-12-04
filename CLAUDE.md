@@ -1,7 +1,15 @@
 # Monotile Sculptor: notes for Claude
 
-A tessellation editor in one self-contained HTML page (`index.html`): canvas 2D, no dependencies, no build
-step yet. Hosted with GitHub Pages from `main`.
+A tessellation editor in one self-contained HTML page (`index.html`): canvas 2D, no dependencies. Hosted
+with GitHub Pages from `main`.
+
+**`index.html` is built, never edited by hand.** Edit the pieces in `src/`, then run `python build.py`.
+- `src/page.html`: markup, styles and controls, with one marker line where the code goes.
+- `src/js/NN-name.js`: the code, one file per section, joined in file-name order into the page's single
+  `<script>`. All pieces share one scope on purpose (no modules); the tests also reach names like `S`,
+  `push` and `cache` through that shared scope. To add a piece, pick a number that puts it in the right order.
+- `build.py` keeps whatever line endings `index.html` already has (Windows checkouts use CRLF), and
+  `build.build()` returns the page text for the checks. Commit `index.html` together with `src/`.
 
 ## Working with the owner
 - Explain things in plain, everyday language, with step-by-step instructions for anything technical.
@@ -10,7 +18,8 @@ step yet. Hosted with GitHub Pages from `main`.
 - Say plainly when something cannot be done as described or was not tested.
 
 ## Checks (run from the repo root)
-- `python tests/check.py`: pass/fail safety net. Run before and after every change.
+- `python tests/check.py`: pass/fail safety net. Run before and after every change. Its first check
+  fails if `index.html` does not match a fresh build of `src/`.
 - `python tests/bench.py`: timings. Compare only runs from the same computer.
 - Both need Python with Playwright and its Chromium (`pip install playwright`, `playwright install chromium`).
 - `tests/golden_push.json` fingerprints 60 push results. Re-record (`check.py --record`) only after a
@@ -20,7 +29,8 @@ step yet. Hosted with GitHub Pages from `main`.
   behave in a slicer. Add a check before refactoring an area that has none.
 
 ## How the code is laid out
-Sections are marked `// ---------- name ----------`.
+Sections are marked `// ---------- name ----------`; each starts its own file in `src/js/` (`00-basics.js`
+holds `$`, `cv`, `ctx`, `mod`). The aperiodic module (`26-aperiodic-mode.js`) is one closure and stays one file.
 
 **One tile / Two tiles editor** (canvas `#c`)
 - A tile is N x N base pixels (16, 32 or 64). Base pixel k stores its species `S.s[k]` and an integer affine
@@ -62,8 +72,8 @@ smoothing, mirrors, two tiles and exports, while staying smooth.
 Do the core work in one session. Sub-agents are for independent review and testing, not parallel edits.
 Commit after each step; stop and report after steps 1 and 2.
 
-1. Split the source into small files with a tiny build script that still produces the single `index.html`.
-   No behaviour change. Update the checks and these notes.
+1. DONE: Split the source into small files with a tiny build script that still produces the single
+   `index.html`. No behaviour change (the first build was byte-identical). Rollback tag: `before-hex`.
 2. Put the square grid behind a grid interface (cell indexing, neighbours, symmetry operations, cell
    geometry, outline tracing, sampling for warps). No behaviour change: push fingerprints must still match.
 3. Add the triangle/hex grid with one tile, 3-fold rotation and push. Let the owner try it before going on.

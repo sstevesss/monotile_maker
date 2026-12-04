@@ -1,7 +1,7 @@
 """Pass/fail safety net. Run:  python tests/check.py
 Use  python tests/check.py --record  ONLY after a deliberate change to how pushing behaves."""
 import hashlib, json, random, sys
-from common import TESTS, page_with_hooks
+from common import ROOT, TESTS, page_with_hooks
 
 HOOK = "get S(){return S},push,fresh,screen,pushRadius,copy,setSlider"
 
@@ -54,6 +54,13 @@ def downloads(page, buttons, label):
 
 record = "--record" in sys.argv
 random.seed(1)
+
+# ----- index.html must be exactly what build.py makes from src/ (catches edits to the wrong file)
+sys.path.insert(0, str(ROOT))
+import build
+check("index.html is up to date with src/ (run python build.py)",
+      (ROOT / "index.html").read_bytes().decode("utf-8").replace("\r\n", "\n") == build.build())
+
 with page_with_hooks(HOOK) as (page, errors):
     # ----- pushing gives exactly the same result as before
     page.evaluate("localStorage.clear()")

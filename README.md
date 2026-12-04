@@ -2,7 +2,10 @@
 
 A browser tool for sculpting tiles that cover the plane with no gaps or overlaps.
 
-It is a single file, `index.html`, with no build step and no dependencies. Open it in a browser to use it.
+It is a single file, `index.html`, with no dependencies. Open it in a browser to use it.
+
+The code is kept in small pieces under `src/`; `python build.py` glues them back into `index.html`.
+Edit `src/`, then rebuild.
 
 ## Features
 
