@@ -20,7 +20,8 @@
     acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
     if(points.size===2){
       if(act&&act.kind==='doodle'){D.strokes.pop();clearInk();}act=null;
-      const [p,q]=[...points.values()];pinching={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:val('azoom')};draw();return;}
+      const [p,q]=[...points.values()],mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+      pinching={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:val('azoom'),pan:pan.slice(),w:toWorld(mid)};draw();return;}
     if(points.size>2)return; // a third finger (a three-finger tap) starts nothing
     say('');
     if(tool==='move'){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
@@ -31,7 +32,13 @@
   acv.onpointermove=ev=>{
     if(ev.pointerType==='pen')penAt=performance.now();
     if(points.has(ev.pointerId))points.set(ev.pointerId,where(ev));
-    if(pinching&&points.size===2){const [p,q]=[...points.values()];zoomTo(pinching.z*Math.hypot(p[0]-q[0],p[1]-q[1])/pinching.d);return;}
+    // two fingers zoom and move the pattern: the spot that was between them stays between them
+    if(pinching&&points.size===2){
+      const [p,q]=[...points.values()],mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+      setSlider('azoom',Math.max(6,Math.min(90,pinching.z*Math.hypot(p[0]-q[0],p[1]-q[1])/pinching.d)));
+      pan=pinching.pan.slice();const w=toWorld(mid);pan=[pan[0]+pinching.w[0]-w[0],pan[1]+pinching.w[1]-w[1]];
+      const far=Math.hypot(pan[0]-centre[0],pan[1]-centre[1]);if(far>60)pan=pan.map((v,i)=>centre[i]+(v-centre[i])*60/far);
+      draw();keep();return;}
     if(!act)return;
     if(act.kind==='move'){
       const {m}=view(acv.clientWidth,acv.clientHeight),inv_=invert([m[0],m[1],m[2],m[3],0,0]),now=where(ev),d=apT(inv_,[now[0]-act.from[0],now[1]-act.from[1]]);

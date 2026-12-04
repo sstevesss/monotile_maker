@@ -427,6 +427,13 @@ with page_with_hooks(HOOK) as (page, errors):
     z = page.evaluate("val('azoom')")
     top = page.evaluate("+$('azoom').max")
     check("touch (aperiodic): two fingers spreading apart zoom in", z > min(zoom * 1.8, top - 0.5) and page.evaluate("JSON.stringify(aper.data)") == design, [zoom, z])
+    spot = page.evaluate("([x,y])=>{const r=$('ac').getBoundingClientRect();return aper.toWorld([x-r.left,y-r.top]);}", [cx, cy])
+    zoom = page.evaluate("val('azoom')")
+    touches([[(-40, 0), (20, 30)], [(40, 0), (100, 30)]])
+    spot2 = page.evaluate("([x,y])=>{const r=$('ac').getBoundingClientRect();return aper.toWorld([x-r.left,y-r.top]);}", [cx + 60, cy + 30])
+    check("touch (aperiodic): two fingers dragging together move the pattern (the spot under them follows)",
+          max(abs(spot[0] - spot2[0]), abs(spot[1] - spot2[1])) < 0.05 and abs(page.evaluate("val('azoom')") - zoom) < 0.01
+          and page.evaluate("JSON.stringify(aper.data)") == design, [spot, spot2])
     page.click("#arandom")
     changed_design = page.evaluate("JSON.stringify(aper.data)")
     touches([[(-30, 0)], [(30, 0)]], steps=0)

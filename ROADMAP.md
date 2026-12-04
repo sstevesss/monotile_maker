@@ -212,6 +212,6 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
   - Pressing harder makes the pencil, eraser and spray bigger (about 0.4x to 1.6x the set size).
   - A hand resting on the screen while you use the pen is ignored.
 - Not done:
-  - In Aperiodic mode, two fingers zoom but do not move the pattern (one finger moves it).
+  - (Added after the owner's try) In Aperiodic mode two fingers now move the pattern as well as zoom.
   - No real phone or pen has been tried. The checks use simulated touches and a simulated pen.
 - Timings: unchanged (old and new side by side).

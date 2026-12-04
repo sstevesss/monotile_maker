@@ -97,8 +97,8 @@ tool in use toggles the sheet; Pan, Smooth, Explore, New and Export are reached 
 (`data-proxy` buttons click the real ones). Two fingers zoom about their midpoint and move the view
 (`zoomAt`; the wheel zooms about the pointer); a two-finger tap undoes and a three-finger tap redoes
 (detector at the end of 28, both canvases). Pen pressure scales `brushPx` (`pressure`); touches within
-1 s of pen use are ignored (both canvases). The aperiodic canvas pinches but does not pan with two fingers;
-its third finger starts nothing. Crossing 700 px puts the sheet away or opens the panel.
+1 s of pen use are ignored (both canvases). The aperiodic canvas also zooms about the fingers and pans with
+two (within its usual 60-unit reach); its third finger starts nothing. Crossing 700 px puts the sheet away or opens the panel.
 
 **One tile / Two tiles editor** (canvas `#c`)
 - A tile is made of base cells (square pixels or triangles). Base cell k stores its species
