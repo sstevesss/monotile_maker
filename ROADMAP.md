@@ -86,7 +86,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 4b | Calmer layout: gentle refinements (`mockups/calmer.html`) | S-M | Done, pushed |
 | 4c | Sculpt (Push/Grow/Carve in one tool) and a Pattern button (`mockups/sculpt.html`) | S-M | Done, pushed |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | Done, pushed |
-| 6 | Edge partners and turning points light up on hover | S-M | |
+| 6 | Edge partners and turning points light up on hover | S-M | Done; not pushed yet |
 | 7 | My designs gallery, share by link, install/offline, one export window | 3M | |
 | 8 | Curve editing (curves drive the cells) | XL | |
 | 9 | More tiling types | L each | |
@@ -286,3 +286,20 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - Timings: unchanged (side by side). The page starts about 4 ms slower (46 instead of 42 ms) because of the
   starter pictures. Fingerprints unchanged.
 - Not tested on a real phone.
+
+### Phase 6 (2026-12-05)
+- With Push, Grow or Carve, pointing at an edge of a tile lights it up in yellow together with the edge it must
+  match on the same tile, with a small arrow on each showing which way round they match (a mirror or glide
+  reverses it). The tile's turning points show as numbered dots (2 half turns, 3 thirds, 4 quarters, 6 sixths)
+  and mirror lines as dashed lines. An edge that matches itself (turned about its middle) lights up alone, with
+  its turning point in the middle. With two tiles, an edge between A and B is the same curve for both.
+- How: the outline is split into edges where three or more tiles meet; each edge borders one neighbouring copy,
+  and that copy's map run backwards carries the edge onto its partner. Turning points and mirror lines are
+  worked out from the kind of repeat itself, so every grid and kind of repeat works without special cases.
+- Pointing only (not while dragging, and not on touch screens, which cannot point without pressing). The
+  Sculpt panel explains the marks; that note is hidden on touch screens. G hides it, like the other guides.
+- Checks: for all eight kinds of repeat, one and two tiles, after random edits, every point of every edge's
+  partner lies on the tile outline; turning points and mirrors fit each kind of repeat; the real mouse lights
+  an edge with Sculpt and not with Paint.
+- Timing: pointing at an edge adds about 0.1 ms per frame; the first frame after a change of shape up to about
+  4 ms in all. Dragging is unchanged (side by side). Fingerprints unchanged.

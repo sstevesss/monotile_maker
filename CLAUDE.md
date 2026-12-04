@@ -95,6 +95,11 @@ the `[data-tool=push|add|remove]` buttons are the switch at the top of the Sculp
 `#patternBtn` opens the `Pattern` page (cards, Detail, colours, two-tile settings, roundest, More settings).
 `AWAY` lists pages that are not a tool's own; `#strip.away` pales the tool button while one shows.
 Tests reach them through `sculpt(page)` and `pattern(page)` in check.py.
+Matching edges (6): `11b-matching-edges.js`. `outline()` loops also carry `raw` (unsmoothed) and `js` (junction
+indices); `tileSides()` splits them into sides, each with its neighbour copy `nb` (partner = `inv(nb.t)` of the
+side), cached per `shapes()`; `symmetryMarks(s)` finds turning points (fixed points of turns, numbered by
+`turnOrder`) and mirror lines (fixed lines of mirrors; glides have none). `drawMatches` runs from `draw()` while
+pointing with a Sculpt tool, guides on, not dragging.
 Colour and first run (5): `06b-colours.js` (before 07, which sets colours at start-up: keep its helpers function
 declarations or early consts) holds My mix (`MY_MIX`, `keepMix`, `harmony`) and the inks that follow the tile
 colour: see-through white/black `#rrggbbaa` in `pal`, so `layerCanvas` draws them with alpha over each copy's own
@@ -229,6 +234,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   everything else 1-7 ms.
 - Phase 4 done and pushed: phone layout, finger taps, pen. Fingerprints unchanged.
 - Phase 3 done and pushed: the new desktop layout (see "The frame"). Fingerprints unchanged.
+- Phase 6 done, not pushed: matching edges, turning points and mirrors when pointing at an edge.
 - Phase 5 done and pushed: palettes (My mix), inks that follow the tile colour, welcome note, starter designs.
 - Phase 4c done and pushed: Sculpt and Pattern (`mockups/sculpt.html`; see ROADMAP.md).
 - Phase 4b done and pushed: the "Polished" calmer layout (`mockups/calmer.html`; see ROADMAP.md).

@@ -98,6 +98,7 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #keys h2{margin:0 0 10px;font-size:16px}
 #keys dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0 0 14px;font-size:13px}#keys dd{margin:0}
 kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
+@media (hover:none){.hover-only{display:none}}
 @media (max-width:960px){#viewPill .lbl{display:none}}
 @media (max-width:800px){#viewMode{display:none}}
 /* phones and narrow windows: a bottom toolbar, a pull-up sheet, and the rest under More */
@@ -213,6 +214,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div data-slider="strength|Push strength|0.5|4|0.1|1.5" data-peek></div>
     <label class="row"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
     <button id="soften">Smooth step</button>
+    <p class="hover-only">Point at an edge: it lights up with the edge it must match (the arrows show which way round).
+      Numbered dots are turning points: 2 for half turns, 3 for thirds, 4 for quarters, 6 for sixths. Dashed lines are mirrors.</p>
   </section>
 
   <section class="page" data-page="Pattern" hidden>

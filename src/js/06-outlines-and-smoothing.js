@@ -31,7 +31,7 @@ function outline(s,smooth){
           if(Math.hypot(q[0]-a[0]-t*vx,q[1]-a[1]-t*vy)>1.25)return;}
         for(let i=1;i<len;i++)pts[(j+i)%n]=chord[(j+i)%n];});
     }
-    loops.push({pts,chord});
+    loops.push({pts,chord,raw,js}); // raw: before smoothing; js: junctions, where three or more tiles meet
   }
   return loops;
 }

@@ -874,6 +874,48 @@ with page_with_hooks(HOOK) as (page, errors):
           len(starters) >= 4 and all(r[1] and r[2] == [0, True, True, True] for r in results) and undone, [results, undone])
     page.click('[data-mode="1"]')
 
+    # ----- phase 6: pointing at an edge shows the edge it must match, turning points and mirrors
+    PARTNERS = """()=>{const out={sides:tileSides().length,bad:0};
+      const verts=shapes().map(loops=>new Set(loops.flatMap(l=>l.raw.map(p=>p[0]+','+p[1]))));
+      for(const side of tileSides())for(const i of side.idx){const q=ap(inv(side.nb.t),...side.loop.raw[i]);
+        if(!verts[side.nb.s].has(Math.round(q[0])+','+Math.round(q[1]))||Math.abs(q[0]-Math.round(q[0]))+Math.abs(q[1]-Math.round(q[1]))>1e-9)out.bad++;}
+      const m=symmetryMarks(0);out.turns=[...new Set(m.turns.map(x=>x.k))].sort();out.mirrors=m.mirrors.length;return out;}"""
+    want_turns = {"p1": [], "p2": [2], "p4": [2, 4], "pg": [], "pgg": [2], "p3": [3], "p6": [2, 3, 6], "p31m": [3]}
+    page.evaluate("localStorage.setItem('monotile-hello','seen')")
+    results, rstate = {}, random.getstate()
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "p3", "p6", "p31m"]:
+        for mode in ["1", "2"]:
+            page.click(f'[data-mode="{mode}"]')
+            pattern(page)
+            page.click(f'[data-sym="{sym}"]')
+            page.keyboard.press("1")
+            random.seed(sym + mode)
+            for _ in range(4):
+                drag()
+            r = page.evaluate(PARTNERS)
+            ok = r["sides"] >= 3 and r["bad"] == 0 and (mode == "2" or set(r["turns"]) <= set(want_turns[sym]) and (not want_turns[sym] or r["turns"]))
+            ok = ok and (r["mirrors"] > 0) == (sym == "p31m")
+            results[sym + "/" + mode] = r if not ok else "ok"
+    random.setstate(rstate)
+    check("every edge's matching edge lies on the tile outline; turning points and mirrors fit each kind of repeat",
+          all(v == "ok" for v in results.values()), {k: v for k, v in results.items() if v != "ok"})
+    page.click('[data-mode="1"]')
+    pattern(page)
+    page.click('[data-sym="p2"]')
+    page.keyboard.press("1")
+    edge_at = page.evaluate("""()=>{const side=tileSides()[0],i=side.idx[side.idx.length>>1],q=P(screen(),...side.loop.pts[i]),r=cv.getBoundingClientRect();return [q[0]+r.left,q[1]+r.top,q[0],q[1]];}""")
+    yellow = """([x,y])=>{const k=window.devicePixelRatio||1;let best=999;for(let dx=-4;dx<=4;dx++)for(let dy=-4;dy<=4;dy++){
+        const d=ctx.getImageData(Math.round((x+dx)*k),Math.round((y+dy)*k),1,1).data;best=Math.min(best,Math.abs(d[0]-255)+Math.abs(d[1]-210)+Math.abs(d[2]-63));}return best;}"""
+    page.mouse.move(edge_at[0], edge_at[1])
+    page.wait_for_timeout(100)
+    lit = page.evaluate(yellow, edge_at[2:])
+    page.keyboard.press("p")
+    page.mouse.move(edge_at[0] + 1, edge_at[1])
+    page.wait_for_timeout(100)
+    paint_lit = page.evaluate(yellow, edge_at[2:])
+    page.keyboard.press("1")
+    check("pointing at an edge with Sculpt lights it up; with Paint it does not", lit < 30 and paint_lit > 60, [lit, paint_lit])
+
     # ----- aperiodic editor
     page.click("#amode")
     for kind in ["spectre", "hat", "penrose", "kite", "ab", "bee"]:
