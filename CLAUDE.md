@@ -195,7 +195,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 2b done and pushed: painting, touch and frame-time checks. Frame baseline:
   pushing a painted tile has p95 19-22 ms (over budget; 21-30 on a busier day, old and new pages alike);
   everything else 1-7 ms.
-- Phase 3 done (awaiting the owner's try): the new desktop layout (see "The frame"). Fingerprints unchanged.
+- Phase 3 done and pushed: the new desktop layout (see "The frame"). Fingerprints unchanged.
   The full phone layout is phase 4; below 700 px the panel is only a simple bottom sheet.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
