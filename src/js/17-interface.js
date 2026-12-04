@@ -89,7 +89,7 @@ function finish(){
     else if(d.field){cache=null;pushPaint(d.start,d.field);}
   }
   if(d.kind==='add'||d.kind==='remove'){cache=null;morphPaint(d.start);}
-  if(changed(d.start)){remember(d.start);if(target&&d.kind!=='draw'){moves++;report();}}
+  if(changed(d.start))remember(d.start);
   refresh();
 }
 cv.onpointerdown=e=>{
@@ -134,9 +134,9 @@ cv.addEventListener('wheel',e=>{e.preventDefault();setSlider('zoom',val('zoom')*
 
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{setSlider('rot',0);setSlider('zoom',32);};
-$('reset').onclick=()=>{endPuzzle();{const before=copy(S);fresh(S.N,S.sym,S.count);remember(before);refresh();}};
-$('sym').onchange=()=>{endPuzzle();const v=$('sym').value,before=copy(S);fresh(sizeFor(v,S.N),v,S.count);if(!isFree(v))setSlider('angle',GRID.angle);syncAngle();remember(before);refresh();};
-$('detail').onchange=()=>{endPuzzle();const before=copy(S);{
+$('reset').onclick=()=>{const before=copy(S);fresh(S.N,S.sym,S.count);remember(before);refresh();};
+$('sym').onchange=()=>{const v=$('sym').value,before=copy(S);fresh(sizeFor(v,S.N),v,S.count);if(!isFree(v))setSlider('angle',GRID.angle);syncAngle();remember(before);refresh();};
+$('detail').onchange=()=>{const before=copy(S);{
   const old=copy(S),N=+$('detail').value,r=N/old.N;
   fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres;
   for(let k=0;k<centres.length;k++){
@@ -153,9 +153,9 @@ $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').on
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'');redraw();};
 $('upload').onclick=()=>$('img').click();
 $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitMask(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
-$('breedBtn').onclick=()=>{stopReplay();endPuzzle();breed();};
+$('breedBtn').onclick=()=>{stopReplay();breed();};
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
-$('replay').onclick=replay;$('puzzle').onclick=()=>{stopReplay();newPuzzle();};$('quit').onclick=endPuzzle;
+$('replay').onclick=replay;
 $('svg').onclick=()=>save('monotile.svg',svgText());
 $('png').onclick=tilePng;
 $('pattern').onclick=()=>{const h=hover;hover=null;hideLabels=true;draw();cv.toBlob(b=>save('monotile-pattern.png',b));hover=h;hideLabels=false;redraw();};
@@ -163,7 +163,7 @@ $('stl').onclick=()=>export3d('monotile-solid');$('cutter').onclick=()=>export3d
 $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
-  try{const p=JSON.parse(await f.text()),before=copy(S);endPuzzle();openProject(p);remember(before);refresh();say('Opened '+f.name);}
+  try{const p=JSON.parse(await f.text()),before=copy(S);openProject(p);remember(before);refresh();say('Opened '+f.name);}
   catch(e){say('That file is not a monotile project.');}};
 addEventListener('keydown',e=>{
   if(e.target.type==='number'||e.target.type==='text'||!$('breed').hidden||document.body.dataset.aper)return;

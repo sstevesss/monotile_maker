@@ -110,6 +110,24 @@ COVER = """()=>{const o=aper.outlines(),T=aper.tiles();
  for(let i=0;i<3000;i++){const q=[m[0]+(rnd()-0.5)*14,m[1]+(rnd()-0.5)*14];let c=0;for(const p of near)if(inP(p,q))c++;if(c!==1)bad++;}
  return bad;}"""
 
+# Grow and carve in two-tile mode with "keep in one piece" on: no stroke may empty a tile or leave it in pieces.
+BRUSH_KEEPS = """(sym)=>{let bad=0,seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;$('one').checked=true;
+ for(let r=0;r<3;r++){fresh(sizeFor(sym,36),sym,2);
+  for(let st=0;st<12;st++){setTool(rnd()<0.7?'add':'remove');const N=S.N,b=ownerAt(rnd()*N,rnd()*N);let p=[rnd()*N,rnd()*N];
+   for(let i=0;i<15;i++){p=[p[0]+(rnd()-0.5)*N*0.15,p[1]+(rnd()-0.5)*N*0.15];paint(p,b);}
+   if(S.s.indexOf(0)<0||S.s.indexOf(1)<0||!whole())bad++;}}
+ setTool('push');return bad;}"""
+
+# A tile filled with one colour stays completely filled after big pushes (no plain slivers or patches).
+PAINT_FILLS = """(sym)=>{let worst=0,seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;$('one').checked=true;
+ for(let r=0;r<3;r++){fresh(sizeFor(sym,36),sym,2);cache=null;const red=colourIndex('#ff0000');
+  for(let s=0;s<2;s++){const px=tilePixels(s);floodFill(GRID.centre(...px[px.length>>1]),red,new Set());}
+  for(let i=0;i<3;i++){const M=screen(),start=copy(S),N=S.N,from=[rnd()*N,rnd()*N],to=[from[0]+(rnd()-0.5)*N*0.8,from[1]+(rnd()-0.5)*N*0.8];
+   const f=push(from,to,start,pushRadius(M),M);if(!tidy()){load(start);continue;}cache=null;pushPaint(start,f);cache=null;}
+  for(let s=0;s<2;s++){const m=maskOf(s),a=S.paint[s];let tot=0,miss=0;for(let i=0;i<m.length;i++)if(m[i]){tot++;if(!a||a[i]!==red)miss++;}
+   worst=Math.max(worst,100*miss/tot);}}
+ return Math.round(worst*100)/100;}"""
+
 failures = []
 
 
@@ -198,6 +216,12 @@ with page_with_hooks(HOOK) as (page, errors):
 
     problems = page.evaluate(GRID_PARTS)
     check("square and triangle grids: cells, neighbours, corners and symmetries agree", not problems, problems)
+
+    # ----- grow/carve never swallows or splits a tile; paint fills the whole tile after pushes
+    broke = {sym: page.evaluate(BRUSH_KEEPS, sym) for sym in ["p2", "p4", "p3", "p6", "p31m"]}
+    check("two tiles: Grow and Carve never empty a tile or leave it in pieces", not any(broke.values()), broke)
+    gaps = {sym: page.evaluate(PAINT_FILLS, sym) for sym in ["p1", "pgg", "p3", "p6", "p31m"]}
+    check("a filled tile stays completely filled after big pushes", not any(gaps.values()), gaps)
 
     # ----- one-tile and two-tile editor: tiles stay gap-free through real mouse use
     page.evaluate("localStorage.clear()")

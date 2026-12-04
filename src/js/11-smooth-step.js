@@ -15,6 +15,6 @@ function soften(){
   if($('one').checked&&!tidy()){load(before);say('Smoothing would have torn the tile, so nothing changed.');return;}
   if(!changed(before)){say('This is as smooth as a step can make it.');return;}
   cache=null;morphPaint(before);
-  say('');remember(before);refresh();if(target){moves++;report();}
+  say('');remember(before);refresh();
 }
 

@@ -72,8 +72,6 @@ function draw(){
       ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText('AB'[s],...at);ctx.fillStyle='#15161c';ctx.fillText('AB'[s],...at);
     }
   }
-  if(target){ctx.setLineDash([7,5]);for(const [col,w] of [['#000',5],['#fff',2]]){ctx.strokeStyle=col;ctx.lineWidth=w;
-      for(const loops of target.loops)ctx.stroke(pathOf(loops.map(l=>l.pts.map(p=>P(M,...p)))));}ctx.setLineDash([]);}
   if(lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
   if(hover&&!lassoOn){
     const r=tab==='Draw'?Math.max(3,val('pen')*M.s/2):tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;

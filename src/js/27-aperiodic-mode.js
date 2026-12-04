@@ -630,7 +630,7 @@ const aper=(()=>{
 
   function enter(){
     if(on)return;
-    stopReplay();endPuzzle();if($('jelly').checked)stopJelly();$('breed').hidden=true;drag=null;lasso=null;lassoOn=false;
+    stopReplay();if($('jelly').checked)stopJelly();$('breed').hidden=true;drag=null;lasso=null;lassoOn=false;
     layout();on=true;document.body.dataset.aper='1';
     document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',false));$('amode').setAttribute('aria-pressed',true);
     say('Aperiodic: patterns that never repeat. Your other designs are kept.');changed();

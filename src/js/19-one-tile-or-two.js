@@ -6,7 +6,7 @@ function showMode(){
 }
 function setMode(count){
   if(count===S.count)return;
-  stopReplay();endPuzzle();
+  stopReplay();
   const text=JSON.stringify(project());kept[S.count]=text;try{localStorage.setItem('monotile-mode'+S.count,text);}catch(e){}
   const before=copy(S);let saved=kept[count];
   if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}

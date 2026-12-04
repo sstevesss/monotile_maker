@@ -3,7 +3,7 @@ for(const name of Object.keys(THEMES))$('theme').append(new Option(name));
 $('theme').onchange=()=>{useTheme($('theme').value);autosave();redraw();};
 const pickOne=a=>a[Math.random()*a.length|0];
 $('surprise').onclick=()=>{
-  stopReplay();endPuzzle();
+  stopReplay();
   const before=copy(S);{
     const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups)));
     $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,before.count);

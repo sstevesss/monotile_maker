@@ -47,7 +47,7 @@ function brushAt(g){
   return GRID.near(M,R+0.01,reach,GRID.type(cx,cy)).map(([dx,dy])=>[cx+dx,cy+dy]);
 }
 function paint(g,brushTile){
-  const adding=tool==='add',keep=$('one').checked;let pending=brushAt(g),progress=true;
+  const adding=tool==='add',keep=$('one').checked,oldS=S.s.slice(),oldH=S.h.slice();let pending=brushAt(g),progress=true,moved=false;
   while(progress&&pending.length){
     progress=false;const next=[];
     for(const [x,y] of pending){
@@ -56,9 +56,13 @@ function paint(g,brushTile){
       let to=null;
       for(const [dx,dy] of GRID.steps(x,y)){if(mirrorOf(x,y,x+dx,y+dy))continue;const q=owner(x+dx,y+dy);if(adding?is(q,brushTile):!is(q,brushTile)){to=q;break;}}
       if(!to){if(adding&&!keep)to=brushTile;else{next.push([x,y]);continue;}}
-      assign(x,y,to);progress=true;
+      assign(x,y,to);progress=moved=true;
     }
     pending=next;
   }
-  if(keep)tidy();
+  if(!moved)return;
+  // In two-tile mode a stroke can take every last cell of the other tile, or (with "keep in one piece")
+  // leave a bit that tidying cannot join back up. Then this step of the stroke is undone, like a push.
+  const empty=S.count===2&&(S.s.indexOf(0)<0||S.s.indexOf(1)<0);
+  if(empty||keep&&!tidy()){S.s=oldS;S.h=oldH;}
 }

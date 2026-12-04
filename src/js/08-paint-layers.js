@@ -42,10 +42,15 @@ let masks={for:null};
 function maskOf(s){
   const sh=shapes();if(masks.for!==sh)masks={for:sh};
   if(masks[s])return masks[s];
-  const k=layerScale();sctx.setTransform(1,0,0,1,0,0);sctx.clearRect(0,0,L,L);
-  sctx.setTransform(k,0,0,k,1.5*S.N*k,1.5*S.N*k);sctx.fillStyle='#000';sctx.fill(pathOf(sh[s].map(l=>l.pts)));
-  const d=sctx.getImageData(0,0,L,L).data,m=new Uint8Array(L*L);
-  for(let i=0;i<L*L;i++)m[i]=d[4*i+3]>20?1:0;
+  // only the box around the tile is drawn and read back, which is much quicker than the whole layer
+  const k=layerScale(),off=1.5*S.N;let x0=L,y0=L,x1=0,y1=0;
+  for(const l of sh[s])for(const [u,v] of l.pts){const X=(u+off)*k,Y=(v+off)*k;if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y;}
+  x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);x1=Math.min(L,Math.ceil(x1)+2);y1=Math.min(L,Math.ceil(y1)+2);
+  const m=new Uint8Array(L*L),w=x1-x0,h=y1-y0;if(w<=0||h<=0)return masks[s]=m;
+  sctx.setTransform(1,0,0,1,0,0);sctx.clearRect(x0,y0,w,h);
+  sctx.setTransform(k,0,0,k,off*k,off*k);sctx.fillStyle='#000';sctx.fill(pathOf(sh[s].map(l=>l.pts)));
+  const d=sctx.getImageData(x0,y0,w,h).data;
+  for(let y=0;y<h;y++)for(let x=0,i=(y+y0)*L+x0,j=3+4*y*w;x<w;x++,i++,j+=4)m[i]=d[j]>20?1:0;
   return masks[s]=m;
 }
 // Draw a shape given in screen coordinates into every tile it touches.
@@ -143,9 +148,17 @@ function paintMove(g){
 }
 // Carry the paint along with a push. A tile only ever takes paint from its own old self,
 // so colours cannot drift across tile edges.
+// Which layer pixels lay inside each tile before the push, worked out once per drag.
+const oldMasks=new WeakMap();
+function masksBefore(start){
+  let m=oldMasks.get(start);if(m)return m;
+  const now=S,kept=cache;S=start;cache=null;
+  m=start.paint.map((a,t)=>a&&t<start.count?maskOf(t):null);
+  S=now;cache=kept;oldMasks.set(start,m);return m;
+}
 function pushPaint(start,f){
   if(!start.paint.some(a=>a)){S.paint=start.paint;return;}
-  const k=layerScale(),off=1.5*S.N,nodes=new Map();
+  const k=layerScale(),off=1.5*S.N,nodes=new Map(),inOld=masksBefore(start);
   // the displacement is worked out once per cell corner and blended in between
   const node=(u,v)=>{const key=v*10000+u;let d=nodes.get(key);if(!d)nodes.set(key,d=f(u,v));return d;};
   S.paint=start.paint.map((old,t)=>{
@@ -153,16 +166,34 @@ function pushPaint(start,f){
     // was the cell under this point part of tile t before the push?
     const was=new Map(),wasMine=(px,py)=>{const key=GRID.id(px,py);let m=was.get(key);
       if(m===undefined){const now=S;S=start;m=is(ownerAt(px,py),{s:t,t:I});S=now;was.set(key,m);}return m;};
-    const a=new Uint8Array(L*L),done=new Uint8Array(L*L);let edge=[];
+    const a=new Uint8Array(L*L),done=new Uint8Array(L*L);let edge=[],holes=null;
     for(const [cx,cy] of tilePixels(t)){
       const [mx,my]=GRID.centre(cx,cy),centre=f(mx,my),[sx,sy]=GRID.cellAt(mx-centre[0],my-centre[1]);
-      if(!wasMine(mx-centre[0],my-centre[1]))continue;
+      if(!wasMine(mx-centre[0],my-centre[1])){
+        // a cell this tile was given while being tidied: it has no old paint here, so mark it to fill below
+        holes=holes||new Uint8Array(L*L);
+        GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(()=>[0,0]),(X,Y)=>{holes[Y*L+X]=1;});
+        continue;
+      }
       GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(c=>node(c[0],c[1])),(X,Y,u,v,du,dv)=>{
         let wx=u-du,wy=v-dv;
         if(!wasMine(wx,wy))[wx,wy]=GRID.clamp(sx,sy,wx,wy);
-        const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
-        a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
+        const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X,from=j*L+i;
+        if(i<0||j<0||i>=L||j>=L)return;
+        // just outside the old outline nothing could be painted, so take the nearest colour instead of none
+        if(!old[from]&&!inOld[t][from]){(holes=holes||new Uint8Array(L*L))[at]=1;return;}
+        a[at]=old[from];done[at]=1;edge.push(at);
       });
+    }
+    // fill the tidied cells with the nearest colour, however far in they reach
+    if(holes){
+      let ring=edge;
+      while(ring.length){
+        const next=[];
+        for(const i of ring){const x=i%L;
+          for(const n of [x?i-1:-1,x<L-1?i+1:-1,i-L,i+L])if(n>=0&&n<L*L&&holes[n]&&!done[n]){done[n]=1;a[n]=a[i];next.push(n);edge.push(n);}}
+        ring=next;
+      }
     }
     // spread a little way outwards, so smoothed outlines and tidied pixels are covered too
     spread(a,done,edge);

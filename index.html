@@ -131,9 +131,6 @@ body.one .two{display:none}
     <div data-slider="wild|Mutation strength|1|10|1|4"></div>
     <h3>Replay</h3>
     <button id="replay">Play my editing history</button>
-    <h3>Puzzle</h3>
-    <div class="row"><button id="puzzle">New puzzle</button><button id="quit" disabled>End puzzle</button></div>
-    <p>Match the dashed target using as few Push drags as you can.</p>
   </section>
 
   <section class="page" data-name="View">
@@ -640,8 +637,6 @@ function draw(){
       ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText('AB'[s],...at);ctx.fillStyle='#15161c';ctx.fillText('AB'[s],...at);
     }
   }
-  if(target){ctx.setLineDash([7,5]);for(const [col,w] of [['#000',5],['#fff',2]]){ctx.strokeStyle=col;ctx.lineWidth=w;
-      for(const loops of target.loops)ctx.stroke(pathOf(loops.map(l=>l.pts.map(p=>P(M,...p)))));}ctx.setLineDash([]);}
   if(lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
   if(hover&&!lassoOn){
     const r=tab==='Draw'?Math.max(3,val('pen')*M.s/2):tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
@@ -696,10 +691,15 @@ let masks={for:null};
 function maskOf(s){
   const sh=shapes();if(masks.for!==sh)masks={for:sh};
   if(masks[s])return masks[s];
-  const k=layerScale();sctx.setTransform(1,0,0,1,0,0);sctx.clearRect(0,0,L,L);
-  sctx.setTransform(k,0,0,k,1.5*S.N*k,1.5*S.N*k);sctx.fillStyle='#000';sctx.fill(pathOf(sh[s].map(l=>l.pts)));
-  const d=sctx.getImageData(0,0,L,L).data,m=new Uint8Array(L*L);
-  for(let i=0;i<L*L;i++)m[i]=d[4*i+3]>20?1:0;
+  // only the box around the tile is drawn and read back, which is much quicker than the whole layer
+  const k=layerScale(),off=1.5*S.N;let x0=L,y0=L,x1=0,y1=0;
+  for(const l of sh[s])for(const [u,v] of l.pts){const X=(u+off)*k,Y=(v+off)*k;if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y;}
+  x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);x1=Math.min(L,Math.ceil(x1)+2);y1=Math.min(L,Math.ceil(y1)+2);
+  const m=new Uint8Array(L*L),w=x1-x0,h=y1-y0;if(w<=0||h<=0)return masks[s]=m;
+  sctx.setTransform(1,0,0,1,0,0);sctx.clearRect(x0,y0,w,h);
+  sctx.setTransform(k,0,0,k,off*k,off*k);sctx.fillStyle='#000';sctx.fill(pathOf(sh[s].map(l=>l.pts)));
+  const d=sctx.getImageData(x0,y0,w,h).data;
+  for(let y=0;y<h;y++)for(let x=0,i=(y+y0)*L+x0,j=3+4*y*w;x<w;x++,i++,j+=4)m[i]=d[j]>20?1:0;
   return masks[s]=m;
 }
 // Draw a shape given in screen coordinates into every tile it touches.
@@ -797,9 +797,17 @@ function paintMove(g){
 }
 // Carry the paint along with a push. A tile only ever takes paint from its own old self,
 // so colours cannot drift across tile edges.
+// Which layer pixels lay inside each tile before the push, worked out once per drag.
+const oldMasks=new WeakMap();
+function masksBefore(start){
+  let m=oldMasks.get(start);if(m)return m;
+  const now=S,kept=cache;S=start;cache=null;
+  m=start.paint.map((a,t)=>a&&t<start.count?maskOf(t):null);
+  S=now;cache=kept;oldMasks.set(start,m);return m;
+}
 function pushPaint(start,f){
   if(!start.paint.some(a=>a)){S.paint=start.paint;return;}
-  const k=layerScale(),off=1.5*S.N,nodes=new Map();
+  const k=layerScale(),off=1.5*S.N,nodes=new Map(),inOld=masksBefore(start);
   // the displacement is worked out once per cell corner and blended in between
   const node=(u,v)=>{const key=v*10000+u;let d=nodes.get(key);if(!d)nodes.set(key,d=f(u,v));return d;};
   S.paint=start.paint.map((old,t)=>{
@@ -807,16 +815,34 @@ function pushPaint(start,f){
     // was the cell under this point part of tile t before the push?
     const was=new Map(),wasMine=(px,py)=>{const key=GRID.id(px,py);let m=was.get(key);
       if(m===undefined){const now=S;S=start;m=is(ownerAt(px,py),{s:t,t:I});S=now;was.set(key,m);}return m;};
-    const a=new Uint8Array(L*L),done=new Uint8Array(L*L);let edge=[];
+    const a=new Uint8Array(L*L),done=new Uint8Array(L*L);let edge=[],holes=null;
     for(const [cx,cy] of tilePixels(t)){
       const [mx,my]=GRID.centre(cx,cy),centre=f(mx,my),[sx,sy]=GRID.cellAt(mx-centre[0],my-centre[1]);
-      if(!wasMine(mx-centre[0],my-centre[1]))continue;
+      if(!wasMine(mx-centre[0],my-centre[1])){
+        // a cell this tile was given while being tidied: it has no old paint here, so mark it to fill below
+        holes=holes||new Uint8Array(L*L);
+        GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(()=>[0,0]),(X,Y)=>{holes[Y*L+X]=1;});
+        continue;
+      }
       GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(c=>node(c[0],c[1])),(X,Y,u,v,du,dv)=>{
         let wx=u-du,wy=v-dv;
         if(!wasMine(wx,wy))[wx,wy]=GRID.clamp(sx,sy,wx,wy);
-        const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
-        a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
+        const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X,from=j*L+i;
+        if(i<0||j<0||i>=L||j>=L)return;
+        // just outside the old outline nothing could be painted, so take the nearest colour instead of none
+        if(!old[from]&&!inOld[t][from]){(holes=holes||new Uint8Array(L*L))[at]=1;return;}
+        a[at]=old[from];done[at]=1;edge.push(at);
       });
+    }
+    // fill the tidied cells with the nearest colour, however far in they reach
+    if(holes){
+      let ring=edge;
+      while(ring.length){
+        const next=[];
+        for(const i of ring){const x=i%L;
+          for(const n of [x?i-1:-1,x<L-1?i+1:-1,i-L,i+L])if(n>=0&&n<L*L&&holes[n]&&!done[n]){done[n]=1;a[n]=a[i];next.push(n);edge.push(n);}}
+        ring=next;
+      }
     }
     // spread a little way outwards, so smoothed outlines and tidied pixels are covered too
     spread(a,done,edge);
@@ -966,7 +992,7 @@ function brushAt(g){
   return GRID.near(M,R+0.01,reach,GRID.type(cx,cy)).map(([dx,dy])=>[cx+dx,cy+dy]);
 }
 function paint(g,brushTile){
-  const adding=tool==='add',keep=$('one').checked;let pending=brushAt(g),progress=true;
+  const adding=tool==='add',keep=$('one').checked,oldS=S.s.slice(),oldH=S.h.slice();let pending=brushAt(g),progress=true,moved=false;
   while(progress&&pending.length){
     progress=false;const next=[];
     for(const [x,y] of pending){
@@ -975,11 +1001,15 @@ function paint(g,brushTile){
       let to=null;
       for(const [dx,dy] of GRID.steps(x,y)){if(mirrorOf(x,y,x+dx,y+dy))continue;const q=owner(x+dx,y+dy);if(adding?is(q,brushTile):!is(q,brushTile)){to=q;break;}}
       if(!to){if(adding&&!keep)to=brushTile;else{next.push([x,y]);continue;}}
-      assign(x,y,to);progress=true;
+      assign(x,y,to);progress=moved=true;
     }
     pending=next;
   }
-  if(keep)tidy();
+  if(!moved)return;
+  // In two-tile mode a stroke can take every last cell of the other tile, or (with "keep in one piece")
+  // leave a bit that tidying cannot join back up. Then this step of the stroke is undone, like a push.
+  const empty=S.count===2&&(S.s.indexOf(0)<0||S.s.indexOf(1)<0);
+  if(empty||keep&&!tidy()){S.s=oldS;S.h=oldH;}
 }
 // ---------- smooth step ----------
 // Each pixel joins whichever tile holds most of the area around it. The same rule applies
@@ -998,7 +1028,7 @@ function soften(){
   if($('one').checked&&!tidy()){load(before);say('Smoothing would have torn the tile, so nothing changed.');return;}
   if(!changed(before)){say('This is as smooth as a step can make it.');return;}
   cache=null;morphPaint(before);
-  say('');remember(before);refresh();if(target){moves++;report();}
+  say('');remember(before);refresh();
 }
 
 // ---------- fit to a target shape ----------
@@ -1122,7 +1152,7 @@ function buildPair(name){
 }
 function pickFamily(){
   const name=$('family').value;if(!name||S.count!==2)return;
-  stopReplay();endPuzzle();
+  stopReplay();
   const before=copy(S);
   fresh(sizeFor('p1',before.N),'p1',2);$('sym').value='p1';syncAngle();setSlider('angle',90);setSlider('balance',FAMILIES[name].size);
   buildPair(name);remember(before);refresh();
@@ -1203,7 +1233,7 @@ async function maskFromFile(f){
   x.putImageData(d,0,0);return c;
 }
 
-// ---------- breed, replay, puzzle ----------
+// ---------- breed, replay ----------
 function mutate(strength){
   const M=basis(val('rot')),N=S.N;
   for(let i=0;i<1+Math.ceil(strength/3);i++){
@@ -1238,25 +1268,6 @@ function replay(){
   const step=()=>{if(i>=frames.length){stopReplay();return;}load(frames[i++]);cache=null;redraw();say(`Replay ${i} / ${frames.length}`);};
   step();timer=setInterval(step,Math.max(90,Math.min(500,8000/frames.length)));
 }
-let target=null,moves=0;
-function overlap(){let n=0;for(let s=0;s<S.count;s++)for(const [x,y] of tilePixels(s))if(target.set.has(s+':'+x+','+y))n++;return 100*n/G.K;}
-function newPuzzle(){
-  const before=copy(S);{
-    fresh(S.N,S.sym,S.count);const start=copy(S);
-    // keep mutating until the target is clearly different from the starting tile
-    for(let tries=0;tries<12;tries++){
-      load(start);for(let i=0;i<3;i++)mutate(6);tidy();
-      target={loops:[...Array(S.count).keys()].map(s=>outline(s,val('smooth'))),
-        set:new Set([...Array(S.count).keys()].flatMap(s=>tilePixels(s).map(p=>s+':'+p)))};
-      load(start);if(overlap()<90)break;
-    }
-  }
-  remember(before);refresh();
-  moves=0;$('quit').disabled=false;setTool('push');report();
-}
-const report=()=>{const m=overlap();say(m>=96?`Solved! ${m.toFixed(1)}% match in ${moves} pushes.`:`Match ${m.toFixed(1)}% after ${moves} pushes. Reach 96%.`);};
-function endPuzzle(){target=null;$('quit').disabled=true;say('');redraw();}
-
 // ---------- export ----------
 const host=window.claude&&window.claude.use?window.claude.use('downloads'):Promise.resolve(null);
 async function save(filename,data){
@@ -1459,7 +1470,7 @@ function finish(){
     else if(d.field){cache=null;pushPaint(d.start,d.field);}
   }
   if(d.kind==='add'||d.kind==='remove'){cache=null;morphPaint(d.start);}
-  if(changed(d.start)){remember(d.start);if(target&&d.kind!=='draw'){moves++;report();}}
+  if(changed(d.start))remember(d.start);
   refresh();
 }
 cv.onpointerdown=e=>{
@@ -1504,9 +1515,9 @@ cv.addEventListener('wheel',e=>{e.preventDefault();setSlider('zoom',val('zoom')*
 
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{setSlider('rot',0);setSlider('zoom',32);};
-$('reset').onclick=()=>{endPuzzle();{const before=copy(S);fresh(S.N,S.sym,S.count);remember(before);refresh();}};
-$('sym').onchange=()=>{endPuzzle();const v=$('sym').value,before=copy(S);fresh(sizeFor(v,S.N),v,S.count);if(!isFree(v))setSlider('angle',GRID.angle);syncAngle();remember(before);refresh();};
-$('detail').onchange=()=>{endPuzzle();const before=copy(S);{
+$('reset').onclick=()=>{const before=copy(S);fresh(S.N,S.sym,S.count);remember(before);refresh();};
+$('sym').onchange=()=>{const v=$('sym').value,before=copy(S);fresh(sizeFor(v,S.N),v,S.count);if(!isFree(v))setSlider('angle',GRID.angle);syncAngle();remember(before);refresh();};
+$('detail').onchange=()=>{const before=copy(S);{
   const old=copy(S),N=+$('detail').value,r=N/old.N;
   fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres;
   for(let k=0;k<centres.length;k++){
@@ -1523,9 +1534,9 @@ $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').on
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'');redraw();};
 $('upload').onclick=()=>$('img').click();
 $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitMask(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
-$('breedBtn').onclick=()=>{stopReplay();endPuzzle();breed();};
+$('breedBtn').onclick=()=>{stopReplay();breed();};
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
-$('replay').onclick=replay;$('puzzle').onclick=()=>{stopReplay();newPuzzle();};$('quit').onclick=endPuzzle;
+$('replay').onclick=replay;
 $('svg').onclick=()=>save('monotile.svg',svgText());
 $('png').onclick=tilePng;
 $('pattern').onclick=()=>{const h=hover;hover=null;hideLabels=true;draw();cv.toBlob(b=>save('monotile-pattern.png',b));hover=h;hideLabels=false;redraw();};
@@ -1533,7 +1544,7 @@ $('stl').onclick=()=>export3d('monotile-solid');$('cutter').onclick=()=>export3d
 $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
-  try{const p=JSON.parse(await f.text()),before=copy(S);endPuzzle();openProject(p);remember(before);refresh();say('Opened '+f.name);}
+  try{const p=JSON.parse(await f.text()),before=copy(S);openProject(p);remember(before);refresh();say('Opened '+f.name);}
   catch(e){say('That file is not a monotile project.');}};
 addEventListener('keydown',e=>{
   if(e.target.type==='number'||e.target.type==='text'||!$('breed').hidden||document.body.dataset.aper)return;
@@ -1551,7 +1562,7 @@ for(const name of Object.keys(THEMES))$('theme').append(new Option(name));
 $('theme').onchange=()=>{useTheme($('theme').value);autosave();redraw();};
 const pickOne=a=>a[Math.random()*a.length|0];
 $('surprise').onclick=()=>{
-  stopReplay();endPuzzle();
+  stopReplay();
   const before=copy(S);{
     const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups)));
     $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,before.count);
@@ -1607,7 +1618,7 @@ function showMode(){
 }
 function setMode(count){
   if(count===S.count)return;
-  stopReplay();endPuzzle();
+  stopReplay();
   const text=JSON.stringify(project());kept[S.count]=text;try{localStorage.setItem('monotile-mode'+S.count,text);}catch(e){}
   const before=copy(S);let saved=kept[count];
   if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}
@@ -1635,7 +1646,7 @@ const TIPS={
   pen:'Size of the pencil, eraser and spray, and thickness of shape outlines',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',wallSize:'Size of the wallpaper picture',wall:'Save the pattern as a wallpaper-sized picture',colouring:'Save a black and white outline page to print and colour in',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',
   breedBtn:'Show random variations of your tile to choose from',wild:'How different each mutation is from your current tile',
-  replay:'Animate the changes you have made since opening the page',puzzle:'Start a plain tile and try to push it into a target shape',quit:'Hide the target and stop scoring',
+  replay:'Animate the changes you have made since opening the page',
   smooth:'Round off edges on screen and in exports. The pixels are not changed',
   straight:'Draw edges that are within about a pixel of straight as true straight lines. The pixels are not changed',
   rot:'Turn the whole pattern on screen and in exports',zoom:'Make the pattern look bigger or smaller',
@@ -1651,7 +1662,7 @@ for(const [t,tip] of Object.entries({push:'Drag to bend and stretch the tile',ad
 for(const [t,tip] of Object.entries({pencil:'Freehand drawing',spray:'Spray paint dots',erase:'Rub out paint',fill:'Fill an area with colour, up to the tile edge or your lines',
   line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Click to place a stamp. The size slider scales it',ellipse:'Drag to draw an ellipse or circle',pick:'Click the canvas to copy a colour'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
-[...$('tabs').children].forEach(b=>b.title={Shape:'Edit the tile and how it repeats',Draw:'Decorate the tiles',Explore:'Silhouettes, mutations, replay and puzzle',View:'Change how the pattern looks',Export:'Save pictures, 3D files and projects'}[b.textContent]);
+[...$('tabs').children].forEach(b=>b.title={Shape:'Edit the tile and how it repeats',Draw:'Decorate the tiles',Explore:'Silhouettes, mutations and replay',View:'Change how the pattern looks',Export:'Save pictures, 3D files and projects'}[b.textContent]);
 
 fresh(32,'p1',1);syncAngle();
 try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}
@@ -2545,7 +2556,7 @@ const aper=(()=>{
 
   function enter(){
     if(on)return;
-    stopReplay();endPuzzle();if($('jelly').checked)stopJelly();$('breed').hidden=true;drag=null;lasso=null;lassoOn=false;
+    stopReplay();if($('jelly').checked)stopJelly();$('breed').hidden=true;drag=null;lasso=null;lassoOn=false;
     layout();on=true;document.body.dataset.aper='1';
     document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',false));$('amode').setAttribute('aria-pressed',true);
     say('Aperiodic: patterns that never repeat. Your other designs are kept.');changed();

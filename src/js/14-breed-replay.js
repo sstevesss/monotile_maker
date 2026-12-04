@@ -1,4 +1,4 @@
-// ---------- breed, replay, puzzle ----------
+// ---------- breed, replay ----------
 function mutate(strength){
   const M=basis(val('rot')),N=S.N;
   for(let i=0;i<1+Math.ceil(strength/3);i++){
@@ -33,22 +33,3 @@ function replay(){
   const step=()=>{if(i>=frames.length){stopReplay();return;}load(frames[i++]);cache=null;redraw();say(`Replay ${i} / ${frames.length}`);};
   step();timer=setInterval(step,Math.max(90,Math.min(500,8000/frames.length)));
 }
-let target=null,moves=0;
-function overlap(){let n=0;for(let s=0;s<S.count;s++)for(const [x,y] of tilePixels(s))if(target.set.has(s+':'+x+','+y))n++;return 100*n/G.K;}
-function newPuzzle(){
-  const before=copy(S);{
-    fresh(S.N,S.sym,S.count);const start=copy(S);
-    // keep mutating until the target is clearly different from the starting tile
-    for(let tries=0;tries<12;tries++){
-      load(start);for(let i=0;i<3;i++)mutate(6);tidy();
-      target={loops:[...Array(S.count).keys()].map(s=>outline(s,val('smooth'))),
-        set:new Set([...Array(S.count).keys()].flatMap(s=>tilePixels(s).map(p=>s+':'+p)))};
-      load(start);if(overlap()<90)break;
-    }
-  }
-  remember(before);refresh();
-  moves=0;$('quit').disabled=false;setTool('push');report();
-}
-const report=()=>{const m=overlap();say(m>=96?`Solved! ${m.toFixed(1)}% match in ${moves} pushes.`:`Match ${m.toFixed(1)}% after ${moves} pushes. Reach 96%.`);};
-function endPuzzle(){target=null;$('quit').disabled=true;say('');redraw();}
-

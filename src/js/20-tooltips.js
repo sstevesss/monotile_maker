@@ -13,7 +13,7 @@ const TIPS={
   pen:'Size of the pencil, eraser and spray, and thickness of shape outlines',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',wallSize:'Size of the wallpaper picture',wall:'Save the pattern as a wallpaper-sized picture',colouring:'Save a black and white outline page to print and colour in',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',
   breedBtn:'Show random variations of your tile to choose from',wild:'How different each mutation is from your current tile',
-  replay:'Animate the changes you have made since opening the page',puzzle:'Start a plain tile and try to push it into a target shape',quit:'Hide the target and stop scoring',
+  replay:'Animate the changes you have made since opening the page',
   smooth:'Round off edges on screen and in exports. The pixels are not changed',
   straight:'Draw edges that are within about a pixel of straight as true straight lines. The pixels are not changed',
   rot:'Turn the whole pattern on screen and in exports',zoom:'Make the pattern look bigger or smaller',
@@ -29,7 +29,7 @@ for(const [t,tip] of Object.entries({push:'Drag to bend and stretch the tile',ad
 for(const [t,tip] of Object.entries({pencil:'Freehand drawing',spray:'Spray paint dots',erase:'Rub out paint',fill:'Fill an area with colour, up to the tile edge or your lines',
   line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Click to place a stamp. The size slider scales it',ellipse:'Drag to draw an ellipse or circle',pick:'Click the canvas to copy a colour'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
-[...$('tabs').children].forEach(b=>b.title={Shape:'Edit the tile and how it repeats',Draw:'Decorate the tiles',Explore:'Silhouettes, mutations, replay and puzzle',View:'Change how the pattern looks',Export:'Save pictures, 3D files and projects'}[b.textContent]);
+[...$('tabs').children].forEach(b=>b.title={Shape:'Edit the tile and how it repeats',Draw:'Decorate the tiles',Explore:'Silhouettes, mutations and replay',View:'Change how the pattern looks',Export:'Save pictures, 3D files and projects'}[b.textContent]);
 
 fresh(32,'p1',1);syncAngle();
 try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}

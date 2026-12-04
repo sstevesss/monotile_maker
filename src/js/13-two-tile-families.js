@@ -48,7 +48,7 @@ function buildPair(name){
 }
 function pickFamily(){
   const name=$('family').value;if(!name||S.count!==2)return;
-  stopReplay();endPuzzle();
+  stopReplay();
   const before=copy(S);
   fresh(sizeFor('p1',before.N),'p1',2);$('sym').value='p1';syncAngle();setSlider('angle',90);setSlider('balance',FAMILIES[name].size);
   buildPair(name);remember(before);refresh();

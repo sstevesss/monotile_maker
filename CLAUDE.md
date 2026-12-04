@@ -33,13 +33,13 @@ with GitHub Pages from `main`.
   is checked automatically. The triangle grid also has real-mouse gap-free checks at every detail level,
   save/open and reload. `tests/golden_tri.json` fingerprints smoothing, brush, fit, outlines, colours and
   paint per group, one and two tiles, as labelled entries (`p6/36/2/soften`), so a new group only adds
-  entries. Mutations, puzzle, replay and Surprise me on triangles were only tried by hand.
-- Known, older than the triangle grid (squares too): a new puzzle can report "Solved! 100% in 0 pushes"
-  straight away; in two-tile mode Grow can sometimes swallow a whole tile (seen on p2, p3, p4); paint that
-  follows a push leaves thin slivers of tile colour at the edge (1-3% of a filled tile).
+  entries. Mutations, replay and Surprise me on triangles were only tried by hand.
+- Two more checks: two-tile Grow/Carve strokes (with "keep in one piece") never empty a tile or leave it in
+  pieces (a brush step that would is undone, like a push); a tile filled with one colour stays 100% filled
+  after big pushes. Puzzle mode was removed at the owner's request.
 - `bench.py` includes `36 p3`, `72 p3`, `72 p6` and `72 p31m` rows for the triangle grid. It swings by about 10% between runs. To judge a refactor, time the old and new `index.html`
   side by side in one browser, alternating, and compare medians (an old-vs-old run shows the noise).
-- The checks do not cover painting tools themselves (pencil, fill, stamps), the picker, puzzle/breed/replay,
+- The checks do not cover painting tools themselves (pencil, fill, stamps), the picker, breed/replay,
   touch screens or how 3D files behave in a slicer. Add a check before refactoring an area that has none.
 
 ## How the code is laid out
@@ -83,6 +83,8 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
   calls and throwaway arrays per cell or per layer pixel.
 - Paint: one `Uint8Array` of 768 x 768 palette indices per species, copy-on-write, `a.stamp` marks changes.
   `morphPaint` and `pushPaint` move art with the shape. Only a few layer canvases are cached.
+  `pushPaint` fills cells a tile gained by tidying, and pixels whose source lay outside the old outline
+  (`masksBefore`, once per drag), with the nearest colour; pixels left unpainted on purpose stay unpainted.
 - `push` composes many small warps that respect the symmetry group.
 
 **Aperiodic editor** (canvas `#ac`, module `const aper`)
