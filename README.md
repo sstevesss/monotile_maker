@@ -9,6 +9,7 @@ It is a single file, `index.html`, with no build step and no dependencies. Open 
 - Push, grow and carve a pixel tile, then smooth it step by step
 - Slide, half-turn, quarter-turn and mirrored (glide) repeats, in one-tile or two-tile mode
 - Two-tile starting pairs: checkerboard, big and small squares, octagon and square, circles and stars, wavy strips
+- Aperiodic mode: the spectre tile (Smith, Myers, Kaplan and Goodman-Strauss, 2023) with a draggable edge, doodles, and SVG, PNG and STL export
 - Smooth edges, paint tools (fill, shapes, spray, stamps, rainbow ink, colour picker) and a Metamorphosis view
 - Fit a silhouette, breed mutations, replay your edits and solve puzzles
 - Colour themes, Surprise me, jelly wobble, wallpapers and colouring pages
