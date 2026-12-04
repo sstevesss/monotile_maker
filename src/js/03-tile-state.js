@@ -53,10 +53,15 @@ function tidy(){
     if(whole())return true;
     for(let s=0;s<S.count;s++)for(const c of components(s).slice(1))for(const [x,y] of c){
       const me={s,t:I};if(!is(owner(x,y),me))continue;
-      for(const [dx,dy] of GRID.steps(x,y)){const o=owner(x+dx,y+dy);if(!is(o,me)){assign(x,y,o);break;}}
+      for(const [dx,dy] of GRID.steps(x,y)){if(mirrorOf(x,y,x+dx,y+dy))continue;const o=owner(x+dx,y+dy);if(!is(o,me)){assign(x,y,o);break;}}
     }
   }
   return whole();
 }
+// is cell b the mirror image of cell a? Handing a cell to its own mirror image across a mirror line does
+// nothing useful (the mirror hands the matching cell straight back), so tidying and the brush skip it.
+// Square groups never put a cell beside its own mirror image, so this only matters on the triangle grid.
+function mirrorOf(ax,ay,bx,by){const a=lookup(ax,ay),b=lookup(bx,by);
+  return a.k===b.k&&Math.sign(a.g[0]*a.g[3]-a.g[1]*a.g[2])!==Math.sign(b.g[0]*b.g[3]-b.g[1]*b.g[2]);}
 const changed=a=>a.s.some((v,k)=>v!==S.s[k]||!same(a.h[k],S.h[k]))||a.paint.some((v,i)=>v!==S.paint[i]);
 

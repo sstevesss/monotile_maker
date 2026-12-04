@@ -54,7 +54,7 @@ function paint(g,brushTile){
       const o=owner(x,y);
       if(adding?is(o,brushTile):!is(o,brushTile))continue;
       let to=null;
-      for(const [dx,dy] of GRID.steps(x,y)){const q=owner(x+dx,y+dy);if(adding?is(q,brushTile):!is(q,brushTile)){to=q;break;}}
+      for(const [dx,dy] of GRID.steps(x,y)){if(mirrorOf(x,y,x+dx,y+dy))continue;const q=owner(x+dx,y+dy);if(adding?is(q,brushTile):!is(q,brushTile)){to=q;break;}}
       if(!to){if(adding&&!keep)to=brushTile;else{next.push([x,y]);continue;}}
       assign(x,y,to);progress=true;
     }

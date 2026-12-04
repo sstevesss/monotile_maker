@@ -5,8 +5,7 @@ const pickOne=a=>a[Math.random()*a.length|0];
 $('surprise').onclick=()=>{
   stopReplay();endPuzzle();
   const before=copy(S);{
-    // any grid in one-tile mode; two tiles are square-grid only for now
-    const sym=pickOne(GRIDS.filter(g=>before.count===1||g===SQUARE).flatMap(g=>Object.keys(g.groups)));
+    const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups)));
     $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,before.count);
     if(!isFree(sym))setSlider('angle',GRID.angle);else setSlider('angle',pickOne([60,75,90]));syncAngle();
     for(let i=0;i<4;i++){const was=copy(S);if(!mutate(5))load(was);}

@@ -31,10 +31,13 @@ with GitHub Pages from `main`.
   deliberate change to one of those.
 - A grid check confirms each grid's pieces agree (see "The grid" below); it loops over `GRIDS`, so a new grid
   is checked automatically. The triangle grid also has real-mouse gap-free checks at every detail level,
-  save/open, reload and the two-tile fallback. Its results are not fingerprinted yet. Mutations, puzzle,
-  replay and Surprise me on p3 were only tried by hand.
-- Known, older than the triangle grid: a new puzzle can report "Solved! 100% in 0 pushes" straight away.
-- `bench.py` includes `36 p3` and `72 p3` rows for the triangle grid. It swings by about 10% between runs. To judge a refactor, time the old and new `index.html`
+  save/open and reload. `tests/golden_tri.json` fingerprints smoothing, brush, fit, outlines, colours and
+  paint per group, one and two tiles, as labelled entries (`p6/36/2/soften`), so a new group only adds
+  entries. Mutations, puzzle, replay and Surprise me on triangles were only tried by hand.
+- Known, older than the triangle grid (squares too): a new puzzle can report "Solved! 100% in 0 pushes"
+  straight away; in two-tile mode Grow can sometimes swallow a whole tile (seen on p2, p3, p4); paint that
+  follows a push leaves thin slivers of tile colour at the edge (1-3% of a filled tile).
+- `bench.py` includes `36 p3`, `72 p3`, `72 p6` and `72 p31m` rows for the triangle grid. It swings by about 10% between runs. To judge a refactor, time the old and new `index.html`
   side by side in one browser, alternating, and compare medians (an old-vs-old run shows the noise).
 - The checks do not cover painting tools themselves (pencil, fill, stamps), the picker, puzzle/breed/replay,
   touch screens or how 3D files behave in a slicer. Add a check before refactoring an area that has none.
@@ -58,11 +61,19 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 `ownerAt`, `inUnit`, `slots`, `wrap`, `lookupFor`, `steps`, `types`/`type`, `near`, `boundary`, `around`,
 `corners`, `vertexSteps`, `clamp`, `raster` and `basis`. Each has a comment in the square file.
 - Triangle grid: lattice at 60 degrees, each unit rhombus cut into two triangles; cell [x,y] is type x&1 in
-  unit (x>>1, y). Only `p3` (third turns, repeat length 18/36/72, a multiple of 3 so turning points are
-  vertices). Its base cells are the triangles nearest a point (one per matching set), cached per size; the
-  plain starting tile comes out as a rhombus ("stacked cubes").
-- Triangle grid is one-tile only for now: `p3` is disabled in two-tile mode and switching to two tiles falls
-  back to square `p1`. Saved files store `sym`, which names the grid; old files have square groups.
+  unit (x>>1, y). Groups: `p3` (third turns), `p6` (sixth turns), `p31m` (third turns + mirrors along
+  grid lines). Detail sizes 18/36/72; the six-member groups repeat over 4/3 of that (24/48/96) so tiles
+  have similar cell counts. Repeat lengths are multiples of 6, so every turning point is a vertex and every
+  mirror runs along edges: no cell maps onto itself. `p6m` needs mirrors through triangle middles, which
+  would cut cells (it needs a finer grid, each triangle split in six); `p3m1` needs a repeat turned 30
+  degrees, which the W x H repeat cannot express. Base cells are the
+  triangles nearest a point (one per matching set), cached per size.
+- Mirrors put cells beside their own mirror image. `mirrorOf` stops tidy and the brush handing a cell to
+  its own mirror image (it bounced back and forth, so tidy failed and tiles broke). Rotations around a
+  vertex also put copies side by side (square p4 too); handing a cell round those is fine and unchanged.
+- Groups with more than 4 members colour copies 5 and 6 as darker shades of the first three theme colours.
+- Two tiles work on the triangle grid. The starting families are square-only (`p1` square). Saved files
+  store `sym`, which names the grid; old files have square groups.
 - Cell corners must be whole-number lattice points (paint keys them as `v*10000+u`). `1.5*S.N` is the paint
   layer's margin on every grid. The two-tile families are written in square lattice terms. STL export
   rasterises the outline and produced a file for p3, but no slicer has seen it.
@@ -110,8 +121,11 @@ Commit after each step; stop and report after steps 1 and 2.
    geometry, outline tracing, sampling for warps). All 60 push and 149 other fingerprints still match.
 3. DONE (awaiting owner's try): triangle grid with one tile, 3-fold rotation (`p3`) and push. Painting,
    smoothing, fit and exports already run on it through the grid interface; they are not fingerprinted.
-   Painted smoothing at 72 costs about 46 ms per click (squares at 64: about 9 ms), mostly in morphPaint.
-4. Then painting, smoothing, 6-fold and mirror groups, two tiles, exports.
+   Painted smoothing at 72 costs about 46 ms per click (p6 about 60; squares at 64 about 10), mostly
+   in morphPaint's corner relaxation (250 rounds).
+4. DONE (awaiting owner's try): triangle fingerprints; `p6` and `p31m`; two tiles on triangles. Painting,
+   smoothing and exports work on all three groups (checked by fingerprints and by hand; exports produce files).
+5. Possible next: hexagon + triangle pairs, `p3m1`/`p6m` on a finer grid, faster morphPaint relaxation.
 
 For each new symmetry group, prove with a test that tiles are gap-free and symmetric copies agree.
 

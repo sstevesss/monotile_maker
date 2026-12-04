@@ -15,8 +15,9 @@ useTheme('Classic');
 function colour(s,g){
   const op=G.ops.findIndex(o=>o[0]===g[0]&&o[1]===g[1]&&o[2]===g[2]&&o[3]===g[3]&&mod(g[4]-o[4],G.W)===0&&mod(g[5]-o[5],G.H)===0);
   const o=G.ops[op],m=(g[4]-o[4])/G.W,n=(g[5]-o[5])/G.H;
-  const i=G.ops.length===1?mod(m,2)+2*mod(n,2):G.ops.length===2?op+2*mod(m+n,2):op;
-  return S.count===1?MONO[i]:COLS[s][i];
+  const i=G.ops.length===1?mod(m,2)+2*mod(n,2):G.ops.length===2?op+2*mod(m+n,2):op,list=S.count===1?MONO:COLS[s];
+  // groups with more members than the theme has colours: the later ones get darker shades of the first three
+  return i<4?list[i]:mix(list[i%3],0,0.3);
 }
 function instances(M,W,H){
   const cs=[[0,0],[W,0],[0,H],[W,H]].map(p=>{const det=M.a*M.d-M.b*M.c,x=p[0]-M.e,y=p[1]-M.f;return [(M.d*x-M.c*y)/det,(-M.b*x+M.a*y)/det];});

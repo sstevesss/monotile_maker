@@ -135,7 +135,7 @@ def downloads(page, buttons, label):
 record = "--record" in sys.argv
 record_more = "--record-more" in sys.argv
 # tile counts tested on the triangle grid
-TRI_COUNTS = (1,)
+TRI_COUNTS = (1, 2)
 random.seed(1)
 
 # ----- index.html must be exactly what build.py makes from src/ (catches edits to the wrong file)
@@ -213,8 +213,8 @@ with page_with_hooks(HOOK) as (page, errors):
         page.mouse.move(x + random.randint(-70, 70), y + random.randint(-70, 70), steps=6)
         page.mouse.up()
 
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "p3"]:
-        for mode in ["1", "2"] if sym != "p3" else ["1"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "p3", "p6", "p31m"]:
+        for mode in ["1", "2"]:
             page.get_by_role("tab", name="Shape").click()
             page.click(f'[data-mode="{mode}"]')
             page.select_option("#sym", sym)
@@ -244,6 +244,7 @@ with page_with_hooks(HOOK) as (page, errors):
 
     # ----- triangle grid: third turns at every detail level, saving, reopening, reloading
     page.get_by_role("tab", name="Shape").click()
+    page.click('[data-mode="1"]')
     page.select_option("#sym", "p3")
     for size in ["18", "36", "72"]:
         page.select_option("#detail", size)
@@ -271,8 +272,6 @@ with page_with_hooks(HOOK) as (page, errors):
         page.wait_for_timeout(500)
         check("triangle grid: survives a reload", page.evaluate("JSON.stringify([S.sym,S.N,S.s,S.h])") == before)
     page.click('[data-mode="2"]')
-    check("triangle grid: two-tile mode falls back to the square grid",
-          page.evaluate("[S.count,GRID.name,$('sym').querySelector('[value=p3]').disabled]") == [2, "square", True])
     page.click('[data-mode="1"]')
     check("triangle grid: one-tile design kept", page.evaluate("S.sym") == "p3")
 

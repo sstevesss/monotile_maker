@@ -3,15 +3,24 @@
 //   type 0 ("lower"): corners (ux,uy), (ux+1,uy), (ux,uy+1)        centre (ux+1/3, uy+1/3)
 //   type 1 ("upper"): corners (ux+1,uy), (ux+1,uy+1), (ux,uy+1)    centre (ux+2/3, uy+2/3)
 // Cell [x,y] is the triangle of type x&1 in unit (x>>1, y). Six triangles meet at every vertex.
-// Third turns: R maps the lattice direction (1,0) to (-1,1) and (0,1) to (-1,0), a 120-degree turn
-// about the origin when the lattice is drawn at 60 degrees. With a repeat length divisible by 3,
-// every turning point is a vertex, so no triangle is turned onto itself.
-const R3=[-1,1,-1,0,0,0],R3b=[0,-1,1,-1,0,0];
+// Third turns: R3 maps the lattice direction (1,0) to (-1,1) and (0,1) to (-1,0), a 120-degree turn
+// about the origin when the lattice is drawn at 60 degrees. R6 is a 60-degree turn (R6 twice = R3).
+// MX mirrors in the line along (1,0), which runs along triangle edges. With a repeat length divisible
+// by 6, every turning point is a vertex and every mirror runs along edges, so no triangle is turned or
+// mirrored onto itself. p6m needs mirrors through the middles of triangles, which would cut cells in half,
+// so this grid cannot offer it. p3m1 would need a repeat turned 30 degrees, which a W x H repeat cannot express.
+const R3=[-1,1,-1,0,0,0],R3b=[0,-1,1,-1,0,0],R6=[0,1,-1,1,0,0],MX=[1,0,1,-1,0,0];
+const R6s=[I];for(let i=1;i<6;i++)R6s.push(comp(R6,R6s[i-1]));
 const TRI_STEPS=[[[1,0],[-1,0],[1,-1]],[[-1,0],[1,0],[-1,1]]];
 const triBase=new Map();
 const TRIANGLE={
   name:'triangle',
-  groups:{p3:T=>({W:T,H:T,ops:[I,R3,R3b]})},
+  // six-member groups repeat over 4/3 of the length, so their tiles have about as many cells as p3's
+  groups:{
+    p3:T=>({W:T,H:T,ops:[I,R3,R3b]}),
+    p6:T=>({W:T*4/3,H:T*4/3,ops:R6s}),
+    p31m:T=>({W:T*4/3,H:T*4/3,ops:[I,R3,R3b,MX,comp(MX,R3),comp(MX,R3b)]})
+  },
   freeAngle:{},
   angle:60,
   sizes:[18,36,72],

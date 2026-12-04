@@ -50,7 +50,7 @@ function pickFamily(){
   const name=$('family').value;if(!name||S.count!==2)return;
   stopReplay();endPuzzle();
   const before=copy(S);
-  fresh(before.N,'p1',2);$('sym').value='p1';syncAngle();setSlider('angle',90);setSlider('balance',FAMILIES[name].size);
+  fresh(sizeFor('p1',before.N),'p1',2);$('sym').value='p1';syncAngle();setSlider('angle',90);setSlider('balance',FAMILIES[name].size);
   buildPair(name);remember(before);refresh();
 }
 // resizing an untouched family rebuilds it (the checkerboard only comes in equal halves)
