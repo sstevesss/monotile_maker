@@ -10,7 +10,7 @@ for(const el of document.querySelectorAll('[data-slider]')){
   n.onchange=()=>{if(!Number.isNaN(n.valueAsNumber))r.value=n.valueAsNumber;n.value=r.value;after();};
 }
 function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth')cache=null;redraw();}
-function syncAngle(){const locked=!FREE_ANGLE[$('sym').value];$('angle').disabled=$('angleN').disabled=locked;}
+function syncAngle(){const locked=!GRID.freeAngle[$('sym').value];$('angle').disabled=$('angleN').disabled=locked;}
 for(const page of document.querySelectorAll('.page')){
   const b=document.createElement('button');b.textContent=page.dataset.name;b.setAttribute('role','tab');
   b.onclick=()=>{tab=page.dataset.name;lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);
@@ -102,7 +102,7 @@ cv.onpointerdown=e=>{
   if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (View tab) to edit.');return;}
   say('');
   const g=toGrid(...pos(e)),kind=tab==='Draw'?'draw':tool;
-  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush:owner(Math.floor(g[0]),Math.floor(g[1])),M:screen()};
+  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M:screen()};
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   cache=null;redraw();
 };
@@ -135,12 +135,12 @@ cv.addEventListener('wheel',e=>{e.preventDefault();setSlider('zoom',val('zoom')*
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{setSlider('rot',0);setSlider('zoom',32);};
 $('reset').onclick=()=>{endPuzzle();{const before=copy(S);fresh(S.N,S.sym,S.count);remember(before);refresh();}};
-$('sym').onchange=()=>{endPuzzle();const v=$('sym').value,before=copy(S);fresh(S.N,v,S.count);if(!FREE_ANGLE[v])setSlider('angle',90);syncAngle();remember(before);refresh();};
+$('sym').onchange=()=>{endPuzzle();const v=$('sym').value,before=copy(S);fresh(S.N,v,S.count);if(!GRID.freeAngle[v])setSlider('angle',90);syncAngle();remember(before);refresh();};
 $('detail').onchange=()=>{endPuzzle();const before=copy(S);{
   const old=copy(S),N=+$('detail').value,r=N/old.N;
-  fresh(N,old.sym,old.count);const next=copy(S);
-  for(let k=0;k<N*N;k++){
-    load(old);const o=owner(Math.floor((k%N+0.5)/r),Math.floor(((k/N|0)+0.5)/r));
+  fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres;
+  for(let k=0;k<centres.length;k++){
+    load(old);const o=ownerAt(centres[k][0]/r,centres[k][1]/r);
     next.s[k]=o.s;next.h[k]=[o.t[0],o.t[1],o.t[2],o.t[3],o.t[4]*r,o.t[5]*r];
   }
   next.paint=old.paint.slice();

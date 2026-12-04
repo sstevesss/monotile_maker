@@ -54,7 +54,7 @@ function stampShape(M,box,render,ci,owned){
   const corners=[[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]];
   const grid=corners.map(p=>ap(Mi,...p)),lo=i=>Math.floor(Math.min(...grid.map(p=>p[i])))-2,hi=i=>Math.ceil(Math.max(...grid.map(p=>p[i])))+2;
   const x0=lo(0),x1=Math.min(hi(0),x0+4*S.N),y0=lo(1),y1=Math.min(hi(1),y0+4*S.N),tiles=new Map();
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const o=owner(x,y);tiles.set(o.s+':'+o.t,o);}
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]);tiles.set(o.s+':'+o.t,o);}
   const k=layerScale(),A=[k,0,0,k,1.5*S.N*k,1.5*S.N*k];
   for(const {s,t} of tiles.values()){
     const T=comp(A,comp(inv(t),Mi)),q=corners.map(p=>ap(T,...p));
@@ -73,7 +73,7 @@ function stampShape(M,box,render,ci,owned){
 }
 // layer pixel under a grid position
 function probe(g){
-  const o=owner(Math.floor(g[0]),Math.floor(g[1])),p=ap(inv(o.t),g[0],g[1]),k=layerScale();
+  const o=ownerAt(g[0],g[1]),p=ap(inv(o.t),g[0],g[1]),k=layerScale();
   const X=Math.floor((p[0]+1.5*S.N)*k),Y=Math.floor((p[1]+1.5*S.N)*k);
   return {s:o.s,t:o.t,i:X>=0&&Y>=0&&X<L&&Y<L?Y*L+X:-1};
 }
@@ -145,26 +145,24 @@ function paintMove(g){
 // so colours cannot drift across tile edges.
 function pushPaint(start,f){
   if(!start.paint.some(a=>a)){S.paint=start.paint;return;}
-  const k=layerScale(),off=1.5*S.N,nodes=new Map(),was=new Map();
-  // the displacement is worked out once per tile pixel corner and blended in between
+  const k=layerScale(),off=1.5*S.N,nodes=new Map();
+  // the displacement is worked out once per cell corner and blended in between
   const node=(u,v)=>{const key=v*10000+u;let d=nodes.get(key);if(!d)nodes.set(key,d=f(u,v));return d;};
   S.paint=start.paint.map((old,t)=>{
     if(!old)return null;
-    const wasMine=(x,y)=>{const key=t+':'+x+':'+y;let m=was.get(key);
-      if(m===undefined){const now=S;S=start;m=is(owner(x,y),{s:t,t:I});S=now;was.set(key,m);}return m;};
+    // was the cell under this point part of tile t before the push?
+    const was=new Map(),wasMine=(px,py)=>{const key=GRID.id(px,py);let m=was.get(key);
+      if(m===undefined){const now=S;S=start;m=is(ownerAt(px,py),{s:t,t:I});S=now;was.set(key,m);}return m;};
     const a=new Uint8Array(L*L),done=new Uint8Array(L*L);let edge=[];
     for(const [cx,cy] of tilePixels(t)){
-      const centre=f(cx+0.5,cy+0.5),sx=Math.floor(cx+0.5-centre[0]),sy=Math.floor(cy+0.5-centre[1]);
-      if(!wasMine(sx,sy))continue;
-      const A=node(cx,cy),B=node(cx+1,cy),C=node(cx,cy+1),E=node(cx+1,cy+1);
-      for(let Y=Math.max(0,Math.ceil((cy+off)*k-0.5));Y<Math.min(L,(cy+1+off)*k-0.5);Y++)
-        for(let X=Math.max(0,Math.ceil((cx+off)*k-0.5));X<Math.min(L,(cx+1+off)*k-0.5);X++){
-          const u=(X+0.5)/k-off,v=(Y+0.5)/k-off,p=u-cx,q=v-cy;
-          let wx=u-((A[0]*(1-p)+B[0]*p)*(1-q)+(C[0]*(1-p)+E[0]*p)*q),wy=v-((A[1]*(1-p)+B[1]*p)*(1-q)+(C[1]*(1-p)+E[1]*p)*q);
-          if(!wasMine(Math.floor(wx),Math.floor(wy))){wx=Math.min(sx+0.999,Math.max(sx,wx));wy=Math.min(sy+0.999,Math.max(sy,wy));}
-          const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
-          a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
-        }
+      const [mx,my]=GRID.centre(cx,cy),centre=f(mx,my),[sx,sy]=GRID.cellAt(mx-centre[0],my-centre[1]);
+      if(!wasMine(mx-centre[0],my-centre[1]))continue;
+      GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(c=>node(c[0],c[1])),(X,Y,u,v,du,dv)=>{
+        let wx=u-du,wy=v-dv;
+        if(!wasMine(wx,wy))[wx,wy]=GRID.clamp(sx,sy,wx,wy);
+        const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
+        a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
+      });
     }
     // spread a little way outwards, so smoothed outlines and tidied pixels are covered too
     spread(a,done,edge);

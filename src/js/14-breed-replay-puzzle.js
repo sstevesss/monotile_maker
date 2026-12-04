@@ -34,7 +34,7 @@ function replay(){
   step();timer=setInterval(step,Math.max(90,Math.min(500,8000/frames.length)));
 }
 let target=null,moves=0;
-function overlap(){let n=0;for(let s=0;s<S.count;s++)for(const [x,y] of tilePixels(s))if(target.set.has(s+':'+x+','+y))n++;return 100*n/(S.N*S.N);}
+function overlap(){let n=0;for(let s=0;s<S.count;s++)for(const [x,y] of tilePixels(s))if(target.set.has(s+':'+x+','+y))n++;return 100*n/G.K;}
 function newPuzzle(){
   const before=copy(S);{
     fresh(S.N,S.sym,S.count);const start=copy(S);

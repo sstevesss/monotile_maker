@@ -39,8 +39,8 @@ let family=null; // the last family built, while its shape is untouched
 const untouched=()=>!!family&&S.count===2&&S.sym==='p1'&&S.N===family.N&&S.s.every((v,k)=>v===family.s[k]&&same(S.h[k],family.h[k]));
 function buildPair(name){
   const N=S.N,at=FAMILIES[name].make(N,shareA());
-  for(let k=0;k<N*N;k++){
-    const [s,m,n]=at(k%N+0.5,(k/N|0)+0.5);
+  for(let k=0;k<G.K;k++){
+    const [s,m,n]=at(...G.centres[k]);
     S.s[k]=s;S.h[k]=[1,0,0,1,m*N,n*N];
   }
   tidy();recentre();
@@ -77,8 +77,8 @@ function fitMask(mask){
   let result=0;
   commit(()=>{
     // try several placements (and corner angles, where allowed) and keep the closest
-    const N=S.N,angles=FREE_ANGLE[S.sym]?[val('angle'),90,75,60,45]:[90];
-    const limit=two?Math.round(N*N*(which?1-shareA():shareA())):N*N;
+    const N=S.N,angles=GRID.freeAngle[S.sym]?[val('angle'),90,75,60,45]:[90];
+    const limit=two?Math.round(G.K*(which?1-shareA():shareA())):G.K;
     let best=null;
     for(const deg of angles){
       $('angle').value=deg;
@@ -90,12 +90,13 @@ function fitMask(mask){
           if(X<0||Y<0||X>=mw||Y>=mh)return -1e5-Math.hypot(x-c[0],y-c[1]);
           return dIn[Y*mw+X]-dOut[Y*mw+X];
         };
-        // start at the pixel deepest inside the shape
+        // start at the cell deepest inside the shape
         let start=[0,0],top=-1e9;
-        for(let y=Math.floor(c[1]-N/4);y<c[1]+N/4;y++)for(let x=Math.floor(c[0]-N/4);x<c[0]+N/4;x++){const v=score(x+0.5,y+0.5);if(v>top){top=v;start=[x,y];}}
+        for(let y=Math.floor(c[1]-N/4);y<c[1]+N/4;y++)for(let x=Math.floor(c[0]-N/4);x<c[0]+N/4;x++)
+          for(const cell of GRID.inUnit(x,y)){const v=score(...GRID.centre(...cell));if(v>top){top=v;start=cell;}}
         if(two)S.s=S.s.map(()=>1-which);
         const used=grow(score,start,which,limit);
-        const match=[...used].filter(k=>{const [x,y]=ap(inv(S.h[k]),k%N+0.5,(k/N|0)+0.5);return score(x,y)>0;}).length/limit;
+        const match=[...used].filter(k=>{const [x,y]=ap(inv(S.h[k]),...G.centres[k]);return score(x,y)>0;}).length/limit;
         if(!best||match>best.match+1e-9)best={match,deg,h:S.h.slice(),s:S.s.slice(),used};
       }
     }

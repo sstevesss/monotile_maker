@@ -67,7 +67,7 @@ function draw(){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(let s=0;s<2;s++){
       const px=tilePixels(s);if(!px.length)continue;
-      const m=[0,1].map(i=>px.reduce((t,p)=>t+p[i]+0.5,0)/px.length),at=P(M,...m);
+      const cs=px.map(p=>GRID.centre(...p)),m=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/px.length),at=P(M,...m);
       ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText('AB'[s],...at);ctx.fillStyle='#15161c';ctx.fillText('AB'[s],...at);
     }
   }

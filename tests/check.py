@@ -58,6 +58,38 @@ MORE = """()=>{const T=__t,out=[];let seed=7;const rnd=()=>(seed=(seed*16807)%21
  for(const name of Object.keys(FAMILIES)){T.fresh(32,'p1',2);T.setSlider('balance',FAMILIES[name].size);buildPair(name);out.push(name+' '+tile());}
  return out;}"""
 
+# the grid's own pieces must agree with each other; returns a list of problems (empty = fine)
+GRID_PARTS = """()=>{const bad=[],say=t=>{if(bad.length<5)bad.push(t);},eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+ for(const N of [16,32])for(const sym of Object.keys(GRID.groups)){
+  setup(N,sym);const tag=N+' '+sym+': ';let area=0;
+  if(table.some(e=>!e)||table.length!==GRID.slots(G.W,G.H))say(tag+'lookup table has holes');
+  if(G.K*G.ops.length!==table.length)say(tag+'table size is not cells x symmetries');
+  for(let k=0;k<G.K;k++){const [x,y]=G.cells[k],c=G.centres[k];
+   if(!eq(GRID.cellAt(...c),G.cells[k])||GRID.key(...c)!==x+','+y)say(tag+'centre of '+x+','+y+' is not inside it');
+   for(const op of G.ops){const p=ap(op,...c),q=GRID.centre(...GRID.cellAt(...p));if(Math.abs(p[0]-q[0])>1e-9||Math.abs(p[1]-q[1])>1e-9)say(tag+'a symmetry moves a cell centre off a centre');}
+   for(const [dx,dy] of GRID.steps(x,y))if(!GRID.steps(x+dx,y+dy).some(([ex,ey])=>ex===-dx&&ey===-dy))say(tag+'neighbours are not mutual');
+   GRID.boundary(x,y,()=>false,(a,b)=>{area+=(a[0]*b[1]-b[0]*a[1])/2;
+     if(!GRID.around(...a).some(p=>eq(p,G.cells[k])))say(tag+'a corner does not list its cell');});
+   for(const v of GRID.corners(x,y))if(!GRID.around(...v).some(p=>eq(p,G.cells[k])))say(tag+'corners and around disagree');
+  }
+  if(Math.abs(area-N*N)>1e-9)say(tag+'cell areas add up to '+area+', not '+N*N);
+  // the fast lookup agrees with wrap and the table
+  for(let i=0;i<300;i++){const x=(Math.random()*6-2)*N|0,y=(Math.random()*6-2)*N|0,w=GRID.wrap(x,y,G.W,G.H),e=table[w[2]],l=lookup(x,y);
+   if(l.k!==e.k||!same(l.g,comp([1,0,0,1,w[0]*G.W,w[1]*G.H],e.g)))say(tag+'lookupFor disagrees with wrap');
+   const o=GRID.ownerAt(x+0.37,y+0.61),c=GRID.cellAt(x+0.37,y+0.61),p=owner(c[0],c[1]);if(o.s!==p.s||!same(o.t,p.t))say(tag+'ownerAt disagrees with cellAt');
+   if(GRID.id(x+0.37,y+0.61)===GRID.id(x+1.37,y+0.61))say(tag+'id is not unique');}
+  // every point of the lattice unit square lies in one of the cells inUnit lists
+  for(let i=0;i<200;i++){const p=[3+Math.random(),5+Math.random()],c=GRID.cellAt(...p);if(!GRID.inUnit(3,5).some(q=>eq(q,c)))say(tag+'inUnit misses a cell');
+   const q=GRID.clamp(c[0],c[1],p[0]+3,p[1]-3);if(!eq(GRID.cellAt(...q),c))say(tag+'clamp leaves the cell');}
+  // painting covers every layer pixel of the tile's area exactly once
+  const k=768/(4*N),hits=new Uint8Array(768*768);let twice=0;
+  for(const [x,y] of G.cells)GRID.raster(x,y,k,1.5*N,GRID.corners(x,y).map(()=>[0,0]),(X,Y)=>{if(hits[Y*768+X]++)twice++;});
+  if(twice||hits.reduce((t,v)=>t+v,0)!==Math.round(N*k)**2)say(tag+'raster misses or repeats layer pixels');
+ }
+ for(const t of GRID.types){const n=GRID.near(basis(0),2.5,4,t);
+  if(!n.some(([x,y])=>x===0&&y===0)||n.some(([x,y])=>!n.some(([a,b])=>a===-x&&b===-y)))say('near is not symmetric or misses the cell itself');}
+ setup(S.N,S.sym);return bad;}"""
+
 # random points near the middle of an aperiodic patch must each lie in exactly one tile
 COVER = """()=>{const o=aper.outlines(),T=aper.tiles();
  const inP=(p,q)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>q[1])!==(p[j][1]>q[1])&&q[0]<p[i][0]+(q[1]-p[i][1])/(p[j][1]-p[i][1])*(p[j][0]-p[i][0]))c=!c;return c;};
@@ -127,6 +159,9 @@ with page_with_hooks(HOOK) as (page, errors):
         wrong = [f"case {i} ({p.split()[0]})" for i, (p, w) in enumerate(zip(prints, want)) if p != w]
         check(f"smoothing, brush, fit, outlines, colours and painted art unchanged ({len(want)} cases)",
               not wrong and len(prints) == len(want), wrong[:4] or f"{len(prints)} results, {len(want)} expected")
+
+    problems = page.evaluate(GRID_PARTS)
+    check("square grid: cells, neighbours, corners and symmetries agree", not problems, problems)
 
     # ----- one-tile and two-tile editor: tiles stay gap-free through real mouse use
     page.evaluate("localStorage.clear()")

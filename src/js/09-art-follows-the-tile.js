@@ -8,15 +8,15 @@ function spread(a,done,edge){
     edge=next;
   }
 }
-// pixels of a tile, its corner points, and which corners lie on the edge
+// cells of a tile, its corner points, and which corners lie on the edge
 function anatomy(s){
   const px=tilePixels(s),set=new Set(px.map(p=>p+'')),corners=new Map();
-  for(const [x,y] of px)for(const [dx,dy] of [[0,0],[1,0],[0,1],[1,1]]){
-    const key=(x+dx)+','+(y+dy);
-    if(!corners.has(key))corners.set(key,{x:x+dx,y:y+dy,edge:false,u:0,v:0});
+  for(const [x,y] of px)for(const [cx,cy] of GRID.corners(x,y)){
+    const key=cx+','+cy;
+    if(!corners.has(key))corners.set(key,{x:cx,y:cy,edge:false,u:0,v:0});
   }
-  for(const c of corners.values())c.edge=![[-1,-1],[0,-1],[-1,0],[0,0]].every(([dx,dy])=>set.has((c.x+dx)+','+(c.y+dy)));
-  const mean=[0,1].map(i=>px.reduce((t,p)=>t+p[i]+0.5,0)/px.length);
+  for(const c of corners.values())c.edge=!GRID.around(c.x,c.y).every(p=>set.has(p+''));
+  const cs=px.map(p=>GRID.centre(...p)),mean=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/px.length);
   return {px,set,corners,mean};
 }
 // Stretch each tile's art from its old outline onto its new one: edge points are matched to the
@@ -34,7 +34,7 @@ function morphPaint(before){
     const shift=shared<0.7?[n.mean[0]-o.mean[0],n.mean[1]-o.mean[1]]:[0,0];
     const rim=[...o.corners.values()].filter(c=>c.edge),free=[];
     for(const c of n.corners.values()){
-      if(!c.edge){c.near=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>n.corners.get((c.x+dx)+','+(c.y+dy))).filter(Boolean);free.push(c);continue;}
+      if(!c.edge){c.near=GRID.vertexSteps.map(([dx,dy])=>n.corners.get((c.x+dx)+','+(c.y+dy))).filter(Boolean);free.push(c);continue;}
       let best=1e18;
       for(const r of rim){const dx=c.x-shift[0]-r.x,dy=c.y-shift[1]-r.y,d=dx*dx+dy*dy;if(d<best){best=d;c.u=c.x-r.x;c.v=c.y-r.y;}}
     }
@@ -45,16 +45,13 @@ function morphPaint(before){
     }
     const a=new Uint8Array(L*L),done=new Uint8Array(L*L),edge=[];
     for(const [cx,cy] of n.px){
-      const A=n.corners.get(cx+','+cy),B=n.corners.get((cx+1)+','+cy),C=n.corners.get(cx+','+(cy+1)),E=n.corners.get((cx+1)+','+(cy+1));
-      for(let Y=Math.max(0,Math.ceil((cy+off)*k-0.5));Y<Math.min(L,(cy+1+off)*k-0.5);Y++)
-        for(let X=Math.max(0,Math.ceil((cx+off)*k-0.5));X<Math.min(L,(cx+1+off)*k-0.5);X++){
-          const u=(X+0.5)/k-off,v=(Y+0.5)/k-off,p=u-cx,q=v-cy;
-          let wx=u-((A.u*(1-p)+B.u*p)*(1-q)+(C.u*(1-p)+E.u*p)*q),wy=v-((A.v*(1-p)+B.v*p)*(1-q)+(C.v*(1-p)+E.v*p)*q);
-          // if that lands outside the old tile, pull towards its centre
-          for(let tries=0;tries<10&&!o.set.has(Math.floor(wx)+','+Math.floor(wy));tries++){wx+=(o.mean[0]-wx)*0.1;wy+=(o.mean[1]-wy)*0.1;}
-          const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
-          a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
-        }
+      GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(([x,y])=>{const c=n.corners.get(x+','+y);return [c.u,c.v];}),(X,Y,u,v,du,dv)=>{
+        let wx=u-du,wy=v-dv;
+        // if that lands outside the old tile, pull towards its centre
+        for(let tries=0;tries<10&&!o.set.has(GRID.key(wx,wy));tries++){wx+=(o.mean[0]-wx)*0.1;wy+=(o.mean[1]-wy)*0.1;}
+        const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
+        a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
+      });
     }
     spread(a,done,edge);
     if(!a.some(v=>v))return null;

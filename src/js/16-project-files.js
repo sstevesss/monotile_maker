@@ -10,7 +10,7 @@ function openProject(p){
     t={N:p.N,sym:'p1',count:1,s:Array(n).fill(0),h:p.tm.map((m,k)=>[1,0,0,1,m*p.N,p.tn[k]*p.N]),paint:[null,null]};
     p.view={angle:p.angle,rot:p.rot};
   }else{
-    if(!(p.sym in GROUPS)||![1,2].includes(p.count)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
+    if(!(p.sym in GRID.groups)||![1,2].includes(p.count)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
     const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[]));
     t={N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint};
   }

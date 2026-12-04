@@ -222,45 +222,127 @@ const GROUPS={
 };
 const FREE_ANGLE={p1:true,p2:true};
 
-// ---------- tile state ----------
-// Every set of matching pixels has one base pixel in the N x N square. For base pixel k we store
-// which species and which copy owns it, so gaps and overlaps are impossible by construction.
-let S, G, table;
-function setup(N,sym){
-  G=GROUPS[sym](N);G.N=N;G.sym=sym;
-  table=new Array(G.W*G.H);
-  for(let k=0;k<N*N;k++)for(const op of G.ops){
-    const [px,py]=ap(op,k%N+0.5,(k/N|0)+0.5),m=Math.floor(px/G.W),n=Math.floor(py/G.H);
-    table[(py-n*G.H-0.5)*G.W+(px-m*G.W-0.5)]={k,g:comp([1,0,0,1,-m*G.W,-n*G.H],op)};
+// ---------- grid ----------
+// Everything that depends on the shape of the base pixels ("cells") lives in a grid object, so a
+// triangle grid can later sit beside the square one. Words used below:
+//  - lattice coordinates: where the symmetry maps in GROUPS act. A whole tile is N x N lattice units.
+//  - a cell is named by a pair of whole numbers [x,y] (its "cell coordinates"); the grid says where
+//    its centre and corners sit in lattice coordinates. Symmetry maps move cell centres onto cell
+//    centres, which is what keeps tiles gap-free.
+//  - vertices (cell corners) must be lattice points with whole-number coordinates (paint code keys
+//    them as v*10000+u). A triangle grid on a sheared lattice meets this.
+// Callers must not assume 4 neighbours, 4 corners, or "pixel x,y has centre x+0.5,y+0.5": ask the grid.
+const D=[[1,0],[-1,0],[0,1],[0,-1]];
+const SQUARE={
+  name:'square',
+  groups:GROUPS,          // symmetry groups this grid supports
+  freeAngle:FREE_ANGLE,   // groups whose corner angle the user may change
+  // the base cells of an N x N tile, in storage order (S.s[k], S.h[k] belong to cell k)
+  base(N){const out=[];for(let k=0;k<N*N;k++)out.push([k%N,k/N|0]);return out;},
+  centre:(x,y)=>[x+0.5,y+0.5],
+  cellAt:(px,py)=>[Math.floor(px),Math.floor(py)],
+  // the owner of the cell under a point (same as owner(...cellAt(px,py)), without the extra list)
+  ownerAt:(px,py)=>owner(Math.floor(px),Math.floor(py)),
+  // the cell under a point, as a text key (cheaper than cellAt when only identity matters)
+  key:(px,py)=>Math.floor(px)+','+Math.floor(py),
+  // the cell under a point, as a number (fastest key; unique for cells within 32768 of the origin)
+  id:(px,py)=>Math.floor(px)*65536+Math.floor(py),
+  // cells inside the lattice unit square [ux,ux+1) x [uy,uy+1)
+  inUnit:(ux,uy)=>[[ux,uy]],
+  // which copy of the W x H repeat a cell is in ([m,n]) and its slot inside that repeat
+  slots:(W,H)=>W*H,
+  wrap(x,y,W,H){const m=Math.floor(x/W),n=Math.floor(y/H);return [m,n,(y-n*H)*W+(x-m*W)];},
+  // a fast lookup(x,y) for one repeat: which base cell k a cell matches, and the map g taking
+  // base cell k onto it. Same answer as using wrap, but built once per setup because it runs
+  // thousands of times per push.
+  lookupFor(W,H,table){
+    return (x,y)=>{const m=Math.floor(x/W),n=Math.floor(y/H),e=table[(y-n*H)*W+(x-m*W)];
+      return {k:e.k,g:comp([1,0,0,1,m*W,n*H],e.g)};};
+  },
+  // edge neighbours, as offsets; the same list for every cell of a given type
+  steps:()=>D,
+  types:[0],type:()=>0,
+  // cells whose centres lie within R (in the metric of basis M) of a cell of this type, as
+  // [dx,dy,distance], searching offsets up to "reach" cells away; row by row
+  near(M,R,reach,type){
+    const out=[];
+    for(let y=-reach;y<=reach;y++)for(let x=-reach;x<=reach;x++){const d=dist(M,x,y);if(d<=R)out.push([x,y,d]);}
+    return out;
+  },
+  // walk the boundary: for each side whose neighbour is not "mine", add(from,to) with the tile on the left
+  // in screen terms (clockwise in lattice coordinates). Order matters for outline tracing.
+  boundary(x,y,mine,add){
+    if(!mine(x,y-1))add([x,y],[x+1,y]);
+    if(!mine(x+1,y))add([x+1,y],[x+1,y+1]);
+    if(!mine(x,y+1))add([x+1,y+1],[x,y+1]);
+    if(!mine(x-1,y))add([x,y+1],[x,y]);
+  },
+  // the cells around a vertex, in order around it
+  around:(x,y)=>[[x-1,y-1],[x,y-1],[x,y],[x-1,y]],
+  // the corners of a cell, in the order raster() expects their values
+  corners:(x,y)=>[[x,y],[x+1,y],[x,y+1],[x+1,y+1]],
+  // neighbouring vertices along cell edges
+  vertexSteps:D,
+  // keep a point inside a cell
+  clamp:(x,y,px,py)=>[Math.min(x+0.999,Math.max(x,px)),Math.min(y+0.999,Math.max(y,py))],
+  // Visit every paint-layer pixel whose centre lies in cell [x,y]. The layer has k pixels per lattice
+  // unit and starts "off" lattice units before 0. vals holds a displacement [du,dv] per corner;
+  // emit(X,Y,u,v,du,dv) gets the pixel, its lattice position and the displacement blended there.
+  raster(x,y,k,off,vals,emit){
+    const [A,B,C,E]=vals;
+    for(let Y=Math.max(0,Math.ceil((y+off)*k-0.5));Y<Math.min(L,(y+1+off)*k-0.5);Y++)
+      for(let X=Math.max(0,Math.ceil((x+off)*k-0.5));X<Math.min(L,(x+1+off)*k-0.5);X++){
+        const u=(X+0.5)/k-off,v=(Y+0.5)/k-off,p=u-x,q=v-y;
+        emit(X,Y,u,v,(A[0]*(1-p)+B[0]*p)*(1-q)+(C[0]*(1-p)+E[0]*p)*q,(A[1]*(1-p)+B[1]*p)*(1-q)+(C[1]*(1-p)+E[1]*p)*q);
+      }
+  },
+  // linear map from lattice units to a space where one cell edge has length 1: th = corner angle
+  // between the two lattice directions, rotDeg = view rotation
+  basis(th,rotDeg){
+    const r=rotDeg*Math.PI/180+Math.PI/4;
+    return {a:Math.cos(r-th/2),b:Math.sin(r-th/2),c:Math.cos(r+th/2),d:Math.sin(r+th/2)};
   }
+};
+let GRID=SQUARE;
+// ---------- tile state ----------
+// Every set of matching cells has one base cell in the N x N tile. For base cell k we store
+// which species and which copy owns it, so gaps and overlaps are impossible by construction.
+// G.cells[k] / G.centres[k]: base cell k and its centre; G.K: how many base cells there are.
+let S, G, table, lookup;
+function setup(N,sym){
+  G=GRID.groups[sym](N);G.N=N;G.sym=sym;
+  G.cells=GRID.base(N);G.K=G.cells.length;G.centres=G.cells.map(c=>GRID.centre(c[0],c[1]));
+  table=new Array(GRID.slots(G.W,G.H));
+  for(let k=0;k<G.K;k++)for(const op of G.ops){
+    const [px,py]=ap(op,...G.centres[k]),m=Math.floor(px/G.W),n=Math.floor(py/G.H),c=GRID.cellAt(px-m*G.W,py-n*G.H);
+    table[GRID.wrap(c[0],c[1],G.W,G.H)[2]]={k,g:comp([1,0,0,1,-m*G.W,-n*G.H],op)};
+  }
+  lookup=GRID.lookupFor(G.W,G.H,table);
 }
 function fresh(N,sym,count){
   setup(N,sym);
-  S={N,sym,count,h:Array.from({length:N*N},()=>I),s:Array.from({length:N*N},(_,k)=>count===2&&k%N>=N/2?1:0),paint:[null,null]};
+  S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null]};
 }
 const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice()});
 const load=t=>{S=copy(t);setup(S.N,S.sym);$('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
   if(document.body.classList.contains('one')!==(S.count===1)&&typeof showMode==='function')queueMicrotask(showMode);};
-function lookup(x,y){
-  const m=Math.floor(x/G.W),n=Math.floor(y/G.H),e=table[(y-n*G.H)*G.W+(x-m*G.W)];
-  return {k:e.k,g:comp([1,0,0,1,m*G.W,n*G.H],e.g)};
-}
 function owner(x,y){const {k,g}=lookup(x,y);return {s:S.s[k],t:comp(g,S.h[k])};}
+// the owner of the cell under a point in lattice coordinates
+const ownerAt=(px,py)=>GRID.ownerAt(px,py);
 const is=(o,t)=>o.s===t.s&&same(o.t,t.t);
-// give pixel (x,y), and every matching pixel, to tile "target" as seen from here
+// give cell (x,y), and every matching cell, to tile "target" as seen from here
 function assign(x,y,target){const {k,g}=lookup(x,y);S.s[k]=target.s;S.h[k]=comp(inv(g),target.t);}
-// the pixels of the central copy of species s
+// the cells of the central copy of species s
 function tilePixels(s){
   const out=[];
-  for(let k=0;k<S.N*S.N;k++)if(S.s[k]===s){const [x,y]=ap(inv(S.h[k]),k%S.N+0.5,(k/S.N|0)+0.5);out.push([x-0.5,y-0.5]);}
+  for(let k=0;k<G.K;k++)if(S.s[k]===s){const c=G.centres[k],[x,y]=ap(inv(S.h[k]),c[0],c[1]);out.push(GRID.cellAt(x,y));}
   return out;
 }
-const D=[[1,0],[-1,0],[0,1],[0,-1]];
 function components(s){
   const left=new Map(tilePixels(s).map(p=>[p+'',p])),out=[];
   while(left.size){
     const [key,start]=left.entries().next().value;left.delete(key);const c=[start];
-    for(let i=0;i<c.length;i++)for(const [dx,dy] of D){const q=(c[i][0]+dx)+','+(c[i][1]+dy),p=left.get(q);if(p){left.delete(q);c.push(p);}}
+    for(let i=0;i<c.length;i++)for(const [dx,dy] of GRID.steps(c[i][0],c[i][1])){const q=(c[i][0]+dx)+','+(c[i][1]+dy),p=left.get(q);if(p){left.delete(q);c.push(p);}}
     out.push(c);
   }
   return out.sort((a,b)=>b.length-a.length);
@@ -271,7 +353,7 @@ function tidy(){
     if(whole())return true;
     for(let s=0;s<S.count;s++)for(const c of components(s).slice(1))for(const [x,y] of c){
       const me={s,t:I};if(!is(owner(x,y),me))continue;
-      for(const [dx,dy] of D){const o=owner(x+dx,y+dy);if(!is(o,me)){assign(x,y,o);break;}}
+      for(const [dx,dy] of GRID.steps(x,y)){const o=owner(x+dx,y+dy);if(!is(o,me)){assign(x,y,o);break;}}
     }
   }
   return whole();
@@ -296,12 +378,9 @@ function redo(){if(drag||!future.length)return;stopReplay();past.push(copy(S));l
 
 // ---------- geometry ----------
 const val=id=>+$(id).value;
-const angle=()=>(FREE_ANGLE[S.sym]?val('angle'):90)*Math.PI/180;
-// linear map from pixel units to a space where one pixel edge has length 1
-function basis(rotDeg){
-  const th=angle(),r=rotDeg*Math.PI/180+Math.PI/4;
-  return {a:Math.cos(r-th/2),b:Math.sin(r-th/2),c:Math.cos(r+th/2),d:Math.sin(r+th/2)};
-}
+const angle=()=>(GRID.freeAngle[S.sym]?val('angle'):90)*Math.PI/180;
+// linear map from lattice units to a space where one cell edge has length 1
+const basis=rotDeg=>GRID.basis(angle(),rotDeg);
 function screen(){
   const M=basis(val('rot')),s=Math.min(cv.clientWidth,cv.clientHeight)*val('zoom')/100/S.N;
   const a=M.a*s,b=M.b*s,c=M.c*s,d=M.d*s,mid=S.N/2;
@@ -317,15 +396,10 @@ const dist=(M,u,v)=>Math.hypot(M.a*u+M.c*v,M.b*u+M.d*v);
 function outline(s,smooth){
   const next=new Map(),me={s,t:I},mine=(x,y)=>is(owner(x,y),me);
   const add=(a,b)=>{const k=a+'';if(!next.has(k))next.set(k,[]);next.get(k).push(b);};
-  for(const [x,y] of tilePixels(s)){
-    if(!mine(x,y-1))add([x,y],[x+1,y]);
-    if(!mine(x+1,y))add([x+1,y],[x+1,y+1]);
-    if(!mine(x,y+1))add([x+1,y+1],[x,y+1]);
-    if(!mine(x-1,y))add([x,y+1],[x,y]);
-  }
+  for(const [x,y] of tilePixels(s))GRID.boundary(x,y,mine,add);
   const junction=([x,y])=>{
-    const q=[[x-1,y-1],[x,y-1],[x,y],[x-1,y]].map(p=>{const o=owner(...p);return o.s+':'+o.t;});
-    let cuts=0;for(let i=0;i<4;i++)if(q[i]!==q[(i+1)%4])cuts++;
+    const q=GRID.around(x,y).map(p=>{const o=owner(...p);return o.s+':'+o.t;});
+    let cuts=0;for(let i=0;i<q.length;i++)if(q[i]!==q[(i+1)%q.length])cuts++;
     return cuts>2;
   };
   const loops=[];
@@ -427,7 +501,7 @@ function draw(){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(let s=0;s<2;s++){
       const px=tilePixels(s);if(!px.length)continue;
-      const m=[0,1].map(i=>px.reduce((t,p)=>t+p[i]+0.5,0)/px.length),at=P(M,...m);
+      const cs=px.map(p=>GRID.centre(...p)),m=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/px.length),at=P(M,...m);
       ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText('AB'[s],...at);ctx.fillStyle='#15161c';ctx.fillText('AB'[s],...at);
     }
   }
@@ -499,7 +573,7 @@ function stampShape(M,box,render,ci,owned){
   const corners=[[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]];
   const grid=corners.map(p=>ap(Mi,...p)),lo=i=>Math.floor(Math.min(...grid.map(p=>p[i])))-2,hi=i=>Math.ceil(Math.max(...grid.map(p=>p[i])))+2;
   const x0=lo(0),x1=Math.min(hi(0),x0+4*S.N),y0=lo(1),y1=Math.min(hi(1),y0+4*S.N),tiles=new Map();
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const o=owner(x,y);tiles.set(o.s+':'+o.t,o);}
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]);tiles.set(o.s+':'+o.t,o);}
   const k=layerScale(),A=[k,0,0,k,1.5*S.N*k,1.5*S.N*k];
   for(const {s,t} of tiles.values()){
     const T=comp(A,comp(inv(t),Mi)),q=corners.map(p=>ap(T,...p));
@@ -518,7 +592,7 @@ function stampShape(M,box,render,ci,owned){
 }
 // layer pixel under a grid position
 function probe(g){
-  const o=owner(Math.floor(g[0]),Math.floor(g[1])),p=ap(inv(o.t),g[0],g[1]),k=layerScale();
+  const o=ownerAt(g[0],g[1]),p=ap(inv(o.t),g[0],g[1]),k=layerScale();
   const X=Math.floor((p[0]+1.5*S.N)*k),Y=Math.floor((p[1]+1.5*S.N)*k);
   return {s:o.s,t:o.t,i:X>=0&&Y>=0&&X<L&&Y<L?Y*L+X:-1};
 }
@@ -590,26 +664,24 @@ function paintMove(g){
 // so colours cannot drift across tile edges.
 function pushPaint(start,f){
   if(!start.paint.some(a=>a)){S.paint=start.paint;return;}
-  const k=layerScale(),off=1.5*S.N,nodes=new Map(),was=new Map();
-  // the displacement is worked out once per tile pixel corner and blended in between
+  const k=layerScale(),off=1.5*S.N,nodes=new Map();
+  // the displacement is worked out once per cell corner and blended in between
   const node=(u,v)=>{const key=v*10000+u;let d=nodes.get(key);if(!d)nodes.set(key,d=f(u,v));return d;};
   S.paint=start.paint.map((old,t)=>{
     if(!old)return null;
-    const wasMine=(x,y)=>{const key=t+':'+x+':'+y;let m=was.get(key);
-      if(m===undefined){const now=S;S=start;m=is(owner(x,y),{s:t,t:I});S=now;was.set(key,m);}return m;};
+    // was the cell under this point part of tile t before the push?
+    const was=new Map(),wasMine=(px,py)=>{const key=GRID.id(px,py);let m=was.get(key);
+      if(m===undefined){const now=S;S=start;m=is(ownerAt(px,py),{s:t,t:I});S=now;was.set(key,m);}return m;};
     const a=new Uint8Array(L*L),done=new Uint8Array(L*L);let edge=[];
     for(const [cx,cy] of tilePixels(t)){
-      const centre=f(cx+0.5,cy+0.5),sx=Math.floor(cx+0.5-centre[0]),sy=Math.floor(cy+0.5-centre[1]);
-      if(!wasMine(sx,sy))continue;
-      const A=node(cx,cy),B=node(cx+1,cy),C=node(cx,cy+1),E=node(cx+1,cy+1);
-      for(let Y=Math.max(0,Math.ceil((cy+off)*k-0.5));Y<Math.min(L,(cy+1+off)*k-0.5);Y++)
-        for(let X=Math.max(0,Math.ceil((cx+off)*k-0.5));X<Math.min(L,(cx+1+off)*k-0.5);X++){
-          const u=(X+0.5)/k-off,v=(Y+0.5)/k-off,p=u-cx,q=v-cy;
-          let wx=u-((A[0]*(1-p)+B[0]*p)*(1-q)+(C[0]*(1-p)+E[0]*p)*q),wy=v-((A[1]*(1-p)+B[1]*p)*(1-q)+(C[1]*(1-p)+E[1]*p)*q);
-          if(!wasMine(Math.floor(wx),Math.floor(wy))){wx=Math.min(sx+0.999,Math.max(sx,wx));wy=Math.min(sy+0.999,Math.max(sy,wy));}
-          const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
-          a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
-        }
+      const [mx,my]=GRID.centre(cx,cy),centre=f(mx,my),[sx,sy]=GRID.cellAt(mx-centre[0],my-centre[1]);
+      if(!wasMine(mx-centre[0],my-centre[1]))continue;
+      GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(c=>node(c[0],c[1])),(X,Y,u,v,du,dv)=>{
+        let wx=u-du,wy=v-dv;
+        if(!wasMine(wx,wy))[wx,wy]=GRID.clamp(sx,sy,wx,wy);
+        const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
+        a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
+      });
     }
     // spread a little way outwards, so smoothed outlines and tidied pixels are covered too
     spread(a,done,edge);
@@ -657,15 +729,15 @@ function spread(a,done,edge){
     edge=next;
   }
 }
-// pixels of a tile, its corner points, and which corners lie on the edge
+// cells of a tile, its corner points, and which corners lie on the edge
 function anatomy(s){
   const px=tilePixels(s),set=new Set(px.map(p=>p+'')),corners=new Map();
-  for(const [x,y] of px)for(const [dx,dy] of [[0,0],[1,0],[0,1],[1,1]]){
-    const key=(x+dx)+','+(y+dy);
-    if(!corners.has(key))corners.set(key,{x:x+dx,y:y+dy,edge:false,u:0,v:0});
+  for(const [x,y] of px)for(const [cx,cy] of GRID.corners(x,y)){
+    const key=cx+','+cy;
+    if(!corners.has(key))corners.set(key,{x:cx,y:cy,edge:false,u:0,v:0});
   }
-  for(const c of corners.values())c.edge=![[-1,-1],[0,-1],[-1,0],[0,0]].every(([dx,dy])=>set.has((c.x+dx)+','+(c.y+dy)));
-  const mean=[0,1].map(i=>px.reduce((t,p)=>t+p[i]+0.5,0)/px.length);
+  for(const c of corners.values())c.edge=!GRID.around(c.x,c.y).every(p=>set.has(p+''));
+  const cs=px.map(p=>GRID.centre(...p)),mean=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/px.length);
   return {px,set,corners,mean};
 }
 // Stretch each tile's art from its old outline onto its new one: edge points are matched to the
@@ -683,7 +755,7 @@ function morphPaint(before){
     const shift=shared<0.7?[n.mean[0]-o.mean[0],n.mean[1]-o.mean[1]]:[0,0];
     const rim=[...o.corners.values()].filter(c=>c.edge),free=[];
     for(const c of n.corners.values()){
-      if(!c.edge){c.near=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>n.corners.get((c.x+dx)+','+(c.y+dy))).filter(Boolean);free.push(c);continue;}
+      if(!c.edge){c.near=GRID.vertexSteps.map(([dx,dy])=>n.corners.get((c.x+dx)+','+(c.y+dy))).filter(Boolean);free.push(c);continue;}
       let best=1e18;
       for(const r of rim){const dx=c.x-shift[0]-r.x,dy=c.y-shift[1]-r.y,d=dx*dx+dy*dy;if(d<best){best=d;c.u=c.x-r.x;c.v=c.y-r.y;}}
     }
@@ -694,16 +766,13 @@ function morphPaint(before){
     }
     const a=new Uint8Array(L*L),done=new Uint8Array(L*L),edge=[];
     for(const [cx,cy] of n.px){
-      const A=n.corners.get(cx+','+cy),B=n.corners.get((cx+1)+','+cy),C=n.corners.get(cx+','+(cy+1)),E=n.corners.get((cx+1)+','+(cy+1));
-      for(let Y=Math.max(0,Math.ceil((cy+off)*k-0.5));Y<Math.min(L,(cy+1+off)*k-0.5);Y++)
-        for(let X=Math.max(0,Math.ceil((cx+off)*k-0.5));X<Math.min(L,(cx+1+off)*k-0.5);X++){
-          const u=(X+0.5)/k-off,v=(Y+0.5)/k-off,p=u-cx,q=v-cy;
-          let wx=u-((A.u*(1-p)+B.u*p)*(1-q)+(C.u*(1-p)+E.u*p)*q),wy=v-((A.v*(1-p)+B.v*p)*(1-q)+(C.v*(1-p)+E.v*p)*q);
-          // if that lands outside the old tile, pull towards its centre
-          for(let tries=0;tries<10&&!o.set.has(Math.floor(wx)+','+Math.floor(wy));tries++){wx+=(o.mean[0]-wx)*0.1;wy+=(o.mean[1]-wy)*0.1;}
-          const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
-          a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
-        }
+      GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(([x,y])=>{const c=n.corners.get(x+','+y);return [c.u,c.v];}),(X,Y,u,v,du,dv)=>{
+        let wx=u-du,wy=v-dv;
+        // if that lands outside the old tile, pull towards its centre
+        for(let tries=0;tries<10&&!o.set.has(GRID.key(wx,wy));tries++){wx+=(o.mean[0]-wx)*0.1;wy+=(o.mean[1]-wy)*0.1;}
+        const i=Math.floor((wx+off)*k),j=Math.floor((wy+off)*k),at=Y*L+X;
+        a[at]=i>=0&&j>=0&&i<L&&j<L?old[j*L+i]:0;done[at]=1;edge.push(at);
+      });
     }
     spread(a,done,edge);
     if(!a.some(v=>v))return null;
@@ -745,10 +814,10 @@ function push(from,to,start,R,M){
   for(let i=0;i<n;i++)steps.push(field([from[0]+dx*i/n,from[1]+dy*i/n],[dx/n,dy/n],R,M));
   // where each point came from: undo the short pushes, last one first
   const f=(px,py)=>{let x=px,y=py;for(let i=n-1;i>=0;i--){const [u,v]=steps[i](x,y);x-=u;y-=v;}return [px-x,py-y];};
-  const h=new Array(S.N*S.N),s=new Array(S.N*S.N);
+  const h=new Array(G.K),s=new Array(G.K);
   const now=S;S=start;
-  for(let k=0;k<S.N*S.N;k++){
-    const x=k%S.N+0.5,y=(k/S.N|0)+0.5,[u,v]=f(x,y),o=owner(Math.floor(x-u),Math.floor(y-v));
+  for(let k=0;k<G.K;k++){
+    const [x,y]=G.centres[k],[u,v]=f(x,y),o=ownerAt(x-u,y-v);
     h[k]=o.t;s[k]=o.s;
   }
   S=now;S.h=h;S.s=s;
@@ -756,9 +825,8 @@ function push(from,to,start,R,M){
   return f;
 }
 function brushAt(g){
-  const M=screen(),R=(val('brush')-0.5)*M.s,out=[],cx=Math.floor(g[0]),cy=Math.floor(g[1]),reach=Math.min(S.N,Math.ceil(val('brush')*4));
-  for(let y=cy-reach;y<=cy+reach;y++)for(let x=cx-reach;x<=cx+reach;x++)if(dist(M,x-cx,y-cy)<=R+0.01)out.push([x,y]);
-  return out;
+  const M=screen(),R=(val('brush')-0.5)*M.s,[cx,cy]=GRID.cellAt(g[0],g[1]),reach=Math.min(S.N,Math.ceil(val('brush')*4));
+  return GRID.near(M,R+0.01,reach,GRID.type(cx,cy)).map(([dx,dy])=>[cx+dx,cy+dy]);
 }
 function paint(g,brushTile){
   const adding=tool==='add',keep=$('one').checked;let pending=brushAt(g),progress=true;
@@ -768,7 +836,7 @@ function paint(g,brushTile){
       const o=owner(x,y);
       if(adding?is(o,brushTile):!is(o,brushTile))continue;
       let to=null;
-      for(const [dx,dy] of D){const q=owner(x+dx,y+dy);if(adding?is(q,brushTile):!is(q,brushTile)){to=q;break;}}
+      for(const [dx,dy] of GRID.steps(x,y)){const q=owner(x+dx,y+dy);if(adding?is(q,brushTile):!is(q,brushTile)){to=q;break;}}
       if(!to){if(adding&&!keep)to=brushTile;else{next.push([x,y]);continue;}}
       assign(x,y,to);progress=true;
     }
@@ -780,12 +848,11 @@ function paint(g,brushTile){
 // Each pixel joins whichever tile holds most of the area around it. The same rule applies
 // to every copy, so the result still tiles.
 function soften(){
-  const m=basis(0),near=[];
-  for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const d=dist(m,x,y);if(d<=2.5)near.push([x,y,Math.exp(-d*d/4)]);}
+  const m=basis(0),near=GRID.types.map(t=>GRID.near(m,2.5,4,t).map(([x,y,d])=>[x,y,Math.exp(-d*d/4)]));
   const before=copy(S),h=S.h.slice(),sp=S.s.slice();
-  for(let k=0;k<S.N*S.N;k++){
-    const x=k%S.N,y=k/S.N|0,votes=new Map(),mine=S.s[k]+':'+S.h[k];
-    for(const [dx,dy,w] of near){const o=owner(x+dx,y+dy),key=o.s+':'+o.t,v=votes.get(key)||{o,w:0};v.w+=w;votes.set(key,v);}
+  for(let k=0;k<G.K;k++){
+    const [x,y]=G.cells[k],votes=new Map(),mine=S.s[k]+':'+S.h[k];
+    for(const [dx,dy,w] of near[GRID.type(x,y)]){const o=owner(x+dx,y+dy),key=o.s+':'+o.t,v=votes.get(key)||{o,w:0};v.w+=w;votes.set(key,v);}
     let best=votes.get(mine),top=best?best.w+1e-9:0;
     for(const v of votes.values())if(v.w>top){best=v;top=v.w;}
     h[k]=best.o.t;sp[k]=best.o.s;
@@ -798,18 +865,18 @@ function soften(){
 }
 
 // ---------- fit to a target shape ----------
-// Grow a tile pixel by pixel, always taking the best-scoring neighbour whose matching set is unused.
-function grow(score,start,species=0,limit=S.N*S.N,used=new Set()){
+// Grow a tile cell by cell, always taking the best-scoring neighbour whose matching set is unused.
+function grow(score,start,species=0,limit=G.K,used=new Set()){
   const heap=[],seen=new Set();let taken=0;
   const put=(x,y)=>{const key=x+','+y;if(seen.has(key))return;seen.add(key);
-    const item=[score(x+0.5,y+0.5),x,y];let i=heap.push(item)-1;
+    const item=[score(...GRID.centre(x,y)),x,y];let i=heap.push(item)-1;
     while(i){const p=(i-1)>>1;if(heap[p][0]>=item[0])break;heap[i]=heap[p];i=p;}heap[i]=item;};
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){let i=0;for(;;){let c=2*i+1;if(c>=heap.length)break;
       if(c+1<heap.length&&heap[c+1][0]>heap[c][0])c++;if(heap[c][0]<=last[0])break;heap[i]=heap[c];i=c;}heap[i]=last;}return top;};
   put(...start);
-  while(heap.length&&taken<limit&&used.size<S.N*S.N){
+  while(heap.length&&taken<limit&&used.size<G.K){
     const [,x,y]=pop(),{k,g}=lookup(x,y);if(used.has(k))continue;
-    used.add(k);taken++;S.h[k]=inv(g);S.s[k]=species;for(const [dx,dy] of D)put(x+dx,y+dy);
+    used.add(k);taken++;S.h[k]=inv(g);S.s[k]=species;for(const [dx,dy] of GRID.steps(x,y))put(x+dx,y+dy);
   }
   return used;
 }
@@ -819,15 +886,17 @@ function growRest(used,other){
   const N=S.N,first=1-other;
   // start beside the first tile
   let start=null;
-  for(const [x,y] of tilePixels(first)){for(const [dx,dy] of D)if(!used.has(lookup(x+dx,y+dy).k)){start=[x+dx,y+dy];break;}if(start)break;}
+  for(const [x,y] of tilePixels(first)){for(const [dx,dy] of GRID.steps(x,y))if(!used.has(lookup(x+dx,y+dy).k)){start=[x+dx,y+dy];break;}if(start)break;}
   if(!start)return;
-  grow((x,y)=>-Math.hypot(x-start[0],y-start[1]),start,other,N*N,used);
+  // distances are measured from the start cell's first corner
+  const c0=GRID.corners(...start)[0];
+  grow((x,y)=>-Math.hypot(x-c0[0],y-c0[1]),start,other,G.K,used);
   // pockets it could not reach join whichever tile they touch
-  for(let pass=0;used.size<N*N&&pass<N;pass++)for(let k=0;k<N*N;k++){
+  for(let pass=0;used.size<G.K&&pass<N;pass++)for(let k=0;k<G.K;k++){
     if(used.has(k))continue;
     search:for(const op of G.ops){
-      const [px,py]=ap(op,k%N+0.5,(k/N|0)+0.5),x=px-0.5,y=py-0.5;
-      for(const [dx,dy] of D){const n=lookup(x+dx,y+dy);if(used.has(n.k)){const o=owner(x+dx,y+dy);used.add(k);assign(x,y,o);break search;}}
+      const [x,y]=GRID.cellAt(...ap(op,...G.centres[k]));
+      for(const [dx,dy] of GRID.steps(x,y)){const n=lookup(x+dx,y+dy);if(used.has(n.k)){const o=owner(x+dx,y+dy);used.add(k);assign(x,y,o);break search;}}
     }
   }
 }
@@ -835,32 +904,32 @@ function growRest(used,other){
 function recentre(){
   for(let s=0;s<S.count;s++){
     const px=tilePixels(s);if(!px.length)continue;
-    const mean=[0,1].map(i=>px.reduce((t,p)=>t+p[i],0)/px.length);
-    const shift=lookup(Math.round(mean[0]),Math.round(mean[1])).g;
+    const cs=px.map(p=>GRID.centre(...p)),mean=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/px.length);
+    const shift=lookup(...GRID.cellAt(mean[0],mean[1])).g;
     if(shift[0]===1&&shift[3]===1)S.h=S.h.map((h,k)=>S.s[k]===s?comp(h,shift):h);
   }
 }
 function roundest(){
   commit(()=>{
     const N=S.N,M=screen();
-    if(S.count===1){const c=[N/2,N/2];grow((x,y)=>-dist(M,x-c[0],y-c[1]),[N/2,N/2]);return;}
-    // two tiles: each pixel set goes to the nearer of two centres, weighted to give the chosen sizes
+    if(S.count===1){const c=[N/2,N/2];grow((x,y)=>-dist(M,x-c[0],y-c[1]),GRID.cellAt(c[0],c[1]));return;}
+    // two tiles: each cell set goes to the nearer of two centres, weighted to give the chosen sizes
     const centres=[[N/4,N/4],[3*N/4,3*N/4]],near=[0,1].map(()=>[]);
-    for(let k=0;k<N*N;k++)for(let s=0;s<2;s++){
+    for(let k=0;k<G.K;k++)for(let s=0;s<2;s++){
       let best=null;
       for(const op of G.ops){
-        const [px,py]=ap(op,k%N+0.5,(k/N|0)+0.5);
+        const [px,py]=ap(op,...G.centres[k]);
         for(let m=-2;m<=2;m++)for(let n=-2;n<=2;n++){
           const x=px+m*G.W,y=py+n*G.H,d=dist(M,x-centres[s][0],y-centres[s][1])**2;
-          if(!best||d<best.d-1e-9)best={d,x:x-0.5,y:y-0.5};
+          if(!best||d<best.d-1e-9)best={d,x,y};
         }
       }
       near[s][k]=best;
     }
     // weight w favours tile A; take the value that gives A its share
-    const gap=near[0].map((a,k)=>a.d-near[1][k].d).sort((a,b)=>a-b),w=gap[Math.min(N*N-1,Math.floor(shareA()*N*N))];
-    for(let k=0;k<N*N;k++){
-      const s=near[0][k].d-near[1][k].d<w?0:1,p=near[s][k],{g}=lookup(p.x,p.y);
+    const gap=near[0].map((a,k)=>a.d-near[1][k].d).sort((a,b)=>a-b),w=gap[Math.min(G.K-1,Math.floor(shareA()*G.K))];
+    for(let k=0;k<G.K;k++){
+      const s=near[0][k].d-near[1][k].d<w?0:1,p=near[s][k],{g}=lookup(...GRID.cellAt(p.x,p.y));
       S.s[k]=s;S.h[k]=inv(g);
     }
     tidy();recentre();
@@ -907,8 +976,8 @@ let family=null; // the last family built, while its shape is untouched
 const untouched=()=>!!family&&S.count===2&&S.sym==='p1'&&S.N===family.N&&S.s.every((v,k)=>v===family.s[k]&&same(S.h[k],family.h[k]));
 function buildPair(name){
   const N=S.N,at=FAMILIES[name].make(N,shareA());
-  for(let k=0;k<N*N;k++){
-    const [s,m,n]=at(k%N+0.5,(k/N|0)+0.5);
+  for(let k=0;k<G.K;k++){
+    const [s,m,n]=at(...G.centres[k]);
     S.s[k]=s;S.h[k]=[1,0,0,1,m*N,n*N];
   }
   tidy();recentre();
@@ -945,8 +1014,8 @@ function fitMask(mask){
   let result=0;
   commit(()=>{
     // try several placements (and corner angles, where allowed) and keep the closest
-    const N=S.N,angles=FREE_ANGLE[S.sym]?[val('angle'),90,75,60,45]:[90];
-    const limit=two?Math.round(N*N*(which?1-shareA():shareA())):N*N;
+    const N=S.N,angles=GRID.freeAngle[S.sym]?[val('angle'),90,75,60,45]:[90];
+    const limit=two?Math.round(G.K*(which?1-shareA():shareA())):G.K;
     let best=null;
     for(const deg of angles){
       $('angle').value=deg;
@@ -958,12 +1027,13 @@ function fitMask(mask){
           if(X<0||Y<0||X>=mw||Y>=mh)return -1e5-Math.hypot(x-c[0],y-c[1]);
           return dIn[Y*mw+X]-dOut[Y*mw+X];
         };
-        // start at the pixel deepest inside the shape
+        // start at the cell deepest inside the shape
         let start=[0,0],top=-1e9;
-        for(let y=Math.floor(c[1]-N/4);y<c[1]+N/4;y++)for(let x=Math.floor(c[0]-N/4);x<c[0]+N/4;x++){const v=score(x+0.5,y+0.5);if(v>top){top=v;start=[x,y];}}
+        for(let y=Math.floor(c[1]-N/4);y<c[1]+N/4;y++)for(let x=Math.floor(c[0]-N/4);x<c[0]+N/4;x++)
+          for(const cell of GRID.inUnit(x,y)){const v=score(...GRID.centre(...cell));if(v>top){top=v;start=cell;}}
         if(two)S.s=S.s.map(()=>1-which);
         const used=grow(score,start,which,limit);
-        const match=[...used].filter(k=>{const [x,y]=ap(inv(S.h[k]),k%N+0.5,(k/N|0)+0.5);return score(x,y)>0;}).length/limit;
+        const match=[...used].filter(k=>{const [x,y]=ap(inv(S.h[k]),...G.centres[k]);return score(x,y)>0;}).length/limit;
         if(!best||match>best.match+1e-9)best={match,deg,h:S.h.slice(),s:S.s.slice(),used};
       }
     }
@@ -1032,7 +1102,7 @@ function replay(){
   step();timer=setInterval(step,Math.max(90,Math.min(500,8000/frames.length)));
 }
 let target=null,moves=0;
-function overlap(){let n=0;for(let s=0;s<S.count;s++)for(const [x,y] of tilePixels(s))if(target.set.has(s+':'+x+','+y))n++;return 100*n/(S.N*S.N);}
+function overlap(){let n=0;for(let s=0;s<S.count;s++)for(const [x,y] of tilePixels(s))if(target.set.has(s+':'+x+','+y))n++;return 100*n/G.K;}
 function newPuzzle(){
   const before=copy(S);{
     fresh(S.N,S.sym,S.count);const start=copy(S);
@@ -1148,7 +1218,7 @@ function openProject(p){
     t={N:p.N,sym:'p1',count:1,s:Array(n).fill(0),h:p.tm.map((m,k)=>[1,0,0,1,m*p.N,p.tn[k]*p.N]),paint:[null,null]};
     p.view={angle:p.angle,rot:p.rot};
   }else{
-    if(!(p.sym in GROUPS)||![1,2].includes(p.count)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
+    if(!(p.sym in GRID.groups)||![1,2].includes(p.count)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
     const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[]));
     t={N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint};
   }
@@ -1171,7 +1241,7 @@ for(const el of document.querySelectorAll('[data-slider]')){
   n.onchange=()=>{if(!Number.isNaN(n.valueAsNumber))r.value=n.valueAsNumber;n.value=r.value;after();};
 }
 function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth')cache=null;redraw();}
-function syncAngle(){const locked=!FREE_ANGLE[$('sym').value];$('angle').disabled=$('angleN').disabled=locked;}
+function syncAngle(){const locked=!GRID.freeAngle[$('sym').value];$('angle').disabled=$('angleN').disabled=locked;}
 for(const page of document.querySelectorAll('.page')){
   const b=document.createElement('button');b.textContent=page.dataset.name;b.setAttribute('role','tab');
   b.onclick=()=>{tab=page.dataset.name;lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);
@@ -1263,7 +1333,7 @@ cv.onpointerdown=e=>{
   if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (View tab) to edit.');return;}
   say('');
   const g=toGrid(...pos(e)),kind=tab==='Draw'?'draw':tool;
-  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush:owner(Math.floor(g[0]),Math.floor(g[1])),M:screen()};
+  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M:screen()};
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   cache=null;redraw();
 };
@@ -1296,12 +1366,12 @@ cv.addEventListener('wheel',e=>{e.preventDefault();setSlider('zoom',val('zoom')*
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{setSlider('rot',0);setSlider('zoom',32);};
 $('reset').onclick=()=>{endPuzzle();{const before=copy(S);fresh(S.N,S.sym,S.count);remember(before);refresh();}};
-$('sym').onchange=()=>{endPuzzle();const v=$('sym').value,before=copy(S);fresh(S.N,v,S.count);if(!FREE_ANGLE[v])setSlider('angle',90);syncAngle();remember(before);refresh();};
+$('sym').onchange=()=>{endPuzzle();const v=$('sym').value,before=copy(S);fresh(S.N,v,S.count);if(!GRID.freeAngle[v])setSlider('angle',90);syncAngle();remember(before);refresh();};
 $('detail').onchange=()=>{endPuzzle();const before=copy(S);{
   const old=copy(S),N=+$('detail').value,r=N/old.N;
-  fresh(N,old.sym,old.count);const next=copy(S);
-  for(let k=0;k<N*N;k++){
-    load(old);const o=owner(Math.floor((k%N+0.5)/r),Math.floor(((k/N|0)+0.5)/r));
+  fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres;
+  for(let k=0;k<centres.length;k++){
+    load(old);const o=ownerAt(centres[k][0]/r,centres[k][1]/r);
     next.s[k]=o.s;next.h[k]=[o.t[0],o.t[1],o.t[2],o.t[3],o.t[4]*r,o.t[5]*r];
   }
   next.paint=old.paint.slice();
@@ -1344,8 +1414,8 @@ const pickOne=a=>a[Math.random()*a.length|0];
 $('surprise').onclick=()=>{
   stopReplay();endPuzzle();
   const before=copy(S);{
-    const sym=pickOne(Object.keys(GROUPS));$('sym').value=sym;fresh(+$('detail').value,sym,before.count);
-    if(!FREE_ANGLE[sym])setSlider('angle',90);else setSlider('angle',pickOne([60,75,90]));syncAngle();
+    const sym=pickOne(Object.keys(GRID.groups));$('sym').value=sym;fresh(+$('detail').value,sym,before.count);
+    if(!GRID.freeAngle[sym])setSlider('angle',90);else setSlider('angle',pickOne([60,75,90]));syncAngle();
     for(let i=0;i<4;i++){const was=copy(S);if(!mutate(5))load(was);}
   }
   remember(before);

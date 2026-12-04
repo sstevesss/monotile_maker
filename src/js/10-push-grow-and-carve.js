@@ -32,10 +32,10 @@ function push(from,to,start,R,M){
   for(let i=0;i<n;i++)steps.push(field([from[0]+dx*i/n,from[1]+dy*i/n],[dx/n,dy/n],R,M));
   // where each point came from: undo the short pushes, last one first
   const f=(px,py)=>{let x=px,y=py;for(let i=n-1;i>=0;i--){const [u,v]=steps[i](x,y);x-=u;y-=v;}return [px-x,py-y];};
-  const h=new Array(S.N*S.N),s=new Array(S.N*S.N);
+  const h=new Array(G.K),s=new Array(G.K);
   const now=S;S=start;
-  for(let k=0;k<S.N*S.N;k++){
-    const x=k%S.N+0.5,y=(k/S.N|0)+0.5,[u,v]=f(x,y),o=owner(Math.floor(x-u),Math.floor(y-v));
+  for(let k=0;k<G.K;k++){
+    const [x,y]=G.centres[k],[u,v]=f(x,y),o=ownerAt(x-u,y-v);
     h[k]=o.t;s[k]=o.s;
   }
   S=now;S.h=h;S.s=s;
@@ -43,9 +43,8 @@ function push(from,to,start,R,M){
   return f;
 }
 function brushAt(g){
-  const M=screen(),R=(val('brush')-0.5)*M.s,out=[],cx=Math.floor(g[0]),cy=Math.floor(g[1]),reach=Math.min(S.N,Math.ceil(val('brush')*4));
-  for(let y=cy-reach;y<=cy+reach;y++)for(let x=cx-reach;x<=cx+reach;x++)if(dist(M,x-cx,y-cy)<=R+0.01)out.push([x,y]);
-  return out;
+  const M=screen(),R=(val('brush')-0.5)*M.s,[cx,cy]=GRID.cellAt(g[0],g[1]),reach=Math.min(S.N,Math.ceil(val('brush')*4));
+  return GRID.near(M,R+0.01,reach,GRID.type(cx,cy)).map(([dx,dy])=>[cx+dx,cy+dy]);
 }
 function paint(g,brushTile){
   const adding=tool==='add',keep=$('one').checked;let pending=brushAt(g),progress=true;
@@ -55,7 +54,7 @@ function paint(g,brushTile){
       const o=owner(x,y);
       if(adding?is(o,brushTile):!is(o,brushTile))continue;
       let to=null;
-      for(const [dx,dy] of D){const q=owner(x+dx,y+dy);if(adding?is(q,brushTile):!is(q,brushTile)){to=q;break;}}
+      for(const [dx,dy] of GRID.steps(x,y)){const q=owner(x+dx,y+dy);if(adding?is(q,brushTile):!is(q,brushTile)){to=q;break;}}
       if(!to){if(adding&&!keep)to=brushTile;else{next.push([x,y]);continue;}}
       assign(x,y,to);progress=true;
     }

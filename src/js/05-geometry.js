@@ -1,11 +1,8 @@
 // ---------- geometry ----------
 const val=id=>+$(id).value;
-const angle=()=>(FREE_ANGLE[S.sym]?val('angle'):90)*Math.PI/180;
-// linear map from pixel units to a space where one pixel edge has length 1
-function basis(rotDeg){
-  const th=angle(),r=rotDeg*Math.PI/180+Math.PI/4;
-  return {a:Math.cos(r-th/2),b:Math.sin(r-th/2),c:Math.cos(r+th/2),d:Math.sin(r+th/2)};
-}
+const angle=()=>(GRID.freeAngle[S.sym]?val('angle'):90)*Math.PI/180;
+// linear map from lattice units to a space where one cell edge has length 1
+const basis=rotDeg=>GRID.basis(angle(),rotDeg);
 function screen(){
   const M=basis(val('rot')),s=Math.min(cv.clientWidth,cv.clientHeight)*val('zoom')/100/S.N;
   const a=M.a*s,b=M.b*s,c=M.c*s,d=M.d*s,mid=S.N/2;

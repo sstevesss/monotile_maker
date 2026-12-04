@@ -4,15 +4,10 @@
 function outline(s,smooth){
   const next=new Map(),me={s,t:I},mine=(x,y)=>is(owner(x,y),me);
   const add=(a,b)=>{const k=a+'';if(!next.has(k))next.set(k,[]);next.get(k).push(b);};
-  for(const [x,y] of tilePixels(s)){
-    if(!mine(x,y-1))add([x,y],[x+1,y]);
-    if(!mine(x+1,y))add([x+1,y],[x+1,y+1]);
-    if(!mine(x,y+1))add([x+1,y+1],[x,y+1]);
-    if(!mine(x-1,y))add([x,y+1],[x,y]);
-  }
+  for(const [x,y] of tilePixels(s))GRID.boundary(x,y,mine,add);
   const junction=([x,y])=>{
-    const q=[[x-1,y-1],[x,y-1],[x,y],[x-1,y]].map(p=>{const o=owner(...p);return o.s+':'+o.t;});
-    let cuts=0;for(let i=0;i<4;i++)if(q[i]!==q[(i+1)%4])cuts++;
+    const q=GRID.around(x,y).map(p=>{const o=owner(...p);return o.s+':'+o.t;});
+    let cuts=0;for(let i=0;i<q.length;i++)if(q[i]!==q[(i+1)%q.length])cuts++;
     return cuts>2;
   };
   const loops=[];

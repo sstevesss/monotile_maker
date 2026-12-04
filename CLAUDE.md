@@ -25,19 +25,39 @@ with GitHub Pages from `main`.
 - `tests/golden_push.json` fingerprints 60 push results. Re-record (`check.py --record`) only after a
   deliberate change to pushing, never to make a failure go away during a refactor. If it fails on a fresh,
   unchanged checkout, the computer differs from the one that recorded it: record once before starting.
-- The checks do not cover painting, picker, smoothing, puzzle/breed/replay, touch screens or how 3D files
-  behave in a slicer. Add a check before refactoring an area that has none.
+- `tests/golden_more.json` fingerprints 149 results of smoothing, grow/carve brush, roundest, fit to a
+  drawn shape, outlines (smoothed, straight edges), tile colours, changing detail, two-tile families and
+  painted art after a push and a smoothing step. Same rule: re-record (`check.py --record-more`) only after a
+  deliberate change to one of those.
+- A grid check confirms the grid's pieces agree (see "The grid" below). A new grid must pass it too.
+- `bench.py` swings by about 10% between runs. To judge a refactor, time the old and new `index.html`
+  side by side in one browser, alternating, and compare medians (an old-vs-old run shows the noise).
+- The checks do not cover painting tools themselves (pencil, fill, stamps), the picker, puzzle/breed/replay,
+  touch screens or how 3D files behave in a slicer. Add a check before refactoring an area that has none.
 
 ## How the code is laid out
 Sections are marked `// ---------- name ----------`; each starts its own file in `src/js/` (`00-basics.js`
-holds `$`, `cv`, `ctx`, `mod`). The aperiodic module (`26-aperiodic-mode.js`) is one closure and stays one file.
+holds `$`, `cv`, `ctx`, `mod`). The aperiodic module (`27-aperiodic-mode.js`) is one closure and stays one file.
 
 **One tile / Two tiles editor** (canvas `#c`)
-- A tile is N x N base pixels (16, 32 or 64). Base pixel k stores its species `S.s[k]` and an integer affine
-  copy `S.h[k]`, so gaps and overlaps are impossible by construction. Keep that property.
-- `GROUPS` holds the symmetry groups p1, p2, p4, pg, pgg. The grid is square; a shear angle makes rhombuses.
-  Square-grid assumptions are everywhere: neighbours (`D`), `tidy`, `outline`, `field`/`push`, `soften`,
-  `roundest`, fit to shape, paint layers, exports, saved files.
+- A tile is made of base cells (N x N square pixels today, N = 16, 32 or 64). Base cell k stores its species
+  `S.s[k]` and an integer affine copy `S.h[k]`, so gaps and overlaps are impossible by construction. Keep that.
+  `setup()` fills `G.cells`, `G.centres`, `G.K` (cell count) and the `lookup` table for the chosen group.
+- `GROUPS` holds the symmetry groups p1, p2, p4, pg, pgg, acting on lattice coordinates; a shear angle
+  makes rhombuses.
+
+**The grid** (`src/js/02-grid.js`; `GRID` is the current grid, `SQUARE` the only one so far)
+Everything that depends on cell shape goes through `GRID`. A cell is a pair of whole numbers; the grid says
+where its centre and corners are in lattice coordinates, and symmetry maps move centres onto centres.
+A new grid (triangles next) must provide: `groups`, `freeAngle`, `base(N)`, `centre`, `cellAt`, `key`, `id`,
+`ownerAt`, `inUnit`, `slots`, `wrap`, `lookupFor`, `steps`, `types`/`type`, `near`, `boundary`, `around`,
+`corners`, `vertexSteps`, `clamp`, `raster` and `basis`. Each has a comment in the file. Still square-only:
+saved project files (`16-project-files.js` checks N x N), the sizes offered in "Detail", `1.5*S.N` as the
+paint layer's margin, and the two-tile families (written in square lattice terms). Cell corners must be
+whole-number lattice points. The STL export rasterises the outline, so it is expected to work for any grid,
+but that is untested.
+- Speed: hot loops ask the grid once (`lookupFor` builds a specialised `lookup` per setup) and avoid spread
+  calls and throwaway arrays per cell or per layer pixel.
 - Paint: one `Uint8Array` of 768 x 768 palette indices per species, copy-on-write, `a.stamp` marks changes.
   `morphPaint` and `pushPaint` move art with the shape. Only a few layer canvases are cached.
 - `push` composes many small warps that respect the symmetry group.
@@ -74,8 +94,8 @@ Commit after each step; stop and report after steps 1 and 2.
 
 1. DONE: Split the source into small files with a tiny build script that still produces the single
    `index.html`. No behaviour change (the first build was byte-identical). Rollback tag: `before-hex`.
-2. Put the square grid behind a grid interface (cell indexing, neighbours, symmetry operations, cell
-   geometry, outline tracing, sampling for warps). No behaviour change: push fingerprints must still match.
+2. DONE: Put the square grid behind a grid interface (cell indexing, neighbours, symmetry operations, cell
+   geometry, outline tracing, sampling for warps). All 60 push and 149 other fingerprints still match.
 3. Add the triangle/hex grid with one tile, 3-fold rotation and push. Let the owner try it before going on.
 4. Then painting, smoothing, 6-fold and mirror groups, two tiles, exports.
 
