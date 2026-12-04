@@ -84,6 +84,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 3 | New desktop layout from the approved mockup | L | Done, pushed |
 | 4 | Phone layout, finger taps for undo/redo, pen | M | Done, pushed |
 | 4b | Calmer layout: gentle refinements (`mockups/calmer.html`) | S-M | Done, pushed |
+| 4c | Sculpt (Push/Grow/Carve in one tool) and a Pattern button (`mockups/sculpt.html`) | S-M | Mockup made; awaiting the owner's choice |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | |
 | 6 | Edge partners and turning points light up on hover | S-M | |
 | 7 | My designs gallery, share by link, install/offline, one export window | 3M | |
@@ -241,3 +242,10 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - Timings: script time per frame unchanged (old and new side by side); whole frames stay at 60 a second
   with fading on or off (headless browser, so a real phone may differ). Fingerprints unchanged.
 - Not tested on a real phone or pen.
+
+### Phase 4c (2026-12-05, mockup only)
+- The owner noticed "How copies repeat" appearing under Push, Grow and Carve alike. Proposal in
+  `mockups/sculpt.html`: one Sculpt tool with a Push / Grow / Carve switch, brush, strength, one piece and
+  Smooth step; a new Pattern button for how copies repeat, Detail, colours, roundest, the two-tile settings
+  and (under More settings) corner angle and the display options. Phone toolbar: Sculpt, Paint, Pattern, More.
+- Open questions: the name (Pattern or Repeat), and whether a second tap on Sculpt should cycle the three.
