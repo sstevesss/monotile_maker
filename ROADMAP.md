@@ -92,7 +92,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
-| 9 | More tiling types | L each | |
+| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done |
 | 10 | Hexagon + triangle pairs | L | |
 | 11 | Print-ready kits | L-XL | |
 | 12 | Photo or texture inside a tile | M | |
@@ -412,3 +412,28 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
   curve) lets go of it; a click on a point of another copy picks that point straight away; Escape lets go too. With
   nothing picked, the outline follows the mouse as before. While a point is picked, the "+" for adding a point shows
   on the picked copy only.
+
+### Phase 9 plan (more tiling types, agreed 2026-12-05)
+Goal: all 17 kinds of repeat. Sculptable: pm, cm, pmg, cmm, p4g. Fixed shapes, mainly for painting: pmm, p4m, p3m1, p6m.
+Plus a small M on mirror edges, grouped picture cards with plain names, and plain words on tiles whose shape can't change.
+- What was checked: mirrors must run along cell edges and turning points sit on cell corners, or a cell would be mapped
+  onto itself. pm, cm, pmg, cmm, p4g and pmm all fit the square grid with the N x N square as the starting tile
+  (repeats 2N x N up to 4N x 4N, 2 to 16 maps). p3m1 fits the triangle grid after all: its smallest repeat is turned
+  30 degrees, but a repeat three times bigger (3s x 3s, with two extra "staggered" slides) is a plain W x H. p4m and
+  p6m really need mirrors through the middles of cells (square diagonals, triangle middle lines).
+- Decisions (owner): p4m and p6m use mirrored painting inside a fixed tile (the pmm square / p3m1 triangle; whatever is
+  painted lands mirrored inside it); no Two tiles for those two. pg and pgg are renamed (they flip and slide, they don't
+  mirror): "Flip and slide rows" and "Flip-slides + half turns". A Stretch slider for the rectangle kinds comes last.
+- Extra freedom kept: fixed shapes become sculptable in Two tiles (the line between A and B moves); cm and cmm tiles
+  can slide along their mirrors; the rectangle kinds can stretch.
+- Batches, each committed and tried before the next: 9a mockup (`mockups/mirrors.html`), S; 9b M markers on p31m, the
+  renames, card groups, S-M; 9c pm, cm, pmg, M; 9d cmm, p4g and a colour plan for big groups, M; 9e pmm, p3m1 and the
+  fixed-shape messages, M; 9f p4m, p6m (mirrored painting), M; 9g Stretch, S-M.
+
+### Phase 9a (2026-12-05)
+- `mockups/mirrors.html`, pictures only (the app is unchanged): the M badge on light, dark and painted tiles with close
+  ups; when it shows (Sculpt tool on the copy under the pointer, One tile view, never while painting, dragging, zoomed
+  right out or on very short edges, never in exports); the 17 cards in three groups (Slide and turn, With mirrors,
+  Kaleidoscopes folded away) with names and tooltips; and the Sculpt page on a fixed tile.
+- Change from the plan: cmm is called "Split mirror boxes". Two old cards are redrawn (Flip-slides + half turns, and
+  Third turns + mirrors as a pinwheel in a mirror triangle).

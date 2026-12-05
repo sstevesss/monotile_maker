@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monotile Sculptor: mirror markers and 17 kinds of repeat (mockup)</title>
+<style>
+/* Pictures for phase 9 (mirror markers, card groups, fixed tiles). Nothing here works; the app itself is unchanged.
+   The patterns are drawn by the little script at the bottom, not by the app. */
+body{margin:0;background:#e9e6e0;color:#22252b;font:15px/1.45 system-ui,sans-serif}
+.doc{max-width:1260px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:38px 0 6px}
+.lead{max-width:780px;opacity:.8;margin:0 0 6px}
+.row{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;margin-top:14px}
+.shot{display:flex;flex-direction:column;gap:6px}
+.cap{font-size:13px;opacity:.75;margin:0;max-width:420px}
+ul.notes{max-width:880px;padding-left:22px;margin:12px 0 0}ul.notes li{margin:4px 0}
+canvas.scene{border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);display:block}
+.light{--ui:rgba(255,255,255,.96);--ink:#22252b;--soft:#6b6f78;--line:#e2ded6;--on:#2e5eaa;--chip:#f1eee8;--bgc:#f4f2ee;--shadow:0 2px 10px rgba(0,0,0,.10)}
+.dark{--ui:rgba(34,37,43,.96);--ink:#eceae4;--soft:#9aa0aa;--line:#3a3e47;--on:#5b8fe0;--chip:#2c3038;--bgc:#17191d;--shadow:0 2px 12px rgba(0,0,0,.45)}
+.panel{width:300px;background:var(--ui);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:14px;box-sizing:border-box;display:flex;flex-direction:column;gap:9px;font:13px system-ui,sans-serif}
+.panel h4{margin:0;font-size:15px}
+.panel h5{margin:6px 0 -4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);display:flex;justify-content:space-between;align-items:baseline}
+.panel h5 small{font-size:10.5px;text-transform:none;letter-spacing:0;font-weight:400}
+.hint{color:var(--soft);font-size:12.5px;line-height:1.35;margin:0}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.card{border:1px solid var(--line);border-radius:9px;padding:3px 2px 4px;text-align:center;font-size:9.5px;line-height:1.15;background:var(--chip);display:flex;flex-direction:column;align-items:center;gap:1px}
+.card.on{border:2px solid var(--on);padding:2px 1px 3px}
+.card svg{width:100%;aspect-ratio:1;display:block;color:var(--ink)}
+.fold{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;background:var(--chip);font-size:12.5px}
+.fold b{font-weight:600}
+.seg{display:flex;background:var(--chip);border-radius:9px;padding:2px;gap:2px}
+.seg span{flex:1;text-align:center;padding:6px 4px;border-radius:7px;white-space:nowrap;opacity:.45}
+.note{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;background:var(--chip)}
+.badge{flex:none;width:18px;height:18px;border-radius:5px;background:rgba(21,22,28,.86);color:#fff;font:700 11px/18px system-ui;text-align:center;box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
+.btns{display:flex;gap:6px}.btns span{flex:1;text-align:center;border:1px solid var(--line);border-radius:9px;padding:7px 4px;background:var(--ui)}
+.btns span.main{background:var(--on);color:#fff;border-color:var(--on)}
+table.names{border-collapse:collapse;margin-top:12px;font-size:14px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+table.names td,table.names th{padding:6px 12px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+table.names th{background:#f4f2ee;font-size:12.5px}
+table.names td:first-child{font-family:ui-monospace,monospace;font-size:12.5px;opacity:.7}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="m" viewBox="-10 -10 20 20" overflow="visible"><path d="M-6,-8 h10 l-4,5 h5 l-9,11 l2,-8 h-4z" fill="currentColor" stroke="none"/></symbol>
+</defs></svg>
+<div class="doc">
+<h1>Mirror markers and 17 kinds of repeat</h1>
+<p class="lead">Phase 9 mockup, for approval before the app changes. Pictures only. It shows the small M on mirror edges,
+when it appears, the picture cards in three groups (with the new names), and what the Sculpt page says on a tile whose
+shape can't change.</p>
+
+<h2>1. The M marker</h2>
+<p class="lead">A small white M on a dark rounded badge with a thin light ring, at the middle of each mirror edge. The
+ring keeps it readable on light tiles, the dark badge on pale paint, and the ring again on the dark background.
+It sits on the edge itself, so it is clear which edge it belongs to. Glide edges (Flip and slide rows) get nothing.</p>
+<div class="row">
+  <div class="shot"><canvas class="scene" id="s1" width="420" height="300"></canvas>
+    <p class="cap"><b>Third turns + mirrors</b> (p31m, already in the app), light. Pointing at a copy with a Sculpt tool:
+    its one mirror edge gets an M. The two wavy edges are turned copies of each other, so no M.</p></div>
+  <div class="shot"><canvas class="scene" id="s2" width="420" height="300"></canvas>
+    <p class="cap"><b>Mirror strips</b> (pm, new), dark. Left and right edges are mirrors and stay straight; top and
+    bottom are free.</p></div>
+  <div class="shot"><canvas class="scene" id="s3" width="420" height="300"></canvas>
+    <p class="cap"><b>Split mirror boxes</b> (cmm, new), painted. Three mirror edges; the S-shaped edge is free, and its
+    ends can slide up and down the mirrors.</p></div>
+  <div class="shot"><canvas class="scene" id="s4" width="420" height="300"></canvas>
+    <p class="cap"><b>Mirror boxes</b> (pmm, a kaleidoscope), dark and painted. Every edge is a mirror, so all four get
+    an M: that is the whole reason the shape can't change.</p></div>
+</div>
+<div class="row">
+  <div class="shot"><canvas class="scene" id="z1" width="300" height="150"></canvas>
+    <p class="cap">Close up (three times bigger) on a light tile, dark paint and a dark background.</p></div>
+  <div class="shot"><canvas class="scene" id="z2" width="300" height="150"></canvas>
+    <p class="cap">Close up over pale, busy paint.</p></div>
+</div>
+
+<h2>2. When the M shows</h2>
+<p class="lead">My suggestion: with guides on, while a Sculpt tool (Push, Grow, Carve or Curves) is chosen, on the copy
+under the pointer, the same copy the matching-edge highlights already use. In One tile view, on the one tile all the
+time. Never while painting or in the middle of a drag, never in exports, and G or the eye hides it with the other guides.
+On the kaleidoscopes it also shows with the Paint tool, on the copy under the pointer, because it explains why the
+shape is fixed.</p>
+<div class="row">
+  <div class="shot"><canvas class="scene" id="w1" width="270" height="200"></canvas>
+    <p class="cap">Sculpt tool, pointing: M on that copy only.</p></div>
+  <div class="shot"><canvas class="scene" id="w2" width="270" height="200"></canvas>
+    <p class="cap">One tile view: M on the tile, no pointing needed.</p></div>
+  <div class="shot"><canvas class="scene" id="w3" width="270" height="200"></canvas>
+    <p class="cap">Painting or dragging: none, so nothing sits on your art.</p></div>
+  <div class="shot"><canvas class="scene" id="w4" width="270" height="200"></canvas>
+    <p class="cap">Zoomed out (tile under about 60 pixels): none. Badges would cover the tiles.</p></div>
+  <div class="shot"><canvas class="scene" id="w5" width="270" height="200"></canvas>
+    <p class="cap">Very short mirror edge (left, under about 3 badges long): skipped; the long ones keep theirs.</p></div>
+</div>
+<ul class="notes">
+  <li>A mirror edge that is broken into pieces by corners of other tiles, but runs along one straight mirror line, gets one
+    M, not one per piece.</li>
+  <li>The badge stays the same size at every zoom (like the turning-point numbers), so it never grows over the tile.</li>
+  <li>Other options I considered: always on every copy (too busy on a full pattern) or only in Curves (then Push users never
+    learn why an edge won't move). I'd go with the suggestion above.</li>
+</ul>
+
+<h2>3. Picture cards in three groups</h2>
+<p class="lead">17 cards in three groups on the Pattern page. Real mirrors are drawn as dashed lines in the pictures, the
+way the app already draws them on tiles. The kaleidoscopes are folded away until opened (it opens by itself when the
+current tile is one of them). On the left, light with the kaleidoscopes folded; on the right, dark with them open.</p>
+<div class="row">
+  <div class="panel light" id="pat1"></div>
+  <div class="panel dark" id="pat2"></div>
+</div>
+<table class="names">
+  <tr><th>Group</th><th>Name on the card</th><th>Tooltip</th></tr>
+  <tbody id="names"></tbody>
+</table>
+<ul class="notes">
+  <li>Renamed (your decision): <i>Mirrored rows</i> becomes <b>Flip and slide rows</b>, <i>Mirrors + half turns</i> becomes
+    <b>Flip-slides + half turns</b>, so "mirror" always means an edge that stays straight and gets an M.</li>
+  <li>Changed from the plan: cmm is called <b>Split mirror boxes</b> (the plan said "Mirror boxes + half turns"): each mirror
+    box is split in two by one S-shaped edge, which is easier to picture.</li>
+  <li>Two old cards are redrawn so the groups read clearly: <b>Flip-slides + half turns</b> (its picture looked like
+    real mirrors) and <b>Third turns + mirrors</b> (now a pinwheel inside a mirror triangle, like Mirror pinwheel).</li>
+</ul>
+
+<h2>4. A tile whose shape can't change</h2>
+<p class="lead">On a kaleidoscope in One tile mode, the Sculpt page (and the Curves, Fit and Reset to roundest
+controls) shows one plain line instead of tools that would do nothing, with a way forward.</p>
+<div class="row">
+  <div class="panel light">
+    <h4>Sculpt</h4>
+    <div class="seg"><span>Push</span><span>Grow</span><span>Carve</span><span>Curves</span></div>
+    <div class="note"><span class="badge">M</span><span>Every edge of this tile is a mirror, so its shape can't change.
+      Paint it, or switch to Two tiles to split it into two shapes you can sculpt.</span></div>
+    <div class="btns"><span class="main">Paint it</span><span>Two tiles</span></div>
+    <p class="hint">Mirror boxes and Triangle kaleidoscope.</p>
+  </div>
+  <div class="panel dark">
+    <h4>Sculpt</h4>
+    <div class="seg"><span>Push</span><span>Grow</span><span>Carve</span><span>Curves</span></div>
+    <div class="note"><span class="badge">M</span><span>Every edge of this tile is a mirror, so its shape can't change.
+      Paint it: what you paint is mirrored like a kaleidoscope.</span></div>
+    <div class="btns"><span class="main">Paint it</span></div>
+    <p class="hint">Square and Six-way kaleidoscope (no Two tiles for these two).</p>
+  </div>
+</div>
+</div>
+
+<script>
+// ---------- tiny pattern drawer (mockup only) ----------
+const COL=['#e9a23b','#4f8fc0','#7fb069','#c86b85'];
+const shade=(h,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-f)).toString(16).padStart(2,'0')).join('');
+const comp=(g,h)=>[g[0]*h[0]+g[2]*h[1],g[1]*h[0]+g[3]*h[1],g[0]*h[2]+g[2]*h[3],g[1]*h[2]+g[3]*h[3],g[0]*h[4]+g[2]*h[5]+g[4],g[1]*h[4]+g[3]*h[5]+g[5]];
+const ap=(g,p)=>[g[0]*p[0]+g[2]*p[1]+g[4],g[1]*p[0]+g[3]*p[1]+g[5]];
+const inv=g=>{const d=g[0]*g[3]-g[1]*g[2],a=g[3]/d,b=-g[1]/d,c=-g[2]/d,e=g[0]/d;return [a,b,c,e,-(a*g[4]+c*g[5]),-(b*g[4]+e*g[5])];};
+const T=(x,y)=>[1,0,0,1,x,y];
+function inside(poly,p){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];
+  if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+const curve=(f,a,b,n=40)=>{const o=[];for(let i=0;i<=n;i++)o.push(f(a+(b-a)*i/n));return o;};
+
+// Mirror strips (pm): tile in [0,1] x [0,1], wavy top and bottom (slid copies of each other)
+function pm(){
+  const g=x=>0.16*Math.sin(2*Math.PI*x)+0.08*Math.sin(4*Math.PI*x+1)-0.08*Math.sin(1);
+  const poly=[...curve(x=>[x,g(x)],0,1),...curve(x=>[x,1+g(x)],1,0)];
+  const copies=[];for(let m=-6;m<=6;m++)for(let n=-6;n<=6;n++){
+    copies.push({T:T(2*m,n),c:COL[2*((m+n)&1)]});copies.push({T:[-1,0,0,1,2*m,n],c:COL[1+2*((m+n)&1)]});}
+  return {poly,mirrors:[[[0,0],[0,1]],[[1,0],[1,1]]],copies};
+}
+// Split mirror boxes (cmm): mirror box [0,1] x [0,2], tile = its lower part under an S edge through (0.5,1)
+function cmm(k=0.3){
+  const y=x=>1+0.2*Math.sin(2*Math.PI*x)+k*(0.5-x);
+  const poly=[[0,0],[1,0],...curve(x=>[x,y(x)],1,0)];
+  const copies=[];for(let i=-6;i<=12;i++)for(let j=-4;j<=4;j++){
+    const B=comp(i&1?[-1,0,0,1,i+1,0]:T(i,0),j&1?[1,0,0,-1,0,2*j+2]:T(0,2*j)),p=(i+j)&1;
+    copies.push({T:B,c:COL[p?2:0]});copies.push({T:comp(B,[-1,0,0,-1,1,2]),c:COL[p?3:1]});}
+  return {poly,mirrors:[[[0,y(0)],[0,0]],[[0,0],[1,0]],[[1,0],[1,y(1)]]],copies};
+}
+// Mirror boxes (pmm): the square, reflected both ways
+function pmm(){
+  const poly=[[0,0],[1,0],[1,1],[0,1]],copies=[];
+  for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++)copies.push({T:comp(i&1?[-1,0,0,1,i+1,0]:T(i,0),j&1?[1,0,0,-1,0,j+1]:T(0,j)),c:COL[(i&1)+2*(j&1)]});
+  return {poly,mirrors:[[[0,0],[1,0]],[[1,0],[1,1]],[[1,1],[0,1]],[[0,1],[0,0]]],copies};
+}
+// Third turns + mirrors (p31m): mirror triangle A B C cut into three by a wavy line from its middle O
+function p31m(){
+  const h=Math.sqrt(3)/2,A=[0,0],B=[1,0],O=[0.5,h/3],rot=(p,k)=>{const a=k*2*Math.PI/3,c=Math.cos(a),s=Math.sin(a),x=p[0]-O[0],y=p[1]-O[1];return [O[0]+c*x-s*y,O[1]+s*x+c*y];};
+  const cv=curve(t=>{const x=O[0]+(A[0]-O[0])*t,y=O[1]+(A[1]-O[1])*t,d=0.11*Math.sin(2*Math.PI*t);return [x+d*0.5,y-d*0.85];},0,1,30);
+  // piece: A to B (mirror), B back to O (turned copy of the wavy line), O to A
+  const poly=[A,B,...cv.map(p=>rot(p,1)).reverse().slice(1),...cv.slice(1,-1)];
+  const R=k=>{const a=k*2*Math.PI/3,c=Math.cos(a),s=Math.sin(a);return comp(comp(T(O[0],O[1]),[c,s,-s,c,0,0]),T(-O[0],-O[1]));};
+  const flipBC=(()=>{// mirror in the line B C, turning the up triangle into the down one beside it
+    const d=[-0.5,h],l=Math.hypot(...d),u=[d[0]/l,d[1]/l],m=[2*u[0]*u[0]-1,2*u[0]*u[1],2*u[0]*u[1],2*u[1]*u[1]-1];
+    return comp(comp(T(1,0),[m[0],m[1],m[2],m[3],0,0]),T(-1,0));})();
+  const copies=[],up=[0,1,2],dn=[3,'d1','d2'],cc=v=>typeof v==='string'?shade(COL[+v[1]],0.3):COL[v];
+  for(let i=-8;i<=8;i++)for(let j=-6;j<=6;j++){const P=T(i+j*0.5,j*h);
+    for(let k=0;k<3;k++){copies.push({T:comp(P,R(k)),c:cc(up[k])});copies.push({T:comp(P,comp(flipBC,R(k))),c:cc(dn[k])});}}
+  return {poly,mirrors:[[A,B]],copies};
+}
+// paint: a few strokes in the tile's own coordinates (clipped to the tile)
+function art(c,kind){
+  c.lineCap='round';
+  if(kind==='busy'){
+    c.fillStyle='#fff3c4';c.fillRect(-1,-1,3,4);
+    for(let i=0;i<9;i++){c.strokeStyle=['#ffd1dc','#c1e1f5','#fff1b8','#d4f0c4'][i%4];c.lineWidth=0.09;c.beginPath();c.moveTo(-0.2,i*0.22);c.bezierCurveTo(0.3,i*0.22-0.25,0.6,i*0.22+0.3,1.2,i*0.22);c.stroke();}
+    c.fillStyle='#ffffff';for(const [x,y,r] of [[0.3,0.3,0.12],[0.75,0.6,0.09],[0.2,0.8,0.08]]){c.beginPath();c.arc(x,y,r,0,7);c.fill();}
+    return;
+  }
+  c.strokeStyle='#1d1d24';c.lineWidth=0.07;c.beginPath();c.moveTo(-0.1,0.25);c.bezierCurveTo(0.3,-0.1,0.5,0.7,1.1,0.35);c.stroke();
+  c.fillStyle='#ffffff';c.beginPath();c.arc(0.62,0.62,0.18,0,7);c.fill();
+  c.fillStyle='#e4572e';c.beginPath();c.arc(0.62,0.62,0.08,0,7);c.fill();
+  c.strokeStyle='#fff1b8';c.lineWidth=0.05;c.beginPath();c.moveTo(0.05,0.9);c.lineTo(0.95,0.1);c.stroke();
+  c.fillStyle='#2b2b2b';c.beginPath();c.arc(0.25,0.55,0.07,0,7);c.fill();
+}
+// the badge: constant size on screen, drawn last
+function badge(c,x,y,z=1){
+  const s=16*z,r=4*z;c.save();c.translate(x,y);
+  c.beginPath();c.roundRect(-s/2,-s/2,s,s,r);c.fillStyle='rgba(21,22,28,.86)';c.fill();
+  c.lineWidth=1.5*z;c.strokeStyle='rgba(255,255,255,.92)';c.stroke();
+  c.fillStyle='#fff';c.font=`700 ${10.5*z}px system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('M',0,0.5*z);
+  c.restore();
+}
+function cursor(c,x,y){c.save();c.translate(x,y);c.beginPath();c.moveTo(0,0);c.lineTo(0,17);c.lineTo(4.5,13);c.lineTo(8,20);c.lineTo(10.5,19);c.lineTo(7,12);c.lineTo(12.5,12);c.closePath();
+  c.fillStyle='#fff';c.fill();c.lineWidth=1.3;c.strokeStyle='#111';c.stroke();c.restore();}
+// draw one scene. view: world to screen [scale, x, y, turn]; at: pointer on screen; badges: 'pointer' | 'one' | 'none'
+function scene(id,pat,o){
+  const cv=document.getElementById(id),dpr=devicePixelRatio||1,W=cv.width,H=cv.height;
+  cv.style.width=W+'px';cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr;
+  const c=cv.getContext('2d');c.scale(dpr,dpr);
+  c.fillStyle=o.dark?'#17191d':'#f4f2ee';c.fillRect(0,0,W,H);
+  const [sc,ox,oy]=o.view,V=[sc,0,0,-sc,ox,oy],z=o.zoom||1;
+  const path=g=>{c.beginPath();pat.poly.forEach((p,i)=>{const q=ap(g,p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);});c.closePath();};
+  let hit=null;
+  const list=o.badges==='one'?[pat.copies.find(k=>k.T[0]===1&&k.T[3]===1&&k.T[4]===0&&k.T[5]===0)||pat.copies[0]]:pat.copies;
+  for(const k of list){
+    const G=comp(V,k.T);path(G);c.fillStyle=k.c;c.fill();
+    if(o.paint){c.save();path(G);c.clip();c.setTransform(dpr*G[0],dpr*G[1],dpr*G[2],dpr*G[3],dpr*G[4],dpr*G[5]);art(c,o.paint);c.restore();}
+    path(G);c.lineWidth=1.2*z;c.strokeStyle=o.dark?'rgba(0,0,0,.6)':'rgba(30,30,40,.45)';c.lineJoin='round';c.stroke();
+    if(o.at&&!hit&&inside(pat.poly,ap(inv(G),o.at)))hit=G;
+  }
+  if(o.badges==='one')hit=comp(V,list[0].T);
+  if(hit&&o.badges!=='none')for(const [a,b] of pat.mirrors){
+    const p=ap(hit,a),q=ap(hit,b);if(Math.hypot(q[0]-p[0],q[1]-p[1])<48*z)continue;
+    badge(c,(p[0]+q[0])/2,(p[1]+q[1])/2,z);
+  }
+  if(o.at&&o.cursor!==false)cursor(c,...o.at);
+}
+const PM=pm(),CMM=cmm(),PMM=pmm(),P31=p31m(),SHORT=cmm(-1.7);
+scene('s1',P31,{view:[150,70,250],at:[215,170]});
+scene('s2',PM,{view:[95,40,260],at:[226,140],dark:true});
+scene('s3',CMM,{view:[110,30,250],at:[180,190],paint:'dots'});
+scene('s4',PMM,{view:[120,30,270],at:[200,140],dark:true,paint:'dots'});
+scene('z1',PMM,{view:[360,-210,255],at:[78,75],paint:'dots',zoom:3,cursor:false,dark:true});
+scene('z2',CMM,{view:[330,-15,75],at:[150,26],paint:'busy',zoom:3,cursor:false});
+scene('w1',CMM,{view:[80,10,190],at:[130,140]});
+scene('w2',CMM,{view:[80,95,180],badges:'one'});
+scene('w3',CMM,{view:[80,10,190],at:[130,110],paint:'dots',badges:'none'});
+scene('w4',CMM,{view:[26,5,195],at:[130,110],badges:'none'});
+scene('w5',SHORT,{view:[80,10,190],at:[138,95]});
+
+// ---------- picture cards ----------
+const flag=(x,y,s,r=0,fx=1,fy=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${fx} ${fy})"><use href="#m" width="${s}" height="${s}" x="${-s/2}" y="${-s/2}"/></g>`;
+const dash=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6" stroke-dasharray="3.5 2.5"/>`;
+const around=(n,f)=>[...Array(n).keys()].map(k=>`<g transform="rotate(${k*360/n})">${f(k)}</g>`).join('');
+const lines=(n,r=38)=>[...Array(n).keys()].map(k=>{const a=k*Math.PI/n,c=Math.cos(a)*r,s=Math.sin(a)*r;return dash(-s,-c,s,c);}).join('');
+const tri=r=>{const p=[-90,30,150].map(a=>[r*Math.cos(a*Math.PI/180),r*Math.sin(a*Math.PI/180)]);return p.map((q,i)=>dash(...q,...p[(i+1)%3])).join('');};
+const CARDS={
+  p1:flag(-18,-18,20)+flag(18,-18,20)+flag(-18,18,20)+flag(18,18,20),
+  p2:flag(-18,-18,20)+flag(18,-18,20,180)+flag(-18,18,20,180)+flag(18,18,20),
+  p3:around(3,()=>flag(0,-22,22)),
+  p4:around(4,()=>flag(8,-20,22)),
+  p6:around(6,()=>flag(0,-26,16)),
+  pg:flag(-18,-18,20)+flag(18,-18,20)+flag(0,18,20,0,-1)+flag(36,18,20,0,-1)+flag(-36,18,20,0,-1),
+  pgg:flag(-20,-24,18)+flag(20,-10,18,0,-1)+flag(-20,12,18,0,1,-1)+flag(20,26,18,180),
+  pm:dash(0,-38,0,38)+dash(-30,-38,-30,38)+dash(30,-38,30,38)+flag(-15,-18,18)+flag(-15,18,18)+flag(15,-18,18,0,-1)+flag(15,18,18,0,-1),
+  cm:dash(-20,-38,-20,38)+dash(0,-38,0,38)+dash(20,-38,20,38)+flag(-30,0,15,0,-1)+flag(-10,-20,15)+flag(-10,20,15)+flag(10,0,15,0,-1)+flag(10,-40,15,0,-1)+flag(10,40,15,0,-1)+flag(30,-20,15)+flag(30,20,15),
+  pmg:dash(-20,-38,-20,38)+dash(0,-38,0,38)+dash(20,-38,20,38)+flag(-10,-18,15)+flag(-10,18,15,180)+flag(10,-18,15,0,-1)+flag(10,18,15,0,1,-1)+flag(-30,-18,15,0,-1)+flag(-30,18,15,0,1,-1)+flag(30,-18,15)+flag(30,18,15,180),
+  cmm:dash(0,-38,0,38)+dash(-38,0,38,0)+[[1,1],[-1,1],[1,-1],[-1,-1]].map(([a,b])=>`<g transform="scale(${a} ${b})">${flag(-26,-26,13)+flag(-13,-13,13,180)}</g>`).join(''),
+  p4g:dash(-26,-26,26,-26)+dash(26,-26,26,26)+dash(26,26,-26,26)+dash(-26,26,-26,-26)+around(4,()=>flag(6,-13,13)),
+  p31m:tri(36)+around(3,()=>flag(4,-9,13)),
+  pmm:dash(0,-38,0,38)+dash(-38,0,38,0)+flag(-18,-18,18)+flag(18,-18,18,0,-1)+flag(-18,18,18,0,1,-1)+flag(18,18,18,0,-1,-1),
+  p4m:lines(4)+around(4,()=>flag(8,-24,12)+flag(-8,-24,12,0,-1)),
+  p3m1:lines(3)+around(3,()=>flag(8,-24,13)+flag(-8,-24,13,0,-1)),
+  p6m:lines(6)+around(6,()=>flag(5,-28,10)+flag(-5,-28,10,0,-1))
+};
+const GROUPS=[
+  ['Slide and turn','no mirrors: every edge can move',[
+    ['p1','Slide','Copies are only slid, never turned or flipped'],
+    ['p2','Half turns','Copies are slid, and every other one is turned upside down'],
+    ['p3','Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles'],
+    ['p4','Quarter turns','Copies turn a quarter of the way round, four around each corner point'],
+    ['p6','Sixth turns','Copies turn a sixth of the way round, six around each turning point. Uses a grid of triangles']]],
+  ['With mirrors','mirror edges stay straight',[
+    ['pg','Flip and slide rows','Every other row is flipped over and slid along. No edge has to stay straight'],
+    ['pgg','Flip-slides + half turns','Copies are flipped and slid both ways, and turned upside down. No edge has to stay straight'],
+    ['pm','Mirror strips','Copies are mirrored side to side in strips. The edges along the mirrors stay straight; the others are free'],
+    ['cm','Staggered mirrors','Copies are mirrored side to side, and each strip is slid half a step. The tile can slide along its mirrors'],
+    ['pmg','Mirror strips + half turns','Copies are mirrored side to side and turned upside down between the mirrors'],
+    ['cmm','Split mirror boxes','Mirrors run both ways, making boxes; each box is split in two by one free S-shaped edge'],
+    ['p4g','Mirror pinwheel','Four copies turn round the middle of a mirror box, like a pinwheel'],
+    ['p31m','Third turns + mirrors','Three copies turn round the middle of a mirror triangle. Uses a grid of triangles']]],
+  ['Kaleidoscopes','fixed shapes, for painting',[
+    ['pmm','Mirror boxes','Every edge is a mirror: the tile is a box, and what you paint is reflected like a kaleidoscope'],
+    ['p4m','Square kaleidoscope','Eight mirrored copies around each point, like a square kaleidoscope'],
+    ['p3m1','Triangle kaleidoscope','Every edge is a mirror: the tile is a triangle, reflected all around. Uses a grid of triangles'],
+    ['p6m','Six-way kaleidoscope','Twelve mirrored copies around each point, like a snowflake. Uses a grid of triangles']]]
+];
+const card=([sym,name],on)=>`<div class="card${on?' on':''}" title="${sym}"><svg viewBox="-40 -40 80 80">${CARDS[sym]}</svg><span>${name}</span></div>`;
+function pattern(id,open,pick){
+  let h='<h4>Pattern</h4><p class="hint">How copies repeat</p>';
+  GROUPS.forEach(([g,sub,list],i)=>{
+    if(i===2&&!open){h+=`<div class="fold"><span><b>Kaleidoscopes</b> &middot; fixed shapes, for painting</span><span>4 &#9662;</span></div>`;return;}
+    h+=`<h5>${g}<small>${sub}</small></h5><div class="cards">${list.map(x=>card(x,x[0]===pick)).join('')}</div>`;
+  });
+  h+='<p class="hint">Detail, colours and More settings follow below, as now.</p>';
+  document.getElementById(id).innerHTML=h;
+}
+pattern('pat1',false,'cmm');pattern('pat2',true,'p4m');
+document.getElementById('names').innerHTML=GROUPS.flatMap(([g,,list])=>list.map(([s,n,t])=>`<tr><td>${s}</td><td><b>${n}</b> <span style="opacity:.6">(${g})</span></td><td>${t}</td></tr>`)).join('');
+</script>
+</body>
+</html>
