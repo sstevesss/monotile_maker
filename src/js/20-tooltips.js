@@ -3,7 +3,7 @@ const TIPS={
   undo:'Step back one change (Ctrl+Z)',redo:'Bring back the change you undid (Ctrl+Shift+Z)',
   view:'Fit: put the view back (position, zoom and rotation). Your tile is not changed (key 0)',reset:'New: start again from a plain tile. Undo brings the old one back',
   exportBtn:'Export and save: pictures, prints, 3D files, links and project files',xSize:'How big the picture is, in pixels',xClose:'Close the export window (Esc)',xGo:'Save the file shown in the preview',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
-  look:'Switch between light and dark',help:'Keyboard shortcuts (?)',guides:'Hide or show the outlines and labels (G)',zoomIn:'Zoom in (+)',zoomOut:'Zoom out (-)',zoomPct:'How big the pattern is shown',
+  look:'Switch between light and dark',help:'Keyboard shortcuts (?)',guides:'Hide or show the outlines, labels and mirror marks (G)',zoomIn:'Zoom in (+)',zoomOut:'Zoom out (-)',zoomPct:'How big the pattern is shown',
   fold:'Fold the panel away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
   soften:'Smooth step: trim small spikes and fill small notches in the tile itself. Click again for more; Undo steps back (S)',
   brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',
@@ -24,7 +24,7 @@ const TIPS={
   depth:'How tall the 3D print is',
   
   save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor',
-  fadeUi:'While you push, grow, carve, paint or doodle, the buttons and panel fade so you can see the whole pattern',pullUp:'Show the rest of the settings',
+  fadeUi:'While you push, grow, carve, paint or doodle, the buttons and panel fade so you can see the whole pattern',pullUp:'Show the rest of the settings',mirrorMarks:'Show a small M in the middle of each mirror edge (an edge that has to stay straight). G hides all guides at once',
   sculptBtn:'Sculpt: push, grow or carve the tile, or shape it with curves (1, 2, 3, 4). The icon shows which one is picked',
   cSmooth:'Make the curve run smoothly through the picked point (its two handles stay in line)',cSharp:'Let the curve turn a corner at the picked point (each handle moves on its own)',
   cRemove:'Remove the picked point; its partners go too (Delete, or double-click a point)',cStraight:'Make the picked edge, and its partner, a straight line',

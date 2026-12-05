@@ -78,6 +78,9 @@ with GitHub Pages from `main`.
 - Phase 8 checks (`CURVES`): every group, one and two tiles: trace, random point moves, random points inside exactly one
   copy's curve, cells agree, mirror sides straight, file round trip; real mouse: key 4, click adds (cells unchanged), drag,
   nudge (one Undo), lock, double-click removes, file, link, a push lets the curve go and Undo brings it back, phone bar.
+- Phase 9b checks: mirror marks only on real mirror edges (every group, one and two tiles, after pushes and a smooth
+  step), centred on a straight mirror edge; real mouse: shown on the copy under the pointer, hidden by G, Paint, the switch
+  (stored) and zooming right out, shown in One tile view, never drawn by exports; the two card groups and the new names.
 - The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
   slicer. Add a check before refactoring an area that has none.
 
@@ -110,6 +113,12 @@ indices); `tileSides()` splits them into sides, each with its neighbour copy `nb
 side), cached per `shapes()`; `symmetryMarks(s)` finds turning points (fixed points of turns, numbered by
 `turnOrder`) and mirror lines (fixed lines of mirrors; glides have none). `drawMatches` runs from `draw()` while
 pointing with a Sculpt tool, guides on, not dragging.
+Mirror marks (9b): also in 11b. `mirrorRuns()` (cached per `shapes()`) lists, per tile, its mirror edges: sides whose
+neighbour `nb` is a mirror (det < 0) keeping both ends in place, joined per mirror line, ends taken from the drawn outline.
+`drawMirrorMarks` (from `draw()`: guides on, not painting, dragging, lasso, Space or Metamorphosis) puts `mirrorMark` (white
+dot, black edge, black M centred by its measured outline) on the copy under the pointer with a Sculpt tool, `cFocus` in
+Curves, or the tile in One tile view; none when the tile is under 60 px or an edge under 36 px. Switch `#mirrorMarks` on the
+View page ("Guides").
 Colour and first run (5): `06b-colours.js` (before 07, which sets colours at start-up: keep its helpers function
 declarations or early consts) holds My mix (`MY_MIX`, `keepMix`, `harmony`) and the inks that follow the tile
 colour: see-through white/black `#rrggbbaa` in `pal`, so `layerCanvas` draws them with alpha over each copy's own
@@ -216,7 +225,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-hello` once the welcome note is put away,
+`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-hello` once the welcome note is put away,
 `monotile-gallery` for which My designs entry each editor came from). Old saved projects must keep opening. Every file and autosave is one wrapper,
 `{app:'monotile', v:3, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`).
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
@@ -284,7 +293,8 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 7d done and pushed: one export window (see "The frame").
 - Phase 8 done and pushed: curve editing (see "The frame", Curves). Mockup `mockups/curves.html`.
 - Phase 9 (all 17 kinds of repeat, mirror markers) is planned in batches 9a-9g in ROADMAP.md. 9a done: the mockup
-  `mockups/mirrors.html` (awaiting the owner's approval before 9b changes the app). Note: the comment in
+  `mockups/mirrors.html`. 9b done (awaiting the owner's try): mirror marks and their switch, pg/pgg renamed (Flip and
+  slide rows, Flip-slides + half turns), cards grouped (Slide and turn, With mirrors). Note: the comment in
   `02-grid-triangle.js` saying p3m1 can't be a W x H repeat is wrong (a 3s x 3s repeat works); fix it in 9e.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's

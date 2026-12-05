@@ -19,7 +19,8 @@ const SQUARE={
   // plain names and descriptions of the groups, for the picture cards
   names:{p1:['Slide','Copies are only slid, never turned or flipped'],p2:['Half turns','Copies are slid, and every other one is turned upside down'],
     p4:['Quarter turns','Copies turn a quarter of the way round, four around each corner point'],
-    pg:['Mirrored rows','Every other row is a mirror image, slid along'],pgg:['Mirrors + half turns','Copies are mirrored both ways and turned upside down']},
+    pg:['Flip and slide rows','Every other row is flipped over and slid along. No edge has to stay straight'],
+    pgg:['Flip-slides + half turns','Copies are flipped and slid both ways, and turned upside down. No edge has to stay straight']},
   cellArea:1,             // area of one cell in lattice units
   // the base cells of a tile, in storage order (S.s[k], S.h[k] belong to cell k): one cell from each
   // set of matching cells. Gr is the group (W, H, ops). Here: the N x N square, whatever the group.

@@ -91,3 +91,60 @@ function drawMatches(c,M,at){
     c.fillStyle='#15161c';c.fillText(k,q[0],q[1]+0.5);}
   return true;
 }
+
+// ---------- mirror marks ----------
+// A small M in the middle of each mirror edge, so it is clear why that edge stays straight. A side is a mirror edge
+// when its neighbour is the tile's own mirror image and that mirror keeps both ends of the side in place (a glide
+// keeps nothing in place, so glide edges get no M). Sides on one mirror line that join up count as one edge.
+// Each edge is kept as its two ends in the tile's own coordinates, taken from the outline as drawn (smoothed or
+// curved), worked out once per shape. Drawn by draw() only, so exports never have them.
+let mirrorFor=null,mirrorList=[];
+function mirrorRuns(){
+  const sh=shapes();if(mirrorFor===sh)return mirrorList;
+  mirrorFor=sh;mirrorList=sh.map(()=>[]);
+  const fixed=(g,p)=>{const q=ap(g,p[0],p[1]);return Math.abs(q[0]-p[0])<1e-6&&Math.abs(q[1]-p[1])<1e-6;},lines=new Map();
+  for(const side of tileSides()){
+    const t=side.nb.t;if(side.nb.s!==side.s||t[0]*t[3]-t[1]*t[2]>0)continue;
+    const raw=side.loop.raw,a=raw[side.idx[0]],b=raw[side.idx[side.idx.length-1]];
+    if(!fixed(t,a)||!fixed(t,b))continue;
+    const key=side.s+'|'+t.join(',');if(!lines.has(key))lines.set(key,{s:side.s,segs:[]});lines.get(key).segs.push([a,b]);
+  }
+  for(const {s,segs} of lines.values()){
+    // along the line: o + u*d
+    const o=segs[0][0],d0=[segs[0][1][0]-o[0],segs[0][1][1]-o[1]],l=Math.hypot(...d0);if(!l)continue;
+    const d=[d0[0]/l,d0[1]/l],u=p=>(p[0]-o[0])*d[0]+(p[1]-o[1])*d[1],off=p=>Math.abs((p[0]-o[0])*d[1]-(p[1]-o[1])*d[0]);
+    const iv=segs.map(([a,b])=>[Math.min(u(a),u(b)),Math.max(u(a),u(b))]).sort((x,y)=>x[0]-y[0]),runs=[];
+    for(const r of iv){const last=runs[runs.length-1];if(last&&r[0]<=last[1]+1e-6)last[1]=Math.max(last[1],r[1]);else runs.push(r.slice());}
+    // the drawn outline may end a little before or after the cells' corner (smoothing, curves): use its own ends
+    const drawn=sh[s].flatMap(lp=>lp.pts).filter(p=>off(p)<0.05).map(u);
+    for(const [lo,hi] of runs){
+      const len=hi-lo,near=drawn.filter(v=>v>=lo-len/2&&v<=hi+len/2);
+      const a=near.length>1?Math.min(...near):lo,b=near.length>1?Math.max(...near):hi;
+      mirrorList[s].push([[o[0]+a*d[0],o[1]+a*d[1]],[o[0]+b*d[0],o[1]+b*d[1]]]);
+    }
+  }
+  return mirrorList;
+}
+// one mark: a white dot with a thin black edge and a black M, the letter's own outline centred in the dot
+function mirrorMark(c,x,y){
+  c.beginPath();c.arc(x,y,6,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=1.2;c.strokeStyle='#15161c';c.stroke();
+  c.font='700 7.5px system-ui,sans-serif';c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle='#15161c';
+  const m=c.measureText('M');c.fillText('M',x+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,y+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+}
+// Which copies get marks: in One tile view the tile itself; with a Sculpt tool the copy under the pointer (in Curves
+// the copy whose points are shown). None when zoomed right out (tile under about 60 pixels) and none on an edge
+// shorter than about three marks.
+function drawMirrorMarks(c,M){
+  if(!$('mirrorMarks').checked)return;
+  let copies;
+  if(single)copies=shapes().map((_,s)=>({s,t:I}));
+  else if(tool==='curve'&&cFocus)copies=[cFocus];
+  else if(hover&&SCULPT[tool]){const g=toGrid(...hover);copies=[ownerAt(g[0],g[1])];}
+  else return;
+  if(Math.sqrt(G.K/S.count*GRID.cellArea*Math.abs(M.a*M.d-M.b*M.c))<60)return;
+  const runs=mirrorRuns();
+  for(const {s,t} of copies)for(const [a,b] of runs[s]||[]){
+    const p=P(M,...ap(t,...a)),q=P(M,...ap(t,...b));
+    if(Math.hypot(q[0]-p[0],q[1]-p[1])>=36)mirrorMark(c,(p[0]+q[0])/2,(p[1]+q[1])/2);
+  }
+}

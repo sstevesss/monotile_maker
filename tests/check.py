@@ -969,6 +969,87 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("1")
     check("pointing at an edge with Sculpt lights it up; with Paint it does not", lit < 30 and paint_lit > 60, [lit, paint_lit])
 
+    # ----- phase 9b: the small M on mirror edges, its switch, the renamed and grouped cards
+    MIRRORS = """()=>{const runs=mirrorRuns(),out={n:runs.map(r=>r.length),bad:0};
+      const near=(s,p)=>shapes()[s].some(l=>l.pts.some((q,i)=>{const r=l.pts[(i+1)%l.pts.length],dx=r[0]-q[0],dy=r[1]-q[1],L=dx*dx+dy*dy||1,
+        t=Math.max(0,Math.min(1,((p[0]-q[0])*dx+(p[1]-q[1])*dy)/L));return Math.hypot(q[0]+t*dx-p[0],q[1]+t*dy-p[1])<0.06;}));
+      // the middle of each mirror edge lies on the drawn outline and on a mirror of the group
+      runs.forEach((list,s)=>list.forEach(([a,b])=>{const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+        const onMirror=G.ops.some(op=>{if(op[0]*op[3]-op[1]*op[2]>0)return false;for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+          const q=ap(comp([1,0,0,1,i*G.W,j*G.H],op),...m);if(Math.hypot(q[0]-m[0],q[1]-m[1])<1e-6)return true;}return false;});
+        if(!near(s,m)||!onMirror)out.bad++;}));return out;}"""
+    results, rstate = {}, random.getstate()
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "p3", "p6", "p31m"]:
+        for mode in ["1", "2"]:
+            page.click(f'[data-mode="{mode}"]')
+            pattern(page)
+            page.click(f'[data-sym="{sym}"]')
+            page.keyboard.press("1")
+            random.seed("m" + sym + mode)
+            for _ in range(4):
+                drag()
+            page.evaluate("$('soften').click()")
+            r = page.evaluate(MIRRORS)
+            ok = r["bad"] == 0 and (sum(r["n"]) > 0) == (sym == "p31m")
+            results[sym + "/" + mode] = r if not ok else "ok"
+    random.setstate(rstate)
+    check("mirror marks: only real mirror edges get one (none on glides or turns), each in the middle of a straight mirror edge of the outline",
+          all(v == "ok" for v in results.values()), {k: v for k, v in results.items() if v != "ok"})
+    page.click('[data-mode="1"]')
+    pattern(page)
+    page.click('[data-sym="p31m"]')
+    if page.is_visible("#ask"):
+        page.click("#askNo")
+    page.evaluate("fresh(S.N,'p31m',1);cache=null;setView(false);draw()")
+    sculpt(page, "push")
+    # a white dot 4.3 pixels above the middle of each mark (above the letter, inside the dot)
+    WHITE = """()=>{const M=screen(),k=window.devicePixelRatio||1,o=hover?ownerAt(...toGrid(...hover)):{s:0,t:I},out=[];
+      for(const [a,b] of mirrorRuns()[o.s]){const p=P(M,...ap(o.t,...a)),q=P(M,...ap(o.t,...b)),L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L<36)continue;
+        const x=(p[0]+q[0])/2,y=(p[1]+q[1])/2-4.3,d=ctx.getImageData(Math.round(x*k),Math.round(y*k),1,1).data;
+        out.push(765-d[0]-d[1]-d[2]);}return out;}"""
+    centre = page.evaluate("""()=>{const pts=shapes()[0][0].pts,m=[0,1].map(i=>pts.reduce((t,p)=>t+p[i],0)/pts.length),q=P(screen(),...m),r=cv.getBoundingClientRect();return [q[0]+r.left,q[1]+r.top];}""")
+    page.mouse.move(centre[0], centre[1])
+    page.wait_for_timeout(120)
+    shown_m = page.evaluate(WHITE)
+    page.keyboard.press("g")
+    page.wait_for_timeout(80)
+    hidden_g = page.evaluate(WHITE)
+    page.keyboard.press("g")
+    page.keyboard.press("p")
+    page.mouse.move(centre[0] + 1, centre[1])
+    page.wait_for_timeout(80)
+    hidden_paint = page.evaluate(WHITE)
+    page.keyboard.press("1")
+    page.click("[data-tool=pan]") if page.is_visible("[data-tool=pan]") else page.keyboard.press("h")
+    page.click("#mirrorMarks")
+    page.keyboard.press("1")
+    page.mouse.move(centre[0], centre[1])
+    page.wait_for_timeout(80)
+    hidden_off = page.evaluate(WHITE)
+    stored = page.evaluate("localStorage.getItem('monotile-mirrors')")
+    page.evaluate("$('mirrorMarks').checked=true;$('mirrorMarks').onchange()")
+    page.evaluate("setView(true)")
+    page.wait_for_timeout(80)
+    one_view = page.evaluate("()=>{hover=null;draw();return 0}") == 0 and page.evaluate(WHITE.replace("hover?", "false?"))
+    page.evaluate("setView(false)")
+    calls = page.evaluate("""()=>{let n=0;const f=drawMirrorMarks;drawMirrorMarks=(c,M)=>{n++;f(c,M);};
+      printCanvas(400,300);tileCanvas();drawMirrorMarks=f;return n;}""")
+    page.evaluate("setSlider('zoom',10)")
+    page.mouse.move(centre[0], centre[1] + 2)
+    page.wait_for_timeout(80)
+    small = page.evaluate("()=>{const M=screen();return Math.sqrt(G.K*GRID.cellArea*Math.abs(M.a*M.d-M.b*M.c))}")
+    zoomed_out = page.evaluate("""()=>{let n=0;const f=mirrorMark;mirrorMark=(...a)=>{n++;f(...a);};draw();mirrorMark=f;return n;}""")
+    page.evaluate("setSlider('zoom',32);draw()")
+    check("an M shows on the mirror edges of the copy under the pointer; G, the Paint tool, the switch (remembered) and zooming right out hide it; One tile view shows it; exports never draw it",
+          len(shown_m) == 2 and max(shown_m) < 40 and min(hidden_g + hidden_paint + hidden_off) > 60 and stored == "off"
+          and one_view and len(one_view) == 2 and max(one_view) < 40 and calls == 0 and (small >= 60 or zoomed_out == 0),
+          [shown_m, hidden_g, hidden_paint, hidden_off, stored, one_view, calls, small, zoomed_out])
+    cards = page.evaluate("""[...document.querySelectorAll('#symCards h3.grp')].map(h=>[h.firstChild.textContent,
+      [...h.nextElementSibling.querySelectorAll('[data-sym]')].map(b=>b.dataset.sym+':'+b.textContent.trim())])""")
+    check("the picture cards come in two groups (no mirrors, with mirrors) and pg/pgg have their new names",
+          cards == [["Slide and turn", ["p1:Slide", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns"]],
+                    ["With mirrors", ["pg:Flip and slide rows", "pgg:Flip-slides + half turns", "p31m:Third turns + mirrors"]]], cards)
+
     # ----- phase 7a: My designs, a gallery kept in this browser (IndexedDB)
     def gallery():
         page.wait_for_timeout(300)

@@ -92,7 +92,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
-| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done |
+| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done |
 | 10 | Hexagon + triangle pairs | L | |
 | 11 | Print-ready kits | L-XL | |
 | 12 | Photo or texture inside a tile | M | |
@@ -440,3 +440,22 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
 - Revised after the owner's first look: the M is now a small white dot with a thin black edge and a black M (the
   dark badge looked gaudy), and a switch, Mirror marks (M), sits in a new Guides part of the View page (on by
   default, remembered on the device; G still hides every guide).
+
+### Phase 9b (2026-12-05)
+- Mirror marks: a small white dot with a black edge and a black M sits in the middle of each mirror edge (today only
+  "Third turns + mirrors" has mirrors). It shows with guides on, on the copy under the pointer while a Sculpt tool is
+  picked (in Curves, the copy whose points are shown), and on the tile in One tile view. It hides while painting or
+  dragging, when zoomed right out (tile under about 60 pixels) and on edges shorter than about three marks; exports never
+  have it. Mirror edges broken into pieces along one mirror line get one M.
+- Switch: View page (the Pan tool's page; on a phone More, then Pan), new "Guides" part, "Mirror marks (M)". On by default,
+  remembered on this device (`monotile-mirrors`). G and the eye still hide every guide, the M included.
+- Names: "Mirrored rows" is now "Flip and slide rows", "Mirrors + half turns" is now "Flip-slides + half turns" (only the
+  words; saved files are unchanged). Cards are in two groups, "Slide and turn" and "With mirrors"; the Kaleidoscopes group
+  comes with the first kaleidoscope (9e). New pictures for Flip-slides + half turns and Third turns + mirrors.
+- Checks: marks only on real mirror edges for every kind of repeat, one and two tiles, after pushes and a smooth step, each in
+  the middle of a straight mirror edge; with the real mouse: shown on the pointed copy, hidden by G, Paint, the switch (and
+  remembered) and zooming out, shown in One tile view, never drawn by exports; the card groups and names. All earlier checks
+  and fingerprints unchanged.
+- Timing: no change beyond the usual noise (side by side with the page before). Drawing the marks costs nothing measurable;
+  finding a tile's mirror edges takes about 2-3 ms once per shape change, never during a drag.
+- Not tested: a real phone; how the mark looks over every kind of painted art (checked by eye on a few).
