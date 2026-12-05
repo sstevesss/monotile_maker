@@ -1064,6 +1064,63 @@ with page_with_hooks(HOOK) as (page, errors):
           cards == [["Slide and turn", ["p1:Slide", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns"]],
                     ["With mirrors", ["pg:Flip and slide rows", "pgg:Flip-slides + half turns", "p31m:Third turns + mirrors"]]], cards)
 
+    # ----- One tile view is a true one tile view: the hidden copies around the tile do not react
+    pattern(page)
+    page.click('[data-sym="p2"]')
+    if page.is_visible("#ask"):
+        page.click("#askNo")
+    page.evaluate("fresh(S.N,'p2',1);cache=null;setView(true);panX=150;panY=0;setSlider('zoom',32);draw()")
+    sculpt(page, "push")
+    spots = page.evaluate("""()=>{const r=cv.getBoundingClientRect(),M=screen(),pts=shapes()[0][0].pts,xs=pts.map(p=>P(M,...p)[0]),ys=pts.map(p=>P(M,...p)[1]);
+      const x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys);
+      // far: on the edge between two hidden copies, a tile's width to the left (a push there changes the tile in Whole pattern);
+      // edge: just outside the shown tile's left side, a third of the way down
+      const mid=y0+(y1-y0)*0.3;let lx=Infinity; // not the middle of the side: that is a turning point, where a push cancels out
+      for(const q of pts.map(p=>P(M,...p)))if(Math.abs(q[1]-mid)<M.s)lx=Math.min(lx,q[0]);
+      return {far:[r.left+lx-(S.N+0.5)*M.s,r.top+mid],edge:[r.left+lx-4,r.top+mid],inside:[r.left+(x0+x1)/2,r.top+mid],off:[r.left,r.top]};}""")
+    STATE = "()=>JSON.stringify([S.s,S.h,S.paint.map(a=>a?Array.from(a.subarray(0,768*768)).reduce((t,v,i)=>t+v*(i%997+1),0):0)])"
+
+    def stroke(at, dx=40, dy=25):
+        page.mouse.move(*at)
+        page.mouse.down()
+        for i in range(1, 9):
+            page.mouse.move(at[0] + dx * i / 8, at[1] + dy * i / 8)
+            page.wait_for_timeout(15)
+        page.mouse.up()
+        page.wait_for_timeout(60)
+
+    far, off = spots["far"], spots["off"]
+    page.mouse.move(far[0], far[1])
+    page.wait_for_timeout(60)
+    far_side = page.evaluate(f"sideAt(screen(),[{far[0] - off[0]},{far[1] - off[1]}])")
+    near_side = page.evaluate(f"(()=>{{const h=sideAt(screen(),[{spots['edge'][0] - off[0] + 2},{spots['edge'][1] - off[1]}]);return h&&h.t.join()}})()")
+    before = page.evaluate(STATE)
+    still = {}
+    for name, key in [("push", "1"), ("grow", "2"), ("carve", "3")]:
+        page.keyboard.press(key)
+        stroke(far)
+        still[name] = page.evaluate(STATE) == before
+    page.keyboard.press("p")
+    page.click('[data-paint="pencil"]')
+    stroke(far)
+    still["paint"] = page.evaluate(STATE) == before
+    told = "start on the tile" in page.inner_text("#status")
+    page.keyboard.press("4")
+    page.mouse.move(far[0] + 5, far[1] + 5)
+    page.wait_for_timeout(80)
+    focus = page.evaluate("cFocus&&cFocus.t.join()")
+    page.keyboard.press("1")
+    stroke(spots["edge"], 30, 0)
+    pushed_edge = page.evaluate(STATE) != before
+    page.keyboard.press("Control+z")
+    page.evaluate("setView(false);draw()")
+    stroke(far)
+    pattern_pushed = page.evaluate(STATE) != before
+    page.keyboard.press("Control+z")
+    check("One tile view: pointing in empty space lights up nothing and Curves stays on the tile; strokes starting in empty space change nothing (and say why); a push from just outside the edge still works; Whole pattern unchanged",
+          far_side is None and near_side == "1,0,0,1,0,0" and all(still.values()) and told and focus == "1,0,0,1,0,0" and pushed_edge and pattern_pushed,
+          [far_side, near_side, still, told, focus, pushed_edge, pattern_pushed])
+
     # ----- phase 7a: My designs, a gallery kept in this browser (IndexedDB)
     def gallery():
         page.wait_for_timeout(300)

@@ -1473,9 +1473,10 @@ function tileSides(){
 // the side under the pointer (within a few pixels of the outline), as {side, t: the copy it is on}
 function sideAt(M,at){
   if(!at)return null;
-  const g=toGrid(...at),o=ownerAt(g[0],g[1]),near=Math.max(8,M.s*0.8);let best=null,bestD=near*near;
+  // One tile view: only the shown tile (copy I of each species) answers; the hidden copies around it do not
+  const g=toGrid(...at),o=single?{s:-1,t:I}:ownerAt(g[0],g[1]),near=Math.max(8,M.s*0.8);let best=null,bestD=near*near;
   for(const side of tileSides()){
-    if(side.s!==o.s)continue;const pts=side.loop.edge||side.loop.pts;
+    if(!single&&side.s!==o.s)continue;const pts=side.loop.edge||side.loop.pts;
     for(const i of side.idx){const q=P(M,...ap(o.t,...pts[i])),dx=q[0]-at[0],dy=q[1]-at[1],d=dx*dx+dy*dy;if(d<bestD){bestD=d;best={side,t:o.t};}}
   }
   return best;
@@ -1946,6 +1947,8 @@ function curveKeep(cur){const before=copy(S);S.curve={...cur,sig:cellSig()};cach
 function curveFocus(at,force){
   const cur=curveNow();if(!cur||!at||cSel&&!force)return;
   const g=toGrid(...at),o=ownerAt(g[0],g[1]);
+  // One tile view: the points stay on the shown tile (on the one under the pointer when there are two)
+  if(single){const s=same(o.t,I)?o.s:cFocus&&cFocus.s<S.count?cFocus.s:0;if(!cFocus||cFocus.s!==s||!same(cFocus.t,I))cFocus={s,t:I};return;}
   if(cFocus&&cFocus.s===o.s&&same(cFocus.t,o.t))return;
   if(cFocus&&cFocus.s<S.count&&!force){const M=screen(),near=Math.max(14,M.s*1.2),f=curveFlats(cur);
     for(const i of cur.lp[cFocus.s]){for(const p of f[i].pts){const q=P(M,...ap(cFocus.t,...p));if(Math.abs(q[0]-at[0])<near&&Math.abs(q[1]-at[1])<near)return;}
@@ -2109,7 +2112,8 @@ function curveDraw(c,M,W,H){
     for(const {s,g} of (single?sh.map((_,s)=>({s,g:I})):instances(M,W,H))){c.setTransform(...dprM(M,g));c.lineWidth=1/M.s;c.strokeStyle='rgba(20,20,30,.55)';c.stroke(paths[s]);}
     c.restore();c.setTransform(window.devicePixelRatio||1,0,0,window.devicePixelRatio||1,0,0);
   }
-  if(!cFocus||cFocus.s>=S.count){const mid=toGrid(cv.clientWidth/2,cv.clientHeight/2),o=ownerAt(mid[0],mid[1]);cFocus={s:o.s,t:o.t};}
+  if(!cFocus||cFocus.s>=S.count||single&&!same(cFocus.t,I)){const mid=toGrid(cv.clientWidth/2,cv.clientHeight/2),o=ownerAt(mid[0],mid[1]);
+    cFocus=single?{s:same(o.t,I)?o.s:0,t:I}:{s:o.s,t:o.t};}
   // while dragging or nudging, the rig in use already knows which points are tied (building one per frame would be waste)
   const t=cFocus.t,f=curveFlats(cur),Q=p=>P(M,...ap(t,...p)),r=cNudge?cNudge.rig:cLive&&cLive.cur===cur?cLive.d.rig:rigOf(cur);
   const cls=new Map();cur.sd.forEach(([s,b],i)=>{const k=Math.min(i,b);if(!cls.has(k))cls.set(k,CURVE_COLS[cls.size%CURVE_COLS.length]);});
@@ -2742,6 +2746,12 @@ $('fadeUi').onchange=()=>{try{localStorage.setItem('monotile-fade',$('fadeUi').c
 // Mirror marks (the small M on mirror edges), remembered on this device
 try{if(localStorage.getItem('monotile-mirrors')==='off')$('mirrorMarks').checked=false;}catch(e){}
 $('mirrorMarks').onchange=()=>{try{localStorage.setItem('monotile-mirrors',$('mirrorMarks').checked?'on':'off');}catch(e){}redraw();};
+// One tile view: the shown tile (copy I) whose outline comes within r screen pixels of screen point at, or null
+function shownNear(at,r){
+  const M=screen();let best=null,bd=r*r;
+  shapes().forEach((loops,s)=>{for(const l of loops)for(const p of l.pts){const q=P(M,...p),d=(q[0]-at[0])**2+(q[1]-at[1])**2;if(d<bd){bd=d;best={s,t:I};}}});
+  return best;
+}
 function finish(){
   fadeUi(false);
   if(!drag)return;
@@ -2777,7 +2787,15 @@ cv.onpointerdown=e=>{
   say('');
   if(tool==='curve'){curveDown(pos(e));return;}
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
-  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M:screen()};
+  let brush=ownerAt(g[0],g[1]);
+  // One tile view: a stroke has to start on the shown tile (Push and Carve: or with the brush reaching it);
+  // the hidden copies around it do not react
+  if(single&&!same(brush.t,I)){
+    const M=screen(),r=kind==='push'?pushRadius(M):kind==='remove'?(val('brush')-0.5)*M.s+M.s/2:0,near=r?shownNear(pos(e),r):null;
+    if(!near){say('One tile view: start on the tile, or switch to Whole pattern.');return;}
+    brush=near;
+  }
+  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen()};
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();

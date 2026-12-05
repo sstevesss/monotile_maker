@@ -342,6 +342,8 @@ function curveKeep(cur){const before=copy(S);S.curve={...cur,sig:cellSig()};cach
 function curveFocus(at,force){
   const cur=curveNow();if(!cur||!at||cSel&&!force)return;
   const g=toGrid(...at),o=ownerAt(g[0],g[1]);
+  // One tile view: the points stay on the shown tile (on the one under the pointer when there are two)
+  if(single){const s=same(o.t,I)?o.s:cFocus&&cFocus.s<S.count?cFocus.s:0;if(!cFocus||cFocus.s!==s||!same(cFocus.t,I))cFocus={s,t:I};return;}
   if(cFocus&&cFocus.s===o.s&&same(cFocus.t,o.t))return;
   if(cFocus&&cFocus.s<S.count&&!force){const M=screen(),near=Math.max(14,M.s*1.2),f=curveFlats(cur);
     for(const i of cur.lp[cFocus.s]){for(const p of f[i].pts){const q=P(M,...ap(cFocus.t,...p));if(Math.abs(q[0]-at[0])<near&&Math.abs(q[1]-at[1])<near)return;}
@@ -505,7 +507,8 @@ function curveDraw(c,M,W,H){
     for(const {s,g} of (single?sh.map((_,s)=>({s,g:I})):instances(M,W,H))){c.setTransform(...dprM(M,g));c.lineWidth=1/M.s;c.strokeStyle='rgba(20,20,30,.55)';c.stroke(paths[s]);}
     c.restore();c.setTransform(window.devicePixelRatio||1,0,0,window.devicePixelRatio||1,0,0);
   }
-  if(!cFocus||cFocus.s>=S.count){const mid=toGrid(cv.clientWidth/2,cv.clientHeight/2),o=ownerAt(mid[0],mid[1]);cFocus={s:o.s,t:o.t};}
+  if(!cFocus||cFocus.s>=S.count||single&&!same(cFocus.t,I)){const mid=toGrid(cv.clientWidth/2,cv.clientHeight/2),o=ownerAt(mid[0],mid[1]);
+    cFocus=single?{s:same(o.t,I)?o.s:0,t:I}:{s:o.s,t:o.t};}
   // while dragging or nudging, the rig in use already knows which points are tied (building one per frame would be waste)
   const t=cFocus.t,f=curveFlats(cur),Q=p=>P(M,...ap(t,...p)),r=cNudge?cNudge.rig:cLive&&cLive.cur===cur?cLive.d.rig:rigOf(cur);
   const cls=new Map();cur.sd.forEach(([s,b],i)=>{const k=Math.min(i,b);if(!cls.has(k))cls.set(k,CURVE_COLS[cls.size%CURVE_COLS.length]);});

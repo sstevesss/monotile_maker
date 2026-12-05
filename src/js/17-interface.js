@@ -151,6 +151,12 @@ $('fadeUi').onchange=()=>{try{localStorage.setItem('monotile-fade',$('fadeUi').c
 // Mirror marks (the small M on mirror edges), remembered on this device
 try{if(localStorage.getItem('monotile-mirrors')==='off')$('mirrorMarks').checked=false;}catch(e){}
 $('mirrorMarks').onchange=()=>{try{localStorage.setItem('monotile-mirrors',$('mirrorMarks').checked?'on':'off');}catch(e){}redraw();};
+// One tile view: the shown tile (copy I) whose outline comes within r screen pixels of screen point at, or null
+function shownNear(at,r){
+  const M=screen();let best=null,bd=r*r;
+  shapes().forEach((loops,s)=>{for(const l of loops)for(const p of l.pts){const q=P(M,...p),d=(q[0]-at[0])**2+(q[1]-at[1])**2;if(d<bd){bd=d;best={s,t:I};}}});
+  return best;
+}
 function finish(){
   fadeUi(false);
   if(!drag)return;
@@ -186,7 +192,15 @@ cv.onpointerdown=e=>{
   say('');
   if(tool==='curve'){curveDown(pos(e));return;}
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
-  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M:screen()};
+  let brush=ownerAt(g[0],g[1]);
+  // One tile view: a stroke has to start on the shown tile (Push and Carve: or with the brush reaching it);
+  // the hidden copies around it do not react
+  if(single&&!same(brush.t,I)){
+    const M=screen(),r=kind==='push'?pushRadius(M):kind==='remove'?(val('brush')-0.5)*M.s+M.s/2:0,near=r?shownNear(pos(e),r):null;
+    if(!near){say('One tile view: start on the tile, or switch to Whole pattern.');return;}
+    brush=near;
+  }
+  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen()};
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();

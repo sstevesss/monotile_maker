@@ -161,7 +161,10 @@ stroke (push/grow/carve/paint, aperiodic doodle) so pills and the panel fade, sw
 `localStorage` `monotile-fade`; `showRedo` hides Redo with nothing to redo (`aper.canRedo` for aperiodic);
 rarer settings sit in `details.more` ("More settings"; tests open them with `d.open=true`).
 Slots keep the corner angle too; a new Slide/Half-turn tile after a fixed-angle group starts square. Pan is `panX`/`panY` in screen pixels inside `screen()`; Fit clears it. `single`
-(One tile view) and `guides` only change `draw()`, never exports. Functions in 28 that earlier files call
+(One tile view) and `guides` only change `draw()`, never exports. In One tile view the hidden copies do not react:
+`sideAt` looks only at copy I of each tile, `curveFocus`/`curveDraw` keep `cFocus.t` at I, and a stroke must start on the
+shown tile (Push and Carve: or with the brush reaching its outline, `shownNear`), else it says so and does nothing. A
+stroke that starts on the tile still paints across its edges as usual (the art wraps round, as in the pattern). Functions in 28 that earlier files call
 during start-up are function declarations (hoisted); keep them so. The look is `html[data-look]`,
 remembered in `localStorage` `monotile-look`.
 Phones (below 700 px, phase 4): the strip is a bottom toolbar, `#side` a sheet above it (`fold()` puts it

@@ -462,3 +462,9 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
 - Follow-up from the owner's try: the marks now stay on while the button is held during Push, Grow, Carve or a Curves
   drag, on the copy the stroke started on (they used to hide). The edges are re-found at most every 150 ms during a
   stroke. Pushing a painted Third turns + mirrors tile: p95 29.9 ms with marks vs 33 ms on the page before (noise).
+- One tile view is now a true one tile view (owner's report: pointing at empty space lit up the edges of hidden copies).
+  There, only the shown tile reacts: pointing lights up its own edges only, Curves keeps its points on it, and Push, Grow,
+  Carve and Paint strokes must start on it (Push and Carve may start just outside, with the brush reaching its edge);
+  otherwise nothing happens and a message says "One tile view: start on the tile, or switch to Whole pattern." Whole
+  pattern is unchanged. A paint stroke that starts on the tile and runs off its edge still wraps round onto the tile's other
+  side, as the art does in the pattern. Checked with the real mouse; timings unchanged.
