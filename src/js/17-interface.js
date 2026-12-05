@@ -142,7 +142,7 @@ function setPaintTool(t){
 }
 document.querySelectorAll('[data-paint]').forEach(b=>b.onclick=()=>setPaintTool(b.dataset.paint));
 setPaintTool('pencil');setInk(ink);
-$('clear').onclick=()=>{if(S.paint.some(a=>a)){const before=copy(S);S.paint=[null,null];remember(before);refresh();}};
+$('clear').onclick=()=>{if(S.paint.some(a=>a)||S.art.length){const before=copy(S);S.paint=[null,null];S.art=NOART;remember(before);refresh();}};
 
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
 // everything but the artwork fades while a stroke is drawn (unless switched off)
@@ -166,6 +166,7 @@ function finish(){
   const d=drag;drag=null;
   if(d.kind==='pan'){cv.style.cursor=tool==='pan'||spaceHeld?'grab':'crosshair';return;}
   if(d.kind==='curve'){curveUp(d);return;}
+  if(d.kind==='draw')paintUp(d);
   if(d.kind==='push'&&$('one').checked&&changed(d.start)){
     if(!tidy()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
     else if(d.sizes&&tooSmall(minCells(),d.sizes)){load(d.start);say(MIN_SAY);}
@@ -258,7 +259,7 @@ $('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);};
 // Before replacing work, ask first (Undo would bring it back too, but that is easy to miss)
 let asking=null;
 function ask(text,yes,no,words=['Replace','Keep mine'],always=false){
-  if(!always&&(!edited()||(untouched()&&!S.paint.some(a=>a)))){yes();return;}
+  if(!always&&(!edited()||(untouched()&&!S.paint.some(a=>a)&&!S.art.length))){yes();return;}
   $('askText').textContent=text;$('askYes').textContent=words[0];$('askNo').textContent=words[1];$('ask').hidden=false;asking={yes,no};$('askYes').focus();
 }
 function answer(ok){const a=asking;asking=null;$('ask').hidden=true;if(a)(ok?a.yes:a.no||(()=>{}))();}
@@ -289,7 +290,7 @@ $('detail').onchange=()=>{const before=copy(S);{
     load(old);const o=ownerAt(centres[k][0]/r,centres[k][1]/r);
     next.s[k]=o.s;next.h[k]=[o.t[0],o.t[1],o.t[2],o.t[3],o.t[4]*r,o.t[5]*r];
   }
-  next.paint=old.paint.slice();
+  next.paint=old.paint.slice();next.art=artScaled(old.art,r);
   load(next);tidy();
 }remember(before);refresh();};
 $('angle').addEventListener('change',autosave);$('stretch').addEventListener('change',autosave);

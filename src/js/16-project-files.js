@@ -1,14 +1,16 @@
 // ---------- project files ----------
 // Every saved design (files, autosaves, the kept design of the other mode; later the gallery and share links)
-// uses one wrapper:   {app:'monotile', v:3, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}
-// design is the tile editor's data (N, sym, count, s, h, pal, paint, theme, straight, view) or the aperiodic
+// uses one wrapper:   {app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}
+// design is the tile editor's data (N, sym, count, s, h, pal, paint, art, theme, straight, view) or the aperiodic
 // editor's (tiling, pts, smooth, angle, pen, kd, ab, which, strokes; its autosave adds theme, by, lines).
 // upgradeSave() turns every older shape into this one, and nothing else reads the old shapes:
 //   version 1: {app:'monotile', N, tm, tn, angle, rot}: slides only, as whole-repeat moves
 //   version 2: {app:'monotile', v:2, ...tile editor data}   (the first ones carry doodles as deco strokes)
 //   aperiodic: {app:'spectre', ...aperiodic data}            (the first ones only pts, smooth, strokes)
+//   version 3: as version 4, without strokes (art). Version 4 (the paint update) adds design.art, the strokes
+//   (artSave / artRead in 08b), and older pages refuse it as "newer" instead of losing the painting.
 // tests/saves/ holds a sample of each; a check opens them all.
-const SAVE_V=3;
+const SAVE_V=4;
 function wrapSave(mode,design,meta={}){
   const now=new Date().toISOString();
   return {app:'monotile',v:SAVE_V,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now}};
@@ -18,7 +20,7 @@ function upgradeSave(o){
   if(!o||typeof o!=='object'||Array.isArray(o))bad();
   const meta={name:'',created:null,saved:null};
   if(o.app==='monotile'&&Number.isFinite(o.v)&&o.v>SAVE_V)throw new Error('newer');
-  if(o.app==='monotile'&&o.v===SAVE_V){
+  if(o.app==='monotile'&&(o.v===SAVE_V||o.v===3)){
     if(!['tiles','aperiodic'].includes(o.mode)||!o.design||typeof o.design!=='object'||Array.isArray(o.design))bad();
     const m=o.meta&&typeof o.meta==='object'?o.meta:{};
     return {app:'monotile',v:SAVE_V,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved)}};
@@ -37,7 +39,7 @@ function upgradeSave(o){
 }
 const NEWER='That file was made by a newer version of Monotile Sculptor. Reload the page to get the latest version.';
 let tileMeta={};
-const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),
+const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(S.art.length?{art:artSave(S.art)}:{}),
   view:Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
@@ -46,8 +48,8 @@ function openProject(saved){
   if(!grid||!grid.sizes.includes(p.N))throw new Error('bad');
   const n=grid.base(p.N,grid.groups[p.sym](p.N)).length;
   if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
-  const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[]));
-  load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint});
+  const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count);
+  load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint,art});
   if(p.theme===MY_MIX&&Array.isArray(p.mix)&&p.mix.length===4&&p.mix.every(c=>/^#[0-9a-f]{6}$/i.test(c)))keepMix(p.mix);
   useTheme($('theme').value=Object.hasOwn(THEMES,p.theme)?p.theme:'Classic');
   if(Array.isArray(p.deco)&&p.deco.length)strokesToPaint(p.deco.filter(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(q=>num(q[0])&&num(q[1]))));

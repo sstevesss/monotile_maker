@@ -206,11 +206,14 @@ TRI_BASE = """()=>{let h=0;for(const sym of ['p3','p6','p31m'])for(const N of TR
 SIG = """()=>{if(document.body.dataset.aper)return {mode:'aperiodic',design:JSON.parse(JSON.stringify(aper.data)),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked};
  const lay=a=>{if(!a)return null;let h=0;for(let i=0;i<a.length;i++){const c=a[i]?parseInt(pal[a[i]].slice(1),16)+1:0;h=(Math.imul(h,31)+c*(i%997+1))|0;}return h;};
  return {mode:'tiles',sym:S.sym,N:S.N,count:S.count,s:S.s.join(''),h:S.h.join(';'),paint:S.paint.map(lay),theme:$('theme').value,
-  straight:$('straight').checked,view:['angle','rot','zoom','smooth'].map(val)};}"""
+  straight:$('straight').checked,view:['angle','rot','zoom','smooth'].map(val),...(S.art.length?{art:JSON.stringify(artSave(S.art))}:{})};}"""
 
-# every paint layer as one number per layer (colours, not palette numbers, so the palette order does not matter)
+# every Old painting layer as one number per layer (colours, not palette numbers, so the palette order does not
+# matter), then the strokes (paint update P1a) as one number, from how they are saved; "[null,null,null]" = nothing painted
 LAYERS = """()=>{const lay=a=>{if(!a)return null;let h=0;for(let i=0;i<a.length;i++){const c=a[i]?parseInt(pal[a[i]].slice(1),16)+1:0;h=(Math.imul(h,31)+c*(i%997+1))|0;}return h;};
- return JSON.stringify(S.paint.map(lay));}"""
+ const art=()=>{if(!S.art.length)return null;const t=JSON.stringify(artSave(S.art));let h=0;for(let i=0;i<t.length;i++)h=(Math.imul(h,31)+t.charCodeAt(i))|0;return h;};
+ return JSON.stringify([...S.paint.map(lay),art()]);}"""
+NOTHING = "[null,null,null]"
 # a repeatable Math.random, so spray dots and googly eyes land the same way every run
 SEEDED = "()=>{let seed=12345;Math.random=()=>(seed=(seed*16807)%2147483647)/2147483647;}"
 
@@ -448,18 +451,16 @@ with page_with_hooks(HOOK) as (page, errors):
         tool("pencil"); page.check("#rainbow"); stroke((-70, 60), (70, 60)); page.uncheck("#rainbow")
         paints[tag + "rainbow"] = page.evaluate(LAYERS)
         # pick takes the colour under the pointer (paint, or the tile's own colour) and goes back to the last tool
-        want = page.evaluate("([x,y])=>{const r=cv.getBoundingClientRect(),{s,t,i}=probe(toGrid(x-r.left,y-r.top)),v=i>=0&&S.paint[s]?S.paint[s][i]:0;return v?pal[v]:colour(s,t).toLowerCase();}",
-                             [cx + 45, cy - 10])
         tool("pick"); page.mouse.click(cx + 45, cy - 10)
+        got = page.evaluate("[$('hex').value,paintTool]")
         check(f"{tag}pick takes the colour under the pointer (a colour painted there) and returns to the pencil",
-              page.evaluate("[$('hex').value,paintTool]") == [want, "pencil"] and want in ("#6a4c93", "#f4a261"),
-              [want, page.evaluate("[$('hex').value,paintTool]")])
+              got[1] == "pencil" and got[0] in ("#6a4c93", "#f4a261"), got)
         before_clear = page.evaluate(LAYERS)
         page.click("#clear")
         cleared = page.evaluate(LAYERS)
         page.keyboard.press("Control+z")
         check(f"{tag}clear drawing empties every layer, and Undo brings it back",
-              cleared == "[null,null]" and page.evaluate(LAYERS) == before_clear, [cleared, page.evaluate(LAYERS) == before_clear])
+              cleared == NOTHING and page.evaluate(LAYERS) == before_clear, [cleared, page.evaluate(LAYERS) == before_clear])
         result = page.evaluate(INVARIANTS)
         check(f"{tag}painting leaves the tiles untouched (gap-free, copies agree)", result == [0, True, True, True], result)
     golden = TESTS / "golden_paint.json"
@@ -471,7 +472,7 @@ with page_with_hooks(HOOK) as (page, errors):
         wrong = [k for k in want if paints.get(k) != want[k]]
         check(f"painting tools give the same results ({len(want)} steps)", not wrong and len(paints) == len(want), wrong[:4])
         steps = list(paints.items())
-        idle = [k for i, (k, v) in enumerate(steps) if v == "[null,null]" or (i and not k.endswith("pencil") and v == steps[i - 1][1])]
+        idle = [k for i, (k, v) in enumerate(steps) if v == NOTHING or (i and not k.endswith("pencil") and v == steps[i - 1][1])]
         check("every painting step changed the painting", not idle, idle[:4])
     sculpt(page)
 
@@ -513,13 +514,13 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-tool="paint"]')
     page.click('[data-paint="pencil"]')
     touches([[(-30, -10), (30, 20)]])
-    check("touch: one finger paints", page.evaluate(LAYERS) != "[null,null]")
+    check("touch: one finger paints", page.evaluate(LAYERS) != NOTHING)
     painted, view = page.evaluate(LAYERS), page.evaluate("[panX,panY,val('zoom')]")
     touches([[(-30, 0)], [(30, 0)]], steps=0)
     undone = page.evaluate(LAYERS)
     touches([[(-30, 0)], [(30, 0)], [(0, 40)]], steps=0)
     check("touch: a two-finger tap undoes and a three-finger tap redoes, leaving the view as it was",
-          undone == "[null,null]" and page.evaluate(LAYERS) == painted and page.evaluate("[panX,panY,val('zoom')]") == view,
+          undone == NOTHING and page.evaluate(LAYERS) == painted and page.evaluate("[panX,panY,val('zoom')]") == view,
           [undone, page.evaluate("[panX,panY,val('zoom')]"), view])
     touches([[(-40, 0), (20, 30)], [(40, 0), (100, 30)]])
     after = page.evaluate("[panX,panY,val('zoom')]")
@@ -528,14 +529,14 @@ with page_with_hooks(HOOK) as (page, errors):
           and page.evaluate(LAYERS) == painted, [view, after])
     # a pen: light pressure paints a thinner line than firm pressure; a hand resting on the screen is ignored
     def pen(force, y):
-        page.evaluate("S.paint=[null,null];cache=null")
+        page.evaluate("S.paint=[null,null];S.art=NOART;cache=null")
         base = {"button": "left", "pointerType": "pen", "force": force}
         cdp.send("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": cx - 60, "y": cy + y, "pointerType": "pen"})
         cdp.send("Input.dispatchMouseEvent", {"type": "mousePressed", "x": cx - 60, "y": cy + y, "buttons": 1, "clickCount": 1, **base})
         for i in range(1, 13):
             cdp.send("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": cx - 60 + i * 10, "y": cy + y, "buttons": 1, **base})
         cdp.send("Input.dispatchMouseEvent", {"type": "mouseReleased", "x": cx + 60, "y": cy + y, "buttons": 0, "clickCount": 1, **base})
-        return page.evaluate("S.paint[0]?S.paint[0].reduce((n,v)=>n+(v?1:0),0):0")
+        return page.evaluate("S.art.length?(g=>g.ws?g.ws.reduce((a,b)=>a+b)/g.ws.length:g.w)(S.art[S.art.length-1].g):0")
     page.click('[data-paint="pencil"]')
     light, firm = pen(0.1, -40), pen(0.9, -40)
     check("pen: light pressure paints thinner than firm pressure", 0 < light < firm * 0.7, [light, firm])
@@ -966,7 +967,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-paint="pencil"]')
     page.click('#tileInks button:nth-child(7)')  # the third following ink: darker
     ink_ok = page.evaluate("ink") == "#0000004d"
-    for dx in (-6, 0, 6):
+    for dx in (-12, 0, 12):  # apart, so soft edges do not overlap the middle (see-through strokes build up where they overlap)
         page.mouse.move(cx + dx, cy - 20)
         page.mouse.down()
         page.mouse.move(cx + dx, cy + 20, steps=5)
@@ -1177,7 +1178,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.mouse.down()
         page.mouse.move(360, 440, steps=8)
         page.mouse.up()
-        r["paint"] = page.evaluate("S.paint.some(a=>a&&a.some(v=>v))")
+        r["paint"] = page.evaluate("S.paint.some(a=>a&&a.some(v=>v))||S.art.length>0")
         page.keyboard.press("Control+z")
         page.click('[data-mode="2"]')
         if page.is_visible("#ask"):
@@ -1211,12 +1212,14 @@ with page_with_hooks(HOOK) as (page, errors):
 
     # ----- phase 9f: Square and Six-way kaleidoscopes. The tile is fixed (as Mirror boxes / Triangle kaleidoscope) and
     # what you paint is mirrored inside it as well: paint with the real mouse, then read the art back and check that
-    # every painted pixel has the same colour at each mirror image (a pixel either way allowed for rounding).
-    SYMM = """()=>{const a=S.paint[0];if(!a)return null;const k=layerScale(),off=1.5*S.N,J=innerMaps();let n=0,bad=0;
-      for(let j=0;j<L;j++)for(let i=0;i<L;i++){const v=a[j*L+i];if(!v)continue;const x=(i+0.5)/k-off,y=(j+0.5)/k-off;
+    # every painted pixel has the same colour at each mirror image (a pixel either way allowed for rounding; a soft edge pixel
+    # counts when its colour lies between the darkest and lightest pixels around its image).
+    SYMM = """()=>{if(!S.art.length)return null;const L=1536,c=artLayerCanvas(0,L),a=c.getContext('2d').getImageData(0,0,L,L).data,k=L/(4*S.N),off=1.5*S.N,J=innerMaps();
+      let n=0,bad=0;for(let j=2;j<L-2;j++)for(let i=2;i<L-2;i++){const p=4*(j*L+i);if(a[p+3]<255)continue;const x=(i+0.5)/k-off,y=(j+0.5)/k-off;
         const o=ownerAt(x,y);if(!(o.s===0&&same(o.t,I)))continue;
-        for(let m=1;m<J.length;m++){const q=ap(J[m],x,y),ii=Math.floor((q[0]+off)*k),jj=Math.floor((q[1]+off)*k);n++;
-          let ok=false;for(let dj=-1;dj<=1&&!ok;dj++)for(let di=-1;di<=1;di++)if(a[(jj+dj)*L+ii+di]===v){ok=true;break;}if(!ok)bad++;}}
+        for(let m=1;m<J.length;m++){const q=ap(J[m],x,y),ii=Math.floor((q[0]+off)*k),jj=Math.floor((q[1]+off)*k);if(ii<1||jj<1||ii>=L-1||jj>=L-1)continue;n++;
+          const lo=[255,255,255,255],hi=[0,0,0,0];for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const q=4*((jj+dj)*L+ii+di);for(let ch=0;ch<4;ch++){lo[ch]=Math.min(lo[ch],a[q+ch]);hi[ch]=Math.max(hi[ch],a[q+ch]);}}
+          let ok=true;for(let ch=0;ch<4;ch++)if(a[p+ch]<lo[ch]-32||a[p+ch]>hi[ch]+32)ok=false;if(!ok)bad++;}}
       return {maps:J.length,checked:n,bad:Math.round(1e4*bad/Math.max(1,n))/100};}"""
     kal = {}
     box = page.locator("#c").bounding_box()
@@ -1392,7 +1395,7 @@ with page_with_hooks(HOOK) as (page, errors):
       const mid=y0+(y1-y0)*0.3;let lx=Infinity; // not the middle of the side: that is a turning point, where a push cancels out
       for(const q of pts.map(p=>P(M,...p)))if(Math.abs(q[1]-mid)<M.s)lx=Math.min(lx,q[0]);
       return {far:[r.left+lx-(S.N+0.5)*M.s,r.top+mid],edge:[r.left+lx-4,r.top+mid],inside:[r.left+(x0+x1)/2,r.top+mid],off:[r.left,r.top]};}""")
-    STATE = "()=>JSON.stringify([S.s,S.h,S.paint.map(a=>a?Array.from(a.subarray(0,768*768)).reduce((t,v,i)=>t+v*(i%997+1),0):0)])"
+    STATE = "()=>JSON.stringify([S.s,S.h,S.paint.map(a=>a?Array.from(a.subarray(0,768*768)).reduce((t,v,i)=>t+v*(i%997+1),0):0),S.art.length])"
 
     def stroke(at, dx=40, dy=25):
         page.mouse.move(*at)
@@ -1496,7 +1499,7 @@ with page_with_hooks(HOOK) as (page, errors):
     g = gallery()
     check("Save to My designs keeps the design with a picture, named My design 1",
           len(g) == 1 and g[0]["name"] == "My design 1" and g[0]["mode"] == "tiles" and g[0]["thumb"] > 1000 and g[0]["kind"] == "Quarter turns"
-          and g[0]["data"]["v"] == 3 and page.locator("#gList .gcard[aria-current=true]").count() == 1, [(e["name"], e["thumb"], e["kind"]) for e in g])
+          and g[0]["data"]["v"] == 4 and page.locator("#gList .gcard[aria-current=true]").count() == 1, [(e["name"], e["thumb"], e["kind"]) for e in g])
     thumb_ok = page.evaluate("""()=>{const i=document.querySelector('#gList img');const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');
         x.drawImage(i,0,0,40,40);const d=x.getImageData(0,0,40,40).data,seen=new Set();for(let k=0;k<d.length;k+=4)seen.add(d[k]>>4<<8|d[k+1]>>4<<4|d[k+2]>>4);return seen.size;}""")
     check("the picture shows the pattern (several colours)", thumb_ok >= 3, thumb_ok)
@@ -1889,8 +1892,8 @@ with page_with_hooks(HOOK) as (page, errors):
             got_files[6].save_as(TESTS / "_tmp_aper.json")
             f = json.loads((TESTS / "_tmp_aper.json").read_text(encoding="utf-8"))
             (TESTS / "_tmp_aper.json").unlink()
-            check(f"{kind}: Save writes a version 3 aperiodic file with this design",
-                  f.get("v") == 3 and f.get("mode") == "aperiodic" and f.get("design") == saved)
+            check(f"{kind}: Save writes a version 4 aperiodic file with this design",
+                  f.get("v") == 4 and f.get("mode") == "aperiodic" and f.get("design") == saved)
         page.wait_for_timeout(600)
         page.reload()
         page.wait_for_timeout(700)
@@ -1898,9 +1901,108 @@ with page_with_hooks(HOOK) as (page, errors):
             page.click("#amode")
         check(f"{kind}: survives a reload", json.loads(page.evaluate("JSON.stringify(aper.data)")) == saved)
 
+    # ----- paint update P1a: paint is kept as strokes (S.art) and drawn smooth, at the screen's own resolution
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    box = page.locator("#c").bounding_box()
+    ROW = """(y)=>{guides=false;hover=null;draw();const k=window.devicePixelRatio||1,d=ctx.getImageData(0,Math.round(y*k),cv.width,1).data;
+      let bad=0,edges=0,last=null;for(let x=110;x<470;x++){const i=4*Math.round(x*k),e=Math.abs(d[i]-0x12)+Math.abs(d[i+1]-0x34)+Math.abs(d[i+2]-0x56);
+      if(e>12)bad++;const o=ownerAt(...toGrid(x,y)),key=o.s+':'+o.t;if(last!==null&&key!==last)edges++;last=key;}
+      return [bad,edges,S.art.length];}"""
+    PIXELS = "()=>{guides=false;hover=null;draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;let h=0;for(let i=0;i<d.length;i++)h=(Math.imul(h,31)+d[i])|0;return h;}"
+    kinds = page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups).map(s=>[s,g.sizes[0]]))")
+    seams = []
+    for sym, n in kinds:
+        for count in (1, 2):
+            page.evaluate("""([sym,N,count])=>{$('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+              setSlider('zoom',32);setSlider('rot',0);setSlider('pen',2);panX=panY=0;refresh();}""", [sym, n, count])
+            page.click('[data-tool="paint"]')
+            page.click('[data-paint="pencil"]')
+            page.evaluate("setInk('#123456')")
+            y = box["y"] + 300.0
+            page.mouse.move(box["x"] + 100, y)
+            page.mouse.down()
+            page.mouse.move(box["x"] + 480, y, steps=40)
+            page.mouse.up()
+            page.mouse.move(box["x"] + 600, box["y"] + 800)
+            bad, edges, art = page.evaluate(ROW, y - box["y"])
+            if bad or not art:
+                seams.append([sym, count, bad, edges, art])
+    check(f"a painted line crosses tile edges without a seam, in every kind of repeat ({len(kinds)} kinds, one and two tiles)", not seams, seams[:4])
+
+    # a painting saved to a file opens with the same strokes and looks exactly the same
+    page.evaluate("""()=>{$('sym').value='p6';fresh(36,'p6',1);setSlider('zoom',32);setSlider('rot',0);setSlider('pen',3);panX=panY=0;refresh();}""")
+    page.click('[data-tool="paint"]')
+    cx, cy = box["x"] + 300, box["y"] + 400
+    for name, colour, a, b in [("pencil", "#d1495b", (-80, -20), (60, 30)), ("spray", "#00798c", (-40, 40), (30, 40)),
+                               ("ellipse", "#6a4c93", (10, -60), (70, 0)), ("fill", "#f4a261", None, None)]:
+        page.click(f'[data-paint="{name}"]')
+        page.evaluate("c=>setInk(c)", colour)
+        if a:
+            page.mouse.move(cx + a[0], cy + a[1])
+            page.mouse.down()
+            page.mouse.move(cx + b[0], cy + b[1], steps=8)
+            page.mouse.up()
+        else:
+            page.mouse.click(cx - 60, cy + 60)
+    page.mouse.move(box["x"] + 600, box["y"] + 800)
+    art = page.evaluate("artSave(S.art)")  # compared as data (key order differs)
+    look = page.evaluate(PIXELS)
+    (TESTS / "_tmp_art.json").write_text(page.evaluate("JSON.stringify(project())"), encoding="utf-8")
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    page.set_input_files("#file", str(TESTS / "_tmp_art.json"))
+    page.wait_for_timeout(400)
+    page.mouse.move(box["x"] + 600, box["y"] + 800)
+    check("a painting saved to a file opens with the same strokes and looks the same",
+          page.evaluate("artSave(S.art)") == art and page.evaluate(PIXELS) == look and len(art["g"]) >= 4, len(art["g"]))
+    page.wait_for_timeout(900)  # autosave waits 0.6 s after the last change
+    page.reload()
+    page.wait_for_timeout(400)
+    check("... and comes back the same after a reload (autosave)", page.evaluate("artSave(S.art)") == art)
+    (TESTS / "_tmp_art.json").unlink(missing_ok=True)
+
+    # changing the detail keeps the painting where it was on the tile (its strokes scaled with the grid)
+    before = page.evaluate("JSON.parse(JSON.stringify(artSave(S.art)))")
+    page.evaluate("()=>{$('detail').value=72;$('detail').onchange();}")
+    after = page.evaluate("JSON.parse(JSON.stringify(artSave(S.art)))")
+    first = lambda o: next(g["p"][:4] for g in o["g"] if g["k"] == "line")
+    check("changing the detail scales the painting with the tile, and Undo brings it back",
+          len(after["r"]) == len(before["r"]) and all(abs(x * 2 - y) < 0.01 for x, y in zip(first(before), first(after)))
+          and (page.keyboard.press("Control+z") or True) and page.evaluate("JSON.parse(JSON.stringify(artSave(S.art)))") == before)
+
+    # a painting too big for a link is left out of the link; the shape still goes
+    page.evaluate("""()=>{let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647,art=[];
+      for(let i=0;i<600;i++){const p=[];for(let k=0;k<20;k++)p.push(r()*S.N,r()*S.N);art.push({s:0,T:I,g:{k:'line',c:'#123456',w:0.5,p}});}
+      S.art=art;refresh();}""")
+    big = page.evaluate("shareLink()")
+    other = via_link(big["url"])
+    check("a painting in strokes too big for a link is left out; the shape still goes",
+          big["dropped"] and len(big["url"].split("#")[1]) <= 8000 and other.evaluate("S.art.length") == 0
+          and other.evaluate("S.h.join(';')") == page.evaluate("S.h.join(';')"), [big["dropped"], len(big["url"])])
+    other.close()
+    page.keyboard.press("Control+z")
+    sculpt(page)
+
+    # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
+    want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
+    wrong = []
+    for name, (w, h, px) in want.items():
+        page.evaluate("localStorage.clear()")
+        page.reload()
+        page.wait_for_timeout(400)
+        page.set_input_files("#file", str(TESTS / "saves" / name))
+        page.wait_for_timeout(400)
+        got_px = page.evaluate("()=>{guides=false;draw();const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let h=0;for(let i=0;i<d.length;i++)h=(Math.imul(h,31)+d[i])|0;return [cv.width,cv.height,h];}")
+        if got_px != [w, h, px]:
+            wrong.append([name, got_px])
+    check(f"old paintings look exactly as before, pixel for pixel ({len(want)} saves)", not wrong, wrong[:2])
+
     # ----- old saves (tests/saves/, one per format ever written) open exactly as they always did
     saves = sorted((TESTS / "saves").glob("*.json"))
-    saves = [f for f in saves if f.name != "expected.json"]
+    saves = [f for f in saves if not f.name.startswith("expected")]
     got = {}
 
     def fresh_page(storage=None):
@@ -1931,7 +2033,7 @@ with page_with_hooks(HOOK) as (page, errors):
         else:
             text = page.evaluate("JSON.stringify(project())")
         saved = json.loads(text)
-        check(f"{f.name}: saved as version 3", saved.get("app") == "monotile" and saved.get("v") == 3
+        check(f"{f.name}: saved as version 4", saved.get("app") == "monotile" and saved.get("v") == 4
               and saved.get("mode") == ("aperiodic" if aperiodic else "tiles") and isinstance(saved.get("meta"), dict), list(saved)[:6])
         (TESTS / "_tmp_v3.json").write_text(text, encoding="utf-8")
         fresh_page()
@@ -1939,7 +2041,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.wait_for_timeout(400)
         again = page.evaluate(SIG)
         same_design = again == got[f.name] if not aperiodic else again.get("design") == got[f.name]["design"]
-        check(f"{f.name}: re-saved as version 3, opens the same (with the One/Two tiles Open button)", same_design)
+        check(f"{f.name}: re-saved as version 4, opens the same (with the One/Two tiles Open button)", same_design)
     (TESTS / "_tmp_v3.json").unlink(missing_ok=True)
     if not record_saves:
         # an aperiodic Open button opens tile designs too; a newer or broken file changes nothing and says why

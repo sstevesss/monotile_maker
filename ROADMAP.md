@@ -670,7 +670,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | # | Phase | Effort | Status |
 |---|-------|--------|--------|
 | P0 | Brief, mockup and this plan saved; new bench rows measuring today's painter (finest detail, 200 strokes, painted push) as the baseline | S | Done (not pushed) |
-| P1a | Foundation: strokes, ready pictures, drawing from one repeat picture; today's tools rebuilt on it (pencil, spray, eraser, line, rectangle, ellipse, filled shapes, stamps, rainbow ink, inks that follow the tile, fill, pick, kaleidoscopes); Undo; Old painting layer; save v4, autosave, My designs, links. Looks the same apart from smooth edges | L | Started: v3 samples recorded (see "P1a: where to pick up") |
+| P1a | Foundation: strokes, ready pictures, drawing from one repeat picture; today's tools rebuilt on it (pencil, spray, eraser, line, rectangle, ellipse, filled shapes, stamps, rainbow ink, inks that follow the tile, fill, pick, kaleidoscopes); Undo; Old painting layer; save v4, autosave, My designs, links. Looks the same apart from smooth edges | L | Done 2026-12-06, not pushed (see "Phase P1a") |
 | P1b | Foundation: paint follows Push (mesh while dragging), Smooth, fit, Curves and two-tile changes | M | |
 | P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | |
 | P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | |
@@ -724,28 +724,46 @@ will say so.
 - These numbers count script time only, not the browser's own painting of the screen, as before.
 - No change to the app; all checks pass.
 
-### P1a: where to pick up (paused 2026-12-05)
-Done so far (no app change): two version 3 samples made with today's page, `tests/saves/v3-square-p4-painted.json`
-(quarter turns, painted with pencil, a following ink, spray, fill and a stamp) and `tests/saves/aperiodic-v3-hat.json`
-(with a doodle), and `tests/saves/expected.json` re-recorded with today's page (`--record-saves`) so they are
-checked from now on. This had to happen before the format changes.
+### Phase P1a (2026-12-06)
+What changed for the owner:
+- Painting is kept as strokes (a short recipe per stroke) instead of a 768 x 768 grid of blocky pixels, and drawn at
+  the screen's own fineness: smooth edges at any zoom. Every tool works as before: pencil, spray, eraser, line,
+  rectangle, ellipse (filled or not), stamps, rainbow ink, inks that follow the tile colour, fill, pick, and the
+  Square and Six-way kaleidoscopes. Undo, Clear, saving, autosave, My designs and links all carry the strokes.
+- A line crossing a tile edge shows no seam (checked in all 17 kinds of repeat, one and two tiles).
+- Old paintings open as the "Old painting", pixel for pixel as before (4 painted samples checked against the page
+  before this phase). The eraser rubs out both.
+- Files are now version 4 (they add the strokes). Version 3 files open as before; an older copy of the app refuses a
+  version 4 file and says it comes from a newer version.
+- Changing Detail scales the strokes with the tile.
+- Fill traces the area it fills into an outline and keeps that, so it stays sharp.
+- Two small changes in look: see-through strokes (the inks that follow the tile colour) now build up a little where
+  two different strokes overlap, like a marker (one stroke never darkens itself, including its mirror images). And
+  overlapping mirror images of an eye stamp are layered as the old painter did, so they stay mirrored.
 
-Design worked out for the build (to follow next session):
-- Keep `S.paint` (the 768 x 768 pictures) exactly as it is: it becomes the "Old painting" layer, drawn and moved by
-  today's code, so old designs and the existing painted-art fingerprints stay as they are.
-- New `S.art`: a list of records `{s, T, g}`, never changed in place once in the history. `g` is the stroke's recipe in
-  grid (lattice) coordinates, shared by every copy it touches; `s` the tile kind; `T` the map into that tile's own
-  coordinates (`inv(t)` of the copy touched, found per segment like `stampShape` does). Kaleidoscope mirrors are applied
-  when drawing (`innerMaps()`), not stored.
-- Recipes: line (points, width, colour, optional width per point for the pen and colour per piece for rainbow), dots
-  (spray), rectangle / ellipse / stamp (a centre plus a small frame matrix, so they stay true shapes), fill (outlines
-  traced from the filled area), erase (rubs out strokes underneath; also rubs out the Old painting the old way).
-- Widths are in "cell edge = 1" units (the `basis(0)` space), so brushes stay round on rhombus and stretched tiles.
-- Drawing: one ready picture per tile kind, at the screen's resolution, in that same space; new strokes are added on top;
-  the stroke being drawn is drawn fresh each frame on a copy; see-through inks drawn solid then laid on with see-through
-  (no dark spots where a stroke crosses itself). Rebuilt fully only after Undo, zoom (after a short pause) or angle.
-- New code goes in a new file `src/js/08b-strokes.js`; pick reads the top record under the pointer (so following inks
-  are picked as themselves).
-- Save format v4 (`SAVE_V`), with `art` packed once per recipe; v3 opens unchanged.
-- Checks to change: painting fingerprints move from `S.paint` to a fingerprint of the drawn art (re-recorded on purpose);
-  touch, pen, kaleidoscope-mirror and link checks read the new art; "saved as version 3" becomes 4.
+Not yet (by plan): strokes do not move with Push, Smooth, fit or Curves; the tile changes under them (P1b). Exports
+use a ready picture of the strokes, not yet drawn fresh at the export size, and the SVG has them as a picture (P1c).
+
+Speed. bench.py counts script time only. The new drawing fills the screen from one repeat picture, which the browser
+paints a moment later, so script time flatters it. With painting forced to finish (one-pixel read, median of 15,
+busy painting), old page against new on the same computer:
+
+| | 64 p1 | 72 p6 | 72 p6m |
+|---|---|---|---|
+| Whole frame from scratch | 5.1 -> 9.4 ms | 14.8 -> 15.7 ms | 15.3 -> 19.1 ms |
+| A push step and its frame | 10.0 -> 7.5 ms | 20.8 -> 13.2 ms | 18.9 -> 13.8 ms |
+
+bench.py frames (script time, p95): painting 1.4-6.7 ms everywhere (P0 1.9-2.5), pushing the busy painting 4.6 / 8.5 ms
+(P0 12.5 / 14.7), painting 200 strokes in one go 33 / 120 / 129 ms (P0 140 / 373 / 771), autosave 107-112 KB (P0
+56-87 KB; the strokes are not packed yet, and links drop them past 8,000 characters as before).
+On the way, two slow spots were found and fixed: every copy on screen rebuilt the stroke being drawn (p6m painting
+p95 was 300 ms), and every copy went through a scratch picture (a busy p6 frame 50 ms).
+
+Checks: painting fingerprints (`golden_paint.json`) re-recorded on purpose (they now fingerprint the strokes), in their
+own commit. New checks: no seams in every kind of repeat; old paintings pixel for pixel (`tests/saves/expected_pixels.json`);
+a painting saved to a file and reopened has the same strokes and looks the same, and survives a reload; Detail scales
+strokes and Undo restores them; strokes too big for a link are left out. The kaleidoscope check reads soft edges
+fairly (a pixel counts when it lies between the darkest and lightest pixels around its mirror image).
+Not tested: real phones and pens with the new painter, a real GPU browser's timings, very long strokes (thousands of
+points) and very many strokes (thousands): the ready pictures keep them cheap to show, but Undo after one rebuilds the
+picture from all strokes.

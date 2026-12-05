@@ -1,6 +1,8 @@
 // ---------- paint layers ----------
 // One pixel layer per species, in the tile's own coordinates, covering -1.5N .. 2.5N.
 // A layer holds palette numbers (0 = unpainted) and is never edited once it is in the history.
+// Since the paint update (P1a) this is the "Old painting": designs from before keep it, drawn and moved exactly as
+// before, and new paint is strokes (08b). The painting tools no longer write here, except the eraser.
 const L=768, pal=[''];
 let stampCount=0;
 const layerScale=()=>L/(4*S.N);
@@ -99,59 +101,11 @@ function floodOne(g,ci,owned){
   }
 }
 const brushPx=M=>Math.max(1,val('pen')*M.s*pressure);
-function paintShape(from,to,owned){
-  const M=drag.M,w=brushPx(M),ci=paintTool==='erase'?0:$('rainbow').checked?drag.ci:colourIndex(ink),a=P(M,...from),b=P(M,...to),filled=$('filled').checked;
+// The eraser also rubs out the Old painting (the picture underneath the strokes), the way it always did
+function legacyErase(from,to){
+  const M=drag.M,w=brushPx(M),a=P(M,...from),b=P(M,...to);
   const box=[Math.min(a[0],b[0])-w,Math.min(a[1],b[1])-w,Math.max(a[0],b[0])+w,Math.max(a[1],b[1])+w];
-  if(paintTool==='spray'){
-    const R=w*2,dots=Array.from({length:14},()=>{const r=R*Math.sqrt(Math.random()),q=Math.random()*7;return [b[0]+r*Math.cos(q),b[1]+r*Math.sin(q)];});
-    const d=Math.max(1.5,M.s*0.35);
-    stampShape(M,[b[0]-R-d,b[1]-R-d,b[0]+R+d,b[1]+R+d],c=>{for(const p of dots){c.beginPath();c.arc(p[0],p[1],d,0,7);c.fill();}},ci,owned);
-    return;
-  }
-  stampShape(M,box,c=>{
-    c.lineWidth=w;c.lineCap=c.lineJoin='round';c.beginPath();
-    if(paintTool==='rect')c.rect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));
-    else if(paintTool==='ellipse')c.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2,Math.abs(b[1]-a[1])/2,0,0,7);
-    else{c.moveTo(...a);c.lineTo(b[0]+0.01,b[1]);}
-    if(filled&&(paintTool==='rect'||paintTool==='ellipse'))c.fill();
-    c.stroke();
-  },ci,owned);
-}
-const SHAPE_TOOLS=['line','rect','ellipse'];
-let hue=0;
-const nextRainbow=()=>{hue=(hue+10)%360;return colourIndex(hslHex(hue,0.9,0.55));};
-function stampAt(g,owned){
-  const M=drag.M,[x,y]=P(M,...g),r=Math.max(8,val('pen')*M.s*3.5),kind=$('stampKind').value;
-  const ci=$('rainbow').checked?nextRainbow():colourIndex(ink),box=[x-r*1.2,y-r*1.2,x+r*1.2,y+r*1.2];
-  const disc=(c,X,Y,R)=>{c.beginPath();c.arc(X,Y,R,0,7);c.fill();};
-  if(kind==='eye'){
-    const a=Math.random()*7;
-    stampShape(M,box,c=>disc(c,x,y,r),colourIndex('#000000'),owned);
-    stampShape(M,box,c=>disc(c,x,y,r*0.85),colourIndex('#ffffff'),owned);
-    stampShape(M,box,c=>disc(c,x+Math.cos(a)*r*0.3,y+Math.sin(a)*r*0.3,r*0.42),colourIndex('#000000'),owned);
-  }else stampShape(M,box,c=>{
-    c.beginPath();
-    if(kind==='smile'){c.lineWidth=r*0.22;c.lineCap='round';c.arc(x,y-r*0.25,r*0.8,0.35,Math.PI-0.35);c.stroke();return;}
-    if(kind==='heart'){c.moveTo(x,y+r*0.85);c.bezierCurveTo(x-r*1.6,y-r*0.2,x-r*0.6,y-r*1.25,x,y-r*0.35);
-      c.bezierCurveTo(x+r*0.6,y-r*1.25,x+r*1.6,y-r*0.2,x,y+r*0.85);}
-    else for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,R=i%2?r*0.45:r;c.lineTo(x+R*Math.cos(a),y+R*Math.sin(a));}
-    c.fill();
-  },ci,owned);
-}
-function paintDown(g){
-  if(paintTool==='pick'){
-    const {s,t,i}=probe(g),v=i>=0&&S.paint[s]?S.paint[s][i]:0;
-    setInk(v?pal[v]:colour(s,t).toLowerCase());setPaintTool(beforePick);drag=null;return;
-  }
-  if(paintTool==='fill')floodFill(g,$('rainbow').checked?nextRainbow():colourIndex(ink),drag.owned);
-  else if(paintTool==='stamp')stampAt(g,drag.owned);
-  else{if($('rainbow').checked)drag.ci=nextRainbow();paintShape(g,g,drag.owned);}
-}
-function paintMove(g){
-  if(paintTool==='fill'||paintTool==='stamp')return;
-  if(SHAPE_TOOLS.includes(paintTool)){// redraw the preview from the untouched layers
-    S.paint=drag.start.paint.slice();drag.owned=new Set();paintShape(drag.from,g,drag.owned);
-  }else{if($('rainbow').checked&&paintTool!=='erase')drag.ci=nextRainbow();paintShape(drag.last,g,drag.owned);drag.last=g;}
+  stampShape(M,box,c=>{c.lineWidth=w;c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(...a);c.lineTo(b[0]+0.01,b[1]);c.stroke();},0,drag.owned);
 }
 // Carry the paint along with a push. A tile only ever takes paint from its own old self,
 // so colours cannot drift across tile edges.

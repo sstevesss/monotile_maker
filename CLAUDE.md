@@ -40,7 +40,7 @@ with GitHub Pages from `main`.
   pieces (a brush step that would is undone, like a push); a tile filled with one colour stays 100% filled
   after big pushes. Puzzle mode was removed at the owner's request.
 - Saves: every sample in `tests/saves/` opens as the old page opened it (files, the tile and aperiodic
-  autosaves, a kept design), re-saved as v3 reopens the same, both Open buttons open either kind, newer,
+  autosaves, a kept design), re-saved as v4 reopens the same, both Open buttons open either kind, newer,
   foreign and damaged files (including a late failure) change nothing and say why, and opening a design
   with the other tile count keeps the one it replaces.
 - `bench.py` includes `36 p3`, `72 p3`, `72 p6` and `72 p31m` rows for the triangle grid. It swings by about 10% between runs. To judge a refactor, time the old and new `index.html`
@@ -81,6 +81,10 @@ with GitHub Pages from `main`.
 - Phase 9b checks: mirror marks only on real mirror edges (every group, one and two tiles, after pushes and a smooth
   step), centred on a straight mirror edge; real mouse: shown on the copy under the pointer, hidden by G, Paint, the switch
   (stored) and zooming right out, shown in One tile view, never drawn by exports; the two card groups and the new names.
+- Paint P1a checks: a real-mouse line crosses tile edges with no seam in every kind of repeat (one and two tiles; turning the
+  'lighter' add off makes it fail); old painted samples pixel for pixel (`tests/saves/expected_pixels.json`, made with the page
+  before strokes, at 809 x 850); file and reload keep strokes and look; Detail scales strokes; big stroke paintings leave links.
+  `golden_paint.json` fingerprints the strokes (`artSave`) since P1a.
 - The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
   slicer. Add a check before refactoring an area that has none.
 
@@ -132,7 +136,7 @@ entry via `galleryForget`). `galleryCur` maps 'tiles1'/'tiles2'/'aper' to an ent
 Page `data-page="Designs"` (in `AWAY`; shown in aperiodic mode too). `gallerySync` (from `syncPage` and `syncControls`)
 keeps the Save buttons current; its state is `var` because those run before 30 loads. `ask(text,yes,no,words,always)`
 also asks before Delete. The aperiodic module exposes `save()` and `meta`.
-Share by link (7b): `31-share-link.js`. `page#d=` + base64url(deflate-raw(JSON of the v3 wrapper, meta name only)); tile
+Share by link (7b): `31-share-link.js`. `page#d=` + base64url(deflate-raw(JSON of the v4 wrapper, meta name only)); tile
 designs packed by `compactDesign` (`c:1`, s string, maps `u`, indices `i`, width `w`), unpacked by `expandDesign` (also
 used by `starterSave`). Painting dropped over `LINK_MAX` characters. `openLink` runs at start-up and on `hashchange`,
 switches to the link's tile count first, asks, opens through `openFile`, and removes the hash. Unpacking is capped.
@@ -232,7 +236,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
 `monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-minsize` for the minimum tile size switch, `monotile-hello` once the welcome note is put away,
 `monotile-gallery` for which My designs entry each editor came from). Old saved projects must keep opening. Every file and autosave is one wrapper,
-`{app:'monotile', v:3, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`).
+`{app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`); v4 (paint P1a) adds the optional `design.art`, v3 files open unchanged.
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
 `app:'spectre'`); `openFile` opens any design in the right editor. `tests/saves/` has a sample of each old
 format and `expected.json`, how the page before v3 opened them. A new format version adds a sample of the
@@ -281,6 +285,24 @@ save format v4. Same working rules as below.
 P0 done: `bench.py` has a fixed 200-stroke "busy painting" (`BUSY`, `window.__busy(N)`), painted through today's
 pencil (`paintShape`); when the foundation changes, change only its `paint()` so the same strokes are timed. Rows
 `busy ...` and `frames ... paint busy` / `push busy`; baseline in ROADMAP.md (Phase P0).
+P1a done (not pushed): `08b-strokes.js`. `S.art` is an immutable list of records `{s,T,g}`: `g` a recipe in lattice
+coordinates shared by every copy it touched (`line{p,w,ws?,cs?,e?}`, `dots{p,r,cs?}`, `rect`/`ellipse{o,F,w,f}`, `stamp{o,F,kind,a}`,
+`fill{loops}`; colour `c`, `#rrggbbaa` for following inks), `T` = inv(copy map) into tile `s`'s own frame. A stroke's records
+sit side by side in the list. Widths are in `basis(0)` units ("B-space", cell edge 1). One ready picture per tile kind and
+slot ('screen', 'x' for exports) in B-space at screen scale (`artPicture`), added to a stroke at a time (`drawRun`/`drawGroup`:
+see-through inks and the eraser draw the whole stroke, every copy and mirror image, solid on a scratch canvas and lay it on
+once, so a stroke never darkens itself; rainbow strokes go piece by piece over all images (`drawPieces`), newest on top; eyes
+layer by layer). The stroke being drawn goes on its own layer a piece per frame (`liveUpdate`, `e.liveCv`/`e.shown`), built
+once per frame, not per copy. A zoom change reuses the old picture until a 180 ms pause. `artVer` counts picture changes.
+`render` (07): on screen, strokes come from one repeat picture (`repeatArt`, `rep`): the `G.W x G.H` block with every copy
+overlapping it cut to its outline and added ('lighter', so soft cut edges add to exactly one: no seams), filled over the
+screen as a pattern; remade only when shapes, scale or `artVer` change. Exports, One tile view, Metamorphosis and zooming far
+in (`repFits`) draw copy by copy onto `strokePlane` the same way. Outlines come after paint. Timing note: the browser paints
+recorded drawing later, so bench.py's script times flatter the pattern; force a one-pixel read to compare fairly. Eraser = `e:1` line drawn destination-out (it also rubs out the Old painting through `legacyErase`). Fill rasterises
+the tile and its art, floods within `FILL_TOL`, traces the area (`traceRegion`, `thin`) into `fill{loops}`. `S.paint` is
+the "Old painting", drawn and moved exactly as before (checked pixel for pixel: `tests/saves/expected_pixels.json`).
+Saved as v4 `design.art={g,r}` (`artSave`/`artRead`, strict); v3 still opens. Detail changes scale art (`artScaled`).
+P1a does not move strokes with Push/Smooth/fit/Curves yet (P1b); exports use the 'x' slot picture (fresh drawing is P1c).
 
 ## Current work: the artist-friendly update (see ROADMAP.md)
 `ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.
@@ -290,7 +312,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 0 done: `mockups/layout.html` is a picture-only mockup of the new desktop, phone and aperiodic
   layouts (light and dark). It is not part of the app or the build. Phase 3 and 4 follow it once approved.
 - Phase 1 done and pushed: the "Size of tile A" fix and straight-edged triangle starts.
-- Phase 2a done and pushed: the v3 save format (see Saving).
+- Phase 2a done and pushed: the v3 save format (see Saving). Paint P1a moved files to v4 (adds `art`).
 - Phase 2c done and pushed: the aperiodic file split into 27a-27g (byte-identical build
   before the header comments were added).
 - Phase 2b done and pushed: painting, touch and frame-time checks. Frame baseline:

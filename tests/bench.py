@@ -3,12 +3,12 @@ Numbers depend on the computer, so only compare runs made on the same one."""
 from common import page_with_hooks
 
 HOOK = ("get S(){return S},set cache(v){cache=v},push,pushPaint,tidy,copy,fresh,roundest,soften,refresh,draw,"
-        "project,screen,pushRadius,setSlider,paintShape,setPaintTool,setInk,set drag(v){drag=v}")
+        "project,screen,pushRadius,setSlider,paintDown,paintMove,paintUp,setPaintTool,setInk,set drag(v){drag=v}")
 
 # A busy painting for the paint update (PAINT_BRIEF.md): 200 strokes from a fixed random sequence, each a short
-# wandering line of 6-20 points in the tile's own grid units, in one of 8 colours and a random pen size. Today they
-# are painted through the pencil (paintShape); when the paint foundation changes, only paint() below changes, so
-# the same 200 strokes are timed before and after.
+# wandering line of 6-20 points in the tile's own grid units, in one of 8 colours and a random pen size. They were
+# first painted through the old pencil (paintShape, P0 baseline); since P1a through the pencil's own steps (paintDown,
+# paintMove, paintUp), without Undo and the rest of letting go. Only paint() below changes, so the same strokes are timed.
 BUSY = """window.__busy=(N)=>{
  const T=__t,$=id=>document.getElementById(id),cols=['#15161c','#fffaf0','#7b1e3a','#12466b','#f9c74f','#ff2e92','#22e6ff','#1f3a2b'];
  let t=12345;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
@@ -17,8 +17,8 @@ BUSY = """window.__busy=(N)=>{
   for(let k=6+Math.floor(r()*15);k>0;k--){a+=(r()-0.5)*1.2;x+=Math.cos(a)*N/24;y+=Math.sin(a)*N/24;pts.push([x,y]);}
   strokes.push({c:cols[i%8],w:0.5+r()*2.5,pts});}
  const paint=s=>{T.setSlider('pen',s.w);T.setInk(s.c);
-  const d={M:T.screen(),owned:new Set(),ci:0};T.drag=d;
-  for(let k=1;k<s.pts.length;k++)T.paintShape(s.pts[k-1],s.pts[k],d.owned);};
+  const d={kind:'draw',from:s.pts[0],last:s.pts[0],start:T.copy(T.S),M:T.screen(),owned:new Set()};T.drag=d;
+  T.paintDown(s.pts[0]);for(let k=1;k<s.pts.length;k++)T.paintMove(s.pts[k]);T.paintUp(d);};
  const pen=$('pen').value;T.setPaintTool('pencil');
  const t0=performance.now();for(const s of strokes)paint(s);const ms=performance.now()-t0;
  T.drag=null;T.setSlider('pen',+pen);T.cache=null;T.refresh();return ms;};"""
