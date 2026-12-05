@@ -296,7 +296,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 7d done and pushed: one export window (see "The frame").
 - Phase 8 done and pushed: curve editing (see "The frame", Curves). Mockup `mockups/curves.html`.
 - Phase 9 (all 17 kinds of repeat, mirror markers) is planned in batches 9a-9g in ROADMAP.md. 9a done: the mockup
-  `mockups/mirrors.html`. 9b done (awaiting the owner's try): mirror marks and their switch, pg/pgg renamed (Flip and
+  `mockups/mirrors.html`. 9b done and pushed: mirror marks and their switch, pg/pgg renamed (Flip and
   slide rows, Flip-slides + half turns), cards grouped (Slide and turn, With mirrors). Note: the comment in
   `02-grid-triangle.js` saying p3m1 can't be a W x H repeat is wrong (a 3s x 3s repeat works); fix it in 9e.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
