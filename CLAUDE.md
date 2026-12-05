@@ -313,7 +313,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   triangle) in a folded `#kalGroup` card group. `locked:true` groups: `isLocked()`/`lockedSay()` (03) guard sculpting,
   curves, smoothing, roundest, breed and fit with one tile; `body[data-locked]` shows `.lockNote` and hides `.shapey`.
   `pattern(page)` in check.py opens the folded group.
-  9f done (awaiting owner's try): p4m (squares) and p6m (triangles) are the pmm / p3m1 tiles with `inner` maps that act on
+  9f done and pushed: p4m (squares) and p6m (triangles) are the pmm / p3m1 tiles with `inner` maps that act on
   paint only (`innerMaps()` in 03, moved onto the tile; `stampShape` draws each stroke once per inner map, `floodFill` seeds
   each mirror image via `floodOne`); `drawInnerMirrors` (11b, from `draw()` only) shows the dashed inner lines with M. One tile
   only: `plain` names the kind `fresh()` uses with two tiles, and their cards are hidden in `body.two-mode`.
