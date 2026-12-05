@@ -695,7 +695,9 @@ layers on p1 64, p6 72 and p6m 72; pushing a tile painted with strokes; drawing 
 drawing and on release. Target: slowest typical frames (p95) under 16 ms. No real phone has been tried; each phase
 will say so.
 
-### Still to ask (at mockup time)
-- Neon and Metallic on ordinary brushes (recommended: yes).
-- Night tiles: saved with the design, or only a view setting?
-- "Keep this one": should it also save the original to My designs?
+### More decisions (owner, 2026-12-05, answered ahead)
+- Neon and Metallic work on ordinary brushes too (P10).
+- Night tiles: a switch decides whether they are saved with the design. Off: the design opens on normal tiles.
+- "Keep this one" (P12) saves both to My designs: the original untouched under its own name, the new one under the
+  same name with a short ending, as other apps name copies (for example "Fish 2"; the exact wording is shown in the
+  P2 mockup for approval).
