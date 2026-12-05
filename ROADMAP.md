@@ -369,3 +369,12 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - Timing: the preview takes 3-24 ms each time a choice changes; everything else unchanged (side by side).
   Fingerprints unchanged.
 - Not tested: a real phone, printing an A4 or Letter page, and 3D files in a slicer (as before).
+
+### Phase 8 decisions (2026-12-05, from the mockup)
+- Curves is a fourth Sculpt option (Push, Grow, Carve, Curves); the phone keeps four bottom buttons.
+- "Show the cells under the curve" starts off.
+- Points are added and removed freely: click (tap) the curve to add a point, and its partner edge gets one too;
+  Remove, Delete or double-click takes one away; corners stay. Start from a few traced points; "Tidy up" goes back to
+  the fewest that keep the shape. No Points slider and no separate add mode. A cap of 24 points per edge keeps edges
+  manageable (the work when letting go depends on the number of cells, not points).
+
