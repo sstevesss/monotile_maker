@@ -16,10 +16,14 @@ function field(from,delta,R,M){
       if(X>-reach&&X<G.W+reach&&Y>-reach&&Y<G.H+reach)src.push([X,Y,v[0],v[1]]);
     }
   }
+  // flat arrays, and a cheap box test before the true distance: a point within R pixels is within "reach"
+  // lattice units on each axis. Sums keep the same order, so results are exactly as before.
+  const S4=Float64Array.from(src.flat()),n4=S4.length;
   return (px,py)=>{
-    const bx=Math.floor(px/G.W)*G.W,by=Math.floor(py/G.H)*G.H;let u=0,v=0;
-    for(const [x,y,dx,dy] of src){
-      const d=dist(M,px-bx-x,py-by-y);if(d<R){const w=(1-(d/R)**2)**2;u+=dx*w;v+=dy*w;}
+    const qx=px-Math.floor(px/G.W)*G.W,qy=py-Math.floor(py/G.H)*G.H;let u=0,v=0;
+    for(let i=0;i<n4;i+=4){
+      const ex=qx-S4[i],ey=qy-S4[i+1];if(ex>reach||ex<-reach||ey>reach||ey<-reach)continue;
+      const d=dist(M,ex,ey);if(d<R){const w=(1-(d/R)**2)**2;u+=S4[i+2]*w;v+=S4[i+3]*w;}
     }
     return [u,v];
   };

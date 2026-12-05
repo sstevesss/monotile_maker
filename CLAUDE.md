@@ -181,7 +181,8 @@ element marked `data-peek` on the page shown, else halfway; `#pullUp` ("Pull up 
 - A tile is made of base cells (square pixels or triangles). Base cell k stores its species
   `S.s[k]` and an integer affine copy `S.h[k]`, so gaps and overlaps are impossible by construction. Keep that.
   `setup()` fills `G.cells`, `G.centres`, `G.K` (cell count) and the `lookup` table for the chosen group.
-- `GROUPS` holds the symmetry groups p1, p2, p4, pg, pgg, pm, cm, pmg, acting on lattice coordinates; a shear angle
+- `GROUPS` holds the symmetry groups p1, p2, p4, pg, pgg, pm, cm, pmg, cmm, p4g (the last two made by `closure` from
+  generators, with a colour plan `paint4` from `withPlan`, used by `colour()`), acting on lattice coordinates; a shear angle
   makes rhombuses.
 
 **The grids** (`src/js/02-grid-square.js`, `02-grid-triangle.js`; `GRIDS` lists them, `GRID` is the current one)
@@ -304,6 +305,8 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   each card group scrolls sideways.
   9c follow-up: Grow/Carve keep the art in place, and a brush step that would break a tile keeps the largest part of
   it that does not (halving, nearest cells first) instead of being undone whole. Fingerprints re-recorded for this.
+  9d done (awaiting owner's try): cmm (2N x 4N, 8 copies) and p4g (4N x 4N, 16 copies), colour plan for big groups, and a
+  faster push field (box test before the distance; same results): painted push p95 now 13-15 ms, p4g 19.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

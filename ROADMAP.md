@@ -92,7 +92,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
-| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed |
+| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done (awaiting owner's try) |
 | 10 | Hexagon + triangle pairs | L | |
 | 11 | Print-ready kits | L-XL | |
 | 12 | Photo or texture inside a tile | M | |
@@ -495,3 +495,22 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
   step. Hints and tooltips say what each tool does with the art. Releasing a painted Grow stroke: 8-11 ms (was 11-23).
   Fingerprints re-recorded on purpose: only the two-tile brush case per grid (and the steps after it) changed. New
   checks: art stays in place (one tile p4, two tiles p1 and p3, Grow and Carve), and no empty Undo step.
+
+### Phase 9d (2026-12-05)
+- Two more kinds of repeat with mirrors on the square grid:
+  - "Mirror boxes + half turns" (cmm): mirrors both ways with half turns between them. The square tile's left, right and
+    bottom edges lie on mirrors; the fourth edge matches itself turned round its middle (S-shaped). Repeat 2N x 4N, 8 copies.
+  - "Mirror pinwheel" (p4g): four copies turn round the middle of a box of mirrors. Two edges lie on mirrors; the other two
+    are matched by a quarter turn. Repeat 4N x 4N, 16 copies.
+- The maps are generated from a few generators (`closure` in 01-symmetry.js), and checked to cover every cell once.
+- Colour plan: kinds with more than four copies colour each copy by where its starting square sits, in a 2 x 2 pattern like
+  Slide (`G.paint4`, `withPlan`), so copies that touch, even at a corner, never share a colour (a new check). The older kinds
+  keep their colours.
+- Speed: pushing sums a pull from every nearby copy at every point, which made Mirror pinwheel slow (painted push p95 64 ms).
+  A cheap "too far away" test now comes before the exact distance, with the sums in the same order, so every result is
+  exactly as before (all fingerprints unchanged). This helped every kind: painted push p95 is now 13-15 ms (was 26-30) for
+  pgg, pmg, p6 and p31m, and 19 ms for Mirror pinwheel; the push itself is about 5 times faster.
+- Checks: the new kinds join every loop (matching edges and turning points, mirror marks, random strokes, Curves with a file
+  round trip), new labelled fingerprints in `golden_groups.json` (existing entries unchanged), card names, colour plan.
+- Not tested: links, My designs and exports with these two by hand (same code path as pm, cm, pmg, which were tried); a real
+  phone.
