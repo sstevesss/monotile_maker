@@ -305,7 +305,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   each card group scrolls sideways.
   9c follow-up: Grow/Carve keep the art in place, and a brush step that would break a tile keeps the largest part of
   it that does not (halving, nearest cells first) instead of being undone whole. Fingerprints re-recorded for this.
-  9d done (awaiting owner's try): cmm (2N x 4N, 8 copies) and p4g (4N x 4N, 16 copies), colour plan for big groups, and a
+  9d done and pushed: cmm (2N x 4N, 8 copies) and p4g (4N x 4N, 16 copies), colour plan for big groups, and a
   faster push field (box test before the distance; same results): painted push p95 now 13-15 ms, p4g 19.
   Minimum tile size (`#minSize`, 03: `tileSizes`/`tooSmall`/`minCells`/`minOn`, any tile count): Grow/Carve steps (`paint`),
   push moves and release (17) and smoothing (11) respect it; `minHit` makes the pointer code say why once per stroke.
