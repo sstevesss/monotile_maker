@@ -487,3 +487,11 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
 - Timing: new rows `64 pm/cm/pmg` and `frames 64 pmg push painted` are in line with `pgg` (pmg painted push p95 25.7 ms vs
   pgg 27.3 on the same run); existing rows unchanged beyond noise, side by side with the page before.
 - Not tested: My designs and the 3D export with the new kinds (same code path as the old ones), a real phone.
+- Follow-up from the owner (Grow "behaves like a push"): Grow and Carve used to stretch the art to the new outline when
+  the stroke ended, which is what Push does. Now they leave the art where it is: cells a tile gains take the nearest
+  colour, cells it loses take their art with them. Only Push (and smoothing, fit, Curves) moves art. Also, a brush step
+  that would break a tile used to be undone whole, so the brush could stick; now the largest part of the step that
+  keeps every tile whole is kept (nearest cells first). A Grow/Carve stroke that changes nothing no longer adds an Undo
+  step. Hints and tooltips say what each tool does with the art. Releasing a painted Grow stroke: 8-11 ms (was 11-23).
+  Fingerprints re-recorded on purpose: only the two-tile brush case per grid (and the steps after it) changed. New
+  checks: art stays in place (one tile p4, two tiles p1 and p3, Grow and Carve), and no empty Undo step.

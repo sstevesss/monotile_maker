@@ -29,9 +29,9 @@ function syncPage(){
   if(folded()&&AWAY.includes(shown))fold(false);
   else if(peeking&&phone())sizeSheet();
 }
-const HINTS={push:'Drag any edge or area. Every copy moves to match.',
-  add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
-  remove:'Start inside a tile and drag over it to carve. Those pixels reappear elsewhere.',
+const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art moves with it.',
+  add:'Start inside a tile and drag outwards: it spreads wherever the brush goes, taking the area from the tile next to it. The art stays put.',
+  remove:'Start inside a tile and drag over it to carve: the area goes to the nearest tile next to it. The art stays put.',
   curve:'Drag a point or handle: the matching edge follows. Click the edge to add a point; double-click a point to remove it.'};
 // pages that are not a tool's own settings
 const AWAY=['Pattern','Explore','More','Designs'];
@@ -167,7 +167,9 @@ function finish(){
     if(!tidy()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
     else if(d.field){cache=null;pushPaint(d.start,d.field);}
   }
-  if(d.kind==='add'||d.kind==='remove'){cache=null;morphPaint(d.start);}
+  // Grow and Carve leave the art where it is: cells a tile gains take the nearest colour, cells it loses take
+  // their art with them (Push is the tool that moves art along)
+  if((d.kind==='add'||d.kind==='remove')&&S.s.some((v,k)=>v!==d.start.s[k]||!same(S.h[k],d.start.h[k]))){cache=null;pushPaint(d.start,()=>[0,0]);}
   if(changed(d.start))remember(d.start);
   refresh();
 }

@@ -216,7 +216,8 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Speed: hot loops ask the grid once (`lookupFor` builds a specialised `lookup` per setup) and avoid spread
   calls and throwaway arrays per cell or per layer pixel.
 - Paint: one `Uint8Array` of 768 x 768 palette indices per species, copy-on-write, `a.stamp` marks changes.
-  `morphPaint` and `pushPaint` move art with the shape. Only a few layer canvases are cached.
+  `morphPaint` and `pushPaint` move art with the shape. Grow and Carve leave art in place (`finish` calls
+  `pushPaint` with no movement, only when the cells changed); only Push, smoothing, fit and Curves move it. Only a few layer canvases are cached.
   `pushPaint` fills cells a tile gained by tidying, and pixels whose source lay outside the old outline
   (`masksBefore`, once per drag), with the nearest colour; pixels left unpainted on purpose stay unpainted.
 - `push` composes many small warps that respect the symmetry group.
@@ -301,6 +302,8 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   `02-grid-triangle.js` saying p3m1 can't be a W x H repeat is wrong (a 3s x 3s repeat works); fix it in 9e. 9c done (awaiting owner's try): pm, cm, pmg on squares (mirrors at x = multiples of N); new square groups get
   labelled fingerprints in `tests/golden_groups.json`; `MIRROR_SYMS` in check.py lists the kinds with real mirrors; on phones
   each card group scrolls sideways.
+  9c follow-up: Grow/Carve keep the art in place, and a brush step that would break a tile keeps the largest part of
+  it that does not (halving, nearest cells first) instead of being undone whole. Fingerprints re-recorded for this.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

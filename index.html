@@ -1413,7 +1413,7 @@ function brushAt(g){
   return GRID.near(M,R+0.01,reach,GRID.type(cx,cy)).map(([dx,dy])=>[cx+dx,cy+dy]);
 }
 function paint(g,brushTile){
-  const adding=tool==='add',keep=$('one').checked,oldS=S.s.slice(),oldH=S.h.slice();let pending=brushAt(g),progress=true,moved=false;
+  const adding=tool==='add',keep=$('one').checked,oldS=S.s.slice(),oldH=S.h.slice(),done=[];let pending=brushAt(g),progress=true,moved=false;
   while(progress&&pending.length){
     progress=false;const next=[];
     for(const [x,y] of pending){
@@ -1422,15 +1422,21 @@ function paint(g,brushTile){
       let to=null;
       for(const [dx,dy] of GRID.steps(x,y)){if(mirrorOf(x,y,x+dx,y+dy))continue;const q=owner(x+dx,y+dy);if(adding?is(q,brushTile):!is(q,brushTile)){to=q;break;}}
       if(!to){if(adding&&!keep)to=brushTile;else{next.push([x,y]);continue;}}
-      assign(x,y,to);progress=moved=true;
+      assign(x,y,to);done.push([x,y,to]);progress=moved=true;
     }
     pending=next;
   }
   if(!moved){if(keep)tidy();return;}
   // In two-tile mode a stroke can take every last cell of the other tile, or (with "keep in one piece")
-  // leave a bit that tidying cannot join back up. Then this step of the stroke is undone, like a push.
-  const empty=S.count===2&&(S.s.indexOf(0)<0||S.s.indexOf(1)<0);
-  if(empty||keep&&!tidy()){S.s=oldS;S.h=oldH;}
+  // leave a bit that tidying cannot join back up. Then only as much of this step is kept as leaves every
+  // tile whole (the cells nearest the tile first, found by halving), so the brush keeps spreading instead
+  // of sticking; if none of it can be kept, the step is undone, like a push.
+  const fine=()=>!(S.count===2&&(S.s.indexOf(0)<0||S.s.indexOf(1)<0))&&(!keep||tidy());
+  if(fine())return;
+  const upTo=n=>{S.s=oldS.slice();S.h=oldH.slice();for(let i=0;i<n;i++)assign(...done[i]);return fine();};
+  let lo=0,hi=done.length-1;
+  while(lo<hi){const mid=(lo+hi+1)>>1;if(upTo(mid))lo=mid;else hi=mid-1;}
+  if(!lo||!upTo(lo)){S.s=oldS;S.h=oldH;}
 }
 // ---------- smooth step ----------
 // Each pixel joins whichever tile holds most of the area around it. The same rule applies
@@ -2639,9 +2645,9 @@ function syncPage(){
   if(folded()&&AWAY.includes(shown))fold(false);
   else if(peeking&&phone())sizeSheet();
 }
-const HINTS={push:'Drag any edge or area. Every copy moves to match.',
-  add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
-  remove:'Start inside a tile and drag over it to carve. Those pixels reappear elsewhere.',
+const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art moves with it.',
+  add:'Start inside a tile and drag outwards: it spreads wherever the brush goes, taking the area from the tile next to it. The art stays put.',
+  remove:'Start inside a tile and drag over it to carve: the area goes to the nearest tile next to it. The art stays put.',
   curve:'Drag a point or handle: the matching edge follows. Click the edge to add a point; double-click a point to remove it.'};
 // pages that are not a tool's own settings
 const AWAY=['Pattern','Explore','More','Designs'];
@@ -2777,7 +2783,9 @@ function finish(){
     if(!tidy()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
     else if(d.field){cache=null;pushPaint(d.start,d.field);}
   }
-  if(d.kind==='add'||d.kind==='remove'){cache=null;morphPaint(d.start);}
+  // Grow and Carve leave the art where it is: cells a tile gains take the nearest colour, cells it loses take
+  // their art with them (Push is the tool that moves art along)
+  if((d.kind==='add'||d.kind==='remove')&&S.s.some((v,k)=>v!==d.start.s[k]||!same(S.h[k],d.start.h[k]))){cache=null;pushPaint(d.start,()=>[0,0]);}
   if(changed(d.start))remember(d.start);
   refresh();
 }
@@ -3040,7 +3048,7 @@ const TIPS={
   mixGo:'Make a random set of matching tile colours',helloStarters:'Open Explore, where the starter designs are',helloOk:'Close this note. It will not show again'
 };
 for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;if(el.closest('label,.sl'))el.title=tip;}
-for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the tile (1)',add:'Grow: drag outwards from a tile to add to it (2)',remove:'Carve: drag over a tile to take some away (3)',curve:'Curves: drag points and handles; the matching edges follow (4)',
+for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the tile; the art moves with it (1)',add:'Grow: drag outwards from a tile to spread it; the art stays put (2)',remove:'Carve: drag over a tile to give some to its neighbour; the art stays put (3)',curve:'Curves: drag points and handles; the matching edges follow (4)',
     paint:'Paint on the tiles; every copy gets the same (P)',pan:'Pan: drag to move the pattern around (H, or hold Space)'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
 for(const [t,tip] of Object.entries({pencil:'Freehand drawing',spray:'Spray paint dots',erase:'Rub out paint',fill:'Fill an area with colour, up to the tile edge or your lines',

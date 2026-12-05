@@ -35,7 +35,7 @@ const TIPS={
   mixGo:'Make a random set of matching tile colours',helloStarters:'Open Explore, where the starter designs are',helloOk:'Close this note. It will not show again'
 };
 for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;if(el.closest('label,.sl'))el.title=tip;}
-for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the tile (1)',add:'Grow: drag outwards from a tile to add to it (2)',remove:'Carve: drag over a tile to take some away (3)',curve:'Curves: drag points and handles; the matching edges follow (4)',
+for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the tile; the art moves with it (1)',add:'Grow: drag outwards from a tile to spread it; the art stays put (2)',remove:'Carve: drag over a tile to give some to its neighbour; the art stays put (3)',curve:'Curves: drag points and handles; the matching edges follow (4)',
     paint:'Paint on the tiles; every copy gets the same (P)',pan:'Pan: drag to move the pattern around (H, or hold Space)'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
 for(const [t,tip] of Object.entries({pencil:'Freehand drawing',spray:'Spray paint dots',erase:'Rub out paint',fill:'Fill an area with colour, up to the tile edge or your lines',

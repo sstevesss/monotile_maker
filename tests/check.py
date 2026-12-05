@@ -151,6 +151,21 @@ BRUSH_KEEPS = """(sym)=>{let bad=0,seed=7;const rnd=()=>(seed=(seed*16807)%21474
  setTool('push');return bad;}"""
 
 # A tile filled with one colour stays completely filled after big pushes (no plain slivers or patches).
+ART_STAYS = """([sym,count,kind])=>{fresh(gridOf(sym).sizes[1],sym,count);setup(S.N,S.sym);setSlider('brush',4);$('one').checked=true;
+  const k=layerScale(),off=1.5*S.N,at=(x,y)=>{const c=GRID.centre(x,y);return Math.floor((c[1]+off)*k)*L+Math.floor((c[0]+off)*k);};
+  S.paint=S.paint.map((_,t)=>{if(t>=S.count)return null;const a=new Uint8Array(L*L);for(let i=0;i<L*L;i++)a[i]=1+(((i%L)>>3)+((i/L|0)>>3))%2;a.stamp=++stampCount;return a;});
+  const before=copy(S),old=S.paint.slice(),olds=old.map((a,t)=>a?new Set(tilePixels(t).map(p=>p+'')):null),m=screen();
+  // start on an edge cell of tile 0 and drag across the edge (Grow: outwards; Carve: inwards)
+  const px=tilePixels(0),mine=new Set(px.map(p=>p+''));let e0=null,e1=null;
+  for(const p of px){for(const [dx,dy] of GRID.steps(...p))if(!mine.has([p[0]+dx,p[1]+dy]+'')){e0=GRID.centre(...p);e1=GRID.centre(p[0]+dx,p[1]+dy);break;}if(e0&&px.indexOf(p)>px.length/3)break;}
+  const dir=kind==='add'?1:-1,v=[(e1[0]-e0[0])*dir,(e1[1]-e0[1])*dir];
+  setTool(kind);const b={s:0,t:I};drag={kind,from:e0,last:e0,start:before,owned:new Set(),brush:b,M:m};
+  for(let i=0;i<=8;i++)paint([e0[0]+v[0]*i,e0[1]+v[1]*i],b);
+  finish();setTool('push');
+  let kept=0,moved=0,gained=0,empty=0;
+  for(let t=0;t<S.count;t++)for(const p of tilePixels(t)){const i=at(p[0],p[1]);
+    if(olds[t].has(p+'')){if(S.paint[t][i]===old[t][i])kept++;else moved++;}else{gained++;if(!S.paint[t][i])empty++;}}
+  return {kept,moved,gained,empty,changed:changed(before)};}"""
 PAINT_FILLS = """(sym)=>{let worst=0,seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;$('one').checked=true;
  for(let r=0;r<3;r++){fresh(sizeFor(sym,36),sym,2);cache=null;const red=colourIndex('#ff0000');
   for(let s=0;s<2;s++){const px=tilePixels(s);floodFill(GRID.centre(...px[px.length>>1]),red,new Set());}
@@ -347,6 +362,15 @@ with page_with_hooks(HOOK) as (page, errors):
     check("two tiles: Grow and Carve never empty a tile or leave it in pieces", not any(broke.values()), broke)
     gaps = {sym: page.evaluate(PAINT_FILLS, sym) for sym in ["p1", "pgg", "p3", "p6", "p31m"]}
     check("a filled tile stays completely filled after big pushes", not any(gaps.values()), gaps)
+    art = {f"{sym}/{count}/{kind}": page.evaluate(ART_STAYS, [sym, count, kind])
+           for sym, count in [("p4", 1), ("p1", 2), ("p3", 2)] for kind in ("add", "remove")}
+    check("Grow and Carve leave the art where it is (only Push moves it); cells a tile gains get the nearest colour",
+          all(r["changed"] and r["moved"] == 0 and r["kept"] > 0 and r["empty"] == 0 for r in art.values())
+          and any(r["gained"] for r in art.values()), art)
+    idle = page.evaluate("""()=>{fresh(32,'p4',1);setup(S.N,S.sym);setSlider('brush',2);past=[];const before=copy(S),c=[S.N/2,S.N/2];
+      setTool('add');drag={kind:'add',from:c,last:c,start:before,owned:new Set(),brush:{s:0,t:I},M:screen()};paint(c,{s:0,t:I});finish();setTool('push');
+      return past.length;}""")
+    check("a Grow stroke that changes nothing adds no Undo step", idle == 0, idle)
 
     # ----- painting tools, used with the real mouse; each step is fingerprinted
     page.evaluate("localStorage.clear()")
