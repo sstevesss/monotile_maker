@@ -1,13 +1,15 @@
 // ---------- export ----------
 const host=window.claude&&window.claude.use?window.claude.use('downloads'):Promise.resolve(null);
+// messages also show inside the export window, which covers the usual message spot
+function xNote(t){const el=document.getElementById('xDone');if(el)el.textContent=t;}
 async function save(filename,data){
   try{
     const dl=await host;
     if(dl)await dl.save({filename,data});
     else{const a=document.createElement('a'),type=filename.endsWith('.svg')?'image/svg+xml':'application/octet-stream';
       a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
-    say('Exported '+filename);
-  }catch(e){say(e&&e.code==='declined'?'Export cancelled':'Could not export: '+(e&&(e.code||e.message)));}
+    say('Exported '+filename);xNote('Saved '+filename);
+  }catch(e){const m=e&&e.code==='declined'?'Export cancelled':'Could not export: '+(e&&(e.code||e.message));say(m);xNote(m);}
 }
 // tiles in output units, "edge" = length of one side of the starting square; species sit side by side
 function flat(edge){
@@ -33,12 +35,12 @@ function svgText(){
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${f3(w)}mm" height="${f3(h)}mm" viewBox="0 0 ${f3(w)} ${f3(h)}">${body}</svg>`;
 }
-function tilePng(){
+function tileCanvas(){
   const probe=flat(1),k=1200/Math.max(probe.w,probe.h),{parts,w,h}=flat(k);
   const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);const x=c.getContext('2d');
   for(const p of parts){const path=pathOf(p.loops);x.fillStyle=S.count===1?MONO[0]:COLS[p.s][0];x.fill(path);
     x.save();x.clip(path);x.setTransform(...p.matrix);paintDeco(x,p.s);x.restore();}
-  c.toBlob(b=>save('monotile.png',b));
+  return c;
 }
 // Rasterise each tile at fine resolution and build a closed mesh from the filled cells.
 function mesh(cutter,shape){

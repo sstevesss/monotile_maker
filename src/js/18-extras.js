@@ -40,14 +40,16 @@ document.addEventListener('pointerdown',e=>{
 },true);
 for(const type of ['input','keydown'])document.addEventListener(type,e=>{if($('jelly').checked&&e.target.id!=='jelly')stopJelly();},true);
 addEventListener('resize',()=>{if($('jelly').checked)stopJelly();});
-function print(width,height,name,blank){
+// The pattern as a width x height picture, placed as on screen (tiles keep their size compared with the shorter
+// side, and the view's pan scales with it). blank: outlines on white, tiles a little bigger, for colouring in.
+function printCanvas(width,height,blank){
   const c=document.createElement('canvas');c.width=width;c.height=height;
+  const f=Math.min(width,height)/Math.min(cv.clientWidth||width,cv.clientHeight||height);
   const m=basis(val('rot')),s=Math.min(width,height)*val('zoom')/100*(blank?0.8:1)/S.N,M={a:m.a*s,b:m.b*s,c:m.c*s,d:m.d*s,s};
-  M.e=width/2-(M.a+M.c)*S.N/2;M.f=height/2-(M.b+M.d)*S.N/2;
+  M.e=width/2-(M.a+M.c)*S.N/2+(blank?0:panX*f);M.f=height/2-(M.b+M.d)*S.N/2+(blank?0:panY*f);
   const x=c.getContext('2d');
+  if(blank){x.fillStyle='#fff';x.fillRect(0,0,width,height);}
   render(x,M,width,height,1,{lines:blank||$('lines').checked,blank,morph:!blank&&$('morph').checked});
-  c.toBlob(b=>save(name,b));
+  return c;
 }
-$('wall').onclick=()=>{const [w,h]=$('wallSize').value.split('x').map(Number);print(w,h,'monotile-wallpaper.png',false);};
-$('colouring').onclick=()=>print(2480,3508,'monotile-colouring-page.png',true);
 

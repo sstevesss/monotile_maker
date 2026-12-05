@@ -56,7 +56,7 @@ with GitHub Pages from `main`.
   `golden_paint.json` may need re-recording once on a different computer; spray and googly eyes assume one
   pointer event per mouse move, so they are the likeliest to differ.
 - The frame (phase 3): every visible control has a tooltip (on itself or its label/slider row); tool keys and
-  the panel page; Explore and Export toggle their page; Pan tool, Space and the middle button pan without
+  the panel page; Explore toggles its page (Export opens the export window, phase 7d); Pan tool, Space and the middle button pan without
   editing; zoom button and Fit; One tile view; G and the eye; a kind of repeat keeps its tile (and Undo);
   New and Reset to roundest ask first; ?, light/dark remembered, fold; aperiodic mode in the same frame.
   Tests run at 809 x 850 (bench at 989 x 900), so the drawing is the size it was beside the old side
@@ -72,6 +72,9 @@ with GitHub Pages from `main`.
   entries, a file forgets the entry. IndexedDB is not cleared between checks inside one run (a fresh browser each run).
 - Phase 7b checks: links round-trip on a fresh page (`browser.new_page`, its own storage), ask/Undo, two-tile links,
   dropped painting, damaged links, aperiodic links. Undo restores the tile, not the view, so those compare shapes only.
+- Phase 7d checks: window opens/closes, keys wait, preview shape and size text per size, picture and colouring page
+  sizes read from the PNG header, 3D mm follows the slider, options per kind, aperiodic picture size, phone fit, and
+  every export's file name.
 - The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
   slicer. Add a check before refactoring an area that has none.
 
@@ -85,7 +88,7 @@ holds `$`, `cv`, `ctx`, `mod`). The aperiodic module (`const aper`) is one closu
 pills (`.pill`) hold the mode switch, New/Export/light-dark/help, the tool strip (`#strip`), Undo/Redo and
 the view pill. One panel (`#side`) shows one `section.page[data-page]` at a time: `showPage(name)` and
 `syncPage()` pick it from the tool (`Shape`, titled Sculpt, for push/add/remove, `Draw` for paint, `View` for pan) or from
-Pattern/Explore/Export; in aperiodic mode `Aperiodic` or `AExport` (a MutationObserver on `body[data-aper]` resyncs).
+Pattern/Explore/Designs; in aperiodic mode `Aperiodic` (or More/Designs) (a MutationObserver on `body[data-aper]` resyncs).
 `.tiles-only`/`.aper-only` hide strip buttons per editor. `#sym`, `#detail` and `#akind` stay as hidden
 selects; the picture cards (`data-sym`, `data-akind`) and the Detail segment (`data-detail`, an index into
 `GRID.sizes`) set them and call their `onchange`. Card names come from each grid's `names`; Detail tooltips
@@ -121,6 +124,13 @@ Share by link (7b): `31-share-link.js`. `page#d=` + base64url(deflate-raw(JSON o
 designs packed by `compactDesign` (`c:1`, s string, maps `u`, indices `i`, width `w`), unpacked by `expandDesign` (also
 used by `starterSave`). Painting dropped over `LINK_MAX` characters. `openLink` runs at start-up and on `hashchange`,
 switches to the link's tile count first, asks, opens through `openFile`, and removes the hash. Unpacking is capped.
+Export window (7d): `32-export-window.js`, `<dialog id="xwin">`, opened by `#exportBtn` (`openExport`) in both editors.
+Kinds `[data-x]` (pattern, colouring, tile, svg, patsvg (aperiodic), 3d, link, project); options carry `data-for` (kinds
+they belong to) and keep their old ids (`mm`, `depth`, `which`, `amm`, `adepth`, `share`, `save`/`open`/`file`,
+`asave`/`aopen`/`afile`). Sizes in `XSIZES` ("screen" = the canvas's own pixels). `printCanvas(w,h,blank)` (18) and
+`tileCanvas()` (15) return canvases; the aperiodic module's `exports` (`patternCanvas`, `tileCanvas`, `tileSvg`, `patternSvg`,
+`solid`, `tileMm`, `file`) draw through `paintTiles(a,w,h,k,bg)` (27b). `save()` also writes to `#xDone` (`xNote`), since the
+modal covers `#status`. Keys wait while the window is open. Tests use `downloads(page, items)` / `open_export` / `close_export`.
 Calmer layout (4b): `say(t,stay)` fades messages after a few seconds; `fadeUi` adds `body.drawing` during a
 stroke (push/grow/carve/paint, aperiodic doodle) so pills and the panel fade, switch `#fadeUi`, remembered in
 `localStorage` `monotile-fade`; `showRedo` hides Redo with nothing to redo (`aper.canRedo` for aperiodic);
@@ -255,6 +265,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 4b done and pushed: the "Polished" calmer layout (`mockups/calmer.html`; see ROADMAP.md).
 - Phase 7a done and pushed: My designs gallery (see "The frame").
 - Phase 7b done and pushed: share by link (see "The frame"). Phase 7c (install/offline) set aside by the owner.
+- Phase 7d done, not pushed yet: one export window (see "The frame").
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

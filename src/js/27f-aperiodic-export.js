@@ -27,12 +27,19 @@
       (lines?` stroke="#15161c" stroke-width="${f3(1.1/s)}"`:'')+`/>${doodles[q.k]}</g>`).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${clips()}</defs>${body}</svg>`;
   }
-  function tilePicture(){
+  function tileCanvas(){
     const probe=oneEach(1),f=1200/Math.max(probe.w,probe.h),{parts,w,h}=oneEach(f),c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);
     const x=c.getContext('2d');
     for(const p of parts){x.save();x.setTransform(...p.matrix);x.fillStyle=sample(p.i);x.fill(shape[p.i].path);x.clip(shape[p.i].path);strokeOn(x,ink(p.i));x.restore();}
-    const name=FILE()+'-tile.png';c.toBlob(b=>save(name,b));
+    return c;
   }
+  // the pattern as a W x H picture: tiles keep their size compared with the shorter side of the window
+  function patternCanvas(W,H){
+    const sw=acv.clientWidth||W,sh=acv.clientHeight||H,f=Math.min(W,H)/Math.min(sw,sh),c=document.createElement('canvas');c.width=W;c.height=H;
+    paintTiles(c.getContext('2d'),W/f,H/f,f,'#fff');return c;
+  }
+  // tile sizes in mm for the export window
+  const tileMm=()=>{const {w,h}=oneEach(val('amm'));return [w,h];};
   function solid(cutter){
     say('Building the mesh…');
     setTimeout(()=>{const {parts,w,h}=oneEach(val('amm')),name=FILE()+(cutter?'-cutter':'-solid');

@@ -65,7 +65,6 @@ async function shareClick(note){
   catch(e){show(['Copy this link:',...extra],r.url);}
 }
 $('share').onclick=()=>shareClick($('shareNote'));
-$('ashare').onclick=()=>shareClick($('ashareNote'));
 // Opening a page with a link in it opens the design (asking first if it would replace an edited tile).
 // The link is then taken out of the address, so reloading keeps your own work.
 async function openLink(){

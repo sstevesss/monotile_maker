@@ -90,6 +90,23 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #starters button{padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
 #starters img{width:100%;aspect-ratio:1;border-radius:6px;display:block}
 .go{background:var(--on);border-color:var(--on);color:#fff}
+#xwin{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:0;width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px)}
+#xwin::backdrop{background:rgba(0,0,0,.35)}
+#xwin>header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 4px 18px}#xwin h2{font-size:16px;margin:0}
+#xBody{display:grid;grid-template-columns:210px 1fr;gap:14px;padding:6px 16px 16px}
+#xKinds{display:flex;flex-direction:column;gap:4px}
+#xKinds button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;border:0;background:none;border-radius:9px;padding:7px 10px}
+#xKinds button:hover{background:var(--chip)}#xKinds button[aria-checked=true]{background:var(--on);color:#fff}
+#xKinds small{font-size:11px;opacity:.75}
+#xMain{display:flex;flex-direction:column;gap:10px;min-width:0}
+#xPreview{background:var(--chip);border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#xImg{max-width:100%;height:220px;object-fit:contain;display:block;background-image:conic-gradient(#0001 25%,#0000 0 50%,#0001 0 75%,#0000 0);background-size:14px 14px}
+#xInfo{font-size:12.5px;margin:0;text-align:center}
+#xOpts{display:flex;flex-direction:column;gap:8px}#xOpts p{font-size:12.5px;margin:0}
+#xDone{font-size:12.5px;opacity:.8}#x3d button{flex:1}#xGo{align-self:flex-start;padding:8px 22px}
+@media (max-width:700px){#xwin{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0;margin:0}
+  #xBody{grid-template-columns:1fr}#xKinds{flex-direction:row;flex-wrap:wrap;gap:4px}#xKinds button{flex:none;padding:6px 10px;background:var(--chip)}#xKinds small{display:none}
+  #xImg{height:170px}#xGo{align-self:stretch;min-height:44px}}
 .shareNote{font-size:12.5px}.linkField{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:12px ui-monospace,monospace;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:inherit}
 #gList{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .gcard{display:flex;flex-direction:column;gap:2px;min-width:0;padding:4px;border-radius:10px;background:var(--chip);border:2px solid transparent}
@@ -325,25 +342,6 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <button id="replay">Play my editing history</button>
   </section>
 
-  <section class="page" data-page="Export" hidden>
-    <div data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
-    <label class="row two">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
-    <h3>Flat</h3>
-    <div class="row"><button id="svg">SVG outline</button><button id="png">Tile PNG</button><button id="pattern">Pattern PNG</button></div>
-    <h3>Fun prints</h3>
-    <div class="row"><select id="wallSize" aria-label="Wallpaper size"><option value="1920x1080">Desktop 1920 x 1080</option><option value="2560x1440">Desktop 2560 x 1440</option><option value="1080x2340">Phone 1080 x 2340</option></select>
-      <button id="wall">Wallpaper</button><button id="colouring">Colouring page</button></div>
-    <h3>3D print (STL in a zip)</h3>
-    <div data-slider="depth|Height (mm)|1|40|0.5|8"></div>
-    <div class="row"><button id="stl">Solid tile</button><button id="cutter">Cutter</button></div>
-    <p>Exports use your current smoothing and view rotation. Check a cutter in your slicer before printing.</p>
-    <h3>Share</h3>
-    <div class="row"><button id="share">Copy a link</button></div>
-    <p id="shareNote" class="shareNote" hidden></p>
-    <h3>Project</h3>
-    <div class="row"><button id="save">Save</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden></div>
-  </section>
-
   <section class="page" data-page="Designs" hidden>
     <div class="row"><button id="gSave" class="go">Save to My designs</button><button id="gSaveNew" hidden>Save as new</button></div>
     <div id="gUndo" hidden><span id="gUndoText"></span><button id="gUndoBtn">Undo</button></div>
@@ -404,17 +402,6 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     </div></details>
   </section>
 
-  <section class="page" data-page="AExport" hidden>
-    <div data-slider="amm|Tile edge length (mm)|3|60|1|12"></div>
-    <div class="row"><button id="asvg">Tile SVG</button><button id="apng">Tile PNG</button><button id="apatsvg">Pattern SVG</button><button id="apatpng">Pattern PNG</button></div>
-    <div data-slider="adepth|3D height (mm)|1|40|0.5|8"></div>
-    <div class="row"><button id="astl">Solid tile</button><button id="acutter">Cutter</button></div>
-    <h3>Share</h3>
-    <div class="row"><button id="ashare">Copy a link</button></div>
-    <p id="ashareNote" class="shareNote" hidden></p>
-    <h3>Project</h3>
-    <div class="row"><button id="asave">Save</button><button id="aopen">Open</button><input id="afile" type="file" accept=".json" hidden></div>
-  </section>
   </div>
   <button id="pullUp" class="phone-only" hidden>Pull up for more <span aria-hidden="true">⌃</span></button>
 </aside>
@@ -423,6 +410,40 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 <div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Drag any edge of the tile and every copy follows. Paint on it, or press Pattern to change how the copies repeat.</p>
   <div class="row"><button id="helloStarters">Show starter designs</button><button id="helloOk">Got it</button></div></div>
 <div id="ask" role="alertdialog" aria-labelledby="askText" hidden><span id="askText"></span><button id="askYes">Replace</button><button id="askNo">Keep mine</button></div>
+<dialog id="xwin" aria-labelledby="xTitle">
+  <header><h2 id="xTitle">Export and save</h2><button id="xClose" class="b" aria-label="Close">✕</button></header>
+  <div id="xBody">
+    <div id="xKinds" role="radiogroup" aria-label="What to make">
+      <button data-x="pattern" title="A picture of the pattern, in a size you choose: same as the window, posts, wallpapers or printed pages"><b>Pattern picture</b><small>PNG: wallpaper, post or print</small></button>
+      <button data-x="colouring" title="Black outlines on white to print and colour in, A4 or Letter" class="tiles-only"><b>Colouring page</b><small>Outlines to print</small></button>
+      <button data-x="tile" title="One of each tile as a picture, with a see-through background"><b>Tile picture</b><small>PNG, see-through background</small></button>
+      <button data-x="svg" title="The tile outline as a vector file, to scale in millimetres (for cutting machines and drawing apps)"><b>Tile outline</b><small>SVG, to scale in mm</small></button>
+      <button data-x="patsvg" title="What is on screen as a vector file" class="aper-only"><b>Pattern outline</b><small>SVG of what is on screen</small></button>
+      <button data-x="3d" title="A solid tile or a cookie-cutter style wall, as an STL file for 3D printing"><b>3D print</b><small>STL in a zip</small></button>
+      <button data-x="link" title="A link that opens this design"><b>Link</b><small>Share it</small></button>
+      <button data-x="project" title="Save the whole design to a file, or open one"><b>Project file</b><small>Save to open later</small></button>
+    </div>
+    <div id="xMain">
+      <div id="xPreview"><img id="xImg" alt="Preview"><p id="xInfo"></p></div>
+      <div id="xOpts">
+        <label class="row" data-for="pattern colouring">Size <select id="xSize"></select></label>
+        <label class="row two tiles-only" data-for="tile svg 3d">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
+        <div class="tiles-only" data-for="svg 3d" data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
+        <div class="aper-only" data-for="svg 3d" data-slider="amm|Tile edge length (mm)|3|60|1|12"></div>
+        <div class="seg" id="x3d" data-for="3d" role="group" aria-label="Kind of 3D print"><button data-solid="1" aria-pressed="true" title="A solid tile you can hold and fit together with others">Solid tile</button><button data-solid="0" aria-pressed="false" title="A thin wall around the outline, like a cookie cutter">Cutter</button></div>
+        <div class="tiles-only" data-for="3d" data-slider="depth|Height (mm)|1|40|0.5|8"></div>
+        <div class="aper-only" data-for="3d" data-slider="adepth|Height (mm)|1|40|0.5|8"></div>
+        <p data-for="3d">A cutter is a thin wall around the outline. Check it in your slicer before printing.</p>
+        <div data-for="link"><button id="share" class="go">Copy a link</button><p id="shareNote" class="shareNote" hidden></p>
+          <p>The design travels inside the link; nothing is uploaded. Very detailed paintings are left out.</p></div>
+        <div data-for="project"><div class="row tiles-only"><button id="save" class="go">Save</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden></div>
+          <div class="row aper-only"><button id="asave" class="go">Save</button><button id="aopen">Open</button><input id="afile" type="file" accept=".json" hidden></div>
+          <p>A project file holds everything, paintings included. Open it here later, on any device.</p></div>
+      </div>
+      <div class="row"><button id="xGo" class="go">Save</button><span id="xDone" role="status"></span></div>
+    </div>
+  </div>
+</dialog>
 <dialog id="keys" aria-labelledby="keysTitle">
   <h2 id="keysTitle">Keyboard shortcuts</h2>
   <dl>

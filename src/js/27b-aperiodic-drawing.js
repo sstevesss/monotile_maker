@@ -113,7 +113,11 @@
     queued=false;if(!on)return;
     const w=acv.clientWidth,h=acv.clientHeight,k=window.devicePixelRatio||1;if(!w||!h)return;
     if(acv.width!==Math.round(w*k)||acv.height!==Math.round(h*k)){acv.width=Math.round(w*k);acv.height=Math.round(h*k);}
-    a.setTransform(1,0,0,1,0,0);a.fillStyle=getComputedStyle(document.body).backgroundColor;a.fillRect(0,0,acv.width,acv.height);
+    paintTiles(a,w,h,k,getComputedStyle(document.body).backgroundColor);
+  }
+  // the pattern in context a: w x h screen units at k pixels each, on background bg (also used for pictures)
+  function paintTiles(a,w,h,k,bg){
+    a.setTransform(1,0,0,1,0,0);a.fillStyle=bg;a.fillRect(0,0,Math.round(w*k),Math.round(h*k));
     const {s,m}=view(w,h),fill=colours(),lines=$('alines').checked,list=visible(w,h);
     const paths=shape.map(x=>lighter(x,0.35/(s*k)));
     // all tiles of one colour go into one path: far fewer drawing calls than tile by tile

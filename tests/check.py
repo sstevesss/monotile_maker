@@ -172,9 +172,14 @@ def check(name, ok, detail=""):
 
 
 def open_export(page):
-    """Open the Export panel (the Export button toggles it)."""
-    if page.get_attribute("#exportBtn", "aria-pressed") != "true":
+    """Open the export window (the Export button)."""
+    if not page.evaluate("$('xwin').open"):
         page.click("#exportBtn")
+
+
+def close_export(page):
+    if page.evaluate("$('xwin').open"):
+        page.keyboard.press("Escape")
 
 
 def sculpt(page, t="push"):
@@ -189,16 +194,24 @@ def pattern(page):
         page.click("#patternBtn")
 
 
-def downloads(page, buttons, label):
+def downloads(page, items, label):
+    """Make each item with the export window: a kind of export (pattern, colouring, tile, svg, patsvg), solid or
+    cutter (3D print), or save / asave (the project file of the tile or aperiodic editor). Closes the window after."""
     got = []
-    for button in buttons:
-        page.wait_for_timeout(1200 if button.endswith("save") else 0)  # browsers throttle rapid downloads
+    for item in items:
+        page.wait_for_timeout(1200 if item.endswith("save") else 0)  # browsers throttle rapid downloads
+        open_export(page)
+        kind = {"save": "project", "asave": "project", "solid": "3d", "cutter": "3d"}.get(item, item)
+        page.click(f'[data-x="{kind}"]')
+        if kind == "3d":
+            page.click(f'[data-solid="{1 if item == "solid" else 0}"]')
         try:
             with page.expect_download(timeout=40000) as d:
-                page.click(button)
+                page.click("#" + item if kind == "project" else "#xGo")
             got.append(d.value)
         except Exception:
-            check(f"{label}: {button} produced a file", False)
+            check(f"{label}: {item} produced a file", False)
+    close_export(page)
     return got
 
 
@@ -496,9 +509,12 @@ with page_with_hooks(HOOK) as (page, errors):
     check("two tiles: 'Size of tile A' is shown", page.is_visible("#balance"))
     page.click('[data-mode="1"]')
     open_export(page)
-    files = downloads(page, ["#svg", "#png", "#pattern", "#stl", "#cutter", "#save"], "one tile")
-    if len(files) == 6:
-        files[5].save_as(TESTS / "_tmp_project.json")
+    files = downloads(page, ["svg", "tile", "pattern", "colouring", "solid", "cutter", "save"], "one tile")
+    check("one tile: every kind of export gives a file with a sensible name", [f.suggested_filename for f in files] ==
+          ["monotile.svg", "monotile.png", "monotile-pattern-%dx%d.png" % tuple(page.evaluate("[cv.width,cv.height]")), "monotile-colouring-page-2480x3508.png",
+           "monotile-solid.zip", "monotile-cutter.zip", "monotile-project.json"], [f.suggested_filename for f in files])
+    if len(files) == 7:
+        files[6].save_as(TESTS / "_tmp_project.json")
         before = page.evaluate("JSON.stringify([S.s,S.h])")
         page.click("#reset")
         check("New asks before replacing an edited tile", page.is_visible("#ask"))
@@ -530,7 +546,7 @@ with page_with_hooks(HOOK) as (page, errors):
         check(f"triangle grid {size}: gap-free and copies agree after push/grow/carve/smooth", result == [0, True, True, True], result)
     check("triangle grid: angle slider locked at 60", page.evaluate("[$('angle').disabled,+$('angle').value]") == [True, 60])
     open_export(page)
-    files = downloads(page, ["#save", "#svg", "#stl"], "triangle grid")
+    files = downloads(page, ["save", "svg", "solid"], "triangle grid")
     if files:
         files[0].save_as(TESTS / "_tmp_tri.json")
         before = page.evaluate("JSON.stringify([S.sym,S.N,S.s,S.h])")
@@ -740,8 +756,8 @@ with page_with_hooks(HOOK) as (page, errors):
     page.wait_for_timeout(200)
     aper_panel = page.is_visible("#akindCards") and not page.is_visible("#symCards") and page.is_visible('[data-atool="move"]') and not page.is_visible("#sculptBtn")
     open_export(page)
-    aper_export = page.is_visible("#asvg") and not page.is_visible("#svg")
-    page.click("#exportBtn")
+    aper_export = page.is_visible('[data-x="patsvg"]') and not page.is_visible('[data-x="colouring"]')
+    close_export(page)
     z = page.evaluate("val('azoom')")
     page.click("#zoomIn")
     page.keyboard.press("g")
@@ -783,7 +799,12 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click("#moreBtn")
     more = page.inner_text("#panelTitle") == "More" and page.is_visible('[data-proxy="exportBtn"]')
     page.click('[data-proxy="exportBtn"]')
-    check("phone: More holds the other buttons (Export opens from there)", more and page.is_visible("#svg"))
+    check("phone: More holds the other buttons (Export opens from there)", more and page.is_visible('[data-x="pattern"]'))
+    win = box_of("#xwin")
+    kinds_seen = page.evaluate("[...$('xKinds').children].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect();return r.right<=innerWidth+1&&r.bottom<=innerHeight})")
+    check("phone: the export window fills the screen, every kind of export is in view, Save is big enough to tap",
+          win["width"] >= 388 and win["height"] >= 840 and kinds_seen and box_of("#xGo")["height"] >= 44, [win, kinds_seen, box_of("#xGo")])
+    close_export(page)
     half = box_of("#side")["height"]
     page.click("#grab")
     full = box_of("#side")["height"]
@@ -1109,10 +1130,12 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("Control+z")
     # the Copy a link button says what happened (copied, or shows the link to copy)
     open_export(page)
+    page.click('[data-x="link"]')
     page.click("#share")
     page.wait_for_timeout(400)
     check("Copy a link copies it or shows it", page.is_visible("#shareNote") and ("copied" in page.inner_text("#shareNote") or page.is_visible(".linkField")),
           page.inner_text("#shareNote"))
+    close_export(page)
     # damaged and cut-short links change nothing and say why
     before = page.evaluate(SIG)
     for bad in [link["url"][:len(link["url"]) * 2 // 3], link["url"].split("#")[0] + "#d=hello-there", link["url"].split("#")[0] + "#d=" + "A" * 50]:
@@ -1134,8 +1157,71 @@ with page_with_hooks(HOOK) as (page, errors):
     check("an aperiodic link opens in the aperiodic editor with the same design",
           other.evaluate("aper.on") and json.loads(other.evaluate("JSON.stringify(aper.data)")) == aper_want)
     other.close()
-    controls = page.evaluate("['share','ashare'].filter(id=>!$(id).title)")
+    controls = page.evaluate("['share'].filter(id=>!$(id).title)")
     check("the share buttons have tooltips", not controls, controls)
+    page.click('[data-mode="1"]')
+    page.wait_for_timeout(300)
+
+    # ----- phase 7d: one export window, with a preview and ready-made sizes
+    def png_size(download):
+        download.save_as(TESTS / "_tmp_x.png")
+        head = (TESTS / "_tmp_x.png").read_bytes()[:24]
+        (TESTS / "_tmp_x.png").unlink()
+        return [int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")]
+
+    def made(item, size=None):
+        open_export(page)
+        page.click(f'[data-x="{item}"]')
+        if size:
+            page.select_option("#xSize", size)
+        with page.expect_download(timeout=40000) as d:
+            page.click("#xGo")
+        return d.value
+
+    page.click('[data-mode="1"]')
+    page.keyboard.press("1")
+    page.click("#exportBtn")
+    opened = page.evaluate("$('xwin').open") and page.get_attribute("#exportBtn", "aria-pressed") == "true"
+    page.keyboard.press("2")
+    keys_wait = page.evaluate("tool") == "push"
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(100)
+    state = [opened, keys_wait, page.evaluate("$('xwin').open"), page.get_attribute("#exportBtn", "aria-pressed")]
+    check("Export opens the export window; keys wait while it is open; Esc closes it", state == [True, True, False, "false"], state)
+    open_export(page)
+    page.click('[data-x="pattern"]')
+    sizes = page.evaluate("[...$('xSize').options].map(o=>o.value)")
+    shapes_ok = []
+    for size in ["1080x1080", "1080x1920", "1920x1080", "2480x3508"]:
+        page.select_option("#xSize", size)
+        page.wait_for_timeout(200)
+        w, h = map(int, size.split("x"))
+        ratio = page.evaluate("$('xImg').naturalWidth/$('xImg').naturalHeight")
+        shapes_ok.append(abs(ratio - w / h) < 0.02 and page.inner_text("#xInfo").startswith(f"{w} x {h} pixels"))
+    check("the pattern preview takes the shape of each size and says it", all(shapes_ok) and len(sizes) >= 10, shapes_ok)
+    got = png_size(made("pattern", "1080x1920"))
+    check("a pattern picture comes out at the size picked", got == [1080, 1920], got)
+    page.click('[data-x="colouring"]')
+    pages = page.evaluate("[...$('xSize').options].map(o=>o.value)")
+    got = png_size(made("colouring", "3300x2550"))
+    check("a colouring page offers page sizes only and comes out at the size picked", got == [3300, 2550] and all(v in ("2480x3508", "3508x2480", "2550x3300", "3300x2550") for v in pages), [got, pages])
+    page.click('[data-x="3d"]')
+    page.wait_for_timeout(200)
+    small = page.inner_text("#xInfo")
+    page.evaluate("setSlider('mm',100);$('mm').dispatchEvent(new Event('input',{bubbles:true}))")
+    page.wait_for_timeout(200)
+    big = page.inner_text("#xInfo")
+    page.evaluate("setSlider('mm',50)")
+    mm = lambda s: int(s.split("about ")[1].split(" x")[0])
+    check("the 3D preview gives the size in mm, and follows the size slider", "mm tall" in big and abs(mm(big) - 2 * mm(small)) <= 2, [small, big])
+    hidden_opts = page.evaluate("[...document.querySelectorAll('#xOpts [data-for]')].filter(e=>e.offsetParent&&!e.dataset.for.split(' ').includes('3d')).length")
+    check("each kind of export shows only its own options", hidden_opts == 0, hidden_opts)
+    close_export(page)
+    page.click("#amode")
+    page.wait_for_timeout(300)
+    got = png_size(made("pattern", "1080x1080"))
+    check("aperiodic: a pattern picture comes out at the size picked", got == [1080, 1080], got)
+    close_export(page)
     page.click('[data-mode="1"]')
     page.wait_for_timeout(300)
 
@@ -1154,7 +1240,7 @@ with page_with_hooks(HOOK) as (page, errors):
                 worst = max(worst, page.evaluate(COVER))
             check(f"{kind}: no gaps or overlaps with random edges", worst == 0, f"{worst} of 3000 points")
         open_export(page)
-        got_files = downloads(page, ["#asvg", "#apng", "#apatsvg", "#apatpng", "#astl", "#acutter", "#asave"], kind)
+        got_files = downloads(page, ["svg", "tile", "patsvg", "pattern", "solid", "cutter", "asave"], kind)
         saved = json.loads(page.evaluate("JSON.stringify(aper.data)"))  # compared as data, not as text
         if len(got_files) == 7:
             got_files[6].save_as(TESTS / "_tmp_aper.json")

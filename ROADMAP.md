@@ -90,7 +90,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7a | My designs gallery | M | Done, pushed |
 | 7b | Share by link | S | Done, pushed |
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
-| 7d | One export window with previews and size presets | M | |
+| 7d | One export window with previews and size presets | M | Done, not pushed |
 | 8 | Curve editing (curves drive the cells) | XL | |
 | 9 | More tiling types | L each | |
 | 10 | Hexagon + triangle pairs | L | |
@@ -349,3 +349,23 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - Not tested: a real phone's share menu, the clipboard in a real browser (the test browser is not allowed to use
   it, so the checks saw the copy-by-hand box), Safari and Firefox, and how chat apps treat long links. Links work
   from the GitHub Pages address; links made from the separate claude.ai copy point at that copy.
+
+### Phase 7d (2026-12-05)
+- The Export button (on a phone: More, then Export and save) opens one export window in both editors. On the left,
+  what to make: Pattern picture, Colouring page, Tile picture, Tile outline (SVG), Pattern outline (SVG, aperiodic),
+  3D print, Link, Project file. On the right, a preview of the file and only that choice's options, then Save.
+  The Export panel pages are gone; everything they held is here.
+- Pattern pictures come in ready-made sizes: same as the window, square post, story/phone, tall phone wallpaper,
+  desktop and large desktop wallpaper, 4K, and A4 or Letter pages upright or sideways (300 dpi). The preview takes
+  the shape of the size picked. The colouring page offers the four page sizes. Pictures now follow the view's
+  pan as well as its zoom and turn, so "same as the window" matches the screen; aperiodic pattern pictures can be
+  any of the sizes too (before, only what was on screen).
+- Tile outline and 3D print show the real size in mm, which follows the size slider; 3D print picks solid tile or
+  cutter with one switch. Files saved say so inside the window. On a phone the window fills the screen.
+- Checks: opening and closing (keys wait while it is open), the preview's shape and size for each size, saved
+  pictures and colouring pages at the size picked (read from the file), mm following the slider, each choice
+  showing only its own options, aperiodic picture size, the phone layout, and the name of every kind of file.
+  The earlier export checks now go through the window.
+- Timing: the preview takes 3-24 ms each time a choice changes; everything else unchanged (side by side).
+  Fingerprints unchanged.
+- Not tested: a real phone, printing an A4 or Letter page, and 3D files in a slicer (as before).

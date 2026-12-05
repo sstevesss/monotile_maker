@@ -40,10 +40,6 @@
   $('aclear').onclick=()=>{const mine=s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling;if(D.strokes.some(mine))edit(()=>{D={...D,strokes:D.strokes.filter(s=>!mine(s))};});};
   for(const id of ['atheme','aby','alines'])$(id).onchange=()=>{draw();keep();};
   for(const id of ['azoom','azoomN','arot','arotN'])for(const type of ['input','change'])$(id).addEventListener(type,()=>{draw();keep();});
-  $('asvg').onclick=()=>save(FILE()+'-tile.svg',tileSvg());$('apng').onclick=tilePicture;
-  $('apatsvg').onclick=()=>save(FILE()+'-pattern.svg',patternSvg());
-  $('apatpng').onclick=()=>{drawTiles();const name=FILE()+'-pattern.png';acv.toBlob(b=>save(name,b));};
-  $('astl').onclick=()=>solid(false);$('acutter').onclick=()=>solid(true);
   $('asave').onclick=()=>save('aperiodic-project.json',JSON.stringify(wrapSave('aperiodic',design(),meta)));
   $('aopen').onclick=()=>$('afile').click();
   $('afile').onchange=async()=>{const f=$('afile').files[0];$('afile').value='';if(f)openFile(await f.text(),f.name);};
@@ -85,9 +81,9 @@
     ashape:'Start from a ready-made edge',arandom:'Try a random edge',asmooth:'Curved edges, or straight lines between dots',adel:'Remove the highlighted dot',
     aclear:'Remove every doodle',apen:'Doodle colour',awidth:'Thickness of the doodle line',atheme:'Colour scheme',aby:'What decides each tile’s colour',
     alines:'Show or hide the lines between tiles',azoom:'Make the tiles bigger or smaller',arot:'Turn the whole pattern',
-    amm:'Real-world length of one short side of a tile, for SVG and 3D exports',asvg:'Save one of each tile as a vector file',apng:'Save one of each tile as a picture',
-    apatsvg:'Save what is on screen as a vector file',apatpng:'Save what is on screen as a picture',adepth:'How tall the 3D print is',
-    astl:'Save a solid 3D tile (STL file in a zip)',acutter:'Save a thin-walled outline for cutting (STL file in a zip)',asave:'Save your shapes and doodles to a file',ashare:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',aopen:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)'
+    amm:'Real-world length of one short side of a tile, for SVG and 3D exports',
+    adepth:'How tall the 3D print is',
+    asave:'Save your shapes and doodles to a file',aopen:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)'
   };
   for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;el.title=tip;}
   document.querySelector('[data-atool=move]').title='Drag the pattern around';
@@ -99,5 +95,5 @@
   setAtool('move');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
-  return {get on(){return on;},get canRedo(){return future.length>0;},enter,leave,open,save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
+  return {get on(){return on;},get canRedo(){return future.length>0;},enter,leave,open,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
 })();

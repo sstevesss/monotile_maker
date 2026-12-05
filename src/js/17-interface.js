@@ -13,16 +13,16 @@ function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smoo
 function syncAngle(){const locked=!isFree($('sym').value);$('angle').disabled=$('angleN').disabled=locked;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
-const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Export:'Export and save',Aperiodic:'Never-repeating tiles',AExport:'Export and save',Designs:'My designs'};
+const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Aperiodic:'Never-repeating tiles',Designs:'My designs'};
 function showPage(name){
   if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
 }
 function syncPage(){
-  const aper=!!document.body.dataset.aper,page=aper?(shown==='Export'?'AExport':shown==='More'||shown==='Designs'?shown:'Aperiodic'):shown;
+  const aper=!!document.body.dataset.aper,page=aper?(shown==='More'||shown==='Designs'?shown:'Aperiodic'):shown;
   document.querySelectorAll('#pages>.page').forEach(p=>{const off=p.dataset.page!==page;if(p.hidden!==off)p.hidden=off;});
   $('panelTitle').textContent=PAGE_TITLES[page];
-  $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');$('designsBtn').setAttribute('aria-pressed',shown==='Designs');
+  $('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');$('designsBtn').setAttribute('aria-pressed',shown==='Designs');
   $('strip').classList.toggle('away',AWAY.includes(shown));
   // opening Pattern, Export, Explore or More shows the panel; picking a tool leaves it as it is
   gallerySync();
@@ -33,7 +33,7 @@ const HINTS={push:'Drag any edge or area. Every copy moves to match.',
   add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
   remove:'Start inside a tile and drag over it to carve. Those pixels reappear elsewhere.'};
 // pages that are not a tool's own settings
-const AWAY=['Pattern','Explore','Export','More','Designs'];
+const AWAY=['Pattern','Explore','More','Designs'];
 // Push, Grow and Carve are one tool, Sculpt: its button shows the icon of the one picked last
 const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve'};
 let sculptWith='push';
@@ -47,10 +47,10 @@ function setTool(t){
 }
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('sculptBtn').onclick=()=>setTool(sculptWith);
-// Explore and Export open their page; pressing again goes back to the tool's settings
+// Explore opens its page; pressing again goes back to the tool's settings. Export opens the export window (32).
 const toolPage=()=>tool==='paint'?'Draw':tool==='pan'?'View':'Shape';
 $('exploreBtn').onclick=()=>showPage(shown==='Explore'?toolPage():'Explore');
-$('exportBtn').onclick=()=>showPage(shown==='Export'?toolPage():'Export');
+$('exportBtn').onclick=()=>openExport();
 // Pattern: how copies repeat, detail, colours. Pressing it again goes back to the tool (on a phone, puts the sheet away)
 $('patternBtn').onclick=()=>{
   if(shown!=='Pattern')showPage('Pattern');else if(!phone())showPage(toolPage());else if(folded())fold(false);else{fold(true);showPage(toolPage());}};
@@ -265,15 +265,11 @@ $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)re
 $('breedBtn').onclick=()=>{stopReplay();breed();};
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
 $('replay').onclick=replay;
-$('svg').onclick=()=>save('monotile.svg',svgText());
-$('png').onclick=tilePng;
-$('pattern').onclick=()=>{const h=hover;hover=null;hideLabels=true;draw();cv.toBlob(b=>save('monotile-pattern.png',b));hover=h;hideLabels=false;redraw();};
-$('stl').onclick=()=>export3d('monotile-solid');$('cutter').onclick=()=>export3d('monotile-cutter');
 $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
 addEventListener('keydown',e=>{
-  if(e.target.type==='number'||e.target.type==='text'||e.target.tagName==='SELECT'||$('keys').open||asking||!$('breed').hidden||document.body.dataset.aper)return;
+  if(e.target.type==='number'||e.target.type==='text'||e.target.tagName==='SELECT'||$('keys').open||$('xwin').open||asking||!$('breed').hidden||document.body.dataset.aper)return;
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();}
   else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();}

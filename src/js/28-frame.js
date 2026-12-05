@@ -55,7 +55,7 @@ $('help').onclick=()=>$('keys').showModal();
 addEventListener('keydown',e=>{
   const t=e.target;
   if(e.key==='Escape'&&asking){answer(false);return;}
-  if(e.ctrlKey||e.metaKey||e.altKey||t.type==='number'||t.type==='text'||t.tagName==='SELECT'||$('keys').open||!$('breed').hidden)return;
+  if(e.ctrlKey||e.metaKey||e.altKey||t.type==='number'||t.type==='text'||t.tagName==='SELECT'||$('keys').open||$('xwin').open||!$('breed').hidden)return;
   if(e.key==='?'){e.preventDefault();$('keys').showModal();}
   else if(e.key==='g'||e.key==='G')toggleGuides();
   else if(e.key==='+'||e.key==='=')zoomBy(1.25);
