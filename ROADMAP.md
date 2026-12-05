@@ -669,8 +669,8 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 
 | # | Phase | Effort | Status |
 |---|-------|--------|--------|
-| P0 | Brief, mockup and this plan saved; new bench rows measuring today's painter (finest detail, 200 strokes, painted push) as the baseline | S | Done (not pushed) |
-| P1a | Foundation: strokes, ready pictures, drawing from one repeat picture; today's tools rebuilt on it (pencil, spray, eraser, line, rectangle, ellipse, filled shapes, stamps, rainbow ink, inks that follow the tile, fill, pick, kaleidoscopes); Undo; Old painting layer; save v4, autosave, My designs, links. Looks the same apart from smooth edges | L | Done 2026-12-06, not pushed (see "Phase P1a") |
+| P0 | Brief, mockup and this plan saved; new bench rows measuring today's painter (finest detail, 200 strokes, painted push) as the baseline | S | Done and pushed |
+| P1a | Foundation: strokes, ready pictures, drawing from one repeat picture; today's tools rebuilt on it (pencil, spray, eraser, line, rectangle, ellipse, filled shapes, stamps, rainbow ink, inks that follow the tile, fill, pick, kaleidoscopes); Undo; Old painting layer; save v4, autosave, My designs, links. Looks the same apart from smooth edges | L | Done and pushed 2026-12-06 (see "Phase P1a") |
 | P1b | Foundation: paint follows Push (mesh while dragging), Smooth, fit, Curves and two-tile changes | M | |
 | P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | |
 | P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | |

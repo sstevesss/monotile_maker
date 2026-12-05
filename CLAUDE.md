@@ -285,7 +285,7 @@ save format v4. Same working rules as below.
 P0 done: `bench.py` has a fixed 200-stroke "busy painting" (`BUSY`, `window.__busy(N)`), painted through today's
 pencil (`paintShape`); when the foundation changes, change only its `paint()` so the same strokes are timed. Rows
 `busy ...` and `frames ... paint busy` / `push busy`; baseline in ROADMAP.md (Phase P0).
-P1a done (not pushed): `08b-strokes.js`. `S.art` is an immutable list of records `{s,T,g}`: `g` a recipe in lattice
+P1a done and pushed: `08b-strokes.js`. `S.art` is an immutable list of records `{s,T,g}`: `g` a recipe in lattice
 coordinates shared by every copy it touched (`line{p,w,ws?,cs?,e?}`, `dots{p,r,cs?}`, `rect`/`ellipse{o,F,w,f}`, `stamp{o,F,kind,a}`,
 `fill{loops}`; colour `c`, `#rrggbbaa` for following inks), `T` = inv(copy map) into tile `s`'s own frame. A stroke's records
 sit side by side in the list. Widths are in `basis(0)` units ("B-space", cell edge 1). One ready picture per tile kind and
