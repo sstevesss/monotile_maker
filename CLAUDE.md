@@ -317,7 +317,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   paint only (`innerMaps()` in 03, moved onto the tile; `stampShape` draws each stroke once per inner map, `floodFill` seeds
   each mirror image via `floodOne`); `drawInnerMirrors` (11b, from `draw()` only) shows the dashed inner lines with M. One tile
   only: `plain` names the kind `fresh()` uses with two tiles, and their cards are hidden in `body.two-mode`.
-  9g done (awaiting owner's try): Stretch (`#stretch`, 0.5-2, `STRETCHY` in 01, `GRID.stretchy`, `stretchy(sym)`): `basis` (05)
+  9g done and pushed: Stretch (`#stretch`, 0.5-2, `STRETCHY` in 01, `GRID.stretchy`, `stretchy(sym)`): `basis` (05)
   scales the x lattice direction by 1/sqrt(k) and y by sqrt(k), returning the grid's own basis untouched at 1 (so nothing
   recorded moves). Saved as `view.stretch`; `openProject` sets 1 first, so older designs open unstretched. Slots keep it.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
