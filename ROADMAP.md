@@ -670,7 +670,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | # | Phase | Effort | Status |
 |---|-------|--------|--------|
 | P0 | Brief, mockup and this plan saved; new bench rows measuring today's painter (finest detail, 200 strokes, painted push) as the baseline | S | Done (not pushed) |
-| P1a | Foundation: strokes, ready pictures, drawing from one repeat picture; today's tools rebuilt on it (pencil, spray, eraser, line, rectangle, ellipse, filled shapes, stamps, rainbow ink, inks that follow the tile, fill, pick, kaleidoscopes); Undo; Old painting layer; save v4, autosave, My designs, links. Looks the same apart from smooth edges | L | |
+| P1a | Foundation: strokes, ready pictures, drawing from one repeat picture; today's tools rebuilt on it (pencil, spray, eraser, line, rectangle, ellipse, filled shapes, stamps, rainbow ink, inks that follow the tile, fill, pick, kaleidoscopes); Undo; Old painting layer; save v4, autosave, My designs, links. Looks the same apart from smooth edges | L | Started: v3 samples recorded (see "P1a: where to pick up") |
 | P1b | Foundation: paint follows Push (mesh while dragging), Smooth, fit, Curves and two-tile changes | M | |
 | P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | |
 | P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | |
@@ -723,3 +723,29 @@ will say so.
   the 16 ms target), as expected. An 87 KB autosave is already far past what a share link can carry (about 8 KB).
 - These numbers count script time only, not the browser's own painting of the screen, as before.
 - No change to the app; all checks pass.
+
+### P1a: where to pick up (paused 2026-12-05)
+Done so far (no app change): two version 3 samples made with today's page, `tests/saves/v3-square-p4-painted.json`
+(quarter turns, painted with pencil, a following ink, spray, fill and a stamp) and `tests/saves/aperiodic-v3-hat.json`
+(with a doodle), and `tests/saves/expected.json` re-recorded with today's page (`--record-saves`) so they are
+checked from now on. This had to happen before the format changes.
+
+Design worked out for the build (to follow next session):
+- Keep `S.paint` (the 768 x 768 pictures) exactly as it is: it becomes the "Old painting" layer, drawn and moved by
+  today's code, so old designs and the existing painted-art fingerprints stay as they are.
+- New `S.art`: a list of records `{s, T, g}`, never changed in place once in the history. `g` is the stroke's recipe in
+  grid (lattice) coordinates, shared by every copy it touches; `s` the tile kind; `T` the map into that tile's own
+  coordinates (`inv(t)` of the copy touched, found per segment like `stampShape` does). Kaleidoscope mirrors are applied
+  when drawing (`innerMaps()`), not stored.
+- Recipes: line (points, width, colour, optional width per point for the pen and colour per piece for rainbow), dots
+  (spray), rectangle / ellipse / stamp (a centre plus a small frame matrix, so they stay true shapes), fill (outlines
+  traced from the filled area), erase (rubs out strokes underneath; also rubs out the Old painting the old way).
+- Widths are in "cell edge = 1" units (the `basis(0)` space), so brushes stay round on rhombus and stretched tiles.
+- Drawing: one ready picture per tile kind, at the screen's resolution, in that same space; new strokes are added on top;
+  the stroke being drawn is drawn fresh each frame on a copy; see-through inks drawn solid then laid on with see-through
+  (no dark spots where a stroke crosses itself). Rebuilt fully only after Undo, zoom (after a short pause) or angle.
+- New code goes in a new file `src/js/08b-strokes.js`; pick reads the top record under the pointer (so following inks
+  are picked as themselves).
+- Save format v4 (`SAVE_V`), with `art` packed once per recipe; v3 opens unchanged.
+- Checks to change: painting fingerprints move from `S.paint` to a fingerprint of the drawn art (re-recorded on purpose);
+  touch, pen, kaleidoscope-mirror and link checks read the new art; "saved as version 3" becomes 4.
