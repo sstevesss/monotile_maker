@@ -13,6 +13,7 @@ document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
   const N=GRID.sizes[+b.dataset.detail];if(N!==S.N){$('detail').value=N;$('detail').onchange();}});
 function syncControls(){
   if(!S)return;
+  gallerySync();
   for(const b of document.querySelectorAll('[data-sym]'))pressed(b,b.dataset.sym===S.sym);
   const i=GRID.sizes.indexOf(S.N);
   for(const b of document.querySelectorAll('[data-detail]')){

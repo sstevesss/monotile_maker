@@ -88,7 +88,17 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #hello p{color:var(--ink);font-size:13.5px}#hello .row{justify-content:flex-end}#helloOk{background:var(--on);border-color:var(--on);color:#fff}
 #starters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #starters button{padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
-#starters img{width:100%;aspect-ratio:1;border-radius:6px;display:block}#ask #askYes{background:var(--on);border-color:var(--on);color:#fff}
+#starters img{width:100%;aspect-ratio:1;border-radius:6px;display:block}
+.go{background:var(--on);border-color:var(--on);color:#fff}
+#gList{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.gcard{display:flex;flex-direction:column;gap:2px;min-width:0;padding:4px;border-radius:10px;background:var(--chip);border:2px solid transparent}
+.gcard[aria-current=true]{border-color:var(--on)}
+.gopen{padding:0;border:0;background:none;border-radius:7px;overflow:hidden}.gopen img{width:100%;aspect-ratio:1;display:block}
+.gname{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gwhen{font-size:11px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcard input{font:inherit;font-size:12.5px;min-width:0;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:inherit}
+.gacts{display:flex;gap:2px}.gacts button{flex:1 1 auto;padding:4px 2px;font-size:10.5px;min-width:0}
+#gUndo{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--chip);border-radius:9px;padding:6px 8px;font-size:12.5px}#gUndo[hidden]{display:none}#ask #askYes{background:var(--on);border-color:var(--on);color:#fff}
 #breed{position:absolute;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center}
 #breed[hidden]{display:none}
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,640px)}
@@ -106,7 +116,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 #grab{display:none}
 @media (max-width:700px){
   .phone-only{display:flex!important}
-  #topLeft b,.b .lbl,#reset,#exportBtn,#help{display:none}
+  #topLeft b,.b .lbl,#reset,#exportBtn,#designsBtn,#help{display:none}
   #topLeft{left:8px;padding:3px}#topRight{right:8px;padding:3px}
   #modes button{padding:8px 10px;font-size:13px;min-height:40px}
   .b{min-width:44px;height:44px}
@@ -157,6 +167,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-move" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V12M11 11.5V4.5a1.5 1.5 0 013 0V12M14 11.5V6a1.5 1.5 0 013 0v7c0 4-2.5 7-6 7-2.5 0-4-1.3-5.3-3.3L3.5 13a1.5 1.5 0 012.5-1.6L8 14"/></symbol>
     <symbol id="i-doodle" viewBox="0 0 24 24"><path d="M3 17c3-6 5-6 6-2s3 4 5-2 4-5 7-1"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+    <symbol id="i-designs" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="13" rx="2"/><path d="M8 2.5h11a2 2 0 012 2v11"/><path d="M6 15l3-3.5 2.5 2.5 2-2 2.5 3"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17v.5"/></symbol>
     <!-- a lopsided little flag, so turns and mirrors show in the picture cards -->
     <symbol id="m" viewBox="-10 -10 20 20" overflow="visible"><path d="M-6,-8 h10 l-4,5 h5 l-9,11 l2,-8 h-4z" fill="currentColor" stroke="none"/></symbol>
@@ -173,6 +184,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 </div>
 <div id="topRight" class="pill">
   <button id="reset" class="b"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">New</span></button>
+  <button id="designsBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-designs"/></svg><span class="lbl">My designs</span></button>
   <button id="exportBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-export"/></svg><span class="lbl">Export</span></button>
   <button id="look" class="b" aria-label="Light or dark"><svg class="ic"><use href="#i-moon"/></svg></button>
   <button id="help" class="b" aria-label="Keyboard shortcuts"><svg class="ic"><use href="#i-help"/></svg></button>
@@ -328,10 +340,19 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div class="row"><button id="save">Save</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden></div>
   </section>
 
+  <section class="page" data-page="Designs" hidden>
+    <div class="row"><button id="gSave" class="go">Save to My designs</button><button id="gSaveNew" hidden>Save as new</button></div>
+    <div id="gUndo" hidden><span id="gUndoText"></span><button id="gUndoBtn">Undo</button></div>
+    <p id="gEmpty" hidden></p>
+    <div id="gList"></div>
+    <p>Kept in this browser only. To move a design to another device, use Export and save.</p>
+  </section>
+
   <section class="page" data-page="More" hidden>
     <div id="more">
       <button class="tiles-only" data-proxy="pan" title="Drag with one finger to move the pattern (two fingers always do)">Pan tool</button>
       <button class="tiles-only" data-proxy="exploreBtn" title="Surprise me, fit your own silhouette, breed shapes and replay">Explore</button>
+      <button data-proxy="designsBtn" title="Your saved designs, kept in this browser">My designs</button>
       <button data-proxy="exportBtn" title="Save pictures, 3D files and projects">Export and save</button>
       <button data-proxy="reset" title="Start again from a plain tile (in Aperiodic mode, the plain shape). Undo brings the old one back">Start again</button>
       <button class="tiles-only" data-proxy="view1" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>

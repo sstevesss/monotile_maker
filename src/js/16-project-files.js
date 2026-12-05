@@ -58,7 +58,7 @@ function openProject(saved){
 // open any saved design from a file, switching editors if needed
 function openFile(text,name){
   let w;
-  try{w=upgradeSave(JSON.parse(text));}catch(e){say(e.message==='newer'?NEWER:'That file is not a Monotile Sculptor design.');return;}
+  try{w=upgradeSave(JSON.parse(text));}catch(e){say(e.message==='newer'?NEWER:'That file is not a Monotile Sculptor design.');return false;}
   try{
     if(w.mode==='aperiodic')aper.open(w);
     else{
@@ -68,8 +68,10 @@ function openFile(text,name){
       if(mine)keepDesign(before.count,mine);
       aper.leave();remember(before);refresh();
     }
-    say('Opened '+name);
-  }catch(e){say('That file could not be opened. It may be damaged.');}
+    // a file is not an entry of My designs: Save there makes a new one
+    galleryForget(w.mode==='aperiodic'?'aper':'tiles'+w.design.count);
+    say('Opened '+name);return true;
+  }catch(e){say('That file could not be opened. It may be damaged.');return false;}
 }
 let saveTimer;
 function autosave(){clearTimeout(saveTimer);if(timer)return;saveTimer=setTimeout(()=>{try{localStorage.setItem('monotile',JSON.stringify(project()));}catch(e){}},600);}

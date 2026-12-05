@@ -87,7 +87,8 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 4c | Sculpt (Push/Grow/Carve in one tool) and a Pattern button (`mockups/sculpt.html`) | S-M | Done, pushed |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | Done, pushed |
 | 6 | Edge partners and turning points light up on hover | S-M | Done, pushed |
-| 7 | My designs gallery, share by link, install/offline, one export window | 3M | |
+| 7a | My designs gallery | M | Done, not pushed |
+| 7b-7d | Share by link, install/offline, one export window | 3S | |
 | 8 | Curve editing (curves drive the cells) | XL | |
 | 9 | More tiling types | L each | |
 | 10 | Hexagon + triangle pairs | L | |
@@ -303,3 +304,24 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
   an edge with Sculpt and not with Paint.
 - Timing: pointing at an edge adds about 0.1 ms per frame; the first frame after a change of shape up to about
   4 ms in all. Dragging is unchanged (side by side). Fingerprints unchanged.
+
+### Phase 7a (2026-12-05)
+- A "My designs" button (top right; on a phone under More) opens a page that keeps designs in this browser,
+  each with a small picture, its name, the kind of repeat and the date. "Save to My designs" keeps what is on
+  screen (named "My design 1", 2, ... or the starter's or file's own name). Once a design came from My designs,
+  the button says "Save changes" and updates that entry; "Save as new" makes another. Click a picture to open it
+  (asks first if that would replace an edited tile; Undo brings the old one back). Rename, Copy and Delete on
+  each card; Delete asks first, then offers Undo for 10 seconds.
+- One-tile, two-tile and aperiodic designs all go in the same list; opening one switches to its editor.
+- Stored in the browser's IndexedDB (database `monotile`, store `designs`), so painted designs fit. Entries hold
+  the design exactly as a saved file does (v3), so no new format. Which entry each editor came from is kept in
+  localStorage `monotile-gallery`; New, opening a file or a starter forget it (Save then makes a new entry).
+- Kept in this browser only: clearing site data removes it, and it does not move between devices (the page
+  says so and points to Export and save). In private windows the browser may refuse; the page says so.
+- Checks: save, picture shows the pattern, save updates the same entry, save as new, rename (also the design's
+  own name), New forgets the entry, open brings the design back, opening over an edited tile asks first, copy,
+  delete asks and Undo puts it back, kept after a reload and a deleted one stays gone, tooltips, aperiodic save
+  and open, opening a file forgets the entry.
+- Timing: making the picture takes 5-9 ms and a save 8-18 ms per click. Everything else unchanged (side by side).
+  Fingerprints unchanged.
+- Not tested: a real phone, Safari and Firefox (IndexedDB is standard in both), and running out of browser storage.

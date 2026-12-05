@@ -13,18 +13,19 @@ function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smoo
 function syncAngle(){const locked=!isFree($('sym').value);$('angle').disabled=$('angleN').disabled=locked;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
-const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Export:'Export and save',Aperiodic:'Never-repeating tiles',AExport:'Export and save'};
+const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Export:'Export and save',Aperiodic:'Never-repeating tiles',AExport:'Export and save',Designs:'My designs'};
 function showPage(name){
   if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
 }
 function syncPage(){
-  const aper=!!document.body.dataset.aper,page=aper?(shown==='Export'?'AExport':shown==='More'?'More':'Aperiodic'):shown;
+  const aper=!!document.body.dataset.aper,page=aper?(shown==='Export'?'AExport':shown==='More'||shown==='Designs'?shown:'Aperiodic'):shown;
   document.querySelectorAll('#pages>.page').forEach(p=>{const off=p.dataset.page!==page;if(p.hidden!==off)p.hidden=off;});
   $('panelTitle').textContent=PAGE_TITLES[page];
-  $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');
+  $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');$('designsBtn').setAttribute('aria-pressed',shown==='Designs');
   $('strip').classList.toggle('away',AWAY.includes(shown));
   // opening Pattern, Export, Explore or More shows the panel; picking a tool leaves it as it is
+  gallerySync();
   if(folded()&&AWAY.includes(shown))fold(false);
   else if(peeking&&phone())sizeSheet();
 }
@@ -32,7 +33,7 @@ const HINTS={push:'Drag any edge or area. Every copy moves to match.',
   add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
   remove:'Start inside a tile and drag over it to carve. Those pixels reappear elsewhere.'};
 // pages that are not a tool's own settings
-const AWAY=['Pattern','Explore','Export','More'];
+const AWAY=['Pattern','Explore','Export','More','Designs'];
 // Push, Grow and Carve are one tool, Sculpt: its button shows the icon of the one picked last
 const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve'};
 let sculptWith='push';
@@ -221,16 +222,16 @@ $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);};
 // Before replacing work, ask first (Undo would bring it back too, but that is easy to miss)
 let asking=null;
-function ask(text,yes,no){
-  if(!edited()||(untouched()&&!S.paint.some(a=>a))){yes();return;}
-  $('askText').textContent=text;$('ask').hidden=false;asking={yes,no};$('askYes').focus();
+function ask(text,yes,no,words=['Replace','Keep mine'],always=false){
+  if(!always&&(!edited()||(untouched()&&!S.paint.some(a=>a)))){yes();return;}
+  $('askText').textContent=text;$('askYes').textContent=words[0];$('askNo').textContent=words[1];$('ask').hidden=false;asking={yes,no};$('askYes').focus();
 }
 function answer(ok){const a=asking;asking=null;$('ask').hidden=true;if(a)(ok?a.yes:a.no||(()=>{}))();}
 $('askYes').onclick=()=>answer(true);$('askNo').onclick=()=>answer(false);
 // doing anything else means "keep mine", so the question never acts on a tile you have moved on from
 document.addEventListener('pointerdown',e=>{if(asking&&!e.target.closest('#ask'))answer(false);},true);
 $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced (Undo brings it back).',()=>{
-  const before=copy(S);tileMeta={};fresh(S.N,S.sym,S.count);remember(before);refresh();});
+  const before=copy(S);tileMeta={};galleryForget('tiles'+S.count);fresh(S.N,S.sym,S.count);remember(before);refresh();});
 // Each kind of repeat keeps its own tile (one set for one tile, one for two), so going back brings it back.
 // Kept for this visit only: autosave and files hold the tile on screen.
 const slots={};

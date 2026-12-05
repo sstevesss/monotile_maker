@@ -88,7 +88,17 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #hello p{color:var(--ink);font-size:13.5px}#hello .row{justify-content:flex-end}#helloOk{background:var(--on);border-color:var(--on);color:#fff}
 #starters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #starters button{padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
-#starters img{width:100%;aspect-ratio:1;border-radius:6px;display:block}#ask #askYes{background:var(--on);border-color:var(--on);color:#fff}
+#starters img{width:100%;aspect-ratio:1;border-radius:6px;display:block}
+.go{background:var(--on);border-color:var(--on);color:#fff}
+#gList{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.gcard{display:flex;flex-direction:column;gap:2px;min-width:0;padding:4px;border-radius:10px;background:var(--chip);border:2px solid transparent}
+.gcard[aria-current=true]{border-color:var(--on)}
+.gopen{padding:0;border:0;background:none;border-radius:7px;overflow:hidden}.gopen img{width:100%;aspect-ratio:1;display:block}
+.gname{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gwhen{font-size:11px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcard input{font:inherit;font-size:12.5px;min-width:0;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:inherit}
+.gacts{display:flex;gap:2px}.gacts button{flex:1 1 auto;padding:4px 2px;font-size:10.5px;min-width:0}
+#gUndo{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--chip);border-radius:9px;padding:6px 8px;font-size:12.5px}#gUndo[hidden]{display:none}#ask #askYes{background:var(--on);border-color:var(--on);color:#fff}
 #breed{position:absolute;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center}
 #breed[hidden]{display:none}
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,640px)}
@@ -106,7 +116,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 #grab{display:none}
 @media (max-width:700px){
   .phone-only{display:flex!important}
-  #topLeft b,.b .lbl,#reset,#exportBtn,#help{display:none}
+  #topLeft b,.b .lbl,#reset,#exportBtn,#designsBtn,#help{display:none}
   #topLeft{left:8px;padding:3px}#topRight{right:8px;padding:3px}
   #modes button{padding:8px 10px;font-size:13px;min-height:40px}
   .b{min-width:44px;height:44px}
@@ -157,6 +167,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-move" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V12M11 11.5V4.5a1.5 1.5 0 013 0V12M14 11.5V6a1.5 1.5 0 013 0v7c0 4-2.5 7-6 7-2.5 0-4-1.3-5.3-3.3L3.5 13a1.5 1.5 0 012.5-1.6L8 14"/></symbol>
     <symbol id="i-doodle" viewBox="0 0 24 24"><path d="M3 17c3-6 5-6 6-2s3 4 5-2 4-5 7-1"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+    <symbol id="i-designs" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="13" rx="2"/><path d="M8 2.5h11a2 2 0 012 2v11"/><path d="M6 15l3-3.5 2.5 2.5 2-2 2.5 3"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17v.5"/></symbol>
     <!-- a lopsided little flag, so turns and mirrors show in the picture cards -->
     <symbol id="m" viewBox="-10 -10 20 20" overflow="visible"><path d="M-6,-8 h10 l-4,5 h5 l-9,11 l2,-8 h-4z" fill="currentColor" stroke="none"/></symbol>
@@ -173,6 +184,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 </div>
 <div id="topRight" class="pill">
   <button id="reset" class="b"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">New</span></button>
+  <button id="designsBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-designs"/></svg><span class="lbl">My designs</span></button>
   <button id="exportBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-export"/></svg><span class="lbl">Export</span></button>
   <button id="look" class="b" aria-label="Light or dark"><svg class="ic"><use href="#i-moon"/></svg></button>
   <button id="help" class="b" aria-label="Keyboard shortcuts"><svg class="ic"><use href="#i-help"/></svg></button>
@@ -328,10 +340,19 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div class="row"><button id="save">Save</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden></div>
   </section>
 
+  <section class="page" data-page="Designs" hidden>
+    <div class="row"><button id="gSave" class="go">Save to My designs</button><button id="gSaveNew" hidden>Save as new</button></div>
+    <div id="gUndo" hidden><span id="gUndoText"></span><button id="gUndoBtn">Undo</button></div>
+    <p id="gEmpty" hidden></p>
+    <div id="gList"></div>
+    <p>Kept in this browser only. To move a design to another device, use Export and save.</p>
+  </section>
+
   <section class="page" data-page="More" hidden>
     <div id="more">
       <button class="tiles-only" data-proxy="pan" title="Drag with one finger to move the pattern (two fingers always do)">Pan tool</button>
       <button class="tiles-only" data-proxy="exploreBtn" title="Surprise me, fit your own silhouette, breed shapes and replay">Explore</button>
+      <button data-proxy="designsBtn" title="Your saved designs, kept in this browser">My designs</button>
       <button data-proxy="exportBtn" title="Save pictures, 3D files and projects">Export and save</button>
       <button data-proxy="reset" title="Start again from a plain tile (in Aperiodic mode, the plain shape). Undo brings the old one back">Start again</button>
       <button class="tiles-only" data-proxy="view1" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
@@ -1840,7 +1861,7 @@ function openProject(saved){
 // open any saved design from a file, switching editors if needed
 function openFile(text,name){
   let w;
-  try{w=upgradeSave(JSON.parse(text));}catch(e){say(e.message==='newer'?NEWER:'That file is not a Monotile Sculptor design.');return;}
+  try{w=upgradeSave(JSON.parse(text));}catch(e){say(e.message==='newer'?NEWER:'That file is not a Monotile Sculptor design.');return false;}
   try{
     if(w.mode==='aperiodic')aper.open(w);
     else{
@@ -1850,8 +1871,10 @@ function openFile(text,name){
       if(mine)keepDesign(before.count,mine);
       aper.leave();remember(before);refresh();
     }
-    say('Opened '+name);
-  }catch(e){say('That file could not be opened. It may be damaged.');}
+    // a file is not an entry of My designs: Save there makes a new one
+    galleryForget(w.mode==='aperiodic'?'aper':'tiles'+w.design.count);
+    say('Opened '+name);return true;
+  }catch(e){say('That file could not be opened. It may be damaged.');return false;}
 }
 let saveTimer;
 function autosave(){clearTimeout(saveTimer);if(timer)return;saveTimer=setTimeout(()=>{try{localStorage.setItem('monotile',JSON.stringify(project()));}catch(e){}},600);}
@@ -1870,18 +1893,19 @@ function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smoo
 function syncAngle(){const locked=!isFree($('sym').value);$('angle').disabled=$('angleN').disabled=locked;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
-const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Export:'Export and save',Aperiodic:'Never-repeating tiles',AExport:'Export and save'};
+const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Export:'Export and save',Aperiodic:'Never-repeating tiles',AExport:'Export and save',Designs:'My designs'};
 function showPage(name){
   if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
 }
 function syncPage(){
-  const aper=!!document.body.dataset.aper,page=aper?(shown==='Export'?'AExport':shown==='More'?'More':'Aperiodic'):shown;
+  const aper=!!document.body.dataset.aper,page=aper?(shown==='Export'?'AExport':shown==='More'||shown==='Designs'?shown:'Aperiodic'):shown;
   document.querySelectorAll('#pages>.page').forEach(p=>{const off=p.dataset.page!==page;if(p.hidden!==off)p.hidden=off;});
   $('panelTitle').textContent=PAGE_TITLES[page];
-  $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');
+  $('exportBtn').setAttribute('aria-pressed',shown==='Export');$('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');$('designsBtn').setAttribute('aria-pressed',shown==='Designs');
   $('strip').classList.toggle('away',AWAY.includes(shown));
   // opening Pattern, Export, Explore or More shows the panel; picking a tool leaves it as it is
+  gallerySync();
   if(folded()&&AWAY.includes(shown))fold(false);
   else if(peeking&&phone())sizeSheet();
 }
@@ -1889,7 +1913,7 @@ const HINTS={push:'Drag any edge or area. Every copy moves to match.',
   add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
   remove:'Start inside a tile and drag over it to carve. Those pixels reappear elsewhere.'};
 // pages that are not a tool's own settings
-const AWAY=['Pattern','Explore','Export','More'];
+const AWAY=['Pattern','Explore','Export','More','Designs'];
 // Push, Grow and Carve are one tool, Sculpt: its button shows the icon of the one picked last
 const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve'};
 let sculptWith='push';
@@ -2078,16 +2102,16 @@ $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);};
 // Before replacing work, ask first (Undo would bring it back too, but that is easy to miss)
 let asking=null;
-function ask(text,yes,no){
-  if(!edited()||(untouched()&&!S.paint.some(a=>a))){yes();return;}
-  $('askText').textContent=text;$('ask').hidden=false;asking={yes,no};$('askYes').focus();
+function ask(text,yes,no,words=['Replace','Keep mine'],always=false){
+  if(!always&&(!edited()||(untouched()&&!S.paint.some(a=>a)))){yes();return;}
+  $('askText').textContent=text;$('askYes').textContent=words[0];$('askNo').textContent=words[1];$('ask').hidden=false;asking={yes,no};$('askYes').focus();
 }
 function answer(ok){const a=asking;asking=null;$('ask').hidden=true;if(a)(ok?a.yes:a.no||(()=>{}))();}
 $('askYes').onclick=()=>answer(true);$('askNo').onclick=()=>answer(false);
 // doing anything else means "keep mine", so the question never acts on a tile you have moved on from
 document.addEventListener('pointerdown',e=>{if(asking&&!e.target.closest('#ask'))answer(false);},true);
 $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced (Undo brings it back).',()=>{
-  const before=copy(S);tileMeta={};fresh(S.N,S.sym,S.count);remember(before);refresh();});
+  const before=copy(S);tileMeta={};galleryForget('tiles'+S.count);fresh(S.N,S.sym,S.count);remember(before);refresh();});
 // Each kind of repeat keeps its own tile (one set for one tile, one for two), so going back brings it back.
 // Kept for this visit only: autosave and files hold the tile on screen.
 const slots={};
@@ -2231,7 +2255,7 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(+b.dat
 const TIPS={
   undo:'Step back one change (Ctrl+Z)',redo:'Bring back the change you undid (Ctrl+Shift+Z)',
   view:'Fit: put the view back (position, zoom and rotation). Your tile is not changed (key 0)',reset:'New: start again from a plain tile. Undo brings the old one back',
-  exportBtn:'Save pictures, 3D files and projects',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
+  exportBtn:'Save pictures, 3D files and projects',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
   look:'Switch between light and dark',help:'Keyboard shortcuts (?)',guides:'Hide or show the outlines and labels (G)',zoomIn:'Zoom in (+)',zoomOut:'Zoom out (-)',zoomPct:'How big the pattern is shown',
   fold:'Fold the panel away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
   soften:'Smooth step: trim small spikes and fill small notches in the tile itself. Click again for more; Undo steps back (S)',
@@ -3235,7 +3259,7 @@ const aper=(()=>{
   setAtool('move');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
-  return {get on(){return on;},get canRedo(){return future.length>0;},enter,leave,open,drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
+  return {get on(){return on;},get canRedo(){return future.length>0;},enter,leave,open,save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
 })();
 // ---------- frame: picture cards, zoom and view buttons, light/dark, shortcuts ----------
 // The floating pieces around the artwork. They act on whichever editor is showing.
@@ -3252,6 +3276,7 @@ document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
   const N=GRID.sizes[+b.dataset.detail];if(N!==S.N){$('detail').value=N;$('detail').onchange();}});
 function syncControls(){
   if(!S)return;
+  gallerySync();
   for(const b of document.querySelectorAll('[data-sym]'))pressed(b,b.dataset.sym===S.sym);
   const i=GRID.sizes.indexOf(S.N);
   for(const b of document.querySelectorAll('[data-detail]')){
@@ -3389,6 +3414,167 @@ function useStarter(st){
 $('starters').append(...STARTERS.map(st=>{
   const b=document.createElement('button'),img=new Image();img.src=st.thumb;img.alt='';
   b.append(img,st.name);b.title=`Start from "${st.name}": ${st.about}. Undo brings your tile back`;b.onclick=()=>useStarter(st);return b;}));
+// ---------- My designs: a gallery of saved designs, kept in this browser ----------
+// Stored in IndexedDB (database 'monotile', store 'designs'), because painted designs are too big for
+// localStorage. Each entry: {id, name, created, saved, mode:'tiles'|'aperiodic', kind (a plain label),
+// thumb (a small webp picture), data (the design as a saved file would hold it: wrapSave text)}.
+// Each editor remembers which entry it came from ('tiles1', 'tiles2', 'aper' in localStorage
+// 'monotile-gallery'), so "Save" updates that entry. Opening a file or a starter, or New, forgets it.
+// var, not let: syncPage and syncControls (in earlier files) call gallerySync while the page starts, before this runs
+var galleryDb=null,galleryCur={},galleryList=null;
+try{galleryCur=JSON.parse(localStorage.getItem('monotile-gallery'))||{};}catch(e){}
+function galleryDB(){
+  return galleryDb||(galleryDb=new Promise((ok,no)=>{
+    if(!self.indexedDB){no(new Error('none'));return;}
+    const r=indexedDB.open('monotile',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('designs',{keyPath:'id'});
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'));
+  }).catch(e=>{galleryDb=null;throw e;}));
+}
+// run fn on the store in one transaction; resolves with fn's request result once it is safely written
+async function galleryDo(mode,fn){
+  const db=await galleryDB();
+  return new Promise((ok,no)=>{const t=db.transaction('designs',mode),r=fn(t.objectStore('designs'));
+    t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error);});
+}
+const galleryAll=()=>galleryDo('readonly',st=>st.getAll()).then(l=>l.sort((a,b)=>b.saved<a.saved?-1:b.saved>a.saved?1:0));
+const galleryGet=id=>galleryDo('readonly',st=>st.get(id));
+const galleryPut=e=>galleryDo('readwrite',st=>st.put(e));
+const galleryDel=id=>galleryDo('readwrite',st=>st.delete(id));
+const GALLERY_FAIL='My designs cannot be used in this browser (it may be in private mode). Export and save still work.';
+
+const galleryKey=()=>aperOn()?'aper':'tiles'+S.count;
+function galleryForget(key){if(galleryCur[key]){delete galleryCur[key];galleryKeep();gallerySync();}}
+// the Save buttons and the highlighted card follow the editor on screen (New, another mode, an opened file)
+function gallerySync(){
+  if(!galleryList||shown!=='Designs')return;
+  const cur=galleryCur[galleryKey()],mine=galleryList.find(e=>e.id===cur);
+  $('gSave').textContent=mine?'Save changes':'Save to My designs';
+  $('gSave').title=mine?`Save what is on screen over "${mine.name}"`:'Keep what is on screen in My designs, in this browser';
+  $('gSaveNew').hidden=!mine;
+  for(const c of $('gList').children)if((c.dataset.id===cur)!==(c.getAttribute('aria-current')==='true'))c.setAttribute('aria-current',c.dataset.id===cur);
+}
+function galleryKeep(){try{localStorage.setItem('monotile-gallery',JSON.stringify(galleryCur));}catch(e){}}
+// a small picture of what is on screen: the tile editor draws the pattern afresh, the aperiodic one is cropped
+function galleryThumb(){
+  const t=document.createElement('canvas'),W=160;t.width=t.height=W;const c=t.getContext('2d');
+  if(aperOn()){
+    const a=$('ac'),s=Math.min(a.width,a.height)*0.6;
+    c.drawImage(a,(a.width-s)/2,(a.height-s)/2,s,s,0,0,W,W);
+  }else{
+    const M0=screen(),k=(W/2.4)/(S.N*M0.s),M={a:M0.a*k,b:M0.b*k,c:M0.c*k,d:M0.d*k,s:M0.s*k},mid=S.N/2;
+    M.e=W/2-(M.a+M.c)*mid;M.f=W/2-(M.b+M.d)*mid;
+    render(c,M,W,W,1,{lines:$('lines').checked});
+  }
+  return t.toDataURL('image/webp',0.8);
+}
+// what is on screen, as a saved file holds it, with a plain label for the kind of design
+function galleryDesign(){
+  if(aperOn()){const w=aper.save();return {w,kind:$('akind').selectedOptions[0].text};}
+  const w=project(),names=gridOf(S.sym).names[S.sym];
+  return {w,kind:(names?names[0]:S.sym)+(S.count===2?', two tiles':'')};
+}
+async function galleryNewName(){
+  const l=await galleryAll();let n=0;
+  for(const e of l){const m=/^My design (\d+)$/.exec(e.name);if(m)n=Math.max(n,+m[1]);}
+  return 'My design '+(n+1);
+}
+const galleryId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+// Save: update the entry this design came from, or (asNew, or none) make a new one
+async function gallerySave(asNew){
+  try{
+    const key=galleryKey(),{w,kind}=galleryDesign(),thumb=galleryThumb();
+    let old=!asNew&&galleryCur[key]?await galleryGet(galleryCur[key]):null;
+    const name=old?old.name:asNew&&w.meta.name?w.meta.name+' (copy)':w.meta.name||await galleryNewName();
+    w.meta.name=name;
+    const e={id:old?old.id:galleryId(),name,created:old?old.created:w.meta.saved,saved:w.meta.saved,mode:w.mode,kind,thumb,data:JSON.stringify(w)};
+    await galleryPut(e);
+    galleryCur[key]=e.id;galleryKeep();galleryNameHere(name);
+    say((old?'Saved the changes to "':'Saved to My designs as "')+name+'"');
+    galleryShow();
+  }catch(err){say(GALLERY_FAIL);}
+}
+// the name of the design on screen follows a rename of its entry
+function galleryNameHere(name,id){
+  const key=galleryKey();if(id&&galleryCur[key]!==id)return;
+  if(aperOn())aper.meta.name=name;else tileMeta.name=name;
+}
+async function galleryOpen(e){
+  const go=()=>{
+    const w=JSON.parse(e.data),key=w.mode==='aperiodic'?'aper':'tiles'+w.design.count;
+    if(openFile(e.data,'"'+e.name+'"')){galleryCur[key]=e.id;galleryKeep();galleryShow();}
+  };
+  // a tile design replaces the tile of its own count: ask first if that one has been changed
+  let same=false;try{const w=JSON.parse(e.data);same=w.mode==='tiles'&&w.design&&w.design.count===S.count;}catch(err){}
+  if(same)ask(`Open "${e.name}"? Your tile is replaced (Undo brings it back).`,go);else go();
+}
+async function galleryCopy(e){
+  try{
+    const w=JSON.parse(e.data),now=new Date().toISOString(),name=e.name+' (copy)';
+    w.meta={...w.meta,name,created:now,saved:now};
+    await galleryPut({...e,id:galleryId(),name,created:now,saved:now,data:JSON.stringify(w)});
+    say('Made a copy: "'+name+'"');galleryShow();
+  }catch(err){say(GALLERY_FAIL);}
+}
+async function galleryRename(e,name){
+  name=name.trim().slice(0,80);if(!name||name===e.name){galleryShow();return;}
+  try{
+    const w=JSON.parse(e.data);w.meta={...w.meta,name};
+    await galleryPut({...e,name,data:JSON.stringify(w)});
+    galleryNameHere(name,e.id);
+    galleryShow();
+  }catch(err){say(GALLERY_FAIL);}
+}
+// Delete asks first, then offers Undo for 10 seconds
+let galleryGone=null;
+function galleryDelete(e){
+  ask(`Delete "${e.name}" from My designs?`,async()=>{
+    try{
+      await galleryDel(e.id);
+      clearTimeout(galleryGone&&galleryGone.timer);
+      galleryGone={e,timer:setTimeout(()=>{galleryGone=null;$('gUndo').hidden=true;},10000)};
+      $('gUndoText').textContent=`Deleted "${e.name}".`;$('gUndo').hidden=false;
+      galleryShow();
+    }catch(err){say(GALLERY_FAIL);}
+  },null,['Delete','Keep it'],true);
+}
+$('gUndoBtn').onclick=async()=>{
+  const g=galleryGone;if(!g)return;clearTimeout(g.timer);galleryGone=null;$('gUndo').hidden=true;
+  try{await galleryPut(g.e);say('"'+g.e.name+'" is back');galleryShow();}catch(err){say(GALLERY_FAIL);}
+};
+$('gSave').onclick=()=>gallerySave(false);
+$('gSaveNew').onclick=()=>gallerySave(true);
+const galleryWhen=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'});};
+// fill the page: the Save buttons, then one card per entry, newest first
+let galleryDrawing=0;
+async function galleryShow(){
+  if(shown!=='Designs')return;
+  const n=++galleryDrawing;let list;
+  try{list=await galleryAll();}catch(err){if(n===galleryDrawing){$('gList').replaceChildren();$('gEmpty').textContent=GALLERY_FAIL;$('gEmpty').hidden=false;}return;}
+  if(n!==galleryDrawing)return;
+  galleryList=list;
+  $('gEmpty').textContent='Nothing saved yet. Save what is on screen to keep it here, with a picture.';
+  $('gEmpty').hidden=list.length>0;
+  $('gList').replaceChildren(...list.map(e=>{
+    const card=document.createElement('div');card.className='gcard';card.dataset.id=e.id;
+    const open=document.createElement('button'),img=new Image();open.className='gopen';img.src=e.thumb;img.alt='';open.append(img);
+    open.title=`Open "${e.name}"`;open.onclick=()=>galleryOpen(e);
+    const name=document.createElement('div');name.className='gname';name.textContent=e.name;name.title=e.name;
+    const when=document.createElement('div');when.className='gwhen';when.textContent=[e.kind,galleryWhen(e.saved)].filter(Boolean).join(' · ');
+    const acts=document.createElement('div');acts.className='gacts';
+    const btn=(text,tip,fn)=>{const b=document.createElement('button');b.textContent=text;b.title=tip;b.onclick=fn;return b;};
+    acts.append(
+      btn('Rename','Give this design a new name',()=>{
+        const inp=document.createElement('input');inp.type='text';inp.value=e.name;inp.maxLength=80;inp.title='Type a name, then press Enter (Escape keeps the old one)';
+        let done=false;const finish=ok=>{if(done)return;done=true;ok?galleryRename(e,inp.value):galleryShow();};
+        inp.onkeydown=k=>{if(k.key==='Enter')finish(true);else if(k.key==='Escape'){k.stopPropagation();finish(false);}};
+        inp.onblur=()=>finish(true);name.replaceWith(inp);inp.focus();inp.select();}),
+      btn('Copy','Make a copy of this design in My designs',()=>galleryCopy(e)),
+      btn('Delete','Remove this design from My designs (you can undo for a few seconds)',()=>galleryDelete(e)));
+    card.append(open,name,when,acts);return card;}));
+  gallerySync();
+}
+$('designsBtn').onclick=()=>{showPage(shown==='Designs'?toolPage():'Designs');galleryShow();};
 </script>
 </body>
 </html>
