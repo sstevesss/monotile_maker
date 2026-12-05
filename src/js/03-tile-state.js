@@ -82,7 +82,7 @@ function tidy(){
 }
 // is cell b the mirror image of cell a? Handing a cell to its own mirror image across a mirror line does
 // nothing useful (the mirror hands the matching cell straight back), so tidying and the brush skip it.
-// Square groups never put a cell beside its own mirror image, so this only matters on the triangle grid.
+// Every group with mirrors (p31m, pm, cm, pmg...) puts cells beside their own mirror image.
 function mirrorOf(ax,ay,bx,by){const a=lookup(ax,ay),b=lookup(bx,by);
   return a.k===b.k&&Math.sign(a.g[0]*a.g[3]-a.g[1]*a.g[2])!==Math.sign(b.g[0]*b.g[3]-b.g[1]*b.g[2]);}
 const changed=a=>(a.curve||null)!==(S.curve||null)||a.s.some((v,k)=>v!==S.s[k]||!same(a.h[k],S.h[k]))||a.paint.some((v,i)=>v!==S.paint[i]);

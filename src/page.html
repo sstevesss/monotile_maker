@@ -164,6 +164,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   /* the low sheet shows the Push/Grow/Carve switch and the sliders first; the hint follows them */
   #toolHint{order:1}.page[data-page=Shape]>label,#soften{order:2}
   #more{display:grid;grid-template-columns:1fr 1fr;gap:8px}#more button{min-height:48px}
+  /* each group of repeat cards is one row that scrolls sideways, so the low sheet still reaches Detail */
+  #symCards .cards{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 18px) / 4.4);overflow-x:auto;padding-bottom:2px}
 }
 </style>
 <!-- icons: our own simple line drawings -->
@@ -279,12 +281,15 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div class="cards">
       <button data-sym="pg"><svg viewBox="-40 -40 80 80"><use href="#m" width="20" height="20" x="-28" y="-28"/><use href="#m" width="20" height="20" x="8" y="-28"/><g transform="scale(-1 1)"><use href="#m" width="20" height="20" x="-10" y="8"/><use href="#m" width="20" height="20" x="26" y="8"/><use href="#m" width="20" height="20" x="-46" y="8"/></g></svg><span></span></button>
       <button data-sym="pgg"><svg viewBox="-40 -40 80 80"><g transform="translate(-20 -24)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(20 -10) scale(-1 1)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(-20 12) scale(1 -1)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(20 26) rotate(180)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g></svg><span></span></button>
+      <button data-sym="pm"><svg viewBox="-40 -40 80 80"><path class="mir" d="M0,-38V38"/><g transform="translate(-18 -18) scale(-1 1)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(18 -18)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(-18 18) scale(-1 1)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(18 18)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g></svg><span></span></button>
+      <button data-sym="cm"><svg viewBox="-40 -40 80 80"><path class="mir" d="M0,-38V38"/><g transform="translate(-18 -26) scale(-1 1)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(18 -8)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(-18 10) scale(-1 1)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(18 28)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g></svg><span></span></button>
+      <button data-sym="pmg"><svg viewBox="-40 -40 80 80"><path class="mir" d="M0,-38V38"/><g transform="translate(-18 -18) scale(-1 1)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(18 -18)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(-18 18) rotate(180)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(18 18) scale(1 -1)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g></svg><span></span></button>
       <button data-sym="p31m"><svg viewBox="-40 -40 80 80"><path class="mir" d="M0,-36L31.18,18L-31.18,18Z"/><g id="cm"><use href="#m" width="13" height="13" x="-2.5" y="-15.5"/></g><use href="#cm" transform="rotate(120)"/><use href="#cm" transform="rotate(240)"/></svg><span></span></button>
     </div>
     </div>
     <select id="sym" hidden aria-label="How copies repeat">
       <option value="p1">Slide</option><option value="p2">Half turns</option><option value="p4">Quarter turns</option>
-      <option value="pg">Flip and slide rows</option><option value="pgg">Flip-slides + half turns</option>
+      <option value="pg">Flip and slide rows</option><option value="pgg">Flip-slides + half turns</option><option value="pm">Mirror strips</option><option value="cm">Staggered mirrors</option><option value="pmg">Mirror strips + half turns</option>
       <option value="p3">Third turns</option><option value="p6">Sixth turns</option><option value="p31m">Third turns + mirrors</option>
     </select>
     <select id="species" hidden><option value="1">One</option><option value="2">Two</option></select>

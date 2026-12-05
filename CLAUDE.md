@@ -181,7 +181,7 @@ element marked `data-peek` on the page shown, else halfway; `#pullUp` ("Pull up 
 - A tile is made of base cells (square pixels or triangles). Base cell k stores its species
   `S.s[k]` and an integer affine copy `S.h[k]`, so gaps and overlaps are impossible by construction. Keep that.
   `setup()` fills `G.cells`, `G.centres`, `G.K` (cell count) and the `lookup` table for the chosen group.
-- `GROUPS` holds the symmetry groups p1, p2, p4, pg, pgg, acting on lattice coordinates; a shear angle
+- `GROUPS` holds the symmetry groups p1, p2, p4, pg, pgg, pm, cm, pmg, acting on lattice coordinates; a shear angle
   makes rhombuses.
 
 **The grids** (`src/js/02-grid-square.js`, `02-grid-triangle.js`; `GRIDS` lists them, `GRID` is the current one)
@@ -298,7 +298,9 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 9 (all 17 kinds of repeat, mirror markers) is planned in batches 9a-9g in ROADMAP.md. 9a done: the mockup
   `mockups/mirrors.html`. 9b done and pushed: mirror marks and their switch, pg/pgg renamed (Flip and
   slide rows, Flip-slides + half turns), cards grouped (Slide and turn, With mirrors). Note: the comment in
-  `02-grid-triangle.js` saying p3m1 can't be a W x H repeat is wrong (a 3s x 3s repeat works); fix it in 9e.
+  `02-grid-triangle.js` saying p3m1 can't be a W x H repeat is wrong (a 3s x 3s repeat works); fix it in 9e. 9c done (awaiting owner's try): pm, cm, pmg on squares (mirrors at x = multiples of N); new square groups get
+  labelled fingerprints in `tests/golden_groups.json`; `MIRROR_SYMS` in check.py lists the kinds with real mirrors; on phones
+  each card group scrolls sideways.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

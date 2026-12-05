@@ -92,7 +92,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
-| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed |
+| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done (awaiting owner's try) |
 | 10 | Hexagon + triangle pairs | L | |
 | 11 | Print-ready kits | L-XL | |
 | 12 | Photo or texture inside a tile | M | |
@@ -468,3 +468,22 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
   otherwise nothing happens and a message says "One tile view: start on the tile, or switch to Whole pattern." Whole
   pattern is unchanged. A paint stroke that starts on the tile and runs off its edge still wraps round onto the tile's other
   side, as the art does in the pattern. Checked with the real mouse; timings unchanged.
+
+### Phase 9c (2026-12-05)
+- Three new kinds of repeat on the square grid, in the "With mirrors" group:
+  - "Mirror strips" (pm): copies mirrored side to side in strips; left and right edges lie on mirrors, top and bottom
+    are free and match each other.
+  - "Staggered mirrors" (cm): the same mirrors, with every other strip slid half a step, so the top matches the bottom
+    flipped over.
+  - "Mirror strips + half turns" (pmg): the same mirrors, with half turns between them, so the top and the bottom each
+    match themselves turned round (S-shaped edges).
+- How: each is a list of maps like the old groups (01-symmetry.js). Mirrors sit at x = whole multiples of the tile size,
+  along cell edges, so no cell is cut and the square start tile is a whole tile. No save format change.
+- Phone: each group of cards is now one row that scrolls sideways (the extra cards pushed Detail below the low sheet).
+- Checks: the new kinds join the existing loops (matching edges and turning points, mirror marks, random strokes, Curves
+  with a file round trip); new labelled fingerprints `tests/golden_groups.json` (smoothing, brush, fit, outlines, colours,
+  painted art, one and two tiles; `--record-more` adds entries); card names. Grid check covers them (gap-free, copies agree).
+  By script outside the checks: links round-trip in one and two tiles; pattern and tile pictures export.
+- Timing: new rows `64 pm/cm/pmg` and `frames 64 pmg push painted` are in line with `pgg` (pmg painted push p95 25.7 ms vs
+  pgg 27.3 on the same run); existing rows unchanged beyond noise, side by side with the page before.
+- Not tested: My designs and the 3D export with the new kinds (same code path as the old ones), a real phone.

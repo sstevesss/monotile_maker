@@ -250,6 +250,7 @@ def downloads(page, items, label):
 record = "--record" in sys.argv
 record_more = "--record-more" in sys.argv
 record_saves = "--record-saves" in sys.argv  # only ever with the page from before a save-format change
+MIRROR_SYMS = {"pm", "cm", "pmg", "p31m"}  # kinds of repeat with real mirrors (glides do not count)
 record_paint = "--record-paint" in sys.argv  # only after a deliberate change to the painting tools
 # tile counts tested on the triangle grid
 TRI_COUNTS = (1, 2)
@@ -312,6 +313,27 @@ with page_with_hooks(HOOK) as (page, errors):
         check(f"triangle grid: smoothing, brush, fit, outlines, colours and painted art unchanged ({len(want)} cases)",
               not wrong, wrong[:4])
         check("triangle grid: every case has a recorded fingerprint (--record-more adds new ones)", not new, new[:4])
+
+    # the square groups added in phase 9 (pm, cm, pmg...), labelled like the triangle ones, in their own file
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    new_cases = [{"sym": sym, "N": N, "count": count, "k": k}
+                 for sym in page.evaluate("Object.keys(SQUARE.groups)") if sym not in ("p1", "p2", "p4", "pg", "pgg")
+                 for N, count, k in [(16, 1, 0), (32, 1, 11), (16, 2, 2), (32, 2, 13)]]
+    results = page.evaluate(MORE, {"cases": new_cases, "label": True})
+    prints = {r.split(" ")[0]: hashlib.sha1(r.encode()).hexdigest()[:16] for r in results}
+    golden = TESTS / "golden_groups.json"
+    want = json.loads(golden.read_text(encoding="utf-8")) if golden.exists() else {}
+    if record_more:
+        want.update(prints)
+        golden.write_text(json.dumps(want, indent=0, sort_keys=True), encoding="utf-8")
+        print(f"recorded {len(prints)} new-group fingerprints")
+    else:
+        wrong = [k for k in want if prints.get(k) != want[k]]
+        new = [k for k in prints if k not in want]
+        check(f"new square kinds of repeat: smoothing, brush, fit, outlines, colours and painted art unchanged ({len(want)} cases)",
+              not wrong, wrong[:4])
+        check("new square kinds of repeat: every case has a recorded fingerprint (--record-more adds new ones)", not new, new[:4])
 
     problems = page.evaluate(GRID_PARTS)
     check("square and triangle grids: cells, neighbours, corners and symmetries agree", not problems, problems)
@@ -518,7 +540,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.mouse.move(x + random.randint(-70, 70) * 0.8, y + random.randint(-70, 70), steps=6)
         page.mouse.up()
 
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "p3", "p6", "p31m"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "p3", "p6", "p31m"]:
         for mode in ["1", "2"]:
             sculpt(page)
             page.click(f'[data-mode="{mode}"]')
@@ -933,10 +955,10 @@ with page_with_hooks(HOOK) as (page, errors):
       for(const side of tileSides())for(const i of side.idx){const q=ap(inv(side.nb.t),...side.loop.raw[i]);
         if(!verts[side.nb.s].has(Math.round(q[0])+','+Math.round(q[1]))||Math.abs(q[0]-Math.round(q[0]))+Math.abs(q[1]-Math.round(q[1]))>1e-9)out.bad++;}
       const m=symmetryMarks(0);out.turns=[...new Set(m.turns.map(x=>x.k))].sort();out.mirrors=m.mirrors.length;return out;}"""
-    want_turns = {"p1": [], "p2": [2], "p4": [2, 4], "pg": [], "pgg": [2], "p3": [3], "p6": [2, 3, 6], "p31m": [3]}
+    want_turns = {"p1": [], "p2": [2], "p4": [2, 4], "pg": [], "pgg": [2], "pm": [], "cm": [], "pmg": [2], "p3": [3], "p6": [2, 3, 6], "p31m": [3]}
     page.evaluate("localStorage.setItem('monotile-hello','seen')")
     results, rstate = {}, random.getstate()
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "p3", "p6", "p31m"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "p3", "p6", "p31m"]:
         for mode in ["1", "2"]:
             page.click(f'[data-mode="{mode}"]')
             pattern(page)
@@ -947,7 +969,7 @@ with page_with_hooks(HOOK) as (page, errors):
                 drag()
             r = page.evaluate(PARTNERS)
             ok = r["sides"] >= 3 and r["bad"] == 0 and (mode == "2" or set(r["turns"]) <= set(want_turns[sym]) and (not want_turns[sym] or r["turns"]))
-            ok = ok and (r["mirrors"] > 0) == (sym == "p31m")
+            ok = ok and (r["mirrors"] > 0) == (sym in MIRROR_SYMS)
             results[sym + "/" + mode] = r if not ok else "ok"
     random.setstate(rstate)
     check("every edge's matching edge lies on the tile outline; turning points and mirrors fit each kind of repeat",
@@ -979,7 +1001,7 @@ with page_with_hooks(HOOK) as (page, errors):
           const q=ap(comp([1,0,0,1,i*G.W,j*G.H],op),...m);if(Math.hypot(q[0]-m[0],q[1]-m[1])<1e-6)return true;}return false;});
         if(!near(s,m)||!onMirror)out.bad++;}));return out;}"""
     results, rstate = {}, random.getstate()
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "p3", "p6", "p31m"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "p3", "p6", "p31m"]:
         for mode in ["1", "2"]:
             page.click(f'[data-mode="{mode}"]')
             pattern(page)
@@ -990,7 +1012,7 @@ with page_with_hooks(HOOK) as (page, errors):
                 drag()
             page.evaluate("$('soften').click()")
             r = page.evaluate(MIRRORS)
-            ok = r["bad"] == 0 and (sum(r["n"]) > 0) == (sym == "p31m")
+            ok = r["bad"] == 0 and (sum(r["n"]) > 0) == (sym in MIRROR_SYMS)
             results[sym + "/" + mode] = r if not ok else "ok"
     random.setstate(rstate)
     check("mirror marks: only real mirror edges get one (none on glides or turns), each in the middle of a straight mirror edge of the outline",
@@ -1060,9 +1082,10 @@ with page_with_hooks(HOOK) as (page, errors):
           [shown_m, held, held_m, hidden_g, hidden_paint, hidden_off, stored, one_view, calls, small, zoomed_out])
     cards = page.evaluate("""[...document.querySelectorAll('#symCards h3.grp')].map(h=>[h.firstChild.textContent,
       [...h.nextElementSibling.querySelectorAll('[data-sym]')].map(b=>b.dataset.sym+':'+b.textContent.trim())])""")
-    check("the picture cards come in two groups (no mirrors, with mirrors) and pg/pgg have their new names",
+    check("the picture cards come in two groups (no mirrors, with mirrors), pg/pgg have their new names and pm, cm, pmg are there",
           cards == [["Slide and turn", ["p1:Slide", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns"]],
-                    ["With mirrors", ["pg:Flip and slide rows", "pgg:Flip-slides + half turns", "p31m:Third turns + mirrors"]]], cards)
+                    ["With mirrors", ["pg:Flip and slide rows", "pgg:Flip-slides + half turns", "pm:Mirror strips", "cm:Staggered mirrors",
+                                      "pmg:Mirror strips + half turns", "p31m:Third turns + mirrors"]]], cards)
 
     # ----- One tile view is a true one tile view: the hidden copies around the tile do not react
     pattern(page)
@@ -1411,7 +1434,7 @@ with page_with_hooks(HOOK) as (page, errors):
 
     # ----- phase 8: curves. Each group, one and two tiles: trace, random point moves (partners follow), cells handed
     # over; the copies' curved outlines leave no gaps or overlaps, cells stay gap-free, and the curve survives a file
-    for sym, n in [("p1", 32), ("p2", 32), ("p4", 32), ("pg", 32), ("pgg", 32), ("p3", 36), ("p6", 36), ("p31m", 36)]:
+    for sym, n in [("p1", 32), ("p2", 32), ("p4", 32), ("pg", 32), ("pgg", 32), ("pm", 32), ("cm", 32), ("pmg", 32), ("p3", 36), ("p6", 36), ("p31m", 36)]:
         for count in (1, 2):
             r = page.evaluate(CURVES, {"sym": sym, "N": n, "count": count, "seed0": 11 + count})
             check(f"curves {sym}, {count} tile(s): traced, points move with their partners, no gaps or overlaps, cells agree, kept in a file",

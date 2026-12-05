@@ -20,7 +20,10 @@ const SQUARE={
   names:{p1:['Slide','Copies are only slid, never turned or flipped'],p2:['Half turns','Copies are slid, and every other one is turned upside down'],
     p4:['Quarter turns','Copies turn a quarter of the way round, four around each corner point'],
     pg:['Flip and slide rows','Every other row is flipped over and slid along. No edge has to stay straight'],
-    pgg:['Flip-slides + half turns','Copies are flipped and slid both ways, and turned upside down. No edge has to stay straight']},
+    pgg:['Flip-slides + half turns','Copies are flipped and slid both ways, and turned upside down. No edge has to stay straight'],
+    pm:['Mirror strips','Copies are mirrored side to side in strips. The edges along the mirrors stay straight; the top and bottom are free'],
+    cm:['Staggered mirrors','Copies are mirrored side to side, and every other strip is slid half a step, so the top matches the bottom flipped over. The edges along the mirrors stay straight'],
+    pmg:['Mirror strips + half turns','Copies are mirrored side to side and turned upside down between the mirrors. The edges along the mirrors stay straight']},
   cellArea:1,             // area of one cell in lattice units
   // the base cells of a tile, in storage order (S.s[k], S.h[k] belong to cell k): one cell from each
   // set of matching cells. Gr is the group (W, H, ops). Here: the N x N square, whatever the group.

@@ -12,7 +12,14 @@ const GROUPS={
   p2:N=>({W:2*N,H:N,ops:[I,[-1,0,0,-1,0,0]]}),
   p4:N=>({W:2*N,H:2*N,ops:[I,[0,1,-1,0,0,0],[-1,0,0,-1,0,0],[0,-1,1,0,0,0]]}),
   pg:N=>({W:N,H:2*N,ops:[I,[-1,0,0,1,0,N]]}),
-  pgg:N=>({W:2*N,H:2*N,ops:[I,[-1,0,0,-1,0,0],[1,0,0,-1,N,N],[-1,0,0,1,N,N]]})
+  pgg:N=>({W:2*N,H:2*N,ops:[I,[-1,0,0,-1,0,0],[1,0,0,-1,N,N],[-1,0,0,1,N,N]]}),
+  // mirror groups (phase 9c). Mirrors run along cell edges (x = whole multiples of N), so no cell is cut and
+  // the N x N square base is a whole tile. pm: mirrors x=0 and x=N. cm: the same mirrors, with every other
+  // strip slid half a step (the slide (N,N)), so top and bottom match flipped. pmg: the same mirrors, with
+  // half turns about (N/2,0) and (N/2,N) between them.
+  pm:N=>({W:2*N,H:N,ops:[I,[-1,0,0,1,0,0]]}),
+  cm:N=>({W:2*N,H:2*N,ops:[I,[-1,0,0,1,0,0],[1,0,0,1,N,N],[-1,0,0,1,N,N]]}),
+  pmg:N=>({W:2*N,H:2*N,ops:[I,[-1,0,0,1,0,0],[-1,0,0,-1,N,0],[1,0,0,-1,N,0]]})
 };
 const FREE_ANGLE={p1:true,p2:true};
 
