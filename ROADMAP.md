@@ -92,7 +92,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
-| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done (awaiting owner's try) |
+| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed |
 | 10 | Hexagon + triangle pairs | L | |
 | 11 | Print-ready kits | L-XL | |
 | 12 | Photo or texture inside a tile | M | |

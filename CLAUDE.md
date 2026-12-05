@@ -299,7 +299,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 9 (all 17 kinds of repeat, mirror markers) is planned in batches 9a-9g in ROADMAP.md. 9a done: the mockup
   `mockups/mirrors.html`. 9b done and pushed: mirror marks and their switch, pg/pgg renamed (Flip and
   slide rows, Flip-slides + half turns), cards grouped (Slide and turn, With mirrors). Note: the comment in
-  `02-grid-triangle.js` saying p3m1 can't be a W x H repeat is wrong (a 3s x 3s repeat works); fix it in 9e. 9c done (awaiting owner's try): pm, cm, pmg on squares (mirrors at x = multiples of N); new square groups get
+  `02-grid-triangle.js` saying p3m1 can't be a W x H repeat is wrong (a 3s x 3s repeat works); fix it in 9e. 9c done and pushed: pm, cm, pmg on squares (mirrors at x = multiples of N); new square groups get
   labelled fingerprints in `tests/golden_groups.json`; `MIRROR_SYMS` in check.py lists the kinds with real mirrors; on phones
   each card group scrolls sideways.
   9c follow-up: Grow/Carve keep the art in place, and a brush step that would break a tile keeps the largest part of
