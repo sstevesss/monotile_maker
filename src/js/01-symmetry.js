@@ -38,7 +38,11 @@ const GROUPS={
   p4g:N=>withPlan(N,{W:4*N,H:4*N,ops:closure(4*N,4*N,[[-1,0,0,1,0,0],[1,0,0,-1,0,0],[0,1,-1,0,2*N,0]])}),
   // phase 9e. pmm: mirrors on all four sides of the square (x,y = 0 and N), so in One tile its shape is fixed
   // ("locked"); in Two tiles the line between A and B inside it can move.
-  pmm:N=>({W:2*N,H:2*N,ops:[I,[-1,0,0,1,0,0],[1,0,0,-1,0,0],[-1,0,0,-1,0,0]],locked:true})
+  pmm:N=>({W:2*N,H:2*N,ops:[I,[-1,0,0,1,0,0],[1,0,0,-1,0,0],[-1,0,0,-1,0,0]],locked:true}),
+  // phase 9f. p4m: the Mirror boxes tile, with one more mirror across its diagonal that would cut cells in half, so it
+  // only acts on paint ("inner" maps, in the starting square's own coordinates; innerAt is that square's middle and
+  // innerLines its inner mirrors). One tile only: with two tiles it becomes its "plain" kind.
+  p4m:N=>({...GROUPS.pmm(N),inner:[I,[0,1,1,0,0,0]],innerAt:[N/2,N/2],innerLines:[[[0,0],[N,N]]],plain:'pmm'})
 };
 const FREE_ANGLE={p1:true,p2:true};
 

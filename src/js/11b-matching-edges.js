@@ -154,3 +154,19 @@ function drawMirrorMarks(c,M){
     if(Math.hypot(q[0]-p[0],q[1]-p[1])>=36)mirrorMark(c,(p[0]+q[0])/2,(p[1]+q[1])/2);
   }
 }
+// Kaleidoscopes: the mirrors inside the tile, dashed, with an M in the middle of each (the M follows the mirror marks
+// switch). Shown on the copy under the pointer, or the tile in One tile view, with any tool, painting included, so you
+// can see where what you paint will be mirrored. Drawn by draw() only, never by exports.
+function drawInnerMirrors(c,M){
+  if(!G.inner||S.count!==1)return;
+  let t=I;if(!single){if(!hover)return;const g=toGrid(...hover);t=ownerAt(g[0],g[1]).t;}
+  innerMaps();
+  const marks=$('mirrorMarks').checked&&Math.sqrt(G.K*GRID.cellArea*Math.abs(M.a*M.d-M.b*M.c))>=60;
+  for(const [a,b] of innerSegs){
+    const p=P(M,...ap(t,...a)),q=P(M,...ap(t,...b));
+    c.save();c.setLineDash([7,6]);c.lineCap='round';
+    c.beginPath();c.moveTo(...p);c.lineTo(...q);c.lineWidth=3.2;c.strokeStyle='rgba(0,0,0,.45)';c.stroke();
+    c.beginPath();c.moveTo(...p);c.lineTo(...q);c.lineWidth=1.4;c.strokeStyle='#fff';c.stroke();c.restore();
+    if(marks&&Math.hypot(q[0]-p[0],q[1]-p[1])>=36)mirrorMark(c,(p[0]+q[0])/2,(p[1]+q[1])/2);
+  }
+}

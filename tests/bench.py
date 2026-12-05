@@ -93,4 +93,6 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     frames(page, "72 p3 grow", 72, "p3", "2")
     frames(page, "64 p1 paint", 64, "p1", "draw")
     frames(page, "72 p31m paint", 72, "p31m", "draw")
+    frames(page, "64 p4m paint", 64, "p4m", "draw")  # kaleidoscopes: every stroke drawn 2 and 6 times
+    frames(page, "72 p6m paint", 72, "p6m", "draw")
     print("errors", errors)

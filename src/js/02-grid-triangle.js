@@ -26,7 +26,11 @@ const TRIANGLE={
     // colour; the upright ones get three colours so that no two meeting at a corner match.
     p3m1:T=>{const t=T*5/6,W=3*t,Gr={W,H:W,ops:closure(W,W,[MX,[-1,1,0,1,0,0],[1,0,0,1,t,t],[1,0,0,1,-t,2*t]]),locked:true};
       Gr.paint4=Gr.ops.map(o=>{if(o[0]*o[3]-o[1]*o[2]<0)return 3;const p=ap(o,t/3,t/3);return mod(Math.floor(p[0]/t)+2*Math.floor(p[1]/t),3);});
-      return Gr;}
+      return Gr;},
+    // phase 9f. p6m: the Triangle kaleidoscope tile with three more mirrors through its middle (its six turns and
+    // mirrors), which only act on paint. One tile only (with two tiles it becomes p3m1).
+    p6m:T=>{const t=T*5/6;return Object.assign(TRIANGLE.groups.p3m1(T),{inner:closure(1e9,1e9,[[-1,1,-1,0,t,0],[0,1,1,0,0,0]]),
+      innerAt:[t/3,t/3],innerLines:[[[0,0],[t/2,t/2]],[[t,0],[0,t/2]],[[0,t],[t/2,0]]],plain:'p3m1'});}
   },
   freeAngle:{},
   angle:60,
@@ -35,7 +39,8 @@ const TRIANGLE={
   names:{p3:['Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles'],
     p6:['Sixth turns','Copies turn a sixth of the way round, six around each turning point. Uses a grid of triangles'],
     p31m:['Third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. Uses a grid of triangles'],
-    p3m1:['Triangle kaleidoscope','Copies are mirrored across every edge of a triangle, like a kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. Uses a grid of triangles']},
+    p3m1:['Triangle kaleidoscope','Copies are mirrored across every edge of a triangle, like a kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. Uses a grid of triangles'],
+    p6m:['Six-way kaleidoscope','A triangle between three mirrors, with three more mirrors through its middle: what you paint is mirrored twelve ways round each point. The tile stays a triangle. Uses a grid of triangles']},
   cellArea:0.5,
   // One triangle from each matching set: those nearest a point near the middle of the screen, so the
   // starting tile is a compact six-sided patch. Worked out once per size and group.
@@ -72,7 +77,7 @@ const TRIANGLE={
     if(Gr.sym==='p3')return {box:[0,2*r,-r,r],inside:(u,v)=>Math.max(Math.abs(u-r),Math.abs(v),Math.abs(u-r+v))<r};
     if(Gr.sym==='p6')return {box:[0,r,0,2*r],inside:(u,v)=>u<r&&u+v<2*r};
     if(Gr.sym==='p31m')return {box:[0,2*r,0,r],inside:(u,v)=>v<r&&u+v<2*r};
-    if(Gr.sym==='p3m1')return {box:[0,r,0,r],inside:(u,v)=>u+v<r};
+    if(Gr.sym==='p3m1'||Gr.sym==='p6m')return {box:[0,r,0,r],inside:(u,v)=>u+v<r};
     return null;
   },
   centre(x,y){const t=x&1,f=t?2/3:1/3;return [(x-t)/2+f,y+f];},

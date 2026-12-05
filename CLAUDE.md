@@ -200,7 +200,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
   edges: p3 a regular hexagon, p6 and p31m four-sided shapes), laid out by `startTile` in `fresh()` as the
   copy nearest the middle of the view. Never change `base()` order: saved files store one entry per base
   cell in that order (a check guards it); change `start` instead. `p6m` needs mirrors through triangle middles, which
-  would cut cells (it needs a finer grid, each triangle split in six); `p3m1` needs a repeat turned 30
+  would cut cells, so it is the p3m1 triangle with those mirrors acting on paint only (9f); `p3m1` needs a repeat turned 30
   degrees as a smallest repeat, but works as a 3t x 3t repeat (added in 9e). Base cells are the
   triangles nearest a point (one per matching set), cached per size.
 - Mirrors put cells beside their own mirror image. `mirrorOf` stops tidy and the brush handing a cell to
@@ -313,6 +313,10 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   triangle) in a folded `#kalGroup` card group. `locked:true` groups: `isLocked()`/`lockedSay()` (03) guard sculpting,
   curves, smoothing, roundest, breed and fit with one tile; `body[data-locked]` shows `.lockNote` and hides `.shapey`.
   `pattern(page)` in check.py opens the folded group.
+  9f done (awaiting owner's try): p4m (squares) and p6m (triangles) are the pmm / p3m1 tiles with `inner` maps that act on
+  paint only (`innerMaps()` in 03, moved onto the tile; `stampShape` draws each stroke once per inner map, `floodFill` seeds
+  each mirror image via `floodOne`); `drawInnerMirrors` (11b, from `draw()` only) shows the dashed inner lines with M. One tile
+  only: `plain` names the kind `fresh()` uses with two tiles, and their cards are hidden in `body.two-mode`.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

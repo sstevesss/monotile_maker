@@ -185,7 +185,7 @@ PAINT_FILLS = """(sym)=>{let worst=0,seed=11;const rnd=()=>(seed=(seed*16807)%21
 # the middle of the view (its middle within N/3 of (N/2,N/2), measured along the screen). Returns a list of problems.
 TRI_START = """()=>{const bad=[];let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  for(const sym of Object.keys(TRIANGLE.groups))for(const N of TRIANGLE.sizes)for(const count of [1,2]){
-  fresh(N,sym,count);const want=sym==='p3'&&count===1?[6]:sym==='p3m1'?(count===1?[3]:[3,4]):[4];
+  fresh(N,sym,count);const want=sym==='p3'&&count===1?[6]:sym==='p3m1'||sym==='p6m'?(count===1?[3]:[3,4]):[4];
   const px=[...Array(count).keys()].flatMap(s=>tilePixels(s).map(c=>GRID.centre(...c))),m=px.reduce((a,p)=>[a[0]+p[0]/px.length,a[1]+p[1]/px.length],[0,0]);
   if(dist(basis(0),m[0]-N/2,m[1]-N/2)>N/3)bad.push(sym+' '+N+' x'+count+': starts off-centre at '+m.map(Math.round));
   for(let s=0;s<count;s++)for(const l of outline(s,0)){const p=l.pts;let c=0;
@@ -1139,7 +1139,7 @@ with page_with_hooks(HOOK) as (page, errors):
                     ["With mirrors", ["pg:Flip and slide rows", "pgg:Flip-slides + half turns", "pm:Mirror strips", "cm:Staggered mirrors",
                                       "pmg:Mirror strips + half turns", "cmm:Mirror boxes + half turns",
                                       "p4g:Mirror pinwheel", "p31m:Third turns + mirrors"]],
-                    ["Kaleidoscopes", ["pmm:Mirror boxes", "p3m1:Triangle kaleidoscope"]]] and folded is False, [cards, folded])
+                    ["Kaleidoscopes", ["pmm:Mirror boxes", "p4m:Square kaleidoscope", "p3m1:Triangle kaleidoscope", "p6m:Six-way kaleidoscope"]]] and folded is False, [cards, folded])
 
     # ----- phase 9e: fixed shapes. With one tile, every edge of Mirror boxes and Triangle kaleidoscope is a mirror:
     # sculpting, smoothing, roundest, mutations and fitting change nothing and say why; painting works; two tiles sculpt
@@ -1208,6 +1208,88 @@ with page_with_hooks(HOOK) as (page, errors):
         page.click("#askNo")
     check("Mirror boxes and Triangle kaleidoscope: with one tile, Push, Grow, Carve, Curves, smoothing, roundest, mutations and fitting change nothing and say why, the Sculpt page explains; painting works; with two tiles the line between A and B can be sculpted",
           all(v == "ok" for v in fixed.values()), fixed)
+
+    # ----- phase 9f: Square and Six-way kaleidoscopes. The tile is fixed (as Mirror boxes / Triangle kaleidoscope) and
+    # what you paint is mirrored inside it as well: paint with the real mouse, then read the art back and check that
+    # every painted pixel has the same colour at each mirror image (a pixel either way allowed for rounding).
+    SYMM = """()=>{const a=S.paint[0];if(!a)return null;const k=layerScale(),off=1.5*S.N,J=innerMaps();let n=0,bad=0;
+      for(let j=0;j<L;j++)for(let i=0;i<L;i++){const v=a[j*L+i];if(!v)continue;const x=(i+0.5)/k-off,y=(j+0.5)/k-off;
+        const o=ownerAt(x,y);if(!(o.s===0&&same(o.t,I)))continue;
+        for(let m=1;m<J.length;m++){const q=ap(J[m],x,y),ii=Math.floor((q[0]+off)*k),jj=Math.floor((q[1]+off)*k);n++;
+          let ok=false;for(let dj=-1;dj<=1&&!ok;dj++)for(let di=-1;di<=1;di++)if(a[(jj+dj)*L+ii+di]===v){ok=true;break;}if(!ok)bad++;}}
+      return {maps:J.length,checked:n,bad:Math.round(1e4*bad/Math.max(1,n))/100};}"""
+    kal = {}
+    box = page.locator("#c").bounding_box()
+    kx, ky = box["x"] + box["width"] / 2 - 60, box["y"] + box["height"] / 2
+
+    def kstroke(a, b, steps=10):
+        page.mouse.move(kx + a[0], ky + a[1])
+        page.mouse.down()
+        page.mouse.move(kx + b[0], ky + b[1], steps=steps)
+        page.mouse.up()
+    for sym, n, maps in [("p4m", 64, 2), ("p6m", 72, 6), ("p4m", 16, 2), ("p6m", 18, 6)]:
+        page.evaluate(SEEDED)
+        page.evaluate("([N,sym])=>{$('sym').value=sym;fresh(N,sym,1);setSlider('zoom',40);setSlider('pen',1.5);setView(false);panX=panY=0;refresh();}", [n, sym])
+        page.click('[data-tool="paint"]')
+        r = {}
+        for t, colour, act in [("pencil", "#d1495b", lambda: kstroke((-70, -20), (20, 40))), ("spray", "#00798c", lambda: kstroke((-30, 40), (30, 10), 6)),
+                               ("fill", "#f4a261", lambda: page.mouse.click(kx + 5, ky + 5)), ("stamp", "#2e5eaa", lambda: page.mouse.click(kx - 20, ky))]:
+            page.click(f'[data-paint="{t}"]')
+            page.evaluate("c=>setInk(c)", colour)
+            act()
+            r[t] = page.evaluate(SYMM)
+        ok = all(v and v["maps"] == maps and v["checked"] > 300 and v["bad"] < 0.5 for v in r.values())
+        kal[f"{sym}/{n}"] = "ok" if ok else r
+    check("Square and Six-way kaleidoscopes: pencil, spray, fill and stamps are mirrored inside the tile (2 and 6 ways), read back from the art",
+          all(v == "ok" for v in kal.values()), {k: v for k, v in kal.items() if v != "ok"})
+    # the inner mirrors are dashed lines with an M on the copy under the pointer, with any tool; exports never draw them
+    page.evaluate("fresh(64,'p4m',1);setSlider('zoom',40);setView(false);panX=panY=0;refresh();$('mirrorMarks').checked=true;guides=true")
+    page.keyboard.press("p")
+    page.mouse.move(kx - 30, ky + 20)
+    page.wait_for_timeout(60)
+    page.evaluate("""()=>{window._m=0;window._mm=mirrorMark;mirrorMark=(...a)=>{window._m++;return window._mm(...a);};}""")
+    marks_paint = page.evaluate("()=>{window._m=0;draw();return window._m;}")
+    page.keyboard.press("1")
+    page.mouse.move(kx - 31, ky + 20)
+    marks_sculpt = page.evaluate("()=>{window._m=0;draw();return window._m;}")  # the inner M, plus the tile's own mirror edges
+    open_export(page)
+    page.evaluate("window._m=0")
+    downloads(page, ["tile", "pattern", "svg"], "kaleidoscope")
+    close_export(page)
+    marks_export = page.evaluate("window._m")
+    page.evaluate("()=>{mirrorMark=window._mm;}")
+    pushed = page.evaluate("JSON.stringify([S.s,S.h])")
+    page.mouse.move(kx - 30, ky + 20)
+    page.mouse.down()
+    page.mouse.move(kx + 30, ky + 40, steps=6)
+    page.mouse.up()
+    said = page.inner_text("#status")
+    note = page.inner_text("#lockNote")
+    same_tile = page.evaluate("JSON.stringify([S.s,S.h])") == pushed
+    check("kaleidoscopes: the inner mirror shows its M while painting and sculpting, never in exports; the shape can't change and the note says paint is mirrored",
+          marks_paint == 1 and marks_sculpt > 1 and marks_export == 0 and same_tile and "can't change" in said and "mirrored inside" in note,
+          [marks_paint, marks_sculpt, marks_export, same_tile, said, note])
+    # one tile only: the cards are hidden with two tiles, and switching to two tiles gives the plain fixed shape
+    went = {}
+    for sym, plain in [("p4m", "pmm"), ("p6m", "p3m1")]:
+        page.click('[data-mode="1"]')
+        if page.is_visible("#ask"):
+            page.click("#askNo")
+        pattern(page)
+        page.click(f'[data-sym="{sym}"]')
+        if page.is_visible("#ask"):
+            page.click("#askYes")
+        page.click('[data-mode="2"]')
+        if page.is_visible("#ask"):
+            page.click("#askNo")
+        page.evaluate("localStorage.removeItem('monotile-mode2')")
+        pattern(page)
+        went[sym] = [page.evaluate("[S.sym,S.count,innerMaps().length]"), page.is_visible(f'[data-sym="{sym}"]'), page.is_visible(f'[data-sym="{plain}"]')]
+    page.click('[data-mode="1"]')
+    if page.is_visible("#ask"):
+        page.click("#askNo")
+    check("kaleidoscopes are one tile only: hidden with two tiles, where the tile is the plain fixed shape",
+          all(v[1:] == [False, True] for v in went.values()) and [v[0][2] for v in went.values()] == [1, 1], went)
 
     # ----- One tile view is a true one tile view: the hidden copies around the tile do not react
     pattern(page)

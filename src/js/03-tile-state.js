@@ -17,6 +17,7 @@ function setup(N,sym){
   lookup=GRID.lookupFor(G.W,G.H,table);
 }
 function fresh(N,sym,count){
+  if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
   setup(N,sym);$('detail').value=N;
   S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null]};
   const shape=GRID.start&&GRID.start(G);if(shape)startTile(shape);
@@ -71,8 +72,23 @@ function components(s){
 }
 // Kinds of repeat whose every edge is a mirror (pmm, p3m1): with one tile its shape cannot change ("locked").
 const isLocked=()=>!!(G&&G.locked)&&S.count===1;
-const LOCK_SAY="Every edge of this tile is a mirror, so its shape can't change. Paint it, or switch to Two tiles to split it into two shapes you can sculpt.";
-const lockedSay=()=>{if(!isLocked())return false;say(LOCK_SAY);return true;};
+const lockText=()=>G.inner?"Every edge of this tile is a mirror, so its shape can't change. Paint it: what you paint is mirrored inside it too, like a kaleidoscope."
+  :"Every edge of this tile is a mirror, so its shape can't change. Paint it, or switch to Two tiles to split it into two shapes you can sculpt.";
+const lockedSay=()=>{if(!isLocked())return false;say(lockText());return true;};
+// Kaleidoscopes (p4m, p6m): paint is mirrored inside the tile too. G.inner holds those maps for the starting tile;
+// the tile may lie anywhere in the pattern (it is the copy that started nearest the middle, or what a file says),
+// so they are moved onto it: g is the map that takes the starting tile onto the tile, found from its middle.
+let innerFor=null,innerG=null,innerList=[I],innerSegs=[];
+function innerMaps(){
+  if(!G.inner||S.count!==1)return [I];
+  if(innerFor===S.h&&innerG===G)return innerList;
+  const px=tilePixels(0),c=[0,0];for(const p of px){const q=GRID.centre(...p);c[0]+=q[0]/px.length;c[1]+=q[1]/px.length;}
+  let g=I;
+  for(const op of G.ops){const q=ap(op,...G.innerAt),m=Math.round((c[0]-q[0])/G.W),n=Math.round((c[1]-q[1])/G.H);
+    if(Math.abs(q[0]+m*G.W-c[0])+Math.abs(q[1]+n*G.H-c[1])<1e-6){g=comp([1,0,0,1,m*G.W,n*G.H],op);break;}}
+  innerFor=S.h;innerG=G;innerList=G.inner.map(J=>comp(g,comp(J,inv(g))));
+  innerSegs=G.innerLines.map(l=>l.map(p=>ap(g,...p)));return innerList;
+}
 // Minimum tile size. With more than one tile, an edit could squeeze a tile down to nothing. Every tile always
 // keeps at least one cell; with the switch "Keep every tile at least brush-sized" (#minSize) it keeps at least the
 // area of a small brush (size MIN_BRUSH). Counts cells per tile from S.s, so it works for any number of tiles.

@@ -62,8 +62,9 @@ function stampShape(M,box,render,ci,owned){
   const x0=lo(0),x1=Math.min(hi(0),x0+4*S.N),y0=lo(1),y1=Math.min(hi(1),y0+4*S.N),tiles=new Map();
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]);tiles.set(o.s+':'+o.t,o);}
   const k=layerScale(),A=[k,0,0,k,1.5*S.N*k,1.5*S.N*k];
-  for(const {s,t} of tiles.values()){
-    const T=comp(A,comp(inv(t),Mi)),q=corners.map(p=>ap(T,...p));
+  // kaleidoscopes: the shape is drawn again at each mirror image inside the tile (innerMaps is just I otherwise)
+  for(const {s,t} of tiles.values())for(const J of innerMaps()){
+    const T=comp(A,comp(J,comp(inv(t),Mi))),q=corners.map(p=>ap(T,...p));
     const bx=Math.max(0,Math.floor(Math.min(...q.map(p=>p[0])))),by=Math.max(0,Math.floor(Math.min(...q.map(p=>p[1]))));
     const bw=Math.min(L,Math.ceil(Math.max(...q.map(p=>p[0]))))-bx,bh=Math.min(L,Math.ceil(Math.max(...q.map(p=>p[1]))))-by;
     if(bw<=0||bh<=0)continue;
@@ -83,7 +84,12 @@ function probe(g){
   const X=Math.floor((p[0]+1.5*S.N)*k),Y=Math.floor((p[1]+1.5*S.N)*k);
   return {s:o.s,t:o.t,i:X>=0&&Y>=0&&X<L&&Y<L?Y*L+X:-1};
 }
+// fill from g, and in a kaleidoscope from each mirror image of g inside the tile as well
 function floodFill(g,ci,owned){
+  const t=ownerAt(g[0],g[1]).t;
+  for(const J of innerMaps())floodOne(ap(comp(t,comp(J,inv(t))),g[0],g[1]),ci,owned);
+}
+function floodOne(g,ci,owned){
   const {s,t,i}=probe(g);if(i<0)return;
   const mask=maskOf(s),old=S.paint[s]?S.paint[s][i]:0;if(old===ci||!mask[i])return;
   const a=writable(s,owned),stack=[i];a[i]=ci;

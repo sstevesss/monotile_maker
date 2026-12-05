@@ -92,7 +92,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
-| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed |
+| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done (awaiting owner's try) |
 | 10 | Hexagon + triangle pairs | L | |
 | 11 | Print-ready kits | L-XL | |
 | 12 | Photo or texture inside a tile | M | |
@@ -554,3 +554,29 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
   golden_tri, pmm in golden_groups; nothing earlier changed), fixed-shape behaviour with the real mouse, the folded group.
 - Timing: unchanged beyond noise; new rows `64 pmm` and `72 p3m1`.
 - Not tested: a real phone; links, My designs and exports with these two by hand (same code path as the others).
+### Phase 9f (2026-12-05)
+- Two more kaleidoscopes in the Kaleidoscopes group (order: Mirror boxes, Square kaleidoscope, Triangle kaleidoscope,
+  Six-way kaleidoscope):
+  - "Square kaleidoscope" (p4m): the Mirror boxes square, plus a mirror along its diagonal. What you paint is mirrored
+    eight ways round each corner.
+  - "Six-way kaleidoscope" (p6m): the Triangle kaleidoscope triangle, plus three mirrors through its middle (corner to
+    the middle of the opposite side). What you paint is mirrored twelve ways round each point.
+- The extra mirrors cut cells in half, so they act on paint only ("inner" maps, `G.inner`): every pencil, spray, line,
+  shape, stamp and eraser stroke is drawn again at each mirror image inside the tile, and Fill fills from each mirror
+  image of the click. Each image is drawn by the canvas itself, so nothing gets blurred. `innerMaps()` (03) moves the maps
+  onto wherever the tile sits (the copy that started nearest the middle, or what a file says).
+- The inner mirrors show as dashed lines with an M in the middle (M follows the mirror marks switch) on the copy under the
+  pointer, or the tile in One tile view, with any tool, painting included, so you can see where a stroke will be mirrored.
+  Hidden by G; never drawn by exports.
+- One tile only: their cards are hidden in Two tiles, and switching to Two tiles gives Mirror boxes / Triangle kaleidoscope.
+  The shape is fixed as in 9e; the Sculpt note says "Paint it: what you paint is mirrored inside it too, like a
+  kaleidoscope." Surprise me picks them only with one tile.
+- No save format change: files, links and My designs store the kind's name as before.
+- Checks: paint with the real mouse (pencil, spray, fill, stamp) at two detail levels each, then read the art back: every
+  painted pixel has the same colour at its mirror images (under 0.1% differ, all by a pixel at the edge of a stroke; the
+  check allows 0.5%); the M shows while painting and sculpting and never in exports; pushing changes nothing and says why;
+  hidden in Two tiles. New labelled fingerprints (p4m in golden_groups, p6m in golden_tri; nothing earlier changed).
+- Timing: unchanged beyond noise. New rows: painting a 2-second stroke takes p95 2.6 ms (p4m 64) and 3.3 ms (p6m 72),
+  about the same as plain painting.
+- Not tested: a real phone; links, My designs and exports with these two by hand (same code path as the others); how the
+  M looks over busy art (looked at screenshots only).
