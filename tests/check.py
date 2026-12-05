@@ -1320,6 +1320,20 @@ with page_with_hooks(HOOK) as (page, errors):
     page.mouse.dblclick(*at)
     page.wait_for_timeout(100)
     check("a double-click removes a point (and its partner)", page.evaluate("S.curve.P[%d].length" % pick["i"]) <= before - 3)
+    # a picked point keeps its copy while the mouse wanders; a click on a tile's face lets go of it
+    pick = page.evaluate("(()=>{draw();const c=curveNow();for(const i of c.lp[cFocus.s])for(let j=3;j<c.P[i].length-1;j+=3)return {i,j};})()")
+    at = page.evaluate(SPOT, pick)["at"]
+    page.mouse.click(*at)
+    held = page.evaluate("JSON.stringify([cSel&&cSel.i,cFocus.t])")
+    page.mouse.move(60, 60, steps=8)
+    page.mouse.move(700, 780, steps=8)
+    kept = page.evaluate("JSON.stringify([cSel&&cSel.i,cFocus.t])") == held and page.evaluate("cSel!==null")
+    face = page.evaluate("""(()=>{const c=curveNow(),M=screen(),t=cFocus.t,l=curveLoop(c,cFocus.s);let best=null,bd=-1;
+      for(const p of tilePixels(cFocus.s)){const q=GRID.centre(...p);let d=Infinity;for(const r of l)d=Math.min(d,(r[0]-q[0])**2+(r[1]-q[1])**2);if(d>bd){bd=d;best=q;}}
+      return P(M,...ap(t,...best));})()""")
+    page.mouse.click(*face)
+    check("a picked point stays shown on its copy while the mouse moves over other tiles; a click on a tile's face lets go of it",
+          kept and page.evaluate("cSel===null"), [held, kept])
     text = page.evaluate("JSON.stringify(project())")
     page.evaluate("t=>{S.curve=null;cache=null;openProject(JSON.parse(t));refresh()}", text)
     check("the curve is kept in a saved file and comes back when it is opened",

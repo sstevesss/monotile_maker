@@ -407,3 +407,8 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
   cells over, with checks that nothing overlaps) takes about 4-11 ms at the finest detail; tracing under 1 ms plus the
   outline. Everything else unchanged (side by side with the page before, including frame times while dragging).
 - Not tested: a real phone or pen with Curves; Curves with Metamorphosis on (editing is paused there, as before).
+- Follow-up from your try: a picked point now keeps its copy of the tile (outline, points and handles stay shown)
+  while the mouse moves over other tiles. A click on a tile's face (or anywhere away from the picked copy's points and
+  curve) lets go of it; a click on a point of another copy picks that point straight away; Escape lets go too. With
+  nothing picked, the outline follows the mouse as before. While a point is picked, the "+" for adding a point shows
+  on the picked copy only.

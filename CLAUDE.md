@@ -143,7 +143,8 @@ it does not depend on the cells after tracing. It counts only while `sig===cellS
 an untouched tile shows a fresh tracing (`cTraced`, not in S). `rigOf(cur)` ties points with a union-find whose links carry
 maps (pos = T(root)); a root's stabiliser group is averaged over (`rigProject`): turning points stay put, mirror points
 slide. `curveApply` hands cells over (`cellsFor`: each base cell to the one copy whose curve holds its centre, else the
-edit is refused), then morphPaint/remember like commit; `curveKeep` for changes that keep the shape. Live drags live in
+edit is refused), then morphPaint/remember like commit; `curveKeep` for changes that keep the shape. `cFocus` (the copy points are drawn on) follows the pointer only while nothing is picked (`cSel`);
+a click away from the picked copy clears `cSel` and refocuses (`curveFocus(at,true)`). Live drags live in
 `cLive` (tied to `drag`), nudges in `cNudge` (settled by a timer, undo/redo, tool change). `copy()` carries `curve`, and
 `changed()` compares it. Saved as the optional `design.curve` (`curveSave`/`curveRead`, checked by building the rig).
 Calmer layout (4b): `say(t,stay)` fades messages after a few seconds; `fadeUi` adds `body.drawing` during a

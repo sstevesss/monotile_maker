@@ -338,11 +338,12 @@ function curveKeep(cur){const before=copy(S);S.curve={...cur,sig:cellSig()};cach
 
 // ----- the points under the pointer -----
 // Points are shown on one copy of the tile: the one under the pointer, kept while the pointer stays near it
-function curveFocus(at){
-  const cur=curveNow();if(!cur||!at)return;
+// (only while nothing is picked: a picked point keeps its copy until a click elsewhere; force moves it at once)
+function curveFocus(at,force){
+  const cur=curveNow();if(!cur||!at||cSel&&!force)return;
   const g=toGrid(...at),o=ownerAt(g[0],g[1]);
   if(cFocus&&cFocus.s===o.s&&same(cFocus.t,o.t))return;
-  if(cFocus&&cFocus.s<S.count){const M=screen(),near=Math.max(14,M.s*1.2),f=curveFlats(cur);
+  if(cFocus&&cFocus.s<S.count&&!force){const M=screen(),near=Math.max(14,M.s*1.2),f=curveFlats(cur);
     for(const i of cur.lp[cFocus.s]){for(const p of f[i].pts){const q=P(M,...ap(cFocus.t,...p));if(Math.abs(q[0]-at[0])<near&&Math.abs(q[1]-at[1])<near)return;}
       for(const p of cur.P[i]){const q=P(M,...ap(cFocus.t,...p));if(Math.abs(q[0]-at[0])<near&&Math.abs(q[1]-at[1])<near)return;}}}
   cFocus={s:o.s,t:o.t};
@@ -443,7 +444,10 @@ function curveDown(at){
   curveSettle();curveFocus(at);
   const cur=curveNow();
   if(!cur){say((cTraced&&cTraced.why)||'Curves could not follow this tile’s edges.');return;}
-  const h=curveHit(at);
+  let h=curveHit(at);
+  // with a point picked, a click away from its copy's points and curve lets go of it (a click on a tile's face is
+  // the easy way to do that); a click on a point of another copy picks that point at once
+  if(cSel&&!h){cSel=null;curveFocus(at,true);h=curveHit(at);if(h&&h.curve)h=null;}
   drag={kind:'curve',at,start:copy(S),moved:false};
   if(h&&!h.curve){
     cSel={i:h.i,j:h.j,s:cFocus.s,t:cFocus.t};
