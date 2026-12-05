@@ -265,7 +265,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 4b done and pushed: the "Polished" calmer layout (`mockups/calmer.html`; see ROADMAP.md).
 - Phase 7a done and pushed: My designs gallery (see "The frame").
 - Phase 7b done and pushed: share by link (see "The frame"). Phase 7c (install/offline) set aside by the owner.
-- Phase 7d done, not pushed yet: one export window (see "The frame").
+- Phase 7d done and pushed: one export window (see "The frame").
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

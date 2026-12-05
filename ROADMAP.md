@@ -90,7 +90,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7a | My designs gallery | M | Done, pushed |
 | 7b | Share by link | S | Done, pushed |
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
-| 7d | One export window with previews and size presets | M | Done, not pushed |
+| 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | |
 | 9 | More tiling types | L each | |
 | 10 | Hexagon + triangle pairs | L | |
