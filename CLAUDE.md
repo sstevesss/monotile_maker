@@ -230,7 +230,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-hello` once the welcome note is put away,
+`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-minsize` for the minimum tile size switch, `monotile-hello` once the welcome note is put away,
 `monotile-gallery` for which My designs entry each editor came from). Old saved projects must keep opening. Every file and autosave is one wrapper,
 `{app:'monotile', v:3, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`).
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
@@ -307,6 +307,8 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   it that does not (halving, nearest cells first) instead of being undone whole. Fingerprints re-recorded for this.
   9d done (awaiting owner's try): cmm (2N x 4N, 8 copies) and p4g (4N x 4N, 16 copies), colour plan for big groups, and a
   faster push field (box test before the distance; same results): painted push p95 now 13-15 ms, p4g 19.
+  Minimum tile size (`#minSize`, 03: `tileSizes`/`tooSmall`/`minCells`/`minOn`, any tile count): Grow/Carve steps (`paint`),
+  push moves and release (17) and smoothing (11) respect it; `minHit` makes the pointer code say why once per stroke.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

@@ -69,6 +69,16 @@ function components(s){
   }
   return out.sort((a,b)=>b.length-a.length);
 }
+// Minimum tile size. With more than one tile, an edit could squeeze a tile down to nothing. Every tile always
+// keeps at least one cell; with the switch "Keep every tile at least brush-sized" (#minSize) it keeps at least the
+// area of a small brush (size MIN_BRUSH). Counts cells per tile from S.s, so it works for any number of tiles.
+const MIN_BRUSH=3;
+const minOn=()=>S.count>1&&$('minSize').checked;
+const minCells=()=>minOn()?Math.ceil(Math.PI*(MIN_BRUSH-0.5)**2/GRID.cellArea):1;
+function tileSizes(){const n=new Array(S.count).fill(0);for(const v of S.s)if(v<S.count)n[v]++;return n;}
+// is a tile below the least size? A tile that was already smaller (sizes "before") only may not shrink further.
+function tooSmall(least=minCells(),before=null){const n=tileSizes();return n.some((c,t)=>c<(before?Math.min(least,before[t]):least));}
+const MIN_SAY='Each tile keeps at least the area of a small brush. Switch off "Keep every tile at least brush-sized" (Sculpt) to go smaller.';
 const whole=()=>[...Array(S.count).keys()].every(s=>components(s).length===1);
 function tidy(){
   for(let pass=0;pass<40;pass++){

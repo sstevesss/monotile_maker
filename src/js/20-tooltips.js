@@ -6,7 +6,7 @@ const TIPS={
   look:'Switch between light and dark',help:'Keyboard shortcuts (?)',guides:'Hide or show the outlines, labels and mirror marks (G)',zoomIn:'Zoom in (+)',zoomOut:'Zoom out (-)',zoomPct:'How big the pattern is shown',
   fold:'Fold the panel away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
   soften:'Smooth step: trim small spikes and fill small notches in the tile itself. Click again for more; Undo steps back (S)',
-  brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',
+  brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',minSize:'Stop Push, Grow, Carve and smoothing from squeezing a tile smaller than a small brush (size 3). Only with more than one tile',
   sym:'How the copies are placed: slid, turned or mirrored',
   family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
   balance:'How much of the shared area tile A gets. Resizes an unedited starting pair; also used by roundest and silhouettes',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',

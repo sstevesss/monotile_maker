@@ -253,6 +253,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div class="nc" data-slider="brush|Brush size|1|12|1|6"></div>
     <div class="nc" data-slider="strength|Push strength|0.5|4|0.1|1.5" data-peek></div>
     <label class="row nc"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
+    <label class="row nc two"><input id="minSize" type="checkbox" checked> Keep every tile at least brush-sized</label>
     <button id="soften" class="nc">Smooth step</button>
     <h3 class="cvo">Picked point</h3>
     <div class="cvo seg" role="group" aria-label="Picked point"><button id="cSmooth">Smooth</button><button id="cSharp">Sharp</button></div>
@@ -845,6 +846,16 @@ function components(s){
   }
   return out.sort((a,b)=>b.length-a.length);
 }
+// Minimum tile size. With more than one tile, an edit could squeeze a tile down to nothing. Every tile always
+// keeps at least one cell; with the switch "Keep every tile at least brush-sized" (#minSize) it keeps at least the
+// area of a small brush (size MIN_BRUSH). Counts cells per tile from S.s, so it works for any number of tiles.
+const MIN_BRUSH=3;
+const minOn=()=>S.count>1&&$('minSize').checked;
+const minCells=()=>minOn()?Math.ceil(Math.PI*(MIN_BRUSH-0.5)**2/GRID.cellArea):1;
+function tileSizes(){const n=new Array(S.count).fill(0);for(const v of S.s)if(v<S.count)n[v]++;return n;}
+// is a tile below the least size? A tile that was already smaller (sizes "before") only may not shrink further.
+function tooSmall(least=minCells(),before=null){const n=tileSizes();return n.some((c,t)=>c<(before?Math.min(least,before[t]):least));}
+const MIN_SAY='Each tile keeps at least the area of a small brush. Switch off "Keep every tile at least brush-sized" (Sculpt) to go smaller.';
 const whole=()=>[...Array(S.count).keys()].every(s=>components(s).length===1);
 function tidy(){
   for(let pass=0;pass<40;pass++){
@@ -1436,8 +1447,9 @@ function brushAt(g){
   const M=screen(),R=(val('brush')-0.5)*M.s,[cx,cy]=GRID.cellAt(g[0],g[1]),reach=Math.min(S.N,Math.ceil(val('brush')*4));
   return GRID.near(M,R+0.01,reach,GRID.type(cx,cy)).map(([dx,dy])=>[cx+dx,cy+dy]);
 }
+let minHit=false; // a brush step was held back by the minimum tile size (the pointer code says so once)
 function paint(g,brushTile){
-  const adding=tool==='add',keep=$('one').checked,oldS=S.s.slice(),oldH=S.h.slice(),done=[];let pending=brushAt(g),progress=true,moved=false;
+  const adding=tool==='add',keep=$('one').checked,oldS=S.s.slice(),oldH=S.h.slice(),done=[],was=minOn()?tileSizes():null;let pending=brushAt(g),progress=true,moved=false;
   while(progress&&pending.length){
     progress=false;const next=[];
     for(const [x,y] of pending){
@@ -1455,8 +1467,9 @@ function paint(g,brushTile){
   // leave a bit that tidying cannot join back up. Then only as much of this step is kept as leaves every
   // tile whole (the cells nearest the tile first, found by halving), so the brush keeps spreading instead
   // of sticking; if none of it can be kept, the step is undone, like a push.
-  const fine=()=>!(S.count===2&&(S.s.indexOf(0)<0||S.s.indexOf(1)<0))&&(!keep||tidy());
+  const fine=()=>!tooSmall(minCells(),was)&&(!keep||tidy());
   if(fine())return;
+  if(was&&tooSmall(minCells(),was)&&!tooSmall(1))minHit=true;
   const upTo=n=>{S.s=oldS.slice();S.h=oldH.slice();for(let i=0;i<n;i++)assign(...done[i]);return fine();};
   let lo=0,hi=done.length-1;
   while(lo<hi){const mid=(lo+hi+1)>>1;if(upTo(mid))lo=mid;else hi=mid-1;}
@@ -1488,6 +1501,8 @@ function soften(){
   S.h=h;S.s=sp;
   if($('one').checked&&!tidy()){load(before);say('Smoothing would have torn the tile, so nothing changed.');return;}
   if(!changed(before)){say('This is as smooth as a step can make it.');return;}
+  if(minOn()){const now=S;S=before;const was=tileSizes();S=now;
+    if(tooSmall(minCells(),was)){load(before);say('Smoothing would have made a tile smaller than a small brush, so nothing changed. '+MIN_SAY.split('. ')[1]);return;}}
   cache=null;morphPaint(before);
   say('');remember(before);refresh();
 }
@@ -2787,6 +2802,8 @@ const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clie
 // everything but the artwork fades while a stroke is drawn (unless switched off)
 function fadeUi(on){document.body.classList.toggle('drawing',on&&$('fadeUi').checked);}
 try{if(localStorage.getItem('monotile-fade')==='off')$('fadeUi').checked=false;}catch(e){}
+try{if(localStorage.getItem('monotile-minsize')==='off')$('minSize').checked=false;}catch(e){}
+$('minSize').onchange=()=>{try{localStorage.setItem('monotile-minsize',$('minSize').checked?'on':'off');}catch(e){}};
 $('fadeUi').onchange=()=>{try{localStorage.setItem('monotile-fade',$('fadeUi').checked?'on':'off');}catch(e){}};
 // Mirror marks (the small M on mirror edges), remembered on this device
 try{if(localStorage.getItem('monotile-mirrors')==='off')$('mirrorMarks').checked=false;}catch(e){}
@@ -2805,6 +2822,7 @@ function finish(){
   if(d.kind==='curve'){curveUp(d);return;}
   if(d.kind==='push'&&$('one').checked&&changed(d.start)){
     if(!tidy()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
+    else if(d.sizes&&tooSmall(minCells(),d.sizes)){load(d.start);say(MIN_SAY);}
     else if(d.field){cache=null;pushPaint(d.start,d.field);}
   }
   // Grow and Carve leave the art where it is: cells a tile gains take the nearest colour, cells it loses take
@@ -2842,7 +2860,7 @@ cv.onpointerdown=e=>{
     if(!near){say('One tile view: start on the tile, or switch to Whole pattern.');return;}
     brush=near;
   }
-  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen()};
+  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null};minHit=false;
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
@@ -2859,7 +2877,11 @@ cv.onpointermove=e=>{
   if(!drag&&tool==='curve')curveHover(hover);
   if(drag){
     const g=toGrid(...hover);
-    if(drag.kind==='push')drag.field=push(drag.from,g,drag.start,pushRadius(drag.M),drag.M);
+    if(drag.kind==='push'){
+      // with the minimum size switched on, a push that would squeeze a tile below it keeps the last shape that did not
+      const was=[S.s,S.h,S.paint],f=push(drag.from,g,drag.start,pushRadius(drag.M),drag.M);
+      if(drag.sizes&&tooSmall(minCells(),drag.sizes)){S.s=was[0];S.h=was[1];S.paint=was[2];minHit=true;}else drag.field=f;
+    }
     else if(drag.kind==='draw')paintMove(g);
     else{
       const n=Math.min(200,Math.ceil(Math.hypot(g[0]-drag.last[0],g[1]-drag.last[1])));
@@ -2867,6 +2889,7 @@ cv.onpointermove=e=>{
       drag.last=g;
     }
     if(drag.kind!=='draw')cache=null;
+    if(minHit){minHit=false;if(!drag.saidMin){drag.saidMin=true;say(MIN_SAY);}}
   }
   redraw();
 };
@@ -3043,7 +3066,7 @@ const TIPS={
   look:'Switch between light and dark',help:'Keyboard shortcuts (?)',guides:'Hide or show the outlines, labels and mirror marks (G)',zoomIn:'Zoom in (+)',zoomOut:'Zoom out (-)',zoomPct:'How big the pattern is shown',
   fold:'Fold the panel away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
   soften:'Smooth step: trim small spikes and fill small notches in the tile itself. Click again for more; Undo steps back (S)',
-  brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',
+  brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',minSize:'Stop Push, Grow, Carve and smoothing from squeezing a tile smaller than a small brush (size 3). Only with more than one tile',
   sym:'How the copies are placed: slid, turned or mirrored',
   family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
   balance:'How much of the shared area tile A gets. Resizes an unedited starting pair; also used by roundest and silhouettes',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',

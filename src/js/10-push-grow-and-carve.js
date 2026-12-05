@@ -50,8 +50,9 @@ function brushAt(g){
   const M=screen(),R=(val('brush')-0.5)*M.s,[cx,cy]=GRID.cellAt(g[0],g[1]),reach=Math.min(S.N,Math.ceil(val('brush')*4));
   return GRID.near(M,R+0.01,reach,GRID.type(cx,cy)).map(([dx,dy])=>[cx+dx,cy+dy]);
 }
+let minHit=false; // a brush step was held back by the minimum tile size (the pointer code says so once)
 function paint(g,brushTile){
-  const adding=tool==='add',keep=$('one').checked,oldS=S.s.slice(),oldH=S.h.slice(),done=[];let pending=brushAt(g),progress=true,moved=false;
+  const adding=tool==='add',keep=$('one').checked,oldS=S.s.slice(),oldH=S.h.slice(),done=[],was=minOn()?tileSizes():null;let pending=brushAt(g),progress=true,moved=false;
   while(progress&&pending.length){
     progress=false;const next=[];
     for(const [x,y] of pending){
@@ -69,8 +70,9 @@ function paint(g,brushTile){
   // leave a bit that tidying cannot join back up. Then only as much of this step is kept as leaves every
   // tile whole (the cells nearest the tile first, found by halving), so the brush keeps spreading instead
   // of sticking; if none of it can be kept, the step is undone, like a push.
-  const fine=()=>!(S.count===2&&(S.s.indexOf(0)<0||S.s.indexOf(1)<0))&&(!keep||tidy());
+  const fine=()=>!tooSmall(minCells(),was)&&(!keep||tidy());
   if(fine())return;
+  if(was&&tooSmall(minCells(),was)&&!tooSmall(1))minHit=true;
   const upTo=n=>{S.s=oldS.slice();S.h=oldH.slice();for(let i=0;i<n;i++)assign(...done[i]);return fine();};
   let lo=0,hi=done.length-1;
   while(lo<hi){const mid=(lo+hi+1)>>1;if(upTo(mid))lo=mid;else hi=mid-1;}

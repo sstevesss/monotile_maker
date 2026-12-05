@@ -24,6 +24,8 @@ function soften(){
   S.h=h;S.s=sp;
   if($('one').checked&&!tidy()){load(before);say('Smoothing would have torn the tile, so nothing changed.');return;}
   if(!changed(before)){say('This is as smooth as a step can make it.');return;}
+  if(minOn()){const now=S;S=before;const was=tileSizes();S=now;
+    if(tooSmall(minCells(),was)){load(before);say('Smoothing would have made a tile smaller than a small brush, so nothing changed. '+MIN_SAY.split('. ')[1]);return;}}
   cache=null;morphPaint(before);
   say('');remember(before);refresh();
 }

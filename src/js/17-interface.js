@@ -147,6 +147,8 @@ const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clie
 // everything but the artwork fades while a stroke is drawn (unless switched off)
 function fadeUi(on){document.body.classList.toggle('drawing',on&&$('fadeUi').checked);}
 try{if(localStorage.getItem('monotile-fade')==='off')$('fadeUi').checked=false;}catch(e){}
+try{if(localStorage.getItem('monotile-minsize')==='off')$('minSize').checked=false;}catch(e){}
+$('minSize').onchange=()=>{try{localStorage.setItem('monotile-minsize',$('minSize').checked?'on':'off');}catch(e){}};
 $('fadeUi').onchange=()=>{try{localStorage.setItem('monotile-fade',$('fadeUi').checked?'on':'off');}catch(e){}};
 // Mirror marks (the small M on mirror edges), remembered on this device
 try{if(localStorage.getItem('monotile-mirrors')==='off')$('mirrorMarks').checked=false;}catch(e){}
@@ -165,6 +167,7 @@ function finish(){
   if(d.kind==='curve'){curveUp(d);return;}
   if(d.kind==='push'&&$('one').checked&&changed(d.start)){
     if(!tidy()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
+    else if(d.sizes&&tooSmall(minCells(),d.sizes)){load(d.start);say(MIN_SAY);}
     else if(d.field){cache=null;pushPaint(d.start,d.field);}
   }
   // Grow and Carve leave the art where it is: cells a tile gains take the nearest colour, cells it loses take
@@ -202,7 +205,7 @@ cv.onpointerdown=e=>{
     if(!near){say('One tile view: start on the tile, or switch to Whole pattern.');return;}
     brush=near;
   }
-  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen()};
+  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null};minHit=false;
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
@@ -219,7 +222,11 @@ cv.onpointermove=e=>{
   if(!drag&&tool==='curve')curveHover(hover);
   if(drag){
     const g=toGrid(...hover);
-    if(drag.kind==='push')drag.field=push(drag.from,g,drag.start,pushRadius(drag.M),drag.M);
+    if(drag.kind==='push'){
+      // with the minimum size switched on, a push that would squeeze a tile below it keeps the last shape that did not
+      const was=[S.s,S.h,S.paint],f=push(drag.from,g,drag.start,pushRadius(drag.M),drag.M);
+      if(drag.sizes&&tooSmall(minCells(),drag.sizes)){S.s=was[0];S.h=was[1];S.paint=was[2];minHit=true;}else drag.field=f;
+    }
     else if(drag.kind==='draw')paintMove(g);
     else{
       const n=Math.min(200,Math.ceil(Math.hypot(g[0]-drag.last[0],g[1]-drag.last[1])));
@@ -227,6 +234,7 @@ cv.onpointermove=e=>{
       drag.last=g;
     }
     if(drag.kind!=='draw')cache=null;
+    if(minHit){minHit=false;if(!drag.saidMin){drag.saidMin=true;say(MIN_SAY);}}
   }
   redraw();
 };

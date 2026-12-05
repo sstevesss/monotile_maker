@@ -514,3 +514,20 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
   round trip), new labelled fingerprints in `golden_groups.json` (existing entries unchanged), card names, colour plan.
 - Not tested: links, My designs and exports with these two by hand (same code path as pm, cm, pmg, which were tried); a real
   phone.
+
+### Minimum tile size (owner's diversion, 2026-12-05, between 9d and 9e)
+- Owner's report: in Two tiles, Grow and Carve could squeeze one tile down to almost nothing.
+- New switch on the Sculpt page, "Keep every tile at least brush-sized" (on by default, remembered on this device as
+  `monotile-minsize`, shown only with more than one tile). With it on, Push, Grow, Carve and smoothing never make a tile
+  smaller than the area of a size-3 brush (20 squares, 46 triangles). A Grow or Carve step keeps the part that respects it; a push
+  holds the last shape that did, and a push whose tidying on release would go below it is undone; a smoothing step
+  that would is refused. A message says why, once per stroke. A tile already smaller (an older design) may grow, never shrink further.
+- With it off, a tile can get as small as one cell but never vanish (as before for Grow and Carve).
+- Built for any number of tiles: sizes are counted per tile from the cells (`tileSizes`, `tooSmall`, `minCells`,
+  `minOn` in 03-tile-state.js), nothing assumes two.
+- Not covered: Fit to a drawn shape, the two-tile starting pairs, Curves and Explore can still make a tile small (those are
+  deliberate whole-shape changes; say if they should obey it too).
+- Checks: Grow trying to eat the other tile completely (p1, p4, p3, p6; on keeps the minimum, off reaches below it but never
+  zero), real-mouse pushes into a squeezed tile (never below; says why), switch hidden with one tile and remembered.
+  Fingerprints re-recorded on purpose: only the coarse two-tile triangle cases (p3 and p6 at 18), whose test stroke
+  reaches the minimum. Timings unchanged (about 0.05 ms per brush step).

@@ -2,7 +2,7 @@
 Use  python tests/check.py --record  ONLY after a deliberate change to how pushing behaves, and
      python tests/check.py --record-more  ONLY after a deliberate change to smoothing, the brush, fitting,
      outlines, colours, resizing or how painted art moves (it re-records tests/golden_more.json)."""
-import hashlib, json, random, sys
+import hashlib, json, math, random, sys
 from common import ROOT, TESTS, page_with_hooks
 
 HOOK = ("get S(){return S},set cache(v){cache=v},push,pushPaint,soften,roundest,fresh,screen,pushRadius,copy,"
@@ -166,6 +166,11 @@ ART_STAYS = """([sym,count,kind])=>{fresh(gridOf(sym).sizes[1],sym,count);setup(
   for(let t=0;t<S.count;t++)for(const p of tilePixels(t)){const i=at(p[0],p[1]);
     if(olds[t].has(p+'')){if(S.paint[t][i]===old[t][i])kept++;else moved++;}else{gained++;if(!S.paint[t][i])empty++;}}
   return {kept,moved,gained,empty,changed:changed(before)};}"""
+MIN_EAT = """([sym,on])=>{fresh(gridOf(sym).sizes[0],sym,2);setup(S.N,S.sym);$('minSize').checked=on;$('one').checked=true;setSlider('brush',6);
+  const b={s:1,t:I};setTool('add');drag={kind:'add',from:[0,0],last:[0,0],start:copy(S),owned:new Set(),brush:b,M:screen(),sizes:minOn()?tileSizes():null};
+  // tile B sweeps back and forth over everything near it, trying to eat tile A completely
+  const N=S.N;for(let pass=0;pass<3;pass++)for(let y=-N;y<=2*N;y+=2)for(let x=-N;x<=2*N;x+=2)paint([x,y],b);
+  drag=null;setTool('push');const n=tileSizes();$('minSize').checked=true;return {sizes:n,least:Math.ceil(Math.PI*(MIN_BRUSH-0.5)**2/GRID.cellArea)};}"""
 PAINT_FILLS = """(sym)=>{let worst=0,seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;$('one').checked=true;
  for(let r=0;r<3;r++){fresh(sizeFor(sym,36),sym,2);cache=null;const red=colourIndex('#ff0000');
   for(let s=0;s<2;s++){const px=tilePixels(s);floodFill(GRID.centre(...px[px.length>>1]),red,new Set());}
@@ -369,6 +374,10 @@ with page_with_hooks(HOOK) as (page, errors):
     # ----- grow/carve never swallows or splits a tile; paint fills the whole tile after pushes
     broke = {sym: page.evaluate(BRUSH_KEEPS, sym) for sym in ["p2", "p4", "p3", "p6", "p31m"]}
     check("two tiles: Grow and Carve never empty a tile or leave it in pieces", not any(broke.values()), broke)
+    eat = {f"{sym}/{on}": page.evaluate(MIN_EAT, [sym, on]) for sym in ["p1", "p4", "p3", "p6"] for on in (True, False)}
+    check("two tiles: with 'Keep every tile at least brush-sized' Grow cannot squeeze a tile below a small brush's area; without it, never to nothing",
+          all(min(r["sizes"]) >= (r["least"] if k.endswith("True") else 1) for k, r in eat.items())
+          and any(min(r["sizes"]) < r["least"] for k, r in eat.items() if k.endswith("False")), eat)
     gaps = {sym: page.evaluate(PAINT_FILLS, sym) for sym in ["p1", "pgg", "p3", "p6", "p31m"]}
     check("a filled tile stays completely filled after big pushes", not any(gaps.values()), gaps)
     art = {f"{sym}/{count}/{kind}": page.evaluate(ART_STAYS, [sym, count, kind])
@@ -1177,6 +1186,43 @@ with page_with_hooks(HOOK) as (page, errors):
     check("One tile view: pointing in empty space lights up nothing and Curves stays on the tile; strokes starting in empty space change nothing (and say why); a push from just outside the edge still works; Whole pattern unchanged",
           far_side is None and near_side == "1,0,0,1,0,0" and all(still.values()) and told and focus == "1,0,0,1,0,0" and pushed_edge and pattern_pushed,
           [far_side, near_side, still, told, focus, pushed_edge, pattern_pushed])
+
+    # ----- minimum tile size: Grow squeezes tile A to the minimum, then real-mouse pushes squeeze it from all sides;
+    # the switch shows only with more than one tile
+    page.click('[data-mode="2"]')
+    if page.is_visible("#ask"):
+        page.click("#askNo")
+    least = page.evaluate(MIN_EAT, ["p1", True])["least"]
+    page.evaluate("$('one').checked=true;setView(false);panX=panY=0;setSlider('zoom',45);setSlider('brush',3);setSlider('strength',2);cache=null;refresh()")
+    sculpt(page, "push")
+    rstate = random.getstate()
+    random.seed("minimum")
+    smallest, told_min = 10 ** 9, False
+    for i in range(30):
+        c = page.evaluate("""()=>{const r=cv.getBoundingClientRect();let best=null;
+          for(let x=60;x<=560;x+=4)for(let y=150;y<=700;y+=4){const g=toGrid(x,y),o=ownerAt(g[0],g[1]);
+            if(o.s===0){const d=(x-300)**2+(y-425)**2;if(!best||d<best[2])best=[x,y,d];}}
+          return best?[r.left+best[0],r.top+best[1]]:null;}""")
+        if not c:
+            break
+        ang = random.uniform(0, 6.28)
+        at = [c[0] + 40 * math.cos(ang), c[1] + 40 * math.sin(ang)]
+        stroke(at, (c[0] - at[0]) * 1.6, (c[1] - at[1]) * 1.6)
+        smallest = min(smallest, page.evaluate("tileSizes()[0]"))
+        told_min = told_min or "brush-sized" in page.inner_text("#status")
+    random.setstate(rstate)
+    page.click('[data-mode="1"]')
+    hidden_one = not page.is_visible("#minSize")
+    page.click('[data-mode="2"]')
+    shown_two = page.is_visible("#minSize")
+    page.evaluate("$('minSize').click()")
+    page.reload()
+    page.wait_for_timeout(300)
+    kept_off = page.evaluate("$('minSize').checked") is False
+    page.evaluate("$('minSize').click()")
+    page.click('[data-mode="1"]')
+    check("Push cannot squeeze a tile below a small brush's area (and says why); the switch shows only with two tiles and is remembered",
+          smallest >= least and told_min and hidden_one and shown_two and kept_off, [smallest, least, told_min, hidden_one, shown_two, kept_off])
 
     # ----- phase 7a: My designs, a gallery kept in this browser (IndexedDB)
     def gallery():
