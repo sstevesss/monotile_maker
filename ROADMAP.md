@@ -87,7 +87,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 4c | Sculpt (Push/Grow/Carve in one tool) and a Pattern button (`mockups/sculpt.html`) | S-M | Done, pushed |
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | Done, pushed |
 | 6 | Edge partners and turning points light up on hover | S-M | Done, pushed |
-| 7a | My designs gallery | M | Done, not pushed |
+| 7a | My designs gallery | M | Done, pushed |
 | 7b-7d | Share by link, install/offline, one export window | 3S | |
 | 8 | Curve editing (curves drive the cells) | XL | |
 | 9 | More tiling types | L each | |
