@@ -9,7 +9,8 @@ $('surprise').onclick=()=>{
     // kaleidoscopes have one tile only
     const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups).filter(s=>{const k=g.groups[s](g.sizes[0]);return before.count>1?!k.inner:!k.locked;})));
     $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,before.count);
-    if(!isFree(sym))setSlider('angle',GRID.angle);else setSlider('angle',pickOne([60,75,90]));syncAngle();
+    if(!isFree(sym))setSlider('angle',GRID.angle);else setSlider('angle',pickOne([60,75,90]));
+    setSlider('stretch',stretchy(sym)?pickOne([1,1,0.7,1.4]):1);syncAngle();
     for(let i=0;i<4;i++){const was=copy(S);if(!mutate(5))load(was);}
   }
   remember(before);

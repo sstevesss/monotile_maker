@@ -45,4 +45,6 @@ const GROUPS={
   p4m:N=>({...GROUPS.pmm(N),inner:[I,[0,1,1,0,0,0]],innerAt:[N/2,N/2],innerLines:[[[0,0],[N,N]]],plain:'pmm'})
 };
 const FREE_ANGLE={p1:true,p2:true};
+// phase 9g: kinds of repeat that may be stretched (Stretch slider): every square kind without quarter turns
+const STRETCHY={p1:true,p2:true,pg:true,pgg:true,pm:true,cm:true,pmg:true,cmm:true,pmm:true};
 

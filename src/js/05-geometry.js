@@ -1,8 +1,12 @@
 // ---------- geometry ----------
 const val=id=>+$(id).value;
 const angle=()=>(GRID.freeAngle[S.sym]?val('angle'):GRID.angle)*Math.PI/180;
-// linear map from lattice units to a space where one cell edge has length 1
-const basis=rotDeg=>GRID.basis(angle(),rotDeg);
+// Stretch (phase 9g): above 1 the repeat gets taller, below 1 wider; the area stays the same. Turns of a quarter
+// would no longer fit, so only kinds without them may stretch (STRETCHY); for the rest it is 1.
+const stretch=()=>stretchy(S.sym)?val('stretch'):1;
+// linear map from lattice units to a space where one cell edge has length 1 (before stretching)
+const basis=rotDeg=>{const b=GRID.basis(angle(),rotDeg),k=stretch();if(k===1)return b;
+  const x=1/Math.sqrt(k),y=Math.sqrt(k);return {a:b.a*x,b:b.b*x,c:b.c*y,d:b.d*y};};
 // how far the view has been dragged (Pan tool, Space or the middle mouse button), in screen pixels
 let panX=0,panY=0;
 function screen(){

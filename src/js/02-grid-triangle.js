@@ -144,5 +144,6 @@ const GRIDS=[SQUARE,TRIANGLE];
 // which grid a symmetry group belongs to (group names are unique across grids)
 const gridOf=sym=>GRIDS.find(g=>Object.hasOwn(g.groups,sym));
 const isFree=sym=>{const g=gridOf(sym);return !!g&&!!g.freeAngle[sym];};
+const stretchy=sym=>{const g=gridOf(sym);return !!g&&!!g.stretchy&&!!g.stretchy[sym];};
 // the repeat length on sym's grid at the same detail level as length N on the current grid
 const sizeFor=(sym,N)=>{const g=gridOf(sym),i=GRID.sizes.indexOf(N);return g.sizes[i<0?1:i];};

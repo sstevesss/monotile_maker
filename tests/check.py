@@ -1291,6 +1291,93 @@ with page_with_hooks(HOOK) as (page, errors):
     check("kaleidoscopes are one tile only: hidden with two tiles, where the tile is the plain fixed shape",
           all(v[1:] == [False, True] for v in went.values()) and [v[0][2] for v in went.values()] == [1, 1], went)
 
+    # ----- phase 9g: Stretch. Kinds without quarter turns on squares may be stretched into rectangles.
+    # Every map of the group must still be a true turn, mirror or slide on screen (lengths and angles kept), at any stretch
+    # and corner angle; the tile on screen is as much taller as the stretch says; pushing keeps it gap-free; the stretch is
+    # saved in files and links, older files open unstretched, and switching kinds keeps each tile's stretch.
+    STRETCH_MATH = """()=>{const out={};for(const g of GRIDS)for(const sym of Object.keys(g.groups)){
+      fresh(g.sizes[0],sym,1);const can=stretchy(sym);out[sym]=can;
+      if(!can)continue;let worst=0;
+      for(const k of [0.5,0.73,1.6,2])for(const deg of (isFree(sym)?[90,70,40]:[90])){setSlider('angle',deg);setSlider('stretch',k);const B=basis(17);
+        for(const o of G.ops){const det=B.a*B.d-B.b*B.c,ib=[B.d/det,-B.b/det,-B.c/det,B.a/det];
+          // screen linear part of the map: B * o * inv(B), as columns
+          const m=(x,y)=>{const u=ib[0]*x+ib[2]*y,v=ib[1]*x+ib[3]*y,p=o[0]*u+o[2]*v,q=o[1]*u+o[3]*v;return [B.a*p+B.c*q,B.b*p+B.d*q];};
+          const e1=m(1,0),e2=m(0,1);worst=Math.max(worst,Math.abs(Math.hypot(...e1)-1),Math.abs(Math.hypot(...e2)-1),Math.abs(e1[0]*e2[0]+e1[1]*e2[1]));}}
+      out[sym]=worst<1e-9?true:worst;}
+      setSlider('angle',90);setSlider('stretch',1);return out;}"""
+    smath = page.evaluate(STRETCH_MATH)
+    want_stretchy = {"p1", "p2", "pg", "pgg", "pm", "cm", "pmg", "cmm", "pmm"}
+    check("Stretch: allowed for every square kind without quarter turns (not p4, p4g, p4m or triangles), and every copy stays a true turn, mirror or slide on screen at any stretch and corner angle",
+          {k for k, v in smath.items() if v is True} == want_stretchy and all(v is False for k, v in smath.items() if k not in want_stretchy), smath)
+    page.click('[data-mode="1"]')
+    if page.is_visible("#ask"):
+        page.click("#askNo")
+    pattern(page)
+    page.click('[data-sym="pmm"]')
+    if page.is_visible("#ask"):
+        page.click("#askYes")
+    page.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
+    page.fill("#stretchN", "1.6")
+    page.press("#stretchN", "Tab")
+    shape = page.evaluate("""()=>{const M=screen(),q=shapes()[0][0].pts.map(p=>P(M,...p)),xs=q.map(p=>p[0]),ys=q.map(p=>p[1]);
+      return Math.round(100*(Math.max(...ys)-Math.min(...ys))/(Math.max(...xs)-Math.min(...xs)))/100;}""")
+    off_p4 = None
+    page.click('[data-sym="p4"]')
+    if page.is_visible("#ask"):
+        page.click("#askYes")
+    off_p4 = page.evaluate("[val('stretch'),$('stretch').disabled]")
+    page.click('[data-sym="pmm"]')
+    back = page.evaluate("[val('stretch'),$('stretch').disabled]")
+    page.evaluate("()=>{for(const k in slots)delete slots[k];}")  # forget kept tiles, so Mirror strips starts a new one
+    page.click('[data-sym="pm"]')
+    if page.is_visible("#ask"):
+        page.click("#askYes")
+    kept_new = page.evaluate("val('stretch')")  # a new tile coming from a stretchy kind keeps the stretch in use
+    check("Stretch: 1.6 makes the Mirror boxes tile 1.6 times as tall as wide; Quarter turns sets it to 1 and greys it out; coming back brings the tile's stretch back",
+          shape == 1.6 and off_p4 == [1, True] and back == [1.6, False] and kept_new == 1.6, [shape, off_p4, back, kept_new])
+    sculpt(page)
+    page.click('[data-mode="2"]')
+    if page.is_visible("#ask"):
+        page.click("#askNo")
+    pattern(page)
+    stretched = {}
+    for sym, k in [("pm", 1.6), ("pgg", 0.6), ("cmm", 1.4), ("p2", 0.7)]:
+        for mode in ["1", "2"]:
+            page.click(f'[data-mode="{mode}"]')
+            if page.is_visible("#ask"):
+                page.click("#askNo")
+            pattern(page)
+            page.click(f'[data-sym="{sym}"]')
+            if page.is_visible("#ask"):
+                page.click("#askYes")
+            page.evaluate("k=>setSlider('stretch',k)", k)
+            page.keyboard.press("1")
+            random.seed("st" + sym + mode)
+            before = page.evaluate("JSON.stringify(S.h)")
+            changes = 0
+            for _ in range(16):  # random drags until three have changed the tile (one in the middle of a big tile moves nothing)
+                was = page.evaluate("JSON.stringify(S.h)")
+                drag()
+                changes += page.evaluate("JSON.stringify(S.h)") != was
+                if changes == 3:
+                    break
+            page.evaluate("$('soften').click()")
+            r = page.evaluate(INVARIANTS)
+            runs = page.evaluate(MIRRORS)
+            ok = r == [0, True, True, True] and page.evaluate("JSON.stringify(S.h)") != before and runs["bad"] == 0
+            stretched[sym + "/" + mode] = "ok" if ok else [r, runs]
+    check("Stretch: pushing and smoothing stretched tiles keeps them gap-free, and mirror marks stay on the mirror edges",
+          all(v == "ok" for v in stretched.values()), {k: v for k, v in stretched.items() if v != "ok"})
+    trip = page.evaluate("""()=>{setSlider('stretch',1.37);const w=project(),text=JSON.stringify(w);
+      setSlider('stretch',1);openFile(text);const file=val('stretch');
+      setSlider('stretch',1);openFile(JSON.stringify({...w,design:expandDesign(compactDesign(w.design))}));const link=val('stretch');
+      const old=JSON.parse(text);delete old.design.view.stretch;setSlider('stretch',1.8);openFile(JSON.stringify(old));
+      return [file,link,val('stretch')];}""")
+    check("Stretch is saved in files and links, and a design saved before Stretch opens unstretched", trip == [1.37, 1.37, 1], trip)
+    page.click('[data-mode="1"]')
+    if page.is_visible("#ask"):
+        page.click("#askNo")
+
     # ----- One tile view is a true one tile view: the hidden copies around the tile do not react
     pattern(page)
     page.click('[data-sym="p2"]')

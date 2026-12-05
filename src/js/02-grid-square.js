@@ -13,6 +13,7 @@ const SQUARE={
   name:'square',
   groups:GROUPS,          // symmetry groups this grid supports
   freeAngle:FREE_ANGLE,   // groups whose corner angle the user may change
+  stretchy:STRETCHY,      // groups the user may stretch (squares become rectangles): no quarter turns
   angle:90,               // corner angle in degrees when it is not free
   sizes:[16,32,64],       // "detail" choices: the tile's repeat length N in lattice units
   cells:'squares',        // what the cells are called in plain words

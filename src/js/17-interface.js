@@ -4,13 +4,14 @@ const pointers=new Map();
 for(const el of document.querySelectorAll('[data-slider]')){
   const [id,label,min,max,step,value]=el.dataset.slider.split('|');
   el.classList.add('sl');el.innerHTML=`<span>${label}</span><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label}"><input id="${id}N" type="number" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label} value">`;
-  const r=$(id),n=$(id+'N'),after=()=>{if(id==='smooth')cache=null;redraw();};
+  const r=$(id),n=$(id+'N'),after=()=>{if(id==='smooth'||id==='stretch'||id==='angle')cache=null;redraw();};
   r.oninput=()=>{n.value=r.value;after();};
   n.oninput=()=>{const v=n.valueAsNumber;if(v>=+r.min&&v<=+r.max){r.value=v;after();}};
   n.onchange=()=>{if(!Number.isNaN(n.valueAsNumber))r.value=n.valueAsNumber;n.value=r.value;after();};
 }
-function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth')cache=null;redraw();}
-function syncAngle(){const locked=!isFree($('sym').value);$('angle').disabled=$('angleN').disabled=locked;syncControls();}
+function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth'||id==='stretch'||id==='angle')cache=null;redraw();}
+function syncAngle(){const locked=!isFree($('sym').value),fixed=!stretchy($('sym').value);$('angle').disabled=$('angleN').disabled=locked;
+  $('stretch').disabled=$('stretchN').disabled=fixed;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
 const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Aperiodic:'Never-repeating tiles',Designs:'My designs'};
@@ -271,11 +272,13 @@ $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced
 const slots={};
 $('sym').onchange=()=>{
   const v=$('sym').value;if(v===S.sym)return;
-  const before=copy(S),kept=slots[S.count+v],wasFree=isFree(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle')};
+  const before=copy(S),kept=slots[S.count+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch')};
   if(kept)load(kept.t);else{tileMeta={};fresh(sizeFor(v,S.N),v,S.count);}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square
   if(!isFree(v))setSlider('angle',GRID.angle);else if(kept)setSlider('angle',kept.angle);else if(!wasFree)setSlider('angle',90);
+  // the same for Stretch: a kept tile gets its stretch back; coming from a kind that cannot stretch, it starts at 1
+  if(!stretchy(v))setSlider('stretch',1);else if(kept)setSlider('stretch',kept.stretch||1);else if(!wasStretchy)setSlider('stretch',1);
   syncAngle();remember(before);refresh();
   say(kept?'Your earlier tile for this type is back.':'');
 };
@@ -289,7 +292,7 @@ $('detail').onchange=()=>{const before=copy(S);{
   next.paint=old.paint.slice();
   load(next);tidy();
 }remember(before);refresh();};
-$('angle').addEventListener('change',autosave);
+$('angle').addEventListener('change',autosave);$('stretch').addEventListener('change',autosave);
 $('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',roundest);
 $('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};

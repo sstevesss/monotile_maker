@@ -330,6 +330,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <button id="round">Reset to roundest</button>
     <details class="more" id="patternMore"><summary>More settings</summary><div>
       <div data-slider="angle|Corner angle|15|90|0.01|90"></div>
+      <div data-slider="stretch|Stretch|0.5|2|0.01|1"></div>
       <div data-slider="smooth|Smooth edges|0|40|1|0"></div>
       <label class="row"><input id="straight" type="checkbox"> Straighten near-straight edges</label>
       <label class="row"><input id="lines" type="checkbox" checked> Tile outlines</label>
@@ -567,6 +568,8 @@ const GROUPS={
   p4m:N=>({...GROUPS.pmm(N),inner:[I,[0,1,1,0,0,0]],innerAt:[N/2,N/2],innerLines:[[[0,0],[N,N]]],plain:'pmm'})
 };
 const FREE_ANGLE={p1:true,p2:true};
+// phase 9g: kinds of repeat that may be stretched (Stretch slider): every square kind without quarter turns
+const STRETCHY={p1:true,p2:true,pg:true,pgg:true,pm:true,cm:true,pmg:true,cmm:true,pmm:true};
 
 // ---------- grid ----------
 // Everything that depends on the shape of the base pixels ("cells") lives in a grid object, so a
@@ -583,6 +586,7 @@ const SQUARE={
   name:'square',
   groups:GROUPS,          // symmetry groups this grid supports
   freeAngle:FREE_ANGLE,   // groups whose corner angle the user may change
+  stretchy:STRETCHY,      // groups the user may stretch (squares become rectangles): no quarter turns
   angle:90,               // corner angle in degrees when it is not free
   sizes:[16,32,64],       // "detail" choices: the tile's repeat length N in lattice units
   cells:'squares',        // what the cells are called in plain words
@@ -813,6 +817,7 @@ const GRIDS=[SQUARE,TRIANGLE];
 // which grid a symmetry group belongs to (group names are unique across grids)
 const gridOf=sym=>GRIDS.find(g=>Object.hasOwn(g.groups,sym));
 const isFree=sym=>{const g=gridOf(sym);return !!g&&!!g.freeAngle[sym];};
+const stretchy=sym=>{const g=gridOf(sym);return !!g&&!!g.stretchy&&!!g.stretchy[sym];};
 // the repeat length on sym's grid at the same detail level as length N on the current grid
 const sizeFor=(sym,N)=>{const g=gridOf(sym),i=GRID.sizes.indexOf(N);return g.sizes[i<0?1:i];};
 // ---------- tile state ----------
@@ -953,8 +958,12 @@ function redo(){curveSettle();if(drag||!future.length)return;stopReplay();past.p
 // ---------- geometry ----------
 const val=id=>+$(id).value;
 const angle=()=>(GRID.freeAngle[S.sym]?val('angle'):GRID.angle)*Math.PI/180;
-// linear map from lattice units to a space where one cell edge has length 1
-const basis=rotDeg=>GRID.basis(angle(),rotDeg);
+// Stretch (phase 9g): above 1 the repeat gets taller, below 1 wider; the area stays the same. Turns of a quarter
+// would no longer fit, so only kinds without them may stretch (STRETCHY); for the rest it is 1.
+const stretch=()=>stretchy(S.sym)?val('stretch'):1;
+// linear map from lattice units to a space where one cell edge has length 1 (before stretching)
+const basis=rotDeg=>{const b=GRID.basis(angle(),rotDeg),k=stretch();if(k===1)return b;
+  const x=1/Math.sqrt(k),y=Math.sqrt(k);return {a:b.a*x,b:b.b*x,c:b.c*y,d:b.d*y};};
 // how far the view has been dragged (Pan tool, Space or the middle mouse button), in screen pixels
 let panX=0,panY=0;
 function screen(){
@@ -2456,7 +2465,7 @@ function pickFamily(){
   const name=$('family').value;if(!name||S.count!==2)return;
   stopReplay();
   const before=copy(S);
-  fresh(sizeFor('p1',before.N),'p1',2);$('sym').value='p1';syncAngle();setSlider('angle',90);setSlider('balance',FAMILIES[name].size);
+  fresh(sizeFor('p1',before.N),'p1',2);$('sym').value='p1';syncAngle();setSlider('angle',90);setSlider('stretch',1);setSlider('balance',FAMILIES[name].size);
   buildPair(name);remember(before);refresh();
 }
 // resizing an untouched family rebuilds it (the checkerboard only comes in equal halves)
@@ -2699,7 +2708,7 @@ function upgradeSave(o){
 const NEWER='That file was made by a newer version of Monotile Sculptor. Reload the page to get the latest version.';
 let tileMeta={};
 const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),
-  view:Object.fromEntries(['angle','rot','zoom','smooth'].map(id=>[id,val(id)])),...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);
+  view:Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
   const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
@@ -2714,6 +2723,7 @@ function openProject(saved){
   if(Array.isArray(p.deco)&&p.deco.length)strokesToPaint(p.deco.filter(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(q=>num(q[0])&&num(q[1]))));
   $('straight').checked=p.straight===true;cache=null;
   if(p.curve)S.curve=curveRead(p.curve); // a curve that no longer ties together is left out
+  setSlider('stretch',1); // designs from before Stretch are not stretched
   for(const [id,v] of Object.entries(p.view||{}))if($(id)&&num(v))setSlider(id,v);
   tileMeta=w.meta;
 }
@@ -2743,13 +2753,14 @@ const pointers=new Map();
 for(const el of document.querySelectorAll('[data-slider]')){
   const [id,label,min,max,step,value]=el.dataset.slider.split('|');
   el.classList.add('sl');el.innerHTML=`<span>${label}</span><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label}"><input id="${id}N" type="number" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label} value">`;
-  const r=$(id),n=$(id+'N'),after=()=>{if(id==='smooth')cache=null;redraw();};
+  const r=$(id),n=$(id+'N'),after=()=>{if(id==='smooth'||id==='stretch'||id==='angle')cache=null;redraw();};
   r.oninput=()=>{n.value=r.value;after();};
   n.oninput=()=>{const v=n.valueAsNumber;if(v>=+r.min&&v<=+r.max){r.value=v;after();}};
   n.onchange=()=>{if(!Number.isNaN(n.valueAsNumber))r.value=n.valueAsNumber;n.value=r.value;after();};
 }
-function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth')cache=null;redraw();}
-function syncAngle(){const locked=!isFree($('sym').value);$('angle').disabled=$('angleN').disabled=locked;syncControls();}
+function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth'||id==='stretch'||id==='angle')cache=null;redraw();}
+function syncAngle(){const locked=!isFree($('sym').value),fixed=!stretchy($('sym').value);$('angle').disabled=$('angleN').disabled=locked;
+  $('stretch').disabled=$('stretchN').disabled=fixed;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
 const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Aperiodic:'Never-repeating tiles',Designs:'My designs'};
@@ -3010,11 +3021,13 @@ $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced
 const slots={};
 $('sym').onchange=()=>{
   const v=$('sym').value;if(v===S.sym)return;
-  const before=copy(S),kept=slots[S.count+v],wasFree=isFree(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle')};
+  const before=copy(S),kept=slots[S.count+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch')};
   if(kept)load(kept.t);else{tileMeta={};fresh(sizeFor(v,S.N),v,S.count);}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square
   if(!isFree(v))setSlider('angle',GRID.angle);else if(kept)setSlider('angle',kept.angle);else if(!wasFree)setSlider('angle',90);
+  // the same for Stretch: a kept tile gets its stretch back; coming from a kind that cannot stretch, it starts at 1
+  if(!stretchy(v))setSlider('stretch',1);else if(kept)setSlider('stretch',kept.stretch||1);else if(!wasStretchy)setSlider('stretch',1);
   syncAngle();remember(before);refresh();
   say(kept?'Your earlier tile for this type is back.':'');
 };
@@ -3028,7 +3041,7 @@ $('detail').onchange=()=>{const before=copy(S);{
   next.paint=old.paint.slice();
   load(next);tidy();
 }remember(before);refresh();};
-$('angle').addEventListener('change',autosave);
+$('angle').addEventListener('change',autosave);$('stretch').addEventListener('change',autosave);
 $('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',roundest);
 $('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};
@@ -3076,7 +3089,8 @@ $('surprise').onclick=()=>{
     // kaleidoscopes have one tile only
     const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups).filter(s=>{const k=g.groups[s](g.sizes[0]);return before.count>1?!k.inner:!k.locked;})));
     $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,before.count);
-    if(!isFree(sym))setSlider('angle',GRID.angle);else setSlider('angle',pickOne([60,75,90]));syncAngle();
+    if(!isFree(sym))setSlider('angle',GRID.angle);else setSlider('angle',pickOne([60,75,90]));
+    setSlider('stretch',stretchy(sym)?pickOne([1,1,0.7,1.4]):1);syncAngle();
     for(let i=0;i<4;i++){const was=copy(S);if(!mutate(5))load(was);}
   }
   remember(before);
@@ -3158,6 +3172,7 @@ const TIPS={
   family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
   balance:'How much of the shared area tile A gets. Resizes an unedited starting pair; also used by roundest and silhouettes',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',
   angle:'Corner angle of the grid: 90 gives squares, 60 gives rhombuses. Only for Slide and Half turns',
+  stretch:'Stretch the repeat: above 1 makes it taller, below 1 wider, so squares become rectangles. Art stretches with it. Not for quarter turns or triangles',
   round:'Replace your shape with the roundest tile for these settings',
   pen:'Size of the pencil, eraser and spray, and thickness of shape outlines',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',

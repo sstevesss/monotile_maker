@@ -92,7 +92,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
-| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed |
+| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done (awaiting owner's try) |
 | 10 | Hexagon + triangle pairs | L | |
 | 11 | Print-ready kits | L-XL | |
 | 12 | Photo or texture inside a tile | M | |
@@ -580,3 +580,23 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
   about the same as plain painting.
 - Not tested: a real phone; links, My designs and exports with these two by hand (same code path as the others); how the
   M looks over busy art (looked at screenshots only).
+### Phase 9g (2026-12-05)
+- A "Stretch" slider (Pattern page, More settings, under Corner angle), 0.5 to 2: above 1 the repeat gets taller, below 1
+  wider; its area stays the same, so squares become rectangles. For every square kind without quarter turns: Slide, Half
+  turns, both Flip kinds, Mirror strips, Staggered mirrors, Mirror strips + half turns, Mirror boxes + half turns and
+  Mirror boxes (9 kinds; the plan named 7: Slide and Half turns were added because they stretch just as well, and with
+  Corner angle they can now be any parallelogram). Greyed out and at 1 for Quarter turns, Mirror pinwheel, Square
+  kaleidoscope and every triangle kind (a quarter or third turn needs equal sides).
+- Like the corner angle it changes how the lattice is drawn, not the cells: one change in `basis` (05) reaches the view,
+  the brush, push distances, smoothing, Straighten, exports, breeding and the picture in My designs. Art stretches with
+  the slider, as with Corner angle.
+- Saved in the view of files, links and My designs (`view.stretch`); designs from before open at 1. Switching kinds keeps
+  each tile's stretch; a new tile keeps the stretch in use when coming from a kind that can stretch, else starts at 1.
+  Surprise me sometimes stretches (0.7 or 1.4). The two-tile starting pairs start at 1.
+- Checks: every map of each stretchy kind stays a true turn, mirror or slide on screen at stretches 0.5-2 and corner
+  angles 40-90 (lengths and right angles kept); the other kinds can't stretch; a 1.6 stretch makes Mirror boxes 1.6 times
+  as tall; the slider greys out and comes back with the tile; random pushes and a smooth step on stretched Mirror strips,
+  Flip-slides + half turns, Mirror boxes + half turns and Half turns (one and two tiles) stay gap-free with mirror marks
+  on the mirror edges; file, link and an old file. All fingerprints unchanged.
+- Timing: unchanged beyond noise (stretching adds no work per frame).
+- Not tested: a real phone; exports of a stretched design by eye (they go through the same `basis`).
