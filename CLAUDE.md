@@ -309,7 +309,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   faster push field (box test before the distance; same results): painted push p95 now 13-15 ms, p4g 19.
   Minimum tile size (`#minSize`, 03: `tileSizes`/`tooSmall`/`minCells`/`minOn`, any tile count): Grow/Carve steps (`paint`),
   push moves and release (17) and smoothing (11) respect it; `minHit` makes the pointer code say why once per stroke.
-  9e done (awaiting owner's try): pmm (squares) and p3m1 (triangles, 3t x 3t repeat, t=5N/6, 18 maps, start = the mirror
+  9e done and pushed: pmm (squares) and p3m1 (triangles, 3t x 3t repeat, t=5N/6, 18 maps, start = the mirror
   triangle) in a folded `#kalGroup` card group. `locked:true` groups: `isLocked()`/`lockedSay()` (03) guard sculpting,
   curves, smoothing, roundest, breed and fit with one tile; `body[data-locked]` shows `.lockNote` and hides `.shapey`.
   `pattern(page)` in check.py opens the folded group.
