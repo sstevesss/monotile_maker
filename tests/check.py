@@ -1003,14 +1003,28 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("fresh(S.N,'p31m',1);cache=null;setView(false);draw()")
     sculpt(page, "push")
     # a white dot 4.3 pixels above the middle of each mark (above the letter, inside the dot)
-    WHITE = """()=>{const M=screen(),k=window.devicePixelRatio||1,o=hover?ownerAt(...toGrid(...hover)):{s:0,t:I},out=[];
-      for(const [a,b] of mirrorRuns()[o.s]){const p=P(M,...ap(o.t,...a)),q=P(M,...ap(o.t,...b)),L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L<36)continue;
+    WHITE = """()=>{const M=screen(),k=window.devicePixelRatio||1,o=drag&&drag.brush?drag.brush:hover?ownerAt(...toGrid(...hover)):{s:0,t:I},out=[];
+      for(const [a,b] of (drag&&drag.marks||mirrorRuns())[o.s]){const p=P(M,...ap(o.t,...a)),q=P(M,...ap(o.t,...b)),L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L<36)continue;
         const x=(p[0]+q[0])/2,y=(p[1]+q[1])/2-4.3,d=ctx.getImageData(Math.round(x*k),Math.round(y*k),1,1).data;
         out.push(765-d[0]-d[1]-d[2]);}return out;}"""
     centre = page.evaluate("""()=>{const pts=shapes()[0][0].pts,m=[0,1].map(i=>pts.reduce((t,p)=>t+p[i],0)/pts.length),q=P(screen(),...m),r=cv.getBoundingClientRect();return [q[0]+r.left,q[1]+r.top];}""")
     page.mouse.move(centre[0], centre[1])
     page.wait_for_timeout(120)
     shown_m = page.evaluate(WHITE)
+    # held down during a push: the marks stay, on the copy the push started on, even when the pointer reaches another copy
+    page.mouse.down()
+    for i in range(1, 16):
+        page.mouse.move(centre[0] + i * 6, centre[1] + i * 2)
+        page.wait_for_timeout(20)
+    page.wait_for_timeout(200)
+    page.mouse.move(centre[0] + 91, centre[1] + 30)
+    page.wait_for_timeout(80)
+    held = page.evaluate("()=>[!!drag,drag&&drag.brush&&drag.brush.t.join(),ownerAt(...toGrid(...hover)).t.join()]")
+    held_m = page.evaluate(WHITE)
+    page.mouse.up()
+    page.keyboard.press("Control+z")
+    page.mouse.move(centre[0], centre[1])
+    page.wait_for_timeout(80)
     page.keyboard.press("g")
     page.wait_for_timeout(80)
     hidden_g = page.evaluate(WHITE)
@@ -1040,10 +1054,10 @@ with page_with_hooks(HOOK) as (page, errors):
     small = page.evaluate("()=>{const M=screen();return Math.sqrt(G.K*GRID.cellArea*Math.abs(M.a*M.d-M.b*M.c))}")
     zoomed_out = page.evaluate("""()=>{let n=0;const f=mirrorMark;mirrorMark=(...a)=>{n++;f(...a);};draw();mirrorMark=f;return n;}""")
     page.evaluate("setSlider('zoom',32);draw()")
-    check("an M shows on the mirror edges of the copy under the pointer; G, the Paint tool, the switch (remembered) and zooming right out hide it; One tile view shows it; exports never draw it",
-          len(shown_m) == 2 and max(shown_m) < 40 and min(hidden_g + hidden_paint + hidden_off) > 60 and stored == "off"
+    check("an M shows on the mirror edges of the copy under the pointer and stays on the pushed copy while the button is held; G, the Paint tool, the switch (remembered) and zooming right out hide it; One tile view shows it; exports never draw it",
+          len(shown_m) == 2 and max(shown_m) < 40 and held[0] and len(held_m) >= 1 and max(held_m) < 40 and min(hidden_g + hidden_paint + hidden_off) > 60 and stored == "off"
           and one_view and len(one_view) == 2 and max(one_view) < 40 and calls == 0 and (small >= 60 or zoomed_out == 0),
-          [shown_m, hidden_g, hidden_paint, hidden_off, stored, one_view, calls, small, zoomed_out])
+          [shown_m, held, held_m, hidden_g, hidden_paint, hidden_off, stored, one_view, calls, small, zoomed_out])
     cards = page.evaluate("""[...document.querySelectorAll('#symCards h3.grp')].map(h=>[h.firstChild.textContent,
       [...h.nextElementSibling.querySelectorAll('[data-sym]')].map(b=>b.dataset.sym+':'+b.textContent.trim())])""")
     check("the picture cards come in two groups (no mirrors, with mirrors) and pg/pgg have their new names",

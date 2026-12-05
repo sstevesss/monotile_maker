@@ -78,8 +78,8 @@ function draw(){
   if(lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
   // pointing at an edge with Push, Grow or Carve shows the edge it must match, turning points and mirrors
   if(hover&&guides&&!drag&&!lassoOn&&!spaceHeld&&SCULPT[tool]&&tool!=='curve'&&!$('morph').checked)drawMatches(ctx,M,hover);
-  // the small M on mirror edges (not while painting or dragging)
-  if(guides&&!drag&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
+  // the small M on mirror edges (kept while sculpting; not while painting or panning)
+  if(guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
   // Curves: the points, handles and partner sides
   if(tool==='curve'&&guides&&!$('morph').checked)curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
   if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){

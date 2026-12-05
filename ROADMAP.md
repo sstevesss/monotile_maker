@@ -459,3 +459,6 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
 - Timing: no change beyond the usual noise (side by side with the page before). Drawing the marks costs nothing measurable;
   finding a tile's mirror edges takes about 2-3 ms once per shape change, never during a drag.
 - Not tested: a real phone; how the mark looks over every kind of painted art (checked by eye on a few).
+- Follow-up from the owner's try: the marks now stay on while the button is held during Push, Grow, Carve or a Curves
+  drag, on the copy the stroke started on (they used to hide). The edges are re-found at most every 150 ms during a
+  stroke. Pushing a painted Third turns + mirrors tile: p95 29.9 ms with marks vs 33 ms on the page before (noise).

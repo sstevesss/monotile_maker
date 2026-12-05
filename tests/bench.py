@@ -87,6 +87,7 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     frames(page, "64 pgg push painted", 64, "pgg", "1", True)
     frames(page, "72 p3 push", 72, "p3", "1")
     frames(page, "72 p6 push painted", 72, "p6", "1", True)
+    frames(page, "72 p31m push painted", 72, "p31m", "1", True)  # mirror marks stay on while pushing
     frames(page, "72 p3 grow", 72, "p3", "2")
     frames(page, "64 p1 paint", 64, "p1", "draw")
     frames(page, "72 p31m paint", 72, "p31m", "draw")

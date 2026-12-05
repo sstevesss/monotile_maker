@@ -115,7 +115,7 @@ side), cached per `shapes()`; `symmetryMarks(s)` finds turning points (fixed poi
 pointing with a Sculpt tool, guides on, not dragging.
 Mirror marks (9b): also in 11b. `mirrorRuns()` (cached per `shapes()`) lists, per tile, its mirror edges: sides whose
 neighbour `nb` is a mirror (det < 0) keeping both ends in place, joined per mirror line, ends taken from the drawn outline.
-`drawMirrorMarks` (from `draw()`: guides on, not painting, dragging, lasso, Space or Metamorphosis) puts `mirrorMark` (white
+`drawMirrorMarks` (from `draw()`: guides on, not painting, panning, lasso, Space or Metamorphosis; kept during sculpt drags on `drag.brush`, runs refreshed at most every 150 ms) puts `mirrorMark` (white
 dot, black edge, black M centred by its measured outline) on the copy under the pointer with a Sculpt tool, `cFocus` in
 Curves, or the tile in One tile view; none when the tile is under 60 px or an edge under 36 px. Switch `#mirrorMarks` on the
 View page ("Guides").

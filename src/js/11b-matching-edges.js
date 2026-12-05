@@ -132,17 +132,22 @@ function mirrorMark(c,x,y){
   const m=c.measureText('M');c.fillText('M',x+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,y+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
 }
 // Which copies get marks: in One tile view the tile itself; with a Sculpt tool the copy under the pointer (in Curves
-// the copy whose points are shown). None when zoomed right out (tile under about 60 pixels) and none on an edge
+// the copy whose points are shown). During a Push, Grow or Carve stroke they stay on the copy the stroke started on
+// (drag.brush), and the edges are worked out again at most every 150 ms, since the shape changes every frame and
+// finding them costs a few ms. None when zoomed right out (tile under about 60 pixels) and none on an edge
 // shorter than about three marks.
 function drawMirrorMarks(c,M){
   if(!$('mirrorMarks').checked)return;
   let copies;
   if(single)copies=shapes().map((_,s)=>({s,t:I}));
   else if(tool==='curve'&&cFocus)copies=[cFocus];
+  else if(drag&&drag.brush)copies=[drag.brush];
   else if(hover&&SCULPT[tool]){const g=toGrid(...hover);copies=[ownerAt(g[0],g[1])];}
   else return;
   if(Math.sqrt(G.K/S.count*GRID.cellArea*Math.abs(M.a*M.d-M.b*M.c))<60)return;
-  const runs=mirrorRuns();
+  let runs;
+  if(drag){const now=performance.now();if(!drag.marks||now-drag.marksAt>150){drag.marks=mirrorRuns();drag.marksAt=now;}runs=drag.marks;}
+  else runs=mirrorRuns();
   for(const {s,t} of copies)for(const [a,b] of runs[s]||[]){
     const p=P(M,...ap(t,...a)),q=P(M,...ap(t,...b));
     if(Math.hypot(q[0]-p[0],q[1]-p[1])>=36)mirrorMark(c,(p[0]+q[0])/2,(p[1]+q[1])/2);
