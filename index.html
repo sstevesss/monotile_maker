@@ -90,6 +90,7 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #starters button{padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
 #starters img{width:100%;aspect-ratio:1;border-radius:6px;display:block}
 .go{background:var(--on);border-color:var(--on);color:#fff}
+.shareNote{font-size:12.5px}.linkField{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:12px ui-monospace,monospace;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:inherit}
 #gList{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .gcard{display:flex;flex-direction:column;gap:2px;min-width:0;padding:4px;border-radius:10px;background:var(--chip);border:2px solid transparent}
 .gcard[aria-current=true]{border-color:var(--on)}
@@ -336,6 +337,9 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div data-slider="depth|Height (mm)|1|40|0.5|8"></div>
     <div class="row"><button id="stl">Solid tile</button><button id="cutter">Cutter</button></div>
     <p>Exports use your current smoothing and view rotation. Check a cutter in your slicer before printing.</p>
+    <h3>Share</h3>
+    <div class="row"><button id="share">Copy a link</button></div>
+    <p id="shareNote" class="shareNote" hidden></p>
     <h3>Project</h3>
     <div class="row"><button id="save">Save</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden></div>
   </section>
@@ -405,6 +409,9 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div class="row"><button id="asvg">Tile SVG</button><button id="apng">Tile PNG</button><button id="apatsvg">Pattern SVG</button><button id="apatpng">Pattern PNG</button></div>
     <div data-slider="adepth|3D height (mm)|1|40|0.5|8"></div>
     <div class="row"><button id="astl">Solid tile</button><button id="acutter">Cutter</button></div>
+    <h3>Share</h3>
+    <div class="row"><button id="ashare">Copy a link</button></div>
+    <p id="ashareNote" class="shareNote" hidden></p>
     <h3>Project</h3>
     <div class="row"><button id="asave">Save</button><button id="aopen">Open</button><input id="afile" type="file" accept=".json" hidden></div>
   </section>
@@ -2255,7 +2262,7 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(+b.dat
 const TIPS={
   undo:'Step back one change (Ctrl+Z)',redo:'Bring back the change you undid (Ctrl+Shift+Z)',
   view:'Fit: put the view back (position, zoom and rotation). Your tile is not changed (key 0)',reset:'New: start again from a plain tile. Undo brings the old one back',
-  exportBtn:'Save pictures, 3D files and projects',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
+  exportBtn:'Save pictures, 3D files and projects',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
   look:'Switch between light and dark',help:'Keyboard shortcuts (?)',guides:'Hide or show the outlines and labels (G)',zoomIn:'Zoom in (+)',zoomOut:'Zoom out (-)',zoomPct:'How big the pattern is shown',
   fold:'Fold the panel away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
   soften:'Smooth step: trim small spikes and fill small notches in the tile itself. Click again for more; Undo steps back (S)',
@@ -3247,7 +3254,7 @@ const aper=(()=>{
     alines:'Show or hide the lines between tiles',azoom:'Make the tiles bigger or smaller',arot:'Turn the whole pattern',
     amm:'Real-world length of one short side of a tile, for SVG and 3D exports',asvg:'Save one of each tile as a vector file',apng:'Save one of each tile as a picture',
     apatsvg:'Save what is on screen as a vector file',apatpng:'Save what is on screen as a picture',adepth:'How tall the 3D print is',
-    astl:'Save a solid 3D tile (STL file in a zip)',acutter:'Save a thin-walled outline for cutting (STL file in a zip)',asave:'Save your shapes and doodles to a file',aopen:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)'
+    astl:'Save a solid 3D tile (STL file in a zip)',acutter:'Save a thin-walled outline for cutting (STL file in a zip)',asave:'Save your shapes and doodles to a file',ashare:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',aopen:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)'
   };
   for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;el.title=tip;}
   document.querySelector('[data-atool=move]').title='Drag the pattern around';
@@ -3402,12 +3409,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape')hideHello();});
 // Starter designs are stored compactly: s as a string of 0s and 1s; each cell's map as an index (one or two
 // characters of IDX) into a list of the different maps. They open like a file, so Undo brings your tile back.
 const IDX='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
-function starterSave(st){
-  const d=st.d,w=d.w||1,idx=[];
-  for(let i=0;i<d.i.length;i+=w){let v=0;for(let j=0;j<w;j++)v=v*64+IDX.indexOf(d.i[i+j]);idx.push(v);}
-  return {app:'monotile',v:3,mode:'tiles',meta:{name:st.name},design:{N:d.N,sym:d.sym,count:d.count,theme:d.theme,...(d.mix?{mix:d.mix}:{}),
-    straight:!!d.straight,s:[...d.s].map(Number),h:idx.flatMap(k=>d.u[k]),pal:d.pal,paint:d.paint,view:d.view}};
-}
+// (share links use the same packing: expandDesign is in 31)
+function starterSave(st){return {app:'monotile',v:3,mode:'tiles',meta:{name:st.name},design:expandDesign(st.d)};}
 function useStarter(st){
   ask(`Replace your tile with the starter design "${st.name}"? Undo brings yours back.`,()=>openFile(JSON.stringify(starterSave(st)),'the starter design "'+st.name+'"'));
 }
@@ -3575,6 +3578,94 @@ async function galleryShow(){
   gallerySync();
 }
 $('designsBtn').onclick=()=>{showPage(shown==='Designs'?toolPage():'Designs');galleryShow();};
+// ---------- share by link ----------
+// A link carries the whole design after '#', which browsers never send to the server:  page#d=<text>
+// <text> is base64url of the deflate-compressed JSON of the v3 wrapper (meta: the name only). Tile designs are
+// stored compactly, as the starters are (compactDesign / expandDesign, marked c:1). A painting that makes the link
+// longer than LINK_MAX characters is left out (the shape, colours and view still go), and the page says so.
+const LINK_MAX=8000,LINK_READ_MAX=400000,LINK_TEXT_MAX=20e6;
+function compactDesign(d){
+  const maps=[],seen=new Map(),idx=[],n=d.s.length;
+  for(let k=0;k<n;k++){
+    const m=d.h.slice(6*k,6*k+6),key=m.join(',');let i=seen.get(key);
+    if(i===undefined){i=maps.length;seen.set(key,i);maps.push(m);}idx.push(i);
+  }
+  let w=1;while(64**w<maps.length)w++;
+  const enc=idx.map(i=>{let s='';for(let j=0;j<w;j++){s=IDX[i%64]+s;i=Math.floor(i/64);}return s;}).join('');
+  const {s,h,...rest}=d;return {...rest,c:1,s:s.join(''),u:maps,i:enc,...(w>1?{w}:{})};
+}
+// back to the usual s and h; anything odd makes h fail the checks in openProject
+function expandDesign(d){
+  if(typeof d.s!=='string'||typeof d.i!=='string'||!Array.isArray(d.u))throw new Error('bad');
+  const w=d.w||1,idx=[];
+  for(let i=0;i<d.i.length;i+=w){let v=0;for(let j=0;j<w;j++)v=v*64+IDX.indexOf(d.i[i+j]);idx.push(v);}
+  const {c,u,i,w:_,...rest}=d;
+  return {...rest,s:[...d.s].map(Number),h:idx.flatMap(k=>Array.isArray(u[k])&&u[k].length===6?u[k]:[NaN])};
+}
+const linkB64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+async function linkSqueeze(text){
+  const st=new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return linkB64(new Uint8Array(await new Response(st).arrayBuffer()));
+}
+// the text of a link, refusing anything that would unpack to more than LINK_TEXT_MAX bytes
+async function linkUnsqueeze(t){
+  if(t.length>LINK_READ_MAX)throw new Error('long');
+  const s=atob(t.replace(/-/g,'+').replace(/_/g,'/')),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
+  const r=new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await r.read();if(done)break;n+=value.length;if(n>LINK_TEXT_MAX){r.cancel();throw new Error('big');}parts.push(value);}
+  return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+}
+// a link to what is on screen: {url, dropped (the painting was left out), long (over LINK_MAX even so)}
+async function shareLink(){
+  const ap=aperOn(),w0=ap?aper.save():project();
+  const w={app:w0.app,v:w0.v,mode:w0.mode,design:ap?w0.design:compactDesign(w0.design),meta:{name:w0.meta.name||''}};
+  let t=await linkSqueeze(JSON.stringify(w)),dropped=false;
+  if(t.length>LINK_MAX&&!ap&&w.design.paint.some(Boolean)){
+    w.design={...w.design,pal:[],paint:[null,null]};t=await linkSqueeze(JSON.stringify(w));dropped=true;
+  }
+  return {url:location.href.split('#')[0]+'#d='+t,dropped,long:t.length>LINK_MAX};
+}
+async function shareClick(note){
+  const show=(html,link)=>{note.replaceChildren();note.hidden=false;
+    for(const [i,line] of html.entries()){if(i)note.append(document.createElement('br'));note.append(line);}
+    if(link){const f=document.createElement('input');f.type='text';f.readOnly=true;f.value=link;f.title='The link: select it and copy';f.className='linkField';
+      f.onfocus=()=>f.select();note.append(f);f.focus();}};
+  if(!self.CompressionStream){show(['Links cannot be made in this browser. Use Save instead, and send the file.']);return;}
+  let r;try{r=await shareLink();}catch(e){show(['The link could not be made.']);return;}
+  const extra=[];
+  if(r.dropped)extra.push('The painting is too detailed for a link, so it was left out. To share it too, use Save and send the file.');
+  if(r.long)extra.push('This link is long: some chat apps may cut it short. Saving a file is safer.');
+  // on a phone, the phone's own share sheet; otherwise copy it
+  if(phone()&&navigator.share){
+    try{await navigator.share({title:'Monotile design',url:r.url});show(['Shared.',...extra]);return;}
+    catch(e){if(e&&e.name==='AbortError')return;}
+  }
+  try{await navigator.clipboard.writeText(r.url);show(['Link copied. Anyone who opens it sees this design (it opens in their own browser; nothing is uploaded).',...extra]);}
+  catch(e){show(['Copy this link:',...extra],r.url);}
+}
+$('share').onclick=()=>shareClick($('shareNote'));
+$('ashare').onclick=()=>shareClick($('ashareNote'));
+// Opening a page with a link in it opens the design (asking first if it would replace an edited tile).
+// The link is then taken out of the address, so reloading keeps your own work.
+async function openLink(){
+  const m=/^#d=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;
+  history.replaceState(null,'',location.href.split('#')[0]);
+  const broken='That link is damaged or incomplete (it may have been cut short). Nothing was changed.';
+  if(!self.DecompressionStream){say('Links cannot be opened in this browser. Ask for the saved file instead.',true);return;}
+  let o;
+  try{o=JSON.parse(await linkUnsqueeze(m[1]));if(o&&o.design&&o.design.c===1)o.design=expandDesign(o.design);}catch(e){say(broken,true);return;}
+  const name=o&&o.meta&&typeof o.meta.name==='string'&&o.meta.name?` "${o.meta.name.slice(0,80)}"`:'';
+  const go=()=>openFile(JSON.stringify(o),'the shared design'+name+'. Undo brings yours back');
+  // a tile design goes to its own mode first, so the design it replaces is the one Undo brings back
+  const count=o&&o.mode==='tiles'&&o.design?o.design.count:0;
+  if(count===1||count===2){
+    if(aperOn()||S.count!==count)$('modes').querySelector(`[data-mode="${count}"]`).click();
+    ask(`Open the shared design${name}? Your tile is replaced (Undo brings it back).`,go,null,['Open it','Keep mine']);
+  }else go();
+}
+openLink();
+addEventListener('hashchange',openLink);
 </script>
 </body>
 </html>

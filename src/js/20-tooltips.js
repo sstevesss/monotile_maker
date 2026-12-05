@@ -2,7 +2,7 @@
 const TIPS={
   undo:'Step back one change (Ctrl+Z)',redo:'Bring back the change you undid (Ctrl+Shift+Z)',
   view:'Fit: put the view back (position, zoom and rotation). Your tile is not changed (key 0)',reset:'New: start again from a plain tile. Undo brings the old one back',
-  exportBtn:'Save pictures, 3D files and projects',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
+  exportBtn:'Save pictures, 3D files and projects',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
   look:'Switch between light and dark',help:'Keyboard shortcuts (?)',guides:'Hide or show the outlines and labels (G)',zoomIn:'Zoom in (+)',zoomOut:'Zoom out (-)',zoomPct:'How big the pattern is shown',
   fold:'Fold the panel away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
   soften:'Smooth step: trim small spikes and fill small notches in the tile itself. Click again for more; Undo steps back (S)',

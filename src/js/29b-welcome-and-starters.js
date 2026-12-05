@@ -17,12 +17,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape')hideHello();});
 // Starter designs are stored compactly: s as a string of 0s and 1s; each cell's map as an index (one or two
 // characters of IDX) into a list of the different maps. They open like a file, so Undo brings your tile back.
 const IDX='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
-function starterSave(st){
-  const d=st.d,w=d.w||1,idx=[];
-  for(let i=0;i<d.i.length;i+=w){let v=0;for(let j=0;j<w;j++)v=v*64+IDX.indexOf(d.i[i+j]);idx.push(v);}
-  return {app:'monotile',v:3,mode:'tiles',meta:{name:st.name},design:{N:d.N,sym:d.sym,count:d.count,theme:d.theme,...(d.mix?{mix:d.mix}:{}),
-    straight:!!d.straight,s:[...d.s].map(Number),h:idx.flatMap(k=>d.u[k]),pal:d.pal,paint:d.paint,view:d.view}};
-}
+// (share links use the same packing: expandDesign is in 31)
+function starterSave(st){return {app:'monotile',v:3,mode:'tiles',meta:{name:st.name},design:expandDesign(st.d)};}
 function useStarter(st){
   ask(`Replace your tile with the starter design "${st.name}"? Undo brings yours back.`,()=>openFile(JSON.stringify(starterSave(st)),'the starter design "'+st.name+'"'));
 }

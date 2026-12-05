@@ -88,7 +88,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | Done, pushed |
 | 6 | Edge partners and turning points light up on hover | S-M | Done, pushed |
 | 7a | My designs gallery | M | Done, pushed |
-| 7b | Share by link | S | |
+| 7b | Share by link | S | Done, not pushed |
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
 | 7d | One export window with previews and size presets | M | |
 | 8 | Curve editing (curves drive the cells) | XL | |
@@ -327,3 +327,25 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - Timing: making the picture takes 5-9 ms and a save 8-18 ms per click. Everything else unchanged (side by side).
   Fingerprints unchanged.
 - Not tested: a real phone, Safari and Firefox (IndexedDB is standard in both), and running out of browser storage.
+
+### Phase 7b (2026-12-05)
+- "Copy a link" (Export and save, under Share, in both editors) copies a link that opens the design. The whole
+  design travels inside the link after the `#`, which browsers never send to the server, so nothing is uploaded.
+  On a phone it opens the phone's own share menu where there is one. If the browser will not copy, the link shows
+  in a box to copy by hand.
+- Links are short: each starter design, painting included, is under 1,000 characters (the design is packed the
+  way the starters are, then compressed). A painting that would make the link longer than 8,000 characters is
+  left out, and the page says so (shape, colours and view still go). Undo history, My designs and the other
+  mode's design are never in a link.
+- Opening a link opens the design; if it would replace an edited tile it asks first ("Open it" / "Keep mine"),
+  and Undo brings the old one back. A two-tile link switches to Two tiles first, so the design Undo brings back
+  is the old two-tile one and the one-tile design is kept. The link is then taken out of the address bar, so a
+  reload keeps your work. Damaged or cut-short links change nothing and say so.
+- Checks: a link opens the same design on a fresh page (painting included) and a reload keeps it; asks over an
+  edited tile (Keep mine keeps it, Open it + Undo goes back); two-tile links; a too-big painting is left out but
+  the shape goes; the button copies or shows the link; three kinds of damaged link; an aperiodic link; tooltips.
+- Note: Undo brings back the tile, not the zoom and turn it was viewed at (as with files and starters before).
+- Timing: making a link takes about 4 ms. Everything else unchanged (side by side). Fingerprints unchanged.
+- Not tested: a real phone's share menu, the clipboard in a real browser (the test browser is not allowed to use
+  it, so the checks saw the copy-by-hand box), Safari and Firefox, and how chat apps treat long links. Links work
+  from the GitHub Pages address; links made from the separate claude.ai copy point at that copy.

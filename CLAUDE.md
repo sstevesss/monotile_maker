@@ -70,6 +70,8 @@ with GitHub Pages from `main`.
   the welcome note shows once, and every starter opens gap-free with Undo going back.
 - Phase 7a checks: My designs save/update/save as new/rename/open (asks first)/copy/delete + Undo, reload, aperiodic
   entries, a file forgets the entry. IndexedDB is not cleared between checks inside one run (a fresh browser each run).
+- Phase 7b checks: links round-trip on a fresh page (`browser.new_page`, its own storage), ask/Undo, two-tile links,
+  dropped painting, damaged links, aperiodic links. Undo restores the tile, not the view, so those compare shapes only.
 - The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
   slicer. Add a check before refactoring an area that has none.
 
@@ -115,6 +117,10 @@ entry via `galleryForget`). `galleryCur` maps 'tiles1'/'tiles2'/'aper' to an ent
 Page `data-page="Designs"` (in `AWAY`; shown in aperiodic mode too). `gallerySync` (from `syncPage` and `syncControls`)
 keeps the Save buttons current; its state is `var` because those run before 30 loads. `ask(text,yes,no,words,always)`
 also asks before Delete. The aperiodic module exposes `save()` and `meta`.
+Share by link (7b): `31-share-link.js`. `page#d=` + base64url(deflate-raw(JSON of the v3 wrapper, meta name only)); tile
+designs packed by `compactDesign` (`c:1`, s string, maps `u`, indices `i`, width `w`), unpacked by `expandDesign` (also
+used by `starterSave`). Painting dropped over `LINK_MAX` characters. `openLink` runs at start-up and on `hashchange`,
+switches to the link's tile count first, asks, opens through `openFile`, and removes the hash. Unpacking is capped.
 Calmer layout (4b): `say(t,stay)` fades messages after a few seconds; `fadeUi` adds `body.drawing` during a
 stroke (push/grow/carve/paint, aperiodic doodle) so pills and the panel fade, switch `#fadeUi`, remembered in
 `localStorage` `monotile-fade`; `showRedo` hides Redo with nothing to redo (`aper.canRedo` for aperiodic);
@@ -248,6 +254,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 4c done and pushed: Sculpt and Pattern (`mockups/sculpt.html`; see ROADMAP.md).
 - Phase 4b done and pushed: the "Polished" calmer layout (`mockups/calmer.html`; see ROADMAP.md).
 - Phase 7a done and pushed: My designs gallery (see "The frame").
+- Phase 7b done, not pushed yet: share by link (see "The frame"). Phase 7c (install/offline) set aside by the owner.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

@@ -1020,6 +1020,125 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("1")
     random.setstate(rstate)
 
+    # ----- phase 7b: share by link (the design travels after '#', compressed)
+    def via_link(url, setup=None):
+        """open url in a fresh page of its own (its own, empty storage); returns that page"""
+        other = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+        other.on("pageerror", lambda e: errors.append(str(e)))
+        if setup:
+            other.goto(url.split("#")[0])
+            other.wait_for_timeout(400)
+            setup(other)
+        other.goto(url)
+        other.wait_for_timeout(700)
+        return other
+
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','seen')")
+    page.reload()
+    page.wait_for_timeout(400)
+    page.evaluate("openFile(JSON.stringify(starterSave(STARTERS[1])),'x')")
+    want = page.evaluate(SIG)
+    link = page.evaluate("shareLink()")
+    page.wait_for_timeout(800)  # let the autosave go first, so the fresh page below is really fresh
+    check("a share link carries the design after # (nothing for the server) and is short",
+          "#d=" in link["url"] and "?" not in link["url"] and len(link["url"].split("#")[1]) < 2000 and not link["dropped"], len(link["url"]))
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','seen')")
+    other = via_link(link["url"])
+    check("opening a link on a fresh page opens the design exactly, painting included, and tidies the address",
+          other.evaluate(SIG) == want and "#" not in other.url and "shared design" in other.inner_text("#status"), other.inner_text("#status"))
+    other.reload()
+    other.wait_for_timeout(500)
+    check("... and reloading keeps it (the link is not opened again)", other.evaluate(SIG) == want)
+    other.close()
+    # over an edited tile it asks; Keep mine keeps it
+    page.goto(page.url.split("#")[0])
+    page.wait_for_timeout(400)
+    page.click('[data-mode="1"]')
+    random.seed("link")
+    for _ in range(3):
+        drag()
+    page.wait_for_timeout(800)
+    mine = page.evaluate(SIG)
+    page.goto(link["url"])
+    page.wait_for_timeout(700)
+    asked = page.is_visible("#ask") and page.inner_text("#askYes") == "Open it"
+    page.click("#askNo")
+    check("a link over an edited tile asks first; Keep mine keeps it", asked and page.evaluate(SIG) == mine, asked)
+    page.goto(link["url"])
+    page.wait_for_timeout(700)
+    page.click("#askYes")
+    page.wait_for_timeout(300)
+    opened = page.evaluate(SIG) == want
+    page.keyboard.press("Control+z")
+    page.wait_for_timeout(200)
+    shape_of = lambda sig: {k: sig[k] for k in ("sym", "N", "count", "s", "h", "paint")}  # Undo brings the tile back, not the zoom
+    check("... Open it opens it, and Undo brings the old tile back", opened and shape_of(page.evaluate(SIG)) == shape_of(mine), [opened, page.inner_text("#status")])
+    # a two-tile link while in One tile mode: the old two-tile design is what Undo brings back, the one-tile one is kept
+    page.click('[data-mode="2"]')
+    for _ in range(2):
+        drag()
+    old_two = page.evaluate(SIG)
+    page.click('[data-mode="1"]')
+    page.wait_for_timeout(300)
+    page.evaluate("openFile(JSON.stringify(starterSave(STARTERS[5])),'x')")
+    two_link = page.evaluate("shareLink()")["url"]
+    page.keyboard.press("Control+z")
+    one = page.evaluate(SIG)
+    page.goto(two_link)
+    page.wait_for_timeout(700)
+    if page.is_visible("#ask"):
+        page.click("#askYes")
+        page.wait_for_timeout(300)
+    got_two = page.evaluate("S.count") == 2
+    page.keyboard.press("Control+z")
+    page.wait_for_timeout(200)
+    undone = shape_of(page.evaluate(SIG)) == shape_of(old_two)
+    page.click('[data-mode="1"]')
+    page.wait_for_timeout(300)
+    check("a two-tile link opens in Two tiles; Undo brings back the old two-tile design; the one-tile design is kept",
+          got_two and undone and shape_of(page.evaluate(SIG)) == shape_of(one), [got_two, undone])
+    # a big painting is left out (shape kept), and the page says so
+    page.evaluate("""()=>{let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;const c=['#ff0000','#00aa00','#0000ff','#ffcc00'].map(colourIndex);
+        const a=new Uint8Array(L*L);for(let i=0;i<a.length;i++)a[i]=r()<0.5?c[Math.floor(r()*4)]:0;S.paint[0]=a;a.stamp=1;cache=null;refresh();}""")
+    shape = page.evaluate("S.h.join(';')")
+    big = page.evaluate("shareLink()")
+    other = via_link(big["url"])
+    check("a painting too big for a link is left out; the shape still goes",
+          big["dropped"] and len(big["url"].split("#")[1]) <= 8000 and other.evaluate("S.h.join(';')") == shape and other.evaluate("!S.paint.some(a=>a)"), len(big["url"]))
+    other.close()
+    page.keyboard.press("Control+z")
+    # the Copy a link button says what happened (copied, or shows the link to copy)
+    open_export(page)
+    page.click("#share")
+    page.wait_for_timeout(400)
+    check("Copy a link copies it or shows it", page.is_visible("#shareNote") and ("copied" in page.inner_text("#shareNote") or page.is_visible(".linkField")),
+          page.inner_text("#shareNote"))
+    # damaged and cut-short links change nothing and say why
+    before = page.evaluate(SIG)
+    for bad in [link["url"][:len(link["url"]) * 2 // 3], link["url"].split("#")[0] + "#d=hello-there", link["url"].split("#")[0] + "#d=" + "A" * 50]:
+        page.goto(bad)
+        page.wait_for_timeout(500)
+        check("a damaged link changes nothing and says why: " + bad.split("#")[1][:12], page.evaluate(SIG) == before and "damaged" in page.inner_text("#status"),
+              page.inner_text("#status"))
+    # aperiodic designs travel by link too
+    page.click("#amode")
+    page.wait_for_timeout(300)
+    page.evaluate("showPage(toolPage())")
+    page.click('[data-akind="hat"]')
+    page.click("#arandom") if page.is_visible("#arandom") else None
+    aper_want = json.loads(page.evaluate("JSON.stringify(aper.data)"))
+    alink = page.evaluate("shareLink()")["url"]
+    page.click('[data-mode="1"]')
+    page.wait_for_timeout(300)
+    other = via_link(alink, lambda o: o.click('[data-akind="spectre"]') if o.evaluate("aper.on") else None)
+    check("an aperiodic link opens in the aperiodic editor with the same design",
+          other.evaluate("aper.on") and json.loads(other.evaluate("JSON.stringify(aper.data)")) == aper_want)
+    other.close()
+    controls = page.evaluate("['share','ashare'].filter(id=>!$(id).title)")
+    check("the share buttons have tooltips", not controls, controls)
+    page.click('[data-mode="1"]')
+    page.wait_for_timeout(300)
+
     # ----- aperiodic editor
     page.click("#amode")
     for kind in ["spectre", "hat", "penrose", "kite", "ab", "bee"]:

@@ -90,6 +90,7 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #starters button{padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
 #starters img{width:100%;aspect-ratio:1;border-radius:6px;display:block}
 .go{background:var(--on);border-color:var(--on);color:#fff}
+.shareNote{font-size:12.5px}.linkField{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:12px ui-monospace,monospace;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:inherit}
 #gList{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .gcard{display:flex;flex-direction:column;gap:2px;min-width:0;padding:4px;border-radius:10px;background:var(--chip);border:2px solid transparent}
 .gcard[aria-current=true]{border-color:var(--on)}
@@ -336,6 +337,9 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div data-slider="depth|Height (mm)|1|40|0.5|8"></div>
     <div class="row"><button id="stl">Solid tile</button><button id="cutter">Cutter</button></div>
     <p>Exports use your current smoothing and view rotation. Check a cutter in your slicer before printing.</p>
+    <h3>Share</h3>
+    <div class="row"><button id="share">Copy a link</button></div>
+    <p id="shareNote" class="shareNote" hidden></p>
     <h3>Project</h3>
     <div class="row"><button id="save">Save</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden></div>
   </section>
@@ -405,6 +409,9 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div class="row"><button id="asvg">Tile SVG</button><button id="apng">Tile PNG</button><button id="apatsvg">Pattern SVG</button><button id="apatpng">Pattern PNG</button></div>
     <div data-slider="adepth|3D height (mm)|1|40|0.5|8"></div>
     <div class="row"><button id="astl">Solid tile</button><button id="acutter">Cutter</button></div>
+    <h3>Share</h3>
+    <div class="row"><button id="ashare">Copy a link</button></div>
+    <p id="ashareNote" class="shareNote" hidden></p>
     <h3>Project</h3>
     <div class="row"><button id="asave">Save</button><button id="aopen">Open</button><input id="afile" type="file" accept=".json" hidden></div>
   </section>
