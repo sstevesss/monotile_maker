@@ -92,7 +92,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
-| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed |
+| 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done (awaiting owner's try) |
 | 10 | Hexagon + triangle pairs | L | |
 | 11 | Print-ready kits | L-XL | |
 | 12 | Photo or texture inside a tile | M | |
@@ -531,3 +531,26 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
   zero), real-mouse pushes into a squeezed tile (never below; says why), switch hidden with one tile and remembered.
   Fingerprints re-recorded on purpose: only the coarse two-tile triangle cases (p3 and p6 at 18), whose test stroke
   reaches the minimum. Timings unchanged (about 0.05 ms per brush step).
+
+### Phase 9e (2026-12-05)
+- Two kinds where every edge is a mirror, in a new card group "Kaleidoscopes" (fixed shapes, for painting), folded shut
+  until opened (it opens by itself when one of them is in use):
+  - "Mirror boxes" (pmm), squares: repeat 2N x 2N, 4 copies.
+  - "Triangle kaleidoscope" (p3m1), triangles: the equilateral triangle between three mirrors, side t = 5/6 of the detail size
+    (15/30/60), so it has about as many cells as Third turns. Its smallest repeat is turned 30 degrees, but a repeat three
+    times as long (3t x 3t) is a plain W x H repeat with 18 maps; mirrors run along grid lines, no cell is cut. The comment
+    that said this could not be done is fixed.
+- Fixed shapes (`G.locked`, `isLocked()` = locked and one tile): Push, Grow, Carve, Curves, Smooth step, Reset to roundest,
+  mutations and fitting change nothing and say "Every edge of this tile is a mirror, so its shape can't change. Paint it, or
+  switch to Two tiles to split it into two shapes you can sculpt." The Sculpt page shows that line under the tool switch
+  instead of its settings; Explore hides fitting and breeding and says why; Reset to roundest is hidden. Surprise me picks
+  them only with two tiles. Painting works as usual.
+- Two tiles: both split into A and B; the line between them can be sculpted, the outer edges stay on the mirrors.
+- Colours: Mirror boxes uses its four copies' colours (all four differ round each corner). Triangle kaleidoscope: the mirrored
+  (downward) copies share the fourth colour and the upright ones take three colours, so copies sharing an edge always
+  differ (a check); downward ones do meet at corners (six meet at each corner, so four colours cannot keep them all apart).
+- Checks: both join every loop (turning points, mirror marks, random strokes, Curves with two tiles), starting triangle has 3
+  corners (2 tiles: 3 and 4), base order guard still covers the older triangle kinds only, new fingerprints (p3m1 in
+  golden_tri, pmm in golden_groups; nothing earlier changed), fixed-shape behaviour with the real mouse, the folded group.
+- Timing: unchanged beyond noise; new rows `64 pmm` and `72 p3m1`.
+- Not tested: a real phone; links, My designs and exports with these two by hand (same code path as the others).

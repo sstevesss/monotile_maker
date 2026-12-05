@@ -61,6 +61,7 @@ function resizeFamily(){
 
 // mask: canvas of black-on-transparent silhouette
 function fitMask(mask){
+  if(lockedSay())return;
   const mw=mask.width,mh=mask.height,data=mask.getContext('2d').getImageData(0,0,mw,mh).data;
   const inside=new Uint8Array(mw*mh);let area=0,sx=0,sy=0;
   for(let i=0;i<mw*mh;i++)if(data[4*i+3]>128){inside[i]=1;area++;sx+=i%mw;sy+=i/mw|0;}

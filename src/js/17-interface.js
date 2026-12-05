@@ -195,6 +195,7 @@ cv.onpointerdown=e=>{
   if(lassoOn){lasso=[pos(e)];redraw();return;}
   if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (Pattern, under More settings) to edit.');return;}
   say('');
+  if(SCULPT[tool]&&lockedSay())return;
   if(tool==='curve'){curveDown(pos(e));return;}
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   let brush=ownerAt(g[0],g[1]);
@@ -289,13 +290,13 @@ $('detail').onchange=()=>{const before=copy(S);{
   load(next);tidy();
 }remember(before);refresh();};
 $('angle').addEventListener('change',autosave);
-$('round').onclick=()=>ask('Replace your tile with the roundest one?',roundest);
-$('soften').onclick=()=>{stopReplay();soften();};
+$('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',roundest);
+$('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
 $('upload').onclick=()=>$('img').click();
 $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitMask(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
-$('breedBtn').onclick=()=>{stopReplay();breed();};
+$('breedBtn').onclick=()=>{stopReplay();if(!lockedSay())breed();};
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
 $('replay').onclick=replay;
 $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));

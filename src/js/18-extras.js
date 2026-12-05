@@ -5,7 +5,8 @@ const pickOne=a=>a[Math.random()*a.length|0];
 $('surprise').onclick=()=>{
   stopReplay();
   const before=copy(S);{
-    const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups)));
+    // a fixed-shape kind (every edge a mirror) is only picked with two tiles, where it can be sculpted
+    const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups).filter(s=>before.count>1||!g.groups[s](g.sizes[0]).locked)));
     $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,before.count);
     if(!isFree(sym))setSlider('angle',GRID.angle);else setSlider('angle',pickOne([60,75,90]));syncAngle();
     for(let i=0;i<4;i++){const was=copy(S);if(!mutate(5))load(was);}

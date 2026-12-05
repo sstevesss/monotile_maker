@@ -63,6 +63,11 @@ summary{cursor:pointer;color:var(--soft)}
 .mmark{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:50%;background:#fff;color:#15161c;border:1.2px solid #15161c;font:700 7.5px/1 system-ui,sans-serif;flex:none}
 #symCards{display:flex;flex-direction:column;gap:6px}#symCards h3.grp{margin:4px 0 -1px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #symCards h3.grp{white-space:nowrap}#symCards h3.grp small{font-size:10px;text-transform:none;letter-spacing:0;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.lockNote{display:none}body[data-locked] .lockNote{display:block}body[data-locked] .shapey,body[data-locked] #round{display:none!important}
+body[data-locked] .page[data-page=Shape]>:not(.lockNote,#sculptSeg){display:none!important}
+#kalGroup{border-top:0;padding-top:0}#kalGroup>summary{list-style:none}#kalGroup>summary::-webkit-details-marker{display:none}
+#kalGroup>summary h3.grp::before{content:'▸';display:inline-block;width:1em;transition:transform .15s}#kalGroup[open]>summary h3.grp::before{transform:rotate(90deg)}
+#kalGroup>.cards{margin-top:6px}
 .cards .mir{fill:none;stroke:currentColor;stroke-opacity:.5;stroke-width:1.6;stroke-dasharray:3.5 2.5}
 .sw{width:100%;aspect-ratio:1;border-radius:4px;padding:0;border:1px solid var(--line)}
 #tileInks{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
@@ -249,6 +254,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 
   <section class="page" data-page="Shape">
     <div class="seg" id="sculptSeg" role="group" aria-label="Sculpt with"><button data-tool="push">Push</button><button data-tool="add">Grow</button><button data-tool="remove">Carve</button><button data-tool="curve">Curves</button></div>
+    <p class="lockNote">Every edge of this tile is a mirror, so its shape can't change. Paint it (P), or switch to
+      Two tiles to split it into two shapes you can sculpt.</p>
     <p id="toolHint"></p>
     <div class="nc" data-slider="brush|Brush size|1|12|1|6"></div>
     <div class="nc" data-slider="strength|Push strength|0.5|4|0.1|1.5" data-peek></div>
@@ -289,11 +296,16 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <button data-sym="p4g"><svg viewBox="-40 -40 80 80"><path class="mir" d="M-36,-36H36V36H-36Z"/><use href="#cq"/><use href="#cq" transform="rotate(90)"/><use href="#cq" transform="rotate(180)"/><use href="#cq" transform="rotate(270)"/></svg><span></span></button>
       <button data-sym="p31m"><svg viewBox="-40 -40 80 80"><path class="mir" d="M0,-36L31.18,18L-31.18,18Z"/><g id="cm"><use href="#m" width="13" height="13" x="-2.5" y="-15.5"/></g><use href="#cm" transform="rotate(120)"/><use href="#cm" transform="rotate(240)"/></svg><span></span></button>
     </div>
+    <details id="kalGroup" class="grp"><summary><h3 class="grp">Kaleidoscopes<small>fixed shapes, for painting</small></h3></summary>
+    <div class="cards">
+      <button data-sym="pmm"><svg viewBox="-40 -40 80 80"><path class="mir" d="M-36,-36H36V36H-36ZM0,-36V36M-36,0H36"/><g transform="translate(-18 -18) scale(-1 1)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(18 -18)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(-18 18) rotate(180)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(18 18) scale(1 -1)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g></svg><span></span></button>
+      <button data-sym="p3m1"><svg viewBox="-40 -40 80 80"><path class="mir" d="M0,-36L31.18,18L-31.18,18ZM15.59,-9L0,18L-15.59,-9Z"/><g transform="translate(0 -14)"><use href="#m" width="12" height="12" x="-6" y="-6"/></g><g transform="translate(15.59 10)"><use href="#m" width="12" height="12" x="-6" y="-6"/></g><g transform="translate(-15.59 10)"><use href="#m" width="12" height="12" x="-6" y="-6"/></g><g transform="translate(0 1) scale(1 -1)"><use href="#m" width="12" height="12" x="-6" y="-6"/></g></svg><span></span></button>
+    </div></details>
     </div>
     <select id="sym" hidden aria-label="How copies repeat">
       <option value="p1">Slide</option><option value="p2">Half turns</option><option value="p4">Quarter turns</option>
-      <option value="pg">Flip and slide rows</option><option value="pgg">Flip-slides + half turns</option><option value="pm">Mirror strips</option><option value="cm">Staggered mirrors</option><option value="pmg">Mirror strips + half turns</option><option value="cmm">Mirror boxes + half turns</option><option value="p4g">Mirror pinwheel</option>
-      <option value="p3">Third turns</option><option value="p6">Sixth turns</option><option value="p31m">Third turns + mirrors</option>
+      <option value="pg">Flip and slide rows</option><option value="pgg">Flip-slides + half turns</option><option value="pm">Mirror strips</option><option value="cm">Staggered mirrors</option><option value="pmg">Mirror strips + half turns</option><option value="cmm">Mirror boxes + half turns</option><option value="p4g">Mirror pinwheel</option><option value="pmm">Mirror boxes</option>
+      <option value="p3">Third turns</option><option value="p6">Sixth turns</option><option value="p31m">Third turns + mirrors</option><option value="p3m1">Triangle kaleidoscope</option>
     </select>
     <select id="species" hidden><option value="1">One</option><option value="2">Two</option></select>
     <select id="detail" hidden aria-label="Detail"><option>16</option><option selected>32</option><option>64</option></select>
@@ -363,14 +375,15 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <h3>Starter designs</h3>
     <div id="starters"></div>
     <button id="surprise">Surprise me</button>
-    <h3>Fit my silhouette</h3>
-    <p>Get the closest tile to a shape of your own.</p>
-    <label class="row two">Fit the shape to <select id="fitWhich"><option value="0">Tile A</option><option value="1">Tile B</option></select></label>
-    <div class="row"><button id="lasso" aria-pressed="false">Draw outline</button><button id="upload">Upload image</button><input id="img" type="file" accept="image/*" hidden></div>
-    <p>Images work best as one solid shape on a plain or transparent background.</p>
-    <h3>Breed shapes</h3>
-    <button id="breedBtn">Show 8 mutations</button>
-    <div data-slider="wild|Mutation strength|1|10|1|4"></div>
+    <p class="lockNote">Every edge of this tile is a mirror, so fitting and breeding shapes need Two tiles.</p>
+    <h3 class="shapey">Fit my silhouette</h3>
+    <p class="shapey">Get the closest tile to a shape of your own.</p>
+    <label class="row two shapey">Fit the shape to <select id="fitWhich"><option value="0">Tile A</option><option value="1">Tile B</option></select></label>
+    <div class="row shapey"><button id="lasso" aria-pressed="false">Draw outline</button><button id="upload">Upload image</button><input id="img" type="file" accept="image/*" hidden></div>
+    <p class="shapey">Images work best as one solid shape on a plain or transparent background.</p>
+    <h3 class="shapey">Breed shapes</h3>
+    <button id="breedBtn" class="shapey">Show 8 mutations</button>
+    <div class="shapey" data-slider="wild|Mutation strength|1|10|1|4"></div>
     <h3>Replay</h3>
     <button id="replay">Play my editing history</button>
   </section>
@@ -541,7 +554,10 @@ const GROUPS={
   // round its middle (N/2,N). p4g: a box of mirrors x,y = 0 and 2N with a quarter turn about its middle (N,N);
   // the square's left and bottom edges lie on mirrors, its right and top edges are matched by the quarter turn.
   cmm:N=>withPlan(N,{W:2*N,H:4*N,ops:closure(2*N,4*N,[[-1,0,0,1,0,0],[1,0,0,-1,0,0],[1,0,0,1,N,2*N]])}),
-  p4g:N=>withPlan(N,{W:4*N,H:4*N,ops:closure(4*N,4*N,[[-1,0,0,1,0,0],[1,0,0,-1,0,0],[0,1,-1,0,2*N,0]])})
+  p4g:N=>withPlan(N,{W:4*N,H:4*N,ops:closure(4*N,4*N,[[-1,0,0,1,0,0],[1,0,0,-1,0,0],[0,1,-1,0,2*N,0]])}),
+  // phase 9e. pmm: mirrors on all four sides of the square (x,y = 0 and N), so in One tile its shape is fixed
+  // ("locked"); in Two tiles the line between A and B inside it can move.
+  pmm:N=>({W:2*N,H:2*N,ops:[I,[-1,0,0,1,0,0],[1,0,0,-1,0,0],[-1,0,0,-1,0,0]],locked:true})
 };
 const FREE_ANGLE={p1:true,p2:true};
 
@@ -572,6 +588,7 @@ const SQUARE={
     cm:['Staggered mirrors','Copies are mirrored side to side, and every other strip is slid half a step, so the top matches the bottom flipped over. The edges along the mirrors stay straight'],
     pmg:['Mirror strips + half turns','Copies are mirrored side to side and turned upside down between the mirrors. The edges along the mirrors stay straight'],
     cmm:['Mirror boxes + half turns','Copies are mirrored side to side and up and down, and turned upside down between the mirrors. Three edges lie on mirrors and stay straight; the fourth matches itself turned round'],
+    pmm:['Mirror boxes','Copies are mirrored across every edge, like a box of mirrors. The tile stays a square: paint it, or split it into two tiles'],
     p4g:['Mirror pinwheel','Four copies turn round the middle of a box of mirrors. Two edges lie on mirrors and stay straight; the other two match each other by a quarter turn']},
   cellArea:1,             // area of one cell in lattice units
   // the base cells of a tile, in storage order (S.s[k], S.h[k] belong to cell k): one cell from each
@@ -652,7 +669,8 @@ let GRID=SQUARE;
 // MX mirrors in the line along (1,0), which runs along triangle edges. With a repeat length divisible
 // by 6, every turning point is a vertex and every mirror runs along edges, so no triangle is turned or
 // mirrored onto itself. p6m needs mirrors through the middles of triangles, which would cut cells in half,
-// so this grid cannot offer it. p3m1 would need a repeat turned 30 degrees, which a W x H repeat cannot express.
+// so this grid cannot offer it. p3m1's smallest repeat is turned 30 degrees, but a repeat three times as long
+// (3t x 3t, t the side of its mirror triangle) is a plain W x H repeat: 18 maps (6 turns and mirrors x 3 slides).
 const R3=[-1,1,-1,0,0,0],R3b=[0,-1,1,-1,0,0],R6=[0,1,-1,1,0,0],MX=[1,0,1,-1,0,0];
 const R6s=[I];for(let i=1;i<6;i++)R6s.push(comp(R6,R6s[i-1]));
 const TRI_STEPS=[[[1,0],[-1,0],[1,-1]],[[-1,0],[1,0],[-1,1]]];
@@ -663,7 +681,13 @@ const TRIANGLE={
   groups:{
     p3:T=>({W:T,H:T,ops:[I,R3,R3b]}),
     p6:T=>({W:T*4/3,H:T*4/3,ops:R6s}),
-    p31m:T=>({W:T*4/3,H:T*4/3,ops:[I,R3,R3b,MX,comp(MX,R3),comp(MX,R3b)]})
+    p31m:T=>({W:T*4/3,H:T*4/3,ops:[I,R3,R3b,MX,comp(MX,R3),comp(MX,R3b)]}),
+    // phase 9e. p3m1: the triangle (0,0),(t,0),(0,t) between three mirrors, t = 5/6 of the detail size so the tile
+    // has about as many cells as p3's. Locked in One tile. Colours: mirrored copies (pointing down) share the fourth
+    // colour; the upright ones get three colours so that no two meeting at a corner match.
+    p3m1:T=>{const t=T*5/6,W=3*t,Gr={W,H:W,ops:closure(W,W,[MX,[-1,1,0,1,0,0],[1,0,0,1,t,t],[1,0,0,1,-t,2*t]]),locked:true};
+      Gr.paint4=Gr.ops.map(o=>{if(o[0]*o[3]-o[1]*o[2]<0)return 3;const p=ap(o,t/3,t/3);return mod(Math.floor(p[0]/t)+2*Math.floor(p[1]/t),3);});
+      return Gr;}
   },
   freeAngle:{},
   angle:60,
@@ -671,7 +695,8 @@ const TRIANGLE={
   cells:'triangles',
   names:{p3:['Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles'],
     p6:['Sixth turns','Copies turn a sixth of the way round, six around each turning point. Uses a grid of triangles'],
-    p31m:['Third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. Uses a grid of triangles']},
+    p31m:['Third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. Uses a grid of triangles'],
+    p3m1:['Triangle kaleidoscope','Copies are mirrored across every edge of a triangle, like a kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. Uses a grid of triangles']},
   cellArea:0.5,
   // One triangle from each matching set: those nearest a point near the middle of the screen, so the
   // starting tile is a compact six-sided patch. Worked out once per size and group.
@@ -702,11 +727,13 @@ const TRIANGLE={
   //   p3:   a regular hexagon of side W/3 centred at (W/3,0); turning points at its corners.
   //   p6:   (0,0),(r,0),(r,r),(0,2r) with r=W/3: sixth-turn point at the origin, third-turn point at (r,r).
   //   p31m: (0,0),(2r,0),(r,r),(0,r): a third of the triangle between three mirrors, turned about its middle.
+  //   p3m1: (0,0),(r,0),(0,r): the mirror triangle itself (r = t).
   start(Gr){
     const r=Gr.W/3;
     if(Gr.sym==='p3')return {box:[0,2*r,-r,r],inside:(u,v)=>Math.max(Math.abs(u-r),Math.abs(v),Math.abs(u-r+v))<r};
     if(Gr.sym==='p6')return {box:[0,r,0,2*r],inside:(u,v)=>u<r&&u+v<2*r};
     if(Gr.sym==='p31m')return {box:[0,2*r,0,r],inside:(u,v)=>v<r&&u+v<2*r};
+    if(Gr.sym==='p3m1')return {box:[0,r,0,r],inside:(u,v)=>u+v<r};
     return null;
   },
   centre(x,y){const t=x&1,f=t?2/3:1/3;return [(x-t)/2+f,y+f];},
@@ -846,6 +873,10 @@ function components(s){
   }
   return out.sort((a,b)=>b.length-a.length);
 }
+// Kinds of repeat whose every edge is a mirror (pmm, p3m1): with one tile its shape cannot change ("locked").
+const isLocked=()=>!!(G&&G.locked)&&S.count===1;
+const LOCK_SAY="Every edge of this tile is a mirror, so its shape can't change. Paint it, or switch to Two tiles to split it into two shapes you can sculpt.";
+const lockedSay=()=>{if(!isLocked())return false;say(LOCK_SAY);return true;};
 // Minimum tile size. With more than one tile, an edit could squeeze a tile down to nothing. Every tile always
 // keeps at least one cell; with the switch "Keep every tile at least brush-sized" (#minSize) it keeps at least the
 // area of a small brush (size MIN_BRUSH). Counts cells per tile from S.s, so it works for any number of tiles.
@@ -1066,7 +1097,7 @@ function draw(){
   // the small M on mirror edges (kept while sculpting; not while painting or panning)
   if(guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
   // Curves: the points, handles and partner sides
-  if(tool==='curve'&&guides&&!$('morph').checked)curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
+  if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
   if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
     const r=tool==='paint'?Math.max(3,val('pen')*M.s/2):tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
     ctx.beginPath();ctx.arc(hover[0],hover[1],r,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
@@ -2384,6 +2415,7 @@ function resizeFamily(){
 
 // mask: canvas of black-on-transparent silhouette
 function fitMask(mask){
+  if(lockedSay())return;
   const mw=mask.width,mh=mask.height,data=mask.getContext('2d').getImageData(0,0,mw,mh).data;
   const inside=new Uint8Array(mw*mh);let area=0,sx=0,sy=0;
   for(let i=0;i<mw*mh;i++)if(data[4*i+3]>128){inside[i]=1;area++;sx+=i%mw;sy+=i/mw|0;}
@@ -2850,6 +2882,7 @@ cv.onpointerdown=e=>{
   if(lassoOn){lasso=[pos(e)];redraw();return;}
   if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (Pattern, under More settings) to edit.');return;}
   say('');
+  if(SCULPT[tool]&&lockedSay())return;
   if(tool==='curve'){curveDown(pos(e));return;}
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   let brush=ownerAt(g[0],g[1]);
@@ -2944,13 +2977,13 @@ $('detail').onchange=()=>{const before=copy(S);{
   load(next);tidy();
 }remember(before);refresh();};
 $('angle').addEventListener('change',autosave);
-$('round').onclick=()=>ask('Replace your tile with the roundest one?',roundest);
-$('soften').onclick=()=>{stopReplay();soften();};
+$('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',roundest);
+$('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
 $('upload').onclick=()=>$('img').click();
 $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitMask(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
-$('breedBtn').onclick=()=>{stopReplay();breed();};
+$('breedBtn').onclick=()=>{stopReplay();if(!lockedSay())breed();};
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
 $('replay').onclick=replay;
 $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
@@ -2987,7 +3020,8 @@ const pickOne=a=>a[Math.random()*a.length|0];
 $('surprise').onclick=()=>{
   stopReplay();
   const before=copy(S);{
-    const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups)));
+    // a fixed-shape kind (every edge a mirror) is only picked with two tiles, where it can be sculpted
+    const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups).filter(s=>before.count>1||!g.groups[s](g.sizes[0]).locked)));
     $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,before.count);
     if(!isFree(sym))setSlider('angle',GRID.angle);else setSlider('angle',pickOne([60,75,90]));syncAngle();
     for(let i=0;i<4;i++){const was=copy(S);if(!mutate(5))load(was);}
@@ -4096,6 +4130,8 @@ document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
 function syncControls(){
   if(!S)return;
   gallerySync();
+  document.body.toggleAttribute('data-locked',isLocked());
+  if(document.querySelector('#kalGroup [data-sym="'+S.sym+'"]'))$('kalGroup').open=true;
   for(const b of document.querySelectorAll('[data-sym]'))pressed(b,b.dataset.sym===S.sym);
   const i=GRID.sizes.indexOf(S.N);
   for(const b of document.querySelectorAll('[data-detail]')){

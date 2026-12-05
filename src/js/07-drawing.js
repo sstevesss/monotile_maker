@@ -81,7 +81,7 @@ function draw(){
   // the small M on mirror edges (kept while sculpting; not while painting or panning)
   if(guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
   // Curves: the points, handles and partner sides
-  if(tool==='curve'&&guides&&!$('morph').checked)curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
+  if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
   if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
     const r=tool==='paint'?Math.max(3,val('pen')*M.s/2):tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
     ctx.beginPath();ctx.arc(hover[0],hover[1],r,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);

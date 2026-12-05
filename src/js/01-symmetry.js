@@ -35,7 +35,10 @@ const GROUPS={
   // round its middle (N/2,N). p4g: a box of mirrors x,y = 0 and 2N with a quarter turn about its middle (N,N);
   // the square's left and bottom edges lie on mirrors, its right and top edges are matched by the quarter turn.
   cmm:N=>withPlan(N,{W:2*N,H:4*N,ops:closure(2*N,4*N,[[-1,0,0,1,0,0],[1,0,0,-1,0,0],[1,0,0,1,N,2*N]])}),
-  p4g:N=>withPlan(N,{W:4*N,H:4*N,ops:closure(4*N,4*N,[[-1,0,0,1,0,0],[1,0,0,-1,0,0],[0,1,-1,0,2*N,0]])})
+  p4g:N=>withPlan(N,{W:4*N,H:4*N,ops:closure(4*N,4*N,[[-1,0,0,1,0,0],[1,0,0,-1,0,0],[0,1,-1,0,2*N,0]])}),
+  // phase 9e. pmm: mirrors on all four sides of the square (x,y = 0 and N), so in One tile its shape is fixed
+  // ("locked"); in Two tiles the line between A and B inside it can move.
+  pmm:N=>({W:2*N,H:2*N,ops:[I,[-1,0,0,1,0,0],[1,0,0,-1,0,0],[-1,0,0,-1,0,0]],locked:true})
 };
 const FREE_ANGLE={p1:true,p2:true};
 

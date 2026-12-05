@@ -8,7 +8,8 @@
 // MX mirrors in the line along (1,0), which runs along triangle edges. With a repeat length divisible
 // by 6, every turning point is a vertex and every mirror runs along edges, so no triangle is turned or
 // mirrored onto itself. p6m needs mirrors through the middles of triangles, which would cut cells in half,
-// so this grid cannot offer it. p3m1 would need a repeat turned 30 degrees, which a W x H repeat cannot express.
+// so this grid cannot offer it. p3m1's smallest repeat is turned 30 degrees, but a repeat three times as long
+// (3t x 3t, t the side of its mirror triangle) is a plain W x H repeat: 18 maps (6 turns and mirrors x 3 slides).
 const R3=[-1,1,-1,0,0,0],R3b=[0,-1,1,-1,0,0],R6=[0,1,-1,1,0,0],MX=[1,0,1,-1,0,0];
 const R6s=[I];for(let i=1;i<6;i++)R6s.push(comp(R6,R6s[i-1]));
 const TRI_STEPS=[[[1,0],[-1,0],[1,-1]],[[-1,0],[1,0],[-1,1]]];
@@ -19,7 +20,13 @@ const TRIANGLE={
   groups:{
     p3:T=>({W:T,H:T,ops:[I,R3,R3b]}),
     p6:T=>({W:T*4/3,H:T*4/3,ops:R6s}),
-    p31m:T=>({W:T*4/3,H:T*4/3,ops:[I,R3,R3b,MX,comp(MX,R3),comp(MX,R3b)]})
+    p31m:T=>({W:T*4/3,H:T*4/3,ops:[I,R3,R3b,MX,comp(MX,R3),comp(MX,R3b)]}),
+    // phase 9e. p3m1: the triangle (0,0),(t,0),(0,t) between three mirrors, t = 5/6 of the detail size so the tile
+    // has about as many cells as p3's. Locked in One tile. Colours: mirrored copies (pointing down) share the fourth
+    // colour; the upright ones get three colours so that no two meeting at a corner match.
+    p3m1:T=>{const t=T*5/6,W=3*t,Gr={W,H:W,ops:closure(W,W,[MX,[-1,1,0,1,0,0],[1,0,0,1,t,t],[1,0,0,1,-t,2*t]]),locked:true};
+      Gr.paint4=Gr.ops.map(o=>{if(o[0]*o[3]-o[1]*o[2]<0)return 3;const p=ap(o,t/3,t/3);return mod(Math.floor(p[0]/t)+2*Math.floor(p[1]/t),3);});
+      return Gr;}
   },
   freeAngle:{},
   angle:60,
@@ -27,7 +34,8 @@ const TRIANGLE={
   cells:'triangles',
   names:{p3:['Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles'],
     p6:['Sixth turns','Copies turn a sixth of the way round, six around each turning point. Uses a grid of triangles'],
-    p31m:['Third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. Uses a grid of triangles']},
+    p31m:['Third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. Uses a grid of triangles'],
+    p3m1:['Triangle kaleidoscope','Copies are mirrored across every edge of a triangle, like a kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. Uses a grid of triangles']},
   cellArea:0.5,
   // One triangle from each matching set: those nearest a point near the middle of the screen, so the
   // starting tile is a compact six-sided patch. Worked out once per size and group.
@@ -58,11 +66,13 @@ const TRIANGLE={
   //   p3:   a regular hexagon of side W/3 centred at (W/3,0); turning points at its corners.
   //   p6:   (0,0),(r,0),(r,r),(0,2r) with r=W/3: sixth-turn point at the origin, third-turn point at (r,r).
   //   p31m: (0,0),(2r,0),(r,r),(0,r): a third of the triangle between three mirrors, turned about its middle.
+  //   p3m1: (0,0),(r,0),(0,r): the mirror triangle itself (r = t).
   start(Gr){
     const r=Gr.W/3;
     if(Gr.sym==='p3')return {box:[0,2*r,-r,r],inside:(u,v)=>Math.max(Math.abs(u-r),Math.abs(v),Math.abs(u-r+v))<r};
     if(Gr.sym==='p6')return {box:[0,r,0,2*r],inside:(u,v)=>u<r&&u+v<2*r};
     if(Gr.sym==='p31m')return {box:[0,2*r,0,r],inside:(u,v)=>v<r&&u+v<2*r};
+    if(Gr.sym==='p3m1')return {box:[0,r,0,r],inside:(u,v)=>u+v<r};
     return null;
   },
   centre(x,y){const t=x&1,f=t?2/3:1/3;return [(x-t)/2+f,y+f];},

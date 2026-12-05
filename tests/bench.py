@@ -8,7 +8,7 @@ HOOK = ("get S(){return S},set cache(v){cache=v},push,pushPaint,tidy,copy,fresh,
 MAIN = """()=>{
 const R={},T=__t,$=id=>document.getElementById(id),
  time=(name,fn,n=5)=>{const t=performance.now();for(let i=0;i<n;i++)fn(i);R[name]=+((performance.now()-t)/n).toFixed(1);};
-for(const [N,sym] of [[32,'p1'],[32,'pgg'],[64,'p1'],[64,'pgg'],[64,'pm'],[64,'cm'],[64,'pmg'],[64,'cmm'],[64,'p4g'],[36,'p3'],[72,'p3'],[72,'p6'],[72,'p31m']]){
+for(const [N,sym] of [[32,'p1'],[32,'pgg'],[64,'p1'],[64,'pgg'],[64,'pm'],[64,'cm'],[64,'pmg'],[64,'cmm'],[64,'p4g'],[64,'pmm'],[36,'p3'],[72,'p3'],[72,'p6'],[72,'p31m'],[72,'p3m1']]){
   const tag=N+' '+sym+' ';
   $('detail').value=N;$('sym').value=sym;T.fresh(N,sym,1);T.refresh();T.draw();
   const M=T.screen(),R0=T.pushRadius(M),start=T.copy(T.S),from=[N*0.9,N*0.4];

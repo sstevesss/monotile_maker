@@ -181,8 +181,8 @@ element marked `data-peek` on the page shown, else halfway; `#pullUp` ("Pull up 
 - A tile is made of base cells (square pixels or triangles). Base cell k stores its species
   `S.s[k]` and an integer affine copy `S.h[k]`, so gaps and overlaps are impossible by construction. Keep that.
   `setup()` fills `G.cells`, `G.centres`, `G.K` (cell count) and the `lookup` table for the chosen group.
-- `GROUPS` holds the symmetry groups p1, p2, p4, pg, pgg, pm, cm, pmg, cmm, p4g (the last two made by `closure` from
-  generators, with a colour plan `paint4` from `withPlan`, used by `colour()`), acting on lattice coordinates; a shear angle
+- `GROUPS` holds the symmetry groups p1, p2, p4, pg, pgg, pm, cm, pmg, cmm, p4g, pmm (cmm and p4g made by `closure`
+  from generators, with a colour plan `paint4` from `withPlan`, used by `colour()`), acting on lattice coordinates; a shear angle
   makes rhombuses.
 
 **The grids** (`src/js/02-grid-square.js`, `02-grid-triangle.js`; `GRIDS` lists them, `GRID` is the current one)
@@ -201,7 +201,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
   copy nearest the middle of the view. Never change `base()` order: saved files store one entry per base
   cell in that order (a check guards it); change `start` instead. `p6m` needs mirrors through triangle middles, which
   would cut cells (it needs a finer grid, each triangle split in six); `p3m1` needs a repeat turned 30
-  degrees, which the W x H repeat cannot express. Base cells are the
+  degrees as a smallest repeat, but works as a 3t x 3t repeat (added in 9e). Base cells are the
   triangles nearest a point (one per matching set), cached per size.
 - Mirrors put cells beside their own mirror image. `mirrorOf` stops tidy and the brush handing a cell to
   its own mirror image (it bounced back and forth, so tidy failed and tiles broke). Rotations around a
@@ -309,6 +309,10 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   faster push field (box test before the distance; same results): painted push p95 now 13-15 ms, p4g 19.
   Minimum tile size (`#minSize`, 03: `tileSizes`/`tooSmall`/`minCells`/`minOn`, any tile count): Grow/Carve steps (`paint`),
   push moves and release (17) and smoothing (11) respect it; `minHit` makes the pointer code say why once per stroke.
+  9e done (awaiting owner's try): pmm (squares) and p3m1 (triangles, 3t x 3t repeat, t=5N/6, 18 maps, start = the mirror
+  triangle) in a folded `#kalGroup` card group. `locked:true` groups: `isLocked()`/`lockedSay()` (03) guard sculpting,
+  curves, smoothing, roundest, breed and fit with one tile; `body[data-locked]` shows `.lockNote` and hides `.shapey`.
+  `pattern(page)` in check.py opens the folded group.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

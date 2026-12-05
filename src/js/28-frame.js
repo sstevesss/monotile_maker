@@ -14,6 +14,8 @@ document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
 function syncControls(){
   if(!S)return;
   gallerySync();
+  document.body.toggleAttribute('data-locked',isLocked());
+  if(document.querySelector('#kalGroup [data-sym="'+S.sym+'"]'))$('kalGroup').open=true;
   for(const b of document.querySelectorAll('[data-sym]'))pressed(b,b.dataset.sym===S.sym);
   const i=GRID.sizes.indexOf(S.N);
   for(const b of document.querySelectorAll('[data-detail]')){

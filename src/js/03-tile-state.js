@@ -69,6 +69,10 @@ function components(s){
   }
   return out.sort((a,b)=>b.length-a.length);
 }
+// Kinds of repeat whose every edge is a mirror (pmm, p3m1): with one tile its shape cannot change ("locked").
+const isLocked=()=>!!(G&&G.locked)&&S.count===1;
+const LOCK_SAY="Every edge of this tile is a mirror, so its shape can't change. Paint it, or switch to Two tiles to split it into two shapes you can sculpt.";
+const lockedSay=()=>{if(!isLocked())return false;say(LOCK_SAY);return true;};
 // Minimum tile size. With more than one tile, an edit could squeeze a tile down to nothing. Every tile always
 // keeps at least one cell; with the switch "Keep every tile at least brush-sized" (#minSize) it keeps at least the
 // area of a small brush (size MIN_BRUSH). Counts cells per tile from S.s, so it works for any number of tiles.

@@ -185,12 +185,12 @@ PAINT_FILLS = """(sym)=>{let worst=0,seed=11;const rnd=()=>(seed=(seed*16807)%21
 # the middle of the view (its middle within N/3 of (N/2,N/2), measured along the screen). Returns a list of problems.
 TRI_START = """()=>{const bad=[];let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  for(const sym of Object.keys(TRIANGLE.groups))for(const N of TRIANGLE.sizes)for(const count of [1,2]){
-  fresh(N,sym,count);const want=sym==='p3'&&count===1?6:4;
+  fresh(N,sym,count);const want=sym==='p3'&&count===1?[6]:sym==='p3m1'?(count===1?[3]:[3,4]):[4];
   const px=[...Array(count).keys()].flatMap(s=>tilePixels(s).map(c=>GRID.centre(...c))),m=px.reduce((a,p)=>[a[0]+p[0]/px.length,a[1]+p[1]/px.length],[0,0]);
   if(dist(basis(0),m[0]-N/2,m[1]-N/2)>N/3)bad.push(sym+' '+N+' x'+count+': starts off-centre at '+m.map(Math.round));
   for(let s=0;s<count;s++)for(const l of outline(s,0)){const p=l.pts;let c=0;
    for(let i=0;i<p.length;i++){const a=p[(i+p.length-1)%p.length],b=p[i],d=p[(i+1)%p.length];if(Math.abs((b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]))>1e-9)c++;}
-   if(c!==want)bad.push(sym+' '+N+' x'+count+': '+c+' corners, expected '+want);}
+   if(!want.includes(c))bad.push(sym+' '+N+' x'+count+': '+c+' corners, expected '+want);}
   if(!whole())bad.push(sym+' '+N+' x'+count+': a tile is empty or in pieces');
   for(let i=0;i<300;i++){const x=(rnd()*200|0)-100,y=(rnd()*200|0)-100,op=G.ops[rnd()*G.ops.length|0],
    e=comp([1,0,0,1,G.W*((rnd()*5|0)-2),G.H*((rnd()*5|0)-2)],op),q=ap(e,...GRID.centre(x,y)),a=owner(x,y),c=owner(...GRID.cellAt(q[0],q[1]));
@@ -198,7 +198,7 @@ TRI_START = """()=>{const bad=[];let seed=5;const rnd=()=>(seed=(seed*16807)%214
  return bad;}"""
 
 # Saved triangle files store one entry per base cell, in base() order: that order must never change.
-TRI_BASE = """()=>{let h=0;for(const sym of Object.keys(TRIANGLE.groups))for(const N of TRIANGLE.sizes){const g=TRIANGLE.groups[sym](N);g.sym=sym;
+TRI_BASE = """()=>{let h=0;for(const sym of ['p3','p6','p31m'])for(const N of TRIANGLE.sizes){const g=TRIANGLE.groups[sym](N);g.sym=sym;
  for(const [x,y] of TRIANGLE.base(N,g))h=(h*31+x*7+y*131)|0;}return h;}"""
 
 # What an opened design looks like to the user, as plain data: compared between the page that recorded
@@ -241,9 +241,10 @@ def sculpt(page, t="push"):
 
 
 def pattern(page):
-    """show the Pattern page (how copies repeat, detail, colours)"""
+    """show the Pattern page (how copies repeat, detail, colours), with the folded Kaleidoscopes group open"""
     if page.evaluate("shown") != "Pattern":
         page.click("#patternBtn")
+    page.evaluate("$('kalGroup').open=true")
 
 
 def downloads(page, items, label):
@@ -270,7 +271,7 @@ def downloads(page, items, label):
 record = "--record" in sys.argv
 record_more = "--record-more" in sys.argv
 record_saves = "--record-saves" in sys.argv  # only ever with the page from before a save-format change
-MIRROR_SYMS = {"pm", "cm", "pmg", "cmm", "p4g", "p31m"}  # kinds of repeat with real mirrors (glides do not count)
+MIRROR_SYMS = {"pm", "cm", "pmg", "cmm", "p4g", "pmm", "p31m", "p3m1"}  # kinds of repeat with real mirrors (glides do not count)
 record_paint = "--record-paint" in sys.argv  # only after a deliberate change to the painting tools
 # tile counts tested on the triangle grid
 TRI_COUNTS = (1, 2)
@@ -299,6 +300,7 @@ with page_with_hooks(HOOK) as (page, errors):
     # ----- smoothing, brush, fit, outlines, colours, resizing and painted art give the same results
     page.evaluate("localStorage.clear()")
     page.reload()
+    kal_folded = page.evaluate("$('kalGroup').open") is False  # the Kaleidoscopes group starts folded shut
     square_cases = [{"sym": ["p1", "p2", "p4", "pg", "pgg"][k % 5], "N": [16, 32][k % 2], "count": 1 + (k >> 1) % 2, "k": k}
                     for k in range(20)]
     results = page.evaluate(MORE, {"cases": square_cases, "families": True})
@@ -361,6 +363,13 @@ with page_with_hooks(HOOK) as (page, errors):
         for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]){const b=ownerAt(x+dx+0.5,y+dy+0.5);if(is(a,b))continue;pairs++;if(colour(b.s,b.t)===ca)bad++;}}
       return {ops:G.ops.length,colours:seen.size,pairs,bad};}"""
     plans = {sym: page.evaluate(COLOUR_PLAN, sym) for sym in page.evaluate("Object.keys(SQUARE.groups)")}
+    # triangle kaleidoscope: copies that share an edge never share a colour, and four colours are used
+    tri_plan = page.evaluate("""()=>{fresh(18,'p3m1',1);setup(S.N,S.sym);const seen=new Set();let bad=0,pairs=0;
+      for(let x=-2*G.W;x<4*G.W;x++)for(let y=-G.H;y<2*G.H;y++){const a=owner(x,y),ca=colour(a.s,a.t);seen.add(ca);
+        for(const [dx,dy] of GRID.steps(x,y)){const b=owner(x+dx,y+dy);if(is(a,b))continue;pairs++;if(colour(b.s,b.t)===ca)bad++;}}
+      return {colours:seen.size,pairs,bad};}""")
+    check("Triangle kaleidoscope: copies that share an edge get different colours (four colours in all)",
+          tri_plan["bad"] == 0 and tri_plan["colours"] == 4 and tri_plan["pairs"] > 0, tri_plan)
     check("copies that touch, even at a corner, get different colours in the kinds of repeat with more than four copies",
           all(r["bad"] == 0 and r["colours"] == 4 for r in plans.values() if r["ops"] > 4) and sum(r["ops"] > 4 for r in plans.values()) >= 2, plans)
 
@@ -582,7 +591,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.mouse.move(x + random.randint(-70, 70) * 0.8, y + random.randint(-70, 70), steps=6)
         page.mouse.up()
 
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "p3", "p6", "p31m"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1"]:
         for mode in ["1", "2"]:
             sculpt(page)
             page.click(f'[data-mode="{mode}"]')
@@ -997,10 +1006,10 @@ with page_with_hooks(HOOK) as (page, errors):
       for(const side of tileSides())for(const i of side.idx){const q=ap(inv(side.nb.t),...side.loop.raw[i]);
         if(!verts[side.nb.s].has(Math.round(q[0])+','+Math.round(q[1]))||Math.abs(q[0]-Math.round(q[0]))+Math.abs(q[1]-Math.round(q[1]))>1e-9)out.bad++;}
       const m=symmetryMarks(0);out.turns=[...new Set(m.turns.map(x=>x.k))].sort();out.mirrors=m.mirrors.length;return out;}"""
-    want_turns = {"p1": [], "p2": [2], "p4": [2, 4], "pg": [], "pgg": [2], "pm": [], "cm": [], "pmg": [2], "cmm": [2], "p4g": [2, 4], "p3": [3], "p6": [2, 3, 6], "p31m": [3]}
+    want_turns = {"p1": [], "p2": [2], "p4": [2, 4], "pg": [], "pgg": [2], "pm": [], "cm": [], "pmg": [2], "cmm": [2], "p4g": [2, 4], "pmm": [2], "p3": [3], "p6": [2, 3, 6], "p31m": [3], "p3m1": [3]}
     page.evaluate("localStorage.setItem('monotile-hello','seen')")
     results, rstate = {}, random.getstate()
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "p3", "p6", "p31m"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1"]:
         for mode in ["1", "2"]:
             page.click(f'[data-mode="{mode}"]')
             pattern(page)
@@ -1043,7 +1052,7 @@ with page_with_hooks(HOOK) as (page, errors):
           const q=ap(comp([1,0,0,1,i*G.W,j*G.H],op),...m);if(Math.hypot(q[0]-m[0],q[1]-m[1])<1e-6)return true;}return false;});
         if(!near(s,m)||!onMirror)out.bad++;}));return out;}"""
     results, rstate = {}, random.getstate()
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "p3", "p6", "p31m"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1"]:
         for mode in ["1", "2"]:
             page.click(f'[data-mode="{mode}"]')
             pattern(page)
@@ -1122,13 +1131,83 @@ with page_with_hooks(HOOK) as (page, errors):
           len(shown_m) == 2 and max(shown_m) < 40 and held[0] and len(held_m) >= 1 and max(held_m) < 40 and min(hidden_g + hidden_paint + hidden_off) > 60 and stored == "off"
           and one_view and len(one_view) == 2 and max(one_view) < 40 and calls == 0 and (small >= 60 or zoomed_out == 0),
           [shown_m, held, held_m, hidden_g, hidden_paint, hidden_off, stored, one_view, calls, small, zoomed_out])
-    cards = page.evaluate("""[...document.querySelectorAll('#symCards h3.grp')].map(h=>[h.firstChild.textContent,
-      [...h.nextElementSibling.querySelectorAll('[data-sym]')].map(b=>b.dataset.sym+':'+b.textContent.trim())])""")
-    check("the picture cards come in two groups (no mirrors, with mirrors), pg/pgg have their new names and pm, cm, pmg are there",
+    cards = page.evaluate("""[...document.querySelectorAll('#symCards h3.grp')].map(h=>[h.childNodes[0].textContent,
+      [...(h.closest('details')?h.closest('details').querySelector('.cards'):h.nextElementSibling).querySelectorAll('[data-sym]')].map(b=>b.dataset.sym+':'+b.textContent.trim())])""")
+    folded = not kal_folded
+    check("the picture cards come in three groups (no mirrors, with mirrors, kaleidoscopes folded shut), with their plain names",
           cards == [["Slide and turn", ["p1:Slide", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns"]],
                     ["With mirrors", ["pg:Flip and slide rows", "pgg:Flip-slides + half turns", "pm:Mirror strips", "cm:Staggered mirrors",
                                       "pmg:Mirror strips + half turns", "cmm:Mirror boxes + half turns",
-                                      "p4g:Mirror pinwheel", "p31m:Third turns + mirrors"]]], cards)
+                                      "p4g:Mirror pinwheel", "p31m:Third turns + mirrors"]],
+                    ["Kaleidoscopes", ["pmm:Mirror boxes", "p3m1:Triangle kaleidoscope"]]] and folded is False, [cards, folded])
+
+    # ----- phase 9e: fixed shapes. With one tile, every edge of Mirror boxes and Triangle kaleidoscope is a mirror:
+    # sculpting, smoothing, roundest, mutations and fitting change nothing and say why; painting works; two tiles sculpt
+    STATE9 = "()=>JSON.stringify([S.s,S.h])"
+    fixed = {}
+    for sym in ("pmm", "p3m1"):
+        page.click('[data-mode="1"]')
+        if page.is_visible("#ask"):
+            page.click("#askNo")
+        pattern(page)
+        page.evaluate("$('kalGroup').open=true")
+        page.click(f'[data-sym="{sym}"]')
+        if page.is_visible("#ask"):
+            page.click("#askYes")
+        opened = page.evaluate("$('kalGroup').open=false;syncControls();$('kalGroup').open")
+        page.evaluate("setView(false);panX=panY=0;setSlider('zoom',40);setSlider('brush',6);draw()")
+        before = page.evaluate(STATE9)
+        r = {"opened": opened}
+        for name, key in [("push", "1"), ("grow", "2"), ("carve", "3"), ("curve", "4")]:
+            page.keyboard.press(key)
+            page.mouse.move(300, 420)
+            page.mouse.down()
+            page.mouse.move(360, 440, steps=8)
+            page.mouse.up()
+            r[name] = page.evaluate(STATE9) == before and "can't change" in page.inner_text("#status")
+        page.keyboard.press("1")
+        r["note"] = page.is_visible(".page[data-page=Shape] .lockNote") and not page.is_visible("#brush") and not page.is_visible("#soften")
+        for b in ("soften", "round", "breedBtn"):
+            page.evaluate(f"$('{b}').click()")
+            r[b] = page.evaluate(STATE9) == before and page.evaluate("$('breed').hidden")
+        page.evaluate("fitMask&&fitMask(new Uint8Array(4))")
+        r["fit"] = page.evaluate(STATE9) == before
+        page.keyboard.press("p")
+        page.mouse.move(300, 420)
+        page.mouse.down()
+        page.mouse.move(360, 440, steps=8)
+        page.mouse.up()
+        r["paint"] = page.evaluate("S.paint.some(a=>a&&a.some(v=>v))")
+        page.keyboard.press("Control+z")
+        page.click('[data-mode="2"]')
+        if page.is_visible("#ask"):
+            page.click("#askNo")
+        pattern(page)
+        page.evaluate("$('kalGroup').open=true")
+        page.click(f'[data-sym="{sym}"]')
+        if page.is_visible("#ask"):
+            page.click("#askYes")
+        page.evaluate("setView(false);panX=panY=0;setSlider('zoom',40);draw()")
+        page.keyboard.press("1")
+        b2 = page.evaluate(STATE9)
+        a = page.evaluate("""()=>{const r=cv.getBoundingClientRect(),M=screen();let best=null;
+          // a spot on the line between A and B in the copy nearest the middle of the view
+          for(let x=100;x<=520;x+=3)for(let y=200;y<=650;y+=3){const g=toGrid(x,y),o=ownerAt(g[0],g[1]),h=toGrid(x+3,y),q=ownerAt(h[0],h[1]);
+            if(o.s===0&&q.s===1){const d=(x-310)**2+(y-425)**2;if(!best||d<best[2])best=[x,y,d];}}
+          return best?[r.left+best[0],r.top+best[1]]:null;}""")
+        if a:
+            page.mouse.move(*a)
+            page.mouse.down()
+            page.mouse.move(a[0] + 30, a[1] + 10, steps=8)
+            page.mouse.up()
+        r["two"] = bool(a) and page.evaluate(STATE9) != b2 and not page.is_visible(".page[data-page=Shape] .lockNote")
+        page.keyboard.press("Control+z")
+        fixed[sym] = r if not all(r.values()) else "ok"
+    page.click('[data-mode="1"]')
+    if page.is_visible("#ask"):
+        page.click("#askNo")
+    check("Mirror boxes and Triangle kaleidoscope: with one tile, Push, Grow, Carve, Curves, smoothing, roundest, mutations and fitting change nothing and say why, the Sculpt page explains; painting works; with two tiles the line between A and B can be sculpted",
+          all(v == "ok" for v in fixed.values()), fixed)
 
     # ----- One tile view is a true one tile view: the hidden copies around the tile do not react
     pattern(page)
@@ -1514,8 +1593,8 @@ with page_with_hooks(HOOK) as (page, errors):
 
     # ----- phase 8: curves. Each group, one and two tiles: trace, random point moves (partners follow), cells handed
     # over; the copies' curved outlines leave no gaps or overlaps, cells stay gap-free, and the curve survives a file
-    for sym, n in [("p1", 32), ("p2", 32), ("p4", 32), ("pg", 32), ("pgg", 32), ("pm", 32), ("cm", 32), ("pmg", 32), ("cmm", 32), ("p4g", 32), ("p3", 36), ("p6", 36), ("p31m", 36)]:
-        for count in (1, 2):
+    for sym, n in [("p1", 32), ("p2", 32), ("p4", 32), ("pg", 32), ("pgg", 32), ("pm", 32), ("cm", 32), ("pmg", 32), ("cmm", 32), ("p4g", 32), ("pmm", 32), ("p3", 36), ("p6", 36), ("p31m", 36), ("p3m1", 36)]:
+        for count in ((2,) if sym in ("pmm", "p3m1") else (1, 2)):  # fixed shapes: curves only with two tiles
             r = page.evaluate(CURVES, {"sym": sym, "N": n, "count": count, "seed0": 11 + count})
             check(f"curves {sym}, {count} tile(s): traced, points move with their partners, no gaps or overlaps, cells agree, kept in a file",
                   isinstance(r, dict) and r.get("applied", 0) > 0 and r.get("cover") == 0 and r.get("cells") == [0, True]
