@@ -376,5 +376,8 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - Points are added and removed freely: click (tap) the curve to add a point, and its partner edge gets one too;
   Remove, Delete or double-click takes one away; corners stay. Start from a few traced points; "Tidy up" goes back to
   the fewest that keep the shape. No Points slider and no separate add mode. A cap of 24 points per edge keeps edges
-  manageable (the work when letting go depends on the number of cells, not points).
-
+  manageable (the work when letting go depends on the number of cells, not points).- A "Lock points (no adding or removing)" tick box, off to start with: clicks on the curve add nothing and Remove is
+  greyed out, while dragging, Smooth/Sharp and Straighten still work. Even unlocked, a press near a point grabs it and a
+  press-and-drag on the curve adds nothing (only a clean click adds).
+- Arrow keys nudge the picked point or handle on desktop (Shift: ten times as far); partners follow, the cells follow
+  when the nudging stops, and a run of nudges is one Undo step.
