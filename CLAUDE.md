@@ -273,6 +273,12 @@ Commit after each step; stop and report after steps 1 and 2.
 
 For each new symmetry group, prove with a test that tiles are gap-free and symmetric copies agree.
 
+## Next: the big paint update
+Planned in ROADMAP.md ("Paint update", phases P0-P13; owner's brief in `PAINT_BRIEF.md`, look reference
+`mockups/brushes.html`). Comes before phases 10-12. Paint becomes strokes (recipes) drawn at screen resolution
+instead of 768 x 768 palette pixels; old pixel paintings stay as an "Old painting" layer drawn exactly as before;
+save format v4. Same working rules as below.
+
 ## Current work: the artist-friendly update (see ROADMAP.md)
 `ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.
 Work one phase at a time: run `tests/check.py` and `tests/bench.py` before and after, commit per phase,

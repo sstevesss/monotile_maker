@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magic brushes mockup</title>
+<style>
+:root{--bg:#f4f2ee;--panel:#fff;--ink:#22252b;--soft:#6b6f78;--line:#dedad2;--on:#2e5eaa}
+@media (prefers-color-scheme:dark){:root{--bg:#17191d;--panel:#22252b;--ink:#eceae4;--soft:#9aa0aa;--line:#3a3e47;--on:#5b8fe0}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;display:flex}
+#cv{flex:1;min-width:0;min-height:0;display:block;touch-action:none;cursor:crosshair}
+aside{width:270px;background:var(--panel);border-left:1px solid var(--line);padding:14px;overflow:auto}
+[hidden]{display:none!important}
+h1{font-size:16px;margin:0 0 4px}p{color:var(--soft);margin:0 0 12px;font-size:12.5px}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:14px 0 6px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px;cursor:pointer;min-height:36px}
+button[aria-pressed=true]{border-color:var(--on);box-shadow:0 0 0 1px var(--on)}
+.brush{flex:1;padding:4px}.brush canvas{display:block;width:100%;height:34px}
+.sw{width:30px;height:30px;min-height:0;padding:0;border-radius:50%}
+label{display:block;margin:8px 0;font-size:13px}label input{width:100%;accent-color:var(--on)}
+@media (max-width:700px){body{flex-direction:column}aside{width:auto;height:46%;border-left:0;border-top:1px solid var(--line)}}
+</style></head><body>
+<canvas id="cv" aria-label="Tiled canvas: drag to paint"></canvas>
+<aside>
+<h1>Magic brushes</h1><p>A test mockup, separate from your app. Drag on the tiles. Sliders also reshape your last stroke.</p>
+<h2>Brush</h2><div class="row" id="brushes"></div>
+<div id="sliders"></div>
+<h2>Colour</h2><div class="row" id="colours"></div>
+<h2>Effect</h2><div class="row" id="effects"></div>
+<label id="fxl" hidden><span id="fxn"></span><input id="fxs" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+<h2>How copies repeat</h2><div class="row" id="syms"></div>
+<h2>&nbsp;</h2>
+<div class="row"><button id="shuffle">Shuffle last</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="lines" aria-pressed="true">Tile lines</button><button id="night" aria-pressed="false">Night tiles</button></div>
+</aside>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
+const BRUSHES={
+ vine:{name:'Vine',sl:[['size','Size',.4,2.2,1],['density','Leaf density',0,1,.55],['leaf','Leaf size',.4,2,1],['vary','Wildness',0,1,.45],['curls','Curly tendrils',0,1,.35]]},
+ rope:{name:'Rope',sl:[['size','Size',.4,2.2,1],['twist','Twist tightness',0,1,.5],['spread','Strand spread',0,1,.5],['vary','Frayed wobble',0,1,.1]]},
+ ribbon:{name:'Ribbon',sl:[['size','Size',.4,2.5,1],['angle','Pen angle',0,180,45],['contrast','Thick and thin',0,1,.8],['vary','Wobble',0,1,.1]]}};
+const settings={};for(const k in BRUSHES)settings[k]=Object.fromEntries(BRUSHES[k].sl.map(s=>[s[0],s[4]]));
+const COLS=['#1f3a2b','#fffaf0','#15161c','#7b1e3a','#12466b','#f9c74f','#ff2e92','#22e6ff','#9dff3c','#d4a62a','#aeb6c2','#c26a3d'],TILE=['#e9a23b','#4f8fc0','#7fb069','#c86b85'];
+// symmetry maps [a,b,c,d] about the tile corner, and the repeat size in tiles
+const SYMS={p1:{name:'Slide',n:1,ops:[[1,0,0,1]]},p4:{name:'Quarter turns',n:2,ops:[[1,0,0,1],[0,1,-1,0],[-1,0,0,-1],[0,-1,1,0]]},pmm:{name:'Mirror boxes',n:2,ops:[[1,0,0,1],[-1,0,0,1],[1,0,0,-1],[-1,0,0,-1]]}};
+let brush='vine',colour=COLS[0],sym='p4',lines=true,strokes=[],live=null,effect='flat',strength=.6,night=false,T=200,dpr=1,W=0,H=0,queued=false,dirty=true;
+const baked=document.createElement('canvas'),shown=document.createElement('canvas');
+
+const rng=(seed,i)=>{let t=(seed+i*0x9E3779B9)|0;return()=>{t=t+0x6D2B79F5|0;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296;};};
+const mix=(h,to,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-f)+to*f).toString(16).padStart(2,'0')).join('');
+
+// evenly spaced points along the stroke, with distance and direction
+function resample(pts){
+ const out=[],step=2;let [px,py]=pts[0],d=0,carry=0;out.push({x:px,y:py,d:0});
+ for(let i=1;i<pts.length;i++){let [x,y]=pts[i],len=Math.hypot(x-px,y-py);
+  while(carry+len>=step){const f=(step-carry)/len;px+=(x-px)*f;py+=(y-py)*f;len=Math.hypot(x-px,y-py);d+=step;carry=0;out.push({x:px,y:py,d});}
+  carry+=len;px=x;py=y;}
+ for(let i=0;i<out.length;i++){const a=out[Math.max(0,i-3)],b=out[Math.min(out.length-1,i+3)],l=Math.hypot(b.x-a.x,b.y-a.y)||1;out[i].tx=(b.x-a.x)/l;out[i].ty=(b.y-a.y)/l;}
+ return out;
+}
+const noise=(seed,v)=>{const i=Math.floor(v),f=v-i,a=rng(seed,i)(),b=rng(seed,i+1)(),s=f*f*(3-2*f);return (a+(b-a)*s)*2-1;};
+
+// a stroke becomes a list of drawing steps: {path, fill|stroke, width}
+function build(s){
+ const o=s.set,u=T/200*o.size,pts=resample(s.pts),out=[];if(pts.length<2)return out;
+ const off=(p,k)=>[p.x-p.ty*k,p.y+p.tx*k];
+ const line=(list,colour,width,kind)=>{const path=new Path2D();list.forEach((q,i)=>i?path.lineTo(...q):path.moveTo(...q));out.push({path,colour,width,kind});};
+ if(s.brush==='vine'){
+  const stem=pts.map(p=>off(p,noise(s.seed,p.d/(22*u))*5*u*o.vary));
+  line(stem,s.colour,3.2*u);
+  const gap=(58-46*o.density)*u,leaves=new Path2D(),ribs=new Path2D(),curls=new Path2D();let side=1,n=0;
+  for(let at=gap*.6;at<pts[pts.length-1].d;at+=gap,n++,side=-side){
+   const i=Math.min(pts.length-1,Math.round(at/2)),p=pts[i],r=rng(s.seed,n+100),[x,y]=stem[i];
+   const a=Math.atan2(p.ty,p.tx)+side*(.95+(r()-.5)*1.4*o.vary),L=22*u*o.leaf*(1+(r()-.5)*1.1*o.vary),wd=L*(.34+(r()-.5)*.2*o.vary);
+   const c=Math.cos(a),q=Math.sin(a),P=(f,g)=>[x+c*f-q*g,y+q*f+c*g];
+   leaves.moveTo(x,y);leaves.lineTo(...P(L*.2,0));
+   leaves.bezierCurveTo(...P(L*.35,wd),...P(L*.8,wd*.8),...P(L*1.15,0));
+   leaves.bezierCurveTo(...P(L*.8,-wd*.8),...P(L*.35,-wd),...P(L*.2,0));
+   ribs.moveTo(x,y);ribs.quadraticCurveTo(...P(L*.6,wd*.12*side),...P(L*.92,0));
+   if(r()<o.curls){const b=Math.atan2(p.ty,p.tx)-side*1.2;let X=x,Y=y,h=b;curls.moveTo(X,Y);
+    for(let k=0;k<26;k++){h-=side*(.04+k*.017);const l=2.1*u*(1-k/40);X+=Math.cos(h)*l;Y+=Math.sin(h)*l;curls.lineTo(X,Y);}}
+  }
+  out.push({path:curls,colour:s.colour,width:1.4*u},{path:leaves,colour:s.colour,fill:true},{path:leaves,colour:s.colour,width:1.6*u},
+   {path:ribs,colour:mix(s.colour,255,.45),width:1.1*u,kind:'detail'});
+ }else if(s.brush==='rope'){
+  const half=(70-52*o.twist)*u,amp=(3+9*o.spread)*u,thick=7*u,light=mix(s.colour,255,.38),edge=mix(s.colour,0,.55);
+  const pt=(p,sg)=>off(p,sg*amp*Math.sin(p.d/half*Math.PI)+noise(s.seed+sg,p.d/(9*u))*4*u*o.vary);
+  // one half twist at a time, swapping which strand is on top
+  let from=0,k=0;
+  while(from<pts.length-1){let to=from;while(to<pts.length-1&&pts[to].d<(k+1)*half)to++;
+   for(const sg of k%2?[1,-1]:[-1,1]){const seg=pts.slice(from,Math.min(pts.length,to+2)).map(p=>pt(p,sg));
+    line(seg,edge,thick+2.4*u,'edge');line(seg,sg>0?s.colour:light,thick);}
+   from=to;k++;}
+ }else{
+  const nib=o.angle*Math.PI/180,body=new Path2D();
+  const w=pts.map((p,i)=>{const cross=Math.abs(p.tx*Math.sin(nib)-p.ty*Math.cos(nib));
+   return 22*u*(1-o.contrast+o.contrast*(.08+.92*cross))*(1+noise(s.seed,p.d/(30*u))*.6*o.vary)*Math.min(1,.2+Math.min(p.d,pts[pts.length-1].d-p.d)/(28*u));});
+  for(let i=1;i<pts.length;i++)w[i]=w[i-1]+(w[i]-w[i-1])*.25;
+  const L=pts.map((p,i)=>off(p,w[i]/2)),R=pts.map((p,i)=>off(p,-w[i]/2));
+  [...L,...R.slice().reverse()].forEach((q,i)=>i?body.lineTo(...q):body.moveTo(...q));body.closePath();
+  out.push({path:body,colour:s.colour,fill:true},{path:body,colour:s.colour,width:.8});
+ }
+ return out;
+}
+// metal: bands of dark and light made from the chosen colour
+const metals=new Map();
+function metal(c,colour,shine){
+ const key=colour+Math.round(shine*20);let m=metals.get(key);
+ if(!m){m=document.createElement('canvas');m.width=m.height=96;const x=m.getContext('2d'),img=x.createImageData(96,96);
+  const rgb=[1,3,5].map(k=>parseInt(colour.slice(k,k+2),16));
+  for(let j=0;j<96;j++)for(let i=0;i<96;i++){const t=(i+j)/96*Math.PI*2;
+   const v=(Math.sin(t)*.65+Math.sin(t*3+1)*.35)*(.25+.75*shine),glint=Math.pow(Math.max(0,Math.sin(t*2+.6)),14)*shine,grain=(rng(5,j*96+i)()-.5)*14;
+   rgb.forEach((q,k)=>{const base=v>0?q+(255-q)*v*.75:q*(1+v*.65);img.data[(j*96+i)*4+k]=base+(255-base)*glint+grain;});img.data[(j*96+i)*4+3]=255;}
+  x.putImageData(img,0,0);metals.set(key,m);}
+ return c.createPattern(m,'repeat');
+}
+function paintSteps(c,steps,s){
+ const put=(st,style,width,alpha=1)=>{c.globalAlpha=alpha;if(width===null){c.fillStyle=style;c.fill(st.path);}else{c.strokeStyle=style;c.lineWidth=width;c.stroke(st.path);}c.globalAlpha=1;};
+ const u=T/200*s.set.size,own=st=>st.fill?null:st.width;
+ if(s.fx==='neon'){
+  const glow=steps.filter(st=>!st.kind),g=s.strength;
+  for(const [extra,a] of s===live?[[8,.22]]:[[18,.07],[10,.14],[5,.28]])for(const st of glow)put(st,s.colour,(st.width||0)+extra*u*(.3+g),a*(.5+g*.7));
+  for(const st of glow){if(st.fill)put(st,s.colour,null,.35);else put(st,s.colour,st.width);}
+  for(const st of glow)if(!st.fill)put(st,mix(st.colour,255,.8),Math.max(.8,st.width*.4));
+ }else if(s.fx==='metal'){
+  const m=metal(c,s.colour,s.strength),dark=mix(s.colour,0,.6);
+  for(const st of steps){
+   if(st.kind==='edge')put(st,dark,st.width);
+   else if(st.kind==='detail')put(st,mix(s.colour,255,.8),st.width);
+   else{put(st,dark,(st.fill?0:st.width)+1.8*u);put(st,m,own(st));}
+  }
+ }else for(const st of steps)put(st,st.colour,own(st));
+}
+// draw a stroke into one repeat of the pattern, wrapping it round every copy
+function stamp(c,s){
+ const S=SYMS[sym],R=S.n*T,steps=build(s);if(!steps.length)return;
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y] of s.pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
+ const m=110*T/200*s.set.size;x0-=m;y0-=m;x1+=m;y1+=m;
+ for(const [a,b,cc,d] of S.ops){
+  const X=[a*x0+cc*y0,a*x1+cc*y0,a*x0+cc*y1,a*x1+cc*y1],Y=[b*x0+d*y0,b*x1+d*y0,b*x0+d*y1,b*x1+d*y1];
+  for(let i=Math.floor(-Math.max(...X)/R);i<=Math.ceil((R-Math.min(...X))/R);i++)
+  for(let j=Math.floor(-Math.max(...Y)/R);j<=Math.ceil((R-Math.min(...Y))/R);j++){
+   c.setTransform(a*dpr,b*dpr,cc*dpr,d*dpr,i*R*dpr,j*R*dpr);c.lineCap=c.lineJoin='round';
+   paintSteps(c,steps,s);
+  }
+ }
+}
+function rebake(){
+ const R=Math.round(SYMS[sym].n*T*dpr);baked.width=baked.height=shown.width=shown.height=R;
+ const c=baked.getContext('2d');for(const s of strokes)if(s!==live&&s!==strokes[strokes.length-1])stamp(c,s);
+ dirty=false;
+}
+function draw(){
+ queued=false;if(dirty)rebake();
+ const c=shown.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,shown.width,shown.height);c.drawImage(baked,0,0);
+ const last=strokes[strokes.length-1];if(last)stamp(c,last);
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ for(let x=0;x*T<W;x++)for(let y=0;y*T<H;y++){ctx.fillStyle=night?mix(TILE[x%2+2*(y%2)],0,.8):TILE[x%2+2*(y%2)];ctx.fillRect(x*T,y*T,T+1,T+1);}
+ const pat=ctx.createPattern(shown,'repeat');pat.setTransform(new DOMMatrix().scale(1/dpr));ctx.fillStyle=pat;ctx.fillRect(0,0,W,H);
+ if(lines){ctx.strokeStyle=night?'rgba(255,255,255,.18)':'rgba(20,20,30,.35)';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<W;x+=T){ctx.moveTo(x,0);ctx.lineTo(x,H);}for(let y=0;y<H;y+=T){ctx.moveTo(0,y);ctx.lineTo(W,y);}ctx.stroke();}
+}
+const redraw=()=>{if(!queued){queued=true;requestAnimationFrame(draw);}};
+function resize(){
+ const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+ const nt=Math.max(120,Math.min(240,Math.round(Math.min(w,h)/3))),f=nt/T;
+ if(W)for(const s of strokes)s.pts=s.pts.map(p=>[p[0]*f,p[1]*f]);
+ T=nt;W=w;H=h;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;dirty=true;redraw();
+}
+const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+// settle the previous last stroke into the baked layer before a new one
+function bakeLast(){const l=strokes[strokes.length-1];if(l&&!dirty)stamp(baked.getContext('2d'),l);}
+cv.onpointerdown=e=>{if(live||!e.isPrimary)return;cv.setPointerCapture(e.pointerId);bakeLast();const p=pos(e);
+ live={brush,colour,fx:effect,strength,set:{...settings[brush]},seed:Math.random()*1e9|0,pts:[p],smooth:p.slice(),id:e.pointerId};strokes.push(live);redraw();};
+cv.onpointermove=e=>{if(!live||e.pointerId!==live.id)return;
+ for(const ev of (e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])){const p=pos(ev),s=live.smooth;s[0]+=(p[0]-s[0])*.4;s[1]+=(p[1]-s[1])*.4;
+  const q=live.pts[live.pts.length-1];if(Math.hypot(s[0]-q[0],s[1]-q[1])>1.5)live.pts.push(s.slice());}
+ redraw();};
+cv.onpointerup=cv.onpointercancel=e=>{if(!live||e.pointerId!==live.id)return;if(live.pts.length<3){strokes.pop();dirty=true;}live=null;redraw();};
+
+function press(box,v){for(const b of box.children)b.setAttribute('aria-pressed',b.dataset.v===v);}
+function sliders(){
+ $('sliders').replaceChildren(...BRUSHES[brush].sl.map(([key,name,min,max])=>{const l=document.createElement('label');l.textContent=name;
+  const i=document.createElement('input');i.type='range';i.min=min;i.max=max;i.step=(max-min)/100;i.value=settings[brush][key];
+  i.oninput=()=>{settings[brush][key]=+i.value;const s=strokes[strokes.length-1];if(s&&s.brush===brush){s.set={...settings[brush]};redraw();}};
+  l.append(i);return l;}));
+}
+function button(box,v,label,on){const b=document.createElement('button');b.dataset.v=v;b.textContent=label;b.onclick=()=>{on(v);press($(box),v);};$(box).append(b);return b;}
+for(const k in BRUSHES){const b=button('brushes',k,'',v=>{brush=v;sliders();});b.className='brush';b.setAttribute('aria-label',BRUSHES[k].name);
+ const c=document.createElement('canvas');c.width=140;c.height=68;b.append(c,BRUSHES[k].name);
+ const keep=T;T=200;const x=c.getContext('2d');x.lineCap=x.lineJoin='round';
+ for(const st of build({brush:k,colour:'#4f8f5f',seed:7,set:{...settings[k],size:1},pts:Array.from({length:30},(_,i)=>[12+i*4,34+Math.sin(i/5)*13])})){
+  if(st.fill){x.fillStyle=st.colour;x.fill(st.path);}else{x.strokeStyle=st.colour;x.lineWidth=st.width;x.stroke(st.path);}}
+ T=keep;}
+for(const c of COLS){const b=button('colours',c,'',v=>{colour=v;const s=strokes[strokes.length-1];if(s){s.colour=v;redraw();}});b.className='sw';b.style.background=c;b.setAttribute('aria-label','Colour '+c);}
+for(const k in SYMS)button('syms',k,SYMS[k].name,v=>{sym=v;dirty=true;redraw();});
+press($('brushes'),brush);press($('colours'),colour);press($('syms'),sym);sliders();
+const FX={flat:['Flat'],neon:['Neon','Glow strength'],metal:['Metallic','Shine']};
+const setNight=v=>{night=v;$('night').setAttribute('aria-pressed',v);redraw();};
+function restyle(){const s=strokes[strokes.length-1];if(s){s.fx=effect;s.strength=strength;}redraw();}
+for(const k in FX)button('effects',k,FX[k][0],v=>{effect=v;$('fxl').hidden=v==='flat';$('fxn').textContent=FX[v][1]||'';setNight(v==='neon');restyle();});
+press($('effects'),effect);
+$('fxs').oninput=()=>{strength=+$('fxs').value;restyle();};
+$('night').onclick=()=>setNight(!night);
+$('shuffle').onclick=()=>{const s=strokes[strokes.length-1];if(s){s.seed=Math.random()*1e9|0;redraw();}};
+$('undo').onclick=()=>{strokes.pop();dirty=true;redraw();};
+$('clear').onclick=()=>{strokes=[];dirty=true;redraw();};
+$('lines').onclick=()=>{lines=!lines;$('lines').setAttribute('aria-pressed',lines);redraw();};
+new ResizeObserver(resize).observe(cv);
+</script></body></html>

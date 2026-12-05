@@ -93,9 +93,10 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
-| 10 | Hexagon + triangle pairs | L | |
-| 11 | Print-ready kits | L-XL | |
-| 12 | Photo or texture inside a tile | M | |
+| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | Planned, comes next |
+| 10 | Hexagon + triangle pairs | L | After the paint update |
+| 11 | Print-ready kits | L-XL | After the paint update |
+| 12 | Photo or texture inside a tile | M | After the paint update |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
 agreed on 2026-12-04. Notes per phase are added below as each one finishes.
@@ -600,3 +601,101 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
   on the mirror edges; file, link and an old file. All fingerprints unchanged.
 - Timing: unchanged beyond noise (stretching adds no work per frame).
 - Not tested: a real phone; exports of a stretched design by eye (they go through the same `basis`).
+
+## Paint update (planned 2026-12-05)
+The owner's brief is saved word for word in `PAINT_BRIEF.md`; the look reference for magic brushes and effects is
+`mockups/brushes.html` (a mockup only, not code to paste in).
+
+### Decisions (owner, 2026-12-05)
+- The paint update comes before phases 10-12 ("fix the foundations first").
+- Aperiodic doodling gets the new brushes too, as the last phase (P13).
+- Old pixel paintings open exactly as before, pixel for pixel, as their own layer called "Old painting".
+- New save format version 4. Older copies of the app (such as the claude.ai copy) then say the file is from a newer
+  version and change nothing, instead of silently dropping the painting.
+
+### How paint works today
+- Each tile kind has one picture of 768 x 768 squares, each holding one palette colour (about 3 squares per grid
+  cell). Tools draw, then every square is either fully painted or not: no see-through, no soft edges, and blocky
+  when zoomed in.
+- Each copy on screen draws that picture again, and the whole picture is rebuilt after any change.
+- Push moves the paint square by square on every frame of a drag (the slow frames, 13-30 ms); smoothing, fit and
+  Curves bend it with `morphPaint`.
+- Undo keeps a whole copy of the picture (about 0.6 MB) per step; long paintings make share links too long.
+- Aperiodic doodles are already stored as lines, not squares.
+
+### The foundation: three options
+- **A. Bigger pictures** (say 2048 x 2048, full colour with see-through). Simple, but 16 MB per tile kind, Undo
+  copies that, saved files and links get huge, phones can run out of memory, and it still goes blocky up close.
+- **B. Strokes as the painting (chosen).** Each stroke is kept as a short recipe: its points, pen pressure, brush,
+  size, colour, opacity, layer, slider settings and a random "seed". The app draws the recipes into a picture at
+  exactly the screen's resolution and keeps that picture until something changes. This is how the mockup and the
+  aperiodic doodles already work.
+- **C. A mix** (strokes while drawing, flattened into pixels afterwards). Can't reshape a stroke later and keeps
+  A's memory problem.
+
+Why B, for each point in the brief:
+- **Fine detail, smooth edges, no seams.** Drawn fresh at any size, with smooth (anti-aliased) edges. A stroke
+  that crosses a tile edge is kept for every copy it touches (the same rule as today) and drawn whole, then trimmed
+  to that tile, so the line runs on unbroken across the edge. A check will read pixels along tile edges.
+- **Redraw only what changed.** Each tile kind keeps a ready picture of its art; a new stroke is added on top
+  rather than redrawing everything. The pattern is drawn from one picture of the repeat, tiled across the screen,
+  instead of drawing every copy every frame. With layers, only three ready pictures per tile kind are kept (below
+  the layer in use, the layer in use, above it), so memory does not grow with the number of layers.
+- **Memory and Undo.** A stroke is a few hundred bytes; Undo keeps lists of strokes and shares the unchanged ones.
+- **Saving, autosave, My designs, share links.** Strokes are small and pack well, so most paintings will fit in a
+  link. Version 4 format, with a sample version 3 file kept in `tests/saves/` so old files keep being checked.
+  Old pictures become the "Old painting" layer, drawn and moved exactly as today (the current code is kept for it).
+- **Paint following the tile (Push, Smooth, fit, Curves).** The points of each stroke move instead of the squares.
+  Push already works out a smooth movement for the whole pattern, so points simply follow it; smoothing, fit and
+  Curves use the movement `morphPaint` already works out for each tile. Magic brushes regrow their leaves and twists
+  along the moved line, so leaves don't get squashed. While a Push drag is under way the ready picture is bent
+  through a coarse mesh (cheap), and the strokes are moved once when you let go. This is the main speed risk and
+  will be measured.
+- **Kaleidoscopes and every kind of repeat, one and two tiles.** Same rules as today: kept per touched copy, drawn
+  again for each inner mirror. Nothing new per grid.
+- **Inks that follow the tile colour.** Kept: see-through white or black over each copy's own colour.
+- **Exports.** Pictures and colouring pages are drawn fresh at the size chosen, so 4K and A4 at 300 dpi are crisp.
+  SVG gets real lines for plain strokes (neon and metal parts go in as pictures). 3D is unchanged (outlines only).
+- **Fill** is worked out on pixels at the moment you click (with a tolerance), then turned into an outline and kept
+  as a shape, so it stays sharp and moves with the tile.
+- **Eraser** is an "erase" stroke in its layer, so it rubs out every brush, effect and the Old painting alike.
+
+### Phases
+Each phase: `tests/check.py` and `tests/bench.py` before and after, new checks for what is new, one commit, this
+file and CLAUDE.md updated, then stop and say what to try and what was not tested. Nothing is pushed until the owner
+has tried it and said yes. Painting fingerprints (`golden_paint.json` and the painted entries in the other golden
+files) change on purpose in P1a: they are re-recorded in their own commit and new checks take over (no seams, old
+saves pixel-identical, the same stroke always draws the same, every kind of repeat with one and two tiles).
+
+| # | Phase | Effort | Status |
+|---|-------|--------|--------|
+| P0 | Brief, mockup and this plan saved; new bench rows measuring today's painter (finest detail, 200 strokes, painted push) as the baseline | S | Plan saved; bench rows to do |
+| P1a | Foundation: strokes, ready pictures, drawing from one repeat picture; today's tools rebuilt on it (pencil, spray, eraser, line, rectangle, ellipse, filled shapes, stamps, rainbow ink, inks that follow the tile, fill, pick, kaleidoscopes); Undo; Old painting layer; save v4, autosave, My designs, links. Looks the same apart from smooth edges | L | |
+| P1b | Foundation: paint follows Push (mesh while dragging), Smooth, fit, Curves and two-tile changes | M | |
+| P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | |
+| P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | |
+| P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | |
+| P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies | M | |
+| P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | |
+| P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | |
+| P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | |
+| P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M | |
+| P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export | L | |
+| P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
+| P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
+| P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
+| P13 | Aperiodic doodling gets the new brushes, effects and panel | M | |
+
+Rough total: about 50-60 short sessions. The foundation (P1a-P1c) is the biggest single block; P2 onwards are each
+usable on their own.
+
+### Smoothness
+New `bench.py` rows (baseline in P0, then every phase): painting at the finest detail with 200 strokes and 3
+layers on p1 64, p6 72 and p6m 72; pushing a tile painted with strokes; drawing a magic brush stroke; neon while
+drawing and on release. Target: slowest typical frames (p95) under 16 ms. No real phone has been tried; each phase
+will say so.
+
+### Still to ask (at mockup time)
+- Neon and Metallic on ordinary brushes (recommended: yes).
+- Night tiles: saved with the design, or only a view setting?
+- "Keep this one": should it also save the original to My designs?
