@@ -88,7 +88,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 5 | Palettes, art that follows tile colour, first-run hint, starter designs | M | Done, pushed |
 | 6 | Edge partners and turning points light up on hover | S-M | Done, pushed |
 | 7a | My designs gallery | M | Done, pushed |
-| 7b | Share by link | S | Done, not pushed |
+| 7b | Share by link | S | Done, pushed |
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
 | 7d | One export window with previews and size presets | M | |
 | 8 | Curve editing (curves drive the cells) | XL | |
