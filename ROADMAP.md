@@ -437,3 +437,6 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
   Kaleidoscopes folded away) with names and tooltips; and the Sculpt page on a fixed tile.
 - Change from the plan: cmm is called "Split mirror boxes". Two old cards are redrawn (Flip-slides + half turns, and
   Third turns + mirrors as a pinwheel in a mirror triangle).
+- Revised after the owner's first look: the M is now a small white dot with a thin black edge and a black M (the
+  dark badge looked gaudy), and a switch, Mirror marks (M), sits in a new Guides part of the View page (on by
+  default, remembered on the device; G still hides every guide).
