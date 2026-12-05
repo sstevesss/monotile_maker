@@ -38,7 +38,7 @@ function upgradeSave(o){
 const NEWER='That file was made by a newer version of Monotile Sculptor. Reload the page to get the latest version.';
 let tileMeta={};
 const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),
-  view:Object.fromEntries(['angle','rot','zoom','smooth'].map(id=>[id,val(id)]))},tileMeta);
+  view:Object.fromEntries(['angle','rot','zoom','smooth'].map(id=>[id,val(id)])),...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
   const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
@@ -52,6 +52,7 @@ function openProject(saved){
   useTheme($('theme').value=Object.hasOwn(THEMES,p.theme)?p.theme:'Classic');
   if(Array.isArray(p.deco)&&p.deco.length)strokesToPaint(p.deco.filter(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(q=>num(q[0])&&num(q[1]))));
   $('straight').checked=p.straight===true;cache=null;
+  if(p.curve)S.curve=curveRead(p.curve); // a curve that no longer ties together is left out
   for(const [id,v] of Object.entries(p.view||{}))if($(id)&&num(v))setSlider(id,v);
   tileMeta=w.meta;
 }

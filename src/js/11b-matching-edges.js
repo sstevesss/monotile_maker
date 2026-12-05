@@ -26,7 +26,7 @@ function sideAt(M,at){
   if(!at)return null;
   const g=toGrid(...at),o=ownerAt(g[0],g[1]),near=Math.max(8,M.s*0.8);let best=null,bestD=near*near;
   for(const side of tileSides()){
-    if(side.s!==o.s)continue;const pts=side.loop.pts;
+    if(side.s!==o.s)continue;const pts=side.loop.edge||side.loop.pts;
     for(const i of side.idx){const q=P(M,...ap(o.t,...pts[i])),dx=q[0]-at[0],dy=q[1]-at[1],d=dx*dx+dy*dy;if(d<bestD){bestD=d;best={side,t:o.t};}}
   }
   return best;
@@ -68,7 +68,7 @@ let marks=null;
 // way round they match, the tile's turning points (numbered) and its mirror lines (dashed).
 function drawMatches(c,M,at){
   const hit=sideAt(M,at);if(!hit)return false;
-  const {side,t}=hit,pts=side.loop.pts,line=g=>side.idx.map(i=>P(M,...ap(g,...pts[i])));
+  const {side,t}=hit,pts=side.loop.edge||side.loop.pts,line=g=>side.idx.map(i=>P(M,...ap(g,...pts[i])));
   if(!marks||marks.sh!==shapes()||marks.s!==side.s){marks=symmetryMarks(side.s);marks.sh=shapes();marks.s=side.s;}
   const own=line(t),lines=[own];
   if(side.nb.s===side.s){

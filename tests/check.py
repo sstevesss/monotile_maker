@@ -15,6 +15,38 @@ INVARIANTS = """()=>{let bad=0;for(let i=0;i<400;i++){const x=(Math.random()*200
   let px=0,area=0;for(let s=0;s<S.count;s++){px+=tilePixels(s).length;for(const l of outline(s,0))l.pts.forEach((p,i)=>{const q=l.pts[(i+1)%l.pts.length];area+=(p[0]*q[1]-q[0]*p[1])/2})}
   return [bad,px===G.K,Math.abs(area-G.K*GRID.cellArea)<1e-6,whole()]}"""
 
+# Curves (phase 8): trace, move random points (their partners follow), hand cells over, then check that the
+# copies' curved outlines cover random points exactly once, the cells still agree, and a file keeps the curve
+CURVES = r"""(opt)=>{
+ const {sym,N,count,seed0}=opt;let seed=seed0;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ $('detail').value=N;$('sym').value=sym;fresh(N,sym,count);setSlider('zoom',30);
+ const M=screen(),R=pushRadius(M);
+ for(let i=0;i<3;i++){const from=[rnd()*N,rnd()*N],to=[from[0]+(rnd()-0.5)*N*0.5,from[1]+(rnd()-0.5)*N*0.5];push(from,to,copy(S),R,M);tidy();}
+ cache=null;setTool('curve');
+ let cur=curveNow();if(!cur)return 'not traced: '+(cTraced&&cTraced.why);
+ const out={applied:0,rejected:0};
+ for(let it=0;it<8;it++){
+   cur=curveNow();const r=rigCopy(rigOf(cur)),x=Math.floor(rnd()*r.n),p=rigPos(r,x);
+   rigMove(r,x,[p[0]+(rnd()-0.5)*N*0.25,p[1]+(rnd()-0.5)*N*0.25],cur.sm);
+   curveApply(rigCurve(r,cur))?out.applied++:out.rejected++;
+   if(it===3){const c2=curveNow();curveAddAt({i:Math.floor(rnd()*c2.P.length),k:0,t:0.4});}
+ }
+ cur=curveNow();out.valid=!!S.curve&&S.curve.sig===cellSig();out.bad=rigOf(cur).bad;
+ // sides along a mirror stay straight on it (every point on the line from corner to corner)
+ out.mirrorsStraight=cur.sd.every(([s,b,g,rev],i)=>b!==i||rev||cur.P[i].every(p=>{const a=cur.P[i][0],z=cur.P[i][cur.P[i].length-1];return Math.abs((z[0]-a[0])*(p[1]-a[1])-(z[1]-a[1])*(p[0]-a[0]))<1e-6;}));
+ const polys=[...Array(S.count).keys()].map(s=>{const p=curveLoop(cur,s);return {x:p.map(q=>q[0]),y:p.map(q=>q[1]),n:p.length}});
+ let bad=0;
+ for(let i=0;i<300;i++){const c=[rnd()*N*3-N,rnd()*N*3-N];let hits=0;
+   for(let s=0;s<S.count;s++)for(const op of G.ops)for(let m=-4;m<=4;m++)for(let n=-4;n<=4;n++){const q=ap(inv(comp([1,0,0,1,m*G.W,n*G.H],op)),...c);if(pip(q[0],q[1],polys[s].x,polys[s].y,polys[s].n))hits++;}
+   if(hits!==1)bad++;}
+ out.cover=bad;
+ let wrong=0;for(let i=0;i<400;i++){const x=(rnd()*200|0)-100,y=(rnd()*200|0)-100,op=G.ops[rnd()*G.ops.length|0],e=comp([1,0,0,1,G.W*((rnd()*5|0)-2),G.H*((rnd()*5|0)-2)],op),
+  q=ap(e,...GRID.centre(x,y)),a=owner(x,y),c=owner(...GRID.cellAt(q[0],q[1]));if(a.s!==c.s||!same(comp(e,a.t),c.t))wrong++;}
+ out.cells=[wrong,whole()];
+ const txt=JSON.stringify(project()),was=JSON.stringify(curveSave(S.curve));S.curve=null;cache=null;openProject(JSON.parse(txt));
+ out.reopen=!!S.curve&&JSON.stringify(curveSave(S.curve))===was;
+ setTool('push');return out;}"""
+
 # 60 pushes over every symmetry and detail level; the results are fingerprinted
 PUSHES = """()=>{const T=__t,res=[];let seed=3;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  for(let k=0;k<60;k++){const sym=['p1','p2','p4','pg','pgg'][k%5],N=[16,32,64][k%3];
@@ -1224,6 +1256,100 @@ with page_with_hooks(HOOK) as (page, errors):
     close_export(page)
     page.click('[data-mode="1"]')
     page.wait_for_timeout(300)
+
+    # ----- phase 8: curves. Each group, one and two tiles: trace, random point moves (partners follow), cells handed
+    # over; the copies' curved outlines leave no gaps or overlaps, cells stay gap-free, and the curve survives a file
+    for sym, n in [("p1", 32), ("p2", 32), ("p4", 32), ("pg", 32), ("pgg", 32), ("p3", 36), ("p6", 36), ("p31m", 36)]:
+        for count in (1, 2):
+            r = page.evaluate(CURVES, {"sym": sym, "N": n, "count": count, "seed0": 11 + count})
+            check(f"curves {sym}, {count} tile(s): traced, points move with their partners, no gaps or overlaps, cells agree, kept in a file",
+                  isinstance(r, dict) and r.get("applied", 0) > 0 and r.get("cover") == 0 and r.get("cells") == [0, True]
+                  and r.get("valid") and not r.get("bad") and r.get("reopen") and r.get("mirrorsStraight"), r)
+    page.evaluate("localStorage.setItem('monotile-hello','seen');$('detail').value=32;$('sym').value='p4';fresh(32,'p4',1);"
+                  "const M=screen();push([8,16],[2,20],copy(S),pushRadius(M),M);tidy();past=[];future=[];refresh();setSlider('zoom',45);panX=panY=0")
+    page.keyboard.press("4")
+    page.wait_for_timeout(100)
+    check("key 4 picks Curves: the panel shows the curve settings", page.evaluate("tool==='curve'&&shown==='Shape'&&curveNow()!==null")
+          and page.is_visible("#cTidy") and not page.is_visible("#soften"))
+    # where things are on screen (the copy in the middle of the view)
+    SPOT = """(what)=>{draw();const c=curveNow(),M=screen(),t=cFocus.t,f=curveFlats(c),Q=p=>P(M,...ap(t,...p));
+      const i=c.lp[cFocus.s].reduce((a,b)=>f[b].pts.length>f[a].pts.length?b:a);
+      if(what==='mid'){const p=f[i].pts;return {at:Q(p[p.length>>1]),i,n:c.P[i].length};}
+      return {at:Q(c.P[what.i][what.j]),i:what.i};}"""
+    sig0 = page.evaluate("cellSig()")
+    mid = page.evaluate(SPOT, "mid")
+    page.mouse.move(*mid["at"])
+    page.mouse.click(*mid["at"])
+    page.wait_for_timeout(100)
+    got = page.evaluate("[S.curve&&S.curve.P[%d].length,past.length,cellSig()]" % mid["i"])
+    check("a click on the curve adds a point (and one to its partner), as one Undo step, leaving the cells as they were",
+          got == [mid["n"] + 3, 1, sig0] and page.evaluate("S.curve.P.reduce((t,p)=>t+p.length,0)-curveTrace(cellSig()).P.reduce((t,p)=>t+p.length,0)") >= 6, [got, mid])
+    new = page.evaluate("cSel&&{i:cSel.i,j:cSel.j}")
+    at = page.evaluate(SPOT, new)["at"]
+    page.mouse.move(*at)
+    page.mouse.down()
+    for k in range(1, 11):
+        page.mouse.move(at[0] + 3 * k, at[1] - 2 * k)
+    page.mouse.up()
+    page.wait_for_timeout(100)
+    got = page.evaluate("[past.length,cellSig()!==%r,S.curve.sig===cellSig()]" % sig0)
+    check("dragging the new point moves it and hands cells over, as one Undo step", got == [2, True, True], got)
+    r = page.evaluate(INVARIANTS)
+    check("... and the cells stay gap-free, copies agree", r == [0, True, True, True], r)
+    sig1 = page.evaluate("cellSig()")
+    page.keyboard.press("Shift+ArrowLeft")
+    for _ in range(4):
+        page.keyboard.press("ArrowDown")
+    live = page.evaluate("[past.length,!!cNudge]")
+    page.wait_for_timeout(700)
+    got = page.evaluate("[past.length,!!cNudge,cellSig()!==%r]" % sig1)
+    check("arrow keys nudge the picked point; the cells follow when nudging stops, as one Undo step", live == [2, True] and got == [3, False, True], [live, got])
+    page.keyboard.press("Control+z")
+    check("... and Undo takes the whole run of nudges back", page.evaluate("cellSig()") == sig1)
+    page.click("#cLock")
+    mid2 = page.evaluate(SPOT, "mid")
+    n0 = page.evaluate("[past.length,S.curve.P.reduce((t,p)=>t+p.length,0)]")
+    page.mouse.click(*mid2["at"])
+    page.wait_for_timeout(100)
+    got = [page.evaluate("[past.length,S.curve.P.reduce((t,p)=>t+p.length,0)]"), page.evaluate("$('cRemove').disabled&&$('cTidy').disabled")]
+    check("Lock points: a click adds nothing, Remove and Tidy up are greyed out", got == [n0, True], got)
+    page.click("#cLock")
+    pick = page.evaluate("cSel&&cSel.j%3===0&&cSel.j>0?{i:cSel.i,j:cSel.j}:null") or new
+    at = page.evaluate(SPOT, pick)["at"]
+    before = page.evaluate("S.curve.P[%d].length" % pick["i"])
+    page.mouse.dblclick(*at)
+    page.wait_for_timeout(100)
+    check("a double-click removes a point (and its partner)", page.evaluate("S.curve.P[%d].length" % pick["i"]) <= before - 3)
+    text = page.evaluate("JSON.stringify(project())")
+    page.evaluate("t=>{S.curve=null;cache=null;openProject(JSON.parse(t));refresh()}", text)
+    check("the curve is kept in a saved file and comes back when it is opened",
+          page.evaluate("t=>!!S.curve&&JSON.stringify(curveSave(S.curve))===JSON.stringify(JSON.parse(t).design.curve)", text))
+    link = page.evaluate("shareLink()")
+    other = via_link(link["url"])
+    check("... and in a share link", other.evaluate("!!S.curve&&S.curve.sig===cellSig()") and other.evaluate("JSON.stringify(curveSave(S.curve))") == page.evaluate("JSON.stringify(curveSave(S.curve))"))
+    other.close()
+    page.keyboard.press("1")
+    pushed = page.evaluate("(()=>{const M=screen(),s0=cellSig(),l=curveLoop(S.curve,0),p=l[l.length>>2];"
+                           "push(p,[p[0]+4,p[1]-3],copy(S),pushRadius(M),M);tidy();refresh();return cellSig()!==s0})()")
+    check("a push changes the cells, so the old curve is let go (it is traced afresh in Curves)", pushed and page.evaluate("shapes()&&S.curve===null"))
+    page.keyboard.press("Control+z")
+    check("... and Undo brings the curve back", page.evaluate("shapes()&&!!S.curve&&S.curve.sig===cellSig()"))
+    page.keyboard.press("4")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(300)
+    page.evaluate("fold(true)")
+    pick = page.evaluate("(()=>{draw();const c=curveNow();for(const i of c.lp[cFocus.s])for(let j=3;j<c.P[i].length-1;j+=3)return {i,j};})()")
+    if pick:
+        at = page.evaluate(SPOT, pick)["at"]
+        page.mouse.click(*at)
+        page.wait_for_timeout(200)
+        bar = page.evaluate("[!$('cBar').hidden,[...$('cBar').children].every(b=>b.getBoundingClientRect().height>=44)]")
+    else:
+        bar = None
+    check("phone: tapping a point shows a bar with Smooth, Sharp and Remove (44-pixel buttons)", bar == [True, True], [pick, bar])
+    page.set_viewport_size({"width": 809, "height": 850})
+    page.wait_for_timeout(300)
+    page.keyboard.press("1")
 
     # ----- aperiodic editor
     page.click("#amode")

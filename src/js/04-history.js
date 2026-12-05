@@ -11,6 +11,6 @@ function remember(before){
   }
 }
 function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);remember(before);refresh();}
-function undo(){if(drag||!past.length)return;stopReplay();future.push(copy(S));load(past.pop());refresh();showRedo(true);}
-function redo(){if(drag||!future.length)return;stopReplay();past.push(copy(S));load(future.pop());refresh();showRedo(future.length>0);}
+function undo(){curveSettle();if(drag||!past.length)return;stopReplay();future.push(copy(S));load(past.pop());refresh();showRedo(true);}
+function redo(){curveSettle();if(drag||!future.length)return;stopReplay();past.push(copy(S));load(future.pop());refresh();showRedo(future.length>0);}
 

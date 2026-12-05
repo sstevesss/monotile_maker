@@ -31,14 +31,15 @@ function syncPage(){
 }
 const HINTS={push:'Drag any edge or area. Every copy moves to match.',
   add:'Start inside a tile and drag outwards to grow it. It gives up the same area elsewhere.',
-  remove:'Start inside a tile and drag over it to carve. Those pixels reappear elsewhere.'};
+  remove:'Start inside a tile and drag over it to carve. Those pixels reappear elsewhere.',
+  curve:'Drag a point or handle: the matching edge follows. Click the edge to add a point; double-click a point to remove it.'};
 // pages that are not a tool's own settings
 const AWAY=['Pattern','Explore','More','Designs'];
 // Push, Grow and Carve are one tool, Sculpt: its button shows the icon of the one picked last
-const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve'};
+const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
 let sculptWith='push';
 function setTool(t){
-  tool=t;if(SCULPT[t])sculptWith=t;
+  tool=t;curveToolOn(t==='curve');if(SCULPT[t])sculptWith=t;
   document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
   $('sculptBtn').setAttribute('aria-pressed',!!SCULPT[t]);$('sculptBtn').querySelector('use').setAttribute('href',SCULPT[sculptWith]);
   if(HINTS[t])$('toolHint').textContent=HINTS[t];
@@ -66,8 +67,9 @@ function fold(on){if(!on)peeking=true;$('side').classList.toggle('folded',on);do
 // The sheet opens low ("peeking"), down to the element marked data-peek on the page shown (pages without
 // one open halfway); "Pull up for more" shows when there is more below.
 function peekH(){
-  const page=document.querySelector('#pages>.page:not([hidden])'),m=page&&page.querySelector('[data-peek]');
+  const page=document.querySelector('#pages>.page:not([hidden])');let m=page&&page.querySelector('[data-peek]');
   if(!m||folded())return sheetHalf();
+  if(!m.offsetParent)m=[...page.querySelectorAll('[data-peek]')].find(e=>e.offsetParent)||m;
   $('pages').scrollTop=0;return Math.round(m.getBoundingClientRect().bottom-$('side').getBoundingClientRect().top+6+44);
 }
 function sizeSheet(h){
@@ -151,6 +153,7 @@ function finish(){
   if(!drag)return;
   const d=drag;drag=null;
   if(d.kind==='pan'){cv.style.cursor=tool==='pan'||spaceHeld?'grab':'crosshair';return;}
+  if(d.kind==='curve'){curveUp(d);return;}
   if(d.kind==='push'&&$('one').checked&&changed(d.start)){
     if(!tidy()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
     else if(d.field){cache=null;pushPaint(d.start,d.field);}
@@ -178,6 +181,7 @@ cv.onpointerdown=e=>{
   if(lassoOn){lasso=[pos(e)];redraw();return;}
   if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (Pattern, under More settings) to edit.');return;}
   say('');
+  if(tool==='curve'){curveDown(pos(e));return;}
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M:screen()};
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
@@ -192,6 +196,8 @@ cv.onpointermove=e=>{
     zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2]);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
+  if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
+  if(!drag&&tool==='curve')curveHover(hover);
   if(drag){
     const g=toGrid(...hover);
     if(drag.kind==='push')drag.field=push(drag.from,g,drag.start,pushRadius(drag.M),drag.M);
@@ -212,7 +218,7 @@ cv.onpointerup=cv.onpointercancel=e=>{
     if(e.type==='pointerup'&&pts.length>5)fitMask(maskFromPoints(pts));redraw();return;}
   finish();
 };
-cv.onpointerleave=()=>{hover=null;redraw();};
+cv.onpointerleave=()=>{hover=null;cAdd=null;redraw();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
 // zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
 function zoomAt(z,g,at){setSlider('zoom',z);const p=P(screen(),...g);panX+=at[0]-p[0];panY+=at[1]-p[1];}
@@ -274,8 +280,9 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();}
   else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();}
   else if(e.ctrlKey||e.metaKey||e.altKey)return;
+  else if(tool==='curve'&&curveKey(e))return;
   else if(k==='1')setTool('push');else if(k==='2')setTool('add');else if(k==='3')setTool('remove');
-  else if(k==='p'||k==='4')setTool('paint');else if(k==='h')setTool('pan');
+  else if(k==='4')setTool('curve');else if(k==='p')setTool('paint');else if(k==='h')setTool('pan');
   else if(k==='s')$('soften').click();else if(k==='v')setView(!single);
   // hold Space to move the view, unless a control has the keyboard (then Space presses or ticks it as usual;
   // touching the canvas hands the keyboard back)

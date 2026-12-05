@@ -75,6 +75,9 @@ with GitHub Pages from `main`.
 - Phase 7d checks: window opens/closes, keys wait, preview shape and size text per size, picture and colouring page
   sizes read from the PNG header, 3D mm follows the slider, options per kind, aperiodic picture size, phone fit, and
   every export's file name.
+- Phase 8 checks (`CURVES`): every group, one and two tiles: trace, random point moves, random points inside exactly one
+  copy's curve, cells agree, mirror sides straight, file round trip; real mouse: key 4, click adds (cells unchanged), drag,
+  nudge (one Undo), lock, double-click removes, file, link, a push lets the curve go and Undo brings it back, phone bar.
 - The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
   slicer. Add a check before refactoring an area that has none.
 
@@ -131,6 +134,18 @@ they belong to) and keep their old ids (`mm`, `depth`, `which`, `amm`, `adepth`,
 `tileCanvas()` (15) return canvases; the aperiodic module's `exports` (`patternCanvas`, `tileCanvas`, `tileSvg`, `patternSvg`,
 `solid`, `tileMm`, `file`) draw through `paintTiles(a,w,h,k,bg)` (27b). `save()` also writes to `#xDone` (`xNote`), since the
 modal covers `#status`. Keys wait while the window is open. Tests use `downloads(page, items)` / `open_export` / `close_export`.
+Curves (8): `11c-curves.js`; tool `curve` (key 4, fourth `[data-tool]` on the Sculpt page, `.page.curves` swaps `.nc`/`.cvo`
+children). `S.curve` = `{sig,P,sm,sd,lp}`: P per side [corner,handle,handle,point,...,corner] in the tile's own lattice
+coordinates, sm smooth flags per point, sd per side `[species, partner side, map onto it, reversed]`, lp sides per species
+in loop order. The curve carries its own topology (traced once by `curveTopo`/`curveFit` from the cells' junctions), so
+it does not depend on the cells after tracing. It counts only while `sig===cellSig()` (`curveNow()` drops a stale one);
+`shapes()` then returns `curveShapes()` (pts = the flattened curve, `edge` = the cells' own outline for 11b). In Curves mode
+an untouched tile shows a fresh tracing (`cTraced`, not in S). `rigOf(cur)` ties points with a union-find whose links carry
+maps (pos = T(root)); a root's stabiliser group is averaged over (`rigProject`): turning points stay put, mirror points
+slide. `curveApply` hands cells over (`cellsFor`: each base cell to the one copy whose curve holds its centre, else the
+edit is refused), then morphPaint/remember like commit; `curveKeep` for changes that keep the shape. Live drags live in
+`cLive` (tied to `drag`), nudges in `cNudge` (settled by a timer, undo/redo, tool change). `copy()` carries `curve`, and
+`changed()` compares it. Saved as the optional `design.curve` (`curveSave`/`curveRead`, checked by building the rig).
 Calmer layout (4b): `say(t,stay)` fades messages after a few seconds; `fadeUi` adds `body.drawing` during a
 stroke (push/grow/carve/paint, aperiodic doodle) so pills and the panel fade, switch `#fadeUi`, remembered in
 `localStorage` `monotile-fade`; `showRedo` hides Redo with nothing to redo (`aper.canRedo` for aperiodic);
@@ -266,6 +281,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 7a done and pushed: My designs gallery (see "The frame").
 - Phase 7b done and pushed: share by link (see "The frame"). Phase 7c (install/offline) set aside by the owner.
 - Phase 7d done and pushed: one export window (see "The frame").
+- Phase 8 done (awaiting the owner's try, not pushed): curve editing (see "The frame", Curves). Mockup `mockups/curves.html`.
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated

@@ -91,7 +91,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7b | Share by link | S | Done, pushed |
 | 7c | Installable and offline | S | Set aside for later (owner's decision, 2026-12-05) |
 | 7d | One export window with previews and size presets | M | Done, pushed |
-| 8 | Curve editing (curves drive the cells) | XL | Mockup (`mockups/curves.html`) awaiting approval |
+| 8 | Curve editing (curves drive the cells) | XL | Done, awaiting your try (not pushed) |
 | 9 | More tiling types | L each | |
 | 10 | Hexagon + triangle pairs | L | |
 | 11 | Print-ready kits | L-XL | |
@@ -376,8 +376,34 @@ agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 - Points are added and removed freely: click (tap) the curve to add a point, and its partner edge gets one too;
   Remove, Delete or double-click takes one away; corners stay. Start from a few traced points; "Tidy up" goes back to
   the fewest that keep the shape. No Points slider and no separate add mode. A cap of 24 points per edge keeps edges
-  manageable (the work when letting go depends on the number of cells, not points).- A "Lock points (no adding or removing)" tick box, off to start with: clicks on the curve add nothing and Remove is
+  manageable (the work when letting go depends on the number of cells, not points).
+- A "Lock points (no adding or removing)" tick box, off to start with: clicks on the curve add nothing and Remove is
   greyed out, while dragging, Smooth/Sharp and Straighten still work. Even unlocked, a press near a point grabs it and a
   press-and-drag on the curve adds nothing (only a clean click adds).
 - Arrow keys nudge the picked point or handle on desktop (Shift: ten times as far); partners follow, the cells follow
   when the nudging stops, and a run of nudges is one Undo step.
+
+### Phase 8 notes (curve editing)
+- Sculpt has a fourth option, Curves (key 4). It traces the tile's outline into a few points joined by smooth curves.
+  The outline is cut into edges at its corners (where three or more tiles meet); each edge has a partner edge, the
+  one a neighbouring copy lays against it, and partners share a colour. Moving a point moves its partners, so the
+  copies always fit: points on a mirror slide along it, and points on a turning point (drawn dark) stay put.
+- Letting go hands every cell to the copy its centre lies in, as one Undo step, and painted art follows as it does
+  after Grow or Carve. A change that would make tiles overlap or cross themselves goes back, and says so.
+- The curve is what is drawn, painted inside and exported for as long as the cells are the ones it made. Push, Grow,
+  Carve, a smooth step and the rest change the cells, so the curve is let go and traced afresh next time Curves is
+  picked (Undo brings the old one back). The curve is kept in saved files, autosaves, My designs and share links
+  (an optional `curve` field in the design, so the format stays version 3; older pages ignore it).
+- Panel: Smooth / Sharp for the picked point, Remove point, Straighten edge, Tidy up, Show the cells under the curve,
+  Lock points. Click the curve to add a point (its partners get one too); double-click or Delete removes one.
+  Arrow keys nudge the picked point or handle (Shift: ten times as far). On a phone, tapping a point shows a small
+  bar with Smooth, Sharp and Remove.
+- Checks: every kind of repeat, one and two tiles: tracing, random point moves, no gaps or overlaps between the
+  copies' curved outlines (random points each inside exactly one copy), cells gap-free and agreeing, mirror edges
+  straight, kept in a file. With the real mouse: key 4, click to add (one Undo step, cells unchanged), drag (cells
+  handed over, one Undo step), nudging (one Undo step for a run), lock, double-click to remove, save and reopen, share
+  link, a push letting the curve go and Undo bringing it back, and the phone bar.
+- Timing: moving a point costs well under 1 ms of work per frame (plus the usual 3-5 ms drawing); letting go (handing the
+  cells over, with checks that nothing overlaps) takes about 4-11 ms at the finest detail; tracing under 1 ms plus the
+  outline. Everything else unchanged (side by side with the page before, including frame times while dragging).
+- Not tested: a real phone or pen with Curves; Curves with Metamorphosis on (editing is paused there, as before).
