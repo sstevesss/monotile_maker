@@ -3,7 +3,25 @@ Numbers depend on the computer, so only compare runs made on the same one."""
 from common import page_with_hooks
 
 HOOK = ("get S(){return S},set cache(v){cache=v},push,pushPaint,tidy,copy,fresh,roundest,soften,refresh,draw,"
-        "project,screen,pushRadius,setSlider")
+        "project,screen,pushRadius,setSlider,paintShape,setPaintTool,setInk,set drag(v){drag=v}")
+
+# A busy painting for the paint update (PAINT_BRIEF.md): 200 strokes from a fixed random sequence, each a short
+# wandering line of 6-20 points in the tile's own grid units, in one of 8 colours and a random pen size. Today they
+# are painted through the pencil (paintShape); when the paint foundation changes, only paint() below changes, so
+# the same 200 strokes are timed before and after.
+BUSY = """window.__busy=(N)=>{
+ const T=__t,$=id=>document.getElementById(id),cols=['#15161c','#fffaf0','#7b1e3a','#12466b','#f9c74f','#ff2e92','#22e6ff','#1f3a2b'];
+ let t=12345;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
+ const strokes=[];
+ for(let i=0;i<200;i++){let x=r()*N,y=r()*N,a=r()*7;const pts=[[x,y]];
+  for(let k=6+Math.floor(r()*15);k>0;k--){a+=(r()-0.5)*1.2;x+=Math.cos(a)*N/24;y+=Math.sin(a)*N/24;pts.push([x,y]);}
+  strokes.push({c:cols[i%8],w:0.5+r()*2.5,pts});}
+ const paint=s=>{T.setSlider('pen',s.w);T.setInk(s.c);
+  const d={M:T.screen(),owned:new Set(),ci:0};T.drag=d;
+  for(let k=1;k<s.pts.length;k++)T.paintShape(s.pts[k-1],s.pts[k],d.owned);};
+ const pen=$('pen').value;T.setPaintTool('pencil');
+ const t0=performance.now();for(const s of strokes)paint(s);const ms=performance.now()-t0;
+ T.drag=null;T.setSlider('pen',+pen);T.cache=null;T.refresh();return ms;};"""
 
 MAIN = """()=>{
 const R={},T=__t,$=id=>document.getElementById(id),
@@ -19,6 +37,20 @@ for(const [N,sym] of [[32,'p1'],[32,'pgg'],[64,'p1'],[64,'pgg'],[64,'pm'],[64,'c
   time(tag+'painted push release',()=>T.pushPaint(st,f),3);
   time(tag+'autosave painted',()=>JSON.stringify(T.project()),3);
   time(tag+'smooth step',()=>T.soften(),2);
+}
+return R;}"""
+
+# The busy painting at the finest detail: how long the 200 strokes take to paint, one frame drawing it, and the
+# autosave (time and size; size decides whether a painting fits a share link). Layers do not exist yet.
+BUSY_MAIN = """()=>{
+const R={},T=__t,$=id=>document.getElementById(id);
+for(const [N,sym] of [[64,'p1'],[72,'p6'],[72,'p6m']]){
+  const tag='busy '+N+' '+sym+' ';
+  $('detail').value=N;$('sym').value=sym;T.fresh(N,sym,1);T.setSlider('zoom',32);T.setSlider('rot',0);T.refresh();T.draw();
+  R[tag+'paint 200 strokes']=+window.__busy(N).toFixed(1);
+  let t=performance.now();for(let i=0;i<5;i++){T.cache=null;T.draw();}R[tag+'draw frame']=+((performance.now()-t)/5).toFixed(1);
+  t=performance.now();const s=JSON.stringify(T.project());R[tag+'autosave']=+(performance.now()-t).toFixed(1);
+  R[tag+'autosave KB']=Math.round(s.length/1024);
 }
 return R;}"""
 
@@ -42,7 +74,8 @@ return R;}"""
 # percentile (p95) frame, and how long letting go takes (tidying, moving paint).
 FRAME_SETUP = """([N,sym,painted])=>{const $=id=>document.getElementById(id);
  $('sym').value=sym;$('detail').value=N;__t.fresh(N,sym,1);__t.setSlider('zoom',32);__t.setSlider('rot',0);
- if(painted){const a=new Uint8Array(768*768);for(let i=0;i<a.length;i++)a[i]=(i>>9)%3;a.stamp=1e6;__t.S.paint=[a,null];}
+ if(painted==='busy')window.__busy(N);
+ else if(painted){const a=new Uint8Array(768*768);for(let i=0;i<a.length;i++)a[i]=(i>>9)%3;a.stamp=1e6;__t.S.paint=[a,null];}
  __t.cache=null;__t.refresh();
  const f=window.__f||(window.__f={busy:[],cur:0,up:0,on:false});f.busy=[];f.cur=0;f.up=0;
  if(!window.__wrapped){window.__wrapped=1;
@@ -78,7 +111,8 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     page.evaluate("localStorage.clear()")
     page.reload()
     page.wait_for_timeout(300)
-    for script in (MAIN, APERIODIC):
+    page.evaluate(BUSY)
+    for script in (MAIN, BUSY_MAIN, APERIODIC):
         for name, ms in page.evaluate(script).items():
             print(f"{name:36}{ms:>9}")
     page.click('[data-mode="1"]')
@@ -95,4 +129,10 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     frames(page, "72 p31m paint", 72, "p31m", "draw")
     frames(page, "64 p4m paint", 64, "p4m", "draw")  # kaleidoscopes: every stroke drawn 2 and 6 times
     frames(page, "72 p6m paint", 72, "p6m", "draw")
+    # the paint update's targets: drawing and pushing over the busy painting (200 strokes) at the finest detail
+    frames(page, "64 p1 paint busy", 64, "p1", "draw", "busy")
+    frames(page, "72 p6 paint busy", 72, "p6", "draw", "busy")
+    frames(page, "72 p6m paint busy", 72, "p6m", "draw", "busy")
+    frames(page, "64 p1 push busy", 64, "p1", "1", "busy")
+    frames(page, "72 p6 push busy", 72, "p6", "1", "busy")
     print("errors", errors)

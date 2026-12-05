@@ -278,6 +278,9 @@ Planned in ROADMAP.md ("Paint update", phases P0-P13; owner's brief in `PAINT_BR
 `mockups/brushes.html`). Comes before phases 10-12. Paint becomes strokes (recipes) drawn at screen resolution
 instead of 768 x 768 palette pixels; old pixel paintings stay as an "Old painting" layer drawn exactly as before;
 save format v4. Same working rules as below.
+P0 done: `bench.py` has a fixed 200-stroke "busy painting" (`BUSY`, `window.__busy(N)`), painted through today's
+pencil (`paintShape`); when the foundation changes, change only its `paint()` so the same strokes are timed. Rows
+`busy ...` and `frames ... paint busy` / `push busy`; baseline in ROADMAP.md (Phase P0).
 
 ## Current work: the artist-friendly update (see ROADMAP.md)
 `ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.

@@ -669,7 +669,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 
 | # | Phase | Effort | Status |
 |---|-------|--------|--------|
-| P0 | Brief, mockup and this plan saved; new bench rows measuring today's painter (finest detail, 200 strokes, painted push) as the baseline | S | Plan saved; bench rows to do |
+| P0 | Brief, mockup and this plan saved; new bench rows measuring today's painter (finest detail, 200 strokes, painted push) as the baseline | S | Done (not pushed) |
 | P1a | Foundation: strokes, ready pictures, drawing from one repeat picture; today's tools rebuilt on it (pencil, spray, eraser, line, rectangle, ellipse, filled shapes, stamps, rainbow ink, inks that follow the tile, fill, pick, kaleidoscopes); Undo; Old painting layer; save v4, autosave, My designs, links. Looks the same apart from smooth edges | L | |
 | P1b | Foundation: paint follows Push (mesh while dragging), Smooth, fit, Curves and two-tile changes | M | |
 | P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | |
@@ -701,3 +701,25 @@ will say so.
 - "Keep this one" (P12) saves both to My designs: the original untouched under its own name, the new one under the
   same name with a short ending, as other apps name copies (for example "Fish 2"; the exact wording is shown in the
   P2 mockup for approval).
+
+### Phase P0 (2026-12-05)
+- `tests/bench.py` has a "busy painting": 200 strokes from a fixed random sequence (short wandering lines, 8 colours,
+  random pen sizes), painted through today's pencil. Only its painting step will change when the foundation does,
+  so the same 200 strokes are timed before and after. New rows: `busy <detail> <kind> ...` (time to paint the 200
+  strokes, one frame drawing them, autosave time and size) and `frames ... paint busy` / `frames ... push busy`
+  (a real 2-second drag over the busy painting). Layers do not exist yet, so the "3 layers" rows come with P5.
+- Baseline on the owner's computer (one run; runs swing by about 10%):
+
+  | Row | 64 p1 | 72 p6 | 72 p6m |
+  |---|---|---|---|
+  | Paint the 200 strokes (all at once) | 140 ms | 373 ms | 771 ms |
+  | Draw one frame of the busy painting | 1.6 ms | 2.1 ms | 3.3 ms |
+  | Autosave | 2.1 ms, 87 KB | 2.1 ms, 56 KB | 2.4 ms, 60 KB |
+  | Painting over it, p95 per frame | 1.9 ms | 2.4 ms | 2.5 ms |
+  | Pushing it, p95 per frame (release) | 12.5 ms (9.0) | 14.7 ms (7.6) | - |
+
+- What this says: today's painter is cheap to draw because each copy just shows one small blocky picture; the new
+  sharp painting has to stay close to these numbers. Pushing painted tiles is the tight spot (12-18 ms p95 against
+  the 16 ms target), as expected. An 87 KB autosave is already far past what a share link can carry (about 8 KB).
+- These numbers count script time only, not the browser's own painting of the screen, as before.
+- No change to the app; all checks pass.
