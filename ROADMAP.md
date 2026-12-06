@@ -678,6 +678,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies; Spray folds into Brush as a style (owner, 2026-12-06: see "Phase P3") | M | Done and pushed 2026-12-06 (see "Phase P4") |
 | P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | Done and pushed 2026-12-07 (see "Phase P5") |
 | P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | Done and pushed 2026-12-07 (see "Phase P6") |
+| P6.5 | Gradients, fuller: many colours, movable stops and midpoints, sharpness, linear / round / sweep / mirrored, repeat, smooth colour mixing, editing the last gradient on the pattern, presets and My gradients (owner, 2026-12-07) | M | Planned (see "Phase P6.5") |
 | P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | |
 | P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M | |
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export | L | |
@@ -1041,4 +1042,57 @@ Fill, pick and colours (`08b-strokes.js`, `08c-strokes-svg.js`, `17b-paint-panel
 - Speed: the pick dot works out the colour under the pointer on every move: under 1 ms even on the 1,000-stroke painting
   (bench rows `pick (worst)`). Everything else unchanged within noise.
 - Not tested: a real phone or tablet; dragging a gradient with a finger.
+
+### Phase P6.5 (planned 2026-12-07)
+The owner asked after trying P6: gradients between many colours, sliding where the change happens, how sharp or stretched it
+is (for example over 10 cm: 4.5 cm solid black, a sharp change to white over 1 cm, then 4.5 cm solid white), and the other
+gradient tools people know from modern art apps. All of it fits the stroke recipes cleanly: canvas and SVG gradients are lists
+of colour stops, and everything below comes down to where the stops sit, how many there are, and what shape carries them.
+
+**What it would do**
+- **Many colours**: a gradient bar on the Fill bar shows the stops. Click the bar to add a stop (in the colour in use), drag a
+  stop to move it, drag it off the bar (or Delete) to remove it, click a stop to give it the colour in use. Starts as today:
+  the colour in use and the one used before.
+- **Midpoints**: a small diamond between each pair of stops slides where the halfway colour falls (Photoshop-style), so a
+  change can lean towards one end.
+- **Sharpness**: one slider from soft (an even blend) to hard (a crisp edge). The owner's 10 cm example is two stops at 45%
+  and 55%, or two stops anywhere with Sharpness raised; at full sharpness it becomes bands of solid colour (posterised).
+- **Shapes**: Straight (linear), Round (radial), Sweep (round the centre like a clock hand; conic) and Mirrored (straight, but
+  out both ways from the line you drag). In kaleidoscopes only shapes that keep the mirrors true are offered: Round, and Sweep
+  repeated to match the turns and mirrors (otherwise one mirror image would hide the other, as P6 found).
+- **Repeat**: Once / Repeat / Back and forth, with a count, for stripes and ripples.
+- **Smooth mixing** (switch): blends through clean colours (in the OKLab colour space) instead of the greyish middle a plain
+  mix gives between, for example, blue and yellow. Recommended on by default for new gradients; old ones keep the plain mix.
+- **Opacity per stop**: any stop can be see-through, so a colour can fade out to nothing over the tile.
+- **Edit the last gradient**: after a gradient fill, handles show on the pattern (start, end, and the stops along the line);
+  dragging them, or changing anything on the bar, reshapes that fill until you paint something else. One Undo step per change.
+- **Presets and My gradients**: a few ready gradients (sunset, sea, metal-like greys, rainbow, fade to clear) and "Save this
+  gradient" beside My palettes, kept on this device.
+- **Reverse** button (swaps the ends), and the eyedropper on a stop (pick its colour from the pattern).
+
+**How it would be built**
+- Recipe: `fill{loops, gr, gk, st:[[at,colour],...], md?:[...], sh?, rp?, ok?}` (stops, midpoints, sharpness, repeat, smooth
+  mixing). P6's `c`/`c2` gradients read as two stops, so P6 designs open unchanged; still save format v4 (new optional fields,
+  refused if odd, as before).
+- Drawing: canvas `createLinearGradient` / `createRadialGradient` / `createConicGradient`. Midpoints, sharpness, smooth mixing
+  and repeats have no direct switch in canvas or SVG, so they are drawn as extra stops worked out once per recipe (about 8-16
+  per pair, cached), which canvas and SVG both draw the same way. Mirrored is a straight gradient with its stops reflected.
+- SVG tile: linear and round as `<linearGradient>` / `<radialGradient>` with the same worked-out stops. SVG has no sweep
+  gradient: it would be written as thin wedges (an exact match at print size, a little larger file), or as an embedded picture.
+- Pick takes the exact colour at the spot (same stop maths). Moving with the tile is unchanged (the two ends move).
+- Checks: pixels read from the screen for each shape, midpoint and sharpness (the 10 cm example as a test: solid to 45%, the
+  change within 45-55%, solid after); kaleidoscope mirror images alike; SVG matches the picture; file round trip and refusal;
+  P6 gradients look exactly as before; handles with the real mouse; one Undo per change. Bench: a frame with 50 gradient fills
+  of 8 stops, and dragging a handle.
+
+**Owner's calls (recommendations in brackets)**
+- Smooth mixing on by default for new gradients? (yes)
+- Sweep in the SVG tile: wedges or an embedded picture? (wedges: stays sharp at any size)
+- Dithering against visible banding in long, subtle gradients is possible (a faint noise added when drawn) but costs some
+  speed and makes exports differ slightly each time unless seeded. (leave out unless banding shows in practice)
+- Gradients along brush strokes (a line changing colour along its length) are a different tool; they would fit P10 (effects)
+  or P9 (magic brushes) rather than here.
+
+**Not possible cleanly**: diamond and free-form mesh gradients (several points pulling colour in two directions). Neither
+canvas nor SVG draws them natively; they would have to be pictures, which goes against sharp exports. Left out.
 
