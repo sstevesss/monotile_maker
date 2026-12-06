@@ -3,7 +3,7 @@ function mutate(strength){
   const M=basis(val('rot')),N=S.N;
   for(let i=0;i<1+Math.ceil(strength/3);i++){
     const from=[Math.random()*N,Math.random()*N],a=Math.random()*7,R=N*(0.18+Math.random()*0.22),len=R*(0.15+strength*0.05);
-    push(from,[from[0]+Math.cos(a)*len,from[1]+Math.sin(a)*len],copy(S),R,M);
+    const st=copy(S),f=push(from,[from[0]+Math.cos(a)*len,from[1]+Math.sin(a)*len],st,R,M);S.art=artPushed(st.art,f);
   }
   if($('one').checked)return tidy();
   return true;

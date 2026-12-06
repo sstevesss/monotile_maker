@@ -54,11 +54,15 @@ function drawRec(c,g,X,B,part){
       else for(let i=0;i<n;i++){const q=pt(p,2*i);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);}
       c.stroke();return;
     }
-    // pen pressure or rainbow ink: piece by piece (the first point as a dot)
-    for(let i=0;i<n;i++){
-      const b=pt(p,2*i),a=i?pt(p,2*i-2):[b[0]-1e-3,b[1]];
-      if(g.cs)c.strokeStyle=g.cs[i];c.lineWidth=g.ws?g.ws[i]:g.w;
-      c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();
+    // pen pressure, a line squeezed by the tile, or rainbow ink: the piece into point i has point i's width and colour (the
+    // first point is a dot). Neighbouring pieces of the same colour and nearly the same width (within 4%) go in one path.
+    for(let i=0;i<n;){
+      const w=g.ws?g.ws[i]:g.w,col=g.cs?g.cs[i]:null;let j=i+1;
+      while(j<n&&(!g.cs||g.cs[j]===col)&&(!g.ws||Math.abs(g.ws[j]-w)<=0.04*w))j++;
+      if(col)c.strokeStyle=col;c.lineWidth=w;c.beginPath();
+      const a=i?pt(p,2*i-2):pt(p,0);c.moveTo(i?a[0]:a[0]-1e-3,a[1]);
+      for(let k=i;k<j;k++){const b=pt(p,2*k);c.lineTo(b[0],b[1]);}
+      c.stroke();i=j;
     }
     return;
   }
@@ -221,7 +225,9 @@ function artDeco(c,s,slot){
   const m=c.getTransform(),B=Bm(),k=Math.sqrt(Math.abs((m.a*m.d-m.b*m.c)/(B[0]*B[3]-B[1]*B[2])));
   const e=artPicture(s,k,slot);
   c.transform(...invA(B));c.imageSmoothingEnabled=true;
-  c.drawImage(e.live?e.shown:e.canvas,e.x0,e.y0,e.x1-e.x0,e.y1-e.y0);
+  // during a push drag the picture bends with the push (the strokes move when you let go)
+  const bend=slot==='screen'&&drag&&drag.kind==='push'&&drag.field;
+  c.drawImage(bend?bentPicture(e,s,drag.field):e.live?e.shown:e.canvas,e.x0,e.y0,e.x1-e.x0,e.y1-e.y0);
 }
 
 // tile kind s's strokes as a size x size picture of the same square the Old painting covers (-1.5N .. 2.5N); for the
@@ -238,11 +244,14 @@ const rainbowHex=()=>{hue=(hue+10)%360;return hslHex(hue,0.9,0.55);};
 // how far a B-space length reaches in grid units (at most)
 const gridReach=(B,w)=>{const Bi=invA(B);return w*(Math.hypot(Bi[0],Bi[1])+Math.hypot(Bi[2],Bi[3]))/2+1;};
 // every tile copy whose cells lie in a grid box, added to the map seen (key -> {s,t}); the new ones are returned
-function copiesIn(x0,y0,x1,y1,seen){
-  const fresh=[];x0=Math.floor(x0)-2;y0=Math.floor(y0)-2;x1=Math.min(Math.ceil(x1)+2,x0+4*S.N);y1=Math.min(Math.ceil(y1)+2,y0+4*S.N);
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(const c of GRID.inUnit(x,y)){
+// (units: an optional set of lattice units already looked at, skipped, for many overlapping boxes)
+function copiesIn(x0,y0,x1,y1,seen,units,pad=2){
+  const fresh=[];x0=Math.floor(x0)-pad;y0=Math.floor(y0)-pad;x1=Math.min(Math.ceil(x1)+pad,x0+4*S.N);y1=Math.min(Math.ceil(y1)+pad,y0+4*S.N);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    if(units){const u=pairKey(x,y);if(units.has(u))continue;units.add(u);}
+    for(const c of GRID.inUnit(x,y)){
     const o=owner(c[0],c[1]),key=tileKey(o.s,o.t);if(!seen.has(key)){seen.set(key,o);fresh.push(o);}
-  }
+  }}
   return fresh;
 }
 // Start a stroke (drag.art): its recipe, and one record per tile copy it has touched so far
@@ -442,6 +451,271 @@ function artScaled(art,r){
   const gm=new Map();
   return art.map(x=>{let g=gm.get(x.g);if(!g)gm.set(x.g,g=scaleRecipe(x.g,r));const T=x.T;return {s:x.s,T:[T[0],T[1],T[2],T[3],T[4]*r,T[5]*r],g};});
 }
+// ----- strokes follow the tile (P1b) -----
+// A change of shape is a movement of the whole plane, the same in every copy (it keeps the symmetry), given as fwd(x,y):
+// where the point at grid (x,y) goes. A recipe is in grid units and shared by every copy it touches, so moving its points
+// once moves the stroke in every copy: records keep their T. Lines and fill outlines get extra points where the movement
+// bends them (so a straight line can curve with the tile; not finer than a cell, inside which the movement is even). Like
+// the paint on a rubber sheet, widths follow how much the tile is squeezed or stretched there (in both directions at
+// once, so lines stay round); shapes take the stretch over their own size, and stamps only grow or shrink.
+const BEND=0.04; // grid units a moved line may stray from the true bent path before a point is added
+// The local stretch at (x,y), with q = fwd(x,y): [a,b,c,d] in grid units (columns: where a small step along x and along
+// y goes), measured on both sides of the point; the gentler is kept, so a point right at a tile edge (where one tile's
+// movement meets another's) does not get a sudden fat or thin spot.
+function stretchAt(fwd,x,y,q,smooth){
+  let best=[1,0,0,1],far=Infinity;
+  for(const h of smooth?[0.05]:[0.05,-0.05]){
+    const a=fwd(x+h,y),b=fwd(x,y+h),J=[(a[0]-q[0])/h,(a[1]-q[1])/h,(b[0]-q[0])/h,(b[1]-q[1])/h];
+    const off=Math.abs(Math.log(Math.abs(J[0]*J[3]-J[1]*J[2])||1e-9));if(off<far){far=off;best=J;}
+  }
+  return best;
+}
+const clampGrow=k=>Math.min(8,Math.max(0.04,k));
+// how much a line's width changes: the area's change over the stretch along the line (tx,ty, a direction in grid units),
+// all measured in B-space, where widths live
+function across(J,tx,ty){
+  const B=Bm(),Bi=invA(B),JB=comp(comp(B,[J[0],J[1],J[2],J[3],0,0]),Bi),det=Math.abs(J[0]*J[3]-J[1]*J[2]);
+  let bx=B[0]*tx+B[2]*ty,by=B[1]*tx+B[3]*ty;const l=Math.hypot(bx,by);if(!l)return clampGrow(Math.sqrt(det));bx/=l;by/=l;
+  return clampGrow(det/(Math.hypot(JB[0]*bx+JB[2]*by,JB[1]*bx+JB[3]*by)||1e-9));
+}
+function movePath(p,fwd,closed,extra,pre){
+  const n=p.length>>1,out=[],ex=extra?extra.map(()=>[]):null,moved=pre||[];
+  if(!pre)for(let i=0;i<n;i++)moved.push(fwd(p[2*i],p[2*i+1]));
+  const add=(q,i,t)=>{out.push(r3(q[0]),r3(q[1]));if(ex)extra.forEach((e,j)=>ex[j].push(e.mid(i,t)));};
+  // segment from point a to point b (b may wrap round to 0): add the points strictly between, then b
+  const seg=(ax,ay,qa,bx,by,qb,depth,i,t0,t1)=>{
+    const mx=(ax+bx)/2,my=(ay+by)/2,len=Math.hypot(bx-ax,by-ay);
+    if(depth<6&&len>0.5){
+      const qm=fwd(mx,my);
+      if(Math.hypot(qm[0]-(qa[0]+qb[0])/2,qm[1]-(qa[1]+qb[1])/2)>BEND){
+        const tm=(t0+t1)/2;seg(ax,ay,qa,mx,my,qm,depth+1,i,t0,tm);add(qm,i,tm);seg(mx,my,qm,bx,by,qb,depth+1,i,tm,t1);
+      }
+    }
+  };
+  add(moved[0],0,1);
+  for(let i=1;i<n;i++){seg(p[2*i-2],p[2*i-1],moved[i-1],p[2*i],p[2*i+1],moved[i],0,i,0,1);add(moved[i],i,1);}
+  if(closed&&n>2)seg(p[2*n-2],p[2*n-1],moved[n-1],p[0],p[1],moved[0],0,0,0,1);
+  return {p:out,extra:ex};
+}
+function moveRecipe(g,fwd0,smooth){
+  // a recipe the movement does not reach at all comes back as it was
+  let moved=false;const fwd=(x,y)=>{const q=fwd0(x,y);if(q[0]!==x||q[1]!==y)moved=true;return q;};
+  const o=moveParts(g,fwd,smooth);
+  return moved?o:g;
+}
+function moveParts(g,fwd,smooth){
+  const o={...g};
+  if(g.k==='line'){
+    // a point added inside the segment into point i takes point i's colour (as that piece is drawn) and a blended width
+    const n=g.p.length>>1,moved=[],ws=[];
+    for(let i=0;i<n;i++){
+      // where the movement does not reach, it does not stretch either (it fades out smoothly)
+      const x=g.p[2*i],y=g.p[2*i+1],q=fwd(x,y),a=Math.max(0,i-1),b=Math.min(n-1,i+1),J=q[0]===x&&q[1]===y?[1,0,0,1]:stretchAt(fwd,x,y,q,smooth);moved.push(q);
+      ws.push((g.ws?g.ws[i]:g.w)*across(J,g.p[2*b]-g.p[2*a],g.p[2*b+1]-g.p[2*a+1]));
+    }
+    const extra=[{key:'ws',mid:(i,t)=>r3(i?ws[i-1]+(ws[i]-ws[i-1])*t:ws[0])}];
+    if(g.cs)extra.push({key:'cs',mid:i=>g.cs[i]});
+    const m=movePath(g.p,fwd,false,extra,moved);o.p=m.p;extra.forEach((e,j)=>{o[e.key]=m.extra[j];});
+    // one width for the whole line when they are all alike (as a finished stroke keeps it)
+    if(o.ws.every(v=>v===o.ws[0])){o.w=o.ws[0];delete o.ws;}else o.w=Math.max(...o.ws);
+  }else if(g.k==='dots'){
+    o.p=[];for(let i=0;i<g.p.length;i+=2){const q=fwd(g.p[i],g.p[i+1]);o.p.push(r3(q[0]),r3(q[1]));}
+  }else if(g.k==='fill'){
+    o.loops=g.loops.map(l=>movePath(l,fwd,true).p);
+  }else{
+    const c=fwd(g.o[0],g.o[1]);o.o=[r3(c[0]),r3(c[1])];
+    if(g.k==='stamp'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
+    else{
+      // the shape's own axes, measured across its whole size, so it stretches with the tile
+      const B=Bm(),Bi=invA(B),F=[];
+      for(const j of [0,2]){
+        const ax=Bi[0]*g.F[j]+Bi[2]*g.F[j+1],ay=Bi[1]*g.F[j]+Bi[3]*g.F[j+1];
+        const a=fwd(g.o[0]+ax,g.o[1]+ay),b=fwd(g.o[0]-ax,g.o[1]-ay),vx=(a[0]-b[0])/2,vy=(a[1]-b[1])/2;
+        F.push(r3(B[0]*vx+B[2]*vy),r3(B[1]*vx+B[3]*vy));
+      }
+      o.F=F;
+    }
+  }
+  return o;
+}
+// the grid boxes a recipe covers (widened by its brush), as copiesIn takes them
+function boxesOf(g){
+  const B=Bm(),out=[];
+  if(g.k==='line'||g.k==='dots'){
+    const n=g.p.length>>1;
+    for(let i=0;i<n;i++){
+      const a=g.k==='line'&&i?i-1:i,m=gridReach(B,g.k==='dots'?2*g.r:g.ws?Math.max(g.ws[i],g.ws[a]):g.w);
+      out.push([Math.min(g.p[2*a],g.p[2*i])-m,Math.min(g.p[2*a+1],g.p[2*i+1])-m,Math.max(g.p[2*a],g.p[2*i])+m,Math.max(g.p[2*a+1],g.p[2*i+1])+m]);
+    }
+    return out;
+  }
+  // a shape or stamp: its frame's reach (stamps go a little past radius 1), plus the line width
+  const m=gridReach(B,(g.k==='stamp'?1.3:1)*(Math.hypot(g.F[0],g.F[1])+Math.hypot(g.F[2],g.F[3]))+(g.w||0));
+  return [[g.o[0]-m,g.o[1]-m,g.o[0]+m,g.o[1]+m]];
+}
+// Every recipe moved once (records that share one keep sharing the moved one). A moved stroke may now reach tile copies
+// it did not touch before (or leave some), so its records are made again by the rule used while drawing: one per copy
+// it touches. A fill stays with the tile it was made in.
+// smooth: the movement has no breaks (a push), so stretches are measured on one side only
+function moveArt(art,fwd,smooth){
+  if(!art||!art.length)return art||NOART;
+  const out=[],known=new Map(),lim=4*S.N;let stroke=0;
+  // the tile copies of each lattice unit, worked out once for all strokes (mark: the last stroke that looked at it)
+  const reach=(b,seen)=>{
+    const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const u=pairKey(x,y);let e=known.get(u);
+      if(!e){const os=[];for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]);os.push(tileKey(o.s,o.t),o);}known.set(u,e={os,mark:0});}
+      if(e.mark===stroke)continue;e.mark=stroke;
+      for(let i=0;i<e.os.length;i+=2)if(!seen.has(e.os[i]))seen.set(e.os[i],e.os[i+1]);
+    }
+  };
+  for(let i=0;i<art.length;){
+    const g0=art[i].g;let j=i;while(j<art.length&&art[j].g===g0)j++;
+    const g=moveRecipe(g0,fwd,smooth);
+    if(g===g0)for(let k=i;k<j;k++)out.push(art[k]);
+    else if(g.k==='fill')for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
+    else{stroke++;const seen=new Map();for(const b of boxesOf(g))reach(b,seen);for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});}
+    i=j;
+  }
+  return out.length?out:NOART;
+}
+// where a point goes when "back" tells where each point came from (back(x,y) = [u,v]: the point now at (x,y) was at
+// (x-u,y-v)): the point p with p - back(p) = (x,y). Newton's method (the slope measured close by), each step shortened until
+// it brings p closer; a plain "p = (x,y) + back(p)" can circle for ever where a push squeezes hard.
+function forwardOf(back,rounds=24){
+  const h=1e-3;
+  return (x,y)=>{
+    let d=back(x,y);if(d[0]===0&&d[1]===0)return [x,y];  // nothing moves here
+    let px=x+d[0],py=y+d[1];
+    d=back(px,py);let rx=px-d[0]-x,ry=py-d[1]-y,e=Math.hypot(rx,ry);
+    for(let i=0;i<rounds&&e>2e-4;i++){
+      const a=back(px+h,py),b=back(px,py+h);
+      const j00=1-(a[0]-d[0])/h,j10=-(a[1]-d[1])/h,j01=-(b[0]-d[0])/h,j11=1-(b[1]-d[1])/h,det=j00*j11-j01*j10;
+      let sx=-rx,sy=-ry;
+      if(Math.abs(det)>1e-9){sx=-(j11*rx-j01*ry)/det;sy=-(-j10*rx+j00*ry)/det;}
+      let t=1,moved=false;
+      for(let k=0;k<6;k++,t/=2){
+        const qx=px+t*sx,qy=py+t*sy,dq=back(qx,qy),ex=qx-dq[0]-x,ey=qy-dq[1]-y,eq=Math.hypot(ex,ey);
+        if(eq<e){px=qx;py=qy;d=dq;rx=ex;ry=ey;e=eq;moved=true;break;}
+      }
+      if(!moved)break;
+    }
+    return [px,py];
+  };
+}
+// Push: the push is made of short pushes (f.steps); each is undone exactly, first to last
+function artPushed(art,f){
+  if(!art||!art.length||!f||!f.steps)return art||NOART;
+  const steps=f.steps.map(st=>forwardOf(st,20));
+  return moveArt(art,(x,y)=>{let q=[x,y];for(const st of steps)q=st(q[0],q[1]);return q;},true);
+}
+// Smoothing, fit, Curves and the rest: each tile's movement (tileWarps, 09), in its own coordinates, carried to every copy
+function artMorphed(art,by){
+  if(![...by.values()].some(Boolean))return art;
+  const back=(px,py)=>{
+    const o=ownerAt(px,py),w=by.get(o.s);if(!w)return [0,0];
+    const t=o.t,q=ap(inv(t),px,py),c=GRID.cellAt(q[0],q[1]),vals=[];
+    for(const [x,y] of GRID.corners(c[0],c[1])){const k=w.n.corners.get(pairKey(x,y));if(!k)return [0,0];vals.push([k.u,k.v]);}
+    const d=GRID.blend(c[0],c[1],q[0],q[1],vals);
+    return [t[0]*d[0]+t[2]*d[1],t[1]*d[0]+t[3]*d[1]];
+  };
+  return moveArt(art,forwardOf(back));
+}
+// While a push is being dragged, the ready picture is bent through a coarse mesh (cheap) instead; the strokes themselves
+// move once, when you let go. Parts of the mesh the push does not reach are drawn in one go.
+const MESH=24;
+let bentFor=null;const bentPics=[];
+function bentPicture(e,s,f){
+  if(bentFor!==f){bentFor=f;bentPics.length=0;}
+  const src=e.live?e.shown:e.canvas;
+  let b=bentPics[s];
+  if(b&&b.e===e&&b.n===e.n&&b.src===src)return b.cv;
+  const W=src.width,H=src.height,cv=b&&b.cv||document.createElement('canvas');
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  const x=cv.getContext('2d'),B=Bm(),Bi=invA(B),sc=e.sc,pic=[sc,0,0,sc,-e.x0*sc,-e.y0*sc];
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.imageSmoothingEnabled=true;
+  // mesh nodes in the picture's B-space, and where each one's content comes from (moving less than a quarter pixel: still)
+  const nx=MESH,ny=MESH,T=[],Sp=[],still=[];
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+    const bx=e.x0+(e.x1-e.x0)*i/nx,by=e.y0+(e.y1-e.y0)*j/ny,gx=Bi[0]*bx+Bi[2]*by,gy=Bi[1]*bx+Bi[3]*by,d=f(gx,gy);
+    const mx=B[0]*d[0]+B[2]*d[1],my=B[1]*d[0]+B[3]*d[1];T.push([bx,by]);Sp.push([bx-mx,by-my]);still.push(Math.hypot(mx,my)*sc<0.25);
+  }
+  if(glBend(src,cv,e,T,Sp,nx,ny,x)){bentPics[s]={e,n:e.n,src,cv};artVer++;return cv;}
+  const at=(i,j)=>j*(nx+1)+i,calm=new Path2D(),moving=[];let any=false;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const q=[at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)];
+    if(q.every(k=>still[k])){calm.rect(T[q[0]][0],T[q[0]][1],T[q[2]][0]-T[q[0]][0],T[q[2]][1]-T[q[0]][1]);any=true;}
+    else moving.push([q[0],q[1],q[2]],[q[0],q[2],q[3]]);
+  }
+  if(any){x.save();x.setTransform(...pic);x.clip(calm);x.setTransform(1,0,0,1,0,0);x.drawImage(src,0,0);x.restore();}
+  const grow=0.7/sc; // each moving triangle reaches a little over its neighbours, so no hairline gaps show
+  for(const [a,b2,c] of moving){
+    const t0=T[a],t1=T[b2],t2=T[c],s0=Sp[a],s1=Sp[b2],s2=Sp[c];
+    // the map taking the source triangle onto the target one
+    const ux=s1[0]-s0[0],uy=s1[1]-s0[1],vx=s2[0]-s0[0],vy=s2[1]-s0[1],det=ux*vy-uy*vx;if(Math.abs(det)<1e-12)continue;
+    const px=t1[0]-t0[0],py=t1[1]-t0[1],qx=t2[0]-t0[0],qy=t2[1]-t0[1];
+    const ia=vy/det,ib=-uy/det,ic=-vx/det,id=ux/det; // inverse of [u v]
+    const m0=px*ia+qx*ib,m1=py*ia+qy*ib,m2=px*ic+qx*id,m3=py*ic+qy*id,m4=t0[0]-(m0*s0[0]+m2*s0[1]),m5=t0[1]-(m1*s0[0]+m3*s0[1]);
+    const cx=(t0[0]+t1[0]+t2[0])/3,cy=(t0[1]+t1[1]+t2[1])/3,out=p=>{const dx=p[0]-cx,dy=p[1]-cy,l=Math.hypot(dx,dy)||1;return [p[0]+dx/l*grow*1.5,p[1]+dy/l*grow*1.5];};
+    const e0=out(t0),e1=out(t1),e2=out(t2);
+    x.save();x.setTransform(...pic);x.beginPath();x.moveTo(e0[0],e0[1]);x.lineTo(e1[0],e1[1]);x.lineTo(e2[0],e2[1]);x.closePath();x.clip();
+    // only the patch of the picture this triangle takes from (a whole-picture copy per triangle was the slow part)
+    const g2=3*grow,bx0=Math.max(e.x0,Math.min(s0[0],s1[0],s2[0])-g2),by0=Math.max(e.y0,Math.min(s0[1],s1[1],s2[1])-g2);
+    const bx1=Math.min(e.x1,Math.max(s0[0],s1[0],s2[0])+g2),by1=Math.min(e.y1,Math.max(s0[1],s1[1],s2[1])+g2);
+    if(bx1<=bx0||by1<=by0){x.restore();continue;}
+    const px0=Math.floor((bx0-e.x0)*sc),py0=Math.floor((by0-e.y0)*sc),px1=Math.min(W,Math.ceil((bx1-e.x0)*sc)),py1=Math.min(H,Math.ceil((by1-e.y0)*sc));
+    x.transform(m0,m1,m2,m3,m4,m5);
+    if(px1>px0&&py1>py0)x.drawImage(src,px0,py0,px1-px0,py1-py0,e.x0+px0/sc,e.y0+py0/sc,(px1-px0)/sc,(py1-py0)/sc);
+    x.restore();
+  }
+  bentPics[s]={e,n:e.n,src,cv};artVer++;
+  return cv;
+}
+
+// The same bending done by the graphics card (WebGL): every mesh triangle in one go, with no seams between them. The
+// picture is handed to it once per drag (again only if it changes). Returns false where WebGL is missing, and the 2D
+// way above is used instead.
+let glb=null;
+function glBend(src,cv,e,T,Sp,nx,ny,x){
+  if(glb===false)return false;
+  if(!glb){
+    try{
+      const c=document.createElement('canvas'),gl=c.getContext('webgl',{premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false});
+      if(!gl){glb=false;return false;}
+      const sh=(type,code)=>{const o=gl.createShader(type);gl.shaderSource(o,code);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error('shader');return o;};
+      const prog=gl.createProgram();
+      gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec2 p;attribute vec2 q;uniform vec2 size;varying vec2 v;void main(){v=q;gl_Position=vec4(p.x/size.x*2.0-1.0,1.0-p.y/size.y*2.0,0.0,1.0);}'));
+      gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}'));
+      gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error('link');
+      const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+      for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+      glb={c,gl,prog,tex,buf:gl.createBuffer(),from:null,n:-1,max:gl.getParameter(gl.MAX_TEXTURE_SIZE)};
+    }catch(err){glb=false;return false;}
+  }
+  const {c,gl,prog,tex,buf}=glb,W=src.width,H=src.height;
+  if(W>glb.max||H>glb.max||gl.isContextLost())return false;
+  if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
+  gl.useProgram(prog);gl.bindTexture(gl.TEXTURE_2D,tex);
+  if(glb.from!==src||glb.n!==e.n||glb.w!==W||glb.h!==H){
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
+    glb.from=src;glb.n=e.n;glb.w=W;glb.h=H;
+  }
+  // per triangle corner: where it is drawn (picture pixels) and where it reads from (0..1 across the picture)
+  const sc=e.sc,dx=e.x1-e.x0,dy=e.y1-e.y0,data=new Float32Array(nx*ny*6*4);let k=0;
+  const put=i=>{data[k++]=(T[i][0]-e.x0)*sc;data[k++]=(T[i][1]-e.y0)*sc;data[k++]=(Sp[i][0]-e.x0)/dx;data[k++]=(Sp[i][1]-e.y0)/dy;};
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,c2=a+nx+1,d=c2+1;put(a);put(b);put(d);put(a);put(d);put(c2);}
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STREAM_DRAW);
+  const ap_=gl.getAttribLocation(prog,'p'),aq=gl.getAttribLocation(prog,'q');
+  gl.enableVertexAttribArray(ap_);gl.vertexAttribPointer(ap_,2,gl.FLOAT,false,16,0);
+  gl.enableVertexAttribArray(aq);gl.vertexAttribPointer(aq,2,gl.FLOAT,false,16,8);
+  gl.uniform2f(gl.getUniformLocation(prog,'size'),W,H);
+  gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.drawArrays(gl.TRIANGLES,0,nx*ny*6);
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.drawImage(c,0,0);
+  return true;
+}
+
 // Saved as {g: recipes (each once), r: [tile kind, recipe number, T (6 numbers)] per record}
 function artSave(art){
   const gs=[],gi=new Map();

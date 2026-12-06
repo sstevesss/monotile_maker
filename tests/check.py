@@ -1986,6 +1986,134 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("Control+z")
     sculpt(page)
 
+    # ----- paint update P1b: strokes follow the tile (Push, smoothing, roundest/fit, Curves)
+    # Each stroke point should stay in the same tile copy it was in (apart from points right at an edge), the moved line
+    # should be drawn where its recipe now says (no gaps), and Undo gives back the very same strokes.
+    OWN = """(pts)=>pts.map(([x,y])=>{const o=ownerAt(x,y);return o.s+':'+o.t.map(v=>Math.round(v)).join(',');})"""
+    # points along the line, its owners now, and (after) the share whose owner stayed the same; edge points don't count
+    LINE_PTS = """()=>{const g=S.art.find(r=>r.g.k==='line').g,out=[];for(let i=0;i<g.p.length;i+=2)out.push([g.p[i],g.p[i+1]]);return out;}"""
+    NEAR_EDGE = """(pts)=>pts.map(([x,y])=>{const o=ownerAt(x,y),k=o.s+':'+o.t;for(const [dx,dy] of [[1.2,0],[-1.2,0],[0,1.2],[0,-1.2],[0.85,0.85],[-0.85,-0.85],[0.85,-0.85],[-0.85,0.85]]){const q=ownerAt(x+dx,y+dy);if(q.s+':'+q.t!==k)return true;}return false;})"""
+    # how much of the moved line (between its points, away from its ends) shows the ink on screen
+    INKED = """()=>{guides=false;hover=null;draw();const g=S.art.find(r=>r.g.k==='line').g,M=screen(),k=window.devicePixelRatio||1,d=ctx.getImageData(0,0,cv.width,cv.height).data;
+      let ok=0,n=0;const W=cv.width,H=cv.height;for(let i=6;i<(g.p.length>>1)-6;i++){const a=P(M,g.p[2*i-2],g.p[2*i-1]),b=P(M,g.p[2*i],g.p[2*i+1]);
+        if((g.ws?Math.min(g.ws[i-1],g.ws[i]):g.w)*M.s<3)continue;  // squeezed thinner than a few pixels (as on a rubber sheet)
+        for(const t of [0.25,0.75]){const x=Math.round((a[0]+(b[0]-a[0])*t)*k),y=Math.round((a[1]+(b[1]-a[1])*t)*k);if(x<0||y<0||x>=W||y>=H)continue;
+          const j=4*(y*W+x),e=Math.abs(d[j]-0x12)+Math.abs(d[j+1]-0x34)+Math.abs(d[j+2]-0x56);n++;if(e<=80)ok++;}}  // a thin line's soft edge is a little lighter
+      return [ok,n];}"""
+    # where the line's own points went (the moved line also gains points where it bends): recorded as it is moved
+    TRACK = """()=>{window.__mv=[];if(!window.__mr){window.__mr=moveRecipe;
+      moveRecipe=(g,fwd)=>{if(g.k==='line')window.__mv.push({g,to:Array.from({length:g.p.length>>1},(_,i)=>fwd(g.p[2*i],g.p[2*i+1]))});return window.__mr(g,fwd);};}}"""
+    MOVED = "()=>{const g=window.__a0.find(r=>r.g.k==='line').g,e=window.__mv.find(m=>m.g===g);return e?e.to:[];}"
+    def follow(before_pts, before_own, edge):
+        own = page.evaluate(OWN, page.evaluate(MOVED))
+        keep = [a == b for a, b, e in zip(before_own, own, edge) if not e]
+        return sum(keep) / max(1, len(keep)), len(keep)
+
+    def line_setup(sym, n, count):
+        page.evaluate("""([sym,N,count])=>{$('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);setSlider('pen',2);setSlider('brush',3);setSlider('strength',1);panX=panY=0;past=[];future=[];refresh();}""", [sym, n, count])
+        page.click('[data-tool="paint"]')
+        page.click('[data-paint="pencil"]')
+        page.evaluate("setInk('#123456')")
+        y = box["y"] + 300.0
+        page.mouse.move(box["x"] + 100, y)
+        page.mouse.down()
+        page.mouse.move(box["x"] + 480, y, steps=40)
+        page.mouse.up()
+        page.mouse.move(box["x"] + 600, box["y"] + 800)
+        pts = page.evaluate(LINE_PTS)
+        return pts, page.evaluate(OWN, pts), page.evaluate(NEAR_EDGE, pts)
+
+    pushed, bent = [], []
+    for sym, n in kinds:
+        for count in (1, 2):
+            pts, own, edge = line_setup(sym, n, count)
+            if page.evaluate("isLocked()"):
+                continue
+            page.evaluate("window.__a0=S.art")
+            page.evaluate(TRACK)
+            sculpt(page)
+            page.mouse.move(box["x"] + 250, box["y"] + 330)
+            page.mouse.down()
+            page.mouse.move(box["x"] + 280, box["y"] + 290, steps=12)
+            # while the mouse is still down the picture is bent, not the strokes
+            during = page.evaluate("()=>[S.art===window.__a0,!!(drag&&drag.field)]")
+            # where the line's points will go (points within about a cell of an edge don't count: cells are whole squares or
+            # triangles, so a squeeze can tip those over a jagged edge), measured before letting go: "keep each tile in one piece" may then hand a
+            # torn-off bit (and its paint) to a neighbour, as it always did
+            share, m = page.evaluate("""()=>{const st=drag.start,f=drag.field,now=S,steps=f.steps.map(s=>forwardOf(s,30)),g=st.art.find(r=>r.g.k==='line').g;
+              const key=o=>o.s+':'+o.t.join(',');let same=0,n=0;
+              for(let i=0;i<g.p.length;i+=2){const x=g.p[i],y=g.p[i+1];S=st;const o0=key(ownerAt(x,y));let near=false;
+                for(const [dx,dy] of [[1.2,0],[-1.2,0],[0,1.2],[0,-1.2],[0.85,0.85],[-0.85,-0.85],[0.85,-0.85],[-0.85,0.85]])if(key(ownerAt(x+dx,y+dy))!==o0)near=true;S=now;if(near)continue;
+                let q=[x,y];for(const s of steps)q=s(q[0],q[1]);n++;if(key(ownerAt(q[0],q[1]))===o0)same++;}
+              S=now;return [n?same/n:1,n];}""")
+            snap = page.evaluate("()=>{guides=false;hover=null;draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;return Array.from(d.filter((_,i)=>i%4===0&&(i>>2)%7===0));}")
+            page.mouse.up()
+            page.mouse.move(box["x"] + 600, box["y"] + 800)
+            if page.evaluate("S.art===window.__a0"):
+                continue  # the push was undone (it would have torn the tile)
+            snap2 = page.evaluate("()=>{guides=false;hover=null;draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;return Array.from(d.filter((_,i)=>i%4===0&&(i>>2)%7===0));}")
+            differ = sum(abs(a - b) > 60 for a, b in zip(snap, snap2)) / max(1, len(snap))
+            ok, total = page.evaluate(INKED)
+            page.keyboard.press("Control+z")
+            back = page.evaluate("S.art===window.__a0")
+            if (m >= 5 and share < 0.97) or ok < 0.95 * total or not back or not during[0] or not during[1]:
+                pushed.append([sym, count, round(share, 3), m, ok, total, back, during])
+            if differ > 0.06:  # the mesh is coarser than the real move (a tight swirl differs most)
+                bent.append([sym, count, round(differ, 4)])
+    check("a push carries the painting along: it stays in its own tile copy, is drawn without gaps, and Undo gives it back (every kind of repeat, one and two tiles)",
+          not pushed, pushed[:4])
+    check("while pushing, the painting bends with the tile and looks (almost) as it does after letting go", not bent, bent[:4])
+    # the same without WebGL (the 2D way the bending falls back to)
+    line_setup("p6", 36, 1)
+    page.evaluate("glb=false")
+    sculpt(page)
+    page.mouse.move(box["x"] + 250, box["y"] + 330)
+    page.mouse.down()
+    page.mouse.move(box["x"] + 280, box["y"] + 290, steps=12)
+    snap = page.evaluate("()=>{guides=false;hover=null;draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;return Array.from(d.filter((_,i)=>i%4===0&&(i>>2)%7===0));}")
+    page.mouse.up()
+    page.mouse.move(box["x"] + 600, box["y"] + 800)
+    snap2 = page.evaluate("()=>{guides=false;hover=null;draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;return Array.from(d.filter((_,i)=>i%4===0&&(i>>2)%7===0));}")
+    differ = sum(abs(a - b) > 60 for a, b in zip(snap, snap2)) / max(1, len(snap))
+    page.evaluate("glb=null")
+    check("... and also without WebGL", differ < 0.06, round(differ, 4))
+
+    # smoothing, roundest (with one and two tiles) and fit move the painting with the tile
+    morphs = []
+    for sym, n in [("p1", 32), ("p4", 32), ("pgg", 32), ("p3", 36), ("p6", 36), ("p31m", 36), ("cmm", 32)]:
+        for count in (1, 2):
+            pts, own, edge = line_setup(sym, n, count)
+            sculpt(page)
+            for i in range(3):  # a few pushes first, so smoothing and roundest have something to do
+                page.mouse.move(box["x"] + 200 + 60 * i, box["y"] + 330)
+                page.mouse.down()
+                page.mouse.move(box["x"] + 240 + 60 * i, box["y"] + 280, steps=8)
+                page.mouse.up()
+            page.mouse.move(box["x"] + 600, box["y"] + 800)
+            for what in ("soften()", "roundest()"):
+                pts = page.evaluate(LINE_PTS)
+                own, edge = page.evaluate(OWN, pts), page.evaluate(NEAR_EDGE, pts)
+                page.evaluate("window.__a0=S.art")
+                page.evaluate(TRACK)
+                page.evaluate(what)
+                if page.evaluate("S.art===window.__a0"):
+                    continue  # nothing changed
+                share, m = follow(pts, own, edge)
+                ok, total = page.evaluate(INKED)
+                page.keyboard.press("Control+z")
+                back = page.evaluate("S.art===window.__a0")
+                page.keyboard.press("Control+y")
+                # Reset to roundest remakes the tile wholesale, so 'the same copy' means nothing there: only no gaps counts
+                if (what == "soften()" and m >= 5 and share < 0.85) or ok < 0.95 * total or not back:
+                    morphs.append([sym, count, what, round(share, 3), m, ok, total, back])
+    check("smoothing and Reset to roundest carry the painting along with no gaps (7 kinds, one and two tiles), and Undo gives it back", not morphs, morphs[:4])
+
+    # moved strokes are rounded as saved: a file gives back exactly the same strokes
+    saved = page.evaluate("JSON.parse(JSON.stringify(artSave(S.art)))")
+    check("moved strokes save and open unchanged",
+          page.evaluate("()=>JSON.parse(JSON.stringify(artSave(artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count))))") == saved and len(saved["r"]) > 0)
+
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []

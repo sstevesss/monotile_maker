@@ -90,6 +90,11 @@ const SQUARE={
         emit(X,Y,u,v,(A[0]*(1-p)+B[0]*p)*(1-q)+(C[0]*(1-p)+E[0]*p)*q,(A[1]*(1-p)+B[1]*p)*(1-q)+(C[1]*(1-p)+E[1]*p)*q);
       }
   },
+  // the displacement at lattice point (px,py) in cell [x,y], blended from its corners' values as raster() blends them
+  blend(x,y,px,py,vals){
+    const [A,B,C,E]=vals,p=px-x,q=py-y;
+    return [(A[0]*(1-p)+B[0]*p)*(1-q)+(C[0]*(1-p)+E[0]*p)*q,(A[1]*(1-p)+B[1]*p)*(1-q)+(C[1]*(1-p)+E[1]*p)*q];
+  },
   // linear map from lattice units to a space where one cell edge has length 1: th = corner angle
   // between the two lattice directions, rotDeg = view rotation
   basis(th,rotDeg){

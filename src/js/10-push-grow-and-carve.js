@@ -19,8 +19,17 @@ function field(from,delta,R,M){
   // flat arrays, and a cheap box test before the true distance: a point within R pixels is within "reach"
   // lattice units on each axis. Sums keep the same order, so results are exactly as before.
   const S4=Float64Array.from(src.flat()),n4=S4.length;
+  // a 32 x 32 map of the repeat marking where any copy's grab can reach: elsewhere the answer is no movement at all,
+  // without looking at every copy (the same answer the full sum gives there)
+  const NB=32,bw=G.W/NB,bh=G.H/NB,near=new Uint8Array(NB*NB);
+  for(let i=0;i<n4;i+=4){
+    const a=Math.max(0,Math.floor((S4[i]-reach)/bw)),b=Math.min(NB-1,Math.floor((S4[i]+reach)/bw));
+    const c=Math.max(0,Math.floor((S4[i+1]-reach)/bh)),d=Math.min(NB-1,Math.floor((S4[i+1]+reach)/bh));
+    for(let y=c;y<=d;y++)for(let x=a;x<=b;x++)near[y*NB+x]=1;
+  }
   return (px,py)=>{
     const qx=px-Math.floor(px/G.W)*G.W,qy=py-Math.floor(py/G.H)*G.H;let u=0,v=0;
+    if(!near[Math.min(NB-1,Math.floor(qy/bh))*NB+Math.min(NB-1,Math.floor(qx/bw))])return [0,0];
     for(let i=0;i<n4;i+=4){
       const ex=qx-S4[i],ey=qy-S4[i+1];if(ex>reach||ex<-reach||ey>reach||ey<-reach)continue;
       const d=dist(M,ex,ey);if(d<R){const w=(1-(d/R)**2)**2;u+=S4[i+2]*w;v+=S4[i+3]*w;}
@@ -36,6 +45,7 @@ function push(from,to,start,R,M){
   for(let i=0;i<n;i++)steps.push(field([from[0]+dx*i/n,from[1]+dy*i/n],[dx/n,dy/n],R,M));
   // where each point came from: undo the short pushes, last one first
   const f=(px,py)=>{let x=px,y=py;for(let i=n-1;i>=0;i--){const [u,v]=steps[i](x,y);x-=u;y-=v;}return [px-x,py-y];};
+  f.steps=steps; // the strokes are moved through them when you let go (artPushed, 08b)
   const h=new Array(G.K),s=new Array(G.K);
   const now=S;S=start;
   for(let k=0;k<G.K;k++){

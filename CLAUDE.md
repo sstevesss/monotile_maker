@@ -85,6 +85,12 @@ with GitHub Pages from `main`.
   'lighter' add off makes it fail); old painted samples pixel for pixel (`tests/saves/expected_pixels.json`, made with the page
   before strokes, at 809 x 850); file and reload keep strokes and look; Detail scales strokes; big stroke paintings leave links.
   `golden_paint.json` fingerprints the strokes (`artSave`) since P1a.
+- Paint P1b checks: a real-mouse push in every kind of repeat (one and two tiles) keeps the line's points in their own copy
+  (measured before letting go, points within about a cell of an edge left out: tidying may then hand torn-off bits over),
+  draws the moved line without gaps (pieces squeezed under 3 px skipped), Undo gives the strokes back, and the bent
+  picture while dragging differs from the result in under 6% of pixels (also with WebGL off, `glb=false`); smoothing and
+  Reset to roundest on 7 kinds, one and two tiles (no gaps; smoothing also keeps copies); moved strokes save unchanged.
+  A test wraps `moveRecipe` to see where the original points went.
 - The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
   slicer. Add a check before refactoring an area that has none.
 
@@ -302,7 +308,22 @@ recorded drawing later, so bench.py's script times flatter the pattern; force a 
 the tile and its art, floods within `FILL_TOL`, traces the area (`traceRegion`, `thin`) into `fill{loops}`. `S.paint` is
 the "Old painting", drawn and moved exactly as before (checked pixel for pixel: `tests/saves/expected_pixels.json`).
 Saved as v4 `design.art={g,r}` (`artSave`/`artRead`, strict); v3 still opens. Detail changes scale art (`artScaled`).
-P1a does not move strokes with Push/Smooth/fit/Curves yet (P1b); exports use the 'x' slot picture (fresh drawing is P1c).
+P1b done (not pushed): strokes follow the tile (end of 08b). A change of shape is a movement of the whole plane that keeps the
+symmetry, so moving a recipe's points once (`moveArt`/`moveRecipe`) moves the stroke in every copy. A recipe nothing moves comes
+back as it was (its records kept, so pictures need not change); a moved one gets its records made again (one per copy its
+`boxesOf` touch, owners per lattice unit remembered for the whole call); a fill keeps its records.
+Push: `push()` returns f with `f.steps`; on release (`finish`, also breed's `mutate`) `artPushed` undoes each step exactly with
+`forwardOf` (Newton, slope measured close by, steps shortened until better; a plain repeat circled in squeezes and left points
+5 cells off). `field()` has a 32 x 32 map of where any copy's grab reaches (same results). Smoothing, fit, roundest, Curves and
+two-tile changes: `morphPaint` (09) gets each tile's corner movement from `tileWarps` (shared with the Old painting, same numbers)
+and `artMorphed` carries it to every copy through `ownerAt` and `GRID.blend` (new grid method, blends corner values like
+`raster`). Only when sym, count and N are unchanged and the commit left `S.art` alone. Lines get extra points where bent (not
+finer than half a cell); widths follow the squeeze across the line (`stretchAt`, both sides for smoothing, one for a push;
+`across`, 0.04-8x), like paint on rubber; shapes stretch over their own size, stamps only scale. `drawRec` draws runs of
+one colour and widths within 4% as one path (moved lines have a width per point). While dragging a push, `artDeco` draws
+`bentPicture`: the ready picture through a 24 x 24 mesh, by WebGL (`glBend`, picture uploaded once per drag), else in 2D
+(still quads in one clip, moving triangles clipped one by one: slow). The mesh is coarser than the real move: a tight swirl
+shows finer stripes than the result. Grow/Carve still leave strokes in place. Exports use the 'x' slot picture (fresh drawing is P1c).
 
 ## Current work: the artist-friendly update (see ROADMAP.md)
 `ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.

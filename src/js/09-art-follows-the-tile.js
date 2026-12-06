@@ -42,17 +42,18 @@ function relax(corners,free){
   }
   for(const f of free){const i=at.get(f);f.u=U[i];f.v=V[i];}
 }
-// Stretch each tile's art from its old outline onto its new one: edge points are matched to the
-// nearest point of the old edge, and the movement is blended smoothly across the inside.
-function morphPaint(before){
-  if(!before.paint.some(a=>a)||before.sym!==S.sym||before.count!==S.count){S.paint=before.paint;return;}
-  const k=layerScale(),off=1.5*S.N,now=S;
-  S=before;const olds=before.paint.map((a,t)=>a&&t<S.count?anatomy(t):null);S=now;
-  S.paint=before.paint.map((old,t)=>{
-    const o=olds[t];if(!old||!o)return old;
-    const n=anatomy(t);if(!n.px.length||!o.px.length)return old;
+// How each tile's art is stretched from its old outline onto its new one: edge corners are matched to the nearest
+// corner of the old edge, and the movement is blended smoothly across the inside. Returns, per tile kind, the old and
+// new anatomy with a movement [u,v] on each new corner (a point p of the new tile came from p-[u,v] in the old one), or
+// null where the tile did not change. Used by the Old painting (pixels) and the strokes alike.
+function tileWarps(before,which){
+  const now=S;
+  S=before;const olds=which.map(t=>t<S.count?anatomy(t):null);S=now;
+  return which.map((t,i)=>{
+    const o=olds[i];if(!o)return null;
+    const n=anatomy(t);if(!n.px.length||!o.px.length)return null;
     const shared=n.px.filter(p=>o.set.has(pairKey(p[0],p[1]))).length/n.px.length;
-    if(shared===1&&n.px.length===o.px.length)return old;
+    if(shared===1&&n.px.length===o.px.length)return null;
     // after a wholesale change, line the two centres up first
     const shift=shared<0.7?[n.mean[0]-o.mean[0],n.mean[1]-o.mean[1]]:[0,0];
     const rim=[...o.corners.values()].filter(c=>c.edge),free=[];
@@ -63,6 +64,23 @@ function morphPaint(before){
     }
     for(const c of free){c.u=shift[0];c.v=shift[1];}
     relax(n.corners,free);
+    return {o,n};
+  });
+}
+function morphPaint(before){
+  const legacy=before.paint.some(a=>a)&&before.sym===S.sym&&before.count===S.count;
+  const strokes=(before.art||NOART).length>0&&before.sym===S.sym&&before.count===S.count&&before.N===S.N&&S.art===before.art;
+  if(!legacy)S.paint=before.paint;
+  if(!legacy&&!strokes)return;
+  // the tiles that need it: with paint (the Old painting), or with strokes (every tile, as strokes cross tile edges)
+  const which=[...Array(before.paint.length).keys()].filter(t=>(legacy&&before.paint[t])||(strokes&&t<S.count));
+  const warps=tileWarps(before,which),by=new Map(which.map((t,i)=>[t,warps[i]]));
+  if(strokes)S.art=artMorphed(before.art,by);
+  if(!legacy)return;
+  const k=layerScale(),off=1.5*S.N;
+  S.paint=before.paint.map((old,t)=>{
+    const w=old?by.get(t):null;if(!old||!w)return old;
+    const {o,n}=w;
     const a=new Uint8Array(L*L),done=new Uint8Array(L*L),edge=[];
     for(const [cx,cy] of n.px){
       GRID.raster(cx,cy,k,off,GRID.corners(cx,cy).map(([x,y])=>{const c=n.corners.get(pairKey(x,y));return [c.u,c.v];}),(X,Y,u,v,du,dv)=>{
@@ -78,4 +96,3 @@ function morphPaint(before){
     a.stamp=++stampCount;return a;
   });
 }
-

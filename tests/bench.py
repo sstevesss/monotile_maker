@@ -51,6 +51,10 @@ for(const [N,sym] of [[64,'p1'],[72,'p6'],[72,'p6m']]){
   let t=performance.now();for(let i=0;i<5;i++){T.cache=null;T.draw();}R[tag+'draw frame']=+((performance.now()-t)/5).toFixed(1);
   t=performance.now();const s=JSON.stringify(T.project());R[tag+'autosave']=+(performance.now()-t).toFixed(1);
   R[tag+'autosave KB']=Math.round(s.length/1024);
+  // P1b: moving the 200 strokes with a push (on letting go) and with a smoothing step (the whole step)
+  const M=T.screen(),R0=T.pushRadius(M),start=T.copy(T.S),from=[N*0.5,N*0.45],f=T.push(from,[from[0]+4,from[1]+2],start,R0,M);
+  t=performance.now();artPushed(start.art,f);R[tag+'strokes follow push']=+(performance.now()-t).toFixed(1);
+  t=performance.now();T.soften();R[tag+'smooth step']=+(performance.now()-t).toFixed(1);
 }
 return R;}"""
 

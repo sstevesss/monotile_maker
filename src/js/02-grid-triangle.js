@@ -138,6 +138,11 @@ const TRIANGLE={
         emit(X,Y,u,v,A[0]*a+B[0]*b+C[0]*c,A[1]*a+B[1]*b+C[1]*c);
       }
   },
+  blend(x,y,px,py,vals){
+    const t=x&1,ux=(x-t)/2,[A,B,C]=vals,p=px-ux,q=py-y;
+    const a=t?1-q:1-p-q,b=t?p+q-1:p,c=t?1-p:q;
+    return [A[0]*a+B[0]*b+C[0]*c,A[1]*a+B[1]*b+C[1]*c];
+  },
   basis:SQUARE.basis
 };
 const GRIDS=[SQUARE,TRIANGLE];

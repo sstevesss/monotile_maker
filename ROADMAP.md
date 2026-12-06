@@ -671,7 +671,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 |---|-------|--------|--------|
 | P0 | Brief, mockup and this plan saved; new bench rows measuring today's painter (finest detail, 200 strokes, painted push) as the baseline | S | Done and pushed |
 | P1a | Foundation: strokes, ready pictures, drawing from one repeat picture; today's tools rebuilt on it (pencil, spray, eraser, line, rectangle, ellipse, filled shapes, stamps, rainbow ink, inks that follow the tile, fill, pick, kaleidoscopes); Undo; Old painting layer; save v4, autosave, My designs, links. Looks the same apart from smooth edges | L | Done and pushed 2026-12-06 (see "Phase P1a") |
-| P1b | Foundation: paint follows Push (mesh while dragging), Smooth, fit, Curves and two-tile changes | M | |
+| P1b | Foundation: paint follows Push (mesh while dragging), Smooth, fit, Curves and two-tile changes | M | Done 2026-12-06, not pushed (see "Phase P1b") |
 | P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | |
 | P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | |
 | P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | |
@@ -767,3 +767,39 @@ fairly (a pixel counts when it lies between the darkest and lightest pixels arou
 Not tested: real phones and pens with the new painter, a real GPU browser's timings, very long strokes (thousands of
 points) and very many strokes (thousands): the ready pictures keep them cheap to show, but Undo after one rebuilds the
 picture from all strokes.
+
+### Phase P1b (2026-12-06)
+What changed for the owner:
+- The painting now moves with the tile, like paint on a rubber sheet: Push, Smooth step, Reset to roundest, fit to a drawn
+  shape, Curves, the two-tile settings and Surprise me all carry it along. Straight lines bend where the tile bends, and get
+  thinner where the tile is squeezed and wider where it is stretched; rectangles and ellipses stretch with it; stamps move
+  and grow or shrink but keep their shape. Grow and Carve still leave the paint where it is, as before.
+- While you drag a push, the painting bends live with the tile (a quick picture bent by the graphics card); when you let go,
+  the strokes themselves are moved. In a very tight swirl the live picture is a little coarser than the final one.
+- If a moved stroke now reaches into a neighbouring tile, it is drawn there too, so no gaps appear.
+- The Old painting moves exactly as it always did.
+
+How it works, in short: a change of shape is a movement of the whole pattern that keeps its symmetry, so each stroke's
+points are moved once and every copy follows. For a push, each short step of the push is undone exactly (a point that
+"came from" somewhere is sent there); for smoothing and the rest, the movement each tile already had for the Old painting
+is used.
+
+Speed (bench.py, script time, this computer; old -> new):
+
+| | 64 p1 | 72 p6 |
+|---|---|---|
+| Pushing the busy painting, slowest frames (p95) | 5.9 -> 9.4 ms | 16.2 -> 16.7 ms |
+| Letting go of that push (2-second drag) | 2 -> 70 ms | 1.9 -> 220 ms |
+| A smoothing step on the busy painting | (not measured) 8 ms | (not measured) 99 ms |
+| Painting, any row | unchanged | unchanged |
+
+The plain push and smoothing rows (no strokes) are unchanged within noise. Letting go is the cost: the strokes are moved
+and the painting is drawn again from scratch (that redraw alone is 26 ms on squares, 46-77 ms on triangles). On the way
+down from 100 / 525 ms: unmoved strokes are kept as they are, lines with a width per point are drawn in long runs, tile
+owners are looked up once per call, and the push field has a quick "can anything reach here" map (same results). The
+drag frames first went to 31 ms on p6 with 2D bending; WebGL brought them back under 16.
+
+New checks: see CLAUDE.md ("Paint P1b checks"). All earlier fingerprints unchanged.
+Not tested: a real phone or pen; a computer without WebGL in a real browser (the 2D fallback is checked, and is slower);
+Curves and fit are covered only through the same code as smoothing, not by their own new checks; how it feels to the owner.
+
