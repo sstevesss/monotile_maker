@@ -803,7 +803,7 @@ New checks: see CLAUDE.md ("Paint P1b checks"). All earlier fingerprints unchang
 Not tested: a real phone or pen; a computer without WebGL in a real browser (the 2D fallback is checked, and is slower);
 Curves and fit are covered only through the same code as smoothing, not by their own new checks; how it feels to the owner.
 
-### Busy-painting speed-ups (2026-12-06, after P1b, before P1c)
+### Busy-painting speed-ups (2026-12-06, after P1b, before P1c; pushed)
 The owner found it easy to make a painting so busy that the page lagged. New bench rows `stress ...`: 1,000 long strokes
 (40 points each, Undo kept for each) on p1 and p6, then a new stroke, Undo, Redo, letting go of a push and a smoothing step,
 each with the frame after it. Old page (P1b) and new page timed side by side, medians of two runs each (ms):
@@ -832,7 +832,7 @@ p6), half is working out where the points go. Next idea: show the bent picture o
 over the next frames, so the pause disappears (done the same day, below).
 Not tested: a real phone; how it feels to the owner. All checks pass, fingerprints unchanged.
 
-### No pause after letting go (2026-12-06, owner: "Yes, build it")
+### No pause after letting go (2026-12-06, owner: "Yes, build it"; pushed)
 - When a change means drawing a lot again (letting go of a big push, a smoothing step, Undo/Redo of those, zooming in on a
   busy painting), the screen keeps showing a stand-in (the bent picture from the push, else the picture as it was) and the
   real picture is drawn 6 ms at a time between frames, then swapped in. The finished picture is pixel for pixel the same as

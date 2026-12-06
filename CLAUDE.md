@@ -324,7 +324,7 @@ one colour and widths within 4% as one path (moved lines have a width per point)
 `bentPicture`: the ready picture through a 24 x 24 mesh, by WebGL (`glBend`, picture uploaded once per drag), else in 2D
 (still quads in one clip, moving triangles clipped one by one: slow). The mesh is coarser than the real move: a tight swirl
 shows finer stripes than the result. Grow/Carve still leave strokes in place. Exports use the 'x' slot picture (fresh drawing is P1c).
-Busy-painting speed-ups (after P1b): ready pictures keep snapshots (`snapshot`/`backTo`, at most 6 and 12 Mpx per picture) so
+Busy-painting speed-ups (after P1b, pushed): ready pictures keep snapshots (`snapshot`/`backTo`, at most 6 and 12 Mpx per picture) so
 Undo/Redo redraw from the nearest one; `patchUp` redraws only the 32 x 32 patches (`picTiles`, per record and picture) that
 swapped strokes touch, else gives up (over 60% of patches, or 70% of strokes to redraw); on screen a picture up to 2.5 times
 finer is kept when zooming out, and made 1.25x finer when zooming in. `moveArt` skips strokes `fwd.reaches` says a push cannot
