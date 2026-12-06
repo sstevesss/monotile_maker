@@ -388,7 +388,7 @@ gk?:'r'}` in the fill's grid coordinates, drawn by `gradStyle`, picked by `gradA
 (`svGradN` ids). `opOf` leaves a gradient's colour alpha to its stops. In kaleidoscopes it is round about `innerC` (03, set by
 `innerMaps`). `secondInk()` = the X colour. Pick dot in `paintCursor` (`.picked` for checks). Recent colours in `monotile-recent`;
 My palettes in `monotile-palettes` (`myPals`/`keepPals`/`showPals`).
-P6.5 done (not pushed): fuller gradients. `08d-gradients.js`: recipe `fill{..., gr, gk?:'r'|'s'|'m', st:[[at,c],...], md?, sh?, ok?, rp?:'r'|'b',
+P6.5 done and pushed: fuller gradients. `08d-gradients.js`: recipe `fill{..., gr, gk?:'r'|'s'|'m', st:[[at,c],...], md?, sh?, ok?, rp?:'r'|'b',
 rn?}` (P6's `c`/`c2` read as two stops by `stopsOf`); `cycleStops` turns midpoints, sharpness and OKLab mixing into plain stops,
 `gradInfo` (WeakMap cache unless `g.live`) adds repeats; drawn in the tile's B-space under L=X*inv(B) (`gradFill`); SVG via
 `gradSvg` (sweep = clipped wedges). `17d-gradient-panel.js` (function declarations and `var`): the box (`#gradBox`, Colours page),
