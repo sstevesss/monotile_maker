@@ -853,7 +853,7 @@ From the start of this work (P1b as pushed): letting go of a push 322 -> 103 and
 6 ms slices). What is left of the pause is working out where the points go. Drag and paint frames unchanged.
 Not tested: a real phone; how it feels to the owner. All checks pass, fingerprints unchanged.
 
-### Stirring no longer freezes (2026-12-06, owner: "Yes, fix it")
+### Stirring no longer freezes (2026-12-06, owner: "Yes, fix it"; pushed)
 The owner's test froze the page: scribble, push until the tile is nearly all paint, erase it all, push again. Replayed with
 the real mouse (40 scribbles, 24 pushes, 30 big eraser strokes, 4 pushes): on p6 the 40 lines grew from 2,040 points to
 1.4 million, then 2.3 million, with pauses of 6-10 s and "Maximum call stack size exceeded" errors.
