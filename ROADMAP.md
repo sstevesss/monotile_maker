@@ -675,7 +675,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | Done and pushed 2026-12-06 (see "Phase P1c") |
 | P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | Done 2026-12-06, approved (see "Phase P2") |
 | P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | Done 2026-12-06 (see "Phase P3") |
-| P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies | M | |
+| P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies; Spray folds into Brush as a style (owner, 2026-12-06: see "Phase P3") | M | |
 | P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | |
 | P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | |
 | P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | |
@@ -946,3 +946,6 @@ The new paint panel, built from layout A of `mockups/paint.html` (`src/js/17b-pa
   draws its line right to left, since the tool column covers its old starting point. Painting results unchanged
   (fingerprints unchanged).
 - Not tested: a real phone or tablet; a pen on the new bar.
+- Owner's decision after P3 (2026-12-06): Spray leaves the tool column and becomes a style of Brush in P4 (Smooth / Soft /
+  Speckle on the Brush bar), so the column stays short and more brush styles can join it later. Old spray strokes keep
+  opening and looking the same; the B key and Brush button lead to all the styles.
