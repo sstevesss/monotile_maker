@@ -73,12 +73,29 @@ body.two-mode #symCards [data-sym=p4m],body.two-mode #symCards [data-sym=p6m]{di
 .sw{width:100%;aspect-ratio:1;border-radius:4px;padding:0;border:1px solid var(--line)}
 #tileInks{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
 #tileInks .sw{display:flex;align-items:center;justify-content:center;font:600 13px system-ui,sans-serif;color:#fff;text-shadow:0 0 2px #000}
-#swatches,#recent{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;min-height:23px}
-#paintTools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#paintTools button{padding:6px 0;font-size:12px}
+/* Paint (paint update P3): a slim column of paint tools beside the strip, a bar with the settings of the tool in hand,
+   a colour picker that opens from the colour dot, and the panel holds the palettes. On phones the column and the bar
+   move into the sheet (placePaintDock). */
+#paintTools{left:88px;top:50%;transform:translateY(-50%);flex-direction:column;gap:2px;padding:4px}
+#paintBar{left:152px;top:64px;box-sizing:border-box;max-width:calc(100% - 152px - 312px);flex-wrap:wrap;gap:6px 8px;padding:4px 6px 4px 12px}
+body.folded-panel #paintBar{max-width:calc(100% - 152px - 24px)}
+#paintTools[hidden],#paintBar[hidden],#paintBar [hidden],#colourPop[hidden]{display:none!important}
+#paintName{font-size:13px;margin-right:2px}
+#paintBar .seg button{padding:5px 8px;display:flex;align-items:center}
+#paintBar .sl{display:flex;gap:6px;font-size:12.5px}#paintBar .sl span{white-space:nowrap}
+#paintBar .sl input[type=range]{width:96px}#paintBar .sl input[type=number]{width:50px;padding:4px 5px}
+#paintBar label{display:flex;gap:4px;align-items:center;font-size:12.5px;white-space:nowrap}
+#paintHint{font-size:12.5px}
+#inkBtn{padding:0}#inkDot,#current{display:block;width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+#colourPop{flex-direction:column;align-items:stretch;gap:9px;padding:12px;width:230px;z-index:4}
+#colourPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px}
 #picker{display:flex;gap:8px;flex:none}#picker canvas{height:120px;border-radius:6px;touch-action:none;cursor:crosshair}
 #spectrum{flex:1;min-width:0}#shade{width:22px}
-#current{width:52px;height:32px;border-radius:6px;border:1px solid var(--line)}
-#stampRow[hidden]{display:none}
+#popRow{display:flex;gap:6px;align-items:center}#popRow #hex{flex:1;min-width:0}
+.pal{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;min-height:23px}
+#tileInks.pal{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.sw[aria-pressed=true]{outline:2px solid var(--on);outline-offset:1px}
+.rainbow{background:linear-gradient(135deg,#ff4d4d,#ffb84d,#f5ff4d,#4dff88,#4dc3ff,#b84dff)!important}
 #ac{display:none;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 body[data-aper] #ac{display:block}
 body[data-aper] .tiles-only,body:not([data-aper]) .aper-only{display:none!important}
@@ -164,7 +181,11 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   #fold{transform:rotate(90deg)}
   #pages{padding:4px 16px 16px}
   #side button,#side select,#side input[type=number]{min-height:40px}
-  #paintTools button{min-height:44px}
+  #side .sw{min-height:0}
+  #side #paintTools,#side #paintBar{position:static;transform:none;max-width:none;box-shadow:none;border:0;background:none;padding:0;opacity:1}
+  #side #paintTools{flex-direction:row;overflow-x:auto;gap:4px}#side #paintTools .b{min-width:44px;height:44px;flex:none}
+  #side #paintBar .sl{flex:1 1 200px}#side #paintBar .sl input[type=range]{flex:1;width:auto}
+  #colourPop{left:8px!important;right:8px;top:64px!important;width:auto}
   #status{left:50%;top:64px;bottom:auto;max-width:calc(100% - 20px)}
   #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
   /* the low sheet shows the Push/Grow/Carve switch and the sliders first; the hint follows them */
@@ -201,6 +222,20 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
     <symbol id="i-designs" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="13" rx="2"/><path d="M8 2.5h11a2 2 0 012 2v11"/><path d="M6 15l3-3.5 2.5 2.5 2-2 2.5 3"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17v.5"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></symbol>
+    <symbol id="i-spray" viewBox="0 0 24 24"><rect x="9" y="9" width="7" height="11" rx="1.5"/><path d="M11 9V6h3v3M4 5h.1M6 3h.1M4 8h.1M6 6.5h.1"/></symbol>
+    <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3" y="11" width="9" height="9" rx="1"/><circle cx="16" cy="8" r="5"/></symbol>
+    <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/></symbol>
+    <symbol id="i-fill" viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z"/><path d="M20 15c0 2-1 3-2 3s-2-1-2-3l2-3z"/></symbol>
+    <symbol id="i-erase" viewBox="0 0 24 24"><path d="M8 20l-4-4L14 6l5 5-9 9zM9 9l6 6M8 20h12"/></symbol>
+    <symbol id="i-pick" viewBox="0 0 24 24"><path d="M15 4l5 5-3 1-7 7H7v-3l7-7z"/><path d="M4 20l3-3"/></symbol>
+    <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19L19 5"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></symbol>
+    <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6"/></symbol>
+    <symbol id="i-eyes" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><circle cx="17" cy="12" r="4"/><circle cx="9.5" cy="13" r="1.6" fill="currentColor"/><circle cx="18" cy="13" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><path d="M6 13c3 4.5 9 4.5 12 0"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20C2 13 4 4.5 12 9c8-4.5 10 4 0 11z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <!-- a lopsided little flag, so turns and mirrors show in the picture cards -->
     <symbol id="m" viewBox="-10 -10 20 20" overflow="visible"><path d="M-6,-8 h10 l-4,5 h5 l-9,11 l2,-8 h-4z" fill="currentColor" stroke="none"/></symbol>
   </defs>
@@ -233,6 +268,31 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <button class="aper-only" data-atool="doodle"><svg class="ic"><use href="#i-doodle"/></svg>Doodle</button>
   <button class="phone-only" id="moreBtn" aria-pressed="false"><svg class="ic"><use href="#i-more"/></svg>More</button>
 </nav>
+
+<nav id="paintTools" class="pill tiles-only" aria-label="Paint tools" hidden>
+  <button data-paint="pencil" class="b" aria-label="Brush"><svg class="ic"><use href="#i-brush"/></svg></button>
+  <button data-paint="spray" class="b" aria-label="Spray"><svg class="ic"><use href="#i-spray"/></svg></button>
+  <button id="shapesBtn" class="b" aria-label="Shapes" aria-pressed="false"><svg class="ic"><use href="#i-shape"/></svg></button>
+  <button data-paint="stamp" class="b" aria-label="Stamp"><svg class="ic"><use href="#i-stamp"/></svg></button>
+  <button data-paint="fill" class="b" aria-label="Fill"><svg class="ic"><use href="#i-fill"/></svg></button>
+  <button data-paint="erase" class="b" aria-label="Eraser"><svg class="ic"><use href="#i-erase"/></svg></button>
+  <button data-paint="pick" class="b" aria-label="Pick colour"><svg class="ic"><use href="#i-pick"/></svg></button>
+</nav>
+<div id="paintBar" class="pill tiles-only" hidden>
+  <b id="paintName">Brush</b>
+  <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
+  <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button></div>
+  <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
+  <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-stamp"/></svg></button></div>
+  <select id="stampKind" hidden><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select>
+  <div id="penRow" data-slider="pen|Size|0.3|6|0.1|1.2"></div>
+  <p id="paintHint" hidden></p>
+</div>
+<div id="colourPop" class="pill" role="dialog" aria-label="Colour picker" hidden>
+  <header>Colour <button id="popClose" class="b" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <div id="picker"><canvas id="spectrum" width="180" height="120" aria-label="Hue and saturation"></canvas><canvas id="shade" width="22" height="120" aria-label="Lightness"></canvas></div>
+  <div id="popRow"><span id="current"></span><input id="hex" type="text" value="#000000" maxlength="7" size="8" spellcheck="false" aria-label="Hex code"><button id="dropper" class="b" aria-label="Pick from the pattern"><svg class="ic"><use href="#i-pick"/></svg></button></div>
+</div>
 
 <div id="undoPill" class="pill">
   <button id="undo" class="b" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
@@ -342,28 +402,22 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   </section>
 
   <section class="page" data-page="Draw" hidden>
-    <p>Paint on any tile. Every copy gets the same, turned or mirrored to match.</p>
-    <div id="paintTools">
-      <button data-paint="pencil">Pencil</button><button data-paint="spray">Spray</button><button data-paint="erase">Eraser</button><button data-paint="fill">Fill</button>
-      <button data-paint="stamp">Stamp</button>
-      <button data-paint="line">Line</button><button data-paint="rect">Rectangle</button><button data-paint="ellipse">Ellipse</button><button data-paint="pick">Pick</button>
-    </div>
-    <h3>From the tile colours</h3>
-    <div id="tileInks" data-peek></div>
-    <label class="row" id="stampRow" hidden>Stamp <select id="stampKind"><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select></label>
-    <div id="picker"><canvas id="spectrum" width="180" height="120" aria-label="Hue and saturation"></canvas><canvas id="shade" width="22" height="120" aria-label="Lightness"></canvas></div>
-    <div class="row"><span id="current"></span>
-      <label class="row">Hex <input id="hex" type="text" value="#000000" maxlength="7" size="8" spellcheck="false"></label></div>
-    <label class="row"><input id="rainbow" type="checkbox"> Rainbow ink</label>
-    <div id="swatches"></div>
-    <h3>Recent colours</h3>
-    <div id="recent"></div>
-    <div data-slider="pen|Brush and outline size|0.3|6|0.1|1.2"></div>
-    <button id="clear">Clear drawing</button>
-    <details class="more" id="drawMore"><summary>More settings</summary><div>
-      <label class="row"><input id="filled" type="checkbox"> Filled rectangles and ellipses</label>
-      <p>Fill stays inside one tile and stops at your lines.</p>
+    <h3>From your tiles</h3>
+    <div id="tileInks" class="pal" data-peek></div>
+    <h3>Ink and paper</h3>
+    <div class="pal" data-pal="ink"></div>
+    <h3>Bright</h3>
+    <div class="pal" data-pal="bright"></div>
+    <details class="more" id="morePals"><summary>More palettes</summary><div>
+      <h3>Soft</h3><div class="pal" data-pal="soft"></div>
+      <h3>Earth</h3><div class="pal" data-pal="earth"></div>
+      <h3>Night glow</h3><div class="pal" data-pal="night"></div>
     </div></details>
+    <h3>Recent colours</h3>
+    <div id="recent" class="pal"></div>
+    <p>Every copy gets the same paint, turned or mirrored to match.</p>
+    <button id="clear">Clear drawing</button>
+    <input id="rainbow" type="checkbox" hidden>
   </section>
 
   <section class="page" data-page="View" hidden>
@@ -502,6 +556,10 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <dt>Arrow keys</dt><dd>Curves: nudge the picked point or handle (with <kbd>Shift</kbd>: ten times as far)</dd>
     <dt><kbd>Delete</kbd></dt><dd>Curves: remove the picked point</dd>
     <dt><kbd>P</kbd></dt><dd>Paint</dd>
+    <dt><kbd>B</kbd> <kbd>E</kbd> <kbd>I</kbd></dt><dd>Paint: brush, eraser, pick a colour</dd>
+    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Paint: smaller or bigger brush</dd>
+    <dt><kbd>X</kbd></dt><dd>Paint: swap to the colour you used before</dd>
+    <dt>Hold <kbd>Alt</kbd></dt><dd>Paint: click to pick a colour without changing tool</dd>
     <dt><kbd>H</kbd></dt><dd>Pan tool</dd>
     <dt>Hold <kbd>Space</kbd></dt><dd>Drag to move the pattern with any tool (the middle mouse button does too)</dd>
     <dt><kbd>S</kbd></dt><dd>Smooth step</dd>

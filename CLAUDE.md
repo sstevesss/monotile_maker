@@ -353,6 +353,18 @@ strokes as `<g opacity>`, the eraser as a `<mask>` wrapping all before it (Old p
 now only serves the checks.
 P2 (mockup only): `mockups/paint.html`, the planned paint panel (desktop choices A/B, options per tool, palettes, phone,
 later pieces tagged by phase). Approved: layout A, those palettes and keys, copies named "Fish 2" (see ROADMAP).
+P3: the paint panel, `17b-paint-panel.js` (function declarations and `var`: 17 calls them while the page starts). `#paintTools`
+(column beside the strip: `data-paint` buttons, `#shapesBtn` for line/rect/ellipse, which sit in `#shapeSeg`) and `#paintBar`
+(settings of the tool in hand: `#inkBtn` colour dot, shapes, `#filled`, stamp buttons `[data-stamp]` setting the hidden
+`#stampKind`, the `pen` slider, `#paintHint`), shown by `syncPaintDock` (from `syncPage`) only with Paint on its own page;
+`syncPaintBar` (from `setPaintTool`) shows only what the tool uses. On phones `placePaintDock` moves both into the Draw
+page (sheet). `#colourPop` holds the old picker (`#spectrum`, `#shade`, `#current`, `#hex`) and `#dropper`; any press
+elsewhere or Esc closes it. The Draw page (titled Colours) holds `#tileInks` (tile colours, deeper, lighter, four following
+inks with `data-follow`), `PALETTES` in `[data-pal]`, `#rainbowSw` (toggles the hidden `#rainbow`), More palettes,
+`#recent`, Clear. `chooseInk` (palettes, picker, hex, Alt+click, X) also ends rainbow ink; `setInk` does not. Keys B E I,
+[ ] (pen size), X (the colour used before), Alt+click picks. Tests pick shapes through `paint_tool(page, name)`.
+The column covers the canvas at x 88-136 (vertically centred) while Paint shows: real-mouse strokes in tests start right of it
+(the seam and P1b lines are drawn right to left; the canvas keeps the pointer once pressed).
 
 ## Current work: the artist-friendly update (see ROADMAP.md)
 `ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.

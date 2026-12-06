@@ -14,7 +14,7 @@ function syncAngle(){const locked=!isFree($('sym').value),fixed=!stretchy($('sym
   $('stretch').disabled=$('stretchN').disabled=fixed;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
-const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'More',Draw:'Paint',View:'Move and view',Explore:'Explore',Aperiodic:'Never-repeating tiles',Designs:'My designs'};
+const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'More',Draw:'Colours',View:'Move and view',Explore:'Explore',Aperiodic:'Never-repeating tiles',Designs:'My designs'};
 function showPage(name){
   if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
@@ -29,6 +29,7 @@ function syncPage(){
   gallerySync();
   if(folded()&&AWAY.includes(shown))fold(false);
   else if(peeking&&phone())sizeSheet();
+  syncPaintDock();
 }
 const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art moves with it.',
   add:'Start inside a tile and drag outwards: it spreads wherever the brush goes, taking the area from the tile next to it. The art stays put.',
@@ -87,10 +88,8 @@ addEventListener('resize',()=>sizeSheet());
 // crossing into phone size puts the sheet away; going back to a wide window opens the panel
 matchMedia('(max-width:700px)').addEventListener('change',e=>fold(e.matches));
 $('fold').onclick=()=>fold(!$('side').classList.contains('folded'));
-const PALETTE=['#000000','#7f7f7f','#880015','#ed1c24','#ff7f27','#fff200','#22b14c','#00a2e8','#3f48cc','#a349a4',
-  '#ffffff','#c3c3c3','#b97a57','#ffaec9','#ffc90e','#efe4b0','#b5e61d','#99d9ea','#7092be','#c8bfe7',
-  '#2b2d42','#8d5524','#e0ac69','#f1faee','#e76f51','#f4a261','#2a9d8f','#264653','#6a4c93','#ff595e'];
-function swatch(c){const b=document.createElement('button');b.className='sw';b.style.background=inkLook(c);b.title=inkName(c);b.setAttribute('aria-label',inkName(c));b.onclick=()=>setInk(c);return b;}
+// a colour button for the palettes (17b) and Recent colours
+function swatch(c){const b=document.createElement('button');b.className='sw';b.style.background=inkLook(c);b.title=inkName(c);b.setAttribute('aria-label',inkName(c));b.onclick=()=>chooseInk(c);return b;}
 let hsl=[0,0,0];
 function hslHex(h,s,l){
   const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};
@@ -112,7 +111,7 @@ function drawPicker(){
   const g=shade.createLinearGradient(0,0,0,120);g.addColorStop(0,'#fff');g.addColorStop(0.5,hslHex(h,sat,0.5));g.addColorStop(1,'#000');
   shade.fillStyle=g;shade.fillRect(0,0,22,120);
   const Y=Math.min(117,Math.max(0,(1-l)*120-1.5));shade.fillStyle='#000';shade.fillRect(0,Y,22,4);shade.fillStyle='#fff';shade.fillRect(0,Y+1,22,2);
-  $('current').style.background=inkLook(ink);
+  $('current').style.background=inkLook(ink);showInk();
 }
 function setInk(c,keepHsl){ink=c;$('hex').value=follows(c)?'':c;if(!keepHsl&&!follows(c))hsl=hexHsl(c);drawPicker();}
 for(const id of ['spectrum','shade']){
@@ -122,23 +121,22 @@ for(const id of ['spectrum','shade']){
     if(id==='shade')hsl=[hsl[0],hsl[1],1-y];
     // picking a hue while the shade is black or white would look like nothing happened
     else hsl=[x*359.9,1-y,hsl[2]<0.08||hsl[2]>0.92?0.5:hsl[2]];
-    setInk(hslHex(...hsl),true);
+    $('rainbow').checked=false;setInk(hslHex(...hsl),true);
   };
   el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);pick(e);};
   el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))pick(e);};
 }
-$('swatches').append(...PALETTE.map(swatch));
 function readHex(){
   let v=$('hex').value.trim().replace(/^#/,'').toLowerCase();
   if(/^[0-9a-f]{3}$/.test(v))v=[...v].map(c=>c+c).join('');
   return /^[0-9a-f]{6}$/.test(v)?'#'+v:null;
 }
-$('hex').oninput=()=>{if($('hex').value.replace('#','').length===6){const c=readHex();if(c){ink=c;hsl=hexHsl(c);drawPicker();}}};
-$('hex').onchange=()=>setInk(readHex()||ink);
+$('hex').oninput=()=>{if($('hex').value.replace('#','').length===6){const c=readHex();if(c){$('rainbow').checked=false;ink=c;hsl=hexHsl(c);drawPicker();}}};
+$('hex').onchange=()=>chooseInk(readHex()||ink);
 function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);$('recent').replaceChildren(...recent.map(swatch));}
 function setPaintTool(t){
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
-  paintTool=t;$('stampRow').hidden=t!=='stamp';document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));redraw();
+  paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();
 }
 document.querySelectorAll('[data-paint]').forEach(b=>b.onclick=()=>setPaintTool(b.dataset.paint));
 setPaintTool('pencil');setInk(ink);
@@ -208,6 +206,7 @@ cv.onpointerdown=e=>{
     if(!near){say('One tile view: start on the tile, or switch to Whole pattern.');return;}
     brush=near;
   }
+  if(kind==='draw'&&e.altKey){chooseInk(pickAt(g));return;}
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null};minHit=false;
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
@@ -316,6 +315,10 @@ addEventListener('keydown',e=>{
   else if(k==='1')setTool('push');else if(k==='2')setTool('add');else if(k==='3')setTool('remove');
   else if(k==='4')setTool('curve');else if(k==='p')setTool('paint');else if(k==='h')setTool('pan');
   else if(k==='s')$('soften').click();else if(k==='v')setView(!single);
+  // paint: B brush, E eraser, I pick a colour, [ ] brush size, X the colour used before
+  else if(k==='b'||k==='e'||k==='i'){setTool('paint');setPaintTool(k==='b'?'pencil':k==='e'?'erase':'pick');}
+  else if((k==='['||k===']')&&tool==='paint')setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(k===']'?1.25:0.8)*10)/10)));
+  else if(k==='x'&&tool==='paint'){const c=recent.find(c=>c!==ink);if(c)chooseInk(c);}
   // hold Space to move the view, unless a control has the keyboard (then Space presses or ticks it as usual;
   // touching the canvas hands the keyboard back)
   else if(k===' '&&!e.target.closest('button,input,select,textarea,summary,label')){e.preventDefault();

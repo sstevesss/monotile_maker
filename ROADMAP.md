@@ -674,7 +674,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P1b | Foundation: paint follows Push (mesh while dragging), Smooth, fit, Curves and two-tile changes | M | Done and pushed 2026-12-06 (see "Phase P1b") |
 | P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | Done and pushed 2026-12-06 (see "Phase P1c") |
 | P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | Done 2026-12-06, approved (see "Phase P2") |
-| P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | |
+| P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | Done 2026-12-06 (see "Phase P3") |
 | P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies | M | |
 | P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | |
 | P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | |
@@ -926,3 +926,23 @@ finished paint tools at once, each piece tagged with the phase that builds it (P
 - Owner's answers (2026-12-06): desktop layout A; the palettes as shown; the keys as proposed; kept copies are
   named with a space and the next free number ("Fish 2", then "Fish 3"; a copy of "Fish 2" becomes "Fish 3", never
   "Fish 2 2"). Names only live in My designs (export file names are fixed), so spaces are safe.
+
+### Phase P3 (2026-12-06)
+The new paint panel, built from layout A of `mockups/paint.html` (`src/js/17b-paint-panel.js`, markup in `src/page.html`):
+- Pressing Paint shows a slim column of paint tools beside the strip: Brush, Spray, Shapes, Stamp, Fill, Eraser, Pick.
+  Shapes is one button for Line, Rectangle and Ellipse (it remembers the last one).
+- A bar at the top holds only what the tool in hand uses: its name, the colour dot, the shape switch and Filled, the
+  four stamps as buttons, and Size. Fill and Pick show a one-line hint instead of Size.
+- The colour dot opens the colour picker (shade square, hue, hex, dropper) as a small window; pressing anywhere else
+  or Esc closes it.
+- The panel is now Colours: From your tiles (the four tile colours, deeper and lighter versions, the four inks that follow
+  the tile colour; it changes with the tile colours), Ink and paper, Bright (with the Rainbow chip), More palettes (Soft,
+  Earth, Night glow), Recent colours and Clear. The old 30-colour box is gone.
+- Keys: B brush, E eraser, I pick, [ and ] size, X the colour used before, Alt+click picks a colour from the pattern.
+- Phones: the column and the bar move into the sheet, above the palettes (tools in a row, 44-pixel buttons).
+- Left for later: opacity and Shift+[ ] (P4), Metals (P10), Magic and Select (P9, P7), My palettes (P6).
+- Checks: the bar per tool, palettes and their sizes, the tile palette following the colours, palette click, rainbow on and
+  off, picker open/pick/close (click away, Esc), dropper, tooltips, every key, Alt+click, phone layout. The seam check now
+  draws its line right to left, since the tool column covers its old starting point. Painting results unchanged
+  (fingerprints unchanged).
+- Not tested: a real phone or tablet; a pen on the new bar.

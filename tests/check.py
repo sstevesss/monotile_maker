@@ -243,6 +243,13 @@ def sculpt(page, t="push"):
     page.click(f'[data-tool="{t}"]')
 
 
+def paint_tool(page, name):
+    # Line, Rectangle and Ellipse sit behind the Shapes button (paint update P3)
+    if name in ("line", "rect", "ellipse") and not page.is_visible(f'[data-paint="{name}"]'):
+        page.click("#shapesBtn")
+    page.click(f'[data-paint="{name}"]')
+
+
 def pattern(page):
     """show the Pattern page (how copies repeat, detail, colours), with the folded Kaleidoscopes group open"""
     if page.evaluate("shown") != "Pattern":
@@ -416,7 +423,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.mouse.up()
 
     def tool(name):
-        page.click(f'[data-paint="{name}"]')
+        paint_tool(page, name)
 
     def ink(hex_):
         page.evaluate("c=>setInk(c)", hex_)
@@ -437,18 +444,18 @@ with page_with_hooks(HOOK) as (page, errors):
         paints[tag + "line"] = page.evaluate(LAYERS)
         tool("rect"); ink("#2e5eaa"); stroke((-40, 10), (10, 50))
         paints[tag + "rect"] = page.evaluate(LAYERS)
-        page.check("#filled"); tool("ellipse"); ink("#6a4c93"); stroke((20, -30), (70, 10)); page.uncheck("#filled")
+        tool("ellipse"); page.check("#filled"); ink("#6a4c93"); stroke((20, -30), (70, 10)); page.uncheck("#filled")
         paints[tag + "filled ellipse"] = page.evaluate(LAYERS)
         tool("fill"); ink("#f4a261"); page.mouse.click(cx + 5, cy + 5)
         paints[tag + "fill"] = page.evaluate(LAYERS)
         tool("stamp")
         for kind, at in [("eye", (-20, 0)), ("smile", (30, 20)), ("heart", (-30, -40)), ("star", (40, -10))]:
-            page.select_option("#stampKind", kind)
+            page.click(f'[data-stamp="{kind}"]')
             page.mouse.click(cx + at[0], cy + at[1])
             paints[tag + "stamp " + kind] = page.evaluate(LAYERS)
         tool("erase"); stroke((-60, -20), (0, 10))
         paints[tag + "erase"] = page.evaluate(LAYERS)
-        tool("pencil"); page.check("#rainbow"); stroke((-70, 60), (70, 60)); page.uncheck("#rainbow")
+        tool("pencil"); page.click("#rainbowSw"); stroke((-70, 60), (70, 60)); page.click("#rainbowSw")
         paints[tag + "rainbow"] = page.evaluate(LAYERS)
         # pick takes the colour under the pointer (paint, or the tile's own colour) and goes back to the last tool
         tool("pick"); page.mouse.click(cx + 45, cy - 10)
@@ -684,10 +691,87 @@ with page_with_hooks(HOOK) as (page, errors):
       return !(el.title||(el.closest('label,.sl,[title]')||{}).title);}).map(el=>el.id||el.dataset.tool||el.dataset.paint||el.textContent.trim().slice(0,20))""")
     check("every control has a tooltip", not bare, bare[:6])
     panels = {}
-    for key, name in [("2", "Grow"), ("p", "Paint"), ("h", "Move and view"), ("3", "Carve"), ("1", "Push")]:
+    for key, name in [("2", "Grow"), ("p", "Colours"), ("h", "Move and view"), ("3", "Carve"), ("1", "Push")]:
         page.keyboard.press(key)
         panels[key] = page.inner_text("#panelTitle")
-    check("tool keys switch the tool and the panel follows", panels == {"2": "Sculpt", "p": "Paint", "h": "Move and view", "3": "Sculpt", "1": "Sculpt"}, panels)
+    check("tool keys switch the tool and the panel follows", panels == {"2": "Sculpt", "p": "Colours", "h": "Move and view", "3": "Sculpt", "1": "Sculpt"}, panels)
+    # ----- the paint panel (paint update P3): tool column, settings bar, colour picker, palettes, keys
+    shown = lambda sel: page.is_visible(sel)
+    off_paint = not shown("#paintTools") and not shown("#paintBar")
+    page.keyboard.press("p")
+    on_paint = shown("#paintTools") and shown("#paintBar") and shown('[data-pal="ink"]')
+    bars = {}
+    for t in ["pencil", "spray", "line", "rect", "stamp", "fill", "erase", "pick"]:
+        paint_tool(page, t)
+        bars[t] = [n for n, sel in [("shapes", "#shapeSeg"), ("filled", "#filled"), ("stamps", "#stampSeg"), ("size", "#pen"),
+                                     ("hint", "#paintHint"), ("colour", "#inkBtn")] if shown(sel)]
+    check("paint: the tool column and settings bar show only with Paint, and the bar holds only what the tool in hand uses",
+          off_paint and on_paint and bars == {"pencil": ["size", "colour"], "spray": ["size", "colour"], "line": ["shapes", "size", "colour"],
+                                              "rect": ["shapes", "filled", "size", "colour"], "stamp": ["stamps", "size", "colour"],
+                                              "fill": ["hint", "colour"], "erase": ["size"], "pick": ["hint"]}, [off_paint, on_paint, bars])
+    page.click('[data-paint="pencil"]')
+    old_box = page.evaluate("document.querySelectorAll('#side .sw').length")
+    pals = page.evaluate("[...document.querySelectorAll('[data-pal]')].map(p=>p.dataset.pal+':'+p.children.length)")
+    tiles_before = page.evaluate("[...$('tileInks').children].map(b=>b.style.background)")
+    page.evaluate("useTheme($('theme').value='Ocean')")
+    tiles_after = page.evaluate("[...$('tileInks').children].map(b=>b.style.background)")
+    page.evaluate("useTheme($('theme').value='Classic')")
+    check("paint: the ready palettes replace the old paint box, and From your tiles (16 colours, 4 that follow) changes with the tile colours",
+          pals == ["ink:10", "bright:11", "soft:10", "earth:10", "night:10"] and len(tiles_before) == 16 and tiles_before != tiles_after
+          and page.evaluate("$('tileInks').querySelectorAll('[data-follow]').length") == 4, [pals, len(tiles_before), old_box])
+    page.click('[data-pal="bright"] button:nth-child(2)')
+    chosen = page.evaluate("ink")
+    page.click("#rainbowSw")
+    rb_on = page.evaluate("$('rainbow').checked") and page.get_attribute("#rainbowSw", "aria-pressed") == "true"
+    page.click('[data-pal="ink"] button:nth-child(1)')
+    check("paint: a palette colour is chosen with a click; the Rainbow colour turns rainbow ink on and choosing a colour turns it off",
+          chosen == "#f77f00" and rb_on and not page.evaluate("$('rainbow').checked") and page.evaluate("ink") == "#15161c", [chosen, rb_on])
+    page.click("#inkBtn")
+    opened = shown("#colourPop") and shown("#spectrum") and shown("#hex")
+    sb = page.locator("#spectrum").bounding_box()
+    page.mouse.click(sb["x"] + sb["width"] * 0.6, sb["y"] + 10)
+    picked = page.evaluate("ink")
+    still = shown("#colourPop")
+    page.mouse.click(cx - 150, cy + 150)
+    closed_by_canvas = not shown("#colourPop")
+    page.click("#inkBtn")
+    page.keyboard.press("Escape")
+    closed_by_esc = not shown("#colourPop")
+    page.click("#inkBtn")
+    bare_pop = page.evaluate("""()=>[...document.querySelectorAll('#paintTools button,#paintBar button,#paintBar input,#colourPop button,#colourPop input,#colourPop canvas,[data-page=Draw] button')]
+      .filter(el=>el.offsetParent&&!(el.title||(el.closest('label,.sl,[title]')||{}).title)).map(el=>el.id||el.dataset.paint||el.dataset.stamp||el.textContent.trim().slice(0,20))""")
+    page.click("#dropper")
+    check("paint: the colour dot opens the picker; picking keeps it open; a press elsewhere or Esc closes it; the dropper switches to Pick",
+          opened and picked not in ("#15161c", "#f77f00") and still and closed_by_canvas and closed_by_esc and not shown("#colourPop")
+          and page.evaluate("paintTool") == "pick", [opened, picked, still, closed_by_canvas, closed_by_esc])
+    check("paint: every control in the tool column, settings bar, colour picker and palettes has a tooltip", not bare_pop, bare_pop)
+    page.click('[data-paint="pencil"]')
+    page.evaluate("setSlider('pen',2)")
+    page.keyboard.press("]")
+    big = page.evaluate("val('pen')")
+    page.keyboard.press("[")
+    page.keyboard.press("[")
+    small = page.evaluate("val('pen')")
+    page.keyboard.press("1")
+    page.keyboard.press("e")
+    k_e = [page.evaluate("tool"), page.evaluate("paintTool")]
+    page.keyboard.press("i")
+    k_i = page.evaluate("paintTool")
+    page.keyboard.press("b")
+    k_b = page.evaluate("paintTool")
+    page.evaluate("recent=[];setInk('#aa0000');used('#aa0000');setInk('#00aa00');used('#00aa00')")
+    page.keyboard.press("x")
+    k_x = page.evaluate("ink")
+    check("paint: keys E, I and B pick the eraser, Pick and the brush (from any tool), [ and ] change the size, X swaps to the colour used before",
+          k_e == ["paint", "erase"] and k_i == "pick" and k_b == "pencil" and big == 2.5 and small == 1.6 and k_x == "#aa0000",
+          [k_e, k_i, k_b, big, small, k_x])
+    page.evaluate("S.art=NOART;S.paint=[null,null];setInk('#123456');refresh()")
+    page.keyboard.down("Alt")
+    page.mouse.click(cx + 3, cy + 3)
+    page.keyboard.up("Alt")
+    alt = [page.evaluate("ink"), page.evaluate("paintTool"), page.evaluate("S.art.length")]
+    check("paint: holding Alt and clicking picks a colour without painting or changing tool", alt[0] != "#123456" and alt[1:] == ["pencil", 0], alt)
+    page.keyboard.press("1")
     page.keyboard.press("2")
     icon = page.evaluate("$('sculptBtn').querySelector('use').getAttribute('href')")
     page.click('[data-tool="remove"]')
@@ -897,6 +981,14 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-tool="paint"]')
     check("phone: tapping the current tool pulls its sheet up or puts it away; another tool just switches",
           opened and switched and not page.is_visible("#side"), [opened, switched])
+    page.click('[data-tool="paint"]')
+    sheet = box_of("#side")
+    tools_in = page.evaluate("[...$('paintTools').querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return Math.min(r.width,r.height)})")
+    peek = box_of("#tileInks")
+    page.click('[data-tool="paint"]')
+    check("phone: the paint sheet opens low with the paint tools (44 pixels), the size and the tile palette in view",
+          len(tools_in) == 7 and min(tools_in) >= 44 and page.evaluate("$('paintTools').closest('#side')!==null")
+          and peek["y"] + peek["height"] <= sheet["y"] + sheet["height"] and sheet["height"] < 844 * 0.6, [tools_in, sheet, peek])
     page.click("#patternBtn")
     side, det = box_of("#side"), box_of('[data-detail="2"]')
     pat = page.is_visible("#symCards") and det["y"] + det["height"] <= side["y"] + side["height"]
@@ -965,7 +1057,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("$('sym').value='p1';fresh(32,'p1',1);useTheme($('theme').value='Classic');setSlider('zoom',32);setSlider('rot',0);panX=panY=0;refresh()")
     page.click('[data-tool="paint"]')
     page.click('[data-paint="pencil"]')
-    page.click('#tileInks button:nth-child(7)')  # the third following ink: darker
+    page.click('#tileInks [data-follow="2"]')  # the third following ink: darker
     ink_ok = page.evaluate("ink") == "#0000004d"
     for dx in (-12, 0, 12):  # apart, so soft edges do not overlap the middle (see-through strokes build up where they overlap)
         page.mouse.move(cx + dx, cy - 20)
@@ -1921,9 +2013,10 @@ with page_with_hooks(HOOK) as (page, errors):
             page.click('[data-paint="pencil"]')
             page.evaluate("setInk('#123456')")
             y = box["y"] + 300.0
-            page.mouse.move(box["x"] + 100, y)
+            # drawn right to left: it starts on open canvas, not on the paint tools column (P3), and the canvas keeps the pointer
+            page.mouse.move(box["x"] + 480, y)
             page.mouse.down()
-            page.mouse.move(box["x"] + 480, y, steps=40)
+            page.mouse.move(box["x"] + 100, y, steps=40)
             page.mouse.up()
             page.mouse.move(box["x"] + 600, box["y"] + 800)
             bad, edges, art = page.evaluate(ROW, y - box["y"])
@@ -1937,7 +2030,7 @@ with page_with_hooks(HOOK) as (page, errors):
     cx, cy = box["x"] + 300, box["y"] + 400
     for name, colour, a, b in [("pencil", "#d1495b", (-80, -20), (60, 30)), ("spray", "#00798c", (-40, 40), (30, 40)),
                                ("ellipse", "#6a4c93", (10, -60), (70, 0)), ("fill", "#f4a261", None, None)]:
-        page.click(f'[data-paint="{name}"]')
+        paint_tool(page, name)
         page.evaluate("c=>setInk(c)", colour)
         if a:
             page.mouse.move(cx + a[0], cy + a[1])
@@ -2016,9 +2109,9 @@ with page_with_hooks(HOOK) as (page, errors):
         page.click('[data-paint="pencil"]')
         page.evaluate("setInk('#123456')")
         y = box["y"] + 300.0
-        page.mouse.move(box["x"] + 100, y)
+        page.mouse.move(box["x"] + 480, y)  # right to left: starts on open canvas, not on the paint tools column (P3)
         page.mouse.down()
-        page.mouse.move(box["x"] + 480, y, steps=40)
+        page.mouse.move(box["x"] + 100, y, steps=40)
         page.mouse.up()
         page.mouse.move(box["x"] + 600, box["y"] + 800)
         pts = page.evaluate(LINE_PTS)
@@ -2160,9 +2253,9 @@ with page_with_hooks(HOOK) as (page, errors):
     line_setup("p6", 36, 1)
     page.evaluate("setSlider('pen',6)")
     for i in range(4):  # a few more lines across the tile
-        page.mouse.move(box["x"] + 120, box["y"] + 200 + 60 * i)
+        page.mouse.move(box["x"] + 470, box["y"] + 260 + 50 * i)  # right to left, as above
         page.mouse.down()
-        page.mouse.move(box["x"] + 470, box["y"] + 260 + 50 * i, steps=30)
+        page.mouse.move(box["x"] + 120, box["y"] + 200 + 60 * i, steps=30)
         page.mouse.up()
     sculpt(page)
     page.evaluate("setSlider('brush',6);setSlider('strength',1.5)")
@@ -2205,7 +2298,7 @@ with page_with_hooks(HOOK) as (page, errors):
             page.mouse.up()
 
         def ptool(t, c=None):
-            page.click(f'[data-paint="{t}"]')
+            paint_tool(page, t)
             if c:
                 page.evaluate(f"setInk('{c}')")
         page.evaluate("setSlider('pen',3);$('filled').checked=false;$('rainbow').checked=false")
@@ -2214,7 +2307,7 @@ with page_with_hooks(HOOK) as (page, errors):
         ptool("rect", "#8833aa"); pdrag(320, 380, 420, 450)
         page.evaluate("$('filled').checked=true"); ptool("ellipse", "#ffaa00"); pdrag(180, 380, 260, 440)
         for k, (x, y) in zip(["eye", "smile", "heart", "star"], [(220, 260), (380, 220), (420, 300), (260, 330)]):
-            ptool("stamp"); page.select_option('#stampKind', k); page.mouse.click(X + x, Y + y)
+            ptool("stamp"); page.click(f'[data-stamp="{k}"]'); page.mouse.click(X + x, Y + y)
         page.evaluate("$('rainbow').checked=true"); ptool("pencil"); pdrag(160, 420, 460, 400, 30)
         page.evaluate("$('rainbow').checked=false"); ptool("pencil"); page.evaluate("setInk(followInks()[0][0])"); pdrag(150, 470, 450, 230, 30)
         ptool("erase"); page.evaluate("setSlider('pen',5)"); pdrag(300, 200, 320, 480, 20)

@@ -24,11 +24,13 @@ function shadeOf(base,ink){const a=parseInt(ink.slice(7,9),16)/255;return mix(ba
 // how an ink looks on a swatch: a following ink shows its shade of each tile colour
 function inkLook(c){return follows(c)?`linear-gradient(135deg,${MONO.slice(0,4).map(m=>shadeOf(m,c)).join(',')})`:c;}
 function inkName(c){const f=followInks().find(x=>x[0]===c);return f?f[2]+' tile colour (follows the tile colours)':c;}
-// Paint's "From the tile colours" row: the four tile colours, then the four following inks
+// Paint's "From your tiles" palette: the four tile colours, deeper and lighter versions of them, then the four
+// following inks (data-follow 0-3)
 function showTileInks(){
   const row=$('tileInks');if(!row)return;
-  const fixed=MONO.slice(0,4).map(c=>{const b=swatch(c);b.title='This tile colour, '+c+'. It stays this colour';return b;});
-  const moving=followInks().map(([c,mark,name])=>{const b=swatch(c);b.textContent=mark;
+  const tiles=MONO.slice(0,4),fixed=[[tiles,'This tile colour'],[tiles.map(c=>mix(c,0,0.4)),'A deeper tile colour'],[tiles.map(c=>mix(c,255,0.55)),'A lighter tile colour']]
+    .flatMap(([cols,what])=>cols.map(c=>{const b=swatch(c);b.title=what+', '+c+'. It stays this colour';return b;}));
+  const moving=followInks().map(([c,mark,name],i)=>{const b=swatch(c);b.textContent=mark;b.dataset.follow=i;
     b.title=name+' version of each tile\'s own colour. It changes when the tile colours change';return b;});
   row.replaceChildren(...fixed,...moving);
 }
