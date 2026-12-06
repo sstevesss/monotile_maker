@@ -382,7 +382,7 @@ with one layer only. Pick looks through layers from the top; fill sees all shown
 when not `plainLayers` (`layersSave`/`layersRead`, strict). Panel `17c-layers-panel.js` (`details#layersBox` on the Colours
 page): rows rebuilt only when `list.dataset.sig` changes (so a double-click reaches the name), `layerStep(fn)` = one Undo step.
 Tests stub `artFresh` with `(...a)`: it takes the layer id as a third argument.
-P6 done (not pushed): fill and colours. `fillTol()` (Tolerance slider `tol`, 25% = the old 64). Gradient fill: `fillKind` (17b),
+P6 done and pushed: fill and colours. `fillTol()` (Tolerance slider `tol`, 25% = the old 64). Gradient fill: `fillKind` (17b),
 `drag.grad` set by `fillAt`, `gradTo` remakes the recipe on every move (like a shape preview); recipe `fill{..., gr:[ax,ay,bx,by], c2,
 gk?:'r'}` in the fill's grid coordinates, drawn by `gradStyle`, picked by `gradAt`/`mixInk`, SVG `<linearGradient>`/`<radialGradient>`
 (`svGradN` ids). `opOf` leaves a gradient's colour alpha to its stops. In kaleidoscopes it is round about `innerC` (03, set by

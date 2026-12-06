@@ -677,7 +677,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | Done and pushed 2026-12-06 (see "Phase P3") |
 | P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies; Spray folds into Brush as a style (owner, 2026-12-06: see "Phase P3") | M | Done and pushed 2026-12-06 (see "Phase P4") |
 | P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | Done and pushed 2026-12-07 (see "Phase P5") |
-| P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | Done 2026-12-07, not pushed (see "Phase P6") |
+| P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | Done and pushed 2026-12-07 (see "Phase P6") |
 | P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | |
 | P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M | |
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export | L | |
