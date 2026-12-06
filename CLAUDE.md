@@ -365,7 +365,7 @@ inks with `data-follow`), `PALETTES` in `[data-pal]`, `#rainbowSw` (toggles the 
 [ ] (pen size), X (the colour used before), Alt+click picks. Tests pick shapes through `paint_tool(page, name)`.
 The column covers the canvas at x 88-136 (vertically centred) while Paint shows: real-mouse strokes in tests start right of it
 (the seam and P1b lines are drawn right to left; the canvas keeps the pointer once pressed).
-P4: brush basics. Recipes may carry `op` (opacity, not stamps; eraser strength) and `sf` (soft edge, lines only; drawn with
+P4 done and pushed: brush basics. Recipes may carry `op` (opacity, not stamps; eraser strength) and `sf` (soft edge, lines only; drawn with
 `softCore` narrower and blurred by `softPx` once per stroke over `pixBox`, in `drawGroup` and `liveUpdate`; SVG: feGaussianBlur).
 `withLook(rec)` adds them from the bar (`op`, `soft` for `brushStyle==='soft'`, `esoft` for the eraser); `reachW` widens boxes.
 Steadiness: `steadied` (drag.lead, `STEADY_PX`). Speckle = paintTool 'spray' (bar `[data-paint=spray]` in `#brushSeg`);
