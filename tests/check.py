@@ -244,7 +244,14 @@ def sculpt(page, t="push"):
 
 
 def paint_tool(page, name):
-    # Line, Rectangle and Ellipse sit behind the Shapes button (paint update P3)
+    # Line, Rectangle and Ellipse sit behind the Shapes button (paint update P3); the brush is the Brush button with its
+    # Smooth style, and Speckle (the old spray) is a style of the Brush (P4)
+    if name == "pencil":
+        page.click("#brushBtn")
+        page.click('[data-brush="smooth"]')
+        return
+    if name == "spray" and not page.is_visible('[data-paint="spray"]'):
+        page.click("#brushBtn")
     if name in ("line", "rect", "ellipse") and not page.is_visible(f'[data-paint="{name}"]'):
         page.click("#shapesBtn")
     page.click(f'[data-paint="{name}"]')
@@ -519,7 +526,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("touch: two fingers spreading apart zoom in and leave the tile alone",
           page.evaluate(tile) == before and z > min(zoom * 1.8, top - 0.5), [zoom, z, page.evaluate(tile) == before])
     page.click('[data-tool="paint"]')
-    page.click('[data-paint="pencil"]')
+    paint_tool(page, "pencil")
     touches([[(-30, -10), (30, 20)]])
     check("touch: one finger paints", page.evaluate(LAYERS) != NOTHING)
     painted, view = page.evaluate(LAYERS), page.evaluate("[panX,panY,val('zoom')]")
@@ -544,7 +551,7 @@ with page_with_hooks(HOOK) as (page, errors):
             cdp.send("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": cx - 60 + i * 10, "y": cy + y, "buttons": 1, **base})
         cdp.send("Input.dispatchMouseEvent", {"type": "mouseReleased", "x": cx + 60, "y": cy + y, "buttons": 0, "clickCount": 1, **base})
         return page.evaluate("S.art.length?(g=>g.ws?g.ws.reduce((a,b)=>a+b)/g.ws.length:g.w)(S.art[S.art.length-1].g):0")
-    page.click('[data-paint="pencil"]')
+    paint_tool(page, "pencil")
     light, firm = pen(0.1, -40), pen(0.9, -40)
     check("pen: light pressure paints thinner than firm pressure", 0 < light < firm * 0.7, [light, firm])
     sculpt(page)
@@ -701,15 +708,23 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("p")
     on_paint = shown("#paintTools") and shown("#paintBar") and shown('[data-pal="ink"]')
     bars = {}
-    for t in ["pencil", "spray", "line", "rect", "stamp", "fill", "erase", "pick"]:
-        paint_tool(page, t)
-        bars[t] = [n for n, sel in [("shapes", "#shapeSeg"), ("filled", "#filled"), ("stamps", "#stampSeg"), ("size", "#pen"),
-                                     ("hint", "#paintHint"), ("colour", "#inkBtn")] if shown(sel)]
+    for t in ["pencil", "soft", "spray", "line", "rect", "stamp", "fill", "erase", "pick"]:
+        if t == "soft":
+            page.click('[data-brush="soft"]')
+        else:
+            paint_tool(page, t)
+        bars[t] = [n for n, sel in [("brush", "#brushSeg"), ("shapes", "#shapeSeg"), ("filled", "#filled"), ("stamps", "#stampSeg"),
+                                     ("size", "#pen"), ("opacity", "#op"), ("soft", "#soft"), ("esoft", "#esoft"), ("density", "#density"),
+                                     ("steady", "#steady"), ("hint", "#paintHint"), ("colour", "#inkBtn")] if shown(sel)]
     check("paint: the tool column and settings bar show only with Paint, and the bar holds only what the tool in hand uses",
-          off_paint and on_paint and bars == {"pencil": ["size", "colour"], "spray": ["size", "colour"], "line": ["shapes", "size", "colour"],
-                                              "rect": ["shapes", "filled", "size", "colour"], "stamp": ["stamps", "size", "colour"],
-                                              "fill": ["hint", "colour"], "erase": ["size"], "pick": ["hint"]}, [off_paint, on_paint, bars])
-    page.click('[data-paint="pencil"]')
+          off_paint and on_paint and bars == {"pencil": ["brush", "size", "opacity", "steady", "colour"],
+                                              "soft": ["brush", "size", "opacity", "soft", "steady", "colour"],
+                                              "spray": ["brush", "size", "opacity", "density", "colour"],
+                                              "line": ["shapes", "size", "opacity", "colour"],
+                                              "rect": ["shapes", "filled", "size", "opacity", "colour"], "stamp": ["stamps", "size", "colour"],
+                                              "fill": ["opacity", "hint", "colour"], "erase": ["size", "opacity", "esoft", "steady"],
+                                              "pick": ["hint"]}, [off_paint, on_paint, bars])
+    paint_tool(page, "pencil")
     old_box = page.evaluate("document.querySelectorAll('#side .sw').length")
     pals = page.evaluate("[...document.querySelectorAll('[data-pal]')].map(p=>p.dataset.pal+':'+p.children.length)")
     tiles_before = page.evaluate("[...$('tileInks').children].map(b=>b.style.background)")
@@ -745,7 +760,7 @@ with page_with_hooks(HOOK) as (page, errors):
           opened and picked not in ("#15161c", "#f77f00") and still and closed_by_canvas and closed_by_esc and not shown("#colourPop")
           and page.evaluate("paintTool") == "pick", [opened, picked, still, closed_by_canvas, closed_by_esc])
     check("paint: every control in the tool column, settings bar, colour picker and palettes has a tooltip", not bare_pop, bare_pop)
-    page.click('[data-paint="pencil"]')
+    paint_tool(page, "pencil")
     page.evaluate("setSlider('pen',2)")
     page.keyboard.press("]")
     big = page.evaluate("val('pen')")
@@ -987,7 +1002,7 @@ with page_with_hooks(HOOK) as (page, errors):
     peek = box_of("#tileInks")
     page.click('[data-tool="paint"]')
     check("phone: the paint sheet opens low with the paint tools (44 pixels), the size and the tile palette in view",
-          len(tools_in) == 7 and min(tools_in) >= 44 and page.evaluate("$('paintTools').closest('#side')!==null")
+          len(tools_in) == 6 and min(tools_in) >= 44 and page.evaluate("$('paintTools').closest('#side')!==null")
           and peek["y"] + peek["height"] <= sheet["y"] + sheet["height"] and sheet["height"] < 844 * 0.6, [tools_in, sheet, peek])
     page.click("#patternBtn")
     side, det = box_of("#side"), box_of('[data-detail="2"]')
@@ -1056,7 +1071,7 @@ with page_with_hooks(HOOK) as (page, errors):
     # paint with "darker tile colour" on the middle of the central tile: each copy shows its own colour, darker
     page.evaluate("$('sym').value='p1';fresh(32,'p1',1);useTheme($('theme').value='Classic');setSlider('zoom',32);setSlider('rot',0);panX=panY=0;refresh()")
     page.click('[data-tool="paint"]')
-    page.click('[data-paint="pencil"]')
+    paint_tool(page, "pencil")
     page.click('#tileInks [data-follow="2"]')  # the third following ink: darker
     ink_ok = page.evaluate("ink") == "#0000004d"
     for dx in (-12, 0, 12):  # apart, so soft edges do not overlap the middle (see-through strokes build up where they overlap)
@@ -1329,7 +1344,7 @@ with page_with_hooks(HOOK) as (page, errors):
         r = {}
         for t, colour, act in [("pencil", "#d1495b", lambda: kstroke((-70, -20), (20, 40))), ("spray", "#00798c", lambda: kstroke((-30, 40), (30, 10), 6)),
                                ("fill", "#f4a261", lambda: page.mouse.click(kx + 5, ky + 5)), ("stamp", "#2e5eaa", lambda: page.mouse.click(kx - 20, ky))]:
-            page.click(f'[data-paint="{t}"]')
+            paint_tool(page, t)
             page.evaluate("c=>setInk(c)", colour)
             act()
             r[t] = page.evaluate(SYMM)
@@ -1510,7 +1525,7 @@ with page_with_hooks(HOOK) as (page, errors):
         stroke(far)
         still[name] = page.evaluate(STATE) == before
     page.keyboard.press("p")
-    page.click('[data-paint="pencil"]')
+    paint_tool(page, "pencil")
     stroke(far)
     still["paint"] = page.evaluate(STATE) == before
     told = "start on the tile" in page.inner_text("#status")
@@ -2010,7 +2025,7 @@ with page_with_hooks(HOOK) as (page, errors):
             page.evaluate("""([sym,N,count])=>{$('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
               setSlider('zoom',32);setSlider('rot',0);setSlider('pen',2);panX=panY=0;refresh();}""", [sym, n, count])
             page.click('[data-tool="paint"]')
-            page.click('[data-paint="pencil"]')
+            paint_tool(page, "pencil")
             page.evaluate("setInk('#123456')")
             y = box["y"] + 300.0
             # drawn right to left: it starts on open canvas, not on the paint tools column (P3), and the canvas keeps the pointer
@@ -2106,7 +2121,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.evaluate("""([sym,N,count])=>{$('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
           setSlider('zoom',32);setSlider('rot',0);setSlider('pen',2);setSlider('brush',3);setSlider('strength',1);panX=panY=0;past=[];future=[];refresh();}""", [sym, n, count])
         page.click('[data-tool="paint"]')
-        page.click('[data-paint="pencil"]')
+        paint_tool(page, "pencil")
         page.evaluate("setInk('#123456')")
         y = box["y"] + 300.0
         page.mouse.move(box["x"] + 480, y)  # right to left: starts on open canvas, not on the paint tools column (P3)
@@ -2308,6 +2323,8 @@ with page_with_hooks(HOOK) as (page, errors):
         page.evaluate("$('filled').checked=true"); ptool("ellipse", "#ffaa00"); pdrag(180, 380, 260, 440)
         for k, (x, y) in zip(["eye", "smile", "heart", "star"], [(220, 260), (380, 220), (420, 300), (260, 330)]):
             ptool("stamp"); page.click(f'[data-stamp="{k}"]'); page.mouse.click(X + x, Y + y)
+        page.click("#brushBtn"); page.click('[data-brush="soft"]'); page.evaluate("setSlider('op',60);setInk('#2255aa')"); pdrag(140, 250, 460, 280, 30)  # P4
+        page.evaluate("setSlider('op',100)")
         page.evaluate("$('rainbow').checked=true"); ptool("pencil"); pdrag(160, 420, 460, 400, 30)
         page.evaluate("$('rainbow').checked=false"); ptool("pencil"); page.evaluate("setInk(followInks()[0][0])"); pdrag(150, 470, 450, 230, 30)
         ptool("erase"); page.evaluate("setSlider('pen',5)"); pdrag(300, 200, 320, 480, 20)
@@ -2327,6 +2344,163 @@ with page_with_hooks(HOOK) as (page, errors):
     check("saved pictures draw the painting fresh, and the SVG tile has every kind of stroke as shapes matching the picture (p1, p6, p6m)",
           saved_fresh > 0 and all(k >= 12 and r["svg"] < 0.03 and r["images"] == 0 and r["masks"] >= 1 and r["fresh"] < 0.001 for k, r in exp.values()),
           [saved_fresh, exp])
+
+    # ----- paint update P4: brush basics (opacity, soft edge, steadiness, Speckle, keys, the cursor and its ghosts)
+    X, Y = box["x"], box["y"]
+
+    def p4_setup(sym, n, count=1):
+        page.evaluate("""([sym,N,count])=>{$('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();}""", [sym, n, count])
+        page.click('[data-tool="paint"]')
+        page.evaluate("setSlider('pen',3);setSlider('op',100);setSlider('steady',0);setSlider('soft',50);setSlider('esoft',0);"
+                      "setSlider('density',100);$('rainbow').checked=false;setInk('#000000')")
+
+    def pmoves(points, steps=20):
+        page.mouse.move(X + points[0][0], Y + points[0][1])
+        page.mouse.down()
+        for x, y in points[1:]:
+            page.mouse.move(X + x, Y + y, steps=steps)
+        page.mouse.up()
+        page.mouse.move(X + 600, Y + 800)
+
+    PIX = """(pts)=>{guides=false;hover=null;draw();const k=window.devicePixelRatio||1;
+      return pts.map(([x,y])=>{const d=ctx.getImageData(Math.round(x*k),Math.round(y*k),1,1).data;return (d[0]+d[1]+d[2])/3;});}"""
+    # opacity: a black line at 50% halves the colour under it, also where the stroke crosses itself (it never darkens itself);
+    # an eraser at 50% rubs out half of a solid line
+    p4_setup("p1", 32)
+    spot = [[290, 300]]
+    before = page.evaluate(PIX, spot)[0]
+    paint_tool(page, "pencil")
+    page.evaluate("setSlider('op',50)")
+    pmoves([(200, 250), (380, 350), (380, 250), (200, 350)])
+    crossed = page.evaluate(PIX, spot)[0]
+    page.evaluate("()=>{S.art=NOART;refresh();}")
+    page.evaluate("setSlider('op',100)")
+    pmoves([(470, 300), (110, 300)])
+    paint_tool(page, "erase")
+    page.evaluate("setSlider('op',50);setSlider('pen',4)")
+    pmoves([(290, 380), (290, 220)])
+    half_erased = page.evaluate(PIX, spot)[0]
+    rec = page.evaluate("S.art.length?[S.art[0].g.op||1,S.art.at(-1).g.op]:[]")
+    check("paint: a stroke at 50% opacity lets half the colour through, even where it crosses itself, and the eraser at 50% rubs out half",
+          abs(crossed - before / 2) < 8 and abs(half_erased - before / 2) < 10 and rec == [1, 0.5], [before, crossed, half_erased, rec])
+
+    # soft edge: the line fades out gradually and reaches a little further than a smooth one; while drawing it looks as it will
+    def profile():
+        return page.evaluate(PIX, [[290, 300 + d] for d in range(-30, 31)])
+    p4_setup("p1", 32)
+    base = profile()
+    looks = {}
+    for style in ["smooth", "soft"]:
+        page.evaluate("()=>{S.art=NOART;refresh();}")
+        page.click("#brushBtn")
+        page.click(f'[data-brush="{style}"]')
+        page.mouse.move(X + 470, Y + 300)
+        page.mouse.down()
+        page.mouse.move(X + 110, Y + 300, steps=40)
+        live = profile()
+        page.mouse.up()
+        page.mouse.move(X + 600, Y + 800)
+        done = profile()
+        f = [1 - a / max(1, b) for a, b in zip(done, base)]
+        looks[style] = {"middle": round(f[30], 3), "between": sum(0.1 < v < 0.9 for v in f), "reach": sum(v > 0.05 for v in f),
+                        "live": max(abs(a - b) for a, b in zip(live, done))}
+    sm, so = looks["smooth"], looks["soft"]
+    check("paint: the Soft brush fades out gradually at its edge, reaches a little further than Smooth, and looks the same while drawing",
+          so["middle"] > 0.93 and so["between"] >= 3 * max(1, sm["between"]) and sm["reach"] < so["reach"] <= 2 * sm["reach"] + 4
+          and so["live"] < 12 and sm["live"] < 20, looks)
+    # a soft line crosses tile edges without a seam (as the smooth one does above)
+    seams = []
+    for sym, n in [("p1", 32), ("p6", 36), ("p31m", 36), ("pmg", 32), ("p4m", 32), ("p6m", 36)]:
+        for count in (1, 2):
+            if count == 2 and sym in ("p4m", "p6m"):
+                continue
+            p4_setup(sym, n, count)
+            page.click("#brushBtn")
+            page.click('[data-brush="soft"]')
+            page.evaluate("setInk('#123456')")
+            pmoves([(480, 300), (100, 300)], 40)
+            bad, edges, art = page.evaluate(ROW, 300)
+            if bad or not art:
+                seams.append([sym, count, bad, edges, art])
+    check("paint: a soft line crosses tile edges without a seam (6 kinds of repeat, one and two tiles)", not seams, seams[:4])
+
+    # steadiness: a shaky line comes out much calmer
+    shaky = [(470 - 6 * i, 300 + (8 if i % 2 else -8)) for i in range(61)]
+    spread = {}
+    for st in [0, 100]:
+        p4_setup("p1", 32)
+        paint_tool(page, "pencil")
+        page.evaluate(f"setSlider('steady',{st})")
+        pmoves(shaky, 2)
+        # how far the line goes up and down in all (screen pixels), and its points
+        spread[st] = page.evaluate("()=>{const g=S.art.at(-1).g,M=screen();let t=0,last=null;for(let i=0;i<g.p.length;i+=2){const y=P(M,g.p[i],g.p[i+1])[1];if(last!==null)t+=Math.abs(y-last);last=y;}return [+t.toFixed(1),g.p.length>>1];}")
+    check("paint: Steadiness turns a shaky line into a calm one", spread[100][0] < 0.25 * spread[0][0] and spread[100][1] > 5, spread)
+
+    # Speckle (the old spray) is a style of the Brush: Density sets the dots per move, the Brush button and B go back to it
+    dots = {}
+    for d in [100, 200]:
+        p4_setup("p1", 32)
+        paint_tool(page, "spray")
+        page.evaluate(f"setSlider('density',{d})")
+        pmoves([(400, 300), (200, 300)], 10)
+        dots[d] = page.evaluate("S.art.at(-1).g.p.length>>1")
+    paint_tool(page, "fill")
+    page.click("#brushBtn")
+    back = page.evaluate("paintTool")
+    page.keyboard.press("e")
+    page.keyboard.press("b")
+    back_b = page.evaluate("paintTool")
+    page.evaluate("setSlider('op',50)")
+    page.keyboard.press("Shift+BracketRight")
+    up = page.evaluate("val('op')")
+    page.keyboard.press("Shift+BracketLeft")
+    page.keyboard.press("Shift+BracketLeft")
+    down = page.evaluate("val('op')")
+    check("paint: Speckle doubles its dots at Density 200, the Brush button and B go back to it, Shift+[ and Shift+] change the opacity",
+          dots[200] == 2 * dots[100] > 0 and back == back_b == "spray" and up == 60 and down == 40, [dots, back, back_b, up, down])
+
+    # the cursor is the brush's true size, with ghosts on the other copies (and mirror images inside a kaleidoscope tile)
+    cur = {}
+    for sym, n, single, t in [("p6", 36, False, "pencil"), ("p6", 36, False, "spray"), ("p6", 36, True, "pencil"), ("p4m", 32, True, "pencil"), ("p6m", 36, True, "pencil")]:
+        p4_setup(sym, n)
+        paint_tool(page, t)
+        if single:
+            page.evaluate("setView(true)")
+        mid = page.evaluate("()=>{const px=tilePixels(0),cs=px.map(p=>GRID.centre(...p)),m=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/cs.length);return P(screen(),...m);}")
+        page.mouse.move(X + mid[0] + 14, Y + mid[1] + 5)  # off the middle, which every inner mirror keeps in place
+        page.wait_for_timeout(100)
+        cur[f"{sym} {'one' if single else 'all'} {t}"] = page.evaluate("()=>{guides=true;draw();const M=screen();return [paintCursor.ghosts,+(paintCursor.r/(val('pen')*M.s)).toFixed(3),innerMaps().length-1];}")
+        page.evaluate("setView(false)")
+    check("paint: the cursor shows the brush's true size (Speckle: where its dots land), with ghosts on the other copies and mirror images",
+          cur["p6 all pencil"][0] > 10 and cur["p6 all pencil"][1] == 0.5 and cur["p6 all spray"][1] == 2 and cur["p6 one pencil"][0] == 0
+          and all(cur[k][0] == cur[k][2] > 0 for k in ["p4m one pencil", "p6m one pencil"]), cur)
+
+    # opacity and soft edges are kept in files and Undo; odd values are refused
+    p4_setup("p6", 36)
+    page.click("#brushBtn")
+    page.click('[data-brush="soft"]')
+    page.evaluate("setSlider('op',70);setSlider('soft',80)")
+    pmoves([(450, 250), (150, 350)], 30)
+    paint_tool(page, "rect")
+    page.evaluate("setSlider('op',40)")
+    pmoves([(200, 200), (300, 300)])
+    page.evaluate("setSlider('op',100)")
+    saved = page.evaluate("JSON.stringify(artSave(S.art))")
+    look = page.evaluate(PIXELS)
+    page.evaluate("openFile(JSON.stringify(project()))")
+    page.wait_for_timeout(300)
+    again = page.evaluate("JSON.stringify(artSave(S.art))")
+    look_again = page.evaluate(PIXELS)
+    refused = page.evaluate("""()=>[{k:'stamp',c:'#000000',o:[0,0],F:[1,0,0,1],kind:'star',a:0,op:0.5},{k:'line',c:'#000000',p:[0,0],w:1,sf:2},
+      {k:'line',c:'#000000',p:[0,0],w:1,op:0}].map(g=>{try{artRead({g:[g],r:[[0,0,1,0,0,1,0,0]]},1);return false;}catch(e){return true;}})""")
+    ops = json.loads(saved)["g"]
+    check("paint: opacity and soft edges are saved and open the same; odd values are refused",
+          json.loads(again) == json.loads(saved) and look_again == look and [g.get("op") for g in ops] == [0.7, 0.4] and ops[0].get("sf") == 0.8
+          and refused == [True, True, True], [json.loads(again) == json.loads(saved), look_again == look, refused])
+    page.evaluate("setSlider('pen',2);setSlider('op',100);setSlider('steady',0);setSlider('density',100)")
+    page.click("#brushBtn")
+    page.click('[data-brush="smooth"]')
 
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))

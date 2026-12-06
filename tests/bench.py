@@ -118,9 +118,12 @@ FRAME_READ = """()=>{const f=window.__f;f.on=false;const b=f.busy.slice().sort((
 
 def frames(page, label, n, sym, key, painted=False):
     page.evaluate(FRAME_SETUP, [n, sym, painted])
-    if key == "draw":
+    if key.startswith("draw"):
         page.click('[data-tool="paint"]')
-        page.click('[data-paint="pencil"]')
+        page.click("#brushBtn")
+        # "draw soft": the Soft brush at half opacity (P4), blurred as it is drawn
+        page.click('[data-brush="soft"]' if key == "draw soft" else '[data-brush="smooth"]')
+        page.evaluate("setSlider('op', %d)" % (50 if key == "draw soft" else 100))
     else:
         page.keyboard.press(key)
     box = page.locator("#c").bounding_box()
@@ -162,6 +165,8 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     frames(page, "72 p31m paint", 72, "p31m", "draw")
     frames(page, "64 p4m paint", 64, "p4m", "draw")  # kaleidoscopes: every stroke drawn 2 and 6 times
     frames(page, "72 p6m paint", 72, "p6m", "draw")
+    frames(page, "64 p1 paint soft", 64, "p1", "draw soft")
+    frames(page, "72 p6m paint soft", 72, "p6m", "draw soft")
     # the paint update's targets: drawing and pushing over the busy painting (200 strokes) at the finest detail
     frames(page, "64 p1 paint busy", 64, "p1", "draw", "busy")
     frames(page, "72 p6 paint busy", 72, "p6", "draw", "busy")

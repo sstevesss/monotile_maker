@@ -30,12 +30,12 @@ const SV_LINE=' fill="none" stroke-linecap="round" stroke-linejoin="round"';
 function svgRec(g,X,B,part,col){
   const pt=(p,i)=>[X[0]*p[i]+X[2]*p[i+1]+X[4],X[1]*p[i]+X[3]*p[i+1]+X[5]],c=col||solidOf(g.c),k=g.k;
   if(k==='line'){
-    const p=g.p,n=p.length>>1;
+    const p=g.p,n=p.length>>1,kw=softCore(g);
     if(!g.ws&&!g.cs){
       let d='';
       if(n===1){const q=pt(p,0);d='M'+svP(q[0],q[1])+'L'+svP(q[0]+1e-3,q[1]);}
       else for(let i=0;i<n;i++){const q=pt(p,2*i);d+=(i?'L':'M')+svP(q[0],q[1]);}
-      return `<path d="${d}" stroke="${c}" stroke-width="${svN(g.w)}"${SV_LINE}/>`;
+      return `<path d="${d}" stroke="${c}" stroke-width="${svN(g.w*kw)}"${SV_LINE}/>`;
     }
     let out='';
     for(let i=0;i<n;){
@@ -43,7 +43,7 @@ function svgRec(g,X,B,part,col){
       while(j<n&&(!g.cs||g.cs[j]===g.cs[i])&&(!g.ws||Math.abs(g.ws[j]-w)<=0.04*w))j++;
       const a=i?pt(p,2*i-2):pt(p,0);let d='M'+svP(i?a[0]:a[0]-1e-3,a[1]);
       for(let k2=i;k2<j;k2++){const b=pt(p,2*k2);d+='L'+svP(b[0],b[1]);}
-      out+=`<path d="${d}" stroke="${pc}" stroke-width="${svN(w)}"${SV_LINE}/>`;i=j;
+      out+=`<path d="${d}" stroke="${pc}" stroke-width="${svN(w*kw)}"${SV_LINE}/>`;i=j;
     }
     return out;
   }
@@ -80,16 +80,23 @@ function svgArt(s,B,under,box,id){
     for(;j<art.length&&art[j].g===g;j++)if(art[j].s===s)recs.push(art[j]);
     i=j;if(!recs.length)continue;
     const Xs=[];for(const r of recs)for(const J of Js)Xs.push(comp(B,comp(J,r.T)));
-    const a=alphaOf(g.c);let m='';
-    if(g.e){for(const X of Xs)m+=svgRec(g,X,B,undefined,'#000000');
+    const a=opOf(g);let m='';
+    // a soft line (P4) is blurred as a whole, as drawGroup does; the filter covers the stroke's box in this B-space
+    const soft=(body)=>{if(!g.sf)return body;const q=gridBox(g);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+      for(const X of Xs)for(let k=0;k<4;k++){const gx=k&1?q[2]:q[0],gy=k&2?q[3]:q[1],x=X[0]*gx+X[2]*gy+X[4],y=X[1]*gx+X[3]*gy+X[5];
+        if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}
+      const fid=id+'s'+(n++);
+      return `<filter id="${fid}" filterUnits="userSpaceOnUse" x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}">`+
+        `<feGaussianBlur stdDeviation="${svN(SOFT_BLUR*g.w*g.sf)}"/></filter><g filter="url(#${fid})">${body}</g>`;};
+    if(g.e){for(const X of Xs)m+=svgRec(g,X,B,undefined,'#000000');m=soft(m);if(g.op&&g.op<1)m=`<g opacity="${svN(g.op)}">${m}</g>`;
       const mid=id+'e'+(n++),[x0,y0,x1,y1]=box;
       out=`<mask id="${mid}" maskUnits="userSpaceOnUse" x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}">`+
         `<rect x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}" fill="#ffffff"/>${m}</mask><g mask="url(#${mid})">${out}</g>`;
       continue;}
     if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const X of Xs)m+=svgRec(g,X,B,part);}
-    else if(g.cs&&a>=1){for(let k=0;k<pointsOf(g);k++){const q=pieceOf(g,k);for(const X of Xs)m+=svgRec(q,X,B);}}
+    else if(g.cs&&a>=1&&!g.sf){for(let k=0;k<pointsOf(g);k++){const q=pieceOf(g,k);for(const X of Xs)m+=svgRec(q,X,B);}}
     else for(const X of Xs)m+=svgRec(g,X,B);
-    out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
+    m=soft(m);out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
   }
   return out;
 }

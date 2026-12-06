@@ -136,8 +136,9 @@ function draw(){
   if(guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
   // Curves: the points, handles and partner sides
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
-  if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
-    const r=tool==='paint'?Math.max(3,val('pen')*M.s/2):tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
+  if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld)paintCursor(ctx,M,W,H);
+  else if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
+    const r=tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
     ctx.beginPath();ctx.arc(hover[0],hover[1],r,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
   }
 }

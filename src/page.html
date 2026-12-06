@@ -83,7 +83,7 @@ body.folded-panel #paintBar{max-width:calc(100% - 152px - 24px)}
 #paintName{font-size:13px;margin-right:2px}
 #paintBar .seg button{padding:5px 8px;display:flex;align-items:center}
 #paintBar .sl{display:flex;gap:6px;font-size:12.5px}#paintBar .sl span{white-space:nowrap}
-#paintBar .sl input[type=range]{width:96px}#paintBar .sl input[type=number]{width:50px;padding:4px 5px}
+#paintBar .sl input[type=range]{width:84px}#paintBar .sl input[type=number]{width:46px;padding:4px 4px}
 #paintBar label{display:flex;gap:4px;align-items:center;font-size:12.5px;white-space:nowrap}
 #paintHint{font-size:12.5px}
 #inkBtn{padding:0}#inkDot,#current{display:block;width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
@@ -184,7 +184,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   #side .sw{min-height:0}
   #side #paintTools,#side #paintBar{position:static;transform:none;max-width:none;box-shadow:none;border:0;background:none;padding:0;opacity:1}
   #side #paintTools{flex-direction:row;overflow-x:auto;gap:4px}#side #paintTools .b{min-width:44px;height:44px;flex:none}
-  #side #paintBar .sl{flex:1 1 200px}#side #paintBar .sl input[type=range]{flex:1;width:auto}
+  #side #paintBar .sl{flex:1 1 150px}#side #paintBar .sl input[type=range]{flex:1;width:auto;min-width:60px}
+  #side #paintBar .sl input[type=number]{display:none}
   #colourPop{left:8px!important;right:8px;top:64px!important;width:auto}
   #status{left:50%;top:64px;bottom:auto;max-width:calc(100% - 20px)}
   #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
@@ -223,7 +224,6 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-designs" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="13" rx="2"/><path d="M8 2.5h11a2 2 0 012 2v11"/><path d="M6 15l3-3.5 2.5 2.5 2-2 2.5 3"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17v.5"/></symbol>
     <symbol id="i-brush" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></symbol>
-    <symbol id="i-spray" viewBox="0 0 24 24"><rect x="9" y="9" width="7" height="11" rx="1.5"/><path d="M11 9V6h3v3M4 5h.1M6 3h.1M4 8h.1M6 6.5h.1"/></symbol>
     <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3" y="11" width="9" height="9" rx="1"/><circle cx="16" cy="8" r="5"/></symbol>
     <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/></symbol>
     <symbol id="i-fill" viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z"/><path d="M20 15c0 2-1 3-2 3s-2-1-2-3l2-3z"/></symbol>
@@ -270,8 +270,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 </nav>
 
 <nav id="paintTools" class="pill tiles-only" aria-label="Paint tools" hidden>
-  <button data-paint="pencil" class="b" aria-label="Brush"><svg class="ic"><use href="#i-brush"/></svg></button>
-  <button data-paint="spray" class="b" aria-label="Spray"><svg class="ic"><use href="#i-spray"/></svg></button>
+  <button id="brushBtn" class="b" aria-label="Brush" aria-pressed="false"><svg class="ic"><use href="#i-brush"/></svg></button>
   <button id="shapesBtn" class="b" aria-label="Shapes" aria-pressed="false"><svg class="ic"><use href="#i-shape"/></svg></button>
   <button data-paint="stamp" class="b" aria-label="Stamp"><svg class="ic"><use href="#i-stamp"/></svg></button>
   <button data-paint="fill" class="b" aria-label="Fill"><svg class="ic"><use href="#i-fill"/></svg></button>
@@ -281,11 +280,17 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 <div id="paintBar" class="pill tiles-only" hidden>
   <b id="paintName">Brush</b>
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
+  <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray">Speckle</button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button></div>
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-stamp"/></svg></button></div>
   <select id="stampKind" hidden><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select>
   <div id="penRow" data-slider="pen|Size|0.3|6|0.1|1.2"></div>
+  <div id="opRow" data-slider="op|Opacity|5|100|5|100"></div>
+  <div id="softRow" data-slider="soft|Soft edge|5|100|5|50"></div>
+  <div id="esoftRow" data-slider="esoft|Soft edge|0|100|5|0"></div>
+  <div id="densityRow" data-slider="density|Density|25|300|25|100"></div>
+  <div id="steadyRow" data-slider="steady|Steadiness|0|100|5|0"></div>
   <p id="paintHint" hidden></p>
 </div>
 <div id="colourPop" class="pill" role="dialog" aria-label="Colour picker" hidden>

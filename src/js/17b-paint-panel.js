@@ -5,14 +5,23 @@
 // page starts, so they are function declarations that only use $() and their own literals.
 function isShape(t){return t==='line'||t==='rect'||t==='ellipse';}
 var lastShape='line';
+// Brush styles (P4): Smooth and Soft are the pencil (Soft adds a soft edge), Speckle is the old spray. The Brush button
+// goes back to the last one used.
+var brushStyle='smooth',lastBrush='pencil';
+function isBrush(t){return t==='pencil'||t==='spray';}
 // the bar shows only what the tool in hand uses
 function syncPaintBar(){
-  const t=paintTool,names={pencil:'Brush',spray:'Spray',line:'Shapes',rect:'Shapes',ellipse:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour'};
+  const t=paintTool,names={pencil:'Brush',spray:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour'};
   const hints={fill:'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour'};
-  if(isShape(t))lastShape=t;
+  if(isShape(t))lastShape=t;if(isBrush(t))lastBrush=t;
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick';
+  $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick';
+  $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
+  $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase';
+  for(const b of document.querySelectorAll('[data-brush]'))pressed(b,t==='pencil'&&b.dataset.brush===brushStyle);
+  pressed($('brushBtn'),isBrush(t));
   $('paintHint').hidden=!hints[t];$('paintHint').textContent=hints[t]||'';
   $('inkBtn').hidden=t==='erase'||t==='pick';
   pressed($('shapesBtn'),isShape(t));
@@ -57,6 +66,8 @@ for(const el of document.querySelectorAll('[data-pal]')){
   if(el.dataset.pal==='bright')el.append(rainbowSwatch());
 }
 document.querySelectorAll('[data-stamp]').forEach(b=>b.onclick=()=>{$('stampKind').value=b.dataset.stamp;syncPaintBar();});
+$('brushBtn').onclick=()=>setPaintTool(lastBrush);
+document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{brushStyle=b.dataset.brush;setPaintTool('pencil');});
 $('shapesBtn').onclick=()=>setPaintTool(isShape(paintTool)?paintTool:lastShape);
 $('inkBtn').onclick=()=>colourPop();
 $('popClose').onclick=()=>colourPop(false);
@@ -64,5 +75,34 @@ $('dropper').onclick=()=>{colourPop(false);setPaintTool('pick');};
 // pressing anywhere else (the pattern included) closes the picker
 addEventListener('pointerdown',e=>{if(!$('colourPop').hidden&&!e.target.closest('#colourPop,#inkBtn'))colourPop(false);},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colourPop(false);});
+// The cursor shows the brush at its true size (Speckle: where dots can land; Soft: a faint ring where the softness fades out;
+// Steadiness: the brush on its string). Faint ghosts on the other copies of the tile (and its mirror images inside the
+// tile, in kaleidoscopes) show where the same paint lands. Called by draw() while painting.
+const GHOSTS_MAX=600;
+function paintCursor(c,M,W,H){
+  const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
+  const at=steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*M.s*pressure);
+  const r=t==='spray'?2*bp:t==='stamp'?Math.max(8,val('pen')*M.s*3.5):t==='fill'||t==='pick'?4:Math.max(1.5,bp/2);
+  const sf=t==='erase'?val('esoft')/100:t==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
+  const ring=(p,rad)=>{p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
+  const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
+    c.setLineDash(dash);c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
+  // ghosts first, under the brush
+  if(guides&&t!=='pick'){
+    const g=toGrid(...at),o=ownerAt(g[0],g[1]),local=ap(inv(o.t),g[0],g[1]),Js=innerMaps(),p=new Path2D();let n=0;
+    const items=single?shapes().map((_,s)=>({s,g:I})):instances(M,W,H);
+    outer:for(const it of items){if(it.s!==o.s)continue;
+      for(const J of Js){const q=P(M,...ap(it.g,...ap(J,...local)));
+        if(Math.abs(q[0]-at[0])<1&&Math.abs(q[1]-at[1])<1)continue;
+        if(q[0]<-r||q[1]<-r||q[0]>W+r||q[1]>H+r)continue;
+        if(++n>GHOSTS_MAX)break outer;p.moveTo(q[0]+r,q[1]);p.arc(q[0],q[1],r,0,2*Math.PI);}}
+    if(n&&n<=GHOSTS_MAX)look(p,[],0.5);
+    paintCursor.ghosts=n<=GHOSTS_MAX?n:0;
+  }else paintCursor.ghosts=0;
+  paintCursor.r=r;  // read by the checks
+  const p=new Path2D();ring(p,r);look(p,[5,4],1);
+  if(sf>0){const q=new Path2D();ring(q,r*(1+sf));look(q,[2,4],0.6);}
+  if(steady){const q=new Path2D();q.moveTo(...at);q.lineTo(...hover);look(q,[2,3],0.8);}
+}
 matchMedia('(max-width:700px)').addEventListener('change',placePaintDock);
 placePaintDock();syncPaintBar();showInk();

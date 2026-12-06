@@ -83,7 +83,7 @@ body.folded-panel #paintBar{max-width:calc(100% - 152px - 24px)}
 #paintName{font-size:13px;margin-right:2px}
 #paintBar .seg button{padding:5px 8px;display:flex;align-items:center}
 #paintBar .sl{display:flex;gap:6px;font-size:12.5px}#paintBar .sl span{white-space:nowrap}
-#paintBar .sl input[type=range]{width:96px}#paintBar .sl input[type=number]{width:50px;padding:4px 5px}
+#paintBar .sl input[type=range]{width:84px}#paintBar .sl input[type=number]{width:46px;padding:4px 4px}
 #paintBar label{display:flex;gap:4px;align-items:center;font-size:12.5px;white-space:nowrap}
 #paintHint{font-size:12.5px}
 #inkBtn{padding:0}#inkDot,#current{display:block;width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
@@ -184,7 +184,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   #side .sw{min-height:0}
   #side #paintTools,#side #paintBar{position:static;transform:none;max-width:none;box-shadow:none;border:0;background:none;padding:0;opacity:1}
   #side #paintTools{flex-direction:row;overflow-x:auto;gap:4px}#side #paintTools .b{min-width:44px;height:44px;flex:none}
-  #side #paintBar .sl{flex:1 1 200px}#side #paintBar .sl input[type=range]{flex:1;width:auto}
+  #side #paintBar .sl{flex:1 1 150px}#side #paintBar .sl input[type=range]{flex:1;width:auto;min-width:60px}
+  #side #paintBar .sl input[type=number]{display:none}
   #colourPop{left:8px!important;right:8px;top:64px!important;width:auto}
   #status{left:50%;top:64px;bottom:auto;max-width:calc(100% - 20px)}
   #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
@@ -223,7 +224,6 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-designs" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="13" rx="2"/><path d="M8 2.5h11a2 2 0 012 2v11"/><path d="M6 15l3-3.5 2.5 2.5 2-2 2.5 3"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17v.5"/></symbol>
     <symbol id="i-brush" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></symbol>
-    <symbol id="i-spray" viewBox="0 0 24 24"><rect x="9" y="9" width="7" height="11" rx="1.5"/><path d="M11 9V6h3v3M4 5h.1M6 3h.1M4 8h.1M6 6.5h.1"/></symbol>
     <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3" y="11" width="9" height="9" rx="1"/><circle cx="16" cy="8" r="5"/></symbol>
     <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/></symbol>
     <symbol id="i-fill" viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z"/><path d="M20 15c0 2-1 3-2 3s-2-1-2-3l2-3z"/></symbol>
@@ -270,8 +270,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 </nav>
 
 <nav id="paintTools" class="pill tiles-only" aria-label="Paint tools" hidden>
-  <button data-paint="pencil" class="b" aria-label="Brush"><svg class="ic"><use href="#i-brush"/></svg></button>
-  <button data-paint="spray" class="b" aria-label="Spray"><svg class="ic"><use href="#i-spray"/></svg></button>
+  <button id="brushBtn" class="b" aria-label="Brush" aria-pressed="false"><svg class="ic"><use href="#i-brush"/></svg></button>
   <button id="shapesBtn" class="b" aria-label="Shapes" aria-pressed="false"><svg class="ic"><use href="#i-shape"/></svg></button>
   <button data-paint="stamp" class="b" aria-label="Stamp"><svg class="ic"><use href="#i-stamp"/></svg></button>
   <button data-paint="fill" class="b" aria-label="Fill"><svg class="ic"><use href="#i-fill"/></svg></button>
@@ -281,11 +280,17 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 <div id="paintBar" class="pill tiles-only" hidden>
   <b id="paintName">Brush</b>
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
+  <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray">Speckle</button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button></div>
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-stamp"/></svg></button></div>
   <select id="stampKind" hidden><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select>
   <div id="penRow" data-slider="pen|Size|0.3|6|0.1|1.2"></div>
+  <div id="opRow" data-slider="op|Opacity|5|100|5|100"></div>
+  <div id="softRow" data-slider="soft|Soft edge|5|100|5|50"></div>
+  <div id="esoftRow" data-slider="esoft|Soft edge|0|100|5|0"></div>
+  <div id="densityRow" data-slider="density|Density|25|300|25|100"></div>
+  <div id="steadyRow" data-slider="steady|Steadiness|0|100|5|0"></div>
   <p id="paintHint" hidden></p>
 </div>
 <div id="colourPop" class="pill" role="dialog" aria-label="Colour picker" hidden>
@@ -1260,8 +1265,9 @@ function draw(){
   if(guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
   // Curves: the points, handles and partner sides
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
-  if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
-    const r=tool==='paint'?Math.max(3,val('pen')*M.s/2):tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
+  if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld)paintCursor(ctx,M,W,H);
+  else if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
+    const r=tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
     ctx.beginPath();ctx.arc(hover[0],hover[1],r,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
   }
 }
@@ -1481,12 +1487,21 @@ function strokesToPaint(strokes){
 // e: eraser), dots {p,r,cs?} (spray), rect / ellipse {o,F,w,f} (f: filled), stamp {o,F,kind,a}, fill {loops}.
 // o is a centre in grid units, F a 2 x 2 frame [x axis, y axis] in B-space for the unit shape. c is the colour,
 // #rrggbb, or #rrggbbaa for the see-through inks that follow the tile colour.
+// Brush basics (P4), both optional: op, the stroke's opacity (0..1, every kind but stamps; the eraser rubs out that much),
+// and sf, a soft edge (0..1, lines only): the line is drawn narrower and blurred, fading out to about the same reach.
 const NOART=Object.freeze([]);
 const Bm=()=>{const b=basis(0);return [b.a,b.b,b.c,b.d,0,0];};
 const invA=m=>{const det=m[0]*m[3]-m[1]*m[2],a=m[3]/det,b=-m[1]/det,c=-m[2]/det,d=m[0]/det;return [a,b,c,d,-(a*m[4]+c*m[5]),-(b*m[4]+d*m[5])];};
 const alphaOf=c=>c&&c.length===9?parseInt(c.slice(7,9),16)/255:1;
 const solidOf=c=>c&&c.length===9?c.slice(0,7):c||'#000000';
 const r3=v=>Math.round(v*1000)/1000;
+// how see-through a stroke is laid on: its ink's own see-through times its opacity
+const opOf=g=>alphaOf(g.c)*(g.op||1);
+// soft edge: the solid core is SOFT_CORE narrower at full softness, blurred by SOFT_BLUR of the width (canvas blur is a
+// standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
+const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
+const softCore=g=>g.sf?1-SOFT_CORE*g.sf:1;
+const reachW=(g,w)=>g.sf?w*(1+g.sf):w;
 const STAMPS=['eye','smile','heart','star'];
 // the unit shapes (rectangles and ellipses fill -1..1; stamps have radius 1)
 const UNIT=(()=>{
@@ -1516,9 +1531,9 @@ function drawRec(c,g,X,B,part){
   c.fillStyle=c.strokeStyle=solidOf(g.c);c.lineCap=c.lineJoin='round';
   const k=g.k;
   if(k==='line'){
-    const p=g.p,n=p.length>>1;
+    const p=g.p,n=p.length>>1,kw=softCore(g);
     if(!g.ws&&!g.cs){
-      c.lineWidth=g.w;c.beginPath();
+      c.lineWidth=g.w*kw;c.beginPath();
       if(n===1){const q=pt(p,0);c.moveTo(q[0],q[1]);c.lineTo(q[0]+1e-3,q[1]);}
       else for(let i=0;i<n;i++){const q=pt(p,2*i);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);}
       c.stroke();return;
@@ -1530,7 +1545,7 @@ function drawRec(c,g,X,B,part){
     for(let i=0;i<n;){
       const w=g.ws?g.ws[i]:g.w,col=g.cs?g.cs[i]:null,tol=Math.max(0.04*w,px);let j=i+1;
       while(j<n&&(!g.cs||g.cs[j]===col)&&(!g.ws||Math.abs(g.ws[j]-w)<=tol))j++;
-      if(col)c.strokeStyle=col;c.lineWidth=w;c.beginPath();
+      if(col)c.strokeStyle=col;c.lineWidth=w*kw;c.beginPath();
       const a=i?pt(p,2*i-2):pt(p,0);c.moveTo(i?a[0]:a[0]-1e-3,a[1]);
       for(let k=i;k<j;k++){const b=pt(p,2*k);c.lineTo(b[0],b[1]);}
       c.stroke();i=j;
@@ -1565,17 +1580,41 @@ function drawRec(c,g,X,B,part){
 // the pattern is still mirrored.
 let seeCanvas=null;
 function drawGroup(c,recs,B){
-  const g=recs[0].g,Js=innerMaps(),a=alphaOf(g.c);
+  const g=recs[0].g,Js=innerMaps(),a=opOf(g),soft=g.sf&&SOFT_OK;
   if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const r of recs)for(const J of Js)drawRec(c,g,comp(B,comp(J,r.T)),B,part);return;}
-  if(!g.e&&a>=1){if(g.cs)drawPieces(c,g,recs,B,0,pointsOf(g));else for(const r of recs)for(const J of Js)drawRec(c,g,comp(B,comp(J,r.T)),B);return;}
+  if(!g.e&&a>=1&&!soft){if(g.cs)drawPieces(c,g,recs,B,0,pointsOf(g));else for(const r of recs)for(const J of Js)drawRec(c,g,comp(B,comp(J,r.T)),B);return;}
   const W=c.canvas.width,H=c.canvas.height;
   if(!seeCanvas)seeCanvas=document.createElement('canvas');
   if(seeCanvas.width<W||seeCanvas.height<H){seeCanvas.width=Math.max(W,seeCanvas.width);seeCanvas.height=Math.max(H,seeCanvas.height);}
   const t=seeCanvas.getContext('2d');t.setTransform(1,0,0,1,0,0);t.clearRect(0,0,W,H);t.setTransform(c.getTransform());
   for(const r of recs)for(const J of Js)drawRec(t,g,comp(B,comp(J,r.T)),B);
   c.save();c.setTransform(1,0,0,1,0,0);
-  if(g.e)c.globalCompositeOperation='destination-out';else c.globalAlpha=a;
-  c.drawImage(seeCanvas,0,0,W,H,0,0,W,H);c.restore();
+  if(g.e){c.globalCompositeOperation='destination-out';c.globalAlpha=g.op||1;}else c.globalAlpha=a;
+  if(soft){
+    // blurred once, as a whole, over just the stroke's box (the box already reaches past the blur)
+    const m=t.getTransform(),b=pixBox(m,g,recs,B,W,H);
+    if(b){c.filter=`blur(${softPx(m,g)}px)`;c.drawImage(seeCanvas,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);}
+  }else c.drawImage(seeCanvas,0,0,W,H,0,0,W,H);
+  c.restore();
+}
+// the blur of a soft line in canvas pixels (m: the canvas transform, set to B-space at some scale)
+const softPx=(m,g)=>SOFT_BLUR*g.w*g.sf*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c));
+// the grid box a recipe covers (all of boxesOf), kept for settled recipes
+const gridBoxes=new WeakMap();
+function gridBox(g){
+  let b=g.live?null:gridBoxes.get(g);if(b)return b;
+  b=[Infinity,Infinity,-Infinity,-Infinity];
+  for(const q of boxesOf(g)){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[2]>b[2])b[2]=q[2];if(q[3]>b[3])b[3]=q[3];}
+  if(!g.live)gridBoxes.set(g,b);return b;
+}
+// the canvas pixels [x,y,w,h] a stroke's records cover at every mirror image (m: the canvas transform), or null
+function pixBox(m,g,recs,B,W,H){
+  const q=gridBox(g);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const r of recs)for(const J of innerMaps()){const X=comp(B,comp(J,r.T));
+    for(let k=0;k<4;k++){const gx=k&1?q[2]:q[0],gy=k&2?q[3]:q[1],bx=X[0]*gx+X[2]*gy+X[4],by=X[1]*gx+X[3]*gy+X[5];
+      const px=m.a*bx+m.c*by+m.e,py=m.b*bx+m.d*by+m.f;if(px<x0)x0=px;if(py<y0)y0=py;if(px>x1)x1=px;if(py>y1)y1=py;}}
+  x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);x1=Math.min(W,Math.ceil(x1)+2);y1=Math.min(H,Math.ceil(y1)+2);
+  return x1>x0&&y1>y0?[x0,y0,x1-x0,y1-y0]:null;
 }
 // a multi-coloured (rainbow) stroke's points from..to, one piece at a time over all its copies and mirror images, so
 // the newest piece is on top wherever they overlap (as it was while drawing)
@@ -1838,8 +1877,12 @@ function liveUpdate(e,art,i,s,B,grew){
   e.shownFor=e.n;
   const sc=e.shown.getContext('2d');sc.setTransform(1,0,0,1,0,0);sc.globalAlpha=1;sc.globalCompositeOperation='source-over';
   sc.clearRect(0,0,W,H);sc.drawImage(e.canvas,0,0);
-  if(g.e)sc.globalCompositeOperation='destination-out';else sc.globalAlpha=alphaOf(g.c);
-  sc.drawImage(e.liveCv,0,0);sc.globalAlpha=1;sc.globalCompositeOperation='source-over';
+  if(g.e){sc.globalCompositeOperation='destination-out';sc.globalAlpha=g.op||1;}else sc.globalAlpha=opOf(g);
+  if(g.sf&&SOFT_OK){
+    const m=e.ctx.getTransform(),b=pixBox(m,g,art.slice(i).filter(r=>r.s===s),B,W,H);
+    if(b){sc.filter=`blur(${softPx(m,g)}px)`;sc.drawImage(e.liveCv,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);sc.filter='none';}
+  }else sc.drawImage(e.liveCv,0,0);
+  sc.globalAlpha=1;sc.globalCompositeOperation='source-over';
   return true;
 }
 // Draw tile kind s's strokes; the canvas is set to the tile's own grid coordinates (and clipped to the tile).
@@ -1912,6 +1955,20 @@ function copiesIn(x0,y0,x1,y1,seen,units,pad=2){
   }}
   return fresh;
 }
+// the look chosen on the paint bar (P4): opacity for every kind but stamps; a soft edge for the Soft brush and the eraser
+function withLook(rec){
+  const op=Math.round(val('op'))/100;if(op<1&&rec.k!=='stamp')rec.op=op;
+  const sf=rec.k!=='line'?0:paintTool==='erase'?val('esoft')/100:paintTool==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
+  if(sf>0)rec.sf=sf;return rec;
+}
+// Steadiness (P4): the brush trails the pointer on a string and moves only once the pointer is further away than the string
+// (up to STEADY_PX screen pixels), so a shaky hand draws a calm line. drag.lead is where the brush is.
+const STEADY_PX=60;
+function steadied(g){
+  const L=val('steady')/100*STEADY_PX;if(!L||!drag.lead)return g;
+  const M=drag.M,a=P(M,...drag.lead),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=L)return null;
+  const t=(d-L)/d;return drag.lead=toGridM(M,a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);
+}
 // Start a stroke (drag.art): its recipe, and one record per tile copy it has touched so far
 function strokeBegin(g){drag.art={g,seen:new Map(),recs:[]};g.live=true;}
 // the stroke now also covers this grid box (already widened by the brush)
@@ -1938,10 +1995,10 @@ function paintDown(g){
   if(paintTool==='fill'){fillAt(g,drag.ink);return;}
   if(paintTool==='stamp'){stampAt(g);return;}
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
-  if(paintTool==='spray'){strokeBegin({k:'dots',c:drag.ink,r:Math.max(1.5,M.s*0.35)/M.s,p:[],...(rb?{cs:[]}:{})});sprayAt(g);return;}
+  if(paintTool==='spray'){strokeBegin(withLook({k:'dots',c:drag.ink,r:Math.max(1.5,M.s*0.35)/M.s,p:[],...(rb?{cs:[]}:{})}));sprayAt(g);return;}
   // pencil and eraser: a line, one point per move
-  const rec={k:'line',c:drag.ink,w,p:[g[0],g[1]],ws:[w],...(rb&&paintTool!=='erase'?{cs:[drag.ink]}:{}),...(paintTool==='erase'?{e:1}:{})};
-  strokeBegin(rec);const m=gridReach(B,w);strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
+  const rec=withLook({k:'line',c:drag.ink,w,p:[g[0],g[1]],ws:[w],...(rb&&paintTool!=='erase'?{cs:[drag.ink]}:{}),...(paintTool==='erase'?{e:1}:{})});
+  drag.lead=g;strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
   if(paintTool==='erase'&&drag.start.paint.some(Boolean))legacyErase(g,g);
 }
 function paintMove(g){
@@ -1950,7 +2007,8 @@ function paintMove(g){
   const rb=$('rainbow').checked&&paintTool!=='erase';
   if(rb)drag.ink=rainbowHex();
   if(paintTool==='spray'){sprayAt(g);return;}
-  const r=drag.art.g,M=drag.M,w=brushPx(M)/M.s,l=drag.last,m=gridReach(Bm(),w);
+  g=steadied(g);if(!g)return;
+  const r=drag.art.g,M=drag.M,w=brushPx(M)/M.s,l=drag.last,m=gridReach(Bm(),reachW(r,w));
   r.p.push(g[0],g[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
   strokeReach(Math.min(l[0],g[0])-m,Math.min(l[1],g[1])-m,Math.max(l[0],g[0])+m,Math.max(l[1],g[1])+m);
   if(paintTool==='erase'&&drag.start.paint.some(Boolean))legacyErase(l,g);
@@ -1958,17 +2016,18 @@ function paintMove(g){
 }
 function sprayAt(g){
   const M=drag.M,b=P(M,...g),R=brushPx(M)*2,r=drag.art.g;
-  for(let i=0;i<14;i++){const d=R*Math.sqrt(Math.random()),q=Math.random()*7,p=toGridM(M,b[0]+d*Math.cos(q),b[1]+d*Math.sin(q));r.p.push(p[0],p[1]);if(r.cs)r.cs.push(drag.ink);}
+  const n=Math.max(1,Math.round(14*val('density')/100));
+  for(let i=0;i<n;i++){const d=R*Math.sqrt(Math.random()),q=Math.random()*7,p=toGridM(M,b[0]+d*Math.cos(q),b[1]+d*Math.sin(q));r.p.push(p[0],p[1]);if(r.cs)r.cs.push(drag.ink);}
   const m=gridReach(Bm(),2*brushPx(M)/M.s+2*r.r);strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
 }
 // line, rectangle or ellipse from where the drag started to g (made again on every move)
 function shapeTo(g){
   const M=drag.M,from=drag.from,w=brushPx(M)/M.s,B=Bm(),m=gridReach(B,w),box=[Math.min(from[0],g[0])-m,Math.min(from[1],g[1])-m,Math.max(from[0],g[0])+m,Math.max(from[1],g[1])+m];
   let rec;
-  if(paintTool==='line')rec={k:'line',c:drag.ink,w,p:[from[0],from[1],g[0],g[1]]};
+  if(paintTool==='line')rec=withLook({k:'line',c:drag.ink,w,p:[from[0],from[1],g[0],g[1]]});
   else{
     const a=P(M,...from),b=P(M,...g),o=toGridM(M,(a[0]+b[0])/2,(a[1]+b[1])/2);
-    rec={k:paintTool,c:drag.ink,w,f:$('filled').checked,o,F:screenFrame(M,Math.abs(b[0]-a[0])/2,0,0,Math.abs(b[1]-a[1])/2)};
+    rec=withLook({k:paintTool,c:drag.ink,w,f:$('filled').checked,o,F:screenFrame(M,Math.abs(b[0]-a[0])/2,0,0,Math.abs(b[1]-a[1])/2)});
   }
   strokeOnce(rec,box);
 }
@@ -1983,7 +2042,7 @@ function paintUp(d){
   for(const key of ['p','ws']){if(g[key])g[key]=g[key].map(r3);}
   if(g.ws){if(g.ws.every(v=>v===g.ws[0]))g.w=g.ws[0];else g.w=g.ws.reduce((a,v)=>v>a?v:a,0);if(g.ws.every(v=>v===g.ws[0]))delete g.ws;}
   if(g.cs&&g.cs.every(c=>c===g.cs[0])){g.c=g.cs[0];delete g.cs;}
-  for(const key of ['w','r','a'])if(typeof g[key]==='number')g[key]=r3(g[key]);
+  for(const key of ['w','r','a','op','sf'])if(typeof g[key]==='number')g[key]=r3(g[key]);
   for(const key of ['o','F'])if(g[key])g[key]=g[key].map(r3);
   if(g.loops)g.loops=g.loops.map(l=>l.map(r3));
   if(!a.recs.length)S.art=d.start.art;
@@ -2042,7 +2101,7 @@ function fillAt(g,c){
   const d=x.getImageData(0,0,W,H).data,sx=Math.floor((q[0]-x0)*k),sy=Math.floor((q[1]-y0)*k),at=sy*W+sx;
   if(sx<0||sy<0||sx>=W||sy>=H||!inside[at])return;
   const want=[0,1,2,3].map(j=>d[4*at+j]),solid=solidOf(c),tgt=[1,3,5].map(j=>parseInt(solid.slice(j,j+2),16));
-  if(alphaOf(c)>=1&&want[3]===255&&Math.hypot(want[0]-tgt[0],want[1]-tgt[1],want[2]-tgt[2])<3)return; // already that colour
+  if(alphaOf(c)>=1&&val('op')>=100&&want[3]===255&&Math.hypot(want[0]-tgt[0],want[1]-tgt[1],want[2]-tgt[2])<3)return; // already that colour
   const like=i=>{const a=d[4*i+3],dr=(d[4*i]*a-want[0]*want[3])/255,dg=(d[4*i+1]*a-want[1]*want[3])/255,db=(d[4*i+2]*a-want[2]*want[3])/255;
     return Math.hypot(dr,dg,db,a-want[3])<=FILL_TOL;};
   const R=new Uint8Array(W*H),stack=[at];R[at]=1;
@@ -2054,7 +2113,7 @@ function fillAt(g,c){
     for(const j of add)R[j]=1;}
   const Bi=invA(B),loops=traceRegion(R,W,H).map(l=>{const out=[];for(let i=0;i<l.length;i+=2){const bx=x0+(l[i]+0.5)/k,by=y0+(l[i+1]+0.5)/k;out.push(r3(Bi[0]*bx+Bi[2]*by),r3(Bi[1]*bx+Bi[3]*by));}return out;});
   if(!loops.length)return;
-  drag.art=null;strokeBegin({k:'fill',c,loops});delete drag.art.g.live;
+  drag.art=null;strokeBegin(withLook({k:'fill',c,loops}));delete drag.art.g.live;
   drag.art.recs.push({s,T:I,g:drag.art.g});S.art=drag.start.art.concat(drag.art.recs);
 }
 // Outlines of a region of pixels (1 = in): marching squares on a softened copy, at half way, joined into closed loops
@@ -2269,7 +2328,7 @@ function boxesOf(g){
   if(g.k==='line'||g.k==='dots'){
     const n=g.p.length>>1;
     for(let i=0;i<n;i++){
-      const a=g.k==='line'&&i?i-1:i,m=gridReach(B,g.k==='dots'?2*g.r:g.ws?Math.max(g.ws[i],g.ws[a]):g.w);
+      const a=g.k==='line'&&i?i-1:i,m=gridReach(B,g.k==='dots'?2*g.r:reachW(g,g.ws?Math.max(g.ws[i],g.ws[a]):g.w));
       out.push([Math.min(g.p[2*a],g.p[2*i])-m,Math.min(g.p[2*a+1],g.p[2*i+1])-m,Math.max(g.p[2*a],g.p[2*i])+m,Math.max(g.p[2*a+1],g.p[2*i+1])+m]);
     }
     return out;
@@ -2512,6 +2571,8 @@ function artRead(o,count){
       if(!Array.isArray(q.loops)||!q.loops.length||q.loops.length>10000||!q.loops.every(l=>nums(l,6,true)))bad();
       g.loops=q.loops.map(l=>{total+=l.length/2;return l.slice();});
     }else bad();
+    if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
+    if(q.sf!==undefined){if(!num(q.sf)||q.sf<0||q.sf>1||q.k!=='line')bad();if(q.sf>0)g.sf=q.sf;}
     if(total>4e6)bad();
     return g;
   });
@@ -2554,12 +2615,12 @@ const SV_LINE=' fill="none" stroke-linecap="round" stroke-linejoin="round"';
 function svgRec(g,X,B,part,col){
   const pt=(p,i)=>[X[0]*p[i]+X[2]*p[i+1]+X[4],X[1]*p[i]+X[3]*p[i+1]+X[5]],c=col||solidOf(g.c),k=g.k;
   if(k==='line'){
-    const p=g.p,n=p.length>>1;
+    const p=g.p,n=p.length>>1,kw=softCore(g);
     if(!g.ws&&!g.cs){
       let d='';
       if(n===1){const q=pt(p,0);d='M'+svP(q[0],q[1])+'L'+svP(q[0]+1e-3,q[1]);}
       else for(let i=0;i<n;i++){const q=pt(p,2*i);d+=(i?'L':'M')+svP(q[0],q[1]);}
-      return `<path d="${d}" stroke="${c}" stroke-width="${svN(g.w)}"${SV_LINE}/>`;
+      return `<path d="${d}" stroke="${c}" stroke-width="${svN(g.w*kw)}"${SV_LINE}/>`;
     }
     let out='';
     for(let i=0;i<n;){
@@ -2567,7 +2628,7 @@ function svgRec(g,X,B,part,col){
       while(j<n&&(!g.cs||g.cs[j]===g.cs[i])&&(!g.ws||Math.abs(g.ws[j]-w)<=0.04*w))j++;
       const a=i?pt(p,2*i-2):pt(p,0);let d='M'+svP(i?a[0]:a[0]-1e-3,a[1]);
       for(let k2=i;k2<j;k2++){const b=pt(p,2*k2);d+='L'+svP(b[0],b[1]);}
-      out+=`<path d="${d}" stroke="${pc}" stroke-width="${svN(w)}"${SV_LINE}/>`;i=j;
+      out+=`<path d="${d}" stroke="${pc}" stroke-width="${svN(w*kw)}"${SV_LINE}/>`;i=j;
     }
     return out;
   }
@@ -2604,16 +2665,23 @@ function svgArt(s,B,under,box,id){
     for(;j<art.length&&art[j].g===g;j++)if(art[j].s===s)recs.push(art[j]);
     i=j;if(!recs.length)continue;
     const Xs=[];for(const r of recs)for(const J of Js)Xs.push(comp(B,comp(J,r.T)));
-    const a=alphaOf(g.c);let m='';
-    if(g.e){for(const X of Xs)m+=svgRec(g,X,B,undefined,'#000000');
+    const a=opOf(g);let m='';
+    // a soft line (P4) is blurred as a whole, as drawGroup does; the filter covers the stroke's box in this B-space
+    const soft=(body)=>{if(!g.sf)return body;const q=gridBox(g);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+      for(const X of Xs)for(let k=0;k<4;k++){const gx=k&1?q[2]:q[0],gy=k&2?q[3]:q[1],x=X[0]*gx+X[2]*gy+X[4],y=X[1]*gx+X[3]*gy+X[5];
+        if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}
+      const fid=id+'s'+(n++);
+      return `<filter id="${fid}" filterUnits="userSpaceOnUse" x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}">`+
+        `<feGaussianBlur stdDeviation="${svN(SOFT_BLUR*g.w*g.sf)}"/></filter><g filter="url(#${fid})">${body}</g>`;};
+    if(g.e){for(const X of Xs)m+=svgRec(g,X,B,undefined,'#000000');m=soft(m);if(g.op&&g.op<1)m=`<g opacity="${svN(g.op)}">${m}</g>`;
       const mid=id+'e'+(n++),[x0,y0,x1,y1]=box;
       out=`<mask id="${mid}" maskUnits="userSpaceOnUse" x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}">`+
         `<rect x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}" fill="#ffffff"/>${m}</mask><g mask="url(#${mid})">${out}</g>`;
       continue;}
     if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const X of Xs)m+=svgRec(g,X,B,part);}
-    else if(g.cs&&a>=1){for(let k=0;k<pointsOf(g);k++){const q=pieceOf(g,k);for(const X of Xs)m+=svgRec(q,X,B);}}
+    else if(g.cs&&a>=1&&!g.sf){for(let k=0;k<pointsOf(g);k++){const q=pieceOf(g,k);for(const X of Xs)m+=svgRec(q,X,B);}}
     else for(const X of Xs)m+=svgRec(g,X,B);
-    out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
+    m=soft(m);out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
   }
   return out;
 }
@@ -4333,8 +4401,10 @@ addEventListener('keydown',e=>{
   else if(k==='1')setTool('push');else if(k==='2')setTool('add');else if(k==='3')setTool('remove');
   else if(k==='4')setTool('curve');else if(k==='p')setTool('paint');else if(k==='h')setTool('pan');
   else if(k==='s')$('soften').click();else if(k==='v')setView(!single);
-  // paint: B brush, E eraser, I pick a colour, [ ] brush size, X the colour used before
-  else if(k==='b'||k==='e'||k==='i'){setTool('paint');setPaintTool(k==='b'?'pencil':k==='e'?'erase':'pick');}
+  // paint: B brush, E eraser, I pick a colour, [ ] brush size, Shift+[ ] opacity, X the colour used before
+  else if(k==='b'||k==='e'||k==='i'){setTool('paint');setPaintTool(k==='b'?lastBrush:k==='e'?'erase':'pick');}
+  else if((e.code==='BracketLeft'||e.code==='BracketRight'||k==='{'||k==='}')&&e.shiftKey&&tool==='paint')
+    setSlider('op',Math.min(100,Math.max(5,val('op')+(e.code==='BracketRight'||k==='}'?10:-10))));
   else if((k==='['||k===']')&&tool==='paint')setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(k===']'?1.25:0.8)*10)/10)));
   else if(k==='x'&&tool==='paint'){const c=recent.find(c=>c!==ink);if(c)chooseInk(c);}
   // hold Space to move the view, unless a control has the keyboard (then Space presses or ticks it as usual;
@@ -4358,14 +4428,23 @@ document.querySelector('[data-mode="2"]').title='Design two different tiles that
 // page starts, so they are function declarations that only use $() and their own literals.
 function isShape(t){return t==='line'||t==='rect'||t==='ellipse';}
 var lastShape='line';
+// Brush styles (P4): Smooth and Soft are the pencil (Soft adds a soft edge), Speckle is the old spray. The Brush button
+// goes back to the last one used.
+var brushStyle='smooth',lastBrush='pencil';
+function isBrush(t){return t==='pencil'||t==='spray';}
 // the bar shows only what the tool in hand uses
 function syncPaintBar(){
-  const t=paintTool,names={pencil:'Brush',spray:'Spray',line:'Shapes',rect:'Shapes',ellipse:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour'};
+  const t=paintTool,names={pencil:'Brush',spray:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour'};
   const hints={fill:'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour'};
-  if(isShape(t))lastShape=t;
+  if(isShape(t))lastShape=t;if(isBrush(t))lastBrush=t;
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick';
+  $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick';
+  $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
+  $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase';
+  for(const b of document.querySelectorAll('[data-brush]'))pressed(b,t==='pencil'&&b.dataset.brush===brushStyle);
+  pressed($('brushBtn'),isBrush(t));
   $('paintHint').hidden=!hints[t];$('paintHint').textContent=hints[t]||'';
   $('inkBtn').hidden=t==='erase'||t==='pick';
   pressed($('shapesBtn'),isShape(t));
@@ -4410,6 +4489,8 @@ for(const el of document.querySelectorAll('[data-pal]')){
   if(el.dataset.pal==='bright')el.append(rainbowSwatch());
 }
 document.querySelectorAll('[data-stamp]').forEach(b=>b.onclick=()=>{$('stampKind').value=b.dataset.stamp;syncPaintBar();});
+$('brushBtn').onclick=()=>setPaintTool(lastBrush);
+document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{brushStyle=b.dataset.brush;setPaintTool('pencil');});
 $('shapesBtn').onclick=()=>setPaintTool(isShape(paintTool)?paintTool:lastShape);
 $('inkBtn').onclick=()=>colourPop();
 $('popClose').onclick=()=>colourPop(false);
@@ -4417,6 +4498,35 @@ $('dropper').onclick=()=>{colourPop(false);setPaintTool('pick');};
 // pressing anywhere else (the pattern included) closes the picker
 addEventListener('pointerdown',e=>{if(!$('colourPop').hidden&&!e.target.closest('#colourPop,#inkBtn'))colourPop(false);},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colourPop(false);});
+// The cursor shows the brush at its true size (Speckle: where dots can land; Soft: a faint ring where the softness fades out;
+// Steadiness: the brush on its string). Faint ghosts on the other copies of the tile (and its mirror images inside the
+// tile, in kaleidoscopes) show where the same paint lands. Called by draw() while painting.
+const GHOSTS_MAX=600;
+function paintCursor(c,M,W,H){
+  const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
+  const at=steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*M.s*pressure);
+  const r=t==='spray'?2*bp:t==='stamp'?Math.max(8,val('pen')*M.s*3.5):t==='fill'||t==='pick'?4:Math.max(1.5,bp/2);
+  const sf=t==='erase'?val('esoft')/100:t==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
+  const ring=(p,rad)=>{p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
+  const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
+    c.setLineDash(dash);c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
+  // ghosts first, under the brush
+  if(guides&&t!=='pick'){
+    const g=toGrid(...at),o=ownerAt(g[0],g[1]),local=ap(inv(o.t),g[0],g[1]),Js=innerMaps(),p=new Path2D();let n=0;
+    const items=single?shapes().map((_,s)=>({s,g:I})):instances(M,W,H);
+    outer:for(const it of items){if(it.s!==o.s)continue;
+      for(const J of Js){const q=P(M,...ap(it.g,...ap(J,...local)));
+        if(Math.abs(q[0]-at[0])<1&&Math.abs(q[1]-at[1])<1)continue;
+        if(q[0]<-r||q[1]<-r||q[0]>W+r||q[1]>H+r)continue;
+        if(++n>GHOSTS_MAX)break outer;p.moveTo(q[0]+r,q[1]);p.arc(q[0],q[1],r,0,2*Math.PI);}}
+    if(n&&n<=GHOSTS_MAX)look(p,[],0.5);
+    paintCursor.ghosts=n<=GHOSTS_MAX?n:0;
+  }else paintCursor.ghosts=0;
+  paintCursor.r=r;  // read by the checks
+  const p=new Path2D();ring(p,r);look(p,[5,4],1);
+  if(sf>0){const q=new Path2D();ring(q,r*(1+sf));look(q,[2,4],0.6);}
+  if(steady){const q=new Path2D();q.moveTo(...at);q.lineTo(...hover);look(q,[2,3],0.8);}
+}
 matchMedia('(max-width:700px)').addEventListener('change',placePaintDock);
 placePaintDock();syncPaintBar();showInk();
 // ---------- extras ----------
@@ -4534,7 +4644,10 @@ const TIPS={
   angle:'Corner angle of the grid: 90 gives squares, 60 gives rhombuses. Only for Slide and Half turns',
   stretch:'Stretch the repeat: above 1 makes it taller, below 1 wider, so squares become rectangles. Art stretches with it. Not for quarter turns or triangles',
   round:'Replace your shape with the roundest tile for these settings',
-  pen:'Size of the brush, eraser, spray and stamps, and thickness of shape outlines ([ and ])',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
+  pen:'Size of the brush, eraser and stamps, and thickness of shape outlines ([ and ]). A pen presses bigger or smaller',
+  op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
+  soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
+  density:'How many speckles each move sprays',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',
   breedBtn:'Show random variations of your tile to choose from',wild:'How different each mutation is from your current tile',
   replay:'Animate the changes you have made since opening the page',
@@ -4560,11 +4673,14 @@ for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.s
 for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the tile; the art moves with it (1)',add:'Grow: drag outwards from a tile to spread it; the art stays put (2)',remove:'Carve: drag over a tile to give some to its neighbour; the art stays put (3)',curve:'Curves: drag points and handles; the matching edges follow (4)',
     paint:'Paint on the tiles; every copy gets the same (P)',pan:'Pan: drag to move the pattern around (H, or hold Space)'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
-for(const [t,tip] of Object.entries({pencil:'Brush: draw freehand (B)',spray:'Spray: dots that build up where you linger',erase:'Eraser: rub out paint (E)',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
+for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',erase:'Eraser: rub out paint (E)',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
   line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',pick:'Pick colour: click the pattern to take a colour (I, or hold Alt with any tool)'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
+Object.assign($('brushBtn'),{title:'Brush: draw freehand, smooth, soft or speckled (B)'});
+document.querySelector('[data-brush=smooth]').title='Smooth: a line with a crisp edge';
+document.querySelector('[data-brush=soft]').title='Soft: a line that fades out at its edge, like an airbrush';
 Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles and ellipses'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of rectangles and ellipses'});

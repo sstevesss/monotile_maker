@@ -675,7 +675,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | Done and pushed 2026-12-06 (see "Phase P1c") |
 | P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | Done 2026-12-06, approved (see "Phase P2") |
 | P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | Done and pushed 2026-12-06 (see "Phase P3") |
-| P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies; Spray folds into Brush as a style (owner, 2026-12-06: see "Phase P3") | M | |
+| P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies; Spray folds into Brush as a style (owner, 2026-12-06: see "Phase P3") | M | Done 2026-12-06 (see "Phase P4") |
 | P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | |
 | P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | |
 | P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | |
@@ -949,3 +949,33 @@ The new paint panel, built from layout A of `mockups/paint.html` (`src/js/17b-pa
 - Owner's decision after P3 (2026-12-06): Spray leaves the tool column and becomes a style of Brush in P4 (Smooth / Soft /
   Speckle on the Brush bar), so the column stays short and more brush styles can join it later. Old spray strokes keep
   opening and looking the same; the B key and Brush button lead to all the styles.
+
+### Phase P4 (2026-12-06)
+Brush basics (`08b-strokes.js`, `08c-strokes-svg.js`, `17b-paint-panel.js`):
+- **Brush styles**: the Brush button opens Smooth, Soft and Speckle (the old Spray, which left the tool column). The Brush
+  button and B go back to the style used last. More styles can join this row later.
+- **Opacity** (5-100%) for every tool but stamps; the eraser rubs out that much. A stroke never darkens itself where it
+  crosses itself or its copies overlap. Keys Shift+[ and Shift+] (10% a press).
+- **Soft edge** for the Soft brush (default 50%) and the eraser (default 0): the line is drawn narrower and blurred once as a
+  whole, so it fades out evenly and runs across tile edges without a seam. The SVG tile carries it as a blur filter.
+- **Steadiness** (0-100%) for the brush and eraser: the brush follows the pointer on a string up to 60 screen pixels long and
+  only moves once the pointer is further away, so a shaky hand draws a calm line. The string shows while drawing.
+- **Density** for Speckle (25-300%: dots per move).
+- **Pen pressure** already set the size (since phase 4); unchanged.
+- **Cursor**: the brush at its true size (Speckle: where dots can land; stamps: their size), a faint outer ring for a soft
+  edge, and faint ghost rings on the other copies of the tile and its mirror images inside a kaleidoscope tile, so you see
+  where the same paint lands (with guides on; none past 600 on screen).
+- Saved as two optional recipe fields, `op` and `sf`; the save format stays v4 (older strokes have neither). Odd values
+  are refused when opening.
+- Left out: **Flow**. The approved mockup has no Flow slider; with strokes, opacity already does not build up inside a stroke,
+  and build-up comes with Speckle. Could be added later as a brush style that builds up (needs dabs instead of lines).
+- The eraser's opacity and soft edge act on strokes only; on an Old painting (pixels from before strokes) it still rubs out
+  fully, as before.
+- Checks: opacity (also where a stroke crosses itself) and half erasing read from the screen; the soft line's fade, reach and
+  live look; soft lines cross tile edges without a seam (6 kinds, one and two tiles); Steadiness calms a shaky line; Density;
+  Brush button and B remember Speckle; Shift+[ ]; cursor size and ghost count (pattern, One tile view, kaleidoscopes); file
+  round trip and refusal of odd values; the SVG tile test now includes a soft half see-through line. Fingerprints unchanged.
+- Speed: new bench rows `paint soft` (p1 p95 3.0 ms, p6m 8.5); everything else unchanged within noise. The bench counts script
+  time, and the browser does part of the blur later, so soft strokes cost a little more than these numbers show.
+- Not tested: a real phone or tablet, a real pen with Steadiness, Safari (canvas blur only since Safari 18; older browsers
+  draw soft lines hard).
