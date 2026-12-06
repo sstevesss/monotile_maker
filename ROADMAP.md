@@ -673,7 +673,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P1a | Foundation: strokes, ready pictures, drawing from one repeat picture; today's tools rebuilt on it (pencil, spray, eraser, line, rectangle, ellipse, filled shapes, stamps, rainbow ink, inks that follow the tile, fill, pick, kaleidoscopes); Undo; Old painting layer; save v4, autosave, My designs, links. Looks the same apart from smooth edges | L | Done and pushed 2026-12-06 (see "Phase P1a") |
 | P1b | Foundation: paint follows Push (mesh while dragging), Smooth, fit, Curves and two-tile changes | M | Done and pushed 2026-12-06 (see "Phase P1b") |
 | P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | Done and pushed 2026-12-06 (see "Phase P1c") |
-| P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | Mockup done 2026-12-06, awaiting the owner's choices (see "Phase P2") |
+| P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | Done 2026-12-06, approved (see "Phase P2") |
 | P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | |
 | P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies | M | |
 | P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | |
@@ -923,3 +923,6 @@ finished paint tools at once, each piece tagged with the phase that builds it (P
 - Later pieces: Layers panel (P5) and "Keep this one" naming as "Fish 2" (P12).
 - Questions for the owner: A or B; palettes right; keys fine; "Fish 2" naming.
 - Not tested: nothing to run (pictures only); checked by eye in light and dark at 800 px wide.
+- Owner's answers (2026-12-06): desktop layout A; the palettes as shown; the keys as proposed; kept copies are
+  named with a space and the next free number ("Fish 2", then "Fish 3"; a copy of "Fish 2" becomes "Fish 3", never
+  "Fish 2 2"). Names only live in My designs (export file names are fixed), so spaces are safe.

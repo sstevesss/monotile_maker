@@ -352,7 +352,7 @@ them in step when a recipe kind or stamp changes), in the tile's B-space inside 
 strokes as `<g opacity>`, the eraser as a `<mask>` wrapping all before it (Old painting image included). `artLayerCanvas`
 now only serves the checks.
 P2 (mockup only): `mockups/paint.html`, the planned paint panel (desktop choices A/B, options per tool, palettes, phone,
-later pieces tagged by phase). Awaiting the owner's choices before P3 builds it.
+later pieces tagged by phase). Approved: layout A, those palettes and keys, copies named "Fish 2" (see ROADMAP).
 
 ## Current work: the artist-friendly update (see ROADMAP.md)
 `ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.
