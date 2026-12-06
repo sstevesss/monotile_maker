@@ -385,8 +385,42 @@ function artDeco(c,s,slot){
   c.drawImage(bend?bentPicture(e,s,drag.field):e.live?e.shown:e.canvas,e.x0,e.y0,e.x1-e.x0,e.y1-e.y0);
 }
 
-// tile kind s's strokes as a size x size picture of the same square the Old painting covers (-1.5N .. 2.5N); for the
-// SVG export until it gets real lines (P1c)
+// Saved pictures draw the strokes fresh instead of from a ready picture: a copy's strokes go on a scratch picture just big
+// enough for it (so they mix there as on screen), drawn in the export's own pixels and laid on without resampling, so lines
+// are as sharp as the export allows. Copies facing the same way at the same fraction of a pixel look the same, so while a
+// picture is being saved (freshCache, set by printCanvas, which also makes the pattern repeat in whole pixels) each such
+// drawing is made once and reused. The canvas is set up as for artDeco (tile s's grid coordinates, clipped to the copy).
+let freshCv=null,freshCache=null,freshPx=0;
+const FRESH_PX=64e6;  // the most pixels kept for reuse during one save
+function artFresh(c,s){
+  if(!artHas(s))return;
+  const B=Bm();c.transform(...invA(B));
+  const m=c.getTransform(),b=tileBoxB(s,B),W=c.canvas.width,H=c.canvas.height;
+  // the copy's box at this angle, placed at its fraction of a pixel (to 1/64)
+  const ie=Math.floor(m.e),jf=Math.floor(m.f),fe=Math.round((m.e-ie)*64)/64,ff=Math.round((m.f-jf)*64)/64;
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const [x,y] of [[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]]){
+    const px=m.a*x+m.c*y+fe,py=m.b*x+m.d*y+ff;if(px<x0)x0=px;if(py<y0)y0=py;if(px>x1)x1=px;if(py>y1)y1=py;}
+  x0=Math.floor(x0)-2;y0=Math.floor(y0)-2;x1=Math.ceil(x1)+2;y1=Math.ceil(y1)+2;
+  const draw=(t,ox,oy)=>{t.setTransform(m.a,m.b,m.c,m.d,fe-ox,ff-oy);t.imageSmoothingEnabled=true;drawRun(t,S.art||NOART,0,(S.art||NOART).length,s,B);};
+  const w=x1-x0,h=y1-y0;
+  if(freshCache&&w*h<=4*W*H){
+    const key=s+'|'+m.a.toFixed(6)+','+m.b.toFixed(6)+','+m.c.toFixed(6)+','+m.d.toFixed(6)+'|'+fe+','+ff;let hit=freshCache.get(key);
+    if(!hit&&freshPx+w*h<=FRESH_PX){
+      const t=document.createElement('canvas');t.width=w;t.height=h;draw(t.getContext('2d'),x0,y0);freshPx+=w*h;freshCache.set(key,hit=t);}
+    if(hit){c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(hit,ie+x0,jf+y0);c.restore();return;}
+  }
+  // drawn for this copy alone, only the part on the canvas
+  const cx0=Math.max(0,ie+x0),cy0=Math.max(0,jf+y0),cx1=Math.min(W,ie+x1),cy1=Math.min(H,jf+y1),cw=cx1-cx0,ch=cy1-cy0;if(cw<=0||ch<=0)return;
+  if(!freshCv)freshCv=document.createElement('canvas');
+  if(freshCv.width<cw||freshCv.height<ch){freshCv.width=Math.max(cw,freshCv.width);freshCv.height=Math.max(ch,freshCv.height);}
+  const t=freshCv.getContext('2d');t.setTransform(1,0,0,1,0,0);t.clearRect(0,0,freshCv.width,freshCv.height);
+  draw(t,cx0-ie,cy0-jf);
+  c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(freshCv,0,0,cw,ch,cx0,cy0,cw,ch);c.restore();
+}
+
+// tile kind s's strokes as a size x size picture of the same square the Old painting covers (-1.5N .. 2.5N); used by the
+// checks (the SVG export writes real shapes since P1c, 08c)
 function artLayerCanvas(s,size){
   const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),k=size/(4*S.N);
   x.setTransform(k,0,0,k,1.5*S.N*k,1.5*S.N*k);artDeco(x,s,'x');return c;

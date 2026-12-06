@@ -30,10 +30,12 @@ function svgText(){
   const {parts,w,h}=flat(val('mm'));
   const body=parts.map(p=>{
     const a=S.paint[p.s];
+    // the painting: the Old painting as a picture, then the strokes as shapes (P1c), in the tile's B-space, cut to the tile
+    const B=Bm(),old=a?`<image href="${layerCanvas(a).toDataURL()}" x="${-1.5*S.N}" y="${-1.5*S.N}" width="${4*S.N}" height="${4*S.N}" style="image-rendering:pixelated" transform="matrix(${B.join(' ')})"/>`:'';
+    const tb=tileBoxB(p.s,B),pad=0.1*Math.max(tb[2]-tb[0],tb[3]-tb[1])+2,box=[tb[0]-pad,tb[1]-pad,tb[2]+pad,tb[3]+pad];
     return `<path d="${dPath(p.loops)}" fill="${S.count===1?MONO[0]:COLS[p.s][0]}" stroke="#15161c" stroke-width="0.2"/>`+
       (a||artHas(p.s)?`<clipPath id="c${p.s}"><path d="${dPath(p.loops)}"/></clipPath><g clip-path="url(#c${p.s})">`+
-        (a?`<image href="${layerCanvas(a).toDataURL()}" x="${-1.5*S.N}" y="${-1.5*S.N}" width="${4*S.N}" height="${4*S.N}" style="image-rendering:pixelated" transform="matrix(${p.matrix.join(' ')})"/>`:'')+
-        (artHas(p.s)?`<image href="${artLayerCanvas(p.s,2048).toDataURL()}" x="${-1.5*S.N}" y="${-1.5*S.N}" width="${4*S.N}" height="${4*S.N}" transform="matrix(${p.matrix.join(' ')})"/>`:'')+'</g>':'');
+        `<g transform="matrix(${comp(p.matrix,invA(B)).map(f3).join(' ')})">${artHas(p.s)?svgArt(p.s,B,old,box,'m'+p.s):old}</g></g>`:'');
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${f3(w)}mm" height="${f3(h)}mm" viewBox="0 0 ${f3(w)} ${f3(h)}">${body}</svg>`;
 }
@@ -41,7 +43,7 @@ function tileCanvas(){
   const probe=flat(1),k=1200/Math.max(probe.w,probe.h),{parts,w,h}=flat(k);
   const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);const x=c.getContext('2d');
   for(const p of parts){const path=pathOf(p.loops);x.fillStyle=S.count===1?MONO[0]:COLS[p.s][0];x.fill(path);
-    x.save();x.clip(path);x.setTransform(...p.matrix);paintDeco(x,p.s);artDeco(x,p.s,'x');x.restore();}
+    x.save();x.clip(path);x.setTransform(...p.matrix);paintDeco(x,p.s);artFresh(x,p.s);x.restore();}
   return c;
 }
 // Rasterise each tile at fine resolution and build a closed mesh from the filled cells.

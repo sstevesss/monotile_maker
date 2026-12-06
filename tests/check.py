@@ -2178,6 +2178,63 @@ with page_with_hooks(HOOK) as (page, errors):
     check("stirring a painting with many pushes keeps each line within its share of the point budget (it does not grow without end)",
           all(m <= cap for t, m, cap in grow) and grow[-1][0] <= 5 * 1500, [g[0] for g in grow])
 
+    # P1c: saved pictures draw the strokes fresh, copy by copy, and the SVG tile has them as real shapes. Every kind of stroke
+    # is painted with the real mouse (pencil, spray, rectangle, filled ellipse, the four stamps, rainbow, an ink that follows
+    # the tile colour, the eraser, fill); the SVG, drawn by the browser, must match the tile picture (only the SVG's thin
+    # tile outline and soft edges may differ), and a saved pattern drawn with reused copies must match one drawn copy by copy.
+    SVG_VS_PNG = """async()=>{const t=tileCanvas(),svg=svgText();
+      const img=new Image();img.src=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));await img.decode();
+      const c=document.createElement('canvas');c.width=t.width;c.height=t.height;const x=c.getContext('2d');x.drawImage(img,0,0,t.width,t.height);
+      const a=t.getContext('2d').getImageData(0,0,t.width,t.height).data,b=x.getImageData(0,0,t.width,t.height).data;let d=0,n=0;
+      for(let i=0;i<a.length;i+=4){if(a[i+3]<250&&b[i+3]<250)continue;n++;if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])+Math.abs(a[i+3]-b[i+3])>80)d++;}
+      const old=artFresh;artFresh=function(c,s){const k=freshCache;freshCache=null;try{return old.call(this,c,s);}finally{freshCache=k;}};
+      const p=printCanvas(900,700,false,true);artFresh=old;const f=printCanvas(900,700,false,true),pa=p.getContext('2d').getImageData(0,0,900,700).data,fa=f.getContext('2d').getImageData(0,0,900,700).data;let e=0;
+      for(let i=0;i<pa.length;i+=4)if(Math.abs(pa[i]-fa[i])+Math.abs(pa[i+1]-fa[i+1])+Math.abs(pa[i+2]-fa[i+2])>60)e++;
+      return {svg:+(d/n).toFixed(4),images:(svg.match(/<image/g)||[]).length,masks:(svg.match(/<mask/g)||[]).length,fresh:+(e/(pa.length/4)).toFixed(4)};}"""
+    exp = {}
+    for sym, n in [("p1", 32), ("p6", 36), ("p6m", 36)]:
+        page.evaluate("""([sym,N])=>{$('sym').value=sym;fresh(N,sym,1);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""", [sym, n])
+        page.click('[data-tool="paint"]')
+        X, Y = box["x"], box["y"]
+
+        def pdrag(x0, y0, x1, y1, steps=15):
+            page.mouse.move(X + x0, Y + y0)
+            page.mouse.down()
+            page.mouse.move(X + x1, Y + y1, steps=steps)
+            page.mouse.up()
+
+        def ptool(t, c=None):
+            page.click(f'[data-paint="{t}"]')
+            if c:
+                page.evaluate(f"setInk('{c}')")
+        page.evaluate("setSlider('pen',3);$('filled').checked=false;$('rainbow').checked=false")
+        ptool("pencil", "#c0392b"); pdrag(150, 300, 450, 340, 30)
+        ptool("spray", "#11aa55"); pdrag(300, 250, 380, 300, 10)
+        ptool("rect", "#8833aa"); pdrag(320, 380, 420, 450)
+        page.evaluate("$('filled').checked=true"); ptool("ellipse", "#ffaa00"); pdrag(180, 380, 260, 440)
+        for k, (x, y) in zip(["eye", "smile", "heart", "star"], [(220, 260), (380, 220), (420, 300), (260, 330)]):
+            ptool("stamp"); page.select_option('#stampKind', k); page.mouse.click(X + x, Y + y)
+        page.evaluate("$('rainbow').checked=true"); ptool("pencil"); pdrag(160, 420, 460, 400, 30)
+        page.evaluate("$('rainbow').checked=false"); ptool("pencil"); page.evaluate("setInk(followInks()[0][0])"); pdrag(150, 470, 450, 230, 30)
+        ptool("erase"); page.evaluate("setSlider('pen',5)"); pdrag(300, 200, 320, 480, 20)
+        ptool("fill", "#33cccc"); page.mouse.click(X + 400, Y + 260)
+        page.mouse.move(X + 600, Y + 800)
+        kinds = page.evaluate("()=>new Set(S.art.map(r=>r.g.k+(r.g.kind||'')+(r.g.e?'e':'')+(r.g.cs?'r':'')+(r.g.c&&r.g.c.length===9?'s':''))).size")
+        exp[sym] = [kinds, page.evaluate(SVG_VS_PNG)]
+    page.evaluate("setSlider('pen',2);$('filled').checked=false")
+    # saving the pattern draws fresh
+    page.evaluate("window.__fr=0;if(!window.__frw){window.__frw=1;const f=artFresh;artFresh=function(...a){window.__fr++;return f.apply(this,a);};}")
+    open_export(page)
+    page.click('[data-x="pattern"]')
+    page.click('#xGo')
+    page.wait_for_timeout(500)
+    close_export(page)
+    saved_fresh = page.evaluate("window.__fr")
+    check("saved pictures draw the painting fresh, and the SVG tile has every kind of stroke as shapes matching the picture (p1, p6, p6m)",
+          saved_fresh > 0 and all(k >= 12 and r["svg"] < 0.03 and r["images"] == 0 and r["masks"] >= 1 and r["fresh"] < 0.001 for k, r in exp.values()),
+          [saved_fresh, exp])
+
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []

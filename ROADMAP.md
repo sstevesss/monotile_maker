@@ -672,7 +672,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P0 | Brief, mockup and this plan saved; new bench rows measuring today's painter (finest detail, 200 strokes, painted push) as the baseline | S | Done and pushed |
 | P1a | Foundation: strokes, ready pictures, drawing from one repeat picture; today's tools rebuilt on it (pencil, spray, eraser, line, rectangle, ellipse, filled shapes, stamps, rainbow ink, inks that follow the tile, fill, pick, kaleidoscopes); Undo; Old painting layer; save v4, autosave, My designs, links. Looks the same apart from smooth edges | L | Done and pushed 2026-12-06 (see "Phase P1a") |
 | P1b | Foundation: paint follows Push (mesh while dragging), Smooth, fit, Curves and two-tile changes | M | Done and pushed 2026-12-06 (see "Phase P1b") |
-| P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | |
+| P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | Done 2026-12-06, awaiting the owner's try (see "Phase P1c") |
 | P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | |
 | P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | |
 | P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies | M | |
@@ -802,6 +802,33 @@ drag frames first went to 31 ms on p6 with 2D bending; WebGL brought them back u
 New checks: see CLAUDE.md ("Paint P1b checks"). All earlier fingerprints unchanged.
 Not tested: a real phone or pen; a computer without WebGL in a real browser (the 2D fallback is checked, and is slower);
 Curves and fit are covered only through the same code as smoothing, not by their own new checks; how it feels to the owner.
+
+### Phase P1c (2026-12-06)
+What changed for the owner:
+- Saved pictures (Export > Pattern picture, any size, and the tile picture) draw the painting fresh at the picture's own
+  size instead of copying a ready-made picture onto each tile: lines and edges are as sharp as the picture's pixels allow,
+  at any size and angle. The preview in the export window still uses the quick way.
+- The SVG tile now has the painting as real shapes (lines, spray dots, rectangles, ellipses, stamps, fills, rainbow ink,
+  see-through inks, the eraser as a mask), so it stays sharp at any print size and can be edited in a drawing program. Only
+  an Old painting is still a picture inside it.
+- The colouring page has no painting, as before.
+How the sharp pictures stay quick: every copy facing the same way at the same fraction of a pixel looks the same, so each is
+drawn once and reused. The saved picture's scale is nudged (well under half a pixel per repeat) so the pattern repeats in
+whole pixels and the copies line up. The result matches drawing every copy separately (checked); drawing every copy took
+0.6-16 s on the busy painting at 4K.
+
+Speed (bench.py, busy painting of 200 strokes, this computer):
+
+| | 64 p1 | 72 p6 | 72 p6m |
+|---|---|---|---|
+| Saving a 4K picture (was about 0.1-0.3 s with the blurrier ready pictures) | 69 ms | 299 ms | 1,152 ms |
+| Saving the SVG tile | 3 ms, 137 KB | 3 ms, 253 KB | 10 ms, 1.3 MB |
+
+Drag, paint and push frames unchanged. New check: every kind of stroke painted with the real mouse on p1, p6 and p6m; the
+SVG (drawn by the browser) matches the tile picture apart from its outline and soft edges, has no pictures inside and has
+the eraser as a mask; a saved pattern with reused copies matches one drawn copy by copy; saving draws fresh.
+Not tested: the SVG in other programs (Inkscape, Illustrator, Cricut Design Space), printing, a real phone; a very busy
+kaleidoscope painting at A4 300 dpi may take a few seconds to save (the page waits, with "Making the picture…").
 
 ### Busy-painting speed-ups (2026-12-06, after P1b, before P1c; pushed)
 The owner found it easy to make a painting so busy that the page lagged. New bench rows `stress ...`: 1,000 long strokes

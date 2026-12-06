@@ -1,0 +1,95 @@
+// ---------- strokes as SVG ----------
+// The SVG export writes the strokes as real shapes, following drawRec, drawGroup and drawRun (08b): the same order, the same
+// unit shapes, see-through inks as a solid group laid on see-through (so a stroke never darkens itself), rainbow ink piece
+// by piece, eyes layer by layer in kaleidoscopes, and the eraser as a mask over everything drawn before it (the Old
+// painting included). Everything is in the tile's B-space (cell edge 1), so widths need no change.
+const svN=v=>String(Math.round(v*1000)/1000);
+const svP=(x,y)=>svN(x)+' '+svN(y);
+// unit shapes as path commands (M/L/C/Z with their points), the same as UNIT in 08b
+const svEllipse=(cx,cy,r)=>{const k=0.5523*r;return [['M',cx+r,cy],['C',cx+r,cy+k,cx+k,cy+r,cx,cy+r],['C',cx-k,cy+r,cx-r,cy+k,cx-r,cy],
+  ['C',cx-r,cy-k,cx-k,cy-r,cx,cy-r],['C',cx+k,cy-r,cx+r,cy-k,cx+r,cy],['Z']];};
+const SV_UNIT=(()=>{
+  const u={rect:[['M',-1,-1],['L',1,-1],['L',1,1],['L',-1,1],['Z']],ellipse:svEllipse(0,0,1),
+    heart:[['M',0,0.85],['C',-1.6,-0.2,-0.6,-1.25,0,-0.35],['C',0.6,-1.25,1.6,-0.2,0,0.85],['Z']],star:[],smile:[]};
+  for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,R=i%2?0.45:1;u.star.push([i?'L':'M',R*Math.cos(a),R*Math.sin(a)]);}
+  u.star.push(['Z']);
+  for(let i=0;i<=32;i++){const a=0.35+(Math.PI-0.7)*i/32;u.smile.push([i?'L':'M',0.8*Math.cos(a),-0.25+0.8*Math.sin(a)]);}
+  return u;
+})();
+// path data for commands placed by m ({a,b,c,d,e,f}, as frameOf gives)
+function svD(cmds,m){
+  let d='';
+  for(const c of cmds){
+    if(c[0]==='Z'){d+='Z';continue;}
+    d+=c[0];for(let i=1;i<c.length;i+=2)d+=(i>1?' ':'')+svP(m.a*c[i]+m.c*c[i+1]+m.e,m.b*c[i]+m.d*c[i+1]+m.f);
+  }
+  return d;
+}
+const SV_LINE=' fill="none" stroke-linecap="round" stroke-linejoin="round"';
+// one recipe, as drawRec draws it (col: a colour to use instead, black for the eraser's mask)
+function svgRec(g,X,B,part,col){
+  const pt=(p,i)=>[X[0]*p[i]+X[2]*p[i+1]+X[4],X[1]*p[i]+X[3]*p[i+1]+X[5]],c=col||solidOf(g.c),k=g.k;
+  if(k==='line'){
+    const p=g.p,n=p.length>>1;
+    if(!g.ws&&!g.cs){
+      let d='';
+      if(n===1){const q=pt(p,0);d='M'+svP(q[0],q[1])+'L'+svP(q[0]+1e-3,q[1]);}
+      else for(let i=0;i<n;i++){const q=pt(p,2*i);d+=(i?'L':'M')+svP(q[0],q[1]);}
+      return `<path d="${d}" stroke="${c}" stroke-width="${svN(g.w)}"${SV_LINE}/>`;
+    }
+    let out='';
+    for(let i=0;i<n;){
+      const w=g.ws?g.ws[i]:g.w,pc=g.cs&&!col?g.cs[i]:c;let j=i+1;
+      while(j<n&&(!g.cs||g.cs[j]===g.cs[i])&&(!g.ws||Math.abs(g.ws[j]-w)<=0.04*w))j++;
+      const a=i?pt(p,2*i-2):pt(p,0);let d='M'+svP(i?a[0]:a[0]-1e-3,a[1]);
+      for(let k2=i;k2<j;k2++){const b=pt(p,2*k2);d+='L'+svP(b[0],b[1]);}
+      out+=`<path d="${d}" stroke="${pc}" stroke-width="${svN(w)}"${SV_LINE}/>`;i=j;
+    }
+    return out;
+  }
+  if(k==='dots'){
+    const p=g.p,n=p.length>>1,r=g.r,dot=q=>`M${svP(q[0]+r,q[1])}A${svN(r)} ${svN(r)} 0 1 0 ${svP(q[0]-r,q[1])}A${svN(r)} ${svN(r)} 0 1 0 ${svP(q[0]+r,q[1])}Z`;
+    if(!g.cs||col){let d='';for(let i=0;i<n;i++)d+=dot(pt(p,2*i));return `<path d="${d}" fill="${c}"/>`;}
+    let out='';for(let i=0;i<n;i++)out+=`<path d="${dot(pt(p,2*i))}" fill="${g.cs[i]}"/>`;return out;
+  }
+  if(k==='fill'){
+    let d='';for(const l of g.loops){for(let i=0;i<l.length;i+=2){const x=X[0]*l[i]+X[2]*l[i+1]+X[4],y=X[1]*l[i]+X[3]*l[i+1]+X[5];d+=(i?'L':'M')+svP(x,y);}d+='Z';}
+    return `<path d="${d}" fill="${c}" fill-rule="evenodd"/>`;
+  }
+  const m=frameOf(g,X,B);
+  if(k==='rect'||k==='ellipse')return `<path d="${svD(SV_UNIT[k],m)}" fill="${g.f?c:'none'}" stroke="${c}" stroke-width="${svN(g.w)}" stroke-linejoin="round"/>`;
+  if(k==='stamp'){
+    if(g.kind==='eye'){
+      const dk=col||'#000000',lt=col||'#ffffff';let out='';
+      if(part===undefined||part===0)out+=`<path d="${svD(svEllipse(0,0,1),m)}" fill="${dk}"/>`;
+      if(part===undefined||part===1)out+=`<path d="${svD(svEllipse(0,0,0.85),m)}" fill="${lt}"/>`;
+      if(part===undefined||part===2)out+=`<path d="${svD(svEllipse(Math.cos(g.a)*0.3,Math.sin(g.a)*0.3,0.42),m)}" fill="${dk}"/>`;
+      return out;
+    }
+    if(g.kind==='smile')return `<path d="${svD(SV_UNIT.smile,m)}" stroke="${c}" stroke-width="${svN(0.22*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c)))}"${SV_LINE}/>`;
+    return `<path d="${svD(SV_UNIT[g.kind],m)}" fill="${c}"/>`;
+  }
+  return '';
+}
+// tile kind s's strokes as SVG in its B-space, on top of under (the Old painting, if any). box: a B-space box covering the
+// tile (for the eraser's masks); id: a prefix that keeps the masks' names apart
+function svgArt(s,B,under,box,id){
+  const art=S.art||NOART,Js=innerMaps();let out=under||'',n=0;
+  for(let i=0;i<art.length;){
+    const g=art[i].g,recs=[];let j=i;
+    for(;j<art.length&&art[j].g===g;j++)if(art[j].s===s)recs.push(art[j]);
+    i=j;if(!recs.length)continue;
+    const Xs=[];for(const r of recs)for(const J of Js)Xs.push(comp(B,comp(J,r.T)));
+    const a=alphaOf(g.c);let m='';
+    if(g.e){for(const X of Xs)m+=svgRec(g,X,B,undefined,'#000000');
+      const mid=id+'e'+(n++),[x0,y0,x1,y1]=box;
+      out=`<mask id="${mid}" maskUnits="userSpaceOnUse" x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}">`+
+        `<rect x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}" fill="#ffffff"/>${m}</mask><g mask="url(#${mid})">${out}</g>`;
+      continue;}
+    if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const X of Xs)m+=svgRec(g,X,B,part);}
+    else if(g.cs&&a>=1){for(let k=0;k<pointsOf(g);k++){const q=pieceOf(g,k);for(const X of Xs)m+=svgRec(q,X,B);}}
+    else for(const X of Xs)m+=svgRec(g,X,B);
+    out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
+  }
+  return out;
+}

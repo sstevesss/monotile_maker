@@ -91,6 +91,9 @@ with GitHub Pages from `main`.
   picture while dragging differs from the result in under 6% of pixels (also with WebGL off, `glb=false`); smoothing and
   Reset to roundest on 7 kinds, one and two tiles (no gaps; smoothing also keeps copies); moved strokes save unchanged.
   A test wraps `moveRecipe` to see where the original points went.
+- Paint P1c checks: every kind of stroke (pencil, spray, rectangle, filled ellipse, four stamps, rainbow, a following ink,
+  eraser, fill) painted with the real mouse on p1, p6, p6m; the SVG tile drawn by the browser matches `tileCanvas` (under 3%
+  of pixels, the outline), has no `<image>` and a `<mask>`; reused copies match copy-by-copy drawing; Save draws fresh.
 - The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
   slicer. Add a check before refactoring an area that has none.
 
@@ -340,6 +343,14 @@ Stirring (repeated pushes stretch lines exponentially): `thinLine`/`thinPath`/`t
 twentieth of the width, widths within 4%); `moveArt` sets `ptsCap` = `PTS_BUDGET` / records (100-1500) per stroke, and
 `movePath` stops bending past 4x that. `artPushed` works out points exactly in grid squares the push squeezes or turns over.
 Making push steps fold-free was tried and dropped (drag frames too slow). Avoid `Math.max(...array)` on point lists.
+P1c: exports drawn fresh. `render(...,{fresh})` calls `artFresh(c,s)` (08b) instead of `artDeco`: a copy's strokes on a scratch
+canvas in export pixels, laid on unresampled; during `printCanvas(w,h,blank,fresh)` (18) `freshCache` reuses one drawing per
+(tile kind, angle, 1/64-pixel phase) and `wholePixels(M)` nudges M so the pattern's two shortest shifts are whole pixels.
+Only the save button passes fresh; previews keep the ready pictures. `tileCanvas` always draws fresh. The SVG tile
+(`svgText`, 15) writes strokes as shapes through `08c-strokes-svg.js` (`svgArt`/`svgRec` mirror `drawRun`/`drawRec`: keep
+them in step when a recipe kind or stamp changes), in the tile's B-space inside a `p.matrix`*inv(B) group; see-through
+strokes as `<g opacity>`, the eraser as a `<mask>` wrapping all before it (Old painting image included). `artLayerCanvas`
+now only serves the checks.
 
 ## Current work: the artist-friendly update (see ROADMAP.md)
 `ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.

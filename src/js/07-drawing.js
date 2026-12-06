@@ -105,7 +105,7 @@ function render(c,M,W,H,dpr,opts={}){
       plane.globalCompositeOperation='lighter';
     }
     plane.save();plane.setTransform(dpr,0,0,dpr,0,0);plane.transform(M.a,M.b,M.c,M.d,M.e,M.f);if(base)plane.transform(...base);plane.clip(path);
-    plane.setTransform(dpr,0,0,dpr,0,0);plane.transform(M.a,M.b,M.c,M.d,M.e,M.f);plane.transform(...g);plane.globalAlpha=t;artDeco(plane,s,slot);plane.restore();
+    plane.setTransform(dpr,0,0,dpr,0,0);plane.transform(M.a,M.b,M.c,M.d,M.e,M.f);plane.transform(...g);plane.globalAlpha=t;if(opts.fresh)artFresh(plane,s);else artDeco(plane,s,slot);plane.restore();
   }
   if(viaRep)repeatArt(c,M,dpr,sh,paths);
   if(plane){plane.globalCompositeOperation='source-over';c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(strokePlane,0,0);c.restore();}

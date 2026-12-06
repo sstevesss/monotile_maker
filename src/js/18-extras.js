@@ -45,14 +45,33 @@ for(const type of ['input','keydown'])document.addEventListener(type,e=>{if($('j
 addEventListener('resize',()=>{if($('jelly').checked)stopJelly();});
 // The pattern as a width x height picture, placed as on screen (tiles keep their size compared with the shorter
 // side, and the view's pan scales with it). blank: outlines on white, tiles a little bigger, for colouring in.
-function printCanvas(width,height,blank){
+// the two shortest shifts that move the pattern onto itself (the repeat and any plain shift among the copies), made whole
+// pixels by changing M slightly
+function wholePixels(M){
+  const T=[[G.W,0],[0,G.H]];
+  for(const op of G.ops)if(op[0]===1&&op[1]===0&&op[2]===0&&op[3]===1&&(op[4]||op[5]))T.push([op[4],op[5]]);
+  const px=t=>[M.a*t[0]+M.c*t[1],M.b*t[0]+M.d*t[1]],len=t=>Math.hypot(...px(t));
+  T.sort((a,b)=>len(a)-len(b));const t1=T[0];
+  const t2=T.find(t=>Math.abs(t1[0]*t[1]-t1[1]*t[0])>1e-9*(len(t1)*len(t)+1));if(!t2)return;
+  const p1=px(t1).map(Math.round),p2=px(t2).map(Math.round),det=t1[0]*t2[1]-t2[0]*t1[1];
+  // M' [t1 t2] = [p1 p2]
+  const i00=t2[1]/det,i01=-t2[0]/det,i10=-t1[1]/det,i11=t1[0]/det;
+  M.a=p1[0]*i00+p2[0]*i10;M.c=p1[0]*i01+p2[0]*i11;M.b=p1[1]*i00+p2[1]*i10;M.d=p1[1]*i01+p2[1]*i11;
+}
+// fresh: draw the strokes copy by copy at full sharpness (saving; previews leave it out, it is slower)
+function printCanvas(width,height,blank,fresh){
   const c=document.createElement('canvas');c.width=width;c.height=height;
   const f=Math.min(width,height)/Math.min(cv.clientWidth||width,cv.clientHeight||height);
   const m=basis(val('rot')),s=Math.min(width,height)*val('zoom')/100*(blank?0.8:1)/S.N,M={a:m.a*s,b:m.b*s,c:m.c*s,d:m.d*s,s};
   M.e=width/2-(M.a+M.c)*S.N/2+(blank?0:panX*f);M.f=height/2-(M.b+M.d)*S.N/2+(blank?0:panY*f);
+  // drawn fresh: the pattern's smallest shifts are made whole pixels (a change of well under half a pixel per shift), so
+  // copies facing the same way look exactly alike and each is drawn once (artFresh)
+  if(fresh)wholePixels(M);
   const x=c.getContext('2d');
   if(blank){x.fillStyle='#fff';x.fillRect(0,0,width,height);}
-  render(x,M,width,height,1,{lines:blank||$('lines').checked,blank,morph:!blank&&$('morph').checked});
+  freshCache=fresh?new Map():null;freshPx=0;
+  try{render(x,M,width,height,1,{lines:blank||$('lines').checked,blank,morph:!blank&&$('morph').checked,fresh});}
+  finally{freshCache=null;freshPx=0;}
   return c;
 }
 

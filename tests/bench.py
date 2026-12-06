@@ -55,6 +55,9 @@ for(const [N,sym] of [[64,'p1'],[72,'p6'],[72,'p6m']]){
   const M=T.screen(),R0=T.pushRadius(M),start=T.copy(T.S),from=[N*0.5,N*0.45],f=T.push(from,[from[0]+4,from[1]+2],start,R0,M);
   t=performance.now();artPushed(start.art,f);R[tag+'strokes follow push']=+(performance.now()-t).toFixed(1);
   t=performance.now();T.soften();R[tag+'smooth step']=+(performance.now()-t).toFixed(1);
+  // P1c: saving a 4K picture (strokes drawn fresh, copy by copy) and the SVG tile (strokes as shapes)
+  t=performance.now();printCanvas(3840,2160,false,true).getContext('2d').getImageData(0,0,1,1);R[tag+'save 4K picture']=+(performance.now()-t).toFixed(1);
+  t=performance.now();const sv=svgText();R[tag+'save SVG tile']=+(performance.now()-t).toFixed(1);R[tag+'SVG KB']=Math.round(sv.length/1024);
 }
 return R;}"""
 
