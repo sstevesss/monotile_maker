@@ -39,7 +39,7 @@ function upgradeSave(o){
 }
 const NEWER='That file was made by a newer version of Monotile Sculptor. Reload the page to get the latest version.';
 let tileMeta={};
-const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(S.art.length?{art:artSave(S.art)}:{}),
+const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(S.art.length||!plainLayers(S)?{art:{...artSave(S.art),...layersSave(S)}}:{}),
   view:Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
@@ -48,8 +48,9 @@ function openProject(saved){
   if(!grid||!grid.sizes.includes(p.N))throw new Error('bad');
   const n=grid.base(p.N,grid.groups[p.sym](p.N)).length;
   if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
-  const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count);
-  load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint,art});
+  const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count),{layers,old}=layersRead(p.art);
+  if(art.some(r=>!layers.some(L=>L.id===lyOf(r.g))))throw new Error('bad paint');  // every stroke on a layer of the design
+  load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint,art,layers,old});
   if(p.theme===MY_MIX&&Array.isArray(p.mix)&&p.mix.length===4&&p.mix.every(c=>/^#[0-9a-f]{6}$/i.test(c)))keepMix(p.mix);
   useTheme($('theme').value=Object.hasOwn(THEMES,p.theme)?p.theme:'Classic');
   if(Array.isArray(p.deco)&&p.deco.length)strokesToPaint(p.deco.filter(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(q=>num(q[0])&&num(q[1]))));

@@ -53,7 +53,14 @@ h3{margin:6px 0 -4px;font-size:11px;text-transform:uppercase;letter-spacing:.06e
 .sl{display:grid;grid-template-columns:1fr 70px;gap:2px 8px;align-items:center;font-size:13px}
 .sl span{grid-column:1/3}.sl input{width:100%;box-sizing:border-box;min-width:0}
 p{margin:0;font-size:12.5px;line-height:1.4;color:var(--soft)}
-details{border-top:1px solid var(--line);padding-top:9px}details>div{display:flex;flex-direction:column;gap:11px;margin-top:11px}
+details{border-top:1px solid var(--line);padding-top:9px}
+#layerList{display:flex;flex-direction:column;gap:3px;touch-action:none}
+.lay{display:flex;align-items:center;gap:6px;padding:3px 6px 3px 3px;border:1px solid var(--line);border-radius:8px;font-size:13px;cursor:grab;user-select:none;background:var(--panel)}
+.lay[aria-selected=true]{border-color:var(--on);box-shadow:inset 0 0 0 1px var(--on)}
+.lay .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lay .nm input{width:100%;box-sizing:border-box;font:inherit;padding:2px 4px}
+.lay .op{color:var(--soft);font-size:11.5px;white-space:nowrap}.lay.off .nm{opacity:.5}
+.lay .b{width:28px;height:28px;flex:none}.lay.lifted{opacity:.85;box-shadow:var(--shadow);position:relative;z-index:1}
+.lay.gapAbove{margin-top:14px}.lay.gapBelow{margin-bottom:14px}details>div{display:flex;flex-direction:column;gap:11px;margin-top:11px}
 summary{cursor:pointer;color:var(--soft)}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .cards button{padding:3px 2px 4px;font-size:10px;line-height:1.15;background:var(--chip);border-radius:9px;display:flex;flex-direction:column;align-items:center;gap:1px}
@@ -215,6 +222,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></symbol>
     <symbol id="i-new" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/></symbol>
@@ -420,6 +428,13 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     </div></details>
     <h3>Recent colours</h3>
     <div id="recent" class="pal"></div>
+    <details class="more" id="layersBox"><summary>Layers: <span id="layerNow">Layer 1</span></summary><div>
+      <div id="layerList" role="listbox" aria-label="Layers, top first"></div>
+      <div id="lyOpRow" data-slider="lyop|Layer opacity|0|100|5|100"></div>
+      <label id="lyBlendRow" class="row">Blend <select id="lyBlend"></select></label>
+      <div class="row"><button id="lyAdd">+ New layer</button><button id="lyMerge">Merge down</button><button id="lyDel">Delete</button></div>
+      <p class="hint">Paint goes on the highlighted layer. Drag a layer to move it up or down, the eye hides it, double-click a name to rename it.</p>
+    </div></details>
     <p>Every copy gets the same paint, turned or mirrored to match.</p>
     <label class="row"><input id="ghosts" type="checkbox" checked> Ghost cursors on the other copies</label>
     <button id="clear">Clear drawing</button>
@@ -915,7 +930,7 @@ function setup(N,sym){
 function fresh(N,sym,count){
   if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
   setup(N,sym);$('detail').value=N;
-  S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART};
+  S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1};
   const shape=GRID.start&&GRID.start(G);if(shape)startTile(shape);
   pristine=copy(S);
 }
@@ -939,7 +954,7 @@ function startTile({box:[u0,u1,v0,v1],inside}){
   if(new Set(got.map(o=>o.k)).size!==G.K)return;
   got.forEach(({k,g},i)=>{S.h[k]=inv(g);S.s[k]=S.count===2&&pts[i][0]>=split?1:0;});
 }
-const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null});
+const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t)});
 const load=t=>{S=copy(t);setup(S.N,S.sym);$('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
   if(document.body.classList.contains('one')!==(S.count===1)&&typeof showMode==='function')queueMicrotask(showMode);};
 function owner(x,y){const {k,g}=lookup(x,y);return {s:S.s[k],t:comp(g,S.h[k])};}
@@ -1011,7 +1026,7 @@ function tidy(){
 // Every group with mirrors (p31m, pm, cm, pmg...) puts cells beside their own mirror image.
 function mirrorOf(ax,ay,bx,by){const a=lookup(ax,ay),b=lookup(bx,by);
   return a.k===b.k&&Math.sign(a.g[0]*a.g[3]-a.g[1]*a.g[2])!==Math.sign(b.g[0]*b.g[3]-b.g[1]*b.g[2]);}
-const changed=a=>(a.curve||null)!==(S.curve||null)||a.s.some((v,k)=>v!==S.s[k]||!same(a.h[k],S.h[k]))||a.paint.some((v,i)=>v!==S.paint[i])||(a.art||NOART)!==(S.art||NOART);
+const changed=a=>(a.curve||null)!==(S.curve||null)||a.s.some((v,k)=>v!==S.s[k]||!same(a.h[k],S.h[k]))||a.paint.some((v,i)=>v!==S.paint[i])||(a.art||NOART)!==(S.art||NOART)||layersOf(a)!==layersOf(S)||oldOf(a)!==oldOf(S);
 
 // ---------- history ----------
 let past=[],future=[];
@@ -1174,33 +1189,38 @@ let strokePlane=null;
 // the strokes of every copy overlapping it (cut and added as below), at the screen's own fineness. The screen is then
 // filled with it as a pattern, instead of drawing every copy. It is made again only when the tile, the scale, or the
 // paint changes (panning and turning keep it). Not used when the block would be too big (zoomed far in): copy by copy then.
-let rep=null;
+// Each shown layer (08a) has its own repeat picture (reps, by layer id), laid on with the layer's opacity and blend mode.
+const reps=new Map();
 const repSize=(M,dpr)=>[Math.max(1,Math.ceil(dpr*Math.hypot(M.a,M.b)*G.W)),Math.max(1,Math.ceil(dpr*Math.hypot(M.c,M.d)*G.H))];
 const repFits=(M,dpr)=>{const [pw,ph]=repSize(M,dpr);return pw<=4096&&ph<=4096&&pw*ph<=8e6;};
-function repeatArt(c,M,dpr,sh,paths){
+function repeatArt(c,M,dpr,sh,paths,Ly){
   const L=[dpr*M.a,dpr*M.b,dpr*M.c,dpr*M.d],GW=G.W,GH=G.H,[pw,ph]=repSize(M,dpr);
   const sx=pw/GW,sy=ph/GH,B=Bm(),k=Math.sqrt(sx*sy/Math.abs(B[0]*B[3]-B[1]*B[2]));
-  for(let s=0;s<sh.length;s++)if(artHas(s))artPicture(s,k,'screen');  // brings the ready pictures up to date first
-  if(!rep||rep.sh!==sh||rep.pw!==pw||rep.ph!==ph||rep.ver!==artVer||rep.art!==S.art||rep.cell!==GW+','+GH){
-    if(!rep)rep={cv:document.createElement('canvas')};
+  const id=Ly.id;let ver='';
+  for(let s=0;s<sh.length;s++)if(artHas(s,id)){const e=artPicture(s,k,'screen',id);ver+=e.pk+':'+(e.v||0)+(e.job?'j':'')+',';}  // brings the ready pictures up to date first
+  let rep=reps.get(id);
+  if(!rep||rep.sh!==sh||rep.pw!==pw||rep.ph!==ph||rep.ver!==ver||rep.art!==layerArt(S.art,id)||rep.cell!==GW+','+GH){
+    if(!rep)reps.set(id,rep={cv:document.createElement('canvas')});
     const cv=rep.cv;if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}
     const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.clearRect(0,0,pw,ph);x.globalCompositeOperation='lighter';
     sh.forEach((loops,s)=>{
-      if(!artHas(s))return;
+      if(!artHas(s,id))return;
       let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;for(const l of loops)for(const q of l.pts){if(q[0]<bx0)bx0=q[0];if(q[0]>bx1)bx1=q[0];if(q[1]<by0)by0=q[1];if(q[1]>by1)by1=q[1];}
       for(const op of G.ops){
         const a=ap(op,bx0,by0),b=ap(op,bx1,by1),ax=Math.min(a[0],b[0])-1,bx=Math.max(a[0],b[0])+1,ay=Math.min(a[1],b[1])-1,by=Math.max(a[1],b[1])+1;
         for(let m=Math.ceil(-bx/GW);m<=Math.floor((GW-ax)/GW);m++)for(let n=Math.ceil(-by/GH);n<=Math.floor((GH-ay)/GH);n++){
           const g=comp([1,0,0,1,m*GW,n*GH],op);
-          x.save();x.setTransform(sx,0,0,sy,0,0);x.transform(...g);x.clip(paths[s]);artDeco(x,s,'screen');x.restore();
+          x.save();x.setTransform(sx,0,0,sy,0,0);x.transform(...g);x.clip(paths[s]);artDeco(x,s,'screen',id);x.restore();
         }
       }
     });
-    Object.assign(rep,{sh,pw,ph,ver:artVer,art:S.art,cell:GW+','+GH});
+    Object.assign(rep,{sh,pw,ph,ver,art:layerArt(S.art,id),cell:GW+','+GH});
   }
+  if(reps.size>LAYERS_MAX+1)for(const key of reps.keys())if(!layerById(key))reps.delete(key);
   const pat=c.createPattern(rep.cv,'repeat');
   pat.setTransform(new DOMMatrix([L[0]/sx,L[1]/sx,L[2]/sy,L[3]/sy,dpr*M.e,dpr*M.f]));
-  c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.fillStyle=pat;c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();
+  c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Ly.op;c.globalCompositeOperation=compOf(Ly.blend);
+  c.fillStyle=pat;c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();
 }
 function render(c,M,W,H,dpr,opts={}){
   const set=g=>{c.setTransform(dpr,0,0,dpr,0,0);c.transform(M.a,M.b,M.c,M.d,M.e,M.f);if(g)c.transform(...g);};
@@ -1208,10 +1228,9 @@ function render(c,M,W,H,dpr,opts={}){
   const sh=shapes(),paths=sh.map(loops=>pathOf(loops.map(l=>l.pts))),morph=opts.morph;
   // "One tile" view: only the central copy of each tile
   const items=opts.single?sh.map((_,s)=>({s,g:I})):instances(M,W,H),slot=c===ctx?'screen':'x',cw=c.canvas.width,ch=c.canvas.height;
-  let plane=null;
   // on screen: strokes from the repeat picture, after the fills (below), unless zoomed far in
   const viaRep=slot==='screen'&&!morph&&!opts.single&&!opts.blank&&(S.art||NOART).length>0&&repFits(M,dpr);
-  const drawn=[];
+  const drawn=[],artCopies=[];
   for(const {s,g} of items){
     let path=paths[s];
     if(morph)path=pathOf(sh[s].map(l=>l.pts.map((p,i)=>{
@@ -1223,9 +1242,16 @@ function render(c,M,W,H,dpr,opts={}){
     c.lineWidth=0.8/M.s;c.strokeStyle=c.fillStyle;c.stroke(path);
     if(opts.blank)continue;
     let t=1;if(morph){const q=ap(g,S.N/2,S.N/2);t=Math.min(1,Math.max(0,(P(M,...q)[0]/W-0.2)/0.6));}
-    if(S.paint[s]){c.save();set(base);c.clip(path);set(g);c.globalAlpha=t;paintDeco(c,s);c.restore();}
-    if(!artHas(s))continue;
-    if(viaRep)continue;
+    if(S.paint[s]){c.save();set(base);c.clip(path);set(g);c.globalAlpha=t;oldDeco(c,s);c.restore();}
+    if(!artHas(s)||viaRep)continue;
+    artCopies.push([s,g,base,path,t]);
+  }
+  // then each shown layer (08a), bottom to top: on screen from its repeat picture, else copy by copy
+  if(viaRep)for(const Ly of shownLayers())repeatArt(c,M,dpr,sh,paths,Ly);
+  else for(const Ly of shownLayers()){
+    let plane=null;
+    for(const [s,g,base,path,t] of artCopies){
+    if(!artHas(s,Ly.id))continue;
     // this copy's strokes, cut to its outline, added onto the stroke layer: where two copies meet, their soft cut edges
     // add up to exactly full strength ('lighter'), so a line crossing the edge shows no seam
     if(!plane){
@@ -1235,10 +1261,11 @@ function render(c,M,W,H,dpr,opts={}){
       plane.globalCompositeOperation='lighter';
     }
     plane.save();plane.setTransform(dpr,0,0,dpr,0,0);plane.transform(M.a,M.b,M.c,M.d,M.e,M.f);if(base)plane.transform(...base);plane.clip(path);
-    plane.setTransform(dpr,0,0,dpr,0,0);plane.transform(M.a,M.b,M.c,M.d,M.e,M.f);plane.transform(...g);plane.globalAlpha=t;if(opts.fresh)artFresh(plane,s);else artDeco(plane,s,slot);plane.restore();
+    plane.setTransform(dpr,0,0,dpr,0,0);plane.transform(M.a,M.b,M.c,M.d,M.e,M.f);plane.transform(...g);plane.globalAlpha=t;if(opts.fresh)artFresh(plane,s,Ly.id);else artDeco(plane,s,slot,Ly.id);plane.restore();
+    }
+    if(plane){plane.globalCompositeOperation='source-over';c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=Ly.op;c.globalCompositeOperation=compOf(Ly.blend);
+      c.drawImage(strokePlane,0,0);c.restore();}
   }
-  if(viaRep)repeatArt(c,M,dpr,sh,paths);
-  if(plane){plane.globalCompositeOperation='source-over';c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(strokePlane,0,0);c.restore();}
   if(opts.lines){c.lineWidth=(opts.blank?4:1.2)/M.s;c.strokeStyle=opts.blank?'#000':'rgba(20,20,30,.6)';for(const [base,path] of drawn){set(base);c.stroke(path);}}
   if(opts.centre&&!morph){set();c.lineWidth=3/M.s;c.strokeStyle='#15161c';for(const p of paths)c.stroke(p);}
 }
@@ -1474,6 +1501,106 @@ function strokesToPaint(strokes){
   }
 }
 
+// ---------- layers (paint update P5) ----------
+// S.layers: the stroke layers, bottom to top, each {id,name,op,blend,hide}, frozen: a change makes a new list, so Undo
+// keeps the old one. A stroke's recipe names its layer in ly (left out for layer 1, so designs from before need nothing).
+// S.old: how the Old painting (the pixels from before strokes, 08) is shown, {op,hide}; it always lies under the layers.
+// Each layer has its own ready pictures (08b) and is laid on the tiles as a whole with its opacity and blend mode, so a
+// see-through layer's strokes never darken each other. curLayer is the layer you paint on (not saved; 0 = the Old
+// painting, which can only be rubbed out).
+const BLENDS={normal:'Normal',multiply:'Multiply',screen:'Screen',overlay:'Overlay',darken:'Darken',lighten:'Lighten',color:'Colour'};
+const LAYERS_MAX=12;
+const mkLayer=(id,name,o)=>Object.freeze({id,name,op:1,blend:'normal',hide:false,...o});
+const LAYER1=Object.freeze([mkLayer(1,'Layer 1')]);
+const OLD1=Object.freeze({op:1,hide:false});
+const layersOf=t=>t&&t.layers||LAYER1;
+const oldOf=t=>t&&t.old||OLD1;
+const lyOf=g=>g.ly||1;
+const compOf=b=>b==='normal'?'source-over':b;
+let curLayer=1;
+// one plain layer and an Old painting shown as it is: nothing about layers needs saving
+const plainLayers=t=>{const L=layersOf(t),o=oldOf(t);return L.length===1&&L[0].id===1&&L[0].name==='Layer 1'&&L[0].op===1&&L[0].blend==='normal'&&!L[0].hide&&o.op===1&&!o.hide;};
+// the layers drawn, bottom to top (hidden ones left out)
+const shownLayers=()=>layersOf(S).filter(L=>!L.hide);
+const layerById=id=>layersOf(S).find(L=>L.id===id)||null;
+// the layer painted on: still there after Undo or a file, else the top one
+function paintLayer(){
+  if(curLayer===0&&S.paint.some(Boolean))return 0;
+  if(!layerById(curLayer))curLayer=layersOf(S).at(-1).id;
+  return curLayer;
+}
+// The strokes of one layer, as a list kept per S.art, so the ready pictures can tell what was added since they were drawn.
+// When every stroke is on that layer it is S.art itself.
+const byLayer=new WeakMap();
+function layerArt(art,id){
+  if(!art||!art.length)return NOART;
+  let m=byLayer.get(art);if(!m)byLayer.set(art,m=new Map());
+  let l=m.get(id);if(l)return l;
+  l=art.filter(r=>lyOf(r.g)===id);if(l.length===art.length)l=art;else if(!l.length)l=NOART;
+  m.set(id,l);return l;
+}
+// the Old painting of tile kind s, as shown (08 paintDeco with its opacity)
+function oldDeco(c,s){
+  const o=oldOf(S);if(o.hide||!S.paint[s])return;
+  if(o.op===1){paintDeco(c,s);return;}
+  const a=c.globalAlpha;c.globalAlpha=a*o.op;paintDeco(c,s);c.globalAlpha=a;
+}
+// a new name: "Layer n" with the next free number
+function layerName(){const used=new Set(layersOf(S).map(L=>L.name));let n=layersOf(S).length+1;while(used.has('Layer '+n))n++;return 'Layer '+n;}
+// Changes to the layers. Each makes a new list (Undo is handled by the caller).
+function layersSet(list){S.layers=Object.freeze(list.map(L=>Object.isFrozen(L)?L:Object.freeze(L)));}
+function layerAdd(){
+  const L=layersOf(S);if(L.length>=LAYERS_MAX)return null;
+  const id=Math.max(...L.map(x=>x.id))+1,at=Math.max(0,L.findIndex(x=>x.id===paintLayer()))+1,n=mkLayer(id,layerName());
+  layersSet([...L.slice(0,at),n,...L.slice(at)]);curLayer=id;return n;
+}
+function layerChange(id,o){layersSet(layersOf(S).map(L=>L.id===id?mkLayer(L.id,L.name,{op:L.op,blend:L.blend,hide:L.hide,...o}):L));}
+function layerMove(id,to){
+  const L=layersOf(S).slice(),from=L.findIndex(x=>x.id===id);if(from<0||to<0||to>=L.length||to===from)return false;
+  const [x]=L.splice(from,1);L.splice(to,0,x);layersSet(L);return true;
+}
+// a layer and its strokes go; the last layer left cannot go (its strokes are cleared instead)
+function layerDelete(id){
+  const L=layersOf(S);
+  S.art=(S.art||NOART).filter(r=>lyOf(r.g)!==id);if(!S.art.length)S.art=NOART;
+  if(L.length>1){const i=L.findIndex(x=>x.id===id);layersSet(L.filter(x=>x.id!==id));curLayer=layersOf(S)[Math.max(0,i-1)].id;}
+}
+// A layer joins the one below it: its strokes move down (in their order, above the lower layer's), and its opacity and
+// blend mode are given up, so the merged layer can look different when they were not plain.
+function layerMergeDown(id){
+  const L=layersOf(S),i=L.findIndex(x=>x.id===id);if(i<1)return false;
+  const below=L[i-1].id,gm=new Map(),moved=[],kept=[];
+  for(const r of S.art||NOART){
+    if(lyOf(r.g)!==id){kept.push(r);continue;}
+    let g=gm.get(r.g);if(!g){g={...r.g};if(below===1)delete g.ly;else g.ly=below;gm.set(r.g,g);}
+    moved.push({s:r.s,T:r.T,g});
+  }
+  S.art=kept.concat(moved);if(!S.art.length)S.art=NOART;
+  layersSet(L.filter(x=>x.id!==id));curLayer=below;return true;
+}
+// saved with the strokes as art.ly (the list) and art.old (the Old painting's look), only when not plain
+function layersSave(t){return plainLayers(t)?{}:{ly:layersOf(t).map(L=>({id:L.id,name:L.name,...(L.op!==1?{op:L.op}:{}),...(L.blend!=='normal'?{blend:L.blend}:{}),...(L.hide?{hide:true}:{})})),
+  ...(oldOf(t)!==OLD1&&(oldOf(t).op!==1||oldOf(t).hide)?{old:{op:oldOf(t).op,...(oldOf(t).hide?{hide:true}:{})}}:{})};}
+// read them back, refusing anything odd (files and links come from anywhere)
+function layersRead(o){
+  const bad=()=>{throw new Error('bad paint');};
+  let layers=LAYER1,old=OLD1;
+  if(o&&o.ly!==undefined){
+    if(!Array.isArray(o.ly)||!o.ly.length||o.ly.length>LAYERS_MAX)bad();
+    const ids=new Set();
+    layers=Object.freeze(o.ly.map(L=>{
+      if(!L||typeof L!=='object'||!Number.isInteger(L.id)||L.id<1||L.id>9999||ids.has(L.id)||typeof L.name!=='string'||L.name.length>40)bad();ids.add(L.id);
+      const op=L.op===undefined?1:L.op;if(typeof op!=='number'||!(op>=0&&op<=1))bad();
+      const blend=L.blend===undefined?'normal':L.blend;if(!Object.hasOwn(BLENDS,blend))bad();
+      return mkLayer(L.id,L.name.trim()||'Layer',{op,blend,hide:L.hide===true});
+    }));
+  }
+  if(o&&o.old!==undefined){
+    const op=o.old&&o.old.op===undefined?1:o.old&&o.old.op;if(typeof op!=='number'||!(op>=0&&op<=1))bad();
+    old=Object.freeze({op,hide:o.old.hide===true});
+  }
+  return {layers,old};
+}
 // ---------- strokes ----------
 // Paint update (P1a): painting is a list of stroke recipes, S.art, drawn sharp at the screen's own resolution. The old
 // 768 x 768 pictures (S.paint, 08) stay underneath as the "Old painting", drawn and moved exactly as before.
@@ -1641,7 +1768,11 @@ function drawRun(c,art,from,to,s,B){
 }
 // which tile kinds have strokes (worked out once per list)
 let hasFor=null,hasSet=new Set();
-function artHas(s){const art=S.art||NOART;if(hasFor!==art){hasFor=art;hasSet=new Set(art.map(r=>r.s));}return hasSet.has(s);}
+// (and, with a layer id, which have strokes on that layer)
+function artHas(s,id){const art=S.art||NOART;if(hasFor!==art){hasFor=art;hasSet=new Set();for(const r of art){hasSet.add(r.s);hasSet.add(r.s+'|'+lyOf(r.g));}}
+  return hasSet.has(id===undefined?s:s+'|'+id);}
+// a layer's ready pictures sit at s+2*(id-1) in artPics (layer 1 at s)
+const picAt=(s,id)=>s+2*((id||1)-1);
 // the box round tile s, in its own B-space
 function tileBoxB(s,B){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -1654,6 +1785,8 @@ function tileBoxB(s,B){
 // of its picture, the picture is made again. On screen, zooming keeps the old picture (scaled) until zooming pauses.
 const artPics={screen:[],x:[]},ART_MAX=4096,ART_AREA=12e6;
 let artVer=0;  // goes up whenever any ready picture (or the stroke being drawn) changes; the repeat picture (07) follows it
+// each picture also counts its own changes (e.v), so a layer's repeat picture is made again only when that layer changed
+const touch=e=>{e.v=(e.v||0)+1;artVer++;};
 function newPic(tb,k,key){
   const w=tb[2]-tb[0],h=tb[3]-tb[1],pad=0.12*Math.max(w,h)+2/k;
   let sc=k;const W0=(w+2*pad)*k,H0=(h+2*pad)*k,m=Math.max(W0,H0,1);
@@ -1665,12 +1798,12 @@ function newPic(tb,k,key){
 }
 // the picture's key (lattice shape and kaleidoscope) and the tile's box, worked out once per shape and lattice
 let picFor=null,picKey='',picBoxes=[];
-function artPicture(s,k,slot){
+function artPicture(s,k,slot,id=1){
   const B=Bm(),sh=shapes(),bk=B.join(',');
   if(!picFor||picFor[0]!==sh||picFor[1]!==bk||picFor[2]!==S.sym){picFor=[sh,bk,S.sym];picKey=bk+'|'+innerMaps().map(m=>m.join(',')).join(';');picBoxes=[];}
   const key=picKey,tb=picBoxes[s]||(picBoxes[s]=tileBoxB(s,B));
-  let e=artPics[slot][s];
-  const art=S.art||NOART,live=art.length>0&&art[art.length-1].g.live;
+  const pk=picAt(s,id);let e=artPics[slot][pk];
+  const art=layerArt(S.art,id),live=art.length>0&&art[art.length-1].g.live;
   if(e&&e.job){
     // a picture being drawn again in pieces (below): carry on, unless the angle changed (start again) or a stroke is being
     // drawn (finish it now: that draws on top of the finished picture). A push meanwhile bends the stand-in.
@@ -1685,7 +1818,7 @@ function artPicture(s,k,slot){
   if(fits&&!reuse&&slot==='screen'&&k<e.k&&k>=e.k/2.5){reuse=true;if(e.wait){clearTimeout(e.wait);e.wait=0;}}
   if(fits&&!reuse&&slot==='screen'&&k<e.k*2&&k>e.k/2){reuse=true;if(!e.wait)e.wait=setTimeout(()=>{e.wait=0;e.k=0;redraw();},180);}
   if(!reuse){
-    const old=e;if(e&&e.wait)clearTimeout(e.wait);e=artPics[slot][s]=newPic(tb,slot==='screen'?k*1.25:k,key);artVer++;
+    const old=e;if(e&&e.wait)clearTimeout(e.wait);e=artPics[slot][pk]=newPic(tb,slot==='screen'?k*1.25:k,key);e.pk=pk;touch(e);
     // a lot to draw on screen (zoomed in, or the tile outgrew its picture): the old picture stands in meanwhile
     if(slot==='screen'&&old&&old.key===key&&!live&&workOf(art,0,s)>ART_HEAVY){startJob(e,art,s,0,standIn(old,s));return e;}
   }
@@ -1700,10 +1833,10 @@ function artPicture(s,k,slot){
   let i=e.n;while(i<art.length&&!art[i].g.live)i++;
   if(i>e.n)snapshot(e);
   drawRun(e.ctx,art,e.n,i,s,B);
-  const grew=e.n!==i,was=e.live;e.n=i;e.list=art;e.live=false;if(grew)artVer++;
+  const grew=e.n!==i,was=e.live;e.n=i;e.list=art;e.live=false;if(grew)touch(e);
   for(let j=i;j<art.length;j++)if(art[j].s===s){e.live=true;break;}
-  if(e.live){if(liveUpdate(e,art,i,s,B,grew))artVer++;}
-  else{e.liveG=null;if(was)artVer++;}
+  if(e.live){if(liveUpdate(e,art,i,s,B,grew))touch(e);}
+  else{e.liveG=null;if(was)touch(e);}
   return e;
 }
 // Snapshots of a ready picture, so Undo, Redo and a change to some strokes redraw only the strokes after the nearest one
@@ -1760,7 +1893,7 @@ function patchUp(e,art,s,B){
     for(let y=0;y<TN;y++)for(let x=0;x<TN;x++)if(dirty[y*TN+x])c.rect(Math.floor(x*tw),Math.floor(y*th),Math.ceil(tw)+1,Math.ceil(th)+1);
     c.clip();c.clearRect(0,0,W,H);c.setTransform(m);drawRun(c,redo,0,redo.length,s,B);c.restore();
   }
-  e.n=art.length;e.list=art;artVer++;return true;
+  e.n=art.length;e.list=art;touch(e);return true;
 }
 // Drawing a picture again in pieces. When a change means drawing many strokes again (letting go of a big push, a smoothing
 // step, Undo of those, zooming in on a busy painting), the screen keeps showing a stand-in (the bent picture from the push,
@@ -1776,22 +1909,22 @@ function workOf(art,from,s){
 }
 // what to show meanwhile: the push's bent picture when it was made from this very picture, else the picture itself
 function standIn(e,s){
-  const b=bentPics[s];
-  if(b&&b.e===e&&b.n===e.n&&b.list===e.list){bentPics[s]=null;return {cv:b.cv,x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1};}
+  const b=bentPics[e.pk];
+  if(b&&b.e===e&&b.n===e.n&&b.list===e.list){bentPics[e.pk]=null;return {cv:b.cv,x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1};}
   return {cv:e.live?e.shown:e.canvas,x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1};
 }
 function startJob(e,art,s,from,stand){
   const cv=document.createElement('canvas');cv.width=e.canvas.width;cv.height=e.canvas.height;
   const ctx2=cv.getContext('2d');if(from)ctx2.drawImage(from.cv,0,0);ctx2.setTransform(e.ctx.getTransform());
   if(stand.cv===e.canvas){const keep=document.createElement('canvas');keep.width=cv.width;keep.height=cv.height;keep.getContext('2d').drawImage(e.canvas,0,0);stand.cv=keep;}
-  e.job={cv,ctx:ctx2,s,n:from?from.n:0,list:art};e.stand=stand;artJobs.add(e);artVer++;
+  e.job={cv,ctx:ctx2,s,n:from?from.n:0,list:art};e.stand=stand;artJobs.add(e);touch(e);
   if(!jobTick)jobTick=requestAnimationFrame(runJobs);
 }
 // the list changed while drawing: keep what is drawn if it is still the start of the new list, else start from a snapshot
 function steerJob(e,art,s){
   const j=e.job;if(j.list===art)return;
   // a push made while this was being drawn bent the stand-in: that bent picture stands in now
-  const b=bentPics[s];if(b&&b.e===e.standE){bentPics[s]=null;e.stand={cv:b.cv,x0:e.stand.x0,y0:e.stand.y0,x1:e.stand.x1,y1:e.stand.y1};e.standE=null;}
+  const b=bentPics[e.pk];if(b&&b.e===e.standE){bentPics[e.pk]=null;e.stand={cv:b.cv,x0:e.stand.x0,y0:e.stand.y0,x1:e.stand.x1,y1:e.stand.y1};e.standE=null;}
   let same=0;const top=Math.min(j.n,art.length);while(same<top&&art[same]===j.list[same])same++;
   if(same<j.n){const from=bestSnap(e,art,same),c=j.ctx;c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,j.cv.width,j.cv.height);
     if(from)c.drawImage(from.cv,0,0);c.restore();j.n=from?from.n:0;}
@@ -1805,13 +1938,13 @@ function workJob(e,until){
     if(performance.now()>until)break;
   }
   j.n=i;if(i<art.length&&!art[i].g.live)return false;
-  e.canvas=j.cv;e.ctx=j.ctx;e.n=i;e.list=art;e.tiles=null;e.live=false;e.liveG=null;dropJob(e);artVer++;return true;
+  e.canvas=j.cv;e.ctx=j.ctx;e.n=i;e.list=art;e.tiles=null;e.live=false;e.liveG=null;dropJob(e);touch(e);return true;
 }
 function dropJob(e){e.job=null;e.stand=null;e.standE=null;artJobs.delete(e);}
 // the stand-in dressed as a picture, for bending it during a push
 function standPic(e){
   const st=e.stand;
-  if(!e.standE||e.standE.canvas!==st.cv)e.standE={canvas:st.cv,x0:st.x0,y0:st.y0,x1:st.x1,y1:st.y1,sc:st.cv.width/(st.x1-st.x0),n:-1,list:null,live:false};
+  if(!e.standE||e.standE.canvas!==st.cv)e.standE={canvas:st.cv,x0:st.x0,y0:st.y0,x1:st.x1,y1:st.y1,sc:st.cv.width/(st.x1-st.x0),n:-1,list:null,live:false,pk:e.pk};
   return e.standE;
 }
 function runJobs(){
@@ -1836,7 +1969,7 @@ function bestSnap(e,art,upTo){
 }
 function backTo(e,art,upTo){
   const best=bestSnap(e,art,upTo),c=e.ctx;c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,e.canvas.width,e.canvas.height);
-  if(best)c.drawImage(best.cv,0,0);c.restore();e.n=best?best.n:0;artVer++;
+  if(best)c.drawImage(best.cv,0,0);c.restore();e.n=best?best.n:0;touch(e);
 }
 // The stroke being drawn (the live records, all sharing one recipe) goes on its own solid layer, e.liveCv, a piece at a
 // time: only points added since the last frame are drawn (a record that just joined is drawn whole). Lines and shapes
@@ -1887,10 +2020,10 @@ function liveUpdate(e,art,i,s,B,grew){
   return true;
 }
 // Draw tile kind s's strokes; the canvas is set to the tile's own grid coordinates (and clipped to the tile).
-function artDeco(c,s,slot){
-  if(!artHas(s))return;
+function artDeco(c,s,slot,id=1){
+  if(!artHas(s,id))return;
   const m=c.getTransform(),B=Bm(),k=Math.sqrt(Math.abs((m.a*m.d-m.b*m.c)/(B[0]*B[3]-B[1]*B[2])));
-  const e=artPicture(s,k,slot);
+  const e=artPicture(s,k,slot,id);
   c.transform(...invA(B));c.imageSmoothingEnabled=true;
   // during a push drag the picture bends with the push (the strokes move when you let go)
   const bend=slot==='screen'&&drag&&drag.kind==='push'&&drag.field;
@@ -1905,20 +2038,21 @@ function artDeco(c,s,slot){
 // drawing is made once and reused. The canvas is set up as for artDeco (tile s's grid coordinates, clipped to the copy).
 let freshCv=null,freshCache=null,freshPx=0;
 const FRESH_PX=64e6;  // the most pixels kept for reuse during one save
-function artFresh(c,s){
-  if(!artHas(s))return;
-  const B=Bm();c.transform(...invA(B));
-  const m=c.getTransform(),b=tileBoxB(s,B),W=c.canvas.width,H=c.canvas.height;
+function artFresh(c,s,id=1){
+  if(!artHas(s,id))return;const art=layerArt(S.art,id);
+  // (the canvas's own transform is left as it was: tileCanvas lays every layer on through the same one)
+  const B=Bm();c.save();c.transform(...invA(B));const m=c.getTransform();c.restore();
+  const b=tileBoxB(s,B),W=c.canvas.width,H=c.canvas.height;
   // the copy's box at this angle, placed at its fraction of a pixel (to 1/64)
   const ie=Math.floor(m.e),jf=Math.floor(m.f),fe=Math.round((m.e-ie)*64)/64,ff=Math.round((m.f-jf)*64)/64;
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(const [x,y] of [[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]]){
     const px=m.a*x+m.c*y+fe,py=m.b*x+m.d*y+ff;if(px<x0)x0=px;if(py<y0)y0=py;if(px>x1)x1=px;if(py>y1)y1=py;}
   x0=Math.floor(x0)-2;y0=Math.floor(y0)-2;x1=Math.ceil(x1)+2;y1=Math.ceil(y1)+2;
-  const draw=(t,ox,oy)=>{t.setTransform(m.a,m.b,m.c,m.d,fe-ox,ff-oy);t.imageSmoothingEnabled=true;drawRun(t,S.art||NOART,0,(S.art||NOART).length,s,B);};
+  const draw=(t,ox,oy)=>{t.setTransform(m.a,m.b,m.c,m.d,fe-ox,ff-oy);t.imageSmoothingEnabled=true;drawRun(t,art,0,art.length,s,B);};
   const w=x1-x0,h=y1-y0;
   if(freshCache&&w*h<=4*W*H){
-    const key=s+'|'+m.a.toFixed(6)+','+m.b.toFixed(6)+','+m.c.toFixed(6)+','+m.d.toFixed(6)+'|'+fe+','+ff;let hit=freshCache.get(key);
+    const key=s+'|'+id+'|'+m.a.toFixed(6)+','+m.b.toFixed(6)+','+m.c.toFixed(6)+','+m.d.toFixed(6)+'|'+fe+','+ff;let hit=freshCache.get(key);
     if(!hit&&freshPx+w*h<=FRESH_PX){
       const t=document.createElement('canvas');t.width=w;t.height=h;draw(t.getContext('2d'),x0,y0);freshPx+=w*h;freshCache.set(key,hit=t);}
     if(hit){c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(hit,ie+x0,jf+y0);c.restore();return;}
@@ -1958,6 +2092,7 @@ function copiesIn(x0,y0,x1,y1,seen,units,pad=2){
 }
 // the look chosen on the paint bar (P4): opacity for every kind but stamps; a soft edge for the Soft brush and the eraser
 function withLook(rec){
+  const ly=paintLayer();if(ly>1)rec.ly=ly;
   const op=Math.round(val('op'))/100;if(op<1&&rec.k!=='stamp')rec.op=op;
   const sf=rec.k!=='line'?0:paintTool==='erase'?val('esoft')/100:paintTool==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
   if(sf>0)rec.sf=sf;return rec;
@@ -1991,6 +2126,11 @@ function screenFrame(M,ux,uy,vx,vy){
 }
 function paintDown(g){
   if(paintTool==='pick'){setInk(pickAt(g));setPaintTool(beforePick);drag=null;return;}
+  // the layer in use (P5): the Old painting only takes the eraser; a hidden layer takes nothing
+  const ly=paintLayer();
+  if(ly===0&&paintTool!=='erase'){say('The Old painting can only be rubbed out. Pick another layer to paint on (Layers, in the Colours panel).');drag=null;return;}
+  if(ly===0){drag.art=null;drag.oldOnly=true;legacyErase(g,g);return;}
+  if(layerById(ly).hide){say('The layer you paint on is hidden. Show it (the eye, in Layers) or pick another layer.');drag=null;return;}
   const M=drag.M,rb=$('rainbow').checked,B=Bm(),w=brushPx(M)/M.s;
   drag.ink=paintTool==='erase'?'#000000':rb?rainbowHex():ink;
   if(paintTool==='fill'){fillAt(g,drag.ink);return;}
@@ -2000,9 +2140,12 @@ function paintDown(g){
   // pencil and eraser: a line, one point per move
   const rec=withLook({k:'line',c:drag.ink,w,p:[g[0],g[1]],ws:[w],...(rb&&paintTool!=='erase'?{cs:[drag.ink]}:{}),...(paintTool==='erase'?{e:1}:{})});
   drag.lead=g;strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
-  if(paintTool==='erase'&&drag.start.paint.some(Boolean))legacyErase(g,g);
+  if(rubsOld())legacyErase(g,g);
 }
+// with one layer the eraser also rubs out the Old painting, as it always did; with more, only the layer in use (P5)
+const rubsOld=()=>paintTool==='erase'&&drag.start.paint.some(Boolean)&&layersOf(S).length===1;
 function paintMove(g){
+  if(drag.oldOnly&&paintTool==='erase'){legacyErase(drag.last,g);drag.last=g;return;}
   if(!drag.art||paintTool==='fill'||paintTool==='stamp')return;
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
   const rb=$('rainbow').checked&&paintTool!=='erase';
@@ -2012,7 +2155,7 @@ function paintMove(g){
   const r=drag.art.g,M=drag.M,w=brushPx(M)/M.s,l=drag.last,m=gridReach(Bm(),reachW(r,w));
   r.p.push(g[0],g[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
   strokeReach(Math.min(l[0],g[0])-m,Math.min(l[1],g[1])-m,Math.max(l[0],g[0])+m,Math.max(l[1],g[1])+m);
-  if(paintTool==='erase'&&drag.start.paint.some(Boolean))legacyErase(l,g);
+  if(rubsOld())legacyErase(l,g);
   drag.last=g;
 }
 function sprayAt(g){
@@ -2074,17 +2217,21 @@ function hitRec(g,X,B,q){
 // the newest stroke under the point (an eraser stroke there means what was under it is gone), else the Old painting,
 // else the tile's own colour
 function pickAt(g){
-  const o=ownerAt(g[0],g[1]),B=Bm(),t=ap(inv(o.t),g[0],g[1]),q=[B[0]*t[0]+B[2]*t[1],B[1]*t[0]+B[3]*t[1]],art=S.art||NOART;
-  for(let i=art.length-1;i>=0;i--){const r=art[i];if(r.s!==o.s)continue;
-    for(const J of innerMaps()){const hit=hitRec(r.g,comp(B,comp(J,r.T)),B,q);if(hit)return hit==='erased'?colour(o.s,o.t).toLowerCase():hit;}}
-  const {s,t:tt,i}=probe(g),v=i>=0&&S.paint[s]?S.paint[s][i]:0;
+  const o=ownerAt(g[0],g[1]),B=Bm(),t=ap(inv(o.t),g[0],g[1]),q=[B[0]*t[0]+B[2]*t[1],B[1]*t[0]+B[3]*t[1]],Ls=shownLayers();
+  // the shown layers from the top down; an eraser stroke on a layer lets it look at the layers below (P5)
+  for(let li=Ls.length-1;li>=0;li--){
+    const la=layerArt(S.art,Ls[li].id);
+    find:for(let i=la.length-1;i>=0;i--){const r=la[i];if(r.s!==o.s)continue;
+      for(const J of innerMaps()){const hit=hitRec(r.g,comp(B,comp(J,r.T)),B,q);if(hit){if(hit==='erased')break find;return hit;}}}
+  }
+  const {s,t:tt,i}=probe(g),v=i>=0&&S.paint[s]&&!oldOf(S).hide?S.paint[s][i]:0;
   return v?pal[v]:colour(s,tt).toLowerCase();
 }
 
 // ----- fill: worked out on pixels when you click, then kept as an outline -----
 // The tile's art is drawn on a scratch canvas in its own B-space; the area of similar colour around the click (inside the
 // tile, stopping at your lines) is traced into outlines, so the fill stays sharp and later moves with the tile.
-let fillCv=null;
+let fillCv=null,fillLy=null;
 const FILL_TOL=64; // how different a pixel's colour (0-255 per channel, with see-through) may be and still be filled
 function fillAt(g,c){
   const o=ownerAt(g[0],g[1]),s=o.s,B=Bm(),tq=ap(inv(o.t),g[0],g[1]),q=[B[0]*tq[0]+B[2]*tq[1],B[1]*tq[0]+B[3]*tq[1]];
@@ -2097,8 +2244,15 @@ function fillAt(g,c){
   const inside=new Uint8Array(W*H),dm=x.getImageData(0,0,W,H).data;for(let i=0;i<W*H;i++)inside[i]=dm[4*i+3]>127?1:0;
   // what is painted there: the Old painting, then the strokes
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
-  if(S.paint[s]){toPx();x.transform(B[0],B[1],B[2],B[3],0,0);paintDeco(x,s);x.imageSmoothingEnabled=true;}
-  toPx();drawRun(x,S.art,0,S.art.length,s,B);
+  if(S.paint[s]){toPx();x.transform(B[0],B[1],B[2],B[3],0,0);oldDeco(x,s);x.imageSmoothingEnabled=true;}
+  // each shown layer as it looks (P5): one plain layer is drawn straight on, others on their own sheet first
+  for(const Ly of shownLayers()){
+    const la=layerArt(S.art,Ly.id);if(!la.length)continue;
+    if(plainLayers(S)){toPx();drawRun(x,la,0,la.length,s,B);continue;}
+    if(!fillLy)fillLy=document.createElement('canvas');fillLy.width=W;fillLy.height=H;
+    const y=fillLy.getContext('2d');y.setTransform(k,0,0,k,-x0*k,-y0*k);drawRun(y,la,0,la.length,s,B);
+    x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=Ly.op;x.globalCompositeOperation=compOf(Ly.blend);x.drawImage(fillLy,0,0);x.restore();
+  }
   const d=x.getImageData(0,0,W,H).data,sx=Math.floor((q[0]-x0)*k),sy=Math.floor((q[1]-y0)*k),at=sy*W+sx;
   if(sx<0||sy<0||sx>=W||sy>=H||!inside[at])return;
   const want=[0,1,2,3].map(j=>d[4*at+j]),solid=solidOf(c),tgt=[1,3,5].map(j=>parseInt(solid.slice(j,j+2),16));
@@ -2455,7 +2609,7 @@ const MESH=24;
 let bentFor=null;const bentPics=[];
 function bentPicture(e,s,f){
   if(bentFor!==f){bentFor=f;bentPics.length=0;}
-  const src=e.live?e.shown:e.canvas;
+  const src=e.live?e.shown:e.canvas;s=e.pk;
   let b=bentPics[s];
   if(b&&b.e===e&&b.n===e.n&&b.src===src)return b.cv;
   const W=src.width,H=src.height,cv=b&&b.cv||document.createElement('canvas');
@@ -2572,6 +2726,7 @@ function artRead(o,count){
       if(!Array.isArray(q.loops)||!q.loops.length||q.loops.length>10000||!q.loops.every(l=>nums(l,6,true)))bad();
       g.loops=q.loops.map(l=>{total+=l.length/2;return l.slice();});
     }else bad();
+    if(q.ly!==undefined){if(!Number.isInteger(q.ly)||q.ly<1||q.ly>9999)bad();if(q.ly>1)g.ly=q.ly;}
     if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
     if(q.sf!==undefined){if(!num(q.sf)||q.sf<0||q.sf>1||q.k!=='line')bad();if(q.sf>0)g.sf=q.sf;}
     if(total>4e6)bad();
@@ -2657,10 +2812,20 @@ function svgRec(g,X,B,part,col){
   }
   return '';
 }
-// tile kind s's strokes as SVG in its B-space, on top of under (the Old painting, if any). box: a B-space box covering the
-// tile (for the eraser's masks); id: a prefix that keeps the masks' names apart
+// tile kind s's strokes as SVG in its B-space, on top of under (the Old painting, if any), a group per shown layer (P5)
+// with its opacity and blend mode. box: a B-space box covering the tile (for the eraser's masks); id: a prefix that keeps
+// the masks' names apart. An eraser rubs out only its own layer, as on screen.
 function svgArt(s,B,under,box,id){
-  const art=S.art||NOART,Js=innerMaps();let out=under||'',n=0;
+  let out=under||'';
+  for(const Ly of shownLayers()){
+    if(!artHas(s,Ly.id))continue;
+    const body=svgLayer(s,B,layerArt(S.art,Ly.id),box,id+'l'+Ly.id+'_'),blend=Ly.blend!=='normal'?` style="mix-blend-mode:${Ly.blend}"`:'';
+    out+=Ly.op<1||blend?`<g${Ly.op<1?` opacity="${svN(Ly.op)}"`:''}${blend}>${body}</g>`:body;
+  }
+  return out;
+}
+function svgLayer(s,B,art,box,id){
+  const Js=innerMaps();let out='',n=0;
   for(let i=0;i<art.length;){
     const g=art[i].g,recs=[];let j=i;
     for(;j<art.length&&art[j].g===g;j++)if(art[j].s===s)recs.push(art[j]);
@@ -3945,7 +4110,7 @@ function svgText(){
   const body=parts.map(p=>{
     const a=S.paint[p.s];
     // the painting: the Old painting as a picture, then the strokes as shapes (P1c), in the tile's B-space, cut to the tile
-    const B=Bm(),old=a?`<image href="${layerCanvas(a).toDataURL()}" x="${-1.5*S.N}" y="${-1.5*S.N}" width="${4*S.N}" height="${4*S.N}" style="image-rendering:pixelated" transform="matrix(${B.join(' ')})"/>`:'';
+    const B=Bm(),ol=oldOf(S),old=a&&!ol.hide?`<image${ol.op<1?` opacity="${f3(ol.op)}"`:''} href="${layerCanvas(a).toDataURL()}" x="${-1.5*S.N}" y="${-1.5*S.N}" width="${4*S.N}" height="${4*S.N}" style="image-rendering:pixelated" transform="matrix(${B.join(' ')})"/>`:'';
     const tb=tileBoxB(p.s,B),pad=0.1*Math.max(tb[2]-tb[0],tb[3]-tb[1])+2,box=[tb[0]-pad,tb[1]-pad,tb[2]+pad,tb[3]+pad];
     return `<path d="${dPath(p.loops)}" fill="${S.count===1?MONO[0]:COLS[p.s][0]}" stroke="#15161c" stroke-width="0.2"/>`+
       (a||artHas(p.s)?`<clipPath id="c${p.s}"><path d="${dPath(p.loops)}"/></clipPath><g clip-path="url(#c${p.s})">`+
@@ -3957,7 +4122,8 @@ function tileCanvas(){
   const probe=flat(1),k=1200/Math.max(probe.w,probe.h),{parts,w,h}=flat(k);
   const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);const x=c.getContext('2d');
   for(const p of parts){const path=pathOf(p.loops);x.fillStyle=S.count===1?MONO[0]:COLS[p.s][0];x.fill(path);
-    x.save();x.clip(path);x.setTransform(...p.matrix);paintDeco(x,p.s);artFresh(x,p.s);x.restore();}
+    x.save();x.clip(path);x.setTransform(...p.matrix);oldDeco(x,p.s);
+    for(const Ly of shownLayers()){x.globalAlpha=Ly.op;x.globalCompositeOperation=compOf(Ly.blend);artFresh(x,p.s,Ly.id);}x.restore();}
   return c;
 }
 // Rasterise each tile at fine resolution and build a closed mesh from the filled cells.
@@ -4045,7 +4211,7 @@ function upgradeSave(o){
 }
 const NEWER='That file was made by a newer version of Monotile Sculptor. Reload the page to get the latest version.';
 let tileMeta={};
-const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(S.art.length?{art:artSave(S.art)}:{}),
+const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(S.art.length||!plainLayers(S)?{art:{...artSave(S.art),...layersSave(S)}}:{}),
   view:Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
@@ -4054,8 +4220,9 @@ function openProject(saved){
   if(!grid||!grid.sizes.includes(p.N))throw new Error('bad');
   const n=grid.base(p.N,grid.groups[p.sym](p.N)).length;
   if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
-  const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count);
-  load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint,art});
+  const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count),{layers,old}=layersRead(p.art);
+  if(art.some(r=>!layers.some(L=>L.id===lyOf(r.g))))throw new Error('bad paint');  // every stroke on a layer of the design
+  load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint,art,layers,old});
   if(p.theme===MY_MIX&&Array.isArray(p.mix)&&p.mix.length===4&&p.mix.every(c=>/^#[0-9a-f]{6}$/i.test(c)))keepMix(p.mix);
   useTheme($('theme').value=Object.hasOwn(THEMES,p.theme)?p.theme:'Classic');
   if(Array.isArray(p.deco)&&p.deco.length)strokesToPaint(p.deco.filter(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(q=>num(q[0])&&num(q[1]))));
@@ -4379,7 +4546,7 @@ $('detail').onchange=()=>{const before=copy(S);{
     load(old);const o=ownerAt(centres[k][0]/r,centres[k][1]/r);
     next.s[k]=o.s;next.h[k]=[o.t[0],o.t[1],o.t[2],o.t[3],o.t[4]*r,o.t[5]*r];
   }
-  next.paint=old.paint.slice();next.art=artScaled(old.art,r);
+  next.paint=old.paint.slice();next.art=artScaled(old.art,r);next.layers=old.layers;next.old=old.old;
   load(next);tidy();
 }remember(before);refresh();};
 $('angle').addEventListener('change',autosave);$('stretch').addEventListener('change',autosave);
@@ -4533,6 +4700,106 @@ function paintCursor(c,M,W,H){
 }
 matchMedia('(max-width:700px)').addEventListener('change',placePaintDock);
 placePaintDock();syncPaintBar();showInk();
+// ---------- layers panel (paint update P5) ----------
+// In the Colours panel, folded to one line ("Layers: Layer 2") until opened. The list shows the top layer first, each with
+// an eye, its name and its opacity and blend mode; the Old painting (pixels from before strokes) sits at the bottom when
+// the design has one. Clicking a layer paints on it; dragging moves it; double-clicking the name renames it. Every change
+// can be undone. syncLayers runs from syncControls (also while the page starts), so these are function declarations.
+var layerUndo=null;  // the design before a slider drag, remembered once the drag ends
+function layerRow(id,name,note,hidden,on){
+  const r=document.createElement('div');r.className='lay'+(hidden?' off':'');r.dataset.ly=id;r.setAttribute('role','option');
+  r.setAttribute('aria-selected',on);
+  const eye=document.createElement('button');eye.className='b lyEye';eye.setAttribute('aria-label',hidden?'Show '+name:'Hide '+name);
+  eye.title=hidden?'Hidden: click to show this layer':'Click to hide this layer';
+  eye.innerHTML=`<svg class="ic"><use href="#i-${hidden?'eyeoff':'eye'}"/></svg>`;
+  const nm=document.createElement('span');nm.className='nm';nm.textContent=name;nm.title=id?'Double-click to rename':'The painting from before layers. It can only be rubbed out';
+  const op=document.createElement('span');op.className='op';op.textContent=note;
+  r.append(eye,nm,op);return r;
+}
+function syncLayers(){
+  const list=$('layerList');if(!list||!S)return;
+  const L=layersOf(S),cur=paintLayer(),hasOld=S.paint.some(Boolean),editing=list.querySelector('input');if(editing)return;
+  const note=(op,blend)=>Math.round(op*100)+'%'+(blend&&blend!=='normal'?' · '+BLENDS[blend]:'');
+  // the rows are made again only when something in them changed (a click that only picks a layer keeps them, so a
+  // double-click on a name still reaches it)
+  const want=L.slice().reverse().map(Ly=>[Ly.id,Ly.name,note(Ly.op,Ly.blend),Ly.hide]);
+  if(hasOld){const o=oldOf(S);want.push([0,'Old painting',note(o.op),o.hide]);}
+  const sig=JSON.stringify(want);
+  if(list.dataset.sig!==sig){list.dataset.sig=sig;list.replaceChildren(...want.map(([id,name,n,h])=>layerRow(id,name,n,h,id===cur)));}
+  else for(const r of list.children)r.setAttribute('aria-selected',+r.dataset.ly===cur);
+  const now=cur===0?{name:'Old painting',op:oldOf(S).op,blend:'normal'}:layerById(cur);
+  $('layerNow').textContent=now.name;
+  if(document.activeElement!==$('lyop')&&document.activeElement!==$('lyopN')){$('lyop').value=Math.round(now.op*100);$('lyopN').value=$('lyop').value;}
+  if(!$('lyBlend').options.length)for(const [k,v] of Object.entries(BLENDS))$('lyBlend').append(new Option(v,k));
+  $('lyBlend').value=now.blend;$('lyBlendRow').hidden=cur===0;
+  $('lyAdd').disabled=L.length>=LAYERS_MAX;
+  $('lyMerge').disabled=cur===0||L.findIndex(x=>x.id===cur)<1;
+  $('lyDel').disabled=cur!==0&&L.length===1&&!layerArt(S.art,cur).length;
+}
+// a change to the layers, as one step to undo
+function layerStep(fn){const before=copy(S);const r=fn();if(changed(before)){remember(before);refresh();}else syncLayers();return r;}
+$('lyAdd').onclick=()=>{if(!layerStep(layerAdd))say('That is the most layers a design can have ('+LAYERS_MAX+').');};
+$('lyMerge').onclick=()=>layerStep(()=>layerMergeDown(paintLayer()));
+$('lyDel').onclick=()=>{
+  const cur=paintLayer();
+  if(cur===0){layerStep(()=>{S.paint=[null,null];curLayer=layersOf(S).at(-1).id;});return;}
+  const Ly=layerById(cur),n=layerArt(S.art,cur).length;
+  const go=()=>layerStep(()=>layerDelete(cur));
+  if(n)ask(`Delete "${Ly.name}" and everything painted on it? (Undo brings it back.)`,go,null,['Delete','Keep it'],true);else go();
+};
+$('lyBlend').onchange=()=>layerStep(()=>layerChange(paintLayer(),{blend:$('lyBlend').value}));
+// the opacity slider shows the change at once and is one Undo step when let go
+function layerOpacity(){
+  const cur=paintLayer(),v=Math.min(100,Math.max(0,val('lyop')))/100;if(!layerUndo)layerUndo=copy(S);
+  if(cur===0)S.old=Object.freeze({op:v,hide:oldOf(S).hide});else layerChange(cur,{op:v});
+  autosave();redraw();
+}
+function layerOpacityDone(){if(!layerUndo)return;const b=layerUndo;layerUndo=null;if(changed(b))remember(b);syncLayers();}
+for(const id of ['lyop','lyopN']){$(id).addEventListener('input',layerOpacity);$(id).addEventListener('change',layerOpacityDone);}
+// the list: the eye, picking, renaming and dragging
+let lyDrag=null;
+$('layerList').addEventListener('pointerdown',e=>{
+  const row=e.target.closest('.lay');if(!row||e.target.closest('input'))return;
+  const id=+row.dataset.ly;
+  if(e.target.closest('.lyEye')){
+    layerStep(()=>{if(id===0)S.old=Object.freeze({op:oldOf(S).op,hide:!oldOf(S).hide});else layerChange(id,{hide:!layerById(id).hide});});
+    e.preventDefault();return;
+  }
+  if(curLayer!==id){curLayer=id;syncLayers();}
+  if(id===0)return;
+  const r=$('layerList').querySelector(`[data-ly="${id}"]`);r.setPointerCapture(e.pointerId);
+  lyDrag={id,y:e.clientY,row:r,moved:false,to:-1};
+});
+$('layerList').addEventListener('pointermove',e=>{
+  if(!lyDrag)return;const d=lyDrag;
+  if(!d.moved&&Math.abs(e.clientY-d.y)<6)return;
+  d.moved=true;d.row.classList.add('lifted');d.row.style.transform=`translateY(${e.clientY-d.y}px)`;
+  // where it would go: the place among the other layer rows nearest the pointer (rows show the top layer first)
+  const rows=[...$('layerList').querySelectorAll('.lay')].filter(x=>x!==d.row&&x.dataset.ly!=='0');
+  let above=rows.length;for(let i=0;i<rows.length;i++){const b=rows[i].getBoundingClientRect();if(e.clientY<b.top+b.height/2){above=i;break;}}
+  for(const x of rows)x.classList.remove('gapAbove','gapBelow');
+  if(above<rows.length)rows[above].classList.add('gapAbove');else if(rows.length)rows[rows.length-1].classList.add('gapBelow');
+  d.to=rows.length-above;  // index in S.layers (bottom first) once the dragged one is taken out
+});
+function layerDrop(){
+  const d=lyDrag;lyDrag=null;if(!d)return;
+  d.row.classList.remove('lifted');d.row.style.transform='';
+  for(const x of $('layerList').children)x.classList.remove('gapAbove','gapBelow');
+  if(d.moved&&d.to>=0&&!layerStep(()=>layerMove(d.id,d.to)))syncLayers();
+}
+$('layerList').addEventListener('pointerup',layerDrop);$('layerList').addEventListener('pointercancel',layerDrop);
+$('layerList').addEventListener('dblclick',e=>{
+  const row=e.target.closest('.lay'),nm=row&&row.querySelector('.nm');if(!nm||row.dataset.ly==='0')return;
+  const id=+row.dataset.ly,Ly=layerById(id),inp=document.createElement('input');inp.value=Ly.name;inp.maxLength=40;
+  inp.setAttribute('aria-label','Layer name');nm.replaceChildren(inp);inp.focus();inp.select();
+  let done=false;
+  const end=keep=>{if(done)return;done=true;const v=inp.value.trim();inp.remove();
+    delete $('layerList').dataset.sig;
+    if(keep&&v&&v!==Ly.name)layerStep(()=>layersSet(layersOf(S).map(x=>x.id===id?mkLayer(x.id,v,{op:x.op,blend:x.blend,hide:x.hide}):x)));else syncLayers();};
+  inp.onkeydown=k=>{if(k.key==='Enter')end(true);else if(k.key==='Escape')end(false);k.stopPropagation();};
+  inp.onblur=()=>end(true);
+});
+syncLayers();
 // ---------- extras ----------
 for(const name of Object.keys(THEMES))$('theme').append(new Option(name));
 $('theme').onchange=()=>{useTheme($('theme').value);autosave();redraw();};
@@ -4663,7 +4930,8 @@ const TIPS={
   depth:'How tall the 3D print is',
   
   save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor',
-  fadeUi:'While you push, grow, carve, paint or doodle, the buttons and panel fade so you can see the whole pattern',pullUp:'Show the rest of the settings',ghosts:'While painting, faint circles on every other copy show where the same paint lands. G hides all guides at once',mirrorMarks:'Show a small M in the middle of each mirror edge (an edge that has to stay straight). G hides all guides at once',
+  fadeUi:'While you push, grow, carve, paint or doodle, the buttons and panel fade so you can see the whole pattern',pullUp:'Show the rest of the settings',lyop:'How strongly the highlighted layer shows over what is under it',lyBlend:'How the highlighted layer mixes with what is under it: Multiply darkens like ink, Screen lightens like light, Overlay adds contrast, Colour tints',
+  lyAdd:'Add an empty layer above the highlighted one, and paint on it',lyMerge:'Join the highlighted layer into the one below it (its opacity and blend mode are given up)',lyDel:'Delete the highlighted layer and what is painted on it (asks first)',ghosts:'While painting, faint circles on every other copy show where the same paint lands. G hides all guides at once',mirrorMarks:'Show a small M in the middle of each mirror edge (an edge that has to stay straight). G hides all guides at once',
   sculptBtn:'Sculpt: push, grow or carve the tile, or shape it with curves (1, 2, 3, 4). The icon shows which one is picked',
   cSmooth:'Make the curve run smoothly through the picked point (its two handles stay in line)',cSharp:'Let the curve turn a corner at the picked point (each handle moves on its own)',
   cRemove:'Remove the picked point; its partners go too (Delete, or double-click a point)',cStraight:'Make the picked edge, and its partner, a straight line',
@@ -5682,7 +5950,7 @@ document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
   const N=GRID.sizes[+b.dataset.detail];if(N!==S.N){$('detail').value=N;$('detail').onchange();}});
 function syncControls(){
   if(!S)return;
-  gallerySync();
+  gallerySync();syncLayers();
   document.body.toggleAttribute('data-locked',isLocked());
   if(isLocked()&&$('lockNote').textContent!==lockText())$('lockNote').textContent=lockText();
   if(document.querySelector('#kalGroup [data-sym="'+S.sym+'"]'))$('kalGroup').open=true;

@@ -9,7 +9,7 @@ HOOK = ("get S(){return S},set cache(v){cache=v},push,pushPaint,tidy,copy,fresh,
 # wandering line of 6-20 points in the tile's own grid units, in one of 8 colours and a random pen size. They were
 # first painted through the old pencil (paintShape, P0 baseline); since P1a through the pencil's own steps (paintDown,
 # paintMove, paintUp), without Undo and the rest of letting go. Only paint() below changes, so the same strokes are timed.
-BUSY = """window.__busy=(N)=>{
+BUSY = """window.__busy=(N,L=1)=>{
  const T=__t,$=id=>document.getElementById(id),cols=['#15161c','#fffaf0','#7b1e3a','#12466b','#f9c74f','#ff2e92','#22e6ff','#1f3a2b'];
  let t=12345;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
  const strokes=[];
@@ -20,7 +20,9 @@ BUSY = """window.__busy=(N)=>{
   const d={kind:'draw',from:s.pts[0],last:s.pts[0],start:T.copy(T.S),M:T.screen(),owned:new Set()};T.drag=d;
   T.paintDown(s.pts[0]);for(let k=1;k<s.pts.length;k++)T.paintMove(s.pts[k]);T.paintUp(d);};
  const pen=$('pen').value;T.setPaintTool('pencil');
- const t0=performance.now();for(const s of strokes)paint(s);const ms=performance.now()-t0;
+ // P5: L layers (the second Multiply, the third at 70%), the strokes dealt out over them in turn
+ const ids=[1];for(let i=1;i<L;i++){ids.push(layerAdd().id);if(i===1)layerChange(ids[i],{blend:'multiply'});else layerChange(ids[i],{op:0.7});}
+ const t0=performance.now();strokes.forEach((s,i)=>{curLayer=ids[i%L];paint(s);});const ms=performance.now()-t0;
  T.drag=null;T.setSlider('pen',+pen);T.cache=null;T.refresh();return ms;};"""
 
 MAIN = """()=>{
@@ -103,7 +105,7 @@ return R;}"""
 # percentile (p95) frame, and how long letting go takes (tidying, moving paint).
 FRAME_SETUP = """([N,sym,painted])=>{const $=id=>document.getElementById(id);
  $('sym').value=sym;$('detail').value=N;__t.fresh(N,sym,1);__t.setSlider('zoom',32);__t.setSlider('rot',0);
- if(painted==='busy')window.__busy(N);
+ if(painted==='busy'||painted==='busy3')window.__busy(N,painted==='busy3'?3:1);
  else if(painted){const a=new Uint8Array(768*768);for(let i=0;i<a.length;i++)a[i]=(i>>9)%3;a.stamp=1e6;__t.S.paint=[a,null];}
  __t.cache=null;__t.refresh();
  const f=window.__f||(window.__f={busy:[],cur:0,up:0,on:false});f.busy=[];f.cur=0;f.up=0;
@@ -171,6 +173,10 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     frames(page, "64 p1 paint busy", 64, "p1", "draw", "busy")
     frames(page, "72 p6 paint busy", 72, "p6", "draw", "busy")
     frames(page, "72 p6m paint busy", 72, "p6m", "draw", "busy")
+    # the same 200 strokes over three layers (P5), drawing on the top one
+    frames(page, "64 p1 paint busy 3 layers", 64, "p1", "draw", "busy3")
+    frames(page, "72 p6m paint busy 3 layers", 72, "p6m", "draw", "busy3")
+    frames(page, "64 p1 push busy 3 layers", 64, "p1", "1", "busy3")
     frames(page, "64 p1 push busy", 64, "p1", "1", "busy")
     frames(page, "72 p6 push busy", 72, "p6", "1", "busy")
     print("errors", errors)

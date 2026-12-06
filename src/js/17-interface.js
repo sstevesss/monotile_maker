@@ -292,7 +292,7 @@ $('detail').onchange=()=>{const before=copy(S);{
     load(old);const o=ownerAt(centres[k][0]/r,centres[k][1]/r);
     next.s[k]=o.s;next.h[k]=[o.t[0],o.t[1],o.t[2],o.t[3],o.t[4]*r,o.t[5]*r];
   }
-  next.paint=old.paint.slice();next.art=artScaled(old.art,r);
+  next.paint=old.paint.slice();next.art=artScaled(old.art,r);next.layers=old.layers;next.old=old.old;
   load(next);tidy();
 }remember(before);refresh();};
 $('angle').addEventListener('change',autosave);$('stretch').addEventListener('change',autosave);

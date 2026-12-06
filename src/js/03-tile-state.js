@@ -19,7 +19,7 @@ function setup(N,sym){
 function fresh(N,sym,count){
   if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
   setup(N,sym);$('detail').value=N;
-  S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART};
+  S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1};
   const shape=GRID.start&&GRID.start(G);if(shape)startTile(shape);
   pristine=copy(S);
 }
@@ -43,7 +43,7 @@ function startTile({box:[u0,u1,v0,v1],inside}){
   if(new Set(got.map(o=>o.k)).size!==G.K)return;
   got.forEach(({k,g},i)=>{S.h[k]=inv(g);S.s[k]=S.count===2&&pts[i][0]>=split?1:0;});
 }
-const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null});
+const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t)});
 const load=t=>{S=copy(t);setup(S.N,S.sym);$('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
   if(document.body.classList.contains('one')!==(S.count===1)&&typeof showMode==='function')queueMicrotask(showMode);};
 function owner(x,y){const {k,g}=lookup(x,y);return {s:S.s[k],t:comp(g,S.h[k])};}
@@ -115,5 +115,5 @@ function tidy(){
 // Every group with mirrors (p31m, pm, cm, pmg...) puts cells beside their own mirror image.
 function mirrorOf(ax,ay,bx,by){const a=lookup(ax,ay),b=lookup(bx,by);
   return a.k===b.k&&Math.sign(a.g[0]*a.g[3]-a.g[1]*a.g[2])!==Math.sign(b.g[0]*b.g[3]-b.g[1]*b.g[2]);}
-const changed=a=>(a.curve||null)!==(S.curve||null)||a.s.some((v,k)=>v!==S.s[k]||!same(a.h[k],S.h[k]))||a.paint.some((v,i)=>v!==S.paint[i])||(a.art||NOART)!==(S.art||NOART);
+const changed=a=>(a.curve||null)!==(S.curve||null)||a.s.some((v,k)=>v!==S.s[k]||!same(a.h[k],S.h[k]))||a.paint.some((v,i)=>v!==S.paint[i])||(a.art||NOART)!==(S.art||NOART)||layersOf(a)!==layersOf(S)||oldOf(a)!==oldOf(S);
 

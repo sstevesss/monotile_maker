@@ -13,7 +13,7 @@ document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
   const N=GRID.sizes[+b.dataset.detail];if(N!==S.N){$('detail').value=N;$('detail').onchange();}});
 function syncControls(){
   if(!S)return;
-  gallerySync();
+  gallerySync();syncLayers();
   document.body.toggleAttribute('data-locked',isLocked());
   if(isLocked()&&$('lockNote').textContent!==lockText())$('lockNote').textContent=lockText();
   if(document.querySelector('#kalGroup [data-sym="'+S.sym+'"]'))$('kalGroup').open=true;

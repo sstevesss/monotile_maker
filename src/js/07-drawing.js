@@ -44,33 +44,38 @@ let strokePlane=null;
 // the strokes of every copy overlapping it (cut and added as below), at the screen's own fineness. The screen is then
 // filled with it as a pattern, instead of drawing every copy. It is made again only when the tile, the scale, or the
 // paint changes (panning and turning keep it). Not used when the block would be too big (zoomed far in): copy by copy then.
-let rep=null;
+// Each shown layer (08a) has its own repeat picture (reps, by layer id), laid on with the layer's opacity and blend mode.
+const reps=new Map();
 const repSize=(M,dpr)=>[Math.max(1,Math.ceil(dpr*Math.hypot(M.a,M.b)*G.W)),Math.max(1,Math.ceil(dpr*Math.hypot(M.c,M.d)*G.H))];
 const repFits=(M,dpr)=>{const [pw,ph]=repSize(M,dpr);return pw<=4096&&ph<=4096&&pw*ph<=8e6;};
-function repeatArt(c,M,dpr,sh,paths){
+function repeatArt(c,M,dpr,sh,paths,Ly){
   const L=[dpr*M.a,dpr*M.b,dpr*M.c,dpr*M.d],GW=G.W,GH=G.H,[pw,ph]=repSize(M,dpr);
   const sx=pw/GW,sy=ph/GH,B=Bm(),k=Math.sqrt(sx*sy/Math.abs(B[0]*B[3]-B[1]*B[2]));
-  for(let s=0;s<sh.length;s++)if(artHas(s))artPicture(s,k,'screen');  // brings the ready pictures up to date first
-  if(!rep||rep.sh!==sh||rep.pw!==pw||rep.ph!==ph||rep.ver!==artVer||rep.art!==S.art||rep.cell!==GW+','+GH){
-    if(!rep)rep={cv:document.createElement('canvas')};
+  const id=Ly.id;let ver='';
+  for(let s=0;s<sh.length;s++)if(artHas(s,id)){const e=artPicture(s,k,'screen',id);ver+=e.pk+':'+(e.v||0)+(e.job?'j':'')+',';}  // brings the ready pictures up to date first
+  let rep=reps.get(id);
+  if(!rep||rep.sh!==sh||rep.pw!==pw||rep.ph!==ph||rep.ver!==ver||rep.art!==layerArt(S.art,id)||rep.cell!==GW+','+GH){
+    if(!rep)reps.set(id,rep={cv:document.createElement('canvas')});
     const cv=rep.cv;if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}
     const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.clearRect(0,0,pw,ph);x.globalCompositeOperation='lighter';
     sh.forEach((loops,s)=>{
-      if(!artHas(s))return;
+      if(!artHas(s,id))return;
       let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;for(const l of loops)for(const q of l.pts){if(q[0]<bx0)bx0=q[0];if(q[0]>bx1)bx1=q[0];if(q[1]<by0)by0=q[1];if(q[1]>by1)by1=q[1];}
       for(const op of G.ops){
         const a=ap(op,bx0,by0),b=ap(op,bx1,by1),ax=Math.min(a[0],b[0])-1,bx=Math.max(a[0],b[0])+1,ay=Math.min(a[1],b[1])-1,by=Math.max(a[1],b[1])+1;
         for(let m=Math.ceil(-bx/GW);m<=Math.floor((GW-ax)/GW);m++)for(let n=Math.ceil(-by/GH);n<=Math.floor((GH-ay)/GH);n++){
           const g=comp([1,0,0,1,m*GW,n*GH],op);
-          x.save();x.setTransform(sx,0,0,sy,0,0);x.transform(...g);x.clip(paths[s]);artDeco(x,s,'screen');x.restore();
+          x.save();x.setTransform(sx,0,0,sy,0,0);x.transform(...g);x.clip(paths[s]);artDeco(x,s,'screen',id);x.restore();
         }
       }
     });
-    Object.assign(rep,{sh,pw,ph,ver:artVer,art:S.art,cell:GW+','+GH});
+    Object.assign(rep,{sh,pw,ph,ver,art:layerArt(S.art,id),cell:GW+','+GH});
   }
+  if(reps.size>LAYERS_MAX+1)for(const key of reps.keys())if(!layerById(key))reps.delete(key);
   const pat=c.createPattern(rep.cv,'repeat');
   pat.setTransform(new DOMMatrix([L[0]/sx,L[1]/sx,L[2]/sy,L[3]/sy,dpr*M.e,dpr*M.f]));
-  c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.fillStyle=pat;c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();
+  c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Ly.op;c.globalCompositeOperation=compOf(Ly.blend);
+  c.fillStyle=pat;c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();
 }
 function render(c,M,W,H,dpr,opts={}){
   const set=g=>{c.setTransform(dpr,0,0,dpr,0,0);c.transform(M.a,M.b,M.c,M.d,M.e,M.f);if(g)c.transform(...g);};
@@ -78,10 +83,9 @@ function render(c,M,W,H,dpr,opts={}){
   const sh=shapes(),paths=sh.map(loops=>pathOf(loops.map(l=>l.pts))),morph=opts.morph;
   // "One tile" view: only the central copy of each tile
   const items=opts.single?sh.map((_,s)=>({s,g:I})):instances(M,W,H),slot=c===ctx?'screen':'x',cw=c.canvas.width,ch=c.canvas.height;
-  let plane=null;
   // on screen: strokes from the repeat picture, after the fills (below), unless zoomed far in
   const viaRep=slot==='screen'&&!morph&&!opts.single&&!opts.blank&&(S.art||NOART).length>0&&repFits(M,dpr);
-  const drawn=[];
+  const drawn=[],artCopies=[];
   for(const {s,g} of items){
     let path=paths[s];
     if(morph)path=pathOf(sh[s].map(l=>l.pts.map((p,i)=>{
@@ -93,9 +97,16 @@ function render(c,M,W,H,dpr,opts={}){
     c.lineWidth=0.8/M.s;c.strokeStyle=c.fillStyle;c.stroke(path);
     if(opts.blank)continue;
     let t=1;if(morph){const q=ap(g,S.N/2,S.N/2);t=Math.min(1,Math.max(0,(P(M,...q)[0]/W-0.2)/0.6));}
-    if(S.paint[s]){c.save();set(base);c.clip(path);set(g);c.globalAlpha=t;paintDeco(c,s);c.restore();}
-    if(!artHas(s))continue;
-    if(viaRep)continue;
+    if(S.paint[s]){c.save();set(base);c.clip(path);set(g);c.globalAlpha=t;oldDeco(c,s);c.restore();}
+    if(!artHas(s)||viaRep)continue;
+    artCopies.push([s,g,base,path,t]);
+  }
+  // then each shown layer (08a), bottom to top: on screen from its repeat picture, else copy by copy
+  if(viaRep)for(const Ly of shownLayers())repeatArt(c,M,dpr,sh,paths,Ly);
+  else for(const Ly of shownLayers()){
+    let plane=null;
+    for(const [s,g,base,path,t] of artCopies){
+    if(!artHas(s,Ly.id))continue;
     // this copy's strokes, cut to its outline, added onto the stroke layer: where two copies meet, their soft cut edges
     // add up to exactly full strength ('lighter'), so a line crossing the edge shows no seam
     if(!plane){
@@ -105,10 +116,11 @@ function render(c,M,W,H,dpr,opts={}){
       plane.globalCompositeOperation='lighter';
     }
     plane.save();plane.setTransform(dpr,0,0,dpr,0,0);plane.transform(M.a,M.b,M.c,M.d,M.e,M.f);if(base)plane.transform(...base);plane.clip(path);
-    plane.setTransform(dpr,0,0,dpr,0,0);plane.transform(M.a,M.b,M.c,M.d,M.e,M.f);plane.transform(...g);plane.globalAlpha=t;if(opts.fresh)artFresh(plane,s);else artDeco(plane,s,slot);plane.restore();
+    plane.setTransform(dpr,0,0,dpr,0,0);plane.transform(M.a,M.b,M.c,M.d,M.e,M.f);plane.transform(...g);plane.globalAlpha=t;if(opts.fresh)artFresh(plane,s,Ly.id);else artDeco(plane,s,slot,Ly.id);plane.restore();
+    }
+    if(plane){plane.globalCompositeOperation='source-over';c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=Ly.op;c.globalCompositeOperation=compOf(Ly.blend);
+      c.drawImage(strokePlane,0,0);c.restore();}
   }
-  if(viaRep)repeatArt(c,M,dpr,sh,paths);
-  if(plane){plane.globalCompositeOperation='source-over';c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(strokePlane,0,0);c.restore();}
   if(opts.lines){c.lineWidth=(opts.blank?4:1.2)/M.s;c.strokeStyle=opts.blank?'#000':'rgba(20,20,30,.6)';for(const [base,path] of drawn){set(base);c.stroke(path);}}
   if(opts.centre&&!morph){set();c.lineWidth=3/M.s;c.strokeStyle='#15161c';for(const p of paths)c.stroke(p);}
 }

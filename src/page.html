@@ -53,7 +53,14 @@ h3{margin:6px 0 -4px;font-size:11px;text-transform:uppercase;letter-spacing:.06e
 .sl{display:grid;grid-template-columns:1fr 70px;gap:2px 8px;align-items:center;font-size:13px}
 .sl span{grid-column:1/3}.sl input{width:100%;box-sizing:border-box;min-width:0}
 p{margin:0;font-size:12.5px;line-height:1.4;color:var(--soft)}
-details{border-top:1px solid var(--line);padding-top:9px}details>div{display:flex;flex-direction:column;gap:11px;margin-top:11px}
+details{border-top:1px solid var(--line);padding-top:9px}
+#layerList{display:flex;flex-direction:column;gap:3px;touch-action:none}
+.lay{display:flex;align-items:center;gap:6px;padding:3px 6px 3px 3px;border:1px solid var(--line);border-radius:8px;font-size:13px;cursor:grab;user-select:none;background:var(--panel)}
+.lay[aria-selected=true]{border-color:var(--on);box-shadow:inset 0 0 0 1px var(--on)}
+.lay .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lay .nm input{width:100%;box-sizing:border-box;font:inherit;padding:2px 4px}
+.lay .op{color:var(--soft);font-size:11.5px;white-space:nowrap}.lay.off .nm{opacity:.5}
+.lay .b{width:28px;height:28px;flex:none}.lay.lifted{opacity:.85;box-shadow:var(--shadow);position:relative;z-index:1}
+.lay.gapAbove{margin-top:14px}.lay.gapBelow{margin-bottom:14px}details>div{display:flex;flex-direction:column;gap:11px;margin-top:11px}
 summary{cursor:pointer;color:var(--soft)}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .cards button{padding:3px 2px 4px;font-size:10px;line-height:1.15;background:var(--chip);border-radius:9px;display:flex;flex-direction:column;align-items:center;gap:1px}
@@ -215,6 +222,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></symbol>
     <symbol id="i-new" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/></symbol>
@@ -420,6 +428,13 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     </div></details>
     <h3>Recent colours</h3>
     <div id="recent" class="pal"></div>
+    <details class="more" id="layersBox"><summary>Layers: <span id="layerNow">Layer 1</span></summary><div>
+      <div id="layerList" role="listbox" aria-label="Layers, top first"></div>
+      <div id="lyOpRow" data-slider="lyop|Layer opacity|0|100|5|100"></div>
+      <label id="lyBlendRow" class="row">Blend <select id="lyBlend"></select></label>
+      <div class="row"><button id="lyAdd">+ New layer</button><button id="lyMerge">Merge down</button><button id="lyDel">Delete</button></div>
+      <p class="hint">Paint goes on the highlighted layer. Drag a layer to move it up or down, the eye hides it, double-click a name to rename it.</p>
+    </div></details>
     <p>Every copy gets the same paint, turned or mirrored to match.</p>
     <label class="row"><input id="ghosts" type="checkbox" checked> Ghost cursors on the other copies</label>
     <button id="clear">Clear drawing</button>

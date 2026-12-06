@@ -2295,7 +2295,7 @@ with page_with_hooks(HOOK) as (page, errors):
       const c=document.createElement('canvas');c.width=t.width;c.height=t.height;const x=c.getContext('2d');x.drawImage(img,0,0,t.width,t.height);
       const a=t.getContext('2d').getImageData(0,0,t.width,t.height).data,b=x.getImageData(0,0,t.width,t.height).data;let d=0,n=0;
       for(let i=0;i<a.length;i+=4){if(a[i+3]<250&&b[i+3]<250)continue;n++;if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])+Math.abs(a[i+3]-b[i+3])>80)d++;}
-      const old=artFresh;artFresh=function(c,s){const k=freshCache;freshCache=null;try{return old.call(this,c,s);}finally{freshCache=k;}};
+      const old=artFresh;artFresh=function(...a){const k=freshCache;freshCache=null;try{return old.apply(this,a);}finally{freshCache=k;}};
       const p=printCanvas(900,700,false,true);artFresh=old;const f=printCanvas(900,700,false,true),pa=p.getContext('2d').getImageData(0,0,900,700).data,fa=f.getContext('2d').getImageData(0,0,900,700).data;let e=0;
       for(let i=0;i<pa.length;i+=4)if(Math.abs(pa[i]-fa[i])+Math.abs(pa[i+1]-fa[i+1])+Math.abs(pa[i+2]-fa[i+2])>60)e++;
       return {svg:+(d/n).toFixed(4),images:(svg.match(/<image/g)||[]).length,masks:(svg.match(/<mask/g)||[]).length,fresh:+(e/(pa.length/4)).toFixed(4)};}"""
@@ -2523,6 +2523,156 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("setSlider('pen',2);setSlider('op',100);setSlider('steady',0);setSlider('density',100)")
     page.click("#brushBtn")
     page.click('[data-brush="smooth"]')
+
+    # ----- paint update P5: layers
+    RGB = """(pts)=>{guides=false;hover=null;draw();const k=window.devicePixelRatio||1;
+      return pts.map(([x,y])=>{const d=ctx.getImageData(Math.round(x*k),Math.round(y*k),1,1).data;return [d[0],d[1],d[2]];});}"""
+    near = lambda a, b, tol=10: all(abs(x - y) <= tol for x, y in zip(a, b))
+    # Layer 1: a black line across; Layer 2 (added with the button): a red line down, crossing it at (290, 300)
+    p4_setup("p1", 32)
+    page.evaluate("$('layersBox').open=true")
+    cross, red_only, tile_spot = [290, 300], [290, 380], [380, 380]
+    under = page.evaluate(RGB, [red_only, tile_spot])
+    paint_tool(page, "pencil")
+    pmoves([(470, 300), (110, 300)])
+    page.click("#lyAdd")
+    page.evaluate("setInk('#e63946')")
+    pmoves([(290, 440), (290, 160)])
+    tags = page.evaluate("[...new Set(S.art.map(r=>(r.g.ly||1)+':'+r.g.c))].sort()")
+    top_pick = page.evaluate("()=>{const g=toGrid(290,300);return pickAt(g);}")
+    page.click("#brushBtn")
+    rows = page.evaluate("[...$('layerList').children].map(r=>r.querySelector('.nm').textContent)")
+    # drag Layer 2 (the top row) below Layer 1 with the real mouse
+    r2 = page.locator('#layerList [data-ly="2"]').bounding_box()
+    r1 = page.locator('#layerList [data-ly="1"]').bounding_box()
+    page.mouse.move(r2["x"] + r2["width"] / 2, r2["y"] + r2["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(r2["x"] + r2["width"] / 2, r1["y"] + r1["height"] + 10, steps=8)
+    page.mouse.up()
+    moved = page.evaluate("layersOf(S).map(L=>L.id)")
+    low_pick = page.evaluate("()=>{const g=toGrid(290,300);return pickAt(g);}")
+    page.keyboard.press("Control+z")
+    undone = page.evaluate("layersOf(S).map(L=>L.id)")
+    check("layers: New layer paints on its own layer above; dragging it below another changes which is on top (Pick follows), Undo puts it back",
+          tags == ["1:#000000", "2:#e63946"] and top_pick == "#e63946" and rows == ["Layer 2", "Layer 1"] and moved == [2, 1]
+          and low_pick == "#000000" and undone == [1, 2], [tags, top_pick, rows, moved, low_pick, undone])
+
+    # hiding, opacity (a see-through layer's strokes do not darken each other) and blend modes, read from the screen
+    page.click('#layerList [data-ly="2"] .lyEye')
+    hidden = page.evaluate(RGB, [red_only])[0]
+    hidden_pick = page.evaluate("()=>pickAt(toGrid(290,380))")
+    page.click('#layerList [data-ly="2"] .lyEye')
+    curLayer = page.evaluate("curLayer=2")
+    page.evaluate("setInk('#e63946')")
+    pmoves([(250, 440), (330, 160)])  # a second red line on Layer 2, crossing the first near (300, 340)
+    pair = [[300, 340]]
+    solid_pair = page.evaluate(RGB, pair)[0]
+    page.evaluate("()=>{layerChange(2,{op:0.5});refresh();}")
+    half = page.evaluate(RGB, [red_only] + pair)
+    page.evaluate("()=>{layerChange(2,{op:1,blend:'multiply'});refresh();}")
+    mult = page.evaluate(RGB, [red_only])[0]
+    red = [0xe6, 0x39, 0x46]
+    want_half = [round((u + r) / 2) for u, r in zip(under[0], red)]
+    want_mult = [round(u * r / 255) for u, r in zip(under[0], red)]
+    check("layers: the eye hides a layer (Pick looks through it); a layer at 50% lets half through and its strokes do not darken "
+          "each other; Multiply darkens what is under it",
+          near(hidden, under[0]) and hidden_pick != "#e63946" and near(solid_pair, red) and near(half[0], want_half)
+          and near(half[1], half[0]) and near(mult, want_mult), [hidden, under[0], hidden_pick, half, want_half, mult, want_mult])
+    # painting on a hidden layer does nothing and says why
+    page.click('#layerList [data-ly="2"] .lyEye')
+    n_before = page.evaluate("S.art.length")
+    pmoves([(150, 200), (200, 250)])
+    refused = page.evaluate("S.art.length") == n_before and "hidden" in page.inner_text("#status")
+    page.click('#layerList [data-ly="2"] .lyEye')
+    check("layers: painting on a hidden layer does nothing and says why", refused)
+
+    # saved pictures and the SVG tile show the layers (opacity and blend) the same way
+    page.evaluate("()=>{layerChange(2,{op:0.7,blend:'multiply'});refresh();}")
+    ang = page.evaluate("val('angle')")
+    svg_layers = []
+    for a in (90, 60):  # a square and a rhombus tile (a rhombus once drew the second layer slanted in the tile picture)
+        page.evaluate(f"setSlider('angle',{a});refresh()")
+        svg_layers.append(page.evaluate(SVG_VS_PNG))
+    page.evaluate(f"setSlider('angle',{ang});refresh()")
+    tile_vs_screen = page.evaluate("()=>{const a=tileCanvas();return a.width>0;}")
+    check("layers: the SVG tile, the tile picture and saved patterns draw layers with their opacity and blend mode alike",
+          all(r["svg"] < 0.03 and r["fresh"] < 0.001 for r in svg_layers) and tile_vs_screen and "mix-blend-mode:multiply" in page.evaluate("svgText()"),
+          svg_layers)
+
+    # rename with a double-click, merge down, delete (asks), and a file keeps it all
+    nm = page.locator('#layerList [data-ly="2"] .nm')
+    nm.dblclick()
+    page.keyboard.press("Control+a")
+    page.keyboard.type("Red lines")
+    page.keyboard.press("Enter")
+    renamed = page.evaluate("layerById(2).name")
+    look = page.evaluate(PIXELS)
+    text = page.evaluate("JSON.stringify(project())")
+    page.evaluate("()=>{S.art=NOART;layersSet(LAYER1);refresh();}")
+    page.evaluate("t=>openFile(t)", text)
+    page.wait_for_timeout(300)
+    back = page.evaluate("[layersOf(S).map(L=>[L.id,L.name,L.op,L.blend,L.hide]),S.art.filter(r=>r.g.ly===2).length>0]")
+    same_look = page.evaluate(PIXELS) == look
+    link_back = page.evaluate("""async()=>{const r=await shareLink(),t=r.url.split('#d=')[1];let o=JSON.parse(await linkUnsqueeze(t));
+      o.design=expandDesign(o.design);const was=JSON.stringify(artSave(S.art));S.art=NOART;layersSet(LAYER1);refresh();
+      const ok=openFile(JSON.stringify(o));return [ok,r.dropped,JSON.stringify(artSave(S.art))===was,layersOf(S).map(L=>L.name+L.blend).join()];}""")
+    bad = page.evaluate("""t=>{const w=JSON.parse(t),out=[];
+      for(const f of [d=>{d.art.ly[0].blend='sparkle';},d=>{d.art.ly=d.art.ly.filter(L=>L.id!==2);},d=>{d.art.ly[1].id=1;}]){
+        const c=JSON.parse(JSON.stringify(w));f(c.design);const before=JSON.stringify(artSave(S.art));out.push(openFile(JSON.stringify(c))===false&&JSON.stringify(artSave(S.art))===before);}
+      return out;}""", text)
+    page.evaluate("curLayer=2;syncLayers()")
+    page.click("#lyMerge")
+    merged = page.evaluate("[layersOf(S).length,S.art.every(r=>!r.g.ly)]")
+    page.keyboard.press("Control+z")
+    page.evaluate("curLayer=2;syncLayers()")
+    page.click("#lyDel")
+    asked = page.is_visible("#ask")
+    page.click("#askYes")
+    deleted = page.evaluate("[layersOf(S).length,S.art.every(r=>!r.g.ly)]")
+    page.keyboard.press("Control+z")
+    restored = page.evaluate("layersOf(S).length")
+    check("layers: double-click renames; a file (and a link) keeps names, opacity, blend and which layer each stroke is on (and looks the same); "
+          "odd layer data is refused; Merge down and Delete (asks first) can be undone",
+          renamed == "Red lines" and back == [[[1, "Layer 1", 1, "normal", False], [2, "Red lines", 0.7, "multiply", False]], True] and same_look
+          and link_back == [True, False, True, "Layer 1normal,Red linesmultiply"] and bad == [True, True, True] and merged == [1, True] and asked and deleted == [1, True] and restored == 2,
+          [renamed, back, same_look, link_back, bad, merged, asked, deleted, restored])
+
+    # an old pixel painting is the "Old painting" row at the bottom: it can be hidden, and rubbed out only when picked;
+    # with more than one layer the eraser on a layer leaves it alone (with one layer it rubs it out, as it always did)
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    page.set_input_files("#file", str(TESTS / "saves" / "v3-square-p4-painted.json"))
+    page.wait_for_timeout(400)
+    page.click('[data-tool="paint"]')
+    page.evaluate("$('layersBox').open=true;setView(false);syncLayers()")
+    old_rows = page.evaluate("[...$('layerList').children].map(r=>r.dataset.ly)")
+    look_old = page.evaluate(PIXELS)
+    page.click('#layerList [data-ly="0"] .lyEye')
+    hid_old = page.evaluate(PIXELS) != look_old and page.evaluate("oldOf(S).hide")
+    page.click('#layerList [data-ly="0"] .lyEye')
+    paint_hash = "()=>S.paint.map(a=>a?a.reduce((h,v)=>(Math.imul(h,31)+v)|0,0):0).join(',')"
+    page.click("#lyAdd")
+    p0 = page.evaluate(paint_hash)
+    paint_tool(page, "erase")
+    page.evaluate("setSlider('pen',6)")
+    pmoves([(150, 150), (450, 450), (150, 450)], 20)
+    p_layer = page.evaluate(paint_hash)
+    page.click('#layerList [data-ly="0"]')
+    art_n = page.evaluate("S.art.length")
+    pmoves([(150, 150), (450, 450), (150, 450)], 20)
+    p_old = page.evaluate(paint_hash)
+    art_after = page.evaluate("S.art.length")
+    paint_tool(page, "pencil")
+    page.evaluate("window.__said=[];new MutationObserver(()=>__said.push($('status').textContent)).observe($('status'),{childList:true,subtree:true,characterData:true})")
+    pmoves([(250, 400), (350, 450)])  # (below the paint bar, which reaches lower with the pencil's settings)
+    no_paint = [page.evaluate("S.art.length") == art_after, page.evaluate("__said.join('|')"), page.evaluate("paintLayer()")]
+    no_paint = no_paint[0] and "Old painting" in no_paint[1] or no_paint
+    check("layers: the Old painting is the bottom row; its eye hides it; the eraser rubs it out only when it is picked (with two "
+          "layers), and nothing else paints on it",
+          old_rows == ["1", "0"] and hid_old and p_layer == p0 and p_old != p0 and art_after == art_n and no_paint is True,
+          [old_rows, hid_old, p_layer == p0, p_old != p0, art_after == art_n, no_paint])
+    page.evaluate("setSlider('pen',2);$('layersBox').open=false")
 
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))

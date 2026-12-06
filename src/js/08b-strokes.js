@@ -165,7 +165,11 @@ function drawRun(c,art,from,to,s,B){
 }
 // which tile kinds have strokes (worked out once per list)
 let hasFor=null,hasSet=new Set();
-function artHas(s){const art=S.art||NOART;if(hasFor!==art){hasFor=art;hasSet=new Set(art.map(r=>r.s));}return hasSet.has(s);}
+// (and, with a layer id, which have strokes on that layer)
+function artHas(s,id){const art=S.art||NOART;if(hasFor!==art){hasFor=art;hasSet=new Set();for(const r of art){hasSet.add(r.s);hasSet.add(r.s+'|'+lyOf(r.g));}}
+  return hasSet.has(id===undefined?s:s+'|'+id);}
+// a layer's ready pictures sit at s+2*(id-1) in artPics (layer 1 at s)
+const picAt=(s,id)=>s+2*((id||1)-1);
 // the box round tile s, in its own B-space
 function tileBoxB(s,B){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -178,6 +182,8 @@ function tileBoxB(s,B){
 // of its picture, the picture is made again. On screen, zooming keeps the old picture (scaled) until zooming pauses.
 const artPics={screen:[],x:[]},ART_MAX=4096,ART_AREA=12e6;
 let artVer=0;  // goes up whenever any ready picture (or the stroke being drawn) changes; the repeat picture (07) follows it
+// each picture also counts its own changes (e.v), so a layer's repeat picture is made again only when that layer changed
+const touch=e=>{e.v=(e.v||0)+1;artVer++;};
 function newPic(tb,k,key){
   const w=tb[2]-tb[0],h=tb[3]-tb[1],pad=0.12*Math.max(w,h)+2/k;
   let sc=k;const W0=(w+2*pad)*k,H0=(h+2*pad)*k,m=Math.max(W0,H0,1);
@@ -189,12 +195,12 @@ function newPic(tb,k,key){
 }
 // the picture's key (lattice shape and kaleidoscope) and the tile's box, worked out once per shape and lattice
 let picFor=null,picKey='',picBoxes=[];
-function artPicture(s,k,slot){
+function artPicture(s,k,slot,id=1){
   const B=Bm(),sh=shapes(),bk=B.join(',');
   if(!picFor||picFor[0]!==sh||picFor[1]!==bk||picFor[2]!==S.sym){picFor=[sh,bk,S.sym];picKey=bk+'|'+innerMaps().map(m=>m.join(',')).join(';');picBoxes=[];}
   const key=picKey,tb=picBoxes[s]||(picBoxes[s]=tileBoxB(s,B));
-  let e=artPics[slot][s];
-  const art=S.art||NOART,live=art.length>0&&art[art.length-1].g.live;
+  const pk=picAt(s,id);let e=artPics[slot][pk];
+  const art=layerArt(S.art,id),live=art.length>0&&art[art.length-1].g.live;
   if(e&&e.job){
     // a picture being drawn again in pieces (below): carry on, unless the angle changed (start again) or a stroke is being
     // drawn (finish it now: that draws on top of the finished picture). A push meanwhile bends the stand-in.
@@ -209,7 +215,7 @@ function artPicture(s,k,slot){
   if(fits&&!reuse&&slot==='screen'&&k<e.k&&k>=e.k/2.5){reuse=true;if(e.wait){clearTimeout(e.wait);e.wait=0;}}
   if(fits&&!reuse&&slot==='screen'&&k<e.k*2&&k>e.k/2){reuse=true;if(!e.wait)e.wait=setTimeout(()=>{e.wait=0;e.k=0;redraw();},180);}
   if(!reuse){
-    const old=e;if(e&&e.wait)clearTimeout(e.wait);e=artPics[slot][s]=newPic(tb,slot==='screen'?k*1.25:k,key);artVer++;
+    const old=e;if(e&&e.wait)clearTimeout(e.wait);e=artPics[slot][pk]=newPic(tb,slot==='screen'?k*1.25:k,key);e.pk=pk;touch(e);
     // a lot to draw on screen (zoomed in, or the tile outgrew its picture): the old picture stands in meanwhile
     if(slot==='screen'&&old&&old.key===key&&!live&&workOf(art,0,s)>ART_HEAVY){startJob(e,art,s,0,standIn(old,s));return e;}
   }
@@ -224,10 +230,10 @@ function artPicture(s,k,slot){
   let i=e.n;while(i<art.length&&!art[i].g.live)i++;
   if(i>e.n)snapshot(e);
   drawRun(e.ctx,art,e.n,i,s,B);
-  const grew=e.n!==i,was=e.live;e.n=i;e.list=art;e.live=false;if(grew)artVer++;
+  const grew=e.n!==i,was=e.live;e.n=i;e.list=art;e.live=false;if(grew)touch(e);
   for(let j=i;j<art.length;j++)if(art[j].s===s){e.live=true;break;}
-  if(e.live){if(liveUpdate(e,art,i,s,B,grew))artVer++;}
-  else{e.liveG=null;if(was)artVer++;}
+  if(e.live){if(liveUpdate(e,art,i,s,B,grew))touch(e);}
+  else{e.liveG=null;if(was)touch(e);}
   return e;
 }
 // Snapshots of a ready picture, so Undo, Redo and a change to some strokes redraw only the strokes after the nearest one
@@ -284,7 +290,7 @@ function patchUp(e,art,s,B){
     for(let y=0;y<TN;y++)for(let x=0;x<TN;x++)if(dirty[y*TN+x])c.rect(Math.floor(x*tw),Math.floor(y*th),Math.ceil(tw)+1,Math.ceil(th)+1);
     c.clip();c.clearRect(0,0,W,H);c.setTransform(m);drawRun(c,redo,0,redo.length,s,B);c.restore();
   }
-  e.n=art.length;e.list=art;artVer++;return true;
+  e.n=art.length;e.list=art;touch(e);return true;
 }
 // Drawing a picture again in pieces. When a change means drawing many strokes again (letting go of a big push, a smoothing
 // step, Undo of those, zooming in on a busy painting), the screen keeps showing a stand-in (the bent picture from the push,
@@ -300,22 +306,22 @@ function workOf(art,from,s){
 }
 // what to show meanwhile: the push's bent picture when it was made from this very picture, else the picture itself
 function standIn(e,s){
-  const b=bentPics[s];
-  if(b&&b.e===e&&b.n===e.n&&b.list===e.list){bentPics[s]=null;return {cv:b.cv,x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1};}
+  const b=bentPics[e.pk];
+  if(b&&b.e===e&&b.n===e.n&&b.list===e.list){bentPics[e.pk]=null;return {cv:b.cv,x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1};}
   return {cv:e.live?e.shown:e.canvas,x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1};
 }
 function startJob(e,art,s,from,stand){
   const cv=document.createElement('canvas');cv.width=e.canvas.width;cv.height=e.canvas.height;
   const ctx2=cv.getContext('2d');if(from)ctx2.drawImage(from.cv,0,0);ctx2.setTransform(e.ctx.getTransform());
   if(stand.cv===e.canvas){const keep=document.createElement('canvas');keep.width=cv.width;keep.height=cv.height;keep.getContext('2d').drawImage(e.canvas,0,0);stand.cv=keep;}
-  e.job={cv,ctx:ctx2,s,n:from?from.n:0,list:art};e.stand=stand;artJobs.add(e);artVer++;
+  e.job={cv,ctx:ctx2,s,n:from?from.n:0,list:art};e.stand=stand;artJobs.add(e);touch(e);
   if(!jobTick)jobTick=requestAnimationFrame(runJobs);
 }
 // the list changed while drawing: keep what is drawn if it is still the start of the new list, else start from a snapshot
 function steerJob(e,art,s){
   const j=e.job;if(j.list===art)return;
   // a push made while this was being drawn bent the stand-in: that bent picture stands in now
-  const b=bentPics[s];if(b&&b.e===e.standE){bentPics[s]=null;e.stand={cv:b.cv,x0:e.stand.x0,y0:e.stand.y0,x1:e.stand.x1,y1:e.stand.y1};e.standE=null;}
+  const b=bentPics[e.pk];if(b&&b.e===e.standE){bentPics[e.pk]=null;e.stand={cv:b.cv,x0:e.stand.x0,y0:e.stand.y0,x1:e.stand.x1,y1:e.stand.y1};e.standE=null;}
   let same=0;const top=Math.min(j.n,art.length);while(same<top&&art[same]===j.list[same])same++;
   if(same<j.n){const from=bestSnap(e,art,same),c=j.ctx;c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,j.cv.width,j.cv.height);
     if(from)c.drawImage(from.cv,0,0);c.restore();j.n=from?from.n:0;}
@@ -329,13 +335,13 @@ function workJob(e,until){
     if(performance.now()>until)break;
   }
   j.n=i;if(i<art.length&&!art[i].g.live)return false;
-  e.canvas=j.cv;e.ctx=j.ctx;e.n=i;e.list=art;e.tiles=null;e.live=false;e.liveG=null;dropJob(e);artVer++;return true;
+  e.canvas=j.cv;e.ctx=j.ctx;e.n=i;e.list=art;e.tiles=null;e.live=false;e.liveG=null;dropJob(e);touch(e);return true;
 }
 function dropJob(e){e.job=null;e.stand=null;e.standE=null;artJobs.delete(e);}
 // the stand-in dressed as a picture, for bending it during a push
 function standPic(e){
   const st=e.stand;
-  if(!e.standE||e.standE.canvas!==st.cv)e.standE={canvas:st.cv,x0:st.x0,y0:st.y0,x1:st.x1,y1:st.y1,sc:st.cv.width/(st.x1-st.x0),n:-1,list:null,live:false};
+  if(!e.standE||e.standE.canvas!==st.cv)e.standE={canvas:st.cv,x0:st.x0,y0:st.y0,x1:st.x1,y1:st.y1,sc:st.cv.width/(st.x1-st.x0),n:-1,list:null,live:false,pk:e.pk};
   return e.standE;
 }
 function runJobs(){
@@ -360,7 +366,7 @@ function bestSnap(e,art,upTo){
 }
 function backTo(e,art,upTo){
   const best=bestSnap(e,art,upTo),c=e.ctx;c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,e.canvas.width,e.canvas.height);
-  if(best)c.drawImage(best.cv,0,0);c.restore();e.n=best?best.n:0;artVer++;
+  if(best)c.drawImage(best.cv,0,0);c.restore();e.n=best?best.n:0;touch(e);
 }
 // The stroke being drawn (the live records, all sharing one recipe) goes on its own solid layer, e.liveCv, a piece at a
 // time: only points added since the last frame are drawn (a record that just joined is drawn whole). Lines and shapes
@@ -411,10 +417,10 @@ function liveUpdate(e,art,i,s,B,grew){
   return true;
 }
 // Draw tile kind s's strokes; the canvas is set to the tile's own grid coordinates (and clipped to the tile).
-function artDeco(c,s,slot){
-  if(!artHas(s))return;
+function artDeco(c,s,slot,id=1){
+  if(!artHas(s,id))return;
   const m=c.getTransform(),B=Bm(),k=Math.sqrt(Math.abs((m.a*m.d-m.b*m.c)/(B[0]*B[3]-B[1]*B[2])));
-  const e=artPicture(s,k,slot);
+  const e=artPicture(s,k,slot,id);
   c.transform(...invA(B));c.imageSmoothingEnabled=true;
   // during a push drag the picture bends with the push (the strokes move when you let go)
   const bend=slot==='screen'&&drag&&drag.kind==='push'&&drag.field;
@@ -429,20 +435,21 @@ function artDeco(c,s,slot){
 // drawing is made once and reused. The canvas is set up as for artDeco (tile s's grid coordinates, clipped to the copy).
 let freshCv=null,freshCache=null,freshPx=0;
 const FRESH_PX=64e6;  // the most pixels kept for reuse during one save
-function artFresh(c,s){
-  if(!artHas(s))return;
-  const B=Bm();c.transform(...invA(B));
-  const m=c.getTransform(),b=tileBoxB(s,B),W=c.canvas.width,H=c.canvas.height;
+function artFresh(c,s,id=1){
+  if(!artHas(s,id))return;const art=layerArt(S.art,id);
+  // (the canvas's own transform is left as it was: tileCanvas lays every layer on through the same one)
+  const B=Bm();c.save();c.transform(...invA(B));const m=c.getTransform();c.restore();
+  const b=tileBoxB(s,B),W=c.canvas.width,H=c.canvas.height;
   // the copy's box at this angle, placed at its fraction of a pixel (to 1/64)
   const ie=Math.floor(m.e),jf=Math.floor(m.f),fe=Math.round((m.e-ie)*64)/64,ff=Math.round((m.f-jf)*64)/64;
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(const [x,y] of [[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]]){
     const px=m.a*x+m.c*y+fe,py=m.b*x+m.d*y+ff;if(px<x0)x0=px;if(py<y0)y0=py;if(px>x1)x1=px;if(py>y1)y1=py;}
   x0=Math.floor(x0)-2;y0=Math.floor(y0)-2;x1=Math.ceil(x1)+2;y1=Math.ceil(y1)+2;
-  const draw=(t,ox,oy)=>{t.setTransform(m.a,m.b,m.c,m.d,fe-ox,ff-oy);t.imageSmoothingEnabled=true;drawRun(t,S.art||NOART,0,(S.art||NOART).length,s,B);};
+  const draw=(t,ox,oy)=>{t.setTransform(m.a,m.b,m.c,m.d,fe-ox,ff-oy);t.imageSmoothingEnabled=true;drawRun(t,art,0,art.length,s,B);};
   const w=x1-x0,h=y1-y0;
   if(freshCache&&w*h<=4*W*H){
-    const key=s+'|'+m.a.toFixed(6)+','+m.b.toFixed(6)+','+m.c.toFixed(6)+','+m.d.toFixed(6)+'|'+fe+','+ff;let hit=freshCache.get(key);
+    const key=s+'|'+id+'|'+m.a.toFixed(6)+','+m.b.toFixed(6)+','+m.c.toFixed(6)+','+m.d.toFixed(6)+'|'+fe+','+ff;let hit=freshCache.get(key);
     if(!hit&&freshPx+w*h<=FRESH_PX){
       const t=document.createElement('canvas');t.width=w;t.height=h;draw(t.getContext('2d'),x0,y0);freshPx+=w*h;freshCache.set(key,hit=t);}
     if(hit){c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(hit,ie+x0,jf+y0);c.restore();return;}
@@ -482,6 +489,7 @@ function copiesIn(x0,y0,x1,y1,seen,units,pad=2){
 }
 // the look chosen on the paint bar (P4): opacity for every kind but stamps; a soft edge for the Soft brush and the eraser
 function withLook(rec){
+  const ly=paintLayer();if(ly>1)rec.ly=ly;
   const op=Math.round(val('op'))/100;if(op<1&&rec.k!=='stamp')rec.op=op;
   const sf=rec.k!=='line'?0:paintTool==='erase'?val('esoft')/100:paintTool==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
   if(sf>0)rec.sf=sf;return rec;
@@ -515,6 +523,11 @@ function screenFrame(M,ux,uy,vx,vy){
 }
 function paintDown(g){
   if(paintTool==='pick'){setInk(pickAt(g));setPaintTool(beforePick);drag=null;return;}
+  // the layer in use (P5): the Old painting only takes the eraser; a hidden layer takes nothing
+  const ly=paintLayer();
+  if(ly===0&&paintTool!=='erase'){say('The Old painting can only be rubbed out. Pick another layer to paint on (Layers, in the Colours panel).');drag=null;return;}
+  if(ly===0){drag.art=null;drag.oldOnly=true;legacyErase(g,g);return;}
+  if(layerById(ly).hide){say('The layer you paint on is hidden. Show it (the eye, in Layers) or pick another layer.');drag=null;return;}
   const M=drag.M,rb=$('rainbow').checked,B=Bm(),w=brushPx(M)/M.s;
   drag.ink=paintTool==='erase'?'#000000':rb?rainbowHex():ink;
   if(paintTool==='fill'){fillAt(g,drag.ink);return;}
@@ -524,9 +537,12 @@ function paintDown(g){
   // pencil and eraser: a line, one point per move
   const rec=withLook({k:'line',c:drag.ink,w,p:[g[0],g[1]],ws:[w],...(rb&&paintTool!=='erase'?{cs:[drag.ink]}:{}),...(paintTool==='erase'?{e:1}:{})});
   drag.lead=g;strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
-  if(paintTool==='erase'&&drag.start.paint.some(Boolean))legacyErase(g,g);
+  if(rubsOld())legacyErase(g,g);
 }
+// with one layer the eraser also rubs out the Old painting, as it always did; with more, only the layer in use (P5)
+const rubsOld=()=>paintTool==='erase'&&drag.start.paint.some(Boolean)&&layersOf(S).length===1;
 function paintMove(g){
+  if(drag.oldOnly&&paintTool==='erase'){legacyErase(drag.last,g);drag.last=g;return;}
   if(!drag.art||paintTool==='fill'||paintTool==='stamp')return;
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
   const rb=$('rainbow').checked&&paintTool!=='erase';
@@ -536,7 +552,7 @@ function paintMove(g){
   const r=drag.art.g,M=drag.M,w=brushPx(M)/M.s,l=drag.last,m=gridReach(Bm(),reachW(r,w));
   r.p.push(g[0],g[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
   strokeReach(Math.min(l[0],g[0])-m,Math.min(l[1],g[1])-m,Math.max(l[0],g[0])+m,Math.max(l[1],g[1])+m);
-  if(paintTool==='erase'&&drag.start.paint.some(Boolean))legacyErase(l,g);
+  if(rubsOld())legacyErase(l,g);
   drag.last=g;
 }
 function sprayAt(g){
@@ -598,17 +614,21 @@ function hitRec(g,X,B,q){
 // the newest stroke under the point (an eraser stroke there means what was under it is gone), else the Old painting,
 // else the tile's own colour
 function pickAt(g){
-  const o=ownerAt(g[0],g[1]),B=Bm(),t=ap(inv(o.t),g[0],g[1]),q=[B[0]*t[0]+B[2]*t[1],B[1]*t[0]+B[3]*t[1]],art=S.art||NOART;
-  for(let i=art.length-1;i>=0;i--){const r=art[i];if(r.s!==o.s)continue;
-    for(const J of innerMaps()){const hit=hitRec(r.g,comp(B,comp(J,r.T)),B,q);if(hit)return hit==='erased'?colour(o.s,o.t).toLowerCase():hit;}}
-  const {s,t:tt,i}=probe(g),v=i>=0&&S.paint[s]?S.paint[s][i]:0;
+  const o=ownerAt(g[0],g[1]),B=Bm(),t=ap(inv(o.t),g[0],g[1]),q=[B[0]*t[0]+B[2]*t[1],B[1]*t[0]+B[3]*t[1]],Ls=shownLayers();
+  // the shown layers from the top down; an eraser stroke on a layer lets it look at the layers below (P5)
+  for(let li=Ls.length-1;li>=0;li--){
+    const la=layerArt(S.art,Ls[li].id);
+    find:for(let i=la.length-1;i>=0;i--){const r=la[i];if(r.s!==o.s)continue;
+      for(const J of innerMaps()){const hit=hitRec(r.g,comp(B,comp(J,r.T)),B,q);if(hit){if(hit==='erased')break find;return hit;}}}
+  }
+  const {s,t:tt,i}=probe(g),v=i>=0&&S.paint[s]&&!oldOf(S).hide?S.paint[s][i]:0;
   return v?pal[v]:colour(s,tt).toLowerCase();
 }
 
 // ----- fill: worked out on pixels when you click, then kept as an outline -----
 // The tile's art is drawn on a scratch canvas in its own B-space; the area of similar colour around the click (inside the
 // tile, stopping at your lines) is traced into outlines, so the fill stays sharp and later moves with the tile.
-let fillCv=null;
+let fillCv=null,fillLy=null;
 const FILL_TOL=64; // how different a pixel's colour (0-255 per channel, with see-through) may be and still be filled
 function fillAt(g,c){
   const o=ownerAt(g[0],g[1]),s=o.s,B=Bm(),tq=ap(inv(o.t),g[0],g[1]),q=[B[0]*tq[0]+B[2]*tq[1],B[1]*tq[0]+B[3]*tq[1]];
@@ -621,8 +641,15 @@ function fillAt(g,c){
   const inside=new Uint8Array(W*H),dm=x.getImageData(0,0,W,H).data;for(let i=0;i<W*H;i++)inside[i]=dm[4*i+3]>127?1:0;
   // what is painted there: the Old painting, then the strokes
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
-  if(S.paint[s]){toPx();x.transform(B[0],B[1],B[2],B[3],0,0);paintDeco(x,s);x.imageSmoothingEnabled=true;}
-  toPx();drawRun(x,S.art,0,S.art.length,s,B);
+  if(S.paint[s]){toPx();x.transform(B[0],B[1],B[2],B[3],0,0);oldDeco(x,s);x.imageSmoothingEnabled=true;}
+  // each shown layer as it looks (P5): one plain layer is drawn straight on, others on their own sheet first
+  for(const Ly of shownLayers()){
+    const la=layerArt(S.art,Ly.id);if(!la.length)continue;
+    if(plainLayers(S)){toPx();drawRun(x,la,0,la.length,s,B);continue;}
+    if(!fillLy)fillLy=document.createElement('canvas');fillLy.width=W;fillLy.height=H;
+    const y=fillLy.getContext('2d');y.setTransform(k,0,0,k,-x0*k,-y0*k);drawRun(y,la,0,la.length,s,B);
+    x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=Ly.op;x.globalCompositeOperation=compOf(Ly.blend);x.drawImage(fillLy,0,0);x.restore();
+  }
   const d=x.getImageData(0,0,W,H).data,sx=Math.floor((q[0]-x0)*k),sy=Math.floor((q[1]-y0)*k),at=sy*W+sx;
   if(sx<0||sy<0||sx>=W||sy>=H||!inside[at])return;
   const want=[0,1,2,3].map(j=>d[4*at+j]),solid=solidOf(c),tgt=[1,3,5].map(j=>parseInt(solid.slice(j,j+2),16));
@@ -979,7 +1006,7 @@ const MESH=24;
 let bentFor=null;const bentPics=[];
 function bentPicture(e,s,f){
   if(bentFor!==f){bentFor=f;bentPics.length=0;}
-  const src=e.live?e.shown:e.canvas;
+  const src=e.live?e.shown:e.canvas;s=e.pk;
   let b=bentPics[s];
   if(b&&b.e===e&&b.n===e.n&&b.src===src)return b.cv;
   const W=src.width,H=src.height,cv=b&&b.cv||document.createElement('canvas');
@@ -1096,6 +1123,7 @@ function artRead(o,count){
       if(!Array.isArray(q.loops)||!q.loops.length||q.loops.length>10000||!q.loops.every(l=>nums(l,6,true)))bad();
       g.loops=q.loops.map(l=>{total+=l.length/2;return l.slice();});
     }else bad();
+    if(q.ly!==undefined){if(!Number.isInteger(q.ly)||q.ly<1||q.ly>9999)bad();if(q.ly>1)g.ly=q.ly;}
     if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
     if(q.sf!==undefined){if(!num(q.sf)||q.sf<0||q.sf>1||q.k!=='line')bad();if(q.sf>0)g.sf=q.sf;}
     if(total>4e6)bad();

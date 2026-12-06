@@ -71,10 +71,20 @@ function svgRec(g,X,B,part,col){
   }
   return '';
 }
-// tile kind s's strokes as SVG in its B-space, on top of under (the Old painting, if any). box: a B-space box covering the
-// tile (for the eraser's masks); id: a prefix that keeps the masks' names apart
+// tile kind s's strokes as SVG in its B-space, on top of under (the Old painting, if any), a group per shown layer (P5)
+// with its opacity and blend mode. box: a B-space box covering the tile (for the eraser's masks); id: a prefix that keeps
+// the masks' names apart. An eraser rubs out only its own layer, as on screen.
 function svgArt(s,B,under,box,id){
-  const art=S.art||NOART,Js=innerMaps();let out=under||'',n=0;
+  let out=under||'';
+  for(const Ly of shownLayers()){
+    if(!artHas(s,Ly.id))continue;
+    const body=svgLayer(s,B,layerArt(S.art,Ly.id),box,id+'l'+Ly.id+'_'),blend=Ly.blend!=='normal'?` style="mix-blend-mode:${Ly.blend}"`:'';
+    out+=Ly.op<1||blend?`<g${Ly.op<1?` opacity="${svN(Ly.op)}"`:''}${blend}>${body}</g>`:body;
+  }
+  return out;
+}
+function svgLayer(s,B,art,box,id){
+  const Js=innerMaps();let out='',n=0;
   for(let i=0;i<art.length;){
     const g=art[i].g,recs=[];let j=i;
     for(;j<art.length&&art[j].g===g;j++)if(art[j].s===s)recs.push(art[j]);

@@ -676,7 +676,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | Done 2026-12-06, approved (see "Phase P2") |
 | P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | Done and pushed 2026-12-06 (see "Phase P3") |
 | P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies; Spray folds into Brush as a style (owner, 2026-12-06: see "Phase P3") | M | Done and pushed 2026-12-06 (see "Phase P4") |
-| P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | |
+| P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | Done 2026-12-06, not pushed (see "Phase P5") |
 | P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | |
 | P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | |
 | P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M | |
@@ -981,3 +981,37 @@ Brush basics (`08b-strokes.js`, `08c-strokes-svg.js`, `17b-paint-panel.js`):
   time, and the browser does part of the blur later, so soft strokes cost a little more than these numbers show.
 - Not tested: a real phone or tablet, a real pen with Steadiness, Safari (canvas blur only since Safari 18; older browsers
   draw soft lines hard).
+
+### Phase P5 (2026-12-06)
+Layers (`08a-layers.js` the data, `17c-layers-panel.js` the panel; drawing in 07, 08b, 08c, 15):
+- **Layers box** in the Colours panel (folded to "Layers: Layer 1" until opened). Top layer first; each row has an eye, the
+  name, and its opacity and blend mode. Click a row to paint on it, drag it up or down to move it, double-click the name to
+  rename it. Below: Opacity, Blend (Normal, Multiply, Screen, Overlay, Darken, Lighten, Colour), New layer, Merge down,
+  Delete. Up to 12 layers. Every change is one Undo step (the opacity slider: one step when let go).
+- A layer is laid on as a whole with its opacity and blend, so its strokes never darken each other (as inside one stroke
+  since P4). Each layer keeps its own ready pictures, so painting on one does not redraw the others.
+- **Old painting** (pixels from before strokes) shows as its own row at the bottom, with an eye and an opacity. It stays at the
+  bottom and can only be rubbed out: pick its row and use the eraser. With one layer the eraser rubs out both, as before; with
+  more, only the layer picked.
+- Painting on a hidden layer (or with anything but the eraser on the Old painting) does nothing and says why.
+- **Merge down** moves the strokes onto the layer below; the merged layer's opacity and blend are given up (so it can look
+  different if they were not plain). **Delete** asks first when the layer has paint; the last layer only loses its strokes.
+- **Pick** (eyedropper) looks at the shown layers from the top; where a layer was rubbed out it sees the one below.
+- **Fill** sees all shown layers together, so it stops at lines on any of them.
+- Exports: pictures, colouring pages and the tile picture lay each layer on with its opacity and blend; the SVG tile puts each
+  layer in its own group (opacity, `mix-blend-mode`), and an eraser masks only its own layer.
+- Saving: v4 unchanged. A stroke on another layer than the first carries `ly`; the list sits in `design.art.ly` and the Old
+  painting's look in `design.art.old`, both only when not plain, so a one-layer design saves exactly as before. Strokes on an
+  unknown layer, unknown blend modes and odd values are refused when opening. Links carry layers too.
+- Not saved: which layer you paint on (opening a design paints on the top layer).
+- Checks: New layer paints above; drag reorder with the real mouse (Pick follows), Undo; the eye; 50% opacity (two crossing
+  strokes on it look like one); Multiply's colour read from the screen; hidden layer refuses paint; SVG tile matches the tile
+  picture with a 70% Multiply layer, saved patterns match copy by copy; double-click rename; file round trip (same pixels) and
+  refusal of odd data; Merge down and Delete (asks) with Undo; Old painting row: eye, eraser only when picked, nothing else
+  paints on it. All earlier fingerprints unchanged.
+- Speed: bench rows `paint busy 3 layers` (the 200-stroke painting dealt over three layers, one Multiply, one at 70%) and
+  `push busy 3 layers`. Drawing on the top layer costs the same as with one layer (p1 p95 1.2 ms, p6m 4.9). Pushing costs more,
+  since each layer's picture is bent on its own: p1 p95 13.1 ms against 7.1 with one layer (under the 16 ms target; more
+  layers add more). Everything else unchanged within noise.
+- Not tested: a real phone or tablet (dragging rows by finger was not tried), Safari, more than three layers for speed.
+
