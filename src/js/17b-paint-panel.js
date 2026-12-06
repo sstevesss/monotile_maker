@@ -10,15 +10,19 @@ var lastShape='line';
 var brushStyle='smooth',lastBrush='pencil';
 function isBrush(t){return t==='pencil'||t==='spray';}
 // the bar shows only what the tool in hand uses
+var fillKind='plain';  // Fill: 'plain' or 'gradient' (P6)
 function syncPaintBar(){
   const t=paintTool,names={pencil:'Brush',spray:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour'};
-  const hints={fill:'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour'};
+  const hints={fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
+    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour'};
   if(isShape(t))lastShape=t;if(isBrush(t))lastBrush=t;
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick';
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
+  $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
+  for(const b of document.querySelectorAll('[data-fill]'))pressed(b,b.dataset.fill===fillKind);showGrad();
   $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase';
   for(const b of document.querySelectorAll('[data-brush]'))pressed(b,t==='pencil'&&b.dataset.brush===brushStyle);
   pressed($('brushBtn'),isBrush(t));
@@ -42,7 +46,9 @@ function placePaintDock(){
 }
 // the colour dot, and the colour picker it opens
 function showInk(){const rb=$('rainbow').checked;$('inkDot').classList.toggle('rainbow',rb);$('inkDot').style.background=rb?'':inkLook(ink);
-  const r=$('rainbowSw');if(r)pressed(r,rb);}
+  const r=$('rainbowSw');if(r)pressed(r,rb);showGrad();}
+// the gradient's two colours, beside the colour dot while Fill is set to Gradient
+function showGrad(){const d=$('gradDot');if(d)d.style.background=`linear-gradient(90deg,${inkLook(ink)},${inkLook(secondInk())})`;}
 function colourPop(open){
   const p=$('colourPop');if(open===undefined)open=p.hidden;
   if(p.hidden===!open)return;p.hidden=!open;pressed($('inkBtn'),open);
@@ -66,6 +72,9 @@ for(const el of document.querySelectorAll('[data-pal]')){
   if(el.dataset.pal==='bright')el.append(rainbowSwatch());
 }
 document.querySelectorAll('[data-stamp]').forEach(b=>b.onclick=()=>{$('stampKind').value=b.dataset.stamp;syncPaintBar();});
+document.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{fillKind=b.dataset.fill;setPaintTool('fill');});
+// swap the gradient's colours: the colour now in use becomes the one used before
+$('gradBtn').onclick=()=>{const a=ink,b=secondInk();used(a);chooseInk(b);};
 $('brushBtn').onclick=()=>setPaintTool(lastBrush);
 document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{brushStyle=b.dataset.brush;setPaintTool('pencil');});
 $('shapesBtn').onclick=()=>setPaintTool(isShape(paintTool)?paintTool:lastShape);
@@ -101,8 +110,45 @@ function paintCursor(c,M,W,H){
   }else paintCursor.ghosts=0;
   paintCursor.r=r;  // read by the checks
   const p=new Path2D();ring(p,r);look(p,[5,4],1);
+  // Pick: a dot beside the pointer shows the colour a click would take (P6)
+  if(t==='pick'&&!drag){const col=pickAt(toGrid(...at)),x=at[0]+20,y=at[1]-20;paintCursor.picked=col;
+    c.beginPath();c.arc(x,y,12,0,2*Math.PI);c.fillStyle='#ffffff';c.fill();c.fillStyle=inkLook(col);c.fill();
+    c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.45)';c.stroke();c.lineWidth=1.5;c.strokeStyle='#fff';c.stroke();}
   if(sf>0){const q=new Path2D();ring(q,r*(1+sf));look(q,[2,4],0.6);}
   if(steady){const q=new Path2D();q.moveTo(...at);q.lineTo(...hover);look(q,[2,3],0.8);}
 }
+// ----- recent colours are kept on this device (P6), and My palettes: recent colours kept as a palette of your own
+const inkOk=c=>typeof c==='string'&&/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(c);
+try{const r=JSON.parse(localStorage.getItem('monotile-recent')||'[]');if(Array.isArray(r))recent=r.filter(inkOk).slice(0,10);}catch(e){}
+$('recent').replaceChildren(...recent.map(swatch));
+const MY_PALS_MAX=20;
+function myPals(){try{const p=JSON.parse(localStorage.getItem('monotile-palettes')||'[]');
+  return Array.isArray(p)?p.filter(x=>x&&typeof x.name==='string'&&Array.isArray(x.cs)&&x.cs.length&&x.cs.every(inkOk)).slice(0,MY_PALS_MAX):[];}catch(e){return [];}}
+function keepPals(p){try{localStorage.setItem('monotile-palettes',JSON.stringify(p));}catch(e){say('Your palettes could not be kept (this browser has no room).');}showPals();}
+function showPals(){
+  const p=myPals(),box=$('myPals');box.replaceChildren();
+  if(p.length){const h=document.createElement('h3');h.textContent='My palettes';box.append(h);}
+  p.forEach((x,i)=>{
+    const row=document.createElement('div');row.className='myPal';
+    const nm=document.createElement('span');nm.className='nm';nm.textContent=x.name;nm.title='Double-click to rename';
+    const del=document.createElement('button');del.className='b del';del.innerHTML='<svg class="ic"><use href="#i-x"/></svg>';
+    del.title='Delete this palette (asks first)';del.setAttribute('aria-label','Delete '+x.name);
+    del.onclick=()=>ask(`Delete the palette "${x.name}"?`,()=>{const q=myPals();q.splice(i,1);keepPals(q);},null,['Delete','Keep it'],true);
+    nm.ondblclick=()=>{const inp=document.createElement('input');inp.value=x.name;inp.maxLength=40;inp.setAttribute('aria-label','Palette name');
+      nm.replaceChildren(inp);inp.focus();inp.select();let done=false;
+      const end=keep=>{if(done)return;done=true;const v=inp.value.trim();if(keep&&v&&v!==x.name){const q=myPals();if(q[i])q[i].name=v;keepPals(q);}else showPals();};
+      inp.onkeydown=k=>{if(k.key==='Enter')end(true);else if(k.key==='Escape')end(false);k.stopPropagation();};inp.onblur=()=>end(true);};
+    row.append(nm,del);const sw=document.createElement('div');sw.className='pal';sw.append(...x.cs.map(swatch));box.append(row,sw);
+  });
+  $('savePal').disabled=!recent.length;
+}
+$('savePal').onclick=()=>{
+  const p=myPals();if(!recent.length){say('Paint with a few colours first: your recent colours become the palette.');return;}
+  if(p.some(x=>x.cs.join()===recent.join())){say('You already have a palette with these colours.');return;}
+  if(p.length>=MY_PALS_MAX){say('That is the most palettes you can keep ('+MY_PALS_MAX+'). Delete one first.');return;}
+  const used=new Set(p.map(x=>x.name));let n=p.length+1;while(used.has('My colours '+n))n++;
+  p.push({name:'My colours '+n,cs:recent.slice()});keepPals(p);say('Kept as "My colours '+n+'". Double-click its name to rename it.');
+};
+showPals();
 matchMedia('(max-width:700px)').addEventListener('change',placePaintDock);
 placePaintDock();syncPaintBar();showInk();

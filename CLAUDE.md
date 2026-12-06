@@ -243,7 +243,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-minsize` for the minimum tile size switch, `monotile-hello` once the welcome note is put away,
+`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-minsize` for the minimum tile size switch, `monotile-hello` once the welcome note is put away,
 `monotile-gallery` for which My designs entry each editor came from). Old saved projects must keep opening. Every file and autosave is one wrapper,
 `{app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`); v4 (paint P1a) adds the optional `design.art`, v3 files open unchanged.
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
@@ -382,6 +382,12 @@ with one layer only. Pick looks through layers from the top; fill sees all shown
 when not `plainLayers` (`layersSave`/`layersRead`, strict). Panel `17c-layers-panel.js` (`details#layersBox` on the Colours
 page): rows rebuilt only when `list.dataset.sig` changes (so a double-click reaches the name), `layerStep(fn)` = one Undo step.
 Tests stub `artFresh` with `(...a)`: it takes the layer id as a third argument.
+P6 done (not pushed): fill and colours. `fillTol()` (Tolerance slider `tol`, 25% = the old 64). Gradient fill: `fillKind` (17b),
+`drag.grad` set by `fillAt`, `gradTo` remakes the recipe on every move (like a shape preview); recipe `fill{..., gr:[ax,ay,bx,by], c2,
+gk?:'r'}` in the fill's grid coordinates, drawn by `gradStyle`, picked by `gradAt`/`mixInk`, SVG `<linearGradient>`/`<radialGradient>`
+(`svGradN` ids). `opOf` leaves a gradient's colour alpha to its stops. In kaleidoscopes it is round about `innerC` (03, set by
+`innerMaps`). `secondInk()` = the X colour. Pick dot in `paintCursor` (`.picked` for checks). Recent colours in `monotile-recent`;
+My palettes in `monotile-palettes` (`myPals`/`keepPals`/`showPals`).
 
 ## Current work: the artist-friendly update (see ROADMAP.md)
 `ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.

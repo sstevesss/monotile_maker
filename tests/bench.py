@@ -53,6 +53,8 @@ for(const [N,sym] of [[64,'p1'],[72,'p6'],[72,'p6m']]){
   let t=performance.now();for(let i=0;i<5;i++){T.cache=null;T.draw();}R[tag+'draw frame']=+((performance.now()-t)/5).toFixed(1);
   t=performance.now();const s=JSON.stringify(T.project());R[tag+'autosave']=+(performance.now()-t).toFixed(1);
   R[tag+'autosave KB']=Math.round(s.length/1024);
+  // P6: the colour under the pointer, as the Pick tool's preview works it out on every move (worst of 40 spots)
+  {let w=0;for(let i=0;i<40;i++){const q=[N*(0.1+0.02*i),N*(0.9-0.02*i)];t=performance.now();pickAt(q);w=Math.max(w,performance.now()-t);}R[tag+'pick (worst)']=+w.toFixed(2);}
   // P1b: moving the 200 strokes with a push (on letting go) and with a smoothing step (the whole step)
   const M=T.screen(),R0=T.pushRadius(M),start=T.copy(T.S),from=[N*0.5,N*0.45],f=T.push(from,[from[0]+4,from[1]+2],start,R0,M);
   t=performance.now();artPushed(start.art,f);R[tag+'strokes follow push']=+(performance.now()-t).toFixed(1);
@@ -80,6 +82,7 @@ STRESS = """([N,sym])=>{
  T.cache=null;T.refresh();draw();
  const R={},tag='stress '+N+' '+sym+' ',time=(name,fn)=>{const t0=performance.now();fn();draw();ctx.getImageData(0,0,1,1);R[tag+name]=+(performance.now()-t0).toFixed(1);};
  time('new stroke',one);time('undo',undo);time('redo',redo);
+ {let w=0;for(let i=0;i<40;i++){const q=[N*(0.1+0.02*i),N*(0.9-0.02*i)],t0=performance.now();pickAt(q);w=Math.max(w,performance.now()-t0);}R[tag+'pick (worst)']=+w.toFixed(2);}
  const M=T.screen(),R0=T.pushRadius(M),start=T.copy(T.S),from=[N*0.5,N*0.45],f=T.push(from,[from[0]+N*0.15,from[1]+N*0.08],start,R0,M);
  time('push release',()=>{S.art=artPushed(start.art,f);T.cache=null;});
  time('smooth step',()=>T.soften());

@@ -677,7 +677,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | Done and pushed 2026-12-06 (see "Phase P3") |
 | P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies; Spray folds into Brush as a style (owner, 2026-12-06: see "Phase P3") | M | Done and pushed 2026-12-06 (see "Phase P4") |
 | P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | Done and pushed 2026-12-07 (see "Phase P5") |
-| P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | |
+| P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | Done 2026-12-07, not pushed (see "Phase P6") |
 | P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | |
 | P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M | |
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export | L | |
@@ -1014,4 +1014,31 @@ Layers (`08a-layers.js` the data, `17c-layers-panel.js` the panel; drawing in 07
   since each layer's picture is bent on its own: p1 p95 13.1 ms against 7.1 with one layer (under the 16 ms target; more
   layers add more). Everything else unchanged within noise.
 - Not tested: a real phone or tablet (dragging rows by finger was not tried), Safari, more than three layers for speed.
+
+### Phase P6 (2026-12-07)
+Fill, pick and colours (`08b-strokes.js`, `08c-strokes-svg.js`, `17b-paint-panel.js`):
+- **Tolerance** (Fill bar, 0-100%): how different a colour may be and still be filled. 25% (the default) fills exactly as
+  before; 0% stops at any change (the faint edge of a soft line); 100% fills the whole tile. Finer steps at the low end.
+- **Gradient fill** (Fill bar: Plain / Gradient): press in an area and drag the way the colours should run. It goes from the
+  colour in use to the one used before (the same one X swaps to); the small two-colour button beside the colour dot shows
+  them, and clicking it swaps them. A click without a drag runs top to bottom of the area. Opacity applies; inks that follow
+  the tile colour work at either end. Each copy has the same gradient, so a drag longer than the tile is cut where the
+  copy ends.
+- **Kaleidoscopes** (the two with mirrors inside the tile): the gradient is round, from the centre the mirrors meet at out to
+  the pointer, so every mirror image is the same and the pattern stays mirrored (a straight gradient would show only one of
+  its mirror images where they overlap).
+- A gradient moves with the tile (Push, smoothing and the rest move its two ends), saves (recipe fields `gr`, `c2`, `gk`;
+  still v4), and the SVG tile has it as a real gradient.
+- **Pick**: a dot beside the pointer shows the colour a click will take. On a gradient, Pick takes the colour at that spot.
+- **Recent colours** are kept on this device (`localStorage` `monotile-recent`), so they survive a reload.
+- **My palettes**: "Save these colours as a palette" under Recent colours keeps them as "My colours 1" (and so on), on this
+  device (`monotile-palettes`, up to 20). Double-click a name to rename it; the cross deletes it (asks first). Not saved in
+  design files.
+- Checks: tolerance areas at 0, 25 and 100%; a real-mouse gradient read from the screen, with Pick at its middle; click
+  without drag; the swap button; a gradient moved by a push, Undo, file round trip and refusal of odd values; kaleidoscope
+  gradient round and alike in every mirror image; SVG tile and saved pictures match the screen (p1, p6m, see-through end);
+  the pick dot; recent colours after a reload; My palettes save, no twin, rename, reload, use, delete. Fingerprints unchanged.
+- Speed: the pick dot works out the colour under the pointer on every move: under 1 ms even on the 1,000-stroke painting
+  (bench rows `pick (worst)`). Everything else unchanged within noise.
+- Not tested: a real phone or tablet; dragging a gradient with a finger.
 

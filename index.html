@@ -93,7 +93,9 @@ body.folded-panel #paintBar{max-width:calc(100% - 152px - 24px)}
 #paintBar .sl input[type=range]{width:84px}#paintBar .sl input[type=number]{width:46px;padding:4px 4px}
 #paintBar label{display:flex;gap:4px;align-items:center;font-size:12.5px;white-space:nowrap}
 #paintHint{font-size:12.5px}
-#inkBtn{padding:0}#inkDot,#current{display:block;width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+#inkBtn,#gradBtn{padding:0}#gradDot{display:block;width:40px;height:22px;border-radius:11px;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+#myPals .myPal{display:flex;align-items:center;gap:6px;margin:8px 0 4px;font-size:12.5px}#myPals .nm{flex:1;cursor:default}#myPals .nm input{width:100%;font:inherit}#myPals .del{width:26px;height:26px;padding:0}
+#inkDot,#current{display:block;width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
 #colourPop{flex-direction:column;align-items:stretch;gap:9px;padding:12px;width:230px;z-index:4}
 #colourPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px}
 #picker{display:flex;gap:8px;flex:none}#picker canvas{height:120px;border-radius:6px;touch-action:none;cursor:crosshair}
@@ -293,12 +295,15 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-stamp"/></svg></button></div>
   <select id="stampKind" hidden><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select>
+  <div id="fillSeg" class="seg" role="group" aria-label="Fill"><button data-fill="plain">Plain</button><button data-fill="gradient">Gradient</button></div>
+  <button id="gradBtn" class="b" aria-label="Gradient colours"><span id="gradDot"></span></button>
   <div id="penRow" data-slider="pen|Size|0.3|6|0.1|1.2"></div>
   <div id="opRow" data-slider="op|Opacity|5|100|5|100"></div>
   <div id="softRow" data-slider="soft|Soft edge|5|100|5|50"></div>
   <div id="esoftRow" data-slider="esoft|Soft edge|0|100|5|0"></div>
   <div id="densityRow" data-slider="density|Density|25|300|25|100"></div>
   <div id="steadyRow" data-slider="steady|Steadiness|0|100|5|0"></div>
+  <div id="tolRow" data-slider="tol|Tolerance|0|100|5|25"></div>
   <p id="paintHint" hidden></p>
 </div>
 <div id="colourPop" class="pill" role="dialog" aria-label="Colour picker" hidden>
@@ -428,6 +433,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     </div></details>
     <h3>Recent colours</h3>
     <div id="recent" class="pal"></div>
+    <div id="myPals"></div>
+    <button id="savePal">Save these colours as a palette</button>
     <details class="more" id="layersBox"><summary>Layers: <span id="layerNow">Layer 1</span></summary><div>
       <div id="layerList" role="listbox" aria-label="Layers, top first"></div>
       <div id="lyOpRow" data-slider="lyop|Layer opacity|0|100|5|100"></div>
@@ -989,7 +996,7 @@ const lockedSay=()=>{if(!isLocked())return false;say(lockText());return true;};
 // Kaleidoscopes (p4m, p6m): paint is mirrored inside the tile too. G.inner holds those maps for the starting tile;
 // the tile may lie anywhere in the pattern (it is the copy that started nearest the middle, or what a file says),
 // so they are moved onto it: g is the map that takes the starting tile onto the tile, found from its middle.
-let innerFor=null,innerG=null,innerList=[I],innerSegs=[];
+let innerFor=null,innerG=null,innerList=[I],innerSegs=[],innerC=[0,0];  // innerC: the centre the inner mirrors meet at, in the tile's own frame
 function innerMaps(){
   if(!G.inner||S.count!==1)return [I];
   if(innerFor===S.h&&innerG===G)return innerList;
@@ -998,7 +1005,7 @@ function innerMaps(){
   for(const op of G.ops){const q=ap(op,...G.innerAt),m=Math.round((c[0]-q[0])/G.W),n=Math.round((c[1]-q[1])/G.H);
     if(Math.abs(q[0]+m*G.W-c[0])+Math.abs(q[1]+n*G.H-c[1])<1e-6){g=comp([1,0,0,1,m*G.W,n*G.H],op);break;}}
   innerFor=S.h;innerG=G;innerList=G.inner.map(J=>comp(g,comp(J,inv(g))));
-  innerSegs=G.innerLines.map(l=>l.map(p=>ap(g,...p)));return innerList;
+  innerSegs=G.innerLines.map(l=>l.map(p=>ap(g,...p)));innerC=ap(g,...G.innerAt);return innerList;
 }
 // Minimum tile size. With more than one tile, an edit could squeeze a tile down to nothing. Every tile always
 // keeps at least one cell; with the switch "Keep every tile at least brush-sized" (#minSize) it keeps at least the
@@ -1612,7 +1619,8 @@ function layersRead(o){
 // Widths and the frames of shapes are in "cell edge = 1" units (the basis(0) space, called B-space here), so brushes stay
 // round on rhombus and stretched tiles; points are in grid units, so the art moves with the lattice.
 // Recipes, by k: line {p,w,ws?,cs?,e?} (ws: width per point, from pen pressure; cs: colour per point, rainbow ink;
-// e: eraser), dots {p,r,cs?} (spray), rect / ellipse {o,F,w,f} (f: filled), stamp {o,F,kind,a}, fill {loops}.
+// e: eraser), dots {p,r,cs?} (spray), rect / ellipse {o,F,w,f} (f: filled), stamp {o,F,kind,a}, fill {loops, gr?, c2?, gk?}
+// (P6: a gradient fill from c to c2 over gr=[ax,ay,bx,by] in the fill's own grid coordinates; gk 'r' = round, centred on a).
 // o is a centre in grid units, F a 2 x 2 frame [x axis, y axis] in B-space for the unit shape. c is the colour,
 // #rrggbb, or #rrggbbaa for the see-through inks that follow the tile colour.
 // Brush basics (P4), both optional: op, the stroke's opacity (0..1, every kind but stamps; the eraser rubs out that much),
@@ -1624,7 +1632,7 @@ const alphaOf=c=>c&&c.length===9?parseInt(c.slice(7,9),16)/255:1;
 const solidOf=c=>c&&c.length===9?c.slice(0,7):c||'#000000';
 const r3=v=>Math.round(v*1000)/1000;
 // how see-through a stroke is laid on: its ink's own see-through times its opacity
-const opOf=g=>alphaOf(g.c)*(g.op||1);
+const opOf=g=>(g.gr?1:alphaOf(g.c))*(g.op||1);  // a gradient carries each colour's own see-through in its stops
 // soft edge: the solid core is SOFT_CORE narrower at full softness, blurred by SOFT_BLUR of the width (canvas blur is a
 // standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
 const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
@@ -1686,7 +1694,7 @@ function drawRec(c,g,X,B,part){
     for(let i=0;i<n;i++){const q=pt(p,2*i);c.fillStyle=g.cs[i];c.beginPath();c.arc(q[0],q[1],g.r,0,2*Math.PI);c.fill();}
     return;
   }
-  if(k==='fill'){c.fill(fillPath(g,X),'evenodd');return;}
+  if(k==='fill'){if(g.gr)c.fillStyle=gradStyle(c,g,X);c.fill(fillPath(g,X),'evenodd');return;}
   const m=frameOf(g,X,B);
   if(k==='rect'||k==='ellipse'){const path=placed(UNIT[k],m);if(g.f)c.fill(path);c.lineWidth=g.w;c.stroke(path);return;}
   if(k==='stamp'){
@@ -1991,7 +1999,7 @@ function liveUpdate(e,art,i,s,B,grew){
     lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();changed=true;
   }
   lc.setTransform(e.ctx.getTransform());
-  const solid=g.c&&g.c.length===9?{...g,c:solidOf(g.c)}:g;
+  const solid=g.c&&g.c.length===9&&!g.gr?{...g,c:solidOf(g.c)}:g;
   const n=pointsOf(g),todo=[];
   for(let j=i;j<art.length;j++){const r=art[j];if(r.s===s&&(e.drawnTo.get(r)||0)<n)todo.push(r);}
   if(todo.length){
@@ -2146,6 +2154,7 @@ function paintDown(g){
 const rubsOld=()=>paintTool==='erase'&&drag.start.paint.some(Boolean)&&layersOf(S).length===1;
 function paintMove(g){
   if(drag.oldOnly&&paintTool==='erase'){legacyErase(drag.last,g);drag.last=g;return;}
+  if(drag.grad){gradTo(g);return;}
   if(!drag.art||paintTool==='fill'||paintTool==='stamp')return;
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
   const rb=$('rainbow').checked&&paintTool!=='erase';
@@ -2189,6 +2198,7 @@ function paintUp(d){
   for(const key of ['w','r','a','op','sf'])if(typeof g[key]==='number')g[key]=r3(g[key]);
   for(const key of ['o','F'])if(g[key])g[key]=g[key].map(r3);
   if(g.loops)g.loops=g.loops.map(l=>l.map(r3));
+  if(g.gr)g.gr=g.gr.map(r3);
   if(!a.recs.length)S.art=d.start.art;
 }
 
@@ -2203,7 +2213,7 @@ function hitRec(g,X,B,q){
   if(g.k==='dots'){const n=g.p.length>>1;for(let i=n-1;i>=0;i--){const b=pt(g.p,2*i);if(Math.hypot(b[0]-q[0],b[1]-q[1])<=g.r)return col(i);}return null;}
   if(!hitCtx)hitCtx=document.createElement('canvas').getContext('2d');
   const h=hitCtx;h.setTransform(1,0,0,1,0,0);h.lineCap=h.lineJoin='round';
-  if(g.k==='fill')return h.isPointInPath(fillPath(g,X),q[0],q[1],'evenodd')?col(0):null;
+  if(g.k==='fill')return h.isPointInPath(fillPath(g,X),q[0],q[1],'evenodd')?g.gr?gradAt(g,X,q):col(0):null;
   const m=frameOf(g,X,B),det=m.a*m.d-m.b*m.c,dx=q[0]-m.e,dy=q[1]-m.f,u=[(m.d*dx-m.c*dy)/det,(-m.b*dx+m.a*dy)/det];
   if(g.k==='stamp'){
     if(g.kind==='eye'){if(Math.hypot(u[0]-Math.cos(g.a)*0.3,u[1]-Math.sin(g.a)*0.3)<=0.42)return '#000000';const d=Math.hypot(u[0],u[1]);return d<=0.85?'#ffffff':d<=1?'#000000':null;}
@@ -2232,7 +2242,9 @@ function pickAt(g){
 // The tile's art is drawn on a scratch canvas in its own B-space; the area of similar colour around the click (inside the
 // tile, stopping at your lines) is traced into outlines, so the fill stays sharp and later moves with the tile.
 let fillCv=null,fillLy=null;
-const FILL_TOL=64; // how different a pixel's colour (0-255 per channel, with see-through) may be and still be filled
+// how different a pixel's colour (0-255 per channel, with see-through) may be and still be filled: the Tolerance slider
+// (P6), 25% = 64 as before, 100% = everything inside the tile (finer steps at the low end)
+const fillTol=()=>512*Math.pow(val('tol')/100,1.5);
 function fillAt(g,c){
   const o=ownerAt(g[0],g[1]),s=o.s,B=Bm(),tq=ap(inv(o.t),g[0],g[1]),q=[B[0]*tq[0]+B[2]*tq[1],B[1]*tq[0]+B[3]*tq[1]];
   const tb=tileBoxB(s,B),pad=1,x0=tb[0]-pad,y0=tb[1]-pad,bw=tb[2]-tb[0]+2*pad,bh=tb[3]-tb[1]+2*pad;
@@ -2256,9 +2268,10 @@ function fillAt(g,c){
   const d=x.getImageData(0,0,W,H).data,sx=Math.floor((q[0]-x0)*k),sy=Math.floor((q[1]-y0)*k),at=sy*W+sx;
   if(sx<0||sy<0||sx>=W||sy>=H||!inside[at])return;
   const want=[0,1,2,3].map(j=>d[4*at+j]),solid=solidOf(c),tgt=[1,3,5].map(j=>parseInt(solid.slice(j,j+2),16));
-  if(alphaOf(c)>=1&&val('op')>=100&&want[3]===255&&Math.hypot(want[0]-tgt[0],want[1]-tgt[1],want[2]-tgt[2])<3)return; // already that colour
-  const like=i=>{const a=d[4*i+3],dr=(d[4*i]*a-want[0]*want[3])/255,dg=(d[4*i+1]*a-want[1]*want[3])/255,db=(d[4*i+2]*a-want[2]*want[3])/255;
-    return Math.hypot(dr,dg,db,a-want[3])<=FILL_TOL;};
+  const grad=fillKind==='gradient';
+  if(!grad&&alphaOf(c)>=1&&val('op')>=100&&want[3]===255&&Math.hypot(want[0]-tgt[0],want[1]-tgt[1],want[2]-tgt[2])<3)return; // already that colour
+  const tol=fillTol(),like=i=>{const a=d[4*i+3],dr=(d[4*i]*a-want[0]*want[3])/255,dg=(d[4*i+1]*a-want[1]*want[3])/255,db=(d[4*i+2]*a-want[2]*want[3])/255;
+    return Math.hypot(dr,dg,db,a-want[3])<=tol;};
   const R=new Uint8Array(W*H),stack=[at];R[at]=1;
   while(stack.length){const j=stack.pop(),px=j%W;
     for(const n of [px?j-1:-1,px<W-1?j+1:-1,j-W,j+W])if(n>=0&&n<W*H&&!R[n]&&inside[n]&&like(n)){R[n]=1;stack.push(n);}}
@@ -2268,8 +2281,48 @@ function fillAt(g,c){
     for(const j of add)R[j]=1;}
   const Bi=invA(B),loops=traceRegion(R,W,H).map(l=>{const out=[];for(let i=0;i<l.length;i+=2){const bx=x0+(l[i]+0.5)/k,by=y0+(l[i+1]+0.5)/k;out.push(r3(Bi[0]*bx+Bi[2]*by),r3(Bi[1]*bx+Bi[3]*by));}return out;});
   if(!loops.length)return;
+  if(grad){drag.grad={s,t:o.t,c,c2:secondInk(),loops,at:tq,M:drag.M};gradTo(g);return;}
   drag.art=null;strokeBegin(withLook({k:'fill',c,loops}));delete drag.art.g.live;
   drag.art.recs.push({s,T:I,g:drag.art.g});S.art=drag.start.art.concat(drag.art.recs);
+}
+// Gradient fill (P6): the area is found when you press; dragging sets where the gradient runs, from the press to the
+// pointer (a click without a drag: top to bottom of the area). In kaleidoscopes it is round, from the centre the mirrors
+// meet at out to the pointer, so every mirror image is the same and the mirrors stay true.
+function gradTo(gp){
+  const d=drag.grad,M=d.M,b=ap(inv(d.t),gp[0],gp[1]);let gr,gk;
+  if(innerMaps().length>1){const c=innerC;gr=[c[0],c[1],b[0],b[1]];gk='r';
+    if(Math.hypot(...P(M,...ap(d.t,...c)).map((v,i)=>v-P(M,...gp)[i]))<6){let far=0;for(const l of d.loops)for(let i=0;i<l.length;i+=2)far=Math.max(far,Math.hypot(l[i]-c[0],l[i+1]-c[1]));gr=[c[0],c[1],c[0]+far,c[1]];}}
+  else{
+    const a=d.at,pa=P(M,...ap(d.t,...a)),pb=P(M,...gp);gr=[a[0],a[1],b[0],b[1]];
+    if(Math.hypot(pb[0]-pa[0],pb[1]-pa[1])<6){
+      // no drag: top to bottom of the area as it looks on screen
+      let y0=Infinity,y1=-Infinity;for(const l of d.loops)for(let i=0;i<l.length;i+=2){const q=P(M,...ap(d.t,l[i],l[i+1]));if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}
+      const top=ap(inv(d.t),...toGridM(M,pa[0],y0)),bot=ap(inv(d.t),...toGridM(M,pa[0],y1));gr=[top[0],top[1],bot[0],bot[1]];}
+  }
+  const g=withLook({k:'fill',c:d.c,c2:d.c2,gr,...(gk?{gk}:{}),loops:d.loops});
+  drag.art=null;S.art=drag.start.art;strokeBegin(g);drag.art.recs.push({s:d.s,T:I,g});S.art=drag.start.art.concat(drag.art.recs);
+}
+// the colour you used before: the far end of a gradient, and what X swaps to
+function secondInk(){return recent.find(c=>c!==ink)||(ink==='#ffffff'?'#000000':'#ffffff');}
+// a gradient's canvas style, with X mapping the fill's grid coordinates into the canvas's B-space
+function gradStyle(c,g,X){
+  const a=[X[0]*g.gr[0]+X[2]*g.gr[1]+X[4],X[1]*g.gr[0]+X[3]*g.gr[1]+X[5]],b=[X[0]*g.gr[2]+X[2]*g.gr[3]+X[4],X[1]*g.gr[2]+X[3]*g.gr[3]+X[5]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if(!(L>1e-9))return g.c;
+  const s=g.gk==='r'?c.createRadialGradient(a[0],a[1],0,a[0],a[1],L):c.createLinearGradient(a[0],a[1],b[0],b[1]);
+  s.addColorStop(0,g.c);s.addColorStop(1,g.c2);return s;
+}
+// the colour of a gradient at q (B-space), as Pick takes it
+function gradAt(g,X,q){
+  const a=[X[0]*g.gr[0]+X[2]*g.gr[1]+X[4],X[1]*g.gr[0]+X[3]*g.gr[1]+X[5]],b=[X[0]*g.gr[2]+X[2]*g.gr[3]+X[4],X[1]*g.gr[2]+X[3]*g.gr[3]+X[5]];
+  const vx=b[0]-a[0],vy=b[1]-a[1],L2=vx*vx+vy*vy;if(!(L2>1e-18))return g.c;
+  const t=Math.max(0,Math.min(1,g.gk==='r'?Math.hypot(q[0]-a[0],q[1]-a[1])/Math.sqrt(L2):((q[0]-a[0])*vx+(q[1]-a[1])*vy)/L2));
+  return mixInk(g.c,g.c2,t);
+}
+function mixInk(c1,c2,t){
+  const v=(c,i)=>parseInt(c.slice(i,i+2),16),A=c=>c.length===9?v(c,7):255,a1=A(c1),a2=A(c2),a=a1+(a2-a1)*t,h=x=>Math.round(x).toString(16).padStart(2,'0');
+  // see-through colours mix as the canvas does (premultiplied)
+  const ch=i=>a?(v(c1,i)*a1*(1-t)+v(c2,i)*a2*t)/a:0;
+  return '#'+h(ch(1))+h(ch(3))+h(ch(5))+(Math.round(a)<255?h(a):'');
 }
 // Outlines of a region of pixels (1 = in): marching squares on a softened copy, at half way, joined into closed loops
 // and thinned to within a third of a pixel. Points are in pixel units (pixel centres at whole numbers).
@@ -2313,7 +2366,7 @@ function thin(p,eps){
 // change of detail: the grid gets r times finer, so everything grows r times (the screen zoom makes up for it)
 function scaleRecipe(g,r){
   const o={...g};
-  for(const key of ['p','ws','o','F'])if(o[key])o[key]=o[key].map(v=>v*r);
+  for(const key of ['p','ws','o','F','gr'])if(o[key])o[key]=o[key].map(v=>v*r);
   for(const key of ['w','r'])if(typeof o[key]==='number')o[key]*=r;
   if(o.loops)o.loops=o.loops.map(l=>l.map(v=>v*r));
   return o;
@@ -2452,6 +2505,7 @@ function moveParts(g,fwd,smooth){
     o.p=[];for(let i=0;i<g.p.length;i+=2){const q=fwd(g.p[i],g.p[i+1]);o.p.push(r3(q[0]),r3(q[1]));}
   }else if(g.k==='fill'){
     o.loops=g.loops.map(l=>thinLoop(movePath(l,fwd,true).p));
+    if(g.gr){const a=fwd(g.gr[0],g.gr[1]),b=fwd(g.gr[2],g.gr[3]);o.gr=[r3(a[0]),r3(a[1]),r3(b[0]),r3(b[1])];}
   }else{
     const c=fwd(g.o[0],g.o[1]);o.o=[r3(c[0]),r3(c[1])];
     if(g.k==='stamp'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
@@ -2725,6 +2779,8 @@ function artRead(o,count){
     }else if(q.k==='fill'){
       if(!Array.isArray(q.loops)||!q.loops.length||q.loops.length>10000||!q.loops.every(l=>nums(l,6,true)))bad();
       g.loops=q.loops.map(l=>{total+=l.length/2;return l.slice();});
+      if(q.gr!==undefined||q.c2!==undefined||q.gk!==undefined){if(!nums(q.gr,4)||q.gr.length!==4||!col(q.c2)||(q.gk!==undefined&&q.gk!=='r'))bad();
+        g.gr=q.gr.slice();g.c2=q.c2.toLowerCase();if(q.gk)g.gk='r';}
     }else bad();
     if(q.ly!==undefined){if(!Number.isInteger(q.ly)||q.ly<1||q.ly>9999)bad();if(q.ly>1)g.ly=q.ly;}
     if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
@@ -2768,6 +2824,7 @@ function svD(cmds,m){
 }
 const SV_LINE=' fill="none" stroke-linecap="round" stroke-linejoin="round"';
 // one recipe, as drawRec draws it (col: a colour to use instead, black for the eraser's mask)
+let svGradN=0;  // gradient ids, unique on the page
 function svgRec(g,X,B,part,col){
   const pt=(p,i)=>[X[0]*p[i]+X[2]*p[i+1]+X[4],X[1]*p[i]+X[3]*p[i+1]+X[5]],c=col||solidOf(g.c),k=g.k;
   if(k==='line'){
@@ -2794,7 +2851,18 @@ function svgRec(g,X,B,part,col){
     let out='';for(let i=0;i<n;i++)out+=`<path d="${dot(pt(p,2*i))}" fill="${g.cs[i]}"/>`;return out;
   }
   if(k==='fill'){
-    let d='';for(const l of g.loops){for(let i=0;i<l.length;i+=2){const x=X[0]*l[i]+X[2]*l[i+1]+X[4],y=X[1]*l[i]+X[3]*l[i+1]+X[5];d+=(i?'L':'M')+svP(x,y);}d+='Z';}
+    let d='',paint=c;
+    if(g.gr){
+      // a gradient fill (P6), in the same coordinates as the outline
+      const a=pt(g.gr,0),b=pt(g.gr,2),L=Math.hypot(b[0]-a[0],b[1]-a[1]),gid='gr'+(svGradN++);
+      const stop=(o,q)=>`<stop offset="${o}" stop-color="${solidOf(q)}"${alphaOf(q)<1?` stop-opacity="${svN(alphaOf(q))}"`:''}/>`;
+      d=L>1e-9?(g.gk==='r'?`<radialGradient id="${gid}" gradientUnits="userSpaceOnUse" cx="${svN(a[0])}" cy="${svN(a[1])}" r="${svN(L)}">${stop(0,g.c)}${stop(1,g.c2)}</radialGradient>`
+        :`<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${svN(a[0])}" y1="${svN(a[1])}" x2="${svN(b[0])}" y2="${svN(b[1])}">${stop(0,g.c)}${stop(1,g.c2)}</linearGradient>`):'';
+      paint=L>1e-9?`url(#${gid})`:solidOf(g.c);
+      const out=d;d='';for(const l of g.loops){for(let i=0;i<l.length;i+=2){const x=X[0]*l[i]+X[2]*l[i+1]+X[4],y=X[1]*l[i]+X[3]*l[i+1]+X[5];d+=(i?'L':'M')+svP(x,y);}d+='Z';}
+      return out+`<path d="${d}" fill="${paint}" fill-rule="evenodd"/>`;
+    }
+for(const l of g.loops){for(let i=0;i<l.length;i+=2){const x=X[0]*l[i]+X[2]*l[i+1]+X[4],y=X[1]*l[i]+X[3]*l[i+1]+X[5];d+=(i?'L':'M')+svP(x,y);}d+='Z';}
     return `<path d="${d}" fill="${c}" fill-rule="evenodd"/>`;
   }
   const m=frameOf(g,X,B);
@@ -4387,7 +4455,9 @@ function readHex(){
 }
 $('hex').oninput=()=>{if($('hex').value.replace('#','').length===6){const c=readHex();if(c){$('rainbow').checked=false;ink=c;hsl=hexHsl(c);drawPicker();}}};
 $('hex').onchange=()=>chooseInk(readHex()||ink);
-function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);$('recent').replaceChildren(...recent.map(swatch));}
+function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);$('recent').replaceChildren(...recent.map(swatch));
+  try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}if(typeof showGrad==='function')showGrad();
+  const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
 function setPaintTool(t){
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();
@@ -4604,15 +4674,19 @@ var lastShape='line';
 var brushStyle='smooth',lastBrush='pencil';
 function isBrush(t){return t==='pencil'||t==='spray';}
 // the bar shows only what the tool in hand uses
+var fillKind='plain';  // Fill: 'plain' or 'gradient' (P6)
 function syncPaintBar(){
   const t=paintTool,names={pencil:'Brush',spray:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour'};
-  const hints={fill:'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour'};
+  const hints={fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
+    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour'};
   if(isShape(t))lastShape=t;if(isBrush(t))lastBrush=t;
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick';
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
+  $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
+  for(const b of document.querySelectorAll('[data-fill]'))pressed(b,b.dataset.fill===fillKind);showGrad();
   $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase';
   for(const b of document.querySelectorAll('[data-brush]'))pressed(b,t==='pencil'&&b.dataset.brush===brushStyle);
   pressed($('brushBtn'),isBrush(t));
@@ -4636,7 +4710,9 @@ function placePaintDock(){
 }
 // the colour dot, and the colour picker it opens
 function showInk(){const rb=$('rainbow').checked;$('inkDot').classList.toggle('rainbow',rb);$('inkDot').style.background=rb?'':inkLook(ink);
-  const r=$('rainbowSw');if(r)pressed(r,rb);}
+  const r=$('rainbowSw');if(r)pressed(r,rb);showGrad();}
+// the gradient's two colours, beside the colour dot while Fill is set to Gradient
+function showGrad(){const d=$('gradDot');if(d)d.style.background=`linear-gradient(90deg,${inkLook(ink)},${inkLook(secondInk())})`;}
 function colourPop(open){
   const p=$('colourPop');if(open===undefined)open=p.hidden;
   if(p.hidden===!open)return;p.hidden=!open;pressed($('inkBtn'),open);
@@ -4660,6 +4736,9 @@ for(const el of document.querySelectorAll('[data-pal]')){
   if(el.dataset.pal==='bright')el.append(rainbowSwatch());
 }
 document.querySelectorAll('[data-stamp]').forEach(b=>b.onclick=()=>{$('stampKind').value=b.dataset.stamp;syncPaintBar();});
+document.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{fillKind=b.dataset.fill;setPaintTool('fill');});
+// swap the gradient's colours: the colour now in use becomes the one used before
+$('gradBtn').onclick=()=>{const a=ink,b=secondInk();used(a);chooseInk(b);};
 $('brushBtn').onclick=()=>setPaintTool(lastBrush);
 document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{brushStyle=b.dataset.brush;setPaintTool('pencil');});
 $('shapesBtn').onclick=()=>setPaintTool(isShape(paintTool)?paintTool:lastShape);
@@ -4695,9 +4774,46 @@ function paintCursor(c,M,W,H){
   }else paintCursor.ghosts=0;
   paintCursor.r=r;  // read by the checks
   const p=new Path2D();ring(p,r);look(p,[5,4],1);
+  // Pick: a dot beside the pointer shows the colour a click would take (P6)
+  if(t==='pick'&&!drag){const col=pickAt(toGrid(...at)),x=at[0]+20,y=at[1]-20;paintCursor.picked=col;
+    c.beginPath();c.arc(x,y,12,0,2*Math.PI);c.fillStyle='#ffffff';c.fill();c.fillStyle=inkLook(col);c.fill();
+    c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.45)';c.stroke();c.lineWidth=1.5;c.strokeStyle='#fff';c.stroke();}
   if(sf>0){const q=new Path2D();ring(q,r*(1+sf));look(q,[2,4],0.6);}
   if(steady){const q=new Path2D();q.moveTo(...at);q.lineTo(...hover);look(q,[2,3],0.8);}
 }
+// ----- recent colours are kept on this device (P6), and My palettes: recent colours kept as a palette of your own
+const inkOk=c=>typeof c==='string'&&/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(c);
+try{const r=JSON.parse(localStorage.getItem('monotile-recent')||'[]');if(Array.isArray(r))recent=r.filter(inkOk).slice(0,10);}catch(e){}
+$('recent').replaceChildren(...recent.map(swatch));
+const MY_PALS_MAX=20;
+function myPals(){try{const p=JSON.parse(localStorage.getItem('monotile-palettes')||'[]');
+  return Array.isArray(p)?p.filter(x=>x&&typeof x.name==='string'&&Array.isArray(x.cs)&&x.cs.length&&x.cs.every(inkOk)).slice(0,MY_PALS_MAX):[];}catch(e){return [];}}
+function keepPals(p){try{localStorage.setItem('monotile-palettes',JSON.stringify(p));}catch(e){say('Your palettes could not be kept (this browser has no room).');}showPals();}
+function showPals(){
+  const p=myPals(),box=$('myPals');box.replaceChildren();
+  if(p.length){const h=document.createElement('h3');h.textContent='My palettes';box.append(h);}
+  p.forEach((x,i)=>{
+    const row=document.createElement('div');row.className='myPal';
+    const nm=document.createElement('span');nm.className='nm';nm.textContent=x.name;nm.title='Double-click to rename';
+    const del=document.createElement('button');del.className='b del';del.innerHTML='<svg class="ic"><use href="#i-x"/></svg>';
+    del.title='Delete this palette (asks first)';del.setAttribute('aria-label','Delete '+x.name);
+    del.onclick=()=>ask(`Delete the palette "${x.name}"?`,()=>{const q=myPals();q.splice(i,1);keepPals(q);},null,['Delete','Keep it'],true);
+    nm.ondblclick=()=>{const inp=document.createElement('input');inp.value=x.name;inp.maxLength=40;inp.setAttribute('aria-label','Palette name');
+      nm.replaceChildren(inp);inp.focus();inp.select();let done=false;
+      const end=keep=>{if(done)return;done=true;const v=inp.value.trim();if(keep&&v&&v!==x.name){const q=myPals();if(q[i])q[i].name=v;keepPals(q);}else showPals();};
+      inp.onkeydown=k=>{if(k.key==='Enter')end(true);else if(k.key==='Escape')end(false);k.stopPropagation();};inp.onblur=()=>end(true);};
+    row.append(nm,del);const sw=document.createElement('div');sw.className='pal';sw.append(...x.cs.map(swatch));box.append(row,sw);
+  });
+  $('savePal').disabled=!recent.length;
+}
+$('savePal').onclick=()=>{
+  const p=myPals();if(!recent.length){say('Paint with a few colours first: your recent colours become the palette.');return;}
+  if(p.some(x=>x.cs.join()===recent.join())){say('You already have a palette with these colours.');return;}
+  if(p.length>=MY_PALS_MAX){say('That is the most palettes you can keep ('+MY_PALS_MAX+'). Delete one first.');return;}
+  const used=new Set(p.map(x=>x.name));let n=p.length+1;while(used.has('My colours '+n))n++;
+  p.push({name:'My colours '+n,cs:recent.slice()});keepPals(p);say('Kept as "My colours '+n+'". Double-click its name to rename it.');
+};
+showPals();
 matchMedia('(max-width:700px)').addEventListener('change',placePaintDock);
 placePaintDock();syncPaintBar();showInk();
 // ---------- layers panel (paint update P5) ----------
@@ -4918,7 +5034,7 @@ const TIPS={
   pen:'Size of the brush, eraser and stamps, and thickness of shape outlines ([ and ]). A pen presses bigger or smaller',
   op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
-  density:'How many speckles each move sprays',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
+  density:'How many speckles each move sprays',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',
   breedBtn:'Show random variations of your tile to choose from',wild:'How different each mutation is from your current tile',
   replay:'Animate the changes you have made since opening the page',
@@ -4953,6 +5069,10 @@ for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random w
 Object.assign($('brushBtn'),{title:'Brush: draw freehand, smooth, soft or speckled (B)'});
 document.querySelector('[data-brush=smooth]').title='Smooth: a line with a crisp edge';
 document.querySelector('[data-brush=soft]').title='Soft: a line that fades out at its edge, like an airbrush';
+document.querySelector('[data-fill=plain]').title='Plain: fill with one colour';
+document.querySelector('[data-fill=gradient]').title='Gradient: press in an area and drag; the colour fades into the one you used before (X)';
+Object.assign($('gradBtn'),{title:'The gradient goes from your colour to the one you used before. Click to swap them'});
+Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your own, on this device'});
 Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles and ellipses'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of rectangles and ellipses'});

@@ -78,7 +78,7 @@ const lockedSay=()=>{if(!isLocked())return false;say(lockText());return true;};
 // Kaleidoscopes (p4m, p6m): paint is mirrored inside the tile too. G.inner holds those maps for the starting tile;
 // the tile may lie anywhere in the pattern (it is the copy that started nearest the middle, or what a file says),
 // so they are moved onto it: g is the map that takes the starting tile onto the tile, found from its middle.
-let innerFor=null,innerG=null,innerList=[I],innerSegs=[];
+let innerFor=null,innerG=null,innerList=[I],innerSegs=[],innerC=[0,0];  // innerC: the centre the inner mirrors meet at, in the tile's own frame
 function innerMaps(){
   if(!G.inner||S.count!==1)return [I];
   if(innerFor===S.h&&innerG===G)return innerList;
@@ -87,7 +87,7 @@ function innerMaps(){
   for(const op of G.ops){const q=ap(op,...G.innerAt),m=Math.round((c[0]-q[0])/G.W),n=Math.round((c[1]-q[1])/G.H);
     if(Math.abs(q[0]+m*G.W-c[0])+Math.abs(q[1]+n*G.H-c[1])<1e-6){g=comp([1,0,0,1,m*G.W,n*G.H],op);break;}}
   innerFor=S.h;innerG=G;innerList=G.inner.map(J=>comp(g,comp(J,inv(g))));
-  innerSegs=G.innerLines.map(l=>l.map(p=>ap(g,...p)));return innerList;
+  innerSegs=G.innerLines.map(l=>l.map(p=>ap(g,...p)));innerC=ap(g,...G.innerAt);return innerList;
 }
 // Minimum tile size. With more than one tile, an edit could squeeze a tile down to nothing. Every tile always
 // keeps at least one cell; with the switch "Keep every tile at least brush-sized" (#minSize) it keeps at least the

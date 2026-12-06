@@ -2674,6 +2674,154 @@ with page_with_hooks(HOOK) as (page, errors):
           [old_rows, hid_old, p_layer == p0, p_old != p0, art_after == art_n, no_paint])
     page.evaluate("setSlider('pen',2);$('layersBox').open=false")
 
+    # ----- paint update P6: fill tolerance, gradient fill, pick preview, recent colours kept, My palettes
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    AREA = """()=>{const g=S.art.at(-1).g;let a=0;for(const l of g.loops){let s=0;for(let i=0;i<l.length;i+=2){const j=(i+2)%l.length;s+=l[i]*l[j+1]-l[j]*l[i+1];}a+=s/2;}
+      let t=0;for(const l of shapes()[0]){const q=l.pts;let s=0;for(let i=0;i<q.length;i++){const j=(i+1)%q.length;s+=q[i][0]*q[j][1]-q[j][0]*q[i][1];}t+=s/2;}return [Math.abs(a),Math.abs(t)];}"""
+    # tolerance: a soft line across the tile; a fill beside it at 0%, 25% (as before P6) and 100%
+    p4_setup("p1", 32)
+    page.evaluate("$('fadeUi').checked=false")
+    paint_tool(page, "pencil")
+    page.click('[data-brush="soft"]')
+    page.evaluate("setSlider('soft',100);setSlider('pen',4);setInk('#1f3a8a')")
+    pmoves([(470, 300), (150, 300)])
+    paint_tool(page, "fill")
+    areas = {}
+    for tol in (0, 25, 100):
+        page.evaluate(f"setSlider('tol',{tol});setInk('#ffd60a')")
+        page.mouse.click(X + 300, Y + 360)
+        areas[tol] = page.evaluate(AREA)
+        page.keyboard.press("Control+z")
+    page.evaluate("setSlider('tol',25)")
+    tol25 = page.evaluate("fillTol()")
+    check("fill: Tolerance 25% fills as before; 0% stops at the soft line's faint edge, 100% pours over it to the whole tile",
+          tol25 == 64 and areas[0][0] < areas[25][0] < areas[100][0] and areas[100][0] >= 0.98 * areas[100][1],
+          [tol25, areas])
+    page.evaluate("setSlider('tol',25)")
+
+    # gradient with the real mouse: from the colour in use to the one used before, along the drag
+    p4_setup("p1", 32)
+    paint_tool(page, "fill")
+    page.click('[data-fill="gradient"]')
+    page.evaluate("used('#2e86de');setInk('#e63946')")
+    bar = page.evaluate("[$('gradBtn').hidden,$('tolRow').hidden,$('paintHint').textContent]")
+    # inside the one copy under (300, 300) (each copy has the same gradient, so a drag over two would start again)
+    xa, xb = page.evaluate("""()=>{const M=screen(),o=ownerAt(...toGrid(300,300));let a=1e9,b=-1e9;
+      for(const l of shapes()[o.s])for(const p of l.pts){const q=P(M,...ap(o.t,...p));if(Math.abs(q[1]-300)<40){a=Math.min(a,q[0]);b=Math.max(b,q[0]);}}return [a,b];}""")
+    x0, x1 = max(xa + 0.15 * (xb - xa), 150), xb - 0.15 * (xb - xa)
+    xm = (x0 + x1) / 2
+    pmoves([(x0, 300), (x1, 300)])
+    g1 = page.evaluate("S.art.at(-1).g")
+    ends = page.evaluate(RGB, [[x0 + 3, 300], [xm, 300], [x1 - 3, 300], [x0 + 3, 270], [x1 - 3, 330]])
+    picked_mid = page.evaluate("([x,y])=>pickAt(toGrid(x,y))", [xm, 300])
+    red, blue = [0xe6, 0x39, 0x46], [0x2e, 0x86, 0xde]
+    mid_want = [(r + b) / 2 for r, b in zip(red, blue)]
+    pm = [int(picked_mid[i:i + 2], 16) for i in (1, 3, 5)]
+    check("fill: Gradient runs from your colour to the one used before, along the drag (read from the screen); Pick takes the colour at that spot",
+          not bar[0] and not bar[1] and g1["k"] == "fill" and g1["c"] == "#e63946" and g1["c2"] == "#2e86de"
+          and near(ends[0], red, 25) and near(ends[2], blue, 25) and near(ends[1], mid_want, 30) and near(ends[3], ends[0], 12)
+          and near(ends[4], ends[2], 12) and near(pm, ends[1], 12), [bar, g1.get("gr"), [xa, xb], ends, picked_mid])
+    # a click without a drag: top to bottom of the area; the swap button swaps the two colours
+    page.keyboard.press("Control+z")
+    page.click("#gradBtn")
+    swapped = page.evaluate("[ink,secondInk()]")
+    page.mouse.click(X + 300, Y + 300)
+    tb = page.evaluate(RGB, [[300, 150], [300, 470]])
+    shape_box = page.evaluate("()=>{let y0=1e9,y1=-1e9;const M=screen();for(const l of shapes()[0])for(const p of l.pts){const q=P(M,...p);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}return [y0,y1];}")
+    check("fill: a click with Gradient runs top to bottom of the area; the gradient button swaps the two colours",
+          swapped == ["#2e86de", "#e63946"] and tb[0][2] > tb[1][2] and tb[1][0] > tb[0][0], [swapped, tb, shape_box])
+
+    # the gradient follows a push (the real mouse), Undo puts it back; a file keeps it; odd values are refused
+    before = page.evaluate("S.art.at(-1).g.gr")
+    page.keyboard.press("1")
+    page.mouse.move(X + 300, Y + 250)
+    page.mouse.down()
+    page.mouse.move(X + 340, Y + 270, steps=10)
+    page.mouse.up()
+    after = page.evaluate("S.art.at(-1).g.gr")
+    page.keyboard.press("Control+z")
+    back = page.evaluate("S.art.at(-1).g.gr")
+    text = page.evaluate("JSON.stringify(project())")
+    page.evaluate("()=>{S.art=NOART;refresh();}")
+    page.evaluate("t=>openFile(t)", text)
+    reread = page.evaluate("S.art.at(-1).g")
+    bad = page.evaluate("""t=>{const out=[];for(const f of [g=>{g.c2='red';},g=>{g.gr=[1,2,3];},g=>{g.gk='z';},g=>{delete g.c2;}]){
+      const w=JSON.parse(t),r=w.design.art.g;f(r[r.length-1]);const was=JSON.stringify(artSave(S.art));
+      out.push(openFile(JSON.stringify(w))===false&&JSON.stringify(artSave(S.art))===was);}return out;}""", text)
+    check("fill: a gradient moves with a push (Undo puts it back), a file keeps it, and odd gradient values are refused",
+          after != before and back == before and reread.get("gr") == before and reread.get("c2") == "#e63946" and bad == [True] * 4,
+          [before, after, back, reread.get("gr"), bad])
+
+    # kaleidoscopes: the gradient is round, from the centre the mirrors meet at, so every mirror image looks the same
+    p4_setup("p4m", 32)
+    paint_tool(page, "fill")
+    page.evaluate("used('#06d6a0');setInk('#6a4c93')")
+    kal_hint = page.evaluate("$('paintHint').textContent")
+    pmoves([(300, 300), (360, 330)])
+    kal = page.evaluate("""()=>{const g=S.art.at(-1).g,Js=innerMaps(),B=Bm(),cols=[];
+      for(const p of [[0.3,0.2],[0.45,0.1],[0.2,0.35]].map(([u,v])=>[innerC[0]+u*S.N,innerC[1]+v*S.N]))
+        cols.push(Js.map(J=>pickAt(ap(J,...p))));
+      return {gk:g.gk,centre:[g.gr[0]-innerC[0],g.gr[1]-innerC[1]],same:cols.every(c=>c.every(x=>x===c[0])),cols};}""")
+    svg_grad = []
+    for sym in ("p1", "p6m"):
+        p4_setup(sym, 36 if sym == "p6m" else 32)
+        paint_tool(page, "fill")
+        page.evaluate("used('#ffffff80');setInk('#ffd60a')")  # one end an ink that follows the tile colour
+        pmoves([(250, 280), (380, 360)])
+        page.evaluate("setInk('#2a9d8f')")
+        pmoves([(320, 200), (330, 260)])
+        svg_grad.append(page.evaluate(SVG_VS_PNG))
+    check("fill: in kaleidoscopes the gradient is round about the mirrors' centre and every mirror image matches; the SVG tile and "
+          "saved pictures draw gradients (also see-through ones) like the screen",
+          kal["gk"] == "r" and abs(kal["centre"][0]) < 1e-6 and abs(kal["centre"][1]) < 1e-6 and kal["same"] and "middle" in kal_hint
+          and all(r["svg"] < 0.03 and r["fresh"] < 0.001 for r in svg_grad), [kal, kal_hint, svg_grad])
+    page.click('[data-fill="plain"]')
+
+    # Pick shows the colour under the pointer before you click
+    p4_setup("p1", 32)
+    page.evaluate("setInk('#118ab2')")
+    paint_tool(page, "pencil")
+    pmoves([(450, 330), (150, 330)])
+    page.evaluate("setInk('#000000')")
+    paint_tool(page, "pick")
+    page.mouse.move(X + 300, Y + 330)
+    page.evaluate("draw()")
+    shown = page.evaluate("paintCursor.picked")
+    page.mouse.click(X + 300, Y + 330)
+    taken = page.evaluate("ink")
+    check("pick: a dot beside the pointer shows the colour a click takes", shown == "#118ab2" and taken == "#118ab2", [shown, taken])
+
+    # recent colours survive a reload; My palettes: save, no twin, rename, reload, use, delete (asks)
+    page.evaluate("recent=[];used('#e63946');used('#2a9d8f');used('#ffd60a')")
+    page.reload()
+    page.wait_for_timeout(400)
+    page.click('[data-tool="paint"]')
+    kept = page.evaluate("[recent.join(),$('recent').children.length]")
+    page.click("#savePal")
+    page.click("#savePal")
+    twin = page.inner_text("#status")
+    page.locator("#myPals .nm").first.dblclick()
+    page.keyboard.press("Control+a")
+    page.keyboard.type("Sunset")
+    page.keyboard.press("Enter")
+    page.reload()
+    page.wait_for_timeout(400)
+    page.click('[data-tool="paint"]')
+    pals = page.evaluate("[myPals(),[...$('myPals').querySelectorAll('.nm')].map(e=>e.textContent)]")
+    page.locator("#myPals .pal .sw").nth(1).click()
+    chosen = page.evaluate("ink")
+    page.click("#myPals .del")
+    asked = page.is_visible("#ask")
+    page.click("#askYes")
+    gone = page.evaluate("[myPals().length,$('myPals').children.length]")
+    check("colours: recent colours survive a reload; Save these colours keeps them as a palette (not twice), double-click renames it, "
+          "it survives a reload and its colours paint; Delete asks first",
+          kept == ["#ffd60a,#2a9d8f,#e63946", 3] and "already" in twin and pals == [[{"name": "Sunset", "cs": ["#ffd60a", "#2a9d8f", "#e63946"]}], ["Sunset"]]
+          and chosen == "#2a9d8f" and asked and gone == [0, 0], [kept, twin, pals, chosen, asked, gone])
+    page.evaluate("localStorage.clear()")
+
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []

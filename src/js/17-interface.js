@@ -133,7 +133,9 @@ function readHex(){
 }
 $('hex').oninput=()=>{if($('hex').value.replace('#','').length===6){const c=readHex();if(c){$('rainbow').checked=false;ink=c;hsl=hexHsl(c);drawPicker();}}};
 $('hex').onchange=()=>chooseInk(readHex()||ink);
-function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);$('recent').replaceChildren(...recent.map(swatch));}
+function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);$('recent').replaceChildren(...recent.map(swatch));
+  try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}if(typeof showGrad==='function')showGrad();
+  const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
 function setPaintTool(t){
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();

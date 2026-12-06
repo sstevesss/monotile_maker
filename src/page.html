@@ -93,7 +93,9 @@ body.folded-panel #paintBar{max-width:calc(100% - 152px - 24px)}
 #paintBar .sl input[type=range]{width:84px}#paintBar .sl input[type=number]{width:46px;padding:4px 4px}
 #paintBar label{display:flex;gap:4px;align-items:center;font-size:12.5px;white-space:nowrap}
 #paintHint{font-size:12.5px}
-#inkBtn{padding:0}#inkDot,#current{display:block;width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+#inkBtn,#gradBtn{padding:0}#gradDot{display:block;width:40px;height:22px;border-radius:11px;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+#myPals .myPal{display:flex;align-items:center;gap:6px;margin:8px 0 4px;font-size:12.5px}#myPals .nm{flex:1;cursor:default}#myPals .nm input{width:100%;font:inherit}#myPals .del{width:26px;height:26px;padding:0}
+#inkDot,#current{display:block;width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
 #colourPop{flex-direction:column;align-items:stretch;gap:9px;padding:12px;width:230px;z-index:4}
 #colourPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px}
 #picker{display:flex;gap:8px;flex:none}#picker canvas{height:120px;border-radius:6px;touch-action:none;cursor:crosshair}
@@ -293,12 +295,15 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-stamp"/></svg></button></div>
   <select id="stampKind" hidden><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select>
+  <div id="fillSeg" class="seg" role="group" aria-label="Fill"><button data-fill="plain">Plain</button><button data-fill="gradient">Gradient</button></div>
+  <button id="gradBtn" class="b" aria-label="Gradient colours"><span id="gradDot"></span></button>
   <div id="penRow" data-slider="pen|Size|0.3|6|0.1|1.2"></div>
   <div id="opRow" data-slider="op|Opacity|5|100|5|100"></div>
   <div id="softRow" data-slider="soft|Soft edge|5|100|5|50"></div>
   <div id="esoftRow" data-slider="esoft|Soft edge|0|100|5|0"></div>
   <div id="densityRow" data-slider="density|Density|25|300|25|100"></div>
   <div id="steadyRow" data-slider="steady|Steadiness|0|100|5|0"></div>
+  <div id="tolRow" data-slider="tol|Tolerance|0|100|5|25"></div>
   <p id="paintHint" hidden></p>
 </div>
 <div id="colourPop" class="pill" role="dialog" aria-label="Colour picker" hidden>
@@ -428,6 +433,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     </div></details>
     <h3>Recent colours</h3>
     <div id="recent" class="pal"></div>
+    <div id="myPals"></div>
+    <button id="savePal">Save these colours as a palette</button>
     <details class="more" id="layersBox"><summary>Layers: <span id="layerNow">Layer 1</span></summary><div>
       <div id="layerList" role="listbox" aria-label="Layers, top first"></div>
       <div id="lyOpRow" data-slider="lyop|Layer opacity|0|100|5|100"></div>

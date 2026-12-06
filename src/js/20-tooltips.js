@@ -16,7 +16,7 @@ const TIPS={
   pen:'Size of the brush, eraser and stamps, and thickness of shape outlines ([ and ]). A pen presses bigger or smaller',
   op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
-  density:'How many speckles each move sprays',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
+  density:'How many speckles each move sprays',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',
   breedBtn:'Show random variations of your tile to choose from',wild:'How different each mutation is from your current tile',
   replay:'Animate the changes you have made since opening the page',
@@ -51,6 +51,10 @@ for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random w
 Object.assign($('brushBtn'),{title:'Brush: draw freehand, smooth, soft or speckled (B)'});
 document.querySelector('[data-brush=smooth]').title='Smooth: a line with a crisp edge';
 document.querySelector('[data-brush=soft]').title='Soft: a line that fades out at its edge, like an airbrush';
+document.querySelector('[data-fill=plain]').title='Plain: fill with one colour';
+document.querySelector('[data-fill=gradient]').title='Gradient: press in an area and drag; the colour fades into the one you used before (X)';
+Object.assign($('gradBtn'),{title:'The gradient goes from your colour to the one you used before. Click to swap them'});
+Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your own, on this device'});
 Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles and ellipses'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of rectangles and ellipses'});
