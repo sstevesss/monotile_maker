@@ -88,7 +88,7 @@ function paintCursor(c,M,W,H){
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
     c.setLineDash(dash);c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
   // ghosts first, under the brush
-  if(guides&&t!=='pick'){
+  if(guides&&$('ghosts').checked&&t!=='pick'){
     const g=toGrid(...at),o=ownerAt(g[0],g[1]),local=ap(inv(o.t),g[0],g[1]),Js=innerMaps(),p=new Path2D();let n=0;
     const items=single?shapes().map((_,s)=>({s,g:I})):instances(M,W,H);
     outer:for(const it of items){if(it.s!==o.s)continue;

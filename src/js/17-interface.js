@@ -151,6 +151,9 @@ $('minSize').onchange=()=>{try{localStorage.setItem('monotile-minsize',$('minSiz
 $('fadeUi').onchange=()=>{try{localStorage.setItem('monotile-fade',$('fadeUi').checked?'on':'off');}catch(e){}};
 // Mirror marks (the small M on mirror edges), remembered on this device
 try{if(localStorage.getItem('monotile-mirrors')==='off')$('mirrorMarks').checked=false;}catch(e){}
+// ghost cursors while painting (P4), remembered like the mirror marks
+try{if(localStorage.getItem('monotile-ghosts')==='off')$('ghosts').checked=false;}catch(e){}
+$('ghosts').onchange=()=>{try{localStorage.setItem('monotile-ghosts',$('ghosts').checked?'on':'off');}catch(e){}redraw();};
 $('mirrorMarks').onchange=()=>{try{localStorage.setItem('monotile-mirrors',$('mirrorMarks').checked?'on':'off');}catch(e){}redraw();};
 // One tile view: the shown tile (copy I) whose outline comes within r screen pixels of screen point at, or null
 function shownNear(at,r){

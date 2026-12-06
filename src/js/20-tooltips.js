@@ -28,7 +28,7 @@ const TIPS={
   depth:'How tall the 3D print is',
   
   save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor',
-  fadeUi:'While you push, grow, carve, paint or doodle, the buttons and panel fade so you can see the whole pattern',pullUp:'Show the rest of the settings',mirrorMarks:'Show a small M in the middle of each mirror edge (an edge that has to stay straight). G hides all guides at once',
+  fadeUi:'While you push, grow, carve, paint or doodle, the buttons and panel fade so you can see the whole pattern',pullUp:'Show the rest of the settings',ghosts:'While painting, faint circles on every other copy show where the same paint lands. G hides all guides at once',mirrorMarks:'Show a small M in the middle of each mirror edge (an edge that has to stay straight). G hides all guides at once',
   sculptBtn:'Sculpt: push, grow or carve the tile, or shape it with curves (1, 2, 3, 4). The icon shows which one is picked',
   cSmooth:'Make the curve run smoothly through the picked point (its two handles stay in line)',cSharp:'Let the curve turn a corner at the picked point (each handle moves on its own)',
   cRemove:'Remove the picked point; its partners go too (Delete, or double-click a point)',cStraight:'Make the picked edge, and its partner, a straight line',

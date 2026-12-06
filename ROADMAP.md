@@ -965,6 +965,8 @@ Brush basics (`08b-strokes.js`, `08c-strokes-svg.js`, `17b-paint-panel.js`):
 - **Cursor**: the brush at its true size (Speckle: where dots can land; stamps: their size), a faint outer ring for a soft
   edge, and faint ghost rings on the other copies of the tile and its mirror images inside a kaleidoscope tile, so you see
   where the same paint lands (with guides on; none past 600 on screen).
+  Owner's request after trying it: a switch to turn the ghosts off (Colours panel, "Ghost cursors on the other copies",
+  remembered on this device; G still hides them with the other guides).
 - Saved as two optional recipe fields, `op` and `sf`; the save format stays v4 (older strokes have neither). Odd values
   are refused when opening.
 - Left out: **Flow**. The approved mockup has no Flow slider; with strokes, opacity already does not build up inside a stroke,

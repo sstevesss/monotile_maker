@@ -421,6 +421,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <h3>Recent colours</h3>
     <div id="recent" class="pal"></div>
     <p>Every copy gets the same paint, turned or mirrored to match.</p>
+    <label class="row"><input id="ghosts" type="checkbox" checked> Ghost cursors on the other copies</label>
     <button id="clear">Clear drawing</button>
     <input id="rainbow" type="checkbox" hidden>
   </section>
@@ -4237,6 +4238,9 @@ $('minSize').onchange=()=>{try{localStorage.setItem('monotile-minsize',$('minSiz
 $('fadeUi').onchange=()=>{try{localStorage.setItem('monotile-fade',$('fadeUi').checked?'on':'off');}catch(e){}};
 // Mirror marks (the small M on mirror edges), remembered on this device
 try{if(localStorage.getItem('monotile-mirrors')==='off')$('mirrorMarks').checked=false;}catch(e){}
+// ghost cursors while painting (P4), remembered like the mirror marks
+try{if(localStorage.getItem('monotile-ghosts')==='off')$('ghosts').checked=false;}catch(e){}
+$('ghosts').onchange=()=>{try{localStorage.setItem('monotile-ghosts',$('ghosts').checked?'on':'off');}catch(e){}redraw();};
 $('mirrorMarks').onchange=()=>{try{localStorage.setItem('monotile-mirrors',$('mirrorMarks').checked?'on':'off');}catch(e){}redraw();};
 // One tile view: the shown tile (copy I) whose outline comes within r screen pixels of screen point at, or null
 function shownNear(at,r){
@@ -4511,7 +4515,7 @@ function paintCursor(c,M,W,H){
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
     c.setLineDash(dash);c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
   // ghosts first, under the brush
-  if(guides&&t!=='pick'){
+  if(guides&&$('ghosts').checked&&t!=='pick'){
     const g=toGrid(...at),o=ownerAt(g[0],g[1]),local=ap(inv(o.t),g[0],g[1]),Js=innerMaps(),p=new Path2D();let n=0;
     const items=single?shapes().map((_,s)=>({s,g:I})):instances(M,W,H);
     outer:for(const it of items){if(it.s!==o.s)continue;
@@ -4659,7 +4663,7 @@ const TIPS={
   depth:'How tall the 3D print is',
   
   save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor',
-  fadeUi:'While you push, grow, carve, paint or doodle, the buttons and panel fade so you can see the whole pattern',pullUp:'Show the rest of the settings',mirrorMarks:'Show a small M in the middle of each mirror edge (an edge that has to stay straight). G hides all guides at once',
+  fadeUi:'While you push, grow, carve, paint or doodle, the buttons and panel fade so you can see the whole pattern',pullUp:'Show the rest of the settings',ghosts:'While painting, faint circles on every other copy show where the same paint lands. G hides all guides at once',mirrorMarks:'Show a small M in the middle of each mirror edge (an edge that has to stay straight). G hides all guides at once',
   sculptBtn:'Sculpt: push, grow or carve the tile, or shape it with curves (1, 2, 3, 4). The icon shows which one is picked',
   cSmooth:'Make the curve run smoothly through the picked point (its two handles stay in line)',cSharp:'Let the curve turn a corner at the picked point (each handle moves on its own)',
   cRemove:'Remove the picked point; its partners go too (Delete, or double-click a point)',cStraight:'Make the picked edge, and its partner, a straight line',

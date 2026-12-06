@@ -2475,6 +2475,28 @@ with page_with_hooks(HOOK) as (page, errors):
     check("paint: the cursor shows the brush's true size (Speckle: where its dots land), with ghosts on the other copies and mirror images",
           cur["p6 all pencil"][0] > 10 and cur["p6 all pencil"][1] == 0.5 and cur["p6 all spray"][1] == 2 and cur["p6 one pencil"][0] == 0
           and all(cur[k][0] == cur[k][2] > 0 for k in ["p4m one pencil", "p6m one pencil"]), cur)
+    # the ghosts can be switched off (Colours panel), and that is remembered
+    GHOSTS = "()=>{guides=true;paintCursor.ghosts=-1;draw();return paintCursor.ghosts;}"
+
+    def ghosts_now():  # (clicking the switch moved the pointer off the pattern)
+        page.mouse.move(X + 300, Y + 400)
+        return page.evaluate(GHOSTS)
+    p4_setup("p6", 36)
+    paint_tool(page, "pencil")
+    page.mouse.move(X + 300, Y + 400)
+    on_before = page.evaluate(GHOSTS)
+    page.click("#ghosts")
+    off = ghosts_now()
+    page.reload()
+    page.wait_for_timeout(500)
+    p4_setup("p6", 36)
+    paint_tool(page, "pencil")
+    page.mouse.move(X + 300, Y + 400)
+    kept = [page.evaluate("$('ghosts').checked"), page.evaluate(GHOSTS)]
+    page.click("#ghosts")
+    on_again = ghosts_now()
+    check("paint: the ghost cursors can be switched off in the Colours panel, and that is remembered after a reload",
+          on_before > 10 and off == 0 and kept == [False, 0] and on_again > 10, [on_before, off, kept, on_again])
 
     # opacity and soft edges are kept in files and Undo; odd values are refused
     p4_setup("p6", 36)
