@@ -330,6 +330,11 @@ swapped strokes touch, else gives up (over 60% of patches, or 70% of strokes to 
 finer is kept when zooming out, and made 1.25x finer when zooming in. `moveArt` skips strokes `fwd.reaches` says a push cannot
 reach and counts a stroke as moved only past 0.01 cell; `artPushed` caches the forward map on a half-cell grid. bench.py has
 `stress ...` rows (1,000 strokes of 40 points, Undo kept): compare old and new pages side by side.
+Pictures drawn in pieces: when a screen picture needs more than `ART_HEAVY` points drawn again (after patchUp gives up, or a
+new picture of the same key), `startJob` draws into a new canvas in `JOB_MS` slices (`runJobs`, rAF) while `artDeco` shows
+`e.stand` (`standIn`: the push's bent picture if made from this very picture, else a copy of the old one); `steerJob` follows
+list changes, a live stroke or push drag finishes it (`workJob(e,Infinity)`), a key change drops it. `artSettle()` finishes all.
+Tests lower `ART_HEAVY` (a `let`) and must call `draw()` before waiting for `artJobs.size===0`.
 
 ## Current work: the artist-friendly update (see ROADMAP.md)
 `ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.

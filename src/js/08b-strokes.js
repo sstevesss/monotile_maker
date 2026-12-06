@@ -161,17 +161,33 @@ function artPicture(s,k,slot){
   if(!picFor||picFor[0]!==sh||picFor[1]!==bk||picFor[2]!==S.sym){picFor=[sh,bk,S.sym];picKey=bk+'|'+innerMaps().map(m=>m.join(',')).join(';');picBoxes=[];}
   const key=picKey,tb=picBoxes[s]||(picBoxes[s]=tileBoxB(s,B));
   let e=artPics[slot][s];
+  const art=S.art||NOART,live=art.length>0&&art[art.length-1].g.live;
+  if(e&&e.job){
+    // a picture being drawn again in pieces (below): carry on, unless the angle changed (start again), a stroke is being
+    // drawn or a push starts (finish it now: those draw on top of the finished picture)
+    if(e.key!==key)dropJob(e);
+    else if(live||(drag&&drag.kind==='push'))workJob(e,Infinity);
+    else{steerJob(e,art);return e;}
+  }
   const fits=e&&e.key===key&&tb[0]>=e.x0&&tb[1]>=e.y0&&tb[2]<=e.x1&&tb[3]<=e.y1;
   let reuse=fits&&e.k===k;
   // On screen, a picture finer than needed (zooming out, up to 2.5 times) is kept: making it again redraws every stroke.
   // Zooming in, the old one is shown until zooming pauses, then one is made with a quarter to spare.
   if(fits&&!reuse&&slot==='screen'&&k<e.k&&k>=e.k/2.5){reuse=true;if(e.wait){clearTimeout(e.wait);e.wait=0;}}
   if(fits&&!reuse&&slot==='screen'&&k<e.k*2&&k>e.k/2){reuse=true;if(!e.wait)e.wait=setTimeout(()=>{e.wait=0;e.k=0;redraw();},180);}
-  if(!reuse){if(e&&e.wait)clearTimeout(e.wait);e=artPics[slot][s]=newPic(tb,slot==='screen'?k*1.25:k,key);artVer++;}
+  if(!reuse){
+    const old=e;if(e&&e.wait)clearTimeout(e.wait);e=artPics[slot][s]=newPic(tb,slot==='screen'?k*1.25:k,key);artVer++;
+    // a lot to draw on screen (zoomed in, or the tile outgrew its picture): the old picture stands in meanwhile
+    if(slot==='screen'&&old&&old.key===key&&!live&&workOf(art,0,s)>ART_HEAVY){startJob(e,art,s,0,standIn(old,s));return e;}
+  }
   // what is drawn must still be the start of the list, else go back to the latest snapshot that is (or start again)
-  const art=S.art||NOART;let same=e.list===art?e.n:0;
+  let same=e.list===art?e.n:0;
   if(e.list!==art){const top=Math.min(e.n,art.length);while(same<top&&art[same]===e.list[same])same++;}
-  if(same<e.n&&!(e.n===e.list.length&&patchUp(e,art,s,B)))backTo(e,art,same);
+  if(same<e.n&&!(e.n===e.list.length&&patchUp(e,art,s,B))){
+    const from=bestSnap(e,art,same);
+    if(slot==='screen'&&!live&&workOf(art,from?from.n:0,s)>ART_HEAVY){startJob(e,art,s,from,standIn(e,s));return e;}
+    backTo(e,art,same);
+  }
   let i=e.n;while(i<art.length&&!art[i].g.live)i++;
   if(i>e.n)snapshot(e);
   drawRun(e.ctx,art,e.n,i,s,B);
@@ -237,15 +253,70 @@ function patchUp(e,art,s,B){
   }
   e.n=art.length;e.list=art;artVer++;return true;
 }
+// Drawing a picture again in pieces. When a change means drawing many strokes again (letting go of a big push, a smoothing
+// step, Undo of those, zooming in on a busy painting), the screen keeps showing a stand-in (the bent picture from the push,
+// else the picture as it was) and the real one is drawn a few milliseconds at a time between frames, then swapped in, so
+// the page does not freeze. Small changes, exports and anything the stroke being drawn needs are drawn at once as before.
+const JOB_MS=6,artJobs=new Set();  // drawing time per frame
+let jobTick=0,ART_HEAVY=12000;  // points to draw (tests lower it)
+function workOf(art,from,s){
+  let n=0;
+  for(let i=from;i<art.length;i++){const r=art[i];if(r.s!==s)continue;const g=r.g;
+    if(g.p)n+=g.p.length>>1;else if(g.loops)for(const l of g.loops)n+=l.length>>1;else n+=4;}
+  return n*innerMaps().length;
+}
+// what to show meanwhile: the push's bent picture when it was made from this very picture, else the picture itself
+function standIn(e,s){
+  const b=bentPics[s];
+  if(b&&b.e===e&&b.n===e.n&&b.list===e.list){bentPics[s]=null;return {cv:b.cv,x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1};}
+  return {cv:e.live?e.shown:e.canvas,x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1};
+}
+function startJob(e,art,s,from,stand){
+  const cv=document.createElement('canvas');cv.width=e.canvas.width;cv.height=e.canvas.height;
+  const ctx2=cv.getContext('2d');if(from)ctx2.drawImage(from.cv,0,0);ctx2.setTransform(e.ctx.getTransform());
+  if(stand.cv===e.canvas){const keep=document.createElement('canvas');keep.width=cv.width;keep.height=cv.height;keep.getContext('2d').drawImage(e.canvas,0,0);stand.cv=keep;}
+  e.job={cv,ctx:ctx2,s,n:from?from.n:0,list:art};e.stand=stand;artJobs.add(e);artVer++;
+  if(!jobTick)jobTick=requestAnimationFrame(runJobs);
+}
+// the list changed while drawing: keep what is drawn if it is still the start of the new list, else start from a snapshot
+function steerJob(e,art){
+  const j=e.job;if(j.list===art)return;
+  let same=0;const top=Math.min(j.n,art.length);while(same<top&&art[same]===j.list[same])same++;
+  if(same<j.n){const from=bestSnap(e,art,same),c=j.ctx;c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,j.cv.width,j.cv.height);
+    if(from)c.drawImage(from.cv,0,0);c.restore();j.n=from?from.n:0;}
+  j.list=art;
+}
+function workJob(e,until){
+  const j=e.job,art=j.list,B=Bm();let i=j.n;
+  while(i<art.length&&!art[i].g.live){
+    const g=art[i].g,recs=[];let m=i;for(;m<art.length&&art[m].g===g;m++)if(art[m].s===j.s)recs.push(art[m]);
+    if(recs.length)drawGroup(j.ctx,recs,B);i=m;
+    if(performance.now()>until)break;
+  }
+  j.n=i;if(i<art.length&&!art[i].g.live)return false;
+  e.canvas=j.cv;e.ctx=j.ctx;e.n=i;e.list=art;e.tiles=null;e.live=false;e.liveG=null;dropJob(e);artVer++;return true;
+}
+function dropJob(e){e.job=null;e.stand=null;artJobs.delete(e);}
+function runJobs(){
+  jobTick=0;const until=performance.now()+JOB_MS;let done=false;
+  for(const e of artJobs){if(workJob(e,until))done=true;if(performance.now()>until)break;}
+  if(done)redraw();
+  if(artJobs.size)jobTick=requestAnimationFrame(runJobs);
+}
+// finish every picture being drawn (tests; anything that must see the final picture at once)
+function artSettle(){for(const e of [...artJobs])workJob(e,Infinity);redraw();}
 // the picture back to the strokes art[0..upTo): the latest snapshot that holds only those, else blank
-function backTo(e,art,upTo){
+function bestSnap(e,art,upTo){
   let best=null;
   for(const sn of e.snaps||[]){
     if(sn.n>upTo||(best&&sn.n<=best.n))continue;
     let ok=true;for(let m=sn.n-1;m>=0&&ok;m--)if(sn.list[m]!==art[m])ok=false;
     if(ok)best=sn;
   }
-  const c=e.ctx;c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,e.canvas.width,e.canvas.height);
+  return best;
+}
+function backTo(e,art,upTo){
+  const best=bestSnap(e,art,upTo),c=e.ctx;c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,e.canvas.width,e.canvas.height);
   if(best)c.drawImage(best.cv,0,0);c.restore();e.n=best?best.n:0;artVer++;
 }
 // The stroke being drawn (the live records, all sharing one recipe) goes on its own solid layer, e.liveCv, a piece at a
@@ -300,6 +371,7 @@ function artDeco(c,s,slot){
   c.transform(...invA(B));c.imageSmoothingEnabled=true;
   // during a push drag the picture bends with the push (the strokes move when you let go)
   const bend=slot==='screen'&&drag&&drag.kind==='push'&&drag.field;
+  if(!bend&&e.job){const st=e.stand;c.drawImage(st.cv,st.x0,st.y0,st.x1-st.x0,st.y1-st.y0);return;}
   c.drawImage(bend?bentPicture(e,s,drag.field):e.live?e.shown:e.canvas,e.x0,e.y0,e.x1-e.x0,e.y1-e.y0);
 }
 
@@ -654,12 +726,29 @@ function moveArt(art,fwd,smooth){
       for(let i=0;i<e.os.length;i+=2)if(!seen.has(e.os[i]))seen.set(e.os[i],e.os[i+1]);
     }
   };
+  // a stroke's pieces overlap a lot: the units they cover are marked on a small map first, then each looked up once
+  let mask=new Uint8Array(4096);
+  const reachAll=(boxes,seen)=>{
+    let X0=Infinity,Y0=Infinity,X1=-Infinity,Y1=-Infinity;
+    for(const b of boxes){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1;
+      if(x0<X0)X0=x0;if(y0<Y0)Y0=y0;const x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);if(x1>X1)X1=x1;if(y1>Y1)Y1=y1;}
+    const w=X1-X0+1,h=Y1-Y0+1;
+    if(!(w>0&&h>0)||w*h>1e6){for(const b of boxes)reach(b,seen);return;}
+    if(mask.length<w*h)mask=new Uint8Array(w*h);else mask.fill(0,0,w*h);
+    for(const b of boxes){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
+      for(let y=y0;y<=y1;y++)mask.fill(1,(y-Y0)*w+x0-X0,(y-Y0)*w+x1-X0+1);}
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x]){
+      const u=pairKey(X0+x,Y0+y);let e=known.get(u);
+      if(!e){const os=[];for(const c of GRID.inUnit(X0+x,Y0+y)){const o=owner(c[0],c[1]);os.push(tileKey(o.s,o.t),o);}known.set(u,e={os,mark:0});}
+      for(let i=0;i<e.os.length;i+=2)if(!seen.has(e.os[i]))seen.set(e.os[i],e.os[i+1]);
+    }
+  };
   for(let i=0;i<art.length;){
     const g0=art[i].g;let j=i;while(j<art.length&&art[j].g===g0)j++;
     const g=fwd.reaches&&!fwd.reaches(boxOf(g0))?g0:moveRecipe(g0,fwd,smooth);
     if(g===g0)for(let k=i;k<j;k++)out.push(art[k]);
     else if(g.k==='fill')for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
-    else{stroke++;const seen=new Map();for(const b of boxesOf(g))reach(b,seen);for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});}
+    else{stroke++;const seen=new Map();reachAll(boxesOf(g),seen);for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});}
     i=j;
   }
   return out.length?out:NOART;
@@ -740,7 +829,7 @@ function bentPicture(e,s,f){
     const bx=e.x0+(e.x1-e.x0)*i/nx,by=e.y0+(e.y1-e.y0)*j/ny,gx=Bi[0]*bx+Bi[2]*by,gy=Bi[1]*bx+Bi[3]*by,d=f(gx,gy);
     const mx=B[0]*d[0]+B[2]*d[1],my=B[1]*d[0]+B[3]*d[1];T.push([bx,by]);Sp.push([bx-mx,by-my]);still.push(Math.hypot(mx,my)*sc<0.25);
   }
-  if(glBend(src,cv,e,T,Sp,nx,ny,x)){bentPics[s]={e,n:e.n,src,cv};artVer++;return cv;}
+  if(glBend(src,cv,e,T,Sp,nx,ny,x)){bentPics[s]={e,n:e.n,list:e.list,src,cv};artVer++;return cv;}
   const at=(i,j)=>j*(nx+1)+i,calm=new Path2D(),moving=[];let any=false;
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
     const q=[at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)];
@@ -768,7 +857,7 @@ function bentPicture(e,s,f){
     if(px1>px0&&py1>py0)x.drawImage(src,px0,py0,px1-px0,py1-py0,e.x0+px0/sc,e.y0+py0/sc,(px1-px0)/sc,(py1-py0)/sc);
     x.restore();
   }
-  bentPics[s]={e,n:e.n,src,cv};artVer++;
+  bentPics[s]={e,n:e.n,list:e.list,src,cv};artVer++;
   return cv;
 }
 

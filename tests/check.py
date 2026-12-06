@@ -2114,6 +2114,47 @@ with page_with_hooks(HOOK) as (page, errors):
     check("moved strokes save and open unchanged",
           page.evaluate("()=>JSON.parse(JSON.stringify(artSave(artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count))))") == saved and len(saved["r"]) > 0)
 
+    # Busy paintings are drawn again in pieces after a big change, with a stand-in meanwhile (here every change counts as
+    # big; a small enough one may still be patched up at once). Once finished, the screen must match a picture drawn all
+    # at once, pixel for pixel.
+    SAME_AS_AT_ONCE = """()=>{guides=false;hover=null;draw();const a=ctx.getImageData(0,0,cv.width,cv.height).data;
+      for(const e of artPics.screen)if(e){dropJob(e);e.n=0;e.list=NOART;e.snaps=[];e.ctx.save();e.ctx.setTransform(1,0,0,1,0,0);e.ctx.clearRect(0,0,e.canvas.width,e.canvas.height);e.ctx.restore();}
+      ART_HEAVY=1e9;draw();const b=ctx.getImageData(0,0,cv.width,cv.height).data;ART_HEAVY=50;
+      let d=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>30)d++;return d;}"""
+    settle = lambda: page.wait_for_function("()=>{draw();return artJobs.size===0;}", timeout=10000)  # draw first: it sees the latest change
+    jobs = {}
+    for sym, n in [("p1", 32), ("p6", 36)]:
+        line_setup(sym, n, 1)
+        page.evaluate("ART_HEAVY=50;if(!window.__sj){window.__sj=1;const f=startJob;startJob=function(...a){window.__jobs++;return f.apply(this,a);};}window.__jobs=0")
+        sculpt(page)
+        page.mouse.move(box["x"] + 250, box["y"] + 330)
+        page.mouse.down()
+        page.mouse.move(box["x"] + 290, box["y"] + 290, steps=10)
+        bentpic = page.evaluate("()=>{guides=false;hover=null;draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;return Array.from(d.filter((_,i)=>i%4===0&&(i>>2)%7===0));}")
+        page.mouse.up()
+        page.mouse.move(box["x"] + 600, box["y"] + 800)
+        started = page.evaluate("window.__jobs>0")
+        stand = page.evaluate("()=>{guides=false;hover=null;draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;return Array.from(d.filter((_,i)=>i%4===0&&(i>>2)%7===0));}")
+        # the stand-in is the bent picture (only the tile's own tidying on letting go may differ)
+        jobs[sym + " stand-in"] = round(sum(abs(a - b) > 60 for a, b in zip(bentpic, stand)) / max(1, len(stand)), 4)
+        settle()
+        jobs[sym + " push"] = [started, page.evaluate(SAME_AS_AT_ONCE)]
+        page.evaluate("window.__jobs=0;soften()")
+        page.wait_for_timeout(50)
+        started = page.evaluate("window.__jobs>0")
+        settle()
+        jobs[sym + " smooth"] = [started, page.evaluate(SAME_AS_AT_ONCE)]
+        page.keyboard.press("Control+z")  # Undo, then Redo at once, while the first is still being drawn
+        page.keyboard.press("Control+y")
+        page.keyboard.press("Control+z")
+        settle()
+        jobs[sym + " undo redo undo"] = [True, page.evaluate(SAME_AS_AT_ONCE)]
+        page.evaluate("ART_HEAVY=12000")
+    check("a busy painting is drawn again in pieces after a push, smoothing, Undo and Redo, and ends up exactly as drawn at once; "
+          "the bent picture stands in meanwhile",
+          all(v[1] == 0 and (v[0] or "push" not in k) for k, v in jobs.items() if "stand-in" not in k)
+          and all(v < 0.02 for k, v in jobs.items() if "stand-in" in k), jobs)
+
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []

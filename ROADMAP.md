@@ -828,7 +828,28 @@ What changed under the hood:
 - Lines with a width per point join pieces whose widths differ by less than a third of a pixel.
 What is left: on a very busy triangle painting, letting go of a big push or smoothing still pauses for about half a second
 to a second. Half of that is drawing every stroke again (a big push really moves most strokes: 86% in the stress test on
-p6), half is working out where the points go. Next idea, not done: show the bent picture on letting go and draw the real one
-in small pieces over the next frames, so the pause disappears.
+p6), half is working out where the points go. Next idea: show the bent picture on letting go and draw the real one in small pieces
+over the next frames, so the pause disappears (done the same day, below).
+Not tested: a real phone; how it feels to the owner. All checks pass, fingerprints unchanged.
+
+### No pause after letting go (2026-12-06, owner: "Yes, build it")
+- When a change means drawing a lot again (letting go of a big push, a smoothing step, Undo/Redo of those, zooming in on a
+  busy painting), the screen keeps showing a stand-in (the bent picture from the push, else the picture as it was) and the
+  real picture is drawn 6 ms at a time between frames, then swapped in. The finished picture is pixel for pixel the same as
+  one drawn at once (new check). Starting a stroke or a new push finishes it at once first. Exports always draw at once.
+- Re-making a moved stroke's copies now looks each lattice unit up once per stroke (its pieces overlap a lot): moving the
+  strokes of a big push takes about half as long.
+
+Very busy painting (1,000 strokes), last commit -> now, side by side (ms; the screen is usable again after this):
+
+| | 64 p1 | 72 p6 |
+|---|---|---|
+| Letting go of a push | 317 -> 103 | 815 -> 289 |
+| Smoothing step | 19 -> 18 | 533 -> 160 |
+| New stroke, Undo, Redo | unchanged | unchanged |
+
+From the start of this work (P1b as pushed): letting go of a push 322 -> 103 and 994 -> 289, a smoothing step on triangles
+512 -> 160, Undo about halved. The real picture then appears a few frames later (on p6, about a third of a second of
+6 ms slices). What is left of the pause is working out where the points go. Drag and paint frames unchanged.
 Not tested: a real phone; how it feels to the owner. All checks pass, fingerprints unchanged.
 
