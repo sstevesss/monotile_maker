@@ -334,7 +334,12 @@ Pictures drawn in pieces: when a screen picture needs more than `ART_HEAVY` poin
 new picture of the same key), `startJob` draws into a new canvas in `JOB_MS` slices (`runJobs`, rAF) while `artDeco` shows
 `e.stand` (`standIn`: the push's bent picture if made from this very picture, else a copy of the old one); `steerJob` follows
 list changes, a live stroke or push drag finishes it (`workJob(e,Infinity)`), a key change drops it. `artSettle()` finishes all.
-Tests lower `ART_HEAVY` (a `let`) and must call `draw()` before waiting for `artJobs.size===0`.
+Tests lower `ART_HEAVY` (a `let`) and must call `draw()` before waiting for `artJobs.size===0`. A push drag during a job bends
+the stand-in (`standPic`) and `runJobs` waits; `steerJob` then takes the bent picture as the stand-in.
+Stirring (repeated pushes stretch lines exponentially): `thinLine`/`thinPath`/`thinLoop` thin moved lines (`THIN`, a
+twentieth of the width, widths within 4%); `moveArt` sets `ptsCap` = `PTS_BUDGET` / records (100-1500) per stroke, and
+`movePath` stops bending past 4x that. `artPushed` works out points exactly in grid squares the push squeezes or turns over.
+Making push steps fold-free was tried and dropped (drag frames too slow). Avoid `Math.max(...array)` on point lists.
 
 ## Current work: the artist-friendly update (see ROADMAP.md)
 `ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.

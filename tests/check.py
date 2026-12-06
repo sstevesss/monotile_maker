@@ -2155,6 +2155,29 @@ with page_with_hooks(HOOK) as (page, errors):
           all(v[1] == 0 and (v[0] or "push" not in k) for k, v in jobs.items() if "stand-in" not in k)
           and all(v < 0.02 for k, v in jobs.items() if "stand-in" in k), jobs)
 
+    # Stirring: many hard pushes stretch lines into ever longer threads (on p6 every push swirls six copies). The points
+    # must stay within the painting's budget instead of growing with every push (it once froze the page).
+    line_setup("p6", 36, 1)
+    page.evaluate("setSlider('pen',6)")
+    for i in range(4):  # a few more lines across the tile
+        page.mouse.move(box["x"] + 120, box["y"] + 200 + 60 * i)
+        page.mouse.down()
+        page.mouse.move(box["x"] + 470, box["y"] + 260 + 50 * i, steps=30)
+        page.mouse.up()
+    sculpt(page)
+    page.evaluate("setSlider('brush',6);setSlider('strength',1.5)")
+    grow = []
+    for i in range(14):
+        x, y = box["x"] + 150 + (i * 97) % 300, box["y"] + 180 + (i * 61) % 300
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + 60, y + 40, steps=12)
+        page.mouse.up()
+        grow.append(page.evaluate("()=>{const gs=[...new Set(S.art.map(r=>r.g))];let t=0,m=0;for(const g of gs){const n=g.p?g.p.length>>1:0;t+=n;if(n>m)m=n;}return [t,m,ptsCap];}"))
+    page.mouse.move(box["x"] + 600, box["y"] + 800)
+    check("stirring a painting with many pushes keeps each line within its share of the point budget (it does not grow without end)",
+          all(m <= cap for t, m, cap in grow) and grow[-1][0] <= 5 * 1500, [g[0] for g in grow])
+
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []

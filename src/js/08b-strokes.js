@@ -163,11 +163,11 @@ function artPicture(s,k,slot){
   let e=artPics[slot][s];
   const art=S.art||NOART,live=art.length>0&&art[art.length-1].g.live;
   if(e&&e.job){
-    // a picture being drawn again in pieces (below): carry on, unless the angle changed (start again), a stroke is being
-    // drawn or a push starts (finish it now: those draw on top of the finished picture)
+    // a picture being drawn again in pieces (below): carry on, unless the angle changed (start again) or a stroke is being
+    // drawn (finish it now: that draws on top of the finished picture). A push meanwhile bends the stand-in.
     if(e.key!==key)dropJob(e);
-    else if(live||(drag&&drag.kind==='push'))workJob(e,Infinity);
-    else{steerJob(e,art);return e;}
+    else if(live)workJob(e,Infinity);
+    else{steerJob(e,art,s);return e;}
   }
   const fits=e&&e.key===key&&tb[0]>=e.x0&&tb[1]>=e.y0&&tb[2]<=e.x1&&tb[3]<=e.y1;
   let reuse=fits&&e.k===k;
@@ -279,8 +279,10 @@ function startJob(e,art,s,from,stand){
   if(!jobTick)jobTick=requestAnimationFrame(runJobs);
 }
 // the list changed while drawing: keep what is drawn if it is still the start of the new list, else start from a snapshot
-function steerJob(e,art){
+function steerJob(e,art,s){
   const j=e.job;if(j.list===art)return;
+  // a push made while this was being drawn bent the stand-in: that bent picture stands in now
+  const b=bentPics[s];if(b&&b.e===e.standE){bentPics[s]=null;e.stand={cv:b.cv,x0:e.stand.x0,y0:e.stand.y0,x1:e.stand.x1,y1:e.stand.y1};e.standE=null;}
   let same=0;const top=Math.min(j.n,art.length);while(same<top&&art[same]===j.list[same])same++;
   if(same<j.n){const from=bestSnap(e,art,same),c=j.ctx;c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,j.cv.width,j.cv.height);
     if(from)c.drawImage(from.cv,0,0);c.restore();j.n=from?from.n:0;}
@@ -296,9 +298,17 @@ function workJob(e,until){
   j.n=i;if(i<art.length&&!art[i].g.live)return false;
   e.canvas=j.cv;e.ctx=j.ctx;e.n=i;e.list=art;e.tiles=null;e.live=false;e.liveG=null;dropJob(e);artVer++;return true;
 }
-function dropJob(e){e.job=null;e.stand=null;artJobs.delete(e);}
+function dropJob(e){e.job=null;e.stand=null;e.standE=null;artJobs.delete(e);}
+// the stand-in dressed as a picture, for bending it during a push
+function standPic(e){
+  const st=e.stand;
+  if(!e.standE||e.standE.canvas!==st.cv)e.standE={canvas:st.cv,x0:st.x0,y0:st.y0,x1:st.x1,y1:st.y1,sc:st.cv.width/(st.x1-st.x0),n:-1,list:null,live:false};
+  return e.standE;
+}
 function runJobs(){
-  jobTick=0;const until=performance.now()+JOB_MS;let done=false;
+  jobTick=0;
+  if(drag&&drag.kind==='push'){jobTick=requestAnimationFrame(runJobs);return;}  // wait: the push's frames come first
+  const until=performance.now()+JOB_MS;let done=false;
   for(const e of artJobs){if(workJob(e,until))done=true;if(performance.now()>until)break;}
   if(done)redraw();
   if(artJobs.size)jobTick=requestAnimationFrame(runJobs);
@@ -371,7 +381,7 @@ function artDeco(c,s,slot){
   c.transform(...invA(B));c.imageSmoothingEnabled=true;
   // during a push drag the picture bends with the push (the strokes move when you let go)
   const bend=slot==='screen'&&drag&&drag.kind==='push'&&drag.field;
-  if(!bend&&e.job){const st=e.stand;c.drawImage(st.cv,st.x0,st.y0,st.x1-st.x0,st.y1-st.y0);return;}
+  if(e.job){const st=e.stand,pe=bend?standPic(e):null;c.drawImage(bend?bentPicture(pe,s,drag.field):st.cv,st.x0,st.y0,st.x1-st.x0,st.y1-st.y0);return;}
   c.drawImage(bend?bentPicture(e,s,drag.field):e.live?e.shown:e.canvas,e.x0,e.y0,e.x1-e.x0,e.y1-e.y0);
 }
 
@@ -468,7 +478,7 @@ function stampAt(g){
 function paintUp(d){
   const a=d.art;if(!a)return;d.art=null;const g=a.g;delete g.live;
   for(const key of ['p','ws']){if(g[key])g[key]=g[key].map(r3);}
-  if(g.ws){if(g.ws.every(v=>v===g.ws[0]))g.w=g.ws[0];else g.w=Math.max(...g.ws);if(g.ws.every(v=>v===g.ws[0]))delete g.ws;}
+  if(g.ws){if(g.ws.every(v=>v===g.ws[0]))g.w=g.ws[0];else g.w=g.ws.reduce((a,v)=>v>a?v:a,0);if(g.ws.every(v=>v===g.ws[0]))delete g.ws;}
   if(g.cs&&g.cs.every(c=>c===g.cs[0])){g.c=g.cs[0];delete g.cs;}
   for(const key of ['w','r','a'])if(typeof g[key]==='number')g[key]=r3(g[key]);
   for(const key of ['o','F'])if(g[key])g[key]=g[key].map(r3);
@@ -630,7 +640,7 @@ function movePath(p,fwd,closed,extra,pre){
   // segment from point a to point b (b may wrap round to 0): add the points strictly between, then b
   const seg=(ax,ay,qa,bx,by,qb,depth,i,t0,t1)=>{
     const mx=(ax+bx)/2,my=(ay+by)/2,len=Math.hypot(bx-ax,by-ay);
-    if(depth<6&&len>0.5){
+    if(depth<6&&len>0.5&&out.length<8*ptsCap){  // (no more than 4 times the budget before thinning)
       const qm=fwd(mx,my);
       if(Math.hypot(qm[0]-(qa[0]+qb[0])/2,qm[1]-(qa[1]+qb[1])/2)>BEND){
         const tm=(t0+t1)/2;seg(ax,ay,qa,mx,my,qm,depth+1,i,t0,tm);add(qm,i,tm);seg(mx,my,qm,bx,by,qb,depth+1,i,tm,t1);
@@ -641,6 +651,61 @@ function movePath(p,fwd,closed,extra,pre){
   for(let i=1;i<n;i++){seg(p[2*i-2],p[2*i-1],moved[i-1],p[2*i],p[2*i+1],moved[i],0,i,0,1);add(moved[i],i,1);}
   if(closed&&n>2)seg(p[2*n-2],p[2*n-1],moved[n-1],p[0],p[1],moved[0],0,0,0,1);
   return {p:out,extra:ex};
+}
+// Points a move adds where a line bends are taken away again where it has straightened: a point is dropped when it lies
+// within THIN of the straight line between the points kept either side, has nearly the width in between (4%) and the
+// colour of the piece after it. Without this, every push left more points behind and a much-pushed painting slowed down.
+// A budget for the whole painting: every copy of a stroke draws all its points, so a stroke keeps at most PTS_BUDGET /
+// (copies in the painting) points, between 100 and 1500 (moveArt sets ptsCap). Stirring a painting with many pushes
+// stretches lines into ever longer, finer threads (like stirring paint in a tin); past the budget they are kept only
+// roughly, the way pixel paint blurs, instead of the work growing until the page freezes.
+const THIN=0.02,PTS_BUDGET=300000;
+let ptsCap=1500;
+function thinPath(p,ws,cs,tol=THIN){
+  const n=p.length>>1;if(n<3)return ws||cs?{p,ws,cs}:p;
+  const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;
+  const st=[0,n-1];
+  while(st.length){
+    const b=st.pop(),a=st.pop();if(b-a<2)continue;
+    const ax=p[2*a],ay=p[2*a+1],dx=p[2*b]-ax,dy=p[2*b+1]-ay,L2=dx*dx+dy*dy;
+    let worst=-1,at=-1;
+    for(let i=a+1;i<b;i++){
+      const px=p[2*i]-ax,py=p[2*i+1]-ay,t=L2>0?Math.max(0,Math.min(1,(px*dx+py*dy)/L2)):0;
+      let d=Math.hypot(px-t*dx,py-t*dy)/tol;
+      if(ws){
+        // no finer than the line can show: a twentieth of its width, and a line squeezed to a hair (under 0.03 of a cell)
+        // only roughly; widths within 4% (or a hundredth of a cell) count as the same
+        const w=ws[a]+(ws[b]-ws[a])*t,wi=ws[i];
+        d=Math.hypot(px-t*dx,py-t*dy)/Math.max(tol,wi<0.03&&w<0.03?0.5:0.05*Math.min(wi,w));
+        d=Math.max(d,Math.abs(wi-w)/Math.max(0.04*w,0.01));
+      }
+      if(cs&&cs[i]!==cs[i+1])d=Infinity;
+      if(d>worst){worst=d;at=i;}
+    }
+    if(worst>1){keep[at]=1;st.push(a,at,at,b);}
+  }
+  const q=[],w=ws?[]:null,c=cs?[]:null;
+  for(let i=0;i<n;i++)if(keep[i]){q.push(p[2*i],p[2*i+1]);if(w)w.push(ws[i]);if(c)c.push(cs[i]);}
+  return ws||cs?{p:q,ws:w,cs:c}:q;
+}
+// A safety net: a stroke never keeps more than MOST_PTS points; past that it is thinned more coarsely until it fits.
+function thinLine(o){
+  if((o.p.length>>1)<3)return;
+  for(let tol=THIN;;tol*=2){
+    const t=thinPath(o.p,o.ws||null,o.cs||null,tol);o.p=t.p;if(o.ws)o.ws=t.ws;if(o.cs)o.cs=t.cs;
+    if((o.p.length>>1)<=ptsCap||tol>4)break;
+  }
+  const n=o.p.length>>1;
+  if(n>ptsCap){  // still too many (a tangle): every k-th point, keeping the ends
+    const k=Math.ceil(n/ptsCap),pick=i=>i%k===0||i===n-1;
+    o.p=o.p.filter((_,j)=>pick(j>>1));if(o.ws)o.ws=o.ws.filter((_,i)=>pick(i));if(o.cs)o.cs=o.cs.filter((_,i)=>pick(i));
+  }
+}
+function thinLoop(q){
+  for(let tol=THIN;(q.length>>1)>ptsCap&&tol<=4;tol*=2)q=thinPath(q,null,null,tol);
+  q=thinPath(q,null,null);const n=q.length>>1;
+  if(n>ptsCap){const k=Math.ceil(n/ptsCap);q=q.filter((_,j)=>(j>>1)%k===0);}
+  return q;
 }
 function moveRecipe(g,fwd0,smooth){
   // a recipe the movement does not reach at all comes back as it was
@@ -663,12 +728,13 @@ function moveParts(g,fwd,smooth){
     const extra=[{key:'ws',mid:(i,t)=>r3(i?ws[i-1]+(ws[i]-ws[i-1])*t:ws[0])}];
     if(g.cs)extra.push({key:'cs',mid:i=>g.cs[i]});
     const m=movePath(g.p,fwd,false,extra,moved);o.p=m.p;extra.forEach((e,j)=>{o[e.key]=m.extra[j];});
+    thinLine(o);
     // one width for the whole line when they are all alike (as a finished stroke keeps it)
-    if(o.ws.every(v=>v===o.ws[0])){o.w=o.ws[0];delete o.ws;}else o.w=Math.max(...o.ws);
+    if(o.ws.every(v=>v===o.ws[0])){o.w=o.ws[0];delete o.ws;}else{let m=0;for(const v of o.ws)if(v>m)m=v;o.w=m;}
   }else if(g.k==='dots'){
     o.p=[];for(let i=0;i<g.p.length;i+=2){const q=fwd(g.p[i],g.p[i+1]);o.p.push(r3(q[0]),r3(q[1]));}
   }else if(g.k==='fill'){
-    o.loops=g.loops.map(l=>movePath(l,fwd,true).p);
+    o.loops=g.loops.map(l=>thinLoop(movePath(l,fwd,true).p));
   }else{
     const c=fwd(g.o[0],g.o[1]);o.o=[r3(c[0]),r3(c[1])];
     if(g.k==='stamp'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
@@ -715,6 +781,7 @@ function boxesOf(g){
 // smooth: the movement has no breaks (a push), so stretches are measured on one side only
 function moveArt(art,fwd,smooth){
   if(!art||!art.length)return art||NOART;
+  ptsCap=Math.max(100,Math.min(1500,Math.floor(PTS_BUDGET/art.length)));
   const out=[],known=new Map(),lim=4*S.N;let stroke=0;
   // the tile copies of each lattice unit, worked out once for all strokes (mark: the last stroke that looked at it)
   const reach=(b,seen)=>{
@@ -788,11 +855,20 @@ function artPushed(art,f){
   const DX=new Float64Array(nx*ny),DY=new Float64Array(nx*ny),done=new Uint8Array(nx*ny);
   const node=(i,j)=>{i=((i%nx)+nx)%nx;j=((j%ny)+ny)%ny;const k=j*nx+i;
     if(!done[k]){done[k]=1;const x=i*hx,y=j*hy,q=exact(x,y);DX[k]=q[0]-x;DY[k]=q[1]-y;}return k;};
+  // a grid square the push squeezes or twists hard (its corners' new places nearly or truly turned over) is too coarse
+  // to blend across: points there are worked out exactly (1: blend, 2: exact)
+  const kind=new Uint8Array(nx*ny),turn=(ax,ay,bx,by,cx,cy)=>(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
   const fwd=(x,y)=>{
     const fx=x/hx,fy=y/hy,i=Math.floor(fx),j=Math.floor(fy),tx=fx-i,ty=fy-j;
     const a=node(i,j),b=node(i+1,j),c=node(i,j+1),d=node(i+1,j+1);
+    if(DX[a]===0&&DY[a]===0&&DX[b]===0&&DY[b]===0&&DX[c]===0&&DY[c]===0&&DX[d]===0&&DY[d]===0)return [x,y];
+    if(!kind[a]){
+      const ax=DX[a],ay=DY[a],bx=hx+DX[b],by=DY[b],cx=DX[c],cy=hy+DY[c],dx2=hx+DX[d],dy2=hy+DY[d],min=0.2*hx*hy;
+      kind[a]=turn(ax,ay,bx,by,cx,cy)>min&&turn(bx,by,dx2,dy2,cx,cy)>min&&turn(ax,ay,bx,by,dx2,dy2)>min&&turn(ax,ay,dx2,dy2,cx,cy)>min?1:2;
+    }
+    if(kind[a]===2)return exact(x,y);
     const dx=(DX[a]*(1-tx)+DX[b]*tx)*(1-ty)+(DX[c]*(1-tx)+DX[d]*tx)*ty,dy=(DY[a]*(1-tx)+DY[b]*tx)*(1-ty)+(DY[c]*(1-tx)+DY[d]*tx)*ty;
-    return dx===0&&dy===0?[x,y]:[x+dx,y+dy];
+    return [x+dx,y+dy];
   };
   // a stroke none of the short pushes reaches does not move at all (each leaves it where the next finds it)
   fwd.reaches=b=>f.steps.some(st=>!st.reaches||st.reaches(b[0],b[1],b[2],b[3]));

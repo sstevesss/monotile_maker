@@ -853,3 +853,27 @@ From the start of this work (P1b as pushed): letting go of a push 322 -> 103 and
 6 ms slices). What is left of the pause is working out where the points go. Drag and paint frames unchanged.
 Not tested: a real phone; how it feels to the owner. All checks pass, fingerprints unchanged.
 
+### Stirring no longer freezes (2026-12-06, owner: "Yes, fix it")
+The owner's test froze the page: scribble, push until the tile is nearly all paint, erase it all, push again. Replayed with
+the real mouse (40 scribbles, 24 pushes, 30 big eraser strokes, 4 pushes): on p6 the 40 lines grew from 2,040 points to
+1.4 million, then 2.3 million, with pauses of 6-10 s and "Maximum call stack size exceeded" errors.
+Why: pushing is stirring. Each push stretches lines (on p6 it swirls six copies at once), and repeated stirring stretches
+them into ever longer, finer threads, about 1.4 times longer per push in that test, packed into the same space. Pixel paint
+blurs such threads away; strokes kept every point. Pushes also fold the plane slightly where copies overlap (harmless for
+the cells, which are tidied), which crinkled lines further.
+What changed:
+- After a move, lines are thinned again: points that lie on the straight line between their neighbours (within 0.02 of a
+  cell, or a twentieth of the line's width; roughly for lines squeezed to a hair) with the same width and colour go.
+- A budget for the whole painting: each stroke keeps at most 300,000 / (copies of strokes in the painting) points, between
+  100 and 1,500. Past it, a line is thinned more coarsely (the way pixel paint blurs). Bends never add more than 4 times the
+  budget before thinning.
+- Where the quick movement grid is squeezed or turned over, points are worked out exactly.
+- A push started while the picture is still being redrawn bends the stand-in instead of finishing the redraw first, and
+  the redraw waits while you push.
+- Tried and taken back: making each push step short enough never to fold. Slowest p6 drag frames went from 21 to 34 ms,
+  and it did not stop the growth. Pushing is unchanged (fingerprints unchanged).
+The same replay now (worst pause; points at the end): p6 0.19-0.27 s (was 6-10 s), about 7,000-11,000 points; p1 0.12 s
+(was 0.5 s). New check: 14 hard pushes on a painted p6 tile keep every line within budget (the live page reaches 91,000
+points there and fails it). Bench rows unchanged within noise.
+Not tested: a real phone; how a heavily stirred painting looks to the owner (threads past the budget are simplified).
+
