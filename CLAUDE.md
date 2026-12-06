@@ -371,7 +371,7 @@ P4 done and pushed: brush basics. Recipes may carry `op` (opacity, not stamps; e
 Steadiness: `steadied` (drag.lead, `STEADY_PX`). Speckle = paintTool 'spray' (bar `[data-paint=spray]` in `#brushSeg`);
 `#brushBtn` goes to `lastBrush`; Smooth/Soft are `[data-brush]`. `paintCursor` (17b, from draw()) draws the true-size cursor
 and ghosts, and leaves `paintCursor.ghosts`/`.r` for the checks. Tests pick the brush with `paint_tool(page, "pencil")`.
-P5 done (not pushed): layers. `08a-layers.js`: `S.layers` (frozen, bottom first, `{id,name,op,blend,hide}`), `S.old` (`{op,hide}`,
+P5 done and pushed: layers. `08a-layers.js`: `S.layers` (frozen, bottom first, `{id,name,op,blend,hide}`), `S.old` (`{op,hide}`,
 the Old painting's look; it always stays at the bottom), recipe field `ly` (left out for layer 1). `layerArt(art,id)` is a layer's
 strokes as a list kept per `S.art` (S.art itself when all match), so ready pictures still see what was added. Pictures per layer
 at index `picAt(s,id)` (layer 1 keeps `s`); `touch(e)` counts a picture's changes (`e.v`), and each layer's repeat picture
