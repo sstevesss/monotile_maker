@@ -58,6 +58,28 @@ for(const [N,sym] of [[64,'p1'],[72,'p6'],[72,'p6m']]){
 }
 return R;}"""
 
+# A very busy painting (1,000 long strokes of 40 points, Undo kept for each) on p1 and p6: a new stroke, Undo and Redo,
+# letting go of a push (moving the strokes and drawing them again) and a smoothing step, each with the frame after it
+# (a one-pixel read waits for the browser to finish drawing).
+STRESS = """([N,sym])=>{
+ const T=__t,$=id=>document.getElementById(id),cols=['#15161c','#fffaf0','#7b1e3a','#12466b','#f9c74f','#ff2e92','#22e6ff','#1f3a2b'];
+ $('sym').value=sym;$('detail').value=N;T.fresh(N,sym,1);T.setSlider('zoom',32);T.setSlider('rot',0);past=[];
+ let t=999;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
+ const pen=$('pen').value;T.setPaintTool('pencil');
+ const one=()=>{let x=r()*N,y=r()*N,a=r()*7;const pts=[[x,y]];
+  for(let k=0;k<40;k++){a+=(r()-0.5)*0.8;x+=Math.cos(a)*N/60;y+=Math.sin(a)*N/60;pts.push([x,y]);}
+  T.setSlider('pen',0.5+r()*3);T.setInk(cols[Math.floor(r()*8)]);
+  const d={kind:'draw',from:pts[0],last:pts[0],start:T.copy(T.S),M:T.screen(),owned:new Set()};T.drag=d;
+  T.paintDown(pts[0]);for(let k=1;k<pts.length;k++)T.paintMove(pts[k]);T.paintUp(d);remember(d.start);T.drag=null;};
+ for(let i=0;i<1000;i++){one();if(i%5===4){T.cache=null;draw();}}
+ T.cache=null;T.refresh();draw();
+ const R={},tag='stress '+N+' '+sym+' ',time=(name,fn)=>{const t0=performance.now();fn();draw();ctx.getImageData(0,0,1,1);R[tag+name]=+(performance.now()-t0).toFixed(1);};
+ time('new stroke',one);time('undo',undo);time('redo',redo);
+ const M=T.screen(),R0=T.pushRadius(M),start=T.copy(T.S),from=[N*0.5,N*0.45],f=T.push(from,[from[0]+N*0.15,from[1]+N*0.08],start,R0,M);
+ time('push release',()=>{S.art=artPushed(start.art,f);T.cache=null;});
+ time('smooth step',()=>T.soften());
+ T.setSlider('pen',+pen);return R;}"""
+
 APERIODIC = """async()=>{
 const R={},$=id=>document.getElementById(id),wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 $('amode').click();await wait();
@@ -118,6 +140,10 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     page.evaluate(BUSY)
     for script in (MAIN, BUSY_MAIN, APERIODIC):
         for name, ms in page.evaluate(script).items():
+            print(f"{name:36}{ms:>9}")
+    page.click('[data-mode="1"]')
+    for n, sym in [(64, "p1"), (72, "p6")]:
+        for name, ms in page.evaluate(STRESS, [n, sym]).items():
             print(f"{name:36}{ms:>9}")
     page.click('[data-mode="1"]')
     page.wait_for_timeout(200)

@@ -55,10 +55,12 @@ function drawRec(c,g,X,B,part){
       c.stroke();return;
     }
     // pen pressure, a line squeezed by the tile, or rainbow ink: the piece into point i has point i's width and colour (the
-    // first point is a dot). Neighbouring pieces of the same colour and nearly the same width (within 4%) go in one path.
+    // first point is a dot). Neighbouring pieces of the same colour and nearly the same width (within 4%, or within a
+    // third of a pixel where that is more) go in one path: each path is a separate piece of work for the browser.
+    const m=c.getTransform(),px=g.ws?0.33/Math.sqrt(Math.abs(m.a*m.d-m.b*m.c)||1):0;
     for(let i=0;i<n;){
-      const w=g.ws?g.ws[i]:g.w,col=g.cs?g.cs[i]:null;let j=i+1;
-      while(j<n&&(!g.cs||g.cs[j]===col)&&(!g.ws||Math.abs(g.ws[j]-w)<=0.04*w))j++;
+      const w=g.ws?g.ws[i]:g.w,col=g.cs?g.cs[i]:null,tol=Math.max(0.04*w,px);let j=i+1;
+      while(j<n&&(!g.cs||g.cs[j]===col)&&(!g.ws||Math.abs(g.ws[j]-w)<=tol))j++;
       if(col)c.strokeStyle=col;c.lineWidth=w;c.beginPath();
       const a=i?pt(p,2*i-2):pt(p,0);c.moveTo(i?a[0]:a[0]-1e-3,a[1]);
       for(let k=i;k<j;k++){const b=pt(p,2*k);c.lineTo(b[0],b[1]);}
@@ -161,19 +163,90 @@ function artPicture(s,k,slot){
   let e=artPics[slot][s];
   const fits=e&&e.key===key&&tb[0]>=e.x0&&tb[1]>=e.y0&&tb[2]<=e.x1&&tb[3]<=e.y1;
   let reuse=fits&&e.k===k;
+  // On screen, a picture finer than needed (zooming out, up to 2.5 times) is kept: making it again redraws every stroke.
+  // Zooming in, the old one is shown until zooming pauses, then one is made with a quarter to spare.
+  if(fits&&!reuse&&slot==='screen'&&k<e.k&&k>=e.k/2.5){reuse=true;if(e.wait){clearTimeout(e.wait);e.wait=0;}}
   if(fits&&!reuse&&slot==='screen'&&k<e.k*2&&k>e.k/2){reuse=true;if(!e.wait)e.wait=setTimeout(()=>{e.wait=0;e.k=0;redraw();},180);}
-  if(!reuse){if(e&&e.wait)clearTimeout(e.wait);e=artPics[slot][s]=newPic(tb,k,key);artVer++;}
-  // what is drawn must still be the start of the list, else start again
-  const art=S.art||NOART;let ok=e.list===art||e.n<=art.length;
-  if(e.list!==art)for(let i=0;ok&&i<e.n;i++)if(art[i]!==e.list[i])ok=false;
-  if(!ok){e.ctx.save();e.ctx.setTransform(1,0,0,1,0,0);e.ctx.clearRect(0,0,e.canvas.width,e.canvas.height);e.ctx.restore();e.n=0;artVer++;}
+  if(!reuse){if(e&&e.wait)clearTimeout(e.wait);e=artPics[slot][s]=newPic(tb,slot==='screen'?k*1.25:k,key);artVer++;}
+  // what is drawn must still be the start of the list, else go back to the latest snapshot that is (or start again)
+  const art=S.art||NOART;let same=e.list===art?e.n:0;
+  if(e.list!==art){const top=Math.min(e.n,art.length);while(same<top&&art[same]===e.list[same])same++;}
+  if(same<e.n&&!(e.n===e.list.length&&patchUp(e,art,s,B)))backTo(e,art,same);
   let i=e.n;while(i<art.length&&!art[i].g.live)i++;
+  if(i>e.n)snapshot(e);
   drawRun(e.ctx,art,e.n,i,s,B);
   const grew=e.n!==i,was=e.live;e.n=i;e.list=art;e.live=false;if(grew)artVer++;
   for(let j=i;j<art.length;j++)if(art[j].s===s){e.live=true;break;}
   if(e.live){if(liveUpdate(e,art,i,s,B,grew))artVer++;}
   else{e.liveG=null;if(was)artVer++;}
   return e;
+}
+// Snapshots of a ready picture, so Undo, Redo and a change to some strokes redraw only the strokes after the nearest one
+// instead of all of them. A few are kept per picture (the last three, and older ones spread out), fewer for big pictures.
+const SNAP_PX=12e6;
+function snapshot(e){
+  if(!e.n)return;
+  const W=e.canvas.width,H=e.canvas.height,most=Math.min(6,Math.floor(SNAP_PX/(W*H)));if(most<1)return;
+  const snaps=e.snaps||(e.snaps=[]);if(snaps.length&&snaps[snaps.length-1].n===e.n&&snaps[snaps.length-1].list===e.list)return;
+  let cv=null;
+  while(snaps.length>=most){
+    // drop the one (not among the last three) closest to the one before it, so the rest stay spread out
+    let drop=0,gap=Infinity;for(let j=0;j<snaps.length-3;j++){const d=snaps[j].n-(j?snaps[j-1].n:0);if(d<gap){gap=d;drop=j;}}
+    if(snaps.length<=3)drop=0;cv=snaps.splice(drop,1)[0].cv;
+  }
+  if(!cv)cv=document.createElement('canvas');if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  const x=cv.getContext('2d');x.clearRect(0,0,W,H);x.drawImage(e.canvas,0,0);
+  snaps.push({n:e.n,list:e.list,cv});
+}
+// When some strokes were swapped for others (moved by a push or smoothing, or Undo/Redo of that), only the patches of the
+// picture they covered or now cover are cleared, and only the strokes crossing those patches are drawn again there, in
+// order. The picture is cut into 32 x 32 patches; past 60% of them it is quicker to start again (false).
+// A stroke's patches come from its pieces' own boxes (a long wandering line touches few of the patches its whole box
+// covers), worked out once per record and picture.
+const PATCHES=32;
+function recBoxesOf(g){
+  if(g.k!=='fill')return boxesOf(g);
+  const b=boxOf(g);return [[b[0]-1,b[1]-1,b[2]+1,b[3]+1]];
+}
+function picTiles(e,r,B){
+  const memo=e.tiles||(e.tiles=new WeakMap());let t=memo.get(r);if(t)return t;
+  const tw=e.canvas.width/PATCHES,th=e.canvas.height/PATCHES,out=new Set(),bs=recBoxesOf(r.g);
+  for(const J of innerMaps()){const X=comp(B,comp(J,r.T));
+    for(const g of bs){let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
+      for(let q=0;q<4;q++){const x=q&1?g[2]:g[0],y=q&2?g[3]:g[1],px=((X[0]*x+X[2]*y+X[4])-e.x0)*e.sc,py=((X[1]*x+X[3]*y+X[5])-e.y0)*e.sc;
+        if(px<a)a=px;if(py<b)b=py;if(px>c)c=px;if(py>d)d=py;}
+      const x0=Math.max(0,Math.floor((a-2)/tw)),y0=Math.max(0,Math.floor((b-2)/th)),x1=Math.min(PATCHES-1,Math.floor((c+2)/tw)),y1=Math.min(PATCHES-1,Math.floor((d+2)/th));
+      for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)out.add(y*PATCHES+x);}}
+  t=Int16Array.from(out);memo.set(r,t);return t;
+}
+function patchUp(e,art,s,B){
+  for(const r of art)if(r.g.live)return false;
+  const was=new Set(e.list),now=new Set(art),TN=PATCHES,W=e.canvas.width,H=e.canvas.height,tw=W/TN,th=H/TN,dirty=new Uint8Array(TN*TN);
+  let marked=0;const most=0.6*TN*TN;
+  const mark=r=>{for(const i of picTiles(e,r,B))if(!dirty[i]){dirty[i]=1;marked++;}return marked>most;};
+  for(const r of e.list)if(r.s===s&&!now.has(r)&&mark(r))return false;
+  for(const r of art)if(r.s===s&&!was.has(r)&&mark(r))return false;
+  if(marked){
+    const hits=r=>{for(const i of picTiles(e,r,B))if(dirty[i])return true;return false;};
+    const redo=art.filter(r=>r.s===s&&hits(r));
+    if(redo.length>0.7*art.length)return false;
+    const c=e.ctx,m=c.getTransform();
+    c.save();c.setTransform(1,0,0,1,0,0);c.beginPath();
+    for(let y=0;y<TN;y++)for(let x=0;x<TN;x++)if(dirty[y*TN+x])c.rect(Math.floor(x*tw),Math.floor(y*th),Math.ceil(tw)+1,Math.ceil(th)+1);
+    c.clip();c.clearRect(0,0,W,H);c.setTransform(m);drawRun(c,redo,0,redo.length,s,B);c.restore();
+  }
+  e.n=art.length;e.list=art;artVer++;return true;
+}
+// the picture back to the strokes art[0..upTo): the latest snapshot that holds only those, else blank
+function backTo(e,art,upTo){
+  let best=null;
+  for(const sn of e.snaps||[]){
+    if(sn.n>upTo||(best&&sn.n<=best.n))continue;
+    let ok=true;for(let m=sn.n-1;m>=0&&ok;m--)if(sn.list[m]!==art[m])ok=false;
+    if(ok)best=sn;
+  }
+  const c=e.ctx;c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,e.canvas.width,e.canvas.height);
+  if(best)c.drawImage(best.cv,0,0);c.restore();e.n=best?best.n:0;artVer++;
 }
 // The stroke being drawn (the live records, all sharing one recipe) goes on its own solid layer, e.liveCv, a piece at a
 // time: only points added since the last frame are drawn (a record that just joined is drawn whole). Lines and shapes
@@ -499,7 +572,9 @@ function movePath(p,fwd,closed,extra,pre){
 }
 function moveRecipe(g,fwd0,smooth){
   // a recipe the movement does not reach at all comes back as it was
-  let moved=false;const fwd=(x,y)=>{const q=fwd0(x,y);if(q[0]!==x||q[1]!==y)moved=true;return q;};
+  // (a hundredth of a cell is well under a pixel: a stroke moved less than that is left exactly as it is, so the faint
+  // spreading-out of a smoothing step across the inside of the tile does not touch every stroke)
+  let moved=false;const fwd=(x,y)=>{const q=fwd0(x,y);if(Math.abs(q[0]-x)>0.01||Math.abs(q[1]-y)>0.01)moved=true;return q;};
   const o=moveParts(g,fwd,smooth);
   return moved?o:g;
 }
@@ -538,6 +613,15 @@ function moveParts(g,fwd,smooth){
   }
   return o;
 }
+// the one box round a whole recipe (its points, not its width: a movement that misses every point leaves the stroke as it is)
+function boxOf(g){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  const add=(x,y)=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;};
+  if(g.p)for(let i=0;i<g.p.length;i+=2)add(g.p[i],g.p[i+1]);
+  else if(g.loops)for(const l of g.loops)for(let i=0;i<l.length;i+=2)add(l[i],l[i+1]);
+  else{const B=Bm(),Bi=invA(B);for(const j of [0,2]){const ax=Bi[0]*g.F[j]+Bi[2]*g.F[j+1],ay=Bi[1]*g.F[j]+Bi[3]*g.F[j+1];add(g.o[0]+ax,g.o[1]+ay);add(g.o[0]-ax,g.o[1]-ay);}}
+  return [x0,y0,x1,y1];
+}
 // the grid boxes a recipe covers (widened by its brush), as copiesIn takes them
 function boxesOf(g){
   const B=Bm(),out=[];
@@ -572,7 +656,7 @@ function moveArt(art,fwd,smooth){
   };
   for(let i=0;i<art.length;){
     const g0=art[i].g;let j=i;while(j<art.length&&art[j].g===g0)j++;
-    const g=moveRecipe(g0,fwd,smooth);
+    const g=fwd.reaches&&!fwd.reaches(boxOf(g0))?g0:moveRecipe(g0,fwd,smooth);
     if(g===g0)for(let k=i;k<j;k++)out.push(art[k]);
     else if(g.k==='fill')for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
     else{stroke++;const seen=new Map();for(const b of boxesOf(g))reach(b,seen);for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});}
@@ -586,7 +670,7 @@ function moveArt(art,fwd,smooth){
 function forwardOf(back,rounds=24){
   const h=1e-3;
   return (x,y)=>{
-    let d=back(x,y);if(d[0]===0&&d[1]===0)return [x,y];  // nothing moves here
+    let d=back(x,y);if(Math.abs(d[0])<2e-5&&Math.abs(d[1])<2e-5)return [x,y];  // nothing (that shows) moves here
     let px=x+d[0],py=y+d[1];
     d=back(px,py);let rx=px-d[0]-x,ry=py-d[1]-y,e=Math.hypot(rx,ry);
     for(let i=0;i<rounds&&e>2e-4;i++){
@@ -608,7 +692,22 @@ function forwardOf(back,rounds=24){
 function artPushed(art,f){
   if(!art||!art.length||!f||!f.steps)return art||NOART;
   const steps=f.steps.map(st=>forwardOf(st,20));
-  return moveArt(art,(x,y)=>{let q=[x,y];for(const st of steps)q=st(q[0],q[1]);return q;},true);
+  const exact=(x,y)=>{let q=[x,y];for(const st of steps)q=st(q[0],q[1]);return q;};
+  // The movement repeats with the pattern, so it is worked out once on a grid of half cells over one repeat (each point
+  // when first needed) and blended in between: the cost no longer grows with the number of strokes.
+  const h=0.5,nx=Math.max(1,Math.round(G.W/h)),ny=Math.max(1,Math.round(G.H/h)),hx=G.W/nx,hy=G.H/ny;
+  const DX=new Float64Array(nx*ny),DY=new Float64Array(nx*ny),done=new Uint8Array(nx*ny);
+  const node=(i,j)=>{i=((i%nx)+nx)%nx;j=((j%ny)+ny)%ny;const k=j*nx+i;
+    if(!done[k]){done[k]=1;const x=i*hx,y=j*hy,q=exact(x,y);DX[k]=q[0]-x;DY[k]=q[1]-y;}return k;};
+  const fwd=(x,y)=>{
+    const fx=x/hx,fy=y/hy,i=Math.floor(fx),j=Math.floor(fy),tx=fx-i,ty=fy-j;
+    const a=node(i,j),b=node(i+1,j),c=node(i,j+1),d=node(i+1,j+1);
+    const dx=(DX[a]*(1-tx)+DX[b]*tx)*(1-ty)+(DX[c]*(1-tx)+DX[d]*tx)*ty,dy=(DY[a]*(1-tx)+DY[b]*tx)*(1-ty)+(DY[c]*(1-tx)+DY[d]*tx)*ty;
+    return dx===0&&dy===0?[x,y]:[x+dx,y+dy];
+  };
+  // a stroke none of the short pushes reaches does not move at all (each leaves it where the next finds it)
+  fwd.reaches=b=>f.steps.some(st=>!st.reaches||st.reaches(b[0],b[1],b[2],b[3]));
+  return moveArt(art,fwd,true);
 }
 // Smoothing, fit, Curves and the rest: each tile's movement (tileWarps, 09), in its own coordinates, carried to every copy
 function artMorphed(art,by){

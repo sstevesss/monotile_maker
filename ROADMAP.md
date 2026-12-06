@@ -803,3 +803,32 @@ New checks: see CLAUDE.md ("Paint P1b checks"). All earlier fingerprints unchang
 Not tested: a real phone or pen; a computer without WebGL in a real browser (the 2D fallback is checked, and is slower);
 Curves and fit are covered only through the same code as smoothing, not by their own new checks; how it feels to the owner.
 
+### Busy-painting speed-ups (2026-12-06, after P1b, before P1c)
+The owner found it easy to make a painting so busy that the page lagged. New bench rows `stress ...`: 1,000 long strokes
+(40 points each, Undo kept for each) on p1 and p6, then a new stroke, Undo, Redo, letting go of a push and a smoothing step,
+each with the frame after it. Old page (P1b) and new page timed side by side, medians of two runs each (ms):
+
+| | 64 p1 old -> new | 72 p6 old -> new |
+|---|---|---|
+| Undo | 116 -> 49 | 199 -> 105 |
+| Letting go of a push | 322 -> 303 | 994 -> 819 |
+| Smoothing step | 19 -> 19 | 512 -> 562 (noise) |
+| New stroke, Redo | unchanged (10-25) | unchanged |
+
+The 200-stroke busy rows: p6 smooth step 99 -> 63 ms; drag frames and painting frames unchanged (all under 16 ms p95).
+What changed under the hood:
+- Snapshots: each ready picture keeps a few copies of itself along the way, so Undo and Redo draw only the strokes after
+  the nearest one instead of every stroke.
+- When some strokes are swapped for moved ones, only the patches of the picture they touch are cleared and drawn again
+  (when that is under 60% of the picture).
+- Zooming keeps a finer picture (up to 2.5 times finer) instead of drawing everything again, and a new one is made with a
+  quarter to spare when zooming in.
+- Moving strokes skips any stroke a push cannot reach (box test), treats a movement under a hundredth of a cell as none,
+  and works out where points go on a half-cell grid once per push.
+- Lines with a width per point join pieces whose widths differ by less than a third of a pixel.
+What is left: on a very busy triangle painting, letting go of a big push or smoothing still pauses for about half a second
+to a second. Half of that is drawing every stroke again (a big push really moves most strokes: 86% in the stress test on
+p6), half is working out where the points go. Next idea, not done: show the bent picture on letting go and draw the real one
+in small pieces over the next frames, so the pause disappears.
+Not tested: a real phone; how it feels to the owner. All checks pass, fingerprints unchanged.
+

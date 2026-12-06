@@ -27,7 +27,7 @@ function field(from,delta,R,M){
     const c=Math.max(0,Math.floor((S4[i+1]-reach)/bh)),d=Math.min(NB-1,Math.floor((S4[i+1]+reach)/bh));
     for(let y=c;y<=d;y++)for(let x=a;x<=b;x++)near[y*NB+x]=1;
   }
-  return (px,py)=>{
+  const fn=(px,py)=>{
     const qx=px-Math.floor(px/G.W)*G.W,qy=py-Math.floor(py/G.H)*G.H;let u=0,v=0;
     if(!near[Math.min(NB-1,Math.floor(qy/bh))*NB+Math.min(NB-1,Math.floor(qx/bw))])return [0,0];
     for(let i=0;i<n4;i+=4){
@@ -36,6 +36,15 @@ function field(from,delta,R,M){
     }
     return [u,v];
   };
+  // could any point in the grid box x0..x1, y0..y1 move? (box tests only, with the repeat's wrap-round)
+  fn.reaches=(x0,y0,x1,y1)=>{
+    if(x1-x0>=G.W||y1-y0>=G.H)return true;
+    const sx=Math.floor(x0/G.W)*G.W,sy=Math.floor(y0/G.H)*G.H,a0=x0-sx,a1=x1-sx,b0=y0-sy,b1=y1-sy;
+    for(let i=0;i<n4;i+=4)for(const ox of [0,G.W])for(const oy of [0,G.H]){
+      const X=S4[i]+ox,Y=S4[i+1]+oy;if(X+reach>=a0&&X-reach<=a1&&Y+reach>=b0&&Y-reach<=b1)return true;}
+    return false;
+  };
+  return fn;
 }
 function push(from,to,start,R,M){
   let dx=(to[0]-from[0])*val('strength'),dy=(to[1]-from[1])*val('strength');
