@@ -110,7 +110,7 @@ body.folded-panel #paintBar{max-width:calc(100% - 152px - 24px)}
 .gstop{position:absolute;top:0;width:14px;height:17px;margin-left:-7px;border-radius:3px 3px 7px 7px;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--soft);padding:0;cursor:ew-resize}
 .gstop.on{box-shadow:0 0 0 2.5px var(--on)}.gstop.away{opacity:.25}
 .gmid{position:absolute;top:0;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:var(--panel);border:1.5px solid var(--soft);padding:0;cursor:ew-resize}
-#gradBox .seg{margin:4px 0}#gradBox .seg button{flex:1}.gpal{display:flex;flex-wrap:wrap;gap:6px}.gsw{width:46px;height:22px;border-radius:6px;padding:0;border:0;box-shadow:0 0 0 1px var(--line);background-color:#fff}
+#gradBox .seg{margin:4px 0}#gradBox .seg button{flex:1}.gpal{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}#gradBox h3{margin-bottom:4px}.gsw{width:46px;height:22px;border-radius:6px;padding:0;border:0;box-shadow:0 0 0 1px var(--line);background-color:#fff}
 #myGrads .myPal{display:flex;align-items:center;gap:6px;margin:8px 0 4px;font-size:12.5px}#myGrads .nm{flex:1}#myGrads .nm input{width:100%;font:inherit}#myGrads .del{width:26px;height:26px;padding:0}
 .sw[aria-pressed=true]{outline:2px solid var(--on);outline-offset:1px}
 .rainbow{background:linear-gradient(135deg,#ff4d4d,#ffb84d,#f5ff4d,#4dff88,#4dc3ff,#b84dff)!important}
@@ -432,6 +432,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div id="gradBox" hidden>
       <h3>Gradient</h3>
       <div id="gradEdit"><div id="gradMids"></div><div id="gradView"><div id="gradCols"></div></div><div id="gradStops"></div></div>
+      <div class="row"><button id="gradDel">Remove colour</button></div>
       <div id="gradShapes" class="seg" role="group" aria-label="Gradient shape"><button data-gshape="l">Straight</button><button data-gshape="r">Round</button><button data-gshape="s">Sweep</button><button data-gshape="m">Mirrored</button></div>
       <div id="gradReps" class="seg" role="group" aria-label="Gradient repeat"><button data-grep="o">Once</button><button data-grep="r">Repeat</button><button data-grep="b">Back and forth</button></div>
       <div id="gcountRow" data-slider="gcount|Times round|2|24|1|6"></div>
@@ -441,7 +442,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <div class="row"><button id="gradRev">Reverse</button><button id="gradPick">Pick stop colour</button><button id="gradAuto">My two colours</button></div>
       <h3>Ready gradients</h3><div id="gradPresets" class="gpal"></div>
       <div id="myGrads"></div><button id="saveGrad">Save this gradient</button>
-      <p class="hint">Click the bar to add a colour. Drag a colour along it to move it, or down off it to remove it; the diamonds move where each change is halfway. A colour you choose goes to the highlighted stop. After a fill, drag the handles on the pattern to reshape it.</p>
+      <p class="hint">Click the bar to add a colour. Drag a colour along it to move it. To take one out, click it, then Remove colour (or the Delete key, or drag it down off the bar); the diamonds move where each change is halfway. A colour you choose goes to the highlighted stop. After a fill, drag the handles on the pattern to reshape it.</p>
     </div>
     <h3>From your tiles</h3>
     <div id="tileInks" class="pal" data-peek></div>

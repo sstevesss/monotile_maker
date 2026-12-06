@@ -58,6 +58,7 @@ for(const [k,tip] of Object.entries({l:'Straight: the colours run along the line
   document.querySelector(`[data-gshape=${k}]`).title=tip;
 for(const [k,tip] of Object.entries({o:'Once: past the ends, the end colours carry on',r:'Repeat: the gradient starts again past its end, as stripes or rings',b:'Back and forth: the gradient runs back and forth, with no hard seams'}))
   document.querySelector(`[data-grep=${k}]`).title=tip;
+Object.assign($('gradDel'),{title:'Take the highlighted colour out of the gradient (or press Delete). A gradient keeps at least two colours'});
 Object.assign($('gradRev'),{title:'Turn the gradient round: the last colour comes first'});Object.assign($('gradPick'),{title:'Pick a colour for the highlighted stop from the pattern'});
 Object.assign($('gradAuto'),{title:'Go back to a gradient from the colour in use to the one used before'});Object.assign($('saveGrad'),{title:'Keep this gradient on this device, under My gradients'});
 Object.assign($('gradView'),{title:'Click to add a colour here (the colour in use)'});

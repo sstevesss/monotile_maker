@@ -98,6 +98,7 @@ function showGradBox(){
   for(const b of document.querySelectorAll('[data-grep]')){pressed(b,kalSweep?b.dataset.grep==='b':b.dataset.grep===gradRep);b.disabled=kalSweep;}
   $('gcountRow').hidden=!(gradKind()==='s'&&gradRep!=='o'&&!kal);
   $('gstopRow').hidden=!gradSt||gradSel<0;
+  $('gradDel').disabled=!gradSt||gradSel<0||gradSt.length<=2;
   if(gradSt&&gradSel>=0&&document.activeElement!==$('gstop')&&document.activeElement!==$('gstopN')){$('gstop').value=Math.round(alphaOf(gradSt[gradSel][1])*100);$('gstopN').value=$('gstop').value;}
 }
 // a colour chosen while the box keeps its own stops goes to the highlighted one
@@ -115,7 +116,7 @@ let gdDrag=null;
 const gdFrac=e=>{const r=$('gradView').getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));};
 $('gradEdit').addEventListener('pointerdown',e=>{
   const stop=e.target.closest('.gstop'),mid=e.target.closest('.gmid');
-  if(stop){ensureCustom();gradSel=+stop.dataset.i;gdDrag={k:'stop',i:gradSel,y:e.clientY,x:e.clientX,moved:false};}
+  if(stop){ensureCustom();gradSel=+stop.dataset.i;gdDrag={k:'stop',i:gradSel,y:e.clientY,x:e.clientX,moved:false};stop.focus({preventScroll:true});}
   else if(mid){ensureCustom();gdDrag={k:'mid',i:+mid.dataset.i,moved:false};}
   else if(e.target.closest('#gradView')){
     const f=gdFrac(e);
@@ -124,6 +125,7 @@ $('gradEdit').addEventListener('pointerdown',e=>{
       const md=curMids().slice();let i=gradSt.findIndex(s=>s[0]>f);if(i<0)i=gradSt.length;
       gradSt.splice(i,0,[f,ink]);if(i===0)md.unshift(0.5);else if(i===gradSt.length-1)md.push(0.5);else md.splice(i-1,1,0.5,0.5);gradMd=md;gradSel=i;
     },true);
+    const nb=$('gradStops').children[gradSel];if(nb)nb.focus({preventScroll:true});
     return;
   }else return;
   $('gradEdit').setPointerCapture(e.pointerId);e.preventDefault();showGradBox();
@@ -141,13 +143,27 @@ $('gradEdit').addEventListener('pointermove',e=>{
     gradEdit(()=>{const md=curMids().slice();md[i]=m;gradMd=md;},false);
   }
 });
+// a colour taken out of the gradient (a gradient keeps at least two)
+function gradRemove(i){
+  if(!gradSt||gradSt.length<=2||i<0||i>=gradSt.length)return false;
+  gradEdit(()=>{const md=curMids().slice();gradSt.splice(i,1);
+    if(i===0)md.splice(0,1);else if(i===gradSt.length)md.splice(i-1,1);else md.splice(i-1,2,0.5);gradMd=md;gradSel=Math.min(i,gradSt.length-1);},true);
+  return true;
+}
 function gdUp(){
   const d=gdDrag;gdDrag=null;if(!d)return;
-  if(d.k==='stop'&&d.away)gradEdit(()=>{const i=d.i,md=curMids().slice();gradSt.splice(i,1);
-    if(i===0)md.splice(0,1);else if(i===gradSt.length)md.splice(i-1,1);else md.splice(i-1,2,0.5);gradMd=md;gradSel=Math.min(i,gradSt.length-1);},true);
+  if(d.k==='stop'&&d.away)gradRemove(d.i);
   else gradEdit(()=>{},true);
 }
-$('gradEdit').addEventListener('pointerup',gdUp);$('gradEdit').addEventListener('pointercancel',gdUp);
+// Delete or Backspace removes the highlighted colour while the bar has the keyboard
+$('gradEdit').addEventListener('keydown',e=>{
+  if(e.key!=='Delete'&&e.key!=='Backspace')return;
+  e.preventDefault();e.stopPropagation();if(!gradRemove(gradSel))say('A gradient needs at least two colours.');
+});
+$('gradDel').onclick=()=>{if(!gradRemove(gradSel))say('A gradient needs at least two colours.');};
+$('gradEdit').addEventListener('pointerup',gdUp);
+// the highlighted colour takes the keyboard once the press is over (so Delete reaches it; a press itself would move it away)
+$('gradEdit').addEventListener('click',()=>{const b=$('gradStops').children[gradSel];if(gradSt&&b)b.focus({preventScroll:true});});$('gradEdit').addEventListener('pointercancel',gdUp);
 document.querySelectorAll('[data-gshape]').forEach(b=>b.onclick=()=>gradEdit(()=>{gradShape=b.dataset.gshape;},true));
 document.querySelectorAll('[data-grep]').forEach(b=>b.onclick=()=>gradEdit(()=>{gradRep=b.dataset.grep;},true));
 for(const id of ['gsharp','gcount','gstop']){

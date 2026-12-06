@@ -1114,6 +1114,8 @@ canvas nor SVG draws them natively; they would have to be pictures, which goes a
   box takes up its look. Gradients opened from a file are not editable this way (paint a new one).
 - Kaleidoscopes: Straight and Mirrored are off; a sweep starts on a mirror line and goes back and forth once per mirror image.
 - Small fixes found on the way: hidden slider rows in the box really hide; handles cannot be grabbed while guides are off.
+- After the owner's first try: a Remove colour button and the Delete key take out the highlighted colour (dragging it down
+  off the bar was too hard to find); the Ready gradients heading no longer overlaps its swatches.
 
 **Checks added**: P6 files look as they did (pixels sampled against `tests/saves/p6_gradient_pixels.json`, recorded on the P6
 page from `v4-p6-gradients-p1.json` and `-p4m.json`); the owner's 10 cm example read from the screen; sharpness; a midpoint;

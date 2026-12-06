@@ -2984,6 +2984,18 @@ with page_with_hooks(HOOK) as (page, errors):
           added[0] == 4 and added[1] == 4 and added[2] == 1 and abs(added[3][0] - 0.25) < 0.03 and removed == [3, 3]
           and mid_moved[0] and abs(mid_moved[0][0] - 0.3) < 0.04 and mid_moved[0][1] == 0.6 and mid_moved[1] == n0 + 3, [added, removed, mid_moved, n0])
 
+    # removing a colour: click it, then Delete (keyboard) or the Remove colour button; never below two colours
+    page.mouse.click(vb["x"] + vb["width"] * 0.7, vb["y"] + vb["height"] / 2)
+    n_add = page.evaluate("gradSt.length")
+    page.keyboard.press("Delete")
+    n_key = page.evaluate("[gradSt.length,S.art.at(-1).g.st.length]")
+    page.locator("#gradStops .gstop").nth(1).click()
+    page.click("#gradDel")
+    n_btn = page.evaluate("[gradSt.length,$('gradDel').disabled]")
+    page.keyboard.press("Control+z")
+    n_undo = page.evaluate("S.art.at(-1).g.st.length")
+    check("gradients: a clicked colour goes with Delete or the Remove colour button (one Undo step); two colours always stay",
+          n_add == 4 and n_key == [3, 3] and n_btn == [2, True] and n_undo == 3, [n_add, n_key, n_btn, n_undo])
     # stop opacity, Reverse, the eyedropper for a stop, a ready gradient
     page.locator("#gradStops .gstop").nth(0).click()
     page.evaluate("()=>{$('gstop').value=50;$('gstop').dispatchEvent(new Event('input'));$('gstop').dispatchEvent(new Event('change'));}")
