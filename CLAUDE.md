@@ -308,7 +308,7 @@ recorded drawing later, so bench.py's script times flatter the pattern; force a 
 the tile and its art, floods within `FILL_TOL`, traces the area (`traceRegion`, `thin`) into `fill{loops}`. `S.paint` is
 the "Old painting", drawn and moved exactly as before (checked pixel for pixel: `tests/saves/expected_pixels.json`).
 Saved as v4 `design.art={g,r}` (`artSave`/`artRead`, strict); v3 still opens. Detail changes scale art (`artScaled`).
-P1b done (not pushed): strokes follow the tile (end of 08b). A change of shape is a movement of the whole plane that keeps the
+P1b done and pushed: strokes follow the tile (end of 08b). A change of shape is a movement of the whole plane that keeps the
 symmetry, so moving a recipe's points once (`moveArt`/`moveRecipe`) moves the stroke in every copy. A recipe nothing moves comes
 back as it was (its records kept, so pictures need not change); a moved one gets its records made again (one per copy its
 `boxesOf` touch, owners per lattice unit remembered for the whole call); a fill keeps its records.
