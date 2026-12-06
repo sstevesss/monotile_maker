@@ -353,7 +353,7 @@ strokes as `<g opacity>`, the eraser as a `<mask>` wrapping all before it (Old p
 now only serves the checks.
 P2 (mockup only): `mockups/paint.html`, the planned paint panel (desktop choices A/B, options per tool, palettes, phone,
 later pieces tagged by phase). Approved: layout A, those palettes and keys, copies named "Fish 2" (see ROADMAP).
-P3: the paint panel, `17b-paint-panel.js` (function declarations and `var`: 17 calls them while the page starts). `#paintTools`
+P3 done and pushed: the paint panel, `17b-paint-panel.js` (function declarations and `var`: 17 calls them while the page starts). `#paintTools`
 (column beside the strip: `data-paint` buttons, `#shapesBtn` for line/rect/ellipse, which sit in `#shapeSeg`) and `#paintBar`
 (settings of the tool in hand: `#inkBtn` colour dot, shapes, `#filled`, stamp buttons `[data-stamp]` setting the hidden
 `#stampKind`, the `pen` slider, `#paintHint`), shown by `syncPaintDock` (from `syncPage`) only with Paint on its own page;

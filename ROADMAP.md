@@ -674,7 +674,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P1b | Foundation: paint follows Push (mesh while dragging), Smooth, fit, Curves and two-tile changes | M | Done and pushed 2026-12-06 (see "Phase P1b") |
 | P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | Done and pushed 2026-12-06 (see "Phase P1c") |
 | P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | Done 2026-12-06, approved (see "Phase P2") |
-| P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | Done 2026-12-06 (see "Phase P3") |
+| P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | Done and pushed 2026-12-06 (see "Phase P3") |
 | P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies; Spray folds into Brush as a style (owner, 2026-12-06: see "Phase P3") | M | |
 | P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | |
 | P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | |
