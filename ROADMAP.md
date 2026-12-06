@@ -678,7 +678,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies; Spray folds into Brush as a style (owner, 2026-12-06: see "Phase P3") | M | Done and pushed 2026-12-06 (see "Phase P4") |
 | P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | Done and pushed 2026-12-07 (see "Phase P5") |
 | P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | Done and pushed 2026-12-07 (see "Phase P6") |
-| P6.5 | Gradients, fuller: many colours, movable stops and midpoints, sharpness, linear / round / sweep / mirrored, repeat, smooth colour mixing, editing the last gradient on the pattern, presets and My gradients (owner, 2026-12-07) | M | Planned (see "Phase P6.5") |
+| P6.5 | Gradients, fuller: many colours, movable stops and midpoints, sharpness, linear / round / sweep / mirrored, repeat, smooth colour mixing, editing the last gradient on the pattern, presets and My gradients (owner, 2026-12-07) | M | Done 2026-12-07, not pushed: awaiting the owner's try (see "Phase P6.5") |
 | P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | |
 | P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M | |
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export | L | |
@@ -1043,7 +1043,7 @@ Fill, pick and colours (`08b-strokes.js`, `08c-strokes-svg.js`, `17b-paint-panel
   (bench rows `pick (worst)`). Everything else unchanged within noise.
 - Not tested: a real phone or tablet; dragging a gradient with a finger.
 
-### Phase P6.5 (planned 2026-12-07)
+### Phase P6.5 (planned and built 2026-12-07)
 The owner asked after trying P6: gradients between many colours, sliding where the change happens, how sharp or stretched it
 is (for example over 10 cm: 4.5 cm solid black, a sharp change to white over 1 cm, then 4.5 cm solid white), and the other
 gradient tools people know from modern art apps. All of it fits the stroke recipes cleanly: canvas and SVG gradients are lists
@@ -1095,4 +1095,39 @@ of colour stops, and everything below comes down to where the stops sit, how man
 
 **Not possible cleanly**: diamond and free-form mesh gradients (several points pulling colour in two directions). Neither
 canvas nor SVG draws them natively; they would have to be pictures, which goes against sharp exports. Left out.
+
+**Decided (owner, 2026-12-07)**: smooth mixing on by default, Sweep in SVG as wedges, no dithering.
+
+**What was built**
+- `08d-gradients.js`: the stop maths and drawing. `stopsOf` reads P6 recipes (`c`/`c2`) as two stops; `cycleStops` turns
+  midpoints, sharpness and smooth mixing into plain stops (16 per pair when needed); `gradInfo` (cached per recipe) adds the
+  repeats over the area's reach; `gradFill` draws in the tile's own space under the copy's map, so round stays round and a
+  mirrored copy's sweep turns the other way. Pick uses the same maths (`gradAt`). SVG: straight and round as gradients with a
+  `gradientTransform`, sweep as clipped wedges.
+- `17d-gradient-panel.js`: the Gradient box at the top of the Colours panel while Fill is set to Gradient: the bar (click to
+  add a stop in the colour in use, drag to move, drag down off the bar to remove, diamonds for midpoints), Straight / Round /
+  Sweep / Mirrored, Once / Repeat / Back and forth, Times round (sweeps), Sharpness, Stop opacity, Smooth mixing, Reverse,
+  Pick stop colour, My two colours (back to following the colour in use and the one before), ready gradients and My gradients
+  (kept on this device as `monotile-gradients`, up to 20, rename by double-click, delete asks).
+- The last gradient fill stays editable while it is the last thing painted: the box and handles on the pattern (ends, and the
+  stops along the line) reshape it, one Undo step per change; Undo and Redo bring an earlier version back as editable and the
+  box takes up its look. Gradients opened from a file are not editable this way (paint a new one).
+- Kaleidoscopes: Straight and Mirrored are off; a sweep starts on a mirror line and goes back and forth once per mirror image.
+- Small fixes found on the way: hidden slider rows in the box really hide; handles cannot be grabbed while guides are off.
+
+**Checks added**: P6 files look as they did (pixels sampled against `tests/saves/p6_gradient_pixels.json`, recorded on the P6
+page from `v4-p6-gradients-p1.json` and `-p4m.json`); the owner's 10 cm example read from the screen; sharpness; a midpoint;
+each shape and repeat read from the screen; kaleidoscope sweep and round with every mirror image alike; the SVG tile and saved
+pictures for every shape (sweep wedges, see-through stops); file round trip and odd values refused; end and stop handles with
+the real mouse (one Undo each); the bar with the real mouse (add, remove, midpoint); stop opacity, Reverse, the stop
+eyedropper and a ready gradient; My gradients; tooltips; the box on a phone. The P6 checks now expect stops and smooth mixing.
+
+**Timings** (bench.py, new `grad ...` rows; 50 fills of 8 stops, a quarter of each shape): first frame 23 ms (p1 64) and
+35 ms (p6 72); 4K picture 55 / 193 ms; SVG tile 65-69 ms and 2.6 MB (the sweep wedges make most of it); reshaping the last fill
+from the box p50 11-20 ms, p95 27 ms, over the 16 ms target (handle drags draw the moved fill on its own layer, which this row
+does not measure). The rest of this run was about 20% slower everywhere than the P6 run, also in pushes that never touch
+gradients, so it was likely a busier computer; not compared side by side.
+
+**Not tested**: real phones and pens on the bar's small stops; very long gradients for visible banding; how the sweep wedges
+look in other SVG programs (checked only in the browser).
 

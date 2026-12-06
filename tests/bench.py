@@ -88,6 +88,26 @@ STRESS = """([N,sym])=>{
  time('smooth step',()=>T.soften());
  T.setSlider('pen',+pen);return R;}"""
 
+# P6.5: 50 gradient fills of 8 stops (straight, round repeated, sweep back and forth, mirrored and sharp, in turn): the
+# first frame drawing them, saving a 4K picture and the SVG tile, and reshaping the last one 40 times as a handle drag does
+# (each frame followed by a one-pixel read, so the browser's own drawing is counted).
+GRADS = """([N,sym])=>{
+ const T=__t,$=id=>document.getElementById(id),cols=['#2d1b69','#c2185b','#ff7043','#ffd54f','#06d6a0','#2e86de','#6a4c93','#ff5d8f'];
+ $('sym').value=sym;$('detail').value=N;T.fresh(N,sym,1);T.setSlider('zoom',32);T.setSlider('rot',0);past=[];T.refresh();draw();
+ let s=31;const r=()=>{s=s+0x6D2B79F5|0;let x=Math.imul(s^s>>>15,1|s);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
+ const looks=[{},{gk:'r',rp:'r'},{gk:'s',rp:'b',rn:4},{gk:'m',sh:0.5}],recs=[];
+ for(let i=0;i<50;i++){const x=r()*N*0.7,y=r()*N*0.7,w=N*(0.1+r()*0.2),st=cols.map((c,j)=>[+(j/7).toFixed(3),c]);
+  recs.push({s:0,T:I,g:{k:'fill',loops:[[x,y,x+w,y,x+w,y+w,x,y+w]],c:st[0][1],st,ok:1,gr:[x,y,x+w,y+w*0.5],...looks[i%4]}});}
+ const R={},tag='grad '+N+' '+sym+' ',read=()=>ctx.getImageData(0,0,1,1);
+ let t=performance.now();S.art=recs;T.cache=null;draw();read();R[tag+'50 fills, first frame']=+(performance.now()-t).toFixed(1);
+ t=performance.now();printCanvas(3840,2160,false,true).getContext('2d').getImageData(0,0,1,1);R[tag+'save 4K picture']=+(performance.now()-t).toFixed(1);
+ t=performance.now();const sv=svgText();R[tag+'save SVG tile']=+(performance.now()-t).toFixed(1);R[tag+'SVG KB']=Math.round(sv.length/1024);
+ const ts=[];
+ for(let k=0;k<40;k++){const o=S.art[S.art.length-1],g=o.g,n={...g,gr:[g.gr[0],g.gr[1],g.gr[2]+N*0.004,g.gr[3]+N*0.002],live:true};
+  t=performance.now();S.art=S.art.slice(0,-1).concat({s:o.s,T:o.T,g:n});draw();read();ts.push(performance.now()-t);}
+ ts.sort((a,b)=>a-b);R[tag+'reshape frame p50']=+ts[20].toFixed(1);R[tag+'reshape frame p95']=+ts[37].toFixed(1);
+ return R;}"""
+
 APERIODIC = """async()=>{
 const R={},$=id=>document.getElementById(id),wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 $('amode').click();await wait();
@@ -155,6 +175,9 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     page.click('[data-mode="1"]')
     for n, sym in [(64, "p1"), (72, "p6")]:
         for name, ms in page.evaluate(STRESS, [n, sym]).items():
+            print(f"{name:36}{ms:>9}")
+    for n, sym in [(64, "p1"), (72, "p6")]:
+        for name, ms in page.evaluate(GRADS, [n, sym]).items():
             print(f"{name:36}{ms:>9}")
     page.click('[data-mode="1"]')
     page.wait_for_timeout(200)

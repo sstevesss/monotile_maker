@@ -243,7 +243,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-minsize` for the minimum tile size switch, `monotile-hello` once the welcome note is put away,
+`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-hello` once the welcome note is put away,
 `monotile-gallery` for which My designs entry each editor came from). Old saved projects must keep opening. Every file and autosave is one wrapper,
 `{app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`); v4 (paint P1a) adds the optional `design.art`, v3 files open unchanged.
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
@@ -388,6 +388,14 @@ gk?:'r'}` in the fill's grid coordinates, drawn by `gradStyle`, picked by `gradA
 (`svGradN` ids). `opOf` leaves a gradient's colour alpha to its stops. In kaleidoscopes it is round about `innerC` (03, set by
 `innerMaps`). `secondInk()` = the X colour. Pick dot in `paintCursor` (`.picked` for checks). Recent colours in `monotile-recent`;
 My palettes in `monotile-palettes` (`myPals`/`keepPals`/`showPals`).
+P6.5 done (not pushed): fuller gradients. `08d-gradients.js`: recipe `fill{..., gr, gk?:'r'|'s'|'m', st:[[at,c],...], md?, sh?, ok?, rp?:'r'|'b',
+rn?}` (P6's `c`/`c2` read as two stops by `stopsOf`); `cycleStops` turns midpoints, sharpness and OKLab mixing into plain stops,
+`gradInfo` (WeakMap cache unless `g.live`) adds repeats; drawn in the tile's B-space under L=X*inv(B) (`gradFill`); SVG via
+`gradSvg` (sweep = clipped wedges). `17d-gradient-panel.js` (function declarations and `var`): the box (`#gradBox`, Colours page),
+`gradSt` null = follow the ink and `secondInk()`; `gradEdit(fn,done)` reshapes the last fill; `gradMine` (WeakMap recipe -> {s,t})
+marks gradients made here, `curGrad()` (also called by undo/redo) re-links after Undo and `gradLoad` puts its look in the box;
+handles `gradHandles`/`gradHandleAt`/`gradHandleMove` (08b `paintDown`/`paintMove` with `drag.gh`). Kaleidoscope sweep:
+`sweepSnap`, `rn` = `innerMaps().length`, back and forth. `monotile-gradients` keeps My gradients. bench.py `grad ...` rows.
 
 ## Current work: the artist-friendly update (see ROADMAP.md)
 `ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.

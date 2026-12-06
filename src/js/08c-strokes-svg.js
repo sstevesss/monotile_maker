@@ -54,18 +54,9 @@ function svgRec(g,X,B,part,col){
     let out='';for(let i=0;i<n;i++)out+=`<path d="${dot(pt(p,2*i))}" fill="${g.cs[i]}"/>`;return out;
   }
   if(k==='fill'){
-    let d='',paint=c;
-    if(g.gr){
-      // a gradient fill (P6), in the same coordinates as the outline
-      const a=pt(g.gr,0),b=pt(g.gr,2),L=Math.hypot(b[0]-a[0],b[1]-a[1]),gid='gr'+(svGradN++);
-      const stop=(o,q)=>`<stop offset="${o}" stop-color="${solidOf(q)}"${alphaOf(q)<1?` stop-opacity="${svN(alphaOf(q))}"`:''}/>`;
-      d=L>1e-9?(g.gk==='r'?`<radialGradient id="${gid}" gradientUnits="userSpaceOnUse" cx="${svN(a[0])}" cy="${svN(a[1])}" r="${svN(L)}">${stop(0,g.c)}${stop(1,g.c2)}</radialGradient>`
-        :`<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${svN(a[0])}" y1="${svN(a[1])}" x2="${svN(b[0])}" y2="${svN(b[1])}">${stop(0,g.c)}${stop(1,g.c2)}</linearGradient>`):'';
-      paint=L>1e-9?`url(#${gid})`:solidOf(g.c);
-      const out=d;d='';for(const l of g.loops){for(let i=0;i<l.length;i+=2){const x=X[0]*l[i]+X[2]*l[i+1]+X[4],y=X[1]*l[i]+X[3]*l[i+1]+X[5];d+=(i?'L':'M')+svP(x,y);}d+='Z';}
-      return out+`<path d="${d}" fill="${paint}" fill-rule="evenodd"/>`;
-    }
-for(const l of g.loops){for(let i=0;i<l.length;i+=2){const x=X[0]*l[i]+X[2]*l[i+1]+X[4],y=X[1]*l[i]+X[3]*l[i+1]+X[5];d+=(i?'L':'M')+svP(x,y);}d+='Z';}
+    let d='';
+    for(const l of g.loops){for(let i=0;i<l.length;i+=2){const x=X[0]*l[i]+X[2]*l[i+1]+X[4],y=X[1]*l[i]+X[3]*l[i+1]+X[5];d+=(i?'L':'M')+svP(x,y);}d+='Z';}
+    if(g.gr)return gradSvg(g,X,B,d,'gr'+(svGradN++));  // P6.5 (08d)
     return `<path d="${d}" fill="${c}" fill-rule="evenodd"/>`;
   }
   const m=frameOf(g,X,B);

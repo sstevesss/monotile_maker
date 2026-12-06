@@ -87,6 +87,7 @@ body.two-mode #symCards [data-sym=p4m],body.two-mode #symCards [data-sym=p6m]{di
 #paintBar{left:152px;top:64px;box-sizing:border-box;max-width:calc(100% - 152px - 312px);flex-wrap:wrap;gap:6px 8px;padding:4px 6px 4px 12px}
 body.folded-panel #paintBar{max-width:calc(100% - 152px - 24px)}
 #paintTools[hidden],#paintBar[hidden],#paintBar [hidden],#colourPop[hidden]{display:none!important}
+#gradBox [hidden]{display:none!important}
 #paintName{font-size:13px;margin-right:2px}
 #paintBar .seg button{padding:5px 8px;display:flex;align-items:center}
 #paintBar .sl{display:flex;gap:6px;font-size:12.5px}#paintBar .sl span{white-space:nowrap}
@@ -103,6 +104,14 @@ body.folded-panel #paintBar{max-width:calc(100% - 152px - 24px)}
 #popRow{display:flex;gap:6px;align-items:center}#popRow #hex{flex:1;min-width:0}
 .pal{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;min-height:23px}
 #tileInks.pal{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+#gradEdit{position:relative;height:60px;margin:4px 8px 6px;user-select:none;touch-action:none}
+#gradView{position:absolute;left:0;right:0;top:17px;height:22px;border-radius:6px;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/10px 10px;box-shadow:0 0 0 1px var(--line);cursor:copy}
+#gradCols{position:absolute;inset:0;border-radius:6px}#gradStops,#gradMids{position:absolute;left:0;right:0}#gradMids{top:2px;height:12px}#gradStops{top:42px;height:18px}
+.gstop{position:absolute;top:0;width:14px;height:17px;margin-left:-7px;border-radius:3px 3px 7px 7px;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--soft);padding:0;cursor:ew-resize}
+.gstop.on{box-shadow:0 0 0 2.5px var(--on)}.gstop.away{opacity:.25}
+.gmid{position:absolute;top:0;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:var(--panel);border:1.5px solid var(--soft);padding:0;cursor:ew-resize}
+#gradBox .seg{margin:4px 0}#gradBox .seg button{flex:1}.gpal{display:flex;flex-wrap:wrap;gap:6px}.gsw{width:46px;height:22px;border-radius:6px;padding:0;border:0;box-shadow:0 0 0 1px var(--line);background-color:#fff}
+#myGrads .myPal{display:flex;align-items:center;gap:6px;margin:8px 0 4px;font-size:12.5px}#myGrads .nm{flex:1}#myGrads .nm input{width:100%;font:inherit}#myGrads .del{width:26px;height:26px;padding:0}
 .sw[aria-pressed=true]{outline:2px solid var(--on);outline-offset:1px}
 .rainbow{background:linear-gradient(135deg,#ff4d4d,#ffb84d,#f5ff4d,#4dff88,#4dc3ff,#b84dff)!important}
 #ac{display:none;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
@@ -420,6 +429,20 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   </section>
 
   <section class="page" data-page="Draw" hidden>
+    <div id="gradBox" hidden>
+      <h3>Gradient</h3>
+      <div id="gradEdit"><div id="gradMids"></div><div id="gradView"><div id="gradCols"></div></div><div id="gradStops"></div></div>
+      <div id="gradShapes" class="seg" role="group" aria-label="Gradient shape"><button data-gshape="l">Straight</button><button data-gshape="r">Round</button><button data-gshape="s">Sweep</button><button data-gshape="m">Mirrored</button></div>
+      <div id="gradReps" class="seg" role="group" aria-label="Gradient repeat"><button data-grep="o">Once</button><button data-grep="r">Repeat</button><button data-grep="b">Back and forth</button></div>
+      <div id="gcountRow" data-slider="gcount|Times round|2|24|1|6"></div>
+      <div id="gsharpRow" data-slider="gsharp|Sharpness|0|100|5|0"></div>
+      <div id="gstopRow" data-slider="gstop|Stop opacity|0|100|5|100"></div>
+      <label class="row"><input id="gradOk" type="checkbox" checked> Smooth mixing</label>
+      <div class="row"><button id="gradRev">Reverse</button><button id="gradPick">Pick stop colour</button><button id="gradAuto">My two colours</button></div>
+      <h3>Ready gradients</h3><div id="gradPresets" class="gpal"></div>
+      <div id="myGrads"></div><button id="saveGrad">Save this gradient</button>
+      <p class="hint">Click the bar to add a colour. Drag a colour along it to move it, or down off it to remove it; the diamonds move where each change is halfway. A colour you choose goes to the highlighted stop. After a fill, drag the handles on the pattern to reshape it.</p>
+    </div>
     <h3>From your tiles</h3>
     <div id="tileInks" class="pal" data-peek></div>
     <h3>Ink and paper</h3>

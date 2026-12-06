@@ -2717,13 +2717,14 @@ with page_with_hooks(HOOK) as (page, errors):
     ends = page.evaluate(RGB, [[x0 + 3, 300], [xm, 300], [x1 - 3, 300], [x0 + 3, 270], [x1 - 3, 330]])
     picked_mid = page.evaluate("([x,y])=>pickAt(toGrid(x,y))", [xm, 300])
     red, blue = [0xe6, 0x39, 0x46], [0x2e, 0x86, 0xde]
-    mid_want = [(r + b) / 2 for r, b in zip(red, blue)]
+    # the middle colour: smooth mixing (OKLab, on by default since P6.5) gives a brighter middle than plain averaging
+    mid_want = page.evaluate("()=>{const m=mixAt('#e63946','#2e86de',0.5,true);return [m[0],m[1],m[2]].map(v=>v*255);}")
     pm = [int(picked_mid[i:i + 2], 16) for i in (1, 3, 5)]
     check("fill: Gradient runs from your colour to the one used before, along the drag (read from the screen); Pick takes the colour at that spot",
-          not bar[0] and not bar[1] and g1["k"] == "fill" and g1["c"] == "#e63946" and g1["c2"] == "#2e86de"
+          not bar[0] and not bar[1] and g1["k"] == "fill" and g1.get("st") == [[0, "#e63946"], [1, "#2e86de"]] and g1.get("ok") == 1
           and near(ends[0], red, 25) and near(ends[2], blue, 25) and near(ends[1], mid_want, 30) and near(ends[3], ends[0], 12)
           and near(ends[4], ends[2], 12) and near(pm, ends[1], 12), [bar, g1.get("gr"), [xa, xb], ends, picked_mid])
-    # a click without a drag: top to bottom of the area; the swap button swaps the two colours
+    # a click without a drag: top to bottom of the area; Reverse (no gradient to edit) swaps the two colours
     page.keyboard.press("Control+z")
     page.click("#gradBtn")
     swapped = page.evaluate("[ink,secondInk()]")
@@ -2747,11 +2748,11 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("()=>{S.art=NOART;refresh();}")
     page.evaluate("t=>openFile(t)", text)
     reread = page.evaluate("S.art.at(-1).g")
-    bad = page.evaluate("""t=>{const out=[];for(const f of [g=>{g.c2='red';},g=>{g.gr=[1,2,3];},g=>{g.gk='z';},g=>{delete g.c2;}]){
+    bad = page.evaluate("""t=>{const out=[];for(const f of [g=>{g.c2='red';},g=>{g.gr=[1,2,3];},g=>{g.gk='z';},g=>{g.st=[g.st[0]];},g=>{g.st=[[0.6,'#000000'],[0.2,'#ffffff']];},g=>{g.md=[1.5];},g=>{g.sh=2;},g=>{g.rn=9;}]){
       const w=JSON.parse(t),r=w.design.art.g;f(r[r.length-1]);const was=JSON.stringify(artSave(S.art));
       out.push(openFile(JSON.stringify(w))===false&&JSON.stringify(artSave(S.art))===was);}return out;}""", text)
     check("fill: a gradient moves with a push (Undo puts it back), a file keeps it, and odd gradient values are refused",
-          after != before and back == before and reread.get("gr") == before and reread.get("c2") == "#e63946" and bad == [True] * 4,
+          after != before and back == before and reread.get("gr") == before and reread.get("st") == [[0, "#2e86de"], [1, "#e63946"]] and bad == [True] * 8,
           [before, after, back, reread.get("gr"), bad])
 
     # kaleidoscopes: the gradient is round, from the centre the mirrors meet at, so every mirror image looks the same
@@ -2777,6 +2778,273 @@ with page_with_hooks(HOOK) as (page, errors):
           "saved pictures draw gradients (also see-through ones) like the screen",
           kal["gk"] == "r" and abs(kal["centre"][0]) < 1e-6 and abs(kal["centre"][1]) < 1e-6 and kal["same"] and "middle" in kal_hint
           and all(r["svg"] < 0.03 and r["fresh"] < 0.001 for r in svg_grad), [kal, kal_hint, svg_grad])
+    page.click('[data-fill="plain"]')
+
+    # ----- paint update P6.5: fuller gradients
+    # gradients from P6 files look as they did on the P6 page (sampled every 13 pixels)
+    want = json.loads((TESTS / "saves" / "p6_gradient_pixels.json").read_text(encoding="utf-8"))
+    SAMPLE = """()=>{guides=false;hover=null;draw();const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data,out=[];
+      for(let y=6;y<cv.height;y+=13)for(let x=6;x<cv.width;x+=13){const i=4*(y*cv.width+x);out.push(d[i],d[i+1],d[i+2]);}return [cv.width,cv.height,out];}"""
+    p6_diff = {}
+    for name, (w, h, px) in want.items():
+        page.evaluate("localStorage.clear()")
+        page.reload()
+        page.wait_for_timeout(400)
+        page.set_input_files("#file", str(TESTS / "saves" / name))
+        page.wait_for_timeout(400)
+        gw, gh, gpx = page.evaluate(SAMPLE)
+        far = sum(1 for i in range(0, len(px), 3) if max(abs(px[i + j] - gpx[i + j]) for j in range(3)) > 6) if (gw, gh) == (w, h) else -1
+        p6_diff[name] = [far, len(px) // 3]
+    check("gradients: P6 files look as they did (sampled pixels within 6 of the P6 page)",
+          all(0 <= f <= n // 200 for f, n in p6_diff.values()), p6_diff)
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+
+    GRESET = """()=>{gradSt=null;gradMd=[0.5];gradSel=-1;gradShape='l';gradRep='o';setSlider('gsharp',0);setSlider('gcount',6);
+      $('gradOk').checked=true;lastGrad=null;pickFor=null;showGradBox();}"""
+    # the box of the copy under (300, 300) on screen
+    CBOX = """()=>{const M=screen(),o=ownerAt(...toGrid(300,300));let a=1e9,b=-1e9,c=1e9,d=-1e9;
+      for(const l of shapes()[o.s])for(const p of l.pts){const q=P(M,...ap(o.t,...p));a=Math.min(a,q[0]);b=Math.max(b,q[0]);c=Math.min(c,q[1]);d=Math.max(d,q[1]);}
+      return [a,c,b,d];}"""
+
+    def grad_setup(sym="p1", n=32):
+        p4_setup(sym, n)
+        paint_tool(page, "fill")
+        page.click('[data-fill="gradient"]')
+        page.evaluate(GRESET)
+        return page.evaluate(CBOX)
+
+    def gedit(js):  # a change in the box: the last gradient fill follows, one Undo step
+        page.evaluate("()=>gradEdit(()=>{" + js + "},true)")
+
+    # the owner's example: 4.5 parts black, a sharp change over 1 part, 4.5 parts white (stops at 45% and 55%)
+    bx = grad_setup()
+    x0, x1 = max(bx[0] + 15, 150), bx[2] - 15
+    at = lambda f: [x0 + (x1 - x0) * f, 300]
+    page.evaluate("()=>{gradSt=[[0,'#000000'],[0.45,'#000000'],[0.55,'#ffffff'],[1,'#ffffff']];gradMd=[0.5,0.5,0.5];showGradBox();}")
+    pmoves([(x0, 300), (x1, 300)])
+    FR = [0.05, 0.3, 0.42, 0.5, 0.58, 0.7, 0.95]
+    ex = [c[0] for c in page.evaluate(RGB, [at(f) for f in FR])]
+    ex_ok = max(ex[:3]) < 14 and min(ex[4:]) > 241 and 50 < ex[3] < 210
+    # the same fill reshaped from the box: two colours with Sharpness 90 (two changes: two Undo steps)
+    n0 = page.evaluate("past.length")
+    gedit("gradSt=[[0,'#000000'],[1,'#ffffff']];gradMd=[0.5];")
+    page.evaluate("setSlider('gsharp',90)")
+    gedit("")
+    sh = [c[0] for c in page.evaluate(RGB, [at(f) for f in (0.3, 0.43, 0.5, 0.57, 0.7)])]
+    steps = page.evaluate("past.length") - n0
+    page.keyboard.press("Control+z")
+    page.keyboard.press("Control+z")
+    back = [c[0] for c in page.evaluate(RGB, [at(f) for f in FR])]
+    check("gradients: the owner's example (solid black to 45%, a sharp change to 55%, solid white) read from the screen; "
+          "Sharpness 90 squeezes a two-colour change into the middle tenth; each change in the box is one Undo step",
+          ex_ok and max(sh[:2]) < 14 and min(sh[3:]) > 241 and 50 < sh[2] < 210 and steps == 2 and all(abs(a - b) <= 2 for a, b in zip(back, ex)),
+          [ex, sh, steps, back])
+    # a midpoint moved to a quarter: the halfway grey sits a quarter of the way along (plain mixing)
+    page.evaluate("setSlider('gsharp',0);$('gradOk').checked=false")
+    gedit("gradSt=[[0,'#000000'],[1,'#ffffff']];gradMd=[0.25];")
+    md = [c[0] for c in page.evaluate(RGB, [at(0.25), at(0.5)])]
+    page.evaluate("$('gradOk').checked=true")
+    check("gradients: a midpoint moved to a quarter puts the halfway colour a quarter of the way along",
+          abs(md[0] - 128) <= 14 and md[1] > 165, md)
+
+    # shapes, read from the screen in one copy: round (same colour at the same distance), sweep (same colour along a ray, not
+    # round it), mirrored (the same both ways), repeat and back and forth (the same a whole round on)
+    cx, cy = (bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2
+    r0 = min(bx[2] - bx[0], bx[3] - bx[1]) / 2 - 8
+    page.keyboard.press("Control+z")
+    page.keyboard.press("Control+z")
+    page.evaluate("()=>{gradSt=null;gradMd=[0.5];used('#2e86de');setInk('#e63946')}")
+    page.evaluate("gradShape='r';showGradBox()")
+    pmoves([(cx, cy), (cx + r0, cy)])
+    k = r0 * 0.6
+    rd = page.evaluate(RGB, [[cx + k, cy], [cx, cy + k], [cx - k, cy], [cx, cy - k], [cx + k * 0.3, cy]])
+    round_ok = all(near(c, rd[0], 6) for c in rd[1:4]) and not near(rd[0], rd[4], 30)
+    page.keyboard.press("Control+z")
+    page.evaluate("gradShape='s';showGradBox()")
+    pmoves([(cx, cy), (cx + r0, cy)])
+    angs = [0.6, 2.2, 3.8, 5.4]
+    pt = lambda a, r: [cx + r * math.cos(a), cy + r * math.sin(a)]
+    sw = page.evaluate(RGB, [pt(a, r) for a in angs for r in (r0 * 0.35, r0 * 0.8)])
+    sweep_ok = all(near(sw[2 * i], sw[2 * i + 1], 8) for i in range(4)) and all(not near(sw[0], sw[2 * i], 25) for i in (1, 2, 3))
+    gedit("gradRep='r';")
+    page.evaluate("setSlider('gcount',4)")
+    gedit("")
+    s4 = page.evaluate(RGB, [pt(0.6 + i * math.pi / 2, r0 * 0.6) for i in range(4)] + [pt(0.6 + math.pi / 4, r0 * 0.6)])
+    sweep4_ok = all(near(c, s4[0], 8) for c in s4[1:4]) and not near(s4[0], s4[4], 25)
+    page.keyboard.press("Control+z")
+    page.keyboard.press("Control+z")
+    page.keyboard.press("Control+z")
+    page.evaluate("gradShape='m';gradRep='o';showGradBox()")
+    pmoves([(cx, cy), (cx + r0 * 0.5, cy)])
+    mi = page.evaluate(RGB, [[cx + r0 * 0.25, cy], [cx - r0 * 0.25, cy], [cx + r0 * 0.25, cy + 20], [cx, cy]])
+    mirror_ok = near(mi[0], mi[1], 8) and near(mi[0], mi[2], 8) and not near(mi[0], mi[3], 25)
+    page.keyboard.press("Control+z")
+    page.evaluate("gradShape='l';gradRep='r';showGradBox()")
+    v = r0 * 0.4
+    pmoves([(cx - r0, cy), (cx - r0 + v, cy)])
+    rp = page.evaluate(RGB, [[cx - r0 + v * f, cy] for f in (0.25, 1.25, 0.75, 1.75)])
+    gedit("gradRep='b';")
+    bf = page.evaluate(RGB, [[cx - r0 + v * f, cy] for f in (0.25, 1.75, 0.75, 1.25)])
+    rep_ok = near(rp[0], rp[1], 10) and near(rp[2], rp[3], 10) and near(bf[0], bf[1], 10) and near(bf[2], bf[3], 10) and not near(rp[0], rp[2], 25)
+    check("gradients: Round, Sweep (once and four times round), Mirrored, Repeat and Back and forth look right on screen",
+          round_ok and sweep_ok and sweep4_ok and mirror_ok and rep_ok, [round_ok, sweep_ok, sweep4_ok, mirror_ok, rep_ok, rd, sw, s4, mi, rp, bf])
+    page.keyboard.press("Control+z")
+    page.keyboard.press("Control+z")
+
+    # kaleidoscopes: only Round and Sweep; a sweep starts on a mirror line and goes back and forth, so mirror images match
+    grad_setup("p4m", 32)
+    page.evaluate("used('#06d6a0');setInk('#6a4c93')")
+    dis = page.evaluate("[...document.querySelectorAll('[data-gshape]')].filter(b=>b.disabled).map(b=>b.dataset.gshape).join()")
+    page.click('[data-gshape="s"]')
+    pmoves([(300, 300), (350, 340)])
+    KAL = """()=>{const g=S.art.at(-1).g,Js=innerMaps(),cols=[];
+      for(const p of [[0.3,0.2],[0.45,0.1],[0.2,0.35],[0.1,0.05]].map(([u,v])=>[innerC[0]+u*S.N,innerC[1]+v*S.N]))cols.push(Js.map(J=>pickAt(ap(J,...p))));
+      return {gk:g.gk,rp:g.rp,rn:g.rn,maps:Js.length,same:cols.every(c=>c.every(x=>x===c[0])),varied:new Set(cols.map(c=>c[0])).size>1,cols};}"""
+    ksw = page.evaluate(KAL)
+    page.keyboard.press("Control+z")
+    page.click('[data-gshape="r"]')
+    page.click('[data-grep="b"]')
+    pmoves([(300, 300), (330, 310)])
+    krd = page.evaluate(KAL)
+    check("gradients: in kaleidoscopes Straight and Mirrored are off; Sweep goes back and forth between the mirrors and Round repeats, "
+          "and every mirror image matches",
+          dis == "l,m" and ksw["gk"] == "s" and ksw["rp"] == "b" and ksw["rn"] == ksw["maps"] and ksw["same"] and ksw["varied"]
+          and krd["gk"] == "r" and krd["rp"] == "b" and krd["same"] and krd["varied"], [dis, ksw, krd])
+
+    # SVG tile and saved pictures draw every shape like the screen (a sweep as wedges)
+    svg_shapes = {}
+    for sym, look in [("p1", "gradShape='r';gradRep='r';gradMd=[0.3];"), ("p1", "gradShape='s';gradRep='r';setSlider('gcount',3);"),
+                      ("p1", "gradShape='m';setSlider('gsharp',70);gradSt=[[0,'#e63946'],[0.5,'#ffd60a80'],[1,'#2e86de']];gradMd=[0.5,0.5];"),
+                      ("p6m", "gradShape='s';"), ("p6", "gradShape='l';gradRep='b';$('gradOk').checked=false;")]:
+        grad_setup(sym, 36 if sym != "p1" else 32)
+        page.evaluate("()=>{used('#2e86de');setInk('#e63946');" + look + "showGradBox();}")
+        pmoves([(250, 280), (330, 330)])
+        svg_shapes[sym + " " + look.split(";")[0]] = page.evaluate(SVG_VS_PNG)
+    check("gradients: the SVG tile and saved pictures draw round, sweep (as wedges), mirrored, see-through stops and repeats like the screen",
+          all(r["svg"] < 0.03 and r["fresh"] < 0.001 for r in svg_shapes.values()), svg_shapes)
+
+    # a file keeps everything; handles on the pattern (real mouse) move the ends and a stop, one Undo each
+    bx = grad_setup()
+    x0, x1 = max(bx[0] + 15, 150), min(bx[2] - 15, 470)  # the end handle left of the panel
+    xm = (x0 + x1) / 2
+    page.evaluate("()=>{gradSt=[[0,'#e63946'],[0.5,'#ffd60a80'],[1,'#2e86de']];gradMd=[0.3,0.6];setSlider('gsharp',20);gradRep='r';showGradBox();}")
+    pmoves([(x0, 300), (x1, 300)])
+    g0 = page.evaluate("S.art.at(-1).g")
+    text = page.evaluate("JSON.stringify(project())")
+    page.evaluate("()=>{S.art=NOART;refresh();}")
+    page.evaluate("t=>openFile(t)", text)
+    g1 = page.evaluate("S.art.at(-1).g")
+    editable_after_file = page.evaluate("gradEditable()")  # a gradient from a file is not one made here
+    page.evaluate("()=>{lastGrad={t:ownerAt(...toGrid(300,300)).t,s:S.art.at(-1).s};gradOwn(S.art.at(-1).g);guides=true;draw();}")
+    n0 = page.evaluate("past.length")
+    page.mouse.move(X + x1, Y + 300)
+    page.mouse.down()
+    page.mouse.move(X + x1 - 10, Y + 330, steps=8)
+    page.mouse.up()
+    end_moved = page.evaluate("S.art.at(-1).g.gr")
+    sx, sy = page.evaluate("guides=true;draw();gradHandlePts(screen()).find(h=>h.k==='s').p")  # the stop handle (it moved with the end)
+    page.mouse.move(X + sx, Y + sy)
+    page.mouse.down()
+    page.mouse.move(X + sx + 20, Y + sy, steps=8)
+    page.mouse.up()
+    stop_moved = page.evaluate("[S.art.at(-1).g.st[1][0],S.art.length,past.length]")
+    page.keyboard.press("Control+z")
+    after1 = page.evaluate("S.art.at(-1).g")
+    page.keyboard.press("Control+z")
+    after2 = page.evaluate("S.art.length?S.art.at(-1).g.gr:null")
+    check("gradients: a file keeps stops, midpoints, sharpness and repeat; dragging the end handle and a stop handle on the pattern "
+          "reshapes the fill (one Undo each, no new fill)",
+          g1 == g0 and not editable_after_file and end_moved[:2] == g0["gr"][:2] and end_moved[2:] != g0["gr"][2:] and stop_moved[0] > 0.52 and stop_moved[1] == 1
+          and stop_moved[2] == n0 + 2 and after1["gr"] == end_moved and after1["st"][1][0] == 0.5 and after2 == g0["gr"],
+          [g0, g1, end_moved, stop_moved, n0, after1.get("gr"), after2])
+
+    # the bar (real mouse): a click adds a colour, dragging one down off the bar removes it, a midpoint drags; one Undo each
+    page.evaluate("()=>{const d=$('gradBox').closest('details');if(d)d.open=true;}")
+    page.evaluate("$('gradEdit').scrollIntoView()")
+    vb = page.locator("#gradView").bounding_box()
+    n0 = page.evaluate("past.length")
+    page.mouse.click(vb["x"] + vb["width"] * 0.25, vb["y"] + vb["height"] / 2)
+    added = page.evaluate("[gradSt.length,S.art.at(-1).g.st.length,gradSel,S.art.at(-1).g.st[1]]")
+    sb = page.locator("#gradStops .gstop").nth(1).bounding_box()
+    page.mouse.move(sb["x"] + sb["width"] / 2, sb["y"] + sb["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(sb["x"] + sb["width"] / 2, sb["y"] + 60, steps=6)
+    page.mouse.up()
+    removed = page.evaluate("[gradSt.length,S.art.at(-1).g.st.length]")
+    mb = page.locator("#gradMids .gmid").first.bounding_box()
+    page.mouse.move(mb["x"] + mb["width"] / 2, mb["y"] + mb["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(mb["x"] + mb["width"] / 2 - vb["width"] * 0.1, mb["y"] + mb["height"] / 2, steps=6)
+    page.mouse.up()
+    mid_moved = page.evaluate("[S.art.at(-1).g.md,past.length]")
+    check("gradients: on the bar a click adds a colour (the one in use), dragging a colour down off the bar removes it, a midpoint "
+          "drags; the last fill follows, one Undo step each",
+          added[0] == 4 and added[1] == 4 and added[2] == 1 and abs(added[3][0] - 0.25) < 0.03 and removed == [3, 3]
+          and mid_moved[0] and abs(mid_moved[0][0] - 0.3) < 0.04 and mid_moved[0][1] == 0.6 and mid_moved[1] == n0 + 3, [added, removed, mid_moved, n0])
+
+    # stop opacity, Reverse, the eyedropper for a stop, a ready gradient
+    page.locator("#gradStops .gstop").nth(0).click()
+    page.evaluate("()=>{$('gstop').value=50;$('gstop').dispatchEvent(new Event('input'));$('gstop').dispatchEvent(new Event('change'));}")
+    op_stop = page.evaluate("S.art.at(-1).g.st[0][1]")
+    before_rev = page.evaluate("S.art.at(-1).g.st")
+    page.click("#gradRev")
+    rev = page.evaluate("S.art.at(-1).g.st")
+    page.click("#gradPick")
+    pick_tool = page.evaluate("paintTool")
+    spot = [bx[0] + 6, bx[3] - 6]
+    want_c = page.evaluate("([x,y])=>pickAt(toGrid(x,y))", spot)
+    page.mouse.click(X + spot[0], Y + spot[1])
+    picked = page.evaluate("[gradSt[gradSel][1],paintTool,S.art.at(-1).g.st.map(s=>s[1]).includes(gradSt[gradSel][1])]")
+    page.locator("#gradPresets .gsw").first.click()
+    preset = page.evaluate("S.art.at(-1).g.st")
+    check("gradients: stop opacity, Reverse, the eyedropper for a stop and a ready gradient all reshape the last fill",
+          op_stop.endswith("80") and len(op_stop) == 9 and [[round(1 - f, 3), c] for f, c in before_rev][::-1] == rev and pick_tool == "pick"
+          and picked[0] == want_c and picked[1] == "fill" and picked[2] and preset[0] == [0, "#2d1b69"] and len(preset) == 4,
+          [op_stop, before_rev, rev, pick_tool, want_c, picked, preset])
+
+    # My gradients: save, not twice, rename, reload, use, delete (asks)
+    page.click("#saveGrad")
+    page.click("#saveGrad")
+    twin = page.inner_text("#status")
+    page.locator("#myGrads .nm").first.dblclick()
+    page.keyboard.press("Control+a")
+    page.keyboard.type("Dusk")
+    page.keyboard.press("Enter")
+    page.reload()
+    page.wait_for_timeout(400)
+    page.click('[data-tool="paint"]')
+    paint_tool(page, "fill")
+    page.click('[data-fill="gradient"]')
+    mine = page.evaluate("[myGrads().map(x=>x.name),myGrads()[0]&&myGrads()[0].st.length]")
+    page.evaluate("gradSt=null;showGradBox()")
+    page.locator("#myGrads .gsw").first.click()
+    used_mine = page.evaluate("gradSt&&gradSt.length")
+    page.click("#myGrads .del")
+    asked = page.is_visible("#ask")
+    page.click("#askYes")
+    gone = page.evaluate("[myGrads().length,$('myGrads').children.length]")
+    check("gradients: Save this gradient keeps it (not twice), double-click renames it, it survives a reload and can be used; Delete asks",
+          "already" in twin and mine == [["Dusk"], 4] and used_mine == 4 and asked and gone == [0, 0], [twin, mine, used_mine, asked, gone])
+
+    # every control in the box has a tooltip
+    page.evaluate("gradSt=[[0,'#000000'],[0.5,'#888888'],[1,'#ffffff']];gradSel=1;gradShape='s';gradRep='r';showGradBox()")
+    untipped = page.evaluate("""()=>[...$('gradBox').querySelectorAll('button,input,select,label')].filter(e=>e.offsetParent&&!e.closest('[title]'))
+      .map(e=>e.id||e.className||e.textContent.trim())""")
+    check("gradients: every control in the Gradient box has a tooltip", not untipped, untipped)
+    # on a phone the box sits in the Colours sheet, full width
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(300)
+    if not page.evaluate("!!$('gradBox').offsetParent"):
+        page.click('[data-tool="paint"]')  # crossing to a phone puts the sheet away: the tool in use brings it up
+        page.wait_for_timeout(300)
+    phone = page.evaluate("()=>{const b=$('gradView').getBoundingClientRect();return [!!$('gradBox').offsetParent,!!$('gradBox').closest('#side'),Math.round(b.width)];}")
+    page.set_viewport_size({"width": 809, "height": 850})
+    page.wait_for_timeout(300)
+    check("gradients: on a phone the Gradient box is in the Colours sheet with a wide bar", phone[0] and phone[1] and phone[2] >= 280, phone)
+    page.evaluate(GRESET)
+    page.evaluate("localStorage.clear()")
     page.click('[data-fill="plain"]')
 
     # Pick shows the colour under the pointer before you click

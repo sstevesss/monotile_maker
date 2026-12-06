@@ -21,6 +21,7 @@ function syncPaintBar(){
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick';
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
+  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');
   $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
   for(const b of document.querySelectorAll('[data-fill]'))pressed(b,b.dataset.fill===fillKind);showGrad();
   $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase';
@@ -48,14 +49,14 @@ function placePaintDock(){
 function showInk(){const rb=$('rainbow').checked;$('inkDot').classList.toggle('rainbow',rb);$('inkDot').style.background=rb?'':inkLook(ink);
   const r=$('rainbowSw');if(r)pressed(r,rb);showGrad();}
 // the gradient's two colours, beside the colour dot while Fill is set to Gradient
-function showGrad(){const d=$('gradDot');if(d)d.style.background=`linear-gradient(90deg,${inkLook(ink)},${inkLook(secondInk())})`;}
+function showGrad(){showGradBox();}
 function colourPop(open){
   const p=$('colourPop');if(open===undefined)open=p.hidden;
   if(p.hidden===!open)return;p.hidden=!open;pressed($('inkBtn'),open);
   if(open&&!phone()){const r=$('inkBtn').getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left-12))+'px';p.style.top=(r.bottom+8)+'px';}
 }
 // a colour chosen from a palette or the picker ends rainbow ink
-function chooseInk(c){$('rainbow').checked=false;setInk(c);}
+function chooseInk(c){$('rainbow').checked=false;setInk(c);if(typeof gradTakesInk==='function')gradTakesInk(c);}
 function rainbowSwatch(){
   const b=document.createElement('button');b.id='rainbowSw';b.className='sw rainbow';b.title='Rainbow ink: the colour changes along the line. Press again to stop';
   b.setAttribute('aria-label','Rainbow ink');b.onclick=()=>{$('rainbow').checked=!$('rainbow').checked;showInk();};return b;
@@ -74,7 +75,7 @@ for(const el of document.querySelectorAll('[data-pal]')){
 document.querySelectorAll('[data-stamp]').forEach(b=>b.onclick=()=>{$('stampKind').value=b.dataset.stamp;syncPaintBar();});
 document.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{fillKind=b.dataset.fill;setPaintTool('fill');});
 // swap the gradient's colours: the colour now in use becomes the one used before
-$('gradBtn').onclick=()=>{const a=ink,b=secondInk();used(a);chooseInk(b);};
+$('gradBtn').onclick=()=>gradReverse();
 $('brushBtn').onclick=()=>setPaintTool(lastBrush);
 document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{brushStyle=b.dataset.brush;setPaintTool('pencil');});
 $('shapesBtn').onclick=()=>setPaintTool(isShape(paintTool)?paintTool:lastShape);

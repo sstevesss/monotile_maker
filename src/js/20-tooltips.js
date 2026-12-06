@@ -16,7 +16,7 @@ const TIPS={
   pen:'Size of the brush, eraser and stamps, and thickness of shape outlines ([ and ]). A pen presses bigger or smaller',
   op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
-  density:'How many speckles each move sprays',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
+  density:'How many speckles each move sprays',gcount:'How many times a sweep goes round',gsharp:'Soft: an even blend. Sharp: each change squeezed into a crisp edge',gstop:'How see-through the highlighted stop is',gradOk:'Blend through clean colours (blue to yellow stays bright instead of going grey)',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',
   breedBtn:'Show random variations of your tile to choose from',wild:'How different each mutation is from your current tile',
   replay:'Animate the changes you have made since opening the page',
@@ -53,7 +53,14 @@ document.querySelector('[data-brush=smooth]').title='Smooth: a line with a crisp
 document.querySelector('[data-brush=soft]').title='Soft: a line that fades out at its edge, like an airbrush';
 document.querySelector('[data-fill=plain]').title='Plain: fill with one colour';
 document.querySelector('[data-fill=gradient]').title='Gradient: press in an area and drag; the colour fades into the one you used before (X)';
-Object.assign($('gradBtn'),{title:'The gradient goes from your colour to the one you used before. Click to swap them'});
+Object.assign($('gradBtn'),{title:'The gradient you fill with (shape it in the Gradient box, in the Colours panel). Click to reverse it'});
+for(const [k,tip] of Object.entries({l:'Straight: the colours run along the line you drag',r:'Round: the colours spread out in circles from where you press',s:'Sweep: the colours go round where you press, like a clock hand',m:'Mirrored: the colours run out both ways from where you press'}))
+  document.querySelector(`[data-gshape=${k}]`).title=tip;
+for(const [k,tip] of Object.entries({o:'Once: past the ends, the end colours carry on',r:'Repeat: the gradient starts again past its end, as stripes or rings',b:'Back and forth: the gradient runs back and forth, with no hard seams'}))
+  document.querySelector(`[data-grep=${k}]`).title=tip;
+Object.assign($('gradRev'),{title:'Turn the gradient round: the last colour comes first'});Object.assign($('gradPick'),{title:'Pick a colour for the highlighted stop from the pattern'});
+Object.assign($('gradAuto'),{title:'Go back to a gradient from the colour in use to the one used before'});Object.assign($('saveGrad'),{title:'Keep this gradient on this device, under My gradients'});
+Object.assign($('gradView'),{title:'Click to add a colour here (the colour in use)'});
 Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your own, on this device'});
 Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles and ellipses'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});

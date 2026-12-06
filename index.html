@@ -87,6 +87,7 @@ body.two-mode #symCards [data-sym=p4m],body.two-mode #symCards [data-sym=p6m]{di
 #paintBar{left:152px;top:64px;box-sizing:border-box;max-width:calc(100% - 152px - 312px);flex-wrap:wrap;gap:6px 8px;padding:4px 6px 4px 12px}
 body.folded-panel #paintBar{max-width:calc(100% - 152px - 24px)}
 #paintTools[hidden],#paintBar[hidden],#paintBar [hidden],#colourPop[hidden]{display:none!important}
+#gradBox [hidden]{display:none!important}
 #paintName{font-size:13px;margin-right:2px}
 #paintBar .seg button{padding:5px 8px;display:flex;align-items:center}
 #paintBar .sl{display:flex;gap:6px;font-size:12.5px}#paintBar .sl span{white-space:nowrap}
@@ -103,6 +104,14 @@ body.folded-panel #paintBar{max-width:calc(100% - 152px - 24px)}
 #popRow{display:flex;gap:6px;align-items:center}#popRow #hex{flex:1;min-width:0}
 .pal{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;min-height:23px}
 #tileInks.pal{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+#gradEdit{position:relative;height:60px;margin:4px 8px 6px;user-select:none;touch-action:none}
+#gradView{position:absolute;left:0;right:0;top:17px;height:22px;border-radius:6px;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/10px 10px;box-shadow:0 0 0 1px var(--line);cursor:copy}
+#gradCols{position:absolute;inset:0;border-radius:6px}#gradStops,#gradMids{position:absolute;left:0;right:0}#gradMids{top:2px;height:12px}#gradStops{top:42px;height:18px}
+.gstop{position:absolute;top:0;width:14px;height:17px;margin-left:-7px;border-radius:3px 3px 7px 7px;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--soft);padding:0;cursor:ew-resize}
+.gstop.on{box-shadow:0 0 0 2.5px var(--on)}.gstop.away{opacity:.25}
+.gmid{position:absolute;top:0;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:var(--panel);border:1.5px solid var(--soft);padding:0;cursor:ew-resize}
+#gradBox .seg{margin:4px 0}#gradBox .seg button{flex:1}.gpal{display:flex;flex-wrap:wrap;gap:6px}.gsw{width:46px;height:22px;border-radius:6px;padding:0;border:0;box-shadow:0 0 0 1px var(--line);background-color:#fff}
+#myGrads .myPal{display:flex;align-items:center;gap:6px;margin:8px 0 4px;font-size:12.5px}#myGrads .nm{flex:1}#myGrads .nm input{width:100%;font:inherit}#myGrads .del{width:26px;height:26px;padding:0}
 .sw[aria-pressed=true]{outline:2px solid var(--on);outline-offset:1px}
 .rainbow{background:linear-gradient(135deg,#ff4d4d,#ffb84d,#f5ff4d,#4dff88,#4dc3ff,#b84dff)!important}
 #ac{display:none;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
@@ -420,6 +429,20 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   </section>
 
   <section class="page" data-page="Draw" hidden>
+    <div id="gradBox" hidden>
+      <h3>Gradient</h3>
+      <div id="gradEdit"><div id="gradMids"></div><div id="gradView"><div id="gradCols"></div></div><div id="gradStops"></div></div>
+      <div id="gradShapes" class="seg" role="group" aria-label="Gradient shape"><button data-gshape="l">Straight</button><button data-gshape="r">Round</button><button data-gshape="s">Sweep</button><button data-gshape="m">Mirrored</button></div>
+      <div id="gradReps" class="seg" role="group" aria-label="Gradient repeat"><button data-grep="o">Once</button><button data-grep="r">Repeat</button><button data-grep="b">Back and forth</button></div>
+      <div id="gcountRow" data-slider="gcount|Times round|2|24|1|6"></div>
+      <div id="gsharpRow" data-slider="gsharp|Sharpness|0|100|5|0"></div>
+      <div id="gstopRow" data-slider="gstop|Stop opacity|0|100|5|100"></div>
+      <label class="row"><input id="gradOk" type="checkbox" checked> Smooth mixing</label>
+      <div class="row"><button id="gradRev">Reverse</button><button id="gradPick">Pick stop colour</button><button id="gradAuto">My two colours</button></div>
+      <h3>Ready gradients</h3><div id="gradPresets" class="gpal"></div>
+      <div id="myGrads"></div><button id="saveGrad">Save this gradient</button>
+      <p class="hint">Click the bar to add a colour. Drag a colour along it to move it, or down off it to remove it; the diamonds move where each change is halfway. A colour you choose goes to the highlighted stop. After a fill, drag the handles on the pattern to reshape it.</p>
+    </div>
     <h3>From your tiles</h3>
     <div id="tileInks" class="pal" data-peek></div>
     <h3>Ink and paper</h3>
@@ -1048,8 +1071,8 @@ function remember(before){
   }
 }
 function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);remember(before);refresh();}
-function undo(){curveSettle();if(drag||!past.length)return;stopReplay();future.push(copy(S));load(past.pop());refresh();showRedo(true);}
-function redo(){curveSettle();if(drag||!future.length)return;stopReplay();past.push(copy(S));load(future.pop());refresh();showRedo(future.length>0);}
+function undo(){curveSettle();if(drag||!past.length)return;stopReplay();future.push(copy(S));load(past.pop());if(typeof curGrad==='function')curGrad();refresh();showRedo(true);}
+function redo(){curveSettle();if(drag||!future.length)return;stopReplay();past.push(copy(S));load(future.pop());if(typeof curGrad==='function')curGrad();refresh();showRedo(future.length>0);}
 
 // ---------- geometry ----------
 const val=id=>+$(id).value;
@@ -1300,6 +1323,7 @@ function draw(){
   if(guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
   // Curves: the points, handles and partner sides
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
+  if(tool==='paint'&&!lassoOn&&!spaceHeld&&!$('morph').checked)gradHandles(ctx,M);  // P6.5: the last gradient fill's handles
   if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld)paintCursor(ctx,M,W,H);
   else if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
     const r=tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
@@ -1694,7 +1718,7 @@ function drawRec(c,g,X,B,part){
     for(let i=0;i<n;i++){const q=pt(p,2*i);c.fillStyle=g.cs[i];c.beginPath();c.arc(q[0],q[1],g.r,0,2*Math.PI);c.fill();}
     return;
   }
-  if(k==='fill'){if(g.gr)c.fillStyle=gradStyle(c,g,X);c.fill(fillPath(g,X),'evenodd');return;}
+  if(k==='fill'){if(g.gr)gradFill(c,g,X,B);else c.fill(fillPath(g,X),'evenodd');return;}
   const m=frameOf(g,X,B);
   if(k==='rect'||k==='ellipse'){const path=placed(UNIT[k],m);if(g.f)c.fill(path);c.lineWidth=g.w;c.stroke(path);return;}
   if(k==='stamp'){
@@ -2133,7 +2157,7 @@ function screenFrame(M,ux,uy,vx,vy){
   const a=lin(ux,uy),b=lin(vx,vy);return [a[0],a[1],b[0],b[1]];
 }
 function paintDown(g){
-  if(paintTool==='pick'){setInk(pickAt(g));setPaintTool(beforePick);drag=null;return;}
+  if(paintTool==='pick'){setInk(pickAt(g));setPaintTool(beforePick);if(pickFor==='stop'){pickFor=null;gradTakesInk(ink);}drag=null;return;}
   // the layer in use (P5): the Old painting only takes the eraser; a hidden layer takes nothing
   const ly=paintLayer();
   if(ly===0&&paintTool!=='erase'){say('The Old painting can only be rubbed out. Pick another layer to paint on (Layers, in the Colours panel).');drag=null;return;}
@@ -2141,6 +2165,8 @@ function paintDown(g){
   if(layerById(ly).hide){say('The layer you paint on is hidden. Show it (the eye, in Layers) or pick another layer.');drag=null;return;}
   const M=drag.M,rb=$('rainbow').checked,B=Bm(),w=brushPx(M)/M.s;
   drag.ink=paintTool==='erase'?'#000000':rb?rainbowHex():ink;
+  // the handles of the last gradient fill (P6.5) are picked before a new fill
+  if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(P(drag.M,...g));if(h){if(h.k==='s')ensureCustom();drag.gh=h;return;}}
   if(paintTool==='fill'){fillAt(g,drag.ink);return;}
   if(paintTool==='stamp'){stampAt(g);return;}
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
@@ -2154,6 +2180,7 @@ function paintDown(g){
 const rubsOld=()=>paintTool==='erase'&&drag.start.paint.some(Boolean)&&layersOf(S).length===1;
 function paintMove(g){
   if(drag.oldOnly&&paintTool==='erase'){legacyErase(drag.last,g);drag.last=g;return;}
+  if(drag.gh){gradHandleMove(g);return;}
   if(drag.grad){gradTo(g);return;}
   if(!drag.art||paintTool==='fill'||paintTool==='stamp')return;
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
@@ -2195,10 +2222,12 @@ function paintUp(d){
   for(const key of ['p','ws']){if(g[key])g[key]=g[key].map(r3);}
   if(g.ws){if(g.ws.every(v=>v===g.ws[0]))g.w=g.ws[0];else g.w=g.ws.reduce((a,v)=>v>a?v:a,0);if(g.ws.every(v=>v===g.ws[0]))delete g.ws;}
   if(g.cs&&g.cs.every(c=>c===g.cs[0])){g.c=g.cs[0];delete g.cs;}
-  for(const key of ['w','r','a','op','sf'])if(typeof g[key]==='number')g[key]=r3(g[key]);
+  for(const key of ['w','r','a','op','sf','sh'])if(typeof g[key]==='number')g[key]=r3(g[key]);
   for(const key of ['o','F'])if(g[key])g[key]=g[key].map(r3);
   if(g.loops)g.loops=g.loops.map(l=>l.map(r3));
   if(g.gr)g.gr=g.gr.map(r3);
+  if(g.st)g.st=g.st.map(([f,c])=>[r3(f),c]);if(g.md)g.md=g.md.map(r3);
+  if(g.gr&&(d.grad||d.gh)){if(d.grad)lastGrad={t:d.grad.t,s:d.grad.s};gradOwn(g);showGradBox();}  // P6.5: the gradient its handles reshape
   if(!a.recs.length)S.art=d.start.art;
 }
 
@@ -2281,7 +2310,7 @@ function fillAt(g,c){
     for(const j of add)R[j]=1;}
   const Bi=invA(B),loops=traceRegion(R,W,H).map(l=>{const out=[];for(let i=0;i<l.length;i+=2){const bx=x0+(l[i]+0.5)/k,by=y0+(l[i+1]+0.5)/k;out.push(r3(Bi[0]*bx+Bi[2]*by),r3(Bi[1]*bx+Bi[3]*by));}return out;});
   if(!loops.length)return;
-  if(grad){drag.grad={s,t:o.t,c,c2:secondInk(),loops,at:tq,M:drag.M};gradTo(g);return;}
+  if(grad){drag.grad={s,t:o.t,loops,at:tq,M:drag.M};gradTo(g);return;}
   drag.art=null;strokeBegin(withLook({k:'fill',c,loops}));delete drag.art.g.live;
   drag.art.recs.push({s,T:I,g:drag.art.g});S.art=drag.start.art.concat(drag.art.recs);
 }
@@ -2289,41 +2318,27 @@ function fillAt(g,c){
 // pointer (a click without a drag: top to bottom of the area). In kaleidoscopes it is round, from the centre the mirrors
 // meet at out to the pointer, so every mirror image is the same and the mirrors stay true.
 function gradTo(gp){
-  const d=drag.grad,M=d.M,b=ap(inv(d.t),gp[0],gp[1]);let gr,gk;
-  if(innerMaps().length>1){const c=innerC;gr=[c[0],c[1],b[0],b[1]];gk='r';
-    if(Math.hypot(...P(M,...ap(d.t,...c)).map((v,i)=>v-P(M,...gp)[i]))<6){let far=0;for(const l of d.loops)for(let i=0;i<l.length;i+=2)far=Math.max(far,Math.hypot(l[i]-c[0],l[i+1]-c[1]));gr=[c[0],c[1],c[0]+far,c[1]];}}
-  else{
-    const a=d.at,pa=P(M,...ap(d.t,...a)),pb=P(M,...gp);gr=[a[0],a[1],b[0],b[1]];
-    if(Math.hypot(pb[0]-pa[0],pb[1]-pa[1])<6){
-      // no drag: top to bottom of the area as it looks on screen
-      let y0=Infinity,y1=-Infinity;for(const l of d.loops)for(let i=0;i<l.length;i+=2){const q=P(M,...ap(d.t,l[i],l[i+1]));if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}
-      const top=ap(inv(d.t),...toGridM(M,pa[0],y0)),bot=ap(inv(d.t),...toGridM(M,pa[0],y1));gr=[top[0],top[1],bot[0],bot[1]];}
+  const d=drag.grad,M=d.M,kind=gradKind(),kal=innerMaps().length>1,b=ap(inv(d.t),gp[0],gp[1]);
+  const a=kal?innerC:d.at,pa=P(M,...ap(d.t,...a)),pb=P(M,...gp);
+  let gr=[a[0],a[1],b[0],b[1]];
+  if(Math.hypot(pb[0]-pa[0],pb[1]-pa[1])<6){
+    // no drag. Straight: top to bottom of the area as it looks on screen (mirrored: from the press down). Round and sweep:
+    // out to the far edge of the area (a sweep starts upwards)
+    let y0=Infinity,y1=-Infinity,far=0;const B=Bm(),Bi=invA(B);
+    for(const l of d.loops)for(let i=0;i<l.length;i+=2){const q=P(M,...ap(d.t,l[i],l[i+1]));if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];
+      const dx=l[i]-a[0],dy=l[i+1]-a[1];far=Math.max(far,Math.hypot(B[0]*dx+B[2]*dy,B[1]*dx+B[3]*dy));}
+    const at=(x,y)=>ap(inv(d.t),...toGridM(M,x,y));
+    if(kind==='l'){const top=at(pa[0],y0),bot=at(pa[0],y1);gr=[top[0],top[1],bot[0],bot[1]];}
+    else if(kind==='m'){const bot=at(pa[0],y1);gr=[a[0],a[1],bot[0],bot[1]];}
+    else{const up=at(pa[0],pa[1]-50),v=[up[0]-a[0],up[1]-a[1]],vb=[B[0]*v[0]+B[2]*v[1],B[1]*v[0]+B[3]*v[1]],k=far/(Math.hypot(...vb)||1);
+      gr=[a[0],a[1],a[0]+v[0]*k,a[1]+v[1]*k];}
   }
-  const g=withLook({k:'fill',c:d.c,c2:d.c2,gr,...(gk?{gk}:{}),loops:d.loops});
+  if(kal&&kind==='s')gr=sweepSnap(gr);
+  const g=withLook({k:'fill',loops:d.loops,gr,...gradLook(kind)});
   drag.art=null;S.art=drag.start.art;strokeBegin(g);drag.art.recs.push({s:d.s,T:I,g});S.art=drag.start.art.concat(drag.art.recs);
 }
 // the colour you used before: the far end of a gradient, and what X swaps to
 function secondInk(){return recent.find(c=>c!==ink)||(ink==='#ffffff'?'#000000':'#ffffff');}
-// a gradient's canvas style, with X mapping the fill's grid coordinates into the canvas's B-space
-function gradStyle(c,g,X){
-  const a=[X[0]*g.gr[0]+X[2]*g.gr[1]+X[4],X[1]*g.gr[0]+X[3]*g.gr[1]+X[5]],b=[X[0]*g.gr[2]+X[2]*g.gr[3]+X[4],X[1]*g.gr[2]+X[3]*g.gr[3]+X[5]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);
-  if(!(L>1e-9))return g.c;
-  const s=g.gk==='r'?c.createRadialGradient(a[0],a[1],0,a[0],a[1],L):c.createLinearGradient(a[0],a[1],b[0],b[1]);
-  s.addColorStop(0,g.c);s.addColorStop(1,g.c2);return s;
-}
-// the colour of a gradient at q (B-space), as Pick takes it
-function gradAt(g,X,q){
-  const a=[X[0]*g.gr[0]+X[2]*g.gr[1]+X[4],X[1]*g.gr[0]+X[3]*g.gr[1]+X[5]],b=[X[0]*g.gr[2]+X[2]*g.gr[3]+X[4],X[1]*g.gr[2]+X[3]*g.gr[3]+X[5]];
-  const vx=b[0]-a[0],vy=b[1]-a[1],L2=vx*vx+vy*vy;if(!(L2>1e-18))return g.c;
-  const t=Math.max(0,Math.min(1,g.gk==='r'?Math.hypot(q[0]-a[0],q[1]-a[1])/Math.sqrt(L2):((q[0]-a[0])*vx+(q[1]-a[1])*vy)/L2));
-  return mixInk(g.c,g.c2,t);
-}
-function mixInk(c1,c2,t){
-  const v=(c,i)=>parseInt(c.slice(i,i+2),16),A=c=>c.length===9?v(c,7):255,a1=A(c1),a2=A(c2),a=a1+(a2-a1)*t,h=x=>Math.round(x).toString(16).padStart(2,'0');
-  // see-through colours mix as the canvas does (premultiplied)
-  const ch=i=>a?(v(c1,i)*a1*(1-t)+v(c2,i)*a2*t)/a:0;
-  return '#'+h(ch(1))+h(ch(3))+h(ch(5))+(Math.round(a)<255?h(a):'');
-}
 // Outlines of a region of pixels (1 = in): marching squares on a softened copy, at half way, joined into closed loops
 // and thinned to within a third of a pixel. Points are in pixel units (pixel centres at whole numbers).
 function traceRegion(R,W,H){
@@ -2779,8 +2794,21 @@ function artRead(o,count){
     }else if(q.k==='fill'){
       if(!Array.isArray(q.loops)||!q.loops.length||q.loops.length>10000||!q.loops.every(l=>nums(l,6,true)))bad();
       g.loops=q.loops.map(l=>{total+=l.length/2;return l.slice();});
-      if(q.gr!==undefined||q.c2!==undefined||q.gk!==undefined){if(!nums(q.gr,4)||q.gr.length!==4||!col(q.c2)||(q.gk!==undefined&&q.gk!=='r'))bad();
-        g.gr=q.gr.slice();g.c2=q.c2.toLowerCase();if(q.gk)g.gk='r';}
+      if(['gr','c2','gk','st','md','sh','ok','rp','rn'].some(k=>q[k]!==undefined)){
+        // a gradient (P6: two colours c and c2; P6.5: stops st, midpoints md, sharpness sh, smooth mixing ok, repeat rp/rn, shapes)
+        if(!nums(q.gr,4)||q.gr.length!==4)bad();g.gr=q.gr.slice();
+        if(q.gk!==undefined){if(!['r','s','m'].includes(q.gk))bad();g.gk=q.gk;}
+        if(q.st!==undefined){
+          if(q.c2!==undefined||!Array.isArray(q.st)||q.st.length<2||q.st.length>GRAD_STOPS_MAX)bad();let last=0;
+          g.st=q.st.map(e=>{if(!Array.isArray(e)||e.length!==2||!num(e[0])||e[0]<last||e[0]>1||!col(e[1]))bad();last=e[0];return [e[0],e[1].toLowerCase()];});
+        }else{if(!col(q.c2))bad();g.c2=q.c2.toLowerCase();}
+        const n=stopsOf(g).length;
+        if(q.md!==undefined){if(!nums(q.md,n-1)||q.md.length!==n-1||!q.md.every(v=>v>=0.02&&v<=0.98))bad();g.md=q.md.slice();}
+        if(q.sh!==undefined){if(!num(q.sh)||q.sh<0||q.sh>1)bad();if(q.sh>0)g.sh=q.sh;}
+        if(q.ok!==undefined){if(q.ok!==1)bad();g.ok=1;}
+        if(q.rp!==undefined){if(q.rp!=='r'&&q.rp!=='b')bad();g.rp=q.rp;}
+        if(q.rn!==undefined){if(!Number.isInteger(q.rn)||q.rn<1||q.rn>GRAD_CYCLES||g.gk!=='s'||!g.rp)bad();g.rn=q.rn;}
+      }
     }else bad();
     if(q.ly!==undefined){if(!Number.isInteger(q.ly)||q.ly<1||q.ly>9999)bad();if(q.ly>1)g.ly=q.ly;}
     if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
@@ -2851,18 +2879,9 @@ function svgRec(g,X,B,part,col){
     let out='';for(let i=0;i<n;i++)out+=`<path d="${dot(pt(p,2*i))}" fill="${g.cs[i]}"/>`;return out;
   }
   if(k==='fill'){
-    let d='',paint=c;
-    if(g.gr){
-      // a gradient fill (P6), in the same coordinates as the outline
-      const a=pt(g.gr,0),b=pt(g.gr,2),L=Math.hypot(b[0]-a[0],b[1]-a[1]),gid='gr'+(svGradN++);
-      const stop=(o,q)=>`<stop offset="${o}" stop-color="${solidOf(q)}"${alphaOf(q)<1?` stop-opacity="${svN(alphaOf(q))}"`:''}/>`;
-      d=L>1e-9?(g.gk==='r'?`<radialGradient id="${gid}" gradientUnits="userSpaceOnUse" cx="${svN(a[0])}" cy="${svN(a[1])}" r="${svN(L)}">${stop(0,g.c)}${stop(1,g.c2)}</radialGradient>`
-        :`<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${svN(a[0])}" y1="${svN(a[1])}" x2="${svN(b[0])}" y2="${svN(b[1])}">${stop(0,g.c)}${stop(1,g.c2)}</linearGradient>`):'';
-      paint=L>1e-9?`url(#${gid})`:solidOf(g.c);
-      const out=d;d='';for(const l of g.loops){for(let i=0;i<l.length;i+=2){const x=X[0]*l[i]+X[2]*l[i+1]+X[4],y=X[1]*l[i]+X[3]*l[i+1]+X[5];d+=(i?'L':'M')+svP(x,y);}d+='Z';}
-      return out+`<path d="${d}" fill="${paint}" fill-rule="evenodd"/>`;
-    }
-for(const l of g.loops){for(let i=0;i<l.length;i+=2){const x=X[0]*l[i]+X[2]*l[i+1]+X[4],y=X[1]*l[i]+X[3]*l[i+1]+X[5];d+=(i?'L':'M')+svP(x,y);}d+='Z';}
+    let d='';
+    for(const l of g.loops){for(let i=0;i<l.length;i+=2){const x=X[0]*l[i]+X[2]*l[i+1]+X[4],y=X[1]*l[i]+X[3]*l[i+1]+X[5];d+=(i?'L':'M')+svP(x,y);}d+='Z';}
+    if(g.gr)return gradSvg(g,X,B,d,'gr'+(svGradN++));  // P6.5 (08d)
     return `<path d="${d}" fill="${c}" fill-rule="evenodd"/>`;
   }
   const m=frameOf(g,X,B);
@@ -2918,6 +2937,153 @@ function svgLayer(s,B,art,box,id){
     m=soft(m);out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
   }
   return out;
+}
+// ---------- gradients (paint update P6.5) ----------
+// A gradient fill's recipe (08b): gr=[ax,ay,bx,by] in the grid coordinates of the tile it was made in; gk: left out for
+// straight, 'r' round (centre a, through b), 's' sweep (round the centre a like a clock hand, starting towards b), 'm' mirrored
+// (straight, out both ways from a). st=[[at,colour],...] the stops (P6 recipes have c and c2 instead: two stops). md: where
+// the halfway colour falls between each pair of stops (0..1 within the pair, 0.5 when left out); sh: sharpness 0..1 (1: a
+// crisp edge); ok: smooth mixing (through OKLab, so blue to yellow does not pass through grey); rp: 'r' repeat or 'b' back and
+// forth (straight, round and mirrored repeat beyond the drag over the whole area; a sweep goes round rn times).
+// Canvas and SVG gradients only know colour stops, so midpoints, sharpness, smooth mixing and repeats become extra stops,
+// worked out once per recipe (gradInfo). The geometry is kept in the tile's own B-space; drawing sets the canvas to the
+// copy's map (an isometry of B-space), so round stays round and a mirrored copy's sweep turns the other way.
+const GRAD_STOPS_MAX=32,GRAD_STOPS_DRAWN=4000,GRAD_CYCLES=64;
+const stopsOf=g=>g.st||[[0,g.c],[1,g.c2]];
+// colours as [r,g,b,a], 0..1
+function rgbaOf(c){const v=i=>parseInt(c.slice(i,i+2),16)/255;return [v(1),v(3),v(5),c.length===9?v(7):1];}
+function hexOf(q){const h=x=>Math.round(Math.max(0,Math.min(1,x))*255).toString(16).padStart(2,'0');return '#'+h(q[0])+h(q[1])+h(q[2])+(q[3]<0.998?h(q[3]):'');}
+// sRGB <-> OKLab (Björn Ottosson's published matrices)
+const gdLin=x=>x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4),gdGam=x=>x<=0.0031308?12.92*x:1.055*Math.pow(Math.max(0,x),1/2.4)-0.055;
+function toLab(p){const r=gdLin(p[0]),g=gdLin(p[1]),b=gdLin(p[2]);
+  const l=Math.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b),m=Math.cbrt(0.2119034982*r+0.6806995451*g+0.1073969566*b),s=Math.cbrt(0.0883024619*r+0.2817188376*g+0.6299787005*b);
+  return [0.2104542553*l+0.7936177850*m-0.0040720468*s,1.9779984951*l-2.4285922050*m+0.4505937099*s,0.0259040371*l+0.7827717662*m-0.8086757660*s];}
+function fromLab(q){const l=(q[0]+0.3963377774*q[1]+0.2158037573*q[2])**3,m=(q[0]-0.1055613458*q[1]-0.0638541728*q[2])**3,s=(q[0]-0.0894841775*q[1]-1.2914855480*q[2])**3;
+  return [gdGam(4.0767416621*l-3.3077115913*m+0.2309699292*s),gdGam(-1.2684380046*l+2.6097574011*m-0.3413193965*s),gdGam(-0.0041960863*l-0.7034186147*m+1.7076147010*s)];}
+// the colour a share t of the way from c1 to c2: plain mixing (premultiplied, as the canvas mixes) or smooth (OKLab)
+function mixAt(c1,c2,t,ok){
+  const p=rgbaOf(c1),q=rgbaOf(c2),a=p[3]+(q[3]-p[3])*t;if(!(a>0))return [0,0,0,0];
+  const wp=p[3]*(1-t)/a,wq=q[3]*t/a;
+  if(ok){const x=toLab(p),y=toLab(q);return fromLab([0,1,2].map(i=>x[i]*wp+y[i]*wq)).concat(a);}
+  return [0,1,2].map(i=>p[i]*wp+q[i]*wq).concat(a);
+}
+// how far between two stops the colour has gone, u (0..1) the place between them: the midpoint bends it, sharpness squeezes
+// the change into the middle (at full sharpness, a step)
+function gradShare(u,m,sh){
+  const t=m===0.5?u:Math.pow(u,Math.log(0.5)/Math.log(m)),w=1-sh;
+  return w<1e-3?(t<0.5?0:1):Math.max(0,Math.min(1,(t-0.5+w/2)/w));
+}
+// the exact colour at f (0..1) in one round of the gradient
+function colourAt(g,f){
+  const st=stopsOf(g);if(f<=st[0][0])return rgbaOf(st[0][1]);
+  for(let i=0;i<st.length-1;i++){const [f0,c0]=st[i],[f1,c1]=st[i+1];if(f>f1)continue;
+    return mixAt(c0,c1,gradShare(f1>f0?(f-f0)/(f1-f0):1,g.md?g.md[i]:0.5,g.sh||0),!!g.ok);}
+  return rgbaOf(st[st.length-1][1]);
+}
+// one round of the gradient as plain colour stops (offsets 0..1, never decreasing)
+function cycleStops(g){
+  const st=stopsOf(g),sh=g.sh||0,ok=!!g.ok,out=[[0,st[0][1]],[st[0][0],st[0][1]]];
+  for(let i=0;i<st.length-1;i++){
+    const [f0,c0]=st[i],[f1,c1]=st[i+1],m=g.md?g.md[i]:0.5;
+    if(!ok&&m===0.5&&!sh){out.push([f1,c1]);continue;}
+    const p=m===0.5?1:Math.log(0.5)/Math.log(m),at=t=>f0+(f1-f0)*Math.pow(t,1/p),w=1-sh;
+    if(w<1e-3){const f=at(0.5);out.push([f,c0],[f,c1],[f1,c1]);continue;}
+    const ta=0.5-w/2,tb=0.5+w/2,K=!ok&&p===1?1:16;
+    for(let j=0;j<=K;j++)out.push([at(ta+(tb-ta)*j/K),j===0?c0:j===K?c1:hexOf(mixAt(c0,c1,j/K,ok))]);
+    out.push([f1,c1]);
+  }
+  out.push([1,st[st.length-1][1]]);
+  return out;
+}
+// Everything drawing needs, worked out once per recipe: the shape's points in the tile's B-space and the stops as drawn
+// (repeats laid out over the area).
+const gradCache=new WeakMap();
+function gradInfo(g){
+  let q=gradCache.get(g);if(q)return q;
+  const B=Bm(),bv=(x,y)=>[B[0]*x+B[2]*y,B[1]*x+B[3]*y];
+  const a=bv(g.gr[0],g.gr[1]),b=bv(g.gr[2],g.gr[3]),vx=b[0]-a[0],vy=b[1]-a[1],L=Math.hypot(vx,vy),kind=g.gk||'l',rep=g.rp||'';
+  q={kind,a,b,L,rep,ang:Math.atan2(vy,vx),n:1,stops:null};
+  if(!(L>1e-9)){q.solid=stopsOf(g)[0][1];if(!g.live)gradCache.set(g,q);return q;}
+  const base=cycleStops(g),maxC=Math.max(1,Math.min(GRAD_CYCLES,Math.floor(GRAD_STOPS_DRAWN/base.length)));
+  const round=j=>rep==='b'&&(j&1)?base.map(([f,c])=>[1-f,c]).reverse():base;
+  const cycles=(k0,k1,place)=>{const out=[];for(let j=k0;j<k1;j++)for(const [f,c] of round(j))out.push([place(j,f),c]);return out;};
+  // how far the area reaches along the gradient, in rounds (for repeats)
+  let lo=0,hi=1;
+  if(rep&&kind!=='s'){
+    lo=Infinity;hi=-Infinity;
+    for(const l of g.loops)for(let i=0;i<l.length;i+=2){const p=bv(l[i],l[i+1]),dx=p[0]-a[0],dy=p[1]-a[1];
+      let t=kind==='r'?Math.hypot(dx,dy)/L:(dx*vx+dy*vy)/(L*L);if(kind==='m')t=Math.abs(t);if(t<lo)lo=t;if(t>hi)hi=t;}
+    if(kind!=='l')lo=0;lo=Math.floor(lo);hi=Math.max(lo+1,Math.ceil(hi));if(hi-lo>maxC)hi=lo+maxC;
+  }
+  if(kind==='s'){q.n=rep?Math.max(1,Math.min(maxC,g.rn||1)):1;q.stops=rep?cycles(0,q.n,(j,f)=>(j+f)/q.n):base;}
+  else if(kind==='r'){q.R=L*hi;q.stops=rep?cycles(0,hi,(j,f)=>(j+f)/hi):base;}
+  else if(kind==='m'){
+    const K=hi,fw=rep?cycles(0,K,(j,f)=>(j+f)/K):base;  // distance from a, in K rounds
+    q.stops=fw.map(([d,c])=>[0.5-d/2,c]).reverse().concat(fw.map(([d,c])=>[0.5+d/2,c]));
+    q.p0=[a[0]-K*vx,a[1]-K*vy];q.p1=[a[0]+K*vx,a[1]+K*vy];
+  }else{
+    q.stops=rep?cycles(lo,hi,(j,f)=>(j-lo+f)/(hi-lo)):base;
+    q.p0=[a[0]+lo*vx,a[1]+lo*vy];q.p1=[a[0]+hi*vx,a[1]+hi*vy];
+  }
+  if(!g.live)gradCache.set(g,q);
+  return q;
+}
+// the canvas style, in the tile's own B-space
+function gradPaint(c,g){
+  const q=gradInfo(g);if(q.solid)return q.solid;
+  let s;
+  if(q.kind==='s'&&c.createConicGradient)s=c.createConicGradient(q.ang,q.a[0],q.a[1]);
+  else if(q.kind==='r'||q.kind==='s')s=c.createRadialGradient(q.a[0],q.a[1],0,q.a[0],q.a[1],q.R||q.L);
+  else s=c.createLinearGradient(q.p0[0],q.p0[1],q.p1[0],q.p1[1]);
+  for(const [o,col] of q.stops)s.addColorStop(Math.max(0,Math.min(1,o)),col);
+  return s;
+}
+// draw a gradient fill: X maps its grid coordinates into the canvas's B-space (drawRec, 08b)
+function gradFill(c,g,X,B){
+  const L=comp(X,invA(B));c.save();c.transform(L[0],L[1],L[2],L[3],L[4],L[5]);
+  c.fillStyle=gradPaint(c,g);c.fill(fillPath(g,B),'evenodd');c.restore();
+}
+// where p (the tile's B-space) falls in one round of the gradient (0..1)
+function gradFrac(g,p){
+  const q=gradInfo(g);if(q.solid)return 0;
+  const dx=p[0]-q.a[0],dy=p[1]-q.a[1],vx=q.b[0]-q.a[0],vy=q.b[1]-q.a[1];let s;
+  if(q.kind==='s'){const T=2*Math.PI;let an=Math.atan2(dy,dx)-q.ang;an=((an%T)+T)%T;s=an/T*q.n;}
+  else if(q.kind==='r')s=Math.hypot(dx,dy)/q.L;
+  else{s=(dx*vx+dy*vy)/(q.L*q.L);if(q.kind==='m')s=Math.abs(s);}
+  if(!q.rep)return Math.max(0,Math.min(1,s));
+  const j=Math.floor(s);let f=s-j;if(q.rep==='b'&&(j&1))f=1-f;return f;
+}
+// the colour at q (the drawing's B-space; X as for gradFill), as Pick takes it
+function gradAt(g,X,q){
+  const p=ap(invA(comp(X,invA(Bm()))),q[0],q[1]);
+  return hexOf(colourAt(g,gradFrac(g,p)));
+}
+// one round as a CSS gradient, for the bar and the preset buttons (left to right)
+function gradCss(g){return 'linear-gradient(90deg,'+cycleStops(g).map(([f,c])=>`${inkLook(c)} ${(f*100).toFixed(2)}%`).join(',')+')';}
+// the SVG of a gradient fill: d is the outline's path data (already in the drawing's B-space); id names the gradient
+function gradSvg(g,X,B,d,id){
+  const q=gradInfo(g);if(q.solid)return `<path d="${d}" fill="${solidOf(q.solid)}"${alphaOf(q.solid)<1?` fill-opacity="${svN(alphaOf(q.solid))}"`:''} fill-rule="evenodd"/>`;
+  const L=comp(X,invA(B)),tf=`matrix(${L.map(v=>svN(v)).join(' ')})`;
+  const stop=([o,c])=>`<stop offset="${+Math.max(0,Math.min(1,o)).toFixed(5)}" stop-color="${solidOf(c)}"${alphaOf(c)<1?` stop-opacity="${svN(alphaOf(c))}"`:''}/>`;
+  if(q.kind==='l'||q.kind==='m')return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${svN(q.p0[0])}" y1="${svN(q.p0[1])}" x2="${svN(q.p1[0])}" y2="${svN(q.p1[1])}" gradientTransform="${tf}">`+
+    q.stops.map(stop).join('')+`</linearGradient><path d="${d}" fill="url(#${id})" fill-rule="evenodd"/>`;
+  if(q.kind==='r')return `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${svN(q.a[0])}" cy="${svN(q.a[1])}" r="${svN(q.R)}" gradientTransform="${tf}">`+
+    q.stops.map(stop).join('')+`</radialGradient><path d="${d}" fill="url(#${id})" fill-rule="evenodd"/>`;
+  // a sweep: SVG has none, so thin wedges of flat colour round the centre, cut to the outline (sharp at any size)
+  const B4=Bm();let R=0;
+  for(const l of g.loops)for(let i=0;i<l.length;i+=2){const x=B4[0]*l[i]+B4[2]*l[i+1]-q.a[0],y=B4[1]*l[i]+B4[3]*l[i+1]-q.a[1];R=Math.max(R,Math.hypot(x,y));}
+  R=R*1.05+1;
+  const T=2*Math.PI,cuts=new Set();for(let i=0;i<=720;i++)cuts.add(i/720);for(const [o] of q.stops)cuts.add(Math.max(0,Math.min(1,o)));
+  const fr=[...cuts].sort((u,v)=>u-v),col=f=>hexOf(colourAt(g,gradFrac(g,[q.a[0]+Math.cos(q.ang+f*T),q.a[1]+Math.sin(q.ang+f*T)])));
+  let w='',i=0;
+  while(i<fr.length-1){
+    let j=i+1;const c=col((fr[i]+fr[i+1])/2);
+    while(j<fr.length-1&&col((fr[j]+fr[j+1])/2)===c)j++;
+    const op=alphaOf(c),f0=fr[i],f1=Math.min(1,fr[j]+(op>=1?0.5/720:0)),pt=f=>svP(q.a[0]+R*Math.cos(q.ang+f*T),q.a[1]+R*Math.sin(q.ang+f*T));
+    let p='M'+svP(q.a[0],q.a[1]);for(let k=0;k<=8;k++)p+='L'+pt(f0+(f1-f0)*k/8);
+    w+=`<path d="${p}Z" fill="${solidOf(c)}"${op<1?` fill-opacity="${svN(op)}"`:''}/>`;i=j;
+  }
+  return `<clipPath id="${id}"><path d="${d}" clip-rule="evenodd"/></clipPath><g clip-path="url(#${id})"><g transform="${tf}">${w}</g></g>`;
 }
 // ---------- art follows the tile ----------
 // spread painted values a little way outwards from the pixels already set
@@ -4685,6 +4851,7 @@ function syncPaintBar(){
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick';
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
+  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');
   $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
   for(const b of document.querySelectorAll('[data-fill]'))pressed(b,b.dataset.fill===fillKind);showGrad();
   $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase';
@@ -4712,14 +4879,14 @@ function placePaintDock(){
 function showInk(){const rb=$('rainbow').checked;$('inkDot').classList.toggle('rainbow',rb);$('inkDot').style.background=rb?'':inkLook(ink);
   const r=$('rainbowSw');if(r)pressed(r,rb);showGrad();}
 // the gradient's two colours, beside the colour dot while Fill is set to Gradient
-function showGrad(){const d=$('gradDot');if(d)d.style.background=`linear-gradient(90deg,${inkLook(ink)},${inkLook(secondInk())})`;}
+function showGrad(){showGradBox();}
 function colourPop(open){
   const p=$('colourPop');if(open===undefined)open=p.hidden;
   if(p.hidden===!open)return;p.hidden=!open;pressed($('inkBtn'),open);
   if(open&&!phone()){const r=$('inkBtn').getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left-12))+'px';p.style.top=(r.bottom+8)+'px';}
 }
 // a colour chosen from a palette or the picker ends rainbow ink
-function chooseInk(c){$('rainbow').checked=false;setInk(c);}
+function chooseInk(c){$('rainbow').checked=false;setInk(c);if(typeof gradTakesInk==='function')gradTakesInk(c);}
 function rainbowSwatch(){
   const b=document.createElement('button');b.id='rainbowSw';b.className='sw rainbow';b.title='Rainbow ink: the colour changes along the line. Press again to stop';
   b.setAttribute('aria-label','Rainbow ink');b.onclick=()=>{$('rainbow').checked=!$('rainbow').checked;showInk();};return b;
@@ -4738,7 +4905,7 @@ for(const el of document.querySelectorAll('[data-pal]')){
 document.querySelectorAll('[data-stamp]').forEach(b=>b.onclick=()=>{$('stampKind').value=b.dataset.stamp;syncPaintBar();});
 document.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{fillKind=b.dataset.fill;setPaintTool('fill');});
 // swap the gradient's colours: the colour now in use becomes the one used before
-$('gradBtn').onclick=()=>{const a=ink,b=secondInk();used(a);chooseInk(b);};
+$('gradBtn').onclick=()=>gradReverse();
 $('brushBtn').onclick=()=>setPaintTool(lastBrush);
 document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{brushStyle=b.dataset.brush;setPaintTool('pencil');});
 $('shapesBtn').onclick=()=>setPaintTool(isShape(paintTool)?paintTool:lastShape);
@@ -4916,6 +5083,251 @@ $('layerList').addEventListener('dblclick',e=>{
   inp.onblur=()=>end(true);
 });
 syncLayers();
+// ---------- the gradient box and handles (paint update P6.5) ----------
+// The Gradient box (Colours panel, shown with Fill set to Gradient) holds the gradient the next fill uses. Until you change
+// its colours it follows the colour in use and the one used before (as in P6: gradSt null). Once changed it keeps its own
+// stops; a colour you choose then goes to the highlighted stop. While the last thing painted is a gradient fill (lastGrad),
+// any change in the box reshapes it (one Undo step per change), and handles on the pattern move its ends and its stops.
+// 17b calls in here while the page starts, so these are function declarations and var.
+var gradMine=new WeakMap(),gradSt=null,gradMd=[0.5],gradSel=-1,gradShape='l',gradRep='o',lastGrad=null,gradBefore=null,gradReady=false,pickFor=null;
+const GRAD_PRESETS=[
+  ['Sunset',[[0,'#2d1b69'],[0.4,'#c2185b'],[0.75,'#ff7043'],[1,'#ffd54f']]],
+  ['Sea',[[0,'#0b3954'],[0.5,'#087e8b'],[1,'#bfd7ea']]],
+  ['Steel',[[0,'#3a3d45'],[0.35,'#d9dbe0'],[0.55,'#6b6f78'],[0.8,'#f5f5f5'],[1,'#3a3d45']]],
+  ['Rainbow',[[0,'#e63946'],[0.17,'#f77f00'],[0.33,'#fcbf49'],[0.5,'#06d6a0'],[0.67,'#2e86de'],[0.83,'#6a4c93'],[1,'#ff5d8f']]],
+  ['Neon',[[0,'#ff2e92'],[0.5,'#b14dff'],[1,'#22e6ff']]],
+  ['Fade out',null]];  // the colour in use, fading to clear
+const kaleido=()=>typeof G!=='undefined'&&!!G&&!!S&&innerMaps().length>1;
+function curStops(){return gradSt||[[0,ink],[1,secondInk()]];}
+function curMids(){const n=curStops().length-1;return gradMd.length===n?gradMd:Array(n).fill(0.5);}
+// the shape a new fill gets: in kaleidoscopes only round and sweep keep the mirrors true
+function gradKind(){return kaleido()&&(gradShape==='l'||gradShape==='m')?'r':gradShape;}
+// the look of a gradient from the box (everything but where it lies)
+function gradLook(kind){
+  const st=curStops(),md=curMids(),o={c:st[0][1],st:st.map(([f,c])=>[r3(f),c])};
+  if(kind!=='l')o.gk=kind;
+  if(md.some(v=>Math.abs(v-0.5)>1e-9))o.md=md.map(r3);
+  const sh=val('gsharp')/100;if(sh>0)o.sh=r3(sh);
+  if($('gradOk').checked)o.ok=1;
+  if(kind==='s'&&kaleido()){o.rp='b';o.rn=innerMaps().length;}  // one round per mirror image, every other one backwards
+  else if(gradRep!=='o'){o.rp=gradRep;if(kind==='s')o.rn=val('gcount');}
+  return o;
+}
+// A sweep inside a kaleidoscope starts on the mirror line nearest the drag and runs back and forth between mirror lines,
+// so each mirror image is the same.
+function sweepSnap(gr){
+  const B=Bm(),Bi=invA(B),v=[B[0]*(gr[2]-gr[0])+B[2]*(gr[3]-gr[1]),B[1]*(gr[2]-gr[0])+B[3]*(gr[3]-gr[1])],len=Math.hypot(...v)||1,an=Math.atan2(v[1],v[0]);
+  let best=null,bd=Infinity;
+  for(const J of innerMaps()){if(J[0]*J[3]-J[1]*J[2]>0)continue;
+    const m=comp(B,comp(J,Bi)),th=Math.atan2(m[1],m[0])/2;
+    for(const t of [th,th+Math.PI]){const d=Math.abs(Math.atan2(Math.sin(an-t),Math.cos(an-t)));if(d<bd){bd=d;best=t;}}}
+  if(best===null)return gr;
+  const w=[len*Math.cos(best),len*Math.sin(best)];
+  return [gr[0],gr[1],gr[0]+Bi[0]*w[0]+Bi[2]*w[1],gr[1]+Bi[1]*w[0]+Bi[3]*w[1]];
+}
+// the last gradient fill made again from the box (where it lies kept)
+function gradRemake(g){
+  const kind=gradKind();let gr=g.gr.slice();
+  if(kaleido()){gr[0]=innerC[0];gr[1]=innerC[1];if(kind==='s')gr=sweepSnap(gr);}
+  const n={k:'fill',loops:g.loops,gr:gr.map(r3),...gradLook(kind)};
+  for(const k of ['op','ly'])if(g[k]!==undefined)n[k]=g[k];
+  return n;
+}
+// Gradients made here (gradMine: recipe -> the tile kind and the copy its handles show on) stay editable while one is the
+// last thing painted, also after Undo or Redo brings it back; the box then takes up that gradient's look.
+function gradOwn(g){gradMine.set(g,{s:lastGrad.s,t:lastGrad.t});lastGrad.g=g;}
+function curGrad(){
+  const r=S&&S.art&&S.art.length?S.art[S.art.length-1]:null,o=r&&gradMine.get(r.g);if(!o)return null;
+  if(!lastGrad||r.g!==lastGrad.g){lastGrad={s:o.s,t:o.t,g:r.g};gradLoad(r.g);}
+  return lastGrad;
+}
+function gradLoad(g){
+  if(gradSt){gradSt=stopsOf(g).map(e=>e.slice());gradMd=g.md?g.md.slice():Array(gradSt.length-1).fill(0.5);gradSel=Math.min(gradSel,gradSt.length-1);}
+  setSlider('gsharp',Math.round((g.sh||0)*100));$('gradOk').checked=!!g.ok;
+  if(!kaleido()){gradShape=g.gk||'l';gradRep=g.rp||'o';if(g.rn)setSlider('gcount',g.rn);}
+  else if(g.gk==='r')gradRep=g.rp||'o';
+  showGradBox();
+}
+function gradEditable(){return tool==='paint'&&paintTool==='fill'&&fillKind==='gradient'&&!!curGrad();}
+// the box takes up the last gradient's colours (when it reshapes that one), or the two colours it was following
+function ensureCustom(){
+  if(gradSt)return;
+  if(gradEditable()){const g=lastGrad.g;gradSt=stopsOf(g).map(e=>e.slice());gradMd=g.md?g.md.slice():Array(gradSt.length-1).fill(0.5);}
+  else{gradSt=[[0,ink],[1,secondInk()]];gradMd=[0.5];}
+  if(gradSel<0)gradSel=0;
+}
+// A change in the box: fn changes it; the last gradient fill follows. done ends one Undo step (sliders: when let go).
+function gradEdit(fn,done,custom=true){
+  if(gradEditable()&&!gradBefore)gradBefore=copy(S);
+  if(custom)ensureCustom();
+  fn();
+  if(gradEditable()){const r=S.art[S.art.length-1],n=gradRemake(r.g);S.art=S.art.slice(0,-1).concat({s:r.s,T:r.T,g:n});gradOwn(n);autosave();redraw();}
+  if(done){const b=gradBefore;gradBefore=null;if(b&&changed(b))remember(b);}
+  showGradBox();
+}
+// the box as it stands: the bar with its stops and midpoints, and which buttons are pressed
+function showGradBox(){
+  if(!gradReady||typeof S==='undefined'||!S)return;
+  const st=curStops(),md=curMids(),look={st,md,sh:val('gsharp')/100,ok:$('gradOk').checked?1:0},css=gradCss(look);
+  $('gradCols').style.background=css;$('gradDot').style.background=css+',repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/8px 8px';
+  const stops=$('gradStops'),mids=$('gradMids');
+  if(stops.children.length!==st.length)stops.replaceChildren(...st.map((_,i)=>{const b=document.createElement('button');b.className='gstop';b.dataset.i=i;
+    b.title='A colour of the gradient: drag to move it, down off the bar to remove it; click to highlight it';b.setAttribute('aria-label','Gradient colour '+(i+1));return b;}));
+  st.forEach(([f,c],i)=>{const b=stops.children[i];b.style.left=(f*100)+'%';b.style.background=inkLook(c);b.classList.toggle('on',!!gradSt&&i===gradSel);});
+  if(mids.children.length!==md.length)mids.replaceChildren(...md.map((_,i)=>{const b=document.createElement('button');b.className='gmid';b.dataset.i=i;
+    b.title='Where the change is halfway: drag it towards either colour';b.setAttribute('aria-label','Halfway point '+(i+1));return b;}));
+  md.forEach((m,i)=>{mids.children[i].style.left=((st[i][0]+(st[i+1][0]-st[i][0])*m)*100)+'%';});
+  const kal=kaleido();
+  for(const b of document.querySelectorAll('[data-gshape]')){pressed(b,b.dataset.gshape===gradKind());b.disabled=kal&&(b.dataset.gshape==='l'||b.dataset.gshape==='m');}
+  const kalSweep=kal&&gradKind()==='s';
+  for(const b of document.querySelectorAll('[data-grep]')){pressed(b,kalSweep?b.dataset.grep==='b':b.dataset.grep===gradRep);b.disabled=kalSweep;}
+  $('gcountRow').hidden=!(gradKind()==='s'&&gradRep!=='o'&&!kal);
+  $('gstopRow').hidden=!gradSt||gradSel<0;
+  if(gradSt&&gradSel>=0&&document.activeElement!==$('gstop')&&document.activeElement!==$('gstopN')){$('gstop').value=Math.round(alphaOf(gradSt[gradSel][1])*100);$('gstopN').value=$('gstop').value;}
+}
+// a colour chosen while the box keeps its own stops goes to the highlighted one
+function gradTakesInk(c){
+  if(!gradSt||gradSel<0||!gradBoxOn())return false;
+  gradEdit(()=>{gradSt[gradSel][1]=c;},true);return true;
+}
+const gradBoxOn=()=>tool==='paint'&&paintTool==='fill'&&fillKind==='gradient';
+function gradReverse(){
+  if(!gradSt&&!gradEditable()){const a=ink,b=secondInk();used(a);chooseInk(b);return;}  // two colours: swap them (as in P6)
+  gradEdit(()=>{gradSt=gradSt.map(([f,c])=>[1-f,c]).reverse();gradMd=curMids().map(m=>1-m).reverse();if(gradSel>=0)gradSel=gradSt.length-1-gradSel;},true);
+}
+// ----- the bar: add, move, remove and highlight stops; move midpoints
+let gdDrag=null;
+const gdFrac=e=>{const r=$('gradView').getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));};
+$('gradEdit').addEventListener('pointerdown',e=>{
+  const stop=e.target.closest('.gstop'),mid=e.target.closest('.gmid');
+  if(stop){ensureCustom();gradSel=+stop.dataset.i;gdDrag={k:'stop',i:gradSel,y:e.clientY,x:e.clientX,moved:false};}
+  else if(mid){ensureCustom();gdDrag={k:'mid',i:+mid.dataset.i,moved:false};}
+  else if(e.target.closest('#gradView')){
+    const f=gdFrac(e);
+    gradEdit(()=>{
+      if(gradSt.length>=GRAD_STOPS_MAX){say('That is the most colours a gradient can have ('+GRAD_STOPS_MAX+').');return;}
+      const md=curMids().slice();let i=gradSt.findIndex(s=>s[0]>f);if(i<0)i=gradSt.length;
+      gradSt.splice(i,0,[f,ink]);if(i===0)md.unshift(0.5);else if(i===gradSt.length-1)md.push(0.5);else md.splice(i-1,1,0.5,0.5);gradMd=md;gradSel=i;
+    },true);
+    return;
+  }else return;
+  $('gradEdit').setPointerCapture(e.pointerId);e.preventDefault();showGradBox();
+});
+$('gradEdit').addEventListener('pointermove',e=>{
+  const d=gdDrag;if(!d)return;
+  if(d.k==='stop'){
+    if(!d.moved&&Math.abs(e.clientX-d.x)<3&&Math.abs(e.clientY-d.y)<3)return;d.moved=true;
+    const st=gradSt,i=d.i,lo=i?st[i-1][0]:0,hi=i<st.length-1?st[i+1][0]:1,f=Math.max(lo,Math.min(hi,gdFrac(e)));
+    d.away=st.length>2&&Math.abs(e.clientY-d.y)>30;$('gradStops').children[i].classList.toggle('away',d.away);
+    gradEdit(()=>{st[i][0]=f;},false);
+  }else{
+    d.moved=true;const st=curStops(),i=d.i,f0=st[i][0],f1=st[i+1][0];if(!(f1>f0))return;
+    const m=Math.max(0.05,Math.min(0.95,(gdFrac(e)-f0)/(f1-f0)));
+    gradEdit(()=>{const md=curMids().slice();md[i]=m;gradMd=md;},false);
+  }
+});
+function gdUp(){
+  const d=gdDrag;gdDrag=null;if(!d)return;
+  if(d.k==='stop'&&d.away)gradEdit(()=>{const i=d.i,md=curMids().slice();gradSt.splice(i,1);
+    if(i===0)md.splice(0,1);else if(i===gradSt.length)md.splice(i-1,1);else md.splice(i-1,2,0.5);gradMd=md;gradSel=Math.min(i,gradSt.length-1);},true);
+  else gradEdit(()=>{},true);
+}
+$('gradEdit').addEventListener('pointerup',gdUp);$('gradEdit').addEventListener('pointercancel',gdUp);
+document.querySelectorAll('[data-gshape]').forEach(b=>b.onclick=()=>gradEdit(()=>{gradShape=b.dataset.gshape;},true));
+document.querySelectorAll('[data-grep]').forEach(b=>b.onclick=()=>gradEdit(()=>{gradRep=b.dataset.grep;},true));
+for(const id of ['gsharp','gcount','gstop']){
+  const live=()=>gradEdit(()=>{if(id==='gstop'&&gradSt&&gradSel>=0){const c=gradSt[gradSel][1],a=Math.round(val('gstop')*255/100);
+    gradSt[gradSel][1]=solidOf(c)+(a<255?a.toString(16).padStart(2,'0'):'');}},false);
+  for(const el of [$(id),$(id+'N')]){el.addEventListener('input',live);el.addEventListener('change',()=>gradEdit(()=>{},true));}
+}
+$('gradOk').onchange=()=>gradEdit(()=>{},true);
+$('gradRev').onclick=gradReverse;
+$('gradAuto').onclick=()=>gradEdit(()=>{gradSt=null;gradMd=[0.5];gradSel=-1;},true,false);
+$('gradPick').onclick=()=>{ensureCustom();if(gradSel<0)gradSel=0;pickFor='stop';setPaintTool('pick');showGradBox();};
+// ready gradients, and your own (kept on this device, like My palettes)
+function gradApply(o){
+  gradEdit(()=>{gradSt=o.st.map(e=>e.slice());gradMd=o.md?o.md.slice():Array(gradSt.length-1).fill(0.5);gradSel=0;
+    if(o.sh!==undefined)setSlider('gsharp',Math.round(o.sh*100));if(o.ok!==undefined)$('gradOk').checked=!!o.ok;
+    if(o.gk!==undefined)gradShape=o.gk;if(o.rp!==undefined)gradRep=o.rp;if(o.rn)setSlider('gcount',o.rn);},true);
+}
+function gradSwatch(name,look,click){const b=document.createElement('button');b.className='gsw';b.title=name;b.setAttribute('aria-label',name);
+  b.style.background=gradCss(look)+',repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/8px 8px';b.onclick=click;return b;}
+function showPresets(){
+  $('gradPresets').replaceChildren(...GRAD_PRESETS.map(([name,st])=>{
+    const s=()=>st||[[0,solidOf(ink)],[1,solidOf(ink)+'00']];
+    return gradSwatch(name+(st?'':' (the colour in use, fading to clear)'),{st:s(),ok:1},()=>gradApply({st:s(),sh:0}));}));
+}
+const MY_GRADS_MAX=20;
+function myGrads(){try{const p=JSON.parse(localStorage.getItem('monotile-gradients')||'[]');
+  return Array.isArray(p)?p.filter(x=>x&&typeof x.name==='string'&&Array.isArray(x.st)&&x.st.length>=2&&x.st.every(e=>Array.isArray(e)&&typeof e[0]==='number'&&inkOk(e[1]))).slice(0,MY_GRADS_MAX):[];}catch(e){return [];}}
+function keepGrads(p){try{localStorage.setItem('monotile-gradients',JSON.stringify(p));}catch(e){say('Your gradients could not be kept (this browser has no room).');}showMyGrads();}
+function showMyGrads(){
+  const p=myGrads(),box=$('myGrads');box.replaceChildren();
+  if(p.length){const h=document.createElement('h3');h.textContent='My gradients';box.append(h);}
+  p.forEach((x,i)=>{
+    const row=document.createElement('div');row.className='myPal';
+    const nm=document.createElement('span');nm.className='nm';nm.textContent=x.name;nm.title='Double-click to rename';
+    const del=document.createElement('button');del.className='b del';del.innerHTML='<svg class="ic"><use href="#i-x"/></svg>';
+    del.title='Delete this gradient (asks first)';del.setAttribute('aria-label','Delete '+x.name);
+    del.onclick=()=>ask(`Delete the gradient "${x.name}"?`,()=>{const q=myGrads();q.splice(i,1);keepGrads(q);},null,['Delete','Keep it'],true);
+    nm.ondblclick=()=>{const inp=document.createElement('input');inp.value=x.name;inp.maxLength=40;inp.setAttribute('aria-label','Gradient name');
+      nm.replaceChildren(inp);inp.focus();inp.select();let done=false;
+      const end=keep=>{if(done)return;done=true;const v=inp.value.trim();if(keep&&v&&v!==x.name){const q=myGrads();if(q[i])q[i].name=v;keepGrads(q);}else showMyGrads();};
+      inp.onkeydown=k=>{if(k.key==='Enter')end(true);else if(k.key==='Escape')end(false);k.stopPropagation();};inp.onblur=()=>end(true);};
+    row.append(nm,del);const sw=document.createElement('div');sw.className='gpal';sw.append(gradSwatch(x.name,x,()=>gradApply(x)));box.append(row,sw);
+  });
+}
+$('saveGrad').onclick=()=>{
+  const p=myGrads();if(p.length>=MY_GRADS_MAX){say('That is the most gradients you can keep ('+MY_GRADS_MAX+'). Delete one first.');return;}
+  const look=gradLook(gradShape),o={st:look.st};for(const k of ['md','sh','ok','rp','rn'])if(look[k]!==undefined)o[k]=look[k];if(gradShape!=='l')o.gk=gradShape;
+  if(p.some(x=>JSON.stringify(x.st)===JSON.stringify(o.st)&&JSON.stringify(x.md)===JSON.stringify(o.md)&&x.sh===o.sh&&x.ok===o.ok&&x.gk===o.gk&&x.rp===o.rp)){say('You already have this gradient.');return;}
+  const used=new Set(p.map(x=>x.name));let n=p.length+1;while(used.has('My gradient '+n))n++;
+  p.push({name:'My gradient '+n,...o});keepGrads(p);say('Kept as "My gradient '+n+'". Double-click its name to rename it.');
+};
+// ----- handles on the pattern for the last gradient fill: its two ends and (except sweeps) its stops along the line
+const GRAD_HIT=11;
+function gradHandlePts(M){
+  const G=lastGrad,g=G.g,sc=p=>P(M,...ap(G.t,...p)),a=[g.gr[0],g.gr[1]],b=[g.gr[2],g.gr[3]],out=[];
+  if(!kaleido())out.push({k:'a',p:sc(a)});
+  out.push({k:'b',p:sc(b)});
+  if(g.gk!=='s')stopsOf(g).forEach(([f],i)=>{if(f>0.001&&f<0.999)out.push({k:'s',i,p:sc([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])});});
+  return out;
+}
+function gradHandles(c,M){
+  if(!guides||!gradEditable())return;
+  const G=lastGrad,g=G.g,sc=p=>P(M,...ap(G.t,...p)),a=sc([g.gr[0],g.gr[1]]),b=sc([g.gr[2],g.gr[3]]),line=new Path2D();
+  if(g.gk==='m')line.moveTo(2*a[0]-b[0],2*a[1]-b[1]);else line.moveTo(...a);line.lineTo(...b);
+  c.save();c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.45)';c.stroke(line);c.setLineDash([6,4]);c.lineWidth=1.5;c.strokeStyle='#fff';c.stroke(line);c.setLineDash([]);
+  if(g.gk==='r'){c.beginPath();c.arc(a[0],a[1],Math.hypot(b[0]-a[0],b[1]-a[1]),0,2*Math.PI);c.setLineDash([2,5]);c.strokeStyle='rgba(255,255,255,.8)';c.stroke();c.setLineDash([]);}
+  const st=stopsOf(g);
+  for(const h of gradHandlePts(M)){
+    const r=h.k==='s'?5:7;c.beginPath();if(h.k==='s')c.rect(h.p[0]-r,h.p[1]-r,2*r,2*r);else c.arc(h.p[0],h.p[1],r,0,2*Math.PI);
+    c.fillStyle=h.k==='s'?inkLook(st[h.i][1]):h.k==='a'?inkLook(st[0][1]):inkLook(st[st.length-1][1]);c.fill();
+    c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.5)';c.stroke();c.lineWidth=1.5;c.strokeStyle='#fff';c.stroke();
+  }
+  c.restore();
+}
+function gradHandleAt(pt){
+  let best=null,bd=GRAD_HIT;
+  for(const h of gradHandlePts(screen())){const d=Math.hypot(h.p[0]-pt[0],h.p[1]-pt[1]);if(d<=bd){bd=d;best=h;}}
+  return best;
+}
+// a handle dragged (from paintMove, 08b): the ends move; a stop slides along the line (and in the box)
+function gradHandleMove(gp){
+  const h=drag.gh,G=lastGrad,base=drag.start.art,old=base[base.length-1],g0=old.g,p=ap(inv(G.t),gp[0],gp[1]);let n;
+  if(h.k==='s'){
+    const B=Bm(),bv=(x,y)=>[B[0]*x+B[2]*y,B[1]*x+B[3]*y],a=bv(g0.gr[0],g0.gr[1]),b=bv(g0.gr[2],g0.gr[3]),q=bv(p[0],p[1]),vx=b[0]-a[0],vy=b[1]-a[1],L2=vx*vx+vy*vy;
+    let f=g0.gk==='r'?Math.hypot(q[0]-a[0],q[1]-a[1])/Math.sqrt(L2):((q[0]-a[0])*vx+(q[1]-a[1])*vy)/L2;
+    const st=gradSt,i=h.i;f=Math.max(i?st[i-1][0]:0,Math.min(i<st.length-1?st[i+1][0]:1,f));st[i][0]=f;gradSel=i;
+    n=gradRemake(g0);n.gr=g0.gr.slice();
+  }else{
+    const gr=g0.gr.slice();if(h.k==='a'){gr[0]=p[0];gr[1]=p[1];}else{gr[2]=p[0];gr[3]=p[1];}
+    n={...g0,gr:kaleido()&&g0.gk==='s'?sweepSnap(gr):gr};
+  }
+  n.live=true;const rec={s:old.s,T:old.T,g:n};S.art=base.slice(0,-1).concat(rec);drag.art={g:n,recs:[rec]};gradOwn(n);
+  if(h.k==='s')showGradBox();
+}
+gradReady=true;showPresets();showMyGrads();showGradBox();
 // ---------- extras ----------
 for(const name of Object.keys(THEMES))$('theme').append(new Option(name));
 $('theme').onchange=()=>{useTheme($('theme').value);autosave();redraw();};
@@ -5034,7 +5446,7 @@ const TIPS={
   pen:'Size of the brush, eraser and stamps, and thickness of shape outlines ([ and ]). A pen presses bigger or smaller',
   op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
-  density:'How many speckles each move sprays',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
+  density:'How many speckles each move sprays',gcount:'How many times a sweep goes round',gsharp:'Soft: an even blend. Sharp: each change squeezed into a crisp edge',gstop:'How see-through the highlighted stop is',gradOk:'Blend through clean colours (blue to yellow stays bright instead of going grey)',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',
   breedBtn:'Show random variations of your tile to choose from',wild:'How different each mutation is from your current tile',
   replay:'Animate the changes you have made since opening the page',
@@ -5071,7 +5483,14 @@ document.querySelector('[data-brush=smooth]').title='Smooth: a line with a crisp
 document.querySelector('[data-brush=soft]').title='Soft: a line that fades out at its edge, like an airbrush';
 document.querySelector('[data-fill=plain]').title='Plain: fill with one colour';
 document.querySelector('[data-fill=gradient]').title='Gradient: press in an area and drag; the colour fades into the one you used before (X)';
-Object.assign($('gradBtn'),{title:'The gradient goes from your colour to the one you used before. Click to swap them'});
+Object.assign($('gradBtn'),{title:'The gradient you fill with (shape it in the Gradient box, in the Colours panel). Click to reverse it'});
+for(const [k,tip] of Object.entries({l:'Straight: the colours run along the line you drag',r:'Round: the colours spread out in circles from where you press',s:'Sweep: the colours go round where you press, like a clock hand',m:'Mirrored: the colours run out both ways from where you press'}))
+  document.querySelector(`[data-gshape=${k}]`).title=tip;
+for(const [k,tip] of Object.entries({o:'Once: past the ends, the end colours carry on',r:'Repeat: the gradient starts again past its end, as stripes or rings',b:'Back and forth: the gradient runs back and forth, with no hard seams'}))
+  document.querySelector(`[data-grep=${k}]`).title=tip;
+Object.assign($('gradRev'),{title:'Turn the gradient round: the last colour comes first'});Object.assign($('gradPick'),{title:'Pick a colour for the highlighted stop from the pattern'});
+Object.assign($('gradAuto'),{title:'Go back to a gradient from the colour in use to the one used before'});Object.assign($('saveGrad'),{title:'Keep this gradient on this device, under My gradients'});
+Object.assign($('gradView'),{title:'Click to add a colour here (the colour in use)'});
 Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your own, on this device'});
 Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles and ellipses'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
