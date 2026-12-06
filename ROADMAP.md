@@ -673,7 +673,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P1a | Foundation: strokes, ready pictures, drawing from one repeat picture; today's tools rebuilt on it (pencil, spray, eraser, line, rectangle, ellipse, filled shapes, stamps, rainbow ink, inks that follow the tile, fill, pick, kaleidoscopes); Undo; Old painting layer; save v4, autosave, My designs, links. Looks the same apart from smooth edges | L | Done and pushed 2026-12-06 (see "Phase P1a") |
 | P1b | Foundation: paint follows Push (mesh while dragging), Smooth, fit, Curves and two-tile changes | M | Done and pushed 2026-12-06 (see "Phase P1b") |
 | P1c | Foundation: exports drawn fresh (pictures, colouring page, SVG lines) | S-M | Done and pushed 2026-12-06 (see "Phase P1c") |
-| P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | |
+| P2 | Mockup `mockups/paint.html`: compact floating toolbar, options only for the tool in hand, panels tuck away while drawing, phone and desktop, light and dark, plain tooltips, new palettes (including ones that suit the tile colours) | S-M | Mockup done 2026-12-06, awaiting the owner's choices (see "Phase P2") |
 | P3 | Build the new paint panel and palettes from the approved mockup (the old swatch set goes) | M | |
 | P4 | Brush basics: size and opacity with quick keys, soft or hard edge, flow, steadiness, pen pressure, a cursor of the true size and shape, faint ghost cursors on the other copies | M | |
 | P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | |
@@ -904,3 +904,22 @@ The same replay now (worst pause; points at the end): p6 0.19-0.27 s (was 6-10 s
 points there and fails it). Bench rows unchanged within noise.
 Not tested: a real phone; how a heavily stirred painting looks to the owner (threads past the budget are simplified).
 
+### Phase P2 (2026-12-06)
+`mockups/paint.html` (pictures only, not part of the app or the build; a Dark switch shows every frame in dark). It shows the
+finished paint tools at once, each piece tagged with the phase that builds it (P3 next; later tags are placeholders):
+- Desktop, two choices. **A (recommended)**: pressing Paint opens a slim column of paint tools beside the strip (Brush,
+  Magic, Spray, Shapes, Stamp, Fill, Eraser, Pick, Select), an options bar at the top for the tool in hand, and the right
+  panel becomes Colours (and later Layers), which tucks away into a palette button. **B**: tools as an icon grid at the top
+  of the panel, options under them (closer to today, but a longer panel).
+- Options per tool (Brush, Spray, Shapes, Stamp, Fill, Eraser, Pick, Magic, Select). Shapes joins Line, Rectangle, Ellipse and
+  a freehand shape behind one switch. Today's extras stay: spray, four stamps, rainbow ink (a "Rainbow" chip in Bright),
+  filled shapes, inks that follow the tile colour.
+- Palettes replace the old 30-colour paint box: From your tiles (the tile colours, deeper and lighter versions, the four
+  following inks; changes with the tile colours), Ink and paper, Bright, Soft, Earth, Night glow, Metals; Recent colours;
+  My palettes (P6). Colour picker: shade square, hue, opacity, hex, dropper.
+- Proposed keys: [ ] size, Shift+[ ] opacity, B brush, E eraser, I or hold Alt to pick, X last colour (1-4 unchanged).
+- While painting everything but the art fades; true-size cursor and ghost cursors (P4). Phone: same bottom toolbar; the
+  sheet peeks with the paint tools in a row, size, opacity and one palette row; pull up for all palettes.
+- Later pieces: Layers panel (P5) and "Keep this one" naming as "Fish 2" (P12).
+- Questions for the owner: A or B; palettes right; keys fine; "Fish 2" naming.
+- Not tested: nothing to run (pictures only); checked by eye in light and dark at 800 px wide.
