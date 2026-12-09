@@ -93,13 +93,67 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
-| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | Planned, comes next |
-| 10 | Hexagon + triangle pairs | L | After the paint update |
-| 11 | Print-ready kits | L-XL | After the paint update |
-| 12 | Photo or texture inside a tile | M | After the paint update |
+| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P7 done and pushed |
+| R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | Planned (owner, 2026-12-09) |
+| R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Planned (owner, 2026-12-09) |
+| 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
+| 11 | Print-ready kits | L-XL | After the paint update and the reviews |
+| 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
 agreed on 2026-12-04. Notes per phase are added below as each one finishes.
+
+## Reviews (added 2026-12-09, owner's request)
+Two whole-app reviews, after the paint update (P13) and before phases 10-12.
+
+Why there:
+- Running them earlier would mean doing them twice. P8-P13 still add a lot: shapes, magic brushes, Neon and Metallic,
+  Follow the thread, Same scribble, and aperiodic doodling. Each of those adds controls, and the effects are the
+  heaviest drawing yet.
+- After the paint update the app is complete enough to judge as a whole, so the redesign covers paint, sculpt, pattern,
+  export, My designs and aperiodic together.
+- Running them before 10-12 means the hexagon pairs, print kits and photo tiles are built on the cleaned-up layout and
+  the faster code, instead of adding to what is being reworked.
+- R1 comes before R2 so the speed review also measures the new layout. Both can also be brought forward at any time if
+  the owner prefers.
+
+### R1: UI review and redesign (L)
+Work like the earlier layout phases: review first, then a mockup for the owner to approve, then build.
+1. Review (no change to the app):
+   - Walk every page, tool, bar and window on desktop and phone, light and dark, in both editors (one/two tiles and
+     aperiodic).
+   - List crowding, unclear words, hidden or hard-to-find features, inconsistent buttons and spacing, tooltips that
+     are missing or wrong, and touch targets under 44 pixels.
+   - Note how many clicks the common jobs take: start a design, sculpt, paint, change the repeat, save, share, export.
+   - Bring the findings to the owner as a short list, worst first. A sub-agent (Sonnet) can do an independent second
+     look.
+2. Mockup `mockups/redesign.html` (picture only, like `layout.html`), covering desktop, phone and aperiodic, light and
+   dark. The owner approves it, or picks between choices.
+3. Build in batches, one commit each. The frame checks (phase 3, 4 and 4b checks, tooltips on every control) are kept
+   or updated in the same commit. Fingerprints must not change: this is a layout change, not a drawing change.
+
+Open for the owner at review time: how far to go (tidy up, or a bigger rethink); whether the side panel stays.
+
+### R2: Whole-app speed review and improvements (M-L)
+1. Measure (no change to the app):
+   - Run all of `bench.py`, plus new rows where there are none: start-up time, opening a big file, autosave of a busy
+     painting, export times, and memory used after a long session (heap size, number and size of cached pictures).
+   - Do a slow-phone stand-in run with the CPU slowed down four times (Chrome's CPU throttling through CDP). This is
+     not a real phone, and the notes will say so.
+   - Profile the slowest cases in Chrome's performance profiler to see where the time goes, instead of guessing.
+2. Known slow spots to start from (2026-12-09 numbers, script time; the 16 ms target):
+   - painted push on pgg, pmg, p4g, p31m: p95 17-20 ms
+   - pushing a busy painting on 3 layers: p95 about 20 ms
+   - letting go after pushing a busy painting on p6: about 325 ms
+   - dragging a 50-stroke selection: 29-61 ms
+   - smoothing a painted p6: 16-23 ms (morphPaint relaxation)
+   - the aperiodic patterns zoomed right out: 36-77 ms
+   - the page itself: about 570,000 characters, loaded in one go
+3. Bring the owner a ranked list: each item with its gain, its effort and any risk to how things look.
+4. Fix in batches, one commit each, timed side by side against the old page (alternating, medians).
+   - All fingerprints stay unchanged.
+   - A fix that would change results slightly (for example an early stop in morphPaint's relaxation) is asked about
+     first, and re-recorded in its own commit.
 
 ## Phase notes
 
@@ -679,7 +733,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | Done and pushed 2026-12-07 (see "Phase P5") |
 | P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | Done and pushed 2026-12-07 (see "Phase P6") |
 | P6.5 | Gradients, fuller: many colours, movable stops and midpoints, sharpness, linear / round / sweep / mirrored, repeat, smooth colour mixing, editing the last gradient on the pattern, presets and My gradients (owner, 2026-12-07) | M | Done and pushed 2026-12-07 (see "Phase P6.5") |
-| P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | Done 2026-12-09, not pushed: awaiting the owner's try (see "Phase P7") |
+| P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | Done and pushed 2026-12-09 (see "Phase P7") |
 | P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M | |
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export | L | |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
