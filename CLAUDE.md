@@ -16,6 +16,7 @@ with GitHub Pages from `main`.
 - UI text is plain too, and every control has a tooltip (see the two `TIPS` tables).
 - The owner values speed: it should stay smooth. Measure, do not assume.
 - Say plainly when something cannot be done as described or was not tested.
+- When a phase is pushed, update the Progress block in `README.md` (bars, counts, date).
 
 ## Checks (run from the repo root)
 - `python tests/check.py`: pass/fail safety net. Run before and after every change. Its first check
