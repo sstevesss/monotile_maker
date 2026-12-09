@@ -243,7 +243,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-hello` once the welcome note is put away,
+`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-straighten` for Hold to straighten (P8), `monotile-hello` once the welcome note is put away,
 `monotile-gallery` for which My designs entry each editor came from). Old saved projects must keep opening. Every file and autosave is one wrapper,
 `{app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`); v4 (paint P1a) adds the optional `design.art`, v3 files open unchanged.
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
@@ -405,6 +405,11 @@ recipe by inv(h)*A*h (`affineRecipe`) and remakes its records (`recordsFor`, `ar
 While dragging, a selection under `SEL_LIVE` (points x records) is drawn on the live layer (`g.live` records at the end of
 S.art: `patchUp` skips the live tail, `liveUpdate` draws several live recipes each frame); a bigger one is put back into the
 list each frame (patchUp). `selUp` settles live recipes into their old places (`artWith(start.art, ...)`).
+P8 (not pushed): `holdWatch` (from paintDown/paintMove for pencil and eraser) sets `drag.holdT`; after `HOLD_MS` still, `straighten()`
+fits a line (`drag.straight='line'`, later moves call `straightTo`) or an ellipse (closed strokes, not the eraser) and replaces the
+stroke through `strokeOnce` (marked live). Switch `#straighten` (`monotile-straighten`). Freehand shape: paintTool 'free' (in
+`isShape`, not `SHAPE_TOOLS`) draws as a line; `freeClose` in paintUp turns it into `fill{loops:[p]}` (Filled) or a closed line,
+records via `recordsFor`.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

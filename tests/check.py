@@ -3303,6 +3303,106 @@ with page_with_hooks(HOOK) as (page, errors):
           picked_old == [0, True] and old_ok[0] > 100 and old_ok[1] <= old_ok[0] // 100 and old_ok[2] > 0 and old_back, [picked_old, old_ok, old_back])
     page.evaluate("localStorage.clear()")
 
+    # ----- paint update P8: hold to straighten, freehand shape
+    LAST = """()=>{const g=S.art[S.art.length-1].g,M=screen(),n=g.p?g.p.length>>1:0,pt=i=>P(M,g.p[2*i],g.p[2*i+1]);
+      const out={k:g.k,n,f:g.f,e:!!g.e};if(g.p){out.a=pt(0);out.b=pt(n-1);}
+      if(g.k==='ellipse'){out.o=P(M,...g.o);const B=Bm(),Bi=invA(B),F=g.F,s=M.s,ax=[F[0],F[1]],ay=[F[2],F[3]];
+        const len=v=>{const gx=Bi[0]*v[0]+Bi[2]*v[1],gy=Bi[1]*v[0]+Bi[3]*v[1];return Math.hypot(M.a*gx+M.c*gy,M.b*gx+M.d*gy);};out.r=[len(ax),len(ay)];}
+      if(g.k==='fill')out.loops=g.loops.length;return out;}"""
+    def hold_stroke(points, hold=True, wait=900):
+        page.mouse.move(X + points[0][0], Y + points[0][1])
+        page.mouse.down()
+        for x, y in points[1:]:
+            page.mouse.move(X + x, Y + y, steps=3)
+        if hold:
+            page.wait_for_timeout(wait)
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946')")
+    paint_tool(page, "pencil")
+    bar = page.evaluate("[$('straightRow').closest('[data-page]').dataset.page,$('straighten').checked]")
+    wob = [(200 + i * 11, 300 + (6 if i % 2 else -6) + i * 1.5) for i in range(21)]
+    n0 = page.evaluate("past.length")
+    hold_stroke(wob)
+    page.mouse.up()
+    ln = page.evaluate(LAST)
+    steps = page.evaluate("past.length") - n0
+    # after straightening, the end of the line follows the pointer until letting go
+    hold_stroke(wob)
+    page.mouse.move(X + 430, Y + 400, steps=5)
+    page.mouse.up()
+    ln2 = page.evaluate(LAST)
+    check("P8: holding still at the end of a wobbly stroke straightens it into a line from its start to the pointer (one Undo "
+          "step); moving on afterwards moves the line's end",
+          bar == ["Draw", True] and ln["k"] == "line" and ln["n"] == 2 and math.dist(ln["a"], wob[0]) < 2 and math.dist(ln["b"], wob[-1]) < 2
+          and steps == 1 and ln2["n"] == 2 and math.dist(ln2["b"], (430, 400)) < 2, [bar, ln, steps, ln2])
+
+    # a rough circle that ends where it started becomes a circle (nearly round) or an ellipse
+    def ring(cx, cy, rx, ry, n=36, noise=4):
+        return [(cx + (rx + (noise if i % 3 == 0 else -noise / 2)) * math.cos(2 * math.pi * i / n),
+                 cy + (ry + (noise if i % 3 == 1 else -noise / 2)) * math.sin(2 * math.pi * i / n)) for i in range(n + 1)]
+    hold_stroke(ring(320, 330, 60, 60))
+    page.mouse.up()
+    ci = page.evaluate(LAST)
+    hold_stroke(ring(320, 330, 90, 40))
+    page.mouse.up()
+    el = page.evaluate(LAST)
+    check("P8: a rough round stroke held still becomes a circle (same middle and size), a rough oval an ellipse",
+          ci["k"] == "ellipse" and math.dist(ci["o"], (320, 330)) < 4 and abs(ci["r"][0] - ci["r"][1]) < 0.5 and abs(ci["r"][0] - 60) < 6 and not ci["f"]
+          and el["k"] == "ellipse" and abs(max(el["r"]) - 90) < 8 and abs(min(el["r"]) - 40) < 6, [ci, el])
+
+    # no hold, the switch off, and the eraser in a ring: the stroke stays as drawn
+    hold_stroke(wob, hold=False)
+    page.mouse.up()
+    quick = page.evaluate(LAST)
+    page.evaluate("$('straighten').click()")
+    hold_stroke(wob)
+    page.mouse.up()
+    off = page.evaluate(LAST)
+    page.reload()
+    page.wait_for_timeout(400)
+    kept = page.evaluate("$('straighten').checked")
+    page.evaluate("$('straighten').checked=true;$('straighten').onchange()")
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false")
+    paint_tool(page, "pencil")
+    paint_tool(page, "erase")
+    hold_stroke(ring(320, 330, 60, 60))
+    page.mouse.up()
+    er = page.evaluate(LAST)
+    hold_stroke(wob)
+    page.mouse.up()
+    erl = page.evaluate(LAST)
+    check("P8: a stroke let go at once, or with Hold to straighten off (remembered after a reload), stays as drawn; the eraser "
+          "straightens into lines only",
+          quick["n"] > 10 and off["n"] > 10 and kept is False and er["k"] == "line" and er["n"] > 10 and erl["n"] == 2 and erl["e"],
+          [quick["n"], off["n"], kept, er["n"], erl])
+
+    # the freehand shape: filled, it becomes a fill of the outline drawn (ink in the middle, every copy); an outline closes
+    page.evaluate("setSlider('pen',3);setInk('#2e86de')")
+    paint_tool(page, "line")
+    page.click('[data-paint="free"]')
+    fbar = page.evaluate("[paintTool,$('filledRow').hidden,$('shapeSeg').hidden,$('paintName').textContent]")
+    page.evaluate("$('filled').checked=true")
+    n0 = page.evaluate("past.length")
+    pmoves(ring(320, 330, 50, 50, noise=2), steps=3)
+    fi = page.evaluate(LAST)
+    mid = page.evaluate("""()=>{guides=false;hover=null;draw();const k=devicePixelRatio||1,d=ctx.getImageData(Math.round(320*k),Math.round(330*k),1,1).data;guides=true;return [[d[0],d[1],d[2]]];}""")
+    fsteps = page.evaluate("past.length") - n0
+    page.evaluate("$('filled').checked=false")
+    pmoves(ring(320, 330, 80, 70, noise=2), steps=3)
+    ou = page.evaluate(LAST)
+    art = page.evaluate("JSON.stringify(artSave(S.art))")
+    text = page.evaluate("JSON.stringify(project())")
+    page.evaluate("()=>{S.art=NOART;refresh();}")
+    page.evaluate("t=>openFile(t)", text)
+    art2 = page.evaluate("JSON.stringify(artSave(S.art))")
+    check("P8: the freehand shape (in the Shapes switch, with Filled) fills what was drawn round, one Undo step; "
+          "as an outline it closes; a file keeps both",
+          fbar == ["free", False, False, "Shapes"] and fi["k"] == "fill" and fi["loops"] == 1 and fsteps == 1
+          and mid and abs(mid[0][0] - 0x2e) + abs(mid[0][1] - 0x86) + abs(mid[0][2] - 0xde) < 40
+          and ou["k"] == "line" and math.dist(ou["a"], ou["b"]) < 0.5 and json.loads(art) == json.loads(art2),
+          [fbar, fi, mid, fsteps, ou])
+
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []

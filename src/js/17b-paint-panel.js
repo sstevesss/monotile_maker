@@ -3,7 +3,7 @@
 // a colour picker that opens from the colour dot (#colourPop), and palettes in the panel (page Draw, titled Colours).
 // On phones the column and the bar move into the sheet, above the palettes. Code above calls some of these while the
 // page starts, so they are function declarations that only use $() and their own literals.
-function isShape(t){return t==='line'||t==='rect'||t==='ellipse';}
+function isShape(t){return t==='line'||t==='rect'||t==='ellipse'||t==='free';}
 var lastShape='line';
 // Brush styles (P4): Smooth and Soft are the pencil (Soft adds a soft edge), Speckle is the old spray. The Brush button
 // goes back to the last one used.
@@ -12,15 +12,15 @@ function isBrush(t){return t==='pencil'||t==='spray';}
 // the bar shows only what the tool in hand uses
 var fillKind='plain';  // Fill: 'plain' or 'gradient' (P6)
 function syncPaintBar(){
-  const t=paintTool,names={pencil:'Brush',spray:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select'};
+  const t=paintTool,names={pencil:'Brush',spray:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',free:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select'};
   const hints={fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
-    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',
+    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',free:'Draw round a shape: it closes when you let go',
     select:paintLayer()===0?'Click a tile to pick its Old painting, then drag to move it, a corner to resize, the round handle to turn'
       :selBy==='lasso'?'Draw round the strokes to pick them, then drag to move, a corner to resize, the round handle to turn'
       :'Click a stroke to pick it (Shift adds more), then drag to move, a corner to resize, the round handle to turn'};
   if(isShape(t))lastShape=t;if(isBrush(t))lastBrush=t;
   $('paintName').textContent=names[t]||'';
-  $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse';
+  $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse'&&t!=='free';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select';
   $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select';
@@ -160,3 +160,7 @@ placePaintDock();syncPaintBar();showInk();
 // Select (P7): Tap or Lasso, and Delete
 document.querySelectorAll('[data-selby]').forEach(b=>b.onclick=()=>{selBy=b.dataset.selby;syncPaintBar();});
 $('selDel').onclick=()=>selDelete();
+
+// P8: Hold to straighten, remembered
+try{if(localStorage.getItem('monotile-straighten')==='off')$('straighten').checked=false;}catch(e){}
+$('straighten').onchange=()=>{try{localStorage.setItem('monotile-straighten',$('straighten').checked?'on':'off');}catch(e){}};

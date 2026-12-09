@@ -252,6 +252,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19L19 5"/></symbol>
     <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></symbol>
     <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6"/></symbol>
+    <symbol id="i-free" viewBox="0 0 24 24"><path d="M5 17C4 10 9 5 14 6s6 6 2 9-7 4-11 2z"/></symbol>
     <symbol id="i-eyes" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><circle cx="17" cy="12" r="4"/><circle cx="9.5" cy="13" r="1.6" fill="currentColor"/><circle cx="18" cy="13" r="1.3" fill="currentColor"/></symbol>
     <symbol id="i-smile" viewBox="0 0 24 24"><path d="M6 13c3 4.5 9 4.5 12 0"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20C2 13 4 4.5 12 9c8-4.5 10 4 0 11z"/></symbol>
@@ -302,7 +303,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <b id="paintName">Brush</b>
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
   <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray">Speckle</button></div>
-  <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button></div>
+  <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button></div>
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-stamp"/></svg></button></div>
   <select id="stampKind" hidden><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select>
@@ -472,6 +473,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     </div></details>
     <p>Every copy gets the same paint, turned or mirrored to match.</p>
     <label class="row"><input id="ghosts" type="checkbox" checked> Ghost cursors on the other copies</label>
+    <label class="row" id="straightRow"><input id="straighten" type="checkbox" checked> Hold still at the end of a stroke to straighten it</label>
     <button id="clear">Clear drawing</button>
     <input id="rainbow" type="checkbox" hidden>
   </section>
@@ -2199,6 +2201,7 @@ function paintDown(g){
   const rec=withLook({k:'line',c:drag.ink,w,p:[g[0],g[1]],ws:[w],...(rb&&paintTool!=='erase'?{cs:[drag.ink]}:{}),...(paintTool==='erase'?{e:1}:{})});
   drag.lead=g;strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
   if(rubsOld())legacyErase(g,g);
+  holdWatch(g);
 }
 // with one layer the eraser also rubs out the Old painting, as it always did; with more, only the layer in use (P5)
 const rubsOld=()=>paintTool==='erase'&&drag.start.paint.some(Boolean)&&layersOf(S).length===1;
@@ -2212,6 +2215,8 @@ function paintMove(g){
   const rb=$('rainbow').checked&&paintTool!=='erase';
   if(rb)drag.ink=rainbowHex();
   if(paintTool==='spray'){sprayAt(g);return;}
+  if(drag.straight){if(drag.straight==='line')straightTo(g);return;}  // P8: straightened; a line's end still follows
+  holdWatch(g);
   g=steadied(g);if(!g)return;
   const r=drag.art.g,M=drag.M,w=brushPx(M)/M.s,l=drag.last,m=gridReach(Bm(),reachW(r,w));
   r.p.push(g[0],g[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
@@ -2236,6 +2241,66 @@ function shapeTo(g){
   }
   strokeOnce(rec,box);
 }
+// ----- P8: hold still at the end of a brush stroke to straighten it -----
+// A line if the stroke ends away from where it started, else an ellipse (a circle when nearly round), fitted to the stroke.
+const HOLD_MS=600,HOLD_PX=5;
+const straightOn=()=>$('straighten').checked;
+function holdWatch(g){
+  if(!straightOn()||(paintTool!=='pencil'&&paintTool!=='erase')||!drag.art)return;
+  const at=P(drag.M,...g),h=drag.hold;
+  if(h&&Math.hypot(at[0]-h.at[0],at[1]-h.at[1])<HOLD_PX)return;
+  clearTimeout(drag.holdT);const d=drag;drag.hold={at,g};
+  drag.holdT=setTimeout(()=>{if(drag===d&&d.art&&!d.straight&&straighten())redraw();},HOLD_MS);
+}
+// the look of the stroke kept for its straightened shape
+function straightLook(r,k){const o={};for(const key of ['ly','op','e'])if(r[key]!==undefined)o[key]=r[key];if(k==='line'&&r.sf)o.sf=r.sf;return o;}
+function straighten(){
+  const r=drag.art.g,M=drag.M;if(r.k!=='line'||rubsOld())return false;
+  const pts=[];for(let i=0;i<r.p.length;i+=2)pts.push(P(M,r.p[i],r.p[i+1]));pts.push(drag.hold.at);
+  let len=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(let i=0;i<pts.length;i++){const q=pts[i];if(i)len+=Math.hypot(q[0]-pts[i-1][0],q[1]-pts[i-1][1]);
+    if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}
+  const D=Math.hypot(x1-x0,y1-y0),f=pts[0],l=pts[pts.length-1];if(len<24||D<12)return false;
+  const w=r.ws?r.ws.reduce((a,v)=>v>a?v:a,0):r.w,c=r.cs?r.cs[0]:r.c;
+  drag.straightW=w;drag.straightC=c;
+  if(Math.hypot(l[0]-f[0],l[1]-f[1])<0.3*D&&len>1.8*D){
+    if(r.e)return false;  // the eraser only straightens into lines
+    // an ellipse through the middle of the stroke, its axes from the spread of the points (each piece weighed by its length)
+    let W=0,cx=0,cy=0;const seg=[];
+    for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!L)continue;const m=[(a[0]+b[0])/2,(a[1]+b[1])/2,L];seg.push(m);W+=L;cx+=m[0]*L;cy+=m[1]*L;}
+    cx/=W;cy/=W;let sxx=0,syy=0,sxy=0;
+    for(const [x,y,L] of seg){sxx+=(x-cx)*(x-cx)*L;syy+=(y-cy)*(y-cy)*L;sxy+=(x-cx)*(y-cy)*L;}
+    sxx/=W;syy/=W;sxy/=W;
+    const q=0.5*Math.atan2(2*sxy,sxx-syy),tr=(sxx+syy)/2,dd=Math.sqrt(((sxx-syy)/2)**2+sxy*sxy);
+    let r1=Math.sqrt(2*(tr+dd)),r2=Math.sqrt(2*Math.max(0,tr-dd));
+    if(r2>0.8*r1)r1=r2=(r1+r2)/2;
+    const co=Math.cos(q),si=Math.sin(q),hx=Math.hypot(r1*co,r2*si),hy=Math.hypot(r1*si,r2*co);
+    const rec={k:'ellipse',c,w,f:false,o:toGridM(M,cx,cy),F:screenFrame(M,r1*co,r1*si,-r2*si,r2*co),...straightLook(r,'ellipse')};
+    const cs=[[cx-hx,cy-hy],[cx+hx,cy-hy],[cx-hx,cy+hy],[cx+hx,cy+hy]].map(p=>toGridM(M,...p)),m=gridReach(Bm(),w);
+    strokeOnce(rec,[Math.min(...cs.map(p=>p[0]))-m,Math.min(...cs.map(p=>p[1]))-m,Math.max(...cs.map(p=>p[0]))+m,Math.max(...cs.map(p=>p[1]))+m]);
+    drag.art.g.live=true;drag.straight='ellipse';
+  }else{
+    drag.straightFrom=[r.p[0],r.p[1]];drag.straightLook=straightLook(r,'line');drag.straight='line';straightTo(drag.hold.g);
+  }
+  return true;
+}
+// a straightened line from where the stroke started to g
+function straightTo(g){
+  const a=drag.straightFrom,w=drag.straightW,m=gridReach(Bm(),w);
+  const rec={k:'line',c:drag.straightC,w,p:[a[0],a[1],g[0],g[1]],...drag.straightLook};
+  strokeOnce(rec,[Math.min(a[0],g[0])-m,Math.min(a[1],g[1])-m,Math.max(a[0],g[0])+m,Math.max(a[1],g[1])+m]);drag.art.g.live=true;
+}
+// ----- P8: the freehand shape: drawn like a brush stroke, closed on letting go (filled, or an outline) -----
+function freeClose(d){
+  const g=d.art.g;let rec=null;
+  if(g.p.length>=6){
+    const c=g.cs?g.cs[0]:g.c,look={};for(const key of ['ly','op'])if(g[key]!==undefined)look[key]=g[key];
+    if($('filled').checked)rec={k:'fill',c,loops:[g.p.slice()],...look};
+    else{const w=g.ws?g.ws.reduce((a,v)=>v>a?v:a,0):g.w;rec={k:'line',c,w,p:g.p.concat([g.p[0],g.p[1]]),...look};}
+  }
+  if(!rec){S.art=d.start.art;d.art=null;return;}
+  rec.live=true;d.art={g:rec,recs:recordsFor(rec)};S.art=d.start.art.concat(d.art.recs);
+}
 function stampAt(g){
   const M=drag.M,r=Math.max(8,val('pen')*M.s*3.5),kind=$('stampKind').value,m=gridReach(Bm(),1.3*r/M.s);
   const rec={k:'stamp',kind,c:drag.ink,o:g.map(r3),F:screenFrame(M,r,0,0,r).map(r3),a:kind==='eye'?r3(Math.random()*7):0};
@@ -2244,6 +2309,8 @@ function stampAt(g){
 // The end of a stroke: the recipe is settled (rounded as saved, so a reopened design is exactly the same)
 function paintUp(d){
   if(d.sel){selUp(d);return;}
+  clearTimeout(d.holdT);
+  if(paintTool==='free'&&d.art&&!d.oldOnly)freeClose(d);
   const a=d.art;if(!a)return;d.art=null;const g=a.g;delete g.live;
   for(const key of ['p','ws']){if(g[key])g[key]=g[key].map(r3);}
   if(g.ws){if(g.ws.every(v=>v===g.ws[0]))g.w=g.ws[0];else g.w=g.ws.reduce((a,v)=>v>a?v:a,0);if(g.ws.every(v=>v===g.ws[0]))delete g.ws;}
@@ -5123,7 +5190,7 @@ document.querySelector('[data-mode="2"]').title='Design two different tiles that
 // a colour picker that opens from the colour dot (#colourPop), and palettes in the panel (page Draw, titled Colours).
 // On phones the column and the bar move into the sheet, above the palettes. Code above calls some of these while the
 // page starts, so they are function declarations that only use $() and their own literals.
-function isShape(t){return t==='line'||t==='rect'||t==='ellipse';}
+function isShape(t){return t==='line'||t==='rect'||t==='ellipse'||t==='free';}
 var lastShape='line';
 // Brush styles (P4): Smooth and Soft are the pencil (Soft adds a soft edge), Speckle is the old spray. The Brush button
 // goes back to the last one used.
@@ -5132,15 +5199,15 @@ function isBrush(t){return t==='pencil'||t==='spray';}
 // the bar shows only what the tool in hand uses
 var fillKind='plain';  // Fill: 'plain' or 'gradient' (P6)
 function syncPaintBar(){
-  const t=paintTool,names={pencil:'Brush',spray:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select'};
+  const t=paintTool,names={pencil:'Brush',spray:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',free:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select'};
   const hints={fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
-    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',
+    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',free:'Draw round a shape: it closes when you let go',
     select:paintLayer()===0?'Click a tile to pick its Old painting, then drag to move it, a corner to resize, the round handle to turn'
       :selBy==='lasso'?'Draw round the strokes to pick them, then drag to move, a corner to resize, the round handle to turn'
       :'Click a stroke to pick it (Shift adds more), then drag to move, a corner to resize, the round handle to turn'};
   if(isShape(t))lastShape=t;if(isBrush(t))lastBrush=t;
   $('paintName').textContent=names[t]||'';
-  $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse';
+  $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse'&&t!=='free';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select';
   $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select';
@@ -5280,6 +5347,10 @@ placePaintDock();syncPaintBar();showInk();
 // Select (P7): Tap or Lasso, and Delete
 document.querySelectorAll('[data-selby]').forEach(b=>b.onclick=()=>{selBy=b.dataset.selby;syncPaintBar();});
 $('selDel').onclick=()=>selDelete();
+
+// P8: Hold to straighten, remembered
+try{if(localStorage.getItem('monotile-straighten')==='off')$('straighten').checked=false;}catch(e){}
+$('straighten').onchange=()=>{try{localStorage.setItem('monotile-straighten',$('straighten').checked?'on':'off');}catch(e){}};
 // ---------- layers panel (paint update P5) ----------
 // In the Colours panel, folded to one line ("Layers: Layer 2") until opened. The list shows the top layer first, each with
 // an eye, its name and its opacity and blend mode; the Old painting (pixels from before strokes) sits at the bottom when
@@ -5759,7 +5830,7 @@ const TIPS={
   pen:'Size of the brush, eraser and stamps, and thickness of shape outlines ([ and ]). A pen presses bigger or smaller',
   op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
-  density:'How many speckles each move sprays',gcount:'How many times a sweep goes round',gsharp:'Soft: an even blend. Sharp: each change squeezed into a crisp edge',gstop:'How see-through the highlighted stop is',gradOk:'Blend through clean colours (blue to yellow stays bright instead of going grey)',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles and ellipses with colour instead of only outlining them',clear:'Remove all drawing from the tiles',
+  density:'How many speckles each move sprays',gcount:'How many times a sweep goes round',gsharp:'Soft: an even blend. Sharp: each change squeezed into a crisp edge',gstop:'How see-through the highlighted stop is',gradOk:'Blend through clean colours (blue to yellow stays bright instead of going grey)',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles, ellipses and freehand shapes with colour instead of only outlining them',straighten:'Hold still for a moment at the end of a stroke to turn it into a straight line, or a circle or ellipse if it ends where it started',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',
   breedBtn:'Show random variations of your tile to choose from',wild:'How different each mutation is from your current tile',
   replay:'Animate the changes you have made since opening the page',
@@ -5787,7 +5858,7 @@ for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the ti
     paint:'Paint on the tiles; every copy gets the same (P)',pan:'Pan: drag to move the pattern around (H, or hold Space)'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
 for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',erase:'Eraser: rub out paint (E)',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
-  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',pick:'Pick colour: click the pattern to take a colour (I, or hold Alt with any tool)',select:'Select: pick strokes to move, resize or turn them; every copy follows (M)'}))
+  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',pick:'Pick colour: click the pattern to take a colour (I, or hold Alt with any tool)',select:'Select: pick strokes to move, resize or turn them; every copy follows (M)'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
@@ -5808,9 +5879,9 @@ Object.assign($('gradRev'),{title:'Turn the gradient round: the last colour come
 Object.assign($('gradAuto'),{title:'Go back to a gradient from the colour in use to the one used before'});Object.assign($('saveGrad'),{title:'Keep this gradient on this device, under My gradients'});
 Object.assign($('gradView'),{title:'Click to add a colour here (the colour in use)'});
 Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your own, on this device'});
-Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles and ellipses'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
+Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles, ellipses and freehand shapes'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
-Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of rectangles and ellipses'});
+Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of rectangles, ellipses and freehand shapes'});
 document.querySelector('[data-view=one]').title='Show only the tile itself (V)';document.querySelector('[data-view=all]').title='Show the whole repeating pattern (V)';
 
 fresh(32,'p1',1);syncAngle();

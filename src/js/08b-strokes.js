@@ -555,6 +555,7 @@ function paintDown(g){
   const rec=withLook({k:'line',c:drag.ink,w,p:[g[0],g[1]],ws:[w],...(rb&&paintTool!=='erase'?{cs:[drag.ink]}:{}),...(paintTool==='erase'?{e:1}:{})});
   drag.lead=g;strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
   if(rubsOld())legacyErase(g,g);
+  holdWatch(g);
 }
 // with one layer the eraser also rubs out the Old painting, as it always did; with more, only the layer in use (P5)
 const rubsOld=()=>paintTool==='erase'&&drag.start.paint.some(Boolean)&&layersOf(S).length===1;
@@ -568,6 +569,8 @@ function paintMove(g){
   const rb=$('rainbow').checked&&paintTool!=='erase';
   if(rb)drag.ink=rainbowHex();
   if(paintTool==='spray'){sprayAt(g);return;}
+  if(drag.straight){if(drag.straight==='line')straightTo(g);return;}  // P8: straightened; a line's end still follows
+  holdWatch(g);
   g=steadied(g);if(!g)return;
   const r=drag.art.g,M=drag.M,w=brushPx(M)/M.s,l=drag.last,m=gridReach(Bm(),reachW(r,w));
   r.p.push(g[0],g[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
@@ -592,6 +595,66 @@ function shapeTo(g){
   }
   strokeOnce(rec,box);
 }
+// ----- P8: hold still at the end of a brush stroke to straighten it -----
+// A line if the stroke ends away from where it started, else an ellipse (a circle when nearly round), fitted to the stroke.
+const HOLD_MS=600,HOLD_PX=5;
+const straightOn=()=>$('straighten').checked;
+function holdWatch(g){
+  if(!straightOn()||(paintTool!=='pencil'&&paintTool!=='erase')||!drag.art)return;
+  const at=P(drag.M,...g),h=drag.hold;
+  if(h&&Math.hypot(at[0]-h.at[0],at[1]-h.at[1])<HOLD_PX)return;
+  clearTimeout(drag.holdT);const d=drag;drag.hold={at,g};
+  drag.holdT=setTimeout(()=>{if(drag===d&&d.art&&!d.straight&&straighten())redraw();},HOLD_MS);
+}
+// the look of the stroke kept for its straightened shape
+function straightLook(r,k){const o={};for(const key of ['ly','op','e'])if(r[key]!==undefined)o[key]=r[key];if(k==='line'&&r.sf)o.sf=r.sf;return o;}
+function straighten(){
+  const r=drag.art.g,M=drag.M;if(r.k!=='line'||rubsOld())return false;
+  const pts=[];for(let i=0;i<r.p.length;i+=2)pts.push(P(M,r.p[i],r.p[i+1]));pts.push(drag.hold.at);
+  let len=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(let i=0;i<pts.length;i++){const q=pts[i];if(i)len+=Math.hypot(q[0]-pts[i-1][0],q[1]-pts[i-1][1]);
+    if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}
+  const D=Math.hypot(x1-x0,y1-y0),f=pts[0],l=pts[pts.length-1];if(len<24||D<12)return false;
+  const w=r.ws?r.ws.reduce((a,v)=>v>a?v:a,0):r.w,c=r.cs?r.cs[0]:r.c;
+  drag.straightW=w;drag.straightC=c;
+  if(Math.hypot(l[0]-f[0],l[1]-f[1])<0.3*D&&len>1.8*D){
+    if(r.e)return false;  // the eraser only straightens into lines
+    // an ellipse through the middle of the stroke, its axes from the spread of the points (each piece weighed by its length)
+    let W=0,cx=0,cy=0;const seg=[];
+    for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!L)continue;const m=[(a[0]+b[0])/2,(a[1]+b[1])/2,L];seg.push(m);W+=L;cx+=m[0]*L;cy+=m[1]*L;}
+    cx/=W;cy/=W;let sxx=0,syy=0,sxy=0;
+    for(const [x,y,L] of seg){sxx+=(x-cx)*(x-cx)*L;syy+=(y-cy)*(y-cy)*L;sxy+=(x-cx)*(y-cy)*L;}
+    sxx/=W;syy/=W;sxy/=W;
+    const q=0.5*Math.atan2(2*sxy,sxx-syy),tr=(sxx+syy)/2,dd=Math.sqrt(((sxx-syy)/2)**2+sxy*sxy);
+    let r1=Math.sqrt(2*(tr+dd)),r2=Math.sqrt(2*Math.max(0,tr-dd));
+    if(r2>0.8*r1)r1=r2=(r1+r2)/2;
+    const co=Math.cos(q),si=Math.sin(q),hx=Math.hypot(r1*co,r2*si),hy=Math.hypot(r1*si,r2*co);
+    const rec={k:'ellipse',c,w,f:false,o:toGridM(M,cx,cy),F:screenFrame(M,r1*co,r1*si,-r2*si,r2*co),...straightLook(r,'ellipse')};
+    const cs=[[cx-hx,cy-hy],[cx+hx,cy-hy],[cx-hx,cy+hy],[cx+hx,cy+hy]].map(p=>toGridM(M,...p)),m=gridReach(Bm(),w);
+    strokeOnce(rec,[Math.min(...cs.map(p=>p[0]))-m,Math.min(...cs.map(p=>p[1]))-m,Math.max(...cs.map(p=>p[0]))+m,Math.max(...cs.map(p=>p[1]))+m]);
+    drag.art.g.live=true;drag.straight='ellipse';
+  }else{
+    drag.straightFrom=[r.p[0],r.p[1]];drag.straightLook=straightLook(r,'line');drag.straight='line';straightTo(drag.hold.g);
+  }
+  return true;
+}
+// a straightened line from where the stroke started to g
+function straightTo(g){
+  const a=drag.straightFrom,w=drag.straightW,m=gridReach(Bm(),w);
+  const rec={k:'line',c:drag.straightC,w,p:[a[0],a[1],g[0],g[1]],...drag.straightLook};
+  strokeOnce(rec,[Math.min(a[0],g[0])-m,Math.min(a[1],g[1])-m,Math.max(a[0],g[0])+m,Math.max(a[1],g[1])+m]);drag.art.g.live=true;
+}
+// ----- P8: the freehand shape: drawn like a brush stroke, closed on letting go (filled, or an outline) -----
+function freeClose(d){
+  const g=d.art.g;let rec=null;
+  if(g.p.length>=6){
+    const c=g.cs?g.cs[0]:g.c,look={};for(const key of ['ly','op'])if(g[key]!==undefined)look[key]=g[key];
+    if($('filled').checked)rec={k:'fill',c,loops:[g.p.slice()],...look};
+    else{const w=g.ws?g.ws.reduce((a,v)=>v>a?v:a,0):g.w;rec={k:'line',c,w,p:g.p.concat([g.p[0],g.p[1]]),...look};}
+  }
+  if(!rec){S.art=d.start.art;d.art=null;return;}
+  rec.live=true;d.art={g:rec,recs:recordsFor(rec)};S.art=d.start.art.concat(d.art.recs);
+}
 function stampAt(g){
   const M=drag.M,r=Math.max(8,val('pen')*M.s*3.5),kind=$('stampKind').value,m=gridReach(Bm(),1.3*r/M.s);
   const rec={k:'stamp',kind,c:drag.ink,o:g.map(r3),F:screenFrame(M,r,0,0,r).map(r3),a:kind==='eye'?r3(Math.random()*7):0};
@@ -600,6 +663,8 @@ function stampAt(g){
 // The end of a stroke: the recipe is settled (rounded as saved, so a reopened design is exactly the same)
 function paintUp(d){
   if(d.sel){selUp(d);return;}
+  clearTimeout(d.holdT);
+  if(paintTool==='free'&&d.art&&!d.oldOnly)freeClose(d);
   const a=d.art;if(!a)return;d.art=null;const g=a.g;delete g.live;
   for(const key of ['p','ws']){if(g[key])g[key]=g[key].map(r3);}
   if(g.ws){if(g.ws.every(v=>v===g.ws[0]))g.w=g.ws[0];else g.w=g.ws.reduce((a,v)=>v>a?v:a,0);if(g.ws.every(v=>v===g.ws[0]))delete g.ws;}

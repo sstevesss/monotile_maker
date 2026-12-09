@@ -93,7 +93,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
-| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P7 done and pushed |
+| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P7 done and pushed, P8 done |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | Planned (owner, 2026-12-09) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Planned (owner, 2026-12-09) |
 | 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
@@ -734,7 +734,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | Done and pushed 2026-12-07 (see "Phase P6") |
 | P6.5 | Gradients, fuller: many colours, movable stops and midpoints, sharpness, linear / round / sweep / mirrored, repeat, smooth colour mixing, editing the last gradient on the pattern, presets and My gradients (owner, 2026-12-07) | M | Done and pushed 2026-12-07 (see "Phase P6.5") |
 | P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | Done and pushed 2026-12-09 (see "Phase P7") |
-| P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M | |
+| P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M || Done 2026-12-09, not pushed: awaiting the owner's try (see "Phase P8") |
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export | L | |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
@@ -1217,4 +1217,23 @@ Select, move, resize and turn painted strokes (`src/js/08e-select.js`).
 - Not tested: real phones and pens (a finger works like the mouse, but the corner handles are small for fingers); the Old
   painting moved in a kaleidoscope (its inner mirror images are separate pixels and do not stay mirrored); the lasso on a
   phone.
+
+### Phase P8 (2026-12-09)
+Shapes, and holding still to straighten (`08b-strokes.js`, end of the painting tools).
+- Hold to straighten: with the Brush or the Eraser, holding still for 0.6 s at the end of a stroke (within 5 pixels) turns it
+  into a straight line from its start to the pointer; moving on afterwards moves the line's end until letting go. A stroke
+  that ends near where it started (closer than 30% of its size, and long enough to have gone round) becomes an ellipse fitted
+  to the stroke (middle and axes from the spread of its points), a circle when nearly round. The eraser only straightens into
+  lines. A switch in the Colours panel (beside the ghost cursors; on the brush bar it made the bar taller, over the
+  pattern), "Hold still at the end of a stroke to straighten it", is on at first and remembered (`monotile-straighten`). The
+  straightened shape keeps the stroke's colour (rainbow: its first colour), widest width, opacity, soft edge (lines) and layer.
+- Freehand shape: a fourth button in the Shapes switch. Drawn like a brush stroke; on letting go it closes: with Filled, a
+  fill of the outline drawn (the same recipe as a fill, so it moves, saves and exports like one); without, the outline
+  joined back to its start.
+- Checks: straightening a wobbly line (ends, one Undo, the end following afterwards), a rough circle and a rough oval
+  (middle, radii), no straightening when let go at once, with the switch off (remembered after a reload), the eraser in a
+  ring; the freehand shape filled (ink in the middle, one Undo) and as an outline (closed), kept by a file.
+- Speed: straightening is worked out once, when the hold is noticed; drawing is the brush's own. No new bench rows.
+- Not tested: real pens and phones (a finger that rests still may straighten by accident; the switch turns it off); the
+  freehand shape's preview while drawing is the line, not the fill.
 
