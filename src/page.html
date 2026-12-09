@@ -247,6 +247,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/></symbol>
     <symbol id="i-fill" viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z"/><path d="M20 15c0 2-1 3-2 3s-2-1-2-3l2-3z"/></symbol>
     <symbol id="i-erase" viewBox="0 0 24 24"><path d="M8 20l-4-4L14 6l5 5-9 9zM9 9l6 6M8 20h12"/></symbol>
+    <symbol id="i-select" viewBox="0 0 24 24"><path d="M4 4h4M12 4h3M19 4v4M19 12v3M4 8v3M4 15v5h4M12 20h2"/><path d="M13 13l7 3-3 1-1 3z"/></symbol>
     <symbol id="i-pick" viewBox="0 0 24 24"><path d="M15 4l5 5-3 1-7 7H7v-3l7-7z"/><path d="M4 20l3-3"/></symbol>
     <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19L19 5"/></symbol>
     <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></symbol>
@@ -295,6 +296,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <button data-paint="fill" class="b" aria-label="Fill"><svg class="ic"><use href="#i-fill"/></svg></button>
   <button data-paint="erase" class="b" aria-label="Eraser"><svg class="ic"><use href="#i-erase"/></svg></button>
   <button data-paint="pick" class="b" aria-label="Pick colour"><svg class="ic"><use href="#i-pick"/></svg></button>
+  <button data-paint="select" class="b" aria-label="Select and move"><svg class="ic"><use href="#i-select"/></svg></button>
 </nav>
 <div id="paintBar" class="pill tiles-only" hidden>
   <b id="paintName">Brush</b>
@@ -313,6 +315,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <div id="densityRow" data-slider="density|Density|25|300|25|100"></div>
   <div id="steadyRow" data-slider="steady|Steadiness|0|100|5|0"></div>
   <div id="tolRow" data-slider="tol|Tolerance|0|100|5|25"></div>
+  <div id="selSeg" class="seg" role="group" aria-label="Pick strokes by"><button data-selby="tap">Tap</button><button data-selby="lasso">Lasso</button></div>
+  <button id="selDel">Delete</button>
   <p id="paintHint" hidden></p>
 </div>
 <div id="colourPop" class="pill" role="dialog" aria-label="Colour picker" hidden>
@@ -610,6 +614,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <dt><kbd>P</kbd></dt><dd>Paint</dd>
     <dt><kbd>B</kbd> <kbd>E</kbd> <kbd>I</kbd></dt><dd>Paint: brush, eraser, pick a colour</dd>
     <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Paint: smaller or bigger brush</dd>
+    <dt><kbd>M</kbd></dt><dd>Paint: select strokes, then drag to move, resize or turn them</dd>
+    <dt>Arrow keys</dt><dd>Select: nudge the picked strokes (with <kbd>Shift</kbd>: ten times as far); <kbd>Delete</kbd> removes them, <kbd>Esc</kbd> lets go</dd>
     <dt><kbd>X</kbd></dt><dd>Paint: swap to the colour you used before</dd>
     <dt>Hold <kbd>Alt</kbd></dt><dd>Paint: click to pick a colour without changing tool</dd>
     <dt><kbd>H</kbd></dt><dd>Pan tool</dd>

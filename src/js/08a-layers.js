@@ -39,6 +39,7 @@ function layerArt(art,id){
 // the Old painting of tile kind s, as shown (08 paintDeco with its opacity)
 function oldDeco(c,s){
   const o=oldOf(S);if(o.hide||!S.paint[s])return;
+  if(oldMove&&oldMove.s===s){const T=oldMove.T;c.save();c.transform(T[0],T[1],T[2],T[3],T[4],T[5]);oldMove=null;try{oldDeco(c,s);}finally{oldMove={s,T};c.restore();}return;}  // P7: being moved
   if(o.op===1){paintDeco(c,s);return;}
   const a=c.globalAlpha;c.globalAlpha=a*o.op;paintDeco(c,s);c.globalAlpha=a;
 }

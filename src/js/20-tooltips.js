@@ -44,7 +44,7 @@ for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the ti
     paint:'Paint on the tiles; every copy gets the same (P)',pan:'Pan: drag to move the pattern around (H, or hold Space)'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
 for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',erase:'Eraser: rub out paint (E)',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
-  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',pick:'Pick colour: click the pattern to take a colour (I, or hold Alt with any tool)'}))
+  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',pick:'Pick colour: click the pattern to take a colour (I, or hold Alt with any tool)',select:'Select: pick strokes to move, resize or turn them; every copy follows (M)'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
@@ -58,6 +58,8 @@ for(const [k,tip] of Object.entries({l:'Straight: the colours run along the line
   document.querySelector(`[data-gshape=${k}]`).title=tip;
 for(const [k,tip] of Object.entries({o:'Once: past the ends, the end colours carry on',r:'Repeat: the gradient starts again past its end, as stripes or rings',b:'Back and forth: the gradient runs back and forth, with no hard seams'}))
   document.querySelector(`[data-grep=${k}]`).title=tip;
+Object.assign($('selDel'),{title:'Delete the picked strokes, in every copy (Delete key)'});
+for(const [k,tip] of Object.entries({tap:'Click a stroke to pick it; Shift+click picks more, or takes one back',lasso:'Draw round strokes to pick every one mostly inside'}))document.querySelector(`[data-selby=${k}]`).title=tip;
 Object.assign($('gradDel'),{title:'Take the highlighted colour out of the gradient (or press Delete). A gradient keeps at least two colours'});
 Object.assign($('gradRev'),{title:'Turn the gradient round: the last colour comes first'});Object.assign($('gradPick'),{title:'Pick a colour for the highlighted stop from the pattern'});
 Object.assign($('gradAuto'),{title:'Go back to a gradient from the colour in use to the one used before'});Object.assign($('saveGrad'),{title:'Keep this gradient on this device, under My gradients'});

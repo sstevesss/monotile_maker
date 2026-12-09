@@ -12,14 +12,18 @@ function isBrush(t){return t==='pencil'||t==='spray';}
 // the bar shows only what the tool in hand uses
 var fillKind='plain';  // Fill: 'plain' or 'gradient' (P6)
 function syncPaintBar(){
-  const t=paintTool,names={pencil:'Brush',spray:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour'};
+  const t=paintTool,names={pencil:'Brush',spray:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select'};
   const hints={fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
-    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour'};
+    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',
+    select:paintLayer()===0?'Click a tile to pick its Old painting, then drag to move it, a corner to resize, the round handle to turn'
+      :selBy==='lasso'?'Draw round the strokes to pick them, then drag to move, a corner to resize, the round handle to turn'
+      :'Click a stroke to pick it (Shift adds more), then drag to move, a corner to resize, the round handle to turn'};
   if(isShape(t))lastShape=t;if(isBrush(t))lastBrush=t;
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse';
-  $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick';
-  $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick';
+  $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select';
+  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();
+  $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
   $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');
   $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
@@ -28,10 +32,10 @@ function syncPaintBar(){
   for(const b of document.querySelectorAll('[data-brush]'))pressed(b,t==='pencil'&&b.dataset.brush===brushStyle);
   pressed($('brushBtn'),isBrush(t));
   $('paintHint').hidden=!hints[t];$('paintHint').textContent=hints[t]||'';
-  $('inkBtn').hidden=t==='erase'||t==='pick';
+  $('inkBtn').hidden=t==='erase'||t==='pick'||t==='select';
   pressed($('shapesBtn'),isShape(t));
   for(const b of document.querySelectorAll('[data-stamp]'))pressed(b,b.dataset.stamp===$('stampKind').value);
-  if(t==='erase'||t==='pick')colourPop(false);
+  if(t==='erase'||t==='pick'||t==='select')colourPop(false);
 }
 // the column and the bar float beside the strip while painting (phones: they sit in the sheet instead)
 function syncPaintDock(){
@@ -153,3 +157,6 @@ $('savePal').onclick=()=>{
 showPals();
 matchMedia('(max-width:700px)').addEventListener('change',placePaintDock);
 placePaintDock();syncPaintBar();showInk();
+// Select (P7): Tap or Lasso, and Delete
+document.querySelectorAll('[data-selby]').forEach(b=>b.onclick=()=>{selBy=b.dataset.selby;syncPaintBar();});
+$('selDel').onclick=()=>selDelete();

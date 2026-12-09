@@ -276,7 +276,10 @@ function picTiles(e,r,B){
   t=Int16Array.from(out);memo.set(r,t);return t;
 }
 function patchUp(e,art,s,B){
-  for(const r of art)if(r.g.live)return false;
+  // strokes being moved by Select (P7) sit live at the end: the picture is patched up to them, and they go on the live layer
+  let n0=art.length;while(n0>0&&art[n0-1].g.live)n0--;
+  for(let j=0;j<n0;j++)if(art[j].g.live)return false;
+  const full=art;if(n0<art.length)art=art.slice(0,n0);
   const was=new Set(e.list),now=new Set(art),TN=PATCHES,W=e.canvas.width,H=e.canvas.height,tw=W/TN,th=H/TN,dirty=new Uint8Array(TN*TN);
   let marked=0;const most=0.6*TN*TN;
   const mark=r=>{for(const i of picTiles(e,r,B))if(!dirty[i]){dirty[i]=1;marked++;}return marked>most;};
@@ -291,7 +294,7 @@ function patchUp(e,art,s,B){
     for(let y=0;y<TN;y++)for(let x=0;x<TN;x++)if(dirty[y*TN+x])c.rect(Math.floor(x*tw),Math.floor(y*th),Math.ceil(tw)+1,Math.ceil(th)+1);
     c.clip();c.clearRect(0,0,W,H);c.setTransform(m);drawRun(c,redo,0,redo.length,s,B);c.restore();
   }
-  e.n=art.length;e.list=art;touch(e);return true;
+  e.n=art.length;e.list=full;touch(e);return true;
 }
 // Drawing a picture again in pieces. When a change means drawing many strokes again (letting go of a big push, a smoothing
 // step, Undo of those, zooming in on a busy painting), the screen keeps showing a stand-in (the bent picture from the push,
@@ -384,6 +387,16 @@ function liveUpdate(e,art,i,s,B,grew){
   if(!e.shown)e.shown=document.createElement('canvas');
   size(e.liveCv);size(e.shown);
   const lc=e.liveCv.getContext('2d'),g=art[i].g,whole=g.k!=='line'&&g.k!=='dots';
+  // several strokes at once (a selection being moved, P7): all drawn again each time, each with its own opacity; erasers
+  // and soft edges wait until the strokes are let go
+  for(let j=i+1;j<art.length;j++)if(art[j].g!==g){
+    lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);lc.setTransform(e.ctx.getTransform());e.liveG=null;
+    for(let m=i;m<art.length;m++){const r=art[m],q=r.g;if(r.s!==s||q.e)continue;lc.globalAlpha=opOf(q);
+      const qs=q.c&&q.c.length===9&&!q.gr?{...q,c:solidOf(q.c)}:q;for(const J of innerMaps())drawRec(lc,qs,comp(B,comp(J,r.T)),B);}
+    lc.globalAlpha=1;e.shownFor=e.n;
+    const sc=e.shown.getContext('2d');sc.setTransform(1,0,0,1,0,0);sc.globalAlpha=1;sc.globalCompositeOperation='source-over';
+    sc.clearRect(0,0,W,H);sc.drawImage(e.canvas,0,0);sc.drawImage(e.liveCv,0,0);return true;
+  }
   let changed=grew;
   if(e.liveG!==g||whole||e.liveW!==W||e.liveH!==H){
     lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();changed=true;
@@ -523,6 +536,7 @@ function screenFrame(M,ux,uy,vx,vy){
   const a=lin(ux,uy),b=lin(vx,vy);return [a[0],a[1],b[0],b[1]];
 }
 function paintDown(g){
+  if(paintTool==='select'){selDown(g);return;}  // P7 (08e)
   if(paintTool==='pick'){setInk(pickAt(g));setPaintTool(beforePick);if(pickFor==='stop'){pickFor=null;gradTakesInk(ink);}drag=null;return;}
   // the layer in use (P5): the Old painting only takes the eraser; a hidden layer takes nothing
   const ly=paintLayer();
@@ -545,6 +559,7 @@ function paintDown(g){
 // with one layer the eraser also rubs out the Old painting, as it always did; with more, only the layer in use (P5)
 const rubsOld=()=>paintTool==='erase'&&drag.start.paint.some(Boolean)&&layersOf(S).length===1;
 function paintMove(g){
+  if(drag.sel){selMove(g);return;}
   if(drag.oldOnly&&paintTool==='erase'){legacyErase(drag.last,g);drag.last=g;return;}
   if(drag.gh){gradHandleMove(g);return;}
   if(drag.grad){gradTo(g);return;}
@@ -584,6 +599,7 @@ function stampAt(g){
 }
 // The end of a stroke: the recipe is settled (rounded as saved, so a reopened design is exactly the same)
 function paintUp(d){
+  if(d.sel){selUp(d);return;}
   const a=d.art;if(!a)return;d.art=null;const g=a.g;delete g.live;
   for(const key of ['p','ws']){if(g[key])g[key]=g[key].map(r3);}
   if(g.ws){if(g.ws.every(v=>v===g.ws[0]))g.w=g.ws[0];else g.w=g.ws.reduce((a,v)=>v>a?v:a,0);if(g.ws.every(v=>v===g.ws[0]))delete g.ws;}
@@ -923,6 +939,8 @@ function boxesOf(g){
     }
     return out;
   }
+  // a fill: round its outlines (a moved fill reaches the copies it is moved into, P7)
+  if(g.k==='fill'){const b=boxOf(g);return [[b[0]-1,b[1]-1,b[2]+1,b[3]+1]];}
   // a shape or stamp: its frame's reach (stamps go a little past radius 1), plus the line width
   const m=gridReach(B,(g.k==='stamp'?1.3:1)*(Math.hypot(g.F[0],g.F[1])+Math.hypot(g.F[2],g.F[3]))+(g.w||0));
   return [[g.o[0]-m,g.o[1]-m,g.o[0]+m,g.o[1]+m]];

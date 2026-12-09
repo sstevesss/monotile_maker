@@ -247,6 +247,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/></symbol>
     <symbol id="i-fill" viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z"/><path d="M20 15c0 2-1 3-2 3s-2-1-2-3l2-3z"/></symbol>
     <symbol id="i-erase" viewBox="0 0 24 24"><path d="M8 20l-4-4L14 6l5 5-9 9zM9 9l6 6M8 20h12"/></symbol>
+    <symbol id="i-select" viewBox="0 0 24 24"><path d="M4 4h4M12 4h3M19 4v4M19 12v3M4 8v3M4 15v5h4M12 20h2"/><path d="M13 13l7 3-3 1-1 3z"/></symbol>
     <symbol id="i-pick" viewBox="0 0 24 24"><path d="M15 4l5 5-3 1-7 7H7v-3l7-7z"/><path d="M4 20l3-3"/></symbol>
     <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19L19 5"/></symbol>
     <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></symbol>
@@ -295,6 +296,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <button data-paint="fill" class="b" aria-label="Fill"><svg class="ic"><use href="#i-fill"/></svg></button>
   <button data-paint="erase" class="b" aria-label="Eraser"><svg class="ic"><use href="#i-erase"/></svg></button>
   <button data-paint="pick" class="b" aria-label="Pick colour"><svg class="ic"><use href="#i-pick"/></svg></button>
+  <button data-paint="select" class="b" aria-label="Select and move"><svg class="ic"><use href="#i-select"/></svg></button>
 </nav>
 <div id="paintBar" class="pill tiles-only" hidden>
   <b id="paintName">Brush</b>
@@ -313,6 +315,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <div id="densityRow" data-slider="density|Density|25|300|25|100"></div>
   <div id="steadyRow" data-slider="steady|Steadiness|0|100|5|0"></div>
   <div id="tolRow" data-slider="tol|Tolerance|0|100|5|25"></div>
+  <div id="selSeg" class="seg" role="group" aria-label="Pick strokes by"><button data-selby="tap">Tap</button><button data-selby="lasso">Lasso</button></div>
+  <button id="selDel">Delete</button>
   <p id="paintHint" hidden></p>
 </div>
 <div id="colourPop" class="pill" role="dialog" aria-label="Colour picker" hidden>
@@ -610,6 +614,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <dt><kbd>P</kbd></dt><dd>Paint</dd>
     <dt><kbd>B</kbd> <kbd>E</kbd> <kbd>I</kbd></dt><dd>Paint: brush, eraser, pick a colour</dd>
     <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Paint: smaller or bigger brush</dd>
+    <dt><kbd>M</kbd></dt><dd>Paint: select strokes, then drag to move, resize or turn them</dd>
+    <dt>Arrow keys</dt><dd>Select: nudge the picked strokes (with <kbd>Shift</kbd>: ten times as far); <kbd>Delete</kbd> removes them, <kbd>Esc</kbd> lets go</dd>
     <dt><kbd>X</kbd></dt><dd>Paint: swap to the colour you used before</dd>
     <dt>Hold <kbd>Alt</kbd></dt><dd>Paint: click to pick a colour without changing tool</dd>
     <dt><kbd>H</kbd></dt><dd>Pan tool</dd>
@@ -1325,7 +1331,8 @@ function draw(){
   // Curves: the points, handles and partner sides
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
   if(tool==='paint'&&!lassoOn&&!spaceHeld&&!$('morph').checked)gradHandles(ctx,M);  // P6.5: the last gradient fill's handles
-  if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld)paintCursor(ctx,M,W,H);
+  if(tool==='paint'&&paintTool==='select'&&!lassoOn&&!spaceHeld&&!$('morph').checked)selDraw(ctx,M);  // P7
+  if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld){if(paintTool!=='select')paintCursor(ctx,M,W,H);}
   else if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
     const r=tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
     ctx.beginPath();ctx.arc(hover[0],hover[1],r,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
@@ -1574,6 +1581,7 @@ function layerArt(art,id){
 // the Old painting of tile kind s, as shown (08 paintDeco with its opacity)
 function oldDeco(c,s){
   const o=oldOf(S);if(o.hide||!S.paint[s])return;
+  if(oldMove&&oldMove.s===s){const T=oldMove.T;c.save();c.transform(T[0],T[1],T[2],T[3],T[4],T[5]);oldMove=null;try{oldDeco(c,s);}finally{oldMove={s,T};c.restore();}return;}  // P7: being moved
   if(o.op===1){paintDeco(c,s);return;}
   const a=c.globalAlpha;c.globalAlpha=a*o.op;paintDeco(c,s);c.globalAlpha=a;
 }
@@ -1911,7 +1919,10 @@ function picTiles(e,r,B){
   t=Int16Array.from(out);memo.set(r,t);return t;
 }
 function patchUp(e,art,s,B){
-  for(const r of art)if(r.g.live)return false;
+  // strokes being moved by Select (P7) sit live at the end: the picture is patched up to them, and they go on the live layer
+  let n0=art.length;while(n0>0&&art[n0-1].g.live)n0--;
+  for(let j=0;j<n0;j++)if(art[j].g.live)return false;
+  const full=art;if(n0<art.length)art=art.slice(0,n0);
   const was=new Set(e.list),now=new Set(art),TN=PATCHES,W=e.canvas.width,H=e.canvas.height,tw=W/TN,th=H/TN,dirty=new Uint8Array(TN*TN);
   let marked=0;const most=0.6*TN*TN;
   const mark=r=>{for(const i of picTiles(e,r,B))if(!dirty[i]){dirty[i]=1;marked++;}return marked>most;};
@@ -1926,7 +1937,7 @@ function patchUp(e,art,s,B){
     for(let y=0;y<TN;y++)for(let x=0;x<TN;x++)if(dirty[y*TN+x])c.rect(Math.floor(x*tw),Math.floor(y*th),Math.ceil(tw)+1,Math.ceil(th)+1);
     c.clip();c.clearRect(0,0,W,H);c.setTransform(m);drawRun(c,redo,0,redo.length,s,B);c.restore();
   }
-  e.n=art.length;e.list=art;touch(e);return true;
+  e.n=art.length;e.list=full;touch(e);return true;
 }
 // Drawing a picture again in pieces. When a change means drawing many strokes again (letting go of a big push, a smoothing
 // step, Undo of those, zooming in on a busy painting), the screen keeps showing a stand-in (the bent picture from the push,
@@ -2019,6 +2030,16 @@ function liveUpdate(e,art,i,s,B,grew){
   if(!e.shown)e.shown=document.createElement('canvas');
   size(e.liveCv);size(e.shown);
   const lc=e.liveCv.getContext('2d'),g=art[i].g,whole=g.k!=='line'&&g.k!=='dots';
+  // several strokes at once (a selection being moved, P7): all drawn again each time, each with its own opacity; erasers
+  // and soft edges wait until the strokes are let go
+  for(let j=i+1;j<art.length;j++)if(art[j].g!==g){
+    lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);lc.setTransform(e.ctx.getTransform());e.liveG=null;
+    for(let m=i;m<art.length;m++){const r=art[m],q=r.g;if(r.s!==s||q.e)continue;lc.globalAlpha=opOf(q);
+      const qs=q.c&&q.c.length===9&&!q.gr?{...q,c:solidOf(q.c)}:q;for(const J of innerMaps())drawRec(lc,qs,comp(B,comp(J,r.T)),B);}
+    lc.globalAlpha=1;e.shownFor=e.n;
+    const sc=e.shown.getContext('2d');sc.setTransform(1,0,0,1,0,0);sc.globalAlpha=1;sc.globalCompositeOperation='source-over';
+    sc.clearRect(0,0,W,H);sc.drawImage(e.canvas,0,0);sc.drawImage(e.liveCv,0,0);return true;
+  }
   let changed=grew;
   if(e.liveG!==g||whole||e.liveW!==W||e.liveH!==H){
     lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();changed=true;
@@ -2158,6 +2179,7 @@ function screenFrame(M,ux,uy,vx,vy){
   const a=lin(ux,uy),b=lin(vx,vy);return [a[0],a[1],b[0],b[1]];
 }
 function paintDown(g){
+  if(paintTool==='select'){selDown(g);return;}  // P7 (08e)
   if(paintTool==='pick'){setInk(pickAt(g));setPaintTool(beforePick);if(pickFor==='stop'){pickFor=null;gradTakesInk(ink);}drag=null;return;}
   // the layer in use (P5): the Old painting only takes the eraser; a hidden layer takes nothing
   const ly=paintLayer();
@@ -2180,6 +2202,7 @@ function paintDown(g){
 // with one layer the eraser also rubs out the Old painting, as it always did; with more, only the layer in use (P5)
 const rubsOld=()=>paintTool==='erase'&&drag.start.paint.some(Boolean)&&layersOf(S).length===1;
 function paintMove(g){
+  if(drag.sel){selMove(g);return;}
   if(drag.oldOnly&&paintTool==='erase'){legacyErase(drag.last,g);drag.last=g;return;}
   if(drag.gh){gradHandleMove(g);return;}
   if(drag.grad){gradTo(g);return;}
@@ -2219,6 +2242,7 @@ function stampAt(g){
 }
 // The end of a stroke: the recipe is settled (rounded as saved, so a reopened design is exactly the same)
 function paintUp(d){
+  if(d.sel){selUp(d);return;}
   const a=d.art;if(!a)return;d.art=null;const g=a.g;delete g.live;
   for(const key of ['p','ws']){if(g[key])g[key]=g[key].map(r3);}
   if(g.ws){if(g.ws.every(v=>v===g.ws[0]))g.w=g.ws[0];else g.w=g.ws.reduce((a,v)=>v>a?v:a,0);if(g.ws.every(v=>v===g.ws[0]))delete g.ws;}
@@ -2558,6 +2582,8 @@ function boxesOf(g){
     }
     return out;
   }
+  // a fill: round its outlines (a moved fill reaches the copies it is moved into, P7)
+  if(g.k==='fill'){const b=boxOf(g);return [[b[0]-1,b[1]-1,b[2]+1,b[3]+1]];}
   // a shape or stamp: its frame's reach (stamps go a little past radius 1), plus the line width
   const m=gridReach(B,(g.k==='stamp'?1.3:1)*(Math.hypot(g.F[0],g.F[1])+Math.hypot(g.F[2],g.F[3]))+(g.w||0));
   return [[g.o[0]-m,g.o[1]-m,g.o[0]+m,g.o[1]+m]];
@@ -3085,6 +3111,263 @@ function gradSvg(g,X,B,d,id){
     w+=`<path d="${p}Z" fill="${solidOf(c)}"${op<1?` fill-opacity="${svN(op)}"`:''}/>`;i=j;
   }
   return `<clipPath id="${id}"><path d="${d}" clip-rule="evenodd"/></clipPath><g clip-path="url(#${id})"><g transform="${tf}">${w}</g></g>`;
+}
+// ---------- select, move, resize, turn (paint update P7) ----------
+// The Select tool picks whole strokes: a tap takes the top one under the pointer (Shift adds or takes away more), a lasso
+// takes every stroke mostly inside it. A stroke shows in every copy of the pattern; picking it in one copy remembers that
+// copy as the stroke's place on screen (its instance h: recipe grid -> plane grid, h = copy map * inner map * record T).
+// A drag inside the box moves the selection, a corner resizes it (keeping its shape, from the opposite corner), the round
+// handle turns it about its middle (Shift: in steps of 15 degrees). Each change is a movement A of the plane (grid units)
+// made on screen; a stroke takes inv(h)*A*h, so it moves the same way in every copy, and its records are made again for
+// the copies it now touches. A whole drag is one Undo step. Delete removes, arrows nudge, Esc lets go.
+// With the Old painting picked in Layers, a tap picks the Old painting of that tile kind, which moves as a whole: while
+// dragging it is drawn moved (oldMove, 08a oldDeco); on letting go its pixels are taken again from where they came from.
+var sel=null;           // {items:[{g,h}], c, u, v, art} or {old:{s,t}, c, u, v}: the box is c +- u +- v (grid units)
+var selBy='tap';        // 'tap' or 'lasso'
+var oldMove=null;       // while dragging the Old painting: {s, T} its tile-frame movement
+const SEL_LIVE=400,SEL_HIT=7,SEL_HANDLE=10,SEL_TURN=28;
+const mArr=M=>[M.a,M.b,M.c,M.d,M.e,M.f];
+const linOf=(A,v)=>[A[0]*v[0]+A[2]*v[1],A[1]*v[0]+A[3]*v[1]];
+// a recipe moved by the plane movement A (grid units): points move, widths and frames grow, shrink and turn with it
+function affineRecipe(g,A){
+  const B=Bm(),Lb=comp(B,comp([A[0],A[1],A[2],A[3],0,0],invA(B))),k=Math.sqrt(Math.abs(Lb[0]*Lb[3]-Lb[1]*Lb[2]));
+  const pts=p=>{const o=new Array(p.length);for(let i=0;i<p.length;i+=2){o[i]=r3(A[0]*p[i]+A[2]*p[i+1]+A[4]);o[i+1]=r3(A[1]*p[i]+A[3]*p[i+1]+A[5]);}return o;};
+  const o={...g};
+  if(g.p)o.p=pts(g.p);
+  if(g.loops)o.loops=g.loops.map(pts);
+  if(g.gr)o.gr=pts(g.gr);
+  if(g.o){o.o=pts(g.o);const F=g.F;o.F=[Lb[0]*F[0]+Lb[2]*F[1],Lb[1]*F[0]+Lb[3]*F[1],Lb[0]*F[2]+Lb[2]*F[3],Lb[1]*F[2]+Lb[3]*F[3]].map(r3);}
+  for(const key of ['w','r'])if(typeof g[key]==='number')o[key]=r3(g[key]*k);
+  if(g.ws)o.ws=g.ws.map(v=>r3(v*k));
+  return o;
+}
+// the records of a recipe: one per tile copy it touches (the rule used while drawing)
+function recordsFor(g){
+  const seen=new Map(),units=new Set();
+  for(const b of boxesOf(g))copiesIn(b[0],b[1],b[2],b[3],seen,units);
+  const out=[];for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});
+  return out;
+}
+// the art with some recipes changed (map: old recipe -> new one, or null to take it out)
+function artWith(art,map){
+  const out=[];
+  for(let i=0;i<art.length;){
+    const g0=art[i].g;let j=i;while(j<art.length&&art[j].g===g0)j++;
+    if(!map.has(g0))for(let k=i;k<j;k++)out.push(art[k]);
+    else{const g=map.get(g0);if(g)for(const r of recordsFor(g))out.push(r);}
+    i=j;
+  }
+  return out.length?out:NOART;
+}
+// points round a recipe (grid units), for its box and the lasso
+function selSamples(g){
+  const out=[],add=(x,y)=>out.push(x,y);
+  const run=p=>{const n=p.length>>1,st=Math.max(1,Math.floor(n/48));for(let i=0;i<n;i+=st)add(p[2*i],p[2*i+1]);if((n-1)%st)add(p[2*n-2],p[2*n-1]);};
+  if(g.p)run(g.p);
+  else if(g.loops)for(const l of g.loops)run(l);
+  else{
+    const Bi=invA(Bm()),a=linOf(Bi,[g.F[0],g.F[1]]),b=linOf(Bi,[g.F[2],g.F[3]]),r=g.k==='stamp'?1.1:1;
+    const at=(x,y)=>add(g.o[0]+r*(x*a[0]+y*b[0]),g.o[1]+r*(x*a[1]+y*b[1]));
+    if(g.k==='rect')for(const [x,y] of [[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]])at(x,y);
+    else for(let i=0;i<12;i++)at(Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6));
+  }
+  return out;
+}
+// the selection still there? (Undo, a file or another change may have taken its strokes away)
+function selNow(){
+  if(!sel)return null;
+  if(sel.old){if(paintLayer()!==0||!S.paint[sel.old.s])sel=null;return sel;}
+  if(sel.art!==S.art){const gs=new Set();for(const r of S.art)gs.add(r.g);if(sel.items.every(it=>gs.has(it.g)))sel.art=S.art;else sel=null;}
+  return sel;
+}
+function selClear(){if(sel){sel=null;oldMove=null;redraw();}syncSelBar();}
+// the box round the picked strokes as they show on screen (level with the screen), with room for their widths
+function selBox(items,M){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,pad=4;
+  for(const it of items){
+    const q=selSamples(it.g);
+    for(let i=0;i<q.length;i+=2){const p=P(M,...ap(it.h,q[i],q[i+1]));if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}
+    pad=Math.max(pad,((it.g.w||0)/2+(it.g.k==='dots'?it.g.r:0))*M.s+4);
+  }
+  return boxFrom(M,x0-pad,y0-pad,x1+pad,y1+pad);
+}
+function boxFrom(M,x0,y0,x1,y1){
+  const Mi=invA(mArr(M)),hw=Math.max(6,(x1-x0)/2),hh=Math.max(6,(y1-y0)/2);
+  return {c:ap(Mi,(x0+x1)/2,(y0+y1)/2),u:linOf(Mi,[hw,0]),v:linOf(Mi,[0,hh])};
+}
+// the box's corners (screen), top left first, clockwise; and the turning handle
+function selCorners(s,M){return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>P(M,s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]));}
+function selTurnAt(s,M){
+  const c=P(M,...s.c),t=P(M,s.c[0]-s.v[0],s.c[1]-s.v[1]),d=Math.hypot(t[0]-c[0],t[1]-c[1])||1;
+  return {top:t,at:[t[0]+(t[0]-c[0])/d*SEL_TURN,t[1]+(t[1]-c[1])/d*SEL_TURN]};
+}
+// inside the box (screen point)?
+function selInside(s,M,p){
+  const Mi=invA(mArr(M)),g=ap(Mi,...p),dx=g[0]-s.c[0],dy=g[1]-s.c[1],det=s.u[0]*s.v[1]-s.u[1]*s.v[0];
+  const a=(dx*s.v[1]-dy*s.v[0])/det,b=(s.u[0]*dy-s.u[1]*dx)/det;return Math.abs(a)<=1&&Math.abs(b)<=1;
+}
+// the top stroke under a screen point (a little slack round thin lines): {g,h}, or null
+function selHit(p,M){
+  const B=Bm(),Ls=shownLayers(),Js=innerMaps(),Mi=invA(mArr(M));
+  for(const off of [[0,0],[SEL_HIT,0],[-SEL_HIT,0],[0,SEL_HIT],[0,-SEL_HIT],[5,5],[-5,5],[5,-5],[-5,-5]]){
+    const g=ap(Mi,p[0]+off[0],p[1]+off[1]),o=ownerAt(g[0],g[1]),t=ap(inv(o.t),g[0],g[1]),q=[B[0]*t[0]+B[2]*t[1],B[1]*t[0]+B[3]*t[1]];
+    for(let li=Ls.length-1;li>=0;li--){
+      const la=layerArt(S.art,Ls[li].id);
+      for(let i=la.length-1;i>=0;i--){const r=la[i];if(r.s!==o.s||r.g.e)continue;
+        for(const J of Js){const hit=hitRec(r.g,comp(B,comp(J,r.T)),B,q);if(hit&&hit!=='erased')return {g:r.g,h:comp(o.t,comp(J,r.T))};}}
+    }
+  }
+  return null;
+}
+// every stroke mostly inside a lasso (screen points), each once (in the copy where most of it is inside)
+function selLasso(pts,M){
+  const Mi=invA(mArr(M)),poly=pts.map(p=>ap(Mi,...p));
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const [x,y] of poly){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  const inPoly=(x,y)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];
+    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;};
+  const seen=new Map(),units=new Set(),st=4*S.N;
+  for(let y=y0;y<=y1+st;y+=st)for(let x=x0;x<=x1+st;x+=st)copiesIn(x,y,Math.min(x+st,x1),Math.min(y+st,y1),seen,units);
+  const shown=new Set(shownLayers().map(L=>L.id)),Js=innerMaps(),best=new Map(),samples=new Map();
+  for(const o of seen.values())for(const r of S.art){
+    if(r.s!==o.s||!shown.has(lyOf(r.g)))continue;
+    let q=samples.get(r.g);if(!q)samples.set(r.g,q=selSamples(r.g));
+    for(const J of Js){
+      const h=comp(o.t,comp(J,r.T));let n=0;
+      for(let i=0;i<q.length;i+=2){const p=ap(h,q[i],q[i+1]);if(inPoly(p[0],p[1]))n++;}
+      const f=n/(q.length/2),b=best.get(r.g);
+      if(f>=0.6&&(!b||f>b.f))best.set(r.g,{g:r.g,h,f});
+    }
+  }
+  return [...best.values()].map(({g,h})=>({g,h}));
+}
+// pick the strokes (or the Old painting) a tap reaches; Shift adds to the selection or takes the stroke out of it
+function selTap(p,M,add){
+  if(paintLayer()===0){
+    const g=toGridM(M,...p),o=ownerAt(g[0],g[1]);
+    if(!S.paint[o.s]){sel=null;say('There is no Old painting on that tile.');return;}
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    for(const l of shapes()[o.s])for(const q of l.pts){const s=P(M,...ap(o.t,...q));if(s[0]<x0)x0=s[0];if(s[0]>x1)x1=s[0];if(s[1]<y0)y0=s[1];if(s[1]>y1)y1=s[1];}
+    sel={old:{s:o.s,t:o.t},...boxFrom(M,x0,y0,x1,y1)};return;
+  }
+  const hit=selHit(p,M);
+  if(!hit){if(!add)sel=null;return;}
+  let items=add&&selNow()&&!sel.old?sel.items.slice():[];
+  const i=items.findIndex(it=>it.g===hit.g);
+  if(i>=0&&add)items.splice(i,1);else if(i<0)items.push(hit);
+  sel=items.length?{items,...selBox(items,M),art:S.art}:null;
+}
+// ----- the drag (from paintDown, paintMove and paintUp in 08b)
+function selDown(g){
+  const M=drag.M,p=P(M,...g),s=selNow(),shift=!!drag.shift;
+  const start=s=>({items:s.items,old:s.old,c:s.c,u:s.u,v:s.v});
+  if(s&&!shift){
+    const tn=selTurnAt(s,M);
+    if(Math.hypot(p[0]-tn.at[0],p[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p,base:start(s),pc:P(M,...s.c)};return;}
+    const cs=selCorners(s,M);
+    for(let i=0;i<4;i++)if(Math.hypot(p[0]-cs[i][0],p[1]-cs[i][1])<=SEL_HANDLE){drag.sel={mode:'scale',p,base:start(s),corner:cs[i],pivot:cs[(i+2)%4]};return;}
+    if(selInside(s,M,p)){drag.sel={mode:'move',p,base:start(s)};return;}
+  }
+  if(selBy==='lasso'&&paintLayer()!==0&&!shift){sel=null;drag.sel={mode:'lasso',pts:[p]};return;}
+  selTap(p,M,shift);syncSelBar();
+  // a press on a stroke picks it and moves it straight away
+  if(sel&&!shift)drag.sel={mode:'move',p,base:start(sel)};else drag.sel={mode:'none'};
+}
+function selMove(g){
+  const d=drag.sel,M=drag.M,q=P(M,...g);if(!d||d.mode==='none')return;
+  if(d.mode==='lasso'){const l=d.pts[d.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=3)d.pts.push(q);return;}
+  let Sc;
+  if(d.mode==='move')Sc=[1,0,0,1,q[0]-d.p[0],q[1]-d.p[1]];
+  else if(d.mode==='scale'){
+    const P0=d.pivot,vx=d.corner[0]-P0[0],vy=d.corner[1]-P0[1],L2=vx*vx+vy*vy||1;
+    const k=Math.max(0.05,((q[0]-P0[0])*vx+(q[1]-P0[1])*vy)/L2);
+    Sc=[k,0,0,k,P0[0]*(1-k),P0[1]*(1-k)];
+  }else{
+    let a=Math.atan2(q[1]-d.pc[1],q[0]-d.pc[0])-Math.atan2(d.p[1]-d.pc[1],d.p[0]-d.pc[0]);
+    if(drag.shift)a=Math.round(a/(Math.PI/12))*(Math.PI/12);
+    const c=Math.cos(a),s=Math.sin(a),[x,y]=d.pc;Sc=[c,s,-s,c,x-c*x+s*y,y-s*x-c*y];
+  }
+  const Ma=mArr(M);selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,drag.start,d);
+}
+// the selection moved by A (grid units, from where the drag started)
+// d (a drag): the moved strokes are kept live at the end of the list while dragging (drawn on their own over the ready
+// pictures, which then need no redrawing per frame) and put back in their places on letting go (selUp)
+function selApply(A,b,start,d){
+  const box={c:ap(A,...b.c),u:linOf(A,b.u),v:linOf(A,b.v)};
+  if(b.old){
+    const T=comp(invA(b.old.t),comp(A,b.old.t));oldMove={s:b.old.s,T};sel={old:b.old,...box};
+    if(drag)drag.oldT=T;return;
+  }
+  const map=new Map();for(const it of b.items)map.set(it.g,affineRecipe(it.g,comp(invA(it.h),comp(A,it.h))));
+  if(d&&d.live===undefined){let w=0;for(const it of b.items){let n=0;for(const r of start.art)if(r.g===it.g)n++;w+=n*pointsOf(it.g);}d.live=w<=SEL_LIVE;}
+  // a small selection is drawn afresh on its own layer each frame; a big one goes back into the list (patchUp redraws its patches)
+  if(d&&d.live){
+    if(!d.rest){const gone=new Map();for(const it of b.items)gone.set(it.g,null);d.rest=artWith(start.art,gone);}
+    const live=[];for(const g of map.values()){g.live=true;for(const r of recordsFor(g))live.push(r);}
+    S.art=d.rest.concat(live);d.map=map;
+  }else S.art=artWith(start.art,map);
+  sel={items:b.items.map(it=>({g:map.get(it.g),h:it.h})),...box,art:S.art};
+}
+function selUp(d){
+  const ds=d.sel;
+  // the moved strokes go back into their places in the list, settled
+  if(ds.map){const fin=new Map();for(const [g0,g] of ds.map){const o={...g};delete o.live;fin.set(g0,o);}
+    S.art=artWith(d.start.art,fin);sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};}
+  if(ds.mode==='lasso'){if(ds.pts.length>2){const items=selLasso(ds.pts,d.M);sel=items.length?{items,...selBox(items,d.M),art:S.art}:null;
+    if(!items.length)say('Nothing was inside the lasso. Draw round whole strokes.');}}
+  if(oldMove&&d.oldT){oldResample(d.start,oldMove.s,sel.old.t,d.oldT);oldMove=null;}
+  syncSelBar();
+}
+// The Old painting of tile kind s after moving it by T (its own tile frame): each pixel inside the tile takes the colour
+// from where it came from, in whichever copy that lies (so paint from the neighbours comes in at the edges)
+function oldResample(start,s,t,T){
+  const k=layerScale(),off=1.5*S.N,m=maskOf(s),src=start.paint,out=(src[s]||new Uint8Array(L*L)).slice(),back=comp(t,invA(T));
+  for(let Y=0;Y<L;Y++)for(let X=0;X<L;X++){const i=Y*L+X;if(!m[i])continue;
+    const g=ap(back,(X+0.5)/k-off,(Y+0.5)/k-off),pr=probe(g);out[i]=pr.i>=0&&src[pr.s]?src[pr.s][pr.i]:0;}
+  out.stamp=++stampCount;S.paint=S.paint.slice();S.paint[s]=out;
+}
+// Delete, the arrow keys and Esc while the Select tool is in hand (returns true when the key was used)
+function selKey(e){
+  if(tool!=='paint'||paintTool!=='select'||drag)return false;
+  const s=selNow();
+  if(e.key==='Escape'&&s){selClear();return true;}
+  if(!s)return false;
+  if(e.key==='Delete'||e.key==='Backspace'){selDelete();return true;}
+  const step=e.shiftKey?10:1,dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(!dir)return false;
+  const M=screen(),Ma=mArr(M),before=copy(S),A=comp(invA(Ma),comp([1,0,0,1,dir[0]*step,dir[1]*step],Ma));
+  selApply(A,{items:s.items,old:s.old,c:s.c,u:s.u,v:s.v},before);
+  if(s.old){oldResample(before,s.old.s,s.old.t,oldMove.T);oldMove=null;}
+  if(changed(before))remember(before);refresh();return true;
+}
+function selDelete(){
+  const s=selNow();if(!s)return;const before=copy(S);
+  if(s.old){S.paint=S.paint.slice();S.paint[s.old.s]=null;}
+  else{const map=new Map();for(const it of s.items)map.set(it.g,null);S.art=artWith(S.art,map);}
+  sel=null;if(changed(before))remember(before);refresh();syncSelBar();
+}
+// the box, its handles and the lasso, drawn over the pattern
+function selDraw(c,M){
+  const look=(p,dash)=>{c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=3;c.stroke(p);c.setLineDash(dash);c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
+  if(drag&&drag.sel&&drag.sel.mode==='lasso'){const p=new Path2D(),q=drag.sel.pts;p.moveTo(...q[0]);for(const x of q)p.lineTo(...x);look(p,[5,4]);return;}
+  const s=selNow();if(!s)return;
+  const cs=selCorners(s,M),tn=selTurnAt(s,M),box=new Path2D();box.moveTo(...cs[0]);for(const x of cs.slice(1))box.lineTo(...x);box.closePath();
+  box.moveTo(...tn.top);box.lineTo(...tn.at);look(box,[6,4]);
+  const h=new Path2D();for(const [x,y] of cs){h.rect(x-4.5,y-4.5,9,9);}
+  h.moveTo(tn.at[0]+6,tn.at[1]);h.arc(tn.at[0],tn.at[1],6,0,2*Math.PI);
+  c.fillStyle='#fff';c.fill(h);c.lineWidth=1.5;c.strokeStyle='rgba(0,0,0,.6)';c.stroke(h);
+}
+// the pointer's look over the box: move, resize or turn
+function selCursor(at){
+  const s=selNow();if(!s||!at)return 'crosshair';const M=screen(),tn=selTurnAt(s,M);
+  if(Math.hypot(at[0]-tn.at[0],at[1]-tn.at[1])<=SEL_HANDLE+2)return 'grab';
+  const cs=selCorners(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-cs[i][0],at[1]-cs[i][1])<=SEL_HANDLE)return i%2?'nesw-resize':'nwse-resize';
+  return selInside(s,M,at)?'move':'crosshair';
+}
+// the bar: Delete only with something picked; the Tap / Lasso switch
+function syncSelBar(){
+  const b=document.getElementById('selDel');if(!b)return;
+  b.disabled=!selNow();
+  for(const x of document.querySelectorAll('[data-selby]'))pressed(x,x.dataset.selby===selBy);
 }
 // ---------- art follows the tile ----------
 // spread painted values a little way outwards from the pixels already set
@@ -4627,6 +4910,7 @@ function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);$('recent').r
   const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
 function setPaintTool(t){
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
+  if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
   paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();
 }
 document.querySelectorAll('[data-paint]').forEach(b=>b.onclick=()=>setPaintTool(b.dataset.paint));
@@ -4701,8 +4985,8 @@ cv.onpointerdown=e=>{
     brush=near;
   }
   if(kind==='draw'&&e.altKey){chooseInk(pickAt(g));return;}
-  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null};minHit=false;
-  if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
+  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey};minHit=false;
+  if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
 };
@@ -4716,6 +5000,8 @@ cv.onpointermove=e=>{
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
   if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
   if(!drag&&tool==='curve')curveHover(hover);
+  if(drag)drag.shift=e.shiftKey;
+  if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld)cv.style.cursor=selCursor(hover);
   if(drag){
     const g=toGrid(...hover);
     if(drag.kind==='push'){
@@ -4806,11 +5092,13 @@ addEventListener('keydown',e=>{
   else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();}
   else if(e.ctrlKey||e.metaKey||e.altKey)return;
   else if(tool==='curve'&&curveKey(e))return;
+  else if(selKey(e)){e.preventDefault();return;}  // P7: Delete, arrows and Esc move or drop the selection
   else if(k==='1')setTool('push');else if(k==='2')setTool('add');else if(k==='3')setTool('remove');
   else if(k==='4')setTool('curve');else if(k==='p')setTool('paint');else if(k==='h')setTool('pan');
   else if(k==='s')$('soften').click();else if(k==='v')setView(!single);
   // paint: B brush, E eraser, I pick a colour, [ ] brush size, Shift+[ ] opacity, X the colour used before
   else if(k==='b'||k==='e'||k==='i'){setTool('paint');setPaintTool(k==='b'?lastBrush:k==='e'?'erase':'pick');}
+  else if(k==='m'){setTool('paint');setPaintTool('select');}
   else if((e.code==='BracketLeft'||e.code==='BracketRight'||k==='{'||k==='}')&&e.shiftKey&&tool==='paint')
     setSlider('op',Math.min(100,Math.max(5,val('op')+(e.code==='BracketRight'||k==='}'?10:-10))));
   else if((k==='['||k===']')&&tool==='paint')setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(k===']'?1.25:0.8)*10)/10)));
@@ -4843,14 +5131,18 @@ function isBrush(t){return t==='pencil'||t==='spray';}
 // the bar shows only what the tool in hand uses
 var fillKind='plain';  // Fill: 'plain' or 'gradient' (P6)
 function syncPaintBar(){
-  const t=paintTool,names={pencil:'Brush',spray:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour'};
+  const t=paintTool,names={pencil:'Brush',spray:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select'};
   const hints={fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
-    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour'};
+    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',
+    select:paintLayer()===0?'Click a tile to pick its Old painting, then drag to move it, a corner to resize, the round handle to turn'
+      :selBy==='lasso'?'Draw round the strokes to pick them, then drag to move, a corner to resize, the round handle to turn'
+      :'Click a stroke to pick it (Shift adds more), then drag to move, a corner to resize, the round handle to turn'};
   if(isShape(t))lastShape=t;if(isBrush(t))lastBrush=t;
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse';
-  $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick';
-  $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick';
+  $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select';
+  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();
+  $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
   $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');
   $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
@@ -4859,10 +5151,10 @@ function syncPaintBar(){
   for(const b of document.querySelectorAll('[data-brush]'))pressed(b,t==='pencil'&&b.dataset.brush===brushStyle);
   pressed($('brushBtn'),isBrush(t));
   $('paintHint').hidden=!hints[t];$('paintHint').textContent=hints[t]||'';
-  $('inkBtn').hidden=t==='erase'||t==='pick';
+  $('inkBtn').hidden=t==='erase'||t==='pick'||t==='select';
   pressed($('shapesBtn'),isShape(t));
   for(const b of document.querySelectorAll('[data-stamp]'))pressed(b,b.dataset.stamp===$('stampKind').value);
-  if(t==='erase'||t==='pick')colourPop(false);
+  if(t==='erase'||t==='pick'||t==='select')colourPop(false);
 }
 // the column and the bar float beside the strip while painting (phones: they sit in the sheet instead)
 function syncPaintDock(){
@@ -4984,6 +5276,9 @@ $('savePal').onclick=()=>{
 showPals();
 matchMedia('(max-width:700px)').addEventListener('change',placePaintDock);
 placePaintDock();syncPaintBar();showInk();
+// Select (P7): Tap or Lasso, and Delete
+document.querySelectorAll('[data-selby]').forEach(b=>b.onclick=()=>{selBy=b.dataset.selby;syncPaintBar();});
+$('selDel').onclick=()=>selDelete();
 // ---------- layers panel (paint update P5) ----------
 // In the Colours panel, folded to one line ("Layers: Layer 2") until opened. The list shows the top layer first, each with
 // an eye, its name and its opacity and blend mode; the Old painting (pixels from before strokes) sits at the bottom when
@@ -5491,7 +5786,7 @@ for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the ti
     paint:'Paint on the tiles; every copy gets the same (P)',pan:'Pan: drag to move the pattern around (H, or hold Space)'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
 for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',erase:'Eraser: rub out paint (E)',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
-  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',pick:'Pick colour: click the pattern to take a colour (I, or hold Alt with any tool)'}))
+  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',pick:'Pick colour: click the pattern to take a colour (I, or hold Alt with any tool)',select:'Select: pick strokes to move, resize or turn them; every copy follows (M)'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
@@ -5505,6 +5800,8 @@ for(const [k,tip] of Object.entries({l:'Straight: the colours run along the line
   document.querySelector(`[data-gshape=${k}]`).title=tip;
 for(const [k,tip] of Object.entries({o:'Once: past the ends, the end colours carry on',r:'Repeat: the gradient starts again past its end, as stripes or rings',b:'Back and forth: the gradient runs back and forth, with no hard seams'}))
   document.querySelector(`[data-grep=${k}]`).title=tip;
+Object.assign($('selDel'),{title:'Delete the picked strokes, in every copy (Delete key)'});
+for(const [k,tip] of Object.entries({tap:'Click a stroke to pick it; Shift+click picks more, or takes one back',lasso:'Draw round strokes to pick every one mostly inside'}))document.querySelector(`[data-selby=${k}]`).title=tip;
 Object.assign($('gradDel'),{title:'Take the highlighted colour out of the gradient (or press Delete). A gradient keeps at least two colours'});
 Object.assign($('gradRev'),{title:'Turn the gradient round: the last colour comes first'});Object.assign($('gradPick'),{title:'Pick a colour for the highlighted stop from the pattern'});
 Object.assign($('gradAuto'),{title:'Go back to a gradient from the colour in use to the one used before'});Object.assign($('saveGrad'),{title:'Keep this gradient on this device, under My gradients'});

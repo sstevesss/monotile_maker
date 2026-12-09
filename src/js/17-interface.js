@@ -138,6 +138,7 @@ function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);$('recent').r
   const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
 function setPaintTool(t){
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
+  if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
   paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();
 }
 document.querySelectorAll('[data-paint]').forEach(b=>b.onclick=()=>setPaintTool(b.dataset.paint));
@@ -212,8 +213,8 @@ cv.onpointerdown=e=>{
     brush=near;
   }
   if(kind==='draw'&&e.altKey){chooseInk(pickAt(g));return;}
-  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null};minHit=false;
-  if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
+  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey};minHit=false;
+  if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
 };
@@ -227,6 +228,8 @@ cv.onpointermove=e=>{
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
   if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
   if(!drag&&tool==='curve')curveHover(hover);
+  if(drag)drag.shift=e.shiftKey;
+  if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld)cv.style.cursor=selCursor(hover);
   if(drag){
     const g=toGrid(...hover);
     if(drag.kind==='push'){
@@ -317,11 +320,13 @@ addEventListener('keydown',e=>{
   else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();}
   else if(e.ctrlKey||e.metaKey||e.altKey)return;
   else if(tool==='curve'&&curveKey(e))return;
+  else if(selKey(e)){e.preventDefault();return;}  // P7: Delete, arrows and Esc move or drop the selection
   else if(k==='1')setTool('push');else if(k==='2')setTool('add');else if(k==='3')setTool('remove');
   else if(k==='4')setTool('curve');else if(k==='p')setTool('paint');else if(k==='h')setTool('pan');
   else if(k==='s')$('soften').click();else if(k==='v')setView(!single);
   // paint: B brush, E eraser, I pick a colour, [ ] brush size, Shift+[ ] opacity, X the colour used before
   else if(k==='b'||k==='e'||k==='i'){setTool('paint');setPaintTool(k==='b'?lastBrush:k==='e'?'erase':'pick');}
+  else if(k==='m'){setTool('paint');setPaintTool('select');}
   else if((e.code==='BracketLeft'||e.code==='BracketRight'||k==='{'||k==='}')&&e.shiftKey&&tool==='paint')
     setSlider('op',Math.min(100,Math.max(5,val('op')+(e.code==='BracketRight'||k==='}'?10:-10))));
   else if((k==='['||k===']')&&tool==='paint')setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(k===']'?1.25:0.8)*10)/10)));

@@ -1002,7 +1002,7 @@ with page_with_hooks(HOOK) as (page, errors):
     peek = box_of("#tileInks")
     page.click('[data-tool="paint"]')
     check("phone: the paint sheet opens low with the paint tools (44 pixels), the size and the tile palette in view",
-          len(tools_in) == 6 and min(tools_in) >= 44 and page.evaluate("$('paintTools').closest('#side')!==null")
+          len(tools_in) == 7 and min(tools_in) >= 44 and page.evaluate("$('paintTools').closest('#side')!==null")
           and peek["y"] + peek["height"] <= sheet["y"] + sheet["height"] and sheet["height"] < 844 * 0.6, [tools_in, sheet, peek])
     page.click("#patternBtn")
     side, det = box_of("#side"), box_of('[data-detail="2"]')
@@ -3100,6 +3100,207 @@ with page_with_hooks(HOOK) as (page, errors):
           "it survives a reload and its colours paint; Delete asks first",
           kept == ["#ffd60a,#2a9d8f,#e63946", 3] and "already" in twin and pals == [[{"name": "Sunset", "cs": ["#ffd60a", "#2a9d8f", "#e63946"]}], ["Sunset"]]
           and chosen == "#2a9d8f" and asked and gone == [0, 0], [kept, twin, pals, chosen, asked, gone])
+    page.evaluate("localStorage.clear()")
+
+    # ----- paint update P7: select, move, resize, turn
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    ARTS = "JSON.stringify(artSave(S.art))"
+    # every copy on screen shows the recipe's point i in red: (copies whose tile holds that point; at most 12 looked at)
+    SHOWN = """([i,col])=>{guides=false;hover=null;draw();const M=screen(),W=cv.clientWidth,H=cv.clientHeight,k=devicePixelRatio||1;
+      const g=sel.items[0].g,out=[],done=new Set();
+      for(const r of S.art){if(r.g!==g)continue;
+        for(const it of instances(M,W,H)){if(it.s!==r.s)continue;const h=comp(it.g,r.T),q=ap(h,g.p[2*i],g.p[2*i+1]),o=ownerAt(...q);
+          if(o.s!==r.s||!same(o.t,it.g))continue;const p=P(M,...q),key=Math.round(p[0])+','+Math.round(p[1]);
+          if(done.has(key)||p[0]<140||p[1]<60||p[0]>W-300||p[1]>H-60)continue;done.add(key);
+          const d=ctx.getImageData(Math.round(p[0]*k),Math.round(p[1]*k),1,1).data;out.push(Math.abs(d[0]-col[0])+Math.abs(d[1]-col[1])+Math.abs(d[2]-col[2])<40);
+          if(out.length>=12)break;}}
+      guides=true;draw();return out;}"""
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946')")
+    paint_tool(page, "pencil")
+    pmoves([(420, 300), (260, 300)])
+    paint_tool(page, "stamp")
+    page.click('[data-stamp="heart"]')
+    page.evaluate("setInk('#2e86de');setSlider('pen',1)")
+    page.mouse.click(X + 330, Y + 380)
+    page.keyboard.press("m")
+    bar = page.evaluate("[paintTool,$('selSeg').hidden,$('selDel').hidden,$('penRow').hidden,$('inkBtn').hidden,$('selDel').disabled]")
+    page.mouse.click(X + 330, Y + 300)
+    one = page.evaluate("sel?sel.items.map(i=>i.g.k):null")
+    page.keyboard.down("Shift")
+    page.mouse.click(X + 330, Y + 380)
+    two = page.evaluate("sel?sel.items.map(i=>i.g.k).sort():null")
+    page.mouse.click(X + 330, Y + 380)
+    page.keyboard.up("Shift")
+    back1 = page.evaluate("sel?sel.items.map(i=>i.g.k):null")
+    check("select: M picks the Select tool (its bar: Tap, Lasso, Delete, off with nothing picked); a click picks the stroke under it, Shift+click adds "
+          "another or takes it back",
+          bar == ["select", False, False, True, True, True] and one == ["line"] and two == ["line", "stamp"] and back1 == ["line"],
+          [bar, one, two, back1])
+
+    # move (the real mouse): the recipe moves by the drag in its own copy, every copy shows it, one Undo puts it back
+    before = page.evaluate(ARTS)
+    g0 = page.evaluate("sel.items[0].g.p.slice()")
+    n0 = page.evaluate("past.length")
+    page.mouse.move(X + 330, Y + 300)
+    page.mouse.down()
+    page.mouse.move(X + 350, Y + 260, steps=10)
+    page.mouse.up()
+    moved = page.evaluate("""(p0)=>{const it=sel.items[0],M=screen(),a=P(M,...ap(it.h,p0[0],p0[1])),b=P(M,...ap(it.h,it.g.p[0],it.g.p[1]));return [b[0]-a[0],b[1]-a[1]];}""", g0)
+    shown = page.evaluate(SHOWN, [3, [0xe6, 0x39, 0x46]])
+    steps = page.evaluate("past.length") - n0
+    page.keyboard.press("Control+z")
+    undone = json.loads(page.evaluate(ARTS)) == json.loads(before)
+    page.keyboard.press("Control+y")
+    check("select: dragging moves the stroke by the drag (read on screen) in every copy at once (pixels), one Undo step",
+          abs(moved[0] - 20) < 1.5 and abs(moved[1] + 40) < 1.5 and len(shown) >= 3 and all(shown) and steps == 1 and undone,
+          [moved, shown, steps, undone])
+
+    # turn with the round handle (a quarter turn) and resize from a corner (twice the size): lengths, widths and directions
+    page.mouse.click(X + 340, Y + 260)
+    geo = """()=>{const g=sel.items[0].g,h=sel.items[0].h,M=screen(),n=g.p.length,a=P(M,...ap(h,g.p[0],g.p[1])),b=P(M,...ap(h,g.p[n-2],g.p[n-1]));
+      return {ang:Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI,len:Math.hypot(b[0]-a[0],b[1]-a[1]),w:g.w*M.s,turn:selTurnAt(sel,M).at,c:P(M,...sel.c),corners:selCorners(sel,M)};}"""
+    s0 = page.evaluate(geo)
+    tx, ty = s0["turn"]
+    cx, cy = s0["c"]
+    r = math.hypot(tx - cx, ty - cy)
+    page.mouse.move(X + tx, Y + ty)
+    page.mouse.down()
+    for j in range(1, 13):  # round the middle, a quarter turn clockwise
+        a = -math.pi / 2 + j * (math.pi / 2) / 12
+        page.mouse.move(X + cx + r * math.cos(a), Y + cy + r * math.sin(a))
+    page.mouse.up()
+    s1 = page.evaluate(geo)
+    turn = (s1["ang"] - s0["ang"] + 540) % 360 - 180
+    c0, c2 = s1["corners"][0], s1["corners"][2]
+    page.mouse.move(X + c2[0], Y + c2[1])
+    page.mouse.down()
+    page.mouse.move(X + c2[0] + (c2[0] - c0[0]) * 0.5, Y + c2[1] + (c2[1] - c0[1]) * 0.5, steps=10)
+    page.mouse.up()
+    s2 = page.evaluate(geo)
+    check("select: the round handle turns the stroke (a quarter turn, same length and width); a corner resizes it from the "
+          "opposite corner (1.5 times: length and width)",
+          abs(turn - 90) < 3 and abs(s1["len"] - s0["len"]) < 1 and abs(s1["w"] - s0["w"]) < 0.05
+          and abs(s2["len"] / s1["len"] - 1.5) < 0.03 and abs(s2["w"] / s1["w"] - 1.5) < 0.03,
+          [round(turn, 2), s0["len"], s1["len"], s2["len"], s0["w"], s1["w"], s2["w"]])
+
+    # arrows nudge (Shift: ten times as far), one Undo each; Esc lets go; Delete removes it everywhere (one Undo)
+    pa = page.evaluate("(()=>{const it=sel.items[0];return P(screen(),...ap(it.h,it.g.p[0],it.g.p[1]));})()")
+    n0 = page.evaluate("past.length")
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Shift+ArrowDown")
+    pb = page.evaluate("(()=>{const it=sel.items[0];return P(screen(),...ap(it.h,it.g.p[0],it.g.p[1]));})()")
+    nudges = page.evaluate("past.length") - n0
+    page.keyboard.press("Escape")
+    let_go = page.evaluate("sel===null")
+    page.mouse.click(X + pb[0] + 2, Y + pb[1])
+    picked = page.evaluate("sel?sel.items.length:0")
+    page.keyboard.press("Delete")
+    gone = page.evaluate("[S.art.filter(r=>r.g.k==='line').length,S.art.filter(r=>r.g.k==='stamp').length,sel===null]")
+    page.keyboard.press("Control+z")
+    back = page.evaluate("S.art.filter(r=>r.g.k==='line').length")
+    check("select: arrows nudge a pixel (Shift: ten), one Undo each; Esc lets go; Delete removes the stroke in every copy, Undo brings it back",
+          abs(pb[0] - pa[0] - 1) < 0.3 and abs(pb[1] - pa[1] - 10) < 0.3 and nudges == 2 and let_go and picked == 1
+          and gone[0] == 0 and gone[1] > 0 and gone[2] and back > 0, [pa, pb, nudges, let_go, picked, gone, back])
+
+    # the lasso (real mouse): strokes mostly inside are picked, others not
+    p4_setup("p1", 32)
+    page.evaluate("setSlider('pen',2);setInk('#e63946')")
+    paint_tool(page, "pencil")
+    pmoves([(250, 280), (300, 280)])
+    pmoves([(250, 330), (330, 330)])
+    pmoves([(250, 420), (300, 420)])  # outside the lasso
+    paint_tool(page, "select")
+    page.click('[data-selby="lasso"]')
+    loop = [(230, 260), (350, 255), (355, 350), (228, 352), (230, 262)]
+    pmoves(loop, steps=8)
+    lassoed = page.evaluate("sel?sel.items.map(i=>{const p=P(screen(),...ap(i.h,i.g.p[0],i.g.p[1]));return Math.round(p[1]);}).sort((a,b)=>a-b):null")
+    page.click('[data-selby="tap"]')
+    check("select: a lasso picks the strokes mostly inside it (the real mouse), not others",
+          lassoed is not None and len(lassoed) == 2 and abs(lassoed[0] - 280) < 3 and abs(lassoed[1] - 330) < 3, lassoed)
+
+    # every kind of stroke turns and grows; SVG tile and saved pictures match; a file keeps it; kaleidoscope mirror images
+    # stay true; triangles and two tiles
+    kinds_ok = {}
+    for sym, n, count in [("p1", 32, 1), ("p6", 36, 1), ("p4m", 32, 1), ("p1", 32, 2)]:
+        p4_setup(sym, n, count)
+        page.evaluate("setSlider('pen',2);setInk('#e63946')")
+        paint_tool(page, "pencil")
+        pmoves([(250, 260), (330, 280)])
+        paint_tool(page, "rect")
+        pmoves([(260, 320), (320, 360)])
+        paint_tool(page, "stamp")
+        page.click('[data-stamp="star"]')
+        page.mouse.click(X + 380, Y + 300)
+        paint_tool(page, "fill")
+        page.click('[data-fill="gradient"]')
+        pmoves([(300, 420), (340, 430)])
+        page.click('[data-fill="plain"]')
+        paint_tool(page, "select")
+        page.evaluate("""()=>{const M=screen(),W=cv.clientWidth,H=cv.clientHeight;
+          // every stroke, picked in the copy nearest the middle of the view
+          const items=[],gs=new Set();for(const r of S.art){if(gs.has(r.g))continue;gs.add(r.g);
+            const o=ownerAt(...toGrid(W*0.4,H*0.45));items.push({g:r.g,h:comp(o.t,r.T)});}
+          sel={items,...selBox(items,M),art:S.art};
+          const before=copy(S),Ma=[M.a,M.b,M.c,M.d,M.e,M.f],c=P(M,...sel.c),a=0.6,k=1.3,cs=Math.cos(a)*k,sn=Math.sin(a)*k;
+          selApply(comp(invA(Ma),comp([cs,sn,-sn,cs,c[0]-cs*c[0]+sn*c[1],c[1]-sn*c[0]-cs*c[1]],Ma)),{items:sel.items,c:sel.c,u:sel.u,v:sel.v},before);
+          remember(before);refresh();}""")
+        svg = page.evaluate(SVG_VS_PNG)
+        text = page.evaluate("JSON.stringify(project())")
+        was = page.evaluate(ARTS)
+        page.evaluate("()=>{S.art=NOART;refresh();}")
+        page.evaluate("t=>openFile(t)", text)
+        kept = json.loads(page.evaluate(ARTS)) == json.loads(was)  # parsed: key order may differ
+        kal = page.evaluate("""()=>{const Js=innerMaps();if(Js.length<2)return true;const out=[];
+          for(const p of [[0.3,0.2],[0.45,0.1],[0.2,0.35],[0.4,0.3]].map(([u,v])=>[innerC[0]+u*S.N,innerC[1]+v*S.N]))out.push(Js.map(J=>pickAt(ap(J,...p))));
+          return out.every(c=>c.every(x=>x===c[0]));}""")
+        kinds_ok[f"{sym} {count}"] = [svg["svg"], svg["fresh"], kept, kal]
+    check("select: lines, rectangles, stamps and gradient fills turned and grown together: the SVG tile and saved pictures "
+          "match the screen, a file keeps them, kaleidoscope mirror images stay alike (square, triangle, mirrors, two tiles)",
+          all(v[0] < 0.03 and v[1] < 0.001 and v[2] and v[3] for v in kinds_ok.values()), kinds_ok)
+
+    # a hidden layer's strokes are not picked
+    p4_setup("p1", 32)
+    paint_tool(page, "pencil")
+    page.evaluate("setSlider('pen',3)")
+    pmoves([(250, 300), (380, 300)])
+    page.evaluate("()=>{layerChange(1,{hide:true});refresh();}")
+    paint_tool(page, "select")
+    page.mouse.click(X + 320, Y + 300)
+    hidden_pick = page.evaluate("sel===null")
+    page.evaluate("()=>{layerChange(1,{hide:false});refresh();}")
+    check("select: strokes on a hidden layer are not picked", hidden_pick)
+
+    # the Old painting moves as a whole: each pixel comes from where the movement says (also from the neighbouring copies);
+    # one Undo puts every pixel back
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    page.set_input_files("#file", str(TESTS / "saves" / "v3-square-p4-painted.json"))
+    page.wait_for_timeout(400)
+    page.evaluate("()=>{setSlider('zoom',32);setSlider('rot',0);panX=panY=0;$('fadeUi').checked=false;refresh();}")
+    page.click('[data-tool="paint"]')
+    page.evaluate("curLayer=0")
+    paint_tool(page, "select")
+    page.mouse.click(X + 300, Y + 300)
+    picked_old = page.evaluate("sel&&sel.old?[sel.old.s,!!S.paint[sel.old.s]]:null")
+    page.evaluate("window.__old=S.paint.map(a=>a&&a.slice())")
+    page.mouse.move(X + 300, Y + 300)
+    page.mouse.down()
+    page.mouse.move(X + 330, Y + 320, steps=10)
+    page.mouse.up()
+    old_ok = page.evaluate("""()=>{const s=sel.old.s,t=sel.old.t,M=screen(),Ma=[M.a,M.b,M.c,M.d,M.e,M.f],A=comp(invA(Ma),comp([1,0,0,1,30,20],Ma)),
+        Ai=invA(A),k=layerScale(),off=1.5*S.N,m=maskOf(s),now=S.paint[s],old=window.__old;let n=0,bad=0,fromNb=0;
+      for(let i=0;i<L*L;i+=97){if(!m[i])continue;const X=i%L,Y=(i-X)/L,g=ap(Ai,...ap(t,(X+0.5)/k-off,(Y+0.5)/k-off)),pr=probe(g);
+        const want=pr.i>=0&&old[pr.s]?old[pr.s][pr.i]:0;n++;if(now[i]!==want)bad++;if(!same(pr.t,t))fromNb++;}
+      return [n,bad,fromNb];}""")
+    page.keyboard.press("Control+z")
+    old_back = page.evaluate("S.paint.every((a,s)=>(!a&&!__old[s])||(a&&__old[s]&&a.every((v,i)=>v===__old[s][i])))")
+    check("select: the Old painting (picked in Layers) moves as a whole, each pixel taken from where it came from (also from "
+          "neighbouring copies); Undo puts every pixel back",
+          picked_old == [0, True] and old_ok[0] > 100 and old_ok[1] <= old_ok[0] // 100 and old_ok[2] > 0 and old_back, [picked_old, old_ok, old_back])
     page.evaluate("localStorage.clear()")
 
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel

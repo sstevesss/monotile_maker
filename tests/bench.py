@@ -108,6 +108,23 @@ GRADS = """([N,sym])=>{
  ts.sort((a,b)=>a-b);R[tag+'reshape frame p50']=+ts[20].toFixed(1);R[tag+'reshape frame p95']=+ts[37].toFixed(1);
  return R;}"""
 
+# P7: on the busy painting (200 strokes), dragging a selection of 1 and of 50 strokes (40 frames each, script and the
+# browser's drawing: a one-pixel read), and a lasso round the middle of the view.
+SELECTB = """([N,sym])=>{
+ const T=__t,$=id=>document.getElementById(id);
+ $('sym').value=sym;$('detail').value=N;T.fresh(N,sym,1);T.setSlider('zoom',32);T.setSlider('rot',0);T.refresh();T.draw();window.__busy(N);
+ T.cache=null;draw();
+ const R={},tag='select '+N+' '+sym+' ',M=screen(),Ma=[M.a,M.b,M.c,M.d,M.e,M.f],o=ownerAt(...toGrid(cv.clientWidth*0.4,cv.clientHeight*0.45));
+ const gs=[];for(const r of S.art)if(!gs.includes(r.g))gs.push(r.g);
+ for(const n of [1,50]){
+  const items=gs.slice(0,n).map(g=>({g,h:comp(o.t,S.art.find(r=>r.g===g).T)})),start=copy(S),b={items,...selBox(items,M)},ts=[],d={};
+  for(let k=1;k<=40;k++){const t=performance.now();selApply(comp(invA(Ma),comp([1,0,0,1,k,k*0.5],Ma)),b,start,d);draw();ctx.getImageData(0,0,1,1);ts.push(performance.now()-t);}
+  {const t=performance.now();drag={start,sel:d,M};selUp(drag);drag=null;draw();ctx.getImageData(0,0,1,1);R[tag+'drag '+n+' release']=+(performance.now()-t).toFixed(1);}
+  ts.sort((a,b)=>a-b);R[tag+'drag '+n+' p50']=+ts[20].toFixed(1);R[tag+'drag '+n+' p95']=+ts[37].toFixed(1);load(start);T.cache=null;draw();}
+ const W=cv.clientWidth,H=cv.clientHeight,pts=[[W*0.25,H*0.25],[W*0.6,H*0.25],[W*0.6,H*0.7],[W*0.25,H*0.7]];
+ let t=performance.now();const got=selLasso(pts,M);R[tag+'lasso']=+(performance.now()-t).toFixed(1);R[tag+'lasso picks']=got.length;
+ return R;}"""
+
 APERIODIC = """async()=>{
 const R={},$=id=>document.getElementById(id),wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 $('amode').click();await wait();
@@ -178,6 +195,9 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
             print(f"{name:36}{ms:>9}")
     for n, sym in [(64, "p1"), (72, "p6")]:
         for name, ms in page.evaluate(GRADS, [n, sym]).items():
+            print(f"{name:36}{ms:>9}")
+    for n, sym in [(64, "p1"), (72, "p6")]:
+        for name, ms in page.evaluate(SELECTB, [n, sym]).items():
             print(f"{name:36}{ms:>9}")
     page.click('[data-mode="1"]')
     page.wait_for_timeout(200)

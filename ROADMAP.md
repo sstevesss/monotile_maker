@@ -679,7 +679,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P5 | Layers: add, show/hide, reorder, opacity, blend modes | M | Done and pushed 2026-12-07 (see "Phase P5") |
 | P6 | Fill with tolerance, gradient fill, eyedropper, recent colours, saved palettes | S-M | Done and pushed 2026-12-07 (see "Phase P6") |
 | P6.5 | Gradients, fuller: many colours, movable stops and midpoints, sharpness, linear / round / sweep / mirrored, repeat, smooth colour mixing, editing the last gradient on the pattern, presets and My gradients (owner, 2026-12-07) | M | Done and pushed 2026-12-07 (see "Phase P6.5") |
-| P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | |
+| P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | Done 2026-12-09, not pushed: awaiting the owner's try (see "Phase P7") |
 | P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M | |
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export | L | |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
@@ -1132,4 +1132,35 @@ gradients, so it was likely a busier computer; not compared side by side.
 
 **Not tested**: real phones and pens on the bar's small stops; very long gradients for visible banding; how the sweep wedges
 look in other SVG programs (checked only in the browser).
+
+### Phase P7 (2026-12-09)
+Select, move, resize and turn painted strokes (`src/js/08e-select.js`).
+- A Select tool in the paint column (key M; V was taken by One tile view). Its bar: Tap / Lasso, Delete, and a hint.
+- Tap picks the top stroke under the pointer on any shown layer (a little slack round thin lines; eraser strokes are not
+  picked); Shift+click adds another or takes it back. Pressing on a stroke picks it and moves it at once. Lasso picks every
+  stroke with at least 60% of its points inside, each once (in the copy where most of it is inside).
+- A dashed box round the picked strokes, level with the screen: drag inside to move, a corner to resize (keeping the shape,
+  from the opposite corner), the round handle to turn about the middle (Shift: steps of 15 degrees). Arrows nudge a pixel
+  (Shift: ten), Delete removes, Esc lets go. A whole drag, each nudge and each delete is one Undo step.
+- Every copy follows, because a stroke is one recipe shared by all copies: picking it in one copy remembers that copy's
+  map h, and a movement A on screen becomes inv(h)*A*h on the recipe. Widths, shapes, stamps and gradient fills grow, shrink
+  and turn with it; the records are made again for the copies it now touches (a moved fill can now reach into the
+  neighbouring copies too, cut at the tile edges like any stroke). Kaleidoscope mirror images stay true.
+- Old painting: with the Old painting picked in Layers, a click picks the Old painting of that tile kind as a whole. While
+  dragging it is drawn moved; on letting go each pixel inside the tile takes its colour from where it came from, in
+  whichever copy that lies (so paint from the neighbours comes in at the edges).
+- Checks: the bar and key; tap, Shift+click; move with the real mouse (exact distance, red pixels in every copy on screen,
+  one Undo); a quarter turn and a 1.5x resize with the real mouse (direction, length, width); arrows, Esc, Delete + Undo;
+  a real-mouse lasso; lines, rectangles, stamps and gradient fills turned and grown together on p1, p6, p4m and two tiles
+  (SVG tile and saved pictures match, a file keeps them, kaleidoscope mirror images alike); hidden layers not picked; the Old
+  painting moved pixel for pixel, Undo exact.
+- Speed (`bench.py` `select ...` rows, one run each, script time per frame including a one-pixel read; that read alone
+  costs about 7-9 ms on p1 64 and 13-17 on p6 72 on a still frame): dragging one stroke p50/p95 8.3/9.1 ms on p1 64 and
+  19.7/21.8 on p6 72, about the same as a still frame. The picked strokes are drawn on their own layer each frame while
+  dragging, when they are small (`SEL_LIVE`, 400 points times copies); a bigger selection goes back into the list and only
+  the patches it touches are redrawn: 50 strokes 24/27 ms on p1 and 53/62 on p6 (over the 16 ms target). Letting go 7-41 ms,
+  a lasso round all 200 strokes 6-36 ms.
+- Not tested: real phones and pens (a finger works like the mouse, but the corner handles are small for fingers); the Old
+  painting moved in a kaleidoscope (its inner mirror images are separate pixels and do not stay mirrored); the lasso on a
+  phone.
 
