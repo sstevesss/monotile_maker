@@ -396,7 +396,7 @@ rn?}` (P6's `c`/`c2` read as two stops by `stopsOf`); `cycleStops` turns midpoin
 marks gradients made here, `curGrad()` (also called by undo/redo) re-links after Undo and `gradLoad` puts its look in the box;
 handles `gradHandles`/`gradHandleAt`/`gradHandleMove` (08b `paintDown`/`paintMove` with `drag.gh`). Kaleidoscope sweep:
 `sweepSnap`, `rn` = `innerMaps().length`, back and forth. `monotile-gradients` keeps My gradients. bench.py `grad ...` rows.
-P7 (not pushed): select. `08e-select.js`: `sel` = `{items:[{g,h}],c,u,v,art}` (h: recipe grid -> plane, = copy map*J*T; box
+P7 done and pushed: select. `08e-select.js`: `sel` = `{items:[{g,h}],c,u,v,art}` (h: recipe grid -> plane, = copy map*J*T; box
 c +- u +- v in grid units) or `{old:{s,t},...}` for the Old painting (curLayer 0). `selDown`/`selMove`/`selUp` from 08b's
 paintDown/paintMove/paintUp via `drag.sel`; a screen similarity becomes A in grid units, `selApply(A,base,start)` maps each
 recipe by inv(h)*A*h (`affineRecipe`) and remakes its records (`recordsFor`, `artWith`; boxesOf now has a fill branch).
@@ -405,6 +405,10 @@ recipe by inv(h)*A*h (`affineRecipe`) and remakes its records (`recordsFor`, `ar
 While dragging, a selection under `SEL_LIVE` (points x records) is drawn on the live layer (`g.live` records at the end of
 S.art: `patchUp` skips the live tail, `liveUpdate` draws several live recipes each frame); a bigger one is put back into the
 list each frame (patchUp). `selUp` settles live recipes into their old places (`artWith(start.art, ...)`).
+
+## Next after the paint update: two reviews
+R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
+phases 10-12. Each starts with a review and a list for the owner, with no change to the app.
 
 ## Current work: the artist-friendly update (see ROADMAP.md)
 `ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.
