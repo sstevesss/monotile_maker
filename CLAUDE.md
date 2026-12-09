@@ -405,7 +405,7 @@ recipe by inv(h)*A*h (`affineRecipe`) and remakes its records (`recordsFor`, `ar
 While dragging, a selection under `SEL_LIVE` (points x records) is drawn on the live layer (`g.live` records at the end of
 S.art: `patchUp` skips the live tail, `liveUpdate` draws several live recipes each frame); a bigger one is put back into the
 list each frame (patchUp). `selUp` settles live recipes into their old places (`artWith(start.art, ...)`).
-P8 (not pushed): `holdWatch` (from paintDown/paintMove for pencil and eraser) sets `drag.holdT`; after `HOLD_MS` still, `straighten()`
+P8 done and pushed: `holdWatch` (from paintDown/paintMove for pencil and eraser) sets `drag.holdT`; after `HOLD_MS` still, `straighten()`
 fits a line (`drag.straight='line'`, later moves call `straightTo`) or an ellipse (closed strokes, not the eraser) and replaces the
 stroke through `strokeOnce` (marked live). Switch `#straighten` (`monotile-straighten`). Freehand shape: paintTool 'free' (in
 `isShape`, not `SHAPE_TOOLS`) draws as a line; `freeClose` in paintUp turns it into `fill{loops:[p]}` (Filled) or a closed line,
