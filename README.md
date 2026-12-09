@@ -6,6 +6,23 @@ Monotile Sculptor is a toy for making tiles that fit together with no gaps and n
 drawings of M. C. Escher. You push, grow and carve a shape, and every copy of it across the pattern changes at
 the same time, so the pattern always fits. Then you paint on it, and the painting repeats too.
 
+## Progress
+
+```
+Overall      ███████████████░░░░░  29 of 39 phases (74%)
+
+✅ Foundations: save format, tests, new layout, phones and pens    done
+✅ Palettes, matching edges, My designs, share links, export       done
+✅ Curve editing                                                   done
+✅ All 17 kinds of repeating pattern                               done
+🎨 The big paint update       ██████████████░░░░░░  12 of 17       in progress
+⬜ UI review and redesign (including hotkeys)                      planned
+⬜ Whole-app speed review                                          planned
+⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
+```
+
+Updated 2026-12-09. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+
 ## What you can do
 
 **Sculpt a tile**
