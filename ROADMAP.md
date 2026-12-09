@@ -132,7 +132,33 @@ Work like the earlier layout phases: review first, then a mockup for the owner t
 3. Build in batches, one commit each. The frame checks (phase 3, 4 and 4b checks, tooltips on every control) are kept
    or updated in the same commit. Fingerprints must not change: this is a layout change, not a drawing change.
 
-Open for the owner at review time: how far to go (tidy up, or a bigger rethink); whether the side panel stays.
+Hotkeys are part of R1 (owner, 2026-12-09). People who know other art tools should be able to use the keys their
+hands already know.
+- Review: list every key in both editors (tool keys, `[` `]`, X, M, Alt to pick, Space to pan, the number keys, undo
+  and redo, the arrows and Delete with Select).
+  - Compare them with the common ones in well-known painting and drawing apps. For example, B for brush, E for eraser,
+    `[` `]` for brush size, X to swap colours, I or Alt to pick a colour, V to move or select, Space to pan,
+    Ctrl+Z / Ctrl+Shift+Z, and R or Shift+drag to turn the canvas.
+  - Note the clashes with keys this app uses for its own things. For example, V is One tile view, and 1-4 are the
+    Sculpt tools.
+  - Bring the owner a table: our key, the usual key, and a suggestion.
+- Idea, key sets: a choice in the shortcut window ("?"), "Use the keys from...". It offers our own keys, plus one set
+  for each of a few widely used kinds of art app. Choosing a set swaps the tool keys in one go.
+  - Only the keys and the behaviour are copied. No other app's names, icons or look.
+  - Keys that only this app has, like sculpting, the repeat kinds and One tile view, keep their own keys, or move to
+    free ones where a set takes theirs.
+- Idea, own keys: click a key in the shortcut window and press a new one. Clashes are shown, with "Swap" or "Cancel".
+  Reset goes back to the chosen set.
+  - Kept in `localStorage` (not in designs), so the same keys stay across designs.
+  - The shortcut list, the tooltips that show keys, and the phone layout (no keys) all follow the choice.
+- Checks: every set has no clashes; every action still has a key or a button; a changed key works after a reload; the
+  tooltips show the chosen keys.
+- Effort: the review fits in R1's review step. The key sets and own keys add about S-M to R1's build.
+
+Open for the owner at review time:
+- How far to go: a tidy-up, or a bigger rethink.
+- Whether the side panel stays.
+- Which art apps' key sets to offer.
 
 ### R2: Whole-app speed review and improvements (M-L)
 1. Measure (no change to the app):
