@@ -1,19 +1,78 @@
-# Monotile Maker
+# Monotile Sculptor
 
-A browser tool for sculpting tiles that cover the plane with no gaps or overlaps.
+**Try it: <https://sstevesss.github.io/monotile_maker/>** (runs in your browser, nothing to install)
 
-It is a single file, `index.html`, with no dependencies. Open it in a browser to use it.
+Monotile Sculptor is a toy for making tiles that fit together with no gaps and no overlaps, like the
+drawings of M. C. Escher. You push, grow and carve a shape, and every copy of it across the pattern changes at
+the same time, so the pattern always fits. Then you paint on it, and the painting repeats too.
 
-The code is kept in small pieces under `src/`; `python build.py` glues them back into `index.html`.
-Edit `src/`, then rebuild.
+## What you can do
 
-## Features
+**Sculpt a tile**
+- Push the edge of a tile with the mouse, a finger or a pen. Grow and Carve work like a brush, adding and removing bits.
+- Smooth the shape step by step, or reset it to the roundest tile that still fits.
+- Edit the outline as smooth curves with handles.
+- Fit the tile to a shape you draw.
+- Work with one tile, or with two different tiles that fit together.
+- When you point at an edge, the matching edge on the neighbouring tile lights up, and so do turning points and
+  mirror lines.
 
-- Push, grow and carve a pixel tile, then smooth it step by step
-- Slide, half-turn, quarter-turn and mirrored (glide) repeats, in one-tile or two-tile mode
-- Two-tile starting pairs: checkerboard, big and small squares, octagon and square, circles and stars, wavy strips
-- Aperiodic mode: the spectre with a draggable edge, the hat-to-turtle family (both from Smith, Myers, Kaplan and Goodman-Strauss, 2023), both Penrose two-tile sets (rhombs, and kite and dart) with two shapeable sides, Ammann-Beenker with one shapeable edge, and Ammann A2 (straight sides), with doodles and SVG, PNG and STL export
-- Smooth edges, paint tools (fill, shapes, spray, stamps, rainbow ink, colour picker) and a Metamorphosis view
-- Fit a silhouette, breed mutations, replay your edits and solve puzzles
-- Colour themes, Surprise me, jelly wobble, wallpapers and colouring pages
-- Export SVG, PNG and STL (zipped), and save or reopen projects
+**Choose how it repeats**
+- All 17 kinds of repeating pattern a flat surface can have (the "wallpaper groups"): slides, half turns,
+  quarter turns, third and sixth turns, mirrors, and flips that also slide.
+- These come on a square grid or a triangle grid. Kaleidoscope kinds mirror your painting inside the tile.
+- A Stretch slider makes rectangles and rhombuses.
+
+**Paint**
+- Brushes (smooth, soft, speckle), lines, rectangles, ellipses, stamps, rainbow ink and an eraser.
+- Fill with a tolerance, or fill with a gradient: many colours, round or sweep shapes, repeats.
+- Layers with opacity and blend modes. Select, move, resize and turn strokes you have already painted.
+- Palettes, including inks that follow each tile's own colour.
+- Painting is stored as strokes, not pixels, so it stays sharp at any size and bends with the tile when you
+  reshape it.
+
+**Aperiodic tilings** (patterns that never repeat)
+- The "hat" and "spectre" monotiles (single shapes that tile the plane but never repeat, found by Smith, Myers,
+  Kaplan and Goodman-Strauss in 2023).
+- Penrose rhombs, kite and dart, Ammann-Beenker and Ammann A2.
+- Reshape their edges and doodle on them.
+
+**Keep and share**
+- My designs: a gallery saved in your browser.
+- Share by link: the whole design is packed into the web address.
+- Export pictures (up to print size), colouring pages, SVG, 3D-printable STL files and project files.
+- Works on phones and tablets too: two fingers zoom, a two-finger tap undoes and a three-finger tap redoes.
+
+Press `?` in the app for the keyboard shortcuts.
+
+## How it works (for the curious)
+
+- **Everything is one HTML file**, `index.html`, with no libraries and no server. It draws on an HTML canvas.
+- **Why there are never gaps:** a tile is made of small grid cells (squares or triangles). Each cell stores which tile
+  it belongs to and which copy of that tile. Copies are placed by the symmetry rules of the chosen repeat. Every
+  cell always belongs to exactly one tile, so gaps and overlaps cannot happen.
+- **Paint:** each stroke is kept as a small recipe (points, width, colour) and is shared by every copy it touches.
+  When the tile is pushed or smoothed, the points of the recipe move with it.
+- **Saving:** designs are saved in the browser (local storage and IndexedDB) and as small JSON files. Older
+  saved files still open.
+
+## For developers
+
+- The code lives in small pieces: `src/page.html` (markup and styles) and `src/js/NN-name.js` (the script, in
+  order).
+- `python build.py` joins them into `index.html`. Edit `src/`, never `index.html` directly.
+- Checks need Python with Playwright and its Chromium (`pip install playwright`, then `playwright install chromium`).
+  Then run:
+  - `python tests/check.py`: the pass/fail checks, including fingerprints of shapes and paintings.
+  - `python tests/bench.py`: the timings.
+- `ROADMAP.md` lists what has been done and what is planned. `CLAUDE.md` has detailed notes on how the code is
+  laid out.
+
+## Why this exists
+
+This project is a mix of two curiosities. One is about tilings: how far you can bend a shape and still have it cover
+the plane. The other is about building software with an AI coding assistant. Almost all of the code was written
+with Claude Code (Anthropic's AI coding tool), working from plain-language requests. The project is partly an
+experiment in how far that way of working can go on something bigger than a toy. The test suite, the
+roadmap and the `CLAUDE.md` notes are part of that experiment: they are how the work stays on track from one
+session to the next.
