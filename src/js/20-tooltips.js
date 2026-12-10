@@ -43,7 +43,7 @@ for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.s
 for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the tile; the art moves with it (1)',add:'Grow: drag outwards from a tile to spread it; the art stays put (2)',remove:'Carve: drag over a tile to give some to its neighbour; the art stays put (3)',curve:'Curves: drag points and handles; the matching edges follow (4)',
     paint:'Paint on the tiles; every copy gets the same (P)',pan:'Pan: drag to move the pattern around (H, or hold Space)'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
-for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',vine:'Vine: a magic brush. Draw a line and a stem with leaves grows along it',erase:'Eraser: rub out paint (E)',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
+for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',vine:'Vine: a magic brush. Draw a line and a stem with leaves grows along it',rope:'Rope: a magic brush. Draw a line and it becomes a twisted rope',erase:'Eraser: rub out paint (E)',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
   line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',pick:'Pick colour: click the pattern to take a colour (I, or hold Alt with any tool)',select:'Select: pick strokes to move, resize or turn them; every copy follows (M)'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
@@ -65,7 +65,7 @@ Object.assign($('gradRev'),{title:'Turn the gradient round: the last colour come
 Object.assign($('gradAuto'),{title:'Go back to a gradient from the colour in use to the one used before'});Object.assign($('saveGrad'),{title:'Keep this gradient on this device, under My gradients'});
 Object.assign($('gradView'),{title:'Click to add a colour here (the colour in use)'});
 Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your own, on this device'});
-Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles, ellipses and freehand shapes'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
+Object.assign($('magicBtn'),{title:'Magic brushes: vine and rope'});Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles, ellipses and freehand shapes'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of rectangles, ellipses and freehand shapes'});
 document.querySelector('[data-view=one]').title='Show only the tile itself (V)';document.querySelector('[data-view=all]').title='Show the whole repeating pattern (V)';

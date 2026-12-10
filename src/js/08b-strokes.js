@@ -27,7 +27,7 @@ const opOf=g=>(g.gr?1:alphaOf(g.c))*(g.op||1);  // a gradient carries each colou
 // standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
 const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
 const softCore=g=>g.sf?1-SOFT_CORE*g.sf:1;
-const reachW=(g,w)=>g.mg?w*3.6:g.sf?w*(1+g.sf):w;
+const reachW=(g,w)=>g.mg?(g.mg==='rope'?w*1.2:w*3.6):g.sf?w*(1+g.sf):w;
 const STAMPS=['eye','smile','heart','star'];
 // the unit shapes (rectangles and ellipses fill -1..1; stamps have radius 1)
 const UNIT=(()=>{
@@ -56,45 +56,71 @@ function fillPath(g,X){
 // path, and its details are built from the path and the seed each time it is drawn, so it looks the same when drawn again,
 // saved, reopened or exported, and its details follow the line when the tile is pushed or smoothed.
 function rand32(a){return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
-// A vine: a thin stem along the path and leaves at about even steps along it, on alternate sides, each leaf's size, angle
-// and spacing from the seed. Built in the space it is drawn in (X), with the sides flipped in mirror images.
-function vineParts(g,X){
+// points of the path in the space being drawn into, and whether that space is a mirror image
+function magicPts(g,X){
   const p=g.p,n=p.length>>1,pts=new Array(n);
   for(let i=0;i<n;i++)pts[i]=[X[0]*p[2*i]+X[2]*p[2*i+1]+X[4],X[1]*p[2*i]+X[3]*p[2*i+1]+X[5]];
-  const w=g.w,R=rand32(g.sd|0),flip=X[0]*X[3]-X[1]*X[2]<0?-1:1,leaves=[];
-  let acc=0,next=0.7*w,k=0;
-  for(let i=1;i<n;i++){
+  return {pts,flip:X[0]*X[3]-X[1]*X[2]<0?-1:1};
+}
+// walk along the path: at = where the first spot lies, step(k) = the gap after spot k; visit(x,y,dir,i) with i the piece's end
+function along(pts,at,step,visit){
+  let acc=0,next=at,k=0;
+  for(let i=1;i<pts.length;i++){
     const a=pts[i-1],b=pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!L)continue;
-    const wi=g.ws?g.ws[i]:w,dir=Math.atan2(b[1]-a[1],b[0]-a[0]);
-    while(acc+L>=next){
-      const t=(next-acc)/L,side=(k&1?1:-1)*flip,r1=R(),r2=R(),r3=R();
-      leaves.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]),dir+side*(0.8+0.5*(r1-0.5)),wi*(1.1+0.55*r2)]);
-      k++;next+=w*(1.2+0.5*r3);
-    }
+    const dir=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    while(acc+L>=next){const t=(next-acc)/L;visit(a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]),dir,i,k);next+=step(k);k++;}
     acc+=L;
   }
+}
+// A magic stroke is drawn as a short list of steps, the same on screen and in SVG:
+// ['L', width, shade, points] a line along points; ['S', width, shade, [x1,y1,x2,y2,...]] short strokes; ['F', shade, leaves]
+// filled leaves (leafPts). shade 0 = the ink, 1 = a darker shade of it.
+// A vine: a thin stem along the path and leaves at about even steps along it, on alternate sides, each leaf's size, angle
+// and spacing from the seed (sides flipped in mirror images).
+function vineParts(g,X){
+  const {pts,flip}=magicPts(g,X),w=g.w,R=rand32(g.sd|0),leaves=[];
+  along(pts,0.7*w,()=>w*(1.2+0.5*R()),(x,y,dir,i,k)=>{
+    const wi=g.ws?g.ws[i]:w,side=(k&1?1:-1)*flip,r1=R(),r2=R();
+    leaves.push([x,y,dir+side*(0.8+0.5*(r1-0.5)),wi*(1.1+0.55*r2)]);
+  });
   return {pts,leaves,stem:0.3*w};
+}
+// A rope: a dark edge, the cord, and slanted dark twists across it at about even steps (slant flipped in mirror images)
+function ropeParts(g,X){
+  const {pts,flip}=magicPts(g,X),w=g.w,R=rand32(g.sd|0),tw=[];
+  along(pts,0.3*w,()=>w*0.55*(0.94+0.12*R()),(x,y,dir,i)=>{
+    const wi=g.ws?g.ws[i]:w,h=0.36*wi,k=0.42*wi*flip,cx=Math.cos(dir),cy=Math.sin(dir);
+    tw.push(x+h*cy-k*cx,y-h*cx-k*cy,x-h*cy+k*cx,y+h*cx+k*cy);
+  });
+  return [['L',w,1,pts],['L',0.72*w,0,pts],['S',0.12*w,1,tw]];
+}
+function magicOps(g,X){
+  if(g.mg==='rope')return ropeParts(g,X);
+  const v=vineParts(g,X);return [['L',v.stem,0,v.pts],['F',0,v.leaves.map(l=>leafPts(...l))]];
 }
 // a leaf from its base (x,y) pointing at angle a, length l, as a path of two curves: [base, control 1, tip, control 2]
 function leafPts(x,y,a,l){
   const ca=Math.cos(a),sa=Math.sin(a),tx=x+l*ca,ty=y+l*sa,mx=x+0.5*l*ca,my=y+0.5*l*sa,h=0.42*l;
   return [x,y,mx-h*sa,my+h*ca,tx,ty,mx+h*sa,my-h*ca];
 }
-function vineDraw(c,g,X){
-  const v=vineParts(g,X),q=v.pts;
-  c.lineWidth=v.stem;c.beginPath();c.moveTo(q[0][0],q[0][1]);
-  if(q.length===1)c.lineTo(q[0][0]+1e-3,q[0][1]);else for(let i=1;i<q.length;i++)c.lineTo(q[i][0],q[i][1]);
-  c.stroke();
-  if(!v.leaves.length)return;
-  c.beginPath();
-  for(const [x,y,a,l] of v.leaves){const f=leafPts(x,y,a,l);c.moveTo(f[0],f[1]);c.quadraticCurveTo(f[2],f[3],f[4],f[5]);c.quadraticCurveTo(f[6],f[7],f[0],f[1]);}
-  c.fill();
+const darkOf=c=>shadeOf(c,'#00000073');
+function magicDraw(c,g,X){
+  const ink=c.strokeStyle,dark=darkOf(solidOf(g.c));
+  for(const op of magicOps(g,X)){
+    if(op[0]==='F'){const leaves=op[2];if(!leaves.length)continue;c.fillStyle=op[1]?dark:ink;c.beginPath();
+      for(const f of leaves){c.moveTo(f[0],f[1]);c.quadraticCurveTo(f[2],f[3],f[4],f[5]);c.quadraticCurveTo(f[6],f[7],f[0],f[1]);}c.fill();continue;}
+    c.strokeStyle=op[2]?dark:ink;c.lineWidth=op[1];c.beginPath();const q=op[3];
+    if(op[0]==='L'){c.moveTo(q[0][0],q[0][1]);if(q.length===1)c.lineTo(q[0][0]+1e-3,q[0][1]);else for(let i=1;i<q.length;i++)c.lineTo(q[i][0],q[i][1]);}
+    else{if(!q.length)continue;for(let i=0;i<q.length;i+=4){c.moveTo(q[i],q[i+1]);c.lineTo(q[i+2],q[i+3]);}}
+    c.stroke();
+  }
+  c.strokeStyle=c.fillStyle=ink;
 }
 function drawRec(c,g,X,B,part){
   const pt=(p,i)=>[X[0]*p[i]+X[2]*p[i+1]+X[4],X[1]*p[i]+X[3]*p[i+1]+X[5]];
   c.fillStyle=c.strokeStyle=solidOf(g.c);c.lineCap=c.lineJoin='round';
   const k=g.k;
-  if(k==='line'&&g.mg){vineDraw(c,g,X);return;}
+  if(k==='line'&&g.mg){magicDraw(c,g,X);return;}
   if(k==='line'){
     const p=g.p,n=p.length>>1,kw=softCore(g);
     if(!g.ws&&!g.cs){
@@ -593,7 +619,7 @@ function paintDown(g){
   if(paintTool==='spray'){strokeBegin(withLook({k:'dots',c:drag.ink,r:Math.max(1.5,M.s*0.35)/M.s,p:[],...(rb?{cs:[]}:{})}));sprayAt(g);return;}
   // pencil and eraser: a line, one point per move
   const rec=withLook({k:'line',c:drag.ink,w,p:[g[0],g[1]],ws:[w],...(rb&&paintTool==='pencil'?{cs:[drag.ink]}:{}),...(paintTool==='erase'?{e:1}:{}),
-    ...(paintTool==='vine'?{mg:'vine',sd:Math.floor(Math.random()*4294967296)}:{})});
+    ...(paintTool==='vine'||paintTool==='rope'?{mg:paintTool,sd:Math.floor(Math.random()*4294967296)}:{})});
   drag.lead=g;strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
   if(rubsOld())legacyErase(g,g);
   holdWatch(g);
@@ -1275,7 +1301,7 @@ function artRead(o,count){
     if(q.k==='line'||q.k==='dots'){
       if(!nums(q.p,2,true))bad();const n=q.p.length/2;total+=n;g.p=q.p.slice();
       if(q.k==='line'){if(!num(q.w)||q.w<=0)bad();g.w=q.w;if(q.ws!==undefined){if(!nums(q.ws,n)||q.ws.length!==n)bad();g.ws=q.ws.slice();}if(q.e)g.e=1;
-        if(q.mg!==undefined){if(q.mg!=='vine'||!Number.isInteger(q.sd)||q.sd<0||q.sd>4294967295||q.e||q.cs!==undefined||q.sf!==undefined)bad();g.mg=q.mg;g.sd=q.sd;}}
+        if(q.mg!==undefined){if((q.mg!=='vine'&&q.mg!=='rope')||!Number.isInteger(q.sd)||q.sd<0||q.sd>4294967295||q.e||q.cs!==undefined||q.sf!==undefined)bad();g.mg=q.mg;g.sd=q.sd;}}
       else{if(!num(q.r)||q.r<=0)bad();g.r=q.r;}
       if(q.cs!==undefined){if(!cols(q.cs,n))bad();g.cs=q.cs.map(c=>c.toLowerCase());}
     }else if(q.k==='rect'||q.k==='ellipse'||q.k==='stamp'){

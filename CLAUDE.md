@@ -415,6 +415,9 @@ P9a done and pushed: magic brushes are line recipes with `mg` ('vine') and `sd` 
 (stem + leaves from `rand32(sd)`, built in the drawn space, sides flipped when det(X)<0) and `leafPts`. `partOf` returns a
 magic stroke whole and `liveUpdate` redraws it whole; `reachW` widens its boxes (3.6x). paintTool 'vine' is a brush style
 (`isBrush`, `#brushSeg`). artRead accepts `mg`/`sd` on lines only (no eraser, rainbow or soft edge).
+P9b (not pushed): `magicOps(g,X)` lists drawing steps (`['L',w,shade,pts]`, `['S',w,shade,segs]`, `['F',shade,leaves]`; shade 1 =
+`darkOf` the ink) drawn by `magicDraw` and `svgRec`; `vineParts`, `ropeParts` (mg 'rope'), `along` walks the path. UI: `#magicBtn` in
+`#brushSeg` (goes to `lastMagic`) and `#magicSeg` (`[data-paint=vine|rope]`), `isMagic` in 17b.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

@@ -763,7 +763,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M || Done and pushed 2026-12-09 (see "Phase P8") |
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export. Split into P9a-P9e (owner, 2026-12-11: small sessions) | L | |
 | P9a | Vine, the first magic brush: a new kind of stroke that keeps its path and a random seed, and builds its stem and leaves from them when drawn. Picture button, saved in files and links, Undo, every kind of repeat. Leaves follow the line when the tile is pushed or smoothed. | S-M | Done and pushed 2026-12-11 (see "Phase P9a") |
-| P9b | Rope: a twisted cord along the path, on the same stroke kind | S | |
+| P9b | Rope: a twisted cord along the path, on the same stroke kind | S | Done 2026-12-11, not pushed: awaiting the owner's try (see "Phase P9b") |
 | P9c | Ribbon: a flat band that twists and shows its back in a second colour | S | |
 | P9d | Sliders that reshape the last magic stroke live (leaf size and spacing, twist, width), and Shuffle to re-roll its random details | S | |
 | P9e | Finishing: SVG export as real shapes, speed rows in bench.py for drawing and pushing magic strokes, and checks across every kind of repeat, one and two tiles | S | |
@@ -1287,4 +1287,20 @@ Vine, the first magic brush (`08b-strokes.js`, "magic brushes"; SVG in `08c`).
 - Also: the P8 switch is now labelled "Hold still to straighten strokes" (the longer label wrapped badly).
 - Not tested: real pens and phones; how leaves look after many pushes (thinning a stretched line moves leaves a little
   along it); speed rows come in P9e.
+
+### Phase P9b (2026-12-11)
+Rope, the second magic brush.
+- A rope is a magic line (`mg:'rope'`) drawn as a dark edge, the cord in the ink colour, and slanted dark twists across it
+  at about even steps (spacing varies a little with the seed). In mirror images the twists slant the other way. Pen pressure
+  changes the twists' size along the line; the cord keeps the brush size.
+- Magic brushes now draw from one short list of steps (`magicOps`: lines, short strokes, filled leaves), shared by the
+  screen and the SVG export, so each new magic brush only says what to draw. Vine draws exactly as before.
+- The bar: a second picture button made the brush row wrap at narrow windows, so the bar grew over the pattern. The brush
+  row now has one Magic button (a wand) after Smooth, Soft and Speckle. It goes to the last magic brush, and a second row
+  shows Vine and Rope with their names, beside Size. With a magic brush the bar is shorter than with Soft. Ribbon will
+  join that row.
+- Checks: the Magic button and row (and the brush row staying on the first line with Soft); a rope recipe and its three
+  steps; twists mirrored; a file keeps it pixel for pixel; an unknown magic kind is refused; the SVG tile matches (p4m).
+- Not tested: real pens and phones; a see-through ink (the inks that follow the tile colour) shows the edge and twists only
+  as a darker shade of the solid colour.
 
