@@ -93,7 +93,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
-| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P9a done and pushed |
+| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P9b done and pushed |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | Planned (owner, 2026-12-09) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Planned (owner, 2026-12-09) |
 | 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
@@ -763,7 +763,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M || Done and pushed 2026-12-09 (see "Phase P8") |
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export. Split into P9a-P9e (owner, 2026-12-11: small sessions) | L | |
 | P9a | Vine, the first magic brush: a new kind of stroke that keeps its path and a random seed, and builds its stem and leaves from them when drawn. Picture button, saved in files and links, Undo, every kind of repeat. Leaves follow the line when the tile is pushed or smoothed. | S-M | Done and pushed 2026-12-11 (see "Phase P9a") |
-| P9b | Groundwork for more magic brushes: one Magic button and row, magic brushes drawn from a short shared list of steps. Rope was built and taken out again (owner, 2026-12-11: "looks unprofessional"; people expect a braided look) | S | Done 2026-12-11, not pushed: awaiting the owner's try (see "Phase P9b") |
+| P9b | Groundwork for more magic brushes: one Magic button and row, magic brushes drawn from a short shared list of steps. Rope was built and taken out again (owner, 2026-12-11: "looks unprofessional"; people expect a braided look) | S | Done and pushed 2026-12-11 (see "Phase P9b") |
 | P9c | Mockup: the "Make a brush" square (a mini canvas), how Stamp and Bend look along a stroke, My brushes | S | |
 | P9d | Pattern brushes, part 1: draw a short piece on the mini canvas with the usual tools; Stamp mode repeats it along the stroke, turned to follow it; the brush is kept with the design (files, links, Undo, every kind of repeat) | M | |
 | P9e | Bend mode (the piece flows round curves, its points moved along the stroke); ready-made pattern brushes with proper shading: twisted rope (two strands), braid (three), ribbon | S-M | |

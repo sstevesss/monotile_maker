@@ -9,13 +9,13 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ██████████████░░░░░░  30 of 43 phases (70%)
+Overall      █████████████░░░░░░░  31 of 46 phases (67%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
 ✅ Curve editing                                                   done
 ✅ All 17 kinds of repeating pattern                               done
-🎨 The big paint update       ████████████░░░░░░░░  13 of 21       in progress
+🎨 The big paint update       ████████████░░░░░░░░  14 of 24       in progress
 ⬜ UI review and redesign (including hotkeys)                      planned
 ⬜ Whole-app speed review                                          planned
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
