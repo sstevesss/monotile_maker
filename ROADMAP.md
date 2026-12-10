@@ -763,10 +763,13 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M || Done and pushed 2026-12-09 (see "Phase P8") |
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export. Split into P9a-P9e (owner, 2026-12-11: small sessions) | L | |
 | P9a | Vine, the first magic brush: a new kind of stroke that keeps its path and a random seed, and builds its stem and leaves from them when drawn. Picture button, saved in files and links, Undo, every kind of repeat. Leaves follow the line when the tile is pushed or smoothed. | S-M | Done and pushed 2026-12-11 (see "Phase P9a") |
-| P9b | Rope: a twisted cord along the path, on the same stroke kind | S | Done 2026-12-11, not pushed: awaiting the owner's try (see "Phase P9b") |
-| P9c | Ribbon: a flat band that twists and shows its back in a second colour | S | |
-| P9d | Sliders that reshape the last magic stroke live (leaf size and spacing, twist, width), and Shuffle to re-roll its random details | S | |
-| P9e | Finishing: SVG export as real shapes, speed rows in bench.py for drawing and pushing magic strokes, and checks across every kind of repeat, one and two tiles | S | |
+| P9b | Groundwork for more magic brushes: one Magic button and row, magic brushes drawn from a short shared list of steps. Rope was built and taken out again (owner, 2026-12-11: "looks unprofessional"; people expect a braided look) | S | Done 2026-12-11, not pushed: awaiting the owner's try (see "Phase P9b") |
+| P9c | Mockup: the "Make a brush" square (a mini canvas), how Stamp and Bend look along a stroke, My brushes | S | |
+| P9d | Pattern brushes, part 1: draw a short piece on the mini canvas with the usual tools; Stamp mode repeats it along the stroke, turned to follow it; the brush is kept with the design (files, links, Undo, every kind of repeat) | M | |
+| P9e | Bend mode (the piece flows round curves, its points moved along the stroke); ready-made pattern brushes with proper shading: twisted rope (two strands), braid (three), ribbon | S-M | |
+| P9f | My brushes: save, rename, delete and reuse pattern brushes across designs | S | |
+| P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | |
+| P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
 | P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
@@ -1288,8 +1291,20 @@ Vine, the first magic brush (`08b-strokes.js`, "magic brushes"; SVG in `08c`).
 - Not tested: real pens and phones; how leaves look after many pushes (thinning a stretched line moves leaves a little
   along it); speed rows come in P9e.
 
+### Pattern brushes (owner's idea, 2026-12-11)
+The owner's idea: a mini canvas to draw on, and what is drawn there repeats inside the brush stroke as a pattern. It
+replaces the Ribbon phase. Paint is kept as recipes, so the small drawing is a handful of recipes. Laying it along a
+stroke moves their points into place along the line (like strokes following a push), so copies stay sharp, bend round
+curves and export to SVG as shapes. Two ways to repeat: Stamp (separate copies along the line, turned with it) and Bend
+(a continuous strip that curves with the line). Vine-style brushes stay as they are; rope, braid and ribbon become
+ready-made pattern brushes.
+Risks noted: speed (a busy piece along a long stroke in every copy; probably a simpler drawing while dragging) and file
+and link size (a design carries the brushes it uses).
+The rope look the owner turned down: a dark outline, flat cord and straight hatch lines read as a cartoon sausage; real
+rope reads as rope through rounded, lit strands with dark grooves between them that follow the bend of the line.
+
 ### Phase P9b (2026-12-11)
-Rope, the second magic brush.
+Rope, the second magic brush; then taken out again (see the end of this note).
 - A rope is a magic line (`mg:'rope'`) drawn as a dark edge, the cord in the ink colour, and slanted dark twists across it
   at about even steps (spacing varies a little with the seed). In mirror images the twists slant the other way. Pen pressure
   changes the twists' size along the line; the cord keeps the brush size.
@@ -1303,4 +1318,8 @@ Rope, the second magic brush.
   steps; twists mirrored; a file keeps it pixel for pixel; an unknown magic kind is refused; the SVG tile matches (p4m).
 - Not tested: real pens and phones; a see-through ink (the inks that follow the tile colour) shows the edge and twists only
   as a darker shade of the solid colour.
+- Taken out again on the owner's word: the rope looked unprofessional next to the vine, and people expect a braided look.
+  `ropeParts`, the Rope button and its icon are gone; the Magic button, its row (now Vine only) and `magicOps` stay for
+  the pattern brushes. A rope comes back in P9e as a ready-made pattern brush. The checks now cover the Magic button and row,
+  and refuse magic kinds not made yet.
 

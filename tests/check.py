@@ -3459,42 +3459,23 @@ with page_with_hooks(HOOK) as (page, errors):
           "keeps them vines",
           all(all(v) for v in res.values()), res)
 
-    # ----- paint update P9b: the Rope magic brush (behind the same Magic button; the bar keeps its rows)
+    # ----- paint update P9b: the Magic button and its row (Rope was taken out until it comes back as a pattern brush, P9e)
     p4_setup("p4", 32)
-    page.evaluate("$('fadeUi').checked=false;setSlider('pen',4);setInk('#b8864b')")
+    page.evaluate("$('fadeUi').checked=false")
     paint_tool(page, "pencil")
     page.click('[data-brush="soft"]')
     soft_rows = page.evaluate("Math.round($('brushSeg').getBoundingClientRect().top-$('paintName').getBoundingClientRect().top)")
     page.click("#magicBtn")
-    page.click('[data-paint="rope"]')
-    rbar = page.evaluate("[paintTool,$('magicSeg').hidden,$('magicBtn').getAttribute('aria-pressed'),$('softRow').hidden,$('paintHint').textContent]")
-    pmoves(wave, steps=1)
-    rrec = page.evaluate("()=>{const g=S.art[S.art.length-1].g;return {mg:g.mg,sd:g.sd,ops:magicOps(g,[1,0,0,1,0,0]).map(o=>o[0])}}")
+    mbar = page.evaluate("[paintTool,$('magicSeg').hidden,$('magicBtn').getAttribute('aria-pressed'),$('softRow').hidden,!document.querySelector('[data-paint=rope]')]")
     page.evaluate("setPaintTool('pencil')")
+    mseg = page.evaluate("$('magicSeg').hidden")
     page.click("#magicBtn")
     back = page.evaluate("paintTool")
-    rmir = page.evaluate("""()=>{const g=S.art[S.art.length-1].g,X=[2,0.3,-0.3,2,5,7],a=ropeParts(g,X)[2][3],m=ropeParts(g,comp([-1,0,0,1,0,0],X))[2][3];
-      return a.length>8&&a.length===m.length&&a.every((v,i)=>{const j=i^2;return Math.abs((i%2?v:-v)-m[j])<1e-9;});}  // each twist's two ends swap""")
-    look = page.evaluate(PIXELS)
-    text = page.evaluate("JSON.stringify(project())")
-    was = page.evaluate(ARTS)
-    page.evaluate("()=>{S.art=NOART;refresh();}")
-    page.evaluate("t=>openFile(t)", text)
-    rkept = json.loads(page.evaluate(ARTS)) == json.loads(was) and page.evaluate(PIXELS) == look
-    rref = page.evaluate("""()=>{try{artRead({g:[{k:'line',c:'#000000',p:[0,0,1,1],w:1,mg:'ribbon',sd:1}],r:[[0,0,1,0,0,1,0,0]]},1);return false;}catch(e){return true;}}""")
-    p4_setup("p4m", 32)
-    page.evaluate("$('fadeUi').checked=false;setSlider('pen',4);setInk('#b8864b')")
-    paint_tool(page, "pencil")
-    page.click("#magicBtn")
-    page.click('[data-paint="rope"]')
-    pmoves(wave, steps=1)
-    rsvg = page.evaluate(SVG_VS_PNG)
-    check("P9b: Rope sits beside Vine behind the Magic button (which goes back to the last magic brush); a rope is a magic line "
-          "with an edge, the cord and twists, slanted the other way in mirror images; a file keeps it exactly; the SVG tile matches "
-          "(p4m); the brush row stays on the first line with Soft",
-          soft_rows < 10 and rbar[:4] == ["rope", False, "true", True] and rrec["mg"] == "rope" and rrec["ops"] == ["L", "L", "S"]
-          and back == "rope" and rmir and rkept and rref and rsvg["svg"] < 0.03 and rsvg["images"] == 0,
-          [soft_rows, rbar, rrec, back, rmir, rkept, rref, rsvg])
+    mref = page.evaluate("""()=>['rope','ribbon'].map(k=>{try{artRead({g:[{k:'line',c:'#000000',p:[0,0,1,1],w:1,mg:k,sd:1}],r:[[0,0,1,0,0,1,0,0]]},1);return false;}catch(e){return true;}})""")
+    check("P9b: the Magic button sits in the brush row (still one line with Soft) and shows the magic row with Vine; it goes back "
+          "to the last magic brush; kinds not made yet are refused",
+          soft_rows < 10 and mbar == ["vine", False, "true", True, True] and mseg and back == "vine" and mref == [True, True],
+          [soft_rows, mbar, mseg, back, mref])
 
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))

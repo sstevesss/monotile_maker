@@ -27,7 +27,7 @@ const opOf=g=>(g.gr?1:alphaOf(g.c))*(g.op||1);  // a gradient carries each colou
 // standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
 const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
 const softCore=g=>g.sf?1-SOFT_CORE*g.sf:1;
-const reachW=(g,w)=>g.mg?(g.mg==='rope'?w*1.2:w*3.6):g.sf?w*(1+g.sf):w;
+const reachW=(g,w)=>g.mg?w*3.6:g.sf?w*(1+g.sf):w;
 const STAMPS=['eye','smile','heart','star'];
 // the unit shapes (rectangles and ellipses fill -1..1; stamps have radius 1)
 const UNIT=(()=>{
@@ -85,17 +85,7 @@ function vineParts(g,X){
   });
   return {pts,leaves,stem:0.3*w};
 }
-// A rope: a dark edge, the cord, and slanted dark twists across it at about even steps (slant flipped in mirror images)
-function ropeParts(g,X){
-  const {pts,flip}=magicPts(g,X),w=g.w,R=rand32(g.sd|0),tw=[];
-  along(pts,0.3*w,()=>w*0.55*(0.94+0.12*R()),(x,y,dir,i)=>{
-    const wi=g.ws?g.ws[i]:w,h=0.36*wi,k=0.42*wi*flip,cx=Math.cos(dir),cy=Math.sin(dir);
-    tw.push(x+h*cy-k*cx,y-h*cx-k*cy,x-h*cy+k*cx,y+h*cx+k*cy);
-  });
-  return [['L',w,1,pts],['L',0.72*w,0,pts],['S',0.12*w,1,tw]];
-}
 function magicOps(g,X){
-  if(g.mg==='rope')return ropeParts(g,X);
   const v=vineParts(g,X);return [['L',v.stem,0,v.pts],['F',0,v.leaves.map(l=>leafPts(...l))]];
 }
 // a leaf from its base (x,y) pointing at angle a, length l, as a path of two curves: [base, control 1, tip, control 2]
@@ -619,7 +609,7 @@ function paintDown(g){
   if(paintTool==='spray'){strokeBegin(withLook({k:'dots',c:drag.ink,r:Math.max(1.5,M.s*0.35)/M.s,p:[],...(rb?{cs:[]}:{})}));sprayAt(g);return;}
   // pencil and eraser: a line, one point per move
   const rec=withLook({k:'line',c:drag.ink,w,p:[g[0],g[1]],ws:[w],...(rb&&paintTool==='pencil'?{cs:[drag.ink]}:{}),...(paintTool==='erase'?{e:1}:{}),
-    ...(paintTool==='vine'||paintTool==='rope'?{mg:paintTool,sd:Math.floor(Math.random()*4294967296)}:{})});
+    ...(paintTool==='vine'?{mg:paintTool,sd:Math.floor(Math.random()*4294967296)}:{})});
   drag.lead=g;strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
   if(rubsOld())legacyErase(g,g);
   holdWatch(g);
@@ -1301,7 +1291,7 @@ function artRead(o,count){
     if(q.k==='line'||q.k==='dots'){
       if(!nums(q.p,2,true))bad();const n=q.p.length/2;total+=n;g.p=q.p.slice();
       if(q.k==='line'){if(!num(q.w)||q.w<=0)bad();g.w=q.w;if(q.ws!==undefined){if(!nums(q.ws,n)||q.ws.length!==n)bad();g.ws=q.ws.slice();}if(q.e)g.e=1;
-        if(q.mg!==undefined){if((q.mg!=='vine'&&q.mg!=='rope')||!Number.isInteger(q.sd)||q.sd<0||q.sd>4294967295||q.e||q.cs!==undefined||q.sf!==undefined)bad();g.mg=q.mg;g.sd=q.sd;}}
+        if(q.mg!==undefined){if(q.mg!=='vine'||!Number.isInteger(q.sd)||q.sd<0||q.sd>4294967295||q.e||q.cs!==undefined||q.sf!==undefined)bad();g.mg=q.mg;g.sd=q.sd;}}
       else{if(!num(q.r)||q.r<=0)bad();g.r=q.r;}
       if(q.cs!==undefined){if(!cols(q.cs,n))bad();g.cs=q.cs.map(c=>c.toLowerCase());}
     }else if(q.k==='rect'||q.k==='ellipse'||q.k==='stamp'){
