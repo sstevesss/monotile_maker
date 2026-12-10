@@ -764,7 +764,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export. Split into P9a-P9e (owner, 2026-12-11: small sessions) | L | |
 | P9a | Vine, the first magic brush: a new kind of stroke that keeps its path and a random seed, and builds its stem and leaves from them when drawn. Picture button, saved in files and links, Undo, every kind of repeat. Leaves follow the line when the tile is pushed or smoothed. | S-M | Done and pushed 2026-12-11 (see "Phase P9a") |
 | P9b | Groundwork for more magic brushes: one Magic button and row, magic brushes drawn from a short shared list of steps. Rope was built and taken out again (owner, 2026-12-11: "looks unprofessional"; people expect a braided look) | S | Done and pushed 2026-12-11 (see "Phase P9b") |
-| P9c | Mockup: the "Make a brush" square (a mini canvas), how Stamp and Bend look along a stroke, My brushes | S | |
+| P9c | Mockup: the "Make a brush" square (a mini canvas), how Stamp and Bend look along a stroke, My brushes | S || Done 2026-12-11 (`mockups/pattern-brush.html`), awaiting the owner's answers |
 | P9d | Pattern brushes, part 1: draw a short piece on the mini canvas with the usual tools; Stamp mode repeats it along the stroke, turned to follow it; the brush is kept with the design (files, links, Undo, every kind of repeat) | M | |
 | P9e | Bend mode (the piece flows round curves, its points moved along the stroke); ready-made pattern brushes with proper shading: twisted rope (two strands), braid (three), ribbon | S-M | |
 | P9f | My brushes: save, rename, delete and reuse pattern brushes across designs | S | |
@@ -1322,4 +1322,18 @@ Rope, the second magic brush; then taken out again (see the end of this note).
   `ropeParts`, the Rope button and its icon are gone; the Magic button, its row (now Vine only) and `magicOps` stay for
   the pattern brushes. A rope comes back in P9e as a ready-made pattern brush. The checks now cover the Magic button and row,
   and refuse magic kinds not made yet.
+
+### Phase P9c (2026-12-11, mockup only)
+`mockups/pattern-brush.html` (not part of the app or the build; light and dark). The strokes in it are drawn the way the
+app would: the piece's points moved along the line (Bend) or whole copies placed and turned (Stamp).
+- Picking: the wand's row gains ready-made pattern brushes (Rope, Braid, Ribbon, Hearts), your own brushes after them, and
+  "+ Make a brush"; each button has a little picture of its stroke. "Edit this brush" opens the window with its piece.
+- Make a brush: a window with the paint tools, a strip with faint neighbours left and right (to see the join), "Start
+  from" (blank or a ready-made one), piece length, Bend or Stamp (with a gap), a live preview on a curve, a name, and
+  Save to My brushes / Use once / Cancel. On phones it fills the sheet.
+- Rope redrawn as fat diagonal strands that touch, each with a dark groove and a light catch, rounded where they meet the
+  cord's edge (so the edge is gently scalloped); braid as strands slanting in from both edges and overlapping in the middle.
+- My brushes: kept in the browser and inside each design that uses them; rename, delete with Undo.
+- Questions for the owner: the window's layout; which ready-made brushes; "your colour" (a one-colour piece follows the ink
+  you paint with, shades worked out; several colours stay as drawn) or pieces always keep their colours; keep "Use once"?
 
