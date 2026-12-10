@@ -764,12 +764,13 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export. Split into P9a-P9e (owner, 2026-12-11: small sessions) | L | |
 | P9a | Vine, the first magic brush: a new kind of stroke that keeps its path and a random seed, and builds its stem and leaves from them when drawn. Picture button, saved in files and links, Undo, every kind of repeat. Leaves follow the line when the tile is pushed or smoothed. | S-M | Done and pushed 2026-12-11 (see "Phase P9a") |
 | P9b | Groundwork for more magic brushes: one Magic button and row, magic brushes drawn from a short shared list of steps. Rope was built and taken out again (owner, 2026-12-11: "looks unprofessional"; people expect a braided look) | S | Done and pushed 2026-12-11 (see "Phase P9b") |
-| P9c | Mockup: the "Make a brush" square (a mini canvas), how Stamp and Bend look along a stroke, My brushes | S || Done 2026-12-11 (`mockups/pattern-brush.html`), awaiting the owner's answers |
+| P9c | Mockup: the "Make a brush" square (a mini canvas), how Stamp and Bend look along a stroke, My brushes | S || Done 2026-12-11 (`mockups/pattern-brush.html`), answered (see "Phase P9c") |
 | P9d | Pattern brushes, part 1: draw a short piece on the mini canvas with the usual tools; Stamp mode repeats it along the stroke, turned to follow it; the brush is kept with the design (files, links, Undo, every kind of repeat) | M | |
 | P9e | Bend mode (the piece flows round curves, its points moved along the stroke); ready-made pattern brushes with proper shading: twisted rope (two strands), braid (three), ribbon | S-M | |
 | P9f | My brushes: save, rename, delete and reuse pattern brushes across designs | S | |
 | P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | |
 | P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | |
+| P9i | Fun presets: a few ready-made pattern brushes that show ideas people may not think of at first, to get them going (owner, 2026-12-11) | S | |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
 | P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
@@ -1336,4 +1337,12 @@ app would: the piece's points moved along the line (Bend) or whole copies placed
 - My brushes: kept in the browser and inside each design that uses them; rename, delete with Undo.
 - Questions for the owner: the window's layout; which ready-made brushes; "your colour" (a one-colour piece follows the ink
   you paint with, shades worked out; several colours stay as drawn) or pieces always keep their colours; keep "Use once"?
+- Owner's answers (2026-12-11):
+  1. Layout: do not polish it now; get everything working. The big UI review (R1) looks at it later.
+  2. Ready-made brushes: rope, braid, ribbon, hearts, as proposed. A later mini chunk (P9i) adds fun presets showing ideas
+     people may not think of.
+  3. Colour: chosen when the brush is made. A switch in the Make a brush window: "Follows my ink" (shades worked out from
+     the ink you paint with) or "Keeps its own colours". It starts on "Follows my ink" for a piece drawn in one colour,
+     and on "Keeps its own colours" for one drawn in several.
+  4. Save to My brushes by default; "Use once" stays as a second button.
 
