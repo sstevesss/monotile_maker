@@ -252,6 +252,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19L19 5"/></symbol>
     <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></symbol>
     <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6"/></symbol>
+    <symbol id="i-vine" viewBox="0 0 24 24"><path d="M4 20C9 15 14 12 20 4"/><path d="M9 15c-3 0-5-2-5-4 3 0 5 2 5 4zM13 11c0-3 2-5 4-5 0 3-2 5-4 5zM15 8.5c3 0 5 1 5 3-3 0-5-1-5-3z" fill="currentColor"/></symbol>
     <symbol id="i-free" viewBox="0 0 24 24"><path d="M5 17C4 10 9 5 14 6s6 6 2 9-7 4-11 2z"/></symbol>
     <symbol id="i-eyes" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><circle cx="17" cy="12" r="4"/><circle cx="9.5" cy="13" r="1.6" fill="currentColor"/><circle cx="18" cy="13" r="1.3" fill="currentColor"/></symbol>
     <symbol id="i-smile" viewBox="0 0 24 24"><path d="M6 13c3 4.5 9 4.5 12 0"/></symbol>
@@ -302,7 +303,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 <div id="paintBar" class="pill tiles-only" hidden>
   <b id="paintName">Brush</b>
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
-  <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray">Speckle</button></div>
+  <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray">Speckle</button><button data-paint="vine" aria-label="Vine"><svg class="ic"><use href="#i-vine"/></svg></button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button></div>
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-stamp"/></svg></button></div>
@@ -473,7 +474,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     </div></details>
     <p>Every copy gets the same paint, turned or mirrored to match.</p>
     <label class="row"><input id="ghosts" type="checkbox" checked> Ghost cursors on the other copies</label>
-    <label class="row" id="straightRow"><input id="straighten" type="checkbox" checked> Hold still at the end of a stroke to straighten it</label>
+    <label class="row" id="straightRow"><input id="straighten" type="checkbox" checked> Hold still to straighten strokes</label>
     <button id="clear">Clear drawing</button>
     <input id="rainbow" type="checkbox" hidden>
   </section>

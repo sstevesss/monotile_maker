@@ -411,6 +411,10 @@ fits a line (`drag.straight='line'`, later moves call `straightTo`) or an ellips
 stroke through `strokeOnce` (marked live). Switch `#straighten` (`monotile-straighten`). Freehand shape: paintTool 'free' (in
 `isShape`, not `SHAPE_TOOLS`) draws as a line; `freeClose` in paintUp turns it into `fill{loops:[p]}` (Filled) or a closed line,
 records via `recordsFor`.
+P9a (not pushed): magic brushes are line recipes with `mg` ('vine') and `sd` (seed); `drawRec`/`svgRec` call `vineParts(g,X)`
+(stem + leaves from `rand32(sd)`, built in the drawn space, sides flipped when det(X)<0) and `leafPts`. `partOf` returns a
+magic stroke whole and `liveUpdate` redraws it whole; `reachW` widens its boxes (3.6x). paintTool 'vine' is a brush style
+(`isBrush`, `#brushSeg`). artRead accepts `mg`/`sd` on lines only (no eraser, rainbow or soft edge).
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

@@ -30,6 +30,14 @@ const SV_LINE=' fill="none" stroke-linecap="round" stroke-linejoin="round"';
 let svGradN=0;  // gradient ids, unique on the page
 function svgRec(g,X,B,part,col){
   const pt=(p,i)=>[X[0]*p[i]+X[2]*p[i+1]+X[4],X[1]*p[i]+X[3]*p[i+1]+X[5]],c=col||solidOf(g.c),k=g.k;
+  if(k==='line'&&g.mg){
+    const v=vineParts(g,X),q=v.pts;let d='M'+svP(q[0][0],q[0][1]);
+    if(q.length===1)d+='L'+svP(q[0][0]+1e-3,q[0][1]);else for(let i=1;i<q.length;i++)d+='L'+svP(q[i][0],q[i][1]);
+    let out=`<path d="${d}" stroke="${c}" stroke-width="${svN(v.stem)}"${SV_LINE}/>`,l='';
+    for(const [x,y,a,len] of v.leaves){const f=leafPts(x,y,a,len);l+='M'+svP(f[0],f[1])+'Q'+svP(f[2],f[3])+' '+svP(f[4],f[5])+'Q'+svP(f[6],f[7])+' '+svP(f[0],f[1])+'Z';}
+    if(l)out+=`<path d="${l}" fill="${c}"/>`;
+    return out;
+  }
   if(k==='line'){
     const p=g.p,n=p.length>>1,kw=softCore(g);
     if(!g.ws&&!g.cs){

@@ -3403,6 +3403,60 @@ with page_with_hooks(HOOK) as (page, errors):
           and ou["k"] == "line" and math.dist(ou["a"], ou["b"]) < 0.5 and json.loads(art) == json.loads(art2),
           [fbar, fi, mid, fsteps, ou])
 
+    # ----- paint update P9a: the Vine magic brush
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',4);setInk('#2a7a2a')")
+    paint_tool(page, "pencil")
+    page.click('[data-paint="vine"]')
+    vbar = page.evaluate("[paintTool,$('paintName').textContent,$('brushSeg').hidden,$('steadyRow').hidden,!!document.querySelector('[data-paint=vine] svg')]")
+    wave = [(180 + i * 5, 300 + 40 * math.sin(i / 8)) for i in range(60)]
+    n0 = page.evaluate("past.length")
+    pmoves(wave, steps=1)
+    rec = page.evaluate("()=>{const g=S.art[S.art.length-1].g;return {mg:g.mg,sd:g.sd,n:g.p.length>>1,leaves:vineParts(g,[1,0,0,1,0,0]).leaves.length}}")
+    vsteps = page.evaluate("past.length") - n0
+    check("P9a: Vine sits with the brush styles (picture button); a stroke is one magic line with a seed, leaves along it, "
+          "one Undo step",
+          vbar == ["vine", "Brush", False, False, True] and rec["mg"] == "vine" and isinstance(rec["sd"], int) and rec["leaves"] > 5
+          and vsteps == 1, [vbar, rec, vsteps])
+    # the same seed gives the same leaves; a mirror image of the drawing space gives the mirror image of the leaves
+    same = page.evaluate("""()=>{const g=S.art[S.art.length-1].g,X=[2,0.3,-0.3,2,5,7],a=vineParts(g,X),b=vineParts(g,X),
+        Mr=[-1,0,0,1,0,0],m=vineParts(g,comp(Mr,X));
+      const eq=a.leaves.length===b.leaves.length&&a.leaves.every((l,i)=>l.every((v,j)=>v===b.leaves[i][j]));
+      const mir=a.leaves.length===m.leaves.length&&a.leaves.every((l,i)=>{const f=leafPts(...l),h=leafPts(...m.leaves[i]);
+        return Math.abs(-f[4]-h[4])<1e-9&&Math.abs(f[5]-h[5])<1e-9&&Math.abs(-f[6]-h[2])<1e-9&&Math.abs(f[7]-h[3])<1e-9;});  // a mirrored leaf: the same shape, its two sides swapped
+      return [eq,mir];}""")
+    look = page.evaluate(PIXELS)
+    text = page.evaluate("JSON.stringify(project())")
+    was = page.evaluate(ARTS)
+    page.evaluate("()=>{S.art=NOART;refresh();}")
+    page.evaluate("t=>openFile(t)", text)
+    kept = json.loads(page.evaluate(ARTS)) == json.loads(was) and page.evaluate(PIXELS) == look
+    refused = page.evaluate("""()=>[{mg:'tree',sd:1},{mg:'vine',sd:-1},{mg:'vine',sd:1.5},{mg:'vine'},{mg:'vine',sd:3,e:1}].map(x=>{
+      try{artRead({g:[{k:'line',c:'#000000',p:[0,0,1,1],w:1,...x}],r:[[0,0,1,0,0,1,0,0]]},1);return false;}catch(e){return true;}})""")
+    check("P9a: the same seed always grows the same leaves, mirror images get mirrored leaves; a file keeps the vine and its "
+          "look exactly; odd values are refused",
+          same == [True, True] and kept and refused == [True] * 5, [same, kept, refused])
+    # every kind of stroke as shapes in the SVG tile, matching the picture; kaleidoscope and two tiles; a push keeps it a vine
+    res = {}
+    for sym, n, count in [("p6", 36, 1), ("p4m", 32, 1), ("p1", 32, 2)]:
+        p4_setup(sym, n, count)
+        page.evaluate("$('fadeUi').checked=false;setSlider('pen',4);setInk('#2a7a2a')")
+        paint_tool(page, "pencil")
+        page.click('[data-paint="vine"]')
+        pmoves(wave, steps=1)
+        svg = page.evaluate(SVG_VS_PNG)
+        sculpt(page, "push")
+        page.mouse.move(X + 300, Y + 330)
+        page.mouse.down()
+        page.mouse.move(X + 330, Y + 360, steps=8)
+        page.mouse.up()
+        after = page.evaluate("()=>S.art.filter(r=>r.g.mg==='vine').length>0&&S.art.every(r=>!r.g.mg||r.g.sd>=0)")
+        page.click('[data-tool="paint"]')
+        res[sym + str(count)] = [svg["svg"] < 0.03, svg["images"] == 0, after]
+    check("P9a: vines on p6, p4m (kaleidoscope) and two tiles: the SVG tile draws them as shapes matching the picture, and a push "
+          "keeps them vines",
+          all(all(v) for v in res.values()), res)
+
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []
