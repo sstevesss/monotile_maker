@@ -761,7 +761,12 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P6.5 | Gradients, fuller: many colours, movable stops and midpoints, sharpness, linear / round / sweep / mirrored, repeat, smooth colour mixing, editing the last gradient on the pattern, presets and My gradients (owner, 2026-12-07) | M | Done and pushed 2026-12-07 (see "Phase P6.5") |
 | P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | Done and pushed 2026-12-09 (see "Phase P7") |
 | P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M || Done and pushed 2026-12-09 (see "Phase P8") |
-| P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export | L | |
+| P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export. Split into P9a-P9e (owner, 2026-12-11: small sessions) | L | |
+| P9a | Vine, the first magic brush: a new kind of stroke that keeps its path and a random seed, and builds its stem and leaves from them when drawn. Picture button, saved in files and links, Undo, every kind of repeat. Leaves follow the line when the tile is pushed or smoothed. | S-M | |
+| P9b | Rope: a twisted cord along the path, on the same stroke kind | S | |
+| P9c | Ribbon: a flat band that twists and shows its back in a second colour | S | |
+| P9d | Sliders that reshape the last magic stroke live (leaf size and spacing, twist, width), and Shuffle to re-roll its random details | S | |
+| P9e | Finishing: SVG export as real shapes, speed rows in bench.py for drawing and pushing magic strokes, and checks across every kind of repeat, one and two tiles | S | |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
 | P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
