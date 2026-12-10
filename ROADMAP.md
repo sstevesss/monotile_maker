@@ -93,7 +93,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
-| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P8 done and pushed |
+| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P9a done and pushed |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | Planned (owner, 2026-12-09) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Planned (owner, 2026-12-09) |
 | 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
@@ -762,7 +762,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P7 | Select, move, resize, rotate (pick whole strokes by tapping or lassoing; the Old painting layer moves as a whole) | M-L | Done and pushed 2026-12-09 (see "Phase P7") |
 | P8 | Shapes, and hold at the end of a stroke to straighten a rough line or circle | S-M || Done and pushed 2026-12-09 (see "Phase P8") |
 | P9 | Magic brushes Vine, Rope and Ribbon: picture buttons, sliders that reshape the last stroke live, Shuffle; the random details stay the same after saving, reopening, Undo and export. Split into P9a-P9e (owner, 2026-12-11: small sessions) | L | |
-| P9a | Vine, the first magic brush: a new kind of stroke that keeps its path and a random seed, and builds its stem and leaves from them when drawn. Picture button, saved in files and links, Undo, every kind of repeat. Leaves follow the line when the tile is pushed or smoothed. | S-M | Done 2026-12-11, not pushed: awaiting the owner's try (see "Phase P9a") |
+| P9a | Vine, the first magic brush: a new kind of stroke that keeps its path and a random seed, and builds its stem and leaves from them when drawn. Picture button, saved in files and links, Undo, every kind of repeat. Leaves follow the line when the tile is pushed or smoothed. | S-M | Done and pushed 2026-12-11 (see "Phase P9a") |
 | P9b | Rope: a twisted cord along the path, on the same stroke kind | S | |
 | P9c | Ribbon: a flat band that twists and shows its back in a second colour | S | |
 | P9d | Sliders that reshape the last magic stroke live (leaf size and spacing, twist, width), and Shuffle to re-roll its random details | S | |
@@ -1275,7 +1275,8 @@ Vine, the first magic brush (`08b-strokes.js`, "magic brushes"; SVG in `08c`).
   stem (a third of the brush size) and leaves at about even steps along the path, on alternate sides, each leaf's size,
   angle and spacing taken from the seed. So the same stroke always grows the same leaves. The parts are built in the space
   being drawn into, with the sides flipped in mirror images, so kaleidoscopes and mirror repeats stay true.
-- Pen pressure (and squeezing by a push) changes the leaf sizes along the line.
+- Pen pressure (and squeezing by a push) changes the leaf sizes along the line. The owner likes leaves shrinking where a
+  push squeezes the line (2026-12-11: "it's cute, keep it").
 - A Vine button (a picture of a vine; its name is in the tooltip), after the brush styles Smooth, Soft and Speckle. A
   worded button made the row wrap and the bar cover more of the pattern; Rope and Ribbon will need the same care. Steadiness works with it.
   Hold to straighten does not apply. Rainbow ink gives the vine one colour.

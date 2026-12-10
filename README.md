@@ -9,19 +9,19 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ███████████████░░░░░  29 of 39 phases (74%)
+Overall      ██████████████░░░░░░  30 of 43 phases (70%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
 ✅ Curve editing                                                   done
 ✅ All 17 kinds of repeating pattern                               done
-🎨 The big paint update       ██████████████░░░░░░  12 of 17       in progress
+🎨 The big paint update       ████████████░░░░░░░░  13 of 21       in progress
 ⬜ UI review and redesign (including hotkeys)                      planned
 ⬜ Whole-app speed review                                          planned
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
 ```
 
-Updated 2026-12-09. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-11. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
