@@ -430,7 +430,7 @@ P9e done and pushed: `mode:'bend'` brushes drawn by `bendParts` (points carried 
 shows only copies the line has passed). Optional brush `bc` = the colour that becomes the ink. `READY` (17e, built by `readyBrushes`):
 Rope, Braid, Ribbon, Hearts in `#readyRow` (`[data-ready]`); `pbKey` compares brushes by content so file copies are not listed twice. `#delBrush` (`deleteBrush`) adds the
 brush's `pbKey` to `goneBrushes`, which `brushList` skips; strokes keep their brush.
-P9f (not pushed): the row is `#brushPick` (picture + `#brushPickName`) opening `#brushGal` (`galOpen`, `syncGallery`, tiles from
+P9f done and pushed: the row is `#brushPick` (picture + `#brushPickName`) opening `#brushGal` (`galOpen`, `syncGallery`, tiles from
 `galTile`: main button `[data-ready]`/`[data-pb]`, actions `[data-bedit]`/`[data-bren]`/`[data-bdel]`, `.bgTile.cur` for the brush in hand).
 `brushInfo` (WeakMap pb -> {name,kept}); kept brushes in `localStorage` `monotile-brushes` (`keepBrushes`/`loadBrushes`, `readBrush`).
 Window: `#bwName`, `#bwUse` (Save, keep) and `#bwOnce`. Tests use `gal_click(sel)` (opens the gallery first).
