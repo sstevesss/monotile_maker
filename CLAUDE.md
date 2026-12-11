@@ -418,7 +418,7 @@ magic stroke whole and `liveUpdate` redraws it whole; `reachW` widens its boxes 
 P9b done and pushed: `magicOps(g,X)` lists drawing steps (`['L',w,shade,pts]`, `['S',w,shade,segs]`, `['F',shade,leaves]`; shade 1 =
 `darkOf` the ink) drawn by `magicDraw` and `svgRec`; `vineParts`; `along` walks the path. UI: `#magicBtn` in `#brushSeg` (goes
 to `lastMagic`) and `#magicSeg` (`[data-paint=vine]`), `isMagic` in 17b. Rope was taken out; pattern brushes come next (P9c-P9f).
-P9d (not pushed): pattern brushes. Recipe `line{mg:'pat',pb,sd}`; `pb` = frozen `{len,gap,mode:'stamp',f,art}` (pieces `line{p,w,c}`
+P9d done and pushed: pattern brushes. Recipe `line{mg:'pat',pb,sd}`; `pb` = frozen `{len,gap,mode:'stamp',f,art}` (pieces `line{p,w,c}`
 /`fill{loops,c}` in piece space u 0..len, v -0.5..0.5), shared by reference; `patternParts(g,X,ink)` stamps copies (ops 'L' and
 'P' with explicit colours, `pbColour` for follow). `artSave` writes brushes once as `b` and strokes' `pb` as an index;
 `brushRead` checks them. Window `17e-brush-window.js` (`#brushWin`, `bw` state, `curBrush`, `madeBrushes`, `syncBrushRow` fills
@@ -426,7 +426,7 @@ P9d (not pushed): pattern brushes. Recipe `line{mg:'pat',pb,sd}`; `pb` = frozen 
 `e.patTo`) so only new copies are drawn; `pbReach` (piece radius) sets `reachW`; `#editBrush` reopens `curBrush` (`bw.edit`), `brushVer`
 rebuilds the row. Select's `#selBrush` (shown by `syncSelBar` when `selPatterns()` finds picked pattern strokes) opens the window
 with `bw.picked`; `useBrush` then swaps `pb` in only those recipes (`artWith`, one Undo step).
-P9e (not pushed): `mode:'bend'` brushes drawn by `bendParts` (points carried along the line; `pbDense` cuts outlines; live drawing
+P9e done and pushed: `mode:'bend'` brushes drawn by `bendParts` (points carried along the line; `pbDense` cuts outlines; live drawing
 shows only copies the line has passed). Optional brush `bc` = the colour that becomes the ink. `READY` (17e, built by `readyBrushes`):
 Rope, Braid, Ribbon, Hearts in `#readyRow` (`[data-ready]`); `pbKey` compares brushes by content so file copies are not listed twice. `#delBrush` (`deleteBrush`) adds the
 brush's `pbKey` to `goneBrushes`, which `brushList` skips; strokes keep their brush.
