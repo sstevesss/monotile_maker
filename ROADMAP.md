@@ -1369,4 +1369,10 @@ Pattern brushes, part 1: Make a brush and Stamp (`17e-brush-window.js`; drawing,
   a file keeps the brushes and the look pixel for pixel; Undo and Redo; odd brushes refused; the SVG tile matches on p6,
   p4m and two tiles (allowing 4% for the SVG's tile outline, which alone is 3.3% of the thin p6 tile).
 - Not tested: real pens and phones (the window on a phone is not laid out yet); speed with busy pieces (P9h).
+- Follow-up after the owner's first try ("incredibly slow"; no way to edit a brush; a stroke of wiggly lines showed gaps):
+  while painting only the copies of the piece not drawn yet are drawn (a copy never changes once the line has passed it):
+  frame work went from about 18 ms (worst 37) to under 2 ms, and about 3 ms for a busy piece of 12 wiggly lines (worst 22).
+  Piece lines keep a point only every fiftieth of a brush width. How far a stroke reaches now comes from the piece itself
+  (`pbReach`), so parts drawn outside the dashed box no longer go missing at tile edges. "Edit" (shown with a pattern brush in
+  hand) reopens it in the window; the changed brush takes its place in the row, and strokes already painted keep the old look.
 

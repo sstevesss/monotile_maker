@@ -3,7 +3,7 @@
 // widths long and one brush width high (v -0.5..0.5); faint copies left and right show the join. "Use this brush" makes a
 // frozen brush (see patternParts in 08b) and paints with it. Brushes made this visit, and those in the design, show as
 // buttons in the magic row. Function declarations and var: 17b calls syncBrushRow while the page starts.
-var curBrush=null,madeBrushes=[];
+var curBrush=null,madeBrushes=[],brushVer=0;  // brushVer: counts changes to the row (an edited brush takes the old one's place)
 var bw={art:[],tool:'line',f:true,drag:null};
 const BW_S=120;  // pixels per brush width on the mini canvas
 function bwLen(){return val('bwLen')/10;}
@@ -34,13 +34,22 @@ function bwDraw(){
 }
 // the ink the preview follows: the colour in hand on the paint bar
 function inkNow(){return typeof ink==='string'?solidOf(ink):'#000000';}
-function openBrushWin(){bw.art=[];bw.f=true;bw.fAuto=true;$('bwInk').value=inkNow();syncBw();$('brushWin').showModal();bwDraw();}
+// pb: the brush to change (Edit), else a new one. Editing makes a new brush that takes the old one's place in the row;
+// strokes already painted keep the old one (a brush never changes once made)
+function openBrushWin(pb){
+  bw.edit=pb||null;bw.art=pb?pb.art.slice():[];bw.f=pb?pb.f:true;bw.fAuto=!pb;
+  $('bwInk').value=pb?pb.art[pb.art.length-1].c:inkNow();
+  if(pb){setSlider('bwLen',Math.round(pb.len*10));setSlider('bwGap',Math.round(pb.gap*100));}
+  $('bwTitle').textContent=pb?'Change this brush':'Make a brush';syncBw();$('brushWin').showModal();bwDraw();}
 function syncBw(){for(const b of document.querySelectorAll('[data-bw]'))pressed(b,b.dataset.bw===bw.tool);
   for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,(b.dataset.bwc==='follow')===bw.f);
   $('bwUse').disabled=!bw.art.length;}
 // a piece in several colours starts on "Keeps its colours" (until the switch is touched)
 function bwAdd(q){bw.art=bw.art.concat([q]);if(bw.fAuto!==false)bw.f=new Set(bw.art.map(a=>a.c)).size<2;syncBw();bwDraw();}
 const r3p=a=>a.map(r3);
+// keep a point only once it is a fiftieth of a brush width from the last one kept (a mouse gives far more points than a
+// piece needs, and each one is drawn again in every copy along every stroke)
+function bwThin(p,closed){const o=[p[0],p[1]];for(let i=2;i<p.length;i+=2){const n=o.length;if(Math.hypot(p[i]-o[n-2],p[i+1]-o[n-1])>=0.02||(!closed&&i===p.length-2))o.push(p[i],p[i+1]);}return r3p(o);}
 function bwDown(e){
   if(e.button)return;const p=bwToPiece(e),c=$('bwInk').value.toLowerCase();$('bwCv').setPointerCapture(e.pointerId);
   if(bw.tool==='line')bw.drag={q:{k:'line',p:[p[0],p[1]],w:val('bwSize')/100,c}};
@@ -59,19 +68,22 @@ function bwMove(e){
 function bwUp(){
   const d=bw.drag;bw.drag=null;if(!d||!d.q){bwDraw();return;}
   const q=d.q;
-  if(q.k==='line')bwAdd({...q,p:r3p(q.p),w:r3(q.w)});
-  else if(q.loops[0].length>=6)bwAdd({...q,loops:[r3p(q.loops[0])]});
+  if(q.k==='line')bwAdd({...q,p:bwThin(q.p,false),w:r3(q.w)});
+  else if(q.loops[0].length>=6){const l=bwThin(q.loops[0],true);if(l.length>=6)bwAdd({...q,loops:[l]});else bwDraw();}
   else bwDraw();
 }
 function useBrush(){
   if(!bw.art.length)return;
   const pb=Object.freeze({len:bwLen(),gap:r3(val('bwGap')/100),mode:'stamp',f:bw.f,art:Object.freeze(bw.art.map(q=>Object.freeze({...q})))});
-  madeBrushes=madeBrushes.concat([pb]);curBrush=pb;$('brushWin').close();setPaintTool('pattern');
+  const at=bw.edit?madeBrushes.indexOf(bw.edit):-1;
+  madeBrushes=at>=0?madeBrushes.map((b,i)=>i===at?pb:b):madeBrushes.concat([pb]);
+  brushVer++;curBrush=pb;$('brushWin').close();setPaintTool('pattern');
 }
 // the brushes to offer: made this visit, then any others the design's strokes use
 function brushList(){const out=madeBrushes.slice();for(const r of S.art)if(r.g.pb&&!out.includes(r.g.pb))out.push(r.g.pb);return out;}
 function syncBrushRow(){
-  const row=$('pbRow');if(!row||!madeBrushes)return;const list=brushList(),sig=list.length+':'+list.indexOf(curBrush)+':'+(paintTool==='pattern');
+  const row=$('pbRow');if(!row||!madeBrushes)return;const list=brushList(),sig=brushVer+':'+list.length+':'+list.indexOf(curBrush)+':'+(paintTool==='pattern');
+  $('editBrush').hidden=!(paintTool==='pattern'&&curBrush);
   if(row.dataset.sig===sig)return;row.dataset.sig=sig;row.innerHTML='';
   list.forEach((pb,i)=>{const b=document.createElement('button');b.dataset.pb=i;b.title='A pattern brush you made: click to paint with it';
     b.setAttribute('aria-label','Pattern brush '+(i+1));const cv=document.createElement('canvas');cv.width=80;cv.height=40;b.append(cv);
@@ -79,7 +91,8 @@ function syncBrushRow(){
     magicDraw(c,{k:'line',mg:'pat',pb,p:[6,20,74,20],w:14,c:ink0},[1,0,0,1,0,0]);
     pressed(b,paintTool==='pattern'&&pb===curBrush);b.onclick=()=>{curBrush=pb;setPaintTool('pattern');};row.append(b);});
 }
-$('makeBrush').onclick=openBrushWin;
+$('makeBrush').onclick=()=>openBrushWin();
+$('editBrush').onclick=()=>{if(curBrush)openBrushWin(curBrush);};
 $('bwCancel').onclick=()=>$('brushWin').close();
 $('bwUse').onclick=useBrush;
 $('bwUndo').onclick=()=>{bw.art=bw.art.slice(0,-1);syncBw();bwDraw();};

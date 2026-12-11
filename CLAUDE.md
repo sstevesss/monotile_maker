@@ -422,7 +422,9 @@ P9d (not pushed): pattern brushes. Recipe `line{mg:'pat',pb,sd}`; `pb` = frozen 
 /`fill{loops,c}` in piece space u 0..len, v -0.5..0.5), shared by reference; `patternParts(g,X,ink)` stamps copies (ops 'L' and
 'P' with explicit colours, `pbColour` for follow). `artSave` writes brushes once as `b` and strokes' `pb` as an index;
 `brushRead` checks them. Window `17e-brush-window.js` (`#brushWin`, `bw` state, `curBrush`, `madeBrushes`, `syncBrushRow` fills
-`#pbRow`); paintTool 'pattern'. Keys wait while `#brushWin` is open (17 and 28).
+`#pbRow`); paintTool 'pattern'. Keys wait while `#brushWin` is open (17 and 28). Live drawing passes `pf` (copies already drawn,
+`e.patTo`) so only new copies are drawn; `pbReach` (piece radius) sets `reachW`; `#editBrush` reopens `curBrush` (`bw.edit`), `brushVer`
+rebuilds the row.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

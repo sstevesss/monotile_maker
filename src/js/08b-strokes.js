@@ -27,7 +27,7 @@ const opOf=g=>(g.gr?1:alphaOf(g.c))*(g.op||1);  // a gradient carries each colou
 // standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
 const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
 const softCore=g=>g.sf?1-SOFT_CORE*g.sf:1;
-const reachW=(g,w)=>g.mg?(g.mg==='pat'?w*Math.max(1.3,g.pb.len*0.6+0.4):w*3.6):g.sf?w*(1+g.sf):w;
+const reachW=(g,w)=>g.mg?(g.mg==='pat'?w*2.1*pbReach(g.pb):w*3.6):g.sf?w*(1+g.sf):w;
 const STAMPS=['eye','smile','heart','star'];
 // the unit shapes (rectangles and ellipses fill -1..1; stamps have radius 1)
 const UNIT=(()=>{
@@ -90,7 +90,13 @@ function vineParts(g,X){
 // space: u along the stroke (0..len, in brush widths), v across (-0.5..0.5). Stamp: whole copies of the piece along the line,
 // each turned with it (and mirrored in mirror images), sized by the pen pressure where it sits.
 const lum=c=>{const x=parseInt(c.slice(1,3),16),y=parseInt(c.slice(3,5),16),z=parseInt(c.slice(5,7),16);return 0.299*x+0.587*y+0.114*z;};
-const pbCols=new WeakMap();
+const pbCols=new WeakMap(),pbReaches=new WeakMap();
+// how far a brush's piece reaches from the point it is stamped at, in brush widths (parts drawn outside the dashed box count)
+function pbReach(pb){
+  let r=pbReaches.get(pb);if(r!==undefined)return r;r=0.5;const c=pb.len/2;
+  for(const q of pb.art)for(const p of q.k==='fill'?q.loops:[q.p])for(let i=0;i<p.length;i+=2)r=Math.max(r,Math.hypot(p[i]-c,p[i+1])+(q.w||0)/2);
+  pbReaches.set(pb,r);return r;
+}
 // the colour a piece of colour c takes: its own, or (following the ink) the ink made lighter or darker as c is next to the
 // brush's first colour
 function pbColour(pb,c,ink){
@@ -108,9 +114,12 @@ function patternParts(g,X,ink){
     for(const q of pb.art){const col=pbColour(pb,q.c,ink);
       if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
   };
-  let count=0;
-  along(pts,0.5*R,()=>step,(x,y,dir,i)=>{put(x,y,dir,(g.ws?g.ws[i]:w)/w);count++;});
-  if(!count){const a=pts[0],b=pts[pts.length-1];put(a[0],a[1],pts.length>1?Math.atan2(b[1]-a[1],b[0]-a[0]):0,1);}
+  // pf (only while drawing live): copies already drawn are skipped (a copy never changes once the line has passed it),
+  // and a stroke too short for one copy shows none yet; patternParts.n = the copies along the line
+  let count=0;const pf=g.pf||0;
+  along(pts,0.5*R,()=>step,(x,y,dir,i)=>{if(count>=pf)put(x,y,dir,(g.ws?g.ws[i]:w)/w);count++;});
+  patternParts.n=count;
+  if(!count&&g.pf===undefined){const a=pts[0],b=pts[pts.length-1];put(a[0],a[1],pts.length>1?Math.atan2(b[1]-a[1],b[0]-a[0]):0,1);}
   return ops;
 }
 function magicOps(g,X,ink){
@@ -472,7 +481,7 @@ function liveUpdate(e,art,i,s,B,grew){
   if(!e.liveCv)e.liveCv=document.createElement('canvas');
   if(!e.shown)e.shown=document.createElement('canvas');
   size(e.liveCv);size(e.shown);
-  const lc=e.liveCv.getContext('2d'),g=art[i].g,whole=(g.k!=='line'&&g.k!=='dots')||!!g.mg;
+  const lc=e.liveCv.getContext('2d'),g=art[i].g,pat=g.mg==='pat',whole=(g.k!=='line'&&g.k!=='dots')||(!!g.mg&&!pat);
   // several strokes at once (a selection being moved, P7): all drawn again each time, each with its own opacity; erasers
   // and soft edges wait until the strokes are let go
   for(let j=i+1;j<art.length;j++)if(art[j].g!==g){
@@ -485,7 +494,7 @@ function liveUpdate(e,art,i,s,B,grew){
   }
   let changed=grew;
   if(e.liveG!==g||whole||e.liveW!==W||e.liveH!==H){
-    lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();changed=true;
+    lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();e.patTo=new Map();changed=true;
   }
   lc.setTransform(e.ctx.getTransform());
   const solid=g.c&&g.c.length===9&&!g.gr?{...g,c:solidOf(g.c)}:g;
@@ -499,8 +508,10 @@ function liveUpdate(e,art,i,s,B,grew){
       for(const r of todo){const f=e.drawnTo.get(r)||0;if(f<F)drawPieces(lc,solid,[r],B,f,F);}
       drawPieces(lc,solid,todo,B,F,n);
     }else for(const r of todo){
-      const part=partOf(solid,e.drawnTo.get(r)||0);
+      // a pattern stroke: only the copies of its piece not drawn yet
+      const part=pat?{...solid,pf:e.patTo.get(r)||0}:partOf(solid,e.drawnTo.get(r)||0);
       for(const J of innerMaps())drawRec(lc,part,comp(B,comp(J,r.T)),B);
+      if(pat)e.patTo.set(r,patternParts.n);
     }
     for(const r of todo)e.drawnTo.set(r,n);
   }

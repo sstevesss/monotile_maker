@@ -311,7 +311,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <b id="paintName">Brush</b>
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
   <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
-  <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><span id="pbRow" style="display:contents"></span><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke"><span>+ Make a brush</span></button></div>
+  <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><span id="pbRow" style="display:contents"></span><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke"><span>+ Make a brush</span></button><button id="editBrush" hidden title="Change the brush in hand (strokes already painted keep their look)"><span>Edit</span></button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button></div>
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-stamp"/></svg></button></div>
@@ -1701,7 +1701,7 @@ const opOf=g=>(g.gr?1:alphaOf(g.c))*(g.op||1);  // a gradient carries each colou
 // standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
 const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
 const softCore=g=>g.sf?1-SOFT_CORE*g.sf:1;
-const reachW=(g,w)=>g.mg?(g.mg==='pat'?w*Math.max(1.3,g.pb.len*0.6+0.4):w*3.6):g.sf?w*(1+g.sf):w;
+const reachW=(g,w)=>g.mg?(g.mg==='pat'?w*2.1*pbReach(g.pb):w*3.6):g.sf?w*(1+g.sf):w;
 const STAMPS=['eye','smile','heart','star'];
 // the unit shapes (rectangles and ellipses fill -1..1; stamps have radius 1)
 const UNIT=(()=>{
@@ -1764,7 +1764,13 @@ function vineParts(g,X){
 // space: u along the stroke (0..len, in brush widths), v across (-0.5..0.5). Stamp: whole copies of the piece along the line,
 // each turned with it (and mirrored in mirror images), sized by the pen pressure where it sits.
 const lum=c=>{const x=parseInt(c.slice(1,3),16),y=parseInt(c.slice(3,5),16),z=parseInt(c.slice(5,7),16);return 0.299*x+0.587*y+0.114*z;};
-const pbCols=new WeakMap();
+const pbCols=new WeakMap(),pbReaches=new WeakMap();
+// how far a brush's piece reaches from the point it is stamped at, in brush widths (parts drawn outside the dashed box count)
+function pbReach(pb){
+  let r=pbReaches.get(pb);if(r!==undefined)return r;r=0.5;const c=pb.len/2;
+  for(const q of pb.art)for(const p of q.k==='fill'?q.loops:[q.p])for(let i=0;i<p.length;i+=2)r=Math.max(r,Math.hypot(p[i]-c,p[i+1])+(q.w||0)/2);
+  pbReaches.set(pb,r);return r;
+}
 // the colour a piece of colour c takes: its own, or (following the ink) the ink made lighter or darker as c is next to the
 // brush's first colour
 function pbColour(pb,c,ink){
@@ -1782,9 +1788,12 @@ function patternParts(g,X,ink){
     for(const q of pb.art){const col=pbColour(pb,q.c,ink);
       if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
   };
-  let count=0;
-  along(pts,0.5*R,()=>step,(x,y,dir,i)=>{put(x,y,dir,(g.ws?g.ws[i]:w)/w);count++;});
-  if(!count){const a=pts[0],b=pts[pts.length-1];put(a[0],a[1],pts.length>1?Math.atan2(b[1]-a[1],b[0]-a[0]):0,1);}
+  // pf (only while drawing live): copies already drawn are skipped (a copy never changes once the line has passed it),
+  // and a stroke too short for one copy shows none yet; patternParts.n = the copies along the line
+  let count=0;const pf=g.pf||0;
+  along(pts,0.5*R,()=>step,(x,y,dir,i)=>{if(count>=pf)put(x,y,dir,(g.ws?g.ws[i]:w)/w);count++;});
+  patternParts.n=count;
+  if(!count&&g.pf===undefined){const a=pts[0],b=pts[pts.length-1];put(a[0],a[1],pts.length>1?Math.atan2(b[1]-a[1],b[0]-a[0]):0,1);}
   return ops;
 }
 function magicOps(g,X,ink){
@@ -2146,7 +2155,7 @@ function liveUpdate(e,art,i,s,B,grew){
   if(!e.liveCv)e.liveCv=document.createElement('canvas');
   if(!e.shown)e.shown=document.createElement('canvas');
   size(e.liveCv);size(e.shown);
-  const lc=e.liveCv.getContext('2d'),g=art[i].g,whole=(g.k!=='line'&&g.k!=='dots')||!!g.mg;
+  const lc=e.liveCv.getContext('2d'),g=art[i].g,pat=g.mg==='pat',whole=(g.k!=='line'&&g.k!=='dots')||(!!g.mg&&!pat);
   // several strokes at once (a selection being moved, P7): all drawn again each time, each with its own opacity; erasers
   // and soft edges wait until the strokes are let go
   for(let j=i+1;j<art.length;j++)if(art[j].g!==g){
@@ -2159,7 +2168,7 @@ function liveUpdate(e,art,i,s,B,grew){
   }
   let changed=grew;
   if(e.liveG!==g||whole||e.liveW!==W||e.liveH!==H){
-    lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();changed=true;
+    lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();e.patTo=new Map();changed=true;
   }
   lc.setTransform(e.ctx.getTransform());
   const solid=g.c&&g.c.length===9&&!g.gr?{...g,c:solidOf(g.c)}:g;
@@ -2173,8 +2182,10 @@ function liveUpdate(e,art,i,s,B,grew){
       for(const r of todo){const f=e.drawnTo.get(r)||0;if(f<F)drawPieces(lc,solid,[r],B,f,F);}
       drawPieces(lc,solid,todo,B,F,n);
     }else for(const r of todo){
-      const part=partOf(solid,e.drawnTo.get(r)||0);
+      // a pattern stroke: only the copies of its piece not drawn yet
+      const part=pat?{...solid,pf:e.patTo.get(r)||0}:partOf(solid,e.drawnTo.get(r)||0);
       for(const J of innerMaps())drawRec(lc,part,comp(B,comp(J,r.T)),B);
+      if(pat)e.patTo.set(r,patternParts.n);
     }
     for(const r of todo)e.drawnTo.set(r,n);
   }
@@ -5871,7 +5882,7 @@ gradReady=true;showPresets();showMyGrads();showGradBox();
 // widths long and one brush width high (v -0.5..0.5); faint copies left and right show the join. "Use this brush" makes a
 // frozen brush (see patternParts in 08b) and paints with it. Brushes made this visit, and those in the design, show as
 // buttons in the magic row. Function declarations and var: 17b calls syncBrushRow while the page starts.
-var curBrush=null,madeBrushes=[];
+var curBrush=null,madeBrushes=[],brushVer=0;  // brushVer: counts changes to the row (an edited brush takes the old one's place)
 var bw={art:[],tool:'line',f:true,drag:null};
 const BW_S=120;  // pixels per brush width on the mini canvas
 function bwLen(){return val('bwLen')/10;}
@@ -5902,13 +5913,22 @@ function bwDraw(){
 }
 // the ink the preview follows: the colour in hand on the paint bar
 function inkNow(){return typeof ink==='string'?solidOf(ink):'#000000';}
-function openBrushWin(){bw.art=[];bw.f=true;bw.fAuto=true;$('bwInk').value=inkNow();syncBw();$('brushWin').showModal();bwDraw();}
+// pb: the brush to change (Edit), else a new one. Editing makes a new brush that takes the old one's place in the row;
+// strokes already painted keep the old one (a brush never changes once made)
+function openBrushWin(pb){
+  bw.edit=pb||null;bw.art=pb?pb.art.slice():[];bw.f=pb?pb.f:true;bw.fAuto=!pb;
+  $('bwInk').value=pb?pb.art[pb.art.length-1].c:inkNow();
+  if(pb){setSlider('bwLen',Math.round(pb.len*10));setSlider('bwGap',Math.round(pb.gap*100));}
+  $('bwTitle').textContent=pb?'Change this brush':'Make a brush';syncBw();$('brushWin').showModal();bwDraw();}
 function syncBw(){for(const b of document.querySelectorAll('[data-bw]'))pressed(b,b.dataset.bw===bw.tool);
   for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,(b.dataset.bwc==='follow')===bw.f);
   $('bwUse').disabled=!bw.art.length;}
 // a piece in several colours starts on "Keeps its colours" (until the switch is touched)
 function bwAdd(q){bw.art=bw.art.concat([q]);if(bw.fAuto!==false)bw.f=new Set(bw.art.map(a=>a.c)).size<2;syncBw();bwDraw();}
 const r3p=a=>a.map(r3);
+// keep a point only once it is a fiftieth of a brush width from the last one kept (a mouse gives far more points than a
+// piece needs, and each one is drawn again in every copy along every stroke)
+function bwThin(p,closed){const o=[p[0],p[1]];for(let i=2;i<p.length;i+=2){const n=o.length;if(Math.hypot(p[i]-o[n-2],p[i+1]-o[n-1])>=0.02||(!closed&&i===p.length-2))o.push(p[i],p[i+1]);}return r3p(o);}
 function bwDown(e){
   if(e.button)return;const p=bwToPiece(e),c=$('bwInk').value.toLowerCase();$('bwCv').setPointerCapture(e.pointerId);
   if(bw.tool==='line')bw.drag={q:{k:'line',p:[p[0],p[1]],w:val('bwSize')/100,c}};
@@ -5927,19 +5947,22 @@ function bwMove(e){
 function bwUp(){
   const d=bw.drag;bw.drag=null;if(!d||!d.q){bwDraw();return;}
   const q=d.q;
-  if(q.k==='line')bwAdd({...q,p:r3p(q.p),w:r3(q.w)});
-  else if(q.loops[0].length>=6)bwAdd({...q,loops:[r3p(q.loops[0])]});
+  if(q.k==='line')bwAdd({...q,p:bwThin(q.p,false),w:r3(q.w)});
+  else if(q.loops[0].length>=6){const l=bwThin(q.loops[0],true);if(l.length>=6)bwAdd({...q,loops:[l]});else bwDraw();}
   else bwDraw();
 }
 function useBrush(){
   if(!bw.art.length)return;
   const pb=Object.freeze({len:bwLen(),gap:r3(val('bwGap')/100),mode:'stamp',f:bw.f,art:Object.freeze(bw.art.map(q=>Object.freeze({...q})))});
-  madeBrushes=madeBrushes.concat([pb]);curBrush=pb;$('brushWin').close();setPaintTool('pattern');
+  const at=bw.edit?madeBrushes.indexOf(bw.edit):-1;
+  madeBrushes=at>=0?madeBrushes.map((b,i)=>i===at?pb:b):madeBrushes.concat([pb]);
+  brushVer++;curBrush=pb;$('brushWin').close();setPaintTool('pattern');
 }
 // the brushes to offer: made this visit, then any others the design's strokes use
 function brushList(){const out=madeBrushes.slice();for(const r of S.art)if(r.g.pb&&!out.includes(r.g.pb))out.push(r.g.pb);return out;}
 function syncBrushRow(){
-  const row=$('pbRow');if(!row||!madeBrushes)return;const list=brushList(),sig=list.length+':'+list.indexOf(curBrush)+':'+(paintTool==='pattern');
+  const row=$('pbRow');if(!row||!madeBrushes)return;const list=brushList(),sig=brushVer+':'+list.length+':'+list.indexOf(curBrush)+':'+(paintTool==='pattern');
+  $('editBrush').hidden=!(paintTool==='pattern'&&curBrush);
   if(row.dataset.sig===sig)return;row.dataset.sig=sig;row.innerHTML='';
   list.forEach((pb,i)=>{const b=document.createElement('button');b.dataset.pb=i;b.title='A pattern brush you made: click to paint with it';
     b.setAttribute('aria-label','Pattern brush '+(i+1));const cv=document.createElement('canvas');cv.width=80;cv.height=40;b.append(cv);
@@ -5947,7 +5970,8 @@ function syncBrushRow(){
     magicDraw(c,{k:'line',mg:'pat',pb,p:[6,20,74,20],w:14,c:ink0},[1,0,0,1,0,0]);
     pressed(b,paintTool==='pattern'&&pb===curBrush);b.onclick=()=>{curBrush=pb;setPaintTool('pattern');};row.append(b);});
 }
-$('makeBrush').onclick=openBrushWin;
+$('makeBrush').onclick=()=>openBrushWin();
+$('editBrush').onclick=()=>{if(curBrush)openBrushWin(curBrush);};
 $('bwCancel').onclick=()=>$('brushWin').close();
 $('bwUse').onclick=useBrush;
 $('bwUndo').onclick=()=>{bw.art=bw.art.slice(0,-1);syncBw();bwDraw();};

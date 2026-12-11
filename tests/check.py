@@ -3549,6 +3549,21 @@ with page_with_hooks(HOOK) as (page, errors):
           "the brushes and the look pixel for pixel; Undo and Redo; odd brushes are refused",
           keep is False and kcols == ["#00aa00", "#ff0000"] and pmir[1] and pkept and pundo and pref == [True] * 6,
           [keep, kcols, pmir, pkept, pundo, pref])
+    # P9d follow-up: Edit reopens the brush in hand; the changed brush takes its place in the row, old strokes keep the old one
+    pmoves([(200, 600), (420, 610)], steps=10)
+    page.click("#editBrush")
+    ed = page.evaluate("[$('brushWin').open,bw.art.length===curBrush.art.length,$('bwTitle').textContent]")
+    page.evaluate("$('bwInk').value='#0000ff'")
+    bw_draw([(230, 140), (290, 140)])
+    old_pb = page.evaluate("()=>{window.__oldpb=curBrush;return madeBrushes.length;}")
+    page.click("#bwUse")
+    edres = page.evaluate("""()=>[madeBrushes.length,madeBrushes.includes(__oldpb),curBrush.art.length===__oldpb.art.length+1,
+      S.art.some(r=>r.g.pb===__oldpb),document.querySelector('#pbRow button[aria-pressed=true]')!==null]""")
+    # a piece drawn outside the dashed box still reaches every copy it touches (no gaps at tile edges)
+    reach = page.evaluate("()=>{const pb={len:1,gap:0,mode:'stamp',f:true,art:[{k:'line',p:[0,0.9,1,0.9],w:0.1,c:'#000000'}]};return pbReach(pb)>=0.95&&pbReach(pb)<1.1;}")
+    check("P9d: Edit reopens the brush in hand; the changed brush replaces it in the row and strokes painted before keep the old "
+          "one; a piece drawn outside its box counts for how far strokes reach",
+          ed[0] and ed[1] and ed[2] == "Change this brush" and edres == [old_pb, False, True, True, True] and reach, [ed, old_pb, edres, reach])
     pres = {}
     for sym, n, count in [("p6", 36, 1), ("p4m", 32, 1), ("p1", 32, 2)]:
         p4_setup(sym, n, count)
