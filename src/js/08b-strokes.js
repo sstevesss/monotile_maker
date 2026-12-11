@@ -110,13 +110,30 @@ function pbColour(pb,c,ink){
 }
 // Bend (P9e): the piece's points are carried along the line (u = distance along it, v = across), so the piece flows round
 // curves and copies join up. Its outlines are cut into short pieces first (pbDense) so long straight edges can bend.
-const pbDenses=new WeakMap();
+const pbDenses=new WeakMap(),pbSimples=new WeakMap();
+// the piece as drawn: lines and outlines simplified (points within PB_TOL brush widths of the simplified line are left out:
+// a mouse gives many more than the shape needs, and each is drawn again in every copy along every stroke)
+const PB_TOL=0.004;
+function simplify(p,closed,tol){
+  const n=p.length>>1;if(n<=3)return p;
+  const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const st=[[0,n-1]];
+  while(st.length){const [a,b]=st.pop();if(b<=a+1)continue;const ax=p[2*a],ay=p[2*a+1],dx=p[2*b]-ax,dy=p[2*b+1]-ay,L=Math.hypot(dx,dy);let best=-1,bi=-1;
+    for(let i=a+1;i<b;i++){const d=L?Math.abs((p[2*i]-ax)*dy-(p[2*i+1]-ay)*dx)/L:Math.hypot(p[2*i]-ax,p[2*i+1]-ay);if(d>best){best=d;bi=i;}}
+    if(best>tol){keep[bi]=1;st.push([a,bi],[bi,b]);}}
+  const o=[];for(let i=0;i<n;i++)if(keep[i])o.push(p[2*i],p[2*i+1]);
+  return closed&&o.length<6?p:o;
+}
+function pbSimple(pb){
+  let a=pbSimples.get(pb);if(a)return a;
+  a=pb.art.map(q=>q.k==='fill'?{...q,loops:q.loops.map(l=>simplify(l,true,PB_TOL))}:{...q,p:simplify(q.p,false,PB_TOL)});
+  pbSimples.set(pb,a);return a;
+}
 function pbDense(pb){
   let d=pbDenses.get(pb);if(d)return d;
   const cut=(p,closed)=>{const o=[],n=p.length>>1;for(let i=0;i<n;i++){const j=(i+1)%n;o.push(p[2*i],p[2*i+1]);if(!closed&&i===n-1)break;
-    const dx=p[2*j]-p[2*i],dy=p[2*j+1]-p[2*i+1],m=Math.ceil(Math.hypot(dx,dy)/0.06);for(let k=1;k<m;k++)o.push(p[2*i]+dx*k/m,p[2*i+1]+dy*k/m);}return o;};
+    const dx=p[2*j]-p[2*i],dy=p[2*j+1]-p[2*i+1],m=Math.ceil(Math.hypot(dx,dy)/0.1);for(let k=1;k<m;k++)o.push(p[2*i]+dx*k/m,p[2*i+1]+dy*k/m);}return o;};
   let umax=-Infinity;
-  const art=pb.art.map(q=>{const o=q.k==='fill'?{...q,loops:q.loops.map(l=>cut(l,true))}:{...q,p:cut(q.p,false)};
+  const art=pbSimple(pb).map(q=>{const o=q.k==='fill'?{...q,loops:q.loops.map(l=>cut(l,true))}:{...q,p:cut(q.p,false)};
     for(const p of o.k==='fill'?o.loops:[o.p])for(let i=0;i<p.length;i+=2)if(p[i]>umax)umax=p[i];return o;});
   d={art,umax};pbDenses.set(pb,d);return d;
 }
@@ -141,8 +158,10 @@ function bendParts(g,X,ink,pts,flip){
   // while drawing live only copies the line has fully passed are drawn (the ones at the end still change as it grows)
   if(g.pf!==undefined){count=0;while((count*step+D.umax*w+w)<total)count++;}
   patternParts.n=count;
+  const cull=patCull,far=pbReach(pb)+pb.len+0.5;
   for(let k=g.pf||0;k<count;k++){
     const s0=k*step,mid=at(s0+pb.len*w/2),W=w*mid[4];
+    if(cull){const r=far*W;if(mid[0]<cull.x0-r||mid[0]>cull.x1+r||mid[1]<cull.y0-r||mid[1]>cull.y1+r)continue;}
     const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2){const a=at(s0+p[i]*w),v=p[i+1]*w*a[4]*flip;o[i>>1]=[a[0]-a[3]*v,a[1]+a[2]*v];}return o;};
     for(const q of D.art){const col=pbColour(pb,q.c,ink);
       if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
@@ -152,10 +171,12 @@ function bendParts(g,X,ink,pts,flip){
 function patternParts(g,X,ink){
   const {pts,flip}=magicPts(g,X),pb=g.pb,w=g.w,R=pb.len*w,step=R*(1+pb.gap),ops=[];
   if(pb.mode==='bend')return bendParts(g,X,ink,pts,flip);
+  const cull=patCull,far=pbReach(pb)*1.1+0.5;
   const put=(x,y,dir,s)=>{
+    if(cull){const r=far*w*s;if(x<cull.x0-r||x>cull.x1+r||y<cull.y0-r||y>cull.y1+r)return;}
     const c=Math.cos(dir),n=Math.sin(dir),W=w*s,fx=-n*W*flip,fy=c*W*flip,ax=c*W,ay=n*W,ox=x-ax*pb.len/2,oy=y-ay*pb.len/2;
     const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2)o[i>>1]=[ox+ax*p[i]+fx*p[i+1],oy+ay*p[i]+fy*p[i+1]];return o;};
-    for(const q of pb.art){const col=pbColour(pb,q.c,ink);
+    for(const q of pbSimple(pb)){const col=pbColour(pb,q.c,ink);
       if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
   };
   // pf (only while drawing live): copies already drawn are skipped (a copy never changes once the line has passed it),
@@ -176,9 +197,17 @@ function leafPts(x,y,a,l){
   return [x,y,mx-h*sa,my+h*ca,tx,ty,mx+h*sa,my-h*ca];
 }
 const darkOf=c=>shadeOf(c,'#00000073');
+// patCull: while drawing on a canvas, the part of the drawn space the canvas shows (pattern copies wholly outside it are
+// skipped: a stroke is drawn once for every tile copy it touches, mostly far outside that copy's picture). Not for SVG.
+let patCull=null;
 function magicDraw(c,g,X){
   const ink=c.strokeStyle,dark=darkOf(solidOf(g.c)),pick=s=>typeof s==='string'?s:s?dark:ink;
-  for(const op of magicOps(g,X,solidOf(g.c))){
+  patCull=null;
+  if(g.mg==='pat'){const m=c.getTransform().inverse(),W=c.canvas.width,H=c.canvas.height;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    for(const [u,v] of [[0,0],[W,0],[0,H],[W,H]]){const x=m.a*u+m.c*v+m.e,y=m.b*u+m.d*v+m.f;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+    if(Number.isFinite(x0+y0+x1+y1))patCull={x0,y0,x1,y1};}
+  const ops=magicOps(g,X,solidOf(g.c));patCull=null;
+  for(const op of ops){
     if(op[0]==='P'){c.fillStyle=op[1];c.beginPath();for(const l of op[2]){c.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)c.lineTo(l[i][0],l[i][1]);c.closePath();}c.fill('evenodd');continue;}
     if(op[0]==='F'){const leaves=op[2];if(!leaves.length)continue;c.fillStyle=op[1]?dark:ink;c.beginPath();
       for(const f of leaves){c.moveTo(f[0],f[1]);c.quadraticCurveTo(f[2],f[3],f[4],f[5]);c.quadraticCurveTo(f[6],f[7],f[0],f[1]);}c.fill();continue;}

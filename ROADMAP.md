@@ -1419,4 +1419,11 @@ My brushes and the brush gallery (17e).
 - Checks: Save keeps (by name), Use once does not; the symbols; a reload brings the kept brush back; Rename and Delete
   (asks) update what is kept; odd kept brushes are skipped. The earlier pattern-brush checks now go through the gallery.
 - Not tested: phones (the gallery fills the width there, like the colour picker); many brushes (no limit beyond 200 kept).
+- Follow-up (owner: a busy brush of 14 thick lines "lagged a bunch"; Bend should be the default): measured with a like
+  piece (881 points). Letting go of a stroke took 35-56 ms and Redo 42 ms; most of it was drawing the piece's many points.
+  Pieces are now simplified once per brush for drawing (`pbSimple`, points within 0.004 brush widths of the simplified line
+  left out: 881 -> 290; saved brushes keep every point), Bend cuts outlines every 0.1 brush widths instead of 0.06, and
+  copies wholly outside the canvas being drawn are skipped (`patCull`). Now 23-39 ms to let go, Redo 23 ms, and frames
+  while painting cost the same as the plain pencil (in a 1600 x 1000 window both are about 14-17 ms p50-p95 in the test
+  browser, which draws without a graphics card; the base cost of a big window is for R2). The window now starts on Bend.
 

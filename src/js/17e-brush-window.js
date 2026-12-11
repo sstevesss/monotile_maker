@@ -5,7 +5,7 @@
 // buttons in the magic row. Function declarations and var: 17b calls syncBrushRow while the page starts.
 var curBrush=null,madeBrushes=[],brushVer=0,goneBrushes=new Set();
 // brushVer counts changes to the row (an edited brush takes the old one's place); goneBrushes holds pbKey of brushes deleted
-var bw={art:[],tool:'line',f:true,drag:null,mode:'stamp'};
+var bw={art:[],tool:'line',f:true,drag:null,mode:'bend'};  // Bend first (owner: the strip with its neighbours invites pieces that join up)
 // ----- ready-made brushes (P9e). Pieces in grey: #888888 (bc) becomes the ink, lighter and darker greys its shades.
 var READY=readyBrushes();
 function readyBrushes(){
@@ -63,7 +63,7 @@ function inkNow(){return typeof ink==='string'?solidOf(ink):'#000000';}
 // pb: the brush to change (Edit), else a new one. Editing makes a new brush that takes the old one's place in the row;
 // strokes already painted keep the old one (a brush never changes once made)
 function openBrushWin(pb,picked){
-  bw.edit=pb||null;bw.picked=!!picked;bw.art=pb?pb.art.slice():[];bw.f=pb?pb.f:true;bw.fAuto=!pb;bw.mode=pb?pb.mode:'stamp';bw.bc=pb&&pb.bc||null;
+  bw.edit=pb||null;bw.picked=!!picked;bw.art=pb?pb.art.slice():[];bw.f=pb?pb.f:true;bw.fAuto=!pb;bw.mode=pb?pb.mode:'bend';bw.bc=pb&&pb.bc||null;
   $('bwInk').value=pb?pb.art[pb.art.length-1].c:inkNow();
   if(pb){setSlider('bwLen',Math.round(pb.len*10));setSlider('bwGap',Math.round(pb.gap*100));}
   $('bwTitle').textContent=picked?'Change the picked strokes':pb?'Change this brush':'Make a brush';

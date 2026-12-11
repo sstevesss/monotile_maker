@@ -3500,6 +3500,7 @@ with page_with_hooks(HOOK) as (page, errors):
     opened = page.evaluate("[$('brushWin').open,$('bwUse').disabled,$('bwInk').value]")
     page.keyboard.press("e")
     keys_wait = page.evaluate("paintTool")
+    page.click('[data-bwm="stamp"]')
     page.evaluate("$('bwInk').value='#000000'")
     bw_draw([(210 + i * 5, 100 + 30 * math.sin(i / 3)) for i in range(21)])
     page.click('[data-bw="ellipse"]')
@@ -3526,6 +3527,7 @@ with page_with_hooks(HOOK) as (page, errors):
     # several colours keep their own (the switch moves by itself); mirror images; a file keeps the look; odd brushes refused
     gal_click("#makeBrush")
     page.click('[data-bw="line"]')
+    page.click('[data-bwm="stamp"]')
     page.evaluate("$('bwInk').value='#ff0000'")
     bw_draw([(220, 100), (300, 100)])
     page.evaluate("$('bwInk').value='#00aa00'")
@@ -3638,7 +3640,7 @@ with page_with_hooks(HOOK) as (page, errors):
              page.evaluate("JSON.parse(JSON.stringify(project())).design.art.b.map(b=>b.mode+(b.bc||''))")]
     # the window: Bend for your own piece
     gal_click("#makeBrush")
-    page.click('[data-bwm="bend"]')
+    bend_default = page.evaluate("[bw.mode,document.querySelector('[data-bwm=bend]').getAttribute('aria-pressed')]")
     page.evaluate("$('bwInk').value='#000000'")
     bw_draw([(200, 100), (330, 100)])
     page.click("#bwUse")
@@ -3646,9 +3648,9 @@ with page_with_hooks(HOOK) as (page, errors):
     bref = page.evaluate("""()=>{const line={k:'line',c:'#000000',p:[0,0,1,1],w:1,mg:'pat',sd:1,pb:0},br={len:1,gap:0,mode:'bend',f:true,art:[{k:'line',p:[0,0,1,0],w:0.1,c:'#000000'}]};
       return [[br],[{...br,bc:'#12345'}],[{...br,bc:'#11223344'}]].map(b=>{try{artRead({g:[line],r:[[0,0,1,0,0,1,0,0]],b},1);return false;}catch(e){return true;}});}""")
     check("P9e: braid, ribbon and hearts paint; a file keeps the brushes (Bend and the ink's base colour) and the look pixel for "
-          "pixel, and a ready-made brush read back is not shown twice; the window makes a Bend brush; odd base colours refused",
+          "pixel, and a ready-made brush read back is not shown twice; the window starts on Bend and makes a Bend brush; odd base colours refused",
           rkept[:3] == [True, True, True] and sorted(rkept[3]) == sorted(["bend#888888", "bend#888888", "bend#888888", "stamp#888888"])
-          and wmode == ["bend", "pattern"] and bref == [False, True, True], [rkept, wmode, bref])
+          and wmode == ["bend", "pattern"] and bend_default == ["bend", "true"] and bref == [False, True, True], [rkept, wmode, bend_default, bref])
     # P9e follow-up: Delete takes your own brush off the list; painted strokes keep it; a file read back keeps it off
     gal_click("#makeBrush")
     bw_draw([(220, 100), (300, 90)])

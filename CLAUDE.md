@@ -434,6 +434,8 @@ P9f (not pushed): the row is `#brushPick` (picture + `#brushPickName`) opening `
 `galTile`: main button `[data-ready]`/`[data-pb]`, actions `[data-bedit]`/`[data-bren]`/`[data-bdel]`, `.bgTile.cur` for the brush in hand).
 `brushInfo` (WeakMap pb -> {name,kept}); kept brushes in `localStorage` `monotile-brushes` (`keepBrushes`/`loadBrushes`, `readBrush`).
 Window: `#bwName`, `#bwUse` (Save, keep) and `#bwOnce`. Tests use `gal_click(sel)` (opens the gallery first).
+Pieces are drawn from `pbSimple(pb)` (simplified, `PB_TOL`), Bend from `pbDense` (cut every 0.1); `magicDraw` sets `patCull` (the
+canvas's area in drawn space) so copies outside it are skipped. The window starts on Bend.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
