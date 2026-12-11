@@ -244,7 +244,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-straighten` for Hold to straighten (P8), `monotile-hello` once the welcome note is put away,
+`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-straighten` for Hold to straighten (P8), `monotile-brushes` for My brushes (P9f), `monotile-hello` once the welcome note is put away,
 `monotile-gallery` for which My designs entry each editor came from). Old saved projects must keep opening. Every file and autosave is one wrapper,
 `{app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`); v4 (paint P1a) adds the optional `design.art`, v3 files open unchanged.
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
@@ -430,6 +430,10 @@ P9e done and pushed: `mode:'bend'` brushes drawn by `bendParts` (points carried 
 shows only copies the line has passed). Optional brush `bc` = the colour that becomes the ink. `READY` (17e, built by `readyBrushes`):
 Rope, Braid, Ribbon, Hearts in `#readyRow` (`[data-ready]`); `pbKey` compares brushes by content so file copies are not listed twice. `#delBrush` (`deleteBrush`) adds the
 brush's `pbKey` to `goneBrushes`, which `brushList` skips; strokes keep their brush.
+P9f (not pushed): the row is `#brushPick` (picture + `#brushPickName`) opening `#brushGal` (`galOpen`, `syncGallery`, tiles from
+`galTile`: main button `[data-ready]`/`[data-pb]`, actions `[data-bedit]`/`[data-bren]`/`[data-bdel]`, `.bgTile.cur` for the brush in hand).
+`brushInfo` (WeakMap pb -> {name,kept}); kept brushes in `localStorage` `monotile-brushes` (`keepBrushes`/`loadBrushes`, `readBrush`).
+Window: `#bwName`, `#bwUse` (Save, keep) and `#bwOnce`. Tests use `gal_click(sel)` (opens the gallery first).
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

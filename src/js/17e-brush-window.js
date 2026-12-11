@@ -67,11 +67,12 @@ function openBrushWin(pb,picked){
   $('bwInk').value=pb?pb.art[pb.art.length-1].c:inkNow();
   if(pb){setSlider('bwLen',Math.round(pb.len*10));setSlider('bwGap',Math.round(pb.gap*100));}
   $('bwTitle').textContent=picked?'Change the picked strokes':pb?'Change this brush':'Make a brush';
-  $('bwUse').textContent=picked?'Change picked strokes':'Use this brush';syncBw();$('brushWin').showModal();bwDraw();}
+  $('bwUse').textContent=picked?'Save and change picked strokes':'Save brush';$('bwOnce').textContent=picked?'Change picked strokes once':'Use once';
+  $('bwName').value=pb&&!pb.ready&&brushInfo.get(pb)?brushName(pb):pb&&pb.ready?brushName(pb)+' (mine)':nextName();syncBw();$('brushWin').showModal();bwDraw();}
 function syncBw(){for(const b of document.querySelectorAll('[data-bw]'))pressed(b,b.dataset.bw===bw.tool);
   for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,(b.dataset.bwc==='follow')===bw.f);
   for(const b of document.querySelectorAll('[data-bwm]'))pressed(b,b.dataset.bwm===bw.mode);
-  $('bwUse').disabled=!bw.art.length;}
+  $('bwUse').disabled=$('bwOnce').disabled=!bw.art.length;}
 // a piece in several colours starts on "Keeps its colours" (until the switch is touched)
 function bwAdd(q){bw.art=bw.art.concat([q]);if(bw.fAuto!==false)bw.f=new Set(bw.art.map(a=>a.c)).size<2;syncBw();bwDraw();}
 const r3p=a=>a.map(r3);
@@ -100,59 +101,109 @@ function bwUp(){
   else if(q.loops[0].length>=6){const l=bwThin(q.loops[0],true);if(l.length>=6)bwAdd({...q,loops:[l]});else bwDraw();}
   else bwDraw();
 }
-function useBrush(){
+function useBrush(keep){
   if(!bw.art.length)return;
   const pb=Object.freeze({len:bwLen(),gap:r3(val('bwGap')/100),mode:bw.mode,f:bw.f,...(bw.bc?{bc:bw.bc}:{}),art:Object.freeze(bw.art.map(q=>Object.freeze({...q})))});
+  brushInfo.set(pb,{name:$('bwName').value.trim().slice(0,30)||nextName(),kept:!!keep});
   // picked strokes (Select): only they take the changed brush, as one Undo step; everything else stays as painted
   if(bw.picked){
     const items=selPatterns();$('brushWin').close();if(!items.length)return;
     const before=copy(S),map=new Map();for(const it of items)map.set(it.g,{...it.g,pb});
     S.art=artWith(S.art,map);sel={...sel,items:sel.items.map(it=>map.has(it.g)?{g:map.get(it.g),h:it.h}:it),art:S.art};
-    madeBrushes=madeBrushes.concat([pb]);brushVer++;curBrush=pb;
+    madeBrushes=madeBrushes.concat([pb]);keepBrushes();brushVer++;curBrush=pb;
     if(changed(before))remember(before);refresh();syncSelBar();return;
   }
   const at=bw.edit?madeBrushes.indexOf(bw.edit):-1;
   madeBrushes=at>=0?madeBrushes.map((b,i)=>i===at?pb:b):madeBrushes.concat([pb]);
-  brushVer++;curBrush=pb;$('brushWin').close();setPaintTool('pattern');
+  keepBrushes();brushVer++;curBrush=pb;$('brushWin').close();setPaintTool('pattern');
 }
 // the brushes to offer: made this visit, then any others the design's strokes use
 const pbKeys=new WeakMap(),pbKey=pb=>{let k=pbKeys.get(pb);if(!k){k=JSON.stringify([pb.len,pb.gap,pb.mode,pb.f,pb.bc||null,pb.art.map(q=>[q.k,q.c,q.w||0,q.p||q.loops])]);pbKeys.set(pb,k);}return k;};
 function brushList(){const out=madeBrushes.slice(),seen=new Set(READY.map(x=>pbKey(x[1])).concat(out.map(pbKey),[...goneBrushes]));
   for(const r of S.art)if(r.g.pb&&!out.includes(r.g.pb)&&!seen.has(pbKey(r.g.pb))){out.push(r.g.pb);seen.add(pbKey(r.g.pb));}return out;}
-function brushThumb(pb){const cv=document.createElement('canvas');cv.width=80;cv.height=40;
+function brushThumb(pb,cv){cv=cv||document.createElement('canvas');cv.width=80;cv.height=40;
   const c=cv.getContext('2d'),ink0=pb.f?inkNow():pb.art[0].c,p=[];for(let i=0;i<=24;i++)p.push(6+i*68/24,20+5*Math.sin(i/24*2*Math.PI));
-  c.fillStyle=c.strokeStyle=ink0;magicDraw(c,{k:'line',mg:'pat',pb,p,w:pb.len>2?16:13,c:ink0},[1,0,0,1,0,0]);return cv;}
-function syncReadyRow(){
-  const row=$('readyRow');if(!row)return;const sig=(paintTool==='pattern'?READY.findIndex(x=>x[1]===curBrush):-1)+':'+inkNow();
-  if(row.dataset.sig===sig)return;row.dataset.sig=sig;row.innerHTML='';
-  for(const [name,pb] of READY){const b=document.createElement('button');b.dataset.ready=name;b.title=name+': a ready-made pattern brush';
-    b.setAttribute('aria-label',name);b.append(brushThumb(pb));pressed(b,paintTool==='pattern'&&pb===curBrush);
-    b.onclick=()=>{curBrush=pb;setPaintTool('pattern');};row.append(b);}
+  c.clearRect(0,0,80,40);c.fillStyle=c.strokeStyle=ink0;magicDraw(c,{k:'line',mg:'pat',pb,p,w:pb.len>2?16:13,c:ink0},[1,0,0,1,0,0]);return cv;}
+// ----- My brushes (P9f): names, and which are kept for next time (localStorage monotile-brushes, {v:1,list:[{name,b}]})
+var brushInfo=new WeakMap();
+function brushName(pb){const r=READY.find(x=>x[1]===pb);return r?r[0]:(brushInfo.get(pb)||{}).name||'From this design';}
+function keepBrushes(){
+  const list=madeBrushes.filter(b=>(brushInfo.get(b)||{}).kept).map(b=>({name:brushName(b),b}));
+  try{localStorage.setItem('monotile-brushes',JSON.stringify({v:1,list}));}catch(e){}
+}
+function loadBrushes(){
+  let o;try{o=JSON.parse(localStorage.getItem('monotile-brushes')||'null');}catch(e){return;}
+  if(!o||!Array.isArray(o.list))return;
+  for(const x of o.list.slice(0,200)){try{const pb=readBrush(x.b);brushInfo.set(pb,{name:String(x.name||'My brush').slice(0,30),kept:true});madeBrushes.push(pb);}catch(e){}}
+}
+function nextName(){const used=new Set(brushList().map(brushName));let n=1;while(used.has('My brush '+n))n++;return 'My brush '+n;}
+// ----- the gallery: one button on the bar opens a grid of every brush, each with its picture, name and symbols
+function galOpen(open){
+  const p=$('brushGal');if(open===undefined)open=p.hidden;if(p.hidden===!open)return;p.hidden=!open;pressed($('brushPick'),open);
+  if(open){p.dataset.sig='';syncGallery();if(!phone()){const r=$('brushPick').getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left-12))+'px';p.style.top=(r.bottom+8)+'px';}}
+}
+function galTile(pb,attr,val,mine){
+  const t=document.createElement('div');t.className='bgTile'+(paintTool==='pattern'&&pb===curBrush?' cur':'');
+  const b=document.createElement('button'),name=brushName(pb),info=brushInfo.get(pb);b.dataset[attr]=val;b.title='Paint with '+name;
+  pressed(b,paintTool==='pattern'&&pb===curBrush);b.append(brushThumb(pb));
+  const n=document.createElement('span');n.className='bgName';n.textContent=name;
+  const sy=document.createElement('span');sy.className='bgSym';
+  for(const [ch,tip] of [pb.mode==='bend'?['\u223F','Bends round curves']:['\u2058','Stamps whole copies'],pb.f?['\u25CF','Follows your ink']:['\u25D1','Keeps its own colours'],
+      ...(mine&&!(info&&info.kept)?[['\u25CB','Used once: not kept for next time']]:[])]){const e=document.createElement('span');e.textContent=ch;e.title=tip;if(ch==='\u25CF')e.style.color=inkNow();sy.append(e);}
+  b.append(n,sy);b.onclick=()=>{curBrush=pb;galOpen(false);setPaintTool('pattern');};t.append(b);
+  const acts=document.createElement('span');acts.className='bgActs';
+  const act=(label,key,tip,fn)=>{const x=document.createElement('button');x.textContent=label;x.dataset[key]=val;x.title=tip;x.onclick=fn;acts.append(x);};
+  act('Edit','bedit',mine?'Change this brush (strokes already painted keep their look)':'Make your own copy of this brush to change',()=>{galOpen(false);openBrushWin(pb);});
+  if(mine){
+    act('Rename','bren','Give this brush a new name',()=>renameBrush(pb,n));
+    act('Delete','bdel','Take this brush off the list (strokes already painted with it stay as they are)',()=>deleteBrush(pb));
+  }
+  t.append(acts);return t;
+}
+function syncGallery(){
+  const p=$('brushGal');if(p.hidden)return;const list=brushList();
+  const sig=brushVer+':'+list.length+':'+(paintTool==='pattern'?curBrush&&pbKey(curBrush):'')+':'+inkNow();if(p.dataset.sig===sig)return;p.dataset.sig=sig;
+  const rr=$('readyRow'),pr=$('pbRow');rr.innerHTML='';pr.innerHTML='';
+  for(const [name,pb] of READY)rr.append(galTile(pb,'ready',name,false));
+  list.forEach((pb,i)=>pr.append(galTile(pb,'pb',i,true)));$('pbNone').hidden=list.length>0;
 }
 function syncBrushRow(){
-  if(!READY)return;syncReadyRow();
-  const row=$('pbRow');if(!row||!madeBrushes)return;const list=brushList(),sig=brushVer+':'+list.length+':'+list.indexOf(curBrush)+':'+(paintTool==='pattern');
-  $('editBrush').hidden=!(paintTool==='pattern'&&curBrush);$('delBrush').hidden=!(paintTool==='pattern'&&curBrush&&!curBrush.ready);
-  if(row.dataset.sig===sig)return;row.dataset.sig=sig;row.innerHTML='';
-  list.forEach((pb,i)=>{const b=document.createElement('button');b.dataset.pb=i;b.title='A pattern brush you made: click to paint with it';
-    b.setAttribute('aria-label','Pattern brush '+(i+1));b.append(brushThumb(pb));
-    pressed(b,paintTool==='pattern'&&pb===curBrush);b.onclick=()=>{curBrush=pb;setPaintTool('pattern');};row.append(b);});
+  if(!READY||!madeBrushes)return;
+  const pick=$('brushPick');if(!pick)return;const pb=paintTool==='pattern'&&curBrush?curBrush:null,sig=(pb?pbKey(pb):'')+':'+inkNow()+':'+brushVer;
+  pressed(pick,!$('brushGal').hidden);
+  if(pick.dataset.sig!==sig){pick.dataset.sig=sig;const cv=pick.querySelector('canvas');cv.hidden=!pb;if(pb)brushThumb(pb,cv);$('brushPickName').textContent=pb?brushName(pb):'Pattern brushes';}
+  syncGallery();
 }
-$('makeBrush').onclick=()=>openBrushWin();
+function renameBrush(pb,span){
+  const inp=document.createElement('input');inp.type='text';inp.maxLength=30;inp.value=brushName(pb);inp.title='Type a name, then press Enter';
+  span.replaceWith(inp);inp.focus();inp.select();let done=false;
+  const end=ok=>{if(done)return;done=true;const v=inp.value.trim().slice(0,30);
+    if(ok&&v){const i=brushInfo.get(pb)||{kept:false};brushInfo.set(pb,{...i,name:v});keepBrushes();brushVer++;}
+    $('brushGal').dataset.sig='';syncBrushRow();};
+  inp.onkeydown=e=>{if(e.key==='Enter')end(true);if(e.key==='Escape'){e.stopPropagation();end(false);}};inp.onblur=()=>end(true);
+}
+$('makeBrush').onclick=()=>{galOpen(false);openBrushWin();};
+$('brushPick').onclick=()=>galOpen();
+$('galClose').onclick=()=>galOpen(false);
+addEventListener('pointerdown',e=>{if(!$('brushGal').hidden&&!e.target.closest('#brushGal,#brushPick,#ask'))galOpen(false);},true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('brushGal').hidden)galOpen(false);});
 $('selBrush').onclick=()=>{const it=selPatterns();if(it.length)openBrushWin(it[0].g.pb,true);};
-// Delete takes your own brush off the list only: strokes painted with it keep it (and it stays in their file), and a brush
-// read back from a file that was deleted this visit stays off the list. The brush in hand becomes the one before it, else Rope.
-function deleteBrush(){
-  if(!curBrush||curBrush.ready)return;
-  const list=brushList(),i=list.indexOf(curBrush);goneBrushes.add(pbKey(curBrush));
-  madeBrushes=madeBrushes.filter(b=>b!==curBrush);const rest=brushList();
-  curBrush=rest[Math.max(0,Math.min(i-1,rest.length-1))]||READY[0][1];brushVer++;setPaintTool('pattern');
-  say('Brush deleted. Strokes already painted with it stay as they are.');
+// Delete takes your own brush off the list (and out of My brushes, after asking): strokes painted with it keep it (and it
+// stays in their file), and a brush read back from a file that was deleted this visit stays off the list.
+function deleteBrush(pb){
+  pb=pb||curBrush;if(!pb||pb.ready)return;
+  const go=()=>{const list=brushList(),i=list.indexOf(pb);goneBrushes.add(pbKey(pb));
+    madeBrushes=madeBrushes.filter(b=>b!==pb);keepBrushes();brushVer++;
+    if(pb===curBrush){const rest=brushList();curBrush=rest[Math.max(0,Math.min(i-1,rest.length-1))]||READY[0][1];}
+    if(paintTool==='pattern')setPaintTool('pattern');else syncBrushRow();
+    say('Brush deleted. Strokes already painted with it stay as they are.');};
+  if((brushInfo.get(pb)||{}).kept)ask('Delete "'+brushName(pb)+'"? It is not kept for next time any more. Strokes already painted with it stay as they are.',go,null,['Delete','Keep it'],true);
+  else go();
 }
-$('delBrush').onclick=deleteBrush;
-$('editBrush').onclick=()=>{if(curBrush)openBrushWin(curBrush);};
+loadBrushes();
 $('bwCancel').onclick=()=>$('brushWin').close();
-$('bwUse').onclick=useBrush;
+$('bwUse').onclick=()=>useBrush(true);
+$('bwOnce').onclick=()=>useBrush(false);
 $('bwUndo').onclick=()=>{bw.art=bw.art.slice(0,-1);syncBw();bwDraw();};
 $('bwClear').onclick=()=>{bw.art=[];syncBw();bwDraw();};
 for(const b of document.querySelectorAll('[data-bw]'))b.onclick=()=>{bw.tool=b.dataset.bw;syncBw();};

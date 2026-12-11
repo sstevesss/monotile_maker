@@ -3479,6 +3479,11 @@ with page_with_hooks(HOOK) as (page, errors):
           [soft_rows, mbar, mseg, back, mref])
 
     # ----- paint update P9d: pattern brushes, Stamp (the Make a brush window, drawn with the real mouse)
+    def gal_click(sel):
+        # the pattern brushes live in a drop-down gallery (P9f): open it first when it is shut
+        if page.evaluate("$('brushGal').hidden"):
+            page.click("#brushPick")
+        page.click(sel)
     def bw_draw(pts):
         cb = page.locator("#bwCv").bounding_box()
         k = cb["width"] / 520
@@ -3491,7 +3496,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("$('fadeUi').checked=false;setSlider('pen',5);setInk('#2e86de')")
     paint_tool(page, "pencil")
     page.click("#magicBtn")
-    page.click("#makeBrush")
+    gal_click("#makeBrush")
     opened = page.evaluate("[$('brushWin').open,$('bwUse').disabled,$('bwInk').value]")
     page.keyboard.press("e")
     keys_wait = page.evaluate("paintTool")
@@ -3501,7 +3506,7 @@ with page_with_hooks(HOOK) as (page, errors):
     bw_draw([(240, 60), (280, 90)])
     piece = page.evaluate("[bw.art.map(q=>q.k),bw.f,$('bwUse').disabled]")
     page.click("#bwUse")
-    used = page.evaluate("[paintTool,$('brushWin').open,document.querySelectorAll('#pbRow button').length,document.querySelector('#pbRow button').getAttribute('aria-pressed')]")
+    used = page.evaluate("[paintTool,$('brushWin').open,brushList().length,String(brushList().includes(curBrush))]")
     n0 = page.evaluate("past.length")
     pmoves(wave, steps=1)
     pmoves([(200, 450), (420, 470)], steps=10)
@@ -3519,7 +3524,7 @@ with page_with_hooks(HOOK) as (page, errors):
           and pat["copies"] >= 4 and pat["cols"] == ["#2e86de"] and pat["b"] == 1 and pat["idx"] == [0, 0] and psteps == 2,
           [opened, keys_wait, piece, used, pat, psteps])
     # several colours keep their own (the switch moves by itself); mirror images; a file keeps the look; odd brushes refused
-    page.click("#makeBrush")
+    gal_click("#makeBrush")
     page.click('[data-bw="line"]')
     page.evaluate("$('bwInk').value='#ff0000'")
     bw_draw([(220, 100), (300, 100)])
@@ -3551,14 +3556,14 @@ with page_with_hooks(HOOK) as (page, errors):
           [keep, kcols, pmir, pkept, pundo, pref])
     # P9d follow-up: Edit reopens the brush in hand; the changed brush takes its place in the row, old strokes keep the old one
     pmoves([(200, 600), (420, 610)], steps=10)
-    page.click("#editBrush")
+    gal_click(".bgTile.cur [data-bedit]")
     ed = page.evaluate("[$('brushWin').open,bw.art.length===curBrush.art.length,$('bwTitle').textContent]")
     page.evaluate("$('bwInk').value='#0000ff'")
     bw_draw([(230, 140), (290, 140)])
     old_pb = page.evaluate("()=>{window.__oldpb=curBrush;return madeBrushes.length;}")
     page.click("#bwUse")
     edres = page.evaluate("""()=>[madeBrushes.length,madeBrushes.includes(__oldpb),curBrush.art.length===__oldpb.art.length+1,
-      S.art.some(r=>r.g.pb===__oldpb),document.querySelector('#pbRow button[aria-pressed=true]')!==null]""")
+      S.art.some(r=>r.g.pb===__oldpb),brushList().includes(curBrush)]""")
     # a piece drawn outside the dashed box still reaches every copy it touches (no gaps at tile edges)
     reach = page.evaluate("()=>{const pb={len:1,gap:0,mode:'stamp',f:true,art:[{k:'line',p:[0,0.9,1,0.9],w:0.1,c:'#000000'}]};return pbReach(pb)>=0.95&&pbReach(pb)<1.1;}")
     check("P9d: Edit reopens the brush in hand; the changed brush replaces it in the row and strokes painted before keep the old "
@@ -3580,7 +3585,7 @@ with page_with_hooks(HOOK) as (page, errors):
     back = page.evaluate("()=>{const pbs=new Set(S.art.map(r=>r.g.pb).filter(Boolean));return [...__before].every(b=>pbs.has(b))&&pbs.size===__before.size;}")
     check("P9d: Select a pattern stroke, Change brush: only the picked stroke takes the changed brush, the others keep theirs, "
           "one Undo step brings it back",
-          picked == [1, True] and pt == ["Change the picked strokes", "Change picked strokes"] and ch[0] == 1 and ch[1] and ch[2]
+          picked == [1, True] and pt == ["Change the picked strokes", "Save and change picked strokes"] and ch[0] == 1 and ch[1] and ch[2]
           and ch[3] == 1 and ch[4] == "select" and back, [picked, pt, ch, back])
     pres = {}
     for sym, n, count in [("p6", 36, 1), ("p4m", 32, 1), ("p1", 32, 2)]:
@@ -3588,7 +3593,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.evaluate("$('fadeUi').checked=false;setSlider('pen',5);setInk('#2e86de')")
         paint_tool(page, "pencil")
         page.click("#magicBtn")
-        page.click("#pbRow button")
+        gal_click("#pbRow [data-pb]")
         pmoves(wave, steps=1)
         sv = page.evaluate(SVG_VS_PNG)
         # 4%: the SVG's own tile outline alone is about 3.3% of the long, thin p6 tile (the paint matched exactly when looked at)
@@ -3601,9 +3606,10 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("$('fadeUi').checked=false;setSlider('pen',5);setInk('#c8863c')")
     paint_tool(page, "pencil")
     page.click("#magicBtn")
+    page.click("#brushPick")
     ready = page.evaluate("[...document.querySelectorAll('#readyRow [data-ready]')].map(b=>b.dataset.ready)")
-    page.click('[data-ready="Rope"]')
-    rsel = page.evaluate("[paintTool,curBrush.mode,curBrush===READY[0][1],document.querySelector('[data-ready=Rope]').getAttribute('aria-pressed')]")
+    gal_click('[data-ready="Rope"]')
+    rsel = page.evaluate("[paintTool,curBrush.mode,curBrush===READY[0][1],String($('brushGal').hidden)]")
     pmoves(wave, steps=1)
     bend = page.evaluate("""()=>{const g=S.art[S.art.length-1].g,X=[3,0.4,-0.4,3,7,5],{pts}=magicPts(g,X);let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
       const ops=patternParts(g,X,'#c8863c'),per=g.pb.art.length,step=g.pb.len*g.w*Math.sqrt(Math.abs(X[0]*X[3]-X[1]*X[2]))/Math.sqrt(9.16)*Math.sqrt(9.16);
@@ -3618,20 +3624,20 @@ with page_with_hooks(HOOK) as (page, errors):
           ready == ["Rope", "Braid", "Ribbon", "Hearts"] and rsel == ["pattern", "bend", True, "true"] and bend["copies"] == bend["expect"]
           and bend["worst"] < 0.62 and bend["mir"] and bend["cols"] == 4, [ready, rsel, bend])
     for name in ["Braid", "Ribbon", "Hearts"]:
-        page.click(f'[data-ready="{name}"]')
+        gal_click(f'[data-ready="{name}"]')
         pmoves([(200, 450 + 40 * ["Braid", "Ribbon", "Hearts"].index(name)), (430, 470 + 40 * ["Braid", "Ribbon", "Hearts"].index(name))], steps=10)
     look = page.evaluate(PIXELS)
-    rows0 = page.evaluate("document.querySelectorAll('#pbRow button').length")
+    rows0 = page.evaluate("brushList().length")
     text = page.evaluate("JSON.stringify(project())")
     was = page.evaluate(ARTS)
     page.evaluate("()=>{S.art=NOART;refresh();}")
     page.evaluate("t=>openFile(t)", text)
-    page.click('[data-ready="Rope"]')
+    gal_click('[data-ready="Rope"]')
     rkept = [json.loads(page.evaluate(ARTS)) == json.loads(was), page.evaluate(PIXELS) == look,
-             page.evaluate("document.querySelectorAll('#pbRow button').length") == rows0,
+             page.evaluate("brushList().length") == rows0,
              page.evaluate("JSON.parse(JSON.stringify(project())).design.art.b.map(b=>b.mode+(b.bc||''))")]
     # the window: Bend for your own piece
-    page.click("#makeBrush")
+    gal_click("#makeBrush")
     page.click('[data-bwm="bend"]')
     page.evaluate("$('bwInk').value='#000000'")
     bw_draw([(200, 100), (330, 100)])
@@ -3644,21 +3650,24 @@ with page_with_hooks(HOOK) as (page, errors):
           rkept[:3] == [True, True, True] and sorted(rkept[3]) == sorted(["bend#888888", "bend#888888", "bend#888888", "stamp#888888"])
           and wmode == ["bend", "pattern"] and bref == [False, True, True], [rkept, wmode, bref])
     # P9e follow-up: Delete takes your own brush off the list; painted strokes keep it; a file read back keeps it off
-    page.click("#makeBrush")
+    gal_click("#makeBrush")
     bw_draw([(220, 100), (300, 90)])
     page.click("#bwUse")
     pmoves([(200, 640), (420, 650)], steps=10)
-    d0 = page.evaluate("()=>[document.querySelectorAll('#pbRow button').length,!$('delBrush').hidden]")
+    d0 = page.evaluate("()=>[brushList().length,true]")
     look = page.evaluate(PIXELS)
     page.evaluate("()=>{window.__gone=curBrush;}")
-    page.click("#delBrush")
-    d1 = page.evaluate("()=>[document.querySelectorAll('#pbRow button').length,curBrush!==__gone,S.art.some(r=>r.g.pb===__gone),paintTool]")
+    gal_click(".bgTile.cur [data-bdel]")
+    page.click("#askYes")
+    d1 = page.evaluate("()=>[brushList().length,curBrush!==__gone,S.art.some(r=>r.g.pb===__gone),paintTool]")
     same = page.evaluate(PIXELS) == look
     text = page.evaluate("JSON.stringify(project())")
     page.evaluate("t=>openFile(t)", text)
-    d2 = page.evaluate("document.querySelectorAll('#pbRow button').length")
-    page.click('[data-ready="Rope"]')
-    rhide = page.evaluate("$('delBrush').hidden")
+    d2 = page.evaluate("brushList().length")
+    gal_click('[data-ready="Rope"]')
+    page.click("#brushPick")
+    rhide = page.evaluate("!document.querySelector('[data-ready=Rope]').closest('.bgTile').querySelector('[data-bdel]')&&!!document.querySelector('.bgTile [data-bdel]')")
+    page.click("#galClose")
     check("P9e: Delete takes your own brush off the list (not ready-made ones); strokes painted with it stay exactly as they "
           "were, and a file read back keeps it off the list",
           d0[1] and d1 == [d0[0] - 1, True, True, "pattern"] and same and d2 == d0[0] - 1 and rhide, [d0, d1, same, d2, rhide])
@@ -3668,12 +3677,57 @@ with page_with_hooks(HOOK) as (page, errors):
         page.evaluate("$('fadeUi').checked=false;setSlider('pen',5);setInk('#c8863c')")
         paint_tool(page, "pencil")
         page.click("#magicBtn")
-        page.click('[data-ready="Rope"]')
+        gal_click('[data-ready="Rope"]')
         pmoves(wave, steps=1)
         sv = page.evaluate(SVG_VS_PNG)
         bres[sym + str(count)] = [sv["svg"] < 0.04, sv["images"] == 0]
     check("P9e: rope strokes on p6, p4m and two tiles: the SVG tile draws them as shapes matching the picture",
           all(v == [True, True] for v in bres.values()), bres)
+    # ----- paint update P9f: My brushes kept for next time, the gallery, rename, delete
+    p4_setup("p1", 32)
+    paint_tool(page, "pencil")
+    page.click("#magicBtn")
+    gal_click("#makeBrush")
+    page.fill("#bwName", "Zig")
+    bw_draw([(210, 100), (250, 80), (290, 120), (320, 100)])
+    page.click("#bwUse")
+    gal_click("#makeBrush")
+    page.fill("#bwName", "Once")
+    bw_draw([(210, 120), (320, 80)])
+    page.click("#bwOnce")
+    kept = page.evaluate("JSON.parse(localStorage.getItem('monotile-brushes')).list.map(x=>x.name)")
+    page.click("#brushPick")
+    syms = page.evaluate("""()=>{const t=n=>document.querySelector(n).closest('.bgTile').querySelector('.bgSym').textContent;
+      return [t('[data-ready=Rope]'),t('[data-ready=Hearts]'),[...document.querySelectorAll('#pbRow .bgName')].map(e=>e.textContent),t('.bgTile.cur [data-pb]')];}""")
+    page.click("#galClose")
+    page.reload()
+    page.wait_for_function("typeof madeBrushes!=='undefined'")
+    after = page.evaluate("madeBrushes.map(brushName)")
+    page.click('[data-tool="paint"]')
+    paint_tool(page, "pencil")
+    page.click("#magicBtn")
+    page.click("#brushPick")
+    page.locator("#pbRow .bgTile", has_text="Zig").locator("[data-pb]").click()
+    gal_click(".bgTile.cur [data-bren]")
+    page.keyboard.press("Control+a")
+    page.keyboard.type("Zag")
+    page.keyboard.press("Enter")
+    renamed = page.evaluate("[JSON.parse(localStorage.getItem('monotile-brushes')).list.map(x=>x.name),$('brushPickName').textContent]")
+    gal_click(".bgTile.cur [data-bdel]")
+    asked = page.is_visible("#ask")
+    page.click("#askYes")
+    gone = page.evaluate("JSON.parse(localStorage.getItem('monotile-brushes')).list.map(x=>x.name)")
+    page.evaluate("localStorage.setItem('monotile-brushes','{\"v\":1,\"list\":[{\"name\":\"Bad\",\"b\":{\"len\":99}},5]}')")
+    page.reload()
+    page.wait_for_function("typeof madeBrushes!=='undefined'")
+    badok = page.evaluate("madeBrushes.length")
+    page.evaluate("localStorage.removeItem('monotile-brushes')")
+    check("P9f: Save brush keeps it for next time under its name, Use once does not; the gallery shows each brush's symbols "
+          "(bends or stamps, follows the ink or keeps its colours, used once); after a reload the kept brush is back; Rename and "
+          "Delete (asks first) update what is kept; odd kept brushes are skipped",
+          "Zig" in kept and "Once" not in kept and syms[0] == "\u223f\u25cf" and syms[1] == "\u2058\u25cf" and "Once" in syms[2]
+          and "\u25cb" in syms[3] and "Zig" in after and "Once" not in after and "Zag" in renamed[0] and "Zig" not in renamed[0]
+          and renamed[1] == "Zag" and asked and "Zag" not in gone and badok == 0, [kept, syms, after, renamed, asked, gone, badok])
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []

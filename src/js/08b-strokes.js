@@ -1382,6 +1382,13 @@ function brushRead(b,bad,num,nums,col){
   if(n>40000)bad();
   const o={len:b.len,gap:b.gap,mode:b.mode,f:b.f,...(b.bc?{bc:b.bc.toLowerCase()}:{}),art:Object.freeze(art)};Object.defineProperty(o,'n',{value:n});return Object.freeze(o);
 }
+// one brush on its own (My brushes, P9f), checked the same way; throws if odd
+function readBrush(b){
+  const bad=()=>{throw new Error('bad brush');},num=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<1e6;
+  const nums=(a,min,even)=>Array.isArray(a)&&a.length>=min&&(!even||a.length%2===0)&&a.every(num);
+  const col=c=>typeof c==='string'&&/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c);
+  return brushRead(b,bad,num,nums,col);
+}
 // read saved strokes, refusing anything odd (files and links come from anywhere)
 function artRead(o,count){
   const bad=()=>{throw new Error('bad paint');},num=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<1e6;

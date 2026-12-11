@@ -767,7 +767,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9c | Mockup: the "Make a brush" square (a mini canvas), how Stamp and Bend look along a stroke, My brushes | S || Done and pushed 2026-12-11 (`mockups/pattern-brush.html`), answered (see "Phase P9c") |
 | P9d | Pattern brushes, part 1: draw a short piece on the mini canvas with the usual tools; Stamp mode repeats it along the stroke, turned to follow it; the brush is kept with the design (files, links, Undo, every kind of repeat) | M || Done and pushed 2026-12-11 (see "Phase P9d") |
 | P9e | Bend mode (the piece flows round curves, its points moved along the stroke); ready-made pattern brushes with proper shading: twisted rope (two strands), braid (three), ribbon | S-M || Done and pushed 2026-12-11 (see "Phase P9e") |
-| P9f | My brushes: save, rename, delete and reuse pattern brushes across designs; and a drop-down gallery in place of the growing row (owner, 2026-12-11): one button shows the brush in hand and opens a grid of all brushes (ready-made, then yours), each with its picture, its name and two small symbols: Bend or Stamp, and "follows my ink" or "keeps its colours"; Edit and Delete from the gallery | S-M | |
+| P9f | My brushes: save, rename, delete and reuse pattern brushes across designs; and a drop-down gallery in place of the growing row (owner, 2026-12-11): one button shows the brush in hand and opens a grid of all brushes (ready-made, then yours), each with its picture, its name and two small symbols: Bend or Stamp, and "follows my ink" or "keeps its colours"; Edit and Delete from the gallery | S-M | Done 2026-12-11, not pushed (see "Phase P9f") |
 | P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | |
 | P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | |
 | P9h2 | More tools on the Make a brush canvas (owner, 2026-12-11: "a little limited even though it's not meant to be super detailed"): paint can (fill an enclosed area of the piece), eraser, straight line, rectangle, soft brush, pick a colour from the piece, and move/flip/turn the whole piece | S-M | |
@@ -1403,4 +1403,20 @@ Bend and the ready-made pattern brushes.
   brushes only) takes the brush in hand off the row; strokes painted with it stay exactly as they were and keep it in their
   file; a file read back this visit keeps it off the row (`goneBrushes`, by `pbKey`). The brush in hand becomes the one
   before it (else Rope). The drop-down gallery with Bend/Stamp and ink/own-colour symbols went into P9f.
+
+### Phase P9f (2026-12-11)
+My brushes and the brush gallery (17e).
+- The magic row is now Vine and one button showing the pattern brush in hand (its picture and name). It opens a drop-down
+  gallery: "+ Make a brush", Ready-made (Rope, Braid, Ribbon, Hearts), and Yours (brushes you saved, made this visit, or
+  used in the open design). Each tile has the brush's picture, name and small symbols: bends or stamps, follows your ink
+  or keeps its colours, and "used once" for brushes not kept. A key at the bottom explains them. Edit on every tile (on a
+  ready-made one it makes your own copy), Rename and Delete on yours. Clicking outside or Esc closes it.
+- The Make a brush window has a Name box and two buttons: "Save brush" (the default: kept in Yours for next time, in
+  `localStorage` `monotile-brushes`) and "Use once" (not kept). With picked strokes: "Save and change picked strokes" /
+  "Change picked strokes once". Editing a kept brush replaces it in Yours; strokes already painted keep their look.
+- Delete asks first for a kept brush (it is taken out of what is kept); strokes painted with it stay as they are.
+- Kept brushes are read through the same strict checks as files (`readBrush`); odd ones are skipped.
+- Checks: Save keeps (by name), Use once does not; the symbols; a reload brings the kept brush back; Rename and Delete
+  (asks) update what is kept; odd kept brushes are skipped. The earlier pattern-brush checks now go through the gallery.
+- Not tested: phones (the gallery fills the width there, like the colour picker); many brushes (no limit beyond 200 kept).
 

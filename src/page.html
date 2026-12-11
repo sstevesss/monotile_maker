@@ -175,7 +175,14 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #bwCv{display:block;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;max-width:100%;cursor:crosshair}
 #bwPrev{border:1px solid var(--line);border-radius:10px;background:#fff;max-width:100%}.bwHint{font-size:12px;color:var(--soft);margin:6px 0}
 .bwRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.bwRow label{display:flex;gap:6px;align-items:center;font-size:13px}
-#pbRow canvas,#readyRow canvas{width:36px;height:18px;display:block;border-radius:4px}
+#brushPick canvas{width:36px;height:18px;display:block;border-radius:4px;margin-right:5px}#brushPick span+span{margin-left:4px}
+#brushGal[hidden]{display:none}#brushGal{flex-direction:column;align-items:stretch;gap:6px;padding:12px;width:360px;background:var(--panel);max-height:70vh;overflow:auto;z-index:4}
+#brushGal header{display:flex;justify-content:space-between;align-items:center;font-weight:600}#brushGal h4{margin:6px 0 0;font-size:12px;color:var(--soft)}
+.bgGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.bgTile{position:relative;border:1px solid var(--line);border-radius:10px;padding:4px}
+.bgTile.cur{outline:2px solid var(--accent,#2e6fd8)}.bgTile>button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;background:none;border:0;padding:2px;text-align:left;color:inherit}
+.bgTile canvas{width:100%;height:auto;aspect-ratio:2;display:block}.bgName{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bgSym{font-size:12px;color:var(--soft);display:flex;gap:6px}.bgActs{display:flex;gap:2px;justify-content:flex-end}.bgActs button{font-size:11px;padding:2px 6px}
+.bgTile input{width:100%;font-size:12px}.bgKey{font-size:11px;color:var(--soft);margin:2px 0}
 #paintBar #magicSeg{flex-wrap:wrap;max-width:100%}#paintBar #magicSeg button{padding:4px 6px}
 #keys dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0 0 14px;font-size:13px}#keys dd{margin:0}
 kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
@@ -211,7 +218,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   #side #paintTools{flex-direction:row;overflow-x:auto;gap:4px}#side #paintTools .b{min-width:44px;height:44px;flex:none}
   #side #paintBar .sl{flex:1 1 150px}#side #paintBar .sl input[type=range]{flex:1;width:auto;min-width:60px}
   #side #paintBar .sl input[type=number]{display:none}
-  #colourPop{left:8px!important;right:8px;top:64px!important;width:auto}
+  #colourPop,#brushGal{left:8px!important;right:8px;top:64px!important;width:auto}
   #status{left:50%;top:64px;bottom:auto;max-width:calc(100% - 20px)}
   #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
   /* the low sheet shows the Push/Grow/Carve switch and the sliders first; the hint follows them */
@@ -312,7 +319,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <b id="paintName">Brush</b>
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
   <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
-  <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><span id="readyRow" style="display:contents"></span><span id="pbRow" style="display:contents"></span><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke"><span>+ Make a brush</span></button><button id="editBrush" hidden title="Change the brush in hand (strokes already painted keep their look)"><span>Edit</span></button><button id="delBrush" hidden title="Take this brush off the list (strokes already painted with it stay as they are)"><span>Delete</span></button></div>
+  <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><button id="brushPick" title="Pattern brushes: pick one, make your own, edit or delete"><canvas width="80" height="40"></canvas><span id="brushPickName">Pattern brushes</span><span aria-hidden="true">&#9662;</span></button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button></div>
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-stamp"/></svg></button></div>
@@ -330,6 +337,13 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <button id="selDel">Delete</button>
   <button id="selBrush" hidden>Change brush</button>
   <p id="paintHint" hidden></p>
+</div>
+<div id="brushGal" class="pill" role="dialog" aria-label="Pattern brushes" hidden>
+  <header>Pattern brushes <button id="galClose" class="b" aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button>
+  <h4>Ready-made</h4><div id="readyRow" class="bgGrid"></div>
+  <h4>Yours</h4><div id="pbRow" class="bgGrid"></div><p id="pbNone" class="bgKey">Brushes you make show here, kept for next time.</p>
+  <p class="bgKey"><b>&#8767;</b> bends round curves &nbsp; <b>&#8280;</b> stamps copies &nbsp; <b>&#9679;</b> follows your ink &nbsp; <b>&#9681;</b> keeps its colours &nbsp; <b>&#9675;</b> used once, not kept</p>
 </div>
 <div id="colourPop" class="pill" role="dialog" aria-label="Colour picker" hidden>
   <header>Colour <button id="popClose" class="b" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
@@ -633,7 +647,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <div data-slider="bwGap|Gap|0|200|5|20"></div>
       <div id="bwColour" class="seg" role="group" aria-label="Colour"><button data-bwc="follow" aria-pressed="true" title="The piece takes the colour you paint with, with its lighter and darker parts as shades of it">Follows my ink</button><button data-bwc="keep" title="The piece always keeps the colours it was drawn in">Keeps its colours</button></div>
       <canvas id="bwPrev" width="260" height="130" title="How a stroke with this brush looks"></canvas>
-      <div class="bwRow"><button id="bwUse" title="Paint with this brush">Use this brush</button><button id="bwCancel" title="Close without making a brush">Cancel</button></div>
+      <div class="bwRow"><label class="bwRow" title="The brush's name in the gallery">Name <input id="bwName" type="text" maxlength="30" size="16"></label><button id="bwUse" title="Keep this brush in Yours (for next time too) and paint with it">Save brush</button><button id="bwOnce" title="Paint with this brush without keeping it for next time">Use once</button><button id="bwCancel" title="Close without making a brush">Cancel</button></div>
     </div>
   </div>
 </dialog>
