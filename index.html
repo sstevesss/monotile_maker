@@ -6014,7 +6014,7 @@ function readyBrushes(){
     const Lf=side((c,v,r)=>[c-th/2*(0.35+0.65*r),v]),Rt=side((c,v,r)=>[c+th/2*(0.35+0.65*r),v]).reverse();
     const Hl=side((c,v,r)=>[c+th*0.12*r,v]),Hr=side((c,v,r)=>[c+th*0.3*r,v]).reverse();
     return [[DARK,Lf.concat(Rt)],[INK,Lf.map(([u,v])=>[u+th*0.1,v]).concat(Rt.map(([u,v])=>[u-th*0.02,v]))],[LIGHT,Hl.concat(Hr)]];};
-  const make=(len,gap,mode,parts)=>{const pb={len,gap,mode,f:true,bc:INK,art:Object.freeze(parts.map(([c,p])=>Object.freeze(fill(c,p.map(([u,v])=>[u*len,v])))))};
+  const make=(len,gap,mode,parts,f=true)=>{const pb={len,gap,mode,f,...(f?{bc:INK}:{}),art:Object.freeze(parts.map(([c,p])=>Object.freeze(fill(c,p.map(([u,v])=>[u*len,v])))))};
     Object.defineProperty(pb,'ready',{value:true});return Object.freeze(pb);};
   const rope=make(0.95,0,'bend',[[DEEP,[[-0.2,-0.4],[1.2,-0.4],[1.2,0.4],[-0.2,0.4]]],...[0,0.5,1].flatMap(o=>strand(o,-0.5,0.5,-0.62,0.56))]);
   const braid=make(0.8,0,'bend',[[DEEP,[[-0.2,-0.18],[1.2,-0.18],[1.2,0.18],[-0.2,0.18]]],
@@ -6026,7 +6026,126 @@ function readyBrushes(){
   const heart=[];for(let i=0;i<48;i++){const t=i/48*2*Math.PI,x=16*Math.sin(t)**3,y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);heart.push([0.5+x/(38*1.1),-y/38-0.05]);}
   const shine=[];for(let i=0;i<16;i++){const a=i/16*2*Math.PI;shine.push([0.5-7/(38*1.1)+0.055*Math.cos(a),-0.26+0.07*Math.sin(a)]);}
   const hearts=make(1.1,0.25,'stamp',[[INK,heart],[LIGHT,shine]]);
-  return [['Rope',rope],['Braid',braid],['Ribbon',ribbon],['Hearts',hearts]];
+  // ----- P9i: fun presets, each showing an idea (u in repeats, as above)
+  const oval=(cu,cv,rx,ry,n=28,a0=0)=>{const o=[];for(let i=0;i<n;i++){const a=a0+i/n*2*Math.PI;o.push([cu+rx*Math.cos(a),cv+ry*Math.sin(a)]);}return o;};
+  const box=(u0,v0,u1,v1)=>[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+  const make2=(len,gap,mode,parts,f=true)=>{const pb=make(len,gap,mode,[],f);  // parts may have holes: [colour, [loop, loop...]]
+    const art=Object.freeze(parts.map(([c,ls])=>Object.freeze({k:'fill',c,loops:ls.map(l=>flat(l.map(([u,v])=>[u*len,v])))})));
+    const o={...pb,art};Object.defineProperty(o,'ready',{value:true});return Object.freeze(o);};
+  // Chain: links that interlock, one lying flat (a ring with a hole) and one seen edge-on, in turn
+  const chain=make2(1.3,0,'bend',[[DARK,[oval(0.5,0,0.44,0.36,32),oval(0.5,0,0.29,0.19,32)]],[INK,[oval(0.5,-0.02,0.41,0.33,32),oval(0.5,0,0.3,0.2,32)]],
+    [LIGHT,[oval(0.5,-0.2,0.18,0.05,20)]],[DARK,[box(-0.24,-0.09,0.24,0.09)]],[INK,[box(-0.22,-0.07,0.22,0.03)]]]);
+  // Footprints: a left foot and a right foot taking turns either side of the line (a stamp with a gap)
+  // (in brush widths here, divided by the piece length 2.4 at the end, so the feet are not stretched)
+  const foot=(cu,cv,side)=>{const L=2.4,sc=l=>l.map(([u,v])=>[u/L,v]);
+    const parts=[[INK,[sc(oval(cu-0.26,cv,0.19,0.14,20))]],[INK,[sc(oval(cu+0.06,cv+side*0.02,0.25,0.18,24))]]];
+    [[0.075,-0.1,0.36],[0.058,-0.02,0.38],[0.05,0.05,0.36],[0.044,0.11,0.32],[0.038,0.16,0.27]].forEach(([r,dv,du])=>
+      parts.push([INK,[sc(oval(cu+du,cv+side*dv,r,r,14))]]));
+    return parts;};
+  const feet=make2(2.4,0.1,'stamp',[...foot(0.65,-0.23,1),...foot(1.75,0.23,-1)]);
+  // Train tracks: sleepers across, two rails along, bending round the curves
+  const track=make2(0.7,0,'bend',[[DARK,[box(0.28,-0.5,0.72,0.5)]],[INK,[box(0.3,-0.48,0.7,0.46)]],[DEEP,[box(-0.02,-0.36,1.02,-0.25)]],[DEEP,[box(-0.02,0.25,1.02,0.36)]],
+    [LIGHT,[box(-0.02,-0.35,1.02,-0.32)]],[LIGHT,[box(-0.02,0.26,1.02,0.29)]]]);
+  // ----- more fun (owner: "have some fun with it"). These use brush widths for u directly (no stretching).
+  const W3=(len,gap,mode,parts,f)=>{  // parts: ['F',colour,[loop,...]] filled, ['L',colour,width,[[u,v],...]] a line
+    const art=Object.freeze(parts.map(q=>Object.freeze(q[0]==='L'?{k:'line',c:q[1],w:q[2],p:flat(q[3])}:{k:'fill',c:q[1],loops:q[2].map(flat)})));
+    const pb={len,gap,mode,f:!!f,...(f?{bc:INK}:{}),art};Object.defineProperty(pb,'ready',{value:true});return Object.freeze(pb);};
+  const mixHex=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+  const ell=(cu,cv,rx,ry,rot=0,n=24)=>{const o=[],c=Math.cos(rot),s=Math.sin(rot);for(let i=0;i<n;i++){const a=i/n*2*Math.PI,x=rx*Math.cos(a),y=ry*Math.sin(a);o.push([cu+x*c-y*s,cv+x*s+y*c]);}return o;};
+  const rect=(u0,v0,u1,v1)=>[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+  const wave=(u0,u1,f,n=40)=>{const o=[];for(let i=0;i<=n;i++){const u=u0+(u1-u0)*i/n;o.push([u,f(u)]);}return o;};
+  // Bunting: a string of party flags in turn
+  const flags=[];flags.push(['L','#6b5a48',0.05,[[-0.05,-0.4],[3.65,-0.4]]]);
+  ['#ff5a5f','#ffd23f','#3bb4c1'].forEach((c,i)=>{const o=i*1.2;flags.push(['F',c,[[[o+0.12,-0.4],[o+1.08,-0.4],[o+0.6,0.45]]]],['F','#ffffff',[ell(o+0.6,-0.12,0.09,0.09)]]);});
+  const bunting=W3(3.6,0,'bend',flags);
+  // Fairy lights: a wire that sags between bulbs that glow
+  const fl=[['L','#3d5a3d',0.05,wave(-0.05,3.65,u=>-0.25+0.12*Math.cos(u/0.9*2*Math.PI))]];  // (a piece is at most 4 widths long: files check it)
+  ['#ff5a5f','#ffd23f','#6bdc6b','#5ab4ff'].forEach((c,i)=>{const u=0.45+i*0.9;
+    fl.push(['F',mixHex(c,'#ffffff',0.6),[ell(u,0.12,0.3,0.3)]]);
+    fl.push(['F','#2d2d2d',[rect(u-0.07,-0.17,u+0.07,-0.04)]],['F',c,[ell(u,0.12,0.11,0.17)]],['F','#ffffff',[ell(u-0.03,0.06,0.03,0.06)]]);});
+  const lights=W3(3.6,0,'bend',fl);
+  // Piano: one octave of keys, the black ones where they belong
+  const keys=[['F','#222222',[rect(-0.02,-0.5,3.52,0.5)]]];
+  for(let k=0;k<7;k++)keys.push(['F','#fbfaf6',[rect(k*0.5+0.02,-0.48,k*0.5+0.48,0.48)]]);
+  for(const k of [0,1,3,4,5])keys.push(['F','#151515',[rect(k*0.5+0.33,-0.48,k*0.5+0.67,0.08)]],['F','#4a4a4a',[rect(k*0.5+0.38,-0.45,k*0.5+0.44,0.02)]]);
+  const piano=W3(3.5,0,'bend',keys);
+  // Candy cane: red stripes slanting round a white stick, with a shine
+  // (each copy's white covers what its neighbour reaches over with, so every stripe stays inside its own piece)
+  const cane=[['F','#fdf7f2',[rect(-0.004,-0.5,1.004,0.5)]]];
+  for(const o of [0.03,0.53])cane.push(['F','#e8303f',[[[o,-0.5],[o+0.18,-0.5],[o+0.44,0.5],[o+0.26,0.5]]]],['F','#ff8f99',[[[o+0.18,-0.5],[o+0.22,-0.5],[o+0.48,0.5],[o+0.44,0.5]]]]);
+  cane.push(['F','#ffffff',[rect(-0.004,-0.33,1.004,-0.29)]]);
+  const candy=W3(1,0,'bend',cane);
+  // DNA: two strands twisting round each other, joined by rungs in two colours
+  const dna=[],sw=u=>0.36*Math.sin(u/2*2*Math.PI);
+  dna.push(['L','#2f6fb5',0.11,wave(-0.02,2.02,u=>-sw(u))]);
+  for(let k=0;k<8;k++){const u=0.125+k*0.25;dna.push(['L',k&1?'#f2b134':'#4fc1a6',0.07,[[u,-sw(u)],[u,sw(u)]]]);}
+  dna.push(['L','#e2557a',0.11,wave(-0.02,2.02,sw)]);
+  const helix=W3(2,0,'bend',dna);
+  // Ducklings: a mother duck and three little ones following her
+  const duck=(cu,sc,body,wing)=>{const S=(u,v)=>[cu+u*sc,0.12+v*sc],E=(u,v,rx,ry,r=0)=>ell(cu+u*sc,0.12+v*sc,rx*sc,ry*sc,r);
+    return [['F','#e58a1f',[[S(-0.2,0.32),S(-0.08,0.42),S(0.02,0.32)],[S(0.1,0.32),S(0.22,0.42),S(0.3,0.32)]]],
+      ['F',body,[E(0,0.05,0.42,0.27),[S(-0.32,0),S(-0.58,-0.16),S(-0.36,0.14)]]],['F',wing,[E(-0.06,0.02,0.22,0.12,-0.2)]],
+      ['F',body,[E(0.3,-0.3,0.18,0.17)]],['F','#f39a1e',[[S(0.44,-0.33),S(0.64,-0.27),S(0.44,-0.22)]]],['F','#1d1d1d',[E(0.36,-0.36,0.035,0.035)]]];};
+  const ducks=W3(3.4,0.25,'stamp',[...duck(0.7,1,'#fffdf5','#d9d4c5'),...duck(1.65,0.55,'#ffe14d','#f2c51f'),...duck(2.3,0.55,'#ffe14d','#f2c51f'),...duck(2.95,0.55,'#ffe14d','#f2c51f')]);
+  // Ants: marching in a line, in the ink
+  const ant=[];for(const [du,dv,a] of [[0,-0.2,0.5],[0.05,0,0],[0.1,0.2,-0.5]])ant.push(['L',DEEP,0.035,[[0.42+du,0],[0.32+du+0.1*Math.sin(a),-0.32+dv*0.2],[0.25+du,-0.42]]],['L',DEEP,0.035,[[0.42+du,0],[0.32+du+0.1*Math.sin(a),0.32-dv*0.2],[0.25+du,0.42]]]);
+  ant.push(['F',INK,[ell(0.2,0,0.17,0.12)]],['F',INK,[ell(0.44,0,0.09,0.07)]],['F',INK,[ell(0.62,0,0.09,0.085)]],
+    ['L',DEEP,0.03,[[0.68,-0.04],[0.78,-0.16],[0.86,-0.14]]],['L',DEEP,0.03,[[0.68,0.04],[0.78,0.16],[0.86,0.14]]],['F',LIGHT,[ell(0.16,-0.04,0.06,0.03)]]);
+  const ants=W3(1,0.15,'stamp',ant,true);
+  // Fish: a little school, swimming the way you draw
+  const fish=(cu,cv,sc,c,st)=>{const E=(u,v,rx,ry)=>ell(cu+u*sc,cv+v*sc,rx*sc,ry*sc),P=(u,v)=>[cu+u*sc,cv+v*sc];
+    return [['F',c,[[P(-0.3,0),P(-0.55,-0.2),P(-0.5,0),P(-0.55,0.2)]]],['F',c,[E(0,0,0.38,0.22)]],['F',st,[[P(0.02,-0.21),P(0.12,-0.2),P(0.1,0.2),P(0,0.21)]]],
+      ['F',c,[[P(-0.05,-0.18),P(0.1,-0.32),P(0.15,-0.17)]]],['F','#ffffff',[E(0.22,-0.05,0.07,0.07)]],['F','#1d1d1d',[E(0.24,-0.05,0.035,0.035)]]];};
+  const school=W3(2.2,0.1,'stamp',[...fish(0.6,-0.15,0.9,'#ff8a3d','#ffffff'),...fish(1.6,0.2,0.65,'#36b3c4','#fff3a6')]);
+  // Garland: a stem with flowers and leaves along it
+  const gl=[['L','#4f9a4a',0.07,wave(-0.02,1.62,u=>0.08*Math.sin(u/1.6*2*Math.PI))],
+    ['F','#5fb35a',[ell(0.8,0.2,0.2,0.08,0.6)]],['F','#5fb35a',[ell(0,-0.18,0.2,0.08,0.6)]]];
+  for(const [u,c] of [[0.4,'#ff7eb6'],[1.2,'#9b7bff']]){for(let k=0;k<5;k++){const a=k/5*2*Math.PI-Math.PI/2;gl.push(['F',c,[ell(u+0.17*Math.cos(a),0.17*Math.sin(a),0.14,0.09,a)]]);}
+    gl.push(['F','#ffd23f',[ell(u,0,0.1,0.1)]],['F','#f2a81d',[ell(u+0.02,0.02,0.05,0.05)]]);}
+  const garland=W3(1.6,0,'bend',gl);
+  // Music: a staff with notes dancing along it, in the ink
+  const mu=[];for(const v of [-0.4,-0.2,0,0.2,0.4])mu.push(['F',LIGHT,[rect(-0.02,v-0.012,2.42,v+0.012)]]);
+  const head=(u,v)=>['F',DEEP,[ell(u,v,0.11,0.075,-0.4)]];
+  mu.push(head(0.4,0.3),['L',DEEP,0.03,[[0.5,0.28],[0.5,-0.3]]],head(1.1,0.1),head(1.6,-0.1),['L',DEEP,0.03,[[1.2,0.08],[1.2,-0.5]]],['L',DEEP,0.03,[[1.7,-0.12],[1.7,-0.62]]],
+    ['F',DEEP,[[[1.2,-0.5],[1.7,-0.62],[1.7,-0.52],[1.2,-0.4]]]],head(2.1,0.2),['L',DEEP,0.03,[[2.2,0.18],[2.2,-0.4]]],['L',DEEP,0.03,[[2.2,-0.4],[2.32,-0.22]]]);
+  const music=W3(2.4,0,'bend',mu,true);
+  // Zap: a lightning bolt zigzag with an orange glow
+  const zz=[[-0.05,0.18],[0.3,-0.2],[0.45,0.05],[0.9,-0.25],[1.25,0.18]];
+  const zap=W3(1.2,0,'bend',[['L','#ff9f1c',0.32,zz],['L','#ffd23f',0.18,zz],['L','#fff8c4',0.06,zz]]);
+  // ----- the zany ones (owner: "anything really zany that you thought might be too much")
+  // Bacon: a wavy rasher, fat and lean in stripes
+  const bw2=(f0,f1,c)=>['F',c,[wave(-0.02,2.02,u=>f0+0.12*Math.sin(u*Math.PI)).concat(wave(-0.02,2.02,u=>f1+0.12*Math.sin(u*Math.PI)).reverse())]];
+  const bacon=W3(2,0,'bend',[bw2(-0.45,0.45,'#b8432f'),bw2(-0.45,-0.3,'#f6d7c3'),bw2(-0.12,0.02,'#f3c9b0'),bw2(0.25,0.33,'#f6d7c3'),
+    bw2(-0.27,-0.17,'#d85a40'),bw2(0.08,0.18,'#a33a28')]);
+  // Tentacle: purple on top, pale underneath, with a row of suckers
+  const tent=[['F','#7b3f9e',[rect(-0.02,-0.5,1.02,0.1)]],['F','#e7b9e8',[rect(-0.02,0.1,1.02,0.5)]],['F','#9b5cc0',[ell(0.25,-0.25,0.12,0.05)]]];
+  for(const u of [0.25,0.75])tent.push(['F','#c98fd0',[ell(u,0.3,0.17,0.15)]],['F','#f7dcf7',[ell(u,0.3,0.11,0.09)]],['F','#b075bb',[ell(u,0.3,0.05,0.04)]]);
+  const tentacle=W3(1,0,'bend',tent);
+  // Chomp: a monster mouth, gums and teeth top and bottom, a tongue in the dark
+  const chompP=[['F','#3a0d18',[rect(-0.004,-0.5,1.004,0.5)]],['F','#c2185b',[ell(0.5,0.05,0.34,0.12)]],['F','#e86a9a',[ell(0.42,0.02,0.1,0.05)]],
+    ['F','#e86a9a',[rect(-0.004,-0.5,1.004,-0.38)]],['F','#e86a9a',[rect(-0.004,0.38,1.004,0.5)]]];
+  // teeth: two on top, two below in between (one of them split at the ends of the piece, so it joins its neighbour)
+  for(const o of [0,0.5])chompP.push(['F','#fffbe8',[[[o+0.02,-0.39],[o+0.48,-0.39],[o+0.25,-0.1]]]]);
+  chompP.push(['F','#fffbe8',[[[0.27,0.39],[0.73,0.39],[0.5,0.1]]]],['F','#fffbe8',[[[0.77,0.39],[1.004,0.39],[1.004,0.1]]]],['F','#fffbe8',[[[-0.004,0.39],[0.23,0.39],[-0.004,0.1]]]]);
+  const chomp=W3(1,0,'bend',chompP);
+  // Pizza parade: slices marching along, pepperoni and all
+  const slice=(cu,a)=>{const R=(u,v)=>{const c=Math.cos(a),s=Math.sin(a);return [cu+u*c-v*s,v*c+u*s];},E=(u,v,r)=>ell(...R(u,v),r,r);
+    return [['F','#c9822f',[[R(-0.36,-0.4),R(-0.36,0.4),R(-0.46,0.4),R(-0.46,-0.4)].map(x=>x)]],['F','#f5c242',[[R(-0.38,-0.4),R(0.42,0),R(-0.38,0.4)]]],
+      ['F','#ffe27a',[[R(-0.3,-0.3),R(0.3,0),R(-0.3,0.3)]]],['F','#c0392b',[E(-0.18,-0.12,0.07)]],['F','#c0392b',[E(-0.2,0.15,0.065)]],['F','#c0392b',[E(0.08,0.02,0.06)]],
+      ['F','#4f9a4a',[ell(...R(-0.05,-0.08),0.04,0.02,a+0.5)]]];};
+  const pizza=W3(2,0.1,'stamp',[...slice(0.5,0),...slice(1.5,0.25)]);
+  // Caterpillar: fuzzy green segments, and every one of them has googly eyes
+  const cat=[['F','#3e7d32',[ell(0.25,0.4,0.05,0.1)]],['F','#3e7d32',[ell(0.25,-0.4,0.05,0.1)]],['F','#4caf50',[ell(0.25,0,0.3,0.4)]],['F','#7bd36f',[ell(0.18,-0.12,0.12,0.12)]]];
+  for(const dv of [-0.13,0.13])cat.push(['F','#ffffff',[ell(0.33,dv,0.1,0.1)]],['F','#111111',[ell(0.37+0.02*Math.sign(dv),dv+0.03,0.045,0.045)]]);
+  const caterpillar=W3(0.5,0,'bend',cat);
+  // Tape measure: yellow tape with ticks every tenth, longer at the half and the whole
+  const tape=[['F','#f7c815',[rect(-0.02,-0.5,1.02,0.5)]],['F','#d9a90d',[rect(-0.02,0.4,1.02,0.5)]]];
+  for(let k=0;k<10;k++){const u=k/10,l=k===0?0.55:k===5?0.4:0.22;tape.push(['F','#222222',[rect(u-0.012,-0.5,u+0.012,-0.5+l)]]);}
+  tape.push(['F','#d62828',[ell(0.5,0.18,0.06,0.06)]]);
+  const measure=W3(1,0,'bend',tape);
+  return [['Rope',rope],['Braid',braid],['Ribbon',ribbon],['Hearts',hearts],['Ducklings',ducks],['Ants',ants],['Fish',school],['Bunting',bunting],
+    ['Fairy lights',lights],['Piano',piano],['Candy cane',candy],['DNA',helix],['Garland',garland],['Music',music],['Zap',zap],['Chain',chain],['Footprints',feet],['Train tracks',track],
+    ['Bacon',bacon],['Tentacle',tentacle],['Chomp',chomp],['Pizza parade',pizza],['Caterpillar',caterpillar],['Tape measure',measure]];
 }
 const BW_S=120;  // pixels per brush width on the mini canvas
 function bwLen(){return val('bwLen')/10;}

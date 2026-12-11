@@ -93,7 +93,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
-| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P9h2 done and pushed |
+| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P9i done and pushed |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | Planned (owner, 2026-12-09) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Planned (owner, 2026-12-09) |
 | 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
@@ -774,7 +774,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | Done and pushed 2026-12-11 (see "Phase P9g") |
 | P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | Done and pushed 2026-12-11 (see "Phase P9h") |
 | P9h2 | More tools on the Make a brush canvas (owner, 2026-12-11: "a little limited even though it's not meant to be super detailed"): paint can (fill an enclosed area of the piece), eraser, straight line, rectangle, soft brush, pick a colour from the piece, and move/flip/turn the whole piece | S-M | Done and pushed 2026-12-11 (see "Phase P9h2") |
-| P9i | Fun presets: a few ready-made pattern brushes that show ideas people may not think of at first, to get them going (owner, 2026-12-11) | S | |
+| P9i | Fun presets: a few ready-made pattern brushes that show ideas people may not think of at first, to get them going (owner, 2026-12-11) | S || Done and pushed 2026-12-11 (see "Phase P9i") |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
 | P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
@@ -1471,3 +1471,17 @@ My brushes and the brush gallery (17e).
   slow. Quarter turns are left out too: the box is longer than it is high.
 - Not tested: phones (the window there is still not laid out), real pens.
 
+### Phase P9i (2026-12-11)
+- Twenty more ready-made pattern brushes in the gallery (24 in all), each showing an idea people may not think of at first.
+  A first set of six (Chain, Footprints, Cross-stitch, Rainbow, Train tracks, Stars) was "cute but... a little more creative";
+  Chain, Footprints and Train tracks stayed, and the owner asked for "anything really zany" too:
+  - Scenes and things: Ducklings (a mother and three little ones), Ants (marching, in the ink), Fish (a little school),
+    Bunting, Fairy lights (bulbs with a glow), Piano (one octave, black keys where they belong), Candy cane, DNA (two
+    strands with rungs), Garland (flowers and leaves on a stem), Music (notes on a staff, in the ink), Zap (lightning).
+  - Zany: Bacon, Tentacle (suckers underneath), Chomp (a monster mouth), Pizza parade, Caterpillar (googly eyes on every
+    segment), Tape measure.
+- Most keep their own colours; Ants, Music and the first four follow the ink. They can be opened with Edit to make one's own.
+- Lesson kept in the check: a piece may be at most 4 brush widths long, or files that use it would refuse to open (Fairy
+  lights was 4.8 at first). The check draws every ready-made brush and runs it through the file reader.
+- Stamped scenes (Ducklings, Fish, Pizza) turn with the stroke, so drawn right to left they swim upside down.
+- Not tested: phones.

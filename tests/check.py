@@ -3623,7 +3623,7 @@ with page_with_hooks(HOOK) as (page, errors):
       return {copies:ops.length/per,expect:Math.ceil(L/(g.pb.len*g.w)),worst,mir,cols:new Set(ops.map(o=>o[1])).size};}""")
     check("P9e: four ready-made brushes in the magic row; Rope bends: one copy per piece length along the whole line, every point "
           "within about half a brush width of the line, mirrored in mirror images, in shades of the ink",
-          ready == ["Rope", "Braid", "Ribbon", "Hearts"] and rsel == ["pattern", "bend", True, "true"] and bend["copies"] == bend["expect"]
+          ready[:4] == ["Rope", "Braid", "Ribbon", "Hearts"] and rsel == ["pattern", "bend", True, "true"] and bend["copies"] == bend["expect"]
           and bend["worst"] < 0.62 and bend["mir"] and bend["cols"] == 4, [ready, rsel, bend])
     for name in ["Braid", "Ribbon", "Hearts"]:
         gal_click(f'[data-ready="{name}"]')
@@ -3882,6 +3882,29 @@ with page_with_hooks(HOOK) as (page, errors):
           and picked == "#000000" and rubbed == 3 and unrub == 4 and abs(p1[0] - p0[0] - 0.1) < 0.02 and p2 == p0
           and fv[1] == -p0[1] and abs(fu[0] - (1 - p0[0])) < 1e-9 and tn[1] == p0[1] and cp == [8, p0[1], -p0[1]] and used == [4, "#ff0000"],
           [made, filled, recol, picked, rubbed, unrub, p0, p1, p2, fv, fu, tn, cp, used])
+
+    # ----- paint update P9i: fun and zany ready-made brushes
+    p4_setup("p1", 32)
+    paint_tool(page, "pencil")
+    page.click("#magicBtn")
+    some = ["Ducklings", "Chomp", "Caterpillar"]
+    for j, name in enumerate(some):
+        page.click("#brushPick")
+        gal_click(f'[data-ready="{name}"]')
+        if page.is_visible("#galClose"):
+            page.click("#galClose")
+        pmoves([(480, 360 + j * 90), (200, 380 + j * 90)], 20)
+    used = page.evaluate("[...new Set(S.art.map(r=>brushName(r.g.pb)))]")
+    each = page.evaluate("""()=>READY.map(([n,pb])=>{const c=document.createElement('canvas');c.width=300;c.height=80;const x=c.getContext('2d'),p=[];
+      for(let i=0;i<=30;i++)p.push(10+i*9,40+10*Math.sin(i/5));x.fillStyle=x.strokeStyle='#336699';magicDraw(x,{k:'line',mg:'pat',pb,p,w:30,c:'#336699'},[1,0,0,1,0,0]);
+      const d=x.getImageData(0,0,300,80).data;let n2=0;for(let i=3;i<d.length;i+=4)if(d[i])n2++;
+      let ok=true;try{readBrush(JSON.parse(JSON.stringify(pb)));}catch(e){ok=false;}return [n,n2>500,ok];})""")
+    bad = [e for e in each if not (e[1] and e[2])]
+    rt = page.evaluate("()=>{const b=artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count);return b.length===S.art.length&&b.every((r,i)=>pbKey(r.g.pb)===pbKey(S.art[i].g.pb));}")
+    gal = page.evaluate("()=>{$('brushPick').click();const n=document.querySelectorAll('#readyRow [data-ready]').length;$('galClose').click();return n;}")
+    check(f"P9i: {len(each)} ready-made brushes (fun and zany ones too) all draw and pass the file reader's limits; Ducklings, Chomp and "
+          "Caterpillar paint with the real mouse and survive a file; the gallery shows them all",
+          len(each) >= 24 and not bad and sorted(used) == sorted(some) and rt and gal == len(each), [len(each), bad, used, rt, gal])
 
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))

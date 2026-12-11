@@ -446,6 +446,9 @@ P9h2 done and pushed: window tools `[data-bw]` line/straight/shape/rect/ellipse/
 every piece change goes through `bwSet` (history `bw.hist`, Undo); `bwPartAt` hit-tests parts; `bwCan` floods a 60-per-width
 raster and traces it with `traceRegion` (08b); `bwMap` maps every point.
 `dragScroll(el)` (end of 28): mouse drags scroll `#symCards .cards` and `#paintTools`; the click after a drag is swallowed.
+P9i done and pushed: 20 more `READY` brushes (24 in all) built in `readyBrushes` with `make2` (u in repeats) or `W3` (u in brush
+widths, parts `['F',colour,loops]`/`['L',colour,width,points]`); each piece at most 4 widths long (brushRead's limit; the check runs every one
+through `readBrush`).
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
