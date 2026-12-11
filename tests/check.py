@@ -3643,6 +3643,25 @@ with page_with_hooks(HOOK) as (page, errors):
           "pixel, and a ready-made brush read back is not shown twice; the window makes a Bend brush; odd base colours refused",
           rkept[:3] == [True, True, True] and sorted(rkept[3]) == sorted(["bend#888888", "bend#888888", "bend#888888", "stamp#888888"])
           and wmode == ["bend", "pattern"] and bref == [False, True, True], [rkept, wmode, bref])
+    # P9e follow-up: Delete takes your own brush off the list; painted strokes keep it; a file read back keeps it off
+    page.click("#makeBrush")
+    bw_draw([(220, 100), (300, 90)])
+    page.click("#bwUse")
+    pmoves([(200, 640), (420, 650)], steps=10)
+    d0 = page.evaluate("()=>[document.querySelectorAll('#pbRow button').length,!$('delBrush').hidden]")
+    look = page.evaluate(PIXELS)
+    page.evaluate("()=>{window.__gone=curBrush;}")
+    page.click("#delBrush")
+    d1 = page.evaluate("()=>[document.querySelectorAll('#pbRow button').length,curBrush!==__gone,S.art.some(r=>r.g.pb===__gone),paintTool]")
+    same = page.evaluate(PIXELS) == look
+    text = page.evaluate("JSON.stringify(project())")
+    page.evaluate("t=>openFile(t)", text)
+    d2 = page.evaluate("document.querySelectorAll('#pbRow button').length")
+    page.click('[data-ready="Rope"]')
+    rhide = page.evaluate("$('delBrush').hidden")
+    check("P9e: Delete takes your own brush off the list (not ready-made ones); strokes painted with it stay exactly as they "
+          "were, and a file read back keeps it off the list",
+          d0[1] and d1 == [d0[0] - 1, True, True, "pattern"] and same and d2 == d0[0] - 1 and rhide, [d0, d1, same, d2, rhide])
     bres = {}
     for sym, n, count in [("p6", 36, 1), ("p4m", 32, 1), ("p1", 32, 2)]:
         p4_setup(sym, n, count)

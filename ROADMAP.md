@@ -767,7 +767,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9c | Mockup: the "Make a brush" square (a mini canvas), how Stamp and Bend look along a stroke, My brushes | S || Done and pushed 2026-12-11 (`mockups/pattern-brush.html`), answered (see "Phase P9c") |
 | P9d | Pattern brushes, part 1: draw a short piece on the mini canvas with the usual tools; Stamp mode repeats it along the stroke, turned to follow it; the brush is kept with the design (files, links, Undo, every kind of repeat) | M || Done 2026-12-11, not pushed: awaiting the owner's try (see "Phase P9d") |
 | P9e | Bend mode (the piece flows round curves, its points moved along the stroke); ready-made pattern brushes with proper shading: twisted rope (two strands), braid (three), ribbon | S-M || Done 2026-12-11, not pushed (see "Phase P9e") |
-| P9f | My brushes: save, rename, delete and reuse pattern brushes across designs | S | |
+| P9f | My brushes: save, rename, delete and reuse pattern brushes across designs; and a drop-down gallery in place of the growing row (owner, 2026-12-11): one button shows the brush in hand and opens a grid of all brushes (ready-made, then yours), each with its picture, its name and two small symbols: Bend or Stamp, and "follows my ink" or "keeps its colours"; Edit and Delete from the gallery | S-M | |
 | P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | |
 | P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | |
 | P9h2 | More tools on the Make a brush canvas (owner, 2026-12-11: "a little limited even though it's not meant to be super detailed"): paint can (fill an enclosed area of the piece), eraser, straight line, rectangle, soft brush, pick a colour from the piece, and move/flip/turn the whole piece | S-M | |
@@ -1399,4 +1399,8 @@ Bend and the ready-made pattern brushes.
   mirrored, four shades); braid, ribbon and hearts paint; a file keeps them pixel for pixel and the row does not grow;
   the window makes a Bend brush; odd base colours refused; SVG matches on p6, p4m and two tiles.
 - Not tested: real pens and phones; how the hearts and rope look to the owner at everyday sizes.
+- Follow-up (owner: "add the ability to delete a custom brush now, it's getting large"): "Delete" beside Edit (your own
+  brushes only) takes the brush in hand off the row; strokes painted with it stay exactly as they were and keep it in their
+  file; a file read back this visit keeps it off the row (`goneBrushes`, by `pbKey`). The brush in hand becomes the one
+  before it (else Rope). The drop-down gallery with Bend/Stamp and ink/own-colour symbols went into P9f.
 

@@ -3,7 +3,8 @@
 // widths long and one brush width high (v -0.5..0.5); faint copies left and right show the join. "Use this brush" makes a
 // frozen brush (see patternParts in 08b) and paints with it. Brushes made this visit, and those in the design, show as
 // buttons in the magic row. Function declarations and var: 17b calls syncBrushRow while the page starts.
-var curBrush=null,madeBrushes=[],brushVer=0;  // brushVer: counts changes to the row (an edited brush takes the old one's place)
+var curBrush=null,madeBrushes=[],brushVer=0,goneBrushes=new Set();
+// brushVer counts changes to the row (an edited brush takes the old one's place); goneBrushes holds pbKey of brushes deleted
 var bw={art:[],tool:'line',f:true,drag:null,mode:'stamp'};
 // ----- ready-made brushes (P9e). Pieces in grey: #888888 (bc) becomes the ink, lighter and darker greys its shades.
 var READY=readyBrushes();
@@ -116,7 +117,7 @@ function useBrush(){
 }
 // the brushes to offer: made this visit, then any others the design's strokes use
 const pbKeys=new WeakMap(),pbKey=pb=>{let k=pbKeys.get(pb);if(!k){k=JSON.stringify([pb.len,pb.gap,pb.mode,pb.f,pb.bc||null,pb.art.map(q=>[q.k,q.c,q.w||0,q.p||q.loops])]);pbKeys.set(pb,k);}return k;};
-function brushList(){const out=madeBrushes.slice(),seen=new Set(READY.map(x=>pbKey(x[1])).concat(out.map(pbKey)));
+function brushList(){const out=madeBrushes.slice(),seen=new Set(READY.map(x=>pbKey(x[1])).concat(out.map(pbKey),[...goneBrushes]));
   for(const r of S.art)if(r.g.pb&&!out.includes(r.g.pb)&&!seen.has(pbKey(r.g.pb))){out.push(r.g.pb);seen.add(pbKey(r.g.pb));}return out;}
 function brushThumb(pb){const cv=document.createElement('canvas');cv.width=80;cv.height=40;
   const c=cv.getContext('2d'),ink0=pb.f?inkNow():pb.art[0].c,p=[];for(let i=0;i<=24;i++)p.push(6+i*68/24,20+5*Math.sin(i/24*2*Math.PI));
@@ -131,7 +132,7 @@ function syncReadyRow(){
 function syncBrushRow(){
   if(!READY)return;syncReadyRow();
   const row=$('pbRow');if(!row||!madeBrushes)return;const list=brushList(),sig=brushVer+':'+list.length+':'+list.indexOf(curBrush)+':'+(paintTool==='pattern');
-  $('editBrush').hidden=!(paintTool==='pattern'&&curBrush);
+  $('editBrush').hidden=!(paintTool==='pattern'&&curBrush);$('delBrush').hidden=!(paintTool==='pattern'&&curBrush&&!curBrush.ready);
   if(row.dataset.sig===sig)return;row.dataset.sig=sig;row.innerHTML='';
   list.forEach((pb,i)=>{const b=document.createElement('button');b.dataset.pb=i;b.title='A pattern brush you made: click to paint with it';
     b.setAttribute('aria-label','Pattern brush '+(i+1));b.append(brushThumb(pb));
@@ -139,6 +140,16 @@ function syncBrushRow(){
 }
 $('makeBrush').onclick=()=>openBrushWin();
 $('selBrush').onclick=()=>{const it=selPatterns();if(it.length)openBrushWin(it[0].g.pb,true);};
+// Delete takes your own brush off the list only: strokes painted with it keep it (and it stays in their file), and a brush
+// read back from a file that was deleted this visit stays off the list. The brush in hand becomes the one before it, else Rope.
+function deleteBrush(){
+  if(!curBrush||curBrush.ready)return;
+  const list=brushList(),i=list.indexOf(curBrush);goneBrushes.add(pbKey(curBrush));
+  madeBrushes=madeBrushes.filter(b=>b!==curBrush);const rest=brushList();
+  curBrush=rest[Math.max(0,Math.min(i-1,rest.length-1))]||READY[0][1];brushVer++;setPaintTool('pattern');
+  say('Brush deleted. Strokes already painted with it stay as they are.');
+}
+$('delBrush').onclick=deleteBrush;
 $('editBrush').onclick=()=>{if(curBrush)openBrushWin(curBrush);};
 $('bwCancel').onclick=()=>$('brushWin').close();
 $('bwUse').onclick=useBrush;

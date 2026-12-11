@@ -428,7 +428,8 @@ rebuilds the row. Select's `#selBrush` (shown by `syncSelBar` when `selPatterns(
 with `bw.picked`; `useBrush` then swaps `pb` in only those recipes (`artWith`, one Undo step).
 P9e (not pushed): `mode:'bend'` brushes drawn by `bendParts` (points carried along the line; `pbDense` cuts outlines; live drawing
 shows only copies the line has passed). Optional brush `bc` = the colour that becomes the ink. `READY` (17e, built by `readyBrushes`):
-Rope, Braid, Ribbon, Hearts in `#readyRow` (`[data-ready]`); `pbKey` compares brushes by content so file copies are not listed twice.
+Rope, Braid, Ribbon, Hearts in `#readyRow` (`[data-ready]`); `pbKey` compares brushes by content so file copies are not listed twice. `#delBrush` (`deleteBrush`) adds the
+brush's `pbKey` to `goneBrushes`, which `brushList` skips; strokes keep their brush.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
