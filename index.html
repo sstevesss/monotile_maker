@@ -1738,7 +1738,7 @@ const opOf=g=>(g.gr?1:alphaOf(g.c))*(g.op||1);  // a gradient carries each colou
 // standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
 const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
 const softCore=g=>g.sf?1-SOFT_CORE*g.sf:1;
-const reachW=(g,w)=>fxReach(g)*rawReach(g,w);
+const reachW=(g,w)=>rawReach(g,w)+fxReach(g,w);
 const rawReach=(g,w)=>g.mg?(g.mg==='pat'?w*2.1*pbReach(g.pb)*Math.max(1,g.pl||1):w*3.6*Math.max(1,g.ls||1)):g.sf?w*(1+g.sf):w;
 const STAMPS=['eye','smile','heart','star'];
 // the unit shapes (rectangles and ellipses fill -1..1; stamps have radius 1)
@@ -1992,7 +1992,8 @@ let seeCanvas=null;
 // brushes too) and every copy and mirror image at once. Neon: two blurred passes in the stroke's own colours, then the
 // stroke (and a pale core along plain lines). Metallic: bands of light and shade over the stroke, keeping its colours.
 var paintFx='flat';
-const fxReach=g=>g.fx==='n'?1.8+4*(g.fs??0.5):1;
+// how far past the stroke Neon's glow shows: about 2.5 times the wide blur (fxGlow*1.7), where it has faded to nothing
+const fxReach=(g,w)=>g.fx==='n'?w*4.3*(0.5+1.6*(g.fs??0.5)):0;
 const fxGlow=(m,g)=>Math.max(1.5,g.w*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*(0.5+1.6*(g.fs??0.5)));
 const lighten=(c,t)=>{const h=solidOf(c);return '#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-t)+255*t).toString(16).padStart(2,'0')).join('');};
 function neonCore(g){const o={...g,c:lighten(g.c,0.75),w:g.w*0.32};if(g.ws)o.ws=g.ws.map(x=>x*0.32);delete o.op;delete o.fx;delete o.sf;if(g.cs)o.cs=g.cs.map(c=>lighten(c,0.75));return o;}
@@ -2006,12 +2007,28 @@ function bandPat(c,P,sh){
     x.fillStyle=gr;x.fillRect(0,0,P,1);pat=c.createPattern(cv,'repeat');if(bandPats.size>40)bandPats.clear();bandPats.set(key,pat);}
   return pat;
 }
+// the live Neon halo: [width factor, alpha] for lines along the centre line, widest first
+const neonEnvelope=g=>{const k=0.5+1.6*(g.fs??0.5);return [[1+1.5*k,0.07],[1+0.8*k,0.1],[1+0.3*k,0.16]];};
+function envRec(g,k){const o={k:'line',p:g.p,w:g.w*k,c:solidOf(g.c)};if(g.ws)o.ws=g.ws.map(x=>x*k);if(g.cs)o.cs=g.cs.map(solidOf);return o;}
+// a blurred copy of src's box b laid onto c: a wide blur is made on a smaller copy (a quarter of the blur per pixel at most)
+// and stretched back up, which looks the same for a soft glow and costs far less
+let glowCv=null;
+function glowPass(c,src,b,px){
+  const d=Math.min(8,Math.max(1,px/4));
+  if(d<1.5){c.filter=`blur(${px.toFixed(2)}px)`;c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';return;}
+  const w=Math.ceil(b[2]/d)+2,h=Math.ceil(b[3]/d)+2;
+  if(!glowCv)glowCv=document.createElement('canvas');
+  if(glowCv.width<w||glowCv.height<h){glowCv.width=Math.max(w,glowCv.width);glowCv.height=Math.max(h,glowCv.height);}
+  const x=glowCv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);
+  x.filter=`blur(${(px/d).toFixed(2)}px)`;x.imageSmoothingEnabled=true;x.drawImage(src,b[0],b[1],b[2],b[3],1,1,b[2]/d,b[3]/d);x.filter='none';
+  c.imageSmoothingEnabled=true;c.drawImage(glowCv,1,1,b[2]/d,b[3]/d,b[0],b[1],b[2],b[3]);
+}
 // lay src's box b (canvas pixels) onto c (identity transform) with the stroke's effect; live: the lighter glow while drawing
 function fxLay(c,src,m,g,b,live,soft){
   const blurS=soft?`blur(${softPx(m,g)}px) `:'',a0=c.globalAlpha;
   if(g.fx==='n'){
     const R=fxGlow(m,g);
-    for(const [k,al] of live?[[1,0.7]]:[[1.7,0.5+0.4*(g.fs??0.5)],[0.65,0.85]]){c.filter=`blur(${(R*k).toFixed(2)}px)`;c.globalAlpha=a0*al;c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);}
+    for(const [k,al] of live?[[1,0.7]]:[[1.7,0.5+0.4*(g.fs??0.5)],[0.65,0.85]]){c.globalAlpha=a0*al;glowPass(c,src,b,R*k);}
     c.filter=blurS||'none';c.globalAlpha=a0;c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';return;
   }
   // Metallic: the bands only where the stroke is (source-atop), on a copy of its box
@@ -2355,8 +2372,14 @@ function liveUpdate(e,art,i,s,B,grew){
   if(g.e){sc.globalCompositeOperation='destination-out';sc.globalAlpha=g.op||1;}else sc.globalAlpha=opOf(g);
   if(g.fx&&SOFT_OK&&!g.e){
     // P10: the stroke being drawn gets a lighter glow (one pass); the full one comes when it is let go
-    const m=e.ctx.getTransform(),b=pixBox(m,g,art.slice(i).filter(r=>r.s===s),B,W,H);
-    if(b)fxLay(sc,e.liveCv,m,g,b,true,g.sf);
+    const m=e.ctx.getTransform(),mine=art.slice(i).filter(r=>r.s===s);
+    if(g.fx==='n'&&g.k==='line'&&!g.sf){
+      // Neon while drawing a line (magic ones too): no blur, just a few wide faint lines along its centre line under it
+      // (the owner's idea); the full glow comes when it is let go
+      const a0=sc.globalAlpha;sc.setTransform(m);
+      for(const [k,al] of neonEnvelope(g)){sc.globalAlpha=a0*al;const o=envRec(g,k);for(const r of mine)for(const J of innerMaps())drawRec(sc,o,comp(B,comp(J,r.T)),B);}
+      sc.setTransform(1,0,0,1,0,0);sc.globalAlpha=a0;sc.drawImage(e.liveCv,0,0);
+    }else{const b=pixBox(m,g,mine,B,W,H);if(b)fxLay(sc,e.liveCv,m,g,b,true,g.sf);}
   }else if(g.sf&&SOFT_OK){
     const m=e.ctx.getTransform(),b=pixBox(m,g,art.slice(i).filter(r=>r.s===s),B,W,H);
     if(b){sc.filter=`blur(${softPx(m,g)}px)`;sc.drawImage(e.liveCv,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);sc.filter='none';}

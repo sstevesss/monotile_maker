@@ -776,7 +776,8 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9h2 | More tools on the Make a brush canvas (owner, 2026-12-11: "a little limited even though it's not meant to be super detailed"): paint can (fill an enclosed area of the piece), eraser, straight line, rectangle, soft brush, pick a colour from the piece, and move/flip/turn the whole piece | S-M | Done and pushed 2026-12-11 (see "Phase P9h2") |
 | P9i | Fun presets: a few ready-made pattern brushes that show ideas people may not think of at first, to get them going (owner, 2026-12-11) | S || Done and pushed 2026-12-11 (see "Phase P9i") |
 | P9j | Brush size while drawing (owner, 2026-12-12): the mouse wheel and [ ] change the size mid-stroke, eased so the line swells smoothly (magic and pattern brushes too); Ctrl + wheel resizes any time; hold Ctrl and drag to resize with a big ring and the number | S | Done and pushed 2026-12-12 (see "Phase P9j") |
-| P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M || Done 2026-12-12, not pushed (see "Phase P10") |
+| P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | Done 2026-12-12, not pushed (see "Phase P10") |
+| P10b | Two layers in the brush canvas (owner's idea, 2026-12-12): "Follows my ink" and "Keeps its colours" in place of the one switch, so part of a brush takes the ink and part stays as drawn (a ladybird's spots, a fairy light's wire); the other layer shown faintly; per-piece flag in saved brushes, old brushes open as before (switch on: all follow; off: all keep); a pass over the ready-made brushes | S | |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
 | P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
 | P13 | Aperiodic doodling gets the new brushes, effects and panel | M | |
@@ -1515,6 +1516,10 @@ My brushes and the brush gallery (17e).
 - Saved per stroke as `fx` ('n' or 'm') and `fs` (0-1); odd values refuse the file like other damage. SVG: Neon as a blur
   filter, Metallic as a repeating gradient through a mask of the stroke (matches the picture in all but about 3% of pixels).
 - Speed (script time): painting with Neon p95 3.1 ms (p6m 7.7), Metallic 1.5.
+- Follow-up after the owner's try: Neon Vine at size 2.9 was laggy on a big window (48 ms per frame). The glow is now blurred on a
+  smaller copy and stretched back up, and while drawing a line it is a few faint wide lines along its centre line (the owner's
+  idea) instead of a blur; the full glow comes on release. Now about 33 ms per frame at 1920 x 1000 (Flat Vine 23-28 there: the
+  repeat picture is remade on every move, left for R2). The glow's reach is added to the stroke's, not multiplied.
 - Not tested: phones; how the glow looks in printed pictures; Safari (it has no canvas blur filter, so Neon and Metallic draw
   flat there, as the soft brush does).
 
