@@ -21,7 +21,7 @@ Overall      ████████████████░░░░  40 of
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
 ```
 
-Updated 2026-12-11. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-12. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
