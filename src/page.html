@@ -432,6 +432,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div class="row" style="justify-content:space-between" data-peek>Detail
       <div class="seg" id="detailSeg" role="group" aria-label="Detail"><button data-detail="0">Coarse</button><button data-detail="1">Medium</button><button data-detail="2">Fine</button></div></div>
     <label class="row">Tile colours <select id="theme"></select></label>
+    <div class="row" id="nightRow"><label><input id="night" type="checkbox"> Night tiles</label><label><input id="nightKeep" type="checkbox" checked> Save them with the design</label></div>
     <div class="row" id="mixRow"><label class="row">Mix from <input id="mixBase" type="color" value="#e9a23b"></label>
       <select id="mixKind" aria-label="Kind of mix"><option value="opposite">Opposites</option><option value="neighbours">Neighbours</option><option value="three">Three-way</option><option value="earthy">Earthy</option><option value="soft">Soft</option></select>
       <button id="mixGo">Random</button></div>
@@ -484,6 +485,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     </div>
     <h3>From your tiles</h3>
     <div id="tileInks" class="pal" data-peek></div>
+    <div id="fxBox"><h3>Effect</h3><div id="fxSeg" class="seg" role="group" aria-label="Effect"><button data-fx="flat" aria-pressed="true">Flat</button><button data-fx="neon">Neon</button><button data-fx="metal">Metallic</button></div>
+      <div id="fxRow" data-slider="fxs|Glow|0|100|5|50"></div></div>
     <h3>Ink and paper</h3>
     <div class="pal" data-pal="ink"></div>
     <h3>Bright</h3>
@@ -492,6 +495,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <h3>Soft</h3><div class="pal" data-pal="soft"></div>
       <h3>Earth</h3><div class="pal" data-pal="earth"></div>
       <h3>Night glow</h3><div class="pal" data-pal="night"></div>
+      <h3>Metals</h3><div class="pal" data-pal="metal"></div>
     </div></details>
     <h3>Recent colours</h3>
     <div id="recent" class="pal"></div>

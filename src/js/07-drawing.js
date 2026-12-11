@@ -18,8 +18,13 @@ function colour(s,g){
   const o=G.ops[op],m=(g[4]-o[4])/G.W,n=(g[5]-o[5])/G.H;
   const i=G.paint4?G.paint4[op]:G.ops.length===1?mod(m,2)+2*mod(n,2):G.ops.length===2?op+2*mod(m+n,2):op,list=S.count===1?MONO:COLS[s];
   // groups with more members than the theme has colours: the later ones get darker shades of the first three
-  return i<4?list[i]:mix(list[i%3],0,0.3);
+  const c=i<4?list[i]:mix(list[i%3],0,0.3);
+  // P10: night tiles: much darker, so neon glows
+  return nightOn()?mix(c,8,0.78):c;
 }
+// a single tile's own colour (tile exports), night tiles included
+function tileFill(s){const c=S.count===1?MONO[0]:COLS[s][0];return nightOn()?mix(c,8,0.78):c;}
+function nightOn(){const n=document.getElementById('night');return !!(n&&n.checked);}
 function instances(M,W,H){
   const cs=[[0,0],[W,0],[0,H],[W,H]].map(p=>{const det=M.a*M.d-M.b*M.c,x=p[0]-M.e,y=p[1]-M.f;return [(M.d*x-M.c*y)/det,(-M.b*x+M.a*y)/det];});
   const x0=Math.min(...cs.map(p=>p[0])),x1=Math.max(...cs.map(p=>p[0])),y0=Math.min(...cs.map(p=>p[1])),y1=Math.max(...cs.map(p=>p[1]));

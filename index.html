@@ -432,6 +432,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div class="row" style="justify-content:space-between" data-peek>Detail
       <div class="seg" id="detailSeg" role="group" aria-label="Detail"><button data-detail="0">Coarse</button><button data-detail="1">Medium</button><button data-detail="2">Fine</button></div></div>
     <label class="row">Tile colours <select id="theme"></select></label>
+    <div class="row" id="nightRow"><label><input id="night" type="checkbox"> Night tiles</label><label><input id="nightKeep" type="checkbox" checked> Save them with the design</label></div>
     <div class="row" id="mixRow"><label class="row">Mix from <input id="mixBase" type="color" value="#e9a23b"></label>
       <select id="mixKind" aria-label="Kind of mix"><option value="opposite">Opposites</option><option value="neighbours">Neighbours</option><option value="three">Three-way</option><option value="earthy">Earthy</option><option value="soft">Soft</option></select>
       <button id="mixGo">Random</button></div>
@@ -484,6 +485,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     </div>
     <h3>From your tiles</h3>
     <div id="tileInks" class="pal" data-peek></div>
+    <div id="fxBox"><h3>Effect</h3><div id="fxSeg" class="seg" role="group" aria-label="Effect"><button data-fx="flat" aria-pressed="true">Flat</button><button data-fx="neon">Neon</button><button data-fx="metal">Metallic</button></div>
+      <div id="fxRow" data-slider="fxs|Glow|0|100|5|50"></div></div>
     <h3>Ink and paper</h3>
     <div class="pal" data-pal="ink"></div>
     <h3>Bright</h3>
@@ -492,6 +495,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <h3>Soft</h3><div class="pal" data-pal="soft"></div>
       <h3>Earth</h3><div class="pal" data-pal="earth"></div>
       <h3>Night glow</h3><div class="pal" data-pal="night"></div>
+      <h3>Metals</h3><div class="pal" data-pal="metal"></div>
     </div></details>
     <h3>Recent colours</h3>
     <div id="recent" class="pal"></div>
@@ -1259,8 +1263,13 @@ function colour(s,g){
   const o=G.ops[op],m=(g[4]-o[4])/G.W,n=(g[5]-o[5])/G.H;
   const i=G.paint4?G.paint4[op]:G.ops.length===1?mod(m,2)+2*mod(n,2):G.ops.length===2?op+2*mod(m+n,2):op,list=S.count===1?MONO:COLS[s];
   // groups with more members than the theme has colours: the later ones get darker shades of the first three
-  return i<4?list[i]:mix(list[i%3],0,0.3);
+  const c=i<4?list[i]:mix(list[i%3],0,0.3);
+  // P10: night tiles: much darker, so neon glows
+  return nightOn()?mix(c,8,0.78):c;
 }
+// a single tile's own colour (tile exports), night tiles included
+function tileFill(s){const c=S.count===1?MONO[0]:COLS[s][0];return nightOn()?mix(c,8,0.78):c;}
+function nightOn(){const n=document.getElementById('night');return !!(n&&n.checked);}
 function instances(M,W,H){
   const cs=[[0,0],[W,0],[0,H],[W,H]].map(p=>{const det=M.a*M.d-M.b*M.c,x=p[0]-M.e,y=p[1]-M.f;return [(M.d*x-M.c*y)/det,(-M.b*x+M.a*y)/det];});
   const x0=Math.min(...cs.map(p=>p[0])),x1=Math.max(...cs.map(p=>p[0])),y0=Math.min(...cs.map(p=>p[1])),y1=Math.max(...cs.map(p=>p[1]));
@@ -1729,7 +1738,8 @@ const opOf=g=>(g.gr?1:alphaOf(g.c))*(g.op||1);  // a gradient carries each colou
 // standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
 const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
 const softCore=g=>g.sf?1-SOFT_CORE*g.sf:1;
-const reachW=(g,w)=>g.mg?(g.mg==='pat'?w*2.1*pbReach(g.pb)*Math.max(1,g.pl||1):w*3.6*Math.max(1,g.ls||1)):g.sf?w*(1+g.sf):w;
+const reachW=(g,w)=>fxReach(g)*rawReach(g,w);
+const rawReach=(g,w)=>g.mg?(g.mg==='pat'?w*2.1*pbReach(g.pb)*Math.max(1,g.pl||1):w*3.6*Math.max(1,g.ls||1)):g.sf?w*(1+g.sf):w;
 const STAMPS=['eye','smile','heart','star'];
 // the unit shapes (rectangles and ellipses fill -1..1; stamps have radius 1)
 const UNIT=(()=>{
@@ -1977,10 +1987,47 @@ function drawRec(c,g,X,B,part){
 // out the same way. An eye is drawn layer by layer over all its images (as the old painter did), so where they overlap
 // the pattern is still mirrored.
 let seeCanvas=null;
+// ----- P10: colour effects. A recipe may carry fx ('n' Neon, 'm' Metallic) and fs (glow strength or shine, 0..1).
+// Both are laid on from the stroke drawn solid on a scratch canvas, so they work for every kind of stroke (magic and pattern
+// brushes too) and every copy and mirror image at once. Neon: two blurred passes in the stroke's own colours, then the
+// stroke (and a pale core along plain lines). Metallic: bands of light and shade over the stroke, keeping its colours.
+var paintFx='flat';
+const fxReach=g=>g.fx==='n'?1.8+4*(g.fs??0.5):1;
+const fxGlow=(m,g)=>Math.max(1.5,g.w*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*(0.5+1.6*(g.fs??0.5)));
+const lighten=(c,t)=>{const h=solidOf(c);return '#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-t)+255*t).toString(16).padStart(2,'0')).join('');};
+function neonCore(g){const o={...g,c:lighten(g.c,0.75),w:g.w*0.32};if(g.ws)o.ws=g.ws.map(x=>x*0.32);delete o.op;delete o.fx;delete o.sf;if(g.cs)o.cs=g.cs.map(c=>lighten(c,0.75));return o;}
+const bandPats=new Map();let fxCanvas=null;
+// diagonal bands, period P canvas pixels: dark, a bright streak, clear, a softer shade (alpha from the shine)
+function bandPat(c,P,sh){
+  P=Math.max(8,Math.round(P));const key=P+'|'+Math.round(sh*20);let pat=bandPats.get(key);
+  if(!pat){const cv=document.createElement('canvas');cv.width=P;cv.height=1;const x=cv.getContext('2d'),gr=x.createLinearGradient(0,0,P,0),k=0.25+0.75*sh;
+    gr.addColorStop(0,`rgba(0,0,0,${0.42*k})`);gr.addColorStop(0.22,`rgba(255,255,255,${0.75*k})`);gr.addColorStop(0.32,`rgba(255,255,255,${0.15*k})`);
+    gr.addColorStop(0.55,'rgba(255,255,255,0)');gr.addColorStop(0.78,`rgba(0,0,0,${0.25*k})`);gr.addColorStop(1,`rgba(0,0,0,${0.42*k})`);
+    x.fillStyle=gr;x.fillRect(0,0,P,1);pat=c.createPattern(cv,'repeat');if(bandPats.size>40)bandPats.clear();bandPats.set(key,pat);}
+  return pat;
+}
+// lay src's box b (canvas pixels) onto c (identity transform) with the stroke's effect; live: the lighter glow while drawing
+function fxLay(c,src,m,g,b,live,soft){
+  const blurS=soft?`blur(${softPx(m,g)}px) `:'',a0=c.globalAlpha;
+  if(g.fx==='n'){
+    const R=fxGlow(m,g);
+    for(const [k,al] of live?[[1,0.7]]:[[1.7,0.5+0.4*(g.fs??0.5)],[0.65,0.85]]){c.filter=`blur(${(R*k).toFixed(2)}px)`;c.globalAlpha=a0*al;c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);}
+    c.filter=blurS||'none';c.globalAlpha=a0;c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';return;
+  }
+  // Metallic: the bands only where the stroke is (source-atop), on a copy of its box
+  if(!fxCanvas)fxCanvas=document.createElement('canvas');
+  if(fxCanvas.width<src.width||fxCanvas.height<src.height){fxCanvas.width=Math.max(src.width,fxCanvas.width);fxCanvas.height=Math.max(src.height,fxCanvas.height);}
+  const x=fxCanvas.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='copy';x.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);
+  x.globalCompositeOperation='source-atop';const P=g.w*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*2.2,pat=bandPat(x,P,g.fs??0.5);
+  // the bands are fixed to the tile's own picture (so every copy shines alike), slanted
+  const sc=Math.sqrt(Math.abs(m.a*m.d-m.b*m.c));pat.setTransform(new DOMMatrix([m.a/sc,m.b/sc,m.c/sc,m.d/sc,m.e,m.f]).rotate(-35));
+  x.fillStyle=pat;x.fillRect(b[0],b[1],b[2],b[3]);x.globalCompositeOperation='source-over';
+  c.filter=blurS||'none';c.drawImage(fxCanvas,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';
+}
 function drawGroup(c,recs,B){
   const g=recs[0].g,Js=innerMaps(),a=opOf(g),soft=g.sf&&SOFT_OK;
   if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const r of recs)for(const J of Js)drawRec(c,g,comp(B,comp(J,r.T)),B,part);return;}
-  if(!g.e&&a>=1&&!soft){if(g.cs)drawPieces(c,g,recs,B,0,pointsOf(g));else for(const r of recs)for(const J of Js)drawRec(c,g,comp(B,comp(J,r.T)),B);return;}
+  if(!g.e&&a>=1&&!soft&&!(g.fx&&SOFT_OK)){if(g.cs)drawPieces(c,g,recs,B,0,pointsOf(g));else for(const r of recs)for(const J of Js)drawRec(c,g,comp(B,comp(J,r.T)),B);return;}
   const W=c.canvas.width,H=c.canvas.height;
   if(!seeCanvas)seeCanvas=document.createElement('canvas');
   if(seeCanvas.width<W||seeCanvas.height<H){seeCanvas.width=Math.max(W,seeCanvas.width);seeCanvas.height=Math.max(H,seeCanvas.height);}
@@ -1988,6 +2035,14 @@ function drawGroup(c,recs,B){
   for(const r of recs)for(const J of Js)drawRec(t,g,comp(B,comp(J,r.T)),B);
   c.save();c.setTransform(1,0,0,1,0,0);
   if(g.e){c.globalCompositeOperation='destination-out';c.globalAlpha=g.op||1;}else c.globalAlpha=a;
+  if(g.fx&&SOFT_OK&&!g.e){
+    const m=t.getTransform(),b=pixBox(m,g,recs,B,W,H);
+    if(b)fxLay(c,seeCanvas,m,g,b,false,soft);
+    c.restore();
+    // Neon: a bright core along plain lines, on top
+    if(g.fx==='n'&&g.k==='line'&&!g.mg&&b){c.save();c.globalAlpha=a;const core=neonCore(g);for(const r of recs)for(const J of Js)drawRec(c,core,comp(B,comp(J,r.T)),B);c.restore();}
+    return;
+  }
   if(soft){
     // blurred once, as a whole, over just the stroke's box (the box already reaches past the blur)
     const m=t.getTransform(),b=pixBox(m,g,recs,B,W,H);
@@ -2298,7 +2353,11 @@ function liveUpdate(e,art,i,s,B,grew){
   const sc=e.shown.getContext('2d');sc.setTransform(1,0,0,1,0,0);sc.globalAlpha=1;sc.globalCompositeOperation='source-over';
   sc.clearRect(0,0,W,H);sc.drawImage(e.canvas,0,0);
   if(g.e){sc.globalCompositeOperation='destination-out';sc.globalAlpha=g.op||1;}else sc.globalAlpha=opOf(g);
-  if(g.sf&&SOFT_OK){
+  if(g.fx&&SOFT_OK&&!g.e){
+    // P10: the stroke being drawn gets a lighter glow (one pass); the full one comes when it is let go
+    const m=e.ctx.getTransform(),b=pixBox(m,g,art.slice(i).filter(r=>r.s===s),B,W,H);
+    if(b)fxLay(sc,e.liveCv,m,g,b,true,g.sf);
+  }else if(g.sf&&SOFT_OK){
     const m=e.ctx.getTransform(),b=pixBox(m,g,art.slice(i).filter(r=>r.s===s),B,W,H);
     if(b){sc.filter=`blur(${softPx(m,g)}px)`;sc.drawImage(e.liveCv,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);sc.filter='none';}
   }else sc.drawImage(e.liveCv,0,0);
@@ -2381,7 +2440,10 @@ function withLook(rec){
   const ly=paintLayer();if(ly>1)rec.ly=ly;
   const op=Math.round(val('op'))/100;if(op<1&&rec.k!=='stamp')rec.op=op;
   const sf=rec.k!=='line'?0:paintTool==='erase'?val('esoft')/100:paintTool==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
-  if(sf>0)rec.sf=sf;return rec;
+  if(sf>0)rec.sf=sf;
+  // P10: Neon or Metallic, from the bar (not the eraser, fill, pick or select)
+  if(paintFx!=='flat'&&paintTool!=='erase'&&paintTool!=='fill'){rec.fx=paintFx==='neon'?'n':'m';rec.fs=r3(val('fxs')/100);}
+  return rec;
 }
 // Steadiness (P4): the brush trails the pointer on a string and moves only once the pointer is further away than the string
 // (up to STEADY_PX screen pixels), so a shaky hand draws a calm line. drag.lead is where the brush is.
@@ -3191,6 +3253,8 @@ function artRead(o,count){
     if(q.ly!==undefined){if(!Number.isInteger(q.ly)||q.ly<1||q.ly>9999)bad();if(q.ly>1)g.ly=q.ly;}
     if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
     if(q.sf!==undefined){if(!num(q.sf)||q.sf<0||q.sf>1||q.k!=='line')bad();if(q.sf>0)g.sf=q.sf;}
+    // P10: Neon ('n') or Metallic ('m'), with a strength
+    if(q.fx!==undefined||q.fs!==undefined){if((q.fx!=='n'&&q.fx!=='m')||!num(q.fs)||q.fs<0||q.fs>1||q.e)bad();g.fx=q.fx;g.fs=q.fs;}
     if(total>4e6)bad();
     return g;
   });
@@ -3303,6 +3367,27 @@ function svgArt(s,B,under,box,id){
   }
   return out;
 }
+// P10: Neon as a glow filter (two blurs under the stroke) and a pale core along plain lines; Metallic as bands of light and
+// shade laid over the stroke through a mask of its own shape, fixed to the tile like the picture's
+function svgFx(g,Xs,B,body,fid){
+  const q=gridBox(g);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const X of Xs)for(let k=0;k<4;k++){const gx=k&1?q[2]:q[0],gy=k&2?q[3]:q[1],x=X[0]*gx+X[2]*gy+X[4],y=X[1]*gx+X[3]*gy+X[5];
+    if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}
+  const reg=`x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}"`,fs=g.fs??0.5;
+  if(g.fx==='n'){
+    const R=g.w*(0.5+1.6*fs);let core='';
+    if(g.k==='line'&&!g.mg){const c=neonCore(g);for(const X of Xs)core+=svgRec(c,X,B);}
+    return `<filter id="${fid}" filterUnits="userSpaceOnUse" ${reg}><feGaussianBlur in="SourceGraphic" stdDeviation="${svN(R*1.7)}" result="a"/>`+
+      `<feComponentTransfer in="a" result="a2"><feFuncA type="linear" slope="${svN(0.5+0.4*fs)}"/></feComponentTransfer>`+
+      `<feGaussianBlur in="SourceGraphic" stdDeviation="${svN(R*0.65)}" result="b"/><feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.85"/></feComponentTransfer>`+
+      `<feMerge><feMergeNode in="a2"/><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g filter="url(#${fid})">${body}</g>${core}`;
+  }
+  let shape='';for(const X of Xs)shape+=svgRec(g,X,B,undefined,'#ffffff');
+  const k=0.25+0.75*fs,P=g.w*2.2,st=[[0,'#000000',0.42*k],[0.22,'#ffffff',0.75*k],[0.32,'#ffffff',0.15*k],[0.55,'#ffffff',0],[0.78,'#000000',0.25*k],[1,'#000000',0.42*k]];
+  return body+`<linearGradient id="${fid}g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${svN(P)}" y2="0" spreadMethod="repeat" gradientTransform="rotate(-35)">`+
+    st.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${svN(a)}"/>`).join('')+`</linearGradient>`+
+    `<mask id="${fid}m" maskUnits="userSpaceOnUse" ${reg}>${shape}</mask><rect ${reg} fill="url(#${fid}g)" mask="url(#${fid}m)"/>`;
+}
 function svgLayer(s,B,art,box,id){
   const Js=innerMaps();let out='',n=0;
   for(let i=0;i<art.length;){
@@ -3326,7 +3411,9 @@ function svgLayer(s,B,art,box,id){
     if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const X of Xs)m+=svgRec(g,X,B,part);}
     else if(g.cs&&a>=1&&!g.sf){for(let k=0;k<pointsOf(g);k++){const q=pieceOf(g,k);for(const X of Xs)m+=svgRec(q,X,B);}}
     else for(const X of Xs)m+=svgRec(g,X,B);
-    m=soft(m);out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
+    m=soft(m);
+    if(g.fx)m=svgFx(g,Xs,B,m,id+'f'+(n++));
+    out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
   }
   return out;
 }
@@ -4998,7 +5085,7 @@ function svgText(){
     // the painting: the Old painting as a picture, then the strokes as shapes (P1c), in the tile's B-space, cut to the tile
     const B=Bm(),ol=oldOf(S),old=a&&!ol.hide?`<image${ol.op<1?` opacity="${f3(ol.op)}"`:''} href="${layerCanvas(a).toDataURL()}" x="${-1.5*S.N}" y="${-1.5*S.N}" width="${4*S.N}" height="${4*S.N}" style="image-rendering:pixelated" transform="matrix(${B.join(' ')})"/>`:'';
     const tb=tileBoxB(p.s,B),pad=0.1*Math.max(tb[2]-tb[0],tb[3]-tb[1])+2,box=[tb[0]-pad,tb[1]-pad,tb[2]+pad,tb[3]+pad];
-    return `<path d="${dPath(p.loops)}" fill="${S.count===1?MONO[0]:COLS[p.s][0]}" stroke="#15161c" stroke-width="0.2"/>`+
+    return `<path d="${dPath(p.loops)}" fill="${tileFill(p.s)}" stroke="#15161c" stroke-width="0.2"/>`+
       (a||artHas(p.s)?`<clipPath id="c${p.s}"><path d="${dPath(p.loops)}"/></clipPath><g clip-path="url(#c${p.s})">`+
         `<g transform="matrix(${comp(p.matrix,invA(B)).map(f3).join(' ')})">${artHas(p.s)?svgArt(p.s,B,old,box,'m'+p.s):old}</g></g>`:'');
   }).join('');
@@ -5007,7 +5094,7 @@ function svgText(){
 function tileCanvas(){
   const probe=flat(1),k=1200/Math.max(probe.w,probe.h),{parts,w,h}=flat(k);
   const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);const x=c.getContext('2d');
-  for(const p of parts){const path=pathOf(p.loops);x.fillStyle=S.count===1?MONO[0]:COLS[p.s][0];x.fill(path);
+  for(const p of parts){const path=pathOf(p.loops);x.fillStyle=tileFill(p.s);x.fill(path);
     x.save();x.clip(path);x.setTransform(...p.matrix);oldDeco(x,p.s);
     for(const Ly of shownLayers()){x.globalAlpha=Ly.op;x.globalCompositeOperation=compOf(Ly.blend);artFresh(x,p.s,Ly.id);}x.restore();}
   return c;
@@ -5098,7 +5185,7 @@ function upgradeSave(o){
 const NEWER='That file was made by a newer version of Monotile Sculptor. Reload the page to get the latest version.';
 let tileMeta={};
 const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(S.art.length||!plainLayers(S)?{art:{...artSave(S.art),...layersSave(S)}}:{}),
-  view:Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);
+  view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
   const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
@@ -5115,7 +5202,8 @@ function openProject(saved){
   $('straight').checked=p.straight===true;cache=null;
   if(p.curve)S.curve=curveRead(p.curve); // a curve that no longer ties together is left out
   setSlider('stretch',1); // designs from before Stretch are not stretched
-  for(const [id,v] of Object.entries(p.view||{}))if($(id)&&num(v))setSlider(id,v);
+  $('night').checked=!!(p.view&&p.view.night===1);  // P10: night tiles only when saved with the design
+  for(const [id,v] of Object.entries(p.view||{}))if(id!=='night'&&$(id)&&num(v))setSlider(id,v);
   tileMeta=w.meta;
 }
 // open any saved design from a file, switching editors if needed
@@ -5521,7 +5609,7 @@ function syncPaintBar(){
   $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
-  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');if(typeof showMagicBox==='function')showMagicBox();
+  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();if(typeof showMagicBox==='function')showMagicBox();
   $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
   for(const b of document.querySelectorAll('[data-fill]'))pressed(b,b.dataset.fill===fillKind);showGrad();
   $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase'&&!isMagic(t);
@@ -5567,7 +5655,9 @@ const PALETTES={
   bright:['#e63946','#f77f00','#fcbf49','#06d6a0','#2a9d8f','#2e86de','#118ab2','#6a4c93','#ff5d8f','#ffd60a'],
   soft:['#ffd1dc','#ffe5b4','#fff1b8','#d4f0c4','#c9f2e7','#c1e1f5','#d7c9f2','#e8dff5','#f7c6c7','#fde2e4'],
   earth:['#3e2c23','#6b4226','#a0522d','#b7472a','#c68642','#e0ac69','#d4a373','#8a9a5b','#556b2f','#7d5a50'],
-  night:['#ff2e92','#ff7a1a','#ffe14d','#9dff3c','#22e6ff','#4d7cff','#b14dff','#ff5cf0','#7dffd8','#ffffff']};
+  night:['#ff2e92','#ff7a1a','#ffe14d','#9dff3c','#22e6ff','#4d7cff','#b14dff','#ff5cf0','#7dffd8','#ffffff'],
+  // P10: picking one of these also turns on Metallic
+  metal:['#d4a62a','#f0c75e','#b8bcc4','#e3e6ea','#c0703a','#e0a080','#a97142','#7c8a96','#4a5560','#e8b4b8']};
 for(const el of document.querySelectorAll('[data-pal]')){
   el.append(...PALETTES[el.dataset.pal].map(swatch));
   if(el.dataset.pal==='bright')el.append(rainbowSwatch());
@@ -5664,6 +5754,26 @@ $('selDel').onclick=()=>selDelete();
 // P8: Hold to straighten, remembered
 try{if(localStorage.getItem('monotile-straighten')==='off')$('straighten').checked=false;}catch(e){}
 $('straighten').onchange=()=>{try{localStorage.setItem('monotile-straighten',$('straighten').checked?'on':'off');}catch(e){}};
+
+// ---------- P10: colour effects and night tiles ----------
+// Flat, Neon (with glow strength) or Metallic (with shine) for the brushes, speckle, shapes, stamps and magic brushes.
+// Picking Neon turns on night tiles (darker tiles, so the glow shows), which can be switched off again.
+function fxTool(t){return t!=='erase'&&t!=='fill'&&t!=='pick'&&t!=='select';}
+function syncFx(){
+  const t=paintTool,on=fxTool(t);$('fxBox').hidden=!on;$('fxRow').hidden=!on||paintFx==='flat';
+  for(const b of document.querySelectorAll('[data-fx]'))pressed(b,b.dataset.fx===paintFx);
+  const lab=$('fxRow').querySelector('span');if(lab)lab.textContent=paintFx==='metal'?'Shine':'Glow';
+}
+function setFx(v){
+  if(v==='neon'&&paintFx!=='neon'&&!$('night').checked&&!setFx.asked){setFx.asked=true;$('night').checked=true;nightChanged();say('Night tiles are on, so the glow shows. Switch them off under Pattern, Tile colours.');}
+  paintFx=v;syncFx();
+}
+document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.fx));
+document.querySelectorAll('[data-pal="metal"] button').forEach(b=>b.addEventListener('click',()=>{if(paintFx!=='metal')setFx('metal');}));
+function nightChanged(){cache=null;if(typeof reps!=='undefined')artVer++;autosave();redraw();}
+$('night').onchange=nightChanged;
+$('nightKeep').onchange=()=>{try{localStorage.setItem('monotile-nightkeep',$('nightKeep').checked?'on':'off');}catch(e){}autosave();};
+try{if(localStorage.getItem('monotile-nightkeep')==='off')$('nightKeep').checked=false;}catch(e){}
 // ---------- layers panel (paint update P5) ----------
 // In the Colours panel, folded to one line ("Layers: Layer 2") until opened. The list shows the top layer first, each with
 // an eye, its name and its opacity and blend mode; the Old painting (pixels from before strokes) sits at the bottom when
@@ -6570,6 +6680,7 @@ const TIPS={
   angle:'Corner angle of the grid: 90 gives squares, 60 gives rhombuses. Only for Slide and Half turns',
   stretch:'Stretch the repeat: above 1 makes it taller, below 1 wider, so squares become rectangles. Art stretches with it. Not for quarter turns or triangles',
   round:'Replace your shape with the roundest tile for these settings',
+  fxs:'Neon: how far the glow spreads. Metallic: how strongly it shines',night:'Darker tiles, so neon glows',nightKeep:'Keep night tiles in the saved design and its links. Off: it opens on the usual tiles',
   pen:'Size of the brush, eraser and stamps, and thickness of shape outlines. Change it while drawing too: the mouse wheel or [ and ]. Any time: Ctrl + wheel, or hold Ctrl and drag sideways. A pen presses bigger or smaller',
   op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
@@ -6616,6 +6727,7 @@ for(const [k,tip] of Object.entries({l:'Straight: the colours run along the line
 for(const [k,tip] of Object.entries({o:'Once: past the ends, the end colours carry on',r:'Repeat: the gradient starts again past its end, as stripes or rings',b:'Back and forth: the gradient runs back and forth, with no hard seams'}))
   document.querySelector(`[data-grep=${k}]`).title=tip;
 Object.assign($('selDel'),{title:'Delete the picked strokes, in every copy (Delete key)'});
+document.querySelectorAll('[data-fx]').forEach(b=>b.title={flat:'Plain colour',neon:'Neon: the stroke glows in its own colour (night tiles help it show)',metal:'Metallic: bands of light and shade, like polished metal, in any colour'}[b.dataset.fx]);
 Object.assign($('mShuffle'),{title:'Grow the leaves again in new, random places'});
 Object.assign($('selBrush'),{title:'Change the pattern brush of the picked strokes (other strokes keep theirs)'});
 for(const [k,tip] of Object.entries({tap:'Click a stroke to pick it; Shift+click picks more, or takes one back',lasso:'Draw round strokes to pick every one mostly inside'}))document.querySelector(`[data-selby=${k}]`).title=tip;

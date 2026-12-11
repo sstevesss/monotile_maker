@@ -13,6 +13,7 @@ const TIPS={
   angle:'Corner angle of the grid: 90 gives squares, 60 gives rhombuses. Only for Slide and Half turns',
   stretch:'Stretch the repeat: above 1 makes it taller, below 1 wider, so squares become rectangles. Art stretches with it. Not for quarter turns or triangles',
   round:'Replace your shape with the roundest tile for these settings',
+  fxs:'Neon: how far the glow spreads. Metallic: how strongly it shines',night:'Darker tiles, so neon glows',nightKeep:'Keep night tiles in the saved design and its links. Off: it opens on the usual tiles',
   pen:'Size of the brush, eraser and stamps, and thickness of shape outlines. Change it while drawing too: the mouse wheel or [ and ]. Any time: Ctrl + wheel, or hold Ctrl and drag sideways. A pen presses bigger or smaller',
   op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
@@ -59,6 +60,7 @@ for(const [k,tip] of Object.entries({l:'Straight: the colours run along the line
 for(const [k,tip] of Object.entries({o:'Once: past the ends, the end colours carry on',r:'Repeat: the gradient starts again past its end, as stripes or rings',b:'Back and forth: the gradient runs back and forth, with no hard seams'}))
   document.querySelector(`[data-grep=${k}]`).title=tip;
 Object.assign($('selDel'),{title:'Delete the picked strokes, in every copy (Delete key)'});
+document.querySelectorAll('[data-fx]').forEach(b=>b.title={flat:'Plain colour',neon:'Neon: the stroke glows in its own colour (night tiles help it show)',metal:'Metallic: bands of light and shade, like polished metal, in any colour'}[b.dataset.fx]);
 Object.assign($('mShuffle'),{title:'Grow the leaves again in new, random places'});
 Object.assign($('selBrush'),{title:'Change the pattern brush of the picked strokes (other strokes keep theirs)'});
 for(const [k,tip] of Object.entries({tap:'Click a stroke to pick it; Shift+click picks more, or takes one back',lasso:'Draw round strokes to pick every one mostly inside'}))document.querySelector(`[data-selby=${k}]`).title=tip;

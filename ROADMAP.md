@@ -776,7 +776,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9h2 | More tools on the Make a brush canvas (owner, 2026-12-11: "a little limited even though it's not meant to be super detailed"): paint can (fill an enclosed area of the piece), eraser, straight line, rectangle, soft brush, pick a colour from the piece, and move/flip/turn the whole piece | S-M | Done and pushed 2026-12-11 (see "Phase P9h2") |
 | P9i | Fun presets: a few ready-made pattern brushes that show ideas people may not think of at first, to get them going (owner, 2026-12-11) | S || Done and pushed 2026-12-11 (see "Phase P9i") |
 | P9j | Brush size while drawing (owner, 2026-12-12): the mouse wheel and [ ] change the size mid-stroke, eased so the line swells smoothly (magic and pattern brushes too); Ctrl + wheel resizes any time; hold Ctrl and drag to resize with a big ring and the number | S | Done and pushed 2026-12-12 (see "Phase P9j") |
-| P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
+| P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M || Done 2026-12-12, not pushed (see "Phase P10") |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
 | P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
 | P13 | Aperiodic doodling gets the new brushes, effects and panel | M | |
@@ -1497,4 +1497,24 @@ My brushes and the brush gallery (17e).
 - Changing the size during a still hold no longer lets Hold to straighten fire.
 - Lines already kept a width per point (pen pressure), so files, Undo, SVG and exports needed nothing new.
 - Not tested: a real mouse wheel with fine steps (touchpads send many small ones), Mac (Cmd counts as Ctrl), phones (no wheel).
+
+### Phase P10 (2026-12-12)
+- Effect (Flat, Neon, Metallic) on the Colours page, under the tile colours, while a painting tool is in hand (brush, speckle, shapes,
+  stamps, Vine and pattern brushes; not the eraser, fill, pick or select), with a strength slider: Glow for Neon, Shine for
+  Metallic. It sits in the panel, not on the paint bar, which would otherwise grow over the drawing.
+- Neon: the stroke glows in its own colours (two blurred passes under it) with a pale core along plain lines. While drawing
+  it shows a lighter glow (one pass); the full glow comes when the stroke is let go. Strokes reach further, so the glow crosses
+  tile edges without a seam.
+- Metallic: diagonal bands of light and shade over the stroke, keeping its colours, so any colour is metallic. The bands are
+  fixed to the tile's own picture, so every copy shines alike.
+- A Metals palette (gold, pale gold, silver, platinum, copper, rose copper, bronze, steel, gunmetal, rose gold); picking one
+  of them turns on Metallic.
+- Night tiles (Pattern, under Tile colours): much darker tiles. The first time Neon is picked they are switched on, with a
+  message saying where to switch them off. "Save them with the design" (on by default, remembered on this device) decides
+  whether a file or link keeps them; off, the design opens on the usual tiles. Tile exports and pictures use them too.
+- Saved per stroke as `fx` ('n' or 'm') and `fs` (0-1); odd values refuse the file like other damage. SVG: Neon as a blur
+  filter, Metallic as a repeating gradient through a mask of the stroke (matches the picture in all but about 3% of pixels).
+- Speed (script time): painting with Neon p95 3.1 ms (p6m 7.7), Metallic 1.5.
+- Not tested: phones; how the glow looks in printed pictures; Safari (it has no canvas blur filter, so Neon and Metallic draw
+  flat there, as the soft brush does).
 

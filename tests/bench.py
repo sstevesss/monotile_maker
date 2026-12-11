@@ -181,6 +181,8 @@ def frames(page, label, n, sym, key, painted=False):
         page.evaluate("setSlider('op', %d)" % (50 if key == "draw soft" else 100))
         if key in ("draw vine", "draw braid"):
             magic_brush(page, key)
+        # P10: Neon (lighter glow while drawing, the full glow on release) and Metallic
+        page.evaluate("setFx(%s)" % ("'neon'" if key == "draw neon" else "'metal'" if key == "draw metal" else "'flat'"))
     elif key.startswith("push "):
         # P9h: a push over magic strokes (six of them, drawn with the real mouse first)
         page.click('[data-tool="paint"]')
@@ -246,6 +248,9 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     frames(page, "72 p6m paint", 72, "p6m", "draw")
     frames(page, "64 p1 paint soft", 64, "p1", "draw soft")
     frames(page, "72 p6m paint soft", 72, "p6m", "draw soft")
+    frames(page, "64 p1 paint neon", 64, "p1", "draw neon")
+    frames(page, "72 p6m paint neon", 72, "p6m", "draw neon")
+    frames(page, "64 p1 paint metal", 64, "p1", "draw metal")
     frames(page, "64 p1 paint vine", 64, "p1", "draw vine")
     frames(page, "64 p1 paint braid", 64, "p1", "draw braid")
     frames(page, "72 p6m paint braid", 72, "p6m", "draw braid")

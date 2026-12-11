@@ -27,7 +27,7 @@ function syncPaintBar(){
   $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
-  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');if(typeof showMagicBox==='function')showMagicBox();
+  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();if(typeof showMagicBox==='function')showMagicBox();
   $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
   for(const b of document.querySelectorAll('[data-fill]'))pressed(b,b.dataset.fill===fillKind);showGrad();
   $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase'&&!isMagic(t);
@@ -73,7 +73,9 @@ const PALETTES={
   bright:['#e63946','#f77f00','#fcbf49','#06d6a0','#2a9d8f','#2e86de','#118ab2','#6a4c93','#ff5d8f','#ffd60a'],
   soft:['#ffd1dc','#ffe5b4','#fff1b8','#d4f0c4','#c9f2e7','#c1e1f5','#d7c9f2','#e8dff5','#f7c6c7','#fde2e4'],
   earth:['#3e2c23','#6b4226','#a0522d','#b7472a','#c68642','#e0ac69','#d4a373','#8a9a5b','#556b2f','#7d5a50'],
-  night:['#ff2e92','#ff7a1a','#ffe14d','#9dff3c','#22e6ff','#4d7cff','#b14dff','#ff5cf0','#7dffd8','#ffffff']};
+  night:['#ff2e92','#ff7a1a','#ffe14d','#9dff3c','#22e6ff','#4d7cff','#b14dff','#ff5cf0','#7dffd8','#ffffff'],
+  // P10: picking one of these also turns on Metallic
+  metal:['#d4a62a','#f0c75e','#b8bcc4','#e3e6ea','#c0703a','#e0a080','#a97142','#7c8a96','#4a5560','#e8b4b8']};
 for(const el of document.querySelectorAll('[data-pal]')){
   el.append(...PALETTES[el.dataset.pal].map(swatch));
   if(el.dataset.pal==='bright')el.append(rainbowSwatch());
@@ -170,3 +172,23 @@ $('selDel').onclick=()=>selDelete();
 // P8: Hold to straighten, remembered
 try{if(localStorage.getItem('monotile-straighten')==='off')$('straighten').checked=false;}catch(e){}
 $('straighten').onchange=()=>{try{localStorage.setItem('monotile-straighten',$('straighten').checked?'on':'off');}catch(e){}};
+
+// ---------- P10: colour effects and night tiles ----------
+// Flat, Neon (with glow strength) or Metallic (with shine) for the brushes, speckle, shapes, stamps and magic brushes.
+// Picking Neon turns on night tiles (darker tiles, so the glow shows), which can be switched off again.
+function fxTool(t){return t!=='erase'&&t!=='fill'&&t!=='pick'&&t!=='select';}
+function syncFx(){
+  const t=paintTool,on=fxTool(t);$('fxBox').hidden=!on;$('fxRow').hidden=!on||paintFx==='flat';
+  for(const b of document.querySelectorAll('[data-fx]'))pressed(b,b.dataset.fx===paintFx);
+  const lab=$('fxRow').querySelector('span');if(lab)lab.textContent=paintFx==='metal'?'Shine':'Glow';
+}
+function setFx(v){
+  if(v==='neon'&&paintFx!=='neon'&&!$('night').checked&&!setFx.asked){setFx.asked=true;$('night').checked=true;nightChanged();say('Night tiles are on, so the glow shows. Switch them off under Pattern, Tile colours.');}
+  paintFx=v;syncFx();
+}
+document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.fx));
+document.querySelectorAll('[data-pal="metal"] button').forEach(b=>b.addEventListener('click',()=>{if(paintFx!=='metal')setFx('metal');}));
+function nightChanged(){cache=null;if(typeof reps!=='undefined')artVer++;autosave();redraw();}
+$('night').onchange=nightChanged;
+$('nightKeep').onchange=()=>{try{localStorage.setItem('monotile-nightkeep',$('nightKeep').checked?'on':'off');}catch(e){}autosave();};
+try{if(localStorage.getItem('monotile-nightkeep')==='off')$('nightKeep').checked=false;}catch(e){}

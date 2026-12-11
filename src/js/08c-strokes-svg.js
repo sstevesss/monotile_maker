@@ -100,6 +100,27 @@ function svgArt(s,B,under,box,id){
   }
   return out;
 }
+// P10: Neon as a glow filter (two blurs under the stroke) and a pale core along plain lines; Metallic as bands of light and
+// shade laid over the stroke through a mask of its own shape, fixed to the tile like the picture's
+function svgFx(g,Xs,B,body,fid){
+  const q=gridBox(g);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const X of Xs)for(let k=0;k<4;k++){const gx=k&1?q[2]:q[0],gy=k&2?q[3]:q[1],x=X[0]*gx+X[2]*gy+X[4],y=X[1]*gx+X[3]*gy+X[5];
+    if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}
+  const reg=`x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}"`,fs=g.fs??0.5;
+  if(g.fx==='n'){
+    const R=g.w*(0.5+1.6*fs);let core='';
+    if(g.k==='line'&&!g.mg){const c=neonCore(g);for(const X of Xs)core+=svgRec(c,X,B);}
+    return `<filter id="${fid}" filterUnits="userSpaceOnUse" ${reg}><feGaussianBlur in="SourceGraphic" stdDeviation="${svN(R*1.7)}" result="a"/>`+
+      `<feComponentTransfer in="a" result="a2"><feFuncA type="linear" slope="${svN(0.5+0.4*fs)}"/></feComponentTransfer>`+
+      `<feGaussianBlur in="SourceGraphic" stdDeviation="${svN(R*0.65)}" result="b"/><feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.85"/></feComponentTransfer>`+
+      `<feMerge><feMergeNode in="a2"/><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g filter="url(#${fid})">${body}</g>${core}`;
+  }
+  let shape='';for(const X of Xs)shape+=svgRec(g,X,B,undefined,'#ffffff');
+  const k=0.25+0.75*fs,P=g.w*2.2,st=[[0,'#000000',0.42*k],[0.22,'#ffffff',0.75*k],[0.32,'#ffffff',0.15*k],[0.55,'#ffffff',0],[0.78,'#000000',0.25*k],[1,'#000000',0.42*k]];
+  return body+`<linearGradient id="${fid}g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${svN(P)}" y2="0" spreadMethod="repeat" gradientTransform="rotate(-35)">`+
+    st.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${svN(a)}"/>`).join('')+`</linearGradient>`+
+    `<mask id="${fid}m" maskUnits="userSpaceOnUse" ${reg}>${shape}</mask><rect ${reg} fill="url(#${fid}g)" mask="url(#${fid}m)"/>`;
+}
 function svgLayer(s,B,art,box,id){
   const Js=innerMaps();let out='',n=0;
   for(let i=0;i<art.length;){
@@ -123,7 +144,9 @@ function svgLayer(s,B,art,box,id){
     if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const X of Xs)m+=svgRec(g,X,B,part);}
     else if(g.cs&&a>=1&&!g.sf){for(let k=0;k<pointsOf(g);k++){const q=pieceOf(g,k);for(const X of Xs)m+=svgRec(q,X,B);}}
     else for(const X of Xs)m+=svgRec(g,X,B);
-    m=soft(m);out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
+    m=soft(m);
+    if(g.fx)m=svgFx(g,Xs,B,m,id+'f'+(n++));
+    out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
   }
   return out;
 }

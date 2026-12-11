@@ -40,7 +40,7 @@ function upgradeSave(o){
 const NEWER='That file was made by a newer version of Monotile Sculptor. Reload the page to get the latest version.';
 let tileMeta={};
 const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(S.art.length||!plainLayers(S)?{art:{...artSave(S.art),...layersSave(S)}}:{}),
-  view:Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);
+  view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
   const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
@@ -57,7 +57,8 @@ function openProject(saved){
   $('straight').checked=p.straight===true;cache=null;
   if(p.curve)S.curve=curveRead(p.curve); // a curve that no longer ties together is left out
   setSlider('stretch',1); // designs from before Stretch are not stretched
-  for(const [id,v] of Object.entries(p.view||{}))if($(id)&&num(v))setSlider(id,v);
+  $('night').checked=!!(p.view&&p.view.night===1);  // P10: night tiles only when saved with the design
+  for(const [id,v] of Object.entries(p.view||{}))if(id!=='night'&&$(id)&&num(v))setSlider(id,v);
   tileMeta=w.meta;
 }
 // open any saved design from a file, switching editors if needed

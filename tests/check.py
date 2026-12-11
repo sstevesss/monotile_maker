@@ -732,7 +732,7 @@ with page_with_hooks(HOOK) as (page, errors):
     tiles_after = page.evaluate("[...$('tileInks').children].map(b=>b.style.background)")
     page.evaluate("useTheme($('theme').value='Classic')")
     check("paint: the ready palettes replace the old paint box, and From your tiles (16 colours, 4 that follow) changes with the tile colours",
-          pals == ["ink:10", "bright:11", "soft:10", "earth:10", "night:10"] and len(tiles_before) == 16 and tiles_before != tiles_after
+          pals == ["ink:10", "bright:11", "soft:10", "earth:10", "night:10", "metal:10"] and len(tiles_before) == 16 and tiles_before != tiles_after
           and page.evaluate("$('tileInks').querySelectorAll('[data-follow]').length") == 4, [pals, len(tiles_before), old_box])
     page.click('[data-pal="bright"] button:nth-child(2)')
     chosen = page.evaluate("ink")
@@ -3948,6 +3948,52 @@ with page_with_hooks(HOOK) as (page, errors):
           "and Ctrl + drag change the size without drawing",
           z1 == z0 and ws[0] < 1.2 * min(ws) + 1e-9 and big > 2 * ws[0] and eased and ws[-1] < big and rt and svg_ok
           and p1 < p0 and p2 > p1 * 2 and n1 == n0, [z0, z1, [round(w, 2) for w in ws[::4]], rt, p0, p1, p2, n0, n1])
+
+    # ----- paint update P10: Neon and Metallic, night tiles
+    p4_setup("p1", 32)
+    paint_tool(page, "pencil")
+    page.evaluate("setSlider('pen',1.6);$('night').checked=false;setFx.asked=false;nightChanged()")
+    GLOW = """(y)=>{guides=false;hover=null;draw();const k=window.devicePixelRatio||1,d=ctx.getImageData(Math.round(110*k),Math.round(y*k),Math.round(360*k),1).data;
+      const o=[];for(let x=0;x<d.length;x+=4)o.push(d[x]+d[x+1]+d[x+2]);return o;}"""
+    page.click('[data-fx="neon"]')
+    night_auto = page.evaluate("$('night').checked")
+    page.evaluate("setInk('#22e6ff')")
+    gy = 300 - 20  # a row above the line, inside its glow
+    before = page.evaluate(GLOW, gy)
+    pmoves([(480, 300), (100, 300)], 40)
+    after = page.evaluate(GLOW, gy)
+    delta = [a2 - b2 for a2, b2 in zip(after, before)]
+    glow_min = min(delta)
+    jump = max(abs(delta[i + 1] - delta[i]) for i in range(len(delta) - 1))
+    neon = page.evaluate("[S.art.slice(-1)[0].g.fx,S.art.slice(-1)[0].g.fs]")
+    page.click('[data-fx="metal"]')
+    page.evaluate("setInk('#d4a62a')")
+    pmoves([(480, 450), (100, 450)], 40)
+    row = page.evaluate(GLOW, 450)
+    shine = max(row) - min(row)
+    metal = page.evaluate("S.art.slice(-1)[0].g.fx")
+    rt = page.evaluate("()=>{const b=artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count);return [...new Set(b.map(r=>r.g.fx+':'+r.g.fs))].sort();}")
+    badfx = page.evaluate("""()=>[{fx:'x',fs:0.5},{fx:'n'},{fx:'n',fs:2},{fx:'m',fs:0.5,e:1}].map(x=>{
+      try{artRead({g:[{k:'line',c:'#000000',p:[0,0,1,1],w:1,...x}],r:[[0,0,1,0,0,1,0,0]]},1);return false;}catch(e){return true;}})""")
+    svg = page.evaluate("""async()=>{const txt=svgText(),img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(txt);await img.decode();
+      const a=document.createElement('canvas');a.width=img.width;a.height=img.height;a.getContext('2d').drawImage(img,0,0);
+      const b=document.createElement('canvas');b.width=img.width;b.height=img.height;b.getContext('2d').drawImage(tileCanvas(),0,0,img.width,img.height);
+      const da=a.getContext('2d').getImageData(0,0,a.width,a.height).data,db=b.getContext('2d').getImageData(0,0,a.width,a.height).data;let diff=0;
+      for(let i=0;i<da.length;i+=4)if(Math.abs(da[i]-db[i])+Math.abs(da[i+1]-db[i+1])+Math.abs(da[i+2]-db[i+2])+Math.abs(da[i+3]-db[i+3])>60)diff++;
+      return [diff/(da.length/4),txt.includes('feGaussianBlur'),txt.includes('spreadMethod')];}""")
+    kept = page.evaluate("project().design.view.night")
+    page.evaluate("$('nightKeep').checked=false")
+    notkept = page.evaluate("project().design.view.night")
+    page.evaluate("$('nightKeep').checked=true;localStorage.removeItem('monotile-nightkeep')")
+    reopened = page.evaluate("()=>{const t=JSON.stringify(project());$('night').checked=false;openFile(t,'x');return $('night').checked;}")
+    page.click('[data-fx="flat"]')
+    page.evaluate("$('night').checked=false;nightChanged()")
+    check("P10: Neon glows around the line with no seam at tile edges, Metallic shines in bands; both survive a file, odd values "
+          "are refused; the SVG tile matches the picture; picking Neon turns night tiles on, saved with the design only when asked",
+          night_auto and neon == ["n", 0.5] and glow_min > 30 and jump < 60 and metal == "m" and shine > 120
+          and rt == ["m:0.5", "n:0.5"] and all(badfx) and svg[0] < 0.05 and svg[1] and svg[2]
+          and kept == 1 and notkept is None and reopened,
+          [night_auto, neon, glow_min, jump, metal, shine, rt, badfx, svg, kept, notkept, reopened])
 
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
