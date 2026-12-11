@@ -24,7 +24,7 @@ function syncPaintBar(){
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse'&&t!=='free';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select';
-  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();
+  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
   $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');

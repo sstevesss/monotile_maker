@@ -424,7 +424,8 @@ P9d (not pushed): pattern brushes. Recipe `line{mg:'pat',pb,sd}`; `pb` = frozen 
 `brushRead` checks them. Window `17e-brush-window.js` (`#brushWin`, `bw` state, `curBrush`, `madeBrushes`, `syncBrushRow` fills
 `#pbRow`); paintTool 'pattern'. Keys wait while `#brushWin` is open (17 and 28). Live drawing passes `pf` (copies already drawn,
 `e.patTo`) so only new copies are drawn; `pbReach` (piece radius) sets `reachW`; `#editBrush` reopens `curBrush` (`bw.edit`), `brushVer`
-rebuilds the row.
+rebuilds the row. Select's `#selBrush` (shown by `syncSelBar` when `selPatterns()` finds picked pattern strokes) opens the window
+with `bw.picked`; `useBrush` then swaps `pb` in only those recipes (`artWith`, one Undo step).
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

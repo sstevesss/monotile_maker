@@ -770,6 +770,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9f | My brushes: save, rename, delete and reuse pattern brushes across designs | S | |
 | P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | |
 | P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | |
+| P9h2 | More tools on the Make a brush canvas (owner, 2026-12-11: "a little limited even though it's not meant to be super detailed"): paint can (fill an enclosed area of the piece), eraser, straight line, rectangle, soft brush, pick a colour from the piece, and move/flip/turn the whole piece | S-M | |
 | P9i | Fun presets: a few ready-made pattern brushes that show ideas people may not think of at first, to get them going (owner, 2026-12-11) | S | |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
@@ -1375,4 +1376,8 @@ Pattern brushes, part 1: Make a brush and Stamp (`17e-brush-window.js`; drawing,
   Piece lines keep a point only every fiftieth of a brush width. How far a stroke reaches now comes from the piece itself
   (`pbReach`), so parts drawn outside the dashed box no longer go missing at tile edges. "Edit" (shown with a pattern brush in
   hand) reopens it in the window; the changed brush takes its place in the row, and strokes already painted keep the old look.
+- Second follow-up (owner: "edit selected strokes, don't change what's already been painted"): with the Select tool, picking
+  pattern strokes shows "Change brush"; the window opens on the first picked stroke's brush and "Change picked strokes" gives
+  only those strokes the changed brush (one Undo step). Every other stroke keeps its brush. Picked strokes with different
+  brushes all take the one changed brush. More canvas tools went into the plan as P9h2.
 

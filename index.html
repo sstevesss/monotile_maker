@@ -327,6 +327,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <div id="tolRow" data-slider="tol|Tolerance|0|100|5|25"></div>
   <div id="selSeg" class="seg" role="group" aria-label="Pick strokes by"><button data-selby="tap">Tap</button><button data-selby="lasso">Lasso</button></div>
   <button id="selDel">Delete</button>
+  <button id="selBrush" hidden>Change brush</button>
   <p id="paintHint" hidden></p>
 </div>
 <div id="colourPop" class="pill" role="dialog" aria-label="Colour picker" hidden>
@@ -3594,9 +3595,12 @@ function selCursor(at){
   return selInside(s,M,at)?'move':'crosshair';
 }
 // the bar: Delete only with something picked; the Tap / Lasso switch
+// the picked pattern strokes (P9d: their brush can be changed)
+function selPatterns(){const s=selNow();return s&&!s.old?s.items.filter(it=>it.g.mg==='pat'):[];}
 function syncSelBar(){
   const b=document.getElementById('selDel');if(!b)return;
   b.disabled=!selNow();
+  const pb=document.getElementById('selBrush');if(pb)pb.hidden=!(paintTool==='select'&&selPatterns().length);
   for(const x of document.querySelectorAll('[data-selby]'))pressed(x,x.dataset.selby===selBy);
 }
 // ---------- art follows the tile ----------
@@ -5373,7 +5377,7 @@ function syncPaintBar(){
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse'&&t!=='free';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select';
-  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();
+  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
   $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');
@@ -5915,11 +5919,12 @@ function bwDraw(){
 function inkNow(){return typeof ink==='string'?solidOf(ink):'#000000';}
 // pb: the brush to change (Edit), else a new one. Editing makes a new brush that takes the old one's place in the row;
 // strokes already painted keep the old one (a brush never changes once made)
-function openBrushWin(pb){
-  bw.edit=pb||null;bw.art=pb?pb.art.slice():[];bw.f=pb?pb.f:true;bw.fAuto=!pb;
+function openBrushWin(pb,picked){
+  bw.edit=pb||null;bw.picked=!!picked;bw.art=pb?pb.art.slice():[];bw.f=pb?pb.f:true;bw.fAuto=!pb;
   $('bwInk').value=pb?pb.art[pb.art.length-1].c:inkNow();
   if(pb){setSlider('bwLen',Math.round(pb.len*10));setSlider('bwGap',Math.round(pb.gap*100));}
-  $('bwTitle').textContent=pb?'Change this brush':'Make a brush';syncBw();$('brushWin').showModal();bwDraw();}
+  $('bwTitle').textContent=picked?'Change the picked strokes':pb?'Change this brush':'Make a brush';
+  $('bwUse').textContent=picked?'Change picked strokes':'Use this brush';syncBw();$('brushWin').showModal();bwDraw();}
 function syncBw(){for(const b of document.querySelectorAll('[data-bw]'))pressed(b,b.dataset.bw===bw.tool);
   for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,(b.dataset.bwc==='follow')===bw.f);
   $('bwUse').disabled=!bw.art.length;}
@@ -5954,6 +5959,14 @@ function bwUp(){
 function useBrush(){
   if(!bw.art.length)return;
   const pb=Object.freeze({len:bwLen(),gap:r3(val('bwGap')/100),mode:'stamp',f:bw.f,art:Object.freeze(bw.art.map(q=>Object.freeze({...q})))});
+  // picked strokes (Select): only they take the changed brush, as one Undo step; everything else stays as painted
+  if(bw.picked){
+    const items=selPatterns();$('brushWin').close();if(!items.length)return;
+    const before=copy(S),map=new Map();for(const it of items)map.set(it.g,{...it.g,pb});
+    S.art=artWith(S.art,map);sel={...sel,items:sel.items.map(it=>map.has(it.g)?{g:map.get(it.g),h:it.h}:it),art:S.art};
+    madeBrushes=madeBrushes.concat([pb]);brushVer++;curBrush=pb;
+    if(changed(before))remember(before);refresh();syncSelBar();return;
+  }
   const at=bw.edit?madeBrushes.indexOf(bw.edit):-1;
   madeBrushes=at>=0?madeBrushes.map((b,i)=>i===at?pb:b):madeBrushes.concat([pb]);
   brushVer++;curBrush=pb;$('brushWin').close();setPaintTool('pattern');
@@ -5971,6 +5984,7 @@ function syncBrushRow(){
     pressed(b,paintTool==='pattern'&&pb===curBrush);b.onclick=()=>{curBrush=pb;setPaintTool('pattern');};row.append(b);});
 }
 $('makeBrush').onclick=()=>openBrushWin();
+$('selBrush').onclick=()=>{const it=selPatterns();if(it.length)openBrushWin(it[0].g.pb,true);};
 $('editBrush').onclick=()=>{if(curBrush)openBrushWin(curBrush);};
 $('bwCancel').onclick=()=>$('brushWin').close();
 $('bwUse').onclick=useBrush;
@@ -6141,6 +6155,7 @@ for(const [k,tip] of Object.entries({l:'Straight: the colours run along the line
 for(const [k,tip] of Object.entries({o:'Once: past the ends, the end colours carry on',r:'Repeat: the gradient starts again past its end, as stripes or rings',b:'Back and forth: the gradient runs back and forth, with no hard seams'}))
   document.querySelector(`[data-grep=${k}]`).title=tip;
 Object.assign($('selDel'),{title:'Delete the picked strokes, in every copy (Delete key)'});
+Object.assign($('selBrush'),{title:'Change the pattern brush of the picked strokes (other strokes keep theirs)'});
 for(const [k,tip] of Object.entries({tap:'Click a stroke to pick it; Shift+click picks more, or takes one back',lasso:'Draw round strokes to pick every one mostly inside'}))document.querySelector(`[data-selby=${k}]`).title=tip;
 Object.assign($('gradDel'),{title:'Take the highlighted colour out of the gradient (or press Delete). A gradient keeps at least two colours'});
 Object.assign($('gradRev'),{title:'Turn the gradient round: the last colour comes first'});Object.assign($('gradPick'),{title:'Pick a colour for the highlighted stop from the pattern'});

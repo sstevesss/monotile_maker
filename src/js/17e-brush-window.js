@@ -36,11 +36,12 @@ function bwDraw(){
 function inkNow(){return typeof ink==='string'?solidOf(ink):'#000000';}
 // pb: the brush to change (Edit), else a new one. Editing makes a new brush that takes the old one's place in the row;
 // strokes already painted keep the old one (a brush never changes once made)
-function openBrushWin(pb){
-  bw.edit=pb||null;bw.art=pb?pb.art.slice():[];bw.f=pb?pb.f:true;bw.fAuto=!pb;
+function openBrushWin(pb,picked){
+  bw.edit=pb||null;bw.picked=!!picked;bw.art=pb?pb.art.slice():[];bw.f=pb?pb.f:true;bw.fAuto=!pb;
   $('bwInk').value=pb?pb.art[pb.art.length-1].c:inkNow();
   if(pb){setSlider('bwLen',Math.round(pb.len*10));setSlider('bwGap',Math.round(pb.gap*100));}
-  $('bwTitle').textContent=pb?'Change this brush':'Make a brush';syncBw();$('brushWin').showModal();bwDraw();}
+  $('bwTitle').textContent=picked?'Change the picked strokes':pb?'Change this brush':'Make a brush';
+  $('bwUse').textContent=picked?'Change picked strokes':'Use this brush';syncBw();$('brushWin').showModal();bwDraw();}
 function syncBw(){for(const b of document.querySelectorAll('[data-bw]'))pressed(b,b.dataset.bw===bw.tool);
   for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,(b.dataset.bwc==='follow')===bw.f);
   $('bwUse').disabled=!bw.art.length;}
@@ -75,6 +76,14 @@ function bwUp(){
 function useBrush(){
   if(!bw.art.length)return;
   const pb=Object.freeze({len:bwLen(),gap:r3(val('bwGap')/100),mode:'stamp',f:bw.f,art:Object.freeze(bw.art.map(q=>Object.freeze({...q})))});
+  // picked strokes (Select): only they take the changed brush, as one Undo step; everything else stays as painted
+  if(bw.picked){
+    const items=selPatterns();$('brushWin').close();if(!items.length)return;
+    const before=copy(S),map=new Map();for(const it of items)map.set(it.g,{...it.g,pb});
+    S.art=artWith(S.art,map);sel={...sel,items:sel.items.map(it=>map.has(it.g)?{g:map.get(it.g),h:it.h}:it),art:S.art};
+    madeBrushes=madeBrushes.concat([pb]);brushVer++;curBrush=pb;
+    if(changed(before))remember(before);refresh();syncSelBar();return;
+  }
   const at=bw.edit?madeBrushes.indexOf(bw.edit):-1;
   madeBrushes=at>=0?madeBrushes.map((b,i)=>i===at?pb:b):madeBrushes.concat([pb]);
   brushVer++;curBrush=pb;$('brushWin').close();setPaintTool('pattern');
@@ -92,6 +101,7 @@ function syncBrushRow(){
     pressed(b,paintTool==='pattern'&&pb===curBrush);b.onclick=()=>{curBrush=pb;setPaintTool('pattern');};row.append(b);});
 }
 $('makeBrush').onclick=()=>openBrushWin();
+$('selBrush').onclick=()=>{const it=selPatterns();if(it.length)openBrushWin(it[0].g.pb,true);};
 $('editBrush').onclick=()=>{if(curBrush)openBrushWin(curBrush);};
 $('bwCancel').onclick=()=>$('brushWin').close();
 $('bwUse').onclick=useBrush;

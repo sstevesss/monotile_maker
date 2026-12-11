@@ -250,8 +250,11 @@ function selCursor(at){
   return selInside(s,M,at)?'move':'crosshair';
 }
 // the bar: Delete only with something picked; the Tap / Lasso switch
+// the picked pattern strokes (P9d: their brush can be changed)
+function selPatterns(){const s=selNow();return s&&!s.old?s.items.filter(it=>it.g.mg==='pat'):[];}
 function syncSelBar(){
   const b=document.getElementById('selDel');if(!b)return;
   b.disabled=!selNow();
+  const pb=document.getElementById('selBrush');if(pb)pb.hidden=!(paintTool==='select'&&selPatterns().length);
   for(const x of document.querySelectorAll('[data-selby]'))pressed(x,x.dataset.selby===selBy);
 }

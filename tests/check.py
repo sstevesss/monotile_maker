@@ -3564,6 +3564,24 @@ with page_with_hooks(HOOK) as (page, errors):
     check("P9d: Edit reopens the brush in hand; the changed brush replaces it in the row and strokes painted before keep the old "
           "one; a piece drawn outside its box counts for how far strokes reach",
           ed[0] and ed[1] and ed[2] == "Change this brush" and edres == [old_pb, False, True, True, True] and reach, [ed, old_pb, edres, reach])
+    # picked strokes (Select, tap): Change brush gives only them the changed brush (one Undo step); others stay as painted
+    page.click('[data-paint="select"]')
+    page.mouse.click(X + 310, Y + 605)
+    picked = page.evaluate("()=>[selPatterns().length,!$('selBrush').hidden]")
+    page.click("#selBrush")
+    pt = page.evaluate("[$('bwTitle').textContent,$('bwUse').textContent]")
+    page.evaluate("$('bwInk').value='#ff00ff'")
+    bw_draw([(230, 80), (290, 80)])
+    page.evaluate("()=>{window.__before=new Set(S.art.map(r=>r.g.pb).filter(Boolean));window.__picked=selPatterns().map(it=>it.g.pb);window.__n=past.length;}")
+    page.click("#bwUse")
+    ch = page.evaluate("""()=>{const now=selPatterns(),pbs=new Set(S.art.map(r=>r.g.pb).filter(Boolean));
+      return [now.length,now.every(it=>!__before.has(it.g.pb)),[...__before].filter(b=>!__picked.includes(b)).every(b=>pbs.has(b)),past.length-__n,paintTool];}""")
+    page.keyboard.press("Control+z")
+    back = page.evaluate("()=>{const pbs=new Set(S.art.map(r=>r.g.pb).filter(Boolean));return [...__before].every(b=>pbs.has(b))&&pbs.size===__before.size;}")
+    check("P9d: Select a pattern stroke, Change brush: only the picked stroke takes the changed brush, the others keep theirs, "
+          "one Undo step brings it back",
+          picked == [1, True] and pt == ["Change the picked strokes", "Change picked strokes"] and ch[0] == 1 and ch[1] and ch[2]
+          and ch[3] == 1 and ch[4] == "select" and back, [picked, pt, ch, back])
     pres = {}
     for sym, n, count in [("p6", 36, 1), ("p4m", 32, 1), ("p1", 32, 2)]:
         p4_setup(sym, n, count)
