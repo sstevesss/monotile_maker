@@ -170,6 +170,12 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #keys{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:18px 20px;max-width:420px}
 #keys::backdrop{background:rgba(0,0,0,.3)}
 #keys h2{margin:0 0 10px;font-size:16px}
+#brushWin{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:16px;max-width:calc(100vw - 32px)}
+#brushWin h2{margin:0 0 10px;font-size:16px}.bwGrid{display:flex;gap:16px;flex-wrap:wrap}.bwSide{display:flex;flex-direction:column;gap:8px;width:260px}
+#bwCv{display:block;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;max-width:100%;cursor:crosshair}
+#bwPrev{border:1px solid var(--line);border-radius:10px;background:#fff;max-width:100%}.bwHint{font-size:12px;color:var(--soft);margin:6px 0}
+.bwRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.bwRow label{display:flex;gap:6px;align-items:center;font-size:13px}
+#pbRow canvas{width:40px;height:20px;display:block;border-radius:4px}
 #keys dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0 0 14px;font-size:13px}#keys dd{margin:0}
 kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
 @media (hover:none){.hover-only{display:none}}
@@ -305,7 +311,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <b id="paintName">Brush</b>
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
   <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
-  <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button></div>
+  <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><span id="pbRow" style="display:contents"></span><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke"><span>+ Make a brush</span></button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button></div>
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-stamp"/></svg></button></div>
@@ -606,6 +612,25 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
           <p>A project file holds everything, paintings included. Open it here later, on any device.</p></div>
       </div>
       <div class="row"><button id="xGo" class="go">Save</button><span id="xDone" role="status"></span></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="brushWin" aria-labelledby="bwTitle">
+  <h2 id="bwTitle">Make a brush</h2>
+  <div class="bwGrid">
+    <div>
+      <div id="bwTools" class="seg" role="group" aria-label="Draw with"><button data-bw="line" aria-pressed="true" title="Draw lines on the piece">Brush</button><button data-bw="shape" title="Draw round a shape: it is filled when you let go">Shape</button><button data-bw="ellipse" title="Drag to add a filled ellipse">Ellipse</button></div>
+      <canvas id="bwCv" width="520" height="200" title="Draw your piece here"></canvas>
+      <p class="bwHint">Draw inside the dashed box. The faint copies show how it joins its neighbours.</p>
+      <div class="bwRow"><label title="The colour to draw the piece with">Colour <input id="bwInk" type="color" value="#c8863c"></label><button id="bwUndo" title="Take back the last thing drawn on the piece">Undo</button><button id="bwClear" title="Start the piece again">Clear</button></div>
+      <div data-slider="bwSize|Line size|1|40|1|8"></div>
+    </div>
+    <div class="bwSide">
+      <div data-slider="bwLen|Piece length|5|30|1|10"></div>
+      <div data-slider="bwGap|Gap|0|200|5|20"></div>
+      <div id="bwColour" class="seg" role="group" aria-label="Colour"><button data-bwc="follow" aria-pressed="true" title="The piece takes the colour you paint with, with its lighter and darker parts as shades of it">Follows my ink</button><button data-bwc="keep" title="The piece always keeps the colours it was drawn in">Keeps its colours</button></div>
+      <canvas id="bwPrev" width="260" height="130" title="How a stroke with this brush looks"></canvas>
+      <div class="bwRow"><button id="bwUse" title="Paint with this brush">Use this brush</button><button id="bwCancel" title="Close without making a brush">Cancel</button></div>
     </div>
   </div>
 </dialog>
@@ -1676,7 +1701,7 @@ const opOf=g=>(g.gr?1:alphaOf(g.c))*(g.op||1);  // a gradient carries each colou
 // standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
 const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
 const softCore=g=>g.sf?1-SOFT_CORE*g.sf:1;
-const reachW=(g,w)=>g.mg?w*3.6:g.sf?w*(1+g.sf):w;
+const reachW=(g,w)=>g.mg?(g.mg==='pat'?w*Math.max(1.3,g.pb.len*0.6+0.4):w*3.6):g.sf?w*(1+g.sf):w;
 const STAMPS=['eye','smile','heart','star'];
 // the unit shapes (rectangles and ellipses fill -1..1; stamps have radius 1)
 const UNIT=(()=>{
@@ -1734,7 +1759,36 @@ function vineParts(g,X){
   });
   return {pts,leaves,stem:0.3*w};
 }
-function magicOps(g,X){
+// ----- P9d: pattern brushes. g.pb is the brush (shared by every stroke painted with it, never changed once made):
+// {len, gap, mode:'stamp', f (follows the ink), art:[pieces]}; a piece is {k:'line',p,w,c} or {k:'fill',loops,c} in piece
+// space: u along the stroke (0..len, in brush widths), v across (-0.5..0.5). Stamp: whole copies of the piece along the line,
+// each turned with it (and mirrored in mirror images), sized by the pen pressure where it sits.
+const lum=c=>{const x=parseInt(c.slice(1,3),16),y=parseInt(c.slice(3,5),16),z=parseInt(c.slice(5,7),16);return 0.299*x+0.587*y+0.114*z;};
+const pbCols=new WeakMap();
+// the colour a piece of colour c takes: its own, or (following the ink) the ink made lighter or darker as c is next to the
+// brush's first colour
+function pbColour(pb,c,ink){
+  if(!pb.f)return c;
+  let m=pbCols.get(pb);if(!m){m=new Map();pbCols.set(pb,m);}
+  const key=c+ink;let o=m.get(key);
+  if(!o){const t=(lum(c)-lum(pb.art[0].c))/255;o=t>0?mix(ink,255,Math.min(1,t*1.3)):t<0?mix(ink,0,Math.min(1,-t*1.3)):ink;m.set(key,o);}
+  return o;
+}
+function patternParts(g,X,ink){
+  const {pts,flip}=magicPts(g,X),pb=g.pb,w=g.w,R=pb.len*w,step=R*(1+pb.gap),ops=[];
+  const put=(x,y,dir,s)=>{
+    const c=Math.cos(dir),n=Math.sin(dir),W=w*s,fx=-n*W*flip,fy=c*W*flip,ax=c*W,ay=n*W,ox=x-ax*pb.len/2,oy=y-ay*pb.len/2;
+    const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2)o[i>>1]=[ox+ax*p[i]+fx*p[i+1],oy+ay*p[i]+fy*p[i+1]];return o;};
+    for(const q of pb.art){const col=pbColour(pb,q.c,ink);
+      if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
+  };
+  let count=0;
+  along(pts,0.5*R,()=>step,(x,y,dir,i)=>{put(x,y,dir,(g.ws?g.ws[i]:w)/w);count++;});
+  if(!count){const a=pts[0],b=pts[pts.length-1];put(a[0],a[1],pts.length>1?Math.atan2(b[1]-a[1],b[0]-a[0]):0,1);}
+  return ops;
+}
+function magicOps(g,X,ink){
+  if(g.mg==='pat')return patternParts(g,X,ink);
   const v=vineParts(g,X);return [['L',v.stem,0,v.pts],['F',0,v.leaves.map(l=>leafPts(...l))]];
 }
 // a leaf from its base (x,y) pointing at angle a, length l, as a path of two curves: [base, control 1, tip, control 2]
@@ -1744,11 +1798,12 @@ function leafPts(x,y,a,l){
 }
 const darkOf=c=>shadeOf(c,'#00000073');
 function magicDraw(c,g,X){
-  const ink=c.strokeStyle,dark=darkOf(solidOf(g.c));
-  for(const op of magicOps(g,X)){
+  const ink=c.strokeStyle,dark=darkOf(solidOf(g.c)),pick=s=>typeof s==='string'?s:s?dark:ink;
+  for(const op of magicOps(g,X,solidOf(g.c))){
+    if(op[0]==='P'){c.fillStyle=op[1];c.beginPath();for(const l of op[2]){c.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)c.lineTo(l[i][0],l[i][1]);c.closePath();}c.fill('evenodd');continue;}
     if(op[0]==='F'){const leaves=op[2];if(!leaves.length)continue;c.fillStyle=op[1]?dark:ink;c.beginPath();
       for(const f of leaves){c.moveTo(f[0],f[1]);c.quadraticCurveTo(f[2],f[3],f[4],f[5]);c.quadraticCurveTo(f[6],f[7],f[0],f[1]);}c.fill();continue;}
-    c.strokeStyle=op[2]?dark:ink;c.lineWidth=op[1];c.beginPath();const q=op[3];
+    c.strokeStyle=pick(op[2]);c.lineWidth=op[1];c.beginPath();const q=op[3];
     if(op[0]==='L'){c.moveTo(q[0][0],q[0][1]);if(q.length===1)c.lineTo(q[0][0]+1e-3,q[0][1]);else for(let i=1;i<q.length;i++)c.lineTo(q[i][0],q[i][1]);}
     else{if(!q.length)continue;for(let i=0;i<q.length;i+=4){c.moveTo(q[i],q[i+1]);c.lineTo(q[i+2],q[i+3]);}}
     c.stroke();
@@ -2258,7 +2313,8 @@ function paintDown(g){
   if(paintTool==='spray'){strokeBegin(withLook({k:'dots',c:drag.ink,r:Math.max(1.5,M.s*0.35)/M.s,p:[],...(rb?{cs:[]}:{})}));sprayAt(g);return;}
   // pencil and eraser: a line, one point per move
   const rec=withLook({k:'line',c:drag.ink,w,p:[g[0],g[1]],ws:[w],...(rb&&paintTool==='pencil'?{cs:[drag.ink]}:{}),...(paintTool==='erase'?{e:1}:{}),
-    ...(paintTool==='vine'?{mg:paintTool,sd:Math.floor(Math.random()*4294967296)}:{})});
+    ...(paintTool==='vine'?{mg:paintTool,sd:Math.floor(Math.random()*4294967296)}:{}),
+    ...(paintTool==='pattern'&&curBrush?{mg:'pat',pb:curBrush,sd:Math.floor(Math.random()*4294967296)}:{})});
   drag.lead=g;strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
   if(rubsOld())legacyErase(g,g);
   holdWatch(g);
@@ -2924,8 +2980,25 @@ function glBend(src,cv,e,T,Sp,nx,ny,x){
 // Saved as {g: recipes (each once), r: [tile kind, recipe number, T (6 numbers)] per record}
 function artSave(art){
   const gs=[],gi=new Map();
-  const r=art.map(x=>{let i=gi.get(x.g);if(i===undefined){i=gs.length;gi.set(x.g,i);const {live,...g}=x.g;gs.push(g);}return [x.s,i,...x.T.map(r3)];});
-  return {g:gs,r};
+  const bs=[],bi=new Map();
+  const r=art.map(x=>{let i=gi.get(x.g);if(i===undefined){i=gs.length;gi.set(x.g,i);const {live,...g}=x.g;
+    if(g.pb){let j=bi.get(g.pb);if(j===undefined){j=bs.length;bi.set(g.pb,j);bs.push(g.pb);}g.pb=j;}gs.push(g);}return [x.s,i,...x.T.map(r3)];});
+  return bs.length?{g:gs,r,b:bs}:{g:gs,r};
+}
+// a saved pattern brush (P9d), checked; n counts its points
+function brushRead(b,bad,num,nums,col){
+  if(!b||typeof b!=='object'||!num(b.len)||b.len<0.3||b.len>4||!num(b.gap)||b.gap<0||b.gap>3||b.mode!=='stamp'||typeof b.f!=='boolean'
+    ||!Array.isArray(b.art)||!b.art.length||b.art.length>400)bad();
+  let n=0;
+  const art=b.art.map(q=>{
+    if(!q||typeof q!=='object'||!col(q.c)||q.c.length!==7)bad();
+    if(q.k==='line'){if(!nums(q.p,2,true)||!num(q.w)||q.w<=0||q.w>2)bad();n+=q.p.length/2;return Object.freeze({k:'line',p:q.p.slice(),w:q.w,c:q.c.toLowerCase()});}
+    if(q.k==='fill'){if(!Array.isArray(q.loops)||!q.loops.length||!q.loops.every(l=>nums(l,6,true)))bad();n+=q.loops.reduce((a,l)=>a+l.length/2,0);
+      return Object.freeze({k:'fill',loops:q.loops.map(l=>l.slice()),c:q.c.toLowerCase()});}
+    bad();
+  });
+  if(n>40000)bad();
+  const o={len:b.len,gap:b.gap,mode:'stamp',f:b.f,art:Object.freeze(art)};Object.defineProperty(o,'n',{value:n});return Object.freeze(o);
 }
 // read saved strokes, refusing anything odd (files and links come from anywhere)
 function artRead(o,count){
@@ -2934,13 +3007,16 @@ function artRead(o,count){
   const col=c=>typeof c==='string'&&/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c),cols=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(col);
   if(!o||typeof o!=='object'||!Array.isArray(o.g)||!Array.isArray(o.r)||o.g.length>50000||o.r.length>400000)bad();
   let total=0;
+  const bs=o.b===undefined?[]:Array.isArray(o.b)&&o.b.length<=200?o.b.map(b=>brushRead(b,bad,num,nums,col)):bad();
+  for(const b of bs)total+=b.n;
   const gs=o.g.map(q=>{
     if(!q||typeof q!=='object'||!col(q.c))bad();
     const g={k:q.k,c:q.c.toLowerCase()};
     if(q.k==='line'||q.k==='dots'){
       if(!nums(q.p,2,true))bad();const n=q.p.length/2;total+=n;g.p=q.p.slice();
       if(q.k==='line'){if(!num(q.w)||q.w<=0)bad();g.w=q.w;if(q.ws!==undefined){if(!nums(q.ws,n)||q.ws.length!==n)bad();g.ws=q.ws.slice();}if(q.e)g.e=1;
-        if(q.mg!==undefined){if(q.mg!=='vine'||!Number.isInteger(q.sd)||q.sd<0||q.sd>4294967295||q.e||q.cs!==undefined||q.sf!==undefined)bad();g.mg=q.mg;g.sd=q.sd;}}
+        if(q.mg!==undefined){if((q.mg!=='vine'&&q.mg!=='pat')||!Number.isInteger(q.sd)||q.sd<0||q.sd>4294967295||q.e||q.cs!==undefined||q.sf!==undefined)bad();g.mg=q.mg;g.sd=q.sd;
+          if(q.mg==='pat'){if(!Number.isInteger(q.pb)||q.pb<0||q.pb>=bs.length)bad();g.pb=bs[q.pb];}else if(q.pb!==undefined)bad();}}
       else{if(!num(q.r)||q.r<=0)bad();g.r=q.r;}
       if(q.cs!==undefined){if(!cols(q.cs,n))bad();g.cs=q.cs.map(c=>c.toLowerCase());}
     }else if(q.k==='rect'||q.k==='ellipse'||q.k==='stamp'){
@@ -3012,14 +3088,16 @@ let svGradN=0;  // gradient ids, unique on the page
 function svgRec(g,X,B,part,col){
   const pt=(p,i)=>[X[0]*p[i]+X[2]*p[i+1]+X[4],X[1]*p[i]+X[3]*p[i+1]+X[5]],c=col||solidOf(g.c),k=g.k;
   if(k==='line'&&g.mg){
-    const dark=col||darkOf(c);let out='';
-    for(const op of magicOps(g,X)){
+    const dark=col||darkOf(c),pick=s=>col||(typeof s==='string'?s:s?dark:c);let out='';
+    for(const op of magicOps(g,X,solidOf(g.c))){
+      if(op[0]==='P'){let d='';for(const l of op[2]){d+='M'+svP(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)d+='L'+svP(l[i][0],l[i][1]);d+='Z';}
+        if(d)out+=`<path d="${d}" fill="${pick(op[1])}" fill-rule="evenodd"/>`;continue;}
       if(op[0]==='F'){let d='';for(const f of op[2])d+='M'+svP(f[0],f[1])+'Q'+svP(f[2],f[3])+' '+svP(f[4],f[5])+'Q'+svP(f[6],f[7])+' '+svP(f[0],f[1])+'Z';
         if(d)out+=`<path d="${d}" fill="${op[1]?dark:c}"/>`;continue;}
       const q=op[3];let d='';
       if(op[0]==='L'){d='M'+svP(q[0][0],q[0][1]);if(q.length===1)d+='L'+svP(q[0][0]+1e-3,q[0][1]);else for(let i=1;i<q.length;i++)d+='L'+svP(q[i][0],q[i][1]);}
       else for(let i=0;i<q.length;i+=4)d+='M'+svP(q[i],q[i+1])+'L'+svP(q[i+2],q[i+3]);
-      if(d)out+=`<path d="${d}" stroke="${op[2]?dark:c}" stroke-width="${svN(op[1])}"${SV_LINE}/>`;
+      if(d)out+=`<path d="${d}" stroke="${pick(op[2])}" stroke-width="${svN(op[1])}"${SV_LINE}/>`;
     }
     return out;
   }
@@ -5227,7 +5305,7 @@ $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
 addEventListener('keydown',e=>{
-  if(e.target.type==='number'||e.target.type==='text'||e.target.tagName==='SELECT'||$('keys').open||$('xwin').open||asking||!$('breed').hidden||document.body.dataset.aper)return;
+  if(e.target.type==='number'||e.target.type==='text'||e.target.tagName==='SELECT'||$('keys').open||$('xwin').open||$('brushWin').open||asking||!$('breed').hidden||document.body.dataset.aper)return;
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();}
   else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();}
@@ -5269,14 +5347,14 @@ var lastShape='line';
 // goes back to the last one used.
 var brushStyle='smooth',lastBrush='pencil';
 function isBrush(t){return t==='pencil'||t==='spray'||isMagic(t);}
-function isMagic(t){return t==='vine';}
+function isMagic(t){return t==='vine'||t==='pattern';}
 var lastMagic='vine';
 // the bar shows only what the tool in hand uses
 var fillKind='plain';  // Fill: 'plain' or 'gradient' (P6)
 function syncPaintBar(){
-  const t=paintTool,names={pencil:'Brush',spray:'Brush',vine:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',free:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select'};
+  const t=paintTool,names={pencil:'Brush',spray:'Brush',vine:'Brush',pattern:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',free:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select'};
   const hints={fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
-    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',vine:'Draw a line and leaves grow along it',free:'Draw round a shape: it closes when you let go',
+    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',vine:'Draw a line and leaves grow along it',pattern:'Draw a line and your piece repeats along it',free:'Draw round a shape: it closes when you let go',
     select:paintLayer()===0?'Click a tile to pick its Old painting, then drag to move it, a corner to resize, the round handle to turn'
       :selBy==='lasso'?'Draw round the strokes to pick them, then drag to move, a corner to resize, the round handle to turn'
       :'Click a stroke to pick it (Shift adds more), then drag to move, a corner to resize, the round handle to turn'};
@@ -5290,9 +5368,9 @@ function syncPaintBar(){
   $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');
   $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
   for(const b of document.querySelectorAll('[data-fill]'))pressed(b,b.dataset.fill===fillKind);showGrad();
-  $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase'&&t!=='vine';
+  $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase'&&!isMagic(t);
   for(const b of document.querySelectorAll('[data-brush]'))pressed(b,t==='pencil'&&b.dataset.brush===brushStyle);
-  pressed($('brushBtn'),isBrush(t));$('magicSeg').hidden=!isMagic(t);pressed($('magicBtn'),isMagic(t));
+  pressed($('brushBtn'),isBrush(t));$('magicSeg').hidden=!isMagic(t);pressed($('magicBtn'),isMagic(t));if(typeof syncBrushRow==='function')syncBrushRow();
   $('paintHint').hidden=!hints[t];$('paintHint').textContent=hints[t]||'';
   $('inkBtn').hidden=t==='erase'||t==='pick'||t==='select';
   pressed($('shapesBtn'),isShape(t));
@@ -5788,6 +5866,96 @@ function gradHandleMove(gp){
   if(h.k==='s')showGradBox();
 }
 gradReady=true;showPresets();showMyGrads();showGradBox();
+// ---------- pattern brushes: the Make a brush window (P9d) ----------
+// A mini canvas to draw a piece on (brush lines, filled freehand shapes, filled ellipses). The piece box is len brush
+// widths long and one brush width high (v -0.5..0.5); faint copies left and right show the join. "Use this brush" makes a
+// frozen brush (see patternParts in 08b) and paints with it. Brushes made this visit, and those in the design, show as
+// buttons in the magic row. Function declarations and var: 17b calls syncBrushRow while the page starts.
+var curBrush=null,madeBrushes=[];
+var bw={art:[],tool:'line',f:true,drag:null};
+const BW_S=120;  // pixels per brush width on the mini canvas
+function bwLen(){return val('bwLen')/10;}
+function bwBox(){const cv=$('bwCv'),L=bwLen()*BW_S;return {x0:(cv.width-L)/2,yc:cv.height/2,L};}
+function bwToPiece(e){const cv=$('bwCv'),r=cv.getBoundingClientRect(),k=cv.width/r.width,b=bwBox();
+  return [((e.clientX-r.left)*k-b.x0)/BW_S,((e.clientY-r.top)*k-b.yc)/BW_S];}
+// the brush as it stands in the window (not frozen: the preview and the mini canvas draw it)
+function bwBrush(){return {len:bwLen(),gap:val('bwGap')/100,mode:'stamp',f:bw.f,art:bw.art.length?bw.art:[{k:'line',p:[0,0],w:0.01,c:'#000000'}]};}
+// draw the piece's parts with a map from piece space to the canvas
+function bwPiece(c,pb,m,ink){
+  for(const q of pb.art){c.fillStyle=c.strokeStyle=pbColour(pb,q.c,ink);
+    const pt=(p,i)=>[m[0]*p[i]+m[2]*p[i+1]+m[4],m[1]*p[i]+m[3]*p[i+1]+m[5]];c.beginPath();
+    if(q.k==='fill'){for(const l of q.loops){for(let i=0;i<l.length;i+=2){const a=pt(l,i);i?c.lineTo(a[0],a[1]):c.moveTo(a[0],a[1]);}c.closePath();}c.fill('evenodd');}
+    else{c.lineWidth=q.w*Math.hypot(m[0],m[1]);c.lineCap=c.lineJoin='round';const n=q.p.length;for(let i=0;i<n;i+=2){const a=pt(q.p,i);i?c.lineTo(a[0],a[1]):c.moveTo(a[0],a[1]);}if(n===2){const a=pt(q.p,0);c.lineTo(a[0]+0.01,a[1]);}c.stroke();}}
+}
+function bwDraw(){
+  const cv=$('bwCv'),c=cv.getContext('2d'),b=bwBox(),pb=bwBrush(),ink=pb.art[0].c,live=bw.drag&&bw.drag.q;
+  const shown=live?{...pb,art:bw.art.concat([live])}:pb;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
+  c.fillStyle='#f3f1ec';c.fillRect(0,b.yc-BW_S/2,cv.width,BW_S);
+  for(let k=-3;k<=3;k++){c.globalAlpha=k?0.3:1;bwPiece(c,shown,[BW_S,0,0,BW_S,b.x0+k*b.L,b.yc],ink);}
+  c.globalAlpha=1;c.setLineDash([6,5]);c.strokeStyle='#888';c.lineWidth=1.5;c.strokeRect(b.x0,b.yc-BW_S/2,b.L,BW_S);c.setLineDash([]);
+  // the preview: a real pattern stroke along a curve, drawn as the pattern draws it
+  const pv=$('bwPrev'),pc=pv.getContext('2d'),W=26,p=[];
+  for(let i=0;i<=80;i++){const t=i/80;p.push(20+t*(pv.width-40),pv.height/2+30*Math.sin(t*Math.PI*1.7));}
+  pc.setTransform(1,0,0,1,0,0);pc.clearRect(0,0,pv.width,pv.height);
+  pc.fillStyle=pc.strokeStyle=bw.f?inkNow():ink;magicDraw(pc,{k:'line',mg:'pat',pb:shown,p,w:W,c:bw.f?inkNow():ink},[1,0,0,1,0,0]);
+}
+// the ink the preview follows: the colour in hand on the paint bar
+function inkNow(){return typeof ink==='string'?solidOf(ink):'#000000';}
+function openBrushWin(){bw.art=[];bw.f=true;bw.fAuto=true;$('bwInk').value=inkNow();syncBw();$('brushWin').showModal();bwDraw();}
+function syncBw(){for(const b of document.querySelectorAll('[data-bw]'))pressed(b,b.dataset.bw===bw.tool);
+  for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,(b.dataset.bwc==='follow')===bw.f);
+  $('bwUse').disabled=!bw.art.length;}
+// a piece in several colours starts on "Keeps its colours" (until the switch is touched)
+function bwAdd(q){bw.art=bw.art.concat([q]);if(bw.fAuto!==false)bw.f=new Set(bw.art.map(a=>a.c)).size<2;syncBw();bwDraw();}
+const r3p=a=>a.map(r3);
+function bwDown(e){
+  if(e.button)return;const p=bwToPiece(e),c=$('bwInk').value.toLowerCase();$('bwCv').setPointerCapture(e.pointerId);
+  if(bw.tool==='line')bw.drag={q:{k:'line',p:[p[0],p[1]],w:val('bwSize')/100,c}};
+  else if(bw.tool==='shape')bw.drag={q:{k:'fill',loops:[[p[0],p[1]]],c}};
+  else bw.drag={from:p,q:null,c};
+  bwDraw();
+}
+function bwMove(e){
+  const d=bw.drag;if(!d)return;const p=bwToPiece(e);
+  if(bw.tool==='line')d.q.p.push(p[0],p[1]);
+  else if(bw.tool==='shape')d.q.loops[0].push(p[0],p[1]);
+  else{const cx=(d.from[0]+p[0])/2,cy=(d.from[1]+p[1])/2,rx=Math.abs(p[0]-d.from[0])/2,ry=Math.abs(p[1]-d.from[1])/2,l=[];
+    for(let i=0;i<40;i++){const a=i/40*2*Math.PI;l.push(cx+rx*Math.cos(a),cy+ry*Math.sin(a));}d.q={k:'fill',loops:[l],c:d.c};}
+  bwDraw();
+}
+function bwUp(){
+  const d=bw.drag;bw.drag=null;if(!d||!d.q){bwDraw();return;}
+  const q=d.q;
+  if(q.k==='line')bwAdd({...q,p:r3p(q.p),w:r3(q.w)});
+  else if(q.loops[0].length>=6)bwAdd({...q,loops:[r3p(q.loops[0])]});
+  else bwDraw();
+}
+function useBrush(){
+  if(!bw.art.length)return;
+  const pb=Object.freeze({len:bwLen(),gap:r3(val('bwGap')/100),mode:'stamp',f:bw.f,art:Object.freeze(bw.art.map(q=>Object.freeze({...q})))});
+  madeBrushes=madeBrushes.concat([pb]);curBrush=pb;$('brushWin').close();setPaintTool('pattern');
+}
+// the brushes to offer: made this visit, then any others the design's strokes use
+function brushList(){const out=madeBrushes.slice();for(const r of S.art)if(r.g.pb&&!out.includes(r.g.pb))out.push(r.g.pb);return out;}
+function syncBrushRow(){
+  const row=$('pbRow');if(!row||!madeBrushes)return;const list=brushList(),sig=list.length+':'+list.indexOf(curBrush)+':'+(paintTool==='pattern');
+  if(row.dataset.sig===sig)return;row.dataset.sig=sig;row.innerHTML='';
+  list.forEach((pb,i)=>{const b=document.createElement('button');b.dataset.pb=i;b.title='A pattern brush you made: click to paint with it';
+    b.setAttribute('aria-label','Pattern brush '+(i+1));const cv=document.createElement('canvas');cv.width=80;cv.height=40;b.append(cv);
+    const c=cv.getContext('2d'),ink0=pb.f?inkNow():pb.art[0].c;c.fillStyle=c.strokeStyle=ink0;
+    magicDraw(c,{k:'line',mg:'pat',pb,p:[6,20,74,20],w:14,c:ink0},[1,0,0,1,0,0]);
+    pressed(b,paintTool==='pattern'&&pb===curBrush);b.onclick=()=>{curBrush=pb;setPaintTool('pattern');};row.append(b);});
+}
+$('makeBrush').onclick=openBrushWin;
+$('bwCancel').onclick=()=>$('brushWin').close();
+$('bwUse').onclick=useBrush;
+$('bwUndo').onclick=()=>{bw.art=bw.art.slice(0,-1);syncBw();bwDraw();};
+$('bwClear').onclick=()=>{bw.art=[];syncBw();bwDraw();};
+for(const b of document.querySelectorAll('[data-bw]'))b.onclick=()=>{bw.tool=b.dataset.bw;syncBw();};
+for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>{bw.f=b.dataset.bwc==='follow';bw.fAuto=false;syncBw();bwDraw();};
+for(const id of ['bwLen','bwGap','bwSize'])$(id).addEventListener('input',bwDraw);
+$('bwCv').onpointerdown=bwDown;$('bwCv').onpointermove=bwMove;$('bwCv').onpointerup=$('bwCv').onpointercancel=bwUp;
 // ---------- extras ----------
 for(const name of Object.keys(THEMES))$('theme').append(new Option(name));
 $('theme').onchange=()=>{useTheme($('theme').value);autosave();redraw();};
@@ -5906,7 +6074,7 @@ const TIPS={
   pen:'Size of the brush, eraser and stamps, and thickness of shape outlines ([ and ]). A pen presses bigger or smaller',
   op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
-  density:'How many speckles each move sprays',gcount:'How many times a sweep goes round',gsharp:'Soft: an even blend. Sharp: each change squeezed into a crisp edge',gstop:'How see-through the highlighted stop is',gradOk:'Blend through clean colours (blue to yellow stays bright instead of going grey)',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles, ellipses and freehand shapes with colour instead of only outlining them',straighten:'Hold still for a moment at the end of a stroke to turn it into a straight line, or a circle or ellipse if it ends where it started',clear:'Remove all drawing from the tiles',
+  density:'How many speckles each move sprays',gcount:'How many times a sweep goes round',gsharp:'Soft: an even blend. Sharp: each change squeezed into a crisp edge',gstop:'How see-through the highlighted stop is',gradOk:'Blend through clean colours (blue to yellow stays bright instead of going grey)',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',bwSize:'How thick the lines you draw on the piece are',bwLen:'How long one piece is, in brush widths',bwGap:'Space between copies of the piece along the stroke',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles, ellipses and freehand shapes with colour instead of only outlining them',straighten:'Hold still for a moment at the end of a stroke to turn it into a straight line, or a circle or ellipse if it ends where it started',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',
   breedBtn:'Show random variations of your tile to choose from',wild:'How different each mutation is from your current tile',
   replay:'Animate the changes you have made since opening the page',
@@ -5955,7 +6123,7 @@ Object.assign($('gradRev'),{title:'Turn the gradient round: the last colour come
 Object.assign($('gradAuto'),{title:'Go back to a gradient from the colour in use to the one used before'});Object.assign($('saveGrad'),{title:'Keep this gradient on this device, under My gradients'});
 Object.assign($('gradView'),{title:'Click to add a colour here (the colour in use)'});
 Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your own, on this device'});
-Object.assign($('magicBtn'),{title:'Magic brushes (more to come)'});Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles, ellipses and freehand shapes'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
+Object.assign($('magicBtn'),{title:'Magic brushes: vine, and pattern brushes you make'});Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles, ellipses and freehand shapes'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of rectangles, ellipses and freehand shapes'});
 document.querySelector('[data-view=one]').title='Show only the tile itself (V)';document.querySelector('[data-view=all]').title='Show the whole repeating pattern (V)';
@@ -6997,7 +7165,7 @@ $('help').onclick=()=>$('keys').showModal();
 addEventListener('keydown',e=>{
   const t=e.target;
   if(e.key==='Escape'&&asking){answer(false);return;}
-  if(e.ctrlKey||e.metaKey||e.altKey||t.type==='number'||t.type==='text'||t.tagName==='SELECT'||$('keys').open||$('xwin').open||!$('breed').hidden)return;
+  if(e.ctrlKey||e.metaKey||e.altKey||t.type==='number'||t.type==='text'||t.tagName==='SELECT'||$('keys').open||$('xwin').open||$('brushWin').open||!$('breed').hidden)return;
   if(e.key==='?'){e.preventDefault();$('keys').showModal();}
   else if(e.key==='g'||e.key==='G')toggleGuides();
   else if(e.key==='+'||e.key==='=')zoomBy(1.25);

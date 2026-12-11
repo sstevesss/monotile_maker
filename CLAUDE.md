@@ -418,6 +418,11 @@ magic stroke whole and `liveUpdate` redraws it whole; `reachW` widens its boxes 
 P9b done and pushed: `magicOps(g,X)` lists drawing steps (`['L',w,shade,pts]`, `['S',w,shade,segs]`, `['F',shade,leaves]`; shade 1 =
 `darkOf` the ink) drawn by `magicDraw` and `svgRec`; `vineParts`; `along` walks the path. UI: `#magicBtn` in `#brushSeg` (goes
 to `lastMagic`) and `#magicSeg` (`[data-paint=vine]`), `isMagic` in 17b. Rope was taken out; pattern brushes come next (P9c-P9f).
+P9d (not pushed): pattern brushes. Recipe `line{mg:'pat',pb,sd}`; `pb` = frozen `{len,gap,mode:'stamp',f,art}` (pieces `line{p,w,c}`
+/`fill{loops,c}` in piece space u 0..len, v -0.5..0.5), shared by reference; `patternParts(g,X,ink)` stamps copies (ops 'L' and
+'P' with explicit colours, `pbColour` for follow). `artSave` writes brushes once as `b` and strokes' `pb` as an index;
+`brushRead` checks them. Window `17e-brush-window.js` (`#brushWin`, `bw` state, `curBrush`, `madeBrushes`, `syncBrushRow` fills
+`#pbRow`); paintTool 'pattern'. Keys wait while `#brushWin` is open (17 and 28).
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

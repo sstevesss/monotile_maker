@@ -765,7 +765,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9a | Vine, the first magic brush: a new kind of stroke that keeps its path and a random seed, and builds its stem and leaves from them when drawn. Picture button, saved in files and links, Undo, every kind of repeat. Leaves follow the line when the tile is pushed or smoothed. | S-M | Done and pushed 2026-12-11 (see "Phase P9a") |
 | P9b | Groundwork for more magic brushes: one Magic button and row, magic brushes drawn from a short shared list of steps. Rope was built and taken out again (owner, 2026-12-11: "looks unprofessional"; people expect a braided look) | S | Done and pushed 2026-12-11 (see "Phase P9b") |
 | P9c | Mockup: the "Make a brush" square (a mini canvas), how Stamp and Bend look along a stroke, My brushes | S || Done and pushed 2026-12-11 (`mockups/pattern-brush.html`), answered (see "Phase P9c") |
-| P9d | Pattern brushes, part 1: draw a short piece on the mini canvas with the usual tools; Stamp mode repeats it along the stroke, turned to follow it; the brush is kept with the design (files, links, Undo, every kind of repeat) | M | |
+| P9d | Pattern brushes, part 1: draw a short piece on the mini canvas with the usual tools; Stamp mode repeats it along the stroke, turned to follow it; the brush is kept with the design (files, links, Undo, every kind of repeat) | M || Done 2026-12-11, not pushed: awaiting the owner's try (see "Phase P9d") |
 | P9e | Bend mode (the piece flows round curves, its points moved along the stroke); ready-made pattern brushes with proper shading: twisted rope (two strands), braid (three), ribbon | S-M | |
 | P9f | My brushes: save, rename, delete and reuse pattern brushes across designs | S | |
 | P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | |
@@ -1345,4 +1345,28 @@ app would: the piece's points moved along the line (Bend) or whole copies placed
      the ink you paint with) or "Keeps its own colours". It starts on "Follows my ink" for a piece drawn in one colour,
      and on "Keeps its own colours" for one drawn in several.
   4. Save to My brushes by default; "Use once" stays as a second button.
+
+### Phase P9d (2026-12-11)
+Pattern brushes, part 1: Make a brush and Stamp (`17e-brush-window.js`; drawing, saving and reading in `08b`, SVG in `08c`).
+- "+ Make a brush" in the magic row (the wand) opens a window: a mini canvas with the piece box (dashed) and faint copies
+  left and right, three ways to draw (Brush lines, Shape: freehand filled, Ellipse: filled), a colour, line size, Undo,
+  Clear; piece length, gap, the colour switch ("Follows my ink" / "Keeps its colours"; it moves by itself to "Keeps" once
+  the piece has two colours, until touched), a live preview of a real stroke on a curve, "Use this brush" and Cancel.
+  Keys wait while it is open. Layout not polished (owner: R1 reviews it); at narrow windows it stacks into one column.
+- A pattern stroke is a magic line (`mg:'pat'`) carrying its brush `pb` (frozen and shared by every stroke painted with
+  it). Stamp: whole copies of the piece along the line, one per step (piece length plus gap), turned with the line, mirrored
+  in mirror images, sized by pen pressure where each sits. A short stroke or a click gets one copy.
+- "Follows my ink": the piece's first colour becomes the ink, and its other colours lighter or darker shades of the ink
+  by how much lighter or darker they were than the first.
+- Brushes made this visit, and those used in the design, show as buttons (with a picture of their stroke) in the magic row.
+- Files: `design.art.b` lists each brush once; strokes point at it by number. Checked strictly (`brushRead`: length 0.3-4,
+  gap 0-3, lines and filled shapes only, at most 400 parts and 40,000 points). Older copies of the app refuse a design with
+  pattern strokes as a damaged file (the stroke's brush number is not something they know).
+- Not yet: Bend (P9e), My brushes kept across visits and the "Save to My brushes" button (P9f; for now brushes live in the
+  visit and in designs), eraser and fill tools on the mini canvas, editing a brush after making it.
+- Checks: the window (keys wait), a line and an ellipse drawn with the real mouse, Use; a stroke stamps one copy per step in
+  the ink; two strokes share one saved brush; one Undo step each; a two-colour piece keeps its colours; mirror images;
+  a file keeps the brushes and the look pixel for pixel; Undo and Redo; odd brushes refused; the SVG tile matches on p6,
+  p4m and two tiles (allowing 4% for the SVG's tile outline, which alone is 3.3% of the thin p6 tile).
+- Not tested: real pens and phones (the window on a phone is not laid out yet); speed with busy pieces (P9h).
 

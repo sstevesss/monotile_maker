@@ -27,7 +27,7 @@ const opOf=g=>(g.gr?1:alphaOf(g.c))*(g.op||1);  // a gradient carries each colou
 // standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
 const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
 const softCore=g=>g.sf?1-SOFT_CORE*g.sf:1;
-const reachW=(g,w)=>g.mg?w*3.6:g.sf?w*(1+g.sf):w;
+const reachW=(g,w)=>g.mg?(g.mg==='pat'?w*Math.max(1.3,g.pb.len*0.6+0.4):w*3.6):g.sf?w*(1+g.sf):w;
 const STAMPS=['eye','smile','heart','star'];
 // the unit shapes (rectangles and ellipses fill -1..1; stamps have radius 1)
 const UNIT=(()=>{
@@ -85,7 +85,36 @@ function vineParts(g,X){
   });
   return {pts,leaves,stem:0.3*w};
 }
-function magicOps(g,X){
+// ----- P9d: pattern brushes. g.pb is the brush (shared by every stroke painted with it, never changed once made):
+// {len, gap, mode:'stamp', f (follows the ink), art:[pieces]}; a piece is {k:'line',p,w,c} or {k:'fill',loops,c} in piece
+// space: u along the stroke (0..len, in brush widths), v across (-0.5..0.5). Stamp: whole copies of the piece along the line,
+// each turned with it (and mirrored in mirror images), sized by the pen pressure where it sits.
+const lum=c=>{const x=parseInt(c.slice(1,3),16),y=parseInt(c.slice(3,5),16),z=parseInt(c.slice(5,7),16);return 0.299*x+0.587*y+0.114*z;};
+const pbCols=new WeakMap();
+// the colour a piece of colour c takes: its own, or (following the ink) the ink made lighter or darker as c is next to the
+// brush's first colour
+function pbColour(pb,c,ink){
+  if(!pb.f)return c;
+  let m=pbCols.get(pb);if(!m){m=new Map();pbCols.set(pb,m);}
+  const key=c+ink;let o=m.get(key);
+  if(!o){const t=(lum(c)-lum(pb.art[0].c))/255;o=t>0?mix(ink,255,Math.min(1,t*1.3)):t<0?mix(ink,0,Math.min(1,-t*1.3)):ink;m.set(key,o);}
+  return o;
+}
+function patternParts(g,X,ink){
+  const {pts,flip}=magicPts(g,X),pb=g.pb,w=g.w,R=pb.len*w,step=R*(1+pb.gap),ops=[];
+  const put=(x,y,dir,s)=>{
+    const c=Math.cos(dir),n=Math.sin(dir),W=w*s,fx=-n*W*flip,fy=c*W*flip,ax=c*W,ay=n*W,ox=x-ax*pb.len/2,oy=y-ay*pb.len/2;
+    const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2)o[i>>1]=[ox+ax*p[i]+fx*p[i+1],oy+ay*p[i]+fy*p[i+1]];return o;};
+    for(const q of pb.art){const col=pbColour(pb,q.c,ink);
+      if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
+  };
+  let count=0;
+  along(pts,0.5*R,()=>step,(x,y,dir,i)=>{put(x,y,dir,(g.ws?g.ws[i]:w)/w);count++;});
+  if(!count){const a=pts[0],b=pts[pts.length-1];put(a[0],a[1],pts.length>1?Math.atan2(b[1]-a[1],b[0]-a[0]):0,1);}
+  return ops;
+}
+function magicOps(g,X,ink){
+  if(g.mg==='pat')return patternParts(g,X,ink);
   const v=vineParts(g,X);return [['L',v.stem,0,v.pts],['F',0,v.leaves.map(l=>leafPts(...l))]];
 }
 // a leaf from its base (x,y) pointing at angle a, length l, as a path of two curves: [base, control 1, tip, control 2]
@@ -95,11 +124,12 @@ function leafPts(x,y,a,l){
 }
 const darkOf=c=>shadeOf(c,'#00000073');
 function magicDraw(c,g,X){
-  const ink=c.strokeStyle,dark=darkOf(solidOf(g.c));
-  for(const op of magicOps(g,X)){
+  const ink=c.strokeStyle,dark=darkOf(solidOf(g.c)),pick=s=>typeof s==='string'?s:s?dark:ink;
+  for(const op of magicOps(g,X,solidOf(g.c))){
+    if(op[0]==='P'){c.fillStyle=op[1];c.beginPath();for(const l of op[2]){c.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)c.lineTo(l[i][0],l[i][1]);c.closePath();}c.fill('evenodd');continue;}
     if(op[0]==='F'){const leaves=op[2];if(!leaves.length)continue;c.fillStyle=op[1]?dark:ink;c.beginPath();
       for(const f of leaves){c.moveTo(f[0],f[1]);c.quadraticCurveTo(f[2],f[3],f[4],f[5]);c.quadraticCurveTo(f[6],f[7],f[0],f[1]);}c.fill();continue;}
-    c.strokeStyle=op[2]?dark:ink;c.lineWidth=op[1];c.beginPath();const q=op[3];
+    c.strokeStyle=pick(op[2]);c.lineWidth=op[1];c.beginPath();const q=op[3];
     if(op[0]==='L'){c.moveTo(q[0][0],q[0][1]);if(q.length===1)c.lineTo(q[0][0]+1e-3,q[0][1]);else for(let i=1;i<q.length;i++)c.lineTo(q[i][0],q[i][1]);}
     else{if(!q.length)continue;for(let i=0;i<q.length;i+=4){c.moveTo(q[i],q[i+1]);c.lineTo(q[i+2],q[i+3]);}}
     c.stroke();
@@ -609,7 +639,8 @@ function paintDown(g){
   if(paintTool==='spray'){strokeBegin(withLook({k:'dots',c:drag.ink,r:Math.max(1.5,M.s*0.35)/M.s,p:[],...(rb?{cs:[]}:{})}));sprayAt(g);return;}
   // pencil and eraser: a line, one point per move
   const rec=withLook({k:'line',c:drag.ink,w,p:[g[0],g[1]],ws:[w],...(rb&&paintTool==='pencil'?{cs:[drag.ink]}:{}),...(paintTool==='erase'?{e:1}:{}),
-    ...(paintTool==='vine'?{mg:paintTool,sd:Math.floor(Math.random()*4294967296)}:{})});
+    ...(paintTool==='vine'?{mg:paintTool,sd:Math.floor(Math.random()*4294967296)}:{}),
+    ...(paintTool==='pattern'&&curBrush?{mg:'pat',pb:curBrush,sd:Math.floor(Math.random()*4294967296)}:{})});
   drag.lead=g;strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
   if(rubsOld())legacyErase(g,g);
   holdWatch(g);
@@ -1275,8 +1306,25 @@ function glBend(src,cv,e,T,Sp,nx,ny,x){
 // Saved as {g: recipes (each once), r: [tile kind, recipe number, T (6 numbers)] per record}
 function artSave(art){
   const gs=[],gi=new Map();
-  const r=art.map(x=>{let i=gi.get(x.g);if(i===undefined){i=gs.length;gi.set(x.g,i);const {live,...g}=x.g;gs.push(g);}return [x.s,i,...x.T.map(r3)];});
-  return {g:gs,r};
+  const bs=[],bi=new Map();
+  const r=art.map(x=>{let i=gi.get(x.g);if(i===undefined){i=gs.length;gi.set(x.g,i);const {live,...g}=x.g;
+    if(g.pb){let j=bi.get(g.pb);if(j===undefined){j=bs.length;bi.set(g.pb,j);bs.push(g.pb);}g.pb=j;}gs.push(g);}return [x.s,i,...x.T.map(r3)];});
+  return bs.length?{g:gs,r,b:bs}:{g:gs,r};
+}
+// a saved pattern brush (P9d), checked; n counts its points
+function brushRead(b,bad,num,nums,col){
+  if(!b||typeof b!=='object'||!num(b.len)||b.len<0.3||b.len>4||!num(b.gap)||b.gap<0||b.gap>3||b.mode!=='stamp'||typeof b.f!=='boolean'
+    ||!Array.isArray(b.art)||!b.art.length||b.art.length>400)bad();
+  let n=0;
+  const art=b.art.map(q=>{
+    if(!q||typeof q!=='object'||!col(q.c)||q.c.length!==7)bad();
+    if(q.k==='line'){if(!nums(q.p,2,true)||!num(q.w)||q.w<=0||q.w>2)bad();n+=q.p.length/2;return Object.freeze({k:'line',p:q.p.slice(),w:q.w,c:q.c.toLowerCase()});}
+    if(q.k==='fill'){if(!Array.isArray(q.loops)||!q.loops.length||!q.loops.every(l=>nums(l,6,true)))bad();n+=q.loops.reduce((a,l)=>a+l.length/2,0);
+      return Object.freeze({k:'fill',loops:q.loops.map(l=>l.slice()),c:q.c.toLowerCase()});}
+    bad();
+  });
+  if(n>40000)bad();
+  const o={len:b.len,gap:b.gap,mode:'stamp',f:b.f,art:Object.freeze(art)};Object.defineProperty(o,'n',{value:n});return Object.freeze(o);
 }
 // read saved strokes, refusing anything odd (files and links come from anywhere)
 function artRead(o,count){
@@ -1285,13 +1333,16 @@ function artRead(o,count){
   const col=c=>typeof c==='string'&&/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c),cols=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(col);
   if(!o||typeof o!=='object'||!Array.isArray(o.g)||!Array.isArray(o.r)||o.g.length>50000||o.r.length>400000)bad();
   let total=0;
+  const bs=o.b===undefined?[]:Array.isArray(o.b)&&o.b.length<=200?o.b.map(b=>brushRead(b,bad,num,nums,col)):bad();
+  for(const b of bs)total+=b.n;
   const gs=o.g.map(q=>{
     if(!q||typeof q!=='object'||!col(q.c))bad();
     const g={k:q.k,c:q.c.toLowerCase()};
     if(q.k==='line'||q.k==='dots'){
       if(!nums(q.p,2,true))bad();const n=q.p.length/2;total+=n;g.p=q.p.slice();
       if(q.k==='line'){if(!num(q.w)||q.w<=0)bad();g.w=q.w;if(q.ws!==undefined){if(!nums(q.ws,n)||q.ws.length!==n)bad();g.ws=q.ws.slice();}if(q.e)g.e=1;
-        if(q.mg!==undefined){if(q.mg!=='vine'||!Number.isInteger(q.sd)||q.sd<0||q.sd>4294967295||q.e||q.cs!==undefined||q.sf!==undefined)bad();g.mg=q.mg;g.sd=q.sd;}}
+        if(q.mg!==undefined){if((q.mg!=='vine'&&q.mg!=='pat')||!Number.isInteger(q.sd)||q.sd<0||q.sd>4294967295||q.e||q.cs!==undefined||q.sf!==undefined)bad();g.mg=q.mg;g.sd=q.sd;
+          if(q.mg==='pat'){if(!Number.isInteger(q.pb)||q.pb<0||q.pb>=bs.length)bad();g.pb=bs[q.pb];}else if(q.pb!==undefined)bad();}}
       else{if(!num(q.r)||q.r<=0)bad();g.r=q.r;}
       if(q.cs!==undefined){if(!cols(q.cs,n))bad();g.cs=q.cs.map(c=>c.toLowerCase());}
     }else if(q.k==='rect'||q.k==='ellipse'||q.k==='stamp'){

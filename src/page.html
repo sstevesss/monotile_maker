@@ -170,6 +170,12 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #keys{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:18px 20px;max-width:420px}
 #keys::backdrop{background:rgba(0,0,0,.3)}
 #keys h2{margin:0 0 10px;font-size:16px}
+#brushWin{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:16px;max-width:calc(100vw - 32px)}
+#brushWin h2{margin:0 0 10px;font-size:16px}.bwGrid{display:flex;gap:16px;flex-wrap:wrap}.bwSide{display:flex;flex-direction:column;gap:8px;width:260px}
+#bwCv{display:block;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;max-width:100%;cursor:crosshair}
+#bwPrev{border:1px solid var(--line);border-radius:10px;background:#fff;max-width:100%}.bwHint{font-size:12px;color:var(--soft);margin:6px 0}
+.bwRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.bwRow label{display:flex;gap:6px;align-items:center;font-size:13px}
+#pbRow canvas{width:40px;height:20px;display:block;border-radius:4px}
 #keys dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0 0 14px;font-size:13px}#keys dd{margin:0}
 kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
 @media (hover:none){.hover-only{display:none}}
@@ -305,7 +311,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <b id="paintName">Brush</b>
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
   <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
-  <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button></div>
+  <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><span id="pbRow" style="display:contents"></span><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke"><span>+ Make a brush</span></button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button></div>
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-stamp"/></svg></button></div>
@@ -606,6 +612,25 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
           <p>A project file holds everything, paintings included. Open it here later, on any device.</p></div>
       </div>
       <div class="row"><button id="xGo" class="go">Save</button><span id="xDone" role="status"></span></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="brushWin" aria-labelledby="bwTitle">
+  <h2 id="bwTitle">Make a brush</h2>
+  <div class="bwGrid">
+    <div>
+      <div id="bwTools" class="seg" role="group" aria-label="Draw with"><button data-bw="line" aria-pressed="true" title="Draw lines on the piece">Brush</button><button data-bw="shape" title="Draw round a shape: it is filled when you let go">Shape</button><button data-bw="ellipse" title="Drag to add a filled ellipse">Ellipse</button></div>
+      <canvas id="bwCv" width="520" height="200" title="Draw your piece here"></canvas>
+      <p class="bwHint">Draw inside the dashed box. The faint copies show how it joins its neighbours.</p>
+      <div class="bwRow"><label title="The colour to draw the piece with">Colour <input id="bwInk" type="color" value="#c8863c"></label><button id="bwUndo" title="Take back the last thing drawn on the piece">Undo</button><button id="bwClear" title="Start the piece again">Clear</button></div>
+      <div data-slider="bwSize|Line size|1|40|1|8"></div>
+    </div>
+    <div class="bwSide">
+      <div data-slider="bwLen|Piece length|5|30|1|10"></div>
+      <div data-slider="bwGap|Gap|0|200|5|20"></div>
+      <div id="bwColour" class="seg" role="group" aria-label="Colour"><button data-bwc="follow" aria-pressed="true" title="The piece takes the colour you paint with, with its lighter and darker parts as shades of it">Follows my ink</button><button data-bwc="keep" title="The piece always keeps the colours it was drawn in">Keeps its colours</button></div>
+      <canvas id="bwPrev" width="260" height="130" title="How a stroke with this brush looks"></canvas>
+      <div class="bwRow"><button id="bwUse" title="Paint with this brush">Use this brush</button><button id="bwCancel" title="Close without making a brush">Cancel</button></div>
     </div>
   </div>
 </dialog>

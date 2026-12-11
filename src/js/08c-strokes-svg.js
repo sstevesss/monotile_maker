@@ -31,14 +31,16 @@ let svGradN=0;  // gradient ids, unique on the page
 function svgRec(g,X,B,part,col){
   const pt=(p,i)=>[X[0]*p[i]+X[2]*p[i+1]+X[4],X[1]*p[i]+X[3]*p[i+1]+X[5]],c=col||solidOf(g.c),k=g.k;
   if(k==='line'&&g.mg){
-    const dark=col||darkOf(c);let out='';
-    for(const op of magicOps(g,X)){
+    const dark=col||darkOf(c),pick=s=>col||(typeof s==='string'?s:s?dark:c);let out='';
+    for(const op of magicOps(g,X,solidOf(g.c))){
+      if(op[0]==='P'){let d='';for(const l of op[2]){d+='M'+svP(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)d+='L'+svP(l[i][0],l[i][1]);d+='Z';}
+        if(d)out+=`<path d="${d}" fill="${pick(op[1])}" fill-rule="evenodd"/>`;continue;}
       if(op[0]==='F'){let d='';for(const f of op[2])d+='M'+svP(f[0],f[1])+'Q'+svP(f[2],f[3])+' '+svP(f[4],f[5])+'Q'+svP(f[6],f[7])+' '+svP(f[0],f[1])+'Z';
         if(d)out+=`<path d="${d}" fill="${op[1]?dark:c}"/>`;continue;}
       const q=op[3];let d='';
       if(op[0]==='L'){d='M'+svP(q[0][0],q[0][1]);if(q.length===1)d+='L'+svP(q[0][0]+1e-3,q[0][1]);else for(let i=1;i<q.length;i++)d+='L'+svP(q[i][0],q[i][1]);}
       else for(let i=0;i<q.length;i+=4)d+='M'+svP(q[i],q[i+1])+'L'+svP(q[i+2],q[i+3]);
-      if(d)out+=`<path d="${d}" stroke="${op[2]?dark:c}" stroke-width="${svN(op[1])}"${SV_LINE}/>`;
+      if(d)out+=`<path d="${d}" stroke="${pick(op[2])}" stroke-width="${svN(op[1])}"${SV_LINE}/>`;
     }
     return out;
   }
