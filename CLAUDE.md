@@ -436,7 +436,7 @@ P9f done and pushed: the row is `#brushPick` (picture + `#brushPickName`) openin
 Window: `#bwName`, `#bwUse` (Save, keep) and `#bwOnce`. Tests use `gal_click(sel)` (opens the gallery first).
 Pieces are drawn from `pbSimple(pb)` (simplified, `PB_TOL`), Bend from `pbDense` (cut every 0.1); `magicDraw` sets `patCull` (the
 canvas's area in drawn space) so copies outside it are skipped. The window starts on Bend.
-P9g (not pushed): `#magicBox` (Colours page, `showMagicBox` from syncPaintBar, refresh and paintUp) reshapes `lastMagicRec()`:
+P9g done and pushed: `#magicBox` (Colours page, `showMagicBox` from syncPaintBar, refresh and paintUp) reshapes `lastMagicRec()`:
 sliders `mWidth`/`mLeaf`/`mSpace`/`mGap`/`mLen` and `#mShuffle` call `magicEdit(done,shuffle)`, which remakes the recipe from
 `magicMine` (WeakMap recipe -> {base: the stroke as drawn, wp: width share}) through `artWith`; one Undo step per slider
 (`magicBefore`). Recipe fields `ls`/`lg` (vine) and `gp`/`pl` (pat), read by artRead.
