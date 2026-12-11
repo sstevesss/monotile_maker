@@ -3596,6 +3596,65 @@ with page_with_hooks(HOOK) as (page, errors):
     check("P9d: pattern strokes on p6, p4m (kaleidoscope) and two tiles: the SVG tile draws them as shapes matching the picture",
           all(v == ["pattern", True, True] for v in pres.values()), pres)
 
+    # ----- paint update P9e: Bend and the ready-made brushes (rope, braid, ribbon, hearts)
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',5);setInk('#c8863c')")
+    paint_tool(page, "pencil")
+    page.click("#magicBtn")
+    ready = page.evaluate("[...document.querySelectorAll('#readyRow [data-ready]')].map(b=>b.dataset.ready)")
+    page.click('[data-ready="Rope"]')
+    rsel = page.evaluate("[paintTool,curBrush.mode,curBrush===READY[0][1],document.querySelector('[data-ready=Rope]').getAttribute('aria-pressed')]")
+    pmoves(wave, steps=1)
+    bend = page.evaluate("""()=>{const g=S.art[S.art.length-1].g,X=[3,0.4,-0.4,3,7,5],{pts}=magicPts(g,X);let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+      const ops=patternParts(g,X,'#c8863c'),per=g.pb.art.length,step=g.pb.len*g.w*Math.sqrt(Math.abs(X[0]*X[3]-X[1]*X[2]))/Math.sqrt(9.16)*Math.sqrt(9.16);
+      // a bend copy's points stay within half a brush width (times the drawn scale) of the line
+      const k=Math.sqrt(Math.abs(X[0]*X[3]-X[1]*X[2])),near=p=>{let d=1e9;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));d=Math.min(d,Math.hypot(a[0]+t*dx-p[0],a[1]+t*dy-p[1]));}return d;};
+      let worst=0;for(const o of ops.slice(per,per*3))for(const l of o[2])for(const p of l)worst=Math.max(worst,near(p)/g.w);
+      const m=patternParts(g,comp([-1,0,0,1,0,0],X),'#c8863c');
+      const mir=m.length===ops.length&&ops.every((o,i)=>o[2].every((l,j)=>l.every((p,q)=>Math.abs(-p[0]-m[i][2][j][q][0])<1e-6&&Math.abs(p[1]-m[i][2][j][q][1])<1e-6)));
+      return {copies:ops.length/per,expect:Math.ceil(L/(g.pb.len*g.w)),worst,mir,cols:new Set(ops.map(o=>o[1])).size};}""")
+    check("P9e: four ready-made brushes in the magic row; Rope bends: one copy per piece length along the whole line, every point "
+          "within about half a brush width of the line, mirrored in mirror images, in shades of the ink",
+          ready == ["Rope", "Braid", "Ribbon", "Hearts"] and rsel == ["pattern", "bend", True, "true"] and bend["copies"] == bend["expect"]
+          and bend["worst"] < 0.62 and bend["mir"] and bend["cols"] == 4, [ready, rsel, bend])
+    for name in ["Braid", "Ribbon", "Hearts"]:
+        page.click(f'[data-ready="{name}"]')
+        pmoves([(200, 450 + 40 * ["Braid", "Ribbon", "Hearts"].index(name)), (430, 470 + 40 * ["Braid", "Ribbon", "Hearts"].index(name))], steps=10)
+    look = page.evaluate(PIXELS)
+    rows0 = page.evaluate("document.querySelectorAll('#pbRow button').length")
+    text = page.evaluate("JSON.stringify(project())")
+    was = page.evaluate(ARTS)
+    page.evaluate("()=>{S.art=NOART;refresh();}")
+    page.evaluate("t=>openFile(t)", text)
+    page.click('[data-ready="Rope"]')
+    rkept = [json.loads(page.evaluate(ARTS)) == json.loads(was), page.evaluate(PIXELS) == look,
+             page.evaluate("document.querySelectorAll('#pbRow button').length") == rows0,
+             page.evaluate("JSON.parse(JSON.stringify(project())).design.art.b.map(b=>b.mode+(b.bc||''))")]
+    # the window: Bend for your own piece
+    page.click("#makeBrush")
+    page.click('[data-bwm="bend"]')
+    page.evaluate("$('bwInk').value='#000000'")
+    bw_draw([(200, 100), (330, 100)])
+    page.click("#bwUse")
+    wmode = page.evaluate("[curBrush.mode,paintTool]")
+    bref = page.evaluate("""()=>{const line={k:'line',c:'#000000',p:[0,0,1,1],w:1,mg:'pat',sd:1,pb:0},br={len:1,gap:0,mode:'bend',f:true,art:[{k:'line',p:[0,0,1,0],w:0.1,c:'#000000'}]};
+      return [[br],[{...br,bc:'#12345'}],[{...br,bc:'#11223344'}]].map(b=>{try{artRead({g:[line],r:[[0,0,1,0,0,1,0,0]],b},1);return false;}catch(e){return true;}});}""")
+    check("P9e: braid, ribbon and hearts paint; a file keeps the brushes (Bend and the ink's base colour) and the look pixel for "
+          "pixel, and a ready-made brush read back is not shown twice; the window makes a Bend brush; odd base colours refused",
+          rkept[:3] == [True, True, True] and sorted(rkept[3]) == sorted(["bend#888888", "bend#888888", "bend#888888", "stamp#888888"])
+          and wmode == ["bend", "pattern"] and bref == [False, True, True], [rkept, wmode, bref])
+    bres = {}
+    for sym, n, count in [("p6", 36, 1), ("p4m", 32, 1), ("p1", 32, 2)]:
+        p4_setup(sym, n, count)
+        page.evaluate("$('fadeUi').checked=false;setSlider('pen',5);setInk('#c8863c')")
+        paint_tool(page, "pencil")
+        page.click("#magicBtn")
+        page.click('[data-ready="Rope"]')
+        pmoves(wave, steps=1)
+        sv = page.evaluate(SVG_VS_PNG)
+        bres[sym + str(count)] = [sv["svg"] < 0.04, sv["images"] == 0]
+    check("P9e: rope strokes on p6, p4m and two tiles: the SVG tile draws them as shapes matching the picture",
+          all(v == [True, True] for v in bres.values()), bres)
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []

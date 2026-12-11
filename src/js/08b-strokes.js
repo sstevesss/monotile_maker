@@ -94,7 +94,9 @@ const pbCols=new WeakMap(),pbReaches=new WeakMap();
 // how far a brush's piece reaches from the point it is stamped at, in brush widths (parts drawn outside the dashed box count)
 function pbReach(pb){
   let r=pbReaches.get(pb);if(r!==undefined)return r;r=0.5;const c=pb.len/2;
-  for(const q of pb.art)for(const p of q.k==='fill'?q.loops:[q.p])for(let i=0;i<p.length;i+=2)r=Math.max(r,Math.hypot(p[i]-c,p[i+1])+(q.w||0)/2);
+  // Bend: the last copy can run past the line's end by its whole length
+  for(const q of pb.art)for(const p of q.k==='fill'?q.loops:[q.p])for(let i=0;i<p.length;i+=2)
+    r=Math.max(r,Math.hypot(p[i]-c,p[i+1])+(q.w||0)/2,pb.mode==='bend'?Math.abs(p[i])+(q.w||0)/2:0);
   pbReaches.set(pb,r);return r;
 }
 // the colour a piece of colour c takes: its own, or (following the ink) the ink made lighter or darker as c is next to the
@@ -103,11 +105,53 @@ function pbColour(pb,c,ink){
   if(!pb.f)return c;
   let m=pbCols.get(pb);if(!m){m=new Map();pbCols.set(pb,m);}
   const key=c+ink;let o=m.get(key);
-  if(!o){const t=(lum(c)-lum(pb.art[0].c))/255;o=t>0?mix(ink,255,Math.min(1,t*1.3)):t<0?mix(ink,0,Math.min(1,-t*1.3)):ink;m.set(key,o);}
+  if(!o){const t=(lum(c)-lum(pb.bc||pb.art[0].c))/255;o=t>0?mix(ink,255,Math.min(1,t*1.3)):t<0?mix(ink,0,Math.min(1,-t*1.3)):ink;m.set(key,o);}
   return o;
+}
+// Bend (P9e): the piece's points are carried along the line (u = distance along it, v = across), so the piece flows round
+// curves and copies join up. Its outlines are cut into short pieces first (pbDense) so long straight edges can bend.
+const pbDenses=new WeakMap();
+function pbDense(pb){
+  let d=pbDenses.get(pb);if(d)return d;
+  const cut=(p,closed)=>{const o=[],n=p.length>>1;for(let i=0;i<n;i++){const j=(i+1)%n;o.push(p[2*i],p[2*i+1]);if(!closed&&i===n-1)break;
+    const dx=p[2*j]-p[2*i],dy=p[2*j+1]-p[2*i+1],m=Math.ceil(Math.hypot(dx,dy)/0.06);for(let k=1;k<m;k++)o.push(p[2*i]+dx*k/m,p[2*i+1]+dy*k/m);}return o;};
+  let umax=-Infinity;
+  const art=pb.art.map(q=>{const o=q.k==='fill'?{...q,loops:q.loops.map(l=>cut(l,true))}:{...q,p:cut(q.p,false)};
+    for(const p of o.k==='fill'?o.loops:[o.p])for(let i=0;i<p.length;i+=2)if(p[i]>umax)umax=p[i];return o;});
+  d={art,umax};pbDenses.set(pb,d);return d;
+}
+function bendParts(g,X,ink,pts,flip){
+  const pb=g.pb,w=g.w,n=pts.length,L=new Float64Array(n),tx=new Float64Array(n),ty=new Float64Array(n),ops=[];
+  for(let i=1;i<n;i++)L[i]=L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+  const total=L[n-1];
+  for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)];let x=b[0]-a[0],y=b[1]-a[1],m=Math.hypot(x,y);
+    if(!m&&n>1){x=pts[n-1][0]-pts[0][0];y=pts[n-1][1]-pts[0][1];m=Math.hypot(x,y);}if(!m){x=1;y=0;m=1;}tx[i]=x/m;ty[i]=y/m;}
+  // a point s along the line: [x, y, tangent x, tangent y, size]; beyond the ends the line carries straight on
+  let seg=1;
+  const at=s=>{
+    if(s<=0||n<2){const k=g.ws?g.ws[0]/w:1;return [pts[0][0]+tx[0]*s,pts[0][1]+ty[0]*s,tx[0],ty[0],k];}
+    if(s>=total){const e=n-1,k=g.ws?g.ws[e]/w:1;return [pts[e][0]+tx[e]*(s-total),pts[e][1]+ty[e]*(s-total),tx[e],ty[e],k];}
+    if(L[seg-1]>s)seg=1;while(seg<n-1&&L[seg]<s)seg++;
+    const a=seg-1,f=L[seg]>L[a]?(s-L[a])/(L[seg]-L[a]):0;let x=tx[a]+(tx[seg]-tx[a])*f,y=ty[a]+(ty[seg]-ty[a])*f;const m=Math.hypot(x,y)||1;
+    const k=g.ws?(g.ws[a]+(g.ws[seg]-g.ws[a])*f)/w:1;
+    return [pts[a][0]+(pts[seg][0]-pts[a][0])*f,pts[a][1]+(pts[seg][1]-pts[a][1])*f,x/m,y/m,k];
+  };
+  const D=pbDense(pb),step=pb.len*w*(1+pb.gap);
+  let count=Math.max(1,Math.ceil(total/step-1e-9));
+  // while drawing live only copies the line has fully passed are drawn (the ones at the end still change as it grows)
+  if(g.pf!==undefined){count=0;while((count*step+D.umax*w+w)<total)count++;}
+  patternParts.n=count;
+  for(let k=g.pf||0;k<count;k++){
+    const s0=k*step,mid=at(s0+pb.len*w/2),W=w*mid[4];
+    const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2){const a=at(s0+p[i]*w),v=p[i+1]*w*a[4]*flip;o[i>>1]=[a[0]-a[3]*v,a[1]+a[2]*v];}return o;};
+    for(const q of D.art){const col=pbColour(pb,q.c,ink);
+      if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
+  }
+  return ops;
 }
 function patternParts(g,X,ink){
   const {pts,flip}=magicPts(g,X),pb=g.pb,w=g.w,R=pb.len*w,step=R*(1+pb.gap),ops=[];
+  if(pb.mode==='bend')return bendParts(g,X,ink,pts,flip);
   const put=(x,y,dir,s)=>{
     const c=Math.cos(dir),n=Math.sin(dir),W=w*s,fx=-n*W*flip,fy=c*W*flip,ax=c*W,ay=n*W,ox=x-ax*pb.len/2,oy=y-ay*pb.len/2;
     const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2)o[i>>1]=[ox+ax*p[i]+fx*p[i+1],oy+ay*p[i]+fy*p[i+1]];return o;};
@@ -1324,7 +1368,8 @@ function artSave(art){
 }
 // a saved pattern brush (P9d), checked; n counts its points
 function brushRead(b,bad,num,nums,col){
-  if(!b||typeof b!=='object'||!num(b.len)||b.len<0.3||b.len>4||!num(b.gap)||b.gap<0||b.gap>3||b.mode!=='stamp'||typeof b.f!=='boolean'
+  if(!b||typeof b!=='object'||!num(b.len)||b.len<0.3||b.len>4||!num(b.gap)||b.gap<0||b.gap>3||(b.mode!=='stamp'&&b.mode!=='bend')||typeof b.f!=='boolean'
+    ||(b.bc!==undefined&&(!col(b.bc)||b.bc.length!==7))
     ||!Array.isArray(b.art)||!b.art.length||b.art.length>400)bad();
   let n=0;
   const art=b.art.map(q=>{
@@ -1335,7 +1380,7 @@ function brushRead(b,bad,num,nums,col){
     bad();
   });
   if(n>40000)bad();
-  const o={len:b.len,gap:b.gap,mode:'stamp',f:b.f,art:Object.freeze(art)};Object.defineProperty(o,'n',{value:n});return Object.freeze(o);
+  const o={len:b.len,gap:b.gap,mode:b.mode,f:b.f,...(b.bc?{bc:b.bc.toLowerCase()}:{}),art:Object.freeze(art)};Object.defineProperty(o,'n',{value:n});return Object.freeze(o);
 }
 // read saved strokes, refusing anything odd (files and links come from anywhere)
 function artRead(o,count){

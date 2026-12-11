@@ -766,7 +766,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9b | Groundwork for more magic brushes: one Magic button and row, magic brushes drawn from a short shared list of steps. Rope was built and taken out again (owner, 2026-12-11: "looks unprofessional"; people expect a braided look) | S | Done and pushed 2026-12-11 (see "Phase P9b") |
 | P9c | Mockup: the "Make a brush" square (a mini canvas), how Stamp and Bend look along a stroke, My brushes | S || Done and pushed 2026-12-11 (`mockups/pattern-brush.html`), answered (see "Phase P9c") |
 | P9d | Pattern brushes, part 1: draw a short piece on the mini canvas with the usual tools; Stamp mode repeats it along the stroke, turned to follow it; the brush is kept with the design (files, links, Undo, every kind of repeat) | M || Done 2026-12-11, not pushed: awaiting the owner's try (see "Phase P9d") |
-| P9e | Bend mode (the piece flows round curves, its points moved along the stroke); ready-made pattern brushes with proper shading: twisted rope (two strands), braid (three), ribbon | S-M | |
+| P9e | Bend mode (the piece flows round curves, its points moved along the stroke); ready-made pattern brushes with proper shading: twisted rope (two strands), braid (three), ribbon | S-M || Done 2026-12-11, not pushed (see "Phase P9e") |
 | P9f | My brushes: save, rename, delete and reuse pattern brushes across designs | S | |
 | P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | |
 | P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | |
@@ -1380,4 +1380,23 @@ Pattern brushes, part 1: Make a brush and Stamp (`17e-brush-window.js`; drawing,
   pattern strokes shows "Change brush"; the window opens on the first picked stroke's brush and "Change picked strokes" gives
   only those strokes the changed brush (one Undo step). Every other stroke keeps its brush. Picked strokes with different
   brushes all take the one changed brush. More canvas tools went into the plan as P9h2.
+
+### Phase P9e (2026-12-11)
+Bend and the ready-made pattern brushes.
+- Bend (`bendParts`, 08b): every point of the piece is carried along the line (u = distance along it, v = across, with the
+  direction blended smoothly between the line's points), so copies flow round curves and join up. Outlines are cut into
+  short pieces first (`pbDense`) so long edges can bend. Pen pressure sizes the piece where each point sits. While painting,
+  only copies the line has fully passed are drawn (the last one appears a little behind the pointer, the full stroke when
+  you let go). Mirror images bend mirrored.
+- Ready-made brushes (`READY` in 17e), shown first in the magic row: Rope (three slanted strands with grooves and
+  highlights over a dark core), Braid (two crossing rows of strands), Ribbon (a band that twists, front in the ink and back
+  darker), Hearts (Stamp with a gap). Drawn in greys: `bc` (#888888) becomes the ink and lighter/darker greys its shades
+  (`pbColour` now measures from `bc` when a brush has one). "Edit" on a ready-made brush makes your own copy of it.
+- The window gets a Stamp / Bend switch. Files keep `mode` and `bc`; a ready-made brush read back from a file is not shown
+  twice in the row (`pbKey` compares brushes by content).
+- The magic row wraps onto two lines with smaller pictures (layout left for R1).
+- Checks: the four buttons; Rope bends (one copy per piece length, points within about half a brush width of the line,
+  mirrored, four shades); braid, ribbon and hearts paint; a file keeps them pixel for pixel and the row does not grow;
+  the window makes a Bend brush; odd base colours refused; SVG matches on p6, p4m and two tiles.
+- Not tested: real pens and phones; how the hearts and rope look to the owner at everyday sizes.
 

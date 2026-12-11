@@ -175,7 +175,8 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #bwCv{display:block;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;max-width:100%;cursor:crosshair}
 #bwPrev{border:1px solid var(--line);border-radius:10px;background:#fff;max-width:100%}.bwHint{font-size:12px;color:var(--soft);margin:6px 0}
 .bwRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.bwRow label{display:flex;gap:6px;align-items:center;font-size:13px}
-#pbRow canvas{width:40px;height:20px;display:block;border-radius:4px}
+#pbRow canvas,#readyRow canvas{width:36px;height:18px;display:block;border-radius:4px}
+#paintBar #magicSeg{flex-wrap:wrap;max-width:100%}#paintBar #magicSeg button{padding:4px 6px}
 #keys dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0 0 14px;font-size:13px}#keys dd{margin:0}
 kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
 @media (hover:none){.hover-only{display:none}}
@@ -311,7 +312,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <b id="paintName">Brush</b>
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
   <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
-  <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><span id="pbRow" style="display:contents"></span><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke"><span>+ Make a brush</span></button><button id="editBrush" hidden title="Change the brush in hand (strokes already painted keep their look)"><span>Edit</span></button></div>
+  <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><span id="readyRow" style="display:contents"></span><span id="pbRow" style="display:contents"></span><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke"><span>+ Make a brush</span></button><button id="editBrush" hidden title="Change the brush in hand (strokes already painted keep their look)"><span>Edit</span></button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button></div>
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-stamp"/></svg></button></div>
@@ -628,6 +629,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     </div>
     <div class="bwSide">
       <div data-slider="bwLen|Piece length|5|30|1|10"></div>
+      <div id="bwMode" class="seg" role="group" aria-label="Along the stroke"><button data-bwm="stamp" aria-pressed="true" title="Whole copies of the piece, each turned to follow the stroke">Stamp</button><button data-bwm="bend" title="The piece bends round the curves of the stroke, copies joining up">Bend</button></div>
       <div data-slider="bwGap|Gap|0|200|5|20"></div>
       <div id="bwColour" class="seg" role="group" aria-label="Colour"><button data-bwc="follow" aria-pressed="true" title="The piece takes the colour you paint with, with its lighter and darker parts as shades of it">Follows my ink</button><button data-bwc="keep" title="The piece always keeps the colours it was drawn in">Keeps its colours</button></div>
       <canvas id="bwPrev" width="260" height="130" title="How a stroke with this brush looks"></canvas>

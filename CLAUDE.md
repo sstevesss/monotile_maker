@@ -426,6 +426,9 @@ P9d (not pushed): pattern brushes. Recipe `line{mg:'pat',pb,sd}`; `pb` = frozen 
 `e.patTo`) so only new copies are drawn; `pbReach` (piece radius) sets `reachW`; `#editBrush` reopens `curBrush` (`bw.edit`), `brushVer`
 rebuilds the row. Select's `#selBrush` (shown by `syncSelBar` when `selPatterns()` finds picked pattern strokes) opens the window
 with `bw.picked`; `useBrush` then swaps `pb` in only those recipes (`artWith`, one Undo step).
+P9e (not pushed): `mode:'bend'` brushes drawn by `bendParts` (points carried along the line; `pbDense` cuts outlines; live drawing
+shows only copies the line has passed). Optional brush `bc` = the colour that becomes the ink. `READY` (17e, built by `readyBrushes`):
+Rope, Braid, Ribbon, Hearts in `#readyRow` (`[data-ready]`); `pbKey` compares brushes by content so file copies are not listed twice.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
