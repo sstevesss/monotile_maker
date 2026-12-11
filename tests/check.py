@@ -3986,8 +3986,20 @@ with page_with_hooks(HOOK) as (page, errors):
     notkept = page.evaluate("project().design.view.night")
     page.evaluate("$('nightKeep').checked=true;localStorage.removeItem('monotile-nightkeep')")
     reopened = page.evaluate("()=>{const t=JSON.stringify(project());$('night').checked=false;openFile(t,'x');return $('night').checked;}")
+    # follow-up: speckle glows too (point glows and a haze: three blurs in the SVG), and Vine gets a bright stem
+    paint_tool(page, "spray")
+    page.click('[data-fx="neon"]')
+    page.evaluate("setInk('#9dff3c')")
+    gb = page.evaluate(GLOW, 600 - 40)
+    pmoves([(480, 600), (100, 600)], 40)
+    ga = page.evaluate(GLOW, 600 - 40)
+    speck_glow = max(a2 - b2 for a2, b2 in zip(ga, gb))
+    speck = page.evaluate("""()=>{const g=S.art.slice(-1)[0].g,m=new DOMMatrix([10,0,0,10,0,0]);return [g.k,g.fx,isFinite(fxGlow(m,g)),
+      (svgText().match(/feGaussianBlur/g)||[]).length,!!neonCore(g),!!neonCore({k:'line',mg:'vine',p:[0,0,1,1],w:1,c:'#ffe14d',fx:'n',fs:.5})]}""")
     page.click('[data-fx="flat"]')
     page.evaluate("$('night').checked=false;nightChanged()")
+    check("P10 follow-up: Neon speckle glows round its dots (and the SVG has the haze), Vine gets a bright stem",
+          speck[:3] == ["dots", "n", True] and speck[3] >= 5 and speck[4] and speck[5] and speck_glow > 20, [speck, speck_glow])
     check("P10: Neon glows around the line with no seam at tile edges, Metallic shines in bands; both survive a file, odd values "
           "are refused; the SVG tile matches the picture; picking Neon turns night tiles on, saved with the design only when asked",
           night_auto and neon == ["n", 0.5] and glow_min > 30 and jump < 60 and metal == "m" and shine > 120

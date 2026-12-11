@@ -108,12 +108,11 @@ function svgFx(g,Xs,B,body,fid){
     if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}
   const reg=`x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}"`,fs=g.fs??0.5;
   if(g.fx==='n'){
-    const R=g.w*(0.5+1.6*fs);let core='';
-    if(g.k==='line'&&!g.mg){const c=neonCore(g);for(const X of Xs)core+=svgRec(c,X,B);}
-    return `<filter id="${fid}" filterUnits="userSpaceOnUse" ${reg}><feGaussianBlur in="SourceGraphic" stdDeviation="${svN(R*1.7)}" result="a"/>`+
-      `<feComponentTransfer in="a" result="a2"><feFuncA type="linear" slope="${svN(0.5+0.4*fs)}"/></feComponentTransfer>`+
-      `<feGaussianBlur in="SourceGraphic" stdDeviation="${svN(R*0.65)}" result="b"/><feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.85"/></feComponentTransfer>`+
-      `<feMerge><feMergeNode in="a2"/><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g filter="url(#${fid})">${body}</g>${core}`;
+    const R=fxSize(g)*(0.5+1.6*fs),c=neonCore(g),P=fxPasses(g,false);let core='';
+    if(c)for(const X of Xs)core+=svgRec(c,X,B);
+    return `<filter id="${fid}" filterUnits="userSpaceOnUse" ${reg}>`+P.map(([k,al],i)=>`<feGaussianBlur in="SourceGraphic" stdDeviation="${svN(R*k)}" result="g${i}"/>`+
+      `<feComponentTransfer in="g${i}" result="h${i}"><feFuncA type="linear" slope="${svN(al)}"/></feComponentTransfer>`).join('')+
+      `<feMerge>${P.map((_,i)=>`<feMergeNode in="h${i}"/>`).join('')}<feMergeNode in="SourceGraphic"/></feMerge></filter><g filter="url(#${fid})">${body}</g>${core}`;
   }
   let shape='';for(const X of Xs)shape+=svgRec(g,X,B,undefined,'#ffffff');
   const k=0.25+0.75*fs,P=g.w*2.2,st=[[0,'#000000',0.42*k],[0.22,'#ffffff',0.75*k],[0.32,'#ffffff',0.15*k],[0.55,'#ffffff',0],[0.78,'#000000',0.25*k],[1,'#000000',0.42*k]];

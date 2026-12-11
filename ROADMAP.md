@@ -1520,6 +1520,10 @@ My brushes and the brush gallery (17e).
   smaller copy and stretched back up, and while drawing a line it is a few faint wide lines along its centre line (the owner's
   idea) instead of a blur; the full glow comes on release. Now about 33 ms per frame at 1920 x 1000 (Flat Vine 23-28 there: the
   repeat picture is remade on every move, left for R2). The glow's reach is added to the stroke's, not multiplied.
+- Second follow-up (owner: "a little odd not having the bright glow along the center"; speckle): the bright middle now shows
+  while drawing too, Vine gets a pale line along its stem (`neonCore`), and Neon speckle glows: a glow round each dot and a wide
+  haze round the group (`fxPasses`: a third pass 4 times the glow; speckle never glowed before because dots have a radius, not
+  a width: `fxSize`). Neon speckle about 24 ms per frame at 1920 x 1000 (Flat 18).
 - Not tested: phones; how the glow looks in printed pictures; Safari (it has no canvas blur filter, so Neon and Metallic draw
   flat there, as the soft brush does).
 

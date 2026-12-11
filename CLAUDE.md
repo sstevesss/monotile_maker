@@ -454,7 +454,7 @@ P9j done and pushed: size while drawing. `drag.penE` eases the pen size toward `
 it sizes instead of zooming; Ctrl+press starts `drag.kind==='size'` (ring and number in `paintCursor`).
 P10 done and pushed: recipe `fx` ('n'|'m') + `fs`; `withLook` adds them from `paintFx` (var in 08b, set by `setFx` in 17b; `#fxBox` on the
 Colours page, slider `fxs`). drawGroup sends fx strokes through the scratch canvas to `fxLay` (Neon: blur passes + sharp; Metallic:
-`bandPat` source-atop on `fxCanvas`), Neon core via `neonCore`; liveUpdate uses `fxLay(...,live=true)` (one pass). `fxReach` widens
+`bandPat` source-atop on `fxCanvas`), Neon core via `neonCore` (lines, speckle dots, Vine's stem; also while drawing), passes `fxPasses` (speckle adds a haze), size `fxSize`; liveUpdate uses `fxLay(...,live=true)` (one pass). `fxReach` widens
 `reachW`. SVG: `svgFx` (08c). Night tiles: `#night` (`nightOn()`, in `colour()` and `tileFill()`), `#nightKeep` (`monotile-nightkeep`),
 saved as `view.night=1`. Metals palette `metal` (picking one sets Metallic). bench `paint neon`/`paint metal` rows.
 

@@ -282,10 +282,22 @@ let seeCanvas=null;
 // stroke (and a pale core along plain lines). Metallic: bands of light and shade over the stroke, keeping its colours.
 var paintFx='flat';
 // how far past the stroke Neon's glow shows: about 2.5 times the wide blur (fxGlow*1.7), where it has faded to nothing
-const fxReach=(g,w)=>g.fx==='n'?w*4.3*(0.5+1.6*(g.fs??0.5)):0;
-const fxGlow=(m,g)=>Math.max(1.5,g.w*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*(0.5+1.6*(g.fs??0.5)));
+// (speckle also gets a wide haze round the group of dots: its widest pass is 4 times the glow)
+const fxSize=g=>g.k==='dots'?2*g.r:g.w||0.5;
+const fxPasses=(g,live)=>g.k==='dots'?(live?[[1,0.7],[4,0.45]]:[[1.2,0.5+0.4*(g.fs??0.5)],[0.5,0.85],[4,0.6]]):live?[[1,0.7]]:[[1.7,0.5+0.4*(g.fs??0.5)],[0.65,0.85]];
+const fxReach=(g,w)=>g.fx==='n'?w*2.5*(g.k==='dots'?4:1.7)*(0.5+1.6*(g.fs??0.5)):0;
+const fxGlow=(m,g)=>Math.max(1.5,fxSize(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*(0.5+1.6*(g.fs??0.5)));
 const lighten=(c,t)=>{const h=solidOf(c);return '#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-t)+255*t).toString(16).padStart(2,'0')).join('');};
-function neonCore(g){const o={...g,c:lighten(g.c,0.75),w:g.w*0.32};if(g.ws)o.ws=g.ws.map(x=>x*0.32);delete o.op;delete o.fx;delete o.sf;if(g.cs)o.cs=g.cs.map(c=>lighten(c,0.75));return o;}
+// the bright middle of a Neon stroke, or null: plain lines and speckle dots get a paler, thinner copy; Vine a pale line
+// along its stem (its leaves keep their colour)
+function neonCore(g){
+  let o;
+  if(g.k==='dots')o={...g,r:g.r*0.45};
+  else if(g.k==='line'&&!g.mg)o={...g,w:g.w*0.32,...(g.ws?{ws:g.ws.map(x=>x*0.32)}:{})};
+  else if(g.k==='line'&&g.mg==='vine'){o={k:'line',p:g.p,w:g.w*0.13,c:g.c};if(g.ws)o.ws=g.ws.map(x=>x*0.13);if(g.cs)o.cs=g.cs;}
+  else return null;
+  o.c=lighten(g.c,0.75);if(o.cs)o.cs=o.cs.map(c=>lighten(c,0.75));delete o.op;delete o.fx;delete o.fs;delete o.sf;delete o.live;return o;
+}
 const bandPats=new Map();let fxCanvas=null;
 // diagonal bands, period P canvas pixels: dark, a bright streak, clear, a softer shade (alpha from the shine)
 function bandPat(c,P,sh){
@@ -317,7 +329,7 @@ function fxLay(c,src,m,g,b,live,soft){
   const blurS=soft?`blur(${softPx(m,g)}px) `:'',a0=c.globalAlpha;
   if(g.fx==='n'){
     const R=fxGlow(m,g);
-    for(const [k,al] of live?[[1,0.7]]:[[1.7,0.5+0.4*(g.fs??0.5)],[0.65,0.85]]){c.globalAlpha=a0*al;glowPass(c,src,b,R*k);}
+    for(const [k,al] of fxPasses(g,live)){c.globalAlpha=a0*al;glowPass(c,src,b,R*k);}
     c.filter=blurS||'none';c.globalAlpha=a0;c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';return;
   }
   // Metallic: the bands only where the stroke is (source-atop), on a copy of its box
@@ -346,7 +358,8 @@ function drawGroup(c,recs,B){
     if(b)fxLay(c,seeCanvas,m,g,b,false,soft);
     c.restore();
     // Neon: a bright core along plain lines, on top
-    if(g.fx==='n'&&g.k==='line'&&!g.mg&&b){c.save();c.globalAlpha=a;const core=neonCore(g);for(const r of recs)for(const J of Js)drawRec(c,core,comp(B,comp(J,r.T)),B);c.restore();}
+    const core=g.fx==='n'&&b?neonCore(g):null;
+    if(core){c.save();c.globalAlpha=a;for(const r of recs)for(const J of Js)drawRec(c,core,comp(B,comp(J,r.T)),B);c.restore();}
     return;
   }
   if(soft){
@@ -669,6 +682,9 @@ function liveUpdate(e,art,i,s,B,grew){
       for(const [k,al] of neonEnvelope(g)){sc.globalAlpha=a0*al;const o=envRec(g,k);for(const r of mine)for(const J of innerMaps())drawRec(sc,o,comp(B,comp(J,r.T)),B);}
       sc.setTransform(1,0,0,1,0,0);sc.globalAlpha=a0;sc.drawImage(e.liveCv,0,0);
     }else{const b=pixBox(m,g,mine,B,W,H);if(b)fxLay(sc,e.liveCv,m,g,b,true,g.sf);}
+    // the bright middle shows while drawing too
+    const core=g.fx==='n'?neonCore(g):null;
+    if(core){sc.setTransform(m);for(const r of mine)for(const J of innerMaps())drawRec(sc,core,comp(B,comp(J,r.T)),B);sc.setTransform(1,0,0,1,0,0);}
   }else if(g.sf&&SOFT_OK){
     const m=e.ctx.getTransform(),b=pixBox(m,g,art.slice(i).filter(r=>r.s===s),B,W,H);
     if(b){sc.filter=`blur(${softPx(m,g)}px)`;sc.drawImage(e.liveCv,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);sc.filter='none';}
