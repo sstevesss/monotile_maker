@@ -3505,7 +3505,7 @@ with page_with_hooks(HOOK) as (page, errors):
     bw_draw([(210 + i * 5, 100 + 30 * math.sin(i / 3)) for i in range(21)])
     page.click('[data-bw="ellipse"]')
     bw_draw([(240, 60), (280, 90)])
-    piece = page.evaluate("[bw.art.map(q=>q.k),bw.f,$('bwUse').disabled]")
+    piece = page.evaluate("[bw.art.map(q=>q.k),bwFollows(),$('bwUse').disabled]")
     page.click("#bwUse")
     used = page.evaluate("[paintTool,$('brushWin').open,brushList().length,String(brushList().includes(curBrush))]")
     n0 = page.evaluate("past.length")
@@ -3524,15 +3524,16 @@ with page_with_hooks(HOOK) as (page, errors):
           and used == ["pattern", False, 1, "true"] and pat["mg"] == "pat" and pat["same"] and pat["copies"] == pat["expect"]
           and pat["copies"] >= 4 and pat["cols"] == ["#2e86de"] and pat["b"] == 1 and pat["idx"] == [0, 0] and psteps == 2,
           [opened, keys_wait, piece, used, pat, psteps])
-    # several colours keep their own (the switch moves by itself); mirror images; a file keeps the look; odd brushes refused
+    # several colours keep their own (drawn on the keep layer); mirror images; a file keeps the look; odd brushes refused
     gal_click("#makeBrush")
     page.click('[data-bw="line"]')
     page.click('[data-bwm="stamp"]')
+    page.click('[data-bwc="keep"]')  # P10b: drawn on the "Keeps its colours" layer
     page.evaluate("$('bwInk').value='#ff0000'")
     bw_draw([(220, 100), (300, 100)])
     page.evaluate("$('bwInk').value='#00aa00'")
     bw_draw([(220, 70), (300, 130)])
-    keep = page.evaluate("bw.f")
+    keep = page.evaluate("bwFollows()")
     page.click("#bwUse")
     pmoves([(200, 560), (430, 540)], steps=10)
     kcols = page.evaluate("()=>{const g=S.art[S.art.length-1].g;return [...new Set(patternParts(g,[1,0,0,1,0,0],'#2e86de').map(o=>o[0]==='P'?o[1]:o[2]))].sort();}")
@@ -3905,6 +3906,52 @@ with page_with_hooks(HOOK) as (page, errors):
     check(f"P9i: {len(each)} ready-made brushes (fun and zany ones too) all draw and pass the file reader's limits; Ducklings, Chomp and "
           "Caterpillar paint with the real mouse and survive a file; the gallery shows them all",
           len(each) >= 24 and not bad and sorted(used) == sorted(some) and rt and gal == len(each), [len(each), bad, used, rt, gal])
+
+    # ----- paint update P10b: two layers in the brush window ("Follows my ink" and "Keeps its colours")
+    p4_setup("p1", 32)
+    paint_tool(page, "pencil")
+    page.click("#magicBtn")
+    gal_click("#makeBrush")
+    page.click('[data-bwm="stamp"]')
+    page.click('[data-bw="line"]')
+    page.evaluate("$('bwInk').value='#000000'")
+    bw_draw([(220, 100), (300, 100)])        # a line on the follow layer
+    page.click('[data-bwc="keep"]')
+    page.click('[data-bw="ellipse"]')
+    page.evaluate("$('bwInk').value='#ff0000'")
+    bw_draw([(240, 60), (280, 90)])          # an ellipse on the keep layer
+    layers = page.evaluate("bw.art.map(q=>q.kp)")
+    # the line is on the other layer, so Pick does not find it; on the follow layer it does
+    page.click('[data-bw="pick"]')
+    page.evaluate("$('bwInk').value='#123456'")
+    cb = page.locator("#bwCv").bounding_box()
+    kk = cb["width"] / 520
+    page.mouse.click(cb["x"] + 260 * kk, cb["y"] + 100 * kk)
+    pick_other = page.evaluate("$('bwInk').value")
+    page.click('[data-bwc="follow"]')
+    page.mouse.click(cb["x"] + 260 * kk, cb["y"] + 100 * kk)
+    pick_mine = page.evaluate("$('bwInk').value")
+    # To other layer: the line goes to keep and back (one Undo step)
+    page.click('[data-bw="swap"]')
+    page.mouse.click(cb["x"] + 260 * kk, cb["y"] + 100 * kk)
+    swapped = page.evaluate("[bw.art.map(q=>q.kp),bwFollows()]")
+    page.click("#bwUndo")
+    page.click("#bwUse")
+    page.evaluate("setInk('#2e86de')")
+    pmoves([(480, 400), (200, 420)], 20)
+    cols = page.evaluate("()=>{const g=S.art[S.art.length-1].g;return [g.pb.f,g.pb.art.map(q=>!!q.kp),[...new Set(patternParts(g,[1,0,0,1,0,0],'#2e86de').map(o=>o[0]==='P'?o[1]:o[2]))].sort()];}")
+    rt2 = page.evaluate("()=>{const b=artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count),g=b[b.length-1].g;return [pbKey(g.pb)===pbKey(S.art[S.art.length-1].g.pb),g.pb.art.map(q=>!!q.kp)];}")
+    odd = page.evaluate("""()=>[{f:false,kp:true},{f:true,kp:1}].map(({f,kp})=>{try{readBrush({len:1,gap:0,mode:'stamp',f,art:[{k:'line',p:[0,0,1,0],w:0.1,c:'#000000',kp}]});return false;}catch(e){return true;}})""")
+    # an older brush that keeps its colours opens on the keep layer, all parts there; Ducklings keep their beaks
+    old = page.evaluate("()=>{const pb=READY.find(r=>r[0]==='Bacon')[1];openBrushWin(pb);const o=[bw.ly,bw.art.every(q=>q.kp),bwFollows()];$('brushWin').close();return o;}")
+    duck = page.evaluate("()=>{const pb=READY.find(r=>r[0]==='Ducklings')[1],c=new Set(pb.art.filter(q=>!q.kp).map(q=>pbColour(pb,q.c,'#2e86de',q.kp)));return [pb.f,pbColour(pb,'#f39a1e','#2e86de',true),[...c].some(x=>x==='#2e86de')];}")
+    check("P10b: the brush window has two layers: parts drawn on 'Keeps its colours' stay red when painted in blue, the line "
+          "on 'Follows my ink' turns blue; tools only touch the layer in hand; To other layer moves a part; files keep the layers "
+          "and refuse odd ones; older brushes open as they were; Ducklings take the ink but keep their orange beaks",
+          layers == [False, True] and pick_other == "#123456" and pick_mine == "#000000" and swapped == [[True, True], False]
+          and cols == [True, [False, True], ["#2e86de", "#ff0000"]] and rt2 == [True, [False, True]] and all(odd)
+          and old == ["keep", True, False] and duck == [True, "#f39a1e", True],
+          [layers, pick_other, pick_mine, swapped, cols, rt2, odd, old, duck])
 
     # ----- paint update P9j: brush size while drawing
     p4_setup("p1", 32)

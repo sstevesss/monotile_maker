@@ -778,7 +778,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9j | Brush size while drawing (owner, 2026-12-12): the mouse wheel and [ ] change the size mid-stroke, eased so the line swells smoothly (magic and pattern brushes too); Ctrl + wheel resizes any time; hold Ctrl and drag to resize with a big ring and the number | S | Done and pushed 2026-12-12 (see "Phase P9j") |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | Done and pushed 2026-12-12 (see "Phase P10") |
 | P10c | Neon refinements (owner, 2026-12-12): (1) Vine's bright stem is too wide for the vine: make it thinner, in step with the stem; (2) a short bright flick up the middle of each Vine leaf, like a centre line (built from the same leaf shapes, so it moves and saves with them); (3) the speckle haze shows as a big rectangle: the haze is cut off by the box the dots are stored in, which never got the glow's extra reach (speckle boxes use the dot size, not `reachW`). Once it reaches far enough, the blur already gives each dot its own halo, and where they overlap they merge into one haze that follows the shape of the cloud (the owner's two ideas are the same thing here), so no envelope needs working out. Check: no hard edge round the haze; the speed of Neon speckle | S || Done and pushed 2026-12-12 (see "Phase P10c") |
-| P10b | Two layers in the brush canvas (owner's idea, 2026-12-12): "Follows my ink" and "Keeps its colours" in place of the one switch, so part of a brush takes the ink and part stays as drawn (a ladybird's spots, a fairy light's wire); the other layer shown faintly; per-piece flag in saved brushes, old brushes open as before (switch on: all follow; off: all keep); a pass over the ready-made brushes | S | |
+| P10b | Two layers in the brush canvas (owner's idea, 2026-12-12): "Follows my ink" and "Keeps its colours" in place of the one switch, so part of a brush takes the ink and part stays as drawn (a ladybird's spots, a fairy light's wire); the other layer shown faintly; per-piece flag in saved brushes, old brushes open as before (switch on: all follow; off: all keep); a pass over the ready-made brushes | S || Done 2026-12-12, not pushed (see "Phase P10b") |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
 | P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
 | P13 | Aperiodic doodling gets the new brushes, effects and panel | M | |
@@ -1537,4 +1537,17 @@ My brushes and the brush gallery (17e).
   showed as a big rectangle. Speckle boxes and the copies reached while spraying now include `fxReach`; the blur then gives
   each dot its own halo, merging into one haze that follows the cloud.
 - Speed at 1920 x 1000: Neon speckle 25 ms per frame (Flat 18); Neon Vine the same as before P10c, timed side by side.
+
+### Phase P10b (2026-12-12)
+- The brush window's colour switch is now two layers: "Follows my ink" and "Keeps its colours". You draw on the layer in
+  hand; the other one shows faintly on the mini canvas. Pick, Rub out and Fill's recolouring only touch parts on the layer in
+  hand (Fill's walls are every part); Move, Flip and Turn move the whole piece. A new tool, "To other layer", sends a clicked
+  part to the other layer. Undo takes back any of it.
+- Saved brushes mark keep-layer parts `kp:true` (only in brushes that follow the ink; a brush with every part on the keep
+  layer is saved as before, `f:false`). Older brushes open as they were: following ones with every part on the ink layer,
+  others on the keep layer. The shades of a following brush are worked out from its first part on the ink layer.
+- Ready-made brushes: Ducklings now take the ink and keep their orange beaks and feet and black eyes; Caterpillar takes the
+  ink and keeps its googly eyes. (Fairy lights keep their four bulb colours: one ink would make them all alike.)
+- No speed change: one more look-up per part when a brush is drawn.
+- Not tested: phones (the window's tool row is one button longer).
 

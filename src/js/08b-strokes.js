@@ -103,12 +103,12 @@ function pbReach(pb){
   pbReaches.set(pb,r);return r;
 }
 // the colour a piece of colour c takes: its own, or (following the ink) the ink made lighter or darker as c is next to the
-// brush's first colour
-function pbColour(pb,c,ink){
-  if(!pb.f)return c;
+// brush's first colour. P10b: a brush that follows may have parts that keep their colours (kp, its "Keeps its colours" layer).
+function pbColour(pb,c,ink,kp){
+  if(!pb.f||kp)return c;
   let m=pbCols.get(pb);if(!m){m=new Map();pbCols.set(pb,m);}
   const key=c+ink;let o=m.get(key);
-  if(!o){const t=(lum(c)-lum(pb.bc||pb.art[0].c))/255;o=t>0?mix(ink,255,Math.min(1,t*1.3)):t<0?mix(ink,0,Math.min(1,-t*1.3)):ink;m.set(key,o);}
+  if(!o){const t=(lum(c)-lum(pb.bc||(pb.art.find(q=>!q.kp)||pb.art[0]).c))/255;o=t>0?mix(ink,255,Math.min(1,t*1.3)):t<0?mix(ink,0,Math.min(1,-t*1.3)):ink;m.set(key,o);}
   return o;
 }
 // Bend (P9e): the piece's points are carried along the line (u = distance along it, v = across), so the piece flows round
@@ -166,7 +166,7 @@ function bendParts(g,X,ink,pts,flip){
     const s0=k*step,mid=at(s0+pb.len*w*pl/2),W=w*mid[4];
     if(cull){const r=far*W;if(mid[0]<cull.x0-r||mid[0]>cull.x1+r||mid[1]<cull.y0-r||mid[1]>cull.y1+r)continue;}
     const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2){const a=at(s0+p[i]*w*pl),v=p[i+1]*w*a[4]*flip;o[i>>1]=[a[0]-a[3]*v,a[1]+a[2]*v];}return o;};
-    for(const q of D.art){const col=pbColour(pb,q.c,ink);
+    for(const q of D.art){const col=pbColour(pb,q.c,ink,q.kp);
       if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
   }
   return ops;
@@ -180,7 +180,7 @@ function patternParts(g,X,ink){
     if(cull){const r=far*w*s*pl;if(x<cull.x0-r||x>cull.x1+r||y<cull.y0-r||y>cull.y1+r)return;}
     const c=Math.cos(dir),n=Math.sin(dir),W=w*s,fx=-n*W*flip,fy=c*W*flip,ax=c*W*pl,ay=n*W*pl,ox=x-ax*pb.len/2,oy=y-ay*pb.len/2;
     const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2)o[i>>1]=[ox+ax*p[i]+fx*p[i+1],oy+ay*p[i]+fy*p[i+1]];return o;};
-    for(const q of pbSimple(pb)){const col=pbColour(pb,q.c,ink);
+    for(const q of pbSimple(pb)){const col=pbColour(pb,q.c,ink,q.kp);
       if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
   };
   // pf (only while drawing live): copies already drawn are skipped (a copy never changes once the line has passed it),
@@ -1523,9 +1523,10 @@ function brushRead(b,bad,num,nums,col){
   let n=0;
   const art=b.art.map(q=>{
     if(!q||typeof q!=='object'||!col(q.c)||q.c.length!==7)bad();
-    if(q.k==='line'){if(!nums(q.p,2,true)||!num(q.w)||q.w<=0||q.w>2)bad();n+=q.p.length/2;return Object.freeze({k:'line',p:q.p.slice(),w:q.w,c:q.c.toLowerCase()});}
+    if(q.kp!==undefined&&(q.kp!==true||!b.f))bad();const kp=q.kp?{kp:true}:{};  // P10b: a part on the keep layer
+    if(q.k==='line'){if(!nums(q.p,2,true)||!num(q.w)||q.w<=0||q.w>2)bad();n+=q.p.length/2;return Object.freeze({k:'line',p:q.p.slice(),w:q.w,c:q.c.toLowerCase(),...kp});}
     if(q.k==='fill'){if(!Array.isArray(q.loops)||!q.loops.length||!q.loops.every(l=>nums(l,6,true)))bad();n+=q.loops.reduce((a,l)=>a+l.length/2,0);
-      return Object.freeze({k:'fill',loops:q.loops.map(l=>l.slice()),c:q.c.toLowerCase()});}
+      return Object.freeze({k:'fill',loops:q.loops.map(l=>l.slice()),c:q.c.toLowerCase(),...kp});}
     bad();
   });
   if(n>40000)bad();

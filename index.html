@@ -648,7 +648,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <div class="bwGrid">
     <div>
       <div id="bwTools" class="seg" role="group" aria-label="Draw with"><button data-bw="line" aria-pressed="true" title="Draw lines on the piece">Brush</button><button data-bw="straight" title="Drag a straight line">Line</button><button data-bw="shape" title="Draw round a shape: it is filled when you let go">Shape</button><button data-bw="rect" title="Drag to add a filled rectangle">Box</button><button data-bw="ellipse" title="Drag to add a filled ellipse">Ellipse</button></div>
-      <div id="bwTools2" class="seg" role="group" aria-label="Change the piece"><button data-bw="can" title="Paint can: click an empty area to fill it, or a part to give it the colour">Fill</button><button data-bw="rub" title="Rub out: takes away each part you touch">Rub out</button><button data-bw="pick" title="Pick a colour: click a part to draw with its colour">Pick</button><button data-bw="move" title="Drag to move the whole piece">Move</button><button id="bwCopy" aria-pressed="false" title="Copy: when pressed, Flip and Turn add a flipped or turned copy and keep the original, for symmetry">Copy</button><button id="bwFlipV" title="Flip the piece top to bottom">Flip ↕</button><button id="bwFlipU" title="Flip the piece end to end">Flip ↔</button><button id="bwTurn" title="Turn the piece half round">Turn</button></div>
+      <div id="bwTools2" class="seg" role="group" aria-label="Change the piece"><button data-bw="can" title="Paint can: click an empty area to fill it, or a part to give it the colour">Fill</button><button data-bw="rub" title="Rub out: takes away each part you touch">Rub out</button><button data-bw="pick" title="Pick a colour: click a part to draw with its colour">Pick</button><button data-bw="move" title="Drag to move the whole piece">Move</button><button data-bw="swap" title="Other layer: click a part on this layer to send it to the other one">To other layer</button><button id="bwCopy" aria-pressed="false" title="Copy: when pressed, Flip and Turn add a flipped or turned copy and keep the original, for symmetry">Copy</button><button id="bwFlipV" title="Flip the piece top to bottom">Flip ↕</button><button id="bwFlipU" title="Flip the piece end to end">Flip ↔</button><button id="bwTurn" title="Turn the piece half round">Turn</button></div>
       <canvas id="bwCv" width="520" height="200" title="Draw your piece here"></canvas>
       <p class="bwHint">Draw inside the dashed box. The faint copies show how it joins its neighbours.</p>
       <div class="bwRow"><label title="The colour to draw the piece with">Colour <input id="bwInk" type="color" value="#c8863c"></label><button id="bwUndo" title="Take back the last thing drawn on the piece">Undo</button><button id="bwClear" title="Start the piece again">Clear</button></div>
@@ -658,7 +658,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <div data-slider="bwLen|Piece length|5|30|1|10"></div>
       <div id="bwMode" class="seg" role="group" aria-label="Along the stroke"><button data-bwm="stamp" title="Whole copies of the piece, each turned to follow the stroke">Stamp</button><button data-bwm="bend" aria-pressed="true" title="The piece bends round the curves of the stroke, copies joining up">Bend</button></div>
       <div data-slider="bwGap|Gap|0|200|5|20"></div>
-      <div id="bwColour" class="seg" role="group" aria-label="Colour"><button data-bwc="follow" aria-pressed="true" title="The piece takes the colour you paint with, with its lighter and darker parts as shades of it">Follows my ink</button><button data-bwc="keep" title="The piece always keeps the colours it was drawn in">Keeps its colours</button></div>
+      <div id="bwColour" class="seg" role="group" aria-label="Layer"><button data-bwc="follow" aria-pressed="true" title="Draw on the layer that takes the colour you paint with (its lighter and darker parts become shades of it). The other layer shows faintly">Follows my ink</button><button data-bwc="keep" title="Draw on the layer that always keeps the colours it was drawn in. The other layer shows faintly">Keeps its colours</button></div>
       <canvas id="bwPrev" width="260" height="130" title="How a stroke with this brush looks"></canvas>
       <div class="bwRow"><label class="bwRow" title="The brush's name in the gallery">Name <input id="bwName" type="text" maxlength="30" size="16"></label><button id="bwUse" title="Keep this brush in Yours (for next time too) and paint with it">Save brush</button><button id="bwOnce" title="Paint with this brush without keeping it for next time">Use once</button><button id="bwCancel" title="Close without making a brush">Cancel</button></div>
     </div>
@@ -1814,12 +1814,12 @@ function pbReach(pb){
   pbReaches.set(pb,r);return r;
 }
 // the colour a piece of colour c takes: its own, or (following the ink) the ink made lighter or darker as c is next to the
-// brush's first colour
-function pbColour(pb,c,ink){
-  if(!pb.f)return c;
+// brush's first colour. P10b: a brush that follows may have parts that keep their colours (kp, its "Keeps its colours" layer).
+function pbColour(pb,c,ink,kp){
+  if(!pb.f||kp)return c;
   let m=pbCols.get(pb);if(!m){m=new Map();pbCols.set(pb,m);}
   const key=c+ink;let o=m.get(key);
-  if(!o){const t=(lum(c)-lum(pb.bc||pb.art[0].c))/255;o=t>0?mix(ink,255,Math.min(1,t*1.3)):t<0?mix(ink,0,Math.min(1,-t*1.3)):ink;m.set(key,o);}
+  if(!o){const t=(lum(c)-lum(pb.bc||(pb.art.find(q=>!q.kp)||pb.art[0]).c))/255;o=t>0?mix(ink,255,Math.min(1,t*1.3)):t<0?mix(ink,0,Math.min(1,-t*1.3)):ink;m.set(key,o);}
   return o;
 }
 // Bend (P9e): the piece's points are carried along the line (u = distance along it, v = across), so the piece flows round
@@ -1877,7 +1877,7 @@ function bendParts(g,X,ink,pts,flip){
     const s0=k*step,mid=at(s0+pb.len*w*pl/2),W=w*mid[4];
     if(cull){const r=far*W;if(mid[0]<cull.x0-r||mid[0]>cull.x1+r||mid[1]<cull.y0-r||mid[1]>cull.y1+r)continue;}
     const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2){const a=at(s0+p[i]*w*pl),v=p[i+1]*w*a[4]*flip;o[i>>1]=[a[0]-a[3]*v,a[1]+a[2]*v];}return o;};
-    for(const q of D.art){const col=pbColour(pb,q.c,ink);
+    for(const q of D.art){const col=pbColour(pb,q.c,ink,q.kp);
       if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
   }
   return ops;
@@ -1891,7 +1891,7 @@ function patternParts(g,X,ink){
     if(cull){const r=far*w*s*pl;if(x<cull.x0-r||x>cull.x1+r||y<cull.y0-r||y>cull.y1+r)return;}
     const c=Math.cos(dir),n=Math.sin(dir),W=w*s,fx=-n*W*flip,fy=c*W*flip,ax=c*W*pl,ay=n*W*pl,ox=x-ax*pb.len/2,oy=y-ay*pb.len/2;
     const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2)o[i>>1]=[ox+ax*p[i]+fx*p[i+1],oy+ay*p[i]+fy*p[i+1]];return o;};
-    for(const q of pbSimple(pb)){const col=pbColour(pb,q.c,ink);
+    for(const q of pbSimple(pb)){const col=pbColour(pb,q.c,ink,q.kp);
       if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
   };
   // pf (only while drawing live): copies already drawn are skipped (a copy never changes once the line has passed it),
@@ -3234,9 +3234,10 @@ function brushRead(b,bad,num,nums,col){
   let n=0;
   const art=b.art.map(q=>{
     if(!q||typeof q!=='object'||!col(q.c)||q.c.length!==7)bad();
-    if(q.k==='line'){if(!nums(q.p,2,true)||!num(q.w)||q.w<=0||q.w>2)bad();n+=q.p.length/2;return Object.freeze({k:'line',p:q.p.slice(),w:q.w,c:q.c.toLowerCase()});}
+    if(q.kp!==undefined&&(q.kp!==true||!b.f))bad();const kp=q.kp?{kp:true}:{};  // P10b: a part on the keep layer
+    if(q.k==='line'){if(!nums(q.p,2,true)||!num(q.w)||q.w<=0||q.w>2)bad();n+=q.p.length/2;return Object.freeze({k:'line',p:q.p.slice(),w:q.w,c:q.c.toLowerCase(),...kp});}
     if(q.k==='fill'){if(!Array.isArray(q.loops)||!q.loops.length||!q.loops.every(l=>nums(l,6,true)))bad();n+=q.loops.reduce((a,l)=>a+l.length/2,0);
-      return Object.freeze({k:'fill',loops:q.loops.map(l=>l.slice()),c:q.c.toLowerCase()});}
+      return Object.freeze({k:'fill',loops:q.loops.map(l=>l.slice()),c:q.c.toLowerCase(),...kp});}
     bad();
   });
   if(n>40000)bad();
@@ -6186,7 +6187,7 @@ gradReady=true;showPresets();showMyGrads();showGradBox();
 // buttons in the magic row. Function declarations and var: 17b calls syncBrushRow while the page starts.
 var curBrush=null,madeBrushes=[],brushVer=0,goneBrushes=new Set();
 // brushVer counts changes to the row (an edited brush takes the old one's place); goneBrushes holds pbKey of brushes deleted
-var bw={art:[],tool:'line',f:true,drag:null,mode:'bend'};  // Bend first (owner: the strip with its neighbours invites pieces that join up)
+var bw={art:[],tool:'line',ly:'follow',drag:null,mode:'bend'};  // Bend first (owner: the strip with its neighbours invites pieces that join up)
 // ----- ready-made brushes (P9e). Pieces in grey: #888888 (bc) becomes the ink, lighter and darker greys its shades.
 var READY=readyBrushes();
 function readyBrushes(){
@@ -6232,8 +6233,9 @@ function readyBrushes(){
     [LIGHT,[box(-0.02,-0.35,1.02,-0.32)]],[LIGHT,[box(-0.02,0.26,1.02,0.29)]]]);
   // ----- more fun (owner: "have some fun with it"). These use brush widths for u directly (no stretching).
   const W3=(len,gap,mode,parts,f)=>{  // parts: ['F',colour,[loop,...]] filled, ['L',colour,width,[[u,v],...]] a line
-    const art=Object.freeze(parts.map(q=>Object.freeze(q[0]==='L'?{k:'line',c:q[1],w:q[2],p:flat(q[3])}:{k:'fill',c:q[1],loops:q[2].map(flat)})));
-    const pb={len,gap,mode,f:!!f,...(f?{bc:INK}:{}),art};Object.defineProperty(pb,'ready',{value:true});return Object.freeze(pb);};
+    // (P10b: a part ending in 'k' keeps its colour when the rest follows; f may be the colour that becomes the ink)
+    const art=Object.freeze(parts.map(q=>Object.freeze({...(q[0]==='L'?{k:'line',c:q[1],w:q[2],p:flat(q[3])}:{k:'fill',c:q[1],loops:q[2].map(flat)}),...(f&&q[q[0]==='L'?4:3]==='k'?{kp:true}:{})})));
+    const pb={len,gap,mode,f:!!f,...(f?{bc:typeof f==='string'?f:INK}:{}),art};Object.defineProperty(pb,'ready',{value:true});return Object.freeze(pb);};
   const mixHex=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
   const ell=(cu,cv,rx,ry,rot=0,n=24)=>{const o=[],c=Math.cos(rot),s=Math.sin(rot);for(let i=0;i<n;i++){const a=i/n*2*Math.PI,x=rx*Math.cos(a),y=ry*Math.sin(a);o.push([cu+x*c-y*s,cv+x*s+y*c]);}return o;};
   const rect=(u0,v0,u1,v1)=>[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
@@ -6267,10 +6269,10 @@ function readyBrushes(){
   const helix=W3(2,0,'bend',dna);
   // Ducklings: a mother duck and three little ones following her
   const duck=(cu,sc,body,wing)=>{const S=(u,v)=>[cu+u*sc,0.12+v*sc],E=(u,v,rx,ry,r=0)=>ell(cu+u*sc,0.12+v*sc,rx*sc,ry*sc,r);
-    return [['F','#e58a1f',[[S(-0.2,0.32),S(-0.08,0.42),S(0.02,0.32)],[S(0.1,0.32),S(0.22,0.42),S(0.3,0.32)]]],
+    return [['F','#e58a1f',[[S(-0.2,0.32),S(-0.08,0.42),S(0.02,0.32)],[S(0.1,0.32),S(0.22,0.42),S(0.3,0.32)]],'k'],
       ['F',body,[E(0,0.05,0.42,0.27),[S(-0.32,0),S(-0.58,-0.16),S(-0.36,0.14)]]],['F',wing,[E(-0.06,0.02,0.22,0.12,-0.2)]],
-      ['F',body,[E(0.3,-0.3,0.18,0.17)]],['F','#f39a1e',[[S(0.44,-0.33),S(0.64,-0.27),S(0.44,-0.22)]]],['F','#1d1d1d',[E(0.36,-0.36,0.035,0.035)]]];};
-  const ducks=W3(3.4,0.25,'stamp',[...duck(0.7,1,'#fffdf5','#d9d4c5'),...duck(1.65,0.55,'#ffe14d','#f2c51f'),...duck(2.3,0.55,'#ffe14d','#f2c51f'),...duck(2.95,0.55,'#ffe14d','#f2c51f')]);
+      ['F',body,[E(0.3,-0.3,0.18,0.17)]],['F','#f39a1e',[[S(0.44,-0.33),S(0.64,-0.27),S(0.44,-0.22)]],'k'],['F','#1d1d1d',[E(0.36,-0.36,0.035,0.035)],'k']];};
+  const ducks=W3(3.4,0.25,'stamp',[...duck(0.7,1,'#fffdf5','#d9d4c5'),...duck(1.65,0.55,'#ffe14d','#f2c51f'),...duck(2.3,0.55,'#ffe14d','#f2c51f'),...duck(2.95,0.55,'#ffe14d','#f2c51f')],'#ffe14d');  // P10b: the ducks take the ink, beaks, feet and eyes stay
   // Ants: marching in a line, in the ink
   const ant=[];for(const [du,dv,a] of [[0,-0.2,0.5],[0.05,0,0],[0.1,0.2,-0.5]])ant.push(['L',DEEP,0.035,[[0.42+du,0],[0.32+du+0.1*Math.sin(a),-0.32+dv*0.2],[0.25+du,-0.42]]],['L',DEEP,0.035,[[0.42+du,0],[0.32+du+0.1*Math.sin(a),0.32-dv*0.2],[0.25+du,0.42]]]);
   ant.push(['F',INK,[ell(0.2,0,0.17,0.12)]],['F',INK,[ell(0.44,0,0.09,0.07)]],['F',INK,[ell(0.62,0,0.09,0.085)]],
@@ -6320,8 +6322,8 @@ function readyBrushes(){
   const pizza=W3(2,0.1,'stamp',[...slice(0.5,0),...slice(1.5,0.25)]);
   // Caterpillar: fuzzy green segments, and every one of them has googly eyes
   const cat=[['F','#3e7d32',[ell(0.25,0.4,0.05,0.1)]],['F','#3e7d32',[ell(0.25,-0.4,0.05,0.1)]],['F','#4caf50',[ell(0.25,0,0.3,0.4)]],['F','#7bd36f',[ell(0.18,-0.12,0.12,0.12)]]];
-  for(const dv of [-0.13,0.13])cat.push(['F','#ffffff',[ell(0.33,dv,0.1,0.1)]],['F','#111111',[ell(0.37+0.02*Math.sign(dv),dv+0.03,0.045,0.045)]]);
-  const caterpillar=W3(0.5,0,'bend',cat);
+  for(const dv of [-0.13,0.13])cat.push(['F','#ffffff',[ell(0.33,dv,0.1,0.1)],'k'],['F','#111111',[ell(0.37+0.02*Math.sign(dv),dv+0.03,0.045,0.045)],'k']);
+  const caterpillar=W3(0.5,0,'bend',cat,'#4caf50');  // P10b: the body takes the ink, the googly eyes stay
   // Tape measure: yellow tape with ticks every tenth, longer at the half and the whole
   const tape=[['F','#f7c815',[rect(-0.02,-0.5,1.02,0.5)]],['F','#d9a90d',[rect(-0.02,0.4,1.02,0.5)]]];
   for(let k=0;k<10;k++){const u=k/10,l=k===0?0.55:k===5?0.4:0.22;tape.push(['F','#222222',[rect(u-0.012,-0.5,u+0.012,-0.5+l)]]);}
@@ -6337,47 +6339,54 @@ function bwBox(){const cv=$('bwCv'),L=bwLen()*BW_S;return {x0:(cv.width-L)/2,yc:
 function bwToPiece(e){const cv=$('bwCv'),r=cv.getBoundingClientRect(),k=cv.width/r.width,b=bwBox();
   return [((e.clientX-r.left)*k-b.x0)/BW_S,((e.clientY-r.top)*k-b.yc)/BW_S];}
 // the brush as it stands in the window (not frozen: the preview and the mini canvas draw it)
-function bwBrush(){return {len:bwLen(),gap:val('bwGap')/100,mode:bw.mode,f:bw.f,...(bw.bc?{bc:bw.bc}:{}),art:bw.art.length?bw.art:[{k:'line',p:[0,0],w:0.01,c:'#000000'}]};}
+// P10b: in the window every part carries kp (true: on the "Keeps its colours" layer); a brush follows the ink when any part
+// is on the "Follows my ink" layer, and only its keep parts are marked
+function bwFollows(){return bw.art.some(q=>!q.kp);}
+function bwOut(q,f){const {kp,...o}=q;return f&&kp?{...o,kp:true}:o;}
+function bwBrush(){const f=bw.art.length?bwFollows():bw.ly==='follow';return {len:bwLen(),gap:val('bwGap')/100,mode:bw.mode,f,...(bw.bc?{bc:bw.bc}:{}),art:bw.art.length?bw.art.map(q=>bwOut(q,f)):[{k:'line',p:[0,0],w:0.01,c:'#000000'}]};}
 // draw the piece's parts with a map from piece space to the canvas
-function bwPiece(c,pb,m,ink){
-  for(const q of pb.art){c.fillStyle=c.strokeStyle=pbColour(pb,q.c,ink);
+function bwPiece(c,pb,m,ink,dim){
+  const a0=c.globalAlpha;
+  for(const q of pb.art){c.fillStyle=c.strokeStyle=pbColour(pb,q.c,ink,q.kp);if(dim)c.globalAlpha=a0*(!!q.kp===(bw.ly==='keep')?1:0.3);
     const pt=(p,i)=>[m[0]*p[i]+m[2]*p[i+1]+m[4],m[1]*p[i]+m[3]*p[i+1]+m[5]];c.beginPath();
     if(q.k==='fill'){for(const l of q.loops){for(let i=0;i<l.length;i+=2){const a=pt(l,i);i?c.lineTo(a[0],a[1]):c.moveTo(a[0],a[1]);}c.closePath();}c.fill('evenodd');}
     else{c.lineWidth=q.w*Math.hypot(m[0],m[1]);c.lineCap=c.lineJoin='round';const n=q.p.length;for(let i=0;i<n;i+=2){const a=pt(q.p,i);i?c.lineTo(a[0],a[1]):c.moveTo(a[0],a[1]);}if(n===2){const a=pt(q.p,0);c.lineTo(a[0]+0.01,a[1]);}c.stroke();}}
+  c.globalAlpha=a0;
 }
 function bwDraw(){
-  const cv=$('bwCv'),c=cv.getContext('2d'),b=bwBox(),pb=bwBrush(),ink=pb.bc||pb.art[0].c,live=bw.drag&&bw.drag.q;
-  const shown=live?{...pb,art:bw.art.concat([live])}:pb;
+  const cv=$('bwCv'),c=cv.getContext('2d'),b=bwBox(),pb=bwBrush(),ink=pb.bc||(pb.art.find(q=>!q.kp)||pb.art[0]).c,live=bw.drag&&bw.drag.q;
+  // the mini canvas shows the parts as drawn (kp kept, so the other layer can be dimmed); the preview draws the brush itself
+  const mine=live?bw.art.concat([{...live,kp:bw.ly==='keep'}]):bw.art,pv0=live?{...bwBrush(),art:mine.map(q=>bwOut(q,mine.some(x=>!x.kp)))}:pb;
+  const shown={...pb,f:false,art:mine.length?mine:pb.art};
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
   c.fillStyle='#f3f1ec';c.fillRect(0,b.yc-BW_S/2,cv.width,BW_S);
-  for(let k=-3;k<=3;k++){c.globalAlpha=k?0.3:1;bwPiece(c,shown,[BW_S,0,0,BW_S,b.x0+k*b.L,b.yc],ink);}
+  for(let k=-3;k<=3;k++){c.globalAlpha=k?0.3:1;bwPiece(c,shown,[BW_S,0,0,BW_S,b.x0+k*b.L,b.yc],ink,true);}
   c.globalAlpha=1;c.setLineDash([6,5]);c.strokeStyle='#888';c.lineWidth=1.5;c.strokeRect(b.x0,b.yc-BW_S/2,b.L,BW_S);c.setLineDash([]);
   // the preview: a real pattern stroke along a curve, drawn as the pattern draws it
   const pv=$('bwPrev'),pc=pv.getContext('2d'),W=26,p=[];
   for(let i=0;i<=80;i++){const t=i/80;p.push(20+t*(pv.width-40),pv.height/2+30*Math.sin(t*Math.PI*1.7));}
   pc.setTransform(1,0,0,1,0,0);pc.clearRect(0,0,pv.width,pv.height);
-  pc.fillStyle=pc.strokeStyle=bw.f?inkNow():ink;magicDraw(pc,{k:'line',mg:'pat',pb:shown,p,w:W,c:bw.f?inkNow():ink},[1,0,0,1,0,0]);
+  pc.fillStyle=pc.strokeStyle=pv0.f?inkNow():ink;magicDraw(pc,{k:'line',mg:'pat',pb:pv0,p,w:W,c:pv0.f?inkNow():ink},[1,0,0,1,0,0]);
 }
 // the ink the preview follows: the colour in hand on the paint bar
 function inkNow(){return typeof ink==='string'?solidOf(ink):'#000000';}
 // pb: the brush to change (Edit), else a new one. Editing makes a new brush that takes the old one's place in the row;
 // strokes already painted keep the old one (a brush never changes once made)
 function openBrushWin(pb,picked){
-  bw.edit=pb||null;bw.picked=!!picked;bw.art=pb?pb.art.slice():[];bw.hist=[];bw.f=pb?pb.f:true;bw.fAuto=!pb;bw.mode=pb?pb.mode:'bend';bw.bc=pb&&pb.bc||null;
+  bw.edit=pb||null;bw.picked=!!picked;bw.art=pb?pb.art.map(q=>({...q,kp:!pb.f||!!q.kp})):[];bw.hist=[];bw.ly=pb&&!pb.f?'keep':'follow';bw.mode=pb?pb.mode:'bend';bw.bc=pb&&pb.bc||null;
   $('bwInk').value=pb?pb.art[pb.art.length-1].c:inkNow();
   if(pb){setSlider('bwLen',Math.round(pb.len*10));setSlider('bwGap',Math.round(pb.gap*100));}
   $('bwTitle').textContent=picked?'Change the picked strokes':pb?'Change this brush':'Make a brush';
   $('bwUse').textContent=picked?'Save and change picked strokes':'Save brush';$('bwOnce').textContent=picked?'Change picked strokes once':'Use once';
   $('bwName').value=pb&&!pb.ready&&brushInfo.get(pb)?brushName(pb):pb&&pb.ready?brushName(pb)+' (mine)':nextName();syncBw();$('brushWin').showModal();bwDraw();}
 function syncBw(){for(const b of document.querySelectorAll('[data-bw]'))pressed(b,b.dataset.bw===bw.tool);
-  for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,(b.dataset.bwc==='follow')===bw.f);
+  for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,b.dataset.bwc===bw.ly);
   for(const b of document.querySelectorAll('[data-bwm]'))pressed(b,b.dataset.bwm===bw.mode);
   $('bwUse').disabled=$('bwOnce').disabled=!bw.art.length;$('bwUndo').disabled=!(bw.hist&&bw.hist.length);
-  $('bwCv').style.cursor=bw.tool==='move'?'move':bw.tool==='pick'||bw.tool==='can'||bw.tool==='rub'?'pointer':'crosshair';}
-// a piece in several colours starts on "Keeps its colours" (until the switch is touched)
+  $('bwCv').style.cursor=bw.tool==='move'?'move':bw.tool==='pick'||bw.tool==='can'||bw.tool==='rub'||bw.tool==='swap'?'pointer':'crosshair';}
 // every change to the piece goes through bwSet, so Undo takes back the last one, whatever it was (P9h2)
-function bwSet(art){(bw.hist||(bw.hist=[])).push(bw.art);if(bw.hist.length>100)bw.hist.shift();bw.art=art;
-  if(bw.fAuto!==false)bw.f=new Set(bw.art.map(a=>a.c)).size<2;syncBw();bwDraw();}
+// (a new part goes on the layer in hand; changed parts keep theirs)
+function bwSet(art){(bw.hist||(bw.hist=[])).push(bw.art);if(bw.hist.length>100)bw.hist.shift();bw.art=art.map(q=>'kp' in q?q:{...q,kp:bw.ly==='keep'});syncBw();bwDraw();}
 function bwAdd(q){bwSet(bw.art.concat([q]));}
 const r3p=a=>a.map(r3);
 // keep a point only once it is a fiftieth of a brush width from the last one kept (a mouse gives far more points than a
@@ -6389,6 +6398,7 @@ function bwDown(e){
   else if(bw.tool==='shape')bw.drag={q:{k:'fill',loops:[[p[0],p[1]]],c}};
   else if(bw.tool==='pick'){const i=bwPartAt(e);if(i>=0)$('bwInk').value=bw.art[i].c;bw.drag=null;return;}
   else if(bw.tool==='rub'){bw.drag={rub:true,art0:bw.art};bwRub(e);return;}
+  else if(bw.tool==='swap'){bw.drag=null;const i=bwPartAt(e);if(i>=0)bwSet(bw.art.map((q,j)=>j===i?{...q,kp:!q.kp}:q));return;}  // P10b: to the other layer
   else if(bw.tool==='can'){bw.drag=null;bwCan(e,p,c);return;}
   else if(bw.tool==='move')bw.drag={from:p,art0:bw.art,q:null};
   else bw.drag={from:p,q:null,c};
@@ -6427,6 +6437,7 @@ function bwRound(art){return art.map(q=>q.k==='fill'?{...q,loops:q.loops.map(r3p
 function bwPartAt(e){
   const cv=$('bwCv'),r=cv.getBoundingClientRect(),k=cv.width/r.width,b=bwBox(),c=cv.getContext('2d'),x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;
   for(let i=bw.art.length-1;i>=0;i--){const q=bw.art[i],path=new Path2D(),pt=(p,j,o)=>[b.x0+o+p[j]*BW_S,b.yc+p[j+1]*BW_S];
+    if(!!q.kp!==(bw.ly==='keep'))continue;  // only parts on the layer in hand answer
     for(const o of [0,-b.L,b.L]){
       if(q.k==='fill'){for(const l of q.loops){for(let j=0;j<l.length;j+=2){const a=pt(l,j,o);j?path.lineTo(a[0],a[1]):path.moveTo(a[0],a[1]);}path.closePath();}}
       else{for(let j=0;j<q.p.length;j+=2){const a=pt(q.p,j,o);j?path.lineTo(a[0],a[1]):path.moveTo(a[0],a[1]);}if(q.p.length===2){const a=pt(q.p,0,o);path.lineTo(a[0]+0.01,a[1]);}}}
@@ -6461,7 +6472,7 @@ function bwCan(e,p,col){
 }
 function useBrush(keep){
   if(!bw.art.length)return;
-  const pb=Object.freeze({len:bwLen(),gap:r3(val('bwGap')/100),mode:bw.mode,f:bw.f,...(bw.bc?{bc:bw.bc}:{}),art:Object.freeze(bw.art.map(q=>Object.freeze({...q})))});
+  const f=bwFollows(),pb=Object.freeze({len:bwLen(),gap:r3(val('bwGap')/100),mode:bw.mode,f,...(bw.bc?{bc:bw.bc}:{}),art:Object.freeze(bw.art.map(q=>Object.freeze(bwOut(q,f))))});
   brushInfo.set(pb,{name:$('bwName').value.trim().slice(0,30)||nextName(),kept:!!keep});
   // picked strokes (Select): only they take the changed brush, as one Undo step; everything else stays as painted
   if(bw.picked){
@@ -6476,7 +6487,7 @@ function useBrush(keep){
   keepBrushes();brushVer++;curBrush=pb;$('brushWin').close();setPaintTool('pattern');
 }
 // the brushes to offer: made this visit, then any others the design's strokes use
-const pbKeys=new WeakMap(),pbKey=pb=>{let k=pbKeys.get(pb);if(!k){k=JSON.stringify([pb.len,pb.gap,pb.mode,pb.f,pb.bc||null,pb.art.map(q=>[q.k,q.c,q.w||0,q.p||q.loops])]);pbKeys.set(pb,k);}return k;};
+const pbKeys=new WeakMap(),pbKey=pb=>{let k=pbKeys.get(pb);if(!k){k=JSON.stringify([pb.len,pb.gap,pb.mode,pb.f,pb.bc||null,pb.art.map(q=>[q.k,q.c,q.w||0,q.p||q.loops,q.kp?1:0])]);pbKeys.set(pb,k);}return k;};
 function brushList(){const out=madeBrushes.slice(),seen=new Set(READY.map(x=>pbKey(x[1])).concat(out.map(pbKey),[...goneBrushes]));
   for(const r of S.art)if(r.g.pb&&!out.includes(r.g.pb)&&!seen.has(pbKey(r.g.pb))){out.push(r.g.pb);seen.add(pbKey(r.g.pb));}return out;}
 function brushThumb(pb,cv){cv=cv||document.createElement('canvas');cv.width=80;cv.height=40;
@@ -6573,7 +6584,7 @@ $('bwTurn').onclick=()=>{const L=bwLen();bwFlip((u,v)=>[L-u,-v]);};
 $('bwCopy').onclick=()=>{bw.copy=!bw.copy;pressed($('bwCopy'),bw.copy);};
 for(const b of document.querySelectorAll('[data-bw]'))b.onclick=()=>{bw.tool=b.dataset.bw;syncBw();};
 for(const b of document.querySelectorAll('[data-bwm]'))b.onclick=()=>{bw.mode=b.dataset.bwm;syncBw();bwDraw();};
-for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>{bw.f=b.dataset.bwc==='follow';bw.fAuto=false;syncBw();bwDraw();};
+for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>{bw.ly=b.dataset.bwc;syncBw();bwDraw();};
 for(const id of ['bwLen','bwGap','bwSize'])$(id).addEventListener('input',bwDraw);
 $('bwCv').onpointerdown=bwDown;$('bwCv').onpointermove=bwMove;$('bwCv').onpointerup=$('bwCv').onpointercancel=bwUp;
 

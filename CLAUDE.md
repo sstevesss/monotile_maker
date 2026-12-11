@@ -459,6 +459,10 @@ Colours page, slider `fxs`). drawGroup sends fx strokes through the scratch canv
 saved as `view.night=1`. Metals palette `metal` (picking one sets Metallic). bench `paint neon`/`paint metal` rows.
 P10c done and pushed: Vine's Neon core is `{...g,core:1}`, drawn by `magicOps` as a thin stem line and a flick per leaf (while
 drawing, `neonCore(g,true)` gives the stem line only). Speckle boxes and spraying reach add `fxReach` (the haze was cut off).
+P10b (not pushed): brush parts may carry `kp:true` (keeps its colour in a brush that follows; `pbColour(pb,c,ink,kp)`, brushRead allows
+it only when `f`). In the window every part has `kp`; `bw.ly` ('follow'|'keep') is the layer in hand (`[data-bwc]`), `bwSet` tags new
+parts with it, `bwPartAt` skips the other layer, `bwPiece(...,dim)` dims it, tool `swap` ("To other layer"). `bwFollows()`/`bwOut`
+make the saved brush (`f` = any part follows). W3 parts ending in 'k' keep; W3's f may be the colour that becomes the ink.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
