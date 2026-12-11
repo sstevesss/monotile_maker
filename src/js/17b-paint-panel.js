@@ -98,7 +98,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colou
 const GHOSTS_MAX=600;
 function paintCursor(c,M,W,H){
   const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
-  const at=steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*M.s*pressure);
+  const sizing=drag&&drag.kind==='size',at=sizing?drag.at:steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*M.s*pressure);
   const r=t==='spray'?2*bp:t==='stamp'?Math.max(8,val('pen')*M.s*3.5):t==='fill'||t==='pick'?4:Math.max(1.5,bp/2);
   const sf=t==='erase'?val('esoft')/100:t==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
   const ring=(p,rad)=>{p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
@@ -124,6 +124,9 @@ function paintCursor(c,M,W,H){
     c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.45)';c.stroke();c.lineWidth=1.5;c.strokeStyle='#fff';c.stroke();}
   if(sf>0){const q=new Path2D();ring(q,r*(1+sf));look(q,[2,4],0.6);}
   if(steady){const q=new Path2D();q.moveTo(...at);q.lineTo(...hover);look(q,[2,3],0.8);}
+  // P9j: resizing with Ctrl held: the ring stays where the press began, with the size written beside it
+  if(sizing){const txt=val('pen').toFixed(1),x=at[0]+r+10,y=at[1]+5;c.font='bold 15px system-ui,sans-serif';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.55)';
+    c.strokeText(txt,x,y);c.fillStyle='#fff';c.fillText(txt,x,y);}
 }
 // ----- recent colours are kept on this device (P6), and My palettes: recent colours kept as a palette of your own
 const inkOk=c=>typeof c==='string'&&/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(c);

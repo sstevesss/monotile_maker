@@ -93,7 +93,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
-| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P9i done and pushed |
+| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P9j done and pushed |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | Planned (owner, 2026-12-09) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Planned (owner, 2026-12-09) |
 | 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
@@ -775,6 +775,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | Done and pushed 2026-12-11 (see "Phase P9h") |
 | P9h2 | More tools on the Make a brush canvas (owner, 2026-12-11: "a little limited even though it's not meant to be super detailed"): paint can (fill an enclosed area of the piece), eraser, straight line, rectangle, soft brush, pick a colour from the piece, and move/flip/turn the whole piece | S-M | Done and pushed 2026-12-11 (see "Phase P9h2") |
 | P9i | Fun presets: a few ready-made pattern brushes that show ideas people may not think of at first, to get them going (owner, 2026-12-11) | S || Done and pushed 2026-12-11 (see "Phase P9i") |
+| P9j | Brush size while drawing (owner, 2026-12-12): the mouse wheel and [ ] change the size mid-stroke, eased so the line swells smoothly (magic and pattern brushes too); Ctrl + wheel resizes any time; hold Ctrl and drag to resize with a big ring and the number | S | Done and pushed 2026-12-12 (see "Phase P9j") |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
 | P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
@@ -1485,3 +1486,15 @@ My brushes and the brush gallery (17e).
   lights was 4.8 at first). The check draws every ready-made brush and runs it through the file reader.
 - Stamped scenes (Ducklings, Fish, Pizza) turn with the stroke, so drawn right to left they swim upside down.
 - Not tested: phones.
+
+### Phase P9j (2026-12-12)
+- Owner: "variable brush stroke size adjustment while brushing, perhaps with a held hotkey and mouse wheel combo".
+- While drawing a stroke (brush, eraser, Vine, pattern brushes, speckle and shapes), the mouse wheel changes the size instead
+  of zooming. Held still, the line swells or shrinks where it is; moving, the change is eased in over a few brush widths.
+- [ and ] work while drawing too, eased in as the pointer moves on (they step 25% at a time, too big a jump on the spot).
+- Any time with a painting tool: Ctrl + wheel changes the size; hold Ctrl and drag sideways to change it, with the ring held
+  where the press began and the size written beside it. Nothing is painted.
+- Changing the size during a still hold no longer lets Hold to straighten fire.
+- Lines already kept a width per point (pen pressure), so files, Undo, SVG and exports needed nothing new.
+- Not tested: a real mouse wheel with fine steps (touchpads send many small ones), Mac (Cmd counts as Ctrl), phones (no wheel).
+

@@ -169,6 +169,7 @@ function finish(){
   if(!drag)return;
   const d=drag;drag=null;
   if(d.kind==='pan'){cv.style.cursor=tool==='pan'||spaceHeld?'grab':'crosshair';return;}
+  if(d.kind==='size'){redraw();return;}  // P9j: resizing changes nothing else
   if(d.kind==='curve'){curveUp(d);return;}
   if(d.kind==='draw')paintUp(d);
   if(d.kind==='push'&&$('one').checked&&changed(d.start)){
@@ -213,6 +214,8 @@ cv.onpointerdown=e=>{
     brush=near;
   }
   if(kind==='draw'&&e.altKey){chooseInk(pickAt(g));return;}
+  // P9j: hold Ctrl and drag sideways to change the brush size (a big ring and the number show it)
+  if(kind==='draw'&&(e.ctrlKey||e.metaKey)&&paintTool!=='select'){drag={kind:'size',at:pos(e),x:pos(e)[0],p0:val('pen')};redraw();return;}
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey};minHit=false;
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
@@ -226,6 +229,7 @@ cv.onpointermove=e=>{
     zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2]);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
+  if(drag&&drag.kind==='size'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(drag.p0*Math.exp((hover[0]-drag.x)/120)*100)/100)));redraw();return;}
   if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
   if(!drag&&tool==='curve')curveHover(hover);
   if(drag)drag.shift=e.shiftKey;
@@ -259,7 +263,10 @@ cv.onpointerleave=()=>{hover=null;cAdd=null;redraw();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
 // zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
 function zoomAt(z,g,at){setSlider('zoom',z);const p=P(screen(),...g);panX+=at[0]-p[0];panY+=at[1]-p[1];}
-cv.addEventListener('wheel',e=>{e.preventDefault();const at=pos(e);zoomAt(val('zoom')*Math.exp(-e.deltaY*0.001),toGrid(...at),at);},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();
+  // P9j: while painting a stroke, or with Ctrl held, the wheel changes the brush size instead of zooming
+  if(tool==='paint'&&((drag&&drag.kind==='draw'&&drag.art)||e.ctrlKey||e.metaKey)){penBy(Math.exp(-e.deltaY*0.0015));sizeBump();if(!drag)hover=pos(e);redraw();return;}
+  const at=pos(e);zoomAt(val('zoom')*Math.exp(-e.deltaY*0.001),toGrid(...at),at);},{passive:false});
 
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);};
@@ -329,7 +336,7 @@ addEventListener('keydown',e=>{
   else if(k==='m'){setTool('paint');setPaintTool('select');}
   else if((e.code==='BracketLeft'||e.code==='BracketRight'||k==='{'||k==='}')&&e.shiftKey&&tool==='paint')
     setSlider('op',Math.min(100,Math.max(5,val('op')+(e.code==='BracketRight'||k==='}'?10:-10))));
-  else if((k==='['||k===']')&&tool==='paint')setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(k===']'?1.25:0.8)*10)/10)));
+  else if((k==='['||k===']')&&tool==='paint'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(k===']'?1.25:0.8)*10)/10)));sizeBump(false);}
   else if(k==='x'&&tool==='paint'){const c=recent.find(c=>c!==ink);if(c)chooseInk(c);}
   // hold Space to move the view, unless a control has the keyboard (then Space presses or ticks it as usual;
   // touching the canvas hands the keyboard back)

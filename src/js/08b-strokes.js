@@ -728,7 +728,7 @@ function paintDown(g){
   const rec=withLook({k:'line',c:drag.ink,w,p:[g[0],g[1]],ws:[w],...(rb&&paintTool==='pencil'?{cs:[drag.ink]}:{}),...(paintTool==='erase'?{e:1}:{}),
     ...(paintTool==='vine'?{mg:paintTool,sd:Math.floor(Math.random()*4294967296)}:{}),
     ...(paintTool==='pattern'&&curBrush?{mg:'pat',pb:curBrush,sd:Math.floor(Math.random()*4294967296)}:{})});
-  drag.lead=g;strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
+  drag.lead=g;drag.penE=val('pen');strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
   if(rubsOld())legacyErase(g,g);
   holdWatch(g);
 }
@@ -747,12 +747,30 @@ function paintMove(g){
   if(drag.straight){if(drag.straight==='line')straightTo(g);return;}  // P8: straightened; a line's end still follows
   holdWatch(g);
   g=steadied(g);if(!g)return;
-  const r=drag.art.g,M=drag.M,w=brushPx(M)/M.s,l=drag.last,m=gridReach(Bm(),reachW(r,w));
+  const r=drag.art.g,M=drag.M,l=drag.last;
+  // P9j: a size changed mid-stroke (wheel, [ ]) is eased in over the next few brush widths, so the line swells smoothly
+  // (pen pressure still acts straight away; with the size unchanged, nothing differs)
+  if(drag.penE!==undefined&&drag.penE!==val('pen')){const a=P(M,...l),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.min(1,d/Math.max(6,1.5*val('pen')*M.s));
+    drag.penE+=(val('pen')-drag.penE)*t;if(Math.abs(drag.penE-val('pen'))<0.01)drag.penE=val('pen');}
+  const w=Math.max(1,(drag.penE??val('pen'))*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
   r.p.push(g[0],g[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
   strokeReach(Math.min(l[0],g[0])-m,Math.min(l[1],g[1])-m,Math.max(l[0],g[0])+m,Math.max(l[1],g[1])+m);
   if(rubsOld())legacyErase(l,g);
   drag.last=g;
 }
+// P9j: the size changed while drawing (wheel or [ ]). A line held still swells (or shrinks) where it is: the same point again,
+// at the new size; a slider move during a still hold also keeps Hold to straighten from firing.
+// (keys only stop the straightening: their bigger step is eased in as the pointer moves on)
+function sizeBump(still=true){
+  if(!drag||drag.kind!=='draw'||!drag.art)return;
+  clearTimeout(drag.holdT);drag.hold=null;if(!still)return;
+  const r=drag.art.g;if(r.k!=='line'||!r.ws||drag.straight||!drag.last)return;
+  const M=drag.M,l=drag.last;drag.penE=val('pen');const w=Math.max(1,val('pen')*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
+  r.p.push(l[0],l[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
+  strokeReach(l[0]-m,l[1]-m,l[0]+m,l[1]+m);redraw();
+}
+// P9j: the size slider by a factor (wheel, Ctrl+drag), kept to its range
+function penBy(f){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*f*100)/100)));}
 function sprayAt(g){
   const M=drag.M,b=P(M,...g),R=brushPx(M)*2,r=drag.art.g;
   const n=Math.max(1,Math.round(14*val('density')/100));

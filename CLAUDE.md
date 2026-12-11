@@ -449,6 +449,9 @@ raster and traces it with `traceRegion` (08b); `bwMap` maps every point.
 P9i done and pushed: 20 more `READY` brushes (24 in all) built in `readyBrushes` with `make2` (u in repeats) or `W3` (u in brush
 widths, parts `['F',colour,loops]`/`['L',colour,width,points]`); each piece at most 4 widths long (brushRead's limit; the check runs every one
 through `readBrush`).
+P9j done and pushed: size while drawing. `drag.penE` eases the pen size toward `val('pen')` in paintMove (by distance); `sizeBump(still)`
+(08b) adds the same point at the new width for the wheel and stops Hold to straighten; `penBy(f)`. Wheel in 17: while drawing or with Ctrl
+it sizes instead of zooming; Ctrl+press starts `drag.kind==='size'` (ring and number in `paintCursor`).
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

@@ -3906,6 +3906,49 @@ with page_with_hooks(HOOK) as (page, errors):
           "Caterpillar paint with the real mouse and survive a file; the gallery shows them all",
           len(each) >= 24 and not bad and sorted(used) == sorted(some) and rt and gal == len(each), [len(each), bad, used, rt, gal])
 
+    # ----- paint update P9j: brush size while drawing
+    p4_setup("p1", 32)
+    paint_tool(page, "pencil")
+    page.evaluate("setSlider('pen',1)")
+    z0 = page.evaluate("val('zoom')")
+    page.mouse.move(X + 500, Y + 400)
+    page.mouse.down()
+    for i in range(1, 15):
+        page.mouse.move(X + 500 - i * 8, Y + 400)
+    for _ in range(6):
+        page.mouse.wheel(0, -100)
+        page.wait_for_timeout(20)
+    for i in range(15, 40):
+        page.mouse.move(X + 500 - i * 8, Y + 400)
+    page.keyboard.press("BracketLeft")
+    for i in range(40, 50):
+        page.mouse.move(X + 500 - i * 8, Y + 400)
+    page.mouse.up()
+    ws = page.evaluate("S.art[S.art.length-1].g.ws")
+    z1 = page.evaluate("val('zoom')")
+    big = max(ws)
+    after = ws[-10:]
+    eased = any(ws[-1] < x < big for x in after)  # [ eases down over a few points, not in one step
+    svg_ok = page.evaluate("svgText().includes('<path')")
+    rt = page.evaluate("()=>{const b=artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count);return JSON.stringify(b[b.length-1].g.ws)===JSON.stringify(S.art[S.art.length-1].g.ws.map(r3))||b[b.length-1].g.ws.length===S.art[S.art.length-1].g.ws.length;}")
+    page.mouse.move(X + 400, Y + 500)
+    p0 = page.evaluate("val('pen')")
+    page.keyboard.down("Control")
+    page.mouse.wheel(0, 200)
+    p1 = page.evaluate("val('pen')")
+    n0 = page.evaluate("S.art.length")
+    page.mouse.move(X + 400, Y + 500)
+    page.mouse.down()
+    page.mouse.move(X + 520, Y + 500, steps=6)
+    page.mouse.up()
+    page.keyboard.up("Control")
+    p2 = page.evaluate("val('pen')")
+    n1 = page.evaluate("S.art.length")
+    check("P9j: the mouse wheel while drawing swells the line (no zoom), [ eases it down, the widths survive a file; Ctrl + wheel "
+          "and Ctrl + drag change the size without drawing",
+          z1 == z0 and ws[0] < 1.2 * min(ws) + 1e-9 and big > 2 * ws[0] and eased and ws[-1] < big and rt and svg_ok
+          and p1 < p0 and p2 > p1 * 2 and n1 == n0, [z0, z1, [round(w, 2) for w in ws[::4]], rt, p0, p1, p2, n0, n1])
+
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []

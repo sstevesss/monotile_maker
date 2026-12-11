@@ -669,7 +669,9 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <dt><kbd>Delete</kbd></dt><dd>Curves: remove the picked point</dd>
     <dt><kbd>P</kbd></dt><dd>Paint</dd>
     <dt><kbd>B</kbd> <kbd>E</kbd> <kbd>I</kbd></dt><dd>Paint: brush, eraser, pick a colour</dd>
-    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Paint: smaller or bigger brush</dd>
+    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Paint: smaller or bigger brush (also while drawing)</dd>
+    <dt>Mouse wheel</dt><dd>Paint, while drawing: the line grows thicker or thinner as you go</dd>
+    <dt><kbd>Ctrl</kbd> + wheel, <kbd>Ctrl</kbd> + drag</dt><dd>Paint: change the brush size any time (drag sideways)</dd>
     <dt><kbd>M</kbd></dt><dd>Paint: select strokes, then drag to move, resize or turn them</dd>
     <dt>Arrow keys</dt><dd>Select: nudge the picked strokes (with <kbd>Shift</kbd>: ten times as far); <kbd>Delete</kbd> removes them, <kbd>Esc</kbd> lets go</dd>
     <dt><kbd>X</kbd></dt><dd>Paint: swap to the colour you used before</dd>
@@ -2428,7 +2430,7 @@ function paintDown(g){
   const rec=withLook({k:'line',c:drag.ink,w,p:[g[0],g[1]],ws:[w],...(rb&&paintTool==='pencil'?{cs:[drag.ink]}:{}),...(paintTool==='erase'?{e:1}:{}),
     ...(paintTool==='vine'?{mg:paintTool,sd:Math.floor(Math.random()*4294967296)}:{}),
     ...(paintTool==='pattern'&&curBrush?{mg:'pat',pb:curBrush,sd:Math.floor(Math.random()*4294967296)}:{})});
-  drag.lead=g;strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
+  drag.lead=g;drag.penE=val('pen');strokeBegin(rec);const m=gridReach(B,reachW(rec,w));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
   if(rubsOld())legacyErase(g,g);
   holdWatch(g);
 }
@@ -2447,12 +2449,30 @@ function paintMove(g){
   if(drag.straight){if(drag.straight==='line')straightTo(g);return;}  // P8: straightened; a line's end still follows
   holdWatch(g);
   g=steadied(g);if(!g)return;
-  const r=drag.art.g,M=drag.M,w=brushPx(M)/M.s,l=drag.last,m=gridReach(Bm(),reachW(r,w));
+  const r=drag.art.g,M=drag.M,l=drag.last;
+  // P9j: a size changed mid-stroke (wheel, [ ]) is eased in over the next few brush widths, so the line swells smoothly
+  // (pen pressure still acts straight away; with the size unchanged, nothing differs)
+  if(drag.penE!==undefined&&drag.penE!==val('pen')){const a=P(M,...l),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.min(1,d/Math.max(6,1.5*val('pen')*M.s));
+    drag.penE+=(val('pen')-drag.penE)*t;if(Math.abs(drag.penE-val('pen'))<0.01)drag.penE=val('pen');}
+  const w=Math.max(1,(drag.penE??val('pen'))*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
   r.p.push(g[0],g[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
   strokeReach(Math.min(l[0],g[0])-m,Math.min(l[1],g[1])-m,Math.max(l[0],g[0])+m,Math.max(l[1],g[1])+m);
   if(rubsOld())legacyErase(l,g);
   drag.last=g;
 }
+// P9j: the size changed while drawing (wheel or [ ]). A line held still swells (or shrinks) where it is: the same point again,
+// at the new size; a slider move during a still hold also keeps Hold to straighten from firing.
+// (keys only stop the straightening: their bigger step is eased in as the pointer moves on)
+function sizeBump(still=true){
+  if(!drag||drag.kind!=='draw'||!drag.art)return;
+  clearTimeout(drag.holdT);drag.hold=null;if(!still)return;
+  const r=drag.art.g;if(r.k!=='line'||!r.ws||drag.straight||!drag.last)return;
+  const M=drag.M,l=drag.last;drag.penE=val('pen');const w=Math.max(1,val('pen')*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
+  r.p.push(l[0],l[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
+  strokeReach(l[0]-m,l[1]-m,l[0]+m,l[1]+m);redraw();
+}
+// P9j: the size slider by a factor (wheel, Ctrl+drag), kept to its range
+function penBy(f){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*f*100)/100)));}
 function sprayAt(g){
   const M=drag.M,b=P(M,...g),R=brushPx(M)*2,r=drag.art.g;
   const n=Math.max(1,Math.round(14*val('density')/100));
@@ -5289,6 +5309,7 @@ function finish(){
   if(!drag)return;
   const d=drag;drag=null;
   if(d.kind==='pan'){cv.style.cursor=tool==='pan'||spaceHeld?'grab':'crosshair';return;}
+  if(d.kind==='size'){redraw();return;}  // P9j: resizing changes nothing else
   if(d.kind==='curve'){curveUp(d);return;}
   if(d.kind==='draw')paintUp(d);
   if(d.kind==='push'&&$('one').checked&&changed(d.start)){
@@ -5333,6 +5354,8 @@ cv.onpointerdown=e=>{
     brush=near;
   }
   if(kind==='draw'&&e.altKey){chooseInk(pickAt(g));return;}
+  // P9j: hold Ctrl and drag sideways to change the brush size (a big ring and the number show it)
+  if(kind==='draw'&&(e.ctrlKey||e.metaKey)&&paintTool!=='select'){drag={kind:'size',at:pos(e),x:pos(e)[0],p0:val('pen')};redraw();return;}
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey};minHit=false;
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
@@ -5346,6 +5369,7 @@ cv.onpointermove=e=>{
     zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2]);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
+  if(drag&&drag.kind==='size'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(drag.p0*Math.exp((hover[0]-drag.x)/120)*100)/100)));redraw();return;}
   if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
   if(!drag&&tool==='curve')curveHover(hover);
   if(drag)drag.shift=e.shiftKey;
@@ -5379,7 +5403,10 @@ cv.onpointerleave=()=>{hover=null;cAdd=null;redraw();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
 // zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
 function zoomAt(z,g,at){setSlider('zoom',z);const p=P(screen(),...g);panX+=at[0]-p[0];panY+=at[1]-p[1];}
-cv.addEventListener('wheel',e=>{e.preventDefault();const at=pos(e);zoomAt(val('zoom')*Math.exp(-e.deltaY*0.001),toGrid(...at),at);},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();
+  // P9j: while painting a stroke, or with Ctrl held, the wheel changes the brush size instead of zooming
+  if(tool==='paint'&&((drag&&drag.kind==='draw'&&drag.art)||e.ctrlKey||e.metaKey)){penBy(Math.exp(-e.deltaY*0.0015));sizeBump();if(!drag)hover=pos(e);redraw();return;}
+  const at=pos(e);zoomAt(val('zoom')*Math.exp(-e.deltaY*0.001),toGrid(...at),at);},{passive:false});
 
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);};
@@ -5449,7 +5476,7 @@ addEventListener('keydown',e=>{
   else if(k==='m'){setTool('paint');setPaintTool('select');}
   else if((e.code==='BracketLeft'||e.code==='BracketRight'||k==='{'||k==='}')&&e.shiftKey&&tool==='paint')
     setSlider('op',Math.min(100,Math.max(5,val('op')+(e.code==='BracketRight'||k==='}'?10:-10))));
-  else if((k==='['||k===']')&&tool==='paint')setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(k===']'?1.25:0.8)*10)/10)));
+  else if((k==='['||k===']')&&tool==='paint'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(k===']'?1.25:0.8)*10)/10)));sizeBump(false);}
   else if(k==='x'&&tool==='paint'){const c=recent.find(c=>c!==ink);if(c)chooseInk(c);}
   // hold Space to move the view, unless a control has the keyboard (then Space presses or ticks it as usual;
   // touching the canvas hands the keyboard back)
@@ -5565,7 +5592,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colou
 const GHOSTS_MAX=600;
 function paintCursor(c,M,W,H){
   const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
-  const at=steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*M.s*pressure);
+  const sizing=drag&&drag.kind==='size',at=sizing?drag.at:steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*M.s*pressure);
   const r=t==='spray'?2*bp:t==='stamp'?Math.max(8,val('pen')*M.s*3.5):t==='fill'||t==='pick'?4:Math.max(1.5,bp/2);
   const sf=t==='erase'?val('esoft')/100:t==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
   const ring=(p,rad)=>{p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
@@ -5591,6 +5618,9 @@ function paintCursor(c,M,W,H){
     c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.45)';c.stroke();c.lineWidth=1.5;c.strokeStyle='#fff';c.stroke();}
   if(sf>0){const q=new Path2D();ring(q,r*(1+sf));look(q,[2,4],0.6);}
   if(steady){const q=new Path2D();q.moveTo(...at);q.lineTo(...hover);look(q,[2,3],0.8);}
+  // P9j: resizing with Ctrl held: the ring stays where the press began, with the size written beside it
+  if(sizing){const txt=val('pen').toFixed(1),x=at[0]+r+10,y=at[1]+5;c.font='bold 15px system-ui,sans-serif';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.55)';
+    c.strokeText(txt,x,y);c.fillStyle='#fff';c.fillText(txt,x,y);}
 }
 // ----- recent colours are kept on this device (P6), and My palettes: recent colours kept as a palette of your own
 const inkOk=c=>typeof c==='string'&&/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(c);
@@ -6540,7 +6570,7 @@ const TIPS={
   angle:'Corner angle of the grid: 90 gives squares, 60 gives rhombuses. Only for Slide and Half turns',
   stretch:'Stretch the repeat: above 1 makes it taller, below 1 wider, so squares become rectangles. Art stretches with it. Not for quarter turns or triangles',
   round:'Replace your shape with the roundest tile for these settings',
-  pen:'Size of the brush, eraser and stamps, and thickness of shape outlines ([ and ]). A pen presses bigger or smaller',
+  pen:'Size of the brush, eraser and stamps, and thickness of shape outlines. Change it while drawing too: the mouse wheel or [ and ]. Any time: Ctrl + wheel, or hold Ctrl and drag sideways. A pen presses bigger or smaller',
   op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
   density:'How many speckles each move sprays',gcount:'How many times a sweep goes round',gsharp:'Soft: an even blend. Sharp: each change squeezed into a crisp edge',gstop:'How see-through the highlighted stop is',gradOk:'Blend through clean colours (blue to yellow stays bright instead of going grey)',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',mWidth:'How wide the last magic stroke is, compared with how you drew it',mLeaf:'How big its leaves are',mSpace:'How far apart its leaves are',mGap:'Space between copies of the piece, as a share of the piece length',mLen:'Stretch or squash the piece along the stroke',bwName:'The brush\'s name in the gallery',bwSize:'How thick the lines you draw on the piece are',bwLen:'How long one piece is, in brush widths',bwGap:'Space between copies of the piece along the stroke',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles, ellipses and freehand shapes with colour instead of only outlining them',straighten:'Hold still for a moment at the end of a stroke to turn it into a straight line, or a circle or ellipse if it ends where it started',clear:'Remove all drawing from the tiles',
