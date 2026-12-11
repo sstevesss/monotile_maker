@@ -773,7 +773,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9f | My brushes: save, rename, delete and reuse pattern brushes across designs; and a drop-down gallery in place of the growing row (owner, 2026-12-11): one button shows the brush in hand and opens a grid of all brushes (ready-made, then yours), each with its picture, its name and two small symbols: Bend or Stamp, and "follows my ink" or "keeps its colours"; Edit and Delete from the gallery | S-M | Done and pushed 2026-12-11 (see "Phase P9f") |
 | P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | Done and pushed 2026-12-11 (see "Phase P9g") |
 | P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | Done and pushed 2026-12-11 (see "Phase P9h") |
-| P9h2 | More tools on the Make a brush canvas (owner, 2026-12-11: "a little limited even though it's not meant to be super detailed"): paint can (fill an enclosed area of the piece), eraser, straight line, rectangle, soft brush, pick a colour from the piece, and move/flip/turn the whole piece | S-M | |
+| P9h2 | More tools on the Make a brush canvas (owner, 2026-12-11: "a little limited even though it's not meant to be super detailed"): paint can (fill an enclosed area of the piece), eraser, straight line, rectangle, soft brush, pick a colour from the piece, and move/flip/turn the whole piece | S-M | Done 2026-12-11, not pushed (see "Phase P9h2") |
 | P9i | Fun presets: a few ready-made pattern brushes that show ideas people may not think of at first, to get them going (owner, 2026-12-11) | S | |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
@@ -1453,4 +1453,17 @@ My brushes and the brush gallery (17e).
 - New check: a Vine and a Braid stroke drawn with the real mouse across tile edges show no seam (every pixel column along
   the stroke changes) in every kind of repeat, one and two tiles (kaleidoscopes one tile only).
 - Not tested: phones and real pens; letting go of a push over many magic strokes on a busy painting (for R2).
+
+### Phase P9h2 (2026-12-11)
+- The Make a brush canvas has two rows of tools now:
+  - Draw with: Brush, Line (straight), Shape, Box (filled rectangle), Ellipse.
+  - Change the piece: Fill (paint can), Rub out, Pick, Move, Flip top to bottom, Flip end to end, Turn half round.
+- Fill: clicking an empty area fills it inside the dashed box, walled in by lines and shapes (the neighbours' copies count),
+  under everything, two pixels under its walls so no hairline shows; a fill touching an end of the box reaches a little past
+  it so copies join without a seam. Clicking a part gives it the colour instead. Holes (a shape inside the area) stay holes.
+- Rub out takes away whole parts the pointer touches (the piece is made of shapes, not pixels, so there is no partial rubbing).
+- Undo now takes back any change (drawing, fill, recolour, rub out, move, flip, turn, Clear), up to 100.
+- Left out: a soft brush. Each piece is drawn again for every copy along every stroke, and a blur per copy would be far too
+  slow. Quarter turns are left out too: the box is longer than it is high.
+- Not tested: phones (the window there is still not laid out), real pens.
 

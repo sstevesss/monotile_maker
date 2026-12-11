@@ -3822,6 +3822,62 @@ with page_with_hooks(HOOK) as (page, errors):
     check(f"P9h: Vine and Braid strokes cross tile edges without a seam in every kind of repeat, one and two tiles ({len(mkinds)} kinds)",
           not mseams, mseams[:6])
 
+    # ----- paint update P9h2: more tools on the Make a brush canvas
+    p4_setup("p1", 32)
+    paint_tool(page, "pencil")
+    page.click("#magicBtn")
+    gal_click("#makeBrush")
+    cb = page.locator("#bwCv").bounding_box()
+    kk = cb["width"] / 520
+    def bwp(x, y):
+        return cb["x"] + x * kk, cb["y"] + y * kk
+    def bdrag(a, b, steps=8):
+        page.mouse.move(*bwp(*a))
+        page.mouse.down()
+        page.mouse.move(*bwp(*b), steps=steps)
+        page.mouse.up()
+    page.click('[data-bw="straight"]')
+    bdrag((205, 60), (315, 60))
+    bdrag((205, 140), (315, 140))
+    page.click('[data-bw="rect"]')
+    bdrag((230, 70), (260, 100))
+    made = page.evaluate("bw.art.map(q=>q.k+(q.p?q.p.length/2:q.loops[0].length/2))")
+    page.evaluate("$('bwInk').value='#ff0000'")
+    page.click('[data-bw="can"]')
+    page.mouse.click(*bwp(290, 120))
+    filled = page.evaluate("[bw.art.length,bw.art[0].k,bw.art[0].c,bw.art[0].loops.length,Math.min(...bw.art[0].loops[0].filter((_,i)=>i%2===0))]")
+    page.evaluate("$('bwInk').value='#00ff00'")
+    page.mouse.click(*bwp(245, 85))
+    recol = page.evaluate("bw.art[3].c")
+    page.click('[data-bw="pick"]')
+    page.mouse.click(*bwp(250, 60))
+    picked = page.evaluate("$('bwInk').value")
+    page.click('[data-bw="rub"]')
+    bdrag((245, 85), (246, 86), 2)
+    rubbed = page.evaluate("bw.art.length")
+    page.click("#bwUndo")
+    unrub = page.evaluate("bw.art.length")
+    page.click('[data-bw="move"]')
+    p0 = page.evaluate("bw.art[1].p.slice()")
+    bdrag((250, 60), (262, 72))
+    p1 = page.evaluate("bw.art[1].p.slice()")
+    page.click("#bwUndo")
+    p2 = page.evaluate("bw.art[1].p.slice()")
+    page.click("#bwFlipV")
+    fv = page.evaluate("bw.art[1].p.slice()")
+    page.click("#bwFlipU")
+    fu = page.evaluate("bw.art[1].p.slice()")
+    page.click("#bwTurn")
+    tn = page.evaluate("bw.art[1].p.slice()")
+    page.click("#bwUse")
+    used = page.evaluate("[curBrush.art.length,curBrush.art[0].c]")
+    check("P9h2: the Make a brush canvas has Line, Box, Fill (fills the empty area between lines, leaving the box out, reaching "
+          "past the ends; or recolours a part), Pick, Rub out, Move, Flip and Turn; Undo takes back any of them",
+          made == ["line2", "line2", "fill4"] and filled[:4] == [4, "fill", "#ff0000", 2] and filled[4] < 0 and recol == "#00ff00"
+          and picked == "#000000" and rubbed == 3 and unrub == 4 and abs(p1[0] - p0[0] - 0.1) < 0.02 and p2 == p0
+          and fv[1] == -p0[1] and abs(fu[0] - (1 - p0[0])) < 1e-9 and tn[1] == p0[1] and used == [4, "#ff0000"],
+          [made, filled, recol, picked, rubbed, unrub, p0, p1, p2, fv, fu, tn, used])
+
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []

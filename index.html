@@ -643,7 +643,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <h2 id="bwTitle">Make a brush</h2>
   <div class="bwGrid">
     <div>
-      <div id="bwTools" class="seg" role="group" aria-label="Draw with"><button data-bw="line" aria-pressed="true" title="Draw lines on the piece">Brush</button><button data-bw="shape" title="Draw round a shape: it is filled when you let go">Shape</button><button data-bw="ellipse" title="Drag to add a filled ellipse">Ellipse</button></div>
+      <div id="bwTools" class="seg" role="group" aria-label="Draw with"><button data-bw="line" aria-pressed="true" title="Draw lines on the piece">Brush</button><button data-bw="straight" title="Drag a straight line">Line</button><button data-bw="shape" title="Draw round a shape: it is filled when you let go">Shape</button><button data-bw="rect" title="Drag to add a filled rectangle">Box</button><button data-bw="ellipse" title="Drag to add a filled ellipse">Ellipse</button></div>
+      <div id="bwTools2" class="seg" role="group" aria-label="Change the piece"><button data-bw="can" title="Paint can: click an empty area to fill it, or a part to give it the colour">Fill</button><button data-bw="rub" title="Rub out: takes away each part you touch">Rub out</button><button data-bw="pick" title="Pick a colour: click a part to draw with its colour">Pick</button><button data-bw="move" title="Drag to move the whole piece">Move</button><button id="bwFlipV" title="Flip the piece top to bottom">Flip ↕</button><button id="bwFlipU" title="Flip the piece end to end">Flip ↔</button><button id="bwTurn" title="Turn the piece half round">Turn</button></div>
       <canvas id="bwCv" width="520" height="200" title="Draw your piece here"></canvas>
       <p class="bwHint">Draw inside the dashed box. The faint copies show how it joins its neighbours.</p>
       <div class="bwRow"><label title="The colour to draw the piece with">Colour <input id="bwInk" type="color" value="#c8863c"></label><button id="bwUndo" title="Take back the last thing drawn on the piece">Undo</button><button id="bwClear" title="Start the piece again">Clear</button></div>
@@ -6059,7 +6060,7 @@ function inkNow(){return typeof ink==='string'?solidOf(ink):'#000000';}
 // pb: the brush to change (Edit), else a new one. Editing makes a new brush that takes the old one's place in the row;
 // strokes already painted keep the old one (a brush never changes once made)
 function openBrushWin(pb,picked){
-  bw.edit=pb||null;bw.picked=!!picked;bw.art=pb?pb.art.slice():[];bw.f=pb?pb.f:true;bw.fAuto=!pb;bw.mode=pb?pb.mode:'bend';bw.bc=pb&&pb.bc||null;
+  bw.edit=pb||null;bw.picked=!!picked;bw.art=pb?pb.art.slice():[];bw.hist=[];bw.f=pb?pb.f:true;bw.fAuto=!pb;bw.mode=pb?pb.mode:'bend';bw.bc=pb&&pb.bc||null;
   $('bwInk').value=pb?pb.art[pb.art.length-1].c:inkNow();
   if(pb){setSlider('bwLen',Math.round(pb.len*10));setSlider('bwGap',Math.round(pb.gap*100));}
   $('bwTitle').textContent=picked?'Change the picked strokes':pb?'Change this brush':'Make a brush';
@@ -6068,9 +6069,13 @@ function openBrushWin(pb,picked){
 function syncBw(){for(const b of document.querySelectorAll('[data-bw]'))pressed(b,b.dataset.bw===bw.tool);
   for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,(b.dataset.bwc==='follow')===bw.f);
   for(const b of document.querySelectorAll('[data-bwm]'))pressed(b,b.dataset.bwm===bw.mode);
-  $('bwUse').disabled=$('bwOnce').disabled=!bw.art.length;}
+  $('bwUse').disabled=$('bwOnce').disabled=!bw.art.length;$('bwUndo').disabled=!(bw.hist&&bw.hist.length);
+  $('bwCv').style.cursor=bw.tool==='move'?'move':bw.tool==='pick'||bw.tool==='can'||bw.tool==='rub'?'pointer':'crosshair';}
 // a piece in several colours starts on "Keeps its colours" (until the switch is touched)
-function bwAdd(q){bw.art=bw.art.concat([q]);if(bw.fAuto!==false)bw.f=new Set(bw.art.map(a=>a.c)).size<2;syncBw();bwDraw();}
+// every change to the piece goes through bwSet, so Undo takes back the last one, whatever it was (P9h2)
+function bwSet(art){(bw.hist||(bw.hist=[])).push(bw.art);if(bw.hist.length>100)bw.hist.shift();bw.art=art;
+  if(bw.fAuto!==false)bw.f=new Set(bw.art.map(a=>a.c)).size<2;syncBw();bwDraw();}
+function bwAdd(q){bwSet(bw.art.concat([q]));}
 const r3p=a=>a.map(r3);
 // keep a point only once it is a fiftieth of a brush width from the last one kept (a mouse gives far more points than a
 // piece needs, and each one is drawn again in every copy along every stroke)
@@ -6079,23 +6084,77 @@ function bwDown(e){
   if(e.button)return;const p=bwToPiece(e),c=$('bwInk').value.toLowerCase();$('bwCv').setPointerCapture(e.pointerId);
   if(bw.tool==='line')bw.drag={q:{k:'line',p:[p[0],p[1]],w:val('bwSize')/100,c}};
   else if(bw.tool==='shape')bw.drag={q:{k:'fill',loops:[[p[0],p[1]]],c}};
+  else if(bw.tool==='pick'){const i=bwPartAt(e);if(i>=0)$('bwInk').value=bw.art[i].c;bw.drag=null;return;}
+  else if(bw.tool==='rub'){bw.drag={rub:true,art0:bw.art};bwRub(e);return;}
+  else if(bw.tool==='can'){bw.drag=null;bwCan(e,p,c);return;}
+  else if(bw.tool==='move')bw.drag={from:p,art0:bw.art,q:null};
   else bw.drag={from:p,q:null,c};
   bwDraw();
 }
 function bwMove(e){
   const d=bw.drag;if(!d)return;const p=bwToPiece(e);
+  if(d.rub){bwRub(e);return;}
   if(bw.tool==='line')d.q.p.push(p[0],p[1]);
   else if(bw.tool==='shape')d.q.loops[0].push(p[0],p[1]);
+  else if(bw.tool==='move'){bw.art=bwMap(d.art0,(u,v)=>[u+p[0]-d.from[0],v+p[1]-d.from[1]]);}
+  else if(bw.tool==='straight')d.q={k:'line',p:[d.from[0],d.from[1],p[0],p[1]],w:val('bwSize')/100,c:d.c};
+  else if(bw.tool==='rect'){const [a,b]=d.from;d.q={k:'fill',loops:[[a,b,p[0],b,p[0],p[1],a,p[1]]],c:d.c};}
   else{const cx=(d.from[0]+p[0])/2,cy=(d.from[1]+p[1])/2,rx=Math.abs(p[0]-d.from[0])/2,ry=Math.abs(p[1]-d.from[1])/2,l=[];
     for(let i=0;i<40;i++){const a=i/40*2*Math.PI;l.push(cx+rx*Math.cos(a),cy+ry*Math.sin(a));}d.q={k:'fill',loops:[l],c:d.c};}
   bwDraw();
 }
 function bwUp(){
-  const d=bw.drag;bw.drag=null;if(!d||!d.q){bwDraw();return;}
+  const d=bw.drag;bw.drag=null;
+  // rubbing out and moving change the piece as they go: one Undo step each, kept here
+  if(d&&(d.rub||d.art0)){const now=bw.art;bw.art=d.art0;if(now!==d.art0)bwSet(bwRound(now));else bwDraw();return;}
+  if(!d||!d.q){bwDraw();return;}
   const q=d.q;
-  if(q.k==='line')bwAdd({...q,p:bwThin(q.p,false),w:r3(q.w)});
+  if(bw.tool==='straight'){if(Math.hypot(q.p[2]-q.p[0],q.p[3]-q.p[1])>0.01)bwAdd({...q,p:r3p(q.p),w:r3(q.w)});else bwDraw();}
+  else if(bw.tool==='rect'){const l=q.loops[0];if(Math.abs(l[2]-l[0])>0.01&&Math.abs(l[5]-l[1])>0.01)bwAdd({...q,loops:[r3p(l)]});else bwDraw();}
+  else if(q.k==='line')bwAdd({...q,p:bwThin(q.p,false),w:r3(q.w)});
   else if(q.loops[0].length>=6){const l=bwThin(q.loops[0],true);if(l.length>=6)bwAdd({...q,loops:[l]});else bwDraw();}
   else bwDraw();
+}
+// ----- more canvas tools (P9h2): straight line, rectangle, paint can, rub out, pick a colour, move, flip and turn
+// every point of the piece through f(u,v)
+function bwMap(art,f){const m=p=>{const o=new Array(p.length);for(let i=0;i<p.length;i+=2){const q=f(p[i],p[i+1]);o[i]=q[0];o[i+1]=q[1];}return o;};
+  return art.map(q=>q.k==='fill'?{...q,loops:q.loops.map(m)}:{...q,p:m(q.p)});}
+function bwRound(art){return art.map(q=>q.k==='fill'?{...q,loops:q.loops.map(r3p)}:{...q,p:r3p(q.p)});}
+// the part under the pointer, top first (on the piece or one of its faint neighbours), else -1
+function bwPartAt(e){
+  const cv=$('bwCv'),r=cv.getBoundingClientRect(),k=cv.width/r.width,b=bwBox(),c=cv.getContext('2d'),x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;
+  for(let i=bw.art.length-1;i>=0;i--){const q=bw.art[i],path=new Path2D(),pt=(p,j,o)=>[b.x0+o+p[j]*BW_S,b.yc+p[j+1]*BW_S];
+    for(const o of [0,-b.L,b.L]){
+      if(q.k==='fill'){for(const l of q.loops){for(let j=0;j<l.length;j+=2){const a=pt(l,j,o);j?path.lineTo(a[0],a[1]):path.moveTo(a[0],a[1]);}path.closePath();}}
+      else{for(let j=0;j<q.p.length;j+=2){const a=pt(q.p,j,o);j?path.lineTo(a[0],a[1]):path.moveTo(a[0],a[1]);}if(q.p.length===2){const a=pt(q.p,0,o);path.lineTo(a[0]+0.01,a[1]);}}}
+    c.save();c.setTransform(1,0,0,1,0,0);c.lineWidth=Math.max(10,q.k==='line'?q.w*BW_S:0);c.lineCap=c.lineJoin='round';
+    const hit=q.k==='fill'?c.isPointInPath(path,x,y,'evenodd'):c.isPointInStroke(path,x,y);c.restore();
+    if(hit)return i;}
+  return -1;
+}
+// rub out: takes away the parts the pointer passes over
+function bwRub(e){const i=bwPartAt(e);if(i>=0){bw.art=bw.art.filter((_,j)=>j!==i);bwDraw();}}
+// paint can: on a part, gives it the colour; elsewhere fills the empty area round the pointer inside the dashed box (lines and
+// shapes, and their neighbours' copies, are its walls). The fill goes under everything, reaching a little under its walls.
+const BW_R=60;  // fill pixels per brush width
+function bwCan(e,p,col){
+  const i=bwPartAt(e);
+  if(i>=0){if(bw.art[i].c!==col)bwSet(bw.art.map((q,j)=>j===i?{...q,c:col}:q));return;}
+  const L=bwLen(),W=Math.max(2,Math.round(L*BW_R)),H=BW_R;
+  if(p[0]<0||p[0]>L||p[1]<-0.5||p[1]>0.5)return;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  for(const o of [-1,0,1])bwPiece(c,{...bwBrush(),f:false},[BW_R,0,0,BW_R,o*L*BW_R,H/2],'#000000');
+  const d=c.getImageData(0,0,W,H).data,wall=new Uint8Array(W*H);for(let j=0;j<W*H;j++)wall[j]=d[4*j+3]>40?1:0;
+  const sx=Math.min(W-1,Math.max(0,Math.floor(p[0]*BW_R))),sy=Math.min(H-1,Math.max(0,Math.floor((p[1]+0.5)*BW_R)));
+  if(wall[sy*W+sx])return;
+  const R=new Uint8Array(W*H),st=[sy*W+sx];R[sy*W+sx]=1;
+  while(st.length){const j=st.pop(),x=j%W,y=(j-x)/W;
+    for(const n of [x>0?j-1:-1,x<W-1?j+1:-1,y>0?j-W:-1,y<H-1?j+W:-1])if(n>=0&&!R[n]&&!wall[n]){R[n]=1;st.push(n);}}
+  // grow two pixels into the walls, so no hairline shows between the fill and its edges
+  for(let g=0;g<2;g++){const G=R.slice();for(let j=0;j<W*H;j++)if(!R[j]){const x=j%W;
+    if((x>0&&R[j-1])||(x<W-1&&R[j+1])||(j>=W&&R[j-W])||(j<W*H-W&&R[j+W]))G[j]=1;}R.set(G);}
+  const loops=traceRegion(R,W,H).map(l=>{const o=[];for(let j=0;j<l.length;j+=2){const u=(l[j]+0.5)/BW_R;o.push(r3(u<=1.5/BW_R?-0.02:u>=L-1.5/BW_R?L+0.02:u),r3(Math.min(0.5,Math.max(-0.5,(l[j+1]+0.5)/BW_R-0.5))));}return bwThin(o,true);}).filter(l=>l.length>=6);
+  if(loops.length)bwSet([{k:'fill',loops,c:col}].concat(bw.art));
 }
 function useBrush(keep){
   if(!bw.art.length)return;
@@ -6200,8 +6259,12 @@ loadBrushes();
 $('bwCancel').onclick=()=>$('brushWin').close();
 $('bwUse').onclick=()=>useBrush(true);
 $('bwOnce').onclick=()=>useBrush(false);
-$('bwUndo').onclick=()=>{bw.art=bw.art.slice(0,-1);syncBw();bwDraw();};
-$('bwClear').onclick=()=>{bw.art=[];syncBw();bwDraw();};
+$('bwUndo').onclick=()=>{if(!bw.hist||!bw.hist.length)return;bw.art=bw.hist.pop();syncBw();bwDraw();};
+$('bwClear').onclick=()=>{if(bw.art.length)bwSet([]);};
+// the whole piece: flipped across or along, or turned half round (inside its box)
+$('bwFlipV').onclick=()=>{if(bw.art.length)bwSet(bwRound(bwMap(bw.art,(u,v)=>[u,-v])));};
+$('bwFlipU').onclick=()=>{const L=bwLen();if(bw.art.length)bwSet(bwRound(bwMap(bw.art,(u,v)=>[L-u,v])));};
+$('bwTurn').onclick=()=>{const L=bwLen();if(bw.art.length)bwSet(bwRound(bwMap(bw.art,(u,v)=>[L-u,-v])));};
 for(const b of document.querySelectorAll('[data-bw]'))b.onclick=()=>{bw.tool=b.dataset.bw;syncBw();};
 for(const b of document.querySelectorAll('[data-bwm]'))b.onclick=()=>{bw.mode=b.dataset.bwm;syncBw();bwDraw();};
 for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>{bw.f=b.dataset.bwc==='follow';bw.fAuto=false;syncBw();bwDraw();};
