@@ -457,6 +457,8 @@ Colours page, slider `fxs`). drawGroup sends fx strokes through the scratch canv
 `bandPat` source-atop on `fxCanvas`), Neon core via `neonCore` (lines, speckle dots, Vine's stem; also while drawing), passes `fxPasses` (speckle adds a haze), size `fxSize`; liveUpdate uses `fxLay(...,live=true)` (one pass). `fxReach` widens
 `reachW`. SVG: `svgFx` (08c). Night tiles: `#night` (`nightOn()`, in `colour()` and `tileFill()`), `#nightKeep` (`monotile-nightkeep`),
 saved as `view.night=1`. Metals palette `metal` (picking one sets Metallic). bench `paint neon`/`paint metal` rows.
+P10c done and pushed: Vine's Neon core is `{...g,core:1}`, drawn by `magicOps` as a thin stem line and a flick per leaf (while
+drawing, `neonCore(g,true)` gives the stem line only). Speckle boxes and spraying reach add `fxReach` (the haze was cut off).
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

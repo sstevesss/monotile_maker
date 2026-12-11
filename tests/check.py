@@ -3996,8 +3996,14 @@ with page_with_hooks(HOOK) as (page, errors):
     speck_glow = max(a2 - b2 for a2, b2 in zip(ga, gb))
     speck = page.evaluate("""()=>{const g=S.art.slice(-1)[0].g,m=new DOMMatrix([10,0,0,10,0,0]);return [g.k,g.fx,isFinite(fxGlow(m,g)),
       (svgText().match(/feGaussianBlur/g)||[]).length,!!neonCore(g),!!neonCore({k:'line',mg:'vine',p:[0,0,1,1],w:1,c:'#ffe14d',fx:'n',fs:.5})]}""")
+    # P10c: Vine's bright middle is a thin stem line plus a flick per leaf; speckle's boxes reach as far as its haze
+    p10c = page.evaluate("""()=>{const v={k:'line',mg:'vine',sd:7,p:[0,0,4,0,8,1],w:1,c:'#ffe14d',fx:'n',fs:.5},c=neonCore(v),ops=magicOps(c,[1,0,0,1,0,0]),
+      leaves=vineParts(v,[1,0,0,1,0,0]).leaves.length,d={k:'dots',c:'#9dff3c',r:0.3,p:[0,0]},b0=boxesOf(d)[0],b1=boxesOf({...d,fx:'n',fs:.5})[0];
+      return [c.core,ops.map(o=>o[0]).join(''),ops[0][1]<0.1,ops[1][3].length===4*leaves&&leaves>0,b1[2]-b1[0]>(b0[2]-b0[0])+2]}""")
     page.click('[data-fx="flat"]')
     page.evaluate("$('night').checked=false;nightChanged()")
+    check("P10c: Neon Vine's bright middle is a thin stem line with a flick up each leaf; speckle's haze is not cut off by its box",
+          p10c == [1, "LS", True, True, True], p10c)
     check("P10 follow-up: Neon speckle glows round its dots (and the SVG has the haze), Vine gets a bright stem",
           speck[:3] == ["dots", "n", True] and speck[3] >= 5 and speck[4] and speck[5] and speck_glow > 20, [speck, speck_glow])
     check("P10: Neon glows around the line with no seam at tile edges, Metallic shines in bands; both survive a file, odd values "

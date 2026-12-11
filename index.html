@@ -1904,7 +1904,12 @@ function patternParts(g,X,ink){
 }
 function magicOps(g,X,ink){
   if(g.mg==='pat')return patternParts(g,X,ink);
-  const v=vineParts(g,X);return [['L',v.stem,0,v.pts],['F',0,v.leaves.map(l=>leafPts(...l))]];
+  const v=vineParts(g,X);
+  // P10c: Neon's bright middle of a Vine (g.core, made by neonCore only): a thin line along the stem and a flick up the
+  // middle of each leaf, from the stem (the leaf's base) to about halfway up it, thinner than the stem's line (owner's sketch)
+  if(g.core){const segs=[];for(const [x,y,a,l] of v.leaves){const c=Math.cos(a),s=Math.sin(a);segs.push(x,y,x+0.45*l*c,y+0.45*l*s);}
+    return [['L',v.stem*0.3,0,v.pts],['S',v.stem*0.16,0,segs]];}
+  return [['L',v.stem,0,v.pts],['F',0,v.leaves.map(l=>leafPts(...l))]];
 }
 // a leaf from its base (x,y) pointing at angle a, length l, as a path of two curves: [base, control 1, tip, control 2]
 function leafPts(x,y,a,l){
@@ -1999,13 +2004,14 @@ const fxPasses=(g,live)=>g.k==='dots'?(live?[[1,0.7],[4,0.45]]:[[1.2,0.5+0.4*(g.
 const fxReach=(g,w)=>g.fx==='n'?w*2.5*(g.k==='dots'?4:1.7)*(0.5+1.6*(g.fs??0.5)):0;
 const fxGlow=(m,g)=>Math.max(1.5,fxSize(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*(0.5+1.6*(g.fs??0.5)));
 const lighten=(c,t)=>{const h=solidOf(c);return '#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-t)+255*t).toString(16).padStart(2,'0')).join('');};
-// the bright middle of a Neon stroke, or null: plain lines and speckle dots get a paler, thinner copy; Vine a pale line
+// the bright middle of a Neon stroke, or null: plain lines and speckle dots get a paler, thinner copy; Vine a thin line
 // along its stem (its leaves keep their colour)
-function neonCore(g){
+function neonCore(g,live){
   let o;
   if(g.k==='dots')o={...g,r:g.r*0.45};
   else if(g.k==='line'&&!g.mg)o={...g,w:g.w*0.32,...(g.ws?{ws:g.ws.map(x=>x*0.32)}:{})};
-  else if(g.k==='line'&&g.mg==='vine'){o={k:'line',p:g.p,w:g.w*0.13,c:g.c};if(g.ws)o.ws=g.ws.map(x=>x*0.13);if(g.cs)o.cs=g.cs;}
+  // (while drawing, Vine's is only the stem line: working the leaves out again every frame is too slow)
+  else if(g.k==='line'&&g.mg==='vine')o=live?{k:'line',p:g.p,w:g.w*0.09,...(g.ws?{ws:g.ws.map(x=>x*0.09)}:{})}:{...g,core:1};
   else return null;
   o.c=lighten(g.c,0.75);if(o.cs)o.cs=o.cs.map(c=>lighten(c,0.75));delete o.op;delete o.fx;delete o.fs;delete o.sf;delete o.live;return o;
 }
@@ -2394,7 +2400,7 @@ function liveUpdate(e,art,i,s,B,grew){
       sc.setTransform(1,0,0,1,0,0);sc.globalAlpha=a0;sc.drawImage(e.liveCv,0,0);
     }else{const b=pixBox(m,g,mine,B,W,H);if(b)fxLay(sc,e.liveCv,m,g,b,true,g.sf);}
     // the bright middle shows while drawing too
-    const core=g.fx==='n'?neonCore(g):null;
+    const core=g.fx==='n'?neonCore(g,true):null;
     if(core){sc.setTransform(m);for(const r of mine)for(const J of innerMaps())drawRec(sc,core,comp(B,comp(J,r.T)),B);sc.setTransform(1,0,0,1,0,0);}
   }else if(g.sf&&SOFT_OK){
     const m=e.ctx.getTransform(),b=pixBox(m,g,art.slice(i).filter(r=>r.s===s),B,W,H);
@@ -2578,7 +2584,7 @@ function sprayAt(g){
   const M=drag.M,b=P(M,...g),R=brushPx(M)*2,r=drag.art.g;
   const n=Math.max(1,Math.round(14*val('density')/100));
   for(let i=0;i<n;i++){const d=R*Math.sqrt(Math.random()),q=Math.random()*7,p=toGridM(M,b[0]+d*Math.cos(q),b[1]+d*Math.sin(q));r.p.push(p[0],p[1]);if(r.cs)r.cs.push(drag.ink);}
-  const m=gridReach(Bm(),2*brushPx(M)/M.s+2*r.r);strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
+  const m=gridReach(Bm(),2*brushPx(M)/M.s+2*r.r+fxReach(r,2*r.r));strokeReach(g[0]-m,g[1]-m,g[0]+m,g[1]+m);
 }
 // line, rectangle or ellipse from where the drag started to g (made again on every move)
 function shapeTo(g){
@@ -2996,7 +3002,7 @@ function boxesOf(g){
   if(g.k==='line'||g.k==='dots'){
     const n=g.p.length>>1;
     for(let i=0;i<n;i++){
-      const a=g.k==='line'&&i?i-1:i,m=gridReach(B,g.k==='dots'?2*g.r:reachW(g,g.ws?Math.max(g.ws[i],g.ws[a]):g.w));
+      const a=g.k==='line'&&i?i-1:i,m=gridReach(B,g.k==='dots'?2*g.r+fxReach(g,2*g.r):reachW(g,g.ws?Math.max(g.ws[i],g.ws[a]):g.w));
       out.push([Math.min(g.p[2*a],g.p[2*i])-m,Math.min(g.p[2*a+1],g.p[2*i+1])-m,Math.max(g.p[2*a],g.p[2*i])+m,Math.max(g.p[2*a+1],g.p[2*i+1])+m]);
     }
     return out;

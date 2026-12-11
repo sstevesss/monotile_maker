@@ -777,7 +777,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9i | Fun presets: a few ready-made pattern brushes that show ideas people may not think of at first, to get them going (owner, 2026-12-11) | S || Done and pushed 2026-12-11 (see "Phase P9i") |
 | P9j | Brush size while drawing (owner, 2026-12-12): the mouse wheel and [ ] change the size mid-stroke, eased so the line swells smoothly (magic and pattern brushes too); Ctrl + wheel resizes any time; hold Ctrl and drag to resize with a big ring and the number | S | Done and pushed 2026-12-12 (see "Phase P9j") |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | Done and pushed 2026-12-12 (see "Phase P10") |
-| P10c | Neon refinements (owner, 2026-12-12): (1) Vine's bright stem is too wide for the vine: make it thinner, in step with the stem; (2) a short bright flick up the middle of each Vine leaf, like a centre line (built from the same leaf shapes, so it moves and saves with them); (3) the speckle haze shows as a big rectangle: the haze is cut off by the box the dots are stored in, which never got the glow's extra reach (speckle boxes use the dot size, not `reachW`). Once it reaches far enough, the blur already gives each dot its own halo, and where they overlap they merge into one haze that follows the shape of the cloud (the owner's two ideas are the same thing here), so no envelope needs working out. Check: no hard edge round the haze; the speed of Neon speckle | S | |
+| P10c | Neon refinements (owner, 2026-12-12): (1) Vine's bright stem is too wide for the vine: make it thinner, in step with the stem; (2) a short bright flick up the middle of each Vine leaf, like a centre line (built from the same leaf shapes, so it moves and saves with them); (3) the speckle haze shows as a big rectangle: the haze is cut off by the box the dots are stored in, which never got the glow's extra reach (speckle boxes use the dot size, not `reachW`). Once it reaches far enough, the blur already gives each dot its own halo, and where they overlap they merge into one haze that follows the shape of the cloud (the owner's two ideas are the same thing here), so no envelope needs working out. Check: no hard edge round the haze; the speed of Neon speckle | S || Done and pushed 2026-12-12 (see "Phase P10c") |
 | P10b | Two layers in the brush canvas (owner's idea, 2026-12-12): "Follows my ink" and "Keeps its colours" in place of the one switch, so part of a brush takes the ink and part stays as drawn (a ladybird's spots, a fairy light's wire); the other layer shown faintly; per-piece flag in saved brushes, old brushes open as before (switch on: all follow; off: all keep); a pass over the ready-made brushes | S | |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
 | P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
@@ -1527,4 +1527,14 @@ My brushes and the brush gallery (17e).
   a width: `fxSize`). Neon speckle about 24 ms per frame at 1920 x 1000 (Flat 18).
 - Not tested: phones; how the glow looks in printed pictures; Safari (it has no canvas blur filter, so Neon and Metallic draw
   flat there, as the soft brush does).
+
+### Phase P10c (2026-12-12)
+- Vine's bright Neon middle is a thin line along the stem (0.3 of the stem's width) plus a flick up each leaf: from the stem
+  (the leaf's base) about halfway up, thinner than the stem line (after the owner's sketch). Made by `magicOps` for `g.core`
+  (set only by `neonCore`). While drawing, only the stem line shows (working out the leaves every frame is slower); the
+  flicks come on release.
+- The speckle haze was cut off by the box speckle strokes are stored in (it used the dot size, not the glow's reach), so it
+  showed as a big rectangle. Speckle boxes and the copies reached while spraying now include `fxReach`; the blur then gives
+  each dot its own halo, merging into one haze that follows the cloud.
+- Speed at 1920 x 1000: Neon speckle 25 ms per frame (Flat 18); Neon Vine the same as before P10c, timed side by side.
 
