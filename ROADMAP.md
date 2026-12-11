@@ -93,7 +93,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
-| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P9g done and pushed |
+| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P9h done and pushed |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | Planned (owner, 2026-12-09) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Planned (owner, 2026-12-09) |
 | 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
@@ -772,7 +772,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9e | Bend mode (the piece flows round curves, its points moved along the stroke); ready-made pattern brushes with proper shading: twisted rope (two strands), braid (three), ribbon | S-M || Done and pushed 2026-12-11 (see "Phase P9e") |
 | P9f | My brushes: save, rename, delete and reuse pattern brushes across designs; and a drop-down gallery in place of the growing row (owner, 2026-12-11): one button shows the brush in hand and opens a grid of all brushes (ready-made, then yours), each with its picture, its name and two small symbols: Bend or Stamp, and "follows my ink" or "keeps its colours"; Edit and Delete from the gallery | S-M | Done and pushed 2026-12-11 (see "Phase P9f") |
 | P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | Done and pushed 2026-12-11 (see "Phase P9g") |
-| P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | Done 2026-12-11, not pushed (see "Phase P9h") |
+| P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | Done and pushed 2026-12-11 (see "Phase P9h") |
 | P9h2 | More tools on the Make a brush canvas (owner, 2026-12-11: "a little limited even though it's not meant to be super detailed"): paint can (fill an enclosed area of the piece), eraser, straight line, rectangle, soft brush, pick a colour from the piece, and move/flip/turn the whole piece | S-M | |
 | P9i | Fun presets: a few ready-made pattern brushes that show ideas people may not think of at first, to get them going (owner, 2026-12-11) | S | |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |

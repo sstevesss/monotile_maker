@@ -440,7 +440,7 @@ P9g done and pushed: `#magicBox` (Colours page, `showMagicBox` from syncPaintBar
 sliders `mWidth`/`mLeaf`/`mSpace`/`mGap`/`mLen` and `#mShuffle` call `magicEdit(done,shuffle)`, which remakes the recipe from
 `magicMine` (WeakMap recipe -> {base: the stroke as drawn, wp: width share}) through `artWith`; one Undo step per slider
 (`magicBefore`). Recipe fields `ls`/`lg` (vine) and `gp`/`pl` (pat), read by artRead.
-P9h (not pushed): bench.py `paint vine`/`paint braid`/`push braid`/`push vine` rows (`magic_brush`); check.py seam check for
+P9h done and pushed: bench.py `paint vine`/`paint braid`/`push braid`/`push vine` rows (`magic_brush`); check.py seam check for
 Vine and Braid strokes in every kind of repeat, one and two tiles.
 
 ## Next after the paint update: two reviews
