@@ -771,7 +771,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9d | Pattern brushes, part 1: draw a short piece on the mini canvas with the usual tools; Stamp mode repeats it along the stroke, turned to follow it; the brush is kept with the design (files, links, Undo, every kind of repeat) | M || Done and pushed 2026-12-11 (see "Phase P9d") |
 | P9e | Bend mode (the piece flows round curves, its points moved along the stroke); ready-made pattern brushes with proper shading: twisted rope (two strands), braid (three), ribbon | S-M || Done and pushed 2026-12-11 (see "Phase P9e") |
 | P9f | My brushes: save, rename, delete and reuse pattern brushes across designs; and a drop-down gallery in place of the growing row (owner, 2026-12-11): one button shows the brush in hand and opens a grid of all brushes (ready-made, then yours), each with its picture, its name and two small symbols: Bend or Stamp, and "follows my ink" or "keeps its colours"; Edit and Delete from the gallery | S-M | Done and pushed 2026-12-11 (see "Phase P9f") |
-| P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | |
+| P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | Done 2026-12-11, not pushed (see "Phase P9g") |
 | P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | |
 | P9h2 | More tools on the Make a brush canvas (owner, 2026-12-11: "a little limited even though it's not meant to be super detailed"): paint can (fill an enclosed area of the piece), eraser, straight line, rectangle, soft brush, pick a colour from the piece, and move/flip/turn the whole piece | S-M | |
 | P9i | Fun presets: a few ready-made pattern brushes that show ideas people may not think of at first, to get them going (owner, 2026-12-11) | S | |
@@ -1431,4 +1431,16 @@ My brushes and the brush gallery (17e).
   browser, which draws without a graphics card; the base cost of a big window is for R2). The window now starts on Bend.
 - Owner after trying it (2026-12-11): "feels good, just a slight bit slow on large brush size but that can get cleaned up in
   the big speed review later". Noted for R2: big brush sizes (and big windows) while painting.
+
+### Phase P9g (2026-12-11)
+- A "Last magic stroke" box on the Colours page, shown while a magic brush (Vine or a pattern brush) is in hand and a
+  magic stroke has been drawn. It reshapes the magic stroke drawn last, for as long as you like:
+  - Width (30-300% of the width it was drawn at), for both.
+  - Vine: Leaf size and Leaf spacing (30-250%, 30-300%), and Shuffle, which grows the leaves again in new random places.
+  - Pattern brushes: Gap (0-300% of the piece length, starting at the brush's own) and Piece length (30-250%).
+- Each slider drag (or Shuffle) is one Undo step. The brush itself never changes, so other strokes keep their look.
+- Saved with the stroke as optional recipe fields (`ls`, `lg` for vines; `gp`, `pl` for pattern strokes; checked when a
+  file opens, odd values refuse the file like other damage). Designs without them open as before.
+- Not tested: phones (the box sits on the Colours sheet), real pen strokes, very long strokes (each slider move redraws
+  the stroke, which can be slow for a big pattern stroke on a busy painting).
 

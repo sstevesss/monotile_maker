@@ -27,7 +27,7 @@ function syncPaintBar(){
   $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
-  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');
+  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');if(typeof showMagicBox==='function')showMagicBox();
   $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
   for(const b of document.querySelectorAll('[data-fill]'))pressed(b,b.dataset.fill===fillKind);showGrad();
   $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase'&&!isMagic(t);

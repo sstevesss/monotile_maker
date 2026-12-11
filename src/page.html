@@ -87,7 +87,7 @@ body.two-mode #symCards [data-sym=p4m],body.two-mode #symCards [data-sym=p6m]{di
 #paintBar{left:152px;top:64px;box-sizing:border-box;max-width:calc(100% - 152px - 312px);flex-wrap:wrap;gap:6px 8px;padding:4px 6px 4px 12px}
 body.folded-panel #paintBar{max-width:calc(100% - 152px - 24px)}
 #paintTools[hidden],#paintBar[hidden],#paintBar [hidden],#colourPop[hidden]{display:none!important}
-#gradBox [hidden]{display:none!important}
+#gradBox [hidden],#magicBox [hidden]{display:none!important}
 #paintName{font-size:13px;margin-right:2px}
 #paintBar .seg button{padding:5px 8px;display:flex;align-items:center}#paintBar .seg button svg+span{margin-left:4px}
 #paintBar .sl{display:flex;gap:6px;font-size:12.5px}#paintBar .sl span{white-space:nowrap}
@@ -459,6 +459,14 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   </section>
 
   <section class="page" data-page="Draw" hidden>
+    <div id="magicBox" hidden>
+      <h3>Last magic stroke</h3>
+      <p class="hint">Reshape the magic stroke you drew last, as long as you like.</p>
+      <div data-slider="mWidth|Width %|30|300|5|100"></div>
+      <div id="mVine"><div data-slider="mLeaf|Leaf size %|30|250|5|100"></div><div data-slider="mSpace|Leaf spacing %|30|300|5|100"></div>
+        <button id="mShuffle">Shuffle</button></div>
+      <div id="mPat"><div data-slider="mGap|Gap %|0|300|5|0"></div><div data-slider="mLen|Piece length %|30|250|5|100"></div></div>
+    </div>
     <div id="gradBox" hidden>
       <h3>Gradient</h3>
       <div id="gradEdit"><div id="gradMids"></div><div id="gradView"><div id="gradCols"></div></div><div id="gradStops"></div></div>

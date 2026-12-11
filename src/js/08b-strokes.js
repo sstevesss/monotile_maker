@@ -27,7 +27,7 @@ const opOf=g=>(g.gr?1:alphaOf(g.c))*(g.op||1);  // a gradient carries each colou
 // standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
 const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
 const softCore=g=>g.sf?1-SOFT_CORE*g.sf:1;
-const reachW=(g,w)=>g.mg?(g.mg==='pat'?w*2.1*pbReach(g.pb):w*3.6):g.sf?w*(1+g.sf):w;
+const reachW=(g,w)=>g.mg?(g.mg==='pat'?w*2.1*pbReach(g.pb)*Math.max(1,g.pl||1):w*3.6*Math.max(1,g.ls||1)):g.sf?w*(1+g.sf):w;
 const STAMPS=['eye','smile','heart','star'];
 // the unit shapes (rectangles and ellipses fill -1..1; stamps have radius 1)
 const UNIT=(()=>{
@@ -79,9 +79,11 @@ function along(pts,at,step,visit){
 // and spacing from the seed (sides flipped in mirror images).
 function vineParts(g,X){
   const {pts,flip}=magicPts(g,X),w=g.w,R=rand32(g.sd|0),leaves=[];
-  along(pts,0.7*w,()=>w*(1.2+0.5*R()),(x,y,dir,i,k)=>{
+  // P9g: ls (leaf size) and lg (leaf spacing), both factors, 1 when left out
+  const ls=g.ls||1,lg=g.lg||1;
+  along(pts,0.7*w,()=>w*(1.2+0.5*R())*lg,(x,y,dir,i,k)=>{
     const wi=g.ws?g.ws[i]:w,side=(k&1?1:-1)*flip,r1=R(),r2=R();
-    leaves.push([x,y,dir+side*(0.8+0.5*(r1-0.5)),wi*(1.1+0.55*r2)]);
+    leaves.push([x,y,dir+side*(0.8+0.5*(r1-0.5)),wi*(1.1+0.55*r2)*ls]);
   });
   return {pts,leaves,stem:0.3*w};
 }
@@ -153,28 +155,29 @@ function bendParts(g,X,ink,pts,flip){
     const k=g.ws?(g.ws[a]+(g.ws[seg]-g.ws[a])*f)/w:1;
     return [pts[a][0]+(pts[seg][0]-pts[a][0])*f,pts[a][1]+(pts[seg][1]-pts[a][1])*f,x/m,y/m,k];
   };
-  const D=pbDense(pb),step=pb.len*w*(1+pb.gap);
+  const D=pbDense(pb),pl=g.pl||1,step=pb.len*w*pl*(1+(g.gp??pb.gap));
   let count=Math.max(1,Math.ceil(total/step-1e-9));
   // while drawing live only copies the line has fully passed are drawn (the ones at the end still change as it grows)
-  if(g.pf!==undefined){count=0;while((count*step+D.umax*w+w)<total)count++;}
+  if(g.pf!==undefined){count=0;while((count*step+D.umax*w*pl+w)<total)count++;}
   patternParts.n=count;
-  const cull=patCull,far=pbReach(pb)+pb.len+0.5;
+  const cull=patCull,far=(pbReach(pb)+pb.len)*pl+0.5;
   for(let k=g.pf||0;k<count;k++){
-    const s0=k*step,mid=at(s0+pb.len*w/2),W=w*mid[4];
+    const s0=k*step,mid=at(s0+pb.len*w*pl/2),W=w*mid[4];
     if(cull){const r=far*W;if(mid[0]<cull.x0-r||mid[0]>cull.x1+r||mid[1]<cull.y0-r||mid[1]>cull.y1+r)continue;}
-    const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2){const a=at(s0+p[i]*w),v=p[i+1]*w*a[4]*flip;o[i>>1]=[a[0]-a[3]*v,a[1]+a[2]*v];}return o;};
+    const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2){const a=at(s0+p[i]*w*pl),v=p[i+1]*w*a[4]*flip;o[i>>1]=[a[0]-a[3]*v,a[1]+a[2]*v];}return o;};
     for(const q of D.art){const col=pbColour(pb,q.c,ink);
       if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
   }
   return ops;
 }
 function patternParts(g,X,ink){
-  const {pts,flip}=magicPts(g,X),pb=g.pb,w=g.w,R=pb.len*w,step=R*(1+pb.gap),ops=[];
+  // P9g: a stroke may set its own gap (gp, in piece lengths) and stretch its pieces along the line (pl, a factor)
+  const {pts,flip}=magicPts(g,X),pb=g.pb,w=g.w,pl=g.pl||1,R=pb.len*w*pl,step=R*(1+(g.gp??pb.gap)),ops=[];
   if(pb.mode==='bend')return bendParts(g,X,ink,pts,flip);
   const cull=patCull,far=pbReach(pb)*1.1+0.5;
   const put=(x,y,dir,s)=>{
-    if(cull){const r=far*w*s;if(x<cull.x0-r||x>cull.x1+r||y<cull.y0-r||y>cull.y1+r)return;}
-    const c=Math.cos(dir),n=Math.sin(dir),W=w*s,fx=-n*W*flip,fy=c*W*flip,ax=c*W,ay=n*W,ox=x-ax*pb.len/2,oy=y-ay*pb.len/2;
+    if(cull){const r=far*w*s*pl;if(x<cull.x0-r||x>cull.x1+r||y<cull.y0-r||y>cull.y1+r)return;}
+    const c=Math.cos(dir),n=Math.sin(dir),W=w*s,fx=-n*W*flip,fy=c*W*flip,ax=c*W*pl,ay=n*W*pl,ox=x-ax*pb.len/2,oy=y-ay*pb.len/2;
     const tr=p=>{const o=new Array(p.length>>1);for(let i=0;i<p.length;i+=2)o[i>>1]=[ox+ax*p[i]+fx*p[i+1],oy+ay*p[i]+fy*p[i+1]];return o;};
     for(const q of pbSimple(pb)){const col=pbColour(pb,q.c,ink);
       if(q.k==='fill')ops.push(['P',col,q.loops.map(tr)]);else ops.push(['L',q.w*W,col,tr(q.p)]);}
@@ -848,6 +851,7 @@ function paintUp(d){
   if(g.st)g.st=g.st.map(([f,c])=>[r3(f),c]);if(g.md)g.md=g.md.map(r3);
   if(g.gr&&(d.grad||d.gh)){if(d.grad)lastGrad={t:d.grad.t,s:d.grad.s};gradOwn(g);showGradBox();}  // P6.5: the gradient its handles reshape
   if(!a.recs.length)S.art=d.start.art;
+  if(g.mg&&typeof showMagicBox==='function')showMagicBox();  // P9g: the box now reshapes this stroke
 }
 
 // ----- pick: the colour under the pointer -----
@@ -1434,7 +1438,11 @@ function artRead(o,count){
       if(!nums(q.p,2,true))bad();const n=q.p.length/2;total+=n;g.p=q.p.slice();
       if(q.k==='line'){if(!num(q.w)||q.w<=0)bad();g.w=q.w;if(q.ws!==undefined){if(!nums(q.ws,n)||q.ws.length!==n)bad();g.ws=q.ws.slice();}if(q.e)g.e=1;
         if(q.mg!==undefined){if((q.mg!=='vine'&&q.mg!=='pat')||!Number.isInteger(q.sd)||q.sd<0||q.sd>4294967295||q.e||q.cs!==undefined||q.sf!==undefined)bad();g.mg=q.mg;g.sd=q.sd;
-          if(q.mg==='pat'){if(!Number.isInteger(q.pb)||q.pb<0||q.pb>=bs.length)bad();g.pb=bs[q.pb];}else if(q.pb!==undefined)bad();}}
+          if(q.mg==='pat'){if(!Number.isInteger(q.pb)||q.pb<0||q.pb>=bs.length)bad();g.pb=bs[q.pb];}else if(q.pb!==undefined)bad();
+          // P9g: the stroke's own reshaping (vine: leaf size and spacing; pattern: gap and piece length)
+          const fac=(k,lo,hi,ok)=>{if(q[k]===undefined)return;if(!ok||!num(q[k])||q[k]<lo||q[k]>hi)bad();g[k]=q[k];};
+          fac('ls',0.2,4,q.mg==='vine');fac('lg',0.2,4,q.mg==='vine');fac('gp',0,4,q.mg==='pat');fac('pl',0.2,4,q.mg==='pat');}
+        else if(q.ls!==undefined||q.lg!==undefined||q.gp!==undefined||q.pl!==undefined)bad();}
       else{if(!num(q.r)||q.r<=0)bad();g.r=q.r;}
       if(q.cs!==undefined){if(!cols(q.cs,n))bad();g.cs=q.cs.map(c=>c.toLowerCase());}
     }else if(q.k==='rect'||q.k==='ellipse'||q.k==='stamp'){

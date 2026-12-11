@@ -3730,6 +3730,62 @@ with page_with_hooks(HOOK) as (page, errors):
           "Zig" in kept and "Once" not in kept and syms[0] == "\u223f\u25cf" and syms[1] == "\u2058\u25cf" and "Once" in syms[2]
           and "\u25cb" in syms[3] and "Zig" in after and "Once" not in after and "Zag" in renamed[0] and "Zig" not in renamed[0]
           and renamed[1] == "Zag" and asked and "Zag" not in gone and badok == 0, [kept, syms, after, renamed, asked, gone, badok])
+    # ----- paint update P9g: the Last magic stroke box reshapes the stroke drawn last
+    p4_setup("p1", 32)
+    paint_tool(page, "pencil")
+    page.click("#magicBtn")
+    page.click('[data-paint="vine"]')
+    def mstroke(y):
+        page.mouse.move(X + 220, Y + y)
+        page.mouse.down()
+        for i in range(25):
+            page.mouse.move(X + 220 + i * 10, Y + y + 15 * ((i % 4) - 2))
+        page.mouse.up()
+    hid0 = page.evaluate("$('magicBox').hidden")
+    mstroke(300)
+    page.evaluate("draw()")
+    g0 = page.evaluate("lastMagicRec()")
+    px0 = page.evaluate("()=>{draw();return [...ctx.getImageData(0,0,cv.width,cv.height).data].reduce((a,v,i)=>i%4===3?a:a+v,0)}")
+    def slide(id, v, done=True):
+        page.evaluate(f"setSlider('{id}',{v});$('{id}').dispatchEvent(new Event('input'))" + (f";$('{id}').dispatchEvent(new Event('change'))" if done else ""))
+    n_past = page.evaluate("past.length")
+    slide("mLeaf", 150, False)
+    slide("mLeaf", 200, False)
+    slide("mLeaf", 220)
+    slide("mSpace", 60)
+    slide("mWidth", 150)
+    g1 = page.evaluate("lastMagicRec()")
+    px1 = page.evaluate("()=>{draw();return [...ctx.getImageData(0,0,cv.width,cv.height).data].reduce((a,v,i)=>i%4===3?a:a+v,0)}")
+    steps = page.evaluate("past.length") - n_past
+    page.click("#mShuffle")
+    shuf = page.evaluate("lastMagicRec().sd") != g1["sd"]
+    rt = page.evaluate("()=>{const a=artSave(S.art),b=artRead(JSON.parse(JSON.stringify(a)),S.count);const g=b[b.length-1].g;return [g.ls,g.lg,g.w];}")
+    bad = page.evaluate("""()=>[{ls:9},{lg:0},{gp:1},{ls:'x'}].map(x=>{
+      try{artRead({g:[{k:'line',c:'#000000',p:[0,0,1,1],w:1,mg:'vine',sd:1,...x}],r:[[0,0,1,0,0,1,0,0]]},1);return false;}catch(e){return true;}})""")
+    page.evaluate("undo()")
+    page.evaluate("undo()")
+    w_back = page.evaluate("lastMagicRec().w")
+    # a pattern brush: gap and piece length
+    page.click("#brushPick")
+    gal_click('[data-ready="Hearts"]')
+    page.click("#galClose") if page.is_visible("#galClose") else None
+    mstroke(520)
+    pvis = page.evaluate("[$('mVine').hidden,$('mPat').hidden]")
+    slide("mGap", 150)
+    slide("mLen", 60)
+    gp = page.evaluate("[lastMagicRec().gp,lastMagicRec().pl]")
+    prt = page.evaluate("()=>{const b=artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count),g=b[b.length-1].g;return [g.gp,g.pl,g.mg];}")
+    paint_tool(page, "pencil")
+    page.click('[data-brush="smooth"]')
+    hid1 = page.evaluate("$('magicBox').hidden")
+    check("P9g: the Last magic stroke box shows with a magic brush once a magic stroke is drawn; leaf size, leaf spacing and "
+          "width reshape the vine (one Undo step per slider, the picture changes, width from the stroke as drawn), Shuffle "
+          "grows new leaves; gap and piece length reshape a pattern stroke; the settings survive a file and odd values are refused",
+          hid0 and g1.get("ls") == 2.2 and g1.get("lg") == 0.6 and abs(g1["w"] - g0["w"] * 1.5) < 0.01 and steps == 3
+          and px1 != px0 and shuf and rt == [2.2, 0.6, g1["w"]] and all(bad) and abs(w_back - g0["w"]) < 1e-9
+          and pvis == [True, False] and gp == [1.5, 0.6] and prt == [1.5, 0.6, "pat"] and hid1,
+          [hid0, g0.get("w"), g1, steps, px1 != px0, shuf, rt, bad, w_back, pvis, gp, prt, hid1])
+
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []

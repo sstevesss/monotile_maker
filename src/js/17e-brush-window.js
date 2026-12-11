@@ -211,3 +211,36 @@ for(const b of document.querySelectorAll('[data-bwm]'))b.onclick=()=>{bw.mode=b.
 for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>{bw.f=b.dataset.bwc==='follow';bw.fAuto=false;syncBw();bwDraw();};
 for(const id of ['bwLen','bwGap','bwSize'])$(id).addEventListener('input',bwDraw);
 $('bwCv').onpointerdown=bwDown;$('bwCv').onpointermove=bwMove;$('bwCv').onpointerup=$('bwCv').onpointercancel=bwUp;
+
+// ---------- P9g: reshaping the last magic stroke ----------
+// The box (Colours page, shown with a magic brush in hand) changes the magic stroke drawn last: width (a share of the width
+// it was drawn at), leaf size and spacing and Shuffle (vine), gap and piece length (pattern). magicMine remembers, for a
+// recipe made here, the stroke as drawn (base) and its width share, so sliders always start from the stroke as drawn.
+// A slider drag is one Undo step.
+var magicMine=new WeakMap(),magicBefore=null;
+function lastMagicRec(){if(typeof S==='undefined'||!S||!S.art)return null;for(let i=S.art.length-1;i>=0;i--){const g=S.art[i].g;if(g.mg&&!g.live)return g;}return null;}
+function magicLink(g){let m=magicMine.get(g);if(!m){m={base:g,wp:1};magicMine.set(g,m);}return m;}
+function showMagicBox(){
+  const box=$('magicBox');if(!box)return;const g=tool==='paint'&&isMagic(paintTool)?lastMagicRec():null;
+  box.hidden=!g;if(!g||magicBefore)return;
+  $('mVine').hidden=g.mg!=='vine';$('mPat').hidden=g.mg!=='pat';const m=magicLink(g);
+  const put=(id,v)=>{const r=Math.round(v);if(+$(id).value!==r){$(id).value=r;$(id+'N').value=$(id).value;}};
+  put('mWidth',m.wp*100);
+  if(g.mg==='vine'){put('mLeaf',(g.ls||1)*100);put('mSpace',(g.lg||1)*100);}
+  else{put('mGap',(g.gp??g.pb.gap)*100);put('mLen',(g.pl||1)*100);}
+}
+function magicEdit(done,shuffle){
+  const g=lastMagicRec();if(!g){magicBefore=null;return;}
+  if(!magicBefore)magicBefore=copy(S);
+  const m=magicLink(g),wp=val('mWidth')/100;if(shuffle)m.base={...m.base,sd:Math.floor(Math.random()*4294967296)};
+  const b=m.base,n={...b};delete n.live;
+  n.w=r3(b.w*wp);if(b.ws)n.ws=b.ws.map(x=>r3(x*wp));
+  const set=(k,v,plain)=>{if(Math.abs(v-plain)<1e-9)delete n[k];else n[k]=r3(v);};
+  if(b.mg==='vine'){set('ls',val('mLeaf')/100,1);set('lg',val('mSpace')/100,1);}
+  else{set('gp',val('mGap')/100,b.pb.gap);set('pl',val('mLen')/100,1);}
+  S.art=artWith(S.art,new Map([[g,n]]));magicMine.set(n,{base:m.base,wp});autosave();redraw();
+  if(done){const before=magicBefore;magicBefore=null;if(changed(before))remember(before);}
+}
+for(const id of ['mWidth','mLeaf','mSpace','mGap','mLen'])for(const el of [$(id),$(id+'N')]){
+  el.addEventListener('input',()=>magicEdit(false));el.addEventListener('change',()=>magicEdit(true));}
+$('mShuffle').onclick=()=>magicEdit(true,true);
