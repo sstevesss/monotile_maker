@@ -442,9 +442,10 @@ sliders `mWidth`/`mLeaf`/`mSpace`/`mGap`/`mLen` and `#mShuffle` call `magicEdit(
 (`magicBefore`). Recipe fields `ls`/`lg` (vine) and `gp`/`pl` (pat), read by artRead.
 P9h done and pushed: bench.py `paint vine`/`paint braid`/`push braid`/`push vine` rows (`magic_brush`); check.py seam check for
 Vine and Braid strokes in every kind of repeat, one and two tiles.
-P9h2 (not pushed): window tools `[data-bw]` line/straight/shape/rect/ellipse/can/rub/pick/move and `#bwFlipV`/`#bwFlipU`/`#bwTurn`;
+P9h2 done and pushed: window tools `[data-bw]` line/straight/shape/rect/ellipse/can/rub/pick/move and `#bwFlipV`/`#bwFlipU`/`#bwTurn` (`bwFlip`; `#bwCopy` = `bw.copy` adds instead of replacing);
 every piece change goes through `bwSet` (history `bw.hist`, Undo); `bwPartAt` hit-tests parts; `bwCan` floods a 60-per-width
 raster and traces it with `traceRegion` (08b); `bwMap` maps every point.
+`dragScroll(el)` (end of 28): mouse drags scroll `#symCards .cards` and `#paintTools`; the click after a drag is swallowed.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

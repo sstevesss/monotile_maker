@@ -3869,14 +3869,19 @@ with page_with_hooks(HOOK) as (page, errors):
     fu = page.evaluate("bw.art[1].p.slice()")
     page.click("#bwTurn")
     tn = page.evaluate("bw.art[1].p.slice()")
+    page.click("#bwCopy")
+    page.click("#bwFlipV")
+    cp = page.evaluate("[bw.art.length,bw.art[1].p[1],bw.art[5].p[1]]")
+    page.click("#bwUndo")
+    page.click("#bwCopy")
     page.click("#bwUse")
     used = page.evaluate("[curBrush.art.length,curBrush.art[0].c]")
     check("P9h2: the Make a brush canvas has Line, Box, Fill (fills the empty area between lines, leaving the box out, reaching "
-          "past the ends; or recolours a part), Pick, Rub out, Move, Flip and Turn; Undo takes back any of them",
+          "past the ends; or recolours a part), Pick, Rub out, Move, Flip and Turn (with Copy: added beside the original); Undo takes back any of them",
           made == ["line2", "line2", "fill4"] and filled[:4] == [4, "fill", "#ff0000", 2] and filled[4] < 0 and recol == "#00ff00"
           and picked == "#000000" and rubbed == 3 and unrub == 4 and abs(p1[0] - p0[0] - 0.1) < 0.02 and p2 == p0
-          and fv[1] == -p0[1] and abs(fu[0] - (1 - p0[0])) < 1e-9 and tn[1] == p0[1] and used == [4, "#ff0000"],
-          [made, filled, recol, picked, rubbed, unrub, p0, p1, p2, fv, fu, tn, used])
+          and fv[1] == -p0[1] and abs(fu[0] - (1 - p0[0])) < 1e-9 and tn[1] == p0[1] and cp == [8, p0[1], -p0[1]] and used == [4, "#ff0000"],
+          [made, filled, recol, picked, rubbed, unrub, p0, p1, p2, fv, fu, tn, cp, used])
 
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
@@ -3991,6 +3996,26 @@ with page_with_hooks(HOOK) as (page, errors):
             check(f"old save opens as before: {name}", got.get(name) == want,
                   {k: (got.get(name) or {}).get(k) for k in want if (got.get(name) or {}).get(k) != want[k]})
 
+    # the repeat cards scroll sideways on a narrow window: dragging them with the mouse scrolls without picking (2026-12-11)
+    page.set_viewport_size({"width": 600, "height": 850})
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    page.click("#patternBtn")
+    page.wait_for_timeout(200)
+    r = page.evaluate("()=>{const b=document.querySelector('#symCards .cards').getBoundingClientRect();return [b.x,b.y,b.width,b.height]}")
+    sym0 = page.evaluate("$('sym').value")
+    page.mouse.move(r[0] + r[2] * 0.7, r[1] + r[3] / 2)
+    page.mouse.down()
+    page.mouse.move(r[0] + r[2] * 0.7 - 150, r[1] + r[3] / 2, steps=10)
+    page.mouse.up()
+    dragged = [page.evaluate("document.querySelector('#symCards .cards').scrollLeft"), page.evaluate("$('sym').value")]
+    page.mouse.click(r[0] + r[2] * 0.4, r[1] + r[3] / 2)
+    page.wait_for_timeout(200)
+    clicked = page.evaluate("$('sym').value")
+    page.set_viewport_size({"width": 809, "height": 850})
+    check("the repeat cards scroll when dragged with the mouse (not picking one), and a click after still picks",
+          dragged[0] > 40 and dragged[1] == sym0 and clicked != sym0, [dragged, sym0, clicked])
     check("no errors in the browser console", not errors, errors[:3])
 
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED")

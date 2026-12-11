@@ -265,9 +265,12 @@ $('bwOnce').onclick=()=>useBrush(false);
 $('bwUndo').onclick=()=>{if(!bw.hist||!bw.hist.length)return;bw.art=bw.hist.pop();syncBw();bwDraw();};
 $('bwClear').onclick=()=>{if(bw.art.length)bwSet([]);};
 // the whole piece: flipped across or along, or turned half round (inside its box)
-$('bwFlipV').onclick=()=>{if(bw.art.length)bwSet(bwRound(bwMap(bw.art,(u,v)=>[u,-v])));};
-$('bwFlipU').onclick=()=>{const L=bwLen();if(bw.art.length)bwSet(bwRound(bwMap(bw.art,(u,v)=>[L-u,v])));};
-$('bwTurn').onclick=()=>{const L=bwLen();if(bw.art.length)bwSet(bwRound(bwMap(bw.art,(u,v)=>[L-u,-v])));};
+// with Copy pressed (owner, 2026-12-11), the flipped or turned piece is added beside the original, for symmetry
+function bwFlip(f){if(!bw.art.length)return;const m=bwRound(bwMap(bw.art,f));bwSet(bw.copy?bw.art.concat(m):m);}
+$('bwFlipV').onclick=()=>bwFlip((u,v)=>[u,-v]);
+$('bwFlipU').onclick=()=>{const L=bwLen();bwFlip((u,v)=>[L-u,v]);};
+$('bwTurn').onclick=()=>{const L=bwLen();bwFlip((u,v)=>[L-u,-v]);};
+$('bwCopy').onclick=()=>{bw.copy=!bw.copy;pressed($('bwCopy'),bw.copy);};
 for(const b of document.querySelectorAll('[data-bw]'))b.onclick=()=>{bw.tool=b.dataset.bw;syncBw();};
 for(const b of document.querySelectorAll('[data-bwm]'))b.onclick=()=>{bw.mode=b.dataset.bwm;syncBw();bwDraw();};
 for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>{bw.f=b.dataset.bwc==='follow';bw.fAuto=false;syncBw();bwDraw();};

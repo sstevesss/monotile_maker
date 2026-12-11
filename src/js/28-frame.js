@@ -121,3 +121,18 @@ for(const c of [cv,$('ac')]){
 }
 $('moreBtn').title='More: smooth step, explore, export, new tile and other settings';
 if(phone())fold(true);else sizeSheet();
+// Rows that scroll sideways (the repeat cards on narrow windows, the paint tools in the sheet) also scroll by dragging them
+// with the mouse (owner, 2026-12-11); fingers already do. A drag past a few pixels is not a click on the card under it.
+function dragScroll(el){
+  let d=null;
+  el.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button||el.scrollWidth<=el.clientWidth+1)return;d={x:e.clientX,s:el.scrollLeft,moved:false,id:e.pointerId};});
+  el.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x;
+    if(!d.moved&&Math.abs(dx)>5){d.moved=true;el.setPointerCapture(d.id);el.style.cursor='grabbing';}
+    if(d.moved){el.scrollLeft=d.s-dx;e.preventDefault();}});
+  const end=e=>{if(!d||e.pointerId!==d.id)return;const moved=d.moved;d=null;el.style.cursor='';
+    // the click that follows a drag is swallowed; if none comes, the next real click still goes through
+    if(moved){const eat=k=>{k.stopPropagation();k.preventDefault();};el.addEventListener('click',eat,{capture:true,once:true});setTimeout(()=>el.removeEventListener('click',eat,{capture:true}),0);}};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  el.addEventListener('dragstart',e=>e.preventDefault());
+}
+for(const el of document.querySelectorAll('#symCards .cards,#paintTools'))dragScroll(el);
