@@ -158,6 +158,19 @@ FRAME_READ = """()=>{const f=window.__f;f.on=false;const b=f.busy.slice().sort((
  return [q(0.5),q(0.95),b.length,+f.up.toFixed(1)];}"""
 
 
+def magic_brush(page, key):
+    """P9h: Vine, or the ready-made Braid pattern brush (the busiest ready-made one)"""
+    page.click("#magicBtn")
+    if key == "draw vine":
+        page.click('[data-paint="vine"]')
+    else:
+        page.click("#brushPick")
+        page.click('[data-ready="Braid"]')
+        if page.is_visible("#galClose"):
+            page.click("#galClose")
+    page.evaluate("setSlider('pen', 14)")
+
+
 def frames(page, label, n, sym, key, painted=False):
     page.evaluate(FRAME_SETUP, [n, sym, painted])
     if key.startswith("draw"):
@@ -166,6 +179,24 @@ def frames(page, label, n, sym, key, painted=False):
         # "draw soft": the Soft brush at half opacity (P4), blurred as it is drawn
         page.click('[data-brush="soft"]' if key == "draw soft" else '[data-brush="smooth"]')
         page.evaluate("setSlider('op', %d)" % (50 if key == "draw soft" else 100))
+        if key in ("draw vine", "draw braid"):
+            magic_brush(page, key)
+    elif key.startswith("push "):
+        # P9h: a push over magic strokes (six of them, drawn with the real mouse first)
+        page.click('[data-tool="paint"]')
+        page.click("#brushBtn")
+        magic_brush(page, "draw " + key[5:])
+        box = page.locator("#c").bounding_box()
+        for j in range(6):
+            y = box["y"] + 200 + j * 80
+            page.mouse.move(box["x"] + 200, y)
+            page.mouse.down()
+            for i in range(30):
+                page.mouse.move(box["x"] + 200 + i * 18, y + 25 * ((i % 6) - 3) / 3)
+            page.mouse.up()
+        page.evaluate("draw()")
+        page.keyboard.press("1")
+        page.evaluate("()=>{cache=null;draw();const f=window.__f;f.busy=[];f.cur=0;f.up=0;}")
     else:
         page.keyboard.press(key)
     box = page.locator("#c").bounding_box()
@@ -215,6 +246,11 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     frames(page, "72 p6m paint", 72, "p6m", "draw")
     frames(page, "64 p1 paint soft", 64, "p1", "draw soft")
     frames(page, "72 p6m paint soft", 72, "p6m", "draw soft")
+    frames(page, "64 p1 paint vine", 64, "p1", "draw vine")
+    frames(page, "64 p1 paint braid", 64, "p1", "draw braid")
+    frames(page, "72 p6m paint braid", 72, "p6m", "draw braid")
+    frames(page, "64 pgg push braid", 64, "pgg", "push braid")
+    frames(page, "72 p6 push vine", 72, "p6", "push vine")
     # the paint update's targets: drawing and pushing over the busy painting (200 strokes) at the finest detail
     frames(page, "64 p1 paint busy", 64, "p1", "draw", "busy")
     frames(page, "72 p6 paint busy", 72, "p6", "draw", "busy")

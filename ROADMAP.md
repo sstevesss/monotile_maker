@@ -772,7 +772,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P9e | Bend mode (the piece flows round curves, its points moved along the stroke); ready-made pattern brushes with proper shading: twisted rope (two strands), braid (three), ribbon | S-M || Done and pushed 2026-12-11 (see "Phase P9e") |
 | P9f | My brushes: save, rename, delete and reuse pattern brushes across designs; and a drop-down gallery in place of the growing row (owner, 2026-12-11): one button shows the brush in hand and opens a grid of all brushes (ready-made, then yours), each with its picture, its name and two small symbols: Bend or Stamp, and "follows my ink" or "keeps its colours"; Edit and Delete from the gallery | S-M | Done and pushed 2026-12-11 (see "Phase P9f") |
 | P9g | Sliders that reshape the last magic stroke live (leaf size and spacing, piece size and spacing, width), and Shuffle to re-roll its random details (was P9d) | S | Done and pushed 2026-12-11 (see "Phase P9g") |
-| P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | |
+| P9h | Finishing: speed rows in bench.py for drawing and pushing magic and pattern strokes (a simpler drawing while dragging if needed), SVG as real shapes, checks across every kind of repeat, one and two tiles (was P9e) | S | Done 2026-12-11, not pushed (see "Phase P9h") |
 | P9h2 | More tools on the Make a brush canvas (owner, 2026-12-11: "a little limited even though it's not meant to be super detailed"): paint can (fill an enclosed area of the piece), eraser, straight line, rectangle, soft brush, pick a colour from the piece, and move/flip/turn the whole piece | S-M | |
 | P9i | Fun presets: a few ready-made pattern brushes that show ideas people may not think of at first, to get them going (owner, 2026-12-11) | S | |
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | |
@@ -1443,4 +1443,14 @@ My brushes and the brush gallery (17e).
   file opens, odd values refuse the file like other damage). Designs without them open as before.
 - Not tested: phones (the box sits on the Colours sheet), real pen strokes, very long strokes (each slider move redraws
   the stroke, which can be slow for a big pattern stroke on a busy painting).
+
+### Phase P9h (2026-12-11)
+- bench.py rows (script time, 989 x 900, pen 14): painting with Vine p95 3.3 ms, with the Braid pattern brush 1.6 (p1) and
+  7.9 (p6m, six mirror images); pushing six Braid strokes on pgg p95 10 ms (plain painted push 16.8), six vines on p6 11.3.
+  Letting go of a push over vines takes about 50 ms (moving the strokes once); over Braid strokes about 21. No simpler drawing
+  while dragging was needed.
+- SVG: magic and pattern strokes were already written as real shapes (P9b, P9d); the checks compare them with the picture.
+- New check: a Vine and a Braid stroke drawn with the real mouse across tile edges show no seam (every pixel column along
+  the stroke changes) in every kind of repeat, one and two tiles (kaleidoscopes one tile only).
+- Not tested: phones and real pens; letting go of a push over many magic strokes on a busy painting (for R2).
 

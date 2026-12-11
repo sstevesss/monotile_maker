@@ -3786,6 +3786,42 @@ with page_with_hooks(HOOK) as (page, errors):
           and pvis == [True, False] and gp == [1.5, 0.6] and prt == [1.5, 0.6, "pat"] and hid1,
           [hid0, g0.get("w"), g1, steps, px1 != px0, shuf, rt, bad, w_back, pvis, gp, prt, hid1])
 
+    # ----- paint update P9h: magic strokes (Vine, a Braid pattern brush) cross tile edges without a seam, in every kind of
+    # repeat, one and two tiles: every pixel column along the stroke changes somewhere within its width
+    BAND = """(y)=>{guides=false;hover=null;draw();const k=window.devicePixelRatio||1;
+      return Array.from(ctx.getImageData(Math.round(110*k),Math.round((y-9)*k),Math.round(360*k),Math.round(18*k)).data);}"""
+    mseams = []
+    mkinds = page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups).map(s=>[s,g.sizes[0],!!g.groups[s](g.sizes[0]).plain]))")
+    for sym, n, inner in mkinds:
+        for count in (1, 2):
+            if count == 2 and inner:
+                continue
+            for brush in ("vine", "braid"):
+                p4_setup(sym, n, count)
+                page.click("#brushBtn")
+                page.click("#magicBtn")
+                if brush == "vine":
+                    page.click('[data-paint="vine"]')
+                else:
+                    page.click("#brushPick")
+                    gal_click('[data-ready="Braid"]')
+                    if page.is_visible("#galClose"):
+                        page.click("#galClose")
+                page.evaluate("setSlider('pen',12);setInk('#123456')")
+                before = page.evaluate(BAND, 300)
+                pmoves([(480, 300), (100, 300)], 40)
+                after = page.evaluate(BAND, 300)
+                k = page.evaluate("window.devicePixelRatio||1")
+                W, H = round(360 * k), round(18 * k)
+                miss = 0
+                for x in range(W):
+                    if not any(sum(abs(after[4 * (r * W + x) + c] - before[4 * (r * W + x) + c]) for c in range(3)) > 30 for r in range(H)):
+                        miss += 1
+                if miss > 2 * k or page.evaluate("S.art.length") == 0:
+                    mseams.append([sym, count, brush, miss])
+    check(f"P9h: Vine and Braid strokes cross tile edges without a seam in every kind of repeat, one and two tiles ({len(mkinds)} kinds)",
+          not mseams, mseams[:6])
+
     # old pixel paintings (the "Old painting") look exactly as they did on the page before strokes, pixel for pixel
     want = json.loads((TESTS / "saves" / "expected_pixels.json").read_text(encoding="utf-8"))
     wrong = []
