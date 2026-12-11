@@ -452,7 +452,7 @@ through `readBrush`).
 P9j done and pushed: size while drawing. `drag.penE` eases the pen size toward `val('pen')` in paintMove (by distance); `sizeBump(still)`
 (08b) adds the same point at the new width for the wheel and stops Hold to straighten; `penBy(f)`. Wheel in 17: while drawing or with Ctrl
 it sizes instead of zooming; Ctrl+press starts `drag.kind==='size'` (ring and number in `paintCursor`).
-P10 (not pushed): recipe `fx` ('n'|'m') + `fs`; `withLook` adds them from `paintFx` (var in 08b, set by `setFx` in 17b; `#fxBox` on the
+P10 done and pushed: recipe `fx` ('n'|'m') + `fs`; `withLook` adds them from `paintFx` (var in 08b, set by `setFx` in 17b; `#fxBox` on the
 Colours page, slider `fxs`). drawGroup sends fx strokes through the scratch canvas to `fxLay` (Neon: blur passes + sharp; Metallic:
 `bandPat` source-atop on `fxCanvas`), Neon core via `neonCore`; liveUpdate uses `fxLay(...,live=true)` (one pass). `fxReach` widens
 `reachW`. SVG: `svgFx` (08c). Night tiles: `#night` (`nightOn()`, in `colour()` and `tileFill()`), `#nightKeep` (`monotile-nightkeep`),
