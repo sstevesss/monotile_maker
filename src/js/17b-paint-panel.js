@@ -185,7 +185,7 @@ $('straighten').onchange=()=>{try{localStorage.setItem('monotile-straighten',$('
 // Picking Neon turns on night tiles (darker tiles, so the glow shows), which can be switched off again.
 function fxTool(t){return t!=='erase'&&t!=='fill'&&t!=='pick'&&t!=='select'&&t!=='thread';}
 function syncFx(){
-  const t=paintTool,on=fxTool(t);$('fxBox').hidden=!on;$('fxRow').hidden=!on||paintFx==='flat';
+  const t=paintTool,on=fxTool(t);$('fxBox').hidden=!on;$('fxRow').hidden=!on||paintFx==='flat';$('fxcRow').hidden=!on||paintFx!=='neon';
   for(const b of document.querySelectorAll('[data-fx]'))pressed(b,b.dataset.fx===paintFx);
   if(popLent)syncPopBtns();
   const lab=$('fxRow').querySelector('span');if(lab)lab.textContent=paintFx==='metal'?'Shine':'Glow';

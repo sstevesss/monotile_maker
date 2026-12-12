@@ -239,7 +239,7 @@ function svgLoad(text,fileName){
   let r;try{r=svgRead(text,fileName);}catch(e){svgSay(e.plain?e.message:'That drawing could not be read.');return false;}
   const open=$('brushWin').open,f=r.set?r.set.f:r.colours===1,art=r.art.map(q=>({...q,kp:r.set?!f||!!q.kp:!f}));
   if(!open)openBrushWin();
-  const was={art:bw.art,ly:bw.ly,mode:bw.mode,bc:bw.bc,len:bw.len,L:val('bwLen'),gap:val('bwGap')};  // what Undo brings back
+  const was={art:bw.art,ly:bw.ly,mode:bw.mode,bc:bw.bc,len:bw.len,L:val('bwLen'),gap:val('bwGap'),name:$('bwName').value};  // what Undo brings back
   bw.ly=f?'follow':'keep';bw.mode=r.set?(r.set.one?'one':r.set.mode):'one';bw.bc=r.set&&r.set.bc||null;bw.tool='move';
   setSlider('bwLen',Math.round(r.len*10));bw.len=r.len;setSlider('bwGap',Math.round((r.set?r.set.gap:0.2)*100));
   if(!bw.edit&&!bw.picked)$('bwName').value=r.name;

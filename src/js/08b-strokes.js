@@ -303,7 +303,18 @@ function neonCore(g,live){
   // (while drawing, Vine's is only the stem line: working the leaves out again every frame is too slow)
   else if(g.k==='line'&&g.mg==='vine')o=live?{k:'line',p:g.p,w:g.w*0.09,...(g.ws?{ws:g.ws.map(x=>x*0.09)}:{})}:{...g,core:1};
   else return null;
-  o.c=lighten(g.c,0.75);if(o.cs)o.cs=o.cs.map(c=>lighten(c,0.75));delete o.op;delete o.fx;delete o.fs;delete o.sf;delete o.live;return o;
+  o.c=lighten(g.c,0.75);if(o.cs)o.cs=o.cs.map(c=>lighten(c,0.75));delete o.op;delete o.fx;delete o.fs;delete o.fc;delete o.sf;delete o.live;return o;
+}
+// How solid a Neon stroke's middle is (recipe fc, 0-1, left out when 1: the crisp stroke as before). Lower, the stroke's edge and its
+// bright middle melt into the glow; at 0 only light is left, for glowing dots and bars. Blurs in canvas pixels, 0 when crisp.
+const fxMelt=(m,g)=>g.fx==='n'&&g.fc!==undefined?(1-g.fc)*fxSize(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c)):0;
+const MELT=0.34,MELT_CORE=0.24;
+// lay a Neon stroke's bright middle on c (set to B-space): draw(ctx) draws it; melted, it goes through scratch canvas t
+function coreLay(c,t,m,g,b,a,draw){
+  const px=fxMelt(m,g)*MELT_CORE;
+  if(!px||!b){c.save();c.globalAlpha=a;draw(c);c.restore();return;}
+  const x=t.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(b[0],b[1],b[2],b[3]);x.setTransform(m);draw(x);
+  c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=a;c.filter=`blur(${px.toFixed(2)}px)`;c.drawImage(t,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';c.restore();
 }
 const bandPats=new Map();let fxCanvas=null;
 // diagonal bands, period P canvas pixels: dark, a bright streak, clear, a softer shade (alpha from the shine)
@@ -335,9 +346,12 @@ function glowPass(c,src,b,px){
 function fxLay(c,src,m,g,b,live,soft){
   const blurS=soft?`blur(${softPx(m,g)}px) `:'',a0=c.globalAlpha;
   if(g.fx==='n'){
-    const R=fxGlow(m,g);
+    const R=fxGlow(m,g),melt=fxMelt(m,g)*MELT;
     for(const [k,al] of fxPasses(g,live)){c.globalAlpha=a0*al;glowPass(c,src,b,R*k);}
-    c.filter=blurS||'none';c.globalAlpha=a0;c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';return;
+    c.filter=(blurS+(melt?`blur(${melt.toFixed(2)}px)`:''))||'none';c.globalAlpha=a0;c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);
+    // (laid on again, fainter: blurring alone dims small dots)
+    if(melt){c.globalAlpha=a0*0.7*(1-g.fc);c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.globalAlpha=a0;}
+    c.filter='none';return;
   }
   // Metallic: the bands only where the stroke is (source-atop), on a copy of its box
   if(!fxCanvas)fxCanvas=document.createElement('canvas');
@@ -366,7 +380,7 @@ function drawGroup(c,recs,B){
     c.restore();
     // Neon: a bright core along plain lines, on top
     const core=g.fx==='n'&&b?neonCore(g):null;
-    if(core){c.save();c.globalAlpha=a;for(const r of recs)for(const J of Js)drawRec(c,core,comp(B,comp(J,r.T)),B);c.restore();}
+    if(core)coreLay(c,seeCanvas,m,g,b,a,x=>{for(const r of recs)for(const J of Js)drawRec(x,core,comp(B,comp(J,r.T)),B);});
     return;
   }
   if(soft){
@@ -687,11 +701,13 @@ function liveUpdate(e,art,i,s,B,grew){
       // (the owner's idea); the full glow comes when it is let go
       const a0=sc.globalAlpha;sc.setTransform(m);
       for(const [k,al] of neonEnvelope(g)){sc.globalAlpha=a0*al;const o=envRec(g,k);for(const r of mine)for(const J of innerMaps())drawRec(sc,o,comp(B,comp(J,r.T)),B);}
-      sc.setTransform(1,0,0,1,0,0);sc.globalAlpha=a0;sc.drawImage(e.liveCv,0,0);
+      // (a middle that melts: a few narrower lines instead of the crisp stroke; magic strokes just paler)
+      if(g.fc!==undefined&&!g.mg)for(const k of [1.25,0.95,0.7,0.45]){sc.globalAlpha=a0*0.3*(1-g.fc);const o=envRec(g,k);for(const r of mine)for(const J of innerMaps())drawRec(sc,o,comp(B,comp(J,r.T)),B);}
+      sc.setTransform(1,0,0,1,0,0);sc.globalAlpha=g.fc===undefined?a0:a0*(g.mg?0.5+0.5*g.fc:g.fc);sc.drawImage(e.liveCv,0,0);sc.globalAlpha=a0;
     }else{const b=pixBox(m,g,mine,B,W,H);if(b)fxLay(sc,e.liveCv,m,g,b,true,g.sf);}
     // the bright middle shows while drawing too
     const core=g.fx==='n'?neonCore(g,true):null;
-    if(core){sc.setTransform(m);for(const r of mine)for(const J of innerMaps())drawRec(sc,core,comp(B,comp(J,r.T)),B);sc.setTransform(1,0,0,1,0,0);}
+    if(core){if(g.fc!==undefined)sc.globalAlpha*=0.5+0.5*g.fc;sc.setTransform(m);for(const r of mine)for(const J of innerMaps())drawRec(sc,core,comp(B,comp(J,r.T)),B);sc.setTransform(1,0,0,1,0,0);}
   }else if(g.sf&&SOFT_OK){
     const m=e.ctx.getTransform(),b=pixBox(m,g,art.slice(i).filter(r=>r.s===s),B,W,H);
     if(b){sc.filter=`blur(${softPx(m,g)}px)`;sc.drawImage(e.liveCv,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);sc.filter='none';}
@@ -777,7 +793,7 @@ function withLook(rec){
   const sf=rec.k!=='line'?0:paintTool==='erase'?val('esoft')/100:paintTool==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
   if(sf>0)rec.sf=sf;
   // P10: Neon or Metallic, from the bar (not the eraser, fill, pick or select)
-  if(paintFx!=='flat'&&paintTool!=='erase'&&paintTool!=='fill'){rec.fx=paintFx==='neon'?'n':'m';rec.fs=r3(val('fxs')/100);}
+  if(paintFx!=='flat'&&paintTool!=='erase'&&paintTool!=='fill'){rec.fx=paintFx==='neon'?'n':'m';rec.fs=r3(val('fxs')/100);if(paintFx==='neon'&&val('fxc')<100)rec.fc=r3(val('fxc')/100);}
   return rec;
 }
 // Steadiness (P4): the brush trails the pointer on a string and moves only once the pointer is further away than the string
@@ -902,7 +918,7 @@ function holdWatch(g){
   drag.holdT=setTimeout(()=>{if(drag===d&&d.art&&!d.straight&&straighten())redraw();},HOLD_MS);
 }
 // the look of the stroke kept for its straightened shape
-function straightLook(r,k){const o={};for(const key of ['ly','op','e'])if(r[key]!==undefined)o[key]=r[key];if(k==='line'&&r.sf)o.sf=r.sf;return o;}
+function straightLook(r,k){const o={};for(const key of ['ly','op','e','fx','fs','fc'])if(r[key]!==undefined)o[key]=r[key];if(k==='line'&&r.sf)o.sf=r.sf;return o;}
 function straighten(){
   const r=drag.art.g,M=drag.M;if(r.k!=='line'||rubsOld())return false;
   const pts=[];for(let i=0;i<r.p.length;i+=2)pts.push(P(M,r.p[i],r.p[i+1]));pts.push(drag.hold.at);
@@ -945,7 +961,7 @@ function freeClose(d){
   if(g.p.length>=6){
     const c=g.cs?g.cs[0]:g.c,look={};for(const key of ['ly','op'])if(g[key]!==undefined)look[key]=g[key];
     if($('filled').checked)rec={k:'fill',c,loops:[g.p.slice()],...look};
-    else{const w=g.ws?g.ws.reduce((a,v)=>v>a?v:a,0):g.w;rec={k:'line',c,w,p:g.p.concat([g.p[0],g.p[1]]),...look};}
+    else{const w=g.ws?g.ws.reduce((a,v)=>v>a?v:a,0):g.w;for(const key of ['fx','fs','fc'])if(g[key]!==undefined)look[key]=g[key];rec={k:'line',c,w,p:g.p.concat([g.p[0],g.p[1]]),...look};}
   }
   if(!rec){S.art=d.start.art;d.art=null;return;}
   rec.live=true;d.art={g:rec,recs:recordsFor(rec)};S.art=d.start.art.concat(d.art.recs);
@@ -1606,6 +1622,7 @@ function artRead(o,count){
     if(q.sf!==undefined){if(!num(q.sf)||q.sf<0||q.sf>1||q.k!=='line')bad();if(q.sf>0)g.sf=q.sf;}
     // P10: Neon ('n') or Metallic ('m'), with a strength
     if(q.fx!==undefined||q.fs!==undefined){if((q.fx!=='n'&&q.fx!=='m')||!num(q.fs)||q.fs<0||q.fs>1||q.e)bad();g.fx=q.fx;g.fs=q.fs;}
+    if(q.fc!==undefined){if(q.fx!=='n'||!num(q.fc)||q.fc<0||q.fc>1)bad();if(q.fc<1)g.fc=q.fc;}
     if(total>4e6)bad();
     return g;
   });

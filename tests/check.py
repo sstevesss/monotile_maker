@@ -4964,13 +4964,44 @@ with page_with_hooks(HOOK) as (page, errors):
     sv.click("#bwUndo")
     check("a dropped one-colour drawing follows the ink; a brush saved here loads as it was; Undo brings back the one before", drop == [True, "dot", "one"] and rope == ["bend", 0.95, True, True] and sv.evaluate("[bw.art.length,bw.mode,bwLen()]") == [1, "one", 1], [drop, rope])
     sv.click("#bwUse")
+    # Neon's Solid middle (recipe fc): 100 leaves today's look and files alone, 0 is only light
+    neon = sv.evaluate("""async()=>{galOpen(false);showMode('1');$('sym').value='p1';$('sym').onchange();S.art=[];setTool('paint');setPaintTool('line');setFx('neon');chooseInk('#ff4fa3');setSlider('pen',3);
+      const M=screen(),out=[],look=async fc=>{setSlider('fxc',fc);S.art=[];const rec=withLook({k:'line',c:ink,w:3,p:[S.N*0.3,S.N*0.5,S.N*0.7,S.N*0.5]});S.art=recordsFor(rec);
+        const a=tileCanvas(),W=a.width,H=a.height,x=a.getContext('2d'),col=[];let step=0,last=null;
+        // straight across the line, through the middle: how sharp the sharpest step is, and how bright the middle
+        const d=x.getImageData(Math.round(W/2),0,1,H).data;for(let y=Math.round(H*0.2);y<H*0.8;y++){const v=d[4*y]+d[4*y+1]+d[4*y+2];if(last!==null)step=Math.max(step,Math.abs(v-last));last=v;col.push(v);}
+        const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgText());await im.decode();const b=document.createElement('canvas');b.width=im.width;b.height=im.height;b.getContext('2d').drawImage(im,0,0);
+        const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(a,0,0,im.width,im.height);
+        const A=b.getContext('2d').getImageData(0,0,b.width,b.height).data,B=c.getContext('2d').getImageData(0,0,b.width,b.height).data;let n=0;
+        for(let i=0;i<A.length;i+=4)if(Math.abs(A[i]-B[i])+Math.abs(A[i+1]-B[i+1])+Math.abs(A[i+2]-B[i+2])>60)n++;
+        const back=artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count)[0].g;
+        return {fc:rec.fc??null,back:back.fc??null,step,mid:Math.max(...col)-col[0],svg:n/(A.length/4)};};
+      const r=[await look(100),await look(50),await look(0)];
+      const bad=[{fx:'n',fs:.5,fc:2},{fx:'m',fs:.5,fc:.5},{fc:.5}].map(x=>{try{artRead({g:[{k:'line',c:'#000000',p:[0,0,1,1],w:1,...x}],r:[[0,0,1,0,0,1,0,0]]},1);return false;}catch(e){return true;}});
+      return [r,bad,$('fxcRow').hidden];}""")
+    nr = neon[0]
+    check("Neon's Solid middle: 100 is as before, lower melts the edge into light, 0 has no edge; files, odd values and the SVG",
+          [q["fc"] for q in nr] == [None, 0.5, 0] and [q["back"] for q in nr] == [None, 0.5, 0] and nr[0]["step"] > 2 * nr[1]["step"] and nr[1]["step"] > nr[2]["step"]
+          and all(q["mid"] > 120 and q["svg"] < 0.05 for q in nr) and neon[1] == [True] * 3 and not neon[2], neon)
+    sv.evaluate("S.art=[];setPaintTool('pencil');setSlider('pen',1)")
+    sv.mouse.move(600, 420)
+    sv.mouse.down()
+    sv.mouse.move(660, 423, steps=6)
+    sv.mouse.move(720, 420, steps=6)
+    sv.wait_for_timeout(750)
+    sv.mouse.up()
+    bar = sv.evaluate("(()=>{const g=S.art[S.art.length-1].g;return [g.k,g.p.length,g.fx,g.fc]})()")
+    check("a straightened neon line keeps its glow", bar == ["line", 4, "n", 0], bar)
+    sv.evaluate("setFx('metal')")
+    check("Solid middle shows only for Neon", sv.evaluate("[$('fxcRow').hidden,$('fxRow').hidden]") == [True, False])
+    sv.evaluate("setFx('neon');curBrush=brushList().find(b=>brushName(b)==='dot')")
     # the never-repeating editor: one click, one stamp per tile shape
     sv.evaluate("$('amode').click()")
     sv.wait_for_timeout(300)
     sv.evaluate("document.querySelector('[data-atool=doodle]').click();setPaintTool('pattern')")
     sv.mouse.click(640, 430)
-    ap1 = sv.evaluate("(()=>{const s=aper.save().design.strokes;return [s.length,s[0]&&s[0].pb.one,s[0]&&s[0].p.length]})()")
-    check("a click places a stamp in the never-repeating editor", ap1 == [1, True, 2], ap1)
+    ap1 = sv.evaluate("(()=>{const s=aper.save().design.strokes;return [s.length,s[0]&&s[0].pb.one,s[0]&&s[0].p.length,s[0]&&s[0].fc]})()")
+    check("a click places a stamp in the never-repeating editor", ap1 == [1, True, 2, 0], ap1)
     check("no script errors with SVG brushes", not sv_errs and not sv_net, [sv_errs, sv_net])
     sv.close()
 

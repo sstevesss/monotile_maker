@@ -134,6 +134,8 @@ unchanged; any SVG drawing becomes a brush or a stamp of your own, placed uprigh
 never-repeating one. One colour: it takes your ink. Several: it keeps its own, part by part changeable. Left out, and said so: text, pictures, pattern fills,
 clips, masks, blurs; gradients become one plain colour and see-through parts solid. At most 400 shapes. Not tested: files saved by real drawing programs
 (only hand-written ones using the same features), phones, browsers other than Chromium.
+Neon's Solid middle (owner, 2026-12-12: "pure glowing dots or pure glowing bars"): done, waiting for the owner to try it. 100 = the crisp tube as before, 0 = only
+light. Lines, dots, shapes, magic brushes, stamps and the never-repeating editor. A neon line straightened by holding still now stays neon.
 Batch 2 done and pushed 2026-12-12: New sheet, name in the top bar, Share with Copy link on top, maker notes, export again,
 links and codes for brushes, palettes and gradients, Make it mine. Fixed: Surprise me and Variations did nothing; New, Undo, Redo could write over the old design.
 Research step in `reviews/R1-research.md` and a three-critic review, folded into `R1-experience.md` sections 8-9 (second round: accessibility, teacher, maker, engineer; batch order now 1,3,2,4,6,7,5): adds the quick wheel at the pointer, spring-loaded keys, pen rules, preview on point,

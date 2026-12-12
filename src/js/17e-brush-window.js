@@ -400,7 +400,7 @@ $('bwCancel').onclick=()=>$('brushWin').close();
 $('bwUse').onclick=()=>useBrush(true);
 $('bwOnce').onclick=()=>useBrush(false);
 $('bwUndo').onclick=()=>{if(!bw.hist||!bw.hist.length)return;const h=bw.hist.pop();
-  if(Array.isArray(h))bw.art=h;else{Object.assign(bw,{art:h.art,ly:h.ly,mode:h.mode,bc:h.bc});setSlider('bwLen',h.L);setSlider('bwGap',h.gap);bw.len=h.len;$('bwNote').hidden=true;}  // an SVG was loaded: its settings go too
+  if(Array.isArray(h))bw.art=h;else{Object.assign(bw,{art:h.art,ly:h.ly,mode:h.mode,bc:h.bc});setSlider('bwLen',h.L);setSlider('bwGap',h.gap);bw.len=h.len;$('bwName').value=h.name;$('bwNote').hidden=true;}  // an SVG was loaded: its settings go too
   syncBw();bwDraw();};
 $('bwClear').onclick=()=>{if(bw.art.length)bwSet([]);};
 // the whole piece: flipped across or along, or turned half round (inside its box)

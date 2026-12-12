@@ -3,7 +3,7 @@
 // fx/fs (Neon or Metallic), e (eraser), mg 'vine' or 'pat' with sd (seed) and pb (pattern brush). Doodles with any of
 // those (or a see-through ink) are drawn by drawRec into one picture per tile shape, which every copy of that shape reuses
 // (27b); plain ones are drawn as before.
-const APER_LOOK=['op','sf','fx','fs','e','mg','sd','pb'];
+const APER_LOOK=['op','sf','fx','fs','fc','e','mg','sd','pb'];
 // the paint tools a doodle can use (the rest stay tile-editor only)
 const APER_TOOLS=['pencil','vine','pattern','erase'];
 // the panel's Size (0.3-6, as cell edges in the tile editor) times this is the doodle's width in tile edges
@@ -17,7 +17,7 @@ function aperLook(){
   if(t==='pencil'&&brushStyle==='soft')o.sf=r3(val('soft')/100);
   if(t==='vine'){o.mg='vine';o.sd=Math.floor(Math.random()*4294967296);}
   if(t==='pattern'&&curBrush){o.mg='pat';o.pb=curBrush;o.sd=Math.floor(Math.random()*4294967296);}
-  if(paintFx!=='flat'){o.fx=paintFx==='neon'?'n':'m';o.fs=r3(val('fxs')/100);}
+  if(paintFx!=='flat'){o.fx=paintFx==='neon'?'n':'m';o.fs=r3(val('fxs')/100);if(paintFx==='neon'&&val('fxc')<100)o.fc=r3(val('fxc')/100);}
   return {c:ink,o};
 }
 // check a saved doodle's look fields (files and links come from anywhere); returns them, or throws
@@ -28,6 +28,7 @@ function aperLookRead(k){
   if(k.sf!==undefined){if(!num(k.sf)||k.sf<0||k.sf>1||k.mg)bad();if(k.sf>0)o.sf=k.sf;}
   if(k.e!==undefined){if(k.e!==1||k.mg||k.fx)bad();o.e=1;}
   if(k.fx!==undefined||k.fs!==undefined){if((k.fx!=='n'&&k.fx!=='m')||!num(k.fs)||k.fs<0||k.fs>1)bad();o.fx=k.fx;o.fs=k.fs;}
+  if(k.fc!==undefined){if(k.fx!=='n'||!num(k.fc)||k.fc<0||k.fc>1)bad();if(k.fc<1)o.fc=k.fc;}
   if(k.mg!==undefined){if((k.mg!=='vine'&&k.mg!=='pat')||!Number.isInteger(k.sd)||k.sd<0||k.sd>4294967295)bad();o.mg=k.mg;o.sd=k.sd;
     if(k.mg==='pat')o.pb=readBrush(k.pb);else if(k.pb!==undefined)bad();}
   else if(k.sd!==undefined||k.pb!==undefined)bad();
@@ -55,7 +56,7 @@ function aperDrawRec(c,g){
   if(g.fx&&SOFT_OK&&!g.e){
     fxLay(c,aperScratch,m,g,b,false,soft);c.restore();
     const core=g.fx==='n'?neonCore(g):null;
-    if(core){c.save();c.globalAlpha=a;drawRec(c,core,I6,I6);c.restore();}
+    if(core)coreLay(c,aperScratch,m,g,b,a,x=>drawRec(x,core,I6,I6));
     return;
   }
   if(soft)c.filter=`blur(${softPx(m,g)}px)`;

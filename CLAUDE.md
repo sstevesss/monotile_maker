@@ -531,6 +531,9 @@ two-point pattern stroke too short to repeat, its direction being the stamp's, `
 SVG needed nothing new (an older page reads such a file and draws it the same; only its `one` is dropped). Aperiodic: one click, `act.placed`, cut at its tile's edge.
 Library: `#svgBrush`, `#myStamps`, `[data-bsvg]` on every tile; window `#bwSvg`, `#bwSvgOut`, `#bwNote`; dropping a file on the page (SVG, or a saved design).
 Checks compare a drawing with most SVG features to the browser's own picture of it, and try hostile, broken and endless files.
+Neon's Solid middle done, not pushed yet: slider `fxc`, recipe field `fc` (0-1, only with fx 'n', left out at 100 so older files and looks are unchanged; also in
+`APER_LOOK`). `fxMelt` blurs the crisp stroke (`MELT`, laid on twice as blurring dims dots) and the pale core (`coreLay`, `MELT_CORE`) in shares of the width; SVG mirrors it;
+while drawing, `liveUpdate` uses a few narrower lines instead. Straightened lines and freehand outlines now keep fx/fs/fc.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
