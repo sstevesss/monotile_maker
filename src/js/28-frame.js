@@ -53,18 +53,8 @@ try{const l=localStorage.getItem('monotile-look');if(l==='light'||l==='dark')doc
 $('look').onclick=()=>{const l=isDark()?'light':'dark';document.documentElement.dataset.look=l;try{localStorage.setItem('monotile-look',l);}catch(e){}showLook();};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',showLook);
 showLook();
-// keys that work in every mode
-$('help').onclick=()=>$('keys').showModal();
-addEventListener('keydown',e=>{
-  const t=e.target;
-  if(e.key==='Escape'&&asking){answer(false);return;}
-  if(e.ctrlKey||e.metaKey||e.altKey||t.type==='number'||t.type==='text'||t.tagName==='SELECT'||$('keys').open||$('xwin').open||$('brushWin').open||$('newWin').open||$('codeWin').open||!$('breed').hidden)return;
-  if(e.key==='?'){e.preventDefault();$('keys').showModal();}
-  else if(e.key==='g'||e.key==='G')toggleGuides();
-  else if(e.key==='+'||e.key==='=')zoomBy(1.25);
-  else if(e.key==='-'||e.key==='_')zoomBy(0.8);
-  else if(e.key==='0')$('view').click();
-});
+// (keys are commands: 35)
+addEventListener('keydown',e=>{if(e.key==='Escape'&&asking)answer(false);});
 // the panel follows the editor when switching between the tile editor and the aperiodic one
 new MutationObserver(()=>{syncPage();repSync();showZoom();showRedo(aperOn()?aper.canRedo:future.length>0);pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper','data-adraw']});
 syncPage();syncControls();showZoom();

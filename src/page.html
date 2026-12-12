@@ -180,9 +180,16 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.35)}dialog.sheet>header{display:fl
 #docName{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#docName[hidden]{display:none}#docNameIn{width:140px;font:inherit}
 @media (max-width:1180px){#docName{display:none}}
 @media (max-width:700px){dialog.sheet{width:100%;max-width:100%;max-height:100%;margin:auto 0 0;border-radius:16px 16px 0 0}dialog.sheet button{min-height:44px}}
-#keys{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:18px 20px;max-width:420px}
-#keys::backdrop{background:rgba(0,0,0,.3)}
-#keys h2{margin:0 0 10px;font-size:16px}
+#keys{padding:0 18px 14px;width:min(640px,calc(100% - 24px))}#keys[open]{display:flex;flex-direction:column}#keys>header{padding:10px 0 2px}#keysTitle{outline:none}#keys p{margin:2px 0 8px;font-size:13px}
+#keyScroll{overflow-y:auto;min-height:120px;border-block:1px solid var(--line);margin:0 -18px 8px;padding:0 18px 8px}#keys h3{margin:12px 0 4px;font-size:13px}#keys .row{font-size:13px}#repoNote{margin-left:auto;opacity:.8}
+#keyNote:empty{display:none}#keys #keyNote{background:var(--chip);border-radius:8px;padding:7px 10px}
+.keyRows{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;font-size:13px}.keyRow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;border-bottom:1px solid var(--line)}.keyKs{display:flex;gap:4px;flex:none}
+#keys .keyBtn{display:flex;gap:3px;align-items:center;padding:3px 6px;min-height:26px;border-color:transparent;background:none;color:inherit;font-size:12px}#keys .keyBtn:hover{border-color:var(--line);background:var(--chip)}#keys .keyBtn.wait{border-color:currentColor;background:var(--chip)}.keyBtn.off{opacity:.45}
+#cmdWin{margin-top:9vh;width:min(560px,calc(100% - 24px));overflow:hidden}#cmdTop{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 14px;border-bottom:1px solid var(--line)}#cmdTop #cmdIn{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;font-size:16px;padding:6px 2px;outline:none}
+#cmdRows{max-height:min(440px,58vh);overflow-y:auto;padding:6px}.cmdRow{display:flex;align-items:baseline;gap:10px;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:14px}.cmdRow small{opacity:.7;font-size:12px}.cmdRow .cmdKeys{margin-left:auto;display:flex;gap:3px;flex:none}.cmdRow[aria-selected=true]{background:var(--chip);box-shadow:inset 3px 0 0 currentColor}.cmdRow.not{opacity:.55;cursor:default}#cmdNone{padding:4px 18px 14px;margin:0;font-size:14px}
+body.bare .pill,body.bare #side,body.bare #hello{visibility:hidden!important;opacity:0!important}body.bare .pill *{visibility:hidden!important}#showAll{position:fixed;z-index:4;right:12px;bottom:12px;opacity:.75}#showAll:hover,#showAll:focus-visible{opacity:1}#showAll[hidden]{display:none}
+.here{outline:3px solid var(--on);outline-offset:3px;border-radius:8px}
+@media (max-width:700px){.keyRows{grid-template-columns:1fr}.cmdRow{min-height:44px;align-items:center}.cmdRow .cmdKeys{display:none}#keys{width:100%}#cmdWin{width:100%;margin:0 0 auto;border-radius:0 0 16px 16px}}
 #brushWin{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:16px;max-width:calc(100vw - 32px)}
 #brushWin h2{margin:0 0 10px;font-size:16px}.bwGrid{display:flex;gap:16px;flex-wrap:wrap}.bwSide{display:flex;flex-direction:column;gap:8px;width:260px}
 #bwCv{display:block;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;max-width:100%;cursor:crosshair}
@@ -339,6 +346,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <symbol id="i-eyes" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><circle cx="17" cy="12" r="4"/><circle cx="9.5" cy="13" r="1.6" fill="currentColor"/><circle cx="18" cy="13" r="1.3" fill="currentColor"/></symbol>
     <symbol id="i-smile" viewBox="0 0 24 24"><path d="M6 13c3 4.5 9 4.5 12 0"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20C2 13 4 4.5 12 9c8-4.5 10 4 0 11z"/></symbol>
+    <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <!-- a lopsided little flag, so turns and mirrors show in the picture cards -->
     <symbol id="m" viewBox="-10 -10 20 20" overflow="visible"><path d="M-6,-8 h10 l-4,5 h5 l-9,11 l2,-8 h-4z" fill="currentColor" stroke="none"/></symbol>
@@ -361,6 +369,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="newBtn" class="b"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">New</span></button><button id="reset" hidden></button>
   <button id="designsBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-designs"/></svg><span class="lbl">My designs</span></button>
   <button id="exportBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-export"/></svg><span class="lbl">Share</span></button>
+  <button id="findBtn" class="b desk-only" aria-label="Find any command" title="Find anything: type a word, such as mirror, neon or A4"><svg class="ic"><use href="#i-find"/></svg></button>
   <button id="look" class="b" aria-label="Light or dark"><svg class="ic"><use href="#i-moon"/></svg></button>
   <button id="help" class="b" aria-label="Keyboard shortcuts"><svg class="ic"><use href="#i-help"/></svg></button>
   <button id="menuBtn" class="b desk-only" aria-label="Menu" title="Menu: clear the drawing, save a version, open a file, light or dark, keyboard shortcuts"><svg class="ic"><use href="#i-more"/></svg></button>
@@ -386,7 +395,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button data-paint="erase" class="b" aria-label="Eraser"><svg class="ic"><use href="#i-erase"/></svg></button>
   <button data-paint="pick" class="b tiles-only" aria-label="Pick colour"><svg class="ic"><use href="#i-pick"/></svg></button>
   <button data-paint="select" class="b tiles-only" aria-label="Select and move"><svg class="ic"><use href="#i-select"/></svg></button>
-  <button data-paint="thread" class="b tiles-only" aria-label="Follow the thread"><svg class="ic"><use href="#i-thread"/></svg></button>
+  <button data-paint="thread" class="b tiles-only phone-only" aria-label="Follow the thread"><svg class="ic"><use href="#i-thread"/></svg></button>
 </nav>
 <div id="paintBar" class="pill" hidden>
   <b id="paintName">Brush</b>
@@ -432,11 +441,11 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="menuPop" class="pill pop" role="dialog" aria-label="Menu" hidden>
   <button data-menu="clear"><span>Clear drawing</span></button>
   <hr>
-  <button data-menu="gSave" title="Keep a copy of this moment to come back to; you carry on as you are"><span>Save a version</span><kbd>Ctrl S</kbd></button>
+  <button data-menu="gSave" title="Keep a copy of this moment to come back to; you carry on as you are"><span>Save a version</span><kbd data-key="save"></kbd></button>
   <button data-menu="open" title="Open a design you saved as a file, or a backup"><span>Open a file</span></button>
   <hr>
   <button data-menu="look" title="Switch between light and dark"><span>Light or dark</span></button>
-  <button data-menu="help" title="Show every keyboard shortcut"><span>Keyboard shortcuts</span><kbd>?</kbd></button>
+  <button data-menu="help" title="Every keyboard shortcut, and changing them"><span>Keyboard shortcuts</span><kbd data-key="keys"></kbd></button>
 </div>
 <div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>
 <div id="layersPop" class="pill pop" role="dialog" aria-label="Layers" hidden></div>
@@ -477,7 +486,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 
   <section class="page" data-page="Shape">
     <div class="seg" id="sculptSeg" role="group" aria-label="Sculpt with"><button data-tool="push">Push</button><button data-tool="add">Grow</button><button data-tool="remove">Carve</button><button data-tool="curve">Curves</button></div>
-    <p class="lockNote" id="lockNote">Every edge of this tile is a mirror, so its shape can't change. Paint it (P), or switch to
+    <p class="lockNote" id="lockNote">Every edge of this tile is a mirror, so its shape can't change. Paint it, or switch to
       Two tiles to split it into two shapes you can sculpt.</p>
     <p id="toolHint"></p>
     <div class="nc" data-slider="brush|Brush size|1|12|1|6"></div>
@@ -628,7 +637,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <div data-slider="rot|Rotate view (degrees)|-180|180|0.01|0"></div>
     <h3>Guides</h3>
     <label class="row"><input id="mirrorMarks" type="checkbox" checked> <span class="mmark" aria-hidden="true">M</span> Mirror marks (M)</label>
-    <p>An M marks a mirror edge: it has to stay straight. G (or the eye) hides all guides at once.</p>
+    <p>An M marks a mirror edge: it has to stay straight. The eye (at the bottom right) hides all guides at once.</p>
   </section>
 
   <section class="page" data-page="Explore" hidden>
@@ -647,7 +656,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 
   <section class="page" data-page="Designs" hidden>
     <p class="hint">Every design is kept here by itself as you work.</p>
-    <div class="row"><button id="gSave" title="Keep a copy of this moment to come back to; you carry on as you are (Ctrl+S)">Save a version</button><button id="gSaveNew" title="Make a copy and carry on with the copy; the original stays as it is now">Duplicate</button></div>
+    <div class="row"><button id="gSave" title="Keep a copy of this moment to come back to; you carry on as you are">Save a version</button><button id="gSaveNew" title="Make a copy and carry on with the copy; the original stays as it is now">Duplicate</button></div>
     <div id="gUndo" hidden><span id="gUndoText"></span><button id="gUndoBtn">Undo</button></div>
     <p id="gEmpty" hidden></p>
     <div id="gList"></div>
@@ -664,6 +673,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-proxy="newBtn" title="Start something new: a plain tile, a starter design, a surprise, a file or a link. What you have is kept">New</button>
       <button class="tiles-only" data-proxy="view1" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
       <button data-proxy="guides" title="Hide or show the outlines">Hide or show outlines</button>
+      <button data-proxy="findBtn" title="Type a word, such as mirror, neon or A4, to find anything">Find anything</button>
       <button data-proxy="look" title="Switch between light and dark">Light or dark</button>
     </div>
     <p>Two fingers: pinch to zoom, drag to move. Tap with two fingers to undo, three fingers to redo.</p>
@@ -712,6 +722,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 </aside>
 
 <div id="status" role="status"></div>
+<button id="showAll" hidden title="Bring the buttons and panels back">Show buttons</button>
 <div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Drag any edge of the tile and every copy follows. Paint on it, or press Pattern to change how the copies repeat.</p>
   <div class="row"><button id="helloStarters">Show starter designs</button><button id="helloOk">Got it</button></div></div>
 <div id="ask" role="alertdialog" aria-labelledby="askText" hidden><span id="askText"></span><button id="askYes">Replace</button><button id="askNo">Keep mine</button></div>
@@ -797,39 +808,34 @@ body:not(.folded-panel) .folded-only{display:none!important}
     </div>
   </div>
 </dialog>
-<dialog id="keys" aria-labelledby="keysTitle">
-  <h2 id="keysTitle">Keyboard shortcuts</h2>
+<dialog id="cmdWin" class="sheet" aria-label="Find anything">
+  <div id="cmdTop"><svg class="ic"><use href="#i-find"/></svg><input id="cmdIn" type="text" role="combobox" aria-expanded="true" aria-controls="cmdRows" aria-autocomplete="list" aria-label="Find anything" placeholder="Type a word: mirror, neon, A4, undo" title="Type a word, then Enter. The up and down arrows pick another line" autocomplete="off" spellcheck="false">
+  <button id="cmdClose" class="b" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div id="cmdRows" role="listbox" aria-label="What was found"></div>
+  <p id="cmdNone" hidden>Nothing found. Try another word, such as colour, edge, print or mirror.</p>
+</dialog>
+<dialog id="keys" class="sheet" aria-labelledby="keysTitle">
+  <header><h2 id="keysTitle" tabindex="-1">Keyboard shortcuts</h2><form method="dialog"><button class="b" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></form></header>
+  <p>Click a key to change it. Hold a tool's key while you draw to use that tool just for that moment; tap it to switch.</p>
+  <p id="keyNote" role="status"></p>
+  <div id="keyScroll">
+  <div id="keyList"></div>
+  <details class="more"><summary>Give another command a key</summary><div id="keyMore" class="keyRows"></div></details>
+  <h3>Always the same</h3>
   <dl>
-    <dt><kbd>Ctrl</kbd> + <kbd>E</kbd></dt><dd>Share and save (with <kbd>Shift</kbd>: save the last kind again)</dd>
-    <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Push, Grow, Carve</dd>
-    <dt><kbd>4</kbd></dt><dd>Curves</dd>
-    <dt>Arrow keys</dt><dd>Curves: nudge the picked point or handle (with <kbd>Shift</kbd>: ten times as far)</dd>
-    <dt><kbd>Delete</kbd></dt><dd>Curves: remove the picked point</dd>
-    <dt><kbd>P</kbd></dt><dd>Paint</dd>
-    <dt><kbd>B</kbd> <kbd>E</kbd> <kbd>I</kbd></dt><dd>Paint: brush, eraser, pick a colour</dd>
-    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Paint: smaller or bigger brush (also while drawing)</dd>
-    <dt>Mouse wheel</dt><dd>Paint, while drawing: the line grows thicker or thinner as you go</dd>
-    <dt><kbd>Ctrl</kbd> + wheel, <kbd>Ctrl</kbd> + drag</dt><dd>Paint: change the brush size any time (drag sideways)</dd>
-    <dt>Right-click</dt><dd>On the drawing, the other one of two: a curve point smooth or sharp, Grow or Carve, brush or eraser, filled or outline, plain or gradient fill</dd>
-    <dt><kbd>M</kbd></dt><dd>Paint: select strokes, then drag to move, resize or turn them</dd>
-    <dt><kbd>T</kbd></dt><dd>Paint: follow the thread (tap a painted line to light up everything it joins; Esc puts it away)</dd>
-    <dt>Arrow keys</dt><dd>Select: nudge the picked strokes (with <kbd>Shift</kbd>: ten times as far); <kbd>Delete</kbd> removes them, <kbd>Esc</kbd> lets go</dd>
-    <dt><kbd>X</kbd></dt><dd>Paint: swap to the colour you used before</dd>
-    <dt>Hold <kbd>Alt</kbd></dt><dd>Paint: click to pick a colour without changing tool</dd>
-    <dt><kbd>H</kbd></dt><dd>Pan tool</dd>
     <dt>Hold <kbd>Space</kbd></dt><dd>Drag to move the pattern with any tool (the middle mouse button does too)</dd>
-    <dt><kbd>S</kbd></dt><dd>Smooth step</dd>
-    <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Undo</dd>
-    <dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>Redo</dd>
-    <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>Zoom in and out (or the mouse wheel)</dd>
-    <dt><kbd>0</kbd></dt><dd>Fit: put the view back</dd>
-    <dt><kbd>V</kbd></dt><dd>One tile or the whole pattern</dd>
-    <dt><kbd>G</kbd></dt><dd>Hide or show guides (outlines, labels and mirror marks)</dd>
-    <dt><kbd>?</kbd></dt><dd>This list</dd>
+    <dt>Hold <kbd>Alt</kbd></dt><dd>Paint: click to pick a colour without changing tool</dd>
+    <dt>Right-click</dt><dd>On the drawing, the other one of two: a curve point smooth or sharp, Grow or Carve, brush or eraser, filled or outline, plain or gradient fill</dd>
+    <dt>Mouse wheel</dt><dd>Zoom; while painting a line, thicker or thinner as you go</dd>
+    <dt><kbd>Ctrl</kbd> + wheel or drag</dt><dd>Paint: change the brush size any time (drag sideways)</dd>
+    <dt>Arrow keys</dt><dd>Nudge the picked curve point or strokes (with <kbd>Shift</kbd>: ten times as far)</dd>
+    <dt><kbd>Delete</kbd></dt><dd>Remove the picked curve point or strokes</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Let go of what is picked, or close what is open</dd>
   </dl>
-  <p>In Aperiodic mode: undo, redo, zoom, Fit, <kbd>G</kbd> and <kbd>?</kbd> work the same.</p>
-  <p id="repoNote">Curious how it works? The code and notes are on <a href="https://github.com/sstevesss/monotile_maker" target="_blank" rel="noopener" title="Opens the project's GitHub page in a new tab">GitHub</a>.</p>
-  <form method="dialog" style="text-align:right;margin-top:12px"><button>Close</button></form>
+  </div>
+  <label class="row"><input id="keysOne" type="checkbox" checked title="Untick if keys get pressed by accident. Keys with Ctrl keep working"> Single keys work (such as B and E)</label>
+  <div class="row"><button id="keysReset" title="Put every key back to how it started">Reset all keys</button>
+  <span id="repoNote">The code and notes are on <a href="https://github.com/sstevesss/monotile_maker" target="_blank" rel="noopener" title="Opens the project's GitHub page in a new tab">GitHub</a>.</span></div>
 </dialog>
 
 <script>

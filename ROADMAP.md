@@ -138,6 +138,11 @@ Neon's Solid middle (owner, 2026-12-12: "pure glowing dots or pure glowing bars"
 light. Lines, dots, shapes, magic brushes, stamps and the never-repeating editor. A neon line straightened by holding still now stays neon.
 Right-click (owner, 2026-12-12: "toggles on things that have only two options"): done and pushed. A curve point smooth or sharp, Grow or Carve,
 brush or stamp and the eraser, filled or outline, plain or gradient fill. Not tested: Macs, pens with a side button.
+Batch 6 done 2026-12-12, waiting for the owner to try it: every key in one list and changeable (click it in the shortcut window; Swap or Cancel when it is
+taken; Reset), a search for everything the app can do (Ctrl+K, / or the magnifying glass; old names say where things went), hold a tool's key
+for a quick errand, the approved keys table (G fill, U shapes, V select, O one tile, ' guides, R repeats, N night, Shift+R turn, F hide everything), the same keys in the never-repeating
+editor, single keys can be turned off. Follow the thread left the strip (T or search). Not built: the quick wheel (planned for after batch 7; right-click now does the swaps), Shift+drag
+to turn the view (Shift already squares shapes), ready key sets of other apps (any key can be changed instead).
 Batch 2 done and pushed 2026-12-12: New sheet, name in the top bar, Share with Copy link on top, maker notes, export again,
 links and codes for brushes, palettes and gradients, Make it mine. Fixed: Surprise me and Variations did nothing; New, Undo, Redo could write over the old design.
 Research step in `reviews/R1-research.md` and a three-critic review, folded into `R1-experience.md` sections 8-9 (second round: accessibility, teacher, maker, engineer; batch order now 1,3,2,4,6,7,5): adds the quick wheel at the pointer, spring-loaded keys, pen rules, preview on point,

@@ -865,13 +865,13 @@ with page_with_hooks(HOOK) as (page, errors):
     check("zoom button, then Fit (key 0) puts the view back", abs(zoomed - 40) < 0.01 and page.evaluate("[panX,panY,val('zoom'),val('rot')]") == [0, 0, 32, 0], zoomed)
     page.click('[data-view="one"]')
     corner = page.evaluate("draw(),[...ctx.getImageData(2,2,1,1).data][3]")
-    page.keyboard.press("v")
+    page.keyboard.press("o")
     corner2 = page.evaluate("draw(),[...ctx.getImageData(2,2,1,1).data][3]")
-    check("One tile view shows only the tile; Whole pattern (key V) fills the screen", corner == 0 and corner2 == 255, [corner, corner2])
-    page.keyboard.press("g")
+    check("One tile view shows only the tile; Whole pattern (key O) fills the screen", corner == 0 and corner2 == 255, [corner, corner2])
+    page.keyboard.press("'")
     hidden_guides = page.evaluate("guides") is False and page.get_attribute("#guides", "aria-pressed") == "true"
     page.click("#guides")
-    check("G and the eye button hide and show the guides", hidden_guides and page.evaluate("guides") is True)
+    check("' and the eye button hide and show the guides", hidden_guides and page.evaluate("guides") is True)
     # each kind of repeat keeps its own tile
     page.mouse.move(cx - 128, cy)  # the tile's left edge
     page.mouse.down()
@@ -989,9 +989,9 @@ with page_with_hooks(HOOK) as (page, errors):
     close_export(page)
     z = page.evaluate("val('azoom')")
     page.click("#zoomIn")
-    page.keyboard.press("g")
+    page.keyboard.press("'")
     zoom_ok = abs(page.evaluate("val('azoom')") - z * 1.25) < 0.02 and page.evaluate("$('alines').checked") is False
-    page.keyboard.press("g")
+    page.keyboard.press("'")
     check("aperiodic mode: same frame, its own tools and panel, Export shows its exports, zoom and G work",
           aper_panel and aper_export and zoom_ok and page.is_visible("#akindCards"), [aper_panel, aper_export, zoom_ok])
     page.click('[data-mode="1"]')
@@ -1230,10 +1230,10 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("Control+z")
     page.mouse.move(centre[0], centre[1])
     page.wait_for_timeout(80)
-    page.keyboard.press("g")
+    page.keyboard.press("'")
     page.wait_for_timeout(80)
     hidden_g = page.evaluate(WHITE)
-    page.keyboard.press("g")
+    page.keyboard.press("'")
     page.keyboard.press("p")
     page.mouse.move(centre[0] + 1, centre[1])
     page.wait_for_timeout(80)
@@ -4420,7 +4420,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.set_viewport_size({"width": 1280, "height": 860})
     names = page.evaluate("[...$('strip').querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.innerText.trim())")
     check("R1: the strip holds every tool with its name and fits from 600 pixels high",
-          names == ["Push", "Grow", "Carve", "Curves", "Brush", "Shapes", "Stamp", "Fill", "Eraser", "Pick", "Select", "Thread", "Pan", "Explore"]
+          names == ["Push", "Grow", "Carve", "Curves", "Brush", "Shapes", "Stamp", "Fill", "Eraser", "Pick", "Select", "Pan", "Explore"]
           and all(fits), [names, fits])
     lit = "[...$('strip').querySelectorAll('button[aria-pressed=true]')].filter(b=>b.offsetParent&&getComputedStyle(b).color==='rgb(255, 255, 255)').map(b=>b.innerText.trim())"
     steps = []
@@ -5061,6 +5061,300 @@ with page_with_hooks(HOOK) as (page, errors):
           mid == ["pencil", 1, True] and ap2 == ["erase", "pencil"] and sv.evaluate("__menu.length>10&&__menu.every(Boolean)"), [mid, ap2, sv.evaluate("__menu.length")])
     check("no script errors with SVG brushes", not sv_errs and not sv_net, [sv_errs, sv_net])
     sv.close()
+
+    # ----- one list of commands, their keys, and the search that finds them (35, 36), on a page of its own with the panel put away
+    ky = page.context.browser.new_page(viewport={"width": 1280, "height": 850}, accept_downloads=True)
+    ky_errs = []
+    ky.on("pageerror", lambda e: ky_errs.append(str(e)))
+    ky.add_init_script("if(!localStorage.getItem('monotile-panel'))localStorage.setItem('monotile-panel','away');localStorage.setItem('monotile-hello','1')")
+    ky.goto(page.url.split("#")[0])
+    ky.wait_for_timeout(400)
+    KB = ky.keyboard
+    hand = "[tool,paintTool]"
+    said = "$('status').textContent"
+    def find(q, enter=True):
+        KB.press("Control+k")
+        ky.keyboard.type(q)
+        top = ky.evaluate("[...$('cmdRows').children].slice(0,6).map(r=>r.children[0].textContent+' | '+r.children[1].textContent)")
+        if enter:
+            KB.press("Enter")
+            ky.wait_for_timeout(60)
+        else:
+            KB.press("Escape")
+        return top
+    tidy = ky.evaluate("""(()=>{const seen=new Map(),bad=[],ids=new Set();for(const c of COMMANDS){if(ids.has(c.id))bad.push('id '+c.id);ids.add(c.id);
+      for(const k of c.keys){if(seen.has(k))bad.push(k+': '+c.id+' and '+seen.get(k));seen.set(k,c.id);if(!KEY_RE.test(k)||KEY_TAKEN.test(k))bad.push('odd key '+k);}
+      if(c.at&&!document.querySelector(c.at))bad.push('no control for '+c.id);if(/ \\([^)]*\\) \\(/.test((c.at&&document.querySelector(c.at)||{}).title||''))bad.push('two keys in the tooltip of '+c.id);}
+      return bad})()""")
+    check("no two commands share a key, and every command's control is there", tidy == [], tidy)
+    got = []
+    for k, want in [("2", ["add", None]), ("3", ["remove", None]), ("4", ["curve", None]), ("1", ["push", None]), ("b", ["paint", "pencil"]), ("e", ["paint", "erase"]), ("g", ["paint", "fill"]),
+                    ("u", ["paint", "line"]), ("v", ["paint", "select"]), ("m", ["paint", "select"]), ("i", ["paint", "pick"]), ("t", ["paint", "thread"]), ("h", ["pan", None]), ("p", ["paint", "thread"]), ("b", ["paint", "pencil"])]:
+        KB.press(k)
+        now = ky.evaluate(hand)
+        if now[0] != want[0] or want[1] and now[1] != want[1]:
+            got.append([k, now])
+    check("keys pick the tools, the new ones too (G fill, U shapes, V select)", got == [], got)
+    KB.press("o")
+    alone = ky.evaluate("single")
+    KB.press("o")
+    KB.press("'")
+    no_guides = ky.evaluate("guides")
+    KB.press("'")
+    KB.press("n")
+    night_on = ky.evaluate("$('night').checked")
+    KB.press("n")
+    KB.press("Shift+R")
+    turned = ky.evaluate("val('rot')")
+    KB.press("Control+Equal")
+    zoomed_k = ky.evaluate("val('zoom')")
+    KB.press("Control+0")
+    check("O, ', N, Shift+R, Ctrl and +, Ctrl+0: one tile, guides, night, turn, zoom, fit", alone and not no_guides and night_on and not ky.evaluate("$('night').checked") and turned == 15 and zoomed_k > 32 and ky.evaluate("[val('rot'),val('zoom')]") == [0, 32],
+          [alone, no_guides, night_on, turned, zoomed_k])
+    KB.press("1")
+    was_brush = ky.evaluate("val('brush')")
+    KB.press("]")
+    KB.press("]")
+    KB.press("[")
+    check("[ and ] size the sculpting brush too", ky.evaluate("val('brush')") == was_brush + 1)
+    # hide everything but the drawing
+    KB.press("f")
+    ky.wait_for_timeout(350)
+    gone = not any(ky.is_visible(q) for q in ["#strip", "#topRight", "#viewPill", "#undoPill", "#sculptBar"]) and ky.is_visible("#showAll") and bool(ky.get_attribute("#showAll", "title"))
+    KB.press("b")
+    still = not ky.is_visible("#strip") and ky.evaluate(hand) == ["paint", "pencil"]
+    ky.click("#showAll")
+    shown_again = ky.is_visible("#strip") and not ky.is_visible("#showAll")
+    KB.press("f")
+    KB.press("r")
+    check("F hides everything but the drawing (tool keys still work); Show buttons, or opening something, brings it back", gone and still and shown_again and ky.is_visible("#strip") and ky.is_visible("#repPop"), [gone, still, shown_again])
+    KB.type("stars")
+    check("R opens the repeat library ready to type in", ky.evaluate("document.activeElement.id+' '+$('repFind').value") == "repFind stars" and ky.evaluate("tool") == "paint")
+    KB.press("Escape")
+    # hold a key for a quick errand
+    def drag_at(x, y):
+        ky.mouse.move(x, y)
+        ky.mouse.down()
+        ky.mouse.move(x + 40, y + 12, steps=4)
+        ky.mouse.up()
+    KB.press("b")
+    drag_at(600, 400)
+    n0 = ky.evaluate("S.art.length")
+    KB.down("e")
+    ky.wait_for_timeout(420)
+    in_hold = ky.evaluate("paintTool")
+    drag_at(600, 405)
+    KB.up("e")
+    ky.wait_for_timeout(40)
+    after_hold = ky.evaluate(hand)
+    rubbed = ky.evaluate("S.art.length>%d&&!!S.art.at(-1).g.e" % n0)
+    KB.down("2")
+    ky.wait_for_timeout(420)
+    ky.mouse.move(640, 420)
+    ky.mouse.down()
+    ky.mouse.move(660, 425, steps=2)
+    KB.up("2")
+    midway = ky.evaluate("[tool,!!drag]")
+    ky.mouse.up()
+    ky.wait_for_timeout(60)
+    back_b = ky.evaluate(hand)
+    KB.down("e")
+    drag_at(600, 400)
+    KB.up("e")
+    ky.wait_for_timeout(40)
+    quick = ky.evaluate("paintTool")
+    KB.press("b")
+    KB.down("e")
+    ky.wait_for_timeout(420)
+    KB.up("e")
+    unused = ky.evaluate("paintTool")
+    check("holding a tool's key uses it only while held, finishing the stroke first; a tap, or drawing straight after one, keeps it",
+          in_hold == "erase" and after_hold == ["paint", "pencil"] and rubbed and midway == ["add", True] and back_b == ["paint", "pencil"] and quick == "erase" and unused == "erase",
+          [in_hold, after_hold, rubbed, midway, back_b, quick, unused])
+    KB.press("b")
+    ky.mouse.move(600, 380)
+    ky.mouse.down()
+    ky.mouse.move(620, 385, steps=2)
+    KB.press("e")
+    KB.press("r")
+    mid_stroke = ky.evaluate("paintTool") == "pencil" and not ky.is_visible("#repPop")
+    ky.mouse.up()
+    check("tool keys wait while a stroke is being drawn", mid_stroke)
+    # the search
+    KB.press("Control+k")
+    opened_k = ky.evaluate("$('cmdWin').open&&document.activeElement.id==='cmdIn'&&$('cmdRows').children.length>20")
+    KB.press("Control+k")
+    closed_k = not ky.evaluate("$('cmdWin').open")
+    KB.press("/")
+    by_slash = ky.evaluate("$('cmdWin').open&&$('cmdIn').value===''")
+    KB.press("Escape")
+    ky.click("#findBtn")
+    by_button = ky.evaluate("$('cmdWin').open")
+    KB.press("Escape")
+    check("Ctrl+K, / and the magnifying glass open the search; Ctrl+K or Esc closes it", opened_k and closed_k and by_slash and by_button, [opened_k, closed_k, by_slash, by_button])
+    tops = {q: find(q, False) for q in ["pattern", "colours", "more", "export", "aperiodic", "sculpt", "mirror", "neon", "color", "a4", "rope", "undo", "sixth", "soft edge", "opacity", "zzz"]}
+    ok_top = (tops["pattern"][0] == "How the tiles repeat | “Pattern” is here now" and tops["colours"][0].startswith("Colours and palettes") and "“More” is here now" in tops["more"][0]
+              and tops["export"][0].startswith("Share and save | “Export”") and tops["aperiodic"][0].startswith("Never repeating") and tops["sculpt"][0].startswith("Push") and any("irror" in t for t in tops["mirror"][:2])
+              and tops["neon"][0].startswith("Neon") and tops["color"][0].startswith("Colours and palettes") and tops["rope"][0].startswith("Brush: Rope") and tops["undo"][0].startswith("Undo") and tops["sixth"][0].startswith("Sixth turns")
+              and any("soft edge" in t for t in tops["soft edge"]) and tops["zzz"] == [])
+    check("the search finds things by plain words, and by the names they used to have", ok_top, tops)
+    find("neon")
+    neon = ky.evaluate("[paintFx,tool]") == ["neon", "paint"]
+    find("flat colour")
+    find("sixth turns")
+    six = ky.evaluate("S.sym") == "p6"
+    find("rope")
+    rope = ky.evaluate("paintTool==='pattern'&&brushName(curBrush)") == "Rope"
+    find("stretch")
+    hidden_set = "does nothing for this kind" in ky.evaluate(said)
+    find("half turns")
+    find("stretch")
+    where = ky.evaluate("[document.activeElement.id,!!$('stretch').offsetParent]") == ["stretch", True]
+    KB.press("Escape")
+    KB.press("1")
+    find("jelly")
+    tick = ky.evaluate("$('jelly').checked")
+    find("jelly")
+    find("opacity", False)
+    KB.press("Control+k")
+    KB.type("fill tol")
+    KB.press("Enter")
+    tol_k = ky.evaluate("[document.activeElement.id,paintTool]") == ["tol", "fill"]
+    find("layers")
+    layers_k = ky.is_visible("#layersPop")
+    KB.press("Escape")
+    find("colouring page")
+    page_k = ky.evaluate("$('xwin').open&&xKind") == "colouring"
+    KB.press("Control+k")
+    waits_k = not ky.evaluate("$('cmdWin').open")
+    KB.press("Escape")
+    check("picking a line does it: an effect, a repeat, a brush, a setting shown where it lives, a switch, a window", neon and six and rope and hidden_set and where and tick and not ky.evaluate("$('jelly').checked") and tol_k and layers_k and page_k and waits_k,
+          [neon, six, rope, hidden_set, where, tick, tol_k, layers_k, page_k, waits_k])
+    # every line in the list can be picked without an error, in both editors
+    ky.evaluate("window.showSaveFilePicker=undefined;window.__clicks=0;HTMLInputElement.prototype.showPicker=()=>{};for(const i of document.querySelectorAll('input[type=file]'))i.click=()=>{__clicks++}")
+    for ed in ["tiles", "aperiodic"]:
+        ky.evaluate("aperOn()&&cmdMode(1)" if ed == "tiles" else "aperOn()||$('amode').click()")
+        ky.wait_for_timeout(100)
+        names = ky.evaluate("cmdAll().filter(c=>!c.not).map(c=>c.name)")
+        errs0 = len(ky_errs)
+        thrown = ky.evaluate("""async ([names,never])=>{const bad=[];const save0=window.save;for(const n of names){
+          if(/^(Save|Copy a link|Back up|Add from)/.test(n)&&!/version/.test(n))continue;
+          if(aperOn()!==never)never?$('amode').click():cmdMode(1);
+          const c=cmdAll().find(c=>c.name===n);if(!c||c.not)continue;try{c.go();draw();}catch(e){bad.push(n+': '+e.message);}
+          if(asking)answer(false);$('breed').hidden=true;stopReplay();popsClose();for(const d of document.querySelectorAll('dialog[open]'))d.close();await new Promise(r=>setTimeout(r,5));}
+          return bad}""", [names, ed == "aperiodic"])
+        check(f"every command and setting the search lists runs without an error ({ed}: {len(names)} of them)", len(names) > (120 if ed == "tiles" else 60) and thrown == [] and len(ky_errs) == errs0, [len(names), thrown[:5], ky_errs[errs0:errs0 + 3]])
+    # the same keys in the never-repeating editor
+    ky.evaluate("barePage(false);aperOn()||$('amode').click();if($('night').checked)$('night').click()")
+    ky.evaluate("document.querySelector('[data-atool=move]').click();document.activeElement.blur()")
+    KB.press("b")
+    b_never = ky.evaluate("[document.body.dataset.adraw,APER_TOOLS.includes(paintTool)]")
+    KB.press("e")
+    e_never = ky.evaluate("paintTool")
+    pen0 = ky.evaluate("val('pen')")
+    KB.press("]")
+    pen1 = ky.evaluate("val('pen')")
+    KB.press("g")
+    told = ky.evaluate(said)
+    KB.press("h")
+    h_never = ky.evaluate("document.body.dataset.adraw")
+    lines0 = ky.evaluate("$('alines').checked")
+    KB.press("'")
+    lines1 = ky.evaluate("$('alines').checked")
+    KB.press("'")
+    KB.press("Shift+R")
+    check("the never-repeating editor takes the same keys, and says so when one is not for it", b_never == ["doodle", True] and e_never == "erase" and pen1 > pen0 and "only for tiles that repeat" in told and h_never == "move" and lines0 != lines1 and ky.evaluate("val('arot')") != 0,
+          [b_never, e_never, pen0, pen1, told, h_never])
+    ky.evaluate("$('view').click();cmdMode(1)")
+    # changing keys
+    KB.press("?")
+    ky.wait_for_timeout(60)
+    tips_k = ky.evaluate("[...$('keys').querySelectorAll('button,input,a')].filter(b=>!b.title&&!b.closest('label')?.title).map(b=>b.textContent)")
+    ky.click('[data-keyof="erase"]')
+    KB.press("q")
+    q_note = ky.inner_text("#keyNote")
+    KB.press("Escape")
+    open_after = ky.evaluate("$('keys').open")
+    KB.press("q")
+    q_works = ky.evaluate("paintTool") == "erase" and "(Q)" in ky.get_attribute("[data-paint=erase]", "title")
+    KB.press("b")
+    KB.press("e")
+    e_free = ky.evaluate("paintTool") != "erase"
+    KB.press("?")
+    ky.click('[data-keyof="erase"]')
+    KB.press("b")
+    asks = ky.inner_text("#keyNote")
+    KB.press("Escape")
+    kept_q = ky.evaluate("cmdById.get('erase').now.join()+$('keys').open") == "qtrue"
+    ky.click('[data-keyof="erase"]')
+    KB.press("b")
+    ky.locator("#keyNote button", has_text="Swap").click()
+    swapped = ky.evaluate("[cmdById.get('erase').now,cmdById.get('brush').now]") == [["b"], ["q"]]
+    ky.click('[data-keyof="erase"]')
+    KB.press("F5")
+    refused = "can't be used" in ky.inner_text("#keyNote")
+    KB.press("Tab")
+    ky.evaluate("$('keyMore').closest('details').open=true")
+    ky.click('[data-keyof="neon"]')
+    KB.press("Alt+Shift+n")
+    neon_key = ky.evaluate("cmdById.get('neon').now") == ["alt+shift+n"]
+    ky.click('[data-keyof="select"][data-i="1"]')
+    KB.press("Backspace")
+    m_gone = ky.evaluate("cmdById.get('select').now") == ["v"]
+    KB.press("Escape")
+    check("a key can be changed: the new one works at once, the old one is free, tooltips follow, Esc leaves things alone", tips_k == [] and "Eraser is now Q" in q_note and not open_after and q_works and e_free and "Brush" in asks and kept_q,
+          [tips_k, q_note, open_after, q_works, e_free, asks, kept_q])
+    check("a key in use asks first, and Swap trades the two; browser keys are refused; a key can be added or taken away", swapped and refused and neon_key and m_gone, [swapped, refused, neon_key, m_gone])
+    ky.reload()
+    ky.wait_for_timeout(400)
+    KB.press("b")
+    b1 = ky.evaluate("paintTool")
+    KB.press("q")
+    b2 = ky.evaluate("paintTool")
+    KB.press("?")
+    ky.uncheck("#keysOne")
+    KB.press("Escape")
+    KB.press("1")
+    KB.press("/")
+    quiet = ky.evaluate("tool==='paint'&&!$('cmdWin').open")
+    KB.press("Control+k")
+    ctrl_on = ky.evaluate("$('cmdWin').open")
+    KB.type("keyboard")
+    KB.press("Enter")
+    ky.click("#keysReset")
+    reset_k = ky.evaluate("[cmdById.get('erase').now.join(),cmdById.get('brush').now.join(),cmdById.get('select').now.join(),keySt.one,localStorage.getItem('monotile-keys')]") == ["e", "b", "v,m", True, None]
+    KB.press("Escape")
+    check("changed keys are kept after a reload; keys without Ctrl can be turned off; Reset puts them all back", b1 == "erase" and b2 == "pencil" and quiet and ctrl_on and reset_k, [b1, b2, quiet, ctrl_on, reset_k])
+    ky.evaluate("localStorage.setItem('monotile-keys','{\"k\":{\"erase\":[\"b\",5,\"a b\"],\"nope\":[\"z\"],\"grow\":\"x\"}}');localStorage.setItem('monotile-keysmoved','{\"v\":3,\"g\":1}')")
+    ky.reload()
+    ky.wait_for_timeout(400)
+    odd_keys = ky.evaluate("[cmdById.get('erase').now.join(),cmdById.get('brush').now.join(),cmdById.get('grow').now.join()]") == ["b", "", "2"]
+    ky.evaluate("localStorage.removeItem('monotile-keys')")
+    KB.press("g")
+    moved1 = ky.evaluate(said)
+    ky.evaluate("say('')")
+    KB.press("g")
+    moved2 = ky.evaluate(said)
+    check("odd saved keys do no harm, and someone used to the old G is told where it went (and then no more)", odd_keys and "G is now Fill" in moved1 and "apostrophe" in moved1 and moved2 == "", [odd_keys, moved1, moved2])
+    # other keyboards: what is typed counts, then the key's place
+    other_kb = ky.evaluate("""[[{key:'и',code:'KeyB'},'b'],[{key:'&',code:'Digit1'},'1'],[{key:'ü',code:'BracketLeft'},'['],[{key:'Ü',code:'BracketLeft',shiftKey:true},'{'],[{key:'z',code:'KeyY',ctrlKey:true},'ctrl+z'],
+      [{key:'˜',code:'KeyN',altKey:true,metaKey:true},'ctrl+alt+n'],[{key:'?',code:'Slash',shiftKey:true},'?'],[{key:'B',code:'KeyB'},'b'],[{key:'R',code:'KeyR',shiftKey:true},'shift+r']]
+      .filter(([o,w])=>!keyRead(new KeyboardEvent('keydown',o)).includes(w)).map(x=>x[1])""")
+    check("other keyboard layouts reach the same keys", other_kb == [], other_kb)
+    ky.set_viewport_size({"width": 390, "height": 844})
+    ky.wait_for_timeout(200)
+    ky.click("#moreBtn")
+    ky.click('[data-proxy="findBtn"]')
+    ky.fill("#cmdIn", "mirror")
+    small = ky.evaluate("[$('cmdWin').getBoundingClientRect().width<=390,Math.min(...[...$('cmdRows').children].map(r=>r.offsetHeight))>=44]")
+    ky.fill("#cmdIn", "hide everything")
+    ky.click("#cmdRows >> text=Hide everything but the drawing")
+    ky.wait_for_timeout(350)
+    phone_bare = ky.is_visible("#showAll") and not ky.is_visible("#strip")
+    ky.click("#showAll")
+    check("phone: More has the search, with lines big enough to tap, and Hide everything works", small == [True, True] and phone_bare and ky.is_visible("#strip"), [small, phone_bare])
+    check("no page errors with the keys and the search", ky_errs == [], ky_errs[:4])
+    ky.close()
 
     # the repeat cards scroll sideways on a narrow window: dragging them with the mouse scrolls without picking (2026-12-11)
     page.set_viewport_size({"width": 600, "height": 850})

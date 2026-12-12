@@ -180,9 +180,16 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.35)}dialog.sheet>header{display:fl
 #docName{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#docName[hidden]{display:none}#docNameIn{width:140px;font:inherit}
 @media (max-width:1180px){#docName{display:none}}
 @media (max-width:700px){dialog.sheet{width:100%;max-width:100%;max-height:100%;margin:auto 0 0;border-radius:16px 16px 0 0}dialog.sheet button{min-height:44px}}
-#keys{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:18px 20px;max-width:420px}
-#keys::backdrop{background:rgba(0,0,0,.3)}
-#keys h2{margin:0 0 10px;font-size:16px}
+#keys{padding:0 18px 14px;width:min(640px,calc(100% - 24px))}#keys[open]{display:flex;flex-direction:column}#keys>header{padding:10px 0 2px}#keysTitle{outline:none}#keys p{margin:2px 0 8px;font-size:13px}
+#keyScroll{overflow-y:auto;min-height:120px;border-block:1px solid var(--line);margin:0 -18px 8px;padding:0 18px 8px}#keys h3{margin:12px 0 4px;font-size:13px}#keys .row{font-size:13px}#repoNote{margin-left:auto;opacity:.8}
+#keyNote:empty{display:none}#keys #keyNote{background:var(--chip);border-radius:8px;padding:7px 10px}
+.keyRows{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;font-size:13px}.keyRow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;border-bottom:1px solid var(--line)}.keyKs{display:flex;gap:4px;flex:none}
+#keys .keyBtn{display:flex;gap:3px;align-items:center;padding:3px 6px;min-height:26px;border-color:transparent;background:none;color:inherit;font-size:12px}#keys .keyBtn:hover{border-color:var(--line);background:var(--chip)}#keys .keyBtn.wait{border-color:currentColor;background:var(--chip)}.keyBtn.off{opacity:.45}
+#cmdWin{margin-top:9vh;width:min(560px,calc(100% - 24px));overflow:hidden}#cmdTop{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 14px;border-bottom:1px solid var(--line)}#cmdTop #cmdIn{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;font-size:16px;padding:6px 2px;outline:none}
+#cmdRows{max-height:min(440px,58vh);overflow-y:auto;padding:6px}.cmdRow{display:flex;align-items:baseline;gap:10px;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:14px}.cmdRow small{opacity:.7;font-size:12px}.cmdRow .cmdKeys{margin-left:auto;display:flex;gap:3px;flex:none}.cmdRow[aria-selected=true]{background:var(--chip);box-shadow:inset 3px 0 0 currentColor}.cmdRow.not{opacity:.55;cursor:default}#cmdNone{padding:4px 18px 14px;margin:0;font-size:14px}
+body.bare .pill,body.bare #side,body.bare #hello{visibility:hidden!important;opacity:0!important}body.bare .pill *{visibility:hidden!important}#showAll{position:fixed;z-index:4;right:12px;bottom:12px;opacity:.75}#showAll:hover,#showAll:focus-visible{opacity:1}#showAll[hidden]{display:none}
+.here{outline:3px solid var(--on);outline-offset:3px;border-radius:8px}
+@media (max-width:700px){.keyRows{grid-template-columns:1fr}.cmdRow{min-height:44px;align-items:center}.cmdRow .cmdKeys{display:none}#keys{width:100%}#cmdWin{width:100%;margin:0 0 auto;border-radius:0 0 16px 16px}}
 #brushWin{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:16px;max-width:calc(100vw - 32px)}
 #brushWin h2{margin:0 0 10px;font-size:16px}.bwGrid{display:flex;gap:16px;flex-wrap:wrap}.bwSide{display:flex;flex-direction:column;gap:8px;width:260px}
 #bwCv{display:block;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;max-width:100%;cursor:crosshair}
@@ -339,6 +346,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <symbol id="i-eyes" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><circle cx="17" cy="12" r="4"/><circle cx="9.5" cy="13" r="1.6" fill="currentColor"/><circle cx="18" cy="13" r="1.3" fill="currentColor"/></symbol>
     <symbol id="i-smile" viewBox="0 0 24 24"><path d="M6 13c3 4.5 9 4.5 12 0"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20C2 13 4 4.5 12 9c8-4.5 10 4 0 11z"/></symbol>
+    <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <!-- a lopsided little flag, so turns and mirrors show in the picture cards -->
     <symbol id="m" viewBox="-10 -10 20 20" overflow="visible"><path d="M-6,-8 h10 l-4,5 h5 l-9,11 l2,-8 h-4z" fill="currentColor" stroke="none"/></symbol>
@@ -361,6 +369,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="newBtn" class="b"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">New</span></button><button id="reset" hidden></button>
   <button id="designsBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-designs"/></svg><span class="lbl">My designs</span></button>
   <button id="exportBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-export"/></svg><span class="lbl">Share</span></button>
+  <button id="findBtn" class="b desk-only" aria-label="Find any command" title="Find anything: type a word, such as mirror, neon or A4"><svg class="ic"><use href="#i-find"/></svg></button>
   <button id="look" class="b" aria-label="Light or dark"><svg class="ic"><use href="#i-moon"/></svg></button>
   <button id="help" class="b" aria-label="Keyboard shortcuts"><svg class="ic"><use href="#i-help"/></svg></button>
   <button id="menuBtn" class="b desk-only" aria-label="Menu" title="Menu: clear the drawing, save a version, open a file, light or dark, keyboard shortcuts"><svg class="ic"><use href="#i-more"/></svg></button>
@@ -386,7 +395,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button data-paint="erase" class="b" aria-label="Eraser"><svg class="ic"><use href="#i-erase"/></svg></button>
   <button data-paint="pick" class="b tiles-only" aria-label="Pick colour"><svg class="ic"><use href="#i-pick"/></svg></button>
   <button data-paint="select" class="b tiles-only" aria-label="Select and move"><svg class="ic"><use href="#i-select"/></svg></button>
-  <button data-paint="thread" class="b tiles-only" aria-label="Follow the thread"><svg class="ic"><use href="#i-thread"/></svg></button>
+  <button data-paint="thread" class="b tiles-only phone-only" aria-label="Follow the thread"><svg class="ic"><use href="#i-thread"/></svg></button>
 </nav>
 <div id="paintBar" class="pill" hidden>
   <b id="paintName">Brush</b>
@@ -432,11 +441,11 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="menuPop" class="pill pop" role="dialog" aria-label="Menu" hidden>
   <button data-menu="clear"><span>Clear drawing</span></button>
   <hr>
-  <button data-menu="gSave" title="Keep a copy of this moment to come back to; you carry on as you are"><span>Save a version</span><kbd>Ctrl S</kbd></button>
+  <button data-menu="gSave" title="Keep a copy of this moment to come back to; you carry on as you are"><span>Save a version</span><kbd data-key="save"></kbd></button>
   <button data-menu="open" title="Open a design you saved as a file, or a backup"><span>Open a file</span></button>
   <hr>
   <button data-menu="look" title="Switch between light and dark"><span>Light or dark</span></button>
-  <button data-menu="help" title="Show every keyboard shortcut"><span>Keyboard shortcuts</span><kbd>?</kbd></button>
+  <button data-menu="help" title="Every keyboard shortcut, and changing them"><span>Keyboard shortcuts</span><kbd data-key="keys"></kbd></button>
 </div>
 <div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>
 <div id="layersPop" class="pill pop" role="dialog" aria-label="Layers" hidden></div>
@@ -477,7 +486,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 
   <section class="page" data-page="Shape">
     <div class="seg" id="sculptSeg" role="group" aria-label="Sculpt with"><button data-tool="push">Push</button><button data-tool="add">Grow</button><button data-tool="remove">Carve</button><button data-tool="curve">Curves</button></div>
-    <p class="lockNote" id="lockNote">Every edge of this tile is a mirror, so its shape can't change. Paint it (P), or switch to
+    <p class="lockNote" id="lockNote">Every edge of this tile is a mirror, so its shape can't change. Paint it, or switch to
       Two tiles to split it into two shapes you can sculpt.</p>
     <p id="toolHint"></p>
     <div class="nc" data-slider="brush|Brush size|1|12|1|6"></div>
@@ -628,7 +637,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <div data-slider="rot|Rotate view (degrees)|-180|180|0.01|0"></div>
     <h3>Guides</h3>
     <label class="row"><input id="mirrorMarks" type="checkbox" checked> <span class="mmark" aria-hidden="true">M</span> Mirror marks (M)</label>
-    <p>An M marks a mirror edge: it has to stay straight. G (or the eye) hides all guides at once.</p>
+    <p>An M marks a mirror edge: it has to stay straight. The eye (at the bottom right) hides all guides at once.</p>
   </section>
 
   <section class="page" data-page="Explore" hidden>
@@ -647,7 +656,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 
   <section class="page" data-page="Designs" hidden>
     <p class="hint">Every design is kept here by itself as you work.</p>
-    <div class="row"><button id="gSave" title="Keep a copy of this moment to come back to; you carry on as you are (Ctrl+S)">Save a version</button><button id="gSaveNew" title="Make a copy and carry on with the copy; the original stays as it is now">Duplicate</button></div>
+    <div class="row"><button id="gSave" title="Keep a copy of this moment to come back to; you carry on as you are">Save a version</button><button id="gSaveNew" title="Make a copy and carry on with the copy; the original stays as it is now">Duplicate</button></div>
     <div id="gUndo" hidden><span id="gUndoText"></span><button id="gUndoBtn">Undo</button></div>
     <p id="gEmpty" hidden></p>
     <div id="gList"></div>
@@ -664,6 +673,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-proxy="newBtn" title="Start something new: a plain tile, a starter design, a surprise, a file or a link. What you have is kept">New</button>
       <button class="tiles-only" data-proxy="view1" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
       <button data-proxy="guides" title="Hide or show the outlines">Hide or show outlines</button>
+      <button data-proxy="findBtn" title="Type a word, such as mirror, neon or A4, to find anything">Find anything</button>
       <button data-proxy="look" title="Switch between light and dark">Light or dark</button>
     </div>
     <p>Two fingers: pinch to zoom, drag to move. Tap with two fingers to undo, three fingers to redo.</p>
@@ -712,6 +722,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 </aside>
 
 <div id="status" role="status"></div>
+<button id="showAll" hidden title="Bring the buttons and panels back">Show buttons</button>
 <div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Drag any edge of the tile and every copy follows. Paint on it, or press Pattern to change how the copies repeat.</p>
   <div class="row"><button id="helloStarters">Show starter designs</button><button id="helloOk">Got it</button></div></div>
 <div id="ask" role="alertdialog" aria-labelledby="askText" hidden><span id="askText"></span><button id="askYes">Replace</button><button id="askNo">Keep mine</button></div>
@@ -797,39 +808,34 @@ body:not(.folded-panel) .folded-only{display:none!important}
     </div>
   </div>
 </dialog>
-<dialog id="keys" aria-labelledby="keysTitle">
-  <h2 id="keysTitle">Keyboard shortcuts</h2>
+<dialog id="cmdWin" class="sheet" aria-label="Find anything">
+  <div id="cmdTop"><svg class="ic"><use href="#i-find"/></svg><input id="cmdIn" type="text" role="combobox" aria-expanded="true" aria-controls="cmdRows" aria-autocomplete="list" aria-label="Find anything" placeholder="Type a word: mirror, neon, A4, undo" title="Type a word, then Enter. The up and down arrows pick another line" autocomplete="off" spellcheck="false">
+  <button id="cmdClose" class="b" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div id="cmdRows" role="listbox" aria-label="What was found"></div>
+  <p id="cmdNone" hidden>Nothing found. Try another word, such as colour, edge, print or mirror.</p>
+</dialog>
+<dialog id="keys" class="sheet" aria-labelledby="keysTitle">
+  <header><h2 id="keysTitle" tabindex="-1">Keyboard shortcuts</h2><form method="dialog"><button class="b" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></form></header>
+  <p>Click a key to change it. Hold a tool's key while you draw to use that tool just for that moment; tap it to switch.</p>
+  <p id="keyNote" role="status"></p>
+  <div id="keyScroll">
+  <div id="keyList"></div>
+  <details class="more"><summary>Give another command a key</summary><div id="keyMore" class="keyRows"></div></details>
+  <h3>Always the same</h3>
   <dl>
-    <dt><kbd>Ctrl</kbd> + <kbd>E</kbd></dt><dd>Share and save (with <kbd>Shift</kbd>: save the last kind again)</dd>
-    <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Push, Grow, Carve</dd>
-    <dt><kbd>4</kbd></dt><dd>Curves</dd>
-    <dt>Arrow keys</dt><dd>Curves: nudge the picked point or handle (with <kbd>Shift</kbd>: ten times as far)</dd>
-    <dt><kbd>Delete</kbd></dt><dd>Curves: remove the picked point</dd>
-    <dt><kbd>P</kbd></dt><dd>Paint</dd>
-    <dt><kbd>B</kbd> <kbd>E</kbd> <kbd>I</kbd></dt><dd>Paint: brush, eraser, pick a colour</dd>
-    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Paint: smaller or bigger brush (also while drawing)</dd>
-    <dt>Mouse wheel</dt><dd>Paint, while drawing: the line grows thicker or thinner as you go</dd>
-    <dt><kbd>Ctrl</kbd> + wheel, <kbd>Ctrl</kbd> + drag</dt><dd>Paint: change the brush size any time (drag sideways)</dd>
-    <dt>Right-click</dt><dd>On the drawing, the other one of two: a curve point smooth or sharp, Grow or Carve, brush or eraser, filled or outline, plain or gradient fill</dd>
-    <dt><kbd>M</kbd></dt><dd>Paint: select strokes, then drag to move, resize or turn them</dd>
-    <dt><kbd>T</kbd></dt><dd>Paint: follow the thread (tap a painted line to light up everything it joins; Esc puts it away)</dd>
-    <dt>Arrow keys</dt><dd>Select: nudge the picked strokes (with <kbd>Shift</kbd>: ten times as far); <kbd>Delete</kbd> removes them, <kbd>Esc</kbd> lets go</dd>
-    <dt><kbd>X</kbd></dt><dd>Paint: swap to the colour you used before</dd>
-    <dt>Hold <kbd>Alt</kbd></dt><dd>Paint: click to pick a colour without changing tool</dd>
-    <dt><kbd>H</kbd></dt><dd>Pan tool</dd>
     <dt>Hold <kbd>Space</kbd></dt><dd>Drag to move the pattern with any tool (the middle mouse button does too)</dd>
-    <dt><kbd>S</kbd></dt><dd>Smooth step</dd>
-    <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Undo</dd>
-    <dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>Redo</dd>
-    <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>Zoom in and out (or the mouse wheel)</dd>
-    <dt><kbd>0</kbd></dt><dd>Fit: put the view back</dd>
-    <dt><kbd>V</kbd></dt><dd>One tile or the whole pattern</dd>
-    <dt><kbd>G</kbd></dt><dd>Hide or show guides (outlines, labels and mirror marks)</dd>
-    <dt><kbd>?</kbd></dt><dd>This list</dd>
+    <dt>Hold <kbd>Alt</kbd></dt><dd>Paint: click to pick a colour without changing tool</dd>
+    <dt>Right-click</dt><dd>On the drawing, the other one of two: a curve point smooth or sharp, Grow or Carve, brush or eraser, filled or outline, plain or gradient fill</dd>
+    <dt>Mouse wheel</dt><dd>Zoom; while painting a line, thicker or thinner as you go</dd>
+    <dt><kbd>Ctrl</kbd> + wheel or drag</dt><dd>Paint: change the brush size any time (drag sideways)</dd>
+    <dt>Arrow keys</dt><dd>Nudge the picked curve point or strokes (with <kbd>Shift</kbd>: ten times as far)</dd>
+    <dt><kbd>Delete</kbd></dt><dd>Remove the picked curve point or strokes</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Let go of what is picked, or close what is open</dd>
   </dl>
-  <p>In Aperiodic mode: undo, redo, zoom, Fit, <kbd>G</kbd> and <kbd>?</kbd> work the same.</p>
-  <p id="repoNote">Curious how it works? The code and notes are on <a href="https://github.com/sstevesss/monotile_maker" target="_blank" rel="noopener" title="Opens the project's GitHub page in a new tab">GitHub</a>.</p>
-  <form method="dialog" style="text-align:right;margin-top:12px"><button>Close</button></form>
+  </div>
+  <label class="row"><input id="keysOne" type="checkbox" checked title="Untick if keys get pressed by accident. Keys with Ctrl keep working"> Single keys work (such as B and E)</label>
+  <div class="row"><button id="keysReset" title="Put every key back to how it started">Reset all keys</button>
+  <span id="repoNote">The code and notes are on <a href="https://github.com/sstevesss/monotile_maker" target="_blank" rel="noopener" title="Opens the project's GitHub page in a new tab">GitHub</a>.</span></div>
 </dialog>
 
 <script>
@@ -6114,29 +6120,16 @@ $('replay').onclick=replay;
 $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
+// Keys that belong to what is being edited; every other key is a command (35)
 addEventListener('keydown',e=>{
-  if(e.target.type==='number'||e.target.type==='text'||e.target.tagName==='SELECT'||$('keys').open||$('xwin').open||$('brushWin').open||$('newWin').open||$('codeWin').open||asking||!$('breed').hidden||document.body.dataset.aper)return;
-  const k=e.key.toLowerCase();
-  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();}
-  else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();}
-  else if(e.ctrlKey||e.metaKey||e.altKey)return;
-  else if(tool==='curve'&&curveKey(e))return;
-  else if(k==='escape'&&typeof thread!=='undefined'&&thread){threadOff();e.preventDefault();return;}  // P11: puts the lit thread away
-  else if(selKey(e)){e.preventDefault();return;}  // P7: Delete, arrows and Esc move or drop the selection
-  else if(k==='1')setTool('push');else if(k==='2')setTool('add');else if(k==='3')setTool('remove');
-  else if(k==='4')setTool('curve');else if(k==='p')setTool('paint');else if(k==='h')setTool('pan');
-  else if(k==='s')$('soften').click();else if(k==='v')setView(!single);
-  // paint: B brush, E eraser, I pick a colour, [ ] brush size, Shift+[ ] opacity, X the colour used before
-  else if(k==='b'||k==='e'||k==='i'){setTool('paint');setPaintTool(k==='b'?lastBrush:k==='e'?'erase':'pick');}
-  else if(k==='m'){setTool('paint');setPaintTool('select');}
-  else if(k==='t'){setTool('paint');setPaintTool('thread');}
-  else if((e.code==='BracketLeft'||e.code==='BracketRight'||k==='{'||k==='}')&&e.shiftKey&&tool==='paint')
-    setSlider('op',Math.min(100,Math.max(5,val('op')+(e.code==='BracketRight'||k==='}'?10:-10))));
-  else if((k==='['||k===']')&&tool==='paint'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(k===']'?1.25:0.8)*10)/10)));sizeBump(false);}
-  else if(k==='x'&&tool==='paint'){const c=recent.find(c=>c!==ink);if(c)chooseInk(c);}
+  if(typingIn(e.target)||document.querySelector('dialog[open]')||asking||!$('breed').hidden||document.body.dataset.aper)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(tool==='curve'&&curveKey(e))return;
+  if(e.key==='Escape'&&thread){threadOff();e.preventDefault();return;}  // P11: puts the lit thread away
+  if(selKey(e)){e.preventDefault();return;}  // P7: Delete, arrows and Esc move or drop the selection
   // hold Space to move the view, unless a control has the keyboard (then Space presses or ticks it as usual;
   // touching the canvas hands the keyboard back)
-  else if(k===' '&&!e.target.closest('button,input,select,textarea,summary,label')){e.preventDefault();
+  if(e.key===' '&&!e.target.closest('button,input,select,textarea,summary,label')){e.preventDefault();
     if(!e.repeat){spaceHeld=true;if(!drag)cv.style.cursor='grab';redraw();}}
 });
 addEventListener('keyup',e=>{if(e.key===' '&&spaceHeld){spaceHeld=false;if(!drag)cv.style.cursor=tool==='pan'?'grab':'crosshair';redraw();}});
@@ -7536,12 +7529,12 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(+b.dat
 
 // ---------- tooltips ----------
 const TIPS={
-  undo:'Step back one change (Ctrl+Z)',redo:'Bring back the change you undid (Ctrl+Shift+Z)',
-  view:'Fit: put the view back (position, zoom and rotation). Your tile is not changed (key 0)',newBtn:'New: a plain tile, a starter design, a surprise, a file or a link. What you have is kept',reset:'Start again from a plain tile. Undo brings the old one back',
-  exportBtn:'Share and save: a link, pictures, prints, 3D files and project files (Ctrl+E; Ctrl+Shift+E saves the last kind again)',xSize:'How big the picture is, in pixels',xClose:'Close the export window (Esc)',xGo:'Save the file shown in the preview',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
-  look:'Switch between light and dark',help:'Keyboard shortcuts (?)',guides:'Hide or show the outlines, labels and mirror marks (G)',zoomIn:'Zoom in (+)',zoomOut:'Zoom out (-)',zoomPct:'How big the pattern is shown',
+  undo:'Step back one change',redo:'Bring back the change you undid',
+  view:'Fit: put the view back (position, zoom and rotation). Your tile is not changed',newBtn:'New: a plain tile, a starter design, a surprise, a file or a link. What you have is kept',reset:'Start again from a plain tile. Undo brings the old one back',
+  exportBtn:'Share and save: a link, pictures, prints, 3D files and project files',xSize:'How big the picture is, in pixels',xClose:'Close the export window (Esc)',xGo:'Save the file shown in the preview',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
+  look:'Switch between light and dark',help:'Keyboard shortcuts',guides:'Hide or show the outlines, labels and mirror marks',zoomIn:'Zoom in',zoomOut:'Zoom out',zoomPct:'How big the pattern is shown',
   fold:'Fold the panel away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
-  soften:'Smooth step: evens out the tile\'s shape a little each click, trimming spikes and filling notches (S). For smooth curved edges instead of steps, use Curves (4)',
+  soften:'Smooth step: evens out the tile\'s shape a little each click, trimming spikes and filling notches. For smooth curved edges instead of steps, use Curves',
   brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',minSize:'Stop Push, Grow, Carve and smoothing from squeezing a tile smaller than a small brush (size 3). Only with more than one tile',
   sym:'How the copies are placed: slid, turned or mirrored',
   family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
@@ -7577,19 +7570,19 @@ const TIPS={
   mixGo:'Make a random set of matching tile colours',helloStarters:'Open Explore, where the starter designs are',helloOk:'Close this note. It will not show again'
 };
 for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;if(el.closest('label,.sl'))el.title=tip;}
-for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the tile; the art moves with it (1)',add:'Grow: drag outwards from a tile to spread it; the art stays put (2)',remove:'Carve: drag over a tile to give some to its neighbour; the art stays put (3)',curve:'Curves: drag points and handles; the matching edges follow (4)',
-    paint:'Paint on the tiles; every copy gets the same (P)',pan:'Pan: drag to move the pattern around (H, or hold Space)'}))
+for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the tile; the art moves with it',add:'Grow: drag outwards from a tile to spread it; the art stays put',remove:'Carve: drag over a tile to give some to its neighbour; the art stays put',curve:'Curves: drag points and handles; the matching edges follow',
+    paint:'Paint on the tiles; every copy gets the same',pan:'Pan: drag to move the pattern around. Holding Space does too, with any tool'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
-for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',vine:'Vine: a magic brush. Draw a line and a stem with leaves grows along it',erase:'Eraser: rub out paint (E)',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
-  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',pick:'Pick colour: click the pattern to take a colour (I, or hold Alt with any tool)',select:'Select: pick strokes to move, resize or turn them; every copy follows (M)',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern (T)'}))
+for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',vine:'Vine: a magic brush. Draw a line and a stem with leaves grows along it',erase:'Eraser: rub out paint',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
+  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool',select:'Select: pick strokes to move, resize or turn them; every copy follows',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
-Object.assign($('brushBtn'),{title:'Brush: draw freehand, smooth, soft or speckled (B)'});
+Object.assign($('brushBtn'),{title:'Brush: draw freehand, smooth, soft or speckled'});
 document.querySelector('[data-brush=smooth]').title='Smooth: a line with a crisp edge';
 document.querySelector('[data-brush=soft]').title='Soft: a line that fades out at its edge, like an airbrush';
 document.querySelector('[data-fill=plain]').title='Plain: fill with one colour';
-document.querySelector('[data-fill=gradient]').title='Gradient: press in an area and drag; the colour fades into the one you used before (X)';
+document.querySelector('[data-fill=gradient]').title='Gradient: press in an area and drag; the colour fades into the one you used before';
 Object.assign($('gradBtn'),{title:'The gradient you fill with (shape it in the Gradient box, with the colours)'});
 for(const [k,tip] of Object.entries({l:'Straight: the colours run along the line you drag',r:'Round: the colours spread out in circles from where you press',s:'Sweep: the colours go round where you press, like a clock hand',m:'Mirrored: the colours run out both ways from where you press'}))
   document.querySelector(`[data-gshape=${k}]`).title=tip;
@@ -7608,7 +7601,7 @@ Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your
 Object.assign($('magicBtn'),{title:'Magic brushes: vine, and pattern brushes you make'});Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles, ellipses and freehand shapes'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of rectangles, ellipses and freehand shapes'});
-document.querySelector('[data-view=one]').title='Show only the tile itself (V)';document.querySelector('[data-view=all]').title='Show the whole repeating pattern (V)';
+document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
 
 fresh(32,'p1',1);syncAngle();
 try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}
@@ -8612,12 +8605,6 @@ const aper=(()=>{
   }
   $('amode').onclick=enter;
   document.querySelectorAll('[data-mode]').forEach(b=>{const usual=b.onclick;b.onclick=ev=>{leave();usual(ev);};});
-  addEventListener('keydown',ev=>{
-    if(!on||ev.target.type==='number'||ev.target.type==='text')return;
-    const k=ev.key.toLowerCase();
-    if((ev.ctrlKey||ev.metaKey)&&k==='z'){ev.preventDefault();ev.shiftKey?redo():undo();}
-    else if((ev.ctrlKey||ev.metaKey)&&k==='y'){ev.preventDefault();redo();}
-  });
 
   const TIPS={
     amode:'Tiles that cover the plane without ever repeating',akind:'Which never-repeating tiling to play with',ahat:'Proportions of the hat tile: 60 is the hat, 30 the turtle',edge:'Drag the blue dots; the red dashed line shows how far the held dot can go. Click the line to add a dot, double-click one to remove it',
@@ -8695,18 +8682,8 @@ try{const l=localStorage.getItem('monotile-look');if(l==='light'||l==='dark')doc
 $('look').onclick=()=>{const l=isDark()?'light':'dark';document.documentElement.dataset.look=l;try{localStorage.setItem('monotile-look',l);}catch(e){}showLook();};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',showLook);
 showLook();
-// keys that work in every mode
-$('help').onclick=()=>$('keys').showModal();
-addEventListener('keydown',e=>{
-  const t=e.target;
-  if(e.key==='Escape'&&asking){answer(false);return;}
-  if(e.ctrlKey||e.metaKey||e.altKey||t.type==='number'||t.type==='text'||t.tagName==='SELECT'||$('keys').open||$('xwin').open||$('brushWin').open||$('newWin').open||$('codeWin').open||!$('breed').hidden)return;
-  if(e.key==='?'){e.preventDefault();$('keys').showModal();}
-  else if(e.key==='g'||e.key==='G')toggleGuides();
-  else if(e.key==='+'||e.key==='=')zoomBy(1.25);
-  else if(e.key==='-'||e.key==='_')zoomBy(0.8);
-  else if(e.key==='0')$('view').click();
-});
+// (keys are commands: 35)
+addEventListener('keydown',e=>{if(e.key==='Escape'&&asking)answer(false);});
 // the panel follows the editor when switching between the tile editor and the aperiodic one
 new MutationObserver(()=>{syncPage();repSync();showZoom();showRedo(aperOn()?aper.canRedo:future.length>0);pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper','data-adraw']});
 syncPage();syncControls();showZoom();
@@ -8813,8 +8790,8 @@ const REPEAT_PICS={"p1":"data:image/webp;base64,UklGRggOAABXRUJQVlA4WAoAAAAwAAAA
 // moved in by placePaintDock), then Pattern and Explore. The Sculpt and Paint buttons are for phones (.phone-only).
 // Picking a paint tool from the strip also switches to painting. #sculptBar, at the top like #paintBar, holds the
 // sculpt settings while Push, Grow or Carve is in hand; on phones they go back to the Sculpt page.
-const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; every copy follows (1)'],['add','Grow','Grow: brush outwards from inside a tile to make it bigger (2)'],
-  ['remove','Carve','Carve: brush over a tile to take that part away (3)'],['curve','Curves','Curves: smooth edges with points and handles you drag (4)']];
+const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; every copy follows'],['add','Grow','Grow: brush outwards from inside a tile to make it bigger'],
+  ['remove','Carve','Carve: brush over a tile to take that part away'],['curve','Curves','Curves: smooth edges with points and handles you drag']];
 {
   const first=$('strip').firstElementChild,sep=document.createElement('span');sep.className='sep tiles-only desk-only';
   for(const [t,name,tip] of STRIP_SCULPT){
@@ -9459,7 +9436,6 @@ async function galleryRestore(o){
   }catch(err){say(GALLERY_FAIL);}
 }
 $('gSave').onclick=galleryVersion;$('gSaveNew').onclick=galleryDuplicate;$('gBackup').onclick=galleryBackup;
-addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();galleryVersion();}});
 // leaving or hiding the page keeps the design at once
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')galleryFlush();});
 addEventListener('pagehide',()=>galleryFlush());
@@ -9729,11 +9705,6 @@ function exportAgain(){
   xLoad();if(!XGO[xKind]){openExport();return;}
   $('xGo').onclick();
 }
-addEventListener('keydown',e=>{
-  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.key.toLowerCase()!=='e')return;
-  e.preventDefault();if(document.querySelector('dialog[open]')||asking||drag)return;
-  if(e.shiftKey)exportAgain();else openExport();
-});
 // ---------- codes for brushes, palettes and gradients (R1 batch 2) ----------
 // A brush, a palette or a gradient travels as a link, page#x=<text>, or as the <text> alone (its code). <text> is packed
 // like a design link (linkSqueeze, 31): JSON {app:'monotile', share:'brush'|'palette'|'gradient', name, data}. Opening or
@@ -9872,6 +9843,415 @@ $('docName').onclick=()=>{
   inp.onkeydown=k=>{k.stopPropagation();if(k.key==='Enter')finish(true);else if(k.key==='Escape')finish(false);};inp.onblur=()=>finish(true);
   b.style.display='none';b.after(inp);inp.focus();inp.select();
 };
+// ---------- R1 batch 6: one list of commands and their keys ----------
+// COMMANDS is the only place a key is given to anything. It drives the keys themselves, the shortcut window (#keys, where
+// any key can be changed), the keys named in tooltips and the menu, and the search window (36, Ctrl+K or /). Keys that belong
+// to what is being edited stay where they were and cannot be changed: Space, Esc, Delete, arrows (17, 11c, 08e), Alt, the mouse.
+// A key is written as 'ctrl+shift+e', 'shift+r', 'b', '[' or '?': signs are named by what they type, so no shift+ for them.
+// Letters go by what they type too, so other keyboard layouts work as printed on the keys.
+
+// put a paint tool in hand, in whichever editor is showing (the never-repeating one has its Doodle tool for this)
+function cmdPaint(t){
+  if(aperOn()){if(document.body.dataset.adraw!=='doodle')document.querySelector('[data-atool=doodle]').click();}else setTool('paint');
+  setPaintTool(t);
+}
+const cmdPainting=()=>aperOn()?aperDoodling():tool==='paint';
+const cmdBrush=()=>aperOn()&&!APER_TOOLS.includes(lastBrush)?'pencil':lastBrush;
+function cmdMode(n){document.querySelector(`[data-mode="${n}"]`).click();}
+function cmdTick(id,name){const c=$(id);c.click();say(`${name}: ${c.checked?'on':'off'}`);}
+const cmdPanel=()=>phone()||!folded();   // the panel (or phone sheet) holds these then; otherwise they are pop-ups
+function cmdRepeat(){
+  if(phone()){if(!aperOn())showPage('Pattern');fold(false);return;}
+  popOpen('repeat',true);$('repFind').focus();
+}
+function cmdSize(up){
+  if(cmdPainting()){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(up?1.25:0.8)*10)/10)));if(!aperOn())sizeBump(false);}
+  else if(!aperOn()&&SCULPT[tool]&&tool!=='curve')setSlider('brush',Math.min(12,Math.max(1,val('brush')+(up?1:-1))));
+}
+function cmdOpacity(by){if(cmdPainting())setSlider('op',Math.min(100,Math.max(5,val('op')+by)));}
+function cmdTurn(by){const id=aperOn()?'arot':'rot';setSlider(id,(val(id)+by+540)%360-180);$(id).dispatchEvent(new Event('input'));}
+function cmdLayers(){
+  if(tool!=='paint')cmdPaint(lastBrush);
+  if(cmdPanel()){$('layersBox').open=true;cmdShow('lyAdd');}else{popOpen('layers',true);$('lyAdd').focus();}
+}
+function cmdFx(v){
+  if(!cmdPainting()||!fxTool(paintTool))cmdPaint(cmdBrush());
+  say({neon:'Neon',metal:'Metallic',flat:'Flat colour'}[v]+': draw to see it.');setFx(v);
+}
+// hide everything but the drawing
+function barePage(on){
+  const was=document.body.classList.contains('bare');if(on===undefined)on=!was;if(on===was)return;
+  if(on)popsClose();document.body.classList.toggle('bare',on);$('showAll').hidden=!on;
+  const k=keyWords('bare');say(on?`Only the drawing is showing. ${k?k+' or ':''}Show buttons brings the rest back.`:'');
+}
+$('showAll').onclick=()=>barePage(false);
+
+// Each command: id, group, name, its keys, what it does, and options:
+//   ed    where it works: nothing = repeating tiles only, 'both' = the never-repeating editor too
+//   tool  holding its key uses that tool only for as long as it is held;  rep  holding the key repeats it
+//   any   its Ctrl key works while typing too;  open  shows something, so hidden buttons come back first
+//   words other words people may search for;  was  what it used to be called, or where it used to be
+//   at    controls whose tooltips name the key;  tip  a plain line for the search (else the control's own tooltip)
+const COMMANDS=[];
+function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:keys?keys.split(' '):[],run,...o});}
+{
+  const G1='Shape',G2='Paint',G3='Pattern and view',G4='Design',G5='Help and looks';
+  command('push',G1,'Push','1',()=>setTool('push'),{tool:1,was:'Sculpt',words:'bend stretch drag edge',at:'[data-tool=push],[data-st=push]'});
+  command('grow',G1,'Grow','2',()=>setTool('add'),{tool:1,words:'add bigger spread sculpt',at:'[data-tool=add],[data-st=add]'});
+  command('carve',G1,'Carve','3',()=>setTool('remove'),{tool:1,words:'remove cut smaller sculpt',at:'[data-tool=remove],[data-st=remove]'});
+  command('curves',G1,'Curves','4',()=>setTool('curve'),{tool:1,words:'points handles edge node pen sculpt',at:'[data-tool=curve],[data-st=curve]'});
+  command('soften',G1,'Smooth step','s',()=>$('soften').click(),{rep:1,words:'soften even trim spikes',at:'#soften'});
+  command('breed',G1,'Variations','',()=>$('breedBtn').click(),{open:1,words:'mutations breed eight shapes random explore',at:'#breedBtn'});
+  command('round',G1,'Reset to roundest','',()=>$('round').click(),{words:'plain start again circle',at:'#round'});
+  command('fitDraw',G1,'Fit a shape I draw','',()=>{if(shown!=='Explore')showPage('Explore');if(!lassoOn)$('lasso').click();},{open:1,words:'silhouette outline lasso trace explore',at:'#lasso'});
+  command('fitImage',G1,'Fit a picture of a shape','',()=>$('upload').click(),{words:'silhouette upload image photo explore',at:'#upload'});
+
+  command('paint',G2,'Paint','p',()=>cmdPaint(aperOn()&&!APER_TOOLS.includes(paintTool)?'pencil':paintTool),{tool:1,ed:'both',words:'draw doodle colour',at:'[data-tool=paint],[data-atool=doodle]'});
+  command('brush',G2,'Brush','b',()=>cmdPaint(cmdBrush()),{tool:1,ed:'both',words:'pencil pen draw doodle line',at:'#brushBtn'});
+  command('erase',G2,'Eraser','e',()=>cmdPaint('erase'),{tool:1,ed:'both',words:'rub out remove erase',at:'[data-paint=erase]'});
+  command('fill',G2,'Fill','g',()=>cmdPaint('fill'),{tool:1,words:'bucket pour gradient flood',at:'[data-paint=fill]'});
+  command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand',at:'#shapesBtn'});
+  command('stamp',G2,'Stamp','',()=>cmdPaint('stamp'),{tool:1,words:'sticker eye smile heart star',at:'#paintTools [data-paint=stamp]'});
+  command('select',G2,'Select and move','v m',()=>cmdPaint('select'),{tool:1,words:'pick strokes lasso resize turn rotate',at:'[data-paint=select]'});
+  command('pick',G2,'Pick a colour from the drawing','i',()=>cmdPaint('pick'),{tool:1,words:'eyedropper dropper sample',at:'[data-paint=pick],#dropper'});
+  command('thread',G2,'Follow the thread','t',()=>cmdPaint('thread'),{tool:1,words:'line loop light up forever',at:'[data-paint=thread]'});
+  command('smaller',G2,'Smaller brush','[',()=>cmdSize(false),{rep:1,ed:'both',words:'size thinner width',tip:'Smaller brush, for painting or sculpting. Works while drawing too'});
+  command('bigger',G2,'Bigger brush',']',()=>cmdSize(true),{rep:1,ed:'both',words:'size thicker width',tip:'Bigger brush, for painting or sculpting. Works while drawing too'});
+  command('fainter',G2,'Less opacity','{',()=>cmdOpacity(-10),{rep:1,ed:'both',words:'see-through transparent fainter'});
+  command('stronger',G2,'More opacity','}',()=>cmdOpacity(10),{rep:1,ed:'both',words:'solid stronger'});
+  command('swap',G2,'Swap to the colour used before','x',()=>{const c=recent.find(c=>c!==ink);if(c&&cmdPainting())chooseInk(c);},{ed:'both',words:'last previous colour ink'});
+  command('colours',G2,'Colours and palettes','',()=>{if(!cmdPainting())cmdPaint(cmdBrush());if(cmdPanel())cmdShow(aperOn()?'fxs':'tileInks');else{colourPop(true);$('hex').focus();}},{open:1,ed:'both',was:'Colours',words:'ink picker swatches hex recent bright soft earth metal night',at:'#inkBtn'});
+  command('brushes',G2,'All brushes and stamps','',()=>{if(!cmdPainting()||!isBrush(paintTool))cmdPaint(cmdBrush());if(phone())fold(false);galOpen(true);},{open:1,ed:'both',words:'library gallery pattern brush make import svg',at:'#brushLib'});
+  command('neon',G2,'Neon','',()=>cmdFx('neon'),{ed:'both',words:'glow light effect tube',at:'[data-fx=neon]'});
+  command('metal',G2,'Metallic','',()=>cmdFx('metal'),{ed:'both',words:'gold silver copper shine effect',at:'[data-fx=metal]'});
+  command('flat',G2,'Flat colour (no effect)','',()=>cmdFx('flat'),{ed:'both',words:'plain normal effect off',at:'[data-fx=flat]'});
+  command('rainbow',G2,'Rainbow ink','',()=>{if(tool!=='paint')cmdPaint(lastBrush);$('rainbowSw').click();say('Rainbow ink: '+($('rainbow').checked?'on':'off'));},{words:'changing colours',at:'#rainbowSw'});
+  command('layers',G2,'Layers','',cmdLayers,{open:1,words:'blend opacity order hide merge',at:'#layersBtn'});
+  command('newLayer',G2,'New layer','',()=>{$('lyAdd').click();say('New layer added. Paint goes on it.');},{words:'add layers',at:'#lyAdd'});
+  command('clear',G2,'Clear drawing','',()=>{$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');},{ed:'both',words:'delete all paint doodles wipe empty',tip:'Rub out everything painted. The shape stays, and Undo brings the paint back'});
+
+  command('repeat',G3,'How the tiles repeat','r',cmdRepeat,{open:1,ed:'both',was:'Pattern',words:'symmetry mirrors turns library kind wallpaper group detail tiling',at:'#repeatBtn'});
+  command('one',G3,'One tile alone, or the whole pattern','o',()=>setView(!single),{words:'single isolate view',at:'[data-view=one],[data-view=all]'});
+  command('guides',G3,'Hide or show guides',"'",toggleGuides,{ed:'both',words:'outlines labels lines marks eye',at:'#guides'});
+  command('night',G3,'Night tiles','n',()=>cmdTick('night','Night tiles'),{words:'dark black tiles glow',at:'#night'});
+  command('bare',G3,'Hide everything but the drawing','f',()=>barePage(),{ed:'both',words:'panels buttons full screen focus clean interface',tip:'Hide every button and panel. The same key, or Show buttons, brings them back'});
+  command('turn',G3,'Turn the view','shift+r',()=>cmdTurn(15),{rep:1,ed:'both',words:'rotate canvas angle',tip:'Turn the view 15 degrees. Your tile is not changed, and Fit puts the view back'});
+  command('zoomIn',G3,'Zoom in','+ = ctrl++ ctrl+=',()=>zoomBy(1.25),{rep:1,ed:'both',words:'closer bigger',at:'#zoomIn'});
+  command('zoomOut',G3,'Zoom out','- ctrl+-',()=>zoomBy(0.8),{rep:1,ed:'both',words:'further smaller',at:'#zoomOut'});
+  command('fit',G3,'Fit: put the view back','0 ctrl+0',()=>$('view').click(),{ed:'both',words:'reset zoom centre middle',at:'#view'});
+  command('pan',G3,'Pan: move the view by dragging','h',()=>aperOn()?document.querySelector('[data-atool=move]').click():setTool('pan'),{tool:1,ed:'both',words:'hand move scroll',at:'[data-tool=pan],[data-atool=move]'});
+  command('oneMode',G3,'One tile','',()=>cmdMode(1),{ed:'both',words:'single shape mode',at:'[data-mode="1"]'});
+  command('twoMode',G3,'Two tiles','',()=>cmdMode(2),{ed:'both',words:'pair two shapes mode',at:'[data-mode="2"]'});
+  command('aperMode',G3,'Never repeating','',()=>{if(!aperOn())$('amode').click();},{ed:'both',was:'Aperiodic',words:'spectre hat penrose einstein mode',at:'#amode'});
+  command('explore',G3,'Explore: fit a shape, breed, replay','',()=>{if(shown!=='Explore')showPage('Explore');if(folded())fold(false);},{open:1,words:'silhouette mutations history',at:'#exploreBtn'});
+  command('replay',G3,'Play my editing history','',()=>$('replay').click(),{words:'film animation explore',at:'#replay'});
+
+  command('undo',G4,'Undo','ctrl+z',()=>$('undo').click(),{rep:1,ed:'both',words:'back step',at:'#undo'});
+  command('redo',G4,'Redo','ctrl+shift+z ctrl+y',()=>$('redo').click(),{rep:1,ed:'both',words:'forward again',at:'#redo'});
+  command('new',G4,'New','ctrl+alt+n',()=>openNew(),{open:1,ed:'both',was:'Reset',words:'start blank plain starter fresh',at:'#newBtn'});
+  command('surprise',G4,'Surprise me','',()=>$('surprise').click(),{words:'random dice shape explore',at:'#surprise'});
+  command('save',G4,'Save a version','ctrl+s',()=>galleryVersion(),{any:1,ed:'both',words:'keep copy my designs',at:'#gSave,[data-menu=gSave]'});
+  command('copy',G4,'Duplicate this design','',()=>$('gSaveNew').click(),{ed:'both',words:'copy branch save as',at:'#gSaveNew'});
+  command('designs',G4,'My designs','',()=>{if(shown!=='Designs')$('designsBtn').click();else if(folded())fold(false);},{open:1,ed:'both',words:'gallery saved open rename delete',at:'#designsBtn'});
+  command('backup',G4,'Back up all designs','',()=>$('gBackup').click(),{ed:'both',words:'export everything file safe',at:'#gBackup'});
+  command('open',G4,'Open a file','',()=>$(aperOn()?'aopen':'open').click(),{ed:'both',words:'load project backup import',at:'[data-menu=open]'});
+  command('share',G4,'Share and save','ctrl+e',()=>openExport(),{any:1,open:1,ed:'both',was:'Export',words:'download print picture link png svg stl',at:'#exportBtn'});
+  command('again',G4,'Save the last kind of file again','ctrl+shift+e',()=>exportAgain(),{any:1,ed:'both',words:'export repeat download share',tip:'Saves the same kind of file as last time, with the same settings'});
+  command('link',G4,'Copy a link to this design','',()=>{openExport();$('qLink').click();},{ed:'both',words:'share url send',at:'#qLink'});
+  command('code',G4,'Add from a link or code','',()=>takeCode(),{ed:'both',words:'brush palette gradient paste import',tip:'Paste a link or code someone gave you: a design, brush, palette or gradient'});
+
+  command('find',G5,'Find any command','ctrl+k /',()=>cmdOpen(),{any:1,ed:'both',words:'search palette everything',at:'#findBtn'});
+  command('keys',G5,'Keyboard shortcuts, and changing them','?',()=>keysOpen(),{ed:'both',words:'help hotkeys bindings list',at:'#help,[data-menu=help]'});
+  command('look',G5,'Light or dark','',()=>$('look').click(),{ed:'both',words:'theme night mode appearance',at:'[data-menu=look]'});
+  command('menu',G5,'Menu','',()=>{if(phone())$('moreBtn').click();else popOpen('menu',true);},{open:1,ed:'both',was:'More',words:'clear open save',tip:'Clear the drawing, save a version, open a file, light or dark'});
+}
+const cmdById=new Map(COMMANDS.map(c=>[c.id,c]));
+// why a command cannot run just now ('' when it can)
+function cmdNot(c){
+  if(aperOn())return c.ed==='both'?'':'Only for tiles that repeat';
+  if(c.id==='undo'&&!past.length)return 'Nothing to undo yet';
+  if(c.id==='redo'&&!future.length)return 'Nothing to redo';
+  return '';
+}
+function cmdRun(c){
+  const no=cmdNot(c);if(no){if(c.id!=='undo'&&c.id!=='redo')say(`${c.name}: ${no.toLowerCase()}.`);return false;}
+  if(c.open)barePage(false);
+  c.run();
+  if(c.tool&&document.body.classList.contains('bare'))say(c.name);
+  return true;
+}
+
+// ----- the keys in use: each command's own, unless changed (kept on this device, never in a design) -----
+// keySt.k: id -> its keys, only for commands whose keys were changed; keySt.one: false = keys without Ctrl or Alt are off
+let keySt={k:{},one:true},keyMap=new Map();
+const KEY_RE=/^(?:ctrl\+)?(?:alt\+)?(?:shift\+)?(?:[^\s+]+|\+)$/,keyPlain=k=>!/^(?:ctrl|alt)\+/.test(k);
+try{const v=JSON.parse(localStorage.getItem('monotile-keys')||'null');
+  if(v&&typeof v==='object'){keySt.one=v.one!==false;
+    for(const [id,l] of Object.entries(v.k||{}))if(cmdById.has(id)&&Array.isArray(l))keySt.k[id]=l.filter(x=>typeof x==='string'&&x.length<24&&KEY_RE.test(x)).slice(0,6);}}catch(e){}
+// changed keys come first; a command's own key steps aside if a changed one took it
+function keysMake(){
+  keyMap=new Map();
+  for(const c of COMMANDS){c.now=[];for(const k of keySt.k[c.id]||[])if(!keyMap.has(k)){keyMap.set(k,c.id);c.now.push(k);}}
+  for(const c of COMMANDS)if(!keySt.k[c.id])for(const k of c.keys)if(!keyMap.has(k)){keyMap.set(k,c.id);c.now.push(k);}
+}
+function keysSave(){
+  try{if(keySt.one&&!Object.keys(keySt.k).length)localStorage.removeItem('monotile-keys');else localStorage.setItem('monotile-keys',JSON.stringify(keySt));}catch(e){}
+  keysMake();keyTips();keysShow();
+}
+const onMac=/Mac|iP(hone|ad|od)/.test(navigator.platform||'');
+// a key as its parts, for showing: 'ctrl+shift+e' -> ['Ctrl','Shift','E']
+function keyParts(k){
+  const m=/^((?:(?:ctrl|alt|shift)\+)*)(.+)$/.exec(k);let b=m[2];
+  const out=m[1].split('+').filter(Boolean).map(x=>({ctrl:onMac?'Cmd':'Ctrl',alt:onMac?'Option':'Alt',shift:'Shift'})[x]);
+  if(b==='{'||b==='}'){out.push('Shift');b=b==='{'?'[':']';}
+  out.push(b.length===1?b.toUpperCase():b[0].toUpperCase()+b.slice(1));return out;
+}
+const keyWord=k=>k==="'"?"' (apostrophe)":keyParts(k).join('+');
+// the zoom keys that go without saying (= is + without Shift; Ctrl works too) are not listed
+const keyQuiet=k=>k==='='||/^ctrl\+[-+=0]$/.test(k),keysShown=c=>c.now.filter(k=>!keyQuiet(k));
+const keyWords=id=>keysShown(cmdById.get(id)).filter(k=>keySt.one||!keyPlain(k)).map(keyWord).join(' or ');
+function keyKbds(k){return keyParts(k).map(p=>{const e=document.createElement('kbd');e.textContent=p;return e;});}
+// tooltips and the menu name the keys in use
+const tipWas=new WeakMap();
+function keyTips(){
+  for(const c of COMMANDS)if(c.at)for(const el of document.querySelectorAll(c.at)){
+    if(!tipWas.has(el))tipWas.set(el,el.title);
+    const w=keyWords(c.id);el.title=tipWas.get(el)+(w?` (${w})`:'');
+  }
+  for(const el of document.querySelectorAll('[data-key]')){const k=keysShown(cmdById.get(el.dataset.key)).find(k=>keySt.one||!keyPlain(k));el.textContent=k?keyParts(k).join(' '):'';el.hidden=!k;}
+}
+
+// ----- pressing keys -----
+// what was pressed, as it could be written in the list: what it typed first, then (other alphabets, Alt on a Mac, number
+// and bracket keys of other layouts) the key's place on the keyboard
+function keyRead(e){
+  let k=e.key;if(!k||/^(Control|Shift|Alt|Meta|AltGraph|CapsLock|Process|Unidentified|NumLock)$/.test(k))return [];
+  if(k===' ')k='space';
+  const gr=e.getModifierState&&e.getModifierState('AltGraph'),ctrl=!gr&&(e.ctrlKey||e.metaKey),alt=!gr&&e.altKey;
+  const low=k.toLowerCase(),letter=/^[a-z]$/.test(low),mod=sh=>(ctrl?'ctrl+':'')+(alt?'alt+':'')+(sh?'shift+':''),out=[mod(e.shiftKey&&(letter||k.length>1))+low];
+  const spot=/^(?:Key([A-Z])|Digit(\d))$/.exec(e.code||'');
+  if(spot&&spot[1]&&!letter&&(k.charCodeAt(0)>127||k==='Dead'))out.push(mod(e.shiftKey)+spot[1].toLowerCase());
+  if(spot&&spot[2]&&!e.shiftKey&&low!==spot[2])out.push(mod(false)+spot[2]);
+  if((e.code==='BracketLeft'||e.code==='BracketRight')&&!/^[[\]{}]$/.test(k)&&!ctrl&&!alt)out.push(e.code==='BracketLeft'?(e.shiftKey?'{':'['):e.shiftKey?'}':']');
+  return out;
+}
+const typingIn=t=>!!(t.matches&&t.matches('input[type=text],input[type=number],input[type=search],textarea,select,[contenteditable]'));
+addEventListener('keydown',e=>{
+  if(e.defaultPrevented)return;
+  const k=keyRead(e).find(k=>keyMap.has(k));if(!k)return;
+  const c=cmdById.get(keyMap.get(k)),plain=keyPlain(k);
+  if(plain&&!keySt.one||typingIn(e.target)&&(plain||!c.any))return;
+  if(document.querySelector('dialog[open]')){
+    if(plain)return;e.preventDefault();
+    if(c.id==='find'&&$('cmdWin').open)$('cmdWin').close();else if(c.id==='save'&&!e.repeat)cmdRun(c);return;
+  }
+  if(asking||!$('breed').hidden)return;
+  e.preventDefault();
+  if(e.repeat&&!c.rep||heldDown.size&&(c.tool||c.open))return;   // no change of tool in the middle of a stroke
+  const from=c.tool&&handNow();
+  if(!cmdRun(c))return;
+  if(c.tool)errand={code:e.code,from,at:performance.now(),used:false,over:false};
+  keyMoved(k,c);
+});
+// Hold a tool's key and draw: the tool is yours only while the key is down. A tap, or a hold with nothing drawn, keeps it.
+const ERRAND_MS=350,heldDown=new Set();
+let errand=null;
+function handNow(){return {aper:aperOn(),tool:aperOn()?document.body.dataset.adraw:tool,paint:paintTool};}
+function errandOver(){
+  if(!errand)return;
+  if(!errand.used||!errand.over&&performance.now()-errand.at<ERRAND_MS){errand=null;return;}
+  if(heldDown.size){errand.over=true;return;}   // let go in the middle of a stroke: finish it first
+  const f=errand.from;errand=null;if(f.aper!==aperOn())return;
+  if(f.aper){const b=document.querySelector(`[data-atool="${f.tool}"]`);if(b)b.click();}else setTool(f.tool);
+  if(paintTool!==f.paint)setPaintTool(f.paint);
+}
+for(const c of [cv,$('ac')])c.addEventListener('pointerdown',e=>{heldDown.add(e.pointerId);if(errand)errand.used=true;},true);
+for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{if(heldDown.delete(e.pointerId)&&errand&&errand.over)setTimeout(errandOver,0);},true);
+addEventListener('keyup',e=>{if(errand&&!errand.over&&e.code===errand.code)errandOver();});
+addEventListener('blur',()=>{heldDown.clear();errandOver();});
+// V and G mean something new (R1): say where the old meaning went, three times each, to people who used the app before
+let keyOld={};
+try{const s=localStorage.getItem('monotile-keysmoved');keyOld=s?JSON.parse(s)||{}:localStorage.getItem('monotile')?{v:3,g:3}:{};
+  if(!s)localStorage.setItem('monotile-keysmoved',JSON.stringify(keyOld));}catch(e){}
+function keyMoved(k,c){
+  const to={v:['select','One tile alone','one'],g:['fill','Hiding the guides','guides']}[k];if(!to||to[0]!==c.id||!(keyOld[k]>0))return;
+  const now=keyWords(to[2]);if(!now)return;
+  keyOld[k]--;try{localStorage.setItem('monotile-keysmoved',JSON.stringify(keyOld));}catch(e){}
+  say(`${k.toUpperCase()} is now ${c.name}. ${to[1]} is now ${now}.`);
+}
+
+// ----- the shortcut window: click a key, press another -----
+let keyWait=null;   // {id,i}: the key being changed; with k too while asking about a key another command has
+function keysOpen(){keyWait=null;keyNote('');keysShow();$('keys').showModal();$('keysTitle').focus();}
+function keysShow(){
+  const list=$('keyList'),more=$('keyMore');list.replaceChildren();more.replaceChildren();
+  $('keysOne').checked=keySt.one;$('keysReset').disabled=keySt.one&&!Object.keys(keySt.k).length;
+  let box=null,head='';
+  for(const c of COMMANDS){
+    const own=keysShown(c),asks=keyWait&&keyWait.id===c.id,spare=!own.length&&!c.keys.length;
+    if(!spare&&c.group!==head){const h=document.createElement('h3');h.textContent=head=c.group;box=document.createElement('div');box.className='keyRows';list.append(h,box);}
+    const row=document.createElement('div'),n=document.createElement('span'),ks=document.createElement('span');row.className='keyRow';ks.className='keyKs';n.textContent=c.name;
+    const add=(k,i)=>{
+      const b=document.createElement('button'),now=asks&&keyWait.i===i;b.className='keyBtn'+(now?' wait':'')+(k&&!keySt.one&&keyPlain(k)?' off':'');b.dataset.keyof=c.id;b.dataset.i=i;
+      if(now)b.textContent=keyWait.k?keyWord(keyWait.k)+'?':'Press a key';else if(k)b.append(...keyKbds(k));else b.textContent='Add key';
+      b.title=now?'Press the key you want, Backspace for no key, or Esc to leave it as it was':k?`Change this key for "${c.name}"`:`Give "${c.name}" a key`;
+      b.setAttribute('aria-label',now?'Press the key you want':`${c.name}: ${k?keyWord(k)+'. Change it':'add a key'}`);
+      b.onclick=()=>{keyWait=now?null:{id:c.id,i};keyNote('');keysShow();keyFocus(c.id,i);};ks.append(b);
+    };
+    if(own.length)own.forEach(add);else add('',0);
+    row.append(n,ks);(spare?more:box).append(row);
+  }
+}
+function keyFocus(id,i){const b=document.querySelector(`#keys [data-keyof="${id}"][data-i="${i}"]`)||document.querySelector(`#keys [data-keyof="${id}"]`);if(b)b.focus();}
+// keys the browser or the app's own editing needs
+const KEY_TAKEN=/^(?:(?:ctrl|alt|shift)\+)*(?:space|tab|enter|escape|delete|backspace|insert|arrow\w+|home|end|page\w+|f\d+|contextmenu|dead)$|^ctrl\+(?:shift\+)?[ntwqacv]$|^alt\+[a-z0-9]$/;
+function keyNote(text,...btns){const n=$('keyNote');n.replaceChildren(text);for(const [t,tip,fn] of btns){const b=document.createElement('button');b.textContent=t;b.title=tip;b.onclick=fn;n.append(' ',b);}}
+// give command id the key k in place i ('' = no key); give = the command that had k, which gets the old key instead
+function keyTake(id,i,k,give){
+  const c=cmdById.get(id),shown=keysShown(c),old=shown[i]||'',swap=(l,a,b)=>[...new Set(l.map(x=>x===a?b:x).filter(Boolean))];
+  if(give)keySt.k[give]=swap(cmdById.get(give).now,k,old);
+  keySt.k[id]=old?swap(c.now,old,k):[...new Set([...c.now,k])];
+  // back to what it started as: nothing to remember
+  for(const x of [id,give]){const d=x&&cmdById.get(x);if(d&&JSON.stringify(keySt.k[x])===JSON.stringify(d.keys))delete keySt.k[x];}
+  keyWait=null;keysSave();
+  const g=give&&cmdById.get(give);
+  keyNote(k?`${c.name} is now ${keyWord(k)}.${g?` ${g.name} is now ${keyWords(give)||'without a key'}.`:''}`:`${c.name} has one key less. The search still finds it.`);keyFocus(id,i);
+}
+function keyStop(){if(!keyWait)return;const {id,i}=keyWait;keyWait=null;keyNote('');keysShow();keyFocus(id,i);}
+$('keys').addEventListener('keydown',e=>{
+  if(!keyWait)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();keyStop();return;}
+  if(keyWait.k)return;
+  const l=keyRead(e);if(!l.length)return;
+  if(e.key==='Tab'){keyWait=null;keyNote('');return;}
+  e.preventDefault();e.stopPropagation();if(e.repeat)return;
+  const {id,i}=keyWait,c=cmdById.get(id),had=keysShown(c)[i],k=l.find(x=>/^[\x21-\x7e]+$/.test(x))||l[0];
+  if(k==='backspace'||k==='delete'){if(had)keyTake(id,i,'');else keyStop();return;}
+  if(KEY_TAKEN.test(k)||!KEY_RE.test(k)){keyNote(`${keyWord(k)} belongs to the browser or to editing, so it can't be used here. Press another key.`);return;}
+  const other=keyMap.get(k);
+  if(other===id){if(had===k)keyStop();else keyNote(`${c.name} already has ${keyWord(k)}. Press another key.`);return;}
+  if(!other){keyTake(id,i,k);return;}
+  const o=cmdById.get(other);keyWait={id,i,k};keysShow();
+  keyNote(`${keyWord(k)} is already "${o.name}".`,
+    [had?'Swap':'Use it here',had?`"${o.name}" gets ${keyWord(had)} instead`:`"${o.name}" loses this key`,()=>keyTake(id,i,k,other)],
+    ['Cancel','Leave both as they are',keyStop]);
+  $('keyNote').querySelector('button').focus();
+},true);
+$('keys').addEventListener('cancel',e=>{if(keyWait){e.preventDefault();keyStop();}});
+$('keysOne').onchange=()=>{keySt.one=$('keysOne').checked;keysSave();keyNote(keySt.one?'':`Single keys are off. ${onMac?'Cmd':'Ctrl'}+K still finds everything.`);};
+$('keysReset').onclick=()=>{keySt={k:{},one:true};keyWait=null;keysSave();keyNote('Every key is back to how it started.');$('keysTitle').focus();};
+$('help').onclick=keysOpen;
+// ---------- R1 batch 6: the search window: everything the app can do, by typing a word ----------
+// #cmdWin (Ctrl+K, / or the magnifying glass). It lists the commands (35) and, made fresh each time it opens, every kind of
+// repeat, brush, stamp, shape, colour theme, starter, kind of file and setting. Old names ("Pattern", "Export", "More") say
+// where the thing is now. Things that do not work in the editor showing stay listed, greyed, with the reason.
+let cmdList=[],cmdRows=[],cmdAt=0,cmdRecent=[];
+function cmdPoint(el){const r=el.closest('label,.sl')||el;r.scrollIntoView({block:'center'});el.focus();r.classList.add('here');setTimeout(()=>r.classList.remove('here'),1600);}
+// show a setting where it lives: open its page (or bar), point at it and give it the keyboard
+function cmdShow(id,name){
+  popsClose();barePage(false);const el=$(id),page=el.closest('.page');
+  if(page){
+    const n=page.dataset.page;
+    if(n==='Aperiodic'){if(document.body.dataset.adraw!=='move')document.querySelector('[data-atool=move]').click();}
+    else if(n==='Draw'&&!cmdPainting())cmdPaint(cmdBrush());
+    if(shown!==n&&n!=='Aperiodic')showPage(n);
+    if(folded()){if(!phone())panelAuto=true;fold(false);}
+    for(let d=el.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
+    if(phone())sizeSheet(sheetMost());
+  }else if(el.closest('#sculptBar')&&(!SCULPT[tool]||tool==='curve'))setTool('push');
+  if(!el.offsetParent){say(`${name||'That setting'} is hidden just now: it does nothing for this kind of tile or tool.`);return;}
+  cmdPoint(el);if(el.disabled)say(`${name||'That setting'} is here, but does nothing for this kind of tile.`);
+}
+// a slider on the paint bar shows only with a tool that uses it: try the one in hand, then the tools that have it
+function cmdBar(id,name){
+  barePage(false);if(phone())fold(false);const el=$(id),was=paintTool,style=brushStyle;
+  const tries=[()=>cmdPaint(aperOn()&&!APER_TOOLS.includes(was)?'pencil':was),()=>cmdPaint(cmdBrush()),()=>cmdPaint('erase'),
+    ...(aperOn()?[]:[()=>{brushStyle='soft';cmdPaint('pencil');},()=>cmdPaint('spray'),()=>cmdPaint('fill')])];
+  for(const go of tries){brushStyle=style;go();if(el.offsetParent){cmdPoint(el);return;}}
+  brushStyle=style;cmdPaint(was);say(`${name} is not used by the tools here.`);
+}
+// settings whose label would not say enough on its own ('' = found another way, so not listed as a setting)
+const CMD_NAMES={mirrorMarks:'Mirror marks',aby:'What decides each tile’s colour',ashape:'Ready-made edge',lyBlend:'Layer blend',family:'',theme:'',atheme:'',fitWhich:'',night:'',
+  wild:'Variations: how wild',esoft:'Eraser soft edge',soft:'Brush soft edge',tol:'Fill tolerance',density:'Speckle density',pen:'Brush size (paint)',brush:'Brush size (sculpt)'};
+function cmdAll(){
+  const never=aperOn(),rep=never?'Only for tiles that repeat':'',tip1=c=>{const el=c.at&&document.querySelector(c.at);return c.tip||el&&tipWas.get(el)||'';};
+  const out=COMMANDS.map(c=>({id:c.id,name:c.name,small:c.group,words:c.words||'',was:c.was||'',keys:keysShown(c).filter(k=>keySt.one||!keyPlain(k)),not:cmdNot(c),tip:tip1(c),go:()=>cmdRun(c)}));
+  const add=(name,small,words,go,tip,not)=>out.push({name,small,words,was:'',keys:[],go,tip:tip||'',not:not||''});
+  for(const [head,,keys] of REP_GROUPS.slice(1))for(const key of keys){const i=repInfo(key);
+    add(i.name,'Way to repeat, '+i.small,head+' '+key+' '+i.tip+' symmetry',()=>{pickRepeat(key);say(i.name);},i.tip);}
+  ['Coarse','Medium','Fine'].forEach((n,i)=>add('Detail: '+n,'Pattern','cells resolution smooth',()=>{document.querySelector(`[data-detail="${i}"]`).click();say('Detail: '+n.toLowerCase());},'',rep));
+  for(const [k,name,tip,pick] of PLAIN)add('Brush: '+name,'Brush','paint draw',()=>{if(!cmdPainting())cmdPaint(cmdBrush());pick();},tip,k==='spray'?rep:'');
+  for(const [name,pb,small] of [...READY.map(x=>[...x,'Pattern brush']),...brushList().map(pb=>[brushName(pb),pb,'Yours'])])
+    add((pb.one?'Stamp: ':'Brush: ')+name,small,'paint draw magic pattern',()=>{curBrush=pb;cmdPaint('pattern');});
+  for(const [k,name] of Object.entries(STAMP_NAMES))add('Stamp: '+name,'Stamp','sticker',()=>{$('stampKind').value=k;cmdPaint('stamp');},'',rep);
+  for(const [k,name] of [['line','Line'],['rect','Rectangle'],['ellipse','Ellipse or circle'],['free','Freehand shape']])add('Shape: '+name,'Paint','draw',()=>cmdPaint(k),'',rep);
+  const th=$(never?'atheme':'theme');
+  for(const o of th.options)add('Tile colours: '+o.textContent,'Colours','theme palette scheme',()=>{th.value=o.value;th.dispatchEvent(new Event('change'));});
+  for(const b of $('starters').children)add('Starter design: '+b.textContent,'New','start example ready',()=>b.click(),b.title);
+  for(const b of $('xKinds').querySelectorAll('[data-x]'))if(!b.classList.contains(never?'tiles-only':'aper-only')&&b.dataset.x!=='link')
+    add('Save: '+b.querySelector('b').textContent,'Share','download export file '+b.querySelector('small').textContent,()=>{openExport();b.click();},b.title);
+  // every other setting: sliders and lists are shown where they are, ticks are switched on the spot
+  for(const el of document.querySelectorAll(['.page','#sculptBar','#paintBar'].map(p=>`${p} [data-slider],${p} label input[type=checkbox],${p} label select`).join())){
+    const page=el.closest('.page'),pn=page?page.dataset.page:'',bar=!!el.closest('#paintBar'),lab=el.closest('label');
+    if(pn==='Aperiodic'?!never:never&&(!bar&&pn!=='Draw'||el.closest('.tiles-only')))continue;
+    const sl=el.dataset.slider&&el.dataset.slider.split('|'),id=sl?sl[0]:el.id;if(!id||CMD_NAMES[id]==='')continue;
+    let name=CMD_NAMES[id]||(sl?sl[1]:[...lab.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join(' ').replace(/\s+/g,' ').trim()||lab.textContent.trim());if(!name)continue;
+    if(el.closest('#gradBox'))name='Gradient: '+name;else if(el.closest('#magicBox'))name='Last magic stroke: '+name;
+    const tick=el.type==='checkbox',tip=$(id).title||'';
+    add(name,tick?(el.checked?'Setting, on now':'Setting, off now'):'Setting',tip,()=>tick?cmdTick(id,name):bar?cmdBar(id,name):cmdShow(id,name),tip);
+  }
+  return out;
+}
+const cmdPlain=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/color/g,'colour').replace(/[^a-z0-9+]+/g,' ').trim();
+const cmdOld=(c,q)=>q.length>2&&!!c.o&&c.o.startsWith(q);
+// how well a command fits what was typed (lower is better, null = not at all): every word has to be found
+function cmdScore(c,q,words){
+  if(c.n===undefined){c.n=cmdPlain(c.name);c.w=cmdPlain(c.words+' '+c.small);c.o=cmdPlain(c.was);}
+  if(cmdOld(c,q))return -4;
+  let s=c.n===q?-5:c.n.startsWith(q)?-1:0;const n=' '+c.n+' ',o=' '+c.w+' ';
+  for(const w of words){
+    const v=n.includes(' '+w+' ')?0:n.includes(' '+w)?1:o.includes(' '+w+' ')?3:o.includes(' '+w)?4:w.length>2&&n.includes(w)?5:-1;if(v<0)return null;s+=v;
+  }
+  return s+(c.not?3:0)+(c.id?0:0.5);
+}
+function cmdFind(){
+  const q=cmdPlain($('cmdIn').value),words=q.split(' ').filter(Boolean),box=$('cmdRows');
+  if(words.length)cmdRows=cmdList.map((c,i)=>[cmdScore(c,q,words),i,c]).filter(x=>x[0]!==null).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,40).map(x=>x[2]);
+  else if($('cmdIn').value.trim())cmdRows=[];
+  // nothing typed yet: what was used last, then the commands
+  else{const last=cmdRecent.map(n=>cmdList.find(c=>c.name===n)).filter(Boolean);cmdRows=[...last,...cmdList.filter(c=>c.id&&c.id!=='find'&&!c.not&&!last.includes(c))];}
+  box.replaceChildren(...cmdRows.map((c,i)=>{
+    const r=document.createElement('div'),n=document.createElement('span'),s=document.createElement('small'),k=document.createElement('span');
+    r.id='cmd'+i;r.setAttribute('role','option');r.className='cmdRow'+(c.not?' not':'');r.title=c.tip||c.name;if(c.not)r.setAttribute('aria-disabled','true');
+    n.textContent=c.name;s.textContent=c.not||(words.length&&cmdOld(c,q)&&!c.n.startsWith(q)?`“${c.was}” is here now`:!words.length&&cmdRecent.includes(c.name)?'Used just now':c.small);
+    k.className='cmdKeys';if(c.keys.length)k.append(...keyKbds(c.keys[0]));
+    r.append(n,s,k);r.onclick=()=>{cmdAt=i;cmdGo();};r.onpointermove=()=>{if(cmdAt!==i){cmdAt=i;cmdMark();}};return r;}));
+  $('cmdNone').hidden=cmdRows.length>0;cmdAt=0;box.scrollTop=0;cmdMark();
+}
+function cmdMark(scroll){
+  const rows=$('cmdRows').children;for(let i=0;i<rows.length;i++)rows[i].setAttribute('aria-selected',i===cmdAt);
+  const r=rows[cmdAt];if(r){$('cmdIn').setAttribute('aria-activedescendant',r.id);if(scroll)r.scrollIntoView({block:'nearest'});}else $('cmdIn').removeAttribute('aria-activedescendant');
+}
+function cmdOpen(){
+  if($('cmdWin').open)return;
+  cmdList=cmdAll();$('cmdIn').value='';$('cmdWin').showModal();cmdFind();$('cmdIn').focus();
+}
+function cmdGo(){
+  const c=cmdRows[cmdAt];if(!c||c.not)return;
+  cmdRecent=[c.name,...cmdRecent.filter(n=>n!==c.name)].slice(0,5);
+  $('cmdWin').close();popsClose();if(document.activeElement)document.activeElement.blur();
+  c.go();
+}
+$('cmdIn').oninput=cmdFind;
+$('cmdIn').onkeydown=e=>{
+  const n=cmdRows.length,by={ArrowDown:1,ArrowUp:-1,PageDown:8,PageUp:-8}[e.key];
+  if(by){e.preventDefault();if(n){cmdAt=Math.abs(by)===1?(cmdAt+by+n)%n:Math.max(0,Math.min(n-1,cmdAt+by));cmdMark(true);}}
+  else if(e.key==='Enter'&&!e.isComposing){e.preventDefault();cmdGo();}
+};
+$('cmdWin').addEventListener('click',e=>{if(e.target===$('cmdWin'))$('cmdWin').close();});
+$('cmdClose').onclick=()=>$('cmdWin').close();
+$('findBtn').onclick=cmdOpen;
+keysMake();keyTips();
 </script>
 </body>
 </html>

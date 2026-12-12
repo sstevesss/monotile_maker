@@ -309,7 +309,6 @@ async function galleryRestore(o){
   }catch(err){say(GALLERY_FAIL);}
 }
 $('gSave').onclick=galleryVersion;$('gSaveNew').onclick=galleryDuplicate;$('gBackup').onclick=galleryBackup;
-addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();galleryVersion();}});
 // leaving or hiding the page keeps the design at once
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')galleryFlush();});
 addEventListener('pagehide',()=>galleryFlush());

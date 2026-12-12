@@ -3,8 +3,8 @@
 // moved in by placePaintDock), then Pattern and Explore. The Sculpt and Paint buttons are for phones (.phone-only).
 // Picking a paint tool from the strip also switches to painting. #sculptBar, at the top like #paintBar, holds the
 // sculpt settings while Push, Grow or Carve is in hand; on phones they go back to the Sculpt page.
-const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; every copy follows (1)'],['add','Grow','Grow: brush outwards from inside a tile to make it bigger (2)'],
-  ['remove','Carve','Carve: brush over a tile to take that part away (3)'],['curve','Curves','Curves: smooth edges with points and handles you drag (4)']];
+const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; every copy follows'],['add','Grow','Grow: brush outwards from inside a tile to make it bigger'],
+  ['remove','Carve','Carve: brush over a tile to take that part away'],['curve','Curves','Curves: smooth edges with points and handles you drag']];
 {
   const first=$('strip').firstElementChild,sep=document.createElement('span');sep.className='sep tiles-only desk-only';
   for(const [t,name,tip] of STRIP_SCULPT){

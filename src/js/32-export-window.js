@@ -162,8 +162,3 @@ function exportAgain(){
   xLoad();if(!XGO[xKind]){openExport();return;}
   $('xGo').onclick();
 }
-addEventListener('keydown',e=>{
-  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.key.toLowerCase()!=='e')return;
-  e.preventDefault();if(document.querySelector('dialog[open]')||asking||drag)return;
-  if(e.shiftKey)exportAgain();else openExport();
-});

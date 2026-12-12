@@ -348,29 +348,16 @@ $('replay').onclick=replay;
 $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
+// Keys that belong to what is being edited; every other key is a command (35)
 addEventListener('keydown',e=>{
-  if(e.target.type==='number'||e.target.type==='text'||e.target.tagName==='SELECT'||$('keys').open||$('xwin').open||$('brushWin').open||$('newWin').open||$('codeWin').open||asking||!$('breed').hidden||document.body.dataset.aper)return;
-  const k=e.key.toLowerCase();
-  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();}
-  else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();}
-  else if(e.ctrlKey||e.metaKey||e.altKey)return;
-  else if(tool==='curve'&&curveKey(e))return;
-  else if(k==='escape'&&typeof thread!=='undefined'&&thread){threadOff();e.preventDefault();return;}  // P11: puts the lit thread away
-  else if(selKey(e)){e.preventDefault();return;}  // P7: Delete, arrows and Esc move or drop the selection
-  else if(k==='1')setTool('push');else if(k==='2')setTool('add');else if(k==='3')setTool('remove');
-  else if(k==='4')setTool('curve');else if(k==='p')setTool('paint');else if(k==='h')setTool('pan');
-  else if(k==='s')$('soften').click();else if(k==='v')setView(!single);
-  // paint: B brush, E eraser, I pick a colour, [ ] brush size, Shift+[ ] opacity, X the colour used before
-  else if(k==='b'||k==='e'||k==='i'){setTool('paint');setPaintTool(k==='b'?lastBrush:k==='e'?'erase':'pick');}
-  else if(k==='m'){setTool('paint');setPaintTool('select');}
-  else if(k==='t'){setTool('paint');setPaintTool('thread');}
-  else if((e.code==='BracketLeft'||e.code==='BracketRight'||k==='{'||k==='}')&&e.shiftKey&&tool==='paint')
-    setSlider('op',Math.min(100,Math.max(5,val('op')+(e.code==='BracketRight'||k==='}'?10:-10))));
-  else if((k==='['||k===']')&&tool==='paint'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(k===']'?1.25:0.8)*10)/10)));sizeBump(false);}
-  else if(k==='x'&&tool==='paint'){const c=recent.find(c=>c!==ink);if(c)chooseInk(c);}
+  if(typingIn(e.target)||document.querySelector('dialog[open]')||asking||!$('breed').hidden||document.body.dataset.aper)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(tool==='curve'&&curveKey(e))return;
+  if(e.key==='Escape'&&thread){threadOff();e.preventDefault();return;}  // P11: puts the lit thread away
+  if(selKey(e)){e.preventDefault();return;}  // P7: Delete, arrows and Esc move or drop the selection
   // hold Space to move the view, unless a control has the keyboard (then Space presses or ticks it as usual;
   // touching the canvas hands the keyboard back)
-  else if(k===' '&&!e.target.closest('button,input,select,textarea,summary,label')){e.preventDefault();
+  if(e.key===' '&&!e.target.closest('button,input,select,textarea,summary,label')){e.preventDefault();
     if(!e.repeat){spaceHeld=true;if(!drag)cv.style.cursor='grab';redraw();}}
 });
 addEventListener('keyup',e=>{if(e.key===' '&&spaceHeld){spaceHeld=false;if(!drag)cv.style.cursor=tool==='pan'?'grab':'crosshair';redraw();}});

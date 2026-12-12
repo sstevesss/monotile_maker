@@ -72,12 +72,6 @@
   }
   $('amode').onclick=enter;
   document.querySelectorAll('[data-mode]').forEach(b=>{const usual=b.onclick;b.onclick=ev=>{leave();usual(ev);};});
-  addEventListener('keydown',ev=>{
-    if(!on||ev.target.type==='number'||ev.target.type==='text')return;
-    const k=ev.key.toLowerCase();
-    if((ev.ctrlKey||ev.metaKey)&&k==='z'){ev.preventDefault();ev.shiftKey?redo():undo();}
-    else if((ev.ctrlKey||ev.metaKey)&&k==='y'){ev.preventDefault();redo();}
-  });
 
   const TIPS={
     amode:'Tiles that cover the plane without ever repeating',akind:'Which never-repeating tiling to play with',ahat:'Proportions of the hat tile: 60 is the hat, 30 the turtle',edge:'Drag the blue dots; the red dashed line shows how far the held dot can go. Click the line to add a dot, double-click one to remove it',

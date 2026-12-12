@@ -244,7 +244,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-straighten` for Hold to straighten (P8), `monotile-brushes` for My brushes (P9f), `monotile-hello` once the welcome note is put away,
+`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-straighten` for Hold to straighten (P8), `monotile-brushes` for My brushes (P9f), `monotile-hello` once the welcome note is put away, `monotile-keys` and `monotile-keysmoved` for changed keys (R1 batch 6),
 `monotile-gallery` for which My designs entry each editor came from). Old saved projects must keep opening. Every file and autosave is one wrapper,
 `{app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`); v4 (paint P1a) adds the optional `design.art`, v3 files open unchanged.
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
@@ -537,6 +537,17 @@ while drawing, `liveUpdate` uses a few narrower lines instead. Straightened line
 Right-click done and pushed: `28e-right-click.js`. `rightClick(at,aperiodic)` swaps the other one of two for the tool in hand (curve point via `curveFlip`,
 Grow/Carve, brush or stamp/eraser with `eraseBack`, `#filled`, `fillKind`); `contextmenu` is stopped on both canvases. Only exact pairs belong here; a new one gets a
 line there, in the shortcut list and in the checks.
+
+Batch 6 done, not pushed: keys and search. `35-commands.js`: `COMMANDS` (`command(id,group,name,keys,run,{ed,tool,rep,any,open,words,was,at,tip})`) is the only
+place a key is given to anything; a new tool or window gets a line there. One keydown listener runs them in both editors; 17 keeps only the
+keys of what is being edited (Space, Esc, Delete, arrows). `keyRead(e)` writes a press as 'ctrl+shift+e', 'shift+r', '[', '{' (Shift+[). Changed keys:
+`keySt` in `monotile-keys` (`k` id -> keys, `one` false = single keys off), `keyMap` made by `keysMake`; tooltips get their key from `keyTips()` through `at`, so
+never write a key into a tooltip; `[data-key=id]` elements show one. Holding a `tool` key while drawing is an errand (`errand`, `ERRAND_MS`): back to
+the old tool on release. Moved keys: One tile is O (was V), guides ' (was G); V selects, G fills; `keyMoved` says so three times (`monotile-keysmoved`).
+`barePage()` (F) hides every pill (`body.bare`, `#showAll`). `36-find-anything.js`: `#cmdWin` (Ctrl+K, /, `#findBtn`, More on phones); `cmdAll()` lists the commands
+plus every repeat, brush, stamp, theme, starter, file kind and panel setting (found by itself from its label; `CMD_NAMES` renames or hides one); `was`
+answers old names; `cmdShow`/`cmdBar` show a setting where it lives. Thread is off the strip on computers (T or search). Left out: the quick wheel (after
+batch 7; right-click is taken by the swaps), Shift+drag to turn the view (Shift already squares shapes), key sets of other apps, Space to pan in the never-repeating editor.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
