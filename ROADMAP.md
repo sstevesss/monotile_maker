@@ -122,7 +122,10 @@ Why there:
 
 ### R1: UI review and redesign (L)
 Status: step 1 (review) done 2026-12-12, in `reviews/R1-ui-review.md`. Owner: "even bigger rethink", experience first, looks later.
-Step 2 (experience design) in `reviews/R1-experience.md` with grey-box sketches in `mockups/redesign.html`; waiting for the owner's answers.
+Step 2 (experience design) in `reviews/R1-experience.md` with grey-box sketches in `mockups/redesign.html`. Owner said yes to all five (2026-12-12): nothing to save (autosave into My designs),
+the side panel goes, aperiodic joins the Repeat library, Follow the thread only in search and T, the keys table with changeable keys.
+Research step in `reviews/R1-research.md`: adds the quick wheel at the pointer, spring-loaded keys, pen rules, preview on point,
+Duplicate, backups and lasting storage, "What moved", and a Creativity Support Index before and after.
 Work like the earlier layout phases: review first, then a mockup for the owner to approve, then build.
 1. Review (no change to the app):
    - Walk every page, tool, bar and window on desktop and phone, light and dark, in both editors (one/two tiles and
