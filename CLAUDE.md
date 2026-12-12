@@ -519,6 +519,8 @@ says so). `#patternBtn` is phone-only now; More settings in the library opens th
 (plain brushes, stamps, pattern brushes in `#brushGal`). Curves' controls sit in `#sculptBar` while the panel is away (`curveMoved`).
 `showMode` toggles its body classes (it used to wipe the others, `folded-panel` included). tests/common.py opens the panel for
 the older checks (`monotile-panel`=open); the batch 4 block uses its own page with the panel away.
+Top-right menu (owner's ask, after batch 4): `#menuBtn`/`#menuPop`, items `[data-menu]` click the real (hidden on computers) buttons: Clear
+drawing/doodles, Save a version, Open a file, light/dark, shortcuts; `menuSync` sets words and what is off. `#look` shows on phones only, `#help` nowhere (key ?).
 Next (owner, 2026-12-12): brushes and stamps in and out as SVG files, `reviews/R1-experience.md` section 11.
 
 ## Next after the paint update: two reviews

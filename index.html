@@ -236,6 +236,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #popMore{display:flex;flex-direction:column;gap:9px}#popMore:empty{display:none}#colourPop.full #picker,#colourPop.full #popRow{order:2}#colourPop.full #popMore{order:1}
 #stampRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#stampRow button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:5px 2px}
 .b[aria-pressed=true]:hover:not(:disabled){background:var(--on)}#plainRow.bgGrid{grid-template-columns:repeat(4,1fr)}
+/* the menu at the top right holds the things you do now and then */
+@media (min-width:701px){#look,#help{display:none}}
+#menuPop{width:230px;gap:2px;padding:6px}#menuPop button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:0;background:none;padding:9px 10px}#menuPop button:hover:not(:disabled){background:var(--chip)}#menuPop hr{border:0;border-top:1px solid var(--line);margin:3px 6px;width:auto}
 #repeatBtn{padding:0 8px;font-weight:600}#repeatPic{width:26px;height:26px;border-radius:6px;display:block}
 #repeatName{max-width:170px;overflow:hidden;text-overflow:ellipsis}
 #repPop{width:500px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
@@ -360,6 +363,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="exportBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-export"/></svg><span class="lbl">Share</span></button>
   <button id="look" class="b" aria-label="Light or dark"><svg class="ic"><use href="#i-moon"/></svg></button>
   <button id="help" class="b" aria-label="Keyboard shortcuts"><svg class="ic"><use href="#i-help"/></svg></button>
+  <button id="menuBtn" class="b desk-only" aria-label="Menu" title="Menu: clear the drawing, save a version, open a file, light or dark, keyboard shortcuts"><svg class="ic"><use href="#i-more"/></svg></button>
 </div>
 
 <nav id="strip" class="pill" aria-label="Tools">
@@ -421,6 +425,15 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <h4>Pattern brushes</h4><div id="readyRow" class="bgGrid"></div>
   <h4>Yours</h4><div id="pbRow" class="bgGrid"></div><p id="pbNone" class="bgKey">Brushes you make show here, kept for next time.</p>
   <p class="bgKey"><b>&#8767;</b> bends round curves &nbsp; <b>&#8280;</b> stamps copies &nbsp; <b>&#9679;</b> follows your ink &nbsp; <b>&#9681;</b> keeps its colours &nbsp; <b>&#9675;</b> used once, not kept</p>
+</div>
+<div id="menuPop" class="pill pop" role="dialog" aria-label="Menu" hidden>
+  <button data-menu="clear"><span>Clear drawing</span></button>
+  <hr>
+  <button data-menu="gSave" title="Keep a copy of this moment to come back to; you carry on as you are"><span>Save a version</span><kbd>Ctrl S</kbd></button>
+  <button data-menu="open" title="Open a design you saved as a file, or a backup"><span>Open a file</span></button>
+  <hr>
+  <button data-menu="look" title="Switch between light and dark"><span>Light or dark</span></button>
+  <button data-menu="help" title="Show every keyboard shortcut"><span>Keyboard shortcuts</span><kbd>?</kbd></button>
 </div>
 <div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>
 <div id="layersPop" class="pill pop" role="dialog" aria-label="Layers" hidden></div>
@@ -8306,7 +8319,7 @@ const aper=(()=>{
   setAtool('move');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
-  return {get on(){return on;},get canRedo(){return future.length>0;},enter,leave,open,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
+  return {get on(){return on;},get canRedo(){return future.length>0;},hasDoodles:()=>D.strokes.some(s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling),enter,leave,open,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
 })();
 // ---------- frame: picture cards, zoom and view buttons, light/dark, shortcuts ----------
 // The floating pieces around the artwork. They act on whichever editor is showing.
@@ -8553,6 +8566,7 @@ const POPS={
   fx:{box:'fxPop',btn:'fxBtn',take:()=>[$('fxBox')]},
   layers:{box:'layersPop',btn:'layersBtn',take:()=>[$('layersBox'),$('clear')]},
   magic:{box:'magicPop',btn:'magicPopBtn',take:()=>[$('magicBox')]},
+  menu:{box:'menuPop',btn:'menuBtn',take:()=>[]},
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
   const d=POPS[name],p=$(d.box),btn=$(d.btn);if(open===undefined)open=p.hidden;if(p.hidden===!open)return;
@@ -8564,7 +8578,7 @@ function popOpen(name,open){
     return;
   }
   if(name==='layers'){popOpen.layersWere=$('layersBox').open;$('layersBox').open=true;}
-  popLend(name,d.take(),p);if(name==='repeat')repShow();
+  popLend(name,d.take(),p);if(name==='repeat')repShow();if(name==='menu')menuSync();
   popPlace(p,btn,name==='repeat'?innerWidth/2+60:0);
 }
 function popsClose(){for(const k in POPS)if(!$(POPS[k].box).hidden)popOpen(k,false);colourPop(false);galOpen(false);}
@@ -8598,12 +8612,26 @@ addEventListener('keydown',e=>{
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['repeatBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
   const first=[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});
 addEventListener('resize',()=>{if(!phone()&&popNow())popsClose();});
 for(const b of document.querySelectorAll('.popX'))b.onclick=popBack;
+
+// ----- the menu at the top right: Clear, and the things done now and then. Each item clicks the real button
+function menuSync(){
+  const never=aperOn(),item=k=>document.querySelector(`[data-menu=${k}]`),c=item('clear');
+  c.firstElementChild.textContent=never?'Clear doodles':'Clear drawing';c.disabled=never?!aper.hasDoodles():!(S.art.length||S.paint.some(Boolean));
+  c.title=c.disabled?'Nothing is painted yet':'Rub out everything painted on the '+(never?'tiles on screen':'tile, on every layer')+'. The shape stays, and Undo brings the paint back';
+  item('look').firstElementChild.textContent=isDark()?'Switch to light':'Switch to dark';
+  item('gSave').disabled=$('gSave').disabled;
+}
+for(const b of document.querySelectorAll('[data-menu]'))b.onclick=()=>{
+  const k=b.dataset.menu;popBack();
+  if(k==='clear'){$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');}
+  else $(k).click();
+};
 
 // the words on the paint bar's pop-up buttons, and which of them show
 const STAMP_NAMES={eye:'Googly eye',smile:'Smile',heart:'Heart',star:'Star'},STAMP_ICONS={eye:'eyes',smile:'smile',heart:'heart',star:'stamp'};

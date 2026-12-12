@@ -22,6 +22,7 @@ const POPS={
   fx:{box:'fxPop',btn:'fxBtn',take:()=>[$('fxBox')]},
   layers:{box:'layersPop',btn:'layersBtn',take:()=>[$('layersBox'),$('clear')]},
   magic:{box:'magicPop',btn:'magicPopBtn',take:()=>[$('magicBox')]},
+  menu:{box:'menuPop',btn:'menuBtn',take:()=>[]},
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
   const d=POPS[name],p=$(d.box),btn=$(d.btn);if(open===undefined)open=p.hidden;if(p.hidden===!open)return;
@@ -33,7 +34,7 @@ function popOpen(name,open){
     return;
   }
   if(name==='layers'){popOpen.layersWere=$('layersBox').open;$('layersBox').open=true;}
-  popLend(name,d.take(),p);if(name==='repeat')repShow();
+  popLend(name,d.take(),p);if(name==='repeat')repShow();if(name==='menu')menuSync();
   popPlace(p,btn,name==='repeat'?innerWidth/2+60:0);
 }
 function popsClose(){for(const k in POPS)if(!$(POPS[k].box).hidden)popOpen(k,false);colourPop(false);galOpen(false);}
@@ -67,12 +68,26 @@ addEventListener('keydown',e=>{
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['repeatBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
   const first=[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});
 addEventListener('resize',()=>{if(!phone()&&popNow())popsClose();});
 for(const b of document.querySelectorAll('.popX'))b.onclick=popBack;
+
+// ----- the menu at the top right: Clear, and the things done now and then. Each item clicks the real button
+function menuSync(){
+  const never=aperOn(),item=k=>document.querySelector(`[data-menu=${k}]`),c=item('clear');
+  c.firstElementChild.textContent=never?'Clear doodles':'Clear drawing';c.disabled=never?!aper.hasDoodles():!(S.art.length||S.paint.some(Boolean));
+  c.title=c.disabled?'Nothing is painted yet':'Rub out everything painted on the '+(never?'tiles on screen':'tile, on every layer')+'. The shape stays, and Undo brings the paint back';
+  item('look').firstElementChild.textContent=isDark()?'Switch to light':'Switch to dark';
+  item('gSave').disabled=$('gSave').disabled;
+}
+for(const b of document.querySelectorAll('[data-menu]'))b.onclick=()=>{
+  const k=b.dataset.menu;popBack();
+  if(k==='clear'){$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');}
+  else $(k).click();
+};
 
 // the words on the paint bar's pop-up buttons, and which of them show
 const STAMP_NAMES={eye:'Googly eye',smile:'Smile',heart:'Heart',star:'Star'},STAMP_ICONS={eye:'eyes',smile:'smile',heart:'heart',star:'stamp'};

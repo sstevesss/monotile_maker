@@ -236,6 +236,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #popMore{display:flex;flex-direction:column;gap:9px}#popMore:empty{display:none}#colourPop.full #picker,#colourPop.full #popRow{order:2}#colourPop.full #popMore{order:1}
 #stampRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#stampRow button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:5px 2px}
 .b[aria-pressed=true]:hover:not(:disabled){background:var(--on)}#plainRow.bgGrid{grid-template-columns:repeat(4,1fr)}
+/* the menu at the top right holds the things you do now and then */
+@media (min-width:701px){#look,#help{display:none}}
+#menuPop{width:230px;gap:2px;padding:6px}#menuPop button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:0;background:none;padding:9px 10px}#menuPop button:hover:not(:disabled){background:var(--chip)}#menuPop hr{border:0;border-top:1px solid var(--line);margin:3px 6px;width:auto}
 #repeatBtn{padding:0 8px;font-weight:600}#repeatPic{width:26px;height:26px;border-radius:6px;display:block}
 #repeatName{max-width:170px;overflow:hidden;text-overflow:ellipsis}
 #repPop{width:500px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
@@ -360,6 +363,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="exportBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-export"/></svg><span class="lbl">Share</span></button>
   <button id="look" class="b" aria-label="Light or dark"><svg class="ic"><use href="#i-moon"/></svg></button>
   <button id="help" class="b" aria-label="Keyboard shortcuts"><svg class="ic"><use href="#i-help"/></svg></button>
+  <button id="menuBtn" class="b desk-only" aria-label="Menu" title="Menu: clear the drawing, save a version, open a file, light or dark, keyboard shortcuts"><svg class="ic"><use href="#i-more"/></svg></button>
 </div>
 
 <nav id="strip" class="pill" aria-label="Tools">
@@ -421,6 +425,15 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <h4>Pattern brushes</h4><div id="readyRow" class="bgGrid"></div>
   <h4>Yours</h4><div id="pbRow" class="bgGrid"></div><p id="pbNone" class="bgKey">Brushes you make show here, kept for next time.</p>
   <p class="bgKey"><b>&#8767;</b> bends round curves &nbsp; <b>&#8280;</b> stamps copies &nbsp; <b>&#9679;</b> follows your ink &nbsp; <b>&#9681;</b> keeps its colours &nbsp; <b>&#9675;</b> used once, not kept</p>
+</div>
+<div id="menuPop" class="pill pop" role="dialog" aria-label="Menu" hidden>
+  <button data-menu="clear"><span>Clear drawing</span></button>
+  <hr>
+  <button data-menu="gSave" title="Keep a copy of this moment to come back to; you carry on as you are"><span>Save a version</span><kbd>Ctrl S</kbd></button>
+  <button data-menu="open" title="Open a design you saved as a file, or a backup"><span>Open a file</span></button>
+  <hr>
+  <button data-menu="look" title="Switch between light and dark"><span>Light or dark</span></button>
+  <button data-menu="help" title="Show every keyboard shortcut"><span>Keyboard shortcuts</span><kbd>?</kbd></button>
 </div>
 <div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>
 <div id="layersPop" class="pill pop" role="dialog" aria-label="Layers" hidden></div>
