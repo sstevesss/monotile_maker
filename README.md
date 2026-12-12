@@ -17,7 +17,7 @@ Overall      ██████████████████░░  45 of
 ✅ All 17 kinds of repeating pattern                               done
 ✅ The big paint update                                          done
 ✅ Brushes and stamps in and out as SVG files                   done
-🔄 UI review and redesign (including hotkeys)                      4 of 7 batches done
+🔄 UI review and redesign (including hotkeys)                      5 of 7 batches done
 ⬜ Whole-app speed review                                          planned
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
 ```
@@ -61,7 +61,7 @@ Updated 2026-12-12. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md
 - Export pictures (up to print size), colouring pages, SVG, 3D-printable STL files and project files.
 - Works on phones and tablets too: two fingers zoom, a two-finger tap undoes and a three-finger tap redoes.
 
-Press `?` in the app for the keyboard shortcuts.
+Press `Ctrl+K` in the app to find anything by typing a word, and `?` to see the keyboard shortcuts or change them.
 
 ## How it works (for the curious)
 

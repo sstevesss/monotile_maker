@@ -538,7 +538,7 @@ Right-click done and pushed: `28e-right-click.js`. `rightClick(at,aperiodic)` sw
 Grow/Carve, brush or stamp/eraser with `eraseBack`, `#filled`, `fillKind`); `contextmenu` is stopped on both canvases. Only exact pairs belong here; a new one gets a
 line there, in the shortcut list and in the checks.
 
-Batch 6 done, not pushed: keys and search. `35-commands.js`: `COMMANDS` (`command(id,group,name,keys,run,{ed,tool,rep,any,open,words,was,at,tip})`) is the only
+Batch 6 done and pushed: keys and search. `35-commands.js`: `COMMANDS` (`command(id,group,name,keys,run,{ed,tool,rep,any,open,words,was,at,tip})`) is the only
 place a key is given to anything; a new tool or window gets a line there. One keydown listener runs them in both editors; 17 keeps only the
 keys of what is being edited (Space, Esc, Delete, arrows). `keyRead(e)` writes a press as 'ctrl+shift+e', 'shift+r', '[', '{' (Shift+[). Changed keys:
 `keySt` in `monotile-keys` (`k` id -> keys, `one` false = single keys off), `keyMap` made by `keysMake`; tooltips get their key from `keyTips()` through `at`, so
