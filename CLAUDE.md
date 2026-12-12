@@ -482,7 +482,7 @@ rest inside the dock and page; `#fxBox` carries `data-peek` (peekH falls back to
 two-finger start removes them all; pieces overlap a step past the edge so the line has no gap where it was drawn).
 
 ## R1 redesign (current): batches 1, 3, 2, 4, 6, 7, 5 (see ROADMAP.md, `reviews/R1-experience.md`)
-Batch 1 done (not pushed): kept as you go, end of `30-my-designs.js`. `galleryAuto()` (from `autosave()` and aperiodic `keep`)
+Batch 1 done and pushed: kept as you go, end of `30-my-designs.js`. `galleryAuto()` (from `autosave()` and aperiodic `keep`)
 waits 2 s, never while a pointer is down (`galleryHeld`, `drag`); `galleryFlush()` writes now (also on hide/pagehide). A design
 becomes an entry only once its `gallerySig()` (design without view keys) differs from `galleryBase[key]` (first seen this visit);
 `galleryWritten[key]` = last written. The entry id, `galleryCur` and `galleryWritten` are set before the async write.
