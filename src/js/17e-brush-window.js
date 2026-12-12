@@ -325,9 +325,11 @@ function loadBrushes(){
 }
 function nextName(){const used=new Set(brushList().map(brushName));let n=1;while(used.has('My brush '+n))n++;return 'My brush '+n;}
 // ----- the gallery: one button on the bar opens a grid of every brush, each with its picture, name and symbols
+// the button that opens it: the brush's name on the bar while the panel is away (28d), else the pattern brush button
+function galButton(){return $('brushLib').offsetParent?$('brushLib'):$('brushPick');}
 function galOpen(open){
-  const p=$('brushGal');if(open===undefined)open=p.hidden;if(p.hidden===!open)return;p.hidden=!open;pressed($('brushPick'),open);
-  if(open){p.dataset.sig='';syncGallery();if(!phone()){const r=$('brushPick').getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left-12))+'px';p.style.top=(r.bottom+8)+'px';}}
+  const p=$('brushGal');if(open===undefined)open=p.hidden;if(p.hidden===!open)return;p.hidden=!open;pressed($('brushPick'),open);pressed($('brushLib'),open);
+  if(open){p.dataset.sig='';syncGallery();if(!phone())popPlace(p,galButton());else p.style.maxHeight='';}
 }
 function galTile(pb,attr,val,mine){
   const t=document.createElement('div');t.className='bgTile'+(paintTool==='pattern'&&pb===curBrush?' cur':'');
@@ -351,7 +353,7 @@ function galTile(pb,attr,val,mine){
 function syncGallery(){
   const p=$('brushGal');if(p.hidden)return;const list=brushList();
   const sig=brushVer+':'+list.length+':'+(paintTool==='pattern'?curBrush&&pbKey(curBrush):'')+':'+inkNow();if(p.dataset.sig===sig)return;p.dataset.sig=sig;
-  const rr=$('readyRow'),pr=$('pbRow');rr.innerHTML='';pr.innerHTML='';
+  syncPlain();const rr=$('readyRow'),pr=$('pbRow');rr.innerHTML='';pr.innerHTML='';
   for(const [name,pb] of READY)rr.append(galTile(pb,'ready',name,false));
   list.forEach((pb,i)=>pr.append(galTile(pb,'pb',i,true)));$('pbNone').hidden=list.length>0;
 }
@@ -360,6 +362,7 @@ function syncBrushRow(){
   const pick=$('brushPick');if(!pick)return;const pb=paintTool==='pattern'&&curBrush?curBrush:null,sig=(pb?pbKey(pb):'')+':'+inkNow()+':'+brushVer;
   pressed(pick,!$('brushGal').hidden);
   if(pick.dataset.sig!==sig){pick.dataset.sig=sig;const cv=pick.querySelector('canvas');cv.hidden=!pb;if(pb)brushThumb(pb,cv);$('brushPickName').textContent=pb?brushName(pb):'Pattern brushes';}
+  if(popLent)syncPopBtns();
   syncGallery();
 }
 function renameBrush(pb,span){
@@ -373,7 +376,7 @@ function renameBrush(pb,span){
 $('makeBrush').onclick=()=>{galOpen(false);openBrushWin();};
 $('brushPick').onclick=()=>galOpen();
 $('galClose').onclick=()=>galOpen(false);
-addEventListener('pointerdown',e=>{if(!$('brushGal').hidden&&!e.target.closest('#brushGal,#brushPick,#ask'))galOpen(false);},true);
+addEventListener('pointerdown',e=>{if(!$('brushGal').hidden&&!e.target.closest('#brushGal,#brushPick,#brushLib,#ask'))galOpen(false);},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('brushGal').hidden)galOpen(false);});
 $('selBrush').onclick=()=>{const it=selPatterns();if(it.length)openBrushWin(it[0].g.pb,true);};
 // Delete takes your own brush off the list (and out of My brushes, after asking): strokes painted with it keep it (and it
@@ -417,7 +420,7 @@ function lastMagicRec(){if(typeof S==='undefined'||!S||!S.art)return null;for(le
 function magicLink(g){let m=magicMine.get(g);if(!m){m={base:g,wp:1};magicMine.set(g,m);}return m;}
 function showMagicBox(){
   const box=$('magicBox');if(!box)return;const g=tool==='paint'&&isMagic(paintTool)?lastMagicRec():null;
-  box.hidden=!g;if(!g||magicBefore)return;
+  box.hidden=!g;if(popLent)syncPopBtns();if(!g||magicBefore)return;
   $('mVine').hidden=g.mg!=='vine';$('mPat').hidden=g.mg!=='pat';const m=magicLink(g);
   const put=(id,v)=>{const r=Math.round(v);if(+$(id).value!==r){$(id).value=r;$(id+'N').value=$(id).value;}};
   put('mWidth',m.wp*100);

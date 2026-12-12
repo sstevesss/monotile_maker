@@ -1,0 +1,207 @@
+// ---------- R1 batch 4: the Repeat library and the pop-ups ----------
+// On a computer the side panel starts put away. What it holds opens as pop-ups from its buttons: the Repeat library
+// (#repeatBtn, top bar), colours (the colour dot), brushes (#brushLib), Effect, Layers and Last magic stroke. A pop-up
+// borrows the panel's own controls while it is open (popLend) and gives them back when it closes, so every id exists once,
+// the panel still works as before (the arrow at the top right opens it) and phones keep their sheets.
+// Buttons marked .folded-only show only while the panel is away. Drawing, Esc or a click elsewhere closes a pop-up.
+// popLent is a var: code that runs while the page starts checks it before calling anything here.
+var popLent={},popRepeat='',repChip='';
+function popLend(name,els,into){
+  if(popLent[name])return;popLent[name]=[];
+  for(const el of els){if(!el)continue;const ph=document.createComment('lent to '+name);el.before(ph);popLent[name].push([el,ph]);into.append(el);}
+}
+function popReturn(name){for(const [el,ph] of popLent[name]||[])ph.replaceWith(el);delete popLent[name];}
+// put a pop-up under its button, inside the window (least: not further left than this, if it fits)
+function popPlace(p,btn,least){
+  const r=btn.getBoundingClientRect(),top=r.bottom+8;
+  p.style.top=top+'px';p.style.maxHeight=Math.max(180,innerHeight-top-12)+'px';
+  p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-12,Math.max(least||0,r.left-12)))+'px';
+}
+// the small pop-ups: name -> its box, its button, and what it borrows
+const POPS={
+  fx:{box:'fxPop',btn:'fxBtn',take:()=>[$('fxBox')]},
+  layers:{box:'layersPop',btn:'layersBtn',take:()=>[$('layersBox'),$('clear')]},
+  magic:{box:'magicPop',btn:'magicPopBtn',take:()=>[$('magicBox')]},
+  repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
+function popOpen(name,open){
+  const d=POPS[name],p=$(d.box),btn=$(d.btn);if(open===undefined)open=p.hidden;if(p.hidden===!open)return;
+  if(open)popsClose();
+  p.hidden=!open;pressed(btn,open);btn.setAttribute('aria-expanded',open);
+  if(!open){
+    popReturn(name);if(name==='layers')$('layersBox').open=popOpen.layersWere;
+    if(name==='repeat'){popReturn('repeatSet');popRepeat='';}
+    return;
+  }
+  if(name==='layers'){popOpen.layersWere=$('layersBox').open;$('layersBox').open=true;}
+  popLend(name,d.take(),p);if(name==='repeat')repShow();
+  popPlace(p,btn,name==='repeat'?innerWidth/2+60:0);
+}
+function popsClose(){for(const k in POPS)if(!$(POPS[k].box).hidden)popOpen(k,false);colourPop(false);galOpen(false);}
+// the colour pop-up borrows the palettes too while the panel is away: recent colours first, then the tile's own
+function colourPopLend(open){
+  const p=$('colourPop');if(!open){popReturn('colour');p.classList.remove('full');return;}
+  if(phone()||!folded())return;
+  p.classList.add('full');
+  const head=el=>el.previousElementSibling,pal=n=>document.querySelector(`[data-pal=${n}]`);
+  popLend('colour',[$('gradBox'),head($('recent')),$('recent'),head($('tileInks')),$('tileInks'),head(pal('ink')),pal('ink'),
+    head(pal('bright')),pal('bright'),$('morePals'),$('myPals'),$('savePal'),$('addPal')],$('popMore'));
+}
+// what is open, the button it came from, and how to close it
+function popNow(){
+  for(const k in POPS)if(!$(POPS[k].box).hidden)return [$(POPS[k].box),$(POPS[k].btn),()=>popOpen(k,false)];
+  if(!$('colourPop').hidden)return [$('colourPop'),$('inkBtn'),()=>colourPop(false)];
+  if(!$('brushGal').hidden)return [$('brushGal'),galButton(),()=>galOpen(false)];
+  return null;
+}
+// close it and give the keyboard back to its button
+function popBack(){const now=popNow();if(!now)return;now[2]();if(now[1].offsetParent)now[1].focus();}
+for(const k in POPS){
+  const btn=$(POPS[k].btn);btn.setAttribute('aria-haspopup','dialog');btn.setAttribute('aria-expanded','false');
+  btn.onclick=()=>popOpen(k);
+}
+addEventListener('pointerdown',e=>{
+  for(const k in POPS)if(!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#ask,#undoPill'))popOpen(k,false);},true);
+addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||asking||!popNow()||document.querySelector('dialog[open]'))return;
+  if(e.target.type==='text'&&e.target!==$('hex')&&e.target!==$('repFind'))return;  // renaming something: Esc is for that
+  e.stopPropagation();e.preventDefault();popBack();
+},true);
+// opened from the keyboard: go into the pop-up
+for(const id of ['repeatBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib'])$(id).addEventListener('click',e=>{
+  const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
+  const first=[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
+  if(first)first.focus();});
+addEventListener('resize',()=>{if(!phone()&&popNow())popsClose();});
+for(const b of document.querySelectorAll('.popX'))b.onclick=popBack;
+
+// the words on the paint bar's pop-up buttons, and which of them show
+const STAMP_NAMES={eye:'Googly eye',smile:'Smile',heart:'Heart',star:'Star'},STAMP_ICONS={eye:'eyes',smile:'smile',heart:'heart',star:'stamp'};
+function syncPopBtns(){
+  const t=paintTool,set=(el,txt)=>{if(el.textContent!==txt)el.textContent=txt;};
+  $('fxBtn').hidden=!fxTool(t);set($('fxNow'),{flat:'Effect',neon:'Neon',metal:'Metallic'}[paintFx]);
+  $('magicPopBtn').hidden=$('magicBox').hidden;
+  $('brushLib').hidden=!isBrush(t)&&t!=='stamp';
+  set($('brushLibName'),t==='pattern'?(curBrush?brushName(curBrush):'Pattern brushes'):t==='vine'?'Vine':t==='spray'?'Speckle':t==='stamp'?STAMP_NAMES[$('stampKind').value]:brushStyle==='soft'?'Soft':'Smooth');
+  // a tool with no effects, or no magic stroke to reshape: its pop-up goes too
+  if($('fxBtn').hidden)popOpen('fx',false);if($('magicPopBtn').hidden)popOpen('magic',false);
+}
+
+// ----- the brush library's first rows: the plain brushes and the stamps, each brush with a picture of its stroke
+function plainThumb(kind){
+  const cv=document.createElement('canvas');cv.width=80;cv.height=40;const c=cv.getContext('2d'),col=inkNow();
+  const at=i=>[8+i*64/24,20+7*Math.sin(i/24*2*Math.PI)];c.strokeStyle=c.fillStyle=col;c.lineCap=c.lineJoin='round';
+  const line=w=>{c.lineWidth=w;c.beginPath();for(let i=0;i<=24;i++)c.lineTo(...at(i));c.stroke();};
+  if(kind==='smooth')line(8);
+  else if(kind==='soft'){c.globalAlpha=0.13;for(let w=20;w>=2;w-=2)line(w);}
+  else if(kind==='spray'){
+    let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+    for(let i=0;i<230;i++){const p=at(r()*24),a=r()*6.3,d=10*Math.sqrt(r());c.beginPath();c.arc(p[0]+Math.cos(a)*d,p[1]+Math.sin(a)*d,0.9,0,7);c.fill();}
+  }else{const p=[];for(let i=0;i<=24;i++)p.push(...at(i));magicDraw(c,{k:'line',mg:'vine',sd:5,p,w:3.5,c:col},[1,0,0,1,0,0]);}
+  return cv;
+}
+const PLAIN=[['smooth','Smooth','Smooth: a line with a crisp edge',()=>{brushStyle='smooth';setPaintTool('pencil');}],
+  ['soft','Soft','Soft: a line that fades out at its edge, like an airbrush',()=>{brushStyle='soft';setPaintTool('pencil');}],
+  ['spray','Speckle','Speckle: sprays dots that build up where you linger',()=>setPaintTool('spray')],
+  ['vine','Vine','Vine: draw a line and a stem with leaves grows along it',()=>setPaintTool('vine')]];
+function syncPlain(){
+  if(!popLent||phone()||!folded())return;
+  const now=paintTool==='pencil'?brushStyle:paintTool,box=$('plainRow');box.replaceChildren();
+  for(const [k,name,tip,pick] of PLAIN){
+    if(k==='spray'&&aperOn())continue;
+    const t=document.createElement('div'),b=document.createElement('button'),n=document.createElement('span');
+    t.className='bgTile'+(now===k?' cur':'');b.dataset.plain=k;b.title=tip;pressed(b,now===k);n.className='bgName';n.textContent=name;
+    b.append(plainThumb(k),n);b.onclick=()=>{galOpen(false);pick();};t.append(b);box.append(t);
+  }
+  $('stampRow').replaceChildren(...Object.entries(STAMP_NAMES).map(([k,name])=>{
+    const b=document.createElement('button');b.dataset.libstamp=k;pressed(b,paintTool==='stamp'&&$('stampKind').value===k);
+    b.innerHTML=`<svg class="ic"><use href="#i-${STAMP_ICONS[k]}"/></svg>${name}`;b.title=name+': click on a tile to place it';
+    b.onclick=()=>{galOpen(false);$('stampKind').value=k;setPaintTool('stamp');};return b;}));
+}
+$('brushLib').onclick=()=>galOpen();
+
+// ----- the Repeat library: every way the tiles can repeat, on one page
+// A key is 'p4' (a kind of repeat), 'pair:circles' (a starting pair) or 'aper:spectre' (a never-repeating tiling). The
+// pictures (28b) are made by tools/make_repeats.py; a new kind needs a run of it and a place in REP_GROUPS.
+const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p6m']],
+  ['Slide and turn','no mirrors: every edge can move',['p1','p2','p3','p4','p6']],
+  ['With mirrors','mirror edges stay straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m']],
+  ['Kaleidoscopes','fixed shapes, for painting',['pmm','p4m','p3m1','p6m']],
+  ['Pairs','two tiles that fit together',['checker','squares','octagon','circles','waves'].map(k=>'pair:'+k)],
+  ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];
+const APER_TIPS={spectre:'One tile that covers everything without ever repeating, and is never flipped over',hat:'One tile that never repeats; a slider takes it from turtle to hat',
+  penrose:'Two diamonds that make patterns full of five-pointed stars',kite:'A kite and a dart that make five-way patterns',ab:'A square and a thin diamond that make eight-way patterns',
+  bee:'A big and a small L-shape whose edges stay straight'};
+function repInfo(key){
+  const [a,b]=key.split(':');
+  if(a==='pair')return {name:$('family').querySelector(`option[value=${b}]`).textContent,small:'two tiles',tip:'Two tiles that fit together, ready to shape. Opens in Two tiles'};
+  if(a==='aper')return {name:$('akind').querySelector(`option[value=${b}]`).textContent,small:'never repeats',tip:APER_TIPS[b]+'. Opens in Aperiodic; your own tile is kept'};
+  const [name,tip]=gridOf(a).names[a];return {name,small:a,tip};
+}
+function repNow(){
+  if(aperOn())return 'aper:'+$('akind').value;
+  return S.count===2&&$('family').value?'pair:'+$('family').value:S.sym;
+}
+// kinds that only work with one tile (their inner mirrors act on paint alone)
+function oneTileOnly(sym){const g=gridOf(sym);return !!g.groups[sym](g.sizes[0]).plain;}
+function pickRepeat(key){
+  const [a,b]=key.split(':');if(key===repNow())return;
+  if(a==='aper'){if(!aperOn())$('amode').click();if($('akind').value!==b){$('akind').value=b;$('akind').onchange();}syncAkind();}
+  else{
+    const count=a==='pair'?2:oneTileOnly(a)?1:S.count;
+    if(aperOn()||count!==S.count)document.querySelector(`[data-mode="${count}"]`).click();
+    if(a==='pair'){$('family').value=b;pickFamily();}
+    else if(a!==S.sym){$('sym').value=a;$('sym').onchange();}
+  }
+  repSync();
+}
+function repShow(){
+  const box=$('repList');
+  if(!box.children.length)for(const [head,small,keys] of REP_GROUPS){
+    const s=document.createElement('section'),h=document.createElement('h3'),g=document.createElement('div'),sm=document.createElement('small');
+    s.dataset.group=head;h.textContent=head;sm.textContent=small;h.append(sm);g.className='repGrid';
+    for(const k of keys){
+      const i=repInfo(k),b=document.createElement('button'),img=new Image(),n=document.createElement('span'),m=document.createElement('small');
+      b.dataset.rep=k;b.title=i.tip;img.src=REPEAT_PICS[k];img.alt='';n.textContent=i.name;m.textContent=i.small;b.append(img,n,m);
+      b.dataset.words=(i.name+' '+i.small+' '+i.tip+' '+head).toLowerCase();
+      b.onclick=()=>pickRepeat(k);b.onmouseenter=b.onfocus=()=>repTell(k);b.onmouseleave=b.onblur=()=>repTell();g.append(b);
+    }
+    s.append(h,g);box.append(s);
+  }
+  $('repFind').value='';repChip='';repFilter();repSync();
+}
+// the line at the bottom: what the kind under the pointer (else the one in use) does
+function repTell(k){const i=repInfo(k||repNow()),b=document.createElement('b');b.textContent=i.name+' ('+i.small+'). ';$('repTip').replaceChildren(b,i.tip+'.');}
+function repFilter(){
+  const q=$('repFind').value.trim().toLowerCase().split(/\s+/).filter(Boolean);let any=false;
+  for(const s of $('repList').children){
+    // searching or a chip leaves out Popular, whose kinds all show again further down
+    const shows=repChip?s.dataset.group===repChip:!(q.length&&s.dataset.group==='Popular');let n=0;
+    for(const b of s.querySelectorAll('[data-rep]')){const ok=shows&&q.every(w=>b.dataset.words.includes(w));b.hidden=!ok;if(ok)n++;}
+    s.hidden=!n;if(n)any=true;
+  }
+  $('repNone').hidden=any;
+  for(const b of $('repChips').children)pressed(b,b.dataset.chip===repChip);
+}
+$('repFind').oninput=repFilter;
+$('repChips').append(...['',...REP_GROUPS.slice(1).map(g=>g[0])].map(g=>{const b=document.createElement('button');b.dataset.chip=g;b.textContent=g||'All';
+  b.title=g?'Show only: '+g:'Show every kind';b.onclick=()=>{repChip=g;repFilter();};return b;}));
+// the button in the top bar names the kind in use; while the library is open its cards and settings follow
+function repSync(){
+  const k=repNow(),b=$('repeatBtn');
+  if(b.dataset.now!==k){
+    const i=repInfo(k);b.dataset.now=k;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':'')+i.name;$('repeatPic').src=REPEAT_PICS[k];
+    b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and tile colours`;
+  }
+  if($('repPop').hidden)return;
+  for(const c of $('repList').querySelectorAll('[data-rep]'))pressed(c,c.dataset.rep===k);
+  if(!$('repList').querySelector('[data-rep]:hover'))repTell();
+  // the settings of the editor on screen, borrowed from its page
+  const want=aperOn()?'aper':'tiles';
+  if(popRepeat!==want){
+    popReturn('repeatSet');popRepeat=want;
+    popLend('repeatSet',want==='aper'?[$('atheme').closest('label'),$('aby').closest('label')]
+      :[$('detailSeg').parentNode,$('theme').closest('label'),$('mixRow'),$('nightRow')],$('repSet'));
+  }
+}
+$('repMore').onclick=()=>{popOpen('repeat',false);showPage(aperOn()?toolPage():'Pattern');if(folded()){panelAuto=aperOn();fold(false);}};
+repSync();syncPopBtns();showRecent();

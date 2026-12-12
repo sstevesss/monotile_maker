@@ -37,6 +37,7 @@ function syncPaintBar(){
   $('inkBtn').hidden=t==='erase'||t==='pick'||t==='select';
   pressed($('shapesBtn'),isShape(t));
   for(const b of document.querySelectorAll('[data-stamp]'))pressed(b,b.dataset.stamp===$('stampKind').value);
+  $('inkRecent').hidden=$('inkBtn').hidden;if(popLent)syncPopBtns();
   if(t==='erase'||t==='pick'||t==='select')colourPop(false);
 }
 // the column and the bar float beside the strip while painting (phones: they sit in the sheet instead)
@@ -46,7 +47,7 @@ function syncPaintDock(){
   // R1: on a computer the paint tools sit in the strip and stay there in the tile editor
   for(const id of ['paintTools','paintBar']){const off=inSheet?false:id==='paintTools'&&!aper?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
   if(typeof syncSculptBar==='function')syncSculptBar();
-  if(!on)colourPop(false);
+  if(!on){colourPop(false);if(popLent){galOpen(false);for(const k of ['fx','layers','magic'])popOpen(k,false);}}
 }
 function placePaintDock(){
   const page=document.querySelector('[data-page="Draw"]'),inSheet=phone();
@@ -62,7 +63,8 @@ function showGrad(){showGradBox();}
 function colourPop(open){
   const p=$('colourPop');if(open===undefined)open=p.hidden;
   if(p.hidden===!open)return;p.hidden=!open;pressed($('inkBtn'),open);
-  if(open&&!phone()){const r=$('inkBtn').getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left-12))+'px';p.style.top=(r.bottom+8)+'px';}
+  if(popLent)colourPopLend(open);
+  if(open&&!phone())popPlace(p,$('inkBtn'));else p.style.maxHeight='';
 }
 // a colour chosen from a palette or the picker ends rainbow ink
 function chooseInk(c){$('rainbow').checked=false;setInk(c);if(typeof gradTakesInk==='function')gradTakesInk(c);}
@@ -86,7 +88,8 @@ for(const el of document.querySelectorAll('[data-pal]')){
 document.querySelectorAll('[data-stamp]').forEach(b=>b.onclick=()=>{$('stampKind').value=b.dataset.stamp;syncPaintBar();});
 document.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{fillKind=b.dataset.fill;setPaintTool('fill');});
 // swap the gradient's colours: the colour now in use becomes the one used before
-$('gradBtn').onclick=()=>gradReverse();
+// (with the panel away it opens the colours, with the Gradient box at the top)
+$('gradBtn').onclick=()=>{if(!phone()&&folded())colourPop();else gradReverse();};
 $('brushBtn').onclick=()=>setPaintTool(lastBrush);
 document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{brushStyle=b.dataset.brush;setPaintTool('pencil');});
 $('magicBtn').onclick=()=>setPaintTool(lastMagic);
@@ -95,7 +98,7 @@ $('inkBtn').onclick=()=>colourPop();
 $('popClose').onclick=()=>colourPop(false);
 $('dropper').onclick=()=>{colourPop(false);setPaintTool('pick');};
 // pressing anywhere else (the pattern included) closes the picker
-addEventListener('pointerdown',e=>{if(!$('colourPop').hidden&&!e.target.closest('#colourPop,#inkBtn'))colourPop(false);},true);
+addEventListener('pointerdown',e=>{if(!$('colourPop').hidden&&!e.target.closest('#colourPop,#inkBtn,#gradBtn,#ask'))colourPop(false);},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colourPop(false);});
 // The cursor shows the brush at its true size (Speckle: where dots can land; Soft: a faint ring where the softness fades out;
 // Steadiness: the brush on its string). Faint ghosts on the other copies of the tile (and its mirror images inside the
@@ -136,7 +139,7 @@ function paintCursor(c,M,W,H){
 // ----- recent colours are kept on this device (P6), and My palettes: recent colours kept as a palette of your own
 const inkOk=c=>typeof c==='string'&&/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(c);
 try{const r=JSON.parse(localStorage.getItem('monotile-recent')||'[]');if(Array.isArray(r))recent=r.filter(inkOk).slice(0,10);}catch(e){}
-$('recent').replaceChildren(...recent.map(swatch));
+showRecent();
 const MY_PALS_MAX=20;
 function myPals(){try{const p=JSON.parse(localStorage.getItem('monotile-palettes')||'[]');
   return Array.isArray(p)?p.filter(x=>x&&typeof x.name==='string'&&Array.isArray(x.cs)&&x.cs.length&&x.cs.every(inkOk)).slice(0,MY_PALS_MAX):[];}catch(e){return [];}}
@@ -184,10 +187,11 @@ function fxTool(t){return t!=='erase'&&t!=='fill'&&t!=='pick'&&t!=='select'&&t!=
 function syncFx(){
   const t=paintTool,on=fxTool(t);$('fxBox').hidden=!on;$('fxRow').hidden=!on||paintFx==='flat';
   for(const b of document.querySelectorAll('[data-fx]'))pressed(b,b.dataset.fx===paintFx);
+  if(popLent)syncPopBtns();
   const lab=$('fxRow').querySelector('span');if(lab)lab.textContent=paintFx==='metal'?'Shine':'Glow';
 }
 function setFx(v){
-  if(v==='neon'&&paintFx!=='neon'&&!$('night').checked&&!setFx.asked){setFx.asked=true;$('night').checked=true;nightChanged();say('Night tiles are on, so the glow shows. Switch them off under Pattern, Tile colours.');}
+  if(v==='neon'&&paintFx!=='neon'&&!$('night').checked&&!setFx.asked){setFx.asked=true;$('night').checked=true;nightChanged();say('Night tiles are on, so the glow shows. Switch them off beside Tile colours ('+(phone()?'Pattern':'the repeat button, top left')+').');}
   paintFx=v;syncFx();
 }
 document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.fx));

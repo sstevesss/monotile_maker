@@ -13,7 +13,7 @@ document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
   const N=GRID.sizes[+b.dataset.detail];if(N!==S.N){$('detail').value=N;$('detail').onchange();}});
 function syncControls(){
   if(!S)return;
-  gallerySync();syncLayers();
+  gallerySync();syncLayers();if(popLent)repSync();
   document.body.toggleAttribute('data-locked',isLocked());
   if(isLocked()&&$('lockNote').textContent!==lockText())$('lockNote').textContent=lockText();
   if(document.querySelector('#kalGroup [data-sym="'+S.sym+'"]'))$('kalGroup').open=true;
@@ -25,7 +25,7 @@ function syncControls(){
   }
 }
 // Aperiodic tilings as picture cards
-function syncAkind(){for(const b of document.querySelectorAll('[data-akind]'))pressed(b,b.dataset.akind===$('akind').value);}
+function syncAkind(){for(const b of document.querySelectorAll('[data-akind]'))pressed(b,b.dataset.akind===$('akind').value);if(popLent)repSync();}
 document.querySelectorAll('[data-akind]').forEach(b=>{b.title=b.textContent.trim();b.onclick=()=>{if($('akind').value!==b.dataset.akind){$('akind').value=b.dataset.akind;$('akind').onchange();}syncAkind();};});
 syncAkind();
 for(const [side,tip] of [['one','Shape the side marked with one arrow'],['two','Shape the side marked with two arrows']])document.querySelector(`[data-side=${side}]`).title=tip;
@@ -66,7 +66,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='0')$('view').click();
 });
 // the panel follows the editor when switching between the tile editor and the aperiodic one
-new MutationObserver(()=>{syncPage();showZoom();showRedo(aperOn()?aper.canRedo:future.length>0);pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper','data-adraw']});
+new MutationObserver(()=>{syncPage();repSync();showZoom();showRedo(aperOn()?aper.canRedo:future.length>0);pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper','data-adraw']});
 syncPage();syncControls();showZoom();
 
 // ---------- phone: bottom toolbar, pull-up sheet, More, finger taps ----------
@@ -120,7 +120,8 @@ for(const c of [cv,$('ac')]){
   c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
 }
 $('moreBtn').title='More: smooth step, explore, export, new tile and other settings';
-if(phone())fold(true);else sizeSheet();
+// the panel starts put away, unless it was left open (the aperiodic editor keeps its settings showing)
+if(phone()||!panelOpen&&!aperOn())fold(true);else{panelAuto=!panelOpen;sizeSheet();}
 // Rows that scroll sideways (the repeat cards on narrow windows, the paint tools in the sheet) also scroll by dragging them
 // with the mouse (owner, 2026-12-11); fingers already do. A drag past a few pixels is not a click on the card under it.
 function dragScroll(el){

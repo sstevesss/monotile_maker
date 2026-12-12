@@ -20,16 +20,19 @@ const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; ever
   $('paintTools').addEventListener('click',e=>{if(!aperOn()&&tool!=='paint'&&e.target.closest('button'))setTool('paint');},true);
 }
 // the sculpt settings bar: the same controls as the Sculpt page (moved, not copied, so every id still works)
-var sculptMoved=null;
+var sculptMoved=null,curveMoved=null;
 {
   sculptMoved=[];const page=document.querySelector('[data-page="Shape"]'),hint=document.createElement('p');hint.id='barHint';
   const v=document.createElement('button');v.id='barBreed';v.textContent='Variations';
   v.title='Show 8 variations of this tile to pick from (the same as Explore, Show 8 mutations)';v.onclick=()=>$('breedBtn').click();
-  v.classList.add('shapey');
+  v.classList.add('shapey','nc');hint.className='nc';
   for(const el of [page.querySelector('[data-slider^="brush|"]'),page.querySelector('[data-slider^="strength|"]'),$('one').closest('label'),$('minSize').closest('label'),$('soften')]){
     const ph=document.createComment('sculpt bar');el.before(ph);sculptMoved.push([el,ph]);
   }
   $('sculptBar').append(...sculptMoved.map(m=>m[0]),v,hint);
+  // Curves (batch 4): while the panel is away its controls are in the bar too
+  curveMoved=[$('cSmooth').parentNode,$('cRemove').parentNode,$('cTidy'),$('cCells').closest('label'),$('cLock').closest('label')].map(el=>{
+    const ph=document.createComment('curves bar');el.before(ph);return [el,ph];});
 }
 const BAR_HINTS={push:'Push: drag an edge or area; every copy follows.',add:'Grow: start inside a tile and drag outwards.',
   remove:'Carve: start inside a tile and drag over it.'};
@@ -39,9 +42,12 @@ function syncSculptBar(){
   // phones: the controls live on the Sculpt page; computers: in the bar
   if(inSheet&&!home)for(const [el,ph] of sculptMoved)ph.after(el);
   else if(!inSheet&&home)bar.prepend(...sculptMoved.map(m=>m[0]));
-  const on=!inSheet&&!aperOn()&&(tool==='push'||tool==='add'||tool==='remove');
+  const inBar=!inSheet&&folded();
+  if(inBar!==(curveMoved[0][0].parentNode===bar)){if(inBar)bar.append(...curveMoved.map(m=>m[0]));else for(const [el,ph] of curveMoved)ph.after(el);}
+  bar.classList.toggle('curves',tool==='curve');
+  const on=!inSheet&&!aperOn()&&(tool==='push'||tool==='add'||tool==='remove'||inBar&&tool==='curve');
   if(bar.hidden===on)bar.hidden=!on;
-  if(on)$('barHint').textContent=BAR_HINTS[tool];
+  if(on&&BAR_HINTS[tool])$('barHint').textContent=BAR_HINTS[tool];
 }
 placePaintDock();syncSculptBar();
 addEventListener('resize',syncSculptBar);

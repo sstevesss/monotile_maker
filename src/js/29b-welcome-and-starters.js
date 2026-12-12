@@ -1,6 +1,6 @@
 // ---------- your own colour mix, the welcome note, starter designs ----------
 // Mix from one colour: changing the colour or the kind of mix makes "My mix" the tile colours
-function inkPreviews(){if(follows(ink))$('current').style.background=inkLook(ink);$('recent').replaceChildren(...recent.map(swatch));}
+function inkPreviews(){if(follows(ink))$('current').style.background=inkLook(ink);showRecent();}
 function applyMix(){keepMix(harmony($('mixBase').value,$('mixKind').value));useTheme($('theme').value=MY_MIX);inkPreviews();autosave();redraw();}
 $('mixBase').oninput=applyMix;$('mixKind').onchange=applyMix;
 $('mixGo').onclick=()=>{

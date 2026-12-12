@@ -365,3 +365,12 @@ teacher asked for: make them easier to find (the first-minute hint shows them).
 - Codes are packed the way design links are and checked by `readBrush`. The 24 ready brushes come to 190-2,500 characters;
   palettes and gradients to under 100.
 - There is no public library: that would need a server.
+
+## 11. Brushes and stamps from SVG files (owner, 2026-12-12; next after batch 4)
+Owner: "let people export a brush as an svg and import them from svgs ... then people could make their own stamps and stuff
+with high precision and get to see them in the tiling!"
+- Export: each brush's own piece as an SVG (lines as strokes, fills as paths), with its settings inside, so it comes back unchanged.
+- Import: an SVG becomes a brush piece or a stamp of your own (one click places it). Paths, basic shapes, transforms, fills and
+  strokes are read; curves become points. Choose: keep its colours, or follow the ink; bend or stamp.
+- Limits, said plainly on import: text must be outlines; pictures, gradients, blurs and masks are left out; a piece is at most 4
+  widths long, 400 parts and 40,000 points (simplified to fit). Files are only read as shapes: nothing in them runs or loads.

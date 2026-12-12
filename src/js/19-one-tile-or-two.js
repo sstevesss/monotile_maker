@@ -3,7 +3,8 @@ const kept={};
 // the design each mode had last, so switching back brings it back
 function keepDesign(count,text){kept[count]=text;try{localStorage.setItem('monotile-mode'+count,text);}catch(e){}}
 function showMode(){
-  document.body.className=S.count===2?'two-mode':'one';
+  // (toggled one by one: the body carries other classes too, such as folded-panel)
+  document.body.classList.toggle('two-mode',S.count===2);document.body.classList.toggle('one',S.count!==2);
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',!document.body.dataset.aper&&+b.dataset.mode===S.count));
 }
 function setMode(count){

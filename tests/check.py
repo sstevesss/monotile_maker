@@ -282,10 +282,18 @@ def paint_tool(page, name):
     page.click(f'[data-paint="{name}"]')
 
 
+def pattern_btn(page):
+    """the Pattern button: on a phone's toolbar; on a computer the Repeat library took its place (R1 batch 4), so it is clicked from script"""
+    if page.is_visible("#patternBtn"):
+        page.click("#patternBtn")
+    else:
+        page.evaluate("$('patternBtn').click()")
+
+
 def pattern(page):
     """show the Pattern page (how copies repeat, detail, colours), with the folded Kaleidoscopes group open"""
     if page.evaluate("shown") != "Pattern":
-        page.click("#patternBtn")
+        pattern_btn(page)
     page.evaluate("$('kalGroup').open=true")
 
 
@@ -819,9 +827,9 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("p")
     to_sculpt(page)
     back = page.evaluate("tool")
-    page.click("#patternBtn")
+    pattern_btn(page)
     pat = page.inner_text("#panelTitle") == "Pattern" and page.is_visible("#symCards") and page.evaluate("tool") == "remove"
-    page.click("#patternBtn")
+    pattern_btn(page)
     check("Sculpt shows the icon of whichever of Push, Grow or Carve was picked and brings it back; Pattern opens and closes back",
           icon == "#i-grow" and icon2 == "#i-carve" and back == "remove" and pat and page.inner_text("#panelTitle") == "Sculpt", [icon, icon2, back, pat])
     page.keyboard.press("1")
@@ -986,7 +994,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("aperiodic mode: same frame, its own tools and panel, Export shows its exports, zoom and G work",
           aper_panel and aper_export and zoom_ok and page.is_visible("#akindCards"), [aper_panel, aper_export, zoom_ok])
     page.click('[data-mode="1"]')
-    check("back in One tile mode the tile tools and panel return", page.is_visible('[data-st="push"]') and page.is_visible("#patternBtn") and not page.is_visible("#apanel"))
+    check("back in One tile mode the tile tools and panel return", page.is_visible('[data-st="push"]') and page.is_visible("#repeatBtn") and not page.is_visible("#apanel"))
     page.evaluate("localStorage.removeItem('monotile-look')")
 
     # ----- phone size: bottom toolbar, pull-up sheet, More (clicked with the mouse; real phones not tested)
@@ -1019,10 +1027,10 @@ with page_with_hooks(HOOK) as (page, errors):
     check("phone: the paint sheet opens low with the paint tools (44 pixels), the size and the tile palette in view",
           len(tools_in) == 8 and min(tools_in) >= 44 and page.evaluate("$('paintTools').closest('#side')!==null")
           and peek["y"] + peek["height"] <= sheet["y"] + sheet["height"] and sheet["height"] < 844 * 0.6, [tools_in, sheet, peek])
-    page.click("#patternBtn")
+    pattern_btn(page)
     side, det = box_of("#side"), box_of('[data-detail="2"]')
     pat = page.is_visible("#symCards") and det["y"] + det["height"] <= side["y"] + side["height"]
-    page.click("#patternBtn")
+    pattern_btn(page)
     check("phone: Pattern pulls up its sheet with the repeat cards and Detail; tapping it again puts it away", pat and not page.is_visible("#side"))
     page.click("#moreBtn")
     more = page.inner_text("#panelTitle") == "More" and page.is_visible('[data-proxy="exportBtn"]')
@@ -1065,7 +1073,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.reload()
     page.wait_for_timeout(400)
     hello = page.is_visible("#hello")
-    page.click("#patternBtn")  # anything else puts the note away
+    page.click("#repeatBtn")  # anything else puts the note away
     gone = not page.is_visible("#hello")
     page.reload()
     page.wait_for_timeout(400)
@@ -4411,7 +4419,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.set_viewport_size({"width": 1280, "height": 860})
     names = page.evaluate("[...$('strip').querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.innerText.trim())")
     check("R1: the strip holds every tool with its name and fits from 600 pixels high",
-          names == ["Push", "Grow", "Carve", "Curves", "Brush", "Shapes", "Stamp", "Fill", "Eraser", "Pick", "Select", "Thread", "Pattern", "Pan", "Explore"]
+          names == ["Push", "Grow", "Carve", "Curves", "Brush", "Shapes", "Stamp", "Fill", "Eraser", "Pick", "Select", "Thread", "Pan", "Explore"]
           and all(fits), [names, fits])
     lit = "[...$('strip').querySelectorAll('button[aria-pressed=true]')].filter(b=>b.offsetParent&&getComputedStyle(b).color==='rgb(255, 255, 255)').map(b=>b.innerText.trim())"
     steps = []
@@ -4657,12 +4665,159 @@ with page_with_hooks(HOOK) as (page, errors):
     check("phone: New opens from More and fits, with 44-pixel buttons", fit)
     page.set_viewport_size({"width": 809, "height": 850})
 
+    # ----- R1 batch 4: the Repeat library and the pop-ups, on a page of its own with the side panel put away (as it starts)
+    pop = page.context.browser.new_page(viewport={"width": 1280, "height": 860})
+    pop_errs = []
+    pop.on("pageerror", lambda e: pop_errs.append(str(e)))
+    pop.goto(page.url.split("#")[0])
+    pop.wait_for_timeout(400)
+    pop.evaluate("hideHello()")
+    vis = "(id=>{const e=$(id);return !!e.offsetParent||getComputedStyle(e).position==='fixed'&&e.getClientRects().length>0})"
+    start = pop.evaluate(f"[folded(),{vis}('repeatBtn'),$('repeatName').textContent,{vis}('patternBtn')]")
+    check("on a computer the side panel starts put away, and the Repeat button names the kind in use", start == [True, True, "Slide", False], start)
+    missing = pop.evaluate("""()=>{const keys=REP_GROUPS.flatMap(g=>g[2]),all=GRIDS.flatMap(g=>Object.keys(g.groups));
+        return [all.filter(k=>!keys.includes(k)),keys.filter(k=>!REPEAT_PICS[k]),[...$('akind').options].map(o=>'aper:'+o.value).filter(k=>!keys.includes(k)),
+          [...$('family').options].map(o=>o.value).filter(v=>v&&!keys.includes('pair:'+v))]}""")
+    check("the Repeat library holds every kind of repeat, starting pair and never-repeating tiling, each with a picture", missing == [[], [], [], []], missing)
+    pop.click("#repeatBtn")
+    bare = pop.evaluate("""()=>[...document.querySelectorAll('#repPop button,#repPop input,#repPop select')].filter(e=>e.offsetParent&&!e.title&&!(e.closest('[title]'))).map(e=>e.id||e.textContent)""")
+    borrowed = pop.evaluate("['detailSeg','theme','mixGo','night'].map(i=>!!$(i).closest('#repPop'))")
+    pop.click('#repList [data-group="Slide and turn"] [data-rep="p4"]')
+    turned = pop.evaluate("[S.sym,$('repeatName').textContent,$('repPop').hidden,document.querySelector('[data-rep=p4]').getAttribute('aria-pressed'),$('repTip').textContent.slice(0,18)]")
+    pop.click('#repPop [data-detail="2"]')
+    fine = pop.evaluate("S.N===GRID.sizes[2]")
+    pop.click('#undo')
+    pop.click('#undo')
+    undone = pop.evaluate("[S.sym,$('repeatName').textContent]")
+    check("one click in the library changes the repeat, Detail works there, and Undo puts both back",
+          turned == ["p4", "Quarter turns", False, "true", "Quarter turns (p4)"] and fine and undone == ["p1", "Slide"] and not bare and all(borrowed), [turned, fine, undone, bare, borrowed])
+    pop.fill("#repFind", "mirror half")
+    found = pop.evaluate("[...document.querySelectorAll('[data-rep]')].filter(b=>b.offsetParent).map(b=>b.dataset.rep)")
+    pop.fill("#repFind", "zzz")
+    none = pop.is_visible("#repNone")
+    pop.fill("#repFind", "")
+    pop.click('[data-chip="Pairs"]')
+    pairs = pop.evaluate("[...document.querySelectorAll('[data-rep]')].filter(b=>b.offsetParent).length")
+    check("search and the chips narrow the library", "pmg" in found and "cmm" in found and "p1" not in found and none and pairs == 5, [found, none, pairs])
+    pop.click('[data-rep="pair:octagon"]')
+    pair = pop.evaluate("[S.count,$('repeatName').textContent,whole()]")
+    pop.click('[data-chip=""]')
+    pop.click('#repList [data-group="Kaleidoscopes"] [data-rep="p6m"]')
+    one = pop.evaluate("[S.count,S.sym,$('repeatName').textContent]")
+    pop.click('[data-rep="aper:penrose"]')
+    pop.wait_for_timeout(100)
+    ap = pop.evaluate("[aperOn(),$('akind').value,$('repeatName').textContent,!!$('atheme').closest('#repPop'),!!$('theme').closest('[data-page=Pattern]')]")
+    if not pop.is_visible("#repPop"):
+        pop.click("#repeatBtn")
+    pop.click('[data-rep="p2"] >> nth=0')
+    pop.wait_for_timeout(100)
+    back = pop.evaluate("[aperOn(),S.sym,folded()]")
+    check("pairs, one-tile kaleidoscopes and never-repeating tilings open from the library in the right editor, and back",
+          pair == [2, "Pair: Octagon and square", True] and one == [1, "p6m", "Six-way kaleidoscope"] and ap[:3] == [True, "penrose", "Penrose rhombs"] and back == [False, "p2", True], [pair, one, ap, back])
+    if not pop.is_visible("#repPop"):
+        pop.click("#repeatBtn")
+    pop.click("#repFind")
+    pop.keyboard.press("Escape")
+    esc = pop.evaluate("[$('repPop').hidden,document.activeElement.id,!!$('detailSeg').closest('[data-page=Pattern]'),!!$('atheme').closest('[data-page=Aperiodic]')]")
+    pop.keyboard.press("Enter")
+    keyed = pop.evaluate("[$('repPop').hidden,document.activeElement.id]")
+    pop.keyboard.press("Escape")
+    check("Esc closes the library, gives the settings back to the panel and the keyboard back to its button; Enter opens it again",
+          esc == [True, "repeatBtn", True, True] and keyed == [False, "repFind"], [esc, keyed])
+
+    # painting: the colour, brush, effect, layer and reshape pop-ups
+    def pop_stroke(x0, y0, x1, y1):
+        pop.mouse.move(x0, y0)
+        pop.mouse.down()
+        pop.mouse.move(x1, y1, steps=8)
+        pop.mouse.up()
+    pop.click("#brushBtn")
+    pop.click("#inkBtn")
+    pop.click('#colourPop [data-pal="bright"] .sw >> nth=0')
+    colour = pop.evaluate("[ink,$('colourPop').hidden,!!$('tileInks').closest('#colourPop')]")
+    pop_stroke(640, 640, 760, 700)
+    drawn = pop.evaluate("[$('colourPop').hidden,S.art.length>0,$('inkRecent').children.length,!!$('tileInks').closest('[data-page=Draw]')]")
+    pop.evaluate("chooseInk('#000000')")
+    pop.click("#inkRecent .sw >> nth=0")
+    check("the colour pop-up holds the palettes, drawing closes it and the colour shows on the bar, one click away",
+          colour == ["#e63946", False, True] and drawn == [True, True, 1, True] and pop.evaluate("ink") == "#e63946", [colour, drawn])
+    lib = []
+    for sel, want in [('[data-plain="vine"]', "vine Vine"), ('[data-plain="soft"]', "pencil Soft"), ('[data-libstamp="heart"]', "stamp Heart"), ('[data-ready] >> nth=1', "pattern Braid"), ('[data-plain="smooth"]', "pencil Smooth")]:
+        pop.click("#brushLib")
+        pop.click("#brushGal " + sel)
+        got = pop.evaluate("paintTool+' '+$('brushLibName').textContent+($('brushGal').hidden?'':' still open')")
+        if got != want:
+            lib.append([want, got])
+    check("the brush library picks every sort of brush and stamp in two clicks, and the bar names it", not lib, lib)
+    pop.click("#fxBtn")
+    pop.click('#fxPop [data-fx="metal"]')
+    fx = pop.evaluate("[paintFx,$('fxNow').textContent]")
+    pop.click("#layersBtn")
+    pop.click("#layersPop #lyAdd")
+    ly = pop.evaluate("[$('fxPop').hidden,layersOf(S).length,$('layersBtnNow').textContent,!!$('fxBox').closest('[data-page=Draw]')]")
+    pop.click("#brushLib")
+    pop.click('#brushGal [data-plain="vine"]')
+    pop_stroke(620, 600, 760, 660)
+    pop.click("#magicPopBtn")
+    before_g = pop.evaluate("JSON.stringify(lastMagicRec())")
+    pop.click("#magicPop #mShuffle")
+    shuffled = pop.evaluate("JSON.stringify(lastMagicRec())") != before_g
+    pop.click("#brushLib")
+    pop.click('#brushGal [data-plain="smooth"]')
+    gone = pop.evaluate("[$('magicPop').hidden,$('magicPopBtn').hidden,!!$('magicBox').closest('[data-page=Draw]')]")
+    check("Effect, Layers and Reshape work from their pop-ups, one open at a time", fx == ["metal", "Metallic"] and ly[0] and ly[1] == 2 and ly[2] == "Layer 2" and ly[3] and shuffled and gone == [True, True, True], [fx, ly, shuffled, gone])
+    pop.click('#paintTools [data-paint="fill"]')
+    pop.click('[data-fill="gradient"]')
+    pop.click("#gradBtn")
+    grad = pop.evaluate("[!!$('gradBox').closest('#colourPop'),$('gradBox').getClientRects().length>0]")
+    pop.keyboard.press("Escape")
+    check("the gradient is shaped in the colour pop-up", grad == [True, True], grad)
+    pop.click('[data-st="curve"]')
+    curve = pop.evaluate(f"[{vis}('cTidy'),{vis}('soften')]")
+    pop.click('[data-st="push"]')
+    push_bar = pop.evaluate(f"[{vis}('cTidy'),{vis}('soften')]")
+    check("with the panel away the top bar holds the Curves settings too", curve == [True, False] and push_bar == [False, True], [curve, push_bar])
+    pop.click("#designsBtn")
+    des = pop.evaluate("[folded(),shown]")
+    pop.click("#designsBtn")
+    des2 = pop.evaluate("[folded(),shown]")
+    pop.click("#fold")
+    opened = pop.evaluate("[folded(),$('cTidy').closest('section')?.dataset.page]")
+    pop.reload()
+    pop.wait_for_timeout(400)
+    kept_open = pop.evaluate("folded()")
+    pop.click("#fold")
+    pop.reload()
+    pop.wait_for_timeout(400)
+    check("the panel opens for My designs and goes away after; opened by hand it stays, and is remembered",
+          des == [False, "Designs"] and des2 == [True, "Shape"] and opened == [False, "Shape"] and kept_open is False and pop.evaluate("folded()") is True, [des, des2, opened, kept_open])
+    crowd = []
+    for w in (720, 809, 989, 1280, 1600):
+        pop.set_viewport_size({"width": w, "height": 850})
+        pop.click("#brushBtn")
+        pop.wait_for_timeout(60)
+        hit = pop.evaluate("""()=>{const R=i=>$(i).getBoundingClientRect(),o=(a,b)=>{a=R(a);b=R(b);return a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom};
+            return [['topLeft','topRight'],['paintBar','side'],['paintBar','strip']].filter(p=>o(...p)).map(p=>p.join('+'));}""")
+        pop.click("#repeatBtn")
+        r = pop.evaluate("(()=>{const r=$('repPop').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})()")
+        pop.keyboard.press("Escape")
+        if hit or not r:
+            crowd.append([w, hit, r])
+    check("the bars do not overlap and the library fits, from 720 to 1600 pixels wide", not crowd, crowd)
+    pop.set_viewport_size({"width": 390, "height": 844})
+    pop.wait_for_timeout(150)
+    pop.click('[data-tool="paint"]')
+    phone4 = pop.evaluate(f"[{vis}('repeatBtn'),{vis}('brushLib'),{vis}('patternBtn'),!!$('detailSeg').closest('[data-page=Pattern]'),!!$('cTidy').closest('[data-page=Shape]')]")
+    check("phones keep their sheets", phone4 == [False, False, True, True, True], phone4)
+    check("no script errors with the panel away", not pop_errs, pop_errs)
+    pop.close()
+
     # the repeat cards scroll sideways on a narrow window: dragging them with the mouse scrolls without picking (2026-12-11)
     page.set_viewport_size({"width": 600, "height": 850})
     page.evaluate("localStorage.clear()")
     page.reload()
     page.wait_for_timeout(400)
-    page.click("#patternBtn")
+    pattern_btn(page)
     page.wait_for_timeout(200)
     r = page.evaluate("()=>{const b=document.querySelector('#symCards .cards').getBoundingClientRect();return [b.x,b.y,b.width,b.height]}")
     sym0 = page.evaluate("$('sym').value")

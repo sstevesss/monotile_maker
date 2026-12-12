@@ -50,7 +50,7 @@ button[aria-pressed=true],button[aria-selected=true]{background:var(--on);border
 #side.folded{bottom:auto}#side.folded #pages{display:none}
 body.folded-panel #viewPill{right:12px}
 #pages{overflow:auto;flex:1;min-height:0;padding:4px 14px 14px}
-.page{display:flex;flex-direction:column;gap:11px}.page.curves>.nc,.page:not(.curves)>.cvo{display:none!important}
+.page{display:flex;flex-direction:column;gap:11px}.page.curves>.nc,.page:not(.curves)>.cvo,#sculptBar.curves>.nc,#sculptBar:not(.curves)>.cvo{display:none!important}
 #cBar{position:fixed;z-index:3;gap:4px}#cBar[hidden],body[data-aper] #cBar{display:none}#cBar button{min-height:44px;padding:0 12px}#sculptSeg button{padding:6px 8px}.page[hidden]{display:none}.page>*{flex:none}
 h3{margin:6px 0 -4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
 .sl{display:grid;grid-template-columns:1fr 70px;gap:2px 8px;align-items:center;font-size:13px}
@@ -220,6 +220,37 @@ body:not([data-inhand=paint]):not([data-aper]) #strip #paintTools [aria-pressed=
 body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{display:none}#side #paintTools .tl{display:none}
 :focus-visible{outline:2px solid var(--on);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+/* R1 batch 4: the Repeat library and the pop-ups (28d); the side panel starts put away on a computer */
+body:not(.folded-panel) .folded-only{display:none!important}
+.pop{flex-direction:column;align-items:stretch;gap:8px;padding:12px;width:284px;box-sizing:border-box;background:var(--panel);overflow:auto;z-index:4}
+.pop[hidden],.pop [hidden]{display:none!important}.pop>*{flex:none}
+#fxPop h3,#magicPop h3{margin-top:0}.pop #magicBox,.pop #fxBox{display:flex;flex-direction:column;gap:9px}.pop #fxSeg button{flex:1}
+#layersPop details{border:0;padding:0}#layersPop summary{display:none}#layersPop details>div{margin-top:0}
+#side.folded{width:auto}#side.folded>header{padding:2px 4px 2px 12px}#side.folded h2{font-size:13px}
+@media (min-width:701px){body.folded-panel #paintBar,body.folded-panel #sculptBar{max-width:calc(100% - 152px - 168px)}
+  body.folded-panel #brushSeg,body.folded-panel #magicSeg,body.folded-panel #stampSeg{display:none!important}
+  body.folded-panel #status{left:50%;max-width:min(520px,calc(100% - 300px))}}
+#brushLib,#fxBtn,#layersBtn,#magicPopBtn{white-space:nowrap;padding:5px 9px;font-size:12.5px}
+#inkRecent{display:flex;gap:3px}#inkRecent .sw{width:18px;height:18px;border-radius:50%}
+#colourPop{overflow:auto;box-sizing:border-box}#colourPop.full{width:300px;background:var(--panel)}#colourPop>*{flex:none}
+#popMore{display:flex;flex-direction:column;gap:9px}#popMore:empty{display:none}#colourPop.full #picker,#colourPop.full #popRow{order:2}#colourPop.full #popMore{order:1}
+#stampRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#stampRow button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:5px 2px}
+.b[aria-pressed=true]:hover:not(:disabled){background:var(--on)}#plainRow.bgGrid{grid-template-columns:repeat(4,1fr)}
+#repeatBtn{padding:0 8px;font-weight:600}#repeatPic{width:26px;height:26px;border-radius:6px;display:block}
+#repeatName{max-width:170px;overflow:hidden;text-overflow:ellipsis}
+#repPop{width:500px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#repFind{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--chip);color:inherit}
+#repChips{display:flex;flex-wrap:wrap;gap:4px}#repChips button{border-radius:20px;padding:4px 10px;font-size:12px;background:var(--chip)}#repChips button[aria-pressed=true]{background:var(--on);color:#fff}
+#repSet{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;align-items:center}
+#repList h3{display:flex;gap:8px;align-items:baseline;margin:10px 0 5px}#repList h3 small{text-transform:none;letter-spacing:0;font-weight:400}
+.repGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.repGrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:11px;line-height:1.15}
+.repGrid button:hover{border-color:var(--line)}.repGrid button[aria-pressed=true]{background:var(--chip);color:var(--ink);border-color:var(--on)}
+.repGrid img{width:100%;aspect-ratio:1;border-radius:7px;display:block}.repGrid small{font-size:10px;color:var(--soft)}
+#repPop footer{position:sticky;bottom:-12px;margin:0 -12px -12px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between}
+#repTip{min-height:35px;flex:1}#repMore{font-size:12px;flex:none}
+@media (max-width:1180px){#repeatName{max-width:96px}}
+@media (min-width:701px) and (max-width:1020px){#topRight .lbl,#topLeft>b{display:none}}
 /* phones and narrow windows: a bottom toolbar, a pull-up sheet, and the rest under More */
 .phone-only{display:none!important}
 #grab{display:none}
@@ -321,6 +352,7 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
   <button id="docName" class="b" hidden title="The name of this design. Click to rename it"></button>
   <button id="saveState" class="b" hidden><span class="tick" aria-hidden="true">✓</span><span class="lbl">Saved</span></button>
   <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Aperiodic</button></div>
+  <button id="repeatBtn" class="b desk-only"><img id="repeatPic" alt=""><span id="repeatName">Slide</span><span aria-hidden="true">&#9662;</span></button>
 </div>
 <div id="topRight" class="pill">
   <button id="newBtn" class="b"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">New</span></button><button id="reset" hidden></button>
@@ -333,7 +365,7 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
 <nav id="strip" class="pill" aria-label="Tools">
   <button class="tiles-only phone-only" id="sculptBtn" aria-pressed="false"><svg class="ic"><use href="#i-push"/></svg>Sculpt</button>
   <button class="tiles-only phone-only" data-tool="paint"><svg class="ic"><use href="#i-paint"/></svg>Paint</button>
-  <button class="tiles-only" id="patternBtn" aria-pressed="false"><svg class="ic"><use href="#i-pattern"/></svg>Pattern</button>
+  <button class="tiles-only phone-only" id="patternBtn" aria-pressed="false"><svg class="ic"><use href="#i-pattern"/></svg>Pattern</button>
   <button class="tiles-only" data-tool="pan"><svg class="ic"><use href="#i-pan"/></svg>Pan</button>
   <span class="sep tiles-only"></span>
   <button class="tiles-only" id="exploreBtn" aria-pressed="false"><svg class="ic"><use href="#i-explore"/></svg>Explore</button>
@@ -355,6 +387,8 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
 <div id="paintBar" class="pill" hidden>
   <b id="paintName">Brush</b>
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
+  <span id="inkRecent" class="desk-only folded-only" role="group" aria-label="Recent colours"></span>
+  <button id="brushLib" class="desk-only folded-only" title="Every brush and stamp, with pictures. Make your own here too"><span id="brushLibName">Smooth</span> <span aria-hidden="true">&#9662;</span></button>
   <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray" class="tiles-only">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
   <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><button id="brushPick" title="Pattern brushes: pick one, make your own, edit or delete"><canvas width="80" height="40"></canvas><span id="brushPickName">Pattern brushes</span><span aria-hidden="true">&#9662;</span></button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button></div>
@@ -373,20 +407,37 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
   <div id="selSeg" class="seg" role="group" aria-label="Pick strokes by"><button data-selby="tap">Tap</button><button data-selby="lasso">Lasso</button></div>
   <button id="selDel">Delete</button>
   <button id="selBrush" hidden>Change brush</button>
+  <button id="fxBtn" class="desk-only folded-only" title="Effect: flat, neon or metallic"><span id="fxNow">Effect</span> <span aria-hidden="true">&#9662;</span></button>
+  <button id="layersBtn" class="tiles-only desk-only folded-only" title="Layers: which one you paint on, and clearing the drawing"><span id="layersBtnNow">Layer 1</span> <span aria-hidden="true">&#9662;</span></button>
+  <button id="magicPopBtn" class="desk-only folded-only" hidden title="Reshape the magic stroke you drew last">Reshape <span aria-hidden="true">&#9662;</span></button>
   <p id="paintHint" hidden></p>
 </div>
 <div id="sculptBar" class="pill tiles-only" aria-label="Sculpt settings" hidden></div>
-<div id="brushGal" class="pill" role="dialog" aria-label="Pattern brushes" hidden>
-  <header>Pattern brushes <button id="galClose" class="b" aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+<div id="brushGal" class="pill" role="dialog" aria-label="Brushes" hidden>
+  <header>Brushes <button id="galClose" class="b" aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button></div>
-  <h4>Ready-made</h4><div id="readyRow" class="bgGrid"></div>
+  <h4 class="desk-only folded-only">Plain and magic</h4><div id="plainRow" class="bgGrid desk-only folded-only"></div>
+  <h4 class="tiles-only desk-only folded-only">Stamps</h4><div id="stampRow" class="tiles-only desk-only folded-only"></div>
+  <h4>Pattern brushes</h4><div id="readyRow" class="bgGrid"></div>
   <h4>Yours</h4><div id="pbRow" class="bgGrid"></div><p id="pbNone" class="bgKey">Brushes you make show here, kept for next time.</p>
   <p class="bgKey"><b>&#8767;</b> bends round curves &nbsp; <b>&#8280;</b> stamps copies &nbsp; <b>&#9679;</b> follows your ink &nbsp; <b>&#9681;</b> keeps its colours &nbsp; <b>&#9675;</b> used once, not kept</p>
+</div>
+<div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>
+<div id="layersPop" class="pill pop" role="dialog" aria-label="Layers" hidden></div>
+<div id="magicPop" class="pill pop" role="dialog" aria-label="Last magic stroke" hidden></div>
+<div id="repPop" class="pill pop" role="dialog" aria-label="How the tiles repeat" hidden>
+  <header>How the tiles repeat <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <input id="repFind" type="text" placeholder="Search: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
+  <div id="repChips" role="group" aria-label="Show"></div>
+  <div id="repSet"></div>
+  <div id="repList"></div><p id="repNone" hidden>Nothing matches. Try another word.</p>
+  <footer><p id="repTip"></p><button id="repMore" title="Open the panel with the rest of the pattern settings, such as corner angle, stretch and smooth edges">More settings</button></footer>
 </div>
 <div id="colourPop" class="pill" role="dialog" aria-label="Colour picker" hidden>
   <header>Colour <button id="popClose" class="b" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div id="picker"><canvas id="spectrum" width="180" height="120" aria-label="Hue and saturation"></canvas><canvas id="shade" width="22" height="120" aria-label="Lightness"></canvas></div>
   <div id="popRow"><span id="current"></span><input id="hex" type="text" value="#000000" maxlength="7" size="8" spellcheck="false" aria-label="Hex code"><button id="dropper" class="b" aria-label="Pick from the pattern"><svg class="ic"><use href="#i-pick"/></svg></button></div>
+  <div id="popMore"></div>
 </div>
 
 <div id="undoPill" class="pill">

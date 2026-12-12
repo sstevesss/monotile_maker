@@ -508,6 +508,19 @@ Codes: `33-share-codes.js`, links `page#x=` + linkSqueeze of `{app,share:'brush'
 New, Undo, Redo never leaves a plain tile joined to the old entry. `mutate` (14) passes `s:1` to `push`: without it Surprise and Variations moved nothing.
 Tests: `new_tile(page)`. Explore keeps silhouette, breeding and replay until batch 4 or 6. Left out: first visit opening on a starter (R1 section 8).
 
+Batch 4 done (awaiting owner's try): pop-ups instead of the panel, `28d-popovers.js`. On a computer the panel starts folded (`panelOpen`,
+`localStorage` `monotile-panel`; `panelAuto` = opened by a page that needs it: `AWAY` pages and the aperiodic settings; `syncPage` folds it
+again after). `POPS` (fx, layers, magic, repeat) + `colourPop` + `galOpen`: a pop-up borrows the panel's own controls (`popLend`, comment
+placeholders) and returns them on closing, so ids stay unique and phones keep their sheets. `.folded-only` shows only while the panel is
+away. Esc closes and focuses the button (`popBack`, capture listener). Repeat library: `#repeatBtn` in the top bar, `REP_GROUPS`, keys
+`p4` / `pair:circles` / `aper:spectre`, `pickRepeat`, `repSync` (from syncControls, syncAkind, the mode observer). Its pictures are
+`28b-repeat-pictures.js`, made by `tools/make_repeats.py` (a new kind of repeat needs a run of it and a place in `REP_GROUPS`; a check
+says so). `#patternBtn` is phone-only now; More settings in the library opens the Pattern page. `#brushLib` = the brush library button
+(plain brushes, stamps, pattern brushes in `#brushGal`). Curves' controls sit in `#sculptBar` while the panel is away (`curveMoved`).
+`showMode` toggles its body classes (it used to wipe the others, `folded-panel` included). tests/common.py opens the panel for
+the older checks (`monotile-panel`=open); the batch 4 block uses its own page with the panel away.
+Next (owner, 2026-12-12): brushes and stamps in and out as SVG files, `reviews/R1-experience.md` section 11.
+
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
 phases 10-12. Each starts with a review and a list for the owner, with no change to the app.

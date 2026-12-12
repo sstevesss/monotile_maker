@@ -38,6 +38,6 @@ function outline(s,smooth){
 let cache=null;
 // with a curve in use (Curves, 11c) the outline is the curve's
 const shapes=()=>cache||(cache=curveShapes()||[...Array(S.count).keys()].map(s=>outline(s,val('smooth'))));
-const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;autosave();redraw();if(document.body.className)showMode();syncControls();if(typeof showMagicBox==='function')showMagicBox();};
+const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;autosave();redraw();if(document.body.matches('.one,.two-mode'))showMode();syncControls();if(typeof showMagicBox==='function')showMagicBox();};
 const pathOf=lists=>{const p=new Path2D();for(const l of lists){l.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();}return p;};
 

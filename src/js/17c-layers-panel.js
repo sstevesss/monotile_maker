@@ -26,7 +26,7 @@ function syncLayers(){
   if(list.dataset.sig!==sig){list.dataset.sig=sig;list.replaceChildren(...want.map(([id,name,n,h])=>layerRow(id,name,n,h,id===cur)));}
   else for(const r of list.children)r.setAttribute('aria-selected',+r.dataset.ly===cur);
   const now=cur===0?{name:'Old painting',op:oldOf(S).op,blend:'normal'}:layerById(cur);
-  $('layerNow').textContent=now.name;
+  $('layerNow').textContent=$('layersBtnNow').textContent=now.name;
   if(document.activeElement!==$('lyop')&&document.activeElement!==$('lyopN')){$('lyop').value=Math.round(now.op*100);$('lyopN').value=$('lyop').value;}
   if(!$('lyBlend').options.length)for(const [k,v] of Object.entries(BLENDS))$('lyBlend').append(new Option(v,k));
   $('lyBlend').value=now.blend;$('lyBlendRow').hidden=cur===0;

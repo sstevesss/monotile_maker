@@ -54,7 +54,7 @@ document.querySelector('[data-brush=smooth]').title='Smooth: a line with a crisp
 document.querySelector('[data-brush=soft]').title='Soft: a line that fades out at its edge, like an airbrush';
 document.querySelector('[data-fill=plain]').title='Plain: fill with one colour';
 document.querySelector('[data-fill=gradient]').title='Gradient: press in an area and drag; the colour fades into the one you used before (X)';
-Object.assign($('gradBtn'),{title:'The gradient you fill with (shape it in the Gradient box, in the Colours panel). Click to reverse it'});
+Object.assign($('gradBtn'),{title:'The gradient you fill with (shape it in the Gradient box, with the colours)'});
 for(const [k,tip] of Object.entries({l:'Straight: the colours run along the line you drag',r:'Round: the colours spread out in circles from where you press',s:'Sweep: the colours go round where you press, like a clock hand',m:'Mirrored: the colours run out both ways from where you press'}))
   document.querySelector(`[data-gshape=${k}]`).title=tip;
 for(const [k,tip] of Object.entries({o:'Once: past the ends, the end colours carry on',r:'Repeat: the gradient starts again past its end, as stripes or rings',b:'Back and forth: the gradient runs back and forth, with no hard seams'}))

@@ -29,8 +29,13 @@ function syncPage(){
   $('strip').classList.toggle('away',AWAY.includes(shown));
   // opening Pattern, Export, Explore or More shows the panel; picking a tool leaves it as it is
   gallerySync();
-  if(folded()&&AWAY.includes(shown))fold(false);
+  // (R1 batch 4: on a computer the panel starts put away. A page opened from a button, and the aperiodic editor's own
+  // settings, open it for as long as they are needed)
+  const away=AWAY.includes(shown),settings=!phone()&&page==='Aperiodic';
+  if(folded()&&(away||settings&&syncPage.was!==page)){if(!phone())panelAuto=true;fold(false);}
+  else if(panelAuto&&!away&&!settings&&!phone()){panelAuto=false;fold(true);}
   else if(peeking&&phone())sizeSheet();
+  syncPage.was=page;
   syncPaintDock();
 }
 const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art moves with it.',
@@ -67,8 +72,11 @@ const folded=()=>$('side').classList.contains('folded');
 let sheetH=0;
 // full height leaves room above the sheet for the top bar, a message and Undo/Fit
 const sheetMost=()=>Math.max(200,innerHeight-260),sheetHalf=()=>Math.round(innerHeight*0.45);
-function fold(on){if(!on)peeking=true;$('side').classList.toggle('folded',on);document.body.classList.toggle('folded-panel',on);
-  $('fold').textContent=on?'‹':'›';$('fold').title=on?'Open the panel':phone()?'Put the panel away':'Fold the panel away';sizeSheet();}
+// panelOpen: left open on a computer (remembered). panelAuto: opened by a page that needed it, and goes away with it
+var panelOpen=false,panelAuto=false;
+try{panelOpen=localStorage.getItem('monotile-panel')==='open';}catch(e){}
+function fold(on){if(!on)peeking=true;if(popLent)popsClose();$('side').classList.toggle('folded',on);document.body.classList.toggle('folded-panel',on);
+  $('fold').textContent=on?'‹':'›';$('fold').title=on?'Open the panel with all settings':phone()?'Put the panel away':'Fold the panel away';sizeSheet();if(popLent)syncSculptBar();}
 // The sheet opens low ("peeking"), down to the element marked data-peek on the page shown (pages without
 // one open halfway); "Pull up for more" shows when there is more below.
 function peekH(){
@@ -90,8 +98,16 @@ function sizeSheet(h){
 $('pullUp').onclick=()=>sizeSheet(sheetMost());
 addEventListener('resize',()=>sizeSheet());
 // crossing into phone size puts the sheet away; going back to a wide window opens the panel
-matchMedia('(max-width:700px)').addEventListener('change',e=>fold(e.matches));
-$('fold').onclick=()=>fold(!$('side').classList.contains('folded'));
+matchMedia('(max-width:700px)').addEventListener('change',e=>{panelAuto=false;fold(e.matches||!panelOpen);if(!e.matches){syncPage.was='';syncPage();}});
+// on a computer the choice is remembered; folding away a page such as My designs also goes back to the tool
+$('fold').onclick=()=>{
+  const on=!folded();
+  if(!phone()){
+    if(on&&AWAY.includes(shown))showPage(toolPage());
+    panelOpen=!on;panelAuto=false;try{localStorage.setItem('monotile-panel',on?'away':'open');}catch(e){}
+  }
+  fold(on);
+};
 // a colour button for the palettes (17b) and Recent colours
 function swatch(c){const b=document.createElement('button');b.className='sw';b.style.background=inkLook(c);b.title=inkName(c);b.setAttribute('aria-label',inkName(c));b.onclick=()=>chooseInk(c);return b;}
 let hsl=[0,0,0];
@@ -137,7 +153,9 @@ function readHex(){
 }
 $('hex').oninput=()=>{if($('hex').value.replace('#','').length===6){const c=readHex();if(c){$('rainbow').checked=false;ink=c;hsl=hexHsl(c);drawPicker();}}};
 $('hex').onchange=()=>chooseInk(readHex()||ink);
-function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);$('recent').replaceChildren(...recent.map(swatch));
+// Recent colours, in the palettes and (the newest five) on the paint bar
+function showRecent(){$('recent').replaceChildren(...recent.map(swatch));$('inkRecent').replaceChildren(...recent.slice(0,5).map(swatch));}
+function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);showRecent();
   try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}if(typeof showGrad==='function')showGrad();
   const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
 function setPaintTool(t){
