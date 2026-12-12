@@ -51,7 +51,7 @@
     const run=()=>{
       if(mine!==fencing)return;
       const until=performance.now()+10;
-      do{const r=job.next();if(r.done){fence=r.value;drawEdge();return;}}while(performance.now()<until);
+      do{const r=job.next();if(r.done){fence=r.value;drawEdge();drawOver();return;}}while(performance.now()<until);
       setTimeout(run,4);
     };
     run();
@@ -77,22 +77,25 @@
     picked=i;grab={i,was};say('');changed();showFence(i);
   };
   ed.onpointermove=ev=>{
-    if(!grab)return;
-    let [x,y]=fromEd(edPos(ev));x=Math.max(-0.15,Math.min(1.15,x));y=Math.max(-0.65,Math.min(0.65,y));
+    if(grab)moveDot(grab.i,...fromEd(edPos(ev)));
+  };
+  // take dot i towards a place (in the side's own units) as far as the tiles allow
+  function moveDot(i,x,y){
+    x=Math.max(-0.15,Math.min(1.15,x));y=Math.max(-0.65,Math.min(0.65,y));
     // travel towards the pointer in small steps, so the dot can never hop over the line
-    const here=E().pts[grab.i],n=Math.min(40,Math.ceil(Math.hypot(x-here[0],y-here[1])/0.025))||1;
+    const here=E().pts[i],n=Math.min(40,Math.ceil(Math.hypot(x-here[0],y-here[1])/0.025))||1;
     const way=t=>[here[0]+(x-here[0])*t,here[1]+(y-here[1])*t];
     let reach=0,stopped=false;
     for(let k=1;k<=n&&!stopped;k++){
-      if(allowed(grab.i,...way(k/n))){reach=k/n;continue;}
+      if(allowed(i,...way(k/n))){reach=k/n;continue;}
       stopped=true;
-      let hi=k/n;for(let m=0;m<5;m++){const mid=(reach+hi)/2;if(allowed(grab.i,...way(mid)))reach=mid;else hi=mid;}
+      let hi=k/n;for(let m=0;m<5;m++){const mid=(reach+hi)/2;if(allowed(i,...way(mid)))reach=mid;else hi=mid;}
     }
     [x,y]=way(reach);
     say(stopped?'Stopped there: a tile would cross itself.':'');
-    const pts=E().pts.slice();pts[grab.i]=[x,y];
+    const pts=E().pts.slice();pts[i]=[x,y];
     D=withE(D,{pts,smooth:E().smooth});changed();
-  };
+  }
   ed.onpointerup=ed.onpointercancel=()=>{if(grab){remember(grab.was);grab=null;hideFence();}};
   // try a new shape for the selected side; says why if it will not go
   function offer(e_,why){

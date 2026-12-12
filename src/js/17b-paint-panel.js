@@ -44,8 +44,8 @@ function syncPaintBar(){
 function syncPaintDock(){
   // (P13: in the aperiodic editor, while doodling with the Colours page shown)
   const aper=!!document.body.dataset.aper,on=aper?aperDoodling():tool==='paint'&&shown==='Draw',inSheet=phone();
-  // R1: on a computer the paint tools sit in the strip and stay there in the tile editor
-  for(const id of ['paintTools','paintBar']){const off=inSheet?false:id==='paintTools'&&!aper?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
+  // R1: on a computer the paint tools sit in the strip and stay there
+  for(const id of ['paintTools','paintBar']){const off=inSheet||id==='paintTools'?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
   if(typeof syncSculptBar==='function')syncSculptBar();
   if(!on){colourPop(false);if(popLent){galOpen(false);for(const k of ['fx','layers','magic'])popOpen(k,false);}}
 }
@@ -191,7 +191,8 @@ function syncFx(){
   const lab=$('fxRow').querySelector('span');if(lab)lab.textContent=paintFx==='metal'?'Shine':'Glow';
 }
 function setFx(v){
-  if(v==='neon'&&paintFx!=='neon'&&!$('night').checked&&!setFx.asked){setFx.asked=true;$('night').checked=true;nightChanged();say('Night tiles are on, so the glow shows. Switch them off beside Tile colours ('+(phone()?'Repeat':'the repeat button, top left')+').');}
+  const n=$(aperOn()?'anight':'night');
+  if(v==='neon'&&paintFx!=='neon'&&!n.checked&&!setFx.asked){setFx.asked=true;n.checked=true;n.onchange();say('Night tiles are on, so the glow shows. Switch them off beside Tile colours ('+(phone()?'Repeat':'the repeat button, top left')+').');}
   paintFx=v;syncFx();
 }
 document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.fx));

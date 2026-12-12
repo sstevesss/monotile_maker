@@ -13,7 +13,7 @@ const aper=(()=>{
     kd:{one:{smooth:true,pts:[[0.3,-0.13],[0.7,0.08]]},two:{smooth:true,pts:[[0.3,-0.12],[0.7,0.07]]}},
     ab:{smooth:true,pts:[[0.3,0.12],[0.7,-0.07]]},strokes:[]});
   let D=fresh_();
-  let on=false,model=null,centre=[0,0],pan=[0,0],shape=null,past=[],future=[],picked=-1,tool='move',act=null,pinching=null,queued=false;
+  let on=false,model=null,centre=[0,0],pan=[0,0],shape=null,past=[],future=[],picked=-1,tool='push',act=null,pinching=null,queued=false;
   const points=new Map(),models={};
   const ROOT3=Math.sqrt(3),mean=list=>list.reduce((m,p)=>[m[0]+p[0]/list.length,m[1]+p[1]/list.length],[0,0]);
   const turnOf=(t,step)=>mod(Math.round(Math.atan2(t[1],t[0])*180/Math.PI/step),Math.round(360/step));

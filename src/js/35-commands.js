@@ -42,7 +42,7 @@ function barePage(on){
 $('showAll').onclick=()=>barePage(false);
 
 // Each command: id, group, name, its keys, what it does, and options:
-//   ed    where it works: nothing = repeating tiles only, 'both' = the never-repeating editor too
+//   ed    where it works: nothing = repeating tiles only, 'both' = the never-repeating editor too, 'aper' = only there
 //   tool  holding its key uses that tool only for as long as it is held;  rep  holding the key repeats it
 //   any   its Ctrl key works while typing too;  open  shows something, so hidden buttons come back first
 //   words other words people may search for;  was  what it used to be called, or where it used to be
@@ -51,7 +51,9 @@ const COMMANDS=[];
 function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:keys?keys.split(' '):[],run,...o});}
 {
   const G1='Shape',G2='Paint',G3='Pattern and view',G4='Design',G5='Help and looks';
-  command('push',G1,'Push','1',()=>setTool('push'),{tool:1,was:'Sculpt',words:'bend stretch drag edge',at:'[data-tool=push],[data-st=push]'});
+  command('push',G1,'Push','1',()=>aperOn()?document.querySelector('[data-atool=push]').click():setTool('push'),{tool:1,ed:'both',was:'Sculpt',words:'bend stretch drag edge',at:'[data-tool=push],[data-st=push],[data-atool=push]'});
+  command('edge',G1,'Edge in detail','',()=>{document.querySelector('[data-atool=push]').click();if(cmdPanel())cmdShow('edge','The edge editor');else if($('edgeDetail').hidden)say('This tiling has no edges to shape.');else popOpen('edge',true);},{ed:'aper',open:1,words:'curve dots shape side spectre',at:'#edgeDetail'});
+  command('randomEdge',G1,'Random edge','',()=>{if(canPushEdge())$('arandom').click();else say('This tiling has no edges to shape.');},{ed:'aper',words:'surprise shape side spectre',at:'#arandom'});
   command('grow',G1,'Grow','2',()=>setTool('add'),{tool:1,words:'add bigger spread sculpt',at:'[data-tool=add],[data-st=add]'});
   command('carve',G1,'Carve','3',()=>setTool('remove'),{tool:1,words:'remove cut smaller sculpt',at:'[data-tool=remove],[data-st=remove]'});
   command('curves',G1,'Curves','4',()=>setTool('curve'),{tool:1,words:'points handles edge node pen sculpt',at:'[data-tool=curve],[data-st=curve]'});
@@ -88,7 +90,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('repeat',G3,'How the tiles repeat','r',cmdRepeat,{open:1,ed:'both',was:'Pattern',words:'symmetry mirrors turns library kind wallpaper group detail tiling',at:'#repeatBtn'});
   command('one',G3,'One tile alone, or the whole pattern','o',()=>setView(!single),{words:'single isolate view',at:'[data-view=one],[data-view=all]'});
   command('guides',G3,'Hide or show guides',"'",toggleGuides,{ed:'both',words:'outlines labels lines marks eye',at:'#guides'});
-  command('night',G3,'Night tiles','n',()=>cmdTick('night','Night tiles'),{words:'dark black tiles glow',at:'#night'});
+  command('night',G3,'Night tiles','n',()=>cmdTick(aperOn()?'anight':'night','Night tiles'),{ed:'both',words:'dark black tiles glow',at:'#night,#anight'});
   command('bare',G3,'Hide everything but the drawing','f',()=>barePage(),{ed:'both',words:'panels buttons full screen focus clean interface',tip:'Hide every button and panel. The same key, or Show buttons, brings them back'});
   command('turn',G3,'Turn the view','shift+r',()=>cmdTurn(15),{rep:1,ed:'both',words:'rotate canvas angle',tip:'Turn the view 15 degrees. Your tile is not changed, and Fit puts the view back'});
   command('zoomIn',G3,'Zoom in','+ = ctrl++ ctrl+=',()=>zoomBy(1.25),{rep:1,ed:'both',words:'closer bigger',at:'#zoomIn'});
@@ -120,10 +122,12 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('look',G5,'Light or dark','',()=>$('look').click(),{ed:'both',words:'theme night mode appearance',at:'[data-menu=look]'});
   command('menu',G5,'Menu','',()=>{if(phone())$('moreBtn').click();else popOpen('menu',true);},{open:1,ed:'both',was:'More',words:'clear open save',tip:'Clear the drawing, save a version, open a file, light or dark'});
 }
+const canPushEdge=()=>!$('arandom').parentNode.hidden;
 const cmdById=new Map(COMMANDS.map(c=>[c.id,c]));
 // why a command cannot run just now ('' when it can)
 function cmdNot(c){
-  if(aperOn())return c.ed==='both'?'':'Only for tiles that repeat';
+  if(aperOn())return c.ed?'':'Only for tiles that repeat';
+  if(c.ed==='aper')return 'Only for never-repeating tiles';
   if(c.id==='undo'&&!past.length)return 'Nothing to undo yet';
   if(c.id==='redo'&&!future.length)return 'Nothing to redo';
   return '';

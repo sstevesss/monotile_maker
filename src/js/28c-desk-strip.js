@@ -17,10 +17,11 @@ const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; ever
   for(const b of $('paintTools').children){const n=NAMES[b.id]||NAMES[b.dataset.paint];if(n){const s=document.createElement('span');s.className='tl';s.textContent=n;b.append(s);}}
   const sep2=document.createElement('span');sep2.className='sep tiles-only desk-only';$('patternBtn').before(sep2);
   // a paint tool picked while sculpting switches to painting first
-  $('paintTools').addEventListener('click',e=>{if(!aperOn()&&tool!=='paint'&&e.target.closest('button'))setTool('paint');},true);
+  $('paintTools').addEventListener('click',e=>{if(!e.target.closest('button'))return;
+    if(aperOn()){if(document.body.dataset.adraw!=='doodle')document.querySelector('[data-atool=doodle]').click();}else if(tool!=='paint')setTool('paint');},true);
 }
 // the sculpt settings bar: the same controls as the Sculpt page (moved, not copied, so every id still works)
-var sculptMoved=null,curveMoved=null;
+var sculptMoved=null,curveMoved=null,edgeMoved=null;
 {
   sculptMoved=[];const page=document.querySelector('[data-page="Shape"]'),hint=document.createElement('p');hint.id='barHint';
   const v=document.createElement('button');v.id='barBreed';v.textContent='Variations';
@@ -33,6 +34,9 @@ var sculptMoved=null,curveMoved=null;
   // Curves (batch 4): while the panel is away its controls are in the bar too
   curveMoved=[$('cSmooth').parentNode,$('cRemove').parentNode,$('cTidy'),$('cCells').closest('label'),$('cLock').closest('label')].map(el=>{
     const ph=document.createComment('curves bar');el.before(ph);return [el,ph];});
+  // never-repeating tiles (batch 5): #edgeBar holds the edge and hat settings while Push is in hand and the panel is away
+  edgeMoved=[$('ashape').parentNode,$('adel').parentNode,$('ahat').closest('.sl'),document.querySelector('[data-angle]').parentNode].map(el=>{
+    const ph=document.createComment('edge bar');el.before(ph);return [el,ph];});
 }
 const BAR_HINTS={push:'Push: drag an edge or area; every copy follows.',add:'Grow: start inside a tile and drag outwards.',
   remove:'Carve: start inside a tile and drag over it.'};
@@ -44,6 +48,9 @@ function syncSculptBar(){
   else if(!inSheet&&home)bar.prepend(...sculptMoved.map(m=>m[0]));
   const inBar=!inSheet&&folded();
   if(inBar!==(curveMoved[0][0].parentNode===bar)){if(inBar)bar.append(...curveMoved.map(m=>m[0]));else for(const [el,ph] of curveMoved)ph.after(el);}
+  const eb=$('edgeBar'),eOn=inBar&&aperOn()&&document.body.dataset.adraw==='push';
+  if(inBar!==(edgeMoved[0][0].parentNode===eb)){if(inBar)eb.prepend(...edgeMoved.map(m=>m[0]));else for(const [el,ph] of edgeMoved)ph.after(el);}
+  if(eb.hidden===eOn)eb.hidden=!eOn;
   bar.classList.toggle('curves',tool==='curve');
   const on=!inSheet&&!aperOn()&&(tool==='push'||tool==='add'||tool==='remove'||inBar&&tool==='curve');
   if(bar.hidden===on)bar.hidden=!on;

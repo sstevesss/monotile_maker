@@ -87,8 +87,8 @@ body.two-mode #symCards [data-sym=p4m],body.two-mode #symCards [data-sym=p6m]{di
    a colour picker that opens from the colour dot, and the panel holds the palettes. On phones the column and the bar
    move into the sheet (placePaintDock). */
 #paintTools{left:88px;top:50%;transform:translateY(-50%);flex-direction:column;gap:2px;padding:4px}
-#paintBar,#sculptBar{left:152px;top:64px;box-sizing:border-box;max-width:calc(100% - 152px - 312px);flex-wrap:wrap;gap:6px 8px;padding:4px 6px 4px 12px}
-body.folded-panel #paintBar,body.folded-panel #sculptBar{max-width:calc(100% - 152px - 24px)}
+#paintBar,#sculptBar,#edgeBar{left:152px;top:64px;box-sizing:border-box;max-width:calc(100% - 152px - 312px);flex-wrap:wrap;gap:6px 8px;padding:4px 6px 4px 12px}
+body.folded-panel #paintBar,body.folded-panel #sculptBar,body.folded-panel #edgeBar{max-width:calc(100% - 152px - 24px)}
 #paintTools[hidden],#paintBar[hidden],#sculptBar[hidden],#paintBar [hidden],#colourPop[hidden]{display:none!important}
 #gradBox [hidden],#magicBox [hidden],#brushWin [hidden],#brushGal [hidden]{display:none!important}
 #paintName{font-size:13px;margin-right:2px}
@@ -118,9 +118,10 @@ body.folded-panel #paintBar,body.folded-panel #sculptBar{max-width:calc(100% - 1
 .sw[aria-pressed=true]{outline:2px solid var(--on);outline-offset:1px}
 .rainbow{background:linear-gradient(135deg,#ff4d4d,#ffb84d,#f5ff4d,#4dff88,#4dc3ff,#b84dff)!important}
 #ac{display:none;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-body[data-aper] #ac{display:block}
+#acOver{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+body[data-aper] #ac,body[data-aper] #acOver{display:block}
 body[data-aper] .tiles-only,body:not([data-aper]) .aper-only{display:none!important}
-#edgeBox,#hatBox{display:flex;flex-direction:column;gap:11px}#edgeBox[hidden],#hatBox[hidden],#sideRow[hidden]{display:none}
+#edgeBox,#hatBox{display:flex;flex-direction:column;gap:11px}#edgeBox[hidden],#hatBox[hidden],#sideRow[hidden],#edgeBox [hidden],#hatBox [hidden],#edgeBar[hidden],#edgeBar [hidden]{display:none!important}
 #edge{width:100%;aspect-ratio:1.4/1;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:pointer;background:var(--panel)}
 body.one .two{display:none}
 #hex{font-family:ui-monospace,monospace;padding:5px 7px}
@@ -177,7 +178,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.35)}dialog.sheet>header{display:fl
 .sheetBody{padding:2px 18px 18px;display:flex;flex-direction:column;gap:8px}.sheetBody h3{margin:8px 0 0}.sheetBody .hint{margin:0}.newRow{display:flex;flex-wrap:wrap;gap:8px}.newRow button{flex:1;min-height:44px}
 #newWin #starters{grid-template-columns:repeat(4,1fr)}#newRecent{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}#newRecent button{padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;min-width:0}
 #newRecent img{width:100%;aspect-ratio:1;border-radius:6px}#newRecent span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#codeGive .row,#codeTake .row{margin-top:8px}
-#docName{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#docName[hidden]{display:none}#docNameIn{width:140px;font:inherit}
+#topLeft #modes{display:none}#docName{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#docName[hidden]{display:none}#docNameIn{width:140px;font:inherit}
 @media (min-width:701px) and (max-width:1180px){#docName{display:none}}
 @media (max-width:700px){dialog.sheet{width:100%;max-width:100%;max-height:100%;margin:auto 0 0;border-radius:16px 16px 0 0}dialog.sheet button{min-height:44px}}
 #keys{padding:0 18px 14px;width:min(640px,calc(100% - 24px))}#keys[open]{display:flex;flex-direction:column}#keys>header{padding:10px 0 2px}#keysTitle{outline:none}#keys p{margin:2px 0 8px;font-size:13px}
@@ -214,16 +215,16 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 #strip #paintTools{position:static;transform:none;flex-direction:column;gap:2px;padding:0;border:0;box-shadow:none;background:none;opacity:1}
 #strip #paintTools .b{flex-direction:column;width:58px;height:44px;font-size:10.5px;gap:2px;border-radius:9px}
 #strip #paintTools .b .tl{font-size:10.5px;line-height:1}
-body:not([data-inhand=paint]):not([data-aper]) #strip #paintTools [aria-pressed=true]{background:none;color:inherit}
+body:not([data-inhand=paint]):not([data-aper]) #strip #paintTools [aria-pressed=true],body[data-aper]:not([data-adraw=doodle]) #strip #paintTools [aria-pressed=true]{background:none;color:inherit}
 #strip button{font-size:10.5px;gap:2px}
 /* shorter windows (laptops): smaller buttons, then icons only, so the whole strip still fits */
 @media (min-width:701px) and (max-height:870px){#strip button,#strip #paintTools .b{height:33px;gap:0}#strip .ic{width:17px;height:17px}#strip .sep{margin:2px 0}#strip,#strip #paintTools{gap:1px}}
 @media (min-width:701px) and (max-height:715px){#strip button,#strip #paintTools .b{height:28px;font-size:0}#strip #paintTools .b .tl{display:none}}
-#sculptBar{flex-wrap:wrap;gap:6px 10px;padding:4px 8px 4px 12px;align-items:center}
-#sculptBar .sl{display:flex;gap:6px;font-size:12.5px;align-items:center}#sculptBar .sl span{white-space:nowrap}
-#sculptBar .sl input[type=range]{width:84px}#sculptBar .sl input[type=number]{width:46px;padding:4px 4px}
-#sculptBar label{display:flex;gap:4px;align-items:center;font-size:12.5px;white-space:nowrap}
-#sculptBar #barHint{font-size:12.5px;opacity:.75;margin:0;flex-basis:100%}
+#sculptBar,#edgeBar{flex-wrap:wrap;gap:6px 10px;padding:4px 8px 4px 12px;align-items:center}
+:is(#sculptBar,#edgeBar) .sl{display:flex;gap:6px;font-size:12.5px;align-items:center}:is(#sculptBar,#edgeBar) .sl span{white-space:nowrap}
+:is(#sculptBar,#edgeBar) .sl input[type=range]{width:84px}:is(#sculptBar,#edgeBar) .sl input[type=number]{width:46px;padding:4px 4px}
+:is(#sculptBar,#edgeBar) label{display:flex;gap:4px;align-items:center;font-size:12.5px;white-space:nowrap}
+#edgeHint,#sculptBar #barHint{font-size:12.5px;opacity:.75;margin:0;flex-basis:100%}
 body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{display:none}#side #paintTools .tl{display:none}
 :focus-visible{outline:2px solid var(--on);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
@@ -234,7 +235,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #fxPop h3,#magicPop h3{margin-top:0}.pop #magicBox,.pop #fxBox{display:flex;flex-direction:column;gap:9px}.pop #fxSeg button{flex:1}
 #layersPop details{border:0;padding:0}#layersPop summary{display:none}#layersPop details>div{margin-top:0}
 #side.folded{width:auto}#side.folded>header{padding:2px 4px 2px 12px}#side.folded h2{font-size:13px}
-@media (min-width:701px){body.folded-panel #paintBar,body.folded-panel #sculptBar{max-width:calc(100% - 152px - 168px)}
+@media (min-width:701px){body.folded-panel #paintBar,body.folded-panel #sculptBar,body.folded-panel #edgeBar{max-width:calc(100% - 152px - 168px)}
   body.folded-panel #brushSeg,body.folded-panel #magicSeg,body.folded-panel #stampSeg{display:none!important}
   body.folded-panel #status{left:50%;max-width:min(520px,calc(100% - 300px))}}
 #brushLib,#fxBtn,#layersBtn,#magicPopBtn{white-space:nowrap;padding:5px 9px;font-size:12.5px}
@@ -249,6 +250,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #repeatBtn{padding:0 8px;font-weight:600}#repeatPic{width:26px;height:26px;border-radius:6px;display:block}
 #repeatName{max-width:170px;overflow:hidden;text-overflow:ellipsis}
 #repPop{width:500px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#repModes #modes{display:flex}#repModes #modes button{flex:1}
+#edgeBar .row{display:flex;gap:6px;align-items:center}#edgePop #edge{width:100%}
 #repFind{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--chip);color:inherit}
 #repChips{display:flex;flex-wrap:wrap;gap:4px}#repChips button{border-radius:20px;padding:4px 10px;font-size:12px;background:var(--chip)}#repChips button[aria-pressed=true]{background:var(--on);color:#fff}
 #repSet{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;align-items:center}
@@ -275,9 +278,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
   .phone-only{display:flex!important}
   .desk-only{display:none!important}
   #topLeft>b,.b .lbl,#topRight{display:none}
-  #topLeft #modes{display:none}#topLeft{max-width:calc(100% - 16px);box-sizing:border-box}#docName{max-width:46vw}
+  #topLeft{max-width:calc(100% - 16px);box-sizing:border-box}#docName{max-width:46vw}
   #repFind{display:none}#repChips{flex-wrap:nowrap!important;overflow-x:auto;margin:0 -12px;padding:0 12px;scrollbar-width:none}#repChips button{flex:none}
-  #repModes #modes{display:flex}#repModes #modes button{flex:1}
+  #repModes #modes button{flex:1}
   #topLeft{left:8px;padding:3px}
   #modes button{padding:8px 10px;font-size:13px;min-height:40px}
   .b{min-width:44px;height:44px}
@@ -289,7 +292,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
   #undoPill{left:8px;bottom:calc(80px + var(--sheetH,0px))}#viewPill{right:8px;bottom:calc(80px + var(--sheetH,0px))}body.folded-panel #undoPill,body.folded-panel #viewPill{bottom:140px}
   #undoPill .b{min-width:52px;height:50px}
   #phoneBar{left:8px;right:8px;bottom:78px;height:54px;box-sizing:border-box;justify-content:space-between;gap:4px}body:not(.folded-panel) :is(#phoneBar,.edge){display:none!important}
-  #pbSculpt,#pbPaint{display:flex;flex:1;min-width:0;gap:4px}#phoneBar button{min-width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 6px;font-size:13px;white-space:nowrap}
+  #pbNote{font-size:12px;white-space:normal;line-height:1.25;align-self:center;padding-left:6px}#pbNever button{flex:1;background:var(--chip)!important}
+  #pbSculpt,#pbPaint,#pbNever{display:flex;flex:1;min-width:0;gap:4px}#phoneBar button{min-width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 6px;font-size:13px;white-space:nowrap}
   #pbSculpt button{flex:1;flex-direction:column;gap:0;font-size:11px;padding:0}#pbSculpt .ic{width:20px;height:20px}#phoneBar button[aria-pressed=true]{background:var(--on);color:#fff}
   #pbInk span{width:30px;height:30px;border-radius:50%;border:2px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box}#pbBrush,#pbFx{flex:1 1 auto;min-width:0!important;background:var(--chip)!important}#pbBrush>:first-child{overflow:hidden;text-overflow:ellipsis}
   #pbAll{flex:none}
@@ -378,14 +382,15 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <main id="main">
   <canvas id="c" aria-label="Tiling editor"></canvas>
   <canvas id="threadCv" aria-hidden="true"></canvas>
-  <canvas id="ac" aria-label="Aperiodic tiling"></canvas>
+  <canvas id="ac" aria-label="Never-repeating tiling"></canvas>
+  <canvas id="acOver" aria-hidden="true"></canvas>
   <div id="breed" hidden><p>Click a favourite to adopt it and breed again.</p><div id="grid"></div><button id="closeBreed">Done</button></div>
 </main>
 
 <div id="topLeft" class="pill"><button id="moreBtn" class="b phone-only" aria-label="Menu" aria-pressed="false"><svg class="ic"><use href="#i-menu"/></svg></button><b>Monotile</b>
   <button id="docName" class="b" hidden title="The name of this design. Click to rename it"></button>
   <button id="saveState" class="b" hidden><span class="tick" aria-hidden="true">✓</span><span class="lbl">Saved</span></button>
-  <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Aperiodic</button></div>
+  <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Never repeating</button></div>
   <button id="repeatBtn" class="b desk-only"><img id="repeatPic" alt=""><span id="repeatName">Slide</span><span aria-hidden="true">&#9662;</span></button>
 </div>
 <div id="topRight" class="pill">
@@ -399,14 +404,17 @@ body:not(.folded-panel) .folded-only{display:none!important}
 </div>
 
 <nav id="strip" class="pill" aria-label="Tools">
+  <button class="aper-only" data-atool="push"><svg class="ic"><use href="#i-push"/></svg>Push</button>
+  <span class="sep aper-only desk-only"></span>
   <button class="tiles-only phone-only" id="sculptBtn" aria-pressed="false"><svg class="ic"><use href="#i-push"/></svg>Sculpt</button>
   <button class="tiles-only phone-only" data-tool="paint"><svg class="ic"><use href="#i-paint"/></svg>Paint</button>
   <button class="tiles-only" hidden id="patternBtn" aria-pressed="false"><svg class="ic"><use href="#i-pattern"/></svg>Pattern</button>
   <button class="tiles-only" data-tool="pan"><svg class="ic"><use href="#i-pan"/></svg>Pan</button>
   <span class="sep tiles-only"></span>
   <button class="tiles-only" id="exploreBtn" aria-pressed="false"><svg class="ic"><use href="#i-explore"/></svg>Explore</button>
-  <button class="aper-only" data-atool="move"><svg class="ic"><use href="#i-move"/></svg>Move</button>
-  <button class="aper-only" data-atool="doodle"><svg class="ic"><use href="#i-doodle"/></svg>Doodle</button>
+  <span class="sep aper-only desk-only"></span>
+  <button class="aper-only desk-only" data-atool="move"><svg class="ic"><use href="#i-pan"/></svg>Pan</button>
+  <button class="aper-only phone-only" data-atool="doodle"><svg class="ic"><use href="#i-doodle"/></svg>Doodle</button>
   <button class="phone-only" id="dockErase" aria-pressed="false" title="Eraser: rub out paint. Press again for what you had before"><svg class="ic"><use href="#i-erase"/></svg>Eraser</button>
   <button class="phone-only" id="dockRepeat" title="How the tiles repeat, with Detail and tile colours"><svg class="ic"><use href="#i-pattern"/></svg>Repeat</button>
   <button class="phone-only" id="dockShare" title="Copy a link, or save pictures, 3D files and projects"><svg class="ic"><use href="#i-export"/></svg>Share</button>
@@ -451,6 +459,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <p id="paintHint" hidden></p>
 </div>
 <div id="sculptBar" class="pill tiles-only" aria-label="Sculpt settings" hidden></div>
+<div id="edgeBar" class="pill aper-only" aria-label="Push settings" hidden><button id="edgeDetail">Edge in detail <span aria-hidden="true">&#9662;</span></button><p id="edgeHint"></p></div>
 <div id="brushGal" class="pill" role="dialog" aria-label="Brushes" hidden>
   <header>Brushes <button id="galClose" class="b" aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button><button id="svgBrush" title="Make a brush or stamp from a drawing saved as an SVG file (Inkscape, Illustrator, Figma and others save these). Up to 400 shapes">Add an SVG</button></div>
@@ -472,6 +481,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button data-menu="look" title="Switch between light and dark"><span>Light or dark</span></button>
   <button data-menu="help" title="Every keyboard shortcut, and changing them"><span>Keyboard shortcuts</span><kbd data-key="keys"></kbd></button>
 </div>
+<div id="edgePop" class="pill pop" role="dialog" aria-label="Edge in detail" hidden></div>
 <div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>
 <div id="layersPop" class="pill pop" role="dialog" aria-label="Layers" hidden></div>
 <div id="magicPop" class="pill pop" role="dialog" aria-label="Last magic stroke" hidden></div>
@@ -493,6 +503,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 
 <div id="phoneBar" class="pill" role="group" aria-label="Settings of the tool in hand" hidden>
   <div id="pbSculpt" role="group" aria-label="Sculpt with" hidden></div>
+  <div id="pbNever" hidden><button id="pbRandom" title="Try a random edge">Random edge</button><button id="pbEdge" title="The edge on its own, large, with its dots">Edge in detail <span aria-hidden="true">&#9662;</span></button><span id="pbNote"></span></div>
   <div id="pbPaint" hidden><button id="pbInk" aria-label="Colour" title="The colour you paint with, and the palettes"><span></span></button>
   <button id="pbBrush" title="Brushes and stamps, or the kind of fill or shape"><span></span> <span aria-hidden="true">&#9662;</span></button>
   <button id="pbFx" title="Effect: flat, neon or metallic"><span></span> <span aria-hidden="true">&#9662;</span></button>
@@ -715,7 +726,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button class="tiles-only" data-proxy="exploreBtn" title="Surprise me, fit your own silhouette, breed shapes and replay">Explore</button>
       <button class="tiles-only" data-cmd="one" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
       <button data-cmd="guides" title="Hide or show the outlines">Hide or show outlines</button>
-      <button class="tiles-only" data-cmd="night" title="Dark tiles, so neon paint glows">Night tiles</button>
+      <button data-cmd="night" title="Dark tiles, so neon paint glows">Night tiles</button>
+      <button class="aper-only" data-cmd="pan" title="Drag with one finger to move the pattern (two fingers always do). Push goes back to shaping">Move the pattern</button>
       <button class="tiles-only" data-proxy="pan" title="Drag with one finger to move the pattern (two fingers always do)">Move and view</button>
       <button data-proxy="look" title="Switch between light and dark">Light or dark</button>
       <button data-proxy="findBtn" title="Type a word, such as mirror, neon or A4, to find anything">Find anything</button>
@@ -723,7 +735,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <p>Two fingers: pinch to zoom, drag to move. Tap with two fingers to undo, three to redo. Hold one finger still for colours and brushes.</p>
   </section>
 
-  <section class="page" data-page="Aperiodic" id="apanel" aria-label="Aperiodic tiles" hidden>
+  <section class="page" data-page="Aperiodic" id="apanel" aria-label="Never-repeating tiles" hidden>
     <div class="cards three" id="akindCards">
       <button data-akind="spectre"><svg viewBox="-40 -40 80 80"><path d="M-22,-14 l12,-8 14,6 10,-6 12,10 -4,14 8,10 -10,12 -14,-4 -10,8 -14,-8 2,-14 -10,-8z" fill="currentColor" opacity=".8"/></svg>Spectre</button>
       <button data-akind="hat"><svg viewBox="-40 -40 80 80"><path d="M-24,4 l10,-18 h14 l8,-12 16,8 -4,14 10,10 -10,16 h-20 l-8,-10z" fill="currentColor" opacity=".8"/></svg>Hat to turtle</button>
@@ -749,11 +761,12 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <p>At exactly 45 the shape loses its magic: it could also be laid out in a repeating way.</p>
     </div>
     <h3>Doodles</h3>
-    <p>Pick Doodle (beside Move) to draw on the tiles with the brushes, colours and effects of the paint panel.</p>
+    <p>Pick Brush to draw on the tiles. Every tile of the same shape gets the same doodle.</p>
     <div class="row"><button id="aclear">Clear doodles</button></div>
     <h3>Colours</h3>
     <label class="row">Theme <select id="atheme"></select></label>
     <label class="row">Colour <select id="aby"><option value="turn">by which way it faces</option><option value="family">by cluster family</option><option value="odd">to pick out the odd ones</option></select></label>
+    <label class="row"><input id="anight" type="checkbox"> Night tiles</label>
     <details><summary>Advanced</summary><div>
       <label class="row"><input id="alines" type="checkbox" checked> Tile outlines</label>
       <div data-slider="azoom|Zoom|6|90|0.01|26"></div>
@@ -5845,13 +5858,11 @@ function syncPage(){
   $('strip').classList.toggle('away',AWAY.includes(shown));
   // opening Pattern, Export, Explore or More shows the panel; picking a tool leaves it as it is
   gallerySync();
-  // (R1 batch 4: on a computer the panel starts put away. A page opened from a button, and the aperiodic editor's own
-  // settings, open it for as long as they are needed)
-  const away=AWAY.includes(shown),settings=!phone()&&page==='Aperiodic';
-  if(folded()&&(away||settings&&syncPage.was!==page)){if(!phone())panelAuto=true;fold(false);}
-  else if(panelAuto&&!away&&!settings&&!phone()){panelAuto=false;fold(true);}
+  // (R1 batch 4: on a computer the panel starts put away. A page opened from a button opens it for as long as it is needed)
+  const away=AWAY.includes(shown);
+  if(folded()&&away){if(!phone())panelAuto=true;fold(false);}
+  else if(panelAuto&&!away&&!phone()){panelAuto=false;fold(true);}
   else if(peeking&&phone())sizeSheet();
-  syncPage.was=page;
   syncPaintDock();
 }
 const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art moves with it.',
@@ -6240,8 +6251,8 @@ function syncPaintBar(){
 function syncPaintDock(){
   // (P13: in the aperiodic editor, while doodling with the Colours page shown)
   const aper=!!document.body.dataset.aper,on=aper?aperDoodling():tool==='paint'&&shown==='Draw',inSheet=phone();
-  // R1: on a computer the paint tools sit in the strip and stay there in the tile editor
-  for(const id of ['paintTools','paintBar']){const off=inSheet?false:id==='paintTools'&&!aper?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
+  // R1: on a computer the paint tools sit in the strip and stay there
+  for(const id of ['paintTools','paintBar']){const off=inSheet||id==='paintTools'?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
   if(typeof syncSculptBar==='function')syncSculptBar();
   if(!on){colourPop(false);if(popLent){galOpen(false);for(const k of ['fx','layers','magic'])popOpen(k,false);}}
 }
@@ -6387,7 +6398,8 @@ function syncFx(){
   const lab=$('fxRow').querySelector('span');if(lab)lab.textContent=paintFx==='metal'?'Shine':'Glow';
 }
 function setFx(v){
-  if(v==='neon'&&paintFx!=='neon'&&!$('night').checked&&!setFx.asked){setFx.asked=true;$('night').checked=true;nightChanged();say('Night tiles are on, so the glow shows. Switch them off beside Tile colours ('+(phone()?'Repeat':'the repeat button, top left')+').');}
+  const n=$(aperOn()?'anight':'night');
+  if(v==='neon'&&paintFx!=='neon'&&!n.checked&&!setFx.asked){setFx.asked=true;n.checked=true;n.onchange();say('Night tiles are on, so the glow shows. Switch them off beside Tile colours ('+(phone()?'Repeat':'the repeat button, top left')+').');}
   paintFx=v;syncFx();
 }
 document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.fx));
@@ -7932,7 +7944,7 @@ const aper=(()=>{
     kd:{one:{smooth:true,pts:[[0.3,-0.13],[0.7,0.08]]},two:{smooth:true,pts:[[0.3,-0.12],[0.7,0.07]]}},
     ab:{smooth:true,pts:[[0.3,0.12],[0.7,-0.07]]},strokes:[]});
   let D=fresh_();
-  let on=false,model=null,centre=[0,0],pan=[0,0],shape=null,past=[],future=[],picked=-1,tool='move',act=null,pinching=null,queued=false;
+  let on=false,model=null,centre=[0,0],pan=[0,0],shape=null,past=[],future=[],picked=-1,tool='push',act=null,pinching=null,queued=false;
   const points=new Map(),models={};
   const ROOT3=Math.sqrt(3),mean=list=>list.reduce((m,p)=>[m[0]+p[0]/list.length,m[1]+p[1]/list.length],[0,0]);
   const turnOf=(t,step)=>mod(Math.round(Math.atan2(t[1],t[0])*180/Math.PI/step),Math.round(360/step));
@@ -8197,9 +8209,11 @@ const aper=(()=>{
   }
 
   function colours(){
-    const base=THEMES[$('atheme').value]||THEMES.Classic,twelve=[0,1,2].flatMap(i=>base.map(c=>i===0?c:i===1?mix(c,255,0.3):mix(c,0,0.22)));
+    const night=$('anight').checked,dim=c=>night?mix(c,8,0.78):c;   // night tiles, as in the tile editor
+    const base=THEMES[$('atheme').value]||THEMES.Classic,twelve=[0,1,2].flatMap(i=>base.map(c=>dim(i===0?c:i===1?mix(c,255,0.3):mix(c,0,0.22))));
+    const odd=dim(base[0]),rest=[0,1,2].map(i=>dim(mix(base[1],255,i*0.14)));
     const by=$('aby').value;
-    return q=>by==='turn'?twelve[q.turn]:by==='family'?twelve[q.family]:q.odd?base[0]:mix(base[1],255,q.turn%3*0.14);
+    return q=>by==='turn'?twelve[q.turn]:by==='family'?twelve[q.family]:q.odd?odd:rest[q.turn%3];
   }
   // rhombs are much smaller than the other tiles, so they are shown larger
   const size=()=>({penrose:2.4,kite:1.9,ab:2.2})[D.tiling]||1;
@@ -8215,7 +8229,7 @@ const aper=(()=>{
     queued=false;if(!on)return;
     const w=acv.clientWidth,h=acv.clientHeight,k=window.devicePixelRatio||1;if(!w||!h)return;
     if(acv.width!==Math.round(w*k)||acv.height!==Math.round(h*k)){acv.width=Math.round(w*k);acv.height=Math.round(h*k);}
-    paintTiles(a,w,h,k,getComputedStyle(document.body).backgroundColor);
+    paintTiles(a,w,h,k,getComputedStyle(document.body).backgroundColor);drawOver();
   }
   // the pattern in context a: w x h screen units at k pixels each, on background bg (also used for pictures)
   function paintTiles(a,w,h,k,bg){
@@ -8291,10 +8305,14 @@ const aper=(()=>{
 
   const data=()=>({app:'spectre',tiling:D.tiling,pts:D.pts,smooth:D.smooth,angle:D.angle,pen:D.pen,kd:D.kd,ab:D.ab,which:D.which,strokes:D.strokes});
   const text=()=>JSON.stringify(data());
+  // the colours are saved with the design, but only opening another design makes them part of an Undo step (textLook)
+  const look=()=>({theme:$('atheme').value,by:$('aby').value,...($('anight').checked?{night:1}:{})});
+  const textLook=()=>JSON.stringify({...data(),look:look()}),hasLook=t=>t.includes('"look":{');
+  function setLook(o){if(Object.hasOwn(THEMES,o.theme||''))$('atheme').value=o.theme;if(['turn','family','odd'].includes(o.by))$('aby').value=o.by;$('anight').checked=o.night===1;}
   // saved files and the autosave use the shared wrapper (see project files); data() stays the undo snapshot
   let saving,meta={};
-  const design=()=>{const {app,...d}=data();return d;};
-  const keep=()=>{clearTimeout(saving);galleryAuto();saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify(wrapSave('aperiodic',{...design(),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked},meta)));}catch(err){}},400);};
+  const design=()=>{const {app,...d}=data();return {...d,...look()};};
+  const keep=()=>{clearTimeout(saving);galleryAuto();saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify(wrapSave('aperiodic',{...design(),lines:$('alines').checked},meta)));}catch(err){}},400);};
   const INTRO={spectre:'<b>Spectre:</b> one tile that covers the plane but never repeats. Shape its edge and every edge of every tile follows.',
     hat:'<b>The hat family:</b> one tile, sometimes flipped over, that never repeats. Slide to change its proportions.',
     penrose:'<b>Penrose rhombs:</b> two tiles that never repeat. Their sides come in two kinds; shape each one.',
@@ -8312,6 +8330,11 @@ const aper=(()=>{
     $('aedgeHint').textContent=D.tiling==='ab'?'Drag a dot, or click the line to add one. Left to themselves, these two pieces could also be laid out so they repeat.'
       :D.tiling==='kite'?'Drag a dot, or click the line to add one. Keep the sides lopsided, so the pieces cannot repeat.':PAIRS[D.tiling]?'Drag a dot, or click the line to add one. Keep the two sides different and lopsided, so the pieces cannot repeat.'
       :'Drag a dot, or click the line to add one. Curved or wiggly edges are what stop flipped copies from fitting.';
+    // the rows of the settings bar (28c) and of the side panel that this tiling has no use for
+    const none=!canShape(),hat=D.tiling==='hat';
+    for(const el of [$('ashape').parentNode,$('adel').parentNode,$('edgeDetail')])el.hidden=none;
+    for(const el of [$('ahat').closest('.sl'),document.querySelector('[data-angle]').parentNode])el.hidden=!hat;
+    $('edgeHint').textContent=hat?'Slide between turtle and hat. Dragging moves the pattern.':none?'These sides have to stay straight. Dragging moves the pattern.':'Push: drag any edge, or a dot on it; every tile follows. Drag inside a tile to move the pattern.';
     const names=D.tiling==='kite'?{one:['Short side','Shape the short sides of both tiles'],two:['Long side','Shape the long sides of both tiles']}
       :{one:['One-arrow side','Shape the sides marked with one arrow'],two:['Two-arrow side','Shape the sides marked with two arrows']};
     document.querySelectorAll('[data-side]').forEach(b=>{[b.textContent,b.title]=names[b.dataset.side];b.setAttribute('aria-pressed',b.dataset.side===D.which);});
@@ -8321,11 +8344,11 @@ const aper=(()=>{
   }
   function changed(){layout();rebuild();panel();drawEdge();draw();keep();}
   function remember(was){if(was===text())return;past.push(was);if(past.length>150)past.shift();future=[];if(on)showRedo(false);}
-  function restore(t){const {app,...o}=JSON.parse(t);
+  function restore(t){const {app,look:l,...o}=JSON.parse(t);if(l)setLook(l);
     // a pattern brush comes back from the snapshot as a plain copy: check it again, so it is the same kind of brush as one drawn
     o.strokes=o.strokes.map(k=>k.pb?{...k,pb:readBrush(k.pb)}:k);D=o;picked=-1;changed();}
-  const undo=()=>{if(act||!past.length)return;future.push(text());restore(past.pop());showRedo(true);};
-  const redo=()=>{if(act||!future.length)return;past.push(text());restore(future.pop());showRedo(future.length>0);};
+  const undo=()=>{if(act||!past.length)return;const t=past.pop();future.push(hasLook(t)?textLook():text());restore(t);showRedo(true);};
+  const redo=()=>{if(act||!future.length)return;const t=future.pop();past.push(hasLook(t)?textLook():text());restore(t);showRedo(future.length>0);};
   function edit(fn){const was=text();fn();remember(was);changed();}
   // check an aperiodic design (the design part of a saved file) and fill in what older files lack
   function parse(o){
@@ -8399,7 +8422,7 @@ const aper=(()=>{
     const run=()=>{
       if(mine!==fencing)return;
       const until=performance.now()+10;
-      do{const r=job.next();if(r.done){fence=r.value;drawEdge();return;}}while(performance.now()<until);
+      do{const r=job.next();if(r.done){fence=r.value;drawEdge();drawOver();return;}}while(performance.now()<until);
       setTimeout(run,4);
     };
     run();
@@ -8425,22 +8448,25 @@ const aper=(()=>{
     picked=i;grab={i,was};say('');changed();showFence(i);
   };
   ed.onpointermove=ev=>{
-    if(!grab)return;
-    let [x,y]=fromEd(edPos(ev));x=Math.max(-0.15,Math.min(1.15,x));y=Math.max(-0.65,Math.min(0.65,y));
+    if(grab)moveDot(grab.i,...fromEd(edPos(ev)));
+  };
+  // take dot i towards a place (in the side's own units) as far as the tiles allow
+  function moveDot(i,x,y){
+    x=Math.max(-0.15,Math.min(1.15,x));y=Math.max(-0.65,Math.min(0.65,y));
     // travel towards the pointer in small steps, so the dot can never hop over the line
-    const here=E().pts[grab.i],n=Math.min(40,Math.ceil(Math.hypot(x-here[0],y-here[1])/0.025))||1;
+    const here=E().pts[i],n=Math.min(40,Math.ceil(Math.hypot(x-here[0],y-here[1])/0.025))||1;
     const way=t=>[here[0]+(x-here[0])*t,here[1]+(y-here[1])*t];
     let reach=0,stopped=false;
     for(let k=1;k<=n&&!stopped;k++){
-      if(allowed(grab.i,...way(k/n))){reach=k/n;continue;}
+      if(allowed(i,...way(k/n))){reach=k/n;continue;}
       stopped=true;
-      let hi=k/n;for(let m=0;m<5;m++){const mid=(reach+hi)/2;if(allowed(grab.i,...way(mid)))reach=mid;else hi=mid;}
+      let hi=k/n;for(let m=0;m<5;m++){const mid=(reach+hi)/2;if(allowed(i,...way(mid)))reach=mid;else hi=mid;}
     }
     [x,y]=way(reach);
     say(stopped?'Stopped there: a tile would cross itself.':'');
-    const pts=E().pts.slice();pts[grab.i]=[x,y];
+    const pts=E().pts.slice();pts[i]=[x,y];
     D=withE(D,{pts,smooth:E().smooth});changed();
-  };
+  }
   ed.onpointerup=ed.onpointercancel=()=>{if(grab){remember(grab.was);grab=null;hideFence();}};
   // try a new shape for the selected side; says why if it will not go
   function offer(e_,why){
@@ -8451,6 +8477,114 @@ const aper=(()=>{
   const remove=i=>{if(i>=0&&i<E().pts.length)offer({pts:E().pts.filter((_,j)=>j!==i),smooth:E().smooth},'Removing that dot would make a tile cross itself.');};
   ed.ondblclick=ev=>remove(dotAt(edPos(ev)));
 
+  // ---------- aperiodic: Push, shaping an edge on the pattern itself (R1 batch 5) ----------
+  // (still inside the aperiodic closure, which 27a opens and 27g closes)
+  // With Push in hand the side under the pointer lights up with its dots. Dragging a dot, or the line between dots (which puts
+  // a dot there), reshapes that kind of side on every tile, with the same limits as the edge editor (moveDot, showFence).
+  // Dragging inside a tile moves the pattern. The lit side is drawn on its own canvas (#acOver), so pointing repaints no tiles.
+  const ov=$('acOver'),o2=ov.getContext('2d');
+  let over=null;   // the lit side: {q tile, i side, f frame, tiling}
+  const canShape=()=>D.tiling!=='hat'&&D.tiling!=='bee';
+  // side i of tile shape k: which curve it follows, and its ends in the order that curve runs (see the outlines in 27a)
+  function sideFrame(k,i){
+    const x=shape[k],n=x.corners.length,P=x.def[x.corners[i]],Q=x.def[x.corners[(i+1)%n]],pair=PAIRS[D.tiling];
+    const [which,back]=pair?pair.arrows[k][i]:['',D.tiling==='ab'?AB_ARROWS[k][i]:i%2];
+    return back?{which,P:Q,Q:P}:{which,P,Q};
+  }
+  // between the tile's own units and the side's (0,0) to (1,0)
+  const toSide=({P,Q},p)=>{const dx=Q[0]-P[0],dy=Q[1]-P[1],a=p[0]-P[0],b=p[1]-P[1],l=dx*dx+dy*dy;return [(a*dx+b*dy)/l,(b*dx-a*dy)/l];};
+  const fromSide=({P,Q},[x,y])=>{const dx=Q[0]-P[0],dy=Q[1]-P[1];return [P[0]+x*dx-y*dy,P[1]+x*dy+y*dx];};
+  const sideAtScreen=(h,at)=>toSide(h.f,apT(invert(h.q.t),toWorld(at)));
+  const onScreen=(h,m=view(acv.clientWidth,acv.clientHeight).m)=>p=>apT(m,apT(h.q.t,fromSide(h.f,p)));
+  const sideEdge=h=>h.f.which?D[PAIRS[D.tiling].store][h.f.which]:E();
+  // the side within reach (screen pixels) of a place on screen; tiny when tiles are too small to aim at one
+  function edgeAt(at,reach){
+    if(!canShape())return null;
+    const hit=tileAt(toWorld(at));if(!hit)return null;
+    const {s}=view(acv.clientWidth,acv.clientHeight),x=shape[hit.q.k],n=x.def.length,[px,py]=hit.p;let best=1e18,at_=0;
+    for(let j=0;j<n;j++){
+      const A=x.def[j],B=x.def[(j+1)%n],dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,((px-A[0])*dx+(py-A[1])*dy)/(dx*dx+dy*dy||1)));
+      const d=(px-A[0]-t*dx)**2+(py-A[1]-t*dy)**2;if(d<best){best=d;at_=j;}
+    }
+    if(Math.sqrt(best)*s>reach)return null;
+    let i=0;while(i+1<x.corners.length&&x.corners[i+1]<=at_)i++;
+    const f=sideFrame(hit.q.k,i);
+    const len=Math.hypot(f.Q[0]-f.P[0],f.Q[1]-f.P[1]);
+    return {q:hit.q,i,f,len,tiling:D.tiling,tiny:len*s<18};
+  }
+  function dotNear(h,at,reach){
+    const scr=onScreen(h);let best=Math.min(reach,Math.max(7,0.3*h.len*view(acv.clientWidth,acv.clientHeight).s)),i=-1;
+    sideEdge(h).pts.forEach((p,j)=>{const q=scr(p),d=Math.hypot(q[0]-at[0],q[1]-at[1]);if(d<best){best=d;i=j;}});
+    return i;
+  }
+  function drawOver(){
+    const w=acv.clientWidth,h=acv.clientHeight,k=window.devicePixelRatio||1;if(!w||!h)return;
+    if(ov.width!==Math.round(w*k)||ov.height!==Math.round(h*k)){ov.width=Math.round(w*k);ov.height=Math.round(h*k);}
+    else{o2.setTransform(1,0,0,1,0,0);o2.clearRect(0,0,ov.width,ov.height);}
+    if(over&&over.tiling!==D.tiling)over=null;
+    if(!over||over.tiny||tool!=='push')return;
+    o2.setTransform(k,0,0,k,0,0);o2.lineCap=o2.lineJoin='round';
+    const scr=onScreen(over),line=pts=>{o2.beginPath();pts.forEach((p,i)=>i?o2.lineTo(...scr(p)):o2.moveTo(...scr(p)));};
+    // how far the held dot can go
+    if(fence&&act&&act.kind==='edge'){line([...fence,fence[0]]);o2.setLineDash([6,5]);o2.lineWidth=4;o2.strokeStyle='rgba(255,255,255,.7)';o2.stroke();o2.lineWidth=2;o2.strokeStyle='rgb(225,70,70)';o2.stroke();o2.setLineDash([]);}
+    const e_=sideEdge(over),r=Math.max(3.5,Math.min(7,0.1*over.len*view(w,h).s));   // small tiles get small dots
+    line(curve(e_));o2.lineWidth=r+1;o2.strokeStyle='rgba(255,255,255,.85)';o2.stroke();o2.lineWidth=r/2;o2.strokeStyle='#2e5eaa';o2.stroke();
+    e_.pts.forEach((p,i)=>{o2.beginPath();o2.arc(...scr(p),r,0,7);o2.fillStyle=i===picked&&(!over.f.which||over.f.which===D.which)?'#e76f51':'#2e5eaa';o2.strokeStyle='#fff';o2.lineWidth=r/3;o2.fill();o2.stroke();});
+  }
+  // the mouse or pen pointing, with nothing pressed
+  function edgeHover(at){
+    const h=edgeAt(at,13),same=h&&over&&h.q===over.q&&h.i===over.i&&h.tiny===over.tiny;
+    if(!same&&(h||over)){over=h;drawOver();}
+    acv.style.cursor=h&&!h.tiny?'pointer':'grab';
+  }
+  function edgeDown(ev){
+    const at=where(ev),big=ev.pointerType==='touch',h=edgeAt(at,big?24:13);
+    if(!h)return false;
+    if(h.tiny){say('Zoom in to shape an edge.');return false;}
+    // the kind of side pressed is the one the edge editor and the buttons work on (not a step to undo)
+    if(h.f.which&&h.f.which!==D.which)D={...D,which:h.f.which};
+    over=h;picked=dotNear(h,at,big?26:15);
+    act={kind:'edge',was:text(),from:D,h,at,i:picked,moved:false,slop:big?8:4};
+    panel();drawEdge();drawOver();return true;
+  }
+  // a new dot where the line was pressed (with eight there already, or no room, the nearest one is used)
+  function dotOnLine(p){
+    const {pts,smooth}=E(),c=curve(E());let at=2,best=1e9;
+    for(let j=2;j<c.length-2;j++){const d=Math.hypot(c[j][0]-p[0],c[j][1]-p[1]);if(d<best){best=d;at=j;}}
+    // close to a corner a curved line would loop back on itself: step towards the middle until it does not
+    const per=smooth?12:6,mid=c.length>>1,dir=at<mid?1:-1;
+    if(pts.length<8)for(let j=at;(mid-j)*dir>=0;j+=dir){
+      const i=Math.floor(j/per),next=withE(D,{pts:[...pts.slice(0,i),c[j],...pts.slice(i)],smooth});
+      if(fits(next)){D=next;return i;}
+    }
+    let near=-1;best=1e9;pts.forEach((q,j)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<best){best=d;near=j;}});return near;
+  }
+  function edgeMove(ev){
+    const at=where(ev);
+    if(!act.moved){
+      if(Math.hypot(at[0]-act.at[0],at[1]-act.at[1])<act.slop)return;
+      act.moved=true;const p=sideAtScreen(act.h,act.at);
+      if(act.i<0)act.i=dotOnLine(p);
+      if(act.i>=0){const d=E().pts[act.i];act.off=[d[0]-p[0],d[1]-p[1]];picked=act.i;showFence(act.i);fadeUi(true);}
+    }
+    if(act.i<0)return;
+    const p=sideAtScreen(act.h,at);moveDot(act.i,p[0]+act.off[0],p[1]+act.off[1]);
+  }
+  function edgeUp(){const {moved,was}=act;act=null;if(moved){fadeUi(false);hideFence();remember(was);keep();}drawOver();}
+  // a second finger, or the quick wheel: as if the edge was never touched
+  function edgeDrop(){const a=act;act=null;fadeUi(false);D=a.from;picked=-1;hideFence();changed();}
+  acv.addEventListener('pointerleave',()=>{if(over&&!act){over=null;drawOver();}});
+  acv.ondblclick=ev=>{if(tool!=='push')return;const at=where(ev),h=edgeAt(at,24),i=h&&!h.tiny?dotNear(h,at,18):-1;if(i>=0)remove(i);};
+  acv.addEventListener('mousedown',ev=>{if(ev.button===1)ev.preventDefault();}); // no auto-scroll on middle click
+  // keys of what is being edited: Space moves the view, Delete takes the picked dot away, Esc lets go of it
+  addEventListener('keydown',ev=>{
+    if(!on||typingIn(ev.target)||document.querySelector('dialog[open]')||asking||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+    if(ev.key===' '&&!ev.target.closest('button,input,select,textarea,summary,label')){ev.preventDefault();if(!ev.repeat){spaceHeld=true;acv.style.cursor='grab';}}
+    else if(tool==='push'&&!act&&picked>=0&&(ev.key==='Delete'||ev.key==='Backspace')){ev.preventDefault();remove(picked);}
+    else if(tool==='push'&&!act&&picked>=0&&ev.key==='Escape'){picked=-1;drawEdge();drawOver();}
+  });
+  addEventListener('keyup',ev=>{if(on&&ev.key===' ')aCursor();});
+  const aCursor=()=>{acv.style.cursor=tool==='doodle'?'crosshair':'grab';};
   // ---------- aperiodic: moving, zooming and doodling on the pattern ----------
   // (still inside the aperiodic closure, which 27a opens and 27g closes)
   // canvas: drag to move around, or doodle on a tile
@@ -8466,12 +8600,13 @@ const aper=(()=>{
     return null;
   }
   function zoomTo(z){setSlider('azoom',Math.max(6,Math.min(90,z)));draw();keep();}
-  const dropDoodle=()=>{if(act&&act.kind==='doodle'){D.strokes.splice(act.from);clearInk();fadeUi(false);}act=null;};
+  const dropDoodle=()=>{if(act&&act.kind==='edge'){edgeDrop();return;}if(act&&act.kind==='doodle'){D.strokes.splice(act.from);clearInk();fadeUi(false);}act=null;};
   function letGo(){dropDoodle();points.clear();pinching=null;draw();}
   acv.onpointerdown=ev=>{
-    if(ev.button&&!(ev.button===5&&ev.pointerType==='pen'))return;
+    if(ev.button&&ev.button!==1&&!(ev.button===5&&ev.pointerType==='pen'))return;
     // a hand resting on the screen while a pen is in use is ignored (penAt: see the interface)
     if(ev.pointerType==='touch'&&performance.now()-penAt<1000)return;if(ev.pointerType==='pen'){if(points.size)letGo();penUsed=true;penAt=performance.now();}
+    if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();   // the drawing takes the keyboard back
     if(ev.button===5)penRub();
     acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
     if(points.size===2){
@@ -8480,7 +8615,8 @@ const aper=(()=>{
       pinching={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:val('azoom'),pan:pan.slice(),w:toWorld(mid)};draw();return;}
     if(points.size>2)return; // a third finger (a three-finger tap) starts nothing
     say('');
-    if(tool==='move'||touchPans(ev)){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
+    if(tool==='push'&&ev.button!==1&&!spaceHeld&&!touchPans(ev)&&edgeDown(ev))return;
+    if(tool!=='doodle'||ev.button===1||spaceHeld||touchPans(ev)){acv.style.cursor='grabbing';act={kind:'move',from:where(ev),pan:pan.slice()};return;}
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
     // P13: the brush, colour, size and look come from the paint panel (aperLook, 08g)
     const was=text(),look=aperLook(),stroke={c:look.c,w:r3(val('pen')*APER_PEN*(look.o.pb&&look.o.pb.one?OWN_SIZE:1)/size()),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))],...look.o};
@@ -8501,7 +8637,9 @@ const aper=(()=>{
       pan=pinching.pan.slice();const w=toWorld(mid);pan=[pan[0]+pinching.w[0]-w[0],pan[1]+pinching.w[1]-w[1]];
       const far=Math.hypot(pan[0]-centre[0],pan[1]-centre[1]);if(far>60)pan=pan.map((v,i)=>centre[i]+(v-centre[i])*60/far);
       draw();keep();return;}
+    if(!act&&tool==='push'&&!points.size&&!spaceHeld)edgeHover(where(ev));
     if(!act||act.placed)return;
+    if(act.kind==='edge'){edgeMove(ev);return;}
     if(act.kind==='move'){
       const {m}=view(acv.clientWidth,acv.clientHeight),inv_=invert([m[0],m[1],m[2],m[3],0,0]),now=where(ev),d=apT(inv_,[now[0]-act.from[0],now[1]-act.from[1]]);
       pan=[act.pan[0]-d[0],act.pan[1]-d[1]];
@@ -8529,7 +8667,8 @@ const aper=(()=>{
   acv.onpointerup=acv.onpointercancel=ev=>{
     if(!points.delete(ev.pointerId))return;
     if(pinching){if(!points.size){pinching=null;act=null;}return;}
-    if(act&&act.kind==='doodle'){remember(act.was);keep();fadeUi(false);}act=null;
+    if(act&&act.kind==='edge'){edgeUp();return;}
+    if(act&&act.kind==='doodle'){remember(act.was);keep();fadeUi(false);}act=null;aCursor();
   };
   acv.addEventListener('wheel',ev=>{ev.preventDefault();zoomTo(val('azoom')*Math.exp(-ev.deltaY*0.001));},{passive:false});
 
@@ -8626,26 +8765,26 @@ const aper=(()=>{
   for(const id of ['ahat','ahatN'])$(id).addEventListener('change',()=>{setAngle(val('ahat'));settle();});
   document.querySelectorAll('[data-angle]').forEach(b=>b.onclick=()=>{setAngle(+b.dataset.angle);setSlider('ahat',D.angle);settle();});
   $('adel').onclick=()=>remove(picked);
-  // P13: Doodle shows the paint panel (its Colours page, brushes and settings); Move shows the tile settings
-  const setAtool=t=>{tool=t;document.querySelectorAll('[data-atool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.atool===t));acv.style.cursor=t==='move'?'grab':'crosshair';
+  // Push (R1 batch 5, 27d2) and Pan show the tile settings, Doodle (the paint tools) the paint panel
+  const setAtool=t=>{tool=t;document.querySelectorAll('[data-atool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.atool===t));aCursor();if(t!=='push'){over=null;picked=-1;}drawOver();
     if(t==='doodle'&&!APER_TOOLS.includes(paintTool))setPaintTool('pencil');document.body.dataset.adraw=t;};
-  $('aclear2').onclick=()=>$('aclear').click();$('aback').onclick=()=>setAtool('move');
+  $('aclear2').onclick=()=>$('aclear').click();$('aback').onclick=()=>setAtool('push');
   document.querySelectorAll('[data-atool]').forEach(b=>b.onclick=()=>setAtool(b.dataset.atool));
   $('aclear').onclick=()=>{const mine=s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling;if(D.strokes.some(mine))edit(()=>{D={...D,strokes:D.strokes.filter(s=>!mine(s))};});};
-  for(const id of ['atheme','aby','alines'])$(id).onchange=()=>{draw();keep();};
+  for(const id of ['atheme','aby','alines','anight'])$(id).onchange=()=>{draw();keep();};
   for(const id of ['azoom','azoomN','arot','arotN'])for(const type of ['input','change'])$(id).addEventListener(type,()=>{draw();keep();});
   $('asave').onclick=()=>save('aperiodic-project.json',JSON.stringify(wrapSave('aperiodic',design(),meta)));
   $('aopen').onclick=()=>$('afile').click();
   $('afile').onchange=async()=>{const f=$('afile').files[0];$('afile').value='';if(f)openFile(await f.text(),f.name);};
   // open an upgraded saved design (see project files); throws, changing nothing, if it does not check out
-  function open(w){const next=parse(w.design);enter();edit(()=>{D=next;picked=-1;});meta=w.meta;}
+  function open(w){const next=parse(w.design);enter();const was=textLook();D=next;picked=-1;setLook(w.design);if(was!==textLook())remember(was);changed();meta=w.meta;}
 
   function enter(){
     if(on)return;
     stopReplay();if($('jelly').checked)stopJelly();$('breed').hidden=true;drag=null;lasso=null;lassoOn=false;
     layout();on=true;document.body.dataset.aper='1';
     document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',false));$('amode').setAttribute('aria-pressed',true);
-    say('Aperiodic: patterns that never repeat. Your other designs are kept.');changed();
+    say('Tiles that never repeat. Your other designs are kept.');changed();
     try{localStorage.setItem('monotile-aper-on','1');}catch(err){}
   }
   function leave(){
@@ -8666,21 +8805,22 @@ const aper=(()=>{
 
   const TIPS={
     amode:'Tiles that cover the plane without ever repeating',akind:'Which never-repeating tiling to play with',ahat:'Proportions of the hat tile: 60 is the hat, 30 the turtle',edge:'Drag the blue dots; the red dashed line shows how far the held dot can go. Click the line to add a dot, double-click one to remove it',
-    ashape:'Start from a ready-made edge',arandom:'Try a random edge',asmooth:'Curved edges, or straight lines between dots',adel:'Remove the highlighted dot',
-    aclear:'Remove every doodle',aclear2:'Remove every doodle',aback:'Back to the tile shapes, edges and colours (the Move tool)',atheme:'Colour scheme',aby:'What decides each tile’s colour',
+    edgeHint:'Space, the middle button or two fingers also move the pattern',ashape:'Start from a ready-made edge',arandom:'Try a random edge',asmooth:'Curved edges, or straight lines between dots',adel:'Remove the highlighted dot',
+    aclear:'Remove every doodle',aclear2:'Remove every doodle',aback:'Back to the tile shapes, edges and colours (the Push tool)',atheme:'Colour scheme',anight:'Dark tiles, so bright and neon paint glows. Saved with the design',edgeDetail:'The edge on its own, large, with its dots',aby:'What decides each tile’s colour',
     alines:'Show or hide the lines between tiles',azoom:'Make the tiles bigger or smaller',arot:'Turn the whole pattern',
     amm:'Real-world length of one short side of a tile, for SVG and 3D exports',
     adepth:'How tall the 3D print is',
-    asave:'Save your shapes and doodles to a file',aopen:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)'
+    asave:'Save your shapes and doodles to a file',aopen:'Open a design you saved earlier (any version, one tile, two tiles or never repeating)'
   };
   for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;el.title=tip;}
-  document.querySelector('[data-atool=move]').title='Drag the pattern around';
+  document.querySelector('[data-atool=move]').title='Drag to move the pattern. Space or the middle button does it with any tool';
+  document.querySelector('[data-atool=push]').title='Push: drag an edge of a tile; every tile follows';
   document.querySelector('[data-atool=doodle]').title='Draw on a tile; every tile gets the same';
 
   try{const s=localStorage.getItem('monotile-aper');if(s){const w=upgradeSave(JSON.parse(s)),o=w.design;if(w.mode!=='aperiodic')throw 0;D=parse(o);meta=w.meta;
-    if(Object.hasOwn(THEMES,o.theme))$('atheme').value=o.theme;if(['turn','family','odd'].includes(o.by))$('aby').value=o.by;$('alines').checked=o.lines!==false;}}catch(err){}
+    setLook(o);$('alines').checked=o.lines!==false;}}catch(err){}
   for(const b of document.querySelectorAll('[data-angle]'))b.title='Jump to this shape';
-  setAtool('move');
+  setAtool('push');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
   return {get on(){return on;},get canRedo(){return future.length>0;},hasDoodles:()=>D.strokes.some(s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling),enter,leave,open,letGo,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
@@ -8712,7 +8852,7 @@ function syncControls(){
   }
 }
 // Aperiodic tilings as picture cards
-function syncAkind(){for(const b of document.querySelectorAll('[data-akind]'))pressed(b,b.dataset.akind===$('akind').value);if(popLent)repSync();}
+function syncAkind(){for(const b of document.querySelectorAll('[data-akind]'))pressed(b,b.dataset.akind===$('akind').value);if(popLent)repSync();if(phoneReady&&aperOn())phoneSync();}
 document.querySelectorAll('[data-akind]').forEach(b=>{b.title=b.textContent.trim();b.onclick=()=>{if($('akind').value!==b.dataset.akind){$('akind').value=b.dataset.akind;$('akind').onchange();}syncAkind();};});
 syncAkind();
 for(const [side,tip] of [['one','Shape the side marked with one arrow'],['two','Shape the side marked with two arrows']])document.querySelector(`[data-side=${side}]`).title=tip;
@@ -8797,8 +8937,8 @@ for(const c of [cv,$('ac')]){
   c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
 }
 $('moreBtn').title='Menu: new, your designs, open, clear, explore and other settings';
-// the panel starts put away, unless it was left open (the aperiodic editor keeps its settings showing)
-if(phone()||!panelOpen&&!aperOn())fold(true);else{panelAuto=!panelOpen;sizeSheet();}
+// the panel starts put away, unless it was left open
+if(phone()||!panelOpen)fold(true);else sizeSheet();
 // Rows that scroll sideways (the repeat cards on narrow windows, the paint tools in the sheet) also scroll by dragging them
 // with the mouse (owner, 2026-12-11); fingers already do. A drag past a few pixels is not a click on the card under it.
 function dragScroll(el){
@@ -8862,10 +9002,11 @@ const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; ever
   for(const b of $('paintTools').children){const n=NAMES[b.id]||NAMES[b.dataset.paint];if(n){const s=document.createElement('span');s.className='tl';s.textContent=n;b.append(s);}}
   const sep2=document.createElement('span');sep2.className='sep tiles-only desk-only';$('patternBtn').before(sep2);
   // a paint tool picked while sculpting switches to painting first
-  $('paintTools').addEventListener('click',e=>{if(!aperOn()&&tool!=='paint'&&e.target.closest('button'))setTool('paint');},true);
+  $('paintTools').addEventListener('click',e=>{if(!e.target.closest('button'))return;
+    if(aperOn()){if(document.body.dataset.adraw!=='doodle')document.querySelector('[data-atool=doodle]').click();}else if(tool!=='paint')setTool('paint');},true);
 }
 // the sculpt settings bar: the same controls as the Sculpt page (moved, not copied, so every id still works)
-var sculptMoved=null,curveMoved=null;
+var sculptMoved=null,curveMoved=null,edgeMoved=null;
 {
   sculptMoved=[];const page=document.querySelector('[data-page="Shape"]'),hint=document.createElement('p');hint.id='barHint';
   const v=document.createElement('button');v.id='barBreed';v.textContent='Variations';
@@ -8878,6 +9019,9 @@ var sculptMoved=null,curveMoved=null;
   // Curves (batch 4): while the panel is away its controls are in the bar too
   curveMoved=[$('cSmooth').parentNode,$('cRemove').parentNode,$('cTidy'),$('cCells').closest('label'),$('cLock').closest('label')].map(el=>{
     const ph=document.createComment('curves bar');el.before(ph);return [el,ph];});
+  // never-repeating tiles (batch 5): #edgeBar holds the edge and hat settings while Push is in hand and the panel is away
+  edgeMoved=[$('ashape').parentNode,$('adel').parentNode,$('ahat').closest('.sl'),document.querySelector('[data-angle]').parentNode].map(el=>{
+    const ph=document.createComment('edge bar');el.before(ph);return [el,ph];});
 }
 const BAR_HINTS={push:'Push: drag an edge or area; every copy follows.',add:'Grow: start inside a tile and drag outwards.',
   remove:'Carve: start inside a tile and drag over it.'};
@@ -8889,6 +9033,9 @@ function syncSculptBar(){
   else if(!inSheet&&home)bar.prepend(...sculptMoved.map(m=>m[0]));
   const inBar=!inSheet&&folded();
   if(inBar!==(curveMoved[0][0].parentNode===bar)){if(inBar)bar.append(...curveMoved.map(m=>m[0]));else for(const [el,ph] of curveMoved)ph.after(el);}
+  const eb=$('edgeBar'),eOn=inBar&&aperOn()&&document.body.dataset.adraw==='push';
+  if(inBar!==(edgeMoved[0][0].parentNode===eb)){if(inBar)eb.prepend(...edgeMoved.map(m=>m[0]));else for(const [el,ph] of edgeMoved)ph.after(el);}
+  if(eb.hidden===eOn)eb.hidden=!eOn;
   bar.classList.toggle('curves',tool==='curve');
   const on=!inSheet&&!aperOn()&&(tool==='push'||tool==='add'||tool==='remove'||inBar&&tool==='curve');
   if(bar.hidden===on)bar.hidden=!on;
@@ -8922,6 +9069,7 @@ const POPS={
   layers:{box:'layersPop',btn:'layersBtn',take:()=>[$('layersBox'),$('clear')]},
   magic:{box:'magicPop',btn:'magicPopBtn',take:()=>[$('magicBox')]},
   menu:{box:'menuPop',btn:'menuBtn',take:()=>[]},
+  edge:{box:'edgePop',btn:'edgeDetail',take:()=>[$('sideRow'),$('edge'),$('aedgeHint')]},
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
   const d=POPS[name],p=$(d.box),btn=$(d.btn);if(open===undefined)open=p.hidden;if(p.hidden===!open)return;
@@ -8933,7 +9081,7 @@ function popOpen(name,open){
     return;
   }
   if(name==='layers'){popOpen.layersWere=$('layersBox').open;$('layersBox').open=true;}
-  popLend(name,d.take(),p);if(name==='repeat'){if(phone())popLend('repeatModes',[$('modes')],$('repModes'));repShow();}if(name==='menu')menuSync();
+  popLend(name,d.take(),p);if(name==='edge')aper.drawEdge();if(name==='repeat'){popLend('repeatModes',[$('modes')],$('repModes'));repShow();}if(name==='menu')menuSync();
   popPlace(p,btn,name==='repeat'?innerWidth/2+60:0);
 }
 function popsClose(){for(const k in POPS)if(!$(POPS[k].box).hidden)popOpen(k,false);colourPop(false);galOpen(false);}
@@ -8967,9 +9115,9 @@ addEventListener('keydown',e=>{
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['menuBtn','repeatBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
-  const first=[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
+  const first=id==='repeatBtn'?$('repFind'):[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});
 addEventListener('resize',()=>{if(!phone()&&popNow())popsClose();});
 for(const b of document.querySelectorAll('.popX'))b.onclick=popBack;
@@ -9048,8 +9196,8 @@ const APER_TIPS={spectre:'One tile that covers everything without ever repeating
   bee:'A big and a small L-shape whose edges stay straight'};
 function repInfo(key){
   const [a,b]=key.split(':');
-  if(a==='pair')return {name:$('family').querySelector(`option[value=${b}]`).textContent,small:'two tiles',tip:'Two tiles that fit together, ready to shape. Opens in Two tiles'};
-  if(a==='aper')return {name:$('akind').querySelector(`option[value=${b}]`).textContent,small:'never repeats',tip:APER_TIPS[b]+'. Opens in Aperiodic; your own tile is kept'};
+  if(a==='pair')return {name:$('family').querySelector(`option[value=${b}]`).textContent,small:'two tiles',tip:'Two tiles that fit together, ready to shape'};
+  if(a==='aper')return {name:$('akind').querySelector(`option[value=${b}]`).textContent,small:'never repeats',tip:APER_TIPS[b]+'. Your own tile is kept'};
   const [name,tip]=gridOf(a).names[a];return {name,small:a,tip};
 }
 function repNow(){
@@ -9102,9 +9250,9 @@ $('repChips').append(...['',...REP_GROUPS.slice(1).map(g=>g[0])].map(g=>{const b
   b.title=g?'Show only: '+g:'Show every kind';b.onclick=()=>{repChip=g;repFilter();};return b;}));
 // the button in the top bar names the kind in use; while the library is open its cards and settings follow
 function repSync(){
-  const k=repNow(),b=$('repeatBtn');
-  if(b.dataset.now!==k){
-    const i=repInfo(k);b.dataset.now=k;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':'')+i.name;$('repeatPic').src=REPEAT_PICS[k];
+  const k=repNow(),b=$('repeatBtn'),two=!aperOn()&&S.count===2&&!k.startsWith('pair:'),now=k+(two?' two':'');
+  if(b.dataset.now!==now){
+    const i=repInfo(k);b.dataset.now=now;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':two?'Two tiles: ':'')+i.name;$('repeatPic').src=REPEAT_PICS[k];
     b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and tile colours`;
   }
   if($('repPop').hidden)return;
@@ -9114,11 +9262,13 @@ function repSync(){
   const want=aperOn()?'aper':'tiles';
   if(popRepeat!==want){
     popReturn('repeatSet');popRepeat=want;
-    popLend('repeatSet',want==='aper'?[$('atheme').closest('label'),$('aby').closest('label')]
+    popLend('repeatSet',want==='aper'?[$('atheme').closest('label'),$('aby').closest('label'),$('anight').closest('label')]
       :[$('detailSeg').parentNode,$('theme').closest('label'),$('mixRow'),$('nightRow')],$('repSet'));
   }
 }
-$('repMore').onclick=()=>{popOpen('repeat',false);showPage(aperOn()?toolPage():'Pattern');if(folded()){panelAuto=aperOn();fold(false);}};
+$('repMore').onclick=()=>{popOpen('repeat',false);
+  if(aperOn()){if(document.body.dataset.adraw==='doodle')document.querySelector('[data-atool=push]').click();showPage(toolPage());panelAuto=false;}else showPage('Pattern');
+  if(folded())fold(false);};
 repSync();syncPopBtns();showRecent();
 // ---------- right-click: the other one of two ----------
 // On the drawing, a right-click swaps whatever has exactly two choices with the tool in hand (owner, 2026-12-12):
@@ -9948,7 +10098,7 @@ function barePage(on){
 $('showAll').onclick=()=>barePage(false);
 
 // Each command: id, group, name, its keys, what it does, and options:
-//   ed    where it works: nothing = repeating tiles only, 'both' = the never-repeating editor too
+//   ed    where it works: nothing = repeating tiles only, 'both' = the never-repeating editor too, 'aper' = only there
 //   tool  holding its key uses that tool only for as long as it is held;  rep  holding the key repeats it
 //   any   its Ctrl key works while typing too;  open  shows something, so hidden buttons come back first
 //   words other words people may search for;  was  what it used to be called, or where it used to be
@@ -9957,7 +10107,9 @@ const COMMANDS=[];
 function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:keys?keys.split(' '):[],run,...o});}
 {
   const G1='Shape',G2='Paint',G3='Pattern and view',G4='Design',G5='Help and looks';
-  command('push',G1,'Push','1',()=>setTool('push'),{tool:1,was:'Sculpt',words:'bend stretch drag edge',at:'[data-tool=push],[data-st=push]'});
+  command('push',G1,'Push','1',()=>aperOn()?document.querySelector('[data-atool=push]').click():setTool('push'),{tool:1,ed:'both',was:'Sculpt',words:'bend stretch drag edge',at:'[data-tool=push],[data-st=push],[data-atool=push]'});
+  command('edge',G1,'Edge in detail','',()=>{document.querySelector('[data-atool=push]').click();if(cmdPanel())cmdShow('edge','The edge editor');else if($('edgeDetail').hidden)say('This tiling has no edges to shape.');else popOpen('edge',true);},{ed:'aper',open:1,words:'curve dots shape side spectre',at:'#edgeDetail'});
+  command('randomEdge',G1,'Random edge','',()=>{if(canPushEdge())$('arandom').click();else say('This tiling has no edges to shape.');},{ed:'aper',words:'surprise shape side spectre',at:'#arandom'});
   command('grow',G1,'Grow','2',()=>setTool('add'),{tool:1,words:'add bigger spread sculpt',at:'[data-tool=add],[data-st=add]'});
   command('carve',G1,'Carve','3',()=>setTool('remove'),{tool:1,words:'remove cut smaller sculpt',at:'[data-tool=remove],[data-st=remove]'});
   command('curves',G1,'Curves','4',()=>setTool('curve'),{tool:1,words:'points handles edge node pen sculpt',at:'[data-tool=curve],[data-st=curve]'});
@@ -9994,7 +10146,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('repeat',G3,'How the tiles repeat','r',cmdRepeat,{open:1,ed:'both',was:'Pattern',words:'symmetry mirrors turns library kind wallpaper group detail tiling',at:'#repeatBtn'});
   command('one',G3,'One tile alone, or the whole pattern','o',()=>setView(!single),{words:'single isolate view',at:'[data-view=one],[data-view=all]'});
   command('guides',G3,'Hide or show guides',"'",toggleGuides,{ed:'both',words:'outlines labels lines marks eye',at:'#guides'});
-  command('night',G3,'Night tiles','n',()=>cmdTick('night','Night tiles'),{words:'dark black tiles glow',at:'#night'});
+  command('night',G3,'Night tiles','n',()=>cmdTick(aperOn()?'anight':'night','Night tiles'),{ed:'both',words:'dark black tiles glow',at:'#night,#anight'});
   command('bare',G3,'Hide everything but the drawing','f',()=>barePage(),{ed:'both',words:'panels buttons full screen focus clean interface',tip:'Hide every button and panel. The same key, or Show buttons, brings them back'});
   command('turn',G3,'Turn the view','shift+r',()=>cmdTurn(15),{rep:1,ed:'both',words:'rotate canvas angle',tip:'Turn the view 15 degrees. Your tile is not changed, and Fit puts the view back'});
   command('zoomIn',G3,'Zoom in','+ = ctrl++ ctrl+=',()=>zoomBy(1.25),{rep:1,ed:'both',words:'closer bigger',at:'#zoomIn'});
@@ -10026,10 +10178,12 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('look',G5,'Light or dark','',()=>$('look').click(),{ed:'both',words:'theme night mode appearance',at:'[data-menu=look]'});
   command('menu',G5,'Menu','',()=>{if(phone())$('moreBtn').click();else popOpen('menu',true);},{open:1,ed:'both',was:'More',words:'clear open save',tip:'Clear the drawing, save a version, open a file, light or dark'});
 }
+const canPushEdge=()=>!$('arandom').parentNode.hidden;
 const cmdById=new Map(COMMANDS.map(c=>[c.id,c]));
 // why a command cannot run just now ('' when it can)
 function cmdNot(c){
-  if(aperOn())return c.ed==='both'?'':'Only for tiles that repeat';
+  if(aperOn())return c.ed?'':'Only for tiles that repeat';
+  if(c.ed==='aper')return 'Only for never-repeating tiles';
   if(c.id==='undo'&&!past.length)return 'Nothing to undo yet';
   if(c.id==='redo'&&!future.length)return 'Nothing to redo';
   return '';
@@ -10213,13 +10367,14 @@ function cmdShow(id,name){
   popsClose();barePage(false);const el=$(id),page=el.closest('.page');
   if(page){
     const n=page.dataset.page;
-    if(n==='Aperiodic'){if(document.body.dataset.adraw!=='move')document.querySelector('[data-atool=move]').click();}
+    if(n==='Aperiodic'){if(document.body.dataset.adraw==='doodle')document.querySelector('[data-atool=push]').click();}
     else if(n==='Draw'&&!cmdPainting())cmdPaint(cmdBrush());
     if(shown!==n&&n!=='Aperiodic')showPage(n);
-    if(folded()){if(!phone())panelAuto=true;fold(false);}
+    if(folded()){if(!phone())panelAuto=n!=='Aperiodic';fold(false);}
     for(let d=el.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
     if(phone())sizeSheet(sheetMost());
-  }else if(el.closest('#sculptBar')&&(!SCULPT[tool]||tool==='curve'))setTool('push');
+  }else if(el.closest('#edgeBar'))document.querySelector('[data-atool=push]').click();
+  else if(el.closest('#sculptBar')&&(!SCULPT[tool]||tool==='curve'))setTool('push');
   if(!el.offsetParent){say(`${name||'That setting'} is hidden just now: it does nothing for this kind of tile or tool.`);return;}
   cmdPoint(el);if(el.disabled)say(`${name||'That setting'} is here, but does nothing for this kind of tile.`);
 }
@@ -10232,7 +10387,7 @@ function cmdBar(id,name){
   brushStyle=style;cmdPaint(was);say(`${name} is not used by the tools here.`);
 }
 // settings whose label would not say enough on its own ('' = found another way, so not listed as a setting)
-const CMD_NAMES={mirrorMarks:'Mirror marks',aby:'What decides each tile’s colour',ashape:'Ready-made edge',lyBlend:'Layer blend',family:'',theme:'',atheme:'',fitWhich:'',night:'',
+const CMD_NAMES={mirrorMarks:'Mirror marks',aby:'What decides each tile’s colour',ashape:'Ready-made edge',lyBlend:'Layer blend',family:'',theme:'',atheme:'',fitWhich:'',night:'',anight:'',
   wild:'Variations: how wild',esoft:'Eraser soft edge',soft:'Brush soft edge',tol:'Fill tolerance',density:'Speckle density',pen:'Brush size (paint)',brush:'Brush size (sculpt)'};
 function cmdAll(){
   const never=aperOn(),rep=never?'Only for tiles that repeat':'',tip1=c=>{const el=c.at&&document.querySelector(c.at);return c.tip||el&&tipWas.get(el)||'';};
@@ -10252,8 +10407,8 @@ function cmdAll(){
   for(const b of $('xKinds').querySelectorAll('[data-x]'))if(!b.classList.contains(never?'tiles-only':'aper-only')&&b.dataset.x!=='link')
     add('Save: '+b.querySelector('b').textContent,'Share','download export file '+b.querySelector('small').textContent,()=>{openExport();b.click();},b.title);
   // every other setting: sliders and lists are shown where they are, ticks are switched on the spot
-  for(const el of document.querySelectorAll(['.page','#sculptBar','#paintBar'].map(p=>`${p} [data-slider],${p} label input[type=checkbox],${p} label select`).join())){
-    const page=el.closest('.page'),pn=page?page.dataset.page:'',bar=!!el.closest('#paintBar'),lab=el.closest('label');
+  for(const el of document.querySelectorAll(['.page','#sculptBar','#edgeBar','#paintBar'].map(p=>`${p} [data-slider],${p} label input[type=checkbox],${p} label select`).join())){
+    const page=el.closest('.page'),pn=page?page.dataset.page:el.closest('#edgeBar')?'Aperiodic':'',bar=!!el.closest('#paintBar'),lab=el.closest('label');
     if(pn==='Aperiodic'?!never:never&&(!bar&&pn!=='Draw'||el.closest('.tiles-only')))continue;
     const sl=el.dataset.slider&&el.dataset.slider.split('|'),id=sl?sl[0]:el.id;if(!id||CMD_NAMES[id]==='')continue;
     let name=CMD_NAMES[id]||(sl?sl[1]:[...lab.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join(' ').replace(/\s+/g,' ').trim()||lab.textContent.trim());if(!name)continue;
@@ -10339,6 +10494,7 @@ function phoneSync(){
   }
   pressed($('dockErase'),on&&t==='erase');
   const sculpt=!never&&!!SCULPT[tool];$('phoneBar').hidden=!sculpt&&!on;$('pbSculpt').hidden=!sculpt;$('pbPaint').hidden=!on;
+  const edge=never&&document.body.dataset.adraw==='push';$('pbNever').hidden=!edge;if(edge){$('phoneBar').hidden=false;const can=canPushEdge();$('pbRandom').hidden=$('pbEdge').hidden=!can;$('pbNote').hidden=can;$('pbNote').textContent=$('edgeHint').textContent;}
   for(const b of $('pbSculpt').children)pressed(b,b.dataset.pst===tool);
   $('pbInk').hidden=$('inkBtn').hidden;$('pbInk').firstElementChild.className=$('inkDot').className;$('pbInk').firstElementChild.style.background=$('inkDot').style.background;
   const kind=dockKind(t),lab=kind==='brush'||kind==='stamp'?$('brushLibName').textContent:kind==='fill'?(fillKind==='gradient'?'Gradient':'One colour'):DOCK_SHAPES[t]||'';
@@ -10354,6 +10510,7 @@ $('dockShare').onclick=()=>openExport();
 $('pbInk').onclick=()=>colourPop();
 $('pbBrush').onclick=()=>{const k=dockKind(paintTool);if(k==='brush'||k==='stamp')galOpen();else if(k==='fill'){fillKind=fillKind==='gradient'?'plain':'gradient';setPaintTool('fill');}else fold(false);};
 $('pbFx').onclick=()=>popOpen('fx');$('pbLayers').onclick=()=>popOpen('layers');
+$('pbRandom').onclick=()=>$('arandom').click();$('pbEdge').onclick=()=>popOpen('edge');
 $('pbAll').onclick=()=>{if(AWAY.includes(shown))showPage(toolPage());fold(false);};
 // the menu's own buttons run commands (35); the sheet goes first, so what they do can be seen
 for(const b of document.querySelectorAll('#more [data-cmd]'))b.onclick=()=>{const c=cmdById.get(b.dataset.cmd);fold(true);cmdRun(c);};
@@ -10363,7 +10520,7 @@ const EDGE={edgeA:{},edgeB:{}};
 // which settings they hold, for the tool in hand: [setting, label, how the bubble shows it]
 function edgeWhat(){
   if(cmdPainting()){const t=paintTool;return t==='fill'?[['tol','Tolerance'],['op','Opacity']]:t==='pick'||t==='select'||t==='thread'?[]:t==='stamp'?[['pen','Size']]:[['pen','Size'],['op','Opacity']];}
-  return aperOn()?[]:tool==='push'?[['brush','Size'],['strength','Strength']]:tool==='add'||tool==='remove'?[['brush','Size']]:[];
+  return aperOn()?($('akind').value==='hat'&&document.body.dataset.adraw==='push'?[['ahat','Shape']]:[]):tool==='push'?[['brush','Size'],['strength','Strength']]:tool==='add'||tool==='remove'?[['brush','Size']]:[];
 }
 const edgeShare=id=>{const r=$(id),a=+r.min,b=+r.max,v=val(id);return id==='pen'?Math.log(v/a)/Math.log(b/a):(v-a)/(b-a);};
 const edgeText=(id,v)=>id==='op'||id==='tol'?Math.round(v)+'%':String(Math.round(v*10)/10);
@@ -10392,10 +10549,10 @@ for(const k in EDGE){
   const el=$(k),E=EDGE[k];
   el.onpointerdown=e=>{e.preventDefault();E.d={y:e.clientY,s:edgeShare(E.id),h:el.clientHeight,id:e.pointerId};el.setPointerCapture(e.pointerId);edgeTip(el,E.id);};
   el.onpointermove=e=>{if(E.d&&e.pointerId===E.d.id){edgeSet(E.id,E.d.s+(E.d.y-e.clientY)/E.d.h);edgeTip(el,E.id);}};
-  el.onpointerup=el.onpointercancel=()=>{E.d=null;edgeTip(null);};
+  el.onpointerup=el.onpointercancel=()=>{E.d=null;$(E.id).dispatchEvent(new Event('change'));edgeTip(null);};
   el.onkeydown=e=>{const by={ArrowUp:0.05,ArrowRight:0.05,ArrowDown:-0.05,ArrowLeft:-0.05}[e.key];if(by){e.preventDefault();e.stopPropagation();edgeSet(E.id,edgeShare(E.id)+by);}};
 }
-for(const id of ['pen','op','tol','brush','strength'])for(const x of [id,id+'N'])$(x).addEventListener('input',edgeSync);
+for(const id of ['pen','op','tol','brush','strength','ahat'])for(const x of [id,id+'N'])$(x).addEventListener('input',edgeSync);
 new MutationObserver(phoneSync).observe(document.body,{attributes:true,attributeFilter:['data-aper','data-adraw','data-inhand']});
 addEventListener('resize',phoneSync);
 phoneSync();

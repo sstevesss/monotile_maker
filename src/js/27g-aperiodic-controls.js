@@ -35,26 +35,26 @@
   for(const id of ['ahat','ahatN'])$(id).addEventListener('change',()=>{setAngle(val('ahat'));settle();});
   document.querySelectorAll('[data-angle]').forEach(b=>b.onclick=()=>{setAngle(+b.dataset.angle);setSlider('ahat',D.angle);settle();});
   $('adel').onclick=()=>remove(picked);
-  // P13: Doodle shows the paint panel (its Colours page, brushes and settings); Move shows the tile settings
-  const setAtool=t=>{tool=t;document.querySelectorAll('[data-atool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.atool===t));acv.style.cursor=t==='move'?'grab':'crosshair';
+  // Push (R1 batch 5, 27d2) and Pan show the tile settings, Doodle (the paint tools) the paint panel
+  const setAtool=t=>{tool=t;document.querySelectorAll('[data-atool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.atool===t));aCursor();if(t!=='push'){over=null;picked=-1;}drawOver();
     if(t==='doodle'&&!APER_TOOLS.includes(paintTool))setPaintTool('pencil');document.body.dataset.adraw=t;};
-  $('aclear2').onclick=()=>$('aclear').click();$('aback').onclick=()=>setAtool('move');
+  $('aclear2').onclick=()=>$('aclear').click();$('aback').onclick=()=>setAtool('push');
   document.querySelectorAll('[data-atool]').forEach(b=>b.onclick=()=>setAtool(b.dataset.atool));
   $('aclear').onclick=()=>{const mine=s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling;if(D.strokes.some(mine))edit(()=>{D={...D,strokes:D.strokes.filter(s=>!mine(s))};});};
-  for(const id of ['atheme','aby','alines'])$(id).onchange=()=>{draw();keep();};
+  for(const id of ['atheme','aby','alines','anight'])$(id).onchange=()=>{draw();keep();};
   for(const id of ['azoom','azoomN','arot','arotN'])for(const type of ['input','change'])$(id).addEventListener(type,()=>{draw();keep();});
   $('asave').onclick=()=>save('aperiodic-project.json',JSON.stringify(wrapSave('aperiodic',design(),meta)));
   $('aopen').onclick=()=>$('afile').click();
   $('afile').onchange=async()=>{const f=$('afile').files[0];$('afile').value='';if(f)openFile(await f.text(),f.name);};
   // open an upgraded saved design (see project files); throws, changing nothing, if it does not check out
-  function open(w){const next=parse(w.design);enter();edit(()=>{D=next;picked=-1;});meta=w.meta;}
+  function open(w){const next=parse(w.design);enter();const was=textLook();D=next;picked=-1;setLook(w.design);if(was!==textLook())remember(was);changed();meta=w.meta;}
 
   function enter(){
     if(on)return;
     stopReplay();if($('jelly').checked)stopJelly();$('breed').hidden=true;drag=null;lasso=null;lassoOn=false;
     layout();on=true;document.body.dataset.aper='1';
     document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',false));$('amode').setAttribute('aria-pressed',true);
-    say('Aperiodic: patterns that never repeat. Your other designs are kept.');changed();
+    say('Tiles that never repeat. Your other designs are kept.');changed();
     try{localStorage.setItem('monotile-aper-on','1');}catch(err){}
   }
   function leave(){
@@ -75,21 +75,22 @@
 
   const TIPS={
     amode:'Tiles that cover the plane without ever repeating',akind:'Which never-repeating tiling to play with',ahat:'Proportions of the hat tile: 60 is the hat, 30 the turtle',edge:'Drag the blue dots; the red dashed line shows how far the held dot can go. Click the line to add a dot, double-click one to remove it',
-    ashape:'Start from a ready-made edge',arandom:'Try a random edge',asmooth:'Curved edges, or straight lines between dots',adel:'Remove the highlighted dot',
-    aclear:'Remove every doodle',aclear2:'Remove every doodle',aback:'Back to the tile shapes, edges and colours (the Move tool)',atheme:'Colour scheme',aby:'What decides each tile’s colour',
+    edgeHint:'Space, the middle button or two fingers also move the pattern',ashape:'Start from a ready-made edge',arandom:'Try a random edge',asmooth:'Curved edges, or straight lines between dots',adel:'Remove the highlighted dot',
+    aclear:'Remove every doodle',aclear2:'Remove every doodle',aback:'Back to the tile shapes, edges and colours (the Push tool)',atheme:'Colour scheme',anight:'Dark tiles, so bright and neon paint glows. Saved with the design',edgeDetail:'The edge on its own, large, with its dots',aby:'What decides each tile’s colour',
     alines:'Show or hide the lines between tiles',azoom:'Make the tiles bigger or smaller',arot:'Turn the whole pattern',
     amm:'Real-world length of one short side of a tile, for SVG and 3D exports',
     adepth:'How tall the 3D print is',
-    asave:'Save your shapes and doodles to a file',aopen:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)'
+    asave:'Save your shapes and doodles to a file',aopen:'Open a design you saved earlier (any version, one tile, two tiles or never repeating)'
   };
   for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;el.title=tip;}
-  document.querySelector('[data-atool=move]').title='Drag the pattern around';
+  document.querySelector('[data-atool=move]').title='Drag to move the pattern. Space or the middle button does it with any tool';
+  document.querySelector('[data-atool=push]').title='Push: drag an edge of a tile; every tile follows';
   document.querySelector('[data-atool=doodle]').title='Draw on a tile; every tile gets the same';
 
   try{const s=localStorage.getItem('monotile-aper');if(s){const w=upgradeSave(JSON.parse(s)),o=w.design;if(w.mode!=='aperiodic')throw 0;D=parse(o);meta=w.meta;
-    if(Object.hasOwn(THEMES,o.theme))$('atheme').value=o.theme;if(['turn','family','odd'].includes(o.by))$('aby').value=o.by;$('alines').checked=o.lines!==false;}}catch(err){}
+    setLook(o);$('alines').checked=o.lines!==false;}}catch(err){}
   for(const b of document.querySelectorAll('[data-angle]'))b.title='Jump to this shape';
-  setAtool('move');
+  setAtool('push');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
   return {get on(){return on;},get canRedo(){return future.length>0;},hasDoodles:()=>D.strokes.some(s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling),enter,leave,open,letGo,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};

@@ -9,13 +9,14 @@ function cmdShow(id,name){
   popsClose();barePage(false);const el=$(id),page=el.closest('.page');
   if(page){
     const n=page.dataset.page;
-    if(n==='Aperiodic'){if(document.body.dataset.adraw!=='move')document.querySelector('[data-atool=move]').click();}
+    if(n==='Aperiodic'){if(document.body.dataset.adraw==='doodle')document.querySelector('[data-atool=push]').click();}
     else if(n==='Draw'&&!cmdPainting())cmdPaint(cmdBrush());
     if(shown!==n&&n!=='Aperiodic')showPage(n);
-    if(folded()){if(!phone())panelAuto=true;fold(false);}
+    if(folded()){if(!phone())panelAuto=n!=='Aperiodic';fold(false);}
     for(let d=el.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
     if(phone())sizeSheet(sheetMost());
-  }else if(el.closest('#sculptBar')&&(!SCULPT[tool]||tool==='curve'))setTool('push');
+  }else if(el.closest('#edgeBar'))document.querySelector('[data-atool=push]').click();
+  else if(el.closest('#sculptBar')&&(!SCULPT[tool]||tool==='curve'))setTool('push');
   if(!el.offsetParent){say(`${name||'That setting'} is hidden just now: it does nothing for this kind of tile or tool.`);return;}
   cmdPoint(el);if(el.disabled)say(`${name||'That setting'} is here, but does nothing for this kind of tile.`);
 }
@@ -28,7 +29,7 @@ function cmdBar(id,name){
   brushStyle=style;cmdPaint(was);say(`${name} is not used by the tools here.`);
 }
 // settings whose label would not say enough on its own ('' = found another way, so not listed as a setting)
-const CMD_NAMES={mirrorMarks:'Mirror marks',aby:'What decides each tile’s colour',ashape:'Ready-made edge',lyBlend:'Layer blend',family:'',theme:'',atheme:'',fitWhich:'',night:'',
+const CMD_NAMES={mirrorMarks:'Mirror marks',aby:'What decides each tile’s colour',ashape:'Ready-made edge',lyBlend:'Layer blend',family:'',theme:'',atheme:'',fitWhich:'',night:'',anight:'',
   wild:'Variations: how wild',esoft:'Eraser soft edge',soft:'Brush soft edge',tol:'Fill tolerance',density:'Speckle density',pen:'Brush size (paint)',brush:'Brush size (sculpt)'};
 function cmdAll(){
   const never=aperOn(),rep=never?'Only for tiles that repeat':'',tip1=c=>{const el=c.at&&document.querySelector(c.at);return c.tip||el&&tipWas.get(el)||'';};
@@ -48,8 +49,8 @@ function cmdAll(){
   for(const b of $('xKinds').querySelectorAll('[data-x]'))if(!b.classList.contains(never?'tiles-only':'aper-only')&&b.dataset.x!=='link')
     add('Save: '+b.querySelector('b').textContent,'Share','download export file '+b.querySelector('small').textContent,()=>{openExport();b.click();},b.title);
   // every other setting: sliders and lists are shown where they are, ticks are switched on the spot
-  for(const el of document.querySelectorAll(['.page','#sculptBar','#paintBar'].map(p=>`${p} [data-slider],${p} label input[type=checkbox],${p} label select`).join())){
-    const page=el.closest('.page'),pn=page?page.dataset.page:'',bar=!!el.closest('#paintBar'),lab=el.closest('label');
+  for(const el of document.querySelectorAll(['.page','#sculptBar','#edgeBar','#paintBar'].map(p=>`${p} [data-slider],${p} label input[type=checkbox],${p} label select`).join())){
+    const page=el.closest('.page'),pn=page?page.dataset.page:el.closest('#edgeBar')?'Aperiodic':'',bar=!!el.closest('#paintBar'),lab=el.closest('label');
     if(pn==='Aperiodic'?!never:never&&(!bar&&pn!=='Draw'||el.closest('.tiles-only')))continue;
     const sl=el.dataset.slider&&el.dataset.slider.split('|'),id=sl?sl[0]:el.id;if(!id||CMD_NAMES[id]==='')continue;
     let name=CMD_NAMES[id]||(sl?sl[1]:[...lab.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join(' ').replace(/\s+/g,' ').trim()||lab.textContent.trim());if(!name)continue;

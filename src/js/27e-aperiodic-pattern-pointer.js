@@ -13,12 +13,13 @@
     return null;
   }
   function zoomTo(z){setSlider('azoom',Math.max(6,Math.min(90,z)));draw();keep();}
-  const dropDoodle=()=>{if(act&&act.kind==='doodle'){D.strokes.splice(act.from);clearInk();fadeUi(false);}act=null;};
+  const dropDoodle=()=>{if(act&&act.kind==='edge'){edgeDrop();return;}if(act&&act.kind==='doodle'){D.strokes.splice(act.from);clearInk();fadeUi(false);}act=null;};
   function letGo(){dropDoodle();points.clear();pinching=null;draw();}
   acv.onpointerdown=ev=>{
-    if(ev.button&&!(ev.button===5&&ev.pointerType==='pen'))return;
+    if(ev.button&&ev.button!==1&&!(ev.button===5&&ev.pointerType==='pen'))return;
     // a hand resting on the screen while a pen is in use is ignored (penAt: see the interface)
     if(ev.pointerType==='touch'&&performance.now()-penAt<1000)return;if(ev.pointerType==='pen'){if(points.size)letGo();penUsed=true;penAt=performance.now();}
+    if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();   // the drawing takes the keyboard back
     if(ev.button===5)penRub();
     acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
     if(points.size===2){
@@ -27,7 +28,8 @@
       pinching={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:val('azoom'),pan:pan.slice(),w:toWorld(mid)};draw();return;}
     if(points.size>2)return; // a third finger (a three-finger tap) starts nothing
     say('');
-    if(tool==='move'||touchPans(ev)){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
+    if(tool==='push'&&ev.button!==1&&!spaceHeld&&!touchPans(ev)&&edgeDown(ev))return;
+    if(tool!=='doodle'||ev.button===1||spaceHeld||touchPans(ev)){acv.style.cursor='grabbing';act={kind:'move',from:where(ev),pan:pan.slice()};return;}
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
     // P13: the brush, colour, size and look come from the paint panel (aperLook, 08g)
     const was=text(),look=aperLook(),stroke={c:look.c,w:r3(val('pen')*APER_PEN*(look.o.pb&&look.o.pb.one?OWN_SIZE:1)/size()),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))],...look.o};
@@ -48,7 +50,9 @@
       pan=pinching.pan.slice();const w=toWorld(mid);pan=[pan[0]+pinching.w[0]-w[0],pan[1]+pinching.w[1]-w[1]];
       const far=Math.hypot(pan[0]-centre[0],pan[1]-centre[1]);if(far>60)pan=pan.map((v,i)=>centre[i]+(v-centre[i])*60/far);
       draw();keep();return;}
+    if(!act&&tool==='push'&&!points.size&&!spaceHeld)edgeHover(where(ev));
     if(!act||act.placed)return;
+    if(act.kind==='edge'){edgeMove(ev);return;}
     if(act.kind==='move'){
       const {m}=view(acv.clientWidth,acv.clientHeight),inv_=invert([m[0],m[1],m[2],m[3],0,0]),now=where(ev),d=apT(inv_,[now[0]-act.from[0],now[1]-act.from[1]]);
       pan=[act.pan[0]-d[0],act.pan[1]-d[1]];
@@ -76,7 +80,8 @@
   acv.onpointerup=acv.onpointercancel=ev=>{
     if(!points.delete(ev.pointerId))return;
     if(pinching){if(!points.size){pinching=null;act=null;}return;}
-    if(act&&act.kind==='doodle'){remember(act.was);keep();fadeUi(false);}act=null;
+    if(act&&act.kind==='edge'){edgeUp();return;}
+    if(act&&act.kind==='doodle'){remember(act.was);keep();fadeUi(false);}act=null;aCursor();
   };
   acv.addEventListener('wheel',ev=>{ev.preventDefault();zoomTo(val('azoom')*Math.exp(-ev.deltaY*0.001));},{passive:false});
 

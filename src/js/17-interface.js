@@ -29,13 +29,11 @@ function syncPage(){
   $('strip').classList.toggle('away',AWAY.includes(shown));
   // opening Pattern, Export, Explore or More shows the panel; picking a tool leaves it as it is
   gallerySync();
-  // (R1 batch 4: on a computer the panel starts put away. A page opened from a button, and the aperiodic editor's own
-  // settings, open it for as long as they are needed)
-  const away=AWAY.includes(shown),settings=!phone()&&page==='Aperiodic';
-  if(folded()&&(away||settings&&syncPage.was!==page)){if(!phone())panelAuto=true;fold(false);}
-  else if(panelAuto&&!away&&!settings&&!phone()){panelAuto=false;fold(true);}
+  // (R1 batch 4: on a computer the panel starts put away. A page opened from a button opens it for as long as it is needed)
+  const away=AWAY.includes(shown);
+  if(folded()&&away){if(!phone())panelAuto=true;fold(false);}
+  else if(panelAuto&&!away&&!phone()){panelAuto=false;fold(true);}
   else if(peeking&&phone())sizeSheet();
-  syncPage.was=page;
   syncPaintDock();
 }
 const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art moves with it.',

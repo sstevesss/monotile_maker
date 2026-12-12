@@ -103,9 +103,11 @@
   }
 
   function colours(){
-    const base=THEMES[$('atheme').value]||THEMES.Classic,twelve=[0,1,2].flatMap(i=>base.map(c=>i===0?c:i===1?mix(c,255,0.3):mix(c,0,0.22)));
+    const night=$('anight').checked,dim=c=>night?mix(c,8,0.78):c;   // night tiles, as in the tile editor
+    const base=THEMES[$('atheme').value]||THEMES.Classic,twelve=[0,1,2].flatMap(i=>base.map(c=>dim(i===0?c:i===1?mix(c,255,0.3):mix(c,0,0.22))));
+    const odd=dim(base[0]),rest=[0,1,2].map(i=>dim(mix(base[1],255,i*0.14)));
     const by=$('aby').value;
-    return q=>by==='turn'?twelve[q.turn]:by==='family'?twelve[q.family]:q.odd?base[0]:mix(base[1],255,q.turn%3*0.14);
+    return q=>by==='turn'?twelve[q.turn]:by==='family'?twelve[q.family]:q.odd?odd:rest[q.turn%3];
   }
   // rhombs are much smaller than the other tiles, so they are shown larger
   const size=()=>({penrose:2.4,kite:1.9,ab:2.2})[D.tiling]||1;
@@ -121,7 +123,7 @@
     queued=false;if(!on)return;
     const w=acv.clientWidth,h=acv.clientHeight,k=window.devicePixelRatio||1;if(!w||!h)return;
     if(acv.width!==Math.round(w*k)||acv.height!==Math.round(h*k)){acv.width=Math.round(w*k);acv.height=Math.round(h*k);}
-    paintTiles(a,w,h,k,getComputedStyle(document.body).backgroundColor);
+    paintTiles(a,w,h,k,getComputedStyle(document.body).backgroundColor);drawOver();
   }
   // the pattern in context a: w x h screen units at k pixels each, on background bg (also used for pictures)
   function paintTiles(a,w,h,k,bg){

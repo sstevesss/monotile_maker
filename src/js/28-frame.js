@@ -25,7 +25,7 @@ function syncControls(){
   }
 }
 // Aperiodic tilings as picture cards
-function syncAkind(){for(const b of document.querySelectorAll('[data-akind]'))pressed(b,b.dataset.akind===$('akind').value);if(popLent)repSync();}
+function syncAkind(){for(const b of document.querySelectorAll('[data-akind]'))pressed(b,b.dataset.akind===$('akind').value);if(popLent)repSync();if(phoneReady&&aperOn())phoneSync();}
 document.querySelectorAll('[data-akind]').forEach(b=>{b.title=b.textContent.trim();b.onclick=()=>{if($('akind').value!==b.dataset.akind){$('akind').value=b.dataset.akind;$('akind').onchange();}syncAkind();};});
 syncAkind();
 for(const [side,tip] of [['one','Shape the side marked with one arrow'],['two','Shape the side marked with two arrows']])document.querySelector(`[data-side=${side}]`).title=tip;
@@ -110,8 +110,8 @@ for(const c of [cv,$('ac')]){
   c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
 }
 $('moreBtn').title='Menu: new, your designs, open, clear, explore and other settings';
-// the panel starts put away, unless it was left open (the aperiodic editor keeps its settings showing)
-if(phone()||!panelOpen&&!aperOn())fold(true);else{panelAuto=!panelOpen;sizeSheet();}
+// the panel starts put away, unless it was left open
+if(phone()||!panelOpen)fold(true);else sizeSheet();
 // Rows that scroll sideways (the repeat cards on narrow windows, the paint tools in the sheet) also scroll by dragging them
 // with the mouse (owner, 2026-12-11); fingers already do. A drag past a few pixels is not a click on the card under it.
 function dragScroll(el){

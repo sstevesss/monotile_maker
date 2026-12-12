@@ -27,10 +27,14 @@
 
   const data=()=>({app:'spectre',tiling:D.tiling,pts:D.pts,smooth:D.smooth,angle:D.angle,pen:D.pen,kd:D.kd,ab:D.ab,which:D.which,strokes:D.strokes});
   const text=()=>JSON.stringify(data());
+  // the colours are saved with the design, but only opening another design makes them part of an Undo step (textLook)
+  const look=()=>({theme:$('atheme').value,by:$('aby').value,...($('anight').checked?{night:1}:{})});
+  const textLook=()=>JSON.stringify({...data(),look:look()}),hasLook=t=>t.includes('"look":{');
+  function setLook(o){if(Object.hasOwn(THEMES,o.theme||''))$('atheme').value=o.theme;if(['turn','family','odd'].includes(o.by))$('aby').value=o.by;$('anight').checked=o.night===1;}
   // saved files and the autosave use the shared wrapper (see project files); data() stays the undo snapshot
   let saving,meta={};
-  const design=()=>{const {app,...d}=data();return d;};
-  const keep=()=>{clearTimeout(saving);galleryAuto();saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify(wrapSave('aperiodic',{...design(),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked},meta)));}catch(err){}},400);};
+  const design=()=>{const {app,...d}=data();return {...d,...look()};};
+  const keep=()=>{clearTimeout(saving);galleryAuto();saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify(wrapSave('aperiodic',{...design(),lines:$('alines').checked},meta)));}catch(err){}},400);};
   const INTRO={spectre:'<b>Spectre:</b> one tile that covers the plane but never repeats. Shape its edge and every edge of every tile follows.',
     hat:'<b>The hat family:</b> one tile, sometimes flipped over, that never repeats. Slide to change its proportions.',
     penrose:'<b>Penrose rhombs:</b> two tiles that never repeat. Their sides come in two kinds; shape each one.',
@@ -48,6 +52,11 @@
     $('aedgeHint').textContent=D.tiling==='ab'?'Drag a dot, or click the line to add one. Left to themselves, these two pieces could also be laid out so they repeat.'
       :D.tiling==='kite'?'Drag a dot, or click the line to add one. Keep the sides lopsided, so the pieces cannot repeat.':PAIRS[D.tiling]?'Drag a dot, or click the line to add one. Keep the two sides different and lopsided, so the pieces cannot repeat.'
       :'Drag a dot, or click the line to add one. Curved or wiggly edges are what stop flipped copies from fitting.';
+    // the rows of the settings bar (28c) and of the side panel that this tiling has no use for
+    const none=!canShape(),hat=D.tiling==='hat';
+    for(const el of [$('ashape').parentNode,$('adel').parentNode,$('edgeDetail')])el.hidden=none;
+    for(const el of [$('ahat').closest('.sl'),document.querySelector('[data-angle]').parentNode])el.hidden=!hat;
+    $('edgeHint').textContent=hat?'Slide between turtle and hat. Dragging moves the pattern.':none?'These sides have to stay straight. Dragging moves the pattern.':'Push: drag any edge, or a dot on it; every tile follows. Drag inside a tile to move the pattern.';
     const names=D.tiling==='kite'?{one:['Short side','Shape the short sides of both tiles'],two:['Long side','Shape the long sides of both tiles']}
       :{one:['One-arrow side','Shape the sides marked with one arrow'],two:['Two-arrow side','Shape the sides marked with two arrows']};
     document.querySelectorAll('[data-side]').forEach(b=>{[b.textContent,b.title]=names[b.dataset.side];b.setAttribute('aria-pressed',b.dataset.side===D.which);});
@@ -57,11 +66,11 @@
   }
   function changed(){layout();rebuild();panel();drawEdge();draw();keep();}
   function remember(was){if(was===text())return;past.push(was);if(past.length>150)past.shift();future=[];if(on)showRedo(false);}
-  function restore(t){const {app,...o}=JSON.parse(t);
+  function restore(t){const {app,look:l,...o}=JSON.parse(t);if(l)setLook(l);
     // a pattern brush comes back from the snapshot as a plain copy: check it again, so it is the same kind of brush as one drawn
     o.strokes=o.strokes.map(k=>k.pb?{...k,pb:readBrush(k.pb)}:k);D=o;picked=-1;changed();}
-  const undo=()=>{if(act||!past.length)return;future.push(text());restore(past.pop());showRedo(true);};
-  const redo=()=>{if(act||!future.length)return;past.push(text());restore(future.pop());showRedo(future.length>0);};
+  const undo=()=>{if(act||!past.length)return;const t=past.pop();future.push(hasLook(t)?textLook():text());restore(t);showRedo(true);};
+  const redo=()=>{if(act||!future.length)return;const t=future.pop();past.push(hasLook(t)?textLook():text());restore(t);showRedo(future.length>0);};
   function edit(fn){const was=text();fn();remember(was);changed();}
   // check an aperiodic design (the design part of a saved file) and fill in what older files lack
   function parse(o){

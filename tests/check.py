@@ -268,6 +268,16 @@ def to_sculpt(page):
         page.evaluate("$('sculptBtn').click()")
 
 
+def to_mode(page, n):
+    """One tile (1) or Two tiles (2): the switch lives in the Repeat library (R1 batch 5), so it is clicked from script"""
+    page.evaluate("n=>document.querySelector(`[data-mode=\"${n}\"]`).click()", n)
+
+
+def to_doodle(page):
+    """paint on never-repeating tiles: Brush on the strip of a computer"""
+    page.evaluate("document.querySelector('[data-atool=doodle]').click()")
+
+
 def paint_tool(page, name):
     # Line, Rectangle and Ellipse sit behind the Shapes button (paint update P3); the brush is the Brush button with its
     # Smooth style, and Speckle (the old spray) is a style of the Brush (P4)
@@ -592,7 +602,7 @@ with page_with_hooks(HOOK) as (page, errors):
     touches([[(30, 0), (75, 25)]])
     check("pen: a touch straight after the pen is used is ignored (a resting hand)", page.evaluate(tile) == before)
     page.wait_for_timeout(1100)
-    page.click("#amode")
+    page.evaluate("$('amode').click()")
     page.wait_for_timeout(300)
     design = page.evaluate("JSON.stringify(aper.data)")
     spot = page.evaluate("([x,y])=>{const r=$('ac').getBoundingClientRect();return aper.toWorld([x-r.left,y-r.top]);}", [cx, cy])
@@ -620,7 +630,7 @@ with page_with_hooks(HOOK) as (page, errors):
     touches([[(-30, 0)], [(30, 0)], [(0, 40)]], steps=0)
     check("touch (aperiodic): a three-finger tap redoes", json.loads(page.evaluate("JSON.stringify(aper.data)")) == json.loads(changed_design))
     check("touch: the canvases saw touch (and the pen) pointers, never a mouse", sorted(page.evaluate(seen).split(",")) == ["pen", "touch"], page.evaluate(seen))
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
     cdp.detach()
 
@@ -642,7 +652,7 @@ with page_with_hooks(HOOK) as (page, errors):
     for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1"]:
         for mode in ["1", "2"]:
             sculpt(page)
-            page.click(f'[data-mode="{mode}"]')
+            to_mode(page, mode)
             pattern(page)
             page.click(f'[data-sym="{sym}"]')
             for tool in "1112233":
@@ -654,13 +664,13 @@ with page_with_hooks(HOOK) as (page, errors):
             result = page.evaluate(INVARIANTS)
             check(f"{sym}, {mode} tile(s): gap-free after push/grow/carve", result == [0, True, True, True], result)
 
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     sculpt(page)
     check("one tile: 'Size of tile A' is hidden", not page.is_visible("#balance"))
-    page.click('[data-mode="2"]')
+    to_mode(page, 2)
     pattern(page)
     check("two tiles: 'Size of tile A' is shown", page.is_visible("#balance"))
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     open_export(page)
     files = downloads(page, ["svg", "tile", "pattern", "colouring", "solid", "cutter", "save"], "one tile")
     check("one tile: every kind of export gives a file with a sensible name", [f.suggested_filename for f in files] ==
@@ -681,7 +691,7 @@ with page_with_hooks(HOOK) as (page, errors):
 
     # ----- triangle grid: third turns at every detail level, saving, reopening, reloading
     sculpt(page)
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     pattern(page)
     page.click('[data-sym="p3"]')
     page.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
@@ -713,8 +723,8 @@ with page_with_hooks(HOOK) as (page, errors):
         page.reload()
         page.wait_for_timeout(500)
         check("triangle grid: survives a reload", page.evaluate("JSON.stringify([S.sym,S.N,S.s,S.h])") == before)
-    page.click('[data-mode="2"]')
-    page.click('[data-mode="1"]')
+    to_mode(page, 2)
+    to_mode(page, 1)
     check("triangle grid: one-tile design kept", page.evaluate("S.sym") == "p3")
 
     # ----- the frame around the artwork (phase 3): tools, panel pages, view buttons, kept tiles, shortcuts
@@ -726,7 +736,7 @@ with page_with_hooks(HOOK) as (page, errors):
     tile = "JSON.stringify([S.sym,S.s,S.h])"
     # every control has a tooltip: on itself, or on the label or slider row around it (not the artwork itself)
     bare = page.evaluate("""()=>[...document.querySelectorAll('button,input,select,canvas')].filter(el=>{
-      if(el.type==='file'||el.hidden||el.closest('[hidden],#breed,#keys')||el.id==='c'||el.id==='ac'||el.id==='threadCv')return false;
+      if(el.type==='file'||el.hidden||el.closest('[hidden],#breed,#keys')||el.id==='c'||el.id==='ac'||el.id==='acOver'||el.id==='threadCv')return false;
       return !(el.title||(el.closest('label,.sl,[title]')||{}).title);}).map(el=>el.id||el.dataset.tool||el.dataset.paint||el.textContent.trim().slice(0,20))""")
     check("every control has a tooltip", not bare, bare[:6])
     panels = {}
@@ -953,10 +963,10 @@ with page_with_hooks(HOOK) as (page, errors):
     still = not page.is_visible("#redo")
     page.keyboard.press("Control+z")
     shown = page.is_visible("#redo")
-    page.click("#amode")
+    page.evaluate("$('amode').click()")
     page.wait_for_timeout(200)
     aper_none = not page.is_visible("#redo")
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     page.wait_for_timeout(200)
     tiles_again = page.is_visible("#redo")
     page.keyboard.press("Control+Shift+z")
@@ -981,9 +991,9 @@ with page_with_hooks(HOOK) as (page, errors):
     there = page.inner_text("#status") == "A short message"
     page.wait_for_timeout(4600)
     check("messages fade away after a few seconds", there and page.inner_text("#status") == "")
-    page.click("#amode")
+    page.evaluate("$('amode').click()")
     page.wait_for_timeout(200)
-    aper_panel = page.is_visible("#akindCards") and not page.is_visible("#symCards") and page.is_visible('[data-atool="move"]') and not page.is_visible('[data-st="push"]')
+    aper_panel = page.is_visible("#akindCards") and not page.is_visible("#symCards") and page.is_visible('[data-atool="push"]') and page.is_visible('[data-atool="move"]') and not page.is_visible('[data-st="push"]')
     open_export(page)
     aper_export = page.is_visible('[data-x="patsvg"]') and not page.is_visible('[data-x="colouring"]')
     close_export(page)
@@ -994,7 +1004,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("'")
     check("aperiodic mode: same frame, its own tools and panel, Export shows its exports, zoom and G work",
           aper_panel and aper_export and zoom_ok and page.is_visible("#akindCards"), [aper_panel, aper_export, zoom_ok])
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     check("back in One tile mode the tile tools and panel return", page.is_visible('[data-st="push"]') and page.is_visible("#repeatBtn") and not page.is_visible("#apanel"))
     page.evaluate("localStorage.removeItem('monotile-look')")
 
@@ -1130,7 +1140,7 @@ with page_with_hooks(HOOK) as (page, errors):
     undone = page.evaluate("S.count") == page.evaluate("STARTERS[STARTERS.length-2].d.count")
     check("every starter design opens (asking first once there is work to lose), is gap-free, and Undo goes back",
           len(starters) >= 4 and all(r[1] and r[2] == [0, True, True, True] for r in results) and undone, [results, undone])
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
 
     # ----- phase 6: pointing at an edge shows the edge it must match, turning points and mirrors
     PARTNERS = """()=>{const out={sides:tileSides().length,bad:0};
@@ -1143,7 +1153,7 @@ with page_with_hooks(HOOK) as (page, errors):
     results, rstate = {}, random.getstate()
     for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1"]:
         for mode in ["1", "2"]:
-            page.click(f'[data-mode="{mode}"]')
+            to_mode(page, mode)
             pattern(page)
             page.click(f'[data-sym="{sym}"]')
             page.keyboard.press("1")
@@ -1157,7 +1167,7 @@ with page_with_hooks(HOOK) as (page, errors):
     random.setstate(rstate)
     check("every edge's matching edge lies on the tile outline; turning points and mirrors fit each kind of repeat",
           all(v == "ok" for v in results.values()), {k: v for k, v in results.items() if v != "ok"})
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     pattern(page)
     page.click('[data-sym="p2"]')
     page.keyboard.press("1")
@@ -1186,7 +1196,7 @@ with page_with_hooks(HOOK) as (page, errors):
     results, rstate = {}, random.getstate()
     for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1"]:
         for mode in ["1", "2"]:
-            page.click(f'[data-mode="{mode}"]')
+            to_mode(page, mode)
             pattern(page)
             page.click(f'[data-sym="{sym}"]')
             page.keyboard.press("1")
@@ -1200,7 +1210,7 @@ with page_with_hooks(HOOK) as (page, errors):
     random.setstate(rstate)
     check("mirror marks: only real mirror edges get one (none on glides or turns), each in the middle of a straight mirror edge of the outline",
           all(v == "ok" for v in results.values()), {k: v for k, v in results.items() if v != "ok"})
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     pattern(page)
     page.click('[data-sym="p31m"]')
     if page.is_visible("#ask"):
@@ -1278,7 +1288,7 @@ with page_with_hooks(HOOK) as (page, errors):
     STATE9 = "()=>JSON.stringify([S.s,S.h])"
     fixed = {}
     for sym in ("pmm", "p3m1"):
-        page.click('[data-mode="1"]')
+        to_mode(page, 1)
         if page.is_visible("#ask"):
             page.click("#askNo")
         pattern(page)
@@ -1311,7 +1321,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.mouse.up()
         r["paint"] = page.evaluate("S.paint.some(a=>a&&a.some(v=>v))||S.art.length>0")
         page.keyboard.press("Control+z")
-        page.click('[data-mode="2"]')
+        to_mode(page, 2)
         if page.is_visible("#ask"):
             page.click("#askNo")
         pattern(page)
@@ -1335,7 +1345,7 @@ with page_with_hooks(HOOK) as (page, errors):
         r["two"] = bool(a) and page.evaluate(STATE9) != b2 and not page.is_visible(".page[data-page=Shape] .lockNote")
         page.keyboard.press("Control+z")
         fixed[sym] = r if not all(r.values()) else "ok"
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     if page.is_visible("#ask"):
         page.click("#askNo")
     check("Mirror boxes and Triangle kaleidoscope: with one tile, Push, Grow, Carve, Curves, smoothing, roundest, mutations and fitting change nothing and say why, the Sculpt page explains; painting works; with two tiles the line between A and B can be sculpted",
@@ -1406,20 +1416,20 @@ with page_with_hooks(HOOK) as (page, errors):
     # one tile only: the cards are hidden with two tiles, and switching to two tiles gives the plain fixed shape
     went = {}
     for sym, plain in [("p4m", "pmm"), ("p6m", "p3m1")]:
-        page.click('[data-mode="1"]')
+        to_mode(page, 1)
         if page.is_visible("#ask"):
             page.click("#askNo")
         pattern(page)
         page.click(f'[data-sym="{sym}"]')
         if page.is_visible("#ask"):
             page.click("#askYes")
-        page.click('[data-mode="2"]')
+        to_mode(page, 2)
         if page.is_visible("#ask"):
             page.click("#askNo")
         page.evaluate("localStorage.removeItem('monotile-mode2')")
         pattern(page)
         went[sym] = [page.evaluate("[S.sym,S.count,innerMaps().length]"), page.is_visible(f'[data-sym="{sym}"]'), page.is_visible(f'[data-sym="{plain}"]')]
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     if page.is_visible("#ask"):
         page.click("#askNo")
     check("kaleidoscopes are one tile only: hidden with two tiles, where the tile is the plain fixed shape",
@@ -1443,7 +1453,7 @@ with page_with_hooks(HOOK) as (page, errors):
     want_stretchy = {"p1", "p2", "pg", "pgg", "pm", "cm", "pmg", "cmm", "pmm"}
     check("Stretch: allowed for every square kind without quarter turns (not p4, p4g, p4m or triangles), and every copy stays a true turn, mirror or slide on screen at any stretch and corner angle",
           {k for k, v in smath.items() if v is True} == want_stretchy and all(v is False for k, v in smath.items() if k not in want_stretchy), smath)
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     if page.is_visible("#ask"):
         page.click("#askNo")
     pattern(page)
@@ -1470,14 +1480,14 @@ with page_with_hooks(HOOK) as (page, errors):
     check("Stretch: 1.6 makes the Mirror boxes tile 1.6 times as tall as wide; Quarter turns sets it to 1 and greys it out; coming back brings the tile's stretch back",
           shape == 1.6 and off_p4 == [1, True] and back == [1.6, False] and kept_new == 1.6, [shape, off_p4, back, kept_new])
     sculpt(page)
-    page.click('[data-mode="2"]')
+    to_mode(page, 2)
     if page.is_visible("#ask"):
         page.click("#askNo")
     pattern(page)
     stretched = {}
     for sym, k in [("pm", 1.6), ("pgg", 0.6), ("cmm", 1.4), ("p2", 0.7)]:
         for mode in ["1", "2"]:
-            page.click(f'[data-mode="{mode}"]')
+            to_mode(page, mode)
             if page.is_visible("#ask"):
                 page.click("#askNo")
             pattern(page)
@@ -1508,7 +1518,7 @@ with page_with_hooks(HOOK) as (page, errors):
       const old=JSON.parse(text);delete old.design.view.stretch;setSlider('stretch',1.8);openFile(JSON.stringify(old));
       return [file,link,val('stretch')];}""")
     check("Stretch is saved in files and links, and a design saved before Stretch opens unstretched", trip == [1.37, 1.37, 1], trip)
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     if page.is_visible("#ask"):
         page.click("#askNo")
 
@@ -1571,7 +1581,7 @@ with page_with_hooks(HOOK) as (page, errors):
 
     # ----- minimum tile size: Grow squeezes tile A to the minimum, then real-mouse pushes squeeze it from all sides;
     # the switch shows only with more than one tile
-    page.click('[data-mode="2"]')
+    to_mode(page, 2)
     if page.is_visible("#ask"):
         page.click("#askNo")
     least = page.evaluate(MIN_EAT, ["p1", True])["least"]
@@ -1593,16 +1603,16 @@ with page_with_hooks(HOOK) as (page, errors):
         smallest = min(smallest, page.evaluate("tileSizes()[0]"))
         told_min = told_min or "brush-sized" in page.inner_text("#status")
     random.setstate(rstate)
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     hidden_one = not page.is_visible("#minSize")
-    page.click('[data-mode="2"]')
+    to_mode(page, 2)
     shown_two = page.is_visible("#minSize")
     page.evaluate("$('minSize').click()")
     page.reload()
     page.wait_for_timeout(300)
     kept_off = page.evaluate("$('minSize').checked") is False
     page.evaluate("$('minSize').click()")
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     check("Push cannot squeeze a tile below a small brush's area (and says why); the switch shows only with two tiles and is remembered",
           smallest >= least and told_min and hidden_one and shown_two and kept_off, [smallest, least, told_min, hidden_one, shown_two, kept_off])
 
@@ -1614,7 +1624,7 @@ with page_with_hooks(HOOK) as (page, errors):
     def card(name):
         return page.locator("#gList .gcard").filter(has=page.locator(".gname", has_text=re.compile("^" + re.escape(name) + "$"))).first
 
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     pattern(page)
     page.click('[data-sym="p4"]')
     page.keyboard.press("1")
@@ -1714,7 +1724,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("Back up all designs saves every design in one file, and opening it adds the missing ones back",
           backup.get("backup") == 1 and len(backup["designs"]) == len(names) and sorted(e["name"] for e in gallery()) == names
           and "Added 1 design" in page.inner_text("#status"), page.inner_text("#status"))
-    page.click("#amode")
+    page.evaluate("$('amode').click()")
     page.wait_for_timeout(300)
     aper_design = json.loads(page.evaluate("JSON.stringify(aper.data)"))
     on_page = page.is_visible("#gSaveNew")
@@ -1724,14 +1734,14 @@ with page_with_hooks(HOOK) as (page, errors):
     g5 = gallery()
     newest = max(g5, key=lambda e: e["data"]["meta"]["saved"])
     check("Aperiodic designs are kept in My designs too (Duplicate)", on_page and len(g5) in (n5 + 1, n5 + 2) and newest["mode"] == "aperiodic" and newest["thumb"] > 1000
-          and newest["data"]["design"] == aper_design, [(e["name"], e["mode"]) for e in g5])
-    page.click('[data-mode="1"]')
+          and {k: newest["data"]["design"].get(k) for k in aper_design} == aper_design, [(e["name"], e["mode"]) for e in g5])
+    to_mode(page, 1)
     page.click("#designsBtn") if page.get_attribute("#designsBtn", "aria-pressed") != "true" else None
     card(newest["name"]).locator(".gopen").click()
     page.wait_for_timeout(400)
     check("opening an aperiodic entry switches to the aperiodic editor", page.evaluate("aper.on")
           and json.loads(page.evaluate("JSON.stringify(aper.data)")) == aper_design)
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     page.set_input_files("#file", str(TESTS / "saves" / "v2-square-p1-rhombus.json"))
     page.wait_for_timeout(300)
     check("opening a file forgets the My designs entry (Save makes a new one)", page.evaluate("!galleryCur.tiles1"))
@@ -1771,7 +1781,7 @@ with page_with_hooks(HOOK) as (page, errors):
     # over an edited tile it asks; Keep mine keeps it
     page.goto(page.url.split("#")[0])
     page.wait_for_timeout(400)
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     random.seed("link")
     for _ in range(3):
         drag()
@@ -1787,11 +1797,11 @@ with page_with_hooks(HOOK) as (page, errors):
     shape_of = lambda sig: {k: sig[k] for k in ("sym", "N", "count", "s", "h", "paint")}  # Undo brings the tile back, not the zoom
     check("a link over an edited tile opens without asking, and Undo brings the old tile back", opened and shape_of(page.evaluate(SIG)) == shape_of(mine), [opened, page.inner_text("#status")])
     # a two-tile link while in One tile mode: the old two-tile design is what Undo brings back, the one-tile one is kept
-    page.click('[data-mode="2"]')
+    to_mode(page, 2)
     for _ in range(2):
         drag()
     old_two = page.evaluate(SIG)
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     page.wait_for_timeout(300)
     page.evaluate("openFile(JSON.stringify(starterSave(STARTERS[5])),'x')")
     two_link = page.evaluate("shareLink()")["url"]
@@ -1806,7 +1816,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("Control+z")
     page.wait_for_timeout(200)
     undone = shape_of(page.evaluate(SIG)) == shape_of(old_two)
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     page.wait_for_timeout(300)
     check("a two-tile link opens in Two tiles; Undo brings back the old two-tile design; the one-tile design is kept",
           got_two and undone and shape_of(page.evaluate(SIG)) == shape_of(one), [got_two, undone])
@@ -1836,14 +1846,14 @@ with page_with_hooks(HOOK) as (page, errors):
         check("a damaged link changes nothing and says why: " + bad.split("#")[1][:12], page.evaluate(SIG) == before and "damaged" in page.inner_text("#status"),
               page.inner_text("#status"))
     # aperiodic designs travel by link too
-    page.click("#amode")
+    page.evaluate("$('amode').click()")
     page.wait_for_timeout(300)
     page.evaluate("showPage(toolPage())")
     page.click('[data-akind="hat"]')
     page.click("#arandom") if page.is_visible("#arandom") else None
     aper_want = json.loads(page.evaluate("JSON.stringify(aper.data)"))
     alink = page.evaluate("shareLink()")["url"]
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     page.wait_for_timeout(300)
     other = via_link(alink, lambda o: o.click('[data-akind="spectre"]') if o.evaluate("aper.on") else None)
     check("an aperiodic link opens in the aperiodic editor with the same design",
@@ -1851,7 +1861,7 @@ with page_with_hooks(HOOK) as (page, errors):
     other.close()
     controls = page.evaluate("['share'].filter(id=>!$(id).title)")
     check("the share buttons have tooltips", not controls, controls)
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     page.wait_for_timeout(300)
 
     # ----- phase 7d: one export window, with a preview and ready-made sizes
@@ -1870,7 +1880,7 @@ with page_with_hooks(HOOK) as (page, errors):
             page.click("#xGo")
         return d.value
 
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     page.keyboard.press("1")
     page.click("#exportBtn")
     opened = page.evaluate("$('xwin').open") and page.get_attribute("#exportBtn", "aria-pressed") == "true"
@@ -1909,12 +1919,12 @@ with page_with_hooks(HOOK) as (page, errors):
     hidden_opts = page.evaluate("[...document.querySelectorAll('#xOpts [data-for]')].filter(e=>e.offsetParent&&!e.dataset.for.split(' ').includes('3d')).length")
     check("each kind of export shows only its own options", hidden_opts == 0, hidden_opts)
     close_export(page)
-    page.click("#amode")
+    page.evaluate("$('amode').click()")
     page.wait_for_timeout(300)
     got = png_size(made("pattern", "1080x1080"))
     check("aperiodic: a pattern picture comes out at the size picked", got == [1080, 1080], got)
     close_export(page)
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     page.wait_for_timeout(300)
 
     # ----- phase 8: curves. Each group, one and two tiles: trace, random point moves (partners follow), cells handed
@@ -2026,7 +2036,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("1")
 
     # ----- aperiodic editor
-    page.click("#amode")
+    page.evaluate("$('amode').click()")
     for kind in ["spectre", "hat", "penrose", "kite", "ab", "bee"]:
         page.click(f'[data-akind="{kind}"]')
         page.wait_for_timeout(200)
@@ -2047,12 +2057,12 @@ with page_with_hooks(HOOK) as (page, errors):
             f = json.loads((TESTS / "_tmp_aper.json").read_text(encoding="utf-8"))
             (TESTS / "_tmp_aper.json").unlink()
             check(f"{kind}: Save writes a version 4 aperiodic file with this design",
-                  f.get("v") == 4 and f.get("mode") == "aperiodic" and f.get("design") == saved)
+                  f.get("v") == 4 and f.get("mode") == "aperiodic" and {k: f["design"].get(k) for k in saved} == saved and "theme" in f["design"])
         page.wait_for_timeout(600)
         page.reload()
         page.wait_for_timeout(700)
         if not page.evaluate("aper.on"):
-            page.click("#amode")
+            page.evaluate("$('amode').click()")
         check(f"{kind}: survives a reload", json.loads(page.evaluate("JSON.stringify(aper.data)")) == saved)
 
     # ----- paint update P1a: paint is kept as strokes (S.art) and drawn smooth, at the screen's own resolution
@@ -4001,17 +4011,17 @@ with page_with_hooks(HOOK) as (page, errors):
           [layers, pick_other, pick_mine, swapped, cols, rt2, odd, old, duck])
 
     # ----- paint update P13: aperiodic doodles with the paint panel's brushes, colours and effects
-    page.click("#amode")
+    page.evaluate("$('amode').click()")
     page.click('[data-akind="spectre"]')
     page.wait_for_timeout(200)
-    page.click('[data-atool="doodle"]')
+    to_doodle(page)
     shows = "(el=>el.getClientRects().length>0)"
     ui = page.evaluate(f"""[{shows}($('paintTools')),{shows}($('paintBar')),$('panelTitle').textContent,
       [...$('paintTools').querySelectorAll('button')].filter({shows}).map(b=>b.dataset.paint||b.id),
       ['steadyRow','tileInks','layersBox','clear'].map(id=>!{shows}($(id))),{shows}($('aclear2'))]""")
     page.click('[data-atool="move"]')
     back = page.evaluate(f"[!{shows}($('paintTools')),$('panelTitle').textContent]")
-    page.click('[data-atool="doodle"]')
+    to_doodle(page)
     page.evaluate("setSlider('azoom',60)")
     ab = page.locator("#ac").bounding_box()
 
@@ -4077,15 +4087,15 @@ with page_with_hooks(HOOK) as (page, errors):
     cross.append(page.evaluate("aper.data.strokes.length") == before)
     page.click('[data-fx="flat"]')
     page.click('[data-atool="move"]')
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     page.wait_for_timeout(200)
     tiles_again = page.evaluate(f"[{shows}($('paintTools')),$('paintBar').hidden||tool==='paint']")
-    check("P13: aperiodic Doodle shows the paint panel (brush and eraser only, no steadiness, tile inks, layers or Clear drawing), Move "
-          "the tile settings; doodles take the brush, soft edge, Vine, pattern brushes, Neon, Metallic, see-through inks, opacity and "
+    check("P13: aperiodic Doodle shows the paint panel (brush and eraser only, no steadiness, tile inks, layers or Clear drawing), Pan "
+          "the tile settings with the paint tools still on the strip; doodles take the brush, soft edge, Vine, pattern brushes, Neon, Metallic, see-through inks, opacity and "
           "the eraser; they survive a file, Undo and Redo; damaged looks are refused; the tile picture and SVG show them; a line carries "
           "on across tiles (one piece per tile, one Undo)",
           ui[:3] == [True, True, "Colours"] and ui[3] == ["brushBtn", "erase"] and all(ui[4]) and ui[5]
-          and back == [True, "Never-repeating tiles"] and ok_looks and cleared == 0 and reopened and n_undo == n_before_erase and redo_ok
+          and back == [False, "Never-repeating tiles"] and ok_looks and cleared == 0 and reopened and n_undo == n_before_erase and redo_ok
           and all(odd) and rich_px > 2000 and svg[:3] == [True, True, True] and svg[3] > 20 and svg[4] == 1 and svg[5] and all(tiles_again)
           and cross[0] >= 3 and cross[1] and cross[2],
           [ui, back, looks, cleared, reopened, n_undo, redo_ok, odd, rich_px, svg, tiles_again, cross])
@@ -4327,7 +4337,7 @@ with page_with_hooks(HOOK) as (page, errors):
         else:
             fresh_page()
             if aperiodic:
-                page.click("#amode")
+                page.evaluate("$('amode').click()")
             page.set_input_files("#afile" if aperiodic else "#file", str(f))
             page.wait_for_timeout(400)
         got[f.name] = page.evaluate(SIG)
@@ -4354,7 +4364,7 @@ with page_with_hooks(HOOK) as (page, errors):
     if not record_saves:
         # an aperiodic Open button opens tile designs too; a newer or broken file changes nothing and says why
         fresh_page()
-        page.click("#amode")
+        page.evaluate("$('amode').click()")
         page.set_input_files("#afile", str(TESTS / "saves" / "v2-triangle-p3-painted.json"))
         page.wait_for_timeout(400)
         check("aperiodic Open button opens a tile design in the tile editor",
@@ -4383,10 +4393,10 @@ with page_with_hooks(HOOK) as (page, errors):
         mine = page.evaluate(SIG)
         page.set_input_files("#file", str(TESTS / "saves" / "v2-triangle-p31m-two.json"))
         page.wait_for_timeout(300)
-        page.click('[data-mode="1"]')
+        to_mode(page, 1)
         page.wait_for_timeout(300)
         check("opening a two-tile design keeps the one-tile design for its mode", page.evaluate(SIG) == mine)
-        page.click('[data-mode="2"]')
+        to_mode(page, 2)
         page.wait_for_timeout(300)
         check("... and the opened two-tile design is there in Two tiles mode",
               page.evaluate(SIG) == json.loads((TESTS / "saves" / "expected.json").read_text(encoding="utf-8"))["v2-triangle-p31m-two.json"])
@@ -4394,7 +4404,7 @@ with page_with_hooks(HOOK) as (page, errors):
     fresh_page({"monotile": (TESTS / "saves" / "v2-square-p1-rhombus.json").read_text(encoding="utf-8"),
                 "monotile-mode2": (TESTS / "saves" / "v2-square-p4-two-painted.json").read_text(encoding="utf-8")})
     got["autosave: v2-square-p1-rhombus.json"] = page.evaluate(SIG)
-    page.click('[data-mode="2"]')
+    to_mode(page, 2)
     page.wait_for_timeout(300)
     got["kept two-tile design: v2-square-p4-two-painted.json"] = page.evaluate(SIG)
     expected_file = TESTS / "saves" / "expected.json"
@@ -4447,13 +4457,13 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click("#closeBreed")
     check("R1: the sculpt settings sit in the bar, move to the sheet on a phone and come back; Variations opens the breeder",
           inbar and inpage and again and bred, [inbar, inpage, again, bred])
-    page.click("#amode")
+    page.evaluate("$('amode').click()")
     page.wait_for_timeout(300)
-    page.click('[data-atool="doodle"]')
+    to_doodle(page)
     page.wait_for_timeout(250)
     check("R1: doodling on never-repeating tiles lights the brush in hand, whatever tool the tile editor had", "Brush" in page.evaluate(lit), page.evaluate(lit))
     page.click('[data-atool="move"]')
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     page.set_viewport_size({"width": 809, "height": 850})
 
     # ----- R1 batch 2: the New sheet, the design's name, Share, and codes for brushes, palettes and gradients
@@ -4493,7 +4503,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.click(f'[data-new="{kind}"]')
         page.wait_for_timeout(250)
         starts.append(page.evaluate("[S.count,aperOn()]") == want and (kind == "aper" or not page.evaluate("edited()")))
-    page.click('[data-mode="1"]')
+    to_mode(page, 1)
     page.wait_for_timeout(200)
     for _ in range(8):  # (switching between one and two tiles is a step of its own)
         page.keyboard.press("Control+z")
@@ -5004,7 +5014,7 @@ with page_with_hooks(HOOK) as (page, errors):
     ap1 = sv.evaluate("(()=>{const s=aper.save().design.strokes;return [s.length,s[0]&&s[0].pb.one,s[0]&&s[0].p.length,s[0]&&s[0].fc]})()")
     check("a click places a stamp in the never-repeating editor", ap1 == [1, True, 2, 0], ap1)
     # right-click swaps the other one of two (28e)
-    sv.click('[data-mode="1"]')
+    to_mode(sv, 1)
     sv.evaluate("setMode(1);$('sym').value='p1';$('sym').onchange();S.art=[];S.curve=null;cache=null;hideHello()")
     sv.keyboard.press("Escape")
     sv.keyboard.press("4")
@@ -5440,7 +5450,7 @@ with page_with_hooks(HOOK) as (page, errors):
     two = ev("$('repPop').hidden?'':document.body.classList.contains('two-mode')")
     ph.evaluate("popsClose();if(document.body.classList.contains('two-mode'))document.querySelector('#modes button').click()")
     home = ev("!!$('modes').closest('#topLeft')")
-    check("phone: Repeat picks a kind and the mode (One tile, Two tiles, Aperiodic)", rep == ["p4", True] and two is not False and home, [rep, two, home])
+    check("phone: Repeat picks a kind and the mode (One tile, Two tiles, Never repeating)", rep == ["p4", True] and two is not False and home, [rep, two, home])
     ph.click("#pbAll")
     allset = ph.is_visible("#side") and ph.is_visible("#paintTools") and not ph.is_visible("#phoneBar")
     ph.click("#fold")
@@ -5581,6 +5591,220 @@ with page_with_hooks(HOOK) as (page, errors):
     check("on a computer none of the phone bars show", desk == [] and ev("document.querySelector('#strip [data-atool=doodle]').textContent.trim()") == "Doodle", desk)
     check("no page errors on the phone page", ph_errs == [], ph_errs[:4])
     ph.context.close()
+
+    # ----- never-repeating tiles in the same layout (R1 batch 5: 27d2, 28c), on a page of its own with the panel put away
+    nv = page.context.browser.new_page(viewport={"width": 1280, "height": 850})
+    nv_errs = []
+    nv.on("pageerror", lambda e: nv_errs.append(str(e)))
+    nv.add_init_script("if(!localStorage.getItem('monotile-panel'))localStorage.setItem('monotile-panel','away');localStorage.setItem('monotile-hello','1')")
+    nv.goto(page.url.split("#")[0])
+    nv.wait_for_timeout(400)
+    ev = nv.evaluate
+    top_gone = not nv.is_visible("#modes")
+    nv.click("#repeatBtn")
+    nv.click("#repModes >> text=Two tiles")
+    two_name = nv.inner_text("#repeatName")
+    nv.click("#repModes >> text=Never repeating")
+    nv.wait_for_timeout(500)
+    nv.keyboard.press("Escape")
+    strip = ev("[...document.querySelectorAll('#strip button')].filter(b=>b.offsetWidth).map(b=>b.textContent.trim())")
+    start = ev("[document.body.dataset.adraw,folded(),$('repeatName').textContent,!!$('modes').closest('#topLeft')]")
+    check("never repeating: chosen in the Repeat library, with Push, Brush, Eraser and Pan on the strip and the panel still away",
+          top_gone and two_name.startswith("Two tiles: ") and strip == ["Push", "Brush", "Eraser", "Pan"] and start == ["push", True, "Spectre", True], [top_gone, two_name, strip, start])
+    LIT = "$('ac').style.cursor==='pointer'"
+    def to_edge(x=640):
+        """point at the nearest edge below a spot near the middle"""
+        for y in range(420, 620, 2):
+            nv.mouse.move(x, y)
+            if ev(LIT):
+                return x, y
+        return None
+    def pull(x, y, dx, dy, up=True):
+        nv.mouse.move(x, y)
+        nv.mouse.down()
+        for i in range(1, 9):
+            nv.mouse.move(x + dx * i / 8, y + dy * i / 8)
+        if up:
+            nv.mouse.up()
+    shape5 = "JSON.stringify([aper.data.pts,aper.data.pen,aper.data.kd,aper.data.ab])"
+    sides = "JSON.stringify(aper.data.which)"
+    at_world = "aper.toWorld([400,400]).map(v=>Math.round(v*100)/100)"
+    pushed = []
+    for kind in ["spectre", "penrose", "kite", "ab"]:
+        ev("k=>pickRepeat('aper:'+k)", kind)
+        ev("setSlider('azoom',60);$('azoom').dispatchEvent(new Event('input'))")
+        nv.wait_for_timeout(150)
+        worst, changed, undone, seen5 = 0, 0, 0, set()
+        for x in (600, 655, 710):
+            spot = to_edge(x)
+            if not spot:
+                continue
+            before = ev(shape5)
+            pull(*spot, 9, -14)
+            seen5.add(ev(sides))
+            nv.wait_for_timeout(60)
+            worst = max(worst, ev(COVER))
+            if ev(shape5) != before:
+                changed += 1
+                after = ev(shape5)
+                nv.keyboard.press("Control+z")
+                undone += ev(shape5) == before
+                nv.keyboard.press("Control+y")
+                undone -= ev(shape5) != after
+        pushed.append([kind, changed >= 2 and undone == changed and worst == 0 and ev("aper.fits(aper.data)"), [changed, undone, worst]])
+    check("never repeating: dragging an edge on the drawing reshapes it with no gaps or overlaps, one Undo step each (four tilings)", all(p[1] for p in pushed), pushed)
+    # the dot goes where the pointer goes
+    ev("pickRepeat('aper:spectre');$('ashape').value='straight';$('ashape').onchange()")
+    nv.wait_for_timeout(150)
+    spot = to_edge()
+    pull(*spot, 6, -10, up=False)
+    live = ev("[aper.data.pts.length,document.body.classList.contains('drawing')]")
+    near = ev("([x,y])=>{const c=$('acOver'),k=window.devicePixelRatio||1,d=c.getContext('2d').getImageData((x-20)*k,(y-20)*k,40*k,40*k).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>100)n++;return n}", [spot[0] + 6, spot[1] - 10])
+    nv.mouse.up()
+    check("never repeating: pressing the line puts a dot there, which follows the pointer", live == [1, True] and near > 10, [live, near])
+    n_steps = ev(shape5)
+    w0 = ev(at_world)
+    nv.mouse.click(spot[0] + 6, spot[1] - 10)   # a click only picks the dot
+    picked5 = ev("!$('adel').disabled") and ev(shape5) == n_steps
+    nv.keyboard.press("Delete")
+    check("never repeating: a click picks a dot and Delete removes it", picked5 and ev("aper.data.pts.length") == 0, [picked5, ev("aper.data.pts")])
+    nv.keyboard.press("Control+z")
+    nv.mouse.dblclick(spot[0] + 6, spot[1] - 10)
+    check("never repeating: a double click removes a dot too", ev("aper.data.pts.length") == 0, ev("aper.data.pts"))
+    # moving the pattern: inside a tile, Space, the middle button, Pan
+    s0 = ev(shape5)
+    moves = []
+    for how in ("inside", "space", "middle", "pan", "brush+space"):
+        a0 = ev(at_world)
+        n0 = ev("aper.data.strokes.length")
+        if how in ("inside", "pan"):
+            for y in range(420, 620, 2):
+                nv.mouse.move(640, y)
+                if not ev(LIT):
+                    break
+            at5 = (640, y + 4)
+        else:
+            at5 = to_edge() or (640, 500)
+            nv.mouse.move(*at5)
+        if how == "pan":
+            nv.click('#strip [data-atool="move"]')
+        if how == "brush+space":
+            nv.click("#brushBtn")
+            ev("document.activeElement.blur()")
+        if "space" in how:
+            nv.mouse.move(*at5)
+            nv.keyboard.down(" ")
+        if how == "middle":
+            nv.mouse.move(*at5)
+            nv.mouse.down(button="middle")
+            nv.mouse.move(at5[0] + 50, at5[1] + 20, steps=5)
+            nv.mouse.up(button="middle")
+        else:
+            pull(*at5, 50, 20)
+        if "space" in how:
+            nv.keyboard.up(" ")
+        moves.append([how, ev(at_world) != a0 and ev(shape5) == s0 and ev("aper.data.strokes.length") == n0])
+        ev("document.querySelector('[data-atool=push]').click()")
+    check("never repeating: dragging inside a tile, Space, the middle button and Pan all move the pattern and change nothing", all(m[1] for m in moves), moves)
+    # zoomed right out the sides are too small to aim at
+    ev("setSlider('azoom',8);$('azoom').dispatchEvent(new Event('input'))")
+    nv.wait_for_timeout(100)
+    pull(640, 450, 30, 10)
+    check("never repeating: zoomed far out, a drag only moves the pattern", ev(shape5) == s0)
+    ev("$('view').click()")
+    # the bar: what each tiling can use; borrowed from the panel, and back
+    bars = {}
+    for kind in ["spectre", "hat", "bee"]:
+        ev("k=>pickRepeat('aper:'+k)", kind)
+        bars[kind] = ev("['ashape','arandom','asmooth','edgeDetail','ahat'].map(i=>!!$(i).offsetParent&&!!$(i).closest('#edgeBar'))")
+    ev("setSlider('ahat',60)")
+    ev("pickRepeat('aper:spectre')")
+    nv.click("#edgeDetail")
+    detail = [nv.is_visible("#edgePop #edge"), ev("(()=>{const r=$('edgePop').getBoundingClientRect();return r.right<=innerWidth&&r.bottom<=innerHeight})()")]
+    r5 = nv.locator("#edge").bounding_box()
+    s1 = ev(shape5)
+    nv.mouse.click(r5["x"] + r5["width"] / 2, r5["y"] + r5["height"] / 2)
+    detail.append(ev(shape5) != s1)
+    nv.keyboard.press("Escape")
+    detail.append(ev("!!$('edge').closest('[data-page=Aperiodic]')"))
+    nv.click("#fold")
+    home5 = ev("['ashape','asmooth','ahat'].every(i=>$(i).closest('[data-page=Aperiodic]'))&&$('edgeBar').hidden")
+    nv.click("#fold")
+    tips5 = ev("[...document.querySelectorAll('#edgeBar button,#edgeBar select,#edgeBar input,#strip button,#pbNever button,#anight')].filter(b=>!(b.title||b.closest('[title]'))).map(b=>b.id||b.textContent)")
+    check("never repeating: the Push bar shows what the tiling can use, Edge in detail works as a pop-up, and the panel gets its controls back",
+          bars == {"spectre": [True] * 4 + [False], "hat": [False] * 4 + [True], "bee": [False] * 5} and all(detail) and home5 and tips5 == [], [bars, detail, home5, tips5])
+    # a paint tool from the strip, keys, night tiles and the colours in saved designs
+    nv.click("#brushBtn")
+    hand5 = ev("[document.body.dataset.adraw,paintTool,$('paintBar').hidden,$('edgeBar').hidden]")
+    nv.keyboard.press("1")
+    hand5 += ev("[document.body.dataset.adraw]")
+    PIX = "(()=>{const a=$('ac');return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const d=a.getContext('2d').getImageData(0,0,a.width,a.height).data;let n=0;for(let i=0;i<d.length;i+=40)n+=d[i]+d[i+1]+d[i+2];r(n/(d.length/40)/3)})))})()"
+    day = ev(PIX)
+    nv.keyboard.press("n")
+    night = ev(PIX)
+    ev("$('atheme').value=Object.keys(THEMES)[2];$('atheme').onchange()")
+    kept5 = ev("JSON.stringify(aper.save())")
+    ev("$('anight').checked=false;$('atheme').value='Classic';$('atheme').onchange();$('arandom').click()")
+    other5 = ev(shape5)
+    opened5 = ev("t=>openFile(t,'x')", kept5)
+    nv.wait_for_timeout(100)
+    back5 = [ev("[$('anight').checked,$('atheme').value===Object.keys(THEMES)[2]]"), ev("aper.save().design") == ev("t=>JSON.parse(t).design", kept5)]
+    nv.keyboard.press("Control+z")
+    undo5 = [ev("[$('anight').checked,$('atheme').value]"), ev(shape5) == other5]
+    nv.keyboard.press("Control+y")
+    undo5.append(ev("$('anight').checked"))
+    check("never repeating: strip tools and key 1 switch between Push and painting", hand5 == ["doodle", "pencil", False, True, "push"], hand5)
+    check("never repeating: Night tiles darken them, and a saved design keeps them and its colours (Undo after opening gives back both)",
+          night < day * 0.6 and opened5 is True and back5 == [[True, True], True] and undo5 == [[False, "Classic"], True, True], [day, night, opened5, back5, undo5])
+    ev("$('anight').checked=false;setFx.asked=false;setFx('flat');document.querySelector('[data-atool=doodle]').click();setFx('neon')")
+    check("never repeating: choosing Neon the first time turns its own Night tiles on", ev("[$('anight').checked,$('night').checked]") == [True, False])
+    ev("setFx('flat')")
+    nv.wait_for_timeout(700)
+    nv.reload()
+    nv.wait_for_timeout(700)
+    check("never repeating: a reload comes back to it with Push in hand and the night tiles kept", ev("[aperOn(),document.body.dataset.adraw,$('anight').checked,folded()]") == [True, "push", True, True], ev("[aperOn(),document.body.dataset.adraw,$('anight').checked,folded()]"))
+    check("no page errors with never-repeating tiles", nv_errs == [], nv_errs[:4])
+    nv.close()
+    # fingers: an edge is shaped, a second finger or the quick wheel takes it back
+    nt = page.context.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True).new_page()
+    nt.on("pageerror", lambda e: nv_errs.append(str(e)))
+    nt.add_init_script("localStorage.setItem('monotile-hello','1')")
+    nt.goto(page.url.split("#")[0])
+    nt.wait_for_timeout(400)
+    nt_cdp = nt.context.new_cdp_session(nt)
+    def tch(kind, *pts):
+        nt_cdp.send("Input.dispatchTouchEvent", {"type": "touch" + kind, "touchPoints": [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(pts)]})
+    nt.evaluate("pickRepeat('aper:penrose');setSlider('azoom',40);$('azoom').dispatchEvent(new Event('input'))")
+    nt.wait_for_timeout(400)
+    dock5 = nt.evaluate("[...document.querySelectorAll('#strip button,#phoneBar button')].filter(b=>b.offsetWidth).map(b=>[b.textContent.trim(),Math.min(b.offsetWidth,b.offsetHeight)])")
+    ey = None
+    for y in range(380, 520, 3):  # a mouse finds the edge, a finger then drags it
+        nt.mouse.move(200, y)
+        if nt.evaluate(LIT):
+            ey = y
+            break
+    t0 = nt.evaluate(shape5)
+    tch("Start", (200, ey)); [tch("Move", (200 + i * 2, ey - i * 3)) for i in range(1, 9)]
+    mid5 = nt.evaluate(shape5) != t0
+    tch("Start", (216, ey - 24), (300, 600)); tch("End")
+    taken = nt.evaluate(shape5) == t0
+    nt.wait_for_timeout(500)
+    tch("Start", (200, ey)); [tch("Move", (200 + i * 2, ey - i * 3)) for i in range(1, 9)]; tch("End")
+    done5 = nt.evaluate(shape5)
+    tch("Start", (200, ey)); nt.wait_for_timeout(650)
+    wheel5 = nt.evaluate("!!wheel")
+    tch("End")
+    nt.evaluate("wheelClose()")
+    check("never repeating on a phone: Push, Brush, Eraser, Repeat and Share, 44 pixels; a finger shapes an edge, a second finger takes it back, holding still opens the wheel",
+          [d[0] for d in dock5][:5] == ["Push", "Brush", "Eraser", "Repeat", "Share"] and all(d[1] >= 44 for d in dock5) and mid5 and taken and done5 != t0 and wheel5 and nt.evaluate(shape5) == done5,
+          [dock5, mid5, taken, done5 != t0, wheel5])
+    nt.click("#pbEdge")
+    pop5 = nt.is_visible("#edgePop #edge")
+    nt.evaluate("popsClose();pickRepeat('aper:hat')")
+    check("never repeating on a phone: Edge in detail opens as a sheet; the hat's shape is the slider at the edge",
+          pop5 and nt.evaluate("[$('edgeA').hidden,$('edgeA').querySelector('b').textContent]") == [False, "Shape"], [pop5, nt.evaluate("[$('edgeA').hidden]")])
+    check("no page errors with fingers on never-repeating tiles", nv_errs == [], nv_errs[:4])
+    nt.context.close()
 
     # the repeat cards scroll sideways on a narrow window: dragging them with the mouse scrolls without picking (2026-12-11)
     page.set_viewport_size({"width": 600, "height": 850})

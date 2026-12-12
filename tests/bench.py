@@ -260,7 +260,21 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     for script in (MAIN, BUSY_MAIN, APERIODIC):
         for name, ms in page.evaluate(script).items():
             print(f"{name:36}{ms:>9}")
-    page.click('[data-mode="1"]')
+    # dragging an edge of never-repeating tiles on the drawing: the work of each pointer step plus the repaint, over 60 steps
+    for kind, zoom in [("spectre", 26), ("spectre", 60), ("penrose", 26)]:
+        page.evaluate("([k,z])=>{aperOn()||$('amode').click();pickRepeat('aper:'+k);document.querySelector('[data-atool=push]').click();setSlider('azoom',z);$('azoom').dispatchEvent(new Event('input'));}", [kind, zoom])
+        page.wait_for_timeout(300)
+        for y in range(400, 700, 2):
+            page.mouse.move(400, y)
+            if page.evaluate("$('ac').style.cursor==='pointer'"):
+                break
+        times = page.evaluate("""async y=>{const a=$('ac'),o=a.getBoundingClientRect(),t=[],go=(n,x,y)=>a.dispatchEvent(new PointerEvent(n,{pointerId:1,pointerType:'mouse',button:n==='pointermove'?-1:0,buttons:1,clientX:x,clientY:y,bubbles:true}));
+          a.setPointerCapture=()=>{};go('pointerdown',400,y);
+          for(let i=1;i<=60;i++){await new Promise(r=>requestAnimationFrame(r));const t0=performance.now();go('pointermove',400+12*Math.sin(i/6),y-12*Math.sin(i/9));const t1=performance.now();
+            await new Promise(r=>requestAnimationFrame(()=>r()));a.getContext('2d').getImageData(0,0,1,1);t.push(t1-t0);}
+          go('pointerup',400,y);delete a.setPointerCapture;t.sort((p,q)=>p-q);return [t[30],t[56]];}""", y)
+        print(f"{f'{kind} edge drag zoom {zoom} step p50 p95':44}{times[0]:>7.1f}{times[1]:>7.1f}")
+    page.evaluate("document.querySelector('[data-mode=\"1\"]').click()")
     for n, sym in [(64, "p1"), (72, "p6")]:
         for name, ms in page.evaluate(STRESS, [n, sym]).items():
             print(f"{name:36}{ms:>9}")
@@ -270,7 +284,7 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     for n, sym in [(64, "p1"), (72, "p6")]:
         for name, ms in page.evaluate(SELECTB, [n, sym]).items():
             print(f"{name:36}{ms:>9}")
-    page.click('[data-mode="1"]')
+    page.evaluate("document.querySelector('[data-mode=\"1\"]').click()")
     page.wait_for_timeout(200)
     frames(page, "64 p1 push", 64, "p1", "1")
     frames(page, "64 pgg push painted", 64, "pgg", "1", True)

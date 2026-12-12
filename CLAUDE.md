@@ -547,7 +547,7 @@ the old tool on release. Moved keys: One tile is O (was V), guides ' (was G); V 
 `barePage()` (F) hides every pill (`body.bare`, `#showAll`). `36-find-anything.js`: `#cmdWin` (Ctrl+K, /, `#findBtn`, More on phones); `cmdAll()` lists the commands
 plus every repeat, brush, stamp, theme, starter, file kind and panel setting (found by itself from its label; `CMD_NAMES` renames or hides one); `was`
 answers old names; `cmdShow`/`cmdBar` show a setting where it lives. Thread is off the strip on computers (T or search). Left out: the quick wheel (after
-batch 7; right-click is taken by the swaps), Shift+drag to turn the view (Shift already squares shapes), key sets of other apps, Space to pan in the never-repeating editor.
+batch 7; right-click is taken by the swaps), Shift+drag to turn the view (Shift already squares shapes), key sets of other apps.
 
 Batch 7 done and pushed: phones, fingers and pens. `37-phone.js`: toolbar = Sculpt, the paint tool in hand (its name and icon follow
 `phonePaint`), `#dockErase`, `#dockRepeat`, `#dockShare`; `#phoneBar` above it (four sculpt tools `[data-pst]`, or colour, brush, effect, layers, and `#pbAll` = the
@@ -560,6 +560,17 @@ takes back what the finger started; not with Curves, Pick, Select, Thread, fitti
 makes one finger pan (`touchPans`); a pen coming down lets go of a resting hand; button 5 (its other end) = `penRub`, an errand to the eraser. Switches `#wheelOn`, `#fingerPan`
 (Move and view page; `monotile-wheel`, `monotile-fingerpan`); tips said once ever (`touchTip`, `monotile-touchtips`). Dropped: "a finger held while the pen draws gives a straight line" (a resting hand looks the same; Hold
 to straighten does it). In tests, a tap sent right after CDP touches can lose its click (a blank page does it too): use `click`.
+
+Batch 5 done (awaiting the owner's try): never-repeating tiles in the same layout. `27d2-aperiodic-push.js` (inside the closure): atool `push`
+(the start tool) shapes an edge on the drawing: `edgeAt` finds the side under the pointer, `sideFrame(k,i)` its ends in the order its curve runs
+(`PAIRS` arrows, `AB_ARROWS`, odd Spectre sides turned round), `edgeDown/Move/Up`, `edgeDrop` (second finger or wheel: `act.from` put back),
+`dotOnLine` (near a corner it steps towards the middle until the tiles allow it); `moveDot` (27d) is shared with the edge editor. The lit side is on
+its own canvas `#acOver` (`drawOver`), so pointing repaints no tiles. Hat and bee have no edges to push (`canShape`), so Push moves the pattern there. Space, middle
+button and the Pan tool (`[data-atool=move]`) move it with any tool. `[data-atool=doodle]` is phone-only: computers show `#paintTools` in both editors.
+`#edgeBar` borrows the Aperiodic page's rows while the panel is away (`edgeMoved` in 28c); Edge in detail = `POPS.edge`. The panel no longer opens by itself there.
+`#modes` is in the top bar's markup but hidden; the Repeat library borrows it on every size (tests: `to_mode(page,n)`, `to_doodle(page)`, `$('amode').click()` from script).
+Night tiles there: `#anight`, in `colours()`. Files now carry the colours (`look()`: theme, by, night); older files without them keep the colours on screen. An Undo step
+holds the colours only when opening a design made it (`textLook`). Commands: `ed:'aper'` = only in that editor. On screen it is called "Never repeating". Left out: Explore there, a right-click swap for Curved.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

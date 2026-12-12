@@ -24,6 +24,7 @@ const POPS={
   layers:{box:'layersPop',btn:'layersBtn',take:()=>[$('layersBox'),$('clear')]},
   magic:{box:'magicPop',btn:'magicPopBtn',take:()=>[$('magicBox')]},
   menu:{box:'menuPop',btn:'menuBtn',take:()=>[]},
+  edge:{box:'edgePop',btn:'edgeDetail',take:()=>[$('sideRow'),$('edge'),$('aedgeHint')]},
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
   const d=POPS[name],p=$(d.box),btn=$(d.btn);if(open===undefined)open=p.hidden;if(p.hidden===!open)return;
@@ -35,7 +36,7 @@ function popOpen(name,open){
     return;
   }
   if(name==='layers'){popOpen.layersWere=$('layersBox').open;$('layersBox').open=true;}
-  popLend(name,d.take(),p);if(name==='repeat'){if(phone())popLend('repeatModes',[$('modes')],$('repModes'));repShow();}if(name==='menu')menuSync();
+  popLend(name,d.take(),p);if(name==='edge')aper.drawEdge();if(name==='repeat'){popLend('repeatModes',[$('modes')],$('repModes'));repShow();}if(name==='menu')menuSync();
   popPlace(p,btn,name==='repeat'?innerWidth/2+60:0);
 }
 function popsClose(){for(const k in POPS)if(!$(POPS[k].box).hidden)popOpen(k,false);colourPop(false);galOpen(false);}
@@ -69,9 +70,9 @@ addEventListener('keydown',e=>{
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['menuBtn','repeatBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
-  const first=[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
+  const first=id==='repeatBtn'?$('repFind'):[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});
 addEventListener('resize',()=>{if(!phone()&&popNow())popsClose();});
 for(const b of document.querySelectorAll('.popX'))b.onclick=popBack;
@@ -150,8 +151,8 @@ const APER_TIPS={spectre:'One tile that covers everything without ever repeating
   bee:'A big and a small L-shape whose edges stay straight'};
 function repInfo(key){
   const [a,b]=key.split(':');
-  if(a==='pair')return {name:$('family').querySelector(`option[value=${b}]`).textContent,small:'two tiles',tip:'Two tiles that fit together, ready to shape. Opens in Two tiles'};
-  if(a==='aper')return {name:$('akind').querySelector(`option[value=${b}]`).textContent,small:'never repeats',tip:APER_TIPS[b]+'. Opens in Aperiodic; your own tile is kept'};
+  if(a==='pair')return {name:$('family').querySelector(`option[value=${b}]`).textContent,small:'two tiles',tip:'Two tiles that fit together, ready to shape'};
+  if(a==='aper')return {name:$('akind').querySelector(`option[value=${b}]`).textContent,small:'never repeats',tip:APER_TIPS[b]+'. Your own tile is kept'};
   const [name,tip]=gridOf(a).names[a];return {name,small:a,tip};
 }
 function repNow(){
@@ -204,9 +205,9 @@ $('repChips').append(...['',...REP_GROUPS.slice(1).map(g=>g[0])].map(g=>{const b
   b.title=g?'Show only: '+g:'Show every kind';b.onclick=()=>{repChip=g;repFilter();};return b;}));
 // the button in the top bar names the kind in use; while the library is open its cards and settings follow
 function repSync(){
-  const k=repNow(),b=$('repeatBtn');
-  if(b.dataset.now!==k){
-    const i=repInfo(k);b.dataset.now=k;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':'')+i.name;$('repeatPic').src=REPEAT_PICS[k];
+  const k=repNow(),b=$('repeatBtn'),two=!aperOn()&&S.count===2&&!k.startsWith('pair:'),now=k+(two?' two':'');
+  if(b.dataset.now!==now){
+    const i=repInfo(k);b.dataset.now=now;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':two?'Two tiles: ':'')+i.name;$('repeatPic').src=REPEAT_PICS[k];
     b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and tile colours`;
   }
   if($('repPop').hidden)return;
@@ -216,9 +217,11 @@ function repSync(){
   const want=aperOn()?'aper':'tiles';
   if(popRepeat!==want){
     popReturn('repeatSet');popRepeat=want;
-    popLend('repeatSet',want==='aper'?[$('atheme').closest('label'),$('aby').closest('label')]
+    popLend('repeatSet',want==='aper'?[$('atheme').closest('label'),$('aby').closest('label'),$('anight').closest('label')]
       :[$('detailSeg').parentNode,$('theme').closest('label'),$('mixRow'),$('nightRow')],$('repSet'));
   }
 }
-$('repMore').onclick=()=>{popOpen('repeat',false);showPage(aperOn()?toolPage():'Pattern');if(folded()){panelAuto=aperOn();fold(false);}};
+$('repMore').onclick=()=>{popOpen('repeat',false);
+  if(aperOn()){if(document.body.dataset.adraw==='doodle')document.querySelector('[data-atool=push]').click();showPage(toolPage());panelAuto=false;}else showPage('Pattern');
+  if(folded())fold(false);};
 repSync();syncPopBtns();showRecent();

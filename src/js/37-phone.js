@@ -24,6 +24,7 @@ function phoneSync(){
   }
   pressed($('dockErase'),on&&t==='erase');
   const sculpt=!never&&!!SCULPT[tool];$('phoneBar').hidden=!sculpt&&!on;$('pbSculpt').hidden=!sculpt;$('pbPaint').hidden=!on;
+  const edge=never&&document.body.dataset.adraw==='push';$('pbNever').hidden=!edge;if(edge){$('phoneBar').hidden=false;const can=canPushEdge();$('pbRandom').hidden=$('pbEdge').hidden=!can;$('pbNote').hidden=can;$('pbNote').textContent=$('edgeHint').textContent;}
   for(const b of $('pbSculpt').children)pressed(b,b.dataset.pst===tool);
   $('pbInk').hidden=$('inkBtn').hidden;$('pbInk').firstElementChild.className=$('inkDot').className;$('pbInk').firstElementChild.style.background=$('inkDot').style.background;
   const kind=dockKind(t),lab=kind==='brush'||kind==='stamp'?$('brushLibName').textContent:kind==='fill'?(fillKind==='gradient'?'Gradient':'One colour'):DOCK_SHAPES[t]||'';
@@ -39,6 +40,7 @@ $('dockShare').onclick=()=>openExport();
 $('pbInk').onclick=()=>colourPop();
 $('pbBrush').onclick=()=>{const k=dockKind(paintTool);if(k==='brush'||k==='stamp')galOpen();else if(k==='fill'){fillKind=fillKind==='gradient'?'plain':'gradient';setPaintTool('fill');}else fold(false);};
 $('pbFx').onclick=()=>popOpen('fx');$('pbLayers').onclick=()=>popOpen('layers');
+$('pbRandom').onclick=()=>$('arandom').click();$('pbEdge').onclick=()=>popOpen('edge');
 $('pbAll').onclick=()=>{if(AWAY.includes(shown))showPage(toolPage());fold(false);};
 // the menu's own buttons run commands (35); the sheet goes first, so what they do can be seen
 for(const b of document.querySelectorAll('#more [data-cmd]'))b.onclick=()=>{const c=cmdById.get(b.dataset.cmd);fold(true);cmdRun(c);};
@@ -48,7 +50,7 @@ const EDGE={edgeA:{},edgeB:{}};
 // which settings they hold, for the tool in hand: [setting, label, how the bubble shows it]
 function edgeWhat(){
   if(cmdPainting()){const t=paintTool;return t==='fill'?[['tol','Tolerance'],['op','Opacity']]:t==='pick'||t==='select'||t==='thread'?[]:t==='stamp'?[['pen','Size']]:[['pen','Size'],['op','Opacity']];}
-  return aperOn()?[]:tool==='push'?[['brush','Size'],['strength','Strength']]:tool==='add'||tool==='remove'?[['brush','Size']]:[];
+  return aperOn()?($('akind').value==='hat'&&document.body.dataset.adraw==='push'?[['ahat','Shape']]:[]):tool==='push'?[['brush','Size'],['strength','Strength']]:tool==='add'||tool==='remove'?[['brush','Size']]:[];
 }
 const edgeShare=id=>{const r=$(id),a=+r.min,b=+r.max,v=val(id);return id==='pen'?Math.log(v/a)/Math.log(b/a):(v-a)/(b-a);};
 const edgeText=(id,v)=>id==='op'||id==='tol'?Math.round(v)+'%':String(Math.round(v*10)/10);
@@ -77,10 +79,10 @@ for(const k in EDGE){
   const el=$(k),E=EDGE[k];
   el.onpointerdown=e=>{e.preventDefault();E.d={y:e.clientY,s:edgeShare(E.id),h:el.clientHeight,id:e.pointerId};el.setPointerCapture(e.pointerId);edgeTip(el,E.id);};
   el.onpointermove=e=>{if(E.d&&e.pointerId===E.d.id){edgeSet(E.id,E.d.s+(E.d.y-e.clientY)/E.d.h);edgeTip(el,E.id);}};
-  el.onpointerup=el.onpointercancel=()=>{E.d=null;edgeTip(null);};
+  el.onpointerup=el.onpointercancel=()=>{E.d=null;$(E.id).dispatchEvent(new Event('change'));edgeTip(null);};
   el.onkeydown=e=>{const by={ArrowUp:0.05,ArrowRight:0.05,ArrowDown:-0.05,ArrowLeft:-0.05}[e.key];if(by){e.preventDefault();e.stopPropagation();edgeSet(E.id,edgeShare(E.id)+by);}};
 }
-for(const id of ['pen','op','tol','brush','strength'])for(const x of [id,id+'N'])$(x).addEventListener('input',edgeSync);
+for(const id of ['pen','op','tol','brush','strength','ahat'])for(const x of [id,id+'N'])$(x).addEventListener('input',edgeSync);
 new MutationObserver(phoneSync).observe(document.body,{attributes:true,attributeFilter:['data-aper','data-adraw','data-inhand']});
 addEventListener('resize',phoneSync);
 phoneSync();
