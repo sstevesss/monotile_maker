@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Creativity Support Index: Monotile</title>
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:20px;color:#222;background:#fafafa}
+  h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 6px}
+  .note{color:#555}.q{background:#fff;border:1px solid #ddd;border-radius:10px;padding:12px 14px;margin:10px 0}
+  .q p{margin:0 0 8px}.scale{display:flex;align-items:center;gap:8px}.scale input{flex:1}.scale small{color:#777;width:110px}
+  .val{font-weight:700;width:24px;text-align:right}
+  .pair{display:flex;gap:8px;margin:8px 0}.pair label{flex:1;background:#fff;border:1px solid #ccc;border-radius:10px;padding:10px;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
+  .pair input{width:20px;height:20px}.pair label:has(input:checked){border-color:#2b5fad;background:#eef3fb}
+  button{font:inherit;padding:10px 18px;border-radius:20px;border:1px solid #2b5fad;background:#2b5fad;color:#fff;cursor:pointer;min-height:44px}
+  button.plain{background:#fff;color:#2b5fad}
+  table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left}
+  #result{display:none}.big{font-size:40px;font-weight:700}
+  select{font:inherit;padding:6px}
+</style>
+</head>
+<body>
+<h1>How well does Monotile help you create?</h1>
+<p class="note">The Creativity Support Index (Cherry and Latulipe, 2014) is a short, tested questionnaire. It takes about 5 minutes.
+Fill it in now, after a session of making something, and again once the redesign is finished; then we compare.
+Answers stay in this browser and in the result you copy back to Claude.</p>
+<p>This is my <select id="when"><option value="before">"before" score (now)</option><option value="after">"after" score (redesign done)</option><option value="other">other check-in</option></select></p>
+
+<h2>Part 1: how much do you agree? (0 = not at all, 10 = completely)</h2>
+<p class="note">Think about the last time you made something in Monotile. "The tool" means Monotile.</p>
+<div id="part1"></div>
+
+<h2>Part 2: what matters most to you here?</h2>
+<p class="note">For each pair, pick the one that matters more when you make tiles and patterns. There are no right answers; pick
+quickly, even if both matter.</p>
+<div id="part2"></div>
+
+<p><button id="score">Work out my score</button></p>
+
+<div id="result">
+  <h2>Your score</h2>
+  <p><span class="big" id="total"></span> <span class="note">out of 100</span></p>
+  <table id="table"></table>
+  <p class="note">Rows are sorted by how much each matters to you. The weighted score is what counts toward the total: low
+  scores on things that matter a lot are where the redesign should help most.</p>
+  <p><button id="copy">Copy the result for Claude</button> <button class="plain" id="dl">Save as a file</button> <span id="done"></span></p>
+</div>
+
+<script>
+// The six factors, two statements each (Cherry and Latulipe 2014), worded for Monotile
+const F={
+  Exploration:['It was easy for me to explore many different ideas, options, designs or outcomes with the tool.',
+               'The tool helped me keep track of different ideas, outcomes or possibilities.'],
+  Expressiveness:['I was able to be very creative while making things with the tool.',
+                  'The tool allowed me to be very expressive.'],
+  Immersion:['My attention was fully on what I was making, and I forgot about the tool I was using.',
+             'I became so absorbed in what I was making that I forgot about the tool.'],
+  Enjoyment:['I would be happy to use the tool regularly.','I enjoyed using the tool.'],
+  'Results worth effort':['I was satisfied with what I got out of the tool.',
+                          'What I was able to make was worth the effort it took.'],
+  Collaboration:['The tool made it easy to share my designs with other people.',
+                 'The tool would make it easy for other people to work on or remix things with me.']
+};
+const PLAIN={Exploration:'Trying out lots of different ideas',Expressiveness:'Being able to express myself',
+  Immersion:'Getting lost in what I am making','Enjoyment':'Enjoying it','Results worth effort':'Getting results worth the effort',
+  Collaboration:'Sharing with other people'};
+const names=Object.keys(F),$=id=>document.getElementById(id);
+$('part1').innerHTML=names.flatMap((f,i)=>F[f].map((t,j)=>`<div class="q"><p>${t}</p><div class="scale"><small>not at all</small>
+  <input type="range" min="0" max="10" value="5" id="a${i}_${j}" aria-label="${t}"><small style="text-align:right">completely</small>
+  <span class="val" id="v${i}_${j}">5</span></div></div>`)).sort(()=>0).join('');
+document.querySelectorAll('input[type=range]').forEach(r=>r.oninput=()=>{$(r.id.replace('a','v')).textContent=r.value;r.dataset.moved=1;});
+const pairs=[];for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)pairs.push([i,j]);
+// a fixed shuffle so the order is the same each time
+const order=[4,11,0,7,13,2,9,14,5,1,12,8,3,10,6];
+$('part2').innerHTML=order.map((k,n)=>{const [i,j]=pairs[k];return `<div class="pair" role="radiogroup" aria-label="Pair ${n+1}">
+  <label><input type="radio" name="p${k}" value="${i}">${PLAIN[names[i]]}</label>
+  <label><input type="radio" name="p${k}" value="${j}">${PLAIN[names[j]]}</label></div>`;}).join('');
+let last='';
+$('score').onclick=()=>{
+  const missing=pairs.findIndex((p,k)=>!document.querySelector(`input[name=p${k}]:checked`));
+  if(missing>=0){alert('Please pick one in every pair in part 2 ('+(15-document.querySelectorAll('#part2 input:checked').length)+' left).');return;}
+  const count=names.map(()=>0);pairs.forEach((p,k)=>count[+document.querySelector(`input[name=p${k}]:checked`).value]++);
+  const rows=names.map((f,i)=>{const a=+$(`a${i}_0`).value+ +$(`a${i}_1`).value;return {f,agree:a,count:count[i],w:a*count[i]};})
+    .sort((x,y)=>y.count-x.count||y.w-x.w);
+  const total=Math.round(rows.reduce((s,r)=>s+r.w,0)/3*10)/10;
+  $('total').textContent=total;
+  $('table').innerHTML='<tr><th>Factor</th><th>Matters (0-5)</th><th>Agreement (0-20)</th><th>Weighted</th></tr>'+
+    rows.map(r=>`<tr><td>${r.f}</td><td>${r.count}</td><td>${r.agree}</td><td>${r.w}</td></tr>`).join('');
+  $('result').style.display='block';
+  const d=new Date().toISOString().slice(0,10);
+  last=`Monotile CSI (${$('when').value}, ${d}): ${total} / 100\n`+rows.map(r=>`${r.f}: matters ${r.count}/5, agreement ${r.agree}/20, weighted ${r.w}`).join('\n')+
+    '\nAnswers: '+names.map((f,i)=>f+' '+$(`a${i}_0`).value+'+'+$(`a${i}_1`).value).join(', ');
+  try{const all=JSON.parse(localStorage.getItem('monotile-csi')||'[]');all.push({when:$('when').value,date:d,total,rows});localStorage.setItem('monotile-csi',JSON.stringify(all));}catch(e){}
+  $('result').scrollIntoView({behavior:'smooth'});
+};
+$('copy').onclick=()=>navigator.clipboard.writeText(last).then(()=>$('done').textContent='Copied. Paste it into the chat.',()=>$('done').textContent='Could not copy: select the table instead.');
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([last],{type:'text/plain'}));a.download='monotile-csi-'+$('when').value+'.txt';a.click();};
+</script>
+</body>
+</html>
