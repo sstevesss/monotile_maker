@@ -270,3 +270,90 @@ Where they disagreed, the decision and the reason are given.
   - a pinnable mini-view of the repeat beside the canvas: it would draw the pattern twice, so measure first
   - a reference (tracing) layer behind the tile
   - an animated, slowly scrolling share preview
+
+## 9. Second review round: four more critics (2026-12-12)
+
+The four critics:
+- **accessibility**: low vision, colour blindness, tremor, keyboard only, screen readers
+- **maths teacher**: a classroom of 12-year-olds, and Escher fans
+- **maker**: fabric printing, laser cutters and Cricut, 3D printing
+- **sceptical engineer**: cost, speed and data loss
+
+### Decisions
+
+**Batch order (engineer): 1, 3, 2, 4, 6, 7, then 5 last.**
+- The side panel stays available as a fallback until each popover replacing it has proven itself.
+- check.py gets a thin layer so the old frame checks keep working while the layout moves.
+
+**Batch 1 (autosave), made safe (engineer):**
+- Writes happen only after about 2 s without changes, and when the tab is hidden or closed. Never during a drag.
+- "Saved" shows only once the write has succeeded; otherwise "Not saved · Retry".
+- The existing localStorage autosaves stay as a second copy until the new way has proven itself.
+- Kept, because they are cheap:
+  - the storage request (one line)
+  - Duplicate
+  - Ctrl+S "Save a version" (a dated copy in My designs)
+  - "Back up all designs"
+- Deferred: the 30-day backup reminder.
+
+**Undo notes (accessibility):** a note with Undo after a big action stays until the next action or until it is closed (not 10
+seconds). Screen readers announce it, and Ctrl+Z always works.
+
+**Preview on point, shrunk (engineer):** the repeat kinds show static pictures (a 2 x 2 patch) instead of re-tiling your
+design while you point; re-tiling is the heaviest thing the app does. Brushes and effects show a ready-drawn sample stroke.
+The phone press-and-hold preview is dropped.
+
+**Never-repeating tiles (engineer):** they keep their own canvas and code. Only the frame is shared: top bar, strip, settings
+bar, keys and the Repeat library. The two editors are not merged.
+
+**Every gesture has a plain way too (accessibility):**
+- size and opacity stay as sliders with number boxes in the bar
+- everything in the wheel can also be reached from buttons and search
+- the wheel's items are 44 px and can be clicked as well as flicked
+- a setting "Tap instead of hold" covers the hold-a-key errands
+- a setting turns single-key shortcuts off (WCAG 2.1.4)
+
+**Hide-the-panels moves from Tab to F** (accessibility). Tab moves the keyboard between controls. A small "Show panels"
+button stays visible.
+
+**Accessibility basics, from batch 3 on:**
+- a visible focus ring
+- real names and pressed states on buttons
+- states shown in words or shapes, never colour alone
+- 4.5:1 text contrast
+- popovers that close with Esc and return the keyboard to their button
+- `prefers-reduced-motion` respected (ripples, dimming)
+- Settings "Larger controls and text" (100/125/150%)
+
+**Names for the maths (teacher):** under each repeat's plain name, its proper name in small print (p2, p4g, p31m) and a
+"?" with a two-line plain explanation (batch 4). The matching-edge colours (phase 6) are already the "Escher ghost" the
+teacher asked for: make them easier to find (the first-minute hint shows them).
+
+**Share for makers (batch 2):**
+- each picture option shows its real size (cm or inches at a chosen DPI) and warns under 150 DPI
+- the tile SVG and 3D show the tile's size in mm and the thinnest part, with a warning under 1.2 mm for 3D
+- the colouring page and SVG show "colours used: n"
+- export settings are kept with each design, not across designs
+- "Export again" says the file name and size in its message
+
+**Engineer's cuts, partly taken:**
+- Deferred until after batch 7:
+  - the desktop wheel (the phone wheel stays in batch 7)
+  - shake
+  - first-minute hints
+  - the What moved card
+  - changeable keys (shortcuts can still be turned off)
+- Kept, because they are cheap:
+  - the Surprise button (it already exists)
+  - "Make it mine" wording on shared links
+  - moved-key hints
+  - search answering old names
+
+### The later list (after the redesign)
+- **Show me why** (key Y): every turning point, mirror and glide drawn on the pattern; hold to watch a copy turn or slide
+  onto its neighbour. The data is already there (11b). The teacher's best idea; a strong candidate for straight after R1.
+- **Print sheet**: N tiles on A4 or a 12 x 12 inch mat with cut lines, spacing and piece counts (mirror images counted).
+  Serves both the maker (Cricut, laser) and the teacher ("Print for class").
+- **Classroom**: a `#class` link that opens a set task with no distractions, plus "Hand in" (a named link or file).
+- Mock-ups at true scale (tea towel, floor), cutter kerf offset, a colour-blind-safe palette, "Describe my design" for
+  screen readers, a pinnable mini-view, a tracing layer.
