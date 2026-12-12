@@ -127,7 +127,7 @@ the side panel goes, aperiodic joins the Repeat library, Follow the thread only 
 Batch 1 done and pushed 2026-12-12: designs kept as you go in My designs, Saved status, no questions before replacing (Undo note),
 Save a version (Ctrl+S), Duplicate, Back up all designs.
 Batch 3 done and pushed 2026-12-12: every tool with its name on the strip, the sculpt settings bar, visible focus ring, reduced motion.
-Batch 4 done 2026-12-12, awaiting the owner's try: the Repeat library (button in the top bar; pictures, search, Detail and tile colours),
+Batch 4 done and pushed 2026-12-12: the Repeat library (button in the top bar; pictures, search, Detail and tile colours),
 pop-ups for colours, brushes, Effect, Layers and reshaping a magic stroke; the side panel starts put away and is still one click away.
 Next, asked for by the owner 2026-12-12: brushes and stamps in and out as SVG files (`R1-experience.md` section 11), size M, before batch 6.
 Batch 2 done and pushed 2026-12-12: New sheet, name in the top bar, Share with Copy link on top, maker notes, export again,

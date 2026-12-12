@@ -508,7 +508,7 @@ Codes: `33-share-codes.js`, links `page#x=` + linkSqueeze of `{app,share:'brush'
 New, Undo, Redo never leaves a plain tile joined to the old entry. `mutate` (14) passes `s:1` to `push`: without it Surprise and Variations moved nothing.
 Tests: `new_tile(page)`. Explore keeps silhouette, breeding and replay until batch 4 or 6. Left out: first visit opening on a starter (R1 section 8).
 
-Batch 4 done (awaiting owner's try): pop-ups instead of the panel, `28d-popovers.js`. On a computer the panel starts folded (`panelOpen`,
+Batch 4 done and pushed: pop-ups instead of the panel, `28d-popovers.js`. On a computer the panel starts folded (`panelOpen`,
 `localStorage` `monotile-panel`; `panelAuto` = opened by a page that needs it: `AWAY` pages and the aperiodic settings; `syncPage` folds it
 again after). `POPS` (fx, layers, magic, repeat) + `colourPop` + `galOpen`: a pop-up borrows the panel's own controls (`popLend`, comment
 placeholders) and returns them on closing, so ids stay unique and phones keep their sheets. `.folded-only` shows only while the panel is
