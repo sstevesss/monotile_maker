@@ -180,6 +180,22 @@ FRAME_READ = """()=>{const f=window.__f;f.on=false;const b=f.busy.slice().sort((
  return [q(0.5),q(0.95),b.length,+f.up.toFixed(1)];}"""
 
 
+
+def to_paint(page):
+    """the Paint button: on a computer it is hidden (R1: the paint tools sit in the strip), so it is clicked from script"""
+    if page.is_visible('[data-tool="paint"]'):
+        page.click('[data-tool="paint"]')
+    else:
+        page.evaluate("document.querySelector('#strip [data-tool=paint]').click()")
+
+
+def to_sculpt(page):
+    """the Sculpt button (phones); on a computer Push, Grow, Carve and Curves are on the strip and this is clicked from script"""
+    if page.is_visible("#sculptBtn"):
+        page.click("#sculptBtn")
+    else:
+        page.evaluate("$('sculptBtn').click()")
+
 def magic_brush(page, key):
     """P9h: Vine, or the ready-made Braid pattern brush (the busiest ready-made one)"""
     page.click("#magicBtn")
@@ -196,7 +212,7 @@ def magic_brush(page, key):
 def frames(page, label, n, sym, key, painted=False):
     page.evaluate(FRAME_SETUP, [n, sym, painted])
     if key.startswith("draw"):
-        page.click('[data-tool="paint"]')
+        to_paint(page)
         page.click("#brushBtn")
         # "draw soft": the Soft brush at half opacity (P4), blurred as it is drawn
         page.click('[data-brush="soft"]' if key == "draw soft" else '[data-brush="smooth"]')
@@ -207,7 +223,7 @@ def frames(page, label, n, sym, key, painted=False):
         page.evaluate("setFx(%s)" % ("'neon'" if key == "draw neon" else "'metal'" if key == "draw metal" else "'flat'"))
     elif key.startswith("push "):
         # P9h: a push over magic strokes (six of them, drawn with the real mouse first)
-        page.click('[data-tool="paint"]')
+        to_paint(page)
         page.click("#brushBtn")
         magic_brush(page, "draw " + key[5:])
         box = page.locator("#c").bounding_box()

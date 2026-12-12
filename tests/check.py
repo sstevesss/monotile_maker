@@ -239,8 +239,27 @@ def close_export(page):
 
 def sculpt(page, t="push"):
     """pick Push, Grow or Carve with the mouse: the Sculpt button, then the switch at the top of its panel"""
-    page.click("#sculptBtn")
+    if page.is_visible(f'#strip [data-st="{t}"]'):  # R1: on a computer each sculpt tool is on the strip
+        page.click(f'#strip [data-st="{t}"]')
+        return
+    to_sculpt(page)
     page.click(f'[data-tool="{t}"]')
+
+
+def to_paint(page):
+    """the Paint button: on a computer it is hidden (R1: the paint tools sit in the strip), so it is clicked from script"""
+    if page.is_visible('[data-tool="paint"]'):
+        page.click('[data-tool="paint"]')
+    else:
+        page.evaluate("document.querySelector('#strip [data-tool=paint]').click()")
+
+
+def to_sculpt(page):
+    """the Sculpt button (phones); on a computer Push, Grow, Carve and Curves are on the strip and this is clicked from script"""
+    if page.is_visible("#sculptBtn"):
+        page.click("#sculptBtn")
+    else:
+        page.evaluate("$('sculptBtn').click()")
 
 
 def paint_tool(page, name):
@@ -441,7 +460,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.evaluate("""([N,sym,count])=>{$('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);
           setSlider('zoom',32);setSlider('rot',0);setSlider('pen',1.2);$('rainbow').checked=false;$('filled').checked=false;$('stampKind').value='eye';document.querySelectorAll('details.more').forEach(d=>d.open=true);refresh();}""",
                       [n, sym, count])
-        page.click('[data-tool="paint"]')
+        to_paint(page)
         tag = f"{sym}/{count}/"
         tool("pencil"); ink("#d1495b"); stroke((-60, -20), (40, 30))
         paints[tag + "pencil"] = page.evaluate(LAYERS)
@@ -525,7 +544,7 @@ with page_with_hooks(HOOK) as (page, errors):
     top = page.evaluate("+$('zoom').max")
     check("touch: two fingers spreading apart zoom in and leave the tile alone",
           page.evaluate(tile) == before and z > min(zoom * 1.8, top - 0.5), [zoom, z, page.evaluate(tile) == before])
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     paint_tool(page, "pencil")
     touches([[(-30, -10), (30, 20)]])
     check("touch: one finger paints", page.evaluate(LAYERS) != NOTHING)
@@ -703,7 +722,8 @@ with page_with_hooks(HOOK) as (page, errors):
     check("tool keys switch the tool and the panel follows", panels == {"2": "Sculpt", "p": "Colours", "h": "Move and view", "3": "Sculpt", "1": "Sculpt"}, panels)
     # ----- the paint panel (paint update P3): tool column, settings bar, colour picker, palettes, keys
     shown = lambda sel: page.is_visible(sel)
-    off_paint = not shown("#paintTools") and not shown("#paintBar")
+    # R1: on a computer the paint tools stay on the strip; only the settings bar waits for Paint
+    off_paint = shown("#paintTools") and not shown("#paintBar")
     page.keyboard.press("p")
     on_paint = shown("#paintTools") and shown("#paintBar") and shown('[data-pal="ink"]')
     bars = {}
@@ -791,7 +811,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-tool="remove"]')
     icon2 = page.evaluate("$('sculptBtn').querySelector('use').getAttribute('href')")
     page.keyboard.press("p")
-    page.click("#sculptBtn")
+    to_sculpt(page)
     back = page.evaluate("tool")
     page.click("#patternBtn")
     pat = page.inner_text("#panelTitle") == "Pattern" and page.is_visible("#symCards") and page.evaluate("tool") == "remove"
@@ -881,7 +901,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pattern(page)
     page.click('[data-sym="p2"]')
     check("after a triangle type, a new Slide or Half turns tile starts square", page.evaluate("val('angle')") == 90)
-    page.click("#sculptBtn")
+    to_sculpt(page)
     page.focus("#one")
     page.keyboard.press(" ")
     ticked = page.evaluate("$('one').checked")
@@ -893,9 +913,9 @@ with page_with_hooks(HOOK) as (page, errors):
     page.wait_for_timeout(300)
     check("the light/dark switch changes the look and is remembered", page.evaluate("isDark()") == (not dark) and page.evaluate("document.documentElement.dataset.look") == ("light" if dark else "dark"))
     page.click("#fold")
-    folded = not page.is_visible("#brush")
+    folded = not page.is_visible("#sculptSeg")
     page.click("#fold")
-    check("the panel folds away and opens again", folded and page.is_visible("#brush"))
+    check("the panel folds away and opens again", folded and page.is_visible("#sculptSeg"))
     # ----- the calmer layout (4b): More settings, Redo only when useful, fading messages and controls
     pattern(page)
     closed = not page.is_visible("#angle") and not page.is_visible("#fadeUi") and page.is_visible("#round") and page.is_visible('[data-detail="0"]')
@@ -948,7 +968,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("messages fade away after a few seconds", there and page.inner_text("#status") == "")
     page.click("#amode")
     page.wait_for_timeout(200)
-    aper_panel = page.is_visible("#akindCards") and not page.is_visible("#symCards") and page.is_visible('[data-atool="move"]') and not page.is_visible("#sculptBtn")
+    aper_panel = page.is_visible("#akindCards") and not page.is_visible("#symCards") and page.is_visible('[data-atool="move"]') and not page.is_visible('[data-st="push"]')
     open_export(page)
     aper_export = page.is_visible('[data-x="patsvg"]') and not page.is_visible('[data-x="colouring"]')
     close_export(page)
@@ -960,7 +980,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("aperiodic mode: same frame, its own tools and panel, Export shows its exports, zoom and G work",
           aper_panel and aper_export and zoom_ok and page.is_visible("#akindCards"), [aper_panel, aper_export, zoom_ok])
     page.click('[data-mode="1"]')
-    check("back in One tile mode the tile tools and panel return", page.is_visible("#sculptBtn") and page.is_visible("#patternBtn") and not page.is_visible("#apanel"))
+    check("back in One tile mode the tile tools and panel return", page.is_visible('[data-st="push"]') and page.is_visible("#patternBtn") and not page.is_visible("#apanel"))
     page.evaluate("localStorage.removeItem('monotile-look')")
 
     # ----- phone size: bottom toolbar, pull-up sheet, More (clicked with the mouse; real phones not tested)
@@ -973,23 +993,23 @@ with page_with_hooks(HOOK) as (page, errors):
     check("phone: toolbar and floating buttons are shown and at least 44 pixels", not small, small)
     check("phone: Pan and Explore move under More; the sheet starts put away",
           not any(page.is_visible(s) for s in ['[data-tool="pan"]', "#exploreBtn"]) and not page.is_visible("#side"))
-    page.click("#sculptBtn")
+    to_sculpt(page)
     opened = page.is_visible("#brush")
     side, strength = box_of("#side"), box_of("#strength")
     low = side["height"] < 844 * 0.4 and strength["y"] + strength["height"] <= side["y"] + side["height"] and page.is_visible("#pullUp")
     page.click("#pullUp")
     tall = box_of("#side")["height"] > side["height"] + 150 and not page.is_visible("#pullUp")
     check("phone: the sheet opens low with the main settings, and Pull up for more shows the rest", low and tall, [side["height"], low, tall])
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     switched = page.is_visible("#paintTools") and page.evaluate("tool") == "paint"
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     check("phone: tapping the current tool pulls its sheet up or puts it away; another tool just switches",
           opened and switched and not page.is_visible("#side"), [opened, switched])
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     sheet = box_of("#side")
     tools_in = page.evaluate("[...$('paintTools').querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return Math.min(r.width,r.height)})")
     peek = box_of("#tileInks")
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     check("phone: the paint sheet opens low with the paint tools (44 pixels), the size and the tile palette in view",
           len(tools_in) == 8 and min(tools_in) >= 44 and page.evaluate("$('paintTools').closest('#side')!==null")
           and peek["y"] + peek["height"] <= sheet["y"] + sheet["height"] and sheet["height"] < 844 * 0.6, [tools_in, sheet, peek])
@@ -1021,9 +1041,9 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click("#moreBtn")
     page.click('[data-proxy="exploreBtn"]')
     page.click("#fold")
-    page.click('[data-tool="paint"]')  # Paint is still the tool in use
+    to_paint(page)  # Paint is still the tool in use
     check("phone: after Explore, tapping the tool in use brings up its own settings", page.is_visible("#paintTools"))
-    page.click("#sculptBtn")
+    to_sculpt(page)
     page.set_viewport_size({"width": 809, "height": 850})
     page.wait_for_timeout(100)
     check("growing past phone size opens the panel again", page.is_visible("#brush") and page.is_visible('[data-tool="pan"]'))
@@ -1059,7 +1079,7 @@ with page_with_hooks(HOOK) as (page, errors):
           [reopened, page.evaluate("$('theme').value")])
     # paint with "darker tile colour" on the middle of the central tile: each copy shows its own colour, darker
     page.evaluate("$('sym').value='p1';fresh(32,'p1',1);useTheme($('theme').value='Classic');setSlider('zoom',32);setSlider('rot',0);panX=panY=0;refresh()")
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     paint_tool(page, "pencil")
     page.click('#tileInks [data-follow="2"]')  # the third following ink: darker
     ink_ok = page.evaluate("ink") == "#0000004d"
@@ -1329,7 +1349,7 @@ with page_with_hooks(HOOK) as (page, errors):
     for sym, n, maps in [("p4m", 64, 2), ("p6m", 72, 6), ("p4m", 16, 2), ("p6m", 18, 6)]:
         page.evaluate(SEEDED)
         page.evaluate("([N,sym])=>{$('sym').value=sym;fresh(N,sym,1);setSlider('zoom',40);setSlider('pen',1.5);setView(false);panX=panY=0;refresh();}", [n, sym])
-        page.click('[data-tool="paint"]')
+        to_paint(page)
         r = {}
         for t, colour, act in [("pencil", "#d1495b", lambda: kstroke((-70, -20), (20, 40))), ("spray", "#00798c", lambda: kstroke((-30, 40), (30, 10), 6)),
                                ("fill", "#f4a261", lambda: page.mouse.click(kx + 5, ky + 5)), ("stamp", "#2e5eaa", lambda: page.mouse.click(kx - 20, ky))]:
@@ -2036,7 +2056,7 @@ with page_with_hooks(HOOK) as (page, errors):
         for count in (1, 2):
             page.evaluate("""([sym,N,count])=>{$('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
               setSlider('zoom',32);setSlider('rot',0);setSlider('pen',2);panX=panY=0;refresh();}""", [sym, n, count])
-            page.click('[data-tool="paint"]')
+            to_paint(page)
             paint_tool(page, "pencil")
             page.evaluate("setInk('#123456')")
             y = box["y"] + 300.0
@@ -2053,7 +2073,7 @@ with page_with_hooks(HOOK) as (page, errors):
 
     # a painting saved to a file opens with the same strokes and looks exactly the same
     page.evaluate("""()=>{$('sym').value='p6';fresh(36,'p6',1);setSlider('zoom',32);setSlider('rot',0);setSlider('pen',3);panX=panY=0;refresh();}""")
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     cx, cy = box["x"] + 300, box["y"] + 400
     for name, colour, a, b in [("pencil", "#d1495b", (-80, -20), (60, 30)), ("spray", "#00798c", (-40, 40), (30, 40)),
                                ("ellipse", "#6a4c93", (10, -60), (70, 0)), ("fill", "#f4a261", None, None)]:
@@ -2132,7 +2152,7 @@ with page_with_hooks(HOOK) as (page, errors):
     def line_setup(sym, n, count):
         page.evaluate("""([sym,N,count])=>{$('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
           setSlider('zoom',32);setSlider('rot',0);setSlider('pen',2);setSlider('brush',3);setSlider('strength',1);panX=panY=0;past=[];future=[];refresh();}""", [sym, n, count])
-        page.click('[data-tool="paint"]')
+        to_paint(page)
         paint_tool(page, "pencil")
         page.evaluate("setInk('#123456')")
         y = box["y"] + 300.0
@@ -2315,7 +2335,7 @@ with page_with_hooks(HOOK) as (page, errors):
     for sym, n in [("p1", 32), ("p6", 36), ("p6m", 36)]:
         page.evaluate("""([sym,N])=>{$('sym').value=sym;fresh(N,sym,1);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
           setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""", [sym, n])
-        page.click('[data-tool="paint"]')
+        to_paint(page)
         X, Y = box["x"], box["y"]
 
         def pdrag(x0, y0, x1, y1, steps=15):
@@ -2363,7 +2383,7 @@ with page_with_hooks(HOOK) as (page, errors):
     def p4_setup(sym, n, count=1):
         page.evaluate("""([sym,N,count])=>{$('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
           setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();}""", [sym, n, count])
-        page.click('[data-tool="paint"]')
+        to_paint(page)
         page.evaluate("setSlider('pen',3);setSlider('op',100);setSlider('steady',0);setSlider('soft',50);setSlider('esoft',0);"
                       "setSlider('density',100);$('rainbow').checked=false;setInk('#000000')")
 
@@ -2656,7 +2676,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.wait_for_timeout(400)
     page.set_input_files("#file", str(TESTS / "saves" / "v3-square-p4-painted.json"))
     page.wait_for_timeout(400)
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     page.evaluate("$('layersBox').open=true;setView(false);syncLayers()")
     old_rows = page.evaluate("[...$('layerList').children].map(r=>r.dataset.ly)")
     look_old = page.evaluate(PIXELS)
@@ -3038,7 +3058,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("Enter")
     page.reload()
     page.wait_for_timeout(400)
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     paint_tool(page, "fill")
     page.click('[data-fill="gradient"]')
     mine = page.evaluate("[myGrads().map(x=>x.name),myGrads()[0]&&myGrads()[0].st.length]")
@@ -3061,7 +3081,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(300)
     if not page.evaluate("!!$('gradBox').offsetParent"):
-        page.click('[data-tool="paint"]')  # crossing to a phone puts the sheet away: the tool in use brings it up
+        to_paint(page)  # crossing to a phone puts the sheet away: the tool in use brings it up
         page.wait_for_timeout(300)
     phone = page.evaluate("()=>{const b=$('gradView').getBoundingClientRect();return [!!$('gradBox').offsetParent,!!$('gradBox').closest('#side'),Math.round(b.width)];}")
     page.set_viewport_size({"width": 809, "height": 850})
@@ -3089,7 +3109,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("recent=[];used('#e63946');used('#2a9d8f');used('#ffd60a')")
     page.reload()
     page.wait_for_timeout(400)
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     kept = page.evaluate("[recent.join(),$('recent').children.length]")
     page.click("#savePal")
     page.click("#savePal")
@@ -3100,7 +3120,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("Enter")
     page.reload()
     page.wait_for_timeout(400)
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     pals = page.evaluate("[myPals(),[...$('myPals').querySelectorAll('.nm')].map(e=>e.textContent)]")
     page.locator("#myPals .pal .sw").nth(1).click()
     chosen = page.evaluate("ink")
@@ -3293,7 +3313,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.set_input_files("#file", str(TESTS / "saves" / "v3-square-p4-painted.json"))
     page.wait_for_timeout(400)
     page.evaluate("()=>{setSlider('zoom',32);setSlider('rot',0);panX=panY=0;$('fadeUi').checked=false;refresh();}")
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     page.evaluate("curLayer=0")
     paint_tool(page, "select")
     page.mouse.click(X + 300, Y + 300)
@@ -3465,7 +3485,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.mouse.move(X + 330, Y + 360, steps=8)
         page.mouse.up()
         after = page.evaluate("()=>S.art.filter(r=>r.g.mg==='vine').length>0&&S.art.every(r=>!r.g.mg||r.g.sd>=0)")
-        page.click('[data-tool="paint"]')
+        to_paint(page)
         # 4%: on the thin p6 tile the SVG outline alone is about 3% (random leaves tipped it over 3% now and then)
         res[sym + str(count)] = [svg["svg"] < 0.04, svg["images"] == 0, after]
     check("P9a: vines on p6, p4m (kaleidoscope) and two tiles: the SVG tile draws them as shapes matching the picture, and a push "
@@ -3718,7 +3738,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.reload()
     page.wait_for_function("typeof madeBrushes!=='undefined'")
     after = page.evaluate("madeBrushes.map(brushName)")
-    page.click('[data-tool="paint"]')
+    to_paint(page)
     paint_tool(page, "pencil")
     page.click("#magicBtn")
     page.click("#brushPick")
@@ -4044,7 +4064,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-atool="move"]')
     page.click('[data-mode="1"]')
     page.wait_for_timeout(200)
-    tiles_again = page.evaluate(f"[{shows}(document.querySelector('[data-tool=paint]')),$('paintBar').hidden||tool==='paint']")
+    tiles_again = page.evaluate(f"[{shows}($('paintTools')),$('paintBar').hidden||tool==='paint']")
     check("P13: aperiodic Doodle shows the paint panel (brush and eraser only, no steadiness, tile inks, layers or Clear drawing), Move "
           "the tile settings; doodles take the brush, soft edge, Vine, pattern brushes, Neon, Metallic, see-through inks, opacity and "
           "the eraser; they survive a file, Undo and Redo; damaged looks are refused; the tile picture and SVG show them; a line carries "
@@ -4371,6 +4391,55 @@ with page_with_hooks(HOOK) as (page, errors):
         for name, want in expected.items():
             check(f"old save opens as before: {name}", got.get(name) == want,
                   {k: (got.get(name) or {}).get(k) for k in want if (got.get(name) or {}).get(k) != want[k]})
+
+    # ----- R1 batch 3: every tool on the strip with its name, and the sculpt settings bar
+    page.set_viewport_size({"width": 1280, "height": 860})
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','seen')")
+    page.reload()
+    page.wait_for_timeout(400)
+    fits = []
+    for h in (600, 720, 860, 1000):
+        page.set_viewport_size({"width": 1280, "height": h})
+        page.wait_for_timeout(100)
+        fits.append(page.evaluate("$('strip').scrollHeight<=$('strip').clientHeight+1"))
+    page.set_viewport_size({"width": 1280, "height": 860})
+    names = page.evaluate("[...$('strip').querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.innerText.trim())")
+    check("R1: the strip holds every tool with its name and fits from 600 pixels high",
+          names == ["Push", "Grow", "Carve", "Curves", "Brush", "Shapes", "Stamp", "Fill", "Eraser", "Pick", "Select", "Thread", "Pattern", "Pan", "Explore"]
+          and all(fits), [names, fits])
+    lit = "[...$('strip').querySelectorAll('button[aria-pressed=true]')].filter(b=>b.offsetParent&&getComputedStyle(b).color==='rgb(255, 255, 255)').map(b=>b.innerText.trim())"
+    steps = []
+    for st, want_tool in (("add", "add"), ("remove", "remove"), ("curve", "curve"), ("push", "push")):
+        page.click(f'#strip [data-st="{st}"]')
+        page.wait_for_timeout(250)
+        steps.append([page.evaluate("tool") == want_tool, len(page.evaluate(lit)) == 1, page.is_visible("#sculptBar") == (st != "curve")])
+    page.click('#paintTools [data-paint="fill"]')
+    page.wait_for_timeout(250)
+    to_fill = [page.evaluate("[tool,paintTool]"), page.evaluate(lit), page.is_visible("#sculptBar"), page.is_visible("#paintBar")]
+    check("R1: one click picks any tool, only that tool is lit, and the sculpt bar shows for Push, Grow and Carve",
+          all(all(x) for x in steps) and to_fill == [["paint", "fill"], ["Fill"], False, True], [steps, to_fill])
+    page.click('#strip [data-st="push"]')
+    inbar = page.evaluate("['brush','strength','one','soften','barBreed'].every(i=>$(i).closest('#sculptBar'))")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(150)
+    inpage = page.evaluate("['brush','strength','one','soften'].every(i=>$(i).closest('[data-page=\"Shape\"]'))&&$('sculptBar').hidden")
+    page.set_viewport_size({"width": 1280, "height": 860})
+    page.wait_for_timeout(150)
+    again = page.evaluate("['brush','strength','one','soften'].every(i=>$(i).closest('#sculptBar'))&&!$('sculptBar').hidden")
+    page.click("#barBreed")
+    page.wait_for_timeout(600)
+    bred = page.is_visible("#breed")
+    page.click("#closeBreed")
+    check("R1: the sculpt settings sit in the bar, move to the sheet on a phone and come back; Variations opens the breeder",
+          inbar and inpage and again and bred, [inbar, inpage, again, bred])
+    page.click("#amode")
+    page.wait_for_timeout(300)
+    page.click('[data-atool="doodle"]')
+    page.wait_for_timeout(250)
+    check("R1: doodling on never-repeating tiles lights the brush in hand, whatever tool the tile editor had", "Brush" in page.evaluate(lit), page.evaluate(lit))
+    page.click('[data-atool="move"]')
+    page.click('[data-mode="1"]')
+    page.set_viewport_size({"width": 809, "height": 850})
 
     # the repeat cards scroll sideways on a narrow window: dragging them with the mouse scrolls without picking (2026-12-11)
     page.set_viewport_size({"width": 600, "height": 850})

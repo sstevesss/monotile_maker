@@ -493,6 +493,12 @@ does it, and `galleryReplaced()` adds "kept in My designs" and an Undo button to
 Designs page: `#gSave` = Save a version (also Ctrl+S, `galleryVersion`), `#gSaveNew` = Duplicate (carry on with the copy),
 `#gBackup` = one file `{app:'monotile',backup:1,designs}`; `openFile` hands such a file to `galleryRestore` (adds missing ids).
 Deleting still asks (`always`). The localStorage autosaves are unchanged (second copy).
+Batch 3 done and pushed: every tool on the strip, `28c-desk-strip.js`. Computers: `[data-st]` buttons (Push, Grow, Carve, Curves; `.desk-only`),
+then `#paintTools` (moved into `#strip` by `placePaintDock`, names in `.tl`), Pattern, Pan, Explore; `#sculptBtn` and the strip's
+`[data-tool=paint]` are `.phone-only`. `#sculptBar` (at the top, where `#paintBar` goes) holds the Sculpt page's own controls, moved not copied
+(`sculptMoved`, put back on phones by `syncSculptBar`), plus `#barBreed` and `#barHint`. The tool in hand is `body[data-inhand]` (never
+`data-tool`: that matches `[data-tool=...]` queries). Shorter windows get smaller buttons, then icons only. Tests: `to_paint(page)`, `to_sculpt(page)`, `sculpt(page, t)`.
+Not done from the batch 3 list: opacity on the canvas (Ctrl+drag up and down), "Your tile" outline.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

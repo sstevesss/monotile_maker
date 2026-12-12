@@ -43,13 +43,15 @@ function syncPaintBar(){
 function syncPaintDock(){
   // (P13: in the aperiodic editor, while doodling with the Colours page shown)
   const aper=!!document.body.dataset.aper,on=aper?aperDoodling():tool==='paint'&&shown==='Draw',inSheet=phone();
-  for(const id of ['paintTools','paintBar']){const off=inSheet?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
+  // R1: on a computer the paint tools sit in the strip and stay there in the tile editor
+  for(const id of ['paintTools','paintBar']){const off=inSheet?false:id==='paintTools'&&!aper?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
+  if(typeof syncSculptBar==='function')syncSculptBar();
   if(!on)colourPop(false);
 }
 function placePaintDock(){
   const page=document.querySelector('[data-page="Draw"]'),inSheet=phone();
   if(inSheet&&$('paintTools').parentNode!==page)page.prepend($('paintTools'),$('paintBar'));
-  else if(!inSheet&&$('paintTools').parentNode===page)$('side').before($('paintTools'),$('paintBar'));
+  else if(!inSheet&&$('paintTools').parentNode!==$('strip')){$('patternBtn').before($('paintTools'));$('side').before($('paintBar'));}
   syncPaintDock();
 }
 // the colour dot, and the colour picker it opens

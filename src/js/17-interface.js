@@ -44,6 +44,7 @@ const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
 let sculptWith='push';
 function setTool(t){
   tool=t;curveToolOn(t==='curve');if(SCULPT[t])sculptWith=t;
+  document.body.dataset.inhand=t;document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===t));
   document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
   $('sculptBtn').setAttribute('aria-pressed',!!SCULPT[t]);$('sculptBtn').querySelector('use').setAttribute('href',SCULPT[sculptWith]);
   if(HINTS[t])$('toolHint').textContent=HINTS[t];

@@ -1,0 +1,47 @@
+// ---------- R1 batch 3: every tool on the strip, and a settings bar for sculpting ----------
+// On a computer the strip holds Push, Grow, Carve and Curves (buttons [data-st]), then the paint tools (#paintTools,
+// moved in by placePaintDock), then Pattern and Explore. The Sculpt and Paint buttons are for phones (.phone-only).
+// Picking a paint tool from the strip also switches to painting. #sculptBar, at the top like #paintBar, holds the
+// sculpt settings while Push, Grow or Carve is in hand; on phones they go back to the Sculpt page.
+const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; every copy follows (1)'],['add','Grow','Grow: brush outwards from inside a tile to make it bigger (2)'],
+  ['remove','Carve','Carve: brush over a tile to take that part away (3)'],['curve','Curves','Curves: smooth edges with points and handles you drag (4)']];
+{
+  const first=$('strip').firstElementChild,sep=document.createElement('span');sep.className='sep tiles-only desk-only';
+  for(const [t,name,tip] of STRIP_SCULPT){
+    const b=document.createElement('button');b.className='tiles-only desk-only';b.dataset.st=t;b.title=tip;b.setAttribute('aria-pressed',tool===t);
+    b.innerHTML=`<svg class="ic"><use href="${SCULPT[t]}"/></svg>${name}`;b.onclick=()=>setTool(t);first.before(b);
+  }
+  first.before(sep);
+  // the paint tools get their names under the icons
+  const NAMES={brushBtn:'Brush',shapesBtn:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick',select:'Select',thread:'Thread'};
+  for(const b of $('paintTools').children){const n=NAMES[b.id]||NAMES[b.dataset.paint];if(n){const s=document.createElement('span');s.className='tl';s.textContent=n;b.append(s);}}
+  const sep2=document.createElement('span');sep2.className='sep tiles-only desk-only';$('patternBtn').before(sep2);
+  // a paint tool picked while sculpting switches to painting first
+  $('paintTools').addEventListener('click',e=>{if(!aperOn()&&tool!=='paint'&&e.target.closest('button'))setTool('paint');},true);
+}
+// the sculpt settings bar: the same controls as the Sculpt page (moved, not copied, so every id still works)
+var sculptMoved=null;
+{
+  sculptMoved=[];const page=document.querySelector('[data-page="Shape"]'),hint=document.createElement('p');hint.id='barHint';
+  const v=document.createElement('button');v.id='barBreed';v.textContent='Variations';
+  v.title='Show 8 variations of this tile to pick from (the same as Explore, Show 8 mutations)';v.onclick=()=>$('breedBtn').click();
+  v.classList.add('shapey');
+  for(const el of [page.querySelector('[data-slider^="brush|"]'),page.querySelector('[data-slider^="strength|"]'),$('one').closest('label'),$('minSize').closest('label'),$('soften')]){
+    const ph=document.createComment('sculpt bar');el.before(ph);sculptMoved.push([el,ph]);
+  }
+  $('sculptBar').append(...sculptMoved.map(m=>m[0]),v,hint);
+}
+const BAR_HINTS={push:'Push: drag an edge or area; every copy follows.',add:'Grow: start inside a tile and drag outwards.',
+  remove:'Carve: start inside a tile and drag over it.'};
+function syncSculptBar(){
+  if(!sculptMoved)return;
+  const inSheet=phone(),bar=$('sculptBar'),home=sculptMoved.length&&sculptMoved[0][0].parentNode!==bar;
+  // phones: the controls live on the Sculpt page; computers: in the bar
+  if(inSheet&&!home)for(const [el,ph] of sculptMoved)ph.after(el);
+  else if(!inSheet&&home)bar.prepend(...sculptMoved.map(m=>m[0]));
+  const on=!inSheet&&!aperOn()&&(tool==='push'||tool==='add'||tool==='remove');
+  if(bar.hidden===on)bar.hidden=!on;
+  if(on)$('barHint').textContent=BAR_HINTS[tool];
+}
+placePaintDock();syncSculptBar();
+addEventListener('resize',syncSculptBar);

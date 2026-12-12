@@ -126,6 +126,7 @@ Step 2 (experience design) in `reviews/R1-experience.md` with grey-box sketches 
 the side panel goes, aperiodic joins the Repeat library, Follow the thread only in search and T, the keys table with changeable keys.
 Batch 1 done and pushed 2026-12-12: designs kept as you go in My designs, Saved status, no questions before replacing (Undo note),
 Save a version (Ctrl+S), Duplicate, Back up all designs.
+Batch 3 done and pushed 2026-12-12: every tool with its name on the strip, the sculpt settings bar, visible focus ring, reduced motion.
 Research step in `reviews/R1-research.md` and a three-critic review, folded into `R1-experience.md` sections 8-9 (second round: accessibility, teacher, maker, engineer; batch order now 1,3,2,4,6,7,5): adds the quick wheel at the pointer, spring-loaded keys, pen rules, preview on point,
 Duplicate, backups and lasting storage, "What moved", and a Creativity Support Index before and after.
 Work like the earlier layout phases: review first, then a mockup for the owner to approve, then build.

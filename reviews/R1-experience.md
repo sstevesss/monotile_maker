@@ -357,3 +357,11 @@ teacher asked for: make them easier to find (the first-minute hint shows them).
 - **Classroom**: a `#class` link that opens a set task with no distractions, plus "Hand in" (a named link or file).
 - Mock-ups at true scale (tea towel, floor), cutter kerf offset, a colour-blind-safe palette, "Describe my design" for
   screen readers, a pinnable mini-view, a tracing layer.
+
+## 10. Batch 2 gets codes for everything you make (owner, 2026-12-12)
+- Brushes, palettes and gradients can be shared as a link, or as a code to paste.
+- Opening a brush link adds the brush to your brushes and puts it in your hand. It does not ask, and you can delete it.
+- The brush gallery gets "Add a brush from a code".
+- Codes are packed the way design links are and checked by `readBrush`. The 24 ready brushes come to 190-2,500 characters;
+  palettes and gradients to under 100.
+- There is no public library: that would need a server.
