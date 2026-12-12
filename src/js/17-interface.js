@@ -276,8 +276,13 @@ $('undo').onclick=undo;$('redo').onclick=redo;
 $('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);};
 // Before replacing work, ask first (Undo would bring it back too, but that is easy to miss)
 let asking=null;
+// R1: replacing work no longer asks: the design is kept in My designs first, and a note offers Undo.
+// always: a real question (deleting something kept, which Undo cannot bring back)
 function ask(text,yes,no,words=['Replace','Keep mine'],always=false){
-  if(!always&&(!edited()||(untouched()&&!S.paint.some(a=>a)&&!S.art.length))){yes();return;}
+  if(!always){
+    if(aperOn()||!edited()||(untouched()&&!S.paint.some(a=>a)&&!S.art.length)){if($('status').querySelector('button'))say('');yes();return;}
+    galleryFlush();say('');yes();galleryReplaced();return;
+  }
   $('askText').textContent=text;$('askYes').textContent=words[0];$('askNo').textContent=words[1];$('ask').hidden=false;asking={yes,no};$('askYes').focus();
 }
 function answer(ok){const a=asking;asking=null;$('ask').hidden=true;if(a)(ok?a.yes:a.no||(()=>{}))();}
@@ -285,7 +290,7 @@ $('askYes').onclick=()=>answer(true);$('askNo').onclick=()=>answer(false);
 // doing anything else means "keep mine", so the question never acts on a tile you have moved on from
 document.addEventListener('pointerdown',e=>{if(asking&&!e.target.closest('#ask'))answer(false);},true);
 $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced (Undo brings it back).',()=>{
-  const before=copy(S);tileMeta={};galleryForget('tiles'+S.count);fresh(S.N,S.sym,S.count);remember(before);refresh();});
+  const before=copy(S);tileMeta={};galleryForget('tiles'+S.count,true);fresh(S.N,S.sym,S.count);remember(before);refresh();});
 // Each kind of repeat keeps its own tile (one set for one tile, one for two), so going back brings it back.
 // Kept for this visit only: autosave and files hold the tile on screen.
 const slots={};

@@ -32,6 +32,7 @@ button[aria-pressed=true],button[aria-selected=true]{background:var(--on);border
 .seg button{border:0;background:none;padding:6px 11px;border-radius:7px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:var(--shadow);font-weight:600}
 #topLeft{left:12px;top:12px;padding:4px 6px 4px 12px;gap:10px}#topLeft b{font-size:14px}
+#saveState[hidden]{display:none}#saveState{font-size:12px;opacity:.75;gap:4px}#saveState[data-state=saving]{opacity:.5}#saveState[data-state=failed]{opacity:1;color:#c0392b}#saveState .tick{font-size:12px}#saveState[data-state=failed] .tick{display:none}
 #topRight{right:12px;top:12px}
 #strip{left:12px;top:50%;transform:translateY(-50%);flex-direction:column;gap:2px;padding:5px;max-height:calc(100% - 150px);overflow:auto}
 #strip button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;height:52px;padding:0;border:0;border-radius:9px;background:none;font-size:11px;gap:3px;flex:none}
@@ -130,6 +131,7 @@ body.one .two{display:none}
 body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transition:opacity .2s .12s}
 #redo[hidden],#pullUp[hidden]{display:none!important}
 #status span{display:inline-block;background:var(--ui);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow)}
+#status button{pointer-events:auto;margin-left:6px;border:1px solid var(--line);background:var(--ui);border-radius:20px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);min-height:32px}
 #ask{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;gap:10px;align-items:center}
 #ask[hidden],#hello[hidden]{display:none}
 #hello{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);width:min(380px,calc(100% - 20px));box-sizing:border-box;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
@@ -288,6 +290,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
 </main>
 
 <div id="topLeft" class="pill"><b>Monotile</b>
+  <button id="saveState" class="b" hidden><span class="tick" aria-hidden="true">✓</span><span class="lbl">Saved</span></button>
   <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Aperiodic</button></div>
 </div>
 <div id="topRight" class="pill">
@@ -549,11 +552,13 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   </section>
 
   <section class="page" data-page="Designs" hidden>
-    <div class="row"><button id="gSave" class="go">Save to My designs</button><button id="gSaveNew" hidden>Save as new</button></div>
+    <p class="hint">Every design is kept here by itself as you work.</p>
+    <div class="row"><button id="gSave" title="Keep a copy of this moment to come back to; you carry on as you are (Ctrl+S)">Save a version</button><button id="gSaveNew" title="Make a copy and carry on with the copy; the original stays as it is now">Duplicate</button></div>
     <div id="gUndo" hidden><span id="gUndoText"></span><button id="gUndoBtn">Undo</button></div>
     <p id="gEmpty" hidden></p>
     <div id="gList"></div>
-    <p>Kept in this browser only. To move a design to another device, use Export and save.</p>
+    <p>Kept in this browser only. Back up to keep them safe or move them to another device; open the backup file with Open to add them back.</p>
+    <button id="gBackup" title="Save every design in My designs as one file">Back up all designs</button>
   </section>
 
   <section class="page" data-page="More" hidden>

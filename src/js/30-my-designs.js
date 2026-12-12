@@ -28,14 +28,17 @@ const galleryDel=id=>galleryDo('readwrite',st=>st.delete(id));
 const GALLERY_FAIL='My designs cannot be used in this browser (it may be in private mode). Export and save still work.';
 
 const galleryKey=()=>aperOn()?'aper':'tiles'+S.count;
-function galleryForget(key){if(galleryCur[key]){delete galleryCur[key];galleryKeep();gallerySync();}}
+// lost: the design is being replaced (New, opening something): remember the entry, so Undo back joins it up again
+function galleryForget(key,lost){
+  if(galleryCur[key]){if(galleryReady&&galleryWritten[key])galleryLost[key]={id:galleryCur[key],sig:galleryWritten[key]};delete galleryCur[key];galleryKeep();}
+  if(galleryReady)delete galleryBase[key];
+  gallerySync();
+}
 // the Save buttons and the highlighted card follow the editor on screen (New, another mode, an opened file)
 function gallerySync(){
+  galleryStatus();
   if(!galleryList||shown!=='Designs')return;
-  const cur=galleryCur[galleryKey()],mine=galleryList.find(e=>e.id===cur);
-  $('gSave').textContent=mine?'Save changes':'Save to My designs';
-  $('gSave').title=mine?`Save what is on screen over "${mine.name}"`:'Keep what is on screen in My designs, in this browser';
-  $('gSaveNew').hidden=!mine;
+  const cur=galleryCur[galleryKey()];
   for(const c of $('gList').children)if((c.dataset.id===cur)!==(c.getAttribute('aria-current')==='true'))c.setAttribute('aria-current',c.dataset.id===cur);
 }
 function galleryKeep(){try{localStorage.setItem('monotile-gallery',JSON.stringify(galleryCur));}catch(e){}}
@@ -64,19 +67,10 @@ async function galleryNewName(){
   return 'My design '+(n+1);
 }
 const galleryId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-// Save: update the entry this design came from, or (asNew, or none) make a new one
-async function gallerySave(asNew){
-  try{
-    const key=galleryKey(),{w,kind}=galleryDesign(),thumb=galleryThumb();
-    let old=!asNew&&galleryCur[key]?await galleryGet(galleryCur[key]):null;
-    const name=old?old.name:asNew&&w.meta.name?w.meta.name+' (copy)':w.meta.name||await galleryNewName();
-    w.meta.name=name;
-    const e={id:old?old.id:galleryId(),name,created:old?old.created:w.meta.saved,saved:w.meta.saved,mode:w.mode,kind,thumb,data:JSON.stringify(w)};
-    await galleryPut(e);
-    galleryCur[key]=e.id;galleryKeep();galleryNameHere(name);
-    say((old?'Saved the changes to "':'Saved to My designs as "')+name+'"');
-    galleryShow();
-  }catch(err){say(GALLERY_FAIL);}
+// an entry for what is on screen (id and created kept from old, if given)
+function galleryEntry(old,name){
+  const {w,kind}=galleryDesign();w.meta.name=name;
+  return {id:old?old.id:galleryId(),name,created:old?old.created:w.meta.saved,saved:w.meta.saved,mode:w.mode,kind,thumb:galleryThumb(),data:JSON.stringify(w)};
 }
 // the name of the design on screen follows a rename of its entry
 function galleryNameHere(name,id){
@@ -86,7 +80,7 @@ function galleryNameHere(name,id){
 async function galleryOpen(e){
   const go=()=>{
     const w=JSON.parse(e.data),key=w.mode==='aperiodic'?'aper':'tiles'+w.design.count;
-    if(openFile(e.data,'"'+e.name+'"')){galleryCur[key]=e.id;galleryKeep();galleryShow();}
+    if(openFile(e.data,'"'+e.name+'"')){galleryCur[key]=e.id;galleryKeep();galleryBase[key]=galleryWritten[key]=gallerySig();galleryStatus('saved');galleryShow();}
   };
   // a tile design replaces the tile of its own count: ask first if that one has been changed
   let same=false;try{const w=JSON.parse(e.data);same=w.mode==='tiles'&&w.design&&w.design.count===S.count;}catch(err){}
@@ -114,6 +108,8 @@ let galleryGone=null;
 function galleryDelete(e){
   ask(`Delete "${e.name}" from My designs?`,async()=>{
     try{
+      // the design on screen stops being kept there (a later change makes a new entry)
+      for(const k in galleryCur)if(galleryCur[k]===e.id){galleryForget(k);delete galleryLost[k];galleryBase[k]=gallerySig();}
       await galleryDel(e.id);
       clearTimeout(galleryGone&&galleryGone.timer);
       galleryGone={e,timer:setTimeout(()=>{galleryGone=null;$('gUndo').hidden=true;},10000)};
@@ -126,8 +122,6 @@ $('gUndoBtn').onclick=async()=>{
   const g=galleryGone;if(!g)return;clearTimeout(g.timer);galleryGone=null;$('gUndo').hidden=true;
   try{await galleryPut(g.e);say('"'+g.e.name+'" is back');galleryShow();}catch(err){say(GALLERY_FAIL);}
 };
-$('gSave').onclick=()=>gallerySave(false);
-$('gSaveNew').onclick=()=>gallerySave(true);
 const galleryWhen=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'});};
 // fill the page: the Save buttons, then one card per entry, newest first
 let galleryDrawing=0;
@@ -137,7 +131,7 @@ async function galleryShow(){
   try{list=await galleryAll();}catch(err){if(n===galleryDrawing){$('gList').replaceChildren();$('gEmpty').textContent=GALLERY_FAIL;$('gEmpty').hidden=false;}return;}
   if(n!==galleryDrawing)return;
   galleryList=list;
-  $('gEmpty').textContent='Nothing saved yet. Save what is on screen to keep it here, with a picture.';
+  $('gEmpty').textContent='Nothing here yet. Designs are kept here by themselves as you work, each with a picture.';
   $('gEmpty').hidden=list.length>0;
   $('gList').replaceChildren(...list.map(e=>{
     const card=document.createElement('div');card.className='gcard';card.dataset.id=e.id;
@@ -159,3 +153,145 @@ async function galleryShow(){
   gallerySync();
 }
 $('designsBtn').onclick=()=>{showPage(shown==='Designs'?toolPage():'Designs');galleryShow();};
+
+// ---------- kept as you go (R1 batch 1) ----------
+// Every design is kept in My designs by itself: about 2 seconds after the last change (never while a pointer is down),
+// and at once when the tab is hidden or closed. A design is only kept once it changed during this visit, so a quick
+// look does not fill the list. "Saved" shows only after the write succeeded. The localStorage autosaves stay too.
+// galleryBase: the design as first seen per editor (key); galleryWritten: as last written; galleryLost: the entry an
+// editor was taken off (New, opening something), so Undo back to that very design joins it up again.
+var galleryReady=false,galleryBase={},galleryWritten={},galleryLost={},galleryTimer=0,galleryHeld=0,galleryState='',galleryAsked=false;
+// what counts as a change: the design without the view (zoom, pan, turn)
+function gallerySig(){
+  const {w}=galleryDesign(),d={...w.design};for(const k of ['view','pan','zoom','rot'])delete d[k];
+  return JSON.stringify(d);
+}
+function galleryAuto(){
+  if(!galleryReady)return;
+  // after Undo or Redo across a replacement, join the design on screen to its own entry at once
+  if(galleryLost[galleryKey()])try{galleryRelink(galleryKey(),gallerySig());}catch(e){}
+  clearTimeout(galleryTimer);galleryTimer=setTimeout(galleryRun,2000);
+}
+addEventListener('pointerdown',()=>galleryHeld++,true);
+addEventListener('pointerup',()=>{galleryHeld=Math.max(0,galleryHeld-1);},true);
+addEventListener('pointercancel',()=>{galleryHeld=Math.max(0,galleryHeld-1);},true);
+function galleryRun(){
+  if(galleryHeld||(typeof drag!=='undefined'&&drag)){galleryTimer=setTimeout(galleryRun,500);return;}
+  galleryFlush();
+}
+// write what is on screen now, if it changed; the entry is made at once, the write finishes later
+function galleryFlush(){
+  clearTimeout(galleryTimer);
+  if(!galleryReady||timer)return null;
+  const key=galleryKey();let sig;
+  try{sig=gallerySig();}catch(e){return null;}
+  let id=galleryCur[key];
+  if(galleryRelink(key,sig))return null;
+  if(galleryBase[key]===undefined){galleryBase[key]=sig;return null;}
+  if(!id){
+    if(sig===galleryBase[key])return null;
+  }else if(sig===galleryWritten[key])return null;
+  galleryStatus('saving');
+  // the picture, the design and the entry's id are settled now, before anything changes
+  const now=galleryEntry(null,'');id=id||now.id;
+  galleryCur[key]=id;galleryKeep();galleryWritten[key]=sig;
+  return (async()=>{
+    const old=await galleryGet(id).catch(()=>null);
+    const name=old?old.name:(key==='aper'?aper.meta.name:tileMeta.name)||await galleryNewName();
+    const w=JSON.parse(now.data);w.meta.name=name;if(old)w.meta.created=old.created;
+    await galleryPut({...now,id,created:old?old.created:now.created,name,data:JSON.stringify(w)});
+    if(!galleryAsked&&navigator.storage&&navigator.storage.persist){galleryAsked=true;navigator.storage.persist().catch(()=>{});}
+    if(galleryCur[key]===id)galleryNameHere(name,id);
+    if(galleryKey()===key)galleryStatus('saved');
+    galleryShow();
+  })().catch(()=>{if(galleryWritten[key]===sig)delete galleryWritten[key];if(galleryKey()===key)galleryStatus('failed');});
+}
+// the design on screen is the one an entry was taken off (Undo after New or opening something): join them again,
+// and remember the entry it leaves, so Redo joins that one back
+function galleryRelink(key,sig){
+  const lost=galleryLost[key];if(!lost||lost.sig!==sig)return false;
+  const prev=galleryCur[key]&&galleryWritten[key]?{id:galleryCur[key],sig:galleryWritten[key]}:null;
+  galleryCur[key]=lost.id;galleryKeep();galleryWritten[key]=galleryBase[key]=sig;
+  if(prev)galleryLost[key]=prev;else delete galleryLost[key];
+  galleryRename_(lost.id);galleryStatus('saved');gallerySync();return true;
+}
+// the name on screen follows the entry joined up again
+function galleryRename_(id){galleryGet(id).then(e=>{if(e)galleryNameHere(e.name,id);}).catch(()=>{});}
+// the Saved button beside the mode switch: Saving..., Saved, or Not saved (click to try again)
+function galleryStatus(st){
+  const b=$('saveState');if(!b||!galleryReady)return;
+  const key=galleryKey();
+  if(st)galleryState=st;else galleryState=galleryCur[key]?(galleryState==='failed'?'failed':'saved'):(galleryState==='failed'?'failed':'');
+  b.hidden=!galleryState;
+  b.dataset.state=galleryState;
+  b.querySelector('.lbl').textContent=galleryState==='saving'?'Saving…':galleryState==='failed'?'Not saved · Retry':'Saved';
+  const name=aperOn()?aper.meta.name:tileMeta.name;
+  b.title=galleryState==='failed'?'This design could not be kept in My designs (the browser may be in private mode, or full). Click to try again, or use Export and save':
+    `Kept in My designs${name?' as "'+name+'"':''}, by itself as you work. Click to see My designs`;
+}
+$('saveState').onclick=()=>{
+  if(galleryState==='failed'){delete galleryWritten[galleryKey()];galleryFlush();return;}
+  if(shown!=='Designs'){showPage('Designs');galleryShow();}
+};
+// before something replaces the design on screen: keep it now, and after: say so, with Undo
+function galleryReplaced(msg){
+  const key=galleryKey(),id=galleryCur[key];
+  const st=$('status'),txt=(st.textContent?st.textContent.replace(/\.?$/,'. '):(msg||'Done. '))+
+    (galleryState==='failed'?'Undo brings yours back.':'Your earlier design is kept in My designs.');
+  say(txt,true);
+  const u=document.createElement('button');u.textContent='Undo';u.title='Put back the design you had (Ctrl+Z)';
+  u.onclick=()=>{$('undo').click();say('');};st.append(' ',u);
+  return id;
+}
+// Save a version (Ctrl+S): a dated copy of this moment in My designs; you carry on with the design as it is
+async function galleryVersion(){
+  await galleryFlush();
+  try{
+    const key=galleryKey(),cur=galleryCur[key],old=cur?await galleryGet(cur):null;
+    const base=old?old.name:(aperOn()?aper.meta.name:tileMeta.name)||await galleryNewName();
+    const d=new Date(),name=base+' · '+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+    await galleryPut(galleryEntry(null,name));
+    if(!cur){const e=galleryEntry(null,base);await galleryPut(e);galleryCur[key]=e.id;galleryKeep();galleryNameHere(base);galleryWritten[key]=gallerySig();galleryStatus('saved');}
+    say('Saved a version: "'+name+'"');galleryShow();
+  }catch(err){say(GALLERY_FAIL);}
+}
+// Duplicate: a copy to carry on with; the original stays as it is now
+async function galleryDuplicate(){
+  await galleryFlush();
+  try{
+    const key=galleryKey(),cur=galleryCur[key],old=cur?await galleryGet(cur):null;
+    const base=old?old.name:(aperOn()?aper.meta.name:tileMeta.name)||await galleryNewName();
+    if(!old){const e=galleryEntry(null,base);await galleryPut(e);}
+    const name=base+' (copy)',e=galleryEntry(null,name);
+    await galleryPut(e);galleryCur[key]=e.id;galleryKeep();galleryNameHere(name);galleryWritten[key]=galleryBase[key]=gallerySig();galleryStatus('saved');
+    say('Now working on "'+name+'". "'+base+'" stays as it was.');galleryShow();
+  }catch(err){say(GALLERY_FAIL);}
+}
+// Back up all designs: one file holding every entry; opening it (Open a file) adds the ones not already here
+async function galleryBackup(){
+  await galleryFlush();
+  try{
+    const list=await galleryAll(),d=new Date().toISOString();
+    await save('monotile-designs-'+d.slice(0,10)+'.json',JSON.stringify({app:'monotile',backup:1,saved:d,designs:list}));
+  }catch(err){say(GALLERY_FAIL);}
+}
+async function galleryRestore(o){
+  try{
+    const have=new Set((await galleryAll()).map(e=>e.id));let n=0,m=0;
+    for(const e of o.designs){
+      if(!e||typeof e.id!=='string'||typeof e.data!=='string'||typeof e.name!=='string'){continue;}
+      if(have.has(e.id)){m++;continue;}
+      await galleryPut({id:e.id,name:e.name.slice(0,80),created:e.created,saved:e.saved,mode:e.mode,kind:e.kind,thumb:typeof e.thumb==='string'?e.thumb:'',data:e.data});n++;
+    }
+    say(`Added ${n} design${n===1?'':'s'} to My designs`+(m?` (${m} already there)`:''));
+    if(shown!=='Designs')showPage('Designs');galleryShow();
+  }catch(err){say(GALLERY_FAIL);}
+}
+$('gSave').onclick=galleryVersion;$('gSaveNew').onclick=galleryDuplicate;$('gBackup').onclick=galleryBackup;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();galleryVersion();}});
+// leaving or hiding the page keeps the design at once
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')galleryFlush();});
+addEventListener('pagehide',()=>galleryFlush());
+galleryReady=true;
+try{galleryBase[galleryKey()]=gallerySig();}catch(e){}
+galleryStatus();

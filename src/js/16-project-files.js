@@ -64,7 +64,12 @@ function openProject(saved){
 // open any saved design from a file, switching editors if needed
 function openFile(text,name){
   let w;
+  // a backup of My designs adds its designs there
+  try{const o=JSON.parse(text);if(o&&o.app==='monotile'&&o.backup===1&&Array.isArray(o.designs)){galleryRestore(o);return true;}}catch(e){}
   try{w=upgradeSave(JSON.parse(text));}catch(e){say(e.message==='newer'?NEWER:'That file is not a Monotile Sculptor design.');return false;}
+  // a file is not an entry of My designs: let go of the entry first (before the refresh, which may join entries up)
+  const gk=w.mode==='aperiodic'?'aper':'tiles'+(w.design&&w.design.count),gWas=galleryCur[gk],gLost=galleryLost[gk];
+  galleryForget(gk,true);
   try{
     if(w.mode==='aperiodic')aper.open(w);
     else{
@@ -74,10 +79,8 @@ function openFile(text,name){
       if(mine)keepDesign(before.count,mine);
       aper.leave();remember(before);refresh();
     }
-    // a file is not an entry of My designs: Save there makes a new one
-    galleryForget(w.mode==='aperiodic'?'aper':'tiles'+w.design.count);
     say('Opened '+name);return true;
-  }catch(e){say('That file could not be opened. It may be damaged.');return false;}
+  }catch(e){if(gWas){galleryCur[gk]=gWas;galleryKeep();}if(gLost)galleryLost[gk]=gLost;else delete galleryLost[gk];gallerySync();say('That file could not be opened. It may be damaged.');return false;}
 }
 let saveTimer;
-function autosave(){clearTimeout(saveTimer);if(timer)return;saveTimer=setTimeout(()=>{try{localStorage.setItem('monotile',JSON.stringify(project()));}catch(e){}},600);}
+function autosave(){clearTimeout(saveTimer);if(timer)return;galleryAuto();saveTimer=setTimeout(()=>{try{localStorage.setItem('monotile',JSON.stringify(project()));}catch(e){}},600);}

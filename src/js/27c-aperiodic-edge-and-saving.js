@@ -30,7 +30,7 @@
   // saved files and the autosave use the shared wrapper (see project files); data() stays the undo snapshot
   let saving,meta={};
   const design=()=>{const {app,...d}=data();return d;};
-  const keep=()=>{clearTimeout(saving);saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify(wrapSave('aperiodic',{...design(),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked},meta)));}catch(err){}},400);};
+  const keep=()=>{clearTimeout(saving);galleryAuto();saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify(wrapSave('aperiodic',{...design(),theme:$('atheme').value,by:$('aby').value,lines:$('alines').checked},meta)));}catch(err){}},400);};
   const INTRO={spectre:'<b>Spectre:</b> one tile that covers the plane but never repeats. Shape its edge and every edge of every tile follows.',
     hat:'<b>The hat family:</b> one tile, sometimes flipped over, that never repeats. Slide to change its proportions.',
     penrose:'<b>Penrose rhombs:</b> two tiles that never repeat. Their sides come in two kinds; shape each one.',

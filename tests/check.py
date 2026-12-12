@@ -2,7 +2,7 @@
 Use  python tests/check.py --record  ONLY after a deliberate change to how pushing behaves, and
      python tests/check.py --record-more  ONLY after a deliberate change to smoothing, the brush, fitting,
      outlines, colours, resizing or how painted art moves (it re-records tests/golden_more.json)."""
-import hashlib, json, math, random, sys
+import hashlib, json, math, random, re, sys
 from common import ROOT, TESTS, page_with_hooks
 
 HOOK = ("get S(){return S},set cache(v){cache=v},push,pushPaint,soften,roundest,fresh,screen,pushRadius,copy,"
@@ -637,8 +637,7 @@ with page_with_hooks(HOOK) as (page, errors):
         files[6].save_as(TESTS / "_tmp_project.json")
         before = page.evaluate("JSON.stringify([S.s,S.h])")
         page.click("#reset")
-        check("New asks before replacing an edited tile", page.is_visible("#ask"))
-        page.click("#askYes")
+        check("New replaces an edited tile without asking, and offers Undo", not page.is_visible("#ask") and page.locator("#status button", has_text="Undo").count() == 1)
         page.set_input_files("#file", str(TESTS / "_tmp_project.json"))
         page.wait_for_timeout(300)
         check("one tile: save then open gives the same tile", page.evaluate("JSON.stringify([S.s,S.h])") == before)
@@ -857,29 +856,19 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("Control+Shift+z")
     page.click("#reset")
     asked = page.is_visible("#ask")
-    page.keyboard.press("Escape")
-    check("New asks first when the tile has been edited; Escape keeps it", asked and not page.is_visible("#ask") and page.evaluate(tile) == mine)
+    replaced = page.evaluate(tile) != mine
+    page.locator("#status button", has_text="Undo").click()
+    check("New does not ask: it replaces the tile and the note's Undo brings it back", not asked and replaced and page.evaluate(tile) == mine, [asked, replaced])
     page.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
     pattern(page)
     page.click("#round")
-    page.click("#askNo")
-    check("Reset to roundest asks too; Keep mine keeps it", page.evaluate(tile) == mine)
-    page.click("#reset")
-    page.click("#askYes")
-    check("... and a plain tile does not ask again", (page.click("#reset"), page.is_visible("#ask"))[1] is False)
-    page.mouse.move(cx - 128, cy)
-    page.mouse.down()
-    page.mouse.move(cx - 80, cy + 20, steps=6)
-    page.mouse.up()
-    mine = page.evaluate(tile)
-    page.click("#reset")
     asked = page.is_visible("#ask")
-    pattern(page)
-    page.click('[data-sym="p4"]')
-    gone = not page.is_visible("#ask") and page.evaluate("S.sym") == "p4"
-    pattern(page)
-    page.click('[data-sym="p1"]')
-    check("clicking anything else answers the question with Keep mine", asked and gone and page.evaluate(tile) == mine, [asked, gone])
+    replaced = page.evaluate(tile) != mine
+    page.keyboard.press("Control+z")
+    check("Reset to roundest does not ask either; Ctrl+Z brings the tile back", not asked and replaced and page.evaluate(tile) == mine, [asked, replaced])
+    page.click("#reset")
+    page.click("#reset")
+    check("... and New on a plain tile says nothing", page.locator("#status button").count() == 0)
     page.keyboard.press("?")
     page.keyboard.press("p")
     opened = page.evaluate("$('keys').open") and page.evaluate("tool") == "push"
@@ -1588,7 +1577,7 @@ with page_with_hooks(HOOK) as (page, errors):
         return page.evaluate("galleryAll().then(l=>l.map(e=>({id:e.id,name:e.name,mode:e.mode,kind:e.kind,thumb:e.thumb.length,data:JSON.parse(e.data)})))")
 
     def card(name):
-        return page.locator("#gList .gcard").filter(has=page.locator(".gname", has_text=name)).first
+        return page.locator("#gList .gcard").filter(has=page.locator(".gname", has_text=re.compile("^" + re.escape(name) + "$"))).first
 
     page.click('[data-mode="1"]')
     pattern(page)
@@ -1598,80 +1587,108 @@ with page_with_hooks(HOOK) as (page, errors):
     random.seed("gallery")
     for _ in range(3):
         drag()
+    page.wait_for_timeout(2600)
+    cur = page.evaluate("galleryCur.tiles1")
+    g = gallery()
+    mine1 = [e for e in g if e["id"] == cur]
+    check("an edited design is kept in My designs by itself, with a picture and its kind",
+          len(mine1) == 1 and mine1[0]["thumb"] > 1000 and mine1[0]["kind"] == "Quarter turns" and mine1[0]["data"]["v"] == 4
+          and mine1[0]["data"]["design"]["h"] == page.evaluate("S.h.flat()"), [(e["name"], e["kind"]) for e in g])
+    check("the Saved button says so", page.is_visible("#saveState") and "Saved" in page.inner_text("#saveState"), page.inner_text("#saveState"))
+    first = mine1[0]["name"] if mine1 else ""
     page.click("#designsBtn")
     page.wait_for_timeout(300)
-    check("My designs opens its page, empty at first", page.inner_text("#panelTitle") == "My designs" and page.is_visible("#gEmpty")
-          and page.get_attribute("#designsBtn", "aria-pressed") == "true", page.inner_text("#panelTitle"))
-    page.click("#gSave")
-    g = gallery()
-    check("Save to My designs keeps the design with a picture, named My design 1",
-          len(g) == 1 and g[0]["name"] == "My design 1" and g[0]["mode"] == "tiles" and g[0]["thumb"] > 1000 and g[0]["kind"] == "Quarter turns"
-          and g[0]["data"]["v"] == 4 and page.locator("#gList .gcard[aria-current=true]").count() == 1, [(e["name"], e["thumb"], e["kind"]) for e in g])
-    thumb_ok = page.evaluate("""()=>{const i=document.querySelector('#gList img');const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');
+    check("My designs opens its page and marks the design on screen", page.inner_text("#panelTitle") == "My designs"
+          and page.get_attribute("#designsBtn", "aria-pressed") == "true" and page.get_attribute(f'#gList .gcard[data-id="{cur}"]', "aria-current") == "true")
+    thumb_ok = page.evaluate("""()=>{const i=document.querySelector('#gList .gcard[aria-current=true] img');const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');
         x.drawImage(i,0,0,40,40);const d=x.getImageData(0,0,40,40).data,seen=new Set();for(let k=0;k<d.length;k+=4)seen.add(d[k]>>4<<8|d[k+1]>>4<<4|d[k+2]>>4);return seen.size;}""")
     check("the picture shows the pattern (several colours)", thumb_ok >= 3, thumb_ok)
     drag()
     edited_sig = page.evaluate(SIG)
-    page.click("#gSave")
+    page.wait_for_timeout(2600)
     g2 = gallery()
-    check("Save on a design from My designs updates its entry", len(g2) == 1 and g2[0]["id"] == g[0]["id"] and g2[0]["data"]["design"]["h"] != g[0]["data"]["design"]["h"]
-          and page.inner_text("#gSave") == "Save changes" and page.is_visible("#gSaveNew"), [e["name"] for e in g2])
-    page.click("#gSaveNew")
+    e2 = [e for e in g2 if e["id"] == cur]
+    check("a later change updates the same entry", len(g2) == len(g) and e2 and e2[0]["data"]["design"]["h"] != mine1[0]["data"]["design"]["h"], len(g2) - len(g))
+    page.keyboard.press("Control+s")
     g3 = gallery()
-    check("Save as new makes a second entry", len(g3) == 2 and sorted(e["name"] for e in g3) == ["My design 1", "My design 1 (copy)"], [e["name"] for e in g3])
-    card("My design 1 (copy)").locator("text=Rename").click()
+    check("Ctrl+S saves a version: a dated copy, while the design stays on its own entry",
+          len(g3) == len(g2) + 1 and any(e["name"].startswith(first + " · ") for e in g3) and page.evaluate("galleryCur.tiles1") == cur, [e["name"] for e in g3])
+    page.click("#gSaveNew")
+    page.wait_for_timeout(300)
+    g4 = gallery()
+    copy_id = page.evaluate("galleryCur.tiles1")
+    check("Duplicate makes a copy and carries on with it", len(g4) == len(g3) + 1 and copy_id != cur
+          and [e["name"] for e in g4 if e["id"] == copy_id] == [first + " (copy)"] and page.evaluate("tileMeta.name") == first + " (copy)", [e["name"] for e in g4])
+    card(first + " (copy)").locator("text=Rename").click()
     page.keyboard.press("Control+a")
     page.keyboard.type("Garden")
     page.keyboard.press("Enter")
     page.wait_for_timeout(300)
-    check("Rename changes the name, in the list and in the design", sorted(e["name"] for e in gallery()) == ["Garden", "My design 1"]
+    check("Rename changes the name, in the list and in the design", "Garden" in [e["name"] for e in gallery()]
           and page.evaluate("tileMeta.name") == "Garden", [e["name"] for e in gallery()])
+    n4 = len(gallery())
     page.click("#reset")
-    page.click("#askYes")
-    page.wait_for_timeout(200)
-    check("New forgets which entry the tile came from", page.inner_text("#gSave") == "Save to My designs")
-    card("My design 1").locator(".gopen").click()
+    page.wait_for_timeout(2600)
+    check("New starts a design that is only kept once it changes", not page.evaluate("galleryCur.tiles1") and len(gallery()) == n4)
+    card(first).locator(".gopen").click()
     page.wait_for_timeout(400)
-    check("opening an entry brings its design back", page.evaluate(SIG) == edited_sig and "My design 1" in page.inner_text("#status")
-          and page.inner_text("#gSave") == "Save changes")
+    check("opening an entry brings its design back", page.evaluate(SIG) == edited_sig and first in page.inner_text("#status")
+          and page.evaluate("galleryCur.tiles1") == cur)
     drag()
     mine = page.evaluate(SIG)
     card("Garden").locator(".gopen").click()
-    page.wait_for_timeout(200)
+    page.wait_for_timeout(300)
     asked = page.is_visible("#ask")
-    page.click("#askNo")
-    check("opening an entry over an edited tile asks first; Keep mine keeps it", asked and page.evaluate(SIG) == mine)
-    page.keyboard.press("Control+z")
+    page.locator("#status button", has_text="Undo").click()
+    page.wait_for_timeout(2600)
+    check("opening an entry over an edited tile does not ask; Undo brings the tile back on its own entry",
+          not asked and page.evaluate(SIG) == mine and page.evaluate("galleryCur.tiles1") == cur, [asked, page.evaluate("galleryCur.tiles1")])
     card("Garden").locator("text=Copy").click()
-    g4 = gallery()
-    check("Copy makes another entry", sorted(e["name"] for e in g4) == ["Garden", "Garden (copy)", "My design 1"], [e["name"] for e in g4])
+    g5 = gallery()
+    check("Copy makes another entry", "Garden (copy)" in [e["name"] for e in g5] and len(g5) == n4 + 1, [e["name"] for e in g5])
     card("Garden (copy)").locator("text=Delete").click()
     asked = page.is_visible("#ask") and page.inner_text("#askYes") == "Delete"
     page.click("#askYes")
     gone = len(gallery())
     page.click("#gUndoBtn")
-    back = sorted(e["name"] for e in gallery())
-    check("Delete asks first, and Undo puts the design back", asked and gone == 2 and back == ["Garden", "Garden (copy)", "My design 1"], [asked, gone, back])
+    back = len(gallery())
+    check("Delete asks first, and Undo puts the design back", asked and gone == n4 and back == n4 + 1, [asked, gone, back])
     card("Garden (copy)").locator("text=Delete").click()
     page.click("#askYes")
     page.wait_for_timeout(300)
+    names_before = sorted(e["name"] for e in gallery())
     page.reload()
     page.wait_for_timeout(600)
     page.click("#designsBtn")
     page.wait_for_timeout(300)
     names = sorted(e["name"] for e in gallery())
     check("after a reload My designs still holds the kept designs, not the deleted one, and still knows the open one",
-          names == ["Garden", "My design 1"] and page.locator("#gList .gcard").count() == 2 and page.inner_text("#gSave") == "Save changes", names)
-    controls = page.evaluate("[...document.querySelectorAll('[data-page=Designs] button, #designsBtn')].filter(b=>b.offsetParent).filter(b=>!b.title).map(b=>b.textContent)")
+          names == names_before and "Garden (copy)" not in names and page.locator("#gList .gcard").count() == len(names)
+          and page.evaluate("galleryCur.tiles1") == cur, names)
+    controls = page.evaluate("[...document.querySelectorAll('[data-page=Designs] button, #designsBtn, #saveState')].filter(b=>b.offsetParent).filter(b=>!b.title).map(b=>b.textContent)")
     check("every My designs control has a tooltip", not controls, controls)
+    with page.expect_download() as dl:
+        page.click("#gBackup")
+    path = TESTS / "_tmp_backup.json"
+    dl.value.save_as(path)
+    backup = json.loads(path.read_text(encoding="utf-8"))
+    page.evaluate("galleryAll().then(l=>Promise.all(l.filter(e=>e.name==='Garden').map(e=>galleryDel(e.id))))")
+    page.set_input_files("#file", str(path))
+    page.wait_for_timeout(500)
+    path.unlink()
+    check("Back up all designs saves every design in one file, and opening it adds the missing ones back",
+          backup.get("backup") == 1 and len(backup["designs"]) == len(names) and sorted(e["name"] for e in gallery()) == names
+          and "Added 1 design" in page.inner_text("#status"), page.inner_text("#status"))
     page.click("#amode")
     page.wait_for_timeout(300)
     aper_design = json.loads(page.evaluate("JSON.stringify(aper.data)"))
-    on_page = page.is_visible("#gSave")
-    page.click("#gSave")
+    on_page = page.is_visible("#gSaveNew")
+    n5 = len(gallery())
+    page.click("#gSaveNew")
+    page.wait_for_timeout(300)
     g5 = gallery()
     newest = max(g5, key=lambda e: e["data"]["meta"]["saved"])
-    check("Aperiodic designs save to My designs too", on_page and len(g5) == 3 and newest["mode"] == "aperiodic" and newest["thumb"] > 1000
+    check("Aperiodic designs are kept in My designs too (Duplicate)", on_page and len(g5) in (n5 + 1, n5 + 2) and newest["mode"] == "aperiodic" and newest["thumb"] > 1000
           and newest["data"]["design"] == aper_design, [(e["name"], e["mode"]) for e in g5])
     page.click('[data-mode="1"]')
     page.click("#designsBtn") if page.get_attribute("#designsBtn", "aria-pressed") != "true" else None
@@ -1727,18 +1744,13 @@ with page_with_hooks(HOOK) as (page, errors):
     mine = page.evaluate(SIG)
     page.goto(link["url"])
     page.wait_for_timeout(700)
-    asked = page.is_visible("#ask") and page.inner_text("#askYes") == "Open it"
-    page.click("#askNo")
-    check("a link over an edited tile asks first; Keep mine keeps it", asked and page.evaluate(SIG) == mine, asked)
-    page.goto(link["url"])
-    page.wait_for_timeout(700)
-    page.click("#askYes")
+    asked = page.is_visible("#ask")
     page.wait_for_timeout(300)
-    opened = page.evaluate(SIG) == want
+    opened = page.evaluate(SIG) == want and not asked
     page.keyboard.press("Control+z")
     page.wait_for_timeout(200)
     shape_of = lambda sig: {k: sig[k] for k in ("sym", "N", "count", "s", "h", "paint")}  # Undo brings the tile back, not the zoom
-    check("... Open it opens it, and Undo brings the old tile back", opened and shape_of(page.evaluate(SIG)) == shape_of(mine), [opened, page.inner_text("#status")])
+    check("a link over an edited tile opens without asking, and Undo brings the old tile back", opened and shape_of(page.evaluate(SIG)) == shape_of(mine), [opened, page.inner_text("#status")])
     # a two-tile link while in One tile mode: the old two-tile design is what Undo brings back, the one-tile one is kept
     page.click('[data-mode="2"]')
     for _ in range(2):
