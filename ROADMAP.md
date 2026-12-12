@@ -121,6 +121,7 @@ Why there:
   the owner prefers.
 
 ### R1: UI review and redesign (L)
+Status: step 1 (review) done 2026-12-12, in `reviews/R1-ui-review.md`; waiting for the owner's answers before the mockup.
 Work like the earlier layout phases: review first, then a mockup for the owner to approve, then build.
 1. Review (no change to the app):
    - Walk every page, tool, bar and window on desktop and phone, light and dark, in both editors (one/two tiles and
