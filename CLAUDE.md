@@ -549,7 +549,7 @@ plus every repeat, brush, stamp, theme, starter, file kind and panel setting (fo
 answers old names; `cmdShow`/`cmdBar` show a setting where it lives. Thread is off the strip on computers (T or search). Left out: the quick wheel (after
 batch 7; right-click is taken by the swaps), Shift+drag to turn the view (Shift already squares shapes), key sets of other apps, Space to pan in the never-repeating editor.
 
-Batch 7 done, not pushed yet: phones, fingers and pens. `37-phone.js`: toolbar = Sculpt, the paint tool in hand (its name and icon follow
+Batch 7 done and pushed: phones, fingers and pens. `37-phone.js`: toolbar = Sculpt, the paint tool in hand (its name and icon follow
 `phonePaint`), `#dockErase`, `#dockRepeat`, `#dockShare`; `#phoneBar` above it (four sculpt tools `[data-pst]`, or colour, brush, effect, layers, and `#pbAll` = the
 whole sheet); `.edge` sliders at the left (`edgeWhat()` says which settings they hold, dragging moves from where the value was, `#edgeTip`
 shows it); `phoneSync()` keeps all of it current and all of it shows only with the sheet away. The pop-ups of 28d open on phones as sheets above the bar (only CSS places them), and

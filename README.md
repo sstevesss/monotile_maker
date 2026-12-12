@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ██████████████████░░  45 of 50 phases (90%)
+Overall      ██████████████████░░  46 of 50 phases (92%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -17,12 +17,12 @@ Overall      ██████████████████░░  45 of
 ✅ All 17 kinds of repeating pattern                               done
 ✅ The big paint update                                          done
 ✅ Brushes and stamps in and out as SVG files                   done
-🔄 UI review and redesign (including hotkeys)                      5 of 7 batches done
+🔄 UI review and redesign (including hotkeys)                      6 of 7 batches done
 ⬜ Whole-app speed review                                          planned
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
 ```
 
-Updated 2026-12-12. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-13. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
@@ -59,7 +59,7 @@ Updated 2026-12-12. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md
 - My designs: a gallery saved in your browser.
 - Share by link: the whole design is packed into the web address.
 - Export pictures (up to print size), colouring pages, SVG, 3D-printable STL files and project files.
-- Works on phones and tablets too: two fingers zoom, a two-finger tap undoes and a three-finger tap redoes.
+- Works on phones and tablets too: two fingers zoom, a two-finger tap undoes and a three-finger tap redoes. Hold a finger still for a quick wheel of colours and brushes.
 
 Press `Ctrl+K` in the app to find anything by typing a word, and `?` to see the keyboard shortcuts or change them.
 
