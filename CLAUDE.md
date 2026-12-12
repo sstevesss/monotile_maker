@@ -534,6 +534,9 @@ Checks compare a drawing with most SVG features to the browser's own picture of 
 Neon's Solid middle done, not pushed yet: slider `fxc`, recipe field `fc` (0-1, only with fx 'n', left out at 100 so older files and looks are unchanged; also in
 `APER_LOOK`). `fxMelt` blurs the crisp stroke (`MELT`, laid on twice as blurring dims dots) and the pale core (`coreLay`, `MELT_CORE`) in shares of the width; SVG mirrors it;
 while drawing, `liveUpdate` uses a few narrower lines instead. Straightened lines and freehand outlines now keep fx/fs/fc.
+Right-click done, not pushed yet: `28e-right-click.js`. `rightClick(at,aperiodic)` swaps the other one of two for the tool in hand (curve point via `curveFlip`,
+Grow/Carve, brush or stamp/eraser with `eraseBack`, `#filled`, `fillKind`); `contextmenu` is stopped on both canvases. Only exact pairs belong here; a new one gets a
+line there, in the shortcut list and in the checks.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

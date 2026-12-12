@@ -4910,7 +4910,7 @@ with page_with_hooks(HOOK) as (page, errors):
     px = """([x,y])=>{const d=devicePixelRatio,p=$('c').getContext('2d').getImageData(Math.round(x*d),Math.round(y*d),1,1).data;return p[0]>200&&p[2]<80?'red':p[2]>200&&p[0]<80?'blue':'-'}"""
     placed = []
     for sym, two in [("p1", 0), ("p4", 0), ("pgg", 0), ("p6", 0), ("p4m", 0), ("p6m", 0), ("p1", 1), ("p31m", 1)]:
-        sv.evaluate("([s,t])=>{showMode(t?'2':'1');$('sym').value=s;$('sym').onchange();newPlain&&0;setTool('paint');setPaintTool('pattern');setSlider('pen',0.8);guides=false;draw()}", [sym, two])
+        sv.evaluate("([s,t])=>{setMode(t?2:1);$('sym').value=s;$('sym').onchange();setTool('paint');setPaintTool('pattern');setSlider('pen',0.8);guides=false;draw()}", [sym, two])
         sv.wait_for_timeout(60)
         n0 = sv.evaluate("S.art.length")
         at = sv.evaluate("(()=>{const M=screen(),c=$('c'),o=shapes(),r=c.getBoundingClientRect();return [r.left+r.width*0.55,r.top+r.height*0.5]})()")
@@ -4923,16 +4923,16 @@ with page_with_hooks(HOOK) as (page, errors):
         sv.evaluate("artSettle&&artSettle();draw()")
         r = sv.evaluate("at=>{const c=$('c').getBoundingClientRect();return [at[0]-c.left,at[1]-c.top]}", at)
         seen = [sv.evaluate(px, [r[0], r[1] - 0.34 * h]), sv.evaluate(px, [r[0], r[1] + 0.1 * h]), sv.evaluate(px, [r[0] + 0.4 * h, r[1] + 0.4 * h])]
-        n1, recs = sv.evaluate("[S.art.length,S.art.length&&S.art[S.art.length-1].g.p.length]")
+        n1, tiles, recs = sv.evaluate("[S.art.length,S.count,S.art.length&&S.art[S.art.length-1].g.p.length]")
         # (a mirror image of the stamp may lie over this one in kaleidoscopes, where only the middle is asked about)
-        ok = live == 1 and n1 > n0 and recs == 4 and (seen == ["blue", "red", "red"] if sym not in ("p4m", "p6m", "p31m") else "-" not in seen[:2])
+        ok = live == 1 and tiles == two + 1 and n1 > n0 and recs == 4 and (seen == ["blue", "red", "red"] if sym not in ("p4m", "p6m", "p31m") else "-" not in seen[:2])
         if not ok:
             placed.append([sym, two, live, n0, n1, recs, seen])
         sv.evaluate("$('undo').click()")
         if sv.evaluate("S.art.length") != n0:
             placed.append([sym, two, "undo"])
     check("a click places one upright stamp, sharp across tile edges, in every family of repeat; one Undo takes it back", not placed, placed)
-    sv.evaluate("showMode('1');$('sym').value='p1';$('sym').onchange();setTool('paint');setPaintTool('pattern')")
+    sv.evaluate("setMode(1);$('sym').value='p1';$('sym').onchange();setTool('paint');setPaintTool('pattern')")
     c0 = sv.evaluate("(()=>{const r=$('c').getBoundingClientRect();return [r.left+r.width*0.55,r.top+r.height*0.5]})()")
     sv.mouse.move(*c0)
     sv.mouse.down()
@@ -4965,7 +4965,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("a dropped one-colour drawing follows the ink; a brush saved here loads as it was; Undo brings back the one before", drop == [True, "dot", "one"] and rope == ["bend", 0.95, True, True] and sv.evaluate("[bw.art.length,bw.mode,bwLen()]") == [1, "one", 1], [drop, rope])
     sv.click("#bwUse")
     # Neon's Solid middle (recipe fc): 100 leaves today's look and files alone, 0 is only light
-    neon = sv.evaluate("""async()=>{galOpen(false);showMode('1');$('sym').value='p1';$('sym').onchange();S.art=[];setTool('paint');setPaintTool('line');setFx('neon');chooseInk('#ff4fa3');setSlider('pen',3);
+    neon = sv.evaluate("""async()=>{galOpen(false);setMode(1);$('sym').value='p1';$('sym').onchange();S.art=[];setTool('paint');setPaintTool('line');setFx('neon');chooseInk('#ff4fa3');setSlider('pen',3);
       const M=screen(),out=[],look=async fc=>{setSlider('fxc',fc);S.art=[];const rec=withLook({k:'line',c:ink,w:3,p:[S.N*0.3,S.N*0.5,S.N*0.7,S.N*0.5]});S.art=recordsFor(rec);
         const a=tileCanvas(),W=a.width,H=a.height,x=a.getContext('2d'),col=[];let step=0,last=null;
         // straight across the line, through the middle: how sharp the sharpest step is, and how bright the middle
@@ -5002,6 +5002,62 @@ with page_with_hooks(HOOK) as (page, errors):
     sv.mouse.click(640, 430)
     ap1 = sv.evaluate("(()=>{const s=aper.save().design.strokes;return [s.length,s[0]&&s[0].pb.one,s[0]&&s[0].p.length,s[0]&&s[0].fc]})()")
     check("a click places a stamp in the never-repeating editor", ap1 == [1, True, 2, 0], ap1)
+    # right-click swaps the other one of two (28e)
+    sv.click('[data-mode="1"]')
+    sv.evaluate("setMode(1);$('sym').value='p1';$('sym').onchange();S.art=[];S.curve=null;cache=null;hideHello()")
+    sv.keyboard.press("Escape")
+    sv.keyboard.press("4")
+    sv.mouse.move(640, 430)
+    sv.evaluate("curveFocus(hover,true);draw()")
+    ON = "(j=>{const cur=curveNow(),i=cur.lp[cFocus.s][0],p=j?cur.P[i][j]:bezAt(...cur.P[i].slice(0,4),0.5),q=P(screen(),...ap(cFocus.t,...p)),r=$('c').getBoundingClientRect();return [q[0]+r.left,q[1]+r.top]})"
+    sv.mouse.click(*sv.evaluate(ON + "(0)"))
+    sv.wait_for_timeout(120)
+    at = sv.evaluate(ON + "(3)")
+    SM = "(()=>{const c=curveNow();return c.sm[c.lp[cFocus.s][0]][1]})()"
+    sv.evaluate("window.__menu=[];for(const id of ['c','ac'])$(id).addEventListener('contextmenu',e=>__menu.push(e.defaultPrevented))")
+    flips = [sv.evaluate(SM)]
+    for _ in range(2):
+        sv.mouse.click(*at, button="right")
+        flips.append(sv.evaluate(SM))
+    said = sv.inner_text("#status")
+    pts = sv.evaluate("curveNow().P.map(p=>p.length).join()")
+    sv.keyboard.press("Control+z")
+    flips.append(sv.evaluate(SM))
+    corner = sv.evaluate("(()=>{const cur=curveNow(),i=cur.lp[cFocus.s][0],q=P(screen(),...ap(cFocus.t,...cur.P[i][0])),r=$('c').getBoundingClientRect();return [q[0]+r.left,q[1]+r.top]})()")
+    sv.mouse.click(*corner, button="right")
+    said2 = sv.inner_text("#status")
+    check("right-clicking a curve point switches it between smooth and sharp (one Undo each), and a corner says why it stays",
+          flips[0] != flips[1] and flips[0] == flips[2] and flips[3] == flips[1] and "point" in said and "stays as it is" in said2 and pts == sv.evaluate("curveNow().P.map(p=>p.length).join()"), [flips, said, said2, pts])
+    NOW = "[tool,paintTool,$('filled').checked,fillKind]"
+    def rc(setup, x=640, y=430):
+        sv.evaluate(setup)
+        n, out = sv.evaluate("S.art.length"), []
+        for _ in range(2):
+            sv.mouse.click(x, y, button="right")
+            out.append(sv.evaluate(NOW))
+        return out, sv.evaluate("S.art.length") == n
+    sw = [rc("setTool('add')"), rc("setTool('paint');setFx('flat');setPaintTool('vine')"), rc("setPaintTool('stamp')"), rc("setPaintTool('rect');$('filled').checked=false"), rc("setPaintTool('fill')"), rc("setPaintTool('select')")]
+    a, v, st, rt_, fl, se = [s[0] for s in sw]
+    check("right-click swaps Grow and Carve, a brush or stamp and the eraser, filled and outline, plain and gradient, and paints nothing",
+          [q[0] for q in a] == ["remove", "add"] and [q[1] for q in v] == ["erase", "vine"] and [q[1] for q in st] == ["erase", "stamp"] and [q[2] for q in rt_] == [True, False]
+          and fl[0][3] != fl[1][3] and [q[1] for q in se] == ["select", "select"] and all(s[1] for s in sw), sw)
+    sv.evaluate("setPaintTool('pencil')")
+    sv.mouse.move(600, 430)
+    sv.mouse.down()
+    sv.mouse.move(640, 430, steps=4)
+    sv.mouse.down(button="right")
+    sv.mouse.up(button="right")
+    sv.mouse.move(680, 430, steps=4)
+    sv.mouse.up()
+    mid = sv.evaluate("[paintTool,new Set(S.art.map(r=>r.g)).size,S.art[0].g.p.length>6]")
+    sv.evaluate("$('amode').click();document.querySelector('[data-atool=doodle]').click();setPaintTool('pencil')")
+    sv.wait_for_timeout(150)
+    ap2 = []
+    for _ in range(2):
+        sv.mouse.click(640, 430, button="right")
+        ap2.append(sv.evaluate("paintTool"))
+    check("the right button does nothing mid-stroke, works in the never-repeating editor, and the browser's menu stays away",
+          mid == ["pencil", 1, True] and ap2 == ["erase", "pencil"] and sv.evaluate("__menu.length>10&&__menu.every(Boolean)"), [mid, ap2, sv.evaluate("__menu.length")])
     check("no script errors with SVG brushes", not sv_errs and not sv_net, [sv_errs, sv_net])
     sv.close()
 
