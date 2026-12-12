@@ -808,6 +808,7 @@ function screenFrame(M,ux,uy,vx,vy){
 }
 function paintDown(g){
   if(paintTool==='select'){selDown(g);return;}  // P7 (08e)
+  if(paintTool==='thread'){threadAt(g);drag=null;return;}  // P11 (08f)
   if(paintTool==='pick'){setInk(pickAt(g));setPaintTool(beforePick);if(pickFor==='stop'){pickFor=null;gradTakesInk(ink);}drag=null;return;}
   // the layer in use (P5): the Old painting only takes the eraser; a hidden layer takes nothing
   const ly=paintLayer();

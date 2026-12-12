@@ -14,18 +14,18 @@ var lastMagic='vine';
 // the bar shows only what the tool in hand uses
 var fillKind='plain';  // Fill: 'plain' or 'gradient' (P6)
 function syncPaintBar(){
-  const t=paintTool,names={pencil:'Brush',spray:'Brush',vine:'Brush',pattern:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',free:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select'};
+  const t=paintTool,names={pencil:'Brush',spray:'Brush',vine:'Brush',pattern:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',free:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread'};
   const hints={fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
-    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',vine:'Draw a line and leaves grow along it',pattern:'Draw a line and your piece repeats along it',free:'Draw round a shape: it closes when you let go',
+    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',thread:'Tap a painted line: everything it joins lights up, and you see whether it loops or goes on forever',vine:'Draw a line and leaves grow along it',pattern:'Draw a line and your piece repeats along it',free:'Draw round a shape: it closes when you let go',
     select:paintLayer()===0?'Click a tile to pick its Old painting, then drag to move it, a corner to resize, the round handle to turn'
       :selBy==='lasso'?'Draw round the strokes to pick them, then drag to move, a corner to resize, the round handle to turn'
       :'Click a stroke to pick it (Shift adds more), then drag to move, a corner to resize, the round handle to turn'};
   if(isShape(t))lastShape=t;if(isBrush(t))lastBrush=t;if(isMagic(t))lastMagic=t;
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse'&&t!=='free';
-  $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select';
+  $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select'||t==='thread';
   $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
-  $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select';
+  $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select'||t==='thread';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
   $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();if(typeof showMagicBox==='function')showMagicBox();
   $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
@@ -101,7 +101,7 @@ const GHOSTS_MAX=600;
 function paintCursor(c,M,W,H){
   const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
   const sizing=drag&&drag.kind==='size',at=sizing?drag.at:steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*M.s*pressure);
-  const r=t==='spray'?2*bp:t==='stamp'?Math.max(8,val('pen')*M.s*3.5):t==='fill'||t==='pick'?4:Math.max(1.5,bp/2);
+  const r=t==='spray'?2*bp:t==='stamp'?Math.max(8,val('pen')*M.s*3.5):t==='fill'||t==='pick'||t==='thread'?4:Math.max(1.5,bp/2);
   const sf=t==='erase'?val('esoft')/100:t==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
   const ring=(p,rad)=>{p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
@@ -176,7 +176,7 @@ $('straighten').onchange=()=>{try{localStorage.setItem('monotile-straighten',$('
 // ---------- P10: colour effects and night tiles ----------
 // Flat, Neon (with glow strength) or Metallic (with shine) for the brushes, speckle, shapes, stamps and magic brushes.
 // Picking Neon turns on night tiles (darker tiles, so the glow shows), which can be switched off again.
-function fxTool(t){return t!=='erase'&&t!=='fill'&&t!=='pick'&&t!=='select';}
+function fxTool(t){return t!=='erase'&&t!=='fill'&&t!=='pick'&&t!=='select'&&t!=='thread';}
 function syncFx(){
   const t=paintTool,on=fxTool(t);$('fxBox').hidden=!on;$('fxRow').hidden=!on||paintFx==='flat';
   for(const b of document.querySelectorAll('[data-fx]'))pressed(b,b.dataset.fx===paintFx);

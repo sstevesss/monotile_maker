@@ -779,7 +779,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | Done and pushed 2026-12-12 (see "Phase P10") |
 | P10c | Neon refinements (owner, 2026-12-12): (1) Vine's bright stem is too wide for the vine: make it thinner, in step with the stem; (2) a short bright flick up the middle of each Vine leaf, like a centre line (built from the same leaf shapes, so it moves and saves with them); (3) the speckle haze shows as a big rectangle: the haze is cut off by the box the dots are stored in, which never got the glow's extra reach (speckle boxes use the dot size, not `reachW`). Once it reaches far enough, the blur already gives each dot its own halo, and where they overlap they merge into one haze that follows the shape of the cloud (the owner's two ideas are the same thing here), so no envelope needs working out. Check: no hard edge round the haze; the speed of Neon speckle | S || Done and pushed 2026-12-12 (see "Phase P10c") |
 | P10b | Two layers in the brush canvas (owner's idea, 2026-12-12): "Follows my ink" and "Keeps its colours" in place of the one switch, so part of a brush takes the ink and part stays as drawn (a ladybird's spots, a fairy light's wire); the other layer shown faintly; per-piece flag in saved brushes, old brushes open as before (switch on: all follow; off: all keep); a pass over the ready-made brushes | S || Done and pushed 2026-12-12 (see "Phase P10b") |
-| P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | |
+| P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | Done, not pushed yet |
 | P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
 | P13 | Aperiodic doodling gets the new brushes, effects and panel | M | |
 
@@ -1550,4 +1550,22 @@ My brushes and the brush gallery (17e).
   ink and keeps its googly eyes. (Fairy lights keep their four bulb colours: one ink would make them all alike.)
 - No speed change: one more look-up per part when a brush is drawn.
 - Not tested: phones (the window's tool row is one button longer).
+
+### Phase P11 (2026-12-12)
+Done, not pushed yet: Follow the thread.
+- A new paint tool (the last button in the paint column, key T). Tap a painted line: everything it joins lights up across the
+  whole pattern in its own colour with a glow, the rest of the picture dims, and a bright pulse runs along it for a few seconds.
+  A message says what it is: a loop, a line with two loose ends, a line that goes on forever across the pattern, or a net that
+  spreads over the whole pattern. Tap off the lines, press Esc, pick another tool or change the picture to put it away. Not in
+  One tile view (it says to switch it off first).
+- Counts lines of every kind (pencil, Vine, pattern brushes, moved and straightened lines) on shown layers; shapes, stamps, speckle,
+  fills and the eraser are not threads. Lines touch when their painted widths overlap.
+- How: every copy's placement of every line is one piece; pieces that touch (in any repeat) are joined into groups once per
+  painting, remembering how many whole repeats apart they touch, so a thread that comes back to itself one repeat over is known
+  to go on forever. Later taps reuse that. Drawn once per view (soft glow at a quarter size, blurred), the pulse per frame.
+- Speed (bench, busy 200-stroke painting): a tap takes 0.1-0.2 s on p1 and p6, mostly drawing the lit picture (110-170 ms, capped at
+  25,000 points nearest the tap; again once the view rests after a pan or zoom); the first tap on p6m takes about 1.2 s (21,600
+  pieces to join; later taps 0.1 s). Pulse frames 0.3 ms of script. Bench rows `busy ... thread ...`.
+- Checks: classifications, Esc, T, tool change, edit, One tile view; 15 kinds of repeat (one and two tiles): lit pieces lie on
+  painted ink, and the traced thread matches a slow search over 9 x 9 repeats. Not tested: phones and touch, aperiodic (not offered).
 

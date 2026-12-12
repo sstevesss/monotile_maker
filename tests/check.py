@@ -694,7 +694,7 @@ with page_with_hooks(HOOK) as (page, errors):
     tile = "JSON.stringify([S.sym,S.s,S.h])"
     # every control has a tooltip: on itself, or on the label or slider row around it (not the artwork itself)
     bare = page.evaluate("""()=>[...document.querySelectorAll('button,input,select,canvas')].filter(el=>{
-      if(el.type==='file'||el.hidden||el.closest('[hidden],#breed,#keys')||el.id==='c'||el.id==='ac')return false;
+      if(el.type==='file'||el.hidden||el.closest('[hidden],#breed,#keys')||el.id==='c'||el.id==='ac'||el.id==='threadCv')return false;
       return !(el.title||(el.closest('label,.sl,[title]')||{}).title);}).map(el=>el.id||el.dataset.tool||el.dataset.paint||el.textContent.trim().slice(0,20))""")
     check("every control has a tooltip", not bare, bare[:6])
     panels = {}
@@ -1002,7 +1002,7 @@ with page_with_hooks(HOOK) as (page, errors):
     peek = box_of("#tileInks")
     page.click('[data-tool="paint"]')
     check("phone: the paint sheet opens low with the paint tools (44 pixels), the size and the tile palette in view",
-          len(tools_in) == 7 and min(tools_in) >= 44 and page.evaluate("$('paintTools').closest('#side')!==null")
+          len(tools_in) == 8 and min(tools_in) >= 44 and page.evaluate("$('paintTools').closest('#side')!==null")
           and peek["y"] + peek["height"] <= sheet["y"] + sheet["height"] and sheet["height"] < 844 * 0.6, [tools_in, sheet, peek])
     page.click("#patternBtn")
     side, det = box_of("#side"), box_of('[data-detail="2"]')
@@ -3952,6 +3952,103 @@ with page_with_hooks(HOOK) as (page, errors):
           and cols == [True, [False, True], ["#2e86de", "#ff0000"]] and rt2 == [True, [False, True]] and all(odd)
           and old == ["keep", True, False] and duck == [True, "#f39a1e", True],
           [layers, pick_other, pick_mine, swapped, cols, rt2, odd, old, duck])
+
+    # ----- paint update P11: Follow the thread
+    def lat_px(x, y):
+        return page.evaluate(f"P(screen(),{x},{y})")
+
+    def lat_stroke(pts):
+        a0 = lat_px(*pts[0])
+        page.mouse.move(X + a0[0], Y + a0[1])
+        page.mouse.down()
+        for q in pts[1:]:
+            b0 = lat_px(*q)
+            page.mouse.move(X + b0[0], Y + b0[1], steps=4)
+        page.mouse.up()
+
+    def lat_tap(x, y):
+        a0 = lat_px(x, y)
+        page.mouse.click(X + a0[0], Y + a0[1])
+        page.wait_for_timeout(150)
+        return page.evaluate("[thread&&thread.kind,thread&&thread.places.length]")
+
+    # p1: a line longer than the repeat goes on forever, a short one has two ends, a ring loops, a cross of two long lines is a net
+    p4_setup("p1", 32)
+    paint_tool(page, "pencil")
+    page.evaluate("setSlider('pen',1.5);setSlider('zoom',45);refresh()")
+    lat_stroke([(-4 + i * 1.2, 8 + 2 * math.sin(i / 3)) for i in range(34)])
+    lat_stroke([(4, 20), (12, 24)])
+    lat_stroke([(16 + 4 * math.cos(k / 12 * 2 * math.pi), 30 + 4 * math.sin(k / 12 * 2 * math.pi)) for k in range(14)])
+    page.keyboard.press("t")
+    tool_t = page.evaluate("paintTool")
+    mid = lambda i: page.evaluate(f"(()=>{{const g=[...new Set(S.art.map(r=>r.g))][{i}];const j=(g.p.length>>2)*2;return [g.p[j],g.p[j+1]];}})()")
+    kinds = [lat_tap(*mid(0)), lat_tap(*mid(1)), lat_tap(*mid(2))]
+    msg = page.evaluate("$('status').textContent")
+    miss = lat_tap(16, 15)
+    page.keyboard.press("b")
+    lat_stroke([(8, 38 - i * 1.2) for i in range(36)])   # a long upright line crossing the long wavy one: a net (drawn upwards, left of the panel: it starts below the paint bar)
+    page.keyboard.press("t")
+    net = lat_tap(*mid(3))
+    page.keyboard.press("Escape")
+    esc = page.evaluate("[thread,document.body.classList.contains('thread')]")
+    lat_tap(*mid(0))
+    page.keyboard.press("b")
+    toolgone = page.evaluate("thread")
+    page.keyboard.press("t")
+    lat_tap(*mid(0))
+    page.keyboard.press("Control+z")
+    page.evaluate("draw()")
+    undone = page.evaluate("thread")
+    page.evaluate("setView(true)")
+    page.evaluate("threadAt([10,10])")
+    single_msg = page.evaluate("[thread,$('status').textContent.includes('One tile')]")
+    page.evaluate("setView(false)")
+    check("P11: Follow the thread (T): a line longer than the repeat goes on forever, a short line has two loose ends, a ring "
+          "loops, crossing lines make a net; a tap off the lines, Esc, another tool and an edit put it away; not in One tile view",
+          tool_t == "thread" and kinds == [["forever", 1], ["ends", 1], ["loop", 1]] and "loop" in msg and miss == [None, None]
+          and net[0] == "net" and esc == [None, False] and toolgone is None and undone is None and single_msg == [None, True],
+          [tool_t, kinds, msg, miss, net, esc, toolgone, undone, single_msg])
+    # every kind of repeat (one and two tiles): every lit piece lies on painted ink, and the traced thread is the one a slow
+    # search over a patch of the pattern finds (9 x 9 repeats, compared on the middle 3 x 3: paths may wander out and back)
+    VERIFY = """()=>{const C=threadCache,nodes=C.nodes,t=thread,W=G.W,H=G.H,B=Bm();if(!t)return ['none'];
+      const [q0,m0,n0]=t.places[0],R=4,P=[];
+      for(let q=0;q<nodes.length;q++)for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const o=nodes[q],sx=B[0]*(m0+i)*W+B[2]*(n0+j)*H,sy=B[1]*(m0+i)*W+B[3]*(n0+j)*H;
+        const b=o.bx.map((v,k)=>v+(k&1?sy:sx));let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(let k=0;k<b.length;k+=2){x0=Math.min(x0,b[k]);x1=Math.max(x1,b[k]);y0=Math.min(y0,b[k+1]);y1=Math.max(y1,b[k+1]);}
+        P.push({q,m:m0+i,n:n0+j,b,rs:o.rs,box:[x0-o.rMax,y0-o.rMax,x1+o.rMax,y1+o.rMax]});}
+      const touch=(A,Q)=>{if(A.box[2]<Q.box[0]||Q.box[2]<A.box[0]||A.box[3]<Q.box[1]||Q.box[3]<A.box[1])return false;
+        for(let a=0;a+2<A.b.length;a+=2)for(let c=0;c+2<Q.b.length;c+=2)if(segSeg(A.b[a],A.b[a+1],A.b[a+2],A.b[a+3],Q.b[c],Q.b[c+1],Q.b[c+2],Q.b[c+3])<=Math.max(A.rs[a>>1],A.rs[(a>>1)+1])+Math.max(Q.rs[c>>1],Q.rs[(c>>1)+1]))return true;return false;};
+      const s0=P.findIndex(p=>p.q===q0&&p.m===m0&&p.n===n0),seen=new Set([s0]),todo=[s0];
+      while(todo.length){const a=todo.pop();for(let c=0;c<P.length;c++)if(!seen.has(c)&&touch(P[a],P[c])){seen.add(c);todo.push(c);}}
+      const inner=p=>Math.abs(p.m-m0)<=1&&Math.abs(p.n-n0)<=1,brute=new Set([...seen].map(c=>P[c]).filter(inner).map(p=>p.q+','+p.m+','+p.n));
+      const pred=new Set(),bs=t.basis;
+      for(const [q,m,n] of t.places)for(let a=-6;a<=6;a++)for(let c=-6;c<=6;c++){if((a&&!bs[0])||(c&&!bs[1]))continue;
+        const mm=m+a*(bs[0]?bs[0][0]:0)+c*(bs[1]?bs[1][0]:0),nn=n+a*(bs[0]?bs[0][1]:0)+c*(bs[1]?bs[1][1]:0);if(inner({m:mm,n:nn}))pred.add(q+','+mm+','+nn);}
+      const same=brute.size===pred.size&&[...brute].every(k=>pred.has(k));
+      // the lit pieces on screen lie on painted ink (sampled at points of their centre lines)
+      guides=false;hover=null;draw();const M=screen(),k=window.devicePixelRatio||1,cw=cv.clientWidth,ch=cv.clientHeight;let n=0,ink=0;
+      for(const [q,m,nn] of threadPieces(M)){const px=nodes[q].px;for(let i=0;i<px.length&&n<400;i+=6){const x=px[i]+m*W,y=px[i+1]+nn*H,sx=M.a*x+M.c*y+M.e,sy=M.b*x+M.d*y+M.f;
+        if(sx<150||sx>cw-20||sy<300||sy>ch-20)continue;const d=ctx.getImageData(Math.round(sx*k),Math.round(sy*k),1,1).data;n++;if(d[0]+d[1]+d[2]<90)ink++;}}
+      return [t.kind,t.places.length,same,brute.size,pred.size,n,ink];}"""
+    thr = []
+    for sym, cnt in [("p1", 1), ("p2", 1), ("p4", 1), ("pg", 1), ("pgg", 1), ("cmm", 1), ("p4g", 1), ("p4m", 1), ("p3", 1), ("p6", 1),
+                     ("p31m", 1), ("p6m", 1), ("p1", 2), ("p4", 2), ("p6", 2)]:
+        n0 = page.evaluate(f"GRIDS.find(g=>g.groups['{sym}']).sizes[0]")
+        p4_setup(sym, n0, cnt)
+        paint_tool(page, "pencil")
+        page.evaluate("setSlider('pen',2)")
+        for j in range(4):
+            y0 = 340 + j * 110
+            pmoves([(170 + i * 22, y0 + 40 * math.sin(i / 2 + j)) for i in range(16)], 3)
+        page.keyboard.press("t")
+        res = []
+        for j in range(2):
+            page.evaluate(f"(()=>{{const g=[...new Set(S.art.map(r=>r.g))][{j}];const i=(g.p.length>>2)*2;threadAt([g.p[i],g.p[i+1]]);}})()")
+            res.append(page.evaluate(VERIFY))
+        page.keyboard.press("Escape")
+        thr.append([sym, cnt] + res)
+    bad_thr = [r for r in thr if any(v[0] == "none" or not v[2] or v[5] < 10 or v[6] < 0.97 * v[5] for v in r[2:])]
+    check(f"P11: Follow the thread in {len(thr)} kinds of repeat (one and two tiles): the lit pieces lie on painted ink and the "
+          "traced thread matches a slow search over a patch of the pattern", not bad_thr, bad_thr or [r[:2] + [v[:2] for v in r[2:]] for r in thr])
 
     # ----- paint update P9j: brush size while drawing
     p4_setup("p1", 32)

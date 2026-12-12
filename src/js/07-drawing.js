@@ -131,6 +131,7 @@ function render(c,M,W,H,dpr,opts={}){
 }
 function draw(){
   showZoom();
+  if(typeof thread!=='undefined'&&thread)threadView();  // P11: the lit thread follows the view (or goes)
   if(document.body.dataset.aper)return;
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}

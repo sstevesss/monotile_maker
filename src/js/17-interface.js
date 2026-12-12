@@ -139,6 +139,7 @@ function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);$('recent').r
 function setPaintTool(t){
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
+  if(t!=='thread'&&typeof threadOff==='function')threadOff();  // P11: another tool puts the lit thread away
   paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();
 }
 document.querySelectorAll('[data-paint]').forEach(b=>b.onclick=()=>setPaintTool(b.dataset.paint));
@@ -327,6 +328,7 @@ addEventListener('keydown',e=>{
   else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();}
   else if(e.ctrlKey||e.metaKey||e.altKey)return;
   else if(tool==='curve'&&curveKey(e))return;
+  else if(k==='escape'&&typeof thread!=='undefined'&&thread){threadOff();e.preventDefault();return;}  // P11: puts the lit thread away
   else if(selKey(e)){e.preventDefault();return;}  // P7: Delete, arrows and Esc move or drop the selection
   else if(k==='1')setTool('push');else if(k==='2')setTool('add');else if(k==='3')setTool('remove');
   else if(k==='4')setTool('curve');else if(k==='p')setTool('paint');else if(k==='h')setTool('pan');
@@ -334,6 +336,7 @@ addEventListener('keydown',e=>{
   // paint: B brush, E eraser, I pick a colour, [ ] brush size, Shift+[ ] opacity, X the colour used before
   else if(k==='b'||k==='e'||k==='i'){setTool('paint');setPaintTool(k==='b'?lastBrush:k==='e'?'erase':'pick');}
   else if(k==='m'){setTool('paint');setPaintTool('select');}
+  else if(k==='t'){setTool('paint');setPaintTool('thread');}
   else if((e.code==='BracketLeft'||e.code==='BracketRight'||k==='{'||k==='}')&&e.shiftKey&&tool==='paint')
     setSlider('op',Math.min(100,Math.max(5,val('op')+(e.code==='BracketRight'||k==='}'?10:-10))));
   else if((k==='['||k===']')&&tool==='paint'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(k===']'?1.25:0.8)*10)/10)));sizeBump(false);}

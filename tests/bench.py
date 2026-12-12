@@ -55,6 +55,15 @@ for(const [N,sym] of [[64,'p1'],[72,'p6'],[72,'p6m']]){
   R[tag+'autosave KB']=Math.round(s.length/1024);
   // P6: the colour under the pointer, as the Pick tool's preview works it out on every move (worst of 40 spots)
   {let w=0;for(let i=0;i<40;i++){const q=[N*(0.1+0.02*i),N*(0.9-0.02*i)];t=performance.now();pickAt(q);w=Math.max(w,performance.now()-t);}R[tag+'pick (worst)']=+w.toFixed(2);}
+  // P11: Follow the thread: the first tap (finds which strokes touch), later taps (worst of 10), one frame of the glow
+  {setTool('paint');setPaintTool('thread');const gs=[...new Set(T.S.art.map(r=>r.g))],at=i=>{const g=gs[i%gs.length],j=(g.p.length>>2)*2;return [g.p[j],g.p[j+1]];};
+   threadCache=null;t=performance.now();threadAt(at(0));R[tag+'thread first tap']=+(performance.now()-t).toFixed(1);
+   let w=0;for(let i=1;i<=10;i++){t=performance.now();threadAt(at(i*17));w=Math.max(w,performance.now()-t);}R[tag+'thread later tap (worst)']=+w.toFixed(1);
+   if(thread){thread.view=null;thread.stat=null;t=performance.now();threadView(true);threadPaint(thread.t0);$('threadCv').getContext('2d').getImageData(0,0,1,1);
+     R[tag+'thread lit picture']=+(performance.now()-t).toFixed(1);
+     t=performance.now();for(let i=1;i<=5;i++)threadPaint(thread.t0+500*i);$('threadCv').getContext('2d').getImageData(0,0,1,1);
+     R[tag+'thread glow frame']=+((performance.now()-t)/5).toFixed(1);}
+   threadOff();setPaintTool('pencil');}
   // P1b: moving the 200 strokes with a push (on letting go) and with a smoothing step (the whole step)
   const M=T.screen(),R0=T.pushRadius(M),start=T.copy(T.S),from=[N*0.5,N*0.45],f=T.push(from,[from[0]+4,from[1]+2],start,R0,M);
   t=performance.now();artPushed(start.art,f);R[tag+'strokes follow push']=+(performance.now()-t).toFixed(1);
