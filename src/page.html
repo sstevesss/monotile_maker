@@ -263,7 +263,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 @media (min-width:701px) and (max-width:1020px){#topRight .lbl,#topLeft>b{display:none}}
 /* phones and narrow windows: a bottom toolbar, a pull-up sheet, and the rest under More */
 .phone-only{display:none!important}
-#phoneBar[hidden],.edge[hidden],#edgeTip[hidden],#wheel[hidden],#phoneBar [hidden]{display:none!important}
+#patternBtn{display:none!important}#phoneBar[hidden],.edge[hidden],#edgeTip[hidden],#wheel[hidden],#phoneBar [hidden]{display:none!important}
 #wheel{position:fixed;z-index:6;width:0;height:0;touch-action:none}#wheel::before{content:"";position:absolute;left:-140px;top:-140px;width:280px;height:280px;border-radius:50%;background:var(--ui);border:1px solid var(--line);box-shadow:var(--shadow);box-sizing:border-box}
 #wheel button{position:absolute;width:62px;height:54px;margin:-27px 0 0 -31px;padding:2px;border:0;border-radius:12px;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden}
 #wheel button canvas{width:44px;height:22px;border-radius:6px}html[data-look=dark] #wheel button canvas{background:#f4f1ea}#wheel button small{font-size:10.5px;line-height:1.1;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#wheel .ic{width:23px;height:23px}
@@ -312,7 +312,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   #side #paintTools{flex-direction:row;overflow-x:auto;gap:4px}#side #paintTools .b{min-width:44px;height:44px;flex:none}
   #side #paintBar .sl{flex:1 1 150px}#side #paintBar .sl input[type=range]{flex:1;width:auto;min-width:60px}
   #side #paintBar .sl input[type=number]{display:none}
-  #status{left:calc(50% + 26px);top:66px;bottom:auto;max-width:calc(100% - 72px);box-sizing:border-box}#patternBtn{display:none!important}#saveState[data-state=failed] .lbl{display:inline}
+  #status{left:calc(50% + 26px);top:66px;bottom:auto;max-width:calc(100% - 72px);box-sizing:border-box}#saveState[data-state=failed] .lbl{display:inline}
   #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
   /* the low sheet shows the Push/Grow/Carve switch and the sliders first; the hint follows them */
   #toolHint{order:1}.page[data-page=Shape]>label,#soften{order:2}

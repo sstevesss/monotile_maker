@@ -143,7 +143,7 @@ taken; Reset), a search for everything the app can do (Ctrl+K, / or the magnifyi
 for a quick errand, the approved keys table (G fill, U shapes, V select, O one tile, ' guides, R repeats, N night, Shift+R turn, F hide everything), the same keys in the never-repeating
 editor, single keys can be turned off. Follow the thread left the strip (T or search). Not built: the quick wheel (planned for after batch 7; right-click now does the swaps), Shift+drag
 to turn the view (Shift already squares shapes), ready key sets of other apps (any key can be changed instead).
-Batch 7 built 2026-12-12, full checks and timings still to run (only its own checks and the first 115 were run, all passing), then the owner's try: phones, fingers and pens. Toolbar with Sculpt, Brush, Eraser, Repeat and Share; a bar above it with the colour,
+Batch 7 done 2026-12-13, waiting for the owner's try: phones, fingers and pens. Toolbar with Sculpt, Brush, Eraser, Repeat and Share; a bar above it with the colour,
 brush, effect and layers (or the four sculpting tools), each opening a sheet; Size and Opacity sliders at the left edge; a menu (top left) instead of More; the
 quick wheel (hold a finger still, or a pen's side button); once a pen is used one finger moves the view, the pen draws even with a hand resting
 on the screen, and its other end rubs out. Both can be switched off on the Move and view page. Left out: a finger held while the pen draws for a straight line
