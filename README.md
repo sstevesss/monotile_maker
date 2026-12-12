@@ -16,6 +16,7 @@ Overall      ██████████████████░░  45 of
 ✅ Curve editing                                                   done
 ✅ All 17 kinds of repeating pattern                               done
 ✅ The big paint update                                          done
+✅ Brushes and stamps in and out as SVG files                   done
 🔄 UI review and redesign (including hotkeys)                      4 of 7 batches done
 ⬜ Whole-app speed review                                          planned
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned

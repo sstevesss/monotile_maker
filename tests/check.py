@@ -4900,7 +4900,8 @@ with page_with_hooks(HOOK) as (page, errors):
     fc.value.set_files(str(art))
     sv.wait_for_function("$('brushWin').open")
     win = sv.evaluate("[$('bwName').value,bw.mode,bw.art.length,bwFollows(),bwLen(),$('bwGap').offsetParent===null,$('bwNote').textContent]")
-    check("the drawing opens in the brush window as a stamp that keeps its colours", win[:6] == ["red flag", "one", 2, False, 1, True] and "background" in win[6], win)
+    check("the drawing opens in the brush window as a stamp that keeps its colours", win[:6] == ["red flag", "one", 2, False, 1, True] and "background" in win[6] and win[6].startswith("2 of 400 shapes used."), win)
+    check("the shape limit stated beside Add an SVG is the real one", sv.evaluate("$('svgLimit').textContent.includes('up to '+SVG_PARTS+' shapes')"))
     with sv.expect_download() as dl:
         sv.click("#bwSvgOut")
     check("the window saves the piece as an SVG file", dl.value.suggested_filename == "red flag.svg" and "monotile-brush" in Path(dl.value.path()).read_text(encoding="utf-8"))

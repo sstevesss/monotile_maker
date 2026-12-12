@@ -244,7 +244,7 @@ function svgLoad(text,fileName){
   setSlider('bwLen',Math.round(r.len*10));bw.len=r.len;setSlider('bwGap',Math.round((r.set?r.set.gap:0.2)*100));
   if(!bw.edit&&!bw.picked)$('bwName').value=r.name;
   bwSet(art);if(open)bw.hist[bw.hist.length-1]=was;else bw.hist=[];syncBw();bwDraw();
-  const out=Object.entries(r.left).filter(([k])=>!['gradients','see-through parts','dashed lines'].includes(k)).map(([k,n])=>`${k} (${n})`),say_=[];
+  const out=Object.entries(r.left).filter(([k])=>!['gradients','see-through parts','dashed lines'].includes(k)).map(([k,n])=>`${k} (${n})`),say_=[`${r.art.length} of ${SVG_PARTS} shapes used.`];
   if(out.length)say_.push('Left out: '+out.join(', ')+'.'+(r.left.texts?' Turn text into outlines in your drawing program to bring it along.':''));
   if(r.left.gradients)say_.push('Gradients became plain colours.');if(r.left['see-through parts'])say_.push('See-through parts became solid.');
   if(r.left['dashed lines'])say_.push('Dashed lines became plain lines.');

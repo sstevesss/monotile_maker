@@ -521,7 +521,7 @@ says so). `#patternBtn` is phone-only now; More settings in the library opens th
 the older checks (`monotile-panel`=open); the batch 4 block uses its own page with the panel away.
 Top-right menu (owner's ask, after batch 4): `#menuBtn`/`#menuPop`, items `[data-menu]` click the real (hidden on computers) buttons: Clear
 drawing/doodles, Save a version, Open a file, light/dark, shortcuts; `menuSync` sets words and what is off. `#look` shows on phones only, `#help` nowhere (key ?).
-SVG brushes and stamps done, not pushed yet: `17f-brush-svg.js`. `brushSvg(pb,name)` writes a piece as paths, 100 units to a brush width, settings in
+SVG brushes and stamps done and pushed: `17f-brush-svg.js`. `brushSvg(pb,name)` writes a piece as paths, 100 units to a brush width, settings in
 `<metadata id="monotile-brush">`, keep parts as `data-keep`; `svgRead(text,fileName)` -> `{art,len,name,set,left,back,colours}` (throws `plain` errors to
 show as they are). It parses with DOMParser into a document never shown, so nothing runs or loads; colours go through a canvas. Every path piece
 becomes a cubic, flattened to the drawing's size; nonzero fills are turned into even-odd parts by `svgGroups`. `svgLoad` opens the result in the brush window
@@ -531,10 +531,10 @@ two-point pattern stroke too short to repeat, its direction being the stamp's, `
 SVG needed nothing new (an older page reads such a file and draws it the same; only its `one` is dropped). Aperiodic: one click, `act.placed`, cut at its tile's edge.
 Library: `#svgBrush`, `#myStamps`, `[data-bsvg]` on every tile; window `#bwSvg`, `#bwSvgOut`, `#bwNote`; dropping a file on the page (SVG, or a saved design).
 Checks compare a drawing with most SVG features to the browser's own picture of it, and try hostile, broken and endless files.
-Neon's Solid middle done, not pushed yet: slider `fxc`, recipe field `fc` (0-1, only with fx 'n', left out at 100 so older files and looks are unchanged; also in
+Neon's Solid middle done and pushed: slider `fxc`, recipe field `fc` (0-1, only with fx 'n', left out at 100 so older files and looks are unchanged; also in
 `APER_LOOK`). `fxMelt` blurs the crisp stroke (`MELT`, laid on twice as blurring dims dots) and the pale core (`coreLay`, `MELT_CORE`) in shares of the width; SVG mirrors it;
 while drawing, `liveUpdate` uses a few narrower lines instead. Straightened lines and freehand outlines now keep fx/fs/fc.
-Right-click done, not pushed yet: `28e-right-click.js`. `rightClick(at,aperiodic)` swaps the other one of two for the tool in hand (curve point via `curveFlip`,
+Right-click done and pushed: `28e-right-click.js`. `rightClick(at,aperiodic)` swaps the other one of two for the tool in hand (curve point via `curveFlip`,
 Grow/Carve, brush or stamp/eraser with `eraseBack`, `#filled`, `fillKind`); `contextmenu` is stopped on both canvases. Only exact pairs belong here; a new one gets a
 line there, in the shortcut list and in the checks.
 

@@ -419,7 +419,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="sculptBar" class="pill tiles-only" aria-label="Sculpt settings" hidden></div>
 <div id="brushGal" class="pill" role="dialog" aria-label="Brushes" hidden>
   <header>Brushes <button id="galClose" class="b" aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
-  <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button><button id="svgBrush" title="Make a brush or stamp from a drawing saved as an SVG file (Inkscape, Illustrator, Figma and others save these)">Add an SVG</button></div>
+  <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button><button id="svgBrush" title="Make a brush or stamp from a drawing saved as an SVG file (Inkscape, Illustrator, Figma and others save these). Up to 400 shapes">Add an SVG</button></div>
+  <p id="svgLimit" class="bgKey"><b>SVG drawings:</b> up to 400 shapes. A shape with both a fill and an outline counts as two. Turn words into outlines first; photos cannot be used.</p>
   <input id="svgIn" type="file" accept=".svg,image/svg+xml" hidden>
   <h4 class="desk-only folded-only">Plain and magic</h4><div id="plainRow" class="bgGrid desk-only folded-only"></div>
   <h4 class="tiles-only desk-only folded-only">Stamps</h4><div id="stampRow" class="tiles-only desk-only folded-only"></div>
@@ -782,7 +783,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <div id="bwTools2" class="seg" role="group" aria-label="Change the piece"><button data-bw="can" title="Paint can: click an empty area to fill it, or a part to give it the colour">Fill</button><button data-bw="rub" title="Rub out: takes away each part you touch">Rub out</button><button data-bw="pick" title="Pick a colour: click a part to draw with its colour">Pick</button><button data-bw="move" title="Drag to move the whole piece">Move</button><button data-bw="swap" title="Other layer: click a part on this layer to send it to the other one">To other layer</button><button id="bwCopy" aria-pressed="false" title="Copy: when pressed, Flip and Turn add a flipped or turned copy and keep the original, for symmetry">Copy</button><button id="bwFlipV" title="Flip the piece top to bottom">Flip ↕</button><button id="bwFlipU" title="Flip the piece end to end">Flip ↔</button><button id="bwTurn" title="Turn the piece half round">Turn</button></div>
       <canvas id="bwCv" width="520" height="200" title="Draw your piece here"></canvas>
       <p class="bwHint" id="bwHint">Draw inside the dashed box. The faint copies show how it joins its neighbours.</p>
-      <div class="bwRow"><label title="The colour to draw the piece with">Colour <input id="bwInk" type="color" value="#c8863c"></label><button id="bwUndo" title="Take back the last thing drawn on the piece">Undo</button><button id="bwClear" title="Start the piece again">Clear</button><button id="bwSvg" title="Use a drawing saved as an SVG file as the piece (Undo brings back the one you had)">Load an SVG</button><button id="bwSvgOut" title="Save the piece as an SVG file, to change in a drawing program and load again">Save as SVG</button></div>
+      <div class="bwRow"><label title="The colour to draw the piece with">Colour <input id="bwInk" type="color" value="#c8863c"></label><button id="bwUndo" title="Take back the last thing drawn on the piece">Undo</button><button id="bwClear" title="Start the piece again">Clear</button><button id="bwSvg" title="Use a drawing saved as an SVG file as the piece: up to 400 shapes, where one with both a fill and an outline counts as two (Undo brings back the one you had)">Load an SVG</button><button id="bwSvgOut" title="Save the piece as an SVG file, to change in a drawing program and load again">Save as SVG</button></div>
       <p id="bwNote" class="bwHint" role="status" hidden></p>
       <div data-slider="bwSize|Line size|1|40|1|8"></div>
     </div>
@@ -7409,7 +7410,7 @@ function svgLoad(text,fileName){
   setSlider('bwLen',Math.round(r.len*10));bw.len=r.len;setSlider('bwGap',Math.round((r.set?r.set.gap:0.2)*100));
   if(!bw.edit&&!bw.picked)$('bwName').value=r.name;
   bwSet(art);if(open)bw.hist[bw.hist.length-1]=was;else bw.hist=[];syncBw();bwDraw();
-  const out=Object.entries(r.left).filter(([k])=>!['gradients','see-through parts','dashed lines'].includes(k)).map(([k,n])=>`${k} (${n})`),say_=[];
+  const out=Object.entries(r.left).filter(([k])=>!['gradients','see-through parts','dashed lines'].includes(k)).map(([k,n])=>`${k} (${n})`),say_=[`${r.art.length} of ${SVG_PARTS} shapes used.`];
   if(out.length)say_.push('Left out: '+out.join(', ')+'.'+(r.left.texts?' Turn text into outlines in your drawing program to bring it along.':''));
   if(r.left.gradients)say_.push('Gradients became plain colours.');if(r.left['see-through parts'])say_.push('See-through parts became solid.');
   if(r.left['dashed lines'])say_.push('Dashed lines became plain lines.');
