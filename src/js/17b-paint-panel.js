@@ -33,7 +33,7 @@ function syncPaintBar(){
   $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase'&&!isMagic(t);
   for(const b of document.querySelectorAll('[data-brush]'))pressed(b,t==='pencil'&&b.dataset.brush===brushStyle);
   pressed($('brushBtn'),isBrush(t));$('magicSeg').hidden=!isMagic(t);pressed($('magicBtn'),isMagic(t));if(typeof syncBrushRow==='function')syncBrushRow();
-  $('paintHint').hidden=!hints[t];$('paintHint').textContent=hints[t]||'';
+  const hint=t==='pattern'&&ownStamp()?'Click to place it. Drag as you place it to turn it.':hints[t]||'';$('paintHint').hidden=!hint;$('paintHint').textContent=hint;
   $('inkBtn').hidden=t==='erase'||t==='pick'||t==='select';
   pressed($('shapesBtn'),isShape(t));
   for(const b of document.querySelectorAll('[data-stamp]'))pressed(b,b.dataset.stamp===$('stampKind').value);
@@ -107,7 +107,7 @@ const GHOSTS_MAX=600;
 function paintCursor(c,M,W,H){
   const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
   const sizing=drag&&drag.kind==='size',at=sizing?drag.at:steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*M.s*pressure);
-  const r=t==='spray'?2*bp:t==='stamp'?Math.max(8,val('pen')*M.s*3.5):t==='fill'||t==='pick'||t==='thread'?4:Math.max(1.5,bp/2);
+  const r=t==='spray'?2*bp:t==='stamp'||ownStamp()?Math.max(8,val('pen')*M.s*3.5):t==='fill'||t==='pick'||t==='thread'?4:Math.max(1.5,bp/2);
   const sf=t==='erase'?val('esoft')/100:t==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
   const ring=(p,rad)=>{p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);

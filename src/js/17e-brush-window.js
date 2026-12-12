@@ -152,7 +152,9 @@ function readyBrushes(){
     ['Bacon',bacon],['Tentacle',tentacle],['Chomp',chomp],['Pizza parade',pizza],['Caterpillar',caterpillar],['Tape measure',measure]];
 }
 const BW_S=120;  // pixels per brush width on the mini canvas
-function bwLen(){return val('bwLen')/10;}
+// the piece's length: the slider's, or the exact length of the brush or drawing opened, until the slider is moved
+function bwLen(){return bw.len??val('bwLen')/10;}
+function bwMode(){return bw.mode==='one'?{mode:'stamp',one:true}:{mode:bw.mode};}
 function bwBox(){const cv=$('bwCv'),L=bwLen()*BW_S;return {x0:(cv.width-L)/2,yc:cv.height/2,L};}
 function bwToPiece(e){const cv=$('bwCv'),r=cv.getBoundingClientRect(),k=cv.width/r.width,b=bwBox();
   return [((e.clientX-r.left)*k-b.x0)/BW_S,((e.clientY-r.top)*k-b.yc)/BW_S];}
@@ -161,7 +163,7 @@ function bwToPiece(e){const cv=$('bwCv'),r=cv.getBoundingClientRect(),k=cv.width
 // is on the "Follows my ink" layer, and only its keep parts are marked
 function bwFollows(){return bw.art.some(q=>!q.kp);}
 function bwOut(q,f){const {kp,...o}=q;return f&&kp?{...o,kp:true}:o;}
-function bwBrush(){const f=bw.art.length?bwFollows():bw.ly==='follow';return {len:bwLen(),gap:val('bwGap')/100,mode:bw.mode,f,...(bw.bc?{bc:bw.bc}:{}),art:bw.art.length?bw.art.map(q=>bwOut(q,f)):[{k:'line',p:[0,0],w:0.01,c:'#000000'}]};}
+function bwBrush(){const f=bw.art.length?bwFollows():bw.ly==='follow';return {len:bwLen(),gap:val('bwGap')/100,...bwMode(),f,...(bw.bc?{bc:bw.bc}:{}),art:bw.art.length?bw.art.map(q=>bwOut(q,f)):[{k:'line',p:[0,0],w:0.01,c:'#000000'}]};}
 // draw the piece's parts with a map from piece space to the canvas
 function bwPiece(c,pb,m,ink,dim){
   const a0=c.globalAlpha;
@@ -178,11 +180,11 @@ function bwDraw(){
   const shown={...pb,f:false,art:mine.length?mine:pb.art};
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
   c.fillStyle='#f3f1ec';c.fillRect(0,b.yc-BW_S/2,cv.width,BW_S);
-  for(let k=-3;k<=3;k++){c.globalAlpha=k?0.3:1;bwPiece(c,shown,[BW_S,0,0,BW_S,b.x0+k*b.L,b.yc],ink,true);}
+  for(let k=-3;k<=3;k++){if(k&&bw.mode==='one')continue;c.globalAlpha=k?0.3:1;bwPiece(c,shown,[BW_S,0,0,BW_S,b.x0+k*b.L,b.yc],ink,true);}
   c.globalAlpha=1;c.setLineDash([6,5]);c.strokeStyle='#888';c.lineWidth=1.5;c.strokeRect(b.x0,b.yc-BW_S/2,b.L,BW_S);c.setLineDash([]);
   // the preview: a real pattern stroke along a curve, drawn as the pattern draws it
-  const pv=$('bwPrev'),pc=pv.getContext('2d'),W=26,p=[];
-  for(let i=0;i<=80;i++){const t=i/80;p.push(20+t*(pv.width-40),pv.height/2+30*Math.sin(t*Math.PI*1.7));}
+  const pv=$('bwPrev'),pc=pv.getContext('2d'),one=bw.mode==='one',W=one?Math.min(96,(pv.width-24)/pb.len):26,p=one?[pv.width/2,pv.height/2]:[];
+  if(!one)for(let i=0;i<=80;i++){const t=i/80;p.push(20+t*(pv.width-40),pv.height/2+30*Math.sin(t*Math.PI*1.7));}
   pc.setTransform(1,0,0,1,0,0);pc.clearRect(0,0,pv.width,pv.height);
   pc.fillStyle=pc.strokeStyle=pv0.f?inkNow():ink;magicDraw(pc,{k:'line',mg:'pat',pb:pv0,p,w:W,c:pv0.f?inkNow():ink},[1,0,0,1,0,0]);
 }
@@ -191,7 +193,7 @@ function inkNow(){return typeof ink==='string'?solidOf(ink):'#000000';}
 // pb: the brush to change (Edit), else a new one. Editing makes a new brush that takes the old one's place in the row;
 // strokes already painted keep the old one (a brush never changes once made)
 function openBrushWin(pb,picked){
-  bw.edit=pb||null;bw.picked=!!picked;bw.art=pb?pb.art.map(q=>({...q,kp:!pb.f||!!q.kp})):[];bw.hist=[];bw.ly=pb&&!pb.f?'keep':'follow';bw.mode=pb?pb.mode:'bend';bw.bc=pb&&pb.bc||null;
+  bw.edit=pb||null;bw.picked=!!picked;bw.art=pb?pb.art.map(q=>({...q,kp:!pb.f||!!q.kp})):[];bw.hist=[];bw.ly=pb&&!pb.f?'keep':'follow';bw.mode=pb?pb.one?'one':pb.mode:'bend';bw.bc=pb&&pb.bc||null;bw.len=pb?pb.len:undefined;$('bwNote').hidden=true;
   $('bwInk').value=pb?pb.art[pb.art.length-1].c:inkNow();
   if(pb){setSlider('bwLen',Math.round(pb.len*10));setSlider('bwGap',Math.round(pb.gap*100));}
   $('bwTitle').textContent=picked?'Change the picked strokes':pb?'Change this brush':'Make a brush';
@@ -200,7 +202,8 @@ function openBrushWin(pb,picked){
 function syncBw(){for(const b of document.querySelectorAll('[data-bw]'))pressed(b,b.dataset.bw===bw.tool);
   for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,b.dataset.bwc===bw.ly);
   for(const b of document.querySelectorAll('[data-bwm]'))pressed(b,b.dataset.bwm===bw.mode);
-  $('bwUse').disabled=$('bwOnce').disabled=!bw.art.length;$('bwUndo').disabled=!(bw.hist&&bw.hist.length);
+  $('bwUse').disabled=$('bwOnce').disabled=$('bwSvgOut').disabled=!bw.art.length;$('bwGap').closest('label,.row,[data-slider]').hidden=bw.mode==='one';
+  $('bwHint').textContent=bw.mode==='one'?'The stamp is as tall as the box; parts may reach past it.':'Draw inside the dashed box. The faint copies show how it joins its neighbours.';$('bwUndo').disabled=!(bw.hist&&bw.hist.length);
   $('bwCv').style.cursor=bw.tool==='move'?'move':bw.tool==='pick'||bw.tool==='can'||bw.tool==='rub'||bw.tool==='swap'?'pointer':'crosshair';}
 // every change to the piece goes through bwSet, so Undo takes back the last one, whatever it was (P9h2)
 // (a new part goes on the layer in hand; changed parts keep theirs)
@@ -290,7 +293,7 @@ function bwCan(e,p,col){
 }
 function useBrush(keep){
   if(!bw.art.length)return;
-  const f=bwFollows(),pb=Object.freeze({len:bwLen(),gap:r3(val('bwGap')/100),mode:bw.mode,f,...(bw.bc?{bc:bw.bc}:{}),art:Object.freeze(bw.art.map(q=>Object.freeze(bwOut(q,f))))});
+  const f=bwFollows(),pb=Object.freeze({len:bwLen(),gap:r3(val('bwGap')/100),...bwMode(),f,...(bw.bc?{bc:bw.bc}:{}),art:Object.freeze(bw.art.map(q=>Object.freeze(bwOut(q,f))))});
   brushInfo.set(pb,{name:$('bwName').value.trim().slice(0,30)||nextName(),kept:!!keep});
   // picked strokes (Select): only they take the changed brush, as one Undo step; everything else stays as painted
   if(bw.picked){
@@ -305,12 +308,12 @@ function useBrush(keep){
   keepBrushes();brushVer++;curBrush=pb;$('brushWin').close();setPaintTool('pattern');
 }
 // the brushes to offer: made this visit, then any others the design's strokes use
-const pbKeys=new WeakMap(),pbKey=pb=>{let k=pbKeys.get(pb);if(!k){k=JSON.stringify([pb.len,pb.gap,pb.mode,pb.f,pb.bc||null,pb.art.map(q=>[q.k,q.c,q.w||0,q.p||q.loops,q.kp?1:0])]);pbKeys.set(pb,k);}return k;};
+const pbKeys=new WeakMap(),pbKey=pb=>{let k=pbKeys.get(pb);if(!k){k=JSON.stringify([pb.len,pb.gap,pb.mode,pb.f,pb.bc||null,pb.art.map(q=>[q.k,q.c,q.w||0,q.p||q.loops,q.kp?1:0]),...(pb.one?[1]:[])]);pbKeys.set(pb,k);}return k;};
 function brushList(){const out=madeBrushes.slice(),seen=new Set(READY.map(x=>pbKey(x[1])).concat(out.map(pbKey),[...goneBrushes]));
   for(const r of S.art)if(r.g.pb&&!out.includes(r.g.pb)&&!seen.has(pbKey(r.g.pb))){out.push(r.g.pb);seen.add(pbKey(r.g.pb));}return out;}
 function brushThumb(pb,cv){cv=cv||document.createElement('canvas');cv.width=80;cv.height=40;
-  const c=cv.getContext('2d'),ink0=pb.f?inkNow():pb.art[0].c,p=[];for(let i=0;i<=24;i++)p.push(6+i*68/24,20+5*Math.sin(i/24*2*Math.PI));
-  c.clearRect(0,0,80,40);c.fillStyle=c.strokeStyle=ink0;magicDraw(c,{k:'line',mg:'pat',pb,p,w:pb.len>2?16:13,c:ink0},[1,0,0,1,0,0]);return cv;}
+  const c=cv.getContext('2d'),ink0=pb.f?inkNow():pb.art[0].c,p=pb.one?[40,20]:[];if(!pb.one)for(let i=0;i<=24;i++)p.push(6+i*68/24,20+5*Math.sin(i/24*2*Math.PI));
+  c.clearRect(0,0,80,40);c.fillStyle=c.strokeStyle=ink0;magicDraw(c,{k:'line',mg:'pat',pb,p,w:pb.one?Math.min(36,74/pb.len):pb.len>2?16:13,c:ink0},[1,0,0,1,0,0]);return cv;}
 // ----- My brushes (P9f): names, and which are kept for next time (localStorage monotile-brushes, {v:1,list:[{name,b}]})
 var brushInfo=new WeakMap();
 function brushName(pb){const r=READY.find(x=>x[1]===pb);return r?r[0]:(brushInfo.get(pb)||{}).name||'From this design';}
@@ -337,13 +340,14 @@ function galTile(pb,attr,val,mine){
   pressed(b,paintTool==='pattern'&&pb===curBrush);b.append(brushThumb(pb));
   const n=document.createElement('span');n.className='bgName';n.textContent=name;
   const sy=document.createElement('span');sy.className='bgSym';
-  for(const [ch,tip] of [pb.mode==='bend'?['\u223F','Bends round curves']:['\u2058','Stamps whole copies'],pb.f?['\u25CF','Follows your ink']:['\u25D1','Keeps its own colours'],
+  for(const [ch,tip] of [pb.one?['\u2316','A stamp: click to place one']:pb.mode==='bend'?['\u223F','Bends round curves']:['\u2058','Stamps whole copies'],pb.f?['\u25CF','Follows your ink']:['\u25D1','Keeps its own colours'],
       ...(mine&&!(info&&info.kept)?[['\u25CB','Used once: not kept for next time']]:[])]){const e=document.createElement('span');e.textContent=ch;e.title=tip;if(ch==='\u25CF')e.style.color=inkNow();sy.append(e);}
   b.append(n,sy);b.onclick=()=>{curBrush=pb;galOpen(false);setPaintTool('pattern');};t.append(b);
   const acts=document.createElement('span');acts.className='bgActs';
   const act=(label,key,tip,fn)=>{const x=document.createElement('button');x.textContent=label;x.dataset[key]=val;x.title=tip;x.onclick=fn;acts.append(x);};
   act('Edit','bedit',mine?'Change this brush (strokes already painted keep their look)':'Make your own copy of this brush to change',()=>{galOpen(false);openBrushWin(pb);});
   act('Share','bshare','Copy a link that gives this brush to someone else',()=>{galOpen(false);shareBrush(pb);});
+  act('SVG','bsvg','Save it as an SVG file: open it in a drawing program, or give it to someone',()=>saveBrushSvg(pb));
   if(mine){
     act('Rename','bren','Give this brush a new name',()=>renameBrush(pb,n));
     act('Delete','bdel','Take this brush off the list (strokes already painted with it stay as they are)',()=>deleteBrush(pb));
@@ -353,9 +357,9 @@ function galTile(pb,attr,val,mine){
 function syncGallery(){
   const p=$('brushGal');if(p.hidden)return;const list=brushList();
   const sig=brushVer+':'+list.length+':'+(paintTool==='pattern'?curBrush&&pbKey(curBrush):'')+':'+inkNow();if(p.dataset.sig===sig)return;p.dataset.sig=sig;
-  syncPlain();const rr=$('readyRow'),pr=$('pbRow');rr.innerHTML='';pr.innerHTML='';
+  syncPlain();const rr=$('readyRow'),pr=$('pbRow'),ps=$('myStamps');rr.innerHTML='';pr.innerHTML='';ps.innerHTML='';
   for(const [name,pb] of READY)rr.append(galTile(pb,'ready',name,false));
-  list.forEach((pb,i)=>pr.append(galTile(pb,'pb',i,true)));$('pbNone').hidden=list.length>0;
+  list.forEach((pb,i)=>(pb.one?ps:pr).append(galTile(pb,'pb',i,true)));$('pbNone').hidden=pr.children.length>0;$('myStampsHead').hidden=!ps.children.length;
 }
 function syncBrushRow(){
   if(!READY||!madeBrushes)return;
@@ -395,7 +399,9 @@ loadBrushes();
 $('bwCancel').onclick=()=>$('brushWin').close();
 $('bwUse').onclick=()=>useBrush(true);
 $('bwOnce').onclick=()=>useBrush(false);
-$('bwUndo').onclick=()=>{if(!bw.hist||!bw.hist.length)return;bw.art=bw.hist.pop();syncBw();bwDraw();};
+$('bwUndo').onclick=()=>{if(!bw.hist||!bw.hist.length)return;const h=bw.hist.pop();
+  if(Array.isArray(h))bw.art=h;else{Object.assign(bw,{art:h.art,ly:h.ly,mode:h.mode,bc:h.bc});setSlider('bwLen',h.L);setSlider('bwGap',h.gap);bw.len=h.len;$('bwNote').hidden=true;}  // an SVG was loaded: its settings go too
+  syncBw();bwDraw();};
 $('bwClear').onclick=()=>{if(bw.art.length)bwSet([]);};
 // the whole piece: flipped across or along, or turned half round (inside its box)
 // with Copy pressed (owner, 2026-12-11), the flipped or turned piece is added beside the original, for symmetry
@@ -407,6 +413,7 @@ $('bwCopy').onclick=()=>{bw.copy=!bw.copy;pressed($('bwCopy'),bw.copy);};
 for(const b of document.querySelectorAll('[data-bw]'))b.onclick=()=>{bw.tool=b.dataset.bw;syncBw();};
 for(const b of document.querySelectorAll('[data-bwm]'))b.onclick=()=>{bw.mode=b.dataset.bwm;syncBw();bwDraw();};
 for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>{bw.ly=b.dataset.bwc;syncBw();bwDraw();};
+$('bwLen').addEventListener('input',()=>{bw.len=undefined;});$('bwLenN').addEventListener('input',()=>{bw.len=undefined;});
 for(const id of ['bwLen','bwGap','bwSize'])$(id).addEventListener('input',bwDraw);
 $('bwCv').onpointerdown=bwDown;$('bwCv').onpointermove=bwMove;$('bwCv').onpointerup=$('bwCv').onpointercancel=bwUp;
 
@@ -425,7 +432,7 @@ function showMagicBox(){
   const put=(id,v)=>{const r=Math.round(v);if(+$(id).value!==r){$(id).value=r;$(id+'N').value=$(id).value;}};
   put('mWidth',m.wp*100);
   if(g.mg==='vine'){put('mLeaf',(g.ls||1)*100);put('mSpace',(g.lg||1)*100);}
-  else{put('mGap',(g.gp??g.pb.gap)*100);put('mLen',(g.pl||1)*100);}
+  else{put('mGap',(g.gp??g.pb.gap)*100);put('mLen',(g.pl||1)*100);$('mGap').closest('label,.row,[data-slider]').hidden=!!g.pb.one;}
 }
 function magicEdit(done,shuffle){
   const g=lastMagicRec();if(!g){magicBefore=null;return;}

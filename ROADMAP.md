@@ -129,7 +129,11 @@ Save a version (Ctrl+S), Duplicate, Back up all designs.
 Batch 3 done and pushed 2026-12-12: every tool with its name on the strip, the sculpt settings bar, visible focus ring, reduced motion.
 Batch 4 done and pushed 2026-12-12: the Repeat library (button in the top bar; pictures, search, Detail and tile colours),
 pop-ups for colours, brushes, Effect, Layers and reshaping a magic stroke; the side panel starts put away and is still one click away.
-Next, asked for by the owner 2026-12-12: brushes and stamps in and out as SVG files (`R1-experience.md` section 11), size M, before batch 6.
+SVG brushes and stamps (owner, 2026-12-12; `R1-experience.md` section 11): done, waiting for the owner to try it. Any brush saves as an SVG file and comes back
+unchanged; any SVG drawing becomes a brush or a stamp of your own, placed upright with one click (drag while placing to turn it), in the tile editors and the
+never-repeating one. One colour: it takes your ink. Several: it keeps its own, part by part changeable. Left out, and said so: text, pictures, pattern fills,
+clips, masks, blurs; gradients become one plain colour and see-through parts solid. At most 400 shapes. Not tested: files saved by real drawing programs
+(only hand-written ones using the same features), phones, browsers other than Chromium.
 Batch 2 done and pushed 2026-12-12: New sheet, name in the top bar, Share with Copy link on top, maker notes, export again,
 links and codes for brushes, palettes and gradients, Make it mine. Fixed: Surprise me and Variations did nothing; New, Undo, Redo could write over the old design.
 Research step in `reviews/R1-research.md` and a three-critic review, folded into `R1-experience.md` sections 8-9 (second round: accessibility, teacher, maker, engineer; batch order now 1,3,2,4,6,7,5): adds the quick wheel at the pointer, spring-loaded keys, pen rules, preview on point,

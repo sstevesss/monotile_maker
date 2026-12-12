@@ -521,7 +521,16 @@ says so). `#patternBtn` is phone-only now; More settings in the library opens th
 the older checks (`monotile-panel`=open); the batch 4 block uses its own page with the panel away.
 Top-right menu (owner's ask, after batch 4): `#menuBtn`/`#menuPop`, items `[data-menu]` click the real (hidden on computers) buttons: Clear
 drawing/doodles, Save a version, Open a file, light/dark, shortcuts; `menuSync` sets words and what is off. `#look` shows on phones only, `#help` nowhere (key ?).
-Next (owner, 2026-12-12): brushes and stamps in and out as SVG files, `reviews/R1-experience.md` section 11.
+SVG brushes and stamps done, not pushed yet: `17f-brush-svg.js`. `brushSvg(pb,name)` writes a piece as paths, 100 units to a brush width, settings in
+`<metadata id="monotile-brush">`, keep parts as `data-keep`; `svgRead(text,fileName)` -> `{art,len,name,set,left,back,colours}` (throws `plain` errors to
+show as they are). It parses with DOMParser into a document never shown, so nothing runs or loads; colours go through a canvas. Every path piece
+becomes a cubic, flattened to the drawing's size; nonzero fills are turned into even-odd parts by `svgGroups`. `svgLoad` opens the result in the brush window
+(`bw.hist` then holds an object, so Undo brings the settings back too). `bw.len` = the exact length until the slider is moved (a 3.6 brush used to be cut to 3).
+A stamp of your own = a pattern brush with `one:true` (mode 'stamp'; window mode 'one', `[data-bwm=one]`): `ownStamp()`/`ownStampAt` (08b) paint it as a
+two-point pattern stroke too short to repeat, its direction being the stamp's, `OWN_SIZE` brush sizes tall; `drag.own` while turning. So files, push, Select and
+SVG needed nothing new (an older page reads such a file and draws it the same; only its `one` is dropped). Aperiodic: one click, `act.placed`, cut at its tile's edge.
+Library: `#svgBrush`, `#myStamps`, `[data-bsvg]` on every tile; window `#bwSvg`, `#bwSvgOut`, `#bwNote`; dropping a file on the page (SVG, or a saved design).
+Checks compare a drawing with most SVG features to the browser's own picture of it, and try hostile, broken and endless files.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

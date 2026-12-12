@@ -128,7 +128,8 @@ function simplify(p,closed,tol){
 }
 function pbSimple(pb){
   let a=pbSimples.get(pb);if(a)return a;
-  a=pb.art.map(q=>q.k==='fill'?{...q,loops:q.loops.map(l=>simplify(l,true,PB_TOL))}:{...q,p:simplify(q.p,false,PB_TOL)});
+  const tol=pb.one?PB_TOL/5:PB_TOL;  // a stamp is drawn big, so it keeps more of its detail
+  a=pb.art.map(q=>q.k==='fill'?{...q,loops:q.loops.map(l=>simplify(l,true,tol))}:{...q,p:simplify(q.p,false,tol)});
   pbSimples.set(pb,a);return a;
 }
 function pbDense(pb){
@@ -188,7 +189,7 @@ function patternParts(g,X,ink){
   let count=0;const pf=g.pf||0;
   along(pts,0.5*R,()=>step,(x,y,dir,i)=>{if(count>=pf)put(x,y,dir,(g.ws?g.ws[i]:w)/w);count++;});
   patternParts.n=count;
-  if(!count&&g.pf===undefined){const a=pts[0],b=pts[pts.length-1];put(a[0],a[1],pts.length>1?Math.atan2(b[1]-a[1],b[0]-a[0]):0,1);}
+  if(!count&&(g.pf===undefined||pb.one)){const a=pts[0],b=pts[pts.length-1];put(a[0],a[1],pts.length>1?Math.atan2(b[1]-a[1],b[0]-a[0]):0,1);}
   return ops;
 }
 function magicOps(g,X,ink){
@@ -821,6 +822,7 @@ function paintDown(g){
   if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(P(drag.M,...g));if(h){if(h.k==='s')ensureCustom();drag.gh=h;return;}}
   if(paintTool==='fill'){fillAt(g,drag.ink);return;}
   if(paintTool==='stamp'){stampAt(g);return;}
+  if(ownStamp()){ownStampAt(g);return;}
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
   if(paintTool==='spray'){strokeBegin(withLook({k:'dots',c:drag.ink,r:Math.max(1.5,M.s*0.35)/M.s,p:[],...(rb?{cs:[]}:{})}));sprayAt(g);return;}
   // pencil and eraser: a line, one point per move
@@ -839,6 +841,7 @@ function paintMove(g){
   if(drag.gh){gradHandleMove(g);return;}
   if(drag.grad){gradTo(g);return;}
   if(!drag.art||paintTool==='fill'||paintTool==='stamp')return;
+  if(drag.own){ownStampAt(g);return;}
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
   const rb=$('rainbow').checked&&paintTool!=='erase';
   if(rb)drag.ink=rainbowHex();
@@ -951,6 +954,18 @@ function stampAt(g){
   const M=drag.M,r=Math.max(8,val('pen')*M.s*3.5),kind=$('stampKind').value,m=gridReach(Bm(),1.3*r/M.s);
   const rec={k:'stamp',kind,c:drag.ink,o:g.map(r3),F:screenFrame(M,r,0,0,r).map(r3),a:kind==='eye'?r3(Math.random()*7):0};
   strokeOnce(rec,[g[0]-m,g[1]-m,g[0]+m,g[1]+m]);
+}
+// A stamp of your own (17f): a pattern brush with `one`, placed as a single copy by a click, upright on the screen. It is
+// painted as a pattern stroke too short to repeat (its direction is the stamp's), so it saves, moves and exports like one.
+// Dragging away from the click turns it to face the pointer.
+const OWN_SIZE=7;  // brush sizes to a stamp's height, as the ready stamps
+function ownStamp(){return paintTool==='pattern'&&!!curBrush&&curBrush.one===true;}
+function ownStampAt(g){
+  const M=drag.M,w=Math.max(16,val('pen')*M.s*OWN_SIZE)/M.s,a=P(M,...drag.from),b=P(M,...g),dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+  const u=d>14?[dx/d,dy/d]:[1,0];if(drag.own===u.join())return;drag.own=u.join();
+  const L=0.3*curBrush.len*w*M.s,e=toGridM(M,a[0]+u[0]*L,a[1]+u[1]*L),o=drag.from;
+  const rec=withLook({k:'line',c:drag.ink,w,p:[o[0],o[1],e[0],e[1]],mg:'pat',pb:curBrush,sd:0}),m=gridReach(Bm(),reachW(rec,w));
+  strokeOnce(rec,[o[0]-m,o[1]-m,o[0]+m,o[1]+m]);drag.art.g.live=true;
 }
 // The end of a stroke: the recipe is settled (rounded as saved, so a reopened design is exactly the same)
 function paintUp(d){
@@ -1518,7 +1533,7 @@ function artSave(art){
 }
 // a saved pattern brush (P9d), checked; n counts its points
 function brushRead(b,bad,num,nums,col){
-  if(!b||typeof b!=='object'||!num(b.len)||b.len<0.3||b.len>4||!num(b.gap)||b.gap<0||b.gap>3||(b.mode!=='stamp'&&b.mode!=='bend')||typeof b.f!=='boolean'
+  if(!b||typeof b!=='object'||!num(b.len)||b.len<0.3||b.len>4||!num(b.gap)||b.gap<0||b.gap>3||(b.mode!=='stamp'&&b.mode!=='bend')||(b.one!==undefined&&(b.one!==true||b.mode!=='stamp'))||typeof b.f!=='boolean'
     ||(b.bc!==undefined&&(!col(b.bc)||b.bc.length!==7))
     ||!Array.isArray(b.art)||!b.art.length||b.art.length>400)bad();
   let n=0;
@@ -1531,7 +1546,7 @@ function brushRead(b,bad,num,nums,col){
     bad();
   });
   if(n>40000)bad();
-  const o={len:b.len,gap:b.gap,mode:b.mode,f:b.f,...(b.bc?{bc:b.bc.toLowerCase()}:{}),art:Object.freeze(art)};Object.defineProperty(o,'n',{value:n});return Object.freeze(o);
+  const o={len:b.len,gap:b.gap,mode:b.mode,...(b.one?{one:true}:{}),f:b.f,...(b.bc?{bc:b.bc.toLowerCase()}:{}),art:Object.freeze(art)};Object.defineProperty(o,'n',{value:n});return Object.freeze(o);
 }
 // one brush on its own (My brushes, P9f), checked the same way; throws if odd
 function readBrush(b){

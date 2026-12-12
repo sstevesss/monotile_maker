@@ -90,7 +90,7 @@ body.two-mode #symCards [data-sym=p4m],body.two-mode #symCards [data-sym=p6m]{di
 #paintBar,#sculptBar{left:152px;top:64px;box-sizing:border-box;max-width:calc(100% - 152px - 312px);flex-wrap:wrap;gap:6px 8px;padding:4px 6px 4px 12px}
 body.folded-panel #paintBar,body.folded-panel #sculptBar{max-width:calc(100% - 152px - 24px)}
 #paintTools[hidden],#paintBar[hidden],#sculptBar[hidden],#paintBar [hidden],#colourPop[hidden]{display:none!important}
-#gradBox [hidden],#magicBox [hidden]{display:none!important}
+#gradBox [hidden],#magicBox [hidden],#brushWin [hidden],#brushGal [hidden]{display:none!important}
 #paintName{font-size:13px;margin-right:2px}
 #paintBar .seg button{padding:5px 8px;display:flex;align-items:center}#paintBar .seg button svg+span{margin-left:4px}
 #paintBar .sl{display:flex;gap:6px;font-size:12.5px}#paintBar .sl span{white-space:nowrap}
@@ -191,10 +191,10 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.35)}dialog.sheet>header{display:fl
 #brushPick canvas{width:36px;height:18px;display:block;border-radius:4px;margin-right:5px}#brushPick span+span{margin-left:4px}
 #brushGal[hidden]{display:none}#brushGal{flex-direction:column;align-items:stretch;gap:6px;padding:12px;width:360px;background:var(--panel);max-height:70vh;overflow:auto;z-index:4}
 #brushGal header{display:flex;justify-content:space-between;align-items:center;font-weight:600}#brushGal h4{margin:6px 0 0;font-size:12px;color:var(--soft)}
-.bgGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.bgTile{position:relative;border:1px solid var(--line);border-radius:10px;padding:4px}
+.bgGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bgTile{position:relative;border:1px solid var(--line);border-radius:10px;padding:4px}
 .bgTile.cur{outline:2px solid var(--accent,#2e6fd8)}.bgTile>button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;background:none;border:0;padding:2px;text-align:left;color:inherit}
 .bgTile canvas{width:100%;height:auto;aspect-ratio:2;display:block}.bgName{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bgSym{font-size:12px;color:var(--soft);display:flex;gap:6px}.bgActs{display:flex;gap:2px;justify-content:flex-end}.bgActs button{font-size:11px;padding:2px 6px}
+.bgSym{font-size:12px;color:var(--soft);display:flex;gap:6px}.bgActs{display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end}.bgActs button{font-size:11px;padding:2px 5px}
 .bgTile input{width:100%;font-size:12px}.bgKey{font-size:11px;color:var(--soft);margin:2px 0}
 #paintBar #magicSeg{flex-wrap:wrap;max-width:100%}#paintBar #magicSeg button{padding:4px 6px}
 #keys dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0 0 14px;font-size:13px}#keys dd{margin:0}
@@ -419,12 +419,14 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="sculptBar" class="pill tiles-only" aria-label="Sculpt settings" hidden></div>
 <div id="brushGal" class="pill" role="dialog" aria-label="Brushes" hidden>
   <header>Brushes <button id="galClose" class="b" aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
-  <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button></div>
+  <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button><button id="svgBrush" title="Make a brush or stamp from a drawing saved as an SVG file (Inkscape, Illustrator, Figma and others save these)">Add an SVG</button></div>
+  <input id="svgIn" type="file" accept=".svg,image/svg+xml" hidden>
   <h4 class="desk-only folded-only">Plain and magic</h4><div id="plainRow" class="bgGrid desk-only folded-only"></div>
   <h4 class="tiles-only desk-only folded-only">Stamps</h4><div id="stampRow" class="tiles-only desk-only folded-only"></div>
+  <h4 id="myStampsHead" hidden>Your stamps</h4><div id="myStamps" class="bgGrid"></div>
   <h4>Pattern brushes</h4><div id="readyRow" class="bgGrid"></div>
   <h4>Yours</h4><div id="pbRow" class="bgGrid"></div><p id="pbNone" class="bgKey">Brushes you make show here, kept for next time.</p>
-  <p class="bgKey"><b>&#8767;</b> bends round curves &nbsp; <b>&#8280;</b> stamps copies &nbsp; <b>&#9679;</b> follows your ink &nbsp; <b>&#9681;</b> keeps its colours &nbsp; <b>&#9675;</b> used once, not kept</p>
+  <p class="bgKey"><b>&#8767;</b> bends round curves &nbsp; <b>&#8280;</b> repeats copies &nbsp; <b>&#8982;</b> a stamp, placed by a click &nbsp; <b>&#9679;</b> follows your ink &nbsp; <b>&#9681;</b> keeps its colours &nbsp; <b>&#9675;</b> used once, not kept</p>
 </div>
 <div id="menuPop" class="pill pop" role="dialog" aria-label="Menu" hidden>
   <button data-menu="clear"><span>Clear drawing</span></button>
@@ -779,13 +781,14 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <div id="bwTools" class="seg" role="group" aria-label="Draw with"><button data-bw="line" aria-pressed="true" title="Draw lines on the piece">Brush</button><button data-bw="straight" title="Drag a straight line">Line</button><button data-bw="shape" title="Draw round a shape: it is filled when you let go">Shape</button><button data-bw="rect" title="Drag to add a filled rectangle">Box</button><button data-bw="ellipse" title="Drag to add a filled ellipse">Ellipse</button></div>
       <div id="bwTools2" class="seg" role="group" aria-label="Change the piece"><button data-bw="can" title="Paint can: click an empty area to fill it, or a part to give it the colour">Fill</button><button data-bw="rub" title="Rub out: takes away each part you touch">Rub out</button><button data-bw="pick" title="Pick a colour: click a part to draw with its colour">Pick</button><button data-bw="move" title="Drag to move the whole piece">Move</button><button data-bw="swap" title="Other layer: click a part on this layer to send it to the other one">To other layer</button><button id="bwCopy" aria-pressed="false" title="Copy: when pressed, Flip and Turn add a flipped or turned copy and keep the original, for symmetry">Copy</button><button id="bwFlipV" title="Flip the piece top to bottom">Flip ↕</button><button id="bwFlipU" title="Flip the piece end to end">Flip ↔</button><button id="bwTurn" title="Turn the piece half round">Turn</button></div>
       <canvas id="bwCv" width="520" height="200" title="Draw your piece here"></canvas>
-      <p class="bwHint">Draw inside the dashed box. The faint copies show how it joins its neighbours.</p>
-      <div class="bwRow"><label title="The colour to draw the piece with">Colour <input id="bwInk" type="color" value="#c8863c"></label><button id="bwUndo" title="Take back the last thing drawn on the piece">Undo</button><button id="bwClear" title="Start the piece again">Clear</button></div>
+      <p class="bwHint" id="bwHint">Draw inside the dashed box. The faint copies show how it joins its neighbours.</p>
+      <div class="bwRow"><label title="The colour to draw the piece with">Colour <input id="bwInk" type="color" value="#c8863c"></label><button id="bwUndo" title="Take back the last thing drawn on the piece">Undo</button><button id="bwClear" title="Start the piece again">Clear</button><button id="bwSvg" title="Use a drawing saved as an SVG file as the piece (Undo brings back the one you had)">Load an SVG</button><button id="bwSvgOut" title="Save the piece as an SVG file, to change in a drawing program and load again">Save as SVG</button></div>
+      <p id="bwNote" class="bwHint" role="status" hidden></p>
       <div data-slider="bwSize|Line size|1|40|1|8"></div>
     </div>
     <div class="bwSide">
-      <div data-slider="bwLen|Piece length|5|30|1|10"></div>
-      <div id="bwMode" class="seg" role="group" aria-label="Along the stroke"><button data-bwm="stamp" title="Whole copies of the piece, each turned to follow the stroke">Stamp</button><button data-bwm="bend" aria-pressed="true" title="The piece bends round the curves of the stroke, copies joining up">Bend</button></div>
+      <div data-slider="bwLen|Piece length|3|40|1|10"></div>
+      <div id="bwMode" class="seg" role="group" aria-label="Along the stroke"><button data-bwm="stamp" title="Whole copies of the piece along the stroke, each turned to follow it">Repeat</button><button data-bwm="bend" aria-pressed="true" title="The piece bends round the curves of the stroke, copies joining up">Bend</button><button data-bwm="one" title="A stamp of your own: each click places one copy, and dragging turns it">Stamp</button></div>
       <div data-slider="bwGap|Gap|0|200|5|20"></div>
       <div id="bwColour" class="seg" role="group" aria-label="Layer"><button data-bwc="follow" aria-pressed="true" title="Draw on the layer that takes the colour you paint with (its lighter and darker parts become shades of it). The other layer shows faintly">Follows my ink</button><button data-bwc="keep" title="Draw on the layer that always keeps the colours it was drawn in. The other layer shows faintly">Keeps its colours</button></div>
       <canvas id="bwPrev" width="260" height="130" title="How a stroke with this brush looks"></canvas>

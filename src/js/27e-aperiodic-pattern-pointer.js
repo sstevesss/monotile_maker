@@ -27,8 +27,12 @@
     if(tool==='move'){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
     // P13: the brush, colour, size and look come from the paint panel (aperLook, 08g)
-    const was=text(),look=aperLook(),stroke={c:look.c,w:r3(val('pen')*APER_PEN/size()),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))],...look.o};
-    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,lastW:toWorld(where(ev)),from:D.strokes.length-1};fadeUi(true);draw();
+    const was=text(),look=aperLook(),stroke={c:look.c,w:r3(val('pen')*APER_PEN*(look.o.pb&&look.o.pb.one?OWN_SIZE:1)/size()),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))],...look.o};
+    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,lastW:toWorld(where(ev)),from:D.strokes.length-1};fadeUi(true);
+    // a stamp of your own: one copy, upright on the screen (see ownStampAt, 08b)
+    if(look.o.pb&&look.o.pb.one){const [x,y]=where(ev),v=size()*val('azoom'),q=apT(invert(hit.q.t),toWorld([x+0.3*look.o.pb.len*stroke.w*v,y]));
+      stroke.p.push(tidyPoint(unbend(q,shape[hit.q.k])));act.placed=true;clearInk();}
+    draw();
   };
   acv.onpointermove=ev=>{
     if(ev.pointerType==='pen')penAt=performance.now();
@@ -40,7 +44,7 @@
       pan=pinching.pan.slice();const w=toWorld(mid);pan=[pan[0]+pinching.w[0]-w[0],pan[1]+pinching.w[1]-w[1]];
       const far=Math.hypot(pan[0]-centre[0],pan[1]-centre[1]);if(far>60)pan=pan.map((v,i)=>centre[i]+(v-centre[i])*60/far);
       draw();keep();return;}
-    if(!act)return;
+    if(!act||act.placed)return;
     if(act.kind==='move'){
       const {m}=view(acv.clientWidth,acv.clientHeight),inv_=invert([m[0],m[1],m[2],m[3],0,0]),now=where(ev),d=apT(inv_,[now[0]-act.from[0],now[1]-act.from[1]]);
       pan=[act.pan[0]-d[0],act.pan[1]-d[1]];

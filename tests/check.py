@@ -4843,6 +4843,137 @@ with page_with_hooks(HOOK) as (page, errors):
     check("no script errors with the panel away", not pop_errs, pop_errs)
     pop.close()
 
+    # ----- brushes and stamps in and out as SVG files (17f), on a page of its own with the side panel put away
+    from pathlib import Path
+    sv = page.context.browser.new_page(viewport={"width": 1280, "height": 850}, accept_downloads=True)
+    sv_errs, sv_net = [], []
+    sv.on("pageerror", lambda e: sv_errs.append(str(e)))
+    sv.add_init_script("localStorage.setItem('monotile-panel','away');localStorage.setItem('monotile-hello','1')")
+    sv.goto(page.url.split("#")[0])
+    sv.on("request", lambda r: sv_net.append(r.url) if r.url.startswith("http") else None)
+    sv.wait_for_timeout(400)
+    sv.evaluate("if(typeof hideHello==='function')hideHello()")
+    back = sv.evaluate("""(()=>{const bad=[];const mine=readBrush({len:3.237,gap:0.35,mode:'stamp',one:true,f:true,bc:'#112233',art:[{k:'line',p:[0.5,0],w:0.2,c:'#112233'},
+      {k:'fill',loops:[[0,0,1,0,1,0.4],[0.5,0.1,0.8,0.1,0.8,0.3]],c:'#ff0000',kp:true}]});
+      for(const [n,pb] of READY.concat([['mine',mine]])){const r=svgRead(brushSvg(pb,n+' <&"'),'f.svg'),q=r.set&&readBrush({...r.set,n:undefined,art:r.art});
+        if(!q||pbKey(q)!==pbKey(pb)||r.name!==n+' <&"')bad.push(n);}return bad})()""")
+    check("every ready brush, and a stamp with both layers, comes back unchanged from its own SVG", back == [], back)
+    # a drawing with most of what drawing programs write: the same picture as the browser draws from the file itself
+    odd = """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 300 200" width="300" height="200"><style>.a{fill:#c02040}.b{fill:none;stroke:#2040c0;stroke-width:6}</style>
+      <defs><g id="leaf"><path d="M0 0q10-20 20 0t-20 0z" fill="#208040"/></g><symbol id="sy" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#e0a000"/></symbol><path id="hid" d="M0 0h300v200z"/></defs>
+      <rect class="a" x="10" y="10" width="70" height="50" rx="12"/><circle class="b" cx="130" cy="40" r="26"/><ellipse cx="200" cy="40" rx="30" ry="14" transform="rotate(30 200 40)" style="fill:rgb(10,120,130)"/>
+      <path fill="#803090" d="M250 10h40v50h-40zM260 20v30h20v-30z"/><path fill="#111111" fill-rule="evenodd" d="M20 80h60v60h-60zM35 95h30v30h-30z"/>
+      <path fill="#555555" d="M100 80h60v60h-60zM115 95h30v30h-30z"/><g transform="translate(180 90) scale(1.5)"><use xlink:href="#leaf" x="5" y="10"/><use href="#leaf" transform="translate(30 5) rotate(45)"/></g>
+      <use href="#sy" x="240" y="80" width="40" height="40"/><path d="M20 170a25 12 20 0150 5S110 190 130 165l20 20" fill="none" stroke="#e06020" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="170,190 190,150 210,190"/><polyline points="230,190 250,150 270,190 285,160" fill="none" stroke="#008080" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="0" y="0" width="300" height="200" display="none"/></svg>"""
+    same = sv.evaluate("""async t=>{const r=svgRead(t,'odd-drawing.svg'),W=900,H=600,mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);return x;};
+      const a=mk(),b=mk(),im=new Image();im.src=URL.createObjectURL(new Blob([t],{type:'image/svg+xml'}));await im.decode();a.drawImage(im,0,0,W,H);
+      // where the first rectangle's left edge and the drawing's scale went: fitted on two known points
+      const L=r.art.flatMap(q=>q.k==='fill'?q.loops:[]),r0=r.art.find(q=>q.c==='#c02040').loops[0],p0=r.art.find(q=>q.c==='#803090').loops[0],min=(p,i)=>Math.min(...p.filter((_,j)=>j%2===i)),max=(p,i)=>Math.max(...p.filter((_,j)=>j%2===i));
+      const k=840/(max(p0,0)-min(r0,0)),pb={...r,f:false};bwPiece(b,pb,[k,0,0,k,30-min(r0,0)*k,30-min(r0,1)*k],'#000000');
+      const A=a.getImageData(0,0,W,H).data,B=b.getImageData(0,0,W,H).data;let n=0,ink=0;for(let i=0;i<A.length;i+=4){if(A[i]+A[i+1]+A[i+2]<700)ink++;if(Math.abs(A[i]-B[i])+Math.abs(A[i+1]-B[i+1])+Math.abs(A[i+2]-B[i+2])>150)n++;}
+      return [n/ink,r.name,r.colours,Object.keys(r.left)]}""", odd)
+    check("an SVG's shapes, curves, transforms, styles and holes read as the browser draws them", same[0] < 0.01 and same[1] == "odd drawing" and same[3] == [], same)
+    evil = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="window.__hit=1"><script>window.__hit=1</script><style>@import url(http://evil.test/a.css);path{fill:url(http://evil.test/x)}</style>
+      <title>&lt;img src=x onerror=window.__hit=1&gt;</title><image href="http://evil.test/p.png" width="5" height="5"/><foreignObject width="5" height="5"><body xmlns="http://www.w3.org/1999/xhtml"><img src="http://evil.test/q.png" onerror="window.__hit=1"/></body></foreignObject>
+      <a href="javascript:window.__hit=1"><path d="M0 0h5v5z" onclick="window.__hit=1"/></a><use href="http://evil.test/s.svg#a"/></svg>"""
+    loaded = sv.evaluate("t=>svgLoad(t,'evil.svg')", evil)
+    sv.wait_for_timeout(250)
+    check("nothing in a hostile SVG runs or loads, and what was left out is said", loaded and sv.evaluate("window.__hit===undefined&&!document.querySelector('#brushWin img')") and not sv_net
+          and "pictures (2)" in sv.inner_text("#bwNote"), [loaded, sv_net, sv.inner_text("#bwNote")])
+    sv.click("#bwCancel")
+    W3 = 'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"'
+    bombs = "".join(f'<g id="b{i}">' + f'<use href="#b{i+1}"/>' * 60 + "</g>" for i in range(5)) + '<g id="b5"/>'
+    says = sv.evaluate("""L=>L.map(t=>{const was=brushVer,t0=performance.now();svgSay('');const ok=svgLoad(t,'x.svg');const m=$('status').textContent;return [ok,$('brushWin').open,m,performance.now()-t0<4000]})""",
+        ["hello", "<html><body>no</body></html>", f"<svg {W3}><text>Hi</text></svg>", f'<svg {W3}><image href="data:," width="5" height="5"/></svg>', f"<svg {W3}></svg>",
+         f"<svg {W3}>" + '<path d="M0 0h1v1z"/>' * 401 + "</svg>", f"<svg {W3}>{bombs}</svg>", f'<svg {W3}><path d="M0 0L1e300 5L3 3z"/></svg>', f'<svg {W3}><path d="M"/><path d="Lzz 5"/></svg>'])
+    words = ["not look like an SVG", "not look like an SVG", "only words", "holds a picture", "no shapes", "400 at most", "no shapes", "make no sense", "no shapes"]
+    check("drawings that cannot be used say why and change nothing", all(not s[0] and not s[1] and w in s[2] and s[3] for s, w in zip(says, words)), says)
+    # by hand: a heart-like drawing of two colours, from the button, kept as a stamp and placed with the mouse
+    tmp = Path(__import__("tempfile").mkdtemp())
+    art = tmp / "red_flag.svg"
+    art.write_text(f'<svg {W3}><rect x="0" y="0" width="10" height="10" fill="#ff0000"/><rect x="0" y="0" width="10" height="3" fill="#0000ff"/></svg>', encoding="utf-8")
+    sv.click('[data-st="push"]')
+    sv.evaluate("setTool('paint');galOpen(true)")
+    with sv.expect_file_chooser() as fc:
+        sv.click("#svgBrush")
+    fc.value.set_files(str(art))
+    sv.wait_for_function("$('brushWin').open")
+    win = sv.evaluate("[$('bwName').value,bw.mode,bw.art.length,bwFollows(),bwLen(),$('bwGap').offsetParent===null,$('bwNote').textContent]")
+    check("the drawing opens in the brush window as a stamp that keeps its colours", win[:6] == ["red flag", "one", 2, False, 1, True] and "background" in win[6], win)
+    with sv.expect_download() as dl:
+        sv.click("#bwSvgOut")
+    check("the window saves the piece as an SVG file", dl.value.suggested_filename == "red flag.svg" and "monotile-brush" in Path(dl.value.path()).read_text(encoding="utf-8"))
+    sv.click("#bwUse")
+    hint = sv.evaluate("[paintTool,$('paintHint').textContent,$('brushLibName').textContent,JSON.parse(localStorage.getItem('monotile-brushes')).list[0].b.one]")
+    check("the stamp is in your hand and kept", hint[0] == "pattern" and "Click to place" in hint[1] and hint[2] == "red flag" and hint[3] is True, hint)
+    px = """([x,y])=>{const d=devicePixelRatio,p=$('c').getContext('2d').getImageData(Math.round(x*d),Math.round(y*d),1,1).data;return p[0]>200&&p[2]<80?'red':p[2]>200&&p[0]<80?'blue':'-'}"""
+    placed = []
+    for sym, two in [("p1", 0), ("p4", 0), ("pgg", 0), ("p6", 0), ("p4m", 0), ("p6m", 0), ("p1", 1), ("p31m", 1)]:
+        sv.evaluate("([s,t])=>{showMode(t?'2':'1');$('sym').value=s;$('sym').onchange();newPlain&&0;setTool('paint');setPaintTool('pattern');setSlider('pen',0.8);guides=false;draw()}", [sym, two])
+        sv.wait_for_timeout(60)
+        n0 = sv.evaluate("S.art.length")
+        at = sv.evaluate("(()=>{const M=screen(),c=$('c'),o=shapes(),r=c.getBoundingClientRect();return [r.left+r.width*0.55,r.top+r.height*0.5]})()")
+        h = sv.evaluate("Math.max(16,val('pen')*screen().s*OWN_SIZE)")
+        sv.mouse.move(*at)
+        sv.mouse.down()
+        live = sv.evaluate("new Set(S.art.filter(r=>r.g.live).map(r=>r.g)).size")
+        sv.mouse.up()
+        sv.mouse.move(at[0] + 200, at[1] - 200)
+        sv.evaluate("artSettle&&artSettle();draw()")
+        r = sv.evaluate("at=>{const c=$('c').getBoundingClientRect();return [at[0]-c.left,at[1]-c.top]}", at)
+        seen = [sv.evaluate(px, [r[0], r[1] - 0.34 * h]), sv.evaluate(px, [r[0], r[1] + 0.1 * h]), sv.evaluate(px, [r[0] + 0.4 * h, r[1] + 0.4 * h])]
+        n1, recs = sv.evaluate("[S.art.length,S.art.length&&S.art[S.art.length-1].g.p.length]")
+        # (a mirror image of the stamp may lie over this one in kaleidoscopes, where only the middle is asked about)
+        ok = live == 1 and n1 > n0 and recs == 4 and (seen == ["blue", "red", "red"] if sym not in ("p4m", "p6m", "p31m") else "-" not in seen[:2])
+        if not ok:
+            placed.append([sym, two, live, n0, n1, recs, seen])
+        sv.evaluate("$('undo').click()")
+        if sv.evaluate("S.art.length") != n0:
+            placed.append([sym, two, "undo"])
+    check("a click places one upright stamp, sharp across tile edges, in every family of repeat; one Undo takes it back", not placed, placed)
+    sv.evaluate("showMode('1');$('sym').value='p1';$('sym').onchange();setTool('paint');setPaintTool('pattern')")
+    c0 = sv.evaluate("(()=>{const r=$('c').getBoundingClientRect();return [r.left+r.width*0.55,r.top+r.height*0.5]})()")
+    sv.mouse.move(*c0)
+    sv.mouse.down()
+    sv.mouse.move(c0[0], c0[1] + 60, steps=5)
+    sv.mouse.up()
+    turned = sv.evaluate("(()=>{const g=S.art[S.art.length-1].g,M=screen(),a=P(M,g.p[0],g.p[1]),b=P(M,g.p[2],g.p[3]);return [S.art.every(r=>r.g===g),Math.abs(b[0]-a[0])<0.5,b[1]>a[1],g.live===undefined]})()")
+    check("dragging while placing turns the stamp", turned == [True] * 4, turned)
+    kept = sv.evaluate("""(()=>{const t=JSON.stringify(wrapSave('tiles',projectData())),n=S.art.length;const ok=openFile(t,'x.json'),g=S.art[0].g;return [ok,S.art.length===n,g.pb.one,g.pb.art.length]})()""") if sv.evaluate("typeof projectData") == "function" else None
+    tile = sv.evaluate("svgText()")
+    check("the stamp goes out as real shapes in the tile's own SVG", "<image" not in tile and "#ff0000" in tile and "#0000ff" in tile)
+    sv.wait_for_timeout(2600)
+    sv.reload()
+    sv.wait_for_timeout(500)
+    again = sv.evaluate("[S.art.length>0&&S.art[0].g.pb.one===true,brushList().some(b=>b.one&&brushName(b)==='red flag')]")
+    check("the stamp and its painting are there after a reload", again == [True, True] and (kept is None or kept == [True, True, True, 2]), [again, kept])
+    sv.evaluate("setTool('paint');galOpen(true)")
+    row = sv.evaluate("[$('myStamps').children.length,$('myStampsHead').hidden,$('pbRow').children.length,[...document.querySelectorAll('#brushGal button')].filter(b=>!b.title&&!b.getAttribute('aria-label')).length]")
+    check("your stamps have a row of their own in the library", row == [1, False, 0, 0], row)
+    with sv.expect_download() as dl:
+        sv.click('#readyRow .bgTile:first-child [data-bsvg]', force=True)
+    check("any brush in the library saves as an SVG", dl.value.suggested_filename == "Rope.svg", dl.value.suggested_filename)
+    # dropped on the page, one colour: it takes the ink; and a file saved here keeps its settings
+    sv.evaluate("""t=>{galOpen(false);const d=new DataTransfer();d.items.add(new File([t],'dot.svg',{type:'image/svg+xml'}));document.body.dispatchEvent(new DragEvent('drop',{dataTransfer:d,bubbles:true,cancelable:true}))}""",
+                f'<svg {W3}><circle cx="5" cy="5" r="5"/></svg>')
+    sv.wait_for_function("$('brushWin').open")
+    drop = sv.evaluate("[bwFollows(),$('bwName').value,bw.mode]")
+    sv.evaluate("t=>svgLoad(t,'Rope.svg')", Path(dl.value.path()).read_text(encoding="utf-8"))
+    rope = sv.evaluate("[bw.mode,bwLen(),bwFollows(),$('bwGap').offsetParent!==null]")
+    sv.click("#bwUndo")
+    check("a dropped one-colour drawing follows the ink; a brush saved here loads as it was; Undo brings back the one before", drop == [True, "dot", "one"] and rope == ["bend", 0.95, True, True] and sv.evaluate("[bw.art.length,bw.mode,bwLen()]") == [1, "one", 1], [drop, rope])
+    sv.click("#bwUse")
+    # the never-repeating editor: one click, one stamp per tile shape
+    sv.evaluate("$('amode').click()")
+    sv.wait_for_timeout(300)
+    sv.evaluate("document.querySelector('[data-atool=doodle]').click();setPaintTool('pattern')")
+    sv.mouse.click(640, 430)
+    ap1 = sv.evaluate("(()=>{const s=aper.save().design.strokes;return [s.length,s[0]&&s[0].pb.one,s[0]&&s[0].p.length]})()")
+    check("a click places a stamp in the never-repeating editor", ap1 == [1, True, 2], ap1)
+    check("no script errors with SVG brushes", not sv_errs and not sv_net, [sv_errs, sv_net])
+    sv.close()
+
     # the repeat cards scroll sideways on a narrow window: dragging them with the mouse scrolls without picking (2026-12-11)
     page.set_viewport_size({"width": 600, "height": 850})
     page.evaluate("localStorage.clear()")
