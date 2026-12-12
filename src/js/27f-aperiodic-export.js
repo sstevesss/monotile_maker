@@ -12,8 +12,12 @@
     return {parts,w:x-k*0.5,h};
   }
   const sample=i=>colours()({turn:0,family:i*4,odd:!!INK[D.tiling]&&i===(D.tiling==='kite'||D.tiling==='bee'?1:0)});
-  const svgInk=(i,id)=>ink(i).length?`<g clip-path="url(#${id})" fill="none" stroke-linecap="round" stroke-linejoin="round">`+
-    ink(i).map(k=>`<path d="M${(k.p.length>1?k.p:[k.p[0],k.p[0]]).map(q=>f3(q[0])+' '+f3(q[1])).join('L')}" stroke="${k.c}" stroke-width="${f3(k.w)}"/>`).join('')+'</g>':'';
+  const rich=i=>ink(i).some(e=>e.rich);
+  const boxOf=i=>{const xs=shape[i].def.map(p=>p[0]),ys=shape[i].def.map(p=>p[1]);return [Math.min(...xs)-1,Math.min(...ys)-1,Math.max(...xs)+1,Math.max(...ys)+1];};
+  // P13: doodles with the paint panel's brushes are written by aperSvg (08g)
+  const svgInk=(i,id)=>!ink(i).length?'':rich(i)?`<g clip-path="url(#${id})">${aperSvg(ink(i),boxOf(i),id+'d')}</g>`:
+    `<g clip-path="url(#${id})" fill="none" stroke-linecap="round" stroke-linejoin="round">`+
+    ink(i).map(k=>`<path d="M${(k.p.length>1?k.p:[k.p[0],k.p[0]]).map(q=>f3(q[0])+' '+f3(q[1])).join('L')}" stroke="${k.c}" stroke-width="${f3(k.w)}"/>`).join('')+'</g>';
   const clips=()=>shape.map((s,i)=>`<clipPath id="t${i}"><path d="${dPath([s.def])}"/></clipPath>`).join('');
   function tileSvg(){
     const k=val('amm'),{parts,w,h}=oneEach(k);
@@ -22,10 +26,12 @@
   }
   function patternSvg(){
     const w=acv.clientWidth,h=acv.clientHeight,{s,m}=view(w,h),fill=colours(),lines=$('alines').checked;
-    const d=shape.map(x=>dPath([thin(x.def,x.corners,0.002)])),doodles=shape.map((_,i)=>svgInk(i,'t'+i));
+    // doodles with the paint panel's brushes are written once (in defs) and used by every tile, so their ids stay unique
+    const d=shape.map(x=>dPath([thin(x.def,x.corners,0.002)])),defs=shape.map((_,i)=>rich(i)?`<g id="dk${i}">${svgInk(i,'t'+i)}</g>`:'').join(''),
+      doodles=shape.map((_,i)=>rich(i)?`<use href="#dk${i}"/>`:svgInk(i,'t'+i));
     const body=visible(w,h).map(q=>`<g transform="matrix(${mulT(m,q.t).map(v=>v.toFixed(4)).join(' ')})"><path d="${d[q.k]}" fill="${fill(q)}"`+
       (lines?` stroke="#15161c" stroke-width="${f3(1.1/s)}"`:'')+`/>${doodles[q.k]}</g>`).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${clips()}</defs>${body}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${clips()}${defs}</defs>${body}</svg>`;
   }
   function tileCanvas(){
     const probe=oneEach(1),f=1200/Math.max(probe.w,probe.h),{parts,w,h}=oneEach(f),c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);

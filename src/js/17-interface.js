@@ -19,8 +19,10 @@ function showPage(name){
   if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
 }
+// P13: the aperiodic editor's Doodle tool, with its paint panel showing
+function aperDoodling(){return !!document.body.dataset.aper&&document.body.dataset.adraw==='doodle'&&shown!=='More'&&shown!=='Designs';}
 function syncPage(){
-  const aper=!!document.body.dataset.aper,page=aper?(shown==='More'||shown==='Designs'?shown:'Aperiodic'):shown;
+  const aper=!!document.body.dataset.aper,page=aper?(shown==='More'||shown==='Designs'?shown:document.body.dataset.adraw==='doodle'?'Draw':'Aperiodic'):shown;
   document.querySelectorAll('#pages>.page').forEach(p=>{const off=p.dataset.page!==page;if(p.hidden!==off)p.hidden=off;});
   $('panelTitle').textContent=PAGE_TITLES[page];
   $('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');$('designsBtn').setAttribute('aria-pressed',shown==='Designs');
@@ -71,7 +73,8 @@ function fold(on){if(!on)peeking=true;$('side').classList.toggle('folded',on);do
 function peekH(){
   const page=document.querySelector('#pages>.page:not([hidden])');let m=page&&page.querySelector('[data-peek]');
   if(!m||folded())return sheetHalf();
-  if(!m.offsetParent)m=[...page.querySelectorAll('[data-peek]')].find(e=>e.offsetParent)||m;
+  if(!m.offsetParent)m=[...page.querySelectorAll('[data-peek]')].find(e=>e.offsetParent)||null;
+  if(!m)return sheetHalf();
   $('pages').scrollTop=0;return Math.round(m.getBoundingClientRect().bottom-$('side').getBoundingClientRect().top+6+44);
 }
 function sizeSheet(h){

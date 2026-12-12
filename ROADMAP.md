@@ -93,7 +93,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
-| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P9j done and pushed |
+| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P11 done and pushed, P12 dropped, P13 done (not pushed) |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | Planned (owner, 2026-12-09) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Planned (owner, 2026-12-09) |
 | 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
@@ -780,8 +780,8 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P10c | Neon refinements (owner, 2026-12-12): (1) Vine's bright stem is too wide for the vine: make it thinner, in step with the stem; (2) a short bright flick up the middle of each Vine leaf, like a centre line (built from the same leaf shapes, so it moves and saves with them); (3) the speckle haze shows as a big rectangle: the haze is cut off by the box the dots are stored in, which never got the glow's extra reach (speckle boxes use the dot size, not `reachW`). Once it reaches far enough, the blur already gives each dot its own halo, and where they overlap they merge into one haze that follows the shape of the cloud (the owner's two ideas are the same thing here), so no envelope needs working out. Check: no hard edge round the haze; the speed of Neon speckle | S || Done and pushed 2026-12-12 (see "Phase P10c") |
 | P10b | Two layers in the brush canvas (owner's idea, 2026-12-12): "Follows my ink" and "Keeps its colours" in place of the one switch, so part of a brush takes the ink and part stays as drawn (a ladybird's spots, a fairy light's wire); the other layer shown faintly; per-piece flag in saved brushes, old brushes open as before (switch on: all follow; off: all keep); a pass over the ready-made brushes | S || Done and pushed 2026-12-12 (see "Phase P10b") |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | Done and pushed |
-| P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
-| P13 | Aperiodic doodling gets the new brushes, effects and panel | M | |
+| ~~P12~~ | Same scribble, different rules: dropped by the owner (2026-12-12) after P11 turned out a quick novelty | | Dropped |
+| P13 | Aperiodic doodling gets the new brushes, effects and panel | M | Done, not pushed yet |
 
 Rough total: about 50-60 short sessions. The foundation (P1a-P1c) is the biggest single block; P2 onwards are each
 usable on their own.
@@ -795,9 +795,7 @@ will say so.
 ### More decisions (owner, 2026-12-05, answered ahead)
 - Neon and Metallic work on ordinary brushes too (P10).
 - Night tiles: a switch decides whether they are saved with the design. Off: the design opens on normal tiles.
-- "Keep this one" (P12) saves both to My designs: the original untouched under its own name, the new one under the
-  same name with a short ending, as other apps name copies (for example "Fish 2"; the exact wording is shown in the
-  P2 mockup for approval).
+- ~~"Keep this one" (P12)~~: P12 was dropped (2026-12-12).
 
 ### Phase P0 (2026-12-05)
 - `tests/bench.py` has a "busy painting": 200 strokes from a fixed random sequence (short wandering lines, 8 colours,
@@ -1568,4 +1566,26 @@ Done and pushed: Follow the thread. Owner: a neat novelty, good enough to keep u
   pieces to join; later taps 0.1 s). Pulse frames 0.3 ms of script. Bench rows `busy ... thread ...`.
 - Checks: classifications, Esc, T, tool change, edit, One tile view; 15 kinds of repeat (one and two tiles): lit pieces lie on
   painted ink, and the traced thread matches a slow search over 9 x 9 repeats. Not tested: phones and touch, aperiodic (not offered).
+
+### Phase P13 (2026-12-12)
+Done, not pushed yet: aperiodic doodling gets the paint panel.
+- In the never-repeating editor, Doodle now shows the paint panel (its Colours page, the paint column and bar) instead of the old
+  colour and thickness controls; Move shows the tile settings again (as does "Tile settings" on the Colours page).
+- Doodles can use: Smooth and Soft brushes, Vine, every pattern brush (ready ones and your own), the eraser (rubs out doodles
+  only), Size, Opacity, soft edge, Neon and Metallic, and every palette, recent colour and the colour picker (see-through inks too).
+  Not offered there: shapes, fill and gradients, stamps, speckle, rainbow, select, layers, steadiness, hold to straighten,
+  reshaping the last magic stroke, Follow the thread, the tile-editor keys (B, E, [ ], X).
+- A doodle now carries on into each tile it is drawn across (owner's wish): each piece belongs to the tile it lies on, so every
+  tile of that shape shows it, entering at the same place on its edge. It joins up where the same tiles meet the same way (as
+  where it was drawn) and starts or stops at the edge elsewhere, like the ghost cursors. One Undo takes the whole stroke.
+- Doodles are still copied to every tile of the same shape, and still bend with the edges. Each shape's doodles
+  are now drawn once into a picture, turned once for each way the tiles face, and laid on every copy. This is also much quicker
+  for plain doodles: a spectre full of plain doodles went from about 126 ms a frame to about 22.
+- Saved in the same aperiodic design (strokes gain optional look fields, checked when opened; unknown fields are ignored).
+  An older copy of the app opens such a file without the looks, and refuses see-through inks.
+- SVG exports write the looks as shapes, filters and masks (each shape's doodles once, used by every tile); pictures and the
+  tile picture draw them too.
+- Checks: the panel per tool, every look saved, file round trip, Undo/Redo, damaged looks refused, tile picture and SVG.
+  Bench rows `spectre brushes ...`. Not tested: real phones and pens (the phone sheet was looked at in a screenshot), every
+  tiling with every brush (spectre was checked; the others use the same code).
 

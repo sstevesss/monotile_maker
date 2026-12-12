@@ -147,6 +147,19 @@ for(const kind of ['spectre','hat','penrose','kite','ab','bee']){
   }
   __t.setSlider('azoom',26);
 }
+// P13: spectre with 12 doodles drawn with the paint panel's brushes (Vine and Neon, soft, Metallic, see-through, an eraser):
+// a frame zoomed in and right out (each tile shape's doodles come from one picture), and opening it (pictures made again)
+{$('akind').value='spectre';$('akind').onchange();await wait();
+ const looks=[{mg:'vine',sd:7,fx:'n',fs:0.5},{sf:0.5},{fx:'m',fs:0.6},{op:0.5},{fx:'n',fs:0.8},{e:1}],strokes=[];
+ for(let i=0;i<12;i++){const p=[];for(let j=0;j<60;j++)p.push([0.3+1.6*j/60,0.4+0.25*i/12+0.15*Math.sin(j/5+i)]);
+   const L=looks[i%6];strokes.push({c:L.e?'#000000':['#3ee07a','#ff2e92','#d4a017','#2e86de'][i%4],w:0.12,p,on:'spectre',...L});}
+ const w={app:'monotile',v:4,mode:'aperiodic',design:{...JSON.parse(JSON.stringify(aper.data)),strokes},meta:{}};
+ let t=performance.now();openFile(JSON.stringify(w));$('azoom').dispatchEvent(new Event('input'));await new Promise(r=>requestAnimationFrame(r));
+ const ctx=$('ac').getContext('2d');ctx.getImageData(0,0,1,1);R['spectre brushes open and first frame']=+(performance.now()-t).toFixed(1);
+ for(const z of [26,6]){__t.setSlider('azoom',z);await wait();
+   t=performance.now();for(let i=0;i<10;i++){$('azoom').dispatchEvent(new Event('input'));await new Promise(r=>requestAnimationFrame(r));ctx.getImageData(0,0,1,1);}
+   R['spectre brushes frame zoom '+z]=+((performance.now()-t)/10).toFixed(1);}
+ __t.setSlider('azoom',26);}
 return R;}"""
 
 # Frame times during a real 2-second mouse drag: the script work behind each drawn frame (the pointer

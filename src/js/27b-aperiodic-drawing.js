@@ -41,28 +41,16 @@
   const unbend=(q,s)=>{let p=q.slice();for(let i=0;i<12;i++){const b=bend(p,s);p=[p[0]+0.7*(q[0]-b[0]),p[1]+0.7*(q[1]-b[1])];}return p;};
   // doodles are stored on the straight-edged tile, so they bend when the edges do
   const strokeKey=k=>INK[D.tiling]?INK[D.tiling]+k:D.tiling;
-  // is the whole line clear of the tile's edge? then it never needs clipping
-  function wellInside(pts,x,w){
-    const r=w/2+0.02,def=x.def,n=def.length;
-    a.setTransform(1,0,0,1,0,0);
-    return pts.every(q=>{
-      if(!a.isPointInPath(x.path,q[0],q[1]))return false;
-      for(let i=0;i<n;i++){
-        const P=def[i],Q=def[(i+1)%n],dx=Q[0]-P[0],dy=Q[1]-P[1],t=Math.max(0,Math.min(1,((q[0]-P[0])*dx+(q[1]-P[1])*dy)/(dx*dx+dy*dy||1)));
-        if((q[0]-P[0]-t*dx)**2+(q[1]-P[1]-t*dy)**2<r*r)return false;
-      }
-      return true;
-    });
-  }
   let bentCache=new WeakMap();
   function bentStroke(d,x){
     let e=bentCache.get(d);
-    if(!e||e.shape!==x||e.size!==size()){e={shape:x,size:size(),c:d.c,w:d.w,p:[],path:new Path2D(),inside:true};bentCache.set(d,e);}
+    if(!e||e.shape!==x||e.size!==size()){e={shape:x,size:size(),c:d.c,w:d.w,p:[],path:new Path2D(),d,rich:aperRich(d),g:null};bentCache.set(d,e);}
     if(e.p.length<d.p.length){
       const more=d.p.slice(e.p.length).map(p=>bend(p,x));
       more.forEach(q=>{if(e.p.length)e.path.lineTo(q[0],q[1]);else{e.path.moveTo(q[0],q[1]);e.path.lineTo(q[0]+0.001,q[1]);e.path.moveTo(q[0],q[1]);}e.p.push(q);});
-      e.inside=e.inside&&wellInside(more,x,e.w);
+      e.g=null;
     }
+    if(e.rich&&!e.g)e.g=aperRecipe(d,e.p);
     return e;
   }
   const ink=k=>{const x=shape[k];return x.ink||(x.ink=D.strokes.filter(d=>d.on===strokeKey(k)).map(d=>bentStroke(d,x)));};
@@ -89,9 +77,29 @@
     let p=x.light.get(key);if(!p)x.light.set(key,p=pathFrom(thin(x.def,x.corners,1.5**step)));
     return p;
   }
+  // P13: a tile shape's doodles drawn once into a picture (in the tile's own units at about sc pixels per unit, clipped to
+  // the tile), laid on every copy of that shape. The finished doodles are kept as one picture (x.base); while a doodle is
+  // being drawn it goes on a copy of that each frame (x.view), so only the newest stroke is drawn again.
+  const PIC_MAX=2048;let picId=0;
+  function inkPicture(x,list,sc){
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    for(const q of x.def){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}
+    sc=Math.min(sc,PIC_MAX/Math.max(x1-x0,y1-y0,1e-6));
+    const live=act&&act.kind==='doodle'?act.stroke:null,done=list.filter(e=>e.d!==live),cur=list.find(e=>e.d===live);
+    const W=Math.ceil((x1-x0)*sc)+2,H=Math.ceil((y1-y0)*sc)+2,M=[sc,0,0,sc,1-x0*sc,1-y0*sc];
+    const fresh=b=>{if(!b)b=document.createElement('canvas');if(b.width!==W||b.height!==H){b.width=W;b.height=H;}const c=b.getContext('2d');
+      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.setTransform(...M);return b;};
+    const draw_=(c,es)=>{c.save();c.clip(x.path);for(const e of es){if(e.rich)aperDrawRec(c,e.g);else{c.lineCap=c.lineJoin='round';c.strokeStyle=e.c;c.lineWidth=e.w;c.stroke(e.path);}}c.restore();};
+    let B=x.base;
+    if(!B||B.sc!==sc||B.list.length!==done.length||B.list.some((e,i)=>e!==done[i])){
+      const cv=fresh(B&&B.cv);draw_(cv.getContext('2d'),done);B=x.base={sc,list:done,cv,box:[x0-1/sc,y0-1/sc,W/sc,H/sc],id:++picId};}
+    if(!cur)return B;
+    const v=fresh(x.view);x.view=v;const c=v.getContext('2d');c.setTransform(1,0,0,1,0,0);c.drawImage(B.cv,0,0);c.setTransform(...M);draw_(c,[cur]);
+    return {cv:v,box:B.box,id:++picId};
+  }
   function strokeOn(x,list){
     x.lineCap=x.lineJoin='round';
-    for(const k of list){x.strokeStyle=k.c;x.lineWidth=k.w;x.beginPath();k.p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));if(k.p.length===1)x.lineTo(k.p[0][0]+0.001,k.p[0][1]);x.stroke();}
+    for(const k of list){if(k.rich){aperDrawRec(x,k.g);x.lineCap=x.lineJoin='round';continue;}x.strokeStyle=k.c;x.lineWidth=k.w;x.beginPath();k.p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));if(k.p.length===1)x.lineTo(k.p[0][0]+0.001,k.p[0][1]);x.stroke();}
   }
 
   function colours(){
@@ -130,15 +138,32 @@
     a.lineJoin='round';a.lineWidth=s<14?1:lines?Math.max(1,k):0.8*k;
     for(const [c,g] of groups){a.strokeStyle=lines?'#15161c':c;a.stroke(g);}
     shape.forEach((x,i)=>{
-      const here=places.filter(p=>p.q.k===i);
-      for(const d of ink(i)){
-        a.strokeStyle=d.c;a.lineCap=a.lineJoin='round';
-        if(d.inside){// wholly inside the tile: no clipping needed, so draw them all at once
-          const all=new Path2D();for(const p of here)all.addPath(d.path,p.as);
-          a.setTransform(1,0,0,1,0,0);a.lineWidth=d.w*s*k;a.stroke(all);
-        }else for(const p of here){a.save();a.setTransform(...p.v);a.clip(x.path);a.lineWidth=d.w;a.stroke(d.path);a.restore();}
+      const here=places.filter(p=>p.q.k===i),list=ink(i);
+      // (plain doodles too: drawing them as lines over every copy, or clipping copy by copy, was many times slower)
+      if(!here.length||!list.length)return;
+      {
+        // pictures at a resolution that changes in steps of about a fifth, so zooming does not redraw them every frame
+        const v=here[0].v,sc=2**(Math.ceil(Math.log2(Math.sqrt(Math.abs(v[0]*v[3]-v[1]*v[2]))||1)*4)/4),pic=inkPicture(x,list,sc),b=pic.box;
+        // copies face only a few ways: the picture is turned once for each way (kept while the picture and the way stay the
+        // same), then laid on every copy facing that way without turning or resizing, which is far quicker
+        a.setTransform(1,0,0,1,0,0);a.imageSmoothingEnabled=true;
+        if(!x.spr||x.spr.pic!==pic.id)x.spr={pic:pic.id,ways:x.spr?x.spr.ways:new Map(),made:new Set()};
+        for(const p of here){
+          const v=p.v,key=Math.round(v[0]*1e3)+','+Math.round(v[1]*1e3)+','+Math.round(v[2]*1e3)+','+Math.round(v[3]*1e3);
+          let sp=x.spr.ways.get(key);
+          if(!x.spr.made.has(key)){
+            let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+            for(const [u,w] of [[b[0],b[1]],[b[0]+b[2],b[1]],[b[0],b[1]+b[3]],[b[0]+b[2],b[1]+b[3]]]){const X=v[0]*u+v[2]*w,Y=v[1]*u+v[3]*w;
+              if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y;}
+            if(!sp){if(x.spr.ways.size>64)x.spr.ways.clear();sp={cv:document.createElement('canvas')};x.spr.ways.set(key,sp);}
+            const W=Math.ceil(x1-x0)+2,H=Math.ceil(y1-y0)+2;if(sp.cv.width!==W||sp.cv.height!==H){sp.cv.width=W;sp.cv.height=H;}
+            const c=sp.cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.imageSmoothingEnabled=true;
+            c.setTransform(v[0],v[1],v[2],v[3],1-x0,1-y0);c.drawImage(pic.cv,b[0],b[1],b[2],b[3]);sp.ox=x0-1;sp.oy=y0-1;x.spr.made.add(key);
+          }
+          a.drawImage(sp.cv,v[4]+sp.ox,v[5]+sp.oy);
+        }
+        return;
       }
-      a.setTransform(1,0,0,1,0,0);
     });
   }
   const draw=()=>{if(on&&!queued){queued=true;requestAnimationFrame(drawTiles);}};

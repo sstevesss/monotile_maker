@@ -35,7 +35,10 @@
   for(const id of ['ahat','ahatN'])$(id).addEventListener('change',()=>{setAngle(val('ahat'));settle();});
   document.querySelectorAll('[data-angle]').forEach(b=>b.onclick=()=>{setAngle(+b.dataset.angle);setSlider('ahat',D.angle);settle();});
   $('adel').onclick=()=>remove(picked);
-  const setAtool=t=>{tool=t;document.querySelectorAll('[data-atool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.atool===t));acv.style.cursor=t==='move'?'grab':'crosshair';};
+  // P13: Doodle shows the paint panel (its Colours page, brushes and settings); Move shows the tile settings
+  const setAtool=t=>{tool=t;document.querySelectorAll('[data-atool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.atool===t));acv.style.cursor=t==='move'?'grab':'crosshair';
+    if(t==='doodle'&&!APER_TOOLS.includes(paintTool))setPaintTool('pencil');document.body.dataset.adraw=t;};
+  $('aclear2').onclick=()=>$('aclear').click();$('aback').onclick=()=>setAtool('move');
   document.querySelectorAll('[data-atool]').forEach(b=>b.onclick=()=>setAtool(b.dataset.atool));
   $('aclear').onclick=()=>{const mine=s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling;if(D.strokes.some(mine))edit(()=>{D={...D,strokes:D.strokes.filter(s=>!mine(s))};});};
   for(const id of ['atheme','aby','alines'])$(id).onchange=()=>{draw();keep();};
@@ -79,7 +82,7 @@
   const TIPS={
     amode:'Tiles that cover the plane without ever repeating',akind:'Which never-repeating tiling to play with',ahat:'Proportions of the hat tile: 60 is the hat, 30 the turtle',edge:'Drag the blue dots; the red dashed line shows how far the held dot can go. Click the line to add a dot, double-click one to remove it',
     ashape:'Start from a ready-made edge',arandom:'Try a random edge',asmooth:'Curved edges, or straight lines between dots',adel:'Remove the highlighted dot',
-    aclear:'Remove every doodle',apen:'Doodle colour',awidth:'Thickness of the doodle line',atheme:'Colour scheme',aby:'What decides each tile’s colour',
+    aclear:'Remove every doodle',aclear2:'Remove every doodle',aback:'Back to the tile shapes, edges and colours (the Move tool)',atheme:'Colour scheme',aby:'What decides each tile’s colour',
     alines:'Show or hide the lines between tiles',azoom:'Make the tiles bigger or smaller',arot:'Turn the whole pattern',
     amm:'Real-world length of one short side of a tile, for SVG and 3D exports',
     adepth:'How tall the 3D print is',

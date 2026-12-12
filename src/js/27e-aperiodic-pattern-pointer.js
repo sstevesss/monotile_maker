@@ -19,15 +19,16 @@
     if(ev.pointerType==='touch'&&performance.now()-penAt<1000)return;if(ev.pointerType==='pen')penAt=performance.now();
     acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
     if(points.size===2){
-      if(act&&act.kind==='doodle'){D.strokes.pop();clearInk();fadeUi(false);}act=null;
+      if(act&&act.kind==='doodle'){D.strokes.splice(act.from);clearInk();fadeUi(false);}act=null;
       const [p,q]=[...points.values()],mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
       pinching={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:val('azoom'),pan:pan.slice(),w:toWorld(mid)};draw();return;}
     if(points.size>2)return; // a third finger (a three-finger tap) starts nothing
     say('');
     if(tool==='move'){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
-    const was=text(),stroke={c:$('apen').value,w:val('awidth')/20/size(),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))]};
-    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,last:hit.p};fadeUi(true);draw();
+    // P13: the brush, colour, size and look come from the paint panel (aperLook, 08g)
+    const was=text(),look=aperLook(),stroke={c:look.c,w:r3(val('pen')*APER_PEN/size()),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))],...look.o};
+    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,lastW:toWorld(where(ev)),from:D.strokes.length-1};fadeUi(true);draw();
   };
   acv.onpointermove=ev=>{
     if(ev.pointerType==='pen')penAt=performance.now();
@@ -45,12 +46,22 @@
       pan=[act.pan[0]-d[0],act.pan[1]-d[1]];
       const far=Math.hypot(pan[0]-centre[0],pan[1]-centre[1]);if(far>60)pan=pan.map((v,i)=>centre[i]+(v-centre[i])*60/far);
     }else{
-      // the line stays on the tile it started on
-      const p=apT(invert(act.tile.t),toWorld(where(ev)));
-      const s=shape[act.tile.k];a.setTransform(1,0,0,1,0,0);if(!a.isPointInPath(s.path,p[0],p[1]))return;
-      const n=Math.ceil(Math.hypot(p[0]-act.last[0],p[1]-act.last[1])/0.12);
-      for(let i=1;i<=n;i++)act.stroke.p.push(tidyPoint(unbend([act.last[0]+(p[0]-act.last[0])*i/n,act.last[1]+(p[1]-act.last[1])*i/n],s)));
-      act.last=p;clearInk();
+      // the line goes on into the next tile: the rest is that tile's own doodle, so every tile of its shape shows it, entering
+      // at the same place on its edge (joined up only where the same tiles meet the same way, as here)
+      const W=toWorld(where(ev)),L=act.lastW,n=Math.ceil(Math.hypot(W[0]-L[0],W[1]-L[1])/0.12);
+      a.setTransform(1,0,0,1,0,0);
+      let prev=L;
+      for(let i=1;i<=n;i++){
+        const w=[L[0]+(W[0]-L[0])*i/n,L[1]+(W[1]-L[1])*i/n],x=shape[act.tile.k],p=apT(invert(act.tile.t),w);
+        if(a.isPointInPath(x.path,p[0],p[1])){act.stroke.p.push(tidyPoint(unbend(p,x)));prev=w;continue;}
+        const hit=tileAt(w);if(!hit){prev=w;continue;}  // past the edge of the patch
+        // each piece runs a step past the edge on both sides (each is cut to its own tile), so the line has no gap here
+        act.stroke.p.push(tidyPoint(unbend(p,x)));
+        const y=shape[hit.q.k],{p:_,on:__,...look}=act.stroke,stroke={...look,on:strokeKey(hit.q.k),
+          p:[tidyPoint(unbend(apT(invert(hit.q.t),prev),y)),tidyPoint(unbend(hit.p,y))]};
+        D.strokes.push(stroke);act.stroke=stroke;act.tile=hit.q;prev=w;
+      }
+      act.lastW=W;clearInk();
     }
     draw();
   };

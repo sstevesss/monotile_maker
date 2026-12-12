@@ -3953,6 +3953,96 @@ with page_with_hooks(HOOK) as (page, errors):
           and old == ["keep", True, False] and duck == [True, "#f39a1e", True],
           [layers, pick_other, pick_mine, swapped, cols, rt2, odd, old, duck])
 
+    # ----- paint update P13: aperiodic doodles with the paint panel's brushes, colours and effects
+    page.click("#amode")
+    page.click('[data-akind="spectre"]')
+    page.wait_for_timeout(200)
+    page.click('[data-atool="doodle"]')
+    shows = "(el=>el.getClientRects().length>0)"
+    ui = page.evaluate(f"""[{shows}($('paintTools')),{shows}($('paintBar')),$('panelTitle').textContent,
+      [...$('paintTools').querySelectorAll('button')].filter({shows}).map(b=>b.dataset.paint||b.id),
+      ['steadyRow','tileInks','layersBox','clear'].map(id=>!{shows}($(id))),{shows}($('aclear2'))]""")
+    page.click('[data-atool="move"]')
+    back = page.evaluate(f"[!{shows}($('paintTools')),$('panelTitle').textContent]")
+    page.click('[data-atool="doodle"]')
+    page.evaluate("setSlider('azoom',60)")
+    ab = page.locator("#ac").bounding_box()
+
+    def aring(cx, cy, r=30):
+        page.mouse.move(ab["x"] + cx + r, ab["y"] + cy)
+        page.mouse.down()
+        for i in range(30):
+            page.mouse.move(ab["x"] + cx + r * math.cos(i / 4), ab["y"] + cy + r * math.sin(i / 4))
+        page.mouse.up()
+
+    def last_look():
+        return page.evaluate("(()=>{const k=aper.data.strokes.at(-1);return Object.keys(k).filter(f=>!['p','on'].includes(f)).sort().map(f=>f+(f==='pb'?'':'='+k[f])).join(' ');})()")
+
+    looks = []
+    page.click("#brushBtn"); page.click('[data-brush="smooth"]'); page.click('[data-fx="flat"]')
+    page.evaluate("setInk('#2e86de');setSlider('pen',1.5);setSlider('op',100)")
+    aring(250, 450); looks.append(last_look())
+    page.click('[data-brush="soft"]'); aring(320, 520); looks.append(last_look())
+    page.click("#magicBtn"); page.click('[data-paint="vine"]'); page.click('[data-fx="neon"]'); page.evaluate("setInk('#3ee07a')")
+    aring(250, 600); looks.append(last_look())
+    gal_click("#brushGal [data-ready]"); page.click('[data-fx="metal"]')
+    aring(400, 450); looks.append(last_look())
+    page.click("#brushBtn"); page.click('[data-brush="smooth"]'); page.click('[data-fx="flat"]'); page.evaluate("setInk('#00000059');setSlider('op',50)")
+    aring(400, 600); looks.append(last_look())
+    page.evaluate("setSlider('op',100)"); page.click('[data-paint="erase"]')
+    n_before_erase = page.evaluate("aper.data.strokes.length")
+    aring(250, 600, 12); looks.append(last_look())
+    ok_looks = (looks[0].startswith("c=#2e86de w=") and " sf=" in looks[1] and "fs=0.5 fx=n mg=vine" in looks[2] and "sd=" in looks[2]
+                and "fx=m mg=pat pb sd=" in looks[3] and looks[4].startswith("c=#00000059 op=0.5") and looks[5].startswith("c=#000000 e=1"))
+    # every look survives a file; Undo takes the last doodle off and Redo brings it back (pattern brush still drawn)
+    data = json.loads(page.evaluate("JSON.stringify(aper.data)"))
+    page.click("#undo"); n_undo = page.evaluate("aper.data.strokes.length"); page.click("#redo")
+    page.wait_for_timeout(100)
+    redo_ok = json.loads(page.evaluate("JSON.stringify(aper.data)")) == data
+    w = page.evaluate("JSON.stringify(aper.save())")
+    page.evaluate("$('aclear2').click()")
+    cleared = page.evaluate("aper.data.strokes.length")
+    reopened = page.evaluate(f"openFile({json.dumps(w)})") and json.loads(page.evaluate("JSON.stringify(aper.data)")) == data
+    # damaged looks are refused and change nothing
+    odd = []
+    for bad in ["{fx:'x',fs:0.5}", "{op:2}", "{mg:'pat',sd:3,pb:{len:1}}", "{mg:'vine',sd:-1}", "{e:1,fx:'n',fs:0.5}", "{sd:4}"]:
+        odd.append(page.evaluate(f"""(()=>{{const w=JSON.parse({json.dumps(w)});Object.assign(w.design.strokes[0],{bad});const before=JSON.stringify(aper.data);
+          const r=openFile(JSON.stringify(w));return !r&&JSON.stringify(aper.data)===before;}})()"""))
+    # the doodles are drawn with their looks (the tile picture differs from one with the same lines plain), and the SVG has
+    # the glow filter, the eraser's mask and one copy of the doodles used by every tile
+    rich_px = page.evaluate("""(()=>{const a=aper.exports.tileCanvas(),A=a.getContext('2d').getImageData(0,0,a.width,a.height).data;
+      const keep=JSON.stringify(aper.data),d=JSON.parse(keep);d.strokes=d.strokes.map(k=>({c:k.c.slice(0,7),w:k.w,p:k.p,on:k.on}));
+      openFile(JSON.stringify({app:'monotile',v:4,mode:'aperiodic',design:d,meta:{}}));
+      const b=aper.exports.tileCanvas(),B=b.getContext('2d').getImageData(0,0,b.width,b.height).data;openFile(JSON.stringify({app:'monotile',v:4,mode:'aperiodic',design:JSON.parse(keep),meta:{}}));
+      let n=0;for(let i=0;i<A.length;i+=4)if(Math.abs(A[i]-B[i])+Math.abs(A[i+1]-B[i+1])+Math.abs(A[i+2]-B[i+2])>60)n++;return n;})()""")
+    svg = page.evaluate("""(()=>{const t=aper.exports.patternSvg(),x=new DOMParser().parseFromString(t,'image/svg+xml');
+      return [!x.querySelector('parsererror'),t.includes('<filter'),t.includes('<mask'),(t.match(/<use href="#dk0"/g)||[]).length,(t.match(/id="dk0"/g)||[]).length,
+        !new DOMParser().parseFromString(aper.exports.tileSvg(),'image/svg+xml').querySelector('parsererror')]})()""")
+    # a line drawn across tiles carries on into each tile it reaches (one piece per tile, same look); one Undo takes it all
+    before = page.evaluate("aper.data.strokes.length")
+    page.click("#brushBtn"); page.click('[data-brush="smooth"]'); page.click('[data-fx="neon"]')
+    page.mouse.move(ab["x"] + 200, ab["y"] + 700); page.mouse.down()
+    for i in range(40):
+        page.mouse.move(ab["x"] + 200 + i * 8, ab["y"] + 700 - i * 6)
+    page.mouse.up()
+    cross = page.evaluate(f"(()=>{{const s=aper.data.strokes.slice({before});return [s.length,s.every(k=>k.fx==='n'&&k.w===s[0].w)];}})()")
+    page.click("#undo")
+    cross.append(page.evaluate("aper.data.strokes.length") == before)
+    page.click('[data-fx="flat"]')
+    page.click('[data-atool="move"]')
+    page.click('[data-mode="1"]')
+    page.wait_for_timeout(200)
+    tiles_again = page.evaluate(f"[{shows}(document.querySelector('[data-tool=paint]')),$('paintBar').hidden||tool==='paint']")
+    check("P13: aperiodic Doodle shows the paint panel (brush and eraser only, no steadiness, tile inks, layers or Clear drawing), Move "
+          "the tile settings; doodles take the brush, soft edge, Vine, pattern brushes, Neon, Metallic, see-through inks, opacity and "
+          "the eraser; they survive a file, Undo and Redo; damaged looks are refused; the tile picture and SVG show them; a line carries "
+          "on across tiles (one piece per tile, one Undo)",
+          ui[:3] == [True, True, "Colours"] and ui[3] == ["brushBtn", "erase"] and all(ui[4]) and ui[5]
+          and back == [True, "Never-repeating tiles"] and ok_looks and cleared == 0 and reopened and n_undo == n_before_erase and redo_ok
+          and all(odd) and rich_px > 2000 and svg[:3] == [True, True, True] and svg[3] > 20 and svg[4] == 1 and svg[5] and all(tiles_again)
+          and cross[0] >= 3 and cross[1] and cross[2],
+          [ui, back, looks, cleared, reopened, n_undo, redo_ok, odd, rich_px, svg, tiles_again, cross])
+
     # ----- paint update P11: Follow the thread
     def lat_px(x, y):
         return page.evaluate(f"P(screen(),{x},{y})")

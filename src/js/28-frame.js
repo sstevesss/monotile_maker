@@ -66,7 +66,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='0')$('view').click();
 });
 // the panel follows the editor when switching between the tile editor and the aperiodic one
-new MutationObserver(()=>{syncPage();showZoom();showRedo(aperOn()?aper.canRedo:future.length>0);pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper']});
+new MutationObserver(()=>{syncPage();showZoom();showRedo(aperOn()?aper.canRedo:future.length>0);pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper','data-adraw']});
 syncPage();syncControls();showZoom();
 
 // ---------- phone: bottom toolbar, pull-up sheet, More, finger taps ----------

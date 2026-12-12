@@ -470,6 +470,16 @@ at another place adds a shift, `shiftBasis`; skips pairs already joined at that 
 `threadAt(g)` (from paintDown) sets `thread` {kind loop|ends|forever|net, places, basis}; `threadView()` (from draw) rebuilds the screen
 path (`threadPieces`, nearest first up to `THREAD_PTS`), after 160 ms rest when the view moves; `threadPaint` on `#threadCv`
 (`body.thread`), static layer `thread.stat` + pulse. `threadOff()` from Esc (17, before selKey) and `setPaintTool`.
+P13 done (not pushed): aperiodic doodles with the paint panel. `08g-aperiodic-brushes.js`: a doodle `{c,w,p,on}` may carry `APER_LOOK`
+fields (op, sf, fx/fs, e, mg+sd, pb); `aperLook()` reads the panel (`APER_TOOLS` pencil/vine/pattern/erase; width = pen*`APER_PEN`/size()),
+`aperLookRead` checks files (27c parse; undo `restore` re-reads pb), `aperRecipe` makes a line recipe from the bent points (bentStroke `e.g`),
+`aperDrawRec` draws one like drawGroup, `aperSvg` writes SVG (pre-sets `gridBoxes` so svgFx sizes its filter). 27b: every doodle is drawn
+into one picture per tile shape (`inkPicture`: `x.base` finished doodles, `x.view` with the live one; scale in steps of 2^(1/4)), turned once per
+facing (`x.spr`, keyed by the linear part) and blitted per copy. UI: `setAtool` sets `body[data-adraw]` (not data-atool: that would match
+`[data-atool]` queries); `syncPage` shows `Draw` while doodling (`aperDoodling()`), `syncPaintDock` shows the dock; `.tiles-only` hides the
+rest inside the dock and page; `#fxBox` carries `data-peek` (peekH falls back to half when none shows).
+27e: a doodle drawn across tiles becomes one stroke per tile it crosses (`act.stroke` the current piece, `act.from` the first, so a
+two-finger start removes them all; pieces overlap a step past the edge so the line has no gap where it was drawn).
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

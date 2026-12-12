@@ -41,7 +41,8 @@ function syncPaintBar(){
 }
 // the column and the bar float beside the strip while painting (phones: they sit in the sheet instead)
 function syncPaintDock(){
-  const on=tool==='paint'&&shown==='Draw'&&!document.body.dataset.aper,inSheet=phone();
+  // (P13: in the aperiodic editor, while doodling with the Colours page shown)
+  const aper=!!document.body.dataset.aper,on=aper?aperDoodling():tool==='paint'&&shown==='Draw',inSheet=phone();
   for(const id of ['paintTools','paintBar']){const off=inSheet?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
   if(!on)colourPop(false);
 }
@@ -64,7 +65,7 @@ function colourPop(open){
 // a colour chosen from a palette or the picker ends rainbow ink
 function chooseInk(c){$('rainbow').checked=false;setInk(c);if(typeof gradTakesInk==='function')gradTakesInk(c);}
 function rainbowSwatch(){
-  const b=document.createElement('button');b.id='rainbowSw';b.className='sw rainbow';b.title='Rainbow ink: the colour changes along the line. Press again to stop';
+  const b=document.createElement('button');b.id='rainbowSw';b.className='sw rainbow tiles-only';b.title='Rainbow ink: the colour changes along the line. Press again to stop';
   b.setAttribute('aria-label','Rainbow ink');b.onclick=()=>{$('rainbow').checked=!$('rainbow').checked;showInk();};return b;
 }
 // ready palettes (the tile colours' own palette is #tileInks, made by showTileInks)

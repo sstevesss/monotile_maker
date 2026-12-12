@@ -57,7 +57,9 @@
   }
   function changed(){layout();rebuild();panel();drawEdge();draw();keep();}
   function remember(was){if(was===text())return;past.push(was);if(past.length>150)past.shift();future=[];if(on)showRedo(false);}
-  function restore(t){const {app,...o}=JSON.parse(t);D=o;picked=-1;changed();}
+  function restore(t){const {app,...o}=JSON.parse(t);
+    // a pattern brush comes back from the snapshot as a plain copy: check it again, so it is the same kind of brush as one drawn
+    o.strokes=o.strokes.map(k=>k.pb?{...k,pb:readBrush(k.pb)}:k);D=o;picked=-1;changed();}
   const undo=()=>{if(act||!past.length)return;future.push(text());restore(past.pop());showRedo(true);};
   const redo=()=>{if(act||!future.length)return;past.push(text());restore(future.pop());showRedo(future.length>0);};
   function edit(fn){const was=text();fn();remember(was);changed();}
@@ -66,7 +68,7 @@
     const num=v=>Number.isFinite(v)&&Math.abs(v)<200,pt=p=>Array.isArray(p)&&p.length===2&&p.every(num);
     const side=e=>e&&Array.isArray(e.pts)&&e.pts.length<=8&&e.pts.every(pt);
     if(!o||!side(o)||!Array.isArray(o.strokes)||
-       !o.strokes.every(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(pt)))throw new Error('bad');
+       !o.strokes.every(k=>k&&/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(k.c)&&num(k.w)&&k.w>0&&Array.isArray(k.p)&&k.p.length&&k.p.every(pt)))throw new Error('bad');
     const base=fresh_(),one=e=>({smooth:e.smooth!==false,pts:e.pts});
     const d={...base,pts:o.pts,smooth:o.smooth!==false,
       tiling:['spectre','hat','penrose','kite','ab','bee'].includes(o.tiling)?o.tiling:'spectre',which:o.which==='two'?'two':'one',
@@ -74,7 +76,7 @@
       pen:o.pen&&side(o.pen.one)&&side(o.pen.two)?{one:one(o.pen.one),two:one(o.pen.two)}:base.pen,
       kd:o.kd&&side(o.kd.one)&&side(o.kd.two)?{one:one(o.kd.one),two:one(o.kd.two)}:base.kd,
       ab:side(o.ab)?one(o.ab):base.ab,
-      strokes:o.strokes.map(k=>({c:k.c,w:k.w,p:k.p,on:['hat','rose0','rose1','kite0','kite1','ab0','ab1','bee0','bee1'].includes(k.on)?k.on:'spectre'}))};
+      strokes:o.strokes.map(k=>({c:k.c.toLowerCase(),w:k.w,p:k.p,...aperLookRead(k),on:['hat','rose0','rose1','kite0','kite1','ab0','ab1','bee0','bee1'].includes(k.on)?k.on:'spectre'}))};
     if((PAIRS[d.tiling]||d.tiling==='ab')&&!protosOf[d.tiling])makeModel(d.tiling,3);
     if(!fits({...d,tiling:'spectre'})||(INK[d.tiling]&&!fits(d)))throw new Error('bad');
     return d;

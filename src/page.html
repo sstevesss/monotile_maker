@@ -310,20 +310,20 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <button class="phone-only" id="moreBtn" aria-pressed="false"><svg class="ic"><use href="#i-more"/></svg>More</button>
 </nav>
 
-<nav id="paintTools" class="pill tiles-only" aria-label="Paint tools" hidden>
+<nav id="paintTools" class="pill" aria-label="Paint tools" hidden>
   <button id="brushBtn" class="b" aria-label="Brush" aria-pressed="false"><svg class="ic"><use href="#i-brush"/></svg></button>
-  <button id="shapesBtn" class="b" aria-label="Shapes" aria-pressed="false"><svg class="ic"><use href="#i-shape"/></svg></button>
-  <button data-paint="stamp" class="b" aria-label="Stamp"><svg class="ic"><use href="#i-stamp"/></svg></button>
-  <button data-paint="fill" class="b" aria-label="Fill"><svg class="ic"><use href="#i-fill"/></svg></button>
+  <button id="shapesBtn" class="b tiles-only" aria-label="Shapes" aria-pressed="false"><svg class="ic"><use href="#i-shape"/></svg></button>
+  <button data-paint="stamp" class="b tiles-only" aria-label="Stamp"><svg class="ic"><use href="#i-stamp"/></svg></button>
+  <button data-paint="fill" class="b tiles-only" aria-label="Fill"><svg class="ic"><use href="#i-fill"/></svg></button>
   <button data-paint="erase" class="b" aria-label="Eraser"><svg class="ic"><use href="#i-erase"/></svg></button>
-  <button data-paint="pick" class="b" aria-label="Pick colour"><svg class="ic"><use href="#i-pick"/></svg></button>
-  <button data-paint="select" class="b" aria-label="Select and move"><svg class="ic"><use href="#i-select"/></svg></button>
-  <button data-paint="thread" class="b" aria-label="Follow the thread"><svg class="ic"><use href="#i-thread"/></svg></button>
+  <button data-paint="pick" class="b tiles-only" aria-label="Pick colour"><svg class="ic"><use href="#i-pick"/></svg></button>
+  <button data-paint="select" class="b tiles-only" aria-label="Select and move"><svg class="ic"><use href="#i-select"/></svg></button>
+  <button data-paint="thread" class="b tiles-only" aria-label="Follow the thread"><svg class="ic"><use href="#i-thread"/></svg></button>
 </nav>
-<div id="paintBar" class="pill tiles-only" hidden>
+<div id="paintBar" class="pill" hidden>
   <b id="paintName">Brush</b>
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
-  <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
+  <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray" class="tiles-only">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
   <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><button id="brushPick" title="Pattern brushes: pick one, make your own, edit or delete"><canvas width="80" height="40"></canvas><span id="brushPickName">Pattern brushes</span><span aria-hidden="true">&#9662;</span></button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button></div>
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
@@ -336,7 +336,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <div id="softRow" data-slider="soft|Soft edge|5|100|5|50"></div>
   <div id="esoftRow" data-slider="esoft|Soft edge|0|100|5|0"></div>
   <div id="densityRow" data-slider="density|Density|25|300|25|100"></div>
-  <div id="steadyRow" data-slider="steady|Steadiness|0|100|5|0"></div>
+  <div id="steadyRow" class="tiles-only" data-slider="steady|Steadiness|0|100|5|0"></div>
   <div id="tolRow" data-slider="tol|Tolerance|0|100|5|25"></div>
   <div id="selSeg" class="seg" role="group" aria-label="Pick strokes by"><button data-selby="tap">Tap</button><button data-selby="lasso">Lasso</button></div>
   <button id="selDel">Delete</button>
@@ -465,7 +465,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   </section>
 
   <section class="page" data-page="Draw" hidden>
-    <div id="magicBox" hidden>
+    <div id="magicBox" class="tiles-only" hidden>
       <h3>Last magic stroke</h3>
       <p class="hint">Reshape the magic stroke you drew last, as long as you like.</p>
       <div data-slider="mWidth|Width %|30|300|5|100"></div>
@@ -473,7 +473,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
         <button id="mShuffle">Shuffle</button></div>
       <div id="mPat"><div data-slider="mGap|Gap %|0|300|5|0"></div><div data-slider="mLen|Piece length %|30|250|5|100"></div></div>
     </div>
-    <div id="gradBox" hidden>
+    <div id="gradBox" class="tiles-only" hidden>
       <h3>Gradient</h3>
       <div id="gradEdit"><div id="gradMids"></div><div id="gradView"><div id="gradCols"></div></div><div id="gradStops"></div></div>
       <div class="row"><button id="gradDel">Remove colour</button></div>
@@ -488,9 +488,9 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <div id="myGrads"></div><button id="saveGrad">Save this gradient</button>
       <p class="hint">Click the bar to add a colour. Drag a colour along it to move it. To take one out, click it, then Remove colour (or the Delete key, or drag it down off the bar); the diamonds move where each change is halfway. A colour you choose goes to the highlighted stop. After a fill, drag the handles on the pattern to reshape it.</p>
     </div>
-    <h3>From your tiles</h3>
-    <div id="tileInks" class="pal" data-peek></div>
-    <div id="fxBox"><h3>Effect</h3><div id="fxSeg" class="seg" role="group" aria-label="Effect"><button data-fx="flat" aria-pressed="true">Flat</button><button data-fx="neon">Neon</button><button data-fx="metal">Metallic</button></div>
+    <h3 class="tiles-only">From your tiles</h3>
+    <div id="tileInks" class="pal tiles-only" data-peek></div>
+    <div id="fxBox" data-peek><h3>Effect</h3><div id="fxSeg" class="seg" role="group" aria-label="Effect"><button data-fx="flat" aria-pressed="true">Flat</button><button data-fx="neon">Neon</button><button data-fx="metal">Metallic</button></div>
       <div id="fxRow" data-slider="fxs|Glow|0|100|5|50"></div></div>
     <h3>Ink and paper</h3>
     <div class="pal" data-pal="ink"></div>
@@ -506,17 +506,19 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div id="recent" class="pal"></div>
     <div id="myPals"></div>
     <button id="savePal">Save these colours as a palette</button>
-    <details class="more" id="layersBox"><summary>Layers: <span id="layerNow">Layer 1</span></summary><div>
+    <details class="more tiles-only" id="layersBox"><summary>Layers: <span id="layerNow">Layer 1</span></summary><div>
       <div id="layerList" role="listbox" aria-label="Layers, top first"></div>
       <div id="lyOpRow" data-slider="lyop|Layer opacity|0|100|5|100"></div>
       <label id="lyBlendRow" class="row">Blend <select id="lyBlend"></select></label>
       <div class="row"><button id="lyAdd">+ New layer</button><button id="lyMerge">Merge down</button><button id="lyDel">Delete</button></div>
       <p class="hint">Paint goes on the highlighted layer. Drag a layer to move it up or down, the eye hides it, double-click a name to rename it.</p>
     </div></details>
-    <p>Every copy gets the same paint, turned or mirrored to match.</p>
-    <label class="row"><input id="ghosts" type="checkbox" checked> Ghost cursors on the other copies</label>
-    <label class="row" id="straightRow"><input id="straighten" type="checkbox" checked> Hold still to straighten strokes</label>
-    <button id="clear">Clear drawing</button>
+    <p class="tiles-only">Every copy gets the same paint, turned or mirrored to match.</p>
+    <p class="aper-only">Every tile of the same shape gets the same doodle.</p>
+    <div class="row aper-only"><button id="aclear2">Clear doodles</button><button id="aback">Tile settings</button></div>
+    <label class="row tiles-only"><input id="ghosts" type="checkbox" checked> Ghost cursors on the other copies</label>
+    <label class="row tiles-only" id="straightRow"><input id="straighten" type="checkbox" checked> Hold still to straighten strokes</label>
+    <button id="clear" class="tiles-only">Clear drawing</button>
     <input id="rainbow" type="checkbox" hidden>
   </section>
 
@@ -594,8 +596,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <p>At exactly 45 the shape loses its magic: it could also be laid out in a repeating way.</p>
     </div>
     <h3>Doodles</h3>
-    <div class="row"><input id="apen" type="color" value="#15161c" aria-label="Doodle colour"><button id="aclear">Clear doodles</button></div>
-    <div data-slider="awidth|Doodle thickness|1|10|1|3"></div>
+    <p>Pick Doodle (beside Move) to draw on the tiles with the brushes, colours and effects of the paint panel.</p>
+    <div class="row"><button id="aclear">Clear doodles</button></div>
     <h3>Colours</h3>
     <label class="row">Theme <select id="atheme"></select></label>
     <label class="row">Colour <select id="aby"><option value="turn">by which way it faces</option><option value="family">by cluster family</option><option value="odd">to pick out the odd ones</option></select></label>

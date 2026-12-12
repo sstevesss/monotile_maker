@@ -310,20 +310,20 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <button class="phone-only" id="moreBtn" aria-pressed="false"><svg class="ic"><use href="#i-more"/></svg>More</button>
 </nav>
 
-<nav id="paintTools" class="pill tiles-only" aria-label="Paint tools" hidden>
+<nav id="paintTools" class="pill" aria-label="Paint tools" hidden>
   <button id="brushBtn" class="b" aria-label="Brush" aria-pressed="false"><svg class="ic"><use href="#i-brush"/></svg></button>
-  <button id="shapesBtn" class="b" aria-label="Shapes" aria-pressed="false"><svg class="ic"><use href="#i-shape"/></svg></button>
-  <button data-paint="stamp" class="b" aria-label="Stamp"><svg class="ic"><use href="#i-stamp"/></svg></button>
-  <button data-paint="fill" class="b" aria-label="Fill"><svg class="ic"><use href="#i-fill"/></svg></button>
+  <button id="shapesBtn" class="b tiles-only" aria-label="Shapes" aria-pressed="false"><svg class="ic"><use href="#i-shape"/></svg></button>
+  <button data-paint="stamp" class="b tiles-only" aria-label="Stamp"><svg class="ic"><use href="#i-stamp"/></svg></button>
+  <button data-paint="fill" class="b tiles-only" aria-label="Fill"><svg class="ic"><use href="#i-fill"/></svg></button>
   <button data-paint="erase" class="b" aria-label="Eraser"><svg class="ic"><use href="#i-erase"/></svg></button>
-  <button data-paint="pick" class="b" aria-label="Pick colour"><svg class="ic"><use href="#i-pick"/></svg></button>
-  <button data-paint="select" class="b" aria-label="Select and move"><svg class="ic"><use href="#i-select"/></svg></button>
-  <button data-paint="thread" class="b" aria-label="Follow the thread"><svg class="ic"><use href="#i-thread"/></svg></button>
+  <button data-paint="pick" class="b tiles-only" aria-label="Pick colour"><svg class="ic"><use href="#i-pick"/></svg></button>
+  <button data-paint="select" class="b tiles-only" aria-label="Select and move"><svg class="ic"><use href="#i-select"/></svg></button>
+  <button data-paint="thread" class="b tiles-only" aria-label="Follow the thread"><svg class="ic"><use href="#i-thread"/></svg></button>
 </nav>
-<div id="paintBar" class="pill tiles-only" hidden>
+<div id="paintBar" class="pill" hidden>
   <b id="paintName">Brush</b>
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
-  <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
+  <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray" class="tiles-only">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
   <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><button id="brushPick" title="Pattern brushes: pick one, make your own, edit or delete"><canvas width="80" height="40"></canvas><span id="brushPickName">Pattern brushes</span><span aria-hidden="true">&#9662;</span></button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button></div>
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
@@ -336,7 +336,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   <div id="softRow" data-slider="soft|Soft edge|5|100|5|50"></div>
   <div id="esoftRow" data-slider="esoft|Soft edge|0|100|5|0"></div>
   <div id="densityRow" data-slider="density|Density|25|300|25|100"></div>
-  <div id="steadyRow" data-slider="steady|Steadiness|0|100|5|0"></div>
+  <div id="steadyRow" class="tiles-only" data-slider="steady|Steadiness|0|100|5|0"></div>
   <div id="tolRow" data-slider="tol|Tolerance|0|100|5|25"></div>
   <div id="selSeg" class="seg" role="group" aria-label="Pick strokes by"><button data-selby="tap">Tap</button><button data-selby="lasso">Lasso</button></div>
   <button id="selDel">Delete</button>
@@ -465,7 +465,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
   </section>
 
   <section class="page" data-page="Draw" hidden>
-    <div id="magicBox" hidden>
+    <div id="magicBox" class="tiles-only" hidden>
       <h3>Last magic stroke</h3>
       <p class="hint">Reshape the magic stroke you drew last, as long as you like.</p>
       <div data-slider="mWidth|Width %|30|300|5|100"></div>
@@ -473,7 +473,7 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
         <button id="mShuffle">Shuffle</button></div>
       <div id="mPat"><div data-slider="mGap|Gap %|0|300|5|0"></div><div data-slider="mLen|Piece length %|30|250|5|100"></div></div>
     </div>
-    <div id="gradBox" hidden>
+    <div id="gradBox" class="tiles-only" hidden>
       <h3>Gradient</h3>
       <div id="gradEdit"><div id="gradMids"></div><div id="gradView"><div id="gradCols"></div></div><div id="gradStops"></div></div>
       <div class="row"><button id="gradDel">Remove colour</button></div>
@@ -488,9 +488,9 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <div id="myGrads"></div><button id="saveGrad">Save this gradient</button>
       <p class="hint">Click the bar to add a colour. Drag a colour along it to move it. To take one out, click it, then Remove colour (or the Delete key, or drag it down off the bar); the diamonds move where each change is halfway. A colour you choose goes to the highlighted stop. After a fill, drag the handles on the pattern to reshape it.</p>
     </div>
-    <h3>From your tiles</h3>
-    <div id="tileInks" class="pal" data-peek></div>
-    <div id="fxBox"><h3>Effect</h3><div id="fxSeg" class="seg" role="group" aria-label="Effect"><button data-fx="flat" aria-pressed="true">Flat</button><button data-fx="neon">Neon</button><button data-fx="metal">Metallic</button></div>
+    <h3 class="tiles-only">From your tiles</h3>
+    <div id="tileInks" class="pal tiles-only" data-peek></div>
+    <div id="fxBox" data-peek><h3>Effect</h3><div id="fxSeg" class="seg" role="group" aria-label="Effect"><button data-fx="flat" aria-pressed="true">Flat</button><button data-fx="neon">Neon</button><button data-fx="metal">Metallic</button></div>
       <div id="fxRow" data-slider="fxs|Glow|0|100|5|50"></div></div>
     <h3>Ink and paper</h3>
     <div class="pal" data-pal="ink"></div>
@@ -506,17 +506,19 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
     <div id="recent" class="pal"></div>
     <div id="myPals"></div>
     <button id="savePal">Save these colours as a palette</button>
-    <details class="more" id="layersBox"><summary>Layers: <span id="layerNow">Layer 1</span></summary><div>
+    <details class="more tiles-only" id="layersBox"><summary>Layers: <span id="layerNow">Layer 1</span></summary><div>
       <div id="layerList" role="listbox" aria-label="Layers, top first"></div>
       <div id="lyOpRow" data-slider="lyop|Layer opacity|0|100|5|100"></div>
       <label id="lyBlendRow" class="row">Blend <select id="lyBlend"></select></label>
       <div class="row"><button id="lyAdd">+ New layer</button><button id="lyMerge">Merge down</button><button id="lyDel">Delete</button></div>
       <p class="hint">Paint goes on the highlighted layer. Drag a layer to move it up or down, the eye hides it, double-click a name to rename it.</p>
     </div></details>
-    <p>Every copy gets the same paint, turned or mirrored to match.</p>
-    <label class="row"><input id="ghosts" type="checkbox" checked> Ghost cursors on the other copies</label>
-    <label class="row" id="straightRow"><input id="straighten" type="checkbox" checked> Hold still to straighten strokes</label>
-    <button id="clear">Clear drawing</button>
+    <p class="tiles-only">Every copy gets the same paint, turned or mirrored to match.</p>
+    <p class="aper-only">Every tile of the same shape gets the same doodle.</p>
+    <div class="row aper-only"><button id="aclear2">Clear doodles</button><button id="aback">Tile settings</button></div>
+    <label class="row tiles-only"><input id="ghosts" type="checkbox" checked> Ghost cursors on the other copies</label>
+    <label class="row tiles-only" id="straightRow"><input id="straighten" type="checkbox" checked> Hold still to straighten strokes</label>
+    <button id="clear" class="tiles-only">Clear drawing</button>
     <input id="rainbow" type="checkbox" hidden>
   </section>
 
@@ -594,8 +596,8 @@ kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px sol
       <p>At exactly 45 the shape loses its magic: it could also be laid out in a repeating way.</p>
     </div>
     <h3>Doodles</h3>
-    <div class="row"><input id="apen" type="color" value="#15161c" aria-label="Doodle colour"><button id="aclear">Clear doodles</button></div>
-    <div data-slider="awidth|Doodle thickness|1|10|1|3"></div>
+    <p>Pick Doodle (beside Move) to draw on the tiles with the brushes, colours and effects of the paint panel.</p>
+    <div class="row"><button id="aclear">Clear doodles</button></div>
     <h3>Colours</h3>
     <label class="row">Theme <select id="atheme"></select></label>
     <label class="row">Colour <select id="aby"><option value="turn">by which way it faces</option><option value="family">by cluster family</option><option value="odd">to pick out the odd ones</option></select></label>
@@ -4112,6 +4114,88 @@ function threadRun(){
     if(now-T.t0<THREAD_RUN_MS)T.anim=requestAnimationFrame(step);else{T.anim=0;threadPaint(now);}};
   thread.anim=requestAnimationFrame(step);
 }
+// ---------- P13: the paint panel's brushes for aperiodic doodles ----------
+// An aperiodic doodle {c,w,p,on} may also carry the look of a tile-editor line recipe: op (opacity), sf (soft edge),
+// fx/fs (Neon or Metallic), e (eraser), mg 'vine' or 'pat' with sd (seed) and pb (pattern brush). Doodles with any of
+// those (or a see-through ink) are drawn by drawRec into one picture per tile shape, which every copy of that shape reuses
+// (27b); plain ones are drawn as before.
+const APER_LOOK=['op','sf','fx','fs','e','mg','sd','pb'];
+// the paint tools a doodle can use (the rest stay tile-editor only)
+const APER_TOOLS=['pencil','vine','pattern','erase'];
+// the panel's Size (0.3-6, as cell edges in the tile editor) times this is the doodle's width in tile edges
+const APER_PEN=0.1;
+const aperRich=d=>d.c.length===9||APER_LOOK.some(k=>d[k]!==undefined);
+// the brush in hand as a doodle: its colour and look fields (paint panel: brush, eraser, opacity, soft edge, effect)
+function aperLook(){
+  const t=APER_TOOLS.includes(paintTool)?paintTool:'pencil',o={},op=Math.round(val('op'))/100;
+  if(t==='erase'){o.e=1;if(op<1)o.op=op;const sf=val('esoft')/100;if(sf>0)o.sf=r3(sf);return {c:'#000000',o};}
+  if(op<1)o.op=op;
+  if(t==='pencil'&&brushStyle==='soft')o.sf=r3(val('soft')/100);
+  if(t==='vine'){o.mg='vine';o.sd=Math.floor(Math.random()*4294967296);}
+  if(t==='pattern'&&curBrush){o.mg='pat';o.pb=curBrush;o.sd=Math.floor(Math.random()*4294967296);}
+  if(paintFx!=='flat'){o.fx=paintFx==='neon'?'n':'m';o.fs=r3(val('fxs')/100);}
+  return {c:ink,o};
+}
+// check a saved doodle's look fields (files and links come from anywhere); returns them, or throws
+function aperLookRead(k){
+  const bad=()=>{throw new Error('bad');},num=v=>typeof v==='number'&&Number.isFinite(v),o={};
+  // (other fields are left out, as older pages did)
+  if(k.op!==undefined){if(!num(k.op)||k.op<=0||k.op>1)bad();if(k.op<1)o.op=k.op;}
+  if(k.sf!==undefined){if(!num(k.sf)||k.sf<0||k.sf>1||k.mg)bad();if(k.sf>0)o.sf=k.sf;}
+  if(k.e!==undefined){if(k.e!==1||k.mg||k.fx)bad();o.e=1;}
+  if(k.fx!==undefined||k.fs!==undefined){if((k.fx!=='n'&&k.fx!=='m')||!num(k.fs)||k.fs<0||k.fs>1)bad();o.fx=k.fx;o.fs=k.fs;}
+  if(k.mg!==undefined){if((k.mg!=='vine'&&k.mg!=='pat')||!Number.isInteger(k.sd)||k.sd<0||k.sd>4294967295)bad();o.mg=k.mg;o.sd=k.sd;
+    if(k.mg==='pat')o.pb=readBrush(k.pb);else if(k.pb!==undefined)bad();}
+  else if(k.sd!==undefined||k.pb!==undefined)bad();
+  return o;
+}
+// a doodle bent onto its tile (pts: [[x,y],...] in the tile's own units) as a line recipe
+function aperRecipe(d,pts){
+  const p=new Array(pts.length*2);for(let i=0;i<pts.length;i++){p[2*i]=pts[i][0];p[2*i+1]=pts[i][1];}
+  const g={k:'line',p,w:d.w,c:d.c};for(const f of APER_LOOK)if(d[f]!==undefined)g[f]=d[f];return g;
+}
+// draw recipe g on c (whose transform takes tile units to the picture's pixels, already clipped to the tile), as the tile
+// editor's drawGroup does for one copy: see-through, soft and effect strokes go through a scratch canvas laid on once
+let aperScratch=null;
+const I6=[1,0,0,1,0,0];
+function aperDrawRec(c,g){
+  const a=opOf(g),soft=g.sf&&SOFT_OK;
+  if(!g.e&&a>=1&&!soft&&!(g.fx&&SOFT_OK)){drawRec(c,g,I6,I6);return;}
+  const W=c.canvas.width,H=c.canvas.height;
+  if(!aperScratch)aperScratch=document.createElement('canvas');
+  if(aperScratch.width<W||aperScratch.height<H){aperScratch.width=Math.max(W,aperScratch.width);aperScratch.height=Math.max(H,aperScratch.height);}
+  const t=aperScratch.getContext('2d'),m=c.getTransform(),b=[0,0,W,H];
+  t.setTransform(1,0,0,1,0,0);t.clearRect(0,0,W,H);t.setTransform(m);drawRec(t,g,I6,I6);
+  c.save();c.setTransform(1,0,0,1,0,0);
+  if(g.e){c.globalCompositeOperation='destination-out';c.globalAlpha=g.op||1;}else c.globalAlpha=a;
+  if(g.fx&&SOFT_OK&&!g.e){
+    fxLay(c,aperScratch,m,g,b,false,soft);c.restore();
+    const core=g.fx==='n'?neonCore(g):null;
+    if(core){c.save();c.globalAlpha=a;drawRec(c,core,I6,I6);c.restore();}
+    return;
+  }
+  if(soft)c.filter=`blur(${softPx(m,g)}px)`;
+  c.drawImage(aperScratch,0,0,W,H,0,0,W,H);c.filter='none';c.restore();
+}
+// a tile shape's doodles as SVG, as svgLayer (08c) writes a layer: es the bent doodles in order (rich ones carry their
+// recipe g; plain ones p, c, w), box [x0,y0,x1,y1] the tile's box in its own units, id a prefix for filter and mask ids
+function aperSvg(es,box,id){
+  const [x0,y0,x1,y1]=box,reg=`x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}"`;let out='',n=0;
+  for(const e of es){
+    if(!e.rich){out+=`<path d="M${(e.p.length>1?e.p:[e.p[0],e.p[0]]).map(q=>svP(q[0],q[1])).join('L')}" stroke="${e.c}" stroke-width="${svN(e.w)}"${SV_LINE}/>`;continue;}
+    const g=e.g,a=opOf(g);
+    // svgFx sizes its filter from the recipe's grid box: here that is the tile's own box
+    gridBoxes.set(g,[x0,y0,x1,y1]);
+    const soft=body=>{if(!g.sf)return body;const fid=id+'s'+(n++);
+      return `<filter id="${fid}" filterUnits="userSpaceOnUse" ${reg}><feGaussianBlur stdDeviation="${svN(SOFT_BLUR*g.w*g.sf)}"/></filter><g filter="url(#${fid})">${body}</g>`;};
+    if(g.e){let m=soft(svgRec(g,I6,I6,undefined,'#000000'));if(g.op&&g.op<1)m=`<g opacity="${svN(g.op)}">${m}</g>`;const mid=id+'e'+(n++);
+      out=`<mask id="${mid}" maskUnits="userSpaceOnUse" ${reg}><rect ${reg} fill="#ffffff"/>${m}</mask><g mask="url(#${mid})">${out}</g>`;continue;}
+    let m=soft(svgRec(g,I6,I6));
+    if(g.fx)m=svgFx(g,[I6],I6,m,id+'f'+(n++));
+    out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
+  }
+  return out;
+}
 // ---------- art follows the tile ----------
 // spread painted values a little way outwards from the pixels already set
 function spread(a,done,edge){
@@ -5535,8 +5619,10 @@ function showPage(name){
   if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
 }
+// P13: the aperiodic editor's Doodle tool, with its paint panel showing
+function aperDoodling(){return !!document.body.dataset.aper&&document.body.dataset.adraw==='doodle'&&shown!=='More'&&shown!=='Designs';}
 function syncPage(){
-  const aper=!!document.body.dataset.aper,page=aper?(shown==='More'||shown==='Designs'?shown:'Aperiodic'):shown;
+  const aper=!!document.body.dataset.aper,page=aper?(shown==='More'||shown==='Designs'?shown:document.body.dataset.adraw==='doodle'?'Draw':'Aperiodic'):shown;
   document.querySelectorAll('#pages>.page').forEach(p=>{const off=p.dataset.page!==page;if(p.hidden!==off)p.hidden=off;});
   $('panelTitle').textContent=PAGE_TITLES[page];
   $('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');$('designsBtn').setAttribute('aria-pressed',shown==='Designs');
@@ -5587,7 +5673,8 @@ function fold(on){if(!on)peeking=true;$('side').classList.toggle('folded',on);do
 function peekH(){
   const page=document.querySelector('#pages>.page:not([hidden])');let m=page&&page.querySelector('[data-peek]');
   if(!m||folded())return sheetHalf();
-  if(!m.offsetParent)m=[...page.querySelectorAll('[data-peek]')].find(e=>e.offsetParent)||m;
+  if(!m.offsetParent)m=[...page.querySelectorAll('[data-peek]')].find(e=>e.offsetParent)||null;
+  if(!m)return sheetHalf();
   $('pages').scrollTop=0;return Math.round(m.getBoundingClientRect().bottom-$('side').getBoundingClientRect().top+6+44);
 }
 function sizeSheet(h){
@@ -5914,7 +6001,8 @@ function syncPaintBar(){
 }
 // the column and the bar float beside the strip while painting (phones: they sit in the sheet instead)
 function syncPaintDock(){
-  const on=tool==='paint'&&shown==='Draw'&&!document.body.dataset.aper,inSheet=phone();
+  // (P13: in the aperiodic editor, while doodling with the Colours page shown)
+  const aper=!!document.body.dataset.aper,on=aper?aperDoodling():tool==='paint'&&shown==='Draw',inSheet=phone();
   for(const id of ['paintTools','paintBar']){const off=inSheet?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
   if(!on)colourPop(false);
 }
@@ -5937,7 +6025,7 @@ function colourPop(open){
 // a colour chosen from a palette or the picker ends rainbow ink
 function chooseInk(c){$('rainbow').checked=false;setInk(c);if(typeof gradTakesInk==='function')gradTakesInk(c);}
 function rainbowSwatch(){
-  const b=document.createElement('button');b.id='rainbowSw';b.className='sw rainbow';b.title='Rainbow ink: the colour changes along the line. Press again to stop';
+  const b=document.createElement('button');b.id='rainbowSw';b.className='sw rainbow tiles-only';b.title='Rainbow ink: the colour changes along the line. Press again to stop';
   b.setAttribute('aria-label','Rainbow ink');b.onclick=()=>{$('rainbow').checked=!$('rainbow').checked;showInk();};return b;
 }
 // ready palettes (the tile colours' own palette is #tileInks, made by showTileInks)
@@ -7520,28 +7608,16 @@ const aper=(()=>{
   const unbend=(q,s)=>{let p=q.slice();for(let i=0;i<12;i++){const b=bend(p,s);p=[p[0]+0.7*(q[0]-b[0]),p[1]+0.7*(q[1]-b[1])];}return p;};
   // doodles are stored on the straight-edged tile, so they bend when the edges do
   const strokeKey=k=>INK[D.tiling]?INK[D.tiling]+k:D.tiling;
-  // is the whole line clear of the tile's edge? then it never needs clipping
-  function wellInside(pts,x,w){
-    const r=w/2+0.02,def=x.def,n=def.length;
-    a.setTransform(1,0,0,1,0,0);
-    return pts.every(q=>{
-      if(!a.isPointInPath(x.path,q[0],q[1]))return false;
-      for(let i=0;i<n;i++){
-        const P=def[i],Q=def[(i+1)%n],dx=Q[0]-P[0],dy=Q[1]-P[1],t=Math.max(0,Math.min(1,((q[0]-P[0])*dx+(q[1]-P[1])*dy)/(dx*dx+dy*dy||1)));
-        if((q[0]-P[0]-t*dx)**2+(q[1]-P[1]-t*dy)**2<r*r)return false;
-      }
-      return true;
-    });
-  }
   let bentCache=new WeakMap();
   function bentStroke(d,x){
     let e=bentCache.get(d);
-    if(!e||e.shape!==x||e.size!==size()){e={shape:x,size:size(),c:d.c,w:d.w,p:[],path:new Path2D(),inside:true};bentCache.set(d,e);}
+    if(!e||e.shape!==x||e.size!==size()){e={shape:x,size:size(),c:d.c,w:d.w,p:[],path:new Path2D(),d,rich:aperRich(d),g:null};bentCache.set(d,e);}
     if(e.p.length<d.p.length){
       const more=d.p.slice(e.p.length).map(p=>bend(p,x));
       more.forEach(q=>{if(e.p.length)e.path.lineTo(q[0],q[1]);else{e.path.moveTo(q[0],q[1]);e.path.lineTo(q[0]+0.001,q[1]);e.path.moveTo(q[0],q[1]);}e.p.push(q);});
-      e.inside=e.inside&&wellInside(more,x,e.w);
+      e.g=null;
     }
+    if(e.rich&&!e.g)e.g=aperRecipe(d,e.p);
     return e;
   }
   const ink=k=>{const x=shape[k];return x.ink||(x.ink=D.strokes.filter(d=>d.on===strokeKey(k)).map(d=>bentStroke(d,x)));};
@@ -7568,9 +7644,29 @@ const aper=(()=>{
     let p=x.light.get(key);if(!p)x.light.set(key,p=pathFrom(thin(x.def,x.corners,1.5**step)));
     return p;
   }
+  // P13: a tile shape's doodles drawn once into a picture (in the tile's own units at about sc pixels per unit, clipped to
+  // the tile), laid on every copy of that shape. The finished doodles are kept as one picture (x.base); while a doodle is
+  // being drawn it goes on a copy of that each frame (x.view), so only the newest stroke is drawn again.
+  const PIC_MAX=2048;let picId=0;
+  function inkPicture(x,list,sc){
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    for(const q of x.def){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}
+    sc=Math.min(sc,PIC_MAX/Math.max(x1-x0,y1-y0,1e-6));
+    const live=act&&act.kind==='doodle'?act.stroke:null,done=list.filter(e=>e.d!==live),cur=list.find(e=>e.d===live);
+    const W=Math.ceil((x1-x0)*sc)+2,H=Math.ceil((y1-y0)*sc)+2,M=[sc,0,0,sc,1-x0*sc,1-y0*sc];
+    const fresh=b=>{if(!b)b=document.createElement('canvas');if(b.width!==W||b.height!==H){b.width=W;b.height=H;}const c=b.getContext('2d');
+      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.setTransform(...M);return b;};
+    const draw_=(c,es)=>{c.save();c.clip(x.path);for(const e of es){if(e.rich)aperDrawRec(c,e.g);else{c.lineCap=c.lineJoin='round';c.strokeStyle=e.c;c.lineWidth=e.w;c.stroke(e.path);}}c.restore();};
+    let B=x.base;
+    if(!B||B.sc!==sc||B.list.length!==done.length||B.list.some((e,i)=>e!==done[i])){
+      const cv=fresh(B&&B.cv);draw_(cv.getContext('2d'),done);B=x.base={sc,list:done,cv,box:[x0-1/sc,y0-1/sc,W/sc,H/sc],id:++picId};}
+    if(!cur)return B;
+    const v=fresh(x.view);x.view=v;const c=v.getContext('2d');c.setTransform(1,0,0,1,0,0);c.drawImage(B.cv,0,0);c.setTransform(...M);draw_(c,[cur]);
+    return {cv:v,box:B.box,id:++picId};
+  }
   function strokeOn(x,list){
     x.lineCap=x.lineJoin='round';
-    for(const k of list){x.strokeStyle=k.c;x.lineWidth=k.w;x.beginPath();k.p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));if(k.p.length===1)x.lineTo(k.p[0][0]+0.001,k.p[0][1]);x.stroke();}
+    for(const k of list){if(k.rich){aperDrawRec(x,k.g);x.lineCap=x.lineJoin='round';continue;}x.strokeStyle=k.c;x.lineWidth=k.w;x.beginPath();k.p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));if(k.p.length===1)x.lineTo(k.p[0][0]+0.001,k.p[0][1]);x.stroke();}
   }
 
   function colours(){
@@ -7609,15 +7705,32 @@ const aper=(()=>{
     a.lineJoin='round';a.lineWidth=s<14?1:lines?Math.max(1,k):0.8*k;
     for(const [c,g] of groups){a.strokeStyle=lines?'#15161c':c;a.stroke(g);}
     shape.forEach((x,i)=>{
-      const here=places.filter(p=>p.q.k===i);
-      for(const d of ink(i)){
-        a.strokeStyle=d.c;a.lineCap=a.lineJoin='round';
-        if(d.inside){// wholly inside the tile: no clipping needed, so draw them all at once
-          const all=new Path2D();for(const p of here)all.addPath(d.path,p.as);
-          a.setTransform(1,0,0,1,0,0);a.lineWidth=d.w*s*k;a.stroke(all);
-        }else for(const p of here){a.save();a.setTransform(...p.v);a.clip(x.path);a.lineWidth=d.w;a.stroke(d.path);a.restore();}
+      const here=places.filter(p=>p.q.k===i),list=ink(i);
+      // (plain doodles too: drawing them as lines over every copy, or clipping copy by copy, was many times slower)
+      if(!here.length||!list.length)return;
+      {
+        // pictures at a resolution that changes in steps of about a fifth, so zooming does not redraw them every frame
+        const v=here[0].v,sc=2**(Math.ceil(Math.log2(Math.sqrt(Math.abs(v[0]*v[3]-v[1]*v[2]))||1)*4)/4),pic=inkPicture(x,list,sc),b=pic.box;
+        // copies face only a few ways: the picture is turned once for each way (kept while the picture and the way stay the
+        // same), then laid on every copy facing that way without turning or resizing, which is far quicker
+        a.setTransform(1,0,0,1,0,0);a.imageSmoothingEnabled=true;
+        if(!x.spr||x.spr.pic!==pic.id)x.spr={pic:pic.id,ways:x.spr?x.spr.ways:new Map(),made:new Set()};
+        for(const p of here){
+          const v=p.v,key=Math.round(v[0]*1e3)+','+Math.round(v[1]*1e3)+','+Math.round(v[2]*1e3)+','+Math.round(v[3]*1e3);
+          let sp=x.spr.ways.get(key);
+          if(!x.spr.made.has(key)){
+            let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+            for(const [u,w] of [[b[0],b[1]],[b[0]+b[2],b[1]],[b[0],b[1]+b[3]],[b[0]+b[2],b[1]+b[3]]]){const X=v[0]*u+v[2]*w,Y=v[1]*u+v[3]*w;
+              if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y;}
+            if(!sp){if(x.spr.ways.size>64)x.spr.ways.clear();sp={cv:document.createElement('canvas')};x.spr.ways.set(key,sp);}
+            const W=Math.ceil(x1-x0)+2,H=Math.ceil(y1-y0)+2;if(sp.cv.width!==W||sp.cv.height!==H){sp.cv.width=W;sp.cv.height=H;}
+            const c=sp.cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.imageSmoothingEnabled=true;
+            c.setTransform(v[0],v[1],v[2],v[3],1-x0,1-y0);c.drawImage(pic.cv,b[0],b[1],b[2],b[3]);sp.ox=x0-1;sp.oy=y0-1;x.spr.made.add(key);
+          }
+          a.drawImage(sp.cv,v[4]+sp.ox,v[5]+sp.oy);
+        }
+        return;
       }
-      a.setTransform(1,0,0,1,0,0);
     });
   }
   const draw=()=>{if(on&&!queued){queued=true;requestAnimationFrame(drawTiles);}};
@@ -7681,7 +7794,9 @@ const aper=(()=>{
   }
   function changed(){layout();rebuild();panel();drawEdge();draw();keep();}
   function remember(was){if(was===text())return;past.push(was);if(past.length>150)past.shift();future=[];if(on)showRedo(false);}
-  function restore(t){const {app,...o}=JSON.parse(t);D=o;picked=-1;changed();}
+  function restore(t){const {app,...o}=JSON.parse(t);
+    // a pattern brush comes back from the snapshot as a plain copy: check it again, so it is the same kind of brush as one drawn
+    o.strokes=o.strokes.map(k=>k.pb?{...k,pb:readBrush(k.pb)}:k);D=o;picked=-1;changed();}
   const undo=()=>{if(act||!past.length)return;future.push(text());restore(past.pop());showRedo(true);};
   const redo=()=>{if(act||!future.length)return;past.push(text());restore(future.pop());showRedo(future.length>0);};
   function edit(fn){const was=text();fn();remember(was);changed();}
@@ -7690,7 +7805,7 @@ const aper=(()=>{
     const num=v=>Number.isFinite(v)&&Math.abs(v)<200,pt=p=>Array.isArray(p)&&p.length===2&&p.every(num);
     const side=e=>e&&Array.isArray(e.pts)&&e.pts.length<=8&&e.pts.every(pt);
     if(!o||!side(o)||!Array.isArray(o.strokes)||
-       !o.strokes.every(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(pt)))throw new Error('bad');
+       !o.strokes.every(k=>k&&/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(k.c)&&num(k.w)&&k.w>0&&Array.isArray(k.p)&&k.p.length&&k.p.every(pt)))throw new Error('bad');
     const base=fresh_(),one=e=>({smooth:e.smooth!==false,pts:e.pts});
     const d={...base,pts:o.pts,smooth:o.smooth!==false,
       tiling:['spectre','hat','penrose','kite','ab','bee'].includes(o.tiling)?o.tiling:'spectre',which:o.which==='two'?'two':'one',
@@ -7698,7 +7813,7 @@ const aper=(()=>{
       pen:o.pen&&side(o.pen.one)&&side(o.pen.two)?{one:one(o.pen.one),two:one(o.pen.two)}:base.pen,
       kd:o.kd&&side(o.kd.one)&&side(o.kd.two)?{one:one(o.kd.one),two:one(o.kd.two)}:base.kd,
       ab:side(o.ab)?one(o.ab):base.ab,
-      strokes:o.strokes.map(k=>({c:k.c,w:k.w,p:k.p,on:['hat','rose0','rose1','kite0','kite1','ab0','ab1','bee0','bee1'].includes(k.on)?k.on:'spectre'}))};
+      strokes:o.strokes.map(k=>({c:k.c.toLowerCase(),w:k.w,p:k.p,...aperLookRead(k),on:['hat','rose0','rose1','kite0','kite1','ab0','ab1','bee0','bee1'].includes(k.on)?k.on:'spectre'}))};
     if((PAIRS[d.tiling]||d.tiling==='ab')&&!protosOf[d.tiling])makeModel(d.tiling,3);
     if(!fits({...d,tiling:'spectre'})||(INK[d.tiling]&&!fits(d)))throw new Error('bad');
     return d;
@@ -7830,15 +7945,16 @@ const aper=(()=>{
     if(ev.pointerType==='touch'&&performance.now()-penAt<1000)return;if(ev.pointerType==='pen')penAt=performance.now();
     acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
     if(points.size===2){
-      if(act&&act.kind==='doodle'){D.strokes.pop();clearInk();fadeUi(false);}act=null;
+      if(act&&act.kind==='doodle'){D.strokes.splice(act.from);clearInk();fadeUi(false);}act=null;
       const [p,q]=[...points.values()],mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
       pinching={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:val('azoom'),pan:pan.slice(),w:toWorld(mid)};draw();return;}
     if(points.size>2)return; // a third finger (a three-finger tap) starts nothing
     say('');
     if(tool==='move'){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
-    const was=text(),stroke={c:$('apen').value,w:val('awidth')/20/size(),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))]};
-    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,last:hit.p};fadeUi(true);draw();
+    // P13: the brush, colour, size and look come from the paint panel (aperLook, 08g)
+    const was=text(),look=aperLook(),stroke={c:look.c,w:r3(val('pen')*APER_PEN/size()),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))],...look.o};
+    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,lastW:toWorld(where(ev)),from:D.strokes.length-1};fadeUi(true);draw();
   };
   acv.onpointermove=ev=>{
     if(ev.pointerType==='pen')penAt=performance.now();
@@ -7856,12 +7972,22 @@ const aper=(()=>{
       pan=[act.pan[0]-d[0],act.pan[1]-d[1]];
       const far=Math.hypot(pan[0]-centre[0],pan[1]-centre[1]);if(far>60)pan=pan.map((v,i)=>centre[i]+(v-centre[i])*60/far);
     }else{
-      // the line stays on the tile it started on
-      const p=apT(invert(act.tile.t),toWorld(where(ev)));
-      const s=shape[act.tile.k];a.setTransform(1,0,0,1,0,0);if(!a.isPointInPath(s.path,p[0],p[1]))return;
-      const n=Math.ceil(Math.hypot(p[0]-act.last[0],p[1]-act.last[1])/0.12);
-      for(let i=1;i<=n;i++)act.stroke.p.push(tidyPoint(unbend([act.last[0]+(p[0]-act.last[0])*i/n,act.last[1]+(p[1]-act.last[1])*i/n],s)));
-      act.last=p;clearInk();
+      // the line goes on into the next tile: the rest is that tile's own doodle, so every tile of its shape shows it, entering
+      // at the same place on its edge (joined up only where the same tiles meet the same way, as here)
+      const W=toWorld(where(ev)),L=act.lastW,n=Math.ceil(Math.hypot(W[0]-L[0],W[1]-L[1])/0.12);
+      a.setTransform(1,0,0,1,0,0);
+      let prev=L;
+      for(let i=1;i<=n;i++){
+        const w=[L[0]+(W[0]-L[0])*i/n,L[1]+(W[1]-L[1])*i/n],x=shape[act.tile.k],p=apT(invert(act.tile.t),w);
+        if(a.isPointInPath(x.path,p[0],p[1])){act.stroke.p.push(tidyPoint(unbend(p,x)));prev=w;continue;}
+        const hit=tileAt(w);if(!hit){prev=w;continue;}  // past the edge of the patch
+        // each piece runs a step past the edge on both sides (each is cut to its own tile), so the line has no gap here
+        act.stroke.p.push(tidyPoint(unbend(p,x)));
+        const y=shape[hit.q.k],{p:_,on:__,...look}=act.stroke,stroke={...look,on:strokeKey(hit.q.k),
+          p:[tidyPoint(unbend(apT(invert(hit.q.t),prev),y)),tidyPoint(unbend(hit.p,y))]};
+        D.strokes.push(stroke);act.stroke=stroke;act.tile=hit.q;prev=w;
+      }
+      act.lastW=W;clearInk();
     }
     draw();
   };
@@ -7886,8 +8012,12 @@ const aper=(()=>{
     return {parts,w:x-k*0.5,h};
   }
   const sample=i=>colours()({turn:0,family:i*4,odd:!!INK[D.tiling]&&i===(D.tiling==='kite'||D.tiling==='bee'?1:0)});
-  const svgInk=(i,id)=>ink(i).length?`<g clip-path="url(#${id})" fill="none" stroke-linecap="round" stroke-linejoin="round">`+
-    ink(i).map(k=>`<path d="M${(k.p.length>1?k.p:[k.p[0],k.p[0]]).map(q=>f3(q[0])+' '+f3(q[1])).join('L')}" stroke="${k.c}" stroke-width="${f3(k.w)}"/>`).join('')+'</g>':'';
+  const rich=i=>ink(i).some(e=>e.rich);
+  const boxOf=i=>{const xs=shape[i].def.map(p=>p[0]),ys=shape[i].def.map(p=>p[1]);return [Math.min(...xs)-1,Math.min(...ys)-1,Math.max(...xs)+1,Math.max(...ys)+1];};
+  // P13: doodles with the paint panel's brushes are written by aperSvg (08g)
+  const svgInk=(i,id)=>!ink(i).length?'':rich(i)?`<g clip-path="url(#${id})">${aperSvg(ink(i),boxOf(i),id+'d')}</g>`:
+    `<g clip-path="url(#${id})" fill="none" stroke-linecap="round" stroke-linejoin="round">`+
+    ink(i).map(k=>`<path d="M${(k.p.length>1?k.p:[k.p[0],k.p[0]]).map(q=>f3(q[0])+' '+f3(q[1])).join('L')}" stroke="${k.c}" stroke-width="${f3(k.w)}"/>`).join('')+'</g>';
   const clips=()=>shape.map((s,i)=>`<clipPath id="t${i}"><path d="${dPath([s.def])}"/></clipPath>`).join('');
   function tileSvg(){
     const k=val('amm'),{parts,w,h}=oneEach(k);
@@ -7896,10 +8026,12 @@ const aper=(()=>{
   }
   function patternSvg(){
     const w=acv.clientWidth,h=acv.clientHeight,{s,m}=view(w,h),fill=colours(),lines=$('alines').checked;
-    const d=shape.map(x=>dPath([thin(x.def,x.corners,0.002)])),doodles=shape.map((_,i)=>svgInk(i,'t'+i));
+    // doodles with the paint panel's brushes are written once (in defs) and used by every tile, so their ids stay unique
+    const d=shape.map(x=>dPath([thin(x.def,x.corners,0.002)])),defs=shape.map((_,i)=>rich(i)?`<g id="dk${i}">${svgInk(i,'t'+i)}</g>`:'').join(''),
+      doodles=shape.map((_,i)=>rich(i)?`<use href="#dk${i}"/>`:svgInk(i,'t'+i));
     const body=visible(w,h).map(q=>`<g transform="matrix(${mulT(m,q.t).map(v=>v.toFixed(4)).join(' ')})"><path d="${d[q.k]}" fill="${fill(q)}"`+
       (lines?` stroke="#15161c" stroke-width="${f3(1.1/s)}"`:'')+`/>${doodles[q.k]}</g>`).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${clips()}</defs>${body}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${clips()}${defs}</defs>${body}</svg>`;
   }
   function tileCanvas(){
     const probe=oneEach(1),f=1200/Math.max(probe.w,probe.h),{parts,w,h}=oneEach(f),c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);
@@ -7957,7 +8089,10 @@ const aper=(()=>{
   for(const id of ['ahat','ahatN'])$(id).addEventListener('change',()=>{setAngle(val('ahat'));settle();});
   document.querySelectorAll('[data-angle]').forEach(b=>b.onclick=()=>{setAngle(+b.dataset.angle);setSlider('ahat',D.angle);settle();});
   $('adel').onclick=()=>remove(picked);
-  const setAtool=t=>{tool=t;document.querySelectorAll('[data-atool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.atool===t));acv.style.cursor=t==='move'?'grab':'crosshair';};
+  // P13: Doodle shows the paint panel (its Colours page, brushes and settings); Move shows the tile settings
+  const setAtool=t=>{tool=t;document.querySelectorAll('[data-atool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.atool===t));acv.style.cursor=t==='move'?'grab':'crosshair';
+    if(t==='doodle'&&!APER_TOOLS.includes(paintTool))setPaintTool('pencil');document.body.dataset.adraw=t;};
+  $('aclear2').onclick=()=>$('aclear').click();$('aback').onclick=()=>setAtool('move');
   document.querySelectorAll('[data-atool]').forEach(b=>b.onclick=()=>setAtool(b.dataset.atool));
   $('aclear').onclick=()=>{const mine=s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling;if(D.strokes.some(mine))edit(()=>{D={...D,strokes:D.strokes.filter(s=>!mine(s))};});};
   for(const id of ['atheme','aby','alines'])$(id).onchange=()=>{draw();keep();};
@@ -8001,7 +8136,7 @@ const aper=(()=>{
   const TIPS={
     amode:'Tiles that cover the plane without ever repeating',akind:'Which never-repeating tiling to play with',ahat:'Proportions of the hat tile: 60 is the hat, 30 the turtle',edge:'Drag the blue dots; the red dashed line shows how far the held dot can go. Click the line to add a dot, double-click one to remove it',
     ashape:'Start from a ready-made edge',arandom:'Try a random edge',asmooth:'Curved edges, or straight lines between dots',adel:'Remove the highlighted dot',
-    aclear:'Remove every doodle',apen:'Doodle colour',awidth:'Thickness of the doodle line',atheme:'Colour scheme',aby:'What decides each tile’s colour',
+    aclear:'Remove every doodle',aclear2:'Remove every doodle',aback:'Back to the tile shapes, edges and colours (the Move tool)',atheme:'Colour scheme',aby:'What decides each tile’s colour',
     alines:'Show or hide the lines between tiles',azoom:'Make the tiles bigger or smaller',arot:'Turn the whole pattern',
     amm:'Real-world length of one short side of a tile, for SVG and 3D exports',
     adepth:'How tall the 3D print is',
@@ -8087,7 +8222,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='0')$('view').click();
 });
 // the panel follows the editor when switching between the tile editor and the aperiodic one
-new MutationObserver(()=>{syncPage();showZoom();showRedo(aperOn()?aper.canRedo:future.length>0);pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper']});
+new MutationObserver(()=>{syncPage();showZoom();showRedo(aperOn()?aper.canRedo:future.length>0);pressed($('guides'),aperOn()?!$('alines').checked:!guides);}).observe(document.body,{attributes:true,attributeFilter:['data-aper','data-adraw']});
 syncPage();syncControls();showZoom();
 
 // ---------- phone: bottom toolbar, pull-up sheet, More, finger taps ----------
