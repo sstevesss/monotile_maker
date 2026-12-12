@@ -470,7 +470,7 @@ at another place adds a shift, `shiftBasis`; skips pairs already joined at that 
 `threadAt(g)` (from paintDown) sets `thread` {kind loop|ends|forever|net, places, basis}; `threadView()` (from draw) rebuilds the screen
 path (`threadPieces`, nearest first up to `THREAD_PTS`), after 160 ms rest when the view moves; `threadPaint` on `#threadCv`
 (`body.thread`), static layer `thread.stat` + pulse. `threadOff()` from Esc (17, before selKey) and `setPaintTool`.
-P13 done (not pushed): aperiodic doodles with the paint panel. `08g-aperiodic-brushes.js`: a doodle `{c,w,p,on}` may carry `APER_LOOK`
+P13 done and pushed (owner wants night tiles in aperiodic later, see ROADMAP "Later"): aperiodic doodles with the paint panel. `08g-aperiodic-brushes.js`: a doodle `{c,w,p,on}` may carry `APER_LOOK`
 fields (op, sf, fx/fs, e, mg+sd, pb); `aperLook()` reads the panel (`APER_TOOLS` pencil/vine/pattern/erase; width = pen*`APER_PEN`/size()),
 `aperLookRead` checks files (27c parse; undo `restore` re-reads pb), `aperRecipe` makes a line recipe from the bent points (bentStroke `e.g`),
 `aperDrawRec` draws one like drawGroup, `aperSvg` writes SVG (pre-sets `gridBoxes` so svgFx sizes its filter). 27b: every doodle is drawn

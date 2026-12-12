@@ -93,7 +93,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 7d | One export window with previews and size presets | M | Done, pushed |
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
-| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | In progress: P0-P11 done and pushed, P12 dropped, P13 done (not pushed) |
+| P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | Done: P0-P13 pushed (P12 dropped) |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | Planned (owner, 2026-12-09) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Planned (owner, 2026-12-09) |
 | 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
@@ -102,6 +102,9 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
 agreed on 2026-12-04. Notes per phase are added below as each one finishes.
+
+## Later (small, noted by the owner)
+- Night tiles in the aperiodic editor (dark tiles so Neon doodles pop), like the tile editor's switch (asked 2026-12-12).
 
 ## Reviews (added 2026-12-09, owner's request)
 Two whole-app reviews, after the paint update (P13) and before phases 10-12.
@@ -781,7 +784,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P10b | Two layers in the brush canvas (owner's idea, 2026-12-12): "Follows my ink" and "Keeps its colours" in place of the one switch, so part of a brush takes the ink and part stays as drawn (a ladybird's spots, a fairy light's wire); the other layer shown faintly; per-piece flag in saved brushes, old brushes open as before (switch on: all follow; off: all keep); a pass over the ready-made brushes | S || Done and pushed 2026-12-12 (see "Phase P10b") |
 | P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | Done and pushed |
 | ~~P12~~ | Same scribble, different rules: dropped by the owner (2026-12-12) after P11 turned out a quick novelty | | Dropped |
-| P13 | Aperiodic doodling gets the new brushes, effects and panel | M | Done, not pushed yet |
+| P13 | Aperiodic doodling gets the new brushes, effects and panel | M | Done and pushed |
 
 Rough total: about 50-60 short sessions. The foundation (P1a-P1c) is the biggest single block; P2 onwards are each
 usable on their own.
@@ -1568,7 +1571,8 @@ Done and pushed: Follow the thread. Owner: a neat novelty, good enough to keep u
   painted ink, and the traced thread matches a slow search over 9 x 9 repeats. Not tested: phones and touch, aperiodic (not offered).
 
 ### Phase P13 (2026-12-12)
-Done, not pushed yet: aperiodic doodling gets the paint panel.
+Done and pushed: aperiodic doodling gets the paint panel. Owner: "feels really smooth".
+- Later (owner, 2026-12-12): night tiles in the aperiodic editor too, so Neon doodles pop (no switch there yet).
 - In the never-repeating editor, Doodle now shows the paint panel (its Colours page, the paint column and bar) instead of the old
   colour and thickness controls; Move shows the tile settings again (as does "Tile settings" on the Colours page).
 - Doodles can use: Smooth and Soft brushes, Vine, every pattern brush (ready ones and your own), the eraser (rubs out doodles
