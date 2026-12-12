@@ -571,6 +571,8 @@ button and the Pan tool (`[data-atool=move]`) move it with any tool. `[data-atoo
 `#modes` is in the top bar's markup but hidden; the Repeat library borrows it on every size (tests: `to_mode(page,n)`, `to_doodle(page)`, `$('amode').click()` from script).
 Night tiles there: `#anight`, in `colours()`. Files now carry the colours (`look()`: theme, by, night); older files without them keep the colours on screen. An Undo step
 holds the colours only when opening a design made it (`textLook`). Commands: `ed:'aper'` = only in that editor. On screen it is called "Never repeating". Left out: Explore there, a right-click swap for Curved.
+Repeat library tabs (owner's ask, 2026-12-13): `#modes` buttons are its tabs; `REP_TABS` lists the groups each shows (Two tiles: pairs first, no one-tile-only kinds), chips
+narrow the tab, a search covers all three and is put away by pressing a tab (`repFilter`, `repTab`). On phones the sheet keeps one height and the settings sit under the tiles.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

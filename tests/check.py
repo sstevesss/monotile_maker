@@ -4707,14 +4707,38 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.fill("#repFind", "zzz")
     none = pop.is_visible("#repNone")
     pop.fill("#repFind", "")
+    # the three buttons are tabs: each shows only its own kinds, from the top; chips narrow the tab; a search looks in all three
+    SHOWN = "[...document.querySelectorAll('#repList [data-rep]')].filter(b=>b.offsetParent).map(b=>b.dataset.rep)"
+    CHIPS = "[...document.querySelectorAll('#repChips button')].filter(b=>b.offsetParent).sort((a,b)=>a.offsetTop-b.offsetTop||a.offsetLeft-b.offsetLeft).map(b=>b.textContent)"
+    tab1 = [pop.evaluate(SHOWN), pop.evaluate(CHIPS)]
+    pop.evaluate("$('repPop').scrollTop=400")
+    pop.click("#repModes >> text=Two tiles")
+    tab2 = [pop.evaluate(SHOWN), pop.evaluate(CHIPS), pop.evaluate("$('repPop').scrollTop"),
+            pop.evaluate("[...document.querySelectorAll('#repList section')].filter(s=>s.offsetParent).sort((a,b)=>a.offsetTop-b.offsetTop)[0].dataset.group")]
     pop.click('[data-chip="Pairs"]')
-    pairs = pop.evaluate("[...document.querySelectorAll('[data-rep]')].filter(b=>b.offsetParent).length")
-    check("search and the chips narrow the library", "pmg" in found and "cmm" in found and "p1" not in found and none and pairs == 5, [found, none, pairs])
+    pairs = len(pop.evaluate(SHOWN))
+    pop.click("#repModes >> text=Two tiles")
+    again = pop.evaluate(SHOWN) == tab2[0]
+    pop.click("#repModes >> text=Never repeating")
+    pop.wait_for_timeout(200)
+    tab3 = [pop.evaluate(SHOWN), pop.evaluate(CHIPS)]
+    pop.fill("#repFind", "half turns")
+    across = pop.evaluate(SHOWN)
+    pop.click("#repModes >> text=One tile")
+    tab1b = [pop.evaluate(SHOWN), pop.evaluate("$('repFind').value")]
+    check("search and the chips narrow the library", "pmg" in found and "cmm" in found and "p1" not in found and none and pairs == 5 and "p2" in across, [found, none, pairs, across])
+    check("One tile, Two tiles and Never repeating are tabs: each shows only its own kinds, from the top, and pressing one puts a search or chip away",
+          not any(":" in k for k in tab1[0]) and {"p1", "p4g", "p4m", "p6m"} <= set(tab1[0]) and tab1[1] == ["All", "Slide and turn", "With mirrors", "Kaleidoscopes"]
+          and "p1" in tab2[0] and "p4m" not in tab2[0] and "p6m" not in tab2[0] and not any(k.startswith("aper") for k in tab2[0])
+          and tab2[1] == ["All", "Pairs", "Slide and turn", "With mirrors", "Kaleidoscopes"] and tab2[2:] == [0, "Pairs"] and again
+          and len(tab3[0]) == 6 and all(k.startswith("aper:") for k in tab3[0]) and tab3[1] == [] and tab1b == [tab1[0], ""], [tab1, tab2, again, tab3, tab1b])
+    pop.click("#repModes >> text=Two tiles")
     pop.click('[data-rep="pair:octagon"]')
     pair = pop.evaluate("[S.count,$('repeatName').textContent,whole()]")
-    pop.click('[data-chip=""]')
+    pop.fill('#repFind', 'six-way')
     pop.click('#repList [data-group="Kaleidoscopes"] [data-rep="p6m"]')
     one = pop.evaluate("[S.count,S.sym,$('repeatName').textContent]")
+    pop.click('#repModes >> text=Never repeating')
     pop.click('[data-rep="aper:penrose"]')
     pop.wait_for_timeout(100)
     ap = pop.evaluate("[aperOn(),$('akind').value,$('repeatName').textContent,!!$('atheme').closest('#repPop'),!!$('theme').closest('[data-page=Pattern]')]")
@@ -4724,6 +4748,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("in the aperiodic editor the menu clears doodles, and Clear is off when there are none", ap_menu == ["Clear doodles", True, False], ap_menu)
     if not pop.is_visible("#repPop"):
         pop.click("#repeatBtn")
+    pop.click('#repModes >> text=One tile')
     pop.click('[data-rep="p2"] >> nth=0')
     pop.wait_for_timeout(100)
     back = pop.evaluate("[aperOn(),S.sym,folded()]")

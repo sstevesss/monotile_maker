@@ -255,7 +255,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #repFind{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--chip);color:inherit}
 #repChips{display:flex;flex-wrap:wrap;gap:4px}#repChips button{border-radius:20px;padding:4px 10px;font-size:12px;background:var(--chip)}#repChips button[aria-pressed=true]{background:var(--on);color:#fff}
 #repSet{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;align-items:center}
-#repList h3{display:flex;gap:8px;align-items:baseline;margin:10px 0 5px}#repList h3 small{text-transform:none;letter-spacing:0;font-weight:400}
+#repList{display:flex;flex-direction:column;flex:1 0 auto}#repChips[hidden],#repChips [hidden]{display:none}#repList h3{display:flex;gap:8px;align-items:baseline;margin:10px 0 5px}#repList h3 small{text-transform:none;letter-spacing:0;font-weight:400}
 .repGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .repGrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:11px;line-height:1.15}
 .repGrid button:hover{border-color:var(--line)}.repGrid button[aria-pressed=true]{background:var(--chip);color:var(--ink);border-color:var(--on)}
@@ -301,7 +301,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
   .edge i{position:absolute;left:0;right:0;bottom:0;background:var(--on);opacity:.45;border-top:3px solid var(--on)}.edge b{position:relative;font-size:10px;font-weight:600;padding-bottom:5px;pointer-events:none}
   #edgeTip{position:fixed;z-index:5;transform:translateY(-50%);display:flex;align-items:center;gap:10px;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow)}#edgeTip i{border:2px solid var(--ink);border-radius:50%;box-sizing:border-box;flex:none}#edgeTip i[hidden]{display:none}#edgeTip b{font-size:18px}
   .pop,#colourPop,#brushGal{left:8px!important;right:8px!important;top:auto!important;bottom:138px;width:auto!important;max-height:min(58vh,calc(100% - 210px))!important;box-sizing:border-box}
-  .pop button,#colourPop button:not(.sw),#brushGal button{min-height:44px}.repGrid{grid-template-columns:repeat(4,1fr)}#repPop footer #repTip{font-size:12px}
+  .pop button,#colourPop button:not(.sw),#brushGal button{min-height:44px}.repGrid{grid-template-columns:repeat(4,1fr)}#repPop footer #repTip{font-size:12px}#repPop{height:min(58vh,calc(100% - 210px))}  /* one height, so the tabs stay under the finger; the tiles come before the settings */
+  #repSet{order:1;border-top:1px solid var(--line);padding-top:8px}#repPop footer{order:2}
 #viewPill>:not(#view){display:none!important}
   #side{left:0;right:0;width:auto;top:auto;bottom:70px;height:45%;border-radius:18px 18px 0 0;border-bottom:0}
   #side.folded{display:none}
@@ -488,7 +489,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="repPop" class="pill pop" role="dialog" aria-label="How the tiles repeat" hidden>
   <header>How the tiles repeat <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div id="repModes"></div>
-  <input id="repFind" type="text" placeholder="Search: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
+  <input id="repFind" type="text" placeholder="Search all three: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
   <div id="repChips" role="group" aria-label="Show"></div>
   <div id="repSet"></div>
   <div id="repList"></div><p id="repNone" hidden>Nothing matches. Try another word.</p>

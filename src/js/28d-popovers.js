@@ -5,7 +5,7 @@
 // the panel still works as before (the arrow at the top right opens it) and phones keep their sheets.
 // Buttons marked .folded-only show only while the panel is away. Drawing, Esc or a click elsewhere closes a pop-up.
 // popLent is a var: code that runs while the page starts checks it before calling anything here.
-var popLent={},popRepeat='',repChip='';
+var popLent={},popRepeat='',repChip='',repTabWas='';
 function popLend(name,els,into){
   if(popLent[name])return;popLent[name]=[];
   for(const el of els){if(!el)continue;const ph=document.createComment('lent to '+name);el.before(ph);popLent[name].push([el,ph]);into.append(el);}
@@ -140,12 +140,16 @@ $('brushLib').onclick=()=>galOpen();
 // ----- the Repeat library: every way the tiles can repeat, on one page
 // A key is 'p4' (a kind of repeat), 'pair:circles' (a starting pair) or 'aper:spectre' (a never-repeating tiling). The
 // pictures (28b) are made by tools/make_repeats.py; a new kind needs a run of it and a place in REP_GROUPS.
+// One tile, Two tiles and Never repeating (#modes) are its tabs: each shows only its own kinds (REP_TABS, in this order).
+// The chips narrow the tab down; a search looks through all three.
 const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p6m']],
   ['Slide and turn','no mirrors: every edge can move',['p1','p2','p3','p4','p6']],
   ['With mirrors','mirror edges stay straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m']],
   ['Kaleidoscopes','fixed shapes, for painting',['pmm','p4m','p3m1','p6m']],
   ['Pairs','two tiles that fit together',['checker','squares','octagon','circles','waves'].map(k=>'pair:'+k)],
   ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];
+const REP_TABS={1:['Popular','Slide and turn','With mirrors','Kaleidoscopes'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating']};
+const repTab=()=>aperOn()?'never':S.count;
 const APER_TIPS={spectre:'One tile that covers everything without ever repeating, and is never flipped over',hat:'One tile that never repeats; a slider takes it from turtle to hat',
   penrose:'Two diamonds that make patterns full of five-pointed stars',kite:'A kite and a dart that make five-way patterns',ab:'A square and a thin diamond that make eight-way patterns',
   bee:'A big and a small L-shape whose edges stay straight'};
@@ -190,19 +194,23 @@ function repShow(){
 // the line at the bottom: what the kind under the pointer (else the one in use) does
 function repTell(k){const i=repInfo(k||repNow()),b=document.createElement('b');b.textContent=i.name+' ('+i.small+'). ';$('repTip').replaceChildren(b,i.tip+'.');}
 function repFilter(){
-  const q=$('repFind').value.trim().toLowerCase().split(/\s+/).filter(Boolean);let any=false;
+  const q=$('repFind').value.trim().toLowerCase().split(/\s+/).filter(Boolean),tab=repTab(),groups=REP_TABS[tab];let any=false;
   for(const s of $('repList').children){
-    // searching or a chip leaves out Popular, whose kinds all show again further down
-    const shows=repChip?s.dataset.group===repChip:!(q.length&&s.dataset.group==='Popular');let n=0;
-    for(const b of s.querySelectorAll('[data-rep]')){const ok=shows&&q.every(w=>b.dataset.words.includes(w));b.hidden=!ok;if(ok)n++;}
+    // searching looks in every tab, but leaves out Popular, whose kinds all show again further down
+    const g=s.dataset.group,shows=q.length?g!=='Popular':repChip?g===repChip:groups.includes(g);let n=0;
+    s.style.order=q.length?'':groups.indexOf(g);
+    for(const b of s.querySelectorAll('[data-rep]')){const ok=shows&&q.every(w=>b.dataset.words.includes(w))&&(q.length||tab!==2||b.dataset.rep.includes(':')||!oneTileOnly(b.dataset.rep));b.hidden=!ok;if(ok)n++;}
     s.hidden=!n;if(n)any=true;
   }
   $('repNone').hidden=any;
-  for(const b of $('repChips').children)pressed(b,b.dataset.chip===repChip);
+  $('repChips').hidden=q.length||groups.length<2;
+  for(const b of $('repChips').children){pressed(b,b.dataset.chip===repChip);b.hidden=!!b.dataset.chip&&!groups.includes(b.dataset.chip);b.style.order=groups.indexOf(b.dataset.chip);}
 }
 $('repFind').oninput=repFilter;
+// pressing a tab always shows that tab from its top, even the one already open (a search is put away)
+$('modes').addEventListener('click',e=>{if(!e.target.closest('button')||$('repPop').hidden)return;$('repFind').value='';repChip='';repFilter();$('repPop').scrollTop=0;});
 $('repChips').append(...['',...REP_GROUPS.slice(1).map(g=>g[0])].map(g=>{const b=document.createElement('button');b.dataset.chip=g;b.textContent=g||'All';
-  b.title=g?'Show only: '+g:'Show every kind';b.onclick=()=>{repChip=g;repFilter();};return b;}));
+  b.title=g?'Show only: '+g:'Show everything on this tab';b.onclick=()=>{repChip=g;repFilter();};return b;}));
 // the button in the top bar names the kind in use; while the library is open its cards and settings follow
 function repSync(){
   const k=repNow(),b=$('repeatBtn'),two=!aperOn()&&S.count===2&&!k.startsWith('pair:'),now=k+(two?' two':'');
@@ -211,6 +219,7 @@ function repSync(){
     b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and tile colours`;
   }
   if($('repPop').hidden)return;
+  if(repTabWas!==repTab()){repTabWas=repTab();repChip='';repFilter();}
   for(const c of $('repList').querySelectorAll('[data-rep]'))pressed(c,c.dataset.rep===k);
   if(!$('repList').querySelector('[data-rep]:hover'))repTell();
   // the settings of the editor on screen, borrowed from its page

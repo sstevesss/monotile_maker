@@ -151,6 +151,7 @@ on the screen, and its other end rubs out. Both can be switched off on the Move 
 Batch 5 done 2026-12-13 (awaiting the owner's try, not pushed): never-repeating tiles in the same layout as the others. Push an edge on the drawing itself,
 paint tools and Pan on the strip, a settings bar (Ready-made edge, Random, Curved, Edge in detail; hat slider), Night tiles, colours kept in
 saved designs, One tile / Two tiles / Never repeating moved into the Repeat library. Last batch of the R1 redesign.
+Afterwards (owner's ask): those three buttons are tabs, each showing only its own tiles; search covers all three.
 Batch 2 done and pushed 2026-12-12: New sheet, name in the top bar, Share with Copy link on top, maker notes, export again,
 links and codes for brushes, palettes and gradients, Make it mine. Fixed: Surprise me and Variations did nothing; New, Undo, Redo could write over the old design.
 Research step in `reviews/R1-research.md` and a three-critic review, folded into `R1-experience.md` sections 8-9 (second round: accessibility, teacher, maker, engineer; batch order now 1,3,2,4,6,7,5): adds the quick wheel at the pointer, spring-loaded keys, pen rules, preview on point,
