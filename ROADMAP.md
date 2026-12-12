@@ -779,7 +779,7 @@ saves pixel-identical, the same stroke always draws the same, every kind of repe
 | P10 | Colour effects Flat, Neon (glow strength) and Metallic (shine); gold, silver, copper; darker "night" tiles with neon (can be switched off); lighter glow while drawing, full glow on release; on ordinary brushes too | M | Done and pushed 2026-12-12 (see "Phase P10") |
 | P10c | Neon refinements (owner, 2026-12-12): (1) Vine's bright stem is too wide for the vine: make it thinner, in step with the stem; (2) a short bright flick up the middle of each Vine leaf, like a centre line (built from the same leaf shapes, so it moves and saves with them); (3) the speckle haze shows as a big rectangle: the haze is cut off by the box the dots are stored in, which never got the glow's extra reach (speckle boxes use the dot size, not `reachW`). Once it reaches far enough, the blur already gives each dot its own halo, and where they overlap they merge into one haze that follows the shape of the cloud (the owner's two ideas are the same thing here), so no envelope needs working out. Check: no hard edge round the haze; the speed of Neon speckle | S || Done and pushed 2026-12-12 (see "Phase P10c") |
 | P10b | Two layers in the brush canvas (owner's idea, 2026-12-12): "Follows my ink" and "Keeps its colours" in place of the one switch, so part of a brush takes the ink and part stays as drawn (a ladybird's spots, a fairy light's wire); the other layer shown faintly; per-piece flag in saved brushes, old brushes open as before (switch on: all follow; off: all keep); a pass over the ready-made brushes | S || Done and pushed 2026-12-12 (see "Phase P10b") |
-| P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | Done, not pushed yet |
+| P11 | Follow the thread: tap a painted line, the whole connected line lights up across the pattern with a glow running along it, and says whether it loops or goes on forever (traced once per tap) | M-L | Done and pushed |
 | P12 | Same scribble, different rules: hold a button to flip through other kinds of repeat in the same grid family, on plain tiles, names shown; "Keep this one" opens a new design and the original is never changed | M | |
 | P13 | Aperiodic doodling gets the new brushes, effects and panel | M | |
 
@@ -1552,7 +1552,7 @@ My brushes and the brush gallery (17e).
 - Not tested: phones (the window's tool row is one button longer).
 
 ### Phase P11 (2026-12-12)
-Done, not pushed yet: Follow the thread.
+Done and pushed: Follow the thread. Owner: a neat novelty, good enough to keep unless it breaks, but quickly lost interest; not worth more effort.
 - A new paint tool (the last button in the paint column, key T). Tap a painted line: everything it joins lights up across the
   whole pattern in its own colour with a glow, the rest of the picture dims, and a bright pulse runs along it for a few seconds.
   A message says what it is: a loop, a line with two loose ends, a line that goes on forever across the pattern, or a net that

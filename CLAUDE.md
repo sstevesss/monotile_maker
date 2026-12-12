@@ -463,7 +463,7 @@ P10b done and pushed: brush parts may carry `kp:true` (keeps its colour in a bru
 it only when `f`). In the window every part has `kp`; `bw.ly` ('follow'|'keep') is the layer in hand (`[data-bwc]`), `bwSet` tags new
 parts with it, `bwPartAt` skips the other layer, `bwPiece(...,dim)` dims it, tool `swap` ("To other layer"). `bwFollows()`/`bwOut`
 make the saved brush (`f` = any part follows). W3 parts ending in 'k' keep; W3's f may be the colour that becomes the ink.
-P11 done (not pushed): Follow the thread, `08f-thread.js`, paintTool 'thread' (key T). `threadNodes()` = one piece per distinct placement
+P11 done and pushed (owner: a novelty, keep unless it breaks; no more effort on it): Follow the thread, `08f-thread.js`, paintTool 'thread' (key T). `threadNodes()` = one piece per distinct placement
 of each line recipe (shown layers, no erasers or live strokes), cached in `threadCache` per `threadSig()` (innerMaps by JSON: it returns a
 new array each call); `threadLinks` joins touching pieces (torus cell hash, union-find carrying each piece's place in whole repeats; a touch
 at another place adds a shift, `shiftBasis`; skips pairs already joined at that place; stops once one group spans both repeats).
