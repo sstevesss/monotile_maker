@@ -481,7 +481,7 @@ rest inside the dock and page; `#fxBox` carries `data-peek` (peekH falls back to
 27e: a doodle drawn across tiles becomes one stroke per tile it crosses (`act.stroke` the current piece, `act.from` the first, so a
 two-finger start removes them all; pieces overlap a step past the edge so the line has no gap where it was drawn).
 
-## R1 redesign (current): batches 1, 3, 2, 4, 6, 7, 5 (see ROADMAP.md, `reviews/R1-experience.md`)
+## R1 redesign (all done): batches 1, 3, 2, 4, 6, 7, 5 (see ROADMAP.md, `reviews/R1-experience.md`)
 Batch 1 done and pushed: kept as you go, end of `30-my-designs.js`. `galleryAuto()` (from `autosave()` and aperiodic `keep`)
 waits 2 s, never while a pointer is down (`galleryHeld`, `drag`); `galleryFlush()` writes now (also on hide/pagehide). A design
 becomes an entry only once its `gallerySig()` (design without view keys) differs from `galleryBase[key]` (first seen this visit);
@@ -561,7 +561,7 @@ makes one finger pan (`touchPans`); a pen coming down lets go of a resting hand;
 (Move and view page; `monotile-wheel`, `monotile-fingerpan`); tips said once ever (`touchTip`, `monotile-touchtips`). Dropped: "a finger held while the pen draws gives a straight line" (a resting hand looks the same; Hold
 to straighten does it). In tests, a tap sent right after CDP touches can lose its click (a blank page does it too): use `click`.
 
-Batch 5 done (awaiting the owner's try): never-repeating tiles in the same layout. `27d2-aperiodic-push.js` (inside the closure): atool `push`
+Batch 5 done and pushed: never-repeating tiles in the same layout. `27d2-aperiodic-push.js` (inside the closure): atool `push`
 (the start tool) shapes an edge on the drawing: `edgeAt` finds the side under the pointer, `sideFrame(k,i)` its ends in the order its curve runs
 (`PAIRS` arrows, `AB_ARROWS`, odd Spectre sides turned round), `edgeDown/Move/Up`, `edgeDrop` (second finger or wheel: `act.from` put back),
 `dotOnLine` (near a corner it steps towards the middle until the tiles allow it); `moveDot` (27d) is shared with the edge editor. The lit side is on

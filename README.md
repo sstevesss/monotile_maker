@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ██████████████████░░  46 of 50 phases (92%)
+Overall      ███████████████████░  47 of 50 phases (94%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -17,7 +17,7 @@ Overall      ██████████████████░░  46 of
 ✅ All 17 kinds of repeating pattern                               done
 ✅ The big paint update                                          done
 ✅ Brushes and stamps in and out as SVG files                   done
-🔄 UI review and redesign (including hotkeys)                      6 of 7 batches done
+✅ UI review and redesign (including hotkeys)                      done
 ⬜ Whole-app speed review                                          planned
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
 ```

@@ -94,7 +94,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 8 | Curve editing (curves drive the cells) | XL | Done, pushed |
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
 | P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | Done: P0-P13 pushed (P12 dropped) |
-| R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | Planned (owner, 2026-12-09) |
+| R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | done and pushed 2026-12-13 (all 7 batches; the looks pass comes later) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Planned (owner, 2026-12-09) |
 | 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
 | 11 | Print-ready kits | L-XL | After the paint update and the reviews |
@@ -148,7 +148,7 @@ brush, effect and layers (or the four sculpting tools), each opening a sheet; Si
 quick wheel (hold a finger still, or a pen's side button); once a pen is used one finger moves the view, the pen draws even with a hand resting
 on the screen, and its other end rubs out. Both can be switched off on the Move and view page. Left out: a finger held while the pen draws for a straight line
 (a resting hand looks the same; Hold to straighten does it). Not tested: any real phone, tablet or pen (touches and pens were simulated in Chromium only), iPhones and iPads (Safari).
-Batch 5 done 2026-12-13 (awaiting the owner's try, not pushed): never-repeating tiles in the same layout as the others. Push an edge on the drawing itself,
+Batch 5 done and pushed 2026-12-13: never-repeating tiles in the same layout as the others. Push an edge on the drawing itself,
 paint tools and Pan on the strip, a settings bar (Ready-made edge, Random, Curved, Edge in detail; hat slider), Night tiles, colours kept in
 saved designs, One tile / Two tiles / Never repeating moved into the Repeat library. Last batch of the R1 redesign.
 Afterwards (owner's ask): those three buttons are tabs, each showing only its own tiles; search covers all three.
