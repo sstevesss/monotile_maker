@@ -13,18 +13,21 @@
     return null;
   }
   function zoomTo(z){setSlider('azoom',Math.max(6,Math.min(90,z)));draw();keep();}
+  const dropDoodle=()=>{if(act&&act.kind==='doodle'){D.strokes.splice(act.from);clearInk();fadeUi(false);}act=null;};
+  function letGo(){dropDoodle();points.clear();pinching=null;draw();}
   acv.onpointerdown=ev=>{
-    if(ev.button)return;
+    if(ev.button&&!(ev.button===5&&ev.pointerType==='pen'))return;
     // a hand resting on the screen while a pen is in use is ignored (penAt: see the interface)
-    if(ev.pointerType==='touch'&&performance.now()-penAt<1000)return;if(ev.pointerType==='pen')penAt=performance.now();
+    if(ev.pointerType==='touch'&&performance.now()-penAt<1000)return;if(ev.pointerType==='pen'){if(points.size)letGo();penUsed=true;penAt=performance.now();}
+    if(ev.button===5)penRub();
     acv.setPointerCapture(ev.pointerId);points.set(ev.pointerId,where(ev));
     if(points.size===2){
-      if(act&&act.kind==='doodle'){D.strokes.splice(act.from);clearInk();fadeUi(false);}act=null;
+      dropDoodle();
       const [p,q]=[...points.values()],mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
       pinching={d:Math.hypot(p[0]-q[0],p[1]-q[1]),z:val('azoom'),pan:pan.slice(),w:toWorld(mid)};draw();return;}
     if(points.size>2)return; // a third finger (a three-finger tap) starts nothing
     say('');
-    if(tool==='move'){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
+    if(tool==='move'||touchPans(ev)){act={kind:'move',from:where(ev),pan:pan.slice()};return;}
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
     // P13: the brush, colour, size and look come from the paint panel (aperLook, 08g)
     const was=text(),look=aperLook(),stroke={c:look.c,w:r3(val('pen')*APER_PEN*(look.o.pb&&look.o.pb.one?OWN_SIZE:1)/size()),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))],...look.o};
@@ -36,6 +39,7 @@
   };
   acv.onpointermove=ev=>{
     if(ev.pointerType==='pen')penAt=performance.now();
+    if(ev.pointerType==='touch'&&!points.has(ev.pointerId))return;
     if(points.has(ev.pointerId))points.set(ev.pointerId,where(ev));
     // two fingers zoom and move the pattern: the spot that was between them stays between them
     if(pinching&&points.size===2){

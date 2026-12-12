@@ -57,7 +57,7 @@ function placePaintDock(){
 }
 // the colour dot, and the colour picker it opens
 function showInk(){const rb=$('rainbow').checked;$('inkDot').classList.toggle('rainbow',rb);$('inkDot').style.background=rb?'':inkLook(ink);
-  const r=$('rainbowSw');if(r)pressed(r,rb);showGrad();}
+  const r=$('rainbowSw');if(r)pressed(r,rb);showGrad();if(phoneReady)phoneSync();}
 // the gradient's two colours, beside the colour dot while Fill is set to Gradient
 function showGrad(){showGradBox();}
 function colourPop(open){
@@ -98,7 +98,7 @@ $('inkBtn').onclick=()=>colourPop();
 $('popClose').onclick=()=>colourPop(false);
 $('dropper').onclick=()=>{colourPop(false);setPaintTool('pick');};
 // pressing anywhere else (the pattern included) closes the picker
-addEventListener('pointerdown',e=>{if(!$('colourPop').hidden&&!e.target.closest('#colourPop,#inkBtn,#gradBtn,#ask'))colourPop(false);},true);
+addEventListener('pointerdown',e=>{if(!$('colourPop').hidden&&!e.target.closest('#colourPop,#inkBtn,#gradBtn,#pbInk,#ask'))colourPop(false);},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colourPop(false);});
 // The cursor shows the brush at its true size (Speckle: where dots can land; Soft: a faint ring where the softness fades out;
 // Steadiness: the brush on its string). Faint ghosts on the other copies of the tile (and its mirror images inside the
@@ -191,7 +191,7 @@ function syncFx(){
   const lab=$('fxRow').querySelector('span');if(lab)lab.textContent=paintFx==='metal'?'Shine':'Glow';
 }
 function setFx(v){
-  if(v==='neon'&&paintFx!=='neon'&&!$('night').checked&&!setFx.asked){setFx.asked=true;$('night').checked=true;nightChanged();say('Night tiles are on, so the glow shows. Switch them off beside Tile colours ('+(phone()?'Pattern':'the repeat button, top left')+').');}
+  if(v==='neon'&&paintFx!=='neon'&&!$('night').checked&&!setFx.asked){setFx.asked=true;$('night').checked=true;nightChanged();say('Night tiles are on, so the glow shows. Switch them off beside Tile colours ('+(phone()?'Repeat':'the repeat button, top left')+').');}
   paintFx=v;syncFx();
 }
 document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.fx));

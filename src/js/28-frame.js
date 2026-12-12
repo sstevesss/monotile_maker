@@ -71,7 +71,7 @@ $('strip').addEventListener('click',e=>{
   if(folded()){if(away)showPage(toolPage());fold(false);}else if(away)showPage(toolPage());else fold(true);
 },true);
 $('moreBtn').onclick=()=>{
-  if(shown==='More'&&!folded()){fold(true);showPage(toolPage());}else showPage('More');
+  if(shown==='More'&&!folded())fold(true);else showPage('More');
 };
 // the More page stands in for buttons that have no room on a phone
 for(const b of document.querySelectorAll('[data-proxy]'))b.onclick=()=>{
@@ -109,7 +109,7 @@ for(const c of [cv,$('ac')]){
   };
   c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
 }
-$('moreBtn').title='More: smooth step, explore, export, new tile and other settings';
+$('moreBtn').title='Menu: new, your designs, open, clear, explore and other settings';
 // the panel starts put away, unless it was left open (the aperiodic editor keeps its settings showing)
 if(phone()||!panelOpen&&!aperOn())fold(true);else{panelAuto=!panelOpen;sizeSheet();}
 // Rows that scroll sideways (the repeat cards on narrow windows, the paint tools in the sheet) also scroll by dragging them

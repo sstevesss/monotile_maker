@@ -1003,10 +1003,10 @@ with page_with_hooks(HOOK) as (page, errors):
     page.reload()
     page.wait_for_timeout(300)
     box_of = lambda sel: page.locator(sel).bounding_box()
-    dock = ["#sculptBtn", '[data-tool="paint"]', "#patternBtn", "#moreBtn", "#undo", "#view", "#look"]
+    dock = ["#sculptBtn", '[data-tool="paint"]', "#dockErase", "#dockRepeat", "#dockShare", "#moreBtn", "#undo", "#view"]
     small = [s for s in dock if not page.is_visible(s) or min(box_of(s)["width"], box_of(s)["height"]) < 44]
     check("phone: toolbar and floating buttons are shown and at least 44 pixels", not small, small)
-    check("phone: Pan and Explore move under More; the sheet starts put away",
+    check("phone: Pan and Explore move into the menu; the sheet starts put away",
           not any(page.is_visible(s) for s in ['[data-tool="pan"]', "#exploreBtn"]) and not page.is_visible("#side"))
     to_sculpt(page)
     opened = page.is_visible("#brush")
@@ -1032,11 +1032,11 @@ with page_with_hooks(HOOK) as (page, errors):
     side, det = box_of("#side"), box_of('[data-detail="2"]')
     pat = page.is_visible("#symCards") and det["y"] + det["height"] <= side["y"] + side["height"]
     pattern_btn(page)
-    check("phone: Pattern pulls up its sheet with the repeat cards and Detail; tapping it again puts it away", pat and not page.is_visible("#side"))
+    check("phone: the Pattern page (More settings in Repeat) is a sheet with the repeat cards and Detail; tapping it again puts it away", pat and not page.is_visible("#side"))
     page.click("#moreBtn")
-    more = page.inner_text("#panelTitle") == "More" and page.is_visible('[data-proxy="exportBtn"]')
-    page.click('[data-proxy="exportBtn"]')
-    check("phone: More holds the other buttons (Export opens from there)", more and page.is_visible('[data-x="pattern"]'))
+    more = page.inner_text("#panelTitle") == "Menu" and page.is_visible('[data-proxy="newBtn"]')
+    page.click("#dockShare")
+    check("phone: the menu holds the other buttons, and Share opens from the toolbar", more and page.is_visible('[data-x="pattern"]'))
     win = box_of("#xwin")
     kinds_seen = page.evaluate("[...$('xKinds').children].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect();return r.right<=innerWidth+1&&r.bottom<=innerHeight})")
     check("phone: the export window fills the screen, every kind of export is in view, Save is big enough to tap",
@@ -4663,7 +4663,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.wait_for_timeout(200)
     fit = page.evaluate("(()=>{const r=$('newWin').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&[...$('newWin').querySelectorAll('button')].filter(b=>b.offsetParent).every(b=>b.getBoundingClientRect().height>=44)})()")
     page.click("#newClose")
-    check("phone: New opens from More and fits, with 44-pixel buttons", fit)
+    check("phone: New opens from the menu and fits, with 44-pixel buttons", fit)
     page.set_viewport_size({"width": 809, "height": 850})
 
     # ----- R1 batch 4: the Repeat library and the pop-ups, on a page of its own with the side panel put away (as it starts)
@@ -4839,7 +4839,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.wait_for_timeout(150)
     pop.click('[data-tool="paint"]')
     phone4 = pop.evaluate(f"[{vis}('repeatBtn'),{vis}('brushLib'),{vis}('patternBtn'),!!$('detailSeg').closest('[data-page=Pattern]'),!!$('cTidy').closest('[data-page=Shape]')]")
-    check("phones keep their sheets", phone4 == [False, False, True, True, True], phone4)
+    check("phones keep their sheets", phone4 == [False, False, False, True, True], phone4)
     check("no script errors with the panel away", not pop_errs, pop_errs)
     pop.close()
 
@@ -5352,9 +5352,235 @@ with page_with_hooks(HOOK) as (page, errors):
     ky.wait_for_timeout(350)
     phone_bare = ky.is_visible("#showAll") and not ky.is_visible("#strip")
     ky.click("#showAll")
-    check("phone: More has the search, with lines big enough to tap, and Hide everything works", small == [True, True] and phone_bare and ky.is_visible("#strip"), [small, phone_bare])
+    check("phone: the menu has the search, with lines big enough to tap, and Hide everything works", small == [True, True] and phone_bare and ky.is_visible("#strip"), [small, phone_bare])
     check("no page errors with the keys and the search", ky_errs == [], ky_errs[:4])
     ky.close()
+
+    # ----- phones, fingers and pens (R1 batch 7: 37, 38), on a page of its own with real touches
+    ph = page.context.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True).new_page()
+    ph_errs = []
+    ph.on("pageerror", lambda e: ph_errs.append(str(e)))
+    ph.add_init_script("localStorage.setItem('monotile-hello','1')")
+    ph.goto(page.url.split("#")[0])
+    ph.wait_for_timeout(500)
+    ph_cdp = ph.context.new_cdp_session(ph)
+    ev = ph.evaluate
+    def finger(kind, *pts):
+        ph_cdp.send("Input.dispatchTouchEvent", {"type": "touch" + kind, "touchPoints": [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(pts)]})
+    def slide(x, y, x2, y2, up=True):
+        finger("Start", (x, y))
+        for i in range(1, 9):
+            finger("Move", (x + (x2 - x) * i / 8, y + (y2 - y) * i / 8))
+        if up:
+            finger("End")
+    def hold(x, y):
+        finger("Start", (x, y))
+        ph.wait_for_timeout(650)
+    def inkpen(kind, x, y):
+        ph_cdp.send("Input.dispatchMouseEvent", {"type": "mouse" + kind, "x": x, "y": y, "buttons": 0 if kind == "Released" else 1,
+                                                 "button": "left", "clickCount": 1, "pointerType": "pen", "force": 0.5})
+    GAPS = """()=>{const q=[...document.querySelectorAll('#topLeft,#strip,#phoneBar,.edge,#undoPill,#viewPill')].filter(e=>e.offsetParent||getComputedStyle(e).position==='fixed'&&e.offsetWidth).map(e=>[e.id,e.getBoundingClientRect()]);const bad=[];
+      for(let i=0;i<q.length;i++){const [a,r]=q[i];if(r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight)bad.push('off '+a);
+        for(let j=i+1;j<q.length;j++){const [b,s]=q[j];if(r.left<s.right-1&&s.left<r.right-1&&r.top<s.bottom-1&&s.top<r.bottom-1)bad.push(a+' '+b);}}
+      for(const b of document.querySelectorAll('#strip button,#phoneBar button,#undo,#view,#moreBtn,.edge')){if(!b.offsetWidth)continue;const r=b.getBoundingClientRect();
+        if(Math.min(r.width,r.height)<43.9)bad.push('small '+(b.id||b.textContent)+' '+Math.round(r.width)+'x'+Math.round(r.height));if(!(b.title||b.closest('[title]')))bad.push('no tooltip '+(b.id||b.textContent));}
+      return bad;}"""
+    crowd = []
+    for w, h in [(390, 844), (360, 640), (320, 568), (430, 932)]:
+        ph.set_viewport_size({"width": w, "height": h})
+        ph.wait_for_timeout(120)
+        for q in ["#sculptBtn", '[data-tool="paint"]', "#dockErase"]:
+            if ev("q=>$('strip').querySelector(q).getAttribute('aria-pressed')", q) != "true":
+                ph.click("#strip " + q)
+            crowd += [[w, q, x] for x in ev(GAPS)]
+    ph.click("#dockErase")
+    ph.set_viewport_size({"width": 390, "height": 844})
+    ph.wait_for_timeout(150)
+    check("phone: the bars, sliders and buttons do not overlap, stay on screen, are 44 pixels and have tooltips (320 to 430 wide)", crowd == [], crowd[:8])
+    check("phone: Eraser pressed again gives back the brush", ev("[tool,paintTool]") == ["paint", "pencil"], ev("[tool,paintTool]"))
+
+    # sliders at the edge
+    e1 = ph.locator("#edgeA").bounding_box()
+    ex, ey = e1["x"] + 20, e1["y"] + e1["height"] / 2
+    p0 = ev("val('pen')")
+    finger("Start", (ex, ey + 30))
+    finger("End")
+    p1 = ev("val('pen')")
+    slide(ex, ey, ex, ey - 40, up=False)
+    tip = ph.is_visible("#edgeTip")
+    finger("End")
+    p2 = ev("[val('pen'),$('edgeTip').hidden,+$('edgeA').getAttribute('aria-valuenow')]")
+    e2 = ph.locator("#edgeB").bounding_box()
+    slide(e2["x"] + 20, e2["y"] + 40, e2["x"] + 20, e2["y"] + 80)
+    op = ev("val('op')")
+    check("phone: a touch on an edge slider changes nothing, dragging it does, with the number shown beside the finger",
+          p1 == p0 and p2[0] > p0 * 1.5 and tip and p2[1] and p2[2] == p2[0] and op < 100, [p0, p1, p2, tip, op])
+    ph.evaluate("setSlider('op',100);$('op').dispatchEvent(new Event('input'))")
+    labels = []
+    for t in ["push", "add", "curve"]:
+        ph.evaluate("t=>setTool(t)", t)
+        labels.append(ev("['edgeA','edgeB'].map(k=>$(k).hidden?'':$(k).querySelector('b').textContent)"))
+    check("phone: the edge sliders follow the tool", labels == [["Size", "Strength"], ["Size", ""], ["", ""]], labels)
+    ph.click('#phoneBar [data-pst="remove"]')
+    check("phone: the bar above the toolbar picks Push, Grow, Carve and Curves", ev("[tool,$('side').classList.contains('folded')]") == ["remove", True])
+
+    # sheets from the bar
+    ph.click('#strip [data-tool="paint"]')
+    sheets = []
+    for btn, box in [("#pbInk", "#colourPop"), ("#pbBrush", "#brushGal"), ("#pbFx", "#fxPop"), ("#pbLayers", "#layersPop"), ("#dockRepeat", "#repPop")]:
+        ph.click(btn)
+        r, top = ph.locator(box).bounding_box(), ph.locator("#phoneBar").bounding_box()["y"]
+        sheets.append([box, r["x"] >= 0 and r["x"] + r["width"] <= 390 and r["y"] >= 60 and r["y"] + r["height"] <= top + 1])
+    ph.evaluate("popsClose()")
+    check("phone: colour, brushes, effect, layers and Repeat open as sheets above the bar, one at a time", all(s[1] for s in sheets), sheets)
+    ph.click("#dockRepeat")
+    ph.click('#repList [data-rep="p4"]')
+    rep = [ev("$('sym').value"), ph.is_visible("#repModes #modes")]
+    ph.click("#repModes >> text=Two tiles")
+    two = ev("$('repPop').hidden?'':document.body.classList.contains('two-mode')")
+    ph.evaluate("popsClose();if(document.body.classList.contains('two-mode'))document.querySelector('#modes button').click()")
+    home = ev("!!$('modes').closest('#topLeft')")
+    check("phone: Repeat picks a kind and the mode (One tile, Two tiles, Aperiodic)", rep == ["p4", True] and two is not False and home, [rep, two, home])
+    ph.click("#pbAll")
+    allset = ph.is_visible("#side") and ph.is_visible("#paintTools") and not ph.is_visible("#phoneBar")
+    ph.click("#fold")
+    ph.click("#moreBtn")
+    ph.click('[data-proxy="designsBtn"]')
+    mine = ev("shown") == "Designs"
+    ph.click("#fold")
+    check("phone: every setting is one tap from the bar, My designs two taps from the menu, and putting a sheet away goes back to the tool",
+          allset and mine and ev("[shown,folded()]") == ["Draw", True] and ph.is_visible("#phoneBar"), [allset, mine, ev("shown")])
+    ph.click("#dockShare")
+    check("phone: Share is on the toolbar", ph.is_visible("#xwin"))
+    close_export(ph)
+
+    # the quick wheel
+    ph.evaluate("setPaintTool('pencil');brushStyle='smooth';S.art=NOART;cache=null;draw()")
+    n0 = ev("past.length")
+    hold(200, 400)
+    opened = [ev("!$('wheel').hidden"), ev("[S.art.length,past.length,drag]") == [0, n0, None], ev("wheel.items.length")]
+    at = ev("(()=>{const i=wheel.items.find(i=>i.name==='Soft');return [wheel.cx+i.r*Math.cos(i.a),wheel.cy+i.r*Math.sin(i.a)]})()")
+    finger("Move", at)
+    lit = ev("$('wheel').querySelectorAll('.on').length")
+    finger("End")
+    ph.wait_for_timeout(50)
+    check("quick wheel: a finger held still opens it and takes back the stroke; sliding to Soft and letting go picks it",
+          opened[:2] == [True, True] and opened[2] >= 12 and lit == 1 and ev("[paintTool,brushStyle,wheel,S.art.length]") == ["pencil", "soft", None, 0], [opened, lit, ev("[paintTool,brushStyle,S.art.length]")])
+    hold(60, 300)
+    finger("End")
+    ph.wait_for_timeout(50)
+    stays = ev("!$('wheel').hidden") and ev("[...$('wheel').children].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&Math.min(r.width,r.height)>=44&&!!b.title})")
+    colour = ev("$('wheel').children[1].title.slice(7)")
+    ph.wait_for_timeout(400)
+    ph.mouse.click(*ev("(()=>{const r=$('wheel').children[1].getBoundingClientRect();return [r.x+23,r.y+23]})()"))
+    check("quick wheel: let go first and it stays, all on screen, 44 pixels each; a tap picks the colour", stays and ev("ink") == colour and ev("wheel") is None, [stays, colour, ev("ink")])
+    hold(200, 400)
+    finger("End")
+    ph.mouse.click(30, 760 - 140)
+    away = ev("[wheel,S.art.length]")
+    finger("Start", (150, 400))
+    finger("Move", (190, 420))
+    ph.wait_for_timeout(650)
+    moved = ev("[wheel,!!drag]")
+    finger("End")
+    n1 = ev("S.art.length")
+    ph.evaluate("setPaintTool('select')")
+    hold(200, 400)
+    sel_no = ev("wheel")
+    finger("End")
+    ph.evaluate("setPaintTool('pencil');$('wheelOn').checked=false;S.art=NOART")
+    hold(200, 400)
+    off = ev("wheel")
+    finger("End")
+    ph.evaluate("$('wheelOn').checked=true")
+    check("quick wheel: a tap elsewhere only closes it; a moving finger, Select and the switch keep it away",
+          away == [None, 0] and moved == [None, True] and n1 > 0 and sel_no is None and off is None, [away, moved, n1, sel_no, off])
+    ph.evaluate("S.art=NOART;setTool('push')")
+    cells = ev("JSON.stringify([S.s,S.h])")
+    hold(200, 400)
+    names = ev("wheel.items.map(i=>i.name)")
+    finger("End")
+    ph.keyboard.press("Escape")
+    check("quick wheel: while sculpting it holds the sculpting tools, and the tile is as it was",
+          "Grow" in names and "Curves" in names and ev("JSON.stringify([S.s,S.h])") == cells and ev("wheel") is None, names)
+
+    # pens
+    ph.evaluate("setTool('paint');setPaintTool('pencil');S.art=NOART;cache=null")
+    slide(150, 400, 220, 440)
+    before_pen = ev("[S.art.length>0,panX,panY]")
+    ph.evaluate("S.art=NOART;cache=null")
+    inkpen("Moved", 150, 350)
+    inkpen("Pressed", 150, 350)
+    for i in range(8):
+        inkpen("Moved", 150 + i * 10, 350)
+    inkpen("Released", 220, 350)
+    pen_art = ev("S.art.length")
+    ph.wait_for_timeout(1100)
+    slide(150, 400, 210, 430)
+    after_pen = ev("[S.art.length,panX,panY]")
+    check("pen: after one is used, a finger moves the view and paints nothing (before that it paints)",
+          before_pen[0] and pen_art > 0 and after_pen[0] == pen_art and abs(after_pen[1] - before_pen[1] - 60) < 2 and abs(after_pen[2] - before_pen[2] - 30) < 2, [before_pen, pen_art, after_pen])
+    finger("Start", (320, 600))
+    z = ev("val('zoom')")
+    inkpen("Pressed", 150, 350)
+    for i in range(8):
+        inkpen("Moved", 150 + i * 10, 360)
+    inkpen("Released", 220, 360)
+    rest = ev("[S.art.length,val('zoom'),panX]")
+    finger("End")
+    check("pen: it draws although a hand already rests on the screen", rest[0] > pen_art and rest[1] == z and abs(rest[2] - after_pen[1]) < 1, [rest, pen_art, z])
+    ph.evaluate("$('fingerPan').checked=false;S.art=NOART")
+    ph.wait_for_timeout(1100)
+    slide(150, 400, 210, 430)
+    check("pen: with the switch off, fingers paint too", ev("S.art.length") > 0)
+    ph.evaluate("$('fingerPan').checked=true")
+    # the browser's test tools cannot press a pen's other end, so these are made by hand
+    PEN = """([t,x,y,b,bs])=>{cv.setPointerCapture=()=>{};const r=cv.getBoundingClientRect();cv.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerType:'pen',pointerId:77,button:b,buttons:bs,pressure:0.5,clientX:x,clientY:y}));}"""
+    ph.evaluate("setPaintTool('vine')")
+    ph.evaluate(PEN, ["pointerdown", 150, 400, 5, 32])
+    rub = ev("paintTool")
+    for i in range(6):
+        ph.evaluate(PEN, ["pointermove", 150 + i * 8, 400, -1, 32])
+    ph.evaluate(PEN, ["pointerup", 190, 400, 5, 0])
+    ph.wait_for_timeout(80)
+    rubbed = ev("[paintTool,!!S.art[S.art.length-1].g.e]")
+    ph.evaluate(PEN, ["pointerdown", 200, 400, 2, 2])
+    side_btn = ev("!$('wheel').hidden")
+    ph.evaluate("wheelClose()")
+    ph.evaluate(PEN, ["pointerup", 200, 400, 2, 0])
+    check("pen: its other end rubs out and the brush comes back after; its side button opens the quick wheel",
+          rub == "erase" and rubbed == ["vine", True] and side_btn, [rub, rubbed, side_btn])
+
+    # the never-repeating editor
+    ph.evaluate("penUsed=false;setPaintTool('pencil');pickRepeat('aper:spectre')")
+    ph.wait_for_timeout(1200)
+    ph.evaluate("popsClose()")
+    ph.click('#strip [data-atool="doodle"]')
+    ap = ev(GAPS)
+    hold(200, 400)
+    ap_wheel = ev("[!!wheel,aper.data.strokes.length]")
+    finger("End")
+    ph.keyboard.press("Escape")
+    slide(150, 400, 220, 430)
+    drawn = ev("aper.data.strokes.length")
+    ph.click("#dockErase")
+    ap_er = ev("paintTool")
+    ph.click("#dockErase")
+    inkpen("Pressed", 150, 350)
+    for i in range(8):
+        inkpen("Moved", 150 + i * 5, 350)
+    inkpen("Released", 190, 350)
+    n2 = ev("aper.data.strokes.length")
+    ph.wait_for_timeout(1100)
+    slide(150, 400, 220, 430)
+    check("phone: the never-repeating editor has the same bars, wheel, eraser and pen rule",
+          ap == [] and ap_wheel == [True, 0] and drawn > 0 and ap_er == "erase" and n2 > drawn and ev("aper.data.strokes.length") == n2, [ap, ap_wheel, drawn, ap_er, n2])
+    ph.set_viewport_size({"width": 1000, "height": 800})
+    ph.wait_for_timeout(200)
+    desk = ev("[...document.querySelectorAll('#phoneBar,.edge,#dockErase,#dockRepeat,#dockShare')].filter(e=>e.offsetWidth).map(e=>e.id)")
+    check("on a computer none of the phone bars show", desk == [] and ev("document.querySelector('#strip [data-atool=doodle]').textContent.trim()") == "Doodle", desk)
+    check("no page errors on the phone page", ph_errs == [], ph_errs[:4])
+    ph.context.close()
 
     # the repeat cards scroll sideways on a narrow window: dragging them with the mouse scrolls without picking (2026-12-11)
     page.set_viewport_size({"width": 600, "height": 850})

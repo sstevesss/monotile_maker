@@ -380,7 +380,7 @@ function renameBrush(pb,span){
 $('makeBrush').onclick=()=>{galOpen(false);openBrushWin();};
 $('brushPick').onclick=()=>galOpen();
 $('galClose').onclick=()=>galOpen(false);
-addEventListener('pointerdown',e=>{if(!$('brushGal').hidden&&!e.target.closest('#brushGal,#brushPick,#brushLib,#ask'))galOpen(false);},true);
+addEventListener('pointerdown',e=>{if(!$('brushGal').hidden&&!e.target.closest('#brushGal,#brushPick,#brushLib,#pbBrush,#ask'))galOpen(false);},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('brushGal').hidden)galOpen(false);});
 $('selBrush').onclick=()=>{const it=selPatterns();if(it.length)openBrushWin(it[0].g.pb,true);};
 // Delete takes your own brush off the list (and out of My brushes, after asking): strokes painted with it keep it (and it

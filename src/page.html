@@ -17,7 +17,7 @@ body{background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
 <style>
 /* the artwork fills the window; everything else floats over it */
 #main{position:fixed;inset:0}
-#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#c,#ac{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 #threadCv{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 body.thread #threadCv{display:block}
 button,select,input[type=number]{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 9px}
@@ -178,7 +178,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.35)}dialog.sheet>header{display:fl
 #newWin #starters{grid-template-columns:repeat(4,1fr)}#newRecent{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}#newRecent button{padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;min-width:0}
 #newRecent img{width:100%;aspect-ratio:1;border-radius:6px}#newRecent span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#codeGive .row,#codeTake .row{margin-top:8px}
 #docName{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#docName[hidden]{display:none}#docNameIn{width:140px;font:inherit}
-@media (max-width:1180px){#docName{display:none}}
+@media (min-width:701px) and (max-width:1180px){#docName{display:none}}
 @media (max-width:700px){dialog.sheet{width:100%;max-width:100%;max-height:100%;margin:auto 0 0;border-radius:16px 16px 0 0}dialog.sheet button{min-height:44px}}
 #keys{padding:0 18px 14px;width:min(640px,calc(100% - 24px))}#keys[open]{display:flex;flex-direction:column}#keys>header{padding:10px 0 2px}#keysTitle{outline:none}#keys p{margin:2px 0 8px;font-size:13px}
 #keyScroll{overflow-y:auto;min-height:120px;border-block:1px solid var(--line);margin:0 -18px 8px;padding:0 18px 8px}#keys h3{margin:12px 0 4px;font-size:13px}#keys .row{font-size:13px}#repoNote{margin-left:auto;opacity:.8}
@@ -263,12 +263,22 @@ body:not(.folded-panel) .folded-only{display:none!important}
 @media (min-width:701px) and (max-width:1020px){#topRight .lbl,#topLeft>b{display:none}}
 /* phones and narrow windows: a bottom toolbar, a pull-up sheet, and the rest under More */
 .phone-only{display:none!important}
+#phoneBar[hidden],.edge[hidden],#edgeTip[hidden],#wheel[hidden],#phoneBar [hidden]{display:none!important}
+#wheel{position:fixed;z-index:6;width:0;height:0;touch-action:none}#wheel::before{content:"";position:absolute;left:-140px;top:-140px;width:280px;height:280px;border-radius:50%;background:var(--ui);border:1px solid var(--line);box-shadow:var(--shadow);box-sizing:border-box}
+#wheel button{position:absolute;width:62px;height:54px;margin:-27px 0 0 -31px;padding:2px;border:0;border-radius:12px;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden}
+#wheel button canvas{width:44px;height:22px;border-radius:6px}html[data-look=dark] #wheel button canvas{background:#f4f1ea}#wheel button small{font-size:10.5px;line-height:1.1;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#wheel .ic{width:23px;height:23px}
+#wheel .wCol{width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;padding:0}#wheel .wCol span{width:34px;height:34px;border-radius:50%;border:2px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box}
+#wheel button.on,#wheel button:hover{background:var(--on);color:#fff}
+@media (min-width:701px){#phoneBar,.edge,#edgeTip{display:none!important}}
 #grab{display:none}
 @media (max-width:700px){
   .phone-only{display:flex!important}
   .desk-only{display:none!important}
-  #topLeft b,.b .lbl,#newBtn,#exportBtn,#designsBtn,#help{display:none}
-  #topLeft{left:8px;padding:3px}#topRight{right:8px;padding:3px}
+  #topLeft>b,.b .lbl,#topRight{display:none}
+  #topLeft #modes{display:none}#topLeft{max-width:calc(100% - 16px);box-sizing:border-box}#docName{max-width:46vw}
+  #repFind{display:none}#repChips{flex-wrap:nowrap!important;overflow-x:auto;margin:0 -12px;padding:0 12px;scrollbar-width:none}#repChips button{flex:none}
+  #repModes #modes{display:flex}#repModes #modes button{flex:1}
+  #topLeft{left:8px;padding:3px}
   #modes button{padding:8px 10px;font-size:13px;min-height:40px}
   .b{min-width:44px;height:44px}
   #strip{left:0;right:0;bottom:0;top:auto;transform:none;flex-direction:row;justify-content:space-around;gap:0;border-radius:16px 16px 0 0;border-width:1px 0 0;
@@ -276,8 +286,19 @@ body:not(.folded-panel) .folded-only{display:none!important}
   #strip button{width:auto;flex:1;max-width:76px;height:58px;font-size:11.5px}
   #strip .ic{width:23px;height:23px}
   #strip .sep,#strip [data-tool=pan],#exploreBtn{display:none!important}
-  #undoPill{left:8px;bottom:calc(80px + var(--sheetH,0px))}
-  #viewPill{right:8px;bottom:calc(80px + var(--sheetH,0px))}#viewPill>:not(#view){display:none!important}
+  #undoPill{left:8px;bottom:calc(80px + var(--sheetH,0px))}#viewPill{right:8px;bottom:calc(80px + var(--sheetH,0px))}body.folded-panel #undoPill,body.folded-panel #viewPill{bottom:140px}
+  #undoPill .b{min-width:52px;height:50px}
+  #phoneBar{left:8px;right:8px;bottom:78px;height:54px;box-sizing:border-box;justify-content:space-between;gap:4px}body:not(.folded-panel) :is(#phoneBar,.edge){display:none!important}
+  #pbSculpt,#pbPaint{display:flex;flex:1;min-width:0;gap:4px}#phoneBar button{min-width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 6px;font-size:13px;white-space:nowrap}
+  #pbSculpt button{flex:1;flex-direction:column;gap:0;font-size:11px;padding:0}#pbSculpt .ic{width:20px;height:20px}#phoneBar button[aria-pressed=true]{background:var(--on);color:#fff}
+  #pbInk span{width:30px;height:30px;border-radius:50%;border:2px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box}#pbBrush,#pbFx{flex:1 1 auto;min-width:0!important;background:var(--chip)!important}#pbBrush>:first-child{overflow:hidden;text-overflow:ellipsis}
+  #pbAll{flex:none}
+  .edge{left:8px;width:44px;height:min(150px,19vh);padding:0;overflow:hidden;touch-action:none;align-items:flex-end;justify-content:center;user-select:none;-webkit-user-select:none}#edgeA{top:72px}#edgeB{top:calc(82px + min(150px,19vh))}
+  .edge i{position:absolute;left:0;right:0;bottom:0;background:var(--on);opacity:.45;border-top:3px solid var(--on)}.edge b{position:relative;font-size:10px;font-weight:600;padding-bottom:5px;pointer-events:none}
+  #edgeTip{position:fixed;z-index:5;transform:translateY(-50%);display:flex;align-items:center;gap:10px;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow)}#edgeTip i{border:2px solid var(--ink);border-radius:50%;box-sizing:border-box;flex:none}#edgeTip i[hidden]{display:none}#edgeTip b{font-size:18px}
+  .pop,#colourPop,#brushGal{left:8px!important;right:8px!important;top:auto!important;bottom:138px;width:auto!important;max-height:min(58vh,calc(100% - 210px))!important;box-sizing:border-box}
+  .pop button,#colourPop button:not(.sw),#brushGal button{min-height:44px}.repGrid{grid-template-columns:repeat(4,1fr)}#repPop footer #repTip{font-size:12px}
+#viewPill>:not(#view){display:none!important}
   #side{left:0;right:0;width:auto;top:auto;bottom:70px;height:45%;border-radius:18px 18px 0 0;border-bottom:0}
   #side.folded{display:none}
   #side>header{padding:0 10px 4px 16px;flex-wrap:wrap;touch-action:none}
@@ -291,8 +312,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   #side #paintTools{flex-direction:row;overflow-x:auto;gap:4px}#side #paintTools .b{min-width:44px;height:44px;flex:none}
   #side #paintBar .sl{flex:1 1 150px}#side #paintBar .sl input[type=range]{flex:1;width:auto;min-width:60px}
   #side #paintBar .sl input[type=number]{display:none}
-  #colourPop,#brushGal{left:8px!important;right:8px;top:64px!important;width:auto}
-  #status{left:50%;top:64px;bottom:auto;max-width:calc(100% - 20px)}
+  #status{left:calc(50% + 26px);top:66px;bottom:auto;max-width:calc(100% - 72px);box-sizing:border-box}#patternBtn{display:none!important}#saveState[data-state=failed] .lbl{display:inline}
   #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
   /* the low sheet shows the Push/Grow/Carve switch and the sliders first; the hint follows them */
   #toolHint{order:1}.page[data-page=Shape]>label,#soften{order:2}
@@ -346,6 +366,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <symbol id="i-eyes" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><circle cx="17" cy="12" r="4"/><circle cx="9.5" cy="13" r="1.6" fill="currentColor"/><circle cx="18" cy="13" r="1.3" fill="currentColor"/></symbol>
     <symbol id="i-smile" viewBox="0 0 24 24"><path d="M6 13c3 4.5 9 4.5 12 0"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20C2 13 4 4.5 12 9c8-4.5 10 4 0 11z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></symbol>
     <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <!-- a lopsided little flag, so turns and mirrors show in the picture cards -->
@@ -359,7 +382,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div id="breed" hidden><p>Click a favourite to adopt it and breed again.</p><div id="grid"></div><button id="closeBreed">Done</button></div>
 </main>
 
-<div id="topLeft" class="pill"><b>Monotile</b>
+<div id="topLeft" class="pill"><button id="moreBtn" class="b phone-only" aria-label="Menu" aria-pressed="false"><svg class="ic"><use href="#i-menu"/></svg></button><b>Monotile</b>
   <button id="docName" class="b" hidden title="The name of this design. Click to rename it"></button>
   <button id="saveState" class="b" hidden><span class="tick" aria-hidden="true">✓</span><span class="lbl">Saved</span></button>
   <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Aperiodic</button></div>
@@ -378,13 +401,15 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <nav id="strip" class="pill" aria-label="Tools">
   <button class="tiles-only phone-only" id="sculptBtn" aria-pressed="false"><svg class="ic"><use href="#i-push"/></svg>Sculpt</button>
   <button class="tiles-only phone-only" data-tool="paint"><svg class="ic"><use href="#i-paint"/></svg>Paint</button>
-  <button class="tiles-only phone-only" id="patternBtn" aria-pressed="false"><svg class="ic"><use href="#i-pattern"/></svg>Pattern</button>
+  <button class="tiles-only" hidden id="patternBtn" aria-pressed="false"><svg class="ic"><use href="#i-pattern"/></svg>Pattern</button>
   <button class="tiles-only" data-tool="pan"><svg class="ic"><use href="#i-pan"/></svg>Pan</button>
   <span class="sep tiles-only"></span>
   <button class="tiles-only" id="exploreBtn" aria-pressed="false"><svg class="ic"><use href="#i-explore"/></svg>Explore</button>
   <button class="aper-only" data-atool="move"><svg class="ic"><use href="#i-move"/></svg>Move</button>
   <button class="aper-only" data-atool="doodle"><svg class="ic"><use href="#i-doodle"/></svg>Doodle</button>
-  <button class="phone-only" id="moreBtn" aria-pressed="false"><svg class="ic"><use href="#i-more"/></svg>More</button>
+  <button class="phone-only" id="dockErase" aria-pressed="false" title="Eraser: rub out paint. Press again for what you had before"><svg class="ic"><use href="#i-erase"/></svg>Eraser</button>
+  <button class="phone-only" id="dockRepeat" title="How the tiles repeat, with Detail and tile colours"><svg class="ic"><use href="#i-pattern"/></svg>Repeat</button>
+  <button class="phone-only" id="dockShare" title="Copy a link, or save pictures, 3D files and projects"><svg class="ic"><use href="#i-export"/></svg>Share</button>
 </nav>
 
 <nav id="paintTools" class="pill" aria-label="Paint tools" hidden>
@@ -431,8 +456,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button><button id="svgBrush" title="Make a brush or stamp from a drawing saved as an SVG file (Inkscape, Illustrator, Figma and others save these). Up to 400 shapes">Add an SVG</button></div>
   <p id="svgLimit" class="bgKey"><b>SVG drawings:</b> up to 400 shapes. A shape with both a fill and an outline counts as two. Turn words into outlines first; photos cannot be used.</p>
   <input id="svgIn" type="file" accept=".svg,image/svg+xml" hidden>
-  <h4 class="desk-only folded-only">Plain and magic</h4><div id="plainRow" class="bgGrid desk-only folded-only"></div>
-  <h4 class="tiles-only desk-only folded-only">Stamps</h4><div id="stampRow" class="tiles-only desk-only folded-only"></div>
+  <h4 class="folded-only">Plain and magic</h4><div id="plainRow" class="bgGrid folded-only"></div>
+  <h4 class="tiles-only folded-only">Stamps</h4><div id="stampRow" class="tiles-only folded-only"></div>
   <h4 id="myStampsHead" hidden>Your stamps</h4><div id="myStamps" class="bgGrid"></div>
   <h4>Pattern brushes</h4><div id="readyRow" class="bgGrid"></div>
   <h4>Yours</h4><div id="pbRow" class="bgGrid"></div><p id="pbNone" class="bgKey">Brushes you make show here, kept for next time.</p>
@@ -452,6 +477,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="magicPop" class="pill pop" role="dialog" aria-label="Last magic stroke" hidden></div>
 <div id="repPop" class="pill pop" role="dialog" aria-label="How the tiles repeat" hidden>
   <header>How the tiles repeat <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <div id="repModes"></div>
   <input id="repFind" type="text" placeholder="Search: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
   <div id="repChips" role="group" aria-label="Show"></div>
   <div id="repSet"></div>
@@ -465,6 +491,18 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div id="popMore"></div>
 </div>
 
+<div id="phoneBar" class="pill" role="group" aria-label="Settings of the tool in hand" hidden>
+  <div id="pbSculpt" role="group" aria-label="Sculpt with" hidden></div>
+  <div id="pbPaint" hidden><button id="pbInk" aria-label="Colour" title="The colour you paint with, and the palettes"><span></span></button>
+  <button id="pbBrush" title="Brushes and stamps, or the kind of fill or shape"><span></span> <span aria-hidden="true">&#9662;</span></button>
+  <button id="pbFx" title="Effect: flat, neon or metallic"><span></span> <span aria-hidden="true">&#9662;</span></button>
+  <button id="pbLayers" aria-label="Layers" title="Layers: which one you paint on"><svg class="ic"><use href="#i-layers"/></svg></button></div>
+  <button id="pbAll" aria-label="All settings" title="Every setting of the tool in hand"><svg class="ic"><use href="#i-tune"/></svg></button>
+</div>
+<div id="edgeA" class="pill edge" role="slider" tabindex="0" aria-orientation="vertical" hidden><i></i><b></b></div>
+<div id="edgeB" class="pill edge" role="slider" tabindex="0" aria-orientation="vertical" hidden><i></i><b></b></div>
+<div id="edgeTip" aria-hidden="true" hidden><i></i><b></b></div>
+<div id="wheel" role="menu" aria-label="Quick wheel: colours, brushes and more" hidden></div>
 <div id="undoPill" class="pill">
   <button id="undo" class="b" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
   <button id="redo" class="b" aria-label="Redo" hidden><svg class="ic"><use href="#i-redo"/></svg></button>
@@ -638,6 +676,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <h3>Guides</h3>
     <label class="row"><input id="mirrorMarks" type="checkbox" checked> <span class="mmark" aria-hidden="true">M</span> Mirror marks (M)</label>
     <p>An M marks a mirror edge: it has to stay straight. The eye (at the bottom right) hides all guides at once.</p>
+    <h3>Fingers and pens</h3>
+    <label class="row"><input id="wheelOn" type="checkbox" checked> Hold a finger still for the quick wheel</label>
+    <label class="row"><input id="fingerPan" type="checkbox" checked> One finger moves the view once a pen is used</label>
   </section>
 
   <section class="page" data-page="Explore" hidden>
@@ -666,17 +707,20 @@ body:not(.folded-panel) .folded-only{display:none!important}
 
   <section class="page" data-page="More" hidden>
     <div id="more">
-      <button class="tiles-only" data-proxy="pan" title="Drag with one finger to move the pattern (two fingers always do)">Pan tool</button>
-      <button class="tiles-only" data-proxy="exploreBtn" title="Surprise me, fit your own silhouette, breed shapes and replay">Explore</button>
-      <button data-proxy="designsBtn" title="Your saved designs, kept in this browser">My designs</button>
-      <button data-proxy="exportBtn" title="Copy a link, or save pictures, 3D files and projects">Share and save</button>
       <button data-proxy="newBtn" title="Start something new: a plain tile, a starter design, a surprise, a file or a link. What you have is kept">New</button>
-      <button class="tiles-only" data-proxy="view1" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
-      <button data-proxy="guides" title="Hide or show the outlines">Hide or show outlines</button>
-      <button data-proxy="findBtn" title="Type a word, such as mirror, neon or A4, to find anything">Find anything</button>
+      <button data-proxy="designsBtn" title="Your saved designs, kept in this browser">My designs</button>
+      <button data-cmd="save" title="Keep a copy of this moment to come back to; you carry on as you are">Save a version</button>
+      <button data-cmd="open" title="Open a design you saved as a file, or a backup">Open a file</button>
+      <button data-cmd="clear" title="Rub out everything painted. The shape stays, and Undo brings the paint back">Clear drawing</button>
+      <button class="tiles-only" data-proxy="exploreBtn" title="Surprise me, fit your own silhouette, breed shapes and replay">Explore</button>
+      <button class="tiles-only" data-cmd="one" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
+      <button data-cmd="guides" title="Hide or show the outlines">Hide or show outlines</button>
+      <button class="tiles-only" data-cmd="night" title="Dark tiles, so neon paint glows">Night tiles</button>
+      <button class="tiles-only" data-proxy="pan" title="Drag with one finger to move the pattern (two fingers always do)">Move and view</button>
       <button data-proxy="look" title="Switch between light and dark">Light or dark</button>
+      <button data-proxy="findBtn" title="Type a word, such as mirror, neon or A4, to find anything">Find anything</button>
     </div>
-    <p>Two fingers: pinch to zoom, drag to move. Tap with two fingers to undo, three fingers to redo.</p>
+    <p>Two fingers: pinch to zoom, drag to move. Tap with two fingers to undo, three to redo. Hold one finger still for colours and brushes.</p>
   </section>
 
   <section class="page" data-page="Aperiodic" id="apanel" aria-label="Aperiodic tiles" hidden>

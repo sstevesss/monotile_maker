@@ -14,7 +14,7 @@ function syncAngle(){const locked=!isFree($('sym').value),fixed=!stretchy($('sym
   $('stretch').disabled=$('stretchN').disabled=fixed;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
-const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'More',Draw:'Colours',View:'Move and view',Explore:'Explore',Aperiodic:'Never-repeating tiles',Designs:'My designs'};
+const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'Menu',Draw:'Colours',View:'Move and view',Explore:'Explore',Aperiodic:'Never-repeating tiles',Designs:'My designs'};
 function showPage(name){
   if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
@@ -76,7 +76,8 @@ const sheetMost=()=>Math.max(200,innerHeight-260),sheetHalf=()=>Math.round(inner
 var panelOpen=false,panelAuto=false;
 try{panelOpen=localStorage.getItem('monotile-panel')==='open';}catch(e){}
 function fold(on){if(!on)peeking=true;if(popLent)popsClose();$('side').classList.toggle('folded',on);document.body.classList.toggle('folded-panel',on);
-  $('fold').textContent=on?'‹':'›';$('fold').title=on?'Open the panel with all settings':phone()?'Put the panel away':'Fold the panel away';sizeSheet();if(popLent)syncSculptBar();}
+  $('fold').textContent=on?'‹':'›';$('fold').title=on?'Open the panel with all settings':phone()?'Put the panel away':'Fold the panel away';sizeSheet();if(popLent)syncSculptBar();
+  if(on&&phone()&&AWAY.includes(shown))showPage(toolPage());}   // a menu or My designs sheet put away: back to the tool
 // The sheet opens low ("peeking"), down to the element marked data-peek on the page shown (pages without
 // one open halfway); "Pull up for more" shows when there is more below.
 function peekH(){
@@ -209,19 +210,27 @@ function finish(){
 // Pen: its pressure sets the size of the pencil, eraser and spray (light 0.4x to firm 1.6x), and a hand
 // resting on the screen while the pen is in use is ignored.
 let pressure=1,penAt=-1e9;
-function penInfo(e){if(e.pointerType==='pen'){penAt=performance.now();pressure=e.pressure>0?0.4+1.2*e.pressure:1;}else pressure=1;}
+// R1 batch 7: once a pen has been used, one finger moves the view (switch on the Move and view page)
+var penUsed=false;
+function touchPans(e){return e.pointerType==='touch'&&penUsed&&$('fingerPan').checked;}
+// take back what the pointer on the drawing had started
+function dropStroke(){if(drag){if(drag.start)load(drag.start);drag=null;cache=null;}lasso=null;fadeUi(false);}
+function letGo(){dropStroke();pointers.clear();pinch=null;redraw();}
+function penInfo(e){if(e.pointerType==='pen'){penUsed=true;penAt=performance.now();pressure=e.pressure>0?0.4+1.2*e.pressure:1;}else pressure=1;}
 cv.onpointerdown=e=>{
   if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
-  if(e.button>1)return;
+  if(e.button>1&&!(e.button===5&&e.pointerType==='pen'))return;   // 5: the rubber end of a pen
   if(e.pointerType==='touch'&&performance.now()-penAt<1000)return;
+  if(e.pointerType==='pen'&&pointers.size)letGo();   // a hand was resting there first: the pen draws, the hand is let go
   penInfo(e);stopReplay();cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
   if(pointers.size===2){// two fingers zoom and move the view: abandon the stroke the first finger started
-    if(drag){if(drag.start)load(drag.start);drag=null;cache=null;}lasso=null;fadeUi(false);
+    dropStroke();
     const [a,b]=[...pointers.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid)};redraw();return;}
   if(pointers.size>1)return;
   // moving the view: the Pan tool, Space held down, or the middle mouse button
-  if(e.button===1||tool==='pan'||spaceHeld){e.preventDefault();drag={kind:'pan',at:pos(e)};cv.style.cursor='grabbing';return;}
+  if(e.button===5)penRub();
+  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)){e.preventDefault();drag={kind:'pan',at:pos(e)};cv.style.cursor='grabbing';return;}
   if(lassoOn){lasso=[pos(e)];redraw();return;}
   if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (Pattern, under More settings) to edit.');return;}
   say('');
@@ -245,7 +254,7 @@ cv.onpointerdown=e=>{
   cache=null;redraw();
 };
 cv.onpointermove=e=>{
-  if(e.pointerType==='touch'&&!pointers.has(e.pointerId)&&performance.now()-penAt<1000)return;
+  if(e.pointerType==='touch'&&!pointers.has(e.pointerId))return;
   if(e.pointerType==='pen')penInfo(e);
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;

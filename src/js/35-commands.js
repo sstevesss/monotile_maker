@@ -14,10 +14,10 @@ const cmdPainting=()=>aperOn()?aperDoodling():tool==='paint';
 const cmdBrush=()=>aperOn()&&!APER_TOOLS.includes(lastBrush)?'pencil':lastBrush;
 function cmdMode(n){document.querySelector(`[data-mode="${n}"]`).click();}
 function cmdTick(id,name){const c=$(id);c.click();say(`${name}: ${c.checked?'on':'off'}`);}
-const cmdPanel=()=>phone()||!folded();   // the panel (or phone sheet) holds these then; otherwise they are pop-ups
+const cmdPanel=()=>!folded();   // the panel (or phone sheet) holds these then; otherwise they are pop-ups
 function cmdRepeat(){
-  if(phone()){if(!aperOn())showPage('Pattern');fold(false);return;}
-  popOpen('repeat',true);$('repFind').focus();
+  if(phone()&&!folded())fold(true);
+  popOpen('repeat',true);if(!phone())$('repFind').focus();
 }
 function cmdSize(up){
   if(cmdPainting()){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(val('pen')*(up?1.25:0.8)*10)/10)));if(!aperOn())sizeBump(false);}
@@ -76,7 +76,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('stronger',G2,'More opacity','}',()=>cmdOpacity(10),{rep:1,ed:'both',words:'solid stronger'});
   command('swap',G2,'Swap to the colour used before','x',()=>{const c=recent.find(c=>c!==ink);if(c&&cmdPainting())chooseInk(c);},{ed:'both',words:'last previous colour ink'});
   command('colours',G2,'Colours and palettes','',()=>{if(!cmdPainting())cmdPaint(cmdBrush());if(cmdPanel())cmdShow(aperOn()?'fxs':'tileInks');else{colourPop(true);$('hex').focus();}},{open:1,ed:'both',was:'Colours',words:'ink picker swatches hex recent bright soft earth metal night',at:'#inkBtn'});
-  command('brushes',G2,'All brushes and stamps','',()=>{if(!cmdPainting()||!isBrush(paintTool))cmdPaint(cmdBrush());if(phone())fold(false);galOpen(true);},{open:1,ed:'both',words:'library gallery pattern brush make import svg',at:'#brushLib'});
+  command('brushes',G2,'All brushes and stamps','',()=>{if(!cmdPainting()||!isBrush(paintTool))cmdPaint(cmdBrush());galOpen(true);},{open:1,ed:'both',words:'library gallery pattern brush make import svg',at:'#brushLib'});
   command('neon',G2,'Neon','',()=>cmdFx('neon'),{ed:'both',words:'glow light effect tube',at:'[data-fx=neon]'});
   command('metal',G2,'Metallic','',()=>cmdFx('metal'),{ed:'both',words:'gold silver copper shine effect',at:'[data-fx=metal]'});
   command('flat',G2,'Flat colour (no effect)','',()=>cmdFx('flat'),{ed:'both',words:'plain normal effect off',at:'[data-fx=flat]'});

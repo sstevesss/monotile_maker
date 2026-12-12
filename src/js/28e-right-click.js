@@ -3,7 +3,8 @@
 // Curves: the point under the pointer, smooth or sharp. Grow and Carve: each other. Brushes and stamps: the eraser, and back
 // to what was in hand. Closed shapes: filled or outline. Fill: one colour or a gradient. Other tools have no pair, so it does
 // nothing there. The browser's own menu stays away from the drawing. Pressing the right button while drawing changes nothing
-// (browsers send no new press then), and neither does a long press on a touch screen.
+// (browsers send no new press then), and neither does a long press on a touch screen
+// (that, and a pen's side button, opens the quick wheel: 38).
 let eraseBack='pencil';
 function rightClick(at,aperiodic){
   if(aperiodic?!aperDoodling():$('morph').checked)return;
@@ -32,5 +33,5 @@ function curveFlip(at){
 }
 for(const id of ['c','ac']){
   $(id).addEventListener('contextmenu',e=>e.preventDefault());
-  $(id).addEventListener('pointerdown',e=>{if(e.button!==2||e.pointerType==='touch'||e.ctrlKey&&e.buttons===1)return;e.preventDefault();rightClick(pos(e),id==='ac');});
+  $(id).addEventListener('pointerdown',e=>{if(e.button!==2||e.pointerType==='touch'||e.ctrlKey&&e.buttons===1)return;e.preventDefault();if(e.pointerType==='pen')wheelOpen(e.clientX,e.clientY);else rightClick(pos(e),id==='ac');});
 }

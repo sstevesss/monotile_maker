@@ -13,6 +13,7 @@ function popLend(name,els,into){
 function popReturn(name){for(const [el,ph] of popLent[name]||[])ph.replaceWith(el);delete popLent[name];}
 // put a pop-up under its button, inside the window (least: not further left than this, if it fits)
 function popPlace(p,btn,least){
+  if(phone()){p.style.top=p.style.left=p.style.maxHeight='';return;}   // a sheet above the toolbar (page.html)
   const r=btn.getBoundingClientRect(),top=r.bottom+8;
   p.style.top=top+'px';p.style.maxHeight=Math.max(180,innerHeight-top-12)+'px';
   p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-12,Math.max(least||0,r.left-12)))+'px';
@@ -30,18 +31,18 @@ function popOpen(name,open){
   p.hidden=!open;pressed(btn,open);btn.setAttribute('aria-expanded',open);
   if(!open){
     popReturn(name);if(name==='layers')$('layersBox').open=popOpen.layersWere;
-    if(name==='repeat'){popReturn('repeatSet');popRepeat='';}
+    if(name==='repeat'){popReturn('repeatSet');popReturn('repeatModes');popRepeat='';}
     return;
   }
   if(name==='layers'){popOpen.layersWere=$('layersBox').open;$('layersBox').open=true;}
-  popLend(name,d.take(),p);if(name==='repeat')repShow();if(name==='menu')menuSync();
+  popLend(name,d.take(),p);if(name==='repeat'){if(phone())popLend('repeatModes',[$('modes')],$('repModes'));repShow();}if(name==='menu')menuSync();
   popPlace(p,btn,name==='repeat'?innerWidth/2+60:0);
 }
 function popsClose(){for(const k in POPS)if(!$(POPS[k].box).hidden)popOpen(k,false);colourPop(false);galOpen(false);}
 // the colour pop-up borrows the palettes too while the panel is away: recent colours first, then the tile's own
 function colourPopLend(open){
   const p=$('colourPop');if(!open){popReturn('colour');p.classList.remove('full');return;}
-  if(phone()||!folded())return;
+  if(!folded())return;
   p.classList.add('full');
   const head=el=>el.previousElementSibling,pal=n=>document.querySelector(`[data-pal=${n}]`);
   popLend('colour',[$('gradBox'),head($('recent')),$('recent'),head($('tileInks')),$('tileInks'),head(pal('ink')),pal('ink'),
@@ -61,7 +62,7 @@ for(const k in POPS){
   btn.onclick=()=>popOpen(k);
 }
 addEventListener('pointerdown',e=>{
-  for(const k in POPS)if(!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#ask,#undoPill'))popOpen(k,false);},true);
+  for(const k in POPS)if(!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill'))popOpen(k,false);},true);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||asking||!popNow()||document.querySelector('dialog[open]'))return;
   if(e.target.type==='text'&&e.target!==$('hex')&&e.target!==$('repFind'))return;  // renaming something: Esc is for that
@@ -99,6 +100,7 @@ function syncPopBtns(){
   set($('brushLibName'),t==='pattern'?(curBrush?brushName(curBrush):'Pattern brushes'):t==='vine'?'Vine':t==='spray'?'Speckle':t==='stamp'?STAMP_NAMES[$('stampKind').value]:brushStyle==='soft'?'Soft':'Smooth');
   // a tool with no effects, or no magic stroke to reshape: its pop-up goes too
   if($('fxBtn').hidden)popOpen('fx',false);if($('magicPopBtn').hidden)popOpen('magic',false);
+  if(phoneReady)phoneSync();
 }
 
 // ----- the brush library's first rows: the plain brushes and the stamps, each brush with a picture of its stroke
@@ -119,7 +121,7 @@ const PLAIN=[['smooth','Smooth','Smooth: a line with a crisp edge',()=>{brushSty
   ['spray','Speckle','Speckle: sprays dots that build up where you linger',()=>setPaintTool('spray')],
   ['vine','Vine','Vine: draw a line and a stem with leaves grows along it',()=>setPaintTool('vine')]];
 function syncPlain(){
-  if(!popLent||phone()||!folded())return;
+  if(!popLent||!folded())return;
   const now=paintTool==='pencil'?brushStyle:paintTool,box=$('plainRow');box.replaceChildren();
   for(const [k,name,tip,pick] of PLAIN){
     if(k==='spray'&&aperOn())continue;
