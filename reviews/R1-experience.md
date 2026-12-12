@@ -222,3 +222,51 @@ Fingerprints stay as they are (layout only). The frame checks are rewritten batc
 3. **Never-repeating tiles join the Repeat library**, and the top One tile / Two tiles / Aperiodic switch goes. Yes?
 4. **Follow the thread:** keep it only in the command palette (and T), off the strip? It was the one you lost interest in.
 5. **The keys above**, with any key changeable. Yes?
+
+## 8. Folded in: the research and a three-critic review (2026-12-12)
+
+After the owner's five yeses, two more inputs:
+- the research in `R1-research.md`
+- a short review by three critics, each arguing from a different point of view: a complete newcomer (Norman: can I
+  find it and understand it), a working illustrator (flow, muscle memory, speed) and phone-first play (one thumb, delight,
+  sharing)
+
+Where they disagreed, the decision and the reason are given.
+
+### Changes to the plan
+
+| Change | From | Batch |
+|---|---|---|
+| **Quick wheel at the pointer**: right-click, a long press, or the pen's button. It shows the last 6 colours, the last 4 brushes, eraser, Undo and Hide panels, and a flick picks without looking once it is learned. **On phones it is the main way** to change brush or colour; the libraries become the fuller backup. | research, phone | 6 (phone: 7) |
+| **Hold a key for a quick errand**: hold E (or I, 1-3, V) to use that tool while it is held, and let go to go back. A tap switches for good. | research | 6 |
+| **Size and opacity on the canvas**: hold Ctrl (today's size drag) and drag sideways for size, up and down for opacity. No trip to the bar. | illustrator | 3 |
+| **Pen rules**: once a pen is used, one finger moves the view. A finger held down while drawing gives a straight line. The pen's eraser end erases. | research | 7 |
+| **Repeat library: one scrolling grid, not three tabs.** "Popular" first (5 kinds, each shown as a small 2 x 2 patch), then the groups with headings (Slide and turn, With mirrors, Kaleidoscopes, Pairs, Never repeating), and search chips at the top. All three critics objected to the tabs, because choosing a tab is one more decision each time. | all three | 4 |
+| **Preview on point**: pointing at a repeat, brush or effect shows it on your design until you move away; a click keeps it. On a phone, a press-and-hold previews. | research | 4 |
+| **Duplicate**, and **Ctrl+S saves a named version** (a point to go back to), on top of the autosave. Artists branch before a risky change. | research, illustrator | 1 |
+| **Never lose work**: ask the browser to keep our storage, "Back up all designs" in ☰, and a gentle reminder after 30 days without a backup. | research | 1 |
+| **Big actions show Undo for 10 seconds**, in plain words: "Started a new design. Your last one is in My designs. **Undo**". This is how "no questions asked" stays safe. | newcomer | 1 |
+| **Tool names show by default** beside the icons (they can be hidden in Settings). Each tool's settings bar starts with one plain line: "Push: drag the tile's edge; every copy follows." | newcomer | 3 |
+| **"Your tile"**: when a sculpt tool is picked, the tile itself is outlined and the copies dim for a moment, so it is clear what you are shaping. | newcomer | 3 |
+| **The first minute**: on the very first visit, three hints, each gone once done and never shown again. "Drag this edge", then "Now paint it" (at Brush), then "Share it" (at Share). | newcomer | 3 |
+| **Phone: Share and Undo in thumb reach.** Share sits in the bottom dock and Undo is a big button at the lower left. The two-finger tap for undo is shown once, as a small hint. The top keeps only the name and "Saved". | phone | 7 |
+| **Moved keys say where they went**: pressing an old key (V, G) shows "One tile is now O" for the first few times. The keys table stays as the owner approved it. | illustrator | 6 |
+| **Export again**: Ctrl+Shift+E repeats the last export with the same settings. The Share window opens with Ctrl+E. | illustrator | 2 |
+| **Surprise**: a die button (and shaking a phone) makes a nearby random shape that ripples across the pattern; press again for another. The very first visit opens on a pretty starter, not a plain square. | phone | 2 |
+| **Remix**: someone opening a shared link sees the pattern, with a "Make it mine" button that copies it into their own designs. | phone | 2 |
+| **What moved**: a one-time card, and search answers the old names (Pattern, Explore, Colours, More). | research, illustrator | 6 |
+| **Creativity Support Index**: the owner fills in the 12-question form before batch 1 and after batch 7. It is not part of the app. | research | — |
+
+### Not taken in (for now), and why
+- **Keep all the old keys** (newcomer). The owner approved the new table, and the moved-key hints soften the change.
+- **Hide the wheel and the hold-a-key errands from newcomers** (newcomer). Neither shows unless you right-click, long
+  press or hold a key, so newcomers never meet them.
+- **A dockable, pinnable settings bar** (illustrator). The on-canvas size and opacity drag and the wheel remove most
+  trips. Docking can come later if trips still hurt.
+- **No search on phones** (phone). It stays, but only inside ☰, not in the top bar.
+- **Undo history that survives a reload** (illustrator). It needs the whole Undo list saved, which is heavy with painting.
+  Named versions and Duplicate cover the risky moments. To be looked at in R2 (speed).
+- **Later list** (good, but not part of this redesign):
+  - a pinnable mini-view of the repeat beside the canvas: it would draw the pattern twice, so measure first
+  - a reference (tracing) layer behind the tile
+  - an animated, slowly scrolling share preview
