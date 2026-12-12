@@ -499,6 +499,14 @@ then `#paintTools` (moved into `#strip` by `placePaintDock`, names in `.tl`), Pa
 (`sculptMoved`, put back on phones by `syncSculptBar`), plus `#barBreed` and `#barHint`. The tool in hand is `body[data-inhand]` (never
 `data-tool`: that matches `[data-tool=...]` queries). Shorter windows get smaller buttons, then icons only. Tests: `to_paint(page)`, `to_sculpt(page)`, `sculpt(page, t)`.
 Not done from the batch 3 list: opacity on the canvas (Ctrl+drag up and down), "Your tile" outline.
+Batch 2 done, NOT pushed (waits for the owner's try): `#newBtn` opens `#newWin` (`34-new-sheet.js`: `newPlain`, `newDesign` = keep what is on screen and
+let go of its entry, starters and `#surprise` moved here from Explore, latest designs); `#reset` stays, hidden, as what starts a plain tile.
+`#docName` (top bar, over 1180 px) renames. Share: `#exportBtn` now says Share; `#xQuick` (Copy link, Download picture); `#xMaker` notes (`printSizes`,
+`thinnest`, `coloursText`); settings per design in `localStorage` `monotile-export` (`xLoad`/`xKeep`, by My designs entry); Ctrl+E, Ctrl+Shift+E (`exportAgain`).
+Codes: `33-share-codes.js`, links `page#x=` + linkSqueeze of `{app,share:'brush'|'palette'|'gradient',name,data}`; `openShared(text)` (31) opens any link or code,
+`codeAdd` checks and adds, `#codeWin` gives or takes. `galleryMine` = Make it mine. `galleryRelink` also remembers a design with no entry (`lost.bare`), so
+New, Undo, Redo never leaves a plain tile joined to the old entry. `mutate` (14) passes `s:1` to `push`: without it Surprise and Variations moved nothing.
+Tests: `new_tile(page)`. Explore keeps silhouette, breeding and replay until batch 4 or 6. Left out: first visit opening on a starter (R1 section 8).
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

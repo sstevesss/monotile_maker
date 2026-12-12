@@ -15,7 +15,8 @@ $('surprise').onclick=()=>{
   }
   remember(before);
   useTheme($('theme').value=pickOne(Object.keys(THEMES)));setSlider('smooth',pickOne([0,6,14]));refresh();
-  say('Here you go. Press it again for another, or Undo to get your old tile back.');
+  say('Here you go. Undo gets your old tile back.',true);
+  const b=document.createElement('button');b.id='again';b.textContent='Another';b.title='Make another surprise';b.onclick=()=>$('surprise').click();$('status').append(' ',b);
 };
 // jelly: the finished picture is bent by a travelling wave, so tiles and drawings stay joined
 const still=document.createElement('canvas');let wobbling=0;

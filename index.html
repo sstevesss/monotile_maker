@@ -171,6 +171,15 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #breed[hidden]{display:none}
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,640px)}
 #grid button{padding:0;aspect-ratio:1;overflow:hidden}#grid canvas{width:100%;height:100%;display:block}
+#xQuick{display:flex;flex-wrap:wrap;gap:8px;padding:4px 18px 6px}#xQuick .go{padding:9px 20px}#xQuick p{flex-basis:100%;margin:0}#xMaker{font-size:12.5px;margin:0;text-align:center}#xMaker .warn{font-weight:600}
+dialog.sheet{box-sizing:border-box;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:0;width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px)}
+dialog.sheet::backdrop{background:rgba(0,0,0,.35)}dialog.sheet>header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 4px 18px}dialog.sheet h2{font-size:16px;margin:0}
+.sheetBody{padding:2px 18px 18px;display:flex;flex-direction:column;gap:8px}.sheetBody h3{margin:8px 0 0}.sheetBody .hint{margin:0}.newRow{display:flex;flex-wrap:wrap;gap:8px}.newRow button{flex:1;min-height:44px}
+#newWin #starters{grid-template-columns:repeat(4,1fr)}#newRecent{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}#newRecent button{padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;min-width:0}
+#newRecent img{width:100%;aspect-ratio:1;border-radius:6px}#newRecent span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#codeGive .row,#codeTake .row{margin-top:8px}
+#docName{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#docName[hidden]{display:none}#docNameIn{width:140px;font:inherit}
+@media (max-width:1180px){#docName{display:none}}
+@media (max-width:700px){dialog.sheet{width:100%;max-width:100%;max-height:100%;margin:auto 0 0;border-radius:16px 16px 0 0}dialog.sheet button{min-height:44px}}
 #keys{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:18px 20px;max-width:420px}
 #keys::backdrop{background:rgba(0,0,0,.3)}
 #keys h2{margin:0 0 10px;font-size:16px}
@@ -217,7 +226,7 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
 @media (max-width:700px){
   .phone-only{display:flex!important}
   .desk-only{display:none!important}
-  #topLeft b,.b .lbl,#reset,#exportBtn,#designsBtn,#help{display:none}
+  #topLeft b,.b .lbl,#newBtn,#exportBtn,#designsBtn,#help{display:none}
   #topLeft{left:8px;padding:3px}#topRight{right:8px;padding:3px}
   #modes button{padding:8px 10px;font-size:13px;min-height:40px}
   .b{min-width:44px;height:44px}
@@ -309,13 +318,14 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
 </main>
 
 <div id="topLeft" class="pill"><b>Monotile</b>
+  <button id="docName" class="b" hidden title="The name of this design. Click to rename it"></button>
   <button id="saveState" class="b" hidden><span class="tick" aria-hidden="true">✓</span><span class="lbl">Saved</span></button>
   <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Aperiodic</button></div>
 </div>
 <div id="topRight" class="pill">
-  <button id="reset" class="b"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">New</span></button>
+  <button id="newBtn" class="b"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">New</span></button><button id="reset" hidden></button>
   <button id="designsBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-designs"/></svg><span class="lbl">My designs</span></button>
-  <button id="exportBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-export"/></svg><span class="lbl">Export</span></button>
+  <button id="exportBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-export"/></svg><span class="lbl">Share</span></button>
   <button id="look" class="b" aria-label="Light or dark"><svg class="ic"><use href="#i-moon"/></svg></button>
   <button id="help" class="b" aria-label="Keyboard shortcuts"><svg class="ic"><use href="#i-help"/></svg></button>
 </div>
@@ -368,7 +378,7 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
 <div id="sculptBar" class="pill tiles-only" aria-label="Sculpt settings" hidden></div>
 <div id="brushGal" class="pill" role="dialog" aria-label="Pattern brushes" hidden>
   <header>Pattern brushes <button id="galClose" class="b" aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
-  <button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button>
+  <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button></div>
   <h4>Ready-made</h4><div id="readyRow" class="bgGrid"></div>
   <h4>Yours</h4><div id="pbRow" class="bgGrid"></div><p id="pbNone" class="bgKey">Brushes you make show here, kept for next time.</p>
   <p class="bgKey"><b>&#8767;</b> bends round curves &nbsp; <b>&#8280;</b> stamps copies &nbsp; <b>&#9679;</b> follows your ink &nbsp; <b>&#9681;</b> keeps its colours &nbsp; <b>&#9675;</b> used once, not kept</p>
@@ -528,7 +538,7 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
     <h3>Recent colours</h3>
     <div id="recent" class="pal"></div>
     <div id="myPals"></div>
-    <button id="savePal">Save these colours as a palette</button>
+    <button id="savePal">Save these colours as a palette</button><button id="addPal" title="Add a palette, gradient or brush someone shared with you: paste its link or code">Add from a link or code</button>
     <details class="more tiles-only" id="layersBox"><summary>Layers: <span id="layerNow">Layer 1</span></summary><div>
       <div id="layerList" role="listbox" aria-label="Layers, top first"></div>
       <div id="lyOpRow" data-slider="lyop|Layer opacity|0|100|5|100"></div>
@@ -555,9 +565,6 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
   </section>
 
   <section class="page" data-page="Explore" hidden>
-    <h3>Starter designs</h3>
-    <div id="starters"></div>
-    <button id="surprise">Surprise me</button>
     <p class="lockNote">Every edge of this tile is a mirror, so fitting and breeding shapes need Two tiles.</p>
     <h3 class="shapey">Fit my silhouette</h3>
     <p class="shapey">Get the closest tile to a shape of your own.</p>
@@ -586,8 +593,8 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
       <button class="tiles-only" data-proxy="pan" title="Drag with one finger to move the pattern (two fingers always do)">Pan tool</button>
       <button class="tiles-only" data-proxy="exploreBtn" title="Surprise me, fit your own silhouette, breed shapes and replay">Explore</button>
       <button data-proxy="designsBtn" title="Your saved designs, kept in this browser">My designs</button>
-      <button data-proxy="exportBtn" title="Save pictures, 3D files and projects">Export and save</button>
-      <button data-proxy="reset" title="Start again from a plain tile (in Aperiodic mode, the plain shape). Undo brings the old one back">Start again</button>
+      <button data-proxy="exportBtn" title="Copy a link, or save pictures, 3D files and projects">Share and save</button>
+      <button data-proxy="newBtn" title="Start something new: a plain tile, a starter design, a surprise, a file or a link. What you have is kept">New</button>
       <button class="tiles-only" data-proxy="view1" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
       <button data-proxy="guides" title="Hide or show the outlines">Hide or show outlines</button>
       <button data-proxy="look" title="Switch between light and dark">Light or dark</button>
@@ -642,7 +649,8 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
   <div class="row"><button id="helloStarters">Show starter designs</button><button id="helloOk">Got it</button></div></div>
 <div id="ask" role="alertdialog" aria-labelledby="askText" hidden><span id="askText"></span><button id="askYes">Replace</button><button id="askNo">Keep mine</button></div>
 <dialog id="xwin" aria-labelledby="xTitle">
-  <header><h2 id="xTitle">Export and save</h2><button id="xClose" class="b" aria-label="Close">✕</button></header>
+  <header><h2 id="xTitle">Share and save</h2><button id="xClose" class="b" aria-label="Close">✕</button></header>
+  <div id="xQuick"><button id="qLink" class="go" title="A link that opens this design; nothing is uploaded">Copy link</button><button id="qPic" class="go" title="Save a picture of the pattern, in the size you used last">Download picture</button><p id="qNote" class="shareNote" hidden></p></div>
   <div id="xBody">
     <div id="xKinds" role="radiogroup" aria-label="What to make">
       <button data-x="pattern" title="A picture of the pattern, in a size you choose: same as the window, posts, wallpapers or printed pages"><b>Pattern picture</b><small>PNG: wallpaper, post or print</small></button>
@@ -655,7 +663,7 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
       <button data-x="project" title="Save the whole design to a file, or open one"><b>Project file</b><small>Save to open later</small></button>
     </div>
     <div id="xMain">
-      <div id="xPreview"><img id="xImg" alt="Preview"><p id="xInfo"></p></div>
+      <div id="xPreview"><img id="xImg" alt="Preview"><p id="xInfo"></p><p id="xMaker"></p></div>
       <div id="xOpts">
         <label class="row" data-for="pattern colouring">Size <select id="xSize"></select></label>
         <label class="row two tiles-only" data-for="tile svg 3d">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
@@ -673,6 +681,31 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
       </div>
       <div class="row"><button id="xGo" class="go">Save</button><span id="xDone" role="status"></span></div>
     </div>
+  </div>
+</dialog>
+<dialog id="newWin" class="sheet" aria-labelledby="newTitle">
+  <header><h2 id="newTitle">New</h2><button id="newClose" class="b" aria-label="Close" title="Close (Esc)">✕</button></header>
+  <div class="sheetBody">
+    <p class="hint">What you have now is kept in My designs.</p>
+    <h3>Start plain</h3>
+    <div class="newRow"><button data-new="1" title="A plain tile that repeats">One tile</button><button data-new="2" title="Two plain tiles that fit together">Two tiles</button><button data-new="aper" title="A plain tile whose pattern never repeats">Never repeating</button></div>
+    <h3>Start from a design</h3>
+    <div id="starters"></div>
+    <button id="surprise">Surprise me</button>
+    <h3>Start from something of yours</h3>
+    <div class="newRow"><button id="newDraw" class="shapey" title="Sketch a shape on the canvas and get the closest tile to it">Draw a shape</button><button id="newUpload" class="shapey" title="Pick a picture of a shape and get the closest tile to it">Picture of a shape</button><button id="newFile" title="Open a project file or a backup">Open a file</button><button id="newCode" title="Paste a link or code someone sent you">Paste a link</button></div>
+    <div id="newRecentBox" hidden><h3>Latest designs</h3><div id="newRecent"></div><button id="newAll" title="Open My designs">All my designs</button></div>
+  </div>
+</dialog>
+<dialog id="codeWin" class="sheet" aria-labelledby="codeTitle">
+  <header><h2 id="codeTitle">Share</h2><button id="codeClose" class="b" aria-label="Close" title="Close (Esc)">✕</button></header>
+  <div class="sheetBody">
+    <div id="codeGive"><input id="codeLink" class="linkField" type="text" readonly title="The link: select it and copy" aria-label="Link">
+      <div class="row"><button id="codeCopy" class="go" title="Copy the link">Copy link</button><button id="codeCopy2" title="Copy only the code, to paste under Add from a code">Copy code</button></div></div>
+    <div id="codeTake" hidden><input id="codeIn" class="linkField" type="text" spellcheck="false" placeholder="Paste a link or code here" title="Paste a Monotile link or code: a brush, palette, gradient or whole design" aria-label="Link or code">
+      <div class="row"><button id="codeAdd" class="go" title="Add what the link or code holds">Add it</button></div></div>
+    <p id="codeNote" class="shareNote" role="status"></p>
+    <button id="codeClose2" title="Close (Esc)">Done</button>
   </div>
 </dialog>
 <dialog id="brushWin" aria-labelledby="bwTitle">
@@ -699,6 +732,7 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
 <dialog id="keys" aria-labelledby="keysTitle">
   <h2 id="keysTitle">Keyboard shortcuts</h2>
   <dl>
+    <dt><kbd>Ctrl</kbd> + <kbd>E</kbd></dt><dd>Share and save (with <kbd>Shift</kbd>: save the last kind again)</dd>
     <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Push, Grow, Carve</dd>
     <dt><kbd>4</kbd></dt><dd>Curves</dd>
     <dt>Arrow keys</dt><dd>Curves: nudge the picked point or handle (with <kbd>Shift</kbd>: ten times as far)</dd>
@@ -5414,7 +5448,7 @@ async function maskFromFile(f){
 
 // ---------- breed, replay ----------
 function mutate(strength){
-  const M=basis(val('rot')),N=S.N;
+  const M={...basis(val('rot')),s:1},N=S.N; // push measures in screen units (S.N*M.s): without s it moves nothing
   for(let i=0;i<1+Math.ceil(strength/3);i++){
     const from=[Math.random()*N,Math.random()*N],a=Math.random()*7,R=N*(0.18+Math.random()*0.22),len=R*(0.15+strength*0.05);
     const st=copy(S),f=push(from,[from[0]+Math.cos(a)*len,from[1]+Math.sin(a)*len],st,R,M);S.art=artPushed(st.art,f);
@@ -5453,11 +5487,11 @@ const host=window.claude&&window.claude.use?window.claude.use('downloads'):Promi
 function xNote(t){const el=document.getElementById('xDone');if(el)el.textContent=t;}
 async function save(filename,data){
   try{
-    const dl=await host;
+    const dl=await host,bytes=(data instanceof Blob?data:new Blob([data])).size,size=' ('+(bytes<1e6?Math.max(1,Math.round(bytes/1e3))+' KB':(bytes/1e6).toFixed(1)+' MB')+')';
     if(dl)await dl.save({filename,data});
     else{const a=document.createElement('a'),type=filename.endsWith('.svg')?'image/svg+xml':'application/octet-stream';
       a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
-    say('Exported '+filename);xNote('Saved '+filename);
+    say('Saved '+filename+size);xNote('Saved '+filename+size);
   }catch(e){const m=e&&e.code==='declined'?'Export cancelled':'Could not export: '+(e&&(e.code||e.message));say(m);xNote(m);}
 }
 // tiles in output units, "edge" = length of one side of the starting square; species sit side by side
@@ -5959,7 +5993,7 @@ $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
 addEventListener('keydown',e=>{
-  if(e.target.type==='number'||e.target.type==='text'||e.target.tagName==='SELECT'||$('keys').open||$('xwin').open||$('brushWin').open||asking||!$('breed').hidden||document.body.dataset.aper)return;
+  if(e.target.type==='number'||e.target.type==='text'||e.target.tagName==='SELECT'||$('keys').open||$('xwin').open||$('brushWin').open||$('newWin').open||$('codeWin').open||asking||!$('breed').hidden||document.body.dataset.aper)return;
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();}
   else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();}
@@ -6148,7 +6182,8 @@ function showPals(){
       nm.replaceChildren(inp);inp.focus();inp.select();let done=false;
       const end=keep=>{if(done)return;done=true;const v=inp.value.trim();if(keep&&v&&v!==x.name){const q=myPals();if(q[i])q[i].name=v;keepPals(q);}else showPals();};
       inp.onkeydown=k=>{if(k.key==='Enter')end(true);else if(k.key==='Escape')end(false);k.stopPropagation();};inp.onblur=()=>end(true);};
-    row.append(nm,del);const sw=document.createElement('div');sw.className='pal';sw.append(...x.cs.map(swatch));box.append(row,sw);
+    const shr=document.createElement('button');shr.className='b';shr.dataset.share='palette';shr.textContent='Share';shr.title='Copy a link that gives this palette to someone else';shr.onclick=()=>shareCode('palette',x.name,{cs:x.cs});
+    row.append(nm,shr,del);const sw=document.createElement('div');sw.className='pal';sw.append(...x.cs.map(swatch));box.append(row,sw);
   });
   $('savePal').disabled=!recent.length;
 }
@@ -6496,7 +6531,9 @@ function showMyGrads(){
       nm.replaceChildren(inp);inp.focus();inp.select();let done=false;
       const end=keep=>{if(done)return;done=true;const v=inp.value.trim();if(keep&&v&&v!==x.name){const q=myGrads();if(q[i])q[i].name=v;keepGrads(q);}else showMyGrads();};
       inp.onkeydown=k=>{if(k.key==='Enter')end(true);else if(k.key==='Escape')end(false);k.stopPropagation();};inp.onblur=()=>end(true);};
-    row.append(nm,del);const sw=document.createElement('div');sw.className='gpal';sw.append(gradSwatch(x.name,x,()=>gradApply(x)));box.append(row,sw);
+    const {name:_,...look}=x;
+    const shr=document.createElement('button');shr.className='b';shr.dataset.share='gradient';shr.textContent='Share';shr.title='Copy a link that gives this gradient to someone else';shr.onclick=()=>shareCode('gradient',x.name,look);
+    row.append(nm,shr,del);const sw=document.createElement('div');sw.className='gpal';sw.append(gradSwatch(x.name,x,()=>gradApply(x)));box.append(row,sw);
   });
 }
 $('saveGrad').onclick=()=>{
@@ -6893,6 +6930,7 @@ function galTile(pb,attr,val,mine){
   const acts=document.createElement('span');acts.className='bgActs';
   const act=(label,key,tip,fn)=>{const x=document.createElement('button');x.textContent=label;x.dataset[key]=val;x.title=tip;x.onclick=fn;acts.append(x);};
   act('Edit','bedit',mine?'Change this brush (strokes already painted keep their look)':'Make your own copy of this brush to change',()=>{galOpen(false);openBrushWin(pb);});
+  act('Share','bshare','Copy a link that gives this brush to someone else',()=>{galOpen(false);shareBrush(pb);});
   if(mine){
     act('Rename','bren','Give this brush a new name',()=>renameBrush(pb,n));
     act('Delete','bdel','Take this brush off the list (strokes already painted with it stay as they are)',()=>deleteBrush(pb));
@@ -7007,7 +7045,8 @@ $('surprise').onclick=()=>{
   }
   remember(before);
   useTheme($('theme').value=pickOne(Object.keys(THEMES)));setSlider('smooth',pickOne([0,6,14]));refresh();
-  say('Here you go. Press it again for another, or Undo to get your old tile back.');
+  say('Here you go. Undo gets your old tile back.',true);
+  const b=document.createElement('button');b.id='again';b.textContent='Another';b.title='Make another surprise';b.onclick=()=>$('surprise').click();$('status').append(' ',b);
 };
 // jelly: the finished picture is bent by a travelling wave, so tiles and drawings stay joined
 const still=document.createElement('canvas');let wobbling=0;
@@ -7093,8 +7132,8 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(+b.dat
 // ---------- tooltips ----------
 const TIPS={
   undo:'Step back one change (Ctrl+Z)',redo:'Bring back the change you undid (Ctrl+Shift+Z)',
-  view:'Fit: put the view back (position, zoom and rotation). Your tile is not changed (key 0)',reset:'New: start again from a plain tile. Undo brings the old one back',
-  exportBtn:'Export and save: pictures, prints, 3D files, links and project files',xSize:'How big the picture is, in pixels',xClose:'Close the export window (Esc)',xGo:'Save the file shown in the preview',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
+  view:'Fit: put the view back (position, zoom and rotation). Your tile is not changed (key 0)',newBtn:'New: a plain tile, a starter design, a surprise, a file or a link. What you have is kept',reset:'Start again from a plain tile. Undo brings the old one back',
+  exportBtn:'Share and save: a link, pictures, prints, 3D files and project files (Ctrl+E; Ctrl+Shift+E saves the last kind again)',xSize:'How big the picture is, in pixels',xClose:'Close the export window (Esc)',xGo:'Save the file shown in the preview',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
   look:'Switch between light and dark',help:'Keyboard shortcuts (?)',guides:'Hide or show the outlines, labels and mirror marks (G)',zoomIn:'Zoom in (+)',zoomOut:'Zoom out (-)',zoomPct:'How big the pattern is shown',
   fold:'Fold the panel away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
   soften:'Smooth step: evens out the tile\'s shape a little each click, trimming spikes and filling notches (S). For smooth curved edges instead of steps, use Curves (4)',
@@ -8081,6 +8120,8 @@ const aper=(()=>{
     paintTiles(c.getContext('2d'),W/f,H/f,f,'#fff');return c;
   }
   // tile sizes in mm for the export window
+  // each tile's outline in millimetres, for the thinnest-part note (32)
+  const tileOutlines=()=>oneEach(val('amm')).parts.map(p=>[p.loop]);
   const tileMm=()=>{const {w,h}=oneEach(val('amm'));return [w,h];};
   function solid(cutter){
     say('Building the mesh…');
@@ -8188,7 +8229,7 @@ const aper=(()=>{
   setAtool('move');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
-  return {get on(){return on;},get canRedo(){return future.length>0;},enter,leave,open,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
+  return {get on(){return on;},get canRedo(){return future.length>0;},enter,leave,open,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
 })();
 // ---------- frame: picture cards, zoom and view buttons, light/dark, shortcuts ----------
 // The floating pieces around the artwork. They act on whichever editor is showing.
@@ -8250,7 +8291,7 @@ $('help').onclick=()=>$('keys').showModal();
 addEventListener('keydown',e=>{
   const t=e.target;
   if(e.key==='Escape'&&asking){answer(false);return;}
-  if(e.ctrlKey||e.metaKey||e.altKey||t.type==='number'||t.type==='text'||t.tagName==='SELECT'||$('keys').open||$('xwin').open||$('brushWin').open||!$('breed').hidden)return;
+  if(e.ctrlKey||e.metaKey||e.altKey||t.type==='number'||t.type==='text'||t.tagName==='SELECT'||$('keys').open||$('xwin').open||$('brushWin').open||$('newWin').open||$('codeWin').open||!$('breed').hidden)return;
   if(e.key==='?'){e.preventDefault();$('keys').showModal();}
   else if(e.key==='g'||e.key==='G')toggleGuides();
   else if(e.key==='+'||e.key==='=')zoomBy(1.25);
@@ -8390,7 +8431,7 @@ $('mixGo').onclick=()=>{
 function hideHello(){if($('hello').hidden)return;$('hello').hidden=true;try{localStorage.setItem('monotile-hello','seen');}catch(e){}}
 try{if(!localStorage.getItem('monotile-hello')&&!localStorage.getItem('monotile'))$('hello').hidden=false;}catch(e){}
 $('helloOk').onclick=hideHello;
-$('helloStarters').onclick=()=>{hideHello();if(document.body.dataset.aper)$('modes').querySelector('[data-mode="1"]').click();showPage('Explore');};
+$('helloStarters').onclick=()=>{hideHello();if(document.body.dataset.aper)$('modes').querySelector('[data-mode="1"]').click();openNew();};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#hello'))hideHello();},true);
 addEventListener('keydown',e=>{if(e.key==='Escape')hideHello();});
 // Starter designs are stored compactly: s as a string of 0s and 1s; each cell's map as an index (one or two
@@ -8431,7 +8472,7 @@ const galleryAll=()=>galleryDo('readonly',st=>st.getAll()).then(l=>l.sort((a,b)=
 const galleryGet=id=>galleryDo('readonly',st=>st.get(id));
 const galleryPut=e=>galleryDo('readwrite',st=>st.put(e));
 const galleryDel=id=>galleryDo('readwrite',st=>st.delete(id));
-const GALLERY_FAIL='My designs cannot be used in this browser (it may be in private mode). Export and save still work.';
+const GALLERY_FAIL='My designs cannot be used in this browser (it may be in private mode). Share and save still work.';
 
 const galleryKey=()=>aperOn()?'aper':'tiles'+S.count;
 // lost: the design is being replaced (New, opening something): remember the entry, so Undo back joins it up again
@@ -8615,8 +8656,17 @@ function galleryFlush(){
 // the design on screen is the one an entry was taken off (Undo after New or opening something): join them again,
 // and remember the entry it leaves, so Redo joins that one back
 function galleryRelink(key,sig){
-  const lost=galleryLost[key];if(!lost||lost.sig!==sig)return false;
-  const prev=galleryCur[key]&&galleryWritten[key]?{id:galleryCur[key],sig:galleryWritten[key]}:null;
+  const lost=galleryLost[key];if(!lost)return false;
+  // a design without an entry of its own (a plain tile after New): remember it too, so Redo does not leave it joined to
+  // the old design's entry (which the next autosave would then write over)
+  if(lost.sig!==sig){if(!galleryCur[key])lost.bare=sig;return false;}
+  const prev=galleryCur[key]&&galleryWritten[key]?{id:galleryCur[key],sig:galleryWritten[key]}:lost.bare?{id:null,sig:lost.bare}:null;
+  if(!lost.id){
+    if(prev)galleryLost[key]=prev;else delete galleryLost[key];
+    delete galleryCur[key];delete galleryWritten[key];galleryBase[key]=sig;galleryKeep();
+    if(aperOn())aper.meta.name='';else tileMeta={};
+    galleryState='';gallerySync();return true;
+  }
   galleryCur[key]=lost.id;galleryKeep();galleryWritten[key]=galleryBase[key]=sig;
   if(prev)galleryLost[key]=prev;else delete galleryLost[key];
   galleryRename_(lost.id);galleryStatus('saved');gallerySync();return true;
@@ -8631,8 +8681,9 @@ function galleryStatus(st){
   b.hidden=!galleryState;
   b.dataset.state=galleryState;
   b.querySelector('.lbl').textContent=galleryState==='saving'?'Saving…':galleryState==='failed'?'Not saved · Retry':'Saved';
-  const name=aperOn()?aper.meta.name:tileMeta.name;
-  b.title=galleryState==='failed'?'This design could not be kept in My designs (the browser may be in private mode, or full). Click to try again, or use Export and save':
+  const name=aperOn()?aper.meta.name:tileMeta.name,dn=$('docName');
+  dn.hidden=!galleryCur[key]||!name;if(dn.textContent!==(name||''))dn.textContent=name||'';
+  b.title=galleryState==='failed'?'This design could not be kept in My designs (the browser may be in private mode, or full). Click to try again, or use Share and save':
     `Kept in My designs${name?' as "'+name+'"':''}, by itself as you work. Click to see My designs`;
 }
 $('saveState').onclick=()=>{
@@ -8660,6 +8711,17 @@ async function galleryVersion(){
     if(!cur){const e=galleryEntry(null,base);await galleryPut(e);galleryCur[key]=e.id;galleryKeep();galleryNameHere(base);galleryWritten[key]=gallerySig();galleryStatus('saved');}
     say('Saved a version: "'+name+'"');galleryShow();
   }catch(err){say(GALLERY_FAIL);}
+}
+// Make it mine (a shared design just opened): an entry of your own, at once
+async function galleryMine(){
+  try{
+    const key=galleryKey();if(!galleryCur[key]){
+      const name=(aperOn()?aper.meta.name:tileMeta.name)||await galleryNewName(),e=galleryEntry(null,name);
+      galleryCur[key]=e.id;galleryKeep();galleryWritten[key]=galleryBase[key]=gallerySig();
+      await galleryPut(e);galleryNameHere(name,e.id);galleryStatus('saved');galleryShow();
+    }
+    say('It is yours: kept in My designs as "'+(aperOn()?aper.meta.name:tileMeta.name)+'"');
+  }catch(err){delete galleryCur[galleryKey()];galleryKeep();say(GALLERY_FAIL);}
 }
 // Duplicate: a copy to carry on with; the original stays as it is now
 async function galleryDuplicate(){
@@ -8771,25 +8833,37 @@ $('share').onclick=()=>shareClick($('shareNote'));
 // Opening a page with a link in it opens the design (asking first if it would replace an edited tile).
 // The link is then taken out of the address, so reloading keeps your own work.
 async function openLink(){
-  const m=/^#d=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;
+  const m=/^#[dx]=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;hideHello();
   history.replaceState(null,'',location.href.split('#')[0]);
+  const r=await openShared(m[1]);if(r!==true)say(r,true);
+}
+// open what a link or code holds: a whole design, or a brush, palette or gradient (33). true, or what went wrong in words
+async function openShared(text){
   const broken='That link is damaged or incomplete (it may have been cut short). Nothing was changed.';
-  if(!self.DecompressionStream){say('Links cannot be opened in this browser. Ask for the saved file instead.',true);return;}
+  if(!self.DecompressionStream)return 'Links cannot be opened in this browser. Ask for the saved file instead.';
   let o;
-  try{o=JSON.parse(await linkUnsqueeze(m[1]));if(o&&o.design&&o.design.c===1)o.design=expandDesign(o.design);}catch(e){say(broken,true);return;}
+  try{o=JSON.parse(await linkUnsqueeze(text));if(o&&o.design&&o.design.c===1)o.design=expandDesign(o.design);}catch(e){return broken;}
+  if(o&&o.app==='monotile'&&typeof o.share==='string'){try{say(codeAdd(o),true);return true;}catch(e){return broken;}}
   const name=o&&o.meta&&typeof o.meta.name==='string'&&o.meta.name?` "${o.meta.name.slice(0,80)}"`:'';
-  const go=()=>openFile(JSON.stringify(o),'the shared design'+name+'. Undo brings yours back');
+  let opened=false;
+  const go=()=>{opened=openFile(JSON.stringify(o),'the shared design'+name+'. Undo brings yours back')===true;};
   // a tile design goes to its own mode first, so the design it replaces is the one Undo brings back
   const count=o&&o.mode==='tiles'&&o.design?o.design.count:0;
   if(count===1||count===2){
     if(aperOn()||S.count!==count)$('modes').querySelector(`[data-mode="${count}"]`).click();
     ask(`Open the shared design${name}? Your tile is replaced (Undo brings it back).`,go,null,['Open it','Keep mine']);
   }else go();
+  // it is only a look until something changes; "Make it mine" keeps it in My designs at once
+  if(opened){
+    const st=$('status');if(!st.querySelector('button'))say(st.textContent,true);
+    const b=document.createElement('button');b.id='mine';b.textContent='Make it mine';b.title='Keep this design in My designs now (it is kept by itself once you change something)';b.onclick=galleryMine;st.append(' ',b);
+  }
+  return true;
 }
 openLink();
-addEventListener('hashchange',openLink);
+addEventListener('hashchange',()=>openLink());
 // ---------- the export window: pictures, prints, 3D files, links and project files in one place ----------
-// The Export button (on a phone: More, then Export and save) opens it in either editor. Pick what to make on the
+// The Share button (on a phone: More, then Share and save) opens it in either editor. Pick what to make on the
 // left; the preview and its options follow. Pictures come in ready-made sizes; "Same as the window" is what
 // is on screen, at the screen's own sharpness.
 const XSIZES=[['screen','Same as the window'],['1080x1080','Square post (1080 x 1080)'],['1080x1920','Story or phone (1080 x 1920)'],
@@ -8806,7 +8880,7 @@ function xPixels(){
   return v.split('x').map(Number);
 }
 function openExport(){
-  $('xDone').textContent='';$('shareNote').hidden=true;
+  $('xDone').textContent='';$('shareNote').hidden=$('qNote').hidden=true;xLoad();
   $('xwin').showModal();$('exportBtn').setAttribute('aria-pressed',true);xShow();
   $('xKinds').querySelector('[aria-checked=true]').focus();
 }
@@ -8843,12 +8917,13 @@ function xTileMm(){if(aperOn())return aper.exports.tileMm();const {w,h}=flat(val
 function xPreview(){if(!xQueued){xQueued=true;requestAnimationFrame(xDraw);}}
 function xDraw(){
   xQueued=false;if(!$('xwin').open)return;
-  const ap=aperOn(),X=ap?aper.exports:null,img=$('xImg');let info='',src=null,svg=null;
+  const ap=aperOn(),X=ap?aper.exports:null,img=$('xImg');let info='',maker=[],src=null,svg=null;
   if(xUrl){URL.revokeObjectURL(xUrl);xUrl=null;}
   if(xKind==='pattern'||xKind==='colouring'||xKind==='link'||xKind==='project'){
     const [W,H]=xPixels(),r=Math.min(1,480/Math.max(W,H)),w=Math.max(1,Math.round(W*r)),h=Math.max(1,Math.round(H*r));
     src=(ap?X.patternCanvas(w,h):printCanvas(w,h,xKind==='colouring')).toDataURL();
-    if(xKind==='pattern'||xKind==='colouring')info=`${W} x ${H} pixels`+(xPick[xKind]==='screen'?' (as on screen)':'');
+    if(xKind==='pattern'||xKind==='colouring'){info=`${W} x ${H} pixels`+(xPick[xKind]==='screen'?' (as on screen)':'');maker=printSizes(W,H);}
+    if(xKind==='colouring')maker.push(coloursText(false));
   }else if(xKind==='tile'){
     src=(ap?X.tileCanvas():tileCanvas()).toDataURL();info='About 1200 pixels across, with a see-through background';
   }else if(xKind==='patsvg'){
@@ -8856,11 +8931,14 @@ function xDraw(){
   }else{
     svg=ap?X.tileSvg():svgText();const [w,h]=xTileMm();
     info=xKind==='3d'?`${xSolid?'Solid tile':'Cutter'}, ${mmText(w,h)}, ${val(ap?'adepth':'depth')} mm tall`:`Printed at full size: ${mmText(w,h)}`;
+    maker=makerNotes(ap);
   }
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
   img.src=src;$('xInfo').textContent=info;
+  $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }
 $('xGo').onclick=()=>{
+  xKeep();
   const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>save(name,b));
   if(xKind==='pattern'||xKind==='colouring'){
     const [W,H]=xPixels(),blank=xKind==='colouring';$('xDone').textContent='Making the picture…';
@@ -8872,6 +8950,224 @@ $('xGo').onclick=()=>{
   else if(xKind==='svg')save(ap?X.file()+'-tile.svg':'monotile.svg',ap?X.tileSvg():svgText());
   else if(xKind==='patsvg')save(X.file()+'-pattern.svg',X.patternSvg());
   else if(xKind==='3d'){$('xDone').textContent='Building the 3D file…';if(ap)X.solid(!xSolid);else export3d(xSolid?'monotile-solid':'monotile-cutter');}
+};
+// ----- the two big buttons: a link, and a picture in the size used last
+$('qLink').onclick=()=>shareClick($('qNote'));
+$('qPic').onclick=()=>{xKind='pattern';xShow();$('xGo').onclick();};
+// ----- what makers need to know: real sizes, the thinnest part, how many colours
+// a picture prints sharp at 300 dots per inch and still looks fine at 150; below that it goes soft
+function printSizes(W,H){
+  const cm=d=>`${(W/d*2.54).toFixed(W/d<40?1:0)} x ${(H/d*2.54).toFixed(W/d<40?1:0)} cm`;
+  return [[`Prints sharp up to ${cm(300)}. Larger than ${cm(150)} it looks soft.`,false]];
+}
+// the narrowest neck or limb of a tile outline, in the outline's own units; null when it has none. Two places on the
+// outline count as a neck when the straight way across is inside and far shorter (a third) than the way round.
+function thinnest(loops){
+  let best=Infinity;
+  for(const l of loops){
+    const n=240,at=[0];for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length];at.push(at[i]+Math.hypot(b[0]-a[0],b[1]-a[1]));}
+    const L=at[l.length],p=[];if(!(L>0))continue;
+    for(let i=0,j=0;i<n;i++){const d=L*i/n;while(at[j+1]<d)j++;const a=l[j],b=l[(j+1)%l.length],f=(d-at[j])/(at[j+1]-at[j]||1);p.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);}
+    const inside=(x,y)=>{let r=false;for(let i=0,j=n-1;i<n;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;};
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      const way=Math.min(j-i,n-j+i)*L/n,d=Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1]);
+      if(d<best&&way>Math.max(3*d,0.06*L)&&inside((p[i][0]+p[j][0])/2,(p[i][1]+p[j][1])/2))best=d;
+    }
+  }
+  return best<Infinity?best:null;
+}
+const THIN_MM=1.2;
+function makerNotes(ap){
+  const out=[],loops=ap?aper.exports.outlines():flat(val('mm')).parts.map(p=>p.loops);
+  const t=loops.map(thinnest).filter(v=>v!==null);
+  if(t.length){const m=Math.min(...t),bad=xKind==='3d'&&m<THIN_MM;
+    out.push([`Thinnest part: about ${m.toFixed(1)} mm`+(bad?`. Under ${THIN_MM} mm may break or not print: make it bigger.`:''),bad]);}
+  if(xKind==='svg')out.push(coloursText(true));
+  return out;
+}
+// how many different colours: the tiles' own and the painting's (follow-the-tile inks count as shades, not colours)
+function coloursText(tile){
+  const tiles=new Set(),ink=new Set();
+  if(aperOn()){for(const k of aper.save().design.strokes||[])if(!k.e&&typeof k.c==='string')ink.add(k.c.slice(0,7));return [`Doodle colours: ${ink.size}`,false];}
+  if(tile)for(let s=0;s<S.count;s++)tiles.add(tileFill(s));
+  else for(let s=0;s<S.count;s++)for(const op of G.ops)for(let m=0;m<2;m++)for(let n=0;n<2;n++)tiles.add(colour(s,[op[0],op[1],op[2],op[3],op[4]+m*G.W,op[5]+n*G.H]));
+  const hidden=new Set(S.layers.filter(l=>l.hide).map(l=>l.id));
+  for(const g of new Set(S.art.map(r=>r.g))){
+    if(g.e||hidden.has(g.ly||1))continue;
+    for(const c of g.st?g.st.map(x=>x[1]):g.cs||[g.c,g.c2])if(typeof c==='string'&&c.length===7)ink.add(c);
+    if(g.pb)for(const q of g.pb.art)if(!g.pb.f||q.kp)ink.add(q.c);
+  }
+  if(!oldOf(S).hide)for(const a of S.paint)if(a){const seen=new Set(a);for(const i of seen)if(i&&pal[i]&&pal[i].length===7)ink.add(pal[i]);}
+  return [`Colours used: ${new Set([...tiles,...ink]).size} (${tiles.size} on tiles, ${ink.size} painted)`,false];
+}
+// ----- the settings used last are kept with each design (this browser only: localStorage monotile-export, by My designs entry)
+const X_IDS=['which','mm','depth','amm','adepth'],xStart={kind:'pattern',solid:true,pick:{...xPick},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+let xFor=null;
+const xKey=()=>galleryCur[galleryKey()]||galleryKey();
+function xAll(){try{const o=JSON.parse(localStorage.getItem('monotile-export')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch(e){return {};}}
+function xLoad(){
+  const key=xKey(),o=xAll()[key];if(xFor===key)return;
+  // a design just given its entry keeps what was set a moment ago
+  const first=xFor===galleryKey()&&!o;xFor=key;if(first)return;
+  const q=o&&typeof o==='object'?o:xStart;
+  xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;
+  for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=(k==='colouring'?XPAGES:XSIZES).some(z=>z[0]===v)?v:xStart.pick[k];}
+  for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
+}
+function xKeep(){
+  const all=xAll(),key=xKey();xFor=key;delete all[key];
+  all[key]={kind:xKind,solid:xSolid,pick:{...xPick},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+  const ks=Object.keys(all);for(const k of ks.slice(0,Math.max(0,ks.length-200)))delete all[k];
+  try{localStorage.setItem('monotile-export',JSON.stringify(all));}catch(e){}
+}
+// Ctrl+E opens the window; Ctrl+Shift+E saves the same kind again with the same settings
+function exportAgain(){
+  if(!xAll()[xKey()]){openExport();return;}
+  xLoad();if(!XGO[xKind]){openExport();return;}
+  $('xGo').onclick();
+}
+addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.key.toLowerCase()!=='e')return;
+  e.preventDefault();if(document.querySelector('dialog[open]')||asking||drag)return;
+  if(e.shiftKey)exportAgain();else openExport();
+});
+// ---------- codes for brushes, palettes and gradients (R1 batch 2) ----------
+// A brush, a palette or a gradient travels as a link, page#x=<text>, or as the <text> alone (its code). <text> is packed
+// like a design link (linkSqueeze, 31): JSON {app:'monotile', share:'brush'|'palette'|'gradient', name, data}. Opening or
+// pasting one adds it to your own and, for a brush, puts it in your hand. Everything read is checked; names go in as text.
+const CODE_KINDS={brush:'brush',palette:'palette',gradient:'gradient'};
+const codeName=(v,n,d)=>typeof v==='string'&&v.trim()?v.trim().slice(0,n):d;
+const codeText=(kind,name,data)=>linkSqueeze(JSON.stringify({app:'monotile',share:kind,name,data}));
+let codeNow=null;
+async function shareCode(kind,name,data){
+  $('codeTitle').textContent=`Share the ${CODE_KINDS[kind]} "${name}"`;$('codeGive').hidden=false;$('codeTake').hidden=true;$('codeNote').textContent='';
+  codeNow=null;$('codeLink').value='';
+  if(!$('codeWin').open)$('codeWin').showModal();
+  if(!self.CompressionStream){$('codeNote').textContent='Links cannot be made in this browser.';return;}
+  try{const t=await codeText(kind,name,data);codeNow={code:t,url:location.href.split('#')[0]+'#x='+t};}
+  catch(e){$('codeNote').textContent='The link could not be made.';return;}
+  $('codeLink').value=codeNow.url;await codeCopy('url');
+}
+async function codeCopy(what){
+  if(!codeNow)return;const t=codeNow[what];
+  try{await navigator.clipboard.writeText(t);
+    $('codeNote').textContent=(what==='url'?'Link copied. Whoever opens it gets a copy of their own.':'Code copied. It can be pasted under "Add from a code".')+
+      (t.length>LINK_MAX?' It is long: some chat apps may cut it short.':'');}
+  catch(e){$('codeLink').value=t;$('codeLink').focus();$('codeLink').select();$('codeNote').textContent='Select the text above and copy it.';}
+}
+function shareBrush(pb){shareCode('brush',brushName(pb),readBrush(pb));}
+// paste a link or a code
+function takeCode(){
+  $('codeTitle').textContent='Add from a link or code';$('codeGive').hidden=true;$('codeTake').hidden=false;$('codeNote').textContent='';$('codeIn').value='';
+  if(!$('codeWin').open)$('codeWin').showModal();$('codeIn').focus();
+}
+async function codePaste(){
+  const raw=$('codeIn').value.trim(),m=/#([dx])=([A-Za-z0-9_-]+)/.exec(raw),t=m?m[2]:/^[A-Za-z0-9_-]{20,}$/.test(raw.replace(/\s+/g,''))?raw.replace(/\s+/g,''):'';
+  if(!t){$('codeNote').textContent='That does not look like a Monotile link or code.';return;}
+  const r=await openShared(t);if(r===true)$('codeWin').close();else $('codeNote').textContent=r;
+}
+// a gradient's look from outside, checked; throws if odd
+function readGrad(o){
+  const bad=()=>{throw new Error('bad gradient');},num=v=>typeof v==='number'&&Number.isFinite(v);
+  if(!o||!Array.isArray(o.st)||o.st.length<2||o.st.length>GRAD_STOPS_MAX)bad();let last=0;
+  const g={st:o.st.map(e=>{if(!Array.isArray(e)||!num(e[0])||e[0]<last||e[0]>1||!inkOk(e[1]))bad();last=e[0];return [e[0],e[1]];})};
+  if(o.md!==undefined){if(!Array.isArray(o.md)||o.md.length!==g.st.length-1||!o.md.every(v=>num(v)&&v>=0.02&&v<=0.98))bad();g.md=o.md.slice();}
+  if(o.sh!==undefined){if(!num(o.sh)||o.sh<0||o.sh>1)bad();g.sh=o.sh;}
+  if(o.ok!==undefined)g.ok=o.ok?1:0;
+  if(o.gk!==undefined){if(!['r','s','m'].includes(o.gk))bad();g.gk=o.gk;}
+  if(o.rp!==undefined&&o.rp!==''){if(!['r','b'].includes(o.rp))bad();g.rp=o.rp;}
+  if(o.rn!==undefined){if(!Number.isInteger(o.rn)||o.rn<1||o.rn>GRAD_CYCLES)bad();g.rn=o.rn;}
+  return g;
+}
+const codeFree=(name,list)=>{const used=new Set(list.map(x=>x.name));if(!used.has(name))return name;let n=2;while(used.has(name+' '+n))n++;return name+' '+n;};
+// add what a code holds; returns what to tell the person, or throws if it is damaged
+function codeAdd(o){
+  const kind=o.share;
+  if(kind==='brush'){
+    let pb=readBrush(o.data);const key=pbKey(pb),ready=READY.find(x=>pbKey(x[1])===key),mine=madeBrushes.find(b=>pbKey(b)===key);
+    if(ready)pb=ready[1];
+    else{
+      const name=codeName(o.name,30,'Shared brush');goneBrushes.delete(key);
+      if(mine)pb=mine;else madeBrushes=madeBrushes.concat([pb]);
+      const was=brushInfo.get(pb);brushInfo.set(pb,{name:was?was.name:name,kept:true});keepBrushes();brushVer++;
+    }
+    curBrush=pb;
+    if(aperOn())document.querySelector('[data-atool="doodle"]').click();else setTool('paint');
+    setPaintTool('pattern');
+    return `The brush "${brushName(pb)}" is in your hand`+(ready||mine?' (you already had it).':', and kept with your brushes.');
+  }
+  if(kind==='palette'){
+    const cs=o.data&&o.data.cs;if(!Array.isArray(cs)||!cs.length||cs.length>40||!cs.every(inkOk))throw new Error('bad palette');
+    const p=myPals(),same=p.find(x=>x.cs.join()===cs.join());let name=same&&same.name;
+    if(!same){if(p.length>=MY_PALS_MAX)return 'You have the most palettes you can keep ('+MY_PALS_MAX+'). Delete one, then open the link again.';
+      name=codeFree(codeName(o.name,40,'Shared colours'),p);p.push({name,cs:cs.slice()});keepPals(p);}
+    codeColours();return `The palette "${name}" is in My palettes`+(same?' (you already had it).':'.');
+  }
+  if(kind==='gradient'){
+    const g=readGrad(o.data),p=myGrads(),key=x=>JSON.stringify([x.st,x.md,x.sh,x.ok,x.gk,x.rp,x.rn]),same=p.find(x=>key(x)===key(g));let name=same&&same.name;
+    if(!same){if(p.length>=MY_GRADS_MAX)return 'You have the most gradients you can keep ('+MY_GRADS_MAX+'). Delete one, then open the link again.';
+      name=codeFree(codeName(o.name,40,'Shared gradient'),p);p.push({name,...g});keepGrads(p);}
+    codeColours();if(!aperOn())setPaintTool('fill');
+    return `The gradient "${name}" is in My gradients, under Fill, Gradient`+(same?' (you already had it).':'.');
+  }
+  throw new Error('unknown');
+}
+function codeColours(){if(aperOn())document.querySelector('[data-atool="doodle"]').click();else setTool('paint');}
+$('codeCopy').onclick=()=>codeCopy('url');$('codeCopy2').onclick=()=>codeCopy('code');
+$('codeAdd').onclick=codePaste;$('codeIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();codePaste();}};
+for(const id of ['codeClose','codeClose2'])$(id).onclick=()=>$('codeWin').close();
+$('codeWin').addEventListener('click',e=>{if(e.target===$('codeWin'))$('codeWin').close();});
+$('addBrush').onclick=()=>{galOpen(false);takeCode();};$('addPal').onclick=takeCode;
+// ---------- the New sheet (R1 batch 2) ----------
+// One place to start from: a plain tile (one, two or never repeating), a starter design, a surprise, a shape of your own, a
+// file, a link or code, or one of your latest designs. Nothing is lost by starting: the design on screen is kept in My
+// designs first, and Undo brings it back. #reset (hidden) is still what starts a plain tile in the editor on screen.
+function openNew(){
+  $('newWin').showModal();$('newWin').querySelector('[data-new]').focus();newRecent();
+}
+$('newBtn').onclick=openNew;
+$('newClose').onclick=()=>$('newWin').close();
+$('newWin').addEventListener('click',e=>{if(e.target===$('newWin'))$('newWin').close();});
+// what comes next is a new design: keep the one on screen and let go of its entry (Undo joins it up again)
+function newDesign(){
+  galleryFlush();const key=galleryKey();galleryForget(key,true);
+  if(aperOn())aper.meta.name='';else tileMeta={};
+  try{galleryBase[key]=gallerySig();}catch(e){}
+}
+function newPlain(kind){
+  $('newWin').close();
+  if(kind==='aper'){if(!aperOn())$('amode').click();newDesign();$('reset').onclick();say('A plain tile to start from. Undo brings back what you had.');return;}
+  if(aperOn()||S.count!==+kind)$('modes').querySelector(`[data-mode="${kind}"]`).click();
+  $('reset').onclick();
+}
+for(const b of $('newWin').querySelectorAll('[data-new]'))b.onclick=()=>newPlain(b.dataset.new);
+// these work on the repeating editor
+function newHere(id){$('newWin').close();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();newDesign();$(id).click();}
+{
+  const was=$('surprise').onclick;
+  $('surprise').onclick=()=>{if($('newWin').open){$('newWin').close();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();}newDesign();was();
+    // like a starter, a surprise is kept once you change it, so trying ten does not fill My designs
+    try{galleryBase[galleryKey()]=gallerySig();}catch(e){}};
+  $('starters').addEventListener('click',e=>{if(e.target.closest('button')){$('newWin').close();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();}},true);
+}
+$('newDraw').onclick=()=>newHere('lasso');$('newUpload').onclick=()=>newHere('upload');
+$('newFile').onclick=()=>{$('newWin').close();$(aperOn()?'aopen':'open').click();};
+$('newCode').onclick=()=>{$('newWin').close();takeCode();};
+$('newAll').onclick=()=>{$('newWin').close();if(shown!=='Designs')$('designsBtn').click();};
+async function newRecent(){
+  let l=[];try{l=(await galleryAll()).slice(0,4);}catch(e){}
+  $('newRecentBox').hidden=!l.length;
+  $('newRecent').replaceChildren(...l.map(e=>{const b=document.createElement('button'),img=new Image(),n=document.createElement('span');img.src=e.thumb;img.alt='';n.textContent=e.name;
+    b.append(img,n);b.title=`Open "${e.name}"`;b.onclick=()=>{$('newWin').close();galleryOpen(e);};return b;}));
+}
+// ----- the design's name in the top bar: click it to rename
+$('docName').onclick=()=>{
+  const id=galleryCur[galleryKey()];if(!id)return;
+  const b=$('docName'),was=b.textContent,inp=document.createElement('input');inp.type='text';inp.id='docNameIn';inp.value=was;inp.maxLength=80;inp.title='Type a name, then press Enter (Escape keeps the old one)';
+  let done=false;const finish=ok=>{if(done)return;done=true;const v=inp.value;inp.remove();b.style.display='';
+    if(ok&&v.trim()&&v.trim()!==was)galleryGet(id).then(e=>e&&galleryRename(e,v)).then(()=>galleryStatus()).catch(()=>say(GALLERY_FAIL));};
+  inp.onkeydown=k=>{k.stopPropagation();if(k.key==='Enter')finish(true);else if(k.key==='Escape')finish(false);};inp.onblur=()=>finish(true);
+  b.style.display='none';b.after(inp);inp.focus();inp.select();
 };
 </script>
 </body>

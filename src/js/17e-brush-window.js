@@ -341,6 +341,7 @@ function galTile(pb,attr,val,mine){
   const acts=document.createElement('span');acts.className='bgActs';
   const act=(label,key,tip,fn)=>{const x=document.createElement('button');x.textContent=label;x.dataset[key]=val;x.title=tip;x.onclick=fn;acts.append(x);};
   act('Edit','bedit',mine?'Change this brush (strokes already painted keep their look)':'Make your own copy of this brush to change',()=>{galOpen(false);openBrushWin(pb);});
+  act('Share','bshare','Copy a link that gives this brush to someone else',()=>{galOpen(false);shareBrush(pb);});
   if(mine){
     act('Rename','bren','Give this brush a new name',()=>renameBrush(pb,n));
     act('Delete','bdel','Take this brush off the list (strokes already painted with it stay as they are)',()=>deleteBrush(pb));

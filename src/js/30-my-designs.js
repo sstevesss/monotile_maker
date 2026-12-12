@@ -25,7 +25,7 @@ const galleryAll=()=>galleryDo('readonly',st=>st.getAll()).then(l=>l.sort((a,b)=
 const galleryGet=id=>galleryDo('readonly',st=>st.get(id));
 const galleryPut=e=>galleryDo('readwrite',st=>st.put(e));
 const galleryDel=id=>galleryDo('readwrite',st=>st.delete(id));
-const GALLERY_FAIL='My designs cannot be used in this browser (it may be in private mode). Export and save still work.';
+const GALLERY_FAIL='My designs cannot be used in this browser (it may be in private mode). Share and save still work.';
 
 const galleryKey=()=>aperOn()?'aper':'tiles'+S.count;
 // lost: the design is being replaced (New, opening something): remember the entry, so Undo back joins it up again
@@ -209,8 +209,17 @@ function galleryFlush(){
 // the design on screen is the one an entry was taken off (Undo after New or opening something): join them again,
 // and remember the entry it leaves, so Redo joins that one back
 function galleryRelink(key,sig){
-  const lost=galleryLost[key];if(!lost||lost.sig!==sig)return false;
-  const prev=galleryCur[key]&&galleryWritten[key]?{id:galleryCur[key],sig:galleryWritten[key]}:null;
+  const lost=galleryLost[key];if(!lost)return false;
+  // a design without an entry of its own (a plain tile after New): remember it too, so Redo does not leave it joined to
+  // the old design's entry (which the next autosave would then write over)
+  if(lost.sig!==sig){if(!galleryCur[key])lost.bare=sig;return false;}
+  const prev=galleryCur[key]&&galleryWritten[key]?{id:galleryCur[key],sig:galleryWritten[key]}:lost.bare?{id:null,sig:lost.bare}:null;
+  if(!lost.id){
+    if(prev)galleryLost[key]=prev;else delete galleryLost[key];
+    delete galleryCur[key];delete galleryWritten[key];galleryBase[key]=sig;galleryKeep();
+    if(aperOn())aper.meta.name='';else tileMeta={};
+    galleryState='';gallerySync();return true;
+  }
   galleryCur[key]=lost.id;galleryKeep();galleryWritten[key]=galleryBase[key]=sig;
   if(prev)galleryLost[key]=prev;else delete galleryLost[key];
   galleryRename_(lost.id);galleryStatus('saved');gallerySync();return true;
@@ -225,8 +234,9 @@ function galleryStatus(st){
   b.hidden=!galleryState;
   b.dataset.state=galleryState;
   b.querySelector('.lbl').textContent=galleryState==='saving'?'Saving…':galleryState==='failed'?'Not saved · Retry':'Saved';
-  const name=aperOn()?aper.meta.name:tileMeta.name;
-  b.title=galleryState==='failed'?'This design could not be kept in My designs (the browser may be in private mode, or full). Click to try again, or use Export and save':
+  const name=aperOn()?aper.meta.name:tileMeta.name,dn=$('docName');
+  dn.hidden=!galleryCur[key]||!name;if(dn.textContent!==(name||''))dn.textContent=name||'';
+  b.title=galleryState==='failed'?'This design could not be kept in My designs (the browser may be in private mode, or full). Click to try again, or use Share and save':
     `Kept in My designs${name?' as "'+name+'"':''}, by itself as you work. Click to see My designs`;
 }
 $('saveState').onclick=()=>{
@@ -254,6 +264,17 @@ async function galleryVersion(){
     if(!cur){const e=galleryEntry(null,base);await galleryPut(e);galleryCur[key]=e.id;galleryKeep();galleryNameHere(base);galleryWritten[key]=gallerySig();galleryStatus('saved');}
     say('Saved a version: "'+name+'"');galleryShow();
   }catch(err){say(GALLERY_FAIL);}
+}
+// Make it mine (a shared design just opened): an entry of your own, at once
+async function galleryMine(){
+  try{
+    const key=galleryKey();if(!galleryCur[key]){
+      const name=(aperOn()?aper.meta.name:tileMeta.name)||await galleryNewName(),e=galleryEntry(null,name);
+      galleryCur[key]=e.id;galleryKeep();galleryWritten[key]=galleryBase[key]=gallerySig();
+      await galleryPut(e);galleryNameHere(name,e.id);galleryStatus('saved');galleryShow();
+    }
+    say('It is yours: kept in My designs as "'+(aperOn()?aper.meta.name:tileMeta.name)+'"');
+  }catch(err){delete galleryCur[galleryKey()];galleryKeep();say(GALLERY_FAIL);}
 }
 // Duplicate: a copy to carry on with; the original stays as it is now
 async function galleryDuplicate(){

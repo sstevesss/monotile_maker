@@ -45,6 +45,8 @@
     paintTiles(c.getContext('2d'),W/f,H/f,f,'#fff');return c;
   }
   // tile sizes in mm for the export window
+  // each tile's outline in millimetres, for the thinnest-part note (32)
+  const tileOutlines=()=>oneEach(val('amm')).parts.map(p=>[p.loop]);
   const tileMm=()=>{const {w,h}=oneEach(val('amm'));return [w,h];};
   function solid(cutter){
     say('Building the mesh…');

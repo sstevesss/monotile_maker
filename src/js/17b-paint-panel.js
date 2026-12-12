@@ -154,7 +154,8 @@ function showPals(){
       nm.replaceChildren(inp);inp.focus();inp.select();let done=false;
       const end=keep=>{if(done)return;done=true;const v=inp.value.trim();if(keep&&v&&v!==x.name){const q=myPals();if(q[i])q[i].name=v;keepPals(q);}else showPals();};
       inp.onkeydown=k=>{if(k.key==='Enter')end(true);else if(k.key==='Escape')end(false);k.stopPropagation();};inp.onblur=()=>end(true);};
-    row.append(nm,del);const sw=document.createElement('div');sw.className='pal';sw.append(...x.cs.map(swatch));box.append(row,sw);
+    const shr=document.createElement('button');shr.className='b';shr.dataset.share='palette';shr.textContent='Share';shr.title='Copy a link that gives this palette to someone else';shr.onclick=()=>shareCode('palette',x.name,{cs:x.cs});
+    row.append(nm,shr,del);const sw=document.createElement('div');sw.className='pal';sw.append(...x.cs.map(swatch));box.append(row,sw);
   });
   $('savePal').disabled=!recent.length;
 }

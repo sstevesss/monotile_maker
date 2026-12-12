@@ -171,6 +171,15 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 #breed[hidden]{display:none}
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,640px)}
 #grid button{padding:0;aspect-ratio:1;overflow:hidden}#grid canvas{width:100%;height:100%;display:block}
+#xQuick{display:flex;flex-wrap:wrap;gap:8px;padding:4px 18px 6px}#xQuick .go{padding:9px 20px}#xQuick p{flex-basis:100%;margin:0}#xMaker{font-size:12.5px;margin:0;text-align:center}#xMaker .warn{font-weight:600}
+dialog.sheet{box-sizing:border-box;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:0;width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px)}
+dialog.sheet::backdrop{background:rgba(0,0,0,.35)}dialog.sheet>header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 4px 18px}dialog.sheet h2{font-size:16px;margin:0}
+.sheetBody{padding:2px 18px 18px;display:flex;flex-direction:column;gap:8px}.sheetBody h3{margin:8px 0 0}.sheetBody .hint{margin:0}.newRow{display:flex;flex-wrap:wrap;gap:8px}.newRow button{flex:1;min-height:44px}
+#newWin #starters{grid-template-columns:repeat(4,1fr)}#newRecent{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}#newRecent button{padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;min-width:0}
+#newRecent img{width:100%;aspect-ratio:1;border-radius:6px}#newRecent span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#codeGive .row,#codeTake .row{margin-top:8px}
+#docName{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#docName[hidden]{display:none}#docNameIn{width:140px;font:inherit}
+@media (max-width:1180px){#docName{display:none}}
+@media (max-width:700px){dialog.sheet{width:100%;max-width:100%;max-height:100%;margin:auto 0 0;border-radius:16px 16px 0 0}dialog.sheet button{min-height:44px}}
 #keys{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:18px 20px;max-width:420px}
 #keys::backdrop{background:rgba(0,0,0,.3)}
 #keys h2{margin:0 0 10px;font-size:16px}
@@ -217,7 +226,7 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
 @media (max-width:700px){
   .phone-only{display:flex!important}
   .desk-only{display:none!important}
-  #topLeft b,.b .lbl,#reset,#exportBtn,#designsBtn,#help{display:none}
+  #topLeft b,.b .lbl,#newBtn,#exportBtn,#designsBtn,#help{display:none}
   #topLeft{left:8px;padding:3px}#topRight{right:8px;padding:3px}
   #modes button{padding:8px 10px;font-size:13px;min-height:40px}
   .b{min-width:44px;height:44px}
@@ -309,13 +318,14 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
 </main>
 
 <div id="topLeft" class="pill"><b>Monotile</b>
+  <button id="docName" class="b" hidden title="The name of this design. Click to rename it"></button>
   <button id="saveState" class="b" hidden><span class="tick" aria-hidden="true">✓</span><span class="lbl">Saved</span></button>
   <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Aperiodic</button></div>
 </div>
 <div id="topRight" class="pill">
-  <button id="reset" class="b"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">New</span></button>
+  <button id="newBtn" class="b"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">New</span></button><button id="reset" hidden></button>
   <button id="designsBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-designs"/></svg><span class="lbl">My designs</span></button>
-  <button id="exportBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-export"/></svg><span class="lbl">Export</span></button>
+  <button id="exportBtn" class="b" aria-pressed="false"><svg class="ic"><use href="#i-export"/></svg><span class="lbl">Share</span></button>
   <button id="look" class="b" aria-label="Light or dark"><svg class="ic"><use href="#i-moon"/></svg></button>
   <button id="help" class="b" aria-label="Keyboard shortcuts"><svg class="ic"><use href="#i-help"/></svg></button>
 </div>
@@ -368,7 +378,7 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
 <div id="sculptBar" class="pill tiles-only" aria-label="Sculpt settings" hidden></div>
 <div id="brushGal" class="pill" role="dialog" aria-label="Pattern brushes" hidden>
   <header>Pattern brushes <button id="galClose" class="b" aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
-  <button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button>
+  <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button></div>
   <h4>Ready-made</h4><div id="readyRow" class="bgGrid"></div>
   <h4>Yours</h4><div id="pbRow" class="bgGrid"></div><p id="pbNone" class="bgKey">Brushes you make show here, kept for next time.</p>
   <p class="bgKey"><b>&#8767;</b> bends round curves &nbsp; <b>&#8280;</b> stamps copies &nbsp; <b>&#9679;</b> follows your ink &nbsp; <b>&#9681;</b> keeps its colours &nbsp; <b>&#9675;</b> used once, not kept</p>
@@ -528,7 +538,7 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
     <h3>Recent colours</h3>
     <div id="recent" class="pal"></div>
     <div id="myPals"></div>
-    <button id="savePal">Save these colours as a palette</button>
+    <button id="savePal">Save these colours as a palette</button><button id="addPal" title="Add a palette, gradient or brush someone shared with you: paste its link or code">Add from a link or code</button>
     <details class="more tiles-only" id="layersBox"><summary>Layers: <span id="layerNow">Layer 1</span></summary><div>
       <div id="layerList" role="listbox" aria-label="Layers, top first"></div>
       <div id="lyOpRow" data-slider="lyop|Layer opacity|0|100|5|100"></div>
@@ -555,9 +565,6 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
   </section>
 
   <section class="page" data-page="Explore" hidden>
-    <h3>Starter designs</h3>
-    <div id="starters"></div>
-    <button id="surprise">Surprise me</button>
     <p class="lockNote">Every edge of this tile is a mirror, so fitting and breeding shapes need Two tiles.</p>
     <h3 class="shapey">Fit my silhouette</h3>
     <p class="shapey">Get the closest tile to a shape of your own.</p>
@@ -586,8 +593,8 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
       <button class="tiles-only" data-proxy="pan" title="Drag with one finger to move the pattern (two fingers always do)">Pan tool</button>
       <button class="tiles-only" data-proxy="exploreBtn" title="Surprise me, fit your own silhouette, breed shapes and replay">Explore</button>
       <button data-proxy="designsBtn" title="Your saved designs, kept in this browser">My designs</button>
-      <button data-proxy="exportBtn" title="Save pictures, 3D files and projects">Export and save</button>
-      <button data-proxy="reset" title="Start again from a plain tile (in Aperiodic mode, the plain shape). Undo brings the old one back">Start again</button>
+      <button data-proxy="exportBtn" title="Copy a link, or save pictures, 3D files and projects">Share and save</button>
+      <button data-proxy="newBtn" title="Start something new: a plain tile, a starter design, a surprise, a file or a link. What you have is kept">New</button>
       <button class="tiles-only" data-proxy="view1" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
       <button data-proxy="guides" title="Hide or show the outlines">Hide or show outlines</button>
       <button data-proxy="look" title="Switch between light and dark">Light or dark</button>
@@ -642,7 +649,8 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
   <div class="row"><button id="helloStarters">Show starter designs</button><button id="helloOk">Got it</button></div></div>
 <div id="ask" role="alertdialog" aria-labelledby="askText" hidden><span id="askText"></span><button id="askYes">Replace</button><button id="askNo">Keep mine</button></div>
 <dialog id="xwin" aria-labelledby="xTitle">
-  <header><h2 id="xTitle">Export and save</h2><button id="xClose" class="b" aria-label="Close">✕</button></header>
+  <header><h2 id="xTitle">Share and save</h2><button id="xClose" class="b" aria-label="Close">✕</button></header>
+  <div id="xQuick"><button id="qLink" class="go" title="A link that opens this design; nothing is uploaded">Copy link</button><button id="qPic" class="go" title="Save a picture of the pattern, in the size you used last">Download picture</button><p id="qNote" class="shareNote" hidden></p></div>
   <div id="xBody">
     <div id="xKinds" role="radiogroup" aria-label="What to make">
       <button data-x="pattern" title="A picture of the pattern, in a size you choose: same as the window, posts, wallpapers or printed pages"><b>Pattern picture</b><small>PNG: wallpaper, post or print</small></button>
@@ -655,7 +663,7 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
       <button data-x="project" title="Save the whole design to a file, or open one"><b>Project file</b><small>Save to open later</small></button>
     </div>
     <div id="xMain">
-      <div id="xPreview"><img id="xImg" alt="Preview"><p id="xInfo"></p></div>
+      <div id="xPreview"><img id="xImg" alt="Preview"><p id="xInfo"></p><p id="xMaker"></p></div>
       <div id="xOpts">
         <label class="row" data-for="pattern colouring">Size <select id="xSize"></select></label>
         <label class="row two tiles-only" data-for="tile svg 3d">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
@@ -673,6 +681,31 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
       </div>
       <div class="row"><button id="xGo" class="go">Save</button><span id="xDone" role="status"></span></div>
     </div>
+  </div>
+</dialog>
+<dialog id="newWin" class="sheet" aria-labelledby="newTitle">
+  <header><h2 id="newTitle">New</h2><button id="newClose" class="b" aria-label="Close" title="Close (Esc)">✕</button></header>
+  <div class="sheetBody">
+    <p class="hint">What you have now is kept in My designs.</p>
+    <h3>Start plain</h3>
+    <div class="newRow"><button data-new="1" title="A plain tile that repeats">One tile</button><button data-new="2" title="Two plain tiles that fit together">Two tiles</button><button data-new="aper" title="A plain tile whose pattern never repeats">Never repeating</button></div>
+    <h3>Start from a design</h3>
+    <div id="starters"></div>
+    <button id="surprise">Surprise me</button>
+    <h3>Start from something of yours</h3>
+    <div class="newRow"><button id="newDraw" class="shapey" title="Sketch a shape on the canvas and get the closest tile to it">Draw a shape</button><button id="newUpload" class="shapey" title="Pick a picture of a shape and get the closest tile to it">Picture of a shape</button><button id="newFile" title="Open a project file or a backup">Open a file</button><button id="newCode" title="Paste a link or code someone sent you">Paste a link</button></div>
+    <div id="newRecentBox" hidden><h3>Latest designs</h3><div id="newRecent"></div><button id="newAll" title="Open My designs">All my designs</button></div>
+  </div>
+</dialog>
+<dialog id="codeWin" class="sheet" aria-labelledby="codeTitle">
+  <header><h2 id="codeTitle">Share</h2><button id="codeClose" class="b" aria-label="Close" title="Close (Esc)">✕</button></header>
+  <div class="sheetBody">
+    <div id="codeGive"><input id="codeLink" class="linkField" type="text" readonly title="The link: select it and copy" aria-label="Link">
+      <div class="row"><button id="codeCopy" class="go" title="Copy the link">Copy link</button><button id="codeCopy2" title="Copy only the code, to paste under Add from a code">Copy code</button></div></div>
+    <div id="codeTake" hidden><input id="codeIn" class="linkField" type="text" spellcheck="false" placeholder="Paste a link or code here" title="Paste a Monotile link or code: a brush, palette, gradient or whole design" aria-label="Link or code">
+      <div class="row"><button id="codeAdd" class="go" title="Add what the link or code holds">Add it</button></div></div>
+    <p id="codeNote" class="shareNote" role="status"></p>
+    <button id="codeClose2" title="Close (Esc)">Done</button>
   </div>
 </dialog>
 <dialog id="brushWin" aria-labelledby="bwTitle">
@@ -699,6 +732,7 @@ body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{dis
 <dialog id="keys" aria-labelledby="keysTitle">
   <h2 id="keysTitle">Keyboard shortcuts</h2>
   <dl>
+    <dt><kbd>Ctrl</kbd> + <kbd>E</kbd></dt><dd>Share and save (with <kbd>Shift</kbd>: save the last kind again)</dd>
     <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Push, Grow, Carve</dd>
     <dt><kbd>4</kbd></dt><dd>Curves</dd>
     <dt>Arrow keys</dt><dd>Curves: nudge the picked point or handle (with <kbd>Shift</kbd>: ten times as far)</dd>

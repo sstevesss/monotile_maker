@@ -246,6 +246,12 @@ def sculpt(page, t="push"):
     page.click(f'[data-tool="{t}"]')
 
 
+def new_tile(page):
+    """New, then a plain tile for the editor on screen (the New sheet, R1 batch 2)"""
+    page.click("#newBtn")
+    page.click('[data-new="%s"]' % page.evaluate("aperOn()?'aper':S.count"))
+
+
 def to_paint(page):
     """the Paint button: on a computer it is hidden (R1: the paint tools sit in the strip), so it is clicked from script"""
     if page.is_visible('[data-tool="paint"]'):
@@ -655,7 +661,7 @@ with page_with_hooks(HOOK) as (page, errors):
     if len(files) == 7:
         files[6].save_as(TESTS / "_tmp_project.json")
         before = page.evaluate("JSON.stringify([S.s,S.h])")
-        page.click("#reset")
+        new_tile(page)
         check("New replaces an edited tile without asking, and offers Undo", not page.is_visible("#ask") and page.locator("#status button", has_text="Undo").count() == 1)
         page.set_input_files("#file", str(TESTS / "_tmp_project.json"))
         page.wait_for_timeout(300)
@@ -820,7 +826,7 @@ with page_with_hooks(HOOK) as (page, errors):
           icon == "#i-grow" and icon2 == "#i-carve" and back == "remove" and pat and page.inner_text("#panelTitle") == "Sculpt", [icon, icon2, back, pat])
     page.keyboard.press("1")
     page.click("#exploreBtn")
-    explore = page.inner_text("#panelTitle") == "Explore" and page.is_visible("#surprise")
+    explore = page.inner_text("#panelTitle") == "Explore" and page.is_visible("#breedBtn")
     page.click("#exploreBtn")
     check("Explore opens its page and closes back to the tool", explore and page.inner_text("#panelTitle") == "Sculpt")
     before = page.evaluate(tile)
@@ -874,7 +880,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("Control+z")
     check("... and Undo steps back through the switch", page.evaluate("S.sym") == "p4")
     page.keyboard.press("Control+Shift+z")
-    page.click("#reset")
+    new_tile(page)
     asked = page.is_visible("#ask")
     replaced = page.evaluate(tile) != mine
     page.locator("#status button", has_text="Undo").click()
@@ -886,8 +892,8 @@ with page_with_hooks(HOOK) as (page, errors):
     replaced = page.evaluate(tile) != mine
     page.keyboard.press("Control+z")
     check("Reset to roundest does not ask either; Ctrl+Z brings the tile back", not asked and replaced and page.evaluate(tile) == mine, [asked, replaced])
-    page.click("#reset")
-    page.click("#reset")
+    new_tile(page)
+    new_tile(page)
     check("... and New on a plain tile says nothing", page.locator("#status button").count() == 0)
     page.keyboard.press("?")
     page.keyboard.press("p")
@@ -1105,7 +1111,7 @@ with page_with_hooks(HOOK) as (page, errors):
     starters = page.evaluate("STARTERS.map(s=>s.name)")
     results = []
     for i, name in enumerate(starters):
-        page.click("#exploreBtn") if page.evaluate("shown") != "Explore" else None
+        page.click("#newBtn")
         page.click(f"#starters button:nth-child({i + 1})")
         if page.is_visible("#ask"):
             page.click("#askYes")
@@ -1647,7 +1653,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("Rename changes the name, in the list and in the design", "Garden" in [e["name"] for e in gallery()]
           and page.evaluate("tileMeta.name") == "Garden", [e["name"] for e in gallery()])
     n4 = len(gallery())
-    page.click("#reset")
+    new_tile(page)
     page.wait_for_timeout(2600)
     check("New starts a design that is only kept once it changes", not page.evaluate("galleryCur.tiles1") and len(gallery()) == n4)
     card(first).locator(".gopen").click()
@@ -4439,6 +4445,216 @@ with page_with_hooks(HOOK) as (page, errors):
     check("R1: doodling on never-repeating tiles lights the brush in hand, whatever tool the tile editor had", "Brush" in page.evaluate(lit), page.evaluate(lit))
     page.click('[data-atool="move"]')
     page.click('[data-mode="1"]')
+    page.set_viewport_size({"width": 809, "height": 850})
+
+    # ----- R1 batch 2: the New sheet, the design's name, Share, and codes for brushes, palettes and gradients
+    page.set_viewport_size({"width": 1280, "height": 860})
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','seen')")
+    page.reload()
+    page.wait_for_timeout(400)
+    base_url = page.url.split("#")[0]
+    page.click("#newBtn")
+    page.wait_for_timeout(200)
+    bare = page.evaluate("[...document.querySelectorAll('#newWin button')].filter(b=>b.offsetParent&&!b.title).map(b=>b.textContent)")
+    page.keyboard.press("2")
+    waits = page.evaluate("tool") == "push"
+    page.keyboard.press("Escape")
+    check("New opens a sheet where every button has a tooltip; keys wait and Esc closes it", not bare and waits and not page.evaluate("$('newWin').open"), [bare, waits])
+    page.keyboard.press("1")
+    c0 = page.evaluate("(()=>{const r=cv.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+    c0 = [c0[0] - page.evaluate("S.N*screen().s") / 2 + 8, c0[1]]  # beside the left edge
+
+    def shove(dx=-60, dy=20):
+        page.mouse.move(c0[0], c0[1])
+        page.mouse.down()
+        page.mouse.move(c0[0] + dx, c0[1] + dy, steps=6)
+        page.mouse.up()
+    shove()
+    page.wait_for_timeout(2700)
+    named = page.is_visible("#docName") and page.inner_text("#docName").startswith("My design")
+    page.click("#docName")
+    page.keyboard.type("Pond")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(400)
+    check("the design's name shows in the top bar and a click renames it", named and page.inner_text("#docName") == "Pond"
+          and page.evaluate("galleryGet(galleryCur.tiles1).then(e=>e.name+'/'+JSON.parse(e.data).meta.name)") == "Pond/Pond", page.inner_text("#docName"))
+    entry, sig0, starts = page.evaluate("galleryCur.tiles1"), page.evaluate(SIG), []
+    for kind, want in (("1", [1, False]), ("2", [2, False]), ("aper", [2, True])):
+        page.click("#newBtn")
+        page.click(f'[data-new="{kind}"]')
+        page.wait_for_timeout(250)
+        starts.append(page.evaluate("[S.count,aperOn()]") == want and (kind == "aper" or not page.evaluate("edited()")))
+    page.click('[data-mode="1"]')
+    page.wait_for_timeout(200)
+    for _ in range(8):  # (switching between one and two tiles is a step of its own)
+        page.keyboard.press("Control+z")
+        page.wait_for_timeout(150)
+        if page.evaluate(SIG) == sig0:
+            break
+    check("New starts each of the three kinds plain; Undo brings the old design back to its own entry",
+          all(starts) and page.evaluate(SIG) == sig0 and page.evaluate("galleryCur.tiles1") == entry, [starts, page.evaluate("galleryCur.tiles1"), entry])
+    # New, Undo, Redo, then a change: the old design's entry must stay as it was (it was written over before batch 2)
+    stored = f"galleryGet('{entry}').then(e=>e.data)"
+    was_stored = page.evaluate(stored)
+    new_tile(page)
+    page.wait_for_timeout(150)
+    page.keyboard.press("Control+z")
+    page.wait_for_timeout(150)
+    joined = page.evaluate("galleryCur.tiles1") == entry
+    page.keyboard.press("Control+Shift+z")
+    page.wait_for_timeout(150)
+    let_go = not page.evaluate("galleryCur.tiles1")
+    shove(-40, -10)
+    page.wait_for_timeout(2700)
+    own = page.evaluate("galleryCur.tiles1")
+    check("New, Undo, Redo and a change make a design of their own; the old one is not written over",
+          joined and let_go and own and own != entry and json.loads(page.evaluate(stored))["design"] == json.loads(was_stored)["design"], [joined, let_go, own, entry])
+    for _ in range(4):
+        page.keyboard.press("Control+z")
+        page.wait_for_timeout(150)
+        if page.evaluate(SIG) == sig0:
+            break
+    check("... and Undo all the way joins the old design up again", page.evaluate(SIG) == sig0 and page.evaluate("galleryCur.tiles1") == entry,
+          [page.evaluate("galleryCur.tiles1"), entry])
+    page.evaluate("Math.random=(()=>{let s=7;return()=>(s=s*16807%2147483647)/2147483647})()")
+    n_before, shaped = len(gallery()), []
+    for i in range(6):
+        if i:
+            page.click("#again")
+        else:
+            page.click("#newBtn")
+            page.click("#surprise")
+        page.wait_for_timeout(250)
+        shaped.append([page.evaluate("edited()"), page.evaluate(INVARIANTS) == [0, True, True, True]])
+    page.wait_for_timeout(2300)
+    old_kept = page.evaluate(f"galleryGet('{entry}').then(e=>{{const d=JSON.parse(e.data).design;return e.name}})") == "Pond"
+    check("Surprise me really shapes the tile (gap-free), offers Another, and does not fill My designs or touch the old design",
+          all(a and b for a, b in shaped) and len(gallery()) == n_before and old_kept, [shaped, len(gallery()), n_before])
+    page.keyboard.press("1")
+    kids = page.evaluate("(()=>{const b=copy(S);let n=0;for(let i=0;i<6;i++){const k=child();if(JSON.stringify(k.h)!==JSON.stringify(b.h))n++;}return n})()")
+    check("Variations are different from the tile", kids >= 5, kids)
+    # latest designs in the sheet
+    page.click("#newBtn")
+    page.wait_for_timeout(400)
+    page.locator("#newRecent button", has_text="Pond").click()
+    page.wait_for_timeout(400)
+    check("a latest design opens from the New sheet", page.evaluate(SIG) == sig0 and page.evaluate("galleryCur.tiles1") == entry)
+    # Share
+    page.keyboard.press("Control+e")
+    page.wait_for_timeout(300)
+    opened = page.evaluate("$('xwin').open")
+    page.click("#qLink")
+    page.wait_for_timeout(400)
+    link_ok = page.is_visible("#qNote") and ("copied" in page.inner_text("#qNote") or page.is_visible("#qNote .linkField"))
+    with page.expect_download() as d:
+        page.click("#qPic")
+    page.wait_for_timeout(300)
+    pic = d.value.suggested_filename
+    done = page.inner_text("#xDone")
+    page.click('[data-x="pattern"]')
+    page.select_option("#xSize", "2480x3508")
+    page.wait_for_timeout(300)
+    size_note = page.inner_text("#xMaker")
+    page.click('[data-x="3d"]')
+    page.wait_for_timeout(300)
+    page.evaluate("setSlider('mm',66)")
+    page.wait_for_timeout(1200)
+    with page.expect_download(timeout=40000) as d:
+        page.click("#xGo")
+    page.wait_for_timeout(1200)
+    page.keyboard.press("Escape")
+    with page.expect_download(timeout=40000) as d2:
+        page.keyboard.press("Control+Shift+e")
+    page.wait_for_timeout(300)
+    check("Ctrl+E opens Share: Copy link and Download picture on top, file sizes in the note, and Ctrl+Shift+E saves the last kind again",
+          opened and link_ok and pic.startswith("monotile-pattern-") and "KB)" in done and d2.value.suggested_filename == d.value.suggested_filename == "monotile-solid.zip"
+          and "B)" in page.inner_text("#status"), [opened, link_ok, pic, done, d2.value.suggested_filename, page.inner_text("#status")])
+    check("an A4 page says it prints sharp at 21.0 x 29.7 cm", "21.0 x 29.7 cm" in size_note, size_note)
+    new_tile(page)
+    page.keyboard.press("Control+e")
+    page.wait_for_timeout(200)
+    other_set = page.evaluate("[xKind,val('mm')]")
+    page.keyboard.press("Escape")
+    page.keyboard.press("Control+z")
+    page.wait_for_timeout(300)
+    page.keyboard.press("Control+e")
+    page.wait_for_timeout(200)
+    own_set = page.evaluate("[xKind,val('mm')]")
+    page.keyboard.press("Escape")
+    check("export settings stay with their own design", other_set == ["pattern", 50] and own_set == ["3d", 66], [other_set, own_set])
+    thin = page.evaluate("""()=>{const c=(r)=>Array.from({length:60},(_,i)=>[r*Math.cos(i*Math.PI/30),r*Math.sin(i*Math.PI/30)]);
+      const bar=[[0,0],[40,0],[40,19],[60,19],[60,0],[100,0],[100,40],[60,40],[60,21],[40,21],[40,40],[0,40]];
+      return [thinnest([[[0,0],[50,0],[50,50],[0,50]]]),thinnest([c(20)]),thinnest([[[0,0],[50,0],[25,43.3]]]),thinnest([bar])]}""")
+    check("the thinnest part: none for a square, circle or triangle, the neck of a dumb-bell", thin[:3] == [None, None, None] and 1.9 < thin[3] < 2.5, thin)
+    # codes
+    codes = page.evaluate("""async()=>{const u=t=>location.href.split('#')[0]+'#x='+t,pb=readBrush({...READY[0][1],gap:0.123});
+      const all=[];for(const [n,b] of READY)all.push((await codeText('brush',n,readBrush(b))).length);
+      return {brush:u(await codeText('brush','Twine',pb)),ready:u(await codeText('brush','x',readBrush(READY[1][1]))),pal:u(await codeText('palette','Dusk',{cs:['#112233','#445566cc']})),
+        grad:u(await codeText('gradient','Glow',{st:[[0,'#ff0000'],[1,'#0000ff00']],gk:'r',sh:0.5,ok:1})),
+        bad:[u(await codeText('brush','x',{len:1,gap:0,mode:'stamp',f:true,art:[{k:'line',p:[0,0,'x',1],w:1,c:'#000000'}]})),u(await codeText('palette','x',{cs:['red;x']})),
+          u(await codeText('gradient','x',{st:[[1,'#ff0000'],[0,'#0000ff']]})),u(await codeText('nonsense','x',{}))],most:Math.max(...all)}}""")
+    other = via_link(codes["brush"])
+    got_brush = [other.evaluate("[tool,paintTool,brushName(curBrush),curBrush.gap,location.hash]"), "in your hand" in other.inner_text("#status")]
+    other.goto(codes["brush"])
+    other.wait_for_timeout(500)
+    other.goto(codes["ready"])
+    other.wait_for_timeout(500)
+    twice = other.evaluate("[madeBrushes.length,READY.some(x=>x[1]===curBrush)]")
+    other.goto(codes["pal"])
+    other.wait_for_timeout(500)
+    other.goto(codes["grad"])
+    other.wait_for_timeout(500)
+    stuff = other.evaluate("[myPals().map(x=>x.name+x.cs.join()),myGrads().map(x=>x.name+x.gk+x.st.length)]")
+    before = other.evaluate("JSON.stringify([localStorage['monotile-brushes'],localStorage['monotile-palettes'],localStorage['monotile-gradients']])")
+    refused = []
+    for u in codes["bad"]:
+        other.goto(u)
+        other.wait_for_timeout(400)
+        refused.append("damaged" in other.inner_text("#status"))
+    same = other.evaluate("JSON.stringify([localStorage['monotile-brushes'],localStorage['monotile-palettes'],localStorage['monotile-gradients']])") == before
+    other.reload()
+    other.wait_for_timeout(500)
+    stays = other.evaluate("madeBrushes.map(brushName)") == ["Twine"]
+    check("links for a brush, palette and gradient add them once, the brush goes in your hand and is kept; damaged ones change nothing",
+          got_brush == [["paint", "pattern", "Twine", 0.123, ""], True] and twice == [1, True] and stuff == [["Dusk#112233,#445566cc"], ["Glowr2"]]
+          and all(refused) and same and stays and codes["most"] < 8000, [got_brush, twice, stuff, refused, same, stays, codes["most"]])
+    other.close()
+    # by hand: share from the gallery, paste the code back; junk is refused in words
+    page.keyboard.press("b")
+    page.evaluate("shareBrush(readBrush({...READY[2][1],gap:0.2}))")
+    page.wait_for_timeout(400)
+    code = page.evaluate("codeNow.code")
+    page.click("#codeCopy2")
+    page.click("#codeClose2")
+    paint_tool(page, "pencil")
+    page.click("#brushPick") if page.is_visible("#brushPick") else page.evaluate("galOpen(true)")
+    tiles_share = page.locator("[data-bshare]").count()
+    page.click("#addBrush")
+    page.fill("#codeIn", "hello there")
+    page.click("#codeAdd")
+    junk = [page.evaluate("$('codeWin').open"), page.inner_text("#codeNote")]
+    page.fill("#codeIn", code)
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(500)
+    check("every brush has Share, and pasting a code adds the brush; junk is refused",
+          tiles_share >= 24 and junk[0] and "does not look like" in junk[1] and not page.evaluate("$('codeWin').open") and page.evaluate("[paintTool,curBrush.gap]") == ["pattern", 0.2],
+          [tiles_share, junk])
+    other = via_link(link["url"])
+    mine_btn = other.is_visible("#mine")
+    unsaved = other.evaluate("!galleryCur['tiles'+S.count]")
+    other.click("#mine")
+    other.wait_for_timeout(500)
+    check("a shared design offers Make it mine, which keeps it in My designs", mine_btn and unsaved and other.evaluate("galleryAll().then(l=>l.length)") == 1
+          and "yours" in other.inner_text("#status"), [mine_btn, unsaved, other.inner_text("#status")])
+    other.close()
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(150)
+    page.click("#moreBtn")
+    page.click('[data-proxy="newBtn"]')
+    page.wait_for_timeout(200)
+    fit = page.evaluate("(()=>{const r=$('newWin').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&[...$('newWin').querySelectorAll('button')].filter(b=>b.offsetParent).every(b=>b.getBoundingClientRect().height>=44)})()")
+    page.click("#newClose")
+    check("phone: New opens from More and fits, with 44-pixel buttons", fit)
     page.set_viewport_size({"width": 809, "height": 850})
 
     # the repeat cards scroll sideways on a narrow window: dragging them with the mouse scrolls without picking (2026-12-11)

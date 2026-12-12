@@ -205,7 +205,9 @@ function showMyGrads(){
       nm.replaceChildren(inp);inp.focus();inp.select();let done=false;
       const end=keep=>{if(done)return;done=true;const v=inp.value.trim();if(keep&&v&&v!==x.name){const q=myGrads();if(q[i])q[i].name=v;keepGrads(q);}else showMyGrads();};
       inp.onkeydown=k=>{if(k.key==='Enter')end(true);else if(k.key==='Escape')end(false);k.stopPropagation();};inp.onblur=()=>end(true);};
-    row.append(nm,del);const sw=document.createElement('div');sw.className='gpal';sw.append(gradSwatch(x.name,x,()=>gradApply(x)));box.append(row,sw);
+    const {name:_,...look}=x;
+    const shr=document.createElement('button');shr.className='b';shr.dataset.share='gradient';shr.textContent='Share';shr.title='Copy a link that gives this gradient to someone else';shr.onclick=()=>shareCode('gradient',x.name,look);
+    row.append(nm,shr,del);const sw=document.createElement('div');sw.className='gpal';sw.append(gradSwatch(x.name,x,()=>gradApply(x)));box.append(row,sw);
   });
 }
 $('saveGrad').onclick=()=>{

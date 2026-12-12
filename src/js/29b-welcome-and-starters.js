@@ -11,7 +11,7 @@ $('mixGo').onclick=()=>{
 function hideHello(){if($('hello').hidden)return;$('hello').hidden=true;try{localStorage.setItem('monotile-hello','seen');}catch(e){}}
 try{if(!localStorage.getItem('monotile-hello')&&!localStorage.getItem('monotile'))$('hello').hidden=false;}catch(e){}
 $('helloOk').onclick=hideHello;
-$('helloStarters').onclick=()=>{hideHello();if(document.body.dataset.aper)$('modes').querySelector('[data-mode="1"]').click();showPage('Explore');};
+$('helloStarters').onclick=()=>{hideHello();if(document.body.dataset.aper)$('modes').querySelector('[data-mode="1"]').click();openNew();};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#hello'))hideHello();},true);
 addEventListener('keydown',e=>{if(e.key==='Escape')hideHello();});
 // Starter designs are stored compactly: s as a string of 0s and 1s; each cell's map as an index (one or two

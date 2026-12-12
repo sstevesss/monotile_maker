@@ -4,11 +4,11 @@ const host=window.claude&&window.claude.use?window.claude.use('downloads'):Promi
 function xNote(t){const el=document.getElementById('xDone');if(el)el.textContent=t;}
 async function save(filename,data){
   try{
-    const dl=await host;
+    const dl=await host,bytes=(data instanceof Blob?data:new Blob([data])).size,size=' ('+(bytes<1e6?Math.max(1,Math.round(bytes/1e3))+' KB':(bytes/1e6).toFixed(1)+' MB')+')';
     if(dl)await dl.save({filename,data});
     else{const a=document.createElement('a'),type=filename.endsWith('.svg')?'image/svg+xml':'application/octet-stream';
       a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
-    say('Exported '+filename);xNote('Saved '+filename);
+    say('Saved '+filename+size);xNote('Saved '+filename+size);
   }catch(e){const m=e&&e.code==='declined'?'Export cancelled':'Could not export: '+(e&&(e.code||e.message));say(m);xNote(m);}
 }
 // tiles in output units, "edge" = length of one side of the starting square; species sit side by side

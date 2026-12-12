@@ -68,20 +68,32 @@ $('share').onclick=()=>shareClick($('shareNote'));
 // Opening a page with a link in it opens the design (asking first if it would replace an edited tile).
 // The link is then taken out of the address, so reloading keeps your own work.
 async function openLink(){
-  const m=/^#d=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;
+  const m=/^#[dx]=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;hideHello();
   history.replaceState(null,'',location.href.split('#')[0]);
+  const r=await openShared(m[1]);if(r!==true)say(r,true);
+}
+// open what a link or code holds: a whole design, or a brush, palette or gradient (33). true, or what went wrong in words
+async function openShared(text){
   const broken='That link is damaged or incomplete (it may have been cut short). Nothing was changed.';
-  if(!self.DecompressionStream){say('Links cannot be opened in this browser. Ask for the saved file instead.',true);return;}
+  if(!self.DecompressionStream)return 'Links cannot be opened in this browser. Ask for the saved file instead.';
   let o;
-  try{o=JSON.parse(await linkUnsqueeze(m[1]));if(o&&o.design&&o.design.c===1)o.design=expandDesign(o.design);}catch(e){say(broken,true);return;}
+  try{o=JSON.parse(await linkUnsqueeze(text));if(o&&o.design&&o.design.c===1)o.design=expandDesign(o.design);}catch(e){return broken;}
+  if(o&&o.app==='monotile'&&typeof o.share==='string'){try{say(codeAdd(o),true);return true;}catch(e){return broken;}}
   const name=o&&o.meta&&typeof o.meta.name==='string'&&o.meta.name?` "${o.meta.name.slice(0,80)}"`:'';
-  const go=()=>openFile(JSON.stringify(o),'the shared design'+name+'. Undo brings yours back');
+  let opened=false;
+  const go=()=>{opened=openFile(JSON.stringify(o),'the shared design'+name+'. Undo brings yours back')===true;};
   // a tile design goes to its own mode first, so the design it replaces is the one Undo brings back
   const count=o&&o.mode==='tiles'&&o.design?o.design.count:0;
   if(count===1||count===2){
     if(aperOn()||S.count!==count)$('modes').querySelector(`[data-mode="${count}"]`).click();
     ask(`Open the shared design${name}? Your tile is replaced (Undo brings it back).`,go,null,['Open it','Keep mine']);
   }else go();
+  // it is only a look until something changes; "Make it mine" keeps it in My designs at once
+  if(opened){
+    const st=$('status');if(!st.querySelector('button'))say(st.textContent,true);
+    const b=document.createElement('button');b.id='mine';b.textContent='Make it mine';b.title='Keep this design in My designs now (it is kept by itself once you change something)';b.onclick=galleryMine;st.append(' ',b);
+  }
+  return true;
 }
 openLink();
-addEventListener('hashchange',openLink);
+addEventListener('hashchange',()=>openLink());
