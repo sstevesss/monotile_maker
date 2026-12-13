@@ -104,6 +104,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | I3 | Review the starter designs under New: they look wonky (see "Asked for later" below) | S-M | Done and pushed 2026-12-13: nine new ones, three rows of three |
 | I4 | Our own button designs: a full set of icons drawn for this app (see "Asked for later" below) | M | After R3, so every button is in its final place (owner, 2026-12-13) |
 | I5 | The hot ring: a small palette to drag about on the drawing, eight slots of your own (see "Asked for later" below) | M-L | Designed 2026-12-13, mockup `mockups/hot-ring.html`, choices made; build after R3, before I4 |
+| I6 | Explore rethought: eight characters for Variations, Fit my shape over every kind, seeing creatures in tiles (`reviews/I6-explore.md`) | M-L | Designed 2026-12-13, waiting for the owner's choices |
 | I2 | Review: would a standalone, downloadable app be worth it? (see "Asked for later" below) | S (review only) | For later (owner, 2026-12-13) |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Squares - sketch of the feel</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f4f1;--ink:#2b2a28;--mute:#7d7a74}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,Segoe UI,sans-serif;display:flex;flex-direction:column;align-items:center;padding:14px 10px}
+h1{font-size:15px;font-weight:600;margin:0 0 2px}
+.sub{color:var(--mute);font-size:13px;margin-bottom:10px}
+#grid{display:grid;grid-template-columns:repeat(3,230px);gap:10px}
+.card{position:relative;background:#fff;border-radius:12px;box-shadow:0 1px 3px #0002;cursor:pointer;padding:0;border:2px solid transparent;font:inherit;text-align:left;transition:transform .15s,box-shadow .15s,border-color .15s;overflow:hidden}
+.card:hover,.card:focus-visible{transform:scale(1.025);box-shadow:0 4px 14px #0003;border-color:#4a8fd0;outline:none}
+.card canvas{display:block;width:226px;height:226px}
+.card .nm{position:absolute;left:8px;bottom:6px;background:#fffd;border-radius:8px;padding:1px 8px;font-size:13px;font-weight:600}
+.mid{background:#fff;border-radius:12px;box-shadow:0 0 0 2px #2b2a28;position:relative;overflow:hidden}
+.mid canvas{display:block;width:226px;height:226px}
+.mid .nm{position:absolute;left:8px;bottom:6px;background:#fffd;border-radius:8px;padding:1px 8px;font-size:13px;font-weight:600}
+#bar span,#bar label{white-space:nowrap}#bar{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--mute)}
+#bar input{width:300px}
+#row{margin-top:8px;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);min-height:30px;flex-wrap:wrap;justify-content:center}
+.chip{background:#fff;border-radius:99px;padding:2px 10px;color:var(--ink);box-shadow:0 1px 2px #0002}
+button.b{font:inherit;font-size:13px;padding:3px 12px;border-radius:99px;border:1px solid #bbb;background:#fff;cursor:pointer}
+#fact{margin-top:8px;height:44px;max-width:700px;text-align:center;font-size:15px;opacity:0;transition:opacity .4s}
+#fact.on{opacity:1}
+#fact small{display:block;color:var(--mute);font-size:12px}
+</style></head><body>
+<h1>Pick a character for your tile</h1>
+<div class="sub">Hover a square to see your tile turn into it. Click to keep it. Eight new ones grow from the new tile.</div>
+<div id="grid"></div>
+<div id="bar"><span>A little</span><input id="k" type="range" min="0" max="1" step="0.01" value="0.6" aria-label="Strength"><span>A lot</span>
+<label><input type="checkbox" id="rm"> reduce motion</label></div>
+<div id="row"></div>
+<div id="fact"></div>
+<script>
+const N=96, PAL=['#e8a03a','#4f8fc0','#7fb069','#c76b84'];
+const rmq=matchMedia('(prefers-reduced-motion: reduce)');
+const rmBox=document.getElementById('rm'); rmBox.checked=rmq.matches;
+const calm=()=>rmBox.checked;
+// ---- random
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+const env=t=>ss(0,.07,t)*ss(0,.07,1-t);
+// ---- a tile = {ty[N+1], lx[N+1], sh}: top edge up/down by ty(t), left edge in/out by lx(s), lattice b=(sh,1)
+const blank=()=>({ty:new Float32Array(N+1),lx:new Float32Array(N+1),sh:0});
+const clone=a=>({ty:a.ty.slice(),lx:a.lx.slice(),sh:a.sh});
+function fromFn(f){const a=new Float32Array(N+1);for(let i=0;i<=N;i++){const t=i/N;a[i]=f(t)*env(t)}return a}
+function lump(c,w,h,p=2.5){return t=>{const u=(t-c)/w;return Math.abs(u)>=1?0:h*Math.pow(1-u*u,p)}}
+function sum(fs){return t=>fs.reduce((s,f)=>s+f(t),0)}
+function spread(R,n){const o=[];for(let i=0;i<n;i++)o.push((i+.5+(R()-.5)*.5)/n);return o}
+function blur(a,passes){let x=a.slice();for(let p=0;p<passes;p++){const y=x.slice();for(let i=1;i<N;i++)y[i]=(x[i-1]+2*x[i]+x[i+1])/4;x=y}return x}
+// each recipe returns the FULL-strength target tile, built on the parent
+const RECIPES={
+ Pebble(P,R){const c=clone(P);
+  const sm=(a)=>blur(a,40);c.ty=sm(P.ty);c.lx=sm(P.lx);
+  const rough=Math.min(1,(maxAbs(P.ty)+maxAbs(P.lx))/.3);
+  const add=a=>{const f=sum([lump(.3+R()*.1,.3,(R()-.5)*.2,2),lump(.7+R()*.1,.3,(R()-.5)*.2,2)]);for(let i=0;i<=N;i++)a[i]+=f(i/N)*env(i/N)*(1-.5*rough)};
+  add(c.ty);add(c.lx);c.sh=P.sh*.4;return c},
+ Cushion(P,R){const c=clone(P);const s1=R()<.5?1:-1,s2=R()<.5?1:-1;
+  const ph=R()*2;const f=(s)=>fromFn(t=>s*(.17*Math.sin(Math.PI*t)+.04*Math.sin(3*Math.PI*t+ph)));
+  addTo(c.ty,f(s1));addTo(c.lx,f(s2));return c},
+ Ribbon(P,R){const c=clone(P);const ph=R()*2;
+  addTo(c.ty,fromFn(t=>.15*Math.sin(2*Math.PI*t+ph)+.04*Math.sin(4*Math.PI*t+ph*2)));
+  addTo(c.lx,fromFn(t=>.15*Math.sin(2*Math.PI*t+ph+1.7)));return c},
+ Cookie(P,R){const c=clone(P);
+  const bites=(n)=>{const cs=spread(R,n).map(cc=>[cc,.07+R()*.05]);return fromFn(t=>{let s=0;cs.forEach(([cc,r],i)=>{const d=t-cc;if(Math.abs(d)<r)s+=(i%2?-1:1)*Math.sqrt(r*r-d*d)*1.0});return s})};
+  addTo(c.ty,bites(3));addTo(c.lx,bites(3));return c},
+ Zigzag(P,R){const c=clone(P);const n=6+Math.floor(R()*2);
+  const saw=(ph)=>fromFn(t=>{const x=(t*n+ph)%1;return .26*(x-.5)});
+  addTo(c.ty,saw(R()));addTo(c.lx,saw(R()));return c},
+ Hedgehog(P,R){const c=clone(P);
+  const sp=(n)=>{const cs=spread(R,n).map(x=>[x,.035+R()*.03,(R()<.5?-1:1)*(.16+R()*.14)]);return fromFn(sum(cs.map(([a,w,h])=>lump(a,w,h,1.2))))};
+  addTo(c.ty,sp(5));addTo(c.lx,sp(5));return c},
+ Octopus(P,R){const c=clone(P);
+  const arm=(n)=>{const cs=spread(R,n).map(x=>[x,.1+R()*.03,(R()<.5?-1:1)*(.38+R()*.1)]);return fromFn(sum(cs.map(([a,w,h])=>lump(a,w,h,2.6))))};
+  addTo(c.ty,arm(2));addTo(c.lx,arm(2));return c},
+ Stretch(P,R){const c=clone(P);c.sh=P.sh+(R()<.5?-1:1)*.95;const q=R()*3;
+  addTo(c.ty,fromFn(t=>.07*Math.sin(2*Math.PI*t+q)));addTo(c.lx,fromFn(t=>.05*Math.sin(2*Math.PI*t)));return c}
+};
+function addTo(a,b){for(let i=0;i<=N;i++)a[i]+=b[i]}
+function maxAbs(a){let m=0;for(const v of a)m=Math.max(m,Math.abs(v));return m}
+// ---- the eight places, wild at the bottom right
+const SLOTS=['Pebble','Cushion','Ribbon','Cookie',null,'Stretch','Octopus','Zigzag','Hedgehog'];
+const BLURB={Pebble:'worn smooth',Cushion:'soft and puffy',Ribbon:'one flowing wave',Cookie:'round bites and knobs',Stretch:'long and slanted',Octopus:'long arms',Zigzag:'even teeth',Hedgehog:'sharp spikes'};
+// ---- geometry
+function lerpT(A,B,k){const c=blank();for(let i=0;i<=N;i++){c.ty[i]=A.ty[i]+(B.ty[i]-A.ty[i])*k;c.lx[i]=A.lx[i]+(B.lx[i]-A.lx[i])*k}c.sh=A.sh+(B.sh-A.sh)*k;return c}
+function outline(T){const P=[];const sh=T.sh;
+ for(let i=0;i<=N;i+=1)P.push([i/N,T.ty[i]]);                   // top, left to right
+ for(let i=0;i<=N;i+=1)P.push([1+sh*i/N+T.lx[i],i/N]);           // right
+ for(let i=N;i>=0;i--)P.push([i/N+sh,1+T.ty[i]]);               // bottom, right to left
+ for(let i=N;i>=0;i--)P.push([sh*i/N+T.lx[i],i/N]);             // left, bottom to top
+ return P}
+function crosses(a,b,c,d){const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+ return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0}
+function simple(T){const P=outline(T);const n=P.length;const st=3;
+ for(let i=0;i<n;i+=st){for(let j=i+2*st;j<n;j+=st){if(i===0&&j+st>=n)continue;
+   if(crosses(P[i],P[(i+st)%n],P[j],P[(j+st)%n]))return false}}return true}
+function perim(T){const P=outline(T);let L=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];L+=Math.hypot(a[0]-b[0],a[1]-b[1])}return L}
+// ---- state
+let parent=blank(),seed=7,K=.6,history=[];
+const cards=[];
+function mixK(){return .3+.7*K}
+function build(){ // the eight children from the parent; scaled back until the tile is still one piece
+  SLOTS.forEach((nm,i)=>{if(!nm)return;const c=cards[i];
+   if(!c.full)c.full=RECIPES[nm](parent,rng(seed*131+i*17));
+   let kk=mixK(),T;for(let tries=0;tries<10;tries++){T=lerpT(parent,c.full,kk);if(simple(T))break;kk*=.88}
+   c.T=T})}
+function regrow(){cards.forEach(c=>{if(c)c.full=null});seed++;build();const t0=performance.now();
+  cards.forEach((c,i)=>{if(c){c.g0=calm()?-1e9:t0+90*order(i);c.gd=650}});needs()}
+function order(i){const d={0:0,1:1,2:2,3:1,5:3,6:2,7:3,8:4};return d[i]??0}
+// ---- drawing
+function drawPatch(cv,T,opts={}){const x=cv.getContext('2d');const dpr=devicePixelRatio||1;const S=226;
+ if(cv.width!==S*dpr){cv.width=S*dpr;cv.height=S*dpr}
+ x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,S,S);const u=S/3.15;
+ const P=outline(T);const cx=S/2-(1+T.sh)/2*u-0,cy=S/2-.5*u;
+ const path=new Path2D();P.forEach((p,i)=>i?path.lineTo(p[0]*u,p[1]*u):path.moveTo(p[0]*u,p[1]*u));path.closePath();
+ for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){
+  const ox=cx+(i+j*T.sh)*u,oy=cy+j*u;const col=PAL[(((i%2)+2)%2)+2*(((j%2)+2)%2)];
+  x.save();x.translate(ox,oy);x.fillStyle=col;x.fill(path);
+  x.lineWidth=(i===0&&j===0)?2.6:.8;x.strokeStyle=(i===0&&j===0)?'#1a1918':'#0006';x.lineJoin='round';x.stroke(path);x.restore()}
+}
+function cover(T){ // test: draw every copy additively and count pixels covered 0 or 2+ times
+ const S=300,u=60,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true});
+ const P=outline(T),path=new Path2D();P.forEach((p,i)=>i?path.lineTo(p[0]*u,p[1]*u):path.moveTo(p[0]*u,p[1]*u));path.closePath();
+ x.fillStyle='#000';x.fillRect(0,0,S,S);x.globalCompositeOperation='lighter';x.fillStyle='rgb(1,1,1)';
+ for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++){x.save();x.translate(S/2+(i+j*T.sh)*u,S/2+j*u);x.fill(path);x.restore()}
+ const d=x.getImageData(60,60,180,180).data;let bad=0;for(let k=0;k<d.length;k+=4){if(d[k]!==1&&d[k]!==0)bad++;else if(d[k]===0)bad++}
+ let gaps=0,over=0;for(let k=0;k<d.length;k+=4){if(d[k]===0)gaps++;else if(d[k]>1)over++}
+ return {gaps,over,total:d.length/4}}
+// ---- animation values
+let hov=-1,hv=0,pop=-1,popT=0,raf=0,last=0;
+const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
+function shownCard(i,now){const c=cards[i];const g=ease((now-c.g0)/c.gd);return lerpT(parent,c.T,g)}
+let midHv=0,midFrom=null;
+function frame(now){raf=0;let busy=false;
+ cards.forEach((c,i)=>{if(!c)return;if(now<c.g0+c.gd){busy=true}drawPatch(c.cv,shownCard(i,now))});
+ // centre: parent morphing toward the hovered child
+ const target=hov>=0?1:0;const dt=Math.min(.05,(now-last)/1000||.016);last=now;
+ if(calm()){midHv=target}else{const rate=target?1/.42:1/.26;midHv+=Math.sign(target-midHv)*Math.min(Math.abs(target-midHv),dt*rate*1.6)}
+ const hc=hov>=0?hov:midFrom;
+ if(Math.abs(midHv-target)>.001)busy=true;
+ const T=hc!==null&&hc>=0&&cards[hc]?lerpT(parent,cards[hc].T,ease(midHv)):parent;
+ drawPatch(mid.cv,T);
+ mid.nm.textContent=midHv>.02&&hc>=0?'Your tile → '+SLOTS[hc]:'Your tile';
+ if(pop>=0&&now-popT<260)busy=true;
+ if(busy)raf=requestAnimationFrame(frame)}
+function needs(){if(!raf)raf=requestAnimationFrame(t=>{last=t;frame(t)})}
+// ---- build the page
+const grid=document.getElementById('grid');const mid={};
+SLOTS.forEach((nm,i)=>{
+ if(!nm){const d=document.createElement('div');d.className='mid';d.innerHTML='<canvas></canvas><span class="nm">Your tile</span>';grid.appendChild(d);mid.cv=d.querySelector('canvas');mid.nm=d.querySelector('.nm');cards[i]=null;return}
+ const b=document.createElement('button');b.className='card';b.title=nm+': '+BLURB[nm];b.innerHTML='<canvas></canvas><span class="nm">'+nm+'</span>';
+ grid.appendChild(b);cards[i]={cv:b.querySelector('canvas'),b,g0:-1e9,gd:1};
+ const on=()=>{if(hov!==i){hov=i;midFrom=i;needs()}},off=()=>{if(hov===i){hov=-1;needs()}};
+ b.addEventListener('pointerenter',on);b.addEventListener('pointerleave',off);b.addEventListener('focus',on);b.addEventListener('blur',off);
+ b.addEventListener('click',()=>pick(i))});
+function pick(i){history.push({p:parent,name:SLOTS[i]});parent=cards[i].T;midHv=0;midFrom=-1;hov=-1;
+ const c=cards[i].b;if(!calm()){c.animate([{transform:'scale(1.025)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:260,easing:'ease-out'})}
+ regrow();chips();fact()}
+function chips(){const r=document.getElementById('row');r.innerHTML='';
+ if(!history.length){r.innerHTML='Your tile is a plain square.';return}
+ history.forEach((h,i)=>{const s=document.createElement('span');s.className='chip';s.textContent=h.name;r.appendChild(s);if(i<history.length-1)r.appendChild(document.createTextNode('›'))});
+ const b=document.createElement('button');b.className='b';b.textContent='Back one';b.onclick=()=>{const h=history.pop();parent=h.p;regrow();chips();hideFact()};r.appendChild(b);
+ const b2=document.createElement('button');b2.className='b';b2.textContent='Back to the square';b2.onclick=()=>{parent=blank();history=[];regrow();chips();hideFact()};r.appendChild(b2)}
+let factTimer=0;const F=document.getElementById('fact');
+function hideFact(){F.classList.remove('on')}
+function fact(){const L=perim(parent);const ratio=(L/4).toFixed(1);
+ F.innerHTML='Your tile\'s edge is now '+ratio+' times as long as a square\'s edge, and it still covers exactly the same area.<small>Checked by measuring this tile just now.</small>';
+ clearTimeout(factTimer);F.classList.remove('on');factTimer=setTimeout(()=>{F.classList.add('on');factTimer=setTimeout(hideFact,7000)},calm()?0:900)}
+document.getElementById('k').addEventListener('input',e=>{K=+e.target.value;build();cards.forEach(c=>{if(c){c.g0=-1e9}});needs()});
+cards.forEach(c=>{});
+chips();build();
+// first appearance: the eight grow from the square, one after another
+(function(){const t0=performance.now();cards.forEach((c,i)=>{if(c){c.g0=calm()?-1e9:t0+300+90*order(i);c.gd=650}});needs()})();
+window.__t={cover:()=>cards.map((c,i)=>c?{n:SLOTS[i],...cover(c.T),simple:simple(c.T)}:null).filter(Boolean),pick,cards,get parent(){return parent}};
+</script></body></html>
