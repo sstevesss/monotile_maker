@@ -4846,6 +4846,29 @@ with page_with_hooks(HOOK) as (page, errors):
     check("search shows a setting in its pop-up; the never-repeating editor has its own View", all(found_at.values()) and never_in == [True, True, True, False], [found_at, never_in])
     pop.evaluate("pickRepeat('p2');popsClose();refresh()")
 
+    # R3 step 3: Settings in the menu
+    PREFS = ("fadeUi", "ghosts", "straighten", "wheelOn", "fingerPan")
+    pop.click("#menuBtn")
+    pop.click('[data-menu="prefs"]')
+    pref_in = showing(*PREFS)
+    pref_tips = pop.evaluate(UNTIPPED, "#prefsPop")
+    r = pop.locator("#prefsPop").bounding_box()
+    for i in PREFS:
+        pop.uncheck("#" + i)
+    kept = pop.evaluate("['fade','ghosts','straighten','wheel','fingerpan'].map(k=>localStorage.getItem('monotile-'+k))")
+    for i in PREFS:
+        pop.check("#" + i)
+    pop.keyboard.press("Escape")
+    pref_out = pop.evaluate("[$('prefsPop').hidden,$('menuPop').hidden,document.activeElement.id,!!$('fadeUi').closest('[data-page=View]'),!!$('ghosts').closest('[data-page=Draw]')]")
+    pop.click("#menuBtn")
+    menu_again = pop.is_visible("#menuPop") and not pop.is_visible("#prefsPop")
+    pop.evaluate("popsClose();aper.enter();cmdRun(cmdById.get('prefs'))")
+    pref_never = showing(*PREFS)
+    pop.evaluate("popsClose();aper.leave();document.activeElement.blur()")
+    check("Settings in the menu holds the five preference switches, each remembered; Esc gives them back; never-repeating tiles show the three they use",
+          all(pref_in) and not pref_tips and r["x"] + r["width"] <= 1280 and kept == ["off"] * 5 and pref_out == [True, True, "menuBtn", True, True]
+          and menu_again and pref_never == [True, False, False, True, True], [pref_in, pref_tips, r, kept, pref_out, menu_again, pref_never])
+
     # painting: the colour, brush, effect, layer and reshape pop-ups
     def pop_stroke(x0, y0, x1, y1):
         pop.mouse.move(x0, y0)
@@ -4900,7 +4923,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.click("#undo")
     back_art = pop.evaluate("S.art.length")
     check("the top-right menu clears the drawing, Undo brings it back, and Clear is off when nothing is painted",
-          [m[0] for m in menu] == ["Clear drawing", "Save a version", "Open a file", menu[3][0], "Keyboard shortcuts"] and all(m[1] and not m[2] for m in menu)
+          [m[0] for m in menu] == ["Clear drawing", "Save a version", "Open a file", "Settings", menu[4][0], "Keyboard shortcuts"] and all(m[1] and not m[2] for m in menu)
           and painted > 0 and cleared == [0, True, True] and empty and back_art == painted, [menu, painted, cleared, empty, back_art])
     pop.click("#menuBtn")
     pop.click('[data-menu="help"]')

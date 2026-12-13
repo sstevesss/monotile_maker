@@ -256,7 +256,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #repFind{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--chip);color:inherit}
 #repChips{display:flex;flex-wrap:wrap;gap:4px}#repChips button{border-radius:20px;padding:4px 10px;font-size:12px;background:var(--chip)}#repChips button[aria-pressed=true]{background:var(--on);color:#fff}
 #repSet{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;align-items:center}#repSet .sl{flex:1 1 190px;max-width:100%}#repSet .sl:has(input:disabled),body.one #repSet .two{display:none}
-#viewPop h3,#rulesPop h3{margin:4px 0 0}#viewPop label.row,#rulesPop label.row{font-size:13px}.pop.curves>.nc,body.one .pop .two{display:none!important}
+#prefsPop{width:326px}#viewPop h3,#prefsPop h3{margin:4px 0 0}#viewPop label.row,#rulesPop label.row,#prefsPop label.row{font-size:13px}.pop.curves>.nc,body.one .pop .two{display:none!important}
 #repList{display:flex;flex-direction:column;flex:1 0 auto}#repChips[hidden],#repChips [hidden]{display:none}#repList h3{display:flex;gap:8px;align-items:baseline;margin:10px 0 5px}#repList h3 small{text-transform:none;letter-spacing:0;font-weight:400}
 .repGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .repGrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:11px;line-height:1.15}
@@ -303,7 +303,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   .edge i{position:absolute;left:0;right:0;bottom:0;background:var(--on);opacity:.45;border-top:3px solid var(--on)}.edge b{position:relative;font-size:10px;font-weight:600;padding-bottom:5px;pointer-events:none}
   #edgeTip{position:fixed;z-index:5;transform:translateY(-50%);display:flex;align-items:center;gap:10px;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow)}#edgeTip i{border:2px solid var(--ink);border-radius:50%;box-sizing:border-box;flex:none}#edgeTip i[hidden]{display:none}#edgeTip b{font-size:18px}
   .pop,#colourPop,#brushGal{left:8px!important;right:8px!important;top:auto!important;bottom:138px;width:auto!important;max-height:min(58vh,calc(100% - 210px))!important;box-sizing:border-box}
-  .pop button,#colourPop button:not(.sw),#brushGal button{min-height:44px}.repGrid{grid-template-columns:repeat(4,1fr)}#repPop footer #repTip{font-size:12px}#repPop{height:min(58vh,calc(100% - 210px))}  /* one height, so the tabs stay under the finger; the tiles come before the settings */
+  #prefsPop{width:auto;gap:0}#prefsPop label.row{min-height:44px}.pop button,#colourPop button:not(.sw),#brushGal button{min-height:44px}.repGrid{grid-template-columns:repeat(4,1fr)}#repPop footer #repTip{font-size:12px}#repPop{height:min(58vh,calc(100% - 210px))}  /* one height, so the tabs stay under the finger; the tiles come before the settings */
   #repSet{order:1;border-top:1px solid var(--line);padding-top:8px}#repPop footer{order:2}
 #viewPill>:not(#view){display:none!important}
   #side{left:0;right:0;width:auto;top:auto;bottom:70px;height:45%;border-radius:18px 18px 0 0;border-bottom:0}
@@ -481,10 +481,12 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button data-menu="gSave" title="Keep a copy of this moment to come back to; you carry on as you are"><span>Save a version</span><kbd data-key="save"></kbd></button>
   <button data-menu="open" title="Open a design you saved as a file, or a backup"><span>Open a file</span></button>
   <hr>
+  <button data-menu="prefs" title="How the app behaves while you draw, and with fingers and pens. Remembered on this device"><span>Settings</span></button>
   <button data-menu="look" title="Switch between light and dark"><span>Light or dark</span></button>
   <button data-menu="help" title="Every keyboard shortcut, and changing them"><span>Keyboard shortcuts</span><kbd data-key="keys"></kbd></button>
 </div>
 <div id="viewPop" class="pill pop" role="dialog" aria-label="View" hidden></div>
+<div id="prefsPop" class="pill pop" role="dialog" aria-label="Settings" hidden><h3 id="prefDraw">While drawing</h3><h3 id="prefTouch">Fingers and pens</h3></div>
 <div id="rulesPop" class="pill pop" role="dialog" aria-label="Edges and rules" hidden></div>
 <div id="edgePop" class="pill pop" role="dialog" aria-label="Edge in detail" hidden></div>
 <div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>
@@ -734,6 +736,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-cmd="night" title="Dark tiles, so neon paint glows">Night tiles</button>
       <button class="aper-only" data-cmd="pan" title="Drag with one finger to move the pattern (two fingers always do). Push goes back to shaping">Move the pattern</button>
       <button class="tiles-only" data-proxy="pan" title="Drag with one finger to move the pattern (two fingers always do)">Move and view</button>
+      <button data-cmd="prefs" title="How the app behaves while you draw, and with fingers and pens. Remembered on this device">Settings</button>
       <button data-proxy="look" title="Switch between light and dark">Light or dark</button>
       <button data-proxy="findBtn" title="Type a word, such as mirror, neon or A4, to find anything">Find anything</button>
     </div>

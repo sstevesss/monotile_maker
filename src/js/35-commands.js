@@ -120,6 +120,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
 
   command('find',G5,'Find any command','ctrl+k /',()=>cmdOpen(),{any:1,ed:'both',words:'search palette everything',at:'#findBtn'});
   command('keys',G5,'Keyboard shortcuts, and changing them','?',()=>keysOpen(),{ed:'both',words:'help hotkeys bindings list',at:'#help,[data-menu=help]'});
+  command('prefs',G5,'Settings','',()=>prefsOpen(),{ed:'both',open:1,words:'preferences options fade ghost cursors straighten wheel finger pen',at:'[data-menu=prefs]'});
   command('look',G5,'Light or dark','',()=>$('look').click(),{ed:'both',words:'theme night mode appearance',at:'[data-menu=look]'});
   command('menu',G5,'Menu','',()=>{if(phone())$('moreBtn').click();else popOpen('menu',true);},{open:1,ed:'both',was:'More',words:'clear open save',tip:'Clear the drawing, save a version, open a file, light or dark'});
 }

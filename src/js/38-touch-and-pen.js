@@ -87,7 +87,7 @@ for(const c of [cv,$('ac')])c.addEventListener('pointerdown',e=>{
 // ----- pens -----
 // the other end of a pen rubs out, and turning it back gives the tool that was in hand (the errand of 35)
 function penRub(){const from=handNow();cmdPaint('erase');errand={code:'',from,at:0,used:true,over:true};}
-addEventListener('pointerdown',e=>{if(e.pointerType==='pen'&&$('fingerPan').checked)setTimeout(()=>touchTip('pen','Pen found: from now on one finger moves the view. (To change it, search for "finger".)'),0);},true);
+addEventListener('pointerdown',e=>{if(e.pointerType==='pen'&&$('fingerPan').checked)setTimeout(()=>touchTip('pen','Pen found: from now on one finger moves the view. (To change it: Settings, in the menu.)'),0);},true);
 // tips for fingers
 $('undo').addEventListener('click',e=>{if(e.pointerType==='touch')touchTip('undo','Undone. Tapping the drawing with two fingers does this too.');});
 for(const q of ['#strip [data-tool=paint]','#strip [data-atool=doodle]'])document.querySelector(q).addEventListener('click',e=>{if(phone()&&$('wheelOn').checked)touchTip('wheel','Hold a finger still on the drawing for colours and brushes.');});

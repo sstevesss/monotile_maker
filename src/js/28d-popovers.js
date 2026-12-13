@@ -33,6 +33,8 @@ const POPS={
   view:{box:'viewPop',btn:'viewBtn',take:()=>aperOn()?[$('azoom').closest('.sl'),$('arot').closest('.sl'),$('alines').closest('label')]
     :[$('zoom').closest('.sl'),$('rot').closest('.sl'),$('viewGuides'),$('lines').closest('label'),$('mirrorMarks').closest('label'),$('viewFun'),$('jelly').closest('label'),$('morph').closest('label')]},
   rules:{box:'rulesPop',btn:'rulesBtn',take:()=>[$('one').closest('label'),$('minSize').closest('label'),$('smooth').closest('.sl'),$('straight').closest('label'),$('round')]},
+  // preferences: how the app behaves, not the design. Opened by the Settings item of the menu, and stands where the menu stood
+  prefs:{box:'prefsPop',btn:'menuBtn',item:true,take:()=>[$('prefDraw'),...['fadeUi','ghosts','straighten'].map(i=>$(i).closest('label')),$('prefTouch'),...['wheelOn','fingerPan'].map(i=>$(i).closest('label'))]},
   edge:{box:'edgePop',btn:'edgeDetail',take:()=>[$('sideRow'),$('edge'),$('aedgeHint')]},
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
@@ -58,6 +60,7 @@ function colourPopLend(open){
   popLend('colour',[$('gradBox'),head($('recent')),$('recent'),head($('tileInks')),$('tileInks'),head(pal('ink')),pal('ink'),
     head(pal('bright')),pal('bright'),$('morePals'),$('myPals'),$('savePal'),$('addPal')],$('popMore'));
 }
+function prefsOpen(){popOpen('prefs',true);$('fadeUi').focus();}
 // what is open, the button it came from, and how to close it
 function popNow(){
   for(const k in POPS)if(!$(POPS[k].box).hidden)return [$(POPS[k].box),$(POPS[k].btn),()=>popOpen(k,false)];
@@ -67,7 +70,7 @@ function popNow(){
 }
 // close it and give the keyboard back to its button
 function popBack(){const now=popNow();if(!now)return;now[2]();if(now[1].offsetParent)now[1].focus();}
-for(const k in POPS){
+for(const k in POPS)if(!POPS[k].item){
   const btn=$(POPS[k].btn);btn.setAttribute('aria-haspopup','dialog');btn.setAttribute('aria-expanded','false');
   btn.onclick=()=>popOpen(k);
 }
@@ -126,7 +129,8 @@ function menuSync(){
   item('gSave').disabled=$('gSave').disabled;
 }
 for(const b of document.querySelectorAll('[data-menu]'))b.onclick=()=>{
-  const k=b.dataset.menu;popBack();
+  const k=b.dataset.menu;if(k==='prefs'){prefsOpen();return;}
+  popBack();
   if(k==='clear'){$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');}
   else $(k).click();
 };

@@ -593,7 +593,8 @@ The checks end with a batch A block (its own pages; `sessionStorage.room` makes 
 Steps 1 and 2 done: `POPS.view` (`#viewPop`, opened by `#viewBtn` beside Fit (owner: nobody would guess the zoom number is a button); `popPlace` stands a pop-up on a button in the lower half of
 the window; other controls in each editor) and `POPS.rules` (`#viewPop`'s sister `#rulesPop`, `#rulesBtn` on `#sculptBar`: one, minSize, smooth, straight, round; `.curves` hides what
 Curves does not use; `syncSculptBar` closes it when the bar goes). Their homes when closed, and on phones: smooth, straight and `#round` on the Sculpt page, `lines`, `jelly`, `morph` and `fadeUi` on
-the View page, `angle` and `stretch` on the Pattern page (borrowed by `#repSet`, hidden where they do nothing). `#patternMore` and `#repMore` are gone. `CMD_POPS` (36) lists the sliders that search shows in a pop-up: add to it when a setting gets one.
+the View page, `angle` and `stretch` on the Pattern page (borrowed by `#repSet`, hidden where they do nothing). `#patternMore` and `#repMore` are gone. Step 3: `POPS.prefs` (`#prefsPop`, `item:true` = opened by a menu item, not by its button; `prefsOpen()`) borrows `fadeUi`, `ghosts`, `straighten`, `wheelOn`, `fingerPan`; on phones the
+Menu page's Settings. A new preference goes there. `CMD_POPS` (36) lists the sliders that search shows in a pop-up: add to it when a setting gets one.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
