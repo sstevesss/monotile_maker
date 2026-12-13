@@ -20,11 +20,11 @@ Overall      ███████████████████░  47 of
 ✅ UI review and redesign (including hotkeys)                      done
 ✅ New starter designs                                             done
 🔶 Whole-app speed review                                          1 of 5 batches
-🔶 Old side menus move into the new design                       6 of 7 steps
+✅ Old side menus moved into the new design                       done
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
 ```
 
-Updated 2026-12-13. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-14. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
