@@ -91,6 +91,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('one',G3,'One tile alone, or the whole pattern','o',()=>setView(!single),{words:'single isolate view',at:'[data-view=one],[data-view=all]'});
   command('viewpop',G3,'View settings','',()=>{if(phone())cmdShow(aperOn()?'azoom':'zoom','View settings');else popOpen('view',true);},{ed:'both',open:1,words:'rotate turn zoom outlines mirror marks jelly metamorphosis',at:'#viewBtn'});
   command('guides',G3,'Hide or show guides',"'",toggleGuides,{ed:'both',words:'outlines labels lines marks eye',at:'#guides'});
+  command('tilecols',G3,'Tile colours','',()=>{if($('tilesPop').hidden)$('tilesBtn').click();},{ed:'both',open:1,words:'theme mix palette scheme night',at:'#tilesBtn'});
   command('night',G3,'Night tiles','n',()=>cmdTick(aperOn()?'anight':'night','Night tiles'),{ed:'both',words:'dark black tiles glow',at:'#night,#anight'});
   command('bare',G3,'Hide everything but the drawing','f',()=>barePage(),{ed:'both',words:'panels buttons full screen focus clean interface',tip:'Hide every button and panel. The same key, or Show buttons, brings them back'});
   command('turn',G3,'Turn the view','shift+r',()=>cmdTurn(15),{rep:1,ed:'both',words:'rotate canvas angle',tip:'Turn the view 15 degrees. Your tile is not changed, and Fit puts the view back'});

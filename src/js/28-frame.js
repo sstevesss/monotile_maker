@@ -33,7 +33,7 @@ for(const [side,tip] of [['one','Shape the side marked with one arrow'],['two','
 function showRedo(n){if($('redo').hidden===!!n)$('redo').hidden=!n;}
 // zoom, shown as a percentage of the usual size
 function aperOn(){return !!document.body.dataset.aper;}
-function showZoom(){const t=Math.round(aperOn()?val('azoom')/26*100:val('zoom')/32*100)+'%',el=$('zoomPct');if(el.textContent!==t)el.textContent=t;}
+function showZoom(){tilesSync();const t=Math.round(aperOn()?val('azoom')/26*100:val('zoom')/32*100)+'%',el=$('zoomPct');if(el.textContent!==t)el.textContent=t;}
 function zoomBy(f){
   if(aperOn()){setSlider('azoom',val('azoom')*f);$('azoom').dispatchEvent(new Event('input'));}
   else setSlider('zoom',val('zoom')*f);

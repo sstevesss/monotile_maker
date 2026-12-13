@@ -4708,7 +4708,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("the Repeat library holds every kind of repeat, starting pair and never-repeating tiling, each with a picture", missing == [[], [], [], []], missing)
     pop.click("#repeatBtn")
     bare = pop.evaluate("""()=>[...document.querySelectorAll('#repPop button,#repPop input,#repPop select')].filter(e=>e.offsetParent&&!e.title&&!(e.closest('[title]'))).map(e=>e.id||e.textContent)""")
-    borrowed = pop.evaluate("['detailSeg','theme','mixGo','night'].map(i=>!!$(i).closest('#repPop'))")
+    borrowed = pop.evaluate("['detailSeg','angle'].map(i=>!!$(i).closest('#repPop')).concat(['theme','mixGo','night'].map(i=>!$(i).closest('#repPop')))")
     pop.click('#repList [data-group="Slide and turn"] [data-rep="p4"]')
     turned = pop.evaluate("[S.sym,$('repeatName').textContent,$('repPop').hidden,document.querySelector('[data-rep=p4]').getAttribute('aria-pressed'),$('repTip').textContent.slice(0,18)]")
     pop.click('#repPop [data-detail="2"]')
@@ -4757,7 +4757,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.click('#repModes >> text=Never repeating')
     pop.click('[data-rep="aper:penrose"]')
     pop.wait_for_timeout(100)
-    ap = pop.evaluate("[aperOn(),$('akind').value,$('repeatName').textContent,!!$('atheme').closest('#repPop'),!!$('theme').closest('[data-page=Pattern]')]")
+    ap = pop.evaluate("[aperOn(),$('akind').value,$('repeatName').textContent,!!$('repSet').children.length,!!$('detailSeg').closest('[data-page=Pattern]')]")
     pop.click("#menuBtn")
     ap_menu = pop.evaluate("(()=>{const c=document.querySelector('[data-menu=clear]');return [c.innerText.trim(),c.disabled,aper.hasDoodles()]})()")
     pop.keyboard.press("Escape")
@@ -4868,6 +4868,45 @@ with page_with_hooks(HOOK) as (page, errors):
     check("Settings in the menu holds the five preference switches, each remembered; Esc gives them back; never-repeating tiles show the three they use",
           all(pref_in) and not pref_tips and r["x"] + r["width"] <= 1280 and kept == ["off"] * 5 and pref_out == [True, True, "menuBtn", True, True]
           and menu_again and pref_never == [True, False, False, True, True], [pref_in, pref_tips, r, kept, pref_out, menu_again, pref_never])
+
+    # R3 step 4: Tile colours have their own button
+    SWATCH = "[...$('tilesPic').children].map(i=>i.style.background)"
+    pop.evaluate("$('theme').value='Classic';$('theme').onchange();refresh()")
+    pop.wait_for_timeout(60)
+    before = pop.evaluate(SWATCH)
+    pop.click("#tilesBtn")
+    tile_tips = pop.evaluate(UNTIPPED, "#tilesPop")
+    cards = pop.evaluate("[...document.querySelectorAll('[data-theme]')].map(b=>b.dataset.theme).join()===[...$('theme').options].map(o=>o.value).join()")
+    pop.click('[data-theme="Ocean"]')
+    ocean = pop.evaluate("[$('theme').value,MONO.join()===THEMES.Ocean.join(),document.querySelector('[data-theme=Ocean]').getAttribute('aria-pressed'),$('tilesPop').hidden,document.activeElement.dataset.theme]")
+    after = pop.evaluate(SWATCH)
+    pop.click("#mixGo")
+    pop.wait_for_timeout(60)
+    mixed = pop.evaluate("[$('theme').value,document.querySelector('[data-theme=\"My mix\"]').getAttribute('aria-pressed')]")
+    light = pop.evaluate(SWATCH)
+    pop.check("#night")
+    pop.wait_for_timeout(60)
+    dark = pop.evaluate(SWATCH)
+    pop.uncheck("#night")
+    pop.keyboard.press("Escape")
+    tiles_out = pop.evaluate("[$('tilesPop').hidden,document.activeElement.id,['mixGo','night'].every(i=>$(i).closest('[data-page=Pattern]'))]")
+    pop.evaluate("aper.enter()")
+    pop.click("#tilesBtn")
+    tiles_never = pop.evaluate("[!!$('aby').closest('#tilesPop'),!!$('anight').closest('#tilesPop'),!!$('night').closest('#tilesPop')]")
+    pop.click('[data-theme="Forest"]')
+    tiles_never.append(pop.evaluate("[$('atheme').value,$('theme').value]"))
+    pop.evaluate("popsClose();$('atheme').value='Classic';$('atheme').onchange();aper.leave();$('theme').value='Classic';$('theme').onchange();document.activeElement.blur()")
+    pop.set_viewport_size({"width": 390, "height": 844})
+    pop.wait_for_timeout(150)
+    pop.click("#tilesBtn")
+    tiles_phone = [pop.is_visible("#themeCards"), pop.locator("#tilesBtn").bounding_box()["height"] >= 44]
+    pop.evaluate("popsClose()")
+    pop.set_viewport_size({"width": 1280, "height": 860})
+    pop.wait_for_timeout(150)
+    check("Tile colours has its own button, showing the colours in use: theme cards, your own mix and night tiles; each editor has its own; phones too",
+          not tile_tips and cards and ocean == ["Ocean", True, "true", False, "Ocean"] and before != after and mixed == ["My mix", "true"] and light != dark
+          and tiles_out == [True, "tilesBtn", True] and tiles_never == [True, True, False, ["Forest", "My mix"]] and tiles_phone == [True, True],
+          [tile_tips, cards, ocean, mixed, light, dark, tiles_out, tiles_never, tiles_phone])
 
     # painting: the colour, brush, effect, layer and reshape pop-ups
     def pop_stroke(x0, y0, x1, y1):

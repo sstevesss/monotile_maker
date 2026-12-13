@@ -248,7 +248,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
 /* the menu at the top right holds the things you do now and then */
 @media (min-width:701px){#look,#help{display:none}}
 #menuPop{width:230px;gap:2px;padding:6px}#menuPop button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:0;background:none;padding:9px 10px}#menuPop button:hover:not(:disabled){background:var(--chip)}#menuPop hr{border:0;border-top:1px solid var(--line);margin:3px 6px;width:auto}
-#repeatBtn{padding:0 8px;font-weight:600}#repeatPic{width:26px;height:26px;border-radius:6px;display:block}
+#repeatBtn,#tilesBtn{padding:0 8px;font-weight:600}.four{display:grid;grid-template-columns:1fr 1fr;width:26px;height:26px;border-radius:6px;overflow:hidden;flex:none;box-shadow:0 0 0 1px var(--line)}
+#tilesPop{width:330px}#themeCards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#themeCards button{display:flex;flex-direction:column;gap:3px;align-items:center;padding:4px 4px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:12px}
+#themeCards button[aria-pressed=true]{border-color:var(--on);background:var(--chip);color:var(--ink);font-weight:600}#themeCards .four{width:100%;height:30px;grid-template-columns:repeat(4,1fr);border-radius:7px}#tilesPop .row{font-size:13px}#repSet:empty{display:none}#repeatPic{width:26px;height:26px;border-radius:6px;display:block}
 #repeatName{max-width:170px;overflow:hidden;text-overflow:ellipsis}
 #repPop{width:500px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
 #repModes #modes{display:flex}#repModes #modes button{flex:1}
@@ -395,6 +397,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="saveState" class="b" hidden><span class="tick" aria-hidden="true">✓</span><span class="lbl">Saved</span></button>
   <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Never repeating</button></div>
   <button id="repeatBtn" class="b desk-only"><img id="repeatPic" alt=""><span id="repeatName">Slide</span><span aria-hidden="true">&#9662;</span></button>
+  <button id="tilesBtn" class="b" aria-label="Tile colours"><span id="tilesPic" class="four" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="lbl">Tile colours</span><span class="lbl" aria-hidden="true">&#9662;</span></button>
 </div>
 <div id="topRight" class="pill">
   <button id="newBtn" class="b"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">New</span></button><button id="reset" hidden></button>
@@ -419,7 +422,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button class="aper-only desk-only" data-atool="move"><svg class="ic"><use href="#i-pan"/></svg>Pan</button>
   <button class="aper-only phone-only" data-atool="doodle"><svg class="ic"><use href="#i-doodle"/></svg>Doodle</button>
   <button class="phone-only" id="dockErase" aria-pressed="false" title="Eraser: rub out paint. Press again for what you had before"><svg class="ic"><use href="#i-erase"/></svg>Eraser</button>
-  <button class="phone-only" id="dockRepeat" title="How the tiles repeat, with Detail and tile colours"><svg class="ic"><use href="#i-pattern"/></svg>Repeat</button>
+  <button class="phone-only" id="dockRepeat" title="How the tiles repeat, with Detail"><svg class="ic"><use href="#i-pattern"/></svg>Repeat</button>
   <button class="phone-only" id="dockShare" title="Copy a link, or save pictures, 3D files and projects"><svg class="ic"><use href="#i-export"/></svg>Share</button>
 </nav>
 
@@ -487,6 +490,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 </div>
 <div id="viewPop" class="pill pop" role="dialog" aria-label="View" hidden></div>
 <div id="prefsPop" class="pill pop" role="dialog" aria-label="Settings" hidden><h3 id="prefDraw">While drawing</h3><h3 id="prefTouch">Fingers and pens</h3></div>
+<div id="tilesPop" class="pill pop" role="dialog" aria-label="Tile colours" hidden><div id="themeCards"></div></div>
 <div id="rulesPop" class="pill pop" role="dialog" aria-label="Edges and rules" hidden></div>
 <div id="edgePop" class="pill pop" role="dialog" aria-label="Edge in detail" hidden></div>
 <div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>

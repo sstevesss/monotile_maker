@@ -248,7 +248,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
 /* the menu at the top right holds the things you do now and then */
 @media (min-width:701px){#look,#help{display:none}}
 #menuPop{width:230px;gap:2px;padding:6px}#menuPop button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:0;background:none;padding:9px 10px}#menuPop button:hover:not(:disabled){background:var(--chip)}#menuPop hr{border:0;border-top:1px solid var(--line);margin:3px 6px;width:auto}
-#repeatBtn{padding:0 8px;font-weight:600}#repeatPic{width:26px;height:26px;border-radius:6px;display:block}
+#repeatBtn,#tilesBtn{padding:0 8px;font-weight:600}.four{display:grid;grid-template-columns:1fr 1fr;width:26px;height:26px;border-radius:6px;overflow:hidden;flex:none;box-shadow:0 0 0 1px var(--line)}
+#tilesPop{width:330px}#themeCards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#themeCards button{display:flex;flex-direction:column;gap:3px;align-items:center;padding:4px 4px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:12px}
+#themeCards button[aria-pressed=true]{border-color:var(--on);background:var(--chip);color:var(--ink);font-weight:600}#themeCards .four{width:100%;height:30px;grid-template-columns:repeat(4,1fr);border-radius:7px}#tilesPop .row{font-size:13px}#repSet:empty{display:none}#repeatPic{width:26px;height:26px;border-radius:6px;display:block}
 #repeatName{max-width:170px;overflow:hidden;text-overflow:ellipsis}
 #repPop{width:500px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
 #repModes #modes{display:flex}#repModes #modes button{flex:1}
@@ -395,6 +397,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="saveState" class="b" hidden><span class="tick" aria-hidden="true">✓</span><span class="lbl">Saved</span></button>
   <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Never repeating</button></div>
   <button id="repeatBtn" class="b desk-only"><img id="repeatPic" alt=""><span id="repeatName">Slide</span><span aria-hidden="true">&#9662;</span></button>
+  <button id="tilesBtn" class="b" aria-label="Tile colours"><span id="tilesPic" class="four" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="lbl">Tile colours</span><span class="lbl" aria-hidden="true">&#9662;</span></button>
 </div>
 <div id="topRight" class="pill">
   <button id="newBtn" class="b"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">New</span></button><button id="reset" hidden></button>
@@ -419,7 +422,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button class="aper-only desk-only" data-atool="move"><svg class="ic"><use href="#i-pan"/></svg>Pan</button>
   <button class="aper-only phone-only" data-atool="doodle"><svg class="ic"><use href="#i-doodle"/></svg>Doodle</button>
   <button class="phone-only" id="dockErase" aria-pressed="false" title="Eraser: rub out paint. Press again for what you had before"><svg class="ic"><use href="#i-erase"/></svg>Eraser</button>
-  <button class="phone-only" id="dockRepeat" title="How the tiles repeat, with Detail and tile colours"><svg class="ic"><use href="#i-pattern"/></svg>Repeat</button>
+  <button class="phone-only" id="dockRepeat" title="How the tiles repeat, with Detail"><svg class="ic"><use href="#i-pattern"/></svg>Repeat</button>
   <button class="phone-only" id="dockShare" title="Copy a link, or save pictures, 3D files and projects"><svg class="ic"><use href="#i-export"/></svg>Share</button>
 </nav>
 
@@ -487,6 +490,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 </div>
 <div id="viewPop" class="pill pop" role="dialog" aria-label="View" hidden></div>
 <div id="prefsPop" class="pill pop" role="dialog" aria-label="Settings" hidden><h3 id="prefDraw">While drawing</h3><h3 id="prefTouch">Fingers and pens</h3></div>
+<div id="tilesPop" class="pill pop" role="dialog" aria-label="Tile colours" hidden><div id="themeCards"></div></div>
 <div id="rulesPop" class="pill pop" role="dialog" aria-label="Edges and rules" hidden></div>
 <div id="edgePop" class="pill pop" role="dialog" aria-label="Edge in detail" hidden></div>
 <div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>
@@ -6470,7 +6474,7 @@ function syncFx(){
 }
 function setFx(v){
   const n=$(aperOn()?'anight':'night');
-  if(v==='neon'&&paintFx!=='neon'&&!n.checked&&!setFx.asked){setFx.asked=true;n.checked=true;n.onchange();say('Night tiles are on, so the glow shows. Switch them off beside Tile colours ('+(phone()?'Repeat':'the repeat button, top left')+').');}
+  if(v==='neon'&&paintFx!=='neon'&&!n.checked&&!setFx.asked){setFx.asked=true;n.checked=true;n.onchange();say('Night tiles are on, so the glow shows. Switch them off under Tile colours, top left.');}
   paintFx=v;syncFx();
 }
 document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.fx));
@@ -8935,7 +8939,7 @@ for(const [side,tip] of [['one','Shape the side marked with one arrow'],['two','
 function showRedo(n){if($('redo').hidden===!!n)$('redo').hidden=!n;}
 // zoom, shown as a percentage of the usual size
 function aperOn(){return !!document.body.dataset.aper;}
-function showZoom(){const t=Math.round(aperOn()?val('azoom')/26*100:val('zoom')/32*100)+'%',el=$('zoomPct');if(el.textContent!==t)el.textContent=t;}
+function showZoom(){tilesSync();const t=Math.round(aperOn()?val('azoom')/26*100:val('zoom')/32*100)+'%',el=$('zoomPct');if(el.textContent!==t)el.textContent=t;}
 function zoomBy(f){
   if(aperOn()){setSlider('azoom',val('azoom')*f);$('azoom').dispatchEvent(new Event('input'));}
   else setSlider('zoom',val('zoom')*f);
@@ -9134,6 +9138,21 @@ function popLend(name,els,into){
   for(const el of els){if(!el)continue;const ph=document.createComment('lent to '+name);el.before(ph);popLent[name].push([el,ph]);into.append(el);}
 }
 function popReturn(name){for(const [el,ph] of popLent[name]||[])ph.replaceWith(el);delete popLent[name];}
+// the tile colours button shows the colours in use, and its pop-up the themes to choose from (called with every drawn frame, so it compares first)
+function tilesSync(){
+  const never=aperOn(),sel=$(never?'atheme':'theme'),night=$(never?'anight':'night').checked,open=!$('tilesPop').hidden;
+  if(open&&tilesSync.never!==undefined&&tilesSync.never!==never){tilesSync.never=never;popOpen('tiles',false);return;}
+  tilesSync.never=never;
+  const cols=never?THEMES[sel.value]||THEMES.Classic:S.count===1?MONO:[COLS[0][0],COLS[1][0],COLS[1][2],COLS[0][2]],key=sel.value+cols+night+never;
+  if(tilesSync.key===key)return;tilesSync.key=key;
+  [...$('tilesPic').children].forEach((i,n)=>i.style.background=night?mix(cols[n],8,0.78):cols[n]);
+  $('tilesBtn').title=`Tile colours: ${sel.value}${night?', night tiles':''}. Click for the themes, your own mix and night tiles`;
+  const box=$('themeCards'),names=[...sel.options].map(o=>o.value);
+  box.replaceChildren(...names.map(n=>{
+    const b=document.createElement('button'),f=document.createElement('span');f.className='four';f.append(...THEMES[n].map(c=>{const i=document.createElement('i');i.style.background=c;return i;}));
+    b.dataset.theme=n;b.title=n===MY_MIX?'The colours you mixed yourself':'Colour the tiles with the '+n+' theme';pressed(b,n===sel.value);b.append(f,n);
+    b.onclick=()=>{const s=$(aperOn()?'atheme':'theme');s.value=n;s.dispatchEvent(new Event('change'));tilesSync();const c=box.querySelector(`[data-theme="${n}"]`);if(c)c.focus({preventScroll:true});};return b;}));
+}
 // put a pop-up under its button, inside the window (least: not further left than this, if it fits)
 function popPlace(p,btn,least){
   if(phone()){p.style.top=p.style.left=p.style.maxHeight='';return;}   // a sheet above the toolbar (page.html)
@@ -9158,6 +9177,8 @@ const POPS={
   rules:{box:'rulesPop',btn:'rulesBtn',take:()=>[$('one').closest('label'),$('minSize').closest('label'),$('smooth').closest('.sl'),$('straight').closest('label'),$('round')]},
   // preferences: how the app behaves, not the design. Opened by the Settings item of the menu, and stands where the menu stood
   prefs:{box:'prefsPop',btn:'menuBtn',item:true,take:()=>[$('prefDraw'),...['fadeUi','ghosts','straighten'].map(i=>$(i).closest('label')),$('prefTouch'),...['wheelOn','fingerPan'].map(i=>$(i).closest('label'))]},
+  // what colour the tiles are: the four-colour button beside Repeat, on every size. Themes are cards (tilesSync), the rest is borrowed
+  tiles:{box:'tilesPop',btn:'tilesBtn',take:()=>{tilesSync();return aperOn()?[$('aby').closest('label'),$('anight').closest('label')]:[$('mixRow'),$('nightRow')];}},
   edge:{box:'edgePop',btn:'edgeDetail',take:()=>[$('sideRow'),$('edge'),$('aedgeHint')]},
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
@@ -9205,7 +9226,7 @@ addEventListener('keydown',e=>{
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['menuBtn','repeatBtn','viewBtn','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','tilesBtn','viewBtn','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
   const first=id==='repeatBtn'?$('repFind'):[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});
@@ -9383,20 +9404,20 @@ function repSync(){
   const k=repNow(),b=$('repeatBtn'),two=!aperOn()&&S.count===2&&!k.startsWith('pair:'),now=k+(two?' two':'');
   if(b.dataset.now!==now){
     const i=repInfo(k);b.dataset.now=now;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':two?'Two tiles: ':'')+i.name;$('repeatPic').src=REPEAT_PICS[k];
-    b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail, corner angle and tile colours`;
+    b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and corner angle`;
   }
   if($('repPop').hidden)return;
   if(repTabWas!==repTab()){repTabWas=repTab();repChip='';repFilter();}
   for(const c of $('repList').querySelectorAll('[data-rep]'))pressed(c,c.dataset.rep===k);
   if(!$('repList').querySelector('[data-rep]:hover'))repTell();
-  // the settings of the editor on screen, borrowed from its page
+  // Detail and the grid, borrowed from the Pattern page (never-repeating tiles have neither)
   const want=aperOn()?'aper':'tiles';
   if(popRepeat!==want){
     popReturn('repeatSet');popRepeat=want;
-    popLend('repeatSet',want==='aper'?[$('atheme').closest('label'),$('aby').closest('label'),$('anight').closest('label')]
-      :[$('detailSeg').parentNode,$('angle').closest('.sl'),$('stretch').closest('.sl'),$('balance').closest('.sl'),$('theme').closest('label'),$('mixRow'),$('nightRow')],$('repSet'));
+    popLend('repeatSet',want==='aper'?[]:[$('detailSeg').parentNode,$('angle').closest('.sl'),$('stretch').closest('.sl'),$('balance').closest('.sl')],$('repSet'));
   }
 }
+$('tilesBtn').onclick=()=>{if(phone()&&!folded())fold(true);popOpen('tiles');};
 repSync();syncPopBtns();showRecent();
 // ---------- right-click: the other one of two ----------
 // On the drawing, a right-click swaps whatever has exactly two choices with the tool in hand (owner, 2026-12-12):
@@ -10303,6 +10324,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('one',G3,'One tile alone, or the whole pattern','o',()=>setView(!single),{words:'single isolate view',at:'[data-view=one],[data-view=all]'});
   command('viewpop',G3,'View settings','',()=>{if(phone())cmdShow(aperOn()?'azoom':'zoom','View settings');else popOpen('view',true);},{ed:'both',open:1,words:'rotate turn zoom outlines mirror marks jelly metamorphosis',at:'#viewBtn'});
   command('guides',G3,'Hide or show guides',"'",toggleGuides,{ed:'both',words:'outlines labels lines marks eye',at:'#guides'});
+  command('tilecols',G3,'Tile colours','',()=>{if($('tilesPop').hidden)$('tilesBtn').click();},{ed:'both',open:1,words:'theme mix palette scheme night',at:'#tilesBtn'});
   command('night',G3,'Night tiles','n',()=>cmdTick(aperOn()?'anight':'night','Night tiles'),{ed:'both',words:'dark black tiles glow',at:'#night,#anight'});
   command('bare',G3,'Hide everything but the drawing','f',()=>barePage(),{ed:'both',words:'panels buttons full screen focus clean interface',tip:'Hide every button and panel. The same key, or Show buttons, brings them back'});
   command('turn',G3,'Turn the view','shift+r',()=>cmdTurn(15),{rep:1,ed:'both',words:'rotate canvas angle',tip:'Turn the view 15 degrees. Your tile is not changed, and Fit puts the view back'});
@@ -10522,13 +10544,13 @@ let cmdList=[],cmdRows=[],cmdAt=0,cmdRecent=[];
 function cmdPoint(el){const r=el.closest('label,.sl')||el;r.scrollIntoView({block:'center'});el.focus();r.classList.add('here');setTimeout(()=>r.classList.remove('here'),1600);}
 // show a setting where it lives: open its page (or bar), point at it and give it the keyboard
 // the pop-up a setting lives in, if any
-const CMD_POPS={view:['zoom','rot','azoom','arot'],rules:['smooth'],repeat:['angle','stretch','balance']};
+const CMD_POPS={view:['zoom','rot','azoom','arot'],rules:['smooth'],repeat:['angle','stretch','balance'],tiles:['aby']};
 const cmdPopOf=id=>Object.keys(CMD_POPS).find(k=>CMD_POPS[k].includes(id));
 function cmdShow(id,name){
   popsClose();barePage(false);const el=$(id),page=el.closest('.page');
   // on a computer with the panel away, the settings that have a pop-up are shown there
   const pop=cmdPopOf(id);
-  if(pop&&(pop==='repeat'||!phone())){
+  if(pop&&(pop==='repeat'||pop==='tiles'||!phone())){
     if(pop==='rules'&&(!SCULPT[tool]||tool==='curve'))setTool('push');
     if(pop!=='rules'||$('rulesBtn').offsetParent){if(phone()&&!folded())fold(true);popOpen(pop,true);}
     if(!el.offsetParent){popsClose();say(`${name||'That setting'} is hidden just now: it does nothing for this kind of tile.`);return;}

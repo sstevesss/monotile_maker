@@ -20,7 +20,7 @@ Overall      ███████████████████░  47 of
 ✅ UI review and redesign (including hotkeys)                      done
 ✅ New starter designs                                             done
 🔶 Whole-app speed review                                          1 of 5 batches
-🔶 Old side menus move into the new design                       3 of 7 steps
+🔶 Old side menus move into the new design                       4 of 7 steps
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
 ```
 

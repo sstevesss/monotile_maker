@@ -11,6 +11,21 @@ function popLend(name,els,into){
   for(const el of els){if(!el)continue;const ph=document.createComment('lent to '+name);el.before(ph);popLent[name].push([el,ph]);into.append(el);}
 }
 function popReturn(name){for(const [el,ph] of popLent[name]||[])ph.replaceWith(el);delete popLent[name];}
+// the tile colours button shows the colours in use, and its pop-up the themes to choose from (called with every drawn frame, so it compares first)
+function tilesSync(){
+  const never=aperOn(),sel=$(never?'atheme':'theme'),night=$(never?'anight':'night').checked,open=!$('tilesPop').hidden;
+  if(open&&tilesSync.never!==undefined&&tilesSync.never!==never){tilesSync.never=never;popOpen('tiles',false);return;}
+  tilesSync.never=never;
+  const cols=never?THEMES[sel.value]||THEMES.Classic:S.count===1?MONO:[COLS[0][0],COLS[1][0],COLS[1][2],COLS[0][2]],key=sel.value+cols+night+never;
+  if(tilesSync.key===key)return;tilesSync.key=key;
+  [...$('tilesPic').children].forEach((i,n)=>i.style.background=night?mix(cols[n],8,0.78):cols[n]);
+  $('tilesBtn').title=`Tile colours: ${sel.value}${night?', night tiles':''}. Click for the themes, your own mix and night tiles`;
+  const box=$('themeCards'),names=[...sel.options].map(o=>o.value);
+  box.replaceChildren(...names.map(n=>{
+    const b=document.createElement('button'),f=document.createElement('span');f.className='four';f.append(...THEMES[n].map(c=>{const i=document.createElement('i');i.style.background=c;return i;}));
+    b.dataset.theme=n;b.title=n===MY_MIX?'The colours you mixed yourself':'Colour the tiles with the '+n+' theme';pressed(b,n===sel.value);b.append(f,n);
+    b.onclick=()=>{const s=$(aperOn()?'atheme':'theme');s.value=n;s.dispatchEvent(new Event('change'));tilesSync();const c=box.querySelector(`[data-theme="${n}"]`);if(c)c.focus({preventScroll:true});};return b;}));
+}
 // put a pop-up under its button, inside the window (least: not further left than this, if it fits)
 function popPlace(p,btn,least){
   if(phone()){p.style.top=p.style.left=p.style.maxHeight='';return;}   // a sheet above the toolbar (page.html)
@@ -35,6 +50,8 @@ const POPS={
   rules:{box:'rulesPop',btn:'rulesBtn',take:()=>[$('one').closest('label'),$('minSize').closest('label'),$('smooth').closest('.sl'),$('straight').closest('label'),$('round')]},
   // preferences: how the app behaves, not the design. Opened by the Settings item of the menu, and stands where the menu stood
   prefs:{box:'prefsPop',btn:'menuBtn',item:true,take:()=>[$('prefDraw'),...['fadeUi','ghosts','straighten'].map(i=>$(i).closest('label')),$('prefTouch'),...['wheelOn','fingerPan'].map(i=>$(i).closest('label'))]},
+  // what colour the tiles are: the four-colour button beside Repeat, on every size. Themes are cards (tilesSync), the rest is borrowed
+  tiles:{box:'tilesPop',btn:'tilesBtn',take:()=>{tilesSync();return aperOn()?[$('aby').closest('label'),$('anight').closest('label')]:[$('mixRow'),$('nightRow')];}},
   edge:{box:'edgePop',btn:'edgeDetail',take:()=>[$('sideRow'),$('edge'),$('aedgeHint')]},
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
@@ -82,7 +99,7 @@ addEventListener('keydown',e=>{
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['menuBtn','repeatBtn','viewBtn','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','tilesBtn','viewBtn','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
   const first=id==='repeatBtn'?$('repFind'):[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});
@@ -260,18 +277,18 @@ function repSync(){
   const k=repNow(),b=$('repeatBtn'),two=!aperOn()&&S.count===2&&!k.startsWith('pair:'),now=k+(two?' two':'');
   if(b.dataset.now!==now){
     const i=repInfo(k);b.dataset.now=now;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':two?'Two tiles: ':'')+i.name;$('repeatPic').src=REPEAT_PICS[k];
-    b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail, corner angle and tile colours`;
+    b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and corner angle`;
   }
   if($('repPop').hidden)return;
   if(repTabWas!==repTab()){repTabWas=repTab();repChip='';repFilter();}
   for(const c of $('repList').querySelectorAll('[data-rep]'))pressed(c,c.dataset.rep===k);
   if(!$('repList').querySelector('[data-rep]:hover'))repTell();
-  // the settings of the editor on screen, borrowed from its page
+  // Detail and the grid, borrowed from the Pattern page (never-repeating tiles have neither)
   const want=aperOn()?'aper':'tiles';
   if(popRepeat!==want){
     popReturn('repeatSet');popRepeat=want;
-    popLend('repeatSet',want==='aper'?[$('atheme').closest('label'),$('aby').closest('label'),$('anight').closest('label')]
-      :[$('detailSeg').parentNode,$('angle').closest('.sl'),$('stretch').closest('.sl'),$('balance').closest('.sl'),$('theme').closest('label'),$('mixRow'),$('nightRow')],$('repSet'));
+    popLend('repeatSet',want==='aper'?[]:[$('detailSeg').parentNode,$('angle').closest('.sl'),$('stretch').closest('.sl'),$('balance').closest('.sl')],$('repSet'));
   }
 }
+$('tilesBtn').onclick=()=>{if(phone()&&!folded())fold(true);popOpen('tiles');};
 repSync();syncPopBtns();showRecent();
