@@ -33,5 +33,5 @@ function curveFlip(at){
 }
 for(const id of ['c','ac']){
   $(id).addEventListener('contextmenu',e=>e.preventDefault());
-  $(id).addEventListener('pointerdown',e=>{if(e.button!==2||e.pointerType==='touch'||e.ctrlKey&&e.buttons===1)return;e.preventDefault();if(e.pointerType==='pen')wheelOpen(e.clientX,e.clientY);else rightClick(pos(e),id==='ac');});
+  $(id).addEventListener('pointerdown',e=>{if(e.button!==2||e.pointerType==='touch'||e.ctrlKey&&e.buttons===1)return;e.preventDefault();if(e.pointerType==='pen'){if(phone())wheelOpen(e.clientX,e.clientY);else ringSpring(e.clientX,e.clientY);}else rightClick(pos(e),id==='ac');});
 }

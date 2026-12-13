@@ -603,12 +603,15 @@ Step 7: the side panel is never shown on a computer (`#side.folded{display:none}
 pop-ups borrow, and as the phones' sheets. tests/common.py sets `window.keepPanel` so the older checks still have it open; checks of what people see use their own page without it.
 Kaleidoscope tiles: `#sculptBar` shows only why the shape cannot change (`lockText()`). `cmdShow` (36) opens a paint setting in its pop-up (`cmdPopIn`), or says what to choose first.
 
-## The hot ring (I5; step 1 done)
+## The hot ring (I5)
 `39-hot-ring.js`: eight slots round the colour in hand (`#ring`; folded `#ringDot`; `#ringCard` chooses what a slot holds), key Q, `#ringBtn` in the view pill, never on phones,
 kept in `localStorage` `monotile-ring` (`ringRead` checks it) and `monotile-ringtip`. A slot is `{k:'hand',t,br|pb|st|fi|fk,fx,...}` (a paint tool as held; `ringUses` lists the settings it remembers),
 `{k:'do',id}` (a command) or `{k:'colour',c}`. `ringSync()` (from syncPaintBar, syncPaintDock, showInk, setSlider, setFx and the bar's inputs) lets the slot in use (`ringAt`) learn the settings; after a short
 use of another tool it is in use again only if nothing changed (`ringLast`, `ringExact`). A new paint setting worth remembering goes into `ringUses`. `#ring` itself has no size: tests look at `#ringHub`.
-Step 2 (not built): sculpt slots, holding Q or a pen's side button to spring it up, a slot's own colour, locking a slot.
+Step 2: two sets, `ring.slots` (painting) and `ring.shape` (sculpting: `t` push/add/remove/curve with `brush`/`strength`); `ringWay` = the one showing, turned by `ringTurn` when `ringDoing()` changes other than
+from the ring itself, by `#ringSwap`, or on the card; `ringPark` keeps each set's slot in use. While a slot is edited the set never turns by itself. `c` on a slot = its own colour (`ringInkWas` gives the old one back), `lk` = locked.
+Tapping Q toggles on key up; held for `RING_HOLD` ms it calls `ringSpring(x,y,id)`, which opens the slots on the quick wheel (`wheelOpen(x,y,id,{ins,out})`, 38); a pen's side button does the same except on
+phones. `cmdBy` (35) = the key a command is run by, so clicks and search never wait for a key up.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

@@ -34,9 +34,9 @@ function wheelItems(){
   return {ins,out};
 }
 // open it round a point of the window; id = the finger still down, if any
-function wheelOpen(x,y,id){
+function wheelOpen(x,y,id,of){
   wheelClose();popsClose();say('');
-  const box=$('wheel'),edge=WHEEL_OUT+36,cx=Math.max(edge,Math.min(innerWidth-edge,x)),cy=Math.max(edge,Math.min(innerHeight-edge,y)),{ins,out}=wheelItems();
+  const box=$('wheel'),edge=WHEEL_OUT+36,cx=Math.max(edge,Math.min(innerWidth-edge,x)),cy=Math.max(edge,Math.min(innerHeight-edge,y)),{ins,out}=of||wheelItems();
   box.replaceChildren();box.style.left=cx+'px';box.style.top=cy+'px';
   const items=[],put=(it,i,n,r)=>{
     const b=document.createElement('button'),a=-Math.PI/2+i/n*2*Math.PI;b.setAttribute('role','menuitem');b.title=it.name;b.setAttribute('aria-label',it.name);
@@ -45,7 +45,7 @@ function wheelOpen(x,y,id){
     else{const t=document.createElement('small');t.textContent=it.name;b.append(it.pic,t);}
     b.onclick=()=>{wheelClose();it.go();};box.append(b);items.push({...it,b,a,r});
   };
-  ins.forEach((it,i)=>put(it,i,ins.length,WHEEL_IN));out.forEach((it,i)=>put(it,i,out.length,WHEEL_OUT));
+  ins.forEach((it,i)=>put(it,i,ins.length,WHEEL_IN));out.forEach((it,i)=>{if(it)put(it,i,out.length,WHEEL_OUT);});
   box.hidden=false;wheel={cx,cy,id,from:[x,y],items,at:null};
   if(id===undefined&&items[0])items[0].b.focus({preventScroll:true});
 }
@@ -55,7 +55,7 @@ function wheelAt(x,y){
   if(Math.hypot(x-wheel.from[0],y-wheel.from[1])<16)return null;
   const dx=x-wheel.cx,dy=y-wheel.cy,d=Math.hypot(dx,dy);if(d<24)return null;
   const inner=d<(WHEEL_IN+WHEEL_OUT)/2&&wheel.items[0].r===WHEEL_IN,a=Math.atan2(dy,dx),off=q=>Math.abs(Math.atan2(Math.sin(a-q.a),Math.cos(a-q.a)));
-  return wheel.items.filter(q=>(q.r===WHEEL_IN)===inner).sort((p,q)=>off(p)-off(q))[0]||null;
+  return wheel.items.filter(q=>(q.r===WHEEL_IN)===inner).filter(q=>off(q)<0.6).sort((p,q)=>off(p)-off(q))[0]||null;
 }
 for(const t of ['pointermove','pointerup','pointercancel'])addEventListener(t,e=>{
   if(wheelHold&&e.pointerId===wheelHold.id&&(t!=='pointermove'||Math.hypot(e.clientX-wheelHold.x,e.clientY-wheelHold.y)>10))wheelDrop();

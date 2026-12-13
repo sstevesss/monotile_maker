@@ -95,7 +95,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('night',G3,'Night tiles','n',()=>cmdTick(aperOn()?'anight':'night','Night tiles'),{ed:'both',words:'dark black tiles glow',at:'#night,#anight'});
   command('bare',G3,'Hide everything but the drawing','f',()=>barePage(),{ed:'both',words:'panels buttons full screen focus clean interface',tip:'Hide every button and panel. The same key, or Show buttons, brings them back'});
   command('turn',G3,'Turn the view','shift+r',()=>cmdTurn(15),{rep:1,ed:'both',words:'rotate canvas angle',tip:'Turn the view 15 degrees. Your tile is not changed, and Fit puts the view back'});
-  command('ring',G3,'Hot ring','q',()=>ringKey(),{ed:'both',words:'palette quick slots favourite brushes wheel own tools',at:'#ringBtn'});
+  command('ring',G3,'Hot ring','q',()=>ringKey(),{ed:'both',tip:'Eight brushes and tools of your own on the drawing. Tap the key to show or hide the ring; hold it and the ring springs up at the pointer: slide to a slot and let go',words:'palette quick slots favourite brushes wheel own tools',at:'#ringBtn'});
   command('zoomIn',G3,'Zoom in','+ = ctrl++ ctrl+=',()=>zoomBy(1.25),{rep:1,ed:'both',words:'closer bigger',at:'#zoomIn'});
   command('zoomOut',G3,'Zoom out','- ctrl+-',()=>zoomBy(0.8),{rep:1,ed:'both',words:'further smaller',at:'#zoomOut'});
   command('fit',G3,'Fit: put the view back','0 ctrl+0',()=>$('view').click(),{ed:'both',words:'reset zoom centre middle',at:'#view'});
@@ -185,6 +185,7 @@ function keyTips(){
 }
 
 // ----- pressing keys -----
+let cmdBy='';  // the key a command is being run by ('' = a click or the search)
 // what was pressed, as it could be written in the list: what it typed first, then (other alphabets, Alt on a Mac, number
 // and bracket keys of other layouts) the key's place on the keyboard
 function keyRead(e){
@@ -212,7 +213,7 @@ addEventListener('keydown',e=>{
   e.preventDefault();
   if(e.repeat&&!c.rep||heldDown.size&&(c.tool||c.open))return;   // no change of tool in the middle of a stroke
   const from=c.tool&&handNow();
-  if(!cmdRun(c))return;
+  cmdBy=e.code||k;const ran=cmdRun(c);cmdBy='';if(!ran)return;
   if(c.tool)errand={code:e.code,from,at:performance.now(),used:false,over:false};
   keyMoved(k,c);
 });
