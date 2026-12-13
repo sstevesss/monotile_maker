@@ -18,6 +18,7 @@ Overall      ███████████████████░  47 of
 ✅ The big paint update                                          done
 ✅ Brushes and stamps in and out as SVG files                   done
 ✅ UI review and redesign (including hotkeys)                      done
+✅ New starter designs                                             done
 🔶 Whole-app speed review                                          1 of 5 batches
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
 ```

@@ -101,7 +101,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
 | I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S | For later (owner, 2026-12-13) |
 | R3 | Retire the old side menus: everything found only there gets a place in the new design (`reviews/R3-old-menus.md`) | M-L | Reviewed 2026-12-13, choices made (2026-12-13), ready to build |
-| I3 | Review the starter designs under New: they look wonky (see "Asked for later" below) | S-M | Next small job after R2 batch A (owner, 2026-12-13) |
+| I3 | Review the starter designs under New: they look wonky (see "Asked for later" below) | S-M | Done and pushed 2026-12-13: nine new ones, three rows of three |
 | I4 | Our own button designs: a full set of icons drawn for this app (see "Asked for later" below) | M | After R3, so every button is in its final place (owner, 2026-12-13) |
 | I2 | Review: would a standalone, downloadable app be worth it? (see "Asked for later" below) | S (review only) | For later (owner, 2026-12-13) |
 
@@ -248,6 +248,8 @@ are looking wonky".
 - Make new ones with today's tools (strokes, Curves, layers, pattern brushes, night tiles), showing what the app can do: about eight,
   across one tile, two tiles and never repeating. Show the owner pictures of candidates before any goes in. `tools/make_starters.py`
   writes them; keep each small (they are part of the page).
+- Done: ten candidates shown (`mockups/starter-candidates.png`), nine built in (owner: "three rows of three"; Shirts left out): Fish, Cats, Leaves,
+  Waves, Pinwheels, Suns, Neon, Ghosts, Rings. Never-repeating designs can be starters now.
 ### I4: Our own button designs
 Owner (2026-12-13): "include another plan step for creating our own button designs for everything, make it feel less generic for each icon".
 - One family of icons drawn for this app, for every button in both editors, on computers and phones: tools, top bar, view buttons, pop-ups, windows.

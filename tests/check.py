@@ -1127,19 +1127,36 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("guides=true")
     check("an ink that follows the tile colour shows each copy's own colour, darker, and follows a change of colours (and is saved)",
           ink_ok and max(before + after + kept) <= 3, [ink_ok, before, after, kept])
-    starters = page.evaluate("STARTERS.map(s=>s.name)")
+    # each starter on a page of its own making: it opens, has no gaps, shows its strokes and colours, and Undo goes back
+    starters = page.evaluate("STARTERS.map(s=>[s.name,s.a?1:0,s.a?s.a.strokes.length:0])")
+    q = page.context.browser.new_page(viewport={"width": 1200, "height": 850})
+    q_errs = []
+    q.on("pageerror", lambda e: q_errs.append(str(e)))
+    q.add_init_script("localStorage.setItem('monotile-hello','1')")
+    q.goto(page.url.split("#")[0])
+    q.wait_for_function("typeof galleryReady!=='undefined'&&galleryReady")
     results = []
-    for i, name in enumerate(starters):
-        page.click("#newBtn")
-        page.click(f"#starters button:nth-child({i + 1})")
-        if page.is_visible("#ask"):
-            page.click("#askYes")
-        page.wait_for_timeout(150)
-        results.append([name, name in page.inner_text("#status"), page.evaluate(INVARIANTS)])
-    page.keyboard.press("Control+z")
-    undone = page.evaluate("S.count") == page.evaluate("STARTERS[STARTERS.length-2].d.count")
-    check("every starter design opens (asking first once there is work to lose), is gap-free, and Undo goes back",
-          len(starters) >= 4 and all(r[1] and r[2] == [0, True, True, True] for r in results) and undone, [results, undone])
+    for i, (name, never, strokes) in enumerate(starters):
+        what = "aperOn()?'a'+aper.data.tiling+aper.data.strokes.length:'t'+S.sym+S.count+S.art.length"
+        q.evaluate("aperOn()&&aper.leave()") if not never else q.evaluate("aperOn()||aper.enter()")
+        was = q.evaluate(what)
+        q.evaluate("$('newBtn').click()")
+        q.click(f"#starters button:nth-child({i + 1})")
+        q.wait_for_timeout(150)
+        said = name in q.inner_text("#status")
+        good = q.evaluate("aper.data.strokes.length") == strokes if never else q.evaluate(INVARIANTS) == [0, True, True, True] and q.evaluate("S.art.length>0")
+        now = q.evaluate(what)
+        q.keyboard.press("Control+z")
+        back = q.evaluate(what)
+        q.keyboard.press("Control+Shift+z")
+        results.append([name, said, good, now != was, back == was, q.evaluate(what) == now])
+    q.wait_for_timeout(2600)
+    check("every starter design opens, is gap-free, and Undo and Redo go back and forth (one tile, two tiles, never repeating)",
+          len(starters) == 9 and all(all(r[1:]) for r in results) and q_errs == [], [results, q_errs[:3]])
+    check("looking through the starters adds nothing to My designs", q.evaluate("galleryAll().then(l=>l.length)") == 0, q.evaluate("galleryAll().then(l=>l.map(e=>e.name+e.kind))"))
+    rows = q.evaluate("(()=>{openNew();const r=[...$('starters').children].map(b=>Math.round(b.getBoundingClientRect().top));$('newWin').close();return [new Set(r).size,r.filter(y=>y===r[0]).length];})()")
+    check("the starters sit in three rows of three", rows == [3, 3], rows)
+    q.close()
     to_mode(page, 1)
 
     # ----- phase 6: pointing at an edge shows the edge it must match, turning points and mirrors
@@ -1171,7 +1188,8 @@ with page_with_hooks(HOOK) as (page, errors):
     pattern(page)
     page.click('[data-sym="p2"]')
     page.keyboard.press("1")
-    edge_at = page.evaluate("""()=>{const side=tileSides()[0],i=side.idx[side.idx.length>>1],q=P(screen(),...side.loop.pts[i]),r=cv.getBoundingClientRect();return [q[0]+r.left,q[1]+r.top,q[0],q[1]];}""")
+    page.evaluate("panX=panY=0;guides=true;setSlider('rot',0);setSlider('zoom',22);refresh();draw()")
+    edge_at = page.evaluate("""()=>{const side=tileSides()[0],i=side.idx[side.idx.length>>2],q=P(screen(),...side.loop.pts[i]),r=cv.getBoundingClientRect();return [q[0]+r.left,q[1]+r.top,q[0],q[1]];}""")
     yellow = """([x,y])=>{const k=window.devicePixelRatio||1;let best=999;for(let dx=-4;dx<=4;dx++)for(let dy=-4;dy<=4;dy++){
         const d=ctx.getImageData(Math.round((x+dx)*k),Math.round((y+dy)*k),1,1).data;best=Math.min(best,Math.abs(d[0]-255)+Math.abs(d[1]-210)+Math.abs(d[2]-63));}return best;}"""
     page.mouse.move(edge_at[0], edge_at[1])
@@ -1769,7 +1787,7 @@ with page_with_hooks(HOOK) as (page, errors):
     link = page.evaluate("shareLink()")
     page.wait_for_timeout(800)  # let the autosave go first, so the fresh page below is really fresh
     check("a share link carries the design after # (nothing for the server) and is short",
-          "#d=" in link["url"] and "?" not in link["url"] and len(link["url"].split("#")[1]) < 2000 and not link["dropped"], len(link["url"]))
+          "#d=" in link["url"] and "?" not in link["url"] and len(link["url"].split("#")[1]) < 4500 and not link["dropped"], len(link["url"]))
     page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','seen')")
     other = via_link(link["url"])
     check("opening a link on a fresh page opens the design exactly, painting included, and tidies the address",

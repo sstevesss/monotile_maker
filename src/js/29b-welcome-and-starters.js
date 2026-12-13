@@ -14,13 +14,15 @@ $('helloOk').onclick=hideHello;
 $('helloStarters').onclick=()=>{hideHello();if(document.body.dataset.aper)$('modes').querySelector('[data-mode="1"]').click();openNew();};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#hello'))hideHello();},true);
 addEventListener('keydown',e=>{if(e.key==='Escape')hideHello();});
-// Starter designs are stored compactly: s as a string of 0s and 1s; each cell's map as an index (one or two
-// characters of IDX) into a list of the different maps. They open like a file, so Undo brings your tile back.
+// Starter designs (STARTERS, 29a): {name, about, thumb} and either d, a repeating design stored compactly (s as a string of
+// 0s and 1s; each cell's map as an index, one or two characters of IDX, into a list of the different maps), or a, a
+// never-repeating design as saved, with z, the zoom it looks best at. They open like a file, so Undo brings your tile back.
 const IDX='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
 // (share links use the same packing: expandDesign is in 31)
-function starterSave(st){return {app:'monotile',v:3,mode:'tiles',meta:{name:st.name},design:expandDesign(st.d)};}
+function starterSave(st){return {app:'monotile',v:4,mode:st.a?'aperiodic':'tiles',meta:{name:st.name},design:st.a||expandDesign(st.d)};}
 function useStarter(st){
-  ask(`Replace your tile with the starter design "${st.name}"? Undo brings yours back.`,()=>openFile(JSON.stringify(starterSave(st)),'the starter design "'+st.name+'"'));
+  ask(`Replace your tile with the starter design "${st.name}"? Undo brings yours back.`,()=>{
+    if(openFile(JSON.stringify(starterSave(st)),'the starter design "'+st.name+'"')&&st.a){setSlider('azoom',st.z);$('azoom').dispatchEvent(new Event('input'));}});
 }
 $('starters').append(...STARTERS.map(st=>{
   const b=document.createElement('button'),img=new Image();img.src=st.thumb;img.alt='';

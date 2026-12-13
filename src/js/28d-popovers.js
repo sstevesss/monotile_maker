@@ -92,7 +92,7 @@ const MOVERS={newWin:'header',xwin:'header',codeWin:'header',keys:'header',brush
 function winMove(el,x,y){
   // the strip can always be reached: some of it stays on screen, and never above the top
   el.style.translate='';const r=el.getBoundingClientRect();
-  x=Math.max(170-r.right,Math.min(innerWidth-90-r.left,x));y=Math.max(4-r.top,Math.min(innerHeight-44-r.top,y));
+  if(x||y){x=Math.max(170-r.right,Math.min(innerWidth-90-r.left,x));y=Math.max(4-r.top,Math.min(innerHeight-44-r.top,y));}
   el.moved=x||y?[x,y]:null;el.style.translate=el.moved?x+'px '+y+'px':'';if(el.localName==='dialog')el.classList.toggle('moved',!!el.moved);
 }
 for(const id in MOVERS){

@@ -28,7 +28,7 @@ function newHere(id){$('newWin').close();if(aperOn())$('modes').querySelector('[
   $('surprise').onclick=()=>{if($('newWin').open){$('newWin').close();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();}newDesign();was();
     // like a starter, a surprise is kept once you change it, so trying ten does not fill My designs
     try{galleryBase[galleryKey()]=gallerySig();}catch(e){}};
-  $('starters').addEventListener('click',e=>{if(e.target.closest('button')){$('newWin').close();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();}},true);
+  $('starters').addEventListener('click',e=>{if(e.target.closest('button'))$('newWin').close();},true);
 }
 $('newDraw').onclick=()=>newHere('lasso');$('newUpload').onclick=()=>newHere('upload');
 $('newFile').onclick=()=>{$('newWin').close();$(aperOn()?'aopen':'open').click();};
