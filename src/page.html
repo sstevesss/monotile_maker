@@ -42,7 +42,7 @@ button[aria-pressed=true],button[aria-selected=true]{background:var(--on);border
 #strip.away button[aria-pressed=true]:not(#patternBtn,#exploreBtn,#moreBtn){background:var(--chip);color:var(--ink)}
 .sep{width:36px;height:1px;background:var(--line);margin:3px auto;flex:none}
 #undoPill{left:12px;bottom:12px}
-#viewPill{right:308px;bottom:12px}#zoomPct{min-width:52px;justify-content:center;padding:0 4px;font-size:12.5px;font-variant-numeric:tabular-nums}
+#viewPill{right:308px;bottom:12px}#viewBtn{margin-left:4px;white-space:nowrap}#zoomPct{width:44px;text-align:center;font-size:12.5px;font-variant-numeric:tabular-nums}
 /* the one panel: its contents follow the tool */
 #side{position:fixed;z-index:2;right:12px;top:64px;bottom:12px;width:284px;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;box-sizing:border-box}
 #side>header{display:flex;justify-content:space-between;align-items:center;padding:10px 10px 6px 14px}
@@ -209,7 +209,7 @@ body.bare .pill,body.bare #side,body.bare #hello{visibility:hidden!important;opa
 #keys dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0 0 14px;font-size:13px}#keys dd{margin:0}
 kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
 @media (hover:none){.hover-only{display:none}}
-@media (max-width:960px){#viewPill .lbl{display:none}}
+@media (max-width:960px){#viewPill .lbl{display:none}}@media (max-width:900px){body:not(.folded-panel) #viewBtn{display:none}}  /* no room beside Undo with the panel open; the panel's Move and view page has the same */
 @media (max-width:800px){#viewMode{display:none}}
 
 /* R1 batch 3: every tool on the strip (the paint tools sit in it), a settings bar for sculpting, keyboard focus */
@@ -527,9 +527,10 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button></div>
   <button id="guides" class="b" aria-pressed="false" aria-label="Hide guides"><svg class="ic"><use href="#i-eye"/></svg></button>
   <button id="zoomOut" class="b" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
-  <button id="zoomPct" class="b" aria-label="View: zoom, turn, guides and effects">100%</button>
+  <span id="zoomPct">100%</span>
   <button id="zoomIn" class="b" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
   <button id="view" class="b"><svg class="ic"><use href="#i-fit"/></svg><span class="lbl">Fit</span></button>
+  <button id="viewBtn">View <span aria-hidden="true">&#9652;</span></button>
 </div>
 
 <div id="cBar" class="pill" hidden><button id="cbSmooth">Smooth</button><button id="cbSharp">Sharp</button><button id="cbRemove">Remove</button></div>

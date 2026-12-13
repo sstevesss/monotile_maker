@@ -103,7 +103,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | R3 | Retire the old side menus: everything found only there gets a place in the new design (`reviews/R3-old-menus.md`) | M-L | Reviewed 2026-12-13, choices made. Steps 1 and 2 of 7 done (2026-12-13), waiting for the owner's try |
 | I3 | Review the starter designs under New: they look wonky (see "Asked for later" below) | S-M | Done and pushed 2026-12-13: nine new ones, three rows of three |
 | I4 | Our own button designs: a full set of icons drawn for this app (see "Asked for later" below) | M | After R3, so every button is in its final place (owner, 2026-12-13) |
-| I5 | The hot ring: a small palette to drag about on the drawing, eight slots of your own (see "Asked for later" below) | M-L | Designed 2026-12-13, mockup `mockups/hot-ring.html`; waiting for the owner's choices |
+| I5 | The hot ring: a small palette to drag about on the drawing, eight slots of your own (see "Asked for later" below) | M-L | Designed 2026-12-13, mockup `mockups/hot-ring.html`, choices made; build after R3, before I4 |
 | I2 | Review: would a standalone, downloadable app be worth it? (see "Asked for later" below) | S (review only) | For later (owner, 2026-12-13) |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
@@ -258,9 +258,10 @@ are looking wonky".
 - Main points: a slot holds a *loaded* brush (brush, size, opacity, effect, as last left), shown as a picture of its real stroke;
   the middle is the colour in hand; it fades while drawing, folds to one button, and Q shows or hides it.
 - Filling a slot: Edit, press the slot, "Store what I am holding" (or pick from the list).
-- For the owner to choose: one thing with the quick wheel (recommended) or two; slots remember size and opacity by themselves
-  (recommended) or only when stored; off at first with a tip (recommended) or on.
-- Step 1: paint slots, storing, dragging, Q, and the quick wheel using the same slots. Step 2: sculpt slots and the extras.
+- Decided (owner, 2026-12-13): computers and tablets only, nothing new on phones (a small, crowded screen, and the point is to save
+  mouse travel); phones keep the quick wheel as it is. Slots remember size and opacity by themselves. Off at first, with a one-time tip.
+- Get it working first. The pale ring behind the slots looks "a little surreal" to the owner: the look is settled with the icons (I4).
+- Step 1: paint slots, storing, dragging, folding, Q. Step 2: sculpt slots, hold Q (or the pen's side button) to spring it up, and the extras.
 
 ### I4: Our own button designs
 Owner (2026-12-13): "include another plan step for creating our own button designs for everything, make it feel less generic for each icon".

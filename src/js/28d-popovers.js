@@ -29,8 +29,8 @@ const POPS={
   layers:{box:'layersPop',btn:'layersBtn',take:()=>[$('layersBox'),$('clear')]},
   magic:{box:'magicPop',btn:'magicPopBtn',take:()=>[$('magicBox')]},
   menu:{box:'menuPop',btn:'menuBtn',take:()=>[]},
-  // how the pattern is shown: the zoom number at the bottom right opens it, in either editor
-  view:{box:'viewPop',btn:'zoomPct',take:()=>aperOn()?[$('azoom').closest('.sl'),$('arot').closest('.sl'),$('alines').closest('label')]
+  // how the pattern is shown: the View button at the bottom right opens it, in either editor
+  view:{box:'viewPop',btn:'viewBtn',take:()=>aperOn()?[$('azoom').closest('.sl'),$('arot').closest('.sl'),$('alines').closest('label')]
     :[$('zoom').closest('.sl'),$('rot').closest('.sl'),$('viewGuides'),$('lines').closest('label'),$('mirrorMarks').closest('label'),$('viewFun'),$('jelly').closest('label'),$('morph').closest('label')]},
   rules:{box:'rulesPop',btn:'rulesBtn',take:()=>[$('one').closest('label'),$('minSize').closest('label'),$('smooth').closest('.sl'),$('straight').closest('label'),$('round')]},
   edge:{box:'edgePop',btn:'edgeDetail',take:()=>[$('sideRow'),$('edge'),$('aedgeHint')]},
@@ -79,7 +79,7 @@ addEventListener('keydown',e=>{
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['menuBtn','repeatBtn','zoomPct','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','viewBtn','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
   const first=id==='repeatBtn'?$('repFind'):[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});

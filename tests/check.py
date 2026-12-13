@@ -4785,12 +4785,13 @@ with page_with_hooks(HOOK) as (page, errors):
     showing = lambda *ids: [pop.is_visible("#" + i) for i in ids]
     UNTIPPED = "b=>[...document.querySelectorAll(b+' button,'+b+' input')].filter(e=>e.offsetParent&&!e.title&&!e.closest('[title]')).map(e=>e.id||e.textContent)"
     pop.evaluate("popsClose();pickRepeat('p1');popsClose();document.activeElement.blur();setTool('push');setSlider('zoom',32);refresh()")
-    pop.click("#zoomPct")
+    pop.click("#viewBtn")
     view_in = showing("zoom", "rot", "lines", "mirrorMarks", "jelly", "morph")
     box, pill = pop.locator("#viewPop").bounding_box(), pop.locator("#viewPill").bounding_box()
     view_tips = pop.evaluate(UNTIPPED, "#viewPop")
     pop.fill("#zoomN", "64")
     pop.press("#zoomN", "Tab")
+    pop.wait_for_timeout(100)  # the number follows with the next drawn frame
     zoomed = pop.inner_text("#zoomPct")
     pop.click("#zoomOut")
     stays = pop.is_visible("#viewPop")
@@ -4799,9 +4800,9 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.check("#lines")
     pop.keyboard.press("Escape")
     view_out = pop.evaluate("[$('viewPop').hidden,document.activeElement.id,['zoom','rot','lines','mirrorMarks','jelly','morph'].every(i=>$(i).closest('[data-page=View]'))]")
-    check("the zoom number opens View, standing on the bar: zoom, turn, guides and the two effects; the zoom buttons keep it open, Esc gives all back",
+    check("the View button opens its settings, standing on the bar: zoom, turn, guides and the two effects; the zoom buttons keep it open, Esc gives all back",
           all(view_in) and box["y"] >= 0 and box["y"] + box["height"] <= pill["y"] and not view_tips and zoomed == "200%" and stays and off is False
-          and view_out == [True, "zoomPct", True], [view_in, box, pill, view_tips, zoomed, stays, off, view_out])
+          and view_out == [True, "viewBtn", True], [view_in, box, pill, view_tips, zoomed, stays, off, view_out])
     pop.evaluate("document.activeElement.blur()")
     bar_bare = showing("one", "smooth", "straight", "round")
     pop.click("#rulesBtn")
@@ -4839,7 +4840,7 @@ with page_with_hooks(HOOK) as (page, errors):
         pop.evaluate("i=>cmdShow(i,'x')", s_id)
         found_at[s_id] = pop.evaluate("([i,w])=>!!$(i).closest('#'+w)&&!!$(i).offsetParent&&document.activeElement===$(i)", [s_id, where])
     pop.evaluate("popsClose();aper.enter()")
-    pop.click("#zoomPct")
+    pop.click("#viewBtn")
     never_in = showing("azoom", "arot", "alines", "jelly")
     pop.evaluate("popsClose();aper.leave();document.activeElement.blur()")
     check("search shows a setting in its pop-up; the never-repeating editor has its own View", all(found_at.values()) and never_in == [True, True, True, False], [found_at, never_in])
