@@ -6,7 +6,7 @@ Step 1 and 3 of the plan in ROADMAP.md: measured, traced and ranked. **Nothing i
 - `tests/bench.py` (script time), plus a new `tests/bench_real.py`: real mouse drags in a 1600 x 1000 window, timing the gap
   between drawn frames (16.7 ms = perfectly smooth), and one-off actions (start-up, Detail, saving, exports, menus).
 - Three stand-ins: with a graphics card; without any (software drawing); phone-sized (390 x 844, 3x) with the processor slowed 4 times.
-- Seven helpers (Sonnet): a code reviewer, a grumpy veteran (simpler code), a scribbler, a phone user, a classroom-laptop specialist, a maker (exports and saving), and a
+- Ten helpers (Sonnet): three performance engineers (repeated work), a code reviewer, a grumpy veteran (simpler code), a scribbler, a phone user, a classroom-laptop specialist, a maker (exports and saving), and a
   sceptic who tried to disprove the rest. Claims below are marked with who confirmed them.
 - **No real phone, tablet, Chromebook, old laptop or Mac was used.** A try on a real school machine is still needed.
 - Worth knowing: `bench.py` runs without the graphics card, so its painted-push times (17-23 ms) look worse than a normal computer
@@ -37,6 +37,33 @@ Step 1 and 3 of the plan in ROADMAP.md: measured, traced and ranked. **Nothing i
 | 13 | Dragging 50 selected strokes on a slow computer | p6: 17-20 ms of script normally, 122 ms slowed 4x | the strokes are put back into the list each frame (08e) | move one picture of them | M | no |
 | 14 | SVG files of busy kaleidoscopes are enormous | p6m, 3,000 strokes: 109 MB | strokes are written once per copy | write each once and reuse it | M | no |
 
+## Repeated work (owner: "a sequence going A -> B -> A -> C"; three performance engineers)
+Counted call by call; a repeat is called waste only when its answer was shown to be the same. Kept out of the numbers above.
+
+| # | Waste | Fix | Proof so far | Effort |
+|---|---|---|---|---|
+| 15 | The tile's outline is traced again after every click although no cell changed | `outlinesNow()`: keep the last outlines with the cells and settings they came from (06) | 375 reuses compared with a fresh tracing, none different | S |
+| 16 | The grid is set up again by every Undo/Redo although size and kind are the same | skip `setup` in `load` when `G` already matches (03) | grid, table and lookups equal in every run. Item 3's move out of the loop stays worth doing | S |
+| 17 | Every layer's repeat picture is remade after almost every click, and when another layer changed | with 15 in place, drop the `rep.art` test in `repeatArt` (07): `ver` already counts picture changes | 14 real-mouse edits on each of 3 setups, with and without a graphics card: kept picture equals a fresh one to the pixel | S |
+| 18 | Never-repeating: Undo bends every doodle again; each step of dragging an edge works out straight outlines nobody reads and refreshes the panel | reuse equal shapes and strokes in `rebuild`/`restore` (27c); `outlines(d,1)` in `fits` (27a); no `panel()` while a dot moves | outlines and bent points equal (Spectre); Kite, Ammann and bee only read | S-M |
+| 19 | The brush library redraws its 25 pictures on every opening | leave its signature alone in `galOpen` (17e) | markup and pictures equal | S |
+| 20 | Magic sliders do their last step twice on letting go; a quiet save packs the design three times; zooming a never-repeating pattern saves though zoom is not saved | small | not proven yet (zoom: after item 2 only) | S |
+| 21 | Start-up draws the colour picker, 24 brushes and gradients before they are seen: about 16 ms, 92 ms slowed 4x | draw them when first opened | not tried | S-M |
+
+15, 16 and 17 together, tried in a copy (200 strokes on 3 layers; old and new in turn, medians of 9; script time for one click and its redraw):
+
+| | normal | slowed 4x | no graphics card, until drawn |
+|---|---|---|---|
+| Hide, show or blend a layer | 4 to 1 ms | 19-26 to 6-8 ms | 59-141 to 56-106 ms |
+| Undo/Redo, p6 | 6 to 2 ms | 28-36 to 7-9 ms | 112 to 102 ms |
+| Undo/Redo, p6m | 12-19 to 1 ms | 56-67 to 7 ms | 142 to 109 ms |
+
+So without a graphics card most of the wait is filling the screen (items 4 and 8), not repeated work. Letting go of a push and smoothing
+hold no proven waste: they need a faster method (item 6). Estimate: 10-15% of the script time in the actions traced was waste.
+An earlier worry, small picture differences between old and new pages, came from comparing two separate runs; it is gone when the
+kept picture is compared with a fresh one on the same page.
+Not covered: gradient handles, most of the phone layout, the brush window's own tools, Vine and pattern doodles on never-repeating tiles.
+
 ## Simpler code (the grumpy veteran)
 His verdict: "dense but honest code"; the real duplication is small helpers, and the worst smell is state kept in step by hand.
 - **Batch E, tidying (S, low risk, about 30 lines fewer, no difference to notice):** one `rgbOf`/`mix` for the hex colour maths written 7
@@ -61,8 +88,8 @@ Pencil, Neon, pattern brushes and Speckle over 2,700 strokes; Undo and Redo; zoo
 a painting; 0.3-0.8 s slowed 4x); opening 3,000-stroke files (0.2-0.8 s); 100 saved designs; menus and the Repeat library.
 
 ## Proposed batches (one commit each, old and new timed side by side, fingerprints unchanged)
-- **A, safety and the big freeze:** 1, 2, 3, 5, 11.
-- **B, classrooms:** 4, 8, 12. Then decide, with numbers, whether an automatic "slow computer" setting is still needed.
-- **C, busy paintings:** 6, 7, 10, 13.
+- **A, safety and the big freeze:** 1, 2, 3, 5, 11, and the repeated work 15, 16, 17.
+- **B, classrooms:** 4, 8, 12, 21 (after 17, see what is left of 8). Then decide, with numbers, whether an automatic "slow computer" setting is still needed.
+- **C, busy paintings:** 6, 7, 10, 13, 18.
 - **D, saving:** 9, 14.
-- **E, tidying:** the veteran's list above, on its own, so a slip is easy to find.
+- **E, tidying:** 19, 20 and the veteran's list above, on its own, so a slip is easy to find.

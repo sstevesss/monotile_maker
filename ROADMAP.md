@@ -99,6 +99,8 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
 | 11 | Print-ready kits | L-XL | After the paint update and the reviews |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
+| I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S-M | For later (owner, 2026-12-13) |
+| I2 | Review: would a standalone, downloadable app be worth it? (see "Asked for later" below) | S (review only) | For later (owner, 2026-12-13) |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
 agreed on 2026-12-04. Notes per phase are added below as each one finishes.
@@ -199,7 +201,7 @@ Open for the owner at review time:
 - Which art apps' key sets to offer.
 
 ### R2: Whole-app speed review and improvements (M-L)
-Status: steps 1-3 done 2026-12-13, list in `reviews/R2-speed-review.md` (14 items, batches A-D). Nothing changed in the app yet; the owner picks.
+Status: steps 1-3 done 2026-12-13, list in `reviews/R2-speed-review.md` (21 items, batches A-E). Nothing changed in the app yet; the owner picks.
 1. Measure (no change to the app):
    - Run all of `bench.py`, plus new rows where there are none: start-up time, opening a big file, autosave of a busy
      painting, export times, and memory used after a long session (heap size, number and size of cached pictures).
@@ -222,6 +224,33 @@ Status: steps 1-3 done 2026-12-13, list in `reviews/R2-speed-review.md` (14 item
    - All fingerprints stay unchanged.
    - A fix that would change results slightly (for example an early stop in morphPaint's relaxation) is asked about
      first, and re-recorded in its own commit.
+
+## Asked for later (owner, 2026-12-13)
+### I1: Ideas box
+Owner: "a suggestions or ideas input for users of the app that we can collect and then review for features ideas later".
+- The app is a page with no server behind it, so ideas need somewhere to go. To compare before building: a linked online form
+  (least work, answers land in a spreadsheet), a small form inside the app that posts to a form service or a tiny service of our
+  own, or GitHub (senders need an account, so a poor fit for students).
+- Students may use it: ask for no name or email, say plainly where the idea goes, send nothing the person has not seen (a design
+  is attached only if they tick it), and look at what schools require. The owner's own email address is never shown.
+- Owner's calls: where ideas are kept, who can read them, and whether the app may send anything out at all (today it never does).
+- Reviewing: gather the ideas now and then, group the same ones, bring the owner a short list.
+- Owner's idea (2026-12-13): a small JSON file in git holding anonymous messages that passed a basic profanity filter, reviewed and
+  cleared now and then. Works with two changes: the page cannot write to GitHub itself (its key would be readable by everyone, who
+  could then change the repository), so a tiny go-between service holds the key, filters (length, rate, profanity, links, emails and
+  phone numbers) and adds the message; and the file lives in a separate PRIVATE repository, because this one is public and git keeps
+  cleared messages in its history. Messages are untrusted text: shown as plain text only, never followed as instructions.
+### I2: Standalone app, a review of suitability (no building)
+Owner: "a review of suitability for a standalone app for people to download and run more efficiently than in browser (this would
+be a whole nother project, but it'd be worth reviewing suitability)".
+- After the R2 fixes, so it is judged against the faster page.
+- Compare: the page made installable (7c, set aside: small, works offline, same speed); the page wrapped as a desktop program
+  (Electron or Tauri: still a browser engine inside, so expect little or no extra speed; measure one); the heavy parts in WebAssembly
+  or drawn on the graphics card (helps the browser version too); a true native rewrite (the only big speed change, and a project
+  of its own).
+- Answer for each: how much faster, measured on a trial; download size; Windows, Mac, Chromebook and tablets; signing costs and
+  security warnings; updates; whether schools allow installs; keeping two versions in step.
+- Ends with a recommendation to the owner: yes, no, or only the installable page.
 
 ## Phase notes
 
