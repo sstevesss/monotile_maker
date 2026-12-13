@@ -1,7 +1,7 @@
 # What is special about repeating tiles: a starter document
 
 For thinking up Explore tools that could only exist in an app about these tiles. One-tile patterns first, then two-tile, then how this app stores them.
-"Kind" = kind of repeat (wallpaper group). "Copy" = one placed tile. Written from general knowledge, not looked up: if an idea leans on a line, test that line first.
+"Kind" = kind of repeat (wallpaper group). "Copy" = one placed tile. Written from general knowledge, not looked up, then checked by a second reader (2026-12-13) and corrected: if an idea leans on a line, test that line first.
 
 ## A. Every repeating tile (one shape)
 1. **Area never changes.** Tile area = area of the repeating block / copies in it. Push as you like: what one side gains, another loses.
@@ -19,17 +19,17 @@ For thinking up Explore tools that could only exist in an app about these tiles.
 8. **A tile can be wider than its own repeat.** Then it must curl round its neighbours, and its copies reach through one another like hooks.
 
 ## B. Cutting and rearranging
-9. **Same kind, same size: same pieces.** Take any two tiles with the same kind and the same repeating block (say, your dragon and the plain square it started as). Lay one pattern over the
-   other: the crossings cut your tile into pieces which, moved by the pattern's own slides and turns, build the other tile exactly. Every tile made here is secretly a jigsaw of its
+9. **Same kind, same size: same pieces.** Take any two tiles with the same kind, the same repeating block and the same turning points and mirrors (say, your dragon and the plain square it started as). Lay one pattern over the
+   other: the crossings cut your tile into pieces which, moved by the pattern's own slides, turns and flips, build the other tile exactly. Every tile made here is secretly a jigsaw of its
    starting shape. It also turns any of your tiles into any other of the same kind.
 10. **Pythagoras is a floor.** Two squares of different sizes tile together (this app has that starting pair). Lay a grid of tilted squares over it and the pieces prove a² + b² = c².
 11. **Clumps are tiles too.** Join a tile to its half-turned neighbour and the pair tiles by sliding alone. Every kind is a simpler kind with a bigger tile.
 12. **Clumps of clumps become fractals.** Take a slide-only tile, join 7 copies (or 2, 4, 5...) in a fixed arrangement, treat that clump as the tile, repeat with a turn, and shrink to
-    size each time. Every stage still tiles. The outline heads for a fractal (with 7: the Gosper snowflake; with 2: a dragon), and the limit is the same whatever tile you started with.
+    size each time. Every stage still tiles. The outline heads for a fractal (with 7: the Gosper snowflake; with 2: the twindragon), and the limit is the same whatever tile you started with.
 
 ## C. Rolling it up (what the pattern really is)
 13. Glue each edge of one tile to its partner, and it closes into a surface with no edge left over. WHICH surface depends only on the kind:
-    - Slide: a ring doughnut. Flip and slide rows (pg): a Klein bottle. Flip-slides + half turns (pgg): a projective plane.
+    - Slide: a ring doughnut. Flip and slide rows (pg): a Klein bottle. Flip-slides + half turns (pgg): a projective plane with two turning points on it.
     - **Half turns (p2): a pillow with four corners. If the repeat is slanted, it is a real tetrahedron.** So one half-turn tile, cut out of paper, wraps exactly once around a tetrahedron (or a flat
       two-sided rectangle when the repeat is square-cornered): no gaps, no overlaps, whatever its outline. The four corners are the four turning points. (Related theorem, Akiyama: every way of cutting a regular
       tetrahedron open and flat gives a shape that tiles.)
@@ -40,8 +40,8 @@ For thinking up Explore tools that could only exist in an app about these tiles.
 
 ## D. Freedom
 16. **Straight sides let rows slip.** If a tile has sides joining into an endless straight line, whole rows can slide past one another and still fit: endlessly many patterns from one tile.
-17. **Sides equal to their own half turn are reversible.** The neighbour across can be swapped for a half-turned one. If all four sides of a square-like tile are the same reversible curve, each copy can
-    be turned on the spot by any quarter turn and everything still fits. The outline does not change, but the painting does: random turns make Truchet patterns, and lines that leave through the middle of the sides always join up.
+17. **Sides equal to their own half turn are reversible.** The neighbour across can be swapped for a half-turned one. If a square-like tile's own outline looks the same after a quarter turn
+    (so its four sides are one reversible curve), each copy can be turned on the spot and everything still fits. Most pushed tiles are not like this. The outline does not change, but the painting does: random turns make Truchet patterns, and lines that leave through the middle of the sides always join up.
 18. **Some tiles also spiral.** Wedge-shaped tiles with reversible sides can be laid in rings and spirals as well as rows (Voderberg's tile, 1936).
 19. **Hidden extra symmetry.** If the tile itself becomes symmetric, the pattern jumps to a richer kind. A slide tile with its own mirror makes a mirror pattern; with its own half turn, a half-turn pattern.
 20. **Family tree.** Each kind contains simpler kinds. Forget the turns in a quarter-turn pattern and half turns remain; the same picture may be read as several kinds.
@@ -58,7 +58,7 @@ For thinking up Explore tools that could only exist in an app about these tiles.
 27. A may shrink to a dot, or to a thin web all round B. A can sit wholly inside B (a hole): then only B decides whether it tiles.
 28. A and B may be pushed until they are the same shape: two tiles that turn out to be one tile in two positions. The app never tells you how close you are.
 29. The edge between A and B is shared: one line draws the fish's back and the bird's belly. Edges A-A and B-B obey the old partner rules; **A-B edges have no partner rule at all**: a side between different tiles
-    can be drawn freely with no echo elsewhere on that same tile, only on the other one.
+    can be drawn freely with no echo elsewhere on that same tile, only on the other one. (Except on a mirror, where it stays straight, or if the tile is symmetric itself.)
 
 ## G. Niche but real
 30. Each tile here is made of small squares (or triangles), so at a given detail the number of possible tiles is finite, and monstrous.

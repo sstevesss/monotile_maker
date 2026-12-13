@@ -56,3 +56,21 @@ Left out for now
 - **Twin tile** (maths): a partner for the gaps round your tile. A tile that fits leaves no gaps, so it would need a way to space the tiles out first.
 - **Which other kinds does my tile work in** (maths): by its maker's own account the answer is mostly "none".
 - **Shape of the day** (presenter): by its maker's own account a chore within a month.
+
+## Round four: ideas that come from the tiles themselves
+Owner (2026-12-13): the later ideas were "quite bland to be brutally honest, and not really specific to the types of tiles we're dealing with". So all four started again from
+`reviews/I6-tile-properties.md`, with one rule: it must be impossible in an app that is not about interlocking tiles, and work on the tile just made. These come before round three's list.
+
+1. **Take it apart** (presenter and animator, separately; medium; fact 9). Your tile breaks into coloured pieces that slide and turn into the plain shape it started as; drag to run it back and forth.
+   Then: rebuild it as another of your own designs of the same kind, size and repeat; print the pieces to cut out; a wild tile from the FEWEST pieces as a game.
+   CHECKED by the session running this in the real app: 144 pushed tiles on p1, p2, p4, pgg, p3, p6 rebuilt their starting shape exactly, every time. Usually 2 to 8 pieces on square kinds, 4 to 11
+   on triangle kinds (17 at most), many of them specks under 1% that need joining to a neighbour or hiding. Striking on p3 and p6; dull on square kinds after random pushes, where most of the tile stays put (`mockups/explore-pieces.png`).
+   Not tried: mirror kinds (pieces flip over), two tiles, painted tiles, very stirred tiles.
+2. **Wrap it** (runner-up for presenter, animator and maths; medium to large; fact 13). A half-turns tile printed with fold lines wraps exactly once round a four-sided pyramid, or a flat envelope when the
+   repeat is square-cornered; third, quarter and sixth turns wrap both faces of a flat triangle. Nobody has folded one yet: print one and try it in paper before building anything.
+3. **Two sides of one line** (artist; medium; facts 22 and 29). Two tiles: push the line between A and B and see each alone and dark beside the pattern. One line, two creatures. It is Look, twice.
+4. **Corner passport** (maths; small; facts 5 and 6). Real corners, how many copies meet at each, and the budget that always comes to 1, so a tile never has more than 6 corners. They tested 104 tiles on 13 kinds: always 1.
+   Best used as a source of true lines for the fun facts, not as a tool of its own.
+5. **Turn each one** (artist; fact 17). Copies turned on the spot so painted lines join in new ways. Needs a tile whose outline looks the same after a quarter turn, which pushed tiles here seldom have: later, if at all.
+
+The checker doubted two lines that were kept: the 28 Heesch types and the 11 nets. Look both up before showing either to anyone.
