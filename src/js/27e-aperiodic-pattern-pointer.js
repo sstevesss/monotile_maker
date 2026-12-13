@@ -12,7 +12,7 @@
     }
     return null;
   }
-  function zoomTo(z){setSlider('azoom',Math.max(6,Math.min(90,z)));draw();keep();}
+  function zoomTo(z){setSlider('azoom',Math.max(6,Math.min(90,z)));draw();}
   const dropDoodle=()=>{if(act&&act.kind==='edge'){edgeDrop();return;}if(act&&act.kind==='doodle'){D.strokes.splice(act.from);clearInk();fadeUi(false);}act=null;};
   function letGo(){dropDoodle();points.clear();pinching=null;draw();}
   acv.onpointerdown=ev=>{
@@ -49,7 +49,7 @@
       setSlider('azoom',Math.max(6,Math.min(90,pinching.z*Math.hypot(p[0]-q[0],p[1]-q[1])/pinching.d)));
       pan=pinching.pan.slice();const w=toWorld(mid);pan=[pan[0]+pinching.w[0]-w[0],pan[1]+pinching.w[1]-w[1]];
       const far=Math.hypot(pan[0]-centre[0],pan[1]-centre[1]);if(far>60)pan=pan.map((v,i)=>centre[i]+(v-centre[i])*60/far);
-      draw();keep();return;}
+      draw();return;}
     if(!act&&tool==='push'&&!points.size&&!spaceHeld)edgeHover(where(ev));
     if(!act||act.placed)return;
     if(act.kind==='edge'){edgeMove(ev);return;}

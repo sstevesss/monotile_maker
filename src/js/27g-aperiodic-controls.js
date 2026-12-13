@@ -42,7 +42,7 @@
   document.querySelectorAll('[data-atool]').forEach(b=>b.onclick=()=>setAtool(b.dataset.atool));
   $('aclear').onclick=()=>{const mine=s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling;if(D.strokes.some(mine))edit(()=>{D={...D,strokes:D.strokes.filter(s=>!mine(s))};});};
   for(const id of ['atheme','aby','alines','anight'])$(id).onchange=()=>{draw();keep();};
-  for(const id of ['azoom','azoomN','arot','arotN'])for(const type of ['input','change'])$(id).addEventListener(type,()=>{draw();keep();});
+  for(const id of ['azoom','azoomN','arot','arotN'])for(const type of ['input','change'])$(id).addEventListener(type,()=>draw());  // (the view is not part of the design: nothing to save)
   $('asave').onclick=()=>save('aperiodic-project.json',JSON.stringify(wrapSave('aperiodic',design(),meta)));
   $('aopen').onclick=()=>$('afile').click();
   $('afile').onchange=async()=>{const f=$('afile').files[0];$('afile').value='';if(f)openFile(await f.text(),f.name);};
@@ -53,7 +53,7 @@
   function reopen(w){D=parse(w.design);picked=-1;setLook(w.design);meta=w.meta;if(on){layout();rebuild();panel();drawEdge();draw();}}
 
   function enter(){
-    if(on)return;
+    if(on)return;galleryFlush();
     stopReplay();if($('jelly').checked)stopJelly();$('breed').hidden=true;drag=null;lasso=null;lassoOn=false;
     layout();on=true;document.body.dataset.aper='1';
     document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',false));$('amode').setAttribute('aria-pressed',true);
@@ -61,12 +61,12 @@
     try{localStorage.setItem('monotile-aper-on','1');}catch(err){}
   }
   function leave(){
-    if(!on)return;
+    if(!on)return;galleryFlush();  // a change of the last two seconds is kept before the other editor shows
     on=false;act=null;delete document.body.dataset.aper;$('amode').setAttribute('aria-pressed',false);say('');showMode();redraw();
     try{localStorage.removeItem('monotile-aper-on');}catch(err){}
   }
   // the buttons along the top act on whichever editor is showing
-  for(const [id,fn] of [['undo',undo],['redo',redo],['view',()=>{pan=centre.slice();setSlider('azoom',26);setSlider('arot',0);draw();keep();}],
+  for(const [id,fn] of [['undo',undo],['redo',redo],['view',()=>{pan=centre.slice();setSlider('azoom',26);setSlider('arot',0);draw();}],
       ['reset',()=>edit(()=>{const base=fresh_(),k=D.tiling;
         // only the tiling on screen goes back to its starting shape
         const mine=s=>INK[k]?s.on.startsWith(INK[k]):s.on===k;

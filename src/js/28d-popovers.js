@@ -77,6 +77,37 @@ for(const id of ['menuBtn','repeatBtn','fxBtn','layersBtn','magicPopBtn','inkBtn
 addEventListener('resize',()=>{if(!phone()&&popNow())popsClose();});
 for(const b of document.querySelectorAll('.popX'))b.onclick=popBack;
 
+// a click on the dimmed page around a window closes it: only when the press began there too (letting go of a drag or a
+// selection in another part of the window also counts as a click on the window itself)
+function shutOutside(win){
+  let out=false;const off=e=>{const r=win.getBoundingClientRect();return e.target===win&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};
+  win.addEventListener('pointerdown',e=>out=off(e));win.addEventListener('click',e=>{if(out&&off(e))win.close();out=false;});
+}
+
+// ----- windows and pop-ups move: drag one by its top strip to see the pattern behind it (computers; on phones they are
+// sheets). It stays where it was put during the visit; a double-click on the strip puts it back. The grey behind a window
+// clears once it is moved (.moved), since it was moved to look at the pattern.
+const MOVERS={newWin:'header',xwin:'header',codeWin:'header',keys:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
+  repPop:'header',colourPop:'header',brushGal:'header'};
+function winMove(el,x,y){
+  // the strip can always be reached: some of it stays on screen, and never above the top
+  el.style.translate='';const r=el.getBoundingClientRect();
+  x=Math.max(170-r.right,Math.min(innerWidth-90-r.left,x));y=Math.max(4-r.top,Math.min(innerHeight-44-r.top,y));
+  el.moved=x||y?[x,y]:null;el.style.translate=el.moved?x+'px '+y+'px':'';if(el.localName==='dialog')el.classList.toggle('moved',!!el.moved);
+}
+for(const id in MOVERS){
+  const el=$(id),strip=el.querySelector(MOVERS[id]);
+  strip.classList.add('strip');if(!strip.title)strip.title='Drag to move this window; double-click puts it back';
+  strip.addEventListener('pointerdown',e=>{
+    if(phone()||e.button||e.target.closest('button,input,select,a'))return;
+    const [x0,y0]=el.moved||[0,0],x=e.clientX,y=e.clientY,go=v=>winMove(el,x0+v.clientX-x,y0+v.clientY-y),end=()=>{strip.removeEventListener('pointermove',go);};
+    e.preventDefault();strip.setPointerCapture(e.pointerId);strip.addEventListener('pointermove',go);
+    strip.addEventListener('pointerup',end,{once:true});strip.addEventListener('pointercancel',end,{once:true});});
+  strip.addEventListener('dblclick',e=>{if(!e.target.closest('button,input'))winMove(el,0,0);});
+  // opened again (perhaps in a smaller window, or as a sheet)
+  new MutationObserver(()=>{if(el.moved&&(el.localName==='dialog'?el.open:!el.hidden)){if(phone())winMove(el,0,0);else winMove(el,...el.moved);}}).observe(el,{attributes:true,attributeFilter:['open','hidden']});
+}
+
 // ----- the menu at the top right: Clear, and the things done now and then. Each item clicks the real button
 function menuSync(){
   const never=aperOn(),item=k=>document.querySelector(`[data-menu=${k}]`),c=item('clear');

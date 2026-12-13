@@ -22,7 +22,7 @@ function openExport(){
 }
 $('xwin').addEventListener('close',()=>$('exportBtn').setAttribute('aria-pressed',false));
 $('xClose').onclick=()=>$('xwin').close();
-$('xwin').addEventListener('click',e=>{if(e.target===$('xwin'))$('xwin').close();}); // a click on the dimmed page around it
+shutOutside($('xwin'));
 // opening a project file from here closes the window, so the design shows
 for(const id of ['file','afile'])$(id).addEventListener('change',()=>$('xwin').close());
 // what each kind of export offers, for the editor on screen

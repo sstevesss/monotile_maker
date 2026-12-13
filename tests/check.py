@@ -5898,8 +5898,10 @@ with page_with_hooks(HOOK) as (page, errors):
     for kind in ("tiles", "aperiodic"):
         ra = ra_page()
         if kind == "aperiodic":
-            ra.evaluate("pickRepeat('aper:penrose');popsClose()")
-        text = ra.evaluate("JSON.stringify(aperOn()?aper.save():project())")
+            # choosing Penrose is a change of its own, kept before the file opens; the file has other colours, so it is another design
+            ra.evaluate("pickRepeat('aper:penrose');popsClose();galleryFlush()")
+            ra.wait_for_timeout(500)
+        text = ra.evaluate("(()=>{const w=aperOn()?aper.save():project();if(aperOn())w.design.theme=Object.keys(THEMES).find(k=>k!==w.design.theme);return JSON.stringify(w);})()")
         count = "galleryAll().then(l=>l.length)"
         n0 = ra.evaluate(count)
         ra.evaluate("t=>openFile(t,'a file')", text)
@@ -5970,6 +5972,104 @@ with page_with_hooks(HOOK) as (page, errors):
       const b=px()-c.width*c.height/1e6;return [+a.toFixed(1),+b.toFixed(1)];}""")
     check("an A4 picture leaves no big pictures behind", mem[1] - mem[0] < 1, mem)
     check("no page errors in the batch A checks", ra_errs == [], ra_errs[:4])
+
+    # leaving a design by any way out keeps its last change, at once and without waiting for the two seconds
+    q = page.context.browser.new_page(viewport={"width": 1500, "height": 900})
+    q_errs = []
+    q.on("pageerror", lambda e: q_errs.append(str(e)))
+    q.add_init_script("localStorage.setItem('monotile-hello','1')")
+    q.goto(page.url)
+    q.wait_for_function("typeof galleryReady!=='undefined'&&galleryReady")
+    q.evaluate("pickRepeat('aper:penrose');popsClose();")
+    q.wait_for_timeout(300)
+    q.evaluate("galleryFlush();$('anight').checked=true;$('anight').onchange();galleryFlush()")
+    q.wait_for_function("galleryAll().then(l=>l.length===1)")
+    pid = q.evaluate("galleryAll().then(l=>l[0].id)")
+    q.evaluate("setMode(1);aper.leave();galleryFlush();$('theme').value=Object.keys(THEMES)[2];$('theme').onchange();galleryFlush()")
+    q.wait_for_function("galleryAll().then(l=>l.length===2)")
+    q.wait_for_timeout(200)
+    tid = q.evaluate("id=>galleryAll().then(l=>l.find(e=>e.id!==id).id)", pid)
+    ways = []
+    for k, way in enumerate(("plain tile", "never repeating", "starter", "latest designs", "My designs", "the same one again")):
+        q.evaluate("id=>galleryGet(id).then(e=>galleryOpen(e))", pid)
+        q.wait_for_function("id=>aperOn()&&galleryCur.aper===id", arg=pid)
+        q.wait_for_timeout(150)
+        q.evaluate("$('designsBtn').getAttribute('aria-pressed')==='true'||$('designsBtn').click()")  # its list is now from before the stroke
+        q.wait_for_timeout(150)
+        q.evaluate("$('brushBtn').click()")
+        had = q.evaluate("aper.data.strokes.length")
+        q.mouse.move(600 + 40 * k, 420)
+        q.mouse.down()
+        q.mouse.move(606 + 40 * k, 424, steps=3)
+        q.mouse.up()
+        drawn = q.evaluate("aper.data.strokes.length")
+        sign = q.evaluate("$('saveState').dataset.state")
+        if way in ("My designs", "the same one again"):
+            q.evaluate("id=>document.querySelector(`#gList [data-id='${id}'] button`).click()", pid if way[0] == "t" else tid)
+        else:
+            q.click("#newBtn")
+            q.wait_for_timeout(200)
+            if way == "latest designs":
+                q.evaluate("id=>galleryGet(id).then(e=>[...document.querySelectorAll('#newRecent button')].find(b=>b.textContent===e.name).click())", tid)
+            else:
+                q.click({"plain tile": "#newWin [data-new='1']", "never repeating": "#newWin [data-new=aper]", "starter": "#starters button >> nth=0"}[way])
+        q.wait_for_timeout(400)
+        kept = q.evaluate("id=>galleryGet(id).then(e=>JSON.parse(e.data).design.strokes.length)", pid)
+        shows = q.evaluate("aperOn()?aper.data.strokes.length:-1") if way[:8] == "the same" else kept
+        ways.append([way, drawn > had, sign, kept == drawn, shows == drawn])
+    check("a quick doodle is kept whichever way the design is left (6 ways), and the sign says Saving until then",
+          all(w[1] and w[2] == "saving" and w[3] and w[4] for w in ways), ways)
+    q.evaluate("galleryFlush()")
+    q.wait_for_timeout(300)
+    check("the sign says Saved once it is kept", q.evaluate("$('saveState').dataset.state") == "saved")
+
+    # windows and the big pop-ups move by their top strip, stay reachable and stay put
+    moved = []
+    for name, opens, win, strip, shuts in (("New", "openNew()", "#newWin", "#newWin header", "$('newWin').close()"),
+                                           ("Repeat", "popOpen('repeat',true)", "#repPop", "#repPop header", "popsClose()"),
+                                           ("Share", "openExport()", "#xwin", "#xwin header", "$('xwin').close()")):
+        box = lambda: q.locator(win).bounding_box()
+        q.evaluate(opens)
+        q.wait_for_timeout(150)
+        a, h = box(), q.locator(strip).bounding_box()
+        x, y = h["x"] + 200, h["y"] + h["height"] / 2
+        q.mouse.move(x, y)
+        q.mouse.down()
+        q.mouse.move(x - 200, y + 40, steps=4)
+        q.mouse.up()
+        c = box()
+        q.evaluate(shuts)
+        q.evaluate(opens)
+        q.wait_for_timeout(150)
+        d = box()
+        q.mouse.move(x - 200, y + 40)
+        q.mouse.down()
+        q.mouse.move(-900, -900, steps=3)
+        q.mouse.up()
+        e = box()
+        q.mouse.dblclick(e["x"] + e["width"] - 100, y - a["y"] + e["y"])
+        f = box()
+        q.evaluate(shuts)
+        near = lambda m, n: abs(m["x"] - n["x"]) < 2 and abs(m["y"] - n["y"]) < 2
+        moved.append([name, abs(c["x"] - a["x"] + 200) < 2 and abs(c["y"] - a["y"] - 40) < 2, near(c, d), e["x"] + e["width"] > 160 and e["y"] >= 0, near(f, a)])
+    check("windows and the Repeat library move by their top strip, stay put, stay reachable, and a double-click puts them back",
+          all(all(m[1:]) for m in moved), moved)
+    q.set_viewport_size({"width": 390, "height": 844})
+    q.evaluate("openNew();winMove($('newWin'),0,0)")
+    q.wait_for_timeout(500)  # its row of latest designs arrives a moment later
+    h = q.locator("#newWin header").bounding_box()
+    a = q.locator("#newWin").bounding_box()
+    q.mouse.move(h["x"] + 100, h["y"] + 10)
+    q.mouse.down()
+    q.mouse.move(h["x"] + 60, h["y"] + 90, steps=3)
+    q.mouse.up()
+    c = q.locator("#newWin").bounding_box()
+    check("on a phone the windows stay sheets", c == a and q.evaluate("!$('newWin').moved"), [a, c])
+    stays = q.evaluate("$('newWin').open")
+    q.mouse.click(195, 20)
+    check("a drag that ends elsewhere in a window leaves it open; a click outside closes it", stays and not q.evaluate("$('newWin').open"))
+    check("no page errors while leaving designs and moving windows", q_errs == [], q_errs[:4])
+    q.close()
     ra.context.close()
 
     # the repeat cards scroll sideways on a narrow window: dragging them with the mouse scrolls without picking (2026-12-11)

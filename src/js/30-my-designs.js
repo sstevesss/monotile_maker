@@ -78,9 +78,11 @@ function galleryNameHere(name,id){
   if(aperOn())aper.meta.name=name;else tileMeta.name=name;
 }
 async function galleryOpen(e){
+  // what is on screen is kept first, and the entry read again: the list may hold it as it was before the last change
+  galleryFlush();try{await galleryBusy;e=await galleryGet(e.id)||e;}catch(err){}
   const go=()=>{
     const w=JSON.parse(e.data),key=w.mode==='aperiodic'?'aper':'tiles'+w.design.count;
-    if(openFile(e.data,'"'+e.name+'"')){galleryCur[key]=e.id;galleryKeep();galleryBase[key]=galleryWritten[key]=gallerySig();galleryStatus('saved');galleryShow();}
+    if(openFile(e.data,'"'+e.name+'"')){galleryCur[key]=e.id;galleryKeep();galleryBase[key]=galleryWritten[key]=gallerySig();galleryPending='';galleryStatus('saved');galleryShow();}
   };
   // a tile design replaces the tile of its own count: ask first if that one has been changed
   let same=false;try{const w=JSON.parse(e.data);same=w.mode==='tiles'&&w.design&&w.design.count===S.count;}catch(err){}
@@ -161,6 +163,8 @@ $('designsBtn').onclick=()=>{showPage(shown==='Designs'?toolPage():'Designs');ga
 // galleryBase: the design as first seen per editor (key); galleryWritten: as last written; galleryLost: the entry an
 // editor was taken off (New, opening something), so Undo back to that very design joins it up again.
 var galleryReady=false,galleryBase={},galleryWritten={},galleryLost={},galleryTimer=0,galleryHeld=0,galleryState='',galleryAsked=false;
+// galleryPending: the editor with a change not written yet; galleryWriting: the one being written; galleryBusy: done when every write so far is
+var galleryPending='',galleryWriting='',galleryBusy=null;
 // what counts as a change: the design without the view (zoom, pan, turn)
 function gallerySig(){
   const {w}=galleryDesign(),d={...w.design};for(const k of ['view','pan','zoom','rot'])delete d[k];
@@ -174,6 +178,7 @@ function galleryAuto(){
   // after Undo or Redo across a replacement, join the design on screen to its own entry at once
   if(galleryLost[galleryKey()])try{galleryRelink(galleryKey(),gallerySig());}catch(e){}
   clearTimeout(galleryTimer);galleryTimer=setTimeout(galleryRun,2000);
+  galleryPending=galleryKey();galleryStatus();  // the sign says Saving until it is really written
 }
 addEventListener('pointerdown',()=>galleryHeld++,true);
 addEventListener('pointerup',()=>{galleryHeld=Math.max(0,galleryHeld-1);},true);
@@ -186,28 +191,29 @@ function galleryRun(){
 function galleryFlush(){
   clearTimeout(galleryTimer);
   if(!galleryReady||timer)return null;
-  const key=galleryKey();let sig;
+  const key=galleryKey();let sig;galleryPending='';
   try{sig=gallerySig();}catch(e){return null;}
   let id=galleryCur[key];
   if(galleryRelink(key,sig))return null;
-  if(galleryBase[key]===undefined){galleryBase[key]=sig;return null;}
+  if(galleryBase[key]===undefined){galleryBase[key]=sig;galleryStatus();return null;}
   if(!id){
     if(sig===galleryBase[key])return null;
-  }else if(sig===galleryWritten[key])return null;
-  galleryStatus('saving');
+  }else if(sig===galleryWritten[key]){galleryStatus();return null;}
+  galleryWriting=key;galleryStatus('saving');
   // the picture, the design and the entry's id are settled now, before anything changes
   const now=galleryEntry(null,'');id=id||now.id;
   galleryCur[key]=id;galleryKeep();galleryWritten[key]=sig;
-  return (async()=>{
+  const job=(async()=>{
     const old=await galleryGet(id).catch(()=>null);
     const name=old?old.name:(key==='aper'?aper.meta.name:tileMeta.name)||await galleryNewName();
     const w=JSON.parse(now.data);w.meta.name=name;if(old)w.meta.created=old.created;
     await galleryPut({...now,id,created:old?old.created:now.created,name,data:JSON.stringify(w)});
     if(!galleryAsked&&navigator.storage&&navigator.storage.persist){galleryAsked=true;navigator.storage.persist().catch(()=>{});}
     if(galleryCur[key]===id)galleryNameHere(name,id);
-    if(galleryKey()===key)galleryStatus('saved');
+    if(galleryWriting===key)galleryWriting='';if(galleryKey()===key)galleryStatus(galleryPending===key?'saving':'saved');
     galleryShow();
-  })().catch(()=>{if(galleryWritten[key]===sig)delete galleryWritten[key];if(galleryKey()===key)galleryStatus('failed');});
+  })().catch(()=>{if(galleryWriting===key)galleryWriting='';if(galleryWritten[key]===sig)delete galleryWritten[key];if(galleryKey()===key)galleryStatus('failed');});
+  galleryBusy=Promise.all([galleryBusy,job]).then(()=>{});return job;
 }
 // the design on screen is the one an entry was taken off (Undo after New or opening something): join them again,
 // and remember the entry it leaves, so Redo joins that one back
@@ -233,7 +239,7 @@ function galleryRename_(id){galleryGet(id).then(e=>{if(e)galleryNameHere(e.name,
 function galleryStatus(st){
   const b=$('saveState');if(!b||!galleryReady)return;
   const key=galleryKey();
-  if(st)galleryState=st;else galleryState=galleryCur[key]?(galleryState==='failed'?'failed':'saved'):(galleryState==='failed'?'failed':'');
+  if(st)galleryState=st;else galleryState=galleryCur[key]?(galleryState==='failed'?'failed':galleryPending===key||galleryWriting===key?'saving':'saved'):(galleryState==='failed'?'failed':'');
   b.hidden=!galleryState;
   b.dataset.state=galleryState;
   b.querySelector('.lbl').textContent=galleryState==='saving'?'Saving…':galleryState==='failed'?'Not saved · Retry':'Saved';

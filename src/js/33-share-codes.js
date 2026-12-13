@@ -83,5 +83,5 @@ function codeColours(){if(aperOn())document.querySelector('[data-atool="doodle"]
 $('codeCopy').onclick=()=>codeCopy('url');$('codeCopy2').onclick=()=>codeCopy('code');
 $('codeAdd').onclick=codePaste;$('codeIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();codePaste();}};
 for(const id of ['codeClose','codeClose2'])$(id).onclick=()=>$('codeWin').close();
-$('codeWin').addEventListener('click',e=>{if(e.target===$('codeWin'))$('codeWin').close();});
+shutOutside($('codeWin'));
 $('addBrush').onclick=()=>{galOpen(false);takeCode();};$('addPal').onclick=takeCode;

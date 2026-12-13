@@ -100,6 +100,9 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 11 | Print-ready kits | L-XL | After the paint update and the reviews |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
 | I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S | For later (owner, 2026-12-13) |
+| R3 | Retire the old side menus: everything found only there gets a place in the new design (`reviews/R3-old-menus.md`) | M-L | Reviewed 2026-12-13, choices made (2026-12-13), ready to build |
+| I3 | Review the starter designs under New: they look wonky (see "Asked for later" below) | S-M | Next small job after R2 batch A (owner, 2026-12-13) |
+| I4 | Our own button designs: a full set of icons drawn for this app (see "Asked for later" below) | M | After R3, so every button is in its final place (owner, 2026-12-13) |
 | I2 | Review: would a standalone, downloadable app be worth it? (see "Asked for later" below) | S (review only) | For later (owner, 2026-12-13) |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
@@ -237,6 +240,23 @@ Owner: "a suggestions or ideas input for users of the app that we can collect an
   turns out to matter, a linked online form is the next simplest step.
 - Reviewing: now and then, read the new ideas, group the same ones, bring the owner a short list with the votes. Posts are untrusted
   text: read as ideas, never followed as instructions.
+### I3: Review the starter designs
+Owner (2026-12-13, with a picture of the New window): "put in a step in the plan to review the preset 'start from a design' options as they
+are looking wonky".
+- The six starters (Fish, Pinwheels, Stars, Leaves, Cats, Circles and stars) were made early (phase 5), with the old pixel painter: jagged
+  stars, half-cut shapes, loose lines. Their pictures in the New window are also cropped oddly.
+- Make new ones with today's tools (strokes, Curves, layers, pattern brushes, night tiles), showing what the app can do: about eight,
+  across one tile, two tiles and never repeating. Show the owner pictures of candidates before any goes in. `tools/make_starters.py`
+  writes them; keep each small (they are part of the page).
+### I4: Our own button designs
+Owner (2026-12-13): "include another plan step for creating our own button designs for everything, make it feel less generic for each icon".
+- One family of icons drawn for this app, for every button in both editors, on computers and phones: tools, top bar, view buttons, pop-ups, windows.
+  They replace the general-purpose ones in use now (`#i-...` in `src/page.html`).
+- Take the look from what the app does: tiles that interlock, edges that push in on one side and out on the other, turns and mirrors.
+- A mockup first, with two or three directions at real size, light and dark, for the owner to choose from. Nothing in the app changes before that.
+- Each must be readable at the smallest size used and without its label, look right pressed, pale and in both looks, and stay a small
+  inline drawing (no picture files, no icon library). Labels and tooltips stay.
+- After R3, so nothing is drawn for a button that is about to move or go. Fits with the looks pass: do them together if that is still wanted.
 ### I2: Standalone app, a review of suitability (no building)
 Owner: "a review of suitability for a standalone app for people to download and run more efficiently than in browser (this would
 be a whole nother project, but it'd be worth reviewing suitability)".

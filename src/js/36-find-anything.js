@@ -106,7 +106,7 @@ $('cmdIn').onkeydown=e=>{
   if(by){e.preventDefault();if(n){cmdAt=Math.abs(by)===1?(cmdAt+by+n)%n:Math.max(0,Math.min(n-1,cmdAt+by));cmdMark(true);}}
   else if(e.key==='Enter'&&!e.isComposing){e.preventDefault();cmdGo();}
 };
-$('cmdWin').addEventListener('click',e=>{if(e.target===$('cmdWin'))$('cmdWin').close();});
+shutOutside($('cmdWin'));
 $('cmdClose').onclick=()=>$('cmdWin').close();
 $('findBtn').onclick=cmdOpen;
 keysMake();keyTips();

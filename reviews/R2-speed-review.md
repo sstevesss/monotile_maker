@@ -108,3 +108,7 @@ and a picture made anew by a change of angle could be taken for the one before i
 - **C, busy paintings:** 6, 7, 10, 13, 18.
 - **D, saving:** 9, 14.
 - **E, tidying:** 19, 20 and the veteran's list above, on its own, so a slip is easy to find.
+
+## Found by the owner trying batch A (2026-12-13), fixed
+A short doodle on a never-repeating design was lost, with the sign saying Saved, when the design was left within two seconds of drawing it
+for a plain tile, a starter or another design. Every way out now writes first, and the sign says Saving until the change is written.

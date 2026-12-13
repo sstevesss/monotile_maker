@@ -583,6 +583,9 @@ in the address waits for), or after `setMode`. `aper.reopen(w)` = open without a
 outline in place, and anything new an outline depends on goes into its key. `load` calls `setup` only when N or sym differ. `repeatArt`'s picture
 follows `ver` and `bend` (the push's field): a change to a ready picture must call `touch(e)` (its numbers are never used twice). Undo: `UNDO_BYTES` (strokes held only by Undo, `artNew`),
 never under `UNDO_LEAST` steps. `letGoCv(c)` (00) shrinks a canvas that is finished with to one pixel; `dropPic` for a ready picture.
+Leaving a design by any way out must call `galleryFlush()` first (`enter`/`leave` of the aperiodic module, `setMode`, `openFile`, `galleryOpen`
+do; `galleryOpen` also waits for `galleryBusy` and reads the entry again, as a list may hold an older copy). `galleryPending`/`galleryWriting` keep the sign on Saving
+until the change is written. Windows and big pop-ups move by their top strip (`MOVERS`, `winMove`, 28d; CSS `translate`, not on phones): add a new window there.
 The checks end with a batch A block (its own pages; `sessionStorage.room` makes the autosaves "full").
 
 ## Next after the paint update: two reviews
