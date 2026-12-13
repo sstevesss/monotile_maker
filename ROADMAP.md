@@ -201,7 +201,8 @@ Open for the owner at review time:
 - Which art apps' key sets to offer.
 
 ### R2: Whole-app speed review and improvements (M-L)
-Status: steps 1-3 done 2026-12-13, list in `reviews/R2-speed-review.md` (21 items, batches A-E). Nothing changed in the app yet; the owner picks.
+Status: steps 1-3 done 2026-12-13, list in `reviews/R2-speed-review.md` (21 items, batches A-E). The owner picks the batches.
+Batch A (items 1, 2, 3, 5, 11, 15, 16, 17) built 2026-12-13, waiting for the owner's try; B to E to come.
 1. Measure (no change to the app):
    - Run all of `bench.py`, plus new rows where there are none: start-up time, opening a big file, autosave of a busy
      painting, export times, and memory used after a long session (heap size, number and size of cached pictures).

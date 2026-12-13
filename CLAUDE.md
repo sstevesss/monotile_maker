@@ -575,6 +575,16 @@ holds the colours only when opening a design made it (`textLook`). Commands: `ed
 Repeat library tabs (owner's ask, 2026-12-13): `#modes` buttons are its tabs; `REP_TABS` lists the groups each shows (Two tiles: pairs first, no one-tile-only kinds), chips
 narrow the tab, a search covers all three and is put away by pressing a tab (`repFilter`, `repTab`). On phones the sheet keeps one height and the settings sit under the tiles.
 
+## R2 speed work (list and batches in `reviews/R2-speed-review.md`)
+Batch A done (not pushed until the owner says yes): `keepLocal(item,text,key)` (16) writes the localStorage autosaves and marks in `monotile-toobig` (`tooBig`)
+those that did not fit; `galleryBring(item)` (30) then opens the full design from its My designs entry at start-up (`galleryBrought`, which a link
+in the address waits for), or after `setMode`. `aper.reopen(w)` = open without an Undo step. `galleryAuto` takes `galleryBase` at once when it has none.
+`outlinesNow()` (06) keeps the last outlines (`outlineMemo`), so `shapes()` can be the same list after `cache=null`: never edit an entry of `S.h` or an
+outline in place, and anything new an outline depends on goes into its key. `load` calls `setup` only when N or sym differ. `repeatArt`'s picture
+follows `ver` and `bend` (the push's field): a change to a ready picture must call `touch(e)` (its numbers are never used twice). Undo: `UNDO_BYTES` (strokes held only by Undo, `artNew`),
+never under `UNDO_LEAST` steps. `letGoCv(c)` (00) shrinks a canvas that is finished with to one pixel; `dropPic` for a ready picture.
+The checks end with a batch A block (its own pages; `sessionStorage.room` makes the autosaves "full").
+
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
 phases 10-12. Each starts with a review and a list for the owner, with no change to the app.

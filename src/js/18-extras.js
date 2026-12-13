@@ -35,7 +35,7 @@ function startJelly(){
   const h=hover;hover=null;hideLabels=true;draw();hover=h;hideLabels=false;still.width=cv.width;still.height=cv.height;still.getContext('2d').drawImage(cv,0,0);
   if(!wobbling)wobbling=requestAnimationFrame(jellyFrame);
 }
-function stopJelly(){$('jelly').checked=false;cancelAnimationFrame(wobbling);wobbling=0;redraw();}
+function stopJelly(){$('jelly').checked=false;cancelAnimationFrame(wobbling);wobbling=0;letGoCv(still);letGoCv(jellyFrame.mid);redraw();}
 $('jelly').onchange=()=>$('jelly').checked?startJelly():stopJelly();
 // any other action ends the wobble
 document.addEventListener('pointerdown',e=>{
@@ -72,7 +72,7 @@ function printCanvas(width,height,blank,fresh){
   if(blank){x.fillStyle='#fff';x.fillRect(0,0,width,height);}
   freshCache=fresh?new Map():null;freshPx=0;
   try{render(x,M,width,height,1,{lines:blank||$('lines').checked,blank,morph:!blank&&$('morph').checked,fresh});}
-  finally{freshCache=null;freshPx=0;}
+  finally{for(const t of freshCache?freshCache.values():[])letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
   return c;
 }
 

@@ -58,8 +58,10 @@ function repeatArt(c,M,dpr,sh,paths,Ly){
   const sx=pw/GW,sy=ph/GH,B=Bm(),k=Math.sqrt(sx*sy/Math.abs(B[0]*B[3]-B[1]*B[2]));
   const id=Ly.id;let ver='';
   for(let s=0;s<sh.length;s++)if(artHas(s,id)){const e=artPicture(s,k,'screen',id);ver+=e.pk+':'+(e.v||0)+(e.job?'j':'')+',';}  // brings the ready pictures up to date first
+  // during a push the pictures are bent by its latest step (artDeco): also after a step, or a release, that moved no cell
+  const bend=drag&&drag.kind==='push'&&drag.field||null;
   let rep=reps.get(id);
-  if(!rep||rep.sh!==sh||rep.pw!==pw||rep.ph!==ph||rep.ver!==ver||rep.art!==layerArt(S.art,id)||rep.cell!==GW+','+GH){
+  if(!rep||rep.sh!==sh||rep.pw!==pw||rep.ph!==ph||rep.ver!==ver||rep.bend!==bend||rep.cell!==GW+','+GH){
     if(!rep)reps.set(id,rep={cv:document.createElement('canvas')});
     const cv=rep.cv;if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}
     const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.clearRect(0,0,pw,ph);x.globalCompositeOperation='lighter';
@@ -74,9 +76,9 @@ function repeatArt(c,M,dpr,sh,paths,Ly){
         }
       }
     });
-    Object.assign(rep,{sh,pw,ph,ver,art:layerArt(S.art,id),cell:GW+','+GH});
+    Object.assign(rep,{sh,pw,ph,ver,bend,cell:GW+','+GH});
   }
-  if(reps.size>LAYERS_MAX+1)for(const key of reps.keys())if(!layerById(key))reps.delete(key);
+  if(reps.size>LAYERS_MAX+1)for(const key of reps.keys())if(!layerById(key)){letGoCv(reps.get(key).cv);reps.delete(key);}
   const pat=c.createPattern(rep.cv,'repeat');
   pat.setTransform(new DOMMatrix([L[0]/sx,L[1]/sx,L[2]/sy,L[3]/sy,dpr*M.e,dpr*M.f]));
   c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Ly.op;c.globalCompositeOperation=compOf(Ly.blend);

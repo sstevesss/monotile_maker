@@ -450,8 +450,9 @@ function tileBoxB(s,B){
 // of its picture, the picture is made again. On screen, zooming keeps the old picture (scaled) until zooming pauses.
 const artPics={screen:[],x:[]},ART_MAX=4096,ART_AREA=12e6;
 let artVer=0;  // goes up whenever any ready picture (or the stroke being drawn) changes; the repeat picture (07) follows it
-// each picture also counts its own changes (e.v), so a layer's repeat picture is made again only when that layer changed
-const touch=e=>{e.v=(e.v||0)+1;artVer++;};
+// each picture notes its latest change (e.v), so a layer's repeat picture is made again only when that layer changed. The
+// numbers are never used twice: a new picture counting from 0 again could look like the one it replaced.
+const touch=e=>{e.v=++artVer;};
 function newPic(tb,k,key){
   const w=tb[2]-tb[0],h=tb[3]-tb[1],pad=0.12*Math.max(w,h)+2/k;
   let sc=k;const W0=(w+2*pad)*k,H0=(h+2*pad)*k,m=Math.max(W0,H0,1);
@@ -460,6 +461,10 @@ function newPic(tb,k,key){
   canvas.width=W;canvas.height=H;
   const x0=tb[0]-pad,y0=tb[1]-pad,ctx2=canvas.getContext('2d');ctx2.setTransform(sc,0,0,sc,-x0*sc,-y0*sc);
   return {canvas,ctx:ctx2,k,sc,key,x0,y0,x1:x0+W/sc,y1:y0+H/sc,n:0,list:NOART,shown:null,live:false,wait:0};
+}
+// a picture no longer used gives its memory back (but: the canvas standing in for the new one)
+function dropPic(e,but){
+  if(!e)return;for(const c of [e.canvas,e.liveCv,e.shown,...(e.snaps||[]).map(q=>q.cv)])if(c!==but)letGoCv(c);
 }
 // the picture's key (lattice shape and kaleidoscope) and the tile's box, worked out once per shape and lattice
 let picFor=null,picKey='',picBoxes=[];
@@ -483,9 +488,10 @@ function artPicture(s,k,slot,id=1){
   if(fits&&!reuse&&slot==='screen'&&k<e.k&&k>=e.k/2.5){reuse=true;if(e.wait){clearTimeout(e.wait);e.wait=0;}}
   if(fits&&!reuse&&slot==='screen'&&k<e.k*2&&k>e.k/2){reuse=true;if(!e.wait)e.wait=setTimeout(()=>{e.wait=0;e.k=0;redraw();},180);}
   if(!reuse){
-    const old=e;if(e&&e.wait)clearTimeout(e.wait);e=artPics[slot][pk]=newPic(tb,slot==='screen'?k*1.25:k,key);e.pk=pk;touch(e);
+    const old=e;if(e&&e.wait)clearTimeout(e.wait);let st=null;e=artPics[slot][pk]=newPic(tb,slot==='screen'?k*1.25:k,key);e.pk=pk;touch(e);
     // a lot to draw on screen (zoomed in, or the tile outgrew its picture): the old picture stands in meanwhile
-    if(slot==='screen'&&old&&old.key===key&&!live&&workOf(art,0,s)>ART_HEAVY){startJob(e,art,s,0,standIn(old,s));return e;}
+    if(slot==='screen'&&old&&old.key===key&&!live&&workOf(art,0,s)>ART_HEAVY){startJob(e,art,s,0,st=standIn(old,s));dropPic(old,st.cv);return e;}
+    dropPic(old);
   }
   // what is drawn must still be the start of the list, else go back to the latest snapshot that is (or start again)
   let same=e.list===art?e.n:0;
@@ -606,9 +612,11 @@ function workJob(e,until){
     if(performance.now()>until)break;
   }
   j.n=i;if(i<art.length&&!art[i].g.live)return false;
-  e.canvas=j.cv;e.ctx=j.ctx;e.n=i;e.list=art;e.tiles=null;e.live=false;e.liveG=null;dropJob(e);touch(e);return true;
+  letGoCv(e.canvas);e.canvas=j.cv;e.ctx=j.ctx;e.n=i;e.list=art;e.tiles=null;e.live=false;e.liveG=null;dropJob(e);touch(e);return true;
 }
-function dropJob(e){e.job=null;e.stand=null;e.standE=null;artJobs.delete(e);}
+function dropJob(e){
+  if(e.job&&e.job.cv!==e.canvas)letGoCv(e.job.cv);if(e.stand&&e.stand.cv!==e.shown)letGoCv(e.stand.cv);
+  e.job=null;e.stand=null;e.standE=null;artJobs.delete(e);}
 // the stand-in dressed as a picture, for bending it during a push
 function standPic(e){
   const st=e.stand;
@@ -836,7 +844,7 @@ function paintDown(g){
   drag.ink=paintTool==='erase'?'#000000':rb?rainbowHex():ink;
   // the handles of the last gradient fill (P6.5) are picked before a new fill
   if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(P(drag.M,...g));if(h){if(h.k==='s')ensureCustom();drag.gh=h;return;}}
-  if(paintTool==='fill'){fillAt(g,drag.ink);return;}
+  if(paintTool==='fill'){fillAt(g,drag.ink);letGoCv(fillCv);letGoCv(fillLy);return;}
   if(paintTool==='stamp'){stampAt(g);return;}
   if(ownStamp()){ownStampAt(g);return;}
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}

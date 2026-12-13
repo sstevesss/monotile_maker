@@ -899,6 +899,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <script>
 const $=id=>document.getElementById(id), cv=$('c'), ctx=cv.getContext('2d');
 const mod=(a,n)=>((a%n)+n)%n;
+// a picture no longer needed gives its memory back now, instead of whenever the browser gets round to it (phones run out).
+// One pixel, not none: drawing a canvas of no size is an error.
+const letGoCv=c=>{if(c)c.width=c.height=1;};
 
 // ---------- symmetry ----------
 // A group element is an integer affine map [a,b,c,d,e,f]: (x,y) -> (ax+cy+e, bx+dy+f).
@@ -1255,7 +1258,8 @@ function startTile({box:[u0,u1,v0,v1],inside}){
   got.forEach(({k,g},i)=>{S.h[k]=inv(g);S.s[k]=S.count===2&&pts[i][0]>=split?1:0;});
 }
 const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t)});
-const load=t=>{S=copy(t);setup(S.N,S.sym);$('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
+const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym)setup(S.N,S.sym);  // (the grid depends on nothing else)
+  $('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
   if(document.body.classList.contains('one')!==(S.count===1)&&typeof showMode==='function')queueMicrotask(showMode);};
 function owner(x,y){const {k,g}=lookup(x,y);return {s:S.s[k],t:comp(g,S.h[k])};}
 // the owner of the cell under a point in lattice coordinates
@@ -1332,12 +1336,32 @@ const changed=a=>(a.curve||null)!==(S.curve||null)||a.s.some((v,k)=>v!==S.s[k]||
 let past=[],future=[];
 // Undo keeps 150 steps, fewer once there are many different versions of the drawing to hold.
 const PAINT_VERSIONS=80;
+// Strokes: a push over a busy painting moves every stroke, and each step then holds its own copy of them all (about 5 MB
+// for 1,000 strokes). The oldest steps go once the strokes held only by Undo pass UNDO_BYTES, but never the last UNDO_LEAST.
+let UNDO_BYTES=120e6;const UNDO_LEAST=10;
+// roughly the memory of the strokes in list a that are not in list b (the step before), worked out once per pair
+const artNews=new WeakMap();
+function artNew(a,b){
+  if(!a||a===b||!a.length)return 0;
+  const was=artNews.get(a);if(was&&was.b===b)return was.n;
+  const recs=new Set(b),seen=new Set(b.map(r=>r.g));let n=0;
+  for(const r of a){
+    if(recs.has(r))continue;n+=250;const g=r.g;if(seen.has(g))continue;seen.add(g);
+    n+=500;for(const l of [g.p,g.ws,g.cs,...(g.loops||[])])if(l)n+=8*l.length;
+  }
+  artNews.set(a,{b,n});return n;
+}
 function remember(before){
   past.push(before);if(past.length>150)past.shift();future=[];if(!aperOn())showRedo(false);
   const held=new Set();
   for(let i=past.length-1;i>=0;i--){
     for(const a of past[i].paint)if(a)held.add(a);
     if(held.size>PAINT_VERSIONS){past.splice(0,i+1);break;}
+  }
+  let bytes=0;
+  for(let i=past.length-1;i>=0;i--){
+    bytes+=artNew(past[i].art,i<past.length-1?past[i+1].art:S.art);
+    if(bytes>UNDO_BYTES&&past.length-i>UNDO_LEAST){past.splice(0,i+1);break;}
   }
 }
 function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);remember(before);refresh();}
@@ -1403,7 +1427,20 @@ function outline(s,smooth){
 }
 let cache=null;
 // with a curve in use (Curves, 11c) the outline is the curve's
-const shapes=()=>cache||(cache=curveShapes()||[...Array(S.count).keys()].map(s=>outline(s,val('smooth'))));
+const shapes=()=>cache||(cache=curveShapes()||outlinesNow());
+// Tracing is slow and most clicks leave every cell as it was: the last outlines are kept with all they were made from, and
+// given back (the very same list) while nothing of that differs. Entries of S.h are replaced, never edited in place.
+let outlineMemo=null;
+function outlinesNow(){
+  const smooth=val('smooth'),straight=$('straight').checked,b=straight?basis(0):null;
+  const key=[S.N,S.sym,S.count,smooth,straight,b?[b.a,b.b,b.c,b.d]:''].join(),m=outlineMemo;
+  if(m&&m.key===key&&m.s.length===S.s.length){
+    let k=0;const n=S.s.length;while(k<n&&S.s[k]===m.s[k]&&S.h[k]===m.h[k])k++;
+    if(k===n)return m.out;
+  }
+  const out=[...Array(S.count).keys()].map(s=>outline(s,smooth));
+  outlineMemo={key,s:S.s.slice(),h:S.h.slice(),out};return out;
+}
 const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;autosave();redraw();if(document.body.matches('.one,.two-mode'))showMode();syncControls();if(typeof showMagicBox==='function')showMagicBox();};
 const pathOf=lists=>{const p=new Path2D();for(const l of lists){l.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();}return p;};
 
@@ -1503,8 +1540,10 @@ function repeatArt(c,M,dpr,sh,paths,Ly){
   const sx=pw/GW,sy=ph/GH,B=Bm(),k=Math.sqrt(sx*sy/Math.abs(B[0]*B[3]-B[1]*B[2]));
   const id=Ly.id;let ver='';
   for(let s=0;s<sh.length;s++)if(artHas(s,id)){const e=artPicture(s,k,'screen',id);ver+=e.pk+':'+(e.v||0)+(e.job?'j':'')+',';}  // brings the ready pictures up to date first
+  // during a push the pictures are bent by its latest step (artDeco): also after a step, or a release, that moved no cell
+  const bend=drag&&drag.kind==='push'&&drag.field||null;
   let rep=reps.get(id);
-  if(!rep||rep.sh!==sh||rep.pw!==pw||rep.ph!==ph||rep.ver!==ver||rep.art!==layerArt(S.art,id)||rep.cell!==GW+','+GH){
+  if(!rep||rep.sh!==sh||rep.pw!==pw||rep.ph!==ph||rep.ver!==ver||rep.bend!==bend||rep.cell!==GW+','+GH){
     if(!rep)reps.set(id,rep={cv:document.createElement('canvas')});
     const cv=rep.cv;if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}
     const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.clearRect(0,0,pw,ph);x.globalCompositeOperation='lighter';
@@ -1519,9 +1558,9 @@ function repeatArt(c,M,dpr,sh,paths,Ly){
         }
       }
     });
-    Object.assign(rep,{sh,pw,ph,ver,art:layerArt(S.art,id),cell:GW+','+GH});
+    Object.assign(rep,{sh,pw,ph,ver,bend,cell:GW+','+GH});
   }
-  if(reps.size>LAYERS_MAX+1)for(const key of reps.keys())if(!layerById(key))reps.delete(key);
+  if(reps.size>LAYERS_MAX+1)for(const key of reps.keys())if(!layerById(key)){letGoCv(reps.get(key).cv);reps.delete(key);}
   const pat=c.createPattern(rep.cv,'repeat');
   pat.setTransform(new DOMMatrix([L[0]/sx,L[1]/sx,L[2]/sy,L[3]/sy,dpr*M.e,dpr*M.f]));
   c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Ly.op;c.globalCompositeOperation=compOf(Ly.blend);
@@ -2362,8 +2401,9 @@ function tileBoxB(s,B){
 // of its picture, the picture is made again. On screen, zooming keeps the old picture (scaled) until zooming pauses.
 const artPics={screen:[],x:[]},ART_MAX=4096,ART_AREA=12e6;
 let artVer=0;  // goes up whenever any ready picture (or the stroke being drawn) changes; the repeat picture (07) follows it
-// each picture also counts its own changes (e.v), so a layer's repeat picture is made again only when that layer changed
-const touch=e=>{e.v=(e.v||0)+1;artVer++;};
+// each picture notes its latest change (e.v), so a layer's repeat picture is made again only when that layer changed. The
+// numbers are never used twice: a new picture counting from 0 again could look like the one it replaced.
+const touch=e=>{e.v=++artVer;};
 function newPic(tb,k,key){
   const w=tb[2]-tb[0],h=tb[3]-tb[1],pad=0.12*Math.max(w,h)+2/k;
   let sc=k;const W0=(w+2*pad)*k,H0=(h+2*pad)*k,m=Math.max(W0,H0,1);
@@ -2372,6 +2412,10 @@ function newPic(tb,k,key){
   canvas.width=W;canvas.height=H;
   const x0=tb[0]-pad,y0=tb[1]-pad,ctx2=canvas.getContext('2d');ctx2.setTransform(sc,0,0,sc,-x0*sc,-y0*sc);
   return {canvas,ctx:ctx2,k,sc,key,x0,y0,x1:x0+W/sc,y1:y0+H/sc,n:0,list:NOART,shown:null,live:false,wait:0};
+}
+// a picture no longer used gives its memory back (but: the canvas standing in for the new one)
+function dropPic(e,but){
+  if(!e)return;for(const c of [e.canvas,e.liveCv,e.shown,...(e.snaps||[]).map(q=>q.cv)])if(c!==but)letGoCv(c);
 }
 // the picture's key (lattice shape and kaleidoscope) and the tile's box, worked out once per shape and lattice
 let picFor=null,picKey='',picBoxes=[];
@@ -2395,9 +2439,10 @@ function artPicture(s,k,slot,id=1){
   if(fits&&!reuse&&slot==='screen'&&k<e.k&&k>=e.k/2.5){reuse=true;if(e.wait){clearTimeout(e.wait);e.wait=0;}}
   if(fits&&!reuse&&slot==='screen'&&k<e.k*2&&k>e.k/2){reuse=true;if(!e.wait)e.wait=setTimeout(()=>{e.wait=0;e.k=0;redraw();},180);}
   if(!reuse){
-    const old=e;if(e&&e.wait)clearTimeout(e.wait);e=artPics[slot][pk]=newPic(tb,slot==='screen'?k*1.25:k,key);e.pk=pk;touch(e);
+    const old=e;if(e&&e.wait)clearTimeout(e.wait);let st=null;e=artPics[slot][pk]=newPic(tb,slot==='screen'?k*1.25:k,key);e.pk=pk;touch(e);
     // a lot to draw on screen (zoomed in, or the tile outgrew its picture): the old picture stands in meanwhile
-    if(slot==='screen'&&old&&old.key===key&&!live&&workOf(art,0,s)>ART_HEAVY){startJob(e,art,s,0,standIn(old,s));return e;}
+    if(slot==='screen'&&old&&old.key===key&&!live&&workOf(art,0,s)>ART_HEAVY){startJob(e,art,s,0,st=standIn(old,s));dropPic(old,st.cv);return e;}
+    dropPic(old);
   }
   // what is drawn must still be the start of the list, else go back to the latest snapshot that is (or start again)
   let same=e.list===art?e.n:0;
@@ -2518,9 +2563,11 @@ function workJob(e,until){
     if(performance.now()>until)break;
   }
   j.n=i;if(i<art.length&&!art[i].g.live)return false;
-  e.canvas=j.cv;e.ctx=j.ctx;e.n=i;e.list=art;e.tiles=null;e.live=false;e.liveG=null;dropJob(e);touch(e);return true;
+  letGoCv(e.canvas);e.canvas=j.cv;e.ctx=j.ctx;e.n=i;e.list=art;e.tiles=null;e.live=false;e.liveG=null;dropJob(e);touch(e);return true;
 }
-function dropJob(e){e.job=null;e.stand=null;e.standE=null;artJobs.delete(e);}
+function dropJob(e){
+  if(e.job&&e.job.cv!==e.canvas)letGoCv(e.job.cv);if(e.stand&&e.stand.cv!==e.shown)letGoCv(e.stand.cv);
+  e.job=null;e.stand=null;e.standE=null;artJobs.delete(e);}
 // the stand-in dressed as a picture, for bending it during a push
 function standPic(e){
   const st=e.stand;
@@ -2748,7 +2795,7 @@ function paintDown(g){
   drag.ink=paintTool==='erase'?'#000000':rb?rainbowHex():ink;
   // the handles of the last gradient fill (P6.5) are picked before a new fill
   if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(P(drag.M,...g));if(h){if(h.k==='s')ensureCustom();drag.gh=h;return;}}
-  if(paintTool==='fill'){fillAt(g,drag.ink);return;}
+  if(paintTool==='fill'){fillAt(g,drag.ink);letGoCv(fillCv);letGoCv(fillLy);return;}
   if(paintTool==='stamp'){stampAt(g);return;}
   if(ownStamp()){ownStampAt(g);return;}
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
@@ -5696,7 +5743,7 @@ function tileCanvas(){
   for(const p of parts){const path=pathOf(p.loops);x.fillStyle=tileFill(p.s);x.fill(path);
     x.save();x.clip(path);x.setTransform(...p.matrix);oldDeco(x,p.s);
     for(const Ly of shownLayers()){x.globalAlpha=Ly.op;x.globalCompositeOperation=compOf(Ly.blend);artFresh(x,p.s,Ly.id);}x.restore();}
-  return c;
+  letGoCv(freshCv);return c;
 }
 // Rasterise each tile at fine resolution and build a closed mesh from the filled cells.
 function mesh(cutter,shape){
@@ -5826,8 +5873,22 @@ function openFile(text,name){
     say('Opened '+name);return true;
   }catch(e){if(gWas){galleryCur[gk]=gWas;galleryKeep();}if(gLost)galleryLost[gk]=gLost;else delete galleryLost[gk];gallerySync();say('That file could not be opened. It may be damaged.');return false;}
 }
+// The autosaves live in localStorage, which holds about 5 million characters: a huge painting does not fit, and what is
+// there stays an older one. tooBig remembers that (item -> its editor's key in My designs), so the page opens the full
+// design from My designs instead (galleryBring, 30).
+let tooBig={};try{tooBig=JSON.parse(localStorage.getItem('monotile-toobig'))||{};}catch(e){}
+function keepLocal(item,text,key){
+  const mark=()=>localStorage.setItem('monotile-toobig',JSON.stringify(tooBig));
+  try{localStorage.setItem(item,text);if(tooBig[item]){delete tooBig[item];mark();}}
+  catch(e){
+    if(tooBig[item]===key)return;
+    tooBig[item]=key;
+    // not even room for the mark: the old copy goes, if the design has an entry to come back from
+    try{mark();}catch(e2){try{if(galleryCur[key]){localStorage.removeItem(item);mark();}}catch(e3){}}
+  }
+}
 let saveTimer;
-function autosave(){clearTimeout(saveTimer);if(timer)return;galleryAuto();saveTimer=setTimeout(()=>{try{localStorage.setItem('monotile',JSON.stringify(project()));}catch(e){}},600);}
+function autosave(){clearTimeout(saveTimer);if(timer)return;galleryAuto();saveTimer=setTimeout(()=>{try{keepLocal('monotile',JSON.stringify(project()),'tiles'+S.count);}catch(e){}},600);}
 // ---------- interface ----------
 let peeking=true,tool='push',shown='Shape',drag=null,spaceHeld=false,guides=true,single=false,hover=null,lassoOn=false,lasso=null,ink='#000000',pinch=null,paintTool='pencil',beforePick='pencil',recent=[];
 const pointers=new Map();
@@ -6165,8 +6226,9 @@ $('sym').onchange=()=>{
 $('detail').onchange=()=>{const before=copy(S);{
   const old=copy(S),N=+$('detail').value,r=N/old.N;
   fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres;
+  load(old);  // once: the old tile is only read below
   for(let k=0;k<centres.length;k++){
-    load(old);const o=ownerAt(centres[k][0]/r,centres[k][1]/r);
+    const o=ownerAt(centres[k][0]/r,centres[k][1]/r);
     next.s[k]=o.s;next.h[k]=[o.t[0],o.t[1],o.t[2],o.t[3],o.t[4]*r,o.t[5]*r];
   }
   next.paint=old.paint.slice();next.art=artScaled(old.art,r);next.layers=old.layers;next.old=old.old;
@@ -7528,7 +7590,7 @@ function startJelly(){
   const h=hover;hover=null;hideLabels=true;draw();hover=h;hideLabels=false;still.width=cv.width;still.height=cv.height;still.getContext('2d').drawImage(cv,0,0);
   if(!wobbling)wobbling=requestAnimationFrame(jellyFrame);
 }
-function stopJelly(){$('jelly').checked=false;cancelAnimationFrame(wobbling);wobbling=0;redraw();}
+function stopJelly(){$('jelly').checked=false;cancelAnimationFrame(wobbling);wobbling=0;letGoCv(still);letGoCv(jellyFrame.mid);redraw();}
 $('jelly').onchange=()=>$('jelly').checked?startJelly():stopJelly();
 // any other action ends the wobble
 document.addEventListener('pointerdown',e=>{
@@ -7565,14 +7627,14 @@ function printCanvas(width,height,blank,fresh){
   if(blank){x.fillStyle='#fff';x.fillRect(0,0,width,height);}
   freshCache=fresh?new Map():null;freshPx=0;
   try{render(x,M,width,height,1,{lines:blank||$('lines').checked,blank,morph:!blank&&$('morph').checked,fresh});}
-  finally{freshCache=null;freshPx=0;}
+  finally{for(const t of freshCache?freshCache.values():[])letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
   return c;
 }
 
 // ---------- one tile or two ----------
 const kept={};
 // the design each mode had last, so switching back brings it back
-function keepDesign(count,text){kept[count]=text;try{localStorage.setItem('monotile-mode'+count,text);}catch(e){}}
+function keepDesign(count,text){kept[count]=text;keepLocal('monotile-mode'+count,text,'tiles'+count);}
 function showMode(){
   // (toggled one by one: the body carries other classes too, such as folded-panel)
   document.body.classList.toggle('two-mode',S.count===2);document.body.classList.toggle('one',S.count!==2);
@@ -7580,7 +7642,7 @@ function showMode(){
 }
 function setMode(count){
   if(count===S.count)return;
-  stopReplay();
+  stopReplay();if(!aperOn())galleryFlush();
   keepDesign(S.count,JSON.stringify(project()));
   const before=copy(S);let saved=kept[count];
   if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}
@@ -7588,6 +7650,7 @@ function setMode(count){
   catch(e){tileMeta={};fresh(before.N,before.sym,count);$('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}
   remember(before);say(count===2?'Two tiles: A and B fit together. Your one-tile design is kept.':'One tile. Your two-tile design is kept.');
   showMode();refresh();
+  if(!kept[count])galleryBring('monotile-mode'+count);  // too big for localStorage: the full one is in My designs
 }
 $('family').onchange=()=>{const v=$('family').value;if(v)ask('Start from this pair? It replaces your two tiles (Undo brings them back).',()=>{$('family').value=v;pickFamily();},()=>{$('family').value='';});};
 for(const id of ['balance','balanceN'])$(id).addEventListener('change',resizeFamily);
@@ -8313,7 +8376,7 @@ const aper=(()=>{
   // saved files and the autosave use the shared wrapper (see project files); data() stays the undo snapshot
   let saving,meta={};
   const design=()=>{const {app,...d}=data();return {...d,...look()};};
-  const keep=()=>{clearTimeout(saving);galleryAuto();saving=setTimeout(()=>{try{localStorage.setItem('monotile-aper',JSON.stringify(wrapSave('aperiodic',{...design(),lines:$('alines').checked},meta)));}catch(err){}},400);};
+  const keep=()=>{clearTimeout(saving);galleryAuto();saving=setTimeout(()=>{try{keepLocal('monotile-aper',JSON.stringify(wrapSave('aperiodic',{...design(),lines:$('alines').checked},meta)),'aper');}catch(err){}},400);};
   const INTRO={spectre:'<b>Spectre:</b> one tile that covers the plane but never repeats. Shape its edge and every edge of every tile follows.',
     hat:'<b>The hat family:</b> one tile, sometimes flipped over, that never repeats. Slide to change its proportions.',
     penrose:'<b>Penrose rhombs:</b> two tiles that never repeat. Their sides come in two kinds; shape each one.',
@@ -8780,6 +8843,9 @@ const aper=(()=>{
   // open an upgraded saved design (see project files); throws, changing nothing, if it does not check out
   function open(w){const next=parse(w.design);enter();const was=textLook();D=next;picked=-1;setLook(w.design);if(was!==textLook())remember(was);changed();meta=w.meta;}
 
+  // the full design from My designs, when the autosave did not fit (galleryBring, 30): no Undo step, nothing to save
+  function reopen(w){D=parse(w.design);picked=-1;setLook(w.design);meta=w.meta;if(on){layout();rebuild();panel();drawEdge();draw();}}
+
   function enter(){
     if(on)return;
     stopReplay();if($('jelly').checked)stopJelly();$('breed').hidden=true;drag=null;lasso=null;lassoOn=false;
@@ -8824,7 +8890,7 @@ const aper=(()=>{
   setAtool('push');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
-  return {get on(){return on;},get canRedo(){return future.length>0;},hasDoodles:()=>D.strokes.some(s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling),enter,leave,open,letGo,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
+  return {get on(){return on;},get canRedo(){return future.length>0;},hasDoodles:()=>D.strokes.some(s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling),enter,leave,open,reopen,letGo,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
 })();
 // ---------- frame: picture cards, zoom and view buttons, light/dark, shortcuts ----------
 // The floating pieces around the artwork. They act on whichever editor is showing.
@@ -9516,6 +9582,9 @@ function gallerySig(){
 }
 function galleryAuto(){
   if(!galleryReady)return;
+  // the starting point of a design just opened is taken now, before its first change (else that change would be the
+  // starting point, and not be kept)
+  if(galleryBase[galleryKey()]===undefined)try{galleryBase[galleryKey()]=gallerySig();}catch(e){}
   // after Undo or Redo across a replacement, join the design on screen to its own entry at once
   if(galleryLost[galleryKey()])try{galleryRelink(galleryKey(),gallerySig());}catch(e){}
   clearTimeout(galleryTimer);galleryTimer=setTimeout(galleryRun,2000);
@@ -9660,9 +9729,25 @@ $('gSave').onclick=galleryVersion;$('gSaveNew').onclick=galleryDuplicate;$('gBac
 // leaving or hiding the page keeps the design at once
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')galleryFlush();});
 addEventListener('pagehide',()=>galleryFlush());
+// A design too big for localStorage (16) is still in its entry: bring that one back, if nothing was changed meanwhile.
+async function galleryBring(item){
+  const key=tooBig[item];if(!key)return;
+  const aperiodic=key==='aper',sigOf=()=>aperiodic?JSON.stringify(aper.save().design):JSON.stringify(project().design),was=sigOf();
+  let e=null;try{e=galleryCur[key]?await galleryGet(galleryCur[key]):null;}catch(err){}
+  if(drag||sigOf()!==was)return;
+  const missing='Your last changes were too big for this browser to keep. This is the design as it was before them.';
+  const here=(aperiodic?aper.meta:tileMeta).saved;
+  if(!e||(here&&e.saved<here)){say(missing,true);return;}
+  try{
+    const w=upgradeSave(JSON.parse(e.data));
+    if(aperiodic)aper.reopen(w);else{openProject(w);cache=null;if(!aperOn())showMode();}
+    if(galleryKey()===key){galleryBase[key]=galleryWritten[key]=gallerySig();if(!aperiodic)refresh();galleryStatus('saved');}
+  }catch(err){say(missing,true);}
+}
 galleryReady=true;
 try{galleryBase[galleryKey()]=gallerySig();}catch(e){}
 galleryStatus();
+var galleryBrought=Promise.all(['monotile','monotile-aper'].map(galleryBring));  // (a link in the address waits for this, 31)
 // ---------- share by link ----------
 // A link carries the whole design after '#', which browsers never send to the server:  page#d=<text>
 // <text> is base64url of the deflate-compressed JSON of the v3 wrapper (meta: the name only). Tile designs are
@@ -9735,7 +9820,7 @@ $('share').onclick=()=>shareClick($('shareNote'));
 async function openLink(){
   const m=/^#[dx]=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;hideHello();
   history.replaceState(null,'',location.href.split('#')[0]);
-  const r=await openShared(m[1]);if(r!==true)say(r,true);
+  await galleryBrought;const r=await openShared(m[1]);if(r!==true)say(r,true);
 }
 // open what a link or code holds: a whole design, or a brush, palette or gradient (33). true, or what went wrong in words
 async function openShared(text){
@@ -9814,6 +9899,7 @@ $('xOpts').addEventListener('input',xPreview);$('xOpts').addEventListener('chang
 const mmText=(w,h)=>`about ${Math.round(w)} x ${Math.round(h)} mm`;
 function xTileMm(){if(aperOn())return aper.exports.tileMm();const {w,h}=flat(val('mm'));return [w,h];}
 // the preview: a small version of the picture, or the SVG itself; redrawn at most once a frame
+const xShot=c=>{const u=c.toDataURL();letGoCv(c);return u;};
 function xPreview(){if(!xQueued){xQueued=true;requestAnimationFrame(xDraw);}}
 function xDraw(){
   xQueued=false;if(!$('xwin').open)return;
@@ -9821,11 +9907,11 @@ function xDraw(){
   if(xUrl){URL.revokeObjectURL(xUrl);xUrl=null;}
   if(xKind==='pattern'||xKind==='colouring'||xKind==='link'||xKind==='project'){
     const [W,H]=xPixels(),r=Math.min(1,480/Math.max(W,H)),w=Math.max(1,Math.round(W*r)),h=Math.max(1,Math.round(H*r));
-    src=(ap?X.patternCanvas(w,h):printCanvas(w,h,xKind==='colouring')).toDataURL();
+    src=xShot(ap?X.patternCanvas(w,h):printCanvas(w,h,xKind==='colouring'));
     if(xKind==='pattern'||xKind==='colouring'){info=`${W} x ${H} pixels`+(xPick[xKind]==='screen'?' (as on screen)':'');maker=printSizes(W,H);}
     if(xKind==='colouring')maker.push(coloursText(false));
   }else if(xKind==='tile'){
-    src=(ap?X.tileCanvas():tileCanvas()).toDataURL();info='About 1200 pixels across, with a see-through background';
+    src=xShot(ap?X.tileCanvas():tileCanvas());info='About 1200 pixels across, with a see-through background';
   }else if(xKind==='patsvg'){
     svg=X.patternSvg();info='What is on screen, as shapes that stay sharp at any size';
   }else{
@@ -9839,7 +9925,7 @@ function xDraw(){
 }
 $('xGo').onclick=()=>{
   xKeep();
-  const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>save(name,b));
+  const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>{save(name,b);letGoCv(c);});
   if(xKind==='pattern'||xKind==='colouring'){
     const [W,H]=xPixels(),blank=xKind==='colouring';$('xDone').textContent='Making the picture…';
     setTimeout(()=>{

@@ -49,6 +49,9 @@
   // open an upgraded saved design (see project files); throws, changing nothing, if it does not check out
   function open(w){const next=parse(w.design);enter();const was=textLook();D=next;picked=-1;setLook(w.design);if(was!==textLook())remember(was);changed();meta=w.meta;}
 
+  // the full design from My designs, when the autosave did not fit (galleryBring, 30): no Undo step, nothing to save
+  function reopen(w){D=parse(w.design);picked=-1;setLook(w.design);meta=w.meta;if(on){layout();rebuild();panel();drawEdge();draw();}}
+
   function enter(){
     if(on)return;
     stopReplay();if($('jelly').checked)stopJelly();$('breed').hidden=true;drag=null;lasso=null;lassoOn=false;
@@ -93,5 +96,5 @@
   setAtool('push');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
-  return {get on(){return on;},get canRedo(){return future.length>0;},hasDoodles:()=>D.strokes.some(s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling),enter,leave,open,letGo,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
+  return {get on(){return on;},get canRedo(){return future.length>0;},hasDoodles:()=>D.strokes.some(s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling),enter,leave,open,reopen,letGo,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
 })();

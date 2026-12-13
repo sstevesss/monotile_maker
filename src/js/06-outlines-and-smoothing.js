@@ -37,7 +37,20 @@ function outline(s,smooth){
 }
 let cache=null;
 // with a curve in use (Curves, 11c) the outline is the curve's
-const shapes=()=>cache||(cache=curveShapes()||[...Array(S.count).keys()].map(s=>outline(s,val('smooth'))));
+const shapes=()=>cache||(cache=curveShapes()||outlinesNow());
+// Tracing is slow and most clicks leave every cell as it was: the last outlines are kept with all they were made from, and
+// given back (the very same list) while nothing of that differs. Entries of S.h are replaced, never edited in place.
+let outlineMemo=null;
+function outlinesNow(){
+  const smooth=val('smooth'),straight=$('straight').checked,b=straight?basis(0):null;
+  const key=[S.N,S.sym,S.count,smooth,straight,b?[b.a,b.b,b.c,b.d]:''].join(),m=outlineMemo;
+  if(m&&m.key===key&&m.s.length===S.s.length){
+    let k=0;const n=S.s.length;while(k<n&&S.s[k]===m.s[k]&&S.h[k]===m.h[k])k++;
+    if(k===n)return m.out;
+  }
+  const out=[...Array(S.count).keys()].map(s=>outline(s,smooth));
+  outlineMemo={key,s:S.s.slice(),h:S.h.slice(),out};return out;
+}
 const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;autosave();redraw();if(document.body.matches('.one,.two-mode'))showMode();syncControls();if(typeof showMagicBox==='function')showMagicBox();};
 const pathOf=lists=>{const p=new Path2D();for(const l of lists){l.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();}return p;};
 

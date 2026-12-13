@@ -5831,6 +5831,147 @@ with page_with_hooks(HOOK) as (page, errors):
     check("no page errors with fingers on never-repeating tiles", nv_errs == [], nv_errs[:4])
     nt.context.close()
 
+    # ---------- R2 batch A: nothing lost, no freeze, no repeated work ----------
+    ra_errs = []
+    # every canvas is counted, and the autosaves hold little (window.__room), as if the painting were huge
+    RA_INIT = """localStorage.setItem('monotile-hello','1');window.__cv=[];const ce=document.createElement.bind(document);
+      document.createElement=(t,o)=>{const e=ce(t,o);if(t==='canvas')__cv.push(e);return e;};
+      const si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(+sessionStorage.room&&/^monotile(-aper|-mode.)?$/.test(k)&&v.length>+sessionStorage.room)throw new Error('full');si.call(this,k,v);};"""
+    def ra_page():
+        cx = page.context.browser.new_context(viewport={"width": 1200, "height": 850})
+        q = cx.new_page()
+        q.on("pageerror", lambda e: ra_errs.append(str(e)[:200]))
+        q.add_init_script(RA_INIT)
+        q.goto(page.url.split("#")[0])
+        q.wait_for_timeout(400)
+        return q
+    def ra_line(q, y, x0=420, x1=760):
+        q.mouse.move(x0, y); q.mouse.down(); q.mouse.move(x1, y + 50, steps=8); q.mouse.up()
+    RA_DRAW = "()=>{setTool('paint');setPaintTool('pencil');}"
+    ra = ra_page()
+
+    # a painting too big for the autosave comes back from My designs, as it was, also after switching one tile / two tiles
+    ra.evaluate(RA_DRAW)
+    ra_line(ra, 250)
+    ra.wait_for_timeout(3000)
+    ra.evaluate("sessionStorage.room=JSON.stringify(project()).length+20")
+    for y in (330, 410, 490):
+        ra_line(ra, y)
+    ra.wait_for_timeout(3000)
+    art = "JSON.stringify(artSave(S.art))"
+    full, old_copy = ra.evaluate(art), ra.evaluate("JSON.stringify(JSON.parse(localStorage.monotile).design.art)")
+    ra.reload()
+    ra.wait_for_timeout(700)
+    back, n_past, state = ra.evaluate(art), ra.evaluate("past.length"), ra.evaluate("$('saveState').dataset.state")
+    check("a painting too big for the autosave comes back whole after a reload (from My designs)",
+          json.loads(old_copy).get('r') != json.loads(full)['r'] and json.loads(back) == json.loads(full) and n_past == 0 and state == "saved", [len(old_copy), len(full), len(back), n_past, state])
+    ra_line(ra, 560)
+    more = ra.evaluate(art)
+    ra.evaluate("setMode(2)")
+    ra.wait_for_timeout(1500)
+    ra.reload()
+    ra.wait_for_timeout(700)
+    ra.evaluate("setMode(1)")
+    ra.wait_for_timeout(500)
+    check("the same after switching to Two tiles at once, a reload and switching back", more != full and json.loads(ra.evaluate(art)) == json.loads(more) and ra.evaluate("S.count") == 1)
+    ra.evaluate("sessionStorage.room=0;refresh()")
+    ra.wait_for_timeout(900)
+    ra.evaluate("setMode(2)"); ra.evaluate("setMode(1)")
+    check("once it fits again the autosave is used as before", ra.evaluate("JSON.stringify(tooBig)") == "{}" and ra.evaluate("localStorage['monotile-toobig']") == "{}",
+          ra.evaluate("JSON.stringify(tooBig)"))
+    # never-repeating tiles
+    ra.evaluate("pickRepeat('aper:penrose');popsClose();setPaintTool('pencil');setTool('paint')")
+    ra.wait_for_timeout(300)
+    ra.evaluate("()=>{const d=aper.save();d.design.strokes=[{c:'#15161c',w:0.1,p:[0.2,0.2,0.4,0.4],on:'penrose:0'}];window.__w=d;}")
+    ra.wait_for_timeout(3000)
+    ra.evaluate("sessionStorage.room=JSON.stringify(aper.save()).length-40")
+    ra.evaluate("$('anight').checked=true;$('anight').onchange()")
+    ra.wait_for_timeout(3000)
+    want = ra.evaluate("JSON.stringify(aper.save().design)")
+    ra.evaluate("sessionStorage.room=1")
+    ra.reload()
+    ra.wait_for_timeout(700)
+    check("a never-repeating design too big for the autosave comes back too", ra.evaluate("aperOn()") and ra.evaluate("JSON.stringify(aper.save().design)") == want and ra.evaluate("$('anight').checked"))
+    ra.context.close()
+
+    # a file opened, changed once straight away, then New: the change is kept; opening alone still adds nothing
+    for kind in ("tiles", "aperiodic"):
+        ra = ra_page()
+        if kind == "aperiodic":
+            ra.evaluate("pickRepeat('aper:penrose');popsClose()")
+        text = ra.evaluate("JSON.stringify(aperOn()?aper.save():project())")
+        count = "galleryAll().then(l=>l.length)"
+        n0 = ra.evaluate(count)
+        ra.evaluate("t=>openFile(t,'a file')", text)
+        ra.wait_for_timeout(2600)
+        n1 = ra.evaluate(count)
+        ra.evaluate("t=>openFile(t,'a file')", text)
+        if kind == "tiles":
+            ra.evaluate(RA_DRAW)
+            ra_line(ra, 300)
+            changed_to = ra.evaluate(art)
+        else:
+            ra.evaluate("$('anight').checked=true;$('anight').onchange()")
+        ra.evaluate("newDesign()")
+        ra.wait_for_timeout(700)
+        n2 = ra.evaluate(count)
+        kept_ok = ra.evaluate("galleryAll().then(l=>JSON.parse(l[0].data).design)") if n2 else {}
+        kept_ok = (json.dumps(kept_ok.get("art", {}).get("r"), separators=(",", ":")) == json.dumps(json.loads(changed_to).get("r"), separators=(",", ":"))) if kind == "tiles" else kept_ok.get("night") == 1
+        check(f"a file opened and changed at once is kept before New ({kind}); opening alone adds nothing", n1 == n0 and n2 == n0 + 1 and kept_ok, [n0, n1, n2, kept_ok])
+        ra.context.close()
+
+    # Detail sets the grid up a few times, not once per cell; Undo of a stroke not at all
+    ra = ra_page()
+    calls = ra.evaluate("""()=>{$('sym').value='p4g';$('sym').onchange();let n=0;const was=setup;setup=function(...a){n++;return was(...a);};
+      const t=performance.now();$('detail').value=64;$('detail').onchange();const r=[n,Math.round(performance.now()-t)];setup=was;return r;}""")
+    check("changing Detail on a big group sets the grid up only a few times", calls[0] <= 4, calls)
+
+    # the kept outline and the layers' kept pictures are what drawing from nothing gives, to the pixel
+    RA_SAME = """()=>{artSettle();draw();const w=cv.width,h=cv.height,get=()=>ctx.getImageData(0,0,w,h).data,a=get(),o=JSON.stringify(shapes());
+      reps.clear();cache=null;outlineMemo=null;draw();const b=get();let n=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])n++;return [n,o===JSON.stringify(shapes())];}"""
+    bad = []
+    for sym, n, count in (("p6", 36, 1), ("p6m", 36, 1), ("p4", 32, 2), ("p1", 32, 1), ("pgg", 32, 1)):
+        ra.evaluate("([s,n,c])=>{if(S.count!==c)setMode(c);$('sym').value=s;$('detail').value=n;fresh(n,s,c);refresh();setTool('paint');setPaintTool('pencil');}", [sym, n, count])
+        for k, y in enumerate((260, 360, 460)):
+            if k:
+                ra.evaluate("()=>{layerStep(()=>{curLayer=layerAdd().id;});}")
+            ra.evaluate("c=>setInk(c)", ["#7b1e3a", "#22e6ff", "#f9c74f"][k])
+            ra_line(ra, y)
+        L = "S.layers[%d].id"
+        for step, do in (("stroke", lambda: ra_line(ra, 520)), ("hide", lambda: ra.evaluate(f"layerStep(()=>layerChange({L % 1},{{hide:true}}))")),
+                         ("show", lambda: ra.evaluate(f"layerStep(()=>layerChange({L % 1},{{hide:false}}))")),
+                         ("blend", lambda: ra.evaluate(f"layerStep(()=>layerChange({L % 2},{{blend:'multiply',op:0.6}}))")),
+                         ("push", lambda: (ra.evaluate("setTool('push')"), ra_line(ra, 420, 520, 580))), ("undo", lambda: ra.click("#undo")), ("redo", lambda: ra.click("#redo")),
+                         ("smooth slider", lambda: ra.evaluate("setSlider('smooth',val('smooth')+2);$('smooth').dispatchEvent(new Event('input'))")),
+                         ("straight", lambda: ra.evaluate("$('straight').checked=!$('straight').checked;$('straight').onchange()")),
+                         ("smoothing", lambda: ra.evaluate("soften()")),
+                         ("angle", lambda: ra.evaluate("if(isFree(S.sym)){setSlider('angle',60);cache=null;draw();setSlider('angle',90);cache=null;draw();setSlider('angle',75);refresh();}")),
+                         ("stretch", lambda: ra.evaluate("if(stretchy(S.sym)){setSlider('stretch',1.4);refresh();}")), ("undo all", lambda: [ra.evaluate("undo()") for _ in range(3)]),
+                         ("zoom", lambda: ra.evaluate("setSlider('zoom',val('zoom')*1.7);redraw()"))):
+            do()
+            ra.wait_for_timeout(260)
+            d = ra.evaluate(RA_SAME)
+            if d != [0, True]:
+                bad.append([sym, count, step, d])
+    check("kept outlines and layer pictures equal freshly made ones to the pixel (5 kinds, 14 steps each)", not bad, bad[:6])
+    reuse = ra.evaluate("""()=>{draw();let n=0;const was=artDeco;artDeco=function(...a){n++;return was(...a);};const a=shapes();
+      layerStep(()=>layerChange(S.layers[0].id,{hide:true}));draw();layerStep(()=>layerChange(S.layers[0].id,{hide:false}));draw();artDeco=was;return [n,a===shapes()];}""")
+    check("hiding and showing a layer draws no layer again", reuse == [0, True], reuse)
+
+    # Undo lets go of its oldest steps past a size, but keeps the last ten
+    und = ra.evaluate("""()=>{const was=UNDO_BYTES,size=()=>past.reduce((n,p,i)=>n+artNew(p.art,i<past.length-1?past[i+1].art:S.art),0),out=[];
+      const step=()=>{const b=copy(S);S.art=Object.freeze(S.art.map(r=>({...r,g:{...r.g,p:r.g.p&&r.g.p.slice()}})));remember(b);};
+      past=[];for(let i=0;i<40;i++)step();out.push(past.length);const one=size()/40;UNDO_BYTES=one*20.5;step();out.push(past.length);
+      UNDO_BYTES=one*2;for(let i=0;i<5;i++)step();out.push(past.length);UNDO_BYTES=was;const s=S.art;undo();out.push(S.art!==s,past.length);return out;}""")
+    check("Undo lets go of its oldest steps once its strokes take too much memory, never of the last ten", und == [40, 20, 10, True, 9], und)
+
+    # pictures used while saving and by Fill give their memory back
+    mem = ra.evaluate("""()=>{const px=()=>__cv.reduce((n,c)=>n+c.width*c.height,0)/1e6;draw();artSettle();const a=px();const c=printCanvas(2480,3508,false,true);
+      const b=px()-c.width*c.height/1e6;return [+a.toFixed(1),+b.toFixed(1)];}""")
+    check("an A4 picture leaves no big pictures behind", mem[1] - mem[0] < 1, mem)
+    check("no page errors in the batch A checks", ra_errs == [], ra_errs[:4])
+    ra.context.close()
+
     # the repeat cards scroll sideways on a narrow window: dragging them with the mouse scrolls without picking (2026-12-11)
     page.set_viewport_size({"width": 600, "height": 850})
     page.evaluate("localStorage.clear()")

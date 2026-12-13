@@ -335,8 +335,9 @@ $('sym').onchange=()=>{
 $('detail').onchange=()=>{const before=copy(S);{
   const old=copy(S),N=+$('detail').value,r=N/old.N;
   fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres;
+  load(old);  // once: the old tile is only read below
   for(let k=0;k<centres.length;k++){
-    load(old);const o=ownerAt(centres[k][0]/r,centres[k][1]/r);
+    const o=ownerAt(centres[k][0]/r,centres[k][1]/r);
     next.s[k]=o.s;next.h[k]=[o.t[0],o.t[1],o.t[2],o.t[3],o.t[4]*r,o.t[5]*r];
   }
   next.paint=old.paint.slice();next.art=artScaled(old.art,r);next.layers=old.layers;next.old=old.old;

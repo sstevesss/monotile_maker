@@ -44,7 +44,8 @@ function startTile({box:[u0,u1,v0,v1],inside}){
   got.forEach(({k,g},i)=>{S.h[k]=inv(g);S.s[k]=S.count===2&&pts[i][0]>=split?1:0;});
 }
 const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t)});
-const load=t=>{S=copy(t);setup(S.N,S.sym);$('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
+const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym)setup(S.N,S.sym);  // (the grid depends on nothing else)
+  $('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
   if(document.body.classList.contains('one')!==(S.count===1)&&typeof showMode==='function')queueMicrotask(showMode);};
 function owner(x,y){const {k,g}=lookup(x,y);return {s:S.s[k],t:comp(g,S.h[k])};}
 // the owner of the cell under a point in lattice coordinates

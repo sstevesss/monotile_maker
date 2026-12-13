@@ -82,5 +82,19 @@ function openFile(text,name){
     say('Opened '+name);return true;
   }catch(e){if(gWas){galleryCur[gk]=gWas;galleryKeep();}if(gLost)galleryLost[gk]=gLost;else delete galleryLost[gk];gallerySync();say('That file could not be opened. It may be damaged.');return false;}
 }
+// The autosaves live in localStorage, which holds about 5 million characters: a huge painting does not fit, and what is
+// there stays an older one. tooBig remembers that (item -> its editor's key in My designs), so the page opens the full
+// design from My designs instead (galleryBring, 30).
+let tooBig={};try{tooBig=JSON.parse(localStorage.getItem('monotile-toobig'))||{};}catch(e){}
+function keepLocal(item,text,key){
+  const mark=()=>localStorage.setItem('monotile-toobig',JSON.stringify(tooBig));
+  try{localStorage.setItem(item,text);if(tooBig[item]){delete tooBig[item];mark();}}
+  catch(e){
+    if(tooBig[item]===key)return;
+    tooBig[item]=key;
+    // not even room for the mark: the old copy goes, if the design has an entry to come back from
+    try{mark();}catch(e2){try{if(galleryCur[key]){localStorage.removeItem(item);mark();}}catch(e3){}}
+  }
+}
 let saveTimer;
-function autosave(){clearTimeout(saveTimer);if(timer)return;galleryAuto();saveTimer=setTimeout(()=>{try{localStorage.setItem('monotile',JSON.stringify(project()));}catch(e){}},600);}
+function autosave(){clearTimeout(saveTimer);if(timer)return;galleryAuto();saveTimer=setTimeout(()=>{try{keepLocal('monotile',JSON.stringify(project()),'tiles'+S.count);}catch(e){}},600);}

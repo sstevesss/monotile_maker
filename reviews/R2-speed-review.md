@@ -87,6 +87,21 @@ His verdict: "dense but honest code"; the real duplication is small helpers, and
 Pencil, Neon, pattern brushes and Speckle over 2,700 strokes; Undo and Redo; zoom and pan with a graphics chip; start-up (0.06 s, 0.15 s with
 a painting; 0.3-0.8 s slowed 4x); opening 3,000-stroke files (0.2-0.8 s); 100 saved designs; menus and the Repeat library.
 
+## Batch A, done 2026-12-13
+Old and new page in turn, 200 strokes, medians of 5 (normal computer; then slowed 4x):
+
+| | normal | slowed 4x |
+|---|---|---|
+| Change Detail: p1, p4g, p6m | 576, 7,311, 6,543 to 22, 49, 40 ms | new: 54, 164, 179 ms |
+| Let go of a stroke, p6 | 5 to 3 ms | 26 to 13 ms |
+| Undo, p6 and p6m with 3 layers | 8 to 5, 20 to 4 ms | 52 to 28, 97 to 16 ms |
+| Hide or show a layer | 4-5 to 2 ms | 20-30 to 8-9 ms |
+| Let go of a push, p6 (item 6, not in this batch) | 142 and 151 ms: no change | 896 and 875 ms: no change |
+
+Frames while painting and pushing: no change. Undo memory, 1,000 strokes and 60 pushes: levels off at about 116 MB (was 302), 26 steps kept.
+Found on the way: with item 17 a push too small to move a cell could leave the paint looking bent, so the picture also follows the push;
+and a picture made anew by a change of angle could be taken for the one before it, so change numbers are never used twice.
+
 ## Proposed batches (one commit each, old and new timed side by side, fingerprints unchanged)
 - **A, safety and the big freeze:** 1, 2, 3, 5, 11, and the repeated work 15, 16, 17.
 - **B, classrooms:** 4, 8, 12, 21 (after 17, see what is left of 8). Then decide, with numbers, whether an automatic "slow computer" setting is still needed.

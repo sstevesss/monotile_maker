@@ -70,7 +70,7 @@ $('share').onclick=()=>shareClick($('shareNote'));
 async function openLink(){
   const m=/^#[dx]=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;hideHello();
   history.replaceState(null,'',location.href.split('#')[0]);
-  const r=await openShared(m[1]);if(r!==true)say(r,true);
+  await galleryBrought;const r=await openShared(m[1]);if(r!==true)say(r,true);
 }
 // open what a link or code holds: a whole design, or a brush, palette or gradient (33). true, or what went wrong in words
 async function openShared(text){

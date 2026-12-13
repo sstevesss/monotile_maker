@@ -45,7 +45,7 @@ function tileCanvas(){
   for(const p of parts){const path=pathOf(p.loops);x.fillStyle=tileFill(p.s);x.fill(path);
     x.save();x.clip(path);x.setTransform(...p.matrix);oldDeco(x,p.s);
     for(const Ly of shownLayers()){x.globalAlpha=Ly.op;x.globalCompositeOperation=compOf(Ly.blend);artFresh(x,p.s,Ly.id);}x.restore();}
-  return c;
+  letGoCv(freshCv);return c;
 }
 // Rasterise each tile at fine resolution and build a closed mesh from the filled cells.
 function mesh(cutter,shape){

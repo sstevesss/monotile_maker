@@ -50,6 +50,7 @@ $('xOpts').addEventListener('input',xPreview);$('xOpts').addEventListener('chang
 const mmText=(w,h)=>`about ${Math.round(w)} x ${Math.round(h)} mm`;
 function xTileMm(){if(aperOn())return aper.exports.tileMm();const {w,h}=flat(val('mm'));return [w,h];}
 // the preview: a small version of the picture, or the SVG itself; redrawn at most once a frame
+const xShot=c=>{const u=c.toDataURL();letGoCv(c);return u;};
 function xPreview(){if(!xQueued){xQueued=true;requestAnimationFrame(xDraw);}}
 function xDraw(){
   xQueued=false;if(!$('xwin').open)return;
@@ -57,11 +58,11 @@ function xDraw(){
   if(xUrl){URL.revokeObjectURL(xUrl);xUrl=null;}
   if(xKind==='pattern'||xKind==='colouring'||xKind==='link'||xKind==='project'){
     const [W,H]=xPixels(),r=Math.min(1,480/Math.max(W,H)),w=Math.max(1,Math.round(W*r)),h=Math.max(1,Math.round(H*r));
-    src=(ap?X.patternCanvas(w,h):printCanvas(w,h,xKind==='colouring')).toDataURL();
+    src=xShot(ap?X.patternCanvas(w,h):printCanvas(w,h,xKind==='colouring'));
     if(xKind==='pattern'||xKind==='colouring'){info=`${W} x ${H} pixels`+(xPick[xKind]==='screen'?' (as on screen)':'');maker=printSizes(W,H);}
     if(xKind==='colouring')maker.push(coloursText(false));
   }else if(xKind==='tile'){
-    src=(ap?X.tileCanvas():tileCanvas()).toDataURL();info='About 1200 pixels across, with a see-through background';
+    src=xShot(ap?X.tileCanvas():tileCanvas());info='About 1200 pixels across, with a see-through background';
   }else if(xKind==='patsvg'){
     svg=X.patternSvg();info='What is on screen, as shapes that stay sharp at any size';
   }else{
@@ -75,7 +76,7 @@ function xDraw(){
 }
 $('xGo').onclick=()=>{
   xKeep();
-  const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>save(name,b));
+  const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>{save(name,b);letGoCv(c);});
   if(xKind==='pattern'||xKind==='colouring'){
     const [W,H]=xPixels(),blank=xKind==='colouring';$('xDone').textContent='Making the picture…';
     setTimeout(()=>{

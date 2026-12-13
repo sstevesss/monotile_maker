@@ -168,6 +168,9 @@ function gallerySig(){
 }
 function galleryAuto(){
   if(!galleryReady)return;
+  // the starting point of a design just opened is taken now, before its first change (else that change would be the
+  // starting point, and not be kept)
+  if(galleryBase[galleryKey()]===undefined)try{galleryBase[galleryKey()]=gallerySig();}catch(e){}
   // after Undo or Redo across a replacement, join the design on screen to its own entry at once
   if(galleryLost[galleryKey()])try{galleryRelink(galleryKey(),gallerySig());}catch(e){}
   clearTimeout(galleryTimer);galleryTimer=setTimeout(galleryRun,2000);
@@ -312,6 +315,22 @@ $('gSave').onclick=galleryVersion;$('gSaveNew').onclick=galleryDuplicate;$('gBac
 // leaving or hiding the page keeps the design at once
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')galleryFlush();});
 addEventListener('pagehide',()=>galleryFlush());
+// A design too big for localStorage (16) is still in its entry: bring that one back, if nothing was changed meanwhile.
+async function galleryBring(item){
+  const key=tooBig[item];if(!key)return;
+  const aperiodic=key==='aper',sigOf=()=>aperiodic?JSON.stringify(aper.save().design):JSON.stringify(project().design),was=sigOf();
+  let e=null;try{e=galleryCur[key]?await galleryGet(galleryCur[key]):null;}catch(err){}
+  if(drag||sigOf()!==was)return;
+  const missing='Your last changes were too big for this browser to keep. This is the design as it was before them.';
+  const here=(aperiodic?aper.meta:tileMeta).saved;
+  if(!e||(here&&e.saved<here)){say(missing,true);return;}
+  try{
+    const w=upgradeSave(JSON.parse(e.data));
+    if(aperiodic)aper.reopen(w);else{openProject(w);cache=null;if(!aperOn())showMode();}
+    if(galleryKey()===key){galleryBase[key]=galleryWritten[key]=gallerySig();if(!aperiodic)refresh();galleryStatus('saved');}
+  }catch(err){say(missing,true);}
+}
 galleryReady=true;
 try{galleryBase[galleryKey()]=gallerySig();}catch(e){}
 galleryStatus();
+var galleryBrought=Promise.all(['monotile','monotile-aper'].map(galleryBring));  // (a link in the address waits for this, 31)
