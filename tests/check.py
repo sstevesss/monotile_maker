@@ -4871,6 +4871,23 @@ with page_with_hooks(HOOK) as (page, errors):
           all(pref_in) and not pref_tips and r["x"] + r["width"] <= 1280 and kept == ["off"] * 5 and pref_out == [True, True, "menuBtn", True, True]
           and menu_again and pref_never == [True, False, False, True, True], [pref_in, pref_tips, r, kept, pref_out, menu_again, pref_never])
 
+    # the bars at the top are as wide as what is in them (the hint under the buttons used to stretch them)
+    SLACK = "id=>{const b=$(id),x=[...b.children].filter(e=>e.getClientRects().length&&!/Hint/.test(e.id)).map(e=>e.getBoundingClientRect().right);return [Math.round(b.getBoundingClientRect().right-Math.max(...x)),Math.round(b.getBoundingClientRect().width)]}"
+    pop.set_viewport_size({"width": 1900, "height": 900})
+    slack = []
+    for t in ("push", "add", "remove"):
+        pop.evaluate("t=>setTool(t)", t)
+        slack.append(pop.evaluate(SLACK, "sculptBar")[0])
+    pop.evaluate("setTool('push');aper.enter();pickRepeat('aper:spectre');popsClose()")
+    pop.wait_for_timeout(100)
+    slack.append(pop.evaluate(SLACK, "edgeBar")[0])
+    pop.evaluate("pickRepeat('aper:bee');popsClose()")
+    pop.wait_for_timeout(100)
+    bee_w = pop.evaluate("$('edgeBar').getBoundingClientRect().width")
+    pop.evaluate("pickRepeat('aper:spectre');popsClose();aper.leave();document.activeElement.blur()")
+    pop.set_viewport_size({"width": 1280, "height": 860})
+    pop.wait_for_timeout(100)
+    check("the sculpt and edge bars are no wider than their buttons, and one with only a hint is still readable", max(slack) <= 24 and bee_w >= 300, [slack, bee_w])
     # R3 step 4: Tile colours have their own button
     SWATCH = "[...$('tilesPic').children].map(i=>i.style.background)"
     pop.evaluate("$('theme').value='Classic';$('theme').onchange();refresh()")
