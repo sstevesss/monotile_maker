@@ -95,6 +95,7 @@ with GitHub Pages from `main`.
 - Paint P1c checks: every kind of stroke (pencil, spray, rectangle, filled ellipse, four stamps, rainbow, a following ink,
   eraser, fill) painted with the real mouse on p1, p6, p6m; the SVG tile drawn by the browser matches `tileCanvas` (under 3%
   of pixels, the outline), has no `<image>` and a `<mask>`; reused copies match copy-by-copy drawing; Save draws fresh.
+- `python tests/bench_real.py gpu|soft|slow`: real drags timed frame by frame (bench.py runs without the graphics card, so it looks slower than a normal computer).
 - The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
   slicer. Add a check before refactoring an area that has none.
 
