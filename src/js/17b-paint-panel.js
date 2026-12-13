@@ -39,7 +39,9 @@ function syncPaintBar(){
   for(const b of document.querySelectorAll('[data-stamp]'))pressed(b,b.dataset.stamp===$('stampKind').value);
   $('inkRecent').hidden=$('inkBtn').hidden;if(popLent)syncPopBtns();
   if(t==='erase'||t==='pick'||t==='select')colourPop(false);
+  if(ringReady)ringSync();
 }
+var ringReady=false;  // true once the hot ring (39) is there
 // the column and the bar float beside the strip while painting (phones: they sit in the sheet instead)
 function syncPaintDock(){
   // (P13: in the aperiodic editor, while doodling with the Colours page shown)
@@ -48,6 +50,7 @@ function syncPaintDock(){
   for(const id of ['paintTools','paintBar']){const off=inSheet||id==='paintTools'?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
   if(typeof syncSculptBar==='function')syncSculptBar();
   if(!on){colourPop(false);if(popLent){galOpen(false);for(const k of ['fx','layers','magic'])popOpen(k,false);}}
+  if(ringReady)ringSync();
 }
 function placePaintDock(){
   const page=document.querySelector('[data-page="Draw"]'),inSheet=phone();
@@ -57,7 +60,7 @@ function placePaintDock(){
 }
 // the colour dot, and the colour picker it opens
 function showInk(){const rb=$('rainbow').checked;$('inkDot').classList.toggle('rainbow',rb);$('inkDot').style.background=rb?'':inkLook(ink);
-  const r=$('rainbowSw');if(r)pressed(r,rb);showGrad();if(phoneReady)phoneSync();}
+  const r=$('rainbowSw');if(r)pressed(r,rb);showGrad();if(phoneReady)phoneSync();if(ringReady)ringSync();}
 // the gradient's two colours, beside the colour dot while Fill is set to Gradient
 function showGrad(){showGradBox();}
 function colourPop(open){
@@ -98,7 +101,7 @@ $('inkBtn').onclick=()=>colourPop();
 $('popClose').onclick=()=>colourPop(false);
 $('dropper').onclick=()=>{colourPop(false);setPaintTool('pick');};
 // pressing anywhere else (the pattern included) closes the picker
-addEventListener('pointerdown',e=>{if(!$('colourPop').hidden&&!e.target.closest('#colourPop,#inkBtn,#gradBtn,#pbInk,#ask'))colourPop(false);},true);
+addEventListener('pointerdown',e=>{if(!$('colourPop').hidden&&!e.target.closest('#colourPop,#inkBtn,#ringHub,#gradBtn,#pbInk,#ask'))colourPop(false);},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colourPop(false);});
 // The cursor shows the brush at its true size (Speckle: where dots can land; Soft: a faint ring where the softness fades out;
 // Steadiness: the brush on its string). Faint ghosts on the other copies of the tile (and its mirror images inside the
@@ -193,7 +196,7 @@ function syncFx(){
 function setFx(v){
   const n=$(aperOn()?'anight':'night');
   if(v==='neon'&&paintFx!=='neon'&&!n.checked&&!setFx.asked){setFx.asked=true;n.checked=true;n.onchange();say('Night tiles are on, so the glow shows. Switch them off under Tile colours, top left.');}
-  paintFx=v;syncFx();
+  paintFx=v;syncFx();if(ringReady)ringSync();
 }
 document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.fx));
 document.querySelectorAll('[data-pal="metal"] button').forEach(b=>b.addEventListener('click',()=>{if(paintFx!=='metal')setFx('metal');}));

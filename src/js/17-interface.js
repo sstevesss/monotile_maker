@@ -9,7 +9,7 @@ for(const el of document.querySelectorAll('[data-slider]')){
   n.oninput=()=>{const v=n.valueAsNumber;if(v>=+r.min&&v<=+r.max){r.value=v;after();}};
   n.onchange=()=>{if(!Number.isNaN(n.valueAsNumber))r.value=n.valueAsNumber;n.value=r.value;after();};
 }
-function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth'||id==='stretch'||id==='angle')cache=null;redraw();}
+function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth'||id==='stretch'||id==='angle')cache=null;redraw();if(ringReady)ringSync();}
 function syncAngle(){const locked=!isFree($('sym').value),fixed=!stretchy($('sym').value);$('angle').disabled=$('angleN').disabled=locked;
   $('stretch').disabled=$('stretchN').disabled=fixed;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.

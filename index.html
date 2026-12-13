@@ -130,6 +130,27 @@ body.one .two{display:none}
 /* while a stroke is drawn, everything but the artwork fades to a whisper (the switch is under More settings) */
 .pill,#side,#status{transition:opacity .25s}
 body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transition:opacity .2s .12s}
+/* the hot ring (I5) */
+#ring,#ringDot{position:fixed;z-index:3;transition:opacity .25s}#ring{width:0;height:0}#ring[hidden],#ringDot[hidden],#ringCard[hidden],#ringTip[hidden]{display:none!important}
+body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transition:opacity .2s .12s}body.bare #ring *,body.bare #ringDot *{visibility:hidden!important}
+#ring::before{content:"";position:absolute;left:-94px;top:-94px;width:188px;height:188px;border-radius:50%;box-sizing:border-box;border:50px solid var(--ui);opacity:.45;pointer-events:none}body.bare #ring::before{visibility:hidden}
+#ring button,#ringDot{touch-action:none;color:var(--ink);padding:0;display:flex;align-items:center;justify-content:center}
+#ring .slot,#ringDot,#ringHub{width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:1px solid var(--line);background:var(--ui);box-shadow:var(--shadow);box-sizing:border-box}#ring .slot,#ringHub{position:absolute}
+#ringDot{cursor:grab}#ring .slot:hover{background:var(--chip);transform:scale(1.08)}#ring .slot>*,#ringHub>*,#ringDot>*,#ringCard .pics button>*{pointer-events:none}
+#ring .slot.cur{border:2px solid var(--on);box-shadow:0 0 0 3px color-mix(in srgb,var(--on) 35%,transparent),var(--shadow)}#ring .slot.off{opacity:.4}
+#ring .slot.empty{background:none;box-shadow:none;border:1.5px dashed var(--soft);opacity:.6}#ring .slot.empty .ic{width:16px;height:16px}#ring.editing .slot{border-style:dashed;border-color:var(--soft);cursor:grab;opacity:1}
+#ring.editing .slot.sel{border:2px solid var(--on);box-shadow:0 0 0 3px color-mix(in srgb,var(--on) 35%,transparent)}#ring .slot.drag{z-index:2;opacity:.85;transform:none}
+#ring .slot>span,#ringDot>span,#ringCard .pics span{display:flex;flex:none}#ring .slot .ic,#ringDot .ic{width:23px;height:23px}.paper{display:block;width:36px;height:36px;border-radius:50%;background:#f4f1ea;overflow:hidden}.paper.dark{background:#30343c}.paper canvas{display:block;width:100%;height:100%}
+#ring .dotc,#ringCard .dotc{width:30px;height:30px;border-radius:50%;border:2px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box}
+#ring #ringHub{width:54px;height:54px;margin:-27px 0 0 -27px;cursor:grab}#ringHub span{width:36px;height:36px;border-radius:50%;border:3px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box}
+#ringDot i{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;border:2px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box}
+#ringTab{position:absolute;left:-60px;top:99px;width:120px;height:34px;display:flex;align-items:center;justify-content:space-between;padding:2px;border-radius:17px;background:var(--ui);border:1px solid var(--line);box-shadow:var(--shadow);box-sizing:border-box}
+#ringTab button{width:36px;height:28px;border:0;border-radius:14px;background:none}#ringTab button:hover{background:var(--chip)}#ringTab button[aria-pressed=true]{background:var(--on);color:#fff}#ringTab .ic{width:17px;height:17px}#ringTab #ringGrip{cursor:grab;color:var(--soft)}
+#ringCard{position:fixed;z-index:3;width:286px;max-height:calc(100% - 24px);overflow:auto;flex-direction:column;align-items:stretch;gap:7px;padding:12px;box-sizing:border-box;background:var(--panel)}#ringCard header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#ringStore{display:flex;flex-direction:column;align-items:center;padding:7px;background:var(--on);border-color:var(--on);color:#fff;flex:none}#ringStore:disabled{background:var(--chip);border-color:var(--line);color:var(--soft)}#ringStore small{opacity:.85}
+#ringCard p{margin:2px 0 0;font-size:12px;color:var(--soft)}#ringCard .pics{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;flex:none}#ringPicks{max-height:128px;overflow:auto}#ringCard .pics button{height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:9px}
+#ringCard .pics .paper{width:34px;height:34px;border-radius:8px}#ringCard .pics .dotc{width:24px;height:24px}#ringCard .row button{flex:1;padding:6px 4px}
+#ringTip{position:fixed;z-index:3;right:12px;bottom:66px;max-width:290px;padding:9px 12px;font-size:13px;background:var(--on);color:#fff;pointer-events:none}
 #redo[hidden],#pullUp[hidden]{display:none!important}
 #status span{display:inline-block;background:var(--ui);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow)}
 #status button{pointer-events:auto;margin-left:6px;border:1px solid var(--line);background:var(--ui);border-radius:20px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);min-height:32px}
@@ -378,6 +399,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></symbol>
+    <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.2v.1M18.2 5.8v.1M20.8 12v.1M18.2 18.2v.1M12 20.8v.1M5.8 18.2v.1M3.2 12v.1M5.8 5.8v.1" stroke-width="3.4"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><path d="M7 9v.1M12 9v.1M17 9v.1M7 15v.1M12 15v.1M17 15v.1" stroke-width="2.6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <!-- a lopsided little flag, so turns and mirrors show in the picture cards -->
@@ -539,12 +563,28 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="edgeB" class="pill edge" role="slider" tabindex="0" aria-orientation="vertical" hidden><i></i><b></b></div>
 <div id="edgeTip" aria-hidden="true" hidden><i></i><b></b></div>
 <div id="wheel" role="menu" aria-label="Quick wheel: colours, brushes and more" hidden></div>
+<div id="ring" role="toolbar" aria-label="Hot ring" hidden>
+  <div id="ringSlots"></div>
+  <button id="ringHub" aria-label="Colour in hand" title="The colour in hand: click to change it, drag to move the ring"><span></span></button>
+  <div id="ringTab"><button id="ringEd" aria-pressed="false" aria-label="Edit the slots" title="Edit: choose what each slot holds"><svg class="ic"><use href="#i-tune"/></svg></button><button id="ringGrip" aria-label="Move the ring" title="Drag to move the ring"><svg class="ic"><use href="#i-grip"/></svg></button><button id="ringFold" aria-label="Fold the ring" title="Fold the ring into one button"><svg class="ic"><use href="#i-down"/></svg></button></div>
+</div>
+<button id="ringDot" aria-label="Open the hot ring" title="What is in hand. Click to open the hot ring, drag to move it" hidden><span></span><i></i></button>
+<div id="ringCard" class="pill" role="dialog" aria-label="What this slot holds" hidden>
+  <header><span id="ringCardT"></span><button id="ringCardX" class="b" aria-label="Finish editing" title="Finish editing (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <button id="ringStore" title="Put what is in your hand into this slot, with its size, opacity and effect"><b>Store what I am holding</b><small id="ringHolding"></small></button>
+  <p>Or choose a brush</p><div id="ringPicks" class="pics"></div>
+  <p>Or a tool, a colour or a stamp</p><div id="ringPicks2" class="pics"></div>
+  <p>Drag a slot onto another to swap them. A slot remembers the size and opacity you last used with it.</p>
+  <div class="row"><button id="ringEmpty" title="Leave this slot empty">Empty slot</button><button id="ringBack" title="Put all eight slots back as they came">Back to starters</button></div>
+</div>
+<div id="ringTip" class="pill" hidden></div>
 <div id="undoPill" class="pill">
   <button id="undo" class="b" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
   <button id="redo" class="b" aria-label="Redo" hidden><svg class="ic"><use href="#i-redo"/></svg></button>
 </div>
 <div id="viewPill" class="pill">
   <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button></div>
+  <button id="ringBtn" class="b desk-only" aria-pressed="false" aria-label="Hot ring" title="Hot ring: eight brushes and tools of your own, on the drawing"><svg class="ic"><use href="#i-ring"/></svg></button>
   <button id="guides" class="b" aria-pressed="false" aria-label="Hide guides"><svg class="ic"><use href="#i-eye"/></svg></button>
   <button id="zoomOut" class="b" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
   <span id="zoomPct">100%</span>
@@ -5914,7 +5954,7 @@ for(const el of document.querySelectorAll('[data-slider]')){
   n.oninput=()=>{const v=n.valueAsNumber;if(v>=+r.min&&v<=+r.max){r.value=v;after();}};
   n.onchange=()=>{if(!Number.isNaN(n.valueAsNumber))r.value=n.valueAsNumber;n.value=r.value;after();};
 }
-function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth'||id==='stretch'||id==='angle')cache=null;redraw();}
+function setSlider(id,v){$(id).value=v;$(id+'N').value=$(id).value;if(id==='smooth'||id==='stretch'||id==='angle')cache=null;redraw();if(ringReady)ringSync();}
 function syncAngle(){const locked=!isFree($('sym').value),fixed=!stretchy($('sym').value);$('angle').disabled=$('angleN').disabled=locked;
   $('stretch').disabled=$('stretchN').disabled=fixed;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
@@ -6313,7 +6353,9 @@ function syncPaintBar(){
   for(const b of document.querySelectorAll('[data-stamp]'))pressed(b,b.dataset.stamp===$('stampKind').value);
   $('inkRecent').hidden=$('inkBtn').hidden;if(popLent)syncPopBtns();
   if(t==='erase'||t==='pick'||t==='select')colourPop(false);
+  if(ringReady)ringSync();
 }
+var ringReady=false;  // true once the hot ring (39) is there
 // the column and the bar float beside the strip while painting (phones: they sit in the sheet instead)
 function syncPaintDock(){
   // (P13: in the aperiodic editor, while doodling with the Colours page shown)
@@ -6322,6 +6364,7 @@ function syncPaintDock(){
   for(const id of ['paintTools','paintBar']){const off=inSheet||id==='paintTools'?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
   if(typeof syncSculptBar==='function')syncSculptBar();
   if(!on){colourPop(false);if(popLent){galOpen(false);for(const k of ['fx','layers','magic'])popOpen(k,false);}}
+  if(ringReady)ringSync();
 }
 function placePaintDock(){
   const page=document.querySelector('[data-page="Draw"]'),inSheet=phone();
@@ -6331,7 +6374,7 @@ function placePaintDock(){
 }
 // the colour dot, and the colour picker it opens
 function showInk(){const rb=$('rainbow').checked;$('inkDot').classList.toggle('rainbow',rb);$('inkDot').style.background=rb?'':inkLook(ink);
-  const r=$('rainbowSw');if(r)pressed(r,rb);showGrad();if(phoneReady)phoneSync();}
+  const r=$('rainbowSw');if(r)pressed(r,rb);showGrad();if(phoneReady)phoneSync();if(ringReady)ringSync();}
 // the gradient's two colours, beside the colour dot while Fill is set to Gradient
 function showGrad(){showGradBox();}
 function colourPop(open){
@@ -6372,7 +6415,7 @@ $('inkBtn').onclick=()=>colourPop();
 $('popClose').onclick=()=>colourPop(false);
 $('dropper').onclick=()=>{colourPop(false);setPaintTool('pick');};
 // pressing anywhere else (the pattern included) closes the picker
-addEventListener('pointerdown',e=>{if(!$('colourPop').hidden&&!e.target.closest('#colourPop,#inkBtn,#gradBtn,#pbInk,#ask'))colourPop(false);},true);
+addEventListener('pointerdown',e=>{if(!$('colourPop').hidden&&!e.target.closest('#colourPop,#inkBtn,#ringHub,#gradBtn,#pbInk,#ask'))colourPop(false);},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colourPop(false);});
 // The cursor shows the brush at its true size (Speckle: where dots can land; Soft: a faint ring where the softness fades out;
 // Steadiness: the brush on its string). Faint ghosts on the other copies of the tile (and its mirror images inside the
@@ -6467,7 +6510,7 @@ function syncFx(){
 function setFx(v){
   const n=$(aperOn()?'anight':'night');
   if(v==='neon'&&paintFx!=='neon'&&!n.checked&&!setFx.asked){setFx.asked=true;n.checked=true;n.onchange();say('Night tiles are on, so the glow shows. Switch them off under Tile colours, top left.');}
-  paintFx=v;syncFx();
+  paintFx=v;syncFx();if(ringReady)ringSync();
 }
 document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.fx));
 document.querySelectorAll('[data-pal="metal"] button').forEach(b=>b.addEventListener('click',()=>{if(paintFx!=='metal')setFx('metal');}));
@@ -10333,6 +10376,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('night',G3,'Night tiles','n',()=>cmdTick(aperOn()?'anight':'night','Night tiles'),{ed:'both',words:'dark black tiles glow',at:'#night,#anight'});
   command('bare',G3,'Hide everything but the drawing','f',()=>barePage(),{ed:'both',words:'panels buttons full screen focus clean interface',tip:'Hide every button and panel. The same key, or Show buttons, brings them back'});
   command('turn',G3,'Turn the view','shift+r',()=>cmdTurn(15),{rep:1,ed:'both',words:'rotate canvas angle',tip:'Turn the view 15 degrees. Your tile is not changed, and Fit puts the view back'});
+  command('ring',G3,'Hot ring','q',()=>ringKey(),{ed:'both',words:'palette quick slots favourite brushes wheel own tools',at:'#ringBtn'});
   command('zoomIn',G3,'Zoom in','+ = ctrl++ ctrl+=',()=>zoomBy(1.25),{rep:1,ed:'both',words:'closer bigger',at:'#zoomIn'});
   command('zoomOut',G3,'Zoom out','- ctrl+-',()=>zoomBy(0.8),{rep:1,ed:'both',words:'further smaller',at:'#zoomOut'});
   command('fit',G3,'Fit: put the view back','0 ctrl+0',()=>$('view').click(),{ed:'both',words:'reset zoom centre middle',at:'#view'});
@@ -10853,6 +10897,281 @@ addEventListener('pointerdown',e=>{if(e.pointerType==='pen'&&$('fingerPan').chec
 // tips for fingers
 $('undo').addEventListener('click',e=>{if(e.pointerType==='touch')touchTip('undo','Undone. Tapping the drawing with two fingers does this too.');});
 for(const q of ['#strip [data-tool=paint]','#strip [data-atool=doodle]'])document.querySelector(q).addEventListener('click',e=>{if(phone()&&$('wheelOn').checked)touchTip('wheel','Hold a finger still on the drawing for colours and brushes.');});
+// ---------- the hot ring (I5, step 1) ----------
+// A small palette on the drawing: eight slots round the colour in hand, dragged about by its middle or its grip, folded to one
+// button, shown and hidden with Q or the button beside the eye. Computers and tablets only (phones have the quick wheel). Off at first.
+// A slot holds {k:'hand',...} = a paint tool as it was held (its brush, size, opacity, effect: what ringUses lists), {k:'do',id} = a
+// command, {k:'colour',c}, or null. While you paint with a slot, what you change on the bar is what the slot remembers.
+const RING_R=70;
+const RING_DO={undo:['Undo','#i-undo'],redo:['Redo','#i-redo'],bare:['Hide all buttons','#i-eye']};
+const RING_TOOLS={pencil:'#i-brush',line:'#i-line',rect:'#i-rect',ellipse:'#i-ellipse',free:'#i-free',stamp:'#i-stamp',fill:'#i-fill',erase:'#i-erase',pick:'#i-pick',select:'#i-select',thread:'#i-thread'};
+const RING_NAMES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand shape',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread',spray:'Speckle',vine:'Vine'};
+const ringNoInk=()=>!cmdPainting()||['erase','pick','select','thread'].includes(paintTool);
+// what a tool has that is worth remembering
+function ringUses(h){
+  const t=h.t,out=[];if(['pick','select','thread'].includes(t))return out;
+  if(t!=='fill')out.push('pen');if(t!=='stamp')out.push('op');
+  if(t==='pencil'&&h.br==='soft')out.push('soft');if(t==='erase')out.push('esoft');if(t==='spray')out.push('density');if(t==='fill')out.push('tol');
+  if(h.fx&&h.fx!=='flat'){out.push('fxs');if(h.fx==='neon')out.push('fxc');}
+  return out;
+}
+// what is in hand now, as a slot
+function ringHand(){
+  const t=paintTool,h={k:'hand',t};
+  if(t==='pencil')h.br=brushStyle;if(t==='pattern'){if(!curBrush)return null;h.pb=curBrush;}if(t==='stamp')h.st=$('stampKind').value;
+  if(t==='rect'||t==='ellipse'||t==='free')h.fi=$('filled').checked;if(t==='fill')h.fk=fillKind;if(fxTool(t))h.fx=paintFx;
+  for(const id of ringUses(h))h[id]=val(id);
+  return h;
+}
+const ringSame=(a,b)=>!!a&&!!b&&a.k==='hand'&&b.k==='hand'&&a.t===b.t&&a.br===b.br&&a.st===b.st&&(!a.pb||pbKey(a.pb)===pbKey(b.pb));
+const ringExact=(a,b)=>ringSame(a,b)&&a.fx===b.fx&&a.fi===b.fi&&a.fk===b.fk&&ringUses(a).every(id=>a[id]===b[id]);
+function ringStart(){
+  const hand=(t,o)=>({k:'hand',t,...(fxTool(t)?{fx:'flat'}:{}),...o});
+  return [hand('pencil',{br:'smooth',pen:1.2,op:100}),hand('pencil',{br:'soft',pen:3,op:60,soft:60}),hand('spray',{pen:2,op:100,density:100}),
+    hand('pattern',{pb:(READY.find(x=>x[0]==='Braid')||READY[0])[1],pen:2.4,op:100}),
+    hand('erase',{pen:2,op:100,esoft:0}),hand('pick'),hand('fill',{fk:'plain',op:100,tol:25}),{k:'do',id:'undo'}];
+}
+let ring={on:false,folded:false,x:null,y:null,slots:ringStart()},ringAt=-1,ringLast=-1,ringBusy=false,ringEdit=-1,ringDrawn='',ringTimer=0;
+
+// ----- keeping it on this device -----
+function ringRead(q){
+  if(!q||typeof q!=='object')return null;
+  if(q.k==='do')return Object.hasOwn(RING_DO,q.id)?{k:'do',id:q.id}:null;
+  if(q.k==='colour')return typeof q.c==='string'&&/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(q.c)?{k:'colour',c:q.c.toLowerCase()}:null;
+  if(q.k!=='hand'||!(q.t==='pattern'||q.t==='spray'||q.t==='vine'||Object.hasOwn(RING_TOOLS,q.t)))return null;
+  const h={k:'hand',t:q.t};
+  if(q.t==='pencil')h.br=q.br==='soft'?'soft':'smooth';
+  if(q.t==='stamp'){if(!Object.hasOwn(STAMP_NAMES,q.st))return null;h.st=q.st;}
+  if(q.t==='pattern'){
+    const pb=readBrush(q.pb),k=pbKey(pb),r=READY.find(x=>pbKey(x[1])===k),m=madeBrushes.find(b=>pbKey(b)===k);
+    h.pb=r?r[1]:m||pb;if(!r&&!m)brushInfo.set(pb,{name:String(q.name||'My brush').slice(0,30)});
+  }
+  if(q.t==='rect'||q.t==='ellipse'||q.t==='free')h.fi=!!q.fi;if(q.t==='fill')h.fk=q.fk==='gradient'?'gradient':'plain';
+  if(fxTool(q.t))h.fx=q.fx==='neon'||q.fx==='metal'?q.fx:'flat';
+  for(const id of ringUses(h)){const r=$(id),v=q[id];h[id]=typeof v==='number'&&Number.isFinite(v)?Math.max(+r.min,Math.min(+r.max,v)):val(id);}
+  return h;
+}
+try{
+  const o=JSON.parse(localStorage.getItem('monotile-ring')||'null');
+  if(o&&Array.isArray(o.slots)){
+    ring.on=!!o.on;ring.folded=!!o.folded;if(Number.isFinite(o.x)&&Number.isFinite(o.y)){ring.x=o.x;ring.y=o.y;}
+    ring.slots=Array.from({length:8},(_,i)=>{try{return ringRead(o.slots[i]);}catch(e){return null;}});
+  }
+}catch(e){}
+function ringSave(now){
+  clearTimeout(ringTimer);if(!now){ringTimer=setTimeout(ringSave,400,true);return;}ringTimer=0;
+  try{localStorage.setItem('monotile-ring',JSON.stringify({v:1,on:ring.on,folded:ring.folded,x:ring.x,y:ring.y,slots:ring.slots.map(s=>s&&s.pb?{...s,name:brushName(s.pb)}:s)}));}catch(e){}
+}
+addEventListener('pagehide',()=>{if(ringTimer)ringSave(true);});
+
+// ----- names and pictures -----
+function ringName(s){
+  if(!s)return 'Empty';if(s.k==='do')return RING_DO[s.id][0];if(s.k==='colour')return 'Colour';
+  return s.t==='pattern'?brushName(s.pb):s.t==='stamp'?STAMP_NAMES[s.st]:s.t==='pencil'?(s.br==='soft'?'Soft':'Smooth'):RING_NAMES[s.t];
+}
+function ringSays(s){
+  if(!s||s.k!=='hand')return s&&s.k==='colour'?'Colour '+s.c:ringName(s);
+  const out=[ringName(s)];if(s.fx==='neon')out.push('Neon');if(s.fx==='metal')out.push('Metallic');if(s.fk==='gradient')out.push('gradient');if(s.fi)out.push('filled');
+  if(s.pen!==undefined)out.push('size '+s.pen);if(s.op!==undefined)out.push(s.op+'%');return out.join(', ');
+}
+const ringSvg=h=>`<svg class="ic"><use href="${h}"/></svg>`;
+const ringPale=c=>{const n=parseInt(c.slice(1,7),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>205;};
+const ringDark=c=>{const n=parseInt(c.slice(1,7),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11<70;};
+// a brush is shown as a short stroke of it, in the ink in hand, thicker when its size is bigger and fainter when see-through
+function ringStroke(s){
+  const p=document.createElement('span'),pic=document.createElement('canvas'),n=72,c=pic.getContext('2d'),col=inkNow();pic.width=pic.height=n;p.className='paper';p.append(pic);
+  const own=s.pb&&!s.pb.f?s.pb.art[0].c:col,pts=[];if(ringPale(own))p.classList.add('dark');
+  for(let i=0;i<=24;i++)pts.push(9+i*54/24,n/2-10*Math.sin(i/24*2*Math.PI));
+  const w=Math.max(4,Math.min(26,3+s.pen*6)),line=w=>{c.lineWidth=w;c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.stroke();};
+  pic.style.opacity=Math.max(.3,(s.op??100)/100);c.lineCap=c.lineJoin='round';c.strokeStyle=c.fillStyle=col;
+  if(s.fx==='metal'){const g=c.createLinearGradient(0,12,0,60);for(const [a,t] of [[0,0],[.3,75],[.5,0],[.75,50],[1,0]])g.addColorStop(a,`color-mix(in srgb,white ${t}%,${col})`);c.strokeStyle=c.fillStyle=g;}
+  if(s.fx==='neon'){p.classList.toggle('dark',!ringDark(own));c.shadowColor=col;c.shadowBlur=14;}
+  if(s.t==='vine')magicDraw(c,{k:'line',mg:'vine',sd:5,p:pts,w:Math.max(3,Math.min(6,s.pen*2)),c:col},[1,0,0,1,0,0]);
+  else if(s.t==='pattern'){const pb=s.pb;magicDraw(c,{k:'line',mg:'pat',pb,p:pb.one?[n/2,n/2]:pts,w:pb.one?Math.min(54,60/pb.len):Math.max(12,Math.min(24,s.pen*7)),c:own},[1,0,0,1,0,0]);}
+  else if(s.t==='spray'){let z=7;const r=()=>(z=z*16807%2147483647)/2147483647;
+    for(let i=0;i<200;i++){const k=2*Math.floor(r()*25),a=r()*6.3,d=(w/2+5)*Math.sqrt(r());c.beginPath();c.arc(pts[k]+Math.cos(a)*d,pts[k+1]+Math.sin(a)*d,1.5,0,7);c.fill();}}
+  else if(s.br==='soft'){c.globalAlpha=.13;for(let v=w*1.5;v>=2;v-=w/7)line(v);}
+  else line(w);
+  if(s.fx==='neon'&&s.t==='pencil'){c.shadowBlur=0;c.strokeStyle=`color-mix(in srgb,white 70%,${col})`;line(w*.4);}
+  return p;
+}
+function ringPic(s){
+  if(s.k==='hand'&&isBrush(s.t))return ringStroke(s);
+  const e=document.createElement('span');
+  if(s.k==='colour'){e.className='dotc';e.style.background=inkLook(s.c);}
+  else e.innerHTML=ringSvg(s.k==='do'?RING_DO[s.id][1]:s.t==='stamp'?'#i-'+STAMP_ICONS[s.st]:RING_TOOLS[s.t]);
+  return e;
+}
+// the never-repeating editor has fewer paint tools
+const ringNot=s=>aperOn()&&!!s&&s.k==='hand'&&!APER_TOOLS.includes(s.t);
+
+// ----- using a slot -----
+function ringTake(i){
+  const s=ring.slots[i];if(!s){ringEditAt(i);return;}
+  if(s.k==='do'){cmdRun(cmdById.get(s.id));return;}
+  if(ringNot(s)){say(`${ringName(s)} is only for tiles that repeat.`);return;}
+  if(s.k==='colour'){if(ringNoInk())cmdPaint(cmdBrush());chooseInk(s.c);return;}
+  ringSync();ringBusy=true;
+  try{
+    if(s.br)brushStyle=s.br;if(s.pb)curBrush=s.pb;if(s.st)$('stampKind').value=s.st;if(s.fi!==undefined)$('filled').checked=s.fi;if(s.fk)fillKind=s.fk;
+    for(const id of ringUses(s))setSlider(id,s[id]);
+    cmdPaint(s.t);if(s.fx&&s.fx!==paintFx)setFx(s.fx);
+  }finally{ringBusy=false;}
+  ringAt=ringLast=i;ringSync();
+}
+// called when the tool, brush, colour or a setting may have changed: the slot in use learns it, and the pictures follow
+function ringSync(){
+  if(ringBusy)return;
+  if(!phone()&&cmdPainting()){
+    const h=ringHand();
+    if(ringAt>=0&&!ringSame(ring.slots[ringAt],h))ringAt=-1;
+    if(ringAt<0&&ringLast>=0&&ringExact(ring.slots[ringLast],h))ringAt=ringLast;   // back from a short use of another tool
+    else if(ringAt>=0&&!ringExact(ring.slots[ringAt],h)){ring.slots[ringAt]=h;ringSave();}
+  }
+  ringShow();
+}
+const ringKeyOf=o=>JSON.stringify(o,(k,v)=>k==='pb'?pbKey(v):v);
+function ringShow(){
+  const on=ring.on&&!phone(),open=on&&!ring.folded,painting=cmdPainting();
+  pressed($('ringBtn'),ring.on);if(!open)ringEdit=-1;
+  if($('ring').hidden===open)$('ring').hidden=!open;if($('ringDot').hidden===(on&&ring.folded))$('ringDot').hidden=!(on&&ring.folded);
+  if(!on){$('ringCard').hidden=true;return;}
+  const h=painting?ringHand():null,rb=$('rainbow').checked,key=[ink,inkNow(),rb,painting,ringAt,ringEdit,ring.folded,aperOn(),ringKeyOf(ring.slots),ringKeyOf(h),tool,document.body.dataset.adraw].join('|');
+  if(key===ringDrawn)return;ringDrawn=key;
+  for(const d of [$('ringHub').firstElementChild,$('ringDot').lastElementChild]){d.classList.toggle('rainbow',rb);d.style.background=rb?'':inkLook(ink);}
+  if(open){
+    $('ring').classList.toggle('editing',ringEdit>=0);pressed($('ringEd'),ringEdit>=0);
+    ring.slots.forEach((s,i)=>{
+      const b=$('ringSlots').children[i],no=ringNot(s),cur=painting&&i===ringAt;b.className='slot'+(s?'':' empty')+(no?' off':'')+(cur&&ringEdit<0?' cur':'')+(i===ringEdit?' sel':'');
+      const look=s?ringKeyOf(s)+inkNow():'';if(b.look!==look){b.look=look;if(s)b.replaceChildren(ringPic(s));else b.innerHTML=ringSvg('#i-plus');}
+      b.title=ringEdit>=0?`Slot ${i+1}: ${ringSays(s)}. Click to choose what goes here, or drag it onto another slot to swap them`:s?ringSays(s)+(no?' (only for tiles that repeat)':''):'Empty slot: click to put something here';
+      b.setAttribute('aria-label',b.title);pressed(b,cur);
+    });
+  }else{
+    const now=$('ringDot').firstElementChild;
+    if(h)now.replaceChildren(ringPic(h));
+    else now.innerHTML=ringSvg(aperOn()?(document.body.dataset.adraw==='move'?'#i-pan':'#i-push'):{push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve',pan:'#i-pan'}[tool]||'#i-brush');
+  }
+  if(ringEdit>=0)ringCard();else $('ringCard').hidden=true;
+}
+
+// ----- showing, folding and dragging it about -----
+// ring.x, ring.y is where it was left; it is drawn as near to there as the window allows
+function ringPlace(){
+  if(ring.x===null){ring.x=230;ring.y=Math.round(innerHeight*.55);}
+  const put=(e,l,t,r,b)=>{e.style.left=Math.max(l,Math.min(innerWidth-r,ring.x))+'px';e.style.top=Math.max(t,Math.min(innerHeight-b,ring.y))+'px';};
+  put($('ring'),100,100,100,138);put($('ringDot'),28,28,28,28);
+  if(!$('ringCard').hidden)ringCardPlace();
+}
+function ringTipOff(){$('ringTip').hidden=true;try{localStorage.setItem('monotile-ringtip','1');}catch(e){}}
+function ringSet(on,folded){
+  colourPop(false);ring.on=on;ring.folded=folded;ringEdit=-1;ringPlace();ringShow();ringSave();ringTipOff();
+}
+// Q: show it, open it when folded, or put it away
+function ringKey(){
+  if(phone()){say('The hot ring is for bigger screens. Here, hold a finger still on the drawing for colours and brushes.');return;}
+  ringSet(!ring.on||ring.folded,false);
+}
+function ringDrag(el,click){
+  let moved=false;
+  el.addEventListener('pointerdown',e=>{
+    moved=false;if(e.button)return;
+    const x=e.clientX,y=e.clientY,box=(ring.folded?$('ringDot'):$('ring')).style,x0=parseFloat(box.left),y0=parseFloat(box.top);
+    const go=v=>{
+      if(v.pointerId!==e.pointerId||!moved&&Math.hypot(v.clientX-x,v.clientY-y)<5)return;
+      if(!moved){moved=true;colourPop(false);}ring.x=x0+v.clientX-x;ring.y=y0+v.clientY-y;ringPlace();
+    };
+    const end=v=>{
+      if(v.pointerId!==e.pointerId)return;el.removeEventListener('pointermove',go);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);
+      if(moved){ring.x=parseFloat(box.left);ring.y=parseFloat(box.top);ringSave();}
+    };
+    el.setPointerCapture(e.pointerId);el.addEventListener('pointermove',go);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  });
+  el.addEventListener('click',()=>{if(moved){moved=false;return;}if(click)click();});
+}
+ringDrag($('ringGrip'));ringDrag($('ringDot'),()=>ringSet(true,false));
+ringDrag($('ringHub'),()=>{
+  if(!$('colourPop').hidden){colourPop(false);return;}
+  if(ringNoInk())cmdPaint(cmdBrush());
+  colourPop(true);const p=$('colourPop'),r=$('ringHub').getBoundingClientRect(),x=r.left+r.width/2;winMove(p,0,0);
+  p.style.maxHeight=innerHeight-24+'px';p.style.left=(x+110+p.offsetWidth>innerWidth-12?Math.max(12,x-110-p.offsetWidth):x+110)+'px';
+  p.style.top=Math.max(12,Math.min(innerHeight-p.offsetHeight-12,r.top+r.height/2-p.offsetHeight/2))+'px';
+});
+$('ringBtn').onclick=()=>ringSet(!ring.on,false);$('ringFold').onclick=()=>ringSet(true,true);
+$('ringEd').onclick=()=>ringEditAt(ringEdit>=0?-1:Math.max(0,ringAt));
+// pressing the ring leaves the keyboard where it is, so Space still pans and the arrow keys still nudge
+for(const id of ['ring','ringDot'])$(id).addEventListener('mousedown',e=>e.preventDefault());
+// the slots: click to use; while editing, click to choose one, and drag one onto another to swap them
+for(let i=0;i<8;i++){
+  const b=document.createElement('button'),a=-Math.PI/2+i*Math.PI/4;let moved=false;
+  b.style.left=RING_R*Math.cos(a)+'px';b.style.top=RING_R*Math.sin(a)+'px';b.className='slot';$('ringSlots').append(b);
+  b.addEventListener('pointerdown',e=>{
+    moved=false;if(e.button||ringEdit<0)return;const x=e.clientX,y=e.clientY;b.setPointerCapture(e.pointerId);
+    const go=v=>{if(!moved&&Math.hypot(v.clientX-x,v.clientY-y)<7)return;moved=true;b.classList.add('drag');b.style.translate=`${v.clientX-x}px ${v.clientY-y}px`;};
+    const end=v=>{
+      b.removeEventListener('pointermove',go);b.removeEventListener('pointerup',end);b.removeEventListener('pointercancel',end);
+      b.classList.remove('drag');b.style.translate='';if(!moved||v.type==='pointercancel')return;
+      const c=$('ring').getBoundingClientRect(),dx=v.clientX-c.left,dy=v.clientY-c.top,j=(Math.round((Math.atan2(dy,dx)+Math.PI/2)/(Math.PI/4))+8)%8,d=Math.hypot(dx,dy);
+      if(j===i||d<RING_R-34||d>RING_R+40)return;
+      const s=ring.slots,to=q=>q===i?j:q===j?i:q;[s[i],s[j]]=[s[j],s[i]];ringAt=to(ringAt);ringLast=to(ringLast);ringEdit=j;ringSave();ringShow();
+    };
+    b.addEventListener('pointermove',go);b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
+  });
+  b.onclick=()=>{if(moved){moved=false;return;}if(ringEdit>=0)ringEditAt(i);else ringTake(i);};
+}
+
+// ----- choosing what a slot holds -----
+function ringEditAt(i){ringEdit=i;ringBackSay();ringShow();}
+function ringPut(s,mine){
+  const i=ringEdit;if(i<0)return;ring.slots[i]=s;ringBackSay();
+  if(mine)ringAt=ringLast=i;else{if(ringAt===i)ringAt=-1;if(ringLast===i)ringLast=-1;}
+  ringSave();ringShow();
+}
+function ringCard(){
+  const s=ring.slots[ringEdit],h=cmdPainting()?ringHand():null,first=$('ringCard').hidden,look=inkNow()+ink+brushVer;$('ringCard').hidden=false;
+  $('ringCardT').textContent=`Slot ${ringEdit+1}: ${ringName(s)}`;$('ringStore').disabled=!h;
+  $('ringHolding').textContent=h?ringSays(h):'Pick a brush or paint tool first';$('ringEmpty').disabled=!s;
+  if(first||$('ringPicks').dataset.look!==look){
+    $('ringPicks').dataset.look=look;
+    const fill=(box,list)=>$(box).replaceChildren(...list.map(q=>{const b=document.createElement('button');b.append(ringPic(q));b.title=q.k==='colour'?'The colour in hand, one click away':ringName(q);b.setAttribute('aria-label',b.title);b.onclick=()=>ringPut(q);return b;}));
+    const st=ringStart(),hand=(t,o)=>({k:'hand',t,pen:1.8,op:100,fx:'flat',...o});
+    fill('ringPicks',[st[0],st[1],st[2],hand('vine'),...brushList().concat(READY.map(x=>x[1])).map(pb=>hand('pattern',{pb,pen:2.4}))]);
+    fill('ringPicks2',[{k:'colour',c:ink},st[4],st[5],st[6],{k:'hand',t:'select'},hand('line'),hand('rect',{fi:false}),hand('ellipse',{fi:false}),
+      ...Object.keys(STAMP_NAMES).map(q=>({k:'hand',t:'stamp',st:q,fx:'flat',pen:1.8})),...Object.keys(RING_DO).map(id=>({k:'do',id}))]);
+  }
+  ringCardPlace();
+}
+function ringCardPlace(){
+  const c=$('ringCard'),x=parseFloat($('ring').style.left),y=parseFloat($('ring').style.top),w=c.offsetWidth,h=c.offsetHeight;
+  c.style.left=(x+108+w>innerWidth-12?Math.max(12,x-108-w):x+108)+'px';c.style.top=Math.max(12,Math.min(innerHeight-h-12,y-h/2+20))+'px';
+}
+$('ringStore').onclick=()=>{const h=cmdPainting()&&ringHand();if(h)ringPut(h,true);};
+$('ringEmpty').onclick=()=>ringPut(null);$('ringCardX').onclick=()=>ringEditAt(-1);
+// Back to starters can be taken back until the next change
+let ringOld=null;
+function ringBackSay(){ringOld=null;$('ringBack').textContent='Back to starters';}
+$('ringBack').onclick=()=>{
+  const was=ringOld?null:ring.slots;ring.slots=ringOld||ringStart();ringAt=ringLast=-1;ringBackSay();
+  if(was){ringOld=was;$('ringBack').textContent='Undo that';}ringSave();ringShow();
+};
+addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||ringEdit<0||popNow()||document.querySelector('dialog[open]'))return;
+  e.preventDefault();e.stopPropagation();ringEditAt(-1);
+},true);
+
+// ----- keeping up with the rest of the page -----
+for(const t of ['input','change'])document.addEventListener(t,e=>{if(e.target.closest('#paintBar,#fxPop,#colourPop,#side'))ringSync();});
+addEventListener('resize',()=>{ringPlace();ringSync();});
+// once ever, for people who change tools a lot: say that it is there
+let ringSwaps=0,ringWas='';
+for(const c of [cv,$('ac')])c.addEventListener('pointerdown',()=>{
+  if(ring.on||phone()||ringSwaps>5||!cmdPainting())return;
+  const h=paintTool+brushStyle;if(h!==ringWas){ringWas=h;ringSwaps++;}if(ringSwaps!==5)return;ringSwaps=9;
+  try{if(localStorage.getItem('monotile-ringtip'))return;}catch(e){}
+  ringTipOff();const k=keyWords('ring');$('ringTip').textContent=`Swapping tools a lot? ${k?k+' or the ring button below shows':'The ring button below shows'} the hot ring: eight tools of your own, beside the drawing.`;
+  $('ringTip').hidden=false;setTimeout(()=>{$('ringTip').hidden=true;},9000);
+});
+ringReady=true;ringPlace();ringSync();
 </script>
 </body>
 </html>

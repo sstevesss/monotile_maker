@@ -103,7 +103,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | R3 | Retire the old side menus: everything found only there gets a place in the new design (`reviews/R3-old-menus.md`) | M-L | Reviewed 2026-12-13, choices made. Done and pushed: steps 1 to 4 on 2026-12-13, 5 to 7 on 2026-12-14 |
 | I3 | Review the starter designs under New: they look wonky (see "Asked for later" below) | S-M | Done and pushed 2026-12-13: nine new ones, three rows of three |
 | I4 | Our own button designs: a full set of icons drawn for this app (see "Asked for later" below) | M | After R3, I5 and I6, so every button is in its final place (owner, 2026-12-13) |
-| I5 | The hot ring: a small palette to drag about on the drawing, eight slots of your own (see "Asked for later" below) | M-L | Designed 2026-12-13, mockup `mockups/hot-ring.html`, choices made; build after R3, before I4 |
+| I5 | The hot ring: a small palette to drag about on the drawing, eight slots of your own (see "Asked for later" below) | M-L | Designed 2026-12-13, mockup `mockups/hot-ring.html`, choices made. Step 1 (paint slots, storing, dragging, folding, Q) done and pushed 2026-12-14; step 2 next |
 | I6 | Explore, built from the tiles themselves (`reviews/I6-explore.md`, facts in `reviews/I6-tile-properties.md`). In order: the eight characters; Take it apart; Fit my shape over every kind (with the triangle scale fix); Look, for one tile then for two. Later: Wrap it (a paper test first), then the rest of the list there | L, in parts | Designed 2026-12-13. Agreed by the owner as a step of its own: after the hot ring (I5), before the icons (I4) |
 | I2 | Review: would a standalone, downloadable app be worth it? (see "Asked for later" below) | S (review only) | For later (owner, 2026-12-13) |
 
@@ -273,6 +273,8 @@ Owner (2026-12-13): "include another plan step for creating our own button desig
 - Each must be readable at the smallest size used and without its label, look right pressed, pale and in both looks, and stay a small
   inline drawing (no picture files, no icon library). Labels and tooltips stay.
 - After R3, so nothing is drawn for a button that is about to move or go. Fits with the looks pass: do them together if that is still wanted.
+- Owner (2026-12-14): this phase is where the overall look is settled, not only the icons. The hot ring is part of it: its pale track, slots, middle,
+  little bar and folded button, and how brushes are pictured in it. (The owner likes how the ring works: "for a v1 this is awesome".)
 ### I2: Standalone app, a review of suitability (no building)
 Owner: "a review of suitability for a standalone app for people to download and run more efficiently than in browser (this would
 be a whole nother project, but it'd be worth reviewing suitability)".

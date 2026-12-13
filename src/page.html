@@ -130,6 +130,27 @@ body.one .two{display:none}
 /* while a stroke is drawn, everything but the artwork fades to a whisper (the switch is under More settings) */
 .pill,#side,#status{transition:opacity .25s}
 body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transition:opacity .2s .12s}
+/* the hot ring (I5) */
+#ring,#ringDot{position:fixed;z-index:3;transition:opacity .25s}#ring{width:0;height:0}#ring[hidden],#ringDot[hidden],#ringCard[hidden],#ringTip[hidden]{display:none!important}
+body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transition:opacity .2s .12s}body.bare #ring *,body.bare #ringDot *{visibility:hidden!important}
+#ring::before{content:"";position:absolute;left:-94px;top:-94px;width:188px;height:188px;border-radius:50%;box-sizing:border-box;border:50px solid var(--ui);opacity:.45;pointer-events:none}body.bare #ring::before{visibility:hidden}
+#ring button,#ringDot{touch-action:none;color:var(--ink);padding:0;display:flex;align-items:center;justify-content:center}
+#ring .slot,#ringDot,#ringHub{width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:1px solid var(--line);background:var(--ui);box-shadow:var(--shadow);box-sizing:border-box}#ring .slot,#ringHub{position:absolute}
+#ringDot{cursor:grab}#ring .slot:hover{background:var(--chip);transform:scale(1.08)}#ring .slot>*,#ringHub>*,#ringDot>*,#ringCard .pics button>*{pointer-events:none}
+#ring .slot.cur{border:2px solid var(--on);box-shadow:0 0 0 3px color-mix(in srgb,var(--on) 35%,transparent),var(--shadow)}#ring .slot.off{opacity:.4}
+#ring .slot.empty{background:none;box-shadow:none;border:1.5px dashed var(--soft);opacity:.6}#ring .slot.empty .ic{width:16px;height:16px}#ring.editing .slot{border-style:dashed;border-color:var(--soft);cursor:grab;opacity:1}
+#ring.editing .slot.sel{border:2px solid var(--on);box-shadow:0 0 0 3px color-mix(in srgb,var(--on) 35%,transparent)}#ring .slot.drag{z-index:2;opacity:.85;transform:none}
+#ring .slot>span,#ringDot>span,#ringCard .pics span{display:flex;flex:none}#ring .slot .ic,#ringDot .ic{width:23px;height:23px}.paper{display:block;width:36px;height:36px;border-radius:50%;background:#f4f1ea;overflow:hidden}.paper.dark{background:#30343c}.paper canvas{display:block;width:100%;height:100%}
+#ring .dotc,#ringCard .dotc{width:30px;height:30px;border-radius:50%;border:2px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box}
+#ring #ringHub{width:54px;height:54px;margin:-27px 0 0 -27px;cursor:grab}#ringHub span{width:36px;height:36px;border-radius:50%;border:3px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box}
+#ringDot i{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;border:2px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box}
+#ringTab{position:absolute;left:-60px;top:99px;width:120px;height:34px;display:flex;align-items:center;justify-content:space-between;padding:2px;border-radius:17px;background:var(--ui);border:1px solid var(--line);box-shadow:var(--shadow);box-sizing:border-box}
+#ringTab button{width:36px;height:28px;border:0;border-radius:14px;background:none}#ringTab button:hover{background:var(--chip)}#ringTab button[aria-pressed=true]{background:var(--on);color:#fff}#ringTab .ic{width:17px;height:17px}#ringTab #ringGrip{cursor:grab;color:var(--soft)}
+#ringCard{position:fixed;z-index:3;width:286px;max-height:calc(100% - 24px);overflow:auto;flex-direction:column;align-items:stretch;gap:7px;padding:12px;box-sizing:border-box;background:var(--panel)}#ringCard header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#ringStore{display:flex;flex-direction:column;align-items:center;padding:7px;background:var(--on);border-color:var(--on);color:#fff;flex:none}#ringStore:disabled{background:var(--chip);border-color:var(--line);color:var(--soft)}#ringStore small{opacity:.85}
+#ringCard p{margin:2px 0 0;font-size:12px;color:var(--soft)}#ringCard .pics{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;flex:none}#ringPicks{max-height:128px;overflow:auto}#ringCard .pics button{height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:9px}
+#ringCard .pics .paper{width:34px;height:34px;border-radius:8px}#ringCard .pics .dotc{width:24px;height:24px}#ringCard .row button{flex:1;padding:6px 4px}
+#ringTip{position:fixed;z-index:3;right:12px;bottom:66px;max-width:290px;padding:9px 12px;font-size:13px;background:var(--on);color:#fff;pointer-events:none}
 #redo[hidden],#pullUp[hidden]{display:none!important}
 #status span{display:inline-block;background:var(--ui);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow)}
 #status button{pointer-events:auto;margin-left:6px;border:1px solid var(--line);background:var(--ui);border-radius:20px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);min-height:32px}
@@ -378,6 +399,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></symbol>
+    <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.2v.1M18.2 5.8v.1M20.8 12v.1M18.2 18.2v.1M12 20.8v.1M5.8 18.2v.1M3.2 12v.1M5.8 5.8v.1" stroke-width="3.4"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><path d="M7 9v.1M12 9v.1M17 9v.1M7 15v.1M12 15v.1M17 15v.1" stroke-width="2.6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <!-- a lopsided little flag, so turns and mirrors show in the picture cards -->
@@ -539,12 +563,28 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="edgeB" class="pill edge" role="slider" tabindex="0" aria-orientation="vertical" hidden><i></i><b></b></div>
 <div id="edgeTip" aria-hidden="true" hidden><i></i><b></b></div>
 <div id="wheel" role="menu" aria-label="Quick wheel: colours, brushes and more" hidden></div>
+<div id="ring" role="toolbar" aria-label="Hot ring" hidden>
+  <div id="ringSlots"></div>
+  <button id="ringHub" aria-label="Colour in hand" title="The colour in hand: click to change it, drag to move the ring"><span></span></button>
+  <div id="ringTab"><button id="ringEd" aria-pressed="false" aria-label="Edit the slots" title="Edit: choose what each slot holds"><svg class="ic"><use href="#i-tune"/></svg></button><button id="ringGrip" aria-label="Move the ring" title="Drag to move the ring"><svg class="ic"><use href="#i-grip"/></svg></button><button id="ringFold" aria-label="Fold the ring" title="Fold the ring into one button"><svg class="ic"><use href="#i-down"/></svg></button></div>
+</div>
+<button id="ringDot" aria-label="Open the hot ring" title="What is in hand. Click to open the hot ring, drag to move it" hidden><span></span><i></i></button>
+<div id="ringCard" class="pill" role="dialog" aria-label="What this slot holds" hidden>
+  <header><span id="ringCardT"></span><button id="ringCardX" class="b" aria-label="Finish editing" title="Finish editing (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <button id="ringStore" title="Put what is in your hand into this slot, with its size, opacity and effect"><b>Store what I am holding</b><small id="ringHolding"></small></button>
+  <p>Or choose a brush</p><div id="ringPicks" class="pics"></div>
+  <p>Or a tool, a colour or a stamp</p><div id="ringPicks2" class="pics"></div>
+  <p>Drag a slot onto another to swap them. A slot remembers the size and opacity you last used with it.</p>
+  <div class="row"><button id="ringEmpty" title="Leave this slot empty">Empty slot</button><button id="ringBack" title="Put all eight slots back as they came">Back to starters</button></div>
+</div>
+<div id="ringTip" class="pill" hidden></div>
 <div id="undoPill" class="pill">
   <button id="undo" class="b" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
   <button id="redo" class="b" aria-label="Redo" hidden><svg class="ic"><use href="#i-redo"/></svg></button>
 </div>
 <div id="viewPill" class="pill">
   <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button></div>
+  <button id="ringBtn" class="b desk-only" aria-pressed="false" aria-label="Hot ring" title="Hot ring: eight brushes and tools of your own, on the drawing"><svg class="ic"><use href="#i-ring"/></svg></button>
   <button id="guides" class="b" aria-pressed="false" aria-label="Hide guides"><svg class="ic"><use href="#i-eye"/></svg></button>
   <button id="zoomOut" class="b" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
   <span id="zoomPct">100%</span>

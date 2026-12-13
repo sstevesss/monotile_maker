@@ -247,7 +247,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-straighten` for Hold to straighten (P8), `monotile-brushes` for My brushes (P9f), `monotile-hello` once the welcome note is put away, `monotile-keys` and `monotile-keysmoved` for changed keys (R1 batch 6),
+`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-straighten` for Hold to straighten (P8), `monotile-brushes` for My brushes (P9f), `monotile-hello` once the welcome note is put away, `monotile-ring` and `monotile-ringtip` for the hot ring, `monotile-keys` and `monotile-keysmoved` for changed keys (R1 batch 6),
 `monotile-gallery` for which My designs entry each editor came from). Old saved projects must keep opening. Every file and autosave is one wrapper,
 `{app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`); v4 (paint P1a) adds the optional `design.art`, v3 files open unchanged.
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
@@ -602,6 +602,13 @@ colours and the theme cards `[data-theme]`, which set the `theme`/`atheme` lists
 Step 7: the side panel is never shown on a computer (`#side.folded{display:none}`; nothing calls `fold(false)` there). It stays in the page as the home of the controls the bars and
 pop-ups borrow, and as the phones' sheets. tests/common.py sets `window.keepPanel` so the older checks still have it open; checks of what people see use their own page without it.
 Kaleidoscope tiles: `#sculptBar` shows only why the shape cannot change (`lockText()`). `cmdShow` (36) opens a paint setting in its pop-up (`cmdPopIn`), or says what to choose first.
+
+## The hot ring (I5; step 1 done)
+`39-hot-ring.js`: eight slots round the colour in hand (`#ring`; folded `#ringDot`; `#ringCard` chooses what a slot holds), key Q, `#ringBtn` in the view pill, never on phones,
+kept in `localStorage` `monotile-ring` (`ringRead` checks it) and `monotile-ringtip`. A slot is `{k:'hand',t,br|pb|st|fi|fk,fx,...}` (a paint tool as held; `ringUses` lists the settings it remembers),
+`{k:'do',id}` (a command) or `{k:'colour',c}`. `ringSync()` (from syncPaintBar, syncPaintDock, showInk, setSlider, setFx and the bar's inputs) lets the slot in use (`ringAt`) learn the settings; after a short
+use of another tool it is in use again only if nothing changed (`ringLast`, `ringExact`). A new paint setting worth remembering goes into `ringUses`. `#ring` itself has no size: tests look at `#ringHub`.
+Step 2 (not built): sculpt slots, holding Q or a pen's side button to spring it up, a slot's own colour, locking a slot.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
