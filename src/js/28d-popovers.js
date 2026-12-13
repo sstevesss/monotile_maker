@@ -14,7 +14,12 @@ function popReturn(name){for(const [el,ph] of popLent[name]||[])ph.replaceWith(e
 // put a pop-up under its button, inside the window (least: not further left than this, if it fits)
 function popPlace(p,btn,least){
   if(phone()){p.style.top=p.style.left=p.style.maxHeight='';return;}   // a sheet above the toolbar (page.html)
-  const r=btn.getBoundingClientRect(),top=r.bottom+8;
+  const r=btn.getBoundingClientRect();
+  // a button at the bottom of the window: the pop-up stands on it
+  if(r.top>innerHeight/2){
+    p.style.maxHeight=r.top-20+'px';p.style.top=Math.max(8,r.top-12-p.offsetHeight)+'px';
+    p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-12,r.left+r.width/2-p.offsetWidth/2))+'px';return;}
+  const top=r.bottom+8;
   p.style.top=top+'px';p.style.maxHeight=Math.max(180,innerHeight-top-12)+'px';
   p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-12,Math.max(least||0,r.left-12)))+'px';
 }
@@ -24,6 +29,10 @@ const POPS={
   layers:{box:'layersPop',btn:'layersBtn',take:()=>[$('layersBox'),$('clear')]},
   magic:{box:'magicPop',btn:'magicPopBtn',take:()=>[$('magicBox')]},
   menu:{box:'menuPop',btn:'menuBtn',take:()=>[]},
+  // how the pattern is shown: the zoom number at the bottom right opens it, in either editor
+  view:{box:'viewPop',btn:'zoomPct',take:()=>aperOn()?[$('azoom').closest('.sl'),$('arot').closest('.sl'),$('alines').closest('label')]
+    :[$('zoom').closest('.sl'),$('rot').closest('.sl'),$('viewGuides'),$('lines').closest('label'),$('mirrorMarks').closest('label'),$('viewFun'),$('jelly').closest('label'),$('morph').closest('label')]},
+  rules:{box:'rulesPop',btn:'rulesBtn',take:()=>[$('one').closest('label'),$('minSize').closest('label'),$('smooth').closest('.sl'),$('straight').closest('label'),$('round')]},
   edge:{box:'edgePop',btn:'edgeDetail',take:()=>[$('sideRow'),$('edge'),$('aedgeHint')]},
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
@@ -63,14 +72,14 @@ for(const k in POPS){
   btn.onclick=()=>popOpen(k);
 }
 addEventListener('pointerdown',e=>{
-  for(const k in POPS)if(!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill'))popOpen(k,false);},true);
+  for(const k in POPS)if(!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill'+(k==='view'?',#viewPill':'')))popOpen(k,false);},true);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||asking||!popNow()||document.querySelector('dialog[open]'))return;
   if(e.target.type==='text'&&e.target!==$('hex')&&e.target!==$('repFind'))return;  // renaming something: Esc is for that
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['menuBtn','repeatBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','zoomPct','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
   const first=id==='repeatBtn'?$('repFind'):[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});
@@ -247,7 +256,7 @@ function repSync(){
   const k=repNow(),b=$('repeatBtn'),two=!aperOn()&&S.count===2&&!k.startsWith('pair:'),now=k+(two?' two':'');
   if(b.dataset.now!==now){
     const i=repInfo(k);b.dataset.now=now;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':two?'Two tiles: ':'')+i.name;$('repeatPic').src=REPEAT_PICS[k];
-    b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and tile colours`;
+    b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail, corner angle and tile colours`;
   }
   if($('repPop').hidden)return;
   if(repTabWas!==repTab()){repTabWas=repTab();repChip='';repFilter();}
@@ -258,10 +267,7 @@ function repSync(){
   if(popRepeat!==want){
     popReturn('repeatSet');popRepeat=want;
     popLend('repeatSet',want==='aper'?[$('atheme').closest('label'),$('aby').closest('label'),$('anight').closest('label')]
-      :[$('detailSeg').parentNode,$('theme').closest('label'),$('mixRow'),$('nightRow')],$('repSet'));
+      :[$('detailSeg').parentNode,$('angle').closest('.sl'),$('stretch').closest('.sl'),$('balance').closest('.sl'),$('theme').closest('label'),$('mixRow'),$('nightRow')],$('repSet'));
   }
 }
-$('repMore').onclick=()=>{popOpen('repeat',false);
-  if(aperOn()){if(document.body.dataset.adraw==='doodle')document.querySelector('[data-atool=push]').click();showPage(toolPage());panelAuto=false;}else showPage('Pattern');
-  if(folded())fold(false);};
 repSync();syncPopBtns();showRecent();

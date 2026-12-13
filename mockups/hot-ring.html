@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" data-look="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hot ring: palette mockup</title>
+<style>
+:root{--bg:#f4f2ee;--ui:rgba(255,255,255,.94);--panel:#fff;--ink:#22252b;--soft:#6b6f78;--line:#dedad2;--on:#2e5eaa;--chip:#f1eee8;--shadow:0 2px 10px rgba(0,0,0,.12);color-scheme:light}
+html[data-look=dark]{--bg:#17191d;--ui:rgba(34,37,43,.94);--panel:#22252b;--ink:#eceae4;--soft:#9aa0aa;--line:#3a3e47;--on:#5b8fe0;--chip:#2c3038;--shadow:0 2px 12px rgba(0,0,0,.45);color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer}
+button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+.pill{position:absolute;z-index:2;background:var(--ui);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);display:flex;align-items:center;gap:2px;padding:4px}
+.b{display:flex;align-items:center;justify-content:center;gap:6px;min-width:36px;height:36px;padding:0 8px;border:0;border-radius:9px;background:none;white-space:nowrap;box-sizing:border-box}
+.b:hover{background:var(--chip)}.b[aria-pressed=true]{background:var(--on);color:#fff}
+/* test bar: not part of the app */
+#test{flex:none;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:#101216;color:#dcdde1;font-size:12px}
+#test b{opacity:.7;font-weight:600;margin-right:4px}
+#test button{background:#262a31;border-color:#3a3e47;color:#eee;padding:4px 9px;font-size:12px}
+#test button[aria-pressed=true]{background:#5b8fe0;border-color:#5b8fe0}
+#test .gap{width:10px}
+#wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#0d0f12}
+#stage{position:relative;width:100%;height:100%;overflow:hidden;background:var(--bg)}
+#wrap.phone #stage{width:390px;height:780px;max-height:100%;border-radius:22px;border:6px solid #2a2d34;box-sizing:border-box}
+canvas.layer{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none}
+#ink{cursor:crosshair}
+/* fake frame, sized like the app's */
+#strip{left:12px;top:50%;transform:translateY(-50%);flex-direction:column;gap:2px;padding:5px}
+#strip button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;height:44px;padding:0;border:0;border-radius:9px;background:none;font-size:10.5px;gap:2px;flex:none}
+#strip button:hover{background:var(--chip)}#strip button[aria-pressed=true]{background:var(--on);color:#fff}
+#strip .sep{height:1px;background:var(--line);margin:3px 6px;align-self:stretch}
+#bar{left:50%;top:12px;transform:translateX(-50%);gap:12px;padding:5px 12px;height:44px;box-sizing:border-box;font-size:13px}
+#bar label{display:flex;align-items:center;gap:6px;color:var(--soft)}
+#bar input[type=range]{width:110px}
+#bar b{font-weight:600}
+#inkDot{width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);outline:1px solid var(--line);padding:0;box-sizing:border-box}
+#viewp{right:12px;bottom:12px}
+#undoP{left:12px;bottom:12px}
+#topL{left:12px;top:12px;padding:4px 12px;font-weight:700}
+.phone #strip{display:none}
+.phone #bar{display:none}
+#say{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:var(--ui);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;box-shadow:var(--shadow);opacity:0;transition:opacity .25s;pointer-events:none;z-index:7;white-space:nowrap}
+#say.on{opacity:1}
+body.bare .pill:not(#viewp){visibility:hidden}
+
+/* ---------- the hot ring ---------- */
+#pal{position:absolute;width:0;height:0;z-index:5;transition:opacity .22s}
+#pal[hidden],#dot[hidden],#card[hidden],#cpop[hidden],#wheel[hidden],#lab[hidden]{display:none}
+#pal .track{position:absolute;left:-93px;top:-93px;width:186px;height:186px;pointer-events:none}
+.slot{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;padding:0;border:1px solid var(--line);background:var(--ui);color:var(--ink);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;transition:transform .12s,background .12s}
+.slot:hover{transform:scale(1.1);background:var(--chip)}
+.slot.cur{border:2px solid var(--on);box-shadow:0 0 0 2px color-mix(in srgb,var(--on) 25%,transparent),var(--shadow)}
+.slot .paper{width:34px;height:34px;border-radius:50%;background:#f4f1ea;display:block;overflow:hidden;pointer-events:none}
+.slot .paper canvas{width:34px;height:34px;display:block}
+.slot .ic{width:23px;height:23px}
+.slot .dotc{width:30px;height:30px;border-radius:50%;border:2px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box;pointer-events:none}
+.slot.keep{box-shadow:0 0 0 3px var(--kc),var(--shadow)}
+.slot.lock::after{content:"";position:absolute;right:1px;bottom:1px;width:9px;height:9px;border-radius:50%;background:var(--ink);border:2px solid var(--panel)}
+.slot.empty{background:none;border:1.5px dashed var(--line);box-shadow:none;width:14px;height:14px;margin:-7px 0 0 -7px;opacity:.7}
+.slot.empty .ic{display:none}
+.editing .slot.empty{width:44px;height:44px;margin:-22px 0 0 -22px;opacity:1}
+.editing .slot.empty .ic{display:block;color:var(--soft)}
+.editing .slot{border-style:dashed}
+.editing .slot.sel{border:2px solid var(--on);border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--on) 25%,transparent)}
+.slot.drag{z-index:9;transition:none;opacity:.85}
+#hub{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;padding:0;border:1px solid var(--line);background:var(--ui);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;cursor:grab}
+#hub span{width:36px;height:36px;border-radius:50%;border:3px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box;pointer-events:none}
+#hub:active{cursor:grabbing}
+#tab{position:absolute;left:-58px;top:96px;width:116px;height:32px;display:flex;align-items:center;justify-content:space-between;padding:2px;border-radius:16px;background:var(--ui);border:1px solid var(--line);box-shadow:var(--shadow);box-sizing:border-box}
+#tab button{width:30px;height:28px;padding:0;border:0;border-radius:14px;background:none;display:flex;align-items:center;justify-content:center}
+#tab button:hover{background:var(--chip)}#tab button[aria-pressed=true]{background:var(--on);color:#fff}
+#tab .ic{width:17px;height:17px}
+#tab .grip{cursor:grab;color:var(--soft)}
+#lab{position:absolute;left:-110px;top:-136px;width:220px;text-align:center;pointer-events:none}
+#lab span{display:inline-block;background:var(--ui);border:1px solid var(--line);border-radius:10px;padding:3px 10px;font-size:12px;box-shadow:var(--shadow);white-space:nowrap}
+#setName{position:absolute;left:-40px;top:-8px;width:80px;text-align:center;font-size:10.5px;color:var(--soft);pointer-events:none;opacity:0;transition:opacity .3s}
+#setName.on{opacity:1}
+/* resting: nearly out of the way while a stroke is going */
+body.drawing #pal,body.drawing #dot{opacity:.18;pointer-events:none}
+/* folded */
+#dot{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;padding:0;z-index:5;border:1px solid var(--line);background:var(--ui);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;transition:opacity .22s}
+#dot .paper{width:34px;height:34px;border-radius:50%;background:#f4f1ea;overflow:hidden;pointer-events:none}
+#dot .paper canvas{width:34px;height:34px;display:block}
+#dot .ic{width:23px;height:23px}
+#dot i{position:absolute;right:-2px;bottom:-2px;width:16px;height:16px;border-radius:50%;border:2px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box;pointer-events:none}
+/* slot card (editing) */
+#card{position:absolute;z-index:6;width:262px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:10px;box-sizing:border-box}
+#card h4{margin:0 0 8px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+#card .big{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:46px;line-height:1.15;background:var(--on);color:#fff;border-color:var(--on);font-weight:600;border-radius:10px}
+#card .big small{font-weight:400;opacity:.85;font-size:11.5px}
+#card .big:disabled{background:var(--chip);color:var(--soft);border-color:var(--line);cursor:default}
+#card .cap{font-size:11.5px;color:var(--soft);margin:10px 0 4px}
+.chips{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.chips button{height:38px;padding:0;border-radius:9px;display:flex;align-items:center;justify-content:center;position:relative}
+.chips button .paper{width:28px;height:28px;border-radius:50%;background:#f4f1ea;overflow:hidden;pointer-events:none}
+.chips button .paper canvas{width:28px;height:28px;display:block}
+.chips button .dotc{width:22px;height:22px;border-radius:50%;border:2px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box}
+#card label{display:flex;align-items:center;gap:7px;font-size:12.5px;margin-top:7px}
+#card .foot{display:flex;gap:6px;margin-top:10px}
+#card .foot button{flex:1;font-size:12.5px;padding:6px 4px}
+#card .x{padding:0;width:24px;height:24px;border:0;background:none}
+#card .tiny{font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.35}
+/* colour pop-up (stand-in for the app's own) */
+#cpop{position:absolute;z-index:8;width:196px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:10px;box-sizing:border-box}
+#cpop .sw{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#cpop .sw button{width:24px;height:24px;border-radius:50%;padding:0;border:2px solid var(--panel);outline:1px solid var(--line)}
+#cpop p{margin:0 0 6px;font-size:11.5px;color:var(--soft)}
+/* summoned at the pointer */
+#wheel{position:absolute;width:0;height:0;z-index:8}
+#wheel::before{content:"";position:absolute;left:-128px;top:-128px;width:256px;height:256px;border-radius:50%;background:var(--ui);border:1px solid var(--line);box-shadow:var(--shadow);box-sizing:border-box}
+#wheel .slot{box-shadow:none}
+#wheel .slot.on{background:var(--on);border-color:var(--on)}
+#wheel .col{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;padding:0;border:2px solid var(--panel);outline:1px solid var(--line)}
+#wheel .col.on{outline:2px solid var(--on);transform:scale(1.15)}
+.phone #pal{--k:1}
+.note{position:absolute;left:12px;top:70px;max-width:230px;font-size:11.5px;color:var(--soft);line-height:1.35;pointer-events:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-push" viewBox="0 0 24 24"><path d="M3 12h9M8.5 8l4 4-4 4"/><path d="M17 3c3.5 5 3.5 13 0 18"/></symbol>
+    <symbol id="i-grow" viewBox="0 0 24 24"><path d="M12 4c5 0 8 3 8 8s-3 8-8 8-8-3-8-8 3-8 8-8z"/><path d="M12 8.5v7M8.5 12h7"/></symbol>
+    <symbol id="i-curve" viewBox="0 0 24 24"><path d="M4 18C6 8 18 16 20 6"/><path d="M4 18l4.5-6.5M20 6l-3.5 7"/><circle cx="4" cy="18" r="1.6"/><circle cx="20" cy="6" r="1.6"/></symbol>
+    <symbol id="i-carve" viewBox="0 0 24 24"><path d="M12 4c5 0 8 3 8 8s-3 8-8 8-8-3-8-8 3-8 8-8z" stroke-dasharray="3 2.6"/><path d="M8.5 12h7"/></symbol>
+    <symbol id="i-paint" viewBox="0 0 24 24"><path d="M14 4l6 6-8 8-6-6z"/><path d="M6 12c-2 2-3 5-3 8 3 0 6-1 8-3"/></symbol>
+    <symbol id="i-pan" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></symbol>
+    <symbol id="i-smooth" viewBox="0 0 24 24"><path d="M3 9l3-3 3 4 3-4 3 4 3-4 3 3"/><path d="M3 17c4-2 14-2 18 0"/></symbol>
+    <symbol id="i-pattern" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></symbol>
+    <symbol id="i-explore" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></symbol>
+    <symbol id="i-new" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V12M11 11.5V4.5a1.5 1.5 0 013 0V12M14 11.5V6a1.5 1.5 0 013 0v7c0 4-2.5 7-6 7-2.5 0-4-1.3-5.3-3.3L3.5 13a1.5 1.5 0 012.5-1.6L8 14"/></symbol>
+    <symbol id="i-doodle" viewBox="0 0 24 24"><path d="M3 17c3-6 5-6 6-2s3 4 5-2 4-5 7-1"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+    <symbol id="i-designs" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="13" rx="2"/><path d="M8 2.5h11a2 2 0 012 2v11"/><path d="M6 15l3-3.5 2.5 2.5 2-2 2.5 3"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17v.5"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></symbol>
+    <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3" y="11" width="9" height="9" rx="1"/><circle cx="16" cy="8" r="5"/></symbol>
+    <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/></symbol>
+    <symbol id="i-fill" viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z"/><path d="M20 15c0 2-1 3-2 3s-2-1-2-3l2-3z"/></symbol>
+    <symbol id="i-erase" viewBox="0 0 24 24"><path d="M8 20l-4-4L14 6l5 5-9 9zM9 9l6 6M8 20h12"/></symbol>
+    <symbol id="i-select" viewBox="0 0 24 24"><path d="M4 4h4M12 4h3M19 4v4M19 12v3M4 8v3M4 15v5h4M12 20h2"/><path d="M13 13l7 3-3 1-1 3z"/></symbol>
+    <symbol id="i-thread" viewBox="0 0 24 24"><path d="M3 17c3-6 6 2 9-4s6-6 9-2"/><circle cx="12" cy="13" r="2.2"/></symbol>
+    <symbol id="i-pick" viewBox="0 0 24 24"><path d="M15 4l5 5-3 1-7 7H7v-3l7-7z"/><path d="M4 20l3-3"/></symbol>
+    <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19L19 5"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></symbol>
+    <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6"/></symbol>
+    <symbol id="i-vine" viewBox="0 0 24 24"><path d="M4 20C9 15 14 12 20 4"/><path d="M9 15c-3 0-5-2-5-4 3 0 5 2 5 4zM13 11c0-3 2-5 4-5 0 3-2 5-4 5zM15 8.5c3 0 5 1 5 3-3 0-5-1-5-3z" fill="currentColor"/></symbol>
+    <symbol id="i-magic" viewBox="0 0 24 24"><path d="M5 19L15 9M13 5l1-2 1 2 2 1-2 1-1 2-1-2-2-1zM19 11l.7-1.3L21 9l-1.3-.7L19 7l-.7 1.3L17 9l1.3.7zM8 4l.5-1 .5 1 1 .5-1 .5-.5 1-.5-1-1-.5z"/></symbol>
+    <symbol id="i-free" viewBox="0 0 24 24"><path d="M5 17C4 10 9 5 14 6s6 6 2 9-7 4-11 2z"/></symbol>
+    <symbol id="i-eyes" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><circle cx="17" cy="12" r="4"/><circle cx="9.5" cy="13" r="1.6" fill="currentColor"/><circle cx="18" cy="13" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><path d="M6 13c3 4.5 9 4.5 12 0"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20C2 13 4 4.5 12 9c8-4.5 10 4 0 11z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></symbol>
+    <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <!-- a lopsided little flag, so turns and mirrors show in the picture cards -->
+    <symbol id="m" viewBox="-10 -10 20 20" overflow="visible"><path d="M-6,-8 h10 l-4,5 h5 l-9,11 l2,-8 h-4z" fill="currentColor" stroke="none"/></symbol>
+  </defs>
+</svg>
+
+
+<div id="test">
+  <b>Hot ring mockup</b>
+  <button id="tOpen" title="Show the ring where it was left">Ring open</button>
+  <button id="tFold" title="Fold the ring into one small button">Folded</button>
+  <button id="tEdit" title="Open the ring with the edit card for one slot">Edit a slot</button>
+  <button id="tSummon" title="Show the ring that springs up at the pointer: hold still on the drawing, or hold Q">Summoned</button>
+  <button id="tSet" title="Switch between the Draw ring and the Shape ring (it follows the tool by itself)">Shape set</button>
+  <span class="gap"></span>
+  <button id="tLook" title="Light or dark">Dark</button>
+  <button id="tPhone" aria-pressed="false" title="Show a phone-sized window">Phone size</button>
+  <button id="tReset" title="Start again with the starter slots">Reset</button>
+  <span style="opacity:.6;margin-left:8px">Draw on the pattern. Q shows or hides the ring. Hold still on the drawing (0.5 s) to spring it up at the pointer.</span>
+</div>
+<div id="wrap"><div id="stage">
+  <canvas id="base" class="layer"></canvas>
+  <canvas id="ink" class="layer"></canvas>
+
+  <div id="topL" class="pill" title="(stand-in for the app's top bar)">Monotile</div>
+  <div id="bar" class="pill">
+    <button id="inkDot" title="Colour in hand. Opens the colours"></button>
+    <b id="handName">Soft brush</b>
+    <label id="szL" title="Size of the brush in hand. The slot you are on remembers it">Size <input id="size" type="range" min="2" max="60" value="30"><span id="szV">30</span></label>
+    <label id="opL" title="How solid the brush is. The slot you are on remembers it">Opacity <input id="op" type="range" min="10" max="100" value="45"><span id="opV">45%</span></label>
+  </div>
+  <div id="strip" class="pill">
+    <button data-t="push" title="Push: shape the tile"><svg class="ic"><use href="#i-push"/></svg>Push</button>
+    <button data-t="grow" title="Grow: add to the tile"><svg class="ic"><use href="#i-grow"/></svg>Grow</button>
+    <button data-t="carve" title="Carve: cut from the tile"><svg class="ic"><use href="#i-carve"/></svg>Carve</button>
+    <button data-t="curves" title="Curves: move points on the edge"><svg class="ic"><use href="#i-curve"/></svg>Curves</button>
+    <div class="sep"></div>
+    <button data-t="brush" title="Brush: draw on the tile"><svg class="ic"><use href="#i-brush"/></svg>Brush</button>
+    <button data-t="fill" title="Fill an area"><svg class="ic"><use href="#i-fill"/></svg>Fill</button>
+    <button data-t="erase" title="Eraser"><svg class="ic"><use href="#i-erase"/></svg>Eraser</button>
+    <button data-t="pick" title="Pick a colour from the drawing"><svg class="ic"><use href="#i-pick"/></svg>Pick</button>
+  </div>
+  <div id="undoP" class="pill"><button class="b" id="fundo" title="Undo"><svg class="ic"><use href="#i-undo"/></svg></button></div>
+  <div id="viewp" class="pill">
+    <button class="b" id="ringBtn" aria-pressed="true" title="Show or hide the hot ring (Q)"><svg class="ic"><use href="#i-ring"/></svg></button>
+    <button class="b" title="Hide or show the panels"><svg class="ic"><use href="#i-eye"/></svg></button>
+    <button class="b" title="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>100%
+    <button class="b" title="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
+    <button class="b" title="Fit the pattern to the window"><svg class="ic"><use href="#i-fit"/></svg>Fit</button>
+  </div>
+
+  <div id="pal" hidden>
+    <svg class="track" viewBox="-93 -93 186 186"><circle r="70" fill="none" stroke="var(--ui)" stroke-opacity=".3" stroke-width="50"/><circle r="95" fill="none" stroke="var(--line)" stroke-opacity=".6"/><circle r="45" fill="none" stroke="var(--line)" stroke-opacity=".6"/></svg>
+    <div id="lab" hidden><span id="labT"></span></div>
+    <div id="slots"></div>
+    <button id="hub" title="Colour in hand. Click to change it, drag to move the ring"><span></span></button>
+    <div id="setName"></div>
+    <div id="tab">
+      <button id="edBtn" title="Edit the ring: choose what goes in each slot" aria-pressed="false"><svg class="ic"><use href="#i-tune"/></svg></button>
+      <button class="grip" id="grip" title="Drag to move the ring"><svg class="ic"><use href="#i-grip"/></svg></button>
+      <button id="foldBtn" title="Fold the ring into a small button"><svg class="ic"><use href="#i-fold"/></svg></button>
+    </div>
+  </div>
+  <button id="dot" hidden title="Hot ring. Click to open, drag to move"></button>
+  <div id="card" hidden></div>
+  <div id="cpop" hidden></div>
+  <div id="wheel" hidden></div>
+  <div id="say"></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+const SP='<symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke-dasharray="4.2 2.6"/><circle cx="12" cy="12" r="2.6"/></symbol><symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7" r="1.2" fill="currentColor"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="17" r="1.2" fill="currentColor"/><circle cx="15" cy="17" r="1.2" fill="currentColor"/></symbol><symbol id="i-fold" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="i-hand" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></symbol>';
+document.querySelector('svg defs').insertAdjacentHTML('beforeend',SP);
+const ico=h=>`<svg class="ic"><use href="#${h}"/></svg>`;
+
+/* ---------- what can go in a slot ---------- */
+const BR={ // brushes: a look, its own size and opacity to start with
+  smooth:{name:'Smooth pen',size:6,op:100},
+  soft:{name:'Soft brush',size:30,op:45},
+  speckle:{name:'Speckle',size:26,op:100},
+  vine:{name:'Vine',size:12,op:100},
+  rope:{name:'Rope',size:16,op:100},
+  hearts:{name:'Hearts',size:20,op:100}
+};
+const TL={ // tools and actions
+  erase:{name:'Eraser',i:'i-erase',sz:1},pick:{name:'Pick colour',i:'i-pick'},fill:{name:'Fill',i:'i-fill'},select:{name:'Select',i:'i-select'},
+  shapes:{name:'Shapes',i:'i-shape'},stamp:{name:'Stamps',i:'i-stamp'},
+  push:{name:'Push',i:'i-push',sc:1},grow:{name:'Grow',i:'i-grow',sc:1},carve:{name:'Carve',i:'i-carve',sc:1},curves:{name:'Curves',i:'i-curve',sc:1},
+  smoothstep:{name:'Smooth the tile',i:'i-smooth',act:1},onetile:{name:'One tile view',i:'i-pattern',act:1},
+  undo:{name:'Undo',i:'i-undo',act:1},redo:{name:'Redo',i:'i-redo',act:1},hide:{name:'Hide panels',i:'i-eye',act:1}
+};
+const PAL=['#22252b','#e8503a','#f0a030','#f2d64b','#5aa05a','#2f8fb8','#2e5eaa','#7a4fa0','#d9609a','#8a5a3a','#ffffff','#9aa0aa'];
+const br=(id,o={})=>({k:'brush',id,size:BR[id].size,op:BR[id].op,keep:false,colour:null,lock:false,...o});
+const tl=id=>({k:'tool',id});
+const starter=()=>({
+  draw:[br('smooth'),br('soft'),br('speckle'),br('rope'),tl('erase'),tl('pick'),tl('fill'),tl('undo')],
+  shape:[tl('push'),tl('grow'),tl('carve'),tl('curves'),tl('smoothstep'),tl('onetile'),tl('undo'),tl('redo')]
+});
+let slots=starter(),set='draw';
+let hand={tool:'brush',brush:'soft',size:30,op:45,colour:'#2e5eaa'};
+let act=1,before=null,mode='pinned'; // active slot, tool before an errand
+let ed=false,sel=-1,folded=false,shown=true,phone=false,cur={x:250,y:300};
+const cs=()=>slots[set];
+
+/* ---------- drawing a brush (used by the thumbnails and the fake canvas) ---------- */
+function seeded(n){let s=n|0||1;return()=>((s=Math.imul(s,1664525)+1013904223|0)>>>0)/4294967296;}
+function leaf(c,x,y,a,r,col){c.save();c.translate(x,y);c.rotate(a);c.beginPath();c.ellipse(r,0,r,r*.45,0,0,7);c.fillStyle=col;c.fill();c.restore();}
+function heart(c,x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.beginPath();c.moveTo(0,.9);c.bezierCurveTo(-1.6,-.2,-.9,-1.2,0,-.5);c.bezierCurveTo(.9,-1.2,1.6,-.2,0,.9);c.fillStyle=col;c.fill();c.restore();}
+// one little piece of stroke from a to b; o holds the look and a running distance
+function seg(c,a,b,o){
+  const w=o.w,col=o.colour,d=Math.hypot(b.x-a.x,b.y-a.y),ang=Math.atan2(b.y-a.y,b.x-a.x);c.save();c.globalAlpha=o.op;c.lineCap=c.lineJoin='round';
+  if(o.id==='smooth'){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}
+  else if(o.id==='soft'){c.filter=`blur(${Math.max(1,w*.28)}px)`;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}
+  else if(o.id==='speckle'){c.fillStyle=col;const n=Math.ceil(d*w/(o.thumb?4:10)+1);for(let i=0;i<n;i++){const t=Math.random(),r=Math.random()*w*.8,q=Math.random()*6.3;c.beginPath();c.arc(a.x+(b.x-a.x)*t+Math.cos(q)*r,a.y+(b.y-a.y)*t+Math.sin(q)*r,Math.max(.7,w*(o.thumb?.11:.05)),0,7);c.fill();}}
+  else if(o.id==='vine'){c.strokeStyle=col;c.lineWidth=Math.max(1,w*.22);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();o.acc=(o.acc||0)+d;if(o.acc>w*1.4){o.acc=0;o.sd=-(o.sd||1);leaf(c,b.x,b.y,ang+o.sd*.9,w*.7,col);}}
+  else if(o.id==='rope'){c.strokeStyle=col;c.lineWidth=Math.max(1,w*.32);o.ph=(o.ph||0)+d/(w*.9);const nx=-Math.sin(ang),ny=Math.cos(ang),k=Math.sin(o.ph)*w*.34,k0=Math.sin((o.ph||0)-d/(w*.9))*w*.34;
+    for(const s of [1,-1]){c.beginPath();c.moveTo(a.x+nx*k0*s,a.y+ny*k0*s);c.lineTo(b.x+nx*k*s,b.y+ny*k*s);c.globalAlpha=o.op*(Math.cos(o.ph)*s>0?1:.55);c.stroke();}}
+  else if(o.id==='hearts'){o.acc=(o.acc||0)+d;if(o.acc>w*1.3||o.first){o.acc=0;o.first=0;heart(c,b.x,b.y,w*.55,col);}}
+  else if(o.id==='erase'){c.globalCompositeOperation='destination-out';c.globalAlpha=1;c.lineWidth=w;c.strokeStyle='#000';c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}
+  c.restore();
+}
+function look(id,size,op,colour,k){ // k = scale from "size" to pixels
+  return {id,w:Math.max(1.2,size*k),op:op/100,colour,first:1};
+}
+function thumb(cv,s,colour,px){ // a little S-shaped stroke in the brush's own look
+  const dpr=2,n=px;cv.width=cv.height=n*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);c.clearRect(0,0,n,n);
+  const sc=n/34,o=look(s.id,s.size,s.op,colour,.3*sc);o.thumb=1;o.w=Math.min(o.w,n*.34);
+  if(s.id==='speckle'||s.id==='hearts'||s.id==='vine'||s.id==='rope')o.w=Math.min(o.w,n*(s.id==='speckle'?.5:.2));
+  Math.random=(function(r){return r})(Math.random); // keep it simple
+  const rnd=seeded(7),R=Math.random;Math.random=rnd;
+  let prev=null;for(let i=0;i<=24;i++){const t=i/24,p={x:n*.12+t*n*.76,y:n*.5-Math.sin(t*Math.PI*2)*n*.2*(1-.2*t)+(t-.5)*n*-.16};if(prev)seg(c,prev,p,o);prev=p;}
+  Math.random=R;
+}
+/* ---------- the fake canvas ---------- */
+const base=$('base'),ink=$('ink');let W=0,H=0;
+function fit(){
+  const r=stage.getBoundingClientRect();W=Math.round(r.width);H=Math.round(r.height);
+  for(const c of [base,ink]){ if(c===ink&&c.width&&c.width!==W){const t=document.createElement('canvas');t.width=c.width;t.height=c.height;t.getContext('2d').drawImage(c,0,0);c.width=W;c.height=H;c.getContext('2d').drawImage(t,0,0);}else{if(c.width!==W){c.width=W;c.height=H;}}}
+  const c=base.getContext('2d'),T=phone?130:200,cols=['#e9a23b','#4f8fc4','#7fb069','#c96b86'];
+  const ox=(W/2-T*1.5)|0,oy=(H/2-T*1.5)|0;
+  for(let y=-3;y<H/T+3;y++)for(let x=-3;x<W/T+3;x++){const px=ox+x*T,py=oy+y*T;c.fillStyle=cols[((x&1)+2*(y&1))];c.fillRect(px,py,T,T);}
+  c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=1;for(let y=-3;y<H/T+3;y++)for(let x=-3;x<W/T+3;x++)c.strokeRect(ox+x*T+.5,oy+y*T+.5,T,T);
+  c.strokeStyle='rgba(0,0,0,.85)';c.lineWidth=2;c.strokeRect(ox+T+1,oy+T+1,T,T);
+  tile={ox,oy,T};
+}
+let tile;
+let hist=[],redo=[];
+const snap=()=>{const c=ink.getContext('2d');hist.push(c.getImageData(0,0,W,H));if(hist.length>12)hist.shift();redo=[];};
+function undo(){const c=ink.getContext('2d');if(!hist.length)return say('Nothing to undo');redo.push(c.getImageData(0,0,W,H));c.putImageData(hist.pop(),0,0);}
+function redoIt(){const c=ink.getContext('2d');if(!redo.length)return say('Nothing to redo');hist.push(c.getImageData(0,0,W,H));c.putImageData(redo.pop(),0,0);}
+let stroke=null,drawing=false,hold=null;
+const pos=e=>{const r=stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
+ink.addEventListener('pointerdown',e=>{
+  if(e.button!==0||sumOn)return;const p=pos(e);ink.setPointerCapture(e.pointerId);
+  const t=hand.tool;
+  if(t==='pick'){const c=ink.getContext('2d').getImageData(p.x|0,p.y|0,1,1).data;let r;
+    if(c[3]>200)r=c;else r=base.getContext('2d').getImageData(p.x|0,p.y|0,1,1).data;
+    setColour('#'+[r[0],r[1],r[2]].map(v=>v.toString(16).padStart(2,'0')).join(''));say('Picked. Back to '+(before?before.name:'the brush'));
+    if(before){goSlotOrTool(before.idx,before.tool);}return;}
+  if(t==='fill'){snap();const c=ink.getContext('2d'),x0=tile.ox+Math.floor((p.x-tile.ox)/tile.T)*tile.T,y0=tile.oy+Math.floor((p.y-tile.oy)/tile.T)*tile.T;c.fillStyle=hand.colour;c.fillRect(x0,y0,tile.T,tile.T);return;}
+  if(TL[t]&&TL[t].sc){say('Sculpt tools are not wired in this mockup; the ring is the thing to look at.');}
+  if(!(t==='brush'||t==='erase'))return;
+  snap();drawing=true;document.body.classList.add('drawing');
+  const id=t==='erase'?'erase':hand.brush;stroke={o:look(id,hand.size,hand.op,hand.colour,.45),last:p};
+  if(t==='erase'){stroke.o.w=hand.size*.8;}
+  seg(ink.getContext('2d'),p,{x:p.x+.1,y:p.y},stroke.o);
+  hold={x:p.x,y:p.y,cx:e.clientX,cy:e.clientY,id:e.pointerId,type:e.pointerType,timer:e.pointerType==='pen'?0:setTimeout(()=>summon(hold.cx,hold.cy,e.pointerId),500)};
+});
+ink.addEventListener('pointermove',e=>{
+  if(hold&&Math.hypot(e.clientX-hold.cx,e.clientY-hold.cy)>7){clearTimeout(hold.timer);}
+  if(sumOn){sumMove(e);return;}
+  if(!drawing||!stroke)return;const p=pos(e),c=ink.getContext('2d');
+  for(const q of (e.getCoalescedEvents?e.getCoalescedEvents():[e])){const pp=pos(q);seg(c,stroke.last,pp,stroke.o);stroke.last=pp;}
+});
+const endDraw=e=>{if(hold)clearTimeout(hold.timer);hold=null;if(sumOn){sumUp(e);return;}if(!drawing)return;drawing=false;stroke=null;setTimeout(()=>document.body.classList.remove('drawing'),250);};
+ink.addEventListener('pointerup',endDraw);ink.addEventListener('pointercancel',endDraw);
+
+/* ---------- state helpers ---------- */
+let sayT;function say(t){const s=$('say');s.textContent=t;s.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>s.classList.remove('on'),2600);}
+function setColour(c){hand.colour=c;const s=cs()[act];if(s&&s.k==='brush'&&s.keep&&!s.lock)s.colour=c;refresh();}
+function handName(){return hand.tool==='brush'?BR[hand.brush].name:(TL[hand.tool]?TL[hand.tool].name:hand.tool);}
+function slotName(s){return !s?'Empty':s.k==='brush'?BR[s.id].name:s.k==='tool'?TL[s.id].name:'Colour';}
+function slotInfo(s){if(!s)return 'Empty slot';if(s.k==='brush')return `${BR[s.id].name} · ${s.size} px · ${s.op}%${s.keep?' · keeps its colour':''}${s.lock?' · locked':''}`;if(s.k==='tool')return TL[s.id].name;return 'Colour '+s.colour;}
+/* choosing a slot */
+function useTool(id){
+  const T=TL[id];
+  if(T.act){
+    if(id==='undo')undo();else if(id==='redo')redoIt();else if(id==='hide'){document.body.classList.toggle('bare');}else say(T.name+' (not wired in this mockup)');
+    return;}
+  if(id==='pick'&&hand.tool!=='pick')before={tool:hand.tool,idx:act,name:handName()};
+  hand.tool=id;
+}
+function goSlotOrTool(idx,tool){if(idx>=0&&cs()[idx])choose(idx,true);else{hand.tool=tool;refresh();}}
+function choose(i,quiet){
+  const s=cs()[i];if(!s){return;}
+  if(s.k==='brush'){hand.tool='brush';hand.brush=s.id;hand.size=s.size;hand.op=s.op;if(s.keep&&s.colour)hand.colour=s.colour;act=i;}
+  else if(s.k==='colour'){hand.colour=s.colour;}
+  else{const T=TL[s.id];useTool(s.id);if(!T.act)act=i;}
+  if(!quiet){}
+  refresh();
+  if(phone&&mode==='pinned'&&!ed){fold(true);}
+}
+/* sliders: what you set is what the slot you are on remembers (unless locked) */
+function sliders(){
+  const s=cs()[act],isB=hand.tool==='brush';
+  hand.size=+$('size').value;hand.op=+$('op').value;
+  if(s&&s.k==='brush'&&isB&&!s.lock){s.size=hand.size;s.op=hand.op;}
+  refresh();
+}
+$('size').oninput=$('op').oninput=sliders;
+document.querySelectorAll('#strip [data-t]').forEach(b=>b.onclick=()=>{
+  const t=b.dataset.t,sc=!!(TL[t]&&TL[t].sc);
+  if(t==='brush'){hand.tool='brush';}else hand.tool=t;
+  // which slot is this? the first one that matches
+  const n=cs().findIndex(s=>s&&((t==='brush'&&s.k==='brush'&&s.id===hand.brush)||(s.k==='tool'&&s.id===t)));act=n;
+  autoSet(sc?'shape':'draw');refresh();
+});
+function autoSet(to){ // the ring follows sculpt/draw, but never flips because of its own slots
+  if(set===to)return;set=to;act=cs().findIndex(s=>s&&((hand.tool==='brush'&&s.k==='brush'&&s.id===hand.brush)||(s.k==='tool'&&s.id===hand.tool)));sel=-1;
+  const n=$('setName');n.textContent=set==='draw'?'Draw':'Shape';n.classList.add('on');setTimeout(()=>n.classList.remove('on'),1300);
+  $('tSet').textContent=set==='draw'?'Shape set':'Draw set';build();
+}
+
+/* ---------- drawing the ring ---------- */
+const POS=(i,R)=>{const a=-Math.PI/2+i*Math.PI/4;return[R*Math.cos(a),R*Math.sin(a)];};
+function fillSlot(b,s,i,opts={}){
+  b.className='slot'+(opts.cls?' '+opts.cls:'');b.innerHTML='';b.style.removeProperty('--kc');
+  if(!s){b.classList.add('empty');b.innerHTML=ico('i-plus');b.title=`Empty slot ${i+1}. Tap to put something here`;b.setAttribute('aria-label',b.title);return;}
+  if(s.k==='brush'){const p=document.createElement('span');p.className='paper';const c=document.createElement('canvas');p.append(c);b.append(p);thumb(c,s,s.keep&&s.colour?s.colour:hand.colour,34);
+    if(s.keep){b.classList.add('keep');b.style.setProperty('--kc',s.colour||hand.colour);}if(s.lock)b.classList.add('lock');}
+  else if(s.k==='tool')b.innerHTML=ico(TL[s.id].i);
+  else{const d=document.createElement('span');d.className='dotc';d.style.background=s.colour;b.append(d);}
+  b.title=slotInfo(s)+(ed?'':'');b.setAttribute('aria-label',b.title);
+}
+function build(){
+  const box=$('slots');box.replaceChildren();
+  cs().forEach((s,i)=>{const b=document.createElement('button'),[x,y]=POS(i,70);b.style.left=x+'px';b.style.top=y+'px';b.dataset.i=i;fillSlot(b,s,i);
+    b.onmouseenter=()=>label(i);b.onmouseleave=()=>label(-1);b.onfocus=()=>label(i);b.onblur=()=>label(-1);
+    b.onpointerdown=e=>slotDown(e,b,i);box.append(b);});
+  refresh();
+}
+function label(i){const l=$('lab');if(i<0){l.hidden=true;return;}$('labT').textContent=slotInfo(cs()[i]);l.hidden=false;}
+function refresh(){
+  const b=hand.tool==='brush';
+  $('handName').textContent=handName();$('inkDot').style.background=hand.colour;$('hub').firstElementChild.style.background=hand.colour;
+  $('szL').style.display=$('opL').style.display=(b||hand.tool==='erase')?'':'none';$('opL').style.display=b?'':'none';
+  $('size').value=hand.size;$('szV').textContent=hand.size;$('op').value=hand.op;$('opV').textContent=hand.op+'%';
+  document.querySelectorAll('#strip [data-t]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.t===hand.tool)));
+  [...$('slots').children].forEach((el,i)=>{const s=cs()[i];
+    el.classList.toggle('cur',i===act&&!ed);el.classList.toggle('sel',ed&&i===sel);
+    if(s&&s.k==='brush'){el.firstElementChild&&el.firstElementChild.firstElementChild&&thumb(el.firstElementChild.firstElementChild,s,s.keep&&s.colour?s.colour:hand.colour,34);
+      el.classList.toggle('keep',!!s.keep);if(s.keep)el.style.setProperty('--kc',s.colour||hand.colour);el.classList.toggle('lock',!!s.lock);el.title=slotInfo(s);}});
+  // folded button shows what is in hand
+  const d=$('dot');d.innerHTML='';
+  if(hand.tool==='brush'){const p=document.createElement('span');p.className='paper';const c=document.createElement('canvas');p.append(c);d.append(p);thumb(c,{id:hand.brush,size:hand.size,op:hand.op},hand.colour,34);}
+  else d.innerHTML=ico(TL[hand.tool]?TL[hand.tool].i:'i-brush');
+  d.insertAdjacentHTML('beforeend','<i style="background:'+hand.colour+'"></i>');d.title='Hot ring: '+handName()+'. Click to open, drag to move';
+  $('ringBtn').setAttribute('aria-pressed',String(shown));$('edBtn').setAttribute('aria-pressed',String(ed));$('pal').classList.toggle('editing',ed);
+  $('tOpen').setAttribute('aria-pressed',String(shown&&!folded&&!ed));$('tFold').setAttribute('aria-pressed',String(shown&&folded));$('tEdit').setAttribute('aria-pressed',String(ed));
+  if(ed)card();
+}
+/* where it sits and what shows */
+function place(){
+  const m=70+22+8,x=Math.max(m,Math.min(W-m,cur.x)),y=Math.max(m+36,Math.min(H-m-(phone?100:40),cur.y));cur.x=x;cur.y=y;
+  for(const e of [$('pal'),$('dot')]){e.style.left=x+'px';e.style.top=y+'px';}
+}
+function show(){
+  const open=shown&&!folded;$('pal').hidden=!open;$('dot').hidden=!(shown&&folded);
+  if(!open){ed=false;sel=-1;$('card').hidden=true;$('cpop').hidden=true;}
+  place();refresh();
+}
+function fold(f){folded=f;if(f){ed=false;}show();}
+$('foldBtn').onclick=()=>fold(true);
+$('dot').onclick=e=>{if($('dot').dataset.moved==='1'){$('dot').dataset.moved='0';return;}fold(false);};
+$('ringBtn').onclick=()=>{shown=!shown;if(shown&&phone)folded=true;show();};
+$('edBtn').onclick=()=>{ed=!ed;if(ed&&sel<0)sel=act>=0?act:0;if(!ed)sel=-1;$('card').hidden=!ed;refresh();};
+/* dragging the ring about: by the grip, the middle, or the folded button */
+function dragger(el,click){
+  el.addEventListener('pointerdown',e=>{if(e.button!==0)return;el.setPointerCapture(e.pointerId);const r=stage.getBoundingClientRect(),dx=e.clientX-r.left-cur.x,dy=e.clientY-r.top-cur.y;let moved=false;
+    const mv=ev=>{if(!moved&&Math.hypot(ev.movementX||0,ev.movementY||0)+Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<5)return;moved=true;cur.x=ev.clientX-r.left-dx;cur.y=ev.clientY-r.top-dy;place();if(!$('card').hidden)cardPlace();};
+    const up=ev=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);if(moved){el.dataset.moved='1';setTimeout(()=>el.dataset.moved='0',60);}else if(click)click();};
+    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});
+}
+dragger($('grip'));dragger($('dot'));dragger($('hub'),()=>colourPop(true));
+/* slots: tap to use; in edit mode tap to pick, drag to swap */
+function slotDown(e,b,i){
+  if(e.button!==0)return;e.preventDefault();const sx=e.clientX,sy=e.clientY;let moved=false;b.setPointerCapture(e.pointerId);
+  const mv=ev=>{if(!ed)return;const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!moved&&Math.hypot(dx,dy)<7)return;moved=true;b.classList.add('drag');b.style.translate=dx+'px '+dy+'px';};
+  const up=ev=>{b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',up);b.removeEventListener('pointercancel',up);
+    if(moved){b.classList.remove('drag');b.style.translate='';const r=$('pal').getBoundingClientRect(),cx=r.left,cy=r.top;let best=-1,bd=34;
+      [...$('slots').children].forEach((o,j)=>{if(j===i)return;const q=o.getBoundingClientRect(),d=Math.hypot(ev.clientX-(q.left+q.width/2),ev.clientY-(q.top+q.height/2));if(d<bd){bd=d;best=j;}});
+      if(best>=0){const a=cs();[a[i],a[best]]=[a[best],a[i]];if(act===i)act=best;else if(act===best)act=i;sel=best;build();say('Swapped slots '+(i+1)+' and '+(best+1));}return;}
+    if(ed){sel=i;refresh();}
+    else if(!cs()[i]){ed=true;sel=i;$('card').hidden=false;refresh();}
+    else choose(i);};
+  b.addEventListener('pointermove',mv);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
+}
+/* ---------- the slot card ---------- */
+function holdingSlot(){return hand.tool==='brush'?br(hand.brush,{size:hand.size,op:hand.op,colour:hand.colour}):(TL[hand.tool]?tl(hand.tool):null);}
+function setSlot(v){cs()[sel]=v;build();if(v&&v.k==='brush'){}refresh();}
+function card(){
+  const c=$('card'),s=cs()[sel];if(sel<0){c.hidden=true;return;}c.hidden=false;
+  const H=holdingSlot();
+  c.innerHTML=`<h4><span>Slot ${sel+1}: ${slotName(s)}</span><button class="x" id="cx" title="Finish editing">${ico('i-x')}</button></h4>
+  <button class="big" id="store" title="Put the brush you are holding, with its size and opacity, into this slot"><span>Store what I am holding</span></button>
+  <div class="cap">Or choose a brush</div><div class="chips" id="chips"></div><div class="cap">Or a tool, colour or action</div><div class="chips" id="chips2"></div>
+  <div id="opts"></div>
+  <div class="tiny">Drag a slot onto another to swap them.</div>
+  <div class="foot"><button id="empt" title="Take this slot's thing out and leave the slot empty">Empty this slot</button><button id="back" title="Put all eight slots back as they started">Back to starters</button></div>`;
+  $('store').firstElementChild.insertAdjacentHTML('afterend',`<small>${H?(H.k==='brush'?BR[H.id].name+' '+H.size+' px, '+H.op+'%':TL[H.id].name):''}</small>`);
+  const ch=$('chips');
+  const addTo=(to,title,node,fn)=>{const b=document.createElement('button');b.title=title;b.setAttribute('aria-label',title);b.append(node);b.onclick=fn;to.append(b);};const add=(t1,n1,f1)=>addTo(ch,t1,n1,f1);
+  for(const id in BR){const p=document.createElement('span');p.className='paper';const cv=document.createElement('canvas');p.append(cv);thumb(cv,{id,size:BR[id].size,op:BR[id].op},'#2e5eaa',28);add(BR[id].name+' (starts at '+BR[id].size+' px)',p,()=>setSlot(br(id)));}
+  const ch1=ch;const ch2=$('chips2');ch.__=0;const cur2=document.createElement('span');cur2.className='dotc';cur2.style.background=hand.colour;addTo(ch2,'The colour in hand, as a one-tap colour',cur2,()=>setSlot({k:'colour',colour:hand.colour}));
+  for(const id in TL){const sp=document.createElement('span');sp.innerHTML=ico(TL[id].i);addTo(ch2,TL[id].name,sp.firstChild,()=>setSlot(tl(id)));}
+  const o=$('opts');
+  if(s&&s.k==='brush'){
+    o.innerHTML=`<label title="The brush paints in this colour whatever colour you have in hand"><input type="checkbox" id="kc" ${s.keep?'checked':''}> Always paints in its own colour</label>
+    <label title="Changing the size or opacity while on this slot does not change what the slot remembers"><input type="checkbox" id="lk" ${s.lock?'checked':''}> Lock its size and opacity</label>`;
+    $('kc').onchange=()=>{s.keep=$('kc').checked;s.colour=s.keep?hand.colour:null;build();};
+    $('lk').onchange=()=>{s.lock=$('lk').checked;build();};
+  }
+  $('cx').onclick=()=>{ed=false;sel=-1;refresh();$('card').hidden=true;};
+  $('empt').onclick=()=>{setSlot(null);};
+  $('back').onclick=()=>{slots[set]=starter()[set];act=-1;build();say('Slots are back as they started');};
+  $('store').onclick=()=>{if(H){setSlot(H);act=sel;say('Stored in slot '+(sel+1));}};
+  cardPlace();
+}
+function cardPlace(){const c=$('card');const w=262,h=c.offsetHeight||360;let x=cur.x+110,y=cur.y-h/2+30;if(x+w>W-10)x=cur.x-110-w;if(x<8)x=Math.max(8,Math.min(W-w-8,cur.x-w/2));y=Math.max(60,Math.min(H-h-8,y));c.style.left=x+'px';c.style.top=y+'px';}
+/* colour pop-up */
+function colourPop(on){const p=$('cpop');if(!on&&p.hidden===false){p.hidden=true;return;}
+  p.innerHTML='<p>Colours (stand-in for the app\'s own picker)</p><div class="sw"></div>';
+  PAL.forEach(c=>{const b=document.createElement('button');b.style.background=c;b.title='Use '+c;b.setAttribute('aria-label',b.title);b.onclick=()=>{setColour(c);p.hidden=true;};p.lastChild.append(b);});
+  p.hidden=false;const w=196;let x=cur.x-w/2,y=cur.y+130;if(shown&&folded){y=cur.y+34;}if(y>H-110)y=cur.y-190;if(!shown){x=60;y=70;}
+  p.style.left=Math.max(8,Math.min(W-w-8,x))+'px';p.style.top=Math.max(8,y)+'px';}
+$('inkDot').onclick=()=>colourPop(true);
+document.addEventListener('pointerdown',e=>{const p=$('cpop');if(!p.hidden&&!e.target.closest('#cpop,#hub,#inkDot'))p.hidden=true;},true);
+/* ---------- summoned at the pointer (the old quick wheel, now showing the same slots) ---------- */
+let sumOn=null;
+function summon(cx,cy,id){
+  if(drawing){const c=ink.getContext('2d');drawing=false;stroke=null;if(hist.length)c.putImageData(hist.pop(),0,0);document.body.classList.remove('drawing');}
+  openWheel(cx,cy,id);
+}
+function openWheel(cx,cy,id){
+  const w=$('wheel'),r=stage.getBoundingClientRect();w.replaceChildren();
+  const m=150,x=Math.max(m,Math.min(r.width-m,cx-r.left)),y=Math.max(m,Math.min(r.height-m,cy-r.top));w.style.left=x+'px';w.style.top=y+'px';
+  const items=[];
+  cs().forEach((s,i)=>{const b=document.createElement('button'),[px,py]=POS(i,92);b.style.left=px+'px';b.style.top=py+'px';fillSlot(b,s,i);if(i===act)b.classList.add('cur');b.onclick=()=>{closeWheel();if(s)choose(i);};w.append(b);items.push({b,a:-Math.PI/2+i*Math.PI/4,out:true,go:()=>s&&choose(i)});});
+  [hand.colour,...PAL.filter(c=>c!==hand.colour)].slice(0,6).forEach((c,i)=>{const b=document.createElement('button');b.className='col';const a=-Math.PI/2+i*Math.PI/3;b.style.left=44*Math.cos(a)+'px';b.style.top=44*Math.sin(a)+'px';b.style.background=c;b.title='Use '+c;b.setAttribute('aria-label',b.title);b.onclick=()=>{closeWheel();setColour(c);};w.append(b);items.push({b,a,out:false,go:()=>setColour(c)});});
+  w.hidden=false;sumOn={x,y,id,items,from:[cx,cy],at:null,r:r};
+}
+function closeWheel(){sumOn=null;$('wheel').hidden=true;$('wheel').replaceChildren();}
+function sumAt(e){const o=sumOn,dx=e.clientX-o.r.left-o.x,dy=e.clientY-o.r.top-o.y,d=Math.hypot(dx,dy);if(Math.hypot(e.clientX-o.from[0],e.clientY-o.from[1])<16||d<24)return null;
+  const outer=d>68,a=Math.atan2(dy,dx),off=q=>Math.abs(Math.atan2(Math.sin(a-q.a),Math.cos(a-q.a)));return o.items.filter(q=>q.out===outer).sort((p,q)=>off(p)-off(q))[0]||null;}
+function sumMove(e){const o=sumOn;if(!o)return;const it=sumAt(e);if(it!==o.at){if(o.at)o.at.b.classList.remove('on');if(it)it.b.classList.add('on');o.at=it;}}
+function sumUp(e){const o=sumOn;if(!o)return;if(o.at){const g=o.at.go;closeWheel();g();}else o.id=undefined;}
+document.addEventListener('pointerdown',e=>{if(sumOn&&!e.target.closest('#wheel')&&e.target!==ink){closeWheel();}},true);
+ink.addEventListener('pointerdown',e=>{if(sumOn&&sumOn.id===undefined&&!e.target.closest('#wheel')){closeWheel();}},true);
+/* ---------- keys, test buttons ---------- */
+let qT=0,qDown=0;
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(sumOn)closeWheel();else if(ed){$('edBtn').click();}else $('cpop').hidden=true;}
+  if((e.key==='q'||e.key==='Q')&&!e.repeat&&!/INPUT/.test(document.activeElement.tagName)){qDown=performance.now();qT=setTimeout(()=>{ // held: springs up at the pointer
+      openWheel(lastX,lastY,undefined);qT=-1;},350);}
+});
+addEventListener('keyup',e=>{if(e.key==='q'||e.key==='Q'){if(qT===-1){const o=sumOn;if(o&&o.at){const g=o.at.go;closeWheel();g();}else if(o&&!o.keepOpen){closeWheel();}}
+  else{clearTimeout(qT);shown=!shown;if(shown&&phone)folded=true;show();}qT=0;}});
+let lastX=500,lastY=400;addEventListener('pointermove',e=>{lastX=e.clientX;lastY=e.clientY;if(qT===-1&&sumOn)sumMove(e);});
+$('tOpen').onclick=()=>{shown=true;folded=false;ed=false;show();};
+$('tFold').onclick=()=>{shown=true;fold(true);};
+$('tEdit').onclick=()=>{shown=true;folded=false;ed=true;sel=sel<0?(act>=0?act:2):sel;show();$('card').hidden=false;refresh();};
+$('tSummon').onclick=()=>{const r=stage.getBoundingClientRect();openWheel(r.left+r.width*.55,r.top+r.height*.5,undefined);sumOn.keepOpen=true;say('Slide to a slot and let go, or just click one. Colours are inside.');};
+$('tSet').onclick=()=>{hand.tool=set==='draw'?'push':'brush';act=-1;autoSet(set==='draw'?'shape':'draw');if(hand.tool==='brush'){choose(0,true);}refresh();};
+$('tLook').onclick=()=>{const d=document.documentElement.dataset.look==='dark';document.documentElement.dataset.look=d?'light':'dark';$('tLook').textContent=d?'Dark':'Light';refresh();};
+$('tPhone').onclick=()=>{phone=!phone;$('wrap').classList.toggle('phone',phone);$('tPhone').setAttribute('aria-pressed',String(phone));
+  setTimeout(()=>{fit();if(phone){folded=true;cur={x:70,y:H-150};}else{folded=false;cur={x:250,y:300};}show();},30);};
+$('tReset').onclick=()=>{slots=starter();set='draw';act=1;hand={tool:'brush',brush:'soft',size:30,op:45,colour:'#2e5eaa'};ed=false;sel=-1;shown=true;folded=false;ink.getContext('2d').clearRect(0,0,W,H);hist=[];redo=[];$('tSet').textContent='Shape set';build();show();};
+$('fundo').onclick=undo;
+addEventListener('resize',()=>{fit();place();});
+fit();build();show();
+</script>
+</body>
+</html>

@@ -24,8 +24,8 @@ Already in the new design, so the old copy just goes: repeat cards, Detail, star
 effect, layers, last magic stroke, Clear, Show 8 mutations, the Sculpt page's copies, and the More settings button itself.
 
 ## Order of work (each step leaves the app complete)
-1. View pop-up.
-2. Edges and rules; the Grid row in the Repeat library; More settings goes.
+1. View pop-up. DONE 2026-12-13.
+2. Edges and rules; the Grid row in the Repeat library; More settings goes. DONE 2026-12-13.
 3. Settings in the menu.
 4. Tile colours button.
 5. Explore pop-up; Mutation strength onto the Variations grid.

@@ -5,8 +5,19 @@
 let cmdList=[],cmdRows=[],cmdAt=0,cmdRecent=[];
 function cmdPoint(el){const r=el.closest('label,.sl')||el;r.scrollIntoView({block:'center'});el.focus();r.classList.add('here');setTimeout(()=>r.classList.remove('here'),1600);}
 // show a setting where it lives: open its page (or bar), point at it and give it the keyboard
+// the pop-up a setting lives in, if any
+const CMD_POPS={view:['zoom','rot','azoom','arot'],rules:['smooth'],repeat:['angle','stretch','balance']};
+const cmdPopOf=id=>Object.keys(CMD_POPS).find(k=>CMD_POPS[k].includes(id));
 function cmdShow(id,name){
   popsClose();barePage(false);const el=$(id),page=el.closest('.page');
+  // on a computer with the panel away, the settings that have a pop-up are shown there
+  const pop=cmdPopOf(id);
+  if(pop&&(pop==='repeat'||!phone())){
+    if(pop==='rules'&&(!SCULPT[tool]||tool==='curve'))setTool('push');
+    if(pop!=='rules'||$('rulesBtn').offsetParent){if(phone()&&!folded())fold(true);popOpen(pop,true);}
+    if(!el.offsetParent){popsClose();say(`${name||'That setting'} is hidden just now: it does nothing for this kind of tile.`);return;}
+    cmdPoint(el);return;
+  }
   if(page){
     const n=page.dataset.page;
     if(n==='Aperiodic'){if(document.body.dataset.adraw==='doodle')document.querySelector('[data-atool=push]').click();}

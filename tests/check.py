@@ -904,7 +904,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.locator("#status button", has_text="Undo").click()
     check("New does not ask: it replaces the tile and the note's Undo brings it back", not asked and replaced and page.evaluate(tile) == mine, [asked, replaced])
     page.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
-    pattern(page)
+    to_sculpt(page)
     page.click("#round")
     asked = page.is_visible("#ask")
     replaced = page.evaluate(tile) != mine
@@ -941,13 +941,12 @@ with page_with_hooks(HOOK) as (page, errors):
     folded = not page.is_visible("#sculptSeg")
     page.click("#fold")
     check("the panel folds away and opens again", folded and page.is_visible("#sculptSeg"))
-    # ----- the calmer layout (4b): More settings, Redo only when useful, fading messages and controls
+    # ----- the calmer layout (4b): Redo only when useful, fading messages and controls
     pattern(page)
-    closed = not page.is_visible("#angle") and not page.is_visible("#fadeUi") and page.is_visible("#round") and page.is_visible('[data-detail="0"]')
-    page.click("#patternMore summary")
-    opened = page.is_visible("#angle") and page.is_visible("#fadeUi")
-    page.click("#patternMore summary")
-    check("Pattern shows repeats, detail, colours and roundest; rarer settings under More settings", closed and opened and not page.is_visible("#angle"), [closed, opened])
+    grid = page.is_visible("#angle") and page.is_visible("#stretch") and page.is_visible('[data-detail="0"]') and not page.is_visible("#round")
+    to_sculpt(page)
+    check("the panel's Pattern page holds the grid settings; smooth, straighten and roundest are on the Sculpt page (R3)",
+          grid and all(page.is_visible(x) for x in ("#smooth", "#straight", "#round")) and page.locator("#patternMore").count() == 0)
     no_redo = not page.is_visible("#redo")
     opacity = lambda: float(page.evaluate("getComputedStyle($('side')).opacity"))
     page.mouse.move(cx - 128, cy)
@@ -973,8 +972,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("Redo shows only when there is something to redo (in the editor showing)",
           no_redo and edited and still and shown and aper_none and tiles_again and not page.is_visible("#redo"),
           [no_redo, edited, still, shown, aper_none, tiles_again])
-    pattern(page)
-    page.click("#patternMore summary")
+    page.evaluate("showPage('View')")
     page.uncheck("#fadeUi")
     page.mouse.move(cx - 128, cy)
     page.mouse.down()
@@ -1042,7 +1040,7 @@ with page_with_hooks(HOOK) as (page, errors):
     side, det = box_of("#side"), box_of('[data-detail="2"]')
     pat = page.is_visible("#symCards") and det["y"] + det["height"] <= side["y"] + side["height"]
     pattern_btn(page)
-    check("phone: the Pattern page (More settings in Repeat) is a sheet with the repeat cards and Detail; tapping it again puts it away", pat and not page.is_visible("#side"))
+    check("phone: the Pattern page is a sheet with the repeat cards and Detail; tapping it again puts it away", pat and not page.is_visible("#side"))
     page.click("#moreBtn")
     more = page.inner_text("#panelTitle") == "Menu" and page.is_visible('[data-proxy="newBtn"]')
     page.click("#dockShare")
@@ -4462,13 +4460,13 @@ with page_with_hooks(HOOK) as (page, errors):
     check("R1: one click picks any tool, only that tool is lit, and the sculpt bar shows for Push, Grow and Carve",
           all(all(x) for x in steps) and to_fill == [["paint", "fill"], ["Fill"], False, True], [steps, to_fill])
     page.click('#strip [data-st="push"]')
-    inbar = page.evaluate("['brush','strength','one','soften','barBreed'].every(i=>$(i).closest('#sculptBar'))")
+    inbar = page.evaluate("['brush','strength','soften','barBreed','rulesBtn'].every(i=>$(i).closest('#sculptBar'))")
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(150)
     inpage = page.evaluate("['brush','strength','one','soften'].every(i=>$(i).closest('[data-page=\"Shape\"]'))&&$('sculptBar').hidden")
     page.set_viewport_size({"width": 1280, "height": 860})
     page.wait_for_timeout(150)
-    again = page.evaluate("['brush','strength','one','soften'].every(i=>$(i).closest('#sculptBar'))&&!$('sculptBar').hidden")
+    again = page.evaluate("['brush','strength','soften','rulesBtn'].every(i=>$(i).closest('#sculptBar'))&&!$('sculptBar').hidden")
     page.click("#barBreed")
     page.wait_for_timeout(600)
     bred = page.is_visible("#breed")
@@ -4782,6 +4780,70 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.keyboard.press("Escape")
     check("Esc closes the library, gives the settings back to the panel and the keyboard back to its button; Enter opens it again",
           esc == [True, "repeatBtn", True, True] and keyed == [False, "repFind"], [esc, keyed])
+
+    # R3 steps 1 and 2: the View pop-up, Edges and rules, and the grid settings in the Repeat library
+    showing = lambda *ids: [pop.is_visible("#" + i) for i in ids]
+    UNTIPPED = "b=>[...document.querySelectorAll(b+' button,'+b+' input')].filter(e=>e.offsetParent&&!e.title&&!e.closest('[title]')).map(e=>e.id||e.textContent)"
+    pop.evaluate("popsClose();pickRepeat('p1');popsClose();document.activeElement.blur();setTool('push');setSlider('zoom',32);refresh()")
+    pop.click("#zoomPct")
+    view_in = showing("zoom", "rot", "lines", "mirrorMarks", "jelly", "morph")
+    box, pill = pop.locator("#viewPop").bounding_box(), pop.locator("#viewPill").bounding_box()
+    view_tips = pop.evaluate(UNTIPPED, "#viewPop")
+    pop.fill("#zoomN", "64")
+    pop.press("#zoomN", "Tab")
+    zoomed = pop.inner_text("#zoomPct")
+    pop.click("#zoomOut")
+    stays = pop.is_visible("#viewPop")
+    pop.uncheck("#lines")
+    off = pop.evaluate("$('lines').checked")
+    pop.check("#lines")
+    pop.keyboard.press("Escape")
+    view_out = pop.evaluate("[$('viewPop').hidden,document.activeElement.id,['zoom','rot','lines','mirrorMarks','jelly','morph'].every(i=>$(i).closest('[data-page=View]'))]")
+    check("the zoom number opens View, standing on the bar: zoom, turn, guides and the two effects; the zoom buttons keep it open, Esc gives all back",
+          all(view_in) and box["y"] >= 0 and box["y"] + box["height"] <= pill["y"] and not view_tips and zoomed == "200%" and stays and off is False
+          and view_out == [True, "zoomPct", True], [view_in, box, pill, view_tips, zoomed, stays, off, view_out])
+    pop.evaluate("document.activeElement.blur()")
+    bar_bare = showing("one", "smooth", "straight", "round")
+    pop.click("#rulesBtn")
+    rules_in = showing("one", "smooth", "straight", "round", "minSize")
+    rules_tips = pop.evaluate(UNTIPPED, "#rulesPop")
+    pop.check("#straight")
+    pop.uncheck("#straight")
+    pop.evaluate("setTool('curve')")
+    curve_in = showing("one", "smooth", "straight", "round")
+    pop.evaluate("setTool('paint')")
+    gone = pop.evaluate("[$('rulesPop').hidden,!!$('round').closest('[data-page=Shape]')]")
+    pop.evaluate("setMode(2);setTool('push')")
+    pop.click("#rulesBtn")
+    two_in = showing("minSize")
+    pop.evaluate("popsClose();setMode(1)")
+    check("Edges and rules holds what edges do and what a tile may not do; Curves shows what it uses, two tiles add the smallest size, and painting puts it away",
+          not any(bar_bare) and rules_in == [True] * 4 + [False] and not rules_tips and curve_in == [False, True, True, True] and gone == [True, True] and two_in == [True],
+          [bar_bare, rules_in, rules_tips, curve_in, gone, two_in])
+    grid = {}
+    for kind in ("p1", "pmm", "p4", "p6"):
+        pop.evaluate("k=>{pickRepeat(k);popsClose();popOpen('repeat')}", kind)
+        grid[kind] = showing("angle", "stretch", "balance")
+    pop.evaluate("popsClose();pickRepeat('p1');setMode(2);popOpen('repeat')")
+    grid["two"] = showing("balance")
+    pop.evaluate("popsClose();setMode(1);popOpen('repeat')")
+    pop.fill("#angleN", "60")
+    pop.press("#angleN", "Tab")
+    bent = pop.evaluate("[val('angle'),popRepeat]")
+    pop.evaluate("setSlider('angle',90);popsClose();refresh()")
+    check("the Repeat library shows Corner angle and Stretch only where they do something, Size of tile A with two tiles, and no More settings button",
+          grid == {"p1": [True, True, False], "pmm": [False, True, False], "p4": [False] * 3, "p6": [False] * 3, "two": [True]} and bent == [60, "tiles"]
+          and pop.locator("#repMore").count() == 0, [grid, bent])
+    found_at = {}
+    for s_id, where in (("rot", "viewPop"), ("smooth", "rulesPop"), ("angle", "repPop")):
+        pop.evaluate("i=>cmdShow(i,'x')", s_id)
+        found_at[s_id] = pop.evaluate("([i,w])=>!!$(i).closest('#'+w)&&!!$(i).offsetParent&&document.activeElement===$(i)", [s_id, where])
+    pop.evaluate("popsClose();aper.enter()")
+    pop.click("#zoomPct")
+    never_in = showing("azoom", "arot", "alines", "jelly")
+    pop.evaluate("popsClose();aper.leave();document.activeElement.blur()")
+    check("search shows a setting in its pop-up; the never-repeating editor has its own View", all(found_at.values()) and never_in == [True, True, True, False], [found_at, never_in])
+    pop.evaluate("pickRepeat('p2');popsClose();refresh()")
 
     # painting: the colour, brush, effect, layer and reshape pop-ups
     def pop_stroke(x0, y0, x1, y1):

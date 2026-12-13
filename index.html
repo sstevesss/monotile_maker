@@ -42,7 +42,7 @@ button[aria-pressed=true],button[aria-selected=true]{background:var(--on);border
 #strip.away button[aria-pressed=true]:not(#patternBtn,#exploreBtn,#moreBtn){background:var(--chip);color:var(--ink)}
 .sep{width:36px;height:1px;background:var(--line);margin:3px auto;flex:none}
 #undoPill{left:12px;bottom:12px}
-#viewPill{right:308px;bottom:12px}#zoomPct{width:44px;text-align:center;font-size:12.5px;font-variant-numeric:tabular-nums}
+#viewPill{right:308px;bottom:12px}#zoomPct{min-width:52px;justify-content:center;padding:0 4px;font-size:12.5px;font-variant-numeric:tabular-nums}
 /* the one panel: its contents follow the tool */
 #side{position:fixed;z-index:2;right:12px;top:64px;bottom:12px;width:284px;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;box-sizing:border-box}
 #side>header{display:flex;justify-content:space-between;align-items:center;padding:10px 10px 6px 14px}
@@ -255,7 +255,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #edgeBar .row{display:flex;gap:6px;align-items:center}#edgePop #edge{width:100%}
 #repFind{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--chip);color:inherit}
 #repChips{display:flex;flex-wrap:wrap;gap:4px}#repChips button{border-radius:20px;padding:4px 10px;font-size:12px;background:var(--chip)}#repChips button[aria-pressed=true]{background:var(--on);color:#fff}
-#repSet{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;align-items:center}
+#repSet{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;align-items:center}#repSet .sl{flex:1 1 190px;max-width:100%}#repSet .sl:has(input:disabled),body.one #repSet .two{display:none}
+#viewPop h3,#rulesPop h3{margin:4px 0 0}#viewPop label.row,#rulesPop label.row{font-size:13px}.pop.curves>.nc,body.one .pop .two{display:none!important}
 #repList{display:flex;flex-direction:column;flex:1 0 auto}#repChips[hidden],#repChips [hidden]{display:none}#repList h3{display:flex;gap:8px;align-items:baseline;margin:10px 0 5px}#repList h3 small{text-transform:none;letter-spacing:0;font-weight:400}
 .repGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .repGrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:11px;line-height:1.15}
@@ -321,7 +322,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   #status{left:calc(50% + 26px);top:66px;bottom:auto;max-width:calc(100% - 72px);box-sizing:border-box}#saveState[data-state=failed] .lbl{display:inline}
   #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
   /* the low sheet shows the Push/Grow/Carve switch and the sliders first; the hint follows them */
-  #toolHint{order:1}.page[data-page=Shape]>label,#soften{order:2}
+  #toolHint{order:1}.page[data-page=Shape]>:is(label,#soften,#round,.sl:not(.nc)){order:2}
   #more{display:grid;grid-template-columns:1fr 1fr;gap:8px}#more button{min-height:48px}
   /* each group of repeat cards is one row that scrolls sideways, so the low sheet still reaches Detail */
   #symCards .cards{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 18px) / 4.4);overflow-x:auto;padding-bottom:2px}
@@ -483,6 +484,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button data-menu="look" title="Switch between light and dark"><span>Light or dark</span></button>
   <button data-menu="help" title="Every keyboard shortcut, and changing them"><span>Keyboard shortcuts</span><kbd data-key="keys"></kbd></button>
 </div>
+<div id="viewPop" class="pill pop" role="dialog" aria-label="View" hidden></div>
+<div id="rulesPop" class="pill pop" role="dialog" aria-label="Edges and rules" hidden></div>
 <div id="edgePop" class="pill pop" role="dialog" aria-label="Edge in detail" hidden></div>
 <div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>
 <div id="layersPop" class="pill pop" role="dialog" aria-label="Layers" hidden></div>
@@ -494,7 +497,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div id="repChips" role="group" aria-label="Show"></div>
   <div id="repSet"></div>
   <div id="repList"></div><p id="repNone" hidden>Nothing matches. Try another word.</p>
-  <footer><p id="repTip"></p><button id="repMore" title="Open the panel with the rest of the pattern settings, such as corner angle, stretch and smooth edges">More settings</button></footer>
+  <footer><p id="repTip"></p></footer>
 </div>
 <div id="colourPop" class="pill" role="dialog" aria-label="Colour picker" hidden>
   <header>Colour <button id="popClose" class="b" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
@@ -524,7 +527,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button></div>
   <button id="guides" class="b" aria-pressed="false" aria-label="Hide guides"><svg class="ic"><use href="#i-eye"/></svg></button>
   <button id="zoomOut" class="b" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
-  <span id="zoomPct">100%</span>
+  <button id="zoomPct" class="b" aria-label="View: zoom, turn, guides and effects">100%</button>
   <button id="zoomIn" class="b" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
   <button id="view" class="b"><svg class="ic"><use href="#i-fit"/></svg><span class="lbl">Fit</span></button>
 </div>
@@ -542,9 +545,12 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <p id="toolHint"></p>
     <div class="nc" data-slider="brush|Brush size|1|12|1|6"></div>
     <div class="nc" data-slider="strength|Push strength|0.5|4|0.1|1.5" data-peek></div>
+    <button id="soften" class="nc">Smooth step</button>
     <label class="row nc"><input id="one" type="checkbox" checked> Keep each tile in one piece</label>
     <label class="row nc two"><input id="minSize" type="checkbox" checked> Keep every tile at least brush-sized</label>
-    <button id="soften" class="nc">Smooth step</button>
+    <div data-slider="smooth|Smooth edges|0|40|1|0"></div>
+    <label class="row"><input id="straight" type="checkbox"> Straighten near-straight edges</label>
+    <button id="round">Reset to roundest</button>
     <h3 class="cvo">Picked point</h3>
     <div class="cvo seg" role="group" aria-label="Picked point"><button id="cSmooth">Smooth</button><button id="cSharp">Sharp</button></div>
     <div class="cvo row"><button id="cRemove">Remove point</button><button id="cStraight">Straighten edge</button></div>
@@ -610,18 +616,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <option value="waves">Wavy strips</option>
     </select></label>
     <div class="two" data-slider="balance|Size of tile A (%)|20|80|1|50"></div>
-    <button id="round">Reset to roundest</button>
-    <details class="more" id="patternMore"><summary>More settings</summary><div>
-      <div data-slider="angle|Corner angle|15|90|0.01|90"></div>
-      <div data-slider="stretch|Stretch|0.5|2|0.01|1"></div>
-      <div data-slider="smooth|Smooth edges|0|40|1|0"></div>
-      <label class="row"><input id="straight" type="checkbox"> Straighten near-straight edges</label>
-      <label class="row"><input id="lines" type="checkbox" checked> Tile outlines</label>
-      <label class="row"><input id="jelly" type="checkbox"> Jelly wobble</label>
-      <label class="row"><input id="morph" type="checkbox"> Metamorphosis</label>
-      <p>Metamorphosis: edges start straight on the left and turn into your shape towards the right. Neighbours still fit exactly.</p>
-      <label class="row"><input id="fadeUi" type="checkbox" checked> Fade buttons while drawing</label>
-    </div></details>
+    <div data-slider="angle|Corner angle|15|90|0.01|90"></div>
+    <div data-slider="stretch|Stretch|0.5|2|0.01|1"></div>
   </section>
 
   <section class="page" data-page="Draw" hidden>
@@ -686,9 +682,15 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <p>Drag to move the pattern. You can also hold Space, or drag with the middle mouse button, while using any tool. Fit puts it back.</p>
     <div data-slider="zoom|Zoom|10|90|0.01|32"></div>
     <div data-slider="rot|Rotate view (degrees)|-180|180|0.01|0"></div>
-    <h3>Guides</h3>
+    <h3 id="viewGuides">Guides</h3>
+    <label class="row"><input id="lines" type="checkbox" checked> Tile outlines</label>
     <label class="row"><input id="mirrorMarks" type="checkbox" checked> <span class="mmark" aria-hidden="true">M</span> Mirror marks (M)</label>
     <p>An M marks a mirror edge: it has to stay straight. The eye (at the bottom right) hides all guides at once.</p>
+    <h3 id="viewFun">For fun</h3>
+    <label class="row"><input id="jelly" type="checkbox"> Jelly wobble</label>
+    <label class="row"><input id="morph" type="checkbox"> Metamorphosis</label>
+    <h3>While drawing</h3>
+    <label class="row"><input id="fadeUi" type="checkbox" checked> Fade buttons while drawing</label>
     <h3>Fingers and pens</h3>
     <label class="row"><input id="wheelOn" type="checkbox" checked> Hold a finger still for the quick wheel</label>
     <label class="row"><input id="fingerPan" type="checkbox" checked> One finger moves the view once a pen is used</label>
@@ -782,7 +784,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 
 <div id="status" role="status"></div>
 <button id="showAll" hidden title="Bring the buttons and panels back">Show buttons</button>
-<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Drag any edge of the tile and every copy follows. Paint on it, or press Pattern to change how the copies repeat.</p>
+<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Drag any edge of the tile and every copy follows. Paint on it, or press Repeat to change how the copies repeat.</p>
   <div class="row"><button id="helloStarters">Show starter designs</button><button id="helloOk">Got it</button></div></div>
 <div id="ask" role="alertdialog" aria-labelledby="askText" hidden><span id="askText"></span><button id="askYes">Replace</button><button id="askNo">Keep mine</button></div>
 <dialog id="xwin" aria-labelledby="xTitle">
@@ -7663,7 +7665,7 @@ const TIPS={
   undo:'Step back one change',redo:'Bring back the change you undid',
   view:'Fit: put the view back (position, zoom and rotation). Your tile is not changed',newBtn:'New: a plain tile, a starter design, a surprise, a file or a link. What you have is kept',reset:'Start again from a plain tile. Undo brings the old one back',
   exportBtn:'Share and save: a link, pictures, prints, 3D files and project files',xSize:'How big the picture is, in pixels',xClose:'Close the export window (Esc)',xGo:'Save the file shown in the preview',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Surprise me, fit your own silhouette, breed shapes and replay',
-  look:'Switch between light and dark',help:'Keyboard shortcuts',guides:'Hide or show the outlines, labels and mirror marks',zoomIn:'Zoom in',zoomOut:'Zoom out',zoomPct:'How big the pattern is shown',
+  look:'Switch between light and dark',help:'Keyboard shortcuts',guides:'Hide or show the outlines, labels and mirror marks',zoomIn:'Zoom in',zoomOut:'Zoom out',zoomPct:'View: zoom, turn the view, outlines and mirror marks, and two effects for fun',
   fold:'Fold the panel away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
   soften:'Smooth step: evens out the tile\'s shape a little each click, trimming spikes and filling notches. For smooth curved edges instead of steps, use Curves',
   brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',minSize:'Stop Push, Grow, Carve and smoothing from squeezing a tile smaller than a small brush (size 3). Only with more than one tile',
@@ -9081,10 +9083,13 @@ var sculptMoved=null,curveMoved=null,edgeMoved=null;
   const v=document.createElement('button');v.id='barBreed';v.textContent='Variations';
   v.title='Show 8 variations of this tile to pick from (the same as Explore, Show 8 mutations)';v.onclick=()=>$('breedBtn').click();
   v.classList.add('shapey','nc');hint.className='nc';
-  for(const el of [page.querySelector('[data-slider^="brush|"]'),page.querySelector('[data-slider^="strength|"]'),$('one').closest('label'),$('minSize').closest('label'),$('soften')]){
+  for(const el of [page.querySelector('[data-slider^="brush|"]'),page.querySelector('[data-slider^="strength|"]'),$('soften')]){
     const ph=document.createComment('sculpt bar');el.before(ph);sculptMoved.push([el,ph]);
   }
-  $('sculptBar').append(...sculptMoved.map(m=>m[0]),v,hint);
+  // what the edges do and what a tile may not do: set now and then, so one button for all of it (POPS.rules, 28d)
+  const r=document.createElement('button');r.id='rulesBtn';r.innerHTML='Edges and rules <span aria-hidden="true">&#9662;</span>';
+  r.title='Smooth or straighten edges, keep tiles in one piece, or go back to the roundest tile';
+  $('sculptBar').append(...sculptMoved.map(m=>m[0]),v,r,hint);
   // Curves (batch 4): while the panel is away its controls are in the bar too
   curveMoved=[$('cSmooth').parentNode,$('cRemove').parentNode,$('cTidy'),$('cCells').closest('label'),$('cLock').closest('label')].map(el=>{
     const ph=document.createComment('curves bar');el.before(ph);return [el,ph];});
@@ -9105,9 +9110,9 @@ function syncSculptBar(){
   const eb=$('edgeBar'),eOn=inBar&&aperOn()&&document.body.dataset.adraw==='push';
   if(inBar!==(edgeMoved[0][0].parentNode===eb)){if(inBar)eb.prepend(...edgeMoved.map(m=>m[0]));else for(const [el,ph] of edgeMoved)ph.after(el);}
   if(eb.hidden===eOn)eb.hidden=!eOn;
-  bar.classList.toggle('curves',tool==='curve');
+  bar.classList.toggle('curves',tool==='curve');$('rulesPop').classList.toggle('curves',tool==='curve');
   const on=!inSheet&&!aperOn()&&(tool==='push'||tool==='add'||tool==='remove'||inBar&&tool==='curve');
-  if(bar.hidden===on)bar.hidden=!on;
+  if(bar.hidden===on)bar.hidden=!on;if(!on&&!$('rulesPop').hidden)popOpen('rules',false);
   if(on&&BAR_HINTS[tool])$('barHint').textContent=BAR_HINTS[tool];
 }
 placePaintDock();syncSculptBar();
@@ -9128,7 +9133,12 @@ function popReturn(name){for(const [el,ph] of popLent[name]||[])ph.replaceWith(e
 // put a pop-up under its button, inside the window (least: not further left than this, if it fits)
 function popPlace(p,btn,least){
   if(phone()){p.style.top=p.style.left=p.style.maxHeight='';return;}   // a sheet above the toolbar (page.html)
-  const r=btn.getBoundingClientRect(),top=r.bottom+8;
+  const r=btn.getBoundingClientRect();
+  // a button at the bottom of the window: the pop-up stands on it
+  if(r.top>innerHeight/2){
+    p.style.maxHeight=r.top-20+'px';p.style.top=Math.max(8,r.top-12-p.offsetHeight)+'px';
+    p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-12,r.left+r.width/2-p.offsetWidth/2))+'px';return;}
+  const top=r.bottom+8;
   p.style.top=top+'px';p.style.maxHeight=Math.max(180,innerHeight-top-12)+'px';
   p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-12,Math.max(least||0,r.left-12)))+'px';
 }
@@ -9138,6 +9148,10 @@ const POPS={
   layers:{box:'layersPop',btn:'layersBtn',take:()=>[$('layersBox'),$('clear')]},
   magic:{box:'magicPop',btn:'magicPopBtn',take:()=>[$('magicBox')]},
   menu:{box:'menuPop',btn:'menuBtn',take:()=>[]},
+  // how the pattern is shown: the zoom number at the bottom right opens it, in either editor
+  view:{box:'viewPop',btn:'zoomPct',take:()=>aperOn()?[$('azoom').closest('.sl'),$('arot').closest('.sl'),$('alines').closest('label')]
+    :[$('zoom').closest('.sl'),$('rot').closest('.sl'),$('viewGuides'),$('lines').closest('label'),$('mirrorMarks').closest('label'),$('viewFun'),$('jelly').closest('label'),$('morph').closest('label')]},
+  rules:{box:'rulesPop',btn:'rulesBtn',take:()=>[$('one').closest('label'),$('minSize').closest('label'),$('smooth').closest('.sl'),$('straight').closest('label'),$('round')]},
   edge:{box:'edgePop',btn:'edgeDetail',take:()=>[$('sideRow'),$('edge'),$('aedgeHint')]},
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
@@ -9177,14 +9191,14 @@ for(const k in POPS){
   btn.onclick=()=>popOpen(k);
 }
 addEventListener('pointerdown',e=>{
-  for(const k in POPS)if(!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill'))popOpen(k,false);},true);
+  for(const k in POPS)if(!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill'+(k==='view'?',#viewPill':'')))popOpen(k,false);},true);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||asking||!popNow()||document.querySelector('dialog[open]'))return;
   if(e.target.type==='text'&&e.target!==$('hex')&&e.target!==$('repFind'))return;  // renaming something: Esc is for that
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['menuBtn','repeatBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','zoomPct','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
   const first=id==='repeatBtn'?$('repFind'):[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});
@@ -9361,7 +9375,7 @@ function repSync(){
   const k=repNow(),b=$('repeatBtn'),two=!aperOn()&&S.count===2&&!k.startsWith('pair:'),now=k+(two?' two':'');
   if(b.dataset.now!==now){
     const i=repInfo(k);b.dataset.now=now;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':two?'Two tiles: ':'')+i.name;$('repeatPic').src=REPEAT_PICS[k];
-    b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and tile colours`;
+    b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail, corner angle and tile colours`;
   }
   if($('repPop').hidden)return;
   if(repTabWas!==repTab()){repTabWas=repTab();repChip='';repFilter();}
@@ -9372,12 +9386,9 @@ function repSync(){
   if(popRepeat!==want){
     popReturn('repeatSet');popRepeat=want;
     popLend('repeatSet',want==='aper'?[$('atheme').closest('label'),$('aby').closest('label'),$('anight').closest('label')]
-      :[$('detailSeg').parentNode,$('theme').closest('label'),$('mixRow'),$('nightRow')],$('repSet'));
+      :[$('detailSeg').parentNode,$('angle').closest('.sl'),$('stretch').closest('.sl'),$('balance').closest('.sl'),$('theme').closest('label'),$('mixRow'),$('nightRow')],$('repSet'));
   }
 }
-$('repMore').onclick=()=>{popOpen('repeat',false);
-  if(aperOn()){if(document.body.dataset.adraw==='doodle')document.querySelector('[data-atool=push]').click();showPage(toolPage());panelAuto=false;}else showPage('Pattern');
-  if(folded())fold(false);};
 repSync();syncPopBtns();showRecent();
 // ---------- right-click: the other one of two ----------
 // On the drawing, a right-click swaps whatever has exactly two choices with the tool in hand (owner, 2026-12-12):
@@ -10500,8 +10511,19 @@ $('help').onclick=keysOpen;
 let cmdList=[],cmdRows=[],cmdAt=0,cmdRecent=[];
 function cmdPoint(el){const r=el.closest('label,.sl')||el;r.scrollIntoView({block:'center'});el.focus();r.classList.add('here');setTimeout(()=>r.classList.remove('here'),1600);}
 // show a setting where it lives: open its page (or bar), point at it and give it the keyboard
+// the pop-up a setting lives in, if any
+const CMD_POPS={view:['zoom','rot','azoom','arot'],rules:['smooth'],repeat:['angle','stretch','balance']};
+const cmdPopOf=id=>Object.keys(CMD_POPS).find(k=>CMD_POPS[k].includes(id));
 function cmdShow(id,name){
   popsClose();barePage(false);const el=$(id),page=el.closest('.page');
+  // on a computer with the panel away, the settings that have a pop-up are shown there
+  const pop=cmdPopOf(id);
+  if(pop&&(pop==='repeat'||!phone())){
+    if(pop==='rules'&&(!SCULPT[tool]||tool==='curve'))setTool('push');
+    if(pop!=='rules'||$('rulesBtn').offsetParent){if(phone()&&!folded())fold(true);popOpen(pop,true);}
+    if(!el.offsetParent){popsClose();say(`${name||'That setting'} is hidden just now: it does nothing for this kind of tile.`);return;}
+    cmdPoint(el);return;
+  }
   if(page){
     const n=page.dataset.page;
     if(n==='Aperiodic'){if(document.body.dataset.adraw==='doodle')document.querySelector('[data-atool=push]').click();}
