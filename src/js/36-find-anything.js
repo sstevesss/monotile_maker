@@ -41,7 +41,7 @@ function cmdBar(id,name){
 }
 // settings whose label would not say enough on its own ('' = found another way, so not listed as a setting)
 const CMD_NAMES={mirrorMarks:'Mirror marks',aby:'What decides each tile’s colour',ashape:'Ready-made edge',lyBlend:'Layer blend',family:'',theme:'',atheme:'',fitWhich:'',night:'',anight:'',
-  wild:'Variations: how wild',esoft:'Eraser soft edge',soft:'Brush soft edge',tol:'Fill tolerance',density:'Speckle density',pen:'Brush size (paint)',brush:'Brush size (sculpt)'};
+  esoft:'Eraser soft edge',soft:'Brush soft edge',tol:'Fill tolerance',density:'Speckle density',pen:'Brush size (paint)',brush:'Brush size (sculpt)'};
 function cmdAll(){
   const never=aperOn(),rep=never?'Only for tiles that repeat':'',tip1=c=>{const el=c.at&&document.querySelector(c.at);return c.tip||el&&tipWas.get(el)||'';};
   const out=COMMANDS.map(c=>({id:c.id,name:c.name,small:c.group,words:c.words||'',was:c.was||'',keys:keysShown(c).filter(k=>keySt.one||!keyPlain(k)),not:cmdNot(c),tip:tip1(c),go:()=>cmdRun(c)}));

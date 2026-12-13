@@ -14,7 +14,7 @@ function breed(){
   const parent=copy(S),kids=[parent,...Array.from({length:8},child)];
   kids.forEach((kid,i)=>{
     const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=240;
-    b.title=i?'Mutation '+i:'Current tile';b.setAttribute('aria-pressed',!i);b.append(c);grid.append(b);
+    b.title=i?'Variation '+i+': click to make it your tile':'Your tile now';b.setAttribute('aria-pressed',!i);b.append(c);grid.append(b);
     load(kid);cache=null;
     const s=240*0.42/S.N,m=basis(val('rot')),M={a:m.a*s,b:m.b*s,c:m.c*s,d:m.d*s,s};
     M.e=120-(M.a+M.c)*S.N/2;M.f=120-(M.b+M.d)*S.N/2;

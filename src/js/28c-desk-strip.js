@@ -25,7 +25,7 @@ var sculptMoved=null,curveMoved=null,edgeMoved=null;
 {
   sculptMoved=[];const page=document.querySelector('[data-page="Shape"]'),hint=document.createElement('p');hint.id='barHint';
   const v=document.createElement('button');v.id='barBreed';v.textContent='Variations';
-  v.title='Show 8 variations of this tile to pick from (the same as Explore, Show 8 mutations)';v.onclick=()=>$('breedBtn').click();
+  v.title='Show 8 variations of this tile to pick from ';v.onclick=()=>$('breedBtn').click();
   v.classList.add('shapey','nc');hint.className='nc';
   for(const el of [page.querySelector('[data-slider^="brush|"]'),page.querySelector('[data-slider^="strength|"]'),$('soften')]){
     const ph=document.createComment('sculpt bar');el.before(ph);sculptMoved.push([el,ph]);

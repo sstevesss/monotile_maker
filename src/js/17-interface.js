@@ -14,9 +14,9 @@ function syncAngle(){const locked=!isFree($('sym').value),fixed=!stretchy($('sym
   $('stretch').disabled=$('stretchN').disabled=fixed;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
-const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'Menu',Draw:'Colours',View:'Move and view',Explore:'Explore',Aperiodic:'Never-repeating tiles',Designs:'My designs'};
+const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'Menu',Draw:'Colours',View:'Move and view',Aperiodic:'Never-repeating tiles',Designs:'My designs'};
 function showPage(name){
-  if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
+  if(lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
 }
 // P13: the aperiodic editor's Doodle tool, with its paint panel showing
@@ -25,7 +25,7 @@ function syncPage(){
   const aper=!!document.body.dataset.aper,page=aper?(shown==='More'||shown==='Designs'?shown:document.body.dataset.adraw==='doodle'?'Draw':'Aperiodic'):shown;
   document.querySelectorAll('#pages>.page').forEach(p=>{const off=p.dataset.page!==page;if(p.hidden!==off)p.hidden=off;});
   $('panelTitle').textContent=PAGE_TITLES[page];
-  $('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');$('designsBtn').setAttribute('aria-pressed',shown==='Designs');
+  $('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');$('designsBtn').setAttribute('aria-pressed',shown==='Designs');
   $('strip').classList.toggle('away',AWAY.includes(shown));
   // opening Pattern, Export, Explore or More shows the panel; picking a tool leaves it as it is
   gallerySync();
@@ -41,7 +41,7 @@ const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art
   remove:'Start inside a tile and drag over it to carve: the area goes to the nearest tile next to it. The art stays put.',
   curve:'Drag a point or handle: the matching edge follows. Click the edge to add a point; double-click a point to remove it.'};
 // pages that are not a tool's own settings
-const AWAY=['Pattern','Explore','More','Designs'];
+const AWAY=['Pattern','More','Designs'];
 // Push, Grow and Carve are one tool, Sculpt: its button shows the icon of the one picked last
 const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
 let sculptWith='push';
@@ -56,9 +56,8 @@ function setTool(t){
 }
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('sculptBtn').onclick=()=>setTool(sculptWith);
-// Explore opens its page; pressing again goes back to the tool's settings. Export opens the export window (32).
+// Explore is a pop-up (28d). Export opens the export window (32).
 const toolPage=()=>tool==='paint'?'Draw':tool==='pan'?'View':'Shape';
-$('exploreBtn').onclick=()=>showPage(shown==='Explore'?toolPage():'Explore');
 $('exportBtn').onclick=()=>openExport();
 // Pattern: how copies repeat, detail, colours. Pressing it again goes back to the tool (on a phone, puts the sheet away)
 $('patternBtn').onclick=()=>{
@@ -347,11 +346,13 @@ $('angle').addEventListener('change',autosave);$('stretch').addEventListener('ch
 $('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',roundest);
 $('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};
-$('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
+$('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);if(lassoOn)popOpen('explore',false);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
 $('upload').onclick=()=>$('img').click();
 $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitMask(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
 $('breedBtn').onclick=()=>{stopReplay();if(!lockedSay())breed();};
+$('breedMore').onclick=breed;for(const id of ['wild','wildN'])$(id).addEventListener('change',breed);
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('breed').hidden){e.preventDefault();e.stopPropagation();$('closeBreed').click();}},true);
 $('replay').onclick=replay;
 $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();

@@ -168,9 +168,9 @@ body.drawing .pill,body.drawing #side,body.drawing #status{opacity:.12;transitio
 .gcard input{font:inherit;font-size:12.5px;min-width:0;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:inherit}
 .gacts{display:flex;gap:2px}.gacts button{flex:1 1 auto;padding:4px 2px;font-size:10.5px;min-width:0}
 #gUndo{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--chip);border-radius:9px;padding:6px 8px;font-size:12.5px}#gUndo[hidden]{display:none}#ask #askYes{background:var(--on);border-color:var(--on);color:#fff}
-#breed{position:absolute;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center}
-#breed[hidden]{display:none}
-#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,640px)}
+#breed{position:fixed;inset:0;z-index:6;background:var(--bg);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center}
+#breed[hidden]{display:none}#breedBar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center}#breedBar .sl{display:flex;gap:8px}#breedBar .sl span{white-space:nowrap}#breedBar .sl input[type=range]{width:150px}#breedBar .sl input[type=number]{width:56px}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,640px,max(260px,calc(100vh - 130px)))}
 #grid button{padding:0;aspect-ratio:1;overflow:hidden}#grid canvas{width:100%;height:100%;display:block}
 #xQuick{display:flex;flex-wrap:wrap;gap:8px;padding:4px 18px 6px}#xQuick .go{padding:9px 20px}#xQuick p{flex-basis:100%;margin:0}#xMaker{font-size:12.5px;margin:0;text-align:center}#xMaker .warn{font-weight:600}
 dialog.sheet{box-sizing:border-box;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:0;width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px)}
@@ -249,7 +249,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 @media (min-width:701px){#look,#help{display:none}}
 #menuPop{width:230px;gap:2px;padding:6px}#menuPop button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:0;background:none;padding:9px 10px}#menuPop button:hover:not(:disabled){background:var(--chip)}#menuPop hr{border:0;border-top:1px solid var(--line);margin:3px 6px;width:auto}
 #repeatBtn,#tilesBtn{padding:0 8px;font-weight:600}.four{display:grid;grid-template-columns:1fr 1fr;width:26px;height:26px;border-radius:6px;overflow:hidden;flex:none;box-shadow:0 0 0 1px var(--line)}
-#tilesPop{width:330px}#themeCards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#themeCards button{display:flex;flex-direction:column;gap:3px;align-items:center;padding:4px 4px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:12px}
+#explorePop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}#explorePop .row button{flex:1}#explorePop h3{margin:4px 0 0}#explorePop #breedBtn{width:100%;justify-content:center;align-items:center}#tilesPop{width:330px}#themeCards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#themeCards button{display:flex;flex-direction:column;gap:3px;align-items:center;padding:4px 4px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:12px}
 #themeCards button[aria-pressed=true]{border-color:var(--on);background:var(--chip);color:var(--ink);font-weight:600}#themeCards .four{width:100%;height:30px;grid-template-columns:repeat(4,1fr);border-radius:7px}#tilesPop .row{font-size:13px}#repSet:empty{display:none}#repeatPic{width:26px;height:26px;border-radius:6px;display:block}
 #repeatName{max-width:170px;overflow:hidden;text-overflow:ellipsis}
 #repPop{width:500px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
@@ -389,7 +389,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <canvas id="threadCv" aria-hidden="true"></canvas>
   <canvas id="ac" aria-label="Never-repeating tiling"></canvas>
   <canvas id="acOver" aria-hidden="true"></canvas>
-  <div id="breed" hidden><p>Click a favourite to adopt it and breed again.</p><div id="grid"></div><button id="closeBreed">Done</button></div>
+
 </main>
 
 <div id="topLeft" class="pill"><button id="moreBtn" class="b phone-only" aria-label="Menu" aria-pressed="false"><svg class="ic"><use href="#i-menu"/></svg></button><b>Monotile</b>
@@ -491,6 +491,18 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="viewPop" class="pill pop" role="dialog" aria-label="View" hidden></div>
 <div id="prefsPop" class="pill pop" role="dialog" aria-label="Settings" hidden><h3 id="prefDraw">While drawing</h3><h3 id="prefTouch">Fingers and pens</h3></div>
 <div id="tilesPop" class="pill pop" role="dialog" aria-label="Tile colours" hidden><div id="themeCards"></div></div>
+<div id="breed" hidden><p>Your tile is at the top left. Click one you like: it becomes your tile, and you get eight new ones from it.</p><div id="grid"></div><div id="breedBar"><div data-slider="wild|How different|1|10|1|4"></div><button id="breedMore">Show 8 others</button><button id="closeBreed">Done</button></div></div>
+<div id="explorePop" class="pill pop" role="dialog" aria-label="Explore" hidden>
+  <header>Explore <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <p class="lockNote">Every edge of this tile is a mirror, so fitting and varying its shape need Two tiles.</p>
+  <h3 class="shapey">Fit my silhouette</h3>
+  <p class="shapey">Get the closest tile to a shape of your own. Pictures work best as one solid shape on a plain or see-through background.</p>
+  <label class="row two shapey">Fit the shape to <select id="fitWhich"><option value="0">Tile A</option><option value="1">Tile B</option></select></label>
+  <div class="row shapey"><button id="lasso" aria-pressed="false">Draw outline</button><button id="upload">Upload image</button><input id="img" type="file" accept="image/*" hidden></div>
+  <div class="shapey"><button id="breedBtn" class="phone-only">Show 8 variations</button></div>
+  <h3>Replay</h3>
+  <button id="replay">Play my editing history</button>
+</div>
 <div id="rulesPop" class="pill pop" role="dialog" aria-label="Edges and rules" hidden></div>
 <div id="edgePop" class="pill pop" role="dialog" aria-label="Edge in detail" hidden></div>
 <div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>
@@ -703,20 +715,6 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <label class="row"><input id="fingerPan" type="checkbox" checked> One finger moves the view once a pen is used</label>
   </section>
 
-  <section class="page" data-page="Explore" hidden>
-    <p class="lockNote">Every edge of this tile is a mirror, so fitting and breeding shapes need Two tiles.</p>
-    <h3 class="shapey">Fit my silhouette</h3>
-    <p class="shapey">Get the closest tile to a shape of your own.</p>
-    <label class="row two shapey">Fit the shape to <select id="fitWhich"><option value="0">Tile A</option><option value="1">Tile B</option></select></label>
-    <div class="row shapey"><button id="lasso" aria-pressed="false">Draw outline</button><button id="upload">Upload image</button><input id="img" type="file" accept="image/*" hidden></div>
-    <p class="shapey">Images work best as one solid shape on a plain or transparent background.</p>
-    <h3 class="shapey">Breed shapes</h3>
-    <button id="breedBtn" class="shapey">Show 8 mutations</button>
-    <div class="shapey" data-slider="wild|Mutation strength|1|10|1|4"></div>
-    <h3>Replay</h3>
-    <button id="replay">Play my editing history</button>
-  </section>
-
   <section class="page" data-page="Designs" hidden>
     <p class="hint">Every design is kept here by itself as you work.</p>
     <div class="row"><button id="gSave" title="Keep a copy of this moment to come back to; you carry on as you are">Save a version</button><button id="gSaveNew" title="Make a copy and carry on with the copy; the original stays as it is now">Duplicate</button></div>
@@ -734,7 +732,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-cmd="save" title="Keep a copy of this moment to come back to; you carry on as you are">Save a version</button>
       <button data-cmd="open" title="Open a design you saved as a file, or a backup">Open a file</button>
       <button data-cmd="clear" title="Rub out everything painted. The shape stays, and Undo brings the paint back">Clear drawing</button>
-      <button class="tiles-only" data-proxy="exploreBtn" title="Surprise me, fit your own silhouette, breed shapes and replay">Explore</button>
+      <button class="tiles-only" data-proxy="exploreBtn" title="Fit the tile to a shape of your own, see variations of it, or replay your editing">Explore</button>
       <button class="tiles-only" data-cmd="one" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
       <button data-cmd="guides" title="Hide or show the outlines">Hide or show outlines</button>
       <button data-cmd="night" title="Dark tiles, so neon paint glows">Night tiles</button>
@@ -5688,7 +5686,7 @@ function breed(){
   const parent=copy(S),kids=[parent,...Array.from({length:8},child)];
   kids.forEach((kid,i)=>{
     const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=240;
-    b.title=i?'Mutation '+i:'Current tile';b.setAttribute('aria-pressed',!i);b.append(c);grid.append(b);
+    b.title=i?'Variation '+i+': click to make it your tile':'Your tile now';b.setAttribute('aria-pressed',!i);b.append(c);grid.append(b);
     load(kid);cache=null;
     const s=240*0.42/S.N,m=basis(val('rot')),M={a:m.a*s,b:m.b*s,c:m.c*s,d:m.d*s,s};
     M.e=120-(M.a+M.c)*S.N/2;M.f=120-(M.b+M.d)*S.N/2;
@@ -5917,9 +5915,9 @@ function syncAngle(){const locked=!isFree($('sym').value),fixed=!stretchy($('sym
   $('stretch').disabled=$('stretchN').disabled=fixed;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
-const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'Menu',Draw:'Colours',View:'Move and view',Explore:'Explore',Aperiodic:'Never-repeating tiles',Designs:'My designs'};
+const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'Menu',Draw:'Colours',View:'Move and view',Aperiodic:'Never-repeating tiles',Designs:'My designs'};
 function showPage(name){
-  if(name!=='Explore'&&lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
+  if(lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
 }
 // P13: the aperiodic editor's Doodle tool, with its paint panel showing
@@ -5928,7 +5926,7 @@ function syncPage(){
   const aper=!!document.body.dataset.aper,page=aper?(shown==='More'||shown==='Designs'?shown:document.body.dataset.adraw==='doodle'?'Draw':'Aperiodic'):shown;
   document.querySelectorAll('#pages>.page').forEach(p=>{const off=p.dataset.page!==page;if(p.hidden!==off)p.hidden=off;});
   $('panelTitle').textContent=PAGE_TITLES[page];
-  $('exploreBtn').setAttribute('aria-pressed',shown==='Explore');$('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');$('designsBtn').setAttribute('aria-pressed',shown==='Designs');
+  $('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');$('designsBtn').setAttribute('aria-pressed',shown==='Designs');
   $('strip').classList.toggle('away',AWAY.includes(shown));
   // opening Pattern, Export, Explore or More shows the panel; picking a tool leaves it as it is
   gallerySync();
@@ -5944,7 +5942,7 @@ const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art
   remove:'Start inside a tile and drag over it to carve: the area goes to the nearest tile next to it. The art stays put.',
   curve:'Drag a point or handle: the matching edge follows. Click the edge to add a point; double-click a point to remove it.'};
 // pages that are not a tool's own settings
-const AWAY=['Pattern','Explore','More','Designs'];
+const AWAY=['Pattern','More','Designs'];
 // Push, Grow and Carve are one tool, Sculpt: its button shows the icon of the one picked last
 const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
 let sculptWith='push';
@@ -5959,9 +5957,8 @@ function setTool(t){
 }
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('sculptBtn').onclick=()=>setTool(sculptWith);
-// Explore opens its page; pressing again goes back to the tool's settings. Export opens the export window (32).
+// Explore is a pop-up (28d). Export opens the export window (32).
 const toolPage=()=>tool==='paint'?'Draw':tool==='pan'?'View':'Shape';
-$('exploreBtn').onclick=()=>showPage(shown==='Explore'?toolPage():'Explore');
 $('exportBtn').onclick=()=>openExport();
 // Pattern: how copies repeat, detail, colours. Pressing it again goes back to the tool (on a phone, puts the sheet away)
 $('patternBtn').onclick=()=>{
@@ -6250,11 +6247,13 @@ $('angle').addEventListener('change',autosave);$('stretch').addEventListener('ch
 $('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',roundest);
 $('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};
-$('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
+$('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);if(lassoOn)popOpen('explore',false);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
 $('upload').onclick=()=>$('img').click();
 $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitMask(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
 $('breedBtn').onclick=()=>{stopReplay();if(!lockedSay())breed();};
+$('breedMore').onclick=breed;for(const id of ['wild','wildN'])$(id).addEventListener('change',breed);
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('breed').hidden){e.preventDefault();e.stopPropagation();$('closeBreed').click();}},true);
 $('replay').onclick=replay;
 $('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
 $('open').onclick=()=>$('file').click();
@@ -7689,7 +7688,7 @@ const TIPS={
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
   density:'How many speckles each move sprays',gcount:'How many times a sweep goes round',gsharp:'Soft: an even blend. Sharp: each change squeezed into a crisp edge',gstop:'How see-through the highlighted stop is',gradOk:'Blend through clean colours (blue to yellow stays bright instead of going grey)',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',mWidth:'How wide the last magic stroke is, compared with how you drew it',mLeaf:'How big its leaves are',mSpace:'How far apart its leaves are',mGap:'Space between copies of the piece, as a share of the piece length',mLen:'Stretch or squash the piece along the stroke',bwName:'The brush\'s name in the gallery',bwSize:'How thick the lines you draw on the piece are',bwLen:'How long one piece is, in brush widths',bwGap:'Space between copies of the piece along the stroke',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles, ellipses and freehand shapes with colour instead of only outlining them',straighten:'Hold still for a moment at the end of a stroke to turn it into a straight line, or a circle or ellipse if it ends where it started',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',
-  breedBtn:'Show random variations of your tile to choose from',wild:'How different each mutation is from your current tile',
+  breedBtn:'Show random variations of your tile to choose from',wild:'How different each variation is from your tile. Low: small changes. High: big ones',breedMore:'Throw these away and show eight new ones',
   replay:'Animate the changes you have made since opening the page',
   smooth:'Round off edges on screen and in exports. The pixels are not changed',
   straight:'Draw edges that are within about a pixel of straight as true straight lines. The pixels are not changed',
@@ -7698,7 +7697,7 @@ const TIPS={
   mm:'Real-world size for SVG and 3D exports',
   depth:'How tall the 3D print is',
   
-  save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor',
+  save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor (Esc)',
   fadeUi:'While you push, grow, carve, paint or doodle, the buttons and panel fade so you can see the whole pattern',pullUp:'Show the rest of the settings',lyop:'How strongly the highlighted layer shows over what is under it',lyBlend:'How the highlighted layer mixes with what is under it: Multiply darkens like ink, Screen lightens like light, Overlay adds contrast, Colour tints',
   wheelOn:'A finger held still on the drawing opens a ring with your last colours and brushes, the eraser and Undo',fingerPan:'After a pen has touched the drawing, one finger moves the view instead of drawing. The pen draws',
   lyAdd:'Add an empty layer above the highlighted one, and paint on it',lyMerge:'Join the highlighted layer into the one below it (its opacity and blend mode are given up)',lyDel:'Delete the highlighted layer and what is painted on it (asks first)',ghosts:'While painting, faint circles on every other copy show where the same paint lands. G hides all guides at once',mirrorMarks:'Show a small M in the middle of each mirror edge (an edge that has to stay straight). G hides all guides at once',
@@ -9089,7 +9088,7 @@ var sculptMoved=null,curveMoved=null,edgeMoved=null;
 {
   sculptMoved=[];const page=document.querySelector('[data-page="Shape"]'),hint=document.createElement('p');hint.id='barHint';
   const v=document.createElement('button');v.id='barBreed';v.textContent='Variations';
-  v.title='Show 8 variations of this tile to pick from (the same as Explore, Show 8 mutations)';v.onclick=()=>$('breedBtn').click();
+  v.title='Show 8 variations of this tile to pick from ';v.onclick=()=>$('breedBtn').click();
   v.classList.add('shapey','nc');hint.className='nc';
   for(const el of [page.querySelector('[data-slider^="brush|"]'),page.querySelector('[data-slider^="strength|"]'),$('soften')]){
     const ph=document.createComment('sculpt bar');el.before(ph);sculptMoved.push([el,ph]);
@@ -9157,6 +9156,9 @@ function tilesSync(){
 function popPlace(p,btn,least){
   if(phone()){p.style.top=p.style.left=p.style.maxHeight='';return;}   // a sheet above the toolbar (page.html)
   const r=btn.getBoundingClientRect();
+  // a button on the strip: beside the strip, level with the button
+  if(btn.closest('#strip')){const b=$('strip').getBoundingClientRect();
+    p.style.maxHeight=innerHeight-24+'px';p.style.left=b.right+10+'px';p.style.top=Math.max(12,Math.min(innerHeight-p.offsetHeight-12,r.top+r.height/2-p.offsetHeight/2))+'px';return;}
   // a button at the bottom of the window: the pop-up stands on it
   if(r.top>innerHeight/2){
     p.style.maxHeight=r.top-20+'px';p.style.top=Math.max(8,r.top-12-p.offsetHeight)+'px';
@@ -9179,6 +9181,8 @@ const POPS={
   prefs:{box:'prefsPop',btn:'menuBtn',item:true,take:()=>[$('prefDraw'),...['fadeUi','ghosts','straighten'].map(i=>$(i).closest('label')),$('prefTouch'),...['wheelOn','fingerPan'].map(i=>$(i).closest('label'))]},
   // what colour the tiles are: the four-colour button beside Repeat, on every size. Themes are cards (tilesSync), the rest is borrowed
   tiles:{box:'tilesPop',btn:'tilesBtn',take:()=>{tilesSync();return aperOn()?[$('aby').closest('label'),$('anight').closest('label')]:[$('mixRow'),$('nightRow')];}},
+  // fitting a shape of your own, and replay. Variations open from the sculpt bar (28c); phones find them here too
+  explore:{box:'explorePop',btn:'exploreBtn',take:()=>[]},
   edge:{box:'edgePop',btn:'edgeDetail',take:()=>[$('sideRow'),$('edge'),$('aedgeHint')]},
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
@@ -9226,7 +9230,7 @@ addEventListener('keydown',e=>{
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['menuBtn','repeatBtn','tilesBtn','viewBtn','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','tilesBtn','exploreBtn','viewBtn','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
   const first=id==='repeatBtn'?$('repFind'):[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});
@@ -9244,7 +9248,7 @@ function shutOutside(win){
 // sheets). It stays where it was put during the visit; a double-click on the strip puts it back. The grey behind a window
 // clears once it is moved (.moved), since it was moved to look at the pattern.
 const MOVERS={newWin:'header',xwin:'header',codeWin:'header',keys:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
-  repPop:'header',colourPop:'header',brushGal:'header'};
+  repPop:'header',explorePop:'header',colourPop:'header',brushGal:'header'};
 function winMove(el,x,y){
   // the strip can always be reached: some of it stays on screen, and never above the top
   el.style.translate='';const r=el.getBoundingClientRect();
@@ -9417,7 +9421,7 @@ function repSync(){
     popLend('repeatSet',want==='aper'?[]:[$('detailSeg').parentNode,$('angle').closest('.sl'),$('stretch').closest('.sl'),$('balance').closest('.sl')],$('repSet'));
   }
 }
-$('tilesBtn').onclick=()=>{if(phone()&&!folded())fold(true);popOpen('tiles');};
+for(const [b,k] of [['tilesBtn','tiles'],['exploreBtn','explore']])$(b).onclick=()=>{const open=$(POPS[k].box).hidden;if(phone()&&!folded())fold(true);popOpen(k,open);};
 repSync();syncPopBtns();showRecent();
 // ---------- right-click: the other one of two ----------
 // On the drawing, a right-click swaps whatever has exactly two choices with the tool in hand (owner, 2026-12-12):
@@ -10291,9 +10295,9 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('carve',G1,'Carve','3',()=>setTool('remove'),{tool:1,words:'remove cut smaller sculpt',at:'[data-tool=remove],[data-st=remove]'});
   command('curves',G1,'Curves','4',()=>setTool('curve'),{tool:1,words:'points handles edge node pen sculpt',at:'[data-tool=curve],[data-st=curve]'});
   command('soften',G1,'Smooth step','s',()=>$('soften').click(),{rep:1,words:'soften even trim spikes',at:'#soften'});
-  command('breed',G1,'Variations','',()=>$('breedBtn').click(),{open:1,words:'mutations breed eight shapes random explore',at:'#breedBtn'});
+  command('breed',G1,'Variations','',()=>$('breedBtn').click(),{open:1,words:'mutations breed eight shapes random explore how different',at:'#barBreed'});
   command('round',G1,'Reset to roundest','',()=>$('round').click(),{words:'plain start again circle',at:'#round'});
-  command('fitDraw',G1,'Fit a shape I draw','',()=>{if(shown!=='Explore')showPage('Explore');if(!lassoOn)$('lasso').click();},{open:1,words:'silhouette outline lasso trace explore',at:'#lasso'});
+  command('fitDraw',G1,'Fit a shape I draw','',()=>{if(!lassoOn)$('lasso').click();},{open:1,words:'silhouette outline lasso trace explore',at:'#lasso'});
   command('fitImage',G1,'Fit a picture of a shape','',()=>$('upload').click(),{words:'silhouette upload image photo explore',at:'#upload'});
 
   command('paint',G2,'Paint','p',()=>cmdPaint(aperOn()&&!APER_TOOLS.includes(paintTool)?'pencil':paintTool),{tool:1,ed:'both',words:'draw doodle colour',at:'[data-tool=paint],[data-atool=doodle]'});
@@ -10335,7 +10339,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('oneMode',G3,'One tile','',()=>cmdMode(1),{ed:'both',words:'single shape mode',at:'[data-mode="1"]'});
   command('twoMode',G3,'Two tiles','',()=>cmdMode(2),{ed:'both',words:'pair two shapes mode',at:'[data-mode="2"]'});
   command('aperMode',G3,'Never repeating','',()=>{if(!aperOn())$('amode').click();},{ed:'both',was:'Aperiodic',words:'spectre hat penrose einstein mode',at:'#amode'});
-  command('explore',G3,'Explore: fit a shape, breed, replay','',()=>{if(shown!=='Explore')showPage('Explore');if(folded())fold(false);},{open:1,words:'silhouette mutations history',at:'#exploreBtn'});
+  command('explore',G3,'Explore: fit a shape, replay','',()=>{if($('explorePop').hidden)$('exploreBtn').click();},{open:1,words:'silhouette mutations history',at:'#exploreBtn'});
   command('replay',G3,'Play my editing history','',()=>$('replay').click(),{words:'film animation explore',at:'#replay'});
 
   command('undo',G4,'Undo','ctrl+z',()=>$('undo').click(),{rep:1,ed:'both',words:'back step',at:'#undo'});
@@ -10579,7 +10583,7 @@ function cmdBar(id,name){
 }
 // settings whose label would not say enough on its own ('' = found another way, so not listed as a setting)
 const CMD_NAMES={mirrorMarks:'Mirror marks',aby:'What decides each tile’s colour',ashape:'Ready-made edge',lyBlend:'Layer blend',family:'',theme:'',atheme:'',fitWhich:'',night:'',anight:'',
-  wild:'Variations: how wild',esoft:'Eraser soft edge',soft:'Brush soft edge',tol:'Fill tolerance',density:'Speckle density',pen:'Brush size (paint)',brush:'Brush size (sculpt)'};
+  esoft:'Eraser soft edge',soft:'Brush soft edge',tol:'Fill tolerance',density:'Speckle density',pen:'Brush size (paint)',brush:'Brush size (sculpt)'};
 function cmdAll(){
   const never=aperOn(),rep=never?'Only for tiles that repeat':'',tip1=c=>{const el=c.at&&document.querySelector(c.at);return c.tip||el&&tipWas.get(el)||'';};
   const out=COMMANDS.map(c=>({id:c.id,name:c.name,small:c.group,words:c.words||'',was:c.was||'',keys:keysShown(c).filter(k=>keySt.one||!keyPlain(k)),not:cmdNot(c),tip:tip1(c),go:()=>cmdRun(c)}));

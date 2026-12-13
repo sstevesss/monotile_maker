@@ -844,9 +844,9 @@ with page_with_hooks(HOOK) as (page, errors):
           icon == "#i-grow" and icon2 == "#i-carve" and back == "remove" and pat and page.inner_text("#panelTitle") == "Sculpt", [icon, icon2, back, pat])
     page.keyboard.press("1")
     page.click("#exploreBtn")
-    explore = page.inner_text("#panelTitle") == "Explore" and page.is_visible("#breedBtn")
+    explore = page.is_visible("#explorePop") and page.is_visible("#lasso") and not page.is_visible("#breedBtn")
     page.click("#exploreBtn")
-    check("Explore opens its page and closes back to the tool", explore and page.inner_text("#panelTitle") == "Sculpt")
+    check("Explore opens its pop-up and closes again; the tool stays", explore and not page.is_visible("#explorePop") and page.inner_text("#panelTitle") == "Sculpt")
     before = page.evaluate(tile)
     page.keyboard.press("h")
     page.mouse.move(cx - 60, cy)
@@ -1063,7 +1063,9 @@ with page_with_hooks(HOOK) as (page, errors):
           full > half + 100 and clear and not page.is_visible("#side"), [half, full, clear])
     page.click("#moreBtn")
     page.click('[data-proxy="exploreBtn"]')
-    page.click("#fold")
+    page.wait_for_timeout(150)
+    check("phone: Explore opens as a sheet with Variations in it, and the menu goes", page.is_visible("#explorePop") and page.is_visible("#breedBtn") and not page.is_visible("#side"))
+    page.evaluate("popsClose()")
     to_paint(page)  # Paint is still the tool in use
     check("phone: after Explore, tapping the tool in use brings up its own settings", page.is_visible("#paintTools"))
     to_sculpt(page)
@@ -4907,6 +4909,47 @@ with page_with_hooks(HOOK) as (page, errors):
           not tile_tips and cards and ocean == ["Ocean", True, "true", False, "Ocean"] and before != after and mixed == ["My mix", "true"] and light != dark
           and tiles_out == [True, "tilesBtn", True] and tiles_never == [True, True, False, ["Forest", "My mix"]] and tiles_phone == [True, True],
           [tile_tips, cards, ocean, mixed, light, dark, tiles_out, tiles_never, tiles_phone])
+
+    # R3 step 5: Explore is a pop-up beside the strip; Variations has its own strength slider
+    pop.click("#exploreBtn")
+    ex = [pop.is_visible("#lasso"), pop.is_visible("#replay"), pop.is_visible("#fitWhich"), pop.is_visible("#breedBtn"), folded_now := pop.evaluate("folded()")]
+    xb, sb = pop.locator("#explorePop").bounding_box(), pop.locator("#strip").bounding_box()
+    ex_tips = pop.evaluate(UNTIPPED, "#explorePop")
+    pop.click("#lasso")
+    drawing = pop.evaluate("[lassoOn,$('explorePop').hidden]")
+    was_tile = pop.evaluate("S.s.join()+S.h.join()")
+    cb = pop.locator("#c").bounding_box()
+    mx, my = cb["x"] + cb["width"] / 2, cb["y"] + cb["height"] / 2
+    pop.mouse.move(mx + 110, my)
+    pop.mouse.down()
+    for a in range(1, 25):
+        pop.mouse.move(mx + 110 * math.cos(a * math.pi / 12), my + 60 * math.sin(a * math.pi / 12))
+    pop.mouse.up()
+    pop.wait_for_timeout(300)
+    fitted = [pop.evaluate("lassoOn"), pop.evaluate("S.s.join()+S.h.join()") != was_tile]
+    pop.evaluate("setTool('push')")
+    pop.click("#barBreed")
+    pop.wait_for_timeout(300)
+    GRIDSIG = "[...document.querySelectorAll('#grid canvas')].map(c=>c.toDataURL()).join()"
+    g0 = pop.evaluate(GRIDSIG)
+    pop.click("#breedMore")
+    g1 = pop.evaluate(GRIDSIG)
+    pop.fill("#wildN", "9")
+    pop.press("#wildN", "Tab")
+    g2 = pop.evaluate(GRIDSIG)
+    vary = [pop.is_visible("#wild"), g0 != g1, g1 != g2, pop.locator("#grid button").count(), pop.evaluate(UNTIPPED, "#breed"), pop.evaluate("val('wild')")]
+    pop.set_viewport_size({"width": 1000, "height": 640})
+    db = pop.locator("#closeBreed").bounding_box()
+    vary.append(db["y"] + db["height"] <= 640 and pop.evaluate("([x,y])=>document.elementFromPoint(x,y).id", [db["x"] + db["width"] / 2, db["y"] + db["height"] / 2]) == "closeBreed")
+    pop.keyboard.press("Escape")
+    vary.append(not pop.is_visible("#breed"))
+    pop.set_viewport_size({"width": 1280, "height": 860})
+    pop.wait_for_timeout(100)
+    pop.evaluate("setSlider('wild',4)")
+    pop.click("#undo")
+    check("Explore opens beside the strip without the panel; Draw outline puts it away and fits the shape; Variations has How different and Show 8 others",
+          ex == [True, True, False, False, True] and xb["x"] >= sb["x"] + sb["width"] and xb["y"] >= 0 and xb["y"] + xb["height"] <= 860 and not ex_tips
+          and drawing == [True, True] and fitted == [False, True] and vary == [True, True, True, 9, [], 9, True, True], [ex, xb, sb, ex_tips, drawing, fitted, vary])
 
     # painting: the colour, brush, effect, layer and reshape pop-ups
     def pop_stroke(x0, y0, x1, y1):

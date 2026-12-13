@@ -30,6 +30,9 @@ function tilesSync(){
 function popPlace(p,btn,least){
   if(phone()){p.style.top=p.style.left=p.style.maxHeight='';return;}   // a sheet above the toolbar (page.html)
   const r=btn.getBoundingClientRect();
+  // a button on the strip: beside the strip, level with the button
+  if(btn.closest('#strip')){const b=$('strip').getBoundingClientRect();
+    p.style.maxHeight=innerHeight-24+'px';p.style.left=b.right+10+'px';p.style.top=Math.max(12,Math.min(innerHeight-p.offsetHeight-12,r.top+r.height/2-p.offsetHeight/2))+'px';return;}
   // a button at the bottom of the window: the pop-up stands on it
   if(r.top>innerHeight/2){
     p.style.maxHeight=r.top-20+'px';p.style.top=Math.max(8,r.top-12-p.offsetHeight)+'px';
@@ -52,6 +55,8 @@ const POPS={
   prefs:{box:'prefsPop',btn:'menuBtn',item:true,take:()=>[$('prefDraw'),...['fadeUi','ghosts','straighten'].map(i=>$(i).closest('label')),$('prefTouch'),...['wheelOn','fingerPan'].map(i=>$(i).closest('label'))]},
   // what colour the tiles are: the four-colour button beside Repeat, on every size. Themes are cards (tilesSync), the rest is borrowed
   tiles:{box:'tilesPop',btn:'tilesBtn',take:()=>{tilesSync();return aperOn()?[$('aby').closest('label'),$('anight').closest('label')]:[$('mixRow'),$('nightRow')];}},
+  // fitting a shape of your own, and replay. Variations open from the sculpt bar (28c); phones find them here too
+  explore:{box:'explorePop',btn:'exploreBtn',take:()=>[]},
   edge:{box:'edgePop',btn:'edgeDetail',take:()=>[$('sideRow'),$('edge'),$('aedgeHint')]},
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
@@ -99,7 +104,7 @@ addEventListener('keydown',e=>{
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['menuBtn','repeatBtn','tilesBtn','viewBtn','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','tilesBtn','exploreBtn','viewBtn','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
   const first=id==='repeatBtn'?$('repFind'):[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});
@@ -117,7 +122,7 @@ function shutOutside(win){
 // sheets). It stays where it was put during the visit; a double-click on the strip puts it back. The grey behind a window
 // clears once it is moved (.moved), since it was moved to look at the pattern.
 const MOVERS={newWin:'header',xwin:'header',codeWin:'header',keys:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
-  repPop:'header',colourPop:'header',brushGal:'header'};
+  repPop:'header',explorePop:'header',colourPop:'header',brushGal:'header'};
 function winMove(el,x,y){
   // the strip can always be reached: some of it stays on screen, and never above the top
   el.style.translate='';const r=el.getBoundingClientRect();
@@ -290,5 +295,5 @@ function repSync(){
     popLend('repeatSet',want==='aper'?[]:[$('detailSeg').parentNode,$('angle').closest('.sl'),$('stretch').closest('.sl'),$('balance').closest('.sl')],$('repSet'));
   }
 }
-$('tilesBtn').onclick=()=>{if(phone()&&!folded())fold(true);popOpen('tiles');};
+for(const [b,k] of [['tilesBtn','tiles'],['exploreBtn','explore']])$(b).onclick=()=>{const open=$(POPS[k].box).hidden;if(phone()&&!folded())fold(true);popOpen(k,open);};
 repSync();syncPopBtns();showRecent();

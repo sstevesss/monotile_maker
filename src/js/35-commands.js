@@ -58,9 +58,9 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('carve',G1,'Carve','3',()=>setTool('remove'),{tool:1,words:'remove cut smaller sculpt',at:'[data-tool=remove],[data-st=remove]'});
   command('curves',G1,'Curves','4',()=>setTool('curve'),{tool:1,words:'points handles edge node pen sculpt',at:'[data-tool=curve],[data-st=curve]'});
   command('soften',G1,'Smooth step','s',()=>$('soften').click(),{rep:1,words:'soften even trim spikes',at:'#soften'});
-  command('breed',G1,'Variations','',()=>$('breedBtn').click(),{open:1,words:'mutations breed eight shapes random explore',at:'#breedBtn'});
+  command('breed',G1,'Variations','',()=>$('breedBtn').click(),{open:1,words:'mutations breed eight shapes random explore how different',at:'#barBreed'});
   command('round',G1,'Reset to roundest','',()=>$('round').click(),{words:'plain start again circle',at:'#round'});
-  command('fitDraw',G1,'Fit a shape I draw','',()=>{if(shown!=='Explore')showPage('Explore');if(!lassoOn)$('lasso').click();},{open:1,words:'silhouette outline lasso trace explore',at:'#lasso'});
+  command('fitDraw',G1,'Fit a shape I draw','',()=>{if(!lassoOn)$('lasso').click();},{open:1,words:'silhouette outline lasso trace explore',at:'#lasso'});
   command('fitImage',G1,'Fit a picture of a shape','',()=>$('upload').click(),{words:'silhouette upload image photo explore',at:'#upload'});
 
   command('paint',G2,'Paint','p',()=>cmdPaint(aperOn()&&!APER_TOOLS.includes(paintTool)?'pencil':paintTool),{tool:1,ed:'both',words:'draw doodle colour',at:'[data-tool=paint],[data-atool=doodle]'});
@@ -102,7 +102,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('oneMode',G3,'One tile','',()=>cmdMode(1),{ed:'both',words:'single shape mode',at:'[data-mode="1"]'});
   command('twoMode',G3,'Two tiles','',()=>cmdMode(2),{ed:'both',words:'pair two shapes mode',at:'[data-mode="2"]'});
   command('aperMode',G3,'Never repeating','',()=>{if(!aperOn())$('amode').click();},{ed:'both',was:'Aperiodic',words:'spectre hat penrose einstein mode',at:'#amode'});
-  command('explore',G3,'Explore: fit a shape, breed, replay','',()=>{if(shown!=='Explore')showPage('Explore');if(folded())fold(false);},{open:1,words:'silhouette mutations history',at:'#exploreBtn'});
+  command('explore',G3,'Explore: fit a shape, replay','',()=>{if($('explorePop').hidden)$('exploreBtn').click();},{open:1,words:'silhouette mutations history',at:'#exploreBtn'});
   command('replay',G3,'Play my editing history','',()=>$('replay').click(),{words:'film animation explore',at:'#replay'});
 
   command('undo',G4,'Undo','ctrl+z',()=>$('undo').click(),{rep:1,ed:'both',words:'back step',at:'#undo'});
