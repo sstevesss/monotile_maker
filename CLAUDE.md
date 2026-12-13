@@ -576,7 +576,7 @@ Repeat library tabs (owner's ask, 2026-12-13): `#modes` buttons are its tabs; `R
 narrow the tab, a search covers all three and is put away by pressing a tab (`repFilter`, `repTab`). On phones the sheet keeps one height and the settings sit under the tiles.
 
 ## R2 speed work (list and batches in `reviews/R2-speed-review.md`)
-Batch A done (not pushed until the owner says yes): `keepLocal(item,text,key)` (16) writes the localStorage autosaves and marks in `monotile-toobig` (`tooBig`)
+Batch A done and pushed: `keepLocal(item,text,key)` (16) writes the localStorage autosaves and marks in `monotile-toobig` (`tooBig`)
 those that did not fit; `galleryBring(item)` (30) then opens the full design from its My designs entry at start-up (`galleryBrought`, which a link
 in the address waits for), or after `setMode`. `aper.reopen(w)` = open without an Undo step. `galleryAuto` takes `galleryBase` at once when it has none.
 `outlinesNow()` (06) keeps the last outlines (`outlineMemo`), so `shapes()` can be the same list after `cache=null`: never edit an entry of `S.h` or an

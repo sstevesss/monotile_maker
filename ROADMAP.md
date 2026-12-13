@@ -95,7 +95,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
 | P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | Done: P0-P13 pushed (P12 dropped) |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | done and pushed 2026-12-13 (all 7 batches; the looks pass comes later) |
-| R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Planned (owner, 2026-12-09) |
+| R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Reviewed; batch A done and pushed 2026-12-13, B to E to come |
 | 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
 | 11 | Print-ready kits | L-XL | After the paint update and the reviews |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
@@ -205,7 +205,7 @@ Open for the owner at review time:
 
 ### R2: Whole-app speed review and improvements (M-L)
 Status: steps 1-3 done 2026-12-13, list in `reviews/R2-speed-review.md` (21 items, batches A-E). The owner picks the batches.
-Batch A (items 1, 2, 3, 5, 11, 15, 16, 17) built 2026-12-13, waiting for the owner's try; B to E to come.
+Batch A (items 1, 2, 3, 5, 11, 15, 16, 17) built 2026-12-13, done and pushed; B to E to come.
 1. Measure (no change to the app):
    - Run all of `bench.py`, plus new rows where there are none: start-up time, opening a big file, autosave of a busy
      painting, export times, and memory used after a long session (heap size, number and size of cached pictures).
