@@ -14,7 +14,7 @@ document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
 function syncControls(){
   if(!S)return;
   gallerySync();syncLayers();if(popLent)repSync();
-  document.body.toggleAttribute('data-locked',isLocked());
+  document.body.toggleAttribute('data-locked',isLocked());syncSculptBar();
   if(isLocked()&&$('lockNote').textContent!==lockText())$('lockNote').textContent=lockText();
   if(document.querySelector('#kalGroup [data-sym="'+S.sym+'"]'))$('kalGroup').open=true;
   for(const b of document.querySelectorAll('[data-sym]'))pressed(b,b.dataset.sym===S.sym);
@@ -110,7 +110,7 @@ for(const c of [cv,$('ac')]){
   c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
 }
 $('moreBtn').title='Menu: new, your designs, open, clear, explore and other settings';
-// the panel starts put away, unless it was left open
+// the panel starts put away
 if(phone()||!panelOpen)fold(true);else sizeSheet();
 // Rows that scroll sideways (the repeat cards on narrow windows, the paint tools in the sheet) also scroll by dragging them
 // with the mouse (owner, 2026-12-11); fingers already do. A drag past a few pixels is not a click on the card under it.

@@ -24,9 +24,9 @@ def page_with_hooks(expose, width=809, height=850):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-        # the side panel starts put away on a computer (R1 batch 4); the checks use its controls, so it starts open here.
-        # The pop-ups that replace it have their own checks, on a page without this.
-        page.add_init_script("if(!localStorage.getItem('monotile-panel'))localStorage.setItem('monotile-panel','open')")
+        # nobody sees the side panel on a computer any more (R3 step 7); the older checks use its controls, so it is kept open
+        # here. The bars and pop-ups that replace it have their own checks, on pages without this.
+        page.add_init_script("window.keepPanel=true")
         page.goto(copy.as_uri())
         page.wait_for_timeout(300)
         yield page, errors

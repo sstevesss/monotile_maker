@@ -7,15 +7,23 @@ function cmdPoint(el){const r=el.closest('label,.sl')||el;r.scrollIntoView({bloc
 // show a setting where it lives: open its page (or bar), point at it and give it the keyboard
 // the pop-up a setting lives in, if any
 const CMD_POPS={view:['zoom','rot','azoom','arot'],rules:['smooth'],repeat:['angle','stretch','balance'],tiles:['aby']};
-const cmdPopOf=id=>Object.keys(CMD_POPS).find(k=>CMD_POPS[k].includes(id));
+const cmdPopOf=id=>Object.keys(CMD_POPS).find(k=>CMD_POPS[k].includes(id))||cmdPopIn($(id));
+// on a computer the paint settings are in pop-ups as well: by the box the setting is in
+const cmdPopIn=el=>phone()||!folded()?'':el.closest('#fxBox')?'fx':el.closest('#layersBox')?'layers':el.closest('#magicBox')?'magic':el.closest('[data-page=Draw]')?'colour':'';
 function cmdShow(id,name){
   popsClose();barePage(false);const el=$(id),page=el.closest('.page');
   // on a computer with the panel away, the settings that have a pop-up are shown there
   const pop=cmdPopOf(id);
   if(pop&&(pop==='repeat'||pop==='tiles'||!phone())){
     if(pop==='rules'&&(!SCULPT[tool]||tool==='curve'))setTool('push');
-    if(pop!=='rules'||$('rulesBtn').offsetParent){if(phone()&&!folded())fold(true);popOpen(pop,true);}
-    if(!el.offsetParent){popsClose();say(`${name||'That setting'} is hidden just now: it does nothing for this kind of tile.`);return;}
+    if(['fx','layers','magic','colour'].includes(pop)){
+      if(el.closest('#gradBox')){fillKind='gradient';cmdPaint('fill');}else if(!cmdPainting())cmdPaint(cmdBrush());
+      if(aperOn())syncPage();
+      if(pop==='colour')colourPop(true);else if($(POPS[pop].btn).offsetParent)popOpen(pop,true);
+      for(let d=el.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
+    }else if(pop!=='rules'||$('rulesBtn').offsetParent){if(phone()&&!folded())fold(true);popOpen(pop,true);}
+    const first={fx:'choose Neon or Metallic first (Solid middle is for Neon).',magic:'paint with a magic brush first, then reshape that stroke here.',colour:'only some gradients use it.'}[pop];
+    if(!el.offsetParent){if(pop!=='fx')popsClose();say(`${name||'That setting'} is hidden just now: ${first||'it does nothing for this kind of tile.'}`);return;}
     cmdPoint(el);return;
   }
   if(page){
@@ -23,7 +31,7 @@ function cmdShow(id,name){
     if(n==='Aperiodic'){if(document.body.dataset.adraw==='doodle')document.querySelector('[data-atool=push]').click();}
     else if(n==='Draw'&&!cmdPainting())cmdPaint(cmdBrush());
     if(shown!==n&&n!=='Aperiodic')showPage(n);
-    if(folded()){if(!phone())panelAuto=n!=='Aperiodic';fold(false);}
+    if(folded()&&phone())fold(false);
     for(let d=el.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
     if(phone())sizeSheet(sheetMost());
   }else if(el.closest('#edgeBar'))document.querySelector('[data-atool=push]').click();
@@ -36,7 +44,7 @@ function cmdBar(id,name){
   barePage(false);if(phone())fold(false);const el=$(id),was=paintTool,style=brushStyle;
   const tries=[()=>cmdPaint(aperOn()&&!APER_TOOLS.includes(was)?'pencil':was),()=>cmdPaint(cmdBrush()),()=>cmdPaint('erase'),
     ...(aperOn()?[]:[()=>{brushStyle='soft';cmdPaint('pencil');},()=>cmdPaint('spray'),()=>cmdPaint('fill')])];
-  for(const go of tries){brushStyle=style;go();if(el.offsetParent){cmdPoint(el);return;}}
+  for(const go of tries){brushStyle=style;go();if(aperOn())syncPage();if(el.offsetParent){cmdPoint(el);return;}}
   brushStyle=style;cmdPaint(was);say(`${name} is not used by the tools here.`);
 }
 // settings whose label would not say enough on its own ('' = found another way, so not listed as a setting)

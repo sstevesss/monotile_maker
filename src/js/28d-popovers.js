@@ -1,9 +1,9 @@
 // ---------- R1 batch 4: the Repeat library and the pop-ups ----------
-// On a computer the side panel starts put away. What it holds opens as pop-ups from its buttons: the Repeat library
+// On a computer the side panel is not shown (R3 step 7). What it holds opens as pop-ups from its buttons: the Repeat library
 // (#repeatBtn, top bar), colours (the colour dot), brushes (#brushLib), Effect, Layers and Last magic stroke. A pop-up
 // borrows the panel's own controls while it is open (popLend) and gives them back when it closes, so every id exists once,
-// the panel still works as before (the arrow at the top right opens it) and phones keep their sheets.
-// Buttons marked .folded-only show only while the panel is away. Drawing, Esc or a click elsewhere closes a pop-up.
+// and phones keep their sheets.
+// Buttons marked .folded-only show only while the panel is away (always, on a computer; tests open it with keepPanel). Drawing, Esc or a click elsewhere closes a pop-up.
 // popLent is a var: code that runs while the page starts checks it before calling anything here.
 var popLent={},popRepeat='',repChip='',repTabWas='';
 function popLend(name,els,into){

@@ -844,7 +844,7 @@ with page_with_hooks(HOOK) as (page, errors):
           icon == "#i-grow" and icon2 == "#i-carve" and back == "remove" and pat and page.inner_text("#panelTitle") == "Sculpt", [icon, icon2, back, pat])
     page.keyboard.press("1")
     page.click("#exploreBtn")
-    explore = page.is_visible("#explorePop") and page.is_visible("#lasso") and not page.is_visible("#breedBtn")
+    explore = page.is_visible("#explorePop") and page.is_visible("#lasso") and page.is_visible("#breedBtn")
     page.click("#exploreBtn")
     check("Explore opens its pop-up and closes again; the tool stays", explore and not page.is_visible("#explorePop") and page.inner_text("#panelTitle") == "Sculpt")
     before = page.evaluate(tile)
@@ -937,10 +937,10 @@ with page_with_hooks(HOOK) as (page, errors):
     page.reload()
     page.wait_for_timeout(300)
     check("the light/dark switch changes the look and is remembered", page.evaluate("isDark()") == (not dark) and page.evaluate("document.documentElement.dataset.look") == ("light" if dark else "dark"))
-    page.click("#fold")
-    folded = not page.is_visible("#sculptSeg")
-    page.click("#fold")
-    check("the panel folds away and opens again", folded and page.is_visible("#sculptSeg"))
+    page.evaluate("fold(true)")
+    folded = not page.is_visible("#side")
+    page.evaluate("fold(false)")
+    check("the panel is out of sight on a computer (the checks open it for their own use)", folded and page.is_visible("#sculptSeg"))
     # ----- the calmer layout (4b): Redo only when useful, fading messages and controls
     pattern(page)
     grid = page.is_visible("#angle") and page.is_visible("#stretch") and page.is_visible('[data-detail="0"]') and not page.is_visible("#round")
@@ -4479,14 +4479,15 @@ with page_with_hooks(HOOK) as (page, errors):
     check("R1: one click picks any tool, only that tool is lit, and the sculpt bar shows for Push, Grow and Carve",
           all(all(x) for x in steps) and to_fill == [["paint", "fill"], ["Fill"], False, True], [steps, to_fill])
     page.click('#strip [data-st="push"]')
-    inbar = page.evaluate("['brush','strength','soften','barBreed','rulesBtn'].every(i=>$(i).closest('#sculptBar'))")
+    inbar = page.evaluate("['brush','strength','soften','rulesBtn'].every(i=>$(i).closest('#sculptBar'))")
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(150)
     inpage = page.evaluate("['brush','strength','one','soften'].every(i=>$(i).closest('[data-page=\"Shape\"]'))&&$('sculptBar').hidden")
     page.set_viewport_size({"width": 1280, "height": 860})
     page.wait_for_timeout(150)
     again = page.evaluate("['brush','strength','soften','rulesBtn'].every(i=>$(i).closest('#sculptBar'))&&!$('sculptBar').hidden")
-    page.click("#barBreed")
+    page.click("#exploreBtn")
+    page.click("#breedBtn")
     page.wait_for_timeout(600)
     bred = page.is_visible("#breed")
     page.click("#closeBreed")
@@ -4962,7 +4963,8 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.wait_for_timeout(300)
     fitted = [pop.evaluate("lassoOn"), pop.evaluate("S.s.join()+S.h.join()") != was_tile]
     pop.evaluate("setTool('push')")
-    pop.click("#barBreed")
+    pop.evaluate("popOpen('explore',true)")
+    pop.click("#breedBtn")
     pop.wait_for_timeout(300)
     GRIDSIG = "[...document.querySelectorAll('#grid canvas')].map(c=>c.toDataURL()).join()"
     g0 = pop.evaluate(GRIDSIG)
@@ -4982,7 +4984,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.evaluate("setSlider('wild',4)")
     pop.click("#undo")
     check("Explore opens beside the strip without the panel; Draw outline puts it away and fits the shape; Variations has How different and Show 8 others",
-          ex == [True, True, False, False, True] and xb["x"] >= sb["x"] + sb["width"] and xb["y"] >= 0 and xb["y"] + xb["height"] <= 860 and not ex_tips
+          ex == [True, True, False, True, True] and xb["x"] >= sb["x"] + sb["width"] and xb["y"] >= 0 and xb["y"] + xb["height"] <= 860 and not ex_tips
           and drawing == [True, True] and fitted == [False, True] and vary == [True, True, True, 9, [], 9, True, True], [ex, xb, sb, ex_tips, drawing, fitted, vary])
 
     # painting: the colour, brush, effect, layer and reshape pop-ups
@@ -5067,16 +5069,25 @@ with page_with_hooks(HOOK) as (page, errors):
     des = pop.evaluate("[folded(),shown,$('desWin').open]")
     pop.mouse.click(5, 500)
     des2 = pop.evaluate("[folded(),shown,$('desWin').open]")
-    pop.click("#fold")
-    opened = pop.evaluate("[folded(),$('cTidy').closest('section')?.dataset.page]")
+    check("My designs is a window that a click outside closes", des == [True, "Shape", True] and des2 == [True, "Shape", False], [des, des2])
+    # R3 step 7: the old side panel is never shown on a computer, whatever an older visit remembered
+    pop.evaluate("localStorage.setItem('monotile-panel','open')")
     pop.reload()
     pop.wait_for_timeout(400)
-    kept_open = pop.evaluate("folded()")
-    pop.click("#fold")
-    pop.reload()
-    pop.wait_for_timeout(400)
-    check("My designs is a window that a click outside closes, and the panel stays away; opened by hand the panel stays, and is remembered",
-          des == [True, "Shape", True] and des2 == [True, "Shape", False] and opened == [False, "Shape"] and kept_open is False and pop.evaluate("folded()") is True, [des, des2, opened, kept_open])
+    lost = pop.evaluate("""async()=>{const wait=()=>new Promise(r=>setTimeout(r,90)),bad=[];let n=0;
+        for(const never of [false,true]){if(never)$('amode').click();await wait();
+          for(const name of cmdAll().filter(c=>c.small==='Setting').map(c=>c.name)){
+            say('');document.activeElement.blur();cmdAll().find(c=>c.name===name&&c.small==='Setting').go();await wait();n++;
+            const a=document.activeElement,r=a.getBoundingClientRect(),shown=a!==document.body&&a.offsetParent&&r.width>0&&r.top>=0&&r.bottom<=innerHeight;
+            if(!(shown||$('status').textContent.includes(name))||$('side').offsetWidth)bad.push(name);popsClose();}}
+        $('modes').querySelector('[data-mode="1"]').click();return [n,bad];}""")
+    check("the old panel stays away on a computer: search shows every setting in a bar or pop-up, or says why it is not in use", lost[0] > 30 and not lost[1], lost)
+    pop.evaluate("pickRepeat('pmm');popsClose();setTool('push')")
+    lock = pop.evaluate("[$('sculptBar').innerText.trim(),lockText(),$('sculptBar').offsetWidth]")
+    pop.evaluate("pickRepeat('p4');popsClose();setTool('curve')")
+    nudge = pop.inner_text("#barHint")
+    pop.evaluate("setTool('push')")
+    check("the sculpt bar says why a kaleidoscope tile cannot change, and how to nudge a curve point", lock[0] == lock[1] and lock[2] <= 520 and "Arrow keys" in nudge, [lock, nudge])
     crowd = []
     for w in (720, 809, 989, 1280, 1600):
         pop.set_viewport_size({"width": w, "height": 850})
@@ -5103,7 +5114,7 @@ with page_with_hooks(HOOK) as (page, errors):
     sv = page.context.browser.new_page(viewport={"width": 1280, "height": 850}, accept_downloads=True)
     sv_errs, sv_net = [], []
     sv.on("pageerror", lambda e: sv_errs.append(str(e)))
-    sv.add_init_script("localStorage.setItem('monotile-panel','away');localStorage.setItem('monotile-hello','1')")
+    sv.add_init_script("localStorage.setItem('monotile-hello','1')")
     sv.goto(page.url.split("#")[0])
     sv.on("request", lambda r: sv_net.append(r.url) if r.url.startswith("http") else None)
     sv.wait_for_timeout(400)
@@ -5321,7 +5332,7 @@ with page_with_hooks(HOOK) as (page, errors):
     ky = page.context.browser.new_page(viewport={"width": 1280, "height": 850}, accept_downloads=True)
     ky_errs = []
     ky.on("pageerror", lambda e: ky_errs.append(str(e)))
-    ky.add_init_script("if(!localStorage.getItem('monotile-panel'))localStorage.setItem('monotile-panel','away');localStorage.setItem('monotile-hello','1')")
+    ky.add_init_script("localStorage.setItem('monotile-hello','1')")
     ky.goto(page.url.split("#")[0])
     ky.wait_for_timeout(400)
     KB = ky.keyboard
@@ -5842,7 +5853,7 @@ with page_with_hooks(HOOK) as (page, errors):
     nv = page.context.browser.new_page(viewport={"width": 1280, "height": 850})
     nv_errs = []
     nv.on("pageerror", lambda e: nv_errs.append(str(e)))
-    nv.add_init_script("if(!localStorage.getItem('monotile-panel'))localStorage.setItem('monotile-panel','away');localStorage.setItem('monotile-hello','1')")
+    nv.add_init_script("localStorage.setItem('monotile-hello','1')")
     nv.goto(page.url.split("#")[0])
     nv.wait_for_timeout(400)
     ev = nv.evaluate
@@ -5973,9 +5984,9 @@ with page_with_hooks(HOOK) as (page, errors):
     detail.append(ev(shape5) != s1)
     nv.keyboard.press("Escape")
     detail.append(ev("!!$('edge').closest('[data-page=Aperiodic]')"))
-    nv.click("#fold")
+    nv.evaluate("fold(false)")
     home5 = ev("['ashape','asmooth','ahat'].every(i=>$(i).closest('[data-page=Aperiodic]'))&&$('edgeBar').hidden")
-    nv.click("#fold")
+    nv.evaluate("fold(true)")
     tips5 = ev("[...document.querySelectorAll('#edgeBar button,#edgeBar select,#edgeBar input,#strip button,#pbNever button,#anight')].filter(b=>!(b.title||b.closest('[title]'))).map(b=>b.id||b.textContent)")
     check("never repeating: the Push bar shows what the tiling can use, Edge in detail works as a pop-up, and the panel gets its controls back",
           bars == {"spectre": [True] * 4 + [False], "hat": [False] * 4 + [True], "bee": [False] * 5} and all(detail) and home5 and tips5 == [], [bars, detail, home5, tips5])

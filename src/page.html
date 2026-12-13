@@ -226,17 +226,17 @@ body:not([data-inhand=paint]):not([data-aper]) #strip #paintTools [aria-pressed=
 :is(#sculptBar,#edgeBar) .sl input[type=range]{width:84px}:is(#sculptBar,#edgeBar) .sl input[type=number]{width:46px;padding:4px 4px}
 :is(#sculptBar,#edgeBar) label{display:flex;gap:4px;align-items:center;font-size:12.5px;white-space:nowrap}
 #edgeBar{min-width:380px}#edgeHint,#sculptBar #barHint{font-size:12.5px;opacity:.75;margin:0;flex:none;width:0;min-width:100%}  /* width 0: the hint fills the row under the buttons but never makes the bar wider than they are */
-body[data-locked] #sculptBar{display:none!important}body.one #sculptBar .two{display:none}#side #paintTools .tl{display:none}
+body[data-locked] #sculptBar>:not(#barHint){display:none!important}body[data-locked] #sculptBar{width:500px;box-sizing:border-box}#sculptBar #rulesBtn{order:1}#sculptBar #barHint{order:2}body.one #sculptBar .two{display:none}#side #paintTools .tl{display:none}
 :focus-visible{outline:2px solid var(--on);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
-/* R1 batch 4: the Repeat library and the pop-ups (28d); the side panel starts put away on a computer */
+/* R1 batch 4: the Repeat library and the pop-ups (28d); the side panel is not shown on a computer */
 body:not(.folded-panel) .folded-only{display:none!important}
 .pop{flex-direction:column;align-items:stretch;gap:8px;padding:12px;width:284px;box-sizing:border-box;background:var(--panel);overflow:auto;z-index:4}
 .pop[hidden],.pop [hidden]{display:none!important}.pop>*{flex:none}
 #fxPop h3,#magicPop h3{margin-top:0}.pop #magicBox,.pop #fxBox{display:flex;flex-direction:column;gap:9px}.pop #fxSeg button{flex:1}
 #layersPop details{border:0;padding:0}#layersPop summary{display:none}#layersPop details>div{margin-top:0}
-#side.folded{width:auto}#side.folded>header{padding:2px 4px 2px 12px}#side.folded h2{font-size:13px}
-@media (min-width:701px){body.folded-panel #paintBar,body.folded-panel #sculptBar,body.folded-panel #edgeBar{max-width:calc(100% - 152px - 168px)}
+#side.folded{display:none}
+@media (min-width:701px){body.folded-panel #paintBar,body.folded-panel #sculptBar,body.folded-panel #edgeBar{max-width:calc(100% - 152px - 24px)}
   body.folded-panel #brushSeg,body.folded-panel #magicSeg,body.folded-panel #stampSeg{display:none!important}
   body.folded-panel #status{left:50%;max-width:min(520px,calc(100% - 300px))}}
 #brushLib,#fxBtn,#layersBtn,#magicPopBtn{white-space:nowrap;padding:5px 9px;font-size:12.5px}
@@ -495,11 +495,13 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="explorePop" class="pill pop" role="dialog" aria-label="Explore" hidden>
   <header>Explore <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <p class="lockNote">Every edge of this tile is a mirror, so fitting and varying its shape need Two tiles.</p>
+  <h3 class="shapey">Variations</h3>
+  <p class="shapey">Eight changed versions of your tile to choose from.</p>
+  <button id="breedBtn" class="shapey">Show 8 variations</button>
   <h3 class="shapey">Fit my silhouette</h3>
   <p class="shapey">Get the closest tile to a shape of your own. Pictures work best as one solid shape on a plain or see-through background.</p>
   <label class="row two shapey">Fit the shape to <select id="fitWhich"><option value="0">Tile A</option><option value="1">Tile B</option></select></label>
   <div class="row shapey"><button id="lasso" aria-pressed="false">Draw outline</button><button id="upload">Upload image</button><input id="img" type="file" accept="image/*" hidden></div>
-  <div class="shapey"><button id="breedBtn" class="phone-only">Show 8 variations</button></div>
   <h3>Replay</h3>
   <button id="replay">Play my editing history</button>
 </div>

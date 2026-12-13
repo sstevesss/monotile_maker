@@ -27,12 +27,10 @@ function syncPage(){
   $('panelTitle').textContent=PAGE_TITLES[page];
   $('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');
   $('strip').classList.toggle('away',AWAY.includes(shown));
-  // opening Pattern, Export, Explore or More shows the panel; picking a tool leaves it as it is
   gallerySync();
-  // (R1 batch 4: on a computer the panel starts put away. A page opened from a button opens it for as long as it is needed)
+  // (on computers the old side panel is never shown since R3 step 7: what it holds is in the bars and pop-ups, 28c and 28d)
   const away=AWAY.includes(shown);
-  if(folded()&&away){if(!phone())panelAuto=true;fold(false);}
-  else if(panelAuto&&!away&&!phone()){panelAuto=false;fold(true);}
+  if(folded()&&away&&phone())fold(false);
   else if(peeking&&phone())sizeSheet();
   syncPaintDock();
 }
@@ -69,11 +67,10 @@ const folded=()=>$('side').classList.contains('folded');
 let sheetH=0;
 // full height leaves room above the sheet for the top bar, a message and Undo/Fit
 const sheetMost=()=>Math.max(200,innerHeight-260),sheetHalf=()=>Math.round(innerHeight*0.45);
-// panelOpen: left open on a computer (remembered). panelAuto: opened by a page that needed it, and goes away with it
-var panelOpen=false,panelAuto=false;
-try{panelOpen=localStorage.getItem('monotile-panel')==='open';}catch(e){}
+// The panel on a computer: only the checks open it (window.keepPanel, tests/common.py), as they use its controls directly
+var panelOpen=!!self.keepPanel;
 function fold(on){if(!on)peeking=true;if(popLent)popsClose();$('side').classList.toggle('folded',on);document.body.classList.toggle('folded-panel',on);
-  $('fold').textContent=on?'‹':'›';$('fold').title=on?'Open the panel with all settings':phone()?'Put the panel away':'Fold the panel away';sizeSheet();if(popLent)syncSculptBar();
+  $('fold').textContent=on?'‹':'›';$('fold').title='Put the settings away';sizeSheet();if(popLent)syncSculptBar();
   if(on&&phone()&&AWAY.includes(shown))showPage(toolPage());}   // a menu or My designs sheet put away: back to the tool
 // The sheet opens low ("peeking"), down to the element marked data-peek on the page shown (pages without
 // one open halfway); "Pull up for more" shows when there is more below.
@@ -95,17 +92,9 @@ function sizeSheet(h){
 }
 $('pullUp').onclick=()=>sizeSheet(sheetMost());
 addEventListener('resize',()=>sizeSheet());
-// crossing into phone size puts the sheet away; going back to a wide window opens the panel
-matchMedia('(max-width:700px)').addEventListener('change',e=>{panelAuto=false;fold(e.matches||!panelOpen);if(!e.matches){syncPage.was='';syncPage();}});
-// on a computer the choice is remembered; folding away a page such as My designs also goes back to the tool
-$('fold').onclick=()=>{
-  const on=!folded();
-  if(!phone()){
-    if(on&&AWAY.includes(shown))showPage(toolPage());
-    panelOpen=!on;panelAuto=false;try{localStorage.setItem('monotile-panel',on?'away':'open');}catch(e){}
-  }
-  fold(on);
-};
+// crossing into or out of phone size puts the sheet away
+matchMedia('(max-width:700px)').addEventListener('change',e=>{if(!e.matches&&AWAY.includes(shown))showPage(toolPage());fold(e.matches||!panelOpen);if(!e.matches){syncPage.was='';syncPage();}});
+$('fold').onclick=()=>fold(!folded());
 // a colour button for the palettes (17b) and Recent colours
 function swatch(c){const b=document.createElement('button');b.className='sw';b.style.background=inkLook(c);b.title=inkName(c);b.setAttribute('aria-label',inkName(c));b.onclick=()=>chooseInk(c);return b;}
 let hsl=[0,0,0];
@@ -349,7 +338,7 @@ $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').on
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);if(lassoOn)popOpen('explore',false);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
 $('upload').onclick=()=>$('img').click();
 $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitMask(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
-$('breedBtn').onclick=()=>{stopReplay();if(!lockedSay())breed();};
+$('breedBtn').onclick=()=>{stopReplay();if(!lockedSay()){popsClose();breed();}};
 $('breedMore').onclick=breed;for(const id of ['wild','wildN'])$(id).addEventListener('change',breed);
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('breed').hidden){e.preventDefault();e.stopPropagation();$('closeBreed').click();}},true);

@@ -499,7 +499,7 @@ Deleting still asks (`always`). The localStorage autosaves are unchanged (second
 Batch 3 done and pushed: every tool on the strip, `28c-desk-strip.js`. Computers: `[data-st]` buttons (Push, Grow, Carve, Curves; `.desk-only`),
 then `#paintTools` (moved into `#strip` by `placePaintDock`, names in `.tl`), Pattern, Pan, Explore; `#sculptBtn` and the strip's
 `[data-tool=paint]` are `.phone-only`. `#sculptBar` (at the top, where `#paintBar` goes) holds the Sculpt page's own controls, moved not copied
-(`sculptMoved`, put back on phones by `syncSculptBar`), plus `#barBreed` and `#barHint`. The tool in hand is `body[data-inhand]` (never
+(`sculptMoved`, put back on phones by `syncSculptBar`), plus `#rulesBtn` and `#barHint`. The tool in hand is `body[data-inhand]` (never
 `data-tool`: that matches `[data-tool=...]` queries). Shorter windows get smaller buttons, then icons only. Tests: `to_paint(page)`, `to_sculpt(page)`, `sculpt(page, t)`.
 Not done from the batch 3 list: opacity on the canvas (Ctrl+drag up and down), "Your tile" outline.
 Batch 2 done and pushed: `#newBtn` opens `#newWin` (`34-new-sheet.js`: `newPlain`, `newDesign` = keep what is on screen and
@@ -511,7 +511,7 @@ Codes: `33-share-codes.js`, links `page#x=` + linkSqueeze of `{app,share:'brush'
 New, Undo, Redo never leaves a plain tile joined to the old entry. `mutate` (14) passes `s:1` to `push`: without it Surprise and Variations moved nothing.
 Tests: `new_tile(page)`. Explore keeps silhouette, breeding and replay until batch 4 or 6. Left out: first visit opening on a starter (R1 section 8).
 
-Batch 4 done and pushed: pop-ups instead of the panel, `28d-popovers.js`. On a computer the panel starts folded (`panelOpen`,
+Batch 4 done and pushed: pop-ups instead of the panel, `28d-popovers.js`. On a computer the panel is not shown (R3 step 7; until then
 `localStorage` `monotile-panel`; `panelAuto` = opened by a page that needs it: `AWAY` pages and the aperiodic settings; `syncPage` folds it
 again after). `POPS` (fx, layers, magic, repeat) + `colourPop` + `galOpen`: a pop-up borrows the panel's own controls (`popLend`, comment
 placeholders) and returns them on closing, so ids stay unique and phones keep their sheets. `.folded-only` shows only while the panel is
@@ -521,7 +521,7 @@ away. Esc closes and focuses the button (`popBack`, capture listener). Repeat li
 says so). `#patternBtn` is phone-only now; More settings in the library opens the Pattern page. `#brushLib` = the brush library button
 (plain brushes, stamps, pattern brushes in `#brushGal`). Curves' controls sit in `#sculptBar` while the panel is away (`curveMoved`).
 `showMode` toggles its body classes (it used to wipe the others, `folded-panel` included). tests/common.py opens the panel for
-the older checks (`monotile-panel`=open); the batch 4 block uses its own page with the panel away.
+the older checks (`window.keepPanel`); the batch 4 block uses its own page with the panel away.
 Top-right menu (owner's ask, after batch 4): `#menuBtn`/`#menuPop`, items `[data-menu]` click the real (hidden on computers) buttons: Clear
 drawing/doodles, Save a version, Open a file, light/dark, shortcuts; `menuSync` sets words and what is off. `#look` shows on phones only, `#help` nowhere (key ?).
 SVG brushes and stamps done and pushed: `17f-brush-svg.js`. `brushSvg(pb,name)` writes a piece as paths, 100 units to a brush width, settings in
@@ -597,7 +597,11 @@ Curves does not use; `syncSculptBar` closes it when the bar goes). Their homes w
 the View page, `angle` and `stretch` on the Pattern page (borrowed by `#repSet`, hidden where they do nothing). `#patternMore` and `#repMore` are gone. Step 3: `POPS.prefs` (`#prefsPop`, `item:true` = opened by a menu item, not by its button; `prefsOpen()`) borrows `fadeUi`, `ghosts`, `straighten`, `wheelOn`, `fingerPan`; on phones the
 Menu page's Settings. A new preference goes there. Step 4: `POPS.tiles` (`#tilesPop`, `#tilesBtn` beside Repeat, also on phones): `tilesSync()` (from `showZoom`, so every drawn frame; compares a key first) paints the button's four
 colours and the theme cards `[data-theme]`, which set the `theme`/`atheme` lists; `mixRow`, `nightRow`, `aby`, `anight` are borrowed. The Repeat library no longer holds colours. Step 5: Explore is a pop-up (`#explorePop`, its own markup; `popPlace` puts a strip button's pop-up beside the strip); there is no Explore page any more. Variations (`#breed`) holds its own
-`wild` slider ("How different") and `#breedMore`; `#breedBtn` shows only on phones (computers: `#barBreed`). `CMD_POPS` (36) lists the sliders that search shows in a pop-up: add to it when a setting gets one.
+`wild` slider ("How different") and `#breedMore`; opened by `#breedBtn`, first in Explore on every size (owner, 2026-12-14: it did not belong on the Push bar). `CMD_POPS` (36) lists the sliders that search shows in a pop-up: add to it when a setting gets one.
+
+Step 7: the side panel is never shown on a computer (`#side.folded{display:none}`; nothing calls `fold(false)` there). It stays in the page as the home of the controls the bars and
+pop-ups borrow, and as the phones' sheets. tests/common.py sets `window.keepPanel` so the older checks still have it open; checks of what people see use their own page without it.
+Kaleidoscope tiles: `#sculptBar` shows only why the shape cannot change (`lockText()`). `cmdShow` (36) opens a paint setting in its pop-up (`cmdPopIn`), or says what to choose first.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

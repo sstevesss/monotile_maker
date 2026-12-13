@@ -24,16 +24,14 @@ const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; ever
 var sculptMoved=null,curveMoved=null,edgeMoved=null;
 {
   sculptMoved=[];const page=document.querySelector('[data-page="Shape"]'),hint=document.createElement('p');hint.id='barHint';
-  const v=document.createElement('button');v.id='barBreed';v.textContent='Variations';
-  v.title='Show 8 variations of this tile to pick from ';v.onclick=()=>$('breedBtn').click();
-  v.classList.add('shapey','nc');hint.className='nc';
+
   for(const el of [page.querySelector('[data-slider^="brush|"]'),page.querySelector('[data-slider^="strength|"]'),$('soften')]){
     const ph=document.createComment('sculpt bar');el.before(ph);sculptMoved.push([el,ph]);
   }
   // what the edges do and what a tile may not do: set now and then, so one button for all of it (POPS.rules, 28d)
   const r=document.createElement('button');r.id='rulesBtn';r.innerHTML='Edges and rules <span aria-hidden="true">&#9662;</span>';
   r.title='Smooth or straighten edges, keep tiles in one piece, or go back to the roundest tile';
-  $('sculptBar').append(...sculptMoved.map(m=>m[0]),v,r,hint);
+  $('sculptBar').append(...sculptMoved.map(m=>m[0]),r,hint);
   // Curves (batch 4): while the panel is away its controls are in the bar too
   curveMoved=[$('cSmooth').parentNode,$('cRemove').parentNode,$('cTidy'),$('cCells').closest('label'),$('cLock').closest('label')].map(el=>{
     const ph=document.createComment('curves bar');el.before(ph);return [el,ph];});
@@ -42,7 +40,8 @@ var sculptMoved=null,curveMoved=null,edgeMoved=null;
     const ph=document.createComment('edge bar');el.before(ph);return [el,ph];});
 }
 const BAR_HINTS={push:'Push: drag an edge or area; every copy follows.',add:'Grow: start inside a tile and drag outwards.',
-  remove:'Carve: start inside a tile and drag over it.'};
+  remove:'Carve: start inside a tile and drag over it.',
+  curve:'Curves: drag a point or handle. Click an edge to add a point, double-click one to remove it. Arrow keys nudge the picked one.'};
 function syncSculptBar(){
   if(!sculptMoved)return;
   const inSheet=phone(),bar=$('sculptBar'),home=sculptMoved.length&&sculptMoved[0][0].parentNode!==bar;
@@ -57,7 +56,7 @@ function syncSculptBar(){
   bar.classList.toggle('curves',tool==='curve');$('rulesPop').classList.toggle('curves',tool==='curve');
   const on=!inSheet&&!aperOn()&&(tool==='push'||tool==='add'||tool==='remove'||inBar&&tool==='curve');
   if(bar.hidden===on)bar.hidden=!on;if(!on&&!$('rulesPop').hidden)popOpen('rules',false);
-  if(on&&BAR_HINTS[tool])$('barHint').textContent=BAR_HINTS[tool];
+  const hint=isLocked()?lockText():BAR_HINTS[tool];if(on&&hint&&$('barHint').textContent!==hint)$('barHint').textContent=hint;
 }
 placePaintDock();syncSculptBar();
 addEventListener('resize',syncSculptBar);
