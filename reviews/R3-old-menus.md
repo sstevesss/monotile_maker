@@ -29,7 +29,7 @@ effect, layers, last magic stroke, Clear, Show 8 mutations, the Sculpt page's co
 3. Settings in the menu. DONE 2026-12-13.
 4. Tile colours button. DONE 2026-12-13 (themes as cards showing their colours; on phones a button at the top left).
 5. Explore pop-up; Mutation strength onto the Variations grid. DONE 2026-12-13 (called "How different", with "Show 8 others").
-6. My designs window.
+6. My designs window. DONE 2026-12-13 (its messages and the question before Delete show inside it).
 7. The old panel goes on computers. Phones: the same places open as sheets; check the Colours sheet is fully covered first.
 
 ## Decided (owner, 2026-12-13: "yes all three")

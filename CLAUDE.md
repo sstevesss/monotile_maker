@@ -145,7 +145,8 @@ build, if the save format or shaping changes; `--shots` saves pictures to look a
 My designs (7a): `30-my-designs.js`. IndexedDB `monotile`/`designs`, entries `{id,name,created,saved,mode,kind,thumb,data}`
 with `data` the wrapSave text (so opening goes through `openFile`, which now returns true on success and forgets the
 entry via `galleryForget`). `galleryCur` maps 'tiles1'/'tiles2'/'aper' to an entry id; New (tile editor) forgets it.
-Page `data-page="Designs"` (in `AWAY`; shown in aperiodic mode too). `gallerySync` (from `syncPage` and `syncControls`)
+Window `#desWin` (R3 step 6; `openDesigns()`); while it is open its messages go through `gallerySay` to `#gNote` and `#ask` is lent to it, as the
+page behind a window cannot be clicked. `gallerySync` (from `syncPage` and `syncControls`)
 keeps the Save buttons current; its state is `var` because those run before 30 loads. `ask(text,yes,no,words,always)`
 also asks before Delete. The aperiodic module exposes `save()` and `meta`.
 Share by link (7b): `31-share-link.js`. `page#d=` + base64url(deflate-raw(JSON of the v4 wrapper, meta name only)); tile
@@ -492,7 +493,7 @@ becomes an entry only once its `gallerySig()` (design without view keys) differs
 so at once after Undo/Redo) joins the design on screen back to that entry when the sig matches, and remembers the one it leaves.
 `#saveState` (top left) = Saving / Saved / Not saved · Retry (`galleryStatus`). `ask()` without `always` no longer asks: it flushes,
 does it, and `galleryReplaced()` adds "kept in My designs" and an Undo button to `#status` (stays until the next message).
-Designs page: `#gSave` = Save a version (also Ctrl+S, `galleryVersion`), `#gSaveNew` = Duplicate (carry on with the copy),
+My designs window: `#gSave` = Save a version (also Ctrl+S, `galleryVersion`), `#gSaveNew` = Duplicate (carry on with the copy),
 `#gBackup` = one file `{app:'monotile',backup:1,designs}`; `openFile` hands such a file to `galleryRestore` (adds missing ids).
 Deleting still asks (`always`). The localStorage autosaves are unchanged (second copy).
 Batch 3 done and pushed: every tool on the strip, `28c-desk-strip.js`. Computers: `[data-st]` buttons (Push, Grow, Carve, Curves; `.desk-only`),

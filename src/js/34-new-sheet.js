@@ -33,7 +33,7 @@ function newHere(id){$('newWin').close();if(aperOn())$('modes').querySelector('[
 $('newDraw').onclick=()=>newHere('lasso');$('newUpload').onclick=()=>newHere('upload');
 $('newFile').onclick=()=>{$('newWin').close();$(aperOn()?'aopen':'open').click();};
 $('newCode').onclick=()=>{$('newWin').close();takeCode();};
-$('newAll').onclick=()=>{$('newWin').close();if(shown!=='Designs')$('designsBtn').click();};
+$('newAll').onclick=()=>{$('newWin').close();openDesigns();};
 async function newRecent(){
   let l=[];try{l=(await galleryAll()).slice(0,4);}catch(e){}
   $('newRecentBox').hidden=!l.length;

@@ -37,7 +37,7 @@ function galleryForget(key,lost){
 // the Save buttons and the highlighted card follow the editor on screen (New, another mode, an opened file)
 function gallerySync(){
   galleryStatus();
-  if(!galleryList||shown!=='Designs')return;
+  if(!galleryList||!$('desWin').open)return;
   const cur=galleryCur[galleryKey()];
   for(const c of $('gList').children)if((c.dataset.id===cur)!==(c.getAttribute('aria-current')==='true'))c.setAttribute('aria-current',c.dataset.id===cur);
 }
@@ -93,8 +93,8 @@ async function galleryCopy(e){
     const w=JSON.parse(e.data),now=new Date().toISOString(),name=e.name+' (copy)';
     w.meta={...w.meta,name,created:now,saved:now};
     await galleryPut({...e,id:galleryId(),name,created:now,saved:now,data:JSON.stringify(w)});
-    say('Made a copy: "'+name+'"');galleryShow();
-  }catch(err){say(GALLERY_FAIL);}
+    gallerySay('Made a copy: "'+name+'"');galleryShow();
+  }catch(err){gallerySay(GALLERY_FAIL);}
 }
 async function galleryRename(e,name){
   name=name.trim().slice(0,80);if(!name||name===e.name){galleryShow();return;}
@@ -103,11 +103,12 @@ async function galleryRename(e,name){
     await galleryPut({...e,name,data:JSON.stringify(w)});
     galleryNameHere(name,e.id);
     galleryShow();
-  }catch(err){say(GALLERY_FAIL);}
+  }catch(err){gallerySay(GALLERY_FAIL);}
 }
 // Delete asks first, then offers Undo for 10 seconds
 let galleryGone=null;
 function galleryDelete(e){
+  if($('desWin').open)$('desWin').append($('ask'));
   ask(`Delete "${e.name}" from My designs?`,async()=>{
     try{
       // the design on screen stops being kept there (a later change makes a new entry)
@@ -117,18 +118,18 @@ function galleryDelete(e){
       galleryGone={e,timer:setTimeout(()=>{galleryGone=null;$('gUndo').hidden=true;},10000)};
       $('gUndoText').textContent=`Deleted "${e.name}".`;$('gUndo').hidden=false;
       galleryShow();
-    }catch(err){say(GALLERY_FAIL);}
+    }catch(err){gallerySay(GALLERY_FAIL);}
   },null,['Delete','Keep it'],true);
 }
 $('gUndoBtn').onclick=async()=>{
   const g=galleryGone;if(!g)return;clearTimeout(g.timer);galleryGone=null;$('gUndo').hidden=true;
-  try{await galleryPut(g.e);say('"'+g.e.name+'" is back');galleryShow();}catch(err){say(GALLERY_FAIL);}
+  try{await galleryPut(g.e);gallerySay('"'+g.e.name+'" is back');galleryShow();}catch(err){gallerySay(GALLERY_FAIL);}
 };
 const galleryWhen=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'});};
 // fill the page: the Save buttons, then one card per entry, newest first
 let galleryDrawing=0;
 async function galleryShow(){
-  if(shown!=='Designs')return;
+  if(!$('desWin').open)return;
   const n=++galleryDrawing;let list;
   try{list=await galleryAll();}catch(err){if(n===galleryDrawing){$('gList').replaceChildren();$('gEmpty').textContent=GALLERY_FAIL;$('gEmpty').hidden=false;}return;}
   if(n!==galleryDrawing)return;
@@ -138,7 +139,7 @@ async function galleryShow(){
   $('gList').replaceChildren(...list.map(e=>{
     const card=document.createElement('div');card.className='gcard';card.dataset.id=e.id;
     const open=document.createElement('button'),img=new Image();open.className='gopen';img.src=e.thumb;img.alt='';open.append(img);
-    open.title=`Open "${e.name}"`;open.onclick=()=>galleryOpen(e);
+    open.title=`Open "${e.name}"`;open.onclick=()=>{$('desWin').close();galleryOpen(e);};
     const name=document.createElement('div');name.className='gname';name.textContent=e.name;name.title=e.name;
     const when=document.createElement('div');when.className='gwhen';when.textContent=[e.kind,galleryWhen(e.saved)].filter(Boolean).join(' · ');
     const acts=document.createElement('div');acts.className='gacts';
@@ -147,14 +148,22 @@ async function galleryShow(){
       btn('Rename','Give this design a new name',()=>{
         const inp=document.createElement('input');inp.type='text';inp.value=e.name;inp.maxLength=80;inp.title='Type a name, then press Enter (Escape keeps the old one)';
         let done=false;const finish=ok=>{if(done)return;done=true;ok?galleryRename(e,inp.value):galleryShow();};
-        inp.onkeydown=k=>{if(k.key==='Enter')finish(true);else if(k.key==='Escape'){k.stopPropagation();finish(false);}};
+        inp.onkeydown=k=>{if(k.key==='Enter')finish(true);else if(k.key==='Escape'){k.stopPropagation();k.preventDefault();finish(false);}};
         inp.onblur=()=>finish(true);name.replaceWith(inp);inp.focus();inp.select();}),
       btn('Copy','Make a copy of this design in My designs',()=>galleryCopy(e)),
       btn('Delete','Remove this design from My designs (you can undo for a few seconds)',()=>galleryDelete(e)));
     card.append(open,name,when,acts);return card;}));
   gallerySync();
 }
-$('designsBtn').onclick=()=>{showPage(shown==='Designs'?toolPage():'Designs');galleryShow();};
+// The window (R3 step 6). Messages show in it while it is open, as the page's own line is behind it; so does the question
+// before Delete, which goes back to the page when the window closes.
+function openDesigns(){const w=$('desWin');if(w.open)return;gallerySay('');w.showModal();galleryShow();}
+function gallerySay(t){const w=$('desWin');$('gNote').textContent=w.open?t:'';$('gNote').hidden=!w.open||!t;if(!w.open&&t)say(t);}
+$('designsBtn').onclick=openDesigns;$('desClose').onclick=()=>$('desWin').close();shutOutside($('desWin'));
+// Escape answers the question first, and closes the window only when there is none (cancel: a phone's back button)
+$('desWin').addEventListener('keydown',e=>{if(e.key==='Escape'&&asking){e.preventDefault();e.stopPropagation();answer(false);}});
+$('desWin').addEventListener('cancel',e=>{if(asking){e.preventDefault();answer(false);}});
+$('desWin').addEventListener('close',()=>{if(asking&&$('ask').closest('#desWin'))answer(false);if($('ask').closest('#desWin'))$('newWin').before($('ask'));gallerySay('');});
 
 // ---------- kept as you go (R1 batch 1) ----------
 // Every design is kept in My designs by itself: about 2 seconds after the last change (never while a pointer is down),
@@ -250,7 +259,7 @@ function galleryStatus(st){
 }
 $('saveState').onclick=()=>{
   if(galleryState==='failed'){delete galleryWritten[galleryKey()];galleryFlush();return;}
-  if(shown!=='Designs'){showPage('Designs');galleryShow();}
+  openDesigns();
 };
 // before something replaces the design on screen: keep it now, and after: say so, with Undo
 function galleryReplaced(msg){
@@ -271,8 +280,8 @@ async function galleryVersion(){
     const d=new Date(),name=base+' · '+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
     await galleryPut(galleryEntry(null,name));
     if(!cur){const e=galleryEntry(null,base);await galleryPut(e);galleryCur[key]=e.id;galleryKeep();galleryNameHere(base);galleryWritten[key]=gallerySig();galleryStatus('saved');}
-    say('Saved a version: "'+name+'"');galleryShow();
-  }catch(err){say(GALLERY_FAIL);}
+    gallerySay('Saved a version: "'+name+'"');galleryShow();
+  }catch(err){gallerySay(GALLERY_FAIL);}
 }
 // Make it mine (a shared design just opened): an entry of your own, at once
 async function galleryMine(){
@@ -282,8 +291,8 @@ async function galleryMine(){
       galleryCur[key]=e.id;galleryKeep();galleryWritten[key]=galleryBase[key]=gallerySig();
       await galleryPut(e);galleryNameHere(name,e.id);galleryStatus('saved');galleryShow();
     }
-    say('It is yours: kept in My designs as "'+(aperOn()?aper.meta.name:tileMeta.name)+'"');
-  }catch(err){delete galleryCur[galleryKey()];galleryKeep();say(GALLERY_FAIL);}
+    gallerySay('It is yours: kept in My designs as "'+(aperOn()?aper.meta.name:tileMeta.name)+'"');
+  }catch(err){delete galleryCur[galleryKey()];galleryKeep();gallerySay(GALLERY_FAIL);}
 }
 // Duplicate: a copy to carry on with; the original stays as it is now
 async function galleryDuplicate(){
@@ -294,8 +303,8 @@ async function galleryDuplicate(){
     if(!old){const e=galleryEntry(null,base);await galleryPut(e);}
     const name=base+' (copy)',e=galleryEntry(null,name);
     await galleryPut(e);galleryCur[key]=e.id;galleryKeep();galleryNameHere(name);galleryWritten[key]=galleryBase[key]=gallerySig();galleryStatus('saved');
-    say('Now working on "'+name+'". "'+base+'" stays as it was.');galleryShow();
-  }catch(err){say(GALLERY_FAIL);}
+    gallerySay('Now working on "'+name+'". "'+base+'" stays as it was.');galleryShow();
+  }catch(err){gallerySay(GALLERY_FAIL);}
 }
 // Back up all designs: one file holding every entry; opening it (Open a file) adds the ones not already here
 async function galleryBackup(){
@@ -303,7 +312,7 @@ async function galleryBackup(){
   try{
     const list=await galleryAll(),d=new Date().toISOString();
     await save('monotile-designs-'+d.slice(0,10)+'.json',JSON.stringify({app:'monotile',backup:1,saved:d,designs:list}));
-  }catch(err){say(GALLERY_FAIL);}
+  }catch(err){gallerySay(GALLERY_FAIL);}
 }
 async function galleryRestore(o){
   try{
@@ -314,8 +323,8 @@ async function galleryRestore(o){
       await galleryPut({id:e.id,name:e.name.slice(0,80),created:e.created,saved:e.saved,mode:e.mode,kind:e.kind,thumb:typeof e.thumb==='string'?e.thumb:'',data:e.data});n++;
     }
     say(`Added ${n} design${n===1?'':'s'} to My designs`+(m?` (${m} already there)`:''));
-    if(shown!=='Designs')showPage('Designs');galleryShow();
-  }catch(err){say(GALLERY_FAIL);}
+    openDesigns();galleryShow();gallerySay($('status').textContent);
+  }catch(err){gallerySay(GALLERY_FAIL);}
 }
 $('gSave').onclick=galleryVersion;$('gSaveNew').onclick=galleryDuplicate;$('gBackup').onclick=galleryBackup;
 // leaving or hiding the page keeps the design at once

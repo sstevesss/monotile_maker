@@ -100,11 +100,11 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 11 | Print-ready kits | L-XL | After the paint update and the reviews |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
 | I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S | For later (owner, 2026-12-13) |
-| R3 | Retire the old side menus: everything found only there gets a place in the new design (`reviews/R3-old-menus.md`) | M-L | Reviewed 2026-12-13, choices made. Steps 1 to 4 of 7 done and pushed 2026-12-13; step 5 done, waiting for the owner's try |
+| R3 | Retire the old side menus: everything found only there gets a place in the new design (`reviews/R3-old-menus.md`) | M-L | Reviewed 2026-12-13, choices made. Steps 1 to 4 of 7 done and pushed 2026-12-13; steps 5 and 6 done, waiting for the owner's try |
 | I3 | Review the starter designs under New: they look wonky (see "Asked for later" below) | S-M | Done and pushed 2026-12-13: nine new ones, three rows of three |
-| I4 | Our own button designs: a full set of icons drawn for this app (see "Asked for later" below) | M | After R3, so every button is in its final place (owner, 2026-12-13) |
+| I4 | Our own button designs: a full set of icons drawn for this app (see "Asked for later" below) | M | After R3, I5 and I6, so every button is in its final place (owner, 2026-12-13) |
 | I5 | The hot ring: a small palette to drag about on the drawing, eight slots of your own (see "Asked for later" below) | M-L | Designed 2026-12-13, mockup `mockups/hot-ring.html`, choices made; build after R3, before I4 |
-| I6 | Explore rethought: eight characters for Variations, Fit my shape over every kind, seeing creatures in tiles (`reviews/I6-explore.md`) | M-L | Designed 2026-12-13, waiting for the owner's choices |
+| I6 | Explore, built from the tiles themselves (`reviews/I6-explore.md`, facts in `reviews/I6-tile-properties.md`). In order: the eight characters; Take it apart; Fit my shape over every kind (with the triangle scale fix); Look, for one tile then for two. Later: Wrap it (a paper test first), then the rest of the list there | L, in parts | Designed 2026-12-13. Agreed by the owner as a step of its own: after the hot ring (I5), before the icons (I4) |
 | I2 | Review: would a standalone, downloadable app be worth it? (see "Asked for later" below) | S (review only) | For later (owner, 2026-12-13) |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was

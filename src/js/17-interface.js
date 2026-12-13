@@ -14,18 +14,18 @@ function syncAngle(){const locked=!isFree($('sym').value),fixed=!stretchy($('sym
   $('stretch').disabled=$('stretchN').disabled=fixed;syncControls();}
 // The one panel shows the settings of the tool in use, or Explore or Export when those are opened.
 // Each page is a section with data-page; the aperiodic editor has its own two pages.
-const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'Menu',Draw:'Colours',View:'Move and view',Aperiodic:'Never-repeating tiles',Designs:'My designs'};
+const PAGE_TITLES={Shape:'Sculpt',Pattern:'Pattern',More:'Menu',Draw:'Colours',View:'Move and view',Aperiodic:'Never-repeating tiles'};
 function showPage(name){
   if(lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   shown=name;syncPage();redraw();
 }
 // P13: the aperiodic editor's Doodle tool, with its paint panel showing
-function aperDoodling(){return !!document.body.dataset.aper&&document.body.dataset.adraw==='doodle'&&shown!=='More'&&shown!=='Designs';}
+function aperDoodling(){return !!document.body.dataset.aper&&document.body.dataset.adraw==='doodle'&&shown!=='More';}
 function syncPage(){
-  const aper=!!document.body.dataset.aper,page=aper?(shown==='More'||shown==='Designs'?shown:document.body.dataset.adraw==='doodle'?'Draw':'Aperiodic'):shown;
+  const aper=!!document.body.dataset.aper,page=aper?(shown==='More'?shown:document.body.dataset.adraw==='doodle'?'Draw':'Aperiodic'):shown;
   document.querySelectorAll('#pages>.page').forEach(p=>{const off=p.dataset.page!==page;if(p.hidden!==off)p.hidden=off;});
   $('panelTitle').textContent=PAGE_TITLES[page];
-  $('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');$('designsBtn').setAttribute('aria-pressed',shown==='Designs');
+  $('moreBtn').setAttribute('aria-pressed',shown==='More');$('patternBtn').setAttribute('aria-pressed',shown==='Pattern');
   $('strip').classList.toggle('away',AWAY.includes(shown));
   // opening Pattern, Export, Explore or More shows the panel; picking a tool leaves it as it is
   gallerySync();
@@ -41,7 +41,7 @@ const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art
   remove:'Start inside a tile and drag over it to carve: the area goes to the nearest tile next to it. The art stays put.',
   curve:'Drag a point or handle: the matching edge follows. Click the edge to add a point; double-click a point to remove it.'};
 // pages that are not a tool's own settings
-const AWAY=['Pattern','More','Designs'];
+const AWAY=['Pattern','More'];
 // Push, Grow and Carve are one tool, Sculpt: its button shows the icon of the one picked last
 const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
 let sculptWith='push';

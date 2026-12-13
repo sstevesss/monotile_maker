@@ -1639,7 +1639,13 @@ with page_with_hooks(HOOK) as (page, errors):
         page.wait_for_timeout(300)
         return page.evaluate("galleryAll().then(l=>l.map(e=>({id:e.id,name:e.name,mode:e.mode,kind:e.kind,thumb:e.thumb.length,data:JSON.parse(e.data)})))")
 
+    def designs(on=True):
+        if page.is_visible("#desWin") != on:
+            page.click("#designsBtn" if on else "#desClose")
+            page.wait_for_timeout(300)
+
     def card(name):
+        designs()
         return page.locator("#gList .gcard").filter(has=page.locator(".gname", has_text=re.compile("^" + re.escape(name) + "$"))).first
 
     to_mode(page, 1)
@@ -1659,13 +1665,13 @@ with page_with_hooks(HOOK) as (page, errors):
           and mine1[0]["data"]["design"]["h"] == page.evaluate("S.h.flat()"), [(e["name"], e["kind"]) for e in g])
     check("the Saved button says so", page.is_visible("#saveState") and "Saved" in page.inner_text("#saveState"), page.inner_text("#saveState"))
     first = mine1[0]["name"] if mine1 else ""
-    page.click("#designsBtn")
-    page.wait_for_timeout(300)
-    check("My designs opens its page and marks the design on screen", page.inner_text("#panelTitle") == "My designs"
-          and page.get_attribute("#designsBtn", "aria-pressed") == "true" and page.get_attribute(f'#gList .gcard[data-id="{cur}"]', "aria-current") == "true")
+    designs()
+    check("My designs opens its window and marks the design on screen", page.inner_text("#desTitle") == "My designs" and page.is_visible("#gList")
+          and page.get_attribute(f'#gList .gcard[data-id="{cur}"]', "aria-current") == "true")
     thumb_ok = page.evaluate("""()=>{const i=document.querySelector('#gList .gcard[aria-current=true] img');const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');
         x.drawImage(i,0,0,40,40);const d=x.getImageData(0,0,40,40).data,seen=new Set();for(let k=0;k<d.length;k+=4)seen.add(d[k]>>4<<8|d[k+1]>>4<<4|d[k+2]>>4);return seen.size;}""")
     check("the picture shows the pattern (several colours)", thumb_ok >= 3, thumb_ok)
+    designs(False)
     drag()
     edited_sig = page.evaluate(SIG)
     page.wait_for_timeout(2600)
@@ -1676,12 +1682,14 @@ with page_with_hooks(HOOK) as (page, errors):
     g3 = gallery()
     check("Ctrl+S saves a version: a dated copy, while the design stays on its own entry",
           len(g3) == len(g2) + 1 and any(e["name"].startswith(first + " · ") for e in g3) and page.evaluate("galleryCur.tiles1") == cur, [e["name"] for e in g3])
+    designs()
     page.click("#gSaveNew")
     page.wait_for_timeout(300)
     g4 = gallery()
     copy_id = page.evaluate("galleryCur.tiles1")
     check("Duplicate makes a copy and carries on with it", len(g4) == len(g3) + 1 and copy_id != cur
           and [e["name"] for e in g4 if e["id"] == copy_id] == [first + " (copy)"] and page.evaluate("tileMeta.name") == first + " (copy)", [e["name"] for e in g4])
+    check("messages show in the window while it is open", "Now working on" in page.inner_text("#gNote"), page.inner_text("#gNote"))
     card(first + " (copy)").locator("text=Rename").click()
     page.keyboard.press("Control+a")
     page.keyboard.type("Garden")
@@ -1690,6 +1698,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("Rename changes the name, in the list and in the design", "Garden" in [e["name"] for e in gallery()]
           and page.evaluate("tileMeta.name") == "Garden", [e["name"] for e in gallery()])
     n4 = len(gallery())
+    designs(False)
     new_tile(page)
     page.wait_for_timeout(2600)
     check("New starts a design that is only kept once it changes", not page.evaluate("galleryCur.tiles1") and len(gallery()) == n4)
@@ -1711,24 +1720,29 @@ with page_with_hooks(HOOK) as (page, errors):
     check("Copy makes another entry", "Garden (copy)" in [e["name"] for e in g5] and len(g5) == n4 + 1, [e["name"] for e in g5])
     card("Garden (copy)").locator("text=Delete").click()
     asked = page.is_visible("#ask") and page.inner_text("#askYes") == "Delete"
+    page.keyboard.press("Escape")
+    stays = page.is_visible("#desWin") and not page.is_visible("#ask") and len(gallery()) == n4 + 1
+    card("Garden (copy)").locator("text=Delete").click()
     page.click("#askYes")
     gone = len(gallery())
     page.click("#gUndoBtn")
     back = len(gallery())
     check("Delete asks first, and Undo puts the design back", asked and gone == n4 and back == n4 + 1, [asked, gone, back])
+    check("Escape keeps the design and leaves the window open; a second Escape closes it", stays, stays)
     card("Garden (copy)").locator("text=Delete").click()
     page.click("#askYes")
     page.wait_for_timeout(300)
+    page.keyboard.press("Escape")
+    check("closing the window puts the question back on the page", not page.is_visible("#desWin") and page.evaluate("!$('ask').closest('dialog')"))
     names_before = sorted(e["name"] for e in gallery())
     page.reload()
     page.wait_for_timeout(600)
-    page.click("#designsBtn")
-    page.wait_for_timeout(300)
+    designs()
     names = sorted(e["name"] for e in gallery())
     check("after a reload My designs still holds the kept designs, not the deleted one, and still knows the open one",
           names == names_before and "Garden (copy)" not in names and page.locator("#gList .gcard").count() == len(names)
           and page.evaluate("galleryCur.tiles1") == cur, names)
-    controls = page.evaluate("[...document.querySelectorAll('[data-page=Designs] button, #designsBtn, #saveState')].filter(b=>b.offsetParent).filter(b=>!b.title).map(b=>b.textContent)")
+    controls = page.evaluate("[...document.querySelectorAll('#desWin button, #designsBtn, #saveState')].filter(b=>b.offsetParent).filter(b=>!b.title).map(b=>b.textContent)")
     check("every My designs control has a tooltip", not controls, controls)
     with page.expect_download() as dl:
         page.click("#gBackup")
@@ -1736,15 +1750,18 @@ with page_with_hooks(HOOK) as (page, errors):
     dl.value.save_as(path)
     backup = json.loads(path.read_text(encoding="utf-8"))
     page.evaluate("galleryAll().then(l=>Promise.all(l.filter(e=>e.name==='Garden').map(e=>galleryDel(e.id))))")
+    designs(False)
     page.set_input_files("#file", str(path))
     page.wait_for_timeout(500)
     path.unlink()
     check("Back up all designs saves every design in one file, and opening it adds the missing ones back",
           backup.get("backup") == 1 and len(backup["designs"]) == len(names) and sorted(e["name"] for e in gallery()) == names
-          and "Added 1 design" in page.inner_text("#status"), page.inner_text("#status"))
+          and "Added 1 design" in page.inner_text("#gNote"), page.inner_text("#gNote"))
+    designs(False)
     page.evaluate("$('amode').click()")
     page.wait_for_timeout(300)
     aper_design = json.loads(page.evaluate("JSON.stringify(aper.data)"))
+    designs()
     on_page = page.is_visible("#gSaveNew")
     n5 = len(gallery())
     page.click("#gSaveNew")
@@ -1753,8 +1770,8 @@ with page_with_hooks(HOOK) as (page, errors):
     newest = max(g5, key=lambda e: e["data"]["meta"]["saved"])
     check("Aperiodic designs are kept in My designs too (Duplicate)", on_page and len(g5) in (n5 + 1, n5 + 2) and newest["mode"] == "aperiodic" and newest["thumb"] > 1000
           and {k: newest["data"]["design"].get(k) for k in aper_design} == aper_design, [(e["name"], e["mode"]) for e in g5])
+    designs(False)
     to_mode(page, 1)
-    page.click("#designsBtn") if page.get_attribute("#designsBtn", "aria-pressed") != "true" else None
     card(newest["name"]).locator(".gopen").click()
     page.wait_for_timeout(400)
     check("opening an aperiodic entry switches to the aperiodic editor", page.evaluate("aper.on")
@@ -5047,9 +5064,9 @@ with page_with_hooks(HOOK) as (page, errors):
     push_bar = pop.evaluate(f"[{vis}('cTidy'),{vis}('soften')]")
     check("with the panel away the top bar holds the Curves settings too", curve == [True, False] and push_bar == [False, True], [curve, push_bar])
     pop.click("#designsBtn")
-    des = pop.evaluate("[folded(),shown]")
-    pop.click("#designsBtn")
-    des2 = pop.evaluate("[folded(),shown]")
+    des = pop.evaluate("[folded(),shown,$('desWin').open]")
+    pop.mouse.click(5, 500)
+    des2 = pop.evaluate("[folded(),shown,$('desWin').open]")
     pop.click("#fold")
     opened = pop.evaluate("[folded(),$('cTidy').closest('section')?.dataset.page]")
     pop.reload()
@@ -5058,8 +5075,8 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.click("#fold")
     pop.reload()
     pop.wait_for_timeout(400)
-    check("the panel opens for My designs and goes away after; opened by hand it stays, and is remembered",
-          des == [False, "Designs"] and des2 == [True, "Shape"] and opened == [False, "Shape"] and kept_open is False and pop.evaluate("folded()") is True, [des, des2, opened, kept_open])
+    check("My designs is a window that a click outside closes, and the panel stays away; opened by hand the panel stays, and is remembered",
+          des == [True, "Shape", True] and des2 == [True, "Shape", False] and opened == [False, "Shape"] and kept_open is False and pop.evaluate("folded()") is True, [des, des2, opened, kept_open])
     crowd = []
     for w in (720, 809, 989, 1280, 1600):
         pop.set_viewport_size({"width": w, "height": 850})
@@ -5684,7 +5701,8 @@ with page_with_hooks(HOOK) as (page, errors):
     ph.click("#fold")
     ph.click("#moreBtn")
     ph.click('[data-proxy="designsBtn"]')
-    mine = ev("shown") == "Designs"
+    mine = ph.is_visible("#desWin #gBtns") and ph.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    ph.click("#desClose")
     ph.click("#fold")
     check("phone: every setting is one tap from the bar, My designs two taps from the menu, and putting a sheet away goes back to the tool",
           allset and mine and ev("[shown,folded()]") == ["Draw", True] and ph.is_visible("#phoneBar"), [allset, mine, ev("shown")])
@@ -6197,9 +6215,9 @@ with page_with_hooks(HOOK) as (page, errors):
         q.evaluate("id=>galleryGet(id).then(e=>galleryOpen(e))", pid)
         q.wait_for_function("id=>aperOn()&&galleryCur.aper===id", arg=pid)
         q.wait_for_timeout(150)
-        q.evaluate("$('designsBtn').getAttribute('aria-pressed')==='true'||$('designsBtn').click()")  # its list is now from before the stroke
+        q.evaluate("openDesigns()")  # its list is now from before the stroke
         q.wait_for_timeout(150)
-        q.evaluate("$('brushBtn').click()")
+        q.evaluate("$('desWin').close();$('brushBtn').click()")
         had = q.evaluate("aper.data.strokes.length")
         q.mouse.move(600 + 40 * k, 420)
         q.mouse.down()

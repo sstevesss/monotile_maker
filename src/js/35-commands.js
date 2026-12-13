@@ -111,7 +111,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('surprise',G4,'Surprise me','',()=>$('surprise').click(),{words:'random dice shape explore',at:'#surprise'});
   command('save',G4,'Save a version','ctrl+s',()=>galleryVersion(),{any:1,ed:'both',words:'keep copy my designs',at:'#gSave,[data-menu=gSave]'});
   command('copy',G4,'Duplicate this design','',()=>$('gSaveNew').click(),{ed:'both',words:'copy branch save as',at:'#gSaveNew'});
-  command('designs',G4,'My designs','',()=>{if(shown!=='Designs')$('designsBtn').click();else if(folded())fold(false);},{open:1,ed:'both',words:'gallery saved open rename delete',at:'#designsBtn'});
+  command('designs',G4,'My designs','',()=>openDesigns(),{open:1,ed:'both',words:'gallery saved open rename delete',at:'#designsBtn'});
   command('backup',G4,'Back up all designs','',()=>$('gBackup').click(),{ed:'both',words:'export everything file safe',at:'#gBackup'});
   command('open',G4,'Open a file','',()=>$(aperOn()?'aopen':'open').click(),{ed:'both',words:'load project backup import',at:'[data-menu=open]'});
   command('share',G4,'Share and save','ctrl+e',()=>openExport(),{any:1,open:1,ed:'both',was:'Export',words:'download print picture link png svg stl',at:'#exportBtn'});
