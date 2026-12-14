@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Cut paper icons: round two</title>
+<style>
+body{margin:0;padding:24px 28px;background:#e9e6df;color:#22252b;font:14px/1.4 "Segoe UI",system-ui,sans-serif;width:1180px;box-sizing:border-box}h1{font-size:21px;margin:0 0 2px}h2{font-size:15px;margin:0}body>p,.card p{margin:0 0 10px;color:#5b5f68}.card{background:#fff;border-radius:14px;padding:14px 18px;margin:0 0 12px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+.big{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 6px}figure{margin:0;text-align:center;font-size:13px}figure svg{width:92px;height:92px;display:block;margin:0 auto 3px}.use{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.p{--a:#e8973a;--b:#3f86bd;--c:#4f8a4a;--d:#c4637f;--e:#d2bc95;--k:#2d3038;--w:#fff;--o2:#f3c78f}.strip{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 1px 7px rgba(0,0,0,.25)}.strip.dark,.top.dark{background:#22252b;color:#eceae4}.dark.p{--k:#f0ede6;--e:#8d7b62}
+.strip div,.top div{display:flex;flex-direction:column;align-items:center;font-size:11px;padding:5px 4px 3px;border-radius:9px;min-width:52px}.strip svg,.top svg{width:24px;height:24px}.strip.s svg{width:17px;height:17px}.strip.s div{min-width:30px;padding:5px}.on1{background:#2e5eaa;color:#fff}.on2{background:#dfe8f6;color:#1d2025;box-shadow:inset 0 0 0 2px #2e5eaa;--k:#2d3038;--e:#efdcbf}.off svg{opacity:.35}.top{display:flex;background:#fff;border-radius:14px;padding:5px;box-shadow:0 1px 7px rgba(0,0,0,.25);margin-bottom:8px}.lab{font-size:12px;color:#5b5f68;margin:0 0 5px}
+svg{filter:drop-shadow(0 .7px .5px rgba(0,0,0,.28));overflow:visible}
+</style><body><script>
+const W=(x,y,z=16)=>{const k=z/16;return `M${x} ${y}c${5*k} ${-5*k} ${10*k} ${5*k} ${16*k} 0c${5*k} ${5*k} ${-5*k} ${10*k} 0 ${16*k}c${-6*k} ${5*k} ${-11*k} ${-5*k} ${-16*k} 0c${-5*k} ${-6*k} ${5*k} ${-11*k} 0 ${-16*k}Z`;};
+const f=(d,c,x='')=>`<path d="${d}" fill="var(--${c})" ${x}/>`,s=(d,c,w,x='')=>`<path d="${d}" fill="none" stroke="var(--${c})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`,g=(t,h)=>`<g transform="${t}">${h}</g>`;
+const eye=(x,y,r=4.6,dx=1.2,dy=.6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+dx}" cy="${y+dy}" r="${r*.52}" fill="#23262d"/>`;
+const tile='M10 9C18 4 28 14 39 9C44 19 34 28 39 39C28 44 20 34 10 39C5 29 15 20 10 9Z';
+const I0={
+// things from a workshop
+Brush:g('rotate(42 24 24)',f('M20.5 -3H27.5L28.5 24H19.5Z','b')+f('M18.5 23H29.5V30H18.5Z','e')+f('M18.5 30H29.5C31.5 38 27 41 24 48C21 41 16.5 38 18.5 30Z','a')),
+Eraser:s('M3 42C8 37 12 47 18 42','b',5)+g('rotate(-42 25 21)',f('M19 12H11A4 4 0 0 0 7 16V27A4 4 0 0 0 11 31H19Z','e')+f('M19 12H39A4 4 0 0 1 43 16V27A4 4 0 0 1 39 31H19Z','d')),
+Fill:g('rotate(-38 22 24)',f('M9 13H35L32 37A3 3 0 0 1 29 39.5H15A3 3 0 0 1 12 37Z','b')+f('M7 9H37V15H7Z','e'))+f('M31 13C42 11 46 18 45.5 30C45.4 34 38.6 34 38.5 30C38.4 23 35 21 28 22Z','a'),
+Pick:g('rotate(45 24 24)',f('M18.5 -3H29.5V9A5.5 5.5 0 0 1 18.5 9Z','d')+f('M14.5 10H33.5V16H14.5Z','b')+f('M19.5 16H28.5V35L24 41L19.5 35Z','e')+f('M19.5 26H28.5V35L24 41L19.5 35Z','a'))+`<circle cx="6" cy="43" r="3.6" fill="var(--a)"/>`,
+Stamp:f('M24 3A7.5 7.5 0 0 1 30 15C27.5 18 28 22 29.5 25H18.5C20 22 20.5 18 18 15A7.5 7.5 0 0 1 24 3Z','b')+f('M9 25H39V33H9Z','d')+f('M24 35.5L26.2 39.6L31 40.2L27.5 43.4L28.4 48L24 45.8L19.6 48L20.5 43.4L17 40.2L21.8 39.6Z','a'),
+Shapes:f('M22 22H44V44H22Z','b')+`<circle cx="17" cy="17" r="13" fill="var(--a)"/>`+f('M6 45L17.5 25L29 45Z','c'),
+// before (paler sheet underneath) and after
+Push:f('M14 8H37V40H14Z','e')+f('M14 8H37C37 16 46 17 46 24S37 32 37 40H14C14 32 23 31 23 24S14 16 14 8Z','a')+s('M2.5 24H15M10 18.5L15.8 24L10 29.5','k',4),
+Grow:f('M9 13C16 9 24 17 32 13C36 21 28 28 32 37C24 41 17 33 9 37C5 29 13 21 9 13Z','a')+f('M30 14C37 8 47 14 46 25C45 36 36 41 31.5 36C28 28 35 22 30 14Z','c')+s('M39 20V30M34 25H44','w',3.4),
+Carve:f('M8 13C15 9 23 17 31 13C36 10 43 14 43 25C43 36 36 41 31 37C23 41 16 33 8 37C4 29 12 21 8 13Z','e')+f('M8 13C15 9 23 17 31 13C23 17 23 33 31 37C23 41 16 33 8 37C4 29 12 21 8 13Z','a')+s('M33 25H42','k',3.8),
+Curves:f('M4 44V28C10 10 18 12 24 24S38 36 44 16V44Z','a')+s('M11 8L27 16.5','b',2.8)+`<circle cx="11" cy="8" r="4" fill="var(--b)"/><circle cx="27" cy="16.5" r="0" fill="var(--b)"/><circle cx="17.6" cy="15.6" r="5" fill="var(--k)"/><circle cx="17.6" cy="15.6" r="2.2" fill="var(--w)"/>`,
+Smooth:f('M4 44V34H11V26H18V18H25V11H32V4H44V44Z','e')+f('M4 44V38C18 35 26 24 32 12C34 8 38 5 44 4V44Z','a'),
+Repeat:f(W(8,8),'a')+f(W(24.6,8),'b')+f(W(8,24.6),'c')+f(W(24.6,24.6),'d'),
+// the creature
+Explore:f('M16 4C25 0 35 10 45 5C49 15 40 24 45 35C35 39 26 30 16 34C12 24 21 15 16 4Z','a')+eye(27,16,4.8,-1.8,1)+eye(38,16,4.8,-1.8,1)+f('M2 22C10 17 18 26 27 22C32 30 23 37 27 46C18 49 10 41 2 46Z','b'),
+Look:f(tile,'k')+eye(19,21,5.4,1.5,.4)+eye(31.5,21,5.4,1.5,.4),
+Surprise:g('translate(5 -2) scale(.8)',f(tile,'a')+eye(19,20,5,0,-1.5)+eye(31,20,5,0,-1.5)+`<ellipse cx="25" cy="31" rx="4" ry="4.6" fill="#23262d"/>`)+f('M7 30L24 35L41 30V43L24 48L7 43Z','b')+f('M24 35L41 30V43L24 48Z','k','opacity=".22"')+s('M5 12L8 16','d',3.4)+s('M43 10L40 14','c',3.4)+s('M4 23H7','c',3.4)+s('M45 22H42','d',3.4),
+// the ordinary ones
+Undo:s('M14 37H28A11 11 0 0 0 28 15H12','b',6.5)+f('M15 4V26L2 15Z','b'),
+Share:f('M9 18H39V45H9Z','e')+s('M24 33V12','b',6.5)+f('M11 15L24 1L37 15Z','b'),
+'My designs':f('M15 3H45V33H15Z','c')+f('M9 9H39V39H9Z','b')+f('M3 15H33V45H3Z','e')+f(W(10,22,15.5),'a')};
+
+const bump=(x,c)=>f(`M${x} 11H${x+17}C${x+17} 17 ${x+23} 18 ${x+23} 24S${x+17} 31 ${x+17} 37H${x}C${x} 31 ${x+6} 30 ${x+6} 24S${x} 17 ${x} 11Z`,c);
+const arrow=(x,y=24,c='b')=>s(`M${x} ${y}H${x+11}M${x+6} ${y-6}L${x+12} ${y}L${x+6} ${y+6}`,c,5);
+const half=(x,y,c)=>`M${x} ${y}c4 -3 8 2 14 0`;
+const T2=(x,w)=>`M${x} 13C${x+w*.3} 9 ${x+w*.7} 17 ${x+w} 13V35C${x+w*.7} 39 ${x+w*.3} 31 ${x} 35Z`;
+const O={
+Push:[['one tile, blue arrow',f('M13 8H35V40H13Z','e')+f('M13 8H35C35 16 46 16 46 24S35 32 35 40H13C13 32 24 32 24 24S13 16 13 8Z','a')+arrow(1)],
+ ['two copies, the same change on both',g('translate(1 0)',bump(8,'a')+g('translate(1.6 0)',bump(25,'o2'))+arrow(-2))],
+ ['the old edge, with the sign in dark',f('M13 8H35V40H13Z','e')+f('M13 8H35C35 16 46 16 46 24S35 32 35 40H13C13 32 24 32 24 24S13 16 13 8Z','a')+arrow(1,24,'k')]],
+Grow:[['a bulge, no sign',f('M26 11C38 6 47 14 46 25C45 37 36 43 26 37Z','c')+f('M4 10C12 5 20 15 29 10C34 19 26 28 29 38C21 43 13 33 4 38C0 29 9 20 4 10Z','a')],
+ ['a bulge with a fat plus',f('M22 10C36 3 48 12 47 25C46 38 35 45 22 38Z','c')+f('M3 10C9 6 14 14 21 10C25 19 18 28 21 38C15 42 9 34 3 38C0 29 7 20 3 10Z','a')+s('M34 16V32M26 24H42','w',5.5)],
+ ['two copies, both grow',f('M14 11C25 8 25 40 14 37Z','c')+f('M38 11C49 8 49 40 38 37Z','c')+f('M2 11H15V37H2Z','a')+f('M26 11H39V37H26Z','a')]],
+Carve:[['a bite, no sign',f('M5 10C14 5 27 14 43 10C47 19 40 28 43 38C30 43 14 33 5 38C0 29 10 20 5 10Z','e')+f('M5 10C14 5 23 13 33 11C22 14 20 33 33 38.5C23 40 14 33 5 38C0 29 10 20 5 10Z','a')],
+ ['a bite with a fat minus',f('M5 10C14 5 27 14 43 10C47 19 40 28 43 38C30 43 14 33 5 38C0 29 10 20 5 10Z','e')+f('M5 10C14 5 20 12 27 11C17 15 17 33 27 37.5C19 38 13 33 5 38C0 29 10 20 5 10Z','a')+s('M27 24H41','k',5.5)],
+ ['two copies, both bitten',f('M2 11H21V37H2Z','e')+f('M26 11H45V37H26Z','e')+f('M2 11H21C9 15 9 33 21 37H2Z','a')+f('M26 11H45C33 15 33 33 45 37H26Z','a')]],
+Curves:[['a line with dots and a handle',s('M4 34C10 8 22 8 26 24S40 42 45 14','a',6)+s('M6 8H30','b',3.4)+`<circle cx="6" cy="8" r="4.2" fill="var(--b)"/><circle cx="30" cy="8" r="4.2" fill="var(--b)"/><rect x="12.5" y="9" width="10" height="10" fill="var(--k)"/>`],
+ ['the edge of a tile, with dots on it',f('M4 46V28C10 8 20 10 25 24S40 40 45 16V46Z','a')+[[5,27],[24.5,23],[44,18]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5.4" fill="var(--b)"/>`).join('')],
+ ['handle only, no ring',f('M4 46V30C10 12 20 12 25 25S40 40 45 18V46Z','a')+s('M4 10L27 14','b',4)+`<circle cx="4" cy="10" r="5" fill="var(--b)"/><circle cx="27" cy="14" r="5" fill="var(--b)"/>`]],
+Smooth:[['two steps, one slope',f('M4 45V30H18V17H31V4H45V45Z','e')+f('M4 45V40C20 38 26 26 32 14C35 8 39 4 45 4V45Z','a')],
+ ['jagged half, smooth half',f('M3 42V14L9 22L15 8L24 22V42Z','e')+f('M24 42V20C30 4 38 6 45 18V42Z','a')],
+ ['a wave cut out of a zigzag',f('M3 43V20L10 6L17 20L24 6L31 20L38 6L45 20V43Z','e')+f('M3 43V22C10 10 17 14 24 18S38 24 45 14V43Z','a')]],
+Repeat:[['your tile and pale copies',g('translate(5.5 5.5) scale(.77)',[[0,0],[16,0],[32,0],[0,16],[32,16],[0,32],[16,32],[32,32]].map(p=>f(W(...p),'o2','stroke="var(--pl)" stroke-width="1.6"')).join('')+f(W(16,16),'a','stroke="var(--pl)" stroke-width="1.6"'))],
+ ['three the same in a row',[0,1,2].map(i=>f(W(2.5+i*14.8,17,13),'a')).join('')],
+ ['turning round a point',[0,1,2].map(i=>g(`rotate(${i*120} 24 25)`,f('M24 23.5C16 20 13 10 22 3C31 3 38 9 35 17C32 23 27 21 24 23.5Z',['a','b','c'][i]))).join('')]],
+Explore:[['peeping out',I0.Explore],['in a magnifying glass',s('M34 34L44 44','b',7)+`<circle cx="20" cy="20" r="18" fill="var(--b)"/><circle cx="20" cy="20" r="13.5" fill="#fff"/>`+g('translate(8.4 8.4) scale(.47)',f(tile,'a'))+eye(16.5,19,3.6,.8,.5)+eye(24.2,19,3.6,.8,.5)],
+ ['the creature with a map flag',g('translate(-5 4) scale(.95)',f(tile,'a')+eye(19,21,5.2,2,-1)+eye(31,21,5.2,2,-1))+s('M42 4V44','k',3.6)+f('M42 4L26 9L42 15Z','d')]],
+Look:[['dark tile with eyes',I0.Look],['your tile, and its dark shape with eyes',g('translate(-7 -4) scale(.76)',f(tile,'a'))+g('translate(10 8) scale(.8)',f(tile,'k')+eye(19,21,5.6,1.5,.4)+eye(31.5,21,5.6,1.5,.4))],
+ ['half plain, half alive',f('M10 9C15 6.5 19.5 9 24 10.7C21 20 28 28 24.5 37.3C19.5 35.8 15 36.5 10 39C5 29 15 20 10 9Z','a')+f('M24 10.7C29 12.4 34 11.5 39 9C44 19 34 28 39 39C34 41.4 29 39 24.5 37.3C28 28 21 20 24 10.7Z','k')+eye(33,21,5.6,0,0)]],
+'My designs':[['a pinned sheet',f('M7 8H41V46H7Z','e')+f(W(15,19,18),'a')+`<circle cx="24" cy="8" r="5.5" fill="var(--d)"/>`],['two on a shelf',f('M2 37H46V43H2Z','b')+f('M5 16H22V37H5Z','e')+f('M26 10H43V37H26Z','e')+f(W(9,23,9),'a')+f(W(30,19,9),'c')],
+ ['a folder with your tile',f('M3 10H19L23 15H45V42H3Z','b')+f(W(15.5,20,16),'a')]],
+Shapes:[['circle, square, triangle',f('M22 22H44V44H22Z','b')+`<circle cx="17" cy="17" r="13" fill="var(--a)"/>`+f('M6 45L17.5 25L29 45Z','c')],['line, box, oval: what is in it',f('M20 21H45V43H20Z','b')+`<ellipse cx="18" cy="16" rx="15" ry="11.5" fill="var(--a)"/>`+s('M6 44L20 30','c',6)]]};
+const svg=h=>`<svg viewBox="0 0 48 48">${h}</svg>`;
+document.head.insertAdjacentHTML('beforeend','<style>.g{display:grid;grid-template-columns:90px repeat(3,1fr);gap:8px 10px;align-items:center}.g figure{display:flex;gap:10px;align-items:center;text-align:left}.g figure>svg{width:72px;height:72px;margin:0;flex:none}.g figure div{font-size:12px;color:#5b5f68}.sm{display:flex;gap:5px;margin-top:5px}.sm span{border-radius:7px;padding:5px;background:#fff;box-shadow:0 0 3px rgba(0,0,0,.35);display:flex;align-items:center}.sm svg{width:22px;height:22px;margin:0}.sm .t svg{width:17px;height:17px}.sm .dark{background:#22252b}.p{--pl:#fff}.dark.p{--pl:#22252b;--o2:#9a6a35;--e:#a8936f}</style>');
+const row=([n,a])=>`<b>${n==='Smooth'?'Smooth step':n}</b>`+[0,1,2].map(i=>a[i]?`<figure>${svg(a[i][1])}<div><b>${n[0]==='M'?'D':n==='Shapes'?'Sh':n==='Curves'?'Cu':n==='Carve'?'Ca':n==='Smooth'?'Sm':n[0]}${i+1}</b> ${a[i][0]}<div class="sm"><span class="p">${svg(a[i][1])}</span><span class="p dark">${svg(a[i][1])}</span><span class="p t">${svg(a[i][1])}</span></div></div></figure>`:'<i></i>').join('');
+const ex=['a','b'].map(m=>{const ic=[I0.Brush,I0.Eraser,I0.Fill,O.Push[0][1],O.Grow[0][1],O.Carve[0][1],I0.Undo,O.Curves[1][1]];
+ return ['','dark'].map(d=>`<div class="top p ${d}" style="${m==='a'?'--plate:none':''}">${ic.map((h,i)=>`<div style="${i===3?(m==='a'?`box-shadow:inset 0 0 0 2px #5b8fe0;border-radius:9px`:`background:${d?'#2f3b52':'#dfe8f6'};box-shadow:inset 3px 0 0 #2e5eaa;border-radius:4px 9px 9px 4px`):''};padding:8px"><span style="display:flex;${i!==3?'filter:saturate('+(m==='a'?.6:1)+')':''}">${svg(h)}</span></div>`).join('')}</div>`).join('')}).map((h,i)=>`<div><p class="lab">${i?'U2: full colour, pale plate and blue bar on the one in use':'U1: the rest calmed to 60% colour, ring on the one in use'}</p>${h}</div>`).join('');
+document.body.innerHTML=`<h1>Round two: your suggestions, drawn</h1><p>Small ones are real size: 22 on light, 22 on dark, 17 on light. Green and the pale sheet are darker than in round one.</p><div class="card p"><div class="g">${Object.entries(O).map(row).join('')}</div></div><div class="card"><div class="use">${ex}</div></div>`;
+</script></body></html>

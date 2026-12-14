@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Cut paper icons: the result</title>
+<style>
+body{margin:0;padding:24px 28px;background:#e9e6df;color:#22252b;font:14px/1.4 "Segoe UI",system-ui,sans-serif;width:1180px;box-sizing:border-box}h1{font-size:21px;margin:0 0 2px}h2{font-size:15px;margin:0}body>p,.card p{margin:0 0 10px;color:#5b5f68}.card{background:#fff;border-radius:14px;padding:14px 18px;margin:0 0 12px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+.big{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 6px}figure{margin:0;text-align:center;font-size:13px}figure svg{width:92px;height:92px;display:block;margin:0 auto 3px}.use{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.p{--a:#e8973a;--b:#3f86bd;--c:#4f8a4a;--d:#c4637f;--e:#d2bc95;--k:#2d3038;--w:#fff;--o2:#f3c78f}.strip{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 1px 7px rgba(0,0,0,.25)}.strip.dark,.top.dark{background:#22252b;color:#eceae4}.dark.p{--k:#f0ede6;--e:#8d7b62}
+.strip div,.top div{display:flex;flex-direction:column;align-items:center;font-size:11px;padding:5px 4px 3px;border-radius:9px;min-width:52px}.strip svg,.top svg{width:24px;height:24px}.strip.s svg{width:17px;height:17px}.strip.s div{min-width:30px;padding:5px}.on1{background:#2e5eaa;color:#fff}.on2{background:#dfe8f6;color:#1d2025;box-shadow:inset 0 0 0 2px #2e5eaa;--k:#2d3038;--e:#efdcbf}.off svg{opacity:.35}.top{display:flex;background:#fff;border-radius:14px;padding:5px;box-shadow:0 1px 7px rgba(0,0,0,.25);margin-bottom:8px}.lab{font-size:12px;color:#5b5f68;margin:0 0 5px}
+svg{filter:drop-shadow(0 .7px .5px rgba(0,0,0,.28));overflow:visible}
+</style><body><script>
+const W=(x,y,z=16)=>{const k=z/16;return `M${x} ${y}c${5*k} ${-5*k} ${10*k} ${5*k} ${16*k} 0c${5*k} ${5*k} ${-5*k} ${10*k} 0 ${16*k}c${-6*k} ${5*k} ${-11*k} ${-5*k} ${-16*k} 0c${-5*k} ${-6*k} ${5*k} ${-11*k} 0 ${-16*k}Z`;};
+const f=(d,c,x='')=>`<path d="${d}" fill="var(--${c})" ${x}/>`,s=(d,c,w,x='')=>`<path d="${d}" fill="none" stroke="var(--${c})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`,g=(t,h)=>`<g transform="${t}">${h}</g>`;
+const eye=(x,y,r=4.6,dx=1.2,dy=.6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+dx}" cy="${y+dy}" r="${r*.52}" fill="#23262d"/>`;
+const tile='M10 9C18 4 28 14 39 9C44 19 34 28 39 39C28 44 20 34 10 39C5 29 15 20 10 9Z';
+
+const hit='c',TB='M10 10C18 5 27 14 36 10C40 19 33 28 36 38C27 43 18 33 10 38C6 29 15 20 10 10Z';
+const row3=(d,extra)=>[0,1,2].map(i=>g(`translate(${i*13.6} 0)`,f(d,i===1?'o2':'a')+(extra||''))).join('');
+const I={
+Push:f('M14 8H36V40H14Z','e')+f('M14 8H35C35 16 46 16 46 24S35 32 35 40H14C14 32 25 32 25 24S14 16 14 8Z','a')+s('M3 24H15M9.5 17.5L16 24L9.5 30.5','b',5),
+Grow:f('M22 9C36 2 48 11 47 24C46 38 35 46 22 39Z','c')+f('M3 10C9 6 14 14 21 10C25 19 18 28 21 38C15 42 9 34 3 38C0 29 7 20 3 10Z','a')+s('M34 16V32M26 24H42','w',5.5),
+Carve:f('M3 10C12 5 23 13 35 9.5C20 13 18 34 35 38.5C23 41 12 33 3 38C-1 29 8 20 3 10Z','a')+s('M30 24H45','k',5.5),
+Curves:f('M3 46V31C9 12 19 11 25 24S40 40 45 19V46Z','a')+s('M5 9.5L29 9.5','b',4)+`<circle cx="5" cy="9.5" r="4.6" fill="var(--b)"/><circle cx="29" cy="9.5" r="4.6" fill="var(--b)"/><rect x="11.5" y="10.5" width="10.5" height="10.5" rx="1.5" fill="var(--k)"/>`,
+Brush:g('rotate(42 24 24)',f('M19.5 -4H28.5L29.5 23H18.5Z','b')+f('M17.5 22H30.5V30H17.5Z','e')+f('M17.5 30H30.5C33 38 28 41 24 48C20 41 15 38 17.5 30Z','a')),
+Shapes:f('M22 23H46V44H22Z','b')+`<ellipse cx="19" cy="14" rx="16" ry="11" fill="var(--a)"/>`+s('M4 43L14 31','k',5),
+Stamp:f('M24 2A8.5 8.5 0 0 1 31 15C28 18 28.5 21 30 24H18C19.5 21 20 18 17 15A8.5 8.5 0 0 1 24 2Z','b')+f('M8 24H40V33H8Z','b')+s('M9 29H39','e',0)+f('M14 37H34V46H14Z','a'),
+Fill:g('rotate(-38 22 24)',f('M9 13H35L32 37A3 3 0 0 1 29 39.5H15A3 3 0 0 1 12 37Z','b')+f('M7 8H37V15H7Z','e'))+f('M30 12C43 9 48 18 47.5 31C47.4 37 37.6 37 37.5 31C37.4 24 35 21 27 22Z','a'),
+Eraser:g('rotate(-42 25 21)',f('M19 11H11A4 4 0 0 0 7 15V28A4 4 0 0 0 11 32H19Z','e')+f('M19 11H39A4 4 0 0 1 43 15V28A4 4 0 0 1 39 32H19Z','b'))+s('M4 43H18','a',5),
+Pick:g('rotate(45 24 24)',f('M18 -4H30V8A6 6 0 0 1 18 8Z','b')+f('M13.5 9H34.5V16H13.5Z','b')+f('M18.5 16H29.5V36L24 44L18.5 36Z','e')+f('M18.5 25H29.5V36L24 44L18.5 36Z','a')),
+Smooth:f('M4 45V30H18V17H31V4H45V45Z','e')+f('M4 45V40C20 38 26 26 32 14C35 8 39 4 45 4V45Z','a'),
+Repeat:g('translate(0 1)',[[2,8,'a'],[17.2,8,'b'],[32.4,8,'a'],[-5.6,23.2,'b'],[9.6,23.2,'a'],[24.8,23.2,'b'],[40,23.2,'a']].map(([x,y,c],i)=>i===3||i===6?'':f(W(x,y,13.8),c)).join('')),
+Explore:g('translate(-5 4) scale(.95)',f(tile,'a')+eye(19,21,5.6,2,-1)+eye(31.4,21,5.6,2,-1))+s('M43 4V44','k',4.4)+f('M43 2L23 9.5L43 17Z','b'),
+Look:g('translate(-8 -5) scale(.74)',f(tile,'a'))+g('translate(6.5 5.5) scale(.9)',f(tile,'k')+eye(18.6,21,6.2,1.5,.4).replace(/#fff/,'var(--lw)')+eye(32,21,6.2,1.5,.4).replace(/#fff/,'var(--lw)')),
+'My designs':f('M4 9H19L23 14H44V22H4Z','e')+f(W(15,5,19),'a')+f('M2 22H46L43 44H5Z','e','style="filter:brightness(.88)"'),
+Share:f('M8 19H16V37H32V19H40V45H8Z','e')+s('M24 31V12','b',6.5)+f('M11 15L24 1L37 15Z','b'),
+Undo:s('M14 37H28A11 11 0 0 0 28 15H12','b',6.5)+f('M16 2V28L0 15Z','b'),
+Surprise:g('translate(3.5 -3) scale(.86)',f(tile,'a')+eye(18.5,19,5.6,0,-1.5)+eye(31,19,5.6,0,-1.5))+f('M5 29L24 35L43 29V43L24 49L5 43Z','b')+f('M24 35L43 29V43L24 49Z','k','opacity=".22"')};
+const R={Push:f('M8 10H20V38H8Z','e')+g('translate(1 0)',row3('M7 10H20C20 17 26 17 26 24S20 31 20 38H7C7 31 13 31 13 24S7 17 7 10Z'.replace(/ /g,' '))),
+Grow:[0,1,2].map(i=>g(`translate(${i*15.6} 0)`,f('M9 12C20 10 20 38 9 36Z','c')+f('M1 10H10V38H1Z','a'))).join(''),
+Carve:[0,1,2].map(i=>g(`translate(${i*15.6} 0)`,f('M1 10H15C6 14 6 34 15 38H1Z','a'))).join('')};
+const N=Object.keys(I),lab=n=>n==='Smooth'?'Smooth step':n==='Surprise'?'Surprise me':n,svg=h=>`<svg viewBox="0 0 48 48">${h}</svg>`;
+document.head.insertAdjacentHTML('beforeend','<style>.p{--lw:#fff}.dark.p{--o2:#b5773a;--e:#a8936f;--w:#fff;--lw:#8fb4dc}.strip .on2,.strip.dark .on2{background:#dfe8f6;color:#1d2025;box-shadow:inset 3px 0 0 #2e5eaa;border-radius:4px 9px 9px 4px;--k:#2d3038;--e:#d2bc95}.strip.dark .on2{background:#2f3b52;color:#fff;box-shadow:inset 3px 0 0 #5b8fe0;--k:#f0ede6;--e:#a8936f}</style>');
+const st=['Push','Grow','Carve','Curves','Brush','Shapes','Stamp','Fill','Eraser','Pick'];
+const bar=(d,small,set)=>`<div class="strip p ${d} ${small?'s':''}">${st.map(n=>`<div class="${n==='Push'?'on2':''}">${svg((set&&R[n])||I[n])}${small?'':n}</div>`).join('')}</div>`;
+const all=set=>`<div class="use"><div><p class="lab">light</p>${bar('',0,set)}</div><div><p class="lab">dark</p>${bar('dark',0,set)}</div><div><p class="lab">smallest</p>${bar('',1,set)}</div><div><p class="lab">smallest, dark</p>${bar('dark',1,set)}</div>`;
+document.body.innerHTML=`<h1>After two rounds: the set</h1><p>Orange is your tile, blue is the tool, the tan sheet is how it was. Green appears once, for what Grow adds. Push is the one in use.</p><div class="card p"><div class="big">${N.map(n=>`<figure>${svg(I[n])}${lab(n)}</figure>`).join('')}</div></div>
+<div class="card"><h2>X. One tile, with a fat plus and minus</h2><p>As above.</p>${all(0)}<div><p class="lab">the top bar</p>${['','dark'].map(d=>`<div class="top p ${d}">${['Repeat','My designs','Share','Undo','Explore'].map(n=>`<div>${svg(I[n])}${n}</div>`).join('')}</div>`).join('')}</div></div></div>
+<div class="card"><h2>Y. Three touching copies, all changing the same way</h2><p>Only Push, Grow and Carve differ.</p><div class="use"><div class="p" style="display:flex;gap:26px">${['Push','Grow','Carve'].map(n=>`<figure>${svg(R[n])}${n}</figure>`).join('').replace(/<svg /g,'<svg style="width:92px;height:92px" ')}</div>${all(1).slice(17)}</div></div>`;
+</script></body></html>

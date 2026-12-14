@@ -1,0 +1,29 @@
+# I4: the icons, style and ideas
+
+Owner (2026-12-14): style = cut paper. Idea = the mix: tools every art app has are real things; tools only this app has show before and after; the tile creature only in playful places.
+Pictures: `mockups/icon-styles.png`, `icon-ideas.png`, `icon-paper.png` (what the three saw), `icon-paper-2.png` (their suggestions drawn), `icon-paper-3.png` (the result). Nothing in the app has changed.
+
+Three sub-agents, alone first and then answering each other: a digital illustrator, a newcomer (guessed all 18 with no names first) and a UI designer (measured).
+
+## Found
+- The newcomer guessed 12 of 18 right, 3 nearly, 3 wrong (Curves "a map pin", Explore "copy", Look "a ghost"). Never noticed that colours had a job.
+- Solid blue for the tool in use hides blue and pink icons (1.6 to 1). The first pale sheet was 1.34 to 1 on white; #d2bc95 is 1.85. Orange and the old green have the same lightness; #4f8a4a fixes it (1.76).
+- Look-alikes: Repeat in four colours (Windows), stacked sheets (Layers), magnifying glass (search), blue folder (file managers), three round blobs (company logos).
+
+## Agreed
+Real things for ordinary tools. No solid blue. Look = your tile and its dark shape with eyes. Explore is not a magnifying glass. The creature never on drawing tools.
+
+## Not agreed, and the session's pick
+- Push, Grow, Carve: two copies changing together (illustrator, designer) or one tile (newcomer: two says "twice", not "everywhere"; three touching would say it). Both drawn: X one tile, Y three touching. Pick: X; at 17 pixels Y is stripes.
+- Plus and minus: no (illustrator, designer), yes (newcomer, who cannot tell Grow from Carve without). Pick: yes, not in a circle.
+- Curves: pen handle (illustrator, designer) or a tile edge with dots (newcomer). Pick: both, a handle on a tile's edge.
+- Smooth step: three different picks. Pick: two steps and a slope, which the newcomer guessed with no name.
+- Repeat: row of the same (newcomer, designer), tile with pale copies (illustrator). Pick: two rows in orange and blue.
+- Explore: creature with a flag (newcomer, designer). My designs: folder (both), tan so it is not a file manager's. Shapes: line, box, oval (illustrator, designer).
+- Strip colour: faded (illustrator) or full but only orange and blue (designer). Pick: the designer's; fading loses the lightness difference colour-blind people need. In use: pale plate and blue bar (newcomer, designer), ring (illustrator).
+
+## Rules for the family
+48 grid, 4 margin. Nothing thinner than 4, signs 5. At most three colours and the sheet, one main. Orange = your tile, blue = the tool, tan = how it was, green = only what Grow adds. Colours that touch differ in lightness
+by 1.5 to 1. No outlines, one small shadow. Plain buttons (zoom, close, menu): one dark colour, same thickness and corners.
+
+Not tested: the final drawings with someone who has never seen them. Do that before they go in the app.

@@ -266,6 +266,9 @@ are looking wonky".
 - Step 1: paint slots, storing, dragging, folding, Q. Step 2: sculpt slots, hold Q (or the pen's side button) to spring it up, and the extras.
 
 ### I4: Our own button designs
+
+**Where it is (2026-12-14):** style chosen (cut paper) and idea chosen (the mix); illustrator, newcomer and UI designer done in two rounds: `reviews/I4-icons.md`, result drawn in
+`mockups/icon-paper-3.png`. Waiting for the owner to choose X (one tile) or Y (three touching) for Push, Grow and Carve. Then: the rest of the buttons, a fresh guess test, the overall look, the app.
 Owner (2026-12-13): "include another plan step for creating our own button designs for everything, make it feel less generic for each icon".
 - One family of icons drawn for this app, for every button in both editors, on computers and phones: tools, top bar, view buttons, pop-ups, windows.
   They replace the general-purpose ones in use now (`#i-...` in `src/page.html`).

@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Cut paper icons: the mix</title>
+<style>
+body{margin:0;padding:24px 28px;background:#e9e6df;color:#22252b;font:14px/1.4 "Segoe UI",system-ui,sans-serif;width:1180px;box-sizing:border-box}h1{font-size:21px;margin:0 0 2px}h2{font-size:15px;margin:0}body>p,.card p{margin:0 0 10px;color:#5b5f68}.card{background:#fff;border-radius:14px;padding:14px 18px;margin:0 0 12px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+.big{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 6px}figure{margin:0;text-align:center;font-size:13px}figure svg{width:92px;height:92px;display:block;margin:0 auto 3px}.use{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.p{--a:#e8973a;--b:#3f86bd;--c:#78ab63;--d:#c4637f;--e:#efdcbf;--k:#2d3038;--w:#fff}.strip{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 1px 7px rgba(0,0,0,.25)}.strip.dark,.top.dark{background:#22252b;color:#eceae4}.dark.p{--k:#f0ede6;--e:#8d7b62}
+.strip div,.top div{display:flex;flex-direction:column;align-items:center;font-size:11px;padding:5px 4px 3px;border-radius:9px;min-width:52px}.strip svg,.top svg{width:24px;height:24px}.strip.s svg{width:17px;height:17px}.strip.s div{min-width:30px;padding:5px}.on1{background:#2e5eaa;color:#fff}.on2{background:#dfe8f6;color:#1d2025;box-shadow:inset 0 0 0 2px #2e5eaa;--k:#2d3038;--e:#efdcbf}.off svg{opacity:.35}.top{display:flex;background:#fff;border-radius:14px;padding:5px;box-shadow:0 1px 7px rgba(0,0,0,.25);margin-bottom:8px}.lab{font-size:12px;color:#5b5f68;margin:0 0 5px}
+svg{filter:drop-shadow(0 .7px .5px rgba(0,0,0,.28));overflow:visible}
+</style><body><script>
+const W=(x,y,z=16)=>{const k=z/16;return `M${x} ${y}c${5*k} ${-5*k} ${10*k} ${5*k} ${16*k} 0c${5*k} ${5*k} ${-5*k} ${10*k} 0 ${16*k}c${-6*k} ${5*k} ${-11*k} ${-5*k} ${-16*k} 0c${-5*k} ${-6*k} ${5*k} ${-11*k} 0 ${-16*k}Z`;};
+const f=(d,c,x='')=>`<path d="${d}" fill="var(--${c})" ${x}/>`,s=(d,c,w,x='')=>`<path d="${d}" fill="none" stroke="var(--${c})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`,g=(t,h)=>`<g transform="${t}">${h}</g>`;
+const eye=(x,y,r=4.6,dx=1.2,dy=.6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+dx}" cy="${y+dy}" r="${r*.52}" fill="#23262d"/>`;
+const tile='M10 9C18 4 28 14 39 9C44 19 34 28 39 39C28 44 20 34 10 39C5 29 15 20 10 9Z';
+const I={
+// things from a workshop
+Brush:g('rotate(42 24 24)',f('M20.5 -3H27.5L28.5 24H19.5Z','b')+f('M18.5 23H29.5V30H18.5Z','e')+f('M18.5 30H29.5C31.5 38 27 41 24 48C21 41 16.5 38 18.5 30Z','a')),
+Eraser:s('M3 42C8 37 12 47 18 42','b',5)+g('rotate(-42 25 21)',f('M19 12H11A4 4 0 0 0 7 16V27A4 4 0 0 0 11 31H19Z','e')+f('M19 12H39A4 4 0 0 1 43 16V27A4 4 0 0 1 39 31H19Z','d')),
+Fill:g('rotate(-38 22 24)',f('M9 13H35L32 37A3 3 0 0 1 29 39.5H15A3 3 0 0 1 12 37Z','b')+f('M7 9H37V15H7Z','e'))+f('M31 13C42 11 46 18 45.5 30C45.4 34 38.6 34 38.5 30C38.4 23 35 21 28 22Z','a'),
+Pick:g('rotate(45 24 24)',f('M18.5 -3H29.5V9A5.5 5.5 0 0 1 18.5 9Z','d')+f('M14.5 10H33.5V16H14.5Z','b')+f('M19.5 16H28.5V35L24 41L19.5 35Z','e')+f('M19.5 26H28.5V35L24 41L19.5 35Z','a'))+`<circle cx="6" cy="43" r="3.6" fill="var(--a)"/>`,
+Stamp:f('M24 3A7.5 7.5 0 0 1 30 15C27.5 18 28 22 29.5 25H18.5C20 22 20.5 18 18 15A7.5 7.5 0 0 1 24 3Z','b')+f('M9 25H39V33H9Z','d')+f('M24 35.5L26.2 39.6L31 40.2L27.5 43.4L28.4 48L24 45.8L19.6 48L20.5 43.4L17 40.2L21.8 39.6Z','a'),
+Shapes:f('M22 22H44V44H22Z','b')+`<circle cx="17" cy="17" r="13" fill="var(--a)"/>`+f('M6 45L17.5 25L29 45Z','c'),
+// before (paler sheet underneath) and after
+Push:f('M14 8H37V40H14Z','e')+f('M14 8H37C37 16 46 17 46 24S37 32 37 40H14C14 32 23 31 23 24S14 16 14 8Z','a')+s('M2.5 24H15M10 18.5L15.8 24L10 29.5','k',4),
+Grow:f('M9 13C16 9 24 17 32 13C36 21 28 28 32 37C24 41 17 33 9 37C5 29 13 21 9 13Z','a')+f('M30 14C37 8 47 14 46 25C45 36 36 41 31.5 36C28 28 35 22 30 14Z','c')+s('M39 20V30M34 25H44','w',3.4),
+Carve:f('M8 13C15 9 23 17 31 13C36 10 43 14 43 25C43 36 36 41 31 37C23 41 16 33 8 37C4 29 12 21 8 13Z','e')+f('M8 13C15 9 23 17 31 13C23 17 23 33 31 37C23 41 16 33 8 37C4 29 12 21 8 13Z','a')+s('M33 25H42','k',3.8),
+Curves:f('M4 44V28C10 10 18 12 24 24S38 36 44 16V44Z','a')+s('M11 8L27 16.5','b',2.8)+`<circle cx="11" cy="8" r="4" fill="var(--b)"/><circle cx="27" cy="16.5" r="0" fill="var(--b)"/><circle cx="17.6" cy="15.6" r="5" fill="var(--k)"/><circle cx="17.6" cy="15.6" r="2.2" fill="var(--w)"/>`,
+Smooth:f('M4 44V34H11V26H18V18H25V11H32V4H44V44Z','e')+f('M4 44V38C18 35 26 24 32 12C34 8 38 5 44 4V44Z','a'),
+Repeat:f(W(8,8),'a')+f(W(24.6,8),'b')+f(W(8,24.6),'c')+f(W(24.6,24.6),'d'),
+// the creature
+Explore:f('M16 4C25 0 35 10 45 5C49 15 40 24 45 35C35 39 26 30 16 34C12 24 21 15 16 4Z','a')+eye(27,16,4.8,-1.8,1)+eye(38,16,4.8,-1.8,1)+f('M2 22C10 17 18 26 27 22C32 30 23 37 27 46C18 49 10 41 2 46Z','b'),
+Look:f(tile,'k')+eye(19,21,5.4,1.5,.4)+eye(31.5,21,5.4,1.5,.4),
+Surprise:g('translate(5 -2) scale(.8)',f(tile,'a')+eye(19,20,5,0,-1.5)+eye(31,20,5,0,-1.5)+`<ellipse cx="25" cy="31" rx="4" ry="4.6" fill="#23262d"/>`)+f('M7 30L24 35L41 30V43L24 48L7 43Z','b')+f('M24 35L41 30V43L24 48Z','k','opacity=".22"')+s('M5 12L8 16','d',3.4)+s('M43 10L40 14','c',3.4)+s('M4 23H7','c',3.4)+s('M45 22H42','d',3.4),
+// the ordinary ones
+Undo:s('M14 37H28A11 11 0 0 0 28 15H12','b',6.5)+f('M15 4V26L2 15Z','b'),
+Share:f('M9 18H39V45H9Z','e')+s('M24 33V12','b',6.5)+f('M11 15L24 1L37 15Z','b'),
+'My designs':f('M15 3H45V33H15Z','c')+f('M9 9H39V39H9Z','b')+f('M3 15H33V45H3Z','e')+f(W(10,22,15.5),'a')};
+const N=Object.keys(I),svg=n=>`<svg viewBox="0 0 48 48">${I[n]}</svg>`,quiz=location.hash==='#quiz';
+// a mixed order for guessing
+const mixed=['Carve','Explore','Pick','Share','Repeat','Curves','Stamp','Look','Smooth','Undo','Grow','Brush','Surprise','Fill','Push','My designs','Shapes','Eraser'];
+if(quiz)document.body.innerHTML=`<h1>What do you think each button does?</h1><p>Eighteen buttons from a drawing app, without their names.</p><div class="card p"><div class="big">${mixed.map((n,i)=>`<figure>${svg(n)}${i+1}</figure>`).join('')}</div></div><div class="card"><p>The same buttons at the size they have in the app</p><div class="top p" style="flex-wrap:wrap">${mixed.map((n,i)=>`<div>${svg(n)}${i+1}</div>`).join('')}</div></div>`;
+else{
+const sect=(t,p,a)=>`<div class="card p"><h2>${t}</h2><p>${p}</p><div class="big">${a.map(n=>`<figure>${svg(n)}${n==='Smooth'?'Smooth step':n==='Surprise'?'Surprise me':n}</figure>`).join('')}</div></div>`;
+const bar=(c,on,small)=>`<div class="strip p ${c}">${N.slice(0,12).map(n=>`<div class="${n==='Push'?on:n==='Grow'?'off':''}">${svg(n)}${small?'':n}</div>`).join('')}</div>`;
+document.body.innerHTML=`<h1>Cut paper, with the mix of ideas</h1><p>First sketches to react to. Colour has a job: orange = your tile, pale sheet = how it was, green = what it gains, blue = the tool or a neighbour.</p>`+sect('Tools every art app has: things from a workshop','Artists know these already, so they stay what they are.',N.slice(0,6))+sect('Tools only this app has: before and after','The paler sheet shows how the tile was.',N.slice(6,12))+sect('Playful places: the creature. And three ordinary buttons','The creature only lives in Explore, never on the drawing tools.',N.slice(12))
++`<div class="card"><h2>At real size</h2><p>Two ways to show the button in use (Push), and one that is switched off (Grow).</p><div class="use"><div><p class="lab">light, blue when in use</p>${bar('','on1')}</div><div><p class="lab">light, ring when in use</p>${bar('','on2')}</div><div><p class="lab">dark, blue</p>${bar('dark','on1')}</div><div><p class="lab">dark, ring</p>${bar('dark','on2')}</div><div><p class="lab">smallest (short window)</p>${bar('s','on2',1)}</div><div><p class="lab">smallest, dark</p>${bar('s dark','on2',1)}</div><div><p class="lab">the top bar</p>${['','dark'].map(d=>`<div class="top p ${d}">${['Repeat','My designs','Share','Undo','Explore'].map(n=>`<div>${svg(n)}${n}</div>`).join('')}</div>`).join('')}</div></div></div>`;}
+</script></body></html>
