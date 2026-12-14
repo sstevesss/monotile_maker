@@ -19,8 +19,14 @@ with GitHub Pages from `main`.
 - When a phase is pushed, update the Progress block in `README.md` (bars, counts, date).
 
 ## Checks (run from the repo root)
-- `python tests/check.py`: pass/fail safety net. Run before and after every change. Its first check
-  fails if `index.html` does not match a fresh build of `src/`.
+- `python tests/check.py`: pass/fail safety net, all of it in about 3-4 minutes (2026-12-14; it was 18). Its first check fails if
+  `index.html` does not match a fresh build of `src/`. While working: `python tests/check.py word` runs only the parts with that word
+  in their title (`--list` shows them with their times). Run all of it before every push; not for changes to notes only.
+- How it runs: `tests/parts.py` cuts the long middle of `check.py` at its `# ----- title` lines and runs each part in its own browser, eight at once
+  (`CHECK_WORKERS`). A part starts on an empty page with the welcome note put away. The helpers and values it uses from earlier parts
+  are found by their names and carried over, but not what earlier parts did to the page: set up the theme, angle and so on yourself.
+  New checks: give them a `# ----- title` line. Parts sharing a browser page made with `new_page` stay together. A part that fails is run once more on its own; a NOTE says when it
+  then passed. `--one` runs everything in one browser as before; `--record...` always does.
 - `python tests/bench.py`: timings. Compare only runs from the same computer.
 - Both need Python with Playwright and its Chromium (`pip install playwright`, `playwright install chromium`).
 - `tests/golden_push.json` fingerprints 60 push results. Re-record (`check.py --record`) only after a

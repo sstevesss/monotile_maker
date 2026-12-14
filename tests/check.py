@@ -1,9 +1,17 @@
 """Pass/fail safety net. Run:  python tests/check.py
+It runs in parts, several browsers side by side (tests/parts.py; about four minutes). While working on something:
+python tests/check.py word  runs only the parts with that word in their title (--list shows them), and --one runs everything in
+one browser, as it used to. Every '# ----- title' line in the long middle below starts a part: it opens on an empty page, and gets
+the helpers and values it uses from earlier parts by itself, but not what those did to the page (so set up what a part needs).
 Use  python tests/check.py --record  ONLY after a deliberate change to how pushing behaves, and
      python tests/check.py --record-more  ONLY after a deliberate change to smoothing, the brush, fitting,
      outlines, colours, resizing or how painted art moves (it re-records tests/golden_more.json)."""
 import hashlib, json, math, random, re, sys
 from common import ROOT, TESTS, page_with_hooks
+
+if "--one" not in sys.argv and not any(a.startswith("--record") for a in sys.argv):
+    import parts
+    sys.exit(parts.main(sys.argv[1:]))
 
 HOOK = ("get S(){return S},set cache(v){cache=v},push,pushPaint,soften,roundest,fresh,screen,pushRadius,copy,"
         "setSlider")
@@ -2457,6 +2465,7 @@ with page_with_hooks(HOOK) as (page, errors):
           [saved_fresh, exp])
 
     # ----- paint update P4: brush basics (opacity, soft edge, steadiness, Speckle, keys, the cursor and its ghosts)
+    page.evaluate("useTheme($('theme').value='Ocean')")  # (the brightness limits below are for these tile colours)
     X, Y = box["x"], box["y"]
 
     def p4_setup(sym, n, count=1):
@@ -4295,9 +4304,10 @@ with page_with_hooks(HOOK) as (page, errors):
           and p1 < p0 and p2 > p1 * 2 and n1 == n0, [z0, z1, [round(w, 2) for w in ws[::4]], rt, p0, p1, p2, n0, n1])
 
     # ----- paint update P10: Neon and Metallic, night tiles
+    page.evaluate("useTheme($('theme').value='Ocean')")  # (the brightness limits below are for these tile colours)
     p4_setup("p1", 32)
     paint_tool(page, "pencil")
-    page.evaluate("setSlider('pen',1.6);$('night').checked=false;setFx.asked=false;nightChanged()")
+    page.evaluate("setSlider('angle',60);refresh();setSlider('pen',1.6);$('night').checked=false;setFx.asked=false;nightChanged()")  # (slanted, so one line's copies do not lie over the next)
     GLOW = """(y)=>{guides=false;hover=null;draw();const k=window.devicePixelRatio||1,d=ctx.getImageData(Math.round(110*k),Math.round(y*k),Math.round(360*k),1).data;
       const o=[];for(let x=0;x<d.length;x+=4)o.push(d[x]+d[x+1]+d[x+2]);return o;}"""
     page.click('[data-fx="neon"]')
