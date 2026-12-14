@@ -158,7 +158,7 @@ for(const b of document.querySelectorAll('[data-menu]'))b.onclick=()=>{
 };
 
 // the words on the paint bar's pop-up buttons, and which of them show
-const STAMP_NAMES={eye:'Googly eye',smile:'Smile',heart:'Heart',star:'Star'},STAMP_ICONS={eye:'eyes',smile:'smile',heart:'heart',star:'stamp'};
+const STAMP_NAMES={eye:'Googly eye',smile:'Smile',heart:'Heart',star:'Star'},STAMP_ICONS={eye:'eyes',smile:'smile',heart:'heart',star:'star'};
 function syncPopBtns(){
   const t=paintTool,set=(el,txt)=>{if(el.textContent!==txt)el.textContent=txt;};
   $('fxBtn').hidden=!fxTool(t);set($('fxNow'),{flat:'Effect',neon:'Neon',metal:'Metallic'}[paintFx]);

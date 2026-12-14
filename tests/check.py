@@ -4740,7 +4740,16 @@ with page_with_hooks(HOOK) as (page, errors):
     check("R1: the strip holds every tool with its name and fits from 600 pixels high",
           names == ["Push", "Grow", "Carve", "Curves", "Brush", "Shapes", "Stamp", "Fill", "Eraser", "Pick", "Select", "Pan", "Explore"]
           and all(fits), [names, fits])
-    lit = "[...$('strip').querySelectorAll('button[aria-pressed=true]')].filter(b=>b.offsetParent&&getComputedStyle(b).color==='rgb(255, 255, 255)').map(b=>b.innerText.trim())"
+    # the cut-paper icons (I4): every name used has a drawing, masks are never shared, and a lit button with an icon is pale, not solid blue
+    names_used = set(re.findall(r"#i-([a-z]+)", build.build())) | {"eyeoff"}
+    drawn = page.evaluate("[...document.querySelectorAll('symbol[id^=i-]')].map(s=>s.id.slice(2))")
+    masks = page.evaluate("[...document.querySelectorAll('symbol mask')].map(m=>m.id)")
+    loose = page.evaluate("[...document.querySelectorAll('symbol [mask]')].filter(e=>!document.getElementById(e.getAttribute('mask').slice(5,-1))).length")
+    solid = page.evaluate("""()=>{const o=[];document.querySelectorAll('#strip button,#viewPill .b,#ringTab button').forEach(x=>{if(!x.querySelector('.ic'))return;const w=x.getAttribute('aria-pressed');
+      x.setAttribute('aria-pressed','true');const s=getComputedStyle(x);if(s.color==='rgb(255, 255, 255)')o.push(x.id||x.innerText);w===null?x.removeAttribute('aria-pressed'):x.setAttribute('aria-pressed',w);});return o;}""")
+    check("every icon used is drawn, no two share a mask, and a lit button never hides its icon in solid blue",
+          not names_used - set(drawn) and len(masks) == len(set(masks)) and not loose and not solid, [names_used - set(drawn), masks, loose, solid])
+    lit = "[...$('strip').querySelectorAll('button[aria-pressed=true]')].filter(b=>b.offsetParent&&getComputedStyle(b).backgroundImage!=='none').map(b=>b.innerText.trim())"
     steps = []
     for st, want_tool in (("add", "add"), ("remove", "remove"), ("curve", "curve"), ("push", "push")):
         page.click(f'#strip [data-st="{st}"]')

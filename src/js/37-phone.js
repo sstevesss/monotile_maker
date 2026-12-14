@@ -19,7 +19,7 @@ function phoneSync(){
       if(b.lastChild.textContent!==name){b.lastChild.textContent=name;b.querySelector('use').setAttribute('href',icon);}
       pressed(b,on&&t!=='erase');
     }
-  }else for(const [q,name,icon] of [['[data-tool=paint]','Paint','#i-paint'],['[data-atool=doodle]','Doodle','#i-doodle']]){
+  }else for(const [q,name,icon] of [['[data-tool=paint]','Paint','#i-brush'],['[data-atool=doodle]','Doodle','#i-brush']]){
     const b=document.querySelector('#strip '+q);if(b.lastChild.textContent!==name){b.lastChild.textContent=name;b.querySelector('use').setAttribute('href',icon);}
   }
   pressed($('dockErase'),on&&t==='erase');

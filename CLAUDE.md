@@ -662,8 +662,10 @@ Step 2, `17h-brush-shapes.js`: `bwAs` (Outline only: a filled shape becomes a cl
 box, the small cross), `bwJoin` (Slide to the join: every part half a step along, those past the end brought in at the start, nothing cut; twice = back), `bwKind` (the two colour buttons change picked parts; the old swap tool is gone), `bwWelcome` (what a
 saved or tried brush says, and a first size big enough to see). Names on screen: Erase part = `rub`, Take colour = `pick`, Keep original = `bwCopy`, Uses my paint colour = `follow`, Keeps its own colours = `keep`, Save and use, Try it = `bwOnce`.
 
-## Icons (I4, under way) and the tab icon
-Decisions and family rules: `reviews/I4-icons.md`; drawings: `mockups/icon-set.js`, shown by `mockups/icon-paper-4.html`. Not in the app yet. The little tile creature with eyes is a mascot of sorts (owner, 2026-12-15): it is the
+## Icons (I4) and the tab icon
+In the app (not pushed yet): the symbols `i-...` in `src/page.html` are written by `node tools/make_icons.js` from `mockups/icon-set.js` (then `python build.py`); never edit them by hand. A new icon = a drawing there plus a line in `USE`.
+Their colours are `--i-a`... on `.ic`; `--i-k` is `currentColor`, so plain parts follow the words beside them. A button with an icon that is in use gets `--plate` with a 3 px `--on` bar at the left (the quick wheel: a blue ring), never solid blue; buttons with words only are still solid.
+Decisions and family rules: `reviews/I4-icons.md`; drawings: `mockups/icon-set.js`, shown by `mockups/icon-paper-6.html`. The little tile creature with eyes is a mascot of sorts (owner, 2026-12-15): it is the
 tab icon (`<link rel="icon">` in `src/page.html`, inline, eyes bigger than in the buttons so they show at 16 pixels), and lives in playful places, never on the drawing tools.
 
 ## Next after the paint update: two reviews

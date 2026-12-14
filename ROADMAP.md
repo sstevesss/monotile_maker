@@ -269,7 +269,7 @@ are looking wonky".
 
 **Where it is (2026-12-14):** style chosen (cut paper) and idea chosen (the mix); illustrator, newcomer and UI designer done in two rounds: `reviews/I4-icons.md`, result drawn in
 `mockups/icon-paper-3.png`. Owner chose X (one tile, plus and minus) for Push, Grow and Carve. All 51 drawings are
-made and polished (`mockups/icon-paper-6.png`, 2026-12-15); the tile creature is already the tab icon. Next: put them in the app, with the new look of the button in use, then the hot ring and the overall look.
+made and polished (`mockups/icon-paper-6.png`, 2026-12-15); the tile creature is already the tab icon. They are in the app, with the new look of the button in use (2026-12-15, waiting for the owner to try; not pushed). Next: the hot ring and the overall look.
 
 Owner (2026-12-13): "include another plan step for creating our own button designs for everything, make it feel less generic for each icon".
 - One family of icons drawn for this app, for every button in both editors, on computers and phones: tools, top bar, view buttons, pop-ups, windows.
