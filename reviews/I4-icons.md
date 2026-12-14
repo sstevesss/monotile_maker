@@ -58,3 +58,9 @@ Mixed up when small: the three creature icons (Look, Surprise me, Explore) with 
 - Replaces: every `i-` symbol in `src/page.html`. `pattern` = Repeat, `export` = Share, `paint`/`brush`/`doodle` = Brush, `move` = Pan, `tune` = Settings, `menu` = Menu (phone), `more` = Menu.
 - Computers' Repeat and Tile colours buttons keep their live little pictures (the kind and colours in use), so the Repeat icon is for phones.
 For putting them in: a symbol used with `currentColor` becomes several colours, so the pressed, pale and dark looks need the colour variables (`--k`, `--e`, `--w`, `--lw`) and the plate with the bar; mask ids must stay unique; `17`, `28`, `37`, `38` and `39` pick icons by name.
+
+## Polished (2026-12-15)
+`mockups/icon-paper-6.png` (before and after). A UI designer measured all 51 and listed 22 small adjustments; an illustrator drew them by eye and added finishing touches; the designer checked. Neither strongly disagreed with any icon.
+Last fixes by the session: the spool (it had become stripes), Guides hidden (no pupil, so no clump), Look's eyes bigger, Pan's thumb in one piece with the palm.
+Rules added: strip ends get the family's corner (`cap`); plain strips 5.5, zoom signs 6; lines in Undo and Redo 6; dots never under r 4; in the dark look Look's eyes stay pale blue, since its creature is nearly white there.
+Still a little weak: Repeat looks like round blobs at 17, Googly eyes lose their rim in the dark look (they still read as eyes).
