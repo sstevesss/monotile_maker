@@ -59,6 +59,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('curves',G1,'Curves','4',()=>setTool('curve'),{tool:1,words:'points handles edge node pen sculpt',at:'[data-tool=curve],[data-st=curve]'});
   command('soften',G1,'Smooth step','s',()=>$('soften').click(),{rep:1,words:'soften even trim spikes',at:'#soften'});
   command('breed',G1,'Eight characters','',()=>$('breedBtn').click(),{open:1,words:'variations mutations breed shapes explore pebble cushion ribbon cookie stretch octopus zigzag hedgehog smooth spiky wavy teeth arms long',was:'Variations',at:'#breedBtn'});
+  command('apart',G1,'Take it apart','',()=>$('apartBtn').click(),{open:1,words:'pieces puzzle dissect cut jigsaw explore plain shape start animation',at:'#apartBtn'});
   command('round',G1,'Reset to roundest','',()=>$('round').click(),{words:'plain start again circle',at:'#round'});
   command('fitDraw',G1,'Fit a shape I draw','',()=>{if(!lassoOn)$('lasso').click();},{open:1,words:'silhouette outline lasso trace explore',at:'#lasso'});
   command('fitImage',G1,'Fit a picture of a shape','',()=>$('upload').click(),{words:'silhouette upload image photo explore',at:'#upload'});

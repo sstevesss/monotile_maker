@@ -56,6 +56,25 @@ CURVES = r"""(opt)=>{
  setTool('push');return out;}"""
 
 # the eight characters: T = per name [sharp corners, edge length in tile widths, strength reached], averaged
+# Take it apart (28f): in every kind of repeat, the pieces at rest are the tile and at the end exactly the plain shape
+APART = r"""()=>{const out=[],none=[];let n=0,worst=0,most=0;
+ for(const GR of GRIDS)for(const sym of Object.keys(GR.groups))for(const count of [1,2])for(const how of [0,1]){
+  if(GR.groups[sym].locked&&count===1)continue;
+  if(GR.groups[sym].plain&&count===2)continue;
+  const N=GR.sizes[how===2?2:1];fresh(N,sym,count);cache=null;let seed=7+how*31;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const V=screen();
+  if(how)for(let i=0;i<4;i++){const f=[rnd()*N,rnd()*N];push(f,[f[0]+(rnd()-.5)*N*.6,f[1]+(rnd()-.5)*N*.6],copy(S),pushRadius(V),V);tidy();}
+  else{const r=characterOf('Octopus',1,3)||characterOf('Ribbon',1,3);if(r)load(r.tile);}
+  cache=null;const was=JSON.stringify([S.s,S.h]),t0=performance.now();apart();const ms=performance.now()-t0;worst=Math.max(worst,ms);n++;most=Math.max(most,apSt.pieces.length);
+  if(apSt.none){none.push(sym);if(!G.locked&&!(count>1||!edited()))out.push([sym,count,how,'none']);$('apart').close();continue;}
+  if(JSON.stringify([S.s,S.h])!==was)out.push([sym,count,how,'changed']);
+  // the finished shape against the plain shape, and start against the tile
+  const w=apSt.w,c=document.createElement('canvas');c.width=c.height=w;const x=c.getContext('2d',{willReadFrequently:true}),M=apSt.M;
+  for(const e of [0,1]){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,w);for(const p of apSt.pieces){x.setTransform(...apartMove(p,e,M));x.drawImage(p.c,p.x,p.y);}
+   const a=x.getImageData(0,0,w,w).data;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,w);x.setTransform(M.a,M.b,M.c,M.d,M.e,M.f);if(e)x.fill(apSt.shape);else for(const p of apSt.tiles)x.fill(p);
+   const b=x.getImageData(0,0,w,w).data;let bad=0,all=0;for(let i=3;i<a.length;i+=4){if(b[i]>200){all++;if(a[i]<60)bad++;}else if(b[i]<20&&a[i]>160)bad++;}
+   if(bad/all>0.004)out.push([sym,count,how,e,+(bad/all).toFixed(4)]);}
+  $('apart').close();}
+ return {n,none:none.length,out};}"""
 CHARACTERS8 = r"""async()=>{const bad=[],kinds=[...Object.keys(GRIDS[0].groups),...Object.keys(GRIDS[1].groups)],T={};let worst=0,none={},n=0,seed=9,lost=0;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const spikes=()=>{const b=basis(0);let sharp=0,len=0;for(const l of shapes()){const p=l[0].pts.map(q=>[b.a*q[0]+b.c*q[1],b.b*q[0]+b.d*q[1]]);for(let i=0;i<p.length;i++){const a=p[i],z=p[(i+1)%p.length],y=p[(i+2)%p.length];len+=Math.hypot(z[0]-a[0],z[1]-a[1]);const t=Math.abs(Math.atan2((z[0]-a[0])*(y[1]-z[1])-(z[1]-a[1])*(y[0]-z[0]),(z[0]-a[0])*(y[0]-z[0])+(z[1]-a[1])*(y[1]-z[1])));if(t>1)sharp++;}}return [sharp/S.count,len/tileSize()/S.count];};
  for(const sym of kinds)for(const count of [1,2])for(const [size,start] of [[0,2],[1,0]]){
@@ -4997,6 +5016,25 @@ with page_with_hooks(HOOK) as (page, errors):
  return {n,bad};}""")
     check("characters: marks stay where they are and keep their size while the edge changes, in every copy; a filled tile stays filled",
           not stayed and poured["n"] == 56 and not poured["bad"], [stayed, poured])
+    ap = ch.evaluate(APART)
+    check("take it apart: in every kind of repeat, one and two tiles, the pieces make exactly the tile, then exactly the plain shape, and the design is untouched",
+          ap["n"] > 50 and ap["none"] < ap["n"] / 3 and not ap["out"], ap)
+    ch.evaluate("()=>{fresh(36,'p3',1);cache=null;load(characterOf('Octopus',1,3).tile);refresh();$('apartBtn').click();apartTo(1)}")
+    cv = ch.locator("#apCv").bounding_box()
+    ap = [ch.inner_text("#apGo"), "pieces" in ch.inner_text("#apSay")]
+    ch.mouse.move(cv["x"] + cv["width"] * 0.9, cv["y"] + 90)
+    ch.mouse.down()
+    ch.mouse.move(cv["x"] + cv["width"] * 0.5, cv["y"] + 90, steps=4)
+    ch.mouse.up()
+    ap.append(0.4 < ch.evaluate("apSt.at") < 0.6)
+    ch.keyboard.press("Escape")
+    ap.append(not ch.is_visible("#apart"))
+    ch.evaluate("()=>{fresh(36,'p3',1);cache=null;refresh();$('apartBtn').click()}")
+    ap += ["still the plain shape" in ch.inner_text("#apSay"), ch.is_disabled("#apGo")]
+    ch.keyboard.press("Escape")
+    ap.append(ch.evaluate("(()=>{fresh(32,'pmm',1);$('apartBtn').click();return $('apart').open})()"))
+    check("take it apart: dragging the picture runs the pieces back, Esc closes, a plain tile and a kaleidoscope tile say why not",
+          ap == ["Back to your tile", True, True, True, True, True, False], ap)
     kal = ch.evaluate("(()=>{fresh(32,'pmm',1);$('breedBtn').click();return $('breed').hidden})()")
     check("characters: a kaleidoscope tile says why instead of opening them", kal is True, kal)
     ch.close()

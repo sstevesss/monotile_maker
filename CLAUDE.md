@@ -632,6 +632,11 @@ Paint: `artStays` (not `morphPaint`, which blew marks up and shrank them where a
 tiles (`moveArt(...,again)`); a bucket fill (one record) takes what its tile gained, from the nearest part of the old tile, clear of marks made before it. The Old painting as after Grow.
 A very rough outline can leave no room for Cookie (6 of 180 tried): the square says so.
 
+## Explore: Take it apart (I6, step 2)
+`28f-take-apart.js`, window `#apart`. `plainTile()` lends `S` to `fresh()` to get the tile as it started; `apartPieces()` finds the plain copies lying under the tile and measures each one's share by the DRAWN outlines, as cells step along smoothed edges and left crumbs (`ownerAt`
+with the plain tile as `S`), so each piece is one move of the pattern (`inv(t)`, made relative to the biggest piece, which stays). `apartMove(p,e,M)` is that move part of the way: slides straight, turns about
+their own centre, flips turn over about their mirror line. Pieces are small pictures cut once by `apartSet()`, so a frame is a few drawImage calls; their painting comes along. Two tiles are taken apart as a pair. Nothing in the design changes.
+
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
 phases 10-12. Each starts with a review and a list for the owner, with no change to the app.
