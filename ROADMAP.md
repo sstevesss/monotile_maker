@@ -268,7 +268,8 @@ are looking wonky".
 ### I4: Our own button designs
 
 **Where it is (2026-12-14):** style chosen (cut paper) and idea chosen (the mix); illustrator, newcomer and UI designer done in two rounds: `reviews/I4-icons.md`, result drawn in
-`mockups/icon-paper-3.png`. Waiting for the owner to choose X (one tile) or Y (three touching) for Push, Grow and Carve. Then: the rest of the buttons, a fresh guess test, the overall look, the app.
+`mockups/icon-paper-3.png`. Owner chose X (one tile, plus and minus) for Push, Grow and Carve. Next: a round of refinement on the 18 drawings by an illustrator sub-agent (owner asked for it),
+starting from the weak points at the end of the review. Then: the rest of the buttons, a fresh guess test, the overall look, the app.
 Owner (2026-12-13): "include another plan step for creating our own button designs for everything, make it feel less generic for each icon".
 - One family of icons drawn for this app, for every button in both editors, on computers and phones: tools, top bar, view buttons, pop-ups, windows.
   They replace the general-purpose ones in use now (`#i-...` in `src/page.html`).

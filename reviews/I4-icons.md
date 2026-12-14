@@ -26,4 +26,11 @@ Real things for ordinary tools. No solid blue. Look = your tile and its dark sha
 48 grid, 4 margin. Nothing thinner than 4, signs 5. At most three colours and the sheet, one main. Orange = your tile, blue = the tool, tan = how it was, green = only what Grow adds. Colours that touch differ in lightness
 by 1.5 to 1. No outlines, one small shadow. Plain buttons (zoom, close, menu): one dark colour, same thickness and corners.
 
+## Owner's choice and what is next
+X: one tile, with plus and minus (2026-12-14). Next, when the owner is back: an illustrator sub-agent refines the 18 drawings (`mockups/icon-paper-3.html`). Weak points to start from:
+- The tan sheet is faint against orange (1.27 to 1, under our own rule of 1.5): Push, Smooth step, Brush, Pick.
+- Blue is the tool everywhere but a neighbour in Repeat.
+- My designs: the folder is a big tan block; the tile in it is mostly hidden.
+- The smallest size (17) and the dark look need looking at for every drawing.
+
 Not tested: the final drawings with someone who has never seen them. Do that before they go in the app.
