@@ -34,3 +34,13 @@ X: one tile, with plus and minus (2026-12-14). Next, when the owner is back: an 
 - The smallest size (17) and the dark look need looking at for every drawing.
 
 Not tested: the final drawings with someone who has never seen them. Do that before they go in the app.
+
+## Refined (2026-12-15)
+`mockups/icon-paper-4.png` (before and after), drawings in `mockups/icon-set.js`. An illustrator sub-agent did two passes; the session then drew Curves and Repeat from 13 trials.
+- Corners: shapes get a 3-unit stroke of their own colour (`fr`), so outer corners are round by 1.5 and inner ones sharp. Straight strips have square ends (`ln`).
+- Gaps: 2.5 of background between sheets (`cut`), and tan never touches orange. No more than one or two gaps in an icon: Brush and Pick fell into crumbs with more.
+- Repeat: all orange, so blue means only the tool. Four six-sided wavy tiles that truly fit (`hexT`); square 2 x 2 is the Windows arrangement, straight rows read as bricks.
+- Grow and Carve are twins: the same wavy tile, gaining or losing.
+- Curves: an arch with a pen-tool handle. The tile's body is gone from it, as a filled shape under a handle kept turning into something else (hill, stairlift, ladybird).
+- One creature drawing (`cr`) for Explore, Look and Surprise me.
+Still weak: Look's eyes at 17; Pick a little light; Repeat's tile is not the same shape as the creature's. Not tested: a newcomer's guess of the new drawings.
