@@ -138,6 +138,9 @@ def run_part(i):
     exec(compile(tree, str(CHECK), "exec"), {"__name__": "__main__", "__file__": str(CHECK)})
 
 
+sys.stdout.reconfigure(errors="replace")  # an arrow in a message must not stop the run
+
+
 def main(words, workers=None):
     cut = parts()[0]
     old = json.loads(TIMES.read_text()) if TIMES.exists() else {}

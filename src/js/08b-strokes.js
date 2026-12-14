@@ -1557,8 +1557,10 @@ function artSave(art){
   return bs.length?{g:gs,r,b:bs}:{g:gs,r};
 }
 // a saved pattern brush (P9d), checked; n counts its points
+// the gap may go below zero (copies overlap); at -1 they would never get anywhere along the line
+const PB_GAP=-0.8;
 function brushRead(b,bad,num,nums,col){
-  if(!b||typeof b!=='object'||!num(b.len)||b.len<0.3||b.len>4||!num(b.gap)||b.gap<0||b.gap>3||(b.mode!=='stamp'&&b.mode!=='bend')||(b.one!==undefined&&(b.one!==true||b.mode!=='stamp'))||typeof b.f!=='boolean'
+  if(!b||typeof b!=='object'||!num(b.len)||b.len<0.3||b.len>4||!num(b.gap)||b.gap<PB_GAP||b.gap>3||(b.mode!=='stamp'&&b.mode!=='bend')||(b.one!==undefined&&(b.one!==true||b.mode!=='stamp'))||typeof b.f!=='boolean'
     ||(b.bc!==undefined&&(!col(b.bc)||b.bc.length!==7))
     ||!Array.isArray(b.art)||!b.art.length||b.art.length>400)bad();
   let n=0;
@@ -1599,7 +1601,7 @@ function artRead(o,count){
           if(q.mg==='pat'){if(!Number.isInteger(q.pb)||q.pb<0||q.pb>=bs.length)bad();g.pb=bs[q.pb];}else if(q.pb!==undefined)bad();
           // P9g: the stroke's own reshaping (vine: leaf size and spacing; pattern: gap and piece length)
           const fac=(k,lo,hi,ok)=>{if(q[k]===undefined)return;if(!ok||!num(q[k])||q[k]<lo||q[k]>hi)bad();g[k]=q[k];};
-          fac('ls',0.2,4,q.mg==='vine');fac('lg',0.2,4,q.mg==='vine');fac('gp',0,4,q.mg==='pat');fac('pl',0.2,4,q.mg==='pat');}
+          fac('ls',0.2,4,q.mg==='vine');fac('lg',0.2,4,q.mg==='vine');fac('gp',PB_GAP,4,q.mg==='pat');fac('pl',0.2,4,q.mg==='pat');}
         else if(q.ls!==undefined||q.lg!==undefined||q.gp!==undefined||q.pl!==undefined)bad();}
       else{if(!num(q.r)||q.r<=0)bad();g.r=q.r;}
       if(q.cs!==undefined){if(!cols(q.cs,n))bad();g.cs=q.cs.map(c=>c.toLowerCase());}

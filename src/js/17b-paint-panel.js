@@ -127,6 +127,7 @@ function paintCursor(c,M,W,H){
     if(n&&n<=GHOSTS_MAX)look(p,[],0.5);
     paintCursor.ghosts=n<=GHOSTS_MAX?n:0;
   }else paintCursor.ghosts=0;
+  dotsPaint(c,M);
   paintCursor.r=r;  // read by the checks
   const p=new Path2D();ring(p,r);look(p,[5,4],1);
   // Pick: a dot beside the pointer shows the colour a click would take (P6)

@@ -3646,11 +3646,13 @@ with page_with_hooks(HOOK) as (page, errors):
         page.click(sel)
     def bw_draw(pts):
         cb = page.locator("#bwCv").bounding_box()
-        k = cb["width"] / 520
-        page.mouse.move(cb["x"] + pts[0][0] * k, cb["y"] + pts[0][1] * k)
+        # places are written for the first canvas (520 x 200, 120 pixels to a brush width); it is 700 x 320 and 150 since I7
+        k = cb["width"] / 700
+        at = lambda x, y: (cb["x"] + ((x - 260) * 1.25 + 350) * k, cb["y"] + ((y - 100) * 1.25 + 160) * k)
+        page.mouse.move(*at(*pts[0]))
         page.mouse.down()
         for x, y in pts[1:]:
-            page.mouse.move(cb["x"] + x * k, cb["y"] + y * k, steps=3)
+            page.mouse.move(*at(x, y), steps=3)
         page.mouse.up()
     p4_setup("p4", 32)
     page.evaluate("$('fadeUi').checked=false;setSlider('pen',5);setInk('#2e86de')")
@@ -3989,9 +3991,9 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click("#magicBtn")
     gal_click("#makeBrush")
     cb = page.locator("#bwCv").bounding_box()
-    kk = cb["width"] / 520
-    def bwp(x, y):
-        return cb["x"] + x * kk, cb["y"] + y * kk
+    kk = cb["width"] / 700
+    def bwp(x, y):  # places as in bw_draw
+        return cb["x"] + ((x - 260) * 1.25 + 350) * kk, cb["y"] + ((y - 100) * 1.25 + 160) * kk
     def bdrag(a, b, steps=8):
         page.mouse.move(*bwp(*a))
         page.mouse.down()
@@ -4085,15 +4087,15 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-bw="pick"]')
     page.evaluate("$('bwInk').value='#123456'")
     cb = page.locator("#bwCv").bounding_box()
-    kk = cb["width"] / 520
-    page.mouse.click(cb["x"] + 260 * kk, cb["y"] + 100 * kk)
+    kk = cb["width"] / 700
+    page.mouse.click(cb["x"] + 350 * kk, cb["y"] + 160 * kk)
     pick_other = page.evaluate("$('bwInk').value")
     page.click('[data-bwc="follow"]')
-    page.mouse.click(cb["x"] + 260 * kk, cb["y"] + 100 * kk)
+    page.mouse.click(cb["x"] + 350 * kk, cb["y"] + 160 * kk)
     pick_mine = page.evaluate("$('bwInk').value")
     # To other layer: the line goes to keep and back (one Undo step)
     page.click('[data-bw="swap"]')
-    page.mouse.click(cb["x"] + 260 * kk, cb["y"] + 100 * kk)
+    page.mouse.click(cb["x"] + 350 * kk, cb["y"] + 160 * kk)
     swapped = page.evaluate("[bw.art.map(q=>q.kp),bwFollows()]")
     page.click("#bwUndo")
     page.click("#bwUse")
@@ -4112,6 +4114,138 @@ with page_with_hooks(HOOK) as (page, errors):
           and cols == [True, [False, True], ["#2e86de", "#ff0000"]] and rt2 == [True, [False, True]] and all(odd)
           and old == ["keep", True, False] and duck == [True, "#f39a1e", True],
           [layers, pick_other, pick_mine, swapped, cols, rt2, odd, old, duck])
+
+    # ----- brush window I7: picked parts, overlap, bend dots, the kept drawing
+    p4_setup("p1", 32)
+    paint_tool(page, "pencil")
+    page.evaluate("bwDraftNew=null;setSlider('bwLen',10);setSlider('bwGap',20);$('bwInk').value='#000000';setSlider('bwSize',8);dotsSet(false)")
+    page.click("#magicBtn")
+    gal_click("#makeBrush")
+    page.evaluate("bwSet([])")
+    cb = page.locator("#bwCv").bounding_box()
+    kk = cb["width"] / 700
+    def bwuv(u, v):  # a place on the piece (length 1)
+        return cb["x"] + (275 + u * 150) * kk, cb["y"] + (160 + v * 150) * kk
+    def bgrab(a, b, key=None):
+        if key:
+            page.keyboard.down(key)
+        page.mouse.move(*a)
+        page.mouse.down()
+        page.mouse.move(*b, steps=8)
+        page.mouse.up()
+        if key:
+            page.keyboard.up(key)
+    def bhandle(test):
+        h = page.evaluate("bwFrame(bwBounds(bw.art,bwPicks())).h.find(h=>" + test + ")")
+        return cb["x"] + h["x"] * kk, cb["y"] + h["y"] * kk
+    def bnow():
+        return page.evaluate("[bwBounds(bw.art,bwPicks().length?bwPicks():bw.art.map((_,i)=>i)),bwPicks(),bw.hist.length,JSON.stringify(bw.art)]")
+    page.click('[data-bw="rect"]')
+    bgrab(bwuv(0.1, -0.3), bwuv(0.5, 0.1))
+    page.click('[data-bw="straight"]')
+    bgrab(bwuv(0.6, 0.3), bwuv(0.9, 0.3))
+    page.click('[data-bw="sel"]')
+    line0 = page.evaluate("JSON.stringify(bw.art[1])")
+    page.mouse.click(*bwuv(0.3, -0.1))
+    s0 = bnow()
+    bgrab(bwuv(0.3, -0.1), bwuv(0.4, 0))
+    s1 = bnow()
+    c0 = bhandle("h.sx===1&&h.sy===1")
+    bgrab(c0, (c0[0] + 30, c0[1] + 30))
+    s2 = bnow()
+    c1 = bhandle("h.sx===1&&h.sy===0")
+    bgrab(c1, (c1[0] + 30, c1[1] + 20))
+    s3 = bnow()
+    mid = [(s3[0][0] + s3[0][2]) / 2, (s3[0][1] + s3[0][3]) / 2]
+    k0 = bhandle("h.turn")
+    m0 = bwuv(*mid)
+    far = m0[1] - k0[1]
+    bgrab(k0, (m0[0] + far, m0[1] + 4), "Shift")
+    s4 = bnow()
+    size = lambda s: (s[0][2] - s[0][0], s[0][3] - s[0][1])
+    only = page.evaluate("JSON.stringify(bw.art[1])") == line0
+    page.click("#bwUndo")
+    u3 = bnow()
+    check("I7: Select on the brush canvas: a click picks one part, a drag moves only it, a corner resizes in proportion, a side stretches one "
+          "way, the knob turns it (Shift: a quarter exactly); each is one Undo step, and Undo keeps it picked",
+          s0[1] == [0] and abs(s1[0][0] - s0[0][0] - 0.1) < 0.02 and abs(size(s1)[0] - size(s0)[0]) < 0.003
+          and size(s2)[0] > size(s1)[0] * 1.15 and abs(size(s2)[0] / size(s2)[1] - size(s1)[0] / size(s1)[1]) < 0.02
+          and size(s3)[0] > size(s2)[0] * 1.1 and abs(size(s3)[1] - size(s2)[1]) < 0.003
+          and abs(size(s4)[0] - size(s3)[1]) < 0.005 and abs(size(s4)[1] - size(s3)[0]) < 0.005 and only
+          and [s[2] - s0[2] for s in (s1, s2, s3, s4)] == [1, 2, 3, 4] and u3[3] == s3[3] and u3[1] == [0], [s0, s1, s2, s3, s4, u3, only])
+    # line widths grow with a line; Duplicate, order, arrows, colour, several at once, Delete; Esc lets go, then closes and keeps the drawing
+    page.mouse.click(*bwuv(0.75, 0.3))
+    c2 = bhandle("h.sx===1&&h.sy===1")
+    bgrab(c2, (c2[0] + 30, c2[1] + 4))
+    thick = page.evaluate("bw.art[1].w")
+    page.keyboard.press("Control+d")
+    dup = page.evaluate("[bw.art.length,bwPicks()]")
+    page.keyboard.press("[")
+    back = page.evaluate("[bw.art[0].k,bwPicks()]")
+    h0 = page.evaluate("bw.hist.length")
+    for _ in range(3):
+        page.keyboard.press("ArrowRight")
+    page.evaluate("bwSettle()")
+    page.evaluate("for(const c of ['#ff0000','#00aa00']){$('bwInk').value=c;$('bwInk').dispatchEvent(new Event('input'));}$('bwInk').dispatchEvent(new Event('change'))")
+    steps = page.evaluate("[bw.hist.length,bw.art[0].c]")
+    page.keyboard.press("Control+a")
+    allp = page.evaluate("bwPicks().length")
+    page.keyboard.press("Escape")
+    still = page.evaluate("[$('brushWin').open,bwPicks().length]")
+    kept = page.evaluate("JSON.stringify(bw.art)")
+    page.keyboard.press("Escape")
+    shut = page.evaluate("!$('brushWin').open")
+    gal_click("#makeBrush")
+    same = page.evaluate("JSON.stringify(bw.art)") == kept and page.is_visible("#bwNote")
+    page.evaluate("bwDraftWrite()")
+    stored = page.evaluate("readBrush(JSON.parse(localStorage.getItem('monotile-brushdraft')).b).art.length")
+    page.mouse.click(*bwuv(0.3, 0))
+    page.keyboard.press("Control+a")
+    page.keyboard.press("Delete")
+    gone = page.evaluate("bw.art.length")
+    page.click("#bwUndo")
+    check("I7: a line gets thicker as it grows; Ctrl+D duplicates, [ puts a part at the back, arrows and a colour change are one Undo step each; Esc "
+          "lets go first, then closes; the unfinished brush is there when the window opens again, and is kept for after a reload; Delete, Undo",
+          thick > 0.085 and dup == [3, [2]] and back == ["line", [0]] and steps == [h0 + 2, "#00aa00"] and allp == 3 and still == [True, 0]
+          and shut and same and stored == 3 and gone == 0 and page.evaluate("bw.art.length") == 3,
+          [thick, dup, back, h0, steps, allp, still, shut, same, stored, gone])
+    # overlap and dots: a gap below zero in both ways of laying the piece; what is drawn live is what stays; the dots sit on the copies
+    seen = []
+    for mode in ("stamp", "bend"):
+        if not page.evaluate("$('brushWin').open"):
+            gal_click("#makeBrush")
+        page.evaluate("bwSet([{k:'fill',loops:[[0.1,-0.3,0.9,-0.3,0.9,0.3,0.1,0.3]],c:'#cc3344'},{k:'line',p:[0.1,0.3,0.9,-0.3],w:0.08,c:'#ffffff'}])")
+        page.click(f'[data-bwm="{mode}"]')
+        page.evaluate("setSlider('bwGap',-60);bwDraw()")
+        page.click("#bwUse")
+        unkept = page.evaluate("localStorage.getItem('monotile-brushdraft')")
+        page.evaluate("S.art=NOART;setSlider('pen',3);refresh()")
+        page.mouse.move(480, 420)
+        page.mouse.down()
+        for i in range(40):
+            page.mouse.move(480 - i * 7, 420 + 50 * math.sin(i / 5))
+        page.mouse.up()
+        page.evaluate("dotsSet(true)")
+        page.mouse.move(470, 430)
+        page.wait_for_timeout(80)
+        seen.append(page.evaluate("""()=>{const g=S.art[S.art.length-1].g,d=dotsPaint.last,M=dotsPaint.M,X=[M.a,M.b,M.c,M.d,M.e,M.f],q={...g,w:g.w*M.s,...(g.ws?{ws:g.ws.map(x=>x*M.s)}:{})};
+          const ops=patternParts(q,X,'#000000').filter(o=>o[0]==='P');let off=0;
+          const mid=o=>{const l=o[2][0];let x=0,y=0;for(const p of l){x+=p[0]/l.length;y+=p[1]/l.length;}return [x,y];};
+          if(g.pb.mode==='stamp')ops.forEach((o,i)=>{const m=mid(o);off=Math.max(off,d.a[i]?Math.hypot(m[0]-d.a[i][0],m[1]-d.a[i][1]):99);});
+          const r=artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count);
+          return {gap:g.pb.gap,copies:ops.length,dots:[d.a.length,d.b.length],off,file:pbKey(r[r.length-1].g.pb)===pbKey(g.pb)};}"""))
+        seen[-1]["draft"] = unkept
+        page.evaluate("setSlider('mGap',-80);$('mGap').dispatchEvent(new Event('input'));$('mGap').dispatchEvent(new Event('change'))")
+        seen[-1]["gp"] = page.evaluate("()=>{const g=S.art[S.art.length-1].g,r=artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count);return [g.gp,r[r.length-1].g.gp];}")
+        page.evaluate("draw()")
+        dotted = page.evaluate("(draw(),[...new Uint32Array(ctx.getImageData(0,0,cv.width,cv.height).data.buffer)].reduce((h,v)=>(h*31+v)|0,7))")  # (PIXELS leaves out what follows the pointer)
+        page.evaluate("dotsSet(false);draw()")
+        seen[-1]["shown"] = page.evaluate("(draw(),[...new Uint32Array(ctx.getImageData(0,0,cv.width,cv.height).data.buffer)].reduce((h,v)=>(h*31+v)|0,7))") != dotted
+    low = page.evaluate("()=>[-0.9,-1].map(gap=>{try{readBrush({len:1,gap,mode:'bend',f:false,art:[{k:'line',p:[0,0,1,0],w:0.1,c:'#000000'}]});return false;}catch(e){return true;}})")
+    check("I7: a gap below zero overlaps the copies in Repeat and Bend, from the window and from Reshape, and survives a file (below -80 is refused); "
+          "bend dots: one in the middle of every copy on Repeat, a beginning and an end for every copy on Bend; saving a brush lets go of the kept drawing",
+          [s["gap"] for s in seen] == [-0.6, -0.6] and all(s["copies"] > 12 and s["dots"][0] == s["copies"] and s["file"] and s["draft"] is None
+          and s["gp"] == [-0.8, -0.8] and s["shown"] for s in seen) and seen[0]["off"] < 0.5 and seen[1]["dots"][1] == seen[1]["copies"] and low == [True, True], [seen, low])
 
     # ----- paint update P13: aperiodic doodles with the paint panel's brushes, colours and effects
     page.evaluate("$('amode').click()")

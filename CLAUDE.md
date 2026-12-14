@@ -253,7 +253,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-straighten` for Hold to straighten (P8), `monotile-brushes` for My brushes (P9f), `monotile-hello` once the welcome note is put away, `monotile-ring` and `monotile-ringtip` for the hot ring, `monotile-keys` and `monotile-keysmoved` for changed keys (R1 batch 6),
+`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-straighten` for Hold to straighten (P8), `monotile-brushes` for My brushes (P9f), `monotile-bends` and `monotile-brushdraft` for the bend dots switch and the unfinished brush (I7), `monotile-hello` once the welcome note is put away, `monotile-ring` and `monotile-ringtip` for the hot ring, `monotile-keys` and `monotile-keysmoved` for changed keys (R1 batch 6),
 `monotile-gallery` for which My designs entry each editor came from). Old saved projects must keep opening. Every file and autosave is one wrapper,
 `{app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`); v4 (paint P1a) adds the optional `design.art`, v3 files open unchanged.
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
@@ -643,6 +643,14 @@ their own centre, flips turn over about their mirror line. Pieces are small pict
 covers when each may be taken from any copy), grows the best few on the real grid (`grow`, 12) and scores them as they end up after `growRest` and `tidy`. `alike` = shared area over the area of both, measured on the tile as drawn (`fitAlike`; counting cells said 100% for 90%). All kinds take about half a second.
 Window `#fitWin` (`fitOpen`, `fitShow`, `fitPaint`, `fitTake`). Taking a fit also turns the view, so its Undo step carries `view` and `undo`/`redo` put the angle, stretch and turn back. The fit fingerprints were
 re-recorded for this (triangles used to be fitted at half the area).
+
+## The brush window: picking, overlap, dots (I7, step 1)
+`17g-brush-select.js` (design: `reviews/I7-brush-window.md`). Tool `sel` (Select; `move` is "Move all"). Picks live in `bwSels` (WeakMap: the version of `bw.art` -> numbers of its picked parts), so any other change lets go of them
+and Undo brings back that version's; change picked parts through `bwCommit(art,ids)`, or `bwLive` + `bwSettle` for many small steps that make one Undo step (colour, line size, arrows). `bwFrame(box)` places the handles (canvas
+pixels, kept on the canvas; sizes follow `bwK()`). Corner = in proportion, line widths too; side or Shift+corner = stretch, widths left alone. The canvas is 700 x 320 (`BW_S` 150); the checks' places are written for the old 520 x 200 and converted.
+The window hangs from its top (CSS margin), so rows that come and go never move the canvas. Gap goes down to `PB_GAP` (-0.8, 08b; at -1 copies would never get along the line): `bwGap`, `mGap`, `brushRead`, `gp`. The faint neighbours stand at the real step
+(`bwStep`). Bend dots (`dotsOn`, `localStorage` `monotile-bends`, boxes `#bwDots` and `#mDots`): `dotSpots` = the middle of each copy (Repeat, Stamp) or where each begins and ends (Bend); drawn by `dotsPaint` from `paintCursor`, so never in exports.
+Closing keeps the drawing: `bwKeep` (from `bwDraw`), one unfinished new brush also in `localStorage` `monotile-brushdraft`, unfinished changes to a brush for the visit only (`bwDrafts`); `bwDone` after saving.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

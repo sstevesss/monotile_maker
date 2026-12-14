@@ -151,11 +151,13 @@ function readyBrushes(){
     ['Fairy lights',lights],['Piano',piano],['Candy cane',candy],['DNA',helix],['Garland',garland],['Music',music],['Zap',zap],['Chain',chain],['Footprints',feet],['Train tracks',track],
     ['Bacon',bacon],['Tentacle',tentacle],['Chomp',chomp],['Pizza parade',pizza],['Caterpillar',caterpillar],['Tape measure',measure]];
 }
-const BW_S=120;  // pixels per brush width on the mini canvas
+const BW_S=150;  // pixels per brush width on the mini canvas
 // the piece's length: the slider's, or the exact length of the brush or drawing opened, until the slider is moved
 function bwLen(){return bw.len??val('bwLen')/10;}
 function bwMode(){return bw.mode==='one'?{mode:'stamp',one:true}:{mode:bw.mode};}
 function bwBox(){const cv=$('bwCv'),L=bwLen()*BW_S;return {x0:(cv.width-L)/2,yc:cv.height/2,L};}
+// from one copy to the next (a gap below zero: they overlap)
+function bwStep(){return bw.mode==='one'?bwLen():bwLen()*(1+val('bwGap')/100);}
 function bwToPiece(e){const cv=$('bwCv'),r=cv.getBoundingClientRect(),k=cv.width/r.width,b=bwBox();
   return [((e.clientX-r.left)*k-b.x0)/BW_S,((e.clientY-r.top)*k-b.yc)/BW_S];}
 // the brush as it stands in the window (not frozen: the preview and the mini canvas draw it)
@@ -180,41 +182,51 @@ function bwDraw(){
   const shown={...pb,f:false,art:mine.length?mine:pb.art};
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
   c.fillStyle='#f3f1ec';c.fillRect(0,b.yc-BW_S/2,cv.width,BW_S);
-  for(let k=-3;k<=3;k++){if(k&&bw.mode==='one')continue;c.globalAlpha=k?0.3:1;bwPiece(c,shown,[BW_S,0,0,BW_S,b.x0+k*b.L,b.yc],ink,true);}
-  c.globalAlpha=1;c.setLineDash([6,5]);c.strokeStyle='#888';c.lineWidth=1.5;c.strokeRect(b.x0,b.yc-BW_S/2,b.L,BW_S);c.setLineDash([]);
+  // the faint neighbours stand where the stroke will put them; the piece itself lies on top, so it stays easy to draw on
+  const st=bwStep()*BW_S,far=bw.mode==='one'?0:Math.min(8,Math.ceil(cv.width/2/st)+1);
+  c.globalAlpha=0.3;for(let k=-far;k<=far;k++)if(k)bwPiece(c,shown,[BW_S,0,0,BW_S,b.x0+k*st,b.yc],ink,true);
+  c.globalAlpha=1;bwPiece(c,shown,[BW_S,0,0,BW_S,b.x0,b.yc],ink,true);c.setLineDash([6,5]);c.strokeStyle='#888';c.lineWidth=1.5;c.strokeRect(b.x0,b.yc-BW_S/2,b.L,BW_S);c.setLineDash([]);
+  if(dotsOn){const k=bwK(),bend=bw.mode==='bend';if(bend){c.setLineDash([5*k,4*k]);c.lineWidth=1.3*k;c.strokeStyle='#333';c.beginPath();c.moveTo(0,b.yc);c.lineTo(cv.width,b.yc);c.stroke();c.setLineDash([]);}
+    for(let j=-far;j<=far;j++){if(bend)dotPut(c,[b.x0+j*st+b.L,b.yc],false,k);dotPut(c,[b.x0+j*st+(bend?0:b.L/2),b.yc],true,k);}}
+  bwSelDraw(c);bwKeep();
   // the preview: a real pattern stroke along a curve, drawn as the pattern draws it
   const pv=$('bwPrev'),pc=pv.getContext('2d'),one=bw.mode==='one',W=one?Math.min(96,(pv.width-24)/pb.len):26,p=one?[pv.width/2,pv.height/2]:[];
   if(!one)for(let i=0;i<=80;i++){const t=i/80;p.push(20+t*(pv.width-40),pv.height/2+30*Math.sin(t*Math.PI*1.7));}
   pc.setTransform(1,0,0,1,0,0);pc.clearRect(0,0,pv.width,pv.height);
   pc.fillStyle=pc.strokeStyle=pv0.f?inkNow():ink;magicDraw(pc,{k:'line',mg:'pat',pb:pv0,p,w:W,c:pv0.f?inkNow():ink},[1,0,0,1,0,0]);
+  if(dotsOn){const q=[];for(let i=0;i<p.length;i+=2)q.push([p[i],p[i+1]]);dotDraw(pc,q,W,{pb:pv0},false,0.8);}
 }
 // the ink the preview follows: the colour in hand on the paint bar
 function inkNow(){return typeof ink==='string'?solidOf(ink):'#000000';}
 // pb: the brush to change (Edit), else a new one. Editing makes a new brush that takes the old one's place in the row;
 // strokes already painted keep the old one (a brush never changes once made)
 function openBrushWin(pb,picked){
-  bw.edit=pb||null;bw.picked=!!picked;bw.art=pb?pb.art.map(q=>({...q,kp:!pb.f||!!q.kp})):[];bw.hist=[];bw.ly=pb&&!pb.f?'keep':'follow';bw.mode=pb?pb.one?'one':pb.mode:'bend';bw.bc=pb&&pb.bc||null;bw.len=pb?pb.len:undefined;$('bwNote').hidden=true;
+  bw.drag=bw.before=null;clearTimeout(bw.wait);bw.edit=pb||null;bw.picked=!!picked;bw.art=pb?pb.art.map(q=>({...q,kp:!pb.f||!!q.kp})):[];bw.hist=[];bw.ly=pb&&!pb.f?'keep':'follow';bw.mode=pb?pb.one?'one':pb.mode:'bend';bw.bc=pb&&pb.bc||null;bw.len=pb?pb.len:undefined;$('bwNote').hidden=true;
   $('bwInk').value=pb?pb.art[pb.art.length-1].c:inkNow();
   if(pb){setSlider('bwLen',Math.round(pb.len*10));setSlider('bwGap',Math.round(pb.gap*100));}
   $('bwTitle').textContent=picked?'Change the picked strokes':pb?'Change this brush':'Make a brush';
   $('bwUse').textContent=picked?'Save and change picked strokes':'Save brush';$('bwOnce').textContent=picked?'Change picked strokes once':'Use once';
-  $('bwName').value=pb&&!pb.ready&&brushInfo.get(pb)?brushName(pb):pb&&pb.ready?brushName(pb)+' (mine)':nextName();syncBw();$('brushWin').showModal();bwDraw();}
+  $('bwName').value=pb&&!pb.ready&&brushInfo.get(pb)?brushName(pb):pb&&pb.ready?brushName(pb)+' (mine)':nextName();Object.assign(bw,{art0:bw.art,mode0:bw.mode,gap0:val('bwGap'),L0:val('bwLen')});
+  bwBack(pb?bwDrafts.get(pb):bwDraftNew);syncBw();$('brushWin').showModal();bwDraw();}
 function syncBw(){for(const b of document.querySelectorAll('[data-bw]'))pressed(b,b.dataset.bw===bw.tool);
   for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,b.dataset.bwc===bw.ly);
   for(const b of document.querySelectorAll('[data-bwm]'))pressed(b,b.dataset.bwm===bw.mode);
   $('bwUse').disabled=$('bwOnce').disabled=$('bwSvgOut').disabled=!bw.art.length;$('bwGap').closest('label,.row,[data-slider]').hidden=bw.mode==='one';
-  $('bwHint').textContent=bw.mode==='one'?'The stamp is as tall as the box; parts may reach past it.':'Draw inside the dashed box. The faint copies show how it joins its neighbours.';$('bwUndo').disabled=!(bw.hist&&bw.hist.length);
-  $('bwCv').style.cursor=bw.tool==='move'?'move':bw.tool==='pick'||bw.tool==='can'||bw.tool==='rub'||bw.tool==='swap'?'pointer':'crosshair';}
+  const picks=bwPicks().length;$('bwPicked').hidden=bw.tool!=='sel';for(const id of ['bwDup','bwFront','bwBack','bwDel'])$(id).disabled=!picks;$('bwAll').disabled=!bw.art.length;
+  $('bwHint').textContent=bw.tool==='sel'?picks?'Drag to move. Corners resize, sides stretch, the round knob turns. Click beside it to let go.':'Click a part to pick it. Hold Shift, or press Pick several, for more than one.':bw.mode==='one'?'The stamp is as tall as the box; parts may reach past it.':'Draw inside the dashed box. The faint copies show how it joins its neighbours.';$('bwUndo').disabled=!(bw.hist&&bw.hist.length);
+  $('bwCv').style.cursor=bw.tool==='sel'?'default':bw.tool==='move'?'move':bw.tool==='pick'||bw.tool==='can'||bw.tool==='rub'||bw.tool==='swap'?'pointer':'crosshair';}
 // every change to the piece goes through bwSet, so Undo takes back the last one, whatever it was (P9h2)
 // (a new part goes on the layer in hand; changed parts keep theirs)
-function bwSet(art){(bw.hist||(bw.hist=[])).push(bw.art);if(bw.hist.length>100)bw.hist.shift();bw.art=art.map(q=>'kp' in q?q:{...q,kp:bw.ly==='keep'});syncBw();bwDraw();}
+function bwPush(a){(bw.hist||(bw.hist=[])).push(a);if(bw.hist.length>100)bw.hist.shift();}
+function bwSet(art){bwSettle();bwPush(bw.art);bw.art=art.map(q=>'kp' in q?q:{...q,kp:bw.ly==='keep'});syncBw();bwDraw();}
 function bwAdd(q){bwSet(bw.art.concat([q]));}
 const r3p=a=>a.map(r3);
 // keep a point only once it is a fiftieth of a brush width from the last one kept (a mouse gives far more points than a
 // piece needs, and each one is drawn again in every copy along every stroke)
 function bwThin(p,closed){const o=[p[0],p[1]];for(let i=2;i<p.length;i+=2){const n=o.length;if(Math.hypot(p[i]-o[n-2],p[i+1]-o[n-1])>=0.02||(!closed&&i===p.length-2))o.push(p[i],p[i+1]);}return r3p(o);}
 function bwDown(e){
-  if(e.button)return;const p=bwToPiece(e),c=$('bwInk').value.toLowerCase();$('bwCv').setPointerCapture(e.pointerId);
+  if(e.button||bw.drag)return;bwSettle();const p=bwToPiece(e),c=$('bwInk').value.toLowerCase();$('bwCv').setPointerCapture(e.pointerId);bw.by=e.pointerId;
+  if(bw.tool==='sel'){bwSelDown(e,p);return;}
   if(bw.tool==='line')bw.drag={q:{k:'line',p:[p[0],p[1]],w:val('bwSize')/100,c}};
   else if(bw.tool==='shape')bw.drag={q:{k:'fill',loops:[[p[0],p[1]]],c}};
   else if(bw.tool==='pick'){const i=bwPartAt(e);if(i>=0)$('bwInk').value=bw.art[i].c;bw.drag=null;return;}
@@ -226,7 +238,7 @@ function bwDown(e){
   bwDraw();
 }
 function bwMove(e){
-  const d=bw.drag;if(!d)return;const p=bwToPiece(e);
+  const d=bw.drag;if(!d){bwCursor(e);return;}if(e.pointerId!==bw.by)return;if(d.sel){bwSelMove(e);return;}const p=bwToPiece(e);
   if(d.rub){bwRub(e);return;}
   if(bw.tool==='line')d.q.p.push(p[0],p[1]);
   else if(bw.tool==='shape')d.q.loops[0].push(p[0],p[1]);
@@ -237,8 +249,8 @@ function bwMove(e){
     for(let i=0;i<40;i++){const a=i/40*2*Math.PI;l.push(cx+rx*Math.cos(a),cy+ry*Math.sin(a));}d.q={k:'fill',loops:[l],c:d.c};}
   bwDraw();
 }
-function bwUp(){
-  const d=bw.drag;bw.drag=null;
+function bwUp(e){
+  if(e&&e.pointerId!==bw.by)return;const d=bw.drag;bw.drag=null;if(d&&d.sel){bwSelUp(d);return;}
   // rubbing out and moving change the piece as they go: one Undo step each, kept here
   if(d&&(d.rub||d.art0)){const now=bw.art;bw.art=d.art0;if(now!==d.art0)bwSet(bwRound(now));else bwDraw();return;}
   if(!d||!d.q){bwDraw();return;}
@@ -256,10 +268,10 @@ function bwMap(art,f){const m=p=>{const o=new Array(p.length);for(let i=0;i<p.le
 function bwRound(art){return art.map(q=>q.k==='fill'?{...q,loops:q.loops.map(r3p)}:{...q,p:r3p(q.p)});}
 // the part under the pointer, top first (on the piece or one of its faint neighbours), else -1
 function bwPartAt(e){
-  const cv=$('bwCv'),r=cv.getBoundingClientRect(),k=cv.width/r.width,b=bwBox(),c=cv.getContext('2d'),x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;
-  for(let i=bw.art.length-1;i>=0;i--){const q=bw.art[i],path=new Path2D(),pt=(p,j,o)=>[b.x0+o+p[j]*BW_S,b.yc+p[j+1]*BW_S];
+  const cv=$('bwCv'),r=cv.getBoundingClientRect(),k=cv.width/r.width,b=bwBox(),st=bwStep()*BW_S,c=cv.getContext('2d'),x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;
+  for(const os of bw.mode==='one'?[[0]]:[[0],[-st,st]])for(let i=bw.art.length-1;i>=0;i--){const q=bw.art[i],path=new Path2D(),pt=(p,j,o)=>[b.x0+o+p[j]*BW_S,b.yc+p[j+1]*BW_S];
     if(!!q.kp!==(bw.ly==='keep'))continue;  // only parts on the layer in hand answer
-    for(const o of [0,-b.L,b.L]){
+    for(const o of os){
       if(q.k==='fill'){for(const l of q.loops){for(let j=0;j<l.length;j+=2){const a=pt(l,j,o);j?path.lineTo(a[0],a[1]):path.moveTo(a[0],a[1]);}path.closePath();}}
       else{for(let j=0;j<q.p.length;j+=2){const a=pt(q.p,j,o);j?path.lineTo(a[0],a[1]):path.moveTo(a[0],a[1]);}if(q.p.length===2){const a=pt(q.p,0,o);path.lineTo(a[0]+0.01,a[1]);}}}
     c.save();c.setTransform(1,0,0,1,0,0);c.lineWidth=Math.max(10,q.k==='line'?q.w*BW_S:0);c.lineCap=c.lineJoin='round';
@@ -278,7 +290,7 @@ function bwCan(e,p,col){
   const L=bwLen(),W=Math.max(2,Math.round(L*BW_R)),H=BW_R;
   if(p[0]<0||p[0]>L||p[1]<-0.5||p[1]>0.5)return;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
-  for(const o of [-1,0,1])bwPiece(c,{...bwBrush(),f:false},[BW_R,0,0,BW_R,o*L*BW_R,H/2],'#000000');
+  const gap_=bwStep(),n=bw.mode==='one'?0:Math.min(8,Math.ceil(L/gap_));for(let o=-n;o<=n;o++)bwPiece(c,{...bwBrush(),f:false},[BW_R,0,0,BW_R,o*gap_*BW_R,H/2],'#000000');
   const d=c.getImageData(0,0,W,H).data,wall=new Uint8Array(W*H);for(let j=0;j<W*H;j++)wall[j]=d[4*j+3]>40?1:0;
   const sx=Math.min(W-1,Math.max(0,Math.floor(p[0]*BW_R))),sy=Math.min(H-1,Math.max(0,Math.floor((p[1]+0.5)*BW_R)));
   if(wall[sy*W+sx])return;
@@ -292,12 +304,12 @@ function bwCan(e,p,col){
   if(loops.length)bwSet([{k:'fill',loops,c:col}].concat(bw.art));
 }
 function useBrush(keep){
-  if(!bw.art.length)return;
+  if(!bw.art.length)return;bwSettle();
   const f=bwFollows(),pb=Object.freeze({len:bwLen(),gap:r3(val('bwGap')/100),...bwMode(),f,...(bw.bc?{bc:bw.bc}:{}),art:Object.freeze(bw.art.map(q=>Object.freeze(bwOut(q,f))))});
   brushInfo.set(pb,{name:$('bwName').value.trim().slice(0,30)||nextName(),kept:!!keep});
   // picked strokes (Select): only they take the changed brush, as one Undo step; everything else stays as painted
   if(bw.picked){
-    const items=selPatterns();$('brushWin').close();if(!items.length)return;
+    const items=selPatterns();$('brushWin').close();bwDone();if(!items.length)return;
     const before=copy(S),map=new Map();for(const it of items)map.set(it.g,{...it.g,pb});
     S.art=artWith(S.art,map);sel={...sel,items:sel.items.map(it=>map.has(it.g)?{g:map.get(it.g),h:it.h}:it),art:S.art};
     madeBrushes=madeBrushes.concat([pb]);keepBrushes();brushVer++;curBrush=pb;
@@ -305,7 +317,7 @@ function useBrush(keep){
   }
   const at=bw.edit?madeBrushes.indexOf(bw.edit):-1;
   madeBrushes=at>=0?madeBrushes.map((b,i)=>i===at?pb:b):madeBrushes.concat([pb]);
-  keepBrushes();brushVer++;curBrush=pb;$('brushWin').close();setPaintTool('pattern');
+  keepBrushes();brushVer++;curBrush=pb;$('brushWin').close();bwDone();setPaintTool('pattern');
 }
 // the brushes to offer: made this visit, then any others the design's strokes use
 const pbKeys=new WeakMap(),pbKey=pb=>{let k=pbKeys.get(pb);if(!k){k=JSON.stringify([pb.len,pb.gap,pb.mode,pb.f,pb.bc||null,pb.art.map(q=>[q.k,q.c,q.w||0,q.p||q.loops,q.kp?1:0]),...(pb.one?[1]:[])]);pbKeys.set(pb,k);}return k;};
@@ -399,20 +411,23 @@ loadBrushes();
 $('bwCancel').onclick=()=>$('brushWin').close();
 $('bwUse').onclick=()=>useBrush(true);
 $('bwOnce').onclick=()=>useBrush(false);
-$('bwUndo').onclick=()=>{if(!bw.hist||!bw.hist.length)return;const h=bw.hist.pop();
+$('bwUndo').onclick=()=>{bwSettle();if(!bw.hist||!bw.hist.length)return;const h=bw.hist.pop();
   if(Array.isArray(h))bw.art=h;else{Object.assign(bw,{art:h.art,ly:h.ly,mode:h.mode,bc:h.bc});setSlider('bwLen',h.L);setSlider('bwGap',h.gap);bw.len=h.len;$('bwName').value=h.name;$('bwNote').hidden=true;}  // an SVG was loaded: its settings go too
   syncBw();bwDraw();};
 $('bwClear').onclick=()=>{if(bw.art.length)bwSet([]);};
 // the whole piece: flipped across or along, or turned half round (inside its box)
 // with Copy pressed (owner, 2026-12-11), the flipped or turned piece is added beside the original, for symmetry
-function bwFlip(f){if(!bw.art.length)return;const m=bwRound(bwMap(bw.art,f));bwSet(bw.copy?bw.art.concat(m):m);}
-$('bwFlipV').onclick=()=>bwFlip((u,v)=>[u,-v]);
-$('bwFlipU').onclick=()=>{const L=bwLen();bwFlip((u,v)=>[L-u,v]);};
-$('bwTurn').onclick=()=>{const L=bwLen();bwFlip((u,v)=>[L-u,-v]);};
+// (with parts picked, only they, about their own middle)
+function bwFlip(su,sv){if(!bw.art.length)return;bwSettle();const ids=bwPicks(),b=ids.length?bwBounds(bw.art,ids):[0,0,bwLen(),0],f=(u,v)=>[su<0?b[0]+b[2]-u:u,sv<0?b[1]+b[3]-v:v];
+  if(!ids.length){const m=bwRound(bwMap(bw.art,f));bwSet(bw.copy?bw.art.concat(m):m);return;}
+  const m=bwChange(bw.art,ids,f),n=bw.art.length;if(bw.copy)bwCommit(bw.art.concat(ids.map(i=>m[i])),ids.map((_,j)=>n+j));else bwCommit(m,ids);}
+$('bwFlipV').onclick=()=>bwFlip(1,-1);
+$('bwFlipU').onclick=()=>bwFlip(-1,1);
+$('bwTurn').onclick=()=>bwFlip(-1,-1);
 $('bwCopy').onclick=()=>{bw.copy=!bw.copy;pressed($('bwCopy'),bw.copy);};
-for(const b of document.querySelectorAll('[data-bw]'))b.onclick=()=>{bw.tool=b.dataset.bw;syncBw();};
+for(const b of document.querySelectorAll('[data-bw]'))b.onclick=()=>{bwSettle();bw.tool=b.dataset.bw;syncBw();bwDraw();};
 for(const b of document.querySelectorAll('[data-bwm]'))b.onclick=()=>{bw.mode=b.dataset.bwm;syncBw();bwDraw();};
-for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>{bw.ly=b.dataset.bwc;syncBw();bwDraw();};
+for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>{bwSettle();bw.ly=b.dataset.bwc;syncBw();bwDraw();};
 $('bwLen').addEventListener('input',()=>{bw.len=undefined;});$('bwLenN').addEventListener('input',()=>{bw.len=undefined;});
 for(const id of ['bwLen','bwGap','bwSize'])$(id).addEventListener('input',bwDraw);
 $('bwCv').onpointerdown=bwDown;$('bwCv').onpointermove=bwMove;$('bwCv').onpointerup=$('bwCv').onpointercancel=bwUp;
