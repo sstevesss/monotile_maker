@@ -1346,7 +1346,8 @@ function boxesOf(g){
 // it did not touch before (or leave some), so its records are made again by the rule used while drawing: one per copy
 // it touches. A fill stays with the tile it was made in.
 // smooth: the movement has no breaks (a push), so stretches are measured on one side only
-function moveArt(art,fwd,smooth){
+// again (characters, 14b): nothing moves, but the tiles under the strokes changed; again(record, its place) gives a bucket fill its new area
+function moveArt(art,fwd,smooth,again){
   if(!art||!art.length)return art||NOART;
   ptsCap=Math.max(100,Math.min(1500,Math.floor(PTS_BUDGET/art.length)));
   const out=[],known=new Map(),lim=4*S.N;let stroke=0;
@@ -1379,9 +1380,9 @@ function moveArt(art,fwd,smooth){
   };
   for(let i=0;i<art.length;){
     const g0=art[i].g;let j=i;while(j<art.length&&art[j].g===g0)j++;
-    const g=fwd.reaches&&!fwd.reaches(boxOf(g0))?g0:moveRecipe(g0,fwd,smooth);
-    if(g===g0)for(let k=i;k<j;k++)out.push(art[k]);
-    else if(g.k==='fill')for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
+    const bucket=g0.k==='fill'&&j-i===1,g=again?(bucket?again(art[i],i):g0):fwd.reaches&&!fwd.reaches(boxOf(g0))?g0:moveRecipe(g0,fwd,smooth);
+    if(g===g0&&(!again||bucket))for(let k=i;k<j;k++)out.push(art[k]);
+    else if(g.k==='fill'&&(!again||bucket))for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
     else{stroke++;const seen=new Map();reachAll(boxesOf(g),seen);for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});}
     i=j;
   }

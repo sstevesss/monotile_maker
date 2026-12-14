@@ -174,7 +174,7 @@ def main(words, workers=None):
                 print(l)
         if not any(l == "ALL PASSED" or l.endswith(" FAILED") for l in lines):  # it stopped half way
             wrong.append(f"{cut[i][0]}: stopped before its end")
-            print("FAIL  " + wrong[-1] + "\n" + p.stderr[-1500:])
+            print("FAIL  " + wrong[-1] + "\n" + (p.stderr.strip()[-1500:] + "\n" + "\n".join(l for l in p.stderr.splitlines() if "check.py\"" in l or "Error:" in l)))
         sys.stdout.flush()
         return wrong
 

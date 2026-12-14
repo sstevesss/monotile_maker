@@ -4984,6 +4984,19 @@ with page_with_hooks(HOOK) as (page, errors):
     T8 = made["T"]
     check("characters: Pebble has the shortest edge, Zigzag and Hedgehog the sharp corners, Hedgehog the most, Octopus longer edges than Ribbon, Stretch longer tiles",
           T8["Pebble"][1] == min(v[1] for k, v in T8.items() if k != "Stretch") and T8["Zigzag"][0] > 2 * T8["Cookie"][0] and T8["Hedgehog"][0] > T8["Zigzag"][0] and T8["Octopus"][1] > T8["Ribbon"][1], T8)
+    stayed = ch.evaluate("""()=>{const bad=[];for(const sym of ['p1','p4','p3','p6'])for(const off of [0,6]){fresh(gridOf(sym).sizes[1],sym,1);cache=null;const l=tilePixels(0).map(p=>GRID.centre(...p)),m=[0,1].map(i=>l.reduce((t,p)=>t+p[i],0)/l.length),
+  g=Object.freeze({k:'line',p:[m[0]+off,m[1],m[0]+off+2,m[1]+2],w:0.8,c:'#000000'});S.art=Object.freeze(recordsFor(g));
+  for(const name of Object.keys(CHARACTERS)){const r=characterOf(name,1,3);if(!r)continue;const b=copy(S);load(r.tile);cache=null;const lost=[0,.5,1,1.5,2].some(u=>[-.4,0,.4].some(v=>{const o=ownerAt(g.p[0]+u+v,g.p[1]+u-v),T=inv(o.t);return !S.art.some(e=>e.s===o.s&&same(e.T,T));}));
+   if(!S.art.length||S.art.some(e=>e.g!==g)||lost)bad.push([sym,off,name]);load(b);cache=null;}}
+ return bad;}""")
+    poured = ch.evaluate(r"""()=>{const bad=[];let n=0;for(const [sym,count] of [['p1',1],['p4',1],['p2',2],['p3',1],['p6',1],['pg',2],['p31m',1]]){fresh(gridOf(sym).sizes[1],sym,count);cache=null;
+  setTool('paint');const sh=shapes();S.art=Object.freeze([...Array(count).keys()].map(s=>({s,T:I,g:Object.freeze({k:'fill',c:s?'#0000ff':'#ff00ff',loops:sh[s].map(l=>l.pts.flat())})})));
+  for(const name of Object.keys(CHARACTERS)){n++;const r=characterOf(name,1,2);if(!r)continue;const b=copy(S);load(r.tile);cache=null;
+   const c=document.createElement('canvas');c.width=c.height=400;const s=160/S.N,m=basis(0),M={a:m.a*s,b:m.b*s,c:m.c*s,d:m.d*s,s};M.e=200-(M.a+M.c)*S.N/2;M.f=200-(M.b+M.d)*S.N/2;render(c.getContext('2d'),M,400,400,1,{});
+   const d=c.getContext('2d').getImageData(0,0,400,400).data;let miss=0;for(let i=0;i<d.length;i+=4)if(d[i+1]>40)miss++;if(miss>60)bad.push([sym,name,miss]);load(b);cache=null;}}
+ return {n,bad};}""")
+    check("characters: marks stay where they are and keep their size while the edge changes, in every copy; a filled tile stays filled",
+          not stayed and poured["n"] == 56 and not poured["bad"], [stayed, poured])
     kal = ch.evaluate("(()=>{fresh(32,'pmm',1);$('breedBtn').click();return $('breed').hidden})()")
     check("characters: a kaleidoscope tile says why instead of opening them", kal is True, kal)
     ch.close()

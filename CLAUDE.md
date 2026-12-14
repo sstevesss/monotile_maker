@@ -628,6 +628,8 @@ half turns made from their first half, mirror sides straight) from `characterRun
 Window `#breed` (`characters()`, `chSt`): `CH_PLACES` fixed places, `chRound` remakes the eight one per turn (a newer round stops an older),
 `chShow` slides the middle tile's sides (by lending `cache` the in-between outlines for one `render`; painted tiles, Stretch and reduced motion change at once),
 `chTake` = one Undo step and a step in `chSt.trail`, `chBack`. Fingers: first tap shows, second or `#chKeep` takes. Checks: `CHARACTERS8`.
+Paint: `artStays` (not `morphPaint`, which blew marks up and shrank them where arms grow): strokes stay where they are in the pattern, their records made again for the new
+tiles (`moveArt(...,again)`); a bucket fill (one record) takes what its tile gained, from the nearest part of the old tile, clear of marks made before it. The Old painting as after Grow.
 A very rough outline can leave no room for Cookie (6 of 180 tried): the square says so.
 
 ## Next after the paint update: two reviews

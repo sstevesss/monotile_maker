@@ -3356,7 +3356,8 @@ function boxesOf(g){
 // it did not touch before (or leave some), so its records are made again by the rule used while drawing: one per copy
 // it touches. A fill stays with the tile it was made in.
 // smooth: the movement has no breaks (a push), so stretches are measured on one side only
-function moveArt(art,fwd,smooth){
+// again (characters, 14b): nothing moves, but the tiles under the strokes changed; again(record, its place) gives a bucket fill its new area
+function moveArt(art,fwd,smooth,again){
   if(!art||!art.length)return art||NOART;
   ptsCap=Math.max(100,Math.min(1500,Math.floor(PTS_BUDGET/art.length)));
   const out=[],known=new Map(),lim=4*S.N;let stroke=0;
@@ -3389,9 +3390,9 @@ function moveArt(art,fwd,smooth){
   };
   for(let i=0;i<art.length;){
     const g0=art[i].g;let j=i;while(j<art.length&&art[j].g===g0)j++;
-    const g=fwd.reaches&&!fwd.reaches(boxOf(g0))?g0:moveRecipe(g0,fwd,smooth);
-    if(g===g0)for(let k=i;k<j;k++)out.push(art[k]);
-    else if(g.k==='fill')for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
+    const bucket=g0.k==='fill'&&j-i===1,g=again?(bucket?again(art[i],i):g0):fwd.reaches&&!fwd.reaches(boxOf(g0))?g0:moveRecipe(g0,fwd,smooth);
+    if(g===g0&&(!again||bucket))for(let k=i;k<j;k++)out.push(art[k]);
+    else if(g.k==='fill'&&(!again||bucket))for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
     else{stroke++;const seen=new Map();reachAll(boxesOf(g),seen);for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});}
     i=j;
   }
@@ -5859,6 +5860,45 @@ function stretchedCells(k,seed){
   }
   return null;
 }
+// A character redraws the tile's edge, so the painting stays where it is in the pattern and the edge changes round it (carrying
+// it along, as smoothing does, blew marks up or shrank them where arms grow out). Only a bucket fill follows: what a tile gains
+// takes the fill of the nearest part of the tile as it was. oldSh: the outlines before; S: the tile now
+function artStays(art,oldSh){
+  const B=Bm(),Bi=invA(B),maps=[],now=shapes();
+  // per tile kind, a picture of the tile in pixels: for each one of the new tile, the nearest one of the old
+  const mapOf=s=>{
+    if(maps[s])return maps[s];
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    for(const sh of [oldSh,now])for(const l of sh[s])for(const p of l.pts){const x=B[0]*p[0]+B[2]*p[1],y=B[1]*p[0]+B[3]*p[1];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+    x0--;y0--;const k=Math.min(16,900/Math.max(x1-x0+1,y1-y0+1)),W=Math.ceil((x1-x0+1)*k),H=Math.ceil((y1-y0+1)*k),c=document.createElement('canvas');c.width=W;c.height=H;
+    const x=c.getContext('2d',{willReadFrequently:true});
+    const bits=draw=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(k,0,0,k,-x0*k,-y0*k);x.transform(...B,0,0);draw();const d=x.getImageData(0,0,W,H).data,o=new Uint8Array(W*H);for(let i=0;i<o.length;i++)o[i]=d[4*i+3]>127?1:0;return o;};
+    const was=bits(()=>x.fill(pathOf(oldSh[s].map(l=>l.pts)))),is=bits(()=>x.fill(pathOf(now[s].map(l=>l.pts)))),src=new Int32Array(W*H).fill(-1);
+    // (spread outwards from the old tile, and two pixels past the new one, so a fill meets the outline without a gap)
+    // what lies under a mark is no guide to the fill round it: those spots take theirs from beside the mark as well
+    const fills=art.filter(r=>r.s===s&&r.g.k==='fill'),marks=art.filter(r=>r.s===s&&r.g.k!=='fill'&&!r.g.e);
+    const full=fills.length&&bits(()=>{for(const r of fills){x.save();x.transform(...r.T);x.fill(pathOf(r.g.loops.map(l=>{const o=[];for(let i=0;i<l.length;i+=2)o.push([l[i],l[i+1]]);return o;})),'evenodd');x.restore();}});
+    let under=null;if(full&&marks.length){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(k,0,0,k,-x0*k,-y0*k);drawRun(x,marks,0,marks.length,s,B);
+      const d=x.getImageData(0,0,W,H).data;under=i=>!full[i]&&(d[4*i+3]>0||d[4*i+7]>0||d[4*i-1]>0||d[4*(i+W)+3]>0||d[4*(i-W)+3]>0);}
+    let q=[];for(let i=0;i<src.length;i++)if(was[i]&&!(under&&under(i))){src[i]=i;q.push(i);}
+    let past=new Uint8Array(W*H);
+    while(q.length){const next=[];for(const i of q){const X=i%W;for(const n of [X?i-1:-1,X<W-1?i+1:-1,i-W,i+W])if(n>=0&&n<src.length&&src[n]<0){const p=is[n]?0:past[i]+1;if(p>2&&!is[n]&&!was[n])continue;past[n]=p;src[n]=src[i];next.push(n);}}q=next;}
+    return maps[s]={k,x0,y0,W,H,bits,was,is,src,c,x};
+  };
+  const bucket=(r,at)=>{
+    const m=mapOf(r.s),{W,k}=m,T=r.T,loops=r.g.loops.map(l=>{const o=[];for(let i=0;i<l.length;i+=2)o.push(ap(T,l[i],l[i+1]));return o;});
+    const F=m.bits(()=>m.x.fill(pathOf(loops),'evenodd')),R=new Uint8Array(F.length);let more=false;
+    for(let i=0;i<R.length;i++){if(m.was[i])R[i]=F[i];else if(m.src[i]>=0&&F[m.src[i]]){R[i]=1;if(m.is[i]&&!F[i])more=true;}}
+    if(!more)return r.g; // it gained nothing: the tile trims it
+    // it stays clear of marks made before it, as it did when it was poured
+    const first=[],seen=new Set();for(let i=0;i<at;i++){const g=art[i].g;if(g.k!=='fill'&&!g.e&&!seen.has(g)){seen.add(g);for(const q of recordsFor(g))if(q.s===r.s)first.push(q);}}
+    if(first.length){const x=m.x;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,m.H);x.setTransform(k,0,0,k,-m.x0*k,-m.y0*k);drawRun(x,first,0,first.length,r.s,B);
+      const d=x.getImageData(0,0,W,m.H).data;for(let i=0;i<R.length;i++)if(!m.was[i]&&d[4*i+3]>200)R[i]=0;}
+    const Ti=inv(T),out=traceRegion(R,W,m.H).map(l=>{const o=[];for(let i=0;i<l.length;i+=2){const bx=m.x0+(l[i]+0.5)/k,by=m.y0+(l[i+1]+0.5)/k,q=ap(Ti,Bi[0]*bx+Bi[2]*by,Bi[1]*bx+Bi[3]*by);o.push(r3(q[0]),r3(q[1]));}return o;});
+    return out.length?Object.freeze({...r.g,loops:out}):r.g;
+  };
+  const a=moveArt(art,(x,y)=>[x,y],true,bucket);for(const m of maps)if(m)letGoCv(m.c);return a;
+}
 // how many times longer than wide the tiles are (from the spread of their cells)
 function longness(){
   const b=basis(0);let sum=0;
@@ -5873,11 +5913,11 @@ function longness(){
 // the same ones}, or null if it would not fit (or, for Stretch, if the tiles cannot come out longer here).
 // S is left as it was.
 function characterOf(name,strength,seed){
-  const before=copy(S),sizes=tileSizes(),traced=S.curve&&S.curve.sig===cellSig()?S.curve:curveTrace(cellSig());let out=null;
+  const before=copy(S),sizes=tileSizes(),oldSh=shapes(),traced=S.curve&&S.curve.sig===cellSig()?S.curve:curveTrace(cellSig());let out=null;
   const take=(r,cur,k)=>{
     S.s=r.s.slice();S.h=r.h.slice();S.curve=null;
     if([...Array(S.count).keys()].every(s=>S.s.includes(s))&&(whole()||tidy())&&!tooSmall(minCells(),sizes)){
-      cache=null;S.curve=cur?{...cur,sig:cellSig()}:curveTrace(cellSig());cache=null;morphPaint(before);out={tile:copy(S),k,from:cur&&traced,to:cur&&S.curve};}
+      cache=null;S.curve=cur?{...cur,sig:cellSig()}:curveTrace(cellSig());cache=null;if((before.art||NOART).length)S.art=artStays(before.art,oldSh);if(before.paint.some(p=>p))pushPaint(before,()=>[0,0]);out={tile:copy(S),k,from:cur&&traced,to:cur&&S.curve};}
     load(before);cache=null;
   };
   if(name==='Stretch'){const was=longness(),r=stretchedCells(strength,seed);if(r)take(r,null,strength);
