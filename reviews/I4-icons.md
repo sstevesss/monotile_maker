@@ -44,3 +44,9 @@ Not tested: the final drawings with someone who has never seen them. Do that bef
 - Curves: an arch with a pen-tool handle. The tile's body is gone from it, as a filled shape under a handle kept turning into something else (hill, stairlift, ladybird).
 - One creature drawing (`cr`) for Explore, Look and Surprise me.
 Still weak: Look's eyes at 17; Pick a little light; Repeat's tile is not the same shape as the creature's. Not tested: a newcomer's guess of the new drawings.
+
+## Guess test of the refined set (2026-12-15)
+Owner is happy with the 18. A fresh newcomer sub-agent, names off (`mockups/icon-guess.png`): 15 right, 3 wrong; the first one got 12, with 3 nearly. Curves and Carve are now understood. Wrong: Look ("duplicate"), Explore ("mark a spot, or done"), Smooth step ("a gradient or a ramp").
+Careful with the score: several answers use the app's own words ("surprise me", "saved designs"). It says it saw no notes, but sub-agents started in this folder may be given the project notes, so only the misses are solid. A real person is the real test.
+Order in the picture: Look, Curves, Share, Carve, Fill, Surprise me, Push, My designs, Pick, Repeat, Undo, Stamp, Explore, Grow, Shapes, Smooth step, Eraser, Brush.
+Mixed up when small: the three creature icons (Look, Surprise me, Explore) with each other; Brush, Eraser and Pick, which all slant the same way.
