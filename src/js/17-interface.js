@@ -274,7 +274,7 @@ cv.onpointerup=cv.onpointercancel=e=>{
   if(!pointers.delete(e.pointerId))return; // a hand resting on the screen while a pen draws was never counted
   if(pinch){if(!pointers.size)pinch=null;return;}
   if(lasso){const pts=lasso;lasso=null;lassoOn=false;$('lasso').setAttribute('aria-pressed',false);
-    if(e.type==='pointerup'&&pts.length>5)fitMask(maskFromPoints(pts));redraw();return;}
+    if(e.type==='pointerup'&&pts.length>5)fitOpen(maskFromPoints(pts));redraw();return;}
   finish();
 };
 cv.onpointerleave=()=>{hover=null;cAdd=null;redraw();};
@@ -337,8 +337,8 @@ $('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);if(lassoOn)popOpen('explore',false);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
 $('upload').onclick=()=>$('img').click();
-$('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitMask(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
-$('breedBtn').onclick=()=>{stopReplay();if(!lockedSay()){popsClose();characters();}};
+$('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitOpen(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
+$('fitAgain').onclick=()=>fitShow();$('breedBtn').onclick=()=>{stopReplay();if(!lockedSay()){popsClose();characters();}};
 $('breedMore').onclick=()=>{chSt.seed++;chRound();};for(const id of ['wild','wildN'])$(id).addEventListener('input',()=>{if(!$('breed').hidden)chRound();});
 $('chBack').onclick=()=>chBack();$('chStart').onclick=()=>chBack(true);$('chKeep').onclick=()=>chTake(chSt.on);
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};

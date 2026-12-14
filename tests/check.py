@@ -56,6 +56,27 @@ CURVES = r"""(opt)=>{
  setTool('push');return out;}"""
 
 # the eight characters: T = per name [sharp corners, edge length in tile widths, strength reached], averaged
+# Fit my shape (13b): three shapes on every kind of repeat, one and two tiles
+FIT = r"""()=>{const mk=f=>{const c=document.createElement('canvas');c.width=c.height=320;f(c.getContext('2d'));return c;};
+ window.SHAPES={heart:mk(x=>{x.beginPath();x.moveTo(160,290);x.bezierCurveTo(140,220,20,180,20,100);x.bezierCurveTo(20,20,140,10,160,90);x.bezierCurveTo(180,10,300,20,300,100);x.bezierCurveTo(300,180,180,220,160,290);x.fill();}),
+ fish:mk(x=>{x.beginPath();x.ellipse(190,160,110,55,0,0,7);x.fill();x.beginPath();x.moveTo(100,160);x.lineTo(20,105);x.lineTo(40,160);x.lineTo(20,215);x.fill();}),
+ L:mk(x=>{x.fillRect(40,20,80,280);x.fillRect(40,220,240,80);}),
+ leaf:mk(x=>{x.beginPath();x.moveTo(30,290);x.quadraticCurveTo(30,60,290,30);x.quadraticCurveTo(270,270,30,290);x.fill();}),
+ crescent:mk(x=>{x.beginPath();x.arc(140,160,130,-1.5,1.5);x.quadraticCurveTo(230,160,149,30);x.fill();}),
+ star:mk(x=>{x.beginPath();for(let i=0;i<10;i++){const r=i%2?60:150,a=i*Math.PI/5;x.lineTo(160+r*Math.sin(a),160-r*Math.cos(a));}x.fill();}),
+ bird:mk(x=>{x.beginPath();x.moveTo(20,150);x.quadraticCurveTo(90,120,120,150);x.lineTo(150,30);x.quadraticCurveTo(230,70,210,150);x.lineTo(305,130);x.lineTo(290,200);x.quadraticCurveTo(160,260,70,200);x.fill();})};
+ const bad=[],T={};let n=0,worst=0;
+ for(const nm of ['heart','L','bird']){const M=fitShape(SHAPES[nm]);for(const count of [1,2])for(const g of GRIDS)for(const sym of Object.keys(g.groups)){const a=g.groups[sym](g.sizes[0]);if(a.plain||count<2&&a.locked)continue;
+  const N=g.sizes[n%2],was=JSON.stringify([S.N,S.sym,S.s,S.h,G.sym,val('angle'),val('rot'),val('stretch')]),which=count>1?n%2:0,r=fitFind(M,sym,N,count,which);n++;
+  if(JSON.stringify([S.N,S.sym,S.s,S.h,G.sym,val('angle'),val('rot'),val('stretch')])!==was)bad.push('design changed '+sym);
+  if(!r){if(count<2)bad.push('none '+[nm,sym,count]);continue;}T[[nm,sym,count]]=r.alike;
+  fitAside(()=>{setup(r.tile.N,r.sym);S=copy(r.tile);$('angle').value=r.angle;$('stretch').value=r.stretch;cache=null;if(!whole())bad.push('pieces '+[nm,sym,count]);
+   // measured again from the drawn tile and the drawn shape, as a picture
+   const c=document.createElement('canvas');c.width=c.height=300;const x=c.getContext('2d'),b=basis(r.rot),s=90/Math.sqrt(G.K/count*GRID.cellArea*Math.abs(b.a*b.d-b.b*b.c)),put=()=>x.setTransform(b.a*s,b.b*s,b.c*s,b.d*s,150-(b.a*r.mid[0]+b.c*r.mid[1])*s,150-(b.b*r.mid[0]+b.d*r.mid[1])*s);
+   const px=p=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,300,300);put();x.fill(p,'evenodd');return x.getImageData(0,0,300,300).data;};
+   const A=px(pathOf(shapes()[which].map(l=>l.pts))),B=px(pathOf(r.loops));let both=0,any=0;for(let i=3;i<A.length;i+=4){const p=A[i]>127,q=B[i]>127;if(p&&q)both++;if(p||q)any++;}
+   if(Math.abs(both/any-r.alike)>0.03)bad.push('says '+[nm,sym,count,r.alike.toFixed(2),(both/any).toFixed(2)]);});}}
+ return {n,bad,T};}"""
 # Take it apart (28f): in every kind of repeat, the pieces at rest are the tile and at the end exactly the plain shape
 APART = r"""()=>{const out=[],none=[];let n=0,worst=0,most=0;
  for(const GR of GRIDS)for(const sym of Object.keys(GR.groups))for(const count of [1,2])for(const how of [0,1]){
@@ -134,7 +155,7 @@ MORE = """(opt)=>{const T=__t,out=[];let seed=7;const rnd=()=>(seed=(seed*16807)
   T.cache=null;out.push('outline '+loops());
   out.push('colours '+instances(M,600,500).map(({s,g})=>s+colour(s,g)).join(''));
   if(k<10){T.setSlider('balance',35+k*4);T.roundest();out.push('roundest '+tile()+' '+T.S.paint.map(lay).join(','));}
-  else{fitMask(maskFromPoints(star));out.push('fit '+tile());}
+  else{const r=fitFind(fitShape(maskFromPoints(star)),sym,N,count,0);if(r){load(r.tile);T.cache=null;}out.push('fit '+tile());}
   if(k%5===2){$('detail').value=N*2;$('detail').onchange();out.push('detail '+tile());}
   if(opt.label)for(let i=at;i<out.length;i++)out[i]=sym+'/'+N+'/'+count+'/'+out[i];
  }
@@ -1376,7 +1397,7 @@ with page_with_hooks(HOOK) as (page, errors):
         for b in ("soften", "round", "breedBtn"):
             page.evaluate(f"$('{b}').click()")
             r[b] = page.evaluate(STATE9) == before and page.evaluate("$('breed').hidden")
-        page.evaluate("fitMask&&fitMask(new Uint8Array(4))")
+        page.evaluate("fitOpen(new Uint8Array(4))")
         r["fit"] = page.evaluate(STATE9) == before
         page.keyboard.press("p")
         page.mouse.move(300, 420)
@@ -5035,6 +5056,11 @@ with page_with_hooks(HOOK) as (page, errors):
     ap.append(ch.evaluate("(()=>{fresh(32,'pmm',1);$('apartBtn').click();return $('apart').open})()"))
     check("take it apart: dragging the picture runs the pieces back, Esc closes, a plain tile and a kaleidoscope tile say why not",
           ap == ["Back to your tile", True, True, True, True, True, False], ap)
+    ft = ch.evaluate(FIT)
+    tt = ft["T"]
+    check("fit my shape: every kind of repeat gives whole tiles that really are as close as it says, and the design is untouched", ft["n"] > 80 and not ft["bad"], ft["bad"][:6])
+    check("fit my shape: an L comes out right on quarter turns, a heart on sliding and on third turns, and a bird in tile A or B",
+          tt["L,p4,1"] > 0.85 and tt["heart,p1,1"] > 0.85 and tt["heart,p3,1"] > 0.83 and tt["bird,p1,2"] > 0.85, tt)
     kal = ch.evaluate("(()=>{fresh(32,'pmm',1);$('breedBtn').click();return $('breed').hidden})()")
     check("characters: a kaleidoscope tile says why instead of opening them", kal is True, kal)
     ch.close()
@@ -5075,7 +5101,21 @@ with page_with_hooks(HOOK) as (page, errors):
         pop.mouse.move(mx + 110 * math.cos(a * math.pi / 12), my + 60 * math.sin(a * math.pi / 12))
     pop.mouse.up()
     pop.wait_for_timeout(300)
-    fitted = [pop.evaluate("lassoOn"), pop.evaluate("S.s.join()+S.h.join()") != was_tile]
+    LOOK = "JSON.stringify([S.sym,S.N,S.s,S.h,val('angle'),val('rot'),val('stretch')])"
+    look0 = pop.evaluate(LOOK)
+    fitted = [pop.evaluate("lassoOn"), pop.evaluate("S.s.join()+S.h.join()") == was_tile, pop.is_visible("#fitWin")]
+    pop.wait_for_function("()=>fitSt.list.length>10&&!$('fitSay').textContent.startsWith('Trying')")
+    cards = pop.evaluate("[...document.querySelectorAll('#fitList b')].map(b=>parseInt(b.textContent))")
+    fit_tips = pop.evaluate(UNTIPPED, "#fitWin")
+    pop.locator("#fitList button").first.click()
+    look1 = pop.evaluate(LOOK)
+    pop.evaluate("undo()")
+    look2 = pop.evaluate(LOOK)
+    pop.evaluate("redo()")
+    check("fit my shape: the closest kinds come first, a click takes one, Undo brings back the tile and the view, Redo the fit, and it can be shown again",
+          len(cards) > 10 and cards == sorted(cards, reverse=True) and look1 != look0 and look2 == look0 and pop.evaluate(LOOK) == look1
+          and not pop.is_visible("#fitWin") and not fit_tips and pop.evaluate("!$('fitAgain').hidden"), [cards, look2 == look0, fit_tips])
+    pop.evaluate("undo()")
     pop.evaluate("setTool('push')")
     pop.evaluate("popOpen('explore',true)")
     pop.click("#breedBtn")
@@ -5134,7 +5174,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.click("#undo")
     check("Explore opens beside the strip without the panel; Draw outline puts it away and fits the shape; Eight characters has its slider and Other layouts",
           ex == [True, True, False, True, True] and xb["x"] >= sb["x"] + sb["width"] and xb["y"] >= 0 and xb["y"] + xb["height"] <= 860 and not ex_tips
-          and drawing == [True, True] and fitted == [False, True] and vary == [True, True, True, 8, [], 4, True, True], [ex, xb, sb, ex_tips, drawing, fitted, vary])
+          and drawing == [True, True] and fitted == [False, True, True] and vary == [True, True, True, 8, [], 4, True, True], [ex, xb, sb, ex_tips, drawing, fitted, vary])
 
     # painting: the colour, brush, effect, layer and reshape pop-ups
     def pop_stroke(x0, y0, x1, y1):

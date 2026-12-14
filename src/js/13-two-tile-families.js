@@ -59,54 +59,6 @@ function resizeFamily(){
   stopReplay();commit(()=>buildPair(family.name));
 }
 
-// mask: canvas of black-on-transparent silhouette
-function fitMask(mask){
-  if(lockedSay())return;
-  const mw=mask.width,mh=mask.height,data=mask.getContext('2d').getImageData(0,0,mw,mh).data;
-  const inside=new Uint8Array(mw*mh);let area=0,sx=0,sy=0;
-  for(let i=0;i<mw*mh;i++)if(data[4*i+3]>128){inside[i]=1;area++;sx+=i%mw;sy+=i/mw|0;}
-  if(area<50){say('That shape is too small or blank. Try a solid shape.');return;}
-  // signed distance: positive inside, negative outside (two-pass approximation)
-  const df=want=>{const d=new Float32Array(mw*mh).fill(1e6);
-    for(let i=0;i<mw*mh;i++)if(inside[i]===want)d[i]=0;
-    const relax=(x,y,dx,dy,w)=>{const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<mw&&Y<mh)d[y*mw+x]=Math.min(d[y*mw+x],d[Y*mw+X]+w);};
-    for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){relax(x,y,-1,0,1);relax(x,y,0,-1,1);relax(x,y,-1,-1,1.41);relax(x,y,1,-1,1.41);}
-    for(let y=mh-1;y>=0;y--)for(let x=mw-1;x>=0;x--){relax(x,y,1,0,1);relax(x,y,0,1,1);relax(x,y,1,1,1.41);relax(x,y,-1,1,1.41);}
-    return d;};
-  const dIn=df(0),dOut=df(1);
-  const two=S.count===2,which=two?+$('fitWhich').value:0;
-  let result=0;
-  commit(()=>{
-    // try several placements (and corner angles, where allowed) and keep the closest
-    const N=S.N,angles=GRID.freeAngle[S.sym]?[val('angle'),90,75,60,45]:[GRID.angle];
-    const limit=two?Math.round(G.K*(which?1-shareA():shareA())):G.K;
-    let best=null;
-    for(const deg of angles){
-      $('angle').value=deg;
-      const M=screen(),scale=Math.sqrt(area/(limit*Math.abs(M.a*M.d-M.b*M.c)));
-      for(let i=0;i<4;i++)for(let j=0;j<4;j++){
-        const c=[N/2+i*N/4,N/2+j*N/4];
-        const score=(x,y)=>{
-          const X=Math.round(sx/area+(M.a*(x-c[0])+M.c*(y-c[1]))*scale),Y=Math.round(sy/area+(M.b*(x-c[0])+M.d*(y-c[1]))*scale);
-          if(X<0||Y<0||X>=mw||Y>=mh)return -1e5-Math.hypot(x-c[0],y-c[1]);
-          return dIn[Y*mw+X]-dOut[Y*mw+X];
-        };
-        // start at the cell deepest inside the shape
-        let start=[0,0],top=-1e9;
-        for(let y=Math.floor(c[1]-N/4);y<c[1]+N/4;y++)for(let x=Math.floor(c[0]-N/4);x<c[0]+N/4;x++)
-          for(const cell of GRID.inUnit(x,y)){const v=score(...GRID.centre(...cell));if(v>top){top=v;start=cell;}}
-        if(two)S.s=S.s.map(()=>1-which);
-        const used=grow(score,start,which,limit);
-        const match=[...used].filter(k=>{const [x,y]=ap(inv(S.h[k]),...G.centres[k]);return score(x,y)>0;}).length/limit;
-        if(!best||match>best.match+1e-9)best={match,deg,h:S.h.slice(),s:S.s.slice(),used};
-      }
-    }
-    S.h=best.h;S.s=best.s;result=best.match;setSlider('angle',best.deg);
-    if(two){growRest(best.used,1-which);tidy();}
-    recentre();
-  });
-  say(`Closest ${two?'tile '+'AB'[which]:'tile'} found: ${Math.round(result*100)}% overlap with your shape.${two?' The other tile fills the gaps.':' Other repeat modes may do better.'}`);
-}
 function maskFromPoints(pts){
   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);
   const k=300/Math.max(1,Math.max(...xs)-x0,Math.max(...ys)-y0),c=document.createElement('canvas');c.width=c.height=320;

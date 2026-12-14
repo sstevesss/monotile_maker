@@ -637,6 +637,13 @@ A very rough outline can leave no room for Cookie (6 of 180 tried): the square s
 with the plain tile as `S`), so each piece is one move of the pattern (`inv(t)`, made relative to the biggest piece, which stays). `apartMove(p,e,M)` is that move part of the way: slides straight, turns about
 their own centre, flips turn over about their mirror line. Pieces are small pictures cut once by `apartSet()`, so a frame is a few drawImage calls; their painting comes along. Two tiles are taken apart as a pair. Nothing in the design changes.
 
+## Explore: Fit my shape (I6, step 3)
+`13b-fit-my-shape.js` (it replaced `fitMask`). `fitShape(mask)` reads a drawn or uploaded shape; `fitFind(T,sym,N,count,which)` gives the closest tile of one kind
+`{sym,tile,rot,angle,stretch,alike,loops,mid}` and leaves everything as it was (`fitAside`): it searches place, turn, corner angle and stretch on a coarse grid (`covers`: how many cells the shape
+covers when each may be taken from any copy), grows the best few on the real grid (`grow`, 12) and scores them as they end up after `growRest` and `tidy`. `alike` = shared area over the area of both, measured on the tile as drawn (`fitAlike`; counting cells said 100% for 90%). All kinds take about half a second.
+Window `#fitWin` (`fitOpen`, `fitShow`, `fitPaint`, `fitTake`). Taking a fit also turns the view, so its Undo step carries `view` and `undo`/`redo` put the angle, stretch and turn back. The fit fingerprints were
+re-recorded for this (triangles used to be fitted at half the area).
+
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
 phases 10-12. Each starts with a review and a list for the owner, with no change to the app.

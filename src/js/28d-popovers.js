@@ -121,7 +121,7 @@ function shutOutside(win){
 // ----- windows and pop-ups move: drag one by its top strip to see the pattern behind it (computers; on phones they are
 // sheets). It stays where it was put during the visit; a double-click on the strip puts it back. The grey behind a window
 // clears once it is moved (.moved), since it was moved to look at the pattern.
-const MOVERS={newWin:'header',desWin:'header',xwin:'header',codeWin:'header',apart:'header',keys:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
+const MOVERS={newWin:'header',desWin:'header',xwin:'header',codeWin:'header',apart:'header',fitWin:'header',keys:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
   repPop:'header',explorePop:'header',colourPop:'header',brushGal:'header'};
 function winMove(el,x,y){
   // the strip can always be reached: some of it stays on screen, and never above the top

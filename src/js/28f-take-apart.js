@@ -125,5 +125,6 @@ function apartDrop(){clearTimeout(apSt.wait);for(const p of apSt.pieces)letGoCv(
   $('apTint').onchange=()=>{const at=apSt.at;apartSet();clearTimeout(apSt.wait);apartTo(at);};
   $('apClose').onclick=()=>$('apart').close();shutOutside($('apart'));
   $('apart').addEventListener('close',()=>{cancelAnimationFrame(apSt.anim);apartDrop();});
+  $('fitClose').onclick=$('fitDone').onclick=()=>$('fitWin').close();shutOutside($('fitWin'));
   $('apartBtn').onclick=()=>{stopReplay();apart();};
 }

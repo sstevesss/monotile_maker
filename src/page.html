@@ -209,6 +209,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.35)}dialog.sheet>header{display:fl
 #keyNote:empty{display:none}#keys #keyNote{background:var(--chip);border-radius:8px;padding:7px 10px}
 .keyRows{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;font-size:13px}.keyRow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;border-bottom:1px solid var(--line)}.keyKs{display:flex;gap:4px;flex:none}
 #keys .keyBtn{display:flex;gap:3px;align-items:center;padding:3px 6px;min-height:26px;border-color:transparent;background:none;color:inherit;font-size:12px}#keys .keyBtn:hover{border-color:var(--line);background:var(--chip)}#keys .keyBtn.wait{border-color:currentColor;background:var(--chip)}.keyBtn.off{opacity:.45}
+@media (min-width:701px){#fitWin{width:min(880px,calc(100% - 24px))}}#fitList{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.fitCard{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:12px;text-align:center;font-size:13px;min-width:0}.fitCard canvas{width:100%;aspect-ratio:1;border-radius:8px;display:block}div.fitCard{outline:2px solid var(--accent,#2e6fd8);outline-offset:-2px}
 #apCv{display:block;width:min(100%,56vh);aspect-ratio:1;margin:0 auto;border-radius:12px;touch-action:pan-y;cursor:ew-resize}.apRow{display:flex;align-items:center;gap:10px}.apRow input{flex:1;min-width:0}.apTint{display:flex;align-items:center;gap:6px}
 dialog.moved::backdrop{background:none}@media (min-width:701px){.strip{cursor:move;touch-action:none;user-select:none}.strip button,.strip input{cursor:auto}}
 #cmdWin{margin-top:9vh;width:min(560px,calc(100% - 24px));overflow:hidden}#cmdTop{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 14px;border-bottom:1px solid var(--line)}#cmdTop #cmdIn{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;font-size:16px;padding:6px 2px;outline:none}
@@ -529,10 +530,11 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <h3 class="shapey">Take it apart</h3>
   <p class="shapey">See your tile come to pieces that slide, turn and flip into the plain shape it started as, with nothing left over.</p>
   <button id="apartBtn" class="shapey">Take my tile apart</button>
-  <h3 class="shapey">Fit my silhouette</h3>
-  <p class="shapey">Get the closest tile to a shape of your own. Pictures work best as one solid shape on a plain or see-through background.</p>
+  <h3 class="shapey">Fit my shape</h3>
+  <p class="shapey">Draw a shape and see the closest tile in every kind of repeat. Pictures work best as one solid shape on a plain or see-through background.</p>
   <label class="row two shapey">Fit the shape to <select id="fitWhich"><option value="0">Tile A</option><option value="1">Tile B</option></select></label>
   <div class="row shapey"><button id="lasso" aria-pressed="false">Draw outline</button><button id="upload">Upload image</button><input id="img" type="file" accept="image/*" hidden></div>
+  <button id="fitAgain" class="shapey" hidden>Show the fits again</button>
   <h3>Replay</h3>
   <button id="replay">Play my editing history</button>
 </div>
@@ -904,6 +906,10 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <div class="row"><button id="apGo" class="go" autofocus title="Send every piece on its way, or bring them all back">Make the plain shape</button><label class="apTint" title="Give every piece its own colour. Off: the pieces keep your tile's colours and painting"><input id="apTint" type="checkbox"> Colour the pieces</label></div>
     <p id="apSay" class="shareNote" role="status"></p>
   </div>
+</dialog>
+<dialog id="fitWin" class="sheet" aria-labelledby="fitTitle">
+  <header><h2 id="fitTitle">Fit my shape</h2><button id="fitClose" class="b" aria-label="Close" title="Close (Esc)">✕</button></header>
+  <div class="sheetBody"><p id="fitSay" class="shareNote" role="status"></p><div id="fitList"></div><button id="fitDone" autofocus title="Close and keep the tile you have">Keep my tile as it is</button></div>
 </dialog>
 <dialog id="codeWin" class="sheet" aria-labelledby="codeTitle">
   <header><h2 id="codeTitle">Share</h2><button id="codeClose" class="b" aria-label="Close" title="Close (Esc)">✕</button></header>
