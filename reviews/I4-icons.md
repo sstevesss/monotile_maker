@@ -65,5 +65,5 @@ Last fixes by the session: the spool (it had become stripes), Guides hidden (no 
 Rules added: strip ends get the family's corner (`cap`); plain strips 5.5, zoom signs 6; lines in Undo and Redo 6; dots never under r 4; in the dark look Look's eyes stay pale blue, since its creature is nearly white there.
 Still a little weak: Repeat looks like round blobs at 17, Googly eyes lose their rim in the dark look (they still read as eyes).
 
-## In the app (2026-12-15, not pushed yet)
+## In the app (2026-12-15, pushed)
 `tools/make_icons.js` writes the symbols. Besides the old places: Look and Surprise me have their creature on their buttons, the Star stamp has its own picture, and seven windows got the drawn cross instead of a typed one.
