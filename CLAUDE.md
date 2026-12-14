@@ -662,6 +662,10 @@ Step 2, `17h-brush-shapes.js`: `bwAs` (Outline only: a filled shape becomes a cl
 box, the small cross), `bwJoin` (Slide to the join: every part half a step along, those past the end brought in at the start, nothing cut; twice = back), `bwKind` (the two colour buttons change picked parts; the old swap tool is gone), `bwWelcome` (what a
 saved or tried brush says, and a first size big enough to see). Names on screen: Erase part = `rub`, Take colour = `pick`, Keep original = `bwCopy`, Uses my paint colour = `follow`, Keeps its own colours = `keep`, Save and use, Try it = `bwOnce`.
 
+## Icons (I4, under way) and the tab icon
+Decisions and family rules: `reviews/I4-icons.md`; drawings: `mockups/icon-set.js`, shown by `mockups/icon-paper-4.html`. Not in the app yet. The little tile creature with eyes is a mascot of sorts (owner, 2026-12-15): it is the
+tab icon (`<link rel="icon">` in `src/page.html`, inline, eyes bigger than in the buttons so they show at 16 pixels), and lives in playful places, never on the drawing tools.
+
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
 phases 10-12. Each starts with a review and a list for the owner, with no change to the app.
