@@ -5394,6 +5394,13 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.hover("#chSay")
     pop.wait_for_timeout(450)
     rest.append(pop.evaluate(MIDDLE) == mid0)
+    # Stretch has no sides to slide, so it fades: pictures in between on the way there and back, and the ends are exact
+    fade = pop.evaluate("""async()=>{const m=$('chMid').firstChild,out=[];
+ for(const to of ['Stretch',null]){const a=m.toDataURL(),seen=new Set();chShow(to);const t=performance.now();while(performance.now()-t<500){await new Promise(requestAnimationFrame);seen.add(m.toDataURL());}
+  const z=m.toDataURL();chShow(to,true);if(to)out.push(m.toDataURL()===z);seen.delete(a);seen.delete(z);out.push(seen.size>2,z!==a);}
+ out.push(m.toDataURL());return out;}""")
+    check("characters: resting on Stretch fades the middle tile across, and back to your own",
+          fade[:5] == [True] * 5 and fade[5] == mid0, fade[:5])
     picks = []
     for name in ("Cushion", "Pebble"):
         pop.wait_for_function(READY8)
