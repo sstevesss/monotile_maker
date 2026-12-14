@@ -210,7 +210,7 @@ $('brushLib').onclick=()=>galOpen();
 // The chips narrow the tab down; a search looks through all three.
 const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p6m']],
   ['Slide and turn','no mirrors: every edge can move',['p1','p2','p3','p4','p6']],
-  ['With mirrors','mirror edges stay straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m']],
+  ['With mirrors','blue ones are flipped over; mirror edges stay straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m']],
   ['Kaleidoscopes','fixed shapes, for painting',['pmm','p4m','p3m1','p6m']],
   ['Pairs','two tiles that fit together',['checker','squares','octagon','circles','waves'].map(k=>'pair:'+k)],
   ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];

@@ -1,44 +1,91 @@
-"""Make the small pictures of the Repeat library (R1 batch 4) in src/js/28b-repeat-pictures.js.
+"""Make the small pictures of the Repeat library in src/js/28b-repeat-pictures.js.
 Run from the repo root:  python tools/make_repeats.py   then  python build.py
-The app draws each kind of repeat itself: a gently shaped tile with a little flag painted on it, so turns and mirrors
-show. Also one picture per starting pair and per never-repeating tiling. --sheet FILE saves them all on one picture."""
+The app's own maths draws each kind of repeat, as cut paper: one gently shaped tile, its copies, and a little bird on each, so
+turns and flips show. The colour says which way up a copy is: warm colours are only slid or turned, blue ones are flipped over.
+Kaleidoscopes also show the wedges inside the tile. These and the starting pairs are drawings (SVG), sharp at any size; the
+never-repeating tilings have too many shapes for that and are pictures (WebP). --sheet FILE saves them all on one picture."""
 import json, pathlib, sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "src" / "js" / "28b-repeat-pictures.js"
-SIZE = 96
+SIZE = 184  # the never-repeating ones, twice the size they show at
 
-REPEAT = """([sym,size])=>{
-  const N=gridOf(sym).sizes[1];$('sym').value=sym;fresh(N,sym,1);setSlider('angle',GRID.angle||90);syncAngle();
-  for(const id of ['rot','smooth'])setSlider(id,id==='smooth'?14:0);setSlider('strength',1);$('lines').checked=true;
-  let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,keep=Math.random;Math.random=rnd;
-  if(!isLocked())for(let i=0;i<3;i++){const was=copy(S);if(!mutate(4))load(was);}
-  Math.random=keep;cache=null;
-  // the flag: in the middle of the tile, a third of its width
-  const cs=tilePixels(0).map(p=>GRID.centre(...p)),B=basis(0),X=cs.map(c=>[B.a*c[0]+B.c*c[1],B.b*c[0]+B.d*c[1]]);
-  const inner=G.inner?6:0,x0=Math.min(...X.map(p=>p[0])),x1=Math.max(...X.map(p=>p[0])),y0=Math.min(...X.map(p=>p[1])),y1=Math.max(...X.map(p=>p[1]));
-  let mx=X.reduce((a,p)=>a+p[0],0)/X.length,my=X.reduce((a,p)=>a+p[1],0)/X.length;
-  let k=Math.min(x1-x0,y1-y0)/(inner?46:30);
-  if(inner){const im=innerMaps();mx=mx+(x1-x0)*(sym==='p4m'?0.11:0.08);my=my-(y1-y0)*0.24;}
-  const det=B.a*B.d-B.b*B.c,flag=[-6,-8,4,-8,0,-3,5,-3,-4,8,-2,0,-6,0],p=[];
-  for(let i=0;i<flag.length;i+=2){const x=mx+flag[i]*k,y=my+flag[i+1]*k;p.push((B.d*x-B.c*y)/det,(-B.b*x+B.a*y)/det);}
-  const g={k:'fill',loops:[p],c:'#15161c'};S.art=recordsFor(g);
-  const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
-  const M0=screen(),s=size/(2.25*Math.sqrt(G.W*G.H/G.ops.length*4*Math.abs(det)))*({p4m:1.5,p3m1:1.7,p6m:2.4,p31m:0.95,p6:1.1,cmm:1.5,p4g:1.6}[sym]||1.35);
-  const M={a:B.a*s,b:B.b*s,c:B.c*s,d:B.d*s,s};const t=[mx,my];M.e=size/2-mx*s;M.f=size/2-my*s;
-  render(x,M,size,size,1,{lines:true,fresh:true});
-  return c.toDataURL('image/webp',0.62);}"""
-PAIR = """([name,size])=>{
-  $('sym').value='p1';fresh(32,'p1',2);setSlider('angle',90);setSlider('smooth',0);syncAngle();$('family').value=name;pickFamily();cache=null;
-  const c=document.createElement('canvas');c.width=c.height=size;const M0=screen(),k=(size/2.4)/(S.N*M0.s),M={a:M0.a*k,b:M0.b*k,c:M0.c*k,d:M0.d*k,s:M0.s*k},mid=S.N/2;
-  M.e=size/2-(M.a+M.c)*mid;M.f=size/2-(M.b+M.d)*mid;render(c.getContext('2d'),M,size,size,1,{lines:true});
-  return c.toDataURL('image/webp',0.62);}"""
-APER = """async([kind,size])=>{
-  if(!aperOn())$('amode').click();$('akind').value=kind;$('akind').onchange();$('view').click();setSlider('azoom',12);$('azoom').dispatchEvent(new Event('input'));
+# per kind of repeat: rot = turned so its mirrors stand straight, at = what the picture is centred on (else the middle of the
+# tile), zoom = how many tiles across, mk = size of the bird
+LOOK = {
+    "rot": {"p3m1": 15, "p6m": 15, "p31m": 15},
+    "at": {"p6m": "corner", "p3m1": "corner", "p4m": "star", "p31m": "corner", "p6": "six"},
+    "zoom": {"p6m": 1.5, "p3m1": 2.5, "p4m": 1.98, "p31m": 2.75, "p6": 3},
+    "mk": {"p6m": 0.95, "p4m": 0.95, "p31m": 0.9},
+    "ms": 0.56, "gap": 2.6, "str": 0.45, "smooth": 14,
+    "mark": '<path fill="#2d3038" d="M-9 5C-8-1-5-3-1-3C-1-7 5-8.5 7-5L10-3.6L7-2.4C7.6 3 4 6.5-1 6.5C-4 6.5-5 5-9 5Z"/><circle cx="4" cy="-4" r="1.1" fill="#fff"/>',
+}
+REPEAT = r"""([sym,O])=>{
+  const g=gridOf(sym),N=g.sizes[2];$('sym').value=sym;fresh(N,sym,1);setSlider('angle',GRID.angle||90);syncAngle();setSlider('smooth',O.smooth);cache=null;
+  if(!isLocked()){const r=characterOf('Ribbon',O.str,3);if(r)load(r.tile);cache=null;}
+  const B=basis(0),det=B.a*B.d-B.b*B.c,rot=(O.rot[sym]||0)*Math.PI/180,cr=Math.cos(rot),sr=Math.sin(rot);
+  const L=[B.a*cr-B.b*sr,B.a*sr+B.b*cr,B.c*cr-B.d*sr,B.c*sr+B.d*cr];           // lattice -> drawing (a b c d)
+  const D=L[0]*L[3]-L[1]*L[2],to=p=>[L[0]*p[0]+L[2]*p[1],L[1]*p[0]+L[3]*p[1]],back=p=>[(L[3]*p[0]-L[2]*p[1])/D,(-L[1]*p[0]+L[0]*p[1])/D];
+  // a lattice map as a map of the drawing
+  const real=m=>{const o=to([m[4],m[5]]),c=v=>{const q=back(v);return to([m[0]*q[0]+m[2]*q[1],m[1]*q[0]+m[3]*q[1]]);},x=c([1,0]),y=c([0,1]);return [x[0],x[1],y[0],y[1],o[0],o[1]];};
+  let P=shapes()[0][0].pts.map(to);
+  const area=Q=>Math.abs(Q.reduce((a,p,i)=>{const q=Q[(i+1)%Q.length];return a+p[0]*q[1]-q[0]*p[1];},0)/2);
+  const mid=Q=>{let a=0,x=0,y=0;Q.forEach((p,i)=>{const q=Q[(i+1)%Q.length],c=p[0]*q[1]-q[0]*p[1];a+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c;});return [x/3/a,y/3/a];};
+  const thin=(Q,e)=>{const far=(i,j)=>{let b=0,k=-1;const A=Q[i],C=Q[j],l=Math.hypot(C[0]-A[0],C[1]-A[1])||1e-9;for(let n=i+1;n<j;n++){const d=Math.abs((C[0]-A[0])*(Q[n][1]-A[1])-(C[1]-A[1])*(Q[n][0]-A[0]))/l;if(d>b){b=d;k=n;}}return b>e?[...far(i,k),...far(k,j).slice(1)]:[A,C];};
+    let m=0,M=0;Q.forEach((p,i)=>{const d=Math.hypot(p[0]-Q[0][0],p[1]-Q[0][1]);if(d>M){M=d;m=i;}});const R=[...Q,Q[0]];Q=R;return [...far(0,m),...far(m,R.length-1).slice(1)].slice(0,-1);};
+  P=thin(P,.25);const inner=innerMaps().map(real),tileP=P,tm=mid(P);
+  // inside a kaleidoscope tile: one wedge, cut out by its inner mirrors
+  if(inner.length>1){const p0=[tm[0]+.013*N*Math.cos(.3)*3,tm[1]+.013*N*Math.sin(.3)*3];
+    for(const s of innerSegs){const a=to(s[0]),b=to(s[s.length-1]),f=p=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]),w=Math.sign(f(p0)),Q=[];
+      P.forEach((p,i)=>{const q=P[(i+1)%P.length],u=f(p)*w,v=f(q)*w;if(u>=-1e-6)Q.push(p);if(u*v<-1e-9){const t=u/(u-v);Q.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}});P=Q;}}
+  // the mark, upright in the middle of the piece
+  const mm=inner.length>1?(()=>{let best=0,bp=mid(P);const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
+      for(let i=0;i<40;i++)for(let j=0;j<40;j++){const p=[Math.min(...xs)+(Math.max(...xs)-Math.min(...xs))*i/39,Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*j/39];let d=1e9,ins=false;P.forEach((a,k)=>{const b=P[(k+1)%P.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);d=Math.min(d,Math.abs((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))/l);if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])ins=!ins;});if(ins&&d>best){best=d;bp=p;}}return bp;})():tm;
+  const piece=Math.sqrt(area(P)),ms=piece*(O.ms)*(O.mk[sym]||1)/20;
+  const z=(O.zoom[sym]||3)*Math.sqrt(area(tileP))/100;
+  // what the picture is centred on: the tile, the point most mirrors meet at, or the nearest point with sixth turns round it
+  const near=l=>l.sort((a,b)=>Math.hypot(a[0]-tm[0],a[1]-tm[1])-Math.hypot(b[0]-tm[0],b[1]-tm[1]))[0];
+  const spins=()=>{const o=[];for(let m=-3;m<=3;m++)for(let n=-3;n<=3;n++)for(const op of G.ops){const r=real(comp([1,0,0,1,m*G.W,n*G.H],op));if(r[0]*r[3]-r[1]*r[2]<0||Math.abs(r[0]-.5)>1e-6)continue;
+    const p=1-r[0],q=-r[2],u=-r[1],v=1-r[3],k=p*v-q*u;o.push([(r[4]*v-q*r[5])/k,(p*r[5]-u*r[4])/k]);}return near(o);};
+  const how=O.at[sym],at=how==='six'?spins():how==='star'?to(innerSegs[0][0]):how==='corner'?tileP.slice().sort((a,b)=>Math.hypot(b[0]-tm[0],b[1]-tm[1])-Math.hypot(a[0]-tm[0],a[1]-tm[1]))[0]:tm;
+  const warm=['#e8973a','#f4c667','#dd7350','#f2ab8d','#cfa24a','#f9dfa6'],cool=['#3f86bd','#9cc9e4','#6d8fd1','#5fb3b0','#a9b6e8','#c9e6ee'];
+  const n1=v=>+v.toFixed(1),path=Q=>'M'+Q.map(p=>n1(p[0])+' '+n1(p[1])).join('L')+'Z',turn=m=>{const f=m[0]*m[3]-m[1]*m[2]<0;return [f,((Math.round((f?Math.atan2(-m[1],-m[0]):Math.atan2(m[1],m[0]))*12/Math.PI)%24)+24)%24];};
+  const mulR=(p,q)=>[p[0]*q[0]+p[2]*q[1],p[1]*q[0]+p[3]*q[1],p[0]*q[2]+p[2]*q[3],p[1]*q[2]+p[3]*q[3],p[0]*q[4]+p[2]*q[5]+p[4],p[1]*q[4]+p[3]*q[5]+p[5]];
+  const R=z*75,U=[];const seen=new Set();
+  for(let m=-6;m<=6;m++)for(let n=-6;n<=6;n++)for(const op of G.ops){const r=real(comp([1,0,0,1,m*G.W,n*G.H],op));for(const j of inner){const t=mulR(r,j),c=[t[0]*mm[0]+t[2]*mm[1]+t[4],t[1]*mm[0]+t[3]*mm[1]+t[5]];
+    if(Math.abs(c[0]-at[0])<R+piece*.6&&Math.abs(c[1]-at[1])<R+piece*.6)U.push([t,r]);}}
+  const all=[...new Set(U.map(u=>turn(u[0]).join()))].map(k=>{const [f,a]=k.split(',');return [f==='true',+a];}).sort((a,b)=>a[1]-b[1]);
+  const base=turn([1,0,0,1,0,0]);const col=t=>{const [f,a]=turn(t),l=all.filter(q=>q[0]===f);return (f?cool:warm)[l.findIndex(q=>q[1]===a)%6];};
+  const tf=t=>'matrix('+t.map((v,i)=>i<4?+v.toFixed(3):n1(v)).join(' ')+')',gap=n1(z*(O.gap));
+  let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[at[0]-z*50,at[1]-z*50,z*100,z*100].map(n1).join(' ')}"><defs><g id="t"><path d="${path(P)}" stroke="#fff" stroke-width="${inner.length>1?n1(gap*.45):gap}" stroke-linejoin="round"/><g transform="translate(${n1(mm[0])} ${n1(mm[1])}) scale(${+ms.toFixed(3)})">${O.mark}</g></g></defs>`;
+  for(const [t] of U)h+=`<use href="#t" transform="${tf(t)}" fill="${col(t)}"/>`;
+  if(inner.length>1){const sn=new Set();for(const [,r] of U){const k=tf(r);if(sn.has(k))continue;sn.add(k);h+=`<path d="${path(tileP)}" transform="${k}" fill="none" stroke="#fff" stroke-width="${gap}"/>`;}}
+  return h+'</svg>';
+}"""
+PAIR = r"""name=>{
+  const N=64;$('sym').value='p1';fresh(N,'p1',2);setSlider('angle',90);setSlider('smooth',14);syncAngle();$('family').value=name;pickFamily();cache=null;
+  const B=basis(0),to=p=>[B.a*p[0]+B.c*p[1],B.b*p[0]+B.d*p[1]],sh=shapes(),n1=v=>+v.toFixed(1),W=to([G.W,0])[0];
+  const thin=(Q,e)=>{const far=(i,j)=>{let b=0,k=-1;const A=Q[i],C=Q[j],l=Math.hypot(C[0]-A[0],C[1]-A[1])||1e-9;for(let n=i+1;n<j;n++){const d=Math.abs((C[0]-A[0])*(Q[n][1]-A[1])-(C[1]-A[1])*(Q[n][0]-A[0]))/l;if(d>b){b=d;k=n;}}return b>e?[...far(i,k),...far(k,j).slice(1)]:[A,C];};
+    let m=0,M=0;Q.forEach((p,i)=>{const d=Math.hypot(p[0]-Q[0][0],p[1]-Q[0][1]);if(d>M){M=d;m=i;}});Q=[...Q,Q[0]];return [...far(0,m),...far(m,Q.length-1).slice(1)].slice(0,-1);};
+  const d=sh.map(l=>l.map(q=>'M'+thin(q.pts.map(to),.5).map(p=>n1(p[0])+' '+n1(p[1])).join('L')+'Z').join(''));
+  const z=W*2.3/100,X=sh[0][0].pts.map(to),mx=(Math.min(...X.map(p=>p[0]))+Math.max(...X.map(p=>p[0])))/2,my=(Math.min(...X.map(p=>p[1]))+Math.max(...X.map(p=>p[1])))/2;
+  let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[mx-z*50,my-z*50,z*100,z*100].map(n1).join(' ')}"><defs><g id="t" stroke="#fff" stroke-width="${n1(z*2.4)}" stroke-linejoin="round">${d.map((q,i)=>`<path d="${q}" fill="${['#e8973a','#3f86bd'][i]}"/>`).join('')}</g></defs>`;
+  for(let m=-2;m<=2;m++)for(let n=-2;n<=2;n++){const o=to([m*G.W,n*G.H]);h+=`<use href="#t" x="${n1(o[0])}" y="${n1(o[1])}"/>`;}
+  return h+'</svg>';
+}"""
+# the app's own colours for these, in the paper colours of the others
+PAPER = {"#e9a23b": "#e8973a", "#f0be76": "#f2b56b", "#b67e2e": "#cf8433", "#7fb069": "#f4c667", "#a5c896": "#f9dfa6", "#638952": "#d9a94a",
+         "#c86b85": "#dd7350", "#d997aa": "#f2ab8d", "#9c5368": "#c25d3e", "#4f8fc0": "#3f86bd", "#84b1d3": "#9cc9e4", "#3e7096": "#6d8fd1"}
+APER = r"""async([kind,size,paper])=>{
+  if(!aperOn())$('amode').click();$('atheme').value='Classic';$('atheme').onchange?.();$('akind').value=kind;$('akind').onchange();$('view').click();setSlider('azoom',24);$('azoom').dispatchEvent(new Event('input'));
   await new Promise(r=>setTimeout(r,250));
-  const a=$('ac'),c=document.createElement('canvas');c.width=c.height=size;const s=size*1.5;
-  c.getContext('2d').drawImage(a,(a.width-s)/2,(a.height-s)/2,s,s,0,0,size,size);return c.toDataURL('image/webp',0.62);}"""
+  const d=new DOMParser().parseFromString(String(aper.exports.patternSvg()),'image/svg+xml').documentElement,w=+d.getAttribute('width'),h=+d.getAttribute('height'),s=270;
+  d.setAttribute('viewBox',[(w-s)/2,(h-s)/2,s,s].join(' '));d.setAttribute('width',size);d.setAttribute('height',size);
+  for(const e of d.querySelectorAll('*')){const f=e.getAttribute('fill');if(paper[f])e.setAttribute('fill',paper[f]);
+    if(e.getAttribute('stroke')==='#15161c'){e.setAttribute('stroke','#fff');e.setAttribute('stroke-width',+e.getAttribute('stroke-width')*5);e.setAttribute('stroke-linejoin','round');}}
+  const im=new Image();im.src='data:image/svg+xml,'+encodeURIComponent(new XMLSerializer().serializeToString(d));await im.decode();
+  const c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(im,0,0,size,size);return c.toDataURL('image/webp',0.75);}"""
 
 with sync_playwright() as p:
     page = p.chromium.launch().new_page(viewport={"width": 1100, "height": 850})
@@ -48,18 +95,22 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
     pics = {}
     for sym in page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups))"):
-        pics[sym] = page.evaluate(REPEAT, [sym, SIZE])
+        pics[sym] = page.evaluate(REPEAT, [sym, LOOK])
     for name in page.evaluate("[...$('family').options].map(o=>o.value).filter(Boolean)"):
-        pics["pair:" + name] = page.evaluate(PAIR, [name, SIZE])
+        pics["pair:" + name] = page.evaluate(PAIR, name)
     for kind in page.evaluate("[...$('akind').options].map(o=>o.value)"):
-        pics["aper:" + kind] = page.evaluate(APER, [kind, SIZE])
+        pics["aper:" + kind] = page.evaluate(APER, [kind, SIZE, PAPER])
     if errors:
         sys.exit(str(errors))
     if "--sheet" in sys.argv:
-        page = page.context.browser.new_page()
-        page.set_content("<body style='font:12px sans-serif;display:flex;flex-wrap:wrap;gap:8px;width:1000px'>" + "".join(
-            f"<div>{k}<br><img src='{v}'></div>" for k, v in pics.items()))
+        import base64
+        page = page.context.browser.new_page(device_scale_factor=2)
+        src = lambda v: v if v[0] != "<" else "data:image/svg+xml;base64," + base64.b64encode(v.encode()).decode()
+        page.set_content("<body style='font:12px sans-serif;display:flex;flex-wrap:wrap;gap:8px;width:1000px;background:#f1eee8'>" + "".join(
+            f"<div>{k}<br><img width=82 height=82 style='border-radius:7px' src='{src(v)}'></div>" for k, v in pics.items()))
+        page.wait_for_timeout(300)
         page.screenshot(path=sys.argv[sys.argv.index("--sheet") + 1], full_page=True)
 OUT.write_text("// ---------- pictures of the Repeat library (made by tools/make_repeats.py; do not edit by hand) ----------\n"
-               "const REPEAT_PICS=" + json.dumps(pics, separators=(",", ":")).replace('","', '",\n"') + ";\n", encoding="utf-8")
+               "const REPEAT_PICS=" + json.dumps(pics, separators=(",", ":")).replace('","', '",\n"') + ";\n"
+               "for(const k in REPEAT_PICS)if(REPEAT_PICS[k][0]==='<')REPEAT_PICS[k]='data:image/svg+xml,'+encodeURIComponent(REPEAT_PICS[k]);\n", encoding="utf-8")
 print(f"{len(pics)} pictures, {OUT.stat().st_size / 1000:.0f} KB")

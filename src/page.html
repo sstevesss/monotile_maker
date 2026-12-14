@@ -290,7 +290,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #edgeBar .row{display:flex;gap:6px;align-items:center}#edgePop #edge{width:100%}
 #repFind{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--chip);color:inherit}
 #repChips{display:flex;flex-wrap:wrap;gap:4px}#repChips button{border-radius:20px;padding:4px 10px;font-size:12px;background:var(--chip)}#repChips button[aria-pressed=true]{background:var(--on);color:#fff}
-#repSet{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;align-items:center}#repSet .sl{flex:1 1 190px;max-width:100%}#repSet .sl:has(input:disabled),body.one #repSet .two{display:none}
+#repSet{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:13px;align-items:end}#repSet .row{grid-column:1/-1;flex-wrap:nowrap}#repSet #detailSeg{flex:1}#repSet #detailSeg button{flex:1}#repSet .sl:has(input:disabled),body.one #repSet .two{display:none}
 #prefsPop{width:326px}#viewPop h3,#prefsPop h3{margin:4px 0 0}#viewPop label.row,#rulesPop label.row,#prefsPop label.row{font-size:13px}.pop.curves>.nc,body.one .pop .two{display:none!important}
 #repList{display:flex;flex-direction:column;flex:1 0 auto}#repChips[hidden],#repChips [hidden]{display:none}#repList h3{display:flex;gap:8px;align-items:baseline;margin:10px 0 5px}#repList h3 small{text-transform:none;letter-spacing:0;font-weight:400}
 .repGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
