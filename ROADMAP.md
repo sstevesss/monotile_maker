@@ -268,29 +268,8 @@ are looking wonky".
 ### I4: Our own button designs
 
 **Where it is (2026-12-14):** style chosen (cut paper) and idea chosen (the mix); illustrator, newcomer and UI designer done in two rounds: `reviews/I4-icons.md`, result drawn in
-`mockups/icon-paper-3.png`. Owner chose X (one tile, plus and minus) for Push, Grow and Carve. The 18 drawings are
-refined (`mockups/icon-paper-4.png`, 2026-12-15), waiting for the owner's look. Then: the rest of the buttons, a fresh guess test, the overall look, the app.
-Owner (2026-12-13): "include another plan step for creating our own button designs for everything, make it feel less generic for each icon".
-- One family of icons drawn for this app, for every button in both editors, on computers and phones: tools, top bar, view buttons, pop-ups, windows.
-  They replace the general-purpose ones in use now (`#i-...` in `src/page.html`).
-- Take the look from what the app does: tiles that interlock, edges that push in on one side and out on the other, turns and mirrors.
-- A mockup first, with two or three directions at real size, light and dark, for the owner to choose from. Nothing in the app changes before that.
-- Each must be readable at the smallest size used and without its label, look right pressed, pale and in both looks, and stay a small
-  inline drawing (no picture files, no icon library). Labels and tooltips stay.
-- After R3, so nothing is drawn for a button that is about to move or go. Fits with the looks pass: do them together if that is still wanted.
-- Owner (2026-12-14): this phase is where the overall look is settled, not only the icons. The hot ring is part of it: its pale track, slots, middle,
-  little bar and folded button, and how brushes are pictured in it. (The owner likes how the ring works: "for a v1 this is awesome".)
-### I2: Standalone app, a review of suitability (no building)
-Owner: "a review of suitability for a standalone app for people to download and run more efficiently than in browser (this would
-be a whole nother project, but it'd be worth reviewing suitability)".
-- After the R2 fixes, so it is judged against the faster page.
-- Compare: the page made installable (7c, set aside: small, works offline, same speed); the page wrapped as a desktop program
-  (Electron or Tauri: still a browser engine inside, so expect little or no extra speed; measure one); the heavy parts in WebAssembly
-  or drawn on the graphics card (helps the browser version too); a true native rewrite (the only big speed change, and a project
-  of its own).
-- Answer for each: how much faster, measured on a trial; download size; Windows, Mac, Chromebook and tablets; signing costs and
-  security warnings; updates; whether schools allow installs; keeping two versions in step.
-- Ends with a recommendation to the owner: yes, no, or only the installable page.
+`mockups/icon-paper-3.png`. Owner chose X (one tile, plus and minus) for Push, Grow and Carve. All 51 drawings are
+made (`mockups/icon-paper-5.png`, 2026-12-15); the tile creature is already the tab icon. Next: put them in the app, with the new look of the button in use, then the hot ring and the overall look.
 
 ## Phase notes
 

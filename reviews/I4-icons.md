@@ -50,3 +50,11 @@ Owner is happy with the 18. A fresh newcomer sub-agent, names off (`mockups/icon
 Careful with the score: several answers use the app's own words ("surprise me", "saved designs"). It says it saw no notes, but sub-agents started in this folder may be given the project notes, so only the misses are solid. A real person is the real test.
 Order in the picture: Look, Curves, Share, Carve, Fill, Surprise me, Push, My designs, Pick, Repeat, Undo, Stamp, Explore, Grow, Shapes, Smooth step, Eraser, Brush.
 Mixed up when small: the three creature icons (Look, Surprise me, Explore) with each other; Brush, Eraser and Pick, which all slant the same way.
+
+## The whole family (2026-12-15)
+`mockups/icon-paper-5.png`; drawings `I` (18), `J` (18 more in colour) and `K` (15 plain, one dark colour) in `mockups/icon-set.js`.
+- Explore = the creature juggling three blue balls. Owner: it must not be confused with any other button, and should be clicked on impulse, from fun or curiosity. Eraser leans the other way from Brush and Pick.
+- Pan is a hand (it was a four-way arrow). Follow the thread is a spool. Vine is green and Heart pink, as things are: the two exceptions to the colour rule.
+- Replaces: every `i-` symbol in `src/page.html`. `pattern` = Repeat, `export` = Share, `paint`/`brush`/`doodle` = Brush, `move` = Pan, `tune` = Settings, `menu` = Menu (phone), `more` = Menu.
+- Computers' Repeat and Tile colours buttons keep their live little pictures (the kind and colours in use), so the Repeat icon is for phones.
+For putting them in: a symbol used with `currentColor` becomes several colours, so the pressed, pale and dark looks need the colour variables (`--k`, `--e`, `--w`, `--lw`) and the plate with the bar; mask ids must stay unique; `17`, `28`, `37`, `38` and `39` pick icons by name.

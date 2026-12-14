@@ -32,6 +32,12 @@ const hexT=(u,k=.24)=>{const P=[[0,-1],[.866,-.5],[.866,.5],[0,1],[-.866,.5],[-.
 const flock=(u,cells,gap,k,rot=0,cols)=>{const t=hexT(u,k),A=[1.732*u,0],B=[.866*u,1.5*u],c=cells.map(([i,j])=>[i*A[0]+j*B[0],i*A[1]+j*B[1]]),mx=(Math.min(...c.map(p=>p[0]))+Math.max(...c.map(p=>p[0])))/2,my=(Math.min(...c.map(p=>p[1]))+Math.max(...c.map(p=>p[1])))/2,sc=1-(gap+3)/(1.732*u);
  return g(`translate(24 24) rotate(${rot})`,c.map((p,i)=>g(`translate(${(p[0]-mx).toFixed(2)} ${(p[1]-my).toFixed(2)}) scale(${sc.toFixed(3)})`,fr(t.d,cols?cols[i]:'a','',(3/sc).toFixed(2)))).join(''));};
 const hand=(x,y,ang,L,r=4.4,q=4)=>{const a=ang*Math.PI/180,dx=Math.cos(a)*L,dy=Math.sin(a)*L;return ln(x-dx,y-dy,x+dx,y+dy,4,'b')+`<circle cx="${x-dx}" cy="${y-dy}" r="${r}" fill="var(--b)"/><circle cx="${x+dx}" cy="${y+dy}" r="${r}" fill="var(--b)"/>`+g(`translate(${x} ${y}) rotate(${ang})`,fr(`M${-q} ${-q}H${q}V${q}H${-q}Z`,'k'));};
+const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="var(--${c})"/>`;
+// a strip along a path, square ends; a hole cut clean through (so the background shows); star with n points
+const st_=(d,c,w)=>`<path d="${d}" fill="none" stroke="var(--${c})" stroke-width="${w}" stroke-linejoin="round"/>`;
+const hole=(id,content,black)=>`<mask id="${id}" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff">${black}</g></mask><g mask="url(#${id})">${content}</g>`;
+const starP=(x,y,r,k,n=5)=>'M'+[...Array(2*n)].map((_,i)=>{const a=i*Math.PI/n-Math.PI/2,q=i%2?r*k:r;return (x+Math.cos(a)*q).toFixed(2)+' '+(y+Math.sin(a)*q).toFixed(2);}).join('L')+'Z';
+const corners=(a,b,l,w,c)=>[[a,a,1,1],[b,a,-1,1],[b,b,-1,-1],[a,b,1,-1]].map(([x,y,i,j])=>fr(`M${x} ${y}H${x+i*l}V${y+j*(w-3)}H${x+i*(w-3)}V${y+j*l}H${x}Z`,c)).join('');
 const I={
 
 Push:cut('pm',fr('M19 9.5H34V38.5H19Z','e'),tileP)+fr(tileP,'a')+poly([[3,21.5],[8.5,21.5],[8.5,16],[15,24],[8.5,32],[8.5,26.5],[3,26.5]],'b'),
@@ -42,13 +48,51 @@ Brush:g('rotate(42 24 24)',fr('M21 -3H27L28.5 17H19.5Z','b')+fr('M19 16H29V25H19
 Shapes:cut('sh1',fr('M6 6H25V25H6Z','b'),'M27 36m-13 0a13 8.5 0 1 0 26 0a13 8.5 0 1 0 -26 0')+`<ellipse cx="27" cy="36" rx="13" ry="8.5" fill="var(--a)" stroke="var(--a)" stroke-width="3"/>`+ln(30,18,44,5,5,'k'),
 Stamp:fr('M24 3.5A6.5 6.5 0 0 1 28.5 15L29 22H19L19.5 15A6.5 6.5 0 0 1 24 3.5Z','b')+fr('M8.5 25H39.5V31H8.5Z','b')+fr('M13.5 38H34.5V42H13.5Z','a'),
 Fill:g('translate(24 24) scale(.94) translate(-24 -24) rotate(-38 22 24)',fr('M10.5 9H33.5L31 35.5L28.5 38H15.5L13 35.5Z','b')+fr('M7.5 7H36.5V10.5H7.5Z','e'))+g('translate(24 24) scale(.94) translate(-24 -24)',fr('M31 12C42 10 46 18 45.5 30C45.4 35 38.5 35 38.4 30C38.3 25 36 22 28 22Z','a')),
-Eraser:g('rotate(-42 25 21)',fr('M18 12.5H11A3 3 0 0 0 8 15.5V27.5A3 3 0 0 0 11 30.5H18Z','e')+fr('M23 12.5H39A3 3 0 0 1 42 15.5V27.5A3 3 0 0 1 39 30.5H23Z','b'))+ln(4.5,43.5,19,43.5,5,'a'),
+Eraser:g('translate(48 0) scale(-1 1)',g('rotate(-42 25 21)',fr('M18 12.5H11A3 3 0 0 0 8 15.5V27.5A3 3 0 0 0 11 30.5H18Z','e')+fr('M23 12.5H39A3 3 0 0 1 42 15.5V27.5A3 3 0 0 1 39 30.5H23Z','b'))+ln(4.5,43.5,19,43.5,5,'a')),
 Pick:g('rotate(45 24 24)',fr('M19.5 8V3.5A4.5 4.5 0 0 1 28.5 3.5V8Z','b')+fr('M20 12H28V31H20Z','e')+fr('M17.5 8.5H30.5V12H17.5Z','b')+fr('M19.5 36H28.5L24 44.5Z','a')),
 Smooth:cut('sm',fr('M4.5 44V36H17V24H31V12H44.5V44Z','e'),'M4.5 44V43C18 43 30 20 44.5 20V44Z')+fr('M4.5 44V43C18 43 30 20 44.5 20V44Z','a'),
 Repeat:flock(10.8,[[0,0],[1,0],[0,1],[1,1]],1.7,.26),
-Explore:cr(-5,4,.95,'a',2,-1)+ln(43,5,43,44,4.5,'k')+poly([[43,3.5],[25,10],[43,16.5]],'b'),
+Explore:g('translate(5 14) scale(.76)',frs(tile,'a',.76)+eye(18.4,18.5,6.6,0,-2)+eye(31.6,18.5,6.6,0,-2))+dot(7.5,13.5,5.2,'b')+dot(24,6.2,5.2,'b')+dot(40.5,13.5,5.2,'b'),
 Look:cut('lk',cr(-8,-5,.74,'a',0,0).replace(/<circle[^>]*>/g,''),tile,'translate(6.5 5.5) scale(.9)',.9)+cr(6.5,5.5,.9,'k',1.5,.4,'var(--lw)'),
 'My designs':cut('md2',cut('md1',fr('M5.5 12.5H17L20.5 16.5H42.5V42H5.5Z','e'),W(14,4,20)),'M5.5 28.5H42.5L40 42H8Z')+cut('md3',fr(W(14,4,20),'a'),'M5.5 28.5H42.5L40 42H8Z')+fr('M5.5 28.5H42.5L40 42H8Z','e'),
 Share:fr('M6.5 23H12.5V35H35.5V23H41.5V43H6.5Z','e')+poly([[21.5,30.5],[21.5,16],[13,16],[24,3.5],[35,16],[26.5,16],[26.5,30.5]],'b'),
 Undo:`<path d="M17 35H28A10 10 0 0 0 28 15H16" fill="none" stroke="var(--b)" stroke-width="6.5"/>`+poly([[17.5,4],[4.5,15],[17.5,26]],'b'),
 Surprise:cr(3.5,-6,.86,'a',0,-1.5)+fr('M9.5 31H38.5V43H9.5Z','b')+fr('M9.5 31L3.5 22L9 21L14 31Z','b')+fr('M38.5 31L44.5 22L39 21L34 31Z','b')};
+// the rest of the family, in colour: tools and things
+const lens='M3 24C9 13.5 16 9.5 24 9.5S39 13.5 45 24C39 34.5 32 38.5 24 38.5S9 34.5 3 24Z';
+const J={
+Redo:g('translate(48 0) scale(-1 1)',I.Undo),
+Pan:ln(14.5,8,14.5,28,6,'b')+ln(22.7,3,22.7,28,6,'b')+ln(30.9,5,30.9,28,6,'b')+ln(39.1,11,39.1,28,6,'b')+ln(4.5,22,17,37.5,6.4,'b')+fr('M13 24.5H40.6V31C40.6 39.5 35 43.5 28 43.5C20 43.5 16 39 13 33Z','b'),
+Select:[[5.5,5.5,1,1],[38.5,5.5,-1,1],[5.5,38.5,1,-1]].map(([x,y,i,j])=>fr(`M${x} ${y}H${x+i*10}V${y+j*2}H${x+i*2}V${y+j*10}H${x}Z`,'b')).join('')+fr('M20 18.5L43.5 28L33.5 32L29.5 42.5Z','a'),
+New:cut('nw',fr('M7.5 4.5H25L34.5 14V43H7.5Z','e'),'M27 32.5H33V26.5H37V32.5H43V36.5H37V42.5H33V36.5H27Z')+ln(25.5,34.5,44.5,34.5,6.5,'b')+ln(35,25,35,44,6.5,'b'),
+'Magic brushes':g('translate(8 9.5) scale(.8)',I.Brush)+fr(starP(12,13,10.5,.42,4),'a','',2),
+Vine:st_('M7 44C9 28 22 30 25 20S32 8 41 5','c',5)+fr('M11 30C3 27 3 19 5 15C13 16 17 22 14.5 29Z','c')+fr('M23 31C27 24 35 24 40 27C38 35 30 38 24 34Z','c')+fr('M22 17C14 14 13 8 15 3.5C22 4 27 9 25 15Z','c'),
+Line:ln(5.5,42.5,42.5,5.5,6.5,'k'),
+Rectangle:fr('M6 10.5H42V37.5H6Z','b'),
+Ellipse:`<ellipse cx="24" cy="24" rx="19.5" ry="14.5" fill="var(--a)"/>`,
+'Freehand shape':fr('M9 35C1 27 8 20 12 17C17 13 13 8 20 6.5C28 5 28 13 34 14C43 15 45 24 39 29C35 33 39 39 31 41C24 43 24 35 18 36Z','a')+dot(10.5,36,6.2,'b'),
+'Follow the thread':fr('M11 5.5H37V10H11Z','b')+fr('M11 38H37V42.5H11Z','b')+[14.8,21,27.2,33.4].map(y=>ln(13,y,35,y-1.2,4.8,'a')).join(''),
+Layers:cut('ly1',fr('M24 24L43 33.5L24 43L5 33.5Z','e'),'M24 14.5L43 24L24 33.5L5 24Z')+cut('ly2',fr('M24 14.5L43 24L24 33.5L5 24Z','b'),'M24 5L43 14.5L24 24L5 14.5Z')+fr('M24 5L43 14.5L24 24L5 14.5Z','a'),
+'Hot ring':dot(24,24,7.5,'a')+[...Array(8)].map((_,i)=>dot(+(24+18.6*Math.cos(i*Math.PI/4)).toFixed(2),+(24+18.6*Math.sin(i*Math.PI/4)).toFixed(2),4.5,'b')).join(''),
+'One tile':corners(5,43,7,5,'b')+g('translate(9.4 9.8) scale(.59)',frs(tile,'a',.59)),
+Star:fr(starP(24,26,20,.47),'a'),
+'Googly eyes':`<circle cx="14" cy="24" r="12.5" fill="var(--k)"/><circle cx="35.5" cy="24" r="10.5" fill="var(--k)"/>`+`<circle cx="14" cy="24" r="9.3" fill="#fff"/><circle cx="35.5" cy="24" r="7.4" fill="#fff"/><circle cx="17" cy="26.5" r="5" fill="#23262d"/><circle cx="38" cy="26" r="4" fill="#23262d"/>`,
+Smile:st_('M7 18C11 38 37 38 41 18','k',6.5),
+Heart:fr('M24 41.5C7 29 5 21 5.5 16C6.5 6 19 4.5 24 14C29 4.5 41.5 6 42.5 16C43 21 41 29 24 41.5Z','d')};
+// plain ones: one dark ink, strips 5.5 thick
+const K={
+'Zoom in':ln(8,24,40,24,5.5,'k')+ln(24,8,24,40,5.5,'k'),
+'Zoom out':ln(8,24,40,24,5.5,'k'),
+Fit:corners(7,41,11,5.5,'k'),
+Close:ln(10,10,38,38,5.5,'k')+ln(38,10,10,38,5.5,'k'),
+Menu:[8.5,24,39.5].map(x=>dot(x,24,4.2,'k')).join(''),
+'Menu (phone)':[11.5,24,36.5].map(y=>ln(6,y,42,y,5.5,'k')).join(''),
+Find:`<circle cx="20" cy="20" r="12.5" fill="none" stroke="var(--k)" stroke-width="5.5"/>`+ln(28,28,43,43,6.5,'k'),
+'Guides shown':hole('ey',fr(lens,'k'),'<circle cx="24" cy="24" r="10" fill="#000"/>')+dot(24,24,5.4,'k'),
+'Guides hidden':hole('eo',hole('eo2',fr(lens,'k'),'<circle cx="24" cy="24" r="10" fill="#000"/>')+dot(24,24,5.4,'k'),st_('M5 43L43 5','k',12))+ln(6,42,42,6,5,'k'),
+'Light look':dot(24,24,9.5,'k')+[...Array(8)].map((_,i)=>g(`rotate(${i*45} 24 24)`,ln(24,3,24,10.5,5,'k'))).join(''),
+'Dark look':fr('M20 6.5A18 18 0 1 0 41.5 29A15 15 0 0 1 20 6.5Z','k'),
+Settings:[[14,29.5],[34,18.5]].map(([y,x])=>hole('tu'+y,ln(5,y,43,y,5,'k'),`<circle cx="${x}" cy="${y}" r="8.6" fill="#000"/>`)+dot(x,y,6.2,'k')).join(''),
+Fold:st_('M9 17L24 32L39 17','k',5.5),
+Grip:[[12,16],[24,16],[36,16],[12,32],[24,32],[36,32]].map(([x,y])=>dot(x,y,3.8,'k')).join(''),
+Help:hole('hp',dot(24,24,20,'k'),st_('M17 19C17 10 31 10 31 19C31 25 24 24 24 30.5','k',5.2)+'<circle cx="24" cy="36.5" r="3.2" fill="#000"/>')};
