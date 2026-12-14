@@ -47,6 +47,25 @@ CURVES = r"""(opt)=>{
  out.reopen=!!S.curve&&JSON.stringify(curveSave(S.curve))===was;
  setTool('push');return out;}"""
 
+# the eight characters: T = per name [sharp corners, edge length in tile widths, strength reached], averaged
+CHARACTERS8 = r"""async()=>{const bad=[],kinds=[...Object.keys(GRIDS[0].groups),...Object.keys(GRIDS[1].groups)],T={};let worst=0,none={},n=0,seed=9,lost=0;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const spikes=()=>{const b=basis(0);let sharp=0,len=0;for(const l of shapes()){const p=l[0].pts.map(q=>[b.a*q[0]+b.c*q[1],b.b*q[0]+b.d*q[1]]);for(let i=0;i<p.length;i++){const a=p[i],z=p[(i+1)%p.length],y=p[(i+2)%p.length];len+=Math.hypot(z[0]-a[0],z[1]-a[1]);const t=Math.abs(Math.atan2((z[0]-a[0])*(y[1]-z[1])-(z[1]-a[1])*(y[0]-z[0]),(z[0]-a[0])*(y[0]-z[0])+(z[1]-a[1])*(y[1]-z[1])));if(t>1)sharp++;}}return [sharp/S.count,len/tileSize()/S.count];};
+ for(const sym of kinds)for(const count of [1,2])for(const [size,start] of [[0,2],[1,0]]){
+  fresh(gridOf(sym).sizes[size],sym,count);if(isLocked())continue;const V=screen();
+  for(let i=0;i<start;i++){const N=S.N,f=[rnd()*N,rnd()*N];push(f,[f[0]+(rnd()-.5)*N*.5,f[1]+(rnd()-.5)*N*.5],copy(S),pushRadius(V),V);tidy();}cache=null;
+  for(const name of Object.keys(CHARACTERS)){n++;
+   const w=JSON.stringify([S.s,S.h]),t0=performance.now(),r=characterOf(name,1,3);worst=Math.max(worst,performance.now()-t0);if(JSON.stringify([S.s,S.h])!==w)bad.push('changed '+sym);
+   const tag=[sym,count,size,start,name].join(' ');if(!r){none[name]=(none[name]||0)+1;if(name!=='Stretch')lost++;continue;}
+   const b=copy(S);load(r.tile);cache=null;if(!whole())bad.push('pieces '+tag);
+   const [a,l]=spikes(),q=T[name]=T[name]||[0,0,0,0];q[0]++;q[1]+=a;q[2]+=l;q[3]+=r.k;
+   const polys=shapes().map(l=>{const p=l[0].pts;return {x:p.map(q=>q[0]),y:p.map(q=>q[1]),n:p.length}});let cover=0;
+   if(S.curve)for(let i=0;i<40;i++){const N=S.N,c=[rnd()*N*3-N,rnd()*N*3-N];let hits=0;for(let s=0;s<S.count;s++)for(const op of G.ops)for(let m=-4;m<=4;m++)for(let n=-4;n<=4;n++){const q=ap(inv(comp([1,0,0,1,m*G.W,n*G.H],op)),...c);if(pip(q[0],q[1],polys[s].x,polys[s].y,polys[s].n))hits++;}if(hits!==1)cover++;}
+   if(cover)bad.push('cover '+cover+' '+tag);
+   if(S.curve){const txt=JSON.stringify(project());try{openProject(JSON.parse(txt));if(!S.curve)bad.push('curve lost '+tag);}catch(e){bad.push('reopen '+tag+e);}}
+   load(b);cache=null;}
+  await new Promise(r=>setTimeout(r));}
+ return {n,none:lost,bad:bad.slice(0,12),T:Object.fromEntries(Object.entries(T).map(([k,q])=>[k,q.slice(1).map(v=>+(v/q[0]).toFixed(2))]))};}"""
+
 # 60 pushes over every symmetry and detail level; the results are fingerprinted
 PUSHES = """()=>{const T=__t,res=[];let seed=3;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  for(let k=0;k<60;k++){const sym=['p1','p2','p4','pg','pgg'][k%5],N=[16,32,64][k%3];
@@ -4491,7 +4510,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.wait_for_timeout(600)
     bred = page.is_visible("#breed")
     page.click("#closeBreed")
-    check("R1: the sculpt settings sit in the bar, move to the sheet on a phone and come back; Variations opens the breeder",
+    check("R1: the sculpt settings sit in the bar, move to the sheet on a phone and come back; the eight characters open",
           inbar and inpage and again and bred, [inbar, inpage, again, bred])
     page.evaluate("$('amode').click()")
     page.wait_for_timeout(300)
@@ -4586,8 +4605,8 @@ with page_with_hooks(HOOK) as (page, errors):
     check("Surprise me really shapes the tile (gap-free), offers Another, and does not fill My designs or touch the old design",
           all(a and b for a, b in shaped) and len(gallery()) == n_before and old_kept, [shaped, len(gallery()), n_before])
     page.keyboard.press("1")
-    kids = page.evaluate("(()=>{const b=copy(S);let n=0;for(let i=0;i<6;i++){const k=child();if(JSON.stringify(k.h)!==JSON.stringify(b.h))n++;}return n})()")
-    check("Variations are different from the tile", kids >= 5, kids)
+    kids = page.evaluate("(()=>{const b=copy(S);let n=0;for(let i=0;i<6;i++){mutate(4);if(JSON.stringify(S.h)!==JSON.stringify(b.h))n++;load(b);}return n})()")
+    check("Random changes (Surprise me) really change the tile", kids >= 5, kids)
     # latest designs in the sheet
     page.click("#newBtn")
     page.wait_for_timeout(400)
@@ -4945,6 +4964,40 @@ with page_with_hooks(HOOK) as (page, errors):
           and tiles_out == [True, "tilesBtn", True] and tiles_never == [True, True, False, ["Forest", "My mix"]] and tiles_phone == [True, True],
           [tile_tips, cards, ocean, mixed, light, dark, tiles_out, tiles_never, tiles_phone])
 
+    # the eight characters (I6) on every kind of repeat, one and two tiles, plain and pushed: in one piece, no gaps, what is on
+    # screen untouched, reopened as saved; and each is what its name says
+    ch = page.context.browser.new_page(viewport={"width": 1280, "height": 860})
+    ch.goto(page.url)
+    ch.wait_for_timeout(300)
+    made = ch.evaluate(CHARACTERS8)
+    check("characters: every one fits every kind of repeat, in one piece, with no gaps, and reopens as saved", not made["bad"] and made["n"] >= 400 and made["none"] <= 4, made)
+    T8 = made["T"]
+    check("characters: Pebble has the shortest edge, Zigzag and Hedgehog the sharp corners, Hedgehog the most, Octopus longer edges than Ribbon, Stretch longer tiles",
+          T8["Pebble"][1] == min(v[1] for k, v in T8.items() if k != "Stretch") and T8["Zigzag"][0] > 2 * T8["Cookie"][0] and T8["Hedgehog"][0] > T8["Zigzag"][0] and T8["Octopus"][1] > T8["Ribbon"][1], T8)
+    kal = ch.evaluate("(()=>{fresh(32,'pmm',1);$('breedBtn').click();return $('breed').hidden})()")
+    check("characters: a kaleidoscope tile says why instead of opening them", kal is True, kal)
+    ch.close()
+    tc = page.context.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    tp = tc.new_page()
+    tp.goto(page.url)
+    tp.wait_for_timeout(300)
+    tp.evaluate("$('hello').hidden=true;$('breedBtn').click()")
+    tp.wait_for_function("()=>Object.keys(chSt.kids).length===8")
+    tp.wait_for_timeout(200)
+    tp.tap("[data-ch=Zigzag]")
+    tp.wait_for_timeout(400)
+    tap = [tp.evaluate("chSt.trail.length"), tp.inner_text("#chMid .chName"), tp.is_visible("#chKeep")]
+    tp.tap("[data-ch=Zigzag]")
+    tp.wait_for_timeout(600)
+    tap.append(tp.evaluate("chSt.trail.length"))
+    tp.tap("[data-ch=Cushion]")
+    tp.wait_for_timeout(400)
+    tp.tap("#chKeep")
+    tp.wait_for_timeout(300)
+    tap.append(tp.inner_text("#chTrail"))
+    check("phone: the first tap shows a character, the second tap or Keep takes it", tap == [0, "Zigzag", True, 1, "Your tile \u203a Zigzag \u203a Cushion"], tap)
+    tc.close()
+
     # R3 step 5: Explore is a pop-up beside the strip; Variations has its own strength slider
     pop.click("#exploreBtn")
     ex = [pop.is_visible("#lasso"), pop.is_visible("#replay"), pop.is_visible("#fitWhich"), pop.is_visible("#breedBtn"), folded_now := pop.evaluate("folded()")]
@@ -4966,13 +5019,48 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.evaluate("popOpen('explore',true)")
     pop.click("#breedBtn")
     pop.wait_for_timeout(300)
-    GRIDSIG = "[...document.querySelectorAll('#grid canvas')].map(c=>c.toDataURL()).join()"
+    READY8 = "()=>Object.keys(chSt.kids).length===8&&$('grid').lastChild.hasAttribute('aria-disabled')"
+    GRIDSIG = "[...document.querySelectorAll('#grid button canvas')].map(c=>c.toDataURL()).join()"
+    pop.wait_for_function(READY8)
+    pop.wait_for_timeout(150)
     g0 = pop.evaluate(GRIDSIG)
     pop.click("#breedMore")
+    pop.wait_for_function(READY8)
+    pop.wait_for_timeout(150)
     g1 = pop.evaluate(GRIDSIG)
-    pop.fill("#wildN", "9")
+    pop.fill("#wildN", "4")
     pop.press("#wildN", "Tab")
+    pop.wait_for_timeout(100)
+    pop.wait_for_function(READY8)
+    pop.wait_for_timeout(150)
     g2 = pop.evaluate(GRIDSIG)
+    # resting on one turns the middle tile into it and changes nothing else; clicking keeps it, picks stack, and go back
+    MIDDLE = "$('chMid').firstChild.toDataURL()"
+    CELLS = "S.s.join()+S.h.join()"
+    tile0, mid0, steps0 = pop.evaluate(CELLS), pop.evaluate(MIDDLE), pop.evaluate("past.length")
+    pop.hover("[data-ch=Cushion]")
+    pop.wait_for_timeout(450)
+    rest = [pop.evaluate(MIDDLE) != mid0, pop.evaluate(CELLS) == tile0, pop.inner_text("#chMid .chName"), pop.inner_text("#chSay").startswith("Cushion")]
+    pop.hover("#chSay")
+    pop.wait_for_timeout(450)
+    rest.append(pop.evaluate(MIDDLE) == mid0)
+    picks = []
+    for name in ("Cushion", "Pebble"):
+        pop.wait_for_function(READY8)
+        pop.click(f"[data-ch={name}]")
+        pop.wait_for_timeout(100)
+        pop.wait_for_function(READY8)
+        picks.append([pop.inner_text("#chTrail"), pop.evaluate("past.length")])
+    kept = pop.evaluate(CELLS)
+    pop.click("#chBack")
+    pop.wait_for_timeout(100)
+    back = [pop.inner_text("#chTrail"), pop.evaluate(CELLS) not in (kept, tile0)]
+    pop.click("#chStart")
+    pop.wait_for_timeout(100)
+    back += [pop.inner_text("#chTrail"), pop.evaluate(CELLS) == tile0, pop.evaluate("past.length") == steps0, pop.is_disabled("#chBack")]
+    check("characters: resting on one shows it in the middle, a click keeps it, picks stack, Back one and Back to the start",
+          rest == [True, True, "Cushion", True, True] and picks == [["Your tile \u203a Cushion", steps0 + 1], ["Your tile \u203a Cushion \u203a Pebble", steps0 + 2]]
+          and back == ["Your tile \u203a Cushion", True, "Your tile", True, True, True], [rest, picks, back, steps0])
     vary = [pop.is_visible("#wild"), g0 != g1, g1 != g2, pop.locator("#grid button").count(), pop.evaluate(UNTIPPED, "#breed"), pop.evaluate("val('wild')")]
     pop.set_viewport_size({"width": 1000, "height": 640})
     db = pop.locator("#closeBreed").bounding_box()
@@ -4981,11 +5069,11 @@ with page_with_hooks(HOOK) as (page, errors):
     vary.append(not pop.is_visible("#breed"))
     pop.set_viewport_size({"width": 1280, "height": 860})
     pop.wait_for_timeout(100)
-    pop.evaluate("setSlider('wild',4)")
+    pop.evaluate("setSlider('wild',7)")
     pop.click("#undo")
-    check("Explore opens beside the strip without the panel; Draw outline puts it away and fits the shape; Variations has How different and Show 8 others",
+    check("Explore opens beside the strip without the panel; Draw outline puts it away and fits the shape; Eight characters has its slider and Other layouts",
           ex == [True, True, False, True, True] and xb["x"] >= sb["x"] + sb["width"] and xb["y"] >= 0 and xb["y"] + xb["height"] <= 860 and not ex_tips
-          and drawing == [True, True] and fitted == [False, True] and vary == [True, True, True, 9, [], 9, True, True], [ex, xb, sb, ex_tips, drawing, fitted, vary])
+          and drawing == [True, True] and fitted == [False, True] and vary == [True, True, True, 8, [], 4, True, True], [ex, xb, sb, ex_tips, drawing, fitted, vary])
 
     # painting: the colour, brush, effect, layer and reshape pop-ups
     def pop_stroke(x0, y0, x1, y1):

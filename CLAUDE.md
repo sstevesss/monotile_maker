@@ -597,7 +597,7 @@ Curves does not use; `syncSculptBar` closes it when the bar goes). Their homes w
 the View page, `angle` and `stretch` on the Pattern page (borrowed by `#repSet`, hidden where they do nothing). `#patternMore` and `#repMore` are gone. Step 3: `POPS.prefs` (`#prefsPop`, `item:true` = opened by a menu item, not by its button; `prefsOpen()`) borrows `fadeUi`, `ghosts`, `straighten`, `wheelOn`, `fingerPan`; on phones the
 Menu page's Settings. A new preference goes there. Step 4: `POPS.tiles` (`#tilesPop`, `#tilesBtn` beside Repeat, also on phones): `tilesSync()` (from `showZoom`, so every drawn frame; compares a key first) paints the button's four
 colours and the theme cards `[data-theme]`, which set the `theme`/`atheme` lists; `mixRow`, `nightRow`, `aby`, `anight` are borrowed. The Repeat library no longer holds colours. Step 5: Explore is a pop-up (`#explorePop`, its own markup; `popPlace` puts a strip button's pop-up beside the strip); there is no Explore page any more. Variations (`#breed`) holds its own
-`wild` slider ("How different") and `#breedMore`; opened by `#breedBtn`, first in Explore on every size (owner, 2026-12-14: it did not belong on the Push bar). `CMD_POPS` (36) lists the sliders that search shows in a pop-up: add to it when a setting gets one.
+`wild` slider ("A little to a lot" since I6) and `#breedMore`; opened by `#breedBtn`, first in Explore on every size (owner, 2026-12-14: it did not belong on the Push bar). `CMD_POPS` (36) lists the sliders that search shows in a pop-up: add to it when a setting gets one.
 
 Step 7: the side panel is never shown on a computer (`#side.folded{display:none}`; nothing calls `fold(false)` there). It stays in the page as the home of the controls the bars and
 pop-ups borrow, and as the phones' sheets. tests/common.py sets `window.keepPanel` so the older checks still have it open; checks of what people see use their own page without it.
@@ -612,6 +612,17 @@ Step 2: two sets, `ring.slots` (painting) and `ring.shape` (sculpting: `t` push/
 from the ring itself, by `#ringSwap`, or on the card; `ringPark` keeps each set's slot in use. While a slot is edited the set never turns by itself. `c` on a slot = its own colour (`ringInkWas` gives the old one back), `lk` = locked.
 Tapping Q toggles on key up; held for `RING_HOLD` ms it calls `ringSpring(x,y,id)`, which opens the slots on the quick wheel (`wheelOpen(x,y,id,{ins,out})`, 38); a pen's side button does the same except on
 phones. `cmdBy` (35) = the key a command is run by, so clicks and search never wait for a key up.
+
+## Explore: the eight characters (I6, step 1)
+`14b-characters.js` (they replaced the random Variations; `mutate` in 14 stays for Surprise me). `characterOf(name,strength,seed)` gives
+`{tile,k,from,to}` or null and leaves `S` as it was: `characterCurve` redraws every side of the traced outline (11c's `sd`: partners carried over,
+half turns made from their first half, mirror sides straight) from `characterRuns` (runs of points in cell-edge units, fitted by `bezFit`), then
+`cellsFor` must accept it; several layouts per strength, then gentler. Stretch is different: `stretchedCells` deals the cells out again by a stretched distance
+(so it lets go of the edge's details) and is refused when the tiles do not come out at least 1.15 times longer (common in mirror kinds).
+Window `#breed` (`characters()`, `chSt`): `CH_PLACES` fixed places, `chRound` remakes the eight one per turn (a newer round stops an older),
+`chShow` slides the middle tile's sides (by lending `cache` the in-between outlines for one `render`; painted tiles, Stretch and reduced motion change at once),
+`chTake` = one Undo step and a step in `chSt.trail`, `chBack`. Fingers: first tap shows, second or `#chKeep` takes. Checks: `CHARACTERS8`.
+A very rough outline can leave no room for Cookie (6 of 180 tried): the square says so.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

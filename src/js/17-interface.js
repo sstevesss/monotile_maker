@@ -338,8 +338,9 @@ $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').on
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);if(lassoOn)popOpen('explore',false);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
 $('upload').onclick=()=>$('img').click();
 $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitMask(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
-$('breedBtn').onclick=()=>{stopReplay();if(!lockedSay()){popsClose();breed();}};
-$('breedMore').onclick=breed;for(const id of ['wild','wildN'])$(id).addEventListener('change',breed);
+$('breedBtn').onclick=()=>{stopReplay();if(!lockedSay()){popsClose();characters();}};
+$('breedMore').onclick=()=>{chSt.seed++;chRound();};for(const id of ['wild','wildN'])$(id).addEventListener('input',()=>{if(!$('breed').hidden)chRound();});
+$('chBack').onclick=()=>chBack();$('chStart').onclick=()=>chBack(true);$('chKeep').onclick=()=>chTake(chSt.on);
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('breed').hidden){e.preventDefault();e.stopPropagation();$('closeBreed').click();}},true);
 $('replay').onclick=replay;

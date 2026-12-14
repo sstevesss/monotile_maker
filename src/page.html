@@ -191,8 +191,10 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #gUndo{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--chip);border-radius:9px;padding:6px 8px;font-size:12.5px}#gUndo[hidden]{display:none}#ask #askYes{background:var(--on);border-color:var(--on);color:#fff}
 #breed{position:fixed;inset:0;z-index:6;background:var(--bg);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center}
 #breed[hidden]{display:none}#breedBar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center}#breedBar .sl{display:flex;gap:8px}#breedBar .sl span{white-space:nowrap}#breedBar .sl input[type=range]{width:150px}#breedBar .sl input[type=number]{width:56px}
-#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,640px,max(260px,calc(100vh - 130px)))}
-#grid button{padding:0;aspect-ratio:1;overflow:hidden}#grid canvas{width:100%;height:100%;display:block}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,640px,max(260px,calc(100vh - 190px)))}
+#grid>*{position:relative;padding:0;aspect-ratio:1;overflow:hidden;border-radius:10px}#grid canvas{width:100%;height:100%;display:block}#chMid{outline:3px solid var(--accent,#2e6fd8);outline-offset:-1px}
+#grid .chName{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:var(--bg);color:inherit;padding:2px 9px;border-radius:99px;font-size:13px;white-space:nowrap}#grid button.cur{outline:2px solid currentColor}#grid button[aria-disabled=true] canvas{opacity:.2}#grid button[aria-disabled=true] .chName{opacity:.7}
+#breed #chSay{margin:0;min-height:1.4em;text-align:center}#chTrailBar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:center}
 #xQuick{display:flex;flex-wrap:wrap;gap:8px;padding:4px 18px 6px}#xQuick .go{padding:9px 20px}#xQuick p{flex-basis:100%;margin:0}#xMaker{font-size:12.5px;margin:0;text-align:center}#xMaker .warn{font-weight:600}
 dialog.sheet{box-sizing:border-box;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:0;width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px)}
 dialog.sheet::backdrop{background:rgba(0,0,0,.35)}dialog.sheet>header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 4px 18px}dialog.sheet h2{font-size:16px;margin:0}
@@ -516,13 +518,13 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="viewPop" class="pill pop" role="dialog" aria-label="View" hidden></div>
 <div id="prefsPop" class="pill pop" role="dialog" aria-label="Settings" hidden><h3 id="prefDraw">While drawing</h3><h3 id="prefTouch">Fingers and pens</h3></div>
 <div id="tilesPop" class="pill pop" role="dialog" aria-label="Tile colours" hidden><div id="themeCards"></div></div>
-<div id="breed" hidden><p>Your tile is at the top left. Click one you like: it becomes your tile, and you get eight new ones from it.</p><div id="grid"></div><div id="breedBar"><div data-slider="wild|How different|1|10|1|4"></div><button id="breedMore">Show 8 others</button><button id="closeBreed">Done</button></div></div>
+<div id="breed" role="dialog" aria-label="Eight characters" hidden><p id="chSay" aria-live="polite"></p><div id="grid"></div><div id="chTrailBar"><span id="chTrail"></span><button id="chBack">Back one</button><button id="chStart">Back to the start</button><button id="chKeep" hidden>Keep</button></div><div id="breedBar"><div data-slider="wild|A little to a lot|1|10|1|7"></div><button id="breedMore">Other layouts</button><button id="closeBreed">Done</button></div></div>
 <div id="explorePop" class="pill pop" role="dialog" aria-label="Explore" hidden>
   <header>Explore <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <p class="lockNote">Every edge of this tile is a mirror, so fitting and varying its shape need Two tiles.</p>
-  <h3 class="shapey">Variations</h3>
-  <p class="shapey">Eight changed versions of your tile to choose from.</p>
-  <button id="breedBtn" class="shapey">Show 8 variations</button>
+  <h3 class="shapey">Eight characters</h3>
+  <p class="shapey">Your tile as a pebble, an octopus, a hedgehog and five more. Keep the ones you like, one on top of another.</p>
+  <button id="breedBtn" class="shapey">Show the eight</button>
   <h3 class="shapey">Fit my silhouette</h3>
   <p class="shapey">Get the closest tile to a shape of your own. Pictures work best as one solid shape on a plain or see-through background.</p>
   <label class="row two shapey">Fit the shape to <select id="fitWhich"><option value="0">Tile A</option><option value="1">Tile B</option></select></label>
@@ -768,7 +770,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-cmd="save" title="Keep a copy of this moment to come back to; you carry on as you are">Save a version</button>
       <button data-cmd="open" title="Open a design you saved as a file, or a backup">Open a file</button>
       <button data-cmd="clear" title="Rub out everything painted. The shape stays, and Undo brings the paint back">Clear drawing</button>
-      <button class="tiles-only" data-proxy="exploreBtn" title="Fit the tile to a shape of your own, see variations of it, or replay your editing">Explore</button>
+      <button class="tiles-only" data-proxy="exploreBtn" title="Fit the tile to a shape of your own, take it into eight characters, or replay your editing">Explore</button>
       <button class="tiles-only" data-cmd="one" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
       <button data-cmd="guides" title="Hide or show the outlines">Hide or show outlines</button>
       <button data-cmd="night" title="Dark tiles, so neon paint glows">Night tiles</button>
