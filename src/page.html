@@ -210,6 +210,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.35)}dialog.sheet>header{display:fl
 .keyRows{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;font-size:13px}.keyRow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;border-bottom:1px solid var(--line)}.keyKs{display:flex;gap:4px;flex:none}
 #keys .keyBtn{display:flex;gap:3px;align-items:center;padding:3px 6px;min-height:26px;border-color:transparent;background:none;color:inherit;font-size:12px}#keys .keyBtn:hover{border-color:var(--line);background:var(--chip)}#keys .keyBtn.wait{border-color:currentColor;background:var(--chip)}.keyBtn.off{opacity:.45}
 @media (min-width:701px){#fitWin{width:min(880px,calc(100% - 24px))}}#fitList{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.fitCard{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:12px;text-align:center;font-size:13px;min-width:0}.fitCard canvas{width:100%;aspect-ratio:1;border-radius:8px;display:block}div.fitCard{outline:2px solid var(--accent,#2e6fd8);outline-offset:-2px}
+#look_{width:min(860px,calc(100% - 24px))}#look_.two{width:min(1080px,calc(100% - 24px))}#lookRow{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}#lookA,#lookB{flex:1 1 300px;min-width:0;width:0;max-width:min(100%,70vh);aspect-ratio:1;border-radius:12px;background:#f3eee6;touch-action:none;outline:2px solid transparent}#lookA.on,#lookB.on{outline-color:var(--on)}#lookSide{flex:1 1 250px;max-width:300px;display:flex;flex-direction:column;gap:8px}#lookP{display:block;width:100%;height:170px;border-radius:12px}#look_ [hidden]{display:none!important}#lookTools button{flex:1;padding:6px 4px}.lookNm{display:flex;flex-direction:column;gap:4px;font-weight:600}.lookNm input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field,#fff);color:inherit;font:inherit;font-weight:400}@media (max-width:700px){#look_,#look_.two{width:100%}#lookA,#lookB{flex-basis:140px}#look_:not(.two) #lookA{flex-basis:100%;max-width:36vh;margin:0 auto}#lookSide{flex-basis:100%;max-width:none}#lookP{height:76px}}
 #apCv{display:block;width:min(100%,56vh);aspect-ratio:1;margin:0 auto;border-radius:12px;touch-action:pan-y;cursor:ew-resize}.apRow{display:flex;align-items:center;gap:10px}.apRow input{flex:1;min-width:0}.apTint{display:flex;align-items:center;gap:6px}
 dialog.moved::backdrop{background:none}@media (min-width:701px){.strip{cursor:move;touch-action:none;user-select:none}.strip button,.strip input{cursor:auto}}
 #cmdWin{margin-top:9vh;width:min(560px,calc(100% - 24px));overflow:hidden}#cmdTop{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 14px;border-bottom:1px solid var(--line)}#cmdTop #cmdIn{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;font-size:16px;padding:6px 2px;outline:none}
@@ -525,6 +526,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="explorePop" class="pill pop" role="dialog" aria-label="Explore" hidden>
   <header>Explore <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <p class="lockNote">Every edge of this tile is a mirror, so fitting it, varying it and taking it apart need Two tiles.</p>
+  <h3>Look: what could it be?</h3>
+  <p>Your tile alone and dark. Turn it until you see something, then give it eyes and a name.</p>
+  <button id="lookBtn">Look at my tile</button>
   <h3 class="shapey">Eight characters</h3>
   <p class="shapey">Your tile as a pebble, an octopus, a hedgehog and five more. Keep the ones you like, one on top of another.</p>
   <button id="breedBtn" class="shapey">Show the eight</button>
@@ -906,6 +910,22 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <label class="apRow"><span>Your tile</span><input id="apAt" type="range" min="0" max="1000" value="0" title="Move the pieces between your tile and the plain shape it started as" aria-label="From your tile to the plain shape"><span>Plain shape</span></label>
     <div class="row"><button id="apGo" class="go" autofocus title="Send every piece on its way, or bring them all back">Make the plain shape</button><label class="apTint" title="Give every piece its own colour. Off: the pieces keep your tile's colours and painting"><input id="apTint" type="checkbox"> Colour the pieces</label></div>
     <p id="apSay" class="shareNote" role="status"></p>
+  </div>
+</dialog>
+<dialog id="look_" class="sheet" aria-labelledby="lookTitle">
+  <header><h2 id="lookTitle">Look: what could it be?</h2><button id="lookClose" class="b" aria-label="Close" title="Close (Esc). Everything you did stays">✕</button></header>
+  <div class="sheetBody">
+    <div id="lookRow"><canvas id="lookA" title="Your tile alone. What a drag or click does is chosen beside it" aria-label="Your tile alone"></canvas><canvas id="lookB" title="Tile B alone. What a drag or click does is chosen beside it" aria-label="Tile B alone" hidden></canvas>
+      <div id="lookSide"><canvas id="lookP" title="How it looks in the pattern" aria-label="How it looks in the pattern"></canvas>
+        <div id="lookTools" class="seg" role="group" aria-label="What to do"><button data-look-tool="turn" autofocus title="Drag the tile round">Turn</button><button data-look-tool="eye" title="Click to add an eye">Eye</button><button data-look-tool="smile" title="Click to add a smile">Smile</button><button data-look-tool="line" title="Draw a pale line on the tile">Line</button><button data-look-tool="push" title="Drag the edge of the tile">Push</button></div>
+        <p id="lookHint" class="hint"></p>
+        <label id="lookSizeRow" class="apRow"><span>Size</span><input id="lookSize" type="range" min="1" max="12" step="0.5" value="4" title="How big the next eye, smile, line or push is"></label>
+        <label class="apRow"><span>Turn</span><input id="lookRot" type="range" min="-180" max="180" step="0.5" value="0" title="Turn the tile"></label>
+        <label class="apTint" title="Off: the tile in its own colours, with all its painting"><input id="lookDark" type="checkbox" checked> Dark shape</label>
+        <div class="row"><button id="lookUndo" title="Take back the last change (Ctrl+Z)">Undo</button><button id="lookClear" title="Take away every eye, smile and line added here">Clear marks</button></div>
+        <label class="lookNm" title="The name goes to your design">What is it? <input id="lookName" type="text" maxlength="80"></label>
+        <button id="lookDone" class="go" title="Back to the pattern, turned the way you are looking at the tile">That's it</button>
+        <p id="lookSay" class="shareNote" role="status"></p></div></div>
   </div>
 </dialog>
 <dialog id="fitWin" class="sheet" aria-labelledby="fitTitle">

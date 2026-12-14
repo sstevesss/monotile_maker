@@ -174,6 +174,12 @@ function shownNear(at,r){
   shapes().forEach((loops,s)=>{for(const l of loops)for(const p of l.pts){const q=P(M,...p),d=(q[0]-at[0])**2+(q[1]-at[1])**2;if(d<bd){bd=d;best={s,t:I};}}});
   return best;
 }
+// the push in hand, carried on to g (also from Look, 28h, with its own view and reach)
+function pushTo(g){
+  // with the minimum size switched on, a push that would squeeze a tile below it keeps the last shape that did not
+  const was=[S.s,S.h,S.paint],f=push(drag.from,g,drag.start,drag.R||pushRadius(drag.M),drag.M);
+  if(drag.sizes&&tooSmall(minCells(),drag.sizes)){S.s=was[0];S.h=was[1];S.paint=was[2];minHit=true;}else drag.field=f;
+}
 function finish(){
   fadeUi(false);
   if(!drag)return;
@@ -254,11 +260,7 @@ cv.onpointermove=e=>{
   if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld)cv.style.cursor=selCursor(hover);
   if(drag){
     const g=toGrid(...hover);
-    if(drag.kind==='push'){
-      // with the minimum size switched on, a push that would squeeze a tile below it keeps the last shape that did not
-      const was=[S.s,S.h,S.paint],f=push(drag.from,g,drag.start,pushRadius(drag.M),drag.M);
-      if(drag.sizes&&tooSmall(minCells(),drag.sizes)){S.s=was[0];S.h=was[1];S.paint=was[2];minHit=true;}else drag.field=f;
-    }
+    if(drag.kind==='push')pushTo(g);
     else if(drag.kind==='draw')paintMove(g);
     else{
       const n=Math.min(200,Math.ceil(Math.hypot(g[0]-drag.last[0],g[1]-drag.last[1])));

@@ -89,7 +89,7 @@ function render(c,M,W,H,dpr,opts={}){
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
   const sh=shapes(),paths=sh.map(loops=>pathOf(loops.map(l=>l.pts))),morph=opts.morph;
   // "One tile" view: only the central copy of each tile
-  const items=opts.single?sh.map((_,s)=>({s,g:I})):instances(M,W,H),slot=c===ctx?'screen':'x',cw=c.canvas.width,ch=c.canvas.height;
+  const items=opts.single?sh.map((_,s)=>({s,g:I})).filter(o=>opts.only===undefined||o.s===opts.only):instances(M,W,H),slot=opts.slot||(c===ctx?'screen':'x'),cw=c.canvas.width,ch=c.canvas.height;
   // on screen: strokes from the repeat picture, after the fills (below), unless zoomed far in
   const viaRep=slot==='screen'&&!morph&&!opts.single&&!opts.blank&&(S.art||NOART).length>0&&repFits(M,dpr);
   const drawn=[],artCopies=[];
@@ -99,18 +99,18 @@ function render(c,M,W,H,dpr,opts={}){
       const q=ap(g,...l.chord[i]),t=Math.min(1,Math.max(0,(P(M,...q)[0]/W-0.2)/0.6)),r=ap(g,...p);
       return [q[0]+(r[0]-q[0])*t,q[1]+(r[1]-q[1])*t];})));
     const base=morph?null:g;drawn.push([base,path]);
-    set(base);c.fillStyle=opts.blank?'#fff':colour(s,g);c.fill(path);
+    set(base);c.fillStyle=opts.blank?'#fff':opts.dark||colour(s,g);c.fill(path);
     // hairline in the fill colour hides anti-aliasing seams
     c.lineWidth=0.8/M.s;c.strokeStyle=c.fillStyle;c.stroke(path);
     if(opts.blank)continue;
     let t=1;if(morph){const q=ap(g,S.N/2,S.N/2);t=Math.min(1,Math.max(0,(P(M,...q)[0]/W-0.2)/0.6));}
-    if(S.paint[s]){c.save();set(base);c.clip(path);set(g);c.globalAlpha=t;oldDeco(c,s);c.restore();}
+    if(S.paint[s]&&!opts.dark){c.save();set(base);c.clip(path);set(g);c.globalAlpha=t;oldDeco(c,s);c.restore();}
     if(!artHas(s)||viaRep)continue;
     artCopies.push([s,g,base,path,t]);
   }
   // then each shown layer (08a), bottom to top: on screen from its repeat picture, else copy by copy
   if(viaRep)for(const Ly of shownLayers())repeatArt(c,M,dpr,sh,paths,Ly);
-  else for(const Ly of shownLayers()){
+  else for(const Ly of opts.dark?layersOf(S).filter(L=>L.id===opts.ly):shownLayers()){  // dark (Look, 28h): the shape in one colour, with one layer on it
     let plane=null;
     for(const [s,g,base,path,t] of artCopies){
     if(!artHas(s,Ly.id))continue;
@@ -129,7 +129,7 @@ function render(c,M,W,H,dpr,opts={}){
       c.drawImage(strokePlane,0,0);c.restore();}
   }
   if(opts.lines){c.lineWidth=(opts.blank?4:1.2)/M.s;c.strokeStyle=opts.blank?'#000':'rgba(20,20,30,.6)';for(const [base,path] of drawn){set(base);c.stroke(path);}}
-  if(opts.centre&&!morph){set();c.lineWidth=3/M.s;c.strokeStyle='#15161c';for(const p of paths)c.stroke(p);}
+  if(opts.centre&&!morph){set();c.lineWidth=3/M.s;c.strokeStyle='#15161c';paths.forEach((p,s)=>{if(opts.only===undefined||s===opts.only)c.stroke(p);});}
 }
 function draw(){
   showZoom();

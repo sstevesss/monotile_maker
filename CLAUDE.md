@@ -644,6 +644,13 @@ covers when each may be taken from any copy), grows the best few on the real gri
 Window `#fitWin` (`fitOpen`, `fitShow`, `fitPaint`, `fitTake`). Taking a fit also turns the view, so its Undo step carries `view` and `undo`/`redo` put the angle, stretch and turn back. The fit fingerprints were
 re-recorded for this (triangles used to be fitted at half the area).
 
+## Explore: Look (I6, step 4)
+`28h-look.js`, window `#look_` (`#look` is the light/dark button), state `lookSt`, command `lookTile`. Tiles are shown alone on `#lookA`/`#lookB` (each with its own turn `lookSt.rot`, placed by `lookPlace` round the middle of its box, so turning never
+changes its size) with the pattern beside them on `#lookP`. Nothing in it is a copy: marks are strokes on the layer `LOOK_LAYER` ("Eyes and lines"), one Undo step each; its push is the ordinary one (`drag` with its own view `M` and reach `R`, `pushTo` in 17, `finish()`).
+Marks carry `own:1` (recipe field, stamps and lines, read by artRead): ONE record only, so the mark is cut at its own tile's edge instead of running over the neighbours; `ownCopy` (08b) says whose it is when records are made again (`recordsFor`, `moveArt`).
+`render` options for it: `only` (one tile kind), `dark` (one colour, with only the layer `ly` on it), `slot` ('look' and 'mini' have ready pictures of their own in `artPics`, dropped on closing). Closing turns the view the way the tile was looked at and
+gives the design its name. The dialog's close event comes a moment after it closes: tests wait for it.
+
 ## The brush window: picking, overlap, dots (I7, step 1)
 `17g-brush-select.js` (design: `reviews/I7-brush-window.md`). Tool `sel` (Select; `move` is "Move all"). Picks live in `bwSels` (WeakMap: the version of `bw.art` -> numbers of its picked parts), so any other change lets go of them
 and Undo brings back that version's; change picked parts through `bwCommit(art,ids)`, or `bwLive` + `bwSettle` for many small steps that make one Undo step (colour, line size, arrows). `bwFrame(box)` places the handles (canvas

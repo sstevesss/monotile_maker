@@ -96,6 +96,20 @@ APART = r"""()=>{const out=[],none=[];let n=0,worst=0,most=0;
    if(bad/all>0.004)out.push([sym,count,how,e,+(bad/all).toFixed(4)]);}
   $('apart').close();}
  return {n,none:none.length,out};}"""
+# Look (28h): in every kind of repeat, one and two tiles: an eye on each tile, then a push there. Every mark stays on its own tile, before and after
+LOOK = r"""()=>{const bad=[];let n=0,pushed=0;$('hello').hidden=true;
+ for(const GR of GRIDS)for(const sym of Object.keys(GR.groups))for(const count of [1,2]){if(count===2&&GR.groups[sym].plain)continue;n++;
+  fresh(GR.sizes[1],sym,count);cache=null;const q=characterOf('Octopus',0.6,5);if(q){load(q.tile);cache=null;}refresh();past=[];lookOpen();lookTurn(0,33);lookDraw();
+  const at=(c,x,y)=>{const r=c.getBoundingClientRect();return {button:0,pointerId:1,clientX:r.left+x,clientY:r.top+y,currentTarget:c};},one=()=>S.art.length===count&&S.art.every(r=>r.g.own===1)&&new Set(S.art.map(r=>r.s)).size===count;
+  lookCvs().forEach((c,s)=>{const W=c.clientWidth;let best=null;for(let y=10;y<W;y+=10)for(let x=10;x<W;x+=10)if(lookOn(s,[x,y])){let d=0;while(d<200&&[0,1,2,3,4,5,6,7].every(i=>lookOn(s,[x+d*Math.cos(i*.785),y+d*Math.sin(i*.785)])))d+=4;if(!best||d>best[2])best=[x,y,d];}
+   lookSt.tool='eye';lookDown(at(c,best[0],best[1]),s);});
+  if(!one()||past.length!==count)bad.push([sym,count,'eyes',S.art.length,past.length]);
+  const c=lookCvs()[0];c.setPointerCapture=()=>{};const was=JSON.stringify([S.s,S.h]);
+  if(!isLocked()){lookSt.tool='push';const p=P(lookSt.M[0],...shapes()[0][0].pts[7]);lookDown(at(c,...p),0);for(let i=1;i<5;i++)lookMove(at(c,p[0]+i*8,p[1]-i*6));lookUp(at(c,p[0]+32,p[1]-24));
+   if(JSON.stringify([S.s,S.h])!==was)pushed++;}
+  if(!one())bad.push([sym,count,'after the push',S.art.length]);
+  const back=artRead(JSON.parse(JSON.stringify(artSave(S.art))),count);if(back.length!==count||!back.every(r=>r.g.own===1))bad.push([sym,count,'file']);$('look_').close();}
+ return {n,pushed,bad};}"""
 CHARACTERS8 = r"""async()=>{const bad=[],kinds=[...Object.keys(GRIDS[0].groups),...Object.keys(GRIDS[1].groups)],T={};let worst=0,none={},n=0,seed=9,lost=0;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const spikes=()=>{const b=basis(0);let sharp=0,len=0;for(const l of shapes()){const p=l[0].pts.map(q=>[b.a*q[0]+b.c*q[1],b.b*q[0]+b.d*q[1]]);for(let i=0;i<p.length;i++){const a=p[i],z=p[(i+1)%p.length],y=p[(i+2)%p.length];len+=Math.hypot(z[0]-a[0],z[1]-a[1]);const t=Math.abs(Math.atan2((z[0]-a[0])*(y[1]-z[1])-(z[1]-a[1])*(y[0]-z[0]),(z[0]-a[0])*(y[0]-z[0])+(z[1]-a[1])*(y[1]-z[1])));if(t>1)sharp++;}}return [sharp/S.count,len/tileSize()/S.count];};
  for(const sym of kinds)for(const count of [1,2])for(const [size,start] of [[0,2],[1,0]]){
@@ -5246,6 +5260,51 @@ with page_with_hooks(HOOK) as (page, errors):
     ap.append(ch.evaluate("(()=>{fresh(32,'pmm',1);$('apartBtn').click();return $('apart').open})()"))
     check("take it apart: dragging the picture runs the pieces back, Esc closes, a plain tile and a kaleidoscope tile say why not",
           ap == ["Back to your tile", True, True, True, True, True, False], ap)
+    lk = ch.evaluate(LOOK)
+    check("look: in every kind of repeat, one and two tiles, marks stay on their own tile, also after a push and in a file",
+          lk["n"] > 25 and lk["pushed"] > lk["n"] / 2 and not lk["bad"], lk)
+    ch.evaluate("()=>{setSlider('rot',0);fresh(32,'p1',2);cache=null;load(characterOf('Octopus',1,3).tile);tileMeta={};cache=null;refresh();past=[];$('lookBtn').click()}")
+    la, lb = ch.locator("#lookA").bounding_box(), ch.locator("#lookB").bounding_box()
+    spot = "(()=>P(lookSt.M[0],...shapes()[0][0].pts[0]))()"
+    q0, mid = ch.evaluate(spot), (la["width"] / 2, la["height"] / 2)
+    q1 = [mid[0] - (q0[1] - mid[1]), mid[1] + (q0[0] - mid[0])]  # a quarter turn on
+    ch.mouse.move(la["x"] + q0[0], la["y"] + q0[1])
+    ch.mouse.down()
+    ch.mouse.move(la["x"] + (q0[0] + q1[0]) / 2, la["y"] + (q0[1] + q1[1]) / 2, steps=3)
+    ch.mouse.move(la["x"] + q1[0], la["y"] + q1[1], steps=3)
+    ch.mouse.up()
+    ch.wait_for_timeout(80)
+    q2 = ch.evaluate(spot)
+    lk = [abs(q2[0] - q1[0]) < 2 and abs(q2[1] - q1[1]) < 2, ch.evaluate("lookSt.rot")]
+    ch.click("[data-look-tool=line]")
+    ch.mouse.move(la["x"] + 4, la["y"] + mid[1])
+    ch.mouse.down()
+    ch.mouse.move(la["x"] + la["width"] - 4, la["y"] + mid[1], steps=30)
+    ch.mouse.up()
+    # the line runs right across, but only on the tile: every bit on tile A, none outside it
+    lk.append(ch.evaluate("S.art.length>0&&S.art.every(r=>r.s===0&&r.g.k==='line'&&r.g.own)&&past.length===1&&layersOf(S).at(-1).name==='Eyes and lines'&&curLayer===1"))
+    ch.click("[data-look-tool=push]")
+    two = "(()=>shapes().map(l=>JSON.stringify(l[0].pts)))()"
+    b0 = ch.evaluate(two)
+    sh = ch.evaluate("""(()=>{const e=tileSides().find(x=>x.s===1&&x.nb.s===0),r=e.loop.raw[e.idx[e.idx.length>>1]];return P(lookSt.M[1],...r)})()""")
+    ch.mouse.move(lb["x"] + sh[0], lb["y"] + sh[1])
+    ch.mouse.down()
+    ch.mouse.move(lb["x"] + lb["width"] / 2, lb["y"] + lb["height"] / 2, steps=6)
+    ch.mouse.up()
+    b1 = ch.evaluate(two)
+    lk.append(b0[0] != b1[0] and b0[1] != b1[1] and ch.evaluate("past.length") == 2)
+    ch.keyboard.press("Control+z")
+    lk.append(ch.evaluate(two) == b0 and ch.evaluate("past.length") == 1)
+    ch.click("#lookClear")
+    lk.append(ch.evaluate("S.art.length") == 0 and ch.is_disabled("#lookClear"))
+    ch.click("#lookUndo")
+    ch.mouse.click(la["x"] + 2, la["y"] + 2)  # picks tile A again, so the view follows it
+    ch.fill("#lookName", "Fish and birds")
+    ch.keyboard.press("Enter")
+    ch.wait_for_function("$('lookA').width===1")  # the window's close event comes a moment later
+    lk.append(ch.evaluate("!$('look_').open&&tileMeta.name==='Fish and birds'&&S.art.length>0&&val('rot')"))
+    check("look: the tile follows the hand, a line stays on the tile, the shared line changes both tiles, Undo, Clear, the name and the turn",
+          lk == [True, [90, 0], True, True, True, True, 90], lk)
     ft = ch.evaluate(FIT)
     tt = ft["T"]
     check("fit my shape: every kind of repeat gives whole tiles that really are as close as it says, and the design is untouched", ft["n"] > 80 and not ft["bad"], ft["bad"][:6])

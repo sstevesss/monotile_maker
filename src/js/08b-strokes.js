@@ -448,7 +448,7 @@ function tileBoxB(s,B){
 // for everything else (exports, previews). New strokes are added on top; the stroke being drawn is drawn on a copy each
 // frame. After Undo (the list no longer starts with what was drawn), a change of angle or stretch, or a tile growing out
 // of its picture, the picture is made again. On screen, zooming keeps the old picture (scaled) until zooming pauses.
-const artPics={screen:[],x:[]},ART_MAX=4096,ART_AREA=12e6;
+const artPics={screen:[],x:[],look:[],mini:[]},ART_MAX=4096,ART_AREA=12e6;
 let artVer=0;  // goes up whenever any ready picture (or the stroke being drawn) changes; the repeat picture (07) follows it
 // each picture notes its latest change (e.v), so a layer's repeat picture is made again only when that layer changed. The
 // numbers are never used twice: a new picture counting from 0 again could look like the one it replaced.
@@ -730,7 +730,7 @@ function artDeco(c,s,slot,id=1){
   const e=artPicture(s,k,slot,id);
   c.transform(...invA(B));c.imageSmoothingEnabled=true;
   // during a push drag the picture bends with the push (the strokes move when you let go)
-  const bend=slot==='screen'&&drag&&drag.kind==='push'&&drag.field;
+  const bend=slot!=='x'&&drag&&drag.kind==='push'&&drag.field;
   if(e.job){const st=e.stand,pe=bend?standPic(e):null;c.drawImage(bend?bentPicture(pe,s,drag.field):st.cv,st.x0,st.y0,st.x1-st.x0,st.y1-st.y0);return;}
   c.drawImage(bend?bentPicture(e,s,drag.field):e.live?e.shown:e.canvas,e.x0,e.y0,e.x1-e.x0,e.y1-e.y0);
 }
@@ -1342,6 +1342,14 @@ function boxesOf(g){
   const m=gridReach(B,(g.k==='stamp'?1.3:1)*(Math.hypot(g.F[0],g.F[1])+Math.hypot(g.F[2],g.F[3]))+(g.w||0));
   return [[g.o[0]-m,g.o[1]-m,g.o[0]+m,g.o[1]+m]];
 }
+// A mark that stays on its own tile (own:1; made in Look, 28h) has one record, so it is cut at that tile's edge instead of
+// running on over the neighbours. Its tile is the one most of it lies on.
+function ownCopy(g){
+  const votes=new Map(),at=(x,y,n=1)=>{const o=ownerAt(x,y),k=tileKey(o.s,o.t),v=votes.get(k);if(v)v.n+=n;else votes.set(k,{o,n});};
+  if(g.p){const n=g.p.length>>1,st=Math.max(1,Math.floor(n/40));for(let i=0;i<n;i+=st)at(g.p[2*i],g.p[2*i+1]);}
+  else{const Bi=invA(Bm());at(g.o[0],g.o[1],2);for(let i=0;i<12;i++){const c=0.6*Math.cos(i*Math.PI/6),s=0.6*Math.sin(i*Math.PI/6),d=linOf(Bi,[c*g.F[0]+s*g.F[2],c*g.F[1]+s*g.F[3]]);at(g.o[0]+d[0],g.o[1]+d[1]);}}
+  let best=null;for(const v of votes.values())if(!best||v.n>best.n)best=v;return best.o;
+}
 // Every recipe moved once (records that share one keep sharing the moved one). A moved stroke may now reach tile copies
 // it did not touch before (or leave some), so its records are made again by the rule used while drawing: one per copy
 // it touches. A fill stays with the tile it was made in.
@@ -1383,6 +1391,7 @@ function moveArt(art,fwd,smooth,again){
     const bucket=g0.k==='fill'&&j-i===1,g=again?(bucket?again(art[i],i):g0):fwd.reaches&&!fwd.reaches(boxOf(g0))?g0:moveRecipe(g0,fwd,smooth);
     if(g===g0&&(!again||bucket))for(let k=i;k<j;k++)out.push(art[k]);
     else if(g.k==='fill'&&(!again||bucket))for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
+    else if(g.own)out.push(...recordsFor(g));
     else{stroke++;const seen=new Map();reachAll(boxesOf(g),seen);for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});}
     i=j;
   }
@@ -1628,6 +1637,7 @@ function artRead(o,count){
         if(q.rn!==undefined){if(!Number.isInteger(q.rn)||q.rn<1||q.rn>GRAD_CYCLES||g.gk!=='s'||!g.rp)bad();g.rn=q.rn;}
       }
     }else bad();
+    if(q.own!==undefined){if(q.own!==1||(q.k!=='stamp'&&q.k!=='line')||q.e)bad();g.own=1;}
     if(q.ly!==undefined){if(!Number.isInteger(q.ly)||q.ly<1||q.ly>9999)bad();if(q.ly>1)g.ly=q.ly;}
     if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
     if(q.sf!==undefined){if(!num(q.sf)||q.sf<0||q.sf>1||q.k!=='line')bad();if(q.sf>0)g.sf=q.sf;}

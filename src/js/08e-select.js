@@ -29,6 +29,7 @@ function affineRecipe(g,A){
 }
 // the records of a recipe: one per tile copy it touches (the rule used while drawing)
 function recordsFor(g){
+  if(g.own){const o=ownCopy(g);return [{s:o.s,T:inv(o.t),g}];}
   const seen=new Map(),units=new Set();
   for(const b of boxesOf(g))copiesIn(b[0],b[1],b[2],b[3],seen,units);
   const out=[];for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});
