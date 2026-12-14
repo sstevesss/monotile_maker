@@ -651,6 +651,9 @@ pixels, kept on the canvas; sizes follow `bwK()`). Corner = in proportion, line 
 The window hangs from its top (CSS margin), so rows that come and go never move the canvas. Gap goes down to `PB_GAP` (-0.8, 08b; at -1 copies would never get along the line): `bwGap`, `mGap`, `brushRead`, `gp`. The faint neighbours stand at the real step
 (`bwStep`). Bend dots (`dotsOn`, `localStorage` `monotile-bends`, boxes `#bwDots` and `#mDots`): `dotSpots` = the middle of each copy (Repeat, Stamp) or where each begins and ends (Bend); drawn by `dotsPaint` from `paintCursor`, so never in exports.
 Closing keeps the drawing: `bwKeep` (from `bwDraw`), one unfinished new brush also in `localStorage` `monotile-brushdraft`, unfinished changes to a brush for the visit only (`bwDrafts`); `bwDone` after saving.
+Step 2, `17h-brush-shapes.js`: `bwAs` (Outline only: a filled shape becomes a closed `line`, so files need nothing new), `BW_READY` (six ready shapes; the petal stands on the box's middle so Spin copies makes a flower), `bwSpin` (a ring round the middle of the
+box, the small cross), `bwJoin` (Slide to the join: every part half a step along, those past the end brought in at the start, nothing cut; twice = back), `bwKind` (the two colour buttons change picked parts; the old swap tool is gone), `bwWelcome` (what a
+saved or tried brush says, and a first size big enough to see). Names on screen: Erase part = `rub`, Take colour = `pick`, Keep original = `bwCopy`, Uses my paint colour = `follow`, Keeps its own colours = `keep`, Save and use, Try it = `bwOnce`.
 
 ## Next after the paint update: two reviews
 R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before

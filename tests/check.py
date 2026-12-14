@@ -4093,9 +4093,10 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-bwc="follow"]')
     page.mouse.click(cb["x"] + 350 * kk, cb["y"] + 160 * kk)
     pick_mine = page.evaluate("$('bwInk').value")
-    # To other layer: the line goes to keep and back (one Undo step)
-    page.click('[data-bw="swap"]')
+    # Select, then the other kind of colour: the line goes to keep and back (one Undo step)
+    page.click('[data-bw="sel"]')
     page.mouse.click(cb["x"] + 350 * kk, cb["y"] + 160 * kk)
+    page.click('[data-bwc="keep"]')
     swapped = page.evaluate("[bw.art.map(q=>q.kp),bwFollows()]")
     page.click("#bwUndo")
     page.click("#bwUse")
@@ -4108,7 +4109,7 @@ with page_with_hooks(HOOK) as (page, errors):
     old = page.evaluate("()=>{const pb=READY.find(r=>r[0]==='Bacon')[1];openBrushWin(pb);const o=[bw.ly,bw.art.every(q=>q.kp),bwFollows()];$('brushWin').close();return o;}")
     duck = page.evaluate("()=>{const pb=READY.find(r=>r[0]==='Ducklings')[1],c=new Set(pb.art.filter(q=>!q.kp).map(q=>pbColour(pb,q.c,'#2e86de',q.kp)));return [pb.f,pbColour(pb,'#f39a1e','#2e86de',true),[...c].some(x=>x==='#2e86de')];}")
     check("P10b: the brush window has two layers: parts drawn on 'Keeps its colours' stay red when painted in blue, the line "
-          "on 'Follows my ink' turns blue; tools only touch the layer in hand; To other layer moves a part; files keep the layers "
+          "on 'Follows my ink' turns blue; tools only touch the layer in hand; the other colour button moves a picked part; files keep the layers "
           "and refuse odd ones; older brushes open as they were; Ducklings take the ink but keep their orange beaks",
           layers == [False, True] and pick_other == "#123456" and pick_mine == "#000000" and swapped == [[True, True], False]
           and cols == [True, [False, True], ["#2e86de", "#ff0000"]] and rt2 == [True, [False, True]] and all(odd)
@@ -4246,6 +4247,61 @@ with page_with_hooks(HOOK) as (page, errors):
           "bend dots: one in the middle of every copy on Repeat, a beginning and an end for every copy on Bend; saving a brush lets go of the kept drawing",
           [s["gap"] for s in seen] == [-0.6, -0.6] and all(s["copies"] > 12 and s["dots"][0] == s["copies"] and s["file"] and s["draft"] is None
           and s["gp"] == [-0.8, -0.8] and s["shown"] for s in seen) and seen[0]["off"] < 0.5 and seen[1]["dots"][1] == seen[1]["copies"] and low == [True, True], [seen, low])
+
+    # ----- brush window I7, step 2: outlines, ready shapes, Spin copies, sliding to the join, first size
+    p4_setup("p1", 32)
+    paint_tool(page, "pencil")
+    page.click("#magicBtn")
+    gal_click("#makeBrush")
+    page.evaluate("bwSet([]);bw.hist=[];bw.mode='bend';setSlider('bwLen',10);setSlider('bwGap',20);setSlider('bwSize',10);$('bwInk').value='#d8507a';syncBw();bwDraw()")
+    # one petal becomes a flower: the copies are the petal turned about the middle of the box
+    page.click('[data-bwr="Petal"]')
+    page.select_option("#bwSpinN", "6")
+    page.click("#bwSpin")
+    flower = page.evaluate("""()=>{const a=bw.art,c=bwLen()/2,m=a.map(q=>{const l=q.loops[0];let x=0,y=0;for(let i=0;i<l.length;i+=2){x+=l[i];y+=l[i+1];}return [2*x/l.length-c,2*y/l.length];});
+      const r=m.map(p=>Math.hypot(...p)),t=m.map(p=>Math.atan2(p[1],p[0]));
+      return [a.length,bwPicks().length,bw.hist.length,Math.max(...r)-Math.min(...r)<0.002,t.slice(1).every((x,i)=>Math.abs(((x-t[i])*180/Math.PI+720)%360-60)<0.5)];}""")
+    page.evaluate("bwPush(bw.art);bw.art=Array.from({length:399},()=>bw.art[0]);bwPickSet([0])")
+    page.click("#bwSpin")
+    too = page.evaluate("[bw.art.length,$('bwNote').hidden]")
+    page.click("#bwUndo")
+    ready = page.evaluate("""()=>{const o=[];for(const b of document.querySelectorAll('[data-bwr]')){bwSet([]);b.click();const x=bwBounds(bw.art,[0]);o.push([b.dataset.bwr,bw.art.length,bwPicks().length,b.title!=='',x.every(v=>v>-0.51&&v<1.01)]);}bwSet([]);return o;}""")
+    # an outline is a closed line: a ring with a hole, saved like any other line
+    page.click("#bwOutline")
+    page.click('[data-bw="ellipse"]')
+    bw_draw([(206, 64), (314, 136)])
+    page.click('[data-bw="rect"]')
+    bw_draw([(240, 90), (280, 110)])
+    page.click("#bwOutline")
+    rings = page.evaluate("bw.art.map(q=>[q.k,q.w,q.p[0]===q.p[q.p.length-2]&&q.p[1]===q.p[q.p.length-1],q.p.length])")
+    page.click('[data-bw="sel"]')
+    cb = page.locator("#bwCv").bounding_box()
+    kk = cb["width"] / 700
+    page.mouse.click(cb["x"] + 350 * kk, cb["y"] + 125 * kk)
+    hole = page.evaluate("bwPicks().length")
+    # slide to the join: the same stroke (its middle, away from the two ends), and twice brings the piece back
+    slide = page.evaluate("""()=>{const out=[];for(const gap of [20,0,-30])for(const mode of ['bend','stamp']){
+        bwSet([{k:'fill',loops:[[0.1,-0.3,0.5,-0.4,0.4,0.3]],c:'#cc3344'},{k:'line',p:[0.6,0.2,0.9,-0.2],w:0.08,c:'#000000'}]);bw.mode=mode;setSlider('bwGap',gap);const a=JSON.stringify(bw.art);
+        const pic=()=>{const c=document.createElement('canvas');c.width=900;c.height=80;const x=c.getContext('2d');x.fillStyle=x.strokeStyle='#336699';magicDraw(x,{k:'line',mg:'pat',pb:bwBrush(),p:[0,40,900,40],w:40,c:'#336699'},[1,0,0,1,0,0]);return x.getImageData(0,0,900,80).data;};
+        const st=bwStep()*40,p0=pic();$('bwJoin').click();const moved=JSON.stringify(bw.art)!==a,p1=pic(),d=Math.round(st/2);let off=0;
+        if(Math.abs(st/2-d)<1e-6)for(let y=0;y<80;y++)for(let x=200;x<600;x++){const i=4*(y*900+x),j=4*(y*900+x+d);if(Math.abs(p0[i+3]-p1[j+3])>60)off++;}
+        $('bwJoin').click();out.push([gap,mode,moved,off,JSON.stringify(bw.art)===a]);}return out;}""")
+    # the first size and what is said: too small to see grows, big enough stays
+    page.evaluate("bw.mode='bend';setSlider('bwGap',20);syncBw();setSlider('pen',0.5)")
+    page.click("#bwUse")
+    grown = page.evaluate("[val('pen')*screen().s>=34,$('status').textContent]")
+    gal_click("#makeBrush")
+    page.click('[data-bwr="Star"]')
+    page.evaluate("setSlider('pen',5.5)")
+    page.click("#bwOnce")
+    stays = page.evaluate("[val('pen'),$('status').textContent]")
+    check("I7 step 2: Spin copies makes an even ring of the picked petal (one Undo step, never past 400 parts); six ready shapes arrive picked and inside the "
+          "box; Outline only gives closed lines with an open middle; Slide to the join keeps the stroke the same and twice brings the piece back; a new "
+          "brush too small to see gets a bigger size, and the message says whether it is saved",
+          flower == [6, 6, 2, True, True] and too == [399, False] and len(ready) == 6 and all(r[1:] == [1, 1, True, True] for r in ready)
+          and [r[:3] for r in rings] == [["line", 0.1, True]] * 2 and rings[1][3] == 10 and hole == 0
+          and all(s[2] and s[3] < 60 and s[4] for s in slide) and grown[0] and "is saved" in grown[1] and "size" in grown[1]
+          and stays[0] == 5.5 and "not kept" in stays[1] and "size" not in stays[1], [flower, too, ready, rings, hole, slide, grown, stays])
 
     # ----- paint update P13: aperiodic doodles with the paint panel's brushes, colours and effects
     page.evaluate("$('amode').click()")

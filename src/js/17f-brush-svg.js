@@ -248,8 +248,8 @@ function svgLoad(text,fileName){
   if(out.length)say_.push('Left out: '+out.join(', ')+'.'+(r.left.texts?' Turn text into outlines in your drawing program to bring it along.':''));
   if(r.left.gradients)say_.push('Gradients became plain colours.');if(r.left['see-through parts'])say_.push('See-through parts became solid.');
   if(r.left['dashed lines'])say_.push('Dashed lines became plain lines.');
-  if(r.back)say_.push('It has a background: Rub out takes it away.');
-  if(!r.set)say_.push(f?'It has one colour, so it takes the ink you paint with.':'It keeps its own colours. To let a part take your ink, click it with To other layer.');
+  if(r.back)say_.push('It has a background: Erase part takes it away.');
+  if(!r.set)say_.push(f?'It has one colour, so it takes the ink you paint with.':'It keeps its own colours. To let a part take the colour you paint with, pick it with Select, then press Uses my paint colour.');
   svgSay(say_.join(' '));return true;
 }
 function svgSay(t){if($('brushWin').open){$('bwNote').textContent=t;$('bwNote').hidden=!t;}else if(t)say(t,true);}

@@ -218,7 +218,7 @@ body.bare .pill,body.bare #side,body.bare #hello{visibility:hidden!important;opa
 .here{outline:3px solid var(--on);outline-offset:3px;border-radius:8px}
 @media (max-width:700px){.keyRows{grid-template-columns:1fr}.cmdRow{min-height:44px;align-items:center}.cmdRow .cmdKeys{display:none}#keys{width:100%}#cmdWin{width:100%;margin:0 0 auto;border-radius:0 0 16px 16px}}
 #brushWin{margin:max(12px,calc(50vh - 325px)) auto auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:16px;max-width:calc(100vw - 32px)}
-#bwTools,#bwTools2{flex-wrap:wrap}
+#bwTools,#bwTools2,#bwColour{flex-wrap:wrap}#bwReady{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}#bwReady button{padding:6px 8px;display:flex;align-items:center}#bwLyHint{margin:0;min-height:30px}#bwJoin{align-self:flex-start}
 #brushWin h2{margin:0 0 10px;font-size:16px}.bwGrid{display:flex;gap:16px;flex-wrap:wrap}.bwGrid>div:first-child{flex:1 1 420px;min-width:0;max-width:700px}.bwSide{display:flex;flex-direction:column;gap:8px;width:260px}
 #bwCv{display:block;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;width:100%;height:auto;cursor:crosshair}
 #bwPrev{border:1px solid var(--line);border-radius:10px;background:#fff;max-width:100%}.bwHint{font-size:12px;color:var(--soft);margin:6px 0}
@@ -927,10 +927,10 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <h2 id="bwTitle">Make a brush</h2>
   <div class="bwGrid">
     <div>
-      <div id="bwTools" class="seg" role="group" aria-label="Draw with"><button data-bw="line" aria-pressed="true" title="Draw lines on the piece">Brush</button><button data-bw="straight" title="Drag a straight line">Line</button><button data-bw="shape" title="Draw round a shape: it is filled when you let go">Shape</button><button data-bw="rect" title="Drag to add a filled rectangle">Box</button><button data-bw="ellipse" title="Drag to add a filled ellipse">Ellipse</button></div>
-      <div id="bwTools2" class="seg" role="group" aria-label="Change the piece"><button data-bw="sel" title="Click a part to pick it, then drag it, resize it by its corners or turn it by the round knob. The colour and the line size then change it too">Select</button><button data-bw="can" title="Paint can: click an empty area to fill it, or a part to give it the colour">Fill</button><button data-bw="rub" title="Rub out: takes away each part you touch">Rub out</button><button data-bw="pick" title="Pick a colour: click a part to draw with its colour">Pick</button><button data-bw="move" title="Drag anywhere to move the whole piece, all its parts together">Move all</button><button data-bw="swap" title="Other layer: click a part on this layer to send it to the other one">To other layer</button><button id="bwCopy" aria-pressed="false" title="Copy: when pressed, Flip and Turn add a flipped or turned copy and keep the original, for symmetry">Copy</button><button id="bwFlipV" title="Flip the piece top to bottom (or only the picked parts)">Flip ↕</button><button id="bwFlipU" title="Flip the piece end to end (or only the picked parts)">Flip ↔</button><button id="bwTurn" title="Turn the piece half round">Turn</button></div>
+      <div id="bwTools" class="seg" role="group" aria-label="Draw with"><button data-bw="line" aria-pressed="true" title="Draw lines on the piece">Brush</button><button data-bw="straight" title="Drag a straight line">Line</button><button data-bw="shape" title="Draw round a shape: it is filled when you let go">Shape</button><button data-bw="rect" title="Drag to add a filled rectangle">Box</button><button data-bw="ellipse" title="Drag to add a filled ellipse">Ellipse</button><button id="bwOutline" aria-pressed="false" title="While this is pressed, Shape, Box, Ellipse and the ready shapes are drawn as an outline, as thick as the line size: rings, links, frames">Outline only</button><span id="bwReady" role="group" aria-label="Ready shapes"></span></div>
+      <div id="bwTools2" class="seg" role="group" aria-label="Change the piece"><button data-bw="sel" title="Click a part to pick it, then drag it, resize it by its corners or turn it by the round knob. The colour and the line size then change it too">Select</button><button data-bw="can" title="Paint can: click an empty area to fill it, or a part to give it the colour">Fill</button><button data-bw="rub" title="Takes away each part you touch">Erase part</button><button data-bw="pick" title="Click a part to draw with its colour">Take colour</button><button data-bw="move" title="Drag anywhere to move the whole piece, all its parts together">Move all</button><button id="bwCopy" aria-pressed="false" title="While this is pressed, Flip and Half turn add a flipped or turned copy beside the original, for symmetry">Keep original</button><button id="bwFlipV" title="Flip the piece top to bottom (or only the picked parts)">Flip ↕</button><button id="bwFlipU" title="Flip the piece end to end (or only the picked parts)">Flip ↔</button><button id="bwTurn" title="Turn the piece half round">Half turn</button></div>
       <canvas id="bwCv" width="700" height="320" title="Draw your piece here"></canvas>
-      <div id="bwPicked" class="bwRow" role="group" aria-label="The picked parts" hidden><button id="bwDup" title="Add a copy of the picked parts (Ctrl+D)">Duplicate</button><button id="bwFront" title="Put the picked parts on top of the others (])">To front</button><button id="bwBack" title="Put the picked parts under the others ([)">To back</button><button id="bwDel" title="Take away the picked parts (Delete)">Delete</button><button id="bwAll" title="Pick every part on this layer (Ctrl+A)">Pick all</button><button id="bwMore" aria-pressed="false" title="While this is pressed, each click adds a part or lets one go (the same as holding Shift)">Pick several</button></div>
+      <div id="bwPicked" class="bwRow" role="group" aria-label="The picked parts" hidden><button id="bwDup" title="Add a copy of the picked parts (Ctrl+D)">Duplicate</button><button id="bwFront" title="Put the picked parts on top of the others (])">To front</button><button id="bwBack" title="Put the picked parts under the others ([)">To back</button><button id="bwDel" title="Take away the picked parts (Delete)">Delete</button><button id="bwSpin" title="Repeat the picked parts in a ring round the small cross in the middle: one petal becomes a flower">Spin copies</button><select id="bwSpinN" aria-label="How many in the ring" title="How many in the ring, with the one you picked"><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option><option>12</option></select><button id="bwAll" title="Pick every part on this layer (Ctrl+A)">Pick all</button><button id="bwMore" aria-pressed="false" title="While this is pressed, each click adds a part or lets one go (the same as holding Shift)">Pick several</button></div>
       <p class="bwHint" id="bwHint">Draw inside the dashed box. The faint copies show how it joins its neighbours.</p>
       <div class="bwRow"><label title="The colour to draw the piece with">Colour <input id="bwInk" type="color" value="#c8863c"></label><button id="bwUndo" title="Take back the last thing drawn on the piece">Undo</button><button id="bwClear" title="Start the piece again">Clear</button><button id="bwSvg" title="Use a drawing saved as an SVG file as the piece: up to 400 shapes, where one with both a fill and an outline counts as two (Undo brings back the one you had)">Load an SVG</button><button id="bwSvgOut" title="Save the piece as an SVG file, to change in a drawing program and load again">Save as SVG</button></div>
       <p id="bwNote" class="bwHint" role="status" hidden></p>
@@ -940,10 +940,12 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <div data-slider="bwLen|Piece length|3|40|1|10"></div>
       <div id="bwMode" class="seg" role="group" aria-label="Along the stroke"><button data-bwm="stamp" title="Whole copies of the piece along the stroke, each turned to follow it">Repeat</button><button data-bwm="bend" aria-pressed="true" title="The piece bends round the curves of the stroke, copies joining up">Bend</button><button data-bwm="one" title="A stamp of your own: each click places one copy, and dragging turns it">Stamp</button></div>
       <div data-slider="bwGap|Gap|-80|200|5|20"></div>
-      <div id="bwColour" class="seg" role="group" aria-label="Layer"><button data-bwc="follow" aria-pressed="true" title="Draw on the layer that takes the colour you paint with (its lighter and darker parts become shades of it). The other layer shows faintly">Follows my ink</button><button data-bwc="keep" title="Draw on the layer that always keeps the colours it was drawn in. The other layer shows faintly">Keeps its colours</button></div>
+      <button id="bwJoin" title="Slides the piece half a step along, so the place where two copies meet is in the middle of the box and easy to tidy up. The stroke looks the same. Press again to slide back">Slide to the join</button>
+      <div id="bwColour" class="seg" role="group" aria-label="Layer"><button data-bwc="follow" aria-pressed="true" title="Draw on the layer that takes the colour you paint with (its lighter and darker parts become shades of it). The other layer shows faintly">Uses my paint colour</button><button data-bwc="keep" title="Draw on the layer that always keeps the colours it was drawn in. The other layer shows faintly">Keeps its own colours</button></div>
+      <p id="bwLyHint" class="bwHint"></p>
       <label class="row" title="Dots on the piece, on this preview and while you paint. Repeat and Stamp: the middle of each copy, where it turns. Bend: where each copy begins (white) and ends (black)"><input id="bwDots" type="checkbox"> Show bend dots</label>
       <canvas id="bwPrev" width="260" height="130" title="How a stroke with this brush looks"></canvas>
-      <div class="bwRow"><label class="bwRow" title="The brush's name in the gallery">Name <input id="bwName" type="text" maxlength="30" size="16"></label><button id="bwUse" title="Keep this brush in Yours (for next time too) and paint with it">Save brush</button><button id="bwOnce" title="Paint with this brush without keeping it for next time">Use once</button><button id="bwCancel" title="Close the window. Your drawing waits here for when you come back">Close</button></div>
+      <div class="bwRow"><label class="bwRow" title="The brush's name in the gallery">Name <input id="bwName" type="text" maxlength="30" size="16"></label><button id="bwUse" title="Keep this brush in Yours (for next time too) and paint with it">Save and use</button><button id="bwOnce" title="Paint with this brush without keeping it for next time">Try it</button><button id="bwCancel" title="Close the window. Your drawing waits here for when you come back">Close</button></div>
     </div>
   </div>
 </dialog>
@@ -7426,7 +7428,7 @@ function bwPiece(c,pb,m,ink,dim){
   c.globalAlpha=a0;
 }
 function bwDraw(){
-  const cv=$('bwCv'),c=cv.getContext('2d'),b=bwBox(),pb=bwBrush(),ink=pb.bc||(pb.art.find(q=>!q.kp)||pb.art[0]).c,live=bw.drag&&bw.drag.q;
+  const cv=$('bwCv'),c=cv.getContext('2d'),b=bwBox(),pb=bwBrush(),ink=pb.bc||(pb.art.find(q=>!q.kp)||pb.art[0]).c,live=bw.drag&&bwAs(bw.drag.q);
   // the mini canvas shows the parts as drawn (kp kept, so the other layer can be dimmed); the preview draws the brush itself
   const mine=live?bw.art.concat([{...live,kp:bw.ly==='keep'}]):bw.art,pv0=live?{...bwBrush(),art:mine.map(q=>bwOut(q,mine.some(x=>!x.kp)))}:pb;
   const shown={...pb,f:false,art:mine.length?mine:pb.art};
@@ -7455,16 +7457,17 @@ function openBrushWin(pb,picked){
   $('bwInk').value=pb?pb.art[pb.art.length-1].c:inkNow();
   if(pb){setSlider('bwLen',Math.round(pb.len*10));setSlider('bwGap',Math.round(pb.gap*100));}
   $('bwTitle').textContent=picked?'Change the picked strokes':pb?'Change this brush':'Make a brush';
-  $('bwUse').textContent=picked?'Save and change picked strokes':'Save brush';$('bwOnce').textContent=picked?'Change picked strokes once':'Use once';
+  $('bwUse').textContent=picked?'Save and change picked strokes':'Save and use';$('bwOnce').textContent=picked?'Change picked strokes once':'Try it';
   $('bwName').value=pb&&!pb.ready&&brushInfo.get(pb)?brushName(pb):pb&&pb.ready?brushName(pb)+' (mine)':nextName();Object.assign(bw,{art0:bw.art,mode0:bw.mode,gap0:val('bwGap'),L0:val('bwLen')});
   bwBack(pb?bwDrafts.get(pb):bwDraftNew);syncBw();$('brushWin').showModal();bwDraw();}
 function syncBw(){for(const b of document.querySelectorAll('[data-bw]'))pressed(b,b.dataset.bw===bw.tool);
   for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,b.dataset.bwc===bw.ly);
   for(const b of document.querySelectorAll('[data-bwm]'))pressed(b,b.dataset.bwm===bw.mode);
   $('bwUse').disabled=$('bwOnce').disabled=$('bwSvgOut').disabled=!bw.art.length;$('bwGap').closest('label,.row,[data-slider]').hidden=bw.mode==='one';
-  const picks=bwPicks().length;$('bwPicked').hidden=bw.tool!=='sel';for(const id of ['bwDup','bwFront','bwBack','bwDel'])$(id).disabled=!picks;$('bwAll').disabled=!bw.art.length;
+  const picks=bwPicks().length;$('bwPicked').hidden=bw.tool!=='sel';$('bwLyHint').textContent=picks?'Press the other one to change the picked parts.':bw.ly==='keep'?'Parts you draw now stay exactly these colours.':'Parts you draw now take the colour you paint with; lighter and darker parts become shades of it.';
+  $('bwJoin').hidden=bw.mode==='one';$('bwJoin').disabled=!bw.art.length;for(const id of ['bwDup','bwFront','bwBack','bwDel','bwSpin'])$(id).disabled=!picks;$('bwAll').disabled=!bw.art.length;
   $('bwHint').textContent=bw.tool==='sel'?picks?'Drag to move. Corners resize, sides stretch, the round knob turns. Click beside it to let go.':'Click a part to pick it. Hold Shift, or press Pick several, for more than one.':bw.mode==='one'?'The stamp is as tall as the box; parts may reach past it.':'Draw inside the dashed box. The faint copies show how it joins its neighbours.';$('bwUndo').disabled=!(bw.hist&&bw.hist.length);
-  $('bwCv').style.cursor=bw.tool==='sel'?'default':bw.tool==='move'?'move':bw.tool==='pick'||bw.tool==='can'||bw.tool==='rub'||bw.tool==='swap'?'pointer':'crosshair';}
+  $('bwCv').style.cursor=bw.tool==='sel'?'default':bw.tool==='move'?'move':bw.tool==='pick'||bw.tool==='can'||bw.tool==='rub'?'pointer':'crosshair';}
 // every change to the piece goes through bwSet, so Undo takes back the last one, whatever it was (P9h2)
 // (a new part goes on the layer in hand; changed parts keep theirs)
 function bwPush(a){(bw.hist||(bw.hist=[])).push(a);if(bw.hist.length>100)bw.hist.shift();}
@@ -7481,7 +7484,6 @@ function bwDown(e){
   else if(bw.tool==='shape')bw.drag={q:{k:'fill',loops:[[p[0],p[1]]],c}};
   else if(bw.tool==='pick'){const i=bwPartAt(e);if(i>=0)$('bwInk').value=bw.art[i].c;bw.drag=null;return;}
   else if(bw.tool==='rub'){bw.drag={rub:true,art0:bw.art};bwRub(e);return;}
-  else if(bw.tool==='swap'){bw.drag=null;const i=bwPartAt(e);if(i>=0)bwSet(bw.art.map((q,j)=>j===i?{...q,kp:!q.kp}:q));return;}  // P10b: to the other layer
   else if(bw.tool==='can'){bw.drag=null;bwCan(e,p,c);return;}
   else if(bw.tool==='move')bw.drag={from:p,art0:bw.art,q:null};
   else bw.drag={from:p,q:null,c};
@@ -7506,9 +7508,9 @@ function bwUp(e){
   if(!d||!d.q){bwDraw();return;}
   const q=d.q;
   if(bw.tool==='straight'){if(Math.hypot(q.p[2]-q.p[0],q.p[3]-q.p[1])>0.01)bwAdd({...q,p:r3p(q.p),w:r3(q.w)});else bwDraw();}
-  else if(bw.tool==='rect'){const l=q.loops[0];if(Math.abs(l[2]-l[0])>0.01&&Math.abs(l[5]-l[1])>0.01)bwAdd({...q,loops:[r3p(l)]});else bwDraw();}
+  else if(bw.tool==='rect'){const l=q.loops[0];if(Math.abs(l[2]-l[0])>0.01&&Math.abs(l[5]-l[1])>0.01)bwAdd(bwAs({...q,loops:[r3p(l)]}));else bwDraw();}
   else if(q.k==='line')bwAdd({...q,p:bwThin(q.p,false),w:r3(q.w)});
-  else if(q.loops[0].length>=6){const l=bwThin(q.loops[0],true);if(l.length>=6)bwAdd({...q,loops:[l]});else bwDraw();}
+  else if(q.loops[0].length>=6){const l=bwThin(q.loops[0],true);if(l.length>=6)bwAdd(bwAs({...q,loops:[l]}));else bwDraw();}
   else bwDraw();
 }
 // ----- more canvas tools (P9h2): straight line, rectangle, paint can, rub out, pick a colour, move, flip and turn
@@ -7567,7 +7569,7 @@ function useBrush(keep){
   }
   const at=bw.edit?madeBrushes.indexOf(bw.edit):-1;
   madeBrushes=at>=0?madeBrushes.map((b,i)=>i===at?pb:b):madeBrushes.concat([pb]);
-  keepBrushes();brushVer++;curBrush=pb;$('brushWin').close();bwDone();setPaintTool('pattern');
+  keepBrushes();brushVer++;curBrush=pb;$('brushWin').close();bwDone();setPaintTool('pattern');bwWelcome(pb,keep);
 }
 // the brushes to offer: made this visit, then any others the design's strokes use
 const pbKeys=new WeakMap(),pbKey=pb=>{let k=pbKeys.get(pb);if(!k){k=JSON.stringify([pb.len,pb.gap,pb.mode,pb.f,pb.bc||null,pb.art.map(q=>[q.k,q.c,q.w||0,q.p||q.loops,q.kp?1:0]),...(pb.one?[1]:[])]);pbKeys.set(pb,k);}return k;};
@@ -7603,7 +7605,7 @@ function galTile(pb,attr,val,mine){
   const n=document.createElement('span');n.className='bgName';n.textContent=name;
   const sy=document.createElement('span');sy.className='bgSym';
   for(const [ch,tip] of [pb.one?['\u2316','A stamp: click to place one']:pb.mode==='bend'?['\u223F','Bends round curves']:['\u2058','Stamps whole copies'],pb.f?['\u25CF','Follows your ink']:['\u25D1','Keeps its own colours'],
-      ...(mine&&!(info&&info.kept)?[['\u25CB','Used once: not kept for next time']]:[])]){const e=document.createElement('span');e.textContent=ch;e.title=tip;if(ch==='\u25CF')e.style.color=inkNow();sy.append(e);}
+      ...(mine&&!(info&&info.kept)?[['\u25CB','Only tried: not kept for next time']]:[])]){const e=document.createElement('span');e.textContent=ch;e.title=tip;if(ch==='\u25CF')e.style.color=inkNow();sy.append(e);}
   b.append(n,sy);b.onclick=()=>{curBrush=pb;galOpen(false);setPaintTool('pattern');};t.append(b);
   const acts=document.createElement('span');acts.className='bgActs';
   const act=(label,key,tip,fn)=>{const x=document.createElement('button');x.textContent=label;x.dataset[key]=val;x.title=tip;x.onclick=fn;acts.append(x);};
@@ -7677,7 +7679,6 @@ $('bwTurn').onclick=()=>bwFlip(-1,-1);
 $('bwCopy').onclick=()=>{bw.copy=!bw.copy;pressed($('bwCopy'),bw.copy);};
 for(const b of document.querySelectorAll('[data-bw]'))b.onclick=()=>{bwSettle();bw.tool=b.dataset.bw;syncBw();bwDraw();};
 for(const b of document.querySelectorAll('[data-bwm]'))b.onclick=()=>{bw.mode=b.dataset.bwm;syncBw();bwDraw();};
-for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>{bwSettle();bw.ly=b.dataset.bwc;syncBw();bwDraw();};
 $('bwLen').addEventListener('input',()=>{bw.len=undefined;});$('bwLenN').addEventListener('input',()=>{bw.len=undefined;});
 for(const id of ['bwLen','bwGap','bwSize'])$(id).addEventListener('input',bwDraw);
 $('bwCv').onpointerdown=bwDown;$('bwCv').onpointermove=bwMove;$('bwCv').onpointerup=$('bwCv').onpointercancel=bwUp;
@@ -7964,8 +7965,8 @@ function svgLoad(text,fileName){
   if(out.length)say_.push('Left out: '+out.join(', ')+'.'+(r.left.texts?' Turn text into outlines in your drawing program to bring it along.':''));
   if(r.left.gradients)say_.push('Gradients became plain colours.');if(r.left['see-through parts'])say_.push('See-through parts became solid.');
   if(r.left['dashed lines'])say_.push('Dashed lines became plain lines.');
-  if(r.back)say_.push('It has a background: Rub out takes it away.');
-  if(!r.set)say_.push(f?'It has one colour, so it takes the ink you paint with.':'It keeps its own colours. To let a part take your ink, click it with To other layer.');
+  if(r.back)say_.push('It has a background: Erase part takes it away.');
+  if(!r.set)say_.push(f?'It has one colour, so it takes the ink you paint with.':'It keeps its own colours. To let a part take the colour you paint with, pick it with Select, then press Uses my paint colour.');
   svgSay(say_.join(' '));return true;
 }
 function svgSay(t){if($('brushWin').open){$('bwNote').textContent=t;$('bwNote').hidden=!t;}else if(t)say(t,true);}
@@ -8056,6 +8057,7 @@ function bwDelete(){const s=new Set(bwPicks());if(s.size){bwSettle();bwSet(bw.ar
 function bwAll(){bwPickSet(bw.art.map((_,i)=>i).filter(i=>!!bw.art[i].kp===(bw.ly==='keep')));}
 function bwSelDraw(c){
   const d=bw.drag,ids=d&&d.sel?d.ids:bwPicks();if(!ids.length)return;const k=bwK(),turning=d&&d.sel==='turn'&&d.moved,F=bwFrame(turning?d.box:bwBounds(bw.art,ids)),b=bwBox();
+  if(!d){const x=b.x0+b.L/2,r=6*k;c.beginPath();c.moveTo(x-r,b.yc);c.lineTo(x+r,b.yc);c.moveTo(x,b.yc-r);c.lineTo(x,b.yc+r);c.lineWidth=3*k;c.strokeStyle='rgba(255,255,255,.8)';c.stroke();c.lineWidth=1.2*k;c.strokeStyle='#555';c.stroke();}  // the middle, which Spin copies turns about
   c.save();
   if(turning){const x=b.x0+(d.box[0]+d.box[2])/2*BW_S,y=b.yc+(d.box[1]+d.box[3])/2*BW_S;c.translate(x,y);c.rotate(d.t);c.translate(-x,-y);}
   const line=p=>{c.lineWidth=3*k;c.strokeStyle='rgba(255,255,255,.9)';c.stroke(p);c.lineWidth=1.3*k;c.strokeStyle='#1f5fd0';c.stroke(p);};
@@ -8136,6 +8138,60 @@ function bwDone(){if(bw.edit)bwDrafts.delete(bw.edit);else{bwDraftNew=null;bwDra
 addEventListener('pagehide',()=>{if(bwDraftWait)bwDraftWrite();});
 try{const o=JSON.parse(localStorage.getItem('monotile-brushdraft')||'null');if(o&&o.b){const b=readBrush(o.b);
   bwDraftNew={art:b.art.map(q=>({...q,kp:!b.f||!!q.kp})),ly:o.ly==='keep'?'keep':'follow',mode:b.one?'one':b.mode,bc:b.bc||null,len:b.len,L:Math.round(b.len*10),gap:Math.round(b.gap*100),name:String(o.name||'My brush').slice(0,30),hist:[]};}}catch(e){}
+// ---------- the brush window, step 2 (I7): outlines, ready shapes, Spin copies, sliding to the join, first size ----------
+// Outline: Shape, Box, Ellipse and the ready shapes become a closed line of the line size in hand, so files need nothing new
+function bwAs(q){return q&&bw.outline&&q.k==='fill'?{k:'line',p:r3p(q.loops[0].concat(q.loops[0].slice(0,2))),w:r3(val('bwSize')/100),c:q.c}:q;}
+// ready shapes round the middle of the box (one brush width = 1, up is minus), as curves [x1,y1,x2,y2,x,y] from a start, or as corners.
+// The petal stands on the middle, so Spin copies makes a flower of it at once.
+const BW_READY=[
+  ['Petal',[0,0],[[-0.28,-0.2,-0.2,-0.46,0,-0.46],[0.2,-0.46,0.28,-0.2,0,0]]],
+  ['Leaf',[-0.45,0],[[-0.2,-0.3,0.2,-0.26,0.45,0],[0.2,0.26,-0.2,0.3,-0.45,0]]],
+  ['Heart',[0,0.4],[[-0.64,-0.04,-0.42,-0.52,0,-0.2],[0.42,-0.52,0.64,-0.04,0,0.4]]],
+  ['Star',null,Array.from({length:10},(_,i)=>{const a=i*Math.PI/5-Math.PI/2,r=i%2?0.19:0.45;return [r*Math.cos(a),r*Math.sin(a)];})],
+  ['Triangle',null,[[0,-0.4],[0.44,0.34],[-0.44,0.34]]],
+  ['Moon',[0.16,-0.43],[[-0.5,-0.43,-0.5,0.43,0.16,0.43],[-0.16,0.25,-0.16,-0.25,0.16,-0.43]]]
+];
+function bwReadyLoop([,from,seg]){
+  if(!from)return seg.flat();const o=[];let a=from;
+  for(const s of seg){for(let i=0;i<14;i++){const t=i/14,u=1-t;for(const j of [0,1])o.push(u*u*u*a[j]+3*u*u*t*s[j]+3*u*t*t*s[2+j]+t*t*t*s[4+j]);}a=[s[4],s[5]];}
+  return o;
+}
+for(const r of BW_READY){
+  const b=document.createElement('button'),l=bwReadyLoop(r);let d='';for(let i=0;i<l.length;i+=2){const k=r[0]==='Petal'?38:20;d+=(i?'L':'M')+(12+l[i]*k).toFixed(1)+' '+(12+(l[i+1]+(k>20?0.23:0))*k).toFixed(1);}
+  b.dataset.bwr=r[0];b.title='Add a '+r[0].toLowerCase()+' in the middle, picked and ready to move';b.setAttribute('aria-label',r[0]);b.innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${d}Z" fill="currentColor"/></svg>`;
+  b.onclick=()=>{const k=Math.min(1,Math.max(0.4,bwLen())),c=bwLen()/2;bw.tool='sel';bwCommit(bw.art.concat([bwAs({k:'fill',loops:[r3p(l.map((v,i)=>v*k+(i%2?0:c)))],c:$('bwInk').value.toLowerCase(),kp:bw.ly==='keep'})]).map(q=>'kp' in q?q:{...q,kp:bw.ly==='keep'}),[bw.art.length]);};
+  $('bwReady').append(b);
+}
+$('bwOutline').onclick=()=>{bw.outline=!bw.outline;pressed($('bwOutline'),bw.outline);};
+// Spin copies: the picked parts, repeated in a ring round the middle of the box (the small cross)
+function bwSpin(){
+  const ids=bwPicks(),n=+$('bwSpinN').value,c=bwLen()/2;if(!ids.length)return;bwSettle();
+  if(bw.art.length+ids.length*(n-1)>400){svgSay('That would be too many parts: a brush can have 400.');return;}
+  let art=bw.art,all=ids.slice();
+  for(let j=1;j<n;j++){const t=j*2*Math.PI/n,C=Math.cos(t),s=Math.sin(t),m=bwChange(bw.art,ids,(u,v)=>[c+(u-c)*C-v*s,(u-c)*s+v*C]);for(const i of ids){all.push(art.length);art=art.concat([m[i]]);}}
+  bwCommit(art,all);
+}
+$('bwSpin').onclick=bwSpin;
+// Slide to the join: every part goes half a step along, and the ones that leave the end come in at the start. The copies are a step
+// apart, so the stroke looks the same, but the place where two copies meet is now in the middle of the box. Nothing is cut.
+function bwJoin(){
+  if(!bw.art.length||bw.mode==='one')return;bwSettle();const st=bwStep(),c=bwLen()/2,ids=bwPicks();
+  bwCommit(bw.art.map((q,i)=>{const b=bwBounds(bw.art,[i]),m=(b[0]+b[2])/2+st/2-c,by=st/2-st*Math.floor(m/st+0.5);return bwChange([q],[0],(u,v)=>[u+by,v])[0];}),ids);
+}
+$('bwJoin').onclick=bwJoin;
+// with parts picked, the two colour buttons change those parts (else only what is drawn from now on)
+function bwKind(ly){
+  const ids=bwPicks();bwSettle();
+  if(!ids.length||ly===bw.ly){bw.ly=ly;syncBw();bwDraw();return;}
+  const s=new Set(ids),art=bw.art.map((q,i)=>s.has(i)?{...q,kp:ly==='keep'}:q);bw.ly=ly;bwCommit(art,ids);
+}
+for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>bwKind(b.dataset.bwc);
+// after Save and use, or Try it: a new brush starts big enough to see, and the message says what happened to it
+function bwWelcome(pb,keep){
+  let big='';
+  if(!bw.edit&&!pb.one&&!aperDoodling()){const s=screen().s;if(val('pen')*s<34){setSlider('pen',Math.min(6,Math.ceil(400/s)/10));big=` The size is now ${val('pen')}, so you can see it.`;}}
+  say((keep?`"${brushName(pb)}" is saved with your brushes.`:`Trying "${brushName(pb)}". It is not kept for next time: to keep it, choose Edit in the brush library, then Save and use.`)+(pb.f?' It paints in the colour in hand.':'')+big);
+}
 // ---------- extras ----------
 for(const name of Object.keys(THEMES))$('theme').append(new Option(name));
 $('theme').onchange=()=>{useTheme($('theme').value);autosave();redraw();};

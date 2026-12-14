@@ -176,7 +176,7 @@ function bwPiece(c,pb,m,ink,dim){
   c.globalAlpha=a0;
 }
 function bwDraw(){
-  const cv=$('bwCv'),c=cv.getContext('2d'),b=bwBox(),pb=bwBrush(),ink=pb.bc||(pb.art.find(q=>!q.kp)||pb.art[0]).c,live=bw.drag&&bw.drag.q;
+  const cv=$('bwCv'),c=cv.getContext('2d'),b=bwBox(),pb=bwBrush(),ink=pb.bc||(pb.art.find(q=>!q.kp)||pb.art[0]).c,live=bw.drag&&bwAs(bw.drag.q);
   // the mini canvas shows the parts as drawn (kp kept, so the other layer can be dimmed); the preview draws the brush itself
   const mine=live?bw.art.concat([{...live,kp:bw.ly==='keep'}]):bw.art,pv0=live?{...bwBrush(),art:mine.map(q=>bwOut(q,mine.some(x=>!x.kp)))}:pb;
   const shown={...pb,f:false,art:mine.length?mine:pb.art};
@@ -205,16 +205,17 @@ function openBrushWin(pb,picked){
   $('bwInk').value=pb?pb.art[pb.art.length-1].c:inkNow();
   if(pb){setSlider('bwLen',Math.round(pb.len*10));setSlider('bwGap',Math.round(pb.gap*100));}
   $('bwTitle').textContent=picked?'Change the picked strokes':pb?'Change this brush':'Make a brush';
-  $('bwUse').textContent=picked?'Save and change picked strokes':'Save brush';$('bwOnce').textContent=picked?'Change picked strokes once':'Use once';
+  $('bwUse').textContent=picked?'Save and change picked strokes':'Save and use';$('bwOnce').textContent=picked?'Change picked strokes once':'Try it';
   $('bwName').value=pb&&!pb.ready&&brushInfo.get(pb)?brushName(pb):pb&&pb.ready?brushName(pb)+' (mine)':nextName();Object.assign(bw,{art0:bw.art,mode0:bw.mode,gap0:val('bwGap'),L0:val('bwLen')});
   bwBack(pb?bwDrafts.get(pb):bwDraftNew);syncBw();$('brushWin').showModal();bwDraw();}
 function syncBw(){for(const b of document.querySelectorAll('[data-bw]'))pressed(b,b.dataset.bw===bw.tool);
   for(const b of document.querySelectorAll('[data-bwc]'))pressed(b,b.dataset.bwc===bw.ly);
   for(const b of document.querySelectorAll('[data-bwm]'))pressed(b,b.dataset.bwm===bw.mode);
   $('bwUse').disabled=$('bwOnce').disabled=$('bwSvgOut').disabled=!bw.art.length;$('bwGap').closest('label,.row,[data-slider]').hidden=bw.mode==='one';
-  const picks=bwPicks().length;$('bwPicked').hidden=bw.tool!=='sel';for(const id of ['bwDup','bwFront','bwBack','bwDel'])$(id).disabled=!picks;$('bwAll').disabled=!bw.art.length;
+  const picks=bwPicks().length;$('bwPicked').hidden=bw.tool!=='sel';$('bwLyHint').textContent=picks?'Press the other one to change the picked parts.':bw.ly==='keep'?'Parts you draw now stay exactly these colours.':'Parts you draw now take the colour you paint with; lighter and darker parts become shades of it.';
+  $('bwJoin').hidden=bw.mode==='one';$('bwJoin').disabled=!bw.art.length;for(const id of ['bwDup','bwFront','bwBack','bwDel','bwSpin'])$(id).disabled=!picks;$('bwAll').disabled=!bw.art.length;
   $('bwHint').textContent=bw.tool==='sel'?picks?'Drag to move. Corners resize, sides stretch, the round knob turns. Click beside it to let go.':'Click a part to pick it. Hold Shift, or press Pick several, for more than one.':bw.mode==='one'?'The stamp is as tall as the box; parts may reach past it.':'Draw inside the dashed box. The faint copies show how it joins its neighbours.';$('bwUndo').disabled=!(bw.hist&&bw.hist.length);
-  $('bwCv').style.cursor=bw.tool==='sel'?'default':bw.tool==='move'?'move':bw.tool==='pick'||bw.tool==='can'||bw.tool==='rub'||bw.tool==='swap'?'pointer':'crosshair';}
+  $('bwCv').style.cursor=bw.tool==='sel'?'default':bw.tool==='move'?'move':bw.tool==='pick'||bw.tool==='can'||bw.tool==='rub'?'pointer':'crosshair';}
 // every change to the piece goes through bwSet, so Undo takes back the last one, whatever it was (P9h2)
 // (a new part goes on the layer in hand; changed parts keep theirs)
 function bwPush(a){(bw.hist||(bw.hist=[])).push(a);if(bw.hist.length>100)bw.hist.shift();}
@@ -231,7 +232,6 @@ function bwDown(e){
   else if(bw.tool==='shape')bw.drag={q:{k:'fill',loops:[[p[0],p[1]]],c}};
   else if(bw.tool==='pick'){const i=bwPartAt(e);if(i>=0)$('bwInk').value=bw.art[i].c;bw.drag=null;return;}
   else if(bw.tool==='rub'){bw.drag={rub:true,art0:bw.art};bwRub(e);return;}
-  else if(bw.tool==='swap'){bw.drag=null;const i=bwPartAt(e);if(i>=0)bwSet(bw.art.map((q,j)=>j===i?{...q,kp:!q.kp}:q));return;}  // P10b: to the other layer
   else if(bw.tool==='can'){bw.drag=null;bwCan(e,p,c);return;}
   else if(bw.tool==='move')bw.drag={from:p,art0:bw.art,q:null};
   else bw.drag={from:p,q:null,c};
@@ -256,9 +256,9 @@ function bwUp(e){
   if(!d||!d.q){bwDraw();return;}
   const q=d.q;
   if(bw.tool==='straight'){if(Math.hypot(q.p[2]-q.p[0],q.p[3]-q.p[1])>0.01)bwAdd({...q,p:r3p(q.p),w:r3(q.w)});else bwDraw();}
-  else if(bw.tool==='rect'){const l=q.loops[0];if(Math.abs(l[2]-l[0])>0.01&&Math.abs(l[5]-l[1])>0.01)bwAdd({...q,loops:[r3p(l)]});else bwDraw();}
+  else if(bw.tool==='rect'){const l=q.loops[0];if(Math.abs(l[2]-l[0])>0.01&&Math.abs(l[5]-l[1])>0.01)bwAdd(bwAs({...q,loops:[r3p(l)]}));else bwDraw();}
   else if(q.k==='line')bwAdd({...q,p:bwThin(q.p,false),w:r3(q.w)});
-  else if(q.loops[0].length>=6){const l=bwThin(q.loops[0],true);if(l.length>=6)bwAdd({...q,loops:[l]});else bwDraw();}
+  else if(q.loops[0].length>=6){const l=bwThin(q.loops[0],true);if(l.length>=6)bwAdd(bwAs({...q,loops:[l]}));else bwDraw();}
   else bwDraw();
 }
 // ----- more canvas tools (P9h2): straight line, rectangle, paint can, rub out, pick a colour, move, flip and turn
@@ -317,7 +317,7 @@ function useBrush(keep){
   }
   const at=bw.edit?madeBrushes.indexOf(bw.edit):-1;
   madeBrushes=at>=0?madeBrushes.map((b,i)=>i===at?pb:b):madeBrushes.concat([pb]);
-  keepBrushes();brushVer++;curBrush=pb;$('brushWin').close();bwDone();setPaintTool('pattern');
+  keepBrushes();brushVer++;curBrush=pb;$('brushWin').close();bwDone();setPaintTool('pattern');bwWelcome(pb,keep);
 }
 // the brushes to offer: made this visit, then any others the design's strokes use
 const pbKeys=new WeakMap(),pbKey=pb=>{let k=pbKeys.get(pb);if(!k){k=JSON.stringify([pb.len,pb.gap,pb.mode,pb.f,pb.bc||null,pb.art.map(q=>[q.k,q.c,q.w||0,q.p||q.loops,q.kp?1:0]),...(pb.one?[1]:[])]);pbKeys.set(pb,k);}return k;};
@@ -353,7 +353,7 @@ function galTile(pb,attr,val,mine){
   const n=document.createElement('span');n.className='bgName';n.textContent=name;
   const sy=document.createElement('span');sy.className='bgSym';
   for(const [ch,tip] of [pb.one?['\u2316','A stamp: click to place one']:pb.mode==='bend'?['\u223F','Bends round curves']:['\u2058','Stamps whole copies'],pb.f?['\u25CF','Follows your ink']:['\u25D1','Keeps its own colours'],
-      ...(mine&&!(info&&info.kept)?[['\u25CB','Used once: not kept for next time']]:[])]){const e=document.createElement('span');e.textContent=ch;e.title=tip;if(ch==='\u25CF')e.style.color=inkNow();sy.append(e);}
+      ...(mine&&!(info&&info.kept)?[['\u25CB','Only tried: not kept for next time']]:[])]){const e=document.createElement('span');e.textContent=ch;e.title=tip;if(ch==='\u25CF')e.style.color=inkNow();sy.append(e);}
   b.append(n,sy);b.onclick=()=>{curBrush=pb;galOpen(false);setPaintTool('pattern');};t.append(b);
   const acts=document.createElement('span');acts.className='bgActs';
   const act=(label,key,tip,fn)=>{const x=document.createElement('button');x.textContent=label;x.dataset[key]=val;x.title=tip;x.onclick=fn;acts.append(x);};
@@ -427,7 +427,6 @@ $('bwTurn').onclick=()=>bwFlip(-1,-1);
 $('bwCopy').onclick=()=>{bw.copy=!bw.copy;pressed($('bwCopy'),bw.copy);};
 for(const b of document.querySelectorAll('[data-bw]'))b.onclick=()=>{bwSettle();bw.tool=b.dataset.bw;syncBw();bwDraw();};
 for(const b of document.querySelectorAll('[data-bwm]'))b.onclick=()=>{bw.mode=b.dataset.bwm;syncBw();bwDraw();};
-for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>{bwSettle();bw.ly=b.dataset.bwc;syncBw();bwDraw();};
 $('bwLen').addEventListener('input',()=>{bw.len=undefined;});$('bwLenN').addEventListener('input',()=>{bw.len=undefined;});
 for(const id of ['bwLen','bwGap','bwSize'])$(id).addEventListener('input',bwDraw);
 $('bwCv').onpointerdown=bwDown;$('bwCv').onpointermove=bwMove;$('bwCv').onpointerup=$('bwCv').onpointercancel=bwUp;

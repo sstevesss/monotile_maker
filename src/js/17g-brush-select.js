@@ -72,6 +72,7 @@ function bwDelete(){const s=new Set(bwPicks());if(s.size){bwSettle();bwSet(bw.ar
 function bwAll(){bwPickSet(bw.art.map((_,i)=>i).filter(i=>!!bw.art[i].kp===(bw.ly==='keep')));}
 function bwSelDraw(c){
   const d=bw.drag,ids=d&&d.sel?d.ids:bwPicks();if(!ids.length)return;const k=bwK(),turning=d&&d.sel==='turn'&&d.moved,F=bwFrame(turning?d.box:bwBounds(bw.art,ids)),b=bwBox();
+  if(!d){const x=b.x0+b.L/2,r=6*k;c.beginPath();c.moveTo(x-r,b.yc);c.lineTo(x+r,b.yc);c.moveTo(x,b.yc-r);c.lineTo(x,b.yc+r);c.lineWidth=3*k;c.strokeStyle='rgba(255,255,255,.8)';c.stroke();c.lineWidth=1.2*k;c.strokeStyle='#555';c.stroke();}  // the middle, which Spin copies turns about
   c.save();
   if(turning){const x=b.x0+(d.box[0]+d.box[2])/2*BW_S,y=b.yc+(d.box[1]+d.box[3])/2*BW_S;c.translate(x,y);c.rotate(d.t);c.translate(-x,-y);}
   const line=p=>{c.lineWidth=3*k;c.strokeStyle='rgba(255,255,255,.9)';c.stroke(p);c.lineWidth=1.3*k;c.strokeStyle='#1f5fd0';c.stroke(p);};
