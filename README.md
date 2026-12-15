@@ -21,10 +21,11 @@ Overall      ███████████████████░  47 of
 ✅ New starter designs                                             done
 🔶 Whole-app speed review                                          1 of 5 batches
 ✅ Old side menus moved into the new design                       done
+✅ Hot ring, Explore, brush window and our own icons              done
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
 ```
 
-Updated 2026-12-14. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-16. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
