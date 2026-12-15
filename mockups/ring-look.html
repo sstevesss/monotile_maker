@@ -1,0 +1,115 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Hot ring: its look (I4 / I5)</title>
+<!-- A picture-only mockup: nothing in it works and the app is unchanged. Three looks for the hot ring next to today's, light and dark, at real size. -->
+<style>
+body{margin:0;padding:22px 26px;background:#e9e6df;color:#22252b;font:14px/1.4 "Segoe UI",system-ui,sans-serif;width:1240px;box-sizing:border-box}
+h1{font-size:21px;margin:0 0 2px}h2{font-size:16px;margin:0 0 2px}p{margin:0 0 10px;color:#5b5f68}
+.card{background:#fff;border-radius:14px;padding:14px 18px;margin:0 0 12px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.col h2 b{display:inline-block;width:22px;height:22px;border-radius:50%;background:#2e5eaa;color:#fff;text-align:center;font-size:13px;line-height:22px;margin-right:6px}
+.col>p{min-height:150px;font-size:13px}
+.stage{position:relative;height:300px;border-radius:10px;overflow:hidden;margin-bottom:8px;
+  background:conic-gradient(from 0deg at 50% 50%,#c4637f 0 25%,#4f8ac0 0 50%,#c4637f 0 75%,#4f8ac0 0) 0 0/120px 120px}
+.stage.b2{background:conic-gradient(from 0deg,#e8a33a 0 25%,#6aa05a 0 50%,#e8a33a 0 75%,#6aa05a 0) 30px 0/120px 120px}
+.stage::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 59px,rgba(0,0,0,.6) 59px 60px),repeating-linear-gradient(0deg,transparent 0 59px,rgba(0,0,0,.6) 59px 60px);pointer-events:none}
+.L{--ui:rgba(255,255,255,.94);--panel:#fff;--ink:#22252b;--soft:#6b6f78;--line:#dedad2;--on:#2e5eaa;--chip:#f1eee8;--plate:#dfe8f6;--tan:#d2bc95;--paper:#f4f1ea;--sh:0 2px 10px rgba(0,0,0,.18)}
+.D{--ui:rgba(34,37,43,.94);--panel:#22252b;--ink:#eceae4;--soft:#9aa0aa;--line:#3a3e47;--on:#5b8fe0;--chip:#2c3038;--plate:#2f3b52;--tan:#a8936f;--paper:#30343c;--sh:0 2px 12px rgba(0,0,0,.5)}
+.p{--a:#e8973a;--b:#3f86bd;--c:#4f8a4a;--d:#c4637f;--e:var(--tan);--k:var(--ink);--w:#fff;--lw:#fff}
+.ringbox{position:absolute;left:30px;top:22px;width:200px;height:250px;z-index:1}
+.ringbox svg.r{position:absolute;left:0;top:0;width:200px;height:200px;overflow:visible}
+.slot,.hub,.fold{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.slot canvas,.fold canvas{display:block}.ic{width:23px;height:23px;overflow:visible;filter:drop-shadow(0 .7px .5px rgba(0,0,0,.28))}
+.bar{position:absolute;left:24px;top:208px;width:152px;height:34px;display:flex;align-items:center;justify-content:space-between;padding:2px;border-radius:17px;background:var(--ui);border:1px solid var(--line);box-shadow:var(--sh);box-sizing:border-box}
+.bar span{width:36px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--ink)}.bar .ic{width:17px;height:17px;filter:none}.bar .grip{color:var(--soft)}
+.foldwrap{position:absolute;right:16px;bottom:14px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000}
+.lab{position:absolute;left:10px;top:8px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000;z-index:2}
+.notes{font-size:13px;color:#3b3f47;margin:0;padding-left:18px}.notes li{margin:2px 0}
+.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.pics>div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pics .row{display:flex;gap:8px;padding:8px;border-radius:10px}.pics h3{font-size:14px;margin:0 0 4px;width:100%}
+</style><body><script src="icon-set.js"></script><script>
+const ALL={...I,...J,...K},icon=(n,cls='ic')=>`<svg class="${cls}" viewBox="0 0 48 48">${ALL[n]}</svg>`;
+const INK='#b8324a',R=70,C=100;   // the colour in hand, the slot circle radius, the ring's middle
+// ---------- brush pictures (canvas) ----------
+function strokePic(kind,{size=44,bg=null,full=false,ink=INK,clip=true}={}){
+  const k=2,c=document.createElement('canvas'),x=c.getContext('2d'),n=size;c.width=c.height=n*k;c.style.width=c.style.height=n+'px';x.scale(k,k);
+  if(clip){x.beginPath();x.arc(n/2,n/2,n/2,0,7);x.clip();}
+  if(bg){x.fillStyle=bg;x.fillRect(0,0,n,n);}
+  const m=full?2:7,pts=[];for(let i=0;i<=30;i++){const t=i/30;pts.push([m+t*(n-2*m),n/2-n*.15*Math.sin(t*2*Math.PI)]);}
+  const line=(w,col=ink,a=1)=>{x.globalAlpha=a;x.strokeStyle=col;x.lineWidth=w;x.lineCap=x.lineJoin='round';x.beginPath();pts.forEach(p=>x.lineTo(...p));x.stroke();x.globalAlpha=1;};
+  if(kind==='smooth')line(n*.1);
+  if(kind==='soft'){for(let v=n*.36;v>=2;v-=n*.04)line(v,ink,.12);}
+  if(kind==='speckle'){let z=7;const r=()=>(z=z*16807%2147483647)/2147483647;x.fillStyle=ink;for(let i=0;i<170;i++){const p=pts[Math.floor(r()*31)],a=r()*6.3,d=n*.17*Math.sqrt(r());x.beginPath();x.arc(p[0]+Math.cos(a)*d,p[1]+Math.sin(a)*d,n*.026,0,7);x.fill();}}
+  if(kind==='braid'){for(const [ph,col] of [[0,'#8a5a2b'],[Math.PI,'#d8a25a']]){x.strokeStyle=col;x.lineWidth=n*.09;x.lineCap='round';x.beginPath();for(let i=0;i<=40;i++){const t=i/40,p=[m+t*(n-2*m),n/2-n*.15*Math.sin(t*2*Math.PI)+n*.1*Math.sin(t*4*Math.PI*1.5+ph)];x.lineTo(...p);}x.stroke();}}
+  if(kind==='neon'){x.shadowColor='#4cf0ff';x.shadowBlur=n*.25;line(n*.12,'#4cf0ff');x.shadowBlur=0;line(n*.05,'#e9ffff');}
+  return c;
+}
+const PAINT=[['smooth'],['soft'],['speckle'],['braid'],['i','Eraser'],['i','Pick'],['i','Fill'],['i','Undo']];
+// ---------- the ring outlines ----------
+const pt=(r,a)=>[C+r*Math.cos(a),C+r*Math.sin(a)];
+const ang=i=>-Math.PI/2+i*Math.PI/4;
+function wavyPiece(i,r1,r2,amp){       // one piece of the tile ring: its two side edges are the same wavy curve, so neighbours fit
+  const a=ang(i)-Math.PI/8,b=ang(i)+Math.PI/8,P=[];
+  const edge=(th,rev)=>{const s=[];for(let j=0;j<=16;j++){const t=j/16,r=r1+(r2-r1)*t,off=amp*Math.sin(t*2*Math.PI)/r;s.push(pt(r,th+off));}return rev?s.reverse():s;};
+  const arc=(r,f,t)=>{const s=[];for(let j=1;j<16;j++)s.push(pt(r,f+(t-f)*j/16));return s;};
+  P.push(...edge(a),...arc(r2,a,b),...edge(b,true),...arc(r1,b,a));
+  return 'M'+P.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')+'Z';
+}
+const TILE='M10 9C18 4 28 14 39 9C44 19 34 28 39 39C28 44 20 34 10 39C5 29 15 20 10 9Z';
+// ---------- one ring, in one look ----------
+function ring(look,dark){
+  const box=document.createElement('div');box.className='ringbox';
+  const slotAt=(i,sz)=>{const [x,y]=pt(R,ang(i));return `left:${x-sz/2}px;top:${y-sz/2}px;width:${sz}px;height:${sz}px;`;};
+  let svg='',html='';
+  const pic=(s,o)=>s[0]==='i'?icon(s[1]):'';
+  if(look==='today'){
+    svg=`<circle cx="${C}" cy="${C}" r="69" fill="none" stroke="var(--ui)" stroke-width="50" opacity=".45"/>`;
+    PAINT.forEach((s,i)=>html+=`<div class="slot" data-i="${i}" style="${slotAt(i,44)}border-radius:50%;background:var(--ui);border:${i===0?'2px solid var(--on)':'1px solid var(--line)'};box-shadow:${i===0?'0 0 0 3px color-mix(in srgb,var(--on) 35%,transparent),':''}var(--sh)">${pic(s)}</div>`);
+    html+=`<div class="hub" style="left:73px;top:73px;width:54px;height:54px;border-radius:50%;background:var(--ui);border:1px solid var(--line);box-shadow:var(--sh)"><span style="width:36px;height:36px;border-radius:50%;background:${INK};border:3px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box"></span></div>`;
+  }
+  if(look==='A'){     // paper plates: no track
+    PAINT.forEach((s,i)=>{const [x,y]=pt(R,ang(i)),a=ang(i);
+      html+=`<div class="slot" data-i="${i}" style="${slotAt(i,46)}border-radius:50%;background:${i===0?'var(--plate)':'var(--panel)'};box-shadow:0 1px 1.5px rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.18)">${pic(s)}</div>`;
+      if(i===0)svg+=`<path d="M${pt(R+26,a-.33).join(' ')}A${R+26} ${R+26} 0 0 1 ${pt(R+26,a+.33).join(' ')}" fill="none" stroke="var(--on)" stroke-width="3.5" stroke-linecap="round"/>`;});
+    html+=`<div class="hub" style="left:76px;top:76px;width:48px;height:48px;border-radius:50%;background:${INK};border:5px solid var(--panel);box-shadow:0 1px 1.5px rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.18)"></div>`;
+  }
+  if(look==='B'){     // a ring of interlocking tile pieces
+    let pieces='',cuts='';
+    PAINT.forEach((s,i)=>{const d=wavyPiece(i,40,98,7);pieces+=`<path d="${d}" fill="${i===0?'var(--plate)':'var(--panel)'}" opacity="${i===0?1:.93}"/>`;cuts+=`<path d="${d}" fill="none" stroke="#000" stroke-width="3.5" stroke-linejoin="round"/>`;
+      html+=`<div class="slot" data-i="${i}" style="${slotAt(i,40)}">${pic(s)}</div>`;});
+    const a=ang(0);
+    svg=`<defs><mask id="cut${dark}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="240" height="240"><rect x="-20" y="-20" width="240" height="240" fill="#fff"/>${cuts}</mask><filter id="sh${dark}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-opacity=".35"/><feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity=".18"/></filter></defs>
+      <g filter="url(#sh${dark})"><g mask="url(#cut${dark})">${pieces}</g></g>
+      <path d="M${pt(96.5,a-.3).join(' ')}A96.5 96.5 0 0 1 ${pt(96.5,a+.3).join(' ')}" fill="none" stroke="var(--on)" stroke-width="3.5" stroke-linecap="round"/>
+      <g transform="translate(${C-24*1.25} ${C-24*1.25}) scale(1.25)" filter="url(#sh${dark})"><path d="${TILE}" fill="${INK}" stroke="var(--panel)" stroke-width="4" stroke-linejoin="round"/></g>`;
+  }
+  if(look==='C'){     // quiet halo: a hairline, paper swatches
+    svg=`<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="var(--panel)" stroke-width="7" opacity=".55"/><circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="var(--line)" stroke-width="1"/>`;
+    PAINT.forEach((s,i)=>html+=`<div class="slot" data-i="${i}" style="${slotAt(i,i===0?48:42)}border-radius:50%;background:${s[0]==='i'?'var(--panel)':'var(--paper)'};overflow:hidden;box-shadow:${i===0?'0 0 0 2.5px var(--on),':''}0 1px 1.5px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.15)">${pic(s)}</div>`);
+    html+=`<div class="hub" style="left:80px;top:80px;width:40px;height:40px;border-radius:50%;background:${INK};border:4px solid var(--panel);box-shadow:0 1px 1.5px rgba(0,0,0,.35)"></div>`;
+  }
+  box.innerHTML=`<svg class="r" viewBox="0 0 200 200">${svg}</svg>${html}<div class="bar"><span style="${look==='today'?'':'background:none'}">${icon('Settings')}</span><span>${icon('Push')}</span><span class="grip">${icon('Grip')}</span><span>${icon('Fold')}</span></div>`;
+  // brush pictures
+  box.querySelectorAll('.slot').forEach(el=>{const s=PAINT[+el.dataset.i];if(s[0]==='i')return;
+    const o=look==='today'?{size:36,bg:dark?'#30343c':'#f4f1ea'}:look==='A'?{size:42}:look==='B'?{size:40,clip:false}:{size:el.offsetWidth||(+el.dataset.i===0?48:42),full:true};
+    if(look==='C')o.size=+el.dataset.i===0?48:42;
+    el.append(strokePic(s[0],o));});
+  return box;
+}
+function folded(look,dark){
+  const w=document.createElement('div');w.className='foldwrap';let h='';
+  if(look==='today')h=`<div class="fold" style="position:relative;width:44px;height:44px;border-radius:50%;background:var(--ui);border:1px solid var(--line);box-shadow:var(--sh)"><i style="position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;background:${INK};border:2px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box"></i></div>`;
+  if(look==='A'||look==='C')h=`<div class="fold" style="position:relative;width:46px;height:46px;border-radius:50%;background:${look==='C'?'var(--paper)':'var(--panel)'};overflow:visible;box-shadow:0 1px 1.5px rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.18)"><i style="position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:${INK};border:3px solid var(--panel);box-sizing:border-box"></i></div>`;
+  if(look==='B')h=`<div class="fold" style="position:relative;width:50px;height:50px"><svg viewBox="0 0 48 48" style="position:absolute;inset:0;width:50px;height:50px;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35)) drop-shadow(0 3px 4px rgba(0,0,0,.18))"><path d="${TILE}" fill="var(--panel)" stroke="var(--panel)" stroke-width="3" stroke-linejoin="round"/><path d="M36 36m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" fill="${INK}" stroke="var(--panel)" stroke-width="2.5"/></svg></div>`;
+  w.innerHTML=h+'Folded';
+  const f=w.querySelector('.fold'),o=look==='today'?{size:36,bg:dark?'#30343c':'#f4f1ea'}:look==='B'?{size:34,clip:false}:{size:46,full:look==='C'};
+  const c=strokePic('smooth',o);c.style.position='relative';if(look==='B'){c.style.position='absolute';c.style.left='6px';c.style.top='4px';f.append(c);f.querySelector('svg').after(c);}else f.prepend(c);return w;
+}
+const LOOKS=[
+ ['today','Today','The ring as it is now. A grey band behind the slots (the owner: "a little surreal"), round chips with a blue ring for the slot in use, the brush pictured on a small cream disc inside the chip.'],
+ ['A','Paper plates','No band at all: eight paper discs and the colour in hand, each with the icons\' paper shadow, so they sit on the drawing like cut paper. The slot in use: pale plate and a short blue arc on its outer edge (the strip\'s plate and bar, bent round). Brushes drawn straight on the disc.'],
+ ['B','A ring of tiles','The band becomes eight pieces that interlock like tiles, their sides one wavy edge pushed in on one side and out on the other. The middle is your colour in the app\'s tile shape. In use: pale plate and a blue arc. Folded: one tile piece. Most "this app", and the busiest.'],
+ ['C','Quiet halo','A hairline circle and paper swatches: brushes fill the whole slot on cream paper (light) or dark paper, like swatches pinned round a ring. Tools on plain discs. In use: a blue ring, slightly bigger. The calmest, closest to today.']];
+const rows=[['L','Light',''],['D','Dark','b2']];
+let html=`<h1>The hot ring: how it looks</h1><p>Picture only: nothing here works and the app is unchanged. Real size, on a pattern like the one you draw on. The first slot is the one in use; the ink in hand is red. Each look keeps the same eight slots, middle, little bar and folded button, so only the look differs.</p><div class="card"><div class="grid">`;
+LOOKS.forEach(([k,t,d],n)=>{html+=`<div class="col"><h2>${n?`<b>${'ABC'[n-1]}</b>`:''}${t}</h2><p>${d}</p>`;rows.forEach(([cl,lab,bg])=>html+=`<div class="stage ${bg} p ${cl}" data-look="${k}" data-dark="${cl==='D'?1:0}"><span class="lab">${lab}</span></div>`);html+='</div>';});
+html+=`</div></div><div class="card"><h2>What stays the same in all three</h2><ul class="notes"><li>Sizes and places: slots 42-46 pixels on a 70-pixel circle, the middle about 40-48, the little bar under it. Dragging, folding and Q work as now.</li><li>Brushes pictured in the colour in hand, thicker for a bigger size and fainter when see-through; pattern brushes in their own colours. Tools use the cut-paper icons.</li><li>While drawing the ring fades to 15% as now.</li><li>Edit mode (dashed slots) and the card that says what a slot holds take the same look as the chosen one.</li></ul></div>`;
+document.body.innerHTML=html;
+document.querySelectorAll('.stage').forEach(s=>{s.append(ring(s.dataset.look,+s.dataset.dark),folded(s.dataset.look,+s.dataset.dark));});
+</script></body></html>
