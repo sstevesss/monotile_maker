@@ -18,7 +18,7 @@ h1{font-size:21px;margin:0 0 2px}h2{font-size:16px;margin:0 0 2px}p{margin:0 0 1
 .slot,.hub,.fold{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
 .slot canvas,.fold canvas{display:block}.ic{width:23px;height:23px;overflow:visible;filter:drop-shadow(0 .7px .5px rgba(0,0,0,.28))}
 .bar{position:absolute;left:24px;top:208px;width:152px;height:34px;display:flex;align-items:center;justify-content:space-between;padding:2px;border-radius:17px;background:var(--ui);border:1px solid var(--line);box-shadow:var(--sh);box-sizing:border-box}
-.bar span{width:36px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--ink)}.bar .ic{width:17px;height:17px;filter:none}.bar .grip{color:var(--soft)}
+.bar span{width:36px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--ink)}.ic.big{width:30px;height:30px}.bar .ic{width:17px;height:17px;filter:none}.bar .grip{color:var(--soft)}
 .foldwrap{position:absolute;right:16px;bottom:14px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000}
 .lab{position:absolute;left:10px;top:8px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000;z-index:2}
 .notes{font-size:13px;color:#3b3f47;margin:0;padding-left:18px}.notes li{margin:2px 0}
@@ -31,6 +31,7 @@ function strokePic(kind,{size=44,bg=null,full=false,ink=INK,clip=true}={}){
   const k=2,c=document.createElement('canvas'),x=c.getContext('2d'),n=size;c.width=c.height=n*k;c.style.width=c.style.height=n+'px';x.scale(k,k);
   if(clip){x.beginPath();x.arc(n/2,n/2,n/2,0,7);x.clip();}
   if(bg){x.fillStyle=bg;x.fillRect(0,0,n,n);}
+  if(arguments[1].checker){x.fillStyle='#e6e3dc';for(let i=0;i<n;i+=4)for(let j=0;j<n;j+=4)if((i+j)/4%2)x.fillRect(i,j,4,4);}
   const m=full?2:7,pts=[];for(let i=0;i<=30;i++){const t=i/30;pts.push([m+t*(n-2*m),n/2-n*.15*Math.sin(t*2*Math.PI)]);}
   const line=(w,col=ink,a=1)=>{x.globalAlpha=a;x.strokeStyle=col;x.lineWidth=w;x.lineCap=x.lineJoin='round';x.beginPath();pts.forEach(p=>x.lineTo(...p));x.stroke();x.globalAlpha=1;};
   if(kind==='smooth')line(n*.1);
@@ -84,11 +85,17 @@ function ring(look,dark){
     PAINT.forEach((s,i)=>html+=`<div class="slot" data-i="${i}" style="${slotAt(i,i===0?48:42)}border-radius:50%;background:${s[0]==='i'?'var(--panel)':'var(--paper)'};overflow:hidden;box-shadow:${i===0?'0 0 0 2.5px var(--on),':''}0 1px 1.5px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.15)">${pic(s)}</div>`);
     html+=`<div class="hub" style="left:80px;top:80px;width:40px;height:40px;border-radius:50%;background:${INK};border:4px solid var(--panel);box-shadow:0 1px 1.5px rgba(0,0,0,.35)"></div>`;
   }
+  if(look==='D'){     // what the panel agreed: loose paper discs, cream swatches for brushes, one in-use mark
+    PAINT.forEach((s,i)=>{const sz=i===0?50:44,br=s[0]!=='i';
+      html+=`<div class="slot" data-i="${i}" style="${slotAt(i,sz)}border-radius:50%;overflow:hidden;background:${br?'#f4f1ea':(dark?'#2a2e36':'#fff')};box-shadow:${br?'inset 0 0 0 1px rgba(0,0,0,.18),':''}${i===0?'inset 0 0 0 3px var(--on),':''}${dark?'0 2px 8px rgba(0,0,0,.55)':'0 0 0 1px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.18)'}">${br?'':icon(s[1],'ic big')}</div>`;});
+    html+=`<div class="hub" style="left:73px;top:73px;width:54px;height:54px;border-radius:50%;background:${dark?'#2a2e36':'#fff'};box-shadow:${dark?'0 2px 8px rgba(0,0,0,.55)':'0 0 0 1px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.18)'}"><span style="width:36px;height:36px;border-radius:50%;background:${INK};box-shadow:0 0 0 3px var(--panel),0 0 0 4px var(--line)"></span></div>`;
+  }
   box.innerHTML=`<svg class="r" viewBox="0 0 200 200">${svg}</svg>${html}<div class="bar"><span style="${look==='today'?'':'background:none'}">${icon('Settings')}</span><span>${icon('Push')}</span><span class="grip">${icon('Grip')}</span><span>${icon('Fold')}</span></div>`;
   // brush pictures
   box.querySelectorAll('.slot').forEach(el=>{const s=PAINT[+el.dataset.i];if(s[0]==='i')return;
     const o=look==='today'?{size:36,bg:dark?'#30343c':'#f4f1ea'}:look==='A'?{size:42}:look==='B'?{size:40,clip:false}:{size:el.offsetWidth||(+el.dataset.i===0?48:42),full:true};
     if(look==='C')o.size=+el.dataset.i===0?48:42;
+    if(look==='D'){const s0=+el.dataset.i===0?50:44;Object.assign(o,{size:s0,full:true,clip:true,checker:s[0]==='soft'});const ic=el.firstChild;el.prepend(strokePic(s[0],o));return;}
     el.append(strokePic(s[0],o));});
   return box;
 }
@@ -97,7 +104,9 @@ function folded(look,dark){
   if(look==='today')h=`<div class="fold" style="position:relative;width:44px;height:44px;border-radius:50%;background:var(--ui);border:1px solid var(--line);box-shadow:var(--sh)"><i style="position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;background:${INK};border:2px solid var(--panel);outline:1px solid var(--line);box-sizing:border-box"></i></div>`;
   if(look==='A'||look==='C')h=`<div class="fold" style="position:relative;width:46px;height:46px;border-radius:50%;background:${look==='C'?'var(--paper)':'var(--panel)'};overflow:visible;box-shadow:0 1px 1.5px rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.18)"><i style="position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:${INK};border:3px solid var(--panel);box-sizing:border-box"></i></div>`;
   if(look==='B')h=`<div class="fold" style="position:relative;width:50px;height:50px"><svg viewBox="0 0 48 48" style="position:absolute;inset:0;width:50px;height:50px;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35)) drop-shadow(0 3px 4px rgba(0,0,0,.18))"><path d="${TILE}" fill="var(--panel)" stroke="var(--panel)" stroke-width="3" stroke-linejoin="round"/><path d="M36 36m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" fill="${INK}" stroke="var(--panel)" stroke-width="2.5"/></svg></div>`;
+  if(look==='D')h=`<div class="fold" style="position:relative;width:44px;height:44px;border-radius:50%;background:${dark?'#2a2e36':'#fff'};box-shadow:${dark?'0 2px 8px rgba(0,0,0,.55)':'0 0 0 1px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.18)'}">${[...Array(8)].map((_,k)=>{const a=k*Math.PI/4-Math.PI/2;return `<b style="position:absolute;left:${22+17.5*Math.cos(a)-2}px;top:${22+17.5*Math.sin(a)-2}px;width:4px;height:4px;border-radius:50%;background:var(--soft)"></b>`;}).join('')}<i style="position:absolute;right:-4px;bottom:-4px;width:17px;height:17px;border-radius:50%;background:${INK};border:2px solid var(--panel);box-sizing:border-box"></i></div>`;
   w.innerHTML=h+'Folded';
+  if(look==='D'){const f=w.querySelector('.fold'),c=strokePic('smooth',{size:28,bg:'#f4f1ea',full:true});c.style.cssText='border-radius:50%';f.prepend(c);return w;}
   const f=w.querySelector('.fold'),o=look==='today'?{size:36,bg:dark?'#30343c':'#f4f1ea'}:look==='B'?{size:34,clip:false}:{size:46,full:look==='C'};
   const c=strokePic('smooth',o);c.style.position='relative';if(look==='B'){c.style.position='absolute';c.style.left='6px';c.style.top='4px';f.append(c);f.querySelector('svg').after(c);}else f.prepend(c);return w;
 }
@@ -109,7 +118,7 @@ const LOOKS=[
 const rows=[['L','Light',''],['D','Dark','b2']];
 let html=`<h1>The hot ring: how it looks</h1><p>Picture only: nothing here works and the app is unchanged. Real size, on a pattern like the one you draw on. The first slot is the one in use; the ink in hand is red. Each look keeps the same eight slots, middle, little bar and folded button, so only the look differs.</p><div class="card"><div class="grid">`;
 LOOKS.forEach(([k,t,d],n)=>{html+=`<div class="col"><h2>${n?`<b>${'ABC'[n-1]}</b>`:''}${t}</h2><p>${d}</p>`;rows.forEach(([cl,lab,bg])=>html+=`<div class="stage ${bg} p ${cl}" data-look="${k}" data-dark="${cl==='D'?1:0}"><span class="lab">${lab}</span></div>`);html+='</div>';});
-html+=`</div></div><div class="card"><h2>What stays the same in all three</h2><ul class="notes"><li>Sizes and places: slots 42-46 pixels on a 70-pixel circle, the middle about 40-48, the little bar under it. Dragging, folding and Q work as now.</li><li>Brushes pictured in the colour in hand, thicker for a bigger size and fainter when see-through; pattern brushes in their own colours. Tools use the cut-paper icons.</li><li>While drawing the ring fades to 15% as now.</li><li>Edit mode (dashed slots) and the card that says what a slot holds take the same look as the chosen one.</li></ul></div>`;
+html+=`</div></div><div class="card"><h2><b style="display:inline-block;width:22px;height:22px;border-radius:50%;background:#2e5eaa;color:#fff;text-align:center;font-size:13px;line-height:22px;margin-right:6px">D</b>What the panel agreed on (after two rounds)</h2><p>A\'s loose paper discs with no band and no circle line, 100% solid with the icons\' paper shadow. Brushes on a cream swatch that fills the slot, in both looks (dark inks stay readable). Tools as bigger icons on a plain disc. The slot in use: one mark only, a 3 px blue ring on its own edge and a little bigger (50 instead of 44). A faint (see-through) brush gets a small checker behind it. Folded: a disc with eight small beads round its edge, so it reads as the ring folded, not as a brush.</p><div class="grid" style="grid-template-columns:repeat(4,1fr)"><div class="stage p L" data-look="D" data-dark="0"><span class="lab">Light</span></div><div class="stage b2 p L" data-look="D" data-dark="0"><span class="lab">Light</span></div><div class="stage p D" data-look="D" data-dark="1"><span class="lab">Dark</span></div><div class="stage b2 p D" data-look="D" data-dark="1"><span class="lab">Dark</span></div></div></div><div class="card"><h2>What stays the same in all three</h2><ul class="notes"><li>Sizes and places: slots 42-46 pixels on a 70-pixel circle, the middle about 40-48, the little bar under it. Dragging, folding and Q work as now.</li><li>Brushes pictured in the colour in hand, thicker for a bigger size and fainter when see-through; pattern brushes in their own colours. Tools use the cut-paper icons.</li><li>While drawing the ring fades to 15% as now.</li><li>Edit mode (dashed slots) and the card that says what a slot holds take the same look as the chosen one.</li></ul></div>`;
 document.body.innerHTML=html;
 document.querySelectorAll('.stage').forEach(s=>{s.append(ring(s.dataset.look,+s.dataset.dark),folded(s.dataset.look,+s.dataset.dark));});
 </script></body></html>
