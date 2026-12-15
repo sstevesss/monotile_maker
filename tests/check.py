@@ -5495,7 +5495,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.click("#undo")
     back_art = pop.evaluate("S.art.length")
     check("the top-right menu clears the drawing, Undo brings it back, and Clear is off when nothing is painted",
-          [m[0] for m in menu] == ["Clear drawing", "Save a version", "Open a file", "Settings", menu[4][0], "Keyboard shortcuts"] and all(m[1] and not m[2] for m in menu)
+          [m[0] for m in menu] == ["Clear drawing", "Save a version", "Open a file", "Settings", menu[4][0], "Keyboard shortcuts", "Suggest an idea"] and all(m[1] and not m[2] for m in menu)
           and painted > 0 and cleared == [0, True, True] and empty and back_art == painted, [menu, painted, cleared, empty, back_art])
     pop.click("#menuBtn")
     pop.click('[data-menu="help"]')
@@ -5508,6 +5508,15 @@ with page_with_hooks(HOOK) as (page, errors):
         pop.click("#menuBtn")
         pop.click('[data-menu="open"]')
     check("the menu opens the shortcuts and a file, and saves a version", keys_open and fc.value is not None and pop.evaluate("galleryAll().then(l=>l.length)") >= 1, keys_open)
+    # I1: Suggest an idea opens the ideas board on GitHub in a new tab (window.open is caught, so nothing is fetched); also in Find anything
+    pop.evaluate("window.__opened=[];window.open=(...a)=>{window.__opened.push(a);return null;};0")
+    pop.click("#menuBtn")
+    pop.click('[data-menu="ideas"]')
+    idea = pop.evaluate("[window.__opened,$('menuPop').hidden,cmdById.get('ideas').name,cmdAll().some(c=>c.id==='ideas')]")
+    pop.evaluate("cmdRun(cmdById.get('ideas'))")
+    idea_n = pop.evaluate("window.__opened.length")
+    check("Suggest an idea opens the GitHub ideas board in a new tab, from the menu and from Find anything",
+          idea[0] == [["https://github.com/sstevesss/monotile_maker/discussions/categories/ideas", "_blank", "noopener"]] and idea[1] and idea[2] == "Suggest an idea" and idea[3] and idea_n == 2, [idea, idea_n])
     pop.click('#paintTools [data-paint="fill"]')
     pop.click('[data-fill="gradient"]')
     pop.click("#gradBtn")

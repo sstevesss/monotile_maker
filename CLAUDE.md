@@ -529,7 +529,7 @@ says so). `#patternBtn` is phone-only now; More settings in the library opens th
 `showMode` toggles its body classes (it used to wipe the others, `folded-panel` included). tests/common.py opens the panel for
 the older checks (`window.keepPanel`); the batch 4 block uses its own page with the panel away.
 Top-right menu (owner's ask, after batch 4): `#menuBtn`/`#menuPop`, items `[data-menu]` click the real (hidden on computers) buttons: Clear
-drawing/doodles, Save a version, Open a file, light/dark, shortcuts; `menuSync` sets words and what is off. `#look` shows on phones only, `#help` nowhere (key ?).
+drawing/doodles, Save a version, Open a file, light/dark, shortcuts, Suggest an idea (I1: `ideasOpen()` opens `IDEAS_URL`, the repository's GitHub Discussions Ideas category, in a new tab; also command `ideas` and the phones' Menu page; the app sends nothing); `menuSync` sets words and what is off. `#look` shows on phones only, `#help` nowhere (key ?).
 SVG brushes and stamps done and pushed: `17f-brush-svg.js`. `brushSvg(pb,name)` writes a piece as paths, 100 units to a brush width, settings in
 `<metadata id="monotile-brush">`, keep parts as `data-keep`; `svgRead(text,fileName)` -> `{art,len,name,set,left,back,colours}` (throws `plain` errors to
 show as they are). It parses with DOMParser into a document never shown, so nothing runs or loads; colours go through a canvas. Every path piece
