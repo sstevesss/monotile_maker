@@ -99,7 +99,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
 | 11 | Print-ready kits | L-XL | After the paint update and the reviews |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
-| I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S | Built 2026-12-16: "Suggest an idea" in the menu, the phones' Menu and Find anything opens the Ideas category of GitHub Discussions (turned on by the owner the same day). Also a one-time note beside the view bar after a minute of use on a first visit (owner's ask) |
+| I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S | Built and pushed 2026-12-16: "Suggest an idea" in the menu, the phones' Menu and Find anything opens the Ideas category of GitHub Discussions (turned on by the owner the same day). Also a one-time note beside the view bar after a minute of use on a first visit (owner's ask) |
 | R3 | Retire the old side menus: everything found only there gets a place in the new design (`reviews/R3-old-menus.md`) | M-L | Reviewed 2026-12-13, choices made. Done and pushed: steps 1 to 4 on 2026-12-13, 5 to 7 on 2026-12-14 |
 | I3 | Review the starter designs under New: they look wonky (see "Asked for later" below) | S-M | Done and pushed 2026-12-13: nine new ones, three rows of three |
 | I4 | Our own button designs: a full set of icons drawn for this app (see "Asked for later" below) | M | After R3, I5 and I6, so every button is in its final place (owner, 2026-12-13) |
