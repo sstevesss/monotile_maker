@@ -16,7 +16,7 @@ html = PAGE.read_text(encoding="utf-8")
 mark = "</script>\n</body>"
 assert html.count(mark) == 1
 tmp = pathlib.Path(tempfile.gettempdir()) / f"_monotile_{MODE}.html"
-tmp.write_text(html.replace(mark, "window.__t={" + G["HOOK"] + "};\n" + mark), encoding="utf-8")
+tmp.write_text(html.replace(mark, "window.__t={" + G["HOOK"] + "};window.noIdeaTip=1;\n" + mark), encoding="utf-8")
 
 WATCH = """()=>{const w=window.__w={gaps:[],work:[],cur:0,on:false,last:0};
  const time=(o,k)=>{const g=o[k];if(!g)return;o[k]=function(...a){const s=performance.now();try{return g.apply(this,a);}finally{w.cur+=performance.now()-s;}};};

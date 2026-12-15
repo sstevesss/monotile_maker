@@ -155,6 +155,8 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #ringStore{display:flex;flex-direction:column;align-items:center;padding:7px;background:var(--on);border-color:var(--on);color:#fff;flex:none}#ringStore:disabled{background:var(--chip);border-color:var(--line);color:var(--soft)}#ringStore small{opacity:.85}
 #ringCard p{margin:2px 0 0;font-size:12px;color:var(--soft)}#ringCard .pics{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;flex:none}#ringPicks{max-height:128px;overflow:auto}#ringCard .pics button{height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:9px}
 #ringCard .pics .paper{width:34px;height:34px;border-radius:8px}#ringCard .pics .dotc{width:24px;height:24px}#ringCard .row button{flex:1;padding:6px 4px}
+#ideaTip{z-index:3;padding:3px 3px 3px 14px;font-size:13px;max-width:330px;opacity:0;transform:translateY(8px);transition:opacity .7s,transform .7s}#ideaTip.on{opacity:1;transform:none}#ideaTip[hidden]{display:none}body.drawing #ideaTip.on{opacity:.12}
+#ideaGo{color:var(--ink);text-decoration:none;line-height:1.35;padding:4px 0}#ideaGo b{color:var(--on);white-space:nowrap}#ideaGo:hover b{text-decoration:underline}#ideaX{flex:none}#ideaX .ic{width:14px;height:14px}
 #ringTip{position:fixed;z-index:3;right:12px;bottom:66px;max-width:290px;padding:9px 12px;font-size:13px;background:var(--on);color:#fff;pointer-events:none}
 #redo[hidden],#pullUp[hidden]{display:none!important}
 #status span{display:inline-block;background:var(--ui);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow)}
@@ -619,6 +621,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="viewBtn">View <span aria-hidden="true">&#9652;</span></button>
 </div>
 
+<div id="ideaTip" class="pill" role="status" hidden><a id="ideaGo" target="_blank" rel="noopener" title="Opens this app&#39;s ideas board on GitHub in a new tab, where ideas are posted and voted on. Posting needs a free GitHub account, and what you write there is public. You can also find it later in the menu">Enjoying it? Wish it could do something more? <b>Suggest an idea</b></a><button id="ideaX" class="b" aria-label="Close this note" title="Close this note. It will not show again"><svg class="ic"><use href="#i-x"/></svg></button></div>
 <div id="cBar" class="pill" hidden><button id="cbSmooth">Smooth</button><button id="cbSharp">Sharp</button><button id="cbRemove">Remove</button></div>
 
 <aside id="side" aria-label="Tool settings">

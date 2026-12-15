@@ -145,7 +145,7 @@ for(const id in MOVERS){
 // ----- the menu at the top right: Clear, and the things done now and then. Each item clicks the real button
 // Suggest an idea (I1): the ideas board is GitHub Discussions' Ideas category of the app's own repository; the app only opens the page
 const IDEAS_URL='https://github.com/sstevesss/monotile_maker/discussions/categories/ideas';
-function ideasOpen(){window.open(IDEAS_URL,'_blank','noopener');say('The ideas board opens on GitHub in a new tab. Thank you!');}
+function ideasOpen(){ideaSeen();ideaHide();window.open(IDEAS_URL,'_blank','noopener');say('The ideas board opens on GitHub in a new tab. Thank you!');}
 function menuSync(){
   const never=aperOn(),item=k=>document.querySelector(`[data-menu=${k}]`),c=item('clear');
   c.firstElementChild.textContent=never?'Clear doodles':'Clear drawing';c.disabled=never?!aper.hasDoodles():!(S.art.length||S.paint.some(Boolean));

@@ -5517,6 +5517,28 @@ with page_with_hooks(HOOK) as (page, errors):
     idea_n = pop.evaluate("window.__opened.length")
     check("Suggest an idea opens the GitHub ideas board in a new tab, from the menu and from Find anything",
           idea[0] == [["https://github.com/sstevesss/monotile_maker/discussions/categories/ideas", "_blank", "noopener"]] and idea[1] and idea[2] == "Suggest an idea" and idea[3] and idea_n == 2, [idea, idea_n])
+    # the one-time idea note: on a first visit, after a minute of use (lowered here), beside the view bar; once only
+    def idea_visit():
+        pop.reload()
+        pop.wait_for_timeout(400)
+        pop.evaluate("window.noIdeaTip=0;IDEA_MS=1200")
+        pop.mouse.click(400, 300)
+        pop.wait_for_timeout(2000)
+        return pop.evaluate("[!$('ideaTip').hidden,$('ideaTip').classList.contains('on'),localStorage.getItem('monotile-ideatip')]")
+    pop.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    first = idea_visit()
+    t_box, v_box = pop.locator("#ideaTip").bounding_box(), pop.locator("#viewPill").bounding_box()
+    apart = t_box["x"] + t_box["width"] <= v_box["x"] or t_box["y"] + t_box["height"] <= v_box["y"]
+    link = pop.evaluate("[$('ideaGo').href,$('ideaGo').target,!!$('ideaGo').title,!!$('ideaX').title]")
+    pop.click("#ideaX")
+    pop.wait_for_timeout(600)
+    closed = pop.evaluate("$('ideaTip').hidden")
+    again = idea_visit()
+    pop.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1');localStorage.setItem('monotile-ideatip','1')")
+    used = idea_visit()
+    check("a first visit shows the idea note beside the view bar after a while of use, as a link to the ideas board; closed, it never shows again",
+          first == [True, True, "1"] and apart and link == ["https://github.com/sstevesss/monotile_maker/discussions/categories/ideas", "_blank", True, True]
+          and closed and again[0] is False and used[0] is False, [first, apart, link, closed, again, used])
     pop.click('#paintTools [data-paint="fill"]')
     pop.click('[data-fill="gradient"]')
     pop.click("#gradBtn")

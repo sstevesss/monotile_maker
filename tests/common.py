@@ -15,7 +15,7 @@ def page_with_hooks(expose, width=809, height=850):
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     marker = "</script>\n</body>"
     assert html.count(marker) == 1, "index.html no longer ends the way the test hook expects"
-    html = html.replace(marker, "window.__t={" + expose + "};\n" + marker)
+    html = html.replace(marker, "window.__t={" + expose + "};window.noIdeaTip=1;\n" + marker)  # the one-time idea note (40) would pop up during long checks
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
         copy = pathlib.Path(folder) / "index.html"
         copy.write_text(html, encoding="utf-8")
