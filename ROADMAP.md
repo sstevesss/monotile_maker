@@ -107,11 +107,40 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | I6 | Explore, built from the tiles themselves (`reviews/I6-explore.md`, facts in `reviews/I6-tile-properties.md`). In order: the eight characters; Take it apart; Fit my shape over every kind (with the triangle scale fix); Look, for one tile then for two. Wrap it was dropped after a paper test; the rest of the list there is for later | L, in parts | Designed 2026-12-13. Agreed by the owner as a step of its own: after the hot ring (I5), before the icons (I4). Step 1, the eight characters, built and pushed 2026-12-14; step 2, Take it apart, built and pushed 2026-12-14; step 3, Fit my shape over every kind (with the triangle scale fix), built and pushed 2026-12-14; step 4, Look for one tile and for two (`28h-look.js`), built and pushed 2026-12-14; it stands under the eight characters in Explore, as a tile with no changes is dull to look at (owner: a neat hook for the first minutes that wears off after a few goes, so no more effort on it). The paper test for Wrap it is made (`mockups/wrap-test.pdf`, by `tools/make_wrap_sheet.py`, which also checks that each tile covers its solid exactly once); kept as a record). **Wrap it is dropped** (owner, 2026-12-14): the seams are the tile's own curved edges, so the glue tabs fold awkwardly or come out too small, and the livelier the tile the worse it gets. Explore is done for now; next is the icons (I4) |
 | I7 | The Make a brush window (`reviews/I7-brush-window.md`): step 1 = never lose the drawing, pick parts and move, resize and turn them, duplicate, stacking order, gap below zero so copies overlap, a switch for dots where copies turn or join, a bigger drawing area; step 2 = outline-only shapes, Spin copies, Make seamless, ready-made shapes, plainer names | M, in two steps | Owner's ideas, 2026-12-14, then a panel of three (illustrator, beginner, developer). **Step 1 done and pushed 2026-12-14. Step 2 done and pushed 2026-12-14.** |
 | I2 | Review: would a standalone, downloadable app be worth it? (see "Asked for later" below) | S (review only) | For later (owner, 2026-12-13) |
+| I8 | Drawing with objects: cut, copy and paste; more shapes and skewing; an object list with stacking order (see "I8" below) | M-L | Planned 2026-12-15, after the hot ring and the overall look (owner's ideas from redrawing the cat ears) |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
 agreed on 2026-12-04. Notes per phase are added below as each one finishes.
 
-## Later (small, noted by the owner)
+## I8: drawing with objects (owner's ideas, 2026-12-15, from trying to redraw the cat ears of the Cats starter)
+Facts first: an "object" is already there. Every stroke or shape is one recipe, shared by all the copies it touches, and
+Select picks whole recipes. The order of `S.art` is the stacking order (newest on top) inside a layer. Select's moves are
+already general maps (`affineRecipe` takes any affine), so skewing needs handles, not new drawing code.
+Owner asked (side question): yes, everything in a higher layer sits above everything in a lower one. Layers are drawn
+whole, bottom to top; a blend mode changes how an upper layer mixes in but not the order, and the Old painting is always at the bottom.
+
+In this order, cheapest and most useful first:
+1. Cut, copy, paste and duplicate (S-M). Ctrl+X, Ctrl+C, Ctrl+V and Ctrl+D on what Select holds; paste lands under the
+   pointer (else where it was), picked, so it can be moved at once. Works between designs (kept for the visit, and in
+   localStorage so another tab can paste). Pasting into another kind of repeat keeps the shape as drawn on screen.
+   Leaves typing in text boxes alone. One Undo step each. Through COMMANDS (35), so keys can be changed.
+2. Shapes you can make exactly (M).
+   - Corners by clicking: a Polygon shape where each click adds a corner and a click on the first (or Enter, or a double
+     click) closes it. This is the answer to the scalene triangle: three clicks. Outline or filled, like the others.
+   - Ready shapes: triangle, regular polygon (3-12 sides), star, rounded rectangle; drawn by dragging like the rectangle.
+   - Skew in Select: drag a side handle along its side (or Ctrl+drag) to slant; Alt+drag a corner to move just that corner
+     for shapes made of corners. Stamps stay unslanted (they only scale and turn, as now).
+   - Afterwards, a shape's corners can be dragged (like Curves' points) while it is picked.
+3. The object list (M-L): a pop-up (button on the Draw bar, key to toggle) listing the objects of the layer in use, top first,
+   each with a small picture and a name ("Filled ellipse", "Vine"); click picks it (Shift adds), double click renames, an eye
+   hides one. Bigger paintings: the list shows the latest 200, with search by kind or colour.
+   3a. Stacking order: drag in the list; Ctrl+] and Ctrl+[ one step up and down, Ctrl+Shift+] and [ to the top and
+   bottom (the plain [ ] stay pen size); "Move to layer" in the list. Order changes are one Undo step and saved, as the
+   order of `S.art` already is.
+   Needs a mockup first (where it sits, phone sheet); names and hidden objects add an optional field to the save format.
+Open questions for the owner, at mockup time: should the list also group objects (two ears as one), and should hiding an
+object in the list hide it in exports too.
+
 - Night tiles in the aperiodic editor (dark tiles so Neon doodles pop), like the tile editor's switch (asked 2026-12-12).
 
 ## Reviews (added 2026-12-09, owner's request)
