@@ -618,6 +618,9 @@ Step 2: two sets, `ring.slots` (painting) and `ring.shape` (sculpting: `t` push/
 from the ring itself, by `#ringSwap`, or on the card; `ringPark` keeps each set's slot in use. While a slot is edited the set never turns by itself. `c` on a slot = its own colour (`ringInkWas` gives the old one back), `lk` = locked.
 Tapping Q toggles on key up; held for `RING_HOLD` ms it calls `ringSpring(x,y,id)`, which opens the slots on the quick wheel (`wheelOpen(x,y,id,{ins,out})`, 38); a pen's side button does the same except on
 phones. `cmdBy` (35) = the key a command is run by, so clicks and search never wait for a key up.
+Look (look D of `mockups/ring-look.html`, `reviews/I5-ring-look.md`, 2026-12-16): no band; slots are solid discs (`--disc`, shadow `--rsh`, both per look in `:root`); brushes on a cream
+`.paper` swatch filling the slot in both looks (dark paper only for pale inks and Neon), `.see` = a checker behind a see-through brush; the slot in use is 50 px with a 3 px
+`--on` outline (outlines paint over the swatch; so does edit mode's dashed one); a slot with its own colour has a corner dot (`::before`, `--kc`), locked one at the other corner (`::after`); `#ringDot::before` = eight beads.
 
 ## Explore: the eight characters (I6, step 1)
 `14b-characters.js` (they replaced the random Variations; `mutate` in 14 stays for Surprise me). `characterOf(name,strength,seed)` gives

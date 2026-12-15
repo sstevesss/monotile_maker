@@ -95,13 +95,14 @@ function ringSays(s){
 const ringSvg=h=>`<svg class="ic"><use href="${h}"/></svg>`;
 const ringPale=c=>{const n=parseInt(c.slice(1,7),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>205;};
 const ringDark=c=>{const n=parseInt(c.slice(1,7),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11<70;};
-// a brush is shown as a short stroke of it, in the ink in hand, thicker when its size is bigger and fainter when see-through
+// a brush is shown as a short stroke of it across a paper swatch, in the ink in hand, thicker when its size is bigger (between 3 pixels and 40%
+// of the swatch) and fainter when see-through, with a faint checker behind it then. Pale inks and Neon go on dark paper.
 function ringStroke(s){
   const p=document.createElement('span'),pic=document.createElement('canvas'),n=72,c=pic.getContext('2d'),col=s.c?solidOf(s.c):inkNow();pic.width=pic.height=n;p.className='paper';p.append(pic);
   const own=s.pb&&!s.pb.f?s.pb.art[0].c:col,pts=[];if(ringPale(own))p.classList.add('dark');
-  for(let i=0;i<=24;i++)pts.push(9+i*54/24,n/2-10*Math.sin(i/24*2*Math.PI));
-  const w=Math.max(4,Math.min(26,3+s.pen*6)),line=w=>{c.lineWidth=w;c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.stroke();};
-  pic.style.opacity=Math.max(.3,(s.op??100)/100);c.lineCap=c.lineJoin='round';c.strokeStyle=c.fillStyle=col;
+  for(let i=0;i<=24;i++)pts.push(6+i*60/24,n/2-10*Math.sin(i/24*2*Math.PI));
+  const w=Math.max(5,Math.min(29,3+s.pen*6)),line=w=>{c.lineWidth=w;c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.stroke();};
+  pic.style.opacity=Math.max(.3,(s.op??100)/100);if((s.op??100)<100)p.classList.add('see');c.lineCap=c.lineJoin='round';c.strokeStyle=c.fillStyle=col;
   if(s.fx==='metal'){const g=c.createLinearGradient(0,12,0,60);for(const [a,t] of [[0,0],[.3,75],[.5,0],[.75,50],[1,0]])g.addColorStop(a,`color-mix(in srgb,white ${t}%,${col})`);c.strokeStyle=c.fillStyle=g;}
   if(s.fx==='neon'){p.classList.toggle('dark',!ringDark(own));c.shadowColor=col;c.shadowBlur=14;}
   if(s.t==='vine')magicDraw(c,{k:'line',mg:'vine',sd:5,p:pts,w:Math.max(3,Math.min(6,s.pen*2)),c:col},[1,0,0,1,0,0]);

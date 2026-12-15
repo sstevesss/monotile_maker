@@ -22,6 +22,9 @@ The newcomer saw the real app and the mockup with no words before reading anythi
 - The folded button must say "the ring, folded": a disc with eight small beads round its edge and the ink dot.
 - Keep: 44 px slots, the 54 px middle with the ringed ink dot, the bar (buttons 36 x 30 instead of 28 high), the fade to 15% while drawing, the gaps to see the drawing through.
 
+## Owner's choice
+D (2026-12-16), built into the app the same day. All checks pass; a full redraw of the ring takes under 1 ms, as before.
+
 ## Not agreed, and the session's pick
 - The middle: round ink dot (newcomer, illustrator) or the colour in the tile shape at about 36-50 px (designer). Pick: round, as drawn in D; the tile shape could be tried later.
 - Dark look cream: the illustrator first wanted it dimmed to 85%; the designer showed that loses contrast (4.95 to about 3.8:1) and the illustrator agreed. Fixed cream.
