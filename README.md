@@ -22,7 +22,7 @@ Overall      ███████████████████░  47 of
 🔶 Whole-app speed review                                          1 of 5 batches
 ✅ Old side menus moved into the new design                       done
 ✅ Hot ring, Explore, brush window and our own icons              done
-🔶 Drawing with objects (cut, copy, paste and more)                1 step done
+🔶 Drawing with objects (cut, copy, paste and more)                2 of 4 steps done
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
 ```
 
@@ -46,7 +46,8 @@ Updated 2026-12-16. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md
 - A Stretch slider makes rectangles and rhombuses.
 
 **Paint**
-- Brushes (smooth, soft, speckle), lines, rectangles, ellipses, stamps, rainbow ink and an eraser.
+- Brushes (smooth, soft, speckle), lines, rectangles, ellipses, triangles, polygons, stars, rounded rectangles, shapes
+  clicked corner by corner, stamps, rainbow ink and an eraser.
 - Fill with a tolerance, or fill with a gradient: many colours, round or sweep shapes, repeats.
 - Layers with opacity and blend modes. Select, move, resize and turn strokes you have already painted.
 - Palettes, including inks that follow each tile's own colour.
