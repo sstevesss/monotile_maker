@@ -22,6 +22,7 @@ Overall      ███████████████████░  47 of
 🔶 Whole-app speed review                                          1 of 5 batches
 ✅ Old side menus moved into the new design                       done
 ✅ Hot ring, Explore, brush window and our own icons              done
+🔶 Drawing with objects (cut, copy, paste and more)                1 step done
 ⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
 ```
 
