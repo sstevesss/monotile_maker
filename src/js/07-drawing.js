@@ -158,6 +158,7 @@ function draw(){
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
   if(tool==='paint'&&!lassoOn&&!spaceHeld&&!$('morph').checked)gradHandles(ctx,M);  // P6.5: the last gradient fill's handles
   if(tool==='paint'&&paintTool==='select'&&!lassoOn&&!spaceHeld&&!$('morph').checked)selDraw(ctx,M);  // P7
+  if(corners)cornersDraw(ctx,M);  // I8: the corners placed so far (08i)
   if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld){if(paintTool!=='select')paintCursor(ctx,M,W,H);}
   else if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
     const r=tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;

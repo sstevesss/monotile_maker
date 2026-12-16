@@ -69,7 +69,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('brush',G2,'Brush','b',()=>cmdPaint(cmdBrush()),{tool:1,ed:'both',words:'pencil pen draw doodle line',at:'#brushBtn'});
   command('erase',G2,'Eraser','e',()=>cmdPaint('erase'),{tool:1,ed:'both',words:'rub out remove erase',at:'[data-paint=erase]'});
   command('fill',G2,'Fill','g',()=>cmdPaint('fill'),{tool:1,words:'bucket pour gradient flood',at:'[data-paint=fill]'});
-  command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand',at:'#shapesBtn'});
+  command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand triangle polygon hexagon star rounded corners',at:'#shapesBtn'});
   command('stamp',G2,'Stamp','',()=>cmdPaint('stamp'),{tool:1,words:'sticker eye smile heart star',at:'#paintTools [data-paint=stamp]'});
   command('select',G2,'Select and move','v m',()=>cmdPaint('select'),{tool:1,words:'pick strokes lasso resize turn rotate',at:'[data-paint=select]'});
   command('pick',G2,'Pick a colour from the drawing','i',()=>cmdPaint('pick'),{tool:1,words:'eyedropper dropper sample',at:'[data-paint=pick],#dropper'});

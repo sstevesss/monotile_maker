@@ -368,7 +368,7 @@ def paint_tool(page, name):
         return
     if name == "spray" and not page.is_visible('[data-paint="spray"]'):
         page.click("#brushBtn")
-    if name in ("line", "rect", "ellipse") and not page.is_visible(f'[data-paint="{name}"]'):
+    if name in ("line", "rect", "ellipse", "free", "tri", "ngon", "star", "round", "poly") and not page.is_visible(f'[data-paint="{name}"]'):
         page.click("#shapesBtn")
     page.click(f'[data-paint="{name}"]')
 
@@ -2680,7 +2680,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pmoves([(450, 250), (150, 350)], 30)
     paint_tool(page, "rect")
     page.evaluate("setSlider('op',40)")
-    pmoves([(200, 200), (300, 300)])
+    pmoves([(200, 250), (300, 350)])  # below the paint bar, which wraps onto a third row here (I8 2a added shapes)
     page.evaluate("setSlider('op',100)")
     saved = page.evaluate("JSON.stringify(artSave(S.art))")
     look = page.evaluate(PIXELS)
@@ -3544,6 +3544,99 @@ with page_with_hooks(HOOK) as (page, errors):
           "(widths grow with the Detail); a damaged copy in storage is passed over",
           on_layer[0] == on_layer[1] and on_layer[1] > 1 and typed and there[0] == "p6" and there[1] == 1 and there[2] == "select"
           and abs(there[3] - w0 * there[4] / 32) < 1e-3 and broken == ["#e63946", True], [on_layer, typed, there, w0, broken])
+    page.evaluate("localStorage.clear()")
+
+    # ----- I8 step 2a: ready shapes and Corners (08i)
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    # the last recipe's points on screen (a closed outline repeats its first point; a fill has one loop)
+    PTS = """()=>{const g=S.art[S.art.length-1].g,M=screen(),p=g.k==='fill'?g.loops[0]:g.p,o=[];
+      for(let i=0;i<p.length;i+=2)o.push(P(M,p[i],p[i+1]));return {k:g.k,pts:o,n:new Set(S.art.map(r=>r.g)).size,recs:S.art.filter(r=>r.g===g).length,past:past.length};}"""
+    near = lambda a, b, e=1.0: math.dist(a, b) <= e
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=false")
+    paint_tool(page, "tri")
+    bar = page.evaluate("[!$('filledRow').hidden,$('sidesRow').hidden,$('cornerRow').hidden,$('paintHint').textContent.length>10]")
+    pmoves([(300, 260), (420, 380)])
+    tri = page.evaluate(PTS)
+    page.keyboard.down("Shift")
+    pmoves([(300, 260), (420, 320)])
+    page.keyboard.up("Shift")
+    sq = page.evaluate(PTS)
+    check("I8 2a: a Triangle dragged corner to corner is a closed outline, its point at the top middle; Shift makes it as tall as it is wide; one Undo step each",
+          bar == [True, True, True, True] and tri["k"] == "line" and len(tri["pts"]) == 4 and near(tri["pts"][0], (360, 260)) and near(tri["pts"][1], (420, 380))
+          and near(tri["pts"][2], (300, 380)) and near(tri["pts"][3], tri["pts"][0]) and near(sq["pts"][1], (420, 380)) and sq["past"] == tri["past"] + 1,
+          [bar, tri, sq])
+    paint_tool(page, "ngon")
+    page.evaluate("setSlider('sides',6);$('filled').checked=true")
+    pmoves([(360, 330), (420, 330)])
+    hexa = page.evaluate(PTS)
+    paint_tool(page, "star")
+    page.evaluate("setSlider('points',5)")
+    pmoves([(360, 330), (360, 270)])
+    star = page.evaluate(PTS)
+    rs = [math.dist(q, (360, 330)) for q in star["pts"]]
+    check("I8 2a: a Polygon and a Star are dragged out from their middle to a corner (filled: one loop); the sliders set 6 sides and 5 points",
+          hexa["k"] == "fill" and len(hexa["pts"]) == 6 and all(abs(math.dist(q, (360, 330)) - 60) < 1 for q in hexa["pts"]) and near(hexa["pts"][0], (420, 330))
+          and star["k"] == "fill" and len(star["pts"]) == 10 and near(star["pts"][0], (360, 270))
+          and all(abs(r - (60 if i % 2 == 0 else 30)) < 1 for i, r in enumerate(rs)), [hexa, star["pts"], rs])
+    paint_tool(page, "round")
+    page.evaluate("setSlider('corner',100);$('filled').checked=false")
+    pmoves([(280, 300), (440, 380)])
+    rr = page.evaluate(PTS)
+    xs = [q[0] for q in rr["pts"]]
+    ys = [q[1] for q in rr["pts"]]
+    check("I8 2a: a Rounded rectangle fills the box it is dragged over; at full roundness its ends are half circles",
+          rr["k"] == "line" and abs(min(xs) - 280) < 1 and abs(max(xs) - 440) < 1 and abs(min(ys) - 300) < 1 and abs(max(ys) - 380) < 1
+          and len(rr["pts"]) > 12 and all(abs(math.dist(q, (320, 340)) - 40) < 1.5 for q in rr["pts"] if q[0] < 319), [len(rr["pts"]), min(xs), max(xs), min(ys), max(ys)])
+    # Corners: a click for each
+    paint_tool(page, "poly")
+    page.mouse.move(X + 600, Y + 800)
+    p0 = page.evaluate("past.length")
+    for x, y in [(250, 300), (430, 330), (330, 460)]:
+        page.mouse.click(X + x, Y + y)
+    placing = page.evaluate("[corners?corners.pts.length/2:0,past.length]")
+    page.mouse.click(X + 252, Y + 301)
+    lop = page.evaluate(PTS)
+    check("I8 2a: Corners: three clicks and a click on the first corner make a lopsided triangle, as one Undo step (nothing is kept while placing)",
+          placing == [3, p0] and lop["k"] == "line" and len(lop["pts"]) == 4 and near(lop["pts"][0], (250, 300)) and near(lop["pts"][1], (430, 330))
+          and near(lop["pts"][2], (330, 460)) and lop["past"] == p0 + 1 and page.evaluate("corners") is None, [placing, lop, p0])
+    for x, y in [(250, 300), (430, 330), (330, 460), (260, 440)]:
+        page.mouse.click(X + x, Y + y)
+    page.keyboard.press("Backspace")
+    page.keyboard.press("Control+z")
+    after_back = page.evaluate("[corners?corners.pts.length/2:0,past.length]")
+    page.mouse.click(X + 300, Y + 420)
+    page.keyboard.press("Enter")
+    enter = page.evaluate(PTS)
+    for x, y in [(250, 300), (430, 330)]:
+        page.mouse.click(X + x, Y + y)
+    page.keyboard.press("Escape")
+    esc = page.evaluate("[corners,past.length]")
+    for x, y in [(250, 300), (430, 330), (330, 460)]:
+        page.mouse.click(X + x, Y + y)
+    page.mouse.dblclick(X + 300, Y + 350)
+    dbl = page.evaluate(PTS)
+    page.mouse.click(X + 250, Y + 300)
+    paint_tool(page, "rect")
+    dropped = page.evaluate("corners")
+    check("I8 2a: Corners: Backspace and Undo take corners back without undoing anything else; Enter finishes; Esc drops them; "
+          "a double click finishes on its corner; another tool drops unfinished corners",
+          after_back == [2, p0 + 1] and enter["k"] == "line" and len(enter["pts"]) == 4 and near(enter["pts"][2], (300, 420)) and enter["past"] == p0 + 2
+          and esc == [None, p0 + 2] and len(dbl["pts"]) == 5 and near(dbl["pts"][3], (300, 350)) and dbl["past"] == p0 + 3 and dropped is None,
+          [after_back, enter, esc, dbl, dropped])
+    saved = page.evaluate("()=>JSON.parse(JSON.stringify(artSave(S.art)))")
+    back = page.evaluate("()=>JSON.parse(JSON.stringify(artSave(artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count))))")
+    # across the tile's edges in a kind with turns: every copy it touches gets a record
+    p4_setup("p6", 72)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);$('filled').checked=true;setSlider('points',6)")
+    paint_tool(page, "star")
+    pmoves([(360, 330), (360, 200)])
+    p6 = page.evaluate(PTS)
+    ring_ok = page.evaluate("(()=>{const h=ringHand();return [h.t,h.points,h.fi]})()")
+    check("I8 2a: the new shapes save and reopen unchanged; a star across tile edges in p6 lands on every copy it touches; the hot ring remembers its points",
+          saved == back and len(saved["g"]) == 8 and p6["recs"] > 1 and ring_ok == ["star", 6, True], [len(saved["g"]), p6["recs"], ring_ok])
     page.evaluate("localStorage.clear()")
 
     # ----- paint update P8: hold to straighten, freehand shape

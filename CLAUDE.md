@@ -680,6 +680,14 @@ recipes moved by their instance h into plane coordinates (`affineRecipe(g,h)`), 
 `affineRecipe`'s optional third argument is the movement as drawn (k*I: sizes grow with the Detail like `artScaled`, kept across angle and stretch). Paste goes on
 `paintLayer()`, on top, picked, one Undo step. With a window open the clip keys are left to it; `KEY_TAKEN` still forbids Ctrl+C/V for anything else.
 
+Step 2a, `08i-corner-shapes.js`: paint tools `tri`, `ngon`, `star`, `round` (in `SHAPE_TOOLS`, also `DRAG_SHAPES`; `shapeTo` hands them to
+`cornerTo`, which makes them from `cornerPoints` in screen pixels) and `poly` (Corners: `cornersDown` from paintDown sets `drag=null`, so a click
+changes nothing until `cornersClose` makes one Undo step; `corners` holds the grid points; `cornersDraw` from draw() is an overlay, never paint;
+`cornersKey` from 17's keydown, `cornersBack` from `undo()`; setPaintTool drops them). `cornerRec`: an outline is a closed `line` (first point
+repeated), filled is `fill{loops:[pts]}`, both through `withLook`, so nothing new in files. Sliders `sides`, `points`, `corner` (in `ringUses`).
+A tiny drag makes no shape yet (`drag.art` null): paintMove still calls shapeTo for `DRAG_SHAPES`. The paint bar wraps a row more in tests (the
+panel is kept open there), so real-mouse strokes in tests start at y 250 or lower.
+
 ## Icons (I4) and the tab icon
 In the app and pushed: the symbols `i-...` in `src/page.html` are written by `node tools/make_icons.js` from `mockups/icon-set.js` (then `python build.py`); never edit them by hand. A new icon = a drawing there plus a line in `USE`.
 Their colours are `--i-a`... on `.ic`; `--i-k` is `currentColor`, so plain parts follow the words beside them. A button with an icon that is in use gets `--plate` with a 3 px `--on` bar at the left (the quick wheel: a blue ring), never solid blue; buttons with words only are still solid.

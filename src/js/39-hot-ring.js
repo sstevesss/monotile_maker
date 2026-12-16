@@ -8,15 +8,15 @@
 const RING_R=70;
 const RING_DO={soften:['Smooth step','#i-smooth'],one:['One tile','#i-one'],undo:['Undo','#i-undo'],redo:['Redo','#i-redo'],bare:['Hide all buttons','#i-eye']};
 const RING_SCULPT={push:'push',add:'grow',remove:'carve',curve:'curves'};  // sculpt tools, and their commands
-const RING_TOOLS={pencil:'#i-brush',line:'#i-line',rect:'#i-rect',ellipse:'#i-ellipse',free:'#i-free',stamp:'#i-stamp',fill:'#i-fill',erase:'#i-erase',pick:'#i-pick',select:'#i-select',thread:'#i-thread',push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
-const RING_NAMES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand shape',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread',spray:'Speckle',vine:'Vine',push:'Push',add:'Grow',remove:'Carve',curve:'Curves'};
+const RING_TOOLS={pencil:'#i-brush',line:'#i-line',rect:'#i-rect',ellipse:'#i-ellipse',free:'#i-free',tri:'#i-tri',ngon:'#i-ngon',star:'#i-starshape',round:'#i-rrect',poly:'#i-corners',stamp:'#i-stamp',fill:'#i-fill',erase:'#i-erase',pick:'#i-pick',select:'#i-select',thread:'#i-thread',push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
+const RING_NAMES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand shape',tri:'Triangle',ngon:'Polygon',star:'Star',round:'Rounded rectangle',poly:'Corners',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread',spray:'Speckle',vine:'Vine',push:'Push',add:'Grow',remove:'Carve',curve:'Curves'};
 const ringNoInk=()=>!cmdPainting()||['erase','pick','select','thread'].includes(paintTool);
 // what a tool has that is worth remembering
 function ringUses(h){
   const t=h.t,out=[];if(['pick','select','thread','curve'].includes(t))return out;
   if(RING_SCULPT[t])return t==='push'?['brush','strength']:['brush'];
   if(t!=='fill')out.push('pen');if(t!=='stamp')out.push('op');
-  if(t==='pencil'&&h.br==='soft')out.push('soft');if(t==='erase')out.push('esoft');if(t==='spray')out.push('density');if(t==='fill')out.push('tol');
+  if(t==='pencil'&&h.br==='soft')out.push('soft');if(t==='erase')out.push('esoft');if(t==='spray')out.push('density');if(t==='ngon')out.push('sides');if(t==='star')out.push('points');if(t==='round')out.push('corner');if(t==='fill')out.push('tol');
   if(h.fx&&h.fx!=='flat'){out.push('fxs');if(h.fx==='neon')out.push('fxc');}
   return out;
 }
@@ -27,7 +27,7 @@ function ringHand(){
   const doing=ringDoing(),t=doing==='shape'?(aperOn()?'push':tool):paintTool,h={k:'hand',t};if(!doing)return null;
   if(doing==='shape'){for(const id of ringUses(h))h[id]=val(id);return h;}
   if(t==='pencil')h.br=brushStyle;if(t==='pattern'){if(!curBrush)return null;h.pb=curBrush;}if(t==='stamp')h.st=$('stampKind').value;
-  if(t==='rect'||t==='ellipse'||t==='free')h.fi=$('filled').checked;if(t==='fill')h.fk=fillKind;if(fxTool(t))h.fx=paintFx;
+  if(isShape(t)&&t!=='line')h.fi=$('filled').checked;if(t==='fill')h.fk=fillKind;if(fxTool(t))h.fx=paintFx;
   for(const id of ringUses(h))h[id]=val(id);
   return h;
 }
@@ -61,7 +61,7 @@ function ringRead(q){
     const pb=readBrush(q.pb),k=pbKey(pb),r=READY.find(x=>pbKey(x[1])===k),m=madeBrushes.find(b=>pbKey(b)===k);
     h.pb=r?r[1]:m||pb;if(!r&&!m)brushInfo.set(pb,{name:String(q.name||'My brush').slice(0,30)});
   }
-  if(q.t==='rect'||q.t==='ellipse'||q.t==='free')h.fi=!!q.fi;if(q.t==='fill')h.fk=q.fk==='gradient'?'gradient':'plain';
+  if(isShape(q.t)&&q.t!=='line')h.fi=!!q.fi;if(q.t==='fill')h.fk=q.fk==='gradient'?'gradient':'plain';
   if(fxTool(q.t))h.fx=q.fx==='neon'||q.fx==='metal'?q.fx:'flat';
   if(RING_SCULPT[q.t])delete h.fx;else{if(q.lk)h.lk=1;const c=q.c===undefined?null:ringRead({k:'colour',c:q.c});if(c&&ringInks(h))h.c=c.c;}
   for(const id of ringUses(h)){const r=$(id),v=q[id];h[id]=typeof v==='number'&&Number.isFinite(v)?Math.max(+r.min,Math.min(+r.max,v)):val(id);}

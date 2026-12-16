@@ -149,6 +149,7 @@ function setPaintTool(t){
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
   if(t!=='thread'&&typeof threadOff==='function')threadOff();  // P11: another tool puts the lit thread away
+  if(t!=='poly')corners=null;  // I8: another tool drops unfinished corners
   paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();
 }
 document.querySelectorAll('[data-paint]').forEach(b=>b.onclick=()=>setPaintTool(b.dataset.paint));
@@ -249,6 +250,7 @@ cv.onpointermove=e=>{
   if(e.pointerType==='touch'&&!pointers.has(e.pointerId))return;
   if(e.pointerType==='pen')penInfo(e);
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
+  if(corners)corners.shift=e.shiftKey;
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
     zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2]);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
@@ -355,6 +357,7 @@ addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(tool==='curve'&&curveKey(e))return;
   if(e.key==='Escape'&&thread){threadOff();e.preventDefault();return;}  // P11: puts the lit thread away
+  if(tool==='paint'&&cornersKey(e)){e.preventDefault();return;}  // I8: Enter, Backspace and Esc while placing corners
   if(selKey(e)){e.preventDefault();return;}  // P7: Delete, arrows and Esc move or drop the selection
   // hold Space to move the view, unless a control has the keyboard (then Space presses or ticks it as usual;
   // touching the canvas hands the keyboard back)

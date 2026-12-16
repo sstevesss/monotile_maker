@@ -33,6 +33,6 @@ function remember(before){
 function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);remember(before);refresh();}
 // Fit my shape also turns the view (and sets the corner angle and stretch): a step that did so puts those back as well
 const viewWith=b=>{const c=copy(S);if(b.view)c.view=fitLook();return c;};
-function undo(){curveSettle();if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}if(typeof curGrad==='function')curGrad();refresh();showRedo(true);}
+function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}if(typeof curGrad==='function')curGrad();refresh();showRedo(true);}
 function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}if(typeof curGrad==='function')curGrad();refresh();showRedo(future.length>0);}
 

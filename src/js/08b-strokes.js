@@ -778,7 +778,7 @@ function artLayerCanvas(s,size){
 }
 
 // ----- the painting tools -----
-const SHAPE_TOOLS=['line','rect','ellipse'];
+const SHAPE_TOOLS=['line','rect','ellipse','tri','ngon','star','round'];  // dragged shapes (the last four: 08i)
 let hue=0;
 const rainbowHex=()=>{hue=(hue+10)%360;return hslHex(hue,0.9,0.55);};
 // how far a B-space length reaches in grid units (at most)
@@ -842,6 +842,7 @@ function paintDown(g){
   if(layerById(ly).hide){say('The layer you paint on is hidden. Show it (the eye, in Layers) or pick another layer.');drag=null;return;}
   const M=drag.M,rb=$('rainbow').checked,B=Bm(),w=brushPx(M)/M.s;
   drag.ink=paintTool==='erase'?'#000000':rb?rainbowHex():ink;
+  if(paintTool==='poly'){cornersDown(g);return;}  // I8: Corners, a click for each (08i)
   // the handles of the last gradient fill (P6.5) are picked before a new fill
   if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(P(drag.M,...g));if(h){if(h.k==='s')ensureCustom();drag.gh=h;return;}}
   if(paintTool==='fill'){fillAt(g,drag.ink);letGoCv(fillCv);letGoCv(fillLy);return;}
@@ -864,6 +865,7 @@ function paintMove(g){
   if(drag.oldOnly&&paintTool==='erase'){legacyErase(drag.last,g);drag.last=g;return;}
   if(drag.gh){gradHandleMove(g);return;}
   if(drag.grad){gradTo(g);return;}
+  if(!drag.art&&DRAG_SHAPES.includes(paintTool)){shapeTo(g);return;}  // I8: a corner shape starts once the drag has some size
   if(!drag.art||paintTool==='fill'||paintTool==='stamp')return;
   if(drag.own){ownStampAt(g);return;}
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
@@ -905,6 +907,7 @@ function sprayAt(g){
 }
 // line, rectangle or ellipse from where the drag started to g (made again on every move)
 function shapeTo(g){
+  if(DRAG_SHAPES.includes(paintTool)){cornerTo(g);return;}  // I8: shapes made of corners (08i)
   const M=drag.M,from=drag.from,w=brushPx(M)/M.s,B=Bm(),m=gridReach(B,w),box=[Math.min(from[0],g[0])-m,Math.min(from[1],g[1])-m,Math.max(from[0],g[0])+m,Math.max(from[1],g[1])+m];
   let rec;
   if(paintTool==='line')rec=withLook({k:'line',c:drag.ink,w,p:[from[0],from[1],g[0],g[1]]});

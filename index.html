@@ -397,6 +397,11 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <symbol id="i-rect" viewBox="0 0 48 48"><path d="M6 10.5H42V37.5H6Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
     <symbol id="i-ellipse" viewBox="0 0 48 48"><ellipse cx="24" cy="24" rx="19.5" ry="14.5" fill="var(--i-a)"/></symbol>
     <symbol id="i-free" viewBox="0 0 48 48"><path d="M9 35C1 27 8 20 12 17C17 13 13 8 20 6.5C28 5 28 13 34 14C43 15 45 24 39 29C35 33 39 39 31 41C24 43 24 35 18 36Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><circle cx="10.5" cy="36" r="6.2" fill="var(--i-b)"/></symbol>
+    <symbol id="i-tri" viewBox="0 0 48 48"><path d="M24 7L42 39.5H6Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-ngon" viewBox="0 0 48 48"><path d="M43.00 24.00L33.50 40.45L14.50 40.45L5.00 24.00L14.50 7.55L33.50 7.55Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-starshape" viewBox="0 0 48 48"><path d="M24.00 6.00L29.88 17.91L43.02 19.82L33.51 29.09L35.76 42.18L24.00 36.00L12.24 42.18L14.49 29.09L4.98 19.82L18.12 17.91Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-rrect" viewBox="0 0 48 48"><path d="M15 10.5H33A9 9 0 0 1 42 19.5V28.5A9 9 0 0 1 33 37.5H15A9 9 0 0 1 6 28.5V19.5A9 9 0 0 1 15 10.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-corners" viewBox="0 0 48 48"><path d="M9 37L18 10L40 30Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><circle cx="9" cy="37" r="5.5" fill="var(--i-b)"/><circle cx="18" cy="10" r="5.5" fill="var(--i-b)"/><circle cx="40" cy="30" r="5.5" fill="var(--i-b)"/></symbol>
     <symbol id="i-star" viewBox="0 0 48 48"><path d="M24.00 6.00L29.53 18.40L43.02 19.82L32.94 28.90L35.76 42.18L24.00 35.40L12.24 42.18L15.06 28.90L4.98 19.82L18.47 18.40Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
     <symbol id="i-eyes" viewBox="0 0 48 48"><circle cx="14" cy="24" r="12.5" fill="var(--i-k)"/><circle cx="35.5" cy="24" r="10.5" fill="var(--i-k)"/><circle cx="14" cy="24" r="8.9" fill="#fff"/><circle cx="35.5" cy="24" r="6.9" fill="#fff"/><circle cx="16.2" cy="26" r="4.4" fill="#23262d"/><circle cx="37" cy="25.6" r="3.5" fill="#23262d"/></symbol>
     <symbol id="i-smile" viewBox="0 0 48 48"><path d="M7 16C11 36 37 36 41 16" fill="none" stroke="var(--i-k)" stroke-width="6.5" stroke-linejoin="round"/><g transform="translate(7 16) rotate(-101.3)"><path d="M-1.5 -1.75H0V1.75H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(41 16) rotate(-78.7)"><path d="M-1.5 -1.75H0V1.75H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
@@ -483,8 +488,11 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="brushLib" class="desk-only folded-only" title="Every brush and stamp, with pictures. Make your own here too"><span id="brushLibName">Smooth</span> <span aria-hidden="true">&#9662;</span></button>
   <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray" class="tiles-only">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
   <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><button id="brushPick" title="Pattern brushes: pick one, make your own, edit or delete"><canvas width="80" height="40"></canvas><span id="brushPickName">Pattern brushes</span><span aria-hidden="true">&#9662;</span></button></div>
-  <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button></div>
+  <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button><button data-paint="tri" aria-label="Triangle"><svg class="ic"><use href="#i-tri"/></svg></button><button data-paint="ngon" aria-label="Polygon"><svg class="ic"><use href="#i-ngon"/></svg></button><button data-paint="star" aria-label="Star shape"><svg class="ic"><use href="#i-starshape"/></svg></button><button data-paint="round" aria-label="Rounded rectangle"><svg class="ic"><use href="#i-rrect"/></svg></button><button data-paint="poly" aria-label="Corners"><svg class="ic"><use href="#i-corners"/></svg></button></div>
   <label id="filledRow"><input id="filled" type="checkbox"> Filled</label>
+  <div id="sidesRow" data-slider="sides|Sides|3|12|1|6"></div>
+  <div id="pointsRow" data-slider="points|Points|3|12|1|5"></div>
+  <div id="cornerRow" data-slider="corner|Roundness|5|100|5|30"></div>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-star"/></svg></button></div>
   <select id="stampKind" hidden><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select>
   <div id="fillSeg" class="seg" role="group" aria-label="Fill"><button data-fill="plain">Plain</button><button data-fill="gradient">Gradient</button></div>
@@ -1484,7 +1492,7 @@ function remember(before){
 function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);remember(before);refresh();}
 // Fit my shape also turns the view (and sets the corner angle and stretch): a step that did so puts those back as well
 const viewWith=b=>{const c=copy(S);if(b.view)c.view=fitLook();return c;};
-function undo(){curveSettle();if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}if(typeof curGrad==='function')curGrad();refresh();showRedo(true);}
+function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}if(typeof curGrad==='function')curGrad();refresh();showRedo(true);}
 function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}if(typeof curGrad==='function')curGrad();refresh();showRedo(future.length>0);}
 
 // ---------- geometry ----------
@@ -1759,6 +1767,7 @@ function draw(){
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
   if(tool==='paint'&&!lassoOn&&!spaceHeld&&!$('morph').checked)gradHandles(ctx,M);  // P6.5: the last gradient fill's handles
   if(tool==='paint'&&paintTool==='select'&&!lassoOn&&!spaceHeld&&!$('morph').checked)selDraw(ctx,M);  // P7
+  if(corners)cornersDraw(ctx,M);  // I8: the corners placed so far (08i)
   if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld){if(paintTool!=='select')paintCursor(ctx,M,W,H);}
   else if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
     const r=tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
@@ -2848,7 +2857,7 @@ function artLayerCanvas(s,size){
 }
 
 // ----- the painting tools -----
-const SHAPE_TOOLS=['line','rect','ellipse'];
+const SHAPE_TOOLS=['line','rect','ellipse','tri','ngon','star','round'];  // dragged shapes (the last four: 08i)
 let hue=0;
 const rainbowHex=()=>{hue=(hue+10)%360;return hslHex(hue,0.9,0.55);};
 // how far a B-space length reaches in grid units (at most)
@@ -2912,6 +2921,7 @@ function paintDown(g){
   if(layerById(ly).hide){say('The layer you paint on is hidden. Show it (the eye, in Layers) or pick another layer.');drag=null;return;}
   const M=drag.M,rb=$('rainbow').checked,B=Bm(),w=brushPx(M)/M.s;
   drag.ink=paintTool==='erase'?'#000000':rb?rainbowHex():ink;
+  if(paintTool==='poly'){cornersDown(g);return;}  // I8: Corners, a click for each (08i)
   // the handles of the last gradient fill (P6.5) are picked before a new fill
   if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(P(drag.M,...g));if(h){if(h.k==='s')ensureCustom();drag.gh=h;return;}}
   if(paintTool==='fill'){fillAt(g,drag.ink);letGoCv(fillCv);letGoCv(fillLy);return;}
@@ -2934,6 +2944,7 @@ function paintMove(g){
   if(drag.oldOnly&&paintTool==='erase'){legacyErase(drag.last,g);drag.last=g;return;}
   if(drag.gh){gradHandleMove(g);return;}
   if(drag.grad){gradTo(g);return;}
+  if(!drag.art&&DRAG_SHAPES.includes(paintTool)){shapeTo(g);return;}  // I8: a corner shape starts once the drag has some size
   if(!drag.art||paintTool==='fill'||paintTool==='stamp')return;
   if(drag.own){ownStampAt(g);return;}
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
@@ -2975,6 +2986,7 @@ function sprayAt(g){
 }
 // line, rectangle or ellipse from where the drag started to g (made again on every move)
 function shapeTo(g){
+  if(DRAG_SHAPES.includes(paintTool)){cornerTo(g);return;}  // I8: shapes made of corners (08i)
   const M=drag.M,from=drag.from,w=brushPx(M)/M.s,B=Bm(),m=gridReach(B,w),box=[Math.min(from[0],g[0])-m,Math.min(from[1],g[1])-m,Math.max(from[0],g[0])+m,Math.max(from[1],g[1])+m];
   let rec;
   if(paintTool==='line')rec=withLook({k:'line',c:drag.ink,w,p:[from[0],from[1],g[0],g[1]]});
@@ -4666,6 +4678,109 @@ function pasteNow(){
 function dupNow(){
   const s=selNow(),clip=clipFrom(s);if(!clip)return;
   const M=screen(),c=P(M,...s.c);clipPut(clip,toGridM(M,c[0]+16,c[1]+16),'Duplicated');
+}
+// ---------- shapes made of corners (I8 step 2a) ----------
+// Triangle and Rounded rectangle are dragged corner to corner, like the Rectangle (Shift: a square box). Polygon and Star are
+// dragged out from their middle: the drag points at a corner (Shift: in steps of 15 degrees). Corners places one corner per
+// click and closes on the first corner, a second click on the last one (a double click), or Enter; Backspace or Undo takes
+// the last corner back, Esc drops them all. Every one is stored as a recipe that already exists: an outline is a closed line,
+// a filled shape a fill with one loop (as the freehand shape), so files, pushing, Select and SVG needed nothing new.
+const DRAG_SHAPES=['tri','ngon','star','round'];
+const STAR_IN=0.5,CORNER_SNAP=10;
+// the shape's corners in screen pixels, from where the drag started (a) to where it is (b)
+function cornerPoints(t,a,b,shift){
+  let dx=b[0]-a[0],dy=b[1]-a[1];
+  if(t==='ngon'||t==='star'){
+    const R=Math.hypot(dx,dy);if(R<2)return [];
+    let ang=Math.atan2(dy,dx);if(shift)ang=Math.round(ang/(Math.PI/12))*(Math.PI/12);
+    const n=Math.round(val(t==='ngon'?'sides':'points')),out=[];
+    if(t==='ngon')for(let i=0;i<n;i++){const q=ang+i*2*Math.PI/n;out.push([a[0]+R*Math.cos(q),a[1]+R*Math.sin(q)]);}
+    else for(let i=0;i<2*n;i++){const q=ang+i*Math.PI/n,r=i%2?R*STAR_IN:R;out.push([a[0]+r*Math.cos(q),a[1]+r*Math.sin(q)]);}
+    return out;
+  }
+  if(shift){const s=Math.max(Math.abs(dx),Math.abs(dy));dx=s*(dx<0?-1:1);dy=s*(dy<0?-1:1);}
+  const x0=Math.min(a[0],a[0]+dx),x1=Math.max(a[0],a[0]+dx),y0=Math.min(a[1],a[1]+dy),y1=Math.max(a[1],a[1]+dy);
+  if(x1-x0<2&&y1-y0<2)return [];
+  if(t==='tri')return [[(x0+x1)/2,y0],[x1,y1],[x0,y1]];
+  // the rounded rectangle: each corner an arc, its radius a share of half the shorter side
+  const r=Math.min(x1-x0,y1-y0)/2*val('corner')/100;
+  if(r<0.5)return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+  const k=Math.max(2,Math.min(16,Math.ceil(r/4))),out=[];
+  for(const [cx,cy,from] of [[x1-r,y0+r,-Math.PI/2],[x1-r,y1-r,0],[x0+r,y1-r,Math.PI/2],[x0+r,y0+r,Math.PI]])
+    for(let i=0;i<=k;i++){const q=from+i*Math.PI/2/k;out.push([cx+r*Math.cos(q),cy+r*Math.sin(q)]);}
+  return out;
+}
+// the recipe of a closed shape through grid points pts (flat): a fill, or an outline of width w
+function cornerRec(pts,c,w){
+  if($('filled').checked)return withLook({k:'fill',c,loops:[pts]});
+  return withLook({k:'line',c,w,p:pts.concat([pts[0],pts[1]])});
+}
+const cornerBox=(pts,m)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<pts.length;i+=2){
+  if(pts[i]<x0)x0=pts[i];if(pts[i]>x1)x1=pts[i];if(pts[i+1]<y0)y0=pts[i+1];if(pts[i+1]>y1)y1=pts[i+1];}return [x0-m,y0-m,x1+m,y1+m];};
+// a dragged shape, remade on every move (from shapeTo, 08b)
+function cornerTo(g){
+  const M=drag.M,pts=[];
+  for(const q of cornerPoints(paintTool,P(M,...drag.from),P(M,...g),drag.shift))pts.push(...toGridM(M,q[0],q[1]));
+  if(!pts.length){drag.art=null;S.art=drag.start.art;return;}
+  const w=brushPx(M)/M.s;strokeOnce(cornerRec(pts,drag.ink,w),cornerBox(pts,gridReach(Bm(),w)));
+}
+
+// ----- Corners: a click for each corner -----
+var corners=null;  // the corners placed so far: {pts (grid, flat), c (the ink)}
+// Shift: the edge from the last corner runs at a multiple of 15 degrees on the screen
+function cornerSnap(M,at){
+  const p=corners.pts,n=p.length>>1,l=P(M,p[2*n-2],p[2*n-1]),dx=at[0]-l[0],dy=at[1]-l[1],d=Math.hypot(dx,dy);
+  const a=Math.round(Math.atan2(dy,dx)/(Math.PI/12))*(Math.PI/12);return [l[0]+d*Math.cos(a),l[1]+d*Math.sin(a)];
+}
+// a press with Corners (from paintDown, after the layer checks): adds a corner, or closes the shape
+function cornersDown(g){
+  const M=drag.M,shift=drag.shift,c=drag.ink;drag=null;let at=P(M,...g);
+  if(!corners){corners={pts:[g[0],g[1]],c};redraw();return;}
+  const p=corners.pts,n=p.length>>1,first=P(M,p[0],p[1]),last=P(M,p[2*n-2],p[2*n-1]);
+  if(n>=3&&Math.hypot(at[0]-first[0],at[1]-first[1])<=CORNER_SNAP){cornersClose();return;}
+  if(Math.hypot(at[0]-last[0],at[1]-last[1])<=4){if(n>=3)cornersClose();return;}  // the second click of a double click
+  if(shift){at=cornerSnap(M,at);g=toGridM(M,...at);}
+  p.push(g[0],g[1]);redraw();
+}
+// the shape is finished: one Undo step
+function cornersClose(){
+  const c=corners;corners=null;if(!c)return false;
+  if(c.pts.length<6){say('A shape needs at least three corners.');redraw();return true;}
+  const M=screen(),rec=cornerRec(c.pts.map(r3),c.c,r3(brushPx(M)/M.s));
+  if(rec.p)rec.p=rec.p.map(r3);
+  const recs=recordsFor(rec);if(!recs.length){redraw();return true;}
+  const before=copy(S);S.art=S.art.concat(recs);remember(before);say('');refresh();return true;
+}
+// Backspace and Undo take the last corner back while placing them (true: there were corners)
+function cornersBack(){
+  if(!corners)return false;
+  corners.pts.length-=2;if(!corners.pts.length)corners=null;redraw();return true;
+}
+function cornersKey(e){
+  if(!corners)return false;
+  if(e.key==='Escape'){corners=null;say('The corners were dropped.');redraw();return true;}
+  if(e.key==='Enter'){cornersClose();return true;}
+  if(e.key==='Backspace'){cornersBack();return true;}
+  return false;
+}
+// the shape so far, with an edge to the pointer (from paintCursor, so never in exports)
+function cornersDraw(c,M){
+  if(!corners)return;
+  if(tool!=='paint'||paintTool!=='poly'){corners=null;return;}
+  const p=corners.pts,n=p.length>>1,pts=[];for(let i=0;i<n;i++)pts.push(P(M,p[2*i],p[2*i+1]));
+  let at=hover&&!drag?hover:null;
+  const shut=at&&n>=3&&Math.hypot(at[0]-pts[0][0],at[1]-pts[0][1])<=CORNER_SNAP;
+  if(at&&!shut&&corners.shift)at=cornerSnap(M,at);
+  const all=at&&!shut?pts.concat([at]):pts,path=new Path2D();
+  all.forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));
+  c.save();c.lineCap=c.lineJoin='round';
+  const col=inkLook(corners.c);
+  if($('filled').checked){const f=new Path2D(path);f.closePath();c.globalAlpha=0.35;c.fillStyle=col;c.fill(f);c.globalAlpha=1;
+    c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=3;c.stroke(path);c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke(path);}
+  else{c.strokeStyle=col;c.lineWidth=brushPx(M);c.stroke(path);}
+  for(let i=0;i<n;i++){const q=pts[i],r=i===0?(shut?7:5):3.5;c.beginPath();c.arc(q[0],q[1],r,0,2*Math.PI);
+    c.fillStyle=i===0&&shut?'#2e86de':'#fff';c.fill();c.lineWidth=1.5;c.strokeStyle='#15161c';c.stroke();}
+  c.restore();
 }
 // ---------- art follows the tile ----------
 // spread painted values a little way outwards from the pixels already set
@@ -6582,6 +6697,7 @@ function setPaintTool(t){
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
   if(t!=='thread'&&typeof threadOff==='function')threadOff();  // P11: another tool puts the lit thread away
+  if(t!=='poly')corners=null;  // I8: another tool drops unfinished corners
   paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();
 }
 document.querySelectorAll('[data-paint]').forEach(b=>b.onclick=()=>setPaintTool(b.dataset.paint));
@@ -6682,6 +6798,7 @@ cv.onpointermove=e=>{
   if(e.pointerType==='touch'&&!pointers.has(e.pointerId))return;
   if(e.pointerType==='pen')penInfo(e);
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
+  if(corners)corners.shift=e.shiftKey;
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
     zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2]);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
@@ -6788,6 +6905,7 @@ addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(tool==='curve'&&curveKey(e))return;
   if(e.key==='Escape'&&thread){threadOff();e.preventDefault();return;}  // P11: puts the lit thread away
+  if(tool==='paint'&&cornersKey(e)){e.preventDefault();return;}  // I8: Enter, Backspace and Esc while placing corners
   if(selKey(e)){e.preventDefault();return;}  // P7: Delete, arrows and Esc move or drop the selection
   // hold Space to move the view, unless a control has the keyboard (then Space presses or ticks it as usual;
   // touching the canvas hands the keyboard back)
@@ -6808,7 +6926,7 @@ document.querySelector('[data-mode="2"]').title='Design two different tiles that
 // a colour picker that opens from the colour dot (#colourPop), and palettes in the panel (page Draw, titled Colours).
 // On phones the column and the bar move into the sheet, above the palettes. Code above calls some of these while the
 // page starts, so they are function declarations that only use $() and their own literals.
-function isShape(t){return t==='line'||t==='rect'||t==='ellipse'||t==='free';}
+function isShape(t){return t==='line'||t==='rect'||t==='ellipse'||t==='free'||t==='tri'||t==='ngon'||t==='star'||t==='round'||t==='poly';}
 var lastShape='line';
 // Brush styles (P4): Smooth and Soft are the pencil (Soft adds a soft edge), Speckle is the old spray. The Brush button
 // goes back to the last one used.
@@ -6819,15 +6937,17 @@ var lastMagic='vine';
 // the bar shows only what the tool in hand uses
 var fillKind='plain';  // Fill: 'plain' or 'gradient' (P6)
 function syncPaintBar(){
-  const t=paintTool,names={pencil:'Brush',spray:'Brush',vine:'Brush',pattern:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',free:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread'};
+  const t=paintTool,names={pencil:'Brush',spray:'Brush',vine:'Brush',pattern:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',free:'Shapes',tri:'Shapes',ngon:'Shapes',star:'Shapes',round:'Shapes',poly:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread'};
   const hints={fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
-    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',thread:'Tap a painted line: everything it joins lights up, and you see whether it loops or goes on forever',vine:'Draw a line and leaves grow along it',pattern:'Draw a line and your piece repeats along it',free:'Draw round a shape: it closes when you let go',
+    :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',thread:'Tap a painted line: everything it joins lights up, and you see whether it loops or goes on forever',vine:'Draw a line and leaves grow along it',pattern:'Draw a line and your piece repeats along it',free:'Draw round a shape: it closes when you let go',tri:'Drag corner to corner. Shift: as wide as it is tall',round:'Drag corner to corner. Shift: a square',ngon:'Drag out from the middle to a corner. Shift: turns in small steps',star:'Drag out from the middle to a point. Shift: turns in small steps',
+    poly:'Click each corner, then the first one again to finish (or Enter). Backspace: one back. Esc: drop',
     select:paintLayer()===0?'Click a tile to pick its Old painting, then drag to move it, a corner to resize, the round handle to turn'
       :selBy==='lasso'?'Draw round the strokes to pick them, then drag to move, a corner to resize, the round handle to turn'
       :'Click a stroke to pick it (Shift adds more), then drag to move, a corner to resize, the round handle to turn'};
   if(isShape(t))lastShape=t;if(isBrush(t))lastBrush=t;if(isMagic(t))lastMagic=t;
   $('paintName').textContent=names[t]||'';
-  $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse'&&t!=='free';
+  $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=!isShape(t)||t==='line';
+  $('sidesRow').hidden=t!=='ngon';$('pointsRow').hidden=t!=='star';$('cornerRow').hidden=t!=='round';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select'||t==='thread';
   $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select'||t==='thread';
@@ -8437,7 +8557,7 @@ const TIPS={
   pen:'Size of the brush, eraser and stamps, and thickness of shape outlines. Change it while drawing too: the mouse wheel or [ and ]. Any time: Ctrl + wheel, or hold Ctrl and drag sideways. A pen presses bigger or smaller',
   op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
-  density:'How many speckles each move sprays',gcount:'How many times a sweep goes round',gsharp:'Soft: an even blend. Sharp: each change squeezed into a crisp edge',gstop:'How see-through the highlighted stop is',gradOk:'Blend through clean colours (blue to yellow stays bright instead of going grey)',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',mWidth:'How wide the last magic stroke is, compared with how you drew it',mLeaf:'How big its leaves are',mSpace:'How far apart its leaves are',mGap:'Space between copies of the piece, as a share of the piece length. Below zero they overlap',mLen:'Stretch or squash the piece along the stroke',bwName:'The brush\'s name in the gallery',bwSize:'How thick the lines you draw on the piece are',bwLen:'How long one piece is, in brush widths',bwGap:'Space between copies of the piece along the stroke. Below zero they overlap, later ones on top',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill rectangles, ellipses and freehand shapes with colour instead of only outlining them',straighten:'Hold still for a moment at the end of a stroke to turn it into a straight line, or a circle or ellipse if it ends where it started',clear:'Remove all drawing from the tiles',
+  density:'How many speckles each move sprays',gcount:'How many times a sweep goes round',gsharp:'Soft: an even blend. Sharp: each change squeezed into a crisp edge',gstop:'How see-through the highlighted stop is',gradOk:'Blend through clean colours (blue to yellow stays bright instead of going grey)',tol:'How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines',mWidth:'How wide the last magic stroke is, compared with how you drew it',mLeaf:'How big its leaves are',mSpace:'How far apart its leaves are',mGap:'Space between copies of the piece, as a share of the piece length. Below zero they overlap',mLen:'Stretch or squash the piece along the stroke',bwName:'The brush\'s name in the gallery',bwSize:'How thick the lines you draw on the piece are',bwLen:'How long one piece is, in brush widths',bwGap:'Space between copies of the piece along the stroke. Below zero they overlap, later ones on top',steady:'Smooths out a shaky hand: the brush follows the pointer on a string this long',spectrum:'Pick a colour: hue across, vivid at the top',shade:'Lighter at the top, darker at the bottom',rainbow:'Cycle through rainbow colours as you paint',stampKind:'Which stamp to place',theme:'Colour scheme for the tiles. Your paint is not changed',surprise:'Make a random tile and colour scheme',jelly:'Make the pattern wobble. Click anywhere to stop',hex:'Type a hex colour code, such as #ff8800 or #f80',filled:'Fill shapes with colour instead of only outlining them',sides:'How many sides the polygon has',points:'How many points the star has',corner:'How round the corners are: a little, up to fully round ends',straighten:'Hold still for a moment at the end of a stroke to turn it into a straight line, or a circle or ellipse if it ends where it started',clear:'Remove all drawing from the tiles',
   lasso:'Sketch a shape on the canvas and get the closest tile to it',upload:'Pick a picture of a shape and get the closest tile to it',
   fitAgain:'Try the last shape again, on your tile as it is set now',lookBtn:'Your tile alone and dark: turn it, give it eyes, name it',apartBtn:'Cut your tile along the plain tiles behind it and watch the pieces make the plain shape',breedBtn:'See your tile worn smooth, zigzagged, spiky and five more ways, and keep the ones you like',wild:'How far each character goes. Where there is no room, it stops a little sooner',breedMore:'The same eight, with their bumps, arms and spikes in other places',chBack:'Take back the last one you kept',chStart:'Go back to the tile you came in with',chKeep:'Make the tile in the middle your tile',
   replay:'Animate the changes you have made since opening the page',
@@ -8466,7 +8586,7 @@ for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the ti
     paint:'Paint on the tiles; every copy gets the same',pan:'Pan: drag to move the pattern around. Holding Space does too, with any tool'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
 for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',vine:'Vine: a magic brush. Draw a line and a stem with leaves grows along it',erase:'Eraser: rub out paint',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
-  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool',select:'Select: pick strokes to move, resize or turn them; every copy follows',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
+  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',tri:'Triangle: drag corner to corner',ngon:'Polygon: drag out from the middle; choose how many sides',star:'Star: drag out from the middle; choose how many points',round:'Rounded rectangle: drag corner to corner; choose how round its corners are',poly:'Corners: click once for each corner, then click the first one again to finish. Any shape, such as a lopsided triangle',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool',select:'Select: pick strokes to move, resize or turn them; every copy follows',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
@@ -8492,7 +8612,7 @@ Object.assign($('gradView'),{title:'Click to add a colour here (the colour in us
 Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your own, on this device'});
 Object.assign($('magicBtn'),{title:'Magic brushes: vine, and pattern brushes you make'});Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles, ellipses and freehand shapes'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
-Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of rectangles, ellipses and freehand shapes'});
+Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of shapes instead of only outlining them'});
 document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
 
 fresh(32,'p1',1);syncAngle();
@@ -11311,7 +11431,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('brush',G2,'Brush','b',()=>cmdPaint(cmdBrush()),{tool:1,ed:'both',words:'pencil pen draw doodle line',at:'#brushBtn'});
   command('erase',G2,'Eraser','e',()=>cmdPaint('erase'),{tool:1,ed:'both',words:'rub out remove erase',at:'[data-paint=erase]'});
   command('fill',G2,'Fill','g',()=>cmdPaint('fill'),{tool:1,words:'bucket pour gradient flood',at:'[data-paint=fill]'});
-  command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand',at:'#shapesBtn'});
+  command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand triangle polygon hexagon star rounded corners',at:'#shapesBtn'});
   command('stamp',G2,'Stamp','',()=>cmdPaint('stamp'),{tool:1,words:'sticker eye smile heart star',at:'#paintTools [data-paint=stamp]'});
   command('select',G2,'Select and move','v m',()=>cmdPaint('select'),{tool:1,words:'pick strokes lasso resize turn rotate',at:'[data-paint=select]'});
   command('pick',G2,'Pick a colour from the drawing','i',()=>cmdPaint('pick'),{tool:1,words:'eyedropper dropper sample',at:'[data-paint=pick],#dropper'});
@@ -11617,7 +11737,7 @@ function cmdAll(){
   for(const [name,pb,small] of [...READY.map(x=>[...x,'Pattern brush']),...brushList().map(pb=>[brushName(pb),pb,'Yours'])])
     add((pb.one?'Stamp: ':'Brush: ')+name,small,'paint draw magic pattern',()=>{curBrush=pb;cmdPaint('pattern');});
   for(const [k,name] of Object.entries(STAMP_NAMES))add('Stamp: '+name,'Stamp','sticker',()=>{$('stampKind').value=k;cmdPaint('stamp');},'',rep);
-  for(const [k,name] of [['line','Line'],['rect','Rectangle'],['ellipse','Ellipse or circle'],['free','Freehand shape']])add('Shape: '+name,'Paint','draw',()=>cmdPaint(k),'',rep);
+  for(const [k,name] of [['line','Line'],['rect','Rectangle'],['ellipse','Ellipse or circle'],['free','Freehand shape'],['tri','Triangle'],['ngon','Polygon (hexagon, pentagon...)'],['star','Star'],['round','Rounded rectangle'],['poly','Corners (click each corner)']])add('Shape: '+name,'Paint','draw',()=>cmdPaint(k),'',rep);
   const th=$(never?'atheme':'theme');
   for(const o of th.options)add('Tile colours: '+o.textContent,'Colours','theme palette scheme',()=>{th.value=o.value;th.dispatchEvent(new Event('change'));});
   for(const b of $('starters').children)add('Starter design: '+b.textContent,'New','start example ready',()=>b.click(),b.title);
@@ -11876,15 +11996,15 @@ for(const q of ['#strip [data-tool=paint]','#strip [data-atool=doodle]'])documen
 const RING_R=70;
 const RING_DO={soften:['Smooth step','#i-smooth'],one:['One tile','#i-one'],undo:['Undo','#i-undo'],redo:['Redo','#i-redo'],bare:['Hide all buttons','#i-eye']};
 const RING_SCULPT={push:'push',add:'grow',remove:'carve',curve:'curves'};  // sculpt tools, and their commands
-const RING_TOOLS={pencil:'#i-brush',line:'#i-line',rect:'#i-rect',ellipse:'#i-ellipse',free:'#i-free',stamp:'#i-stamp',fill:'#i-fill',erase:'#i-erase',pick:'#i-pick',select:'#i-select',thread:'#i-thread',push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
-const RING_NAMES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand shape',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread',spray:'Speckle',vine:'Vine',push:'Push',add:'Grow',remove:'Carve',curve:'Curves'};
+const RING_TOOLS={pencil:'#i-brush',line:'#i-line',rect:'#i-rect',ellipse:'#i-ellipse',free:'#i-free',tri:'#i-tri',ngon:'#i-ngon',star:'#i-starshape',round:'#i-rrect',poly:'#i-corners',stamp:'#i-stamp',fill:'#i-fill',erase:'#i-erase',pick:'#i-pick',select:'#i-select',thread:'#i-thread',push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
+const RING_NAMES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand shape',tri:'Triangle',ngon:'Polygon',star:'Star',round:'Rounded rectangle',poly:'Corners',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread',spray:'Speckle',vine:'Vine',push:'Push',add:'Grow',remove:'Carve',curve:'Curves'};
 const ringNoInk=()=>!cmdPainting()||['erase','pick','select','thread'].includes(paintTool);
 // what a tool has that is worth remembering
 function ringUses(h){
   const t=h.t,out=[];if(['pick','select','thread','curve'].includes(t))return out;
   if(RING_SCULPT[t])return t==='push'?['brush','strength']:['brush'];
   if(t!=='fill')out.push('pen');if(t!=='stamp')out.push('op');
-  if(t==='pencil'&&h.br==='soft')out.push('soft');if(t==='erase')out.push('esoft');if(t==='spray')out.push('density');if(t==='fill')out.push('tol');
+  if(t==='pencil'&&h.br==='soft')out.push('soft');if(t==='erase')out.push('esoft');if(t==='spray')out.push('density');if(t==='ngon')out.push('sides');if(t==='star')out.push('points');if(t==='round')out.push('corner');if(t==='fill')out.push('tol');
   if(h.fx&&h.fx!=='flat'){out.push('fxs');if(h.fx==='neon')out.push('fxc');}
   return out;
 }
@@ -11895,7 +12015,7 @@ function ringHand(){
   const doing=ringDoing(),t=doing==='shape'?(aperOn()?'push':tool):paintTool,h={k:'hand',t};if(!doing)return null;
   if(doing==='shape'){for(const id of ringUses(h))h[id]=val(id);return h;}
   if(t==='pencil')h.br=brushStyle;if(t==='pattern'){if(!curBrush)return null;h.pb=curBrush;}if(t==='stamp')h.st=$('stampKind').value;
-  if(t==='rect'||t==='ellipse'||t==='free')h.fi=$('filled').checked;if(t==='fill')h.fk=fillKind;if(fxTool(t))h.fx=paintFx;
+  if(isShape(t)&&t!=='line')h.fi=$('filled').checked;if(t==='fill')h.fk=fillKind;if(fxTool(t))h.fx=paintFx;
   for(const id of ringUses(h))h[id]=val(id);
   return h;
 }
@@ -11929,7 +12049,7 @@ function ringRead(q){
     const pb=readBrush(q.pb),k=pbKey(pb),r=READY.find(x=>pbKey(x[1])===k),m=madeBrushes.find(b=>pbKey(b)===k);
     h.pb=r?r[1]:m||pb;if(!r&&!m)brushInfo.set(pb,{name:String(q.name||'My brush').slice(0,30)});
   }
-  if(q.t==='rect'||q.t==='ellipse'||q.t==='free')h.fi=!!q.fi;if(q.t==='fill')h.fk=q.fk==='gradient'?'gradient':'plain';
+  if(isShape(q.t)&&q.t!=='line')h.fi=!!q.fi;if(q.t==='fill')h.fk=q.fk==='gradient'?'gradient':'plain';
   if(fxTool(q.t))h.fx=q.fx==='neon'||q.fx==='metal'?q.fx:'flat';
   if(RING_SCULPT[q.t])delete h.fx;else{if(q.lk)h.lk=1;const c=q.c===undefined?null:ringRead({k:'colour',c:q.c});if(c&&ringInks(h))h.c=c.c;}
   for(const id of ringUses(h)){const r=$(id),v=q[id];h[id]=typeof v==='number'&&Number.isFinite(v)?Math.max(+r.min,Math.min(+r.max,v)):val(id);}
