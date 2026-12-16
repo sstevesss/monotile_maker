@@ -17,6 +17,14 @@ with GitHub Pages from `main`.
 - The owner values speed: it should stay smooth. Measure, do not assume.
 - Say plainly when something cannot be done as described or was not tested.
 - When a phase is pushed, update the Progress block in `README.md` (bars, counts, date).
+- How to report (owner, 2026-12-16), in any message that finishes a step or needs something from the owner:
+  1. Open with one plain sentence on where things stand: what is done, and whether it is live or only on the owner's computer. Bold the key words.
+  2. "What changed": short bullets in everyday words, from the owner's side of the screen (what they will see or can now do), not the code. Bold each thing's name at the start of its bullet.
+  3. "To try it": numbered steps (which button or key, and what they should see).
+  4. "Not tested" or "Good to know": what was not checked (real phone, other browsers, only by eye) and anything still a bit weak.
+  5. Honest and specific: real numbers ("all 582 checks pass"); if a first try was wrong, say so.
+  6. If something needs the owner's decision or yes (such as pushing live), end with that one question alone in its own paragraph, naming the action in plain words. Otherwise ask nothing.
+  Short: headings only when they help, no recap of what they already know, no jargon (explain any unavoidable technical word in a few words).
 
 ## Checks (run from the repo root)
 - `python tests/check.py`: pass/fail safety net, all of it in about 3-4 minutes (2026-12-14; it was 18). Its first check fails if
