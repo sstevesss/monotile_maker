@@ -85,6 +85,10 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('metal',G2,'Metallic','',()=>cmdFx('metal'),{ed:'both',words:'gold silver copper shine effect',at:'[data-fx=metal]'});
   command('flat',G2,'Flat colour (no effect)','',()=>cmdFx('flat'),{ed:'both',words:'plain normal effect off',at:'[data-fx=flat]'});
   command('rainbow',G2,'Rainbow ink','',()=>{if(tool!=='paint')cmdPaint(lastBrush);$('rainbowSw').click();say('Rainbow ink: '+($('rainbow').checked?'on':'off'));},{words:'changing colours',at:'#rainbowSw'});
+  command('cut',G2,'Cut','ctrl+x',()=>cutNow(),{clip:1,words:'clipboard remove move strokes select objects',at:'#selCut'});
+  command('copyArt',G2,'Copy','ctrl+c',()=>copyNow(),{clip:1,words:'clipboard strokes select objects',at:'#selCopy'});
+  command('paste',G2,'Paste','ctrl+v',()=>pasteNow(),{clip:1,words:'clipboard strokes insert objects',at:'#selPaste'});
+  command('dup',G2,'Duplicate','ctrl+d',()=>dupNow(),{clip:1,words:'copy clone again strokes select objects',at:'#selDup'});
   command('layers',G2,'Layers','',cmdLayers,{open:1,words:'blend opacity order hide merge',at:'#layersBtn'});
   command('newLayer',G2,'New layer','',()=>{$('lyAdd').click();say('New layer added. Paint goes on it.');},{words:'add layers',at:'#lyAdd'});
   command('clear',G2,'Clear drawing','',()=>{$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');},{ed:'both',words:'delete all paint doodles wipe empty',tip:'Rub out everything painted. The shape stays, and Undo brings the paint back'});
@@ -209,7 +213,7 @@ addEventListener('keydown',e=>{
   const c=cmdById.get(keyMap.get(k)),plain=keyPlain(k);
   if(plain&&!keySt.one||typingIn(e.target)&&(plain||!c.any))return;
   if(document.querySelector('dialog[open]')){
-    if(plain)return;e.preventDefault();
+    if(plain||c.clip)return;e.preventDefault();   // cut, copy and paste stay the window's own (its text boxes, the brush window's Duplicate)
     if(c.id==='find'&&$('cmdWin').open)$('cmdWin').close();else if(c.id==='save'&&!e.repeat)cmdRun(c);return;
   }
   if(asking||!$('breed').hidden)return;
@@ -294,7 +298,7 @@ $('keys').addEventListener('keydown',e=>{
   e.preventDefault();e.stopPropagation();if(e.repeat)return;
   const {id,i}=keyWait,c=cmdById.get(id),had=keysShown(c)[i],k=l.find(x=>/^[\x21-\x7e]+$/.test(x))||l[0];
   if(k==='backspace'||k==='delete'){if(had)keyTake(id,i,'');else keyStop();return;}
-  if(KEY_TAKEN.test(k)||!KEY_RE.test(k)){keyNote(`${keyWord(k)} belongs to the browser or to editing, so it can't be used here. Press another key.`);return;}
+  if(KEY_TAKEN.test(k)&&!(c.clip&&c.keys.includes(k))||!KEY_RE.test(k)){keyNote(`${keyWord(k)} belongs to the browser or to editing, so it can't be used here. Press another key.`);return;}
   const other=keyMap.get(k);
   if(other===id){if(had===k)keyStop();else keyNote(`${c.name} already has ${keyWord(k)}. Press another key.`);return;}
   if(!other){keyTake(id,i,k);return;}

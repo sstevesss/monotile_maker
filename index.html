@@ -498,6 +498,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div id="tolRow" data-slider="tol|Tolerance|0|100|5|25"></div>
   <div id="selSeg" class="seg" role="group" aria-label="Pick strokes by"><button data-selby="tap">Tap</button><button data-selby="lasso">Lasso</button></div>
   <button id="selDel">Delete</button>
+  <span id="selClip" hidden><button id="selCut" title="Take the picked strokes out and keep them to paste">Cut</button><button id="selCopy" title="Keep a copy of the picked strokes to paste, here or in another design">Copy</button><button id="selPaste" title="Put down what you copied: under the pointer, or where it was. It arrives picked, ready to move">Paste</button><button id="selDup" title="Make a copy of the picked strokes just beside them">Duplicate</button></span>
   <button id="selBrush" hidden>Change brush</button>
   <button id="fxBtn" class="desk-only folded-only" title="Effect: flat, neon or metallic"><span id="fxNow">Effect</span> <span aria-hidden="true">&#9662;</span></button>
   <button id="layersBtn" class="tiles-only desk-only folded-only" title="Layers: which one you paint on, and clearing the drawing"><span id="layersBtnNow">Layer 1</span> <span aria-hidden="true">&#9662;</span></button>
@@ -4040,8 +4041,9 @@ const SEL_LIVE=400,SEL_HIT=7,SEL_HANDLE=10,SEL_TURN=28;
 const mArr=M=>[M.a,M.b,M.c,M.d,M.e,M.f];
 const linOf=(A,v)=>[A[0]*v[0]+A[2]*v[1],A[1]*v[0]+A[3]*v[1]];
 // a recipe moved by the plane movement A (grid units): points move, widths and frames grow, shrink and turn with it
-function affineRecipe(g,A){
-  const B=Bm(),Lb=comp(B,comp([A[0],A[1],A[2],A[3],0,0],invA(B))),k=Math.sqrt(Math.abs(Lb[0]*Lb[3]-Lb[1]*Lb[2]));
+// (Lb, the same movement as drawn, is worked out from A unless given: pasting into another design gives its own, 08h)
+function affineRecipe(g,A,Lb0){
+  const B=Bm(),Lb=Lb0||comp(B,comp([A[0],A[1],A[2],A[3],0,0],invA(B))),k=Math.sqrt(Math.abs(Lb[0]*Lb[3]-Lb[1]*Lb[2]));
   const pts=p=>{const o=new Array(p.length);for(let i=0;i<p.length;i+=2){o[i]=r3(A[0]*p[i]+A[2]*p[i+1]+A[4]);o[i+1]=r3(A[1]*p[i]+A[3]*p[i+1]+A[5]);}return o;};
   const o={...g};
   if(g.p)o.p=pts(g.p);
@@ -4281,6 +4283,7 @@ function selPatterns(){const s=selNow();return s&&!s.old?s.items.filter(it=>it.g
 function syncSelBar(){
   const b=document.getElementById('selDel');if(!b)return;
   b.disabled=!selNow();
+  for(const id of ['selCut','selCopy','selDup']){const c=document.getElementById(id);if(c)c.disabled=!sel||!!sel.old;}
   const pb=document.getElementById('selBrush');if(pb)pb.hidden=!(paintTool==='select'&&selPatterns().length);
   for(const x of document.querySelectorAll('[data-selby]'))pressed(x,x.dataset.selby===selBy);
 }
@@ -4601,6 +4604,68 @@ function aperSvg(es,box,id){
     out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
   }
   return out;
+}
+// ---------- cut, copy, paste and duplicate (I8 step 1) ----------
+// They work on what Select holds (08e). A copy keeps the picked strokes as they show in the copy they were picked in: each
+// recipe moved by its instance h into plain plane coordinates, in stacking order, with the box's middle c and the design's
+// basis B and Detail N. Paste puts them under the pointer when it is over the drawing (else where they were), on the layer
+// in use, on top, picked, so they can be moved at once; Duplicate puts the copies a little below and to the right without
+// touching what was copied. Into another design (another kind of repeat, corner angle, stretch or Detail) they keep the shape
+// they had on screen, measured in cells and grown with the Detail like the rest of the art (Lb in affineRecipe). Each is one
+// Undo step. The copy is kept for the visit (clipMem, holding pattern brushes as they are) and in localStorage `monotile-clip`
+// (written with artSave and read with artRead, the file format's own checks) so another tab can paste it; the newer one wins.
+let clipMem=null;
+const CLIP_MAX=3e6;   // characters; a bigger copy stays in this tab only
+const clipN=n=>n===1?'1 stroke':n+' strokes';
+// the picked strokes as a copy (null, saying why, when there is nothing to copy)
+function clipFrom(s){
+  if(!s){say('Pick strokes with Select first (V), then copy them.');return null;}
+  if(s.old){say("The Old painting can't be copied, only strokes.");return null;}
+  const at=new Map();S.art.forEach((r,i)=>{if(!at.has(r.g))at.set(r.g,i);});
+  const items=s.items.slice().sort((a,b)=>(at.get(a.g)??0)-(at.get(b.g)??0));
+  const gs=items.map(it=>{const g=affineRecipe(it.g,it.h);delete g.live;return g;});
+  return {t:Date.now(),B:Bm().slice(0,4),N:S.N,c:s.c.slice(),gs};
+}
+function clipKeep(clip){
+  clipMem=clip;
+  try{
+    const txt=JSON.stringify({app:'monotile',clip:1,t:clip.t,B:clip.B,N:clip.N,c:clip.c,art:artSave(clip.gs.map(g=>({s:0,T:[1,0,0,1,0,0],g})))});
+    if(txt.length<=CLIP_MAX)localStorage.setItem('monotile-clip',txt);else localStorage.removeItem('monotile-clip');
+  }catch(e){}
+}
+// what Paste would put down: this tab's copy, or a newer one made in another tab
+function clipGet(){
+  try{
+    const o=JSON.parse(localStorage.getItem('monotile-clip')||'null'),num=v=>typeof v==='number'&&Number.isFinite(v);
+    if(o&&o.clip===1&&num(o.t)&&(!clipMem||o.t>clipMem.t)&&Array.isArray(o.B)&&o.B.length===4&&o.B.every(num)&&Math.abs(o.B[0]*o.B[3]-o.B[1]*o.B[2])>1e-9
+      &&num(o.N)&&o.N>0&&Array.isArray(o.c)&&o.c.length===2&&o.c.every(num)){
+      const gs=[...new Set(artRead(o.art,1).map(r=>r.g))];
+      if(gs.length)clipMem={t:o.t,B:o.B,N:o.N,c:o.c,gs};
+    }
+  }catch(e){}
+  return clipMem;
+}
+// put a copy down with its middle at `at` (grid units; null = where it was), as one Undo step, and pick it
+function clipPut(clip,at,words){
+  const B0=[...clip.B,0,0],k=S.N/clip.N,L=comp(invA(Bm()),comp([k,0,0,k,0,0],B0)),c1=ap(L,...clip.c),to=at||c1;
+  const A=[L[0],L[1],L[2],L[3],to[0]-c1[0],to[1]-c1[1]],ly=paintLayer()||layersOf(S).at(-1).id;
+  const gs=clip.gs.map(g=>{const o=affineRecipe(g,A,[k,0,0,k,0,0]);delete o.live;if(ly>1)o.ly=ly;else delete o.ly;return o;});
+  const before=copy(S),recs=[];for(const g of gs)for(const r of recordsFor(g))recs.push(r);
+  if(!recs.length){say('There was nothing to put down.');return;}
+  if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');
+  S.art=S.art.concat(recs);remember(before);
+  const items=gs.map(g=>({g,h:[1,0,0,1,0,0]}));sel={items,...selBox(items,screen()),art:S.art};
+  refresh();syncSelBar();say(`${words} ${clipN(gs.length)}. Drag to move ${gs.length===1?'it':'them'}; Undo takes ${gs.length===1?'it':'them'} away.`);
+}
+function copyNow(){const clip=clipFrom(selNow());if(!clip)return false;clipKeep(clip);say(`Copied ${clipN(clip.gs.length)}. Paste with Ctrl+V, here or in another design.`);return true;}
+function cutNow(){const n=selNow()&&!sel.old?sel.items.length:0;if(!copyNow())return;selDelete();say(`Cut ${clipN(n)}. Paste with Ctrl+V; Undo brings ${n===1?'it':'them'} back here.`);}
+function pasteNow(){
+  const clip=clipGet();if(!clip){say('Nothing is copied yet. Pick strokes with Select (V) and press Ctrl+C.');return;}
+  clipPut(clip,hover&&!drag?toGridM(screen(),...hover):null,'Pasted');
+}
+function dupNow(){
+  const s=selNow(),clip=clipFrom(s);if(!clip)return;
+  const M=screen(),c=P(M,...s.c);clipPut(clip,toGridM(M,c[0]+16,c[1]+16),'Duplicated');
 }
 // ---------- art follows the tile ----------
 // spread painted values a little way outwards from the pixels already set
@@ -6764,7 +6829,7 @@ function syncPaintBar(){
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse'&&t!=='free';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select'||t==='thread';
-  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
+  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select'||t==='thread';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
   $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();if(typeof showMagicBox==='function')showMagicBox();
@@ -6918,7 +6983,7 @@ matchMedia('(max-width:700px)').addEventListener('change',placePaintDock);
 placePaintDock();syncPaintBar();showInk();
 // Select (P7): Tap or Lasso, and Delete
 document.querySelectorAll('[data-selby]').forEach(b=>b.onclick=()=>{selBy=b.dataset.selby;syncPaintBar();});
-$('selDel').onclick=()=>selDelete();
+$('selDel').onclick=()=>selDelete();$('selCut').onclick=()=>cutNow();$('selCopy').onclick=()=>copyNow();$('selPaste').onclick=()=>pasteNow();$('selDup').onclick=()=>dupNow();
 
 // P8: Hold to straighten, remembered
 try{if(localStorage.getItem('monotile-straighten')==='off')$('straighten').checked=false;}catch(e){}
@@ -11262,6 +11327,10 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('metal',G2,'Metallic','',()=>cmdFx('metal'),{ed:'both',words:'gold silver copper shine effect',at:'[data-fx=metal]'});
   command('flat',G2,'Flat colour (no effect)','',()=>cmdFx('flat'),{ed:'both',words:'plain normal effect off',at:'[data-fx=flat]'});
   command('rainbow',G2,'Rainbow ink','',()=>{if(tool!=='paint')cmdPaint(lastBrush);$('rainbowSw').click();say('Rainbow ink: '+($('rainbow').checked?'on':'off'));},{words:'changing colours',at:'#rainbowSw'});
+  command('cut',G2,'Cut','ctrl+x',()=>cutNow(),{clip:1,words:'clipboard remove move strokes select objects',at:'#selCut'});
+  command('copyArt',G2,'Copy','ctrl+c',()=>copyNow(),{clip:1,words:'clipboard strokes select objects',at:'#selCopy'});
+  command('paste',G2,'Paste','ctrl+v',()=>pasteNow(),{clip:1,words:'clipboard strokes insert objects',at:'#selPaste'});
+  command('dup',G2,'Duplicate','ctrl+d',()=>dupNow(),{clip:1,words:'copy clone again strokes select objects',at:'#selDup'});
   command('layers',G2,'Layers','',cmdLayers,{open:1,words:'blend opacity order hide merge',at:'#layersBtn'});
   command('newLayer',G2,'New layer','',()=>{$('lyAdd').click();say('New layer added. Paint goes on it.');},{words:'add layers',at:'#lyAdd'});
   command('clear',G2,'Clear drawing','',()=>{$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');},{ed:'both',words:'delete all paint doodles wipe empty',tip:'Rub out everything painted. The shape stays, and Undo brings the paint back'});
@@ -11386,7 +11455,7 @@ addEventListener('keydown',e=>{
   const c=cmdById.get(keyMap.get(k)),plain=keyPlain(k);
   if(plain&&!keySt.one||typingIn(e.target)&&(plain||!c.any))return;
   if(document.querySelector('dialog[open]')){
-    if(plain)return;e.preventDefault();
+    if(plain||c.clip)return;e.preventDefault();   // cut, copy and paste stay the window's own (its text boxes, the brush window's Duplicate)
     if(c.id==='find'&&$('cmdWin').open)$('cmdWin').close();else if(c.id==='save'&&!e.repeat)cmdRun(c);return;
   }
   if(asking||!$('breed').hidden)return;
@@ -11471,7 +11540,7 @@ $('keys').addEventListener('keydown',e=>{
   e.preventDefault();e.stopPropagation();if(e.repeat)return;
   const {id,i}=keyWait,c=cmdById.get(id),had=keysShown(c)[i],k=l.find(x=>/^[\x21-\x7e]+$/.test(x))||l[0];
   if(k==='backspace'||k==='delete'){if(had)keyTake(id,i,'');else keyStop();return;}
-  if(KEY_TAKEN.test(k)||!KEY_RE.test(k)){keyNote(`${keyWord(k)} belongs to the browser or to editing, so it can't be used here. Press another key.`);return;}
+  if(KEY_TAKEN.test(k)&&!(c.clip&&c.keys.includes(k))||!KEY_RE.test(k)){keyNote(`${keyWord(k)} belongs to the browser or to editing, so it can't be used here. Press another key.`);return;}
   const other=keyMap.get(k);
   if(other===id){if(had===k)keyStop();else keyNote(`${c.name} already has ${keyWord(k)}. Press another key.`);return;}
   if(!other){keyTake(id,i,k);return;}

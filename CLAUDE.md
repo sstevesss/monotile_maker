@@ -665,6 +665,13 @@ Step 2, `17h-brush-shapes.js`: `bwAs` (Outline only: a filled shape becomes a cl
 box, the small cross), `bwJoin` (Slide to the join: every part half a step along, those past the end brought in at the start, nothing cut; twice = back), `bwKind` (the two colour buttons change picked parts; the old swap tool is gone), `bwWelcome` (what a
 saved or tried brush says, and a first size big enough to see). Names on screen: Erase part = `rub`, Take colour = `pick`, Keep original = `bwCopy`, Uses my paint colour = `follow`, Keeps its own colours = `keep`, Save and use, Try it = `bwOnce`.
 
+## Drawing with objects (I8, see ROADMAP.md)
+Step 1, `08h-copy-paste.js`: Cut, Copy, Paste, Duplicate (Ctrl+X/C/V/D, commands with `clip:1`, buttons `#selClip` on the Select bar). A copy (`clipFrom`) is the picked
+recipes moved by their instance h into plane coordinates (`affineRecipe(g,h)`), in stacking order, with the box middle `c`, `B` (basis) and `N`; kept in `clipMem` and
+`localStorage` `monotile-clip` (artSave/artRead). `clipPut` maps it by inv(B now)*k*B then moves its middle under the pointer (`hover`) or leaves it where it was;
+`affineRecipe`'s optional third argument is the movement as drawn (k*I: sizes grow with the Detail like `artScaled`, kept across angle and stretch). Paste goes on
+`paintLayer()`, on top, picked, one Undo step. With a window open the clip keys are left to it; `KEY_TAKEN` still forbids Ctrl+C/V for anything else.
+
 ## Icons (I4) and the tab icon
 In the app and pushed: the symbols `i-...` in `src/page.html` are written by `node tools/make_icons.js` from `mockups/icon-set.js` (then `python build.py`); never edit them by hand. A new icon = a drawing there plus a line in `USE`.
 Their colours are `--i-a`... on `.ic`; `--i-k` is `currentColor`, so plain parts follow the words beside them. A button with an icon that is in use gets `--plate` with a 3 px `--on` bar at the left (the quick wheel: a blue ring), never solid blue; buttons with words only are still solid.

@@ -3477,6 +3477,75 @@ with page_with_hooks(HOOK) as (page, errors):
           picked_old == [0, True] and old_ok[0] > 100 and old_ok[1] <= old_ok[0] // 100 and old_ok[2] > 0 and old_back, [picked_old, old_ok, old_back])
     page.evaluate("localStorage.clear()")
 
+    # ----- I8 step 1: cut, copy, paste and duplicate (08h)
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    # where a stroke's points show on screen: [x, y] for each point, through its instance (the copy it was picked in)
+    SPOTS = "(it)=>{const M=screen(),g=it.g,o=[];for(let i=0;i<g.p.length;i+=2)o.push(P(M,...ap(it.h,g.p[i],g.p[i+1])));return o;}"
+    KINDS = "new Set(S.art.map(r=>r.g)).size"
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946')")
+    paint_tool(page, "pencil")
+    pmoves([(420, 300), (300, 330), (260, 300)])
+    page.keyboard.press("v")
+    page.mouse.click(X + 340, Y + 316)
+    picked = page.evaluate("selNow()?sel.items.length:0")
+    orig = page.evaluate(f"({SPOTS})(sel.items[0])")
+    c_was = page.evaluate("P(screen(),...sel.c)")
+    page.keyboard.press("Control+c")
+    n_past = page.evaluate("past.length")
+    page.mouse.move(X + 300, Y + 480)
+    page.keyboard.press("Control+v")
+    pasted = page.evaluate(f"[{KINDS},sel.items.length,({SPOTS})(sel.items[0]),P(screen(),...sel.c),past.length,paintTool]")
+    d = [pasted[3][0] - c_was[0], pasted[3][1] - c_was[1]]
+    same_shape = len(pasted[2]) == len(orig) and all(abs(q[0] - o[0] - d[0]) < 0.6 and abs(q[1] - o[1] - d[1]) < 0.6 for q, o in zip(pasted[2], orig))
+    page.keyboard.press("Control+z")
+    undone = page.evaluate(KINDS)
+    check("Ctrl+C, then Ctrl+V with the pointer on the drawing: the stroke is pasted there, the same shape, picked, as one Undo step",
+          picked == 1 and pasted[0] == 2 and pasted[1] == 1 and same_shape and pasted[4] == n_past + 1 and pasted[5] == "select" and undone == 1,
+          [picked, pasted[0], pasted[1], same_shape, pasted[3], c_was, pasted[4], n_past, undone])
+    page.mouse.click(X + 340, Y + 316)
+    t_clip = page.evaluate("clipMem.t")
+    page.keyboard.press("Control+d")
+    dup = page.evaluate(f"[{KINDS},P(screen(),...sel.c),clipMem.t,past.length]")
+    page.keyboard.press("Control+x")
+    cut = page.evaluate(f"[{KINDS},!!selNow(),clipMem.t>{t_clip}]")
+    page.mouse.move(X + 600, Y + 800)
+    page.click("#selPaste")
+    back = page.evaluate(f"[{KINDS},Math.round(P(screen(),...sel.c)[0]),Math.round(P(screen(),...sel.c)[1])]")
+    check("Ctrl+D puts a copy just below and to the right and leaves what was copied alone; Ctrl+X takes the stroke out and keeps it; "
+          "the Paste button (pointer off the drawing) puts it back where it was",
+          dup[0] == 2 and abs(dup[1][0] - c_was[0] - 16) < 1 and abs(dup[1][1] - c_was[1] - 16) < 1 and dup[2] == t_clip
+          and cut[0] == 1 and not cut[1] and cut[2] and back[0] == 2 and abs(back[1] - dup[1][0]) <= 1 and abs(back[2] - dup[1][1]) <= 1, [dup, cut, back, c_was])
+    # the layer in use; a text box keeps its own Ctrl+V; another tab with another kind of repeat and Detail
+    page.click("#lyAdd") if page.is_visible("#lyAdd") else page.evaluate("$('lyAdd').click()")
+    page.mouse.move(X + 420, Y + 450)
+    page.keyboard.press("Control+v")
+    on_layer = page.evaluate("[sel.items[0].g.ly,paintLayer()]")
+    page.evaluate("(()=>{const i=document.createElement('input');i.type='text';i.id='tryText';document.body.append(i);})()")
+    page.focus("#tryText")
+    k0 = page.evaluate(KINDS)
+    page.keyboard.press("Control+v")
+    typed = page.evaluate(KINDS) == k0
+    page.evaluate("$('tryText').remove()")
+    w0 = page.evaluate("sel.items[0].g.w")
+    # as another tab would: only what is in storage, after a change to another kind of repeat and Detail
+    page.evaluate("clipMem=null;$('sym').value='p6';fresh(72,'p6',1);setSlider('angle',GRID.angle);refresh()")
+    page.wait_for_timeout(200)
+    page.mouse.move(X + 380, Y + 420)
+    page.keyboard.press("Control+v")
+    there = page.evaluate(f"[S.sym,{KINDS},paintTool,sel?sel.items[0].g.w:0,S.N]")
+    page.evaluate("localStorage.setItem('monotile-clip',JSON.stringify({app:'monotile',clip:1,t:Date.now()+9e9,B:[1,0,0,1],N:32,c:[0,0],art:{g:[{k:'line',c:'red'}],r:[[0,0,1,0,0,1,0,0]]}}))")
+    page.mouse.move(X + 380, Y + 420)
+    page.keyboard.press("Control+v")
+    broken = page.evaluate("[sel.items[0].g.c,clipMem.t<Date.now()+1e9]")
+    check("paste goes on the layer in use; Ctrl+V in a text box is left alone; another tab pastes it into another kind of repeat and Detail "
+          "(widths grow with the Detail); a damaged copy in storage is passed over",
+          on_layer[0] == on_layer[1] and on_layer[1] > 1 and typed and there[0] == "p6" and there[1] == 1 and there[2] == "select"
+          and abs(there[3] - w0 * there[4] / 32) < 1e-3 and broken == ["#e63946", True], [on_layer, typed, there, w0, broken])
+    page.evaluate("localStorage.clear()")
+
     # ----- paint update P8: hold to straighten, freehand shape
     LAST = """()=>{const g=S.art[S.art.length-1].g,M=screen(),n=g.p?g.p.length>>1:0,pt=i=>P(M,g.p[2*i],g.p[2*i+1]);
       const out={k:g.k,n,f:g.f,e:!!g.e};if(g.p){out.a=pt(0);out.b=pt(n-1);}
@@ -5834,7 +5903,7 @@ with page_with_hooks(HOOK) as (page, errors):
             KB.press("Escape")
         return top
     tidy = ky.evaluate("""(()=>{const seen=new Map(),bad=[],ids=new Set();for(const c of COMMANDS){if(ids.has(c.id))bad.push('id '+c.id);ids.add(c.id);
-      for(const k of c.keys){if(seen.has(k))bad.push(k+': '+c.id+' and '+seen.get(k));seen.set(k,c.id);if(!KEY_RE.test(k)||KEY_TAKEN.test(k))bad.push('odd key '+k);}
+      for(const k of c.keys){if(seen.has(k))bad.push(k+': '+c.id+' and '+seen.get(k));seen.set(k,c.id);if(!KEY_RE.test(k)||KEY_TAKEN.test(k)&&!c.clip)bad.push('odd key '+k);}
       if(c.at&&!document.querySelector(c.at))bad.push('no control for '+c.id);if(/ \\([^)]*\\) \\(/.test((c.at&&document.querySelector(c.at)||{}).title||''))bad.push('two keys in the tooltip of '+c.id);}
       return bad})()""")
     check("no two commands share a key, and every command's control is there", tidy == [], tidy)

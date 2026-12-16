@@ -24,7 +24,7 @@ function syncPaintBar(){
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=t!=='rect'&&t!=='ellipse'&&t!=='free';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select'||t==='thread';
-  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
+  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select'||t==='thread';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
   $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();if(typeof showMagicBox==='function')showMagicBox();
@@ -178,7 +178,7 @@ matchMedia('(max-width:700px)').addEventListener('change',placePaintDock);
 placePaintDock();syncPaintBar();showInk();
 // Select (P7): Tap or Lasso, and Delete
 document.querySelectorAll('[data-selby]').forEach(b=>b.onclick=()=>{selBy=b.dataset.selby;syncPaintBar();});
-$('selDel').onclick=()=>selDelete();
+$('selDel').onclick=()=>selDelete();$('selCut').onclick=()=>cutNow();$('selCopy').onclick=()=>copyNow();$('selPaste').onclick=()=>pasteNow();$('selDup').onclick=()=>dupNow();
 
 // P8: Hold to straighten, remembered
 try{if(localStorage.getItem('monotile-straighten')==='off')$('straighten').checked=false;}catch(e){}
