@@ -1629,7 +1629,7 @@ with page_with_hooks(HOOK) as (page, errors):
       [...(h.closest('details')?h.closest('details').querySelector('.cards'):h.nextElementSibling).querySelectorAll('[data-sym]')].map(b=>b.dataset.sym+':'+b.textContent.trim())])""")
     folded = not kal_folded
     check("the picture cards come in three groups (no mirrors, with mirrors, kaleidoscopes folded shut), with their plain names",
-          cards == [["Slide and turn", ["p1:Slide", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns"]],
+          cards == [["Slide and turn", ["p1:Slide", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns", "fp3:Fine third turns", "fp6:Fine sixth turns"]],
                     ["With mirrors", ["pg:Flip and slide rows", "pgg:Flip-slides + half turns", "pm:Mirror strips", "cm:Staggered mirrors",
                                       "pmg:Mirror strips + half turns", "cmm:Mirror boxes + half turns",
                                       "p4g:Mirror pinwheel", "p31m:Third turns + mirrors"]],

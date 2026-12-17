@@ -85,8 +85,8 @@ const FINE=(()=>{
     angle:60,
     sizes:[54,90,180],
     cells:'triangles',
-    names:{fp3:['Fine third turns','Test version. Copies turn a third of the way round. Uses a grid of triangles cut into six'],
-      fp6:['Fine sixth turns','Test version. Copies turn a sixth of the way round. Uses a grid of triangles cut into six']},
+    names:{fp3:['Fine third turns','Copies turn a third of the way round. A finer grid of triangles: edges can run straight in 12 directions'],
+      fp6:['Fine sixth turns','Copies turn a sixth of the way round. A finer grid of triangles: edges can run straight in 12 directions']},
     cellArea:3,
     kernel:Math.sqrt(6),   // a cell is about this many lattice units across (smoothing and brushes count in cells)
     pad:48,                // how far (in cell numbers) smoothing looks beyond the tile's cells

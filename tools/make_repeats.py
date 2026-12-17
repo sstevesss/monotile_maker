@@ -15,8 +15,8 @@ SIZE = 184  # the never-repeating ones, twice the size they show at
 # tile), zoom = how many tiles across, mk = size of the bird
 LOOK = {
     "rot": {"p3m1": 15, "p6m": 15, "p31m": 15},
-    "at": {"p6m": "corner", "p3m1": "corner", "p4m": "star", "p31m": "corner", "p6": "six"},
-    "zoom": {"p6m": 1.5, "p3m1": 2.5, "p4m": 1.98, "p31m": 2.75, "p6": 3},
+    "at": {"p6m": "corner", "p3m1": "corner", "p4m": "star", "p31m": "corner", "p6": "six", "fp6": "six"},
+    "zoom": {"p6m": 1.5, "p3m1": 2.5, "p4m": 1.98, "p31m": 2.75, "p6": 3, "fp6": 3},
     "mk": {"p6m": 0.95, "p4m": 0.95, "p31m": 0.9},
     "ms": 0.56, "gap": 2.6, "str": 0.45, "smooth": 14,
     "mark": '<path fill="#2d3038" d="M-9 5C-8-1-5-3-1-3C-1-7 5-8.5 7-5L10-3.6L7-2.4C7.6 3 4 6.5-1 6.5C-4 6.5-5 5-9 5Z"/><circle cx="4" cy="-4" r="1.1" fill="#fff"/>',
