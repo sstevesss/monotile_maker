@@ -7975,7 +7975,7 @@ function nextName(){const used=new Set(brushList().map(brushName));let n=1;while
 function galButton(){return $('brushLib').offsetParent?$('brushLib'):$('brushPick');}
 function galOpen(open){
   const p=$('brushGal');if(open===undefined)open=p.hidden;if(p.hidden===!open)return;p.hidden=!open;pressed($('brushPick'),open);pressed($('brushLib'),open);
-  if(open){p.dataset.sig='';syncGallery();if(!phone())popPlace(p,galButton());else p.style.maxHeight='';}
+  if(open){syncGallery();if(!phone())popPlace(p,galButton());else p.style.maxHeight='';}
 }
 function galTile(pb,attr,val,mine){
   const t=document.createElement('div');t.className='bgTile'+(paintTool==='pattern'&&pb===curBrush?' cur':'');
@@ -7997,9 +7997,12 @@ function galTile(pb,attr,val,mine){
   }
   t.append(acts);return t;
 }
+// what a tile shows of a brush, so a list that came out the same is not drawn again (opening the library again costs nothing)
+const galIds=new WeakMap();let galIdN=0;
+const galKey=pb=>{let i=galIds.get(pb);if(!i)galIds.set(pb,i=++galIdN);return i+(pb.f?'f':'')+((brushInfo.get(pb)||{}).kept?'k':'')+brushName(pb);};
 function syncGallery(){
   const p=$('brushGal');if(p.hidden)return;const list=brushList();
-  const sig=brushVer+':'+list.length+':'+(paintTool==='pattern'?curBrush&&pbKey(curBrush):'')+':'+inkNow();if(p.dataset.sig===sig)return;p.dataset.sig=sig;
+  const sig=brushVer+':'+list.map(galKey).join(',')+':'+(paintTool==='pattern'?curBrush&&pbKey(curBrush):'')+':'+inkNow();if(p.dataset.sig===sig)return;p.dataset.sig=sig;
   syncPlain();const rr=$('readyRow'),pr=$('pbRow'),ps=$('myStamps');rr.innerHTML='';pr.innerHTML='';ps.innerHTML='';
   for(const [name,pb] of READY)rr.append(galTile(pb,'ready',name,false));
   list.forEach((pb,i)=>(pb.one?ps:pr).append(galTile(pb,'pb',i,true)));$('pbNone').hidden=pr.children.length>0;$('myStampsHead').hidden=!ps.children.length;

@@ -2518,6 +2518,21 @@ with page_with_hooks(HOOK) as (page, errors):
           saved_fresh > 0 and all(k >= 12 and r["svg"] < 0.03 and r["images"] == 0 and r["masks"] >= 1 and r["fresh"] < 0.001 for k, r in exp.values()),
           [saved_fresh, exp])
 
+    # ----- R2 batch E item 19: opening the brush library again does not draw its pictures again
+    to_paint(page)
+    lib = page.evaluate("""()=>{
+      let n=0;const gt=galTile;galTile=function(...a){n++;return gt.apply(this,a);};
+      const rows=()=>$('readyRow').innerHTML+'|'+$('pbRow').innerHTML+'|'+$('myStamps').innerHTML+'|'+[...document.querySelectorAll('#brushGal canvas')].map(c=>c.toDataURL()).join('');
+      const out={};galOpen(true);out.first=n;const a=rows();galOpen(false);n=0;galOpen(true);out.again=n;const b=rows();
+      $('brushGal').dataset.sig='';syncGallery();const c=rows();out.same=a===b&&b===c;
+      galOpen(false);n=0;setInk('#12aa66');galOpen(true);out.ink=n>0;galOpen(false);
+      n=0;madeBrushes.push({...READY[0][1],ready:false,len:READY[0][1].len+0.5});galOpen(true);out.added=n>0&&$('pbRow').children.length>=1;const mine=madeBrushes[madeBrushes.length-1];galOpen(false);
+      n=0;brushInfo.set(mine,{name:'Renamed brush',kept:false});galOpen(true);out.renamed=n>0&&$('pbRow').textContent.includes('Renamed brush');galOpen(false);
+      madeBrushes.pop();n=0;galOpen(true);out.removed=n>0&&!$('pbRow').textContent.includes('Renamed brush');galOpen(false);galTile=gt;return out;}""")
+    check("R2 E19: opening the brush library a second time draws nothing again, gives the same pictures and markup as a rebuild, and a new ink, "
+          "a new or renamed brush or a removed one still redraw it", lib["first"] > 20 and lib["again"] == 0 and lib["same"] and lib["ink"] and lib["added"]
+          and lib["renamed"] and lib["removed"], lib)
+
     # ----- R2 batch D item 14: the SVG writes each stroke once and uses it for every copy in a kaleidoscope
     page.evaluate("""()=>{$('sym').value='p6m';fresh(36,'p6m',1);if(!isFree('p6m'))setSlider('angle',GRID.angle);setSlider('stretch',1);
       setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""")
