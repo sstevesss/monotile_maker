@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Object list: mockup (I8 step 3)</title>
+<!-- A picture-only mockup: the real app with the Cats starter, with the planned object list drawn on top. Nothing in it works and the app is unchanged. -->
+<style>
+body{margin:0;padding:22px 26px;background:#e9e6df;color:#22252b;font:15px/1.5 "Segoe UI",system-ui,sans-serif;max-width:1300px;margin:auto}
+h1{font-size:23px;margin:0 0 4px}h2{font-size:18px;margin:0 0 6px}p{margin:0 0 8px}
+.card{background:#fff;border-radius:14px;padding:16px 20px;margin:0 0 14px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+.two{display:grid;grid-template-columns:1fr 330px;gap:18px;align-items:start}
+img{width:100%;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.2);display:block}
+ul{margin:0;padding-left:20px}li{margin:0 0 6px}.q{background:#fff7e3}.q li{margin-bottom:10px}.soft{color:#5b5f68}
+</style>
+<h1>The object list: a first look</h1>
+<p class="soft">Picture only, nothing works yet. This is the real app with the Cats starter open and the Select tool in hand; the list on the right is drawn on top. The Cats starter has 20 objects, all on Layer 1.</p>
+
+<div class="card two"><img src="objects-A-light.jpg"><div>
+<h2>1. The list</h2>
+<ul>
+<li><b>Objects</b> button on the drawing bar, beside Layer (key <b>L</b> opens and closes it).</li>
+<li>Every stroke and shape on the layer you are painting on, <b>top of the pile first</b>, each with a small picture.</li>
+<li><b>Names</b> start as colour and kind ("Pink shape", "Grey line"). Double-click to rename, like "Nose" here.</li>
+<li><b>Click a row to pick it</b>; Shift+click adds more. The picked one gets the usual box on the drawing, on the copy nearest the middle of the screen. Pointing at a row lights it up on the drawing.</li>
+<li><b>Restack:</b> drag a row by its dots, or use Top, Up, Down, Bottom. Keys: Ctrl+] and Ctrl+[ (one step), with Shift to the top or bottom. Each change is one Undo.</li>
+<li><b>The eye</b> hides one object (the second row here).</li>
+<li><b>Move to layer</b> sends the picked objects to another layer.</li>
+<li><b>Find</b> by name, kind or colour. A big painting lists the latest 200; the search finds the rest.</li>
+</ul></div></div>
+
+<div class="card two"><img src="objects-B-dark-groups.jpg"><div>
+<h2>2. The same with groups (question 1)</h2>
+<ul>
+<li>Pick a few rows and press <b>Group</b>: the eye white, pupil and shine become "Left eye".</li>
+<li>A group is one row with a little triangle. Open it to see and pick its parts.</li>
+<li>Clicking any part of a group <b>on the drawing</b> picks the whole group, so the eye moves as one. Open the group in the list to pick just one part.</li>
+<li>Restacking, hiding and moving to a layer work on the whole group.</li>
+<li>Shown here in dark mode.</li>
+</ul></div></div>
+
+<div class="card two" style="grid-template-columns:340px 1fr"><img src="objects-C-phone.jpg"><div>
+<h2>3. On a phone</h2>
+<ul>
+<li>Opened from the Select tool's bar (and the Menu). It is a sheet above the bottom toolbar, like the other sheets.</li>
+<li>Bigger rows for fingers. Hold a row's dots and drag to restack, or use the four arrow buttons.</li>
+<li>The picked row scrolls into view and is picked on the drawing above.</li>
+</ul></div></div>
+
+<div class="card q"><h2>Questions for you</h2><ol>
+<li><b>Groups: yes or no?</b> My suggestion: yes, but as a second step after the plain list works, because it changes how Select picks things.</li>
+<li><b>Should a hidden object be left out of exports and pictures too?</b> My suggestion: yes, the same as a hidden layer today (what you see is what you get), and the file remembers it.</li>
+<li><b>Anything to change</b> in where the list sits, the names it starts with, or the buttons?</li>
+</ol></div>

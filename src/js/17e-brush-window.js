@@ -439,7 +439,7 @@ $('bwCv').onpointerdown=bwDown;$('bwCv').onpointermove=bwMove;$('bwCv').onpointe
 // recipe made here, the stroke as drawn (base) and its width share, so sliders always start from the stroke as drawn.
 // A slider drag is one Undo step.
 var magicMine=new WeakMap(),magicBefore=null;
-function lastMagicRec(){if(typeof S==='undefined'||!S||!S.art)return null;for(let i=S.art.length-1;i>=0;i--){const g=S.art[i].g;if(g.mg&&!g.live)return g;}return null;}
+function lastMagicRec(){if(typeof S==='undefined'||!S||!S.art)return null;for(let i=S.art.length-1;i>=0;i--){const g=S.art[i].g;if(g.mg&&!g.live&&!g.hd)return g;}return null;}
 function magicLink(g){let m=magicMine.get(g);if(!m){m={base:g,wp:1};magicMine.set(g,m);}return m;}
 function showMagicBox(){
   const box=$('magicBox');if(!box)return;const g=tool==='paint'&&isMagic(paintTool)?lastMagicRec():null;
@@ -457,7 +457,7 @@ function magicEdit(done,shuffle){
   // (letting go of a slider: the last 'input' already made this very recipe, so only the Undo step is closed)
   if(done&&!shuffle&&m.k===key){const before=magicBefore;magicBefore=null;if(changed(before))remember(before);return;}
   if(shuffle)m.base={...m.base,sd:Math.floor(Math.random()*4294967296)};
-  const b=m.base,n={...b};delete n.live;
+  const b=m.base,n={...b};delete n.live;for(const k of ['ly','nm','hd','gi']){if(g[k]!==undefined)n[k]=g[k];else delete n[k];}
   n.w=r3(b.w*wp);if(b.ws)n.ws=b.ws.map(x=>r3(x*wp));
   const set=(k,v,plain)=>{if(Math.abs(v-plain)<1e-9)delete n[k];else n[k]=r3(v);};
   if(b.mg==='vine'){set('ls',val('mLeaf')/100,1);set('lg',val('mSpace')/100,1);}

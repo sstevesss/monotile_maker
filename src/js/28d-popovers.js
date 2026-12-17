@@ -45,6 +45,7 @@ function popPlace(p,btn,least){
 const POPS={
   fx:{box:'fxPop',btn:'fxBtn',take:()=>[$('fxBox')]},
   layers:{box:'layersPop',btn:'layersBtn',take:()=>[$('layersBox'),$('clear')]},
+  objects:{box:'objectsPop',btn:'objectsBtn',take:()=>[]},   // I8 step 3: the object list (17i)
   magic:{box:'magicPop',btn:'magicPopBtn',take:()=>[$('magicBox')]},
   menu:{box:'menuPop',btn:'menuBtn',take:()=>[]},
   // how the pattern is shown: the View button at the bottom right opens it, in either editor
@@ -64,12 +65,12 @@ function popOpen(name,open){
   if(open)popsClose();
   p.hidden=!open;pressed(btn,open);btn.setAttribute('aria-expanded',open);
   if(!open){
-    popReturn(name);if(name==='layers')$('layersBox').open=popOpen.layersWere;
+    popReturn(name);if(name==='layers')$('layersBox').open=popOpen.layersWere;if(name==='objects')objShown(false);
     if(name==='repeat'){popReturn('repeatSet');popReturn('repeatModes');popRepeat='';}
     return;
   }
   if(name==='layers'){popOpen.layersWere=$('layersBox').open;$('layersBox').open=true;}
-  popLend(name,d.take(),p);if(name==='edge')aper.drawEdge();if(name==='repeat'){popLend('repeatModes',[$('modes')],$('repModes'));repShow();}if(name==='menu')menuSync();
+  popLend(name,d.take(),p);if(name==='objects')objShown(true);if(name==='edge')aper.drawEdge();if(name==='repeat'){popLend('repeatModes',[$('modes')],$('repModes'));repShow();}if(name==='menu')menuSync();
   popPlace(p,btn,name==='repeat'?innerWidth/2+60:0);
 }
 function popsClose(){for(const k in POPS)if(!$(POPS[k].box).hidden)popOpen(k,false);colourPop(false);galOpen(false);}
@@ -97,14 +98,14 @@ for(const k in POPS)if(!POPS[k].item){
   btn.onclick=()=>popOpen(k);
 }
 addEventListener('pointerdown',e=>{
-  for(const k in POPS)if(!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill'+(k==='view'?',#viewPill':'')))popOpen(k,false);},true);
+  for(const k in POPS)if(k!=='objects'&&!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill'+(k==='view'?',#viewPill':'')))popOpen(k,false);},true);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||asking||!popNow()||document.querySelector('dialog[open]'))return;
   if(e.target.type==='text'&&e.target!==$('hex')&&e.target!==$('repFind'))return;  // renaming something: Esc is for that
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['menuBtn','repeatBtn','tilesBtn','exploreBtn','viewBtn','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','tilesBtn','exploreBtn','viewBtn','rulesBtn','fxBtn','layersBtn','objectsBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
   const first=id==='repeatBtn'?$('repFind'):[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});
@@ -122,7 +123,7 @@ function shutOutside(win){
 // sheets). It stays where it was put during the visit; a double-click on the strip puts it back. The grey behind a window
 // clears once it is moved (.moved), since it was moved to look at the pattern.
 const MOVERS={newWin:'header',desWin:'header',xwin:'header',codeWin:'header',apart:'header',look_:'header',fitWin:'header',keys:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
-  repPop:'header',explorePop:'header',colourPop:'header',brushGal:'header'};
+  repPop:'header',explorePop:'header',colourPop:'header',brushGal:'header',objectsPop:'header'};
 function winMove(el,x,y){
   // the strip can always be reached: some of it stays on screen, and never above the top
   el.style.translate='';const r=el.getBoundingClientRect();

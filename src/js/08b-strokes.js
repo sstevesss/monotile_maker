@@ -566,6 +566,11 @@ function patchUp(e,art,s,B){
   const mark=r=>{for(const i of picTiles(e,r,B))if(!dirty[i]){dirty[i]=1;marked++;}return marked>most;};
   for(const r of e.list)if(r.s===s&&!now.has(r)&&mark(r))return false;
   for(const r of art)if(r.s===s&&!was.has(r)&&mark(r))return false;
+  // strokes that are all still there but in another order (I8 step 3: restacking objects): those between the first and the last
+  // place that differ are drawn again
+  {const A=e.list.filter(r=>now.has(r)),Q=art.filter(r=>was.has(r));let lo=0;while(lo<A.length&&A[lo]===Q[lo])lo++;
+    if(lo<A.length){let hi=A.length-1;while(hi>lo&&A[hi]===Q[hi])hi--;
+      for(let i=lo;i<=hi;i++){if(A[i].s===s&&mark(A[i]))return false;if(Q[i].s===s&&mark(Q[i]))return false;}}}
   if(marked){
     const hits=r=>{for(const i of picTiles(e,r,B))if(dirty[i])return true;return false;};
     const redo=art.filter(r=>r.s===s&&hits(r));
@@ -1708,6 +1713,10 @@ function artRead(o,count){
     }else bad();
     if(q.own!==undefined){if(q.own!==1||(q.k!=='stamp'&&q.k!=='line')||q.e)bad();g.own=1;}
     if(q.ly!==undefined){if(!Number.isInteger(q.ly)||q.ly<1||q.ly>9999)bad();if(q.ly>1)g.ly=q.ly;}
+    // I8 step 3: an own name, hidden, and the group it belongs to
+    if(q.nm!==undefined){if(typeof q.nm!=='string'||!q.nm.trim()||q.nm.length>60)bad();g.nm=q.nm;}
+    if(q.hd!==undefined){if(q.hd!==1)bad();g.hd=1;}
+    if(q.gi!==undefined){if(!Number.isInteger(q.gi)||q.gi<1||q.gi>9999)bad();g.gi=q.gi;}
     if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
     if(q.sf!==undefined){if(!num(q.sf)||q.sf<0||q.sf>1||q.k!=='line')bad();if(q.sf>0)g.sf=q.sf;}
     // P10: Neon ('n') or Metallic ('m'), with a strength

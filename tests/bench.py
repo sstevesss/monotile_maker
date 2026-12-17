@@ -25,6 +25,19 @@ BUSY = """window.__busy=(N,L=1)=>{
  const t0=performance.now();strokes.forEach((s,i)=>{curLayer=ids[i%L];paint(s);});const ms=performance.now()-t0;
  T.drag=null;T.setSlider('pen',+pen);T.cache=null;T.refresh();return ms;};"""
 
+# I8 step 3: opening the object list on the busy painting until its visible pictures are drawn (the rows are made at once, the
+# pictures as they come into view), and picking a row
+OBJECTS = """async([N,sym])=>{
+const R={},T=__t,$=id=>document.getElementById(id),tag='busy '+N+' '+sym+' ';
+$('detail').value=N;$('sym').value=sym;T.fresh(N,sym,1);T.setSlider('zoom',32);T.setSlider('rot',0);T.refresh();T.draw();window.__busy(N);
+if(typeof objThumb!=='function')return R;
+setTool('paint');popOpen('objects',false);objThumbs=new WeakMap();
+const t=performance.now();popOpen('objects',true);const made=performance.now()-t;
+await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await new Promise(r=>setTimeout(r,0));
+R[tag+'object list opens (rows made)']=+made.toFixed(1);R[tag+'object list opens (first pictures drawn)']=+(performance.now()-t).toFixed(1);
+const t2=performance.now();objPick([objectsOf(S.art,1).at(-3)],false);R[tag+'object list pick a row']=+(performance.now()-t2).toFixed(1);
+popOpen('objects',false);return R;}"""
+
 MAIN = """()=>{
 const R={},T=__t,$=id=>document.getElementById(id),
  time=(name,fn,n=5)=>{const t=performance.now();for(let i=0;i<n;i++)fn(i);R[name]=+((performance.now()-t)/n).toFixed(1);};
@@ -53,6 +66,13 @@ for(const [N,sym] of [[64,'p1'],[72,'p6'],[72,'p6m']]){
   let t=performance.now();for(let i=0;i<5;i++){T.cache=null;T.draw();}R[tag+'draw frame']=+((performance.now()-t)/5).toFixed(1);
   t=performance.now();const s=JSON.stringify(T.project());R[tag+'autosave']=+(performance.now()-t).toFixed(1);
   R[tag+'autosave KB']=Math.round(s.length/1024);
+  // I8 step 3: the object list on the 200 strokes: opening it (the thumbnails drawn for the first time), then again (kept)
+  if(typeof objThumb==='function'){setTool('paint');popOpen('objects',false);objThumbs=new WeakMap();
+    t=performance.now();popOpen('objects',true);R[tag+'open object list (200 strokes)']=+(performance.now()-t).toFixed(1);
+
+    t=performance.now();objSig=null;objBuildList(true);R[tag+'object list again (thumbnails kept)']=+(performance.now()-t).toFixed(1);
+    t=performance.now();for(let i=0;i<20;i++)objMark();R[tag+'object list marks picked (each)']=+((performance.now()-t)/20).toFixed(2);
+    popOpen('objects',false);}
   // P6: the colour under the pointer, as the Pick tool's preview works it out on every move (worst of 40 spots)
   {let w=0;for(let i=0;i<40;i++){const q=[N*(0.1+0.02*i),N*(0.9-0.02*i)];t=performance.now();pickAt(q);w=Math.max(w,performance.now()-t);}R[tag+'pick (worst)']=+w.toFixed(2);}
   // P11: Follow the thread: the first tap (finds which strokes touch), later taps (worst of 10), one frame of the glow
@@ -259,6 +279,9 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     page.evaluate(BUSY)
     for script in (MAIN, BUSY_MAIN, APERIODIC):
         for name, ms in page.evaluate(script).items():
+            print(f"{name:36}{ms:>9}")
+    for n, sym in [(64, "p1"), (72, "p6"), (72, "p6m")]:
+        for name, ms in page.evaluate(OBJECTS, [n, sym]).items():
             print(f"{name:36}{ms:>9}")
     # dragging an edge of never-repeating tiles on the drawing: the work of each pointer step plus the repaint, over 60 steps
     for kind, zoom in [("spectre", 26), ("spectre", 60), ("penrose", 26)]:

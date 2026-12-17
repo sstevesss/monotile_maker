@@ -269,6 +269,35 @@ body:not(.folded-panel) .folded-only{display:none!important}
 .pop{flex-direction:column;align-items:stretch;gap:8px;padding:12px;width:284px;box-sizing:border-box;background:var(--panel);overflow:auto;z-index:4}
 .pop[hidden],.pop [hidden]{display:none!important}.pop>*{flex:none}
 #fxPop h3,#magicPop h3{margin-top:0}.pop #magicBox,.pop #fxBox{display:flex;flex-direction:column;gap:9px}.pop #fxSeg button{flex:1}
+/* I8 step 3: the object list */
+#objectsPop{width:332px;max-height:calc(100vh - 150px)}#objectsPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#objCount,#objMore{margin:0;font-size:12px;color:var(--soft)}
+#objFind{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:6px 9px;font:inherit;font-size:13px}
+#objList{overflow:auto;display:flex;flex-direction:column;gap:2px;min-height:90px;flex:1 1 auto;margin:0 -4px;padding:0 4px;position:relative;touch-action:pan-y}
+.orow{display:flex;align-items:center;gap:6px;height:54px;padding:0 2px 0 0;border-radius:8px;position:relative;flex:none;cursor:default;user-select:none;-webkit-user-select:none}
+.orow:hover{background:var(--chip)}
+.orow .og{width:22px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--soft);opacity:.75;cursor:grab;touch-action:none;flex:none}.orow .og svg{width:12px;height:16px}
+.orow .ot{width:20px;height:40px;padding:0;border:0;background:none;color:var(--soft);font-size:11px;flex:none;display:flex;align-items:center;justify-content:center}
+.orow canvas{width:44px;height:44px;border-radius:6px;box-shadow:0 0 0 1px var(--line);flex:none;background:var(--chip)}
+.orow .on_{flex:1;min-width:0;line-height:1.2}.orow .on_ b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.orow .on_ small{color:var(--soft);font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orow .on_ input{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:2px 5px;border:1px solid var(--on);border-radius:6px;background:var(--panel);color:var(--ink)}
+.orow .oe{width:34px;height:40px;border:0;background:none;color:var(--ink);border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}.orow .oe svg{width:18px;height:18px}
+.orow.on{background:var(--plate)}.orow.on::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--on)}
+.orow.in{background:var(--plate)}
+.orow.off canvas,.orow.off .on_{opacity:.4}
+.orow.grp .on_ b{font-weight:600}
+.orow.kid{margin-left:20px;box-shadow:inset 1px 0 0 var(--line);padding-left:4px}.orow.kid.on::before{display:none}.orow.kid.on{box-shadow:inset 3px 0 0 var(--on)}
+.orow.lit{box-shadow:inset 0 0 0 1px var(--on)}
+.orow.dragging{background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:2;pointer-events:none;position:relative}
+#objList .ogap{height:3px;border-radius:2px;background:var(--on);margin:0 8px;flex:none;position:absolute;left:4px;right:4px;pointer-events:none}
+#objectsPop footer{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px;position:relative}
+#selStack{margin-left:6px;padding-left:8px;border-left:1px solid var(--line);border-radius:0;background:none}#selStack button{padding:5px 7px;display:flex;align-items:center;border:1px solid var(--line);background:var(--chip);border-radius:7px}#selStack svg{width:16px;height:16px}#selStack button[disabled],#pbStack button[disabled]{opacity:.4}#pbStack{display:flex;gap:0}#pbStack[hidden]{display:none}
+.objRow{display:flex;gap:4px}.objRow button{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:6px 4px;font:inherit;font-size:12px;white-space:nowrap;min-height:34px}
+.objRow button svg{width:15px;height:15px;flex:none}.objRow button[disabled]{opacity:.45}
+.objRow:nth-child(2) button:first-child{flex:1.7}
+#objLayers{position:absolute;left:0;right:0;bottom:calc(100% - 4px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow,0 4px 14px rgba(0,0,0,.25));padding:4px;display:flex;flex-direction:column;z-index:3}
+#objLayers button{border:0;background:none;color:var(--ink);text-align:left;padding:8px 10px;border-radius:7px;font:inherit;min-height:34px}#objLayers button:hover{background:var(--chip)}#objLayers[hidden]{display:none}
 #layersPop details{border:0;padding:0}#layersPop summary{display:none}#layersPop details>div{margin-top:0}
 #side.folded{display:none}
 @media (min-width:701px){body.folded-panel #paintBar,body.folded-panel #sculptBar,body.folded-panel #edgeBar{max-width:calc(100% - 152px - 24px)}
@@ -340,6 +369,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   .edge i{position:absolute;left:0;right:0;bottom:0;background:var(--on);opacity:.45;border-top:3px solid var(--on)}.edge b{position:relative;font-size:10px;font-weight:600;padding-bottom:5px;pointer-events:none}
   #edgeTip{position:fixed;z-index:5;transform:translateY(-50%);display:flex;align-items:center;gap:10px;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow)}#edgeTip i{border:2px solid var(--ink);border-radius:50%;box-sizing:border-box;flex:none}#edgeTip i[hidden]{display:none}#edgeTip b{font-size:18px}
   .pop,#colourPop,#brushGal{left:8px!important;right:8px!important;top:auto!important;bottom:138px;width:auto!important;max-height:min(58vh,calc(100% - 210px))!important;box-sizing:border-box}
+  #objectsPop .orow{height:60px}#objectsPop .orow canvas{width:52px;height:52px}#objectsPop .og{width:44px;height:44px}#objectsPop .ot{width:44px;height:44px}#objectsPop .oe{width:44px;height:48px}#objectsPop #objList{min-height:120px}#objectsPop{height:min(58vh,calc(100% - 210px))}.objRow button{min-height:44px;font-size:13px}
   #prefsPop{width:auto;gap:0}#prefsPop label.row{min-height:44px}.pop button,#colourPop button:not(.sw),#brushGal button{min-height:44px}.repGrid{grid-template-columns:repeat(4,1fr)}#repPop footer #repTip{font-size:12px}#repPop{height:min(58vh,calc(100% - 210px))}  /* one height, so the tabs stay under the finger; the tiles come before the settings */
   #repSet{order:1;border-top:1px solid var(--line);padding-top:8px}#repPop footer{order:2}
 #viewPill>:not(#view){display:none!important}
@@ -511,6 +541,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="selBrush" hidden>Change brush</button>
   <button id="fxBtn" class="desk-only folded-only" title="Effect: flat, neon or metallic"><span id="fxNow">Effect</span> <span aria-hidden="true">&#9662;</span></button>
   <button id="layersBtn" class="tiles-only desk-only folded-only" title="Layers: which one you paint on, and clearing the drawing"><span id="layersBtnNow">Layer 1</span> <span aria-hidden="true">&#9662;</span></button>
+  <span id="selStack" class="seg desk-only folded-only" role="group" aria-label="Move in front or behind" hidden><button id="stackTop" aria-label="To top" title="To top: move the picked objects in front of everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14M12 20V9M7 14l5-5 5 5"/></svg></button><button id="stackUp" aria-label="Up one" title="Up one: move the picked objects one step in front"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button><button id="stackDown" aria-label="Down one" title="Down one: move the picked objects one step behind"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg></button><button id="stackBottom" aria-label="To bottom" title="To bottom: move the picked objects behind everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h14M12 4v11M7 10l5 5 5-5"/></svg></button></span>
+  <button id="objectsBtn" class="tiles-only desk-only folded-only" title="Objects: everything on this layer as a list, to pick, rename, hide, group, and move in front or behind"><span>Objects</span> <span aria-hidden="true">&#9662;</span></button>
   <button id="magicPopBtn" class="desk-only folded-only" hidden title="Reshape the magic stroke you drew last">Reshape <span aria-hidden="true">&#9662;</span></button>
   <p id="paintHint" hidden></p>
 </div>
@@ -568,6 +600,18 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="edgePop" class="pill pop" role="dialog" aria-label="Edge in detail" hidden></div>
 <div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>
 <div id="layersPop" class="pill pop" role="dialog" aria-label="Layers" hidden></div>
+<div id="objectsPop" class="pill pop" role="dialog" aria-label="Objects" hidden>
+  <header>Objects <button id="objClose" class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <p id="objCount"></p>
+  <input id="objFind" type="text" placeholder="Find by name, shape or colour" aria-label="Find an object by name, shape or colour" title="Type a name, a kind of shape (line, stamp, shape...) or a colour (pink, grey...) to find objects. The search covers every object on the layer">
+  <div id="objList" role="listbox" aria-multiselectable="true" aria-label="Objects on this layer, top first"></div>
+  <p id="objMore" hidden></p>
+  <footer>
+    <div class="objRow"><button id="objTop" title="Move the picked objects in front of everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14M12 20V9M7 14l5-5 5 5"/></svg>To top</button><button id="objUp" title="Move the picked objects one step in front"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg>Up</button><button id="objDown" title="Move the picked objects one step behind"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg>Down</button><button id="objBottom" title="Move the picked objects behind everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h14M12 4v11M7 10l5 5 5-5"/></svg>To bottom</button></div>
+    <div class="objRow"><button id="objLayer" aria-haspopup="menu" title="Move the picked objects to another layer, on top of it"><svg class="ic"><use href="#i-layers"/></svg>Move to layer <span aria-hidden="true">&#9662;</span></button><button id="objGroup" title="Make the picked objects one group, so they move, hide and stack together"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>Group</button><button id="objUngroup" title="Take the picked group apart again"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/><rect x="12" y="12" width="8" height="8" rx="1.5"/></svg>Ungroup</button></div>
+    <div id="objLayers" role="menu" hidden></div>
+  </footer>
+</div>
 <div id="magicPop" class="pill pop" role="dialog" aria-label="Last magic stroke" hidden></div>
 <div id="repPop" class="pill pop" role="dialog" aria-label="How the tiles repeat" hidden>
   <header>How the tiles repeat <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
@@ -591,7 +635,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div id="pbPaint" hidden><button id="pbInk" aria-label="Colour" title="The colour you paint with, and the palettes"><span></span></button>
   <button id="pbBrush" title="Brushes and stamps, or the kind of fill or shape"><span></span> <span aria-hidden="true">&#9662;</span></button>
   <button id="pbFx" title="Effect: flat, neon or metallic"><span></span> <span aria-hidden="true">&#9662;</span></button>
-  <button id="pbLayers" aria-label="Layers" title="Layers: which one you paint on"><svg class="ic"><use href="#i-layers"/></svg></button></div>
+  <span id="pbStack" role="group" aria-label="Move in front or behind" hidden><button id="pbStackTop" aria-label="To top" title="To top: move the picked objects in front of everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14M12 20V9M7 14l5-5 5 5"/></svg></button><button id="pbStackUp" aria-label="Up one" title="Up one: move the picked objects one step in front"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button><button id="pbStackDown" aria-label="Down one" title="Down one: move the picked objects one step behind"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg></button><button id="pbStackBottom" aria-label="To bottom" title="To bottom: move the picked objects behind everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h14M12 4v11M7 10l5 5 5-5"/></svg></button></span>
+  <button id="pbLayers" aria-label="Layers" title="Layers: which one you paint on"><svg class="ic"><use href="#i-layers"/></svg></button>
+  <button id="pbObjects" aria-label="Objects" title="Objects: the list of everything on this layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button></div>
   <button id="pbAll" aria-label="All settings" title="Every setting of the tool in hand"><svg class="ic"><use href="#i-tune"/></svg></button>
 </div>
 <div id="edgeA" class="pill edge" role="slider" tabindex="0" aria-orientation="vertical" hidden><i></i><b></b></div>
@@ -1570,7 +1616,7 @@ function setup(N,sym){
 function fresh(N,sym,count){
   if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
   setup(N,sym);$('detail').value=N;
-  S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1};
+  S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};
   const shape=GRID.start&&GRID.start(G);if(shape)startTile(shape);
   pristine=copy(S);
 }
@@ -1594,7 +1640,7 @@ function startTile({box:[u0,u1,v0,v1],inside}){
   if(new Set(got.map(o=>o.k)).size!==G.K)return;
   got.forEach(({k,g},i)=>{S.h[k]=inv(g);S.s[k]=S.count===2&&pts[i][0]>=split?1:0;});
 }
-const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t)});
+const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t),groups:groupsOf(t)});
 const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym)setup(S.N,S.sym);  // (the grid depends on nothing else)
   $('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
   if(document.body.classList.contains('one')!==(S.count===1))queueMicrotask(showMode);};
@@ -1667,7 +1713,7 @@ function tidy(){
 // Every group with mirrors (p31m, pm, cm, pmg...) puts cells beside their own mirror image.
 function mirrorOf(ax,ay,bx,by){const a=lookup(ax,ay),b=lookup(bx,by);
   return a.k===b.k&&Math.sign(a.g[0]*a.g[3]-a.g[1]*a.g[2])!==Math.sign(b.g[0]*b.g[3]-b.g[1]*b.g[2]);}
-const changed=a=>(a.curve||null)!==(S.curve||null)||a.s.some((v,k)=>v!==S.s[k]||!same(a.h[k],S.h[k]))||a.paint.some((v,i)=>v!==S.paint[i])||(a.art||NOART)!==(S.art||NOART)||layersOf(a)!==layersOf(S)||oldOf(a)!==oldOf(S);
+const changed=a=>(a.curve||null)!==(S.curve||null)||a.s.some((v,k)=>v!==S.s[k]||!same(a.h[k],S.h[k]))||a.paint.some((v,i)=>v!==S.paint[i])||(a.art||NOART)!==(S.art||NOART)||layersOf(a)!==layersOf(S)||oldOf(a)!==oldOf(S)||groupsOf(a)!==groupsOf(S);
 
 // ---------- history ----------
 let past=[],future=[];
@@ -1704,8 +1750,8 @@ function remember(before){
 function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);remember(before);refresh();}
 // Fit my shape also turns the view (and sets the corner angle and stretch): a step that did so puts those back as well
 const viewWith=b=>{const c=copy(S);if(b.view)c.view=fitLook();return c;};
-function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();showRedo(true);}
-function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();showRedo(future.length>0);}
+function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(true);}
+function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(future.length>0);}
 
 // ---------- geometry ----------
 const val=id=>+$(id).value;
@@ -2006,6 +2052,7 @@ function draw(hoverOnly){
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
   if(tool==='paint'&&!lassoOn&&!spaceHeld&&!$('morph').checked)gradHandles(ctx,M);  // P6.5: the last gradient fill's handles
   if(tool==='paint'&&paintTool==='select'&&!lassoOn&&!spaceHeld&&!$('morph').checked)selDraw(ctx,M);  // P7
+  if(typeof objDraw==='function'&&tool==='paint')objDraw(ctx,M);  // I8 step 3: the object the pointer is on in the list
   if(corners)cornersDraw(ctx,M);  // I8: the corners placed so far (08i)
   if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld){if(paintTool!=='select')paintCursor(ctx,M,W,H);}
   else if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
@@ -2233,6 +2280,10 @@ const OLD1=Object.freeze({op:1,hide:false});
 const layersOf=t=>t&&t.layers||LAYER1;
 const oldOf=t=>t&&t.old||OLD1;
 const lyOf=g=>g.ly||1;
+// I8 step 3: objects. A recipe may carry nm (its own name), hd (1 = hidden: drawn nowhere, picked by nothing) and gi (the number
+// of its group). S.groups = {gi: name}, frozen, for the groups that exist; Undo carries it like the layers.
+const NOGROUPS=Object.freeze({});
+const groupsOf=t=>t&&t.groups||NOGROUPS;
 const compOf=b=>b==='normal'?'source-over':b;
 let curLayer=1;
 // one plain layer and an Old painting shown as it is: nothing about layers needs saving
@@ -2246,14 +2297,14 @@ function paintLayer(){
   if(!layerById(curLayer))curLayer=layersOf(S).at(-1).id;
   return curLayer;
 }
-// The strokes of one layer, as a list kept per S.art, so the ready pictures can tell what was added since they were drawn.
+// The strokes of one layer (hidden objects left out: every drawing, picking and export goes through here), as a list kept per S.art, so the ready pictures can tell what was added since they were drawn.
 // When every stroke is on that layer it is S.art itself.
 const byLayer=new WeakMap();
 function layerArt(art,id){
   if(!art||!art.length)return NOART;
   let m=byLayer.get(art);if(!m)byLayer.set(art,m=new Map());
   let l=m.get(id);if(l)return l;
-  l=art.filter(r=>lyOf(r.g)===id);if(l.length===art.length)l=art;else if(!l.length)l=NOART;
+  l=art.filter(r=>lyOf(r.g)===id&&!r.g.hd);if(l.length===art.length)l=art;else if(!l.length)l=NOART;
   m.set(id,l);return l;
 }
 // the Old painting of tile kind s, as shown (08 paintDeco with its opacity)
@@ -2297,7 +2348,14 @@ function layerMergeDown(id){
   layersSet(L.filter(x=>x.id!==id));curLayer=below;return true;
 }
 // saved with the strokes as art.ly (the list) and art.old (the Old painting's look), only when not plain
-function layersSave(t){return plainLayers(t)?{}:{ly:layersOf(t).map(L=>({id:L.id,name:L.name,...(L.op!==1?{op:L.op}:{}),...(L.blend!=='normal'?{blend:L.blend}:{}),...(L.hide?{hide:true}:{})})),
+function layersSave(t){return {...layersSaveLy(t),...groupsSave(t)};}
+// the group names of the groups that still have a member (art.gn, only when there are some)
+function groupsSave(t){
+  const g=groupsOf(t),on=new Set();for(const r of t.art||NOART)if(r.g.gi)on.add(r.g.gi);
+  const out={};for(const k of Object.keys(g))if(on.has(+k))out[k]=g[k];
+  return Object.keys(out).length?{gn:out}:{};
+}
+function layersSaveLy(t){return plainLayers(t)?{}:{ly:layersOf(t).map(L=>({id:L.id,name:L.name,...(L.op!==1?{op:L.op}:{}),...(L.blend!=='normal'?{blend:L.blend}:{}),...(L.hide?{hide:true}:{})})),
   ...(oldOf(t)!==OLD1&&(oldOf(t).op!==1||oldOf(t).hide)?{old:{op:oldOf(t).op,...(oldOf(t).hide?{hide:true}:{})}}:{})};}
 // read them back, refusing anything odd (files and links come from anywhere)
 function layersRead(o){
@@ -2317,7 +2375,13 @@ function layersRead(o){
     const op=o.old&&o.old.op===undefined?1:o.old&&o.old.op;if(typeof op!=='number'||!(op>=0&&op<=1))bad();
     old=Object.freeze({op,hide:o.old.hide===true});
   }
-  return {layers,old};
+  let groups=NOGROUPS;
+  if(o&&o.gn!==undefined){
+    if(!o.gn||typeof o.gn!=='object'||Array.isArray(o.gn))bad();const ks=Object.keys(o.gn);if(ks.length>5000)bad();const g={};
+    for(const k of ks){if(!/^[1-9]\d{0,3}$/.test(k)||typeof o.gn[k]!=='string'||!o.gn[k].trim()||o.gn[k].length>60)bad();g[k]=o.gn[k];}
+    groups=Object.freeze(g);
+  }
+  return {layers,old,groups};
 }
 // ---------- strokes ----------
 // Paint update (P1a): painting is a list of stroke recipes, S.art, drawn sharp at the screen's own resolution. The old
@@ -2887,6 +2951,11 @@ function patchUp(e,art,s,B){
   const mark=r=>{for(const i of picTiles(e,r,B))if(!dirty[i]){dirty[i]=1;marked++;}return marked>most;};
   for(const r of e.list)if(r.s===s&&!now.has(r)&&mark(r))return false;
   for(const r of art)if(r.s===s&&!was.has(r)&&mark(r))return false;
+  // strokes that are all still there but in another order (I8 step 3: restacking objects): those between the first and the last
+  // place that differ are drawn again
+  {const A=e.list.filter(r=>now.has(r)),Q=art.filter(r=>was.has(r));let lo=0;while(lo<A.length&&A[lo]===Q[lo])lo++;
+    if(lo<A.length){let hi=A.length-1;while(hi>lo&&A[hi]===Q[hi])hi--;
+      for(let i=lo;i<=hi;i++){if(A[i].s===s&&mark(A[i]))return false;if(Q[i].s===s&&mark(Q[i]))return false;}}}
   if(marked){
     const hits=r=>{for(const i of picTiles(e,r,B))if(dirty[i])return true;return false;};
     const redo=art.filter(r=>r.s===s&&hits(r));
@@ -4029,6 +4098,10 @@ function artRead(o,count){
     }else bad();
     if(q.own!==undefined){if(q.own!==1||(q.k!=='stamp'&&q.k!=='line')||q.e)bad();g.own=1;}
     if(q.ly!==undefined){if(!Number.isInteger(q.ly)||q.ly<1||q.ly>9999)bad();if(q.ly>1)g.ly=q.ly;}
+    // I8 step 3: an own name, hidden, and the group it belongs to
+    if(q.nm!==undefined){if(typeof q.nm!=='string'||!q.nm.trim()||q.nm.length>60)bad();g.nm=q.nm;}
+    if(q.hd!==undefined){if(q.hd!==1)bad();g.hd=1;}
+    if(q.gi!==undefined){if(!Number.isInteger(q.gi)||q.gi<1||q.gi>9999)bad();g.gi=q.gi;}
     if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
     if(q.sf!==undefined){if(!num(q.sf)||q.sf<0||q.sf>1||q.k!=='line')bad();if(q.sf>0)g.sf=q.sf;}
     // P10: Neon ('n') or Metallic ('m'), with a strength
@@ -4616,7 +4689,7 @@ function selLasso(pts,M){
   for(let y=y0;y<=y1+st;y+=st)for(let x=x0;x<=x1+st;x+=st)copiesIn(x,y,Math.min(x+st,x1),Math.min(y+st,y1),seen,units);
   const shown=new Set(shownLayers().map(L=>L.id)),Js=innerMaps(),best=new Map(),samples=new Map();
   for(const o of seen.values())for(const r of S.art){
-    if(r.s!==o.s||!shown.has(lyOf(r.g)))continue;
+    if(r.s!==o.s||r.g.hd||!shown.has(lyOf(r.g)))continue;
     let q=samples.get(r.g);if(!q)samples.set(r.g,q=selSamples(r.g));
     for(const J of Js){
       const h=comp(o.t,comp(J,r.T));let n=0;
@@ -4639,8 +4712,8 @@ function selTap(p,M,add){
   const hit=selHit(p,M);
   if(!hit){if(!add)sel=null;return;}
   let items=add&&selNow()&&!sel.old?sel.items.slice():[];
-  const i=items.findIndex(it=>it.g===hit.g);
-  if(i>=0&&add)items.splice(i,1);else if(i<0)items.push(hit);
+  const i=items.findIndex(it=>it.g===hit.g),grp=selExpand([hit]);   // a part of a group picks the whole group (I8 step 3)
+  if(i>=0&&add){const out=new Set(grp.map(x=>x.g));items=items.filter(it=>!out.has(it.g));}else if(i<0)items.push(...grp);
   sel=items.length?{items,...selBox(items,M),art:S.art}:null;
 }
 // ----- the drag (from paintDown, paintMove and paintUp in 08b)
@@ -4650,6 +4723,11 @@ function selDown(g){
   const now=performance.now(),dbl=!!selLastTap&&now-selLastTap.t<=450&&Math.hypot(p[0]-selLastTap.p[0],p[1]-selLastTap.p[1])<=10;
   selLastTap={t:now,p};selDot=null;
   if(s&&!shift){
+    // a double press on a part of the picked group picks just that part (I8 step 3)
+    if(dbl&&!s.old&&s.items.length>1&&s.items.every(it=>it.g.gi&&it.g.gi===s.items[0].g.gi)){
+      const hit=selHit(p,M);
+      if(hit&&s.items.some(it=>it.g===hit.g)){selLastTap=null;sel={items:[hit],...selBox([hit],M),art:S.art};syncSelBar();drag.sel={mode:'move',p,base:start(sel)};return;}
+    }
     // a double press on a dot takes the corner away; on an edge it adds one (and a held second press places it)
     if(dbl&&!s.old){
       const dots=selDots(s,M);
@@ -4768,7 +4846,7 @@ function selUp(d){
   if(ds.map){const fin=new Map();for(const [g0,g] of ds.map){const o={...g};delete o.live;fin.set(g0,o);}
     try{unitOwners=d.owners||null;S.art=artWith((ds.st||d.start).art,fin);}finally{unitOwners=null;}sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};
     if(selDot&&ds.mode==='dot')selDot={g:sel.items[0].g,i:selDot.i};}
-  if(ds.mode==='lasso'){if(ds.pts.length>2){const items=selLasso(ds.pts,d.M);sel=items.length?{items,...selBox(items,d.M),art:S.art}:null;
+  if(ds.mode==='lasso'){if(ds.pts.length>2){const items=selExpand(selLasso(ds.pts,d.M));sel=items.length?{items,...selBox(items,d.M),art:S.art}:null;
     if(!items.length)say('Nothing was inside the lasso. Draw round whole strokes.');}}
   if(oldMove&&d.oldT){oldResample(d.start,oldMove.s,sel.old.t,d.oldT);oldMove=null;}
   syncSelBar();
@@ -4850,10 +4928,16 @@ function selCursor(at){
 // the bar: Delete only with something picked; the Tap / Lasso switch
 // the picked pattern strokes (P9d: their brush can be changed)
 function selPatterns(){const s=selNow();return s&&!s.old?s.items.filter(it=>it.g.mg==='pat'):[];}
+// the line added to the Select hint while a whole group is picked
+function selGroupHint(){const s=selNow();return s&&!s.old&&s.items.length>1&&s.items.every(it=>it.g.gi&&it.g.gi===s.items[0].g.gi)?' Double-click a group to pick one part.':'';}
 function syncSelBar(){
   const b=document.getElementById('selDel');if(!b)return;
   b.disabled=!selNow();
   for(const id of ['selCut','selCopy','selDup']){const c=document.getElementById(id);if(c)c.disabled=!sel||!!sel.old;}
+  const hint=document.getElementById('paintHint');
+  if(hint&&paintTool==='select'&&!hint.hidden&&hint.dataset.base!==undefined)hint.textContent=hint.dataset.base+selGroupHint();
+  if(typeof objSelSync==='function')objSelSync();
+  if(typeof stackSync==='function')stackSync();
   const pb=document.getElementById('selBrush');if(pb)pb.hidden=!(paintTool==='select'&&selPatterns().length);
   for(const x of document.querySelectorAll('[data-selby]'))pressed(x,x.dataset.selby===selBy);
 }
@@ -4881,7 +4965,7 @@ const threadR=(g,i)=>(g.ws?Math.max(g.ws[i],g.ws[Math.min(i+1,g.ws.length-1)]):g
 function threadNodes(){
   const shown=new Set(shownLayers().map(L=>L.id)),Js=innerMaps(),W=G.W,H=G.H,B=Bm(),nodes=[],seen=new Map();
   for(const r of S.art){
-    const g=r.g;if(g.k!=='line'||g.e||g.live||!shown.has(lyOf(g)))continue;
+    const g=r.g;if(g.k!=='line'||g.e||g.live||g.hd||!shown.has(lyOf(g)))continue;
     let ks=seen.get(g);if(!ks){ks=new Set();seen.set(g,ks);}
     for(const op of G.ops)for(const J of Js){
       const e=comp(op,comp(J,r.T)),m=Math.floor(e[4]/W+1e-7),n=Math.floor(e[5]/H+1e-7),f=[e[0],e[1],e[2],e[3],e[4]-m*W,e[5]-n*H];
@@ -5219,7 +5303,10 @@ function clipGet(){
 function clipPut(clip,at,words){
   const B0=[...clip.B,0,0],k=S.N/clip.N,L=comp(invA(Bm()),comp([k,0,0,k,0,0],B0)),c1=ap(L,...clip.c),to=at||c1;
   const A=[L[0],L[1],L[2],L[3],to[0]-c1[0],to[1]-c1[1]],ly=paintLayer()||layersOf(S).at(-1).id;
-  const gs=clip.gs.map(g=>{const o=affineRecipe(g,A,[k,0,0,k,0,0]);delete o.live;if(ly>1)o.ly=ly;else delete o.ly;return o;});
+  // a pasted group is a new group of its own (I8 step 3): the parts keep their names but get unused group numbers
+  const used=new Set(S.art.map(r=>r.g.gi)),gmap=new Map();let nxt=1;
+  const gs=clip.gs.map(g=>{const o=affineRecipe(g,A,[k,0,0,k,0,0]);delete o.live;if(ly>1)o.ly=ly;else delete o.ly;
+    if(o.gi){if(!gmap.has(o.gi)){while(used.has(nxt))nxt++;gmap.set(o.gi,nxt);used.add(nxt);}o.gi=gmap.get(o.gi);}return o;});
   const before=copy(S),recs=[];for(const g of gs)for(const r of recordsFor(g))recs.push(r);
   if(!recs.length){say('There was nothing to put down.');return;}
   if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');
@@ -5340,6 +5427,302 @@ function cornersDraw(c,M){
     c.fillStyle=i===0&&shut?'#2e86de':'#fff';c.fill();c.lineWidth=1.5;c.strokeStyle='#15161c';c.stroke();}
   c.restore();
 }
+// ---------- objects: names, order, groups, hiding (I8 step 3) ----------
+// An object is one recipe of S.art (its records sit side by side). The list (17i) shows the objects of the layer in hand, top
+// first. Three optional recipe fields: nm (its own name), hd (1 = hidden: layerArt leaves it out, so nothing draws, picks or fills
+// it, and every export skips it) and gi (its group's number; S.groups = {gi: name}). A group is only a set of recipes with the
+// same gi on one layer; its parts stay side by side in the list. Changing these fields makes new recipes but keeps their records
+// (artFields), so nothing is worked out again. The ordering functions are pure: they take the list and give a new one (or the same
+// list when nothing would change), so the checks can test them.
+
+// ----- the order -----
+// the runs of records of each recipe, and per layer its units (a loose object, or a whole group) from bottom to top; a group
+// sits where its topmost part is
+function objLayout(art){
+  const runs=[];
+  for(let i=0;i<art.length;){const g=art[i].g;let j=i+1;while(j<art.length&&art[j].g===g)j++;runs.push({g,from:i,to:j});i=j;}
+  const lays=new Map();
+  runs.forEach((r,i)=>{const ly=lyOf(r.g);let L=lays.get(ly);if(!L)lays.set(ly,L={idx:[],units:[]});L.idx.push(i);});
+  for(const L of lays.values()){
+    const ug=new Map(),us=[];
+    for(const i of L.idx){const gi=runs[i].g.gi;if(gi){let u=ug.get(gi);if(!u){u={gi,runs:[]};ug.set(gi,u);us.push(u);}u.runs.push(i);}else us.push({gi:0,runs:[i]});}
+    us.sort((a,b)=>a.runs[a.runs.length-1]-b.runs[b.runs.length-1]);
+    L.units=us;
+  }
+  return {runs,lays};
+}
+// the list again with some layers' units in a new order (changed: layer -> units); the same list when nothing moved
+function objBuild(art,lay,changed){
+  const order=lay.runs.map((_,i)=>i);let any=false;
+  for(const [ly,units] of changed){const L=lay.lays.get(ly),flat=units.flatMap(u=>u.runs);flat.forEach((ri,n)=>{if(order[L.idx[n]]!==ri){any=true;order[L.idx[n]]=ri;}});}
+  if(!any)return art;
+  const out=[];for(const ri of order){const r=lay.runs[ri];for(let k=r.from;k<r.to;k++)out.push(art[k]);}
+  return out;
+}
+// the objects of a layer, bottom to top (every object, hidden ones too)
+function objectsOf(art,id){
+  const out=[];for(let i=0;i<art.length;){const g=art[i].g;let j=i+1;while(j<art.length&&art[j].g===g)j++;if(lyOf(g)===id)out.push(g);i=j;}
+  return out;
+}
+// the picked recipes (a Set) one step up or down, or to the top or bottom, within their layer; a group moves as one
+function objRestack(art,picked,how){
+  const lay=objLayout(art),ch=new Map();
+  for(const [ly,L] of lay.lays){
+    const us=L.units.slice(),on=us.map(u=>u.runs.some(i=>picked.has(lay.runs[i].g)));
+    if(!on.some(Boolean))continue;
+    const sw=(a,b)=>{[us[a],us[b]]=[us[b],us[a]];[on[a],on[b]]=[on[b],on[a]];};
+    if(how==='up')for(let k=us.length-2;k>=0;k--){if(on[k]&&!on[k+1])sw(k,k+1);}
+    else if(how==='down')for(let k=1;k<us.length;k++){if(on[k]&&!on[k-1])sw(k,k-1);}
+    else{const a=us.filter((_,i)=>on[i]),b=us.filter((_,i)=>!on[i]);us.splice(0,us.length,...(how==='top'?[...b,...a]:[...a,...b]));}
+    ch.set(ly,us);
+  }
+  return objBuild(art,lay,ch);
+}
+// the object g to just above (above=true) or just below the object t in the list. A part of a group moves among the parts of its
+// own group (t must be one of them); a loose object or a whole group moves among the units of its layer
+function objMoveTo(art,g,t,above){
+  if(g===t||lyOf(g)!==lyOf(t))return art;
+  const lay=objLayout(art),ly=lyOf(g),L=lay.lays.get(ly),ri=r=>lay.runs.findIndex(x=>x.g===r);
+  const ui=L.units.findIndex(u=>u.runs.includes(ri(g))),uj=L.units.findIndex(u=>u.runs.includes(ri(t))),us=L.units.slice();
+  if(ui===uj){
+    if(!g.gi)return art;
+    const u={...us[ui],runs:us[ui].runs.slice()},a=ri(g),b=ri(t);u.runs.splice(u.runs.indexOf(a),1);u.runs.splice(u.runs.indexOf(b)+(above?1:0),0,a);us[ui]=u;
+  }else{
+    const [x]=us.splice(ui,1),at=us.indexOf(L.units[uj]);us.splice(at+(above?1:0),0,x);
+  }
+  return objBuild(art,lay,new Map([[ly,us]]));
+}
+// the same records with some recipes replaced by new ones (map: old -> new); records, order and layers stay
+function artFields(art,map){
+  const out=new Array(art.length);let any=false;
+  for(let i=0;i<art.length;i++){const r=art[i],g=map.get(r.g);if(g&&g!==r.g){out[i]={s:r.s,T:r.T,g};any=true;}else out[i]=r;}
+  return any?out:art;
+}
+// ----- groups -----
+// the whole group of g on its layer (g itself when it is loose)
+function groupMembers(g,art=S.art){
+  if(!g.gi)return [g];
+  const out=[],seen=new Set();
+  for(const r of art){const q=r.g;if(q.gi===g.gi&&lyOf(q)===lyOf(g)&&!seen.has(q)){seen.add(q);out.push(q);}}
+  return out.length?out:[g];
+}
+// picked objects with each one's whole group
+function selExpand(items){
+  const have=new Set(items.map(i=>i.g)),out=items.slice();
+  for(const it of items)if(it.g.gi)for(const q of groupMembers(it.g))if(!have.has(q)){have.add(q);out.push({g:q,h:it.h});}
+  return out;
+}
+// the recipes (a Set) joined into one group on the layer of the topmost, side by side where the last of them stood. Returns
+// {art,groups,gi,moved,mem} or null with fewer than two (a group counts as its parts: a group joined to more makes one bigger group)
+function objGroup(art,picked,groups,lyOrder){
+  const all=new Set();
+  for(const g of picked)for(const q of groupMembers(g,art))all.add(q);
+  if(all.size<2)return null;
+  const runs=objLayout(art).runs;let top=-1,topRank=-1,gi=0;
+  runs.forEach((r,i)=>{
+    if(!all.has(r.g))return;
+    const rk=lyOrder.indexOf(lyOf(r.g));if(rk>topRank||(rk===topRank&&i>top)){topRank=rk;top=i;}
+    if(r.g.gi)gi=r.g.gi;
+  });
+  const target=lyOf(runs[top].g);
+  if(!gi){const used=new Set(runs.map(r=>r.g.gi));gi=1;while(used.has(gi))gi++;}
+  const map=new Map();let moved=0;
+  for(const q of all){const n={...q,gi};if(target===1)delete n.ly;else n.ly=target;if(lyOf(q)!==target)moved++;map.set(q,n);}
+  const out=artFields(art,map),lay=objLayout(out),mem=new Set(map.values()),blk=[],keep=[];
+  lay.runs.forEach((r,i)=>{(mem.has(r.g)?blk:keep).push(i);});
+  const lastIdx=blk[blk.length-1],order=[];let placed=false;
+  for(const i of keep){if(!placed&&i>lastIdx){order.push(...blk);placed=true;}order.push(i);}
+  if(!placed)order.push(...blk);
+  const res=[];for(const ri of order){const r=lay.runs[ri];for(let k=r.from;k<r.to;k++)res.push(out[k]);}
+  const g2={...groups};if(!g2[gi])g2[gi]='Group '+gi;
+  return {art:res,groups:Object.freeze(g2),gi,moved,mem:[...map.values()],target};
+}
+// the groups of the picked recipes broken up
+function objUngroup(art,picked,groups){
+  const gis=new Set();for(const g of picked)if(g.gi)gis.add(g.gi);
+  if(!gis.size)return null;
+  const map=new Map();for(const r of art)if(gis.has(r.g.gi)&&!map.has(r.g)){const n={...r.g};delete n.gi;map.set(r.g,n);}
+  const g2={...groups};for(const k of gis)delete g2[k];
+  return {art:artFields(art,map),groups:Object.freeze(g2),map};
+}
+// recipes (whole groups) to another layer, on top of it
+function objToLayer(art,picked,id){
+  const all=new Set();for(const g of picked)for(const q of groupMembers(g,art))all.add(q);
+  const map=new Map();for(const q of all){if(lyOf(q)===id)continue;const n={...q};if(id===1)delete n.ly;else n.ly=id;map.set(q,n);}
+  if(!map.size)return null;
+  const a=artFields(art,map),nw=new Set(map.values()),keep=[],mv=[];
+  for(const r of a)(nw.has(r.g)?mv:keep).push(r);
+  return {art:keep.concat(mv),map};
+}
+// ----- names -----
+const OBJ_COLOURS=[[214,64,58,'red'],[240,150,50,'orange'],[245,215,60,'yellow'],[80,170,80,'green'],[40,160,160,'teal'],[60,110,220,'blue'],[140,80,190,'purple'],
+  [240,140,175,'pink'],[130,85,50,'brown'],[245,235,205,'cream'],[255,255,255,'white'],[128,128,128,'grey'],[20,20,20,'black']];
+function objColourWord(c,op){
+  if(typeof c!=='string'||!/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c))return '';
+  if(c.length===9)return c[1].toLowerCase()==='f'?'lighter':'darker';   // an ink that follows the tile colour (06b)
+  const r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
+  // colourless: black, grey or white by how light (a dark grey is grey, not brown)
+  if(Math.max(r,g,b)-Math.min(r,g,b)<28){const l=(r+g+b)/3,w=l<55?'black':l<225?'grey':'white';return w==='black'&&op!==undefined&&op<0.7?'grey':w;}
+  let best='',d=1e9;for(const n of OBJ_COLOURS){const e=(n[0]-r)**2+(n[1]-g)**2+(n[2]-b)**2;if(e<d){d=e;best=n[3];}}
+  return best==='black'&&op!==undefined&&op<0.7?'grey':best;
+}
+// the colour word of a recipe: rainbow, a gradient's first stop, else its colour
+function objColour(g){
+  if(g.e)return '';
+  if(g.cs&&new Set(g.cs).size>1)return 'rainbow';
+  if(g.st)return objColourWord(g.st[0][1]);
+  return objColourWord(g.c,g.op);
+}
+// what kind of object: a short word for the name, and the line under it in the list
+function objKind(g){
+  if(g.k==='fill')return ['shape','Filled shape'];
+  if(g.k==='line'){
+    if(g.e)return ['eraser stroke','Eraser stroke'];
+    if(g.mg==='vine')return ['vine','Vine'];
+    if(g.mg==='pat'){let n='';try{n=g.pb&&brushName(g.pb)||'';}catch(e){}return ['pattern',n&&n!=='From this design'?n:'Pattern brush'];}
+    return ['line','Line'];
+  }
+  if(g.k==='stamp')return ['stamp','Stamp'];
+  if(g.k==='rect')return [g.f?'shape':'rectangle',g.f?'Filled rectangle':'Rectangle'];
+  if(g.k==='ellipse')return [g.f?'shape':'ellipse',g.f?'Filled ellipse':'Ellipse'];
+  if(g.k==='dots')return ['speckle','Speckle'];
+  return [g.k,g.k];
+}
+const objAuto=g=>{const [w]=objKind(g),c=objColour(g);return (c?c+' ':'')+w;};
+const objCap=s=>s[0].toUpperCase()+s.slice(1);
+// the names of a layer's objects (bottom to top, as objectsOf gives them): their own, else colour and kind, numbered from the
+// bottom when the same name is there more than once
+function objNames(list){
+  const auto=list.map(objAuto),count=new Map(),seen=new Map();for(const a of auto)count.set(a,(count.get(a)||0)+1);
+  return list.map((g,i)=>{
+    if(g.nm)return g.nm;
+    const a=auto[i];if(count.get(a)===1)return objCap(a);
+    const n=(seen.get(a)||0)+1;seen.set(a,n);return objCap(a)+' '+n;
+  });
+}
+const groupName=gi=>groupsOf(S)[gi]||'Group '+gi;
+// how many objects are hidden
+function hiddenCount(){let n=0;const seen=new Set();for(const r of S.art||NOART)if(r.g.hd&&!seen.has(r.g)){seen.add(r.g);n++;}return n;}
+// ----- picking from the list -----
+// the middle of some objects (grid units): the mean of their sample points
+function objCentre(gs){
+  let x=0,y=0,n=0;for(const g of gs){const q=selSamples(g);for(let i=0;i<q.length;i+=2){x+=q[i];y+=q[i+1];n++;}}
+  return n?[x/n,y/n]:[0,0];
+}
+// the items for objects gs (a group's parts share one place): the copy lying nearest the middle of the screen. Every copy of the
+// pattern is a repeat operation (G.ops) and a whole number of repeats (W x H); each operation with each inner map gives one, and the
+// repeats nearest the middle are tried (the screen decides which is nearest)
+function objItems(gs){
+  if(!gs.length)return [];
+  const r0=S.art.find(r=>r.g===gs[0]);if(!r0)return [];
+  const M=screen(),mid=toGridM(M,(cv.clientWidth||innerWidth)/2,(cv.clientHeight||innerHeight)/2),c=objCentre(gs),mp=P(M,...mid);
+  let best=null,bd=Infinity;
+  for(const op of G.ops)for(const J of innerMaps()){
+    const e=comp(op,comp(J,r0.T)),p=ap(e,c[0],c[1]),m0=Math.round((mid[0]-p[0])/G.W),n0=Math.round((mid[1]-p[1])/G.H);
+    for(let m=m0-1;m<=m0+1;m++)for(let n=n0-1;n<=n0+1;n++){
+      const h=[e[0],e[1],e[2],e[3],e[4]+m*G.W,e[5]+n*G.H],q=P(M,...ap(h,c[0],c[1])),d=(q[0]-mp[0])**2+(q[1]-mp[1])**2;
+      if(d<bd){bd=d;best=h;}}
+  }
+  return gs.map(g=>({g,h:best||[1,0,0,1,0,0]}));
+}
+// the same by looking at the cells round the middle (slower; kept for the checks to compare with)
+function objItemsScan(gs){
+  const M=screen(),W=cv.clientWidth||innerWidth,H=cv.clientHeight||innerHeight,mid=toGridM(M,W/2,H/2),c=objCentre(gs);
+  const r0=S.art.find(r=>r.g===gs[0]);if(!r0)return [];
+  const Js=innerMaps(),seen=new Map(),units=new Set(),R=Math.max(G.W,G.H)*1.1,st=4*S.N;
+  for(let y=mid[1]-R;y<=mid[1]+R;y+=st)for(let x=mid[0]-R;x<=mid[0]+R;x+=st)copiesIn(x,y,Math.min(x+st,mid[0]+R),Math.min(y+st,mid[1]+R),seen,units);
+  const mp=P(M,...mid);let best=null,bd=Infinity;
+  for(const o of seen.values()){
+    if(o.s!==r0.s)continue;
+    for(const J of Js){const h=comp(o.t,comp(J,r0.T)),p=P(M,...ap(h,c[0],c[1])),d=(p[0]-mp[0])**2+(p[1]-mp[1])**2;if(d<bd){bd=d;best=h;}}
+  }
+  return gs.map(g=>({g,h:best||[1,0,0,1,0,0]}));
+}
+// pick objects from the list: Select in hand, each one's whole group; Shift adds (or takes away what is all picked already)
+function objPick(gs,add){
+  if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');
+  const all=[];for(const g of gs)for(const q of groupMembers(g))if(!all.includes(q))all.push(q);
+  const s=add&&selNow()&&!sel.old?sel:null;
+  let items=s?s.items.slice():[];
+  const has=new Set(items.map(i=>i.g));
+  if(s&&all.every(g=>has.has(g))){const out=new Set(all);items=items.filter(i=>!out.has(i.g));}
+  else items=items.concat(objItems(all.filter(g=>!has.has(g))));
+  sel=items.length?{items,...selBox(items,screen()),art:S.art}:null;
+  syncSelBar();redraw();
+}
+// the picked recipes (a Set); none for the Old painting
+function objPicked(){const s=selNow();return s&&!s.old?new Set(s.items.map(i=>i.g)):new Set();}
+// after some recipes were replaced (map old -> new): the picked ones follow, hidden ones are let go
+function selRemap(map){
+  const s=selNow();if(!s||s.old)return;
+  const items=s.items.map(it=>map.has(it.g)?{g:map.get(it.g),h:it.h}:it).filter(it=>!it.g.hd);
+  sel=items.length?{items,...selBox(items,screen()),art:S.art}:null;
+}
+var objOpened=new Set();   // the groups shown open in the list (not saved)
+// ----- changes, each one Undo step -----
+function objStep(fn){
+  const before=copy(S);fn();
+  if(changed(before)){remember(before);refresh();}else objSync(true);
+  syncSelBar();
+}
+function objHide(gs,on){
+  objStep(()=>{
+    const map=new Map();for(const q of gs){if(!!q.hd===on)continue;const n={...q};if(on)n.hd=1;else delete n.hd;map.set(q,n);}
+    if(!map.size)return;
+    S.art=artFields(S.art,map);selRemap(map);
+  });
+}
+function objRename(g,name){
+  const nm=(name||'').trim().slice(0,60);
+  objStep(()=>{
+    const n={...g};if(nm)n.nm=nm;else delete n.nm;
+    if((g.nm||'')===(n.nm||''))return;
+    const map=new Map([[g,n]]);S.art=artFields(S.art,map);selRemap(map);
+  });
+}
+function groupRename(gi,name){
+  const nm=(name||'').trim().slice(0,60)||'Group '+gi;
+  objStep(()=>{if(groupName(gi)===nm)return;S.groups=Object.freeze({...groupsOf(S),[gi]:nm});});
+}
+// Up, Down, To top, To bottom for what Select holds
+function objRestackNow(how){
+  const p=objPicked();if(!p.size){say('Pick something with Select first, then move it in front or behind.');return false;}
+  const out=objRestack(S.art,p,how);
+  if(out===S.art){say(how==='up'||how==='top'?'It is in front of everything on its layer already.':'It is behind everything on its layer already.');return false;}
+  objStep(()=>{S.art=out;});return true;
+}
+function objGroupNow(){
+  const p=objPicked(),r=p.size>1?objGroup(S.art,p,groupsOf(S),layersOf(S).map(L=>L.id)):null;
+  if(!r){say('Pick two or more objects with Select first (Shift adds more), then group them.');return false;}
+  objStep(()=>{
+    S.art=r.art;S.groups=r.groups;
+    const items=objItems(r.mem);sel=items.length?{items,...selBox(items,screen()),art:S.art}:null;
+  });
+  objOpened.add(r.gi);
+  if(r.moved)say(`Grouped. ${r.moved===1?'One object was':r.moved+' objects were'} moved to ${layerById(r.target).name}, the layer of the topmost.`);
+  objSync(true);return true;
+}
+function objUngroupNow(){
+  const r=objUngroup(S.art,objPicked(),groupsOf(S));
+  if(!r){say('Pick a group with Select first, then take it apart.');return false;}
+  objStep(()=>{S.art=r.art;S.groups=r.groups;selRemap(r.map);});return true;
+}
+function objToLayerNow(id){
+  const p=objPicked(),r=objToLayer(S.art,p,id);
+  if(!r){say(p.size?'It is on that layer already.':'Pick something with Select first.');return false;}
+  objStep(()=>{S.art=r.art;selRemap(r.map);});return true;
+}
+
+// quick buttons on the Select bar (and the phone bar): shown while something is picked, greyed where nothing would move
+function stackSync(){
+  const box=document.getElementById('selStack');if(!box)return;
+  const p=paintTool==='select'?objPicked():new Set(),on=p.size>0;
+  box.hidden=!on;$('pbStack').hidden=!on;if(!on)return;
+  const up=objRestack(S.art,p,'up')===S.art,down=objRestack(S.art,p,'down')===S.art;
+  for(const pre of ['stack','pbStack']){$(pre+'Top').disabled=$(pre+'Up').disabled=up;$(pre+'Down').disabled=$(pre+'Bottom').disabled=down;}
+}
+for(const pre of ['stack','pbStack'])for(const [k,how] of [['Top','top'],['Up','up'],['Down','down'],['Bottom','bottom']])
+  $(pre+k).onclick=()=>{objRestackNow(how);stackSync();};
 // ---------- art follows the tile ----------
 // spread painted values a little way outwards from the pixels already set
 function spread(a,done,edge){
@@ -6726,7 +7109,7 @@ function fitTake(r){
   if(r.sym!==S.sym)slots[S.count+S.sym]={t:copy(S),angle:before.view.angle,stretch:before.view.stretch};
   load(r.tile);fitSet(r);syncAngle();
   // the same kind and detail: the painting moves along with the tile, as before; another kind starts clean, like choosing it
-  if(before.sym===S.sym&&before.N===S.N){S.paint=before.paint.slice();S.art=before.art;S.layers=before.layers;S.old=before.old;cache=null;morphPaint(before);}else tileMeta={};
+  if(before.sym===S.sym&&before.N===S.N){S.paint=before.paint.slice();S.art=before.art;S.layers=before.layers;S.old=before.old;S.groups=before.groups;cache=null;morphPaint(before);}else tileMeta={};
   remember(before);refresh();
   say(`${repInfo(r.sym).name}: ${Math.round(r.alike*100)}% the same as your shape. ${r.count>1?'The other tile fills the gaps. ':''}Undo brings your old tile back.`);
 }
@@ -7177,9 +7560,9 @@ function openProject(saved){
   if(!grid||!grid.sizes.includes(p.N))throw new Error('bad');
   const n=grid.base(p.N,grid.groups[p.sym](p.N)).length;
   if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
-  const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count),{layers,old}=layersRead(p.art);
+  const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count),{layers,old,groups}=layersRead(p.art);
   if(art.some(r=>!layers.some(L=>L.id===lyOf(r.g))))throw new Error('bad paint');  // every stroke on a layer of the design
-  load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint,art,layers,old});
+  load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint,art,layers,old,groups});
   // every copy must be one the kind of repeat makes (a Fine sixth turns tile saved by a faulty Detail change, 2026-12-18, was not)
   for(let k=0;k<G.K;k++){const c=GRID.cellAt(...ap(S.h[k],...G.centres[k]));if(lookup(c[0],c[1]).k!==k)throw new Error('bad');}
   if(p.theme===MY_MIX&&Array.isArray(p.mix)&&p.mix.length===4&&p.mix.every(c=>/^#[0-9a-f]{6}$/i.test(c)))keepMix(p.mix);
@@ -7575,7 +7958,7 @@ $('detail').onchange=()=>{const before=copy(S);{
     const o=ownerAt(centres[k][0]/r,centres[k][1]/r);
     next.s[k]=o.s;next.h[k]=[o.t[0],o.t[1],o.t[2],o.t[3],Math.round(o.t[4]*r),Math.round(o.t[5]*r)];
   }
-  next.paint=old.paint.slice();next.art=artScaled(old.art,r);next.layers=old.layers;next.old=old.old;
+  next.paint=old.paint.slice();next.art=artScaled(old.art,r);next.layers=old.layers;next.old=old.old;next.groups=old.groups;
   load(next);tidy();
 }remember(before);refresh();};
 $('angle').addEventListener('change',autosave);$('stretch').addEventListener('change',autosave);
@@ -7653,7 +8036,7 @@ function syncPaintBar(){
   $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase'&&!isMagic(t);
   for(const b of document.querySelectorAll('[data-brush]'))pressed(b,t==='pencil'&&b.dataset.brush===brushStyle);
   pressed($('brushBtn'),isBrush(t));$('magicSeg').hidden=!isMagic(t);pressed($('magicBtn'),isMagic(t));syncBrushRow();
-  const hint=t==='pattern'&&ownStamp()?'Click to place it. Drag as you place it to turn it.':hints[t]||'';$('paintHint').hidden=!hint;$('paintHint').textContent=hint;
+  const hint=t==='pattern'&&ownStamp()?'Click to place it. Drag as you place it to turn it.':hints[t]||'';$('paintHint').hidden=!hint;$('paintHint').dataset.base=hint;$('paintHint').textContent=hint+(t==='select'?selGroupHint():'');
   $('inkBtn').hidden=t==='erase'||t==='pick'||t==='select';
   pressed($('shapesBtn'),isShape(t));
   for(const b of document.querySelectorAll('[data-stamp]'))pressed(b,b.dataset.stamp===$('stampKind').value);
@@ -7970,7 +8353,7 @@ function gradRemake(g){
   const kind=gradKind();let gr=g.gr.slice();
   if(kaleido()){gr[0]=innerC[0];gr[1]=innerC[1];if(kind==='s')gr=sweepSnap(gr);}
   const n={k:'fill',loops:g.loops,gr:gr.map(r3),...gradLook(kind)};
-  for(const k of ['op','ly'])if(g[k]!==undefined)n[k]=g[k];
+  for(const k of ['op','ly','nm','hd','gi'])if(g[k]!==undefined)n[k]=g[k];
   return n;
 }
 // Gradients made here (gradMine: recipe -> the tile kind and the copy its handles show on) stay editable while one is the
@@ -8627,7 +9010,7 @@ $('bwCv').onpointerdown=bwDown;$('bwCv').onpointermove=bwMove;$('bwCv').onpointe
 // recipe made here, the stroke as drawn (base) and its width share, so sliders always start from the stroke as drawn.
 // A slider drag is one Undo step.
 var magicMine=new WeakMap(),magicBefore=null;
-function lastMagicRec(){if(typeof S==='undefined'||!S||!S.art)return null;for(let i=S.art.length-1;i>=0;i--){const g=S.art[i].g;if(g.mg&&!g.live)return g;}return null;}
+function lastMagicRec(){if(typeof S==='undefined'||!S||!S.art)return null;for(let i=S.art.length-1;i>=0;i--){const g=S.art[i].g;if(g.mg&&!g.live&&!g.hd)return g;}return null;}
 function magicLink(g){let m=magicMine.get(g);if(!m){m={base:g,wp:1};magicMine.set(g,m);}return m;}
 function showMagicBox(){
   const box=$('magicBox');if(!box)return;const g=tool==='paint'&&isMagic(paintTool)?lastMagicRec():null;
@@ -8645,7 +9028,7 @@ function magicEdit(done,shuffle){
   // (letting go of a slider: the last 'input' already made this very recipe, so only the Undo step is closed)
   if(done&&!shuffle&&m.k===key){const before=magicBefore;magicBefore=null;if(changed(before))remember(before);return;}
   if(shuffle)m.base={...m.base,sd:Math.floor(Math.random()*4294967296)};
-  const b=m.base,n={...b};delete n.live;
+  const b=m.base,n={...b};delete n.live;for(const k of ['ly','nm','hd','gi']){if(g[k]!==undefined)n[k]=g[k];else delete n[k];}
   n.w=r3(b.w*wp);if(b.ws)n.ws=b.ws.map(x=>r3(x*wp));
   const set=(k,v,plain)=>{if(Math.abs(v-plain)<1e-9)delete n[k];else n[k]=r3(v);};
   if(b.mg==='vine'){set('ls',val('mLeaf')/100,1);set('lg',val('mSpace')/100,1);}
@@ -9054,7 +9437,7 @@ function dotDraw(c,pts,w,g,live,k=1){
 // on the drawing, with a pattern brush in hand: the stroke being drawn, else the last one
 function dotsPaint(c,M){
   dotsPaint.last=null;if(!dotsOn||tool!=='paint'||paintTool!=='pattern'||!S.art.length)return;
-  let g=null;for(let i=S.art.length-1;i>=0;i--)if(S.art[i].g.mg==='pat'){g=S.art[i].g;break;}if(!g)return;
+  let g=null;for(let i=S.art.length-1;i>=0;i--)if(S.art[i].g.mg==='pat'&&!S.art[i].g.hd){g=S.art[i].g;break;}if(!g)return;
   const pts=[];for(let i=0;i<g.p.length;i+=2)pts.push(P(M,g.p[i],g.p[i+1]));
   dotsPaint.M=M;dotsPaint.last=dotDraw(c,pts,g.w*M.s,g,!!g.live);
 }
@@ -9133,6 +9516,214 @@ function bwWelcome(pb,keep){
   if(!bw.edit&&!pb.one&&!aperDoodling()){const s=screen().s;if(val('pen')*bu()*s<34){setSlider('pen',Math.min(6,Math.ceil(400/(s*bu()))/10));big=` The size is now ${val('pen')}, so you can see it.`;}}
   say((keep?`"${brushName(pb)}" is saved with your brushes.`:`Trying "${brushName(pb)}". It is not kept for next time: to keep it, choose Edit in the brush library, then Save and use.`)+(pb.f?' It paints in the colour in hand.':'')+big);
 }
+// ---------- the object list (I8 step 3) ----------
+// A pop-up (POPS.objects, #objectsPop; a sheet on phones) listing the objects of the layer in hand, top first: a picture, a name
+// (its own, or colour and kind, numbered from the bottom when alike), the kind, and an eye. A click picks the object with Select
+// (Shift adds), a group row picks the whole group, the eye hides it everywhere (hd), a double-click on the name renames it, the
+// grip drags it to a new place, the buttons below restack, move to another layer and group. The data and the changes are in 08j.
+// The rows are made again only when the list, the groups, the layer, the search or the look changed (objSig); picking only changes
+// their classes. Pointing at a row outlines that object on the drawing (objDraw, from draw()). State is var: syncControls runs
+// this before the file has loaded.
+var objReady=false,objSearch='',objSig=null,objRows=[],objEditing=false,objHover=null,objVer=0,objDrag=null;
+var objThumbs=new WeakMap();
+const OBJ_ROWS=200;      // the most rows shown when not searching
+const OBJ_PX=104;        // thumbnails are drawn at this size (shown at 44 to 52)
+function objThumb(gs,bg){
+  if(gs.length===1){const c=objThumbs.get(gs[0]);if(c&&c.bg===bg)return c.cv;}
+  const cv=document.createElement('canvas');cv.width=cv.height=OBJ_PX;const x=cv.getContext('2d');
+  x.fillStyle=bg;x.fillRect(0,0,OBJ_PX,OBJ_PX);
+  const B=Bm();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const g of gs){
+    const q=selSamples(g),pad=((g.w||0)/2+(g.k==='dots'?g.r:0));
+    for(let i=0;i<q.length;i+=2){const X=B[0]*q[i]+B[2]*q[i+1],Y=B[1]*q[i]+B[3]*q[i+1];if(X-pad<x0)x0=X-pad;if(X+pad>x1)x1=X+pad;if(Y-pad<y0)y0=Y-pad;if(Y+pad>y1)y1=Y+pad;}
+  }
+  if(x0<=x1){
+    const w=Math.max(x1-x0,0.3),h=Math.max(y1-y0,0.3),k=OBJ_PX*0.82/Math.max(w,h),ox=OBJ_PX/2-k*(x0+x1)/2,oy=OBJ_PX/2-k*(y0+y1)/2;
+    const X=comp([k,0,0,k,ox,oy],B);
+    for(const g of gs){x.save();try{drawRec(x,g.e?{...g,e:undefined,c:'#8a8a8a'}:g,X,B);}catch(e){}x.restore();}
+  }
+  if(gs.length===1)objThumbs.set(gs[0],{bg,cv});
+  return cv;
+}
+const objIcon=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
+// the rows to show, top first: [{type:'o'|'g', g, gs (a group's parts, top first), gi, kid, name, sub}], and how many objects there are
+function objModel(cur){
+  const list=objectsOf(S.art,cur),names=new Map();objNames(list).forEach((n,i)=>names.set(list[i],n));
+  const words=objSearch.toLowerCase().split(/\s+/).filter(Boolean),rows=[];
+  const oRow=(g,kid)=>({type:'o',g,gi:g.gi||0,kid,name:names.get(g),sub:objKind(g)[1]});
+  const hay=r=>(r.name+' '+objKind(r.g)[1]+' '+objKind(r.g)[0]+' '+objColour(r.g)).toLowerCase();
+  if(words.length){
+    for(let i=list.length-1;i>=0;i--){const r=oRow(list[i],false),h=hay(r);if(words.every(w=>h.includes(w)))rows.push(r);}
+    const seen=new Set();
+    for(const g of list)if(g.gi&&!seen.has(g.gi)){seen.add(g.gi);const gs=groupMembers(g).reverse(),nm=groupName(g.gi);
+      if(words.every(w=>nm.toLowerCase().includes(w)||'group'.includes(w)))rows.unshift({type:'g',gi:g.gi,gs,name:nm,sub:'Group of '+gs.length});}
+    return {rows,total:list.length,all:rows.length};
+  }
+  const lay=objLayout(S.art),L=lay.lays.get(cur),units=L?L.units:[];
+  let more=0;
+  for(let u=units.length-1;u>=0;u--){
+    const un=units[u],gs=un.runs.map(i=>lay.runs[i].g).reverse();
+    if(rows.length>=OBJ_ROWS){more+=gs.length;continue;}
+    if(un.gi){
+      const nm=groupName(un.gi);rows.push({type:'g',gi:un.gi,gs,name:nm,sub:'Group of '+gs.length,g:gs[0]});
+      if(objOpened.has(un.gi))for(const g of gs)rows.push(oRow(g,true));
+    }else rows.push(oRow(gs[0],false));
+  }
+  return {rows,total:list.length,more};
+}
+function objBg(){return getComputedStyle($('objectsPop')).getPropertyValue('--chip').trim()||'#eee';}
+function objMake(r,i,bg,picked){
+  const el=document.createElement('div'),hid=r.type==='g'?r.gs.every(g=>g.hd):!!r.g.hd;
+  el.className='orow'+(r.type==='g'?' grp':'')+(r.kid?' kid':'')+(hid?' off':'');el.dataset.i=i;el.setAttribute('role','option');
+  const grip=document.createElement('span');grip.className='og';grip.innerHTML='<svg><use href="#i-grip"/></svg>';grip.title='Drag to move it in front of or behind the others';grip.setAttribute('aria-hidden','true');
+  el.append(grip);
+  if(r.type==='g'){
+    const t=document.createElement('button');t.className='ot';t.textContent=objOpened.has(r.gi)?'▼':'▶';t.setAttribute('aria-label',(objOpened.has(r.gi)?'Close ':'Open ')+r.name);
+    t.title=objOpened.has(r.gi)?'Close this group':'Open this group to see its parts';t.setAttribute('aria-expanded',objOpened.has(r.gi));el.append(t);
+  }
+  // the picture is drawn when the row comes into view (objSeen), so opening a long list costs only the rows you can see
+  const pic=document.createElement('canvas');pic.width=pic.height=OBJ_PX;pic.setAttribute('aria-hidden','true');
+  el._pic=()=>pic.getContext('2d').drawImage(objThumb(r.type==='g'?r.gs.slice().reverse():[r.g],bg),0,0);
+  const tx=document.createElement('span'),b=document.createElement('b'),sm=document.createElement('small');tx.className='on_';b.textContent=r.name;b.title=r.type==='g'?'Double-click to rename this group':'Double-click to rename';sm.textContent=r.sub;tx.append(b,sm);
+  const eye=document.createElement('button');eye.className='oe';eye.setAttribute('aria-label',(hid?'Show ':'Hide ')+r.name);
+  eye.title=hid?'Hidden: click to show it again, in every copy':'Click to hide it, in every copy and in every picture and file you save';eye.innerHTML=objIcon(hid?'eyeoff':'eye');
+  el.append(pic,tx,eye);return el;
+}
+function objCurrent(){return paintLayer();}
+var objIO=null;
+function objWatch(list){
+  if(objIO)objIO.disconnect();
+  if(!self.IntersectionObserver){for(const el of list.children)if(el._pic)el._pic();return;}
+  objIO=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){objIO.unobserve(en.target);if(en.target._pic)en.target._pic();}},{root:list,rootMargin:'120px 0px'});
+  for(const el of list.children)if(el._pic)objIO.observe(el);
+}
+// the list, rebuilt when something it shows changed
+function objBuildList(force){
+  const pop=$('objectsPop'),list=$('objList'),cur=objCurrent(),Ly=cur?layerById(cur):null,bg=objBg();
+  const sig=[S.art,S.groups,cur,objSearch,objVer,bg,Ly&&Ly.name];
+  if(!force&&objSig&&sig.every((v,i)=>v===objSig[i]))return false;
+  objSig=sig;
+  const foot=['objTop','objUp','objDown','objBottom','objLayer','objGroup','objUngroup'];
+  if(!cur){
+    list.replaceChildren();objRows=[];$('objCount').textContent='The Old painting is one picture, not objects.';$('objMore').hidden=true;$('objFind').disabled=true;
+    for(const id of foot)$(id).disabled=true;return true;
+  }
+  $('objFind').disabled=false;
+  const m=objModel(cur),picked=objPicked();objRows=m.rows;
+  list.replaceChildren(...m.rows.map((r,i)=>objMake(r,i,bg,picked)));objWatch(list);
+  $('objCount').textContent=m.all!==undefined?`On ${Ly.name} · ${m.all} of ${m.total} objects match`:`On ${Ly.name} · ${m.total} object${m.total===1?'':'s'}${m.total?', top first':''}`;
+  $('objMore').hidden=!m.more;if(m.more)$('objMore').textContent=`Showing the top ${OBJ_ROWS}. Type in the box above to find the ${m.more} older ones.`;
+  if(!m.rows.length){const e=document.createElement('p');e.className='objNone';e.style.cssText='margin:8px 4px;font-size:12.5px;opacity:.75';e.textContent=objSearch?'Nothing matches that.':'Nothing is painted on this layer yet.';list.append(e);}
+  return true;
+}
+// which rows are picked, and what the buttons can do now
+function objMark(){
+  const pop=$('objectsPop');if(!objReady||pop.hidden)return;
+  const P=objPicked(),on=r=>r.type==='g'?r.gs.every(g=>P.has(g)):P.has(r.g),fullGi=new Set();
+  for(const r of objRows)if(r.type==='g'&&on(r))fullGi.add(r.gi);
+  [...$('objList').children].forEach(el=>{
+    const r=objRows[+el.dataset.i];if(!r)return;const o=on(r),inGrp=r.kid&&fullGi.has(r.gi);
+    el.classList.toggle('on',o&&!inGrp);el.classList.toggle('in',!!inGrp&&o);el.setAttribute('aria-selected',o);
+  });
+  const any=P.size>0,hasG=[...P].some(g=>g.gi),many=new Set([...P].flatMap(g=>groupMembers(g))).size>1;
+  for(const id of ['objTop','objUp','objDown','objBottom','objLayer'])$(id).disabled=!any;
+  $('objGroup').disabled=!many;$('objUngroup').disabled=!hasG;$('objLayer').hidden=layersOf(S).length<2;
+}
+function objSelSync(){if(objReady&&!$('objectsPop').hidden&&!objEditing)objMark();}
+function objSync(force){
+  if(!objReady)return;const pop=$('objectsPop');if(!pop||pop.hidden||!S)return;
+  if(tool!=='paint'){popOpen('objects',false);return;}
+  if(objEditing)return;
+  objBuildList(force);objMark();
+}
+function objShown(open){
+  if(!open){objHover=null;objSig=null;$('objLayers').hidden=true;objEditing=false;redraw();return;}
+  objSig=null;objBuildList(true);objMark();
+}
+// ----- the rows: pick, eye, open, rename
+function objRowOf(e){const el=e.target.closest('.orow');return el?{el,r:objRows[+el.dataset.i]}:null;}
+$('objList').addEventListener('click',e=>{
+  const o=objRowOf(e);if(!o||objEditing)return;const {r}=o;
+  if(e.target.closest('.og'))return;
+  if(e.target.closest('.oe')){objHide(r.type==='g'?r.gs:[r.g],!(r.type==='g'?r.gs.every(g=>g.hd):r.g.hd));return;}
+  if(e.target.closest('.ot')){if(objOpened.has(r.gi))objOpened.delete(r.gi);else objOpened.add(r.gi);objVer++;objSync();return;}
+  if(e.target.closest('input'))return;
+  if(r.type==='g'||!r.g.hd)objPick(r.type==='g'?r.gs:[r.g],e.shiftKey||e.ctrlKey||e.metaKey);
+  else say('That one is hidden. Click the eye to show it, then pick it.');
+});
+$('objList').addEventListener('dblclick',e=>{
+  const o=objRowOf(e);if(!o||!e.target.closest('.on_'))return;
+  const {el,r}=o,b=el.querySelector('b'),inp=document.createElement('input');inp.type='text';inp.maxLength=60;inp.value=r.type==='g'?r.name:r.g.nm||'';inp.placeholder=r.type==='g'?'Group name':r.name;
+  inp.setAttribute('aria-label','Name');objEditing=true;b.replaceWith(inp);inp.focus();inp.select();
+  let done=false;const end=ok=>{if(done)return;done=true;objEditing=false;
+    if(ok){if(r.type==='g')groupRename(r.gi,inp.value);else objRename(r.g,inp.value);}
+    objSig=null;objSync(true);};
+  inp.onkeydown=k=>{k.stopPropagation();if(k.key==='Enter'){k.preventDefault();end(true);}else if(k.key==='Escape'){k.preventDefault();end(false);}};
+  inp.onblur=()=>end(true);
+});
+// pointing at a row outlines its object on the drawing
+$('objList').addEventListener('pointerover',e=>{
+  const o=e.pointerType==='touch'?null:objRowOf(e);const gs=o?o.r.type==='g'?o.r.gs:[o.r.g]:null;
+  if((objHover&&objHover.gs[0])===(gs&&gs[0])&&(objHover?objHover.gs.length:0)===(gs?gs.length:0))return;
+  objHover=gs?{gs}:null;redraw();
+});
+$('objList').addEventListener('pointerleave',()=>{if(objHover){objHover=null;redraw();}});
+function objDraw(c,M){
+  if(!objHover||drag||$('objectsPop').hidden||$('morph').checked)return;
+  const gs=objHover.gs.filter(g=>S.art.some(r=>r.g===g));if(!gs.length)return;
+  const items=objItems(gs),b=selBox(items,M),cs=selCorners(b,M),p=new Path2D();p.moveTo(...cs[0]);for(const q of cs.slice(1))p.lineTo(...q);p.closePath();
+  c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=3;c.stroke(p);c.setLineDash([6,4]);c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);
+}
+// ----- dragging a row to a new place (the grip; works with a finger too)
+$('objList').addEventListener('pointerdown',e=>{
+  const grip=e.target.closest('.og');if(!grip||e.button>0||objEditing)return;
+  const o=objRowOf(e);if(!o)return;e.preventDefault();
+  const list=$('objList');grip.setPointerCapture(e.pointerId);
+  objDrag={el:o.el,r:o.r,y0:e.clientY,on:false,to:null,id:e.pointerId};
+  const gap=document.createElement('div');gap.className='ogap';gap.hidden=true;list.append(gap);objDrag.gap=gap;
+  const move=ev=>{
+    const d=objDrag;if(!d)return;
+    if(!d.on&&Math.abs(ev.clientY-d.y0)>5){d.on=true;d.el.classList.add('dragging');}
+    if(!d.on)return;
+    d.el.style.transform=`translateY(${ev.clientY-d.y0}px)`;
+    // the row the pointer is over (rows of its own kind only): above its middle = in front of it
+    d.to=null;gap.hidden=true;const lr=list.getBoundingClientRect();
+    for(const el of list.querySelectorAll('.orow')){
+      if(el===d.el)continue;const rr=objRows[+el.dataset.i],b=el.getBoundingClientRect();
+      if(ev.clientY<b.top||ev.clientY>b.bottom)continue;
+      const ok=d.r.kid?rr.kid&&rr.gi===d.r.gi:!rr.kid;if(!ok)break;
+      const above=ev.clientY<b.top+b.height/2;d.to={r:rr,above};
+      gap.hidden=false;gap.style.top=(above?b.top-lr.top-1:b.bottom-lr.top-1)+list.scrollTop+'px';break;
+    }
+    if(ev.clientY<lr.top+24)list.scrollTop-=8;else if(ev.clientY>lr.bottom-24)list.scrollTop+=8;
+  };
+  const end=ev=>{
+    grip.removeEventListener('pointermove',move);grip.removeEventListener('pointerup',end);grip.removeEventListener('pointercancel',end);
+    const d=objDrag;objDrag=null;if(!d)return;gap.remove();d.el.classList.remove('dragging');d.el.style.transform='';
+    if(d.on&&d.to&&ev.type==='pointerup'){
+      const g=d.r.g||d.r.gs[0],t=d.to.r.g||d.to.r.gs[0],out=objMoveTo(S.art,g,t,d.to.above);
+      if(out!==S.art)objStep(()=>{S.art=out;});
+    }
+    // a drag is not a click
+    if(d.on){const sw=ev2=>ev2.stopPropagation();list.addEventListener('click',sw,true);setTimeout(()=>list.removeEventListener('click',sw,true),60);}
+  };
+  grip.addEventListener('pointermove',move);grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);
+});
+// ----- the buttons
+$('objTop').onclick=()=>objRestackNow('top');$('objUp').onclick=()=>objRestackNow('up');
+$('objDown').onclick=()=>objRestackNow('down');$('objBottom').onclick=()=>objRestackNow('bottom');
+$('objGroup').onclick=()=>objGroupNow();$('objUngroup').onclick=()=>objUngroupNow();
+$('objLayer').onclick=()=>{
+  const m=$('objLayers');if(!m.hidden){m.hidden=true;return;}
+  m.replaceChildren(...layersOf(S).slice().reverse().map(L=>{const b=document.createElement('button');b.setAttribute('role','menuitem');b.textContent=L.name;b.title='Move the picked objects to '+L.name;b.onclick=()=>{m.hidden=true;objToLayerNow(L.id);};return b;}));
+  m.hidden=false;
+};
+$('objFind').addEventListener('input',()=>{objSearch=$('objFind').value;objSync();});
+// Esc in the box clears the search first, then closes the list
+$('objFind').addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopPropagation();e.preventDefault();if($('objFind').value){$('objFind').value='';objSearch='';objSync();}else popBack();});
+$('objectsPop').addEventListener('pointerdown',e=>{if(!e.target.closest('#objLayers,#objLayer'))$('objLayers').hidden=true;});
+$('pbObjects').onclick=()=>popOpen('objects');
+objReady=true;
 // ---------- extras ----------
 for(const name of Object.keys(THEMES))$('theme').append(new Option(name));
 $('theme').onchange=()=>{useTheme($('theme').value);autosave();redraw();};
@@ -10543,7 +11134,7 @@ document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
   const N=GRID.sizes[+b.dataset.detail];if(N!==S.N){$('detail').value=N;$('detail').onchange();}});
 function syncControls(){
   if(!S)return;
-  gallerySync();syncLayers();if(popLent)repSync();
+  gallerySync();syncLayers();if(popLent)repSync();if(typeof objSync==='function')objSync();
   document.body.toggleAttribute('data-locked',isLocked());syncSculptBar();
   if(isLocked()&&$('lockNote').textContent!==lockText())$('lockNote').textContent=lockText();
   if(document.querySelector('#kalGroup [data-sym="'+S.sym+'"]'))$('kalGroup').open=true;
@@ -10800,6 +11391,7 @@ function popPlace(p,btn,least){
 const POPS={
   fx:{box:'fxPop',btn:'fxBtn',take:()=>[$('fxBox')]},
   layers:{box:'layersPop',btn:'layersBtn',take:()=>[$('layersBox'),$('clear')]},
+  objects:{box:'objectsPop',btn:'objectsBtn',take:()=>[]},   // I8 step 3: the object list (17i)
   magic:{box:'magicPop',btn:'magicPopBtn',take:()=>[$('magicBox')]},
   menu:{box:'menuPop',btn:'menuBtn',take:()=>[]},
   // how the pattern is shown: the View button at the bottom right opens it, in either editor
@@ -10819,12 +11411,12 @@ function popOpen(name,open){
   if(open)popsClose();
   p.hidden=!open;pressed(btn,open);btn.setAttribute('aria-expanded',open);
   if(!open){
-    popReturn(name);if(name==='layers')$('layersBox').open=popOpen.layersWere;
+    popReturn(name);if(name==='layers')$('layersBox').open=popOpen.layersWere;if(name==='objects')objShown(false);
     if(name==='repeat'){popReturn('repeatSet');popReturn('repeatModes');popRepeat='';}
     return;
   }
   if(name==='layers'){popOpen.layersWere=$('layersBox').open;$('layersBox').open=true;}
-  popLend(name,d.take(),p);if(name==='edge')aper.drawEdge();if(name==='repeat'){popLend('repeatModes',[$('modes')],$('repModes'));repShow();}if(name==='menu')menuSync();
+  popLend(name,d.take(),p);if(name==='objects')objShown(true);if(name==='edge')aper.drawEdge();if(name==='repeat'){popLend('repeatModes',[$('modes')],$('repModes'));repShow();}if(name==='menu')menuSync();
   popPlace(p,btn,name==='repeat'?innerWidth/2+60:0);
 }
 function popsClose(){for(const k in POPS)if(!$(POPS[k].box).hidden)popOpen(k,false);colourPop(false);galOpen(false);}
@@ -10852,14 +11444,14 @@ for(const k in POPS)if(!POPS[k].item){
   btn.onclick=()=>popOpen(k);
 }
 addEventListener('pointerdown',e=>{
-  for(const k in POPS)if(!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill'+(k==='view'?',#viewPill':'')))popOpen(k,false);},true);
+  for(const k in POPS)if(k!=='objects'&&!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill'+(k==='view'?',#viewPill':'')))popOpen(k,false);},true);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||asking||!popNow()||document.querySelector('dialog[open]'))return;
   if(e.target.type==='text'&&e.target!==$('hex')&&e.target!==$('repFind'))return;  // renaming something: Esc is for that
   e.stopPropagation();e.preventDefault();popBack();
 },true);
 // opened from the keyboard: go into the pop-up
-for(const id of ['menuBtn','repeatBtn','tilesBtn','exploreBtn','viewBtn','rulesBtn','fxBtn','layersBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
+for(const id of ['menuBtn','repeatBtn','tilesBtn','exploreBtn','viewBtn','rulesBtn','fxBtn','layersBtn','objectsBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
   const now=e.detail===0&&e.isTrusted&&popNow();if(!now)return;
   const first=id==='repeatBtn'?$('repFind'):[...now[0].querySelectorAll('input:not([type=file]),button,select')].find(x=>x.offsetParent&&!x.matches('.popX,#popClose,#galClose'));
   if(first)first.focus();});
@@ -10877,7 +11469,7 @@ function shutOutside(win){
 // sheets). It stays where it was put during the visit; a double-click on the strip puts it back. The grey behind a window
 // clears once it is moved (.moved), since it was moved to look at the pattern.
 const MOVERS={newWin:'header',desWin:'header',xwin:'header',codeWin:'header',apart:'header',look_:'header',fitWin:'header',keys:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
-  repPop:'header',explorePop:'header',colourPop:'header',brushGal:'header'};
+  repPop:'header',explorePop:'header',colourPop:'header',brushGal:'header',objectsPop:'header'};
 function winMove(el,x,y){
   // the strip can always be reached: some of it stays on screen, and never above the top
   el.style.translate='';const r=el.getBoundingClientRect();
@@ -11893,6 +12485,7 @@ function xDraw(){
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
   $('xGo').disabled=xKind==='kit'&&kitNone;
   img.src=src;$('xInfo').textContent=info;
+  if(!ap&&['pattern','tile','svg'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
   $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }
 $('xGo').onclick=()=>{
@@ -11953,7 +12546,7 @@ function coloursText(tile){
   else for(let s=0;s<S.count;s++)for(const op of G.ops)for(let m=0;m<2;m++)for(let n=0;n<2;n++)tiles.add(colour(s,[op[0],op[1],op[2],op[3],op[4]+m*G.W,op[5]+n*G.H]));
   const hidden=new Set(S.layers.filter(l=>l.hide).map(l=>l.id));
   for(const g of new Set(S.art.map(r=>r.g))){
-    if(g.e||hidden.has(g.ly||1))continue;
+    if(g.e||g.hd||hidden.has(g.ly||1))continue;
     for(const c of g.st?g.st.map(x=>x[1]):g.cs||[g.c,g.c2])if(typeof c==='string'&&c.length===7)ink.add(c);
     if(g.pb)for(const q of g.pb.art)if(!g.pb.f||q.kp)ink.add(q.c);
   }
@@ -12596,6 +13189,13 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('paste',G2,'Paste','ctrl+v',()=>pasteNow(),{clip:1,words:'clipboard strokes insert objects',at:'#selPaste'});
   command('dup',G2,'Duplicate','ctrl+d',()=>dupNow(),{clip:1,words:'copy clone again strokes select objects',at:'#selDup'});
   command('layers',G2,'Layers','',cmdLayers,{open:1,words:'blend opacity order hide merge',at:'#layersBtn'});
+  command('objects',G2,'Objects list','l',()=>{if(tool!=='paint')cmdPaint(lastBrush);popOpen('objects');},{open:1,words:'layers order hide show group stack front behind rename list pick',at:'#objectsBtn,#pbObjects'});
+  command('objTop',G2,'Object: to the front','ctrl+}',()=>objRestackNow('top'),{words:'top stack order in front objects',at:'#objTop,#stackTop,#pbStackTop'});
+  command('objUp',G2,'Object: one step forward','ctrl+]',()=>objRestackNow('up'),{words:'up stack order in front objects',at:'#objUp,#stackUp,#pbStackUp'});
+  command('objDown',G2,'Object: one step back','ctrl+[',()=>objRestackNow('down'),{words:'down stack order behind objects',at:'#objDown,#stackDown,#pbStackDown'});
+  command('objBottom',G2,'Object: to the back','ctrl+{',()=>objRestackNow('bottom'),{words:'bottom stack order behind objects',at:'#objBottom,#stackBottom,#pbStackBottom'});
+  command('group',G2,'Group objects','ctrl+g',()=>objGroupNow(),{words:'join together objects select',at:'#objGroup'});
+  command('ungroup',G2,'Ungroup','ctrl+shift+g',()=>objUngroupNow(),{words:'split apart break objects select',at:'#objUngroup'});
   command('newLayer',G2,'New layer','',()=>{$('lyAdd').click();say('New layer added. Paint goes on it.');},{words:'add layers',at:'#lyAdd'});
   command('clear',G2,'Clear drawing','',()=>{$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');},{ed:'both',words:'delete all paint doodles wipe empty',tip:'Rub out everything painted. The shape stays, and Undo brings the paint back'});
 
@@ -12704,6 +13304,7 @@ let cmdBy='';  // the key a command is being run by ('' = a click or the search)
 function keyRead(e){
   let k=e.key;if(!k||/^(Control|Shift|Alt|Meta|AltGraph|CapsLock|Process|Unidentified|NumLock)$/.test(k))return [];
   if(k===' ')k='space';
+  if(e.shiftKey&&(k==='['||k===']'))k=k==='['?'{':'}';   // Shift+bracket is the brace, whichever way the browser reports it
   const gr=e.getModifierState&&e.getModifierState('AltGraph'),ctrl=!gr&&(e.ctrlKey||e.metaKey),alt=!gr&&e.altKey;
   const low=k.toLowerCase(),letter=/^[a-z]$/.test(low),mod=sh=>(ctrl?'ctrl+':'')+(alt?'alt+':'')+(sh?'shift+':''),out=[mod(e.shiftKey&&(letter||k.length>1))+low];
   const spot=/^(?:Key([A-Z])|Digit(\d))$/.exec(e.code||'');
@@ -12981,7 +13582,7 @@ function phoneSync(){
   const kind=dockKind(t),lab=kind==='brush'||kind==='stamp'?$('brushLibName').textContent:kind==='fill'?(fillKind==='gradient'?'Gradient':'One colour'):DOCK_SHAPES[t]||'';
   $('pbBrush').hidden=!lab;$('pbBrush').firstElementChild.textContent=lab;
   $('pbFx').hidden=!fxTool(t);$('pbFx').firstElementChild.textContent=$('fxNow').textContent;
-  $('pbLayers').hidden=never;edgeSync();
+  $('pbLayers').hidden=never;$('pbObjects').hidden=never;edgeSync();
 }
 // the paint button gives back what was in hand before the eraser; the eraser's own button turns to it and, pressed again, back
 for(const q of ['#strip [data-tool=paint]','#strip [data-atool=doodle]'])document.querySelector(q).addEventListener('click',()=>{if(phone()&&paintTool==='erase')setPaintTool(phonePaint);});

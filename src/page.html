@@ -269,6 +269,35 @@ body:not(.folded-panel) .folded-only{display:none!important}
 .pop{flex-direction:column;align-items:stretch;gap:8px;padding:12px;width:284px;box-sizing:border-box;background:var(--panel);overflow:auto;z-index:4}
 .pop[hidden],.pop [hidden]{display:none!important}.pop>*{flex:none}
 #fxPop h3,#magicPop h3{margin-top:0}.pop #magicBox,.pop #fxBox{display:flex;flex-direction:column;gap:9px}.pop #fxSeg button{flex:1}
+/* I8 step 3: the object list */
+#objectsPop{width:332px;max-height:calc(100vh - 150px)}#objectsPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#objCount,#objMore{margin:0;font-size:12px;color:var(--soft)}
+#objFind{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:6px 9px;font:inherit;font-size:13px}
+#objList{overflow:auto;display:flex;flex-direction:column;gap:2px;min-height:90px;flex:1 1 auto;margin:0 -4px;padding:0 4px;position:relative;touch-action:pan-y}
+.orow{display:flex;align-items:center;gap:6px;height:54px;padding:0 2px 0 0;border-radius:8px;position:relative;flex:none;cursor:default;user-select:none;-webkit-user-select:none}
+.orow:hover{background:var(--chip)}
+.orow .og{width:22px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--soft);opacity:.75;cursor:grab;touch-action:none;flex:none}.orow .og svg{width:12px;height:16px}
+.orow .ot{width:20px;height:40px;padding:0;border:0;background:none;color:var(--soft);font-size:11px;flex:none;display:flex;align-items:center;justify-content:center}
+.orow canvas{width:44px;height:44px;border-radius:6px;box-shadow:0 0 0 1px var(--line);flex:none;background:var(--chip)}
+.orow .on_{flex:1;min-width:0;line-height:1.2}.orow .on_ b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.orow .on_ small{color:var(--soft);font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orow .on_ input{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:2px 5px;border:1px solid var(--on);border-radius:6px;background:var(--panel);color:var(--ink)}
+.orow .oe{width:34px;height:40px;border:0;background:none;color:var(--ink);border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}.orow .oe svg{width:18px;height:18px}
+.orow.on{background:var(--plate)}.orow.on::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--on)}
+.orow.in{background:var(--plate)}
+.orow.off canvas,.orow.off .on_{opacity:.4}
+.orow.grp .on_ b{font-weight:600}
+.orow.kid{margin-left:20px;box-shadow:inset 1px 0 0 var(--line);padding-left:4px}.orow.kid.on::before{display:none}.orow.kid.on{box-shadow:inset 3px 0 0 var(--on)}
+.orow.lit{box-shadow:inset 0 0 0 1px var(--on)}
+.orow.dragging{background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:2;pointer-events:none;position:relative}
+#objList .ogap{height:3px;border-radius:2px;background:var(--on);margin:0 8px;flex:none;position:absolute;left:4px;right:4px;pointer-events:none}
+#objectsPop footer{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px;position:relative}
+#selStack{margin-left:6px;padding-left:8px;border-left:1px solid var(--line);border-radius:0;background:none}#selStack button{padding:5px 7px;display:flex;align-items:center;border:1px solid var(--line);background:var(--chip);border-radius:7px}#selStack svg{width:16px;height:16px}#selStack button[disabled],#pbStack button[disabled]{opacity:.4}#pbStack{display:flex;gap:0}#pbStack[hidden]{display:none}
+.objRow{display:flex;gap:4px}.objRow button{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:6px 4px;font:inherit;font-size:12px;white-space:nowrap;min-height:34px}
+.objRow button svg{width:15px;height:15px;flex:none}.objRow button[disabled]{opacity:.45}
+.objRow:nth-child(2) button:first-child{flex:1.7}
+#objLayers{position:absolute;left:0;right:0;bottom:calc(100% - 4px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow,0 4px 14px rgba(0,0,0,.25));padding:4px;display:flex;flex-direction:column;z-index:3}
+#objLayers button{border:0;background:none;color:var(--ink);text-align:left;padding:8px 10px;border-radius:7px;font:inherit;min-height:34px}#objLayers button:hover{background:var(--chip)}#objLayers[hidden]{display:none}
 #layersPop details{border:0;padding:0}#layersPop summary{display:none}#layersPop details>div{margin-top:0}
 #side.folded{display:none}
 @media (min-width:701px){body.folded-panel #paintBar,body.folded-panel #sculptBar,body.folded-panel #edgeBar{max-width:calc(100% - 152px - 24px)}
@@ -340,6 +369,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   .edge i{position:absolute;left:0;right:0;bottom:0;background:var(--on);opacity:.45;border-top:3px solid var(--on)}.edge b{position:relative;font-size:10px;font-weight:600;padding-bottom:5px;pointer-events:none}
   #edgeTip{position:fixed;z-index:5;transform:translateY(-50%);display:flex;align-items:center;gap:10px;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow)}#edgeTip i{border:2px solid var(--ink);border-radius:50%;box-sizing:border-box;flex:none}#edgeTip i[hidden]{display:none}#edgeTip b{font-size:18px}
   .pop,#colourPop,#brushGal{left:8px!important;right:8px!important;top:auto!important;bottom:138px;width:auto!important;max-height:min(58vh,calc(100% - 210px))!important;box-sizing:border-box}
+  #objectsPop .orow{height:60px}#objectsPop .orow canvas{width:52px;height:52px}#objectsPop .og{width:44px;height:44px}#objectsPop .ot{width:44px;height:44px}#objectsPop .oe{width:44px;height:48px}#objectsPop #objList{min-height:120px}#objectsPop{height:min(58vh,calc(100% - 210px))}.objRow button{min-height:44px;font-size:13px}
   #prefsPop{width:auto;gap:0}#prefsPop label.row{min-height:44px}.pop button,#colourPop button:not(.sw),#brushGal button{min-height:44px}.repGrid{grid-template-columns:repeat(4,1fr)}#repPop footer #repTip{font-size:12px}#repPop{height:min(58vh,calc(100% - 210px))}  /* one height, so the tabs stay under the finger; the tiles come before the settings */
   #repSet{order:1;border-top:1px solid var(--line);padding-top:8px}#repPop footer{order:2}
 #viewPill>:not(#view){display:none!important}
@@ -511,6 +541,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="selBrush" hidden>Change brush</button>
   <button id="fxBtn" class="desk-only folded-only" title="Effect: flat, neon or metallic"><span id="fxNow">Effect</span> <span aria-hidden="true">&#9662;</span></button>
   <button id="layersBtn" class="tiles-only desk-only folded-only" title="Layers: which one you paint on, and clearing the drawing"><span id="layersBtnNow">Layer 1</span> <span aria-hidden="true">&#9662;</span></button>
+  <span id="selStack" class="seg desk-only folded-only" role="group" aria-label="Move in front or behind" hidden><button id="stackTop" aria-label="To top" title="To top: move the picked objects in front of everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14M12 20V9M7 14l5-5 5 5"/></svg></button><button id="stackUp" aria-label="Up one" title="Up one: move the picked objects one step in front"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button><button id="stackDown" aria-label="Down one" title="Down one: move the picked objects one step behind"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg></button><button id="stackBottom" aria-label="To bottom" title="To bottom: move the picked objects behind everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h14M12 4v11M7 10l5 5 5-5"/></svg></button></span>
+  <button id="objectsBtn" class="tiles-only desk-only folded-only" title="Objects: everything on this layer as a list, to pick, rename, hide, group, and move in front or behind"><span>Objects</span> <span aria-hidden="true">&#9662;</span></button>
   <button id="magicPopBtn" class="desk-only folded-only" hidden title="Reshape the magic stroke you drew last">Reshape <span aria-hidden="true">&#9662;</span></button>
   <p id="paintHint" hidden></p>
 </div>
@@ -568,6 +600,18 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="edgePop" class="pill pop" role="dialog" aria-label="Edge in detail" hidden></div>
 <div id="fxPop" class="pill pop" role="dialog" aria-label="Effect" hidden></div>
 <div id="layersPop" class="pill pop" role="dialog" aria-label="Layers" hidden></div>
+<div id="objectsPop" class="pill pop" role="dialog" aria-label="Objects" hidden>
+  <header>Objects <button id="objClose" class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <p id="objCount"></p>
+  <input id="objFind" type="text" placeholder="Find by name, shape or colour" aria-label="Find an object by name, shape or colour" title="Type a name, a kind of shape (line, stamp, shape...) or a colour (pink, grey...) to find objects. The search covers every object on the layer">
+  <div id="objList" role="listbox" aria-multiselectable="true" aria-label="Objects on this layer, top first"></div>
+  <p id="objMore" hidden></p>
+  <footer>
+    <div class="objRow"><button id="objTop" title="Move the picked objects in front of everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14M12 20V9M7 14l5-5 5 5"/></svg>To top</button><button id="objUp" title="Move the picked objects one step in front"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg>Up</button><button id="objDown" title="Move the picked objects one step behind"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg>Down</button><button id="objBottom" title="Move the picked objects behind everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h14M12 4v11M7 10l5 5 5-5"/></svg>To bottom</button></div>
+    <div class="objRow"><button id="objLayer" aria-haspopup="menu" title="Move the picked objects to another layer, on top of it"><svg class="ic"><use href="#i-layers"/></svg>Move to layer <span aria-hidden="true">&#9662;</span></button><button id="objGroup" title="Make the picked objects one group, so they move, hide and stack together"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>Group</button><button id="objUngroup" title="Take the picked group apart again"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/><rect x="12" y="12" width="8" height="8" rx="1.5"/></svg>Ungroup</button></div>
+    <div id="objLayers" role="menu" hidden></div>
+  </footer>
+</div>
 <div id="magicPop" class="pill pop" role="dialog" aria-label="Last magic stroke" hidden></div>
 <div id="repPop" class="pill pop" role="dialog" aria-label="How the tiles repeat" hidden>
   <header>How the tiles repeat <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
@@ -591,7 +635,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div id="pbPaint" hidden><button id="pbInk" aria-label="Colour" title="The colour you paint with, and the palettes"><span></span></button>
   <button id="pbBrush" title="Brushes and stamps, or the kind of fill or shape"><span></span> <span aria-hidden="true">&#9662;</span></button>
   <button id="pbFx" title="Effect: flat, neon or metallic"><span></span> <span aria-hidden="true">&#9662;</span></button>
-  <button id="pbLayers" aria-label="Layers" title="Layers: which one you paint on"><svg class="ic"><use href="#i-layers"/></svg></button></div>
+  <span id="pbStack" role="group" aria-label="Move in front or behind" hidden><button id="pbStackTop" aria-label="To top" title="To top: move the picked objects in front of everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14M12 20V9M7 14l5-5 5 5"/></svg></button><button id="pbStackUp" aria-label="Up one" title="Up one: move the picked objects one step in front"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button><button id="pbStackDown" aria-label="Down one" title="Down one: move the picked objects one step behind"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg></button><button id="pbStackBottom" aria-label="To bottom" title="To bottom: move the picked objects behind everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h14M12 4v11M7 10l5 5 5-5"/></svg></button></span>
+  <button id="pbLayers" aria-label="Layers" title="Layers: which one you paint on"><svg class="ic"><use href="#i-layers"/></svg></button>
+  <button id="pbObjects" aria-label="Objects" title="Objects: the list of everything on this layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button></div>
   <button id="pbAll" aria-label="All settings" title="Every setting of the tool in hand"><svg class="ic"><use href="#i-tune"/></svg></button>
 </div>
 <div id="edgeA" class="pill edge" role="slider" tabindex="0" aria-orientation="vertical" hidden><i></i><b></b></div>

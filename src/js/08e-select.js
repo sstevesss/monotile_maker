@@ -245,7 +245,7 @@ function selLasso(pts,M){
   for(let y=y0;y<=y1+st;y+=st)for(let x=x0;x<=x1+st;x+=st)copiesIn(x,y,Math.min(x+st,x1),Math.min(y+st,y1),seen,units);
   const shown=new Set(shownLayers().map(L=>L.id)),Js=innerMaps(),best=new Map(),samples=new Map();
   for(const o of seen.values())for(const r of S.art){
-    if(r.s!==o.s||!shown.has(lyOf(r.g)))continue;
+    if(r.s!==o.s||r.g.hd||!shown.has(lyOf(r.g)))continue;
     let q=samples.get(r.g);if(!q)samples.set(r.g,q=selSamples(r.g));
     for(const J of Js){
       const h=comp(o.t,comp(J,r.T));let n=0;
@@ -268,8 +268,8 @@ function selTap(p,M,add){
   const hit=selHit(p,M);
   if(!hit){if(!add)sel=null;return;}
   let items=add&&selNow()&&!sel.old?sel.items.slice():[];
-  const i=items.findIndex(it=>it.g===hit.g);
-  if(i>=0&&add)items.splice(i,1);else if(i<0)items.push(hit);
+  const i=items.findIndex(it=>it.g===hit.g),grp=selExpand([hit]);   // a part of a group picks the whole group (I8 step 3)
+  if(i>=0&&add){const out=new Set(grp.map(x=>x.g));items=items.filter(it=>!out.has(it.g));}else if(i<0)items.push(...grp);
   sel=items.length?{items,...selBox(items,M),art:S.art}:null;
 }
 // ----- the drag (from paintDown, paintMove and paintUp in 08b)
@@ -279,6 +279,11 @@ function selDown(g){
   const now=performance.now(),dbl=!!selLastTap&&now-selLastTap.t<=450&&Math.hypot(p[0]-selLastTap.p[0],p[1]-selLastTap.p[1])<=10;
   selLastTap={t:now,p};selDot=null;
   if(s&&!shift){
+    // a double press on a part of the picked group picks just that part (I8 step 3)
+    if(dbl&&!s.old&&s.items.length>1&&s.items.every(it=>it.g.gi&&it.g.gi===s.items[0].g.gi)){
+      const hit=selHit(p,M);
+      if(hit&&s.items.some(it=>it.g===hit.g)){selLastTap=null;sel={items:[hit],...selBox([hit],M),art:S.art};syncSelBar();drag.sel={mode:'move',p,base:start(sel)};return;}
+    }
     // a double press on a dot takes the corner away; on an edge it adds one (and a held second press places it)
     if(dbl&&!s.old){
       const dots=selDots(s,M);
@@ -397,7 +402,7 @@ function selUp(d){
   if(ds.map){const fin=new Map();for(const [g0,g] of ds.map){const o={...g};delete o.live;fin.set(g0,o);}
     try{unitOwners=d.owners||null;S.art=artWith((ds.st||d.start).art,fin);}finally{unitOwners=null;}sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};
     if(selDot&&ds.mode==='dot')selDot={g:sel.items[0].g,i:selDot.i};}
-  if(ds.mode==='lasso'){if(ds.pts.length>2){const items=selLasso(ds.pts,d.M);sel=items.length?{items,...selBox(items,d.M),art:S.art}:null;
+  if(ds.mode==='lasso'){if(ds.pts.length>2){const items=selExpand(selLasso(ds.pts,d.M));sel=items.length?{items,...selBox(items,d.M),art:S.art}:null;
     if(!items.length)say('Nothing was inside the lasso. Draw round whole strokes.');}}
   if(oldMove&&d.oldT){oldResample(d.start,oldMove.s,sel.old.t,d.oldT);oldMove=null;}
   syncSelBar();
@@ -479,10 +484,16 @@ function selCursor(at){
 // the bar: Delete only with something picked; the Tap / Lasso switch
 // the picked pattern strokes (P9d: their brush can be changed)
 function selPatterns(){const s=selNow();return s&&!s.old?s.items.filter(it=>it.g.mg==='pat'):[];}
+// the line added to the Select hint while a whole group is picked
+function selGroupHint(){const s=selNow();return s&&!s.old&&s.items.length>1&&s.items.every(it=>it.g.gi&&it.g.gi===s.items[0].g.gi)?' Double-click a group to pick one part.':'';}
 function syncSelBar(){
   const b=document.getElementById('selDel');if(!b)return;
   b.disabled=!selNow();
   for(const id of ['selCut','selCopy','selDup']){const c=document.getElementById(id);if(c)c.disabled=!sel||!!sel.old;}
+  const hint=document.getElementById('paintHint');
+  if(hint&&paintTool==='select'&&!hint.hidden&&hint.dataset.base!==undefined)hint.textContent=hint.dataset.base+selGroupHint();
+  if(typeof objSelSync==='function')objSelSync();
+  if(typeof stackSync==='function')stackSync();
   const pb=document.getElementById('selBrush');if(pb)pb.hidden=!(paintTool==='select'&&selPatterns().length);
   for(const x of document.querySelectorAll('[data-selby]'))pressed(x,x.dataset.selby===selBy);
 }

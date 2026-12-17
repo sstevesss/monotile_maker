@@ -13,6 +13,10 @@ const OLD1=Object.freeze({op:1,hide:false});
 const layersOf=t=>t&&t.layers||LAYER1;
 const oldOf=t=>t&&t.old||OLD1;
 const lyOf=g=>g.ly||1;
+// I8 step 3: objects. A recipe may carry nm (its own name), hd (1 = hidden: drawn nowhere, picked by nothing) and gi (the number
+// of its group). S.groups = {gi: name}, frozen, for the groups that exist; Undo carries it like the layers.
+const NOGROUPS=Object.freeze({});
+const groupsOf=t=>t&&t.groups||NOGROUPS;
 const compOf=b=>b==='normal'?'source-over':b;
 let curLayer=1;
 // one plain layer and an Old painting shown as it is: nothing about layers needs saving
@@ -26,14 +30,14 @@ function paintLayer(){
   if(!layerById(curLayer))curLayer=layersOf(S).at(-1).id;
   return curLayer;
 }
-// The strokes of one layer, as a list kept per S.art, so the ready pictures can tell what was added since they were drawn.
+// The strokes of one layer (hidden objects left out: every drawing, picking and export goes through here), as a list kept per S.art, so the ready pictures can tell what was added since they were drawn.
 // When every stroke is on that layer it is S.art itself.
 const byLayer=new WeakMap();
 function layerArt(art,id){
   if(!art||!art.length)return NOART;
   let m=byLayer.get(art);if(!m)byLayer.set(art,m=new Map());
   let l=m.get(id);if(l)return l;
-  l=art.filter(r=>lyOf(r.g)===id);if(l.length===art.length)l=art;else if(!l.length)l=NOART;
+  l=art.filter(r=>lyOf(r.g)===id&&!r.g.hd);if(l.length===art.length)l=art;else if(!l.length)l=NOART;
   m.set(id,l);return l;
 }
 // the Old painting of tile kind s, as shown (08 paintDeco with its opacity)
@@ -77,7 +81,14 @@ function layerMergeDown(id){
   layersSet(L.filter(x=>x.id!==id));curLayer=below;return true;
 }
 // saved with the strokes as art.ly (the list) and art.old (the Old painting's look), only when not plain
-function layersSave(t){return plainLayers(t)?{}:{ly:layersOf(t).map(L=>({id:L.id,name:L.name,...(L.op!==1?{op:L.op}:{}),...(L.blend!=='normal'?{blend:L.blend}:{}),...(L.hide?{hide:true}:{})})),
+function layersSave(t){return {...layersSaveLy(t),...groupsSave(t)};}
+// the group names of the groups that still have a member (art.gn, only when there are some)
+function groupsSave(t){
+  const g=groupsOf(t),on=new Set();for(const r of t.art||NOART)if(r.g.gi)on.add(r.g.gi);
+  const out={};for(const k of Object.keys(g))if(on.has(+k))out[k]=g[k];
+  return Object.keys(out).length?{gn:out}:{};
+}
+function layersSaveLy(t){return plainLayers(t)?{}:{ly:layersOf(t).map(L=>({id:L.id,name:L.name,...(L.op!==1?{op:L.op}:{}),...(L.blend!=='normal'?{blend:L.blend}:{}),...(L.hide?{hide:true}:{})})),
   ...(oldOf(t)!==OLD1&&(oldOf(t).op!==1||oldOf(t).hide)?{old:{op:oldOf(t).op,...(oldOf(t).hide?{hide:true}:{})}}:{})};}
 // read them back, refusing anything odd (files and links come from anywhere)
 function layersRead(o){
@@ -97,5 +108,11 @@ function layersRead(o){
     const op=o.old&&o.old.op===undefined?1:o.old&&o.old.op;if(typeof op!=='number'||!(op>=0&&op<=1))bad();
     old=Object.freeze({op,hide:o.old.hide===true});
   }
-  return {layers,old};
+  let groups=NOGROUPS;
+  if(o&&o.gn!==undefined){
+    if(!o.gn||typeof o.gn!=='object'||Array.isArray(o.gn))bad();const ks=Object.keys(o.gn);if(ks.length>5000)bad();const g={};
+    for(const k of ks){if(!/^[1-9]\d{0,3}$/.test(k)||typeof o.gn[k]!=='string'||!o.gn[k].trim()||o.gn[k].length>60)bad();g[k]=o.gn[k];}
+    groups=Object.freeze(g);
+  }
+  return {layers,old,groups};
 }

@@ -4815,6 +4815,362 @@ with page_with_hooks(HOOK) as (page, errors):
           saved == back and len(saved["g"]) == 8 and p6["recs"] > 1 and ring_ok == ["star", 6, True], [len(saved["g"]), p6["recs"], ring_ok])
     page.evaluate("localStorage.clear()")
 
+    # ----- I8 step 3: the object list (08j, 17i), on a page of its own with the side panel put away
+    ob = page.context.browser.new_page(viewport={"width": 1280, "height": 860})
+    ob_errs = []
+    ob.on("pageerror", lambda e: ob_errs.append(str(e)))
+    ob.on("console", lambda m: m.type == "error" and ob_errs.append(m.text))
+    ob.goto(page.url.split("#")[0])
+    ob.wait_for_timeout(400)
+    ob.evaluate("hideHello()")
+    ob.evaluate("$('fadeUi').checked=false;setSlider('pen',2)")
+    to_paint(ob)
+    OBPIX = "([x,y])=>{const g0=guides;guides=false;hover=null;draw();guides=g0;const k=devicePixelRatio||1,d=ctx.getImageData(Math.round(x*k),Math.round(y*k),1,1).data;return [d[0],d[1],d[2]]}"
+    OBNEAR = lambda c, r: all(abs(a - b) < 40 for a, b in zip(c, r))
+    RED, BLUE, GREEN = (230, 57, 70), (42, 111, 219), (18, 171, 52)
+    OBROWS = "[...document.querySelectorAll('#objList .orow b')].map(b=>b.textContent)"
+    def ob_drag(pts, steps=8):
+        ob.mouse.move(*pts[0]); ob.mouse.down()
+        for p in pts[1:]:
+            ob.mouse.move(*p, steps=steps)
+        ob.mouse.up(); ob.mouse.move(700, 700)
+        ob.wait_for_timeout(60)
+    def ob_order():
+        return ob.evaluate("objectsOf(S.art,1).map(g=>g.c)")
+    def ob_steps(fn):
+        n0 = ob.evaluate("past.length")
+        fn()
+        ob.wait_for_timeout(80)
+        return ob.evaluate("past.length") - n0
+    # the painting: red square, blue square over its corner, two dark lines, a green square
+    ob.evaluate("setPaintTool(\'rect\')")
+    ob.evaluate("$('filled').checked=true;setInk('#e63946')")
+    ob_drag([(330, 285), (430, 345)])
+    ob.evaluate("setInk('#2a6fdb')")
+    ob_drag([(390, 315), (480, 375)])
+    ob.evaluate("setInk('#12ab34')")
+    ob_drag([(330, 445), (450, 505)])
+    ob.evaluate("setPaintTool(\'pencil\')")
+    ob.evaluate("setInk('#444444')")
+    ob_drag([(300, 400), (460, 410)])
+    ob_drag([(300, 420), (460, 430)])
+    ob.evaluate("setInk('#e63946')")   # the colour for strokes drawn later
+    start_n = ob.evaluate("objectsOf(S.art,1).length")
+    # a. the button and L open and close it; every control in it has a tooltip
+    ob.click("#objectsBtn")
+    o1 = ob.evaluate("!$('objectsPop').hidden")
+    ob.keyboard.press("l")
+    o2 = ob.evaluate("$('objectsPop').hidden")
+    ob.keyboard.press("l")
+    o3 = ob.evaluate("!$('objectsPop').hidden")
+    bare = ob.evaluate("""()=>[...document.querySelectorAll('#objectsPop button,#objectsPop input,#objectsPop .og')].filter(e=>e.offsetParent&&!e.title&&!e.closest('[title]')).map(e=>e.id||e.className||e.textContent)""")
+    btn_tip = ob.evaluate("[$('objectsBtn').title,$('objUp').title,$('objGroup').title]")
+    check("object list: the Objects button and L open and close it, and every control in it has a tooltip (keys named by the commands)",
+          o1 and o2 and o3 and not bare and "(L)" in btn_tip[0] and "(Ctrl+])" in btn_tip[1] and "(Ctrl+G)" in btn_tip[2], [o1, o2, o3, bare, btn_tip])
+    # b. one row per object, top first, alike names numbered from the bottom, kinds under the names
+    names = ob.evaluate(OBROWS)
+    subs = ob.evaluate("[...document.querySelectorAll('#objList .orow small')].map(b=>b.textContent)")
+    count = ob.inner_text("#objCount")
+    check("object list: a row for each object on the layer (5), top first, 'Grey line 1' and '2' counted from the bottom, kinds on the second line",
+          start_n == 5 and names == ["Grey line 2", "Grey line 1", "Green shape", "Blue shape", "Red shape"] and subs[0] == "Line" and subs[2] == "Filled rectangle"
+          and count == "On Layer 1 · 5 objects, top first", [names, subs, count])
+    # c. rename: double-click, Enter keeps (one Undo step, saved in the recipe), Esc cancels, empty goes back to the automatic name
+    st = ob_steps(lambda: (ob.dblclick("#objList .orow:nth-child(4) b"), ob.keyboard.type("Square B"), ob.keyboard.press("Enter")))
+    n1 = ob.evaluate(OBROWS)
+    saved = ob.evaluate("objectsOf(S.art,1).map(g=>g.nm||null)")
+    ob.dblclick("#objList .orow:nth-child(4) b")
+    ob.keyboard.type("nope")
+    ob.keyboard.press("Escape")
+    n2 = ob.evaluate(OBROWS)
+    st2 = ob_steps(lambda: (ob.dblclick("#objList .orow:nth-child(4) b"), ob.keyboard.press("Control+a"), ob.keyboard.press("Backspace"), ob.keyboard.press("Enter")))
+    n3 = ob.evaluate(OBROWS)
+    check("object list: double-click renames (Enter keeps it as one Undo step and writes nm), Esc cancels, an empty name gives the automatic one back",
+          st == 1 and n1[3] == "Square B" and saved[1] == "Square B" and n2 == n1 and st2 == 1 and n3 == names, [st, n1, saved, n2, st2, n3])
+    # d. a click on a row picks it with Select, on the copy nearest the middle; Shift adds
+    ob.click("#objList .orow:nth-child(4) .on_")
+    ph = ob.evaluate("[paintTool,sel.items.length,sel.items[0].g.c,(()=>{const M=screen(),c=P(M,...sel.c);return Math.hypot(c[0]-cv.clientWidth/2,c[1]-cv.clientHeight/2)})()]")
+    marked = ob.evaluate("[...document.querySelectorAll('#objList .orow')].map(e=>e.classList.contains('on'))")
+    ob.click("#objList .orow:nth-child(5) .on_", modifiers=["Shift"])
+    two = ob.evaluate("sel.items.map(i=>i.g.c)")
+    ob.click("#objList .orow:nth-child(5) .on_", modifiers=["Shift"])
+    one = ob.evaluate("sel.items.map(i=>i.g.c)")
+    check("object list: a click picks the object with Select (box near the middle of the screen), the row shows it picked; Shift adds a second and takes it away again",
+          ph[0] == "select" and ph[1] == 1 and ph[2] == "#2a6fdb" and ph[3] < 300 and marked == [False, False, False, True, False]
+          and two == ["#2a6fdb", "#e63946"] and one == ["#2a6fdb"], [ph, marked, two, one])
+    # e. restack: each button and each key is one Undo step and the drawing really changes (blue over red or red over blue)
+    OV = [410, 330]
+    def ob_pix():
+        return ob.evaluate(OBPIX, OV)
+    start_order = ob_order()
+    base = ob_pix()
+    res = []
+    for label, how, expect_blue in [("To bottom", "#objBottom", False), ("To top", "#objTop", True), ("Down", "#objDown", False), ("Up", "#objUp", True)]:
+        if label == "Up":
+            ob.evaluate("objPick([objectsOf(S.art,1).find(g=>g.c==='#2a6fdb')],false)")
+        n = ob_steps(lambda: ob.click(how))
+        px = ob_pix()
+        order = ob_order()
+        res.append([label, n, OBNEAR(px, BLUE) == expect_blue and OBNEAR(px, RED) == (not expect_blue), order.index("#2a6fdb")])
+        ob.keyboard.press("Control+z")
+        ob.wait_for_timeout(60)
+        res[-1].append(OBNEAR(ob_pix(), BLUE) == OBNEAR(base, BLUE) or label in ("Down", "Up"))
+    check("object list: To bottom, To top, Down and Up each make one Undo step and change what is in front (read from the canvas); Undo goes back",
+          OBNEAR(base, BLUE) and all(r[1] == 1 and r[2] and r[4] for r in res), [base, res])
+    ob.evaluate("objPick([objectsOf(S.art,1).find(g=>g.c==='#2a6fdb')],false)")
+    ob.wait_for_timeout(60)
+    kres = []
+    for keys, expect in [("Control+Shift+[", 0), ("Control+Shift+]", 4), ("Control+[", 0), ("Control+]", 1)]:
+        n = ob_steps(lambda: ob.keyboard.press(keys))
+        kres.append([keys, n, ob_order().index("#2a6fdb"), expect])
+        ob.keyboard.press("Control+z") if keys in ("Control+Shift+[", "Control+Shift+]") else None
+        ob.wait_for_timeout(60)
+    # (after Down and Up the blue square sits between; Up from there goes to the top)
+    check("object list: Ctrl+Shift+[ , Ctrl+Shift+] , Ctrl+[ and Ctrl+] (real key presses) restack the picked object by one Undo step each, list open",
+          [k[1] for k in kres] == [1, 1, 1, 1] and [k[2] for k in kres] == [0, 4, 0, 1], kres)
+    ob.keyboard.press("Control+z")
+    ob.keyboard.press("Control+z")
+    ob.wait_for_timeout(60)
+    # keys also work with the list closed
+    ob.keyboard.press("l")
+    n_closed = ob_steps(lambda: ob.keyboard.press("Control+Shift+["))
+    at_bottom = ob_order()[0]
+    ob.keyboard.press("Control+z")
+    ob.keyboard.press("l")
+    check("object list: the restack keys work with the list closed too", n_closed == 1 and at_bottom == "#2a6fdb", [n_closed, at_bottom])
+    # the quick buttons on the Select bar: shown only while something is picked, greyed where nothing would move, one Undo step each
+    ob.evaluate("selClear()")
+    ob.wait_for_timeout(40)
+    q_none = ob.evaluate("$('selStack').hidden")
+    ob.evaluate("objPick([objectsOf(S.art,1).find(g=>g.c==='#2a6fdb')],false)")
+    ob.wait_for_timeout(40)
+    q_res = []
+    for bid, expect in [("#stackBottom", 0), ("#stackTop", 4), ("#stackDown", 3), ("#stackUp", 4)]:
+        n = ob_steps(lambda: ob.click(bid))
+        q_res.append([bid, n, ob_order().index("#2a6fdb"), expect, ob.evaluate("[$('stackTop').disabled,$('stackBottom').disabled]")])
+    q_tips = ob.evaluate("['stackTop','stackUp','stackDown','stackBottom'].map(i=>$(i).title)")
+    for _ in range(4):
+        ob.keyboard.press("Control+z")
+    ob.wait_for_timeout(60)
+    check("object list: the quick To top, Up one, Down one and To bottom buttons on the Select bar show only with something picked, each make one Undo step, grey out at the top or bottom, and have tooltips with their keys",
+          q_none and [r[1] for r in q_res] == [1, 1, 1, 1] and [r[2] for r in q_res] == [r[3] for r in q_res]
+          and q_res[0][4] == [False, True] and q_res[1][4] == [True, False] and all("Ctrl+" in t for t in q_tips), [q_none, q_res, q_tips])
+    # f. drag a row by its grip: one Undo step, the order changes
+    ob.evaluate("selClear()")
+    order0 = ob.evaluate("objectsOf(S.art,1).map(g=>g.c+(g.p?'L':''))")
+    gp = ob.evaluate("(()=>{const r=document.querySelector('#objList .orow:nth-child(1) .og').getBoundingClientRect(),t=document.querySelector('#objList .orow:nth-child(4)').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,t.y+t.height*0.75]})()")
+    n0 = ob.evaluate("past.length")
+    ob.mouse.move(gp[0], gp[1]); ob.mouse.down()
+    ob.mouse.move(gp[0], gp[1] + 40, steps=5)
+    gap_seen = ob.evaluate("!!document.querySelector('#objList .ogap:not([hidden])')||!!document.querySelector('#objList .orow.dragging')")
+    ob.mouse.move(gp[0], gp[2], steps=8)
+    ob.mouse.up()
+    ob.wait_for_timeout(80)
+    order1 = ob.evaluate("objectsOf(S.art,1).map(g=>g.c+(g.p?'L':''))")
+    check("object list: dragging a row by its grip below another moves it there as one Undo step (the top line goes below the green square)",
+          gap_seen and ob.evaluate("past.length") - n0 == 1 and order1 != order0 and sorted(order1) == sorted(order0) and order1.index(order0[4]) == 1, [gap_seen, order0, order1])
+    ob.keyboard.press("Control+z")
+    ob.wait_for_timeout(60)
+    # g. hide: gone from the canvas, a saved picture and the SVG; not picked by a tap or a lasso; the Share window says so; the eye brings it back
+    GP = [390, 475]
+    pre = ob.evaluate("[printCanvas(300,300).getContext('2d').getImageData(0,0,300,300).data.reduce((n,v,i,a)=>i%4===0&&Math.abs(v-18)<3&&Math.abs(a[i+1]-171)<3&&Math.abs(a[i+2]-52)<3?n+1:n,0),svgText().includes('#12ab34')]")
+    shown_px = OBNEAR(ob.evaluate(OBPIX, GP), GREEN)
+    n = ob_steps(lambda: ob.click("#objList .orow:nth-child(3) .oe"))
+    hid = ob.evaluate("[objectsOf(S.art,1).filter(g=>g.hd).map(g=>g.c),layerArt(S.art,1).length===S.art.length]")
+    gone_px = not OBNEAR(ob.evaluate(OBPIX, GP), GREEN)
+    post = ob.evaluate("[printCanvas(300,300).getContext('2d').getImageData(0,0,300,300).data.reduce((n,v,i,a)=>i%4===0&&Math.abs(v-18)<3&&Math.abs(a[i+1]-171)<3&&Math.abs(a[i+2]-52)<3?n+1:n,0),svgText().includes('#12ab34')]")
+    css = ob.evaluate("document.querySelector('#objList .orow:nth-child(3)').classList.contains('off')&&document.querySelector('#objList .orow:nth-child(3) .oe use').getAttribute('href')")
+    ob.evaluate("selBy='tap'")
+    ob.mouse.click(*GP)
+    tapped = ob.evaluate("!!sel&&sel.items.map(i=>i.g.c)")
+    lasso = ob.evaluate("selLasso([[320,435],[470,435],[470,515],[320,515]],screen()).length")
+    open_export(ob)
+    ob.click('[data-x="svg"]')
+    ob.wait_for_timeout(300)
+    note = ob.inner_text("#xMaker")
+    close_export(ob)
+    ob.wait_for_timeout(100)
+    n_back = ob_steps(lambda: ob.click("#objList .orow:nth-child(3) .oe"))
+    back_px = OBNEAR(ob.evaluate(OBPIX, GP), GREEN)
+    open_export(ob)
+    ob.wait_for_timeout(300)
+    note2 = ob.inner_text("#xMaker")
+    close_export(ob)
+    check("object list: the eye hides an object (hd) everywhere, in one Undo step: off the canvas, out of a saved picture and the SVG, not picked by a tap or a lasso, a line in the Share window; the eye brings it back",
+          shown_px and pre[0] > 50 and pre[1] and n == 1 and hid == [["#12ab34"], False] and gone_px and post == [0, False] and css == "#i-eyeoff"
+          and tapped is False and lasso == 0 and "1 hidden object is left out." in note and n_back == 1 and back_px and "hidden object" not in note2,
+          [shown_px, pre, n, hid, gone_px, post, css, tapped, lasso, note, n_back, back_px, note2])
+    # h. move to another layer: the menu lists the other layers; the object leaves, on top of the other layer, one Undo step
+    ob.evaluate("layerStep(layerAdd);curLayer=1;refresh()")
+    ob.evaluate("objPick([objectsOf(S.art,1).find(g=>g.p)],false)")
+    ob.click("#objLayer")
+    items = ob.evaluate("[...document.querySelectorAll('#objLayers button')].map(b=>b.textContent)")
+    n = ob_steps(lambda: ob.click("#objLayers button:has-text('Layer 2')"))
+    on2 = ob.evaluate("[objectsOf(S.art,2).length,objectsOf(S.art,1).length,S.art[S.art.length-1].g.ly]")
+    ob.keyboard.press("Control+z")
+    ob.wait_for_timeout(60)
+    undone = ob.evaluate("[objectsOf(S.art,2).length,objectsOf(S.art,1).length]")
+    ob.evaluate("S.layers=LAYER1;curLayer=1;S.art=S.art.filter(r=>lyOf(r.g)===1);refresh()")
+    check("object list: Move to layer lists the other layers (top first), moves the picked object there on top, one Undo step, Undo puts it back",
+          items == ["Layer 2", "Layer 1"] and n == 1 and on2 == [1, 4, 2] and undone == [0, 5], [items, n, on2, undone])
+    # i. groups: Group makes one group of the picked objects (named, in the file), a tap on a part picks the whole group, a double press one part
+    ob.evaluate("objPick([objectsOf(S.art,1)[0]],false);objPick([objectsOf(S.art,1)[1]],true)")
+    n = ob_steps(lambda: ob.click("#objGroup"))
+    gs = ob.evaluate("[S.art.filter(r=>r.g.gi).map(r=>r.g.gi),JSON.stringify(S.groups)]")
+    rows = ob.evaluate("[...document.querySelectorAll('#objList .orow')].map(e=>e.className.replace(/ ?(on|in|lit)/g,'')+'|'+e.querySelector('b').textContent+'|'+e.querySelector('small').textContent)")
+    ob.evaluate("selClear()")
+    tap_pt = (340, 295)
+    ob.evaluate("selClear()")
+    ob.mouse.click(*tap_pt)
+    tap = ob.evaluate("sel&&sel.items.length")
+    ob.mouse.move(*tap_pt); ob.mouse.down(); ob.mouse.up(); ob.wait_for_timeout(60); ob.mouse.down(); ob.mouse.up()
+    dbl = ob.evaluate("sel&&sel.items.map(i=>i.g.c)")
+    check("object list: Group joins the picked objects (one Undo step, 'Group 1', a group row with its parts under it, open); a tap on a part of the group picks the whole group, a double press just that part",
+          n == 1 and set(gs[0]) == {1} and "Group 1" in gs[1] and any(r.startswith("orow grp|Group 1|Group of 2") for r in rows) and sum(r.startswith("orow kid") for r in rows) == 2
+          and tap == 2 and dbl is not None and len(dbl) == 1, [n, gs, rows, tap, dbl])
+    # j. a group restacks, hides, copies and goes as one; Ungroup breaks it up
+    gm = "objectsOf(S.art,1).filter(g=>g.gi)"
+    ob.evaluate("selClear()")
+    ob.wait_for_timeout(500)
+    ob.mouse.click(*tap_pt)
+    n = ob_steps(lambda: ob.click("#objTop"))
+    bot2 = ob.evaluate("objectsOf(S.art,1).slice(-2).map(g=>!!g.gi)")
+    ob.keyboard.press("Control+z")
+    ob.wait_for_timeout(60)
+    n_hide = ob_steps(lambda: ob.click("#objList .orow.grp .oe"))
+    hid2 = ob.evaluate("%s.map(g=>g.hd)" % gm)
+    ob.keyboard.press("Control+z")
+    ob.wait_for_timeout(60)
+    ob.wait_for_timeout(500)
+    ob.mouse.click(*tap_pt)
+    ob.keyboard.press("Control+c")
+    ob.mouse.move(700, 450)
+    n_paste = ob_steps(lambda: ob.keyboard.press("Control+v"))
+    gis = ob.evaluate("[...new Set(S.art.map(r=>r.g).filter(g=>g.gi).map(g=>g.gi))]")
+    pasted = ob.evaluate("objectsOf(S.art,1).slice(-2).map(g=>g.gi)")
+    ob.keyboard.press("Control+z")
+    ob.wait_for_timeout(60)
+    ob.evaluate("selClear()")
+    ob.wait_for_timeout(500)
+    ob.mouse.click(*tap_pt)
+    n_del = ob_steps(lambda: ob.keyboard.press("Delete"))
+    left = ob.evaluate("objectsOf(S.art,1).length")
+    ob.keyboard.press("Control+z")
+    ob.wait_for_timeout(60)
+    ob.wait_for_timeout(500)
+    ob.mouse.click(*tap_pt)
+    n_un = ob_steps(lambda: ob.click("#objUngroup"))
+    after_un = ob.evaluate("[S.art.filter(r=>r.g.gi).length,JSON.stringify(S.groups)]")
+    check("object list: a group moves to the front, hides, copies (the paste is a group of its own), is deleted and Ungroup breaks it up, each one Undo step",
+          n == 1 and bot2 == [True, True] and n_hide == 1 and hid2 == [1, 1] and n_paste == 1 and sorted(gis) == [1, 2] and pasted[0] == pasted[1] == 2
+          and n_del == 1 and left == 3 and n_un == 1 and after_un == [0, "{}"], [n, bot2, n_hide, hid2, n_paste, gis, pasted, n_del, left, n_un, after_un])
+    # k. files and links keep names, hidden, groups and group names; an unchanged painting writes none of the new fields; odd values are refused
+    ob.evaluate("objPick([objectsOf(S.art,1)[0]],false);objPick([objectsOf(S.art,1)[1]],true);objGroupNow();groupRename(1,'The pair');"
+                "objHide([objectsOf(S.art,1)[3]],true);objRename(objectsOf(S.art,1)[2],'Moon')")
+    sig = "JSON.stringify([artSave(S.art),S.groups])"
+    same_as = lambda x, y: json.loads(x) == json.loads(y)
+    was = ob.evaluate(sig)
+    file_text = ob.evaluate("JSON.stringify(project())")
+    d = json.loads(file_text)["design"]["art"]
+    fields = [sorted(k for k in g if k in ("nm", "hd", "gi")) for g in d["g"]]
+    ob.evaluate("S.art=NOART;S.groups=NOGROUPS;S.layers=LAYER1;refresh()")
+    ob.evaluate("t=>openFile(t,'x')", file_text)
+    file_ok = same_as(ob.evaluate(sig), was)
+    ob_link = ob.evaluate("shareLink()")["url"].split("#d=")[1]
+    ob.evaluate("S.art=NOART;S.groups=NOGROUPS;refresh()")
+    ob.evaluate("async t=>{await openShared(t)}", ob_link)
+    ob.wait_for_timeout(200)
+    link_ok = same_as(ob.evaluate(sig), was)
+    ob.evaluate("S.art=S.art.filter(r=>!r.g.nm&&!r.g.hd&&!r.g.gi);refresh()")
+    plain = ob.evaluate("JSON.stringify(project())")
+    ob.evaluate("S.groups=NOGROUPS")
+    bad = ob.evaluate("""()=>{const mk=(x)=>({g:[{k:'line',c:'#ff0000',w:1,p:[0,0,1,1],...x}],r:[[0,0,1,0,0,1,0,0]]}),out=[];
+      for(const x of [{nm:5},{nm:''},{nm:'x'.repeat(61)},{hd:2},{hd:true},{gi:0},{gi:1.5},{gi:'1'}]){try{artRead(mk(x),1);out.push('accepted '+JSON.stringify(x));}catch(e){}}
+      for(const gn of [[],{a:'x'},{'1':''},{'1':5},{'0':'x'}]){try{layersRead({...mk({}),gn});out.push('accepted gn '+JSON.stringify(gn));}catch(e){}}
+      return out;}""")
+    check("object list: names, hidden, groups and group names are written to the file and the link and read back the same; a plain painting writes none of them; odd values are refused",
+          fields.count(["gi"]) == 2 and ["hd"] in fields and ["nm"] in fields and json.loads(file_text)["design"]["art"]["gn"] == {"1": "The pair"}
+          and file_ok and link_ok and not any(k in plain for k in ('"nm"', '"hd"', '"gi"', '"gn"')) and not bad, [fields, file_ok, link_ok, bad])
+    ob.evaluate("S.art=NOART;S.groups=NOGROUPS;refresh()")
+    # l. a push (the real mouse) keeps names, hidden and groups on the strokes it moves
+    ob.evaluate("S.art=NOART;S.groups=NOGROUPS;refresh()")
+    ob.evaluate("setPaintTool(\'pencil\')")
+    ob.evaluate("setInk('#444444')")
+    for y in (330, 350, 370):
+        ob_drag([(300, y), (460, y + 10)])
+    ob.evaluate("objPick([objectsOf(S.art,1)[0]],false);objPick([objectsOf(S.art,1)[1]],true);objGroupNow();objRename(objectsOf(S.art,1)[2],'Keep me');objHide([objectsOf(S.art,1)[2]],true)")
+    keep0 = ob.evaluate("S.art.map(r=>[r.g.nm||0,r.g.hd||0,r.g.gi||0].join()).filter((v,i,a)=>a.indexOf(v)===i).sort()")
+    p0 = ob.evaluate("JSON.stringify(S.art.map(r=>r.g.p))")
+    sculpt(ob, "push")
+    ob.mouse.move(380, 340); ob.mouse.down(); ob.mouse.move(380, 400, steps=10); ob.mouse.up()
+    ob.wait_for_timeout(100)
+    keep1 = ob.evaluate("S.art.map(r=>[r.g.nm||0,r.g.hd||0,r.g.gi||0].join()).filter((v,i,a)=>a.indexOf(v)===i).sort()")
+    moved = ob.evaluate("JSON.stringify(S.art.map(r=>r.g.p))") != p0
+    check("object list: a push moves the strokes and keeps their names, hidden marks and groups", moved and keep0 == keep1 and len(keep0) == 2, [moved, keep0, keep1])
+    ob.keyboard.press("Control+z")
+    to_paint(ob)
+    # m. the list covers the top 200; a search finds older ones; pointing at a row outlines the object on the drawing
+    many = ob.evaluate("""()=>{const t=performance.now();S.art=NOART;S.groups=NOGROUPS;const recs=[];
+      for(let i=0;i<230;i++)recs.push({s:0,T:[1,0,0,1,0,0],g:{k:'line',c:i<3?'#f08cb0':'#3366cc',w:0.08,p:[2+i*0.04,2,2+i*0.04,3]}});
+      S.art=recs;refresh();popOpen('objects',false);const a=performance.now();popOpen('objects',true);return performance.now()-a;}""")
+    rows = ob.evaluate("document.querySelectorAll('#objList .orow').length")
+    more = ob.evaluate("[$('objMore').hidden,$('objMore').textContent]")
+    ob.fill("#objFind", "pink")
+    found = ob.evaluate("[...document.querySelectorAll('#objList .orow b')].map(b=>b.textContent)")
+    ob.fill("#objFind", "BLUE line 227")
+    found2 = ob.evaluate("[...document.querySelectorAll('#objList .orow b')].length")
+    ob.fill("#objFind", "")
+    check("object list: 230 strokes show the top 200 with a note, and the search finds the 3 older pink ones by colour (and 'blue line 227' by name and kind)",
+          rows == 200 and not more[0] and "30 older" in more[1] and found == ["Pink line 3", "Pink line 2", "Pink line 1"] and found2 == 1, [rows, more, found, found2, many])
+    ob.evaluate("S.art=S.art.slice(-3);refresh()")
+    ob.evaluate("objPick([objectsOf(S.art,1)[1]],false);selClear()")
+    ob.hover("#objList .orow:nth-child(1) .on_")
+    ob.wait_for_timeout(100)
+    pt = ob.evaluate("(()=>{const M=screen(),b=selBox(objItems(objHover.gs),M),cs=selCorners(b,M);return [(cs[0][0]+cs[1][0])/2,(cs[0][1]+cs[1][1])/2]})()")
+    p_in = ob.evaluate(OBPIX, [round(pt[0]), round(pt[1])])
+    ob.mouse.move(700, 700)
+    ob.wait_for_timeout(100)
+    p_out = ob.evaluate(OBPIX, [round(pt[0]), round(pt[1])])
+    check("object list: pointing at a row outlines its object on the drawing (the pixel on the outline changes) and it goes when the pointer leaves", p_in != p_out and ob.evaluate("objHover===null"), [pt, p_in, p_out])
+    # m2. the copy picked from the list is the nearest to the middle, in every kind of repeat (against a slower search over the cells)
+    near = ob.evaluate("""([syms,N])=>{const out=[];for(const [sym,count] of syms){
+      $('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();
+      const g={k:'line',c:'#e63946',w:1,p:[N*0.3,N*0.2,N*0.6,N*0.35]};S.art=recordsFor(g);if(!S.art.length){out.push([sym,count,'none']);continue;}
+      const M=screen(),mid=P(M,...toGridM(M,cv.clientWidth/2,cv.clientHeight/2)),c=objCentre([g]);
+      const dist=it=>{const q=P(M,...ap(it[0].h,c[0],c[1]));return Math.hypot(q[0]-mid[0],q[1]-mid[1]);};
+      out.push([sym,count,+dist(objItems([g])).toFixed(3),+dist(objItemsScan([g])).toFixed(3)]);}return out;}""",
+        [[["p1", 1], ["pgg", 1], ["p4g", 1], ["p6m", 1], ["p3", 1], ["p31m", 1], ["cmm", 1], ["p4", 2], ["p6", 2], ["p2", 2]], 36])
+    check("object list: the copy picked from the list is as near the middle of the screen as a search over the cells finds, in 10 kinds of repeat (one and two tiles)",
+          all(len(r) == 4 and r[2] <= r[3] + 0.01 for r in near), near)
+    ob.evaluate("fresh(32,'p1',1);S.art=NOART;refresh()")
+    # n. the Old painting is not made of objects
+    ob.evaluate("S.paint[0]=new Uint8Array(768*768);S.paint[0][5000]=3;curLayer=0;refresh()")
+    old = ob.evaluate("[$('objCount').textContent,$('objList').children.length,$('objTop').disabled]")
+    ob.evaluate("S.paint=[null,null];curLayer=1;refresh()")
+    check("object list: with the Old painting in hand it says it is one picture, not objects", old == ["The Old painting is one picture, not objects.", 0, True], old)
+    ob.keyboard.press("Escape")
+    check("object list: Esc closes it", ob.evaluate("$('objectsPop').hidden"))
+    # o. phones: the same list as a sheet, 52 px rows, 44 px targets
+    ph = page.context.browser.new_page(viewport={"width": 390, "height": 844})
+    ph_errs = []
+    ph.on("pageerror", lambda e: ph_errs.append(str(e)))
+    ph.goto(page.url.split("#")[0])
+    ph.wait_for_timeout(400)
+    ph.evaluate("hideHello()")
+    ph.evaluate("""()=>{document.querySelector('#strip [data-tool=paint]').click();const recs=[];
+      for(let i=0;i<4;i++)recs.push({s:0,T:[1,0,0,1,0,0],g:{k:'line',c:'#3366cc',w:0.08,p:[2+i*0.3,2,2+i*0.3,3]}});S.art=recs;refresh();
+      objPick([objectsOf(S.art,1)[0]],false);objPick([objectsOf(S.art,1)[1]],true);objGroupNow();layerStep(layerAdd);curLayer=1;refresh();}""")
+    ph.click("#pbObjects")
+    ph.wait_for_timeout(200)
+    box = ph.evaluate("""()=>{const r=e=>{const b=document.querySelector(e).getBoundingClientRect();return [Math.round(b.width),Math.round(b.height)]};
+      const p=$('objectsPop').getBoundingClientRect();return {row:r('#objList .orow:nth-child(1)'),eye:r('#objList .orow:nth-child(1) .oe'),tri:r('#objList .orow.grp .ot'),grip:r('#objList .orow:nth-child(1) .og'),
+      pic:r('#objList .orow:nth-child(1) canvas'),pop:[p.left>=0,p.right<=innerWidth,p.bottom<=innerHeight],shown:!$('objectsPop').hidden,btns:[...document.querySelectorAll('#objectsPop footer button')].filter(b=>b.offsetParent).map(b=>Math.round(b.getBoundingClientRect().height)),
+      words:[...document.querySelectorAll('#objectsPop footer .objRow button')].filter(b=>b.offsetParent).map(b=>b.textContent.trim())}}""")
+    check("object list on a phone: it opens as a sheet from the bar's Objects button, rows are 52 px pictures high, grip, eye and group triangle 44 px or more, buttons with icons and words",
+          box["shown"] and all(box["pop"]) and box["row"][1] >= 52 and box["pic"][0] >= 52 and min(box["eye"] + box["tri"] + box["grip"]) >= 44 and min(box["btns"]) >= 44
+          and "To top" in box["words"] and "Move to layer ▾" in box["words"], box)
+    ph.close()
+    check("object list: no errors in the browser console", not ob_errs and not ph_errs, (ob_errs + ph_errs)[:3])
+    ob.close()
     # ----- paint update P8: hold to straighten, freehand shape
     LAST = """()=>{const g=S.art[S.art.length-1].g,M=screen(),n=g.p?g.p.length>>1:0,pt=i=>P(M,g.p[2*i],g.p[2*i+1]);
       const out={k:g.k,n,f:g.f,e:!!g.e};if(g.p){out.a=pt(0);out.b=pt(n-1);}

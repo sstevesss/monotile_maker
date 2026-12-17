@@ -90,6 +90,13 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('paste',G2,'Paste','ctrl+v',()=>pasteNow(),{clip:1,words:'clipboard strokes insert objects',at:'#selPaste'});
   command('dup',G2,'Duplicate','ctrl+d',()=>dupNow(),{clip:1,words:'copy clone again strokes select objects',at:'#selDup'});
   command('layers',G2,'Layers','',cmdLayers,{open:1,words:'blend opacity order hide merge',at:'#layersBtn'});
+  command('objects',G2,'Objects list','l',()=>{if(tool!=='paint')cmdPaint(lastBrush);popOpen('objects');},{open:1,words:'layers order hide show group stack front behind rename list pick',at:'#objectsBtn,#pbObjects'});
+  command('objTop',G2,'Object: to the front','ctrl+}',()=>objRestackNow('top'),{words:'top stack order in front objects',at:'#objTop,#stackTop,#pbStackTop'});
+  command('objUp',G2,'Object: one step forward','ctrl+]',()=>objRestackNow('up'),{words:'up stack order in front objects',at:'#objUp,#stackUp,#pbStackUp'});
+  command('objDown',G2,'Object: one step back','ctrl+[',()=>objRestackNow('down'),{words:'down stack order behind objects',at:'#objDown,#stackDown,#pbStackDown'});
+  command('objBottom',G2,'Object: to the back','ctrl+{',()=>objRestackNow('bottom'),{words:'bottom stack order behind objects',at:'#objBottom,#stackBottom,#pbStackBottom'});
+  command('group',G2,'Group objects','ctrl+g',()=>objGroupNow(),{words:'join together objects select',at:'#objGroup'});
+  command('ungroup',G2,'Ungroup','ctrl+shift+g',()=>objUngroupNow(),{words:'split apart break objects select',at:'#objUngroup'});
   command('newLayer',G2,'New layer','',()=>{$('lyAdd').click();say('New layer added. Paint goes on it.');},{words:'add layers',at:'#lyAdd'});
   command('clear',G2,'Clear drawing','',()=>{$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');},{ed:'both',words:'delete all paint doodles wipe empty',tip:'Rub out everything painted. The shape stays, and Undo brings the paint back'});
 
@@ -198,6 +205,7 @@ let cmdBy='';  // the key a command is being run by ('' = a click or the search)
 function keyRead(e){
   let k=e.key;if(!k||/^(Control|Shift|Alt|Meta|AltGraph|CapsLock|Process|Unidentified|NumLock)$/.test(k))return [];
   if(k===' ')k='space';
+  if(e.shiftKey&&(k==='['||k===']'))k=k==='['?'{':'}';   // Shift+bracket is the brace, whichever way the browser reports it
   const gr=e.getModifierState&&e.getModifierState('AltGraph'),ctrl=!gr&&(e.ctrlKey||e.metaKey),alt=!gr&&e.altKey;
   const low=k.toLowerCase(),letter=/^[a-z]$/.test(low),mod=sh=>(ctrl?'ctrl+':'')+(alt?'alt+':'')+(sh?'shift+':''),out=[mod(e.shiftKey&&(letter||k.length>1))+low];
   const spot=/^(?:Key([A-Z])|Digit(\d))$/.exec(e.code||'');

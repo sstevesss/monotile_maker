@@ -128,7 +128,7 @@ function dotDraw(c,pts,w,g,live,k=1){
 // on the drawing, with a pattern brush in hand: the stroke being drawn, else the last one
 function dotsPaint(c,M){
   dotsPaint.last=null;if(!dotsOn||tool!=='paint'||paintTool!=='pattern'||!S.art.length)return;
-  let g=null;for(let i=S.art.length-1;i>=0;i--)if(S.art[i].g.mg==='pat'){g=S.art[i].g;break;}if(!g)return;
+  let g=null;for(let i=S.art.length-1;i>=0;i--)if(S.art[i].g.mg==='pat'&&!S.art[i].g.hd){g=S.art[i].g;break;}if(!g)return;
   const pts=[];for(let i=0;i<g.p.length;i+=2)pts.push(P(M,g.p[i],g.p[i+1]));
   dotsPaint.M=M;dotsPaint.last=dotDraw(c,pts,g.w*M.s,g,!!g.live);
 }

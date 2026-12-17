@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ███████████████████░  49 of 51 phases (96%)
+Overall      ███████████████████░  50 of 51 phases (98%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -22,14 +22,14 @@ Overall      ███████████████████░  49 of
 ✅ Whole-app speed review                                          done
 ✅ Old side menus moved into the new design                       done
 ✅ Hot ring, Explore, brush window and our own icons              done
-🔶 Drawing with objects (cut, copy, paste and more)                3 of 4 steps done
+✅ Drawing with objects (cut, copy, paste, object list)            done
 ✅ Hexagon + triangle pairs                                       done
 🔶 Print-ready kits (laser sheets, multi-colour 3D)              first version
 ⬜ Photos in tiles                                                 planned
 🔶 A finer triangle grid (12 straight directions)                step 1 of 4: a real choice
 ```
 
-Updated 2026-12-17. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-18. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
