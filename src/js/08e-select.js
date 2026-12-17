@@ -493,6 +493,7 @@ function syncSelBar(){
   const hint=document.getElementById('paintHint');
   if(hint&&paintTool==='select'&&!hint.hidden&&hint.dataset.base!==undefined)hint.textContent=hint.dataset.base+selGroupHint();
   if(typeof objSelSync==='function')objSelSync();
+  if(typeof stackSync==='function')stackSync();
   const pb=document.getElementById('selBrush');if(pb)pb.hidden=!(paintTool==='select'&&selPatterns().length);
   for(const x of document.querySelectorAll('[data-selby]'))pressed(x,x.dataset.selby===selBy);
 }

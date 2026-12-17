@@ -283,3 +283,14 @@ function objToLayerNow(id){
   if(!r){say(p.size?'It is on that layer already.':'Pick something with Select first.');return false;}
   objStep(()=>{S.art=r.art;selRemap(r.map);});return true;
 }
+
+// quick buttons on the Select bar (and the phone bar): shown while something is picked, greyed where nothing would move
+function stackSync(){
+  const box=document.getElementById('selStack');if(!box)return;
+  const p=paintTool==='select'?objPicked():new Set(),on=p.size>0;
+  box.hidden=!on;$('pbStack').hidden=!on;if(!on)return;
+  const up=objRestack(S.art,p,'up')===S.art,down=objRestack(S.art,p,'down')===S.art;
+  for(const pre of ['stack','pbStack']){$(pre+'Top').disabled=$(pre+'Up').disabled=up;$(pre+'Down').disabled=$(pre+'Bottom').disabled=down;}
+}
+for(const pre of ['stack','pbStack'])for(const [k,how] of [['Top','top'],['Up','up'],['Down','down'],['Bottom','bottom']])
+  $(pre+k).onclick=()=>{objRestackNow(how);stackSync();};

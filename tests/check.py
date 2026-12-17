@@ -4937,6 +4937,23 @@ with page_with_hooks(HOOK) as (page, errors):
     ob.keyboard.press("Control+z")
     ob.keyboard.press("l")
     check("object list: the restack keys work with the list closed too", n_closed == 1 and at_bottom == "#2a6fdb", [n_closed, at_bottom])
+    # the quick buttons on the Select bar: shown only while something is picked, greyed where nothing would move, one Undo step each
+    ob.evaluate("selClear()")
+    ob.wait_for_timeout(40)
+    q_none = ob.evaluate("$('selStack').hidden")
+    ob.evaluate("objPick([objectsOf(S.art,1).find(g=>g.c==='#2a6fdb')],false)")
+    ob.wait_for_timeout(40)
+    q_res = []
+    for bid, expect in [("#stackBottom", 0), ("#stackTop", 4), ("#stackDown", 3), ("#stackUp", 4)]:
+        n = ob_steps(lambda: ob.click(bid))
+        q_res.append([bid, n, ob_order().index("#2a6fdb"), expect, ob.evaluate("[$('stackTop').disabled,$('stackBottom').disabled]")])
+    q_tips = ob.evaluate("['stackTop','stackUp','stackDown','stackBottom'].map(i=>$(i).title)")
+    for _ in range(4):
+        ob.keyboard.press("Control+z")
+    ob.wait_for_timeout(60)
+    check("object list: the quick To top, Up one, Down one and To bottom buttons on the Select bar show only with something picked, each make one Undo step, grey out at the top or bottom, and have tooltips with their keys",
+          q_none and [r[1] for r in q_res] == [1, 1, 1, 1] and [r[2] for r in q_res] == [r[3] for r in q_res]
+          and q_res[0][4] == [False, True] and q_res[1][4] == [True, False] and all("Ctrl+" in t for t in q_tips), [q_none, q_res, q_tips])
     # f. drag a row by its grip: one Undo step, the order changes
     ob.evaluate("selClear()")
     order0 = ob.evaluate("objectsOf(S.art,1).map(g=>g.c+(g.p?'L':''))")
