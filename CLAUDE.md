@@ -788,6 +788,8 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 cells (`vertexNb`; 09 and 11 use it, `GRID.kernel`/`GRID.pad` in soften). Sizes 54/90/180. Any slider that becomes lattice units goes through `bu()`/`bv()` (05;
 1 exactly on other grids). Surprise me draws from every grid, so a new kind shifts the seeded checks. `check.py --record-fine` adds only missing `fp*` labels to golden_tri.
 
+Step 2 (2026-12-18): `fp6m` (real p6m: tile = the 30-60-90 triangle (0,0),(3k,0),(2k,2k), k = 6*round(T/27) so 12/18/42, cells k*k = 144/324/1764; ops `closure(W,W,[R6,MX])` with W = 6k; `locked:true`; colours: mirrored copies 4th colour, turned ones by turn mod 3, so edge neighbours never match but turned copies meeting only at a corner may; two tiles cut along the coarse line u = 6*round(k/4) through `start().half`, because the median left one cell alone) and `fp31m` (p31m ops, W as fp6, sculptable). The triangle grid's own `p6m` is untouched. The fine page checks treat `G.locked` with one tile as not pushable and push from the A|B line with two; their "near an edge" tests scale by 2.4 on the fine grid (a cell is about that many units across).
+
 ## Publishing
 Commit and push to `main` (GitHub Pages serves it). A separate copy was published as a claude.ai artifact
 during earlier chat sessions; pushing here does not update that copy.

@@ -21,7 +21,8 @@ HOOK = ("get S(){return S},set cache(v){cache=v},push,pushPaint,tidy,copy,fresh,
 
 # (label, kind, size, the coarse size it is paired with for brush size)
 CONFIGS = [("p3 36", "p3", 36, 36), ("fp3 90", "fp3", 90, 36), ("p3 72", "p3", 72, 72), ("fp3 180", "fp3", 180, 72), ("fp3 216", "fp3", 216, 36),
-           ("p6 36", "p6", 36, 36), ("fp6 90", "fp6", 90, 36), ("p6 72", "p6", 72, 72), ("fp6 180", "fp6", 180, 72), ("fp6 216", "fp6", 216, 36)]
+           ("p6 36", "p6", 36, 36), ("fp6 90", "fp6", 90, 36), ("p6 72", "p6", 72, 72), ("fp6 180", "fp6", 180, 72), ("fp6 216", "fp6", 216, 36),
+           ("p6m 72", "p6m", 72, 72), ("fp6m 90", "fp6m", 90, 36), ("fp6m 180", "fp6m", 180, 72), ("p31m 72", "p31m", 72, 72), ("fp31m 180", "fp31m", 180, 72)]
 
 ROWS = """([N,sym,ref])=>{
  const T=__t,$=id=>document.getElementById(id),R={},med=a=>{a=a.slice().sort((x,y)=>x-y);return a[a.length>>1];};
@@ -117,4 +118,5 @@ def main():
         print(f"{row:26}" + "".join(f"{statistics.median([res[(row, l)] for res in results]):>10.1f}" for l in labels))
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -2686,7 +2686,7 @@ with page_with_hooks(HOOK) as (page, errors):
     OWN = """(pts)=>pts.map(([x,y])=>{const o=ownerAt(x,y);return o.s+':'+o.t.map(v=>Math.round(v)).join(',');})"""
     # points along the line, its owners now, and (after) the share whose owner stayed the same; edge points don't count
     LINE_PTS = """()=>{const g=S.art.find(r=>r.g.k==='line').g,out=[];for(let i=0;i<g.p.length;i+=2)out.push([g.p[i],g.p[i+1]]);return out;}"""
-    NEAR_EDGE = """(pts)=>pts.map(([x,y])=>{const o=ownerAt(x,y),k=o.s+':'+o.t;for(const [dx,dy] of [[1.2,0],[-1.2,0],[0,1.2],[0,-1.2],[0.85,0.85],[-0.85,-0.85],[0.85,-0.85],[-0.85,0.85]]){const q=ownerAt(x+dx,y+dy);if(q.s+':'+q.t!==k)return true;}return false;})"""
+    NEAR_EDGE = """(pts)=>pts.map(([x,y])=>{const o=ownerAt(x,y),k=o.s+':'+o.t;for(const [dx,dy] of ([[1.2,0],[-1.2,0],[0,1.2],[0,-1.2],[0.85,0.85],[-0.85,-0.85],[0.85,-0.85],[-0.85,0.85]]).map(([a,b])=>[a*(GRID.name==='fine'?2.4:1),b*(GRID.name==='fine'?2.4:1)])){const q=ownerAt(x+dx,y+dy);if(q.s+':'+q.t!==k)return true;}return false;})"""
     # how much of the moved line (between its points, away from its ends) shows the ink on screen
     INKED = """()=>{guides=false;hover=null;draw();const g=S.art.find(r=>r.g.k==='line').g,M=screen(),k=window.devicePixelRatio||1,d=ctx.getImageData(0,0,cv.width,cv.height).data;
       let ok=0,n=0;const W=cv.width,H=cv.height;for(let i=6;i<(g.p.length>>1)-6;i++){const a=P(M,g.p[2*i-2],g.p[2*i-1]),b=P(M,g.p[2*i],g.p[2*i+1]);
@@ -2738,7 +2738,7 @@ with page_with_hooks(HOOK) as (page, errors):
             share, m = page.evaluate("""()=>{const st=drag.start,f=drag.field,now=S,steps=f.steps.map(s=>forwardOf(s,30)),g=st.art.find(r=>r.g.k==='line').g;
               const key=o=>o.s+':'+o.t.join(',');let same=0,n=0;
               for(let i=0;i<g.p.length;i+=2){const x=g.p[i],y=g.p[i+1];S=st;const o0=key(ownerAt(x,y));let near=false;
-                for(const [dx,dy] of [[1.2,0],[-1.2,0],[0,1.2],[0,-1.2],[0.85,0.85],[-0.85,-0.85],[0.85,-0.85],[-0.85,0.85]])if(key(ownerAt(x+dx,y+dy))!==o0)near=true;S=now;if(near)continue;
+                for(const [dx,dy] of ([[1.2,0],[-1.2,0],[0,1.2],[0,-1.2],[0.85,0.85],[-0.85,-0.85],[0.85,-0.85],[-0.85,0.85]]).map(([a,b])=>[a*(GRID.name==='fine'?2.4:1),b*(GRID.name==='fine'?2.4:1)]))if(key(ownerAt(x+dx,y+dy))!==o0)near=true;S=now;if(near)continue;
                 let q=[x,y];for(const s of steps)q=s(q[0],q[1]);n++;if(key(ownerAt(q[0],q[1]))===o0)same++;}
               S=now;return [n?same/n:1,n];}""")
             snap = page.evaluate("()=>{guides=false;hover=null;draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;return Array.from(d.filter((_,i)=>i%4===0&&(i>>2)%7===0));}")
