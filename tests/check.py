@@ -3546,6 +3546,52 @@ with page_with_hooks(HOOK) as (page, errors):
           and abs(there[3] - w0 * there[4] / 32) < 1e-3 and broken == ["#e63946", True], [on_layer, typed, there, w0, broken])
     page.evaluate("localStorage.clear()")
 
+    # ----- R2 batch B item 4: pointing without moving anything copies the finished scene back (07 draw, redrawHover)
+    hv_errs = []
+    hv_cx = page.context.browser.new_context(viewport={"width": 1200, "height": 850})
+    hv = hv_cx.new_page()
+    hv.on("pageerror", lambda e: hv_errs.append(str(e)[:200]))
+    hv.add_init_script("localStorage.setItem('monotile-hello','1')")
+    hv.goto(page.url.split("#")[0])
+    hv.wait_for_timeout(400)
+    hv.evaluate("""window.__r=0;{const r0=render;render=function(...a){if(a[0]===ctx)__r++;return r0.apply(this,a);};}
+      window.__snap=()=>{const d=ctx.getImageData(0,0,cv.width,cv.height).data;return d;};
+      window.__same=(a,b)=>{if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;};0""")
+    for hv_sym, hv_n in (("p1", 32), ("p6", 36), ("p6m", 36)):
+        hv.evaluate("""([sym,N])=>{$('sym').value=sym;fresh(N,sym,1);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();$('fadeUi').checked=false;
+          setTool('paint');setPaintTool('pencil');setSlider('pen',3);setSlider('op',100);}""", [hv_sym, hv_n])
+        for i, col in enumerate(("#d62828", "#1d3557", "#2a9d8f")):
+            if i:
+                hv.evaluate("layerAdd()")
+            hv.evaluate(f"setInk('{col}')")
+            y = 300 + 90 * i
+            hv.mouse.move(450, y); hv.mouse.down(); hv.mouse.move(760, y + 60, steps=8); hv.mouse.move(520, y + 130, steps=8); hv.mouse.up()
+        hv.wait_for_timeout(400)
+        r0 = hv.evaluate("__r")
+        for x, y in ((600, 200), (640, 230), (700, 260), (740, 300), (500, 420), (530, 450)):
+            hv.mouse.move(x, y, steps=2)
+            hv.wait_for_timeout(60)
+        hv.wait_for_timeout(100)
+        pointing = hv.evaluate("__r") - r0
+        same_point = hv.evaluate("()=>{const a=__snap();draw();return __same(a,__snap());}")
+        # a change made without moving the pointer: the key notices even when only a pointing frame is asked for
+        hv.mouse.move(610, 210)
+        hv.wait_for_timeout(100)
+        before = hv.evaluate("()=>{window.__a=__snap();return 1}")
+        r1 = hv.evaluate("__r")
+        hv.evaluate("layerChange(layersOf(S)[1].id,{hide:true});redrawHover()")
+        hv.wait_for_timeout(120)
+        rendered_again = hv.evaluate("__r") - r1
+        shown_at_once = hv.evaluate("()=>{const a=__snap();const changed=!__same(a,__a);draw();return [changed,__same(a,__snap())];}")
+        hv.evaluate("layerChange(layersOf(S)[1].id,{hide:false});redraw()")
+        hv.wait_for_timeout(100)
+        back_same = hv.evaluate("()=>__same(__snap(),__a)")
+        check(f"item 4 ({hv_sym}, 3 layers): pointing frames reuse the scene (at most 1 full draw for 6 moves), pixels equal a full draw exactly; a layer hidden shows at once; shown again equals before",
+              pointing <= 1 and same_point and rendered_again >= 1 and shown_at_once == [True, True] and back_same and not hv_errs,
+              [hv_sym, pointing, same_point, rendered_again, shown_at_once, back_same, hv_errs])
+    hv_cx.close()
+
     # ----- I8 step 2a: ready shapes and Corners (08i)
     page.evaluate("localStorage.clear()")
     page.reload()

@@ -131,14 +131,36 @@ function render(c,M,W,H,dpr,opts={}){
   if(opts.lines){c.lineWidth=(opts.blank?4:1.2)/M.s;c.strokeStyle=opts.blank?'#000':'rgba(20,20,30,.6)';for(const [base,path] of drawn){set(base);c.stroke(path);}}
   if(opts.centre&&!morph){set();c.lineWidth=3/M.s;c.strokeStyle='#15161c';paths.forEach((p,s)=>{if(opts.only===undefined||s===opts.only)c.stroke(p);});}
 }
-function draw(){
+// Item 4 (R2 batch B): a frame where only the pointer moved copies back the finished scene instead of drawing it again.
+// sceneKey lists everything the scene depends on; sceneCv holds a copy of it (made on the first pointing frame after a change).
+let sceneCv=null,sceneKey=null;
+function sceneKeyNow(M,W,H,dpr){
+  return [W,H,dpr,M.a,M.b,M.c,M.d,M.e,M.f,shapes(),S,S.art,S.layers,S.old,S.paint,S.paint.map(a=>a?a.stamp:0).join(),artVer,MONO,MONO.join(),COLS,
+    nightOn(),guides,$('lines').checked,$('morph').checked,single,S.count,S.N,G.W,G.H,G.ops,hideLabels,artJobs.size,!!drag];
+}
+function draw(hoverOnly){
   showZoom();
   if(typeof thread!=='undefined'&&thread)threadView();  // P11: the lit thread follows the view (or goes)
   if(document.body.dataset.aper)return;
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
   const M=screen();
-  render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides,morph:$('morph').checked,single});
+  let key=null,hit=false;
+  if(hoverOnly&&!drag&&artJobs.size===0){
+    key=sceneKeyNow(M,W,H,dpr);
+    if(sceneCv&&sceneKey&&sceneCv.width===cv.width&&sceneCv.height===cv.height&&key.length===sceneKey.length&&key.every((v,i)=>v===sceneKey[i])){
+      ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='copy';ctx.drawImage(sceneCv,0,0);ctx.globalCompositeOperation='source-over';hit=true;
+    }
+  }
+  if(!hit){
+    render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides,morph:$('morph').checked,single});
+    if(key){  // a pointing frame: keep this scene for the next one
+      if(!sceneCv)sceneCv=document.createElement('canvas');
+      if(sceneCv.width!==cv.width||sceneCv.height!==cv.height){sceneCv.width=cv.width;sceneCv.height=cv.height;}
+      const sx=sceneCv.getContext('2d');sx.setTransform(1,0,0,1,0,0);sx.globalCompositeOperation='copy';sx.drawImage(cv,0,0);sx.globalCompositeOperation='source-over';
+      sceneKey=key;
+    }else sceneKey=null;
+  }
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(S.count===2&&guides&&$('lines').checked&&!$('morph').checked&&!hideLabels){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -166,7 +188,10 @@ function draw(){
   }
 }
 let queued=false,hideLabels=false;
-const redraw=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw();});}};
+let fullWanted=false;
+const redraw=()=>{fullWanted=true;if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;const full=fullWanted;fullWanted=false;draw(!full);});}};
+// the pointer only moved: the finished scene may be copied back (draw's hoverOnly); a redraw() in the same frame still wins
+const redrawHover=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;const full=fullWanted;fullWanted=false;draw(!full);});}};
 // A message shows for a few seconds (longer ones a little longer), then fades. stay: keep it until the next one.
 let sayTimer=0;
 const say=(t,stay)=>{const st=$('status');clearTimeout(sayTimer);st.classList.remove('gone');st.innerHTML='';

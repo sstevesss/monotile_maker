@@ -272,7 +272,7 @@ cv.onpointermove=e=>{
     if(drag.kind!=='draw')cache=null;
     if(minHit){minHit=false;if(!drag.saidMin){drag.saidMin=true;say(MIN_SAY);}}
   }
-  redraw();
+  if(drag)redraw();else redrawHover();  // only pointing: the finished scene is copied back (07 draw)
 };
 cv.onpointerup=cv.onpointercancel=e=>{
   if(!pointers.delete(e.pointerId))return; // a hand resting on the screen while a pen draws was never counted
@@ -281,7 +281,7 @@ cv.onpointerup=cv.onpointercancel=e=>{
     if(e.type==='pointerup'&&pts.length>5)fitOpen(maskFromPoints(pts));redraw();return;}
   finish();
 };
-cv.onpointerleave=()=>{hover=null;cAdd=null;redraw();};
+cv.onpointerleave=()=>{hover=null;cAdd=null;redrawHover();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
 // zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
 function zoomAt(z,g,at){setSlider('zoom',z);const p=P(screen(),...g);panX+=at[0]-p[0];panY+=at[1]-p[1];}
