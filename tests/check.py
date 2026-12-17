@@ -3756,6 +3756,167 @@ with page_with_hooks(HOOK) as (page, errors):
           all(v[0] >= 25 and v[1] and v[2] and v[3] and v[4] > 1 for v in ok.values()), ok)
     page.evaluate("localStorage.clear()")
 
+    # ----- I8 step 2c: add and remove corners
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    RC = """()=>{const it=sel.items[0],M=screen(),q=cornersOf(it.g),o=[];for(let i=0;i<q.length;i+=2)o.push(P(M,...ap(it.h,q[i],q[i+1])));return o;}"""
+    ART2 = "JSON.stringify(artSave(S.art))"
+    NC = "sel&&sel.items[0]?cornersOf(sel.items[0].g).length/2:-1"
+    def dbl_seq(x, y, gap=60):
+        page.mouse.move(X + x, Y + y)
+        page.mouse.down(); page.mouse.up()
+        page.wait_for_timeout(gap)
+        page.mouse.down(); page.mouse.up()
+    def tri_pick(sym="p4", n=32, count=1, tool="tri", filled=False):
+        p4_setup(sym, n, count)
+        page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=%s" % ("true" if filled else "false"))
+        paint_tool(page, tool)
+        pmoves([(300, 260), (420, 380)])
+        paint_tool(page, "select")
+        page.mouse.click(X + 360, Y + 380)
+        if not page.evaluate("!!sel"):
+            page.mouse.click(X + 360, Y + 380)
+    # a. double-click (real dblclick) on a triangle's edge adds a corner on that edge; one Undo gives it back exactly
+    tri_pick()
+    r0 = page.evaluate(RC)
+    before = page.evaluate(ART2)
+    n0 = page.evaluate("past.length")
+    mid = ((r0[0][0] + r0[1][0]) / 2, (r0[0][1] + r0[1][1]) / 2)
+    page.mouse.dblclick(X + mid[0], Y + mid[1])
+    r1 = page.evaluate(RC)
+    steps = page.evaluate("past.length") - n0
+    ax, ay = r0[0]; bx, by = r0[1]
+    ln = math.hypot(bx - ax, by - ay)
+    off = abs((r1[1][0] - ax) * (by - ay) - (r1[1][1] - ay) * (bx - ax)) / ln
+    page.keyboard.press("Control+z")
+    undone = page.evaluate(ART2) == before
+    page.keyboard.press("Control+y")
+    page.mouse.click(X + (r1[2][0] + r1[3][0]) / 2, Y + (r1[2][1] + r1[3][1]) / 2)
+    check("I8 2c: double-click on a triangle's edge adds a fourth corner on that edge (within 1 px), the other three stay, one Undo step, Undo gives it back exactly",
+          len(r0) == 3 and len(r1) == 4 and off < 1 and math.dist(r1[1], mid) < 3
+          and all(math.dist(r1[j], r0[i]) < 0.6 for i, j in [(0, 0), (1, 2), (2, 3)]) and steps == 1 and undone, [len(r0), len(r1), off, steps, undone])
+    # b. two real press pairs on a corner take it away (back to three); on a triangle it refuses and says so
+    dots = page.evaluate("selDots(sel,screen())")
+    dbl_seq(*dots[1])
+    nb = page.evaluate(NC)
+    steps_b = page.evaluate("past.length") - n0
+    dots = page.evaluate("selDots(sel,screen())")
+    before3 = page.evaluate(ART2)
+    page.evaluate("$('status').textContent=''")
+    dbl_seq(*dots[0])
+    n3 = page.evaluate(NC)
+    said = page.evaluate("$('status').textContent")
+    check("I8 2c: two quick presses on a corner of the four-corner shape take it away (three again); on a triangle it stays three, says so and changes nothing",
+          nb == 3 and n3 == 3 and "at least three corners" in said and page.evaluate(ART2) == before3 and steps_b == 2, [nb, n3, said, steps_b])
+    # c. a pressed dot is the picked dot: Delete takes just that corner; Esc lets go of the dot, a second Esc of the selection; Delete then takes the shape
+    tri_pick()
+    r0 = page.evaluate(RC)
+    page.mouse.dblclick(X + (r0[0][0] + r0[1][0]) / 2, Y + (r0[0][1] + r0[1][1]) / 2)
+    dots = page.evaluate("selDots(sel,screen())")
+    n_before = page.evaluate(NC)
+    page.mouse.click(X + dots[2][0], Y + dots[2][1])
+    picked = page.evaluate("!!selDotNow()&&selDot.i")
+    page.keyboard.press("Delete")
+    n_after = page.evaluate(NC)
+    still = page.evaluate("!!sel&&S.art.some(r=>r.g===sel.items[0].g)")
+    dots = page.evaluate("selDots(sel,screen())")
+    em = ((dots[0][0] + dots[1][0]) / 2, (dots[0][1] + dots[1][1]) / 2)
+    page.mouse.click(X + dots[1][0], Y + dots[1][1])
+    page.keyboard.press("Escape")
+    one = page.evaluate("[!!selDotNow(),!!sel]")
+    page.keyboard.press("Escape")
+    two = page.evaluate("!!sel")
+    page.mouse.click(X + em[0], Y + em[1])
+    page.keyboard.press("Delete")
+    gone = page.evaluate("[!!sel,S.art===NOART||S.art.length===0]")
+    check("I8 2c: click a dot then Delete takes that corner (shape stays); Esc lets go of the dot, a second Esc of the selection; Delete with no dot picked removes the shape",
+          picked == 2 and n_before == 4 and n_after == 3 and still and one == [False, True] and two is False and gone == [False, True],
+          [picked, n_before, n_after, still, one, two, gone])
+    # d. double press, held and dragged 30 px: the new corner follows
+    tri_pick()
+    r0 = page.evaluate(RC)
+    mid = ((r0[0][0] + r0[1][0]) / 2, (r0[0][1] + r0[1][1]) / 2)
+    n0 = page.evaluate("past.length")
+    page.mouse.move(X + mid[0], Y + mid[1])
+    page.mouse.down(); page.mouse.up()
+    page.wait_for_timeout(60)
+    page.mouse.down()
+    page.mouse.move(X + mid[0] + 21, Y + mid[1] - 21, steps=8)
+    page.mouse.up()
+    r1 = page.evaluate(RC)
+    steps = page.evaluate("past.length") - n0
+    closed = page.evaluate("(()=>{const p=sel.items[0].g.p;return [p.length,p[0]===p[p.length-2]&&p[1]===p[p.length-1]];})()")
+    check("I8 2c: double-click and drag makes a corner and places it: it ends about 30 px away from the edge, the others stay, one Undo step",
+          len(r1) == 4 and abs(math.dist(r1[1], mid) - 29.7) < 2 and closed == [10, True] and steps == 1
+          and all(math.dist(r1[j], r0[i]) < 0.6 for i, j in [(0, 0), (1, 2), (2, 3)]), [len(r1), math.dist(r1[1], mid) if len(r1) > 1 else None, closed, steps])
+    # e. a rectangle becomes a closed line of five corners; a filled one a fill; a filled polygon gains a corner
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=false")
+    paint_tool(page, "rect")
+    pmoves([(300, 300), (400, 360)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 300, Y + 330)
+    page.mouse.dblclick(X + 350, Y + 300)
+    kk = page.evaluate("[sel.items[0].g.k,sel.items[0].g.p.length,sel.items[0].g.p[0]===sel.items[0].g.p[sel.items[0].g.p.length-2],%s]" % NC)
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=true")
+    paint_tool(page, "rect")
+    pmoves([(300, 300), (400, 360)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 350, Y + 330)
+    page.mouse.dblclick(X + 350, Y + 300)
+    kf = page.evaluate("[sel.items[0].g.k,%s]" % NC)
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=true;setSlider('sides',6)")
+    paint_tool(page, "ngon")
+    pmoves([(360, 330), (420, 330)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 405, Y + 356)
+    d6 = page.evaluate("selDots(sel,screen())")
+    page.mouse.dblclick(X + (d6[0][0] + d6[1][0]) / 2, Y + (d6[0][1] + d6[1][1]) / 2)
+    kn = page.evaluate("[sel.items[0].g.k,%s]" % NC)
+    check("I8 2c: a rectangle gains a corner as a closed line of five corners (a filled one as a fill of five); a filled hexagon gains a seventh",
+          kk == ["line", 12, True, 5] and kf == ["fill", 5] and kn == ["fill", 7], [kk, kf, kn])
+    # f. triangles and two tiles: records in every copy, saves and reads back, file round trip keeps the corners
+    ok = {}
+    for sym, n, count in [("p3", 36, 1), ("p6", 36, 1), ("p1", 32, 2)]:
+        tri_pick(sym, n, count)
+        nrec0 = page.evaluate("S.art.filter(r=>r.g===sel.items[0].g).length")
+        dd = page.evaluate("selDots(sel,screen())")
+        page.mouse.dblclick(X + (dd[0][0] + dd[1][0]) / 2, Y + (dd[0][1] + dd[1][1]) / 2)
+        c4 = page.evaluate(NC)
+        nrec1 = page.evaluate("S.art.filter(r=>r.g===sel.items[0].g).length")
+        saved = page.evaluate(ART2)
+        again = page.evaluate("JSON.stringify(artSave(artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count)))")
+        text = page.evaluate("JSON.stringify(project())")
+        page.evaluate("()=>{S.art=NOART;refresh();}")
+        page.evaluate("t=>openFile(t)", text)
+        kept = json.loads(page.evaluate(ART2)) == json.loads(saved)
+        cn = page.evaluate("cornersOf(S.art.find(r=>r.g.k==='line').g).length/2")
+        ok[f"{sym} {count}"] = [c4, nrec1 >= nrec0 >= 1, json.loads(saved) == json.loads(again), kept, cn]
+    check("I8 2c: adding a corner on triangles (p3, p6) and with two tiles: four corners, its records still in every copy, saves and reads back the same, a file keeps four corners",
+          all(v == [4, True, True, True, 4] for v in ok.values()), ok)
+    # g. a shape with the most corners takes no more
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=false;setSlider('sides',6)")
+    paint_tool(page, "ngon")
+    pmoves([(360, 330), (420, 330)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 405, Y + 356)
+    page.evaluate("""()=>{const it=sel.items[0],c=cornersOf(it.g),pts=[c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7]];
+      for(let i=0;i<CORNER_MAX-4;i++)pts.push(c[4]+0.05*Math.cos(i),c[5]+0.05*Math.sin(i));
+      const ng=withCorners(it.g,pts);S.art=artWith(S.art,new Map([[it.g,ng]]));sel={items:[{g:ng,h:it.h}],...selBox([{g:ng,h:it.h}],screen()),art:S.art};refresh();}""")
+    dd = page.evaluate("selDots(sel,screen())")
+    page.evaluate("$('status').textContent=''")
+    before = page.evaluate(ART2)
+    page.wait_for_timeout(600)  # the pick click was at this very spot: let it stop counting as a first press
+    page.mouse.dblclick(X + (dd[0][0] + dd[1][0]) / 2, Y + (dd[0][1] + dd[1][1]) / 2)
+    said = page.evaluate("$('status').textContent")
+    check("I8 2c: a shape with 72 corners refuses another one, says so and changes nothing",
+          len(dd) == 72 and "as many corners as it can take" in said and page.evaluate(ART2) == before and page.evaluate(NC) == 72, [len(dd), said])
+    page.evaluate("localStorage.clear()")
+
     # ----- I8 step 1: cut, copy, paste and duplicate (08h)
     page.evaluate("localStorage.clear()")
     page.reload()

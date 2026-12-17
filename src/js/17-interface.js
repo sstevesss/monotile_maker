@@ -259,7 +259,7 @@ cv.onpointermove=e=>{
   if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
   if(!drag&&tool==='curve')curveHover(hover);
   if(drag)drag.shift=e.shiftKey;
-  if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld){selAlt=e.altKey;cv.style.cursor=selCursor(hover);}
+  if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld){selAlt=e.altKey;cv.style.cursor=selCursor(hover);selHover(hover);}
   if(drag){
     const g=toGrid(...hover);
     if(drag.kind==='push')pushTo(g);

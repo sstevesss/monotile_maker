@@ -1015,7 +1015,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <dt>Mouse wheel</dt><dd>Zoom; while painting a line, thicker or thinner as you go</dd>
     <dt><kbd>Ctrl</kbd> + wheel or drag</dt><dd>Paint: change the brush size any time (drag sideways)</dd>
     <dt>Arrow keys</dt><dd>Nudge the picked curve point or strokes (with <kbd>Shift</kbd>: ten times as far)</dd>
-    <dt><kbd>Delete</kbd></dt><dd>Remove the picked curve point or strokes</dd>
+    <dt><kbd>Delete</kbd></dt><dd>Remove the picked curve point or strokes (Select: a picked corner dot takes just that corner away)</dd>
+    <dt>Double-click</dt><dd>Select, on a shape made of corners: an edge adds a corner, a corner takes it away</dd>
     <dt><kbd>Esc</kbd></dt><dd>Let go of what is picked, or close what is open</dd>
   </dl>
   </div>
@@ -4052,13 +4053,20 @@ function gradSvg(g,X,B,d,id){
 // projective map, so straight edges stay straight) for shapes made of corners; one picked shape made of corners shows a dot on
 // each corner, and a dot drags that corner alone. Rectangles become closed lines (or fills) of four corners on their first
 // such change. All of them are one Undo step per drag, and go through selApplyMap.
+// Step 2c: with one such shape picked, a double press (own detector, mouse and touch alike) on its edge adds a corner there, a
+// double press on a dot takes that corner away; a pressed dot is the picked dot (selDot), which Delete removes alone. A shape
+// keeps three corners at least and has CORNER_MAX at most. A double press that is held and dragged places the new corner.
 // With the Old painting picked in Layers, a tap picks the Old painting of that tile kind, which moves as a whole: while
 // dragging it is drawn moved (oldMove, 08a oldDeco); on letting go its pixels are taken again from where they came from.
 var sel=null;           // {items:[{g,h}], c, u, v, art} or {old:{s,t}, c, u, v}: the box is c +- u +- v (grid units)
 var selBy='tap';        // 'tap' or 'lasso'
 var oldMove=null;       // while dragging the Old painting: {s, T} its tile-frame movement
 const SEL_LIVE=400,SEL_HIT=7,SEL_HANDLE=10,SEL_TURN=28,SEL_DOT=8;
-var selAlt=false;       // Alt held over the box (for the pointer's look)
+var selAlt=false;
+var selDot=null;        // the picked corner dot: {g: the recipe in sel.items[0], i: its corner}
+var selLastTap=null;    // the last press {t,p}, for the double press
+var selDotSaid=false;   // the hint about corners, said once a visit
+var selNew=null;        // while the pointer is near an edge: where a double press would add a corner       // Alt held over the box (for the pointer's look)
 const mArr=M=>[M.a,M.b,M.c,M.d,M.e,M.f];
 const linOf=(A,v)=>[A[0]*v[0]+A[2]*v[1],A[1]*v[0]+A[3]*v[1]];
 // the nearest turn and uniform scale of a linear map (same size, same side up): a stamp's share of a slant
@@ -4193,6 +4201,40 @@ function selDots(s,M){
   for(let i=0;i<q.length;i+=2)out.push(P(M,...ap(it.h,q[i],q[i+1])));
   return out;
 }
+// the picked dot, while it still means something
+function selDotNow(){return selDot&&sel&&!sel.old&&sel.items.length===1&&sel.items[0].g===selDot.g?selDot:null;}
+// the nearest edge of the lone picked shape to screen point p, within SEL_DOT and clear of every dot: {i (edge from corner i to i+1), at, d}
+function selEdgeAt(s,M,p){
+  const q=selDots(s,M),n=q.length;if(n<3)return null;
+  let best=null;
+  for(let i=0;i<n;i++){
+    const a=q[i],b=q[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1;
+    const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)),at=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(p[0]-at[0],p[1]-at[1]);
+    if(!best||d<best.d)best={i,at,d,t};
+  }
+  if(!best||best.d>SEL_DOT)return null;
+  for(const c of q)if(Math.hypot(best.at[0]-c[0],best.at[1]-c[1])<=SEL_DOT)return null;
+  return best;
+}
+// a corner added on edge e (from selEdgeAt) of the lone picked shape; the new corner is the picked dot. False (and a word) when refused
+function selInsert(s,M,e){
+  const it=s.items[0],pts=cornersOf(it.g);
+  if(pts.length/2>=CORNER_MAX){say('That shape has as many corners as it can take.');return false;}
+  const y=ap(inv(it.h),...toGridM(M,...e.at));
+  pts.splice(2*(e.i+1),0,y[0],y[1]);
+  const ng=withCorners(it.g,pts),items=[{g:ng,h:it.h}];
+  S.art=artWith(S.art,new Map([[it.g,ng]]));
+  sel={items,...selBox(items,M),art:S.art};selDot={g:ng,i:e.i+1};return true;
+}
+// corner i taken away (three are the least a shape keeps)
+function selRemoveCorner(s,M,i){
+  const it=s.items[0],pts=cornersOf(it.g);
+  if(pts.length/2<=3){say('A shape needs at least three corners.');return false;}
+  pts.splice(2*i,2);
+  const ng=withCorners(it.g,pts),items=[{g:ng,h:it.h}];
+  S.art=artWith(S.art,new Map([[it.g,ng]]));
+  sel={items,...selBox(items,M),art:S.art};selDot=null;return true;
+}
 // the map taking quad a (four [x,y]) to quad b, as a function of a point (the eight numbers solved by elimination)
 function homog(a,b){
   const m=[];
@@ -4268,14 +4310,32 @@ function selTap(p,M,add){
 function selDown(g){
   const M=drag.M,p=P(M,...g),s=selNow(),shift=!!drag.shift;
   const start=s=>({items:s.items,old:s.old,c:s.c,u:s.u,v:s.v});
+  const now=performance.now(),dbl=!!selLastTap&&now-selLastTap.t<=450&&Math.hypot(p[0]-selLastTap.p[0],p[1]-selLastTap.p[1])<=10;
+  selLastTap={t:now,p};selDot=null;
   if(s&&!shift){
+    // a double press on a dot takes the corner away; on an edge it adds one (and a held second press places it)
+    if(dbl&&!s.old){
+      const dots=selDots(s,M);
+      if(dots.length){
+        selLastTap=null;
+        let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(p[0]-dots[i][0],p[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
+        if(di>=0){selRemoveCorner(s,M,di);drag.sel={mode:'none'};return;}
+        const e=selEdgeAt(s,M,p);
+        if(e&&selInsert(s,M,e)){
+          const ns=sel,i=e.i+1,at=P(M,...ap(ns.items[0].h,...cornersOf(ns.items[0].g).slice(2*i,2*i+2)));
+          const q=selDots(ns,M);
+          drag.sel={mode:'dot',p,base:start(ns),i,at,prev:q[(i+q.length-1)%q.length],st:{art:S.art}};return;
+        }
+        if(e){drag.sel={mode:'none'};return;}  // at the cap: said, nothing changed
+      }
+    }
     const tn=selTurnAt(s,M);
     if(Math.hypot(p[0]-tn.at[0],p[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p,base:start(s),pc:P(M,...s.c)};return;}
     const cs=selCorners(s,M),dots=selDots(s,M);
     // a dot and a box corner can lie close (a rectangle's corners): the nearer one wins
     let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(p[0]-dots[i][0],p[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
     let ci=-1,cd=SEL_HANDLE;for(let i=0;i<4;i++){const d=Math.hypot(p[0]-cs[i][0],p[1]-cs[i][1]);if(d<=cd){cd=d;ci=i;}}
-    if(di>=0&&(ci<0||dd<=cd)){drag.sel={mode:'dot',p,base:start(s),i:di,at:dots[di],prev:dots[(di+dots.length-1)%dots.length]};return;}
+    if(di>=0&&(ci<0||dd<=cd)){selDot={g:s.items[0].g,i:di};drag.sel={mode:'dot',p,base:start(s),i:di,at:dots[di],prev:dots[(di+dots.length-1)%dots.length]};return;}
     if(ci>=0){
       if(drag.alt&&!s.old){
         if(s.items.every(it=>cornerish(it.g))){drag.sel={mode:'pull',p,base:start(s),i:ci,corners:cs};return;}
@@ -4295,13 +4355,13 @@ function selDown(g){
 function selMove(g){
   const d=drag.sel,M=drag.M,q=P(M,...g);if(!d||d.mode==='none')return;
   if(d.mode==='lasso'){const l=d.pts[d.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=3)d.pts.push(q);return;}
-  const Ma=mArr(M);
+  const Ma=mArr(M),st=d.st||drag.start;
   if(d.mode==='slant'){
     // the side slides along itself by the drag's part along it (Ctrl: and out or in by the part across); the opposite side stays
     const sd=d.side,n=sd.out,t=sd.along,dx=q[0]-d.p[0],dy=q[1]-d.p[1],along=dx*t[0]+dy*t[1],across=drag.ctrl?dx*n[0]+dy*n[1]:0;
     const h=d.h,w=[along*t[0]+across*n[0],along*t[1]+across*n[1]],po=d.lo;
     const Sc=[1+w[0]*n[0]/h,w[1]*n[0]/h,w[0]*n[1]/h,1+w[1]*n[1]/h,-w[0]*po/h,-w[1]*po/h];
-    selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,drag.start,d,true);return;
+    selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,st,d,true);return;
   }
   if(d.mode==='pull'){
     // the other three corners stay; the shape follows by the map taking the old box to the new one
@@ -4311,14 +4371,15 @@ function selMove(g){
     const H=homog(gc,to);if(!H)return;
     selApplyMap(it=>{const g=it.g.k==='rect'?withCorners(it.g,cornersOf(it.g)):it.g,o={...g},h=it.h,hi=inv(h);
       const mv=p=>{const r=new Array(p.length);for(let j=0;j<p.length;j+=2){const x=ap(h,p[j],p[j+1]),y=ap(hi,...H(x[0],x[1]));r[j]=r3(y[0]);r[j+1]=r3(y[1]);}return r;};
-      if(o.p)o.p=mv(o.p);if(o.loops)o.loops=o.loops.map(mv);if(o.gr)o.gr=mv(o.gr);return o;},null,d.base,drag.start,d);
+      if(o.p)o.p=mv(o.p);if(o.loops)o.loops=o.loops.map(mv);if(o.gr)o.gr=mv(o.gr);return o;},null,d.base,st,d);
     return;
   }
   if(d.mode==='dot'){
     let at=[d.at[0]+q[0]-d.p[0],d.at[1]+q[1]-d.p[1]];
     if(drag.shift){const pv=d.prev,dx=at[0]-pv[0],dy=at[1]-pv[1],r=Math.hypot(dx,dy),a=Math.round(Math.atan2(dy,dx)/(Math.PI/12))*(Math.PI/12);at=[pv[0]+r*Math.cos(a),pv[1]+r*Math.sin(a)];}
     const to=toGridM(M,...at),i=d.i;
-    selApplyMap(it=>{const pts=cornersOf(it.g),y=ap(inv(it.h),...to);pts[2*i]=y[0];pts[2*i+1]=y[1];return withCorners(it.g,pts);},null,d.base,drag.start,d);
+    selApplyMap(it=>{const pts=cornersOf(it.g),y=ap(inv(it.h),...to);pts[2*i]=y[0];pts[2*i+1]=y[1];return withCorners(it.g,pts);},null,d.base,st,d);
+    if(selDot)selDot.g=sel.items[0].g;
     return;
   }
   let Sc;
@@ -4332,7 +4393,7 @@ function selMove(g){
     if(drag.shift)a=Math.round(a/(Math.PI/12))*(Math.PI/12);
     const c=Math.cos(a),s=Math.sin(a),[x,y]=d.pc;Sc=[c,s,-s,c,x-c*x+s*y,y-s*x-c*y];
   }
-  selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,drag.start,d);
+  selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,st,d);
 }
 // the selection moved by A (grid units, from where the drag started)
 // d (a drag): the moved strokes are kept live at the end of the list while dragging (drawn on their own over the ready
@@ -4362,7 +4423,8 @@ function selUp(d){
   const ds=d.sel;
   // the moved strokes go back into their places in the list, settled
   if(ds.map){const fin=new Map();for(const [g0,g] of ds.map){const o={...g};delete o.live;fin.set(g0,o);}
-    S.art=artWith(d.start.art,fin);sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};}
+    S.art=artWith((ds.st||d.start).art,fin);sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};
+    if(selDot&&ds.mode==='dot')selDot={g:sel.items[0].g,i:selDot.i};}
   if(ds.mode==='lasso'){if(ds.pts.length>2){const items=selLasso(ds.pts,d.M);sel=items.length?{items,...selBox(items,d.M),art:S.art}:null;
     if(!items.length)say('Nothing was inside the lasso. Draw round whole strokes.');}}
   if(oldMove&&d.oldT){oldResample(d.start,oldMove.s,sel.old.t,d.oldT);oldMove=null;}
@@ -4380,9 +4442,11 @@ function oldResample(start,s,t,T){
 function selKey(e){
   if(tool!=='paint'||paintTool!=='select'||drag)return false;
   const s=selNow();
-  if(e.key==='Escape'&&s){selClear();return true;}
+  if(e.key==='Escape'&&s){if(selDotNow()){selDot=null;redraw();return true;}selClear();return true;}
   if(!s)return false;
-  if(e.key==='Delete'||e.key==='Backspace'){selDelete();return true;}
+  if(e.key==='Delete'||e.key==='Backspace'){
+    if(selDotNow()){const before=copy(S);selRemoveCorner(s,screen(),selDot.i);if(changed(before))remember(before);refresh();syncSelBar();return true;}
+    selDelete();return true;}
   const step=e.shiftKey?10:1,dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(!dir)return false;
   const M=screen(),Ma=mArr(M),before=copy(S),A=comp(invA(Ma),comp([1,0,0,1,dir[0]*step,dir[1]*step],Ma));
@@ -4398,6 +4462,7 @@ function selDelete(){
 }
 // the box, its handles and the lasso, drawn over the pattern
 function selDraw(c,M){
+  selNew=null;
   const look=(p,dash)=>{c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=3;c.stroke(p);c.setLineDash(dash);c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
   if(drag&&drag.sel&&drag.sel.mode==='lasso'){const p=new Path2D(),q=drag.sel.pts;p.moveTo(...q[0]);for(const x of q)p.lineTo(...x);look(p,[5,4]);return;}
   const s=selNow();if(!s)return;
@@ -4410,15 +4475,31 @@ function selDraw(c,M){
   // the corners of a lone shape made of corners: round dots (the accent colour, white edge)
   const dots=selDots(s,M);
   if(dots.length){
-    const d=new Path2D();for(const [x,y] of dots){d.moveTo(x+4.5,y);d.arc(x,y,4.5,0,2*Math.PI);}
-    c.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--on').trim()||'#2e86de';c.fill(d);c.lineWidth=1.8;c.strokeStyle='#fff';c.stroke(d);
+    const on=getComputedStyle(document.documentElement).getPropertyValue('--on').trim()||'#2e86de',pk=selDotNow(),d=new Path2D();
+    dots.forEach(([x,y],i)=>{if(!pk||pk.i!==i){d.moveTo(x+4.5,y);d.arc(x,y,4.5,0,2*Math.PI);}});
+    c.fillStyle=on;c.fill(d);c.lineWidth=1.8;c.strokeStyle='#fff';c.stroke(d);
+    if(pk&&dots[pk.i]){const [x,y]=dots[pk.i],r=new Path2D();r.moveTo(x+7.5,y);r.arc(x,y,7.5,0,2*Math.PI);
+      c.fillStyle=on;c.fill(r);c.lineWidth=2.5;c.strokeStyle='#111';c.stroke(r);c.lineWidth=1.2;c.strokeStyle='#fff';c.beginPath();c.arc(x,y,5.4,0,2*Math.PI);c.stroke();}
+    // where a double press would add a corner: a small hollow dot (only while pointing, not dragging)
+    if(!drag&&hover&&dots.length<=72){const e=selEdgeAt(s,M,hover);if(e){selNew=e.at;
+      const r=new Path2D();r.moveTo(e.at[0]+4,e.at[1]);r.arc(e.at[0],e.at[1],4,0,2*Math.PI);
+      c.fillStyle='rgba(255,255,255,.35)';c.fill(r);c.lineWidth=1.8;c.strokeStyle=on;c.stroke(r);}}
+    if(!selDotSaid){selDotSaid=true;say('Double-click the edge to add a corner. Double-click a corner, or pick it and press Delete, to take it away.');}
   }
+}
+// the little add-a-corner dot follows the pointer: draw again when it appears, moves or goes
+function selHover(at){
+  const s=selNow(),e=s&&at&&!s.old?selEdgeAt(s,screen(),at):null,p=e?e.at:null;
+  if(!p&&!selNew)return;
+  if(p&&selNew&&Math.hypot(p[0]-selNew[0],p[1]-selNew[1])<0.5)return;
+  redraw();
 }
 // the pointer's look over the box: move, resize or turn
 function selCursor(at){
   const s=selNow();if(!s||!at)return 'crosshair';const M=screen(),tn=selTurnAt(s,M);
   if(Math.hypot(at[0]-tn.at[0],at[1]-tn.at[1])<=SEL_HANDLE+2)return 'grab';
   const dots=selDots(s,M);for(const d of dots)if(Math.hypot(at[0]-d[0],at[1]-d[1])<=SEL_DOT)return 'pointer';
+  if(dots.length&&selEdgeAt(s,M,at))return 'cell';
   const cs=selCorners(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-cs[i][0],at[1]-cs[i][1])<=SEL_HANDLE)return selAlt&&!s.old?'crosshair':i%2?'nesw-resize':'nwse-resize';
   const sd=selSides(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-sd[i].at[0],at[1]-sd[i].at[1])<=SEL_HANDLE)return i%2?'ns-resize':'ew-resize';
   return selInside(s,M,at)?'move':'crosshair';
@@ -7052,7 +7133,7 @@ cv.onpointermove=e=>{
   if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
   if(!drag&&tool==='curve')curveHover(hover);
   if(drag)drag.shift=e.shiftKey;
-  if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld){selAlt=e.altKey;cv.style.cursor=selCursor(hover);}
+  if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld){selAlt=e.altKey;cv.style.cursor=selCursor(hover);selHover(hover);}
   if(drag){
     const g=toGrid(...hover);
     if(drag.kind==='push')pushTo(g);
@@ -8831,7 +8912,7 @@ for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the ti
     paint:'Paint on the tiles; every copy gets the same',pan:'Pan: drag to move the pattern around. Holding Space does too, with any tool'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
 for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',vine:'Vine: a magic brush. Draw a line and a stem with leaves grows along it',erase:'Eraser: rub out paint',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
-  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',tri:'Triangle: drag corner to corner',ngon:'Polygon: drag out from the middle; choose how many sides',star:'Star: drag out from the middle; choose how many points',round:'Rounded rectangle: drag corner to corner; choose how round its corners are',poly:'Corners: click once for each corner, then click the first one again to finish. Any shape, such as a lopsided triangle',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool but Select',select:'Select: pick strokes to move, resize, slant or turn them; every copy follows. Side handles slant, Alt+corner pulls one corner, dots move a shape\'s corners',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
+  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',tri:'Triangle: drag corner to corner',ngon:'Polygon: drag out from the middle; choose how many sides',star:'Star: drag out from the middle; choose how many points',round:'Rounded rectangle: drag corner to corner; choose how round its corners are',poly:'Corners: click once for each corner, then click the first one again to finish. Any shape, such as a lopsided triangle',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool but Select',select:'Select: pick strokes to move, resize, slant or turn them; every copy follows. Side handles slant, Alt+corner pulls one corner, dots move a shape\'s corners; double-click an edge adds a corner, double-click a corner takes it away',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
