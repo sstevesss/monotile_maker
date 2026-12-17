@@ -1362,32 +1362,39 @@ function moveArt(art,fwd,smooth,again){
   if(!art||!art.length)return art||NOART;
   ptsCap=Math.max(100,Math.min(1500,Math.floor(PTS_BUDGET/art.length)));
   const out=[],known=new Map(),lim=4*S.N;let stroke=0;
-  // the tile copies of each lattice unit, worked out once for all strokes (mark: the last stroke that looked at it)
-  const reach=(b,seen)=>{
-    const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-      const u=pairKey(x,y);let e=known.get(u);
-      if(!e){const os=[];for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]);os.push(tileKey(o.s,o.t),o);}known.set(u,e={os,mark:0});}
-      if(e.mark===stroke)continue;e.mark=stroke;
-      for(let i=0;i<e.os.length;i+=2)if(!seen.has(e.os[i]))seen.set(e.os[i],e.os[i+1]);
+  // the tile copies of each lattice unit, worked out once for all strokes: each distinct copy gets a number (cid), a unit keeps
+  // the numbers of its copies once each in the order found, and a stroke marks the ones it has met on a typed array
+  const cid=new Map(),cps=[];let stamp=new Int32Array(256);
+  const unit=(x,y)=>{
+    const u=pairKey(x,y);let e=known.get(u);
+    if(!e){
+      const ids=[];
+      for(const c of GRID.inUnit(x,y)){
+        const o=owner(c[0],c[1]),k=tileKey(o.s,o.t);let n=cid.get(k);
+        if(n===undefined){n=cps.length;cid.set(k,n);cps.push(o);if(n>=stamp.length){const w=new Int32Array(stamp.length*2);w.set(stamp);stamp=w;}}
+        if(ids.indexOf(n)<0)ids.push(n);
+      }
+      known.set(u,e=Int32Array.from(ids));
     }
+    return e;
+  };
+  const take=(e,got)=>{for(let i=0;i<e.length;i++){const n=e[i];if(stamp[n]!==stroke){stamp[n]=stroke;got.push(cps[n]);}}};
+  const reach=(b,got)=>{
+    const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)take(unit(x,y),got);
   };
   // a stroke's pieces overlap a lot: the units they cover are marked on a small map first, then each looked up once
   let mask=new Uint8Array(4096);
-  const reachAll=(boxes,seen)=>{
+  const reachAll=(boxes,got)=>{
     let X0=Infinity,Y0=Infinity,X1=-Infinity,Y1=-Infinity;
     for(const b of boxes){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1;
       if(x0<X0)X0=x0;if(y0<Y0)Y0=y0;const x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);if(x1>X1)X1=x1;if(y1>Y1)Y1=y1;}
     const w=X1-X0+1,h=Y1-Y0+1;
-    if(!(w>0&&h>0)||w*h>1e6){for(const b of boxes)reach(b,seen);return;}
+    if(!(w>0&&h>0)||w*h>1e6){for(const b of boxes)reach(b,got);return;}
     if(mask.length<w*h)mask=new Uint8Array(w*h);else mask.fill(0,0,w*h);
     for(const b of boxes){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
       for(let y=y0;y<=y1;y++)mask.fill(1,(y-Y0)*w+x0-X0,(y-Y0)*w+x1-X0+1);}
-    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x]){
-      const u=pairKey(X0+x,Y0+y);let e=known.get(u);
-      if(!e){const os=[];for(const c of GRID.inUnit(X0+x,Y0+y)){const o=owner(c[0],c[1]);os.push(tileKey(o.s,o.t),o);}known.set(u,e={os,mark:0});}
-      for(let i=0;i<e.os.length;i+=2)if(!seen.has(e.os[i]))seen.set(e.os[i],e.os[i+1]);
-    }
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x])take(unit(X0+x,Y0+y),got);
   };
   for(let i=0;i<art.length;){
     const g0=art[i].g;let j=i;while(j<art.length&&art[j].g===g0)j++;
@@ -1395,7 +1402,7 @@ function moveArt(art,fwd,smooth,again){
     if(g===g0&&(!again||bucket))for(let k=i;k<j;k++)out.push(art[k]);
     else if(g.k==='fill'&&(!again||bucket))for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
     else if(g.own)out.push(...recordsFor(g));
-    else{stroke++;const seen=new Map();reachAll(boxesOf(g),seen);for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});}
+    else{stroke++;const got=[];reachAll(boxesOf(g),got);for(const o of got)out.push({s:o.s,T:inv(o.t),g});}
     i=j;
   }
   return out.length?out:NOART;

@@ -3654,6 +3654,41 @@ with page_with_hooks(HOOK) as (page, errors):
               all(oks) and slid >= 5 and all(m[0] < 0.08 * m[2] and m[1] < 50 for m in mids) and not ap_errs, [oks, slid, mids, ap_errs])
     ap_cx.close()
 
+    # ----- R2 batch C item 6: letting go of a push finds the copies each moved stroke touches exactly as the plain way does
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    c6_errs = []
+    for c6_sym, c6_n in (("p6", 36), ("p1", 32), ("p6m", 36), ("pgg", 32)):
+        page.evaluate("""([sym,N])=>{$('sym').value=sym;fresh(N,sym,1);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();$('fadeUi').checked=false;
+          setTool('paint');setPaintTool('pencil');setSlider('pen',2);setSlider('op',100);}""", [c6_sym, c6_n])
+        for i, col in enumerate(("#d62828", "#1d3557", "#2a9d8f", "#f4a261", "#6a4c93", "#000000")):
+            page.evaluate(f"setInk('{col}')")
+            y = 260 + 60 * i
+            page.mouse.move(450, y); page.mouse.down(); page.mouse.move(700, y + 50, steps=6); page.mouse.move(520, y + 110, steps=6); page.mouse.up()
+        page.wait_for_timeout(300)
+        r = page.evaluate("""()=>{
+          const fwd=(x,y)=>[x+0.37+0.02*Math.sin(y),y+0.21];   // no .reaches: every stroke is moved
+          const out=moveArt(S.art,fwd,true),lim=4*S.N,groups=[];
+          for(let i=0;i<out.length;){const g=out[i].g;let j=i;while(j<out.length&&out[j].g===g)j++;groups.push([g,out.slice(i,j)]);i=j;}
+          // the plain way: every unit the boxes cover, row by row, each copy once in the order met
+          const ref=g=>{
+            const marked=new Set();let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;
+            for(const b of boxesOf(g)){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
+              X0=Math.min(X0,x0);Y0=Math.min(Y0,y0);X1=Math.max(X1,x1);Y1=Math.max(Y1,y1);
+              for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)marked.add(x+','+y);}
+            const seen=new Map();
+            for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++)if(marked.has(x+','+y))
+              for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]),k=tileKey(o.s,o.t);if(!seen.has(k))seen.set(k,{s:o.s,T:inv(o.t)});}
+            return [...seen.values()];
+          };
+          let bad=0,multi=0;
+          for(const [g,rs] of groups){const want=JSON.stringify(ref(g)),got=JSON.stringify(rs.map(r=>({s:r.s,T:r.T})));if(want!==got)bad++;if(rs.length>1)multi++;}
+          return {bad,n:groups.length,multi,recs:out.length};}""")
+        check(f"item 6 ({c6_sym}): every moved stroke gets its copies in the same order as the plain look-up", r["bad"] == 0 and r["n"] >= 6 and r["multi"] >= 3, [c6_sym, r])
+    check("item 6: no errors in the browser console", not errors, errors[:3])
+
     # ----- I8 step 2a: ready shapes and Corners (08i)
     page.evaluate("localStorage.clear()")
     page.reload()
