@@ -151,12 +151,12 @@ $('hex').onchange=()=>chooseInk(readHex()||ink);
 // Recent colours, in the palettes and (the newest five) on the paint bar
 function showRecent(){$('recent').replaceChildren(...recent.map(swatch));$('inkRecent').replaceChildren(...recent.slice(0,5).map(swatch));}
 function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);showRecent();
-  try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}if(typeof showGrad==='function')showGrad();
+  try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}showGrad();
   const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
 function setPaintTool(t){
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
-  if(t!=='thread'&&typeof threadOff==='function')threadOff();  // P11: another tool puts the lit thread away
+  if(t!=='thread')threadOff();  // P11: another tool puts the lit thread away
   if(t!=='poly')corners=null;  // I8: another tool drops unfinished corners
   paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();
 }

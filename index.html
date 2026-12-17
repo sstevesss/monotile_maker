@@ -1386,7 +1386,7 @@ function startTile({box:[u0,u1,v0,v1],inside}){
 const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t)});
 const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym)setup(S.N,S.sym);  // (the grid depends on nothing else)
   $('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
-  if(document.body.classList.contains('one')!==(S.count===1)&&typeof showMode==='function')queueMicrotask(showMode);};
+  if(document.body.classList.contains('one')!==(S.count===1))queueMicrotask(showMode);};
 function owner(x,y){const {k,g}=lookup(x,y);return {s:S.s[k],t:comp(g,S.h[k])};}
 // the owner of the cell under a point in lattice coordinates
 const ownerAt=(px,py)=>GRID.ownerAt(px,py);
@@ -1493,8 +1493,8 @@ function remember(before){
 function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);remember(before);refresh();}
 // Fit my shape also turns the view (and sets the corner angle and stretch): a step that did so puts those back as well
 const viewWith=b=>{const c=copy(S);if(b.view)c.view=fitLook();return c;};
-function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}if(typeof curGrad==='function')curGrad();refresh();showRedo(true);}
-function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}if(typeof curGrad==='function')curGrad();refresh();showRedo(future.length>0);}
+function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();showRedo(true);}
+function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();showRedo(future.length>0);}
 
 // ---------- geometry ----------
 const val=id=>+$(id).value;
@@ -1569,7 +1569,7 @@ function outlinesNow(){
   const out=[...Array(S.count).keys()].map(s=>outline(s,smooth));
   outlineMemo={key,s:S.s.slice(),h:S.h.slice(),out};return out;
 }
-const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;autosave();redraw();if(document.body.matches('.one,.two-mode'))showMode();syncControls();if(typeof showMagicBox==='function')showMagicBox();};
+const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;autosave();redraw();if(document.body.matches('.one,.two-mode'))showMode();syncControls();showMagicBox();};
 const pathOf=lists=>{const p=new Path2D();for(const l of lists){l.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();}return p;};
 
 // ---------- colours: your own mix, and inks that follow the tile colour ----------
@@ -3142,7 +3142,7 @@ function paintUp(d){
   if(g.st)g.st=g.st.map(([f,c])=>[r3(f),c]);if(g.md)g.md=g.md.map(r3);
   if(g.gr&&(d.grad||d.gh)){if(d.grad)lastGrad={t:d.grad.t,s:d.grad.s};gradOwn(g);showGradBox();}  // P6.5: the gradient its handles reshape
   if(!a.recs.length)S.art=d.start.art;
-  if(g.mg&&typeof showMagicBox==='function')showMagicBox();  // P9g: the box now reshapes this stroke
+  if(g.mg)showMagicBox();  // P9g: the box now reshapes this stroke
 }
 
 // ----- pick: the colour under the pointer -----
@@ -6834,12 +6834,12 @@ $('hex').onchange=()=>chooseInk(readHex()||ink);
 // Recent colours, in the palettes and (the newest five) on the paint bar
 function showRecent(){$('recent').replaceChildren(...recent.map(swatch));$('inkRecent').replaceChildren(...recent.slice(0,5).map(swatch));}
 function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);showRecent();
-  try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}if(typeof showGrad==='function')showGrad();
+  try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}showGrad();
   const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
 function setPaintTool(t){
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
-  if(t!=='thread'&&typeof threadOff==='function')threadOff();  // P11: another tool puts the lit thread away
+  if(t!=='thread')threadOff();  // P11: another tool puts the lit thread away
   if(t!=='poly')corners=null;  // I8: another tool drops unfinished corners
   paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();
 }
@@ -7097,12 +7097,12 @@ function syncPaintBar(){
   $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select'||t==='thread';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
-  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();if(typeof showMagicBox==='function')showMagicBox();
+  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();showMagicBox();
   $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
   for(const b of document.querySelectorAll('[data-fill]'))pressed(b,b.dataset.fill===fillKind);showGrad();
   $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase'&&!isMagic(t);
   for(const b of document.querySelectorAll('[data-brush]'))pressed(b,t==='pencil'&&b.dataset.brush===brushStyle);
-  pressed($('brushBtn'),isBrush(t));$('magicSeg').hidden=!isMagic(t);pressed($('magicBtn'),isMagic(t));if(typeof syncBrushRow==='function')syncBrushRow();
+  pressed($('brushBtn'),isBrush(t));$('magicSeg').hidden=!isMagic(t);pressed($('magicBtn'),isMagic(t));syncBrushRow();
   const hint=t==='pattern'&&ownStamp()?'Click to place it. Drag as you place it to turn it.':hints[t]||'';$('paintHint').hidden=!hint;$('paintHint').textContent=hint;
   $('inkBtn').hidden=t==='erase'||t==='pick'||t==='select';
   pressed($('shapesBtn'),isShape(t));
@@ -7118,7 +7118,7 @@ function syncPaintDock(){
   const aper=!!document.body.dataset.aper,on=aper?aperDoodling():tool==='paint'&&shown==='Draw',inSheet=phone();
   // R1: on a computer the paint tools sit in the strip and stay there
   for(const id of ['paintTools','paintBar']){const off=inSheet||id==='paintTools'?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
-  if(typeof syncSculptBar==='function')syncSculptBar();
+  syncSculptBar();
   if(!on){colourPop(false);if(popLent){galOpen(false);for(const k of ['fx','layers','magic'])popOpen(k,false);}}
   if(ringReady)ringSync();
 }
@@ -7140,7 +7140,7 @@ function colourPop(open){
   if(open&&!phone())popPlace(p,$('inkBtn'));else p.style.maxHeight='';
 }
 // a colour chosen from a palette or the picker ends rainbow ink
-function chooseInk(c){$('rainbow').checked=false;setInk(c);if(typeof gradTakesInk==='function')gradTakesInk(c);}
+function chooseInk(c){$('rainbow').checked=false;setInk(c);gradTakesInk(c);}
 function rainbowSwatch(){
   const b=document.createElement('button');b.id='rainbowSw';b.className='sw rainbow tiles-only';b.title='Rainbow ink: the colour changes along the line. Press again to stop';
   b.setAttribute('aria-label','Rainbow ink');b.onclick=()=>{$('rainbow').checked=!$('rainbow').checked;showInk();};return b;

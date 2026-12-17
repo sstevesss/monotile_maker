@@ -1034,7 +1034,7 @@ function paintUp(d){
   if(g.st)g.st=g.st.map(([f,c])=>[r3(f),c]);if(g.md)g.md=g.md.map(r3);
   if(g.gr&&(d.grad||d.gh)){if(d.grad)lastGrad={t:d.grad.t,s:d.grad.s};gradOwn(g);showGradBox();}  // P6.5: the gradient its handles reshape
   if(!a.recs.length)S.art=d.start.art;
-  if(g.mg&&typeof showMagicBox==='function')showMagicBox();  // P9g: the box now reshapes this stroke
+  if(g.mg)showMagicBox();  // P9g: the box now reshapes this stroke
 }
 
 // ----- pick: the colour under the pointer -----

@@ -2616,6 +2616,12 @@ with page_with_hooks(HOOK) as (page, errors):
     check("R2 E: the eight remembered switches keep 'off' and 'on' under the same names, come back off after a reload, and on when kept on",
           all(k == [True, "off", "on"] for k in kept) and back == [False] * 8 and back_on == [True] * 8, [kept, back, back_on])
 
+    # ----- R2 batch E tidying: the guards that asked "is this function there yet?" are gone because each is a function declaration (there from the first line)
+    guard = page.evaluate("""()=>['showMode','curGrad','showGrad','threadOff','showMagicBox','syncBrushRow','syncSculptBar','gradTakesInk'].map(n=>
+      Object.getOwnPropertyDescriptor(window,n)&&typeof window[n]==='function'&&!/=>/.test(String(window[n]).slice(0,60))&&String(window[n]).startsWith('function'))""")
+    check("R2 E: every function whose 'is it there yet?' guard was removed is a function declaration (made before any other line runs, so the guard was always true), "
+          "and the page starts with no errors", all(guard), guard)
+
     # ----- R2 batch D item 14: the SVG writes each stroke once and uses it for every copy in a kaleidoscope
     page.evaluate("""()=>{$('sym').value='p6m';fresh(36,'p6m',1);if(!isFree('p6m'))setSlider('angle',GRID.angle);setSlider('stretch',1);
       setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""")

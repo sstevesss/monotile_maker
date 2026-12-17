@@ -29,12 +29,12 @@ function syncPaintBar(){
   $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select'||t==='thread';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
-  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();if(typeof showMagicBox==='function')showMagicBox();
+  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();showMagicBox();
   $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
   for(const b of document.querySelectorAll('[data-fill]'))pressed(b,b.dataset.fill===fillKind);showGrad();
   $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase'&&!isMagic(t);
   for(const b of document.querySelectorAll('[data-brush]'))pressed(b,t==='pencil'&&b.dataset.brush===brushStyle);
-  pressed($('brushBtn'),isBrush(t));$('magicSeg').hidden=!isMagic(t);pressed($('magicBtn'),isMagic(t));if(typeof syncBrushRow==='function')syncBrushRow();
+  pressed($('brushBtn'),isBrush(t));$('magicSeg').hidden=!isMagic(t);pressed($('magicBtn'),isMagic(t));syncBrushRow();
   const hint=t==='pattern'&&ownStamp()?'Click to place it. Drag as you place it to turn it.':hints[t]||'';$('paintHint').hidden=!hint;$('paintHint').textContent=hint;
   $('inkBtn').hidden=t==='erase'||t==='pick'||t==='select';
   pressed($('shapesBtn'),isShape(t));
@@ -50,7 +50,7 @@ function syncPaintDock(){
   const aper=!!document.body.dataset.aper,on=aper?aperDoodling():tool==='paint'&&shown==='Draw',inSheet=phone();
   // R1: on a computer the paint tools sit in the strip and stay there
   for(const id of ['paintTools','paintBar']){const off=inSheet||id==='paintTools'?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
-  if(typeof syncSculptBar==='function')syncSculptBar();
+  syncSculptBar();
   if(!on){colourPop(false);if(popLent){galOpen(false);for(const k of ['fx','layers','magic'])popOpen(k,false);}}
   if(ringReady)ringSync();
 }
@@ -72,7 +72,7 @@ function colourPop(open){
   if(open&&!phone())popPlace(p,$('inkBtn'));else p.style.maxHeight='';
 }
 // a colour chosen from a palette or the picker ends rainbow ink
-function chooseInk(c){$('rainbow').checked=false;setInk(c);if(typeof gradTakesInk==='function')gradTakesInk(c);}
+function chooseInk(c){$('rainbow').checked=false;setInk(c);gradTakesInk(c);}
 function rainbowSwatch(){
   const b=document.createElement('button');b.id='rainbowSw';b.className='sw rainbow tiles-only';b.title='Rainbow ink: the colour changes along the line. Press again to stop';
   b.setAttribute('aria-label','Rainbow ink');b.onclick=()=>{$('rainbow').checked=!$('rainbow').checked;showInk();};return b;
