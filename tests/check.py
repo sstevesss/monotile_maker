@@ -4492,6 +4492,17 @@ with page_with_hooks(HOOK) as (page, errors):
     ob.wait_for_timeout(100)
     p_out = ob.evaluate(OBPIX, [round(pt[0]), round(pt[1])])
     check("object list: pointing at a row outlines its object on the drawing (the pixel on the outline changes) and it goes when the pointer leaves", p_in != p_out and ob.evaluate("objHover===null"), [pt, p_in, p_out])
+    # m2. the copy picked from the list is the nearest to the middle, in every kind of repeat (against a slower search over the cells)
+    near = ob.evaluate("""([syms,N])=>{const out=[];for(const [sym,count] of syms){
+      $('sym').value=sym;fresh(N,sym,count);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();
+      const g={k:'line',c:'#e63946',w:1,p:[N*0.3,N*0.2,N*0.6,N*0.35]};S.art=recordsFor(g);if(!S.art.length){out.push([sym,count,'none']);continue;}
+      const M=screen(),mid=P(M,...toGridM(M,cv.clientWidth/2,cv.clientHeight/2)),c=objCentre([g]);
+      const dist=it=>{const q=P(M,...ap(it[0].h,c[0],c[1]));return Math.hypot(q[0]-mid[0],q[1]-mid[1]);};
+      out.push([sym,count,+dist(objItems([g])).toFixed(3),+dist(objItemsScan([g])).toFixed(3)]);}return out;}""",
+        [[["p1", 1], ["pgg", 1], ["p4g", 1], ["p6m", 1], ["p3", 1], ["p31m", 1], ["cmm", 1], ["p4", 2], ["p6", 2], ["p2", 2]], 36])
+    check("object list: the copy picked from the list is as near the middle of the screen as a search over the cells finds, in 10 kinds of repeat (one and two tiles)",
+          all(len(r) == 4 and r[2] <= r[3] + 0.01 for r in near), near)
+    ob.evaluate("fresh(32,'p1',1);S.art=NOART;refresh()")
     # n. the Old painting is not made of objects
     ob.evaluate("S.paint[0]=new Uint8Array(768*768);S.paint[0][5000]=3;curLayer=0;refresh()")
     old = ob.evaluate("[$('objCount').textContent,$('objList').children.length,$('objTop').disabled]")

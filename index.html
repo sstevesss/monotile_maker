@@ -601,7 +601,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="objectsPop" class="pill pop" role="dialog" aria-label="Objects" hidden>
   <header>Objects <button id="objClose" class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <p id="objCount"></p>
-  <input id="objFind" type="search" placeholder="Find by name, shape or colour" aria-label="Find an object by name, shape or colour" title="Type a name, a kind of shape (line, stamp, shape...) or a colour (pink, grey...) to find objects. The search covers every object on the layer">
+  <input id="objFind" type="text" placeholder="Find by name, shape or colour" aria-label="Find an object by name, shape or colour" title="Type a name, a kind of shape (line, stamp, shape...) or a colour (pink, grey...) to find objects. The search covers every object on the layer">
   <div id="objList" role="listbox" aria-multiselectable="true" aria-label="Objects on this layer, top first"></div>
   <p id="objMore" hidden></p>
   <footer>
@@ -5461,17 +5461,32 @@ function objCentre(gs){
   let x=0,y=0,n=0;for(const g of gs){const q=selSamples(g);for(let i=0;i<q.length;i+=2){x+=q[i];y+=q[i+1];n++;}}
   return n?[x/n,y/n]:[0,0];
 }
-// the items for objects gs (a group's parts share one place): the copy lying nearest the middle of the screen
+// the items for objects gs (a group's parts share one place): the copy lying nearest the middle of the screen. Every copy of the
+// pattern is a repeat operation (G.ops) and a whole number of repeats (W x H); each operation with each inner map gives one, and the
+// repeats nearest the middle are tried (the screen decides which is nearest)
 function objItems(gs){
   if(!gs.length)return [];
+  const r0=S.art.find(r=>r.g===gs[0]);if(!r0)return [];
+  const M=screen(),mid=toGridM(M,(cv.clientWidth||innerWidth)/2,(cv.clientHeight||innerHeight)/2),c=objCentre(gs),mp=P(M,...mid);
+  let best=null,bd=Infinity;
+  for(const op of G.ops)for(const J of innerMaps()){
+    const e=comp(op,comp(J,r0.T)),p=ap(e,c[0],c[1]),m0=Math.round((mid[0]-p[0])/G.W),n0=Math.round((mid[1]-p[1])/G.H);
+    for(let m=m0-1;m<=m0+1;m++)for(let n=n0-1;n<=n0+1;n++){
+      const h=[e[0],e[1],e[2],e[3],e[4]+m*G.W,e[5]+n*G.H],q=P(M,...ap(h,c[0],c[1])),d=(q[0]-mp[0])**2+(q[1]-mp[1])**2;
+      if(d<bd){bd=d;best=h;}}
+  }
+  return gs.map(g=>({g,h:best||[1,0,0,1,0,0]}));
+}
+// the same by looking at the cells round the middle (slower; kept for the checks to compare with)
+function objItemsScan(gs){
   const M=screen(),W=cv.clientWidth||innerWidth,H=cv.clientHeight||innerHeight,mid=toGridM(M,W/2,H/2),c=objCentre(gs);
   const r0=S.art.find(r=>r.g===gs[0]);if(!r0)return [];
   const Js=innerMaps(),seen=new Map(),units=new Set(),R=Math.max(G.W,G.H)*1.1,st=4*S.N;
   for(let y=mid[1]-R;y<=mid[1]+R;y+=st)for(let x=mid[0]-R;x<=mid[0]+R;x+=st)copiesIn(x,y,Math.min(x+st,mid[0]+R),Math.min(y+st,mid[1]+R),seen,units);
-  let best=null,bd=Infinity;
+  const mp=P(M,...mid);let best=null,bd=Infinity;
   for(const o of seen.values()){
     if(o.s!==r0.s)continue;
-    for(const J of Js){const h=comp(o.t,comp(J,r0.T)),p=ap(h,c[0],c[1]),d=(p[0]-mid[0])**2+(p[1]-mid[1])**2;if(d<bd){bd=d;best=h;}}
+    for(const J of Js){const h=comp(o.t,comp(J,r0.T)),p=P(M,...ap(h,c[0],c[1])),d=(p[0]-mp[0])**2+(p[1]-mp[1])**2;if(d<bd){bd=d;best=h;}}
   }
   return gs.map(g=>({g,h:best||[1,0,0,1,0,0]}));
 }
@@ -9379,13 +9394,22 @@ function objMake(r,i,bg,picked){
     const t=document.createElement('button');t.className='ot';t.textContent=objOpened.has(r.gi)?'▼':'▶';t.setAttribute('aria-label',(objOpened.has(r.gi)?'Close ':'Open ')+r.name);
     t.title=objOpened.has(r.gi)?'Close this group':'Open this group to see its parts';t.setAttribute('aria-expanded',objOpened.has(r.gi));el.append(t);
   }
-  const cv=objThumb(r.type==='g'?r.gs.slice().reverse():[r.g],bg),pic=document.createElement('canvas');pic.width=pic.height=OBJ_PX;pic.getContext('2d').drawImage(cv,0,0);pic.setAttribute('aria-hidden','true');
+  // the picture is drawn when the row comes into view (objSeen), so opening a long list costs only the rows you can see
+  const pic=document.createElement('canvas');pic.width=pic.height=OBJ_PX;pic.setAttribute('aria-hidden','true');
+  el._pic=()=>pic.getContext('2d').drawImage(objThumb(r.type==='g'?r.gs.slice().reverse():[r.g],bg),0,0);
   const tx=document.createElement('span'),b=document.createElement('b'),sm=document.createElement('small');tx.className='on_';b.textContent=r.name;b.title=r.type==='g'?'Double-click to rename this group':'Double-click to rename';sm.textContent=r.sub;tx.append(b,sm);
   const eye=document.createElement('button');eye.className='oe';eye.setAttribute('aria-label',(hid?'Show ':'Hide ')+r.name);
   eye.title=hid?'Hidden: click to show it again, in every copy':'Click to hide it, in every copy and in every picture and file you save';eye.innerHTML=objIcon(hid?'eyeoff':'eye');
   el.append(pic,tx,eye);return el;
 }
 function objCurrent(){return paintLayer();}
+var objIO=null;
+function objWatch(list){
+  if(objIO)objIO.disconnect();
+  if(!self.IntersectionObserver){for(const el of list.children)if(el._pic)el._pic();return;}
+  objIO=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){objIO.unobserve(en.target);if(en.target._pic)en.target._pic();}},{root:list,rootMargin:'120px 0px'});
+  for(const el of list.children)if(el._pic)objIO.observe(el);
+}
 // the list, rebuilt when something it shows changed
 function objBuildList(force){
   const pop=$('objectsPop'),list=$('objList'),cur=objCurrent(),Ly=cur?layerById(cur):null,bg=objBg();
@@ -9399,7 +9423,7 @@ function objBuildList(force){
   }
   $('objFind').disabled=false;
   const m=objModel(cur),picked=objPicked();objRows=m.rows;
-  list.replaceChildren(...m.rows.map((r,i)=>objMake(r,i,bg,picked)));
+  list.replaceChildren(...m.rows.map((r,i)=>objMake(r,i,bg,picked)));objWatch(list);
   $('objCount').textContent=m.all!==undefined?`On ${Ly.name} · ${m.all} of ${m.total} objects match`:`On ${Ly.name} · ${m.total} object${m.total===1?'':'s'}${m.total?', top first':''}`;
   $('objMore').hidden=!m.more;if(m.more)$('objMore').textContent=`Showing the top ${OBJ_ROWS}. Type in the box above to find the ${m.more} older ones.`;
   if(!m.rows.length){const e=document.createElement('p');e.className='objNone';e.style.cssText='margin:8px 4px;font-size:12.5px;opacity:.75';e.textContent=objSearch?'Nothing matches that.':'Nothing is painted on this layer yet.';list.append(e);}
@@ -9508,7 +9532,8 @@ $('objLayer').onclick=()=>{
   m.hidden=false;
 };
 $('objFind').addEventListener('input',()=>{objSearch=$('objFind').value;objSync();});
-$('objFind').addEventListener('keydown',e=>{if(e.key==='Escape'&&$('objFind').value){e.stopPropagation();e.preventDefault();$('objFind').value='';objSearch='';objSync();}});
+// Esc in the box clears the search first, then closes the list
+$('objFind').addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopPropagation();e.preventDefault();if($('objFind').value){$('objFind').value='';objSearch='';objSync();}else popBack();});
 $('objectsPop').addEventListener('pointerdown',e=>{if(!e.target.closest('#objLayers,#objLayer'))$('objLayers').hidden=true;});
 $('pbObjects').onclick=()=>popOpen('objects');
 objReady=true;

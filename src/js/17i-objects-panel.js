@@ -63,13 +63,22 @@ function objMake(r,i,bg,picked){
     const t=document.createElement('button');t.className='ot';t.textContent=objOpened.has(r.gi)?'▼':'▶';t.setAttribute('aria-label',(objOpened.has(r.gi)?'Close ':'Open ')+r.name);
     t.title=objOpened.has(r.gi)?'Close this group':'Open this group to see its parts';t.setAttribute('aria-expanded',objOpened.has(r.gi));el.append(t);
   }
-  const cv=objThumb(r.type==='g'?r.gs.slice().reverse():[r.g],bg),pic=document.createElement('canvas');pic.width=pic.height=OBJ_PX;pic.getContext('2d').drawImage(cv,0,0);pic.setAttribute('aria-hidden','true');
+  // the picture is drawn when the row comes into view (objSeen), so opening a long list costs only the rows you can see
+  const pic=document.createElement('canvas');pic.width=pic.height=OBJ_PX;pic.setAttribute('aria-hidden','true');
+  el._pic=()=>pic.getContext('2d').drawImage(objThumb(r.type==='g'?r.gs.slice().reverse():[r.g],bg),0,0);
   const tx=document.createElement('span'),b=document.createElement('b'),sm=document.createElement('small');tx.className='on_';b.textContent=r.name;b.title=r.type==='g'?'Double-click to rename this group':'Double-click to rename';sm.textContent=r.sub;tx.append(b,sm);
   const eye=document.createElement('button');eye.className='oe';eye.setAttribute('aria-label',(hid?'Show ':'Hide ')+r.name);
   eye.title=hid?'Hidden: click to show it again, in every copy':'Click to hide it, in every copy and in every picture and file you save';eye.innerHTML=objIcon(hid?'eyeoff':'eye');
   el.append(pic,tx,eye);return el;
 }
 function objCurrent(){return paintLayer();}
+var objIO=null;
+function objWatch(list){
+  if(objIO)objIO.disconnect();
+  if(!self.IntersectionObserver){for(const el of list.children)if(el._pic)el._pic();return;}
+  objIO=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){objIO.unobserve(en.target);if(en.target._pic)en.target._pic();}},{root:list,rootMargin:'120px 0px'});
+  for(const el of list.children)if(el._pic)objIO.observe(el);
+}
 // the list, rebuilt when something it shows changed
 function objBuildList(force){
   const pop=$('objectsPop'),list=$('objList'),cur=objCurrent(),Ly=cur?layerById(cur):null,bg=objBg();
@@ -83,7 +92,7 @@ function objBuildList(force){
   }
   $('objFind').disabled=false;
   const m=objModel(cur),picked=objPicked();objRows=m.rows;
-  list.replaceChildren(...m.rows.map((r,i)=>objMake(r,i,bg,picked)));
+  list.replaceChildren(...m.rows.map((r,i)=>objMake(r,i,bg,picked)));objWatch(list);
   $('objCount').textContent=m.all!==undefined?`On ${Ly.name} · ${m.all} of ${m.total} objects match`:`On ${Ly.name} · ${m.total} object${m.total===1?'':'s'}${m.total?', top first':''}`;
   $('objMore').hidden=!m.more;if(m.more)$('objMore').textContent=`Showing the top ${OBJ_ROWS}. Type in the box above to find the ${m.more} older ones.`;
   if(!m.rows.length){const e=document.createElement('p');e.className='objNone';e.style.cssText='margin:8px 4px;font-size:12.5px;opacity:.75';e.textContent=objSearch?'Nothing matches that.':'Nothing is painted on this layer yet.';list.append(e);}
@@ -192,7 +201,8 @@ $('objLayer').onclick=()=>{
   m.hidden=false;
 };
 $('objFind').addEventListener('input',()=>{objSearch=$('objFind').value;objSync();});
-$('objFind').addEventListener('keydown',e=>{if(e.key==='Escape'&&$('objFind').value){e.stopPropagation();e.preventDefault();$('objFind').value='';objSearch='';objSync();}});
+// Esc in the box clears the search first, then closes the list
+$('objFind').addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopPropagation();e.preventDefault();if($('objFind').value){$('objFind').value='';objSearch='';objSync();}else popBack();});
 $('objectsPop').addEventListener('pointerdown',e=>{if(!e.target.closest('#objLayers,#objLayer'))$('objLayers').hidden=true;});
 $('pbObjects').onclick=()=>popOpen('objects');
 objReady=true;
