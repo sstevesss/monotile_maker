@@ -11,6 +11,9 @@ import ast, concurrent.futures, functools, json, os, pathlib, re, subprocess, sy
 HERE = pathlib.Path(__file__).resolve().parent
 CHECK = HERE / "check.py"
 TIMES = pathlib.Path(tempfile.gettempdir()) / "monotile-check-times.json"
+# how long each part took on a 4-core cloud computer (2026-12-17): a computer with no times of its own yet (every fresh cloud
+# session) still starts the longest parts first, instead of meeting them at the end of the list and waiting minutes for them
+SEED = HERE / "part_times.json"
 TOGETHER = ()
 MARK = re.compile(r"^    # -{5,} (.*)")
 
@@ -143,7 +146,8 @@ sys.stdout.reconfigure(errors="replace")  # an arrow in a message must not stop 
 
 def main(words, workers=None):
     cut = parts()[0]
-    old = json.loads(TIMES.read_text()) if TIMES.exists() else {}
+    old = json.loads(SEED.read_text()) if SEED.exists() else {}
+    old.update(json.loads(TIMES.read_text()) if TIMES.exists() else {})
     if "--list" in words:
         for c in cut:
             print(f"{old.get(c[0], 0):5.0f} s  {c[0]}")
@@ -153,7 +157,7 @@ def main(words, workers=None):
         print("No part has that in its title. See  python tests/check.py --list")
         return 1
     todo.sort(key=lambda i: -old.get(cut[i][0], 1e9))
-    workers = workers or int(os.environ.get("CHECK_WORKERS", 0)) or max(2, min(8, (os.cpu_count() or 4) // 2))
+    workers = workers or int(os.environ.get("CHECK_WORKERS", 0)) or (lambda n: n if n <= 4 else min(8, n // 2))(os.cpu_count() or 4)  # a small computer uses every core
     t0 = time.time()
     env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
 

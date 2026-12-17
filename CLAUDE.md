@@ -30,7 +30,7 @@ with GitHub Pages from `main`.
 - `python tests/check.py`: pass/fail safety net, all of it in about 3-4 minutes (2026-12-14; it was 18). Its first check fails if
   `index.html` does not match a fresh build of `src/`. While working: `python tests/check.py word` runs only the parts with that word
   in their title (`--list` shows them with their times). Run all of it before every push; not for changes to notes only.
-- How it runs: `tests/parts.py` cuts the long middle of `check.py` at its `# ----- title` lines and runs each part in its own browser, eight at once
+- How it runs (a 4-core computer, like the cloud ones, uses all 4; `tests/part_times.json` = part times from a cloud run, so a fresh computer still starts the longest parts first; refresh it now and then from the temp folder's `monotile-check-times.json`): `tests/parts.py` cuts the long middle of `check.py` at its `# ----- title` lines and runs each part in its own browser, eight at once
   (`CHECK_WORKERS`). A part starts on an empty page with the welcome note put away. The helpers and values it uses from earlier parts
   are found by their names and carried over, but not what earlier parts did to the page: set up the theme, angle and so on yourself.
   New checks: give them a `# ----- title` line. Parts sharing a browser page made with `new_page` stay together. A part that fails is run once more on its own; a NOTE says when it
