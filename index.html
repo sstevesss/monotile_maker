@@ -243,6 +243,7 @@ body.bare .pill,body.bare #side,body.bare #hello{visibility:hidden!important;opa
 #keys dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0 0 14px;font-size:13px}#keys dd{margin:0}
 kbd{font:600 11.5px ui-monospace,monospace;background:var(--chip);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
 @media (hover:none){.hover-only{display:none}}
+@media (max-width:700px){#shapeSeg:not([hidden]){display:grid;grid-template-columns:repeat(5,1fr)}#shapeSeg button,#side #shapeSeg button{min-width:44px;min-height:44px;justify-content:center}}  /* I8: nine shapes in two rows on phones, each a finger wide */
 @media (max-width:960px){#viewPill .lbl{display:none}}@media (max-width:900px){body:not(.folded-panel) #viewBtn{display:none}}  /* no room beside Undo with the panel open; the panel's Move and view page has the same */
 @media (max-width:800px){#viewMode{display:none}}
 
