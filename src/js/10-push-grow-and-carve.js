@@ -68,8 +68,12 @@ function push(from,to,start,R,M){
 }
 function brushAt(g){
   const M=screen(),R=(bv()-0.5)*M.s,[cx,cy]=GRID.cellAt(g[0],g[1]),reach=Math.min(S.N,Math.ceil(bv()*4));
-  return GRID.near(M,R+0.01,reach,GRID.type(cx,cy)).map(([dx,dy])=>[cx+dx,cy+dy]);
+  const type=GRID.type(cx,cy),key=GRID.name+'|'+M.a+'|'+M.b+'|'+M.c+'|'+M.d+'|'+R+'|'+reach+'|'+type;
+  // the same brush on the same view asks again and again (Grow and Carve once per move): keep the offsets of the last few
+  if(!nearMemo.has(key)){if(nearMemo.size>=24)nearMemo.clear();nearMemo.set(key,GRID.near(M,R+0.01,reach,type));}
+  return nearMemo.get(key).map(([dx,dy])=>[cx+dx,cy+dy]);
 }
+const nearMemo=new Map();
 let minHit=false; // a brush step was held back by the minimum tile size (the pointer code says so once)
 function paint(g,brushTile){
   const adding=tool==='add',keep=$('one').checked,oldS=S.s.slice(),oldH=S.h.slice(),done=[],was=minOn()?tileSizes():null;let pending=brushAt(g),progress=true,moved=false;

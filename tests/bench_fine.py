@@ -8,7 +8,7 @@ The brush is scaled so it covers the same part of the screen as on the coarse gr
 lattice units, and a fine unit is 1/6 of a coarse one): slider = 6 x (size / paired coarse size), with the slider's limit raised.
 bench.py runs everything when imported, so the two pieces of it this needs (the frame setup and read-out) are read from its text.
 Numbers depend on the computer, so only compare runs made on the same one, in the same session."""
-import pathlib, re, statistics, sys, tempfile
+import os, pathlib, re, statistics, sys, tempfile
 
 from playwright.sync_api import sync_playwright
 
@@ -30,7 +30,7 @@ ROWS = """([N,sym,ref])=>{
  let s=performance.now();T.fresh(N,sym,1);R['fresh cold']=+(performance.now()-s).toFixed(1);T.refresh();T.draw();
  R['cells']=G.K;
  R['fresh warm']=time(()=>T.fresh(N,sym,1),5);
- T.setSlider('zoom',32);T.setSlider('rot',0);T.setSlider('brush',Math.min(80,6*N/ref));T.refresh();T.draw();
+ T.setSlider('zoom',32);T.setSlider('rot',0);T.setSlider('brush',Math.min(80,6*N/ref/GRID.brushUnit(N)));T.refresh();T.draw();
  const M=T.screen(),R0=T.pushRadius(M),start=T.copy(T.S),from=[N*0.9,N*0.4];
  // a pushed tile, so smoothing and tracing have something to do
  for(let i=0;i<3;i++){const st=T.copy(T.S),f=T.push([N*(0.3+0.1*i),N*0.5],[N*(0.3+0.1*i)+N*0.08,N*0.55],st,R0,M);T.tidy();}
@@ -67,13 +67,15 @@ def one_run(chromium_args=None):
         page.add_init_script("window.keepPanel=true;try{localStorage.clear()}catch(e){}")
         page.goto(copy.as_uri())
         page.wait_for_timeout(500)
-        for label, sym, n, ref in CONFIGS:
+        only = os.environ.get("FINE_ONLY")   # e.g. FINE_ONLY="fp3 180,fp6 180": just those, frames only
+        configs = [c for c in CONFIGS if not only or c[0] in only.split(",")]
+        for label, sym, n, ref in ([] if only else configs):
             for k, v in page.evaluate(ROWS, [n, sym, ref]).items():
                 out[(k, label)] = v
-        for label, sym, n, ref in CONFIGS:
-            for what, key, painted in [("push", "1", False), ("push painted", "1", True), ("grow", "2", False)]:
+        for label, sym, n, ref in configs:
+            for what, key, painted in ([("grow", "2", False)] if only else [("push", "1", False), ("push painted", "1", True), ("grow", "2", False)]):
                 page.evaluate(FRAME_SETUP, [n, sym, painted])
-                page.evaluate("([v])=>{$('brush').max=80;__t.setSlider('brush',v);}", [min(80, 6 * n / ref)])
+                page.evaluate("([v])=>{$('brush').max=80;__t.setSlider('brush',v);}", [min(80, 6 * n / ref / page.evaluate('GRID.brushUnit(%d)' % n))])
                 page.keyboard.press(key)
                 box = page.locator("#c").bounding_box()
                 cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
@@ -101,7 +103,7 @@ def main():
     for r in results[0]:
         if r[0] not in rows:
             rows.append(r[0])
-    labels = [c[0] for c in CONFIGS]
+    labels = [c[0] for c in CONFIGS if not os.environ.get('FINE_ONLY') or c[0] in os.environ['FINE_ONLY'].split(',')]
     print(f"{'':26}" + "".join(f"{l:>17}" for l in labels))
     for row in rows:
         cells = []
