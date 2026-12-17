@@ -714,6 +714,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <option value="octagon">Octagon and square</option>
       <option value="circles">Circles and stars</option>
       <option value="waves">Wavy strips</option>
+      <option value="hexTri">Hexagons and triangles</option>
+      <option value="triChecker">Triangle checkerboard</option>
     </select></label>
     <div class="two" data-slider="balance|Size of tile A (%)|20|80|1|50"></div>
     <div data-slider="angle|Corner angle|15|90|0.01|90"></div>
@@ -876,6 +878,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-x="svg" title="The tile outline as a vector file, to scale in millimetres (for cutting machines and drawing apps)"><b>Tile outline</b><small>SVG, to scale in mm</small></button>
       <button data-x="patsvg" title="What is on screen as a vector file" class="aper-only"><b>Pattern outline</b><small>SVG of what is on screen</small></button>
       <button data-x="3d" title="A solid tile or a cookie-cutter style wall, as an STL file for 3D printing"><b>3D print</b><small>STL in a zip</small></button>
+      <button data-x="kit" title="Fill a laser sheet or a 3D printer bed with whole tiles: one cut file, or a 3D file with a colour for each kind of tile" class="tiles-only"><b>Print kit</b><small>Laser sheet or 3D print bed</small></button>
       <button data-x="link" title="A link that opens this design"><b>Link</b><small>Share it</small></button>
       <button data-x="project" title="Save the whole design to a file, or open one"><b>Project file</b><small>Save to open later</small></button>
     </div>
@@ -884,10 +887,17 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <div id="xOpts">
         <label class="row" data-for="pattern colouring">Size <select id="xSize"></select></label>
         <label class="row two tiles-only" data-for="tile svg 3d">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
-        <div class="tiles-only" data-for="svg 3d" data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
+        <div class="tiles-only" data-for="svg 3d kit" data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
         <div class="aper-only" data-for="svg 3d" data-slider="amm|Tile edge length (mm)|3|60|1|12"></div>
+        <div class="seg tiles-only" id="kitFor" data-for="kit" role="group" aria-label="What the kit is for"><button data-kitmode="laser" aria-pressed="true" title="Cut the tiles from one sheet with a laser: a file with every tile outline, shared edges cut once">Laser sheet</button><button data-kitmode="3d" aria-pressed="false" title="Print the tiles on a 3D printer bed, spaced apart, with a little clearance so they fit together">3D print bed</button></div>
+        <label class="row tiles-only" data-for="kit" title="The size of your laser sheet or printer bed. Tiles stay 5 mm inside its edge">Sheet <select id="kitSheet" title="The size of your laser sheet or printer bed. Tiles stay 5 mm inside its edge"></select></label>
+        <label class="row tiles-only" data-for="kit" data-kit="laser" title="Also put each tile's colour under the cut lines, for engraving or a preview"><input type="checkbox" id="kitColour" title="Also put each tile's colour under the cut lines, for engraving or a preview"> Show tile colours</label>
+        <div class="tiles-only" data-for="kit" data-kit="3d" data-slider="kitGap|Gap between tiles (mm)|1|10|0.5|3" title="How far apart the tiles are printed, so you can take them off the bed"></div>
+        <div class="tiles-only" data-for="kit" data-kit="3d" data-slider="kitClear|Fit clearance (mm per edge)|0|0.6|0.05|0.15" title="Each tile is shrunk this much all round so printed tiles slide together. 0.1 to 0.2 suits most printers"></div>
+        <div class="seg tiles-only" id="kitFile" data-for="kit" data-kit="3d" role="group" aria-label="Kind of 3D file"><button data-kitfile="3mf" aria-pressed="true" title="One file where each tile colour is its own part, ready for a multi-colour printer">Multi-colour (3MF)</button><button data-kitfile="stl" aria-pressed="false" title="One plain shape file (in a zip) with every tile in one colour">One colour (STL)</button></div>
+        <p data-for="kit">Tiles stay 5 mm inside the sheet's edge. Only whole tiles are used.</p>
         <div class="seg" id="x3d" data-for="3d" role="group" aria-label="Kind of 3D print"><button data-solid="1" aria-pressed="true" title="A solid tile you can hold and fit together with others">Solid tile</button><button data-solid="0" aria-pressed="false" title="A thin wall around the outline, like a cookie cutter">Cutter</button></div>
-        <div class="tiles-only" data-for="3d" data-slider="depth|Height (mm)|1|40|0.5|8"></div>
+        <div class="tiles-only" data-for="3d kit" data-kit="3d" data-slider="depth|Height (mm)|1|40|0.5|8"></div>
         <div class="aper-only" data-for="3d" data-slider="adepth|Height (mm)|1|40|0.5|8"></div>
         <p data-for="3d">A cutter is a thin wall around the outline. Check it in your slicer before printing.</p>
         <div data-for="link"><button id="share" class="go">Copy a link</button><p id="shareNote" class="shareNote" hidden></p>
@@ -1013,7 +1023,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <dt>Mouse wheel</dt><dd>Zoom; while painting a line, thicker or thinner as you go</dd>
     <dt><kbd>Ctrl</kbd> + wheel or drag</dt><dd>Paint: change the brush size any time (drag sideways)</dd>
     <dt>Arrow keys</dt><dd>Nudge the picked curve point or strokes (with <kbd>Shift</kbd>: ten times as far)</dd>
-    <dt><kbd>Delete</kbd></dt><dd>Remove the picked curve point or strokes</dd>
+    <dt><kbd>Delete</kbd></dt><dd>Remove the picked curve point or strokes (Select: a picked corner dot takes just that corner away)</dd>
+    <dt>Double-click</dt><dd>Select, on a shape made of corners: an edge adds a corner, a corner takes it away</dd>
     <dt><kbd>Esc</kbd></dt><dd>Let go of what is picked, or close what is open</dd>
   </dl>
   </div>

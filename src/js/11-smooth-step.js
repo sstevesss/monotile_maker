@@ -2,14 +2,14 @@
 // Each pixel joins whichever tile holds most of the area around it. The same rule applies
 // to every copy, so the result still tiles.
 function soften(){
-  const m=basis(0),near=GRID.types.map(t=>GRID.near(m,2.5,4,t).map(([x,y,d])=>[x,y,Math.exp(-d*d/4)]));
+  const m=basis(0),ku=GRID.kernel||1,near=GRID.types.map(t=>GRID.near(m,2.5*ku,4*ku,t).map(([x,y,d])=>[x,y,Math.exp(-d*d/(4*ku*ku))]));
   const before=copy(S),h=S.h.slice(),sp=S.s.slice();
   // Each cell is looked at by about 40 neighbours, so its owner is worked out once and remembered, in a
   // flat list over the box around the tile's cells. Votes are kept in small lists in the order they first
   // appear, so ties resolve as they always did.
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(const [x,y] of G.cells){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  const pad=12,bx=x0-pad,by=y0-pad,bw=x1-x0+1+2*pad,bh=y1-y0+1+2*pad,seen=new Array(bw*bh),keys=[],ws=[],os=[];
+  const pad=GRID.pad||12,bx=x0-pad,by=y0-pad,bw=x1-x0+1+2*pad,bh=y1-y0+1+2*pad,seen=new Array(bw*bh),keys=[],ws=[],os=[];
   for(let k=0;k<G.K;k++){
     const [x,y]=G.cells[k],mine=tileKey(S.s[k],S.h[k]),list=near[GRID.type(x,y)];keys.length=ws.length=os.length=0;
     for(let n=0;n<list.length;n++){

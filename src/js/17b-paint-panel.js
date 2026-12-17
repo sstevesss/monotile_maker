@@ -20,7 +20,7 @@ function syncPaintBar(){
     poly:'Click each corner, then the first one again to finish (or Enter). Backspace: one back. Esc: drop',
     select:paintLayer()===0?'Click a tile to pick its Old painting, then drag to move it, a corner to resize, the round handle to turn'
       :selBy==='lasso'?'Draw round the strokes to pick them, then drag to move, a corner to resize, the round handle to turn'
-      :'Click a stroke to pick it (Shift adds more), then drag to move, a corner to resize, the round handle to turn'};
+      :'Click a stroke to pick it (Shift adds more). Drag to move; corners resize, side handles slant, the round one turns'};
   if(isShape(t))lastShape=t;if(isBrush(t))lastBrush=t;if(isMagic(t))lastMagic=t;
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=!isShape(t)||t==='line';

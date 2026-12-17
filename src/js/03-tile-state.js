@@ -31,8 +31,8 @@ const edited=()=>!pristine||pristine.N!==S.N||pristine.sym!==S.sym||pristine.cou
 // the middle of the view is used. Two tiles split it along the grid line nearest its middle, so both halves
 // have straight edges. If the shape does not fit, the start is unchanged.
 function startTile({box:[u0,u1,v0,v1],inside}){
-  const pts=[];
-  for(let uy=v0;uy<v1;uy++)for(let ux=u0;ux<u1;ux++)for(const c of GRID.inUnit(ux,uy)){const p=GRID.centre(c[0],c[1]);if(inside(p[0],p[1]))pts.push(p);}
+  const pts=[],met=new Set();  // met: a grid whose cells overlap several units (the fine grid) lists a cell more than once
+  for(let uy=v0;uy<v1;uy++)for(let ux=u0;ux<u1;ux++)for(const c of GRID.inUnit(ux,uy)){const p=GRID.centre(c[0],c[1]);if(inside(p[0],p[1])&&!met.has(c[0]*65536+c[1])){met.add(c[0]*65536+c[1]);pts.push(p);}}
   if(pts.length!==G.K)return;
   const mid=pts.reduce((m,p)=>[m[0]+p[0]/G.K,m[1]+p[1]/G.K],[0,0]),want=S.N/2,b=basis(0);
   let best=null,bestD=Infinity;

@@ -9,7 +9,7 @@ const TIPS={
   brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',minSize:'Stop Push, Grow, Carve and smoothing from squeezing a tile smaller than a small brush (size 3). Only with more than one tile',
   sym:'How the copies are placed: slid, turned or mirrored',
   family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
-  balance:'How much of the shared area tile A gets. Resizes an unedited starting pair; also used by roundest and Fit my shape',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',
+  balance:'How much of the shared area tile A gets. Resizes an unedited starting pair (not the checkerboards); also used by roundest and Fit my shape',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',
   angle:'Corner angle of the grid: 90 gives squares, 60 gives rhombuses. Only for Slide and Half turns',
   stretch:'Stretch the repeat: above 1 makes it taller, below 1 wider, so squares become rectangles. Art stretches with it. Not for quarter turns or triangles',
   round:'Replace your shape with the roundest tile for these settings',
@@ -25,7 +25,7 @@ const TIPS={
   straight:'Draw edges that are within about a pixel of straight as true straight lines. The pixels are not changed',
   rot:'Turn the whole pattern on screen and in exports',zoom:'Make the pattern look bigger or smaller',
   lines:'Show or hide the lines between tiles',morph:'Preview edges changing from straight to your shape, left to right. Editing is paused',
-  mm:'Real-world size for SVG and 3D exports',
+  mm:'Real-world size for SVG, 3D and Print kit exports',
   depth:'How tall the 3D print is',
   
   save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor (Esc)',
@@ -46,7 +46,7 @@ for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the ti
     paint:'Paint on the tiles; every copy gets the same',pan:'Pan: drag to move the pattern around. Holding Space does too, with any tool'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
 for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',vine:'Vine: a magic brush. Draw a line and a stem with leaves grows along it',erase:'Eraser: rub out paint',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
-  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',tri:'Triangle: drag corner to corner',ngon:'Polygon: drag out from the middle; choose how many sides',star:'Star: drag out from the middle; choose how many points',round:'Rounded rectangle: drag corner to corner; choose how round its corners are',poly:'Corners: click once for each corner, then click the first one again to finish. Any shape, such as a lopsided triangle',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool',select:'Select: pick strokes to move, resize or turn them; every copy follows',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
+  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',tri:'Triangle: drag corner to corner',ngon:'Polygon: drag out from the middle; choose how many sides',star:'Star: drag out from the middle; choose how many points',round:'Rounded rectangle: drag corner to corner; choose how round its corners are',poly:'Corners: click once for each corner, then click the first one again to finish. Any shape, such as a lopsided triangle',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool but Select',select:'Select: pick strokes to move, resize, slant or turn them; every copy follows. Side handles slant, Alt+corner pulls one corner, dots move a shape\'s corners; double-click an edge adds a corner, double-click a corner takes it away',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';

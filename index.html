@@ -714,6 +714,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <option value="octagon">Octagon and square</option>
       <option value="circles">Circles and stars</option>
       <option value="waves">Wavy strips</option>
+      <option value="hexTri">Hexagons and triangles</option>
+      <option value="triChecker">Triangle checkerboard</option>
     </select></label>
     <div class="two" data-slider="balance|Size of tile A (%)|20|80|1|50"></div>
     <div data-slider="angle|Corner angle|15|90|0.01|90"></div>
@@ -876,6 +878,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-x="svg" title="The tile outline as a vector file, to scale in millimetres (for cutting machines and drawing apps)"><b>Tile outline</b><small>SVG, to scale in mm</small></button>
       <button data-x="patsvg" title="What is on screen as a vector file" class="aper-only"><b>Pattern outline</b><small>SVG of what is on screen</small></button>
       <button data-x="3d" title="A solid tile or a cookie-cutter style wall, as an STL file for 3D printing"><b>3D print</b><small>STL in a zip</small></button>
+      <button data-x="kit" title="Fill a laser sheet or a 3D printer bed with whole tiles: one cut file, or a 3D file with a colour for each kind of tile" class="tiles-only"><b>Print kit</b><small>Laser sheet or 3D print bed</small></button>
       <button data-x="link" title="A link that opens this design"><b>Link</b><small>Share it</small></button>
       <button data-x="project" title="Save the whole design to a file, or open one"><b>Project file</b><small>Save to open later</small></button>
     </div>
@@ -884,10 +887,17 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <div id="xOpts">
         <label class="row" data-for="pattern colouring">Size <select id="xSize"></select></label>
         <label class="row two tiles-only" data-for="tile svg 3d">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
-        <div class="tiles-only" data-for="svg 3d" data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
+        <div class="tiles-only" data-for="svg 3d kit" data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
         <div class="aper-only" data-for="svg 3d" data-slider="amm|Tile edge length (mm)|3|60|1|12"></div>
+        <div class="seg tiles-only" id="kitFor" data-for="kit" role="group" aria-label="What the kit is for"><button data-kitmode="laser" aria-pressed="true" title="Cut the tiles from one sheet with a laser: a file with every tile outline, shared edges cut once">Laser sheet</button><button data-kitmode="3d" aria-pressed="false" title="Print the tiles on a 3D printer bed, spaced apart, with a little clearance so they fit together">3D print bed</button></div>
+        <label class="row tiles-only" data-for="kit" title="The size of your laser sheet or printer bed. Tiles stay 5 mm inside its edge">Sheet <select id="kitSheet" title="The size of your laser sheet or printer bed. Tiles stay 5 mm inside its edge"></select></label>
+        <label class="row tiles-only" data-for="kit" data-kit="laser" title="Also put each tile's colour under the cut lines, for engraving or a preview"><input type="checkbox" id="kitColour" title="Also put each tile's colour under the cut lines, for engraving or a preview"> Show tile colours</label>
+        <div class="tiles-only" data-for="kit" data-kit="3d" data-slider="kitGap|Gap between tiles (mm)|1|10|0.5|3" title="How far apart the tiles are printed, so you can take them off the bed"></div>
+        <div class="tiles-only" data-for="kit" data-kit="3d" data-slider="kitClear|Fit clearance (mm per edge)|0|0.6|0.05|0.15" title="Each tile is shrunk this much all round so printed tiles slide together. 0.1 to 0.2 suits most printers"></div>
+        <div class="seg tiles-only" id="kitFile" data-for="kit" data-kit="3d" role="group" aria-label="Kind of 3D file"><button data-kitfile="3mf" aria-pressed="true" title="One file where each tile colour is its own part, ready for a multi-colour printer">Multi-colour (3MF)</button><button data-kitfile="stl" aria-pressed="false" title="One plain shape file (in a zip) with every tile in one colour">One colour (STL)</button></div>
+        <p data-for="kit">Tiles stay 5 mm inside the sheet's edge. Only whole tiles are used.</p>
         <div class="seg" id="x3d" data-for="3d" role="group" aria-label="Kind of 3D print"><button data-solid="1" aria-pressed="true" title="A solid tile you can hold and fit together with others">Solid tile</button><button data-solid="0" aria-pressed="false" title="A thin wall around the outline, like a cookie cutter">Cutter</button></div>
-        <div class="tiles-only" data-for="3d" data-slider="depth|Height (mm)|1|40|0.5|8"></div>
+        <div class="tiles-only" data-for="3d kit" data-kit="3d" data-slider="depth|Height (mm)|1|40|0.5|8"></div>
         <div class="aper-only" data-for="3d" data-slider="adepth|Height (mm)|1|40|0.5|8"></div>
         <p data-for="3d">A cutter is a thin wall around the outline. Check it in your slicer before printing.</p>
         <div data-for="link"><button id="share" class="go">Copy a link</button><p id="shareNote" class="shareNote" hidden></p>
@@ -1013,7 +1023,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <dt>Mouse wheel</dt><dd>Zoom; while painting a line, thicker or thinner as you go</dd>
     <dt><kbd>Ctrl</kbd> + wheel or drag</dt><dd>Paint: change the brush size any time (drag sideways)</dd>
     <dt>Arrow keys</dt><dd>Nudge the picked curve point or strokes (with <kbd>Shift</kbd>: ten times as far)</dd>
-    <dt><kbd>Delete</kbd></dt><dd>Remove the picked curve point or strokes</dd>
+    <dt><kbd>Delete</kbd></dt><dd>Remove the picked curve point or strokes (Select: a picked corner dot takes just that corner away)</dd>
+    <dt>Double-click</dt><dd>Select, on a shape made of corners: an edge adds a corner, a corner takes it away</dd>
     <dt><kbd>Esc</kbd></dt><dd>Let go of what is picked, or close what is open</dd>
   </dl>
   </div>
@@ -1338,6 +1349,205 @@ const isFree=sym=>{const g=gridOf(sym);return !!g&&!!g.freeAngle[sym];};
 const stretchy=sym=>{const g=gridOf(sym);return !!g&&!!g.stretchy&&!!g.stretchy[sym];};
 // the repeat length on sym's grid at the same detail level as length N on the current grid
 const sizeFor=(sym,N)=>{const g=gridOf(sym),i=GRID.sizes.indexOf(N);return g.sizes[i<0?1:i];};
+// The fine triangle grid (phase 13 PROTOTYPE, reviews/13-fine-grid-prototype-plan.md). Not part of the app: it is added to
+// GRIDS only when the address has ?fine (or window.FINE_GRID is set), so with it off nothing else can tell it is here.
+// Each triangle of the triangle grid is cut into six along its three medians (the 30-60-90 triangles of the "kisrhombille"
+// tiling). Cell corners must stay whole-number lattice points, so the lattice unit is 1/6 of a coarse triangle's side:
+// one coarse unit rhombus is 6 x 6 lattice units and holds 12 fine cells.
+//   Cell [x,y]: x = 12*ux + 6*t + s, y = uy, where (ux,uy) is the coarse unit, t the coarse triangle (0 lower, 1 upper)
+//   and s = 0..5 the piece of it (cyclic round its middle). So j = x mod 12 is the cell's "type" (0..11) and the
+//   neighbours of a cell are the same offsets for every cell of its type.
+//   Vertices (inside a 6 x 6 unit): coarse corners (0,0) (12 cells meet), triangle middles (2,2) and (4,4) (6 meet),
+//   edge middles (3,0), (0,3), (3,3) (4 meet). Every cell has the same area (3 lattice units squared).
+// Groups fp3 and fp6 use the same matrices as p3 and p6 (they are linear, so scaling the lattice changes nothing).
+const FINE_ON=/[?&]fine\b/.test(location.search)||!!window.FINE_GRID;
+const FINE=(()=>{
+  const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
+  // the 12 cells of unit (0,0): corners in lattice units, turned the same way as the other grids' (cross product > 0)
+  const piece=(V,M,G)=>((M[0]-V[0])*(G[1]-V[1])-(M[1]-V[1])*(G[0]-V[0])>0?[V,M,G]:[V,G,M]);
+  const cells=[];
+  for(const [A,B,C,G] of [[[0,0],[6,0],[0,6],[2,2]],[[6,0],[6,6],[0,6],[4,4]]]){
+    const AB=mid(A,B),BC=mid(B,C),CA=mid(C,A);
+    // the order matches the rank table in fineX: (corner, edge middle) round the middle
+    for(const [V,M] of [[A,AB],[B,AB],[B,BC],[C,BC],[C,CA],[A,CA]])cells.push(piece(V,M,G));
+  }
+  const cen=cells.map(c=>[(c[0][0]+c[1][0]+c[2][0])/3,(c[0][1]+c[1][1]+c[2][1])/3]);
+  // neighbours across each of the three edges (edge i runs from corner i to corner i+1), as index offsets
+  const eKey=(a,b)=>(a[0]<b[0]||(a[0]===b[0]&&a[1]<b[1])?a+'|'+b:b+'|'+a);
+  const byEdge=new Map();
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)cells.forEach((c,j)=>{
+    for(let i=0;i<3;i++){const a=[c[i][0]+6*dx,c[i][1]+6*dy],b=[c[(i+1)%3][0]+6*dx,c[(i+1)%3][1]+6*dy],k=eKey(a,b);
+      if(!byEdge.has(k))byEdge.set(k,[]);byEdge.get(k).push([dx,dy,j]);}
+  });
+  const nb=cells.map((c,j)=>[0,1,2].map(i=>{
+    const a=c[i],b=c[(i+1)%3],hit=byEdge.get(eKey(a,b)).find(([dx,dy,j2])=>dx||dy||j2!==j);
+    return [12*hit[0]+hit[2]-j,hit[1]];}));
+  // which cells meet at each vertex of a unit, in order round it; also its neighbouring vertices along cell edges
+  const flat=(u,v)=>[u+v/2,v*Math.sqrt(3)/2];
+  const aroundAt=new Array(36).fill(null),nbrAt=new Array(36).fill(null);
+  for(let a=0;a<6;a++)for(let b=0;b<6;b++){
+    const list=[];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)cells.forEach((c,j)=>{
+      if(c.some(p=>p[0]+6*dx===a&&p[1]+6*dy===b)){
+        const [X,Y]=flat(cen[j][0]+6*dx-a,cen[j][1]+6*dy-b);list.push({dx,dy,j,ang:Math.atan2(Y,X),c:c.map(p=>[p[0]+6*dx-a,p[1]+6*dy-b])});}
+    });
+    if(!list.length)continue;
+    list.sort((p,q)=>p.ang-q.ang);
+    aroundAt[a*6+b]=list.map(e=>[12*e.dx+e.j,e.dy]);
+    const seen=new Set(),out=[];
+    for(const e of list)for(const p of e.c)if((p[0]||p[1])&&!seen.has(p+'')){seen.add(p+'');out.push([p[0],p[1]]);}
+    nbrAt[a*6+b]=out;
+  }
+  // lattice-unit squares [a,a+1) x [b,b+1) of the unit and every cell that overlaps each (cells of the neighbouring units too:
+  // a cell is up to 3 units across). Overlap = interiors meet, found by the separating-axis test (affine maps keep it true).
+  const inAt=Array.from({length:36},()=>[]);
+  for(let a=0;a<6;a++)for(let b=0;b<6;b++)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)cells.forEach((c,j)=>{
+    const P=c.map(p=>[p[0]+6*dx,p[1]+6*dy]);
+    if(Math.max(...P.map(p=>p[0]))<=a||Math.min(...P.map(p=>p[0]))>=a+1||Math.max(...P.map(p=>p[1]))<=b||Math.min(...P.map(p=>p[1]))>=b+1)return;
+    for(let i=0;i<3;i++){const p=P[i],q=P[(i+1)%3];
+      if([[a,b],[a+1,b],[a,b+1],[a+1,b+1]].every(r=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])<=0))return;}
+    inAt[a*6+b].push([12*dx+j,dy]);
+  });
+  // the cell number j and its corner offsets, for the hot loops
+  const mod12=x=>x-12*Math.floor(x/12);
+  // x of the cell under a point (y is floor(py/6)); no arrays
+  function fineX(px,py){
+    const ux=Math.floor(px/6),lx=px-6*ux,ly=py-6*Math.floor(py/6);
+    let a,b,c,t;
+    if(lx+ly<6){t=0;a=6-lx-ly;b=lx;c=ly;}else{t=6;a=6-ly;b=lx+ly-6;c=6-lx;}
+    return 12*ux+t+(a>b?(b>c?0:(a>c?5:4)):(a>c?1:(b>c?2:3)));
+  }
+  // barycentric weights of (px,py) in cell [x,y]; every cell has twice-area 6
+  function weights(x,y,px,py){
+    const j=mod12(x),c=cells[j],bx=6*((x-j)/12),by=6*y,x0=bx+c[0][0],y0=by+c[0][1],
+      e1x=c[1][0]-c[0][0],e1y=c[1][1]-c[0][1],e2x=c[2][0]-c[0][0],e2y=c[2][1]-c[0][1],det=e1x*e2y-e1y*e2x,qx=px-x0,qy=py-y0,
+      s=(qx*e2y-qy*e2x)/det,t=(e1x*qy-e1y*qx)/det;
+    return [1-s-t,s,t];
+  }
+  const slotsOf=(W,H)=>12*(W/6)*(H/6);
+  const base=new Map();
+  return {
+    name:'fine',
+    groups:{
+      fp3:T=>({W:T,H:T,ops:[I,R3,R3b]}),
+      // W is the nearest multiple of 36 to 4T/3, so the third-turn point (W/3,W/3) and the sides of the starting shape
+      // lie on coarse grid lines (a repeat of 120 would put them in the middle of cells)
+      fp6:T=>{const W=36*Math.round(T/27);return {W,H:W,ops:R6s};}
+    },
+    freeAngle:{},
+    angle:60,
+    sizes:[54,90,180],
+    cells:'triangles',
+    names:{fp3:['Fine third turns','Test version. Copies turn a third of the way round. Uses a grid of triangles cut into six'],
+      fp6:['Fine sixth turns','Test version. Copies turn a sixth of the way round. Uses a grid of triangles cut into six']},
+    cellArea:3,
+    kernel:Math.sqrt(6),   // a cell is about this many lattice units across (smoothing and brushes count in cells)
+    pad:48,                // how far (in cell numbers) smoothing looks beyond the tile's cells
+    // One cell from each set of matching cells: the nearest to a point near the middle of the screen (as the triangle grid does),
+    // looked for in a window of 0.7 repeats round it (enough to hold the nearest member of every set).
+    base(N,Gr){
+      const memo=N+':'+Gr.ops.length+':'+Gr.W+':'+Gr.H;
+      if(base.has(memo))return base.get(memo);
+      const W=Gr.W,H=Gr.H,want=slotsOf(W,H)/Gr.ops.length,c=[N/2+0.0123,N/2+0.0371],cand=[];
+      const u0=Math.floor((c[0]-0.7*W)/6),u1=Math.ceil((c[0]+0.7*W)/6),v0=Math.floor((c[1]-0.7*H)/6),v1=Math.ceil((c[1]+0.7*H)/6);
+      for(let uy=v0;uy<v1;uy++)for(let ux=u0;ux<u1;ux++)for(let j=0;j<12;j++){
+        const x=12*ux+j,dx=6*ux+cen[j][0]-c[0],dy=6*uy+cen[j][1]-c[1];cand.push([dx*dx+dy*dy+dx*dy,x,uy]);
+      }
+      cand.sort((a,b)=>a[0]-b[0]||a[2]-b[2]||a[1]-b[1]);
+      const taken=new Set(),out=[];
+      for(const [,x,y] of cand){
+        let key=Infinity;
+        for(const op of Gr.ops){
+          const [px,py]=ap(op,...FINE.centre(x,y)),m=Math.floor(px/W),n=Math.floor(py/H),q=FINE.cellAt(px-m*W,py-n*H);
+          key=Math.min(key,FINE.wrap(q[0],q[1],W,H)[2]);
+        }
+        if(taken.has(key))continue;
+        taken.add(key);out.push([x,y]);if(out.length===want)break;
+      }
+      out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+      base.set(memo,out);return out;
+    },
+    // Same shapes as the triangle grid's, scaled: fp3 a regular hexagon of side W/3 centred at (W/3,0), fp6 the four-sided
+    // (0,0),(r,0),(r,r),(0,2r). Their sides run along coarse grid lines because W/3 is a multiple of 6 at every size.
+    start(Gr){
+      const r=Gr.W/3;
+      if(Gr.sym==='fp3')return {box:[0,2*r,-r,r],inside:(u,v)=>Math.max(Math.abs(u-r),Math.abs(v),Math.abs(u-r+v))<r};
+      if(Gr.sym==='fp6')return {box:[0,r,0,2*r],inside:(u,v)=>u<r&&u+v<2*r};
+      return null;
+    },
+    centre(x,y){const j=mod12(x);return [6*((x-j)/12)+cen[j][0],6*y+cen[j][1]];},
+    cellAt(px,py){return [fineX(px,py),Math.floor(py/6)];},
+    key(px,py){return fineX(px,py)+','+Math.floor(py/6);},
+    id(px,py){return fineX(px,py)*65536+Math.floor(py/6);},
+    ownerAt(px,py){return owner(fineX(px,py),Math.floor(py/6));},
+    // the cells that overlap the lattice unit square [ux,ux+1) x [uy,uy+1) (several, and a cell may appear for more than one unit)
+    inUnit(ux,uy){
+      const cx=Math.floor(ux/6),cy=Math.floor(uy/6);
+      return inAt[(ux-6*cx)*6+(uy-6*cy)].map(([dx,dy])=>[12*cx+dx,cy+dy]);
+    },
+    slots:slotsOf,
+    wrap(x,y,W,H){const j=mod12(x),ux=(x-j)/12,Wc=W/6,Hc=H/6,m=Math.floor(ux/Wc),n=Math.floor(y/Hc);return [m,n,((y-n*Hc)*Wc+(ux-m*Wc))*12+j];},
+    lookupFor(W,H,table){
+      const Wc=W/6,Hc=H/6;
+      return (x,y)=>{const j=x-12*Math.floor(x/12),ux=(x-j)/12,m=Math.floor(ux/Wc),n=Math.floor(y/Hc),e=table[((y-n*Hc)*Wc+(ux-m*Wc))*12+j];
+        return {k:e.k,g:comp([1,0,0,1,m*W,n*H],e.g)};};
+    },
+    steps:x=>nb[x-12*Math.floor(x/12)],
+    types:[0,1,2,3,4,5,6,7,8,9,10,11],type:x=>x-12*Math.floor(x/12),
+    near(M,R,reach,type){
+      const out=[],cu=Math.ceil(reach/6)+1,cx0=cen[type][0],cy0=cen[type][1];
+      for(let uy=-cu;uy<=cu;uy++)for(let ux=-cu;ux<=cu;ux++)for(let j=0;j<12;j++){
+        const d=dist(M,6*ux+cen[j][0]-cx0,6*uy+cen[j][1]-cy0);if(d<=R)out.push([12*ux+j-type,uy,d]);
+      }
+      return out;
+    },
+    // edges in the same turning direction as the other grids', so outline areas come out positive
+    boundary(x,y,mine,add){
+      const j=mod12(x),c=cells[j],bx=6*((x-j)/12),by=6*y,n=nb[j];
+      for(let i=0;i<3;i++)if(!mine(x+n[i][0],y+n[i][1])){const a=c[i],b=c[(i+1)%3];add([bx+a[0],by+a[1]],[bx+b[0],by+b[1]]);}
+    },
+    // 4, 6 or 12 cells, in order round the vertex
+    around(vx,vy){
+      const cx=Math.floor(vx/6),cy=Math.floor(vy/6),l=aroundAt[(vx-6*cx)*6+(vy-6*cy)];
+      return l?l.map(([dx,dy])=>[12*cx+dx,cy+dy]):[];
+    },
+    corners(x,y){const j=mod12(x),c=cells[j],bx=6*((x-j)/12),by=6*y;return [[bx+c[0][0],by+c[0][1]],[bx+c[1][0],by+c[1][1]],[bx+c[2][0],by+c[2][1]]];},
+    // neighbouring vertices along cell edges differ from vertex to vertex here (4, 6 or 12 cells meet): ask the vertex
+    vertexNb(vx,vy){const cx=Math.floor(vx/6),cy=Math.floor(vy/6);return nbrAt[(vx-6*cx)*6+(vy-6*cy)]||[];},
+    vertexSteps:[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]],
+    clamp(x,y,px,py){
+      let [a,b,c]=weights(x,y,px,py);
+      a=Math.max(0,a);b=Math.max(0,b);c=Math.max(0,c);const s=a+b+c;a/=s;b/=s;c/=s;
+      // a little towards the middle, so the point is strictly inside
+      a=1/3+(a-1/3)*0.998;b=1/3+(b-1/3)*0.998;c=1/3+(c-1/3)*0.998;
+      const j=mod12(x),k=cells[j],bx=6*((x-j)/12),by=6*y;
+      return [bx+k[0][0]*a+k[1][0]*b+k[2][0]*c,by+k[0][1]*a+k[1][1]*b+k[2][1]*c];
+    },
+    // pixels whose centres fall in this cell (decided by fineX, so every pixel belongs to exactly one cell), blended between its corners
+    raster(x,y,k,off,vals,emit){
+      const j=mod12(x),c=cells[j],bx=6*((x-j)/12),by=6*y,[A,B,C]=vals,
+        x0=bx+c[0][0],y0=by+c[0][1],e1x=c[1][0]-c[0][0],e1y=c[1][1]-c[0][1],e2x=c[2][0]-c[0][0],e2y=c[2][1]-c[0][1],det=e1x*e2y-e1y*e2x;
+      const lo=[Math.min(c[0][0],c[1][0],c[2][0]),Math.min(c[0][1],c[1][1],c[2][1])],hi=[Math.max(c[0][0],c[1][0],c[2][0]),Math.max(c[0][1],c[1][1],c[2][1])];
+      for(let Y=Math.max(0,Math.ceil((by+lo[1]+off)*k-0.5));Y<Math.min(L,(by+hi[1]+off)*k-0.5);Y++)
+        for(let X=Math.max(0,Math.ceil((bx+lo[0]+off)*k-0.5));X<Math.min(L,(bx+hi[0]+off)*k-0.5);X++){
+          const u=(X+0.5)/k-off,v=(Y+0.5)/k-off;
+          if(fineX(u,v)!==x||Math.floor(v/6)!==y)continue;
+          const qx=u-x0,qy=v-y0,s=(qx*e2y-qy*e2x)/det,t=(e1x*qy-e1y*qx)/det,a=1-s-t;
+          emit(X,Y,u,v,A[0]*a+B[0]*s+C[0]*t,A[1]*a+B[1]*s+C[1]*t);
+        }
+    },
+    blend(x,y,px,py,vals){
+      const [a,s,t]=weights(x,y,px,py),[A,B,C]=vals;
+      return [A[0]*a+B[0]*s+C[0]*t,A[1]*a+B[1]*s+C[1]*t];
+    },
+    basis:SQUARE.basis
+  };
+})();
+if(FINE_ON){
+  GRIDS.push(FINE);
+  // the hidden kind-of-repeat menu must know the two new kinds (menus set by value)
+  for(const [v,t] of [['fp3','Fine third turns'],['fp6','Fine sixth turns']])$('sym').append(new Option(t,v));
+}
 // ---------- tile state ----------
 // Every set of matching cells has one base cell in the N x N tile. For base cell k we store
 // which species and which copy owns it, so gaps and overlaps are impossible by construction.
@@ -1371,8 +1581,8 @@ const edited=()=>!pristine||pristine.N!==S.N||pristine.sym!==S.sym||pristine.cou
 // the middle of the view is used. Two tiles split it along the grid line nearest its middle, so both halves
 // have straight edges. If the shape does not fit, the start is unchanged.
 function startTile({box:[u0,u1,v0,v1],inside}){
-  const pts=[];
-  for(let uy=v0;uy<v1;uy++)for(let ux=u0;ux<u1;ux++)for(const c of GRID.inUnit(ux,uy)){const p=GRID.centre(c[0],c[1]);if(inside(p[0],p[1]))pts.push(p);}
+  const pts=[],met=new Set();  // met: a grid whose cells overlap several units (the fine grid) lists a cell more than once
+  for(let uy=v0;uy<v1;uy++)for(let ux=u0;ux<u1;ux++)for(const c of GRID.inUnit(ux,uy)){const p=GRID.centre(c[0],c[1]);if(inside(p[0],p[1])&&!met.has(c[0]*65536+c[1])){met.add(c[0]*65536+c[1]);pts.push(p);}}
   if(pts.length!==G.K)return;
   const mid=pts.reduce((m,p)=>[m[0]+p[0]/G.K,m[1]+p[1]/G.K],[0,0]),want=S.N/2,b=basis(0);
   let best=null,bestD=Infinity;
@@ -4164,18 +4374,40 @@ function gradSvg(g,X,B,d,id){
 // handle turns it about its middle (Shift: in steps of 15 degrees). Each change is a movement A of the plane (grid units)
 // made on screen; a stroke takes inv(h)*A*h, so it moves the same way in every copy, and its records are made again for
 // the copies it now touches. A whole drag is one Undo step. Delete removes, arrows nudge, Esc lets go.
+// Step 2b: a handle in the middle of each side slants the selection (the opposite side stays; Ctrl also stretches across);
+// stamps never slant (they keep their shape and only follow, see affineRecipe); Alt+drag a corner pulls just that corner (a
+// projective map, so straight edges stay straight) for shapes made of corners; one picked shape made of corners shows a dot on
+// each corner, and a dot drags that corner alone. Rectangles become closed lines (or fills) of four corners on their first
+// such change. All of them are one Undo step per drag, and go through selApplyMap.
+// Step 2c: with one such shape picked, a double press (own detector, mouse and touch alike) on its edge adds a corner there, a
+// double press on a dot takes that corner away; a pressed dot is the picked dot (selDot), which Delete removes alone. A shape
+// keeps three corners at least and has CORNER_MAX at most. A double press that is held and dragged places the new corner.
 // With the Old painting picked in Layers, a tap picks the Old painting of that tile kind, which moves as a whole: while
 // dragging it is drawn moved (oldMove, 08a oldDeco); on letting go its pixels are taken again from where they came from.
 var sel=null;           // {items:[{g,h}], c, u, v, art} or {old:{s,t}, c, u, v}: the box is c +- u +- v (grid units)
 var selBy='tap';        // 'tap' or 'lasso'
 var oldMove=null;       // while dragging the Old painting: {s, T} its tile-frame movement
-const SEL_LIVE=400,SEL_HIT=7,SEL_HANDLE=10,SEL_TURN=28;
+const SEL_LIVE=400,SEL_HIT=7,SEL_HANDLE=10,SEL_TURN=28,SEL_DOT=8;
+var selAlt=false;       // Alt held over the box (for the pointer's look)
+var selDot=null;        // the picked corner dot: {g: the recipe in sel.items[0], i: its corner}
+var selLastTap=null;    // the last press {t,p}, for the double press
+var selDotSaid=false;   // the hint about corners, said once a visit
+var selNew=null;        // while the pointer is near an edge: where a double press would add a corner
 const mArr=M=>[M.a,M.b,M.c,M.d,M.e,M.f];
 const linOf=(A,v)=>[A[0]*v[0]+A[2]*v[1],A[1]*v[0]+A[3]*v[1]];
+// the nearest turn and uniform scale of a linear map (same size, same side up): a stamp's share of a slant
+function simOf(L){
+  const flip=L[0]*L[3]-L[1]*L[2]<0,m=flip?[L[0],L[1],-L[2],-L[3]]:L;
+  const a=(m[0]+m[3])/2,b=(m[1]-m[2])/2,n=Math.hypot(a,b),k=Math.sqrt(Math.abs(L[0]*L[3]-L[1]*L[2]));
+  if(n<1e-9)return L;
+  const f=k/n,A=a*f,Bb=b*f;
+  return flip?[A,Bb,Bb,-A]:[A,Bb,-Bb,A];
+}
 // a recipe moved by the plane movement A (grid units): points move, widths and frames grow, shrink and turn with it
 // (Lb, the same movement as drawn, is worked out from A unless given: pasting into another design gives its own, 08h)
 function affineRecipe(g,A,Lb0){
-  const B=Bm(),Lb=Lb0||comp(B,comp([A[0],A[1],A[2],A[3],0,0],invA(B))),k=Math.sqrt(Math.abs(Lb[0]*Lb[3]-Lb[1]*Lb[2]));
+  const B=Bm(),Lm=Lb0||comp(B,comp([A[0],A[1],A[2],A[3],0,0],invA(B))),k=Math.sqrt(Math.abs(Lm[0]*Lm[3]-Lm[1]*Lm[2]));
+  const Lb=g.k==='stamp'?simOf(Lm):Lm;  // a stamp is never slanted: only its turn and size follow
   const pts=p=>{const o=new Array(p.length);for(let i=0;i<p.length;i+=2){o[i]=r3(A[0]*p[i]+A[2]*p[i+1]+A[4]);o[i+1]=r3(A[1]*p[i]+A[3]*p[i+1]+A[5]);}return o;};
   const o={...g};
   if(g.p)o.p=pts(g.p);
@@ -4256,6 +4488,104 @@ function selTurnAt(s,M){
   const c=P(M,...s.c),t=P(M,s.c[0]-s.v[0],s.c[1]-s.v[1]),d=Math.hypot(t[0]-c[0],t[1]-c[1])||1;
   return {top:t,at:[t[0]+(t[0]-c[0])/d*SEL_TURN,t[1]+(t[1]-c[1])/d*SEL_TURN]};
 }
+// the middle of each side (screen): 0 top, 1 right, 2 bottom, 3 left, with the way along the side and out from the middle
+function selSides(s,M){
+  return [[0,-1],[1,0],[0,1],[-1,0]].map(([a,b])=>{
+    const at=P(M,s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]),c=P(M,...s.c);
+    const al=a?linOf(mArr(M),s.v):linOf(mArr(M),s.u),ad=Math.hypot(al[0],al[1])||1,dx=at[0]-c[0],dy=at[1]-c[1],dd=Math.hypot(dx,dy)||1;
+    return {at,along:[al[0]/ad,al[1]/ad],out:[dx/dd,dy/dd],half:dd};
+  });
+}
+// the slant works between the picked shapes' own two outer edges across the handle's side (not the padded box), so the far edge
+// stays exactly where it is and the near one moves by the drag: {lo: far edge's place along the outward way, h: the span}
+function slantSpan(s,M,side,opp){
+  const n=side.out;let lo=Infinity,hi=-Infinity;
+  if(!s.old)for(const it of s.items){const q=selSamples(it.g);for(let i=0;i<q.length;i+=2){const p=P(M,...ap(it.h,q[i],q[i+1])),v=p[0]*n[0]+p[1]*n[1];if(v<lo)lo=v;if(v>hi)hi=v;}}
+  if(!(hi-lo>=4)){lo=opp.at[0]*n[0]+opp.at[1]*n[1];hi=side.at[0]*n[0]+side.at[1]*n[1];}
+  return {lo,h:hi-lo};
+}
+// ----- shapes made of corners: a rectangle, or a closed line or one-loop fill of few points (polygon, star, triangle, Corners)
+const CORNER_MAX=72;  // a rounded rectangle has 68
+function cornerish(g){
+  if(g.e||g.mg||g.own)return false;
+  if(g.k==='rect')return true;
+  if(g.k==='line'){const p=g.p;return !!p&&p.length>=8&&p.length<=2*(CORNER_MAX+1)&&p[0]===p[p.length-2]&&p[1]===p[p.length-1];}
+  if(g.k==='fill')return !!g.loops&&g.loops.length===1&&g.loops[0].length>=6&&g.loops[0].length<=2*CORNER_MAX;
+  return false;
+}
+// the corners as the recipe stores them, flat, without the repeated first point of a closed line
+function cornersOf(g){
+  if(g.k==='rect'){
+    const Bi=invA(Bm()),a=linOf(Bi,[g.F[0],g.F[1]]),b=linOf(Bi,[g.F[2],g.F[3]]),out=[];
+    for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]])out.push(g.o[0]+x*a[0]+y*b[0],g.o[1]+x*a[1]+y*b[1]);
+    return out;
+  }
+  return g.k==='line'?g.p.slice(0,g.p.length-2):g.loops[0].slice();
+}
+// the recipe on corners pts (flat): a rectangle becomes a line or a fill
+function withCorners(g,pts){
+  const o={...g};pts=pts.map(r3);
+  if(g.k==='rect'){delete o.o;delete o.F;delete o.f;if(g.f){o.k='fill';o.loops=[pts];delete o.w;}else{o.k='line';o.p=pts.concat([pts[0],pts[1]]);}return o;}
+  if(g.k==='line')o.p=pts.concat([pts[0],pts[1]]);else o.loops=[pts];
+  return o;
+}
+// the corner dots of a lone picked shape made of corners (screen points)
+function selDots(s,M){
+  if(!s||s.old||s.items.length!==1||!cornerish(s.items[0].g))return [];
+  const it=s.items[0],q=cornersOf(it.g),out=[];
+  for(let i=0;i<q.length;i+=2)out.push(P(M,...ap(it.h,q[i],q[i+1])));
+  return out;
+}
+// the picked dot, while it still means something
+function selDotNow(){return selDot&&sel&&!sel.old&&sel.items.length===1&&sel.items[0].g===selDot.g?selDot:null;}
+// the nearest edge of the lone picked shape to screen point p, within SEL_DOT and clear of every dot: {i (edge from corner i to i+1), at, d}
+function selEdgeAt(s,M,p){
+  const q=selDots(s,M),n=q.length;if(n<3)return null;
+  let best=null;
+  for(let i=0;i<n;i++){
+    const a=q[i],b=q[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1;
+    const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)),at=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(p[0]-at[0],p[1]-at[1]);
+    if(!best||d<best.d)best={i,at,d,t};
+  }
+  if(!best||best.d>SEL_DOT)return null;
+  for(const c of q)if(Math.hypot(best.at[0]-c[0],best.at[1]-c[1])<=SEL_DOT)return null;
+  return best;
+}
+// a corner added on edge e (from selEdgeAt) of the lone picked shape; the new corner is the picked dot. False (and a word) when refused
+function selInsert(s,M,e){
+  const it=s.items[0],pts=cornersOf(it.g);
+  if(pts.length/2>=CORNER_MAX){say('That shape has as many corners as it can take.');return false;}
+  const y=ap(inv(it.h),...toGridM(M,...e.at));
+  pts.splice(2*(e.i+1),0,y[0],y[1]);
+  const ng=withCorners(it.g,pts),items=[{g:ng,h:it.h}];
+  S.art=artWith(S.art,new Map([[it.g,ng]]));
+  sel={items,...selBox(items,M),art:S.art};selDot={g:ng,i:e.i+1};return true;
+}
+// corner i taken away (three are the least a shape keeps)
+function selRemoveCorner(s,M,i){
+  const it=s.items[0],pts=cornersOf(it.g);
+  if(pts.length/2<=3){say('A shape needs at least three corners.');return false;}
+  pts.splice(2*i,2);
+  const ng=withCorners(it.g,pts),items=[{g:ng,h:it.h}];
+  S.art=artWith(S.art,new Map([[it.g,ng]]));
+  sel={items,...selBox(items,M),art:S.art};selDot=null;return true;
+}
+// the map taking quad a (four [x,y]) to quad b, as a function of a point (the eight numbers solved by elimination)
+function homog(a,b){
+  const m=[];
+  for(let i=0;i<4;i++){const [x,y]=a[i],[u,v]=b[i];m.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v]);}
+  for(let c=0;c<8;c++){
+    let r=c;for(let i=c+1;i<8;i++)if(Math.abs(m[i][c])>Math.abs(m[r][c]))r=i;
+    if(Math.abs(m[r][c])<1e-12)return null;
+    [m[c],m[r]]=[m[r],m[c]];
+    for(let i=0;i<8;i++)if(i!==c){const f=m[i][c]/m[c][c];if(f)for(let j=c;j<9;j++)m[i][j]-=f*m[c][j];}
+  }
+  const h=m.map((row,i)=>row[8]/row[i]);
+  return (x,y)=>{const w=h[6]*x+h[7]*y+1;return [(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w];};
+}
+// every corner of a convex quad turns the same way (else the pull would fold the shape over itself)
+function convexQuad(q){let sg=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=q[(i+2)%4],z=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+  if(Math.abs(z)<1e-9)return false;if(!sg)sg=Math.sign(z);else if(Math.sign(z)!==sg)return false;}return true;}
 // inside the box (screen point)?
 function selInside(s,M,p){
   const Mi=invA(mArr(M)),g=ap(Mi,...p),dx=g[0]-s.c[0],dy=g[1]-s.c[1],det=s.u[0]*s.v[1]-s.u[1]*s.v[0];
@@ -4314,11 +4644,41 @@ function selTap(p,M,add){
 function selDown(g){
   const M=drag.M,p=P(M,...g),s=selNow(),shift=!!drag.shift;
   const start=s=>({items:s.items,old:s.old,c:s.c,u:s.u,v:s.v});
+  const now=performance.now(),dbl=!!selLastTap&&now-selLastTap.t<=450&&Math.hypot(p[0]-selLastTap.p[0],p[1]-selLastTap.p[1])<=10;
+  selLastTap={t:now,p};selDot=null;
   if(s&&!shift){
+    // a double press on a dot takes the corner away; on an edge it adds one (and a held second press places it)
+    if(dbl&&!s.old){
+      const dots=selDots(s,M);
+      if(dots.length){
+        selLastTap=null;
+        let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(p[0]-dots[i][0],p[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
+        if(di>=0){selRemoveCorner(s,M,di);drag.sel={mode:'none'};return;}
+        const e=selEdgeAt(s,M,p);
+        if(e&&selInsert(s,M,e)){
+          const ns=sel,i=e.i+1,at=P(M,...ap(ns.items[0].h,...cornersOf(ns.items[0].g).slice(2*i,2*i+2)));
+          const q=selDots(ns,M);
+          drag.sel={mode:'dot',p,base:start(ns),i,at,prev:q[(i+q.length-1)%q.length],st:{art:S.art}};return;
+        }
+        if(e){drag.sel={mode:'none'};return;}  // at the cap: said, nothing changed
+      }
+    }
     const tn=selTurnAt(s,M);
     if(Math.hypot(p[0]-tn.at[0],p[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p,base:start(s),pc:P(M,...s.c)};return;}
-    const cs=selCorners(s,M);
-    for(let i=0;i<4;i++)if(Math.hypot(p[0]-cs[i][0],p[1]-cs[i][1])<=SEL_HANDLE){drag.sel={mode:'scale',p,base:start(s),corner:cs[i],pivot:cs[(i+2)%4]};return;}
+    const cs=selCorners(s,M),dots=selDots(s,M);
+    // a dot and a box corner can lie close (a rectangle's corners): the nearer one wins
+    let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(p[0]-dots[i][0],p[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
+    let ci=-1,cd=SEL_HANDLE;for(let i=0;i<4;i++){const d=Math.hypot(p[0]-cs[i][0],p[1]-cs[i][1]);if(d<=cd){cd=d;ci=i;}}
+    if(di>=0&&(ci<0||dd<=cd)){selDot={g:s.items[0].g,i:di};drag.sel={mode:'dot',p,base:start(s),i:di,at:dots[di],prev:dots[(di+dots.length-1)%dots.length]};return;}
+    if(ci>=0){
+      if(drag.alt&&!s.old){
+        if(s.items.every(it=>cornerish(it.g))){drag.sel={mode:'pull',p,base:start(s),i:ci,corners:cs};return;}
+        say('Alt+drag pulls one corner of shapes made of corners, such as polygons and rectangles.');
+      }
+      drag.sel={mode:'scale',p,base:start(s),corner:cs[ci],pivot:cs[(ci+2)%4]};return;
+    }
+    const sd=selSides(s,M);
+    for(let i=0;i<4;i++)if(Math.hypot(p[0]-sd[i].at[0],p[1]-sd[i].at[1])<=SEL_HANDLE){drag.sel={mode:'slant',p,base:start(s),side:sd[i],...slantSpan(s,M,sd[i],sd[(i+2)%4])};return;}
     if(selInside(s,M,p)){drag.sel={mode:'move',p,base:start(s)};return;}
   }
   if(selBy==='lasso'&&paintLayer()!==0&&!shift){sel=null;drag.sel={mode:'lasso',pts:[p]};return;}
@@ -4329,6 +4689,33 @@ function selDown(g){
 function selMove(g){
   const d=drag.sel,M=drag.M,q=P(M,...g);if(!d||d.mode==='none')return;
   if(d.mode==='lasso'){const l=d.pts[d.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=3)d.pts.push(q);return;}
+  const Ma=mArr(M),st=d.st||drag.start;
+  if(d.mode==='slant'){
+    // the side slides along itself by the drag's part along it (Ctrl: and out or in by the part across); the opposite side stays
+    const sd=d.side,n=sd.out,t=sd.along,dx=q[0]-d.p[0],dy=q[1]-d.p[1],along=dx*t[0]+dy*t[1],across=drag.ctrl?dx*n[0]+dy*n[1]:0;
+    const h=d.h,w=[along*t[0]+across*n[0],along*t[1]+across*n[1]],po=d.lo;
+    const Sc=[1+w[0]*n[0]/h,w[1]*n[0]/h,w[0]*n[1]/h,1+w[1]*n[1]/h,-w[0]*po/h,-w[1]*po/h];
+    selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,st,d,true);return;
+  }
+  if(d.mode==='pull'){
+    // the other three corners stay; the shape follows by the map taking the old box to the new one
+    const gc=d.corners.map(c=>toGridM(M,...c)),to=gc.map(c=>c.slice()),i=d.i;
+    to[i]=toGridM(M,d.corners[i][0]+q[0]-d.p[0],d.corners[i][1]+q[1]-d.p[1]);
+    if(!convexQuad(to))return;
+    const H=homog(gc,to);if(!H)return;
+    selApplyMap(it=>{const g=it.g.k==='rect'?withCorners(it.g,cornersOf(it.g)):it.g,o={...g},h=it.h,hi=inv(h);
+      const mv=p=>{const r=new Array(p.length);for(let j=0;j<p.length;j+=2){const x=ap(h,p[j],p[j+1]),y=ap(hi,...H(x[0],x[1]));r[j]=r3(y[0]);r[j+1]=r3(y[1]);}return r;};
+      if(o.p)o.p=mv(o.p);if(o.loops)o.loops=o.loops.map(mv);if(o.gr)o.gr=mv(o.gr);return o;},null,d.base,st,d);
+    return;
+  }
+  if(d.mode==='dot'){
+    let at=[d.at[0]+q[0]-d.p[0],d.at[1]+q[1]-d.p[1]];
+    if(drag.shift){const pv=d.prev,dx=at[0]-pv[0],dy=at[1]-pv[1],r=Math.hypot(dx,dy),a=Math.round(Math.atan2(dy,dx)/(Math.PI/12))*(Math.PI/12);at=[pv[0]+r*Math.cos(a),pv[1]+r*Math.sin(a)];}
+    const to=toGridM(M,...at),i=d.i;
+    selApplyMap(it=>{const pts=cornersOf(it.g),y=ap(inv(it.h),...to);pts[2*i]=y[0];pts[2*i+1]=y[1];return withCorners(it.g,pts);},null,d.base,st,d);
+    if(selDot)selDot.g=sel.items[0].g;
+    return;
+  }
   let Sc;
   if(d.mode==='move')Sc=[1,0,0,1,q[0]-d.p[0],q[1]-d.p[1]];
   else if(d.mode==='scale'){
@@ -4340,24 +4727,28 @@ function selMove(g){
     if(drag.shift)a=Math.round(a/(Math.PI/12))*(Math.PI/12);
     const c=Math.cos(a),s=Math.sin(a),[x,y]=d.pc;Sc=[c,s,-s,c,x-c*x+s*y,y-s*x-c*y];
   }
-  const Ma=mArr(M);selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,drag.start,d);
+  selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,st,d);
 }
 // the selection moved by A (grid units, from where the drag started)
 // d (a drag): the moved strokes are kept live at the end of the list while dragging (drawn on their own over the ready
 // pictures, which then need no redrawing per frame) and put back in their places on letting go (selUp)
 // the copies of each lattice unit (copiesIn, 08b), kept for the length of one drag: the tile cannot change while strokes are moved
 var unitOwners=null;
-function selApply(A,b,start,d){
-  if(!d)return selApply1(A,b,start,d);
-  try{unitOwners=d.owners||(d.owners=new Map());return selApply1(A,b,start,d);}finally{unitOwners=null;}
+function selApply(A,b,start,d,fresh){
+  if(!d)return selApply1(A,b,start,d,fresh);
+  try{unitOwners=d.owners||(d.owners=new Map());return selApply1(A,b,start,d,fresh);}finally{unitOwners=null;}
 }
-function selApply1(A,b,start,d){
+function selApply1(A,b,start,d,fresh){
   const box={c:ap(A,...b.c),u:linOf(A,b.u),v:linOf(A,b.v)};
   if(b.old){
     const T=comp(invA(b.old.t),comp(A,b.old.t));oldMove={s:b.old.s,T};sel={old:b.old,...box};
     if(drag)drag.oldT=T;return;
   }
-  const map=new Map();for(const it of b.items)map.set(it.g,affineRecipe(it.g,comp(invA(it.h),comp(A,it.h))));
+  selApplyMap(it=>affineRecipe(it.g,comp(invA(it.h),comp(A,it.h))),fresh?null:box,b,start,d);
+}
+// the same from a function: fn(it) gives the picked stroke's new recipe (a new object each time); box null = the box round the result
+function selApplyMap(fn,box,b,start,d){
+  const map=new Map();for(const it of b.items)map.set(it.g,fn(it));
   if(d&&d.live===undefined){let w=0;for(const it of b.items){let n=0;for(const r of start.art)if(r.g===it.g)n++;w+=n*pointsOf(it.g);}d.live=w<=SEL_LIVE;}
   // a small selection is drawn afresh on its own layer each frame; a big one goes back into the list (patchUp redraws its patches)
   if(d&&d.live){
@@ -4365,13 +4756,15 @@ function selApply1(A,b,start,d){
     const live=[];for(const g of map.values()){g.live=true;for(const r of recordsFor(g))live.push(r);}
     S.art=d.rest.concat(live);d.map=map;
   }else S.art=artWith(start.art,map);
-  sel={items:b.items.map(it=>({g:map.get(it.g),h:it.h})),...box,art:S.art};
+  const items=b.items.map(it=>({g:map.get(it.g),h:it.h}));
+  sel={items,...(box||selBox(items,drag?drag.M:screen())),art:S.art};
 }
 function selUp(d){
   const ds=d.sel;
   // the moved strokes go back into their places in the list, settled
   if(ds.map){const fin=new Map();for(const [g0,g] of ds.map){const o={...g};delete o.live;fin.set(g0,o);}
-    try{unitOwners=d.owners||null;S.art=artWith(d.start.art,fin);}finally{unitOwners=null;}sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};}
+    try{unitOwners=d.owners||null;S.art=artWith((ds.st||d.start).art,fin);}finally{unitOwners=null;}sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};
+    if(selDot&&ds.mode==='dot')selDot={g:sel.items[0].g,i:selDot.i};}
   if(ds.mode==='lasso'){if(ds.pts.length>2){const items=selLasso(ds.pts,d.M);sel=items.length?{items,...selBox(items,d.M),art:S.art}:null;
     if(!items.length)say('Nothing was inside the lasso. Draw round whole strokes.');}}
   if(oldMove&&d.oldT){oldResample(d.start,oldMove.s,sel.old.t,d.oldT);oldMove=null;}
@@ -4389,9 +4782,11 @@ function oldResample(start,s,t,T){
 function selKey(e){
   if(tool!=='paint'||paintTool!=='select'||drag)return false;
   const s=selNow();
-  if(e.key==='Escape'&&s){selClear();return true;}
+  if(e.key==='Escape'&&s){if(selDotNow()){selDot=null;redraw();return true;}selClear();return true;}
   if(!s)return false;
-  if(e.key==='Delete'||e.key==='Backspace'){selDelete();return true;}
+  if(e.key==='Delete'||e.key==='Backspace'){
+    if(selDotNow()){const before=copy(S);selRemoveCorner(s,screen(),selDot.i);if(changed(before))remember(before);refresh();syncSelBar();return true;}
+    selDelete();return true;}
   const step=e.shiftKey?10:1,dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(!dir)return false;
   const M=screen(),Ma=mArr(M),before=copy(S),A=comp(invA(Ma),comp([1,0,0,1,dir[0]*step,dir[1]*step],Ma));
@@ -4407,20 +4802,46 @@ function selDelete(){
 }
 // the box, its handles and the lasso, drawn over the pattern
 function selDraw(c,M){
+  selNew=null;
   const look=(p,dash)=>{c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=3;c.stroke(p);c.setLineDash(dash);c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
   if(drag&&drag.sel&&drag.sel.mode==='lasso'){const p=new Path2D(),q=drag.sel.pts;p.moveTo(...q[0]);for(const x of q)p.lineTo(...x);look(p,[5,4]);return;}
   const s=selNow();if(!s)return;
   const cs=selCorners(s,M),tn=selTurnAt(s,M),box=new Path2D();box.moveTo(...cs[0]);for(const x of cs.slice(1))box.lineTo(...x);box.closePath();
   box.moveTo(...tn.top);box.lineTo(...tn.at);look(box,[6,4]);
   const h=new Path2D();for(const [x,y] of cs){h.rect(x-4.5,y-4.5,9,9);}
+  for(const sd of selSides(s,M)){const [x,y]=sd.at;h.rect(x-3,y-3,6,6);}
   h.moveTo(tn.at[0]+6,tn.at[1]);h.arc(tn.at[0],tn.at[1],6,0,2*Math.PI);
   c.fillStyle='#fff';c.fill(h);c.lineWidth=1.5;c.strokeStyle='rgba(0,0,0,.6)';c.stroke(h);
+  // the corners of a lone shape made of corners: round dots (the accent colour, white edge)
+  const dots=selDots(s,M);
+  if(dots.length){
+    const on=getComputedStyle(document.documentElement).getPropertyValue('--on').trim()||'#2e86de',pk=selDotNow(),d=new Path2D();
+    dots.forEach(([x,y],i)=>{if(!pk||pk.i!==i){d.moveTo(x+4.5,y);d.arc(x,y,4.5,0,2*Math.PI);}});
+    c.fillStyle=on;c.fill(d);c.lineWidth=1.8;c.strokeStyle='#fff';c.stroke(d);
+    if(pk&&dots[pk.i]){const [x,y]=dots[pk.i],r=new Path2D();r.moveTo(x+7.5,y);r.arc(x,y,7.5,0,2*Math.PI);
+      c.fillStyle=on;c.fill(r);c.lineWidth=2.5;c.strokeStyle='#111';c.stroke(r);c.lineWidth=1.2;c.strokeStyle='#fff';c.beginPath();c.arc(x,y,5.4,0,2*Math.PI);c.stroke();}
+    // where a double press would add a corner: a small hollow dot (only while pointing, not dragging)
+    if(!drag&&hover&&dots.length<=72){const e=selEdgeAt(s,M,hover);if(e){selNew=e.at;
+      const r=new Path2D();r.moveTo(e.at[0]+4,e.at[1]);r.arc(e.at[0],e.at[1],4,0,2*Math.PI);
+      c.fillStyle='rgba(255,255,255,.35)';c.fill(r);c.lineWidth=1.8;c.strokeStyle=on;c.stroke(r);}}
+    if(!selDotSaid){selDotSaid=true;say('Double-click the edge to add a corner. Double-click a corner, or pick it and press Delete, to take it away.');}
+  }
+}
+// the little add-a-corner dot follows the pointer: draw again when it appears, moves or goes
+function selHover(at){
+  const s=selNow(),e=s&&at&&!s.old?selEdgeAt(s,screen(),at):null,p=e?e.at:null;
+  if(!p&&!selNew)return;
+  if(p&&selNew&&Math.hypot(p[0]-selNew[0],p[1]-selNew[1])<0.5)return;
+  redraw();
 }
 // the pointer's look over the box: move, resize or turn
 function selCursor(at){
   const s=selNow();if(!s||!at)return 'crosshair';const M=screen(),tn=selTurnAt(s,M);
   if(Math.hypot(at[0]-tn.at[0],at[1]-tn.at[1])<=SEL_HANDLE+2)return 'grab';
-  const cs=selCorners(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-cs[i][0],at[1]-cs[i][1])<=SEL_HANDLE)return i%2?'nesw-resize':'nwse-resize';
+  const dots=selDots(s,M);for(const d of dots)if(Math.hypot(at[0]-d[0],at[1]-d[1])<=SEL_DOT)return 'pointer';
+  if(dots.length&&selEdgeAt(s,M,at))return 'cell';
+  const cs=selCorners(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-cs[i][0],at[1]-cs[i][1])<=SEL_HANDLE)return selAlt&&!s.old?'crosshair':i%2?'nesw-resize':'nwse-resize';
+  const sd=selSides(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-sd[i].at[0],at[1]-sd[i].at[1])<=SEL_HANDLE)return i%2?'ns-resize':'ew-resize';
   return selInside(s,M,at)?'move':'crosshair';
 }
 // the bar: Delete only with something picked; the Tap / Lasso switch
@@ -4937,8 +5358,8 @@ function anatomy(s){
     if(!c)corners.set(key,c={x:cx,y:cy,edge:false,u:0,v:0,n:0});
     c.n++;
   }
-  const meet=GRID.around(0,0).length;
-  for(const c of corners.values())c.edge=c.n<meet;
+  const meet=GRID.around(0,0).length,uneven=!!GRID.vertexNb;  // the fine grid has 4, 6 or 12 cells at a vertex
+  for(const c of corners.values())c.edge=c.n<(uneven?GRID.around(c.x,c.y).length:meet);
   const cs=px.map(p=>GRID.centre(...p)),mean=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/px.length);
   // the same cells as numbers, for fast "is this point in the tile" tests
   const ids=new Set(cs.map(c=>GRID.id(c[0],c[1])));
@@ -4976,7 +5397,7 @@ function tileWarps(before,which){
     const shift=shared<0.7?[n.mean[0]-o.mean[0],n.mean[1]-o.mean[1]]:[0,0];
     const rim=[...o.corners.values()].filter(c=>c.edge),free=[];
     for(const c of n.corners.values()){
-      if(!c.edge){c.near=GRID.vertexSteps.map(([dx,dy])=>n.corners.get(pairKey(c.x+dx,c.y+dy))).filter(Boolean);free.push(c);continue;}
+      if(!c.edge){c.near=(GRID.vertexNb?GRID.vertexNb(c.x,c.y):GRID.vertexSteps).map(([dx,dy])=>n.corners.get(pairKey(c.x+dx,c.y+dy))).filter(Boolean);free.push(c);continue;}
       let best=1e18;
       for(const r of rim){const dx=c.x-shift[0]-r.x,dy=c.y-shift[1]-r.y,d=dx*dx+dy*dy;if(d<best){best=d;c.u=c.x-r.x;c.v=c.y-r.y;}}
     }
@@ -5118,14 +5539,14 @@ function paint(g,brushTile){
 // Each pixel joins whichever tile holds most of the area around it. The same rule applies
 // to every copy, so the result still tiles.
 function soften(){
-  const m=basis(0),near=GRID.types.map(t=>GRID.near(m,2.5,4,t).map(([x,y,d])=>[x,y,Math.exp(-d*d/4)]));
+  const m=basis(0),ku=GRID.kernel||1,near=GRID.types.map(t=>GRID.near(m,2.5*ku,4*ku,t).map(([x,y,d])=>[x,y,Math.exp(-d*d/(4*ku*ku))]));
   const before=copy(S),h=S.h.slice(),sp=S.s.slice();
   // Each cell is looked at by about 40 neighbours, so its owner is worked out once and remembered, in a
   // flat list over the box around the tile's cells. Votes are kept in small lists in the order they first
   // appear, so ties resolve as they always did.
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(const [x,y] of G.cells){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  const pad=12,bx=x0-pad,by=y0-pad,bw=x1-x0+1+2*pad,bh=y1-y0+1+2*pad,seen=new Array(bw*bh),keys=[],ws=[],os=[];
+  const pad=GRID.pad||12,bx=x0-pad,by=y0-pad,bw=x1-x0+1+2*pad,bh=y1-y0+1+2*pad,seen=new Array(bw*bh),keys=[],ws=[],os=[];
   for(let k=0;k<G.K;k++){
     const [x,y]=G.cells[k],mine=tileKey(S.s[k],S.h[k]),list=near[GRID.type(x,y)];keys.length=ws.length=os.length=0;
     for(let n=0;n<list.length;n++){
@@ -5333,6 +5754,7 @@ function drawInnerMirrors(c,M){
 // a turning point stays put, a point on a mirror slides along it.
 // var, not let: shapes() can run while the page starts, before this file has been reached
 var curveTool=false,curveLock=false,curveCells=false,cLive=null,cNudge=null,cSel=null,cFocus=null,cAdd=null,cTraced=null,cCellCache=null;
+const CELL_HAIR=[1e-6,3e-7]; // see cellsFor
 const CURVE_MAX=24; // points per side, corners included
 const CURVE_COLS=['#ffd23f','#4cc9f0','#f72585','#80ed99','#ff9f1c','#c77dff','#90e0ef','#e9ff70','#ff8fab','#a0c4ff'];
 // one number for the cells as they are; a curve is used only while it matches
@@ -5630,7 +6052,8 @@ function cellsFor(cur){
   const polys=curvePolys(cur);if(!polys)return null;
   const s2=new Array(G.K),h2=new Array(G.K),W=G.W,H=G.H;
   for(let k=0;k<G.K;k++){
-    const [cx,cy]=G.centres[k];let hits=0;
+    // a centre exactly on a straight side (a pair's exact outline) is tested a hair to one side, the same hair for every copy, so one tile holds it
+    const cx=G.centres[k][0]+CELL_HAIR[0],cy=G.centres[k][1]+CELL_HAIR[1];let hits=0;
     for(let s=0;s<S.count;s++){const pl=polys[s],[x0,x1,y0,y1]=pl.box;
       for(const {op,iop,bx} of pl.ops)
         for(let m=Math.ceil((cx-bx[1])/W);m<=Math.floor((cx-bx[0])/W);m++)
@@ -6013,27 +6436,136 @@ const FAMILIES={
     return v-n*N<N*p?[0,Math.floor(x/N),n]:[1,Math.floor(x/N-0.5),n];
   }}
 };
-let family=null; // the last family built, while its shape is untouched
-const untouched=()=>!!family&&S.count===2&&S.sym==='p1'&&S.N===family.N&&S.s.every((v,k)=>v===family.s[k]&&same(S.h[k],family.h[k]));
-function buildPair(name){
-  const N=S.N,at=FAMILIES[name].make(N,shareA());
+// Triangle pairs (phase 10): a family on the triangle grid is a group plus two seed points A and B (lattice coordinates, neither on a
+// turning point). Every cell goes to the nearest copy of a seed, counting B's distance squared lowered by a weight so A gets the
+// slider's share of the cells (a power diagram: pieces are convex where the maps allow, and cover everything once).
+// A tile's own frame is its seed's place, so a cell won by the copy g(seed) gets S.h[k]=g.
+const TFAMILIES={
+  hexTri:{sym:'p3',size:80,tip:'A hexagon and a triangle that fit together, with third turns. Slide "Size of tile A": the hexagon loses its corners to triangles until both are triangles. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},          // A = the regular hexagon's middle, B = one of its corners that does not turn
+  triChecker:{sym:'p3',size:50,fixed:true,tip:'Two triangles of the same size, one pointing each way, with third turns. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]}
+};
+const famOf=name=>FAMILIES[name]||TFAMILIES[name];
+// for each base cell and seed: the nearest copy of the seed (screen distance squared, map of the copy)
+function nearSeed(seed){
+  const b=basis(0),d2=new Float64Array(G.K),gs=new Array(G.K),at=new Array(G.K);
   for(let k=0;k<G.K;k++){
-    const [s,m,n]=at(...G.centres[k]);
-    S.s[k]=s;S.h[k]=[1,0,0,1,m*N,n*N];
+    const [cx,cy]=G.centres[k];let best=Infinity;
+    for(const op of G.ops){
+      const [px,py]=ap(op,seed[0],seed[1]),m0=Math.round((cx-px)/G.W),n0=Math.round((cy-py)/G.H);
+      for(let m=m0-1;m<=m0+1;m++)for(let n=n0-1;n<=n0+1;n++){
+        const dx=px+m*G.W-cx,dy=py+n*G.H-cy,X=b.a*dx+b.c*dy,Y=b.b*dx+b.d*dy,d=X*X+Y*Y;
+        if(d<best-1e-7){best=d;gs[k]=comp([1,0,0,1,m*G.W,n*G.H],op);at[k]=[X,Y];}
+      }
+    }
+    d2[k]=best;
+  }
+  return {d2,gs,at};
+}
+function buildTriPair(F){
+  const [A,B]=F.seeds(G.W).map(nearSeed.bind(null)),want=Math.round(shareA()*G.K),hair=curveMetric().to(CELL_HAIR);
+  // A wins where A.d2 < B.d2 + w. The cells are told apart as cellsFor will see them: a hair to one side (CELL_HAIR), so a row of
+  // centres lying exactly on a side goes to one tile or the other as a whole, by the way that side faces. w goes in a gap between two
+  // different differences, the one that gives A the share nearest the slider's.
+  const df=Float64Array.from(A.d2,(d,k)=>d-B.d2[k]+2*((B.at[k][0]-A.at[k][0])*hair[0]+(B.at[k][1]-A.at[k][1])*hair[1])),
+    sorted=Array.from(df).sort((x,y)=>x-y);
+  let w=sorted[0]-1,bestErr=Math.abs(want);
+  for(let i=0;i<sorted.length;i++){
+    if(i+1<sorted.length&&sorted[i+1]-sorted[i]<1e-9)continue;
+    const err=Math.abs(i+1-want);
+    if(err<bestErr){bestErr=err;w=i+1<sorted.length?(sorted[i]+sorted[i+1])/2:sorted[i]+1;}
+  }
+  for(let k=0;k<G.K;k++){if(df[k]<w){S.s[k]=0;S.h[k]=A.gs[k];}else{S.s[k]=1;S.h[k]=B.gs[k];}}
+  return w;
+}
+// The exact outline of a seed pair: the power diagram's own straight sides, as a curve (see 11c). Every junction the cells traced is
+// moved to the point where three seed copies cost the same (A: distance squared, B: distance squared + w, distances as drawn).
+// Needs no frame: the copies of a seed are the same set in any tile frame. Null if anything does not work out.
+function exactSnap(F,w,v){
+  const b=basis(0),B=curveMetric(),cs=[],seen=new Set();
+  F.seeds(G.W).forEach((seed,sp)=>{
+    for(const op of G.ops){
+      const [px,py]=ap(op,seed[0],seed[1]),m0=Math.round((v[0]-px)/G.W),n0=Math.round((v[1]-py)/G.H);
+      for(let m=m0-1;m<=m0+1;m++)for(let n=n0-1;n<=n0+1;n++){
+        const x=px+m*G.W,y=py+n*G.H,key=Math.round(x*64)+','+Math.round(y*64)+','+sp;
+        if(seen.has(key))continue;seen.add(key);
+        const q=B.to([x,y]);cs.push({q,w:sp?w:0,sp});
+      }
+    }
+  });
+  const V=B.to(v),cost=(c,X)=>(c.q[0]-X[0])**2+(c.q[1]-X[1])**2+c.w;
+  cs.forEach(c=>c.d=cost(c,V));cs.sort((a,c)=>a.d-c.d);
+  const top=cs.slice(0,6);
+  for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++)for(let k=j+1;k<top.length;k++){
+    const [a,c1,c2]=[top[i],top[j],top[k]];
+    // |X-q|^2 + w equal: 2(q1-q0).X = |q1|^2-|q0|^2 + w1-w0
+    const r1=[2*(c1.q[0]-a.q[0]),2*(c1.q[1]-a.q[1])],r2=[2*(c2.q[0]-a.q[0]),2*(c2.q[1]-a.q[1])],
+      e1=c1.q[0]**2+c1.q[1]**2-a.q[0]**2-a.q[1]**2+c1.w-a.w,e2=c2.q[0]**2+c2.q[1]**2-a.q[0]**2-a.q[1]**2+c2.w-a.w,
+      det=r1[0]*r2[1]-r1[1]*r2[0];
+    if(Math.abs(det)<1e-9)continue;
+    const X=[(e1*r2[1]-e2*r1[1])/det,(r1[0]*e2-r2[0]*e1)/det],c0=cost(a,X);
+    if(Math.hypot(X[0]-V[0],X[1]-V[1])>2.5||cs.some(c=>cost(c,X)<c0-1e-6))continue;
+    return B.from(X);
+  }
+  return null;
+}
+function exactCurve(F,w){
+  const t=curveTopo();if(t.why)return null;
+  const snap=new Map(),at=p=>{const k=p[0]+','+p[1];if(!snap.has(k))snap.set(k,exactSnap(F,w,p));return snap.get(k);};
+  // the cells' junctions cluster round a true corner (a staircase edge meets it in several places): sides that start and end on the
+  // same exact point are dropped, and the sides left are numbered again
+  const ends=t.sd.map(d=>{const a=at(d.raw[0]),z=at(d.raw[d.raw.length-1]);return a&&z?[a,z]:null;});
+  if(ends.some(e=>!e))return null;
+  const keep=[],num=[];
+  ends.forEach(([a,z],i)=>{if(Math.hypot(a[0]-z[0],a[1]-z[1])>1e-6){num[i]=keep.length;keep.push(i);}});
+  const sd=keep.map(i=>{const [s,b,g,rev]=t.sd[i].pair;return num[b]===undefined?null:[s,num[b],g,rev];});
+  if(sd.some(d=>!d))return null;
+  const P=[];
+  for(let n=0;n<keep.length;n++){
+    if(P[n])continue;
+    const [a,z]=ends[keep[n]],[,b,g,rev]=sd[n];P[n]=bezLine(a,z);
+    if(b!==n)P[b]=(rev?P[n].slice().reverse():P[n]).map(p=>ap(g,p[0],p[1]));
+  }
+  const lp=t.lp.map(l=>l.filter(i=>num[i]!==undefined).map(i=>num[i]));
+  if(lp.some(l=>l.length<3))return null;
+  const sm=P.map(p=>Array.from({length:(p.length-1)/3+1},()=>false));
+  return {P,sm,sd,lp,sig:cellSig()};
+}
+// hand the exact outline to the tile: the cells it holds become the curve's cells, and the curve is the tile's own
+function exactTile(F,w){
+  S.curve=null;cache=null;
+  let cur;try{cur=exactCurve(F,w);}catch(e){cur=null;}
+  if(!cur||rigOf(cur).bad)return false;
+  const r=cellsFor(cur);if(!r)return false;
+  const os=S.s,oh=S.h;S.s=r.s;S.h=r.h;
+  if(![...Array(S.count).keys()].every(s=>S.s.includes(s))||!whole()){S.s=os;S.h=oh;cache=null;return false;}
+  S.curve={...cur,sig:cellSig()};cache=null;return true;
+}
+let family=null; // the last family built, while its shape is untouched
+const untouched=()=>!!family&&S.count===2&&S.sym===family.sym&&S.N===family.N&&S.s.every((v,k)=>v===family.s[k]&&same(S.h[k],family.h[k]));
+function buildPair(name){
+  const F=famOf(name),N=S.N;let w=0;
+  if(F.seeds){S.curve=null;w=buildTriPair(F);}
+  else{
+    const at=F.make(N,shareA());
+    for(let k=0;k<G.K;k++){
+      const [s,m,n]=at(...G.centres[k]);
+      S.s[k]=s;S.h[k]=[1,0,0,1,m*N,n*N];
+    }
   }
   tidy();recentre();
-  family={name,N,s:S.s.slice(),h:S.h.slice()};
+  if(F.seeds)exactTile(F,w);
+  family={name,N,sym:S.sym,s:S.s.slice(),h:S.h.slice()};
 }
 function pickFamily(){
   const name=$('family').value;if(!name||S.count!==2)return;
   stopReplay();
-  const before=copy(S);
-  fresh(sizeFor('p1',before.N),'p1',2);$('sym').value='p1';syncAngle();setSlider('angle',90);setSlider('stretch',1);setSlider('balance',FAMILIES[name].size);
+  const before=copy(S),F=famOf(name),sym=F.sym||'p1';
+  fresh(sizeFor(sym,before.N),sym,2);$('sym').value=sym;syncAngle();setSlider('angle',F.sym?GRID.angle:90);setSlider('stretch',1);setSlider('balance',F.size);
   buildPair(name);remember(before);refresh();
 }
-// resizing an untouched family rebuilds it (the checkerboard only comes in equal halves)
+// resizing an untouched family rebuilds it (the checkerboards only come in equal halves)
 function resizeFamily(){
-  if(!untouched()||family.name==='checker')return;
+  if(!untouched()||famOf(family.name).fixed||family.name==='checker')return;
   stopReplay();commit(()=>buildPair(family.name));
 }
 
@@ -6569,15 +7101,23 @@ function stl(tris){
   for(const [a,b,c] of tris){o+=12;for(const p of [a,b,c])for(const q of p){v.setFloat32(o,q,true);o+=4;}o+=2;}
   return new Uint8Array(buf);
 }
-function zip(name,data){
-  let crc=~0;for(const b of data){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}crc=~crc>>>0;
-  const n=new TextEncoder().encode(name),rec=(size,fields)=>{const u=new Uint8Array(size),v=new DataView(u.buffer);
+// a store-only zip of one or more files: [[name, Uint8Array], ...]
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let i=0;i<8;i++)c=(c>>>1)^(0xedb88320&-(c&1));t[n]=c>>>0;}return t;})();
+function crc32(data){let crc=~0;for(let i=0;i<data.length;i++)crc=(crc>>>8)^CRC_TABLE[(crc^data[i])&255];return ~crc>>>0;}
+function zipMany(files){
+  const enc=new TextEncoder(),rec=(size,fields)=>{const u=new Uint8Array(size),v=new DataView(u.buffer);
     for(const [at,val2,len] of fields)len===4?v.setUint32(at,val2,true):v.setUint16(at,val2,true);return u;};
-  const local=rec(30,[[0,0x04034b50,4],[4,20,2],[12,33,2],[14,crc,4],[18,data.length,4],[22,data.length,4],[26,n.length,2]]);
-  const central=rec(46,[[0,0x02014b50,4],[4,20,2],[6,20,2],[14,33,2],[16,crc,4],[20,data.length,4],[24,data.length,4],[28,n.length,2]]);
-  const end=rec(22,[[0,0x06054b50,4],[8,1,2],[10,1,2],[12,46+n.length,4],[16,30+n.length+data.length,4]]);
-  return new Blob([local,n,data,central,n,end]);
+  const locals=[],centrals=[];let offset=0,central=0;
+  for(const [name,data] of files){
+    const crc=crc32(data),n=enc.encode(name);
+    const local=rec(30,[[0,0x04034b50,4],[4,20,2],[12,33,2],[14,crc,4],[18,data.length,4],[22,data.length,4],[26,n.length,2]]);
+    const cen=rec(46,[[0,0x02014b50,4],[4,20,2],[6,20,2],[14,33,2],[16,crc,4],[20,data.length,4],[24,data.length,4],[28,n.length,2],[42,offset,4]]);
+    locals.push(local,n,data);centrals.push(cen,n);offset+=30+n.length+data.length;central+=46+n.length;
+  }
+  const end=rec(22,[[0,0x06054b50,4],[8,files.length,2],[10,files.length,2],[12,central,4],[16,offset,4]]);
+  return new Blob([...locals,...centrals,end]);
 }
+const zip=(name,data)=>zipMany([[name,data]]);
 const export3d=name=>{say('Building the mesh…');setTimeout(()=>save(name+'.zip',zip(name+'.stl',stl(mesh(name.includes('cutter'))))),30);};
 
 // ---------- project files ----------
@@ -6670,6 +7210,7 @@ function openFile(text,name){
 // design from My designs instead (galleryBring, 30).
 let tooBig={};try{tooBig=JSON.parse(localStorage.getItem('monotile-toobig'))||{};}catch(e){}
 function keepLocal(item,text,key){
+  if(FINE_ON)return;  // the fine grid test version saves nothing
   const mark=()=>localStorage.setItem('monotile-toobig',JSON.stringify(tooBig));
   try{localStorage.setItem(item,text);if(tooBig[item]){delete tooBig[item];mark();}}
   catch(e){
@@ -6931,10 +7472,10 @@ cv.onpointerdown=e=>{
     if(!near){say('One tile view: start on the tile, or switch to Whole pattern.');return;}
     brush=near;
   }
-  if(kind==='draw'&&e.altKey){chooseInk(pickAt(g));return;}
+  if(kind==='draw'&&e.altKey&&paintTool!=='select'){chooseInk(pickAt(g));return;}
   // P9j: hold Ctrl and drag sideways to change the brush size (a big ring and the number show it)
   if(kind==='draw'&&(e.ctrlKey||e.metaKey)&&paintTool!=='select'){drag={kind:'size',at:pos(e),x:pos(e)[0],p0:val('pen')};redraw();return;}
-  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey};minHit=false;
+  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey};minHit=false;
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
@@ -6952,7 +7493,7 @@ cv.onpointermove=e=>{
   if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
   if(!drag&&tool==='curve')curveHover(hover);
   if(drag)drag.shift=e.shiftKey;
-  if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld)cv.style.cursor=selCursor(hover);
+  if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld){selAlt=e.altKey;cv.style.cursor=selCursor(hover);selHover(hover);}
   if(drag){
     const g=toGrid(...hover);
     if(drag.kind==='push')pushTo(g);
@@ -7088,7 +7629,7 @@ function syncPaintBar(){
     poly:'Click each corner, then the first one again to finish (or Enter). Backspace: one back. Esc: drop',
     select:paintLayer()===0?'Click a tile to pick its Old painting, then drag to move it, a corner to resize, the round handle to turn'
       :selBy==='lasso'?'Draw round the strokes to pick them, then drag to move, a corner to resize, the round handle to turn'
-      :'Click a stroke to pick it (Shift adds more), then drag to move, a corner to resize, the round handle to turn'};
+      :'Click a stroke to pick it (Shift adds more). Drag to move; corners resize, side handles slant, the round one turns'};
   if(isShape(t))lastShape=t;if(isBrush(t))lastBrush=t;if(isMagic(t))lastMagic=t;
   $('paintName').textContent=names[t]||'';
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=!isShape(t)||t==='line';
@@ -8697,7 +9238,7 @@ const TIPS={
   brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',minSize:'Stop Push, Grow, Carve and smoothing from squeezing a tile smaller than a small brush (size 3). Only with more than one tile',
   sym:'How the copies are placed: slid, turned or mirrored',
   family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
-  balance:'How much of the shared area tile A gets. Resizes an unedited starting pair; also used by roundest and Fit my shape',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',
+  balance:'How much of the shared area tile A gets. Resizes an unedited starting pair (not the checkerboards); also used by roundest and Fit my shape',fitWhich:'Which of the two tiles should look like your shape',which:'Which tiles go into SVG, PNG and 3D exports',
   angle:'Corner angle of the grid: 90 gives squares, 60 gives rhombuses. Only for Slide and Half turns',
   stretch:'Stretch the repeat: above 1 makes it taller, below 1 wider, so squares become rectangles. Art stretches with it. Not for quarter turns or triangles',
   round:'Replace your shape with the roundest tile for these settings',
@@ -8713,7 +9254,7 @@ const TIPS={
   straight:'Draw edges that are within about a pixel of straight as true straight lines. The pixels are not changed',
   rot:'Turn the whole pattern on screen and in exports',zoom:'Make the pattern look bigger or smaller',
   lines:'Show or hide the lines between tiles',morph:'Preview edges changing from straight to your shape, left to right. Editing is paused',
-  mm:'Real-world size for SVG and 3D exports',
+  mm:'Real-world size for SVG, 3D and Print kit exports',
   depth:'How tall the 3D print is',
   
   save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor (Esc)',
@@ -8734,7 +9275,7 @@ for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the ti
     paint:'Paint on the tiles; every copy gets the same',pan:'Pan: drag to move the pattern around. Holding Space does too, with any tool'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
 for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',vine:'Vine: a magic brush. Draw a line and a stem with leaves grows along it',erase:'Eraser: rub out paint',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
-  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',tri:'Triangle: drag corner to corner',ngon:'Polygon: drag out from the middle; choose how many sides',star:'Star: drag out from the middle; choose how many points',round:'Rounded rectangle: drag corner to corner; choose how round its corners are',poly:'Corners: click once for each corner, then click the first one again to finish. Any shape, such as a lopsided triangle',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool',select:'Select: pick strokes to move, resize or turn them; every copy follows',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
+  line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',tri:'Triangle: drag corner to corner',ngon:'Polygon: drag out from the middle; choose how many sides',star:'Star: drag out from the middle; choose how many points',round:'Rounded rectangle: drag corner to corner; choose how round its corners are',poly:'Corners: click once for each corner, then click the first one again to finish. Any shape, such as a lopsided triangle',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool but Select',select:'Select: pick strokes to move, resize, slant or turn them; every copy follows. Side handles slant, Alt+corner pulls one corner, dots move a shape\'s corners; double-click an edge adds a corner, double-click a corner takes it away',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
@@ -10130,6 +10671,8 @@ const REPEAT_PICS={"p1":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-64
 "pair:octagon":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-41.6 -41.6 147.2 147.2\"><defs><g id=\"t\" stroke=\"#fff\" stroke-width=\"3.5\" stroke-linejoin=\"round\"><path d=\"M21 0L44 0L64 20L64 44L44 64L20 64L0 44L0 20L20 0Z\" fill=\"#e8973a\"/><path d=\"M19.6 0.6L0 20L-20 0L0 -20L17.7 -2.7L20 0Z\" fill=\"#3f86bd\"/></g></defs><use href=\"#t\" x=\"-128\" y=\"-128\"/><use href=\"#t\" x=\"-128\" y=\"-64\"/><use href=\"#t\" x=\"-128\" y=\"0\"/><use href=\"#t\" x=\"-128\" y=\"64\"/><use href=\"#t\" x=\"-128\" y=\"128\"/><use href=\"#t\" x=\"-64\" y=\"-128\"/><use href=\"#t\" x=\"-64\" y=\"-64\"/><use href=\"#t\" x=\"-64\" y=\"0\"/><use href=\"#t\" x=\"-64\" y=\"64\"/><use href=\"#t\" x=\"-64\" y=\"128\"/><use href=\"#t\" x=\"0\" y=\"-128\"/><use href=\"#t\" x=\"0\" y=\"-64\"/><use href=\"#t\" x=\"0\" y=\"0\"/><use href=\"#t\" x=\"0\" y=\"64\"/><use href=\"#t\" x=\"0\" y=\"128\"/><use href=\"#t\" x=\"64\" y=\"-128\"/><use href=\"#t\" x=\"64\" y=\"-64\"/><use href=\"#t\" x=\"64\" y=\"0\"/><use href=\"#t\" x=\"64\" y=\"64\"/><use href=\"#t\" x=\"64\" y=\"128\"/><use href=\"#t\" x=\"128\" y=\"-128\"/><use href=\"#t\" x=\"128\" y=\"-64\"/><use href=\"#t\" x=\"128\" y=\"0\"/><use href=\"#t\" x=\"128\" y=\"64\"/><use href=\"#t\" x=\"128\" y=\"128\"/></svg>",
 "pair:circles":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-41.6 -41.6 147.2 147.2\"><defs><g id=\"t\" stroke=\"#fff\" stroke-width=\"3.5\" stroke-linejoin=\"round\"><path d=\"M26.3 1.3L37.7 1.3L48.5 5.5L54.2 9.8L58.5 15.5L62.7 26.3L62.7 37.7L58.5 48.5L54.2 54.2L48.5 58.5L37.7 62.7L26.3 62.7L15.5 58.5L9.8 54.2L5.5 48.5L1.3 37.7L1.3 26.3L5.5 15.5L9.8 9.8L15.5 5.5Z\" fill=\"#e8973a\"/><path d=\"M25.5 1.5L16.7 4.7L9.3 10.3L5.1 16.1L3.2 20.2L1.3 26.3L1 32L-1 32L-1.3 26.3L-3.2 20.2L-5.1 16.1L-9.3 10.3L-15.5 5.5L-19.4 3.4L-26.3 1.3L-32 1L-32 -1L-26.3 -1.3L-20.2 -3.2L-16.1 -5.1L-10.3 -9.3L-5.5 -15.5L-3.4 -19.4L-1.3 -26.3L-1 -32L1 -32L1.3 -26.3L3.4 -19.4L5.5 -15.5L9.8 -9.8L15.5 -5.5L19.4 -3.4L26.3 -1.3L32 -1L32 1Z\" fill=\"#3f86bd\"/></g></defs><use href=\"#t\" x=\"-128\" y=\"-128\"/><use href=\"#t\" x=\"-128\" y=\"-64\"/><use href=\"#t\" x=\"-128\" y=\"0\"/><use href=\"#t\" x=\"-128\" y=\"64\"/><use href=\"#t\" x=\"-128\" y=\"128\"/><use href=\"#t\" x=\"-64\" y=\"-128\"/><use href=\"#t\" x=\"-64\" y=\"-64\"/><use href=\"#t\" x=\"-64\" y=\"0\"/><use href=\"#t\" x=\"-64\" y=\"64\"/><use href=\"#t\" x=\"-64\" y=\"128\"/><use href=\"#t\" x=\"0\" y=\"-128\"/><use href=\"#t\" x=\"0\" y=\"-64\"/><use href=\"#t\" x=\"0\" y=\"0\"/><use href=\"#t\" x=\"0\" y=\"64\"/><use href=\"#t\" x=\"0\" y=\"128\"/><use href=\"#t\" x=\"64\" y=\"-128\"/><use href=\"#t\" x=\"64\" y=\"-64\"/><use href=\"#t\" x=\"64\" y=\"0\"/><use href=\"#t\" x=\"64\" y=\"64\"/><use href=\"#t\" x=\"64\" y=\"128\"/><use href=\"#t\" x=\"128\" y=\"-128\"/><use href=\"#t\" x=\"128\" y=\"-64\"/><use href=\"#t\" x=\"128\" y=\"0\"/><use href=\"#t\" x=\"128\" y=\"64\"/><use href=\"#t\" x=\"128\" y=\"128\"/></svg>",
 "pair:waves":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-41.6 -41.6 147.2 147.2\"><defs><g id=\"t\" stroke=\"#fff\" stroke-width=\"3.5\" stroke-linejoin=\"round\"><path d=\"M45.3 8.3L49.8 8.2L53 9L64 16L64 48L54.3 41.7L48 40.1L44.5 40.5L40.3 42.3L25.6 52.6L18.7 55.7L14.2 55.8L11 55L0 48L0 16L11 23L14.2 23.8L18.7 23.7L25.6 20.6L39.1 11.1Z\" fill=\"#e8973a\"/><path d=\"M32 1L32 16L24.9 20.9L18.7 23.7L14.2 23.8L10.4 22.6L-7.1 11.1L-14.2 8.2L-21 9L-32 16L-32 -16L-22.3 -22.3L-16 -23.9L-12.5 -23.5L-8.3 -21.7L6.4 -11.4L13.3 -8.3L17.8 -8.2L21 -9L32 -16Z\" fill=\"#3f86bd\"/></g></defs><use href=\"#t\" x=\"-128\" y=\"-128\"/><use href=\"#t\" x=\"-128\" y=\"-64\"/><use href=\"#t\" x=\"-128\" y=\"0\"/><use href=\"#t\" x=\"-128\" y=\"64\"/><use href=\"#t\" x=\"-128\" y=\"128\"/><use href=\"#t\" x=\"-64\" y=\"-128\"/><use href=\"#t\" x=\"-64\" y=\"-64\"/><use href=\"#t\" x=\"-64\" y=\"0\"/><use href=\"#t\" x=\"-64\" y=\"64\"/><use href=\"#t\" x=\"-64\" y=\"128\"/><use href=\"#t\" x=\"0\" y=\"-128\"/><use href=\"#t\" x=\"0\" y=\"-64\"/><use href=\"#t\" x=\"0\" y=\"0\"/><use href=\"#t\" x=\"0\" y=\"64\"/><use href=\"#t\" x=\"0\" y=\"128\"/><use href=\"#t\" x=\"64\" y=\"-128\"/><use href=\"#t\" x=\"64\" y=\"-64\"/><use href=\"#t\" x=\"64\" y=\"0\"/><use href=\"#t\" x=\"64\" y=\"64\"/><use href=\"#t\" x=\"64\" y=\"128\"/><use href=\"#t\" x=\"128\" y=\"-128\"/><use href=\"#t\" x=\"128\" y=\"-64\"/><use href=\"#t\" x=\"128\" y=\"0\"/><use href=\"#t\" x=\"128\" y=\"64\"/><use href=\"#t\" x=\"128\" y=\"128\"/></svg>",
+"pair:hexTri":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-58.7 -71.8 160 160\"><defs><g id=\"t\" stroke=\"#fff\" stroke-width=\"3.8\" stroke-linejoin=\"round\"><path d=\"M20.1 26.5L2.3 8.7L0 0L6.4 -6.4L31.5 -13.1L40.2 -10.8L42.5 -2.1L35.8 23L29.4 29.4Z\" fill=\"#e8973a\"/><path d=\"M36 22.2L42.5 -2.1L60.9 16.3L35.8 23Z\" fill=\"#3f86bd\"/></g></defs><use href=\"#t\" transform=\"matrix(1 0 0 1 -264.5 -264.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -264.5 -264.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -264.5 -264.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -245.9 -195)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -245.9 -195)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -245.9 -195)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -227.3 -125.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -227.3 -125.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -227.3 -125.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -208.6 -55.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -208.6 -55.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -208.6 -55.9)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -190 13.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -190 13.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -190 13.6)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -171.4 83.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -171.4 83.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -171.4 83.2)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -152.7 152.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -152.7 152.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -152.7 152.7)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -195 -245.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -195 -245.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -195 -245.9)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -176.4 -176.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -176.4 -176.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -176.4 -176.4)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -157.7 -106.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -157.7 -106.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -157.7 -106.8)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -139.1 -37.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -139.1 -37.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -139.1 -37.3)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -120.5 32.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -120.5 32.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -120.5 32.3)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -101.8 101.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -101.8 101.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -101.8 101.8)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -83.2 171.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -83.2 171.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -83.2 171.4)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -125.5 -227.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -125.5 -227.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -125.5 -227.3)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -106.8 -157.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -106.8 -157.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -106.8 -157.7)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -88.2 -88.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -88.2 -88.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -88.2 -88.2)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -69.5 -18.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -69.5 -18.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -69.5 -18.6)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -50.9 50.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -50.9 50.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -50.9 50.9)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -32.3 120.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -32.3 120.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -32.3 120.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -13.6 190)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -13.6 190)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -13.6 190)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -55.9 -208.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -55.9 -208.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -55.9 -208.6)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -37.3 -139.1)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -37.3 -139.1)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -37.3 -139.1)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -18.6 -69.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -18.6 -69.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -18.6 -69.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 0 0)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 0 0)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 0 0)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 18.6 69.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 18.6 69.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 18.6 69.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 37.3 139.1)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 37.3 139.1)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 37.3 139.1)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 55.9 208.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 55.9 208.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 55.9 208.6)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 13.6 -190)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 13.6 -190)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 13.6 -190)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 32.3 -120.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 32.3 -120.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 32.3 -120.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 50.9 -50.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 50.9 -50.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 50.9 -50.9)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 69.5 18.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 69.5 18.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 69.5 18.6)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 88.2 88.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 88.2 88.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 88.2 88.2)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 106.8 157.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 106.8 157.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 106.8 157.7)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 125.5 227.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 125.5 227.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 125.5 227.3)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 83.2 -171.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 83.2 -171.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 83.2 -171.4)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 101.8 -101.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 101.8 -101.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 101.8 -101.8)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 120.5 -32.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 120.5 -32.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 120.5 -32.3)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 139.1 37.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 139.1 37.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 139.1 37.3)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 157.7 106.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 157.7 106.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 157.7 106.8)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 176.4 176.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 176.4 176.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 176.4 176.4)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 195 245.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 195 245.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 195 245.9)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 152.7 -152.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 152.7 -152.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 152.7 -152.7)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 171.4 -83.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 171.4 -83.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 171.4 -83.2)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 190 -13.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 190 -13.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 190 -13.6)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 208.6 55.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 208.6 55.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 208.6 55.9)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 227.3 125.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 227.3 125.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 227.3 125.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 245.9 195)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 245.9 195)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 245.9 195)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 264.5 264.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 264.5 264.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 264.5 264.5)\"/></svg>",
+"pair:triChecker":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-59.9 -70.7 160 160\"><defs><g id=\"t\" stroke=\"#fff\" stroke-width=\"3.8\" stroke-linejoin=\"round\"><path d=\"M1.3 -0.3L40.2 -10.8L29.4 29.4L0 0Z\" fill=\"#e8973a\"/><path d=\"M29.4 29.4L40.2 -10.8L69.5 18.6Z\" fill=\"#3f86bd\"/></g></defs><use href=\"#t\" transform=\"matrix(1 0 0 1 -264.5 -264.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -264.5 -264.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -264.5 -264.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -245.9 -195)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -245.9 -195)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -245.9 -195)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -227.3 -125.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -227.3 -125.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -227.3 -125.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -208.6 -55.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -208.6 -55.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -208.6 -55.9)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -190 13.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -190 13.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -190 13.6)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -171.4 83.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -171.4 83.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -171.4 83.2)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -152.7 152.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -152.7 152.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -152.7 152.7)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -195 -245.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -195 -245.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -195 -245.9)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -176.4 -176.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -176.4 -176.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -176.4 -176.4)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -157.7 -106.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -157.7 -106.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -157.7 -106.8)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -139.1 -37.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -139.1 -37.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -139.1 -37.3)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -120.5 32.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -120.5 32.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -120.5 32.3)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -101.8 101.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -101.8 101.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -101.8 101.8)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -83.2 171.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -83.2 171.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -83.2 171.4)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -125.5 -227.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -125.5 -227.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -125.5 -227.3)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -106.8 -157.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -106.8 -157.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -106.8 -157.7)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -88.2 -88.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -88.2 -88.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -88.2 -88.2)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -69.5 -18.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -69.5 -18.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -69.5 -18.6)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -50.9 50.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -50.9 50.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -50.9 50.9)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -32.3 120.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -32.3 120.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -32.3 120.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -13.6 190)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -13.6 190)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -13.6 190)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -55.9 -208.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -55.9 -208.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -55.9 -208.6)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -37.3 -139.1)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -37.3 -139.1)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -37.3 -139.1)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 -18.6 -69.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 -18.6 -69.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 -18.6 -69.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 0 0)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 0 0)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 0 0)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 18.6 69.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 18.6 69.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 18.6 69.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 37.3 139.1)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 37.3 139.1)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 37.3 139.1)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 55.9 208.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 55.9 208.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 55.9 208.6)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 13.6 -190)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 13.6 -190)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 13.6 -190)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 32.3 -120.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 32.3 -120.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 32.3 -120.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 50.9 -50.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 50.9 -50.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 50.9 -50.9)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 69.5 18.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 69.5 18.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 69.5 18.6)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 88.2 88.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 88.2 88.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 88.2 88.2)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 106.8 157.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 106.8 157.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 106.8 157.7)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 125.5 227.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 125.5 227.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 125.5 227.3)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 83.2 -171.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 83.2 -171.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 83.2 -171.4)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 101.8 -101.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 101.8 -101.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 101.8 -101.8)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 120.5 -32.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 120.5 -32.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 120.5 -32.3)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 139.1 37.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 139.1 37.3)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 139.1 37.3)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 157.7 106.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 157.7 106.8)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 157.7 106.8)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 176.4 176.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 176.4 176.4)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 176.4 176.4)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 195 245.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 195 245.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 195 245.9)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 152.7 -152.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 152.7 -152.7)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 152.7 -152.7)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 171.4 -83.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 171.4 -83.2)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 171.4 -83.2)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 190 -13.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 190 -13.6)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 190 -13.6)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 208.6 55.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 208.6 55.9)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 208.6 55.9)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 227.3 125.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 227.3 125.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 227.3 125.5)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 245.9 195)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 245.9 195)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 245.9 195)\"/><use href=\"#t\" transform=\"matrix(1 0 0 1 264.5 264.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 0.866 -0.866 -0.5 264.5 264.5)\"/><use href=\"#t\" transform=\"matrix(-0.5 -0.866 0.866 -0.5 264.5 264.5)\"/></svg>",
 "aper:spectre":"data:image/webp;base64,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",
 "aper:hat":"data:image/webp;base64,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",
 "aper:penrose":"data:image/webp;base64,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",
@@ -10417,7 +10960,7 @@ const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p6m
   ['Slide and turn','no mirrors: every edge can move',['p1','p2','p3','p4','p6']],
   ['With mirrors','blue ones are flipped over; mirror edges stay straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m']],
   ['Kaleidoscopes','fixed shapes, for painting',['pmm','p4m','p3m1','p6m']],
-  ['Pairs','two tiles that fit together',['checker','squares','octagon','circles','waves'].map(k=>'pair:'+k)],
+  ['Pairs','two tiles that fit together',['checker','squares','octagon','circles','waves','hexTri','triChecker'].map(k=>'pair:'+k)],
   ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];
 const REP_TABS={1:['Popular','Slide and turn','With mirrors','Kaleidoscopes'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating']};
 const repTab=()=>aperOn()?'never':S.count;
@@ -10426,7 +10969,7 @@ const APER_TIPS={spectre:'One tile that covers everything without ever repeating
   bee:'A big and a small L-shape whose edges stay straight'};
 function repInfo(key){
   const [a,b]=key.split(':');
-  if(a==='pair')return {name:$('family').querySelector(`option[value=${b}]`).textContent,small:'two tiles',tip:'Two tiles that fit together, ready to shape'};
+  if(a==='pair')return {name:$('family').querySelector(`option[value=${b}]`).textContent,small:'two tiles',tip:famOf(b).tip||'Two tiles that fit together, ready to shape'};
   if(a==='aper')return {name:$('akind').querySelector(`option[value=${b}]`).textContent,small:'never repeats',tip:APER_TIPS[b]+'. Your own tile is kept'};
   const [name,tip]=gridOf(a).names[a];return {name,small:a,tip};
 }
@@ -10993,6 +11536,7 @@ function gallerySig(design){
   return JSON.stringify(d);
 }
 function galleryAuto(){
+  if(FINE_ON)return;
   if(!galleryReady)return;
   // the starting point of a design just opened is taken now, before its first change (else that change would be the
   // starting point, and not be kept)
@@ -11011,6 +11555,7 @@ function galleryRun(){
 }
 // write what is on screen now, if it changed; the entry is made at once, the write finishes later
 function galleryFlush(){
+  if(FINE_ON)return null;
   clearTimeout(galleryTimer);
   if(!galleryReady||timer)return null;
   const key=galleryKey();let sig,gd;galleryPending='';
@@ -11270,7 +11815,7 @@ const XSIZES=[['screen','Same as the window'],['1080x1080','Square post (1080 x 
   ['3840x2160','4K screen (3840 x 2160)'],['2480x3508','A4 page, upright (300 dpi)'],['3508x2480','A4 page, sideways (300 dpi)'],
   ['2550x3300','Letter page, upright (300 dpi)'],['3300x2550','Letter page, sideways (300 dpi)']];
 const XPAGES=XSIZES.slice(7);
-const XGO={pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file'};
+const XGO={pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit'};
 let xKind='pattern',xSolid=true,xQueued=false,xUrl=null;
 const xPick={pattern:'screen',colouring:'2480x3508'};
 function xPixels(){
@@ -11298,6 +11843,7 @@ function xShow(){
     const list=xKind==='colouring'?XPAGES:XSIZES;
     $('xSize').replaceChildren(...list.map(([v,t])=>new Option(t,v)));$('xSize').value=xPick[xKind];
   }
+  kitShow();
   $('xGo').hidden=!XGO[xKind];$('xGo').textContent=XGO[xKind]||'';
   for(const b of $('x3d').children)b.setAttribute('aria-pressed',(b.dataset.solid==='1')===xSolid);
   xPreview();
@@ -11328,16 +11874,20 @@ function xDraw(){
     src=xShot(ap?X.tileCanvas():tileCanvas());info='About 1200 pixels across, with a see-through background';
   }else if(xKind==='patsvg'){
     svg=X.patternSvg();info='What is on screen, as shapes that stay sharp at any size';
+  }else if(xKind==='kit'){
+    const k=kitPreview();svg=k.svg;info=k.info;maker=k.maker;
   }else{
     svg=ap?X.tileSvg():svgText();const [w,h]=xTileMm();
     info=xKind==='3d'?`${xSolid?'Solid tile':'Cutter'}, ${mmText(w,h)}, ${val(ap?'adepth':'depth')} mm tall`:`Printed at full size: ${mmText(w,h)}`;
     maker=makerNotes(ap);
   }
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
+  $('xGo').disabled=xKind==='kit'&&kitNone;
   img.src=src;$('xInfo').textContent=info;
   $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }
 $('xGo').onclick=()=>{
+  if(xKind==='kit'&&kitNone)return;
   xKeep();
   const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>{save(name,b);letGoCv(c);});
   if(xKind==='pattern'||xKind==='colouring'){
@@ -11348,6 +11898,7 @@ $('xGo').onclick=()=>{
   }
   else if(xKind==='tile')png(ap?X.tileCanvas():tileCanvas(),ap?X.file()+'-tile.png':'monotile.png');
   else if(xKind==='svg')save(ap?X.file()+'-tile.svg':'monotile.svg',ap?X.tileSvg():svgText());
+  else if(xKind==='kit')kitGo();
   else if(xKind==='patsvg')save(X.file()+'-pattern.svg',X.patternSvg());
   else if(xKind==='3d'){$('xDone').textContent='Building the 3D file…';if(ap)X.solid(!xSolid);else export3d(xSolid?'monotile-solid':'monotile-cutter');}
 };
@@ -11401,7 +11952,7 @@ function coloursText(tile){
   return [`Colours used: ${new Set([...tiles,...ink]).size} (${tiles.size} on tiles, ${ink.size} painted)`,false];
 }
 // ----- the settings used last are kept with each design (this browser only: localStorage monotile-export, by My designs entry)
-const X_IDS=['which','mm','depth','amm','adepth'],xStart={kind:'pattern',solid:true,pick:{...xPick},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+const X_IDS=['which','mm','depth','amm','adepth','kitGap','kitClear'],xStart={kind:'pattern',solid:true,pick:{...xPick},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
 let xFor=null;
 const xKey=()=>galleryCur[galleryKey()]||galleryKey();
 function xAll(){try{const o=JSON.parse(localStorage.getItem('monotile-export')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch(e){return {};}}
@@ -11412,11 +11963,12 @@ function xLoad(){
   const q=o&&typeof o==='object'?o:xStart;
   xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;
   for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=(k==='colouring'?XPAGES:XSIZES).some(z=>z[0]===v)?v:xStart.pick[k];}
+  kitRead(q.kit);
   for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
 }
 function xKeep(){
   const all=xAll(),key=xKey();xFor=key;delete all[key];
-  all[key]={kind:xKind,solid:xSolid,pick:{...xPick},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+  all[key]={kind:xKind,solid:xSolid,pick:{...xPick},kit:kitState(),v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
   const ks=Object.keys(all);for(const k of ks.slice(0,Math.max(0,ks.length-200)))delete all[k];
   try{localStorage.setItem('monotile-export',JSON.stringify(all));}catch(e){}
 }
@@ -11425,6 +11977,385 @@ function exportAgain(){
   if(!xAll()[xKey()]){openExport();return;}
   xLoad();if(!XGO[xKind]){openExport();return;}
   $('xGo').onclick();
+}
+// ---------- print kit: a laser sheet or a 3D printer bed filled with whole tiles (ROADMAP phase 11) ----------
+// Everything is worked out in millimetres. A tile kind's outline is first turned into millimetres once (`kitBase`, copy map =
+// identity, y down like the screen); a copy is that outline moved by R = a plane move (comp(copy in mm, inv(lattice to mm))).
+// Laser: the copies lying wholly inside the sheet go into one SVG, shared edges cut once. 3D: the patch is spread out by the
+// gap, each tile is shrunk by the clearance (`insetLoop`), stood up as a straight-walled solid (`kitSolid`, ear clipping, written
+// here) and written as one 3MF (a part per tile colour) or one STL in a zip. The fit test uses the outline before shrinking,
+// which is always the larger one, so every shrunk tile is inside too.
+let kitMode='laser',kitFile='3mf',kitMemo=null,kitNone=false;
+const KIT_MARGIN=5;
+const KIT_SHEETS={
+  laser:[['300x200','300 x 200 mm (small laser bed)'],['400x300','400 x 300 mm'],['600x400','600 x 400 mm'],['210x297','A4 (210 x 297 mm)'],['297x420','A3 (297 x 420 mm)'],['305x305','12 x 12 inch (305 x 305 mm)']],
+  '3d':[['180x180','180 x 180 mm bed'],['220x220','220 x 220 mm bed'],['256x256','256 x 256 mm bed'],['300x300','300 x 300 mm bed'],['350x350','350 x 350 mm bed']]};
+const kitPick={laser:'300x200','3d':'220x220'};
+const kitSize=()=>kitPick[kitMode].split('x').map(Number);
+function kitState(){return {mode:kitMode,file:kitFile,pick:{...kitPick},colour:$('kitColour').checked};}
+function kitRead(q){
+  q=q&&typeof q==='object'?q:{};
+  kitMode=q.mode==='3d'?'3d':'laser';kitFile=q.file==='stl'?'stl':'3mf';
+  for(const m of ['laser','3d']){const v=q.pick&&q.pick[m];kitPick[m]=KIT_SHEETS[m].some(z=>z[0]===v)?v:m==='laser'?'300x200':'220x220';}
+  $('kitColour').checked=q.colour===true;
+}
+// the window's own controls: which mode, which sheet list, what each option shows
+function kitShow(){
+  for(const b of $('kitFor').children)b.setAttribute('aria-pressed',b.dataset.kitmode===kitMode);
+  for(const b of $('kitFile').children)b.setAttribute('aria-pressed',b.dataset.kitfile===kitFile);
+  const sel=$('kitSheet');
+  if(sel.dataset.mode!==kitMode){sel.dataset.mode=kitMode;sel.replaceChildren(...KIT_SHEETS[kitMode].map(([v,t])=>new Option(t,v)));}
+  sel.value=kitPick[kitMode];
+  for(const el of $('xOpts').querySelectorAll('[data-kit]'))if(xKind==='kit'&&el.dataset.kit!==kitMode)el.style.display='none';
+}
+$('kitFor').onclick=e=>{const b=e.target.closest('[data-kitmode]');if(!b)return;kitMode=b.dataset.kitmode;xShow();};
+$('kitFile').onclick=e=>{const b=e.target.closest('[data-kitfile]');if(!b)return;kitFile=b.dataset.kitfile;xShow();};
+$('kitSheet').onchange=()=>{kitPick[kitMode]=$('kitSheet').value;xPreview();};
+
+// ----- plain geometry
+const kitArea=l=>{let a=0;for(let i=0,n=l.length;i<n;i++){const p=l[i],q=l[(i+1)%n];a+=p[0]*q[1]-q[0]*p[1];}return a/2;};
+// leave out points closer than tol to the one before (and a last one that comes back to the first)
+function kitClean(l,tol=0.05){
+  const o=[];for(const p of l){const q=o[o.length-1];if(!q||Math.hypot(p[0]-q[0],p[1]-q[1])>=tol)o.push(p);}
+  while(o.length>1&&Math.hypot(o[0][0]-o[o.length-1][0],o[0][1]-o[o.length-1][1])<tol)o.pop();
+  return o;
+}
+// move a loop d mm toward the tile's material: an outer loop shrinks, a hole grows (hole = true). Which side the material is on
+// is read from the loop's signed area, so a mirror copy (which runs the other way round) needs nothing special.
+// The corner is moved along the average of the two edge normals by d / cos(half the turn), never more than 3 d.
+function insetLoop(loop,d,hole){
+  if(!d)return loop;
+  const l=kitClean(loop),n=l.length;if(n<3)return l;
+  const sg=(kitArea(l)>0?1:-1)*(hole?-1:1),nm=[];
+  for(let i=0;i<n;i++){const a=l[i],b=l[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;nm.push([-dy/len*sg,dx/len*sg]);}
+  return l.map((p,i)=>{
+    const u=nm[(i+n-1)%n],v=nm[i],bx=u[0]+v[0],by=u[1]+v[1],bl=Math.hypot(bx,by);
+    if(bl<1e-9)return [p[0]+u[0]*d,p[1]+u[1]*d];
+    const k=Math.min(2*d/bl,3*d);   // 1 / cos(half) = 2 / |b|
+    return [p[0]+bx/bl*k,p[1]+by/bl*k];
+  });
+}
+
+// ----- ear clipping: a triangulation of an outer loop (counter-clockwise) with holes (clockwise); no code taken from elsewhere
+// pts: [[x,y]], ring: ids of the points in order. Returns triples of ids that run counter-clockwise.
+function kitEars(pts,ring){
+  const n=ring.length,prev=new Int32Array(n),next=new Int32Array(n),out=[];
+  for(let i=0;i<n;i++){prev[i]=(i+n-1)%n;next[i]=(i+1)%n;}
+  const X=i=>pts[ring[i]][0],Y=i=>pts[ring[i]][1];
+  const cross=(a,b,c)=>(X(b)-X(a))*(Y(c)-Y(a))-(Y(b)-Y(a))*(X(c)-X(a));
+  const same=(i,j)=>X(i)===X(j)&&Y(i)===Y(j);
+  const ear=i=>{
+    const a=prev[i],c=next[i];if(cross(a,i,c)<=1e-12)return false;
+    const x0=Math.min(X(a),X(i),X(c)),x1=Math.max(X(a),X(i),X(c)),y0=Math.min(Y(a),Y(i),Y(c)),y1=Math.max(Y(a),Y(i),Y(c));
+    for(let j=next[c];j!==a;j=next[j]){
+      if(X(j)<x0||X(j)>x1||Y(j)<y0||Y(j)>y1||same(j,a)||same(j,i)||same(j,c))continue;
+      if(cross(a,i,j)>=0&&cross(i,c,j)>=0&&cross(c,a,j)>=0)return false;
+    }
+    return true;
+  };
+  const clip=i=>{out.push([ring[prev[i]],ring[i],ring[next[i]]]);next[prev[i]]=next[i];prev[next[i]]=prev[i];};
+  let left=n,cur=0,fails=0;
+  while(left>3){
+    if(ear(cur)){const nx=next[cur];clip(cur);left--;cur=nx;fails=0;continue;}
+    cur=next[cur];
+    if(++fails>left){
+      // nothing is an ear (a squeezed or touching outline): take a flat one, else the best looking one, so it always ends
+      let pick=cur,best=-Infinity;for(let i=next[cur],k=0;k<left;i=next[i],k++){const c=cross(prev[i],i,next[i]);if(Math.abs(c)<=1e-12){pick=i;best=Infinity;break;}if(c>best){best=c;pick=i;}}
+      const nx=next[pick];clip(pick);left--;cur=nx;fails=0;
+    }
+  }
+  out.push([ring[prev[cur]],ring[cur],ring[next[cur]]]);
+  return out;
+}
+const kitInside=(pts,ids,x,y)=>{let r=false;for(let i=0,j=ids.length-1;i<ids.length;j=i++){const a=pts[ids[i]],b=pts[ids[j]];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;};
+// join each hole to the outer ring by a bridge from its rightmost point to a point of the ring it can see to the right
+function kitBridge(pts,outer,holes){
+  const ring=outer.slice();
+  const order=holes.map(h=>{let m=0;for(let i=1;i<h.length;i++)if(pts[h[i]][0]>pts[h[m]][0])m=i;return {h,m};}).sort((a,b)=>pts[b.h[b.m]][0]-pts[a.h[a.m]][0]);
+  for(const {h,m} of order){
+    const M=pts[h[m]],mx=M[0],my=M[1];
+    let best=Infinity,at=-1;
+    for(let i=0;i<ring.length;i++){
+      const a=pts[ring[i]],b=pts[ring[(i+1)%ring.length]];
+      if((a[1]<=my&&b[1]>=my||a[1]>=my&&b[1]<=my)&&a[1]!==b[1]){
+        const x=a[0]+(my-a[1])*(b[0]-a[0])/(b[1]-a[1]);
+        if(x>=mx&&x<best){best=x;at=a[0]>b[0]?i:(i+1)%ring.length;}
+      }
+    }
+    if(at<0){let d=Infinity;for(let i=0;i<ring.length;i++){const q=pts[ring[i]],e=Math.hypot(q[0]-mx,q[1]-my);if(e<d){d=e;at=i;}}}
+    else{
+      // a point of the ring inside the triangle (M, hit, end) blocks the way: the one at the smallest angle sees M
+      const P=pts[ring[at]],I=[best,my];let ang=Infinity,bl=Infinity;
+      const side=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+      for(let i=0;i<ring.length;i++){
+        const q=pts[ring[i]];if(q===P||q[0]<mx)continue;
+        const s1=side(M,I,q),s2=side(I,P,q),s3=side(P,M,q);
+        if((s1>=0&&s2>=0&&s3>=0)||(s1<=0&&s2<=0&&s3<=0)){
+          const dx=q[0]-mx,dy=Math.abs(q[1]-my),t=Math.atan2(dy,dx),dist=dx*dx+dy*dy;
+          if(t<ang||(t===ang&&dist<bl)){ang=t;bl=dist;at=i;}
+        }
+      }
+    }
+    const around=[];for(let k=0;k<h.length;k++)around.push(h[(m+k)%h.length]);
+    ring.splice(at+1,0,...around,h[m],ring[at]);
+  }
+  return ring;
+}
+// A tile as a stand-up solid in a frame with y up. loops: millimetres, y down, already shrunk; hole[i]: loop i is a hole.
+// Returns {pts, top (id triples, counter-clockwise: facing up), walls (a ring of ids per loop, material on its left)}.
+function kitSolid(loops,hole){
+  const pts=[],L=[];
+  loops.forEach((l,i)=>{
+    let ids=l.map(p=>{pts.push([p[0],-p[1]]);return pts.length-1;});
+    const a=kitArea(ids.map(k=>pts[k])),want=hole[i]?-1:1;
+    if(a*want<0)ids=ids.reverse();
+    L.push({ids,hole:hole[i],a:Math.abs(a)});
+  });
+  const outers=L.filter(x=>!x.hole),holes=L.filter(x=>x.hole),own=outers.map(()=>[]);
+  for(const h of holes){
+    const p=pts[h.ids[0]];let k=-1;
+    outers.forEach((o,i)=>{if(kitInside(pts,o.ids,p[0],p[1])&&(k<0||o.a<outers[k].a))k=i;});
+    if(k<0)k=outers.reduce((b,o,i)=>o.a>outers[b].a?i:b,0);
+    own[k].push(h.ids);
+  }
+  const top=[];
+  outers.forEach((o,i)=>{for(const t of kitEars(pts,kitBridge(pts,o.ids,own[i])))top.push(t);});
+  return {pts,top,walls:L.map(x=>x.ids)};
+}
+
+// ----- the layout
+// Each tile kind in millimetres (copy map = identity): loops, which are holes, centre of its outline, box of its outer loops
+function kitBases(lin){
+  return shapes().map(loops=>{
+    const ls=loops.map(l=>l.pts.map(p=>ap(lin,p[0],p[1]))).filter(l=>l.length>2);
+    if(!ls.length)return null;
+    const ar=ls.map(kitArea);let big=0;ar.forEach((a,i)=>{if(Math.abs(a)>Math.abs(ar[big]))big=i;});
+    const sg=Math.sign(ar[big])||1,hole=ar.map(a=>a*sg<0),outer=ls.map((_,i)=>i).filter(i=>!hole[i]);
+    const l=ls[big],n=l.length;let cx=0,cy=0;
+    for(let i=0;i<n;i++){const p=l[i],q=l[(i+1)%n],c=p[0]*q[1]-q[0]*p[1];cx+=(p[0]+q[0])*c;cy+=(p[1]+q[1])*c;}
+    const A6=6*ar[big];
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    for(const i of outer)for(const p of ls[i]){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}
+    return {loops:ls,hole,outer,cx:cx/A6,cy:cy/A6,area:Math.abs(ar[big]),box:[x0,y0,x1,y1]};
+  });
+}
+// a true inverse of any plane map (the shared inv() is for moves that keep sizes)
+const kitInv=g=>{const det=g[0]*g[3]-g[1]*g[2],a=g[3]/det,b=-g[1]/det,c=-g[2]/det,d=g[0]/det;return [a,b,c,d,-(a*g[4]+c*g[5]),-(b*g[4]+d*g[5])];};
+const kitMap=(R,loops)=>loops.map(l=>l.map(p=>ap(R,p[0],p[1])));
+// the pattern's settings that change the layout
+function kitKey(){
+  const [W,H]=kitSize();
+  return [kitMode,W,H,val('mm'),val('rot'),val('angle'),val('stretch'),$('sym').value,S.count,G.W,G.H,val('kitGap'),val('kitClear'),MONO.join(),nightOn()].join('|');
+}
+function kitLayout(){
+  const sh=shapes(),key=kitKey();
+  if(kitMemo&&kitMemo.sh===sh&&kitMemo.key===key)return kitMemo.L;
+  const [SW,SH]=kitSize(),d3=kitMode==='3d',gap=val('kitGap'),clr=val('kitClear'),m=KIT_MARGIN;
+  const mb=basis(val('rot')),k=val('mm')/S.N,lin=[mb.a*k,mb.b*k,mb.c*k,mb.d*k,0,0],linInv=kitInv(lin);
+  const bases=kitBases(lin),real=bases.filter(Boolean);
+  const L={W:SW,H:SH,mode:kitMode,pieces:[],counts:bases.map(()=>0),bases,lin,clear:d3?clr:0,height:val('depth')};
+  if(real.length){
+    const C=[SW/2,SH/2],uW=ap(lin,G.W,0),uH=ap(lin,0,G.H);
+    const typical=Math.sqrt(real.reduce((a,b)=>a+b.area,0)/real.length),spread=d3?1+gap/typical:1;
+    const e0=C[0]-(uW[0]+uH[0])/2,f0=C[1]-(uW[1]+uH[1])/2,lo=[m,m],hi=[SW-m,SH-m];
+    let best=null;
+    for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+      const M={a:lin[0],b:lin[1],c:lin[2],d:lin[3],e:e0+uW[0]*i/6+uH[0]*j/6,f:f0+uW[1]*i/6+uH[1]*j/6},found=[];
+      for(const {s,g} of instances(M,SW,SH)){
+        const b=bases[s];if(!b)continue;
+        const R=comp([M.a,M.b,M.c,M.d,M.e,M.f],g).slice(),Rf=comp(R,linInv),cm=ap(Rf,b.cx,b.cy),dx=(cm[0]-C[0])*(spread-1),dy=(cm[1]-C[1])*(spread-1);
+        // corners of the tile's box give a box that holds the real one: quick yes, quick no, else measure
+        let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+        for(const [px,py] of [[b.box[0],b.box[1]],[b.box[2],b.box[1]],[b.box[0],b.box[3]],[b.box[2],b.box[3]]]){const q=ap(Rf,px,py);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
+        x0+=dx;x1+=dx;y0+=dy;y1+=dy;
+        if(x1<lo[0]||x0>hi[0]||y1<lo[1]||y0>hi[1])continue;
+        if(!(x0>=lo[0]&&x1<=hi[0]&&y0>=lo[1]&&y1<=hi[1])){
+          x0=y0=Infinity;x1=y1=-Infinity;
+          for(const li of b.outer)for(const p of b.loops[li]){const q=ap(Rf,p[0],p[1]),qx=q[0]+dx,qy=q[1]+dy;if(qx<x0)x0=qx;if(qx>x1)x1=qx;if(qy<y0)y0=qy;if(qy>y1)y1=qy;}
+          if(!(x0>=lo[0]&&x1<=hi[0]&&y0>=lo[1]&&y1<=hi[1]))continue;
+        }
+        found.push({s,g,R:[Rf[0],Rf[1],Rf[2],Rf[3],Rf[4]+dx,Rf[5]+dy]});
+      }
+      if(!best||found.length>best.length)best=found;
+    }
+    for(const c of best){
+      const b=bases[c.s],rigid=Math.abs(Math.abs(c.R[0]*c.R[3]-c.R[1]*c.R[2])-1)<1e-6;
+      let loops=kitMap(c.R,b.loops),R=c.R;
+      if(d3&&clr>0){
+        if(rigid){loops=kitMap(R,kitInsetBase(L,c.s));}
+        else{loops=loops.map((l,i)=>insetLoop(l,clr,b.hole[i]));R=[1,0,0,1,0,0];c.flat=true;}   // not a plain move: shrunk where it lies
+      }
+      L.pieces.push({s:c.s,g:c.g,R,loops,hole:b.hole,rigid:!c.flat,colour:colour(c.s,c.g)});
+      L.counts[c.s]++;
+    }
+  }
+  if(d3&&L.pieces.length>1&&kitClash(L.pieces))kitPack(L,gap);   // tiles that interlock cannot be pulled apart in place: lay them out in rows
+  kitMemo={sh,key,L};
+  return L;
+}
+// Do any two pieces overlap? A point of one lying inside the other (checked both ways, for the points in the shared box)
+const kitBox=p=>{let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const l of p.loops)for(const q of l){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}return [x0,y0,x1,y1];};
+function kitHas(p,x,y){
+  let r=false;
+  for(const l of p.loops)for(let i=0,j=l.length-1;i<l.length;j=i++){const a=l[i],b=l[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}
+  return r;
+}
+function kitClash(pieces){
+  const boxes=pieces.map(kitBox);
+  for(let i=0;i<pieces.length;i++)for(let j=i+1;j<pieces.length;j++){
+    const a=boxes[i],b=boxes[j],x0=Math.max(a[0],b[0]),y0=Math.max(a[1],b[1]),x1=Math.min(a[2],b[2]),y1=Math.min(a[3],b[3]);
+    if(x0>=x1||y0>=y1)continue;
+    for(const [u,v] of [[pieces[i],pieces[j]],[pieces[j],pieces[i]]])
+      for(const l of u.loops)for(const q of l)if(q[0]>x0&&q[0]<x1&&q[1]>y0&&q[1]<y1&&kitHas(v,q[0],q[1]))return true;
+  }
+  return false;
+}
+// rows, left to right then down, boxes a gap apart, the two kinds of a pair taken in turn; what does not fit is left out
+function kitPack(L,gap){
+  const by=L.counts.map(()=>[]);for(const p of L.pieces)by[p.s].push(p);
+  const order=[];for(let i=0;order.length<L.pieces.length;i++)for(const list of by)if(list[i])order.push(list[i]);
+  const m=KIT_MARGIN,right=L.W-m,bottom=L.H-m,kept=[];let x=m,y=m,row=0;
+  for(const p of order){
+    const b=kitBox(p),w=b[2]-b[0],h=b[3]-b[1];
+    if(x>m&&x+w>right){x=m;y+=row+gap;row=0;}
+    if(x+w>right||y+h>bottom)continue;
+    const dx=x-b[0],dy=y-b[1];
+    p.loops=p.loops.map(l=>l.map(q=>[q[0]+dx,q[1]+dy]));
+    if(p.rigid){p.R=p.R.slice();p.R[4]+=dx;p.R[5]+=dy;}
+    kept.push(p);x+=w+gap;row=Math.max(row,h);
+  }
+  L.pieces=kept;L.counts=L.counts.map(()=>0);for(const p of kept)L.counts[p.s]++;L.packed=true;
+}
+// the shrunk outline of a tile kind in its own frame (made once)
+function kitInsetBase(L,s){
+  const b=L.bases[s];
+  return b.inset||(b.inset=b.loops.map((l,i)=>insetLoop(l,L.clear,b.hole[i])));
+}
+
+// ----- laser: one SVG, shared edges cut once
+function kitCutPaths(L){
+  const grid=new Map(),cellKey=(i,j)=>(i+20000)*40000+(j+20000);
+  const near=(x,y)=>{
+    const ci=Math.floor(x),cj=Math.floor(y);
+    for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){
+      const list=grid.get(cellKey(ci+di,cj+dj));if(!list)continue;
+      for(const [ax,ay,bx,by] of list){
+        const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,t=l2?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2)):0;
+        if(Math.hypot(x-ax-t*dx,y-ay-t*dy)<=0.02)return true;
+      }
+    }
+    return false;
+  };
+  const add=(a,b)=>{
+    const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.5)),seen=new Set(),seg=[a[0],a[1],b[0],b[1]];
+    for(let i=0;i<=n;i++){const x=a[0]+(b[0]-a[0])*i/n,y=a[1]+(b[1]-a[1])*i/n,kk=cellKey(Math.floor(x),Math.floor(y));
+      if(seen.has(kk))continue;seen.add(kk);let l=grid.get(kk);if(!l)grid.set(kk,l=[]);l.push(seg);}
+  };
+  const out=[];
+  for(const pc of L.pieces)for(const l of pc.loops){
+    const n=l.length,keep=[];let skipped=-1;
+    for(let i=0;i<n;i++){
+      const a=l[i],b=l[(i+1)%n];
+      if(a[0]===b[0]&&a[1]===b[1]){keep.push(false);continue;}
+      const dup=near((a[0]+b[0])/2,(a[1]+b[1])/2);
+      keep.push(!dup);if(dup&&skipped<0)skipped=i;
+    }
+    // runs of kept sides become one line each; start just after a skipped side so a run is not cut in two
+    const from=skipped<0?0:(skipped+1)%n;let cur=null;
+    for(let t=0;t<n;t++){
+      const i=(from+t)%n,a=l[i],b=l[(i+1)%n];
+      if(keep[i]){if(!cur)cur=[a];cur.push(b);add(a,b);}
+      else if(cur){out.push(cur);cur=null;}
+    }
+    if(cur){out.push(cur);if(skipped<0)out[out.length-1].closed=true;}
+  }
+  return out.map(p=>'M'+p.map(q=>f3(q[0])+' '+f3(q[1])).join('L')+(p.closed?'Z':''));
+}
+function kitSvg(L,o={}){
+  const W=f3(L.W),H=f3(L.H),pre=o.preview;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">`;
+  if(L.mode==='3d')s+=`<rect x="0" y="0" width="${W}" height="${H}" fill="#f4f1ea" stroke="#999" stroke-width="0.5"><title>Printer bed</title></rect>`;
+  else s+=`<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#0000ff" stroke-width="${pre?0.5:0.1}"><title>Sheet edge, do not cut</title></rect>`;
+  if(o.colours||L.mode==='3d')s+=`<g id="colours" stroke="none">`+L.pieces.map(p=>`<path d="${dPath(p.loops)}" fill="${p.colour}" fill-rule="evenodd"${L.mode==='3d'?' stroke="#15161c" stroke-width="0.3"':''}/>`).join('')+'</g>';
+  if(L.mode!=='3d')s+=`<g id="cut" fill="none" stroke="#ff0000" stroke-width="${pre?0.3:0.01}">`+kitCutPaths(L).map(d=>`<path d="${d}"/>`).join('')+'</g>';
+  return s+'</svg>';
+}
+
+// ----- 3D: solids and files
+// the pieces as indexed meshes, one per tile colour: [{colour, v:[x,y,z,...], t:[i,j,k,...]}]. y is flipped so the print is not a mirror image.
+function kitMeshes(L){
+  const h=L.height,groups=new Map(),cache=new Map();
+  for(const p of L.pieces){
+    let g=groups.get(p.colour);if(!g)groups.set(p.colour,g={colour:p.colour,v:[],t:[]});
+    // rigid pieces reuse the solid of their tile kind; the others were shrunk where they lie
+    let sol;
+    if(p.rigid){sol=cache.get(p.s);if(!sol)cache.set(p.s,sol=kitSolid(L.clear>0?kitInsetBase(L,p.s):L.bases[p.s].loops.map(l=>kitClean(l)),L.bases[p.s].hole));}
+    else sol=kitSolid(p.loops,p.hole);
+    const R=p.R,flip=R[0]*R[3]-R[1]*R[2]<0,n=sol.pts.length,o=g.v.length/3;
+    for(const z of [h,0])for(const q of sol.pts){const r=ap(R,q[0],-q[1]);g.v.push(r[0],L.H-r[1],z);}
+    const T=(a,b,c)=>flip?g.t.push(a+o,c+o,b+o):g.t.push(a+o,b+o,c+o);
+    for(const [a,b,c] of sol.top){T(a,b,c);T(a+n,c+n,b+n);}
+    for(const w of sol.walls)for(let i=0;i<w.length;i++){
+      const a=w[i],b=w[(i+1)%w.length];
+      T(a+n,b+n,b);T(a+n,b,a);
+    }
+  }
+  return [...groups.values()];
+}
+function kitTris(meshes){
+  const out=[];
+  for(const m of meshes)for(let i=0;i<m.t.length;i+=3){const P=j=>[m.v[3*m.t[j]],m.v[3*m.t[j]+1],m.v[3*m.t[j]+2]];out.push([P(i),P(i+1),P(i+2)]);}
+  return out;
+}
+function kit3mf(meshes){
+  const up=c=>c.toUpperCase(),enc=new TextEncoder();
+  let x=`<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n<metadata name="Title">Monotile print kit</metadata>\n<resources>\n<basematerials id="1">`;
+  meshes.forEach((m,i)=>{x+=`<base name="Colour ${i+1}" displaycolor="${up(m.colour)}FF"/>`;});
+  x+='</basematerials>\n';
+  meshes.forEach((m,i)=>{
+    const r=v=>+v.toFixed(4),vs=[];
+    for(let j=0;j<m.v.length;j+=3)vs.push(`<vertex x="${r(m.v[j])}" y="${r(m.v[j+1])}" z="${r(m.v[j+2])}"/>`);
+    const ts=[];for(let j=0;j<m.t.length;j+=3)ts.push(`<triangle v1="${m.t[j]}" v2="${m.t[j+1]}" v3="${m.t[j+2]}"/>`);
+    x+=`<object id="${i+2}" type="model" name="Colour ${i+1} (${m.colour})" pid="1" pindex="${i}"><mesh><vertices>${vs.join('')}</vertices><triangles>${ts.join('')}</triangles></mesh></object>\n`;
+  });
+  x+='</resources>\n<build>'+meshes.map((_,i)=>`<item objectid="${i+2}"/>`).join('')+'</build>\n</model>\n';
+  const types='<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',
+    rels='<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>';
+  return zipMany([['[Content_Types].xml',enc.encode(types)],['_rels/.rels',enc.encode(rels)],['3D/3dmodel.model',enc.encode(x)]]);
+}
+
+// ----- preview, notes and saving
+const kitWord=L=>L.mode==='3d'?'bed':'sheet';
+function kitInfo(L){
+  const n=L.pieces.length,names=L.counts.length>1?` (${L.counts.map((c,s)=>`${c} of tile ${'AB'[s]}`).join(', ')})`:'';
+  return `${n} tile${n===1?'':'s'} on a ${L.W} x ${L.H} mm ${kitWord(L)}${L.counts.length>1?names:''}`;
+}
+function kitPreview(){
+  const L=kitLayout(),maker=[];kitNone=!L.pieces.length;
+  const t=L.bases.filter(Boolean).flatMap(b=>b.loops.map(thinnest)).filter(v=>v!==null);
+  if(kitNone)maker.push(['No whole tile fits: make the tiles smaller or the sheet bigger.',true]);
+  else{
+    if(t.length){
+      const m=Math.min(...t),eff=L.mode==='3d'?m-2*L.clear:m,bad=L.mode==='3d'&&eff<THIN_MM;
+      maker.push([`Thinnest part: about ${eff.toFixed(1)} mm`+(bad?`. Under ${THIN_MM} mm may break or not print: make the tiles bigger.`:''),bad]);
+    }
+    if(L.packed)maker.push(['These tiles interlock too much to spread apart where they are, so they are laid out in rows instead.',false]);
+    if(L.mode==='laser')maker.push(['Blue is the sheet edge (do not cut). Red is the cut: each shared edge once.',false]);
+    else maker.push([kitFile==='3mf'?'One part for each tile colour, so a multi-colour printer can use them.':'Every tile in one colour.',false]);
+  }
+  return {svg:kitSvg(L,{colours:true,preview:true}),info:kitNone?`No tiles on a ${L.W} x ${L.H} mm ${kitWord(L)}`:kitInfo(L),maker};
+}
+function kitGo(){
+  $('xDone').textContent='Building the kit…';
+  setTimeout(()=>{
+    try{
+      const L=kitLayout(),name=`monotile-kit-${L.W}x${L.H}`;
+      if(!L.pieces.length){xNote('No whole tile fits: make the tiles smaller or the sheet bigger.');return;}
+      if(L.mode==='laser')save(name+'.svg',kitSvg(L,{colours:$('kitColour').checked}));
+      else if(kitFile==='3mf')save(name+'.3mf',kit3mf(kitMeshes(L)));
+      else save(name+'.zip',zip(name+'.stl',stl(kitTris(kitMeshes(L)))));
+    }catch(e){say('Could not build the kit: '+(e&&e.message));xNote('Could not build the kit: '+(e&&e.message));}
+  },30);
 }
 // ---------- codes for brushes, palettes and gradients (R1 batch 2) ----------
 // A brush, a palette or a gradient travels as a link, page#x=<text>, or as the <text> alone (its code). <text> is packed
@@ -12566,6 +13497,15 @@ $('ideaGo').href=IDEAS_URL;
 $('ideaGo').onclick=()=>{ideaSeen();ideaHide();say('The ideas board opens on GitHub in a new tab. Thank you!');};
 $('ideaX').onclick=()=>ideaHide();
 addEventListener('resize',()=>{if(!$('ideaTip').hidden)ideaPlace();});
+// ---------- fine grid test version: start-up (phase 13 prototype; only with ?fine or window.FINE_GRID) ----------
+// Opens a fresh tile of the fine grid at the middle size (?fine=p6 opens sixth turns), one tile. Nothing is saved while it is on
+// (keepLocal, galleryAuto and galleryFlush return early), so a later normal visit never meets a kind of repeat it does not know.
+if(FINE_ON){
+  const kind=/[?&]fine=p6\b/.test(location.search)?'fp6':'fp3';
+  fresh(FINE.sizes[1],kind,1);$('sym').value=kind;$('species').value=1;syncAngle();
+  cache=null;pristine=copy(S);refresh();
+  say('Test version: fine triangles. Nothing here is saved.',true);
+}
 </script>
 </body>
 </html>

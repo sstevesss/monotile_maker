@@ -80,14 +80,22 @@ function stl(tris){
   for(const [a,b,c] of tris){o+=12;for(const p of [a,b,c])for(const q of p){v.setFloat32(o,q,true);o+=4;}o+=2;}
   return new Uint8Array(buf);
 }
-function zip(name,data){
-  let crc=~0;for(const b of data){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}crc=~crc>>>0;
-  const n=new TextEncoder().encode(name),rec=(size,fields)=>{const u=new Uint8Array(size),v=new DataView(u.buffer);
+// a store-only zip of one or more files: [[name, Uint8Array], ...]
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let i=0;i<8;i++)c=(c>>>1)^(0xedb88320&-(c&1));t[n]=c>>>0;}return t;})();
+function crc32(data){let crc=~0;for(let i=0;i<data.length;i++)crc=(crc>>>8)^CRC_TABLE[(crc^data[i])&255];return ~crc>>>0;}
+function zipMany(files){
+  const enc=new TextEncoder(),rec=(size,fields)=>{const u=new Uint8Array(size),v=new DataView(u.buffer);
     for(const [at,val2,len] of fields)len===4?v.setUint32(at,val2,true):v.setUint16(at,val2,true);return u;};
-  const local=rec(30,[[0,0x04034b50,4],[4,20,2],[12,33,2],[14,crc,4],[18,data.length,4],[22,data.length,4],[26,n.length,2]]);
-  const central=rec(46,[[0,0x02014b50,4],[4,20,2],[6,20,2],[14,33,2],[16,crc,4],[20,data.length,4],[24,data.length,4],[28,n.length,2]]);
-  const end=rec(22,[[0,0x06054b50,4],[8,1,2],[10,1,2],[12,46+n.length,4],[16,30+n.length+data.length,4]]);
-  return new Blob([local,n,data,central,n,end]);
+  const locals=[],centrals=[];let offset=0,central=0;
+  for(const [name,data] of files){
+    const crc=crc32(data),n=enc.encode(name);
+    const local=rec(30,[[0,0x04034b50,4],[4,20,2],[12,33,2],[14,crc,4],[18,data.length,4],[22,data.length,4],[26,n.length,2]]);
+    const cen=rec(46,[[0,0x02014b50,4],[4,20,2],[6,20,2],[14,33,2],[16,crc,4],[20,data.length,4],[24,data.length,4],[28,n.length,2],[42,offset,4]]);
+    locals.push(local,n,data);centrals.push(cen,n);offset+=30+n.length+data.length;central+=46+n.length;
+  }
+  const end=rec(22,[[0,0x06054b50,4],[8,files.length,2],[10,files.length,2],[12,central,4],[16,offset,4]]);
+  return new Blob([...locals,...centrals,end]);
 }
+const zip=(name,data)=>zipMany([[name,data]]);
 const export3d=name=>{say('Building the mesh…');setTimeout(()=>save(name+'.zip',zip(name+'.stl',stl(mesh(name.includes('cutter'))))),30);};
 

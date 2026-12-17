@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ███████████████████░  47 of 50 phases (94%)
+Overall      ███████████████████░  48 of 51 phases (94%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -22,11 +22,14 @@ Overall      ███████████████████░  47 of
 🔶 Whole-app speed review                                          1 of 5 batches
 ✅ Old side menus moved into the new design                       done
 ✅ Hot ring, Explore, brush window and our own icons              done
-🔶 Drawing with objects (cut, copy, paste and more)                2 of 4 steps done
-⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
+🔶 Drawing with objects (cut, copy, paste and more)                3 of 4 steps done
+✅ Hexagon + triangle pairs                                       done
+🔶 Print-ready kits (laser sheets, multi-colour 3D)              first version
+⬜ Photos in tiles                                                 planned
+🔶 A finer triangle grid (12 straight directions)                test version (add ?fine)
 ```
 
-Updated 2026-12-16. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-17. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
@@ -49,7 +52,7 @@ Updated 2026-12-16. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md
 - Brushes (smooth, soft, speckle), lines, rectangles, ellipses, triangles, polygons, stars, rounded rectangles, shapes
   clicked corner by corner, stamps, rainbow ink and an eraser.
 - Fill with a tolerance, or fill with a gradient: many colours, round or sweep shapes, repeats.
-- Layers with opacity and blend modes. Select, move, resize and turn strokes you have already painted.
+- Layers with opacity and blend modes. Select, move, resize, turn and slant strokes you have already painted, and drag, add or remove the corners of shapes.
 - Palettes, including inks that follow each tile's own colour.
 - Painting is stored as strokes, not pixels, so it stays sharp at any size and bends with the tile when you
   reshape it.

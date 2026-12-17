@@ -216,7 +216,7 @@ const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p6m
   ['Slide and turn','no mirrors: every edge can move',['p1','p2','p3','p4','p6']],
   ['With mirrors','blue ones are flipped over; mirror edges stay straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m']],
   ['Kaleidoscopes','fixed shapes, for painting',['pmm','p4m','p3m1','p6m']],
-  ['Pairs','two tiles that fit together',['checker','squares','octagon','circles','waves'].map(k=>'pair:'+k)],
+  ['Pairs','two tiles that fit together',['checker','squares','octagon','circles','waves','hexTri','triChecker'].map(k=>'pair:'+k)],
   ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];
 const REP_TABS={1:['Popular','Slide and turn','With mirrors','Kaleidoscopes'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating']};
 const repTab=()=>aperOn()?'never':S.count;
@@ -225,7 +225,7 @@ const APER_TIPS={spectre:'One tile that covers everything without ever repeating
   bee:'A big and a small L-shape whose edges stay straight'};
 function repInfo(key){
   const [a,b]=key.split(':');
-  if(a==='pair')return {name:$('family').querySelector(`option[value=${b}]`).textContent,small:'two tiles',tip:'Two tiles that fit together, ready to shape'};
+  if(a==='pair')return {name:$('family').querySelector(`option[value=${b}]`).textContent,small:'two tiles',tip:famOf(b).tip||'Two tiles that fit together, ready to shape'};
   if(a==='aper')return {name:$('akind').querySelector(`option[value=${b}]`).textContent,small:'never repeats',tip:APER_TIPS[b]+'. Your own tile is kept'};
   const [name,tip]=gridOf(a).names[a];return {name,small:a,tip};
 }

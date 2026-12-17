@@ -13,6 +13,7 @@
 // a turning point stays put, a point on a mirror slides along it.
 // var, not let: shapes() can run while the page starts, before this file has been reached
 var curveTool=false,curveLock=false,curveCells=false,cLive=null,cNudge=null,cSel=null,cFocus=null,cAdd=null,cTraced=null,cCellCache=null;
+const CELL_HAIR=[1e-6,3e-7]; // see cellsFor
 const CURVE_MAX=24; // points per side, corners included
 const CURVE_COLS=['#ffd23f','#4cc9f0','#f72585','#80ed99','#ff9f1c','#c77dff','#90e0ef','#e9ff70','#ff8fab','#a0c4ff'];
 // one number for the cells as they are; a curve is used only while it matches
@@ -310,7 +311,8 @@ function cellsFor(cur){
   const polys=curvePolys(cur);if(!polys)return null;
   const s2=new Array(G.K),h2=new Array(G.K),W=G.W,H=G.H;
   for(let k=0;k<G.K;k++){
-    const [cx,cy]=G.centres[k];let hits=0;
+    // a centre exactly on a straight side (a pair's exact outline) is tested a hair to one side, the same hair for every copy, so one tile holds it
+    const cx=G.centres[k][0]+CELL_HAIR[0],cy=G.centres[k][1]+CELL_HAIR[1];let hits=0;
     for(let s=0;s<S.count;s++){const pl=polys[s],[x0,x1,y0,y1]=pl.box;
       for(const {op,iop,bx} of pl.ops)
         for(let m=Math.ceil((cx-bx[1])/W);m<=Math.floor((cx-bx[0])/W);m++)

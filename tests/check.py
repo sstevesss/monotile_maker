@@ -261,6 +261,52 @@ PAINT_FILLS = """(sym)=>{let worst=0,seed=11;const rnd=()=>(seed=(seed*16807)%21
    worst=Math.max(worst,100*miss/tot);}}
  return Math.round(worst*100)/100;}"""
 
+# The fine triangle grid prototype (phase 13, reviews/13-fine-grid-prototype-plan.md), on a page opened with it switched on.
+# Per kind of repeat, size and tile count: every cell of a repeat is matched exactly once, cellAt and centre/corners agree, around
+# gives 4, 6 or 12 cells at the three kinds of vertex, 20 random pushes + a smoothing step keep the tiles gap-free and whole.
+FINE_CHECK = r"""({sym,N,count,seed0})=>{
+ const bad=[],say=t=>{if(bad.length<6)bad.push(t);};let seed=seed0;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ fresh(N,sym,count);const tag=sym+' '+N+' x'+count+': ';
+ // every cell of a repeat is matched exactly once by setup; no cell maps onto itself (it would leave a hole)
+ if(table.length!==G.K*G.ops.length)say(tag+'slots '+table.length+' != cells x maps '+G.K*G.ops.length);
+ const uses=new Array(G.K).fill(0);for(const e of table){if(!e){say(tag+'table has a hole');break;}uses[e.k]++;}
+ if(uses.some(u=>u!==G.ops.length))say(tag+'a base cell is not matched once per map');
+ // centres and corners
+ const inTri=(c,p)=>{for(let i=0;i<3;i++){const a=c[i],b=c[(i+1)%3],t=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);if(t<=0)return false;}return true;};
+ for(let i=0;i<400;i++){
+  const x=(rnd()*400|0)-200,y=(rnd()*100|0)-50,c=GRID.centre(x,y),back=GRID.cellAt(c[0],c[1]);
+  if(back[0]!==x||back[1]!==y||GRID.key(c[0],c[1])!==x+','+y)say(tag+'cellAt(centre) is another cell');
+  const co=GRID.corners(x,y);if(!inTri(co,c))say(tag+'centre is not inside its corners');
+  const p=[(rnd()-0.5)*300,(rnd()-0.5)*300],q=GRID.cellAt(p[0],p[1]);if(!inTri(GRID.corners(q[0],q[1]),p))say(tag+'a point is not inside the corners of its cell');
+ }
+ // 4, 6 or 12 cells meet at a vertex, each with that vertex as a corner
+ const want={'0,0':12,'3,0':4,'0,3':4,'3,3':4,'2,2':6,'4,4':6};
+ for(const [k,n] of Object.entries(want))for(const [bx,by] of [[0,0],[6,12],[-18,30],[60,-24]]){
+  const [a,b]=k.split(',').map(Number),vx=a+bx,vy=b+by,ar=GRID.around(vx,vy);
+  if(ar.length!==n)say(tag+'vertex '+k+' has '+ar.length+' cells, not '+n);
+  for(const [cx,cy] of ar)if(!GRID.corners(cx,cy).some(v=>v[0]===vx&&v[1]===vy))say(tag+'a cell listed round '+vx+','+vy+' lacks that corner');
+ }
+ // gap-free, copies agree, in one piece
+ const inv0=()=>{let wrong=0;for(let i=0;i<300;i++){const x=(rnd()*400|0)-200,y=(rnd()*100|0)-50,op=G.ops[rnd()*G.ops.length|0],
+   e=comp([1,0,0,1,G.W*((rnd()*5|0)-2),G.H*((rnd()*5|0)-2)],op),q=ap(e,...GRID.centre(x,y)),a=owner(x,y),c=owner(...GRID.cellAt(q[0],q[1]));
+   if(a.s!==c.s||!same(comp(e,a.t),c.t))wrong++;}
+  let px=0,area=0;for(let s=0;s<S.count;s++){px+=tilePixels(s).length;for(const l of outline(s,0))l.pts.forEach((p,i)=>{const q=l.pts[(i+1)%l.pts.length];area+=(p[0]*q[1]-q[0]*p[1])/2;});}
+  return wrong+(px===G.K?0:1000)+(Math.abs(area-G.K*GRID.cellArea)<1e-6?0:1e6)+(whole()?0:1e9);};
+ if(inv0())say(tag+'start: not gap-free / copies disagree / in pieces ('+inv0()+')');
+ // the starting tile has straight edges (one tile): count the real corners of its outline
+ const corners=()=>{const out=[];for(let s=0;s<S.count;s++)for(const l of outline(s,0)){const p=l.pts;let c=0;
+  for(let i=0;i<p.length;i++){const a=p[(i+p.length-1)%p.length],b=p[i],d=p[(i+1)%p.length];if(Math.abs((b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]))>1e-9)c++;}out.push(c);}return out;};
+ let cs=null;if(count===1){cs=corners();if(cs.length!==1||cs[0]!==(sym==='fp3'?6:4))say(tag+'start has '+cs+' corners');}
+ {const px=[...Array(S.count).keys()].flatMap(s=>tilePixels(s).map(c=>GRID.centre(...c))),m=px.reduce((a,p)=>[a[0]+p[0]/px.length,a[1]+p[1]/px.length],[0,0]);
+  if(dist(basis(0),m[0]-N/2,m[1]-N/2)>N/3)say(tag+'starts off-centre at '+m.map(Math.round));}
+ // 20 random pushes, then a smoothing step (a push that would tear a tile is undone, as the mouse code does)
+ setSlider('zoom',30);let held=0;const first=copy(S);
+ for(let i=0;i<20;i++){const M=screen(),start=copy(S),from=[rnd()*N,rnd()*N],to=[from[0]+(rnd()-0.5)*N*0.3,from[1]+(rnd()-0.5)*N*0.3];
+  push(from,to,start,pushRadius(M)*2.5,M);if(!tidy()){load(start);held++;}cache=null;}
+ if(inv0())say(tag+'after 20 pushes: '+inv0());
+ const moved=S.h.filter((h,k)=>!same(h,first.h[k])).length;soften();if(inv0())say(tag+'after smoothing: '+inv0());
+ return {bad,held,moved,smoothed:S.h.filter((h,k)=>!same(h,first.h[k])).length,corners:cs,K:G.K};}"""
+
 # Triangle starting tiles have straight edges: count the real corners of each outline (p3 one tile is a
 # hexagon; the rest four-sided). Also gap-free, copies agree, every tile in one piece, and the tile starts near
 # the middle of the view (its middle within N/3 of (N/2,N/2), measured along the screen). Returns a list of problems.
@@ -408,6 +454,65 @@ def downloads(page, items, label):
     close_export(page)
     return got
 
+
+# Print kit (phase 11): the layout, the laser SVG and the 3D meshes of a kind of repeat, checked in the page
+KIT_CHECK = r"""(o)=>{
+ $('detail').value=o.N;$('sym').value=o.sym;fresh(o.N,o.sym,o.count);if(!isFree(o.sym)){setSlider('angle',GRID.angle);fresh(o.N,o.sym,o.count);}
+ if(o.family){$('family').value=o.family;pickFamily();}
+ setSlider('zoom',30);
+ if(o.push){for(let i=0;i<4;i++){const M=screen(),R=pushRadius(M),a=[(i*7+5)%o.N,(i*11+3)%o.N],b=[a[0]+o.N*0.2*(i%2?1:-1),a[1]+o.N*0.15];push(a,b,copy(S),R,M);tidy();}cache=null;}
+ setSlider('mm',o.mm);setSlider('kitGap',o.gap);setSlider('kitClear',o.clear);setSlider('depth',o.h);
+ kitMode=o.mode;kitPick[o.mode]=o.sheet;kitMemo=null;
+ const t0=performance.now(),L=kitLayout(),ms=Math.round(performance.now()-t0),m=KIT_MARGIN,eps=0.011;
+ const inside=(x,y)=>x>=m-eps&&y>=m-eps&&x<=L.W-m+eps&&y<=L.H-m+eps;
+ const out={n:L.pieces.length,counts:L.counts,layoutMs:ms,sides:S.count,kinds:shapes().length};
+ out.allIn=L.pieces.every(p=>p.loops.every(l=>l.every(q=>inside(q[0],q[1]))));
+ if(o.mode==='laser'){
+   const svg=kitSvg(L,{colours:!!o.colours}),doc=new DOMParser().parseFromString(svg,'image/svg+xml');
+   out.parsed=!doc.querySelector('parsererror')&&doc.documentElement.getAttribute('viewBox')===`0 0 ${L.W.toFixed(3)} ${L.H.toFixed(3)}`;
+   out.sheetRect=!!doc.querySelector('rect[stroke="#0000ff"][stroke-width="0.1"]');out.title=/do not cut/.test(doc.querySelector('rect title')?.textContent||'');
+   out.coloursGroup=!!doc.querySelector('g#colours');
+   let cut=0,ok=true,paths=0;
+   for(const d of doc.querySelectorAll('g#cut path[d]')){
+     paths++;const nums=d.getAttribute('d').match(/-?[0-9.]+/g).map(Number),pts=[];for(let i=0;i<nums.length;i+=2)pts.push([nums[i],nums[i+1]]);
+     for(const q of pts)if(!inside(q[0],q[1]))ok=false;
+     for(let i=1;i<pts.length;i++)cut+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+     if(/Z$/.test(d.getAttribute('d')))cut+=Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1]);
+   }
+   let per=0;for(const p of L.pieces)for(const l of p.loops)for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length];per+=Math.hypot(a[0]-b[0],a[1]-b[1]);}
+   Object.assign(out,{cutIn:ok,paths,cut:Math.round(cut),per:Math.round(per),ratio:+(cut/per).toFixed(3)});
+ }else{
+   const t1=performance.now(),meshes=kitMeshes(L);out.meshMs=Math.round(performance.now()-t1);
+   const cols=new Set(L.pieces.map(p=>p.colour));out.objects=meshes.length;out.colours=cols.size;
+   let wt=true,vol=0,vin=true,tris=0;
+   for(const mm of meshes){
+     const dir=new Map(),key=j=>[0,1,2].map(k=>Math.round(mm.v[3*mm.t[j]+k]*1e4)).join(',');
+     for(let i=0;i<mm.t.length;i+=3){tris++;
+       const K=[key(i),key(i+1),key(i+2)];
+       for(let e=0;e<3;e++){const k2=K[e]+'>'+K[(e+1)%3];dir.set(k2,(dir.get(k2)||0)+1);}
+       const P=j=>[mm.v[3*mm.t[j]],mm.v[3*mm.t[j]+1],mm.v[3*mm.t[j]+2]],a=P(i),b=P(i+1),c=P(i+2);
+       vol+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;
+     }
+     for(const [k2,n] of dir){const [a,b]=k2.split('>');if(n!==1||dir.get(b+'>'+a)!==1)wt=false;}
+     for(let j=0;j<mm.v.length;j+=3)if(!inside(mm.v[j],mm.v[j+1])||mm.v[j+2]<-eps||mm.v[j+2]>L.height+eps)vin=false;
+   }
+   let area=0;for(const p of L.pieces)p.loops.forEach((l,i)=>{area+=Math.abs(kitArea(l))*(p.hole[i]?-1:1);});
+   Object.assign(out,{watertight:wt,vol:Math.round(vol),volWant:Math.round(area*L.height),volOff:+(Math.abs(vol/(area*L.height)-1)).toFixed(4),vin,tris});
+   // pieces keep apart: no outline point lies inside another piece
+   const boxes=L.pieces.map(p=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const l of p.loops)for(const q of l){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}return [x0,y0,x1,y1];});
+   const inP=(p,x,y)=>{let r=false;for(const l of p.loops)for(let i=0,j=l.length-1;i<l.length;j=i++){const a=l[i],b=l[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;};
+   let clash=0;
+   L.pieces.forEach((p,i)=>{for(const l of p.loops)for(let k=0;k<l.length;k+=3){const q=l[k];
+     L.pieces.forEach((r,j)=>{if(j!==i&&q[0]>boxes[j][0]&&q[0]<boxes[j][2]&&q[1]>boxes[j][1]&&q[1]<boxes[j][3]&&inP(r,q[0],q[1]))clash++;});}});
+   out.clash=clash;
+ }
+ return out;}"""
+
+
+def kit_case(page, **o):
+    base = dict(N=32, count=1, family=None, push=False, mm=40, gap=3, clear=0.15, h=8, mode="laser", sheet="300x200", colours=False)
+    base.update(o)
+    return page.evaluate(KIT_CHECK, base)
 
 record = "--record" in sys.argv
 record_more = "--record-more" in sys.argv
@@ -715,6 +820,74 @@ with page_with_hooks(HOOK) as (page, errors):
     cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
     cdp.detach()
 
+    # ----- fine grid prototype (phase 13): cells cut in six, on a page opened with the switch on
+    check("fine grid: switched off, the grid list and the kinds of repeat are as they were",
+          page.evaluate("[GRIDS.length,FINE_ON,[...$('sym').options].some(o=>o.value==='fp3'),Object.hasOwn(window,'FINE_GRID')]") == [2, False, False, False])
+    fine = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+    fine_errs = []
+    fine.on("pageerror", lambda e: fine_errs.append(str(e)))
+    fine.add_init_script("window.FINE_GRID=1;window.noIdeaTip=1;window.keepPanel=true;try{localStorage.clear()}catch(e){}")
+    fine.goto(page.url.split("#")[0])
+    fine.wait_for_timeout(500)
+    check("fine grid: switched on, it opens a fresh third-turn tile at the middle size and says it is a test",
+          fine.evaluate("[GRIDS.length,S.sym,S.N,S.count,G.K,$('sym').value,$('status').textContent.includes('Test version')]") == [3, "fp3", 90, 1, 900, "fp3", True])
+    for sym in ["fp3", "fp6"]:
+        for N in [54, 90, 180]:
+            for count in [1, 2]:
+                r = fine.evaluate(FINE_CHECK, {"sym": sym, "N": N, "count": count, "seed0": 7 + N + count})
+                check(f"fine grid {sym} {N} x{count} ({r['K']} cells): cells matched once, cellAt/corners/around agree, start straight, 20 pushes + smoothing stay gap-free",
+                      not r["bad"] and r["moved"] > 0, r)
+    # the existing grid check (cells, neighbours, corners, symmetries, raster) over every grid, fine included; its one test of
+    # "id" moves a point 1 unit (cells here are about 3 units wide), so it moves 12 units for this grid; and its pixel count may
+    # differ from the area by 1% (counted 1.2% on fp6 54, where a four-sided tile's straight sides all sit a fraction of a pixel
+    # off the pixel centres: the pixel count equals a brute-force count with cellAt), so 2% here. The real check is untouched.
+    grid_parts = GRID_PARTS.replace("GRID.id(x+1.37,y+0.61)", "GRID.id(x+12.37,y+0.61)").replace("expect*0.01", "expect*0.02")
+    assert grid_parts.count("12.37") == 1 and grid_parts.count("expect*0.02") == 1
+    problems = fine.evaluate(grid_parts)
+    check("fine grid: the grid check (neighbours mutual, areas, raster covers once, lookup, near) passes for all three grids", not problems, problems)
+    # real mouse: push, grow and carve at the largest brush, then the tiles must still be gap-free; a painted stroke follows a push
+    def fdrag(dx, dy):
+        box = fine.locator("#c").bounding_box()
+        x = box["x"] + box["width"] / 2 - 50 + random.randint(-100, 100) // 2
+        y = box["y"] + box["height"] / 2 + random.randint(-100, 100)
+        fine.mouse.move(x, y)
+        fine.mouse.down()
+        fine.mouse.move(x + dx, y + dy, steps=6)
+        fine.mouse.up()
+    for sym in ["fp3", "fp6"]:
+        fine.evaluate("(sym)=>{fresh(FINE.sizes[1],sym,1);setSlider('brush',12);cache=null;refresh();}", sym)
+        fine.mouse.click(300, 500)
+        for tool in "1112233":
+            fine.keyboard.press(tool)
+            fdrag(random.randint(-70, 70), random.randint(-70, 70))
+        fine.keyboard.press("1")
+        result = fine.evaluate(INVARIANTS)
+        check(f"fine grid {sym}: gap-free after real-mouse push, grow and carve", result == [0, True, True, True], result)
+        painted = fine.evaluate("""()=>{setTool('paint');setPaintTool('pencil');setInk('#c0392b');return true;}""")
+        fdrag(60, 20)
+        n0 = fine.evaluate("S.art.length")
+        fine.evaluate("setTool('push')")
+        fdrag(40, 30)
+        result = fine.evaluate(INVARIANTS)
+        check(f"fine grid {sym}: a stroke painted with the mouse follows a push, tiles stay gap-free", n0 > 0 and result == [0, True, True, True], [n0, result])
+    # the address alone switches it on, ?fine=p6 picks sixth turns, and nothing is saved
+    sixth = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+    sixth.add_init_script("window.noIdeaTip=1;try{localStorage.clear()}catch(e){}")
+    sixth.on("pageerror", lambda e: fine_errs.append(str(e)))
+    sixth.goto(page.url.split("#")[0] + "?fine=p6")
+    sixth.wait_for_timeout(500)
+    ok = sixth.evaluate("[GRIDS.length,S.sym,S.N,S.count]") == [3, "fp6", 90, 1]
+    sixth.mouse.move(300, 400)
+    sixth.mouse.down()
+    sixth.mouse.move(340, 440, steps=5)
+    sixth.mouse.up()
+    sixth.wait_for_timeout(3000)
+    kept = sixth.evaluate("[localStorage.getItem('monotile'),Object.keys(galleryCur).filter(k=>galleryCur[k])]")
+    check("fine grid: ?fine=p6 opens sixth turns, and an edit is neither autosaved nor kept in My designs", ok and kept == [None, []], [ok, kept])
+    sixth.close()
+    fine.close()
+    check("fine grid: no page errors", not fine_errs, fine_errs[:3])
+
     # ----- one-tile and two-tile editor: tiles stay gap-free through real mouse use
     page.evaluate("localStorage.clear()")
     page.reload()
@@ -807,6 +980,103 @@ with page_with_hooks(HOOK) as (page, errors):
     to_mode(page, 2)
     to_mode(page, 1)
     check("triangle grid: one-tile design kept", page.evaluate("S.sym") == "p3")
+
+    # ----- triangle pairs (phase 10): hexagons and triangles, triangle checkerboard
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    to_mode(page, 2)
+    TRI_PAIRS = ["hexTri", "triChecker"]
+    PAIR_BUILD = """([name,N,share])=>{fresh(N,'p3',2);$('family').value=name;pickFamily();
+      if(share&&!famOf(name).fixed){setSlider('balance',share);resizeFamily();}
+      const sizes=tileSizes(),px=[0,1].map(s=>tilePixels(s).length);
+      const cur=curveNow(),cf=cur?cellsFor(cur):null;
+      return {sym:S.sym,N:S.N,count:S.count,untouched:untouched(),sel:$('family').value,whole:whole(),sizes,K:G.K,ang:val('angle'),
+        curve:!!cur&&cur===S.curve&&cur.sig===cellSig(),
+        straight:!!cur&&cur.P.every(p=>p.length===4&&[1,2].every(i=>{const a=p[0],z=p[3],L=Math.hypot(z[0]-a[0],z[1]-a[1])||1,
+          o=Math.abs((p[i][0]-a[0])*(z[1]-a[1])-(p[i][1]-a[1])*(z[0]-a[0]))/L;return o<1e-6;}))&&cur.sm.every(f=>f.every(v=>!v)),
+        cellsMatch:!!cf&&cf.s.every((v,k)=>v===S.s[k]&&same(cf.h[k],S.h[k])),rig:!!cur&&!rigOf(cur).bad,
+        shapeSides:cur?cur.P.length:0,
+        inv:(()=>{let bad=0;for(let i=0;i<400;i++){const x=(Math.random()*200|0)-100,y=(Math.random()*200|0)-100,
+          op=G.ops[Math.random()*G.ops.length|0],e=comp([1,0,0,1,G.W*((Math.random()*5|0)-2),G.H*((Math.random()*5|0)-2)],op),
+          q=ap(e,...GRID.centre(x,y)),a=owner(x,y),c=owner(...GRID.cellAt(q[0],q[1]));if(a.s!==c.s||!same(comp(e,a.t),c.t))bad++;}return bad;})()};}"""
+    bad_pairs, builds = [], 0
+    for name in TRI_PAIRS:
+        for N in (18, 36, 72):
+            for share in (20, 35, 50, 65, 80):
+                if name == "triChecker" and share != 50:
+                    continue
+                r = page.evaluate(PAIR_BUILD, [name, N, share])
+                builds += 1
+                want = 0.5 if name == "triChecker" else share / 100
+                ok = (r["sym"] == "p3" and r["N"] == N and r["count"] == 2 and r["untouched"] and r["sel"] == name and r["whole"]
+                      and min(r["sizes"]) > 0 and r["inv"] == 0 and r["ang"] == 60 and abs(r["sizes"][0] / r["K"] - want) <= 0.04
+                      and r["curve"] and r["straight"] and r["cellsMatch"] and r["rig"] and r["shapeSides"] >= 6)
+                if not ok:
+                    bad_pairs.append([name, N, share, r])
+    check(f"triangle pairs: every pair, detail level and size of A ({builds} builds) is gap-free, copies agree, each tile in one piece, share within 4% of the slider, and starts with an exact outline (a curve of straight sides whose cells are the tile's cells)",
+          not bad_pairs, bad_pairs[:2])
+    r = page.evaluate("""()=>{fresh(36,'p3',2);$('family').value='hexTri';pickFamily();const a=S.s.slice();setSlider('balance',30);resizeFamily();
+      const b=S.s.filter(v=>v===0).length;setSlider('balance',70);resizeFamily();const c=S.s.filter(v=>v===0).length;
+      $('family').value='triChecker';pickFamily();setSlider('balance',30);resizeFamily();const d=S.s.filter(v=>v===0).length;return [b,c,d,G.K,untouched()];}""")
+    check("triangle pairs: resizing an untouched pair rebuilds it (the checkerboard stays at half)",
+          abs(r[0] / r[3] - 0.3) < 0.04 and abs(r[1] / r[3] - 0.7) < 0.04 and abs(r[2] / r[3] - 0.5) < 0.04 and r[4], r)
+    # the exact outline survives a file, a link and Undo, and a push lets it go (as it does for any curve) without gaps
+    rc = page.evaluate("""()=>{const out=[],pr=()=>{const c=S.curve;return c?JSON.stringify(curveSave(c)):null;};
+      for(const name of ['hexTri','triChecker']){
+        fresh(36,'p3',2);const before=JSON.stringify([S.s,S.h]);$('family').value=name;pickFamily();
+        if(name==='hexTri'){setSlider('balance',65);resizeFamily();}
+        const want=pr(),w=project();
+        fresh(18,'p1',1);openFile(JSON.stringify(w));const f=pr();
+        fresh(18,'p1',1);openFile(JSON.stringify({...w,design:expandDesign(compactDesign(w.design))}));const l=pr();
+        out.push([name,!!want,f===want,l===want,!!curveNow()&&curveNow().sig===cellSig()]);}
+      // Undo of the pick itself
+      fresh(36,'p3',2);const b0=copy(S);$('family').value='hexTri';pickFamily();const had=!!S.curve;undo();
+      out.push(['undo',had,!S.curve,JSON.stringify([S.s,S.h])===JSON.stringify([b0.s,b0.h])]);
+      return out;}""")
+    check("triangle pairs: the exact outline comes back from a file and a link, and Undo after picking puts the first tile back", all(all(v) for v in rc), rc)
+    # Repeat library: the pictures, one pick gives Two tiles on the right group, Undo goes back
+    lib = page.evaluate("""()=>{const keys=REP_GROUPS.flatMap(g=>g[2]);return [['pair:hexTri','pair:triChecker'].map(k=>keys.includes(k)&&!!REPEAT_PICS[k]),
+      keys.filter(k=>k.startsWith('pair:')).length,[...$('family').options].filter(o=>o.value).length]}""")
+    check("triangle pairs: the library lists both new pairs with pictures (seven pairs in all)", lib == [[True, True], 7, 7], lib)
+    page.evaluate("to=>document.querySelector('[data-mode=\"1\"]').click()")
+    page.evaluate("fresh(32,'p2',1);remember(copy(S));refresh()")
+    page.evaluate("pickRepeat('pair:hexTri')")
+    got = page.evaluate("[S.count,S.sym,S.N,whole(),untouched(),repNow(),$('repeatName').textContent,famOf('hexTri').tip.length>20]")
+    page.evaluate("undo()")
+    back = page.evaluate("[S.count,S.sym,untouched()]")
+    page.evaluate("undo()")
+    back2 = page.evaluate("[S.count,S.sym]")
+    check("triangle pairs: picking one in the library gives Two tiles on third turns; Undo goes back (the pick, then the switch to two tiles)",
+          got[:6] == [2, "p3", 36, True, True, "pair:hexTri"] and got[6].startswith("Pair: Hexagons") and got[7]
+          and back[0] == 2 and back[2] is False and back2 == [1, "p2"], [got, back, back2])
+    # a push, a smooth step and Grow/Carve with the real mouse stay gap-free; each tile stays in one piece
+    results = {}
+    for name in TRI_PAIRS:
+        page.evaluate("([name])=>{fresh(36,'p3',2);$('family').value=name;pickFamily();}", [name])
+        sculpt(page)
+        for tool in "1122331":
+            page.keyboard.press(tool)
+            box = page.locator("#c").bounding_box()
+            x = box["x"] + box["width"] / 2 - 50 + random.randint(-150, 150) // 2
+            y = box["y"] + box["height"] / 2 + random.randint(-150, 150)
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x + random.randint(-70, 70) * 0.8, y + random.randint(-70, 70), steps=6)
+            page.mouse.up()
+        page.keyboard.press("1")
+        page.click("#soften")
+        results[name] = page.evaluate(INVARIANTS) + [page.evaluate("[whole(),untouched(),!curveNow()]")]
+    check("triangle pairs: pushing, growing, carving and smoothing keep both pairs gap-free and in one piece, and the exact outline is let go",
+          all(v[0] == 0 and v[1:4] == [True, True, True] and v[4] == [True, False, True] for v in results.values()), results)
+    # file and link round trips
+    rt = page.evaluate("""()=>{const out=[];for(const name of ['hexTri','triChecker']){
+      fresh(36,'p3',2);$('family').value=name;pickFamily();setSlider('balance',name==='hexTri'?65:50);if(name==='hexTri')resizeFamily();
+      const want=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]),w=project();
+      fresh(18,'p1',1);openFile(JSON.stringify(w));const f=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]);
+      fresh(18,'p1',1);openFile(JSON.stringify({...w,design:expandDesign(compactDesign(w.design))}));const l=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]);
+      out.push([name,f===want,l===want]);}return out;}""")
+    check("triangle pairs: a saved file and a share link bring each pair back unchanged", all(a and b for _, a, b in rt), rt)
 
     # ----- the frame around the artwork (phase 3): tools, panel pages, view buttons, kept tiles, shortcuts
     page.evaluate("localStorage.clear()")
@@ -2042,6 +2312,128 @@ with page_with_hooks(HOOK) as (page, errors):
     close_export(page)
     to_mode(page, 1)
     page.wait_for_timeout(300)
+
+    # ----- print kit: a laser sheet or a 3D bed filled with whole tiles (phase 11)
+    import io, zipfile, xml.etree.ElementTree as ET
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    to_mode(page, 1)
+    open_export(page)
+    page.click('[data-x="kit"]')
+    opts_ok = page.evaluate("""()=>{const vis=id=>{const e=$(id);return !!e&&e.offsetParent!==null};
+      return {laser:['kitFor','kitSheet','kitColour','mm'].every(vis)&&!vis('kitGap')&&!vis('kitFile')&&!vis('depth'),sheets:[...$('kitSheet').options].map(o=>o.value)}}""")
+    page.click('[data-kitmode="3d"]')
+    opts_3d = page.evaluate("""()=>{const vis=id=>{const e=$(id);return !!e&&e.offsetParent!==null};
+      return {d3:['kitFor','kitSheet','kitGap','kitClear','kitFile','depth','mm'].every(vis)&&!vis('kitColour'),sheets:[...$('kitSheet').options].map(o=>o.value),
+      tips:[...$('xOpts').querySelectorAll('[data-for~=kit] button,[data-for~=kit] select,[data-for~=kit] input')].filter(e=>e.offsetParent!==null).every(e=>e.title||(e.closest('.sl,label')||e).title)}}""")
+    check("Print kit: the options follow the mode (laser: sheet and colours; 3D: gap, clearance, file, height), each with a tooltip",
+          opts_ok["laser"] and opts_3d["d3"] and opts_3d["tips"] and opts_ok["sheets"] == ["300x200", "400x300", "600x400", "210x297", "297x420", "305x305"]
+          and opts_3d["sheets"] == ["180x180", "220x220", "256x256", "300x300", "350x350"], [opts_ok, opts_3d])
+    page.click('[data-kitmode="laser"]')
+    close_export(page)
+
+    kit_cases = [("p1", 32, 1, None, False), ("p4", 32, 1, None, False), ("pmg", 32, 1, None, False), ("p6", 36, 1, None, False), ("p1", 32, 2, "squares", False), ("p3", 36, 2, "hexTri", False),
+                 ("p4", 32, 1, None, True), ("p6", 36, 1, None, True), ("pmg", 32, 1, None, True)]
+    for sym, N, count, fam, pushed in kit_cases:
+        label = f"{sym}{' two tiles' if count == 2 else ''}{' after pushes' if pushed else ''}"
+        r = kit_case(page, sym=sym, N=N, count=count, family=fam, push=pushed, mode="laser", sheet="300x200", colours=True)
+        check(f"Print kit, laser, {label}: tiles fit whole, SVG parses, cuts inside the margin", r["n"] > 4 and r["allIn"] and r["parsed"] and r["cutIn"] and r["sheetRect"] and r["title"] and r["coloursGroup"], r)
+        check(f"Print kit, laser, {label}: shared edges are cut once (cut length between half and 0.95 of the outlines)", 0.495 <= r["ratio"] <= 0.95, r)
+        if count == 2:
+            check("Print kit, two tiles: both kinds are used and counted", len(r["counts"]) == 2 and all(c > 0 for c in r["counts"]) and sum(r["counts"]) == r["n"], r)
+        for gap in (1, 3):
+            r = kit_case(page, sym=sym, N=N, count=count, family=fam, push=pushed, mode="3d", sheet="220x220", gap=gap)
+            good = r["n"] > 2 and r["allIn"] and r["watertight"] and r["vin"] and r["volOff"] < 0.02 and r["objects"] == r["colours"] and r["clash"] == 0
+            check(f"Print kit, 3D, {label}, gap {gap}: watertight, volume right (within 2%), a part per colour, all on the bed, tiles apart", good, r)
+
+    # downloads: names and contents
+    def kit_download(mode, file=None, sheet=None):
+        open_export(page)
+        page.click('[data-x="kit"]')
+        page.click(f'[data-kitmode="{mode}"]')
+        if file:
+            page.click(f'[data-kitfile="{file}"]')
+        if sheet:
+            page.select_option("#kitSheet", sheet)
+        page.wait_for_timeout(300)
+        with page.expect_download(timeout=40000) as d:
+            page.click("#xGo")
+        got = d.value
+        got.save_as(TESTS / "_tmp_kit")
+        raw = (TESTS / "_tmp_kit").read_bytes()
+        (TESTS / "_tmp_kit").unlink()
+        close_export(page)
+        return got.suggested_filename, raw
+
+    to_mode(page, 1)
+    page.evaluate("()=>{$('detail').value=32;$('sym').value='p4';fresh(32,'p4',1);setSlider('zoom',30);}")
+    open_export(page)
+    page.evaluate("setSlider('mm',40);setSlider('depth',8)")
+    close_export(page)
+    name, raw = kit_download("laser", sheet="400x300")
+    check("Print kit: the laser file is monotile-kit-400x300.svg and is an SVG", name == "monotile-kit-400x300.svg" and raw[:5] == b"<svg ", [name, raw[:5]])
+    name, raw = kit_download("3d", file="3mf", sheet="220x220")
+    try:
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        names = z.namelist()
+        model = ET.fromstring(z.read("3D/3dmodel.model"))
+        ns = {"m": "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"}
+        objs = model.findall(".//m:object", ns)
+        bases = model.findall(".//m:base", ns)
+        items = model.findall(".//m:build/m:item", ns)
+        ntri = sum(len(o.findall(".//m:triangle", ns)) for o in objs)
+        ct = z.read("[Content_Types].xml").decode()
+        rels = z.read("_rels/.rels").decode()
+        good = (raw[:2] == b"PK" and names == ["[Content_Types].xml", "_rels/.rels", "3D/3dmodel.model"] and model.get("unit") == "millimeter"
+                and len(objs) == len(bases) == len(items) == 4 and ntri > 1000 and "/3D/3dmodel.model" in rels
+                and "package.relationships+xml" in ct and "3dmanufacturing-3dmodel+xml" in ct and z.testzip() is None)
+        check("Print kit: the 3MF is monotile-kit-220x220.3mf, a valid zip with a part per colour (4 colours, 4 build items)", name == "monotile-kit-220x220.3mf" and good, [name, names, len(objs), len(bases), ntri])
+    except Exception as e:
+        check("Print kit: the 3MF is a valid zip", False, repr(e))
+    name, raw = kit_download("3d", file="stl", sheet="180x180")
+    try:
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        names = z.namelist()
+        stl_bytes = z.read(names[0])
+        ntri = int.from_bytes(stl_bytes[80:84], "little")
+        check("Print kit: the STL file is monotile-kit-180x180.zip holding one STL with every triangle", name == "monotile-kit-180x180.zip" and raw[:2] == b"PK"
+              and names == ["monotile-kit-180x180.stl"] and len(stl_bytes) == 84 + 50 * ntri and ntri > 1000, [name, names, ntri])
+    except Exception as e:
+        check("Print kit: the STL zip is valid", False, repr(e))
+
+    # nothing fits: big tiles on the smallest sheet
+    open_export(page)
+    page.click('[data-x="kit"]')
+    page.click('[data-kitmode="laser"]')
+    page.select_option("#kitSheet", "300x200")
+    page.evaluate("setSlider('mm',300)")
+    page.evaluate("$('mm').dispatchEvent(new Event('input',{bubbles:true}))")
+    page.wait_for_timeout(300)
+    none = page.evaluate("[$('xGo').disabled,$('xMaker').textContent,$('xInfo').textContent]")
+    check("Print kit: when no whole tile fits, Save is off and it says so", none[0] and "No whole tile fits: make the tiles smaller or the sheet bigger." in none[1], none)
+    page.evaluate("setSlider('mm',40)")
+    page.evaluate("$('mm').dispatchEvent(new Event('input',{bubbles:true}))")
+    page.wait_for_timeout(300)
+    back = page.evaluate("[$('xGo').disabled,$('xInfo').textContent]")
+    check("Print kit: the info line counts the tiles and Save is back", not back[0] and "tiles on a 300 x 200 mm sheet" in back[1], back)
+    close_export(page)
+    # the kit's choices are remembered with the design
+    open_export(page)
+    page.click('[data-x="kit"]')
+    page.click('[data-kitmode="3d"]')
+    page.click('[data-kitfile="stl"]')
+    page.select_option("#kitSheet", "256x256")
+    page.evaluate("setSlider('kitClear',0.3);setSlider('kitGap',5);xKeep()")
+    close_export(page)
+    page.reload()
+    page.wait_for_timeout(500)
+    open_export(page)
+    kept = page.evaluate("[xKind,kitMode,kitFile,kitPick['3d'],$('kitSheet').value,val('kitClear'),val('kitGap')]")
+    check("Print kit: mode, file kind, sheet and sliders are remembered", kept == ["kit", "3d", "stl", "256x256", "256x256", 0.3, 5], kept)
+    close_export(page)
+    check("the zip writer still makes a one-file zip the old size", page.evaluate("""async()=>{const b=zip('a.stl',new Uint8Array([1,2,3,4,5]));const u=new Uint8Array(await b.arrayBuffer());
+      return u.length===30+5+5+46+5+22&&u[0]===0x50&&u[1]===0x4b}"""), None)
 
     # ----- phase 8: curves. Each group, one and two tiles: trace, random point moves (partners follow), cells handed
     # over; the copies' curved outlines leave no gaps or overlaps, cells stay gap-free, and the curve survives a file
@@ -3618,6 +4010,349 @@ with page_with_hooks(HOOK) as (page, errors):
     check("select: the Old painting (picked in Layers) moves as a whole, each pixel taken from where it came from (also from "
           "neighbouring copies); Undo puts every pixel back",
           picked_old == [0, True] and old_ok[0] > 100 and old_ok[1] <= old_ok[0] // 100 and old_ok[2] > 0 and old_back, [picked_old, old_ok, old_back])
+    page.evaluate("localStorage.clear()")
+
+    # ----- I8 step 2b: slant, pull a corner, drag corners
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    RC = """()=>{const it=sel.items[0],M=screen(),q=cornersOf(it.g),o=[];for(let i=0;i<q.length;i+=2)o.push(P(M,...ap(it.h,q[i],q[i+1])));return o;}"""
+    SIDES = "()=>selSides(sel,screen()).map(s=>s.at)"
+    CORN = "()=>selCorners(sel,screen())"
+    ART2 = "JSON.stringify(artSave(S.art))"
+    def drag_to(a, b, steps=10, mods=()):
+        for m in mods:
+            page.keyboard.down(m)
+        page.mouse.move(X + a[0], Y + a[1])
+        page.mouse.down()
+        page.mouse.move(X + b[0], Y + b[1], steps=steps)
+        page.mouse.up()
+        for m in mods:
+            page.keyboard.up(m)
+    # a. an outlined rectangle slants: the left side stays, the right side slides 40 px down, every copy follows, one Undo
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=false")
+    paint_tool(page, "rect")
+    pmoves([(300, 300), (400, 360)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 300, Y + 330)
+    r0 = page.evaluate(RC)
+    sides = page.evaluate(SIDES)
+    before = page.evaluate(ART2)
+    n0 = page.evaluate("past.length")
+    drag_to(sides[1], (sides[1][0] + 7, sides[1][1] + 40))  # a little sideways: the part across is ignored
+    r1 = page.evaluate(RC)
+    k1 = page.evaluate("[sel.items[0].g.k,S.art.filter(r=>r.g===sel.items[0].g).length]")
+    steps = page.evaluate("past.length") - n0
+    mv = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(r0, r1)]
+    left = [i for i, q in enumerate(r0) if q[0] < 350]
+    right = [i for i, q in enumerate(r0) if q[0] >= 350]
+    e1 = (r1[right[0]][0] - r1[left[0]][0], r1[right[0]][1] - r1[left[0]][1])
+    e2 = (r1[left[1]][0] - r1[left[0]][0], r1[left[1]][1] - r1[left[0]][1])
+    dot = abs(e1[0] * e2[0] + e1[1] * e2[1]) / (math.hypot(*e1) * math.hypot(*e2))
+    page.keyboard.press("Control+z")
+    undone = page.evaluate(ART2) == before
+    page.keyboard.press("Control+y")
+    check("I8 2b: dragging a side handle slants a rectangle: the opposite side stays, the dragged side slides along itself by 40 px "
+          "(the sideways part is ignored), it is still a rectangle in every copy, one Undo step, Undo gives it back exactly",
+          all(math.hypot(*mv[i]) < 1 for i in left) and all(abs(mv[i][0]) < 1 and abs(mv[i][1] - 40) < 1.5 for i in right)
+          and dot > 0.2 and k1[0] == "rect" and k1[1] > 1 and steps == 1 and undone, [mv, dot, k1, steps, undone])
+    # ctrl also stretches across (the side moves out by the drag's across part)
+    page.mouse.click(X + 300, Y + 330)
+    sides = page.evaluate(SIDES)
+    drag_to(sides[1], (sides[1][0] + 30, sides[1][1] + 10), mods=("Control",))
+    r2 = page.evaluate(RC)
+    wide = (r2[right[0]][0] - r2[left[0]][0]) / (r1[right[0]][0] - r1[left[0]][0])
+    check("I8 2b: Ctrl+drag on a side handle also stretches across (the far side stays; 100 px wide becomes about 130)",
+          abs(wide - 1.3) < 0.05 and all(math.hypot(r2[i][0] - r1[i][0], r2[i][1] - r1[i][1]) < 1 for i in left), [wide])
+    # b. a stamp and a line picked together: the line slants, the stamp stays round and the same size
+    p4_setup("p4", 32)
+    page.evaluate("setSlider('pen',3);setInk('#e63946')")
+    paint_tool(page, "pencil")
+    pmoves([(280, 300), (400, 330)])
+    paint_tool(page, "stamp")
+    page.click('[data-stamp="star"]')
+    page.mouse.click(X + 340, Y + 400)
+    paint_tool(page, "select")
+    page.mouse.click(X + 340, Y + 400)
+    page.keyboard.down("Shift")
+    page.mouse.click(X + 340, Y + 315)
+    page.keyboard.up("Shift")
+    FR = """()=>sel.items.map(it=>({k:it.g.k,F:it.g.F,p:it.g.p?it.g.p.slice():null}))"""
+    f0 = page.evaluate(FR)
+    sides = page.evaluate(SIDES)
+    drag_to(sides[1], (sides[1][0], sides[1][1] + 40))
+    f1 = page.evaluate(FR)
+    st0 = [f for f in f0 if f["k"] == "stamp"][0]["F"]
+    st1 = [f for f in f1 if f["k"] == "stamp"][0]["F"]
+    c1, c2 = math.hypot(st1[0], st1[1]), math.hypot(st1[2], st1[3])
+    perp = abs(st1[0] * st1[2] + st1[1] * st1[3]) / (c1 * c2)
+    ln0 = [f for f in f0 if f["k"] == "line"][0]["p"]
+    ln1 = [f for f in f1 if f["k"] == "line"][0]["p"]
+    moved = max(abs(a - b) for a, b in zip(ln0, ln1))
+    check("I8 2b: slanting a stamp with a line: the line's points slant, the stamp keeps its shape and size (both frame arrows the same length, square to each other)",
+          moved > 0.1 and perp < 0.01 and abs(c1 / c2 - 1) < 0.01 and abs(c1 / math.hypot(st0[0], st0[1]) - 1) < 0.02, [moved, perp, c1, c2, st0, st1])
+    # c. Alt+drag a box corner pulls just that corner of a triangle; a freehand stroke only resizes, and says so
+    p4_setup("p4", 32)
+    page.evaluate("setSlider('pen',3);setInk('#e63946');$('filled').checked=false")
+    paint_tool(page, "tri")
+    pmoves([(300, 260), (420, 380)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 360, Y + 380)
+    t0 = page.evaluate(RC)
+    cs = page.evaluate(CORN)
+    n0 = page.evaluate("past.length")
+    before = page.evaluate(ART2)
+    drag_to(cs[2], (cs[2][0] + 30, cs[2][1]), mods=("Alt",))
+    t1 = page.evaluate(RC)
+    kk = page.evaluate("[sel.items[0].g.k,sel.items[0].g.p.length,sel.items[0].g.p[0]===sel.items[0].g.p[sel.items[0].g.p.length-2],S.art.filter(r=>r.g===sel.items[0].g).length>0]")
+    steps = page.evaluate("past.length") - n0
+    d = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(t0, t1)]  # apex, right, left, apex again
+    cs2 = page.evaluate(CORN)
+    page.keyboard.press("Control+z")
+    undone = page.evaluate(ART2) == before
+    check("I8 2b: Alt+drag a box corner pulls just that corner: the triangle's nearest point follows it, the far ones hardly move, it stays a closed line of "
+          "the same four points, the other box corners stay, one Undo step",
+          15 < d[1][0] < 35 and abs(d[1][1]) < 8 and math.hypot(*d[2]) < 10 and math.hypot(*d[0]) < 12 and kk[0] == "line" and kk[1] == 8 and kk[2] and kk[3]
+          and steps == 1 and undone and abs(cs2[2][0] - cs[2][0] - 30) < 8, [d, kk, steps, undone, cs, cs2])
+    page.keyboard.press("Escape")
+    paint_tool(page, "pencil")
+    pmoves([(300, 440), (380, 470), (420, 440)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 340, Y + 455)
+    page.mouse.click(X + 340, Y + 455)
+    if not page.evaluate("!!sel"):
+        page.mouse.click(X + 300, Y + 440)
+    cs = page.evaluate(CORN)
+    w0 = cs[1][0] - cs[0][0]
+    drag_to(cs[2], (cs[2][0] + 40, cs[2][1] + 10), mods=("Alt",))
+    cs3 = page.evaluate(CORN)
+    said = page.evaluate("$('status').textContent")
+    check("I8 2b: Alt+drag a corner of a freehand stroke only resizes it, and says what Alt does",
+          "Alt+drag pulls one corner" in said and cs3[1][0] - cs3[0][0] > w0 + 5, [said, w0, cs3])
+    # d. one polygon picked: a dot on each corner; dragging a dot moves that corner alone; a rectangle becomes four corners
+    p4_setup("p4", 32)
+    page.evaluate("setSlider('pen',3);setInk('#e63946');$('filled').checked=false;setSlider('sides',6)")
+    paint_tool(page, "ngon")
+    pmoves([(360, 330), (420, 330)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 405, Y + 356)
+    dots = page.evaluate("selDots(sel,screen())")
+    h0 = page.evaluate(RC)
+    n0 = page.evaluate("past.length")
+    before = page.evaluate(ART2)
+    drag_to(dots[0], (dots[0][0] + 25, dots[0][1] + 0))
+    h1 = page.evaluate(RC)
+    closed = page.evaluate("(()=>{const p=sel.items[0].g.p;return [p.length,p[0]===p[p.length-2]&&p[1]===p[p.length-1]];})()")
+    steps = page.evaluate("past.length") - n0
+    mvd = [math.dist(a, b) for a, b in zip(h0, h1)]
+    page.keyboard.press("Control+z")
+    undone = page.evaluate(ART2) == before
+    check("I8 2b: a lone polygon shows a dot on each of its six corners; dragging one 25 px moves that corner alone, the shape stays closed, one Undo step",
+          len(dots) == 6 and abs(mvd[0] - 25) < 1.5 and all(m < 0.6 for m in mvd[1:6]) and closed == [14, True] and steps == 1 and undone,
+          [len(dots), mvd, closed, steps, undone])
+    page.keyboard.press("Escape")
+    paint_tool(page, "rect")
+    pmoves([(300, 420), (400, 480)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 350, Y + 420)
+    dots = page.evaluate("selDots(sel,screen())")
+    p0 = page.evaluate(RC)
+    drag_to(dots[0], (dots[0][0] - 20, dots[0][1] - 10))
+    p1 = page.evaluate(RC)
+    kk = page.evaluate("[sel.items[0].g.k,sel.items[0].g.p.length,S.art.filter(r=>r.g===sel.items[0].g).length>1]")
+    mvd = [math.dist(a, b) for a, b in zip(p0, p1)]
+    check("I8 2b: dragging a corner dot of a rectangle turns it into a closed line of four corners, and only that corner moves",
+          len(dots) == 4 and kk[0] == "line" and kk[1] == 10 and kk[2] and abs(mvd[0] - math.hypot(20, 10)) < 1.5 and all(m < 0.6 for m in mvd[1:4]), [len(dots), kk, mvd])
+    # e. triangles and two tiles: the slanted rectangle is in every copy, saves, reopens and the SVG tile draws it as a path
+    ok = {}
+    for sym, n, count in [("p3", 36, 1), ("p6", 36, 1), ("p1", 32, 2)]:
+        p4_setup(sym, n, count)
+        page.evaluate("setSlider('pen',3);setInk('#e63946');$('filled').checked=true")
+        paint_tool(page, "rect")
+        pmoves([(300, 300), (380, 360)])
+        paint_tool(page, "select")
+        page.mouse.click(X + 340, Y + 330)
+        if not page.evaluate("!!sel"):
+            page.mouse.click(X + 340, Y + 330)
+        sides = page.evaluate(SIDES)
+        a0 = page.evaluate(RC)
+        drag_to(sides[2], (sides[2][0] + 30, sides[2][1] + 3))
+        a1 = page.evaluate(RC)
+        grew = max(math.dist(p, q) for p, q in zip(a0, a1))
+        saved = page.evaluate(ART2)
+        again = page.evaluate("JSON.stringify(artSave(artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count)))")
+        text = page.evaluate("JSON.stringify(project())")
+        page.evaluate("()=>{S.art=NOART;refresh();}")
+        page.evaluate("t=>openFile(t)", text)
+        kept = json.loads(page.evaluate(ART2)) == json.loads(saved)
+        svg = page.evaluate("svgText()")
+        ok[f"{sym} {count}"] = [round(grew), json.loads(saved) == json.loads(again), kept, "<path" in svg and "<image" not in svg,
+                                page.evaluate("S.art.length")]
+    check("I8 2b: a slanted rectangle on triangles and with two tiles: moved by the drag, in every copy (records), saves and reopens the same, "
+          "the SVG tile draws it with paths and no picture",
+          all(v[0] >= 25 and v[1] and v[2] and v[3] and v[4] > 1 for v in ok.values()), ok)
+    page.evaluate("localStorage.clear()")
+
+    # ----- I8 step 2c: add and remove corners
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    RC = """()=>{const it=sel.items[0],M=screen(),q=cornersOf(it.g),o=[];for(let i=0;i<q.length;i+=2)o.push(P(M,...ap(it.h,q[i],q[i+1])));return o;}"""
+    ART2 = "JSON.stringify(artSave(S.art))"
+    NC = "sel&&sel.items[0]?cornersOf(sel.items[0].g).length/2:-1"
+    def dbl_seq(x, y, gap=60):
+        page.mouse.move(X + x, Y + y)
+        page.mouse.down(); page.mouse.up()
+        page.wait_for_timeout(gap)
+        page.mouse.down(); page.mouse.up()
+    def tri_pick(sym="p4", n=32, count=1, tool="tri", filled=False):
+        p4_setup(sym, n, count)
+        page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=%s" % ("true" if filled else "false"))
+        paint_tool(page, tool)
+        pmoves([(300, 260), (420, 380)])
+        paint_tool(page, "select")
+        page.mouse.click(X + 360, Y + 380)
+        if not page.evaluate("!!sel"):
+            page.mouse.click(X + 360, Y + 380)
+    # a. double-click (real dblclick) on a triangle's edge adds a corner on that edge; one Undo gives it back exactly
+    tri_pick()
+    r0 = page.evaluate(RC)
+    before = page.evaluate(ART2)
+    n0 = page.evaluate("past.length")
+    mid = ((r0[0][0] + r0[1][0]) / 2, (r0[0][1] + r0[1][1]) / 2)
+    page.mouse.dblclick(X + mid[0], Y + mid[1])
+    r1 = page.evaluate(RC)
+    steps = page.evaluate("past.length") - n0
+    ax, ay = r0[0]; bx, by = r0[1]
+    ln = math.hypot(bx - ax, by - ay)
+    off = abs((r1[1][0] - ax) * (by - ay) - (r1[1][1] - ay) * (bx - ax)) / ln
+    page.keyboard.press("Control+z")
+    undone = page.evaluate(ART2) == before
+    page.keyboard.press("Control+y")
+    page.mouse.click(X + (r1[2][0] + r1[3][0]) / 2, Y + (r1[2][1] + r1[3][1]) / 2)
+    check("I8 2c: double-click on a triangle's edge adds a fourth corner on that edge (within 1 px), the other three stay, one Undo step, Undo gives it back exactly",
+          len(r0) == 3 and len(r1) == 4 and off < 1 and math.dist(r1[1], mid) < 3
+          and all(math.dist(r1[j], r0[i]) < 0.6 for i, j in [(0, 0), (1, 2), (2, 3)]) and steps == 1 and undone, [len(r0), len(r1), off, steps, undone])
+    # b. two real press pairs on a corner take it away (back to three); on a triangle it refuses and says so
+    dots = page.evaluate("selDots(sel,screen())")
+    dbl_seq(*dots[1])
+    nb = page.evaluate(NC)
+    steps_b = page.evaluate("past.length") - n0
+    dots = page.evaluate("selDots(sel,screen())")
+    before3 = page.evaluate(ART2)
+    page.evaluate("$('status').textContent=''")
+    dbl_seq(*dots[0])
+    n3 = page.evaluate(NC)
+    said = page.evaluate("$('status').textContent")
+    check("I8 2c: two quick presses on a corner of the four-corner shape take it away (three again); on a triangle it stays three, says so and changes nothing",
+          nb == 3 and n3 == 3 and "at least three corners" in said and page.evaluate(ART2) == before3 and steps_b == 2, [nb, n3, said, steps_b])
+    # c. a pressed dot is the picked dot: Delete takes just that corner; Esc lets go of the dot, a second Esc of the selection; Delete then takes the shape
+    tri_pick()
+    r0 = page.evaluate(RC)
+    page.mouse.dblclick(X + (r0[0][0] + r0[1][0]) / 2, Y + (r0[0][1] + r0[1][1]) / 2)
+    dots = page.evaluate("selDots(sel,screen())")
+    n_before = page.evaluate(NC)
+    page.mouse.click(X + dots[2][0], Y + dots[2][1])
+    picked = page.evaluate("!!selDotNow()&&selDot.i")
+    page.keyboard.press("Delete")
+    n_after = page.evaluate(NC)
+    still = page.evaluate("!!sel&&S.art.some(r=>r.g===sel.items[0].g)")
+    dots = page.evaluate("selDots(sel,screen())")
+    em = ((dots[0][0] + dots[1][0]) / 2, (dots[0][1] + dots[1][1]) / 2)
+    page.mouse.click(X + dots[1][0], Y + dots[1][1])
+    page.keyboard.press("Escape")
+    one = page.evaluate("[!!selDotNow(),!!sel]")
+    page.keyboard.press("Escape")
+    two = page.evaluate("!!sel")
+    page.mouse.click(X + em[0], Y + em[1])
+    page.keyboard.press("Delete")
+    gone = page.evaluate("[!!sel,S.art===NOART||S.art.length===0]")
+    check("I8 2c: click a dot then Delete takes that corner (shape stays); Esc lets go of the dot, a second Esc of the selection; Delete with no dot picked removes the shape",
+          picked == 2 and n_before == 4 and n_after == 3 and still and one == [False, True] and two is False and gone == [False, True],
+          [picked, n_before, n_after, still, one, two, gone])
+    # d. double press, held and dragged 30 px: the new corner follows
+    tri_pick()
+    r0 = page.evaluate(RC)
+    mid = ((r0[0][0] + r0[1][0]) / 2, (r0[0][1] + r0[1][1]) / 2)
+    n0 = page.evaluate("past.length")
+    page.mouse.move(X + mid[0], Y + mid[1])
+    page.mouse.down(); page.mouse.up()
+    page.wait_for_timeout(60)
+    page.mouse.down()
+    page.mouse.move(X + mid[0] + 21, Y + mid[1] - 21, steps=8)
+    page.mouse.up()
+    r1 = page.evaluate(RC)
+    steps = page.evaluate("past.length") - n0
+    closed = page.evaluate("(()=>{const p=sel.items[0].g.p;return [p.length,p[0]===p[p.length-2]&&p[1]===p[p.length-1]];})()")
+    check("I8 2c: double-click and drag makes a corner and places it: it ends about 30 px away from the edge, the others stay, one Undo step",
+          len(r1) == 4 and abs(math.dist(r1[1], mid) - 29.7) < 2 and closed == [10, True] and steps == 1
+          and all(math.dist(r1[j], r0[i]) < 0.6 for i, j in [(0, 0), (1, 2), (2, 3)]), [len(r1), math.dist(r1[1], mid) if len(r1) > 1 else None, closed, steps])
+    # e. a rectangle becomes a closed line of five corners; a filled one a fill; a filled polygon gains a corner
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=false")
+    paint_tool(page, "rect")
+    pmoves([(300, 300), (400, 360)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 300, Y + 330)
+    page.mouse.dblclick(X + 350, Y + 300)
+    kk = page.evaluate("[sel.items[0].g.k,sel.items[0].g.p.length,sel.items[0].g.p[0]===sel.items[0].g.p[sel.items[0].g.p.length-2],%s]" % NC)
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=true")
+    paint_tool(page, "rect")
+    pmoves([(300, 300), (400, 360)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 350, Y + 330)
+    page.mouse.dblclick(X + 350, Y + 300)
+    kf = page.evaluate("[sel.items[0].g.k,%s]" % NC)
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=true;setSlider('sides',6)")
+    paint_tool(page, "ngon")
+    pmoves([(360, 330), (420, 330)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 405, Y + 356)
+    d6 = page.evaluate("selDots(sel,screen())")
+    page.mouse.dblclick(X + (d6[0][0] + d6[1][0]) / 2, Y + (d6[0][1] + d6[1][1]) / 2)
+    kn = page.evaluate("[sel.items[0].g.k,%s]" % NC)
+    check("I8 2c: a rectangle gains a corner as a closed line of five corners (a filled one as a fill of five); a filled hexagon gains a seventh",
+          kk == ["line", 12, True, 5] and kf == ["fill", 5] and kn == ["fill", 7], [kk, kf, kn])
+    # f. triangles and two tiles: records in every copy, saves and reads back, file round trip keeps the corners
+    ok = {}
+    for sym, n, count in [("p3", 36, 1), ("p6", 36, 1), ("p1", 32, 2)]:
+        tri_pick(sym, n, count)
+        nrec0 = page.evaluate("S.art.filter(r=>r.g===sel.items[0].g).length")
+        dd = page.evaluate("selDots(sel,screen())")
+        page.mouse.dblclick(X + (dd[0][0] + dd[1][0]) / 2, Y + (dd[0][1] + dd[1][1]) / 2)
+        c4 = page.evaluate(NC)
+        nrec1 = page.evaluate("S.art.filter(r=>r.g===sel.items[0].g).length")
+        saved = page.evaluate(ART2)
+        again = page.evaluate("JSON.stringify(artSave(artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count)))")
+        text = page.evaluate("JSON.stringify(project())")
+        page.evaluate("()=>{S.art=NOART;refresh();}")
+        page.evaluate("t=>openFile(t)", text)
+        kept = json.loads(page.evaluate(ART2)) == json.loads(saved)
+        cn = page.evaluate("cornersOf(S.art.find(r=>r.g.k==='line').g).length/2")
+        ok[f"{sym} {count}"] = [c4, nrec1 >= nrec0 >= 1, json.loads(saved) == json.loads(again), kept, cn]
+    check("I8 2c: adding a corner on triangles (p3, p6) and with two tiles: four corners, its records still in every copy, saves and reads back the same, a file keeps four corners",
+          all(v == [4, True, True, True, 4] for v in ok.values()), ok)
+    # g. a shape with the most corners takes no more
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=false;setSlider('sides',6)")
+    paint_tool(page, "ngon")
+    pmoves([(360, 330), (420, 330)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 405, Y + 356)
+    page.evaluate("""()=>{const it=sel.items[0],c=cornersOf(it.g),pts=[c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7]];
+      for(let i=0;i<CORNER_MAX-4;i++)pts.push(c[4]+0.05*Math.cos(i),c[5]+0.05*Math.sin(i));
+      const ng=withCorners(it.g,pts);S.art=artWith(S.art,new Map([[it.g,ng]]));sel={items:[{g:ng,h:it.h}],...selBox([{g:ng,h:it.h}],screen()),art:S.art};refresh();}""")
+    dd = page.evaluate("selDots(sel,screen())")
+    page.evaluate("$('status').textContent=''")
+    before = page.evaluate(ART2)
+    page.wait_for_timeout(600)  # the pick click was at this very spot: let it stop counting as a first press
+    page.mouse.dblclick(X + (dd[0][0] + dd[1][0]) / 2, Y + (dd[0][1] + dd[1][1]) / 2)
+    said = page.evaluate("$('status').textContent")
+    check("I8 2c: a shape with 72 corners refuses another one, says so and changes nothing",
+          len(dd) == 72 and "as many corners as it can take" in said and page.evaluate(ART2) == before and page.evaluate(NC) == 72, [len(dd), said])
     page.evaluate("localStorage.clear()")
 
     # ----- I8 step 1: cut, copy, paste and duplicate (08h)
@@ -5647,7 +6382,7 @@ with page_with_hooks(HOOK) as (page, errors):
     across = pop.evaluate(SHOWN)
     pop.click("#repModes >> text=One tile")
     tab1b = [pop.evaluate(SHOWN), pop.evaluate("$('repFind').value")]
-    check("search and the chips narrow the library", "pmg" in found and "cmm" in found and "p1" not in found and none and pairs == 5 and "p2" in across, [found, none, pairs, across])
+    check("search and the chips narrow the library", "pmg" in found and "cmm" in found and "p1" not in found and none and pairs == 7 and "p2" in across, [found, none, pairs, across])
     check("One tile, Two tiles and Never repeating are tabs: each shows only its own kinds, from the top, and pressing one puts a search or chip away",
           not any(":" in k for k in tab1[0]) and {"p1", "p4g", "p4m", "p6m"} <= set(tab1[0]) and tab1[1] == ["All", "Slide and turn", "With mirrors", "Kaleidoscopes"]
           and "p1" in tab2[0] and "p4m" not in tab2[0] and "p6m" not in tab2[0] and not any(k.startswith("aper") for k in tab2[0])
