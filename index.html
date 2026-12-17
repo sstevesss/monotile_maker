@@ -7180,6 +7180,8 @@ function openProject(saved){
   const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count),{layers,old}=layersRead(p.art);
   if(art.some(r=>!layers.some(L=>L.id===lyOf(r.g))))throw new Error('bad paint');  // every stroke on a layer of the design
   load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint,art,layers,old});
+  // every copy must be one the kind of repeat makes (a Fine sixth turns tile saved by a faulty Detail change, 2026-12-18, was not)
+  for(let k=0;k<G.K;k++){const c=GRID.cellAt(...ap(S.h[k],...G.centres[k]));if(lookup(c[0],c[1]).k!==k)throw new Error('bad');}
   if(p.theme===MY_MIX&&Array.isArray(p.mix)&&p.mix.length===4&&p.mix.every(c=>/^#[0-9a-f]{6}$/i.test(c)))keepMix(p.mix);
   useTheme($('theme').value=Object.hasOwn(THEMES,p.theme)?p.theme:'Classic');
   if(Array.isArray(p.deco)&&p.deco.length)strokesToPaint(p.deco.filter(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(q=>num(q[0])&&num(q[1]))));
