@@ -67,7 +67,7 @@ function showInk(){const rb=$('rainbow').checked;$('inkDot').classList.toggle('r
 function showGrad(){showGradBox();}
 function colourPop(open){
   const p=$('colourPop');if(open===undefined)open=p.hidden;
-  if(p.hidden===!open)return;p.hidden=!open;pressed($('inkBtn'),open);
+  if(p.hidden===!open)return;p.hidden=!open;pressed($('inkBtn'),open);if(open)paintPicker();
   if(popLent)colourPopLend(open);
   if(open&&!phone())popPlace(p,$('inkBtn'));else p.style.maxHeight='';
 }

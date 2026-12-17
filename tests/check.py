@@ -3592,6 +3592,27 @@ with page_with_hooks(HOOK) as (page, errors):
               [hv_sym, pointing, same_point, rendered_again, shown_at_once, back_same, hv_errs])
     hv_cx.close()
 
+    # ----- R2 batch B item 21: the colour picker's pictures are drawn when it is first opened, not at start-up
+    pk_cx = page.context.browser.new_context(viewport={"width": 1200, "height": 850})
+    pk = pk_cx.new_page()
+    pk.add_init_script("localStorage.setItem('monotile-hello','1')")
+    pk.goto(page.url.split("#")[0])
+    pk.wait_for_timeout(400)
+    PK = "()=>{const a=document.getElementById('spectrum').getContext('2d').getImageData(0,0,180,120).data,b=document.getElementById('shade').getContext('2d').getImageData(0,0,22,120).data;let t=0;for(let i=3;i<a.length;i+=4)t+=a[i];for(let i=3;i<b.length;i+=4)t+=b[i];return [t,specBase===null];}"
+    pk_start = pk.evaluate(PK)
+    pk.evaluate("setTool('paint');setPaintTool('pencil');chooseInk('#2a9d8f')")
+    pk_closed = pk.evaluate(PK)
+    pk.evaluate("colourPop(true)")
+    pk_open = pk.evaluate(PK)
+    pk_px = pk.evaluate("[...document.getElementById('spectrum').getContext('2d').getImageData(30,20,1,1).data,...document.getElementById('shade').getContext('2d').getImageData(5,60,1,1).data]")
+    pk_all = pk.evaluate("[...document.getElementById('spectrum').getContext('2d').getImageData(0,0,180,120).data].join()")
+    pk.evaluate("chooseInk('#e63946')")  # while it is open a new colour redraws it
+    pk_px2 = pk.evaluate("[...document.getElementById('spectrum').getContext('2d').getImageData(0,0,180,120).data].join()")
+    check("item 21: the colour picker's canvases are empty at start-up and while closed; opening draws them (opaque); changing colour while open redraws",
+          pk_start == [0, True] and pk_closed == [0, True] and pk_open[0] == 255 * (180 * 120 + 22 * 120) and not pk_open[1] and pk_px[3] == 255 and pk_px[7] == 255 and pk_px2 != pk_all,
+          [pk_start, pk_closed, pk_open, pk_px, pk_px2])
+    pk_cx.close()
+
     # ----- I8 step 2a: ready shapes and Corners (08i)
     page.evaluate("localStorage.clear()")
     page.reload()

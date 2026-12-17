@@ -6683,15 +6683,23 @@ function hexHsl(c){
 }
 const spec=$('spectrum').getContext('2d'),shade=$('shade').getContext('2d');
 // the rectangle: hue across, vivid at the top fading to grey at the bottom
-const specBase=document.createElement('canvas');specBase.width=180;specBase.height=120;
-{const x=specBase.getContext('2d');for(let i=0;i<180;i++){const g=x.createLinearGradient(0,0,0,120);g.addColorStop(0,hslHex(i*2,1,0.5));g.addColorStop(1,'#808080');x.fillStyle=g;x.fillRect(i,0,1,120);}}
-function drawPicker(){
+// (R2 item 21: the rectangle and the shade strip are drawn when the picker is opened, not at start-up)
+let specBase=null;
+function specBaseMake(){
+  specBase=document.createElement('canvas');specBase.width=180;specBase.height=120;
+  const x=specBase.getContext('2d');for(let i=0;i<180;i++){const g=x.createLinearGradient(0,0,0,120);g.addColorStop(0,hslHex(i*2,1,0.5));g.addColorStop(1,'#808080');x.fillStyle=g;x.fillRect(i,0,1,120);}
+}
+function paintPicker(){
   const [h,sat,l]=hsl,x=h/360*180,y=(1-sat)*120;
+  if(!specBase)specBaseMake();
   spec.drawImage(specBase,0,0);
   for(const [col,r] of [['#000',6],['#fff',4.5]]){spec.strokeStyle=col;spec.lineWidth=1.5;spec.beginPath();spec.arc(x,y,r,0,7);spec.stroke();}
   const g=shade.createLinearGradient(0,0,0,120);g.addColorStop(0,'#fff');g.addColorStop(0.5,hslHex(h,sat,0.5));g.addColorStop(1,'#000');
   shade.fillStyle=g;shade.fillRect(0,0,22,120);
   const Y=Math.min(117,Math.max(0,(1-l)*120-1.5));shade.fillStyle='#000';shade.fillRect(0,Y,22,4);shade.fillStyle='#fff';shade.fillRect(0,Y+1,22,2);
+}
+function drawPicker(){
+  if(!$('colourPop').hidden)paintPicker();
   $('current').style.background=inkLook(ink);showInk();
 }
 function setInk(c,keepHsl){ink=c;$('hex').value=follows(c)?'':c;if(!keepHsl&&!follows(c))hsl=hexHsl(c);drawPicker();}
@@ -7016,7 +7024,7 @@ function showInk(){const rb=$('rainbow').checked;$('inkDot').classList.toggle('r
 function showGrad(){showGradBox();}
 function colourPop(open){
   const p=$('colourPop');if(open===undefined)open=p.hidden;
-  if(p.hidden===!open)return;p.hidden=!open;pressed($('inkBtn'),open);
+  if(p.hidden===!open)return;p.hidden=!open;pressed($('inkBtn'),open);if(open)paintPicker();
   if(popLent)colourPopLend(open);
   if(open&&!phone())popPlace(p,$('inkBtn'));else p.style.maxHeight='';
 }
