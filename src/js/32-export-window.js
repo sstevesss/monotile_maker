@@ -7,7 +7,7 @@ const XSIZES=[['screen','Same as the window'],['1080x1080','Square post (1080 x 
   ['3840x2160','4K screen (3840 x 2160)'],['2480x3508','A4 page, upright (300 dpi)'],['3508x2480','A4 page, sideways (300 dpi)'],
   ['2550x3300','Letter page, upright (300 dpi)'],['3300x2550','Letter page, sideways (300 dpi)']];
 const XPAGES=XSIZES.slice(7);
-const XGO={pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file'};
+const XGO={pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit'};
 let xKind='pattern',xSolid=true,xQueued=false,xUrl=null;
 const xPick={pattern:'screen',colouring:'2480x3508'};
 function xPixels(){
@@ -35,6 +35,7 @@ function xShow(){
     const list=xKind==='colouring'?XPAGES:XSIZES;
     $('xSize').replaceChildren(...list.map(([v,t])=>new Option(t,v)));$('xSize').value=xPick[xKind];
   }
+  kitShow();
   $('xGo').hidden=!XGO[xKind];$('xGo').textContent=XGO[xKind]||'';
   for(const b of $('x3d').children)b.setAttribute('aria-pressed',(b.dataset.solid==='1')===xSolid);
   xPreview();
@@ -65,16 +66,20 @@ function xDraw(){
     src=xShot(ap?X.tileCanvas():tileCanvas());info='About 1200 pixels across, with a see-through background';
   }else if(xKind==='patsvg'){
     svg=X.patternSvg();info='What is on screen, as shapes that stay sharp at any size';
+  }else if(xKind==='kit'){
+    const k=kitPreview();svg=k.svg;info=k.info;maker=k.maker;
   }else{
     svg=ap?X.tileSvg():svgText();const [w,h]=xTileMm();
     info=xKind==='3d'?`${xSolid?'Solid tile':'Cutter'}, ${mmText(w,h)}, ${val(ap?'adepth':'depth')} mm tall`:`Printed at full size: ${mmText(w,h)}`;
     maker=makerNotes(ap);
   }
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
+  $('xGo').disabled=xKind==='kit'&&kitNone;
   img.src=src;$('xInfo').textContent=info;
   $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }
 $('xGo').onclick=()=>{
+  if(xKind==='kit'&&kitNone)return;
   xKeep();
   const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>{save(name,b);letGoCv(c);});
   if(xKind==='pattern'||xKind==='colouring'){
@@ -85,6 +90,7 @@ $('xGo').onclick=()=>{
   }
   else if(xKind==='tile')png(ap?X.tileCanvas():tileCanvas(),ap?X.file()+'-tile.png':'monotile.png');
   else if(xKind==='svg')save(ap?X.file()+'-tile.svg':'monotile.svg',ap?X.tileSvg():svgText());
+  else if(xKind==='kit')kitGo();
   else if(xKind==='patsvg')save(X.file()+'-pattern.svg',X.patternSvg());
   else if(xKind==='3d'){$('xDone').textContent='Building the 3D file…';if(ap)X.solid(!xSolid);else export3d(xSolid?'monotile-solid':'monotile-cutter');}
 };
@@ -138,7 +144,7 @@ function coloursText(tile){
   return [`Colours used: ${new Set([...tiles,...ink]).size} (${tiles.size} on tiles, ${ink.size} painted)`,false];
 }
 // ----- the settings used last are kept with each design (this browser only: localStorage monotile-export, by My designs entry)
-const X_IDS=['which','mm','depth','amm','adepth'],xStart={kind:'pattern',solid:true,pick:{...xPick},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+const X_IDS=['which','mm','depth','amm','adepth','kitGap','kitClear'],xStart={kind:'pattern',solid:true,pick:{...xPick},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
 let xFor=null;
 const xKey=()=>galleryCur[galleryKey()]||galleryKey();
 function xAll(){try{const o=JSON.parse(localStorage.getItem('monotile-export')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch(e){return {};}}
@@ -149,11 +155,12 @@ function xLoad(){
   const q=o&&typeof o==='object'?o:xStart;
   xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;
   for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=(k==='colouring'?XPAGES:XSIZES).some(z=>z[0]===v)?v:xStart.pick[k];}
+  kitRead(q.kit);
   for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
 }
 function xKeep(){
   const all=xAll(),key=xKey();xFor=key;delete all[key];
-  all[key]={kind:xKind,solid:xSolid,pick:{...xPick},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+  all[key]={kind:xKind,solid:xSolid,pick:{...xPick},kit:kitState(),v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
   const ks=Object.keys(all);for(const k of ks.slice(0,Math.max(0,ks.length-200)))delete all[k];
   try{localStorage.setItem('monotile-export',JSON.stringify(all));}catch(e){}
 }

@@ -97,7 +97,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | done and pushed 2026-12-13 (all 7 batches; the looks pass comes later) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Reviewed; batch A done and pushed 2026-12-13, B to E to come |
 | 10 | Hexagon + triangle pairs (see Phase 10 plan) | L | Done and pushed 2026-12-17 (two pairs with exact outlines; flowers dropped; owner: "looks good") |
-| 11 | Print-ready kits | L-XL | After the paint update and the reviews |
+| 11 | Print-ready kits | L-XL | First version built 2026-12-17 on a branch, awaiting owner's try: Share > Print kit (laser sheet SVG, shared edges cut once; 3D bed as multi-colour 3MF or STL, straight walls, fit clearance). Next: painting as raised colour, engraving, better nesting, never-repeating kits |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
 | 13 | A finer triangle grid: twelve straight directions (see "Phase 13 idea") | L | Idea recorded 2026-12-17 (owner: record it, and find a way to keep it buttery smooth); not planned in detail yet |
 | I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S | Built and pushed 2026-12-16: "Suggest an idea" in the menu, the phones' Menu and Find anything opens the Ideas category of GitHub Discussions (turned on by the owner the same day). Also a one-time note beside the view bar after a minute of use on a first visit (owner's ask) |

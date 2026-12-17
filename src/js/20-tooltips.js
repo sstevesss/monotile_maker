@@ -25,7 +25,7 @@ const TIPS={
   straight:'Draw edges that are within about a pixel of straight as true straight lines. The pixels are not changed',
   rot:'Turn the whole pattern on screen and in exports',zoom:'Make the pattern look bigger or smaller',
   lines:'Show or hide the lines between tiles',morph:'Preview edges changing from straight to your shape, left to right. Editing is paused',
-  mm:'Real-world size for SVG and 3D exports',
+  mm:'Real-world size for SVG, 3D and Print kit exports',
   depth:'How tall the 3D print is',
   
   save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor (Esc)',

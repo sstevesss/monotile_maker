@@ -455,6 +455,65 @@ def downloads(page, items, label):
     return got
 
 
+# Print kit (phase 11): the layout, the laser SVG and the 3D meshes of a kind of repeat, checked in the page
+KIT_CHECK = r"""(o)=>{
+ $('detail').value=o.N;$('sym').value=o.sym;fresh(o.N,o.sym,o.count);if(!isFree(o.sym)){setSlider('angle',GRID.angle);fresh(o.N,o.sym,o.count);}
+ if(o.family){$('family').value=o.family;pickFamily();}
+ setSlider('zoom',30);
+ if(o.push){for(let i=0;i<4;i++){const M=screen(),R=pushRadius(M),a=[(i*7+5)%o.N,(i*11+3)%o.N],b=[a[0]+o.N*0.2*(i%2?1:-1),a[1]+o.N*0.15];push(a,b,copy(S),R,M);tidy();}cache=null;}
+ setSlider('mm',o.mm);setSlider('kitGap',o.gap);setSlider('kitClear',o.clear);setSlider('depth',o.h);
+ kitMode=o.mode;kitPick[o.mode]=o.sheet;kitMemo=null;
+ const t0=performance.now(),L=kitLayout(),ms=Math.round(performance.now()-t0),m=KIT_MARGIN,eps=0.011;
+ const inside=(x,y)=>x>=m-eps&&y>=m-eps&&x<=L.W-m+eps&&y<=L.H-m+eps;
+ const out={n:L.pieces.length,counts:L.counts,layoutMs:ms,sides:S.count,kinds:shapes().length};
+ out.allIn=L.pieces.every(p=>p.loops.every(l=>l.every(q=>inside(q[0],q[1]))));
+ if(o.mode==='laser'){
+   const svg=kitSvg(L,{colours:!!o.colours}),doc=new DOMParser().parseFromString(svg,'image/svg+xml');
+   out.parsed=!doc.querySelector('parsererror')&&doc.documentElement.getAttribute('viewBox')===`0 0 ${L.W.toFixed(3)} ${L.H.toFixed(3)}`;
+   out.sheetRect=!!doc.querySelector('rect[stroke="#0000ff"][stroke-width="0.1"]');out.title=/do not cut/.test(doc.querySelector('rect title')?.textContent||'');
+   out.coloursGroup=!!doc.querySelector('g#colours');
+   let cut=0,ok=true,paths=0;
+   for(const d of doc.querySelectorAll('g#cut path[d]')){
+     paths++;const nums=d.getAttribute('d').match(/-?[0-9.]+/g).map(Number),pts=[];for(let i=0;i<nums.length;i+=2)pts.push([nums[i],nums[i+1]]);
+     for(const q of pts)if(!inside(q[0],q[1]))ok=false;
+     for(let i=1;i<pts.length;i++)cut+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+     if(/Z$/.test(d.getAttribute('d')))cut+=Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1]);
+   }
+   let per=0;for(const p of L.pieces)for(const l of p.loops)for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length];per+=Math.hypot(a[0]-b[0],a[1]-b[1]);}
+   Object.assign(out,{cutIn:ok,paths,cut:Math.round(cut),per:Math.round(per),ratio:+(cut/per).toFixed(3)});
+ }else{
+   const t1=performance.now(),meshes=kitMeshes(L);out.meshMs=Math.round(performance.now()-t1);
+   const cols=new Set(L.pieces.map(p=>p.colour));out.objects=meshes.length;out.colours=cols.size;
+   let wt=true,vol=0,vin=true,tris=0;
+   for(const mm of meshes){
+     const dir=new Map(),key=j=>[0,1,2].map(k=>Math.round(mm.v[3*mm.t[j]+k]*1e4)).join(',');
+     for(let i=0;i<mm.t.length;i+=3){tris++;
+       const K=[key(i),key(i+1),key(i+2)];
+       for(let e=0;e<3;e++){const k2=K[e]+'>'+K[(e+1)%3];dir.set(k2,(dir.get(k2)||0)+1);}
+       const P=j=>[mm.v[3*mm.t[j]],mm.v[3*mm.t[j]+1],mm.v[3*mm.t[j]+2]],a=P(i),b=P(i+1),c=P(i+2);
+       vol+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;
+     }
+     for(const [k2,n] of dir){const [a,b]=k2.split('>');if(n!==1||dir.get(b+'>'+a)!==1)wt=false;}
+     for(let j=0;j<mm.v.length;j+=3)if(!inside(mm.v[j],mm.v[j+1])||mm.v[j+2]<-eps||mm.v[j+2]>L.height+eps)vin=false;
+   }
+   let area=0;for(const p of L.pieces)p.loops.forEach((l,i)=>{area+=Math.abs(kitArea(l))*(p.hole[i]?-1:1);});
+   Object.assign(out,{watertight:wt,vol:Math.round(vol),volWant:Math.round(area*L.height),volOff:+(Math.abs(vol/(area*L.height)-1)).toFixed(4),vin,tris});
+   // pieces keep apart: no outline point lies inside another piece
+   const boxes=L.pieces.map(p=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const l of p.loops)for(const q of l){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}return [x0,y0,x1,y1];});
+   const inP=(p,x,y)=>{let r=false;for(const l of p.loops)for(let i=0,j=l.length-1;i<l.length;j=i++){const a=l[i],b=l[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;};
+   let clash=0;
+   L.pieces.forEach((p,i)=>{for(const l of p.loops)for(let k=0;k<l.length;k+=3){const q=l[k];
+     L.pieces.forEach((r,j)=>{if(j!==i&&q[0]>boxes[j][0]&&q[0]<boxes[j][2]&&q[1]>boxes[j][1]&&q[1]<boxes[j][3]&&inP(r,q[0],q[1]))clash++;});}});
+   out.clash=clash;
+ }
+ return out;}"""
+
+
+def kit_case(page, **o):
+    base = dict(N=32, count=1, family=None, push=False, mm=40, gap=3, clear=0.15, h=8, mode="laser", sheet="300x200", colours=False)
+    base.update(o)
+    return page.evaluate(KIT_CHECK, base)
+
 record = "--record" in sys.argv
 record_more = "--record-more" in sys.argv
 record_saves = "--record-saves" in sys.argv  # only ever with the page from before a save-format change
@@ -2253,6 +2312,128 @@ with page_with_hooks(HOOK) as (page, errors):
     close_export(page)
     to_mode(page, 1)
     page.wait_for_timeout(300)
+
+    # ----- print kit: a laser sheet or a 3D bed filled with whole tiles (phase 11)
+    import io, zipfile, xml.etree.ElementTree as ET
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    to_mode(page, 1)
+    open_export(page)
+    page.click('[data-x="kit"]')
+    opts_ok = page.evaluate("""()=>{const vis=id=>{const e=$(id);return !!e&&e.offsetParent!==null};
+      return {laser:['kitFor','kitSheet','kitColour','mm'].every(vis)&&!vis('kitGap')&&!vis('kitFile')&&!vis('depth'),sheets:[...$('kitSheet').options].map(o=>o.value)}}""")
+    page.click('[data-kitmode="3d"]')
+    opts_3d = page.evaluate("""()=>{const vis=id=>{const e=$(id);return !!e&&e.offsetParent!==null};
+      return {d3:['kitFor','kitSheet','kitGap','kitClear','kitFile','depth','mm'].every(vis)&&!vis('kitColour'),sheets:[...$('kitSheet').options].map(o=>o.value),
+      tips:[...$('xOpts').querySelectorAll('[data-for~=kit] button,[data-for~=kit] select,[data-for~=kit] input')].filter(e=>e.offsetParent!==null).every(e=>e.title||(e.closest('.sl,label')||e).title)}}""")
+    check("Print kit: the options follow the mode (laser: sheet and colours; 3D: gap, clearance, file, height), each with a tooltip",
+          opts_ok["laser"] and opts_3d["d3"] and opts_3d["tips"] and opts_ok["sheets"] == ["300x200", "400x300", "600x400", "210x297", "297x420", "305x305"]
+          and opts_3d["sheets"] == ["180x180", "220x220", "256x256", "300x300", "350x350"], [opts_ok, opts_3d])
+    page.click('[data-kitmode="laser"]')
+    close_export(page)
+
+    kit_cases = [("p1", 32, 1, None, False), ("p4", 32, 1, None, False), ("pmg", 32, 1, None, False), ("p6", 36, 1, None, False), ("p1", 32, 2, "squares", False), ("p3", 36, 2, "hexTri", False),
+                 ("p4", 32, 1, None, True), ("p6", 36, 1, None, True), ("pmg", 32, 1, None, True)]
+    for sym, N, count, fam, pushed in kit_cases:
+        label = f"{sym}{' two tiles' if count == 2 else ''}{' after pushes' if pushed else ''}"
+        r = kit_case(page, sym=sym, N=N, count=count, family=fam, push=pushed, mode="laser", sheet="300x200", colours=True)
+        check(f"Print kit, laser, {label}: tiles fit whole, SVG parses, cuts inside the margin", r["n"] > 4 and r["allIn"] and r["parsed"] and r["cutIn"] and r["sheetRect"] and r["title"] and r["coloursGroup"], r)
+        check(f"Print kit, laser, {label}: shared edges are cut once (cut length between half and 0.95 of the outlines)", 0.495 <= r["ratio"] <= 0.95, r)
+        if count == 2:
+            check("Print kit, two tiles: both kinds are used and counted", len(r["counts"]) == 2 and all(c > 0 for c in r["counts"]) and sum(r["counts"]) == r["n"], r)
+        for gap in (1, 3):
+            r = kit_case(page, sym=sym, N=N, count=count, family=fam, push=pushed, mode="3d", sheet="220x220", gap=gap)
+            good = r["n"] > 2 and r["allIn"] and r["watertight"] and r["vin"] and r["volOff"] < 0.02 and r["objects"] == r["colours"] and r["clash"] == 0
+            check(f"Print kit, 3D, {label}, gap {gap}: watertight, volume right (within 2%), a part per colour, all on the bed, tiles apart", good, r)
+
+    # downloads: names and contents
+    def kit_download(mode, file=None, sheet=None):
+        open_export(page)
+        page.click('[data-x="kit"]')
+        page.click(f'[data-kitmode="{mode}"]')
+        if file:
+            page.click(f'[data-kitfile="{file}"]')
+        if sheet:
+            page.select_option("#kitSheet", sheet)
+        page.wait_for_timeout(300)
+        with page.expect_download(timeout=40000) as d:
+            page.click("#xGo")
+        got = d.value
+        got.save_as(TESTS / "_tmp_kit")
+        raw = (TESTS / "_tmp_kit").read_bytes()
+        (TESTS / "_tmp_kit").unlink()
+        close_export(page)
+        return got.suggested_filename, raw
+
+    to_mode(page, 1)
+    page.evaluate("()=>{$('detail').value=32;$('sym').value='p4';fresh(32,'p4',1);setSlider('zoom',30);}")
+    open_export(page)
+    page.evaluate("setSlider('mm',40);setSlider('depth',8)")
+    close_export(page)
+    name, raw = kit_download("laser", sheet="400x300")
+    check("Print kit: the laser file is monotile-kit-400x300.svg and is an SVG", name == "monotile-kit-400x300.svg" and raw[:5] == b"<svg ", [name, raw[:5]])
+    name, raw = kit_download("3d", file="3mf", sheet="220x220")
+    try:
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        names = z.namelist()
+        model = ET.fromstring(z.read("3D/3dmodel.model"))
+        ns = {"m": "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"}
+        objs = model.findall(".//m:object", ns)
+        bases = model.findall(".//m:base", ns)
+        items = model.findall(".//m:build/m:item", ns)
+        ntri = sum(len(o.findall(".//m:triangle", ns)) for o in objs)
+        ct = z.read("[Content_Types].xml").decode()
+        rels = z.read("_rels/.rels").decode()
+        good = (raw[:2] == b"PK" and names == ["[Content_Types].xml", "_rels/.rels", "3D/3dmodel.model"] and model.get("unit") == "millimeter"
+                and len(objs) == len(bases) == len(items) == 4 and ntri > 1000 and "/3D/3dmodel.model" in rels
+                and "package.relationships+xml" in ct and "3dmanufacturing-3dmodel+xml" in ct and z.testzip() is None)
+        check("Print kit: the 3MF is monotile-kit-220x220.3mf, a valid zip with a part per colour (4 colours, 4 build items)", name == "monotile-kit-220x220.3mf" and good, [name, names, len(objs), len(bases), ntri])
+    except Exception as e:
+        check("Print kit: the 3MF is a valid zip", False, repr(e))
+    name, raw = kit_download("3d", file="stl", sheet="180x180")
+    try:
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        names = z.namelist()
+        stl_bytes = z.read(names[0])
+        ntri = int.from_bytes(stl_bytes[80:84], "little")
+        check("Print kit: the STL file is monotile-kit-180x180.zip holding one STL with every triangle", name == "monotile-kit-180x180.zip" and raw[:2] == b"PK"
+              and names == ["monotile-kit-180x180.stl"] and len(stl_bytes) == 84 + 50 * ntri and ntri > 1000, [name, names, ntri])
+    except Exception as e:
+        check("Print kit: the STL zip is valid", False, repr(e))
+
+    # nothing fits: big tiles on the smallest sheet
+    open_export(page)
+    page.click('[data-x="kit"]')
+    page.click('[data-kitmode="laser"]')
+    page.select_option("#kitSheet", "300x200")
+    page.evaluate("setSlider('mm',300)")
+    page.evaluate("$('mm').dispatchEvent(new Event('input',{bubbles:true}))")
+    page.wait_for_timeout(300)
+    none = page.evaluate("[$('xGo').disabled,$('xMaker').textContent,$('xInfo').textContent]")
+    check("Print kit: when no whole tile fits, Save is off and it says so", none[0] and "No whole tile fits: make the tiles smaller or the sheet bigger." in none[1], none)
+    page.evaluate("setSlider('mm',40)")
+    page.evaluate("$('mm').dispatchEvent(new Event('input',{bubbles:true}))")
+    page.wait_for_timeout(300)
+    back = page.evaluate("[$('xGo').disabled,$('xInfo').textContent]")
+    check("Print kit: the info line counts the tiles and Save is back", not back[0] and "tiles on a 300 x 200 mm sheet" in back[1], back)
+    close_export(page)
+    # the kit's choices are remembered with the design
+    open_export(page)
+    page.click('[data-x="kit"]')
+    page.click('[data-kitmode="3d"]')
+    page.click('[data-kitfile="stl"]')
+    page.select_option("#kitSheet", "256x256")
+    page.evaluate("setSlider('kitClear',0.3);setSlider('kitGap',5);xKeep()")
+    close_export(page)
+    page.reload()
+    page.wait_for_timeout(500)
+    open_export(page)
+    kept = page.evaluate("[xKind,kitMode,kitFile,kitPick['3d'],$('kitSheet').value,val('kitClear'),val('kitGap')]")
+    check("Print kit: mode, file kind, sheet and sliders are remembered", kept == ["kit", "3d", "stl", "256x256", "256x256", 0.3, 5], kept)
+    close_export(page)
+    check("the zip writer still makes a one-file zip the old size", page.evaluate("""async()=>{const b=zip('a.stl',new Uint8Array([1,2,3,4,5]));const u=new Uint8Array(await b.arrayBuffer());
+      return u.length===30+5+5+46+5+22&&u[0]===0x50&&u[1]===0x4b}"""), None)
 
     # ----- phase 8: curves. Each group, one and two tiles: trace, random point moves (partners follow), cells handed
     # over; the copies' curved outlines leave no gaps or overlaps, cells stay gap-free, and the curve survives a file
