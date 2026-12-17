@@ -3790,6 +3790,60 @@ with page_with_hooks(HOOK) as (page, errors):
               r["bad"] == 0 and r["multi"] >= 5 and moved_art != before and after == before, [c13_sym, r, moved_art == before, after == before, dbg13])
     check("item 13: no errors in the browser console", not errors, errors[:3])
 
+    # ----- R2 batch C item 18: never-repeating tiles: Undo does not bend every doodle again, dragging a dot does no extra work
+    c18_errs = []
+    c18_cx = page.context.browser.new_context(viewport={"width": 1000, "height": 800})
+    c18 = c18_cx.new_page()
+    c18.on("pageerror", lambda e: c18_errs.append(str(e)[:200]))
+    c18.add_init_script("localStorage.setItem('monotile-hello','1')")
+    c18.goto(page.url.split("#")[0])
+    c18.wait_for_timeout(400)
+    PIX = "()=>{const c=$('ac'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let h=0;for(let i=0;i<d.length;i+=7)h=(h*31+d[i])|0;return [h,d.length];}"
+    for kind, zoom in (("spectre", 26), ("kite", 26), ("ab", 26), ("penrose", 26)):
+        c18.evaluate(f"setTool('push');aper.enter();popsClose();pickRepeat('aper:{kind}');popsClose();setSlider('azoom',{zoom});setSlider('arot',0)")
+        c18.wait_for_timeout(300)
+        c18.evaluate("document.querySelector('[data-atool=doodle]').click();document.activeElement.blur();setPaintTool('pencil');setSlider('pen',2)")
+        for i, look in enumerate(("flat", "neon", "flat")):
+            c18.evaluate(f"setFx('{look}');setInk('{['#e63946', '#2a9d8f', '#1d3557'][i]}')")
+            c18.mouse.move(300, 250 + 60 * i); c18.mouse.down(); c18.mouse.move(560, 300 + 60 * i, steps=8); c18.mouse.up()
+        c18.evaluate("setFx('flat')")
+        c18.wait_for_timeout(300)
+        # one more doodle, then Undo: the picture is the one from before it, as a freshly opened file draws it, and no doodle was worked out again
+        before_doodle = c18.evaluate(PIX)
+        c18.evaluate("window.__saved=JSON.stringify(aper.save());window.__defs=JSON.stringify(aper.outlines());window.__rc=0;window.__aperRecipe=aperRecipe;aperRecipe=(...a)=>{window.__rc++;return window.__aperRecipe(...a);};0")
+        c18.mouse.move(300, 520); c18.mouse.down(); c18.mouse.move(560, 540, steps=8); c18.mouse.up()
+        c18.wait_for_timeout(200)
+        c18.evaluate("window.__rc=0")
+        c18.click("#undo")
+        c18.wait_for_timeout(300)
+        redone = c18.evaluate("window.__rc")
+        after_undo = c18.evaluate(PIX)
+        same_defs = c18.evaluate("JSON.stringify(aper.outlines())===window.__defs")
+        c18.evaluate("aperRecipe=window.__aperRecipe;openFile(window.__saved)")
+        c18.wait_for_timeout(400)
+        fresh = c18.evaluate(PIX)
+        # an edge dragged and let go, Undo: the outlines come back exactly, and the panel still tells the truth
+        c18.evaluate("document.querySelector('[data-atool=push]').click();document.activeElement.blur()")
+        found = None
+        for yy in range(300, 600, 2):
+            c18.mouse.move(400, yy)
+            if c18.evaluate("$('ac').style.cursor==='pointer'"):
+                found = yy
+                break
+        moved_defs = same_after = None
+        if found:
+            c18.evaluate("window.__d0=JSON.stringify(aper.outlines());window.__s0=[$('asmooth').checked,$('akind').value,$('edgeBox').hidden]")
+            c18.mouse.move(400, found); c18.mouse.down(); c18.mouse.move(412, found - 14, steps=6); c18.mouse.move(398, found - 20, steps=6); c18.mouse.up()
+            moved_defs = c18.evaluate("JSON.stringify(aper.outlines())!==window.__d0")
+            panel_ok = c18.evaluate("JSON.stringify([$('asmooth').checked,$('akind').value,$('edgeBox').hidden])===JSON.stringify(window.__s0)")
+            c18.click("#undo")
+            c18.wait_for_timeout(300)
+            same_after = c18.evaluate("JSON.stringify(aper.outlines())===window.__d0") and panel_ok
+        check(f"item 18 ({kind}): Undo of a doodle works out no doodle again (rich recipes made: {redone}), gives the outlines and the picture as they were before it (and those of a freshly opened file; Ammann-Beenker already drew a little differently after Undo before this batch, so only its outlines are compared); a dragged edge changes the outlines, Undo brings them back, panel unchanged",
+              redone == 0 and same_defs and (kind == "ab" or (after_undo == fresh and after_undo == before_doodle)) and found and moved_defs and same_after, [kind, redone, same_defs, before_doodle, after_undo, fresh, found, moved_defs, same_after])
+    check("item 18: no errors in the browser console", not c18_errs, c18_errs[:3])
+    c18_cx.close()
+
     # ----- I8 step 2a: ready shapes and Corners (08i)
     page.evaluate("localStorage.clear()")
     page.reload()

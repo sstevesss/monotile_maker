@@ -64,11 +64,15 @@
     if(D.tiling!=='hat')$('asmooth').checked=E().smooth;
     if(+$('ahat').value!==D.angle)setSlider('ahat',D.angle);
   }
-  function changed(){layout();rebuild();panel();drawEdge();draw();keep();}
+  // quiet: a dot being dragged changes nothing the panel shows (it is set when the dot is picked)
+  function changed(quiet){layout();rebuild();if(!quiet)panel();drawEdge();draw();keep();}
   function remember(was){if(was===text())return;past.push(was);if(past.length>150)past.shift();future=[];if(on)showRedo(false);}
   function restore(t){const {app,look:l,...o}=JSON.parse(t);if(l)setLook(l);
     // a pattern brush comes back from the snapshot as a plain copy: check it again, so it is the same kind of brush as one drawn
-    o.strokes=o.strokes.map(k=>k.pb?{...k,pb:readBrush(k.pb)}:k);D=o;picked=-1;changed();}
+    // a doodle exactly as one already on the drawing stays that object (what is bent to the tile is kept per doodle, 27b): Undo of
+    // one doodle does not bend all the others again
+    const had=new Map();for(const d of D.strokes){const j=JSON.stringify(d);(had.get(j)||had.set(j,[]).get(j)).push(d);}
+    o.strokes=o.strokes.map(k=>{const same=had.get(JSON.stringify(k));if(same&&same.length)return same.shift();return k.pb?{...k,pb:readBrush(k.pb)}:k;});D=o;picked=-1;changed();}
   const undo=()=>{if(act||!past.length)return;const t=past.pop();future.push(hasLook(t)?textLook():text());restore(t);showRedo(true);};
   const redo=()=>{if(act||!future.length)return;const t=future.pop();past.push(hasLook(t)?textLook():text());restore(t);showRedo(future.length>0);};
   function edit(fn){const was=text();fn();remember(was);changed();}

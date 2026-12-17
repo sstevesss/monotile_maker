@@ -94,9 +94,9 @@
     [x,y]=way(reach);
     say(stopped?'Stopped there: a tile would cross itself.':'');
     const pts=E().pts.slice();pts[i]=[x,y];
-    D=withE(D,{pts,smooth:E().smooth});changed();
+    D=withE(D,{pts,smooth:E().smooth});changed(true);
   }
-  ed.onpointerup=ed.onpointercancel=()=>{if(grab){remember(grab.was);grab=null;hideFence();}};
+  ed.onpointerup=ed.onpointercancel=()=>{if(grab){remember(grab.was);grab=null;hideFence();panel();}};
   // try a new shape for the selected side; says why if it will not go
   function offer(e_,why){
     const next=withE(D,e_);
