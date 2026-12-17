@@ -19,8 +19,8 @@ function anatomy(s){
     if(!c)corners.set(key,c={x:cx,y:cy,edge:false,u:0,v:0,n:0});
     c.n++;
   }
-  const meet=GRID.around(0,0).length;
-  for(const c of corners.values())c.edge=c.n<meet;
+  const meet=GRID.around(0,0).length,uneven=!!GRID.vertexNb;  // the fine grid has 4, 6 or 12 cells at a vertex
+  for(const c of corners.values())c.edge=c.n<(uneven?GRID.around(c.x,c.y).length:meet);
   const cs=px.map(p=>GRID.centre(...p)),mean=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/px.length);
   // the same cells as numbers, for fast "is this point in the tile" tests
   const ids=new Set(cs.map(c=>GRID.id(c[0],c[1])));
@@ -58,7 +58,7 @@ function tileWarps(before,which){
     const shift=shared<0.7?[n.mean[0]-o.mean[0],n.mean[1]-o.mean[1]]:[0,0];
     const rim=[...o.corners.values()].filter(c=>c.edge),free=[];
     for(const c of n.corners.values()){
-      if(!c.edge){c.near=GRID.vertexSteps.map(([dx,dy])=>n.corners.get(pairKey(c.x+dx,c.y+dy))).filter(Boolean);free.push(c);continue;}
+      if(!c.edge){c.near=(GRID.vertexNb?GRID.vertexNb(c.x,c.y):GRID.vertexSteps).map(([dx,dy])=>n.corners.get(pairKey(c.x+dx,c.y+dy))).filter(Boolean);free.push(c);continue;}
       let best=1e18;
       for(const r of rim){const dx=c.x-shift[0]-r.x,dy=c.y-shift[1]-r.y,d=dx*dx+dy*dy;if(d<best){best=d;c.u=c.x-r.x;c.v=c.y-r.y;}}
     }

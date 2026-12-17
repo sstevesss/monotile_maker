@@ -261,6 +261,52 @@ PAINT_FILLS = """(sym)=>{let worst=0,seed=11;const rnd=()=>(seed=(seed*16807)%21
    worst=Math.max(worst,100*miss/tot);}}
  return Math.round(worst*100)/100;}"""
 
+# The fine triangle grid prototype (phase 13, reviews/13-fine-grid-prototype-plan.md), on a page opened with it switched on.
+# Per kind of repeat, size and tile count: every cell of a repeat is matched exactly once, cellAt and centre/corners agree, around
+# gives 4, 6 or 12 cells at the three kinds of vertex, 20 random pushes + a smoothing step keep the tiles gap-free and whole.
+FINE_CHECK = r"""({sym,N,count,seed0})=>{
+ const bad=[],say=t=>{if(bad.length<6)bad.push(t);};let seed=seed0;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ fresh(N,sym,count);const tag=sym+' '+N+' x'+count+': ';
+ // every cell of a repeat is matched exactly once by setup; no cell maps onto itself (it would leave a hole)
+ if(table.length!==G.K*G.ops.length)say(tag+'slots '+table.length+' != cells x maps '+G.K*G.ops.length);
+ const uses=new Array(G.K).fill(0);for(const e of table){if(!e){say(tag+'table has a hole');break;}uses[e.k]++;}
+ if(uses.some(u=>u!==G.ops.length))say(tag+'a base cell is not matched once per map');
+ // centres and corners
+ const inTri=(c,p)=>{for(let i=0;i<3;i++){const a=c[i],b=c[(i+1)%3],t=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);if(t<=0)return false;}return true;};
+ for(let i=0;i<400;i++){
+  const x=(rnd()*400|0)-200,y=(rnd()*100|0)-50,c=GRID.centre(x,y),back=GRID.cellAt(c[0],c[1]);
+  if(back[0]!==x||back[1]!==y||GRID.key(c[0],c[1])!==x+','+y)say(tag+'cellAt(centre) is another cell');
+  const co=GRID.corners(x,y);if(!inTri(co,c))say(tag+'centre is not inside its corners');
+  const p=[(rnd()-0.5)*300,(rnd()-0.5)*300],q=GRID.cellAt(p[0],p[1]);if(!inTri(GRID.corners(q[0],q[1]),p))say(tag+'a point is not inside the corners of its cell');
+ }
+ // 4, 6 or 12 cells meet at a vertex, each with that vertex as a corner
+ const want={'0,0':12,'3,0':4,'0,3':4,'3,3':4,'2,2':6,'4,4':6};
+ for(const [k,n] of Object.entries(want))for(const [bx,by] of [[0,0],[6,12],[-18,30],[60,-24]]){
+  const [a,b]=k.split(',').map(Number),vx=a+bx,vy=b+by,ar=GRID.around(vx,vy);
+  if(ar.length!==n)say(tag+'vertex '+k+' has '+ar.length+' cells, not '+n);
+  for(const [cx,cy] of ar)if(!GRID.corners(cx,cy).some(v=>v[0]===vx&&v[1]===vy))say(tag+'a cell listed round '+vx+','+vy+' lacks that corner');
+ }
+ // gap-free, copies agree, in one piece
+ const inv0=()=>{let wrong=0;for(let i=0;i<300;i++){const x=(rnd()*400|0)-200,y=(rnd()*100|0)-50,op=G.ops[rnd()*G.ops.length|0],
+   e=comp([1,0,0,1,G.W*((rnd()*5|0)-2),G.H*((rnd()*5|0)-2)],op),q=ap(e,...GRID.centre(x,y)),a=owner(x,y),c=owner(...GRID.cellAt(q[0],q[1]));
+   if(a.s!==c.s||!same(comp(e,a.t),c.t))wrong++;}
+  let px=0,area=0;for(let s=0;s<S.count;s++){px+=tilePixels(s).length;for(const l of outline(s,0))l.pts.forEach((p,i)=>{const q=l.pts[(i+1)%l.pts.length];area+=(p[0]*q[1]-q[0]*p[1])/2;});}
+  return wrong+(px===G.K?0:1000)+(Math.abs(area-G.K*GRID.cellArea)<1e-6?0:1e6)+(whole()?0:1e9);};
+ if(inv0())say(tag+'start: not gap-free / copies disagree / in pieces ('+inv0()+')');
+ // the starting tile has straight edges (one tile): count the real corners of its outline
+ const corners=()=>{const out=[];for(let s=0;s<S.count;s++)for(const l of outline(s,0)){const p=l.pts;let c=0;
+  for(let i=0;i<p.length;i++){const a=p[(i+p.length-1)%p.length],b=p[i],d=p[(i+1)%p.length];if(Math.abs((b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]))>1e-9)c++;}out.push(c);}return out;};
+ let cs=null;if(count===1){cs=corners();if(cs.length!==1||cs[0]!==(sym==='fp3'?6:4))say(tag+'start has '+cs+' corners');}
+ {const px=[...Array(S.count).keys()].flatMap(s=>tilePixels(s).map(c=>GRID.centre(...c))),m=px.reduce((a,p)=>[a[0]+p[0]/px.length,a[1]+p[1]/px.length],[0,0]);
+  if(dist(basis(0),m[0]-N/2,m[1]-N/2)>N/3)say(tag+'starts off-centre at '+m.map(Math.round));}
+ // 20 random pushes, then a smoothing step (a push that would tear a tile is undone, as the mouse code does)
+ setSlider('zoom',30);let held=0;const first=copy(S);
+ for(let i=0;i<20;i++){const M=screen(),start=copy(S),from=[rnd()*N,rnd()*N],to=[from[0]+(rnd()-0.5)*N*0.3,from[1]+(rnd()-0.5)*N*0.3];
+  push(from,to,start,pushRadius(M)*2.5,M);if(!tidy()){load(start);held++;}cache=null;}
+ if(inv0())say(tag+'after 20 pushes: '+inv0());
+ const moved=S.h.filter((h,k)=>!same(h,first.h[k])).length;soften();if(inv0())say(tag+'after smoothing: '+inv0());
+ return {bad,held,moved,smoothed:S.h.filter((h,k)=>!same(h,first.h[k])).length,corners:cs,K:G.K};}"""
+
 # Triangle starting tiles have straight edges: count the real corners of each outline (p3 one tile is a
 # hexagon; the rest four-sided). Also gap-free, copies agree, every tile in one piece, and the tile starts near
 # the middle of the view (its middle within N/3 of (N/2,N/2), measured along the screen). Returns a list of problems.
@@ -714,6 +760,74 @@ with page_with_hooks(HOOK) as (page, errors):
     to_mode(page, 1)
     cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
     cdp.detach()
+
+    # ----- fine grid prototype (phase 13): cells cut in six, on a page opened with the switch on
+    check("fine grid: switched off, the grid list and the kinds of repeat are as they were",
+          page.evaluate("[GRIDS.length,FINE_ON,[...$('sym').options].some(o=>o.value==='fp3'),Object.hasOwn(window,'FINE_GRID')]") == [2, False, False, False])
+    fine = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+    fine_errs = []
+    fine.on("pageerror", lambda e: fine_errs.append(str(e)))
+    fine.add_init_script("window.FINE_GRID=1;window.noIdeaTip=1;window.keepPanel=true;try{localStorage.clear()}catch(e){}")
+    fine.goto(page.url.split("#")[0])
+    fine.wait_for_timeout(500)
+    check("fine grid: switched on, it opens a fresh third-turn tile at the middle size and says it is a test",
+          fine.evaluate("[GRIDS.length,S.sym,S.N,S.count,G.K,$('sym').value,$('status').textContent.includes('Test version')]") == [3, "fp3", 90, 1, 900, "fp3", True])
+    for sym in ["fp3", "fp6"]:
+        for N in [54, 90, 180]:
+            for count in [1, 2]:
+                r = fine.evaluate(FINE_CHECK, {"sym": sym, "N": N, "count": count, "seed0": 7 + N + count})
+                check(f"fine grid {sym} {N} x{count} ({r['K']} cells): cells matched once, cellAt/corners/around agree, start straight, 20 pushes + smoothing stay gap-free",
+                      not r["bad"] and r["moved"] > 0, r)
+    # the existing grid check (cells, neighbours, corners, symmetries, raster) over every grid, fine included; its one test of
+    # "id" moves a point 1 unit (cells here are about 3 units wide), so it moves 12 units for this grid; and its pixel count may
+    # differ from the area by 1% (counted 1.2% on fp6 54, where a four-sided tile's straight sides all sit a fraction of a pixel
+    # off the pixel centres: the pixel count equals a brute-force count with cellAt), so 2% here. The real check is untouched.
+    grid_parts = GRID_PARTS.replace("GRID.id(x+1.37,y+0.61)", "GRID.id(x+12.37,y+0.61)").replace("expect*0.01", "expect*0.02")
+    assert grid_parts.count("12.37") == 1 and grid_parts.count("expect*0.02") == 1
+    problems = fine.evaluate(grid_parts)
+    check("fine grid: the grid check (neighbours mutual, areas, raster covers once, lookup, near) passes for all three grids", not problems, problems)
+    # real mouse: push, grow and carve at the largest brush, then the tiles must still be gap-free; a painted stroke follows a push
+    def fdrag(dx, dy):
+        box = fine.locator("#c").bounding_box()
+        x = box["x"] + box["width"] / 2 - 50 + random.randint(-100, 100) // 2
+        y = box["y"] + box["height"] / 2 + random.randint(-100, 100)
+        fine.mouse.move(x, y)
+        fine.mouse.down()
+        fine.mouse.move(x + dx, y + dy, steps=6)
+        fine.mouse.up()
+    for sym in ["fp3", "fp6"]:
+        fine.evaluate("(sym)=>{fresh(FINE.sizes[1],sym,1);setSlider('brush',12);cache=null;refresh();}", sym)
+        fine.mouse.click(300, 500)
+        for tool in "1112233":
+            fine.keyboard.press(tool)
+            fdrag(random.randint(-70, 70), random.randint(-70, 70))
+        fine.keyboard.press("1")
+        result = fine.evaluate(INVARIANTS)
+        check(f"fine grid {sym}: gap-free after real-mouse push, grow and carve", result == [0, True, True, True], result)
+        painted = fine.evaluate("""()=>{setTool('paint');setPaintTool('pencil');setInk('#c0392b');return true;}""")
+        fdrag(60, 20)
+        n0 = fine.evaluate("S.art.length")
+        fine.evaluate("setTool('push')")
+        fdrag(40, 30)
+        result = fine.evaluate(INVARIANTS)
+        check(f"fine grid {sym}: a stroke painted with the mouse follows a push, tiles stay gap-free", n0 > 0 and result == [0, True, True, True], [n0, result])
+    # the address alone switches it on, ?fine=p6 picks sixth turns, and nothing is saved
+    sixth = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+    sixth.add_init_script("window.noIdeaTip=1;try{localStorage.clear()}catch(e){}")
+    sixth.on("pageerror", lambda e: fine_errs.append(str(e)))
+    sixth.goto(page.url.split("#")[0] + "?fine=p6")
+    sixth.wait_for_timeout(500)
+    ok = sixth.evaluate("[GRIDS.length,S.sym,S.N,S.count]") == [3, "fp6", 90, 1]
+    sixth.mouse.move(300, 400)
+    sixth.mouse.down()
+    sixth.mouse.move(340, 440, steps=5)
+    sixth.mouse.up()
+    sixth.wait_for_timeout(3000)
+    kept = sixth.evaluate("[localStorage.getItem('monotile'),Object.keys(galleryCur).filter(k=>galleryCur[k])]")
+    check("fine grid: ?fine=p6 opens sixth turns, and an edit is neither autosaved nor kept in My designs", ok and kept == [None, []], [ok, kept])
+    sixth.close()
+    fine.close()
+    check("fine grid: no page errors", not fine_errs, fine_errs[:3])
 
     # ----- one-tile and two-tile editor: tiles stay gap-free through real mouse use
     page.evaluate("localStorage.clear()")
