@@ -902,9 +902,9 @@ function paintMove(g){
   const r=drag.art.g,M=drag.M,l=drag.last;
   // P9j: a size changed mid-stroke (wheel, [ ]) is eased in over the next few brush widths, so the line swells smoothly
   // (pen pressure still acts straight away; with the size unchanged, nothing differs)
-  if(drag.penE!==undefined&&drag.penE!==val('pen')){const a=P(M,...l),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.min(1,d/Math.max(6,1.5*val('pen')*M.s));
+  if(drag.penE!==undefined&&drag.penE!==val('pen')){const a=P(M,...l),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.min(1,d/Math.max(6,1.5*val('pen')*bu()*M.s));
     drag.penE+=(val('pen')-drag.penE)*t;if(Math.abs(drag.penE-val('pen'))<0.01)drag.penE=val('pen');}
-  const w=Math.max(1,(drag.penE??val('pen'))*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
+  const w=Math.max(1,(drag.penE??val('pen'))*bu()*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
   r.p.push(g[0],g[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
   strokeReach(Math.min(l[0],g[0])-m,Math.min(l[1],g[1])-m,Math.max(l[0],g[0])+m,Math.max(l[1],g[1])+m);
   if(rubsOld())legacyErase(l,g);
@@ -917,7 +917,7 @@ function sizeBump(still=true){
   if(!drag||drag.kind!=='draw'||!drag.art)return;
   clearTimeout(drag.holdT);drag.hold=null;if(!still)return;
   const r=drag.art.g;if(r.k!=='line'||!r.ws||drag.straight||!drag.last)return;
-  const M=drag.M,l=drag.last;drag.penE=val('pen');const w=Math.max(1,val('pen')*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
+  const M=drag.M,l=drag.last;drag.penE=val('pen');const w=Math.max(1,val('pen')*bu()*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
   r.p.push(l[0],l[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
   strokeReach(l[0]-m,l[1]-m,l[0]+m,l[1]+m);redraw();
 }
@@ -1002,7 +1002,7 @@ function freeClose(d){
   rec.live=true;d.art={g:rec,recs:recordsFor(rec)};S.art=d.start.art.concat(d.art.recs);
 }
 function stampAt(g){
-  const M=drag.M,r=Math.max(8,val('pen')*M.s*3.5),kind=$('stampKind').value,m=gridReach(Bm(),1.3*r/M.s);
+  const M=drag.M,r=Math.max(8,val('pen')*bu()*M.s*3.5),kind=$('stampKind').value,m=gridReach(Bm(),1.3*r/M.s);
   const rec={k:'stamp',kind,c:drag.ink,o:g.map(r3),F:screenFrame(M,r,0,0,r).map(r3),a:kind==='eye'?r3(Math.random()*7):0};
   strokeOnce(rec,[g[0]-m,g[1]-m,g[0]+m,g[1]+m]);
 }
@@ -1012,7 +1012,7 @@ function stampAt(g){
 const OWN_SIZE=7;  // brush sizes to a stamp's height, as the ready stamps
 function ownStamp(){return paintTool==='pattern'&&!!curBrush&&curBrush.one===true;}
 function ownStampAt(g){
-  const M=drag.M,w=Math.max(16,val('pen')*M.s*OWN_SIZE)/M.s,a=P(M,...drag.from),b=P(M,...g),dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+  const M=drag.M,w=Math.max(16,val('pen')*bu()*M.s*OWN_SIZE)/M.s,a=P(M,...drag.from),b=P(M,...g),dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
   const u=d>14?[dx/d,dy/d]:[1,0];if(drag.own===u.join())return;drag.own=u.join();
   const L=0.3*curBrush.len*w*M.s,e=toGridM(M,a[0]+u[0]*L,a[1]+u[1]*L),o=drag.from;
   const rec=withLook({k:'line',c:drag.ink,w,p:[o[0],o[1],e[0],e[1]],mg:'pat',pb:curBrush,sd:0}),m=gridReach(Bm(),reachW(rec,w));

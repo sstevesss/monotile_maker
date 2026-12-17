@@ -71,7 +71,7 @@ function edgeSet(id,share){
 // the bubble beside the finger: the number, and for a size the brush as big as it will draw
 function edgeTip(el,id){
   const t=$('edgeTip');if(!el){t.hidden=true;return;}
-  const r=el.getBoundingClientRect(),M=screen(),d=id==='pen'?(aperOn()?val('pen')*APER_PEN*val('azoom'):val('pen')*M.s):id==='brush'?(tool==='push'?2*pushRadius(M):(2*val('brush')-1)*M.s):0;
+  const r=el.getBoundingClientRect(),M=screen(),d=id==='pen'?(aperOn()?val('pen')*APER_PEN*val('azoom'):val('pen')*bu()*M.s):id==='brush'?(tool==='push'?2*pushRadius(M):(2*bv()-1)*M.s):0;
   t.hidden=false;const c=t.querySelector('i');c.hidden=!d;c.style.width=c.style.height=Math.min(220,Math.max(2,d))+'px';t.querySelector('b').textContent=edgeText(id,val(id));
   t.style.left=r.right+10+'px';t.style.top=r.top+r.height/2+'px';
 }

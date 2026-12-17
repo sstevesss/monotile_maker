@@ -186,7 +186,7 @@ function draw(hoverOnly){
   if(corners)cornersDraw(ctx,M);  // I8: the corners placed so far (08i)
   if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld){if(paintTool!=='select')paintCursor(ctx,M,W,H);}
   else if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
-    const r=tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
+    const r=tool==='push'?pushRadius(M):(bv()-0.5)*M.s+M.s/2;
     ctx.beginPath();ctx.arc(hover[0],hover[1],r,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
   }
 }

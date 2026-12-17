@@ -41,6 +41,7 @@ const TRIANGLE={
     p31m:['Third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. Uses a grid of triangles'],
     p3m1:['Triangle kaleidoscope','Copies are mirrored across every edge of a triangle, like a kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. Uses a grid of triangles'],
     p6m:['Six-way kaleidoscope','A triangle between three mirrors, with three more mirrors through its middle: what you paint is mirrored twelve ways round each point. The tile stays a triangle. Uses a grid of triangles']},
+  brushUnit:()=>1,
   cellArea:0.5,
   // One triangle from each matching set: those nearest a point near the middle of the screen, so the
   // starting tile is a compact six-sided patch. Worked out once per size and group.

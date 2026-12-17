@@ -244,7 +244,7 @@ cv.onpointerdown=e=>{
   // One tile view: a stroke has to start on the shown tile (Push and Carve: or with the brush reaching it);
   // the hidden copies around it do not react
   if(single&&!same(brush.t,I)){
-    const M=screen(),r=kind==='push'?pushRadius(M):kind==='remove'?(val('brush')-0.5)*M.s+M.s/2:0,near=r?shownNear(pos(e),r):null;
+    const M=screen(),r=kind==='push'?pushRadius(M):kind==='remove'?(bv()-0.5)*M.s+M.s/2:0,near=r?shownNear(pos(e),r):null;
     if(!near){say('One tile view: start on the tile, or switch to Whole pattern.');return;}
     brush=near;
   }

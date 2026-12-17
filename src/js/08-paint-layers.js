@@ -100,7 +100,7 @@ function floodOne(g,ci,owned){
     for(const n of [x?j-1:-1,x<L-1?j+1:-1,j-L,j+L])if(n>=0&&n<L*L&&mask[n]&&a[n]===old){a[n]=ci;stack.push(n);}
   }
 }
-const brushPx=M=>Math.max(1,val('pen')*M.s*pressure);
+const brushPx=M=>Math.max(1,val('pen')*bu()*M.s*pressure);
 // The eraser also rubs out the Old painting (the picture underneath the strokes), the way it always did
 function legacyErase(from,to){
   const M=drag.M,w=brushPx(M),a=P(M,...from),b=P(M,...to);

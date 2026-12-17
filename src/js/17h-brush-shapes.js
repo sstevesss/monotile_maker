@@ -49,6 +49,6 @@ for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>bwKind(b.da
 // after Save and use, or Try it: a new brush starts big enough to see, and the message says what happened to it
 function bwWelcome(pb,keep){
   let big='';
-  if(!bw.edit&&!pb.one&&!aperDoodling()){const s=screen().s;if(val('pen')*s<34){setSlider('pen',Math.min(6,Math.ceil(400/s)/10));big=` The size is now ${val('pen')}, so you can see it.`;}}
+  if(!bw.edit&&!pb.one&&!aperDoodling()){const s=screen().s;if(val('pen')*bu()*s<34){setSlider('pen',Math.min(6,Math.ceil(400/(s*bu()))/10));big=` The size is now ${val('pen')}, so you can see it.`;}}
   say((keep?`"${brushName(pb)}" is saved with your brushes.`:`Trying "${brushName(pb)}". It is not kept for next time: to keep it, choose Edit in the brush library, then Save and use.`)+(pb.f?' It paints in the colour in hand.':'')+big);
 }

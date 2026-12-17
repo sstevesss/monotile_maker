@@ -1,5 +1,7 @@
 // ---------- geometry ----------
 const val=id=>+$(id).value;
+// a brush's or pen's size is counted in the plain triangle grid's lattice units: the fine grid's units are smaller, so its sliders count more of them (1 exactly on the other grids)
+const bu=()=>GRID.brushUnit(S.N),bv=()=>val('brush')*bu();
 const angle=()=>(GRID.freeAngle[S.sym]?val('angle'):GRID.angle)*Math.PI/180;
 // Stretch (phase 9g): above 1 the repeat gets taller, below 1 wider; the area stays the same. Turns of a quarter
 // would no longer fit, so only kinds without them may stretch (STRETCHY); for the rest it is 1.

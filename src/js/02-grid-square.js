@@ -29,6 +29,7 @@ const SQUARE={
     pmm:['Mirror boxes','Copies are mirrored across every edge, like a box of mirrors. The tile stays a square: paint it, or split it into two tiles'],
     p4m:['Square kaleidoscope','A square between four mirrors, with a mirror across its middle too: what you paint is mirrored eight ways round each corner. The tile stays a square'],
     p4g:['Mirror pinwheel','Four copies turn round the middle of a box of mirrors. Two edges lie on mirrors and stay straight; the other two match each other by a quarter turn']},
+  brushUnit:()=>1,
   cellArea:1,             // area of one cell in lattice units
   // the base cells of a tile, in storage order (S.s[k], S.h[k] belong to cell k): one cell from each
   // set of matching cells. Gr is the group (W, H, ops). Here: the N x N square, whatever the group.

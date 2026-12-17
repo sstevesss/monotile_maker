@@ -1,5 +1,5 @@
 // ---------- push, grow and carve ----------
-const pushRadius=M=>Math.max(2,val('brush')*1.8)*M.s;
+const pushRadius=M=>Math.max(2,bv()*1.8)*M.s;
 // A displacement field with the same symmetry as the tiling: every copy of the grab moves its own way.
 function field(from,delta,R,M){
   const src=[],m0=Math.floor(from[0]/G.W),n0=Math.floor(from[1]/G.H),c=[from[0]-m0*G.W,from[1]-n0*G.H];
@@ -67,7 +67,7 @@ function push(from,to,start,R,M){
   return f;
 }
 function brushAt(g){
-  const M=screen(),R=(val('brush')-0.5)*M.s,[cx,cy]=GRID.cellAt(g[0],g[1]),reach=Math.min(S.N,Math.ceil(val('brush')*4));
+  const M=screen(),R=(bv()-0.5)*M.s,[cx,cy]=GRID.cellAt(g[0],g[1]),reach=Math.min(S.N,Math.ceil(bv()*4));
   return GRID.near(M,R+0.01,reach,GRID.type(cx,cy)).map(([dx,dy])=>[cx+dx,cy+dy]);
 }
 let minHit=false; // a brush step was held back by the minimum tile size (the pointer code says so once)

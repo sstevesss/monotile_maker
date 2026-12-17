@@ -1123,6 +1123,7 @@ const SQUARE={
     pmm:['Mirror boxes','Copies are mirrored across every edge, like a box of mirrors. The tile stays a square: paint it, or split it into two tiles'],
     p4m:['Square kaleidoscope','A square between four mirrors, with a mirror across its middle too: what you paint is mirrored eight ways round each corner. The tile stays a square'],
     p4g:['Mirror pinwheel','Four copies turn round the middle of a box of mirrors. Two edges lie on mirrors and stay straight; the other two match each other by a quarter turn']},
+  brushUnit:()=>1,
   cellArea:1,             // area of one cell in lattice units
   // the base cells of a tile, in storage order (S.s[k], S.h[k] belong to cell k): one cell from each
   // set of matching cells. Gr is the group (W, H, ops). Here: the N x N square, whatever the group.
@@ -1240,6 +1241,7 @@ const TRIANGLE={
     p31m:['Third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. Uses a grid of triangles'],
     p3m1:['Triangle kaleidoscope','Copies are mirrored across every edge of a triangle, like a kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. Uses a grid of triangles'],
     p6m:['Six-way kaleidoscope','A triangle between three mirrors, with three more mirrors through its middle: what you paint is mirrored twelve ways round each point. The tile stays a triangle. Uses a grid of triangles']},
+  brushUnit:()=>1,
   cellArea:0.5,
   // One triangle from each matching set: those nearest a point near the middle of the screen, so the
   // starting tile is a compact six-sided patch. Worked out once per size and group.
@@ -1440,6 +1442,7 @@ const FINE=(()=>{
     cells:'triangles',
     names:{fp3:['Fine third turns','Copies turn a third of the way round. A finer grid of triangles: edges can run straight in 12 directions'],
       fp6:['Fine sixth turns','Copies turn a sixth of the way round. A finer grid of triangles: edges can run straight in 12 directions']},
+    brushUnit:N=>{const i=FINE.sizes.indexOf(N);return i<0?2.5:N/TRIANGLE.sizes[i];},   // lattice units per plain-triangle lattice unit at the same Detail
     cellArea:3,
     kernel:Math.sqrt(6),   // a cell is about this many lattice units across (smoothing and brushes count in cells)
     pad:48,                // how far (in cell numbers) smoothing looks beyond the tile's cells
@@ -1706,6 +1709,8 @@ function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const
 
 // ---------- geometry ----------
 const val=id=>+$(id).value;
+// a brush's or pen's size is counted in the plain triangle grid's lattice units: the fine grid's units are smaller, so its sliders count more of them (1 exactly on the other grids)
+const bu=()=>GRID.brushUnit(S.N),bv=()=>val('brush')*bu();
 const angle=()=>(GRID.freeAngle[S.sym]?val('angle'):GRID.angle)*Math.PI/180;
 // Stretch (phase 9g): above 1 the repeat gets taller, below 1 wider; the area stays the same. Turns of a quarter
 // would no longer fit, so only kinds without them may stretch (STRETCHY); for the rest it is 1.
@@ -2004,7 +2009,7 @@ function draw(hoverOnly){
   if(corners)cornersDraw(ctx,M);  // I8: the corners placed so far (08i)
   if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld){if(paintTool!=='select')paintCursor(ctx,M,W,H);}
   else if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
-    const r=tool==='push'?pushRadius(M):(val('brush')-0.5)*M.s+M.s/2;
+    const r=tool==='push'?pushRadius(M):(bv()-0.5)*M.s+M.s/2;
     ctx.beginPath();ctx.arc(hover[0],hover[1],r,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
   }
 }
@@ -2121,7 +2126,7 @@ function floodOne(g,ci,owned){
     for(const n of [x?j-1:-1,x<L-1?j+1:-1,j-L,j+L])if(n>=0&&n<L*L&&mask[n]&&a[n]===old){a[n]=ci;stack.push(n);}
   }
 }
-const brushPx=M=>Math.max(1,val('pen')*M.s*pressure);
+const brushPx=M=>Math.max(1,val('pen')*bu()*M.s*pressure);
 // The eraser also rubs out the Old painting (the picture underneath the strokes), the way it always did
 function legacyErase(from,to){
   const M=drag.M,w=brushPx(M),a=P(M,...from),b=P(M,...to);
@@ -3218,9 +3223,9 @@ function paintMove(g){
   const r=drag.art.g,M=drag.M,l=drag.last;
   // P9j: a size changed mid-stroke (wheel, [ ]) is eased in over the next few brush widths, so the line swells smoothly
   // (pen pressure still acts straight away; with the size unchanged, nothing differs)
-  if(drag.penE!==undefined&&drag.penE!==val('pen')){const a=P(M,...l),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.min(1,d/Math.max(6,1.5*val('pen')*M.s));
+  if(drag.penE!==undefined&&drag.penE!==val('pen')){const a=P(M,...l),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.min(1,d/Math.max(6,1.5*val('pen')*bu()*M.s));
     drag.penE+=(val('pen')-drag.penE)*t;if(Math.abs(drag.penE-val('pen'))<0.01)drag.penE=val('pen');}
-  const w=Math.max(1,(drag.penE??val('pen'))*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
+  const w=Math.max(1,(drag.penE??val('pen'))*bu()*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
   r.p.push(g[0],g[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
   strokeReach(Math.min(l[0],g[0])-m,Math.min(l[1],g[1])-m,Math.max(l[0],g[0])+m,Math.max(l[1],g[1])+m);
   if(rubsOld())legacyErase(l,g);
@@ -3233,7 +3238,7 @@ function sizeBump(still=true){
   if(!drag||drag.kind!=='draw'||!drag.art)return;
   clearTimeout(drag.holdT);drag.hold=null;if(!still)return;
   const r=drag.art.g;if(r.k!=='line'||!r.ws||drag.straight||!drag.last)return;
-  const M=drag.M,l=drag.last;drag.penE=val('pen');const w=Math.max(1,val('pen')*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
+  const M=drag.M,l=drag.last;drag.penE=val('pen');const w=Math.max(1,val('pen')*bu()*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
   r.p.push(l[0],l[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
   strokeReach(l[0]-m,l[1]-m,l[0]+m,l[1]+m);redraw();
 }
@@ -3318,7 +3323,7 @@ function freeClose(d){
   rec.live=true;d.art={g:rec,recs:recordsFor(rec)};S.art=d.start.art.concat(d.art.recs);
 }
 function stampAt(g){
-  const M=drag.M,r=Math.max(8,val('pen')*M.s*3.5),kind=$('stampKind').value,m=gridReach(Bm(),1.3*r/M.s);
+  const M=drag.M,r=Math.max(8,val('pen')*bu()*M.s*3.5),kind=$('stampKind').value,m=gridReach(Bm(),1.3*r/M.s);
   const rec={k:'stamp',kind,c:drag.ink,o:g.map(r3),F:screenFrame(M,r,0,0,r).map(r3),a:kind==='eye'?r3(Math.random()*7):0};
   strokeOnce(rec,[g[0]-m,g[1]-m,g[0]+m,g[1]+m]);
 }
@@ -3328,7 +3333,7 @@ function stampAt(g){
 const OWN_SIZE=7;  // brush sizes to a stamp's height, as the ready stamps
 function ownStamp(){return paintTool==='pattern'&&!!curBrush&&curBrush.one===true;}
 function ownStampAt(g){
-  const M=drag.M,w=Math.max(16,val('pen')*M.s*OWN_SIZE)/M.s,a=P(M,...drag.from),b=P(M,...g),dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+  const M=drag.M,w=Math.max(16,val('pen')*bu()*M.s*OWN_SIZE)/M.s,a=P(M,...drag.from),b=P(M,...g),dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
   const u=d>14?[dx/d,dy/d]:[1,0];if(drag.own===u.join())return;drag.own=u.join();
   const L=0.3*curBrush.len*w*M.s,e=toGridM(M,a[0]+u[0]*L,a[1]+u[1]*L),o=drag.from;
   const rec=withLook({k:'line',c:drag.ink,w,p:[o[0],o[1],e[0],e[1]],mg:'pat',pb:curBrush,sd:0}),m=gridReach(Bm(),reachW(rec,w));
@@ -5434,7 +5439,7 @@ function morphPaint(before){
   });
 }
 // ---------- push, grow and carve ----------
-const pushRadius=M=>Math.max(2,val('brush')*1.8)*M.s;
+const pushRadius=M=>Math.max(2,bv()*1.8)*M.s;
 // A displacement field with the same symmetry as the tiling: every copy of the grab moves its own way.
 function field(from,delta,R,M){
   const src=[],m0=Math.floor(from[0]/G.W),n0=Math.floor(from[1]/G.H),c=[from[0]-m0*G.W,from[1]-n0*G.H];
@@ -5502,7 +5507,7 @@ function push(from,to,start,R,M){
   return f;
 }
 function brushAt(g){
-  const M=screen(),R=(val('brush')-0.5)*M.s,[cx,cy]=GRID.cellAt(g[0],g[1]),reach=Math.min(S.N,Math.ceil(val('brush')*4));
+  const M=screen(),R=(bv()-0.5)*M.s,[cx,cy]=GRID.cellAt(g[0],g[1]),reach=Math.min(S.N,Math.ceil(bv()*4));
   return GRID.near(M,R+0.01,reach,GRID.type(cx,cy)).map(([dx,dy])=>[cx+dx,cy+dy]);
 }
 let minHit=false; // a brush step was held back by the minimum tile size (the pointer code says so once)
@@ -7465,7 +7470,7 @@ cv.onpointerdown=e=>{
   // One tile view: a stroke has to start on the shown tile (Push and Carve: or with the brush reaching it);
   // the hidden copies around it do not react
   if(single&&!same(brush.t,I)){
-    const M=screen(),r=kind==='push'?pushRadius(M):kind==='remove'?(val('brush')-0.5)*M.s+M.s/2:0,near=r?shownNear(pos(e),r):null;
+    const M=screen(),r=kind==='push'?pushRadius(M):kind==='remove'?(bv()-0.5)*M.s+M.s/2:0,near=r?shownNear(pos(e),r):null;
     if(!near){say('One tile view: start on the tile, or switch to Whole pattern.');return;}
     brush=near;
   }
@@ -7717,8 +7722,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colou
 const GHOSTS_MAX=600;
 function paintCursor(c,M,W,H){
   const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
-  const sizing=drag&&drag.kind==='size',at=sizing?drag.at:steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*M.s*pressure);
-  const r=t==='spray'?2*bp:t==='stamp'||ownStamp()?Math.max(8,val('pen')*M.s*3.5):t==='fill'||t==='pick'||t==='thread'?4:Math.max(1.5,bp/2);
+  const sizing=drag&&drag.kind==='size',at=sizing?drag.at:steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*bu()*M.s*pressure);
+  const r=t==='spray'?2*bp:t==='stamp'||ownStamp()?Math.max(8,val('pen')*bu()*M.s*3.5):t==='fill'||t==='pick'||t==='thread'?4:Math.max(1.5,bp/2);
   const sf=t==='erase'?val('esoft')/100:t==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
   const ring=(p,rad)=>{p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
@@ -9118,7 +9123,7 @@ for(const b of document.querySelectorAll('[data-bwc]'))b.onclick=()=>bwKind(b.da
 // after Save and use, or Try it: a new brush starts big enough to see, and the message says what happened to it
 function bwWelcome(pb,keep){
   let big='';
-  if(!bw.edit&&!pb.one&&!aperDoodling()){const s=screen().s;if(val('pen')*s<34){setSlider('pen',Math.min(6,Math.ceil(400/s)/10));big=` The size is now ${val('pen')}, so you can see it.`;}}
+  if(!bw.edit&&!pb.one&&!aperDoodling()){const s=screen().s;if(val('pen')*bu()*s<34){setSlider('pen',Math.min(6,Math.ceil(400/(s*bu()))/10));big=` The size is now ${val('pen')}, so you can see it.`;}}
   say((keep?`"${brushName(pb)}" is saved with your brushes.`:`Trying "${brushName(pb)}". It is not kept for next time: to keep it, choose Edit in the brush library, then Save and use.`)+(pb.f?' It paints in the colour in hand.':'')+big);
 }
 // ---------- extras ----------
@@ -13010,7 +13015,7 @@ function edgeSet(id,share){
 // the bubble beside the finger: the number, and for a size the brush as big as it will draw
 function edgeTip(el,id){
   const t=$('edgeTip');if(!el){t.hidden=true;return;}
-  const r=el.getBoundingClientRect(),M=screen(),d=id==='pen'?(aperOn()?val('pen')*APER_PEN*val('azoom'):val('pen')*M.s):id==='brush'?(tool==='push'?2*pushRadius(M):(2*val('brush')-1)*M.s):0;
+  const r=el.getBoundingClientRect(),M=screen(),d=id==='pen'?(aperOn()?val('pen')*APER_PEN*val('azoom'):val('pen')*bu()*M.s):id==='brush'?(tool==='push'?2*pushRadius(M):(2*bv()-1)*M.s):0;
   t.hidden=false;const c=t.querySelector('i');c.hidden=!d;c.style.width=c.style.height=Math.min(220,Math.max(2,d))+'px';t.querySelector('b').textContent=edgeText(id,val(id));
   t.style.left=r.right+10+'px';t.style.top=r.top+r.height/2+'px';
 }
