@@ -205,6 +205,7 @@ let cmdBy='';  // the key a command is being run by ('' = a click or the search)
 function keyRead(e){
   let k=e.key;if(!k||/^(Control|Shift|Alt|Meta|AltGraph|CapsLock|Process|Unidentified|NumLock)$/.test(k))return [];
   if(k===' ')k='space';
+  if(e.shiftKey&&(k==='['||k===']'))k=k==='['?'{':'}';   // Shift+bracket is the brace, whichever way the browser reports it
   const gr=e.getModifierState&&e.getModifierState('AltGraph'),ctrl=!gr&&(e.ctrlKey||e.metaKey),alt=!gr&&e.altKey;
   const low=k.toLowerCase(),letter=/^[a-z]$/.test(low),mod=sh=>(ctrl?'ctrl+':'')+(alt?'alt+':'')+(sh?'shift+':''),out=[mod(e.shiftKey&&(letter||k.length>1))+low];
   const spot=/^(?:Key([A-Z])|Digit(\d))$/.exec(e.code||'');

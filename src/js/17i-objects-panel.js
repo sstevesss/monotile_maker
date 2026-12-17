@@ -178,7 +178,7 @@ $('objList').addEventListener('pointerdown',e=>{
       if(out!==S.art)objStep(()=>{S.art=out;});
     }
     // a drag is not a click
-    if(d.on)list.addEventListener('click',ev2=>ev2.stopPropagation(),{capture:true,once:true});
+    if(d.on){const sw=ev2=>ev2.stopPropagation();list.addEventListener('click',sw,true);setTimeout(()=>list.removeEventListener('click',sw,true),60);}
   };
   grip.addEventListener('pointermove',move);grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);
 });

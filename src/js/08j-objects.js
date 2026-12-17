@@ -132,6 +132,8 @@ function objColourWord(c,op){
   if(typeof c!=='string'||!/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c))return '';
   if(c.length===9)return c[1].toLowerCase()==='f'?'lighter':'darker';   // an ink that follows the tile colour (06b)
   const r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
+  // colourless: black, grey or white by how light (a dark grey is grey, not brown)
+  if(Math.max(r,g,b)-Math.min(r,g,b)<28){const l=(r+g+b)/3,w=l<55?'black':l<225?'grey':'white';return w==='black'&&op!==undefined&&op<0.7?'grey':w;}
   let best='',d=1e9;for(const n of OBJ_COLOURS){const e=(n[0]-r)**2+(n[1]-g)**2+(n[2]-b)**2;if(e<d){d=e;best=n[3];}}
   return best==='black'&&op!==undefined&&op<0.7?'grey':best;
 }

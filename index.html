@@ -2901,6 +2901,11 @@ function patchUp(e,art,s,B){
   const mark=r=>{for(const i of picTiles(e,r,B))if(!dirty[i]){dirty[i]=1;marked++;}return marked>most;};
   for(const r of e.list)if(r.s===s&&!now.has(r)&&mark(r))return false;
   for(const r of art)if(r.s===s&&!was.has(r)&&mark(r))return false;
+  // strokes that are all still there but in another order (I8 step 3: restacking objects): those between the first and the last
+  // place that differ are drawn again
+  {const A=e.list.filter(r=>now.has(r)),Q=art.filter(r=>was.has(r));let lo=0;while(lo<A.length&&A[lo]===Q[lo])lo++;
+    if(lo<A.length){let hi=A.length-1;while(hi>lo&&A[hi]===Q[hi])hi--;
+      for(let i=lo;i<=hi;i++){if(A[i].s===s&&mark(A[i]))return false;if(Q[i].s===s&&mark(Q[i]))return false;}}}
   if(marked){
     const hits=r=>{for(const i of picTiles(e,r,B))if(dirty[i])return true;return false;};
     const redo=art.filter(r=>r.s===s&&hits(r));
@@ -5408,6 +5413,8 @@ function objColourWord(c,op){
   if(typeof c!=='string'||!/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c))return '';
   if(c.length===9)return c[1].toLowerCase()==='f'?'lighter':'darker';   // an ink that follows the tile colour (06b)
   const r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
+  // colourless: black, grey or white by how light (a dark grey is grey, not brown)
+  if(Math.max(r,g,b)-Math.min(r,g,b)<28){const l=(r+g+b)/3,w=l<55?'black':l<225?'grey':'white';return w==='black'&&op!==undefined&&op<0.7?'grey':w;}
   let best='',d=1e9;for(const n of OBJ_COLOURS){const e=(n[0]-r)**2+(n[1]-g)**2+(n[2]-b)**2;if(e<d){d=e;best=n[3];}}
   return best==='black'&&op!==undefined&&op<0.7?'grey':best;
 }
@@ -9487,7 +9494,7 @@ $('objList').addEventListener('pointerdown',e=>{
       if(out!==S.art)objStep(()=>{S.art=out;});
     }
     // a drag is not a click
-    if(d.on)list.addEventListener('click',ev2=>ev2.stopPropagation(),{capture:true,once:true});
+    if(d.on){const sw=ev2=>ev2.stopPropagation();list.addEventListener('click',sw,true);setTimeout(()=>list.removeEventListener('click',sw,true),60);}
   };
   grip.addEventListener('pointermove',move);grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);
 });
@@ -12643,6 +12650,7 @@ let cmdBy='';  // the key a command is being run by ('' = a click or the search)
 function keyRead(e){
   let k=e.key;if(!k||/^(Control|Shift|Alt|Meta|AltGraph|CapsLock|Process|Unidentified|NumLock)$/.test(k))return [];
   if(k===' ')k='space';
+  if(e.shiftKey&&(k==='['||k===']'))k=k==='['?'{':'}';   // Shift+bracket is the brace, whichever way the browser reports it
   const gr=e.getModifierState&&e.getModifierState('AltGraph'),ctrl=!gr&&(e.ctrlKey||e.metaKey),alt=!gr&&e.altKey;
   const low=k.toLowerCase(),letter=/^[a-z]$/.test(low),mod=sh=>(ctrl?'ctrl+':'')+(alt?'alt+':'')+(sh?'shift+':''),out=[mod(e.shiftKey&&(letter||k.length>1))+low];
   const spot=/^(?:Key([A-Z])|Digit(\d))$/.exec(e.code||'');

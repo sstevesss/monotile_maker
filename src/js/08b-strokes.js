@@ -558,6 +558,11 @@ function patchUp(e,art,s,B){
   const mark=r=>{for(const i of picTiles(e,r,B))if(!dirty[i]){dirty[i]=1;marked++;}return marked>most;};
   for(const r of e.list)if(r.s===s&&!now.has(r)&&mark(r))return false;
   for(const r of art)if(r.s===s&&!was.has(r)&&mark(r))return false;
+  // strokes that are all still there but in another order (I8 step 3: restacking objects): those between the first and the last
+  // place that differ are drawn again
+  {const A=e.list.filter(r=>now.has(r)),Q=art.filter(r=>was.has(r));let lo=0;while(lo<A.length&&A[lo]===Q[lo])lo++;
+    if(lo<A.length){let hi=A.length-1;while(hi>lo&&A[hi]===Q[hi])hi--;
+      for(let i=lo;i<=hi;i++){if(A[i].s===s&&mark(A[i]))return false;if(Q[i].s===s&&mark(Q[i]))return false;}}}
   if(marked){
     const hits=r=>{for(const i of picTiles(e,r,B))if(dirty[i])return true;return false;};
     const redo=art.filter(r=>r.s===s&&hits(r));
