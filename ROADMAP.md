@@ -99,6 +99,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 10 | Hexagon + triangle pairs (see Phase 10 plan) | L | Built 2026-12-17 (two pairs; flowers dropped), not pushed: awaiting the owner's try |
 | 11 | Print-ready kits | L-XL | After the paint update and the reviews |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
+| 13 | A finer triangle grid: twelve straight directions (see "Phase 13 idea") | L | Idea recorded 2026-12-17 (owner: record it, and find a way to keep it buttery smooth); not planned in detail yet |
 | I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S | Built and pushed 2026-12-16: "Suggest an idea" in the menu, the phones' Menu and Find anything opens the Ideas category of GitHub Discussions (turned on by the owner the same day). Also a one-time note beside the view bar after a minute of use on a first visit (owner's ask) |
 | R3 | Retire the old side menus: everything found only there gets a place in the new design (`reviews/R3-old-menus.md`) | M-L | Reviewed 2026-12-13, choices made. Done and pushed: steps 1 to 4 on 2026-12-13, 5 to 7 on 2026-12-14 |
 | I3 | Review the starter designs under New: they look wonky (see "Asked for later" below) | S-M | Done and pushed 2026-12-13: nine new ones, three rows of three |
@@ -883,6 +884,28 @@ Not in this phase: p31m pairs, hexagons with curved sides, mixing triangle and s
   Checks: all 18 builds have a curve of straight single-piece sides, `cellsFor` equals the cells, rig fine, share within 4% (worst measured 2.0% off, at detail 18), file/link round trip keep the curve, Undo of the pick, push lets it go.
   pickFamily at detail 72 (median of 9, this machine): hexTri 23 ms (28 ms before), triChecker 18 ms (10 ms before).
 - Not tested: a real phone, 3D/export of these pairs by hand, p31m/p6 pairs (none exist).
+
+### Phase 13 idea: a finer triangle grid with twelve straight directions (recorded 2026-12-17)
+Owner's ask after phase 10: record this in the plan ("we can probably think of a way to introduce it and still feel buttery smooth").
+- **What it is.** Each grid triangle cut into six along its lines of symmetry (the 30-60-90 triangles of the "kisrhombille"
+  tiling). The grid then has straight lines every 30 degrees, not only every 60, and the middles of triangles and of edges
+  become cell corners.
+- **Why.** Shapes the triangle grid can only zigzag come out straight: the triangle sides of the phase 10 pairs (without a
+  curve), hexagons turned 30 degrees, and 12-sided shapes. It would allow:
+  - mirrors through triangle middles, so `p6m` and `p3m1` as real kinds of repeat (today they are paint-only on top of p3m1);
+  - dodecagons and the 12-sided Archimedean tilings (4.6.12, 3.12.12), and hexagon + triangle + square families;
+  - Islamic-style star patterns, which live on these lines;
+  - shapes built from the hat monotile's own pieces: each of its kites is two of these triangles, so hat-like and
+    turtle-like tiles could be sculpted exactly in the repeating editor (the never-repeating hat stays in its own editor);
+  - sculpting that snaps to 30-degree steps.
+- **Cost.** Six times the cells at the same Detail, so push, smoothing, paint moves and outlines do about six times the work
+  per tile. A whole new `GRID` (like phase 4 on triangles): base cells, groups, lookup, starting tiles, fingerprints, and
+  every check that loops over grids.
+- **Ideas for keeping it smooth** (to measure, not assume): offer it as its own choice ("Fine triangles") and never switch
+  to it on its own; give it smaller Detail sizes so tiles keep about today's cell count; let a drag work on the coarse
+  grid and refine on release; lean on the speed work still to come (R2 batches B-E) before starting; time `bench.py` rows
+  for it from day one with the p95 under 16 ms target.
+- **Next step:** a short review (what it enables, measured cost on a prototype grid) for the owner before any building.
 
 ## Paint update (planned 2026-12-05)
 The owner's brief is saved word for word in `PAINT_BRIEF.md`; the look reference for magic brushes and effects is
