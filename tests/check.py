@@ -4436,9 +4436,9 @@ with page_with_hooks(HOOK) as (page, errors):
     ob.evaluate("S.art=NOART;S.groups=NOGROUPS;S.layers=LAYER1;refresh()")
     ob.evaluate("t=>openFile(t,'x')", file_text)
     file_ok = same_as(ob.evaluate(sig), was)
-    link = ob.evaluate("shareLink()")["url"].split("#d=")[1]
+    ob_link = ob.evaluate("shareLink()")["url"].split("#d=")[1]
     ob.evaluate("S.art=NOART;S.groups=NOGROUPS;refresh()")
-    ob.evaluate("async t=>{await openShared(t)}", link)
+    ob.evaluate("async t=>{await openShared(t)}", ob_link)
     ob.wait_for_timeout(200)
     link_ok = same_as(ob.evaluate(sig), was)
     ob.evaluate("S.art=S.art.filter(r=>!r.g.nm&&!r.g.hd&&!r.g.gi);refresh()")
