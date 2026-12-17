@@ -335,12 +335,13 @@ $('sym').onchange=()=>{
   say(kept?'Your earlier tile for this type is back.':'');
 };
 $('detail').onchange=()=>{const before=copy(S);{
-  const old=copy(S),N=+$('detail').value,r=N/old.N;
-  fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres;
+  // scale by the repeat's own length (on Fine sixth turns it does not grow in step with N)
+  const old=copy(S),N=+$('detail').value,W0=G.W;
+  fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres,r=G.W/W0;
   load(old);  // once: the old tile is only read below
   for(let k=0;k<centres.length;k++){
     const o=ownerAt(centres[k][0]/r,centres[k][1]/r);
-    next.s[k]=o.s;next.h[k]=[o.t[0],o.t[1],o.t[2],o.t[3],o.t[4]*r,o.t[5]*r];
+    next.s[k]=o.s;next.h[k]=[o.t[0],o.t[1],o.t[2],o.t[3],Math.round(o.t[4]*r),Math.round(o.t[5]*r)];
   }
   next.paint=old.paint.slice();next.art=artScaled(old.art,r);next.layers=old.layers;next.old=old.old;
   load(next);tidy();

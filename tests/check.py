@@ -839,6 +839,14 @@ with page_with_hooks(HOOK) as (page, errors):
     fine.wait_for_timeout(500)
     check("fine grid: it is always one of the grids and the kinds of repeat",
           fine.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='fp3'),[...$('sym').options].some(o=>o.value==='fp6')]") == [3, True, True])
+    # owner found it 2026-12-18: changing Detail on Fine sixth turns broke the tile (its repeat does not grow in step with N)
+    for sym in ["fp3", "fp6"]:
+        n0 = len(fine_errs)
+        r = fine.evaluate("""(sym)=>{const bad=[];$('sym').value=sym;$('sym').onchange();
+          for(const N of [180,90,54,90,180,54]){$('detail').value=N;$('detail').onchange();cache=null;shapes();
+            if(S.h.some(t=>t.some(v=>!Number.isInteger(v))))bad.push(N+': shift not whole');}
+          return bad;}""", sym)
+        check(f"fine grid: changing Detail keeps {sym} whole, at every size and back", not r and len(fine_errs) == n0, str(r) + str(fine_errs[n0:])[:300])
     for sym in ["fp3", "fp6"]:
         for N in [54, 90, 180]:
             for count in [1, 2]:
