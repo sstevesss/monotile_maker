@@ -93,7 +93,7 @@ function vineParts(g,X){
 // {len, gap, mode:'stamp', f (follows the ink), art:[pieces]}; a piece is {k:'line',p,w,c} or {k:'fill',loops,c} in piece
 // space: u along the stroke (0..len, in brush widths), v across (-0.5..0.5). Stamp: whole copies of the piece along the line,
 // each turned with it (and mirrored in mirror images), sized by the pen pressure where it sits.
-const lum=c=>{const x=parseInt(c.slice(1,3),16),y=parseInt(c.slice(3,5),16),z=parseInt(c.slice(5,7),16);return 0.299*x+0.587*y+0.114*z;};
+const lum=c=>{const [x,y,z]=rgbOf(c);return 0.299*x+0.587*y+0.114*z;};
 const pbCols=new WeakMap(),pbReaches=new WeakMap();
 // how far a brush's piece reaches from the point it is stamped at, in brush widths (parts drawn outside the dashed box count)
 function pbReach(pb){
@@ -297,7 +297,7 @@ const fxSize=g=>g.k==='dots'?2*g.r:g.w||0.5;
 const fxPasses=(g,live)=>g.k==='dots'?(live?[[1,0.7],[4,0.45]]:[[1.2,0.5+0.4*(g.fs??0.5)],[0.5,0.85],[4,0.6]]):live?[[1,0.7]]:[[1.7,0.5+0.4*(g.fs??0.5)],[0.65,0.85]];
 const fxReach=(g,w)=>g.fx==='n'?w*2.5*(g.k==='dots'?4:1.7)*(0.5+1.6*(g.fs??0.5)):0;
 const fxGlow=(m,g)=>Math.max(1.5,fxSize(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*(0.5+1.6*(g.fs??0.5)));
-const lighten=(c,t)=>{const h=solidOf(c);return '#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-t)+255*t).toString(16).padStart(2,'0')).join('');};
+const lighten=(c,t)=>mix(solidOf(c),255,t);
 // the bright middle of a Neon stroke, or null: plain lines and speckle dots get a paler, thinner copy; Vine a thin line
 // along its stem (its leaves keep their colour)
 function neonCore(g,live){
@@ -1110,7 +1110,7 @@ function fillAt(g,c){
   // What is painted there: the Old painting, then the strokes. Only a window round the click is drawn first (the strokes that
   // reach it; a clip made the edges of strokes differ a little, so none is used); when the area runs up to the window's edge it is looked at again in a bigger one, the last
   // being the whole tile, so the area found is the same as drawing everything (R2 batch C item 10).
-  const solid=solidOf(c),tgt=[1,3,5].map(j=>parseInt(solid.slice(j,j+2),16)),grad=fillKind==='gradient',tol=fillTol(),Mx=Math.max(W,H);
+  const solid=solidOf(c),tgt=rgbOf(solid),grad=fillKind==='gradient',tol=fillTol(),Mx=Math.max(W,H);
   let R,reachedEdge;
   for(let tries=0;;tries++){
     const half=tries<FILL_WINDOWS.length?Math.ceil(FILL_WINDOWS[tries]*Mx):0,whole=!fillWindow||!half||tol>=128||2*half+1>=W&&2*half+1>=H;

@@ -54,7 +54,6 @@ function readyBrushes(){
     // (P10b: a part ending in 'k' keeps its colour when the rest follows; f may be the colour that becomes the ink)
     const art=Object.freeze(parts.map(q=>Object.freeze({...(q[0]==='L'?{k:'line',c:q[1],w:q[2],p:flat(q[3])}:{k:'fill',c:q[1],loops:q[2].map(flat)}),...(f&&q[q[0]==='L'?4:3]==='k'?{kp:true}:{})})));
     const pb={len,gap,mode,f:!!f,...(f?{bc:typeof f==='string'?f:INK}:{}),art};Object.defineProperty(pb,'ready',{value:true});return Object.freeze(pb);};
-  const mixHex=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
   const ell=(cu,cv,rx,ry,rot=0,n=24)=>{const o=[],c=Math.cos(rot),s=Math.sin(rot);for(let i=0;i<n;i++){const a=i/n*2*Math.PI,x=rx*Math.cos(a),y=ry*Math.sin(a);o.push([cu+x*c-y*s,cv+x*s+y*c]);}return o;};
   const rect=(u0,v0,u1,v1)=>[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
   const wave=(u0,u1,f,n=40)=>{const o=[];for(let i=0;i<=n;i++){const u=u0+(u1-u0)*i/n;o.push([u,f(u)]);}return o;};
@@ -65,7 +64,7 @@ function readyBrushes(){
   // Fairy lights: a wire that sags between bulbs that glow
   const fl=[['L','#3d5a3d',0.05,wave(-0.05,3.65,u=>-0.25+0.12*Math.cos(u/0.9*2*Math.PI))]];  // (a piece is at most 4 widths long: files check it)
   ['#ff5a5f','#ffd23f','#6bdc6b','#5ab4ff'].forEach((c,i)=>{const u=0.45+i*0.9;
-    fl.push(['F',mixHex(c,'#ffffff',0.6),[ell(u,0.12,0.3,0.3)]]);
+    fl.push(['F',mix(c,'#ffffff',0.6),[ell(u,0.12,0.3,0.3)]]);
     fl.push(['F','#2d2d2d',[rect(u-0.07,-0.17,u+0.07,-0.04)]],['F',c,[ell(u,0.12,0.11,0.17)]],['F','#ffffff',[ell(u-0.03,0.06,0.03,0.06)]]);});
   const lights=W3(3.6,0,'bend',fl);
   // Piano: one octave of keys, the black ones where they belong

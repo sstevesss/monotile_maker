@@ -1614,7 +1614,10 @@ const THEMES={
   Ocean:['#0b4f6c','#01baef','#20bf9a','#b8e1f2'],Sunset:['#f94144','#f3722c','#f9c74f','#7b2cbf'],
   Forest:['#2d6a4f','#95d5b2','#bc6c25','#dda15e'],Neon:['#ff006e','#3a86ff','#ccff33','#8338ec'],
   Greyscale:['#2b2b2b','#d9d9d9','#7a7a7a','#ababab'],Paper:['#fbf7ee','#efe6d2','#f6f0e1','#e8dcc2']};
-const mix=(h,to,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-f)+to*f).toString(16).padStart(2,'0')).join('');
+// the red, green and blue (0-255) of '#rrggbb' (a see-through '#rrggbbaa' too: its alpha is left out)
+const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+// h moved a share f of the way to `to`: a grey level (0 or 255) or another '#rrggbb'
+const mix=(h,to,f)=>{const o=typeof to==='number'?null:rgbOf(to);return '#'+rgbOf(h).map((v,i)=>Math.round(v*(1-f)+(o?o[i]:to)*f).toString(16).padStart(2,'0')).join('');};
 let MONO,COLS;
 // with two species, each gets its own family of shades
 function useTheme(name){
@@ -1819,8 +1822,8 @@ const layerScale=()=>L/(4*S.N);
 function colourIndex(hex){
   hex=hex.toLowerCase();let i=pal.indexOf(hex);if(i>0)return i;
   if(pal.length<256)return pal.push(hex)-1;
-  const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)),want=rgb(hex);let best=1e9;
-  for(let k=1;k<pal.length;k++){const d=Math.hypot(...rgb(pal[k]).map((v,j)=>v-want[j]));if(d<best){best=d;i=k;}}
+  const want=rgbOf(hex);let best=1e9;
+  for(let k=1;k<pal.length;k++){const d=Math.hypot(...rgbOf(pal[k]).map((v,j)=>v-want[j]));if(d<best){best=d;i=k;}}
   return i;
 }
 // Each ready-to-draw picture takes a few megabytes, so only the most recently used are kept.
@@ -2198,7 +2201,7 @@ function vineParts(g,X){
 // {len, gap, mode:'stamp', f (follows the ink), art:[pieces]}; a piece is {k:'line',p,w,c} or {k:'fill',loops,c} in piece
 // space: u along the stroke (0..len, in brush widths), v across (-0.5..0.5). Stamp: whole copies of the piece along the line,
 // each turned with it (and mirrored in mirror images), sized by the pen pressure where it sits.
-const lum=c=>{const x=parseInt(c.slice(1,3),16),y=parseInt(c.slice(3,5),16),z=parseInt(c.slice(5,7),16);return 0.299*x+0.587*y+0.114*z;};
+const lum=c=>{const [x,y,z]=rgbOf(c);return 0.299*x+0.587*y+0.114*z;};
 const pbCols=new WeakMap(),pbReaches=new WeakMap();
 // how far a brush's piece reaches from the point it is stamped at, in brush widths (parts drawn outside the dashed box count)
 function pbReach(pb){
@@ -2402,7 +2405,7 @@ const fxSize=g=>g.k==='dots'?2*g.r:g.w||0.5;
 const fxPasses=(g,live)=>g.k==='dots'?(live?[[1,0.7],[4,0.45]]:[[1.2,0.5+0.4*(g.fs??0.5)],[0.5,0.85],[4,0.6]]):live?[[1,0.7]]:[[1.7,0.5+0.4*(g.fs??0.5)],[0.65,0.85]];
 const fxReach=(g,w)=>g.fx==='n'?w*2.5*(g.k==='dots'?4:1.7)*(0.5+1.6*(g.fs??0.5)):0;
 const fxGlow=(m,g)=>Math.max(1.5,fxSize(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*(0.5+1.6*(g.fs??0.5)));
-const lighten=(c,t)=>{const h=solidOf(c);return '#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-t)+255*t).toString(16).padStart(2,'0')).join('');};
+const lighten=(c,t)=>mix(solidOf(c),255,t);
 // the bright middle of a Neon stroke, or null: plain lines and speckle dots get a paler, thinner copy; Vine a thin line
 // along its stem (its leaves keep their colour)
 function neonCore(g,live){
@@ -3215,7 +3218,7 @@ function fillAt(g,c){
   // What is painted there: the Old painting, then the strokes. Only a window round the click is drawn first (the strokes that
   // reach it; a clip made the edges of strokes differ a little, so none is used); when the area runs up to the window's edge it is looked at again in a bigger one, the last
   // being the whole tile, so the area found is the same as drawing everything (R2 batch C item 10).
-  const solid=solidOf(c),tgt=[1,3,5].map(j=>parseInt(solid.slice(j,j+2),16)),grad=fillKind==='gradient',tol=fillTol(),Mx=Math.max(W,H);
+  const solid=solidOf(c),tgt=rgbOf(solid),grad=fillKind==='gradient',tol=fillTol(),Mx=Math.max(W,H);
   let R,reachedEdge;
   for(let tries=0;;tries++){
     const half=tries<FILL_WINDOWS.length?Math.ceil(FILL_WINDOWS[tries]*Mx):0,whole=!fillWindow||!half||tol>=128||2*half+1>=W&&2*half+1>=H;
@@ -6779,7 +6782,7 @@ function hslHex(h,s,l){
   return '#'+f(0)+f(8)+f(4);
 }
 function hexHsl(c){
-  const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;
+  const [r,g,b]=rgbOf(c).map(v=>v/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;
   const h=!d?0:60*(max===r?mod((g-b)/d,6):max===g?(b-r)/d+2:(r-g)/d+4);
   return [h,d?d/(1-Math.abs(2*l-1)):0,l];
 }
@@ -7685,7 +7688,6 @@ function readyBrushes(){
     // (P10b: a part ending in 'k' keeps its colour when the rest follows; f may be the colour that becomes the ink)
     const art=Object.freeze(parts.map(q=>Object.freeze({...(q[0]==='L'?{k:'line',c:q[1],w:q[2],p:flat(q[3])}:{k:'fill',c:q[1],loops:q[2].map(flat)}),...(f&&q[q[0]==='L'?4:3]==='k'?{kp:true}:{})})));
     const pb={len,gap,mode,f:!!f,...(f?{bc:typeof f==='string'?f:INK}:{}),art};Object.defineProperty(pb,'ready',{value:true});return Object.freeze(pb);};
-  const mixHex=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
   const ell=(cu,cv,rx,ry,rot=0,n=24)=>{const o=[],c=Math.cos(rot),s=Math.sin(rot);for(let i=0;i<n;i++){const a=i/n*2*Math.PI,x=rx*Math.cos(a),y=ry*Math.sin(a);o.push([cu+x*c-y*s,cv+x*s+y*c]);}return o;};
   const rect=(u0,v0,u1,v1)=>[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
   const wave=(u0,u1,f,n=40)=>{const o=[];for(let i=0;i<=n;i++){const u=u0+(u1-u0)*i/n;o.push([u,f(u)]);}return o;};
@@ -7696,7 +7698,7 @@ function readyBrushes(){
   // Fairy lights: a wire that sags between bulbs that glow
   const fl=[['L','#3d5a3d',0.05,wave(-0.05,3.65,u=>-0.25+0.12*Math.cos(u/0.9*2*Math.PI))]];  // (a piece is at most 4 widths long: files check it)
   ['#ff5a5f','#ffd23f','#6bdc6b','#5ab4ff'].forEach((c,i)=>{const u=0.45+i*0.9;
-    fl.push(['F',mixHex(c,'#ffffff',0.6),[ell(u,0.12,0.3,0.3)]]);
+    fl.push(['F',mix(c,'#ffffff',0.6),[ell(u,0.12,0.3,0.3)]]);
     fl.push(['F','#2d2d2d',[rect(u-0.07,-0.17,u+0.07,-0.04)]],['F',c,[ell(u,0.12,0.11,0.17)]],['F','#ffffff',[ell(u-0.03,0.06,0.03,0.06)]]);});
   const lights=W3(3.6,0,'bend',fl);
   // Piano: one octave of keys, the black ones where they belong

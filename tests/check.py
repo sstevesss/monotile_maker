@@ -2561,6 +2561,21 @@ with page_with_hooks(HOOK) as (page, errors):
           "the same recipe as a rebuild gives, one Undo step), and a quiet save of My designs packs the design once",
           sl["letGo"] == 0 and sl["rebuilt"] == 1 and sl["same"] and sl["ls"] == 2.2 and sl["steps"] == 1 and gsave == 1, [sl, gsave])
 
+    # ----- R2 batch E tidying: one colour maths (rgbOf and mix), checked against the old formulas written out
+    col = page.evaluate("""()=>{let t=5;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
+      const hx=()=>'#'+Math.floor(r()*16777216).toString(16).padStart(6,'0')+(r()<0.3?Math.floor(r()*256).toString(16).padStart(2,'0'):'');
+      const oldMix=(h,to,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-f)+to*f).toString(16).padStart(2,'0')).join('');
+      const oldMixHex=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+      const oldLum=c=>{const x=parseInt(c.slice(1,3),16),y=parseInt(c.slice(3,5),16),z=parseInt(c.slice(5,7),16);return 0.299*x+0.587*y+0.114*z;};
+      const oldHsl=c=>{const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);return [r,g,b].join();};
+      let bad=0;const N=200000;
+      for(let i=0;i<N;i++){const a=hx(),b=hx().slice(0,7),f=r(),s=solidOf(a);
+        if(mix(a,255,f)!==oldMix(a,255,f)||mix(a,0,f)!==oldMix(a,0,f)||lighten(a,f)!==oldMix(s,255,f)||mix(b,'#ffffff',f)!==oldMixHex(b,'#ffffff',f)||mix(a,b,f)!==oldMixHex(a,b,f)
+          ||lum(a)!==oldLum(a)||rgbOf(a).map(v=>v/255).join()!==oldHsl(a))bad++;}
+      return [bad,N];}""")
+    check("R2 E: one rgbOf and mix give the same colours as the seven written-out formulas did (200,000 random colours, with and without see-through)",
+          col == [0, 200000], col)
+
     # ----- R2 batch D item 14: the SVG writes each stroke once and uses it for every copy in a kaleidoscope
     page.evaluate("""()=>{$('sym').value='p6m';fresh(36,'p6m',1);if(!isFree('p6m'))setSlider('angle',GRID.angle);setSlider('stretch',1);
       setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""")

@@ -103,7 +103,7 @@ function hslHex(h,s,l){
   return '#'+f(0)+f(8)+f(4);
 }
 function hexHsl(c){
-  const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;
+  const [r,g,b]=rgbOf(c).map(v=>v/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;
   const h=!d?0:60*(max===r?mod((g-b)/d,6):max===g?(b-r)/d+2:(r-g)/d+4);
   return [h,d?d/(1-Math.abs(2*l-1)):0,l];
 }

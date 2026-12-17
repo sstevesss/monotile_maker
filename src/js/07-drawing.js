@@ -4,7 +4,10 @@ const THEMES={
   Ocean:['#0b4f6c','#01baef','#20bf9a','#b8e1f2'],Sunset:['#f94144','#f3722c','#f9c74f','#7b2cbf'],
   Forest:['#2d6a4f','#95d5b2','#bc6c25','#dda15e'],Neon:['#ff006e','#3a86ff','#ccff33','#8338ec'],
   Greyscale:['#2b2b2b','#d9d9d9','#7a7a7a','#ababab'],Paper:['#fbf7ee','#efe6d2','#f6f0e1','#e8dcc2']};
-const mix=(h,to,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-f)+to*f).toString(16).padStart(2,'0')).join('');
+// the red, green and blue (0-255) of '#rrggbb' (a see-through '#rrggbbaa' too: its alpha is left out)
+const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+// h moved a share f of the way to `to`: a grey level (0 or 255) or another '#rrggbb'
+const mix=(h,to,f)=>{const o=typeof to==='number'?null:rgbOf(to);return '#'+rgbOf(h).map((v,i)=>Math.round(v*(1-f)+(o?o[i]:to)*f).toString(16).padStart(2,'0')).join('');};
 let MONO,COLS;
 // with two species, each gets its own family of shades
 function useTheme(name){
