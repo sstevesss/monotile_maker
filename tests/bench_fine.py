@@ -64,7 +64,7 @@ def one_run(chromium_args=None):
         page = browser.new_page(viewport={"width": 989, "height": 900})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.add_init_script("window.keepPanel=true;window.FINE_GRID=1;try{localStorage.clear()}catch(e){}")
+        page.add_init_script("window.keepPanel=true;try{localStorage.clear()}catch(e){}")
         page.goto(copy.as_uri())
         page.wait_for_timeout(500)
         for label, sym, n, ref in CONFIGS:

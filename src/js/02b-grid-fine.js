@@ -1,5 +1,4 @@
-// The fine triangle grid (phase 13 PROTOTYPE, reviews/13-fine-grid-prototype-plan.md). Not part of the app: it is added to
-// GRIDS only when the address has ?fine (or window.FINE_GRID is set), so with it off nothing else can tell it is here.
+// The fine triangle grid (phase 13, reviews/13-fine-grid-prototype-plan.md and 13-fine-grid-step1-plan.md): a grid like the others.
 // Each triangle of the triangle grid is cut into six along its three medians (the 30-60-90 triangles of the "kisrhombille"
 // tiling). Cell corners must stay whole-number lattice points, so the lattice unit is 1/6 of a coarse triangle's side:
 // one coarse unit rhombus is 6 x 6 lattice units and holds 12 fine cells.
@@ -9,7 +8,6 @@
 //   Vertices (inside a 6 x 6 unit): coarse corners (0,0) (12 cells meet), triangle middles (2,2) and (4,4) (6 meet),
 //   edge middles (3,0), (0,3), (3,3) (4 meet). Every cell has the same area (3 lattice units squared).
 // Groups fp3 and fp6 use the same matrices as p3 and p6 (they are linear, so scaling the lattice changes nothing).
-const FINE_ON=/[?&]fine\b/.test(location.search)||!!window.FINE_GRID;
 const FINE=(()=>{
   const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
   // the 12 cells of unit (0,0): corners in lattice units, turned the same way as the other grids' (cross product > 0)
@@ -192,8 +190,6 @@ const FINE=(()=>{
     basis:SQUARE.basis
   };
 })();
-if(FINE_ON){
-  GRIDS.push(FINE);
-  // the hidden kind-of-repeat menu must know the two new kinds (menus set by value)
-  for(const [v,t] of [['fp3','Fine third turns'],['fp6','Fine sixth turns']])$('sym').append(new Option(t,v));
-}
+GRIDS.push(FINE);
+// the hidden kind-of-repeat menu must know the two new kinds (menus set by value)
+for(const [v,t] of [['fp3','Fine third turns'],['fp6','Fine sixth turns']])$('sym').append(new Option(t,v));

@@ -821,16 +821,14 @@ with page_with_hooks(HOOK) as (page, errors):
     cdp.detach()
 
     # ----- fine grid prototype (phase 13): cells cut in six, on a page opened with the switch on
-    check("fine grid: switched off, the grid list and the kinds of repeat are as they were",
-          page.evaluate("[GRIDS.length,FINE_ON,[...$('sym').options].some(o=>o.value==='fp3'),Object.hasOwn(window,'FINE_GRID')]") == [2, False, False, False])
     fine = page.context.browser.new_page(viewport={"width": 809, "height": 850})
     fine_errs = []
     fine.on("pageerror", lambda e: fine_errs.append(str(e)))
-    fine.add_init_script("window.FINE_GRID=1;window.noIdeaTip=1;window.keepPanel=true;try{localStorage.clear()}catch(e){}")
+    fine.add_init_script("window.noIdeaTip=1;window.keepPanel=true;try{localStorage.clear()}catch(e){}")
     fine.goto(page.url.split("#")[0])
     fine.wait_for_timeout(500)
-    check("fine grid: switched on, it opens a fresh third-turn tile at the middle size and says it is a test",
-          fine.evaluate("[GRIDS.length,S.sym,S.N,S.count,G.K,$('sym').value,$('status').textContent.includes('Test version')]") == [3, "fp3", 90, 1, 900, "fp3", True])
+    check("fine grid: it is always one of the grids and the kinds of repeat",
+          fine.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='fp3'),[...$('sym').options].some(o=>o.value==='fp6')]") == [3, True, True])
     for sym in ["fp3", "fp6"]:
         for N in [54, 90, 180]:
             for count in [1, 2]:
@@ -870,21 +868,6 @@ with page_with_hooks(HOOK) as (page, errors):
         fdrag(40, 30)
         result = fine.evaluate(INVARIANTS)
         check(f"fine grid {sym}: a stroke painted with the mouse follows a push, tiles stay gap-free", n0 > 0 and result == [0, True, True, True], [n0, result])
-    # the address alone switches it on, ?fine=p6 picks sixth turns, and nothing is saved
-    sixth = page.context.browser.new_page(viewport={"width": 809, "height": 850})
-    sixth.add_init_script("window.noIdeaTip=1;try{localStorage.clear()}catch(e){}")
-    sixth.on("pageerror", lambda e: fine_errs.append(str(e)))
-    sixth.goto(page.url.split("#")[0] + "?fine=p6")
-    sixth.wait_for_timeout(500)
-    ok = sixth.evaluate("[GRIDS.length,S.sym,S.N,S.count]") == [3, "fp6", 90, 1]
-    sixth.mouse.move(300, 400)
-    sixth.mouse.down()
-    sixth.mouse.move(340, 440, steps=5)
-    sixth.mouse.up()
-    sixth.wait_for_timeout(3000)
-    kept = sixth.evaluate("[localStorage.getItem('monotile'),Object.keys(galleryCur).filter(k=>galleryCur[k])]")
-    check("fine grid: ?fine=p6 opens sixth turns, and an edit is neither autosaved nor kept in My designs", ok and kept == [None, []], [ok, kept])
-    sixth.close()
     fine.close()
     check("fine grid: no page errors", not fine_errs, fine_errs[:3])
 

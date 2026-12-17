@@ -1349,8 +1349,7 @@ const isFree=sym=>{const g=gridOf(sym);return !!g&&!!g.freeAngle[sym];};
 const stretchy=sym=>{const g=gridOf(sym);return !!g&&!!g.stretchy&&!!g.stretchy[sym];};
 // the repeat length on sym's grid at the same detail level as length N on the current grid
 const sizeFor=(sym,N)=>{const g=gridOf(sym),i=GRID.sizes.indexOf(N);return g.sizes[i<0?1:i];};
-// The fine triangle grid (phase 13 PROTOTYPE, reviews/13-fine-grid-prototype-plan.md). Not part of the app: it is added to
-// GRIDS only when the address has ?fine (or window.FINE_GRID is set), so with it off nothing else can tell it is here.
+// The fine triangle grid (phase 13, reviews/13-fine-grid-prototype-plan.md and 13-fine-grid-step1-plan.md): a grid like the others.
 // Each triangle of the triangle grid is cut into six along its three medians (the 30-60-90 triangles of the "kisrhombille"
 // tiling). Cell corners must stay whole-number lattice points, so the lattice unit is 1/6 of a coarse triangle's side:
 // one coarse unit rhombus is 6 x 6 lattice units and holds 12 fine cells.
@@ -1360,7 +1359,6 @@ const sizeFor=(sym,N)=>{const g=gridOf(sym),i=GRID.sizes.indexOf(N);return g.siz
 //   Vertices (inside a 6 x 6 unit): coarse corners (0,0) (12 cells meet), triangle middles (2,2) and (4,4) (6 meet),
 //   edge middles (3,0), (0,3), (3,3) (4 meet). Every cell has the same area (3 lattice units squared).
 // Groups fp3 and fp6 use the same matrices as p3 and p6 (they are linear, so scaling the lattice changes nothing).
-const FINE_ON=/[?&]fine\b/.test(location.search)||!!window.FINE_GRID;
 const FINE=(()=>{
   const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
   // the 12 cells of unit (0,0): corners in lattice units, turned the same way as the other grids' (cross product > 0)
@@ -1543,11 +1541,9 @@ const FINE=(()=>{
     basis:SQUARE.basis
   };
 })();
-if(FINE_ON){
-  GRIDS.push(FINE);
-  // the hidden kind-of-repeat menu must know the two new kinds (menus set by value)
-  for(const [v,t] of [['fp3','Fine third turns'],['fp6','Fine sixth turns']])$('sym').append(new Option(t,v));
-}
+GRIDS.push(FINE);
+// the hidden kind-of-repeat menu must know the two new kinds (menus set by value)
+for(const [v,t] of [['fp3','Fine third turns'],['fp6','Fine sixth turns']])$('sym').append(new Option(t,v));
 // ---------- tile state ----------
 // Every set of matching cells has one base cell in the N x N tile. For base cell k we store
 // which species and which copy owns it, so gaps and overlaps are impossible by construction.
@@ -7210,7 +7206,6 @@ function openFile(text,name){
 // design from My designs instead (galleryBring, 30).
 let tooBig={};try{tooBig=JSON.parse(localStorage.getItem('monotile-toobig'))||{};}catch(e){}
 function keepLocal(item,text,key){
-  if(FINE_ON)return;  // the fine grid test version saves nothing
   const mark=()=>localStorage.setItem('monotile-toobig',JSON.stringify(tooBig));
   try{localStorage.setItem(item,text);if(tooBig[item]){delete tooBig[item];mark();}}
   catch(e){
@@ -11536,7 +11531,6 @@ function gallerySig(design){
   return JSON.stringify(d);
 }
 function galleryAuto(){
-  if(FINE_ON)return;
   if(!galleryReady)return;
   // the starting point of a design just opened is taken now, before its first change (else that change would be the
   // starting point, and not be kept)
@@ -11555,7 +11549,6 @@ function galleryRun(){
 }
 // write what is on screen now, if it changed; the entry is made at once, the write finishes later
 function galleryFlush(){
-  if(FINE_ON)return null;
   clearTimeout(galleryTimer);
   if(!galleryReady||timer)return null;
   const key=galleryKey();let sig,gd;galleryPending='';
@@ -13497,15 +13490,6 @@ $('ideaGo').href=IDEAS_URL;
 $('ideaGo').onclick=()=>{ideaSeen();ideaHide();say('The ideas board opens on GitHub in a new tab. Thank you!');};
 $('ideaX').onclick=()=>ideaHide();
 addEventListener('resize',()=>{if(!$('ideaTip').hidden)ideaPlace();});
-// ---------- fine grid test version: start-up (phase 13 prototype; only with ?fine or window.FINE_GRID) ----------
-// Opens a fresh tile of the fine grid at the middle size (?fine=p6 opens sixth turns), one tile. Nothing is saved while it is on
-// (keepLocal, galleryAuto and galleryFlush return early), so a later normal visit never meets a kind of repeat it does not know.
-if(FINE_ON){
-  const kind=/[?&]fine=p6\b/.test(location.search)?'fp6':'fp3';
-  fresh(FINE.sizes[1],kind,1);$('sym').value=kind;$('species').value=1;syncAngle();
-  cache=null;pristine=copy(S);refresh();
-  say('Test version: fine triangles. Nothing here is saved.',true);
-}
 </script>
 </body>
 </html>
