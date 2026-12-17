@@ -95,7 +95,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 9 | More tiling types (batches 9a-9g, see Phase 9 plan) | L | 9a mockup done, 9b done and pushed, 9c done and pushed, 9d done and pushed, 9e done and pushed, 9f done and pushed, 9g done and pushed |
 | P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | Done: P0-P13 pushed (P12 dropped) |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | done and pushed 2026-12-13 (all 7 batches; the looks pass comes later) |
-| R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Reviewed; batch A done and pushed 2026-12-13; B to E done 2026-12-17 on a branch, awaiting the owner's try (plans and outcomes in `reviews/R2-batch-*-plan.md`) |
+| R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Reviewed; batch A done and pushed 2026-12-13; B to E done and pushed 2026-12-17 (plans and outcomes in `reviews/R2-batch-*-plan.md`) |
 | 10 | Hexagon + triangle pairs (see Phase 10 plan) | L | Done and pushed 2026-12-17 (two pairs with exact outlines; flowers dropped; owner: "looks good") |
 | 11 | Print-ready kits | L-XL | First version pushed 2026-12-17 (owner: push it live; 3MFs sliced in PrusaSlicer 2.7, SVGs opened in Inkscape): Share > Print kit (laser sheet SVG, shared edges cut once; 3D bed as multi-colour 3MF or STL, straight walls, fit clearance). Next: painting as raised colour, engraving, better nesting, never-repeating kits |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |

@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ███████████████████░  48 of 51 phases (94%)
+Overall      ███████████████████░  49 of 51 phases (96%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -19,7 +19,7 @@ Overall      ███████████████████░  48 of
 ✅ Brushes and stamps in and out as SVG files                   done
 ✅ UI review and redesign (including hotkeys)                      done
 ✅ New starter designs                                             done
-🔶 Whole-app speed review                                          1 of 5 batches
+✅ Whole-app speed review                                          done
 ✅ Old side menus moved into the new design                       done
 ✅ Hot ring, Explore, brush window and our own icons              done
 🔶 Drawing with objects (cut, copy, paste and more)                3 of 4 steps done
