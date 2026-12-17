@@ -75,7 +75,7 @@
       }
       act.lastW=W;clearInk();
     }
-    draw();
+    if(act.kind==='move')drawPan();else draw();
   };
   acv.onpointerup=acv.onpointercancel=ev=>{
     if(!points.delete(ev.pointerId))return;

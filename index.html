@@ -9205,21 +9205,60 @@ const aper=(()=>{
     const {s,m}=view(w,h),pad=5*s;
     return model.tiles.filter(q=>{const [x,y]=apT(m,q.c);return x>-pad&&y>-pad&&x<w+pad&&y<h+pad;});
   }
+  // Item 12 (R2 batch B): while the pattern is only being moved (drawPan), the finished picture is slid over by a whole number of
+  // pixels and only the strips that came into view are drawn, in the same order and the same way as a full draw. Anything else
+  // (draw) makes a full draw; so does a change in anything the picture is made of (sceneKey).
+  const SETTLE_MS=140;
+  let lastScene=null,scratchCv=null,panNext=false,fullNext=true,slid=0,settleTimer=0;
+  const sceneKey=(w,h,k,bg)=>[w,h,k,bg,model,D.tiling,shape,D.strokes.length,$('atheme').value,$('aby').value,$('anight').checked,$('alines').checked,
+    ...shape.flatMap(x=>[x.path,x.def,x.ink]),!!act&&act.kind!=='move'];
   function drawTiles(){
     queued=false;if(!on)return;
     const w=acv.clientWidth,h=acv.clientHeight,k=window.devicePixelRatio||1;if(!w||!h)return;
-    if(acv.width!==Math.round(w*k)||acv.height!==Math.round(h*k)){acv.width=Math.round(w*k);acv.height=Math.round(h*k);}
-    paintTiles(a,w,h,k,getComputedStyle(document.body).backgroundColor);drawOver();
+    if(acv.width!==Math.round(w*k)||acv.height!==Math.round(h*k)){acv.width=Math.round(w*k);acv.height=Math.round(h*k);lastScene=null;}
+    const bg=getComputedStyle(document.body).backgroundColor,pn=panNext&&!fullNext;panNext=false;fullNext=false;
+    const key=sceneKey(w,h,k,bg),m=view(w,h).m,ls=lastScene;let done=false;
+    if(pn&&ls&&ls.key.length===key.length&&key.every((v,i)=>v===ls.key[i])&&[0,1,2,3].every(i=>m[i]===ls.m[i])){
+      const dx=(m[4]-ls.m[4])*k,dy=(m[5]-ls.m[5])*k,ix=Math.round(dx),iy=Math.round(dy),Wd=acv.width,Hd=acv.height;
+      if(Math.abs(dx-ix)<1e-3&&Math.abs(dy-iy)<1e-3&&Math.abs(ix)<Wd&&Math.abs(iy)<Hd){
+        if(ix||iy){
+          if(!scratchCv)scratchCv=document.createElement('canvas');
+          if(scratchCv.width!==Wd||scratchCv.height!==Hd){scratchCv.width=Wd;scratchCv.height=Hd;}
+          const sx=scratchCv.getContext('2d');sx.setTransform(1,0,0,1,0,0);sx.globalCompositeOperation='copy';sx.drawImage(acv,0,0);sx.globalCompositeOperation='source-over';
+          a.setTransform(1,0,0,1,0,0);a.globalCompositeOperation='copy';a.drawImage(scratchCv,ix,iy);a.globalCompositeOperation='source-over';
+          const rows=iy>0?[iy,Hd]:[0,Hd+iy],strips=[];
+          if(iy)strips.push(iy>0?[0,0,Wd,iy]:[0,Hd+iy,Wd,Hd]);
+          if(ix)strips.push(ix>0?[0,rows[0],ix,rows[1]]:[Wd+ix,rows[0],Wd,rows[1]]);
+          for(const r of strips)paintTiles(a,w,h,k,bg,r);
+        }
+        done=true;slid++;
+      }
+    }
+    if(!done)paintTiles(a,w,h,k,bg);
+    // a slid picture can differ from a drawn one by a shade at a few edge pixels (the browser rounds coordinates a hair differently
+    // after a shift): when the pattern comes to rest it is drawn in full, so what stays on screen is exactly the drawn one
+    clearTimeout(settleTimer);if(done)settleTimer=setTimeout(()=>{if(on)draw();},SETTLE_MS);
+    lastScene={key:sceneKey(w,h,k,bg),m};drawOver();  // (the key again: painting makes each shape's doodle list the first time)
   }
-  // the pattern in context a: w x h screen units at k pixels each, on background bg (also used for pictures)
-  function paintTiles(a,w,h,k,bg){
-    a.setTransform(1,0,0,1,0,0);a.fillStyle=bg;a.fillRect(0,0,Math.round(w*k),Math.round(h*k));
+  // the pattern in context a: w x h screen units at k pixels each, on background bg (also used for pictures).
+  // clip = [x0,y0,x1,y1] in pixels: only that part is drawn (everything else in a stays as it was)
+  function paintTiles(a,w,h,k,bg,clip){
+    a.setTransform(1,0,0,1,0,0);
+    if(clip){a.save();a.beginPath();a.rect(clip[0],clip[1],clip[2]-clip[0],clip[3]-clip[1]);a.clip();}
+    a.fillStyle=bg;a.fillRect(0,0,Math.round(w*k),Math.round(h*k));
     const {s,m}=view(w,h),fill=colours(),lines=$('alines').checked,list=visible(w,h);
     const paths=shape.map(x=>lighter(x,0.35/(s*k)));
+    // does a copy (its map v, in pixels) reach into the clipped part? (its shape's box, a little wider than the lines)
+    const pad=2*k+3,hits=(i,v)=>{
+      const x=shape[i];if(!x.bb||x.bbOf!==x.def){let a0=Infinity,b0=Infinity,a1=-Infinity,b1=-Infinity;for(const q of x.def){if(q[0]<a0)a0=q[0];if(q[0]>a1)a1=q[0];if(q[1]<b0)b0=q[1];if(q[1]>b1)b1=q[1];}x.bb=[a0,b0,a1,b1];x.bbOf=x.def;}
+      let X0=Infinity,Y0=Infinity,X1=-Infinity,Y1=-Infinity;
+      for(const [u,t] of [[x.bb[0],x.bb[1]],[x.bb[2],x.bb[1]],[x.bb[0],x.bb[3]],[x.bb[2],x.bb[3]]]){const X=v[0]*u+v[2]*t+v[4],Y=v[1]*u+v[3]*t+v[5];
+        if(X<X0)X0=X;if(X>X1)X1=X;if(Y<Y0)Y0=Y;if(Y>Y1)Y1=Y;}
+      return X1+pad>=clip[0]&&X0-pad<=clip[2]&&Y1+pad>=clip[1]&&Y0-pad<=clip[3];};
     // all tiles of one colour go into one path: far fewer drawing calls than tile by tile
     const groups=new Map(),places=list.map(q=>{
       const v=mulT([k,0,0,k,0,0],mulT(m,q.t));return {q,v,as:{a:v[0],b:v[1],c:v[2],d:v[3],e:v[4],f:v[5]}};});
-    for(const {q,as} of places){const c=fill(q);let g=groups.get(c);if(!g)groups.set(c,g=new Path2D());g.addPath(paths[q.k],as);}
+    for(const {q,as,v} of places){const c=fill(q);let g=groups.get(c);if(!g)groups.set(c,g=new Path2D());if(!clip||hits(q.k,v))g.addPath(paths[q.k],as);}
     for(const [c,g] of groups){a.fillStyle=c;a.fill(g);}
     // a hairline in the fill colour hides the seams between neighbours
     // lines one screen pixel wide or less are far quicker to draw, so use those when tiles are small
@@ -9237,6 +9276,7 @@ const aper=(()=>{
         a.setTransform(1,0,0,1,0,0);a.imageSmoothingEnabled=true;
         if(!x.spr||x.spr.pic!==pic.id)x.spr={pic:pic.id,ways:x.spr?x.spr.ways:new Map(),made:new Set()};
         for(const p of here){
+          if(clip&&!hits(i,p.v))continue;
           const v=p.v,key=Math.round(v[0]*1e3)+','+Math.round(v[1]*1e3)+','+Math.round(v[2]*1e3)+','+Math.round(v[3]*1e3);
           let sp=x.spr.ways.get(key);
           if(!x.spr.made.has(key)){
@@ -9253,8 +9293,11 @@ const aper=(()=>{
         return;
       }
     });
+    if(clip)a.restore();
   }
-  const draw=()=>{if(on&&!queued){queued=true;requestAnimationFrame(drawTiles);}};
+  const draw=()=>{fullNext=true;if(on&&!queued){queued=true;requestAnimationFrame(drawTiles);}};
+  // only the pattern was moved (a drag, a pan): drawTiles may slide the finished picture instead of drawing it all again
+  const drawPan=()=>{if(on&&!queued){queued=true;panNext=true;requestAnimationFrame(drawTiles);}};
 
   // ---------- aperiodic: edge editor picture, saving, side panel, undo ----------
   // (still inside the aperiodic closure, which 27a opens and 27g closes)
@@ -9642,7 +9685,7 @@ const aper=(()=>{
       }
       act.lastW=W;clearInk();
     }
-    draw();
+    if(act.kind==='move')drawPan();else draw();
   };
   acv.onpointerup=acv.onpointercancel=ev=>{
     if(!points.delete(ev.pointerId))return;
@@ -9806,7 +9849,7 @@ const aper=(()=>{
   setAtool('push');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
-  return {get on(){return on;},get canRedo(){return future.length>0;},hasDoodles:()=>D.strokes.some(s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling),enter,leave,open,reopen,letGo,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
+  return {get on(){return on;},get canRedo(){return future.length>0;},hasDoodles:()=>D.strokes.some(s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling),enter,leave,open,reopen,letGo,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},draw,get slid(){return slid;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
 })();
 // ---------- frame: picture cards, zoom and view buttons, light/dark, shortcuts ----------
 // The floating pieces around the artwork. They act on whichever editor is showing.

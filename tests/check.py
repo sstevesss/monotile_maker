@@ -3613,6 +3613,47 @@ with page_with_hooks(HOOK) as (page, errors):
           [pk_start, pk_closed, pk_open, pk_px, pk_px2])
     pk_cx.close()
 
+    # ----- R2 batch B item 12: panning never-repeating tiles slides the finished picture and draws only the strips that came into view
+    ap_errs = []
+    ap_cx = page.context.browser.new_context(viewport={"width": 1000, "height": 800})
+    apg = ap_cx.new_page()
+    apg.on("pageerror", lambda e: ap_errs.append(str(e)[:200]))
+    apg.add_init_script("localStorage.setItem('monotile-hello','1')")
+    apg.goto(page.url.split("#")[0])
+    apg.wait_for_timeout(400)
+    apg.evaluate("setTool('push');aper.enter();popsClose()")
+    # the pixels of the canvas now, and after a full redraw of the same view
+    APX = "()=>{const c=$('ac'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return d;}"
+    apg.evaluate("window.__same=(a,b)=>{if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;};0")
+    SAME_AS_FULL = "()=>{const a=$('ac').getContext('2d').getImageData(0,0,$('ac').width,$('ac').height).data;aper.draw();return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('ac').getContext('2d').getImageData(0,0,$('ac').width,$('ac').height).data;r(__same(a,b));})));}"
+    for kind, zoom, rot in (("spectre", 6, 0), ("spectre", 26, 0), ("penrose", 6, 0), ("penrose", 6, 17), ("bee", 12, 0), ("hat", 26, 0)):
+        apg.evaluate(f"pickRepeat('aper:{kind}');popsClose();setSlider('azoom',{zoom});setSlider('arot',{rot})")
+        apg.wait_for_timeout(300)
+        apg.evaluate("document.querySelector('[data-atool=move]').click();document.activeElement.blur()")
+        if kind == "spectre" and zoom == 26:  # doodles are moved with the picture too
+            apg.evaluate("document.querySelector('[data-atool=doodle]').click()")
+            for i in range(3):
+                apg.mouse.move(300, 250 + 60 * i); apg.mouse.down(); apg.mouse.move(560, 300 + 60 * i, steps=8); apg.mouse.up()
+            apg.evaluate("document.querySelector('[data-atool=move]').click();document.activeElement.blur()")
+        oks = []
+        slid0 = apg.evaluate("aper.slid")
+        mids = []
+        for dx, dy in ((40, 12), (-80, 4), (4, -60), (-120, -90), (200, 150)):
+            apg.mouse.move(500, 400); apg.mouse.down()
+            n = 4
+            for i in range(1, n + 1):  # whole pixels at each step, as a real mouse sends them
+                apg.mouse.move(500 + dx * i // n, 400 + dy * i // n)
+                apg.wait_for_timeout(40)
+            # while the button is still down the slid picture is only a shade off the drawn one at a few edge pixels
+            mids.append(apg.evaluate("()=>{const c=$('ac'),a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;aper.draw();return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0,big=0;for(let i=0;i<a.length;i+=4){const d=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));if(d)n++;if(d>40)big++;}r([n,big,a.length/4]);})));}"))
+            apg.mouse.up()
+            apg.wait_for_timeout(400)  # at rest it is drawn in full
+            oks.append(apg.evaluate("()=>{const c=$('ac');return window.__before=c.getContext('2d').getImageData(0,0,c.width,c.height).data.length>0;}") and apg.evaluate(SAME_AS_FULL))
+        slid = apg.evaluate("aper.slid") - slid0
+        check(f"item 12 ({kind}, zoom {zoom}, turn {rot}): panning slides the picture (used {slid} times); mid-drag it is within a few shades of a full draw at under 8% of pixels (fewer than 50 pixels off by more than 40 of 255); at rest it equals a full draw exactly",
+              all(oks) and slid >= 5 and all(m[0] < 0.08 * m[2] and m[1] < 50 for m in mids) and not ap_errs, [oks, slid, mids, ap_errs])
+    ap_cx.close()
+
     # ----- I8 step 2a: ready shapes and Corners (08i)
     page.evaluate("localStorage.clear()")
     page.reload()
