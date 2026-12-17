@@ -906,6 +906,13 @@ Owner's ask after phase 10: record this in the plan ("we can probably think of a
   grid and refine on release; lean on the speed work still to come (R2 batches B-E) before starting; time `bench.py` rows
   for it from day one with the p95 under 16 ms target.
 - **Next step:** a short review (what it enables, measured cost on a prototype grid) for the owner before any building.
+- **Prototype (2026-12-17, branch claude/project-thread-1lh5ut, plan `reviews/13-fine-grid-prototype-plan.md`):** `02b-grid-fine.js`, groups
+  `fp3`/`fp6`, only with `?fine` (nothing saved then). Lattice unit = 1/6 of a triangle side; vertices meet 4, 6 or 12 cells (09 and 11 generalised,
+  other grids bit-identical; full check.py 636/636). Measured (`tests/bench_fine.py`): at equal cell counts the fine grid costs the same as today
+  in every row (push p95 4-13 ms, painted push p95 17-35 like p3/p6). At six times the cells: plain push p95 15 ms, painted push p95 46, Grow p95
+  24 (fp3) and 72 (fp6: `near()` scans a square window). So: offer Detail sizes with today's cell counts, not six times more. A p3 hexagon turned
+  30 degrees cannot tile (lattice fixes its turn). Open: brush size counts lattice units (6x smaller on screen), Repeat button has no picture,
+  two-tile split not straight, no mirror kinds yet.
 
 ## Paint update (planned 2026-12-05)
 The owner's brief is saved word for word in `PAINT_BRIEF.md`; the look reference for magic brushes and effects is
