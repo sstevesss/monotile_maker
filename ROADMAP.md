@@ -96,7 +96,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | Done: P0-P13 pushed (P12 dropped) |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | done and pushed 2026-12-13 (all 7 batches; the looks pass comes later) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Reviewed; batch A done and pushed 2026-12-13, B to E to come |
-| 10 | Hexagon + triangle pairs (see Phase 10 plan) | L | Built 2026-12-17 (two pairs; flowers dropped), not pushed: awaiting the owner's try |
+| 10 | Hexagon + triangle pairs (see Phase 10 plan) | L | Done and pushed 2026-12-17 (two pairs with exact outlines; flowers dropped; owner: "looks good") |
 | 11 | Print-ready kits | L-XL | After the paint update and the reviews |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
 | 13 | A finer triangle grid: twelve straight directions (see "Phase 13 idea") | L | Idea recorded 2026-12-17 (owner: record it, and find a way to keep it buttery smooth); not planned in detail yet |
