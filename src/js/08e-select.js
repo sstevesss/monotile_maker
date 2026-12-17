@@ -20,11 +20,11 @@ var sel=null;           // {items:[{g,h}], c, u, v, art} or {old:{s,t}, c, u, v}
 var selBy='tap';        // 'tap' or 'lasso'
 var oldMove=null;       // while dragging the Old painting: {s, T} its tile-frame movement
 const SEL_LIVE=400,SEL_HIT=7,SEL_HANDLE=10,SEL_TURN=28,SEL_DOT=8;
-var selAlt=false;
+var selAlt=false;       // Alt held over the box (for the pointer's look)
 var selDot=null;        // the picked corner dot: {g: the recipe in sel.items[0], i: its corner}
 var selLastTap=null;    // the last press {t,p}, for the double press
 var selDotSaid=false;   // the hint about corners, said once a visit
-var selNew=null;        // while the pointer is near an edge: where a double press would add a corner       // Alt held over the box (for the pointer's look)
+var selNew=null;        // while the pointer is near an edge: where a double press would add a corner
 const mArr=M=>[M.a,M.b,M.c,M.d,M.e,M.f];
 const linOf=(A,v)=>[A[0]*v[0]+A[2]*v[1],A[1]*v[0]+A[3]*v[1]];
 // the nearest turn and uniform scale of a linear map (same size, same side up): a stamp's share of a slant
