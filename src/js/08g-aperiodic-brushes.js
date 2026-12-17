@@ -65,12 +65,12 @@ function aperDrawRec(c,g){
 // a tile shape's doodles as SVG, as svgLayer (08c) writes a layer: es the bent doodles in order (rich ones carry their
 // recipe g; plain ones p, c, w), box [x0,y0,x1,y1] the tile's box in its own units, id a prefix for filter and mask ids
 function aperSvg(es,box,id){
-  const [x0,y0,x1,y1]=box,reg=`x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}"`;let out='',n=0;
+  const reg=svReg(box);let out='',n=0;
   for(const e of es){
     if(!e.rich){out+=`<path d="M${(e.p.length>1?e.p:[e.p[0],e.p[0]]).map(q=>svP(q[0],q[1])).join('L')}" stroke="${e.c}" stroke-width="${svN(e.w)}"${SV_LINE}/>`;continue;}
     const g=e.g,a=opOf(g);
     // svgFx sizes its filter from the recipe's grid box: here that is the tile's own box
-    gridBoxes.set(g,[x0,y0,x1,y1]);
+    gridBoxes.set(g,box.slice(0,4));
     const soft=body=>{if(!g.sf)return body;const fid=id+'s'+(n++);
       return `<filter id="${fid}" filterUnits="userSpaceOnUse" ${reg}><feGaussianBlur stdDeviation="${svN(SOFT_BLUR*g.w*g.sf)}"/></filter><g filter="url(#${fid})">${body}</g>`;};
     if(g.e){let m=soft(svgRec(g,I6,I6,undefined,'#000000'));if(g.op&&g.op<1)m=`<g opacity="${svN(g.op)}">${m}</g>`;const mid=id+'e'+(n++);

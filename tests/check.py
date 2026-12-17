@@ -2589,6 +2589,16 @@ with page_with_hooks(HOOK) as (page, errors):
     check("R2 E: one polyHas gives the same answer as the three written-out point-in-polygon loops (400,000 random cases, with points on edges and corners)",
           pip == [0, 400000, True], pip)
 
+    # ----- R2 batch E tidying: one svReg (and svBox) for the filter and mask boxes of the SVG
+    reg = page.evaluate("""()=>{let t=17;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
+      const oldReg=(x0,y0,x1,y1)=>`x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}"`;
+      let bad=0;for(let i=0;i<20000;i++){const b=[r()*100-50,r()*100-50,r()*100,r()*100];if(svReg(b)!==oldReg(...b))bad++;}
+      const g={k:'line',c:'#000000',p:[1,2,5,6,9,3],w:1.5},Xs=[[1,0,0,1,0,0],[0,1,1,0,3,4],[-1,0,0,1,7,-2]];
+      const q=gridBox(g);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+      for(const X of Xs)for(let k=0;k<4;k++){const gx=k&1?q[2]:q[0],gy=k&2?q[3]:q[1],x=X[0]*gx+X[2]*gy+X[4],y=X[1]*gx+X[3]*gy+X[5];if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}
+      return [bad,JSON.stringify(svBox(g,Xs))===JSON.stringify([x0,y0,x1,y1])];}""")
+    check("R2 E: svReg writes the same filter box text as the two written-out copies did, and svBox finds the same box", reg == [0, True], reg)
+
     # ----- R2 batch D item 14: the SVG writes each stroke once and uses it for every copy in a kaleidoscope
     page.evaluate("""()=>{$('sym').value='p6m';fresh(36,'p6m',1);if(!isFree('p6m'))setSlider('angle',GRID.angle);setSlider('stretch',1);
       setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""")
