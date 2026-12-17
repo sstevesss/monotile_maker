@@ -454,13 +454,16 @@ function showMagicBox(){
 function magicEdit(done,shuffle){
   const g=lastMagicRec();if(!g){magicBefore=null;return;}
   if(!magicBefore)magicBefore=copy(S);
-  const m=magicLink(g),wp=val('mWidth')/100;if(shuffle)m.base={...m.base,sd:Math.floor(Math.random()*4294967296)};
+  const m=magicLink(g),wp=val('mWidth')/100,key=['mWidth','mLeaf','mSpace','mGap','mLen'].map(val).join();
+  // (letting go of a slider: the last 'input' already made this very recipe, so only the Undo step is closed)
+  if(done&&!shuffle&&m.k===key){const before=magicBefore;magicBefore=null;if(changed(before))remember(before);return;}
+  if(shuffle)m.base={...m.base,sd:Math.floor(Math.random()*4294967296)};
   const b=m.base,n={...b};delete n.live;
   n.w=r3(b.w*wp);if(b.ws)n.ws=b.ws.map(x=>r3(x*wp));
   const set=(k,v,plain)=>{if(Math.abs(v-plain)<1e-9)delete n[k];else n[k]=r3(v);};
   if(b.mg==='vine'){set('ls',val('mLeaf')/100,1);set('lg',val('mSpace')/100,1);}
   else{set('gp',val('mGap')/100,b.pb.gap);set('pl',val('mLen')/100,1);}
-  S.art=artWith(S.art,new Map([[g,n]]));magicMine.set(n,{base:m.base,wp});autosave();redraw();
+  S.art=artWith(S.art,new Map([[g,n]]));magicMine.set(n,{base:m.base,wp,k:key});autosave();redraw();
   if(done){const before=magicBefore;magicBefore=null;if(changed(before))remember(before);}
 }
 for(const id of ['mWidth','mLeaf','mSpace','mGap','mLen'])for(const el of [$(id),$(id+'N')]){

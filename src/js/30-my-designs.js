@@ -68,8 +68,8 @@ async function galleryNewName(){
 }
 const galleryId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 // an entry for what is on screen (id and created kept from old, if given)
-function galleryEntry(old,name){
-  const {w,kind}=galleryDesign();w.meta.name=name;
+function galleryEntry(old,name,design){
+  const {w,kind}=design||galleryDesign();w.meta.name=name;
   return {id:old?old.id:galleryId(),name,created:old?old.created:w.meta.saved,saved:w.meta.saved,mode:w.mode,kind,thumb:galleryThumb(),data:JSON.stringify(w)};
 }
 // the name of the design on screen follows a rename of its entry
@@ -175,8 +175,8 @@ var galleryReady=false,galleryBase={},galleryWritten={},galleryLost={},galleryTi
 // galleryPending: the editor with a change not written yet; galleryWriting: the one being written; galleryBusy: done when every write so far is
 var galleryPending='',galleryWriting='',galleryBusy=null;
 // what counts as a change: the design without the view (zoom, pan, turn)
-function gallerySig(){
-  const {w}=galleryDesign(),d={...w.design};for(const k of ['view','pan','zoom','rot'])delete d[k];
+function gallerySig(design){
+  const {w}=design||galleryDesign(),d={...w.design};for(const k of ['view','pan','zoom','rot'])delete d[k];
   return JSON.stringify(d);
 }
 function galleryAuto(){
@@ -200,8 +200,8 @@ function galleryRun(){
 function galleryFlush(){
   clearTimeout(galleryTimer);
   if(!galleryReady||timer)return null;
-  const key=galleryKey();let sig;galleryPending='';
-  try{sig=gallerySig();}catch(e){return null;}
+  const key=galleryKey();let sig,gd;galleryPending='';
+  try{gd=galleryDesign();sig=gallerySig(gd);}catch(e){return null;}  // (the design is packed once, for the check and for the entry)
   let id=galleryCur[key];
   if(galleryRelink(key,sig))return null;
   if(galleryBase[key]===undefined){galleryBase[key]=sig;galleryStatus();return null;}
@@ -210,7 +210,7 @@ function galleryFlush(){
   }else if(sig===galleryWritten[key]){galleryStatus();return null;}
   galleryWriting=key;galleryStatus('saving');
   // the picture, the design and the entry's id are settled now, before anything changes
-  const now=galleryEntry(null,'');id=id||now.id;
+  const now=galleryEntry(null,'',gd);id=id||now.id;
   galleryCur[key]=id;galleryKeep();galleryWritten[key]=sig;
   const job=(async()=>{
     const old=await galleryGet(id).catch(()=>null);

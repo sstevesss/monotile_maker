@@ -2533,6 +2533,34 @@ with page_with_hooks(HOOK) as (page, errors):
           "a new or renamed brush or a removed one still redraw it", lib["first"] > 20 and lib["again"] == 0 and lib["same"] and lib["ink"] and lib["added"]
           and lib["renamed"] and lib["removed"], lib)
 
+    # ----- R2 batch E item 20: letting go of a magic slider, and a quiet save of My designs, do their work once
+    page.evaluate("""()=>{$('sym').value='p1';fresh(32,'p1',1);setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""")
+    to_paint(page)
+    paint_tool(page, "pencil")
+    page.click("#magicBtn")
+    page.click('[data-paint="vine"]')
+    X, Y = box["x"], box["y"]
+    page.mouse.move(X + 220, Y + 300)
+    page.mouse.down()
+    for i in range(25):
+        page.mouse.move(X + 220 + i * 10, Y + 300 + 15 * ((i % 4) - 2))
+    page.mouse.up()
+    page.evaluate("draw()")
+    sl = page.evaluate("""()=>{const out={calls:0};const aw=artWith;artWith=function(...a){out.calls++;return aw.apply(this,a);};
+      const n0=past.length,fire=(id,v,done)=>{setSlider(id,v);$(id).dispatchEvent(new Event('input'));if(done)$(id).dispatchEvent(new Event('change'));};
+      fire('mLeaf',180,false);fire('mLeaf',200,false);const drag=out.calls;fire('mLeaf',220,false);$('mLeaf').dispatchEvent(new Event('change'));
+      out.letGo=out.calls-drag-1;  // work done by the 'change' alone: input made 1 call
+      const g=lastMagicRec();out.ls=g.ls;out.steps=past.length-n0;out.look=JSON.stringify(artSave(S.art));
+      // the same in one go with the old way (the key forgotten, so letting go rebuilds): the recipe comes out the same
+      magicMine.get(g).k=null;const before=out.calls;$('mLeaf').dispatchEvent(new Event('change'));out.rebuilt=out.calls-before;out.same=JSON.stringify(artSave(S.art))===out.look;
+      artWith=aw;return out;}""")
+    gsave = page.evaluate("""async()=>{let n=0;const gd=galleryDesign;galleryDesign=function(...a){n++;return gd.apply(this,a);};
+      galleryReady=true;const key=galleryKey();delete galleryCur[key];galleryBase[key]=gallerySig();n=0;
+      S.art=S.art.slice(0,-1);cache=null;galleryFlush();const calls=n;galleryDesign=gd;await galleryBusy;return calls;}""")
+    check("R2 E20: letting go of a magic slider closes the Undo step without making the stroke again (one rebuild per slider move, "
+          "the same recipe as a rebuild gives, one Undo step), and a quiet save of My designs packs the design once",
+          sl["letGo"] == 0 and sl["rebuilt"] == 1 and sl["same"] and sl["ls"] == 2.2 and sl["steps"] == 1 and gsave == 1, [sl, gsave])
+
     # ----- R2 batch D item 14: the SVG writes each stroke once and uses it for every copy in a kaleidoscope
     page.evaluate("""()=>{$('sym').value='p6m';fresh(36,'p6m',1);if(!isFree('p6m'))setSlider('angle',GRID.angle);setSlider('stretch',1);
       setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""")
