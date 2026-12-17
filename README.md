@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ███████████████████░  47 of 50 phases (94%)
+Overall      ███████████████████░  48 of 51 phases (94%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -23,10 +23,11 @@ Overall      ███████████████████░  47 of
 ✅ Old side menus moved into the new design                       done
 ✅ Hot ring, Explore, brush window and our own icons              done
 🔶 Drawing with objects (cut, copy, paste and more)                2 of 4 steps done
-⬜ Hexagon + triangle pairs, print-ready kits, photos in tiles     planned
+✅ Hexagon + triangle pairs                                       done
+⬜ Print-ready kits, photos in tiles, a finer triangle grid        planned
 ```
 
-Updated 2026-12-16. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-17. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 

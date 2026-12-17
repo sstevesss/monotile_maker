@@ -35,27 +35,136 @@ const FAMILIES={
     return v-n*N<N*p?[0,Math.floor(x/N),n]:[1,Math.floor(x/N-0.5),n];
   }}
 };
-let family=null; // the last family built, while its shape is untouched
-const untouched=()=>!!family&&S.count===2&&S.sym==='p1'&&S.N===family.N&&S.s.every((v,k)=>v===family.s[k]&&same(S.h[k],family.h[k]));
-function buildPair(name){
-  const N=S.N,at=FAMILIES[name].make(N,shareA());
+// Triangle pairs (phase 10): a family on the triangle grid is a group plus two seed points A and B (lattice coordinates, neither on a
+// turning point). Every cell goes to the nearest copy of a seed, counting B's distance squared lowered by a weight so A gets the
+// slider's share of the cells (a power diagram: pieces are convex where the maps allow, and cover everything once).
+// A tile's own frame is its seed's place, so a cell won by the copy g(seed) gets S.h[k]=g.
+const TFAMILIES={
+  hexTri:{sym:'p3',size:80,tip:'A hexagon and a triangle that fit together, with third turns. Slide "Size of tile A": the hexagon loses its corners to triangles until both are triangles. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},          // A = the regular hexagon's middle, B = one of its corners that does not turn
+  triChecker:{sym:'p3',size:50,fixed:true,tip:'Two triangles of the same size, one pointing each way, with third turns. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]}
+};
+const famOf=name=>FAMILIES[name]||TFAMILIES[name];
+// for each base cell and seed: the nearest copy of the seed (screen distance squared, map of the copy)
+function nearSeed(seed){
+  const b=basis(0),d2=new Float64Array(G.K),gs=new Array(G.K),at=new Array(G.K);
   for(let k=0;k<G.K;k++){
-    const [s,m,n]=at(...G.centres[k]);
-    S.s[k]=s;S.h[k]=[1,0,0,1,m*N,n*N];
+    const [cx,cy]=G.centres[k];let best=Infinity;
+    for(const op of G.ops){
+      const [px,py]=ap(op,seed[0],seed[1]),m0=Math.round((cx-px)/G.W),n0=Math.round((cy-py)/G.H);
+      for(let m=m0-1;m<=m0+1;m++)for(let n=n0-1;n<=n0+1;n++){
+        const dx=px+m*G.W-cx,dy=py+n*G.H-cy,X=b.a*dx+b.c*dy,Y=b.b*dx+b.d*dy,d=X*X+Y*Y;
+        if(d<best-1e-7){best=d;gs[k]=comp([1,0,0,1,m*G.W,n*G.H],op);at[k]=[X,Y];}
+      }
+    }
+    d2[k]=best;
+  }
+  return {d2,gs,at};
+}
+function buildTriPair(F){
+  const [A,B]=F.seeds(G.W).map(nearSeed.bind(null)),want=Math.round(shareA()*G.K),hair=curveMetric().to(CELL_HAIR);
+  // A wins where A.d2 < B.d2 + w. The cells are told apart as cellsFor will see them: a hair to one side (CELL_HAIR), so a row of
+  // centres lying exactly on a side goes to one tile or the other as a whole, by the way that side faces. w goes in a gap between two
+  // different differences, the one that gives A the share nearest the slider's.
+  const df=Float64Array.from(A.d2,(d,k)=>d-B.d2[k]+2*((B.at[k][0]-A.at[k][0])*hair[0]+(B.at[k][1]-A.at[k][1])*hair[1])),
+    sorted=Array.from(df).sort((x,y)=>x-y);
+  let w=sorted[0]-1,bestErr=Math.abs(want);
+  for(let i=0;i<sorted.length;i++){
+    if(i+1<sorted.length&&sorted[i+1]-sorted[i]<1e-9)continue;
+    const err=Math.abs(i+1-want);
+    if(err<bestErr){bestErr=err;w=i+1<sorted.length?(sorted[i]+sorted[i+1])/2:sorted[i]+1;}
+  }
+  for(let k=0;k<G.K;k++){if(df[k]<w){S.s[k]=0;S.h[k]=A.gs[k];}else{S.s[k]=1;S.h[k]=B.gs[k];}}
+  return w;
+}
+// The exact outline of a seed pair: the power diagram's own straight sides, as a curve (see 11c). Every junction the cells traced is
+// moved to the point where three seed copies cost the same (A: distance squared, B: distance squared + w, distances as drawn).
+// Needs no frame: the copies of a seed are the same set in any tile frame. Null if anything does not work out.
+function exactSnap(F,w,v){
+  const b=basis(0),B=curveMetric(),cs=[],seen=new Set();
+  F.seeds(G.W).forEach((seed,sp)=>{
+    for(const op of G.ops){
+      const [px,py]=ap(op,seed[0],seed[1]),m0=Math.round((v[0]-px)/G.W),n0=Math.round((v[1]-py)/G.H);
+      for(let m=m0-1;m<=m0+1;m++)for(let n=n0-1;n<=n0+1;n++){
+        const x=px+m*G.W,y=py+n*G.H,key=Math.round(x*64)+','+Math.round(y*64)+','+sp;
+        if(seen.has(key))continue;seen.add(key);
+        const q=B.to([x,y]);cs.push({q,w:sp?w:0,sp});
+      }
+    }
+  });
+  const V=B.to(v),cost=(c,X)=>(c.q[0]-X[0])**2+(c.q[1]-X[1])**2+c.w;
+  cs.forEach(c=>c.d=cost(c,V));cs.sort((a,c)=>a.d-c.d);
+  const top=cs.slice(0,6);
+  for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++)for(let k=j+1;k<top.length;k++){
+    const [a,c1,c2]=[top[i],top[j],top[k]];
+    // |X-q|^2 + w equal: 2(q1-q0).X = |q1|^2-|q0|^2 + w1-w0
+    const r1=[2*(c1.q[0]-a.q[0]),2*(c1.q[1]-a.q[1])],r2=[2*(c2.q[0]-a.q[0]),2*(c2.q[1]-a.q[1])],
+      e1=c1.q[0]**2+c1.q[1]**2-a.q[0]**2-a.q[1]**2+c1.w-a.w,e2=c2.q[0]**2+c2.q[1]**2-a.q[0]**2-a.q[1]**2+c2.w-a.w,
+      det=r1[0]*r2[1]-r1[1]*r2[0];
+    if(Math.abs(det)<1e-9)continue;
+    const X=[(e1*r2[1]-e2*r1[1])/det,(r1[0]*e2-r2[0]*e1)/det],c0=cost(a,X);
+    if(Math.hypot(X[0]-V[0],X[1]-V[1])>2.5||cs.some(c=>cost(c,X)<c0-1e-6))continue;
+    return B.from(X);
+  }
+  return null;
+}
+function exactCurve(F,w){
+  const t=curveTopo();if(t.why)return null;
+  const snap=new Map(),at=p=>{const k=p[0]+','+p[1];if(!snap.has(k))snap.set(k,exactSnap(F,w,p));return snap.get(k);};
+  // the cells' junctions cluster round a true corner (a staircase edge meets it in several places): sides that start and end on the
+  // same exact point are dropped, and the sides left are numbered again
+  const ends=t.sd.map(d=>{const a=at(d.raw[0]),z=at(d.raw[d.raw.length-1]);return a&&z?[a,z]:null;});
+  if(ends.some(e=>!e))return null;
+  const keep=[],num=[];
+  ends.forEach(([a,z],i)=>{if(Math.hypot(a[0]-z[0],a[1]-z[1])>1e-6){num[i]=keep.length;keep.push(i);}});
+  const sd=keep.map(i=>{const [s,b,g,rev]=t.sd[i].pair;return num[b]===undefined?null:[s,num[b],g,rev];});
+  if(sd.some(d=>!d))return null;
+  const P=[];
+  for(let n=0;n<keep.length;n++){
+    if(P[n])continue;
+    const [a,z]=ends[keep[n]],[,b,g,rev]=sd[n];P[n]=bezLine(a,z);
+    if(b!==n)P[b]=(rev?P[n].slice().reverse():P[n]).map(p=>ap(g,p[0],p[1]));
+  }
+  const lp=t.lp.map(l=>l.filter(i=>num[i]!==undefined).map(i=>num[i]));
+  if(lp.some(l=>l.length<3))return null;
+  const sm=P.map(p=>Array.from({length:(p.length-1)/3+1},()=>false));
+  return {P,sm,sd,lp,sig:cellSig()};
+}
+// hand the exact outline to the tile: the cells it holds become the curve's cells, and the curve is the tile's own
+function exactTile(F,w){
+  S.curve=null;cache=null;
+  let cur;try{cur=exactCurve(F,w);}catch(e){cur=null;}
+  if(!cur||rigOf(cur).bad)return false;
+  const r=cellsFor(cur);if(!r)return false;
+  const os=S.s,oh=S.h;S.s=r.s;S.h=r.h;
+  if(![...Array(S.count).keys()].every(s=>S.s.includes(s))||!whole()){S.s=os;S.h=oh;cache=null;return false;}
+  S.curve={...cur,sig:cellSig()};cache=null;return true;
+}
+let family=null; // the last family built, while its shape is untouched
+const untouched=()=>!!family&&S.count===2&&S.sym===family.sym&&S.N===family.N&&S.s.every((v,k)=>v===family.s[k]&&same(S.h[k],family.h[k]));
+function buildPair(name){
+  const F=famOf(name),N=S.N;let w=0;
+  if(F.seeds){S.curve=null;w=buildTriPair(F);}
+  else{
+    const at=F.make(N,shareA());
+    for(let k=0;k<G.K;k++){
+      const [s,m,n]=at(...G.centres[k]);
+      S.s[k]=s;S.h[k]=[1,0,0,1,m*N,n*N];
+    }
   }
   tidy();recentre();
-  family={name,N,s:S.s.slice(),h:S.h.slice()};
+  if(F.seeds)exactTile(F,w);
+  family={name,N,sym:S.sym,s:S.s.slice(),h:S.h.slice()};
 }
 function pickFamily(){
   const name=$('family').value;if(!name||S.count!==2)return;
   stopReplay();
-  const before=copy(S);
-  fresh(sizeFor('p1',before.N),'p1',2);$('sym').value='p1';syncAngle();setSlider('angle',90);setSlider('stretch',1);setSlider('balance',FAMILIES[name].size);
+  const before=copy(S),F=famOf(name),sym=F.sym||'p1';
+  fresh(sizeFor(sym,before.N),sym,2);$('sym').value=sym;syncAngle();setSlider('angle',F.sym?GRID.angle:90);setSlider('stretch',1);setSlider('balance',F.size);
   buildPair(name);remember(before);refresh();
 }
-// resizing an untouched family rebuilds it (the checkerboard only comes in equal halves)
+// resizing an untouched family rebuilds it (the checkerboards only come in equal halves)
 function resizeFamily(){
-  if(!untouched()||family.name==='checker')return;
+  if(!untouched()||famOf(family.name).fixed||family.name==='checker')return;
   stopReplay();commit(()=>buildPair(family.name));
 }
 
