@@ -238,7 +238,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
   its own mirror image (it bounced back and forth, so tidy failed and tiles broke). Rotations around a
   vertex also put copies side by side (square p4 too); handing a cell round those is fine and unchanged.
 - Groups with more than 4 members colour copies 5 and 6 as darker shades of the first three theme colours.
-- Two tiles work on the triangle grid. The starting families are square-only (`p1` square). Saved files
+- Two tiles work on the triangle grid. The square starting families (`FAMILIES`, `p1`) are made from a rule per point of the plane; the triangle ones (`TFAMILIES`, `13-two-tile-families.js`, phase 10: Hexagons and triangles, Triangle checkerboard, both `p3`) are a group plus two seed points, every cell going to the nearest copy of a seed (distance squared on the screen, B's lowered by a weight so A gets "Size of tile A"'s share; `nearSeed`, `buildTriPair`). `famOf(name)` finds either; `family` remembers `sym` too; `pickFamily` starts fresh on the family's own group; `fixed:true` = no resize (like the square Checkerboard). Hexagon flowers on `p6` was tried and dropped (did not read as hexagons). Saved files
   store `sym`, which names the grid; old files have square groups.
 - Cell corners must be whole-number lattice points (paint keys them as `v*10000+u`). `1.5*S.N` is the paint
   layer's margin on every grid. The two-tile families are written in square lattice terms. STL export

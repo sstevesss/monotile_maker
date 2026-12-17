@@ -96,7 +96,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | Done: P0-P13 pushed (P12 dropped) |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | done and pushed 2026-12-13 (all 7 batches; the looks pass comes later) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Reviewed; batch A done and pushed 2026-12-13, B to E to come |
-| 10 | Hexagon + triangle pairs (see Phase 10 plan) | L | Planned 2026-12-17; being built |
+| 10 | Hexagon + triangle pairs (see Phase 10 plan) | L | Built 2026-12-17 (two pairs; flowers dropped), not pushed: awaiting the owner's try |
 | 11 | Print-ready kits | L-XL | After the paint update and the reviews |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
 | I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S | Built and pushed 2026-12-16: "Suggest an idea" in the menu, the phones' Menu and Find anything opens the Ideas category of GitHub Discussions (turned on by the owner the same day). Also a one-time note beside the view bar after a minute of use on a first visit (owner's ask) |
@@ -864,6 +864,19 @@ trip; untouched + resize rebuilds. Add labelled entries to `golden_tri.json` for
 must all still match. Update the check that counts five pairs.
 Speed: building a pair is a one-off (bisection of w over G.K cells, at most ~30 rounds); measure it once at detail 72.
 Not in this phase: p31m pairs, hexagons with curved sides, mixing triangle and square cells.
+
+### Phase 10 notes (built 2026-12-17)
+- Built: `TFAMILIES` in `13-two-tile-families.js` (seed-based families, `nearSeed`/`buildTriPair`; the share is set by ordering cells on
+  (distance to A) - (distance to B) and giving A the first share of them, so no bisection is needed; pickFamily at detail 72 measured about 46 ms, fresh tile included).
+  Families kept: **Hexagons and triangles** (`hexTri`, p3; starts at 80% so a hexagon with three small triangles; the slider takes it to two triangles
+  at 50% and then roles swap) and **Triangle checkerboard** (`triChecker`, p3, fixed at 50%). Both in `#family`, the library's Pairs row (seven pairs now), with
+  their own tips and pictures (`tools/make_repeats.py` PAIR now draws every copy of the family's group; the other pictures came out unchanged).
+- Correction to the plan: the triangle sides do **not** lie on grid lines. A triangle through three turning points is turned 30 degrees to the grid, so its
+  edges zigzag until Smooth step / the smooth setting (the screenshots and library pictures use smoothing). The hexagon's straight sides are also off the grid.
+- Dropped: **Hexagon flowers** (p6). Four seed layouts were drawn; they came out as lopsided pentagons and trapezoids, nothing that read as hexagons or triangles.
+- Checks: new part "triangle pairs" (builds at 18/36/72 and sizes 20-80: gap-free, copies agree, one piece, share within 4%, resize, library pick + Undo, real-mouse push/grow/carve/smooth, file and link round trip).
+  The check that counted five pairs now counts seven. No golden entries added (golden_more's family loop only walks the square `FAMILIES`, on purpose, so its fingerprints are untouched).
+- Not tested: a real phone, 3D/export of these pairs by hand, p31m/p6 pairs (none exist).
 
 ## Paint update (planned 2026-12-05)
 The owner's brief is saved word for word in `PAINT_BRIEF.md`; the look reference for magic brushes and effects is

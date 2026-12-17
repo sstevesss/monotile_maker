@@ -35,27 +35,62 @@ const FAMILIES={
     return v-n*N<N*p?[0,Math.floor(x/N),n]:[1,Math.floor(x/N-0.5),n];
   }}
 };
-let family=null; // the last family built, while its shape is untouched
-const untouched=()=>!!family&&S.count===2&&S.sym==='p1'&&S.N===family.N&&S.s.every((v,k)=>v===family.s[k]&&same(S.h[k],family.h[k]));
-function buildPair(name){
-  const N=S.N,at=FAMILIES[name].make(N,shareA());
+// Triangle pairs (phase 10): a family on the triangle grid is a group plus two seed points A and B (lattice coordinates, neither on a
+// turning point). Every cell goes to the nearest copy of a seed, counting B's distance squared lowered by a weight so A gets the
+// slider's share of the cells (a power diagram: pieces are convex where the maps allow, and cover everything once).
+// A tile's own frame is its seed's place, so a cell won by the copy g(seed) gets S.h[k]=g.
+const TFAMILIES={
+  hexTri:{sym:'p3',size:80,tip:'A hexagon and a triangle that fit together, with third turns. Slide "Size of tile A": the hexagon loses its corners to triangles until both are triangles. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},          // A = the regular hexagon's middle, B = one of its corners that does not turn
+  triChecker:{sym:'p3',size:50,fixed:true,tip:'Two triangles of the same size, one pointing each way, with third turns. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]}
+};
+const famOf=name=>FAMILIES[name]||TFAMILIES[name];
+// for each base cell and seed: the nearest copy of the seed (screen distance squared, map of the copy)
+function nearSeed(seed){
+  const b=basis(0),d2=new Float64Array(G.K),gs=new Array(G.K);
   for(let k=0;k<G.K;k++){
-    const [s,m,n]=at(...G.centres[k]);
-    S.s[k]=s;S.h[k]=[1,0,0,1,m*N,n*N];
+    const [cx,cy]=G.centres[k];let best=Infinity;
+    for(const op of G.ops){
+      const [px,py]=ap(op,seed[0],seed[1]),m0=Math.round((cx-px)/G.W),n0=Math.round((cy-py)/G.H);
+      for(let m=m0-1;m<=m0+1;m++)for(let n=n0-1;n<=n0+1;n++){
+        const dx=px+m*G.W-cx,dy=py+n*G.H-cy,X=b.a*dx+b.c*dy,Y=b.b*dx+b.d*dy,d=X*X+Y*Y;
+        if(d<best-1e-7){best=d;gs[k]=comp([1,0,0,1,m*G.W,n*G.H],op);}
+      }
+    }
+    d2[k]=best;
+  }
+  return {d2,gs};
+}
+function buildTriPair(F){
+  const [A,B]=F.seeds(G.W).map(nearSeed.bind(null)),want=Math.round(shareA()*G.K),order=[...Array(G.K).keys()];
+  // A wins where its distance is shortest relative to B's; the first "want" cells in that order are A's
+  order.sort((i,j)=>(A.d2[i]-B.d2[i])-(A.d2[j]-B.d2[j])||i-j);
+  order.forEach((k,i)=>{if(i<want){S.s[k]=0;S.h[k]=A.gs[k];}else{S.s[k]=1;S.h[k]=B.gs[k];}});
+}
+let family=null; // the last family built, while its shape is untouched
+const untouched=()=>!!family&&S.count===2&&S.sym===family.sym&&S.N===family.N&&S.s.every((v,k)=>v===family.s[k]&&same(S.h[k],family.h[k]));
+function buildPair(name){
+  const F=famOf(name),N=S.N;
+  if(F.seeds)buildTriPair(F);
+  else{
+    const at=F.make(N,shareA());
+    for(let k=0;k<G.K;k++){
+      const [s,m,n]=at(...G.centres[k]);
+      S.s[k]=s;S.h[k]=[1,0,0,1,m*N,n*N];
+    }
   }
   tidy();recentre();
-  family={name,N,s:S.s.slice(),h:S.h.slice()};
+  family={name,N,sym:S.sym,s:S.s.slice(),h:S.h.slice()};
 }
 function pickFamily(){
   const name=$('family').value;if(!name||S.count!==2)return;
   stopReplay();
-  const before=copy(S);
-  fresh(sizeFor('p1',before.N),'p1',2);$('sym').value='p1';syncAngle();setSlider('angle',90);setSlider('stretch',1);setSlider('balance',FAMILIES[name].size);
+  const before=copy(S),F=famOf(name),sym=F.sym||'p1';
+  fresh(sizeFor(sym,before.N),sym,2);$('sym').value=sym;syncAngle();setSlider('angle',F.sym?GRID.angle:90);setSlider('stretch',1);setSlider('balance',F.size);
   buildPair(name);remember(before);refresh();
 }
-// resizing an untouched family rebuilds it (the checkerboard only comes in equal halves)
+// resizing an untouched family rebuilds it (the checkerboards only come in equal halves)
 function resizeFamily(){
-  if(!untouched()||family.name==='checker')return;
+  if(!untouched()||famOf(family.name).fixed||family.name==='checker')return;
   stopReplay();commit(()=>buildPair(family.name));
 }
 

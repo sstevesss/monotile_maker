@@ -808,6 +808,82 @@ with page_with_hooks(HOOK) as (page, errors):
     to_mode(page, 1)
     check("triangle grid: one-tile design kept", page.evaluate("S.sym") == "p3")
 
+    # ----- triangle pairs (phase 10): hexagons and triangles, triangle checkerboard
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    to_mode(page, 2)
+    TRI_PAIRS = ["hexTri", "triChecker"]
+    PAIR_BUILD = """([name,N,share])=>{fresh(N,'p3',2);$('family').value=name;pickFamily();
+      if(share&&!famOf(name).fixed){setSlider('balance',share);resizeFamily();}
+      const sizes=tileSizes(),px=[0,1].map(s=>tilePixels(s).length);
+      return {sym:S.sym,N:S.N,count:S.count,untouched:untouched(),sel:$('family').value,whole:whole(),sizes,K:G.K,ang:val('angle'),
+        inv:(()=>{let bad=0;for(let i=0;i<400;i++){const x=(Math.random()*200|0)-100,y=(Math.random()*200|0)-100,
+          op=G.ops[Math.random()*G.ops.length|0],e=comp([1,0,0,1,G.W*((Math.random()*5|0)-2),G.H*((Math.random()*5|0)-2)],op),
+          q=ap(e,...GRID.centre(x,y)),a=owner(x,y),c=owner(...GRID.cellAt(q[0],q[1]));if(a.s!==c.s||!same(comp(e,a.t),c.t))bad++;}return bad;})()};}"""
+    bad_pairs, builds = [], 0
+    for name in TRI_PAIRS:
+        for N in (18, 36, 72):
+            for share in (20, 35, 50, 65, 80):
+                if name == "triChecker" and share != 50:
+                    continue
+                r = page.evaluate(PAIR_BUILD, [name, N, share])
+                builds += 1
+                want = 0.5 if name == "triChecker" else share / 100
+                ok = (r["sym"] == "p3" and r["N"] == N and r["count"] == 2 and r["untouched"] and r["sel"] == name and r["whole"]
+                      and min(r["sizes"]) > 0 and r["inv"] == 0 and r["ang"] == 60 and abs(r["sizes"][0] / r["K"] - want) <= 0.04)
+                if not ok:
+                    bad_pairs.append([name, N, share, r])
+    check(f"triangle pairs: every pair, detail level and size of A ({builds} builds) is gap-free, copies agree, each tile in one piece, share within 4% of the slider",
+          not bad_pairs, bad_pairs[:2])
+    r = page.evaluate("""()=>{fresh(36,'p3',2);$('family').value='hexTri';pickFamily();const a=S.s.slice();setSlider('balance',30);resizeFamily();
+      const b=S.s.filter(v=>v===0).length;setSlider('balance',70);resizeFamily();const c=S.s.filter(v=>v===0).length;
+      $('family').value='triChecker';pickFamily();setSlider('balance',30);resizeFamily();const d=S.s.filter(v=>v===0).length;return [b,c,d,G.K,untouched()];}""")
+    check("triangle pairs: resizing an untouched pair rebuilds it (the checkerboard stays at half)",
+          abs(r[0] / r[3] - 0.3) < 0.04 and abs(r[1] / r[3] - 0.7) < 0.04 and abs(r[2] / r[3] - 0.5) < 0.04 and r[4], r)
+    # Repeat library: the pictures, one pick gives Two tiles on the right group, Undo goes back
+    lib = page.evaluate("""()=>{const keys=REP_GROUPS.flatMap(g=>g[2]);return [['pair:hexTri','pair:triChecker'].map(k=>keys.includes(k)&&!!REPEAT_PICS[k]),
+      keys.filter(k=>k.startsWith('pair:')).length,[...$('family').options].filter(o=>o.value).length]}""")
+    check("triangle pairs: the library lists both new pairs with pictures (seven pairs in all)", lib == [[True, True], 7, 7], lib)
+    page.evaluate("to=>document.querySelector('[data-mode=\"1\"]').click()")
+    page.evaluate("fresh(32,'p2',1);remember(copy(S));refresh()")
+    page.evaluate("pickRepeat('pair:hexTri')")
+    got = page.evaluate("[S.count,S.sym,S.N,whole(),untouched(),repNow(),$('repeatName').textContent,famOf('hexTri').tip.length>20]")
+    page.evaluate("undo()")
+    back = page.evaluate("[S.count,S.sym,untouched()]")
+    page.evaluate("undo()")
+    back2 = page.evaluate("[S.count,S.sym]")
+    check("triangle pairs: picking one in the library gives Two tiles on third turns; Undo goes back (the pick, then the switch to two tiles)",
+          got[:6] == [2, "p3", 36, True, True, "pair:hexTri"] and got[6].startswith("Pair: Hexagons") and got[7]
+          and back[0] == 2 and back[2] is False and back2 == [1, "p2"], [got, back, back2])
+    # a push, a smooth step and Grow/Carve with the real mouse stay gap-free; each tile stays in one piece
+    results = {}
+    for name in TRI_PAIRS:
+        page.evaluate("([name])=>{fresh(36,'p3',2);$('family').value=name;pickFamily();}", [name])
+        sculpt(page)
+        for tool in "1122331":
+            page.keyboard.press(tool)
+            box = page.locator("#c").bounding_box()
+            x = box["x"] + box["width"] / 2 - 50 + random.randint(-150, 150) // 2
+            y = box["y"] + box["height"] / 2 + random.randint(-150, 150)
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x + random.randint(-70, 70) * 0.8, y + random.randint(-70, 70), steps=6)
+            page.mouse.up()
+        page.keyboard.press("1")
+        page.click("#soften")
+        results[name] = page.evaluate(INVARIANTS) + [page.evaluate("[whole(),untouched()]")]
+    check("triangle pairs: pushing, growing, carving and smoothing keep both pairs gap-free and in one piece",
+          all(v[0] == 0 and v[1:4] == [True, True, True] and v[4] == [True, False] for v in results.values()), results)
+    # file and link round trips
+    rt = page.evaluate("""()=>{const out=[];for(const name of ['hexTri','triChecker']){
+      fresh(36,'p3',2);$('family').value=name;pickFamily();setSlider('balance',name==='hexTri'?65:50);if(name==='hexTri')resizeFamily();
+      const want=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]),w=project();
+      fresh(18,'p1',1);openFile(JSON.stringify(w));const f=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]);
+      fresh(18,'p1',1);openFile(JSON.stringify({...w,design:expandDesign(compactDesign(w.design))}));const l=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]);
+      out.push([name,f===want,l===want]);}return out;}""")
+    check("triangle pairs: a saved file and a share link bring each pair back unchanged", all(a and b for _, a, b in rt), rt)
+
     # ----- the frame around the artwork (phase 3): tools, panel pages, view buttons, kept tiles, shortcuts
     page.evaluate("localStorage.clear()")
     page.reload()
@@ -5206,7 +5282,7 @@ with page_with_hooks(HOOK) as (page, errors):
     across = pop.evaluate(SHOWN)
     pop.click("#repModes >> text=One tile")
     tab1b = [pop.evaluate(SHOWN), pop.evaluate("$('repFind').value")]
-    check("search and the chips narrow the library", "pmg" in found and "cmm" in found and "p1" not in found and none and pairs == 5 and "p2" in across, [found, none, pairs, across])
+    check("search and the chips narrow the library", "pmg" in found and "cmm" in found and "p1" not in found and none and pairs == 7 and "p2" in across, [found, none, pairs, across])
     check("One tile, Two tiles and Never repeating are tabs: each shows only its own kinds, from the top, and pressing one puts a search or chip away",
           not any(":" in k for k in tab1[0]) and {"p1", "p4g", "p4m", "p6m"} <= set(tab1[0]) and tab1[1] == ["All", "Slide and turn", "With mirrors", "Kaleidoscopes"]
           and "p1" in tab2[0] and "p4m" not in tab2[0] and "p6m" not in tab2[0] and not any(k.startswith("aper") for k in tab2[0])
