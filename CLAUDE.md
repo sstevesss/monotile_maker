@@ -708,6 +708,7 @@ three optional recipe fields: `nm` (own name, 1-60 chars), `hd` (1 = hidden), `g
 `objRestack(art,picked,how)`, `objMoveTo`, `objGroup`/`objUngroup`/`objToLayer`, all pure and giving the same list when nothing moves; `patchUp` (08b) now also redraws strokes whose order changed. Names `objNames` (colour word + kind, numbered from the bottom when the same name occurs twice on the layer).
 Picking: `objPick(gs,add)` (`objItems`: all parts of a group share one h, the copy nearest the middle of the screen); a tap on a part picks the group (`selExpand` in `selTap`, `selUp` for the lasso), a double press (the 08e detector) on a part of the picked group picks that part.
 Changes are one Undo step (`objStep`). List rows are rebuilt only when `objSig` changes; picking only toggles classes (`objMark`, from `syncSelBar`); thumbnails cached per recipe (`objThumbs`). The pop-up stays open while the canvas is pressed (28d). `keyRead` turns Shift+[ and Shift+] into `{`/`}` whatever the browser reports.
+Quick buttons `#selStack` (Select bar, before Objects) and `#pbStack` (phone bar): shown only while something is picked (`stackSync`, from `syncSelBar`, which undo/redo now call), greyed where `objRestack` would change nothing.
 Keys: L, Ctrl+] / Ctrl+[ (up / down one), Ctrl+Shift+] / Ctrl+Shift+[ (written `ctrl+}` / `ctrl+{`), Ctrl+G, Ctrl+Shift+G. Checks: the "object list" part; bench rows `open object list (200 strokes)`.
 
 ## Icons (I4) and the tab icon
