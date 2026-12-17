@@ -773,6 +773,11 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 ## Print kit (phase 11, first version, pushed 2026-12-17)
 `32b-print-kit.js`, export kind `kit` (tiles editor only). `kitLayout()` (cached in `kitMemo` by `kitKey()` and the `shapes()` list) puts whole copies on a sheet (`KIT_SHEETS`, 5 mm margin), trying 6 x 6 offsets of the pattern. Laser: touching, `kitCutPaths` cuts each shared edge once (midpoint within 0.02 mm of an emitted side, 1 mm hash). 3D: spread by `kitGap` from the centre, shrunk by `kitClear` (`insetLoop`, miter capped at 3d), and when pieces still overlap (`kitClash`, common after pushes) laid out in rows by box (`kitPack`, wasteful). `kitSolid` = own ear clipping with hole bridges; `kitMeshes` one mesh per tile colour; `kit3mf` via `zipMany` (15). `inv()` (01) only inverts size-keeping maps: use `kitInv`. Checks: `# ----- print kit` part (`KIT_CHECK`). Sample 3MFs were sliced by PrusaSlicer 2.7 (apt `prusa-slicer`, `--export-gcode`, manifold yes) and the SVGs opened in Inkscape at 300 mm; no multi-filament slice yet.
 
+## Fine triangles (phase 13)
+`02b-grid-fine.js`: `FINE`, groups `fp3`/`fp6`; each triangle cut in six, lattice unit = 1/6 of a triangle side, cell `[12*ux+j, uy]`; vertices meet 4, 6 or 12
+cells (`vertexNb`; 09 and 11 use it, `GRID.kernel`/`GRID.pad` in soften). Sizes 54/90/180. Any slider that becomes lattice units goes through `bu()`/`bv()` (05;
+1 exactly on other grids). Surprise me draws from every grid, so a new kind shifts the seeded checks. `check.py --record-fine` adds only missing `fp*` labels to golden_tri.
+
 ## Publishing
 Commit and push to `main` (GitHub Pages serves it). A separate copy was published as a claude.ai artifact
 during earlier chat sessions; pushing here does not update that copy.

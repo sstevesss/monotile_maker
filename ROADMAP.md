@@ -913,6 +913,9 @@ Owner's ask after phase 10: record this in the plan ("we can probably think of a
   24 (fp3) and 72 (fp6: `near()` scans a square window). So: offer Detail sizes with today's cell counts, not six times more. A p3 hexagon turned
   30 degrees cannot tile (lattice fixes its turn). Open: brush size counts lattice units (6x smaller on screen), Repeat button has no picture,
   two-tile split not straight, no mirror kinds yet.
+- **Step 1 built 2026-12-18** (`reviews/13-fine-grid-step1-plan.md`): always on, saves like any kind; cards "Fine third turns"/"Fine sixth turns"
+  in Slide and turn and the Repeat library; a fair brush (`GRID.brushUnit`, `bu()`/`bv()` in 05: same width on screen as the triangle grid); Grow's
+  cell offsets cached (fp6 180 Grow p95 18 to 15 ms). Next: real six-way mirror kaleidoscopes, straight hexagon + triangle pairs and 12-sided shapes, faster Grow.
 
 ## Paint update (planned 2026-12-05)
 The owner's brief is saved word for word in `PAINT_BRIEF.md`; the look reference for magic brushes and effects is
