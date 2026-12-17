@@ -520,7 +520,7 @@ def kit_case(page, **o):
 record = "--record" in sys.argv
 record_more = "--record-more" in sys.argv
 record_saves = "--record-saves" in sys.argv  # only ever with the page from before a save-format change
-MIRROR_SYMS = {"pm", "cm", "pmg", "cmm", "p4g", "pmm", "p31m", "p3m1", "fp6m"}  # kinds of repeat with real mirrors (glides do not count)
+MIRROR_SYMS = {"pm", "cm", "pmg", "cmm", "p4g", "pmm", "p31m", "p3m1", "fp31m", "fp6m"}  # kinds of repeat with real mirrors (glides do not count)
 record_paint = "--record-paint" in sys.argv  # only after a deliberate change to the painting tools
 # tile counts tested on the triangle grid
 TRI_COUNTS = (1, 2)
@@ -841,16 +841,16 @@ with page_with_hooks(HOOK) as (page, errors):
     fine.goto(page.url.split("#")[0])
     fine.wait_for_timeout(500)
     check("fine grid: it is always one of the grids and the kinds of repeat",
-          fine.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='fp3'),[...$('sym').options].some(o=>o.value==='fp6'),[...$('sym').options].some(o=>o.value==='fp6m')]") == [3, True, True, True])
+          fine.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='fp3'),[...$('sym').options].some(o=>o.value==='fp6'),[...$('sym').options].some(o=>o.value==='fp6m'),[...$('sym').options].some(o=>o.value==='fp31m')]") == [3, True, True, True, True])
     # owner found it 2026-12-18: changing Detail on Fine sixth turns broke the tile (its repeat does not grow in step with N)
-    for sym in ["fp3", "fp6", "fp6m"]:
+    for sym in ["fp3", "fp6", "fp31m", "fp6m"]:
         n0 = len(fine_errs)
         r = fine.evaluate("""(sym)=>{const bad=[];$('sym').value=sym;$('sym').onchange();
           for(const N of [180,90,54,90,180,54]){$('detail').value=N;$('detail').onchange();cache=null;shapes();
             if(S.h.some(t=>t.some(v=>!Number.isInteger(v))))bad.push(N+': shift not whole');}
           return bad;}""", sym)
         check(f"fine grid: changing Detail keeps {sym} whole, at every size and back", not r and len(fine_errs) == n0, str(r) + str(fine_errs[n0:])[:300])
-    for sym in ["fp3", "fp6", "fp6m"]:
+    for sym in ["fp3", "fp6", "fp31m", "fp6m"]:
         for N in [54, 90, 180]:
             for count in [1, 2]:
                 r = fine.evaluate(FINE_CHECK, {"sym": sym, "N": N, "count": count, "seed0": 7 + N + count})
@@ -924,7 +924,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.mouse.move(x + random.randint(-70, 70) * 0.8, y + random.randint(-70, 70), steps=6)
         page.mouse.up()
 
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp6m"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp31m", "fp6m"]:
         for mode in ["1", "2"]:
             sculpt(page)
             to_mode(page, mode)
@@ -1537,10 +1537,10 @@ with page_with_hooks(HOOK) as (page, errors):
       for(const side of tileSides())for(const i of side.idx){const q=ap(inv(side.nb.t),...side.loop.raw[i]);
         if(!verts[side.nb.s].has(Math.round(q[0])+','+Math.round(q[1]))||Math.abs(q[0]-Math.round(q[0]))+Math.abs(q[1]-Math.round(q[1]))>1e-9)out.bad++;}
       const m=symmetryMarks(0);out.turns=[...new Set(m.turns.map(x=>x.k))].sort();out.mirrors=m.mirrors.length;return out;}"""
-    want_turns = {"p1": [], "p2": [2], "p4": [2, 4], "pg": [], "pgg": [2], "pm": [], "cm": [], "pmg": [2], "cmm": [2], "p4g": [2, 4], "pmm": [2], "p3": [3], "p6": [2, 3, 6], "p31m": [3], "p3m1": [3], "fp6m": [2, 3, 6]}
+    want_turns = {"p1": [], "p2": [2], "p4": [2, 4], "pg": [], "pgg": [2], "pm": [], "cm": [], "pmg": [2], "cmm": [2], "p4g": [2, 4], "pmm": [2], "p3": [3], "p6": [2, 3, 6], "p31m": [3], "p3m1": [3], "fp31m": [3], "fp6m": [2, 3, 6]}
     page.evaluate("localStorage.setItem('monotile-hello','seen')")
     results, rstate = {}, random.getstate()
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp6m"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp31m", "fp6m"]:
         for mode in ["1", "2"]:
             to_mode(page, mode)
             pattern(page)
@@ -1584,7 +1584,7 @@ with page_with_hooks(HOOK) as (page, errors):
           const q=ap(comp([1,0,0,1,i*G.W,j*G.H],op),...m);if(Math.hypot(q[0]-m[0],q[1]-m[1])<1e-6)return true;}return false;});
         if(!near(s,m)||!onMirror)out.bad++;}));return out;}"""
     results, rstate = {}, random.getstate()
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp6m"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp31m", "fp6m"]:
         for mode in ["1", "2"]:
             to_mode(page, mode)
             pattern(page)
@@ -1670,7 +1670,7 @@ with page_with_hooks(HOOK) as (page, errors):
           cards == [["Slide and turn", ["p1:Slide", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns", "fp3:Fine third turns", "fp6:Fine sixth turns"]],
                     ["With mirrors", ["pg:Flip and slide rows", "pgg:Flip-slides + half turns", "pm:Mirror strips", "cm:Staggered mirrors",
                                       "pmg:Mirror strips + half turns", "cmm:Mirror boxes + half turns",
-                                      "p4g:Mirror pinwheel", "p31m:Third turns + mirrors"]],
+                                      "p4g:Mirror pinwheel", "p31m:Third turns + mirrors", "fp31m:Fine third turns + mirrors"]],
                     ["Kaleidoscopes", ["pmm:Mirror boxes", "p4m:Square kaleidoscope", "p3m1:Triangle kaleidoscope", "p6m:Six-way kaleidoscope", "fp6m:Fine six-way kaleidoscope"]]] and folded is False, [cards, folded])
 
     # ----- phase 9e: fixed shapes. With one tile, every edge of Mirror boxes and Triangle kaleidoscope is a mirror:

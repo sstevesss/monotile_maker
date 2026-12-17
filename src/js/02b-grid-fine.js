@@ -80,6 +80,9 @@ const FINE=(()=>{
       // W is the nearest multiple of 36 to 4T/3, so the third-turn point (W/3,W/3) and the sides of the starting shape
       // lie on coarse grid lines (a repeat of 120 would put them in the middle of cells)
       fp6:T=>{const W=36*Math.round(T/27);return {W,H:W,ops:R6s};},
+      // fp31m: the triangle grid's p31m on the fine grid, repeating over the same length as fp6 (a multiple of 36, so the third-turn
+      // points and the mirrors lie on coarse grid lines). Mirrors only along edges, so it can be sculpted.
+      fp31m:T=>{const W=36*Math.round(T/27);return {W,H:W,ops:[I,R3,R3b,MX,comp(MX,R3),comp(MX,R3b)]};},
       // phase 13 step 2. fp6m: the real six-way kaleidoscope. The tile is the 30-60-90 triangle (0,0),(3k,0),(2k,2k) between
       // three mirrors (a sixth-turn point, a third-turn point, a half-turn point), k*k cells, half as many as fp6's tile (the tile has to stay near the middle of the view).
       // Every mirror of the group runs along cell edges, so (unlike the triangle grid's p6m) none needs to act on paint only.
@@ -95,6 +98,7 @@ const FINE=(()=>{
     cells:'triangles',
     names:{fp3:['Fine third turns','Copies turn a third of the way round. A finer grid of triangles: edges can run straight in 12 directions'],
       fp6:['Fine sixth turns','Copies turn a sixth of the way round. A finer grid of triangles: edges can run straight in 12 directions'],
+      fp31m:['Fine third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. A finer grid of triangles'],
       fp6m:['Fine six-way kaleidoscope','A small triangle between three mirrors, copied twelve ways round each point, like a real kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. A finer grid of triangles']},
     brushUnit:N=>{const i=FINE.sizes.indexOf(N);return i<0?2.5:N/TRIANGLE.sizes[i];},   // lattice units per plain-triangle lattice unit at the same Detail
     cellArea:3,
@@ -130,6 +134,7 @@ const FINE=(()=>{
       const r=Gr.W/3;
       if(Gr.sym==='fp3')return {box:[0,2*r,-r,r],inside:(u,v)=>Math.max(Math.abs(u-r),Math.abs(v),Math.abs(u-r+v))<r};
       if(Gr.sym==='fp6')return {box:[0,r,0,2*r],inside:(u,v)=>u<r&&u+v<2*r};
+      if(Gr.sym==='fp31m')return {box:[0,2*r,0,r],inside:(u,v)=>v<r&&u+v<2*r};
       if(Gr.sym==='fp6m'){const k=Gr.W/6;return {box:[0,3*k,0,2*k],inside:(u,v)=>v>0&&v<u&&2*u+v<6*k,half:(u)=>u>6*Math.round(k/4)};}   // two tiles: cut along a coarse grid line, so no cell is left on its own
       return null;
     },
@@ -203,4 +208,4 @@ const FINE=(()=>{
 })();
 GRIDS.push(FINE);
 // the hidden kind-of-repeat menu must know the two new kinds (menus set by value)
-for(const [v,t] of [['fp3','Fine third turns'],['fp6','Fine sixth turns'],['fp6m','Fine six-way kaleidoscope']])$('sym').append(new Option(t,v));
+for(const [v,t] of [['fp3','Fine third turns'],['fp6','Fine sixth turns'],['fp31m','Fine third turns + mirrors'],['fp6m','Fine six-way kaleidoscope']])$('sym').append(new Option(t,v));
