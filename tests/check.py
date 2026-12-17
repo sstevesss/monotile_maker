@@ -567,10 +567,20 @@ with page_with_hooks(HOOK) as (page, errors):
     tri_cases = [{"sym": sym, "N": N, "count": count, "k": k}
                  for sym in page.evaluate("Object.keys(TRIANGLE.groups)")
                  for N, count, k in [(18, 1, 0), (36, 1, 11), (18, 2, 2), (36, 2, 13)] if count in TRI_COUNTS]
+    # the fine triangle grid (phase 13 step 1): its two groups at two Detail sizes, one and two tiles
+    tri_cases += [{"sym": sym, "N": N, "count": count, "k": k}
+                  for sym in page.evaluate("Object.keys(FINE.groups)")
+                  for N, count, k in [(54, 1, 0), (90, 1, 11), (54, 2, 4), (90, 2, 13)] if count in TRI_COUNTS]
     results = page.evaluate(MORE, {"cases": tri_cases, "label": True})
     prints = {r.split(" ")[0]: hashlib.sha1(r.encode()).hexdigest()[:16] for r in results}
     golden = TESTS / "golden_tri.json"
     want = json.loads(golden.read_text(encoding="utf-8")) if golden.exists() else {}
+    if "--record-fine" in sys.argv:   # adds only the fine grid's labels that are missing; every other entry is left as it is
+        added = {k: v for k, v in prints.items() if k.startswith("fp") and k not in want}
+        want.update(added)
+        golden.write_text(json.dumps(want, indent=0, sort_keys=True), encoding="utf-8")
+        print(f"added {len(added)} fine grid fingerprints")
+        sys.exit(0)
     if record_more:
         want.update(prints)
         golden.write_text(json.dumps(want, indent=0, sort_keys=True), encoding="utf-8")
