@@ -24,7 +24,8 @@ Overall      ███████████████████░  48 of
 ✅ Hot ring, Explore, brush window and our own icons              done
 🔶 Drawing with objects (cut, copy, paste and more)                3 of 4 steps done
 ✅ Hexagon + triangle pairs                                       done
-⬜ Print-ready kits, photos in tiles                              planned
+🔶 Print-ready kits (laser sheets, multi-colour 3D)              first version
+⬜ Photos in tiles                                                 planned
 🔶 A finer triangle grid (12 straight directions)                test version (add ?fine)
 ```
 
