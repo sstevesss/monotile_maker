@@ -688,6 +688,12 @@ repeated), filled is `fill{loops:[pts]}`, both through `withLook`, so nothing ne
 A tiny drag makes no shape yet (`drag.art` null): paintMove still calls shapeTo for `DRAG_SHAPES`. The paint bar wraps a row more in tests (the
 panel is kept open there), so real-mouse strokes in tests start at y 250 or lower.
 
+Step 2b, all in `08e-select.js`: `selApply(A,b,start,d,fresh)` now calls `selApplyMap(fn,box,b,start,d)` (fn(it) -> new recipe; box null = `selBox` of the result). Drag modes in `selDown`/`selMove`:
+`slant` (side handles from `selSides`; works between the picked shapes' own outer edges, `slantSpan`, not the padded box; Ctrl, read at the press as `drag.ctrl`, also stretches across), `pull` (Alt, `drag.alt`; only when
+every item is `cornerish`: projective map `homog` of the old box corners to the new, skipped while the new quad is not convex) and `dot` (`selDots`: one picked `cornerish` shape; hit radius `SEL_DOT`, nearer of dot and box corner wins).
+`cornerish(g)`: rect, closed line or one-loop fill of up to `CORNER_MAX` (72, a rounded rectangle has 68) points, no `mg`/`e`/`own`; `cornersOf`/`withCorners` read and write the corners (a rect becomes a closed `line`, or a `fill` when filled).
+Stamps: `affineRecipe` takes `simOf(Lb)` for `k==='stamp'`, so a slant never skews them (their origin still follows A). 17's Alt+click picks colour is off with Select (Alt is the pull key).
+
 ## Icons (I4) and the tab icon
 In the app and pushed: the symbols `i-...` in `src/page.html` are written by `node tools/make_icons.js` from `mockups/icon-set.js` (then `python build.py`); never edit them by hand. A new icon = a drawing there plus a line in `USE`.
 Their colours are `--i-a`... on `.ic`; `--i-k` is `currentColor`, so plain parts follow the words beside them. A button with an icon that is in use gets `--plate` with a 3 px `--on` bar at the left (the quick wheel: a blue ring), never solid blue; buttons with words only are still solid.

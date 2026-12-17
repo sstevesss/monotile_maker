@@ -6,18 +6,33 @@
 // handle turns it about its middle (Shift: in steps of 15 degrees). Each change is a movement A of the plane (grid units)
 // made on screen; a stroke takes inv(h)*A*h, so it moves the same way in every copy, and its records are made again for
 // the copies it now touches. A whole drag is one Undo step. Delete removes, arrows nudge, Esc lets go.
+// Step 2b: a handle in the middle of each side slants the selection (the opposite side stays; Ctrl also stretches across);
+// stamps never slant (they keep their shape and only follow, see affineRecipe); Alt+drag a corner pulls just that corner (a
+// projective map, so straight edges stay straight) for shapes made of corners; one picked shape made of corners shows a dot on
+// each corner, and a dot drags that corner alone. Rectangles become closed lines (or fills) of four corners on their first
+// such change. All of them are one Undo step per drag, and go through selApplyMap.
 // With the Old painting picked in Layers, a tap picks the Old painting of that tile kind, which moves as a whole: while
 // dragging it is drawn moved (oldMove, 08a oldDeco); on letting go its pixels are taken again from where they came from.
 var sel=null;           // {items:[{g,h}], c, u, v, art} or {old:{s,t}, c, u, v}: the box is c +- u +- v (grid units)
 var selBy='tap';        // 'tap' or 'lasso'
 var oldMove=null;       // while dragging the Old painting: {s, T} its tile-frame movement
-const SEL_LIVE=400,SEL_HIT=7,SEL_HANDLE=10,SEL_TURN=28;
+const SEL_LIVE=400,SEL_HIT=7,SEL_HANDLE=10,SEL_TURN=28,SEL_DOT=8;
+var selAlt=false;       // Alt held over the box (for the pointer's look)
 const mArr=M=>[M.a,M.b,M.c,M.d,M.e,M.f];
 const linOf=(A,v)=>[A[0]*v[0]+A[2]*v[1],A[1]*v[0]+A[3]*v[1]];
+// the nearest turn and uniform scale of a linear map (same size, same side up): a stamp's share of a slant
+function simOf(L){
+  const flip=L[0]*L[3]-L[1]*L[2]<0,m=flip?[L[0],L[1],-L[2],-L[3]]:L;
+  const a=(m[0]+m[3])/2,b=(m[1]-m[2])/2,n=Math.hypot(a,b),k=Math.sqrt(Math.abs(L[0]*L[3]-L[1]*L[2]));
+  if(n<1e-9)return L;
+  const f=k/n,A=a*f,Bb=b*f;
+  return flip?[A,Bb,Bb,-A]:[A,Bb,-Bb,A];
+}
 // a recipe moved by the plane movement A (grid units): points move, widths and frames grow, shrink and turn with it
 // (Lb, the same movement as drawn, is worked out from A unless given: pasting into another design gives its own, 08h)
 function affineRecipe(g,A,Lb0){
-  const B=Bm(),Lb=Lb0||comp(B,comp([A[0],A[1],A[2],A[3],0,0],invA(B))),k=Math.sqrt(Math.abs(Lb[0]*Lb[3]-Lb[1]*Lb[2]));
+  const B=Bm(),Lm=Lb0||comp(B,comp([A[0],A[1],A[2],A[3],0,0],invA(B))),k=Math.sqrt(Math.abs(Lm[0]*Lm[3]-Lm[1]*Lm[2]));
+  const Lb=g.k==='stamp'?simOf(Lm):Lm;  // a stamp is never slanted: only its turn and size follow
   const pts=p=>{const o=new Array(p.length);for(let i=0;i<p.length;i+=2){o[i]=r3(A[0]*p[i]+A[2]*p[i+1]+A[4]);o[i+1]=r3(A[1]*p[i]+A[3]*p[i+1]+A[5]);}return o;};
   const o={...g};
   if(g.p)o.p=pts(g.p);
@@ -89,6 +104,70 @@ function selTurnAt(s,M){
   const c=P(M,...s.c),t=P(M,s.c[0]-s.v[0],s.c[1]-s.v[1]),d=Math.hypot(t[0]-c[0],t[1]-c[1])||1;
   return {top:t,at:[t[0]+(t[0]-c[0])/d*SEL_TURN,t[1]+(t[1]-c[1])/d*SEL_TURN]};
 }
+// the middle of each side (screen): 0 top, 1 right, 2 bottom, 3 left, with the way along the side and out from the middle
+function selSides(s,M){
+  return [[0,-1],[1,0],[0,1],[-1,0]].map(([a,b])=>{
+    const at=P(M,s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]),c=P(M,...s.c);
+    const al=a?linOf(mArr(M),s.v):linOf(mArr(M),s.u),ad=Math.hypot(al[0],al[1])||1,dx=at[0]-c[0],dy=at[1]-c[1],dd=Math.hypot(dx,dy)||1;
+    return {at,along:[al[0]/ad,al[1]/ad],out:[dx/dd,dy/dd],half:dd};
+  });
+}
+// the slant works between the picked shapes' own two outer edges across the handle's side (not the padded box), so the far edge
+// stays exactly where it is and the near one moves by the drag: {lo: far edge's place along the outward way, h: the span}
+function slantSpan(s,M,side,opp){
+  const n=side.out;let lo=Infinity,hi=-Infinity;
+  if(!s.old)for(const it of s.items){const q=selSamples(it.g);for(let i=0;i<q.length;i+=2){const p=P(M,...ap(it.h,q[i],q[i+1])),v=p[0]*n[0]+p[1]*n[1];if(v<lo)lo=v;if(v>hi)hi=v;}}
+  if(!(hi-lo>=4)){lo=opp.at[0]*n[0]+opp.at[1]*n[1];hi=side.at[0]*n[0]+side.at[1]*n[1];}
+  return {lo,h:hi-lo};
+}
+// ----- shapes made of corners: a rectangle, or a closed line or one-loop fill of few points (polygon, star, triangle, Corners)
+const CORNER_MAX=72;  // a rounded rectangle has 68
+function cornerish(g){
+  if(g.e||g.mg||g.own)return false;
+  if(g.k==='rect')return true;
+  if(g.k==='line'){const p=g.p;return !!p&&p.length>=8&&p.length<=2*(CORNER_MAX+1)&&p[0]===p[p.length-2]&&p[1]===p[p.length-1];}
+  if(g.k==='fill')return !!g.loops&&g.loops.length===1&&g.loops[0].length>=6&&g.loops[0].length<=2*CORNER_MAX;
+  return false;
+}
+// the corners as the recipe stores them, flat, without the repeated first point of a closed line
+function cornersOf(g){
+  if(g.k==='rect'){
+    const Bi=invA(Bm()),a=linOf(Bi,[g.F[0],g.F[1]]),b=linOf(Bi,[g.F[2],g.F[3]]),out=[];
+    for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]])out.push(g.o[0]+x*a[0]+y*b[0],g.o[1]+x*a[1]+y*b[1]);
+    return out;
+  }
+  return g.k==='line'?g.p.slice(0,g.p.length-2):g.loops[0].slice();
+}
+// the recipe on corners pts (flat): a rectangle becomes a line or a fill
+function withCorners(g,pts){
+  const o={...g};pts=pts.map(r3);
+  if(g.k==='rect'){delete o.o;delete o.F;delete o.f;if(g.f){o.k='fill';o.loops=[pts];delete o.w;}else{o.k='line';o.p=pts.concat([pts[0],pts[1]]);}return o;}
+  if(g.k==='line')o.p=pts.concat([pts[0],pts[1]]);else o.loops=[pts];
+  return o;
+}
+// the corner dots of a lone picked shape made of corners (screen points)
+function selDots(s,M){
+  if(!s||s.old||s.items.length!==1||!cornerish(s.items[0].g))return [];
+  const it=s.items[0],q=cornersOf(it.g),out=[];
+  for(let i=0;i<q.length;i+=2)out.push(P(M,...ap(it.h,q[i],q[i+1])));
+  return out;
+}
+// the map taking quad a (four [x,y]) to quad b, as a function of a point (the eight numbers solved by elimination)
+function homog(a,b){
+  const m=[];
+  for(let i=0;i<4;i++){const [x,y]=a[i],[u,v]=b[i];m.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v]);}
+  for(let c=0;c<8;c++){
+    let r=c;for(let i=c+1;i<8;i++)if(Math.abs(m[i][c])>Math.abs(m[r][c]))r=i;
+    if(Math.abs(m[r][c])<1e-12)return null;
+    [m[c],m[r]]=[m[r],m[c]];
+    for(let i=0;i<8;i++)if(i!==c){const f=m[i][c]/m[c][c];if(f)for(let j=c;j<9;j++)m[i][j]-=f*m[c][j];}
+  }
+  const h=m.map((row,i)=>row[8]/row[i]);
+  return (x,y)=>{const w=h[6]*x+h[7]*y+1;return [(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w];};
+}
+// every corner of a convex quad turns the same way (else the pull would fold the shape over itself)
+function convexQuad(q){let sg=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=q[(i+2)%4],z=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+  if(Math.abs(z)<1e-9)return false;if(!sg)sg=Math.sign(z);else if(Math.sign(z)!==sg)return false;}return true;}
 // inside the box (screen point)?
 function selInside(s,M,p){
   const Mi=invA(mArr(M)),g=ap(Mi,...p),dx=g[0]-s.c[0],dy=g[1]-s.c[1],det=s.u[0]*s.v[1]-s.u[1]*s.v[0];
@@ -151,8 +230,20 @@ function selDown(g){
   if(s&&!shift){
     const tn=selTurnAt(s,M);
     if(Math.hypot(p[0]-tn.at[0],p[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p,base:start(s),pc:P(M,...s.c)};return;}
-    const cs=selCorners(s,M);
-    for(let i=0;i<4;i++)if(Math.hypot(p[0]-cs[i][0],p[1]-cs[i][1])<=SEL_HANDLE){drag.sel={mode:'scale',p,base:start(s),corner:cs[i],pivot:cs[(i+2)%4]};return;}
+    const cs=selCorners(s,M),dots=selDots(s,M);
+    // a dot and a box corner can lie close (a rectangle's corners): the nearer one wins
+    let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(p[0]-dots[i][0],p[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
+    let ci=-1,cd=SEL_HANDLE;for(let i=0;i<4;i++){const d=Math.hypot(p[0]-cs[i][0],p[1]-cs[i][1]);if(d<=cd){cd=d;ci=i;}}
+    if(di>=0&&(ci<0||dd<=cd)){drag.sel={mode:'dot',p,base:start(s),i:di,at:dots[di],prev:dots[(di+dots.length-1)%dots.length]};return;}
+    if(ci>=0){
+      if(drag.alt&&!s.old){
+        if(s.items.every(it=>cornerish(it.g))){drag.sel={mode:'pull',p,base:start(s),i:ci,corners:cs};return;}
+        say('Alt+drag pulls one corner of shapes made of corners, such as polygons and rectangles.');
+      }
+      drag.sel={mode:'scale',p,base:start(s),corner:cs[ci],pivot:cs[(ci+2)%4]};return;
+    }
+    const sd=selSides(s,M);
+    for(let i=0;i<4;i++)if(Math.hypot(p[0]-sd[i].at[0],p[1]-sd[i].at[1])<=SEL_HANDLE){drag.sel={mode:'slant',p,base:start(s),side:sd[i],...slantSpan(s,M,sd[i],sd[(i+2)%4])};return;}
     if(selInside(s,M,p)){drag.sel={mode:'move',p,base:start(s)};return;}
   }
   if(selBy==='lasso'&&paintLayer()!==0&&!shift){sel=null;drag.sel={mode:'lasso',pts:[p]};return;}
@@ -163,6 +254,32 @@ function selDown(g){
 function selMove(g){
   const d=drag.sel,M=drag.M,q=P(M,...g);if(!d||d.mode==='none')return;
   if(d.mode==='lasso'){const l=d.pts[d.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=3)d.pts.push(q);return;}
+  const Ma=mArr(M);
+  if(d.mode==='slant'){
+    // the side slides along itself by the drag's part along it (Ctrl: and out or in by the part across); the opposite side stays
+    const sd=d.side,n=sd.out,t=sd.along,dx=q[0]-d.p[0],dy=q[1]-d.p[1],along=dx*t[0]+dy*t[1],across=drag.ctrl?dx*n[0]+dy*n[1]:0;
+    const h=d.h,w=[along*t[0]+across*n[0],along*t[1]+across*n[1]],po=d.lo;
+    const Sc=[1+w[0]*n[0]/h,w[1]*n[0]/h,w[0]*n[1]/h,1+w[1]*n[1]/h,-w[0]*po/h,-w[1]*po/h];
+    selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,drag.start,d,true);return;
+  }
+  if(d.mode==='pull'){
+    // the other three corners stay; the shape follows by the map taking the old box to the new one
+    const gc=d.corners.map(c=>toGridM(M,...c)),to=gc.map(c=>c.slice()),i=d.i;
+    to[i]=toGridM(M,d.corners[i][0]+q[0]-d.p[0],d.corners[i][1]+q[1]-d.p[1]);
+    if(!convexQuad(to))return;
+    const H=homog(gc,to);if(!H)return;
+    selApplyMap(it=>{const g=it.g.k==='rect'?withCorners(it.g,cornersOf(it.g)):it.g,o={...g},h=it.h,hi=inv(h);
+      const mv=p=>{const r=new Array(p.length);for(let j=0;j<p.length;j+=2){const x=ap(h,p[j],p[j+1]),y=ap(hi,...H(x[0],x[1]));r[j]=r3(y[0]);r[j+1]=r3(y[1]);}return r;};
+      if(o.p)o.p=mv(o.p);if(o.loops)o.loops=o.loops.map(mv);if(o.gr)o.gr=mv(o.gr);return o;},null,d.base,drag.start,d);
+    return;
+  }
+  if(d.mode==='dot'){
+    let at=[d.at[0]+q[0]-d.p[0],d.at[1]+q[1]-d.p[1]];
+    if(drag.shift){const pv=d.prev,dx=at[0]-pv[0],dy=at[1]-pv[1],r=Math.hypot(dx,dy),a=Math.round(Math.atan2(dy,dx)/(Math.PI/12))*(Math.PI/12);at=[pv[0]+r*Math.cos(a),pv[1]+r*Math.sin(a)];}
+    const to=toGridM(M,...at),i=d.i;
+    selApplyMap(it=>{const pts=cornersOf(it.g),y=ap(inv(it.h),...to);pts[2*i]=y[0];pts[2*i+1]=y[1];return withCorners(it.g,pts);},null,d.base,drag.start,d);
+    return;
+  }
   let Sc;
   if(d.mode==='move')Sc=[1,0,0,1,q[0]-d.p[0],q[1]-d.p[1]];
   else if(d.mode==='scale'){
@@ -174,18 +291,22 @@ function selMove(g){
     if(drag.shift)a=Math.round(a/(Math.PI/12))*(Math.PI/12);
     const c=Math.cos(a),s=Math.sin(a),[x,y]=d.pc;Sc=[c,s,-s,c,x-c*x+s*y,y-s*x-c*y];
   }
-  const Ma=mArr(M);selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,drag.start,d);
+  selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,drag.start,d);
 }
 // the selection moved by A (grid units, from where the drag started)
 // d (a drag): the moved strokes are kept live at the end of the list while dragging (drawn on their own over the ready
 // pictures, which then need no redrawing per frame) and put back in their places on letting go (selUp)
-function selApply(A,b,start,d){
+function selApply(A,b,start,d,fresh){
   const box={c:ap(A,...b.c),u:linOf(A,b.u),v:linOf(A,b.v)};
   if(b.old){
     const T=comp(invA(b.old.t),comp(A,b.old.t));oldMove={s:b.old.s,T};sel={old:b.old,...box};
     if(drag)drag.oldT=T;return;
   }
-  const map=new Map();for(const it of b.items)map.set(it.g,affineRecipe(it.g,comp(invA(it.h),comp(A,it.h))));
+  selApplyMap(it=>affineRecipe(it.g,comp(invA(it.h),comp(A,it.h))),fresh?null:box,b,start,d);
+}
+// the same from a function: fn(it) gives the picked stroke's new recipe (a new object each time); box null = the box round the result
+function selApplyMap(fn,box,b,start,d){
+  const map=new Map();for(const it of b.items)map.set(it.g,fn(it));
   if(d&&d.live===undefined){let w=0;for(const it of b.items){let n=0;for(const r of start.art)if(r.g===it.g)n++;w+=n*pointsOf(it.g);}d.live=w<=SEL_LIVE;}
   // a small selection is drawn afresh on its own layer each frame; a big one goes back into the list (patchUp redraws its patches)
   if(d&&d.live){
@@ -193,7 +314,8 @@ function selApply(A,b,start,d){
     const live=[];for(const g of map.values()){g.live=true;for(const r of recordsFor(g))live.push(r);}
     S.art=d.rest.concat(live);d.map=map;
   }else S.art=artWith(start.art,map);
-  sel={items:b.items.map(it=>({g:map.get(it.g),h:it.h})),...box,art:S.art};
+  const items=b.items.map(it=>({g:map.get(it.g),h:it.h}));
+  sel={items,...(box||selBox(items,drag?drag.M:screen())),art:S.art};
 }
 function selUp(d){
   const ds=d.sel;
@@ -241,14 +363,23 @@ function selDraw(c,M){
   const cs=selCorners(s,M),tn=selTurnAt(s,M),box=new Path2D();box.moveTo(...cs[0]);for(const x of cs.slice(1))box.lineTo(...x);box.closePath();
   box.moveTo(...tn.top);box.lineTo(...tn.at);look(box,[6,4]);
   const h=new Path2D();for(const [x,y] of cs){h.rect(x-4.5,y-4.5,9,9);}
+  for(const sd of selSides(s,M)){const [x,y]=sd.at;h.rect(x-3,y-3,6,6);}
   h.moveTo(tn.at[0]+6,tn.at[1]);h.arc(tn.at[0],tn.at[1],6,0,2*Math.PI);
   c.fillStyle='#fff';c.fill(h);c.lineWidth=1.5;c.strokeStyle='rgba(0,0,0,.6)';c.stroke(h);
+  // the corners of a lone shape made of corners: round dots (the accent colour, white edge)
+  const dots=selDots(s,M);
+  if(dots.length){
+    const d=new Path2D();for(const [x,y] of dots){d.moveTo(x+4.5,y);d.arc(x,y,4.5,0,2*Math.PI);}
+    c.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--on').trim()||'#2e86de';c.fill(d);c.lineWidth=1.8;c.strokeStyle='#fff';c.stroke(d);
+  }
 }
 // the pointer's look over the box: move, resize or turn
 function selCursor(at){
   const s=selNow();if(!s||!at)return 'crosshair';const M=screen(),tn=selTurnAt(s,M);
   if(Math.hypot(at[0]-tn.at[0],at[1]-tn.at[1])<=SEL_HANDLE+2)return 'grab';
-  const cs=selCorners(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-cs[i][0],at[1]-cs[i][1])<=SEL_HANDLE)return i%2?'nesw-resize':'nwse-resize';
+  const dots=selDots(s,M);for(const d of dots)if(Math.hypot(at[0]-d[0],at[1]-d[1])<=SEL_DOT)return 'pointer';
+  const cs=selCorners(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-cs[i][0],at[1]-cs[i][1])<=SEL_HANDLE)return selAlt&&!s.old?'crosshair':i%2?'nesw-resize':'nwse-resize';
+  const sd=selSides(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-sd[i].at[0],at[1]-sd[i].at[1])<=SEL_HANDLE)return i%2?'ns-resize':'ew-resize';
   return selInside(s,M,at)?'move':'crosshair';
 }
 // the bar: Delete only with something picked; the Tap / Lasso switch

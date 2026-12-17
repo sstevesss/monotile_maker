@@ -3477,6 +3477,188 @@ with page_with_hooks(HOOK) as (page, errors):
           picked_old == [0, True] and old_ok[0] > 100 and old_ok[1] <= old_ok[0] // 100 and old_ok[2] > 0 and old_back, [picked_old, old_ok, old_back])
     page.evaluate("localStorage.clear()")
 
+    # ----- I8 step 2b: slant, pull a corner, drag corners
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    RC = """()=>{const it=sel.items[0],M=screen(),q=cornersOf(it.g),o=[];for(let i=0;i<q.length;i+=2)o.push(P(M,...ap(it.h,q[i],q[i+1])));return o;}"""
+    SIDES = "()=>selSides(sel,screen()).map(s=>s.at)"
+    CORN = "()=>selCorners(sel,screen())"
+    ART2 = "JSON.stringify(artSave(S.art))"
+    def drag_to(a, b, steps=10, mods=()):
+        for m in mods:
+            page.keyboard.down(m)
+        page.mouse.move(X + a[0], Y + a[1])
+        page.mouse.down()
+        page.mouse.move(X + b[0], Y + b[1], steps=steps)
+        page.mouse.up()
+        for m in mods:
+            page.keyboard.up(m)
+    # a. an outlined rectangle slants: the left side stays, the right side slides 40 px down, every copy follows, one Undo
+    p4_setup("p4", 32)
+    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');$('filled').checked=false")
+    paint_tool(page, "rect")
+    pmoves([(300, 300), (400, 360)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 300, Y + 330)
+    r0 = page.evaluate(RC)
+    sides = page.evaluate(SIDES)
+    before = page.evaluate(ART2)
+    n0 = page.evaluate("past.length")
+    drag_to(sides[1], (sides[1][0] + 7, sides[1][1] + 40))  # a little sideways: the part across is ignored
+    r1 = page.evaluate(RC)
+    k1 = page.evaluate("[sel.items[0].g.k,S.art.filter(r=>r.g===sel.items[0].g).length]")
+    steps = page.evaluate("past.length") - n0
+    mv = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(r0, r1)]
+    left = [i for i, q in enumerate(r0) if q[0] < 350]
+    right = [i for i, q in enumerate(r0) if q[0] >= 350]
+    e1 = (r1[right[0]][0] - r1[left[0]][0], r1[right[0]][1] - r1[left[0]][1])
+    e2 = (r1[left[1]][0] - r1[left[0]][0], r1[left[1]][1] - r1[left[0]][1])
+    dot = abs(e1[0] * e2[0] + e1[1] * e2[1]) / (math.hypot(*e1) * math.hypot(*e2))
+    page.keyboard.press("Control+z")
+    undone = page.evaluate(ART2) == before
+    page.keyboard.press("Control+y")
+    check("I8 2b: dragging a side handle slants a rectangle: the opposite side stays, the dragged side slides along itself by 40 px "
+          "(the sideways part is ignored), it is still a rectangle in every copy, one Undo step, Undo gives it back exactly",
+          all(math.hypot(*mv[i]) < 1 for i in left) and all(abs(mv[i][0]) < 1 and abs(mv[i][1] - 40) < 1.5 for i in right)
+          and dot > 0.2 and k1[0] == "rect" and k1[1] > 1 and steps == 1 and undone, [mv, dot, k1, steps, undone])
+    # ctrl also stretches across (the side moves out by the drag's across part)
+    page.mouse.click(X + 300, Y + 330)
+    sides = page.evaluate(SIDES)
+    drag_to(sides[1], (sides[1][0] + 30, sides[1][1] + 10), mods=("Control",))
+    r2 = page.evaluate(RC)
+    wide = (r2[right[0]][0] - r2[left[0]][0]) / (r1[right[0]][0] - r1[left[0]][0])
+    check("I8 2b: Ctrl+drag on a side handle also stretches across (the far side stays; 100 px wide becomes about 130)",
+          abs(wide - 1.3) < 0.05 and all(math.hypot(r2[i][0] - r1[i][0], r2[i][1] - r1[i][1]) < 1 for i in left), [wide])
+    # b. a stamp and a line picked together: the line slants, the stamp stays round and the same size
+    p4_setup("p4", 32)
+    page.evaluate("setSlider('pen',3);setInk('#e63946')")
+    paint_tool(page, "pencil")
+    pmoves([(280, 300), (400, 330)])
+    paint_tool(page, "stamp")
+    page.click('[data-stamp="star"]')
+    page.mouse.click(X + 340, Y + 400)
+    paint_tool(page, "select")
+    page.mouse.click(X + 340, Y + 400)
+    page.keyboard.down("Shift")
+    page.mouse.click(X + 340, Y + 315)
+    page.keyboard.up("Shift")
+    FR = """()=>sel.items.map(it=>({k:it.g.k,F:it.g.F,p:it.g.p?it.g.p.slice():null}))"""
+    f0 = page.evaluate(FR)
+    sides = page.evaluate(SIDES)
+    drag_to(sides[1], (sides[1][0], sides[1][1] + 40))
+    f1 = page.evaluate(FR)
+    st0 = [f for f in f0 if f["k"] == "stamp"][0]["F"]
+    st1 = [f for f in f1 if f["k"] == "stamp"][0]["F"]
+    c1, c2 = math.hypot(st1[0], st1[1]), math.hypot(st1[2], st1[3])
+    perp = abs(st1[0] * st1[2] + st1[1] * st1[3]) / (c1 * c2)
+    ln0 = [f for f in f0 if f["k"] == "line"][0]["p"]
+    ln1 = [f for f in f1 if f["k"] == "line"][0]["p"]
+    moved = max(abs(a - b) for a, b in zip(ln0, ln1))
+    check("I8 2b: slanting a stamp with a line: the line's points slant, the stamp keeps its shape and size (both frame arrows the same length, square to each other)",
+          moved > 0.1 and perp < 0.01 and abs(c1 / c2 - 1) < 0.01 and abs(c1 / math.hypot(st0[0], st0[1]) - 1) < 0.02, [moved, perp, c1, c2, st0, st1])
+    # c. Alt+drag a box corner pulls just that corner of a triangle; a freehand stroke only resizes, and says so
+    p4_setup("p4", 32)
+    page.evaluate("setSlider('pen',3);setInk('#e63946');$('filled').checked=false")
+    paint_tool(page, "tri")
+    pmoves([(300, 260), (420, 380)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 360, Y + 380)
+    t0 = page.evaluate(RC)
+    cs = page.evaluate(CORN)
+    n0 = page.evaluate("past.length")
+    before = page.evaluate(ART2)
+    drag_to(cs[2], (cs[2][0] + 30, cs[2][1]), mods=("Alt",))
+    t1 = page.evaluate(RC)
+    kk = page.evaluate("[sel.items[0].g.k,sel.items[0].g.p.length,sel.items[0].g.p[0]===sel.items[0].g.p[sel.items[0].g.p.length-2],S.art.filter(r=>r.g===sel.items[0].g).length>0]")
+    steps = page.evaluate("past.length") - n0
+    d = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(t0, t1)]  # apex, right, left, apex again
+    cs2 = page.evaluate(CORN)
+    page.keyboard.press("Control+z")
+    undone = page.evaluate(ART2) == before
+    check("I8 2b: Alt+drag a box corner pulls just that corner: the triangle's nearest point follows it, the far ones hardly move, it stays a closed line of "
+          "the same four points, the other box corners stay, one Undo step",
+          15 < d[1][0] < 35 and abs(d[1][1]) < 8 and math.hypot(*d[2]) < 10 and math.hypot(*d[0]) < 12 and kk[0] == "line" and kk[1] == 8 and kk[2] and kk[3]
+          and steps == 1 and undone and abs(cs2[2][0] - cs[2][0] - 30) < 8, [d, kk, steps, undone, cs, cs2])
+    page.keyboard.press("Escape")
+    paint_tool(page, "pencil")
+    pmoves([(300, 440), (380, 470), (420, 440)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 340, Y + 455)
+    page.mouse.click(X + 340, Y + 455)
+    if not page.evaluate("!!sel"):
+        page.mouse.click(X + 300, Y + 440)
+    cs = page.evaluate(CORN)
+    w0 = cs[1][0] - cs[0][0]
+    drag_to(cs[2], (cs[2][0] + 40, cs[2][1] + 10), mods=("Alt",))
+    cs3 = page.evaluate(CORN)
+    said = page.evaluate("$('status').textContent")
+    check("I8 2b: Alt+drag a corner of a freehand stroke only resizes it, and says what Alt does",
+          "Alt+drag pulls one corner" in said and cs3[1][0] - cs3[0][0] > w0 + 5, [said, w0, cs3])
+    # d. one polygon picked: a dot on each corner; dragging a dot moves that corner alone; a rectangle becomes four corners
+    p4_setup("p4", 32)
+    page.evaluate("setSlider('pen',3);setInk('#e63946');$('filled').checked=false;setSlider('sides',6)")
+    paint_tool(page, "ngon")
+    pmoves([(360, 330), (420, 330)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 405, Y + 356)
+    dots = page.evaluate("selDots(sel,screen())")
+    h0 = page.evaluate(RC)
+    n0 = page.evaluate("past.length")
+    before = page.evaluate(ART2)
+    drag_to(dots[0], (dots[0][0] + 25, dots[0][1] + 0))
+    h1 = page.evaluate(RC)
+    closed = page.evaluate("(()=>{const p=sel.items[0].g.p;return [p.length,p[0]===p[p.length-2]&&p[1]===p[p.length-1]];})()")
+    steps = page.evaluate("past.length") - n0
+    mvd = [math.dist(a, b) for a, b in zip(h0, h1)]
+    page.keyboard.press("Control+z")
+    undone = page.evaluate(ART2) == before
+    check("I8 2b: a lone polygon shows a dot on each of its six corners; dragging one 25 px moves that corner alone, the shape stays closed, one Undo step",
+          len(dots) == 6 and abs(mvd[0] - 25) < 1.5 and all(m < 0.6 for m in mvd[1:6]) and closed == [14, True] and steps == 1 and undone,
+          [len(dots), mvd, closed, steps, undone])
+    page.keyboard.press("Escape")
+    paint_tool(page, "rect")
+    pmoves([(300, 420), (400, 480)])
+    paint_tool(page, "select")
+    page.mouse.click(X + 350, Y + 420)
+    dots = page.evaluate("selDots(sel,screen())")
+    p0 = page.evaluate(RC)
+    drag_to(dots[0], (dots[0][0] - 20, dots[0][1] - 10))
+    p1 = page.evaluate(RC)
+    kk = page.evaluate("[sel.items[0].g.k,sel.items[0].g.p.length,S.art.filter(r=>r.g===sel.items[0].g).length>1]")
+    mvd = [math.dist(a, b) for a, b in zip(p0, p1)]
+    check("I8 2b: dragging a corner dot of a rectangle turns it into a closed line of four corners, and only that corner moves",
+          len(dots) == 4 and kk[0] == "line" and kk[1] == 10 and kk[2] and abs(mvd[0] - math.hypot(20, 10)) < 1.5 and all(m < 0.6 for m in mvd[1:4]), [len(dots), kk, mvd])
+    # e. triangles and two tiles: the slanted rectangle is in every copy, saves, reopens and the SVG tile draws it as a path
+    ok = {}
+    for sym, n, count in [("p3", 36, 1), ("p6", 36, 1), ("p1", 32, 2)]:
+        p4_setup(sym, n, count)
+        page.evaluate("setSlider('pen',3);setInk('#e63946');$('filled').checked=true")
+        paint_tool(page, "rect")
+        pmoves([(300, 300), (380, 360)])
+        paint_tool(page, "select")
+        page.mouse.click(X + 340, Y + 330)
+        if not page.evaluate("!!sel"):
+            page.mouse.click(X + 340, Y + 330)
+        sides = page.evaluate(SIDES)
+        a0 = page.evaluate(RC)
+        drag_to(sides[2], (sides[2][0] + 30, sides[2][1] + 3))
+        a1 = page.evaluate(RC)
+        grew = max(math.dist(p, q) for p, q in zip(a0, a1))
+        saved = page.evaluate(ART2)
+        again = page.evaluate("JSON.stringify(artSave(artRead(JSON.parse(JSON.stringify(artSave(S.art))),S.count)))")
+        text = page.evaluate("JSON.stringify(project())")
+        page.evaluate("()=>{S.art=NOART;refresh();}")
+        page.evaluate("t=>openFile(t)", text)
+        kept = json.loads(page.evaluate(ART2)) == json.loads(saved)
+        svg = page.evaluate("svgText()")
+        ok[f"{sym} {count}"] = [round(grew), json.loads(saved) == json.loads(again), kept, "<path" in svg and "<image" not in svg,
+                                page.evaluate("S.art.length")]
+    check("I8 2b: a slanted rectangle on triangles and with two tiles: moved by the drag, in every copy (records), saves and reopens the same, "
+          "the SVG tile draws it with paths and no picture",
+          all(v[0] >= 25 and v[1] and v[2] and v[3] and v[4] > 1 for v in ok.values()), ok)
+    page.evaluate("localStorage.clear()")
+
     # ----- I8 step 1: cut, copy, paste and duplicate (08h)
     page.evaluate("localStorage.clear()")
     page.reload()
