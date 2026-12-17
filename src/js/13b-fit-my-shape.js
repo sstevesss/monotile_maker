@@ -125,7 +125,7 @@ function fitTake(r){
   if(r.sym!==S.sym)slots[S.count+S.sym]={t:copy(S),angle:before.view.angle,stretch:before.view.stretch};
   load(r.tile);fitSet(r);syncAngle();
   // the same kind and detail: the painting moves along with the tile, as before; another kind starts clean, like choosing it
-  if(before.sym===S.sym&&before.N===S.N){S.paint=before.paint.slice();S.art=before.art;S.layers=before.layers;S.old=before.old;cache=null;morphPaint(before);}else tileMeta={};
+  if(before.sym===S.sym&&before.N===S.N){S.paint=before.paint.slice();S.art=before.art;S.layers=before.layers;S.old=before.old;S.groups=before.groups;cache=null;morphPaint(before);}else tileMeta={};
   remember(before);refresh();
   say(`${repInfo(r.sym).name}: ${Math.round(r.alike*100)}% the same as your shape. ${r.count>1?'The other tile fills the gaps. ':''}Undo brings your old tile back.`);
 }

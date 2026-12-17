@@ -42,7 +42,10 @@ function clipGet(){
 function clipPut(clip,at,words){
   const B0=[...clip.B,0,0],k=S.N/clip.N,L=comp(invA(Bm()),comp([k,0,0,k,0,0],B0)),c1=ap(L,...clip.c),to=at||c1;
   const A=[L[0],L[1],L[2],L[3],to[0]-c1[0],to[1]-c1[1]],ly=paintLayer()||layersOf(S).at(-1).id;
-  const gs=clip.gs.map(g=>{const o=affineRecipe(g,A,[k,0,0,k,0,0]);delete o.live;if(ly>1)o.ly=ly;else delete o.ly;return o;});
+  // a pasted group is a new group of its own (I8 step 3): the parts keep their names but get unused group numbers
+  const used=new Set(S.art.map(r=>r.g.gi)),gmap=new Map();let nxt=1;
+  const gs=clip.gs.map(g=>{const o=affineRecipe(g,A,[k,0,0,k,0,0]);delete o.live;if(ly>1)o.ly=ly;else delete o.ly;
+    if(o.gi){if(!gmap.has(o.gi)){while(used.has(nxt))nxt++;gmap.set(o.gi,nxt);used.add(nxt);}o.gi=gmap.get(o.gi);}return o;});
   const before=copy(S),recs=[];for(const g of gs)for(const r of recordsFor(g))recs.push(r);
   if(!recs.length){say('There was nothing to put down.');return;}
   if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');

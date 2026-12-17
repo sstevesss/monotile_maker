@@ -72,6 +72,7 @@ function xDraw(){
   }
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
   img.src=src;$('xInfo').textContent=info;
+  if(!ap&&['pattern','tile','svg'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
   $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }
 $('xGo').onclick=()=>{
@@ -130,7 +131,7 @@ function coloursText(tile){
   else for(let s=0;s<S.count;s++)for(const op of G.ops)for(let m=0;m<2;m++)for(let n=0;n<2;n++)tiles.add(colour(s,[op[0],op[1],op[2],op[3],op[4]+m*G.W,op[5]+n*G.H]));
   const hidden=new Set(S.layers.filter(l=>l.hide).map(l=>l.id));
   for(const g of new Set(S.art.map(r=>r.g))){
-    if(g.e||hidden.has(g.ly||1))continue;
+    if(g.e||g.hd||hidden.has(g.ly||1))continue;
     for(const c of g.st?g.st.map(x=>x[1]):g.cs||[g.c,g.c2])if(typeof c==='string'&&c.length===7)ink.add(c);
     if(g.pb)for(const q of g.pb.art)if(!g.pb.f||q.kp)ink.add(q.c);
   }

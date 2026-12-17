@@ -22,7 +22,7 @@ const threadR=(g,i)=>(g.ws?Math.max(g.ws[i],g.ws[Math.min(i+1,g.ws.length-1)]):g
 function threadNodes(){
   const shown=new Set(shownLayers().map(L=>L.id)),Js=innerMaps(),W=G.W,H=G.H,B=Bm(),nodes=[],seen=new Map();
   for(const r of S.art){
-    const g=r.g;if(g.k!=='line'||g.e||g.live||!shown.has(lyOf(g)))continue;
+    const g=r.g;if(g.k!=='line'||g.e||g.live||g.hd||!shown.has(lyOf(g)))continue;
     let ks=seen.get(g);if(!ks){ks=new Set();seen.set(g,ks);}
     for(const op of G.ops)for(const J of Js){
       const e=comp(op,comp(J,r.T)),m=Math.floor(e[4]/W+1e-7),n=Math.floor(e[5]/H+1e-7),f=[e[0],e[1],e[2],e[3],e[4]-m*W,e[5]-n*H];

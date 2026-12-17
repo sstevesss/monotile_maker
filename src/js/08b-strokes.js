@@ -1642,6 +1642,10 @@ function artRead(o,count){
     }else bad();
     if(q.own!==undefined){if(q.own!==1||(q.k!=='stamp'&&q.k!=='line')||q.e)bad();g.own=1;}
     if(q.ly!==undefined){if(!Number.isInteger(q.ly)||q.ly<1||q.ly>9999)bad();if(q.ly>1)g.ly=q.ly;}
+    // I8 step 3: an own name, hidden, and the group it belongs to
+    if(q.nm!==undefined){if(typeof q.nm!=='string'||!q.nm.trim()||q.nm.length>60)bad();g.nm=q.nm;}
+    if(q.hd!==undefined){if(q.hd!==1)bad();g.hd=1;}
+    if(q.gi!==undefined){if(!Number.isInteger(q.gi)||q.gi<1||q.gi>9999)bad();g.gi=q.gi;}
     if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
     if(q.sf!==undefined){if(!num(q.sf)||q.sf<0||q.sf>1||q.k!=='line')bad();if(q.sf>0)g.sf=q.sf;}
     // P10: Neon ('n') or Metallic ('m'), with a strength

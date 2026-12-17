@@ -45,7 +45,7 @@ function gradRemake(g){
   const kind=gradKind();let gr=g.gr.slice();
   if(kaleido()){gr[0]=innerC[0];gr[1]=innerC[1];if(kind==='s')gr=sweepSnap(gr);}
   const n={k:'fill',loops:g.loops,gr:gr.map(r3),...gradLook(kind)};
-  for(const k of ['op','ly'])if(g[k]!==undefined)n[k]=g[k];
+  for(const k of ['op','ly','nm','hd','gi'])if(g[k]!==undefined)n[k]=g[k];
   return n;
 }
 // Gradients made here (gradMine: recipe -> the tile kind and the copy its handles show on) stay editable while one is the

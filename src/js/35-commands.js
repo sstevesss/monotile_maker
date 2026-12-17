@@ -90,6 +90,13 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('paste',G2,'Paste','ctrl+v',()=>pasteNow(),{clip:1,words:'clipboard strokes insert objects',at:'#selPaste'});
   command('dup',G2,'Duplicate','ctrl+d',()=>dupNow(),{clip:1,words:'copy clone again strokes select objects',at:'#selDup'});
   command('layers',G2,'Layers','',cmdLayers,{open:1,words:'blend opacity order hide merge',at:'#layersBtn'});
+  command('objects',G2,'Objects list','l',()=>{if(tool!=='paint')cmdPaint(lastBrush);popOpen('objects');},{open:1,words:'layers order hide show group stack front behind rename list pick',at:'#objectsBtn,#pbObjects'});
+  command('objTop',G2,'Object: to the front','ctrl+}',()=>objRestackNow('top'),{words:'top stack order in front objects',at:'#objTop'});
+  command('objUp',G2,'Object: one step forward','ctrl+]',()=>objRestackNow('up'),{words:'up stack order in front objects',at:'#objUp'});
+  command('objDown',G2,'Object: one step back','ctrl+[',()=>objRestackNow('down'),{words:'down stack order behind objects',at:'#objDown'});
+  command('objBottom',G2,'Object: to the back','ctrl+{',()=>objRestackNow('bottom'),{words:'bottom stack order behind objects',at:'#objBottom'});
+  command('group',G2,'Group objects','ctrl+g',()=>objGroupNow(),{words:'join together objects select',at:'#objGroup'});
+  command('ungroup',G2,'Ungroup','ctrl+shift+g',()=>objUngroupNow(),{words:'split apart break objects select',at:'#objUngroup'});
   command('newLayer',G2,'New layer','',()=>{$('lyAdd').click();say('New layer added. Paint goes on it.');},{words:'add layers',at:'#lyAdd'});
   command('clear',G2,'Clear drawing','',()=>{$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');},{ed:'both',words:'delete all paint doodles wipe empty',tip:'Rub out everything painted. The shape stays, and Undo brings the paint back'});
 

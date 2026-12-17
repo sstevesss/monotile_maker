@@ -30,7 +30,7 @@ function phoneSync(){
   const kind=dockKind(t),lab=kind==='brush'||kind==='stamp'?$('brushLibName').textContent:kind==='fill'?(fillKind==='gradient'?'Gradient':'One colour'):DOCK_SHAPES[t]||'';
   $('pbBrush').hidden=!lab;$('pbBrush').firstElementChild.textContent=lab;
   $('pbFx').hidden=!fxTool(t);$('pbFx').firstElementChild.textContent=$('fxNow').textContent;
-  $('pbLayers').hidden=never;edgeSync();
+  $('pbLayers').hidden=never;$('pbObjects').hidden=never;edgeSync();
 }
 // the paint button gives back what was in hand before the eraser; the eraser's own button turns to it and, pressed again, back
 for(const q of ['#strip [data-tool=paint]','#strip [data-atool=doodle]'])document.querySelector(q).addEventListener('click',()=>{if(phone()&&paintTool==='erase')setPaintTool(phonePaint);});
