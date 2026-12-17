@@ -27,12 +27,13 @@ function field(from,delta,R,M){
     const c=Math.max(0,Math.floor((S4[i+1]-reach)/bh)),d=Math.min(NB-1,Math.floor((S4[i+1]+reach)/bh));
     for(let y=c;y<=d;y++)for(let x=a;x<=b;x++)near[y*NB+x]=1;
   }
+  const Ma=M.a,Mb=M.b,Mc=M.c,Md=M.d;
   const fn=(px,py)=>{
     const qx=px-Math.floor(px/G.W)*G.W,qy=py-Math.floor(py/G.H)*G.H;let u=0,v=0;
     if(!near[Math.min(NB-1,Math.floor(qy/bh))*NB+Math.min(NB-1,Math.floor(qx/bw))])return [0,0];
     for(let i=0;i<n4;i+=4){
       const ex=qx-S4[i],ey=qy-S4[i+1];if(ex>reach||ex<-reach||ey>reach||ey<-reach)continue;
-      const d=dist(M,ex,ey);if(d<R){const w=(1-(d/R)**2)**2;u+=S4[i+2]*w;v+=S4[i+3]*w;}
+      const gx=Ma*ex+Mc*ey,gy=Mb*ex+Md*ey,d=Math.sqrt(gx*gx+gy*gy);if(d<R){const w=(1-(d/R)**2)**2;u+=S4[i+2]*w;v+=S4[i+3]*w;}
     }
     return [u,v];
   };

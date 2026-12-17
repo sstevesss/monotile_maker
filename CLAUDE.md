@@ -603,6 +603,12 @@ Leaving a design by any way out must call `galleryFlush()` first (`enter`/`leave
 do; `galleryOpen` also waits for `galleryBusy` and reads the entry again, as a list may hold an older copy). `galleryPending`/`galleryWriting` keep the sign on Saving
 until the change is written. Windows and big pop-ups move by their top strip (`MOVERS`, `winMove`, 28d; CSS `translate`, not on phones): add a new window there.
 The checks end with a batch A block (its own pages; `sessionStorage.room` makes the autosaves "full").
+Batches B-E (2026-12-17, plans and outcomes in `reviews/R2-batch-*-plan.md`): a frame where only the pointer moved copies back the finished
+scene (`draw(hoverOnly)`, `sceneCv`/`sceneKeyNow` in 07; `redrawHover()` from pointermove without a drag): anything that changes what `render`
+draws must call `redraw()`, and anything new it depends on goes into `sceneKeyNow`. Aperiodic panning slides the picture by whole device
+pixels (`drawPan`, 27b) and draws it in full 140 ms after. A Vine being drawn adds only its new part (`g.lv`). Fill looks in a window first
+(`drawNeed`, `fillReach`). Select drags keep each unit's copies (`unitOwners`). SVG strokes are written once and `<use>`d per copy where the
+copy's move keeps lengths. Colour maths: one `rgbOf`/`mix`; point in polygon: `polyHas`; remembered switches: `keepSwitch`.
 
 ## R3: the old side menus go (plan and order in `reviews/R3-old-menus.md`)
 Steps 1 and 2 done: `POPS.view` (`#viewPop`, opened by `#viewBtn` beside Fit (owner: nobody would guess the zoom number is a button); `popPlace` stands a pop-up on a button in the lower half of
@@ -772,6 +778,9 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Timing baseline noticed in phase 0: aperiodic "frame zoom 6" takes 36-77 ms for spectre, penrose,
   kite and ab (zoomed right out), and p6 smooth step 48-66 ms (now 16-23 after 2d); two runs of an unchanged app differed by
   up to 50% on those rows, so compare side by side. Not tackled in phase 2c (the split only moved code); still worth a look.
+
+## Print kit (phase 11, first version, pushed 2026-12-17)
+`32b-print-kit.js`, export kind `kit` (tiles editor only). `kitLayout()` (cached in `kitMemo` by `kitKey()` and the `shapes()` list) puts whole copies on a sheet (`KIT_SHEETS`, 5 mm margin), trying 6 x 6 offsets of the pattern. Laser: touching, `kitCutPaths` cuts each shared edge once (midpoint within 0.02 mm of an emitted side, 1 mm hash). 3D: spread by `kitGap` from the centre, shrunk by `kitClear` (`insetLoop`, miter capped at 3d), and when pieces still overlap (`kitClash`, common after pushes) laid out in rows by box (`kitPack`, wasteful). `kitSolid` = own ear clipping with hole bridges; `kitMeshes` one mesh per tile colour; `kit3mf` via `zipMany` (15). `inv()` (01) only inverts size-keeping maps: use `kitInv`. Checks: `# ----- print kit` part (`KIT_CHECK`). Sample 3MFs were sliced by PrusaSlicer 2.7 (apt `prusa-slicer`, `--export-gcode`, manifold yes) and the SVGs opened in Inkscape at 300 mm; no multi-filament slice yet.
 
 ## Publishing
 Commit and push to `main` (GitHub Pages serves it). A separate copy was published as a claude.ai artifact

@@ -921,6 +921,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-x="svg" title="The tile outline as a vector file, to scale in millimetres (for cutting machines and drawing apps)"><b>Tile outline</b><small>SVG, to scale in mm</small></button>
       <button data-x="patsvg" title="What is on screen as a vector file" class="aper-only"><b>Pattern outline</b><small>SVG of what is on screen</small></button>
       <button data-x="3d" title="A solid tile or a cookie-cutter style wall, as an STL file for 3D printing"><b>3D print</b><small>STL in a zip</small></button>
+      <button data-x="kit" title="Fill a laser sheet or a 3D printer bed with whole tiles: one cut file, or a 3D file with a colour for each kind of tile" class="tiles-only"><b>Print kit</b><small>Laser sheet or 3D print bed</small></button>
       <button data-x="link" title="A link that opens this design"><b>Link</b><small>Share it</small></button>
       <button data-x="project" title="Save the whole design to a file, or open one"><b>Project file</b><small>Save to open later</small></button>
     </div>
@@ -929,10 +930,17 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <div id="xOpts">
         <label class="row" data-for="pattern colouring">Size <select id="xSize"></select></label>
         <label class="row two tiles-only" data-for="tile svg 3d">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
-        <div class="tiles-only" data-for="svg 3d" data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
+        <div class="tiles-only" data-for="svg 3d kit" data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
         <div class="aper-only" data-for="svg 3d" data-slider="amm|Tile edge length (mm)|3|60|1|12"></div>
+        <div class="seg tiles-only" id="kitFor" data-for="kit" role="group" aria-label="What the kit is for"><button data-kitmode="laser" aria-pressed="true" title="Cut the tiles from one sheet with a laser: a file with every tile outline, shared edges cut once">Laser sheet</button><button data-kitmode="3d" aria-pressed="false" title="Print the tiles on a 3D printer bed, spaced apart, with a little clearance so they fit together">3D print bed</button></div>
+        <label class="row tiles-only" data-for="kit" title="The size of your laser sheet or printer bed. Tiles stay 5 mm inside its edge">Sheet <select id="kitSheet" title="The size of your laser sheet or printer bed. Tiles stay 5 mm inside its edge"></select></label>
+        <label class="row tiles-only" data-for="kit" data-kit="laser" title="Also put each tile's colour under the cut lines, for engraving or a preview"><input type="checkbox" id="kitColour" title="Also put each tile's colour under the cut lines, for engraving or a preview"> Show tile colours</label>
+        <div class="tiles-only" data-for="kit" data-kit="3d" data-slider="kitGap|Gap between tiles (mm)|1|10|0.5|3" title="How far apart the tiles are printed, so you can take them off the bed"></div>
+        <div class="tiles-only" data-for="kit" data-kit="3d" data-slider="kitClear|Fit clearance (mm per edge)|0|0.6|0.05|0.15" title="Each tile is shrunk this much all round so printed tiles slide together. 0.1 to 0.2 suits most printers"></div>
+        <div class="seg tiles-only" id="kitFile" data-for="kit" data-kit="3d" role="group" aria-label="Kind of 3D file"><button data-kitfile="3mf" aria-pressed="true" title="One file where each tile colour is its own part, ready for a multi-colour printer">Multi-colour (3MF)</button><button data-kitfile="stl" aria-pressed="false" title="One plain shape file (in a zip) with every tile in one colour">One colour (STL)</button></div>
+        <p data-for="kit">Tiles stay 5 mm inside the sheet's edge. Only whole tiles are used.</p>
         <div class="seg" id="x3d" data-for="3d" role="group" aria-label="Kind of 3D print"><button data-solid="1" aria-pressed="true" title="A solid tile you can hold and fit together with others">Solid tile</button><button data-solid="0" aria-pressed="false" title="A thin wall around the outline, like a cookie cutter">Cutter</button></div>
-        <div class="tiles-only" data-for="3d" data-slider="depth|Height (mm)|1|40|0.5|8"></div>
+        <div class="tiles-only" data-for="3d kit" data-kit="3d" data-slider="depth|Height (mm)|1|40|0.5|8"></div>
         <div class="aper-only" data-for="3d" data-slider="adepth|Height (mm)|1|40|0.5|8"></div>
         <p data-for="3d">A cutter is a thin wall around the outline. Check it in your slicer before printing.</p>
         <div data-for="link"><button id="share" class="go">Copy a link</button><p id="shareNote" class="shareNote" hidden></p>
@@ -1631,7 +1639,7 @@ function startTile({box:[u0,u1,v0,v1],inside}){
 const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t),groups:groupsOf(t)});
 const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym)setup(S.N,S.sym);  // (the grid depends on nothing else)
   $('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
-  if(document.body.classList.contains('one')!==(S.count===1)&&typeof showMode==='function')queueMicrotask(showMode);};
+  if(document.body.classList.contains('one')!==(S.count===1))queueMicrotask(showMode);};
 function owner(x,y){const {k,g}=lookup(x,y);return {s:S.s[k],t:comp(g,S.h[k])};}
 // the owner of the cell under a point in lattice coordinates
 const ownerAt=(px,py)=>GRID.ownerAt(px,py);
@@ -1738,8 +1746,8 @@ function remember(before){
 function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);remember(before);refresh();}
 // Fit my shape also turns the view (and sets the corner angle and stretch): a step that did so puts those back as well
 const viewWith=b=>{const c=copy(S);if(b.view)c.view=fitLook();return c;};
-function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}if(typeof curGrad==='function')curGrad();refresh();showRedo(true);}
-function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}if(typeof curGrad==='function')curGrad();refresh();showRedo(future.length>0);}
+function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();showRedo(true);}
+function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();showRedo(future.length>0);}
 
 // ---------- geometry ----------
 const val=id=>+$(id).value;
@@ -1814,7 +1822,7 @@ function outlinesNow(){
   const out=[...Array(S.count).keys()].map(s=>outline(s,smooth));
   outlineMemo={key,s:S.s.slice(),h:S.h.slice(),out};return out;
 }
-const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;autosave();redraw();if(document.body.matches('.one,.two-mode'))showMode();syncControls();if(typeof showMagicBox==='function')showMagicBox();};
+const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;autosave();redraw();if(document.body.matches('.one,.two-mode'))showMode();syncControls();showMagicBox();};
 const pathOf=lists=>{const p=new Path2D();for(const l of lists){l.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();}return p;};
 
 // ---------- colours: your own mix, and inks that follow the tile colour ----------
@@ -1859,7 +1867,10 @@ const THEMES={
   Ocean:['#0b4f6c','#01baef','#20bf9a','#b8e1f2'],Sunset:['#f94144','#f3722c','#f9c74f','#7b2cbf'],
   Forest:['#2d6a4f','#95d5b2','#bc6c25','#dda15e'],Neon:['#ff006e','#3a86ff','#ccff33','#8338ec'],
   Greyscale:['#2b2b2b','#d9d9d9','#7a7a7a','#ababab'],Paper:['#fbf7ee','#efe6d2','#f6f0e1','#e8dcc2']};
-const mix=(h,to,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-f)+to*f).toString(16).padStart(2,'0')).join('');
+// the red, green and blue (0-255) of '#rrggbb' (a see-through '#rrggbbaa' too: its alpha is left out)
+const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+// h moved a share f of the way to `to`: a grey level (0 or 255) or another '#rrggbb'
+const mix=(h,to,f)=>{const o=typeof to==='number'?null:rgbOf(to);return '#'+rgbOf(h).map((v,i)=>Math.round(v*(1-f)+(o?o[i]:to)*f).toString(16).padStart(2,'0')).join('');};
 let MONO,COLS;
 // with two species, each gets its own family of shades
 function useTheme(name){
@@ -1986,14 +1997,36 @@ function render(c,M,W,H,dpr,opts={}){
   if(opts.lines){c.lineWidth=(opts.blank?4:1.2)/M.s;c.strokeStyle=opts.blank?'#000':'rgba(20,20,30,.6)';for(const [base,path] of drawn){set(base);c.stroke(path);}}
   if(opts.centre&&!morph){set();c.lineWidth=3/M.s;c.strokeStyle='#15161c';paths.forEach((p,s)=>{if(opts.only===undefined||s===opts.only)c.stroke(p);});}
 }
-function draw(){
+// Item 4 (R2 batch B): a frame where only the pointer moved copies back the finished scene instead of drawing it again.
+// sceneKey lists everything the scene depends on; sceneCv holds a copy of it (made on the first pointing frame after a change).
+let sceneCv=null,sceneKey=null;
+function sceneKeyNow(M,W,H,dpr){
+  return [W,H,dpr,M.a,M.b,M.c,M.d,M.e,M.f,shapes(),S,S.art,S.layers,S.old,S.paint,S.paint.map(a=>a?a.stamp:0).join(),artVer,MONO,MONO.join(),COLS,
+    nightOn(),guides,$('lines').checked,$('morph').checked,single,S.count,S.N,G.W,G.H,G.ops,hideLabels,artJobs.size,!!drag];
+}
+function draw(hoverOnly){
   showZoom();
   if(typeof thread!=='undefined'&&thread)threadView();  // P11: the lit thread follows the view (or goes)
   if(document.body.dataset.aper)return;
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
   const M=screen();
-  render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides,morph:$('morph').checked,single});
+  let key=null,hit=false;
+  if(hoverOnly&&!drag&&artJobs.size===0){
+    key=sceneKeyNow(M,W,H,dpr);
+    if(sceneCv&&sceneKey&&sceneCv.width===cv.width&&sceneCv.height===cv.height&&key.length===sceneKey.length&&key.every((v,i)=>v===sceneKey[i])){
+      ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='copy';ctx.drawImage(sceneCv,0,0);ctx.globalCompositeOperation='source-over';hit=true;
+    }
+  }
+  if(!hit){
+    render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides,morph:$('morph').checked,single});
+    if(key){  // a pointing frame: keep this scene for the next one
+      if(!sceneCv)sceneCv=document.createElement('canvas');
+      if(sceneCv.width!==cv.width||sceneCv.height!==cv.height){sceneCv.width=cv.width;sceneCv.height=cv.height;}
+      const sx=sceneCv.getContext('2d');sx.setTransform(1,0,0,1,0,0);sx.globalCompositeOperation='copy';sx.drawImage(cv,0,0);sx.globalCompositeOperation='source-over';
+      sceneKey=key;
+    }else sceneKey=null;
+  }
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(S.count===2&&guides&&$('lines').checked&&!$('morph').checked&&!hideLabels){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -2022,7 +2055,10 @@ function draw(){
   }
 }
 let queued=false,hideLabels=false;
-const redraw=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw();});}};
+let fullWanted=false;
+const redraw=()=>{fullWanted=true;if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;const full=fullWanted;fullWanted=false;draw(!full);});}};
+// the pointer only moved: the finished scene may be copied back (draw's hoverOnly); a redraw() in the same frame still wins
+const redrawHover=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;const full=fullWanted;fullWanted=false;draw(!full);});}};
 // A message shows for a few seconds (longer ones a little longer), then fades. stay: keep it until the next one.
 let sayTimer=0;
 const say=(t,stay)=>{const st=$('status');clearTimeout(sayTimer);st.classList.remove('gone');st.innerHTML='';
@@ -2040,8 +2076,8 @@ const layerScale=()=>L/(4*S.N);
 function colourIndex(hex){
   hex=hex.toLowerCase();let i=pal.indexOf(hex);if(i>0)return i;
   if(pal.length<256)return pal.push(hex)-1;
-  const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)),want=rgb(hex);let best=1e9;
-  for(let k=1;k<pal.length;k++){const d=Math.hypot(...rgb(pal[k]).map((v,j)=>v-want[j]));if(d<best){best=d;i=k;}}
+  const want=rgbOf(hex);let best=1e9;
+  for(let k=1;k<pal.length;k++){const d=Math.hypot(...rgbOf(pal[k]).map((v,j)=>v-want[j]));if(d<best){best=d;i=k;}}
   return i;
 }
 // Each ready-to-draw picture takes a few megabytes, so only the most recently used are kept.
@@ -2362,6 +2398,8 @@ const NOART=Object.freeze([]);
 const Bm=()=>{const b=basis(0);return [b.a,b.b,b.c,b.d,0,0];};
 const invA=m=>{const det=m[0]*m[3]-m[1]*m[2],a=m[3]/det,b=-m[1]/det,c=-m[2]/det,d=m[0]/det;return [a,b,c,d,-(a*m[4]+c*m[5]),-(b*m[4]+d*m[5])];};
 const alphaOf=c=>c&&c.length===9?parseInt(c.slice(7,9),16)/255:1;
+// is the point (x,y) inside the polygon p = [x0,y0,x1,y1,...] (even-odd, edges counted from the last point back to the first)?
+function polyHas(x,y,p){let c=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if((p[i+1]>y)!==(p[j+1]>y)&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])c=!c;return c;}
 const solidOf=c=>c&&c.length===9?c.slice(0,7):c||'#000000';
 const r3=v=>Math.round(v*1000)/1000;
 // how see-through a stroke is laid on: its ink's own see-through times its opacity
@@ -2429,13 +2467,14 @@ function vineParts(g,X){
     const wi=g.ws?g.ws[i]:w,side=(k&1?1:-1)*flip,r1=R(),r2=R();
     leaves.push([x,y,dir+side*(0.8+0.5*(r1-0.5)),wi*(1.1+0.55*r2)*ls]);
   });
+  vineParts.n=leaves.length;
   return {pts,leaves,stem:0.3*w};
 }
 // ----- P9d: pattern brushes. g.pb is the brush (shared by every stroke painted with it, never changed once made):
 // {len, gap, mode:'stamp', f (follows the ink), art:[pieces]}; a piece is {k:'line',p,w,c} or {k:'fill',loops,c} in piece
 // space: u along the stroke (0..len, in brush widths), v across (-0.5..0.5). Stamp: whole copies of the piece along the line,
 // each turned with it (and mirrored in mirror images), sized by the pen pressure where it sits.
-const lum=c=>{const x=parseInt(c.slice(1,3),16),y=parseInt(c.slice(3,5),16),z=parseInt(c.slice(5,7),16);return 0.299*x+0.587*y+0.114*z;};
+const lum=c=>{const [x,y,z]=rgbOf(c);return 0.299*x+0.587*y+0.114*z;};
 const pbCols=new WeakMap(),pbReaches=new WeakMap();
 // how far a brush's piece reaches from the point it is stamped at, in brush widths (parts drawn outside the dashed box count)
 function pbReach(pb){
@@ -2542,7 +2581,10 @@ function magicOps(g,X,ink){
   // middle of each leaf, from the stem (the leaf's base) to about halfway up it, thinner than the stem's line (owner's sketch)
   if(g.core){const segs=[];for(const [x,y,a,l] of v.leaves){const c=Math.cos(a),s=Math.sin(a);segs.push(x,y,x+0.45*l*c,y+0.45*l*s);}
     return [['L',v.stem*0.3,0,v.pts],['S',v.stem*0.16,0,segs]];}
-  return [['L',v.stem,0,v.pts],['F',0,v.leaves.map(l=>leafPts(...l))]];
+  // while a Vine is being drawn (g.lv, liveUpdate): only what the path has added since the last frame (its leaves keep their
+  // places, as each depends only on the path before it)
+  const lv=g.lv;
+  return [['L',v.stem,0,lv&&lv.np>1?v.pts.slice(lv.np-1):v.pts],['F',0,(lv?v.leaves.slice(lv.nl):v.leaves).map(l=>leafPts(...l))]];
 }
 // a leaf from its base (x,y) pointing at angle a, length l, as a path of two curves: [base, control 1, tip, control 2]
 function leafPts(x,y,a,l){
@@ -2636,7 +2678,7 @@ const fxSize=g=>g.k==='dots'?2*g.r:g.w||0.5;
 const fxPasses=(g,live)=>g.k==='dots'?(live?[[1,0.7],[4,0.45]]:[[1.2,0.5+0.4*(g.fs??0.5)],[0.5,0.85],[4,0.6]]):live?[[1,0.7]]:[[1.7,0.5+0.4*(g.fs??0.5)],[0.65,0.85]];
 const fxReach=(g,w)=>g.fx==='n'?w*2.5*(g.k==='dots'?4:1.7)*(0.5+1.6*(g.fs??0.5)):0;
 const fxGlow=(m,g)=>Math.max(1.5,fxSize(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*(0.5+1.6*(g.fs??0.5)));
-const lighten=(c,t)=>{const h=solidOf(c);return '#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-t)+255*t).toString(16).padStart(2,'0')).join('');};
+const lighten=(c,t)=>mix(solidOf(c),255,t);
 // the bright middle of a Neon stroke, or null: plain lines and speckle dots get a paler, thinner copy; Vine a thin line
 // along its stem (its leaves keep their colour)
 function neonCore(g,live){
@@ -2706,15 +2748,17 @@ function fxLay(c,src,m,g,b,live,soft){
   x.fillStyle=pat;x.fillRect(b[0],b[1],b[2],b[3]);x.globalCompositeOperation='source-over';
   c.filter=blurS||'none';c.drawImage(fxCanvas,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';
 }
+// Fill (fillAt) looks at one part of the picture: while it is set, only the (record, mirror image) pairs it says reach that part are drawn
+let drawNeed=null;
 function drawGroup(c,recs,B){
   const g=recs[0].g,Js=innerMaps(),a=opOf(g),soft=g.sf&&SOFT_OK;
-  if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const r of recs)for(const J of Js)drawRec(c,g,comp(B,comp(J,r.T)),B,part);return;}
-  if(!g.e&&a>=1&&!soft&&!(g.fx&&SOFT_OK)){if(g.cs)drawPieces(c,g,recs,B,0,pointsOf(g));else for(const r of recs)for(const J of Js)drawRec(c,g,comp(B,comp(J,r.T)),B);return;}
+  if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(c,g,comp(B,comp(J,r.T)),B,part);return;}
+  if(!g.e&&a>=1&&!soft&&!(g.fx&&SOFT_OK)){if(g.cs)drawPieces(c,g,recs,B,0,pointsOf(g));else for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(c,g,comp(B,comp(J,r.T)),B);return;}
   const W=c.canvas.width,H=c.canvas.height;
   if(!seeCanvas)seeCanvas=document.createElement('canvas');
   if(seeCanvas.width<W||seeCanvas.height<H){seeCanvas.width=Math.max(W,seeCanvas.width);seeCanvas.height=Math.max(H,seeCanvas.height);}
   const t=seeCanvas.getContext('2d');t.setTransform(1,0,0,1,0,0);t.clearRect(0,0,W,H);t.setTransform(c.getTransform());
-  for(const r of recs)for(const J of Js)drawRec(t,g,comp(B,comp(J,r.T)),B);
+  for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(t,g,comp(B,comp(J,r.T)),B);
   c.save();c.setTransform(1,0,0,1,0,0);
   if(g.e){c.globalCompositeOperation='destination-out';c.globalAlpha=g.op||1;}else c.globalAlpha=a;
   if(g.fx&&SOFT_OK&&!g.e){
@@ -2723,7 +2767,7 @@ function drawGroup(c,recs,B){
     c.restore();
     // Neon: a bright core along plain lines, on top
     const core=g.fx==='n'&&b?neonCore(g):null;
-    if(core)coreLay(c,seeCanvas,m,g,b,a,x=>{for(const r of recs)for(const J of Js)drawRec(x,core,comp(B,comp(J,r.T)),B);});
+    if(core)coreLay(c,seeCanvas,m,g,b,a,x=>{for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(x,core,comp(B,comp(J,r.T)),B);});
     return;
   }
   if(soft){
@@ -2762,7 +2806,7 @@ function pieceOf(g,i){
   return o;
 }
 function drawPieces(c,g,recs,B,from,to){
-  const Js=innerMaps(),Xs=[];for(const r of recs)for(const J of Js)Xs.push(comp(B,comp(J,r.T)));
+  const Js=innerMaps(),Xs=[];for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))Xs.push(comp(B,comp(J,r.T)));
   for(let i=from;i<to;i++){const q=pieceOf(g,i);for(const X of Xs)drawRec(c,q,X,B);}
 }
 // draw art[from..to) for tile kind s, a stroke (records sharing one recipe, side by side in the list) at a time
@@ -3010,7 +3054,7 @@ function liveUpdate(e,art,i,s,B,grew){
   if(!e.liveCv)e.liveCv=document.createElement('canvas');
   if(!e.shown)e.shown=document.createElement('canvas');
   size(e.liveCv);size(e.shown);
-  const lc=e.liveCv.getContext('2d'),g=art[i].g,pat=g.mg==='pat',whole=(g.k!=='line'&&g.k!=='dots')||(!!g.mg&&!pat);
+  const lc=e.liveCv.getContext('2d'),g=art[i].g,pat=g.mg==='pat',vine=g.mg==='vine'&&!g.fx,whole=(g.k!=='line'&&g.k!=='dots')||(!!g.mg&&!pat&&!vine);
   // several strokes at once (a selection being moved, P7): all drawn again each time, each with its own opacity; erasers
   // and soft edges wait until the strokes are let go
   for(let j=i+1;j<art.length;j++)if(art[j].g!==g){
@@ -3023,7 +3067,7 @@ function liveUpdate(e,art,i,s,B,grew){
   }
   let changed=grew;
   if(e.liveG!==g||whole||e.liveW!==W||e.liveH!==H){
-    lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();e.patTo=new Map();changed=true;
+    lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();e.patTo=new Map();e.vineNl=new Map();changed=true;
   }
   lc.setTransform(e.ctx.getTransform());
   const solid=g.c&&g.c.length===9&&!g.gr?{...g,c:solidOf(g.c)}:g;
@@ -3037,6 +3081,12 @@ function liveUpdate(e,art,i,s,B,grew){
       for(const r of todo){const f=e.drawnTo.get(r)||0;if(f<F)drawPieces(lc,solid,[r],B,f,F);}
       drawPieces(lc,solid,todo,B,F,n);
     }else for(const r of todo){
+      if(vine){
+        // a Vine: only the new bit of stem and the new leaves of each copy (vineNl: leaves drawn, per copy and mirror map)
+        const nls=e.vineNl.get(r)||[],np=e.drawnTo.get(r)||0;let q=0;
+        for(const J of innerMaps()){drawRec(lc,{...solid,lv:{np,nl:nls[q]||0}},comp(B,comp(J,r.T)),B);nls[q++]=vineParts.n;}
+        e.vineNl.set(r,nls);continue;
+      }
       // a pattern stroke: only the copies of its piece not drawn yet
       const part=pat?{...solid,pf:e.patTo.get(r)||0}:partOf(solid,e.drawnTo.get(r)||0);
       for(const J of innerMaps())drawRec(lc,part,comp(B,comp(J,r.T)),B);
@@ -3136,7 +3186,17 @@ const gridReach=(B,w)=>{const Bi=invA(B);return w*(Math.hypot(Bi[0],Bi[1])+Math.
 function copiesIn(x0,y0,x1,y1,seen,units,pad=2){
   const fresh=[];x0=Math.floor(x0)-pad;y0=Math.floor(y0)-pad;x1=Math.min(Math.ceil(x1)+pad,x0+4*S.N);y1=Math.min(Math.ceil(y1)+pad,y0+4*S.N);
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-    if(units){const u=pairKey(x,y);if(units.has(u))continue;units.add(u);}
+    if(units){
+      if(units.m){const i=(y-units.y0)*units.w+x-units.x0;if(units.m[i])continue;units.m[i]=1;}
+      else{const u=pairKey(x,y);if(units.has(u))continue;units.add(u);}
+    }
+    // (while a selection is dragged the tile does not change, so each unit's copies are worked out once: unitOwners, 08e)
+    if(unitOwners){
+      const u=pairKey(x,y);let e=unitOwners.get(u);
+      if(!e){e=[];for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]);e.push(tileKey(o.s,o.t),o);}unitOwners.set(u,e);}
+      for(let i=0;i<e.length;i+=2)if(!seen.has(e[i])){seen.set(e[i],e[i+1]);fresh.push(e[i+1]);}
+      continue;
+    }
     for(const c of GRID.inUnit(x,y)){
     const o=owner(c[0],c[1]),key=tileKey(o.s,o.t);if(!seen.has(key)){seen.set(key,o);fresh.push(o);}
   }}
@@ -3358,7 +3418,7 @@ function paintUp(d){
   if(g.st)g.st=g.st.map(([f,c])=>[r3(f),c]);if(g.md)g.md=g.md.map(r3);
   if(g.gr&&(d.grad||d.gh)){if(d.grad)lastGrad={t:d.grad.t,s:d.grad.s};gradOwn(g);showGradBox();}  // P6.5: the gradient its handles reshape
   if(!a.recs.length)S.art=d.start.art;
-  if(g.mg&&typeof showMagicBox==='function')showMagicBox();  // P9g: the box now reshapes this stroke
+  if(g.mg)showMagicBox();  // P9g: the box now reshapes this stroke
 }
 
 // ----- pick: the colour under the pointer -----
@@ -3404,6 +3464,24 @@ let fillCv=null,fillLy=null;
 // how different a pixel's colour (0-255 per channel, with see-through) may be and still be filled: the Tolerance slider
 // (P6), 25% = 64 as before, 100% = everything inside the tile (finer steps at the low end)
 const fillTol=()=>512*Math.pow(val('tol')/100,1.5);
+// R2 batch C item 10: the windows Fill looks in first, as halves of the picture's larger side (then the whole picture)
+const FILL_WINDOWS=[0.15];let fillWindow=true;
+// does a record, drawn with mirror image J, reach the part (B-space box) being looked at? Conservative: a box round each piece
+// of its recipe (boxesOf)
+const fillBoxes=new WeakMap();
+function fillReach(B,bx0,by0,bx1,by1){
+  return (r,J)=>{
+    let bs=fillBoxes.get(r.g);if(!bs){bs=boxesOf(r.g);fillBoxes.set(r.g,bs);}
+    const X=comp(B,comp(J,r.T)),a=Math.abs(X[0]),b=Math.abs(X[2]),c=Math.abs(X[1]),d=Math.abs(X[3]);
+    for(const q of bs){
+      const cx=(q[0]+q[2])/2,cy=(q[1]+q[3])/2,hx=(q[2]-q[0])/2,hy=(q[3]-q[1])/2;
+      if(!(cx===cx&&cy===cy&&hx===hx&&hy===hy))return true;
+      const px=X[0]*cx+X[2]*cy+X[4],py=X[1]*cx+X[3]*cy+X[5],ex=a*hx+b*hy,ey=c*hx+d*hy;
+      if(!(px+ex<bx0||px-ex>bx1||py+ey<by0||py-ey>by1))return true;
+    }
+    return false;
+  };
+}
 function fillAt(g,c){
   const o=ownerAt(g[0],g[1]),s=o.s,B=Bm(),tq=ap(inv(o.t),g[0],g[1]),q=[B[0]*tq[0]+B[2]*tq[1],B[1]*tq[0]+B[3]*tq[1]];
   const tb=tileBoxB(s,B),pad=1,x0=tb[0]-pad,y0=tb[1]-pad,bw=tb[2]-tb[0]+2*pad,bh=tb[3]-tb[1]+2*pad;
@@ -3413,27 +3491,44 @@ function fillAt(g,c){
   // the tile's own area
   toPx();x.transform(B[0],B[1],B[2],B[3],0,0);x.fillStyle='#000';x.fill(pathOf(shapes()[s].map(l=>l.pts)));
   const inside=new Uint8Array(W*H),dm=x.getImageData(0,0,W,H).data;for(let i=0;i<W*H;i++)inside[i]=dm[4*i+3]>127?1:0;
-  // what is painted there: the Old painting, then the strokes
-  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
-  if(S.paint[s]){toPx();x.transform(B[0],B[1],B[2],B[3],0,0);oldDeco(x,s);x.imageSmoothingEnabled=true;}
-  // each shown layer as it looks (P5): one plain layer is drawn straight on, others on their own sheet first
-  for(const Ly of shownLayers()){
-    const la=layerArt(S.art,Ly.id);if(!la.length)continue;
-    if(plainLayers(S)){toPx();drawRun(x,la,0,la.length,s,B);continue;}
-    if(!fillLy)fillLy=document.createElement('canvas');fillLy.width=W;fillLy.height=H;
-    const y=fillLy.getContext('2d');y.setTransform(k,0,0,k,-x0*k,-y0*k);drawRun(y,la,0,la.length,s,B);
-    x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=Ly.op;x.globalCompositeOperation=compOf(Ly.blend);x.drawImage(fillLy,0,0);x.restore();
-  }
-  const d=x.getImageData(0,0,W,H).data,sx=Math.floor((q[0]-x0)*k),sy=Math.floor((q[1]-y0)*k),at=sy*W+sx;
+  const sx=Math.floor((q[0]-x0)*k),sy=Math.floor((q[1]-y0)*k),at=sy*W+sx;
   if(sx<0||sy<0||sx>=W||sy>=H||!inside[at])return;
-  const want=[0,1,2,3].map(j=>d[4*at+j]),solid=solidOf(c),tgt=[1,3,5].map(j=>parseInt(solid.slice(j,j+2),16));
-  const grad=fillKind==='gradient';
-  if(!grad&&alphaOf(c)>=1&&val('op')>=100&&want[3]===255&&Math.hypot(want[0]-tgt[0],want[1]-tgt[1],want[2]-tgt[2])<3)return; // already that colour
-  const tol=fillTol(),like=i=>{const a=d[4*i+3],dr=(d[4*i]*a-want[0]*want[3])/255,dg=(d[4*i+1]*a-want[1]*want[3])/255,db=(d[4*i+2]*a-want[2]*want[3])/255;
-    return Math.hypot(dr,dg,db,a-want[3])<=tol;};
-  const R=new Uint8Array(W*H),stack=[at];R[at]=1;
-  while(stack.length){const j=stack.pop(),px=j%W;
-    for(const n of [px?j-1:-1,px<W-1?j+1:-1,j-W,j+W])if(n>=0&&n<W*H&&!R[n]&&inside[n]&&like(n)){R[n]=1;stack.push(n);}}
+  // What is painted there: the Old painting, then the strokes. Only a window round the click is drawn first (the strokes that
+  // reach it; a clip made the edges of strokes differ a little, so none is used); when the area runs up to the window's edge it is looked at again in a bigger one, the last
+  // being the whole tile, so the area found is the same as drawing everything (R2 batch C item 10).
+  const solid=solidOf(c),tgt=rgbOf(solid),grad=fillKind==='gradient',tol=fillTol(),Mx=Math.max(W,H);
+  let R,reachedEdge;
+  for(let tries=0;;tries++){
+    const half=tries<FILL_WINDOWS.length?Math.ceil(FILL_WINDOWS[tries]*Mx):0,whole=!fillWindow||!half||tol>=128||2*half+1>=W&&2*half+1>=H;
+    const wx=whole?0:Math.max(0,sx-half),wy=whole?0:Math.max(0,sy-half),wx1=whole?W:Math.min(W,sx+half+1),wy1=whole?H:Math.min(H,sy+half+1),ww=wx1-wx,wh=wy1-wy;
+    x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
+    x.save();
+    if(S.paint[s]){toPx();x.transform(B[0],B[1],B[2],B[3],0,0);oldDeco(x,s);x.imageSmoothingEnabled=true;}
+    // each shown layer as it looks (P5): one plain layer is drawn straight on, others on their own sheet first
+    const near=whole?null:fillReach(B,x0+(wx-2)/k,y0+(wy-2)/k,x0+(wx1+2)/k,y0+(wy1+2)/k),Js=innerMaps();drawNeed=near;
+    try{for(const Ly of shownLayers()){
+      let la=layerArt(S.art,Ly.id);if(near)la=la.filter(r=>r.s!==s||Js.some(J=>near(r,J)));if(!la.length)continue;
+      if(plainLayers(S)){toPx();drawRun(x,la,0,la.length,s,B);continue;}
+      if(!fillLy)fillLy=document.createElement('canvas');fillLy.width=W;fillLy.height=H;
+      const y=fillLy.getContext('2d');y.setTransform(k,0,0,k,-x0*k,-y0*k);drawRun(y,la,0,la.length,s,B);
+      x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=Ly.op;x.globalCompositeOperation=compOf(Ly.blend);x.drawImage(fillLy,0,0,W,H,0,0,W,H);x.restore();
+    }}finally{drawNeed=null;}
+    x.restore();
+    const d=x.getImageData(wx,wy,ww,wh).data,ix=(px,py)=>(py-wy)*ww+px-wx;
+    const i0=4*ix(sx,sy),want=[0,1,2,3].map(j=>d[i0+j]);
+    if(!grad&&alphaOf(c)>=1&&val('op')>=100&&want[3]===255&&Math.hypot(want[0]-tgt[0],want[1]-tgt[1],want[2]-tgt[2])<3)return; // already that colour
+    const like=(px,py)=>{const i=4*ix(px,py),a=d[i+3],dr=(d[i]*a-want[0]*want[3])/255,dg=(d[i+1]*a-want[1]*want[3])/255,db=(d[i+2]*a-want[2]*want[3])/255;
+      return Math.hypot(dr,dg,db,a-want[3])<=tol;};
+    R=new Uint8Array(W*H);const stack=[at];R[at]=1;reachedEdge=false;
+    while(stack.length){const j=stack.pop(),px=j%W,py=(j-px)/W;
+      if(!whole&&(px===wx&&wx>0||px===wx1-1&&wx1<W||py===wy&&wy>0||py===wy1-1&&wy1<H)){reachedEdge=true;break;}
+      for(let m=0;m<4;m++){
+        const nx=m===0?px-1:m===1?px+1:px,ny=m===2?py-1:m===3?py+1:py;
+        if(nx<wx||nx>=wx1||ny<wy||ny>=wy1)continue;
+        const n=ny*W+nx;if(!R[n]&&inside[n]&&like(nx,ny)){R[n]=1;stack.push(n);}
+      }}
+    if(!reachedEdge)break;
+  }
   // reach a little past the tile's outline, so the fill meets it without a gap (the tile trims it when drawn)
   for(let ring=0;ring<2;ring++){const add=[];
     for(let j=0;j<W*H;j++)if(!R[j]&&!inside[j]){const px=j%W;if((px&&R[j-1])||(px<W-1&&R[j+1])||(j>=W&&R[j-W])||(j<W*H-W&&R[j+W]))add.push(j);}
@@ -3710,32 +3805,39 @@ function moveArt(art,fwd,smooth,again){
   if(!art||!art.length)return art||NOART;
   ptsCap=Math.max(100,Math.min(1500,Math.floor(PTS_BUDGET/art.length)));
   const out=[],known=new Map(),lim=4*S.N;let stroke=0;
-  // the tile copies of each lattice unit, worked out once for all strokes (mark: the last stroke that looked at it)
-  const reach=(b,seen)=>{
-    const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-      const u=pairKey(x,y);let e=known.get(u);
-      if(!e){const os=[];for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]);os.push(tileKey(o.s,o.t),o);}known.set(u,e={os,mark:0});}
-      if(e.mark===stroke)continue;e.mark=stroke;
-      for(let i=0;i<e.os.length;i+=2)if(!seen.has(e.os[i]))seen.set(e.os[i],e.os[i+1]);
+  // the tile copies of each lattice unit, worked out once for all strokes: each distinct copy gets a number (cid), a unit keeps
+  // the numbers of its copies once each in the order found, and a stroke marks the ones it has met on a typed array
+  const cid=new Map(),cps=[];let stamp=new Int32Array(256);
+  const unit=(x,y)=>{
+    const u=pairKey(x,y);let e=known.get(u);
+    if(!e){
+      const ids=[];
+      for(const c of GRID.inUnit(x,y)){
+        const o=owner(c[0],c[1]),k=tileKey(o.s,o.t);let n=cid.get(k);
+        if(n===undefined){n=cps.length;cid.set(k,n);cps.push(o);if(n>=stamp.length){const w=new Int32Array(stamp.length*2);w.set(stamp);stamp=w;}}
+        if(ids.indexOf(n)<0)ids.push(n);
+      }
+      known.set(u,e=Int32Array.from(ids));
     }
+    return e;
+  };
+  const take=(e,got)=>{for(let i=0;i<e.length;i++){const n=e[i];if(stamp[n]!==stroke){stamp[n]=stroke;got.push(cps[n]);}}};
+  const reach=(b,got)=>{
+    const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)take(unit(x,y),got);
   };
   // a stroke's pieces overlap a lot: the units they cover are marked on a small map first, then each looked up once
   let mask=new Uint8Array(4096);
-  const reachAll=(boxes,seen)=>{
+  const reachAll=(boxes,got)=>{
     let X0=Infinity,Y0=Infinity,X1=-Infinity,Y1=-Infinity;
     for(const b of boxes){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1;
       if(x0<X0)X0=x0;if(y0<Y0)Y0=y0;const x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);if(x1>X1)X1=x1;if(y1>Y1)Y1=y1;}
     const w=X1-X0+1,h=Y1-Y0+1;
-    if(!(w>0&&h>0)||w*h>1e6){for(const b of boxes)reach(b,seen);return;}
+    if(!(w>0&&h>0)||w*h>1e6){for(const b of boxes)reach(b,got);return;}
     if(mask.length<w*h)mask=new Uint8Array(w*h);else mask.fill(0,0,w*h);
     for(const b of boxes){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
       for(let y=y0;y<=y1;y++)mask.fill(1,(y-Y0)*w+x0-X0,(y-Y0)*w+x1-X0+1);}
-    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x]){
-      const u=pairKey(X0+x,Y0+y);let e=known.get(u);
-      if(!e){const os=[];for(const c of GRID.inUnit(X0+x,Y0+y)){const o=owner(c[0],c[1]);os.push(tileKey(o.s,o.t),o);}known.set(u,e={os,mark:0});}
-      for(let i=0;i<e.os.length;i+=2)if(!seen.has(e.os[i]))seen.set(e.os[i],e.os[i+1]);
-    }
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x])take(unit(X0+x,Y0+y),got);
   };
   for(let i=0;i<art.length;){
     const g0=art[i].g;let j=i;while(j<art.length&&art[j].g===g0)j++;
@@ -3743,7 +3845,7 @@ function moveArt(art,fwd,smooth,again){
     if(g===g0&&(!again||bucket))for(let k=i;k<j;k++)out.push(art[k]);
     else if(g.k==='fill'&&(!again||bucket))for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
     else if(g.own)out.push(...recordsFor(g));
-    else{stroke++;const seen=new Map();reachAll(boxesOf(g),seen);for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});}
+    else{stroke++;const got=[];reachAll(boxesOf(g),got);for(const o of got)out.push({s:o.s,T:inv(o.t),g});}
     i=j;
   }
   return out.length?out:NOART;
@@ -4099,6 +4201,28 @@ function svgRec(g,X,B,part,col){
   }
   return '';
 }
+// All the copies of a recipe (Xs: where each goes). The first is written out with an id and every other copy is a <use> of it
+// moved by the plane's own movement between the two, so a stroke in a kaleidoscope is written once, not once per copy and mirror
+// image. Only where the movement keeps lengths (always so for copies of a tile: widths and round ends come out the same, the
+// check is made each time); magic brushes (their details turn to the side of a mirror) and gradients (their own ids) are written copy by copy.
+let svUseN=0;  // ids of written-once strokes, unique on the page
+const svM=v=>String(Math.round(v*1e6)/1e6);
+function svCopies(g,Xs,B,part,col){
+  let out='';
+  if(Xs.length>1&&!(g.k==='line'&&g.mg)&&!(g.k==='fill'&&g.gr)){
+    const I0=invA(Xs[0]),id='u'+(svUseN++);let first=true;
+    for(const X of Xs){
+      if(first){out+=`<g id="${id}">${svgRec(g,X,B,part,col)}</g>`;first=false;continue;}
+      const Y=comp(X,I0),det=Y[0]*Y[3]-Y[1]*Y[2];
+      if(Math.abs(Math.abs(det)-1)<1e-6&&Math.abs(Y[0]*Y[2]+Y[1]*Y[3])<1e-6&&Math.abs(Y[0]*Y[0]+Y[1]*Y[1]-1)<1e-6)
+        out+=`<use href="#${id}" transform="matrix(${svM(Y[0])} ${svM(Y[1])} ${svM(Y[2])} ${svM(Y[3])} ${svN(Y[4])} ${svN(Y[5])})"/>`;
+      else out+=svgRec(g,X,B,part,col);
+    }
+    return out;
+  }
+  for(const X of Xs)out+=svgRec(g,X,B,part,col);
+  return out;
+}
 // tile kind s's strokes as SVG in its B-space, on top of under (the Old painting, if any), a group per shown layer (P5)
 // with its opacity and blend mode. box: a B-space box covering the tile (for the eraser's masks); id: a prefix that keeps
 // the masks' names apart. An eraser rubs out only its own layer, as on screen.
@@ -4111,23 +4235,28 @@ function svgArt(s,B,under,box,id){
   }
   return out;
 }
-// P10: Neon as a glow filter (two blurs under the stroke) and a pale core along plain lines; Metallic as bands of light and
-// shade laid over the stroke through a mask of its own shape, fixed to the tile like the picture's
-function svgFx(g,Xs,B,body,fid){
+// the box (in B-space) all of a stroke's copies cover, and the x, y, width, height of a filter or mask over it
+function svBox(g,Xs){
   const q=gridBox(g);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(const X of Xs)for(let k=0;k<4;k++){const gx=k&1?q[2]:q[0],gy=k&2?q[3]:q[1],x=X[0]*gx+X[2]*gy+X[4],y=X[1]*gx+X[3]*gy+X[5];
     if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}
-  const reg=`x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}"`,fs=g.fs??0.5;
+  return [x0,y0,x1,y1];
+}
+const svReg=([x0,y0,x1,y1])=>`x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}"`;
+// P10: Neon as a glow filter (two blurs under the stroke) and a pale core along plain lines; Metallic as bands of light and
+// shade laid over the stroke through a mask of its own shape, fixed to the tile like the picture's
+function svgFx(g,Xs,B,body,fid){
+  const reg=svReg(svBox(g,Xs)),fs=g.fs??0.5;
   if(g.fx==='n'){
     const R=fxSize(g)*(0.5+1.6*fs),c=neonCore(g),P=fxPasses(g,false),melt=g.fc===undefined?0:(1-g.fc)*fxSize(g);let core='';
-    if(c)for(const X of Xs)core+=svgRec(c,X,B);
+    if(c)core=svCopies(c,Xs,B);
     if(core&&melt)core=`<filter id="${fid}c" filterUnits="userSpaceOnUse" ${reg}><feGaussianBlur stdDeviation="${svN(melt*MELT_CORE)}"/></filter><g filter="url(#${fid}c)">${core}</g>`;
     return `<filter id="${fid}" filterUnits="userSpaceOnUse" ${reg}>`+P.map(([k,al],i)=>`<feGaussianBlur in="SourceGraphic" stdDeviation="${svN(R*k)}" result="g${i}"/>`+
       `<feComponentTransfer in="g${i}" result="h${i}"><feFuncA type="linear" slope="${svN(al)}"/></feComponentTransfer>`).join('')+
       (melt?`<feGaussianBlur in="SourceGraphic" stdDeviation="${svN(melt*MELT)}" result="s"/><feComponentTransfer in="s" result="s2"><feFuncA type="linear" slope="${svN(0.7*(1-g.fc))}"/></feComponentTransfer>`:'')+
       `<feMerge>${P.map((_,i)=>`<feMergeNode in="h${i}"/>`).join('')}<feMergeNode in="${melt?'s':'SourceGraphic'}"/>${melt?'<feMergeNode in="s2"/>':''}</feMerge></filter><g filter="url(#${fid})">${body}</g>${core}`;
   }
-  let shape='';for(const X of Xs)shape+=svgRec(g,X,B,undefined,'#ffffff');
+  const shape=svCopies(g,Xs,B,undefined,'#ffffff');
   const k=0.25+0.75*fs,P=g.w*2.2,st=[[0,'#000000',0.42*k],[0.22,'#ffffff',0.75*k],[0.32,'#ffffff',0.15*k],[0.55,'#ffffff',0],[0.78,'#000000',0.25*k],[1,'#000000',0.42*k]];
   return body+`<linearGradient id="${fid}g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${svN(P)}" y2="0" spreadMethod="repeat" gradientTransform="rotate(-35)">`+
     st.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${svN(a)}"/>`).join('')+`</linearGradient>`+
@@ -4142,20 +4271,18 @@ function svgLayer(s,B,art,box,id){
     const Xs=[];for(const r of recs)for(const J of Js)Xs.push(comp(B,comp(J,r.T)));
     const a=opOf(g);let m='';
     // a soft line (P4) is blurred as a whole, as drawGroup does; the filter covers the stroke's box in this B-space
-    const soft=(body)=>{if(!g.sf)return body;const q=gridBox(g);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
-      for(const X of Xs)for(let k=0;k<4;k++){const gx=k&1?q[2]:q[0],gy=k&2?q[3]:q[1],x=X[0]*gx+X[2]*gy+X[4],y=X[1]*gx+X[3]*gy+X[5];
-        if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}
+    const soft=(body)=>{if(!g.sf)return body;
       const fid=id+'s'+(n++);
-      return `<filter id="${fid}" filterUnits="userSpaceOnUse" x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}">`+
+      return `<filter id="${fid}" filterUnits="userSpaceOnUse" ${svReg(svBox(g,Xs))}>`+
         `<feGaussianBlur stdDeviation="${svN(SOFT_BLUR*g.w*g.sf)}"/></filter><g filter="url(#${fid})">${body}</g>`;};
-    if(g.e){for(const X of Xs)m+=svgRec(g,X,B,undefined,'#000000');m=soft(m);if(g.op&&g.op<1)m=`<g opacity="${svN(g.op)}">${m}</g>`;
+    if(g.e){m+=svCopies(g,Xs,B,undefined,'#000000');m=soft(m);if(g.op&&g.op<1)m=`<g opacity="${svN(g.op)}">${m}</g>`;
       const mid=id+'e'+(n++),[x0,y0,x1,y1]=box;
       out=`<mask id="${mid}" maskUnits="userSpaceOnUse" x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}">`+
         `<rect x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}" fill="#ffffff"/>${m}</mask><g mask="url(#${mid})">${out}</g>`;
       continue;}
     if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const X of Xs)m+=svgRec(g,X,B,part);}
     else if(g.cs&&a>=1&&!g.sf){for(let k=0;k<pointsOf(g);k++){const q=pieceOf(g,k);for(const X of Xs)m+=svgRec(q,X,B);}}
-    else for(const X of Xs)m+=svgRec(g,X,B);
+    else m+=svCopies(g,Xs,B);
     m=soft(m);
     if(g.fx)m=svgFx(g,Xs,B,m,id+'f'+(n++));
     out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;
@@ -4361,11 +4488,20 @@ function affineRecipe(g,A,Lb0){
   if(g.ws)o.ws=g.ws.map(v=>r3(v*k));
   return o;
 }
+// the lattice units copiesIn will look at for these boxes, marked on a small map instead of a Set (same units, same order)
+function unitMask(bs){
+  let X0=Infinity,Y0=Infinity,X1=-Infinity,Y1=-Infinity;
+  for(const b of bs){const x0=Math.floor(b[0])-2,y0=Math.floor(b[1])-2,x1=Math.min(Math.ceil(b[2])+2,x0+4*S.N),y1=Math.min(Math.ceil(b[3])+2,y0+4*S.N);
+    if(x0<X0)X0=x0;if(y0<Y0)Y0=y0;if(x1>X1)X1=x1;if(y1>Y1)Y1=y1;}
+  const w=X1-X0+1,h=Y1-Y0+1;
+  if(!(w>0&&h>0)||w*h>1e6)return new Set();
+  return {m:new Uint8Array(w*h),x0:X0,y0:Y0,w};
+}
 // the records of a recipe: one per tile copy it touches (the rule used while drawing)
 function recordsFor(g){
   if(g.own){const o=ownCopy(g);return [{s:o.s,T:inv(o.t),g}];}
-  const seen=new Map(),units=new Set();
-  for(const b of boxesOf(g))copiesIn(b[0],b[1],b[2],b[3],seen,units);
+  const seen=new Map(),bs=boxesOf(g),units=unitOwners?unitMask(bs):new Set();
+  for(const b of bs)copiesIn(b[0],b[1],b[2],b[3],seen,units);
   const out=[];for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});
   return out;
 }
@@ -4542,8 +4678,7 @@ function selHit(p,M){
 function selLasso(pts,M){
   const Mi=invA(mArr(M)),poly=pts.map(p=>ap(Mi,...p));
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const [x,y] of poly){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  const inPoly=(x,y)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];
-    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;};
+  const flatPoly=poly.flat(),inPoly=(x,y)=>polyHas(x,y,flatPoly);
   const seen=new Map(),units=new Set(),st=4*S.N;
   for(let y=y0;y<=y1+st;y+=st)for(let x=x0;x<=x1+st;x+=st)copiesIn(x,y,Math.min(x+st,x1),Math.min(y+st,y1),seen,units);
   const shown=new Set(shownLayers().map(L=>L.id)),Js=innerMaps(),best=new Map(),samples=new Map();
@@ -4672,7 +4807,13 @@ function selMove(g){
 // the selection moved by A (grid units, from where the drag started)
 // d (a drag): the moved strokes are kept live at the end of the list while dragging (drawn on their own over the ready
 // pictures, which then need no redrawing per frame) and put back in their places on letting go (selUp)
+// the copies of each lattice unit (copiesIn, 08b), kept for the length of one drag: the tile cannot change while strokes are moved
+var unitOwners=null;
 function selApply(A,b,start,d,fresh){
+  if(!d)return selApply1(A,b,start,d,fresh);
+  try{unitOwners=d.owners||(d.owners=new Map());return selApply1(A,b,start,d,fresh);}finally{unitOwners=null;}
+}
+function selApply1(A,b,start,d,fresh){
   const box={c:ap(A,...b.c),u:linOf(A,b.u),v:linOf(A,b.v)};
   if(b.old){
     const T=comp(invA(b.old.t),comp(A,b.old.t));oldMove={s:b.old.s,T};sel={old:b.old,...box};
@@ -4697,7 +4838,7 @@ function selUp(d){
   const ds=d.sel;
   // the moved strokes go back into their places in the list, settled
   if(ds.map){const fin=new Map();for(const [g0,g] of ds.map){const o={...g};delete o.live;fin.set(g0,o);}
-    S.art=artWith((ds.st||d.start).art,fin);sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};
+    try{unitOwners=d.owners||null;S.art=artWith((ds.st||d.start).art,fin);}finally{unitOwners=null;}sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};
     if(selDot&&ds.mode==='dot')selDot={g:sel.items[0].g,i:selDot.i};}
   if(ds.mode==='lasso'){if(ds.pts.length>2){const items=selExpand(selLasso(ds.pts,d.M));sel=items.length?{items,...selBox(items,d.M),art:S.art}:null;
     if(!items.length)say('Nothing was inside the lasso. Draw round whole strokes.');}}
@@ -5095,12 +5236,12 @@ function aperDrawRec(c,g){
 // a tile shape's doodles as SVG, as svgLayer (08c) writes a layer: es the bent doodles in order (rich ones carry their
 // recipe g; plain ones p, c, w), box [x0,y0,x1,y1] the tile's box in its own units, id a prefix for filter and mask ids
 function aperSvg(es,box,id){
-  const [x0,y0,x1,y1]=box,reg=`x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}"`;let out='',n=0;
+  const reg=svReg(box);let out='',n=0;
   for(const e of es){
     if(!e.rich){out+=`<path d="M${(e.p.length>1?e.p:[e.p[0],e.p[0]]).map(q=>svP(q[0],q[1])).join('L')}" stroke="${e.c}" stroke-width="${svN(e.w)}"${SV_LINE}/>`;continue;}
     const g=e.g,a=opOf(g);
     // svgFx sizes its filter from the recipe's grid box: here that is the tile's own box
-    gridBoxes.set(g,[x0,y0,x1,y1]);
+    gridBoxes.set(g,box.slice(0,4));
     const soft=body=>{if(!g.sf)return body;const fid=id+'s'+(n++);
       return `<filter id="${fid}" filterUnits="userSpaceOnUse" ${reg}><feGaussianBlur stdDeviation="${svN(SOFT_BLUR*g.w*g.sf)}"/></filter><g filter="url(#${fid})">${body}</g>`;};
     if(g.e){let m=soft(svgRec(g,I6,I6,undefined,'#000000'));if(g.op&&g.op<1)m=`<g opacity="${svN(g.op)}">${m}</g>`;const mid=id+'e'+(n++);
@@ -5691,12 +5832,13 @@ function field(from,delta,R,M){
     const c=Math.max(0,Math.floor((S4[i+1]-reach)/bh)),d=Math.min(NB-1,Math.floor((S4[i+1]+reach)/bh));
     for(let y=c;y<=d;y++)for(let x=a;x<=b;x++)near[y*NB+x]=1;
   }
+  const Ma=M.a,Mb=M.b,Mc=M.c,Md=M.d;
   const fn=(px,py)=>{
     const qx=px-Math.floor(px/G.W)*G.W,qy=py-Math.floor(py/G.H)*G.H;let u=0,v=0;
     if(!near[Math.min(NB-1,Math.floor(qy/bh))*NB+Math.min(NB-1,Math.floor(qx/bw))])return [0,0];
     for(let i=0;i<n4;i+=4){
       const ex=qx-S4[i],ey=qy-S4[i+1];if(ex>reach||ex<-reach||ey>reach||ey<-reach)continue;
-      const d=dist(M,ex,ey);if(d<R){const w=(1-(d/R)**2)**2;u+=S4[i+2]*w;v+=S4[i+3]*w;}
+      const gx=Ma*ex+Mc*ey,gy=Mb*ex+Md*ey,d=Math.sqrt(gx*gx+gy*gy);if(d<R){const w=(1-(d/R)**2)**2;u+=S4[i+2]*w;v+=S4[i+3]*w;}
     }
     return [u,v];
   };
@@ -7327,15 +7469,23 @@ function stl(tris){
   for(const [a,b,c] of tris){o+=12;for(const p of [a,b,c])for(const q of p){v.setFloat32(o,q,true);o+=4;}o+=2;}
   return new Uint8Array(buf);
 }
-function zip(name,data){
-  let crc=~0;for(const b of data){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}crc=~crc>>>0;
-  const n=new TextEncoder().encode(name),rec=(size,fields)=>{const u=new Uint8Array(size),v=new DataView(u.buffer);
+// a store-only zip of one or more files: [[name, Uint8Array], ...]
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let i=0;i<8;i++)c=(c>>>1)^(0xedb88320&-(c&1));t[n]=c>>>0;}return t;})();
+function crc32(data){let crc=~0;for(let i=0;i<data.length;i++)crc=(crc>>>8)^CRC_TABLE[(crc^data[i])&255];return ~crc>>>0;}
+function zipMany(files){
+  const enc=new TextEncoder(),rec=(size,fields)=>{const u=new Uint8Array(size),v=new DataView(u.buffer);
     for(const [at,val2,len] of fields)len===4?v.setUint32(at,val2,true):v.setUint16(at,val2,true);return u;};
-  const local=rec(30,[[0,0x04034b50,4],[4,20,2],[12,33,2],[14,crc,4],[18,data.length,4],[22,data.length,4],[26,n.length,2]]);
-  const central=rec(46,[[0,0x02014b50,4],[4,20,2],[6,20,2],[14,33,2],[16,crc,4],[20,data.length,4],[24,data.length,4],[28,n.length,2]]);
-  const end=rec(22,[[0,0x06054b50,4],[8,1,2],[10,1,2],[12,46+n.length,4],[16,30+n.length+data.length,4]]);
-  return new Blob([local,n,data,central,n,end]);
+  const locals=[],centrals=[];let offset=0,central=0;
+  for(const [name,data] of files){
+    const crc=crc32(data),n=enc.encode(name);
+    const local=rec(30,[[0,0x04034b50,4],[4,20,2],[12,33,2],[14,crc,4],[18,data.length,4],[22,data.length,4],[26,n.length,2]]);
+    const cen=rec(46,[[0,0x02014b50,4],[4,20,2],[6,20,2],[14,33,2],[16,crc,4],[20,data.length,4],[24,data.length,4],[28,n.length,2],[42,offset,4]]);
+    locals.push(local,n,data);centrals.push(cen,n);offset+=30+n.length+data.length;central+=46+n.length;
+  }
+  const end=rec(22,[[0,0x06054b50,4],[8,files.length,2],[10,files.length,2],[12,central,4],[16,offset,4]]);
+  return new Blob([...locals,...centrals,end]);
 }
+const zip=(name,data)=>zipMany([[name,data]]);
 const export3d=name=>{say('Building the mesh…');setTimeout(()=>save(name+'.zip',zip(name+'.stl',stl(mesh(name.includes('cutter'))))),30);};
 
 // ---------- project files ----------
@@ -7545,21 +7695,29 @@ function hslHex(h,s,l){
   return '#'+f(0)+f(8)+f(4);
 }
 function hexHsl(c){
-  const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;
+  const [r,g,b]=rgbOf(c).map(v=>v/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;
   const h=!d?0:60*(max===r?mod((g-b)/d,6):max===g?(b-r)/d+2:(r-g)/d+4);
   return [h,d?d/(1-Math.abs(2*l-1)):0,l];
 }
 const spec=$('spectrum').getContext('2d'),shade=$('shade').getContext('2d');
 // the rectangle: hue across, vivid at the top fading to grey at the bottom
-const specBase=document.createElement('canvas');specBase.width=180;specBase.height=120;
-{const x=specBase.getContext('2d');for(let i=0;i<180;i++){const g=x.createLinearGradient(0,0,0,120);g.addColorStop(0,hslHex(i*2,1,0.5));g.addColorStop(1,'#808080');x.fillStyle=g;x.fillRect(i,0,1,120);}}
-function drawPicker(){
+// (R2 item 21: the rectangle and the shade strip are drawn when the picker is opened, not at start-up)
+let specBase=null;
+function specBaseMake(){
+  specBase=document.createElement('canvas');specBase.width=180;specBase.height=120;
+  const x=specBase.getContext('2d');for(let i=0;i<180;i++){const g=x.createLinearGradient(0,0,0,120);g.addColorStop(0,hslHex(i*2,1,0.5));g.addColorStop(1,'#808080');x.fillStyle=g;x.fillRect(i,0,1,120);}
+}
+function paintPicker(){
   const [h,sat,l]=hsl,x=h/360*180,y=(1-sat)*120;
+  if(!specBase)specBaseMake();
   spec.drawImage(specBase,0,0);
   for(const [col,r] of [['#000',6],['#fff',4.5]]){spec.strokeStyle=col;spec.lineWidth=1.5;spec.beginPath();spec.arc(x,y,r,0,7);spec.stroke();}
   const g=shade.createLinearGradient(0,0,0,120);g.addColorStop(0,'#fff');g.addColorStop(0.5,hslHex(h,sat,0.5));g.addColorStop(1,'#000');
   shade.fillStyle=g;shade.fillRect(0,0,22,120);
   const Y=Math.min(117,Math.max(0,(1-l)*120-1.5));shade.fillStyle='#000';shade.fillRect(0,Y,22,4);shade.fillStyle='#fff';shade.fillRect(0,Y+1,22,2);
+}
+function drawPicker(){
+  if(!$('colourPop').hidden)paintPicker();
   $('current').style.background=inkLook(ink);showInk();
 }
 function setInk(c,keepHsl){ink=c;$('hex').value=follows(c)?'':c;if(!keepHsl&&!follows(c))hsl=hexHsl(c);drawPicker();}
@@ -7585,12 +7743,12 @@ $('hex').onchange=()=>chooseInk(readHex()||ink);
 // Recent colours, in the palettes and (the newest five) on the paint bar
 function showRecent(){$('recent').replaceChildren(...recent.map(swatch));$('inkRecent').replaceChildren(...recent.slice(0,5).map(swatch));}
 function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);showRecent();
-  try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}if(typeof showGrad==='function')showGrad();
+  try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}showGrad();
   const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
 function setPaintTool(t){
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
-  if(t!=='thread'&&typeof threadOff==='function')threadOff();  // P11: another tool puts the lit thread away
+  if(t!=='thread')threadOff();  // P11: another tool puts the lit thread away
   if(t!=='poly')corners=null;  // I8: another tool drops unfinished corners
   paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();
 }
@@ -7601,16 +7759,18 @@ $('clear').onclick=()=>{if(S.paint.some(a=>a)||S.art.length){const before=copy(S
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
 // everything but the artwork fades while a stroke is drawn (unless switched off)
 function fadeUi(on){document.body.classList.toggle('drawing',on&&$('fadeUi').checked);}
-try{if(localStorage.getItem('monotile-fade')==='off')$('fadeUi').checked=false;}catch(e){}
-try{if(localStorage.getItem('monotile-minsize')==='off')$('minSize').checked=false;}catch(e){}
-$('minSize').onchange=()=>{try{localStorage.setItem('monotile-minsize',$('minSize').checked?'on':'off');}catch(e){}};
-$('fadeUi').onchange=()=>{try{localStorage.setItem('monotile-fade',$('fadeUi').checked?'on':'off');}catch(e){}};
-// Mirror marks (the small M on mirror edges), remembered on this device
-try{if(localStorage.getItem('monotile-mirrors')==='off')$('mirrorMarks').checked=false;}catch(e){}
-// ghost cursors while painting (P4), remembered like the mirror marks
-try{if(localStorage.getItem('monotile-ghosts')==='off')$('ghosts').checked=false;}catch(e){}
-$('ghosts').onchange=()=>{try{localStorage.setItem('monotile-ghosts',$('ghosts').checked?'on':'off');}catch(e){}redraw();};
-$('mirrorMarks').onchange=()=>{try{localStorage.setItem('monotile-mirrors',$('mirrorMarks').checked?'on':'off');}catch(e){}redraw();};
+// A switch remembered on this device (a function declaration: later files call it while the page starts): off is kept as 'off', anything
+// else means on; `after` runs when it changes. Used for the fade switch, the minimum tile size, the mirror marks, the ghost cursors,
+// Hold to straighten, keeping night tiles, the quick wheel and one-finger panning.
+function keepSwitch(id,key,after){
+  try{if(localStorage.getItem(key)==='off')$(id).checked=false;}catch(e){}
+  $(id).onchange=()=>{try{localStorage.setItem(key,$(id).checked?'on':'off');}catch(e){}if(after)after();};
+}
+keepSwitch('fadeUi','monotile-fade');
+keepSwitch('minSize','monotile-minsize');
+// Mirror marks (the small M on mirror edges) and ghost cursors while painting (P4)
+keepSwitch('ghosts','monotile-ghosts',()=>redraw());
+keepSwitch('mirrorMarks','monotile-mirrors',()=>redraw());
 // One tile view: the shown tile (copy I) whose outline comes within r screen pixels of screen point at, or null
 function shownNear(at,r){
   const M=screen();let best=null,bd=r*r;
@@ -7714,7 +7874,7 @@ cv.onpointermove=e=>{
     if(drag.kind!=='draw')cache=null;
     if(minHit){minHit=false;if(!drag.saidMin){drag.saidMin=true;say(MIN_SAY);}}
   }
-  redraw();
+  if(drag)redraw();else redrawHover();  // only pointing: the finished scene is copied back (07 draw)
 };
 cv.onpointerup=cv.onpointercancel=e=>{
   if(!pointers.delete(e.pointerId))return; // a hand resting on the screen while a pen draws was never counted
@@ -7723,7 +7883,7 @@ cv.onpointerup=cv.onpointercancel=e=>{
     if(e.type==='pointerup'&&pts.length>5)fitOpen(maskFromPoints(pts));redraw();return;}
   finish();
 };
-cv.onpointerleave=()=>{hover=null;cAdd=null;redraw();};
+cv.onpointerleave=()=>{hover=null;cAdd=null;redrawHover();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
 // zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
 function zoomAt(z,g,at){setSlider('zoom',z);const p=P(screen(),...g);panX+=at[0]-p[0];panY+=at[1]-p[1];}
@@ -7846,12 +8006,12 @@ function syncPaintBar(){
   $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select'||t==='thread';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
-  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();if(typeof showMagicBox==='function')showMagicBox();
+  $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();showMagicBox();
   $('fillSeg').hidden=t!=='fill';$('tolRow').hidden=t!=='fill';$('gradBtn').hidden=!(t==='fill'&&fillKind==='gradient');
   for(const b of document.querySelectorAll('[data-fill]'))pressed(b,b.dataset.fill===fillKind);showGrad();
   $('densityRow').hidden=t!=='spray';$('steadyRow').hidden=t!=='pencil'&&t!=='erase'&&!isMagic(t);
   for(const b of document.querySelectorAll('[data-brush]'))pressed(b,t==='pencil'&&b.dataset.brush===brushStyle);
-  pressed($('brushBtn'),isBrush(t));$('magicSeg').hidden=!isMagic(t);pressed($('magicBtn'),isMagic(t));if(typeof syncBrushRow==='function')syncBrushRow();
+  pressed($('brushBtn'),isBrush(t));$('magicSeg').hidden=!isMagic(t);pressed($('magicBtn'),isMagic(t));syncBrushRow();
   const hint=t==='pattern'&&ownStamp()?'Click to place it. Drag as you place it to turn it.':hints[t]||'';$('paintHint').hidden=!hint;$('paintHint').dataset.base=hint;$('paintHint').textContent=hint+(t==='select'?selGroupHint():'');
   $('inkBtn').hidden=t==='erase'||t==='pick'||t==='select';
   pressed($('shapesBtn'),isShape(t));
@@ -7867,7 +8027,7 @@ function syncPaintDock(){
   const aper=!!document.body.dataset.aper,on=aper?aperDoodling():tool==='paint'&&shown==='Draw',inSheet=phone();
   // R1: on a computer the paint tools sit in the strip and stay there
   for(const id of ['paintTools','paintBar']){const off=inSheet||id==='paintTools'?false:!on;if($(id).hidden!==off)$(id).hidden=off;}
-  if(typeof syncSculptBar==='function')syncSculptBar();
+  syncSculptBar();
   if(!on){colourPop(false);if(popLent){galOpen(false);for(const k of ['fx','layers','magic'])popOpen(k,false);}}
   if(ringReady)ringSync();
 }
@@ -7884,12 +8044,12 @@ function showInk(){const rb=$('rainbow').checked;$('inkDot').classList.toggle('r
 function showGrad(){showGradBox();}
 function colourPop(open){
   const p=$('colourPop');if(open===undefined)open=p.hidden;
-  if(p.hidden===!open)return;p.hidden=!open;pressed($('inkBtn'),open);
+  if(p.hidden===!open)return;p.hidden=!open;pressed($('inkBtn'),open);if(open)paintPicker();
   if(popLent)colourPopLend(open);
   if(open&&!phone())popPlace(p,$('inkBtn'));else p.style.maxHeight='';
 }
 // a colour chosen from a palette or the picker ends rainbow ink
-function chooseInk(c){$('rainbow').checked=false;setInk(c);if(typeof gradTakesInk==='function')gradTakesInk(c);}
+function chooseInk(c){$('rainbow').checked=false;setInk(c);gradTakesInk(c);}
 function rainbowSwatch(){
   const b=document.createElement('button');b.id='rainbowSw';b.className='sw rainbow tiles-only';b.title='Rainbow ink: the colour changes along the line. Press again to stop';
   b.setAttribute('aria-label','Rainbow ink');b.onclick=()=>{$('rainbow').checked=!$('rainbow').checked;showInk();};return b;
@@ -8000,8 +8160,7 @@ document.querySelectorAll('[data-selby]').forEach(b=>b.onclick=()=>{selBy=b.data
 $('selDel').onclick=()=>selDelete();$('selCut').onclick=()=>cutNow();$('selCopy').onclick=()=>copyNow();$('selPaste').onclick=()=>pasteNow();$('selDup').onclick=()=>dupNow();
 
 // P8: Hold to straighten, remembered
-try{if(localStorage.getItem('monotile-straighten')==='off')$('straighten').checked=false;}catch(e){}
-$('straighten').onchange=()=>{try{localStorage.setItem('monotile-straighten',$('straighten').checked?'on':'off');}catch(e){}};
+keepSwitch('straighten','monotile-straighten');
 
 // ---------- P10: colour effects and night tiles ----------
 // Flat, Neon (with glow strength) or Metallic (with shine) for the brushes, speckle, shapes, stamps and magic brushes.
@@ -8022,8 +8181,7 @@ document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.
 document.querySelectorAll('[data-pal="metal"] button').forEach(b=>b.addEventListener('click',()=>{if(paintFx!=='metal')setFx('metal');}));
 function nightChanged(){cache=null;if(typeof reps!=='undefined')artVer++;autosave();redraw();}
 $('night').onchange=nightChanged;
-$('nightKeep').onchange=()=>{try{localStorage.setItem('monotile-nightkeep',$('nightKeep').checked?'on':'off');}catch(e){}autosave();};
-try{if(localStorage.getItem('monotile-nightkeep')==='off')$('nightKeep').checked=false;}catch(e){}
+keepSwitch('nightKeep','monotile-nightkeep',()=>autosave());
 // ---------- layers panel (paint update P5) ----------
 // In the Colours panel, folded to one line ("Layers: Layer 2") until opened. The list shows the top layer first, each with
 // an eye, its name and its opacity and blend mode; the Old painting (pixels from before strokes) sits at the bottom when
@@ -8443,7 +8601,6 @@ function readyBrushes(){
     // (P10b: a part ending in 'k' keeps its colour when the rest follows; f may be the colour that becomes the ink)
     const art=Object.freeze(parts.map(q=>Object.freeze({...(q[0]==='L'?{k:'line',c:q[1],w:q[2],p:flat(q[3])}:{k:'fill',c:q[1],loops:q[2].map(flat)}),...(f&&q[q[0]==='L'?4:3]==='k'?{kp:true}:{})})));
     const pb={len,gap,mode,f:!!f,...(f?{bc:typeof f==='string'?f:INK}:{}),art};Object.defineProperty(pb,'ready',{value:true});return Object.freeze(pb);};
-  const mixHex=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
   const ell=(cu,cv,rx,ry,rot=0,n=24)=>{const o=[],c=Math.cos(rot),s=Math.sin(rot);for(let i=0;i<n;i++){const a=i/n*2*Math.PI,x=rx*Math.cos(a),y=ry*Math.sin(a);o.push([cu+x*c-y*s,cv+x*s+y*c]);}return o;};
   const rect=(u0,v0,u1,v1)=>[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
   const wave=(u0,u1,f,n=40)=>{const o=[];for(let i=0;i<=n;i++){const u=u0+(u1-u0)*i/n;o.push([u,f(u)]);}return o;};
@@ -8454,7 +8611,7 @@ function readyBrushes(){
   // Fairy lights: a wire that sags between bulbs that glow
   const fl=[['L','#3d5a3d',0.05,wave(-0.05,3.65,u=>-0.25+0.12*Math.cos(u/0.9*2*Math.PI))]];  // (a piece is at most 4 widths long: files check it)
   ['#ff5a5f','#ffd23f','#6bdc6b','#5ab4ff'].forEach((c,i)=>{const u=0.45+i*0.9;
-    fl.push(['F',mixHex(c,'#ffffff',0.6),[ell(u,0.12,0.3,0.3)]]);
+    fl.push(['F',mix(c,'#ffffff',0.6),[ell(u,0.12,0.3,0.3)]]);
     fl.push(['F','#2d2d2d',[rect(u-0.07,-0.17,u+0.07,-0.04)]],['F',c,[ell(u,0.12,0.11,0.17)]],['F','#ffffff',[ell(u-0.03,0.06,0.03,0.06)]]);});
   const lights=W3(3.6,0,'bend',fl);
   // Piano: one octave of keys, the black ones where they belong
@@ -8733,7 +8890,7 @@ function nextName(){const used=new Set(brushList().map(brushName));let n=1;while
 function galButton(){return $('brushLib').offsetParent?$('brushLib'):$('brushPick');}
 function galOpen(open){
   const p=$('brushGal');if(open===undefined)open=p.hidden;if(p.hidden===!open)return;p.hidden=!open;pressed($('brushPick'),open);pressed($('brushLib'),open);
-  if(open){p.dataset.sig='';syncGallery();if(!phone())popPlace(p,galButton());else p.style.maxHeight='';}
+  if(open){syncGallery();if(!phone())popPlace(p,galButton());else p.style.maxHeight='';}
 }
 function galTile(pb,attr,val,mine){
   const t=document.createElement('div');t.className='bgTile'+(paintTool==='pattern'&&pb===curBrush?' cur':'');
@@ -8755,9 +8912,12 @@ function galTile(pb,attr,val,mine){
   }
   t.append(acts);return t;
 }
+// what a tile shows of a brush, so a list that came out the same is not drawn again (opening the library again costs nothing)
+const galIds=new WeakMap();let galIdN=0;
+const galKey=pb=>{let i=galIds.get(pb);if(!i)galIds.set(pb,i=++galIdN);return i+(pb.f?'f':'')+((brushInfo.get(pb)||{}).kept?'k':'')+brushName(pb);};
 function syncGallery(){
   const p=$('brushGal');if(p.hidden)return;const list=brushList();
-  const sig=brushVer+':'+list.length+':'+(paintTool==='pattern'?curBrush&&pbKey(curBrush):'')+':'+inkNow();if(p.dataset.sig===sig)return;p.dataset.sig=sig;
+  const sig=brushVer+':'+list.map(galKey).join(',')+':'+(paintTool==='pattern'?curBrush&&pbKey(curBrush):'')+':'+inkNow();if(p.dataset.sig===sig)return;p.dataset.sig=sig;
   syncPlain();const rr=$('readyRow'),pr=$('pbRow'),ps=$('myStamps');rr.innerHTML='';pr.innerHTML='';ps.innerHTML='';
   for(const [name,pb] of READY)rr.append(galTile(pb,'ready',name,false));
   list.forEach((pb,i)=>(pb.one?ps:pr).append(galTile(pb,'pb',i,true)));$('pbNone').hidden=pr.children.length>0;$('myStampsHead').hidden=!ps.children.length;
@@ -8840,13 +9000,16 @@ function showMagicBox(){
 function magicEdit(done,shuffle){
   const g=lastMagicRec();if(!g){magicBefore=null;return;}
   if(!magicBefore)magicBefore=copy(S);
-  const m=magicLink(g),wp=val('mWidth')/100;if(shuffle)m.base={...m.base,sd:Math.floor(Math.random()*4294967296)};
+  const m=magicLink(g),wp=val('mWidth')/100,key=['mWidth','mLeaf','mSpace','mGap','mLen'].map(val).join();
+  // (letting go of a slider: the last 'input' already made this very recipe, so only the Undo step is closed)
+  if(done&&!shuffle&&m.k===key){const before=magicBefore;magicBefore=null;if(changed(before))remember(before);return;}
+  if(shuffle)m.base={...m.base,sd:Math.floor(Math.random()*4294967296)};
   const b=m.base,n={...b};delete n.live;for(const k of ['ly','nm','hd','gi']){if(g[k]!==undefined)n[k]=g[k];else delete n[k];}
   n.w=r3(b.w*wp);if(b.ws)n.ws=b.ws.map(x=>r3(x*wp));
   const set=(k,v,plain)=>{if(Math.abs(v-plain)<1e-9)delete n[k];else n[k]=r3(v);};
   if(b.mg==='vine'){set('ls',val('mLeaf')/100,1);set('lg',val('mSpace')/100,1);}
   else{set('gp',val('mGap')/100,b.pb.gap);set('pl',val('mLen')/100,1);}
-  S.art=artWith(S.art,new Map([[g,n]]));magicMine.set(n,{base:m.base,wp});autosave();redraw();
+  S.art=artWith(S.art,new Map([[g,n]]));magicMine.set(n,{base:m.base,wp,k:key});autosave();redraw();
   if(done){const before=magicBefore;magicBefore=null;if(changed(before))remember(before);}
 }
 for(const id of ['mWidth','mLeaf','mSpace','mGap','mLen'])for(const el of [$(id),$(id+'N')]){
@@ -9079,7 +9242,7 @@ function svgGroups(P,evenodd){
   P=P.filter(p=>p.some((v,i)=>i>1&&!(i&1)&&v!==p[0])&&p.some((v,i)=>i&1&&v!==p[1]));  // (a figure of eight has no area either way round, but shows)
   if(evenodd||P.length<2)return P.length?[P]:[];
   const dir=P.map(p=>Math.sign(svgArea(p))),size=P.map(p=>Math.abs(svgArea(p)));
-  const inside=(x,y,p)=>{let c=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if((p[i+1]>y)!==(p[j+1]>y)&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])c=!c;return c;};
+  const inside=polyHas;
   const round=P.map((p,i)=>P.map((_,j)=>j).filter(j=>j!==i&&size[j]>=size[i]&&(size[j]>size[i]||j<i)&&inside(p[0],p[1],P[j])));
   const out=new Map();
   P.forEach((p,i)=>{const w=round[i].reduce((a,j)=>a+dir[j],0);if(!w)out.set(i,[p]);});
@@ -9667,7 +9830,7 @@ const TIPS={
   straight:'Draw edges that are within about a pixel of straight as true straight lines. The pixels are not changed',
   rot:'Turn the whole pattern on screen and in exports',zoom:'Make the pattern look bigger or smaller',
   lines:'Show or hide the lines between tiles',morph:'Preview edges changing from straight to your shape, left to right. Editing is paused',
-  mm:'Real-world size for SVG and 3D exports',
+  mm:'Real-world size for SVG, 3D and Print kit exports',
   depth:'How tall the 3D print is',
   
   save:'Save your tile and drawing to a file',open:'Open a design you saved earlier (any version, one tile, two tiles or aperiodic)',closeBreed:'Return to the editor (Esc)',
@@ -10098,11 +10261,12 @@ const aper=(()=>{
     return out;
   }
   // each tile type as it is now, and with straight sides (the frame doodles are stored in)
-  function outlines(d){
-    if(d.tiling==='spectre'){const c=curve(d);return [{def:spectreOutline(c),ref:spectreOutline(straightCurve(c)),sides:Array(14).fill(c.length-1)}];}
+  function outlines(d,defOnly){
+    // defOnly: the straight copies (ref) are left out (nobody reads them)
+    if(d.tiling==='spectre'){const c=curve(d);return [{def:spectreOutline(c),ref:defOnly?null:spectreOutline(straightCurve(c)),sides:Array(14).fill(c.length-1)}];}
     if(d.tiling==='ab'){
       const now=curve(d.ab),flat_=straightCurve(now);
-      return [0,1].map(col=>({def:abOutline(col,now),ref:abOutline(col,flat_),sides:Array(4).fill(now.length-1)}));
+      return [0,1].map(col=>({def:abOutline(col,now),ref:defOnly?null:abOutline(col,flat_),sides:Array(4).fill(now.length-1)}));
     }
     if(d.tiling==='bee'){
       // no shaping here: every side meets a mirror image of itself somewhere, so it must stay straight
@@ -10114,11 +10278,11 @@ const aper=(()=>{
     const pair=PAIRS[d.tiling];
     if(pair){
       const side=d[pair.store],now={one:curve(side.one),two:curve(side.two)},flat_={one:straightCurve(now.one),two:straightCurve(now.two)};
-      return [0,1].map(col=>({def:pairOutline(d.tiling,col,now),ref:pairOutline(d.tiling,col,flat_),sides:pair.arrows[col].map(([name])=>now[name].length-1)}));
+      return [0,1].map(col=>({def:pairOutline(d.tiling,col,now),ref:defOnly?null:pairOutline(d.tiling,col,flat_),sides:pair.arrows[col].map(([name])=>now[name].length-1)}));
     }
     const sides=(a,b)=>{const v=hatShape(a,b),out=[];for(let i=0;i<14;i++){const P=v[i],Q=v[(i+1)%14];for(let j=0;j<8;j++)out.push([P[0]+(Q[0]-P[0])*j/8,P[1]+(Q[1]-P[1])*j/8]);}return out;};
     const th=d.angle*Math.PI/180;
-    return [{def:sides(2*Math.cos(th),2*Math.sin(th)),ref:sides(1,ROOT3),sides:Array(14).fill(8)}];
+    return [{def:sides(2*Math.cos(th),2*Math.sin(th)),ref:defOnly?null:sides(1,ROOT3),sides:Array(14).fill(8)}];
   }
   function crosses(poly){
     const n=poly.length,side=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
@@ -10139,16 +10303,24 @@ const aper=(()=>{
     }
     return false;
   }
-  const fits=d=>d.tiling==='hat'||!outlines(d).some(o=>crosses(o.def));
+  // (fits reads only the outlines as they are now: the straight copies are left out)
+  const fits=d=>d.tiling==='hat'||!outlines(d,true).some(o=>crosses(o.def));
+  // the same numbers (a point list or a list of whole numbers)?
+  const sameList=(a,b)=>{if(a.length!==b.length)return false;for(let i=0;i<a.length;i++){const p=a[i],q=b[i];if(p!==q&&(typeof p!=='object'||p[0]!==q[0]||p[1]!==q[1]))return false;}return true;};
+  // R2 batch C item 18: a tile shape that comes out exactly as before (Undo of a doodle, a colour change) is the same object, so
+  // what is kept on it (its lighter outlines, the doodles bent to it, the picture of them) is not made again
   function rebuild(){
-    shape=outlines(D).map(({def,ref,sides})=>{
+    const was=shape;
+    shape=outlines(D).map(({def,ref,sides},n)=>{
+      const old=was&&was[n];
+      if(old&&old.src&&sameList(old.src.def,def)&&sameList(old.src.ref,ref)&&sameList(old.src.sides,sides)){old.ink=null;return old;}
       // where each side starts in the list of outline points
       const cornerList=()=>{let at=0;return sides.map(n=>{const from=at;at+=n;return from;});};
       // doodles are bent using a dozen points per side, which is plenty and much quicker
       const corners=cornerList,few=[];
       corners(def.length).forEach((from,c,all)=>{const to=c+1<all.length?all[c+1]:def.length,m=Math.min(12,to-from);
         for(let j=0;j<m;j++)few.push(from+Math.round(j*(to-from)/m));});
-      return {def,corners:corners(def.length),path:pathFrom(def),light:new Map(),
+      return {src:{def,ref,sides},def,corners:corners(def.length),path:pathFrom(def),light:new Map(),
         ref:few.map(i=>ref[i]),move:few.map(i=>[def[i][0]-ref[i][0],def[i][1]-ref[i][1]]),ink:null};
     });
   }
@@ -10273,21 +10445,60 @@ const aper=(()=>{
     const {s,m}=view(w,h),pad=5*s;
     return model.tiles.filter(q=>{const [x,y]=apT(m,q.c);return x>-pad&&y>-pad&&x<w+pad&&y<h+pad;});
   }
+  // Item 12 (R2 batch B): while the pattern is only being moved (drawPan), the finished picture is slid over by a whole number of
+  // pixels and only the strips that came into view are drawn, in the same order and the same way as a full draw. Anything else
+  // (draw) makes a full draw; so does a change in anything the picture is made of (sceneKey).
+  const SETTLE_MS=140;
+  let lastScene=null,scratchCv=null,panNext=false,fullNext=true,slid=0,settleTimer=0;
+  const sceneKey=(w,h,k,bg)=>[w,h,k,bg,model,D.tiling,shape,D.strokes.length,$('atheme').value,$('aby').value,$('anight').checked,$('alines').checked,
+    ...shape.flatMap(x=>[x.path,x.def,x.ink]),!!act&&act.kind!=='move'];
   function drawTiles(){
     queued=false;if(!on)return;
     const w=acv.clientWidth,h=acv.clientHeight,k=window.devicePixelRatio||1;if(!w||!h)return;
-    if(acv.width!==Math.round(w*k)||acv.height!==Math.round(h*k)){acv.width=Math.round(w*k);acv.height=Math.round(h*k);}
-    paintTiles(a,w,h,k,getComputedStyle(document.body).backgroundColor);drawOver();
+    if(acv.width!==Math.round(w*k)||acv.height!==Math.round(h*k)){acv.width=Math.round(w*k);acv.height=Math.round(h*k);lastScene=null;}
+    const bg=getComputedStyle(document.body).backgroundColor,pn=panNext&&!fullNext;panNext=false;fullNext=false;
+    const key=sceneKey(w,h,k,bg),m=view(w,h).m,ls=lastScene;let done=false;
+    if(pn&&ls&&ls.key.length===key.length&&key.every((v,i)=>v===ls.key[i])&&[0,1,2,3].every(i=>m[i]===ls.m[i])){
+      const dx=(m[4]-ls.m[4])*k,dy=(m[5]-ls.m[5])*k,ix=Math.round(dx),iy=Math.round(dy),Wd=acv.width,Hd=acv.height;
+      if(Math.abs(dx-ix)<1e-3&&Math.abs(dy-iy)<1e-3&&Math.abs(ix)<Wd&&Math.abs(iy)<Hd){
+        if(ix||iy){
+          if(!scratchCv)scratchCv=document.createElement('canvas');
+          if(scratchCv.width!==Wd||scratchCv.height!==Hd){scratchCv.width=Wd;scratchCv.height=Hd;}
+          const sx=scratchCv.getContext('2d');sx.setTransform(1,0,0,1,0,0);sx.globalCompositeOperation='copy';sx.drawImage(acv,0,0);sx.globalCompositeOperation='source-over';
+          a.setTransform(1,0,0,1,0,0);a.globalCompositeOperation='copy';a.drawImage(scratchCv,ix,iy);a.globalCompositeOperation='source-over';
+          const rows=iy>0?[iy,Hd]:[0,Hd+iy],strips=[];
+          if(iy)strips.push(iy>0?[0,0,Wd,iy]:[0,Hd+iy,Wd,Hd]);
+          if(ix)strips.push(ix>0?[0,rows[0],ix,rows[1]]:[Wd+ix,rows[0],Wd,rows[1]]);
+          for(const r of strips)paintTiles(a,w,h,k,bg,r);
+        }
+        done=true;slid++;
+      }
+    }
+    if(!done)paintTiles(a,w,h,k,bg);
+    // a slid picture can differ from a drawn one by a shade at a few edge pixels (the browser rounds coordinates a hair differently
+    // after a shift): when the pattern comes to rest it is drawn in full, so what stays on screen is exactly the drawn one
+    clearTimeout(settleTimer);if(done)settleTimer=setTimeout(()=>{if(on)draw();},SETTLE_MS);
+    lastScene={key:sceneKey(w,h,k,bg),m};drawOver();  // (the key again: painting makes each shape's doodle list the first time)
   }
-  // the pattern in context a: w x h screen units at k pixels each, on background bg (also used for pictures)
-  function paintTiles(a,w,h,k,bg){
-    a.setTransform(1,0,0,1,0,0);a.fillStyle=bg;a.fillRect(0,0,Math.round(w*k),Math.round(h*k));
+  // the pattern in context a: w x h screen units at k pixels each, on background bg (also used for pictures).
+  // clip = [x0,y0,x1,y1] in pixels: only that part is drawn (everything else in a stays as it was)
+  function paintTiles(a,w,h,k,bg,clip){
+    a.setTransform(1,0,0,1,0,0);
+    if(clip){a.save();a.beginPath();a.rect(clip[0],clip[1],clip[2]-clip[0],clip[3]-clip[1]);a.clip();}
+    a.fillStyle=bg;a.fillRect(0,0,Math.round(w*k),Math.round(h*k));
     const {s,m}=view(w,h),fill=colours(),lines=$('alines').checked,list=visible(w,h);
     const paths=shape.map(x=>lighter(x,0.35/(s*k)));
+    // does a copy (its map v, in pixels) reach into the clipped part? (its shape's box, a little wider than the lines)
+    const pad=2*k+3,hits=(i,v)=>{
+      const x=shape[i];if(!x.bb||x.bbOf!==x.def){let a0=Infinity,b0=Infinity,a1=-Infinity,b1=-Infinity;for(const q of x.def){if(q[0]<a0)a0=q[0];if(q[0]>a1)a1=q[0];if(q[1]<b0)b0=q[1];if(q[1]>b1)b1=q[1];}x.bb=[a0,b0,a1,b1];x.bbOf=x.def;}
+      let X0=Infinity,Y0=Infinity,X1=-Infinity,Y1=-Infinity;
+      for(const [u,t] of [[x.bb[0],x.bb[1]],[x.bb[2],x.bb[1]],[x.bb[0],x.bb[3]],[x.bb[2],x.bb[3]]]){const X=v[0]*u+v[2]*t+v[4],Y=v[1]*u+v[3]*t+v[5];
+        if(X<X0)X0=X;if(X>X1)X1=X;if(Y<Y0)Y0=Y;if(Y>Y1)Y1=Y;}
+      return X1+pad>=clip[0]&&X0-pad<=clip[2]&&Y1+pad>=clip[1]&&Y0-pad<=clip[3];};
     // all tiles of one colour go into one path: far fewer drawing calls than tile by tile
     const groups=new Map(),places=list.map(q=>{
       const v=mulT([k,0,0,k,0,0],mulT(m,q.t));return {q,v,as:{a:v[0],b:v[1],c:v[2],d:v[3],e:v[4],f:v[5]}};});
-    for(const {q,as} of places){const c=fill(q);let g=groups.get(c);if(!g)groups.set(c,g=new Path2D());g.addPath(paths[q.k],as);}
+    for(const {q,as,v} of places){const c=fill(q);let g=groups.get(c);if(!g)groups.set(c,g=new Path2D());if(!clip||hits(q.k,v))g.addPath(paths[q.k],as);}
     for(const [c,g] of groups){a.fillStyle=c;a.fill(g);}
     // a hairline in the fill colour hides the seams between neighbours
     // lines one screen pixel wide or less are far quicker to draw, so use those when tiles are small
@@ -10305,6 +10516,7 @@ const aper=(()=>{
         a.setTransform(1,0,0,1,0,0);a.imageSmoothingEnabled=true;
         if(!x.spr||x.spr.pic!==pic.id)x.spr={pic:pic.id,ways:x.spr?x.spr.ways:new Map(),made:new Set()};
         for(const p of here){
+          if(clip&&!hits(i,p.v))continue;
           const v=p.v,key=Math.round(v[0]*1e3)+','+Math.round(v[1]*1e3)+','+Math.round(v[2]*1e3)+','+Math.round(v[3]*1e3);
           let sp=x.spr.ways.get(key);
           if(!x.spr.made.has(key)){
@@ -10321,8 +10533,11 @@ const aper=(()=>{
         return;
       }
     });
+    if(clip)a.restore();
   }
-  const draw=()=>{if(on&&!queued){queued=true;requestAnimationFrame(drawTiles);}};
+  const draw=()=>{fullNext=true;if(on&&!queued){queued=true;requestAnimationFrame(drawTiles);}};
+  // only the pattern was moved (a drag, a pan): drawTiles may slide the finished picture instead of drawing it all again
+  const drawPan=()=>{if(on&&!queued){queued=true;panNext=true;requestAnimationFrame(drawTiles);}};
 
   // ---------- aperiodic: edge editor picture, saving, side panel, undo ----------
   // (still inside the aperiodic closure, which 27a opens and 27g closes)
@@ -10390,11 +10605,15 @@ const aper=(()=>{
     if(D.tiling!=='hat')$('asmooth').checked=E().smooth;
     if(+$('ahat').value!==D.angle)setSlider('ahat',D.angle);
   }
-  function changed(){layout();rebuild();panel();drawEdge();draw();keep();}
+  // quiet: a dot being dragged changes nothing the panel shows (it is set when the dot is picked)
+  function changed(quiet){layout();rebuild();if(!quiet)panel();drawEdge();draw();keep();}
   function remember(was){if(was===text())return;past.push(was);if(past.length>150)past.shift();future=[];if(on)showRedo(false);}
   function restore(t){const {app,look:l,...o}=JSON.parse(t);if(l)setLook(l);
     // a pattern brush comes back from the snapshot as a plain copy: check it again, so it is the same kind of brush as one drawn
-    o.strokes=o.strokes.map(k=>k.pb?{...k,pb:readBrush(k.pb)}:k);D=o;picked=-1;changed();}
+    // a doodle exactly as one already on the drawing stays that object (what is bent to the tile is kept per doodle, 27b): Undo of
+    // one doodle does not bend all the others again
+    const had=new Map();for(const d of D.strokes){const j=JSON.stringify(d);(had.get(j)||had.set(j,[]).get(j)).push(d);}
+    o.strokes=o.strokes.map(k=>{const same=had.get(JSON.stringify(k));if(same&&same.length)return same.shift();return k.pb?{...k,pb:readBrush(k.pb)}:k;});D=o;picked=-1;changed();}
   const undo=()=>{if(act||!past.length)return;const t=past.pop();future.push(hasLook(t)?textLook():text());restore(t);showRedo(true);};
   const redo=()=>{if(act||!future.length)return;const t=future.pop();past.push(hasLook(t)?textLook():text());restore(t);showRedo(future.length>0);};
   function edit(fn){const was=text();fn();remember(was);changed();}
@@ -10513,9 +10732,9 @@ const aper=(()=>{
     [x,y]=way(reach);
     say(stopped?'Stopped there: a tile would cross itself.':'');
     const pts=E().pts.slice();pts[i]=[x,y];
-    D=withE(D,{pts,smooth:E().smooth});changed();
+    D=withE(D,{pts,smooth:E().smooth});changed(true);
   }
-  ed.onpointerup=ed.onpointercancel=()=>{if(grab){remember(grab.was);grab=null;hideFence();}};
+  ed.onpointerup=ed.onpointercancel=()=>{if(grab){remember(grab.was);grab=null;hideFence();panel();}};
   // try a new shape for the selected side; says why if it will not go
   function offer(e_,why){
     const next=withE(D,e_);
@@ -10618,7 +10837,7 @@ const aper=(()=>{
     if(act.i<0)return;
     const p=sideAtScreen(act.h,at);moveDot(act.i,p[0]+act.off[0],p[1]+act.off[1]);
   }
-  function edgeUp(){const {moved,was}=act;act=null;if(moved){fadeUi(false);hideFence();remember(was);keep();}drawOver();}
+  function edgeUp(){const {moved,was}=act;act=null;if(moved){fadeUi(false);hideFence();remember(was);panel();keep();}drawOver();}
   // a second finger, or the quick wheel: as if the edge was never touched
   function edgeDrop(){const a=act;act=null;fadeUi(false);D=a.from;picked=-1;hideFence();changed();}
   acv.addEventListener('pointerleave',()=>{if(over&&!act){over=null;drawOver();}});
@@ -10710,7 +10929,7 @@ const aper=(()=>{
       }
       act.lastW=W;clearInk();
     }
-    draw();
+    if(act.kind==='move')drawPan();else draw();
   };
   acv.onpointerup=acv.onpointercancel=ev=>{
     if(!points.delete(ev.pointerId))return;
@@ -10874,7 +11093,7 @@ const aper=(()=>{
   setAtool('push');
   new ResizeObserver(draw).observe($('main'));
   try{if(localStorage.getItem('monotile-aper-on'))enter();}catch(err){}
-  return {get on(){return on;},get canRedo(){return future.length>0;},hasDoodles:()=>D.strokes.some(s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling),enter,leave,open,reopen,letGo,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
+  return {get on(){return on;},get canRedo(){return future.length>0;},hasDoodles:()=>D.strokes.some(s=>INK[D.tiling]?s.on.startsWith(INK[D.tiling]):s.on===D.tiling),enter,leave,open,reopen,letGo,exports:{file:FILE,tileCanvas,patternCanvas,tileSvg,patternSvg,solid,tileMm,outlines:tileOutlines},save:()=>wrapSave('aperiodic',design(),meta),get meta(){return meta;},draw,get slid(){return slid;},drawEdge,get data(){return D;},outlines:()=>shape.map(s=>s.def),tiles:()=>model.tiles,fits,tileAt,toWorld};
 })();
 // ---------- frame: picture cards, zoom and view buttons, light/dark, shortcuts ----------
 // The floating pieces around the artwork. They act on whichever editor is showing.
@@ -11782,8 +12001,8 @@ async function galleryNewName(){
 }
 const galleryId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 // an entry for what is on screen (id and created kept from old, if given)
-function galleryEntry(old,name){
-  const {w,kind}=galleryDesign();w.meta.name=name;
+function galleryEntry(old,name,design){
+  const {w,kind}=design||galleryDesign();w.meta.name=name;
   return {id:old?old.id:galleryId(),name,created:old?old.created:w.meta.saved,saved:w.meta.saved,mode:w.mode,kind,thumb:galleryThumb(),data:JSON.stringify(w)};
 }
 // the name of the design on screen follows a rename of its entry
@@ -11889,8 +12108,8 @@ var galleryReady=false,galleryBase={},galleryWritten={},galleryLost={},galleryTi
 // galleryPending: the editor with a change not written yet; galleryWriting: the one being written; galleryBusy: done when every write so far is
 var galleryPending='',galleryWriting='',galleryBusy=null;
 // what counts as a change: the design without the view (zoom, pan, turn)
-function gallerySig(){
-  const {w}=galleryDesign(),d={...w.design};for(const k of ['view','pan','zoom','rot'])delete d[k];
+function gallerySig(design){
+  const {w}=design||galleryDesign(),d={...w.design};for(const k of ['view','pan','zoom','rot'])delete d[k];
   return JSON.stringify(d);
 }
 function galleryAuto(){
@@ -11916,8 +12135,8 @@ function galleryFlush(){
   if(FINE_ON)return null;
   clearTimeout(galleryTimer);
   if(!galleryReady||timer)return null;
-  const key=galleryKey();let sig;galleryPending='';
-  try{sig=gallerySig();}catch(e){return null;}
+  const key=galleryKey();let sig,gd;galleryPending='';
+  try{gd=galleryDesign();sig=gallerySig(gd);}catch(e){return null;}  // (the design is packed once, for the check and for the entry)
   let id=galleryCur[key];
   if(galleryRelink(key,sig))return null;
   if(galleryBase[key]===undefined){galleryBase[key]=sig;galleryStatus();return null;}
@@ -11926,7 +12145,7 @@ function galleryFlush(){
   }else if(sig===galleryWritten[key]){galleryStatus();return null;}
   galleryWriting=key;galleryStatus('saving');
   // the picture, the design and the entry's id are settled now, before anything changes
-  const now=galleryEntry(null,'');id=id||now.id;
+  const now=galleryEntry(null,'',gd);id=id||now.id;
   galleryCur[key]=id;galleryKeep();galleryWritten[key]=sig;
   const job=(async()=>{
     const old=await galleryGet(id).catch(()=>null);
@@ -12173,7 +12392,7 @@ const XSIZES=[['screen','Same as the window'],['1080x1080','Square post (1080 x 
   ['3840x2160','4K screen (3840 x 2160)'],['2480x3508','A4 page, upright (300 dpi)'],['3508x2480','A4 page, sideways (300 dpi)'],
   ['2550x3300','Letter page, upright (300 dpi)'],['3300x2550','Letter page, sideways (300 dpi)']];
 const XPAGES=XSIZES.slice(7);
-const XGO={pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file'};
+const XGO={pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit'};
 let xKind='pattern',xSolid=true,xQueued=false,xUrl=null;
 const xPick={pattern:'screen',colouring:'2480x3508'};
 function xPixels(){
@@ -12201,6 +12420,7 @@ function xShow(){
     const list=xKind==='colouring'?XPAGES:XSIZES;
     $('xSize').replaceChildren(...list.map(([v,t])=>new Option(t,v)));$('xSize').value=xPick[xKind];
   }
+  kitShow();
   $('xGo').hidden=!XGO[xKind];$('xGo').textContent=XGO[xKind]||'';
   for(const b of $('x3d').children)b.setAttribute('aria-pressed',(b.dataset.solid==='1')===xSolid);
   xPreview();
@@ -12231,17 +12451,21 @@ function xDraw(){
     src=xShot(ap?X.tileCanvas():tileCanvas());info='About 1200 pixels across, with a see-through background';
   }else if(xKind==='patsvg'){
     svg=X.patternSvg();info='What is on screen, as shapes that stay sharp at any size';
+  }else if(xKind==='kit'){
+    const k=kitPreview();svg=k.svg;info=k.info;maker=k.maker;
   }else{
     svg=ap?X.tileSvg():svgText();const [w,h]=xTileMm();
     info=xKind==='3d'?`${xSolid?'Solid tile':'Cutter'}, ${mmText(w,h)}, ${val(ap?'adepth':'depth')} mm tall`:`Printed at full size: ${mmText(w,h)}`;
     maker=makerNotes(ap);
   }
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
+  $('xGo').disabled=xKind==='kit'&&kitNone;
   img.src=src;$('xInfo').textContent=info;
   if(!ap&&['pattern','tile','svg'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
   $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }
 $('xGo').onclick=()=>{
+  if(xKind==='kit'&&kitNone)return;
   xKeep();
   const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>{save(name,b);letGoCv(c);});
   if(xKind==='pattern'||xKind==='colouring'){
@@ -12252,6 +12476,7 @@ $('xGo').onclick=()=>{
   }
   else if(xKind==='tile')png(ap?X.tileCanvas():tileCanvas(),ap?X.file()+'-tile.png':'monotile.png');
   else if(xKind==='svg')save(ap?X.file()+'-tile.svg':'monotile.svg',ap?X.tileSvg():svgText());
+  else if(xKind==='kit')kitGo();
   else if(xKind==='patsvg')save(X.file()+'-pattern.svg',X.patternSvg());
   else if(xKind==='3d'){$('xDone').textContent='Building the 3D file…';if(ap)X.solid(!xSolid);else export3d(xSolid?'monotile-solid':'monotile-cutter');}
 };
@@ -12272,7 +12497,7 @@ function thinnest(loops){
     const n=240,at=[0];for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length];at.push(at[i]+Math.hypot(b[0]-a[0],b[1]-a[1]));}
     const L=at[l.length],p=[];if(!(L>0))continue;
     for(let i=0,j=0;i<n;i++){const d=L*i/n;while(at[j+1]<d)j++;const a=l[j],b=l[(j+1)%l.length],f=(d-at[j])/(at[j+1]-at[j]||1);p.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);}
-    const inside=(x,y)=>{let r=false;for(let i=0,j=n-1;i<n;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;};
+    const flatP=p.flat(),inside=(x,y)=>polyHas(x,y,flatP);
     for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
       const way=Math.min(j-i,n-j+i)*L/n,d=Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1]);
       if(d<best&&way>Math.max(3*d,0.06*L)&&inside((p[i][0]+p[j][0])/2,(p[i][1]+p[j][1])/2))best=d;
@@ -12305,7 +12530,7 @@ function coloursText(tile){
   return [`Colours used: ${new Set([...tiles,...ink]).size} (${tiles.size} on tiles, ${ink.size} painted)`,false];
 }
 // ----- the settings used last are kept with each design (this browser only: localStorage monotile-export, by My designs entry)
-const X_IDS=['which','mm','depth','amm','adepth'],xStart={kind:'pattern',solid:true,pick:{...xPick},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+const X_IDS=['which','mm','depth','amm','adepth','kitGap','kitClear'],xStart={kind:'pattern',solid:true,pick:{...xPick},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
 let xFor=null;
 const xKey=()=>galleryCur[galleryKey()]||galleryKey();
 function xAll(){try{const o=JSON.parse(localStorage.getItem('monotile-export')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch(e){return {};}}
@@ -12316,11 +12541,12 @@ function xLoad(){
   const q=o&&typeof o==='object'?o:xStart;
   xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;
   for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=(k==='colouring'?XPAGES:XSIZES).some(z=>z[0]===v)?v:xStart.pick[k];}
+  kitRead(q.kit);
   for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
 }
 function xKeep(){
   const all=xAll(),key=xKey();xFor=key;delete all[key];
-  all[key]={kind:xKind,solid:xSolid,pick:{...xPick},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+  all[key]={kind:xKind,solid:xSolid,pick:{...xPick},kit:kitState(),v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
   const ks=Object.keys(all);for(const k of ks.slice(0,Math.max(0,ks.length-200)))delete all[k];
   try{localStorage.setItem('monotile-export',JSON.stringify(all));}catch(e){}
 }
@@ -12329,6 +12555,385 @@ function exportAgain(){
   if(!xAll()[xKey()]){openExport();return;}
   xLoad();if(!XGO[xKind]){openExport();return;}
   $('xGo').onclick();
+}
+// ---------- print kit: a laser sheet or a 3D printer bed filled with whole tiles (ROADMAP phase 11) ----------
+// Everything is worked out in millimetres. A tile kind's outline is first turned into millimetres once (`kitBase`, copy map =
+// identity, y down like the screen); a copy is that outline moved by R = a plane move (comp(copy in mm, inv(lattice to mm))).
+// Laser: the copies lying wholly inside the sheet go into one SVG, shared edges cut once. 3D: the patch is spread out by the
+// gap, each tile is shrunk by the clearance (`insetLoop`), stood up as a straight-walled solid (`kitSolid`, ear clipping, written
+// here) and written as one 3MF (a part per tile colour) or one STL in a zip. The fit test uses the outline before shrinking,
+// which is always the larger one, so every shrunk tile is inside too.
+let kitMode='laser',kitFile='3mf',kitMemo=null,kitNone=false;
+const KIT_MARGIN=5;
+const KIT_SHEETS={
+  laser:[['300x200','300 x 200 mm (small laser bed)'],['400x300','400 x 300 mm'],['600x400','600 x 400 mm'],['210x297','A4 (210 x 297 mm)'],['297x420','A3 (297 x 420 mm)'],['305x305','12 x 12 inch (305 x 305 mm)']],
+  '3d':[['180x180','180 x 180 mm bed'],['220x220','220 x 220 mm bed'],['256x256','256 x 256 mm bed'],['300x300','300 x 300 mm bed'],['350x350','350 x 350 mm bed']]};
+const kitPick={laser:'300x200','3d':'220x220'};
+const kitSize=()=>kitPick[kitMode].split('x').map(Number);
+function kitState(){return {mode:kitMode,file:kitFile,pick:{...kitPick},colour:$('kitColour').checked};}
+function kitRead(q){
+  q=q&&typeof q==='object'?q:{};
+  kitMode=q.mode==='3d'?'3d':'laser';kitFile=q.file==='stl'?'stl':'3mf';
+  for(const m of ['laser','3d']){const v=q.pick&&q.pick[m];kitPick[m]=KIT_SHEETS[m].some(z=>z[0]===v)?v:m==='laser'?'300x200':'220x220';}
+  $('kitColour').checked=q.colour===true;
+}
+// the window's own controls: which mode, which sheet list, what each option shows
+function kitShow(){
+  for(const b of $('kitFor').children)b.setAttribute('aria-pressed',b.dataset.kitmode===kitMode);
+  for(const b of $('kitFile').children)b.setAttribute('aria-pressed',b.dataset.kitfile===kitFile);
+  const sel=$('kitSheet');
+  if(sel.dataset.mode!==kitMode){sel.dataset.mode=kitMode;sel.replaceChildren(...KIT_SHEETS[kitMode].map(([v,t])=>new Option(t,v)));}
+  sel.value=kitPick[kitMode];
+  for(const el of $('xOpts').querySelectorAll('[data-kit]'))if(xKind==='kit'&&el.dataset.kit!==kitMode)el.style.display='none';
+}
+$('kitFor').onclick=e=>{const b=e.target.closest('[data-kitmode]');if(!b)return;kitMode=b.dataset.kitmode;xShow();};
+$('kitFile').onclick=e=>{const b=e.target.closest('[data-kitfile]');if(!b)return;kitFile=b.dataset.kitfile;xShow();};
+$('kitSheet').onchange=()=>{kitPick[kitMode]=$('kitSheet').value;xPreview();};
+
+// ----- plain geometry
+const kitArea=l=>{let a=0;for(let i=0,n=l.length;i<n;i++){const p=l[i],q=l[(i+1)%n];a+=p[0]*q[1]-q[0]*p[1];}return a/2;};
+// leave out points closer than tol to the one before (and a last one that comes back to the first)
+function kitClean(l,tol=0.05){
+  const o=[];for(const p of l){const q=o[o.length-1];if(!q||Math.hypot(p[0]-q[0],p[1]-q[1])>=tol)o.push(p);}
+  while(o.length>1&&Math.hypot(o[0][0]-o[o.length-1][0],o[0][1]-o[o.length-1][1])<tol)o.pop();
+  return o;
+}
+// move a loop d mm toward the tile's material: an outer loop shrinks, a hole grows (hole = true). Which side the material is on
+// is read from the loop's signed area, so a mirror copy (which runs the other way round) needs nothing special.
+// The corner is moved along the average of the two edge normals by d / cos(half the turn), never more than 3 d.
+function insetLoop(loop,d,hole){
+  if(!d)return loop;
+  const l=kitClean(loop),n=l.length;if(n<3)return l;
+  const sg=(kitArea(l)>0?1:-1)*(hole?-1:1),nm=[];
+  for(let i=0;i<n;i++){const a=l[i],b=l[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;nm.push([-dy/len*sg,dx/len*sg]);}
+  return l.map((p,i)=>{
+    const u=nm[(i+n-1)%n],v=nm[i],bx=u[0]+v[0],by=u[1]+v[1],bl=Math.hypot(bx,by);
+    if(bl<1e-9)return [p[0]+u[0]*d,p[1]+u[1]*d];
+    const k=Math.min(2*d/bl,3*d);   // 1 / cos(half) = 2 / |b|
+    return [p[0]+bx/bl*k,p[1]+by/bl*k];
+  });
+}
+
+// ----- ear clipping: a triangulation of an outer loop (counter-clockwise) with holes (clockwise); no code taken from elsewhere
+// pts: [[x,y]], ring: ids of the points in order. Returns triples of ids that run counter-clockwise.
+function kitEars(pts,ring){
+  const n=ring.length,prev=new Int32Array(n),next=new Int32Array(n),out=[];
+  for(let i=0;i<n;i++){prev[i]=(i+n-1)%n;next[i]=(i+1)%n;}
+  const X=i=>pts[ring[i]][0],Y=i=>pts[ring[i]][1];
+  const cross=(a,b,c)=>(X(b)-X(a))*(Y(c)-Y(a))-(Y(b)-Y(a))*(X(c)-X(a));
+  const same=(i,j)=>X(i)===X(j)&&Y(i)===Y(j);
+  const ear=i=>{
+    const a=prev[i],c=next[i];if(cross(a,i,c)<=1e-12)return false;
+    const x0=Math.min(X(a),X(i),X(c)),x1=Math.max(X(a),X(i),X(c)),y0=Math.min(Y(a),Y(i),Y(c)),y1=Math.max(Y(a),Y(i),Y(c));
+    for(let j=next[c];j!==a;j=next[j]){
+      if(X(j)<x0||X(j)>x1||Y(j)<y0||Y(j)>y1||same(j,a)||same(j,i)||same(j,c))continue;
+      if(cross(a,i,j)>=0&&cross(i,c,j)>=0&&cross(c,a,j)>=0)return false;
+    }
+    return true;
+  };
+  const clip=i=>{out.push([ring[prev[i]],ring[i],ring[next[i]]]);next[prev[i]]=next[i];prev[next[i]]=prev[i];};
+  let left=n,cur=0,fails=0;
+  while(left>3){
+    if(ear(cur)){const nx=next[cur];clip(cur);left--;cur=nx;fails=0;continue;}
+    cur=next[cur];
+    if(++fails>left){
+      // nothing is an ear (a squeezed or touching outline): take a flat one, else the best looking one, so it always ends
+      let pick=cur,best=-Infinity;for(let i=next[cur],k=0;k<left;i=next[i],k++){const c=cross(prev[i],i,next[i]);if(Math.abs(c)<=1e-12){pick=i;best=Infinity;break;}if(c>best){best=c;pick=i;}}
+      const nx=next[pick];clip(pick);left--;cur=nx;fails=0;
+    }
+  }
+  out.push([ring[prev[cur]],ring[cur],ring[next[cur]]]);
+  return out;
+}
+const kitInside=(pts,ids,x,y)=>{let r=false;for(let i=0,j=ids.length-1;i<ids.length;j=i++){const a=pts[ids[i]],b=pts[ids[j]];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;};
+// join each hole to the outer ring by a bridge from its rightmost point to a point of the ring it can see to the right
+function kitBridge(pts,outer,holes){
+  const ring=outer.slice();
+  const order=holes.map(h=>{let m=0;for(let i=1;i<h.length;i++)if(pts[h[i]][0]>pts[h[m]][0])m=i;return {h,m};}).sort((a,b)=>pts[b.h[b.m]][0]-pts[a.h[a.m]][0]);
+  for(const {h,m} of order){
+    const M=pts[h[m]],mx=M[0],my=M[1];
+    let best=Infinity,at=-1;
+    for(let i=0;i<ring.length;i++){
+      const a=pts[ring[i]],b=pts[ring[(i+1)%ring.length]];
+      if((a[1]<=my&&b[1]>=my||a[1]>=my&&b[1]<=my)&&a[1]!==b[1]){
+        const x=a[0]+(my-a[1])*(b[0]-a[0])/(b[1]-a[1]);
+        if(x>=mx&&x<best){best=x;at=a[0]>b[0]?i:(i+1)%ring.length;}
+      }
+    }
+    if(at<0){let d=Infinity;for(let i=0;i<ring.length;i++){const q=pts[ring[i]],e=Math.hypot(q[0]-mx,q[1]-my);if(e<d){d=e;at=i;}}}
+    else{
+      // a point of the ring inside the triangle (M, hit, end) blocks the way: the one at the smallest angle sees M
+      const P=pts[ring[at]],I=[best,my];let ang=Infinity,bl=Infinity;
+      const side=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+      for(let i=0;i<ring.length;i++){
+        const q=pts[ring[i]];if(q===P||q[0]<mx)continue;
+        const s1=side(M,I,q),s2=side(I,P,q),s3=side(P,M,q);
+        if((s1>=0&&s2>=0&&s3>=0)||(s1<=0&&s2<=0&&s3<=0)){
+          const dx=q[0]-mx,dy=Math.abs(q[1]-my),t=Math.atan2(dy,dx),dist=dx*dx+dy*dy;
+          if(t<ang||(t===ang&&dist<bl)){ang=t;bl=dist;at=i;}
+        }
+      }
+    }
+    const around=[];for(let k=0;k<h.length;k++)around.push(h[(m+k)%h.length]);
+    ring.splice(at+1,0,...around,h[m],ring[at]);
+  }
+  return ring;
+}
+// A tile as a stand-up solid in a frame with y up. loops: millimetres, y down, already shrunk; hole[i]: loop i is a hole.
+// Returns {pts, top (id triples, counter-clockwise: facing up), walls (a ring of ids per loop, material on its left)}.
+function kitSolid(loops,hole){
+  const pts=[],L=[];
+  loops.forEach((l,i)=>{
+    let ids=l.map(p=>{pts.push([p[0],-p[1]]);return pts.length-1;});
+    const a=kitArea(ids.map(k=>pts[k])),want=hole[i]?-1:1;
+    if(a*want<0)ids=ids.reverse();
+    L.push({ids,hole:hole[i],a:Math.abs(a)});
+  });
+  const outers=L.filter(x=>!x.hole),holes=L.filter(x=>x.hole),own=outers.map(()=>[]);
+  for(const h of holes){
+    const p=pts[h.ids[0]];let k=-1;
+    outers.forEach((o,i)=>{if(kitInside(pts,o.ids,p[0],p[1])&&(k<0||o.a<outers[k].a))k=i;});
+    if(k<0)k=outers.reduce((b,o,i)=>o.a>outers[b].a?i:b,0);
+    own[k].push(h.ids);
+  }
+  const top=[];
+  outers.forEach((o,i)=>{for(const t of kitEars(pts,kitBridge(pts,o.ids,own[i])))top.push(t);});
+  return {pts,top,walls:L.map(x=>x.ids)};
+}
+
+// ----- the layout
+// Each tile kind in millimetres (copy map = identity): loops, which are holes, centre of its outline, box of its outer loops
+function kitBases(lin){
+  return shapes().map(loops=>{
+    const ls=loops.map(l=>l.pts.map(p=>ap(lin,p[0],p[1]))).filter(l=>l.length>2);
+    if(!ls.length)return null;
+    const ar=ls.map(kitArea);let big=0;ar.forEach((a,i)=>{if(Math.abs(a)>Math.abs(ar[big]))big=i;});
+    const sg=Math.sign(ar[big])||1,hole=ar.map(a=>a*sg<0),outer=ls.map((_,i)=>i).filter(i=>!hole[i]);
+    const l=ls[big],n=l.length;let cx=0,cy=0;
+    for(let i=0;i<n;i++){const p=l[i],q=l[(i+1)%n],c=p[0]*q[1]-q[0]*p[1];cx+=(p[0]+q[0])*c;cy+=(p[1]+q[1])*c;}
+    const A6=6*ar[big];
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    for(const i of outer)for(const p of ls[i]){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}
+    return {loops:ls,hole,outer,cx:cx/A6,cy:cy/A6,area:Math.abs(ar[big]),box:[x0,y0,x1,y1]};
+  });
+}
+// a true inverse of any plane map (the shared inv() is for moves that keep sizes)
+const kitInv=g=>{const det=g[0]*g[3]-g[1]*g[2],a=g[3]/det,b=-g[1]/det,c=-g[2]/det,d=g[0]/det;return [a,b,c,d,-(a*g[4]+c*g[5]),-(b*g[4]+d*g[5])];};
+const kitMap=(R,loops)=>loops.map(l=>l.map(p=>ap(R,p[0],p[1])));
+// the pattern's settings that change the layout
+function kitKey(){
+  const [W,H]=kitSize();
+  return [kitMode,W,H,val('mm'),val('rot'),val('angle'),val('stretch'),$('sym').value,S.count,G.W,G.H,val('kitGap'),val('kitClear'),MONO.join(),nightOn()].join('|');
+}
+function kitLayout(){
+  const sh=shapes(),key=kitKey();
+  if(kitMemo&&kitMemo.sh===sh&&kitMemo.key===key)return kitMemo.L;
+  const [SW,SH]=kitSize(),d3=kitMode==='3d',gap=val('kitGap'),clr=val('kitClear'),m=KIT_MARGIN;
+  const mb=basis(val('rot')),k=val('mm')/S.N,lin=[mb.a*k,mb.b*k,mb.c*k,mb.d*k,0,0],linInv=kitInv(lin);
+  const bases=kitBases(lin),real=bases.filter(Boolean);
+  const L={W:SW,H:SH,mode:kitMode,pieces:[],counts:bases.map(()=>0),bases,lin,clear:d3?clr:0,height:val('depth')};
+  if(real.length){
+    const C=[SW/2,SH/2],uW=ap(lin,G.W,0),uH=ap(lin,0,G.H);
+    const typical=Math.sqrt(real.reduce((a,b)=>a+b.area,0)/real.length),spread=d3?1+gap/typical:1;
+    const e0=C[0]-(uW[0]+uH[0])/2,f0=C[1]-(uW[1]+uH[1])/2,lo=[m,m],hi=[SW-m,SH-m];
+    let best=null;
+    for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+      const M={a:lin[0],b:lin[1],c:lin[2],d:lin[3],e:e0+uW[0]*i/6+uH[0]*j/6,f:f0+uW[1]*i/6+uH[1]*j/6},found=[];
+      for(const {s,g} of instances(M,SW,SH)){
+        const b=bases[s];if(!b)continue;
+        const R=comp([M.a,M.b,M.c,M.d,M.e,M.f],g).slice(),Rf=comp(R,linInv),cm=ap(Rf,b.cx,b.cy),dx=(cm[0]-C[0])*(spread-1),dy=(cm[1]-C[1])*(spread-1);
+        // corners of the tile's box give a box that holds the real one: quick yes, quick no, else measure
+        let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+        for(const [px,py] of [[b.box[0],b.box[1]],[b.box[2],b.box[1]],[b.box[0],b.box[3]],[b.box[2],b.box[3]]]){const q=ap(Rf,px,py);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
+        x0+=dx;x1+=dx;y0+=dy;y1+=dy;
+        if(x1<lo[0]||x0>hi[0]||y1<lo[1]||y0>hi[1])continue;
+        if(!(x0>=lo[0]&&x1<=hi[0]&&y0>=lo[1]&&y1<=hi[1])){
+          x0=y0=Infinity;x1=y1=-Infinity;
+          for(const li of b.outer)for(const p of b.loops[li]){const q=ap(Rf,p[0],p[1]),qx=q[0]+dx,qy=q[1]+dy;if(qx<x0)x0=qx;if(qx>x1)x1=qx;if(qy<y0)y0=qy;if(qy>y1)y1=qy;}
+          if(!(x0>=lo[0]&&x1<=hi[0]&&y0>=lo[1]&&y1<=hi[1]))continue;
+        }
+        found.push({s,g,R:[Rf[0],Rf[1],Rf[2],Rf[3],Rf[4]+dx,Rf[5]+dy]});
+      }
+      if(!best||found.length>best.length)best=found;
+    }
+    for(const c of best){
+      const b=bases[c.s],rigid=Math.abs(Math.abs(c.R[0]*c.R[3]-c.R[1]*c.R[2])-1)<1e-6;
+      let loops=kitMap(c.R,b.loops),R=c.R;
+      if(d3&&clr>0){
+        if(rigid){loops=kitMap(R,kitInsetBase(L,c.s));}
+        else{loops=loops.map((l,i)=>insetLoop(l,clr,b.hole[i]));R=[1,0,0,1,0,0];c.flat=true;}   // not a plain move: shrunk where it lies
+      }
+      L.pieces.push({s:c.s,g:c.g,R,loops,hole:b.hole,rigid:!c.flat,colour:colour(c.s,c.g)});
+      L.counts[c.s]++;
+    }
+  }
+  if(d3&&L.pieces.length>1&&kitClash(L.pieces))kitPack(L,gap);   // tiles that interlock cannot be pulled apart in place: lay them out in rows
+  kitMemo={sh,key,L};
+  return L;
+}
+// Do any two pieces overlap? A point of one lying inside the other (checked both ways, for the points in the shared box)
+const kitBox=p=>{let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const l of p.loops)for(const q of l){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}return [x0,y0,x1,y1];};
+function kitHas(p,x,y){
+  let r=false;
+  for(const l of p.loops)for(let i=0,j=l.length-1;i<l.length;j=i++){const a=l[i],b=l[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}
+  return r;
+}
+function kitClash(pieces){
+  const boxes=pieces.map(kitBox);
+  for(let i=0;i<pieces.length;i++)for(let j=i+1;j<pieces.length;j++){
+    const a=boxes[i],b=boxes[j],x0=Math.max(a[0],b[0]),y0=Math.max(a[1],b[1]),x1=Math.min(a[2],b[2]),y1=Math.min(a[3],b[3]);
+    if(x0>=x1||y0>=y1)continue;
+    for(const [u,v] of [[pieces[i],pieces[j]],[pieces[j],pieces[i]]])
+      for(const l of u.loops)for(const q of l)if(q[0]>x0&&q[0]<x1&&q[1]>y0&&q[1]<y1&&kitHas(v,q[0],q[1]))return true;
+  }
+  return false;
+}
+// rows, left to right then down, boxes a gap apart, the two kinds of a pair taken in turn; what does not fit is left out
+function kitPack(L,gap){
+  const by=L.counts.map(()=>[]);for(const p of L.pieces)by[p.s].push(p);
+  const order=[];for(let i=0;order.length<L.pieces.length;i++)for(const list of by)if(list[i])order.push(list[i]);
+  const m=KIT_MARGIN,right=L.W-m,bottom=L.H-m,kept=[];let x=m,y=m,row=0;
+  for(const p of order){
+    const b=kitBox(p),w=b[2]-b[0],h=b[3]-b[1];
+    if(x>m&&x+w>right){x=m;y+=row+gap;row=0;}
+    if(x+w>right||y+h>bottom)continue;
+    const dx=x-b[0],dy=y-b[1];
+    p.loops=p.loops.map(l=>l.map(q=>[q[0]+dx,q[1]+dy]));
+    if(p.rigid){p.R=p.R.slice();p.R[4]+=dx;p.R[5]+=dy;}
+    kept.push(p);x+=w+gap;row=Math.max(row,h);
+  }
+  L.pieces=kept;L.counts=L.counts.map(()=>0);for(const p of kept)L.counts[p.s]++;L.packed=true;
+}
+// the shrunk outline of a tile kind in its own frame (made once)
+function kitInsetBase(L,s){
+  const b=L.bases[s];
+  return b.inset||(b.inset=b.loops.map((l,i)=>insetLoop(l,L.clear,b.hole[i])));
+}
+
+// ----- laser: one SVG, shared edges cut once
+function kitCutPaths(L){
+  const grid=new Map(),cellKey=(i,j)=>(i+20000)*40000+(j+20000);
+  const near=(x,y)=>{
+    const ci=Math.floor(x),cj=Math.floor(y);
+    for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){
+      const list=grid.get(cellKey(ci+di,cj+dj));if(!list)continue;
+      for(const [ax,ay,bx,by] of list){
+        const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,t=l2?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2)):0;
+        if(Math.hypot(x-ax-t*dx,y-ay-t*dy)<=0.02)return true;
+      }
+    }
+    return false;
+  };
+  const add=(a,b)=>{
+    const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.5)),seen=new Set(),seg=[a[0],a[1],b[0],b[1]];
+    for(let i=0;i<=n;i++){const x=a[0]+(b[0]-a[0])*i/n,y=a[1]+(b[1]-a[1])*i/n,kk=cellKey(Math.floor(x),Math.floor(y));
+      if(seen.has(kk))continue;seen.add(kk);let l=grid.get(kk);if(!l)grid.set(kk,l=[]);l.push(seg);}
+  };
+  const out=[];
+  for(const pc of L.pieces)for(const l of pc.loops){
+    const n=l.length,keep=[];let skipped=-1;
+    for(let i=0;i<n;i++){
+      const a=l[i],b=l[(i+1)%n];
+      if(a[0]===b[0]&&a[1]===b[1]){keep.push(false);continue;}
+      const dup=near((a[0]+b[0])/2,(a[1]+b[1])/2);
+      keep.push(!dup);if(dup&&skipped<0)skipped=i;
+    }
+    // runs of kept sides become one line each; start just after a skipped side so a run is not cut in two
+    const from=skipped<0?0:(skipped+1)%n;let cur=null;
+    for(let t=0;t<n;t++){
+      const i=(from+t)%n,a=l[i],b=l[(i+1)%n];
+      if(keep[i]){if(!cur)cur=[a];cur.push(b);add(a,b);}
+      else if(cur){out.push(cur);cur=null;}
+    }
+    if(cur){out.push(cur);if(skipped<0)out[out.length-1].closed=true;}
+  }
+  return out.map(p=>'M'+p.map(q=>f3(q[0])+' '+f3(q[1])).join('L')+(p.closed?'Z':''));
+}
+function kitSvg(L,o={}){
+  const W=f3(L.W),H=f3(L.H),pre=o.preview;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">`;
+  if(L.mode==='3d')s+=`<rect x="0" y="0" width="${W}" height="${H}" fill="#f4f1ea" stroke="#999" stroke-width="0.5"><title>Printer bed</title></rect>`;
+  else s+=`<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#0000ff" stroke-width="${pre?0.5:0.1}"><title>Sheet edge, do not cut</title></rect>`;
+  if(o.colours||L.mode==='3d')s+=`<g id="colours" stroke="none">`+L.pieces.map(p=>`<path d="${dPath(p.loops)}" fill="${p.colour}" fill-rule="evenodd"${L.mode==='3d'?' stroke="#15161c" stroke-width="0.3"':''}/>`).join('')+'</g>';
+  if(L.mode!=='3d')s+=`<g id="cut" fill="none" stroke="#ff0000" stroke-width="${pre?0.3:0.01}">`+kitCutPaths(L).map(d=>`<path d="${d}"/>`).join('')+'</g>';
+  return s+'</svg>';
+}
+
+// ----- 3D: solids and files
+// the pieces as indexed meshes, one per tile colour: [{colour, v:[x,y,z,...], t:[i,j,k,...]}]. y is flipped so the print is not a mirror image.
+function kitMeshes(L){
+  const h=L.height,groups=new Map(),cache=new Map();
+  for(const p of L.pieces){
+    let g=groups.get(p.colour);if(!g)groups.set(p.colour,g={colour:p.colour,v:[],t:[]});
+    // rigid pieces reuse the solid of their tile kind; the others were shrunk where they lie
+    let sol;
+    if(p.rigid){sol=cache.get(p.s);if(!sol)cache.set(p.s,sol=kitSolid(L.clear>0?kitInsetBase(L,p.s):L.bases[p.s].loops.map(l=>kitClean(l)),L.bases[p.s].hole));}
+    else sol=kitSolid(p.loops,p.hole);
+    const R=p.R,flip=R[0]*R[3]-R[1]*R[2]<0,n=sol.pts.length,o=g.v.length/3;
+    for(const z of [h,0])for(const q of sol.pts){const r=ap(R,q[0],-q[1]);g.v.push(r[0],L.H-r[1],z);}
+    const T=(a,b,c)=>flip?g.t.push(a+o,c+o,b+o):g.t.push(a+o,b+o,c+o);
+    for(const [a,b,c] of sol.top){T(a,b,c);T(a+n,c+n,b+n);}
+    for(const w of sol.walls)for(let i=0;i<w.length;i++){
+      const a=w[i],b=w[(i+1)%w.length];
+      T(a+n,b+n,b);T(a+n,b,a);
+    }
+  }
+  return [...groups.values()];
+}
+function kitTris(meshes){
+  const out=[];
+  for(const m of meshes)for(let i=0;i<m.t.length;i+=3){const P=j=>[m.v[3*m.t[j]],m.v[3*m.t[j]+1],m.v[3*m.t[j]+2]];out.push([P(i),P(i+1),P(i+2)]);}
+  return out;
+}
+function kit3mf(meshes){
+  const up=c=>c.toUpperCase(),enc=new TextEncoder();
+  let x=`<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n<metadata name="Title">Monotile print kit</metadata>\n<resources>\n<basematerials id="1">`;
+  meshes.forEach((m,i)=>{x+=`<base name="Colour ${i+1}" displaycolor="${up(m.colour)}FF"/>`;});
+  x+='</basematerials>\n';
+  meshes.forEach((m,i)=>{
+    const r=v=>+v.toFixed(4),vs=[];
+    for(let j=0;j<m.v.length;j+=3)vs.push(`<vertex x="${r(m.v[j])}" y="${r(m.v[j+1])}" z="${r(m.v[j+2])}"/>`);
+    const ts=[];for(let j=0;j<m.t.length;j+=3)ts.push(`<triangle v1="${m.t[j]}" v2="${m.t[j+1]}" v3="${m.t[j+2]}"/>`);
+    x+=`<object id="${i+2}" type="model" name="Colour ${i+1} (${m.colour})" pid="1" pindex="${i}"><mesh><vertices>${vs.join('')}</vertices><triangles>${ts.join('')}</triangles></mesh></object>\n`;
+  });
+  x+='</resources>\n<build>'+meshes.map((_,i)=>`<item objectid="${i+2}"/>`).join('')+'</build>\n</model>\n';
+  const types='<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',
+    rels='<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>';
+  return zipMany([['[Content_Types].xml',enc.encode(types)],['_rels/.rels',enc.encode(rels)],['3D/3dmodel.model',enc.encode(x)]]);
+}
+
+// ----- preview, notes and saving
+const kitWord=L=>L.mode==='3d'?'bed':'sheet';
+function kitInfo(L){
+  const n=L.pieces.length,names=L.counts.length>1?` (${L.counts.map((c,s)=>`${c} of tile ${'AB'[s]}`).join(', ')})`:'';
+  return `${n} tile${n===1?'':'s'} on a ${L.W} x ${L.H} mm ${kitWord(L)}${L.counts.length>1?names:''}`;
+}
+function kitPreview(){
+  const L=kitLayout(),maker=[];kitNone=!L.pieces.length;
+  const t=L.bases.filter(Boolean).flatMap(b=>b.loops.map(thinnest)).filter(v=>v!==null);
+  if(kitNone)maker.push(['No whole tile fits: make the tiles smaller or the sheet bigger.',true]);
+  else{
+    if(t.length){
+      const m=Math.min(...t),eff=L.mode==='3d'?m-2*L.clear:m,bad=L.mode==='3d'&&eff<THIN_MM;
+      maker.push([`Thinnest part: about ${eff.toFixed(1)} mm`+(bad?`. Under ${THIN_MM} mm may break or not print: make the tiles bigger.`:''),bad]);
+    }
+    if(L.packed)maker.push(['These tiles interlock too much to spread apart where they are, so they are laid out in rows instead.',false]);
+    if(L.mode==='laser')maker.push(['Blue is the sheet edge (do not cut). Red is the cut: each shared edge once.',false]);
+    else maker.push([kitFile==='3mf'?'One part for each tile colour, so a multi-colour printer can use them.':'Every tile in one colour.',false]);
+  }
+  return {svg:kitSvg(L,{colours:true,preview:true}),info:kitNone?`No tiles on a ${L.W} x ${L.H} mm ${kitWord(L)}`:kitInfo(L),maker};
+}
+function kitGo(){
+  $('xDone').textContent='Building the kit…';
+  setTimeout(()=>{
+    try{
+      const L=kitLayout(),name=`monotile-kit-${L.W}x${L.H}`;
+      if(!L.pieces.length){xNote('No whole tile fits: make the tiles smaller or the sheet bigger.');return;}
+      if(L.mode==='laser')save(name+'.svg',kitSvg(L,{colours:$('kitColour').checked}));
+      else if(kitFile==='3mf')save(name+'.3mf',kit3mf(kitMeshes(L)));
+      else save(name+'.zip',zip(name+'.stl',stl(kitTris(kitMeshes(L)))));
+    }catch(e){say('Could not build the kit: '+(e&&e.message));xNote('Could not build the kit: '+(e&&e.message));}
+  },30);
 }
 // ---------- codes for brushes, palettes and gradients (R1 batch 2) ----------
 // A brush, a palette or a gradient travels as a link, page#x=<text>, or as the <text> alone (its code). <text> is packed
@@ -13016,10 +13621,7 @@ phoneSync();
 const WHEEL_MS=500,WHEEL_IN=52,WHEEL_OUT=106;
 let wheel=null,wheelHold=null,wheelBrushes=[{k:'smooth'},{k:'soft'},{k:'vine'},{pb:READY[0][1]}];
 const touchOpt={wheelOn:'monotile-wheel',fingerPan:'monotile-fingerpan'};
-for(const id in touchOpt){
-  try{if(localStorage.getItem(touchOpt[id])==='off')$(id).checked=false;}catch(e){}
-  $(id).onchange=()=>{try{localStorage.setItem(touchOpt[id],$(id).checked?'on':'off');}catch(e){}};
-}
+for(const id in touchOpt)keepSwitch(id,touchOpt[id]);
 // small tips, each said once ever on this device
 let touchSaid={};try{touchSaid=JSON.parse(localStorage.getItem('monotile-touchtips')||'{}')||{};}catch(e){}
 function touchTip(k,text){if(touchSaid[k])return;touchSaid[k]=1;try{localStorage.setItem('monotile-touchtips',JSON.stringify(touchSaid));}catch(e){}say(text);}

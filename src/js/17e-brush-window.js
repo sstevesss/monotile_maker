@@ -54,7 +54,6 @@ function readyBrushes(){
     // (P10b: a part ending in 'k' keeps its colour when the rest follows; f may be the colour that becomes the ink)
     const art=Object.freeze(parts.map(q=>Object.freeze({...(q[0]==='L'?{k:'line',c:q[1],w:q[2],p:flat(q[3])}:{k:'fill',c:q[1],loops:q[2].map(flat)}),...(f&&q[q[0]==='L'?4:3]==='k'?{kp:true}:{})})));
     const pb={len,gap,mode,f:!!f,...(f?{bc:typeof f==='string'?f:INK}:{}),art};Object.defineProperty(pb,'ready',{value:true});return Object.freeze(pb);};
-  const mixHex=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
   const ell=(cu,cv,rx,ry,rot=0,n=24)=>{const o=[],c=Math.cos(rot),s=Math.sin(rot);for(let i=0;i<n;i++){const a=i/n*2*Math.PI,x=rx*Math.cos(a),y=ry*Math.sin(a);o.push([cu+x*c-y*s,cv+x*s+y*c]);}return o;};
   const rect=(u0,v0,u1,v1)=>[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
   const wave=(u0,u1,f,n=40)=>{const o=[];for(let i=0;i<=n;i++){const u=u0+(u1-u0)*i/n;o.push([u,f(u)]);}return o;};
@@ -65,7 +64,7 @@ function readyBrushes(){
   // Fairy lights: a wire that sags between bulbs that glow
   const fl=[['L','#3d5a3d',0.05,wave(-0.05,3.65,u=>-0.25+0.12*Math.cos(u/0.9*2*Math.PI))]];  // (a piece is at most 4 widths long: files check it)
   ['#ff5a5f','#ffd23f','#6bdc6b','#5ab4ff'].forEach((c,i)=>{const u=0.45+i*0.9;
-    fl.push(['F',mixHex(c,'#ffffff',0.6),[ell(u,0.12,0.3,0.3)]]);
+    fl.push(['F',mix(c,'#ffffff',0.6),[ell(u,0.12,0.3,0.3)]]);
     fl.push(['F','#2d2d2d',[rect(u-0.07,-0.17,u+0.07,-0.04)]],['F',c,[ell(u,0.12,0.11,0.17)]],['F','#ffffff',[ell(u-0.03,0.06,0.03,0.06)]]);});
   const lights=W3(3.6,0,'bend',fl);
   // Piano: one octave of keys, the black ones where they belong
@@ -344,7 +343,7 @@ function nextName(){const used=new Set(brushList().map(brushName));let n=1;while
 function galButton(){return $('brushLib').offsetParent?$('brushLib'):$('brushPick');}
 function galOpen(open){
   const p=$('brushGal');if(open===undefined)open=p.hidden;if(p.hidden===!open)return;p.hidden=!open;pressed($('brushPick'),open);pressed($('brushLib'),open);
-  if(open){p.dataset.sig='';syncGallery();if(!phone())popPlace(p,galButton());else p.style.maxHeight='';}
+  if(open){syncGallery();if(!phone())popPlace(p,galButton());else p.style.maxHeight='';}
 }
 function galTile(pb,attr,val,mine){
   const t=document.createElement('div');t.className='bgTile'+(paintTool==='pattern'&&pb===curBrush?' cur':'');
@@ -366,9 +365,12 @@ function galTile(pb,attr,val,mine){
   }
   t.append(acts);return t;
 }
+// what a tile shows of a brush, so a list that came out the same is not drawn again (opening the library again costs nothing)
+const galIds=new WeakMap();let galIdN=0;
+const galKey=pb=>{let i=galIds.get(pb);if(!i)galIds.set(pb,i=++galIdN);return i+(pb.f?'f':'')+((brushInfo.get(pb)||{}).kept?'k':'')+brushName(pb);};
 function syncGallery(){
   const p=$('brushGal');if(p.hidden)return;const list=brushList();
-  const sig=brushVer+':'+list.length+':'+(paintTool==='pattern'?curBrush&&pbKey(curBrush):'')+':'+inkNow();if(p.dataset.sig===sig)return;p.dataset.sig=sig;
+  const sig=brushVer+':'+list.map(galKey).join(',')+':'+(paintTool==='pattern'?curBrush&&pbKey(curBrush):'')+':'+inkNow();if(p.dataset.sig===sig)return;p.dataset.sig=sig;
   syncPlain();const rr=$('readyRow'),pr=$('pbRow'),ps=$('myStamps');rr.innerHTML='';pr.innerHTML='';ps.innerHTML='';
   for(const [name,pb] of READY)rr.append(galTile(pb,'ready',name,false));
   list.forEach((pb,i)=>(pb.one?ps:pr).append(galTile(pb,'pb',i,true)));$('pbNone').hidden=pr.children.length>0;$('myStampsHead').hidden=!ps.children.length;
@@ -451,13 +453,16 @@ function showMagicBox(){
 function magicEdit(done,shuffle){
   const g=lastMagicRec();if(!g){magicBefore=null;return;}
   if(!magicBefore)magicBefore=copy(S);
-  const m=magicLink(g),wp=val('mWidth')/100;if(shuffle)m.base={...m.base,sd:Math.floor(Math.random()*4294967296)};
+  const m=magicLink(g),wp=val('mWidth')/100,key=['mWidth','mLeaf','mSpace','mGap','mLen'].map(val).join();
+  // (letting go of a slider: the last 'input' already made this very recipe, so only the Undo step is closed)
+  if(done&&!shuffle&&m.k===key){const before=magicBefore;magicBefore=null;if(changed(before))remember(before);return;}
+  if(shuffle)m.base={...m.base,sd:Math.floor(Math.random()*4294967296)};
   const b=m.base,n={...b};delete n.live;for(const k of ['ly','nm','hd','gi']){if(g[k]!==undefined)n[k]=g[k];else delete n[k];}
   n.w=r3(b.w*wp);if(b.ws)n.ws=b.ws.map(x=>r3(x*wp));
   const set=(k,v,plain)=>{if(Math.abs(v-plain)<1e-9)delete n[k];else n[k]=r3(v);};
   if(b.mg==='vine'){set('ls',val('mLeaf')/100,1);set('lg',val('mSpace')/100,1);}
   else{set('gp',val('mGap')/100,b.pb.gap);set('pl',val('mLen')/100,1);}
-  S.art=artWith(S.art,new Map([[g,n]]));magicMine.set(n,{base:m.base,wp});autosave();redraw();
+  S.art=artWith(S.art,new Map([[g,n]]));magicMine.set(n,{base:m.base,wp,k:key});autosave();redraw();
   if(done){const before=magicBefore;magicBefore=null;if(changed(before))remember(before);}
 }
 for(const id of ['mWidth','mLeaf','mSpace','mGap','mLen'])for(const el of [$(id),$(id+'N')]){

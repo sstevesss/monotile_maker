@@ -9,8 +9,8 @@ const layerScale=()=>L/(4*S.N);
 function colourIndex(hex){
   hex=hex.toLowerCase();let i=pal.indexOf(hex);if(i>0)return i;
   if(pal.length<256)return pal.push(hex)-1;
-  const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)),want=rgb(hex);let best=1e9;
-  for(let k=1;k<pal.length;k++){const d=Math.hypot(...rgb(pal[k]).map((v,j)=>v-want[j]));if(d<best){best=d;i=k;}}
+  const want=rgbOf(hex);let best=1e9;
+  for(let k=1;k<pal.length;k++){const d=Math.hypot(...rgbOf(pal[k]).map((v,j)=>v-want[j]));if(d<best){best=d;i=k;}}
   return i;
 }
 // Each ready-to-draw picture takes a few megabytes, so only the most recently used are kept.
