@@ -3756,6 +3756,40 @@ with page_with_hooks(HOOK) as (page, errors):
               r["bad"] == 0 and r["fills"] >= 8 and r["windows"] >= 8, [c10_sym, r])
     check("item 10: no errors in the browser console", not errors, errors[:3])
 
+    # ----- R2 batch C item 13: dragging selected strokes works out each stroke's copies from kept per-unit lists, with the same records in the same order
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    for c13_sym, c13_n in (("p1", 32), ("p6", 36), ("p6m", 36), ("pgg", 32), ("p4g", 32)):
+        page.evaluate("""([sym,N])=>{$('sym').value=sym;fresh(N,sym,1);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();$('fadeUi').checked=false;
+          setTool('paint');setPaintTool('pencil');setSlider('pen',2);setSlider('op',100);}""", [c13_sym, c13_n])
+        for i in range(9):
+            page.evaluate(f"setInk('{['#d62828', '#1d3557', '#2a9d8f', '#f4a261', '#6a4c93', '#000000', '#e9c46a', '#264653', '#8ab17d'][i]}')")
+            y = 250 + 50 * i
+            page.mouse.move(430, y); page.mouse.down(); page.mouse.move(760, y + 40, steps=6); page.mouse.move(470, y + 100, steps=6); page.mouse.up()
+        r = page.evaluate("""()=>{
+          const gs=[...new Set(S.art.map(r=>r.g))],moved=[];
+          // the same recipes, also moved a little and turned, as a drag makes them
+          for(const g of gs){moved.push(g);moved.push(affineRecipe(g,[0.9,0.4,-0.4,0.9,3.3,-1.7]));moved.push(affineRecipe(g,[1,0,0,1,11.5,7.25]));}
+          const plain=moved.map(g=>JSON.stringify(recordsFor(g).map(r=>[r.s,r.T])));
+          unitOwners=new Map();const kept=moved.map(g=>JSON.stringify(recordsFor(g).map(r=>[r.s,r.T])));
+          const again=moved.map(g=>JSON.stringify(recordsFor(g).map(r=>[r.s,r.T])));unitOwners=null;
+          let bad=0,multi=0;for(let i=0;i<plain.length;i++){if(plain[i]!==kept[i]||plain[i]!==again[i])bad++;if(JSON.parse(plain[i]).length>1)multi++;}
+          return {n:moved.length,bad,multi};}""")
+        # a real drag of a picked stroke, then Undo: back to the start exactly
+        page.keyboard.press("m")
+        before = page.evaluate("JSON.stringify(S.art.map(r=>[r.s,r.T,r.g]))")
+        page.mouse.click(431, 250)
+        page.mouse.move(431, 250); page.mouse.down(); page.mouse.move(470, 290, steps=5); page.mouse.move(520, 330, steps=5); page.mouse.up()
+        moved_art = page.evaluate("JSON.stringify(S.art.map(r=>[r.s,r.T,r.g]))")
+        dbg13 = page.evaluate("[paintTool,!!sel,sel&&sel.items.length,past.length]")
+        page.evaluate("undo()")
+        after = page.evaluate("JSON.stringify(S.art.map(r=>[r.s,r.T,r.g]))")
+        check(f"item 13 ({c13_sym}): records of {r['n']} recipes are the same with and without the kept lists ({r['multi']} have several copies); a drag changes the strokes and Undo brings them back",
+              r["bad"] == 0 and r["multi"] >= 5 and moved_art != before and after == before, [c13_sym, r, moved_art == before, after == before, dbg13])
+    check("item 13: no errors in the browser console", not errors, errors[:3])
+
     # ----- I8 step 2a: ready shapes and Corners (08i)
     page.evaluate("localStorage.clear()")
     page.reload()

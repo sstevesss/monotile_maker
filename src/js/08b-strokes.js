@@ -800,7 +800,17 @@ const gridReach=(B,w)=>{const Bi=invA(B);return w*(Math.hypot(Bi[0],Bi[1])+Math.
 function copiesIn(x0,y0,x1,y1,seen,units,pad=2){
   const fresh=[];x0=Math.floor(x0)-pad;y0=Math.floor(y0)-pad;x1=Math.min(Math.ceil(x1)+pad,x0+4*S.N);y1=Math.min(Math.ceil(y1)+pad,y0+4*S.N);
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-    if(units){const u=pairKey(x,y);if(units.has(u))continue;units.add(u);}
+    if(units){
+      if(units.m){const i=(y-units.y0)*units.w+x-units.x0;if(units.m[i])continue;units.m[i]=1;}
+      else{const u=pairKey(x,y);if(units.has(u))continue;units.add(u);}
+    }
+    // (while a selection is dragged the tile does not change, so each unit's copies are worked out once: unitOwners, 08e)
+    if(unitOwners){
+      const u=pairKey(x,y);let e=unitOwners.get(u);
+      if(!e){e=[];for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]);e.push(tileKey(o.s,o.t),o);}unitOwners.set(u,e);}
+      for(let i=0;i<e.length;i+=2)if(!seen.has(e[i])){seen.set(e[i],e[i+1]);fresh.push(e[i+1]);}
+      continue;
+    }
     for(const c of GRID.inUnit(x,y)){
     const o=owner(c[0],c[1]),key=tileKey(o.s,o.t);if(!seen.has(key)){seen.set(key,o);fresh.push(o);}
   }}
