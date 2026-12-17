@@ -6850,16 +6850,18 @@ $('clear').onclick=()=>{if(S.paint.some(a=>a)||S.art.length){const before=copy(S
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
 // everything but the artwork fades while a stroke is drawn (unless switched off)
 function fadeUi(on){document.body.classList.toggle('drawing',on&&$('fadeUi').checked);}
-try{if(localStorage.getItem('monotile-fade')==='off')$('fadeUi').checked=false;}catch(e){}
-try{if(localStorage.getItem('monotile-minsize')==='off')$('minSize').checked=false;}catch(e){}
-$('minSize').onchange=()=>{try{localStorage.setItem('monotile-minsize',$('minSize').checked?'on':'off');}catch(e){}};
-$('fadeUi').onchange=()=>{try{localStorage.setItem('monotile-fade',$('fadeUi').checked?'on':'off');}catch(e){}};
-// Mirror marks (the small M on mirror edges), remembered on this device
-try{if(localStorage.getItem('monotile-mirrors')==='off')$('mirrorMarks').checked=false;}catch(e){}
-// ghost cursors while painting (P4), remembered like the mirror marks
-try{if(localStorage.getItem('monotile-ghosts')==='off')$('ghosts').checked=false;}catch(e){}
-$('ghosts').onchange=()=>{try{localStorage.setItem('monotile-ghosts',$('ghosts').checked?'on':'off');}catch(e){}redraw();};
-$('mirrorMarks').onchange=()=>{try{localStorage.setItem('monotile-mirrors',$('mirrorMarks').checked?'on':'off');}catch(e){}redraw();};
+// A switch remembered on this device (a function declaration: later files call it while the page starts): off is kept as 'off', anything
+// else means on; `after` runs when it changes. Used for the fade switch, the minimum tile size, the mirror marks, the ghost cursors,
+// Hold to straighten, keeping night tiles, the quick wheel and one-finger panning.
+function keepSwitch(id,key,after){
+  try{if(localStorage.getItem(key)==='off')$(id).checked=false;}catch(e){}
+  $(id).onchange=()=>{try{localStorage.setItem(key,$(id).checked?'on':'off');}catch(e){}if(after)after();};
+}
+keepSwitch('fadeUi','monotile-fade');
+keepSwitch('minSize','monotile-minsize');
+// Mirror marks (the small M on mirror edges) and ghost cursors while painting (P4)
+keepSwitch('ghosts','monotile-ghosts',()=>redraw());
+keepSwitch('mirrorMarks','monotile-mirrors',()=>redraw());
 // One tile view: the shown tile (copy I) whose outline comes within r screen pixels of screen point at, or null
 function shownNear(at,r){
   const M=screen();let best=null,bd=r*r;
@@ -7249,8 +7251,7 @@ document.querySelectorAll('[data-selby]').forEach(b=>b.onclick=()=>{selBy=b.data
 $('selDel').onclick=()=>selDelete();$('selCut').onclick=()=>cutNow();$('selCopy').onclick=()=>copyNow();$('selPaste').onclick=()=>pasteNow();$('selDup').onclick=()=>dupNow();
 
 // P8: Hold to straighten, remembered
-try{if(localStorage.getItem('monotile-straighten')==='off')$('straighten').checked=false;}catch(e){}
-$('straighten').onchange=()=>{try{localStorage.setItem('monotile-straighten',$('straighten').checked?'on':'off');}catch(e){}};
+keepSwitch('straighten','monotile-straighten');
 
 // ---------- P10: colour effects and night tiles ----------
 // Flat, Neon (with glow strength) or Metallic (with shine) for the brushes, speckle, shapes, stamps and magic brushes.
@@ -7271,8 +7272,7 @@ document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.
 document.querySelectorAll('[data-pal="metal"] button').forEach(b=>b.addEventListener('click',()=>{if(paintFx!=='metal')setFx('metal');}));
 function nightChanged(){cache=null;if(typeof reps!=='undefined')artVer++;autosave();redraw();}
 $('night').onchange=nightChanged;
-$('nightKeep').onchange=()=>{try{localStorage.setItem('monotile-nightkeep',$('nightKeep').checked?'on':'off');}catch(e){}autosave();};
-try{if(localStorage.getItem('monotile-nightkeep')==='off')$('nightKeep').checked=false;}catch(e){}
+keepSwitch('nightKeep','monotile-nightkeep',()=>autosave());
 // ---------- layers panel (paint update P5) ----------
 // In the Colours panel, folded to one line ("Layers: Layer 2") until opened. The list shows the top layer first, each with
 // an eye, its name and its opacity and blend mode; the Old painting (pixels from before strokes) sits at the bottom when
@@ -12104,10 +12104,7 @@ phoneSync();
 const WHEEL_MS=500,WHEEL_IN=52,WHEEL_OUT=106;
 let wheel=null,wheelHold=null,wheelBrushes=[{k:'smooth'},{k:'soft'},{k:'vine'},{pb:READY[0][1]}];
 const touchOpt={wheelOn:'monotile-wheel',fingerPan:'monotile-fingerpan'};
-for(const id in touchOpt){
-  try{if(localStorage.getItem(touchOpt[id])==='off')$(id).checked=false;}catch(e){}
-  $(id).onchange=()=>{try{localStorage.setItem(touchOpt[id],$(id).checked?'on':'off');}catch(e){}};
-}
+for(const id in touchOpt)keepSwitch(id,touchOpt[id]);
 // small tips, each said once ever on this device
 let touchSaid={};try{touchSaid=JSON.parse(localStorage.getItem('monotile-touchtips')||'{}')||{};}catch(e){}
 function touchTip(k,text){if(touchSaid[k])return;touchSaid[k]=1;try{localStorage.setItem('monotile-touchtips',JSON.stringify(touchSaid));}catch(e){}say(text);}

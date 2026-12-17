@@ -2599,6 +2599,23 @@ with page_with_hooks(HOOK) as (page, errors):
       return [bad,JSON.stringify(svBox(g,Xs))===JSON.stringify([x0,y0,x1,y1])];}""")
     check("R2 E: svReg writes the same filter box text as the two written-out copies did, and svBox finds the same box", reg == [0, True], reg)
 
+    # ----- R2 batch E tidying: one keepSwitch for the eight remembered switches (same keys, same values, restored after a reload)
+    SWITCHES = [("fadeUi", "monotile-fade"), ("minSize", "monotile-minsize"), ("ghosts", "monotile-ghosts"), ("mirrorMarks", "monotile-mirrors"),
+                ("straighten", "monotile-straighten"), ("nightKeep", "monotile-nightkeep"), ("wheelOn", "monotile-wheel"), ("fingerPan", "monotile-fingerpan")]
+    page.evaluate("localStorage.clear()")
+    kept = page.evaluate("""(sw)=>sw.map(([id,key])=>{const el=$(id),was=el.checked;el.checked=false;el.dispatchEvent(new Event('change'));const off=localStorage.getItem(key);
+      el.checked=true;el.dispatchEvent(new Event('change'));const on=localStorage.getItem(key);el.checked=false;el.dispatchEvent(new Event('change'));return [was,off,on];})""", SWITCHES)
+    page.reload()
+    page.wait_for_timeout(400)
+    back = page.evaluate("(sw)=>sw.map(([id])=>$(id).checked)", SWITCHES)
+    page.evaluate("(sw)=>sw.forEach(([id,key])=>localStorage.setItem(key,'on'))", SWITCHES)
+    page.reload()
+    page.wait_for_timeout(400)
+    back_on = page.evaluate("(sw)=>sw.map(([id])=>$(id).checked)", SWITCHES)
+    page.evaluate("localStorage.clear()")
+    check("R2 E: the eight remembered switches keep 'off' and 'on' under the same names, come back off after a reload, and on when kept on",
+          all(k == [True, "off", "on"] for k in kept) and back == [False] * 8 and back_on == [True] * 8, [kept, back, back_on])
+
     # ----- R2 batch D item 14: the SVG writes each stroke once and uses it for every copy in a kaleidoscope
     page.evaluate("""()=>{$('sym').value='p6m';fresh(36,'p6m',1);if(!isFree('p6m'))setSlider('angle',GRID.angle);setSlider('stretch',1);
       setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""")

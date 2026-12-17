@@ -167,16 +167,18 @@ $('clear').onclick=()=>{if(S.paint.some(a=>a)||S.art.length){const before=copy(S
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
 // everything but the artwork fades while a stroke is drawn (unless switched off)
 function fadeUi(on){document.body.classList.toggle('drawing',on&&$('fadeUi').checked);}
-try{if(localStorage.getItem('monotile-fade')==='off')$('fadeUi').checked=false;}catch(e){}
-try{if(localStorage.getItem('monotile-minsize')==='off')$('minSize').checked=false;}catch(e){}
-$('minSize').onchange=()=>{try{localStorage.setItem('monotile-minsize',$('minSize').checked?'on':'off');}catch(e){}};
-$('fadeUi').onchange=()=>{try{localStorage.setItem('monotile-fade',$('fadeUi').checked?'on':'off');}catch(e){}};
-// Mirror marks (the small M on mirror edges), remembered on this device
-try{if(localStorage.getItem('monotile-mirrors')==='off')$('mirrorMarks').checked=false;}catch(e){}
-// ghost cursors while painting (P4), remembered like the mirror marks
-try{if(localStorage.getItem('monotile-ghosts')==='off')$('ghosts').checked=false;}catch(e){}
-$('ghosts').onchange=()=>{try{localStorage.setItem('monotile-ghosts',$('ghosts').checked?'on':'off');}catch(e){}redraw();};
-$('mirrorMarks').onchange=()=>{try{localStorage.setItem('monotile-mirrors',$('mirrorMarks').checked?'on':'off');}catch(e){}redraw();};
+// A switch remembered on this device (a function declaration: later files call it while the page starts): off is kept as 'off', anything
+// else means on; `after` runs when it changes. Used for the fade switch, the minimum tile size, the mirror marks, the ghost cursors,
+// Hold to straighten, keeping night tiles, the quick wheel and one-finger panning.
+function keepSwitch(id,key,after){
+  try{if(localStorage.getItem(key)==='off')$(id).checked=false;}catch(e){}
+  $(id).onchange=()=>{try{localStorage.setItem(key,$(id).checked?'on':'off');}catch(e){}if(after)after();};
+}
+keepSwitch('fadeUi','monotile-fade');
+keepSwitch('minSize','monotile-minsize');
+// Mirror marks (the small M on mirror edges) and ghost cursors while painting (P4)
+keepSwitch('ghosts','monotile-ghosts',()=>redraw());
+keepSwitch('mirrorMarks','monotile-mirrors',()=>redraw());
 // One tile view: the shown tile (copy I) whose outline comes within r screen pixels of screen point at, or null
 function shownNear(at,r){
   const M=screen();let best=null,bd=r*r;

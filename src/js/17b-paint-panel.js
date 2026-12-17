@@ -183,8 +183,7 @@ document.querySelectorAll('[data-selby]').forEach(b=>b.onclick=()=>{selBy=b.data
 $('selDel').onclick=()=>selDelete();$('selCut').onclick=()=>cutNow();$('selCopy').onclick=()=>copyNow();$('selPaste').onclick=()=>pasteNow();$('selDup').onclick=()=>dupNow();
 
 // P8: Hold to straighten, remembered
-try{if(localStorage.getItem('monotile-straighten')==='off')$('straighten').checked=false;}catch(e){}
-$('straighten').onchange=()=>{try{localStorage.setItem('monotile-straighten',$('straighten').checked?'on':'off');}catch(e){}};
+keepSwitch('straighten','monotile-straighten');
 
 // ---------- P10: colour effects and night tiles ----------
 // Flat, Neon (with glow strength) or Metallic (with shine) for the brushes, speckle, shapes, stamps and magic brushes.
@@ -205,5 +204,4 @@ document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.
 document.querySelectorAll('[data-pal="metal"] button').forEach(b=>b.addEventListener('click',()=>{if(paintFx!=='metal')setFx('metal');}));
 function nightChanged(){cache=null;if(typeof reps!=='undefined')artVer++;autosave();redraw();}
 $('night').onchange=nightChanged;
-$('nightKeep').onchange=()=>{try{localStorage.setItem('monotile-nightkeep',$('nightKeep').checked?'on':'off');}catch(e){}autosave();};
-try{if(localStorage.getItem('monotile-nightkeep')==='off')$('nightKeep').checked=false;}catch(e){}
+keepSwitch('nightKeep','monotile-nightkeep',()=>autosave());
