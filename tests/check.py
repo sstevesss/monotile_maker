@@ -3689,6 +3689,37 @@ with page_with_hooks(HOOK) as (page, errors):
         check(f"item 6 ({c6_sym}): every moved stroke gets its copies in the same order as the plain look-up", r["bad"] == 0 and r["n"] >= 6 and r["multi"] >= 3, [c6_sym, r])
     check("item 6: no errors in the browser console", not errors, errors[:3])
 
+    # ----- R2 batch C item 7: a Vine being drawn adds only its new stem and leaves each frame (08b liveUpdate, magicOps)
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    for c7_sym, c7_n in (("p1", 32), ("p6m", 36), ("pgg", 32)):
+        page.evaluate("""([sym,N])=>{$('sym').value=sym;fresh(N,sym,1);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();$('fadeUi').checked=false;
+          setTool('paint');setPaintTool('vine');setSlider('pen',5);setSlider('op',100);setInk('#2a9d8f');
+          window.__lf=0;window.__leafPts=leafPts;leafPts=(...a)=>{window.__lf++;return window.__leafPts(...a);};}""", [c7_sym, c7_n])
+        page.mouse.move(430, 300)
+        page.mouse.down()
+        worst = 0
+        for i in range(1, 70):
+            page.evaluate("window.__lf=0")
+            page.mouse.move(430 + i * 5, 300 + 50 * math.sin(i / 7))
+            page.wait_for_timeout(25)
+            worst = max(worst, page.evaluate("window.__lf"))
+        page.wait_for_timeout(100)
+        r = page.evaluate("""()=>{const es=artPics.screen.filter(e=>e&&e.liveCv&&e.liveG),e=es[0],rd=()=>e.liveCv.getContext('2d').getImageData(0,0,e.liveCv.width,e.liveCv.height).data;
+          const a=Uint8ClampedArray.from(rd());e.liveG=null;e.shownFor=-1;window.__lf=0;draw();const c=rd();
+          let cover=0,flip=0,hard=0;for(let i=3;i<a.length;i+=4){if(a[i]>127||c[i]>127)cover++;if((a[i]>127)!==(c[i]>127))flip++;if(Math.abs(a[i]-c[i])>64)hard++;}
+          return {n:es.length,cover,flip,hard,all:window.__lf,leaves:[...e.vineNl.values()][0]};}""")
+        page.mouse.up()
+        page.wait_for_timeout(300)
+        g = page.evaluate("()=>{const g=S.art[S.art.length-1].g;return [g.k,g.mg,g.lv===undefined,g.p.length>100]}")
+        page.evaluate("leafPts=window.__leafPts;undo()")
+        check(f"item 7 ({c7_sym}): while drawing, a frame draws only the new leaves ({worst} at most, a whole redraw is {r['all']}, so under a third); the layer matches a drawing from scratch (not at all differing pixels {r['flip']}/{r['cover']}, strongly differing {r['hard']}); the recipe holds no live marks",
+              r["n"] == 1 and worst <= 0.3 * r["all"] and r["all"] >= 10 and r["cover"] > 5000 and r["flip"] <= 0.01 * r["cover"] and r["hard"] <= 0.02 * r["cover"] and g == ["line", "vine", True, True],
+              [c7_sym, worst, r, g])
+    check("item 7: no errors in the browser console", not errors, errors[:3])
+
     # ----- I8 step 2a: ready shapes and Corners (08i)
     page.evaluate("localStorage.clear()")
     page.reload()

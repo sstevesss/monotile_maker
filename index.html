@@ -2191,6 +2191,7 @@ function vineParts(g,X){
     const wi=g.ws?g.ws[i]:w,side=(k&1?1:-1)*flip,r1=R(),r2=R();
     leaves.push([x,y,dir+side*(0.8+0.5*(r1-0.5)),wi*(1.1+0.55*r2)*ls]);
   });
+  vineParts.n=leaves.length;
   return {pts,leaves,stem:0.3*w};
 }
 // ----- P9d: pattern brushes. g.pb is the brush (shared by every stroke painted with it, never changed once made):
@@ -2304,7 +2305,10 @@ function magicOps(g,X,ink){
   // middle of each leaf, from the stem (the leaf's base) to about halfway up it, thinner than the stem's line (owner's sketch)
   if(g.core){const segs=[];for(const [x,y,a,l] of v.leaves){const c=Math.cos(a),s=Math.sin(a);segs.push(x,y,x+0.45*l*c,y+0.45*l*s);}
     return [['L',v.stem*0.3,0,v.pts],['S',v.stem*0.16,0,segs]];}
-  return [['L',v.stem,0,v.pts],['F',0,v.leaves.map(l=>leafPts(...l))]];
+  // while a Vine is being drawn (g.lv, liveUpdate): only what the path has added since the last frame (its leaves keep their
+  // places, as each depends only on the path before it)
+  const lv=g.lv;
+  return [['L',v.stem,0,lv&&lv.np>1?v.pts.slice(lv.np-1):v.pts],['F',0,(lv?v.leaves.slice(lv.nl):v.leaves).map(l=>leafPts(...l))]];
 }
 // a leaf from its base (x,y) pointing at angle a, length l, as a path of two curves: [base, control 1, tip, control 2]
 function leafPts(x,y,a,l){
@@ -2767,7 +2771,7 @@ function liveUpdate(e,art,i,s,B,grew){
   if(!e.liveCv)e.liveCv=document.createElement('canvas');
   if(!e.shown)e.shown=document.createElement('canvas');
   size(e.liveCv);size(e.shown);
-  const lc=e.liveCv.getContext('2d'),g=art[i].g,pat=g.mg==='pat',whole=(g.k!=='line'&&g.k!=='dots')||(!!g.mg&&!pat);
+  const lc=e.liveCv.getContext('2d'),g=art[i].g,pat=g.mg==='pat',vine=g.mg==='vine'&&!g.fx,whole=(g.k!=='line'&&g.k!=='dots')||(!!g.mg&&!pat&&!vine);
   // several strokes at once (a selection being moved, P7): all drawn again each time, each with its own opacity; erasers
   // and soft edges wait until the strokes are let go
   for(let j=i+1;j<art.length;j++)if(art[j].g!==g){
@@ -2780,7 +2784,7 @@ function liveUpdate(e,art,i,s,B,grew){
   }
   let changed=grew;
   if(e.liveG!==g||whole||e.liveW!==W||e.liveH!==H){
-    lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();e.patTo=new Map();changed=true;
+    lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();e.patTo=new Map();e.vineNl=new Map();changed=true;
   }
   lc.setTransform(e.ctx.getTransform());
   const solid=g.c&&g.c.length===9&&!g.gr?{...g,c:solidOf(g.c)}:g;
@@ -2794,6 +2798,12 @@ function liveUpdate(e,art,i,s,B,grew){
       for(const r of todo){const f=e.drawnTo.get(r)||0;if(f<F)drawPieces(lc,solid,[r],B,f,F);}
       drawPieces(lc,solid,todo,B,F,n);
     }else for(const r of todo){
+      if(vine){
+        // a Vine: only the new bit of stem and the new leaves of each copy (vineNl: leaves drawn, per copy and mirror map)
+        const nls=e.vineNl.get(r)||[],np=e.drawnTo.get(r)||0;let q=0;
+        for(const J of innerMaps()){drawRec(lc,{...solid,lv:{np,nl:nls[q]||0}},comp(B,comp(J,r.T)),B);nls[q++]=vineParts.n;}
+        e.vineNl.set(r,nls);continue;
+      }
       // a pattern stroke: only the copies of its piece not drawn yet
       const part=pat?{...solid,pf:e.patTo.get(r)||0}:partOf(solid,e.drawnTo.get(r)||0);
       for(const J of innerMaps())drawRec(lc,part,comp(B,comp(J,r.T)),B);

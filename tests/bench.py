@@ -304,6 +304,7 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     frames(page, "72 p6m paint neon", 72, "p6m", "draw neon")
     frames(page, "64 p1 paint metal", 64, "p1", "draw metal")
     frames(page, "64 p1 paint vine", 64, "p1", "draw vine")
+    frames(page, "72 p6m paint vine", 72, "p6m", "draw vine")  # R2 batch C item 7: the kaleidoscope draws every leaf 12 times
     frames(page, "64 p1 paint braid", 64, "p1", "draw braid")
     frames(page, "72 p6m paint braid", 72, "p6m", "draw braid")
     frames(page, "64 pgg push braid", 64, "pgg", "push braid")
