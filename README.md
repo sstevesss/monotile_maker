@@ -24,7 +24,8 @@ Overall      ███████████████████░  48 of
 ✅ Hot ring, Explore, brush window and our own icons              done
 🔶 Drawing with objects (cut, copy, paste and more)                3 of 4 steps done
 ✅ Hexagon + triangle pairs                                       done
-⬜ Print-ready kits, photos in tiles, a finer triangle grid        planned
+⬜ Print-ready kits, photos in tiles                              planned
+🔶 A finer triangle grid (12 straight directions)                test version (add ?fine)
 ```
 
 Updated 2026-12-17. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
