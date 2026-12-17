@@ -120,8 +120,7 @@ function selHit(p,M){
 function selLasso(pts,M){
   const Mi=invA(mArr(M)),poly=pts.map(p=>ap(Mi,...p));
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const [x,y] of poly){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  const inPoly=(x,y)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];
-    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;};
+  const flatPoly=poly.flat(),inPoly=(x,y)=>polyHas(x,y,flatPoly);
   const seen=new Map(),units=new Set(),st=4*S.N;
   for(let y=y0;y<=y1+st;y+=st)for(let x=x0;x<=x1+st;x+=st)copiesIn(x,y,Math.min(x+st,x1),Math.min(y+st,y1),seen,units);
   const shown=new Set(shownLayers().map(L=>L.id)),Js=innerMaps(),best=new Map(),samples=new Map();

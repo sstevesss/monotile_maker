@@ -225,7 +225,7 @@ function svgGroups(P,evenodd){
   P=P.filter(p=>p.some((v,i)=>i>1&&!(i&1)&&v!==p[0])&&p.some((v,i)=>i&1&&v!==p[1]));  // (a figure of eight has no area either way round, but shows)
   if(evenodd||P.length<2)return P.length?[P]:[];
   const dir=P.map(p=>Math.sign(svgArea(p))),size=P.map(p=>Math.abs(svgArea(p)));
-  const inside=(x,y,p)=>{let c=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if((p[i+1]>y)!==(p[j+1]>y)&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])c=!c;return c;};
+  const inside=polyHas;
   const round=P.map((p,i)=>P.map((_,j)=>j).filter(j=>j!==i&&size[j]>=size[i]&&(size[j]>size[i]||j<i)&&inside(p[0],p[1],P[j])));
   const out=new Map();
   P.forEach((p,i)=>{const w=round[i].reduce((a,j)=>a+dir[j],0);if(!w)out.set(i,[p]);});

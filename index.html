@@ -2127,6 +2127,8 @@ const NOART=Object.freeze([]);
 const Bm=()=>{const b=basis(0);return [b.a,b.b,b.c,b.d,0,0];};
 const invA=m=>{const det=m[0]*m[3]-m[1]*m[2],a=m[3]/det,b=-m[1]/det,c=-m[2]/det,d=m[0]/det;return [a,b,c,d,-(a*m[4]+c*m[5]),-(b*m[4]+d*m[5])];};
 const alphaOf=c=>c&&c.length===9?parseInt(c.slice(7,9),16)/255:1;
+// is the point (x,y) inside the polygon p = [x0,y0,x1,y1,...] (even-odd, edges counted from the last point back to the first)?
+function polyHas(x,y,p){let c=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if((p[i+1]>y)!==(p[j+1]>y)&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])c=!c;return c;}
 const solidOf=c=>c&&c.length===9?c.slice(0,7):c||'#000000';
 const r3=v=>Math.round(v*1000)/1000;
 // how see-through a stroke is laid on: its ink's own see-through times its opacity
@@ -4273,8 +4275,7 @@ function selHit(p,M){
 function selLasso(pts,M){
   const Mi=invA(mArr(M)),poly=pts.map(p=>ap(Mi,...p));
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const [x,y] of poly){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  const inPoly=(x,y)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];
-    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;};
+  const flatPoly=poly.flat(),inPoly=(x,y)=>polyHas(x,y,flatPoly);
   const seen=new Map(),units=new Set(),st=4*S.N;
   for(let y=y0;y<=y1+st;y+=st)for(let x=x0;x<=x1+st;x+=st)copiesIn(x,y,Math.min(x+st,x1),Math.min(y+st,y1),seen,units);
   const shown=new Set(shownLayers().map(L=>L.id)),Js=innerMaps(),best=new Map(),samples=new Map();
@@ -8329,7 +8330,7 @@ function svgGroups(P,evenodd){
   P=P.filter(p=>p.some((v,i)=>i>1&&!(i&1)&&v!==p[0])&&p.some((v,i)=>i&1&&v!==p[1]));  // (a figure of eight has no area either way round, but shows)
   if(evenodd||P.length<2)return P.length?[P]:[];
   const dir=P.map(p=>Math.sign(svgArea(p))),size=P.map(p=>Math.abs(svgArea(p)));
-  const inside=(x,y,p)=>{let c=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if((p[i+1]>y)!==(p[j+1]>y)&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])c=!c;return c;};
+  const inside=polyHas;
   const round=P.map((p,i)=>P.map((_,j)=>j).filter(j=>j!==i&&size[j]>=size[i]&&(size[j]>size[i]||j<i)&&inside(p[0],p[1],P[j])));
   const out=new Map();
   P.forEach((p,i)=>{const w=round[i].reduce((a,j)=>a+dir[j],0);if(!w)out.set(i,[p]);});
@@ -11364,7 +11365,7 @@ function thinnest(loops){
     const n=240,at=[0];for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length];at.push(at[i]+Math.hypot(b[0]-a[0],b[1]-a[1]));}
     const L=at[l.length],p=[];if(!(L>0))continue;
     for(let i=0,j=0;i<n;i++){const d=L*i/n;while(at[j+1]<d)j++;const a=l[j],b=l[(j+1)%l.length],f=(d-at[j])/(at[j+1]-at[j]||1);p.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);}
-    const inside=(x,y)=>{let r=false;for(let i=0,j=n-1;i<n;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;};
+    const flatP=p.flat(),inside=(x,y)=>polyHas(x,y,flatP);
     for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
       const way=Math.min(j-i,n-j+i)*L/n,d=Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1]);
       if(d<best&&way>Math.max(3*d,0.06*L)&&inside((p[i][0]+p[j][0])/2,(p[i][1]+p[j][1])/2))best=d;

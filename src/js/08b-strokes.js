@@ -19,6 +19,8 @@ const NOART=Object.freeze([]);
 const Bm=()=>{const b=basis(0);return [b.a,b.b,b.c,b.d,0,0];};
 const invA=m=>{const det=m[0]*m[3]-m[1]*m[2],a=m[3]/det,b=-m[1]/det,c=-m[2]/det,d=m[0]/det;return [a,b,c,d,-(a*m[4]+c*m[5]),-(b*m[4]+d*m[5])];};
 const alphaOf=c=>c&&c.length===9?parseInt(c.slice(7,9),16)/255:1;
+// is the point (x,y) inside the polygon p = [x0,y0,x1,y1,...] (even-odd, edges counted from the last point back to the first)?
+function polyHas(x,y,p){let c=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if((p[i+1]>y)!==(p[j+1]>y)&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])c=!c;return c;}
 const solidOf=c=>c&&c.length===9?c.slice(0,7):c||'#000000';
 const r3=v=>Math.round(v*1000)/1000;
 // how see-through a stroke is laid on: its ink's own see-through times its opacity

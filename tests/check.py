@@ -2576,6 +2576,19 @@ with page_with_hooks(HOOK) as (page, errors):
     check("R2 E: one rgbOf and mix give the same colours as the seven written-out formulas did (200,000 random colours, with and without see-through)",
           col == [0, 200000], col)
 
+    # ----- R2 batch E tidying: one point-in-polygon for the lasso, the export's tightest spot and the SVG brush
+    pip = page.evaluate("""()=>{let t=11;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
+      const oldPairs=(poly,x,y)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;};
+      const oldFlat=(x,y,p)=>{let c=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if((p[i+1]>y)!==(p[j+1]>y)&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])c=!c;return c;};
+      let bad=0,inside=0,N=0;
+      for(let k=0;k<1000;k++){const n=1+Math.floor(r()*12),poly=[];for(let i=0;i<n;i++)poly.push([Math.round(r()*10)/2,Math.round(r()*10)/2]);  // (half steps: points on edges and corners too)
+        const flat=poly.flat();
+        for(let q=0;q<400;q++){const x=Math.round(r()*24)/4-0.5,y=Math.round(r()*24)/4-0.5;N++;const a=polyHas(x,y,flat);if(a)inside++;
+          if(a!==oldPairs(poly,x,y)||a!==oldFlat(x,y,flat))bad++;}}
+      return [bad,N,inside>10000];}""")
+    check("R2 E: one polyHas gives the same answer as the three written-out point-in-polygon loops (400,000 random cases, with points on edges and corners)",
+          pip == [0, 400000, True], pip)
+
     # ----- R2 batch D item 14: the SVG writes each stroke once and uses it for every copy in a kaleidoscope
     page.evaluate("""()=>{$('sym').value='p6m';fresh(36,'p6m',1);if(!isFree('p6m'))setSlider('angle',GRID.angle);setSlider('stretch',1);
       setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""")
