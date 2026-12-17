@@ -50,11 +50,20 @@ function affineRecipe(g,A,Lb0){
   if(g.ws)o.ws=g.ws.map(v=>r3(v*k));
   return o;
 }
+// the lattice units copiesIn will look at for these boxes, marked on a small map instead of a Set (same units, same order)
+function unitMask(bs){
+  let X0=Infinity,Y0=Infinity,X1=-Infinity,Y1=-Infinity;
+  for(const b of bs){const x0=Math.floor(b[0])-2,y0=Math.floor(b[1])-2,x1=Math.min(Math.ceil(b[2])+2,x0+4*S.N),y1=Math.min(Math.ceil(b[3])+2,y0+4*S.N);
+    if(x0<X0)X0=x0;if(y0<Y0)Y0=y0;if(x1>X1)X1=x1;if(y1>Y1)Y1=y1;}
+  const w=X1-X0+1,h=Y1-Y0+1;
+  if(!(w>0&&h>0)||w*h>1e6)return new Set();
+  return {m:new Uint8Array(w*h),x0:X0,y0:Y0,w};
+}
 // the records of a recipe: one per tile copy it touches (the rule used while drawing)
 function recordsFor(g){
   if(g.own){const o=ownCopy(g);return [{s:o.s,T:inv(o.t),g}];}
-  const seen=new Map(),units=new Set();
-  for(const b of boxesOf(g))copiesIn(b[0],b[1],b[2],b[3],seen,units);
+  const seen=new Map(),bs=boxesOf(g),units=unitOwners?unitMask(bs):new Set();
+  for(const b of bs)copiesIn(b[0],b[1],b[2],b[3],seen,units);
   const out=[];for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});
   return out;
 }
@@ -231,8 +240,7 @@ function selHit(p,M){
 function selLasso(pts,M){
   const Mi=invA(mArr(M)),poly=pts.map(p=>ap(Mi,...p));
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const [x,y] of poly){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  const inPoly=(x,y)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];
-    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;};
+  const flatPoly=poly.flat(),inPoly=(x,y)=>polyHas(x,y,flatPoly);
   const seen=new Map(),units=new Set(),st=4*S.N;
   for(let y=y0;y<=y1+st;y+=st)for(let x=x0;x<=x1+st;x+=st)copiesIn(x,y,Math.min(x+st,x1),Math.min(y+st,y1),seen,units);
   const shown=new Set(shownLayers().map(L=>L.id)),Js=innerMaps(),best=new Map(),samples=new Map();
@@ -356,7 +364,13 @@ function selMove(g){
 // the selection moved by A (grid units, from where the drag started)
 // d (a drag): the moved strokes are kept live at the end of the list while dragging (drawn on their own over the ready
 // pictures, which then need no redrawing per frame) and put back in their places on letting go (selUp)
+// the copies of each lattice unit (copiesIn, 08b), kept for the length of one drag: the tile cannot change while strokes are moved
+var unitOwners=null;
 function selApply(A,b,start,d,fresh){
+  if(!d)return selApply1(A,b,start,d,fresh);
+  try{unitOwners=d.owners||(d.owners=new Map());return selApply1(A,b,start,d,fresh);}finally{unitOwners=null;}
+}
+function selApply1(A,b,start,d,fresh){
   const box={c:ap(A,...b.c),u:linOf(A,b.u),v:linOf(A,b.v)};
   if(b.old){
     const T=comp(invA(b.old.t),comp(A,b.old.t));oldMove={s:b.old.s,T};sel={old:b.old,...box};
@@ -381,7 +395,7 @@ function selUp(d){
   const ds=d.sel;
   // the moved strokes go back into their places in the list, settled
   if(ds.map){const fin=new Map();for(const [g0,g] of ds.map){const o={...g};delete o.live;fin.set(g0,o);}
-    S.art=artWith((ds.st||d.start).art,fin);sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};
+    try{unitOwners=d.owners||null;S.art=artWith((ds.st||d.start).art,fin);}finally{unitOwners=null;}sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};
     if(selDot&&ds.mode==='dot')selDot={g:sel.items[0].g,i:selDot.i};}
   if(ds.mode==='lasso'){if(ds.pts.length>2){const items=selLasso(ds.pts,d.M);sel=items.length?{items,...selBox(items,d.M),art:S.art}:null;
     if(!items.length)say('Nothing was inside the lasso. Draw round whole strokes.');}}

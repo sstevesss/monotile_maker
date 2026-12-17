@@ -103,21 +103,29 @@ function hslHex(h,s,l){
   return '#'+f(0)+f(8)+f(4);
 }
 function hexHsl(c){
-  const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;
+  const [r,g,b]=rgbOf(c).map(v=>v/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;
   const h=!d?0:60*(max===r?mod((g-b)/d,6):max===g?(b-r)/d+2:(r-g)/d+4);
   return [h,d?d/(1-Math.abs(2*l-1)):0,l];
 }
 const spec=$('spectrum').getContext('2d'),shade=$('shade').getContext('2d');
 // the rectangle: hue across, vivid at the top fading to grey at the bottom
-const specBase=document.createElement('canvas');specBase.width=180;specBase.height=120;
-{const x=specBase.getContext('2d');for(let i=0;i<180;i++){const g=x.createLinearGradient(0,0,0,120);g.addColorStop(0,hslHex(i*2,1,0.5));g.addColorStop(1,'#808080');x.fillStyle=g;x.fillRect(i,0,1,120);}}
-function drawPicker(){
+// (R2 item 21: the rectangle and the shade strip are drawn when the picker is opened, not at start-up)
+let specBase=null;
+function specBaseMake(){
+  specBase=document.createElement('canvas');specBase.width=180;specBase.height=120;
+  const x=specBase.getContext('2d');for(let i=0;i<180;i++){const g=x.createLinearGradient(0,0,0,120);g.addColorStop(0,hslHex(i*2,1,0.5));g.addColorStop(1,'#808080');x.fillStyle=g;x.fillRect(i,0,1,120);}
+}
+function paintPicker(){
   const [h,sat,l]=hsl,x=h/360*180,y=(1-sat)*120;
+  if(!specBase)specBaseMake();
   spec.drawImage(specBase,0,0);
   for(const [col,r] of [['#000',6],['#fff',4.5]]){spec.strokeStyle=col;spec.lineWidth=1.5;spec.beginPath();spec.arc(x,y,r,0,7);spec.stroke();}
   const g=shade.createLinearGradient(0,0,0,120);g.addColorStop(0,'#fff');g.addColorStop(0.5,hslHex(h,sat,0.5));g.addColorStop(1,'#000');
   shade.fillStyle=g;shade.fillRect(0,0,22,120);
   const Y=Math.min(117,Math.max(0,(1-l)*120-1.5));shade.fillStyle='#000';shade.fillRect(0,Y,22,4);shade.fillStyle='#fff';shade.fillRect(0,Y+1,22,2);
+}
+function drawPicker(){
+  if(!$('colourPop').hidden)paintPicker();
   $('current').style.background=inkLook(ink);showInk();
 }
 function setInk(c,keepHsl){ink=c;$('hex').value=follows(c)?'':c;if(!keepHsl&&!follows(c))hsl=hexHsl(c);drawPicker();}
@@ -143,12 +151,12 @@ $('hex').onchange=()=>chooseInk(readHex()||ink);
 // Recent colours, in the palettes and (the newest five) on the paint bar
 function showRecent(){$('recent').replaceChildren(...recent.map(swatch));$('inkRecent').replaceChildren(...recent.slice(0,5).map(swatch));}
 function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);showRecent();
-  try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}if(typeof showGrad==='function')showGrad();
+  try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}showGrad();
   const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
 function setPaintTool(t){
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
-  if(t!=='thread'&&typeof threadOff==='function')threadOff();  // P11: another tool puts the lit thread away
+  if(t!=='thread')threadOff();  // P11: another tool puts the lit thread away
   if(t!=='poly')corners=null;  // I8: another tool drops unfinished corners
   paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();
 }
@@ -159,16 +167,18 @@ $('clear').onclick=()=>{if(S.paint.some(a=>a)||S.art.length){const before=copy(S
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
 // everything but the artwork fades while a stroke is drawn (unless switched off)
 function fadeUi(on){document.body.classList.toggle('drawing',on&&$('fadeUi').checked);}
-try{if(localStorage.getItem('monotile-fade')==='off')$('fadeUi').checked=false;}catch(e){}
-try{if(localStorage.getItem('monotile-minsize')==='off')$('minSize').checked=false;}catch(e){}
-$('minSize').onchange=()=>{try{localStorage.setItem('monotile-minsize',$('minSize').checked?'on':'off');}catch(e){}};
-$('fadeUi').onchange=()=>{try{localStorage.setItem('monotile-fade',$('fadeUi').checked?'on':'off');}catch(e){}};
-// Mirror marks (the small M on mirror edges), remembered on this device
-try{if(localStorage.getItem('monotile-mirrors')==='off')$('mirrorMarks').checked=false;}catch(e){}
-// ghost cursors while painting (P4), remembered like the mirror marks
-try{if(localStorage.getItem('monotile-ghosts')==='off')$('ghosts').checked=false;}catch(e){}
-$('ghosts').onchange=()=>{try{localStorage.setItem('monotile-ghosts',$('ghosts').checked?'on':'off');}catch(e){}redraw();};
-$('mirrorMarks').onchange=()=>{try{localStorage.setItem('monotile-mirrors',$('mirrorMarks').checked?'on':'off');}catch(e){}redraw();};
+// A switch remembered on this device (a function declaration: later files call it while the page starts): off is kept as 'off', anything
+// else means on; `after` runs when it changes. Used for the fade switch, the minimum tile size, the mirror marks, the ghost cursors,
+// Hold to straighten, keeping night tiles, the quick wheel and one-finger panning.
+function keepSwitch(id,key,after){
+  try{if(localStorage.getItem(key)==='off')$(id).checked=false;}catch(e){}
+  $(id).onchange=()=>{try{localStorage.setItem(key,$(id).checked?'on':'off');}catch(e){}if(after)after();};
+}
+keepSwitch('fadeUi','monotile-fade');
+keepSwitch('minSize','monotile-minsize');
+// Mirror marks (the small M on mirror edges) and ghost cursors while painting (P4)
+keepSwitch('ghosts','monotile-ghosts',()=>redraw());
+keepSwitch('mirrorMarks','monotile-mirrors',()=>redraw());
 // One tile view: the shown tile (copy I) whose outline comes within r screen pixels of screen point at, or null
 function shownNear(at,r){
   const M=screen();let best=null,bd=r*r;
@@ -272,7 +282,7 @@ cv.onpointermove=e=>{
     if(drag.kind!=='draw')cache=null;
     if(minHit){minHit=false;if(!drag.saidMin){drag.saidMin=true;say(MIN_SAY);}}
   }
-  redraw();
+  if(drag)redraw();else redrawHover();  // only pointing: the finished scene is copied back (07 draw)
 };
 cv.onpointerup=cv.onpointercancel=e=>{
   if(!pointers.delete(e.pointerId))return; // a hand resting on the screen while a pen draws was never counted
@@ -281,7 +291,7 @@ cv.onpointerup=cv.onpointercancel=e=>{
     if(e.type==='pointerup'&&pts.length>5)fitOpen(maskFromPoints(pts));redraw();return;}
   finish();
 };
-cv.onpointerleave=()=>{hover=null;cAdd=null;redraw();};
+cv.onpointerleave=()=>{hover=null;cAdd=null;redrawHover();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
 // zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
 function zoomAt(z,g,at){setSlider('zoom',z);const p=P(screen(),...g);panX+=at[0]-p[0];panY+=at[1]-p[1];}

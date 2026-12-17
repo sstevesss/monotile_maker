@@ -91,7 +91,7 @@
     if(act.i<0)return;
     const p=sideAtScreen(act.h,at);moveDot(act.i,p[0]+act.off[0],p[1]+act.off[1]);
   }
-  function edgeUp(){const {moved,was}=act;act=null;if(moved){fadeUi(false);hideFence();remember(was);keep();}drawOver();}
+  function edgeUp(){const {moved,was}=act;act=null;if(moved){fadeUi(false);hideFence();remember(was);panel();keep();}drawOver();}
   // a second finger, or the quick wheel: as if the edge was never touched
   function edgeDrop(){const a=act;act=null;fadeUi(false);D=a.from;picked=-1;hideFence();changed();}
   acv.addEventListener('pointerleave',()=>{if(over&&!act){over=null;drawOver();}});

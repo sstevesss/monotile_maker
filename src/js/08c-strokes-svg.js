@@ -88,6 +88,28 @@ function svgRec(g,X,B,part,col){
   }
   return '';
 }
+// All the copies of a recipe (Xs: where each goes). The first is written out with an id and every other copy is a <use> of it
+// moved by the plane's own movement between the two, so a stroke in a kaleidoscope is written once, not once per copy and mirror
+// image. Only where the movement keeps lengths (always so for copies of a tile: widths and round ends come out the same, the
+// check is made each time); magic brushes (their details turn to the side of a mirror) and gradients (their own ids) are written copy by copy.
+let svUseN=0;  // ids of written-once strokes, unique on the page
+const svM=v=>String(Math.round(v*1e6)/1e6);
+function svCopies(g,Xs,B,part,col){
+  let out='';
+  if(Xs.length>1&&!(g.k==='line'&&g.mg)&&!(g.k==='fill'&&g.gr)){
+    const I0=invA(Xs[0]),id='u'+(svUseN++);let first=true;
+    for(const X of Xs){
+      if(first){out+=`<g id="${id}">${svgRec(g,X,B,part,col)}</g>`;first=false;continue;}
+      const Y=comp(X,I0),det=Y[0]*Y[3]-Y[1]*Y[2];
+      if(Math.abs(Math.abs(det)-1)<1e-6&&Math.abs(Y[0]*Y[2]+Y[1]*Y[3])<1e-6&&Math.abs(Y[0]*Y[0]+Y[1]*Y[1]-1)<1e-6)
+        out+=`<use href="#${id}" transform="matrix(${svM(Y[0])} ${svM(Y[1])} ${svM(Y[2])} ${svM(Y[3])} ${svN(Y[4])} ${svN(Y[5])})"/>`;
+      else out+=svgRec(g,X,B,part,col);
+    }
+    return out;
+  }
+  for(const X of Xs)out+=svgRec(g,X,B,part,col);
+  return out;
+}
 // tile kind s's strokes as SVG in its B-space, on top of under (the Old painting, if any), a group per shown layer (P5)
 // with its opacity and blend mode. box: a B-space box covering the tile (for the eraser's masks); id: a prefix that keeps
 // the masks' names apart. An eraser rubs out only its own layer, as on screen.
@@ -100,23 +122,28 @@ function svgArt(s,B,under,box,id){
   }
   return out;
 }
-// P10: Neon as a glow filter (two blurs under the stroke) and a pale core along plain lines; Metallic as bands of light and
-// shade laid over the stroke through a mask of its own shape, fixed to the tile like the picture's
-function svgFx(g,Xs,B,body,fid){
+// the box (in B-space) all of a stroke's copies cover, and the x, y, width, height of a filter or mask over it
+function svBox(g,Xs){
   const q=gridBox(g);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(const X of Xs)for(let k=0;k<4;k++){const gx=k&1?q[2]:q[0],gy=k&2?q[3]:q[1],x=X[0]*gx+X[2]*gy+X[4],y=X[1]*gx+X[3]*gy+X[5];
     if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}
-  const reg=`x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}"`,fs=g.fs??0.5;
+  return [x0,y0,x1,y1];
+}
+const svReg=([x0,y0,x1,y1])=>`x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}"`;
+// P10: Neon as a glow filter (two blurs under the stroke) and a pale core along plain lines; Metallic as bands of light and
+// shade laid over the stroke through a mask of its own shape, fixed to the tile like the picture's
+function svgFx(g,Xs,B,body,fid){
+  const reg=svReg(svBox(g,Xs)),fs=g.fs??0.5;
   if(g.fx==='n'){
     const R=fxSize(g)*(0.5+1.6*fs),c=neonCore(g),P=fxPasses(g,false),melt=g.fc===undefined?0:(1-g.fc)*fxSize(g);let core='';
-    if(c)for(const X of Xs)core+=svgRec(c,X,B);
+    if(c)core=svCopies(c,Xs,B);
     if(core&&melt)core=`<filter id="${fid}c" filterUnits="userSpaceOnUse" ${reg}><feGaussianBlur stdDeviation="${svN(melt*MELT_CORE)}"/></filter><g filter="url(#${fid}c)">${core}</g>`;
     return `<filter id="${fid}" filterUnits="userSpaceOnUse" ${reg}>`+P.map(([k,al],i)=>`<feGaussianBlur in="SourceGraphic" stdDeviation="${svN(R*k)}" result="g${i}"/>`+
       `<feComponentTransfer in="g${i}" result="h${i}"><feFuncA type="linear" slope="${svN(al)}"/></feComponentTransfer>`).join('')+
       (melt?`<feGaussianBlur in="SourceGraphic" stdDeviation="${svN(melt*MELT)}" result="s"/><feComponentTransfer in="s" result="s2"><feFuncA type="linear" slope="${svN(0.7*(1-g.fc))}"/></feComponentTransfer>`:'')+
       `<feMerge>${P.map((_,i)=>`<feMergeNode in="h${i}"/>`).join('')}<feMergeNode in="${melt?'s':'SourceGraphic'}"/>${melt?'<feMergeNode in="s2"/>':''}</feMerge></filter><g filter="url(#${fid})">${body}</g>${core}`;
   }
-  let shape='';for(const X of Xs)shape+=svgRec(g,X,B,undefined,'#ffffff');
+  const shape=svCopies(g,Xs,B,undefined,'#ffffff');
   const k=0.25+0.75*fs,P=g.w*2.2,st=[[0,'#000000',0.42*k],[0.22,'#ffffff',0.75*k],[0.32,'#ffffff',0.15*k],[0.55,'#ffffff',0],[0.78,'#000000',0.25*k],[1,'#000000',0.42*k]];
   return body+`<linearGradient id="${fid}g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${svN(P)}" y2="0" spreadMethod="repeat" gradientTransform="rotate(-35)">`+
     st.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${svN(a)}"/>`).join('')+`</linearGradient>`+
@@ -131,20 +158,18 @@ function svgLayer(s,B,art,box,id){
     const Xs=[];for(const r of recs)for(const J of Js)Xs.push(comp(B,comp(J,r.T)));
     const a=opOf(g);let m='';
     // a soft line (P4) is blurred as a whole, as drawGroup does; the filter covers the stroke's box in this B-space
-    const soft=(body)=>{if(!g.sf)return body;const q=gridBox(g);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
-      for(const X of Xs)for(let k=0;k<4;k++){const gx=k&1?q[2]:q[0],gy=k&2?q[3]:q[1],x=X[0]*gx+X[2]*gy+X[4],y=X[1]*gx+X[3]*gy+X[5];
-        if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}
+    const soft=(body)=>{if(!g.sf)return body;
       const fid=id+'s'+(n++);
-      return `<filter id="${fid}" filterUnits="userSpaceOnUse" x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}">`+
+      return `<filter id="${fid}" filterUnits="userSpaceOnUse" ${svReg(svBox(g,Xs))}>`+
         `<feGaussianBlur stdDeviation="${svN(SOFT_BLUR*g.w*g.sf)}"/></filter><g filter="url(#${fid})">${body}</g>`;};
-    if(g.e){for(const X of Xs)m+=svgRec(g,X,B,undefined,'#000000');m=soft(m);if(g.op&&g.op<1)m=`<g opacity="${svN(g.op)}">${m}</g>`;
+    if(g.e){m+=svCopies(g,Xs,B,undefined,'#000000');m=soft(m);if(g.op&&g.op<1)m=`<g opacity="${svN(g.op)}">${m}</g>`;
       const mid=id+'e'+(n++),[x0,y0,x1,y1]=box;
       out=`<mask id="${mid}" maskUnits="userSpaceOnUse" x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}">`+
         `<rect x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}" fill="#ffffff"/>${m}</mask><g mask="url(#${mid})">${out}</g>`;
       continue;}
     if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const X of Xs)m+=svgRec(g,X,B,part);}
     else if(g.cs&&a>=1&&!g.sf){for(let k=0;k<pointsOf(g);k++){const q=pieceOf(g,k);for(const X of Xs)m+=svgRec(q,X,B);}}
-    else for(const X of Xs)m+=svgRec(g,X,B);
+    else m+=svCopies(g,Xs,B);
     m=soft(m);
     if(g.fx)m=svgFx(g,Xs,B,m,id+'f'+(n++));
     out+=a<1?`<g opacity="${svN(a)}">${m}</g>`:m;

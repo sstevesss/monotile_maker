@@ -2910,6 +2910,149 @@ with page_with_hooks(HOOK) as (page, errors):
           saved_fresh > 0 and all(k >= 12 and r["svg"] < 0.03 and r["images"] == 0 and r["masks"] >= 1 and r["fresh"] < 0.001 for k, r in exp.values()),
           [saved_fresh, exp])
 
+    # ----- R2 batch E item 19: opening the brush library again does not draw its pictures again
+    to_paint(page)
+    lib = page.evaluate("""()=>{
+      let n=0;const gt=galTile;galTile=function(...a){n++;return gt.apply(this,a);};
+      const rows=()=>$('readyRow').innerHTML+'|'+$('pbRow').innerHTML+'|'+$('myStamps').innerHTML+'|'+[...document.querySelectorAll('#brushGal canvas')].map(c=>c.toDataURL()).join('');
+      const out={};galOpen(true);out.first=n;const a=rows();galOpen(false);n=0;galOpen(true);out.again=n;const b=rows();
+      $('brushGal').dataset.sig='';syncGallery();const c=rows();out.same=a===b&&b===c;
+      galOpen(false);n=0;setInk('#12aa66');galOpen(true);out.ink=n>0;galOpen(false);
+      n=0;madeBrushes.push({...READY[0][1],ready:false,len:READY[0][1].len+0.5});galOpen(true);out.added=n>0&&$('pbRow').children.length>=1;const mine=madeBrushes[madeBrushes.length-1];galOpen(false);
+      n=0;brushInfo.set(mine,{name:'Renamed brush',kept:false});galOpen(true);out.renamed=n>0&&$('pbRow').textContent.includes('Renamed brush');galOpen(false);
+      madeBrushes.pop();n=0;galOpen(true);out.removed=n>0&&!$('pbRow').textContent.includes('Renamed brush');galOpen(false);galTile=gt;return out;}""")
+    check("R2 E19: opening the brush library a second time draws nothing again, gives the same pictures and markup as a rebuild, and a new ink, "
+          "a new or renamed brush or a removed one still redraw it", lib["first"] > 20 and lib["again"] == 0 and lib["same"] and lib["ink"] and lib["added"]
+          and lib["renamed"] and lib["removed"], lib)
+
+    # ----- R2 batch E item 20: letting go of a magic slider, and a quiet save of My designs, do their work once
+    page.evaluate("""()=>{$('sym').value='p1';fresh(32,'p1',1);setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""")
+    to_paint(page)
+    paint_tool(page, "pencil")
+    page.click("#magicBtn")
+    page.click('[data-paint="vine"]')
+    X, Y = box["x"], box["y"]
+    page.mouse.move(X + 220, Y + 300)
+    page.mouse.down()
+    for i in range(25):
+        page.mouse.move(X + 220 + i * 10, Y + 300 + 15 * ((i % 4) - 2))
+    page.mouse.up()
+    page.evaluate("draw()")
+    sl = page.evaluate("""()=>{const out={calls:0};const aw=artWith;artWith=function(...a){out.calls++;return aw.apply(this,a);};
+      const n0=past.length,fire=(id,v,done)=>{setSlider(id,v);$(id).dispatchEvent(new Event('input'));if(done)$(id).dispatchEvent(new Event('change'));};
+      fire('mLeaf',180,false);fire('mLeaf',200,false);const drag=out.calls;fire('mLeaf',220,false);$('mLeaf').dispatchEvent(new Event('change'));
+      out.letGo=out.calls-drag-1;  // work done by the 'change' alone: input made 1 call
+      const g=lastMagicRec();out.ls=g.ls;out.steps=past.length-n0;out.look=JSON.stringify(artSave(S.art));
+      // the same in one go with the old way (the key forgotten, so letting go rebuilds): the recipe comes out the same
+      magicMine.get(g).k=null;const before=out.calls;$('mLeaf').dispatchEvent(new Event('change'));out.rebuilt=out.calls-before;out.same=JSON.stringify(artSave(S.art))===out.look;
+      artWith=aw;return out;}""")
+    gsave = page.evaluate("""async()=>{let n=0;const gd=galleryDesign;galleryDesign=function(...a){n++;return gd.apply(this,a);};
+      galleryReady=true;const key=galleryKey();delete galleryCur[key];galleryBase[key]=gallerySig();n=0;
+      S.art=S.art.slice(0,-1);cache=null;galleryFlush();const calls=n;galleryDesign=gd;await galleryBusy;return calls;}""")
+    check("R2 E20: letting go of a magic slider closes the Undo step without making the stroke again (one rebuild per slider move, "
+          "the same recipe as a rebuild gives, one Undo step), and a quiet save of My designs packs the design once",
+          sl["letGo"] == 0 and sl["rebuilt"] == 1 and sl["same"] and sl["ls"] == 2.2 and sl["steps"] == 1 and gsave == 1, [sl, gsave])
+
+    # ----- R2 batch E tidying: one colour maths (rgbOf and mix), checked against the old formulas written out
+    col = page.evaluate("""()=>{let t=5;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
+      const hx=()=>'#'+Math.floor(r()*16777216).toString(16).padStart(6,'0')+(r()<0.3?Math.floor(r()*256).toString(16).padStart(2,'0'):'');
+      const oldMix=(h,to,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-f)+to*f).toString(16).padStart(2,'0')).join('');
+      const oldMixHex=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+      const oldLum=c=>{const x=parseInt(c.slice(1,3),16),y=parseInt(c.slice(3,5),16),z=parseInt(c.slice(5,7),16);return 0.299*x+0.587*y+0.114*z;};
+      const oldHsl=c=>{const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);return [r,g,b].join();};
+      let bad=0;const N=200000;
+      for(let i=0;i<N;i++){const a=hx(),b=hx().slice(0,7),f=r(),s=solidOf(a);
+        if(mix(a,255,f)!==oldMix(a,255,f)||mix(a,0,f)!==oldMix(a,0,f)||lighten(a,f)!==oldMix(s,255,f)||mix(b,'#ffffff',f)!==oldMixHex(b,'#ffffff',f)||mix(a,b,f)!==oldMixHex(a,b,f)
+          ||lum(a)!==oldLum(a)||rgbOf(a).map(v=>v/255).join()!==oldHsl(a))bad++;}
+      return [bad,N];}""")
+    check("R2 E: one rgbOf and mix give the same colours as the seven written-out formulas did (200,000 random colours, with and without see-through)",
+          col == [0, 200000], col)
+
+    # ----- R2 batch E tidying: one point-in-polygon for the lasso, the export's tightest spot and the SVG brush
+    pip = page.evaluate("""()=>{let t=11;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
+      const oldPairs=(poly,x,y)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;};
+      const oldFlat=(x,y,p)=>{let c=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if((p[i+1]>y)!==(p[j+1]>y)&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])c=!c;return c;};
+      let bad=0,inside=0,N=0;
+      for(let k=0;k<1000;k++){const n=1+Math.floor(r()*12),poly=[];for(let i=0;i<n;i++)poly.push([Math.round(r()*10)/2,Math.round(r()*10)/2]);  // (half steps: points on edges and corners too)
+        const flat=poly.flat();
+        for(let q=0;q<400;q++){const x=Math.round(r()*24)/4-0.5,y=Math.round(r()*24)/4-0.5;N++;const a=polyHas(x,y,flat);if(a)inside++;
+          if(a!==oldPairs(poly,x,y)||a!==oldFlat(x,y,flat))bad++;}}
+      return [bad,N,inside>10000];}""")
+    check("R2 E: one polyHas gives the same answer as the three written-out point-in-polygon loops (400,000 random cases, with points on edges and corners)",
+          pip == [0, 400000, True], pip)
+
+    # ----- R2 batch E tidying: one svReg (and svBox) for the filter and mask boxes of the SVG
+    reg = page.evaluate("""()=>{let t=17;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
+      const oldReg=(x0,y0,x1,y1)=>`x="${svN(x0)}" y="${svN(y0)}" width="${svN(x1-x0)}" height="${svN(y1-y0)}"`;
+      let bad=0;for(let i=0;i<20000;i++){const b=[r()*100-50,r()*100-50,r()*100,r()*100];if(svReg(b)!==oldReg(...b))bad++;}
+      const g={k:'line',c:'#000000',p:[1,2,5,6,9,3],w:1.5},Xs=[[1,0,0,1,0,0],[0,1,1,0,3,4],[-1,0,0,1,7,-2]];
+      const q=gridBox(g);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+      for(const X of Xs)for(let k=0;k<4;k++){const gx=k&1?q[2]:q[0],gy=k&2?q[3]:q[1],x=X[0]*gx+X[2]*gy+X[4],y=X[1]*gx+X[3]*gy+X[5];if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}
+      return [bad,JSON.stringify(svBox(g,Xs))===JSON.stringify([x0,y0,x1,y1])];}""")
+    check("R2 E: svReg writes the same filter box text as the two written-out copies did, and svBox finds the same box", reg == [0, True], reg)
+
+    # ----- R2 batch E tidying: one keepSwitch for the eight remembered switches (same keys, same values, restored after a reload)
+    SWITCHES = [("fadeUi", "monotile-fade"), ("minSize", "monotile-minsize"), ("ghosts", "monotile-ghosts"), ("mirrorMarks", "monotile-mirrors"),
+                ("straighten", "monotile-straighten"), ("nightKeep", "monotile-nightkeep"), ("wheelOn", "monotile-wheel"), ("fingerPan", "monotile-fingerpan")]
+    page.evaluate("localStorage.clear()")
+    kept = page.evaluate("""(sw)=>sw.map(([id,key])=>{const el=$(id),was=el.checked;el.checked=false;el.dispatchEvent(new Event('change'));const off=localStorage.getItem(key);
+      el.checked=true;el.dispatchEvent(new Event('change'));const on=localStorage.getItem(key);el.checked=false;el.dispatchEvent(new Event('change'));return [was,off,on];})""", SWITCHES)
+    page.reload()
+    page.wait_for_timeout(400)
+    back = page.evaluate("(sw)=>sw.map(([id])=>$(id).checked)", SWITCHES)
+    page.evaluate("(sw)=>sw.forEach(([id,key])=>localStorage.setItem(key,'on'))", SWITCHES)
+    page.reload()
+    page.wait_for_timeout(400)
+    back_on = page.evaluate("(sw)=>sw.map(([id])=>$(id).checked)", SWITCHES)
+    page.evaluate("localStorage.clear()")
+    check("R2 E: the eight remembered switches keep 'off' and 'on' under the same names, come back off after a reload, and on when kept on",
+          all(k == [True, "off", "on"] for k in kept) and back == [False] * 8 and back_on == [True] * 8, [kept, back, back_on])
+
+    # ----- R2 batch E tidying: the guards that asked "is this function there yet?" are gone because each is a function declaration (there from the first line)
+    guard = page.evaluate("""()=>['showMode','curGrad','showGrad','threadOff','showMagicBox','syncBrushRow','syncSculptBar','gradTakesInk'].map(n=>
+      Object.getOwnPropertyDescriptor(window,n)&&typeof window[n]==='function'&&!/=>/.test(String(window[n]).slice(0,60))&&String(window[n]).startsWith('function'))""")
+    check("R2 E: every function whose 'is it there yet?' guard was removed is a function declaration (made before any other line runs, so the guard was always true), "
+          "and the page starts with no errors", all(guard), guard)
+
+    # ----- R2 batch D item 14: the SVG writes each stroke once and uses it for every copy in a kaleidoscope
+    page.evaluate("""()=>{$('sym').value='p6m';fresh(36,'p6m',1);if(!isFree('p6m'))setSlider('angle',GRID.angle);setSlider('stretch',1);
+      setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""")
+    to_paint(page)
+    X, Y = box["x"], box["y"]
+
+    def kdrag(x0, y0, x1, y1, steps=25):
+        page.mouse.move(X + x0, Y + y0)
+        page.mouse.down()
+        page.mouse.move(X + x1, Y + y1, steps=steps)
+        page.mouse.up()
+    page.evaluate("setSlider('pen',3);$('filled').checked=false;$('rainbow').checked=false;setSlider('op',100)")
+    paint_tool(page, "fill"); page.evaluate("setInk('#d6a0ff')"); page.mouse.click(X + 330, Y + 360)  # a plain fill under the rest
+    paint_tool(page, "pencil"); page.evaluate("setInk('#c0392b')"); kdrag(150, 300, 450, 340)
+    page.evaluate("setInk(followInks()[0][0])"); kdrag(160, 250, 460, 280)  # a see-through ink
+    page.click('[data-fx="neon"]'); page.evaluate("setInk('#22e6ff')"); kdrag(150, 400, 450, 430)
+    page.click('[data-fx="metal"]'); page.evaluate("setInk('#d4a62a')"); kdrag(150, 450, 450, 470)
+    page.click('[data-fx="flat"]')
+    paint_tool(page, "erase"); page.evaluate("setSlider('pen',5)"); kdrag(300, 200, 320, 480, 20)
+    paint_tool(page, "fill"); page.click('[data-fill="gradient"]'); page.evaluate("setInk('#33cccc')"); kdrag(200, 300, 380, 380, 10)
+    page.mouse.move(X + 600, Y + 800)
+    use_cmp = page.evaluate("""async()=>{
+      const old=svCopies,n0=svgText().length;
+      const look=async txt=>{const img=new Image();img.src=URL.createObjectURL(new Blob([txt],{type:'image/svg+xml'}));await img.decode();
+        const c=document.createElement('canvas');c.width=900;c.height=Math.round(900*img.height/img.width);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c;};
+      const a=svgText();
+      svCopies=function(g,Xs,B,part,col){let o='';for(const X of Xs)o+=svgRec(g,X,B,part,col);return o;};
+      const b=svgText();svCopies=old;
+      const ca=await look(a),cb=await look(b),da=ca.getContext('2d').getImageData(0,0,ca.width,ca.height).data,db=cb.getContext('2d').getImageData(0,0,ca.width,ca.height).data;
+      let diff=0,n=0;for(let i=0;i<da.length;i+=4){n++;if(Math.abs(da[i]-db[i])+Math.abs(da[i+1]-db[i+1])+Math.abs(da[i+2]-db[i+2])+Math.abs(da[i+3]-db[i+3])>40)diff++;}
+      const ids=[...a.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
+      return {size:[a.length,b.length],uses:(a.match(/<use /g)||[]).length,dupIds:ids.length-new Set(ids).size,masks:(a.match(/<mask/g)||[]).length,
+        filters:(a.match(/<filter/g)||[]).length,grads:(a.match(/Gradient/g)||[]).length,diff:diff/n};}""")
+    use_png = page.evaluate(SVG_VS_PNG)
+    check("R2 D14: a kaleidoscope's SVG (see-through ink, Neon, Metallic, eraser, gradient fill) writes strokes once and uses them for the copies: "
+          "less than half the size, the same picture as copy-by-copy writing, the browser's picture matches the tile, ids unique",
+          use_cmp["uses"] > 20 and use_cmp["size"][0] < 0.5 * use_cmp["size"][1] and use_cmp["diff"] < 0.002 and use_cmp["dupIds"] == 0
+          and use_cmp["masks"] >= 1 and use_cmp["filters"] >= 1 and use_cmp["grads"] >= 1 and use_png["svg"] < 0.03, [use_cmp, use_png])
+
     # ----- paint update P4: brush basics (opacity, soft edge, steadiness, Speckle, keys, the cursor and its ghosts)
     page.evaluate("useTheme($('theme').value='Ocean')")  # (the brightness limits below are for these tile colours)
     X, Y = box["x"], box["y"]
@@ -4280,6 +4423,304 @@ with page_with_hooks(HOOK) as (page, errors):
           on_layer[0] == on_layer[1] and on_layer[1] > 1 and typed and there[0] == "p6" and there[1] == 1 and there[2] == "select"
           and abs(there[3] - w0 * there[4] / 32) < 1e-3 and broken == ["#e63946", True], [on_layer, typed, there, w0, broken])
     page.evaluate("localStorage.clear()")
+
+    # ----- R2 batch B item 4: pointing without moving anything copies the finished scene back (07 draw, redrawHover)
+    hv_errs = []
+    hv_cx = page.context.browser.new_context(viewport={"width": 1200, "height": 850})
+    hv = hv_cx.new_page()
+    hv.on("pageerror", lambda e: hv_errs.append(str(e)[:200]))
+    hv.add_init_script("localStorage.setItem('monotile-hello','1')")
+    hv.goto(page.url.split("#")[0])
+    hv.wait_for_timeout(400)
+    hv.evaluate("""window.__r=0;{const r0=render;render=function(...a){if(a[0]===ctx)__r++;return r0.apply(this,a);};}
+      window.__snap=()=>{const d=ctx.getImageData(0,0,cv.width,cv.height).data;return d;};
+      window.__same=(a,b)=>{if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;};0""")
+    for hv_sym, hv_n in (("p1", 32), ("p6", 36), ("p6m", 36)):
+        hv.evaluate("""([sym,N])=>{$('sym').value=sym;fresh(N,sym,1);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();$('fadeUi').checked=false;
+          setTool('paint');setPaintTool('pencil');setSlider('pen',3);setSlider('op',100);}""", [hv_sym, hv_n])
+        for i, col in enumerate(("#d62828", "#1d3557", "#2a9d8f")):
+            if i:
+                hv.evaluate("layerAdd()")
+            hv.evaluate(f"setInk('{col}')")
+            y = 300 + 90 * i
+            hv.mouse.move(450, y); hv.mouse.down(); hv.mouse.move(760, y + 60, steps=8); hv.mouse.move(520, y + 130, steps=8); hv.mouse.up()
+        hv.wait_for_timeout(400)
+        r0 = hv.evaluate("__r")
+        for x, y in ((600, 200), (640, 230), (700, 260), (740, 300), (500, 420), (530, 450)):
+            hv.mouse.move(x, y, steps=2)
+            hv.wait_for_timeout(60)
+        hv.wait_for_timeout(100)
+        pointing = hv.evaluate("__r") - r0
+        same_point = hv.evaluate("()=>{const a=__snap();draw();return __same(a,__snap());}")
+        # a change made without moving the pointer: the key notices even when only a pointing frame is asked for
+        hv.mouse.move(610, 210)
+        hv.wait_for_timeout(100)
+        before = hv.evaluate("()=>{window.__a=__snap();return 1}")
+        r1 = hv.evaluate("__r")
+        hv.evaluate("layerChange(layersOf(S)[1].id,{hide:true});redrawHover()")
+        hv.wait_for_timeout(120)
+        rendered_again = hv.evaluate("__r") - r1
+        shown_at_once = hv.evaluate("()=>{const a=__snap();const changed=!__same(a,__a);draw();return [changed,__same(a,__snap())];}")
+        hv.evaluate("layerChange(layersOf(S)[1].id,{hide:false});redraw()")
+        hv.wait_for_timeout(100)
+        back_same = hv.evaluate("()=>__same(__snap(),__a)")
+        check(f"item 4 ({hv_sym}, 3 layers): pointing frames reuse the scene (at most 1 full draw for 6 moves), pixels equal a full draw exactly; a layer hidden shows at once; shown again equals before",
+              pointing <= 1 and same_point and rendered_again >= 1 and shown_at_once == [True, True] and back_same and not hv_errs,
+              [hv_sym, pointing, same_point, rendered_again, shown_at_once, back_same, hv_errs])
+    hv_cx.close()
+
+    # ----- R2 batch B item 21: the colour picker's pictures are drawn when it is first opened, not at start-up
+    pk_cx = page.context.browser.new_context(viewport={"width": 1200, "height": 850})
+    pk = pk_cx.new_page()
+    pk.add_init_script("localStorage.setItem('monotile-hello','1')")
+    pk.goto(page.url.split("#")[0])
+    pk.wait_for_timeout(400)
+    PK = "()=>{const a=document.getElementById('spectrum').getContext('2d').getImageData(0,0,180,120).data,b=document.getElementById('shade').getContext('2d').getImageData(0,0,22,120).data;let t=0;for(let i=3;i<a.length;i+=4)t+=a[i];for(let i=3;i<b.length;i+=4)t+=b[i];return [t,specBase===null];}"
+    pk_start = pk.evaluate(PK)
+    pk.evaluate("setTool('paint');setPaintTool('pencil');chooseInk('#2a9d8f')")
+    pk_closed = pk.evaluate(PK)
+    pk.evaluate("colourPop(true)")
+    pk_open = pk.evaluate(PK)
+    pk_px = pk.evaluate("[...document.getElementById('spectrum').getContext('2d').getImageData(30,20,1,1).data,...document.getElementById('shade').getContext('2d').getImageData(5,60,1,1).data]")
+    pk_all = pk.evaluate("[...document.getElementById('spectrum').getContext('2d').getImageData(0,0,180,120).data].join()")
+    pk.evaluate("chooseInk('#e63946')")  # while it is open a new colour redraws it
+    pk_px2 = pk.evaluate("[...document.getElementById('spectrum').getContext('2d').getImageData(0,0,180,120).data].join()")
+    check("item 21: the colour picker's canvases are empty at start-up and while closed; opening draws them (opaque); changing colour while open redraws",
+          pk_start == [0, True] and pk_closed == [0, True] and pk_open[0] == 255 * (180 * 120 + 22 * 120) and not pk_open[1] and pk_px[3] == 255 and pk_px[7] == 255 and pk_px2 != pk_all,
+          [pk_start, pk_closed, pk_open, pk_px, pk_px2])
+    pk_cx.close()
+
+    # ----- R2 batch B item 12: panning never-repeating tiles slides the finished picture and draws only the strips that came into view
+    ap_errs = []
+    ap_cx = page.context.browser.new_context(viewport={"width": 1000, "height": 800})
+    apg = ap_cx.new_page()
+    apg.on("pageerror", lambda e: ap_errs.append(str(e)[:200]))
+    apg.add_init_script("localStorage.setItem('monotile-hello','1')")
+    apg.goto(page.url.split("#")[0])
+    apg.wait_for_timeout(400)
+    apg.evaluate("setTool('push');aper.enter();popsClose()")
+    # the pixels of the canvas now, and after a full redraw of the same view
+    APX = "()=>{const c=$('ac'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return d;}"
+    apg.evaluate("window.__same=(a,b)=>{if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;};0")
+    SAME_AS_FULL = "()=>{const a=$('ac').getContext('2d').getImageData(0,0,$('ac').width,$('ac').height).data;aper.draw();return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('ac').getContext('2d').getImageData(0,0,$('ac').width,$('ac').height).data;r(__same(a,b));})));}"
+    for kind, zoom, rot in (("spectre", 6, 0), ("spectre", 26, 0), ("penrose", 6, 0), ("penrose", 6, 17), ("bee", 12, 0), ("hat", 26, 0)):
+        apg.evaluate(f"pickRepeat('aper:{kind}');popsClose();setSlider('azoom',{zoom});setSlider('arot',{rot})")
+        apg.wait_for_timeout(300)
+        apg.evaluate("document.querySelector('[data-atool=move]').click();document.activeElement.blur()")
+        if kind == "spectre" and zoom == 26:  # doodles are moved with the picture too
+            apg.evaluate("document.querySelector('[data-atool=doodle]').click()")
+            for i in range(3):
+                apg.mouse.move(300, 250 + 60 * i); apg.mouse.down(); apg.mouse.move(560, 300 + 60 * i, steps=8); apg.mouse.up()
+            apg.evaluate("document.querySelector('[data-atool=move]').click();document.activeElement.blur()")
+        oks = []
+        slid0 = apg.evaluate("aper.slid")
+        mids = []
+        for dx, dy in ((40, 12), (-80, 4), (4, -60), (-120, -90), (200, 150)):
+            apg.mouse.move(500, 400); apg.mouse.down()
+            n = 4
+            for i in range(1, n + 1):  # whole pixels at each step, as a real mouse sends them
+                apg.mouse.move(500 + dx * i // n, 400 + dy * i // n)
+                apg.wait_for_timeout(40)
+            # while the button is still down the slid picture is only a shade off the drawn one at a few edge pixels
+            mids.append(apg.evaluate("()=>{const c=$('ac'),a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;aper.draw();return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0,big=0;for(let i=0;i<a.length;i+=4){const d=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));if(d)n++;if(d>40)big++;}r([n,big,a.length/4]);})));}"))
+            apg.mouse.up()
+            apg.wait_for_timeout(400)  # at rest it is drawn in full
+            oks.append(apg.evaluate("()=>{const c=$('ac');return window.__before=c.getContext('2d').getImageData(0,0,c.width,c.height).data.length>0;}") and apg.evaluate(SAME_AS_FULL))
+        slid = apg.evaluate("aper.slid") - slid0
+        check(f"item 12 ({kind}, zoom {zoom}, turn {rot}): panning slides the picture (used {slid} times); mid-drag it is within a few shades of a full draw at under 8% of pixels (fewer than 50 pixels off by more than 40 of 255); at rest it equals a full draw exactly",
+              all(oks) and slid >= 5 and all(m[0] < 0.08 * m[2] and m[1] < 50 for m in mids) and not ap_errs, [oks, slid, mids, ap_errs])
+    ap_cx.close()
+
+    # ----- R2 batch C item 6: letting go of a push finds the copies each moved stroke touches exactly as the plain way does
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    c6_errs = []
+    for c6_sym, c6_n in (("p6", 36), ("p1", 32), ("p6m", 36), ("pgg", 32)):
+        page.evaluate("""([sym,N])=>{$('sym').value=sym;fresh(N,sym,1);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();$('fadeUi').checked=false;
+          setTool('paint');setPaintTool('pencil');setSlider('pen',2);setSlider('op',100);}""", [c6_sym, c6_n])
+        for i, col in enumerate(("#d62828", "#1d3557", "#2a9d8f", "#f4a261", "#6a4c93", "#000000")):
+            page.evaluate(f"setInk('{col}')")
+            y = 260 + 60 * i
+            page.mouse.move(450, y); page.mouse.down(); page.mouse.move(700, y + 50, steps=6); page.mouse.move(520, y + 110, steps=6); page.mouse.up()
+        page.wait_for_timeout(300)
+        r = page.evaluate("""()=>{
+          const fwd=(x,y)=>[x+0.37+0.02*Math.sin(y),y+0.21];   // no .reaches: every stroke is moved
+          const out=moveArt(S.art,fwd,true),lim=4*S.N,groups=[];
+          for(let i=0;i<out.length;){const g=out[i].g;let j=i;while(j<out.length&&out[j].g===g)j++;groups.push([g,out.slice(i,j)]);i=j;}
+          // the plain way: every unit the boxes cover, row by row, each copy once in the order met
+          const ref=g=>{
+            const marked=new Set();let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;
+            for(const b of boxesOf(g)){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
+              X0=Math.min(X0,x0);Y0=Math.min(Y0,y0);X1=Math.max(X1,x1);Y1=Math.max(Y1,y1);
+              for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)marked.add(x+','+y);}
+            const seen=new Map();
+            for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++)if(marked.has(x+','+y))
+              for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]),k=tileKey(o.s,o.t);if(!seen.has(k))seen.set(k,{s:o.s,T:inv(o.t)});}
+            return [...seen.values()];
+          };
+          let bad=0,multi=0;
+          for(const [g,rs] of groups){const want=JSON.stringify(ref(g)),got=JSON.stringify(rs.map(r=>({s:r.s,T:r.T})));if(want!==got)bad++;if(rs.length>1)multi++;}
+          return {bad,n:groups.length,multi,recs:out.length};}""")
+        check(f"item 6 ({c6_sym}): every moved stroke gets its copies in the same order as the plain look-up", r["bad"] == 0 and r["n"] >= 6 and r["multi"] >= 3, [c6_sym, r])
+    check("item 6: no errors in the browser console", not errors, errors[:3])
+
+    # ----- R2 batch C item 7: a Vine being drawn adds only its new stem and leaves each frame (08b liveUpdate, magicOps)
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    for c7_sym, c7_n in (("p1", 32), ("p6m", 36), ("pgg", 32)):
+        page.evaluate("""([sym,N])=>{$('sym').value=sym;fresh(N,sym,1);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();$('fadeUi').checked=false;
+          setTool('paint');setPaintTool('vine');setSlider('pen',5);setSlider('op',100);setInk('#2a9d8f');
+          window.__lf=0;window.__leafPts=leafPts;leafPts=(...a)=>{window.__lf++;return window.__leafPts(...a);};}""", [c7_sym, c7_n])
+        page.mouse.move(430, 300)
+        page.mouse.down()
+        worst = 0
+        for i in range(1, 70):
+            page.evaluate("window.__lf=0")
+            page.mouse.move(430 + i * 5, 300 + 50 * math.sin(i / 7))
+            page.wait_for_timeout(25)
+            worst = max(worst, page.evaluate("window.__lf"))
+        page.wait_for_timeout(100)
+        r = page.evaluate("""()=>{const es=artPics.screen.filter(e=>e&&e.liveCv&&e.liveG),e=es[0],rd=()=>e.liveCv.getContext('2d').getImageData(0,0,e.liveCv.width,e.liveCv.height).data;
+          const a=Uint8ClampedArray.from(rd());e.liveG=null;e.shownFor=-1;window.__lf=0;draw();const c=rd();
+          let cover=0,flip=0,hard=0;for(let i=3;i<a.length;i+=4){if(a[i]>127||c[i]>127)cover++;if((a[i]>127)!==(c[i]>127))flip++;if(Math.abs(a[i]-c[i])>64)hard++;}
+          return {n:es.length,cover,flip,hard,all:window.__lf,leaves:[...e.vineNl.values()][0]};}""")
+        page.mouse.up()
+        page.wait_for_timeout(300)
+        g = page.evaluate("()=>{const g=S.art[S.art.length-1].g;return [g.k,g.mg,g.lv===undefined,g.p.length>100]}")
+        page.evaluate("leafPts=window.__leafPts;undo()")
+        check(f"item 7 ({c7_sym}): while drawing, a frame draws only the new leaves ({worst} at most, a whole redraw is {r['all']}, so under a third); the layer matches a drawing from scratch (not at all differing pixels {r['flip']}/{r['cover']}, strongly differing {r['hard']}); the recipe holds no live marks",
+              r["n"] == 1 and worst <= 0.3 * r["all"] and r["all"] >= 10 and r["cover"] > 5000 and r["flip"] <= 0.01 * r["cover"] and r["hard"] <= 0.02 * r["cover"] and g == ["line", "vine", True, True],
+              [c7_sym, worst, r, g])
+    check("item 7: no errors in the browser console", not errors, errors[:3])
+
+    # ----- R2 batch C item 10: Fill looks at a window round the click first and finds the same area as drawing everything
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    for c10_sym, c10_n, c10_layers in (("p1", 32, 1), ("p6", 36, 2), ("p6m", 36, 1), ("pgg", 32, 2)):
+        page.evaluate("""([sym,N])=>{$('sym').value=sym;fresh(N,sym,1);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();$('fadeUi').checked=false;
+          setTool('paint');setPaintTool('pencil');setSlider('pen',2);setSlider('op',100);window.__fr=0;window.__fillReach=fillReach;fillReach=(...a)=>{window.__fr++;return window.__fillReach(...a);};}""", [c10_sym, c10_n])
+        for lay in range(c10_layers):
+            if lay:
+                page.evaluate("layerAdd();layerChange(layersOf(S)[1].id,{blend:'multiply'})")
+            for i in range(9):
+                page.evaluate(f"setInk('{['#d62828', '#1d3557', '#2a9d8f', '#f4a261', '#6a4c93', '#000000', '#e9c46a', '#264653', '#8ab17d'][i]}');setSlider('op',{100 if i % 3 else 60})")
+                y = 250 + 55 * i
+                page.mouse.move(430 + 20 * lay, y); page.mouse.down(); page.mouse.move(760, y + 40 - 15 * lay, steps=6); page.mouse.move(470, y + 100, steps=6); page.mouse.up()
+        page.evaluate("setSlider('op',100)")
+        # a soft brush stroke, and an eraser stroke
+        page.evaluate("setPaintTool('erase');setSlider('pen',3)")
+        page.mouse.move(520, 300); page.mouse.down(); page.mouse.move(700, 480, steps=6); page.mouse.up()
+        page.evaluate("setPaintTool('fill');setInk('#ff0033')")
+        page.wait_for_timeout(300)
+        r = page.evaluate("""()=>{
+          const pts=[[470,300],[560,360],[640,420],[700,300],[520,520],[600,560],[430,440],[740,380],[580,250],[660,500]],out=[];
+          for(const tol of [25,10]){setSlider('tol',tol);
+            for(const [x,y] of pts){
+              const at=toGrid(x,y),res=[];
+              for(const win of [true,false]){fillWindow=win;const n0=S.art.length;
+                drag={kind:'draw',from:at,last:at,start:copy(S),M:screen(),owned:new Set()};paintDown(at);const g=S.art.length>n0?JSON.stringify(S.art[S.art.length-1].g):null;paintUp(drag);drag=null;S.art=S.art.slice(0,n0);res.push(g);}
+              out.push(res);}}
+          fillWindow=true;
+          return {n:out.length,fills:out.filter(r=>r[1]).length,bad:out.filter(r=>r[0]!==r[1]).length,windows:window.__fr};}""")
+        page.evaluate("fillReach=window.__fillReach")
+        check(f"item 10 ({c10_sym}, {c10_layers} layer{'s' if c10_layers > 1 else ''}): the area Fill finds is the same with and without the window ({r['fills']} fills of {r['n']} clicks, {r['windows']} windows tried)",
+              r["bad"] == 0 and r["fills"] >= 8 and r["windows"] >= 8, [c10_sym, r])
+    check("item 10: no errors in the browser console", not errors, errors[:3])
+
+    # ----- R2 batch C item 13: dragging selected strokes works out each stroke's copies from kept per-unit lists, with the same records in the same order
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    for c13_sym, c13_n in (("p1", 32), ("p6", 36), ("p6m", 36), ("pgg", 32), ("p4g", 32)):
+        page.evaluate("""([sym,N])=>{$('sym').value=sym;fresh(N,sym,1);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();$('fadeUi').checked=false;
+          setTool('paint');setPaintTool('pencil');setSlider('pen',2);setSlider('op',100);}""", [c13_sym, c13_n])
+        for i in range(9):
+            page.evaluate(f"setInk('{['#d62828', '#1d3557', '#2a9d8f', '#f4a261', '#6a4c93', '#000000', '#e9c46a', '#264653', '#8ab17d'][i]}')")
+            y = 250 + 50 * i
+            page.mouse.move(430, y); page.mouse.down(); page.mouse.move(760, y + 40, steps=6); page.mouse.move(470, y + 100, steps=6); page.mouse.up()
+        r = page.evaluate("""()=>{
+          const gs=[...new Set(S.art.map(r=>r.g))],moved=[];
+          // the same recipes, also moved a little and turned, as a drag makes them
+          for(const g of gs){moved.push(g);moved.push(affineRecipe(g,[0.9,0.4,-0.4,0.9,3.3,-1.7]));moved.push(affineRecipe(g,[1,0,0,1,11.5,7.25]));}
+          const plain=moved.map(g=>JSON.stringify(recordsFor(g).map(r=>[r.s,r.T])));
+          unitOwners=new Map();const kept=moved.map(g=>JSON.stringify(recordsFor(g).map(r=>[r.s,r.T])));
+          const again=moved.map(g=>JSON.stringify(recordsFor(g).map(r=>[r.s,r.T])));unitOwners=null;
+          let bad=0,multi=0;for(let i=0;i<plain.length;i++){if(plain[i]!==kept[i]||plain[i]!==again[i])bad++;if(JSON.parse(plain[i]).length>1)multi++;}
+          return {n:moved.length,bad,multi};}""")
+        # a real drag of a picked stroke, then Undo: back to the start exactly
+        page.keyboard.press("m")
+        before = page.evaluate("JSON.stringify(S.art.map(r=>[r.s,r.T,r.g]))")
+        page.mouse.click(431, 250)
+        page.mouse.move(431, 250); page.mouse.down(); page.mouse.move(470, 290, steps=5); page.mouse.move(520, 330, steps=5); page.mouse.up()
+        moved_art = page.evaluate("JSON.stringify(S.art.map(r=>[r.s,r.T,r.g]))")
+        dbg13 = page.evaluate("[paintTool,!!sel,sel&&sel.items.length,past.length]")
+        page.evaluate("undo()")
+        after = page.evaluate("JSON.stringify(S.art.map(r=>[r.s,r.T,r.g]))")
+        check(f"item 13 ({c13_sym}): records of {r['n']} recipes are the same with and without the kept lists ({r['multi']} have several copies); a drag changes the strokes and Undo brings them back",
+              r["bad"] == 0 and r["multi"] >= 5 and moved_art != before and after == before, [c13_sym, r, moved_art == before, after == before, dbg13])
+    check("item 13: no errors in the browser console", not errors, errors[:3])
+
+    # ----- R2 batch C item 18: never-repeating tiles: Undo does not bend every doodle again, dragging a dot does no extra work
+    c18_errs = []
+    c18_cx = page.context.browser.new_context(viewport={"width": 1000, "height": 800})
+    c18 = c18_cx.new_page()
+    c18.on("pageerror", lambda e: c18_errs.append(str(e)[:200]))
+    c18.add_init_script("localStorage.setItem('monotile-hello','1')")
+    c18.goto(page.url.split("#")[0])
+    c18.wait_for_timeout(400)
+    PIX = "()=>{const c=$('ac'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let h=0;for(let i=0;i<d.length;i+=7)h=(h*31+d[i])|0;return [h,d.length];}"
+    for kind, zoom in (("spectre", 26), ("kite", 26), ("ab", 26), ("penrose", 26)):
+        c18.evaluate(f"setTool('push');aper.enter();popsClose();pickRepeat('aper:{kind}');popsClose();setSlider('azoom',{zoom});setSlider('arot',0)")
+        c18.wait_for_timeout(300)
+        c18.evaluate("document.querySelector('[data-atool=doodle]').click();document.activeElement.blur();setPaintTool('pencil');setSlider('pen',2)")
+        for i, look in enumerate(("flat", "neon", "flat")):
+            c18.evaluate(f"setFx('{look}');setInk('{['#e63946', '#2a9d8f', '#1d3557'][i]}')")
+            c18.mouse.move(300, 250 + 60 * i); c18.mouse.down(); c18.mouse.move(560, 300 + 60 * i, steps=8); c18.mouse.up()
+        c18.evaluate("setFx('flat')")
+        c18.wait_for_timeout(300)
+        # one more doodle, then Undo: the picture is the one from before it, as a freshly opened file draws it, and no doodle was worked out again
+        before_doodle = c18.evaluate(PIX)
+        c18.evaluate("window.__saved=JSON.stringify(aper.save());window.__defs=JSON.stringify(aper.outlines());window.__rc=0;window.__aperRecipe=aperRecipe;aperRecipe=(...a)=>{window.__rc++;return window.__aperRecipe(...a);};0")
+        c18.mouse.move(300, 520); c18.mouse.down(); c18.mouse.move(560, 540, steps=8); c18.mouse.up()
+        c18.wait_for_timeout(200)
+        c18.evaluate("window.__rc=0")
+        c18.click("#undo")
+        c18.wait_for_timeout(300)
+        redone = c18.evaluate("window.__rc")
+        after_undo = c18.evaluate(PIX)
+        same_defs = c18.evaluate("JSON.stringify(aper.outlines())===window.__defs")
+        c18.evaluate("aperRecipe=window.__aperRecipe;openFile(window.__saved)")
+        c18.wait_for_timeout(400)
+        fresh = c18.evaluate(PIX)
+        # an edge dragged and let go, Undo: the outlines come back exactly, and the panel still tells the truth
+        c18.evaluate("document.querySelector('[data-atool=push]').click();document.activeElement.blur()")
+        found = None
+        for yy in range(300, 600, 2):
+            c18.mouse.move(400, yy)
+            if c18.evaluate("$('ac').style.cursor==='pointer'"):
+                found = yy
+                break
+        moved_defs = same_after = None
+        if found:
+            c18.evaluate("window.__d0=JSON.stringify(aper.outlines());window.__s0=[$('asmooth').checked,$('akind').value,$('edgeBox').hidden]")
+            c18.mouse.move(400, found); c18.mouse.down(); c18.mouse.move(412, found - 14, steps=6); c18.mouse.move(398, found - 20, steps=6); c18.mouse.up()
+            moved_defs = c18.evaluate("JSON.stringify(aper.outlines())!==window.__d0")
+            panel_ok = c18.evaluate("JSON.stringify([$('asmooth').checked,$('akind').value,$('edgeBox').hidden])===JSON.stringify(window.__s0)")
+            c18.click("#undo")
+            c18.wait_for_timeout(300)
+            same_after = c18.evaluate("JSON.stringify(aper.outlines())===window.__d0") and panel_ok
+        check(f"item 18 ({kind}): Undo of a doodle works out no doodle again (rich recipes made: {redone}), gives the outlines and the picture as they were before it (and those of a freshly opened file; Ammann-Beenker already drew a little differently after Undo before this batch, so only its outlines are compared); a dragged edge changes the outlines, Undo brings them back, panel unchanged",
+              redone == 0 and same_defs and (kind == "ab" or (after_undo == fresh and after_undo == before_doodle)) and found and moved_defs and same_after, [kind, redone, same_defs, before_doodle, after_undo, fresh, found, moved_defs, same_after])
+    check("item 18: no errors in the browser console", not c18_errs, c18_errs[:3])
+    c18_cx.close()
 
     # ----- I8 step 2a: ready shapes and Corners (08i)
     page.evaluate("localStorage.clear()")

@@ -111,7 +111,7 @@ function thinnest(loops){
     const n=240,at=[0];for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length];at.push(at[i]+Math.hypot(b[0]-a[0],b[1]-a[1]));}
     const L=at[l.length],p=[];if(!(L>0))continue;
     for(let i=0,j=0;i<n;i++){const d=L*i/n;while(at[j+1]<d)j++;const a=l[j],b=l[(j+1)%l.length],f=(d-at[j])/(at[j+1]-at[j]||1);p.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);}
-    const inside=(x,y)=>{let r=false;for(let i=0,j=n-1;i<n;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;};
+    const flatP=p.flat(),inside=(x,y)=>polyHas(x,y,flatP);
     for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
       const way=Math.min(j-i,n-j+i)*L/n,d=Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1]);
       if(d<best&&way>Math.max(3*d,0.06*L)&&inside((p[i][0]+p[j][0])/2,(p[i][1]+p[j][1])/2))best=d;

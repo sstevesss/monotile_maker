@@ -19,6 +19,8 @@ const NOART=Object.freeze([]);
 const Bm=()=>{const b=basis(0);return [b.a,b.b,b.c,b.d,0,0];};
 const invA=m=>{const det=m[0]*m[3]-m[1]*m[2],a=m[3]/det,b=-m[1]/det,c=-m[2]/det,d=m[0]/det;return [a,b,c,d,-(a*m[4]+c*m[5]),-(b*m[4]+d*m[5])];};
 const alphaOf=c=>c&&c.length===9?parseInt(c.slice(7,9),16)/255:1;
+// is the point (x,y) inside the polygon p = [x0,y0,x1,y1,...] (even-odd, edges counted from the last point back to the first)?
+function polyHas(x,y,p){let c=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if((p[i+1]>y)!==(p[j+1]>y)&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])c=!c;return c;}
 const solidOf=c=>c&&c.length===9?c.slice(0,7):c||'#000000';
 const r3=v=>Math.round(v*1000)/1000;
 // how see-through a stroke is laid on: its ink's own see-through times its opacity
@@ -86,13 +88,14 @@ function vineParts(g,X){
     const wi=g.ws?g.ws[i]:w,side=(k&1?1:-1)*flip,r1=R(),r2=R();
     leaves.push([x,y,dir+side*(0.8+0.5*(r1-0.5)),wi*(1.1+0.55*r2)*ls]);
   });
+  vineParts.n=leaves.length;
   return {pts,leaves,stem:0.3*w};
 }
 // ----- P9d: pattern brushes. g.pb is the brush (shared by every stroke painted with it, never changed once made):
 // {len, gap, mode:'stamp', f (follows the ink), art:[pieces]}; a piece is {k:'line',p,w,c} or {k:'fill',loops,c} in piece
 // space: u along the stroke (0..len, in brush widths), v across (-0.5..0.5). Stamp: whole copies of the piece along the line,
 // each turned with it (and mirrored in mirror images), sized by the pen pressure where it sits.
-const lum=c=>{const x=parseInt(c.slice(1,3),16),y=parseInt(c.slice(3,5),16),z=parseInt(c.slice(5,7),16);return 0.299*x+0.587*y+0.114*z;};
+const lum=c=>{const [x,y,z]=rgbOf(c);return 0.299*x+0.587*y+0.114*z;};
 const pbCols=new WeakMap(),pbReaches=new WeakMap();
 // how far a brush's piece reaches from the point it is stamped at, in brush widths (parts drawn outside the dashed box count)
 function pbReach(pb){
@@ -199,7 +202,10 @@ function magicOps(g,X,ink){
   // middle of each leaf, from the stem (the leaf's base) to about halfway up it, thinner than the stem's line (owner's sketch)
   if(g.core){const segs=[];for(const [x,y,a,l] of v.leaves){const c=Math.cos(a),s=Math.sin(a);segs.push(x,y,x+0.45*l*c,y+0.45*l*s);}
     return [['L',v.stem*0.3,0,v.pts],['S',v.stem*0.16,0,segs]];}
-  return [['L',v.stem,0,v.pts],['F',0,v.leaves.map(l=>leafPts(...l))]];
+  // while a Vine is being drawn (g.lv, liveUpdate): only what the path has added since the last frame (its leaves keep their
+  // places, as each depends only on the path before it)
+  const lv=g.lv;
+  return [['L',v.stem,0,lv&&lv.np>1?v.pts.slice(lv.np-1):v.pts],['F',0,(lv?v.leaves.slice(lv.nl):v.leaves).map(l=>leafPts(...l))]];
 }
 // a leaf from its base (x,y) pointing at angle a, length l, as a path of two curves: [base, control 1, tip, control 2]
 function leafPts(x,y,a,l){
@@ -293,7 +299,7 @@ const fxSize=g=>g.k==='dots'?2*g.r:g.w||0.5;
 const fxPasses=(g,live)=>g.k==='dots'?(live?[[1,0.7],[4,0.45]]:[[1.2,0.5+0.4*(g.fs??0.5)],[0.5,0.85],[4,0.6]]):live?[[1,0.7]]:[[1.7,0.5+0.4*(g.fs??0.5)],[0.65,0.85]];
 const fxReach=(g,w)=>g.fx==='n'?w*2.5*(g.k==='dots'?4:1.7)*(0.5+1.6*(g.fs??0.5)):0;
 const fxGlow=(m,g)=>Math.max(1.5,fxSize(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*(0.5+1.6*(g.fs??0.5)));
-const lighten=(c,t)=>{const h=solidOf(c);return '#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-t)+255*t).toString(16).padStart(2,'0')).join('');};
+const lighten=(c,t)=>mix(solidOf(c),255,t);
 // the bright middle of a Neon stroke, or null: plain lines and speckle dots get a paler, thinner copy; Vine a thin line
 // along its stem (its leaves keep their colour)
 function neonCore(g,live){
@@ -363,15 +369,17 @@ function fxLay(c,src,m,g,b,live,soft){
   x.fillStyle=pat;x.fillRect(b[0],b[1],b[2],b[3]);x.globalCompositeOperation='source-over';
   c.filter=blurS||'none';c.drawImage(fxCanvas,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';
 }
+// Fill (fillAt) looks at one part of the picture: while it is set, only the (record, mirror image) pairs it says reach that part are drawn
+let drawNeed=null;
 function drawGroup(c,recs,B){
   const g=recs[0].g,Js=innerMaps(),a=opOf(g),soft=g.sf&&SOFT_OK;
-  if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const r of recs)for(const J of Js)drawRec(c,g,comp(B,comp(J,r.T)),B,part);return;}
-  if(!g.e&&a>=1&&!soft&&!(g.fx&&SOFT_OK)){if(g.cs)drawPieces(c,g,recs,B,0,pointsOf(g));else for(const r of recs)for(const J of Js)drawRec(c,g,comp(B,comp(J,r.T)),B);return;}
+  if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(c,g,comp(B,comp(J,r.T)),B,part);return;}
+  if(!g.e&&a>=1&&!soft&&!(g.fx&&SOFT_OK)){if(g.cs)drawPieces(c,g,recs,B,0,pointsOf(g));else for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(c,g,comp(B,comp(J,r.T)),B);return;}
   const W=c.canvas.width,H=c.canvas.height;
   if(!seeCanvas)seeCanvas=document.createElement('canvas');
   if(seeCanvas.width<W||seeCanvas.height<H){seeCanvas.width=Math.max(W,seeCanvas.width);seeCanvas.height=Math.max(H,seeCanvas.height);}
   const t=seeCanvas.getContext('2d');t.setTransform(1,0,0,1,0,0);t.clearRect(0,0,W,H);t.setTransform(c.getTransform());
-  for(const r of recs)for(const J of Js)drawRec(t,g,comp(B,comp(J,r.T)),B);
+  for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(t,g,comp(B,comp(J,r.T)),B);
   c.save();c.setTransform(1,0,0,1,0,0);
   if(g.e){c.globalCompositeOperation='destination-out';c.globalAlpha=g.op||1;}else c.globalAlpha=a;
   if(g.fx&&SOFT_OK&&!g.e){
@@ -380,7 +388,7 @@ function drawGroup(c,recs,B){
     c.restore();
     // Neon: a bright core along plain lines, on top
     const core=g.fx==='n'&&b?neonCore(g):null;
-    if(core)coreLay(c,seeCanvas,m,g,b,a,x=>{for(const r of recs)for(const J of Js)drawRec(x,core,comp(B,comp(J,r.T)),B);});
+    if(core)coreLay(c,seeCanvas,m,g,b,a,x=>{for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(x,core,comp(B,comp(J,r.T)),B);});
     return;
   }
   if(soft){
@@ -419,7 +427,7 @@ function pieceOf(g,i){
   return o;
 }
 function drawPieces(c,g,recs,B,from,to){
-  const Js=innerMaps(),Xs=[];for(const r of recs)for(const J of Js)Xs.push(comp(B,comp(J,r.T)));
+  const Js=innerMaps(),Xs=[];for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))Xs.push(comp(B,comp(J,r.T)));
   for(let i=from;i<to;i++){const q=pieceOf(g,i);for(const X of Xs)drawRec(c,q,X,B);}
 }
 // draw art[from..to) for tile kind s, a stroke (records sharing one recipe, side by side in the list) at a time
@@ -662,7 +670,7 @@ function liveUpdate(e,art,i,s,B,grew){
   if(!e.liveCv)e.liveCv=document.createElement('canvas');
   if(!e.shown)e.shown=document.createElement('canvas');
   size(e.liveCv);size(e.shown);
-  const lc=e.liveCv.getContext('2d'),g=art[i].g,pat=g.mg==='pat',whole=(g.k!=='line'&&g.k!=='dots')||(!!g.mg&&!pat);
+  const lc=e.liveCv.getContext('2d'),g=art[i].g,pat=g.mg==='pat',vine=g.mg==='vine'&&!g.fx,whole=(g.k!=='line'&&g.k!=='dots')||(!!g.mg&&!pat&&!vine);
   // several strokes at once (a selection being moved, P7): all drawn again each time, each with its own opacity; erasers
   // and soft edges wait until the strokes are let go
   for(let j=i+1;j<art.length;j++)if(art[j].g!==g){
@@ -675,7 +683,7 @@ function liveUpdate(e,art,i,s,B,grew){
   }
   let changed=grew;
   if(e.liveG!==g||whole||e.liveW!==W||e.liveH!==H){
-    lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();e.patTo=new Map();changed=true;
+    lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,W,H);e.liveG=g;e.liveW=W;e.liveH=H;e.drawnTo=new Map();e.patTo=new Map();e.vineNl=new Map();changed=true;
   }
   lc.setTransform(e.ctx.getTransform());
   const solid=g.c&&g.c.length===9&&!g.gr?{...g,c:solidOf(g.c)}:g;
@@ -689,6 +697,12 @@ function liveUpdate(e,art,i,s,B,grew){
       for(const r of todo){const f=e.drawnTo.get(r)||0;if(f<F)drawPieces(lc,solid,[r],B,f,F);}
       drawPieces(lc,solid,todo,B,F,n);
     }else for(const r of todo){
+      if(vine){
+        // a Vine: only the new bit of stem and the new leaves of each copy (vineNl: leaves drawn, per copy and mirror map)
+        const nls=e.vineNl.get(r)||[],np=e.drawnTo.get(r)||0;let q=0;
+        for(const J of innerMaps()){drawRec(lc,{...solid,lv:{np,nl:nls[q]||0}},comp(B,comp(J,r.T)),B);nls[q++]=vineParts.n;}
+        e.vineNl.set(r,nls);continue;
+      }
       // a pattern stroke: only the copies of its piece not drawn yet
       const part=pat?{...solid,pf:e.patTo.get(r)||0}:partOf(solid,e.drawnTo.get(r)||0);
       for(const J of innerMaps())drawRec(lc,part,comp(B,comp(J,r.T)),B);
@@ -788,7 +802,17 @@ const gridReach=(B,w)=>{const Bi=invA(B);return w*(Math.hypot(Bi[0],Bi[1])+Math.
 function copiesIn(x0,y0,x1,y1,seen,units,pad=2){
   const fresh=[];x0=Math.floor(x0)-pad;y0=Math.floor(y0)-pad;x1=Math.min(Math.ceil(x1)+pad,x0+4*S.N);y1=Math.min(Math.ceil(y1)+pad,y0+4*S.N);
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-    if(units){const u=pairKey(x,y);if(units.has(u))continue;units.add(u);}
+    if(units){
+      if(units.m){const i=(y-units.y0)*units.w+x-units.x0;if(units.m[i])continue;units.m[i]=1;}
+      else{const u=pairKey(x,y);if(units.has(u))continue;units.add(u);}
+    }
+    // (while a selection is dragged the tile does not change, so each unit's copies are worked out once: unitOwners, 08e)
+    if(unitOwners){
+      const u=pairKey(x,y);let e=unitOwners.get(u);
+      if(!e){e=[];for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]);e.push(tileKey(o.s,o.t),o);}unitOwners.set(u,e);}
+      for(let i=0;i<e.length;i+=2)if(!seen.has(e[i])){seen.set(e[i],e[i+1]);fresh.push(e[i+1]);}
+      continue;
+    }
     for(const c of GRID.inUnit(x,y)){
     const o=owner(c[0],c[1]),key=tileKey(o.s,o.t);if(!seen.has(key)){seen.set(key,o);fresh.push(o);}
   }}
@@ -1010,7 +1034,7 @@ function paintUp(d){
   if(g.st)g.st=g.st.map(([f,c])=>[r3(f),c]);if(g.md)g.md=g.md.map(r3);
   if(g.gr&&(d.grad||d.gh)){if(d.grad)lastGrad={t:d.grad.t,s:d.grad.s};gradOwn(g);showGradBox();}  // P6.5: the gradient its handles reshape
   if(!a.recs.length)S.art=d.start.art;
-  if(g.mg&&typeof showMagicBox==='function')showMagicBox();  // P9g: the box now reshapes this stroke
+  if(g.mg)showMagicBox();  // P9g: the box now reshapes this stroke
 }
 
 // ----- pick: the colour under the pointer -----
@@ -1056,6 +1080,24 @@ let fillCv=null,fillLy=null;
 // how different a pixel's colour (0-255 per channel, with see-through) may be and still be filled: the Tolerance slider
 // (P6), 25% = 64 as before, 100% = everything inside the tile (finer steps at the low end)
 const fillTol=()=>512*Math.pow(val('tol')/100,1.5);
+// R2 batch C item 10: the windows Fill looks in first, as halves of the picture's larger side (then the whole picture)
+const FILL_WINDOWS=[0.15];let fillWindow=true;
+// does a record, drawn with mirror image J, reach the part (B-space box) being looked at? Conservative: a box round each piece
+// of its recipe (boxesOf)
+const fillBoxes=new WeakMap();
+function fillReach(B,bx0,by0,bx1,by1){
+  return (r,J)=>{
+    let bs=fillBoxes.get(r.g);if(!bs){bs=boxesOf(r.g);fillBoxes.set(r.g,bs);}
+    const X=comp(B,comp(J,r.T)),a=Math.abs(X[0]),b=Math.abs(X[2]),c=Math.abs(X[1]),d=Math.abs(X[3]);
+    for(const q of bs){
+      const cx=(q[0]+q[2])/2,cy=(q[1]+q[3])/2,hx=(q[2]-q[0])/2,hy=(q[3]-q[1])/2;
+      if(!(cx===cx&&cy===cy&&hx===hx&&hy===hy))return true;
+      const px=X[0]*cx+X[2]*cy+X[4],py=X[1]*cx+X[3]*cy+X[5],ex=a*hx+b*hy,ey=c*hx+d*hy;
+      if(!(px+ex<bx0||px-ex>bx1||py+ey<by0||py-ey>by1))return true;
+    }
+    return false;
+  };
+}
 function fillAt(g,c){
   const o=ownerAt(g[0],g[1]),s=o.s,B=Bm(),tq=ap(inv(o.t),g[0],g[1]),q=[B[0]*tq[0]+B[2]*tq[1],B[1]*tq[0]+B[3]*tq[1]];
   const tb=tileBoxB(s,B),pad=1,x0=tb[0]-pad,y0=tb[1]-pad,bw=tb[2]-tb[0]+2*pad,bh=tb[3]-tb[1]+2*pad;
@@ -1065,27 +1107,44 @@ function fillAt(g,c){
   // the tile's own area
   toPx();x.transform(B[0],B[1],B[2],B[3],0,0);x.fillStyle='#000';x.fill(pathOf(shapes()[s].map(l=>l.pts)));
   const inside=new Uint8Array(W*H),dm=x.getImageData(0,0,W,H).data;for(let i=0;i<W*H;i++)inside[i]=dm[4*i+3]>127?1:0;
-  // what is painted there: the Old painting, then the strokes
-  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
-  if(S.paint[s]){toPx();x.transform(B[0],B[1],B[2],B[3],0,0);oldDeco(x,s);x.imageSmoothingEnabled=true;}
-  // each shown layer as it looks (P5): one plain layer is drawn straight on, others on their own sheet first
-  for(const Ly of shownLayers()){
-    const la=layerArt(S.art,Ly.id);if(!la.length)continue;
-    if(plainLayers(S)){toPx();drawRun(x,la,0,la.length,s,B);continue;}
-    if(!fillLy)fillLy=document.createElement('canvas');fillLy.width=W;fillLy.height=H;
-    const y=fillLy.getContext('2d');y.setTransform(k,0,0,k,-x0*k,-y0*k);drawRun(y,la,0,la.length,s,B);
-    x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=Ly.op;x.globalCompositeOperation=compOf(Ly.blend);x.drawImage(fillLy,0,0);x.restore();
-  }
-  const d=x.getImageData(0,0,W,H).data,sx=Math.floor((q[0]-x0)*k),sy=Math.floor((q[1]-y0)*k),at=sy*W+sx;
+  const sx=Math.floor((q[0]-x0)*k),sy=Math.floor((q[1]-y0)*k),at=sy*W+sx;
   if(sx<0||sy<0||sx>=W||sy>=H||!inside[at])return;
-  const want=[0,1,2,3].map(j=>d[4*at+j]),solid=solidOf(c),tgt=[1,3,5].map(j=>parseInt(solid.slice(j,j+2),16));
-  const grad=fillKind==='gradient';
-  if(!grad&&alphaOf(c)>=1&&val('op')>=100&&want[3]===255&&Math.hypot(want[0]-tgt[0],want[1]-tgt[1],want[2]-tgt[2])<3)return; // already that colour
-  const tol=fillTol(),like=i=>{const a=d[4*i+3],dr=(d[4*i]*a-want[0]*want[3])/255,dg=(d[4*i+1]*a-want[1]*want[3])/255,db=(d[4*i+2]*a-want[2]*want[3])/255;
-    return Math.hypot(dr,dg,db,a-want[3])<=tol;};
-  const R=new Uint8Array(W*H),stack=[at];R[at]=1;
-  while(stack.length){const j=stack.pop(),px=j%W;
-    for(const n of [px?j-1:-1,px<W-1?j+1:-1,j-W,j+W])if(n>=0&&n<W*H&&!R[n]&&inside[n]&&like(n)){R[n]=1;stack.push(n);}}
+  // What is painted there: the Old painting, then the strokes. Only a window round the click is drawn first (the strokes that
+  // reach it; a clip made the edges of strokes differ a little, so none is used); when the area runs up to the window's edge it is looked at again in a bigger one, the last
+  // being the whole tile, so the area found is the same as drawing everything (R2 batch C item 10).
+  const solid=solidOf(c),tgt=rgbOf(solid),grad=fillKind==='gradient',tol=fillTol(),Mx=Math.max(W,H);
+  let R,reachedEdge;
+  for(let tries=0;;tries++){
+    const half=tries<FILL_WINDOWS.length?Math.ceil(FILL_WINDOWS[tries]*Mx):0,whole=!fillWindow||!half||tol>=128||2*half+1>=W&&2*half+1>=H;
+    const wx=whole?0:Math.max(0,sx-half),wy=whole?0:Math.max(0,sy-half),wx1=whole?W:Math.min(W,sx+half+1),wy1=whole?H:Math.min(H,sy+half+1),ww=wx1-wx,wh=wy1-wy;
+    x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
+    x.save();
+    if(S.paint[s]){toPx();x.transform(B[0],B[1],B[2],B[3],0,0);oldDeco(x,s);x.imageSmoothingEnabled=true;}
+    // each shown layer as it looks (P5): one plain layer is drawn straight on, others on their own sheet first
+    const near=whole?null:fillReach(B,x0+(wx-2)/k,y0+(wy-2)/k,x0+(wx1+2)/k,y0+(wy1+2)/k),Js=innerMaps();drawNeed=near;
+    try{for(const Ly of shownLayers()){
+      let la=layerArt(S.art,Ly.id);if(near)la=la.filter(r=>r.s!==s||Js.some(J=>near(r,J)));if(!la.length)continue;
+      if(plainLayers(S)){toPx();drawRun(x,la,0,la.length,s,B);continue;}
+      if(!fillLy)fillLy=document.createElement('canvas');fillLy.width=W;fillLy.height=H;
+      const y=fillLy.getContext('2d');y.setTransform(k,0,0,k,-x0*k,-y0*k);drawRun(y,la,0,la.length,s,B);
+      x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=Ly.op;x.globalCompositeOperation=compOf(Ly.blend);x.drawImage(fillLy,0,0,W,H,0,0,W,H);x.restore();
+    }}finally{drawNeed=null;}
+    x.restore();
+    const d=x.getImageData(wx,wy,ww,wh).data,ix=(px,py)=>(py-wy)*ww+px-wx;
+    const i0=4*ix(sx,sy),want=[0,1,2,3].map(j=>d[i0+j]);
+    if(!grad&&alphaOf(c)>=1&&val('op')>=100&&want[3]===255&&Math.hypot(want[0]-tgt[0],want[1]-tgt[1],want[2]-tgt[2])<3)return; // already that colour
+    const like=(px,py)=>{const i=4*ix(px,py),a=d[i+3],dr=(d[i]*a-want[0]*want[3])/255,dg=(d[i+1]*a-want[1]*want[3])/255,db=(d[i+2]*a-want[2]*want[3])/255;
+      return Math.hypot(dr,dg,db,a-want[3])<=tol;};
+    R=new Uint8Array(W*H);const stack=[at];R[at]=1;reachedEdge=false;
+    while(stack.length){const j=stack.pop(),px=j%W,py=(j-px)/W;
+      if(!whole&&(px===wx&&wx>0||px===wx1-1&&wx1<W||py===wy&&wy>0||py===wy1-1&&wy1<H)){reachedEdge=true;break;}
+      for(let m=0;m<4;m++){
+        const nx=m===0?px-1:m===1?px+1:px,ny=m===2?py-1:m===3?py+1:py;
+        if(nx<wx||nx>=wx1||ny<wy||ny>=wy1)continue;
+        const n=ny*W+nx;if(!R[n]&&inside[n]&&like(nx,ny)){R[n]=1;stack.push(n);}
+      }}
+    if(!reachedEdge)break;
+  }
   // reach a little past the tile's outline, so the fill meets it without a gap (the tile trims it when drawn)
   for(let ring=0;ring<2;ring++){const add=[];
     for(let j=0;j<W*H;j++)if(!R[j]&&!inside[j]){const px=j%W;if((px&&R[j-1])||(px<W-1&&R[j+1])||(j>=W&&R[j-W])||(j<W*H-W&&R[j+W]))add.push(j);}
@@ -1362,32 +1421,39 @@ function moveArt(art,fwd,smooth,again){
   if(!art||!art.length)return art||NOART;
   ptsCap=Math.max(100,Math.min(1500,Math.floor(PTS_BUDGET/art.length)));
   const out=[],known=new Map(),lim=4*S.N;let stroke=0;
-  // the tile copies of each lattice unit, worked out once for all strokes (mark: the last stroke that looked at it)
-  const reach=(b,seen)=>{
-    const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-      const u=pairKey(x,y);let e=known.get(u);
-      if(!e){const os=[];for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]);os.push(tileKey(o.s,o.t),o);}known.set(u,e={os,mark:0});}
-      if(e.mark===stroke)continue;e.mark=stroke;
-      for(let i=0;i<e.os.length;i+=2)if(!seen.has(e.os[i]))seen.set(e.os[i],e.os[i+1]);
+  // the tile copies of each lattice unit, worked out once for all strokes: each distinct copy gets a number (cid), a unit keeps
+  // the numbers of its copies once each in the order found, and a stroke marks the ones it has met on a typed array
+  const cid=new Map(),cps=[];let stamp=new Int32Array(256);
+  const unit=(x,y)=>{
+    const u=pairKey(x,y);let e=known.get(u);
+    if(!e){
+      const ids=[];
+      for(const c of GRID.inUnit(x,y)){
+        const o=owner(c[0],c[1]),k=tileKey(o.s,o.t);let n=cid.get(k);
+        if(n===undefined){n=cps.length;cid.set(k,n);cps.push(o);if(n>=stamp.length){const w=new Int32Array(stamp.length*2);w.set(stamp);stamp=w;}}
+        if(ids.indexOf(n)<0)ids.push(n);
+      }
+      known.set(u,e=Int32Array.from(ids));
     }
+    return e;
+  };
+  const take=(e,got)=>{for(let i=0;i<e.length;i++){const n=e[i];if(stamp[n]!==stroke){stamp[n]=stroke;got.push(cps[n]);}}};
+  const reach=(b,got)=>{
+    const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)take(unit(x,y),got);
   };
   // a stroke's pieces overlap a lot: the units they cover are marked on a small map first, then each looked up once
   let mask=new Uint8Array(4096);
-  const reachAll=(boxes,seen)=>{
+  const reachAll=(boxes,got)=>{
     let X0=Infinity,Y0=Infinity,X1=-Infinity,Y1=-Infinity;
     for(const b of boxes){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1;
       if(x0<X0)X0=x0;if(y0<Y0)Y0=y0;const x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);if(x1>X1)X1=x1;if(y1>Y1)Y1=y1;}
     const w=X1-X0+1,h=Y1-Y0+1;
-    if(!(w>0&&h>0)||w*h>1e6){for(const b of boxes)reach(b,seen);return;}
+    if(!(w>0&&h>0)||w*h>1e6){for(const b of boxes)reach(b,got);return;}
     if(mask.length<w*h)mask=new Uint8Array(w*h);else mask.fill(0,0,w*h);
     for(const b of boxes){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
       for(let y=y0;y<=y1;y++)mask.fill(1,(y-Y0)*w+x0-X0,(y-Y0)*w+x1-X0+1);}
-    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x]){
-      const u=pairKey(X0+x,Y0+y);let e=known.get(u);
-      if(!e){const os=[];for(const c of GRID.inUnit(X0+x,Y0+y)){const o=owner(c[0],c[1]);os.push(tileKey(o.s,o.t),o);}known.set(u,e={os,mark:0});}
-      for(let i=0;i<e.os.length;i+=2)if(!seen.has(e.os[i]))seen.set(e.os[i],e.os[i+1]);
-    }
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x])take(unit(X0+x,Y0+y),got);
   };
   for(let i=0;i<art.length;){
     const g0=art[i].g;let j=i;while(j<art.length&&art[j].g===g0)j++;
@@ -1395,7 +1461,7 @@ function moveArt(art,fwd,smooth,again){
     if(g===g0&&(!again||bucket))for(let k=i;k<j;k++)out.push(art[k]);
     else if(g.k==='fill'&&(!again||bucket))for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
     else if(g.own)out.push(...recordsFor(g));
-    else{stroke++;const seen=new Map();reachAll(boxesOf(g),seen);for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});}
+    else{stroke++;const got=[];reachAll(boxesOf(g),got);for(const o of got)out.push({s:o.s,T:inv(o.t),g});}
     i=j;
   }
   return out.length?out:NOART;

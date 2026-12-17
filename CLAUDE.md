@@ -603,6 +603,12 @@ Leaving a design by any way out must call `galleryFlush()` first (`enter`/`leave
 do; `galleryOpen` also waits for `galleryBusy` and reads the entry again, as a list may hold an older copy). `galleryPending`/`galleryWriting` keep the sign on Saving
 until the change is written. Windows and big pop-ups move by their top strip (`MOVERS`, `winMove`, 28d; CSS `translate`, not on phones): add a new window there.
 The checks end with a batch A block (its own pages; `sessionStorage.room` makes the autosaves "full").
+Batches B-E (2026-12-17, plans and outcomes in `reviews/R2-batch-*-plan.md`): a frame where only the pointer moved copies back the finished
+scene (`draw(hoverOnly)`, `sceneCv`/`sceneKeyNow` in 07; `redrawHover()` from pointermove without a drag): anything that changes what `render`
+draws must call `redraw()`, and anything new it depends on goes into `sceneKeyNow`. Aperiodic panning slides the picture by whole device
+pixels (`drawPan`, 27b) and draws it in full 140 ms after. A Vine being drawn adds only its new part (`g.lv`). Fill looks in a window first
+(`drawNeed`, `fillReach`). Select drags keep each unit's copies (`unitOwners`). SVG strokes are written once and `<use>`d per copy where the
+copy's move keeps lengths. Colour maths: one `rgbOf`/`mix`; point in polygon: `polyHas`; remembered switches: `keepSwitch`.
 
 ## R3: the old side menus go (plan and order in `reviews/R3-old-menus.md`)
 Steps 1 and 2 done: `POPS.view` (`#viewPop`, opened by `#viewBtn` beside Fit (owner: nobody would guess the zoom number is a button); `popPlace` stands a pop-up on a button in the lower half of

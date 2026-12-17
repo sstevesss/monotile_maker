@@ -119,11 +119,12 @@ const aper=(()=>{
     return out;
   }
   // each tile type as it is now, and with straight sides (the frame doodles are stored in)
-  function outlines(d){
-    if(d.tiling==='spectre'){const c=curve(d);return [{def:spectreOutline(c),ref:spectreOutline(straightCurve(c)),sides:Array(14).fill(c.length-1)}];}
+  function outlines(d,defOnly){
+    // defOnly: the straight copies (ref) are left out (nobody reads them)
+    if(d.tiling==='spectre'){const c=curve(d);return [{def:spectreOutline(c),ref:defOnly?null:spectreOutline(straightCurve(c)),sides:Array(14).fill(c.length-1)}];}
     if(d.tiling==='ab'){
       const now=curve(d.ab),flat_=straightCurve(now);
-      return [0,1].map(col=>({def:abOutline(col,now),ref:abOutline(col,flat_),sides:Array(4).fill(now.length-1)}));
+      return [0,1].map(col=>({def:abOutline(col,now),ref:defOnly?null:abOutline(col,flat_),sides:Array(4).fill(now.length-1)}));
     }
     if(d.tiling==='bee'){
       // no shaping here: every side meets a mirror image of itself somewhere, so it must stay straight
@@ -135,11 +136,11 @@ const aper=(()=>{
     const pair=PAIRS[d.tiling];
     if(pair){
       const side=d[pair.store],now={one:curve(side.one),two:curve(side.two)},flat_={one:straightCurve(now.one),two:straightCurve(now.two)};
-      return [0,1].map(col=>({def:pairOutline(d.tiling,col,now),ref:pairOutline(d.tiling,col,flat_),sides:pair.arrows[col].map(([name])=>now[name].length-1)}));
+      return [0,1].map(col=>({def:pairOutline(d.tiling,col,now),ref:defOnly?null:pairOutline(d.tiling,col,flat_),sides:pair.arrows[col].map(([name])=>now[name].length-1)}));
     }
     const sides=(a,b)=>{const v=hatShape(a,b),out=[];for(let i=0;i<14;i++){const P=v[i],Q=v[(i+1)%14];for(let j=0;j<8;j++)out.push([P[0]+(Q[0]-P[0])*j/8,P[1]+(Q[1]-P[1])*j/8]);}return out;};
     const th=d.angle*Math.PI/180;
-    return [{def:sides(2*Math.cos(th),2*Math.sin(th)),ref:sides(1,ROOT3),sides:Array(14).fill(8)}];
+    return [{def:sides(2*Math.cos(th),2*Math.sin(th)),ref:defOnly?null:sides(1,ROOT3),sides:Array(14).fill(8)}];
   }
   function crosses(poly){
     const n=poly.length,side=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
@@ -160,16 +161,24 @@ const aper=(()=>{
     }
     return false;
   }
-  const fits=d=>d.tiling==='hat'||!outlines(d).some(o=>crosses(o.def));
+  // (fits reads only the outlines as they are now: the straight copies are left out)
+  const fits=d=>d.tiling==='hat'||!outlines(d,true).some(o=>crosses(o.def));
+  // the same numbers (a point list or a list of whole numbers)?
+  const sameList=(a,b)=>{if(a.length!==b.length)return false;for(let i=0;i<a.length;i++){const p=a[i],q=b[i];if(p!==q&&(typeof p!=='object'||p[0]!==q[0]||p[1]!==q[1]))return false;}return true;};
+  // R2 batch C item 18: a tile shape that comes out exactly as before (Undo of a doodle, a colour change) is the same object, so
+  // what is kept on it (its lighter outlines, the doodles bent to it, the picture of them) is not made again
   function rebuild(){
-    shape=outlines(D).map(({def,ref,sides})=>{
+    const was=shape;
+    shape=outlines(D).map(({def,ref,sides},n)=>{
+      const old=was&&was[n];
+      if(old&&old.src&&sameList(old.src.def,def)&&sameList(old.src.ref,ref)&&sameList(old.src.sides,sides)){old.ink=null;return old;}
       // where each side starts in the list of outline points
       const cornerList=()=>{let at=0;return sides.map(n=>{const from=at;at+=n;return from;});};
       // doodles are bent using a dozen points per side, which is plenty and much quicker
       const corners=cornerList,few=[];
       corners(def.length).forEach((from,c,all)=>{const to=c+1<all.length?all[c+1]:def.length,m=Math.min(12,to-from);
         for(let j=0;j<m;j++)few.push(from+Math.round(j*(to-from)/m));});
-      return {def,corners:corners(def.length),path:pathFrom(def),light:new Map(),
+      return {src:{def,ref,sides},def,corners:corners(def.length),path:pathFrom(def),light:new Map(),
         ref:few.map(i=>ref[i]),move:few.map(i=>[def[i][0]-ref[i][0],def[i][1]-ref[i][1]]),ink:null};
     });
   }

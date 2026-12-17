@@ -5,10 +5,7 @@
 const WHEEL_MS=500,WHEEL_IN=52,WHEEL_OUT=106;
 let wheel=null,wheelHold=null,wheelBrushes=[{k:'smooth'},{k:'soft'},{k:'vine'},{pb:READY[0][1]}];
 const touchOpt={wheelOn:'monotile-wheel',fingerPan:'monotile-fingerpan'};
-for(const id in touchOpt){
-  try{if(localStorage.getItem(touchOpt[id])==='off')$(id).checked=false;}catch(e){}
-  $(id).onchange=()=>{try{localStorage.setItem(touchOpt[id],$(id).checked?'on':'off');}catch(e){}};
-}
+for(const id in touchOpt)keepSwitch(id,touchOpt[id]);
 // small tips, each said once ever on this device
 let touchSaid={};try{touchSaid=JSON.parse(localStorage.getItem('monotile-touchtips')||'{}')||{};}catch(e){}
 function touchTip(k,text){if(touchSaid[k])return;touchSaid[k]=1;try{localStorage.setItem('monotile-touchtips',JSON.stringify(touchSaid));}catch(e){}say(text);}
