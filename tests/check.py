@@ -2518,6 +2518,45 @@ with page_with_hooks(HOOK) as (page, errors):
           saved_fresh > 0 and all(k >= 12 and r["svg"] < 0.03 and r["images"] == 0 and r["masks"] >= 1 and r["fresh"] < 0.001 for k, r in exp.values()),
           [saved_fresh, exp])
 
+    # ----- R2 batch D item 14: the SVG writes each stroke once and uses it for every copy in a kaleidoscope
+    page.evaluate("""()=>{$('sym').value='p6m';fresh(36,'p6m',1);if(!isFree('p6m'))setSlider('angle',GRID.angle);setSlider('stretch',1);
+      setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];refresh();}""")
+    to_paint(page)
+    X, Y = box["x"], box["y"]
+
+    def kdrag(x0, y0, x1, y1, steps=25):
+        page.mouse.move(X + x0, Y + y0)
+        page.mouse.down()
+        page.mouse.move(X + x1, Y + y1, steps=steps)
+        page.mouse.up()
+    page.evaluate("setSlider('pen',3);$('filled').checked=false;$('rainbow').checked=false;setSlider('op',100)")
+    paint_tool(page, "fill"); page.evaluate("setInk('#d6a0ff')"); page.mouse.click(X + 330, Y + 360)  # a plain fill under the rest
+    paint_tool(page, "pencil"); page.evaluate("setInk('#c0392b')"); kdrag(150, 300, 450, 340)
+    page.evaluate("setInk(followInks()[0][0])"); kdrag(160, 250, 460, 280)  # a see-through ink
+    page.click('[data-fx="neon"]'); page.evaluate("setInk('#22e6ff')"); kdrag(150, 400, 450, 430)
+    page.click('[data-fx="metal"]'); page.evaluate("setInk('#d4a62a')"); kdrag(150, 450, 450, 470)
+    page.click('[data-fx="flat"]')
+    paint_tool(page, "erase"); page.evaluate("setSlider('pen',5)"); kdrag(300, 200, 320, 480, 20)
+    paint_tool(page, "fill"); page.click('[data-fill="gradient"]'); page.evaluate("setInk('#33cccc')"); kdrag(200, 300, 380, 380, 10)
+    page.mouse.move(X + 600, Y + 800)
+    use_cmp = page.evaluate("""async()=>{
+      const old=svCopies,n0=svgText().length;
+      const look=async txt=>{const img=new Image();img.src=URL.createObjectURL(new Blob([txt],{type:'image/svg+xml'}));await img.decode();
+        const c=document.createElement('canvas');c.width=900;c.height=Math.round(900*img.height/img.width);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c;};
+      const a=svgText();
+      svCopies=function(g,Xs,B,part,col){let o='';for(const X of Xs)o+=svgRec(g,X,B,part,col);return o;};
+      const b=svgText();svCopies=old;
+      const ca=await look(a),cb=await look(b),da=ca.getContext('2d').getImageData(0,0,ca.width,ca.height).data,db=cb.getContext('2d').getImageData(0,0,ca.width,ca.height).data;
+      let diff=0,n=0;for(let i=0;i<da.length;i+=4){n++;if(Math.abs(da[i]-db[i])+Math.abs(da[i+1]-db[i+1])+Math.abs(da[i+2]-db[i+2])+Math.abs(da[i+3]-db[i+3])>40)diff++;}
+      const ids=[...a.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
+      return {size:[a.length,b.length],uses:(a.match(/<use /g)||[]).length,dupIds:ids.length-new Set(ids).size,masks:(a.match(/<mask/g)||[]).length,
+        filters:(a.match(/<filter/g)||[]).length,grads:(a.match(/Gradient/g)||[]).length,diff:diff/n};}""")
+    use_png = page.evaluate(SVG_VS_PNG)
+    check("R2 D14: a kaleidoscope's SVG (see-through ink, Neon, Metallic, eraser, gradient fill) writes strokes once and uses them for the copies: "
+          "less than half the size, the same picture as copy-by-copy writing, the browser's picture matches the tile, ids unique",
+          use_cmp["uses"] > 20 and use_cmp["size"][0] < 0.5 * use_cmp["size"][1] and use_cmp["diff"] < 0.002 and use_cmp["dupIds"] == 0
+          and use_cmp["masks"] >= 1 and use_cmp["filters"] >= 1 and use_cmp["grads"] >= 1 and use_png["svg"] < 0.03, [use_cmp, use_png])
+
     # ----- paint update P4: brush basics (opacity, soft edge, steadiness, Speckle, keys, the cursor and its ghosts)
     page.evaluate("useTheme($('theme').value='Ocean')")  # (the brightness limits below are for these tile colours)
     X, Y = box["x"], box["y"]
