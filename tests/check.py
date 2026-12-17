@@ -3720,6 +3720,42 @@ with page_with_hooks(HOOK) as (page, errors):
               [c7_sym, worst, r, g])
     check("item 7: no errors in the browser console", not errors, errors[:3])
 
+    # ----- R2 batch C item 10: Fill looks at a window round the click first and finds the same area as drawing everything
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    for c10_sym, c10_n, c10_layers in (("p1", 32, 1), ("p6", 36, 2), ("p6m", 36, 1), ("pgg", 32, 2)):
+        page.evaluate("""([sym,N])=>{$('sym').value=sym;fresh(N,sym,1);if(!isFree(sym))setSlider('angle',GRID.angle);setSlider('stretch',1);
+          setSlider('zoom',32);setSlider('rot',0);panX=panY=0;past=[];future=[];setView(false);refresh();$('fadeUi').checked=false;
+          setTool('paint');setPaintTool('pencil');setSlider('pen',2);setSlider('op',100);window.__fr=0;window.__fillReach=fillReach;fillReach=(...a)=>{window.__fr++;return window.__fillReach(...a);};}""", [c10_sym, c10_n])
+        for lay in range(c10_layers):
+            if lay:
+                page.evaluate("layerAdd();layerChange(layersOf(S)[1].id,{blend:'multiply'})")
+            for i in range(9):
+                page.evaluate(f"setInk('{['#d62828', '#1d3557', '#2a9d8f', '#f4a261', '#6a4c93', '#000000', '#e9c46a', '#264653', '#8ab17d'][i]}');setSlider('op',{100 if i % 3 else 60})")
+                y = 250 + 55 * i
+                page.mouse.move(430 + 20 * lay, y); page.mouse.down(); page.mouse.move(760, y + 40 - 15 * lay, steps=6); page.mouse.move(470, y + 100, steps=6); page.mouse.up()
+        page.evaluate("setSlider('op',100)")
+        # a soft brush stroke, and an eraser stroke
+        page.evaluate("setPaintTool('erase');setSlider('pen',3)")
+        page.mouse.move(520, 300); page.mouse.down(); page.mouse.move(700, 480, steps=6); page.mouse.up()
+        page.evaluate("setPaintTool('fill');setInk('#ff0033')")
+        page.wait_for_timeout(300)
+        r = page.evaluate("""()=>{
+          const pts=[[470,300],[560,360],[640,420],[700,300],[520,520],[600,560],[430,440],[740,380],[580,250],[660,500]],out=[];
+          for(const tol of [25,10]){setSlider('tol',tol);
+            for(const [x,y] of pts){
+              const at=toGrid(x,y),res=[];
+              for(const win of [true,false]){fillWindow=win;const n0=S.art.length;
+                drag={kind:'draw',from:at,last:at,start:copy(S),M:screen(),owned:new Set()};paintDown(at);const g=S.art.length>n0?JSON.stringify(S.art[S.art.length-1].g):null;paintUp(drag);drag=null;S.art=S.art.slice(0,n0);res.push(g);}
+              out.push(res);}}
+          fillWindow=true;
+          return {n:out.length,fills:out.filter(r=>r[1]).length,bad:out.filter(r=>r[0]!==r[1]).length,windows:window.__fr};}""")
+        page.evaluate("fillReach=window.__fillReach")
+        check(f"item 10 ({c10_sym}, {c10_layers} layer{'s' if c10_layers > 1 else ''}): the area Fill finds is the same with and without the window ({r['fills']} fills of {r['n']} clicks, {r['windows']} windows tried)",
+              r["bad"] == 0 and r["fills"] >= 8 and r["windows"] >= 8, [c10_sym, r])
+    check("item 10: no errors in the browser console", not errors, errors[:3])
+
     # ----- I8 step 2a: ready shapes and Corners (08i)
     page.evaluate("localStorage.clear()")
     page.reload()
