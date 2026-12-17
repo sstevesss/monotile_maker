@@ -96,7 +96,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | P | The big paint update (phases P0-P13, see "Paint update" below) | XL+ | Done: P0-P13 pushed (P12 dropped) |
 | R1 | UI review and redesign, after the paint update (see "Reviews" below) | L | done and pushed 2026-12-13 (all 7 batches; the looks pass comes later) |
 | R2 | Whole-app speed review and improvements (see "Reviews" below) | M-L | Reviewed; batch A done and pushed 2026-12-13, B to E to come |
-| 10 | Hexagon + triangle pairs | L | After the paint update and the reviews |
+| 10 | Hexagon + triangle pairs (see Phase 10 plan) | L | Planned 2026-12-17; being built |
 | 11 | Print-ready kits | L-XL | After the paint update and the reviews |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
 | I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S | Built and pushed 2026-12-16: "Suggest an idea" in the menu, the phones' Menu and Find anything opens the Ideas category of GitHub Discussions (turned on by the owner the same day). Also a one-time note beside the view bar after a minute of use on a first visit (owner's ask) |
@@ -828,6 +828,42 @@ Plus a small M on mirror edges, grouped picture cards with plain names, and plai
   on the mirror edges; file, link and an old file. All fingerprints unchanged.
 - Timing: unchanged beyond noise (stretching adds no work per frame).
 - Not tested: a real phone; exports of a stretched design by eye (they go through the same `basis`).
+
+### Phase 10 plan: hexagon + triangle pairs (planned 2026-12-17)
+Goal: starting pairs on the triangle grid, like the square ones (Checkerboard, Octagon and square...), so Two tiles
+can start from a hexagon and a triangle that fit together, with third or sixth turns, then be pushed, painted, smoothed.
+
+**What cannot be done as asked.** In this app a tile never contains a turning point inside it (its copies would lie on
+top of each other; the hexagon would come out cut into wedges). So the classic pattern of regular hexagons with two
+triangles each (3.6.3.6) cannot be two tiles here: every hexagon and triangle in it sits on a turning point. The pairs
+below are honest hexagons and triangles with the turning points on their corners.
+
+**One general way to make a pair** (`13-two-tile-families.js`): a family on the triangle grid is a group (`p3` or `p6`)
+plus two seed points in lattice coordinates, A and B, neither on a turning point. Every cell goes to the nearest copy of
+a seed (over all group maps and repeats), with B's distance squared lowered by a weight w (a "power diagram": the
+pieces come out convex, in one piece, and cover everything once). Species = which seed; S.h[k] = the map that carries
+the seed to that copy (so the tile frame is the seed's). Distances in screen terms (`basis(0)`, as `startTile` does).
+"Size of tile A" picks w by halving until A's share of cells is the slider's value. Square families stay exactly as
+they are (golden_more must not change).
+Families (names on screen are a first try; screenshots decide):
+1. **Hexagons and triangles** (`p3`): A at the middle of the regular starting hexagon (r = W/3: (r,0)), B at one of its
+   corners that is not a turning point ((2r,0); its copies are the other two, (0,r) and (r,-r)). At w = 0, A is the
+   regular hexagon and B nothing; as B grows, three small triangles cut into alternate corners of each hexagon; at 50%
+   both are triangles (a triangle checkerboard); below 50% the roles swap. Triangle sides lie on grid lines.
+2. **Triangle checkerboard** (`p3`): family 1 fixed at 50%, like the square Checkerboard (no slider).
+3. **Hexagon flowers** (`p6`, to try): B seeds near the sixth-turn point so six B copies make a flower, A seeds near the
+   third-turn points. Keep only if it reads clearly in a picture; otherwise drop it and say so.
+Hooks to update: `pickFamily` (fresh on the family's own group at its triangle size, angle 60, stretch 1), `untouched`
+(the family's group, not only `p1`), `resizeFamily`, the `#family` select and `REP_GROUPS` Pairs row, the Repeat library
+pictures (`tools/make_repeats.py` PAIR script uses p1: make it use the family's group; regenerate `28b`), tooltips (TIPS
+tables), Find anything (found by label), and CLAUDE.md ("The starting families are square-only").
+Checks (new `# ----- triangle pairs` part): every new family at every detail level and at sizes 20/35/50/65/80: no gaps
+(coverage check), each tile one piece, no tile empty, copies agree, A's share within a few % of the slider; picking it from
+the library gives Two tiles on the right group; Undo goes back; a push and a smooth step stay gap-free; file and link round
+trip; untouched + resize rebuilds. Add labelled entries to `golden_tri.json` for the new pairs only. Existing fingerprints
+must all still match. Update the check that counts five pairs.
+Speed: building a pair is a one-off (bisection of w over G.K cells, at most ~30 rounds); measure it once at detail 72.
+Not in this phase: p31m pairs, hexagons with curved sides, mixing triangle and square cells.
 
 ## Paint update (planned 2026-12-05)
 The owner's brief is saved word for word in `PAINT_BRIEF.md`; the look reference for magic brushes and effects is
