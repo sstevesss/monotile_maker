@@ -867,7 +867,7 @@ Not in this phase: p31m pairs, hexagons with curved sides, mixing triangle and s
 
 ### Phase 10 notes (built 2026-12-17)
 - Built: `TFAMILIES` in `13-two-tile-families.js` (seed-based families, `nearSeed`/`buildTriPair`; the share is set by ordering cells on
-  (distance to A) - (distance to B) and giving A the first share of them, so no bisection is needed; pickFamily at detail 72 measured about 46 ms, fresh tile included).
+  (distance to A) - (distance to B) and giving A the first share of them, so no bisection is needed; pickFamily at detail 72 measured about 46 ms, fresh tile included; later 23 ms with the exact outline).
   Families kept: **Hexagons and triangles** (`hexTri`, p3; starts at 80% so a hexagon with three small triangles; the slider takes it to two triangles
   at 50% and then roles swap) and **Triangle checkerboard** (`triChecker`, p3, fixed at 50%). Both in `#family`, the library's Pairs row (seven pairs now), with
   their own tips and pictures (`tools/make_repeats.py` PAIR now draws every copy of the family's group; the other pictures came out unchanged).
@@ -876,6 +876,12 @@ Not in this phase: p31m pairs, hexagons with curved sides, mixing triangle and s
 - Dropped: **Hexagon flowers** (p6). Four seed layouts were drawn; they came out as lopsided pentagons and trapezoids, nothing that read as hexagons or triangles.
 - Checks: new part "triangle pairs" (builds at 18/36/72 and sizes 20-80: gap-free, copies agree, one piece, share within 4%, resize, library pick + Undo, real-mouse push/grow/carve/smooth, file and link round trip).
   The check that counted five pairs now counts seven. No golden entries added (golden_more's family loop only walks the square `FAMILIES`, on purpose, so its fingerprints are untouched).
+- **Exact outline (added 2026-12-17):** both pairs now start with their exact mathematical outline: a curve of straight sides (`exactTile`/`exactCurve`/`exactSnap` in 13,
+  Curves system of 11c), so the triangle sides no longer zigzag and need no smoothing. Corners are where three seed copies cost the same; the cells are then `cellsFor` the curve.
+  `buildTriPair` now picks `w` from a gap between different differences (rows of cell centres lie exactly on sides, so cutting the sorted order through a row gave 4% errors and zigzags);
+  `cellsFor` tests centres a hair aside (`CELL_HAIR`) so such a row goes to one tile. A push, grow, smoothing etc. lets the curve go as for any curve; resize rebuilds it.
+  Checks: all 18 builds have a curve of straight single-piece sides, `cellsFor` equals the cells, rig fine, share within 4% (worst measured 2.0% off, at detail 18), file/link round trip keep the curve, Undo of the pick, push lets it go.
+  pickFamily at detail 72 (median of 9, this machine): hexTri 23 ms (28 ms before), triChecker 18 ms (10 ms before).
 - Not tested: a real phone, 3D/export of these pairs by hand, p31m/p6 pairs (none exist).
 
 ## Paint update (planned 2026-12-05)

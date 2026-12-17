@@ -817,7 +817,13 @@ with page_with_hooks(HOOK) as (page, errors):
     PAIR_BUILD = """([name,N,share])=>{fresh(N,'p3',2);$('family').value=name;pickFamily();
       if(share&&!famOf(name).fixed){setSlider('balance',share);resizeFamily();}
       const sizes=tileSizes(),px=[0,1].map(s=>tilePixels(s).length);
+      const cur=curveNow(),cf=cur?cellsFor(cur):null;
       return {sym:S.sym,N:S.N,count:S.count,untouched:untouched(),sel:$('family').value,whole:whole(),sizes,K:G.K,ang:val('angle'),
+        curve:!!cur&&cur===S.curve&&cur.sig===cellSig(),
+        straight:!!cur&&cur.P.every(p=>p.length===4&&[1,2].every(i=>{const a=p[0],z=p[3],L=Math.hypot(z[0]-a[0],z[1]-a[1])||1,
+          o=Math.abs((p[i][0]-a[0])*(z[1]-a[1])-(p[i][1]-a[1])*(z[0]-a[0]))/L;return o<1e-6;}))&&cur.sm.every(f=>f.every(v=>!v)),
+        cellsMatch:!!cf&&cf.s.every((v,k)=>v===S.s[k]&&same(cf.h[k],S.h[k])),rig:!!cur&&!rigOf(cur).bad,
+        shapeSides:cur?cur.P.length:0,
         inv:(()=>{let bad=0;for(let i=0;i<400;i++){const x=(Math.random()*200|0)-100,y=(Math.random()*200|0)-100,
           op=G.ops[Math.random()*G.ops.length|0],e=comp([1,0,0,1,G.W*((Math.random()*5|0)-2),G.H*((Math.random()*5|0)-2)],op),
           q=ap(e,...GRID.centre(x,y)),a=owner(x,y),c=owner(...GRID.cellAt(q[0],q[1]));if(a.s!==c.s||!same(comp(e,a.t),c.t))bad++;}return bad;})()};}"""
@@ -831,16 +837,31 @@ with page_with_hooks(HOOK) as (page, errors):
                 builds += 1
                 want = 0.5 if name == "triChecker" else share / 100
                 ok = (r["sym"] == "p3" and r["N"] == N and r["count"] == 2 and r["untouched"] and r["sel"] == name and r["whole"]
-                      and min(r["sizes"]) > 0 and r["inv"] == 0 and r["ang"] == 60 and abs(r["sizes"][0] / r["K"] - want) <= 0.04)
+                      and min(r["sizes"]) > 0 and r["inv"] == 0 and r["ang"] == 60 and abs(r["sizes"][0] / r["K"] - want) <= 0.04
+                      and r["curve"] and r["straight"] and r["cellsMatch"] and r["rig"] and r["shapeSides"] >= 6)
                 if not ok:
                     bad_pairs.append([name, N, share, r])
-    check(f"triangle pairs: every pair, detail level and size of A ({builds} builds) is gap-free, copies agree, each tile in one piece, share within 4% of the slider",
+    check(f"triangle pairs: every pair, detail level and size of A ({builds} builds) is gap-free, copies agree, each tile in one piece, share within 4% of the slider, and starts with an exact outline (a curve of straight sides whose cells are the tile's cells)",
           not bad_pairs, bad_pairs[:2])
     r = page.evaluate("""()=>{fresh(36,'p3',2);$('family').value='hexTri';pickFamily();const a=S.s.slice();setSlider('balance',30);resizeFamily();
       const b=S.s.filter(v=>v===0).length;setSlider('balance',70);resizeFamily();const c=S.s.filter(v=>v===0).length;
       $('family').value='triChecker';pickFamily();setSlider('balance',30);resizeFamily();const d=S.s.filter(v=>v===0).length;return [b,c,d,G.K,untouched()];}""")
     check("triangle pairs: resizing an untouched pair rebuilds it (the checkerboard stays at half)",
           abs(r[0] / r[3] - 0.3) < 0.04 and abs(r[1] / r[3] - 0.7) < 0.04 and abs(r[2] / r[3] - 0.5) < 0.04 and r[4], r)
+    # the exact outline survives a file, a link and Undo, and a push lets it go (as it does for any curve) without gaps
+    rc = page.evaluate("""()=>{const out=[],pr=()=>{const c=S.curve;return c?JSON.stringify(curveSave(c)):null;};
+      for(const name of ['hexTri','triChecker']){
+        fresh(36,'p3',2);const before=JSON.stringify([S.s,S.h]);$('family').value=name;pickFamily();
+        if(name==='hexTri'){setSlider('balance',65);resizeFamily();}
+        const want=pr(),w=project();
+        fresh(18,'p1',1);openFile(JSON.stringify(w));const f=pr();
+        fresh(18,'p1',1);openFile(JSON.stringify({...w,design:expandDesign(compactDesign(w.design))}));const l=pr();
+        out.push([name,!!want,f===want,l===want,!!curveNow()&&curveNow().sig===cellSig()]);}
+      // Undo of the pick itself
+      fresh(36,'p3',2);const b0=copy(S);$('family').value='hexTri';pickFamily();const had=!!S.curve;undo();
+      out.push(['undo',had,!S.curve,JSON.stringify([S.s,S.h])===JSON.stringify([b0.s,b0.h])]);
+      return out;}""")
+    check("triangle pairs: the exact outline comes back from a file and a link, and Undo after picking puts the first tile back", all(all(v) for v in rc), rc)
     # Repeat library: the pictures, one pick gives Two tiles on the right group, Undo goes back
     lib = page.evaluate("""()=>{const keys=REP_GROUPS.flatMap(g=>g[2]);return [['pair:hexTri','pair:triChecker'].map(k=>keys.includes(k)&&!!REPEAT_PICS[k]),
       keys.filter(k=>k.startsWith('pair:')).length,[...$('family').options].filter(o=>o.value).length]}""")
@@ -872,9 +893,9 @@ with page_with_hooks(HOOK) as (page, errors):
             page.mouse.up()
         page.keyboard.press("1")
         page.click("#soften")
-        results[name] = page.evaluate(INVARIANTS) + [page.evaluate("[whole(),untouched()]")]
-    check("triangle pairs: pushing, growing, carving and smoothing keep both pairs gap-free and in one piece",
-          all(v[0] == 0 and v[1:4] == [True, True, True] and v[4] == [True, False] for v in results.values()), results)
+        results[name] = page.evaluate(INVARIANTS) + [page.evaluate("[whole(),untouched(),!curveNow()]")]
+    check("triangle pairs: pushing, growing, carving and smoothing keep both pairs gap-free and in one piece, and the exact outline is let go",
+          all(v[0] == 0 and v[1:4] == [True, True, True] and v[4] == [True, False, True] for v in results.values()), results)
     # file and link round trips
     rt = page.evaluate("""()=>{const out=[];for(const name of ['hexTri','triChecker']){
       fresh(36,'p3',2);$('family').value=name;pickFamily();setSlider('balance',name==='hexTri'?65:50);if(name==='hexTri')resizeFamily();
