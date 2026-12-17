@@ -29,8 +29,8 @@ const edited=()=>!pristine||pristine.N!==S.N||pristine.sym!==S.sym||pristine.cou
 // Lay the first tile out as the grid's starting shape: every cell whose centre lies inside belongs to the
 // central copy. Of all its copies (turned, mirrored, moved by whole repeats), the one whose middle is nearest
 // the middle of the view is used. Two tiles split it along the grid line nearest its middle, so both halves
-// have straight edges. If the shape does not fit, the start is unchanged.
-function startTile({box:[u0,u1,v0,v1],inside}){
+// have straight edges (a shape may give its own line, `half`, when the middle one would leave a cell on its own). If the shape does not fit, the start is unchanged.
+function startTile({box:[u0,u1,v0,v1],inside,half}){
   const pts=[],met=new Set();  // met: a grid whose cells overlap several units (the fine grid) lists a cell more than once
   for(let uy=v0;uy<v1;uy++)for(let ux=u0;ux<u1;ux++)for(const c of GRID.inUnit(ux,uy)){const p=GRID.centre(c[0],c[1]);if(inside(p[0],p[1])&&!met.has(c[0]*65536+c[1])){met.add(c[0]*65536+c[1]);pts.push(p);}}
   if(pts.length!==G.K)return;
@@ -41,7 +41,7 @@ function startTile({box:[u0,u1,v0,v1],inside}){
       if(d<bestD-1e-9){bestD=d;best=comp([1,0,0,1,m*G.W,n*G.H],op);}}}
   const split=Math.round(pts.map(p=>p[0]).sort((a,b)=>a-b)[G.K>>1]),got=pts.map(p=>{const q=GRID.cellAt(...ap(best,p[0],p[1]));return lookup(q[0],q[1]);});
   if(new Set(got.map(o=>o.k)).size!==G.K)return;
-  got.forEach(({k,g},i)=>{S.h[k]=inv(g);S.s[k]=S.count===2&&pts[i][0]>=split?1:0;});
+  got.forEach(({k,g},i)=>{S.h[k]=inv(g);S.s[k]=S.count===2&&(half?half(pts[i][0],pts[i][1]):pts[i][0]>=split)?1:0;});
 }
 const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t),groups:groupsOf(t)});
 const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym)setup(S.N,S.sym);  // (the grid depends on nothing else)

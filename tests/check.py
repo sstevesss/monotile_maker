@@ -296,15 +296,18 @@ FINE_CHECK = r"""({sym,N,count,seed0})=>{
  // the starting tile has straight edges (one tile): count the real corners of its outline
  const corners=()=>{const out=[];for(let s=0;s<S.count;s++)for(const l of outline(s,0)){const p=l.pts;let c=0;
   for(let i=0;i<p.length;i++){const a=p[(i+p.length-1)%p.length],b=p[i],d=p[(i+1)%p.length];if(Math.abs((b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]))>1e-9)c++;}out.push(c);}return out;};
- let cs=null;if(count===1){cs=corners();if(cs.length!==1||cs[0]!==(sym==='fp3'?6:4))say(tag+'start has '+cs+' corners');}
+ let cs=null;if(count===1){cs=corners();if(cs.length!==1||cs[0]!==(sym==='fp3'?6:sym==='fp6m'?3:4))say(tag+'start has '+cs+' corners');}
  {const px=[...Array(S.count).keys()].flatMap(s=>tilePixels(s).map(c=>GRID.centre(...c))),m=px.reduce((a,p)=>[a[0]+p[0]/px.length,a[1]+p[1]/px.length],[0,0]);
   if(dist(basis(0),m[0]-N/2,m[1]-N/2)>N/3)say(tag+'starts off-centre at '+m.map(Math.round));}
  // 20 random pushes, then a smoothing step (a push that would tear a tile is undone, as the mouse code does)
- setSlider('zoom',30);let held=0;const first=copy(S);
- for(let i=0;i<20;i++){const M=screen(),start=copy(S),from=[rnd()*N,rnd()*N],to=[from[0]+(rnd()-0.5)*N*0.3,from[1]+(rnd()-0.5)*N*0.3];
+ // a kaleidoscope with two tiles can change only the line between them: push from a cell of it
+ const edgeAt=rnd=>{const ks=[];for(let k=0;k<G.K;k++)if(GRID.steps(...G.cells[k]).some(([dx,dy])=>{const o=owner(G.cells[k][0]+dx,G.cells[k][1]+dy);return o.s!==S.s[k]||!same(o.t,comp(lookup(...G.cells[k]).g,S.h[k]));}))ks.push(k);
+  return G.centres[ks[rnd()*ks.length|0]];};
+ setSlider('zoom',30);let held=0;const first=copy(S);const fixed=G.locked&&count===1;   // a kaleidoscope tile with one tile cannot be pushed
+ for(let i=0;i<(fixed?0:20);i++){const M=screen(),start=copy(S),from=G.locked?edgeAt(rnd):[rnd()*N,rnd()*N],to=[from[0]+(rnd()-0.5)*N*0.3,from[1]+(rnd()-0.5)*N*0.3];
   push(from,to,start,pushRadius(M)*2.5,M);if(!tidy()){load(start);held++;}cache=null;}
  if(inv0())say(tag+'after 20 pushes: '+inv0());
- const moved=S.h.filter((h,k)=>!same(h,first.h[k])).length;soften();if(inv0())say(tag+'after smoothing: '+inv0());
+ const moved=fixed?1:S.h.filter((h,k)=>!same(h,first.h[k])||S.s[k]!==first.s[k]).length;if(!fixed)soften();if(inv0())say(tag+'after smoothing: '+inv0());
  return {bad,held,moved,smoothed:S.h.filter((h,k)=>!same(h,first.h[k])).length,corners:cs,K:G.K};}"""
 
 # Triangle starting tiles have straight edges: count the real corners of each outline (p3 one tile is a
@@ -517,7 +520,7 @@ def kit_case(page, **o):
 record = "--record" in sys.argv
 record_more = "--record-more" in sys.argv
 record_saves = "--record-saves" in sys.argv  # only ever with the page from before a save-format change
-MIRROR_SYMS = {"pm", "cm", "pmg", "cmm", "p4g", "pmm", "p31m", "p3m1"}  # kinds of repeat with real mirrors (glides do not count)
+MIRROR_SYMS = {"pm", "cm", "pmg", "cmm", "p4g", "pmm", "p31m", "p3m1", "fp6m"}  # kinds of repeat with real mirrors (glides do not count)
 record_paint = "--record-paint" in sys.argv  # only after a deliberate change to the painting tools
 # tile counts tested on the triangle grid
 TRI_COUNTS = (1, 2)
@@ -838,16 +841,16 @@ with page_with_hooks(HOOK) as (page, errors):
     fine.goto(page.url.split("#")[0])
     fine.wait_for_timeout(500)
     check("fine grid: it is always one of the grids and the kinds of repeat",
-          fine.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='fp3'),[...$('sym').options].some(o=>o.value==='fp6')]") == [3, True, True])
+          fine.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='fp3'),[...$('sym').options].some(o=>o.value==='fp6'),[...$('sym').options].some(o=>o.value==='fp6m')]") == [3, True, True, True])
     # owner found it 2026-12-18: changing Detail on Fine sixth turns broke the tile (its repeat does not grow in step with N)
-    for sym in ["fp3", "fp6"]:
+    for sym in ["fp3", "fp6", "fp6m"]:
         n0 = len(fine_errs)
         r = fine.evaluate("""(sym)=>{const bad=[];$('sym').value=sym;$('sym').onchange();
           for(const N of [180,90,54,90,180,54]){$('detail').value=N;$('detail').onchange();cache=null;shapes();
             if(S.h.some(t=>t.some(v=>!Number.isInteger(v))))bad.push(N+': shift not whole');}
           return bad;}""", sym)
         check(f"fine grid: changing Detail keeps {sym} whole, at every size and back", not r and len(fine_errs) == n0, str(r) + str(fine_errs[n0:])[:300])
-    for sym in ["fp3", "fp6"]:
+    for sym in ["fp3", "fp6", "fp6m"]:
         for N in [54, 90, 180]:
             for count in [1, 2]:
                 r = fine.evaluate(FINE_CHECK, {"sym": sym, "N": N, "count": count, "seed0": 7 + N + count})
@@ -885,6 +888,24 @@ with page_with_hooks(HOOK) as (page, errors):
         fdrag(40, 30)
         result = fine.evaluate(INVARIANTS)
         check(f"fine grid {sym}: a stroke painted with the mouse follows a push, tiles stay gap-free", n0 > 0 and result == [0, True, True, True], [n0, result])
+    # a mark painted on Fine six-way kaleidoscope turns up twelve times round the six-fold point: six turned, six flipped
+    fine.evaluate("()=>{$('sym').value='fp6m';$('sym').onchange();setTool('paint');setPaintTool('pencil');setInk('#c0392b');setSlider('pen',24);cache=null;draw();}")
+    spot = fine.evaluate("""()=>{const M=screen(),b=cv.getBoundingClientRect();const w=S.N/2,out=[];
+      // the middle of the tile on the screen
+      const q=G.centres.reduce((a,c)=>[a[0]+c[0]/G.K,a[1]+c[1]/G.K],[0,0]);
+      const m=P(M,...q);return [b.left+m[0],b.top+m[1]];}""")
+    before = fine.evaluate("()=>{draw();return 1}")
+    fine.mouse.move(spot[0], spot[1])
+    fine.mouse.down()
+    fine.mouse.move(spot[0] + 3, spot[1] + 3, steps=3)
+    fine.mouse.up()
+    images = fine.evaluate("""([sx,sy])=>{draw();const b=cv.getBoundingClientRect(),M=screen(),p=toGrid(sx-b.left,sy-b.top),W=G.W,
+      O=[Math.round(p[0]/W)*W,Math.round(p[1]/W)*W],seen=new Set(),dpr=cv.width/cv.clientWidth;let painted=0;
+      for(const op of G.ops){const r=ap(op,p[0]-O[0],p[1]-O[1]),x=r[0]+O[0],y=r[1]+O[1];seen.add(Math.round(x*100)+','+Math.round(y*100));
+        const s=P(M,x,y),d=ctx.getImageData(Math.round(s[0]*dpr),Math.round(s[1]*dpr),1,1).data;if(d[0]>150&&d[1]<110&&d[2]<90)painted++;}
+      return [G.ops.length,seen.size,painted,S.art.length];}""", spot)
+    check("fine grid fp6m: a mark painted with the mouse is drawn twelve times round the six-fold point (12 different places, all red on the canvas)",
+          images[0] == 12 and images[1] == 12 and images[2] == 12 and images[3] > 0, images)
     fine.close()
     check("fine grid: no page errors", not fine_errs, fine_errs[:3])
 
@@ -903,7 +924,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.mouse.move(x + random.randint(-70, 70) * 0.8, y + random.randint(-70, 70), steps=6)
         page.mouse.up()
 
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp6m"]:
         for mode in ["1", "2"]:
             sculpt(page)
             to_mode(page, mode)
@@ -1516,10 +1537,10 @@ with page_with_hooks(HOOK) as (page, errors):
       for(const side of tileSides())for(const i of side.idx){const q=ap(inv(side.nb.t),...side.loop.raw[i]);
         if(!verts[side.nb.s].has(Math.round(q[0])+','+Math.round(q[1]))||Math.abs(q[0]-Math.round(q[0]))+Math.abs(q[1]-Math.round(q[1]))>1e-9)out.bad++;}
       const m=symmetryMarks(0);out.turns=[...new Set(m.turns.map(x=>x.k))].sort();out.mirrors=m.mirrors.length;return out;}"""
-    want_turns = {"p1": [], "p2": [2], "p4": [2, 4], "pg": [], "pgg": [2], "pm": [], "cm": [], "pmg": [2], "cmm": [2], "p4g": [2, 4], "pmm": [2], "p3": [3], "p6": [2, 3, 6], "p31m": [3], "p3m1": [3]}
+    want_turns = {"p1": [], "p2": [2], "p4": [2, 4], "pg": [], "pgg": [2], "pm": [], "cm": [], "pmg": [2], "cmm": [2], "p4g": [2, 4], "pmm": [2], "p3": [3], "p6": [2, 3, 6], "p31m": [3], "p3m1": [3], "fp6m": [2, 3, 6]}
     page.evaluate("localStorage.setItem('monotile-hello','seen')")
     results, rstate = {}, random.getstate()
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp6m"]:
         for mode in ["1", "2"]:
             to_mode(page, mode)
             pattern(page)
@@ -1563,7 +1584,7 @@ with page_with_hooks(HOOK) as (page, errors):
           const q=ap(comp([1,0,0,1,i*G.W,j*G.H],op),...m);if(Math.hypot(q[0]-m[0],q[1]-m[1])<1e-6)return true;}return false;});
         if(!near(s,m)||!onMirror)out.bad++;}));return out;}"""
     results, rstate = {}, random.getstate()
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp6m"]:
         for mode in ["1", "2"]:
             to_mode(page, mode)
             pattern(page)
@@ -1650,7 +1671,7 @@ with page_with_hooks(HOOK) as (page, errors):
                     ["With mirrors", ["pg:Flip and slide rows", "pgg:Flip-slides + half turns", "pm:Mirror strips", "cm:Staggered mirrors",
                                       "pmg:Mirror strips + half turns", "cmm:Mirror boxes + half turns",
                                       "p4g:Mirror pinwheel", "p31m:Third turns + mirrors"]],
-                    ["Kaleidoscopes", ["pmm:Mirror boxes", "p4m:Square kaleidoscope", "p3m1:Triangle kaleidoscope", "p6m:Six-way kaleidoscope"]]] and folded is False, [cards, folded])
+                    ["Kaleidoscopes", ["pmm:Mirror boxes", "p4m:Square kaleidoscope", "p3m1:Triangle kaleidoscope", "p6m:Six-way kaleidoscope", "fp6m:Fine six-way kaleidoscope"]]] and folded is False, [cards, folded])
 
     # ----- phase 9e: fixed shapes. With one tile, every edge of Mirror boxes and Triangle kaleidoscope is a mirror:
     # sculpting, smoothing, roundest, mutations and fitting change nothing and say why; painting works; two tiles sculpt
