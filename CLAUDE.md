@@ -3,6 +3,11 @@
 A tessellation editor in one self-contained HTML page (`index.html`): canvas 2D, no dependencies. Hosted
 with GitHub Pages from `main`.
 
+**The detail lives in `CODE-NOTES.md`** (every feature, phase and file: names, data shapes, why things are the way they
+are). This file keeps only what every session needs. Before changing an area, search `CODE-NOTES.md` for its file number
+(`08b`, `17e`) or its function names, and read that section. When you finish a step, add its detail there, and only a rule
+that every session needs here.
+
 **`index.html` is built, never edited by hand.** Edit the pieces in `src/`, then run `python build.py`.
 - `src/page.html`: markup, styles and controls, with one marker line where the code goes.
 - `src/js/NN-name.js`: the code, one file per section, joined in file-name order into the page's single
@@ -10,6 +15,10 @@ with GitHub Pages from `main`.
   `push` and `cache` through that shared scope. To add a piece, pick a number that puts it in the right order.
 - `build.py` keeps whatever line endings `index.html` already has (Windows checkouts use CRLF), and
   `build.build()` returns the page text for the checks. Commit `index.html` together with `src/`.
+- Generated, never edited by hand: the icon symbols `i-...` in `src/page.html` (`node tools/make_icons.js` from
+  `mockups/icon-set.js`; a new icon = a drawing there plus a line in `USE`), `29a-starter-data.js`
+  (`tools/make_starters.py`), `28b-repeat-pictures.js` (`tools/make_repeats.py`; a new kind of repeat needs a run of it
+  and a place in `REP_GROUPS`). Re-run the tool, then build.
 
 ## Working with the owner
 - Explain things in plain, everyday language, with step-by-step instructions for anything technical.
@@ -17,6 +26,7 @@ with GitHub Pages from `main`.
 - The owner values speed: it should stay smooth. Measure, do not assume.
 - Say plainly when something cannot be done as described or was not tested.
 - When a phase is pushed, update the Progress block in `README.md` (bars, counts, date).
+- Do not copy code from other projects without checking its licence with the owner.
 - How to report (owner, 2026-12-16), in any message that finishes a step or needs something from the owner:
   1. Open with one plain sentence on where things stand: what is done, and whether it is live or only on the owner's computer. Bold the key words.
   2. "What changed": short bullets in everyday words, from the owner's side of the screen (what they will see or can now do), not the code. Bold each thing's name at the start of its bullet.
@@ -26,769 +36,108 @@ with GitHub Pages from `main`.
   6. If something needs the owner's decision or yes (such as pushing live), end with that one question alone in its own paragraph, naming the action in plain words. Otherwise ask nothing.
   Short: headings only when they help, no recap of what they already know, no jargon (explain any unavoidable technical word in a few words).
 
+## How to work
+`ROADMAP.md` holds the owner's briefs word for word, the decisions made, and the phase list with status; read the part
+for the phase in hand. Work one phase at a time: run `tests/check.py` and `tests/bench.py` before and after, commit per
+phase, update ROADMAP.md, `CODE-NOTES.md` and (if needed) this file, then stop and tell the owner what changed, what to try
+and what was not tested. **Do not push until the owner has tried it and said yes.** Sub-agents (Sonnet) only for review and
+testing, not parallel edits. Add a check before refactoring an area that has none.
+
+**Where things stand: `HANDOVER.md`** (what is live, what is left, known flaky checks). Recently done and pushed: drawing
+with objects (I8 steps 1-3: copy/paste `08h`, corner shapes `08i`, select reshaping in `08e`, the object list `08j`/`17i`),
+the print kit (phase 11, `32b`), and the fine triangle grid (phase 13 steps 1-2, `02b-grid-fine.js`). Next steps each
+need the owner's go first.
+
 ## Checks (run from the repo root)
-- `python tests/check.py`: pass/fail safety net, all of it in about 3-4 minutes (2026-12-14; it was 18). Its first check fails if
-  `index.html` does not match a fresh build of `src/`. While working: `python tests/check.py word` runs only the parts with that word
-  in their title (`--list` shows them with their times). Run all of it before every push; not for changes to notes only.
-- How it runs (a 4-core computer, like the cloud ones, uses all 4; `tests/part_times.json` = part times from a cloud run, so a fresh computer still starts the longest parts first; refresh it now and then from the temp folder's `monotile-check-times.json`): `tests/parts.py` cuts the long middle of `check.py` at its `# ----- title` lines and runs each part in its own browser, eight at once
-  (`CHECK_WORKERS`). A part starts on an empty page with the welcome note put away. The helpers and values it uses from earlier parts
-  are found by their names and carried over, but not what earlier parts did to the page: set up the theme, angle and so on yourself.
-  New checks: give them a `# ----- title` line. Parts sharing a browser page made with `new_page` stay together. A part that fails is run once more on its own; a NOTE says when it
-  then passed. `--one` runs everything in one browser as before; `--record...` always does.
-- `python tests/bench.py`: timings. Compare only runs from the same computer.
+- `python tests/check.py`: pass/fail safety net, all of it in about 3-4 minutes on 8 cores, 8-9 on 4 (a part that
+  fails now and then in a full run, see `HANDOVER.md`, is re-run alone before treating it as real). Its first check fails if `index.html` does
+  not match a fresh build of `src/`. While working: `python tests/check.py word` runs only the parts with that word in their
+  title (`--list` shows them with their times). Run all of it before every push; not for changes to notes only.
+- How it runs: `tests/parts.py` cuts the long middle of `check.py` at its `# ----- title` lines and runs each part in its own
+  browser, eight at once (`CHECK_WORKERS`; a 4-core computer uses all 4; `tests/part_times.json` lets a fresh computer
+  start the longest parts first). A part starts on an empty page with the welcome note put away. Helpers and values
+  from earlier parts are carried over by name, but not what earlier parts did to the page: set up the theme, angle and so on
+  yourself. New checks: give them a `# ----- title` line. Parts sharing a page made with `new_page` stay together. A failing
+  part is run once more on its own; a NOTE says when it then passed. `--one` runs everything in one browser; `--record...` always does.
+- `python tests/bench.py`: timings (runs without the graphics card). Compare only runs from the same computer; it swings
+  about 10%. To judge a refactor, time old and new `index.html` side by side in one browser, alternating, and compare medians
+  (keep the old page with `cmd /c "git show HEAD:index.html > file"`; PowerShell's `>` writes UTF-16).
+  `python tests/bench_real.py gpu|soft|slow` times real drags frame by frame. Drag frame target: p95 under 16 ms.
 - Both need Python with Playwright and its Chromium (`pip install playwright`, `playwright install chromium`).
-- `tests/golden_push.json` fingerprints 60 push results. Re-record (`check.py --record`) only after a
-  deliberate change to pushing, never to make a failure go away during a refactor. If it fails on a fresh,
-  unchanged checkout, the computer differs from the one that recorded it: record once before starting.
-- `tests/golden_more.json` fingerprints 149 results of smoothing, grow/carve brush, roundest, fit to a
-  drawn shape, outlines (smoothed, straight edges), tile colours, changing detail, two-tile families and
-  painted art after a push and a smoothing step. Same rule: re-record (`check.py --record-more`) only after a
-  deliberate change to one of those.
-- A grid check confirms each grid's pieces agree (see "The grid" below); it loops over `GRIDS`, so a new grid
-  is checked automatically. The triangle grid also has real-mouse gap-free checks at every detail level,
-  save/open and reload. `tests/golden_tri.json` fingerprints smoothing, brush, fit, outlines, colours and
-  paint per group, one and two tiles, as labelled entries (`p6/36/2/soften`), so a new group only adds
-  entries. Mutations, replay and Surprise me on triangles were only tried by hand. Triangle starting tiles
-  are checked for straight edges (counted corners), placement near the middle, no gaps and copies agreeing;
-  "Size of tile A" is checked hidden in One tile mode and shown in Two tiles mode.
-- Two more checks: two-tile Grow/Carve strokes (with "keep in one piece") never empty a tile or leave it in
-  pieces (a brush step that would is undone, like a push); a tile filled with one colour stays 100% filled
-  after big pushes. Puzzle mode was removed at the owner's request.
-- Saves: every sample in `tests/saves/` opens as the old page opened it (files, the tile and aperiodic
-  autosaves, a kept design), re-saved as v4 reopens the same, both Open buttons open either kind, newer,
-  foreign and damaged files (including a late failure) change nothing and say why, and opening a design
-  with the other tile count keeps the one it replaces.
-- `bench.py` includes `36 p3`, `72 p3`, `72 p6` and `72 p31m` rows for the triangle grid. It swings by about 10% between runs. To judge a refactor, time the old and new `index.html`
-  side by side in one browser, alternating, and compare medians (an old-vs-old run shows the noise).
-- Painting tools are driven with the real mouse (every tool, stamps, rainbow, pick, clear + undo) on four
-  setups and fingerprinted in `tests/golden_paint.json` (Math.random is seeded); re-record
-  (`check.py --record-paint`) only after a deliberate change to a painting tool. Touch is checked with real
-  multi-finger touches (CDP `Input.dispatchTouchEvent`): one-finger push/paint, pinch zoom without editing,
-  aperiodic pan and pinch. `bench.py` ends with frame times during a real 2-second drag (work behind each
-  drawn frame, p50/p95, and the release); the target is p95 under 16 ms.
-  It counts script time only (pointer handlers plus `draw`), not the browser's own layout and painting,
-  and each case is one run of about 120 frames, so p95 rests on few samples. Like `golden_push.json`,
-  `golden_paint.json` may need re-recording once on a different computer; spray and googly eyes assume one
-  pointer event per mouse move, so they are the likeliest to differ.
-- The frame (phase 3): every visible control has a tooltip (on itself or its label/slider row); tool keys and
-  the panel page; Explore toggles its page (Export opens the export window, phase 7d); Pan tool, Space and the middle button pan without
-  editing; zoom button and Fit; One tile view; G and the eye; a kind of repeat keeps its tile (and Undo);
-  New and Reset to roundest ask first; ?, light/dark remembered, fold; aperiodic mode in the same frame.
-  Tests run at 809 x 850 (bench at 989 x 900), so the drawing is the size it was beside the old side
-  column and mouse fingerprints land where they did. Random drags stay left of the panel.
-- Touch and pen (phase 4): two- and three-finger taps (both editors), two-finger pan, pen pressure via CDP
-  `Input.dispatchMouseEvent` with `pointerType:'pen'` and `force`, a touch right after the pen is ignored,
-  and the phone layout at 390 x 844 (44-pixel targets, sheet up/away, More, handle). Phone checks click with
-  the mouse; no real phone has been tried.
-- Phase 5 checks: every kind of mix gives four colours, My mix survives a file and a reload, a following ink
-  shows each copy's own colour darker (read from the canvas) before and after a colour change and after reopening,
-  the welcome note shows once, and every starter opens gap-free with Undo going back.
-- Phase 7a checks: My designs save/update/save as new/rename/open (asks first)/copy/delete + Undo, reload, aperiodic
-  entries, a file forgets the entry. IndexedDB is not cleared between checks inside one run (a fresh browser each run).
-- Phase 7b checks: links round-trip on a fresh page (`browser.new_page`, its own storage), ask/Undo, two-tile links,
-  dropped painting, damaged links, aperiodic links. Undo restores the tile, not the view, so those compare shapes only.
-- Phase 7d checks: window opens/closes, keys wait, preview shape and size text per size, picture and colouring page
-  sizes read from the PNG header, 3D mm follows the slider, options per kind, aperiodic picture size, phone fit, and
-  every export's file name.
-- Phase 8 checks (`CURVES`): every group, one and two tiles: trace, random point moves, random points inside exactly one
-  copy's curve, cells agree, mirror sides straight, file round trip; real mouse: key 4, click adds (cells unchanged), drag,
-  nudge (one Undo), lock, double-click removes, file, link, a push lets the curve go and Undo brings it back, phone bar.
-- Phase 9b checks: mirror marks only on real mirror edges (every group, one and two tiles, after pushes and a smooth
-  step), centred on a straight mirror edge; real mouse: shown on the copy under the pointer, hidden by G, Paint, the switch
-  (stored) and zooming right out, shown in One tile view, never drawn by exports; the two card groups and the new names.
-- Paint P1a checks: a real-mouse line crosses tile edges with no seam in every kind of repeat (one and two tiles; turning the
-  'lighter' add off makes it fail); old painted samples pixel for pixel (`tests/saves/expected_pixels.json`, made with the page
-  before strokes, at 809 x 850); file and reload keep strokes and look; Detail scales strokes; big stroke paintings leave links.
-  `golden_paint.json` fingerprints the strokes (`artSave`) since P1a.
-- Paint P1b checks: a real-mouse push in every kind of repeat (one and two tiles) keeps the line's points in their own copy
-  (measured before letting go, points within about a cell of an edge left out: tidying may then hand torn-off bits over),
-  draws the moved line without gaps (pieces squeezed under 3 px skipped), Undo gives the strokes back, and the bent
-  picture while dragging differs from the result in under 6% of pixels (also with WebGL off, `glb=false`); smoothing and
-  Reset to roundest on 7 kinds, one and two tiles (no gaps; smoothing also keeps copies); moved strokes save unchanged.
-  A test wraps `moveRecipe` to see where the original points went.
-- Paint P1c checks: every kind of stroke (pencil, spray, rectangle, filled ellipse, four stamps, rainbow, a following ink,
-  eraser, fill) painted with the real mouse on p1, p6, p6m; the SVG tile drawn by the browser matches `tileCanvas` (under 3%
-  of pixels, the outline), has no `<image>` and a `<mask>`; reused copies match copy-by-copy drawing; Save draws fresh.
-- `python tests/bench_real.py gpu|soft|slow`: real drags timed frame by frame (bench.py runs without the graphics card, so it looks slower than a normal computer).
-- The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
-  slicer. Add a check before refactoring an area that has none.
+- Fingerprint files: `tests/golden_push.json` (push), `golden_more.json` (smoothing, brush, fit, outlines, colours, detail,
+  two tiles, paint after push), `golden_tri.json` (triangle grid, labelled entries), `golden_groups.json` (newer square
+  groups), `golden_paint.json` (painting tools by real mouse, Math.random seeded). Re-record (`--record`, `--record-more`,
+  `--record-paint`, `--record-fine` adds only missing fine-grid labels) **only after a deliberate change** to what they cover, never to make a failure go away during a
+  refactor. If one fails on a fresh, unchanged checkout, the computer differs from the one that recorded it: record once
+  before starting.
+- Saves: `tests/saves/` has a sample of each old format with `expected.json` (and `expected_pixels.json` for old paintings).
+  A new format version adds a sample of the outgoing one; re-record with `--record-saves` ONLY on the page from before the change.
+- Tests run at 809 x 850 (bench at 989 x 900). tests/common.py keeps the side panel open (`window.keepPanel`) and sets
+  `window.noIdeaTip`; checks of what people see use their own page without it. The paint column covers x 88-136 and the
+  paint bar wraps a row more there, so real-mouse strokes start right of it and at y 250 or lower. A tap sent right after
+  CDP touches can lose its click: use `click`. Helpers in check.py: `sculpt`, `pattern`, `to_paint`, `to_sculpt`,
+  `paint_tool`, `new_tile`, `to_mode`, `to_doodle`, `gal_click`, `downloads`, `open_export`.
+- The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a slicer.
 
-## How the code is laid out
-Sections are marked `// ---------- name ----------`; each starts its own file in `src/js/` (`00-basics.js`
-holds `$`, `cv`, `ctx`, `mod`). The aperiodic module (`const aper`) is one closure split over `27a`-`27g`
-(shapes, drawing, edge editor and saving, edge dragging, pattern pointer, export, controls): 27a opens it,
-27g closes it, and the pieces share its local names, so they only work joined in that order.
+## The core model (keep these true)
+- A tile is made of base cells (square pixels or triangles). Base cell k stores its species `S.s[k]` and an integer affine
+  copy `S.h[k]`, so gaps and overlaps are impossible by construction. Keep that. Never edit an entry of `S.h` or an outline
+  in place (`outlinesNow` keeps the last outlines); anything new an outline depends on goes into its key.
+- Everything that depends on cell shape goes through `GRID` (`02-grid-square.js` documents each method; `02-grid-triangle.js`).
+  `GRIDS` lists them; a grid check loops over it. Never change a grid's `base()` order: files store one entry per base cell
+  in that order. Cell corners must be whole-number lattice points. For each new symmetry group, prove with a test that tiles
+  are gap-free and symmetric copies agree (`MIRROR_SYMS` in check.py lists the kinds with real mirrors).
+- Paint is strokes (`S.art`, recipes in lattice coordinates, `08b-strokes.js`); the old pixel painting is `S.paint`, drawn
+  exactly as before. A change to a ready picture must call `touch(e)`. Keep `svgRec`/`svgArt` (08c) in step with
+  `drawRec`/`drawRun` when a recipe kind or stamp changes. A new recipe field must be read by `artRead` (strict).
+- Grids: square (`02-grid-square.js`), triangle (`02-grid-triangle.js`) and fine triangle (`02b-grid-fine.js`, each
+  triangle cut in six). Any slider that becomes lattice units goes through `bu()`/`bv()` (05). Surprise me draws from every
+  grid, so a new kind of repeat shifts the seeded checks.
+- `inv()` (01) only inverts size-keeping maps.
+- Frames where only the pointer moved copy back the finished scene (07): anything that changes what `render` draws must
+  call `redraw()`, and anything new it depends on goes into `sceneKeyNow`.
+- Hidden objects (`hd`) are left out by `layerArt` (08a), the one door every drawing, tap, fill and pick goes through;
+  code that walks `S.art` itself must skip `hd` by hand.
+- Shared helpers: colour maths `rgbOf`/`mix`, point in polygon `polyHas`, remembered switches `keepSwitch`.
+- Speed: hot loops ask the grid once (`lookupFor`) and avoid spread calls and throwaway arrays per cell or per pixel.
+  Avoid `Math.max(...array)` on point lists.
+- Aperiodic editor (`const aper`, one closure split over `27a`-`27g`, plus `27d2`): the pieces only work joined in that
+  order. Only side shapes change, never layouts. A2 sides must stay straight.
 
-**The frame** (`src/page.html`, `17-interface.js`, `28-frame.js`): the canvases fill the window; floating
-pills (`.pill`) hold the mode switch, New/Export/light-dark/help, the tool strip (`#strip`), Undo/Redo and
-the view pill. One panel (`#side`) shows one `section.page[data-page]` at a time: `showPage(name)` and
-`syncPage()` pick it from the tool (`Shape`, titled Sculpt, for push/add/remove, `Draw` for paint, `View` for pan) or from
-Pattern/Explore/Designs; in aperiodic mode `Aperiodic` (or More/Designs) (a MutationObserver on `body[data-aper]` resyncs).
-`.tiles-only`/`.aper-only` hide strip buttons per editor. `#sym`, `#detail` and `#akind` stay as hidden
-selects; the picture cards (`data-sym`, `data-akind`) and the Detail segment (`data-detail`, an index into
-`GRID.sizes`) set them and call their `onchange`. Card names come from each grid's `names`; Detail tooltips
-from `GRID.cells`. `syncControls()` (from `refresh` and `syncAngle`) keeps cards and Detail pressed.
-`slots` keeps one tile per kind of repeat and tile count for the visit (not saved). `ask()` asks before New,
-Reset to roundest and a starting pair replace an edited tile (`edited()` compares with `pristine`, the
-tile `fresh()` made); any click elsewhere answers "keep mine", and keys wait while it or the shortcut list
-is open. Space pans only when no control has the keyboard; touching the canvas hands the keyboard back.
-Sculpt and Pattern (4c): Push/Grow/Carve are one strip button, `#sculptBtn`, whose icon follows `sculptWith`;
-the `[data-tool=push|add|remove]` buttons are the switch at the top of the Sculpt page (`data-page="Shape"`).
-`#patternBtn` opens the `Pattern` page (cards, Detail, colours, two-tile settings, roundest, More settings).
-`AWAY` lists pages that are not a tool's own; `#strip.away` pales the tool button while one shows.
-Tests reach them through `sculpt(page)` and `pattern(page)` in check.py.
-Matching edges (6): `11b-matching-edges.js`. `outline()` loops also carry `raw` (unsmoothed) and `js` (junction
-indices); `tileSides()` splits them into sides, each with its neighbour copy `nb` (partner = `inv(nb.t)` of the
-side), cached per `shapes()`; `symmetryMarks(s)` finds turning points (fixed points of turns, numbered by
-`turnOrder`) and mirror lines (fixed lines of mirrors; glides have none). `drawMatches` runs from `draw()` while
-pointing with a Sculpt tool, guides on, not dragging.
-Mirror marks (9b): also in 11b. `mirrorRuns()` (cached per `shapes()`) lists, per tile, its mirror edges: sides whose
-neighbour `nb` is a mirror (det < 0) keeping both ends in place, joined per mirror line, ends taken from the drawn outline.
-`drawMirrorMarks` (from `draw()`: guides on, not painting, panning, lasso, Space or Metamorphosis; kept during sculpt drags on `drag.brush`, runs refreshed at most every 150 ms) puts `mirrorMark` (white
-dot, black edge, black M centred by its measured outline) on the copy under the pointer with a Sculpt tool, `cFocus` in
-Curves, or the tile in One tile view; none when the tile is under 60 px or an edge under 36 px. Switch `#mirrorMarks` on the
-View page ("Guides").
-Colour and first run (5): `06b-colours.js` (before 07, which sets colours at start-up: keep its helpers function
-declarations or early consts) holds My mix (`MY_MIX`, `keepMix`, `harmony`) and the inks that follow the tile
-colour: see-through white/black `#rrggbbaa` in `pal`, so `layerCanvas` draws them with alpha over each copy's own
-fill (`followInks`, `follows`, `shadeOf`, `inkLook`, `showTileInks` for Paint's "From the tile colours" row).
-`29b` wires the mix controls, the welcome note (`#hello`, `localStorage` `monotile-hello`, shown only with no saved
-work) and the starter buttons; `29a-starter-data.js` is generated by `tools/make_starters.py` from the drawings in `tools/starter_designs.js` (exact interlocking outlines + stroke recipes;
-`d` = a tile design packed by `compactDesign`, `a`/`z` = a never-repeating design and its zoom; nine, shown 3 x 3) (re-run it, then
-build, if the save format or shaping changes; `--shots` saves pictures to look at). Starters open through `openFile`.
-My designs (7a): `30-my-designs.js`. IndexedDB `monotile`/`designs`, entries `{id,name,created,saved,mode,kind,thumb,data}`
-with `data` the wrapSave text (so opening goes through `openFile`, which now returns true on success and forgets the
-entry via `galleryForget`). `galleryCur` maps 'tiles1'/'tiles2'/'aper' to an entry id; New (tile editor) forgets it.
-Window `#desWin` (R3 step 6; `openDesigns()`); while it is open its messages go through `gallerySay` to `#gNote` and `#ask` is lent to it, as the
-page behind a window cannot be clicked. `gallerySync` (from `syncPage` and `syncControls`)
-keeps the Save buttons current; its state is `var` because those run before 30 loads. `ask(text,yes,no,words,always)`
-also asks before Delete. The aperiodic module exposes `save()` and `meta`.
-Share by link (7b): `31-share-link.js`. `page#d=` + base64url(deflate-raw(JSON of the v4 wrapper, meta name only)); tile
-designs packed by `compactDesign` (`c:1`, s string, maps `u`, indices `i`, width `w`), unpacked by `expandDesign` (also
-used by `starterSave`). Painting dropped over `LINK_MAX` characters. `openLink` runs at start-up and on `hashchange`,
-switches to the link's tile count first, asks, opens through `openFile`, and removes the hash. Unpacking is capped.
-Export window (7d): `32-export-window.js`, `<dialog id="xwin">`, opened by `#exportBtn` (`openExport`) in both editors.
-Kinds `[data-x]` (pattern, colouring, tile, svg, patsvg (aperiodic), 3d, link, project); options carry `data-for` (kinds
-they belong to) and keep their old ids (`mm`, `depth`, `which`, `amm`, `adepth`, `share`, `save`/`open`/`file`,
-`asave`/`aopen`/`afile`). Sizes in `XSIZES` ("screen" = the canvas's own pixels). `printCanvas(w,h,blank)` (18) and
-`tileCanvas()` (15) return canvases; the aperiodic module's `exports` (`patternCanvas`, `tileCanvas`, `tileSvg`, `patternSvg`,
-`solid`, `tileMm`, `file`) draw through `paintTiles(a,w,h,k,bg)` (27b). `save()` also writes to `#xDone` (`xNote`), since the
-modal covers `#status`. Keys wait while the window is open. Tests use `downloads(page, items)` / `open_export` / `close_export`.
-Curves (8): `11c-curves.js`; tool `curve` (key 4, fourth `[data-tool]` on the Sculpt page, `.page.curves` swaps `.nc`/`.cvo`
-children). `S.curve` = `{sig,P,sm,sd,lp}`: P per side [corner,handle,handle,point,...,corner] in the tile's own lattice
-coordinates, sm smooth flags per point, sd per side `[species, partner side, map onto it, reversed]`, lp sides per species
-in loop order. The curve carries its own topology (traced once by `curveTopo`/`curveFit` from the cells' junctions), so
-it does not depend on the cells after tracing. It counts only while `sig===cellSig()` (`curveNow()` drops a stale one);
-`shapes()` then returns `curveShapes()` (pts = the flattened curve, `edge` = the cells' own outline for 11b). In Curves mode
-an untouched tile shows a fresh tracing (`cTraced`, not in S). `rigOf(cur)` ties points with a union-find whose links carry
-maps (pos = T(root)); a root's stabiliser group is averaged over (`rigProject`): turning points stay put, mirror points
-slide. `curveApply` hands cells over (`cellsFor`: each base cell to the one copy whose curve holds its centre, else the
-edit is refused), then morphPaint/remember like commit; `curveKeep` for changes that keep the shape. `cFocus` (the copy points are drawn on) follows the pointer only while nothing is picked (`cSel`);
-a click away from the picked copy clears `cSel` and refocuses (`curveFocus(at,true)`). Live drags live in
-`cLive` (tied to `drag`), nudges in `cNudge` (settled by a timer, undo/redo, tool change). `copy()` carries `curve`, and
-`changed()` compares it. Saved as the optional `design.curve` (`curveSave`/`curveRead`, checked by building the rig).
-Calmer layout (4b): `say(t,stay)` fades messages after a few seconds; `fadeUi` adds `body.drawing` during a
-stroke (push/grow/carve/paint, aperiodic doodle) so pills and the panel fade, switch `#fadeUi`, remembered in
-`localStorage` `monotile-fade`; `showRedo` hides Redo with nothing to redo (`aper.canRedo` for aperiodic);
-rarer settings sit in `details.more` ("More settings"; tests open them with `d.open=true`).
-Slots keep the corner angle too; a new Slide/Half-turn tile after a fixed-angle group starts square. Pan is `panX`/`panY` in screen pixels inside `screen()`; Fit clears it. `single`
-(One tile view) and `guides` only change `draw()`, never exports. In One tile view the hidden copies do not react:
-`sideAt` looks only at copy I of each tile, `curveFocus`/`curveDraw` keep `cFocus.t` at I, and a stroke must start on the
-shown tile (Push and Carve: or with the brush reaching its outline, `shownNear`), else it says so and does nothing. A
-stroke that starts on the tile still paints across its edges as usual (the art wraps round, as in the pattern). Functions in 28 that earlier files call
-during start-up are function declarations (hoisted); keep them so. The look is `html[data-look]`,
-remembered in `localStorage` `monotile-look`.
-Phones (below 700 px, phase 4): the strip is a bottom toolbar, `#side` a sheet above it (`fold()` puts it
-away; `sizeSheet()` sets its height and `--sheetH`, which lifts Undo/Fit; `#grab` resizes it). Tapping the
-tool in use toggles the sheet; Pan, Explore, New and Export are reached through the `More` page
-(`data-proxy` buttons click the real ones). Two fingers zoom about their midpoint and move the view
-(`zoomAt`; the wheel zooms about the pointer); a two-finger tap undoes and a three-finger tap redoes
-(detector at the end of 28, both canvases). Pen pressure scales `brushPx` (`pressure`); touches within
-1 s of pen use are ignored (both canvases). The aperiodic canvas also zooms about the fingers and pans with
-two (within its usual 60-unit reach); its third finger starts nothing. Crossing 700 px puts the sheet away or opens the panel. The sheet opens low (`peeking`, `peekH`): down to the
-element marked `data-peek` on the page shown, else halfway; `#pullUp` ("Pull up for more") shows when more is below.
+## Rules for adding things
+- Keys: `COMMANDS` (`35-commands.js`) is the only place a key is given to anything; a new tool or window gets a line there.
+  Never write a key into a tooltip (they come from `keyTips()`).
+- A new window goes in `MOVERS` (28d); keys must wait while it is open. A new preference goes in `POPS.prefs`. A setting
+  with a slider in a pop-up goes in `CMD_POPS` (36). A paint setting worth remembering goes in `ringUses` (39). A new
+  right-click pair gets a line in 28e, the shortcut list and the checks. Everything on the quick wheel also needs a button elsewhere.
+- The side panel (`#side`) is never shown on a computer; it is the home of the controls that bars and pop-ups borrow
+  (`popLend`), and the phones' sheets. Borrow controls, never copy them (ids stay unique).
+- The tool in hand is `body[data-inhand]`, aperiodic drawing `body[data-adraw]`: never `data-tool`/`data-atool` on body,
+  which would match `[data-tool=...]` queries.
+- Functions that earlier files call during start-up (in 06b, 17b, 17d, 28 and others) are function declarations or `var`:
+  keep them so.
+- Leaving a design by any way out must call `galleryFlush()` first.
+- `single` (One tile view) and `guides` only change `draw()`, never exports.
+- Exports: `save()` uses the claude.ai downloads feature when present and a normal browser download otherwise. Keep both paths.
+- The little tile creature with eyes is the tab icon and a mascot: playful places only, never the drawing tools. An icon
+  button in use gets `--plate` with a 3 px `--on` bar, never solid blue.
+- Follow the thread (`08f-thread.js`) is a novelty the owner keeps unless it breaks; no more effort on it.
 
-**One tile / Two tiles editor** (canvas `#c`)
-- A tile is made of base cells (square pixels or triangles). Base cell k stores its species
-  `S.s[k]` and an integer affine copy `S.h[k]`, so gaps and overlaps are impossible by construction. Keep that.
-  `setup()` fills `G.cells`, `G.centres`, `G.K` (cell count) and the `lookup` table for the chosen group.
-- `GROUPS` holds the symmetry groups p1, p2, p4, pg, pgg, pm, cm, pmg, cmm, p4g, pmm (cmm and p4g made by `closure`
-  from generators, with a colour plan `paint4` from `withPlan`, used by `colour()`), acting on lattice coordinates; a shear angle
-  makes rhombuses.
-
-**The grids** (`src/js/02-grid-square.js`, `02-grid-triangle.js`; `GRIDS` lists them, `GRID` is the current one)
-Everything that depends on cell shape goes through `GRID`. A cell is a pair of whole numbers; the grid says
-where its centre and corners are in lattice coordinates, and symmetry maps move centres onto centres.
-`setup(N,sym)` picks the grid from the group name (`gridOf`; names are unique across grids). A grid provides:
-`name`, `groups`, `freeAngle`, `angle`, `sizes`, `cells`, `names`, `cellArea`, `base(N,G)`, `centre`, `cellAt`, `key`, `id`,
-`ownerAt`, `inUnit`, `slots`, `wrap`, `lookupFor`, `steps`, `types`/`type`, `near`, `boundary`, `around`,
-`corners`, `vertexSteps`, `clamp`, `raster` and `basis`. Each has a comment in the square file.
-- Triangle grid: lattice at 60 degrees, each unit rhombus cut into two triangles; cell [x,y] is type x&1 in
-  unit (x>>1, y). Groups: `p3` (third turns), `p6` (sixth turns), `p31m` (third turns + mirrors along
-  grid lines). Detail sizes 18/36/72; the six-member groups repeat over 4/3 of that (24/48/96) so tiles
-  have similar cell counts. Repeat lengths are multiples of 6, so every turning point is a vertex and every
-  mirror runs along edges: no cell maps onto itself. Starting tiles come from `TRIANGLE.start` (straight
-  edges: p3 a regular hexagon, p6 and p31m four-sided shapes), laid out by `startTile` in `fresh()` as the
-  copy nearest the middle of the view. Never change `base()` order: saved files store one entry per base
-  cell in that order (a check guards it); change `start` instead. `p6m` needs mirrors through triangle middles, which
-  would cut cells, so it is the p3m1 triangle with those mirrors acting on paint only (9f); `p3m1` needs a repeat turned 30
-  degrees as a smallest repeat, but works as a 3t x 3t repeat (added in 9e). Base cells are the
-  triangles nearest a point (one per matching set), cached per size.
-- Mirrors put cells beside their own mirror image. `mirrorOf` stops tidy and the brush handing a cell to
-  its own mirror image (it bounced back and forth, so tidy failed and tiles broke). Rotations around a
-  vertex also put copies side by side (square p4 too); handing a cell round those is fine and unchanged.
-- Groups with more than 4 members colour copies 5 and 6 as darker shades of the first three theme colours.
-- Two tiles work on the triangle grid. The square starting families (`FAMILIES`, `p1`) are made from a rule per point of the plane; the triangle ones (`TFAMILIES`, `13-two-tile-families.js`, phase 10: Hexagons and triangles, Triangle checkerboard, both `p3`) are a group plus two seed points, every cell going to the nearest copy of a seed (distance squared on the screen, B's raised by a weight `w` so A gets "Size of tile A"'s share; `nearSeed`, `buildTriPair`). The pairs START with an exact straight-sided curve (`exactTile` in 13, after `tidy`+`recentre`): `exactCurve` traces the topology with `curveTopo`, snaps every junction to the point where three seed copies cost the same (`exactSnap`; the copies of a seed are one set in any tile frame, so no frame work), drops sides that collapse to a point, makes each side `bezLine` with partners carried over, and `cellsFor` hands the cells over; `S.curve` is set, and any failure silently leaves plain cells. `buildTriPair` puts `w` in a gap between different cell differences, counted as `cellsFor` will see them (`CELL_HAIR`, 11c: `cellsFor` tests every centre a hair to one side so a row of centres lying exactly on a straight side goes to one tile). `famOf(name)` finds either; `family` remembers `sym` too; `pickFamily` starts fresh on the family's own group; `fixed:true` = no resize (like the square Checkerboard). Hexagon flowers on `p6` was tried and dropped (did not read as hexagons). Saved files
-  store `sym`, which names the grid; old files have square groups.
-- Cell corners must be whole-number lattice points (paint keys them as `v*10000+u`). `1.5*S.N` is the paint
-  layer's margin on every grid. The two-tile families are written in square lattice terms. STL export
-  rasterises the outline and produced a file for p3, but no slicer has seen it.
-- `tileKey(s,t)` gives each tile copy one number (used by smoothing votes); it assumes turning parts made of
-  -1/0/1, true for every group so far. Mirror groups on triangles keep that; check before adding others.
-- Speed: hot loops ask the grid once (`lookupFor` builds a specialised `lookup` per setup) and avoid spread
-  calls and throwaway arrays per cell or per layer pixel.
-- Paint: one `Uint8Array` of 768 x 768 palette indices per species, copy-on-write, `a.stamp` marks changes.
-  `morphPaint` and `pushPaint` move art with the shape. Grow and Carve leave art in place (`finish` calls
-  `pushPaint` with no movement, only when the cells changed); only Push, smoothing, fit and Curves move it. Only a few layer canvases are cached.
-  `pushPaint` fills cells a tile gained by tidying, and pixels whose source lay outside the old outline
-  (`masksBefore`, once per drag), with the nearest colour; pixels left unpainted on purpose stay unpainted.
-- `push` composes many small warps that respect the symmetry group.
-
-**Aperiodic editor** (canvas `#ac`, module `const aper`)
-- Layout generators sit above the module: spectre, hat family, Penrose rhombs, kite and dart,
-  Ammann-Beenker (cut and project), Ammann A2 (golden bee substitution).
-- Only side shapes change, never layouts. Hat uses a proportion slider. A2 sides must stay straight.
-- Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
-
-**Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-straighten` for Hold to straighten (P8), `monotile-brushes` for My brushes (P9f), `monotile-bends` and `monotile-brushdraft` for the bend dots switch and the unfinished brush (I7), `monotile-hello` once the welcome note is put away, `monotile-ring` and `monotile-ringtip` for the hot ring, `monotile-keys` and `monotile-keysmoved` for changed keys (R1 batch 6),
-`monotile-gallery` for which My designs entry each editor came from). Old saved projects must keep opening. Every file and autosave is one wrapper,
-`{app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}` (`wrapSave`); v4 (paint P1a) adds the optional `design.art`, v3 files open unchanged. I8 step 3 adds, with no new version, the optional recipe fields `nm`, `hd`, `gi` inside `design.art.g` and `design.art.gn` ({group number: name}); an older page reads such a file without them (it would show hidden objects).
-`upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
-`app:'spectre'`); `openFile` opens any design in the right editor. `tests/saves/` has a sample of each old
-format and `expected.json`, how the page before v3 opened them. A new format version adds a sample of the
-outgoing one; re-record with `check.py --record-saves` ONLY on the page from before the format change.
-
-**Exports**: `save()` uses the claude.ai downloads feature when present and a normal browser download
-otherwise. Keep both paths.
+## Saving
+Every file and autosave is one wrapper, `{app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}`
+(`wrapSave`). Old saved projects must keep opening: `upgradeSave` in `16-project-files.js` is the only code that reads older
+shapes; `openFile` opens any design in the right editor. Optional new fields can be added without a new version when an
+older page simply ignores them (as I8's object names, hiding and groups did). Compare saved data as parsed objects (key order differs).
+localStorage keys all start with `monotile` (full list in `CODE-NOTES.md`, "Saving"); a new one goes there.
 
 ## Traps already hit
 - Distances for push are in screen units (`S.N*M.s`), not grid units.
 - Translating a whole copy uses `S.h[k]=[1,0,0,1,m*N,n*N]` (sign matters).
 - The self-crossing test ignores "touching" between points a few steps apart, otherwise sharp corners
   (36 degrees in kite and dart) are rejected wrongly.
-- Compare saved data as parsed objects; key order differs.
 - A layout can look right and have gaps once edges are curved. Verify with the coverage check.
+- Mirrors put cells beside their own mirror image: `mirrorOf` stops tidy and the brush handing a cell to its own mirror image.
 - Zoomed right out, the spectre patch runs out before the screen does. Known, not yet fixed.
-- The hat layouts were written from the published construction. Do not copy code from other projects
-  without checking its licence with the owner.
-
-## Next big job: triangle/hexagon grid, fully integrated
-Goal: 3-way and 6-way rotation (and later hexagon + triangle pairs) working with push, painting,
-smoothing, mirrors, two tiles and exports, while staying smooth.
-
-Do the core work in one session. Sub-agents are for independent review and testing, not parallel edits.
-Commit after each step; stop and report after steps 1 and 2.
-
-1. DONE: Split the source into small files with a tiny build script that still produces the single
-   `index.html`. No behaviour change (the first build was byte-identical). Rollback tag: `before-hex`.
-2. DONE: Put the square grid behind a grid interface (cell indexing, neighbours, symmetry operations, cell
-   geometry, outline tracing, sampling for warps). All 60 push and 149 other fingerprints still match.
-3. DONE (awaiting owner's try): triangle grid with one tile, 3-fold rotation (`p3`) and push. Painting,
-   smoothing, fit and exports already run on it through the grid interface; they are not fingerprinted.
-   Painted smoothing at 72 now costs about 4 ms per click on p3, 9-14 on p31m and 16-23 on p6 (squares at
-   64 about 3-4), after phase 2d; what is left on p6 is mostly morphPaint (relax about 5 ms, anatomy 2).
-4. DONE (awaiting owner's try): triangle fingerprints; `p6` and `p31m`; two tiles on triangles. Painting,
-   smoothing and exports work on all three groups (checked by fingerprints and by hand; exports produce files).
-5. Possible next: hexagon + triangle pairs, `p3m1`/`p6m` on a finer grid, faster morphPaint relaxation.
-
-For each new symmetry group, prove with a test that tiles are gap-free and symmetric copies agree.
-
-## Next: the big paint update
-Planned in ROADMAP.md ("Paint update", phases P0-P13; owner's brief in `PAINT_BRIEF.md`, look reference
-`mockups/brushes.html`). Comes before phases 10-12. Paint becomes strokes (recipes) drawn at screen resolution
-instead of 768 x 768 palette pixels; old pixel paintings stay as an "Old painting" layer drawn exactly as before;
-save format v4. Same working rules as below.
-P0 done: `bench.py` has a fixed 200-stroke "busy painting" (`BUSY`, `window.__busy(N)`), painted through today's
-pencil (`paintShape`); when the foundation changes, change only its `paint()` so the same strokes are timed. Rows
-`busy ...` and `frames ... paint busy` / `push busy`; baseline in ROADMAP.md (Phase P0).
-P1a done and pushed: `08b-strokes.js`. `S.art` is an immutable list of records `{s,T,g}`: `g` a recipe in lattice
-coordinates shared by every copy it touched (`line{p,w,ws?,cs?,e?}`, `dots{p,r,cs?}`, `rect`/`ellipse{o,F,w,f}`, `stamp{o,F,kind,a}`,
-`fill{loops}`; colour `c`, `#rrggbbaa` for following inks), `T` = inv(copy map) into tile `s`'s own frame. A stroke's records
-sit side by side in the list. Widths are in `basis(0)` units ("B-space", cell edge 1). One ready picture per tile kind and
-slot ('screen', 'x' for exports) in B-space at screen scale (`artPicture`), added to a stroke at a time (`drawRun`/`drawGroup`:
-see-through inks and the eraser draw the whole stroke, every copy and mirror image, solid on a scratch canvas and lay it on
-once, so a stroke never darkens itself; rainbow strokes go piece by piece over all images (`drawPieces`), newest on top; eyes
-layer by layer). The stroke being drawn goes on its own layer a piece per frame (`liveUpdate`, `e.liveCv`/`e.shown`), built
-once per frame, not per copy. A zoom change reuses the old picture until a 180 ms pause. `artVer` counts picture changes.
-`render` (07): on screen, strokes come from one repeat picture (`repeatArt`, `rep`): the `G.W x G.H` block with every copy
-overlapping it cut to its outline and added ('lighter', so soft cut edges add to exactly one: no seams), filled over the
-screen as a pattern; remade only when shapes, scale or `artVer` change. Exports, One tile view, Metamorphosis and zooming far
-in (`repFits`) draw copy by copy onto `strokePlane` the same way. Outlines come after paint. Timing note: the browser paints
-recorded drawing later, so bench.py's script times flatter the pattern; force a one-pixel read to compare fairly. Eraser = `e:1` line drawn destination-out (it also rubs out the Old painting through `legacyErase`). Fill rasterises
-the tile and its art, floods within `FILL_TOL`, traces the area (`traceRegion`, `thin`) into `fill{loops}`. `S.paint` is
-the "Old painting", drawn and moved exactly as before (checked pixel for pixel: `tests/saves/expected_pixels.json`).
-Saved as v4 `design.art={g,r}` (`artSave`/`artRead`, strict); v3 still opens. Detail changes scale art (`artScaled`).
-P1b done and pushed: strokes follow the tile (end of 08b). A change of shape is a movement of the whole plane that keeps the
-symmetry, so moving a recipe's points once (`moveArt`/`moveRecipe`) moves the stroke in every copy. A recipe nothing moves comes
-back as it was (its records kept, so pictures need not change); a moved one gets its records made again (one per copy its
-`boxesOf` touch, owners per lattice unit remembered for the whole call); a fill keeps its records.
-Push: `push()` returns f with `f.steps`; on release (`finish`, also breed's `mutate`) `artPushed` undoes each step exactly with
-`forwardOf` (Newton, slope measured close by, steps shortened until better; a plain repeat circled in squeezes and left points
-5 cells off). `field()` has a 32 x 32 map of where any copy's grab reaches (same results). Smoothing, fit, roundest, Curves and
-two-tile changes: `morphPaint` (09) gets each tile's corner movement from `tileWarps` (shared with the Old painting, same numbers)
-and `artMorphed` carries it to every copy through `ownerAt` and `GRID.blend` (new grid method, blends corner values like
-`raster`). Only when sym, count and N are unchanged and the commit left `S.art` alone. Lines get extra points where bent (not
-finer than half a cell); widths follow the squeeze across the line (`stretchAt`, both sides for smoothing, one for a push;
-`across`, 0.04-8x), like paint on rubber; shapes stretch over their own size, stamps only scale. `drawRec` draws runs of
-one colour and widths within 4% as one path (moved lines have a width per point). While dragging a push, `artDeco` draws
-`bentPicture`: the ready picture through a 24 x 24 mesh, by WebGL (`glBend`, picture uploaded once per drag), else in 2D
-(still quads in one clip, moving triangles clipped one by one: slow). The mesh is coarser than the real move: a tight swirl
-shows finer stripes than the result. Grow/Carve still leave strokes in place. Exports use the 'x' slot picture (fresh drawing is P1c).
-Busy-painting speed-ups (after P1b, pushed): ready pictures keep snapshots (`snapshot`/`backTo`, at most 6 and 12 Mpx per picture) so
-Undo/Redo redraw from the nearest one; `patchUp` redraws only the 32 x 32 patches (`picTiles`, per record and picture) that
-swapped strokes touch, else gives up (over 60% of patches, or 70% of strokes to redraw); on screen a picture up to 2.5 times
-finer is kept when zooming out, and made 1.25x finer when zooming in. `moveArt` skips strokes `fwd.reaches` says a push cannot
-reach and counts a stroke as moved only past 0.01 cell; `artPushed` caches the forward map on a half-cell grid. bench.py has
-`stress ...` rows (1,000 strokes of 40 points, Undo kept): compare old and new pages side by side.
-Pictures drawn in pieces: when a screen picture needs more than `ART_HEAVY` points drawn again (after patchUp gives up, or a
-new picture of the same key), `startJob` draws into a new canvas in `JOB_MS` slices (`runJobs`, rAF) while `artDeco` shows
-`e.stand` (`standIn`: the push's bent picture if made from this very picture, else a copy of the old one); `steerJob` follows
-list changes, a live stroke or push drag finishes it (`workJob(e,Infinity)`), a key change drops it. `artSettle()` finishes all.
-Tests lower `ART_HEAVY` (a `let`) and must call `draw()` before waiting for `artJobs.size===0`. A push drag during a job bends
-the stand-in (`standPic`) and `runJobs` waits; `steerJob` then takes the bent picture as the stand-in.
-Stirring (repeated pushes stretch lines exponentially): `thinLine`/`thinPath`/`thinLoop` thin moved lines (`THIN`, a
-twentieth of the width, widths within 4%); `moveArt` sets `ptsCap` = `PTS_BUDGET` / records (100-1500) per stroke, and
-`movePath` stops bending past 4x that. `artPushed` works out points exactly in grid squares the push squeezes or turns over.
-Making push steps fold-free was tried and dropped (drag frames too slow). Avoid `Math.max(...array)` on point lists.
-P1c: exports drawn fresh. `render(...,{fresh})` calls `artFresh(c,s)` (08b) instead of `artDeco`: a copy's strokes on a scratch
-canvas in export pixels, laid on unresampled; during `printCanvas(w,h,blank,fresh)` (18) `freshCache` reuses one drawing per
-(tile kind, angle, 1/64-pixel phase) and `wholePixels(M)` nudges M so the pattern's two shortest shifts are whole pixels.
-Only the save button passes fresh; previews keep the ready pictures. `tileCanvas` always draws fresh. The SVG tile
-(`svgText`, 15) writes strokes as shapes through `08c-strokes-svg.js` (`svgArt`/`svgRec` mirror `drawRun`/`drawRec`: keep
-them in step when a recipe kind or stamp changes), in the tile's B-space inside a `p.matrix`*inv(B) group; see-through
-strokes as `<g opacity>`, the eraser as a `<mask>` wrapping all before it (Old painting image included). `artLayerCanvas`
-now only serves the checks.
-P2 (mockup only): `mockups/paint.html`, the planned paint panel (desktop choices A/B, options per tool, palettes, phone,
-later pieces tagged by phase). Approved: layout A, those palettes and keys, copies named "Fish 2" (see ROADMAP).
-P3 done and pushed: the paint panel, `17b-paint-panel.js` (function declarations and `var`: 17 calls them while the page starts). `#paintTools`
-(column beside the strip: `data-paint` buttons, `#shapesBtn` for line/rect/ellipse, which sit in `#shapeSeg`) and `#paintBar`
-(settings of the tool in hand: `#inkBtn` colour dot, shapes, `#filled`, stamp buttons `[data-stamp]` setting the hidden
-`#stampKind`, the `pen` slider, `#paintHint`), shown by `syncPaintDock` (from `syncPage`) only with Paint on its own page;
-`syncPaintBar` (from `setPaintTool`) shows only what the tool uses. On phones `placePaintDock` moves both into the Draw
-page (sheet). `#colourPop` holds the old picker (`#spectrum`, `#shade`, `#current`, `#hex`) and `#dropper`; any press
-elsewhere or Esc closes it. The Draw page (titled Colours) holds `#tileInks` (tile colours, deeper, lighter, four following
-inks with `data-follow`), `PALETTES` in `[data-pal]`, `#rainbowSw` (toggles the hidden `#rainbow`), More palettes,
-`#recent`, Clear. `chooseInk` (palettes, picker, hex, Alt+click, X) also ends rainbow ink; `setInk` does not. Keys B E I,
-[ ] (pen size), X (the colour used before), Alt+click picks. Tests pick shapes through `paint_tool(page, name)`.
-The column covers the canvas at x 88-136 (vertically centred) while Paint shows: real-mouse strokes in tests start right of it
-(the seam and P1b lines are drawn right to left; the canvas keeps the pointer once pressed).
-P4 done and pushed: brush basics. Recipes may carry `op` (opacity, not stamps; eraser strength) and `sf` (soft edge, lines only; drawn with
-`softCore` narrower and blurred by `softPx` once per stroke over `pixBox`, in `drawGroup` and `liveUpdate`; SVG: feGaussianBlur).
-`withLook(rec)` adds them from the bar (`op`, `soft` for `brushStyle==='soft'`, `esoft` for the eraser); `reachW` widens boxes.
-Steadiness: `steadied` (drag.lead, `STEADY_PX`). Speckle = paintTool 'spray' (bar `[data-paint=spray]` in `#brushSeg`);
-`#brushBtn` goes to `lastBrush`; Smooth/Soft are `[data-brush]`. `paintCursor` (17b, from draw()) draws the true-size cursor
-and ghosts, and leaves `paintCursor.ghosts`/`.r` for the checks. Tests pick the brush with `paint_tool(page, "pencil")`.
-P5 done and pushed: layers. `08a-layers.js`: `S.layers` (frozen, bottom first, `{id,name,op,blend,hide}`), `S.old` (`{op,hide}`,
-the Old painting's look; it always stays at the bottom), recipe field `ly` (left out for layer 1). `layerArt(art,id)` is a layer's
-strokes as a list kept per `S.art` (S.art itself when all match), so ready pictures still see what was added. Pictures per layer
-at index `picAt(s,id)` (layer 1 keeps `s`); `touch(e)` counts a picture's changes (`e.v`), and each layer's repeat picture
-(`reps`, a Map in 07) is remade only when its own changes. Layers are laid on whole with `globalAlpha`/`compOf(blend)` in
-`render`, `tileCanvas` and saved pictures; SVG puts each in a `<g>` (`svgLayer`) so erasers mask only their own layer.
-`curLayer` (0 = Old painting, eraser only; not saved) via `paintLayer()`; `rubsOld()`: the eraser rubs out the Old painting
-with one layer only. Pick looks through layers from the top; fill sees all shown layers. Saved as `design.art.ly`/`.old` only
-when not `plainLayers` (`layersSave`/`layersRead`, strict). Panel `17c-layers-panel.js` (`details#layersBox` on the Colours
-page): rows rebuilt only when `list.dataset.sig` changes (so a double-click reaches the name), `layerStep(fn)` = one Undo step.
-Tests stub `artFresh` with `(...a)`: it takes the layer id as a third argument.
-P6 done and pushed: fill and colours. `fillTol()` (Tolerance slider `tol`, 25% = the old 64). Gradient fill: `fillKind` (17b),
-`drag.grad` set by `fillAt`, `gradTo` remakes the recipe on every move (like a shape preview); recipe `fill{..., gr:[ax,ay,bx,by], c2,
-gk?:'r'}` in the fill's grid coordinates, drawn by `gradStyle`, picked by `gradAt`/`mixInk`, SVG `<linearGradient>`/`<radialGradient>`
-(`svGradN` ids). `opOf` leaves a gradient's colour alpha to its stops. In kaleidoscopes it is round about `innerC` (03, set by
-`innerMaps`). `secondInk()` = the X colour. Pick dot in `paintCursor` (`.picked` for checks). Recent colours in `monotile-recent`;
-My palettes in `monotile-palettes` (`myPals`/`keepPals`/`showPals`).
-P6.5 done and pushed: fuller gradients. `08d-gradients.js`: recipe `fill{..., gr, gk?:'r'|'s'|'m', st:[[at,c],...], md?, sh?, ok?, rp?:'r'|'b',
-rn?}` (P6's `c`/`c2` read as two stops by `stopsOf`); `cycleStops` turns midpoints, sharpness and OKLab mixing into plain stops,
-`gradInfo` (WeakMap cache unless `g.live`) adds repeats; drawn in the tile's B-space under L=X*inv(B) (`gradFill`); SVG via
-`gradSvg` (sweep = clipped wedges). `17d-gradient-panel.js` (function declarations and `var`): the box (`#gradBox`, Colours page),
-`gradSt` null = follow the ink and `secondInk()`; `gradEdit(fn,done)` reshapes the last fill; `gradMine` (WeakMap recipe -> {s,t})
-marks gradients made here, `curGrad()` (also called by undo/redo) re-links after Undo and `gradLoad` puts its look in the box;
-handles `gradHandles`/`gradHandleAt`/`gradHandleMove` (08b `paintDown`/`paintMove` with `drag.gh`). Kaleidoscope sweep:
-`sweepSnap`, `rn` = `innerMaps().length`, back and forth. `monotile-gradients` keeps My gradients. bench.py `grad ...` rows.
-P7 done and pushed: select. `08e-select.js`: `sel` = `{items:[{g,h}],c,u,v,art}` (h: recipe grid -> plane, = copy map*J*T; box
-c +- u +- v in grid units) or `{old:{s,t},...}` for the Old painting (curLayer 0). `selDown`/`selMove`/`selUp` from 08b's
-paintDown/paintMove/paintUp via `drag.sel`; a screen similarity becomes A in grid units, `selApply(A,base,start)` maps each
-recipe by inv(h)*A*h (`affineRecipe`) and remakes its records (`recordsFor`, `artWith`; boxesOf now has a fill branch).
-`selNow()` drops a selection whose strokes left S.art. Old painting: `oldMove` (drawn moved by 08a `oldDeco`) and
-`oldResample` on release. `selKey` (Delete, arrows, Esc) runs before the tool keys; key M picks Select. bench `select ...` rows.
-While dragging, a selection under `SEL_LIVE` (points x records) is drawn on the live layer (`g.live` records at the end of
-S.art: `patchUp` skips the live tail, `liveUpdate` draws several live recipes each frame); a bigger one is put back into the
-list each frame (patchUp). `selUp` settles live recipes into their old places (`artWith(start.art, ...)`).
-P8 done and pushed: `holdWatch` (from paintDown/paintMove for pencil and eraser) sets `drag.holdT`; after `HOLD_MS` still, `straighten()`
-fits a line (`drag.straight='line'`, later moves call `straightTo`) or an ellipse (closed strokes, not the eraser) and replaces the
-stroke through `strokeOnce` (marked live). Switch `#straighten` (`monotile-straighten`). Freehand shape: paintTool 'free' (in
-`isShape`, not `SHAPE_TOOLS`) draws as a line; `freeClose` in paintUp turns it into `fill{loops:[p]}` (Filled) or a closed line,
-records via `recordsFor`.
-P9a done and pushed: magic brushes are line recipes with `mg` ('vine') and `sd` (seed); `drawRec`/`svgRec` call `vineParts(g,X)`
-(stem + leaves from `rand32(sd)`, built in the drawn space, sides flipped when det(X)<0) and `leafPts`. `partOf` returns a
-magic stroke whole and `liveUpdate` redraws it whole; `reachW` widens its boxes (3.6x). paintTool 'vine' is a brush style
-(`isBrush`, `#brushSeg`). artRead accepts `mg`/`sd` on lines only (no eraser, rainbow or soft edge).
-P9b done and pushed: `magicOps(g,X)` lists drawing steps (`['L',w,shade,pts]`, `['S',w,shade,segs]`, `['F',shade,leaves]`; shade 1 =
-`darkOf` the ink) drawn by `magicDraw` and `svgRec`; `vineParts`; `along` walks the path. UI: `#magicBtn` in `#brushSeg` (goes
-to `lastMagic`) and `#magicSeg` (`[data-paint=vine]`), `isMagic` in 17b. Rope was taken out; pattern brushes come next (P9c-P9f).
-P9d done and pushed: pattern brushes. Recipe `line{mg:'pat',pb,sd}`; `pb` = frozen `{len,gap,mode:'stamp',f,art}` (pieces `line{p,w,c}`
-/`fill{loops,c}` in piece space u 0..len, v -0.5..0.5), shared by reference; `patternParts(g,X,ink)` stamps copies (ops 'L' and
-'P' with explicit colours, `pbColour` for follow). `artSave` writes brushes once as `b` and strokes' `pb` as an index;
-`brushRead` checks them. Window `17e-brush-window.js` (`#brushWin`, `bw` state, `curBrush`, `madeBrushes`, `syncBrushRow` fills
-`#pbRow`); paintTool 'pattern'. Keys wait while `#brushWin` is open (17 and 28). Live drawing passes `pf` (copies already drawn,
-`e.patTo`) so only new copies are drawn; `pbReach` (piece radius) sets `reachW`; `#editBrush` reopens `curBrush` (`bw.edit`), `brushVer`
-rebuilds the row. Select's `#selBrush` (shown by `syncSelBar` when `selPatterns()` finds picked pattern strokes) opens the window
-with `bw.picked`; `useBrush` then swaps `pb` in only those recipes (`artWith`, one Undo step).
-P9e done and pushed: `mode:'bend'` brushes drawn by `bendParts` (points carried along the line; `pbDense` cuts outlines; live drawing
-shows only copies the line has passed). Optional brush `bc` = the colour that becomes the ink. `READY` (17e, built by `readyBrushes`):
-Rope, Braid, Ribbon, Hearts in `#readyRow` (`[data-ready]`); `pbKey` compares brushes by content so file copies are not listed twice. `#delBrush` (`deleteBrush`) adds the
-brush's `pbKey` to `goneBrushes`, which `brushList` skips; strokes keep their brush.
-P9f done and pushed: the row is `#brushPick` (picture + `#brushPickName`) opening `#brushGal` (`galOpen`, `syncGallery`, tiles from
-`galTile`: main button `[data-ready]`/`[data-pb]`, actions `[data-bedit]`/`[data-bren]`/`[data-bdel]`, `.bgTile.cur` for the brush in hand).
-`brushInfo` (WeakMap pb -> {name,kept}); kept brushes in `localStorage` `monotile-brushes` (`keepBrushes`/`loadBrushes`, `readBrush`).
-Window: `#bwName`, `#bwUse` (Save, keep) and `#bwOnce`. Tests use `gal_click(sel)` (opens the gallery first).
-Pieces are drawn from `pbSimple(pb)` (simplified, `PB_TOL`), Bend from `pbDense` (cut every 0.1); `magicDraw` sets `patCull` (the
-canvas's area in drawn space) so copies outside it are skipped. The window starts on Bend.
-P9g done and pushed: `#magicBox` (Colours page, `showMagicBox` from syncPaintBar, refresh and paintUp) reshapes `lastMagicRec()`:
-sliders `mWidth`/`mLeaf`/`mSpace`/`mGap`/`mLen` and `#mShuffle` call `magicEdit(done,shuffle)`, which remakes the recipe from
-`magicMine` (WeakMap recipe -> {base: the stroke as drawn, wp: width share}) through `artWith`; one Undo step per slider
-(`magicBefore`). Recipe fields `ls`/`lg` (vine) and `gp`/`pl` (pat), read by artRead.
-P9h done and pushed: bench.py `paint vine`/`paint braid`/`push braid`/`push vine` rows (`magic_brush`); check.py seam check for
-Vine and Braid strokes in every kind of repeat, one and two tiles.
-P9h2 done and pushed: window tools `[data-bw]` line/straight/shape/rect/ellipse/can/rub/pick/move and `#bwFlipV`/`#bwFlipU`/`#bwTurn` (`bwFlip`; `#bwCopy` = `bw.copy` adds instead of replacing);
-every piece change goes through `bwSet` (history `bw.hist`, Undo); `bwPartAt` hit-tests parts; `bwCan` floods a 60-per-width
-raster and traces it with `traceRegion` (08b); `bwMap` maps every point.
-`dragScroll(el)` (end of 28): mouse drags scroll `#symCards .cards` and `#paintTools`; the click after a drag is swallowed.
-P9i done and pushed: 20 more `READY` brushes (24 in all) built in `readyBrushes` with `make2` (u in repeats) or `W3` (u in brush
-widths, parts `['F',colour,loops]`/`['L',colour,width,points]`); each piece at most 4 widths long (brushRead's limit; the check runs every one
-through `readBrush`).
-P9j done and pushed: size while drawing. `drag.penE` eases the pen size toward `val('pen')` in paintMove (by distance); `sizeBump(still)`
-(08b) adds the same point at the new width for the wheel and stops Hold to straighten; `penBy(f)`. Wheel in 17: while drawing or with Ctrl
-it sizes instead of zooming; Ctrl+press starts `drag.kind==='size'` (ring and number in `paintCursor`).
-P10 done and pushed: recipe `fx` ('n'|'m') + `fs`; `withLook` adds them from `paintFx` (var in 08b, set by `setFx` in 17b; `#fxBox` on the
-Colours page, slider `fxs`). drawGroup sends fx strokes through the scratch canvas to `fxLay` (Neon: blur passes + sharp; Metallic:
-`bandPat` source-atop on `fxCanvas`), Neon core via `neonCore` (lines, speckle dots, Vine's stem; also while drawing), passes `fxPasses` (speckle adds a haze), size `fxSize`; liveUpdate uses `fxLay(...,live=true)` (one pass). `fxReach` widens
-`reachW`. SVG: `svgFx` (08c). Night tiles: `#night` (`nightOn()`, in `colour()` and `tileFill()`), `#nightKeep` (`monotile-nightkeep`),
-saved as `view.night=1`. Metals palette `metal` (picking one sets Metallic). bench `paint neon`/`paint metal` rows.
-P10c done and pushed: Vine's Neon core is `{...g,core:1}`, drawn by `magicOps` as a thin stem line and a flick per leaf (while
-drawing, `neonCore(g,true)` gives the stem line only). Speckle boxes and spraying reach add `fxReach` (the haze was cut off).
-P10b done and pushed: brush parts may carry `kp:true` (keeps its colour in a brush that follows; `pbColour(pb,c,ink,kp)`, brushRead allows
-it only when `f`). In the window every part has `kp`; `bw.ly` ('follow'|'keep') is the layer in hand (`[data-bwc]`), `bwSet` tags new
-parts with it, `bwPartAt` skips the other layer, `bwPiece(...,dim)` dims it, tool `swap` ("To other layer"). `bwFollows()`/`bwOut`
-make the saved brush (`f` = any part follows). W3 parts ending in 'k' keep; W3's f may be the colour that becomes the ink.
-P11 done and pushed (owner: a novelty, keep unless it breaks; no more effort on it): Follow the thread, `08f-thread.js`, paintTool 'thread' (key T). `threadNodes()` = one piece per distinct placement
-of each line recipe (shown layers, no erasers or live strokes), cached in `threadCache` per `threadSig()` (innerMaps by JSON: it returns a
-new array each call); `threadLinks` joins touching pieces (torus cell hash, union-find carrying each piece's place in whole repeats; a touch
-at another place adds a shift, `shiftBasis`; skips pairs already joined at that place; stops once one group spans both repeats).
-`threadAt(g)` (from paintDown) sets `thread` {kind loop|ends|forever|net, places, basis}; `threadView()` (from draw) rebuilds the screen
-path (`threadPieces`, nearest first up to `THREAD_PTS`), after 160 ms rest when the view moves; `threadPaint` on `#threadCv`
-(`body.thread`), static layer `thread.stat` + pulse. `threadOff()` from Esc (17, before selKey) and `setPaintTool`.
-P13 done and pushed (owner wants night tiles in aperiodic later, see ROADMAP "Later"): aperiodic doodles with the paint panel. `08g-aperiodic-brushes.js`: a doodle `{c,w,p,on}` may carry `APER_LOOK`
-fields (op, sf, fx/fs, e, mg+sd, pb); `aperLook()` reads the panel (`APER_TOOLS` pencil/vine/pattern/erase; width = pen*`APER_PEN`/size()),
-`aperLookRead` checks files (27c parse; undo `restore` re-reads pb), `aperRecipe` makes a line recipe from the bent points (bentStroke `e.g`),
-`aperDrawRec` draws one like drawGroup, `aperSvg` writes SVG (pre-sets `gridBoxes` so svgFx sizes its filter). 27b: every doodle is drawn
-into one picture per tile shape (`inkPicture`: `x.base` finished doodles, `x.view` with the live one; scale in steps of 2^(1/4)), turned once per
-facing (`x.spr`, keyed by the linear part) and blitted per copy. UI: `setAtool` sets `body[data-adraw]` (not data-atool: that would match
-`[data-atool]` queries); `syncPage` shows `Draw` while doodling (`aperDoodling()`), `syncPaintDock` shows the dock; `.tiles-only` hides the
-rest inside the dock and page; `#fxBox` carries `data-peek` (peekH falls back to half when none shows).
-27e: a doodle drawn across tiles becomes one stroke per tile it crosses (`act.stroke` the current piece, `act.from` the first, so a
-two-finger start removes them all; pieces overlap a step past the edge so the line has no gap where it was drawn).
-
-## R1 redesign (all done): batches 1, 3, 2, 4, 6, 7, 5 (see ROADMAP.md, `reviews/R1-experience.md`)
-Batch 1 done and pushed: kept as you go, end of `30-my-designs.js`. `galleryAuto()` (from `autosave()` and aperiodic `keep`)
-waits 2 s, never while a pointer is down (`galleryHeld`, `drag`); `galleryFlush()` writes now (also on hide/pagehide). A design
-becomes an entry only once its `gallerySig()` (design without view keys) differs from `galleryBase[key]` (first seen this visit);
-`galleryWritten[key]` = last written. The entry id, `galleryCur` and `galleryWritten` are set before the async write.
-`galleryForget(key)` (New, `openFile` before it opens anything) remembers `galleryLost[key]`; `galleryRelink` (from galleryAuto,
-so at once after Undo/Redo) joins the design on screen back to that entry when the sig matches, and remembers the one it leaves.
-`#saveState` (top left) = Saving / Saved / Not saved · Retry (`galleryStatus`). `ask()` without `always` no longer asks: it flushes,
-does it, and `galleryReplaced()` adds "kept in My designs" and an Undo button to `#status` (stays until the next message).
-My designs window: `#gSave` = Save a version (also Ctrl+S, `galleryVersion`), `#gSaveNew` = Duplicate (carry on with the copy),
-`#gBackup` = one file `{app:'monotile',backup:1,designs}`; `openFile` hands such a file to `galleryRestore` (adds missing ids).
-Deleting still asks (`always`). The localStorage autosaves are unchanged (second copy).
-Batch 3 done and pushed: every tool on the strip, `28c-desk-strip.js`. Computers: `[data-st]` buttons (Push, Grow, Carve, Curves; `.desk-only`),
-then `#paintTools` (moved into `#strip` by `placePaintDock`, names in `.tl`), Pattern, Pan, Explore; `#sculptBtn` and the strip's
-`[data-tool=paint]` are `.phone-only`. `#sculptBar` (at the top, where `#paintBar` goes) holds the Sculpt page's own controls, moved not copied
-(`sculptMoved`, put back on phones by `syncSculptBar`), plus `#rulesBtn` and `#barHint`. The tool in hand is `body[data-inhand]` (never
-`data-tool`: that matches `[data-tool=...]` queries). Shorter windows get smaller buttons, then icons only. Tests: `to_paint(page)`, `to_sculpt(page)`, `sculpt(page, t)`.
-Not done from the batch 3 list: opacity on the canvas (Ctrl+drag up and down), "Your tile" outline.
-Batch 2 done and pushed: `#newBtn` opens `#newWin` (`34-new-sheet.js`: `newPlain`, `newDesign` = keep what is on screen and
-let go of its entry, starters and `#surprise` moved here from Explore, latest designs); `#reset` stays, hidden, as what starts a plain tile.
-`#docName` (top bar, over 1180 px) renames. Share: `#exportBtn` now says Share; `#xQuick` (Copy link, Download picture); `#xMaker` notes (`printSizes`,
-`thinnest`, `coloursText`); settings per design in `localStorage` `monotile-export` (`xLoad`/`xKeep`, by My designs entry); Ctrl+E, Ctrl+Shift+E (`exportAgain`).
-Codes: `33-share-codes.js`, links `page#x=` + linkSqueeze of `{app,share:'brush'|'palette'|'gradient',name,data}`; `openShared(text)` (31) opens any link or code,
-`codeAdd` checks and adds, `#codeWin` gives or takes. `galleryMine` = Make it mine. `galleryRelink` also remembers a design with no entry (`lost.bare`), so
-New, Undo, Redo never leaves a plain tile joined to the old entry. `mutate` (14) passes `s:1` to `push`: without it Surprise and Variations moved nothing.
-Tests: `new_tile(page)`. Explore keeps silhouette, breeding and replay until batch 4 or 6. Left out: first visit opening on a starter (R1 section 8).
-
-Batch 4 done and pushed: pop-ups instead of the panel, `28d-popovers.js`. On a computer the panel is not shown (R3 step 7; until then
-`localStorage` `monotile-panel`; `panelAuto` = opened by a page that needs it: `AWAY` pages and the aperiodic settings; `syncPage` folds it
-again after). `POPS` (fx, layers, magic, repeat) + `colourPop` + `galOpen`: a pop-up borrows the panel's own controls (`popLend`, comment
-placeholders) and returns them on closing, so ids stay unique and phones keep their sheets. `.folded-only` shows only while the panel is
-away. Esc closes and focuses the button (`popBack`, capture listener). Repeat library: `#repeatBtn` in the top bar, `REP_GROUPS`, keys
-`p4` / `pair:circles` / `aper:spectre`, `pickRepeat`, `repSync` (from syncControls, syncAkind, the mode observer). Its pictures are
-`28b-repeat-pictures.js`, made by `tools/make_repeats.py` (SVG from the app's own maps, cut-paper look, a bird on each copy: warm = slid or turned, blue = flipped over, one colour per way up; `LOOK` holds each kind's centre and zoom; never-repeating ones are WebP; a new kind of repeat needs a run of it and a place in `REP_GROUPS`; a check
-says so). `#patternBtn` is phone-only now; More settings in the library opens the Pattern page. `#brushLib` = the brush library button
-(plain brushes, stamps, pattern brushes in `#brushGal`). Curves' controls sit in `#sculptBar` while the panel is away (`curveMoved`).
-`showMode` toggles its body classes (it used to wipe the others, `folded-panel` included). tests/common.py opens the panel for
-the older checks (`window.keepPanel`); the batch 4 block uses its own page with the panel away.
-Top-right menu (owner's ask, after batch 4): `#menuBtn`/`#menuPop`, items `[data-menu]` click the real (hidden on computers) buttons: Clear
-drawing/doodles, Save a version, Open a file, light/dark, shortcuts, Suggest an idea (I1: `ideasOpen()` opens `IDEAS_URL`, the repository's GitHub Discussions Ideas category, in a new tab; also command `ideas` and the phones' Menu page; the app sends nothing. `40-idea-note.js`: once, on a first visit with nothing saved, after `IDEA_MS` of visible use `#ideaTip` fades in beside `#viewPill` as a link there; `monotile-ideatip` remembers it; tests set `window.noIdeaTip` in tests/common.py); `menuSync` sets words and what is off. `#look` shows on phones only, `#help` nowhere (key ?).
-SVG brushes and stamps done and pushed: `17f-brush-svg.js`. `brushSvg(pb,name)` writes a piece as paths, 100 units to a brush width, settings in
-`<metadata id="monotile-brush">`, keep parts as `data-keep`; `svgRead(text,fileName)` -> `{art,len,name,set,left,back,colours}` (throws `plain` errors to
-show as they are). It parses with DOMParser into a document never shown, so nothing runs or loads; colours go through a canvas. Every path piece
-becomes a cubic, flattened to the drawing's size; nonzero fills are turned into even-odd parts by `svgGroups`. `svgLoad` opens the result in the brush window
-(`bw.hist` then holds an object, so Undo brings the settings back too). `bw.len` = the exact length until the slider is moved (a 3.6 brush used to be cut to 3).
-A stamp of your own = a pattern brush with `one:true` (mode 'stamp'; window mode 'one', `[data-bwm=one]`): `ownStamp()`/`ownStampAt` (08b) paint it as a
-two-point pattern stroke too short to repeat, its direction being the stamp's, `OWN_SIZE` brush sizes tall; `drag.own` while turning. So files, push, Select and
-SVG needed nothing new (an older page reads such a file and draws it the same; only its `one` is dropped). Aperiodic: one click, `act.placed`, cut at its tile's edge.
-Library: `#svgBrush`, `#myStamps`, `[data-bsvg]` on every tile; window `#bwSvg`, `#bwSvgOut`, `#bwNote`; dropping a file on the page (SVG, or a saved design).
-Checks compare a drawing with most SVG features to the browser's own picture of it, and try hostile, broken and endless files.
-Neon's Solid middle done and pushed: slider `fxc`, recipe field `fc` (0-1, only with fx 'n', left out at 100 so older files and looks are unchanged; also in
-`APER_LOOK`). `fxMelt` blurs the crisp stroke (`MELT`, laid on twice as blurring dims dots) and the pale core (`coreLay`, `MELT_CORE`) in shares of the width; SVG mirrors it;
-while drawing, `liveUpdate` uses a few narrower lines instead. Straightened lines and freehand outlines now keep fx/fs/fc.
-Right-click done and pushed: `28e-right-click.js`. `rightClick(at,aperiodic)` swaps the other one of two for the tool in hand (curve point via `curveFlip`,
-Grow/Carve, brush or stamp/eraser with `eraseBack`, `#filled`, `fillKind`); `contextmenu` is stopped on both canvases. Only exact pairs belong here; a new one gets a
-line there, in the shortcut list and in the checks.
-
-Batch 6 done and pushed: keys and search. `35-commands.js`: `COMMANDS` (`command(id,group,name,keys,run,{ed,tool,rep,any,open,words,was,at,tip})`) is the only
-place a key is given to anything; a new tool or window gets a line there. One keydown listener runs them in both editors; 17 keeps only the
-keys of what is being edited (Space, Esc, Delete, arrows). `keyRead(e)` writes a press as 'ctrl+shift+e', 'shift+r', '[', '{' (Shift+[). Changed keys:
-`keySt` in `monotile-keys` (`k` id -> keys, `one` false = single keys off), `keyMap` made by `keysMake`; tooltips get their key from `keyTips()` through `at`, so
-never write a key into a tooltip; `[data-key=id]` elements show one. Holding a `tool` key while drawing is an errand (`errand`, `ERRAND_MS`): back to
-the old tool on release. Moved keys: One tile is O (was V), guides ' (was G); V selects, G fills; `keyMoved` says so three times (`monotile-keysmoved`).
-`barePage()` (F) hides every pill (`body.bare`, `#showAll`). `36-find-anything.js`: `#cmdWin` (Ctrl+K, /, `#findBtn`, More on phones); `cmdAll()` lists the commands
-plus every repeat, brush, stamp, theme, starter, file kind and panel setting (found by itself from its label; `CMD_NAMES` renames or hides one); `was`
-answers old names; `cmdShow`/`cmdBar` show a setting where it lives. Thread is off the strip on computers (T or search). Left out: the quick wheel (after
-batch 7; right-click is taken by the swaps), Shift+drag to turn the view (Shift already squares shapes), key sets of other apps.
-
-Batch 7 done and pushed: phones, fingers and pens. `37-phone.js`: toolbar = Sculpt, the paint tool in hand (its name and icon follow
-`phonePaint`), `#dockErase`, `#dockRepeat`, `#dockShare`; `#phoneBar` above it (four sculpt tools `[data-pst]`, or colour, brush, effect, layers, and `#pbAll` = the
-whole sheet); `.edge` sliders at the left (`edgeWhat()` says which settings they hold, dragging moves from where the value was, `#edgeTip`
-shows it); `phoneSync()` keeps all of it current and all of it shows only with the sheet away. The pop-ups of 28d open on phones as sheets above the bar (only CSS places them), and
-borrow the panel's controls as on computers; the Repeat library also borrows `#modes`. `#moreBtn` is the menu (top left; page `More`, titled Menu, `[data-cmd]` runs
-a command). `#patternBtn` shows nowhere now (tests click it from script); More settings in Repeat opens the Pattern page. Putting away the sheet of an `AWAY` page goes back to the tool.
-`38-touch-and-pen.js`: the quick wheel (`#wheel`, `wheelItems`, `wheelOpen(x,y,id)`): a finger still for `WHEEL_MS`, or a pen's side button; `letGo()` (17, and `aper.letGo`)
-takes back what the finger started; not with Curves, Pick, Select, Thread, fitting a shape or Metamorphosis. Everything on it must also have a button elsewhere. Pens: `penUsed` (this visit)
-makes one finger pan (`touchPans`); a pen coming down lets go of a resting hand; button 5 (its other end) = `penRub`, an errand to the eraser. Switches `#wheelOn`, `#fingerPan`
-(Move and view page; `monotile-wheel`, `monotile-fingerpan`); tips said once ever (`touchTip`, `monotile-touchtips`). Dropped: "a finger held while the pen draws gives a straight line" (a resting hand looks the same; Hold
-to straighten does it). In tests, a tap sent right after CDP touches can lose its click (a blank page does it too): use `click`.
-
-Batch 5 done and pushed: never-repeating tiles in the same layout. `27d2-aperiodic-push.js` (inside the closure): atool `push`
-(the start tool) shapes an edge on the drawing: `edgeAt` finds the side under the pointer, `sideFrame(k,i)` its ends in the order its curve runs
-(`PAIRS` arrows, `AB_ARROWS`, odd Spectre sides turned round), `edgeDown/Move/Up`, `edgeDrop` (second finger or wheel: `act.from` put back),
-`dotOnLine` (near a corner it steps towards the middle until the tiles allow it); `moveDot` (27d) is shared with the edge editor. The lit side is on
-its own canvas `#acOver` (`drawOver`), so pointing repaints no tiles. Hat and bee have no edges to push (`canShape`), so Push moves the pattern there. Space, middle
-button and the Pan tool (`[data-atool=move]`) move it with any tool. `[data-atool=doodle]` is phone-only: computers show `#paintTools` in both editors.
-`#edgeBar` borrows the Aperiodic page's rows while the panel is away (`edgeMoved` in 28c); Edge in detail = `POPS.edge`. The panel no longer opens by itself there.
-`#modes` is in the top bar's markup but hidden; the Repeat library borrows it on every size (tests: `to_mode(page,n)`, `to_doodle(page)`, `$('amode').click()` from script).
-Night tiles there: `#anight`, in `colours()`. Files now carry the colours (`look()`: theme, by, night); older files without them keep the colours on screen. An Undo step
-holds the colours only when opening a design made it (`textLook`). Commands: `ed:'aper'` = only in that editor. On screen it is called "Never repeating". Left out: Explore there, a right-click swap for Curved.
-Repeat library tabs (owner's ask, 2026-12-13): `#modes` buttons are its tabs; `REP_TABS` lists the groups each shows (Two tiles: pairs first, no one-tile-only kinds), chips
-narrow the tab, a search covers all three and is put away by pressing a tab (`repFilter`, `repTab`). On phones the sheet keeps one height and the settings sit under the tiles.
-
-## R2 speed work (list and batches in `reviews/R2-speed-review.md`)
-Batch A done and pushed: `keepLocal(item,text,key)` (16) writes the localStorage autosaves and marks in `monotile-toobig` (`tooBig`)
-those that did not fit; `galleryBring(item)` (30) then opens the full design from its My designs entry at start-up (`galleryBrought`, which a link
-in the address waits for), or after `setMode`. `aper.reopen(w)` = open without an Undo step. `galleryAuto` takes `galleryBase` at once when it has none.
-`outlinesNow()` (06) keeps the last outlines (`outlineMemo`), so `shapes()` can be the same list after `cache=null`: never edit an entry of `S.h` or an
-outline in place, and anything new an outline depends on goes into its key. `load` calls `setup` only when N or sym differ. `repeatArt`'s picture
-follows `ver` and `bend` (the push's field): a change to a ready picture must call `touch(e)` (its numbers are never used twice). Undo: `UNDO_BYTES` (strokes held only by Undo, `artNew`),
-never under `UNDO_LEAST` steps. `letGoCv(c)` (00) shrinks a canvas that is finished with to one pixel; `dropPic` for a ready picture.
-Leaving a design by any way out must call `galleryFlush()` first (`enter`/`leave` of the aperiodic module, `setMode`, `openFile`, `galleryOpen`
-do; `galleryOpen` also waits for `galleryBusy` and reads the entry again, as a list may hold an older copy). `galleryPending`/`galleryWriting` keep the sign on Saving
-until the change is written. Windows and big pop-ups move by their top strip (`MOVERS`, `winMove`, 28d; CSS `translate`, not on phones): add a new window there.
-The checks end with a batch A block (its own pages; `sessionStorage.room` makes the autosaves "full").
-Batches B-E (2026-12-17, plans and outcomes in `reviews/R2-batch-*-plan.md`): a frame where only the pointer moved copies back the finished
-scene (`draw(hoverOnly)`, `sceneCv`/`sceneKeyNow` in 07; `redrawHover()` from pointermove without a drag): anything that changes what `render`
-draws must call `redraw()`, and anything new it depends on goes into `sceneKeyNow`. Aperiodic panning slides the picture by whole device
-pixels (`drawPan`, 27b) and draws it in full 140 ms after. A Vine being drawn adds only its new part (`g.lv`). Fill looks in a window first
-(`drawNeed`, `fillReach`). Select drags keep each unit's copies (`unitOwners`). SVG strokes are written once and `<use>`d per copy where the
-copy's move keeps lengths. Colour maths: one `rgbOf`/`mix`; point in polygon: `polyHas`; remembered switches: `keepSwitch`.
-
-## R3: the old side menus go (plan and order in `reviews/R3-old-menus.md`)
-Steps 1 and 2 done: `POPS.view` (`#viewPop`, opened by `#viewBtn` beside Fit (owner: nobody would guess the zoom number is a button); `popPlace` stands a pop-up on a button in the lower half of
-the window; other controls in each editor) and `POPS.rules` (`#viewPop`'s sister `#rulesPop`, `#rulesBtn` on `#sculptBar`: one, minSize, smooth, straight, round; `.curves` hides what
-Curves does not use; `syncSculptBar` closes it when the bar goes). Their homes when closed, and on phones: smooth, straight and `#round` on the Sculpt page, `lines`, `jelly`, `morph` and `fadeUi` on
-the View page, `angle` and `stretch` on the Pattern page (borrowed by `#repSet`, hidden where they do nothing). `#patternMore` and `#repMore` are gone. Step 3: `POPS.prefs` (`#prefsPop`, `item:true` = opened by a menu item, not by its button; `prefsOpen()`) borrows `fadeUi`, `ghosts`, `straighten`, `wheelOn`, `fingerPan`; on phones the
-Menu page's Settings. A new preference goes there. Step 4: `POPS.tiles` (`#tilesPop`, `#tilesBtn` beside Repeat, also on phones): `tilesSync()` (from `showZoom`, so every drawn frame; compares a key first) paints the button's four
-colours and the theme cards `[data-theme]`, which set the `theme`/`atheme` lists; `mixRow`, `nightRow`, `aby`, `anight` are borrowed. The Repeat library no longer holds colours. Step 5: Explore is a pop-up (`#explorePop`, its own markup; `popPlace` puts a strip button's pop-up beside the strip); there is no Explore page any more. Variations (`#breed`) holds its own
-`wild` slider ("A little to a lot" since I6) and `#breedMore`; opened by `#breedBtn`, first in Explore on every size (owner, 2026-12-14: it did not belong on the Push bar). `CMD_POPS` (36) lists the sliders that search shows in a pop-up: add to it when a setting gets one.
-
-Step 7: the side panel is never shown on a computer (`#side.folded{display:none}`; nothing calls `fold(false)` there). It stays in the page as the home of the controls the bars and
-pop-ups borrow, and as the phones' sheets. tests/common.py sets `window.keepPanel` so the older checks still have it open; checks of what people see use their own page without it.
-Kaleidoscope tiles: `#sculptBar` shows only why the shape cannot change (`lockText()`). `cmdShow` (36) opens a paint setting in its pop-up (`cmdPopIn`), or says what to choose first.
-
-## The hot ring (I5)
-`39-hot-ring.js`: eight slots round the colour in hand (`#ring`; folded `#ringDot`; `#ringCard` chooses what a slot holds), key Q, `#ringBtn` in the view pill, never on phones,
-kept in `localStorage` `monotile-ring` (`ringRead` checks it) and `monotile-ringtip`. A slot is `{k:'hand',t,br|pb|st|fi|fk,fx,...}` (a paint tool as held; `ringUses` lists the settings it remembers),
-`{k:'do',id}` (a command) or `{k:'colour',c}`. `ringSync()` (from syncPaintBar, syncPaintDock, showInk, setSlider, setFx and the bar's inputs) lets the slot in use (`ringAt`) learn the settings; after a short
-use of another tool it is in use again only if nothing changed (`ringLast`, `ringExact`). A new paint setting worth remembering goes into `ringUses`. `#ring` itself has no size: tests look at `#ringHub`.
-Step 2: two sets, `ring.slots` (painting) and `ring.shape` (sculpting: `t` push/add/remove/curve with `brush`/`strength`); `ringWay` = the one showing, turned by `ringTurn` when `ringDoing()` changes other than
-from the ring itself, by `#ringSwap`, or on the card; `ringPark` keeps each set's slot in use. While a slot is edited the set never turns by itself. `c` on a slot = its own colour (`ringInkWas` gives the old one back), `lk` = locked.
-Tapping Q toggles on key up; held for `RING_HOLD` ms it calls `ringSpring(x,y,id)`, which opens the slots on the quick wheel (`wheelOpen(x,y,id,{ins,out})`, 38); a pen's side button does the same except on
-phones. `cmdBy` (35) = the key a command is run by, so clicks and search never wait for a key up.
-Look (look D of `mockups/ring-look.html`, `reviews/I5-ring-look.md`, 2026-12-16): no band; slots are solid discs (`--disc`, shadow `--rsh`, both per look in `:root`); brushes on a cream
-`.paper` swatch filling the slot in both looks (dark paper only for pale inks and Neon), `.see` = a checker behind a see-through brush; the slot in use is 50 px with a 3 px
-`--on` outline (outlines paint over the swatch; so does edit mode's dashed one); a slot with its own colour has a corner dot (`::before`, `--kc`), locked one at the other corner (`::after`); `#ringDot::before` = eight beads.
-
-## Explore: the eight characters (I6, step 1)
-`14b-characters.js` (they replaced the random Variations; `mutate` in 14 stays for Surprise me). `characterOf(name,strength,seed)` gives
-`{tile,k,from,to}` or null and leaves `S` as it was: `characterCurve` redraws every side of the traced outline (11c's `sd`: partners carried over,
-half turns made from their first half, mirror sides straight) from `characterRuns` (runs of points in cell-edge units, fitted by `bezFit`), then
-`cellsFor` must accept it; several layouts per strength, then gentler. Stretch is different: `stretchedCells` deals the cells out again by a stretched distance
-(so it lets go of the edge's details) and is refused when the tiles do not come out at least 1.15 times longer (common in mirror kinds).
-Window `#breed` (`characters()`, `chSt`): `CH_PLACES` fixed places, `chRound` remakes the eight one per turn (a newer round stops an older),
-`chShow` slides the middle tile's sides (by lending `cache` the in-between outlines for one `render`; painted tiles and Stretch have no matching sides, so they fade (`chFade`); reduced motion changes at once),
-`chTake` = one Undo step and a step in `chSt.trail`, `chBack`. Fingers: first tap shows, second or `#chKeep` takes. Checks: `CHARACTERS8`.
-Paint: `artStays` (not `morphPaint`, which blew marks up and shrank them where arms grow): strokes stay where they are in the pattern, their records made again for the new
-tiles (`moveArt(...,again)`); a bucket fill (one record) takes what its tile gained, from the nearest part of the old tile, clear of marks made before it. The Old painting as after Grow.
-A very rough outline can leave no room for Cookie (6 of 180 tried): the square says so.
-
-## Explore: Take it apart (I6, step 2)
-`28f-take-apart.js`, window `#apart`. `plainTile()` lends `S` to `fresh()` to get the tile as it started; `apartPieces()` finds the plain copies lying under the tile and measures each one's share by the DRAWN outlines, as cells step along smoothed edges and left crumbs (`ownerAt`
-with the plain tile as `S`), so each piece is one move of the pattern (`inv(t)`, made relative to the biggest piece, which stays). `apartMove(p,e,M)` is that move part of the way: slides straight, turns about
-their own centre, flips turn over about their mirror line. Pieces are small pictures cut once by `apartSet()`, so a frame is a few drawImage calls; their painting comes along. Two tiles are taken apart as a pair. Nothing in the design changes.
-
-## Explore: Fit my shape (I6, step 3)
-`13b-fit-my-shape.js` (it replaced `fitMask`). `fitShape(mask)` reads a drawn or uploaded shape; `fitFind(T,sym,N,count,which)` gives the closest tile of one kind
-`{sym,tile,rot,angle,stretch,alike,loops,mid}` and leaves everything as it was (`fitAside`): it searches place, turn, corner angle and stretch on a coarse grid (`covers`: how many cells the shape
-covers when each may be taken from any copy), grows the best few on the real grid (`grow`, 12) and scores them as they end up after `growRest` and `tidy`. `alike` = shared area over the area of both, measured on the tile as drawn (`fitAlike`; counting cells said 100% for 90%). All kinds take about half a second.
-Window `#fitWin` (`fitOpen`, `fitShow`, `fitPaint`, `fitTake`). Taking a fit also turns the view, so its Undo step carries `view` and `undo`/`redo` put the angle, stretch and turn back. The fit fingerprints were
-re-recorded for this (triangles used to be fitted at half the area).
-
-## Explore: Look (I6, step 4)
-`28h-look.js`, window `#look_` (`#look` is the light/dark button), state `lookSt`, command `lookTile`. Tiles are shown alone on `#lookA`/`#lookB` (each with its own turn `lookSt.rot`, placed by `lookPlace` round the middle of its box, so turning never
-changes its size) with the pattern beside them on `#lookP`. Nothing in it is a copy: marks are strokes on the layer `LOOK_LAYER` ("Eyes and lines"), one Undo step each; its push is the ordinary one (`drag` with its own view `M` and reach `R`, `pushTo` in 17, `finish()`).
-Marks carry `own:1` (recipe field, stamps and lines, read by artRead): ONE record only, so the mark is cut at its own tile's edge instead of running over the neighbours; `ownCopy` (08b) says whose it is when records are made again (`recordsFor`, `moveArt`).
-`render` options for it: `only` (one tile kind), `dark` (one colour, with only the layer `ly` on it), `slot` ('look' and 'mini' have ready pictures of their own in `artPics`, dropped on closing). Closing turns the view the way the tile was looked at and
-gives the design its name. The dialog's close event comes a moment after it closes: tests wait for it.
-
-## The brush window: picking, overlap, dots (I7, step 1)
-`17g-brush-select.js` (design: `reviews/I7-brush-window.md`). Tool `sel` (Select; `move` is "Move all"). Picks live in `bwSels` (WeakMap: the version of `bw.art` -> numbers of its picked parts), so any other change lets go of them
-and Undo brings back that version's; change picked parts through `bwCommit(art,ids)`, or `bwLive` + `bwSettle` for many small steps that make one Undo step (colour, line size, arrows). `bwFrame(box)` places the handles (canvas
-pixels, kept on the canvas; sizes follow `bwK()`). Corner = in proportion, line widths too; side or Shift+corner = stretch, widths left alone. The canvas is 700 x 320 (`BW_S` 150); the checks' places are written for the old 520 x 200 and converted.
-The window hangs from its top (CSS margin), so rows that come and go never move the canvas. Gap goes down to `PB_GAP` (-0.8, 08b; at -1 copies would never get along the line): `bwGap`, `mGap`, `brushRead`, `gp`. The faint neighbours stand at the real step
-(`bwStep`). Bend dots (`dotsOn`, `localStorage` `monotile-bends`, boxes `#bwDots` and `#mDots`): `dotSpots` = the middle of each copy (Repeat, Stamp) or where each begins and ends (Bend); drawn by `dotsPaint` from `paintCursor`, so never in exports.
-Closing keeps the drawing: `bwKeep` (from `bwDraw`), one unfinished new brush also in `localStorage` `monotile-brushdraft`, unfinished changes to a brush for the visit only (`bwDrafts`); `bwDone` after saving.
-Step 2, `17h-brush-shapes.js`: `bwAs` (Outline only: a filled shape becomes a closed `line`, so files need nothing new), `BW_READY` (six ready shapes; the petal stands on the box's middle so Spin copies makes a flower), `bwSpin` (a ring round the middle of the
-box, the small cross), `bwJoin` (Slide to the join: every part half a step along, those past the end brought in at the start, nothing cut; twice = back), `bwKind` (the two colour buttons change picked parts; the old swap tool is gone), `bwWelcome` (what a
-saved or tried brush says, and a first size big enough to see). Names on screen: Erase part = `rub`, Take colour = `pick`, Keep original = `bwCopy`, Uses my paint colour = `follow`, Keeps its own colours = `keep`, Save and use, Try it = `bwOnce`.
-
-## Drawing with objects (I8, see ROADMAP.md)
-Step 1, `08h-copy-paste.js`: Cut, Copy, Paste, Duplicate (Ctrl+X/C/V/D, commands with `clip:1`, buttons `#selClip` on the Select bar). A copy (`clipFrom`) is the picked
-recipes moved by their instance h into plane coordinates (`affineRecipe(g,h)`), in stacking order, with the box middle `c`, `B` (basis) and `N`; kept in `clipMem` and
-`localStorage` `monotile-clip` (artSave/artRead). `clipPut` maps it by inv(B now)*k*B then moves its middle under the pointer (`hover`) or leaves it where it was;
-`affineRecipe`'s optional third argument is the movement as drawn (k*I: sizes grow with the Detail like `artScaled`, kept across angle and stretch). Paste goes on
-`paintLayer()`, on top, picked, one Undo step. With a window open the clip keys are left to it; `KEY_TAKEN` still forbids Ctrl+C/V for anything else.
-
-Step 2a, `08i-corner-shapes.js`: paint tools `tri`, `ngon`, `star`, `round` (in `SHAPE_TOOLS`, also `DRAG_SHAPES`; `shapeTo` hands them to
-`cornerTo`, which makes them from `cornerPoints` in screen pixels) and `poly` (Corners: `cornersDown` from paintDown sets `drag=null`, so a click
-changes nothing until `cornersClose` makes one Undo step; `corners` holds the grid points; `cornersDraw` from draw() is an overlay, never paint;
-`cornersKey` from 17's keydown, `cornersBack` from `undo()`; setPaintTool drops them). `cornerRec`: an outline is a closed `line` (first point
-repeated), filled is `fill{loops:[pts]}`, both through `withLook`, so nothing new in files. Sliders `sides`, `points`, `corner` (in `ringUses`).
-A tiny drag makes no shape yet (`drag.art` null): paintMove still calls shapeTo for `DRAG_SHAPES`. The paint bar wraps a row more in tests (the
-panel is kept open there), so real-mouse strokes in tests start at y 250 or lower.
-
-Step 2b, all in `08e-select.js`: `selApply(A,b,start,d,fresh)` now calls `selApplyMap(fn,box,b,start,d)` (fn(it) -> new recipe; box null = `selBox` of the result). Drag modes in `selDown`/`selMove`:
-`slant` (side handles from `selSides`; works between the picked shapes' own outer edges, `slantSpan`, not the padded box; Ctrl, read at the press as `drag.ctrl`, also stretches across), `pull` (Alt, `drag.alt`; only when
-every item is `cornerish`: projective map `homog` of the old box corners to the new, skipped while the new quad is not convex) and `dot` (`selDots`: one picked `cornerish` shape; hit radius `SEL_DOT`, nearer of dot and box corner wins).
-`cornerish(g)`: rect, closed line or one-loop fill of up to `CORNER_MAX` (72, a rounded rectangle has 68) points, no `mg`/`e`/`own`; `cornersOf`/`withCorners` read and write the corners (a rect becomes a closed `line`, or a `fill` when filled).
-Stamps: `affineRecipe` takes `simOf(Lb)` for `k==='stamp'`, so a slant never skews them (their origin still follows A). 17's Alt+click picks colour is off with Select (Alt is the pull key).
-Step 2c, also `08e-select.js`: add and remove corners of the lone picked `cornerish` shape. Own double-press detector (mouse and touch alike, not `dblclick`): `selDown` always records `selLastTap={t,p}`; a press within 450 ms and 10 px of the last is double (`dbl`), used only with dots showing, then `selLastTap` is reset (a triple does not act twice). A double press on a dot (`SEL_DOT`) -> `selRemoveCorner(s,M,i)` (three corners at least: says "A shape needs at least three corners.", changes nothing); on an edge -> `selEdgeAt(s,M,p)` (`{i,at,d,t}`: segment i is corner i to i+1, wrapping; within `SEL_DOT` of the edge and farther than that from every dot) then `selInsert` (at `CORNER_MAX` says so and changes nothing), which splices the point (into the recipe's own frame) after corner i, and makes the new corner the picked dot. If the second press stays down, `drag.sel` is a `dot` drag for the new corner with `d.st={art:S.art}`: `selMove`/`selUp` use `d.st||drag.start` as the art to start from (the drag's own `drag.start` still gives the one Undo step). Picked dot: `selDot={g,i}`, set when a dot is pressed (`selDown` clears it on every press), counts only while `selDotNow()` (sel is that lone item's recipe); every edit that makes a new recipe re-sets `selDot.g` (`selMove` dot, `selUp`, insert; remove clears it). Drawn bigger with a dark ring. `selKey`: Delete with a picked dot removes that corner (like `selDelete`: `copy`, `remember`), Esc lets go of the dot first, then the selection. `selDraw` also draws the hollow add-a-corner dot at `selNew` (pointer within reach of an edge, not dragging, shape of <=72 corners); `selHover(at)` (called from 17's pointermove) redraws only when it appears, moves or goes; cursor `cell` over such a spot. The corner hint is said once a visit (`selDotSaid`). Words: Select's tooltip and the shortcut list (`page.html`). Checks: "I8 step 2c" part (9 checks). Quirk: a pick click followed by a double-click on the very same spot within 450 ms counts as a triple (the first press of the double is then taken as the second).
-
-Step 3, `08j-objects.js` (data, pure functions, changes) and `17i-objects-panel.js` (the list), pop-up `#objectsPop` (`POPS.objects`, button `#objectsBtn` after Layer, `#pbObjects` on phones, key L). An object is one recipe;
-three optional recipe fields: `nm` (own name, 1-60 chars), `hd` (1 = hidden), `gi` (group number); `S.groups` = frozen `{gi:name}` (carried by `copy()`/`changed()`/`load`, saved as `design.art.gn` only for groups that still have a member; `artRead`/`layersRead` are strict).
-`layerArt(art,id)` (08a) leaves out `hd` recipes, and that is the one door: every drawing (`artPicture`, `artFresh`, the SVG), tap/fill/pick (`selHit`, 08b's pick and fill) and Look go through it; also skipping `hd` by hand: `selLasso`, the thread (`threadNodes`), `coloursText`,
-`lastMagicRec`, `dotsPaint`. A hidden object stays in `S.art` (list, restacking, saving, links keep it). `artFields(art,map)` swaps recipes keeping every record (names, hide, groups, layer); `artWith` would make the records again. Order: `objLayout` (runs of records, per layer units = a loose object or a whole group, a group sits at its topmost part),
-`objRestack(art,picked,how)`, `objMoveTo`, `objGroup`/`objUngroup`/`objToLayer`, all pure and giving the same list when nothing moves; `patchUp` (08b) now also redraws strokes whose order changed. Names `objNames` (colour word + kind, numbered from the bottom when the same name occurs twice on the layer).
-Picking: `objPick(gs,add)` (`objItems`: all parts of a group share one h, the copy nearest the middle of the screen); a tap on a part picks the group (`selExpand` in `selTap`, `selUp` for the lasso), a double press (the 08e detector) on a part of the picked group picks that part.
-Changes are one Undo step (`objStep`). List rows are rebuilt only when `objSig` changes; picking only toggles classes (`objMark`, from `syncSelBar`); thumbnails cached per recipe (`objThumbs`). The pop-up stays open while the canvas is pressed (28d). `keyRead` turns Shift+[ and Shift+] into `{`/`}` whatever the browser reports.
-Quick buttons `#selStack` (Select bar, before Objects) and `#pbStack` (phone bar): shown only while something is picked (`stackSync`, from `syncSelBar`, which undo/redo now call), greyed where `objRestack` would change nothing.
-Keys: L, Ctrl+] / Ctrl+[ (up / down one), Ctrl+Shift+] / Ctrl+Shift+[ (written `ctrl+}` / `ctrl+{`), Ctrl+G, Ctrl+Shift+G. Checks: the "object list" part; bench rows `open object list (200 strokes)`.
-
-## Icons (I4) and the tab icon
-In the app and pushed: the symbols `i-...` in `src/page.html` are written by `node tools/make_icons.js` from `mockups/icon-set.js` (then `python build.py`); never edit them by hand. A new icon = a drawing there plus a line in `USE`.
-Their colours are `--i-a`... on `.ic`; `--i-k` is `currentColor`, so plain parts follow the words beside them. A button with an icon that is in use gets `--plate` with a 3 px `--on` bar at the left (the quick wheel: a blue ring), never solid blue; buttons with words only are still solid.
-Decisions and family rules: `reviews/I4-icons.md`; drawings: `mockups/icon-set.js`, shown by `mockups/icon-paper-6.html`. The little tile creature with eyes is a mascot of sorts (owner, 2026-12-15): it is the
-tab icon (`<link rel="icon">` in `src/page.html`, inline, eyes bigger than in the buttons so they show at 16 pixels), and lives in playful places, never on the drawing tools.
-
-## Next after the paint update: two reviews
-R1 (UI review and redesign) and R2 (whole-app speed review), planned in ROADMAP.md ("Reviews"), come after P13 and before
-phases 10-12. Each starts with a review and a list for the owner, with no change to the app.
-
-## Current work: the artist-friendly update (see ROADMAP.md)
-`ROADMAP.md` holds the owner's brief word for word, the decisions made, and the phase list with status.
-Work one phase at a time: run `tests/check.py` and `tests/bench.py` before and after, commit per phase,
-update ROADMAP.md and this file, then stop and tell the owner what changed, what to try and what was not
-tested. **Do not push until the owner has tried it and said yes.** Sub-agents (Sonnet) only for review and testing.
-- Phase 0 done: `mockups/layout.html` is a picture-only mockup of the new desktop, phone and aperiodic
-  layouts (light and dark). It is not part of the app or the build. Phase 3 and 4 follow it once approved.
-- Phase 1 done and pushed: the "Size of tile A" fix and straight-edged triangle starts.
-- Phase 2a done and pushed: the v3 save format (see Saving). Paint P1a moved files to v4 (adds `art`).
-- Phase 2c done and pushed: the aperiodic file split into 27a-27g (byte-identical build
-  before the header comments were added).
-- Phase 2b done and pushed: painting, touch and frame-time checks. Frame baseline:
-  pushing a painted tile has p95 19-22 ms (over budget; 21-30 on a busier day, old and new pages alike);
-  everything else 1-7 ms.
-- Phase 4 done and pushed: phone layout, finger taps, pen. Fingerprints unchanged.
-- Phase 3 done and pushed: the new desktop layout (see "The frame"). Fingerprints unchanged.
-- Phase 6 done and pushed: matching edges, turning points and mirrors when pointing at an edge.
-- Phase 5 done and pushed: palettes (My mix), inks that follow the tile colour, welcome note, starter designs.
-- Phase 4c done and pushed: Sculpt and Pattern (`mockups/sculpt.html`; see ROADMAP.md).
-- Phase 4b done and pushed: the "Polished" calmer layout (`mockups/calmer.html`; see ROADMAP.md).
-- Phase 7a done and pushed: My designs gallery (see "The frame").
-- Phase 7b done and pushed: share by link (see "The frame"). Phase 7c (install/offline) set aside by the owner.
-- Phase 7d done and pushed: one export window (see "The frame").
-- Phase 8 done and pushed: curve editing (see "The frame", Curves). Mockup `mockups/curves.html`.
-- Phase 9 (all 17 kinds of repeat, mirror markers) is planned in batches 9a-9g in ROADMAP.md. 9a done: the mockup
-  `mockups/mirrors.html`. 9b done and pushed: mirror marks and their switch, pg/pgg renamed (Flip and
-  slide rows, Flip-slides + half turns), cards grouped (Slide and turn, With mirrors). Note: the comment in
-  `02-grid-triangle.js` saying p3m1 can't be a W x H repeat is wrong (a 3s x 3s repeat works); fix it in 9e. 9c done and pushed: pm, cm, pmg on squares (mirrors at x = multiples of N); new square groups get
-  labelled fingerprints in `tests/golden_groups.json`; `MIRROR_SYMS` in check.py lists the kinds with real mirrors; on phones
-  each card group scrolls sideways.
-  9c follow-up: Grow/Carve keep the art in place, and a brush step that would break a tile keeps the largest part of
-  it that does not (halving, nearest cells first) instead of being undone whole. Fingerprints re-recorded for this.
-  9d done and pushed: cmm (2N x 4N, 8 copies) and p4g (4N x 4N, 16 copies), colour plan for big groups, and a
-  faster push field (box test before the distance; same results): painted push p95 now 13-15 ms, p4g 19.
-  Minimum tile size (`#minSize`, 03: `tileSizes`/`tooSmall`/`minCells`/`minOn`, any tile count): Grow/Carve steps (`paint`),
-  push moves and release (17) and smoothing (11) respect it; `minHit` makes the pointer code say why once per stroke.
-  9e done and pushed: pmm (squares) and p3m1 (triangles, 3t x 3t repeat, t=5N/6, 18 maps, start = the mirror
-  triangle) in a folded `#kalGroup` card group. `locked:true` groups: `isLocked()`/`lockedSay()` (03) guard sculpting,
-  curves, smoothing, roundest, breed and fit with one tile; `body[data-locked]` shows `.lockNote` and hides `.shapey`.
-  `pattern(page)` in check.py opens the folded group.
-  9f done and pushed: p4m (squares) and p6m (triangles) are the pmm / p3m1 tiles with `inner` maps that act on
-  paint only (`innerMaps()` in 03, moved onto the tile; `stampShape` draws each stroke once per inner map, `floodFill` seeds
-  each mirror image via `floodOne`); `drawInnerMirrors` (11b, from `draw()` only) shows the dashed inner lines with M. One tile
-  only: `plain` names the kind `fresh()` uses with two tiles, and their cards are hidden in `body.two-mode`.
-  9g done and pushed: Stretch (`#stretch`, 0.5-2, `STRETCHY` in 01, `GRID.stretchy`, `stretchy(sym)`): `basis` (05)
-  scales the x lattice direction by 1/sqrt(k) and y by sqrt(k), returning the grid's own basis untouched at 1 (so nothing
-  recorded moves). Saved as `view.stretch`; `openProject` sets 1 first, so older designs open unstretched. Slots keep it.
-- Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
-  unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
-  250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated
-  local `relax`. An early stop in relax would save more but changes paint slightly (needs re-recording).
-- Side-by-side timing: keep the old page (`cmd /c "git show HEAD:index.html > file"`; PowerShell's `>`
-  writes UTF-16) and run bench.py's MAIN script on old and new in turn, comparing medians.
-- Decisions: curves drive the cells (cells stay the source of truth); curve editing is the first big
-  feature; light/dark follows the device, then remembers the switch.
-- Timing baseline noticed in phase 0: aperiodic "frame zoom 6" takes 36-77 ms for spectre, penrose,
-  kite and ab (zoomed right out), and p6 smooth step 48-66 ms (now 16-23 after 2d); two runs of an unchanged app differed by
-  up to 50% on those rows, so compare side by side. Not tackled in phase 2c (the split only moved code); still worth a look.
-
-## Print kit (phase 11, first version, pushed 2026-12-17)
-`32b-print-kit.js`, export kind `kit` (tiles editor only). `kitLayout()` (cached in `kitMemo` by `kitKey()` and the `shapes()` list) puts whole copies on a sheet (`KIT_SHEETS`, 5 mm margin), trying 6 x 6 offsets of the pattern. Laser: touching, `kitCutPaths` cuts each shared edge once (midpoint within 0.02 mm of an emitted side, 1 mm hash). 3D: spread by `kitGap` from the centre, shrunk by `kitClear` (`insetLoop`, miter capped at 3d), and when pieces still overlap (`kitClash`, common after pushes) laid out in rows by box (`kitPack`, wasteful). `kitSolid` = own ear clipping with hole bridges; `kitMeshes` one mesh per tile colour; `kit3mf` via `zipMany` (15). `inv()` (01) only inverts size-keeping maps: use `kitInv`. Checks: `# ----- print kit` part (`KIT_CHECK`). Sample 3MFs were sliced by PrusaSlicer 2.7 (apt `prusa-slicer`, `--export-gcode`, manifold yes) and the SVGs opened in Inkscape at 300 mm; no multi-filament slice yet.
-
-## Fine triangles (phase 13)
-`02b-grid-fine.js`: `FINE`, groups `fp3`/`fp6`; each triangle cut in six, lattice unit = 1/6 of a triangle side, cell `[12*ux+j, uy]`; vertices meet 4, 6 or 12
-cells (`vertexNb`; 09 and 11 use it, `GRID.kernel`/`GRID.pad` in soften). Sizes 54/90/180. Any slider that becomes lattice units goes through `bu()`/`bv()` (05;
-1 exactly on other grids). Surprise me draws from every grid, so a new kind shifts the seeded checks. `check.py --record-fine` adds only missing `fp*` labels to golden_tri.
-
-Step 2 (2026-12-18): `fp6m` (real p6m: tile = the 30-60-90 triangle (0,0),(3k,0),(2k,2k), k = 6*round(T/27) so 12/18/42, cells k*k = 144/324/1764; ops `closure(W,W,[R6,MX])` with W = 6k; `locked:true`; colours: mirrored copies 4th colour, turned ones by turn mod 3, so edge neighbours never match but turned copies meeting only at a corner may; two tiles cut along the coarse line u = 6*round(k/4) through `start().half`, because the median left one cell alone) and `fp31m` (p31m ops, W as fp6, sculptable). The triangle grid's own `p6m` is untouched. The fine page checks treat `G.locked` with one tile as not pushable and push from the A|B line with two; their "near an edge" tests scale by 2.4 on the fine grid (a cell is about that many units across).
 
 ## Publishing
 Commit and push to `main` (GitHub Pages serves it). A separate copy was published as a claude.ai artifact
