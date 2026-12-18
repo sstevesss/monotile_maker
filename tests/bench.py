@@ -41,7 +41,7 @@ popOpen('objects',false);return R;}"""
 MAIN = """()=>{
 const R={},T=__t,$=id=>document.getElementById(id),
  time=(name,fn,n=5)=>{const t=performance.now();for(let i=0;i<n;i++)fn(i);R[name]=+((performance.now()-t)/n).toFixed(1);};
-for(const [N,sym] of [[32,'p1'],[32,'pgg'],[64,'p1'],[64,'pgg'],[64,'pm'],[64,'cm'],[64,'pmg'],[64,'cmm'],[64,'p4g'],[64,'pmm'],[36,'p3'],[72,'p3'],[72,'p6'],[72,'p31m'],[72,'p3m1']]){
+for(const [N,sym] of [[32,'p1'],[32,'pgg'],[64,'p1'],[64,'pgg'],[64,'pm'],[64,'cm'],[64,'pmg'],[64,'cmm'],[64,'p4g'],[64,'pmm'],[36,'p3'],[72,'p3'],[72,'tp1'],[72,'tp2'],[72,'tpg'],[72,'p6'],[72,'p31m'],[72,'p3m1']]){
   const tag=N+' '+sym+' ';
   $('detail').value=N;$('sym').value=sym;T.fresh(N,sym,1);T.refresh();T.draw();
   const M=T.screen(),R0=T.pushRadius(M),start=T.copy(T.S),from=[N*0.9,N*0.4];
@@ -314,6 +314,8 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     frames(page, "64 pmg push painted", 64, "pmg", "1", True)
     frames(page, "64 p4g push painted", 64, "p4g", "1", True)
     frames(page, "72 p3 push", 72, "p3", "1")
+    for hx_sym in ("tp1", "tp2", "tpg"):   # phase 14: the hexagon kinds against third turns (same cell count)
+        frames(page, f"72 {hx_sym} push", 72, hx_sym, "1")
     frames(page, "72 p6 push painted", 72, "p6", "1", True)
     frames(page, "72 p31m push painted", 72, "p31m", "1", True)  # mirror marks stay on while pushing
     frames(page, "72 p3 grow", 72, "p3", "2")

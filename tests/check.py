@@ -315,7 +315,7 @@ FINE_CHECK = r"""({sym,N,count,seed0})=>{
 # the middle of the view (its middle within N/3 of (N/2,N/2), measured along the screen). Returns a list of problems.
 TRI_START = """()=>{const bad=[];let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  for(const sym of Object.keys(TRIANGLE.groups))for(const N of TRIANGLE.sizes)for(const count of [1,2]){
-  fresh(N,sym,count);const want=sym==='p3'&&count===1?[6]:sym==='p3m1'||sym==='p6m'?(count===1?[3]:[3,4]):[4];
+  fresh(N,sym,count);const want=['p3','tp1','tp2','tpg'].includes(sym)&&count===1?[6]:sym==='p3m1'||sym==='p6m'?(count===1?[3]:[3,4]):[4];
   const px=[...Array(count).keys()].flatMap(s=>tilePixels(s).map(c=>GRID.centre(...c))),m=px.reduce((a,p)=>[a[0]+p[0]/px.length,a[1]+p[1]/px.length],[0,0]);
   if(dist(basis(0),m[0]-N/2,m[1]-N/2)>N/3)bad.push(sym+' '+N+' x'+count+': starts off-centre at '+m.map(Math.round));
   for(let s=0;s<count;s++)for(const l of outline(s,0)){const p=l.pts;let c=0;
@@ -578,8 +578,8 @@ with page_with_hooks(HOOK) as (page, errors):
     prints = {r.split(" ")[0]: hashlib.sha1(r.encode()).hexdigest()[:16] for r in results}
     golden = TESTS / "golden_tri.json"
     want = json.loads(golden.read_text(encoding="utf-8")) if golden.exists() else {}
-    if "--record-fine" in sys.argv:   # adds only the fine grid's labels that are missing; every other entry is left as it is
-        added = {k: v for k, v in prints.items() if k.startswith("fp") and k not in want}
+    if "--record-fine" in sys.argv:   # adds only the fine grid's and the hexagon kinds' (tp*) labels that are missing; every other entry is left as it is
+        added = {k: v for k, v in prints.items() if k.startswith(("fp", "tp")) and k not in want}
         want.update(added)
         golden.write_text(json.dumps(want, indent=0, sort_keys=True), encoding="utf-8")
         print(f"added {len(added)} fine grid fingerprints")
@@ -1098,6 +1098,109 @@ with page_with_hooks(HOOK) as (page, errors):
       fresh(18,'p1',1);openFile(JSON.stringify({...w,design:expandDesign(compactDesign(w.design))}));const l=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]);
       out.push([name,f===want,l===want]);}return out;}""")
     check("triangle pairs: a saved file and a share link bring each pair back unchanged", all(a and b for _, a, b in rt), rt)
+
+    # ----- hexagon slides (phase 14): Hexagon slide, Hexagon half turns and Hexagon flip-slides on the triangle grid
+    hx = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+    hx_errs = []
+    hx.on("pageerror", lambda e: hx_errs.append(str(e)))
+    hx.add_init_script("window.noIdeaTip=1;window.keepPanel=true;try{localStorage.clear()}catch(e){}")
+    hx.goto(page.url.split("#")[0])
+    hx.wait_for_timeout(500)
+    # per kind, Detail and tile count: whole-number maps, every base cell matched once per map (no cell maps onto itself, so a flip or
+    # half turn never lands a triangle on itself), the cell count equals third turns' (2N*N/3), the first tile is a straight regular hexagon
+    # (6 corners, all 120 degrees) when there is one tile, and no turning point lies inside the hexagon or on one of its corners
+    HEX_KIND = r"""([sym,N,count])=>{fresh(N,sym,count);const bad=[],tag=sym+' '+N+' x'+count+': ';
+      if(G.W%1||G.H%1||G.ops.some(o=>o.some(v=>!Number.isInteger(v))))bad.push(tag+'not whole numbers');
+      if(G.K!==2*N*N/3)bad.push(tag+'cells '+G.K+' not '+2*N*N/3);
+      if(table.length!==G.K*G.ops.length||table.some(e=>!e))bad.push(tag+'cells not matched once per map');
+      const uses=new Array(G.K).fill(0);for(const e of table)if(e)uses[e.k]++;if(uses.some(u=>u!==G.ops.length))bad.push(tag+'a cell is matched the wrong number of times');
+      let seed=3;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+      for(let i=0;i<300;i++){const x=(rnd()*200|0)-100,y=(rnd()*200|0)-100,op=G.ops[rnd()*G.ops.length|0],
+        e=comp([1,0,0,1,G.W*((rnd()*5|0)-2),G.H*((rnd()*5|0)-2)],op),q=ap(e,...GRID.centre(x,y)),a=owner(x,y),c=owner(...GRID.cellAt(q[0],q[1]));
+        if(a.s!==c.s||!same(comp(e,a.t),c.t)){bad.push(tag+'copies disagree');break;}}
+      const q=N/3,hexN=(u,v)=>[Math.abs(u-q),Math.abs(v),Math.abs(u-q+v)];
+      let turns=0,mirrors=0;
+      for(const o of G.ops){const det=o[0]*o[3]-o[1]*o[2];if(det<0)mirrors++;
+        if(o[0]===-1&&o[3]===-1&&!o[1]&&!o[2]){turns++;
+          for(let m=-3;m<=3;m++)for(let n=-3;n<=3;n++){const u=(o[4]+m*G.W)/2,v=(o[5]+n*G.H)/2,h=hexN(u,v),top=Math.max(...h);
+            if(top<q-1e-9)bad.push(tag+'a turning point inside the hexagon at '+u+','+v);
+            if(Math.abs(top-q)<1e-9&&h.filter(t=>Math.abs(t-q)<1e-9).length>=2)bad.push(tag+'a turning point on a corner at '+u+','+v);}}
+        if(!(o[0]===1&&o[3]===1&&!o[1]&&!o[2])&&!(o[0]===-1&&o[3]===-1&&!o[1]&&!o[2])&&det>0)bad.push(tag+'an unexpected turn');}
+      let corners=null;
+      if(count===1){const L=outline(0,0);corners=L.map(l=>{const B=basis(0),Q=l.pts.map(p=>[B.a*p[0]+B.c*p[1],B.b*p[0]+B.d*p[1]]),n=Q.length,ang=[];let area=0;
+        for(let i=0;i<n;i++){const a=Q[i],b=Q[(i+1)%n];area+=a[0]*b[1]-b[0]*a[1];}
+        const sg=area>0?1:-1;
+        for(let i=0;i<n;i++){const a=Q[(i+n-1)%n],b=Q[i],c=Q[(i+1)%n],e=[b[0]-a[0],b[1]-a[1]],f=[c[0]-b[0],c[1]-b[1]],cr=e[0]*f[1]-e[1]*f[0];
+          if(Math.abs(cr)>1e-9)ang.push(Math.round(180-Math.atan2(sg*cr,e[0]*f[0]+e[1]*f[1])*180/Math.PI));}
+        return ang;});
+        if(corners.length!==1||corners[0].length!==6||corners[0].some(a=>a!==120))bad.push(tag+'start is not a regular hexagon '+JSON.stringify(corners));}
+      return {bad,ops:G.ops.length,K:G.K,W:G.W,H:G.H,turns,mirrors,whole:whole()};}"""
+    hx_rows = []
+    for sym, want_ops, want_turns, want_mirrors in [("tp1", 3, 0, 0), ("tp2", 6, 3, 0), ("tpg", 6, 0, 3)]:
+        for N in [18, 36, 72]:
+            for count in [1, 2]:
+                r = hx.evaluate(HEX_KIND, [sym, N, count])
+                hx_rows.append(f"{sym} {N} x{count}: {r['W']}x{r['H']} {r['K']} cells")
+                check(f"hexagon slides {sym} {N} x{count} ({r['K']} cells, {r['W']} x {r['H']}): whole numbers, every cell matched once per map, copies agree, no turning point in or on the hexagon, a straight regular hexagon to start",
+                      not r["bad"] and r["whole"] and r["ops"] == want_ops and r["turns"] == want_turns and r["mirrors"] == want_mirrors, r)
+    # real mouse: push the middle of one side outward (tile of one, Detail 72): the cells that change lie on that side and on the side it is
+    # matched with (its slide partner across the hexagon for Slide and Half turns, the side a flip-slide ties it to for Flip-slides),
+    # and the partner loses exactly what the side gained
+    HEX_SET = """([sym,N])=>{fresh(N,sym,1);setSlider('brush',4);cache=null;refresh();
+      const px=tilePixels(0).map(c=>GRID.centre(...c)),m=px.reduce((a,p)=>[a[0]+p[0]/px.length,a[1]+p[1]/px.length],[0,0]),r=N/3,M=screen(),b=cv.getBoundingClientRect();
+      const offs=[[1,-.5],[.5,.5],[-.5,1],[-1,.5],[-.5,-.5],[.5,-1]].map(o=>[o[0]*r,o[1]*r]);
+      const from=P(M,m[0]+offs[0][0],m[1]+offs[0][1]),to=P(M,m[0]+offs[0][0]*1.25,m[1]+offs[0][1]*1.25);
+      window.__m=m;window.__offs=offs;window.__before=tilePixels(0).map(c=>c.join(','));
+      return [from[0]+b.left,from[1]+b.top,to[0]+b.left,to[1]+b.top];}"""
+    HEX_AFTER = """()=>{const m=window.__m,offs=window.__offs,B=basis(0),scr=d=>[B.a*d[0]+B.c*d[1],B.b*d[0]+B.d*d[1]];
+      const sector=p=>{const d=scr([p[0]-m[0],p[1]-m[1]]);let best=-1e9,bk=0;offs.forEach((o,k)=>{const s=scr(o),v=d[0]*s[0]+d[1]*s[1];if(v>best){best=v;bk=k;}});return bk;};
+      const after=tilePixels(0).map(c=>c.join(',')),was=new Set(window.__before),now=new Set(after),gain=[0,0,0,0,0,0],lose=[0,0,0,0,0,0];
+      for(const k of after)if(!was.has(k)){const [x,y]=k.split(',').map(Number);gain[sector(GRID.centre(x,y))]++;}
+      for(const k of window.__before)if(!now.has(k)){const [x,y]=k.split(',').map(Number);lose[sector(GRID.centre(x,y))]++;}
+      return {gain,lose,whole:whole()};}"""
+    hx_push = {}
+    for sym, mate in [("tp1", 3), ("tp2", 3), ("tpg", 4)]:
+        x0, y0, x1, y1 = hx.evaluate(HEX_SET, [sym, 72])
+        hx.keyboard.press("1")
+        hx.mouse.move(x0, y0)
+        hx.mouse.down()
+        hx.mouse.move(x1, y1, steps=6)
+        hx.mouse.up()
+        r = hx.evaluate(HEX_AFTER)
+        want_gain = [0] * 6
+        want_lose = [0] * 6
+        want_gain[0] = r["gain"][0]
+        want_lose[mate] = r["lose"][mate]
+        hx_push[sym] = r
+        check(f"hexagon slides {sym}: a real-mouse push on one side changes that side and its partner only, the partner loses what the side gained, the tile stays in one piece",
+              r["gain"] == want_gain and r["lose"] == want_lose and r["gain"][0] > 0 and r["gain"][0] == r["lose"][mate] and r["whole"], r)
+    # a saved file and a share link bring a pushed tile back unchanged, with one and with two tiles
+    HEX_RT = """([sym,N,count])=>{fresh(N,sym,count);const M=screen();const from=[N*0.4,N*0.3],to=[N*0.5,N*0.4],start=copy(S);
+      push(from,to,start,pushRadius(M)*2,M);if(!tidy())load(start);cache=null;
+      const want=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]),w=project();
+      fresh(18,'p1',1);openFile(JSON.stringify(w));const f=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]);
+      fresh(18,'p1',1);openFile(JSON.stringify({...w,design:expandDesign(compactDesign(w.design))}));const l=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]);
+      return [sym,N,count,f===want,l===want,whole(),S.sym===sym];}"""
+    rt = [hx.evaluate(HEX_RT, [sym, N, count]) for sym in ("tp1", "tp2", "tpg") for N in (18, 36, 72) for count in (1, 2)]
+    check("hexagon slides: a saved file and a share link bring a pushed tile back unchanged (every kind, Detail, one and two tiles)", all(all(v[3:]) for v in rt), [v for v in rt if not all(v[3:])][:3])
+    # changing Detail keeps every kind whole (and whole numbers) at each size and back
+    dc = hx.evaluate("""()=>{const bad=[];for(const sym of ['tp1','tp2','tpg']){fresh(36,sym,1);for(const N of [72,18,36,72]){$('detail').value=N;$('detail').onchange();cache=null;shapes();
+      if(S.N!==N||S.sym!==sym||!whole()||S.h.some(t=>t.some(v=>!Number.isInteger(v))))bad.push(sym+' '+N);}}return bad;}""")
+    check("hexagon slides: changing Detail keeps each kind whole, at every size and back", not dc, dc)
+    # the Repeat library lists the three, with names, tips and pictures; a pick works and Undo goes back; Find anything finds them by name
+    lib = hx.evaluate("""()=>{const keys=REP_GROUPS.flatMap(g=>g[2]),out={};for(const k of ['tp1','tp2','tpg']){const i=repInfo(k);
+      out[k]=[keys.includes(k),!!REPEAT_PICS[k]&&REPEAT_PICS[k].length>500,i.name,i.tip.endsWith('Uses a grid of triangles')];}
+      cmdList=cmdAll();out.find=['Hexagon slide','Hexagon half turns','Hexagon flip-slides'].map(n=>cmdList.filter(c=>c.name===n).length);return out;}""")
+    check("hexagon slides: the library lists Hexagon slide, Hexagon half turns and Hexagon flip-slides with names, tips and pictures; Find anything lists each once",
+          lib["tp1"] == [True, True, "Hexagon slide", True] and lib["tp2"] == [True, True, "Hexagon half turns", True] and lib["tpg"] == [True, True, "Hexagon flip-slides", True]
+          and lib["find"] == [1, 1, 1], lib)
+    picks = hx.evaluate("""()=>{const out=[];fresh(32,'p2',1);remember(copy(S));refresh();
+      for(const k of ['tp1','tp2','tpg']){pickRepeat(k);const a=[S.sym,S.count,whole(),repNow()];undo();out.push([k,a,S.sym]);}
+      fresh(36,'p3',2);remember(copy(S));refresh();pickRepeat('tpg');out.push(['two',S.sym,S.count,whole()]);undo();out.push(['two back',S.sym,S.count]);return out;}""")
+    check("hexagon slides: a library pick gives the kind (one tile and two tiles, whole) and Undo goes back",
+          all(p[1] == [p[0], 1, True, p[0]] and p[2] == "p2" for p in picks[:3]) and picks[3] == ["two", "tpg", 2, True] and picks[4] == ["two back", "p3", 2], picks)
+    hx.close()
+    check("hexagon slides: no page errors", not hx_errs, hx_errs[:3])
 
     # ----- fine pairs (phase 13 step 3b): hexagons and diamonds on the fine triangle grid
     page.evaluate("localStorage.clear()")
@@ -1758,10 +1861,10 @@ with page_with_hooks(HOOK) as (page, errors):
       [...(h.closest('details')?h.closest('details').querySelector('.cards'):h.nextElementSibling).querySelectorAll('[data-sym]')].map(b=>b.dataset.sym+':'+b.textContent.trim())])""")
     folded = not kal_folded
     check("the picture cards come in three groups (no mirrors, with mirrors, kaleidoscopes folded shut), with their plain names",
-          cards == [["Slide and turn", ["p1:Slide", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns", "fp3:Fine third turns", "fp6:Fine sixth turns"]],
+          cards == [["Slide and turn", ["p1:Slide", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns", "fp3:Fine third turns", "fp6:Fine sixth turns", "tp1:Hexagon slide", "tp2:Hexagon half turns"]],
                     ["With mirrors", ["pg:Flip and slide rows", "pgg:Flip-slides + half turns", "pm:Mirror strips", "cm:Staggered mirrors",
                                       "pmg:Mirror strips + half turns", "cmm:Mirror boxes + half turns",
-                                      "p4g:Mirror pinwheel", "p31m:Third turns + mirrors", "fp31m:Fine third turns + mirrors"]],
+                                      "p4g:Mirror pinwheel", "p31m:Third turns + mirrors", "fp31m:Fine third turns + mirrors", "tpg:Hexagon flip-slides"]],
                     ["Kaleidoscopes", ["pmm:Mirror boxes", "p4m:Square kaleidoscope", "p3m1:Triangle kaleidoscope", "p6m:Six-way kaleidoscope", "fp6m:Fine six-way kaleidoscope"]]] and folded is False, [cards, folded])
 
     # ----- phase 9e: fixed shapes. With one tile, every edge of Mirror boxes and Triangle kaleidoscope is a mirror:
