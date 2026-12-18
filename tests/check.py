@@ -1059,7 +1059,7 @@ with page_with_hooks(HOOK) as (page, errors):
     # Repeat library: the pictures, one pick gives Two tiles on the right group, Undo goes back
     lib = page.evaluate("""()=>{const keys=REP_GROUPS.flatMap(g=>g[2]);return [['pair:hexTri','pair:triChecker'].map(k=>keys.includes(k)&&!!REPEAT_PICS[k]),
       keys.filter(k=>k.startsWith('pair:')).length,[...$('family').options].filter(o=>o.value).length]}""")
-    check("triangle pairs: the library lists both new pairs with pictures (seven pairs in all)", lib == [[True, True], 7, 7], lib)
+    check("triangle pairs: the library lists both triangle pairs with pictures (eight pairs in all, the fine one too)", lib == [[True, True], 8, 8], lib)
     page.evaluate("to=>document.querySelector('[data-mode=\"1\"]').click()")
     page.evaluate("fresh(32,'p2',1);remember(copy(S));refresh()")
     page.evaluate("pickRepeat('pair:hexTri')")
@@ -1098,6 +1098,97 @@ with page_with_hooks(HOOK) as (page, errors):
       fresh(18,'p1',1);openFile(JSON.stringify({...w,design:expandDesign(compactDesign(w.design))}));const l=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]);
       out.push([name,f===want,l===want]);}return out;}""")
     check("triangle pairs: a saved file and a share link bring each pair back unchanged", all(a and b for _, a, b in rt), rt)
+
+    # ----- fine pairs (phase 13 step 3b): hexagons and diamonds on the fine triangle grid
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    to_mode(page, 2)
+    FINE_SIDES = """()=>{const bs=basis(0);return [0,1].map(s=>{
+      const loops=outline(s,0);if(loops.length!==1)return {loops:loops.length};
+      let P=loops[0].raw.slice(),again=true;
+      while(again&&P.length>3){again=false;for(let i=0;i<P.length;i++){const n=P.length,a=P[(i+n-1)%n],b=P[i],c=P[(i+1)%n];
+        if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])===0){P.splice(i,1);again=true;break;}}}
+      const Q=P.map(p=>[bs.a*p[0]+bs.c*p[1],bs.b*p[0]+bs.d*p[1]]),n=Q.length;let area=0;
+      for(let i=0;i<n;i++){const p=Q[i],q=Q[(i+1)%n];area+=p[0]*q[1]-q[0]*p[1];}
+      const sg=area>0?1:-1,ang=[];
+      for(let i=0;i<n;i++){const a=Q[(i+n-1)%n],b=Q[i],c=Q[(i+1)%n],e=[b[0]-a[0],b[1]-a[1]],f=[c[0]-b[0],c[1]-b[1]];
+        ang.push(Math.round(180-Math.atan2(sg*(e[0]*f[1]-e[1]*f[0]),e[0]*f[0]+e[1]*f[1])*180/Math.PI));}
+      return {loops:1,n,ang:ang.sort((x,y)=>x-y)};});}"""
+    FINE_PAIR = """([N,pick])=>{fresh(N,'fp3',2);$('family').value='hexDiamond';pickFamily();
+      const inv=(()=>{let bad=0;for(let i=0;i<400;i++){const x=(Math.random()*200|0)-100,y=(Math.random()*200|0)-100,
+        op=G.ops[Math.random()*G.ops.length|0],e=comp([1,0,0,1,G.W*((Math.random()*5|0)-2),G.H*((Math.random()*5|0)-2)],op),
+        q=ap(e,...GRID.centre(x,y)),a=owner(x,y),c=owner(...GRID.cellAt(q[0],q[1]));if(a.s!==c.s||!same(comp(e,a.t),c.t))bad++;}return bad;})();
+      const sd=(%s)();
+      return {sym:S.sym,N:S.N,count:S.count,untouched:untouched(),sel:$('family').value,whole:whole(),sizes:tileSizes(),K:G.K,target:val('balance'),
+        curve:!!S.curve,inv,sd};}""" % FINE_SIDES.replace("()=>", "()=>", 1)
+    bad_fine, fine_rows = [], []
+    for N, target in ((54, 21), (90, 25), (180, 25)):
+        r = page.evaluate(FINE_PAIR, [N, 0])
+        fine_rows.append([N, r["target"], r["sd"], round(r["sizes"][0] / r["K"], 3)])
+        hexa, dia = r["sd"]
+        ok = (r["sym"] == "fp3" and r["N"] == N and r["count"] == 2 and r["untouched"] and r["sel"] == "hexDiamond" and r["whole"]
+              and min(r["sizes"]) > 0 and r["inv"] == 0 and r["target"] == target and abs(r["sizes"][0] / r["K"] - target / 100) <= 0.04
+              and not r["curve"] and hexa.get("loops") == 1 and dia.get("loops") == 1
+              and hexa["n"] == 6 and hexa["ang"] == [120] * 6 and dia["n"] == 4 and dia["ang"] == [60, 60, 120, 120])
+        if not ok:
+            bad_fine.append([N, r])
+    check("fine pairs: Hexagons and diamonds at every Detail (54, 90, 180) is gap-free, copies agree, each tile in one piece, six sides with all corners 120 degrees and four sides with 60/120/60/120, no curve, share within 4% of its slider",
+          not bad_fine, [fine_rows, bad_fine[:1]])
+    lens = page.evaluate("""()=>[54,90,180].map(N=>{fresh(N,'fp3',2);$('family').value='hexDiamond';pickFamily();return [N,G.W,S.s.filter(v=>v===0).length/G.K];})""")
+    check("fine pairs: the share is 25% at Details 90 and 180 and 21% at 54 (where the short sides cannot be 2.4 steps long)",
+          [round(v[2], 2) for v in lens] == [0.21, 0.25, 0.25], lens)
+    # Detail change on an untouched pair rebuilds it (and does not resample it); a touched one is resampled as always
+    dc = page.evaluate("""()=>{const out=[];fresh(90,'fp3',2);$('family').value='hexDiamond';pickFamily();
+      for(const N of [180,54,90]){$('detail').value=N;$('detail').onchange();
+        const sd=(%s)();out.push([N,S.N,untouched(),whole(),$('family').value,sd[0].n,sd[1].n,+(S.s.filter(v=>v===0).length/G.K).toFixed(2)]);}
+      undo();out.push(['undo',S.N,whole()]);
+      return out;}""" % FINE_SIDES)
+    check("fine pairs: changing Detail on an untouched pair rebuilds it (same six and four sides, right share) and Undo goes back one step",
+          dc[:3] == [[180, 180, True, True, "hexDiamond", 6, 4, 0.25], [54, 54, True, True, "hexDiamond", 6, 4, 0.21], [90, 90, True, True, "hexDiamond", 6, 4, 0.25]]
+          and dc[3] == ["undo", 54, True], dc)   # after Undo the page is no longer "untouched" (the pair's own record says Detail 90)
+    # file and link round trips keep it
+    rt = page.evaluate("""()=>{const out=[];for(const N of [54,90,180]){
+      fresh(N,'fp3',2);$('family').value='hexDiamond';pickFamily();
+      const want=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]),w=project();
+      fresh(18,'p1',1);openFile(JSON.stringify(w));const f=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]);
+      fresh(18,'p1',1);openFile(JSON.stringify({...w,design:expandDesign(compactDesign(w.design))}));const l=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]);
+      out.push([N,f===want,l===want,whole()]);}return out;}""")
+    check("fine pairs: a saved file and a share link bring Hexagons and diamonds back unchanged at every Detail", all(all(v[1:]) for v in rt), rt)
+    # Repeat library: picture, one pick gives Two tiles on Fine third turns, Undo goes back; Find anything finds it by name
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("to=>document.querySelector('[data-mode=\"1\"]').click()")
+    page.evaluate("fresh(32,'p2',1);remember(copy(S));refresh()")
+    lib = page.evaluate("()=>{const keys=REP_GROUPS.flatMap(g=>g[2]);return [keys.includes('pair:hexDiamond'),!!REPEAT_PICS['pair:hexDiamond'],famOf('hexDiamond').tip.length>20,[...$('family').options].some(o=>o.value==='hexDiamond'&&o.textContent==='Hexagons and diamonds')]}")
+    page.evaluate("pickRepeat('pair:hexDiamond')")
+    got = page.evaluate("[S.count,S.sym,S.N,whole(),untouched(),repNow(),$('repeatName').textContent]")
+    page.evaluate("undo()")
+    back = page.evaluate("[S.count,S.sym,untouched()]")
+    page.evaluate("undo()")
+    back2 = page.evaluate("[S.count,S.sym]")
+    check("fine pairs: the library lists Hexagons and diamonds with a picture and tip; one pick gives Two tiles on Fine third turns; Undo goes back (the pick, then the switch to two tiles)",
+          lib == [True, True, True, True] and got[:6] == [2, "fp3", 90, True, True, "pair:hexDiamond"] and got[6].startswith("Pair: Hexagons and diamonds")
+          and back[0] == 2 and back[2] is False and back2 == [1, "p2"], [lib, got, back, back2])
+    found = page.evaluate("()=>{cmdList=cmdAll();return cmdList.filter(c=>c.name==='Hexagons and diamonds').length}")
+    check("fine pairs: Find anything lists Hexagons and diamonds by name", found == 1, found)
+    # push, grow, carve and a smooth step by real mouse stay gap-free; each tile stays in one piece
+    page.evaluate("()=>{fresh(90,'fp3',2);$('family').value='hexDiamond';pickFamily();}")
+    sculpt(page)
+    for tool in "1122331":
+        page.keyboard.press(tool)
+        box = page.locator("#c").bounding_box()
+        x = box["x"] + box["width"] / 2 - 50 + random.randint(-150, 150) // 2
+        y = box["y"] + box["height"] / 2 + random.randint(-150, 150)
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + random.randint(-70, 70) * 0.8, y + random.randint(-70, 70), steps=6)
+        page.mouse.up()
+    page.keyboard.press("1")
+    page.click("#soften")
+    res = page.evaluate(INVARIANTS) + [page.evaluate("[whole(),untouched()]")]
+    check("fine pairs: pushing, growing, carving and smoothing keep Hexagons and diamonds gap-free and in one piece", res[0] == 0 and res[1:4] == [True, True, True] and res[4] == [True, False], res)
 
     # ----- the frame around the artwork (phase 3): tools, panel pages, view buttons, kept tiles, shortcuts
     page.evaluate("localStorage.clear()")
@@ -6760,7 +6851,7 @@ with page_with_hooks(HOOK) as (page, errors):
     across = pop.evaluate(SHOWN)
     pop.click("#repModes >> text=One tile")
     tab1b = [pop.evaluate(SHOWN), pop.evaluate("$('repFind').value")]
-    check("search and the chips narrow the library", "pmg" in found and "cmm" in found and "p1" not in found and none and pairs == 7 and "p2" in across, [found, none, pairs, across])
+    check("search and the chips narrow the library", "pmg" in found and "cmm" in found and "p1" not in found and none and pairs == 8 and "p2" in across, [found, none, pairs, across])
     check("One tile, Two tiles and Never repeating are tabs: each shows only its own kinds, from the top, and pressing one puts a search or chip away",
           not any(":" in k for k in tab1[0]) and {"p1", "p4g", "p4m", "p6m"} <= set(tab1[0]) and tab1[1] == ["All", "Slide and turn", "With mirrors", "Kaleidoscopes"]
           and "p1" in tab2[0] and "p4m" not in tab2[0] and "p6m" not in tab2[0] and not any(k.startswith("aper") for k in tab2[0])

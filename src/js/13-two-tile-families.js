@@ -41,7 +41,12 @@ const FAMILIES={
 // A tile's own frame is its seed's place, so a cell won by the copy g(seed) gets S.h[k]=g.
 const TFAMILIES={
   hexTri:{sym:'p3',size:80,tip:'A hexagon and a triangle that fit together, with third turns. Slide "Size of tile A": the hexagon loses its corners to triangles until both are triangles. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},          // A = the regular hexagon's middle, B = one of its corners that does not turn
-  triChecker:{sym:'p3',size:50,fixed:true,tip:'Two triangles of the same size, one pointing each way, with third turns. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]}
+  triChecker:{sym:'p3',size:50,fixed:true,tip:'Two triangles of the same size, one pointing each way, with third turns. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},
+  // Fine third turns (phase 13 step 3b): found by tools/find_fine_pairs.py, picked from its contact sheet. A six-sided tile (every corner
+  // 120 degrees; sides long, short, short, long, short, short) and a 60/120 diamond, all sides along cell edges, so there is no curve.
+  // Seeds A (2,2) and B (8,W-4) give the same picture at every Detail. It only exists at one share: 25%, and 21% at Detail 54 (the
+  // short sides there are 2 steps long, not 2.4), so the slider is not offered (fixed) and the Detail change rebuilds it (again).
+  hexDiamond:{sym:'fp3',size:25,sizeAt:{54:21},fixed:true,again:true,plain:true,tip:'A six-sided tile and a diamond that fit together, with third turns. Every side is straight and the six-sided tile has long and short sides. Only comes in this one size. Uses a finer grid of triangles',seeds:W=>[[2,2],[8,W-4]]}
 };
 const famOf=name=>FAMILIES[name]||TFAMILIES[name];
 // for each base cell and seed: the nearest copy of the seed (screen distance squared, map of the copy)
@@ -152,15 +157,22 @@ function buildPair(name){
     }
   }
   tidy();recentre();
-  if(F.seeds)exactTile(F,w);
+  if(F.seeds&&!F.plain)exactTile(F,w);
   family={name,N,sym:S.sym,s:S.s.slice(),h:S.h.slice()};
 }
 function pickFamily(){
   const name=$('family').value;if(!name||S.count!==2)return;
   stopReplay();
   const before=copy(S),F=famOf(name),sym=F.sym||'p1';
-  fresh(sizeFor(sym,before.N),sym,2);$('sym').value=sym;syncAngle();setSlider('angle',F.sym?GRID.angle:90);setSlider('stretch',1);setSlider('balance',F.size);
+  fresh(sizeFor(sym,before.N),sym,2);$('sym').value=sym;syncAngle();setSlider('angle',F.sym?GRID.angle:90);setSlider('stretch',1);setSlider('balance',famSize(F));
   buildPair(name);remember(before);refresh();
+}
+// the share a pair starts at (some come out right only at one share per Detail)
+const famSize=F=>(F.sizeAt&&F.sizeAt[S.N])||F.size;
+// the Detail was changed on an untouched pair that has to be rebuilt (not resampled): same pair at the new Detail
+function rebuildFamily(N){
+  const name=family.name,F=famOf(name);
+  fresh(N,S.sym,2);setSlider('balance',famSize(F));buildPair(name);
 }
 // resizing an untouched family rebuilds it (the checkerboards only come in equal halves)
 function resizeFamily(){

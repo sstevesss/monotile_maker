@@ -17,7 +17,7 @@ BENCH = (ROOT / "tests" / "bench.py").read_text(encoding="utf-8")
 FRAME_SETUP = re.search(r'FRAME_SETUP = """(.*?)"""', BENCH, re.S).group(1)
 FRAME_READ = re.search(r'FRAME_READ = """(.*?)"""', BENCH, re.S).group(1)
 HOOK = ("get S(){return S},set cache(v){cache=v},push,pushPaint,tidy,copy,fresh,roundest,soften,refresh,draw,shapes,"
-        "screen,pushRadius,setSlider,load,set drag(v){drag=v}")
+        "screen,pushRadius,setSlider,load,set drag(v){drag=v},pickFamily")
 
 # (label, kind, size, the coarse size it is paired with for brush size)
 CONFIGS = [("p3 36", "p3", 36, 36), ("fp3 90", "fp3", 90, 36), ("p3 72", "p3", 72, 72), ("fp3 180", "fp3", 180, 72), ("fp3 216", "fp3", 216, 36),
@@ -73,6 +73,9 @@ def one_run(chromium_args=None):
         for label, sym, n, ref in ([] if only else configs):
             for k, v in page.evaluate(ROWS, [n, sym, ref]).items():
                 out[(k, label)] = v
+        if any(c[0] == "fp3 180" for c in configs):   # phase 13 step 3b: building the Hexagons and diamonds pair (a fresh tile and the pair, median of 7)
+            out[("pair hexDiamond build", "fp3 180")] = page.evaluate("""()=>{const T=__t,t=[];for(let i=0;i<7;i++){T.fresh(180,'fp3',2);$('family').value='hexDiamond';
+              const s=performance.now();T.pickFamily();t.push(performance.now()-s);}t.sort((a,b)=>a-b);return +t[3].toFixed(1);}""")
         for label, sym, n, ref in configs:
             for what, key, painted in ([("grow", "2", False)] if only else [("push", "1", False), ("push painted", "1", True), ("grow", "2", False)]):
                 page.evaluate(FRAME_SETUP, [n, sym, painted])
@@ -110,12 +113,12 @@ def main():
         cells = []
         for l in labels:
             vals = [res.get((row, l)) for res in results]
-            cells.append(" / ".join(("%g" % v) for v in vals))
+            cells.append(" / ".join(("%g" % v) if v is not None else "-" for v in vals))
         print(f"{row:26}" + "".join(f"{c:>17}" for c in cells))
     print("\nmedian of the runs:")
     print(f"{'':26}" + "".join(f"{l:>10}" for l in labels))
     for row in rows:
-        print(f"{row:26}" + "".join(f"{statistics.median([res[(row, l)] for res in results]):>10.1f}" for l in labels))
+        print(f"{row:26}" + "".join((f"{statistics.median([res[(row, l)] for res in results]):>10.1f}" if (row, l) in results[0] else f"{'-':>10}") for l in labels))
 
 
 if __name__ == "__main__":
