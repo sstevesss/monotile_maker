@@ -1,3 +1,5 @@
 __pycache__/
 tests/_tmp_*
 tools/_starter_*.png
+.claude/*
+!.claude/launch.json
