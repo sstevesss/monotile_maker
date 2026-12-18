@@ -8,8 +8,11 @@
 - Working rules: one phase at a time; plan, build, review; run all the checks before a push; do not push to
   `main` until the owner has tried it and said yes.
 
-- I11 (link preview card), built 2026-12-18, not pushed: `tools/make_preview.py` made `assets/preview.gif`, `.png`, `.mp4`; tags are in `src/page.html`; check `preview card`.
-  After pushing, post the live link in Discord to see the card (Discord caches: a changed picture needs a new file name or `?v=` on the URLs). See CODE-NOTES "The link preview card".
+- I11 (link preview card), pushed 2026-12-18: `tools/make_preview.py` made `assets/preview.gif` and `.png` (video dropped); tags in `src/page.html`; check `preview card`. See CODE-NOTES "The link preview card".
+  Open for 2026-12-19 (owner's screen recording, Discord): both the plain link and `?v=2` showed TWO pictures side by side, cropped
+  near-square, each marked GIF; they animate while the Discord window has focus or on hover. The `?v=2` post was at 21:38, the same
+  minute the one-og:image fix was committed, so Discord most likely read the page before GitHub Pages had deployed it. Next: wait for
+  the deploy, post `?v=3`; if two pictures still show, Discord is also taking `twitter:image` (the PNG): point it at the GIF or drop it.
 
 ## How to build and check
 1. Edit `src/page.html` and `src/js/NN-*.js`, never `index.html`. Then `python build.py` (writes `index.html`).
