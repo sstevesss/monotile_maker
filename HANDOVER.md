@@ -40,6 +40,11 @@ Left, in order (each needs the owner's go first):
    `reviews/13-loose-ends-split-options.png`). 30-degree snapping: nothing to add, the app's Shift snaps already use 15-degree screen steps
    (see CODE-NOTES "Phase 13 loose ends"); Hold to straighten has no snap.
 
+## The fine square grid (phase 15): prototype built, not pushed
+2026-12-19: `src/js/02c-grid-fine-square.js` (+ `41-finesq-start.js`), reached only with `?finesq` (`=p4d` diamond start, `=p4m` kaleidoscope); nothing is saved then.
+Kinds `qp4`, `qp4d`, `qp4m`. Check part `fine square prototype`; timings `python tests/bench_finesq.py`; numbers and what is weak in ROADMAP "Phase 15 idea" and
+CODE-NOTES "Fine squares". Next (needs the owner's go): cards and pictures for the kinds, real Detail sizes, a Kepler octagons pair, diagonal mirrors for pairs.
+
 ## Other open items
 - I10 (three names on every library card, the "i" note, Fedorov/Kepler, discoverer credits, two-tile pictures): pushed 2026-12-18. Details: `CODE-NOTES.md` (Repeat library tabs, "Three names").
 - Phase 14 (Hexagon slide / half turns / flip-slides on the triangle grid, `tp1`/`tp2`/`tpg`): pushed 2026-12-18. Notes: ROADMAP "Phase 14 notes". `tpgg` left out. New check part "hexagon slides"; bench rows `72 tp1/tp2/tpg`.

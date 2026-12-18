@@ -949,6 +949,26 @@ Owner's ask after phase 10: record this in the plan ("we can probably think of a
   family loops never walk `TFAMILIES`). Build at Detail 180 (pickFamily, median of 7): 17 ms (`bench_fine.py` row "pair hexDiamond build").
   Picking it from the library on a square tile lands on Detail 90 (middle size). Not tested: a real phone, 3D/print of it.
 
+### Phase 15 idea: a fine square grid (prototype built 2026-12-19, not pushed)
+Owner 2026-12-19: "you can start on the fine square grid now" (ahead of photos). Plan `reviews/15-fine-square-prototype-plan.md`, modelled on phase 13's.
+- **What it is.** Each square cut in eight right-angled triangles by its two diagonals and two middle lines; straight lines every 45 degrees. Lattice unit
+  = half a coarse square's side; each 1 x 1 unit holds 2 cells, the diagonal alternating like a checkerboard so 2 x 2 units make an X. Vertices: 8 cells meet
+  where both coordinates have the same parity (coarse corners, square middles), 4 where they differ (edge middles).
+- **Prototype (`src/js/02c-grid-fine-square.js`, `41-finesq-start.js`), only with `?finesq` (or `window.FINESQ_GRID`); `?finesq=p4d` / `=p4m` open the other two
+  kinds.** Nothing is saved while it is on (`keepLocal`, `galleryAuto`, `galleryFlush` return early); no cards, no library entry. Detail 16/32/64 as for the square grid.
+  Kinds: `qp4` (p4's maps, square tile T x T with T = round(N/sqrt 2): 242 / 1,058 / 4,050 cells), `qp4d` (the same group on the lattice turned 45 degrees,
+  tile a diamond with side vector (p,p), p = N/2 so 256 / 1,024 / 4,096 cells; the repeat is axis-aligned 2N x 2N with 8 maps), `qp4m` (the real p4m: tile =
+  the triangle (0,0),(N,0),(N,N), three mirrors on cell edges, N x N cells = 256 / 1,024 / 4,096, locked with one tile, eight colours; two tiles cut at x = 0.7 N).
+  Only 09 and 11 (generalised in phase 13) were needed unchanged; outside 02c/41 only the three saving guards (16, 30) and tests were touched.
+- **The diamond works**: a square turned 45 degrees tiles by quarter turns as a sculptable tile, its sides run along cell diagonals (p must be even), pushes stay
+  gap-free. It needs its own kind (`qp4d`), because a diamond cannot be the tile of the axis-aligned p4 (its area 2p^2 cannot equal T^2 for whole numbers).
+- **Measured** (`tests/bench_finesq.py`, two runs, medians, this computer): at about the same cells as p4 the fine grid costs the same (qp4 64 vs p4 64: push p95
+  6.2 vs 5.8 ms, painted push p95 17.6 vs 18.8, Grow p95 2.2 vs 0.9). At 4x the cells (qp4 128, 16,562 cells): push p95 19.2 ms, painted push p95 56, Grow p95 8.2;
+  qp4 64 (4,050 cells) is well under 16 ms. Kaleidoscopes (two tiles, push from the A|B line): qp4m 64 push p95 6.3 vs pmm 64 8.2; qp4m at 16,384 cells 26.6 ms.
+  So, as for phase 13: offer today's cell counts, not 4x more.
+- **Weak / not done:** no cards, pictures, saving or library entry; the Detail menu shows 16/32/64 although a cell is smaller than a square's; Surprise me and
+  Fit my shape were not tried with it on; the "painted smooth step" bench row of some partners (p4 32, p4 64, pmm 32 x2) looks like an early stop, not a real cost.
+
 ### Phase 14 notes: Hexagon slide, Hexagon half turns, Hexagon flip-slides (built 2026-12-18, not pushed; plan `reviews/14-hexagon-slides-plan.md`)
 Owner: "can we do that?" / "Yes, add both" / "build". Three new kinds on the TRIANGLE grid (`TRIANGLE.groups`), all with the same starting tile as
 third turns: the straight regular hexagon of side r = T/3 (T = Detail, 18/36/72, so r = 6/12/24) centred at (r,0), sides on grid lines, 2T*T/3 cells
