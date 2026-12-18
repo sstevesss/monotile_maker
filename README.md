@@ -30,10 +30,10 @@ Overall      ███████████████████░  54 of
 🔶 Print-ready kits (laser sheets, multi-colour 3D)              first version
 ⬜ Photos in tiles                                                 planned
 ✅ A finer triangle grid (12 straight directions)                done
-⬜ A finer square grid (8 straight directions)                    next
+🔶 A finer square grid (8 straight directions)                    step 1: three new kinds
 ```
 
-Updated 2026-12-18 (the finer triangle grid finished; a finer square grid is next). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-18 (a finer square grid: Whirligig, Argyle and Compass rose). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
