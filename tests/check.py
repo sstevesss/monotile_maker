@@ -920,7 +920,7 @@ with page_with_hooks(HOOK) as (page, errors):
     fine.goto(page.url.split("#")[0])
     fine.wait_for_timeout(500)
     check("fine grid: it is always one of the grids and the kinds of repeat",
-          fine.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='fp3'),[...$('sym').options].some(o=>o.value==='fp6'),[...$('sym').options].some(o=>o.value==='fp6m'),[...$('sym').options].some(o=>o.value==='fp31m')]") == [3, True, True, True, True])
+          fine.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='fp3'),[...$('sym').options].some(o=>o.value==='fp6'),[...$('sym').options].some(o=>o.value==='fp6m'),[...$('sym').options].some(o=>o.value==='fp31m')]") == [4, True, True, True, True])
     # owner found it 2026-12-18: changing Detail on Fine sixth turns broke the tile (its repeat does not grow in step with N)
     for sym in ["fp3", "fp6", "fp31m", "fp6m"]:
         n0 = len(fine_errs)
