@@ -310,6 +310,67 @@ FINE_CHECK = r"""({sym,N,count,seed0})=>{
  const moved=fixed?1:S.h.filter((h,k)=>!same(h,first.h[k])||S.s[k]!==first.s[k]).length;if(!fixed)soften();if(inv0())say(tag+'after smoothing: '+inv0());
  return {bad,held,moved,smoothed:S.h.filter((h,k)=>!same(h,first.h[k])).length,corners:cs,K:G.K};}"""
 
+# The fine square grid prototype (phase 15, reviews/15-fine-square-prototype-plan.md), on a page opened with ?finesq.
+# Per kind of repeat, size and tile count: every cell of a repeat is matched exactly once, no map sends a cell onto itself, every map
+# takes a cell's corners exactly onto its image's corners (so mirrors and turns run along cell edges), cellAt and centre/corners
+# agree, around gives 8 / 4 cells at the two kinds of vertex, 20 random pushes + a smoothing step keep the tiles gap-free and whole.
+FINESQ_CHECK = r"""({sym,N,count,seed0})=>{
+ const bad=[],say=t=>{if(bad.length<6)bad.push(t);};let seed=seed0;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ fresh(N,sym,count);const tag=sym+' '+N+' x'+count+': ';
+ if(table.length!==G.K*G.ops.length)say(tag+'slots '+table.length+' != cells x maps '+G.K*G.ops.length);
+ const uses=new Array(G.K).fill(0);for(const e of table){if(!e){say(tag+'table has a hole');break;}uses[e.k]++;}
+ if(uses.some(u=>u!==G.ops.length))say(tag+'a base cell is not matched once per map');
+ if(Math.abs(G.K*GRID.cellArea*G.ops.length-G.W*G.H)>1e-9)say(tag+'the tile is not the right size for its repeat');
+ // no map (with any whole-repeat slide) sends a cell onto itself, and every map takes a cell's corners exactly onto its image's corners
+ const key=v=>Math.round(v[0]*1e6)+','+Math.round(v[1]*1e6);let self=0,off=0;
+ for(let i=0;i<300;i++){
+  const x=(rnd()*200|0)-100,y=(rnd()*100|0)-50,co=GRID.corners(x,y);
+  for(const op of G.ops)for(const [m,n] of [[0,0],[1,-1],[-2,1]]){
+   if(!m&&!n&&same(op,I))continue;
+   const e=comp([1,0,0,1,m*G.W,n*G.H],op),c=GRID.centre(x,y),q=ap(e,c[0],c[1]),to=GRID.cellAt(q[0],q[1]),want=new Set(GRID.corners(to[0],to[1]).map(key));
+   if(to[0]===x&&to[1]===y)self++;
+   if(!co.every(v=>want.has(key(ap(e,v[0],v[1])))))off++;}}
+ if(self)say(tag+self+' maps send a cell onto itself');if(off)say(tag+off+' maps do not take a cell onto a cell');
+ // centres and corners
+ const inTri=(c,p)=>{for(let i=0;i<3;i++){const a=c[i],b=c[(i+1)%3],t=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);if(t<=0)return false;}return true;};
+ for(let i=0;i<400;i++){
+  const x=(rnd()*400|0)-200,y=(rnd()*100|0)-50,c=GRID.centre(x,y),back=GRID.cellAt(c[0],c[1]);
+  if(back[0]!==x||back[1]!==y||GRID.key(c[0],c[1])!==x+','+y)say(tag+'cellAt(centre) is another cell');
+  if(!inTri(GRID.corners(x,y),c))say(tag+'centre is not inside its corners');
+  const p=[(rnd()-0.5)*300,(rnd()-0.5)*300],q=GRID.cellAt(p[0],p[1]);if(!inTri(GRID.corners(q[0],q[1]),p))say(tag+'a point is not inside the corners of its cell');
+ }
+ // 8 cells meet where both coordinates have the same parity, 4 where they differ; each has that vertex as a corner
+ for(const [a,b,n] of [[0,0,8],[1,1,8],[1,0,4],[0,1,4]])for(const [bx,by] of [[0,0],[6,12],[-18,30],[60,-24],[-7,-9]]){
+  const vx=a+bx*2,vy=b+by*2,ar=GRID.around(vx,vy);
+  if(ar.length!==n)say(tag+'vertex '+vx+','+vy+' has '+ar.length+' cells, not '+n);
+  if(new Set(ar.map(c=>c+'')).size!==ar.length)say(tag+'a cell is listed twice round '+vx+','+vy);
+  for(const [cx,cy] of ar)if(!GRID.corners(cx,cy).some(v=>v[0]===vx&&v[1]===vy))say(tag+'a cell listed round '+vx+','+vy+' lacks that corner');
+  if(GRID.vertexNb(vx,vy).length!==n)say(tag+'vertex '+vx+','+vy+' has '+GRID.vertexNb(vx,vy).length+' neighbouring vertices, not '+n);
+ }
+ // gap-free, copies agree, in one piece
+ const inv0=()=>{let wrong=0;for(let i=0;i<300;i++){const x=(rnd()*400|0)-200,y=(rnd()*100|0)-50,op=G.ops[rnd()*G.ops.length|0],
+   e=comp([1,0,0,1,G.W*((rnd()*5|0)-2),G.H*((rnd()*5|0)-2)],op),q=ap(e,...GRID.centre(x,y)),a=owner(x,y),c=owner(...GRID.cellAt(q[0],q[1]));
+   if(a.s!==c.s||!same(comp(e,a.t),c.t))wrong++;}
+  let px=0,area=0;for(let s=0;s<S.count;s++){px+=tilePixels(s).length;for(const l of outline(s,0))l.pts.forEach((p,i)=>{const q=l.pts[(i+1)%l.pts.length];area+=(p[0]*q[1]-q[0]*p[1])/2;});}
+  return wrong+(px===G.K?0:1000)+(Math.abs(area-G.K*GRID.cellArea)<1e-6?0:1e6)+(whole()?0:1e9);};
+ if(inv0())say(tag+'start: not gap-free / copies disagree / in pieces ('+inv0()+')');
+ // the starting tile has straight edges (one tile): count the real corners of its outline
+ const corners=()=>{const out=[];for(let s=0;s<S.count;s++)for(const l of outline(s,0)){const p=l.pts;let c=0;
+  for(let i=0;i<p.length;i++){const a=p[(i+p.length-1)%p.length],b=p[i],d=p[(i+1)%p.length];if(Math.abs((b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]))>1e-9)c++;}out.push(c);}return out;};
+ let cs=null;if(count===1){cs=corners();if(cs.length!==1||cs[0]!==(sym==='qp4m'?3:4))say(tag+'start has '+cs+' corners');}
+ let mid=null;{const px=[...Array(S.count).keys()].flatMap(s=>tilePixels(s).map(c=>GRID.centre(...c))),m=px.reduce((a,p)=>[a[0]+p[0]/px.length,a[1]+p[1]/px.length],[0,0]);
+  mid=dist(basis(0),m[0]-N/2,m[1]-N/2)/N;if(mid>0.4)say(tag+'starts off-centre at '+m.map(Math.round));}
+ // 20 random pushes, then a smoothing step (a push that would tear a tile is undone, as the mouse code does); a kaleidoscope with
+ // two tiles can change only the line between them: push from a cell of it
+ const edgeAt=rnd=>{const ks=[];for(let k=0;k<G.K;k++)if(GRID.steps(...G.cells[k]).some(([dx,dy])=>{const o=owner(G.cells[k][0]+dx,G.cells[k][1]+dy);return o.s!==S.s[k]||!same(o.t,comp(lookup(...G.cells[k]).g,S.h[k]));}))ks.push(k);
+  return G.centres[ks[rnd()*ks.length|0]];};
+ setSlider('zoom',30);let held=0;const first=copy(S);const fixed=G.locked&&count===1;
+ for(let i=0;i<(fixed?0:20);i++){const M=screen(),start=copy(S),from=G.locked?edgeAt(rnd):[rnd()*N,rnd()*N],to=[from[0]+(rnd()-0.5)*N*0.3,from[1]+(rnd()-0.5)*N*0.3];
+  push(from,to,start,pushRadius(M)*2.5,M);if(!tidy()){load(start);held++;}cache=null;}
+ if(inv0())say(tag+'after 20 pushes: '+inv0());
+ const moved=fixed?1:S.h.filter((h,k)=>!same(h,first.h[k])||S.s[k]!==first.s[k]).length;if(!fixed)soften();if(inv0())say(tag+'after smoothing: '+inv0());
+ return {bad,held,moved,corners:cs,K:G.K,mirrors:G.ops.filter(o=>o[0]*o[3]-o[1]*o[2]<0).length,mid:+mid.toFixed(2)};}"""
+
 # Triangle starting tiles have straight edges: count the real corners of each outline (p3 one tile is a
 # hexagon; the rest four-sided). Also gap-free, copies agree, every tile in one piece, and the tile starts near
 # the middle of the view (its middle within N/3 of (N/2,N/2), measured along the screen). Returns a list of problems.
@@ -927,6 +988,85 @@ with page_with_hooks(HOOK) as (page, errors):
           all(r["a"] == r["b"] and r["parts"] == [1, 1] and r["line"] for r in splits.values()), splits)
     fine.close()
     check("fine grid: no page errors", not fine_errs, fine_errs[:3])
+
+    # ----- fine square prototype (phase 15): cells cut in eight, on a page opened with the switch on
+    check("fine squares: switched off, the grid list and the kinds of repeat are as they were",
+          page.evaluate("[GRIDS.length,FINESQ_ON,[...$('sym').options].some(o=>o.value==='qp4'),Object.hasOwn(window,'FINESQ_GRID')]") == [3, False, False, False])
+    fsq = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+    fsq_errs = []
+    fsq.on("pageerror", lambda e: fsq_errs.append(str(e)))
+    fsq.add_init_script("window.noIdeaTip=1;window.keepPanel=true;try{localStorage.clear()}catch(e){}")
+    fsq_url = page.url.split("#")[0].split("?")[0]
+    fsq.goto(fsq_url + "?finesq")
+    fsq.wait_for_timeout(500)
+    check("fine squares: switched on, it opens a fresh quarter-turn tile at the middle size, says it is a test, and saves nothing",
+          fsq.evaluate("[GRIDS.length,S.sym,S.N,S.count,G.K,$('sym').value,$('status').textContent.includes('Test version')]") == [4, "qp4", 32, 1, 1058, "qp4", True])
+    for tail, sym in (("=p4d", "qp4d"), ("=p4m", "qp4m")):
+        fsq.goto(fsq_url + "?finesq" + tail)
+        fsq.wait_for_timeout(400)
+        check(f"fine squares: ?finesq{tail} opens {sym}", fsq.evaluate("[S.sym,S.count]") == [sym, 1])
+    fsq.goto(fsq_url + "?finesq")
+    fsq.wait_for_timeout(400)
+    fsq.evaluate("()=>{setTool('paint');setPaintTool('pencil');setInk('#c0392b');return 1}")
+    saved = fsq.evaluate("()=>{S.art=S.art;galleryFlush();autosave();return Object.keys(localStorage).filter(k=>/design|autosave|monotile-(d|g)/.test(k)&&k!=='monotile-hello').length}")
+    check("fine squares: autosave and My designs write nothing while it is on", saved == 0, saved)
+    fsq.evaluate("setTool('push')")
+    sq_cells = {}
+    for sym in ["qp4", "qp4d", "qp4m"]:
+        for N in [16, 32, 64]:
+            for count in [1, 2]:
+                r = fsq.evaluate(FINESQ_CHECK, {"sym": sym, "N": N, "count": count, "seed0": 11 + N + count})
+                sq_cells[f"{sym}/{N}"] = r["K"]
+                check(f"fine squares {sym} {N} x{count} ({r['K']} cells): cells matched once, maps take cells onto cells, cellAt/corners/around agree, start straight, 20 pushes + smoothing stay gap-free",
+                      not r["bad"] and r["moved"] > 0 and r["mirrors"] == (4 if sym == "qp4m" else 0), r)
+    print("fine squares: cells per size", sq_cells)
+    # the existing grid check (cells, neighbours, corners, symmetries, raster) over every grid, the fine square grid included
+    problems = fsq.evaluate(GRID_PARTS)
+    check("fine squares: the grid check (neighbours mutual, areas, raster covers once, lookup, near) passes for all four grids", not problems, problems)
+    # Grow and Carve in two-tile mode never empty a tile or leave it in pieces
+    for sym in ["qp4", "qp4d", "qp4m"]:
+        check(f"fine squares {sym}: Grow and Carve strokes keep both tiles whole", fsq.evaluate(BRUSH_KEEPS, sym) == 0)
+    # real mouse: push, grow and carve at a big brush, then the tiles must still be gap-free; a painted stroke follows a push
+    def sdrag(dx, dy):
+        box = fsq.locator("#c").bounding_box()
+        x = box["x"] + box["width"] / 2 - 50 + random.randint(-100, 100) // 2
+        y = box["y"] + box["height"] / 2 + random.randint(-100, 100)
+        fsq.mouse.move(x, y)
+        fsq.mouse.down()
+        fsq.mouse.move(x + dx, y + dy, steps=6)
+        fsq.mouse.up()
+    for sym in ["qp4", "qp4d"]:
+        fsq.evaluate("(sym)=>{fresh(FINESQ.sizes[1],sym,1);setSlider('brush',10);cache=null;refresh();}", sym)
+        fsq.mouse.click(300, 500)
+        for tool in "1112233":
+            fsq.keyboard.press(tool)
+            sdrag(random.randint(-70, 70), random.randint(-70, 70))
+        fsq.keyboard.press("1")
+        result = fsq.evaluate(INVARIANTS)
+        check(f"fine squares {sym}: gap-free after real-mouse push, grow and carve", result == [0, True, True, True], result)
+        fsq.evaluate("()=>{setTool('paint');setPaintTool('pencil');setInk('#c0392b');return true;}")
+        sdrag(60, 20)
+        n0 = fsq.evaluate("S.art.length")
+        fsq.evaluate("setTool('push')")
+        sdrag(40, 30)
+        result = fsq.evaluate(INVARIANTS)
+        check(f"fine squares {sym}: a stroke painted with the mouse follows a push, tiles stay gap-free", n0 > 0 and result == [0, True, True, True], [n0, result])
+    # a mark painted on the kaleidoscope turns up eight times round a quarter-turn point: four turned, four flipped
+    fsq.evaluate("()=>{$('sym').value='qp4m';$('sym').onchange();setTool('paint');setPaintTool('pencil');setInk('#c0392b');setSlider('pen',24);cache=null;draw();}")
+    spot = fsq.evaluate("""()=>{const M=screen(),b=cv.getBoundingClientRect(),q=G.centres.reduce((a,c)=>[a[0]+c[0]/G.K,a[1]+c[1]/G.K],[0,0]),m=P(M,...q);return [b.left+m[0],b.top+m[1]];}""")
+    fsq.mouse.move(spot[0], spot[1])
+    fsq.mouse.down()
+    fsq.mouse.move(spot[0] + 3, spot[1] + 3, steps=3)
+    fsq.mouse.up()
+    images = fsq.evaluate("""([sx,sy])=>{draw();const b=cv.getBoundingClientRect(),M=screen(),p=toGrid(sx-b.left,sy-b.top),W=G.W,
+      O=[Math.round(p[0]/W)*W,Math.round(p[1]/W)*W],seen=new Set(),dpr=cv.width/cv.clientWidth;let painted=0;
+      for(const op of G.ops){const r=ap(op,p[0]-O[0],p[1]-O[1]),x=r[0]+O[0],y=r[1]+O[1];seen.add(Math.round(x*100)+','+Math.round(y*100));
+        const s=P(M,x,y),d=ctx.getImageData(Math.round(s[0]*dpr),Math.round(s[1]*dpr),1,1).data;if(d[0]>150&&d[1]<110&&d[2]<90)painted++;}
+      return [G.ops.length,seen.size,painted,S.art.length];}""", spot)
+    check("fine squares qp4m: a mark painted with the mouse is drawn eight times round the quarter-turn point (8 different places, all red on the canvas)",
+          images[0] == 8 and images[1] == 8 and images[2] == 8 and images[3] > 0, images)
+    check("fine squares: no page errors", not fsq_errs, fsq_errs[:3])
+    fsq.close()
 
     # ----- one-tile and two-tile editor: tiles stay gap-free through real mouse use
     page.evaluate("localStorage.clear()")
