@@ -1655,8 +1655,7 @@ const FINE=(()=>{
 GRIDS.push(FINE);
 // the hidden kind-of-repeat menu must know the two new kinds (menus set by value)
 for(const v of ['fp3','fp6','fp31m','fp6m'])$('sym').append(new Option(FINE.names[v][0],v));
-// The fine square grid (phase 15 prototype, reviews/15-fine-square-prototype-plan.md). A test version: it joins GRIDS only when the page
-// is opened with ?finesq (or window.FINESQ_GRID is set), so with it off nothing here changes anything.
+// The fine square grid (phase 15, reviews/15-fine-square-prototype-plan.md and 15-fine-square-step1-plan.md): a grid like the others.
 // Each square of the square grid is cut into eight right-angled triangles by its two diagonals and its two middle lines, so straight
 // lines run every 45 degrees. Cell corners must stay whole-number lattice points, so the lattice unit is HALF a coarse square's side:
 // each 1 x 1 lattice square (a "unit") holds 2 cells, cut by one diagonal whose direction alternates like a checkerboard, so the
@@ -1672,7 +1671,6 @@ for(const v of ['fp3','fp6','fp31m','fp6m'])$('sym').append(new Option(FINE.name
 // square turned 45 degrees: a diamond with its sides along cell diagonals), qp4m (the real square kaleidoscope: tile = the 45-45-90
 // triangle (0,0),(N,0),(N,N) between mirrors that all run along cell edges, locked in One tile). Detail N = 16 / 32 / 64 as for
 // the square grid; the tiles are scaled so cell counts sit near the square grid's (256 / 1,024 / 4,096): see the groups.
-const FINESQ_ON=/[?&]finesq\b/.test(location.search)||!!window.FINESQ_GRID;
 const FINESQ=(()=>{
   // corners of the 4 kinds of cell in a unit at the origin, turned the same way as the other grids' (cross product > 0)
   const C=[[[0,0],[1,0],[1,1]],[[0,0],[1,1],[0,1]],[[0,0],[1,0],[0,1]],[[1,0],[1,1],[0,1]]];
@@ -1829,11 +1827,9 @@ const FINESQ=(()=>{
     basis:SQUARE.basis
   };
 })();
-if(FINESQ_ON){
-  GRIDS.push(FINESQ);
-  // the hidden kind-of-repeat menu must know the new kinds (menus set by value)
-  for(const v of ['qp4','qp4d','qp4m'])$('sym').append(new Option(FINESQ.names[v][0],v));
-}
+GRIDS.push(FINESQ);
+// the hidden kind-of-repeat menu must know the new kinds (menus set by value)
+for(const v of ['qp4','qp4d','qp4m'])$('sym').append(new Option(FINESQ.names[v][0],v));
 // ---------- tile state ----------
 // Every set of matching cells has one base cell in the N x N tile. For base cell k we store
 // which species and which copy owns it, so gaps and overlaps are impossible by construction.
@@ -7865,7 +7861,6 @@ function openFile(text,name){
 // design from My designs instead (galleryBring, 30).
 let tooBig={};try{tooBig=JSON.parse(localStorage.getItem('monotile-toobig'))||{};}catch(e){}
 function keepLocal(item,text,key){
-  if(FINESQ_ON)return;  // the fine square grid test version saves nothing
   const mark=()=>localStorage.setItem('monotile-toobig',JSON.stringify(tooBig));
   try{localStorage.setItem(item,text);if(tooBig[item]){delete tooBig[item];mark();}}
   catch(e){
@@ -12477,7 +12472,6 @@ function gallerySig(design){
   return JSON.stringify(d);
 }
 function galleryAuto(){
-  if(FINESQ_ON)return;
   if(!galleryReady)return;
   // the starting point of a design just opened is taken now, before its first change (else that change would be the
   // starting point, and not be kept)
@@ -12496,7 +12490,6 @@ function galleryRun(){
 }
 // write what is on screen now, if it changed; the entry is made at once, the write finishes later
 function galleryFlush(){
-  if(FINESQ_ON)return null;
   clearTimeout(galleryTimer);
   if(!galleryReady||timer)return null;
   const key=galleryKey();let sig,gd;galleryPending='';
@@ -14447,16 +14440,6 @@ $('ideaGo').href=IDEAS_URL;
 $('ideaGo').onclick=()=>{ideaSeen();ideaHide();say('The ideas board opens on GitHub in a new tab. Thank you!');};
 $('ideaX').onclick=()=>ideaHide();
 addEventListener('resize',()=>{if(!$('ideaTip').hidden)ideaPlace();});
-// ---------- fine square grid test version: start-up (phase 15 prototype; only with ?finesq or window.FINESQ_GRID) ----------
-// Opens a fresh tile of the fine square grid at the middle size, one tile: quarter turns (?finesq=p4d: the diamond start,
-// ?finesq=p4m: the kaleidoscope). Nothing is saved while it is on (keepLocal, galleryAuto and galleryFlush return early), so a later
-// normal visit never meets a kind of repeat it does not know.
-if(FINESQ_ON){
-  const kind=/[?&]finesq=p4m\b/.test(location.search)?'qp4m':/[?&]finesq=p4d\b/.test(location.search)?'qp4d':'qp4';
-  fresh(FINESQ.sizes[1],kind,1);$('sym').value=kind;$('species').value=1;syncAngle();
-  cache=null;pristine=copy(S);refresh();
-  say('Test version: fine squares. Nothing here is saved.',true);
-}
 </script>
 </body>
 </html>

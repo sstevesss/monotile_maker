@@ -1,5 +1,4 @@
-// The fine square grid (phase 15 prototype, reviews/15-fine-square-prototype-plan.md). A test version: it joins GRIDS only when the page
-// is opened with ?finesq (or window.FINESQ_GRID is set), so with it off nothing here changes anything.
+// The fine square grid (phase 15, reviews/15-fine-square-prototype-plan.md and 15-fine-square-step1-plan.md): a grid like the others.
 // Each square of the square grid is cut into eight right-angled triangles by its two diagonals and its two middle lines, so straight
 // lines run every 45 degrees. Cell corners must stay whole-number lattice points, so the lattice unit is HALF a coarse square's side:
 // each 1 x 1 lattice square (a "unit") holds 2 cells, cut by one diagonal whose direction alternates like a checkerboard, so the
@@ -15,7 +14,6 @@
 // square turned 45 degrees: a diamond with its sides along cell diagonals), qp4m (the real square kaleidoscope: tile = the 45-45-90
 // triangle (0,0),(N,0),(N,N) between mirrors that all run along cell edges, locked in One tile). Detail N = 16 / 32 / 64 as for
 // the square grid; the tiles are scaled so cell counts sit near the square grid's (256 / 1,024 / 4,096): see the groups.
-const FINESQ_ON=/[?&]finesq\b/.test(location.search)||!!window.FINESQ_GRID;
 const FINESQ=(()=>{
   // corners of the 4 kinds of cell in a unit at the origin, turned the same way as the other grids' (cross product > 0)
   const C=[[[0,0],[1,0],[1,1]],[[0,0],[1,1],[0,1]],[[0,0],[1,0],[0,1]],[[1,0],[1,1],[0,1]]];
@@ -172,8 +170,6 @@ const FINESQ=(()=>{
     basis:SQUARE.basis
   };
 })();
-if(FINESQ_ON){
-  GRIDS.push(FINESQ);
-  // the hidden kind-of-repeat menu must know the new kinds (menus set by value)
-  for(const v of ['qp4','qp4d','qp4m'])$('sym').append(new Option(FINESQ.names[v][0],v));
-}
+GRIDS.push(FINESQ);
+// the hidden kind-of-repeat menu must know the new kinds (menus set by value)
+for(const v of ['qp4','qp4d','qp4m'])$('sym').append(new Option(FINESQ.names[v][0],v));

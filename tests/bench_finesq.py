@@ -1,4 +1,4 @@
-"""Timings for the fine square grid prototype (phase 15), side by side with today's square grid, in one browser page opened with ?finesq:
+"""Timings for the fine square grid prototype (phase 15), side by side with today's square grid:
     python tests/bench_finesq.py [runs]        (default 2 runs, each in a fresh browser)
 Each row is the median of several repeats inside a run; the table shows every run side by side ("a / b"). Rows:
 fresh (cold = first time, warm = median of 5), outline tracing, a smoothing step (plain and painted), roundest, one push move,
@@ -73,7 +73,7 @@ def one_run(chromium_args=None):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.add_init_script("window.keepPanel=true;try{localStorage.clear()}catch(e){}")
-        page.goto(copy.as_uri() + "?finesq")
+        page.goto(copy.as_uri())
         page.wait_for_timeout(500)
         only = os.environ.get("FINE_ONLY")   # e.g. FINE_ONLY="qp4 64,p4 64": just those, frames only
         configs = [c for c in CONFIGS if not only or c[0] in only.split(",")]

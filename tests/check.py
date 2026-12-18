@@ -310,7 +310,7 @@ FINE_CHECK = r"""({sym,N,count,seed0})=>{
  const moved=fixed?1:S.h.filter((h,k)=>!same(h,first.h[k])||S.s[k]!==first.s[k]).length;if(!fixed)soften();if(inv0())say(tag+'after smoothing: '+inv0());
  return {bad,held,moved,smoothed:S.h.filter((h,k)=>!same(h,first.h[k])).length,corners:cs,K:G.K};}"""
 
-# The fine square grid prototype (phase 15, reviews/15-fine-square-prototype-plan.md), on a page opened with ?finesq.
+# The fine square grid (phase 15, reviews/15-fine-square-prototype-plan.md).
 # Per kind of repeat, size and tile count: every cell of a repeat is matched exactly once, no map sends a cell onto itself, every map
 # takes a cell's corners exactly onto its image's corners (so mirrors and turns run along cell edges), cellAt and centre/corners
 # agree, around gives 8 / 4 cells at the two kinds of vertex, 20 random pushes + a smoothing step keep the tiles gap-free and whole.
@@ -904,7 +904,7 @@ with page_with_hooks(HOOK) as (page, errors):
     cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
     cdp.detach()
 
-    # ----- fine grid prototype (phase 13): cells cut in six, on a page opened with the switch on
+    # ----- fine grid prototype (phase 13): cells cut in six, always on
     fine = page.context.browser.new_page(viewport={"width": 809, "height": 850})
     fine_errs = []
     fine.on("pageerror", lambda e: fine_errs.append(str(e)))
@@ -989,27 +989,17 @@ with page_with_hooks(HOOK) as (page, errors):
     fine.close()
     check("fine grid: no page errors", not fine_errs, fine_errs[:3])
 
-    # ----- fine square prototype (phase 15): cells cut in eight, on a page opened with the switch on
-    check("fine squares: switched off, the grid list and the kinds of repeat are as they were",
-          page.evaluate("[GRIDS.length,FINESQ_ON,[...$('sym').options].some(o=>o.value==='qp4'),Object.hasOwn(window,'FINESQ_GRID')]") == [3, False, False, False])
+    # ----- fine square prototype (phase 15): cells cut in eight, always one of the grids now
     fsq = page.context.browser.new_page(viewport={"width": 809, "height": 850})
     fsq_errs = []
     fsq.on("pageerror", lambda e: fsq_errs.append(str(e)))
     fsq.add_init_script("window.noIdeaTip=1;window.keepPanel=true;try{localStorage.clear()}catch(e){}")
-    fsq_url = page.url.split("#")[0].split("?")[0]
-    fsq.goto(fsq_url + "?finesq")
+    fsq.goto(page.url.split("#")[0])
     fsq.wait_for_timeout(500)
-    check("fine squares: switched on, it opens a fresh quarter-turn tile at the middle size, says it is a test, and saves nothing",
-          fsq.evaluate("[GRIDS.length,S.sym,S.N,S.count,G.K,$('sym').value,$('status').textContent.includes('Test version')]") == [4, "qp4", 32, 1, 1058, "qp4", True])
-    for tail, sym in (("=p4d", "qp4d"), ("=p4m", "qp4m")):
-        fsq.goto(fsq_url + "?finesq" + tail)
-        fsq.wait_for_timeout(400)
-        check(f"fine squares: ?finesq{tail} opens {sym}", fsq.evaluate("[S.sym,S.count]") == [sym, 1])
-    fsq.goto(fsq_url + "?finesq")
-    fsq.wait_for_timeout(400)
-    fsq.evaluate("()=>{setTool('paint');setPaintTool('pencil');setInk('#c0392b');return 1}")
-    saved = fsq.evaluate("()=>{S.art=S.art;galleryFlush();autosave();return Object.keys(localStorage).filter(k=>/design|autosave|monotile-(d|g)/.test(k)&&k!=='monotile-hello').length}")
-    check("fine squares: autosave and My designs write nothing while it is on", saved == 0, saved)
+    check("fine squares: it is always one of the grids and the kinds of repeat (and no switch is left)",
+          fsq.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='qp4'),[...$('sym').options].some(o=>o.value==='qp4d'),[...$('sym').options].some(o=>o.value==='qp4m'),typeof FINESQ_ON]") == [4, True, True, True, "undefined"])
+    fsq.evaluate("()=>{fresh(FINESQ.sizes[1],'qp4',1);$('sym').value='qp4';cache=null;refresh();}")
+    check("fine squares: a fresh quarter-turn tile at the middle size has 1,058 cells", fsq.evaluate("[S.sym,S.N,S.count,G.K]") == ["qp4", 32, 1, 1058])
     fsq.evaluate("setTool('push')")
     for sym in ["qp4", "qp4d", "qp4m"]:
         n0 = len(fsq_errs)
