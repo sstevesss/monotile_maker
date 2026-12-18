@@ -46,7 +46,7 @@ function openProject(saved){
   const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
   const p=w.design,num=v=>Number.isFinite(v)&&Math.abs(v)<1e5,grid=gridOf(p.sym);
   if(!grid||!grid.sizes.includes(p.N))throw new Error('bad');
-  const n=grid.base(p.N,grid.groups[p.sym](p.N)).length;
+  const n=grid.base(p.N,Object.assign(grid.groups[p.sym](p.N),{N:p.N,sym:p.sym})).length;  // as setup() makes it: the fine square grid's base reads the kind of repeat
   if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
   const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count),{layers,old,groups}=layersRead(p.art);
   if(art.some(r=>!layers.some(L=>L.id===lyOf(r.g))))throw new Error('bad paint');  // every stroke on a layer of the design

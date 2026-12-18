@@ -635,12 +635,16 @@ with page_with_hooks(HOOK) as (page, errors):
     tri_cases += [{"sym": sym, "N": N, "count": count, "k": k}
                   for sym in page.evaluate("Object.keys(FINE.groups)")
                   for N, count, k in [(54, 1, 0), (90, 1, 11), (54, 2, 4), (90, 2, 13)] if count in TRI_COUNTS]
+    # the fine square grid (phase 15 step 1): its three groups at two Detail sizes, one and two tiles (labels start with qp)
+    tri_cases += [{"sym": sym, "N": N, "count": count, "k": k}
+                  for sym in page.evaluate("Object.keys(FINESQ.groups)")
+                  for N, count, k in [(16, 1, 0), (32, 1, 11), (16, 2, 4), (32, 2, 13)]]
     results = page.evaluate(MORE, {"cases": tri_cases, "label": True})
     prints = {r.split(" ")[0]: hashlib.sha1(r.encode()).hexdigest()[:16] for r in results}
     golden = TESTS / "golden_tri.json"
     want = json.loads(golden.read_text(encoding="utf-8")) if golden.exists() else {}
-    if "--record-fine" in sys.argv:   # adds only the fine grid's and the hexagon kinds' (tp*) labels that are missing; every other entry is left as it is
-        added = {k: v for k, v in prints.items() if k.startswith(("fp", "tp")) and k not in want}
+    if "--record-fine" in sys.argv:   # adds only the fine grids' (fp*, qp*) and the hexagon kinds' (tp*) labels that are missing; every other entry is left as it is
+        added = {k: v for k, v in prints.items() if k.startswith(("fp", "tp", "qp")) and k not in want}
         want.update(added)
         golden.write_text(json.dumps(want, indent=0, sort_keys=True), encoding="utf-8")
         print(f"added {len(added)} fine grid fingerprints")
@@ -1004,6 +1008,36 @@ with page_with_hooks(HOOK) as (page, errors):
           fsq.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='qp4'),[...$('sym').options].some(o=>o.value==='qp4d'),[...$('sym').options].some(o=>o.value==='qp4m'),typeof FINESQ_ON]") == [4, True, True, True, "undefined"])
     fsq.evaluate("()=>{fresh(FINESQ.sizes[1],'qp4',1);$('sym').value='qp4';cache=null;refresh();}")
     check("fine squares: a fresh quarter-turn tile at the middle size has 1,058 cells", fsq.evaluate("[S.sym,S.N,S.count,G.K]") == ["qp4", 32, 1, 1058])
+    # saved files, links, autosave and My designs: a pushed fine square tile of each kind comes back exactly (found 2026-12-19: the file
+    # open read the cell count without the kind of repeat, so the fine squares could never be opened)
+    rt = page.context.browser.new_page(viewport={"width": 809, "height": 850})   # a page of its own, so the checks after it start as they did
+    rt.add_init_script("window.noIdeaTip=1;window.keepPanel=true;try{localStorage.clear()}catch(e){}")
+    rt.goto(page.url.split("#")[0])
+    rt.wait_for_timeout(400)
+    SQ_SIG = "JSON.stringify([S.sym,S.N,S.count,S.s,S.h])"
+    for sym in ["qp4", "qp4d", "qp4m"]:
+        for count in ([1, 2] if sym != "qp4m" else [2]):
+            rt.evaluate("""([sym,count])=>{fresh(FINESQ.sizes[1],sym,count);setSlider('brush',10);cache=null;refresh();
+              const M=screen(),k=S.s.length>>1;push([G.centres[k][0],G.centres[k][1]],[G.centres[k][0]+2,G.centres[k][1]+1],copy(S),pushRadius(M)*2.5,M);tidy();cache=null;refresh();}""", [sym, count])
+            want = rt.evaluate(SQ_SIG)
+            text = rt.evaluate("JSON.stringify(project())")
+            link = rt.evaluate("async()=>(await shareLink()).url")
+            rt.evaluate("()=>{fresh(32,'p1',1);cache=null;refresh();}")
+            rt.evaluate("t=>openFile(t,'x.json')", text)
+            from_file = rt.evaluate(SQ_SIG)
+            rt.evaluate("()=>{fresh(32,'p1',1);cache=null;refresh();}")
+            rt.goto(rt.url.split("#")[0] + link[link.index("#"):])
+            rt.wait_for_timeout(500)
+            from_link = rt.evaluate(SQ_SIG)
+            rt.evaluate("()=>{autosave();}")
+            rt.wait_for_timeout(800)
+            auto = rt.evaluate("()=>localStorage.getItem('monotile')")   # (a reload would clear it: this page empties storage at each load)
+            rt.evaluate("()=>{fresh(32,'p1',1);cache=null;refresh();}")
+            rt.evaluate("t=>openFile(t,'x.json')", auto)
+            from_auto = rt.evaluate(SQ_SIG)
+            check(f"fine squares {sym} x{count}: a pushed tile comes back exactly from a saved file, a share link and the autosave", want == from_file == from_link == from_auto and json.loads(want)[0] == sym,
+                  [want[:60], from_file[:60], from_link[:60], from_auto[:60]])
+    rt.close()
     fsq.evaluate("setTool('push')")
     for sym in ["qp4", "qp4d", "qp4m"]:
         n0 = len(fsq_errs)

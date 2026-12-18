@@ -73,7 +73,11 @@ const FINESQ=(()=>{
       // qp4d: the same kind of repeat on the lattice turned 45 degrees, so the tile can be a diamond with side vector (p,p) (area 2p^2,
       // 4p^2 cells = 256 / 1,024 / 4,096). Quarter turns about (p,0) (p is even, so it has 8 cells), plus the slide (2p,2p); the repeat
       // is axis-aligned 4p x 4p and holds 8 maps. The diamond's sides run along cell diagonals because p is even.
-      qp4d:N=>{const p=2*Math.round(N/4),W=4*p;return {W,H:W,ops:closure(W,W,[[0,1,-1,0,p,-p],[1,0,0,1,2*p,2*p]]),p};},
+      qp4d:N=>{const p=2*Math.round(N/4),W=4*p,Gr={W,H:W,ops:closure(W,W,[[0,1,-1,0,p,-p],[1,0,0,1,2*p,2*p]]),p};
+        // colours: the diamonds sit on a turned square lattice (steps (p,p) and (-p,p)); each copy is coloured by the parity of its
+        // place in it (a 2 x 2 pattern), so copies that touch, even at a corner, never match (the repeat holds 8 diamonds: even in both)
+        Gr.paint4=Gr.ops.map(o=>{const c=ap(o,p,p),i=Math.round((c[0]+c[1]-2*p)/(2*p)),j=Math.round((c[1]-c[0])/(2*p));return mod(i,2)+2*mod(j,2);});
+        return Gr;},
       // qp4m: the real square kaleidoscope. Mirrors on the sides of the triangle (0,0),(N,0),(N,N): y = 0, x = N (grid lines) and y = x
       // (a line of cell diagonals), so every mirror runs along cell edges; N*N cells (256 / 1,024 / 4,096). The repeat is 2N x 2N with
       // the eight maps of the square's symmetry about the origin. Locked in One tile. Colours: eight copies meet at a quarter-turn point,
