@@ -8289,8 +8289,8 @@ with page_with_hooks(HOOK) as (page, errors):
     check("three names: the hidden menus (how copies repeat, starting pair, tiling) use the descriptive names too", sames == [[], [], []], sames)
     FIT = """()=>{const bad=[];for(const s of document.querySelectorAll('#repList section'))s.hidden=false;
       for(const b of document.querySelectorAll('#repList [data-rep]')){b.hidden=false;
-        const n=b.querySelector('.rNick'),d=b.querySelector('.rName'),m=b.querySelector('small'),lh=parseFloat(getComputedStyle(d).lineHeight);
-        if(n.scrollWidth>n.clientWidth+0.5||Math.round(d.scrollHeight/lh)>2||m.scrollWidth>m.clientWidth+0.5||m.getBoundingClientRect().height>14||n.getBoundingClientRect().height>17
+        const n=b.querySelector('.rNick'),d=b.querySelector('.rName'),m=b.querySelector('small'),lh=parseFloat(getComputedStyle(d).lineHeight),rg=document.createRange();rg.selectNodeContents(n);
+        if(rg.getBoundingClientRect().width>n.getBoundingClientRect().width+0.05||n.getBoundingClientRect().height<1.35*parseFloat(getComputedStyle(n).fontSize)||n.getBoundingClientRect().bottom>d.getBoundingClientRect().top+0.5||Math.round(d.scrollHeight/lh)>2||m.scrollWidth>m.clientWidth+0.5||m.getBoundingClientRect().height>14||n.getBoundingClientRect().height>19
            ||Math.abs(d.getBoundingClientRect().height-2*lh)>1||m.getBoundingClientRect().right>b.getBoundingClientRect().right+0.5)bad.push(b.dataset.rep);}
       return bad;}"""
     tn_fit = tn.evaluate(FIT)
