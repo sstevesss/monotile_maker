@@ -26,10 +26,10 @@ Overall      ███████████████████░  50 of
 ✅ Hexagon + triangle pairs                                       done
 🔶 Print-ready kits (laser sheets, multi-colour 3D)              first version
 ⬜ Photos in tiles                                                 planned
-🔶 A finer triangle grid (12 straight directions)                step 3 of 4: hexagons and diamonds
+🔶 A finer triangle grid (12 straight directions)                step 4 of 4: faster Grow at Fine detail
 ```
 
-Updated 2026-12-18. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-18 (straight Repeat library pictures too). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
