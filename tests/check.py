@@ -632,6 +632,16 @@ with page_with_hooks(HOOK) as (page, errors):
     check("copies that touch, even at a corner, get different colours in the kinds of repeat with more than four copies",
           all(r["bad"] == 0 and r["colours"] == 4 for r in plans.values() if r["ops"] > 4) and sum(r["ops"] > 4 for r in plans.values()) >= 2, plans)
 
+    # the fine grid's kinds of repeat obey the same rule (fp6m needs twelve colours: twelve copies meet at its sixth-turn point)
+    FINE_PLAN = """([sym,count])=>{fresh(54,sym,count);setup(S.N,S.sym);const seen=new Set();let bad=0,pairs=0;
+      for(let x=-G.W;x<2*G.W;x+=0.5)for(let y=-G.H;y<2*G.H;y+=0.5){const a=ownerAt(x+0.01,y+0.013),ca=colour(a.s,a.t);seen.add(ca);
+        for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1],[0.5,0],[0,0.5]]){const b=ownerAt(x+dx+0.01,y+dy+0.013);if(is(a,b))continue;pairs++;if(colour(b.s,b.t)===ca)bad++;}}
+      return {ops:G.ops.length,colours:seen.size,pairs,bad};}"""
+    fine_plans = {f"{sym}/{c}": page.evaluate(FINE_PLAN, [sym, c]) for sym in ("fp3", "fp6", "fp31m", "fp6m") for c in (1, 2)}
+    check("fine grid: copies that touch, even at a corner, never share a colour (fp6m uses twelve colours)",
+          all(r["bad"] == 0 and r["pairs"] > 0 for r in fine_plans.values()) and fine_plans["fp6m/1"]["colours"] == 12, fine_plans)
+    page.evaluate("fresh(32,'p1',1);setup(S.N,S.sym)")
+
     problems = page.evaluate(GRID_PARTS)
     check("square and triangle grids: cells, neighbours, corners and symmetries agree", not problems, problems)
     problems = page.evaluate(TRI_START)

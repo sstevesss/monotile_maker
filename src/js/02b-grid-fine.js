@@ -86,10 +86,12 @@ const FINE=(()=>{
       // phase 13 step 2. fp6m: the real six-way kaleidoscope. The tile is the 30-60-90 triangle (0,0),(3k,0),(2k,2k) between
       // three mirrors (a sixth-turn point, a third-turn point, a half-turn point), k*k cells, half as many as fp6's tile (the tile has to stay near the middle of the view).
       // Every mirror of the group runs along cell edges, so (unlike the triangle grid's p6m) none needs to act on paint only.
-      // Locked in One tile. Colours: mirrored copies share the fourth colour, turned ones take their turn mod 3, so no two
-      // copies that share an edge match (turned copies that only meet at a corner may).
-      fp6m:T=>{const k=6*Math.round(T/27),W=6*k,Gr={W,H:W,ops:closure(W,W,[R6,MX]),locked:true};
-        Gr.paint4=Gr.ops.map(o=>{if(o[0]*o[3]-o[1]*o[2]<0)return 3;return R6s.findIndex(r=>r[0]===o[0]&&r[1]===o[1]&&r[2]===o[2]&&r[3]===o[3])%3;});
+      // Locked in One tile. Colours: twelve copies meet at the sixth-turn point, so copies that touch (even at a corner) can only all
+      // differ with twelve colours: the theme's four, four lighter and four darker (Gr.shade, read by colour() in 07).
+      // A copy's number is its turn (0-5), plus 6 when mirrored.
+      fp6m:T=>{const k=6*Math.round(T/27),W=6*k,Gr={W,H:W,ops:closure(W,W,[R6,MX]),locked:true},same=(o,r)=>r[0]===o[0]&&r[1]===o[1]&&r[2]===o[2]&&r[3]===o[3];
+        Gr.paint4=Gr.ops.map(o=>{const m=o[0]*o[3]-o[1]*o[2]<0;return R6s.findIndex(r=>same(o,m?comp(MX,r):r))+(m?6:0);});
+        Gr.shade=(list,i)=>i<8?mix(list[i-4],255,0.32):mix(list[i-8],0,0.32);
         return Gr;}
     },
     freeAngle:{},
