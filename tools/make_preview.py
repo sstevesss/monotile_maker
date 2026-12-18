@@ -1,5 +1,5 @@
 """Make the link-preview pictures: assets/preview.gif (600 x 315, loops), assets/preview.png (1200 x 630, the fullest
-bend) and assets/preview.mp4 (an extra, not linked from the page). Run from the repo root:  python tools/make_preview.py
+bend); with --mp4 also a video beside the temporary frames (not kept in the repo). Run from the repo root:  python tools/make_preview.py
 It drives the real page (index.html from file://, Playwright): opens the Pinwheels starter, zooms in, and drags ONE edge
 with the mouse in small steps, grabbing the drawing after each step. The push cannot run backwards, so the frames are
 recorded forward (to a little past the full push, for the one springy beat) and the loop plays them forward then in
@@ -149,8 +149,9 @@ def main():
     run("-framerate", str(FPS), "-i", pat, "-vf", f"{vf},palettegen=max_colors=64:stats_mode=full", str(pal))
     run("-framerate", str(FPS), "-i", pat, "-i", str(pal), "-lavfi", f"{vf}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
         "-loop", "0", str(ASSETS / "preview.gif"))
-    run("-framerate", str(FPS), "-stream_loop", "2", "-i", pat, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-preset", "slow",
-        "-movflags", "+faststart", "-an", str(ASSETS / "preview.mp4"))
+    if "--mp4" in sys.argv:   # a video too, only on request (owner 2026-12-18: no spare file in the repo); written to the scratch frames folder's parent
+        run("-framerate", str(FPS), "-stream_loop", "2", "-i", pat, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-preset", "slow",
+            "-movflags", "+faststart", "-an", str(tmp.parent / "preview.mp4"))
     if sheet:
         ids = [0, 12, 18, 32, 40, 49]
         ims = [Image.open(pngs[i]).convert("RGB").resize((400, 210), Image.LANCZOS) for i in ids]
@@ -162,7 +163,7 @@ def main():
         print("frames kept in", tmp)
     else:
         shutil.rmtree(tmp, ignore_errors=True)
-    for n in ("preview.gif", "preview.png", "preview.mp4"):
+    for n in ("preview.gif", "preview.png"):
         print(n, (ASSETS / n).stat().st_size // 1024, "KB")
 
 

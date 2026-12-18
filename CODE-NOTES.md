@@ -815,8 +815,8 @@ What a chat site shows when the address is posted: title, one line, and a pictur
   them: 50 frames at 25 fps = 2 s: hold 5, pointer dips back 3, push 18 (ease-out-cubic, to 106 %), settle to 100 % 4, hold 4, relaxed return 12 (ease-in-out), hold 4. The same
   recorded frames serve the way back, so the last frame is the first. The pointer arrow is drawn in by `draw_pointer` (the page shows only its dashed brush ring). Math.random is
   seeded, so a remake gives the same frames. Remake after any change to the look of the pattern, the starter or the push; re-run the check.
-- Outputs: `preview.png` 1200 x 630 (frame 32, the fullest bend, 256-colour palette), `preview.gif` 600 x 315 (global 64-colour palette, bayer dither, loops forever), `preview.mp4`
-  (H.264, three loops, extra, not referenced by the page).
+- Outputs: `preview.png` 1200 x 630 (frame 32, the fullest bend, 256-colour palette), `preview.gif` 600 x 315 (global 64-colour palette, bayer dither, loops forever);
+  `--mp4` also writes a video next to the temporary frames (owner 2026-12-18: not kept in the repo).
 - Check `# ----- preview card` in `tests/check.py`: tags present, addresses absolute and files existing, type/size/alt on each image, sizes and dimensions, GIF over 30 frames, looping,
   last frame nearly equal to the first.
 - Discord (what was learned from the animator's advice; NOT tested against real Discord): GIFs in `og:image` are shown, but animation may play only on hover or click, and may show
