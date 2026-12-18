@@ -96,10 +96,10 @@ const FINE=(()=>{
     angle:60,
     sizes:[54,90,180],
     cells:'triangles',
-    names:{fp3:['Fine third turns','Copies turn a third of the way round. A finer grid of triangles: edges can run straight in 12 directions'],
-      fp6:['Fine sixth turns','Copies turn a sixth of the way round. A finer grid of triangles: edges can run straight in 12 directions'],
-      fp31m:['Fine third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. A finer grid of triangles'],
-      fp6m:['Fine six-way kaleidoscope','A small triangle between three mirrors, copied twelve ways round each point, like a real kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. A finer grid of triangles']},
+    names:{fp3:['Fine third turns','Copies turn a third of the way round. A finer grid of triangles: edges can run straight in 12 directions','Whorl','p3','333'],
+      fp6:['Fine sixth turns','Copies turn a sixth of the way round. A finer grid of triangles: edges can run straight in 12 directions','Cogwheel','p6','632'],
+      fp31m:['Fine third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. A finer grid of triangles','Shamrock','p31m','3*3'],
+      fp6m:['Fine 12-way kaleidoscope','A small triangle between three mirrors, copied twelve ways round each point, like a real kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. A finer grid of triangles','Mandala','p6m','*632','Fine six-way kaleidoscope']},
     brushUnit:N=>{const i=FINE.sizes.indexOf(N);return i<0?2.5:N/TRIANGLE.sizes[i];},   // lattice units per plain-triangle lattice unit at the same Detail
     cellArea:3,
     kernel:Math.sqrt(6),   // a cell is about this many lattice units across (smoothing and brushes count in cells)
@@ -208,4 +208,4 @@ const FINE=(()=>{
 })();
 GRIDS.push(FINE);
 // the hidden kind-of-repeat menu must know the two new kinds (menus set by value)
-for(const [v,t] of [['fp3','Fine third turns'],['fp6','Fine sixth turns'],['fp31m','Fine third turns + mirrors'],['fp6m','Fine six-way kaleidoscope']])$('sym').append(new Option(t,v));
+for(const v of ['fp3','fp6','fp31m','fp6m'])$('sym').append(new Option(FINE.names[v][0],v));

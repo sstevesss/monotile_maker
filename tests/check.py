@@ -1189,10 +1189,10 @@ with page_with_hooks(HOOK) as (page, errors):
     check("hexagon slides: changing Detail keeps each kind whole, at every size and back", not dc, dc)
     # the Repeat library lists the three, with names, tips and pictures; a pick works and Undo goes back; Find anything finds them by name
     lib = hx.evaluate("""()=>{const keys=REP_GROUPS.flatMap(g=>g[2]),out={};for(const k of ['tp1','tp2','tpg']){const i=repInfo(k);
-      out[k]=[keys.includes(k),!!REPEAT_PICS[k]&&REPEAT_PICS[k].length>500,i.name,i.tip.endsWith('Uses a grid of triangles')];}
-      cmdList=cmdAll();out.find=['Hexagon slide','Hexagon half turns','Hexagon flip-slides'].map(n=>cmdList.filter(c=>c.name===n).length);return out;}""")
+      out[k]=[keys.includes(k),!!REPEAT_PICS[k]&&REPEAT_PICS[k].length>500,i.name,i.expl.endsWith('Uses a grid of triangles')];}
+      cmdList=cmdAll();out.find=['Hexagon slides','Hexagon half turns','Hexagon flip-slides'].map(n=>cmdList.filter(c=>c.name===n).length);return out;}""")
     check("hexagon slides: the library lists Hexagon slide, Hexagon half turns and Hexagon flip-slides with names, tips and pictures; Find anything lists each once",
-          lib["tp1"] == [True, True, "Hexagon slide", True] and lib["tp2"] == [True, True, "Hexagon half turns", True] and lib["tpg"] == [True, True, "Hexagon flip-slides", True]
+          lib["tp1"] == [True, True, "Hexagon slides", True] and lib["tp2"] == [True, True, "Hexagon half turns", True] and lib["tpg"] == [True, True, "Hexagon flip-slides", True]
           and lib["find"] == [1, 1, 1], lib)
     picks = hx.evaluate("""()=>{const out=[];fresh(32,'p2',1);remember(copy(S));refresh();
       for(const k of ['tp1','tp2','tpg']){pickRepeat(k);const a=[S.sym,S.count,whole(),repNow()];undo();out.push([k,a,S.sym]);}
@@ -1264,7 +1264,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.wait_for_timeout(300)
     page.evaluate("to=>document.querySelector('[data-mode=\"1\"]').click()")
     page.evaluate("fresh(32,'p2',1);remember(copy(S));refresh()")
-    lib = page.evaluate("()=>{const keys=REP_GROUPS.flatMap(g=>g[2]);return [keys.includes('pair:hexDiamond'),!!REPEAT_PICS['pair:hexDiamond'],famOf('hexDiamond').tip.length>20,[...$('family').options].some(o=>o.value==='hexDiamond'&&o.textContent==='Hexagons and diamonds')]}")
+    lib = page.evaluate("()=>{const keys=REP_GROUPS.flatMap(g=>g[2]);return [keys.includes('pair:hexDiamond'),!!REPEAT_PICS['pair:hexDiamond'],famOf('hexDiamond').tip.length>20,[...$('family').options].some(o=>o.value==='hexDiamond'&&o.textContent==='Hexagons & diamonds')]}")
     page.evaluate("pickRepeat('pair:hexDiamond')")
     got = page.evaluate("[S.count,S.sym,S.N,whole(),untouched(),repNow(),$('repeatName').textContent]")
     page.evaluate("undo()")
@@ -1272,9 +1272,9 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("undo()")
     back2 = page.evaluate("[S.count,S.sym]")
     check("fine pairs: the library lists Hexagons and diamonds with a picture and tip; one pick gives Two tiles on Fine third turns; Undo goes back (the pick, then the switch to two tiles)",
-          lib == [True, True, True, True] and got[:6] == [2, "fp3", 90, True, True, "pair:hexDiamond"] and got[6].startswith("Pair: Hexagons and diamonds")
+          lib == [True, True, True, True] and got[:6] == [2, "fp3", 90, True, True, "pair:hexDiamond"] and got[6].startswith("Pair: Hexagons & diamonds")
           and back[0] == 2 and back[2] is False and back2 == [1, "p2"], [lib, got, back, back2])
-    found = page.evaluate("()=>{cmdList=cmdAll();return cmdList.filter(c=>c.name==='Hexagons and diamonds').length}")
+    found = page.evaluate("()=>{cmdList=cmdAll();return cmdList.filter(c=>c.name==='Hexagons & diamonds').length}")
     check("fine pairs: Find anything lists Hexagons and diamonds by name", found == 1, found)
     # push, grow, carve and a smooth step by real mouse stay gap-free; each tile stays in one piece
     page.evaluate("()=>{fresh(90,'fp3',2);$('family').value='hexDiamond';pickFamily();}")
@@ -1861,11 +1861,11 @@ with page_with_hooks(HOOK) as (page, errors):
       [...(h.closest('details')?h.closest('details').querySelector('.cards'):h.nextElementSibling).querySelectorAll('[data-sym]')].map(b=>b.dataset.sym+':'+b.textContent.trim())])""")
     folded = not kal_folded
     check("the picture cards come in three groups (no mirrors, with mirrors, kaleidoscopes folded shut), with their plain names",
-          cards == [["Slide and turn", ["p1:Slide", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns", "fp3:Fine third turns", "fp6:Fine sixth turns", "tp1:Hexagon slide", "tp2:Hexagon half turns"]],
-                    ["With mirrors", ["pg:Flip and slide rows", "pgg:Flip-slides + half turns", "pm:Mirror strips", "cm:Staggered mirrors",
-                                      "pmg:Mirror strips + half turns", "cmm:Mirror boxes + half turns",
-                                      "p4g:Mirror pinwheel", "p31m:Third turns + mirrors", "fp31m:Fine third turns + mirrors", "tpg:Hexagon flip-slides"]],
-                    ["Kaleidoscopes", ["pmm:Mirror boxes", "p4m:Square kaleidoscope", "p3m1:Triangle kaleidoscope", "p6m:Six-way kaleidoscope", "fp6m:Fine six-way kaleidoscope"]]] and folded is False, [cards, folded])
+          cards == [["Slide and turn", ["p1:Slides only", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns", "fp3:Fine third turns", "fp6:Fine sixth turns", "tp1:Hexagon slides", "tp2:Hexagon half turns"]],
+                    ["With mirrors", ["pg:Flip-slides", "pgg:Crossed flip-slides", "pm:Mirror strips", "cm:Staggered mirrors",
+                                      "pmg:Mirror strips + half turns", "cmm:Staggered mirror boxes",
+                                      "p4g:Quarter turns + mirrors", "p31m:Third turns + mirrors", "fp31m:Fine third turns + mirrors", "tpg:Hexagon flip-slides"]],
+                    ["Kaleidoscopes", ["pmm:Mirror boxes", "p4m:8-way kaleidoscope", "p3m1:6-way kaleidoscope", "p6m:12-way kaleidoscope", "fp6m:Fine 12-way kaleidoscope"]]] and folded is False, [cards, folded])
 
     # ----- phase 9e: fixed shapes. With one tile, every edge of Mirror boxes and Triangle kaleidoscope is a mirror:
     # sculpting, smoothing, roundest, mutations and fitting change nothing and say why; painting works; two tiles sculpt
@@ -6913,7 +6913,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.evaluate("hideHello()")
     vis = "(id=>{const e=$(id);return !!e.offsetParent||getComputedStyle(e).position==='fixed'&&e.getClientRects().length>0})"
     start = pop.evaluate(f"[folded(),{vis}('repeatBtn'),$('repeatName').textContent,{vis}('patternBtn')]")
-    check("on a computer the side panel starts put away, and the Repeat button names the kind in use", start == [True, True, "Slide", False], start)
+    check("on a computer the side panel starts put away, and the Repeat button names the kind in use", start == [True, True, "Slides only", False], start)
     missing = pop.evaluate("""()=>{const keys=REP_GROUPS.flatMap(g=>g[2]),all=GRIDS.flatMap(g=>Object.keys(g.groups));
         return [all.filter(k=>!keys.includes(k)),keys.filter(k=>!REPEAT_PICS[k]),[...$('akind').options].map(o=>'aper:'+o.value).filter(k=>!keys.includes(k)),
           [...$('family').options].map(o=>o.value).filter(v=>v&&!keys.includes('pair:'+v))]}""")
@@ -6929,7 +6929,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.click('#undo')
     undone = pop.evaluate("[S.sym,$('repeatName').textContent]")
     check("one click in the library changes the repeat, Detail works there, and Undo puts both back",
-          turned == ["p4", "Quarter turns", False, "true", "Quarter turns (p4)"] and fine and undone == ["p1", "Slide"] and not bare and all(borrowed), [turned, fine, undone, bare, borrowed])
+          turned == ["p4", "Quarter turns", False, "true", "Quarter turns (p4)"] and fine and undone == ["p1", "Slides only"] and not bare and all(borrowed), [turned, fine, undone, bare, borrowed])
     pop.fill("#repFind", "mirror half")
     found = pop.evaluate("[...document.querySelectorAll('[data-rep]')].filter(b=>b.offsetParent).map(b=>b.dataset.rep)")
     pop.fill("#repFind", "zzz")
@@ -6981,7 +6981,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.wait_for_timeout(100)
     back = pop.evaluate("[aperOn(),S.sym,folded()]")
     check("pairs, one-tile kaleidoscopes and never-repeating tilings open from the library in the right editor, and back",
-          pair == [2, "Pair: Octagon and square", True] and one == [1, "p6m", "Six-way kaleidoscope"] and ap[:3] == [True, "penrose", "Penrose rhombs"] and back == [False, "p2", True], [pair, one, ap, back])
+          pair == [2, "Pair: Octagons & squares", True] and one == [1, "p6m", "12-way kaleidoscope"] and ap[:3] == [True, "penrose", "Penrose rhombs"] and back == [False, "p2", True], [pair, one, ap, back])
     if not pop.is_visible("#repPop"):
         pop.click("#repeatBtn")
     pop.click("#repFind")
@@ -8243,6 +8243,126 @@ with page_with_hooks(HOOK) as (page, errors):
     check("on a computer none of the phone bars show", desk == [] and ev("document.querySelector('#strip [data-atool=doodle]').textContent.trim()") == "Doodle", desk)
     check("no page errors on the phone page", ph_errs == [], ph_errs[:4])
     ph.context.close()
+
+    # ----- three names (I10): nickname, descriptive name and maths symbol on every Repeat library card, the "i" note, search by any of them
+    THREE = [("p1", "Rubber stamp", "Slides only", "p1"), ("p2", "Topsy-turvy", "Half turns", "p2"), ("p4", "Windmill", "Quarter turns", "p4"),
+             ("pg", "Footsteps", "Flip-slides", "pg"), ("pgg", "Herringbone", "Crossed flip-slides", "pgg"), ("pm", "Paper dolls", "Mirror strips", "pm"),
+             ("cm", "Zipper", "Staggered mirrors", "cm"), ("pmg", "Hopscotch", "Mirror strips + half turns", "pmg"),
+             ("cmm", "Diamond plate", "Staggered mirror boxes", "cmm"), ("pmm", "Mirror maze", "Mirror boxes", "pmm"),
+             ("p4m", "Compass", "8-way kaleidoscope", "p4m · paint"), ("p4g", "Weathervane", "Quarter turns + mirrors", "p4g"),
+             ("tp1", "Honeycomb", "Hexagon slides", "p1"), ("tp2", "Waggle", "Hexagon half turns", "p2"), ("tpg", "Bee line", "Hexagon flip-slides", "pg"),
+             ("p3", "Triskelion", "Third turns", "p3"), ("p6", "Pinwheel", "Sixth turns", "p6"), ("p31m", "Clover", "Third turns + mirrors", "p31m"),
+             ("p3m1", "Prism", "6-way kaleidoscope", "p3m1"), ("p6m", "Snowflake", "12-way kaleidoscope", "p6m · paint"),
+             ("fp3", "Whorl", "Fine third turns", "p3"), ("fp6", "Cogwheel", "Fine sixth turns", "p6"), ("fp31m", "Shamrock", "Fine third turns + mirrors", "p31m"),
+             ("fp6m", "Mandala", "Fine 12-way kaleidoscope", "p6m"),
+             ("pair:checker", "Harlequin", "Diamond checkerboard", "p1 · 2 tiles"), ("pair:squares", "Pythagoras", "Big & small squares", "p1 · 2 tiles"),
+             ("pair:octagon", "Stop signs", "Octagons & squares", "p1 · 2 tiles"), ("pair:circles", "Sparkle", "Circles & stars", "p1 · 2 tiles"),
+             ("pair:waves", "Ripple", "Wave strips", "p1 · 2 tiles"), ("pair:hexTri", "Corner cuts", "Hexagons & triangles", "p3 · 2 tiles"),
+             ("pair:triChecker", "Sawtooth", "Triangle checkerboard", "p3 · 2 tiles"), ("pair:hexDiamond", "Cube trick", "Hexagons & diamonds", "p3 · 2 tiles"),
+             ("aper:spectre", "Ghost", "Spectre", "no repeat"), ("aper:hat", "Shapeshifter", "Hat to turtle", "no repeat"),
+             ("aper:penrose", "Fat & thin", "Penrose rhombs", "no repeat"), ("aper:kite", "Sun & star", "Penrose kite & dart", "no repeat"),
+             ("aper:ab", "Eightfold", "Ammann-Beenker", "no repeat"), ("aper:bee", "Golden bee", "Ammann A2", "no repeat")]
+    tn = page.context.browser.new_page(viewport={"width": 1280, "height": 850})
+    tn_errs = []
+    tn.on("pageerror", lambda e: tn_errs.append(str(e)))
+    tn.add_init_script("localStorage.setItem('monotile-hello','1');window.noIdeaTip=1")
+    tn.goto(page.url.split("#")[0])
+    tn.wait_for_timeout(400)
+    tn.click("#repeatBtn")
+    tn.wait_for_timeout(200)
+    CARDS = """()=>{const out={};for(const b of document.querySelectorAll('#repList [data-rep]')){const k=b.dataset.rep;
+      out[k]=out[k]||[b.querySelector('.rNick').textContent,b.querySelector('.rName').textContent,b.querySelector('small').textContent,b.title];}return out;}"""
+    cards = tn.evaluate(CARDS)
+    want = {k: [n, d, m] for k, n, d, m in THREE}
+    got3 = {k: v[:3] for k, v in cards.items()}
+    check("three names: every Repeat library card (38 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
+          got3 == want and len(want) == 38, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
+    nicks = [v[0] for v in cards.values()]
+    check("three names: no two cards share a nickname, and none of the three lines is empty", len(set(nicks)) == len(nicks) and all(all(x for x in v) for v in cards.values()), nicks)
+    tips = {k: v[3] for k, v in cards.items()}
+    check("three names: each tooltip starts with the nickname and the descriptive name, and carries the orbifold with a decoder (Conway: *632 for p6m)",
+          all(tips[k].startswith(want[k][0] + ", " + want[k][1] + ".") for k in want) and "Conway: *632 (* mirrors meeting at 6-, 3- and 2-fold points)" in tips["p6m"]
+          and all(("Conway:" in tips[k]) == (not k.startswith("aper:")) for k in want) and "only what you paint" in tips["p4m"], {k: tips[k] for k in ("p6m", "p4m", "aper:spectre")})
+    sames = tn.evaluate("""()=>[[...$('sym').options].filter(o=>repInfo(o.value).name!==o.textContent).map(o=>o.value),
+      [...$('family').options].filter(o=>o.value&&repInfo('pair:'+o.value).name!==o.textContent).map(o=>o.value),
+      [...$('akind').options].filter(o=>repInfo('aper:'+o.value).name!==o.textContent).map(o=>o.value)]""")
+    check("three names: the hidden menus (how copies repeat, starting pair, tiling) use the descriptive names too", sames == [[], [], []], sames)
+    FIT = """()=>{const bad=[];for(const s of document.querySelectorAll('#repList section'))s.hidden=false;
+      for(const b of document.querySelectorAll('#repList [data-rep]')){b.hidden=false;
+        const n=b.querySelector('.rNick'),d=b.querySelector('.rName'),m=b.querySelector('small'),lh=parseFloat(getComputedStyle(d).lineHeight);
+        if(n.scrollWidth>n.clientWidth+0.5||Math.round(d.scrollHeight/lh)>2||m.scrollWidth>m.clientWidth+0.5||m.getBoundingClientRect().height>14||n.getBoundingClientRect().height>17
+           ||Math.abs(d.getBoundingClientRect().height-2*lh)>1||m.getBoundingClientRect().right>b.getBoundingClientRect().right+0.5)bad.push(b.dataset.rep);}
+      return bad;}"""
+    tn_fit = tn.evaluate(FIT)
+    check("three names: on a computer no card cuts a name off, the descriptive name takes two lines' height and the maths line stays on one line", tn_fit == [], tn_fit)
+    tn.evaluate("repFilter()")
+    # the "i" note: click, Esc (the note first, then the library), hover
+    tn.click("#repInfo")
+    o1 = tn.evaluate("[!$('repNote').hidden,$('repInfo').getAttribute('aria-expanded'),$('repNote').textContent.includes('secret code'),$('repNote').textContent.includes('17 families'),!!$('repInfo').title]")
+    tn.click("#repInfo")
+    o2 = tn.evaluate("$('repNote').hidden")
+    tn.click("#repInfo")
+    tn.keyboard.press("Escape")
+    o3 = tn.evaluate("[$('repNote').hidden,$('repPop').hidden]")
+    tn.keyboard.press("Escape")
+    o4 = tn.evaluate("$('repPop').hidden")
+    tn.click("#repeatBtn")
+    tn.click("#repInfo")
+    tn.click("#repNoteX")
+    o5 = tn.evaluate("$('repNote').hidden")
+    tn.mouse.move(5, 5)
+    tn.hover("#repInfo")
+    o6 = tn.evaluate("!$('repNote').hidden")
+    tn.mouse.move(5, 5)
+    o7 = tn.evaluate("$('repNote').hidden")
+    tn.click("#repInfo")
+    tn.click("#repPop .popX")
+    tn.click("#repeatBtn")
+    o8 = tn.evaluate("$('repNote').hidden")
+    check("three names: the i button opens the note on a click and closes it on a second click, Esc (the note first, then the library) or Got it; hover shows it too; it is closed when the library opens again",
+          o1 == [True, "true", True, True, True] and o2 is True and o3 == [True, False] and o4 is True and o5 is True and o6 and o7 and o8, [o1, o2, o3, o4, o5, o6, o7, o8])
+    # search
+    def lib_find(q):
+        tn.fill("#repFind", q)
+        return tn.evaluate("[...document.querySelectorAll('#repList [data-rep]')].filter(b=>b.offsetParent).map(b=>b.dataset.rep)")
+    f1, f2, f3, f4, f5 = lib_find("compass"), lib_find("p6m"), lib_find("pg"), lib_find("mirror pinwheel"), lib_find("conway *632")
+    f6, f7, f8 = lib_find("six-way kaleidoscope"), lib_find("big and small"), lib_find("hexagon slide")
+    tn.fill("#repFind", "")
+    check("three names: the library search finds a card by nickname, by symbol (p6m finds both, pg finds Footsteps and Bee line), by orbifold and by its old name",
+          f1 == ["p4m"] and {"p6m", "fp6m"} <= set(f2) and {"pg", "tpg"} <= set(f3) and "p4g" in f4 and "p6m" in f6 and "pair:squares" in f7 and "tp1" in f8,
+          [f1, f2, f3, f4, f5, f6, f7, f8])
+    def any_find(q):
+        return tn.evaluate("(q)=>{cmdList=cmdAll();$('cmdIn').value=q;cmdFind();return cmdRows.slice(0,3).map(c=>c.name)}", q)
+    a1, a2, a3, a4, a5, a6 = any_find("Footsteps"), any_find("p31m"), any_find("Mirror pinwheel"), any_find("Six-way kaleidoscope"), any_find("Slide"), any_find("Fine six-way kaleidoscope")
+    check("three names: Find anything finds a repeat by nickname, by symbol and by its old name (Mirror pinwheel, Six-way kaleidoscope, Slide, Fine six-way kaleidoscope)",
+          a1[0] == "Flip-slides" and "Third turns + mirrors" in a2 and a3[0] == "Quarter turns + mirrors" and a4[0] == "12-way kaleidoscope" and "Slides only" in a5[:2] and a6[0] == "Fine 12-way kaleidoscope",
+          [a1, a2, a3, a4, a5, a6])
+    # saving keeps codes, not names
+    saved = tn.evaluate("""()=>{pickRepeat('p4g');const j=JSON.stringify(wrapSave('tiles',project()));
+      return [j.includes('"p4g"'),['Weathervane','Quarter turns + mirrors','Mirror pinwheel','Conway'].filter(n=>j.includes(n))]}""")
+    check("three names: a saved design holds the code (p4g) and none of the names", saved == [True, []], saved)
+    tn.close()
+    # the phone layout (390 x 844, touch): fit, and the i note by a tap
+    tp = page.context.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True).new_page()
+    tp.on("pageerror", lambda e: tn_errs.append(str(e)))
+    tp.add_init_script("localStorage.setItem('monotile-hello','1');window.noIdeaTip=1")
+    tp.goto(page.url.split("#")[0])
+    tp.wait_for_timeout(500)
+    tp.click("#dockRepeat")
+    tp.wait_for_timeout(300)
+    tp_fit = tp.evaluate(FIT)
+    check("three names: on a phone (390 x 844) no card cuts a name off, names take two lines at most and the maths line stays on one line", tp_fit == [], tp_fit)
+    tp.evaluate("repFilter()")
+    tp.tap("#repInfo")
+    p1 = tp.evaluate("[!$('repNote').hidden,$('repNote').getBoundingClientRect().right<=innerWidth,$('repNote').getBoundingClientRect().bottom<=innerHeight]")
+    tp.tap("#repNoteX")
+    p2 = tp.evaluate("$('repNote').hidden")
+    tp.tap("#repInfo")
+    tp.tap("#repInfo")
+    p3 = tp.evaluate("$('repNote').hidden")
+    check("three names: on a phone a tap on i opens the note inside the sheet, Got it and a second tap close it", p1 == [True, True, True] and p2 and p3, [p1, p2, p3])
+    check("three names: no page errors", tn_errs == [], tn_errs[:3])
+    tp.context.close()
 
     # ----- never-repeating tiles in the same layout (R1 batch 5: 27d2, 28c), on a page of its own with the panel put away
     nv = page.context.browser.new_page(viewport={"width": 1280, "height": 850})

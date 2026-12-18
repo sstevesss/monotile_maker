@@ -12,25 +12,25 @@ const around=(x,y,N,inA,bx,by,metric)=>{
 const bigFirst=make=>(N,p)=>{const f=make(N,Math.max(p,1-p));return p<0.5?(x,y)=>{const [s,m,n]=f(x,y);return [1-s,m,n];}:f;};
 const diamond=(u,v)=>Math.abs(u)+Math.abs(v);
 const FAMILIES={
-  checker:{size:50,make:N=>(x,y)=>around(x,y,N,(u,v)=>diamond(u,v)<N/2-1e-7||(diamond(u,v)<=N/2+1e-7&&u<0),0,0,diamond)},
+  checker:{label:'Diamond checkerboard',nick:'Harlequin',maths:'p1 · 2 tiles',orb:'o',was:'Checkerboard (diamonds)',size:50,make:N=>(x,y)=>around(x,y,N,(u,v)=>diamond(u,v)<N/2-1e-7||(diamond(u,v)<=N/2+1e-7&&u<0),0,0,diamond)},
   // two squares of sides a and b repeat along (a,b) and (-b,a): tilt them so that fits the grid
-  squares:{size:80,make:bigFirst((N,p)=>{
+  squares:{label:'Big & small squares',nick:'Pythagoras',maths:'p1 · 2 tiles',orb:'o',was:'Big and small squares',size:80,make:bigFirst((N,p)=>{
     const a=N*Math.sqrt(p),b=N*Math.sqrt(1-p),c=a/N,t=b/N,turn=(u,v)=>[c*u-t*v,t*u+c*v];
     const inA=(u,v)=>turn(u,v).every(w=>w>=-a/2+1e-7&&w<a/2+1e-7);
     // middle of the small square beside the big one
     const U=(a+b)/2,V=(b-a)/2,bx=N/2+c*U+t*V,by=N/2-t*U+c*V;
     return (x,y)=>around(x,y,N,inA,bx,by,(u,v)=>Math.max(...turn(u,v).map(Math.abs)));
   })},
-  octagon:{size:80,make:bigFirst((N,p)=>{
+  octagon:{label:'Octagons & squares',nick:'Stop signs',maths:'p1 · 2 tiles',orb:'o',was:'Octagon and square',size:80,make:bigFirst((N,p)=>{
     const d=N*Math.sqrt((1-p)/2);
     return (x,y)=>around(x,y,N,(u,v)=>u>=-N/2&&u<N/2&&v>=-N/2&&v<N/2&&diamond(u,v)<N-d,0,0,diamond);
   })},
-  circles:{size:75,make:(N,p)=>{
+  circles:{label:'Circles & stars',nick:'Sparkle',maths:'p1 · 2 tiles',orb:'o',was:'Circles and stars',size:75,make:(N,p)=>{
     const r=Math.min(N/2,N*Math.sqrt(p/Math.PI));
     return (x,y)=>around(x,y,N,(u,v)=>u*u+v*v<r*r,0,0,Math.hypot);
   }},
   // two bands with wavy edges, their joints staggered like brickwork
-  waves:{size:50,make:(N,p)=>(x,y)=>{
+  waves:{label:'Wave strips',nick:'Ripple',maths:'p1 · 2 tiles',orb:'o',was:'Wavy strips',size:50,make:(N,p)=>(x,y)=>{
     const v=y-N/8*Math.sin(2*Math.PI*x/N)-N*(1-p)/2,n=Math.floor(v/N);
     return v-n*N<N*p?[0,Math.floor(x/N),n]:[1,Math.floor(x/N-0.5),n];
   }}
@@ -40,13 +40,13 @@ const FAMILIES={
 // slider's share of the cells (a power diagram: pieces are convex where the maps allow, and cover everything once).
 // A tile's own frame is its seed's place, so a cell won by the copy g(seed) gets S.h[k]=g.
 const TFAMILIES={
-  hexTri:{sym:'p3',size:80,tip:'A hexagon and a triangle that fit together, with third turns. Slide "Size of tile A": the hexagon loses its corners to triangles until both are triangles. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},          // A = the regular hexagon's middle, B = one of its corners that does not turn
-  triChecker:{sym:'p3',size:50,fixed:true,tip:'Two triangles of the same size, one pointing each way, with third turns. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},
+  hexTri:{label:'Hexagons & triangles',nick:'Corner cuts',maths:'p3 · 2 tiles',orb:'333',was:'Hexagons and triangles',sym:'p3',size:80,tip:'A hexagon and a triangle that fit together, with third turns. Slide "Size of tile A": the hexagon loses its corners to triangles until both are triangles. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},          // A = the regular hexagon's middle, B = one of its corners that does not turn
+  triChecker:{label:'Triangle checkerboard',nick:'Sawtooth',maths:'p3 · 2 tiles',orb:'333',sym:'p3',size:50,fixed:true,tip:'Two triangles of the same size, one pointing each way, with third turns. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},
   // Fine third turns (phase 13 step 3b): found by tools/find_fine_pairs.py, picked from its contact sheet. A six-sided tile (every corner
   // 120 degrees; sides long, short, short, long, short, short) and a 60/120 diamond, all sides along cell edges, so there is no curve.
   // Seeds A (2,2) and B (8,W-4) give the same picture at every Detail. It only exists at one share: 25%, and 21% at Detail 54 (the
   // short sides there are 2 steps long, not 2.4), so the slider is not offered (fixed) and the Detail change rebuilds it (again).
-  hexDiamond:{sym:'fp3',size:25,sizeAt:{54:21},fixed:true,again:true,plain:true,tip:'A six-sided tile and a diamond that fit together, with third turns. Every side is straight and the six-sided tile has long and short sides. Only comes in this one size. Uses a finer grid of triangles',seeds:W=>[[2,2],[8,W-4]]}
+  hexDiamond:{label:'Hexagons & diamonds',nick:'Cube trick',maths:'p3 · 2 tiles',orb:'333',was:'Hexagons and diamonds',sym:'fp3',size:25,sizeAt:{54:21},fixed:true,again:true,plain:true,tip:'A six-sided tile and a diamond that fit together, with third turns. Every side is straight and the six-sided tile has long and short sides. Only comes in this one size. Uses a finer grid of triangles',seeds:W=>[[2,2],[8,W-4]]}
 };
 const famOf=name=>FAMILIES[name]||TFAMILIES[name];
 // for each base cell and seed: the nearest copy of the seed (screen distance squared, map of the copy)

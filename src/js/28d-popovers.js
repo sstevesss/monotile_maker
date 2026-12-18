@@ -102,7 +102,9 @@ addEventListener('pointerdown',e=>{
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||asking||!popNow()||document.querySelector('dialog[open]'))return;
   if(e.target.type==='text'&&e.target!==$('hex')&&e.target!==$('repFind'))return;  // renaming something: Esc is for that
-  e.stopPropagation();e.preventDefault();popBack();
+  e.stopPropagation();e.preventDefault();
+  if(!$('repNote').hidden){repNoteSet(false);$('repInfo').focus();return;}   // the "i" note first
+  popBack();
 },true);
 // opened from the keyboard: go into the pop-up
 for(const id of ['menuBtn','repeatBtn','tilesBtn','exploreBtn','viewBtn','rulesBtn','fxBtn','layersBtn','objectsBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
@@ -221,14 +223,36 @@ const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p6m
   ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];
 const REP_TABS={1:['Popular','Slide and turn','With mirrors','Kaleidoscopes'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating']};
 const repTab=()=>aperOn()?'never':S.count;
-const APER_TIPS={spectre:'One tile that covers everything without ever repeating, and is never flipped over',hat:'One tile that never repeats; a slider takes it from turtle to hat',
-  penrose:'Two diamonds that make patterns full of five-pointed stars',kite:'A kite and a dart that make five-way patterns',ab:'A square and a thin diamond that make eight-way patterns',
-  bee:'A big and a small L-shape whose edges stay straight'};
+// The never-repeating kinds: name (also the #akind option text), nickname, what it is. The maths line is 'no repeat' for all of them.
+const APER={spectre:['Spectre','Ghost','One tile that covers everything without ever repeating, and is never flipped over'],
+  hat:['Hat to turtle','Shapeshifter','One tile that never repeats; a slider takes it from turtle to hat'],
+  penrose:['Penrose rhombs','Fat & thin','Two diamonds that make patterns full of five-pointed stars'],
+  kite:['Penrose kite & dart','Sun & star','A kite and a dart that make five-way patterns','Penrose kite and dart'],
+  ab:['Ammann-Beenker','Eightfold','A square and a thin diamond that make eight-way patterns'],
+  bee:['Ammann A2','Golden bee','A big and a small L-shape whose edges stay straight']};
+for(const [k,a] of Object.entries(APER))$('akind').querySelector(`option[value=${k}]`).textContent=a[0];
+// Conway's orbifold code in words: digits are turning points of that order (before a * off the mirrors, after it on them), * mirrors, x flip-slide, o slides only
+function orbWords(o){
+  const nm=['','one','two','three','four'],kinds=d=>[...new Set(d)];
+  const fold=d=>kinds(d).length===d.length&&d.length>1?[...d].map(c=>c+'-').join(', ').replace(/, ([^,]*)$/,' and $1')+'fold'
+    :kinds(d).map(c=>nm[[...d].filter(x=>x===c).length]+' '+c+'-fold').join(' and ');
+  if(o==='o')return 'slides only, no turning points, mirrors or flips';
+  if(o==='**')return 'two kinds of mirror line, no turning points';
+  if(o==='*x')return '* a mirror line and x a flip-slide';
+  const [,pre,star,post,x]=/^(\d*)(\*?)(\d*)(x*)$/.exec(o),bits=[];
+  if(pre)bits.push(fold(pre)+(pre.length>1?' turning points':' turning point')+(star?' off the mirrors':''));
+  if(star)bits.push('* mirrors'+(post?' meeting at '+fold(post)+(post.length>1?' points':' point'):''));
+  if(x)bits.push(x.length>1?'two flip-slide directions (x)':'x a flip-slide');
+  return bits.join(', ');
+}
 function repInfo(key){
-  const [a,b]=key.split(':');
-  if(a==='pair')return {name:$('family').querySelector(`option[value=${b}]`).textContent,small:'two tiles',tip:famOf(b).tip||'Two tiles that fit together, ready to shape'};
-  if(a==='aper')return {name:$('akind').querySelector(`option[value=${b}]`).textContent,small:'never repeats',tip:APER_TIPS[b]+'. Your own tile is kept'};
-  const [name,tip]=gridOf(a).names[a];return {name,small:a,tip};
+  const [a,b]=key.split(':');let r;
+  if(a==='pair'){const F=famOf(b);r={name:F.label,nick:F.nick,maths:F.maths,orb:F.orb,was:F.was||'',expl:F.tip||'Two tiles that fit together, ready to shape'};}
+  else if(a==='aper'){const x=APER[b];r={name:x[0],nick:x[1],maths:'no repeat',orb:'',was:x[3]||'',expl:x[2]+'. Your own tile is kept'};}
+  else{const [name,tip,nick,maths,orb,was]=gridOf(a).names[a];r={name,nick,maths,orb,was:was||'',expl:tip};}
+  // the tooltip: both names, what it does, then the orbifold with a decoder
+  r.tip=r.nick+', '+r.name+'. '+r.expl+(r.orb?'. Conway: '+r.orb+' ('+orbWords(r.orb)+')':'')+(r.maths.includes('paint')?'. The tile keeps its shape: only what you paint is mirrored this far':'');
+  return r;
 }
 function repNow(){
   if(aperOn())return 'aper:'+$('akind').value;
@@ -248,14 +272,15 @@ function pickRepeat(key){
   repSync();
 }
 function repShow(){
+  repNoteSet(false);
   const box=$('repList');
   if(!box.children.length)for(const [head,small,keys] of REP_GROUPS){
     const s=document.createElement('section'),h=document.createElement('h3'),g=document.createElement('div'),sm=document.createElement('small');
     s.dataset.group=head;h.textContent=head;sm.textContent=small;h.append(sm);g.className='repGrid';
     for(const k of keys){
-      const i=repInfo(k),b=document.createElement('button'),img=new Image(),n=document.createElement('span'),m=document.createElement('small');
-      b.dataset.rep=k;b.title=i.tip;img.src=REPEAT_PICS[k];img.alt='';n.textContent=i.name;m.textContent=i.small;b.append(img,n,m);
-      b.dataset.words=(i.name+' '+i.small+' '+i.tip+' '+head).toLowerCase();
+      const i=repInfo(k),b=document.createElement('button'),img=new Image(),n=document.createElement('span'),d=document.createElement('span'),m=document.createElement('small');
+      b.dataset.rep=k;b.title=i.tip;img.src=REPEAT_PICS[k];img.alt='';n.className='rNick';n.textContent=i.nick;d.className='rName';d.textContent=i.name;m.textContent=i.maths;b.append(img,n,d,m);
+      b.dataset.words=(i.nick+' '+i.name+' '+i.maths+' '+i.orb+' '+i.was+' '+k+' '+i.tip+' '+head).toLowerCase().replace(/&/g,'and');
       b.onclick=()=>pickRepeat(k);b.onmouseenter=b.onfocus=()=>repTell(k);b.onmouseleave=b.onblur=()=>repTell();g.append(b);
     }
     s.append(h,g);box.append(s);
@@ -263,7 +288,7 @@ function repShow(){
   $('repFind').value='';repChip='';repFilter();repSync();
 }
 // the line at the bottom: what the kind under the pointer (else the one in use) does
-function repTell(k){const i=repInfo(k||repNow()),b=document.createElement('b');b.textContent=i.name+' ('+i.small+'). ';$('repTip').replaceChildren(b,i.tip+'.');}
+function repTell(k){const i=repInfo(k||repNow()),b=document.createElement('b');b.textContent=i.name+' ('+i.maths+'). ';$('repTip').replaceChildren(b,i.expl+(i.orb?'. Conway: '+i.orb:'')+'.');}
 function repFilter(){
   const q=$('repFind').value.trim().toLowerCase().split(/\s+/).filter(Boolean),tab=repTab(),groups=REP_TABS[tab];let any=false;
   for(const s of $('repList').children){
@@ -282,6 +307,16 @@ $('repFind').oninput=repFilter;
 $('modes').addEventListener('click',e=>{if(!e.target.closest('button')||$('repPop').hidden)return;$('repFind').value='';repChip='';repFilter();$('repPop').scrollTop=0;});
 $('repChips').append(...['',...REP_GROUPS.slice(1).map(g=>g[0])].map(g=>{const b=document.createElement('button');b.dataset.chip=g;b.textContent=g||'All';
   b.title=g?'Show only: '+g:'Show everything on this tab';b.onclick=()=>{repChip=g;repFilter();};return b;}));
+// the "i" note: opens on a click or tap (stays until closed), and also while the pointer or the keyboard is on the button
+let repNoteOn=false;
+const repNoteShow=on=>{$('repNote').hidden=!on;$('repInfo').setAttribute('aria-expanded',String(on));};
+function repNoteSet(on){repNoteOn=on;repNoteShow(on);}   // on = stays open until closed
+$('repInfo').onclick=()=>repNoteSet(!repNoteOn);
+$('repNoteX').onclick=()=>{repNoteSet(false);$('repInfo').focus();};
+$('repInfo').addEventListener('mouseenter',()=>{if(matchMedia('(hover:hover)').matches)repNoteShow(true);});
+$('repInfo').addEventListener('mouseleave',()=>{if(!repNoteOn)repNoteShow(false);});
+$('repInfo').addEventListener('focus',()=>{if($('repInfo').matches(':focus-visible'))repNoteShow(true);});
+$('repInfo').addEventListener('blur',e=>{if(!repNoteOn&&!$('repNote').contains(e.relatedTarget))repNoteShow(false);});
 // the button in the top bar names the kind in use; while the library is open its cards and settings follow
 function repSync(){
   const k=repNow(),b=$('repeatBtn'),two=!aperOn()&&S.count===2&&!k.startsWith('pair:'),now=k+(two?' two':'');
@@ -289,7 +324,7 @@ function repSync(){
     const i=repInfo(k);b.dataset.now=now;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':two?'Two tiles: ':'')+i.name;$('repeatPic').src=REPEAT_PICS[k];
     b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and corner angle`;
   }
-  if($('repPop').hidden)return;
+  if($('repPop').hidden){repNoteSet(false);return;}
   if(repTabWas!==repTab()){repTabWas=repTab();repChip='';repFilter();}
   for(const c of $('repList').querySelectorAll('[data-rep]'))pressed(c,c.dataset.rep===k);
   if(!$('repList').querySelector('[data-rep]:hover'))repTell();

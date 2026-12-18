@@ -104,7 +104,7 @@ async function fitShow(){
   for(const [,sym] of kinds){
     await new Promise(r=>setTimeout(r));if(run!==fitSt.run||!$('fitWin').open)return;
     const r=fitFind(T,sym,sizeFor(sym,S.N),count,which);done++;if(!r)continue;
-    const i=repInfo(sym),pc=Math.round(r.alike*100),[b,c,s]=card('button',i.name);r.card=b;b.dataset.fit=sym;b.title=`${i.name} (${i.small}): ${pc}% the same as your shape. Click to make it ${count>1?'your two tiles':'your tile'}`;
+    const i=repInfo(sym),pc=Math.round(r.alike*100),[b,c,s]=card('button',i.name);r.card=b;b.dataset.fit=sym;b.title=`${i.name} (${i.maths}): ${pc}% the same as your shape. Click to make it ${count>1?'your two tiles':'your tile'}`;
     const n=document.createElement('b');n.textContent=pc+'%';s.append(' ',n);b.onclick=()=>fitTake(r);
     fitPaint(c,r,T);
     const at=fitSt.list.findIndex(o=>o.alike<r.alike);if(at<0){fitSt.list.push(r);box.append(b);}else{fitSt.list[at].card.before(b);fitSt.list.splice(at,0,r);}

@@ -18,17 +18,17 @@ const SQUARE={
   sizes:[16,32,64],       // "detail" choices: the tile's repeat length N in lattice units
   cells:'squares',        // what the cells are called in plain words
   // plain names and descriptions of the groups, for the picture cards
-  names:{p1:['Slide','Copies are only slid, never turned or flipped'],p2:['Half turns','Copies are slid, and every other one is turned upside down'],
-    p4:['Quarter turns','Copies turn a quarter of the way round, four around each corner point'],
-    pg:['Flip and slide rows','Every other row is flipped over and slid along. No edge has to stay straight'],
-    pgg:['Flip-slides + half turns','Copies are flipped and slid both ways, and turned upside down. No edge has to stay straight'],
-    pm:['Mirror strips','Copies are mirrored side to side in strips. The edges along the mirrors stay straight; the top and bottom are free'],
-    cm:['Staggered mirrors','Copies are mirrored side to side, and every other strip is slid half a step, so the top matches the bottom flipped over. The edges along the mirrors stay straight'],
-    pmg:['Mirror strips + half turns','Copies are mirrored side to side and turned upside down between the mirrors. The edges along the mirrors stay straight'],
-    cmm:['Mirror boxes + half turns','Copies are mirrored side to side and up and down, and turned upside down between the mirrors. Three edges lie on mirrors and stay straight; the fourth matches itself turned round'],
-    pmm:['Mirror boxes','Copies are mirrored across every edge, like a box of mirrors. The tile stays a square: paint it, or split it into two tiles'],
-    p4m:['Square kaleidoscope','A square between four mirrors, with a mirror across its middle too: what you paint is mirrored eight ways round each corner. The tile stays a square'],
-    p4g:['Mirror pinwheel','Four copies turn round the middle of a box of mirrors. Two edges lie on mirrors and stay straight; the other two match each other by a quarter turn']},
+  names:{p1:['Slides only','Copies are only slid, never turned or flipped','Rubber stamp','p1','o','Slide'],p2:['Half turns','Copies are slid, and every other one is turned upside down','Topsy-turvy','p2','2222'],
+    p4:['Quarter turns','Copies turn a quarter of the way round, four around each corner point','Windmill','p4','442'],
+    pg:['Flip-slides','Every other row is flipped over and slid along. No edge has to stay straight','Footsteps','pg','xx','Flip and slide rows'],
+    pgg:['Crossed flip-slides','Copies are flipped and slid both ways, and turned upside down. No edge has to stay straight','Herringbone','pgg','22x','Flip-slides + half turns'],
+    pm:['Mirror strips','Copies are mirrored side to side in strips. The edges along the mirrors stay straight; the top and bottom are free','Paper dolls','pm','**'],
+    cm:['Staggered mirrors','Copies are mirrored side to side, and every other strip is slid half a step, so the top matches the bottom flipped over. The edges along the mirrors stay straight','Zipper','cm','*x'],
+    pmg:['Mirror strips + half turns','Copies are mirrored side to side and turned upside down between the mirrors. The edges along the mirrors stay straight','Hopscotch','pmg','22*'],
+    cmm:['Staggered mirror boxes','Copies are mirrored side to side and up and down, and turned upside down between the mirrors. Three edges lie on mirrors and stay straight; the fourth matches itself turned round','Diamond plate','cmm','2*22','Mirror boxes + half turns'],
+    pmm:['Mirror boxes','Copies are mirrored across every edge, like a box of mirrors. The tile stays a square: paint it, or split it into two tiles','Mirror maze','pmm','*2222'],
+    p4m:['8-way kaleidoscope','A square between four mirrors, with a mirror across its middle too: what you paint is mirrored eight ways round each corner. The tile stays a square','Compass','p4m · paint','*442','Square kaleidoscope'],
+    p4g:['Quarter turns + mirrors','Four copies turn round the middle of a box of mirrors. Two edges lie on mirrors and stay straight; the other two match each other by a quarter turn','Weathervane','p4g','4*2','Mirror pinwheel']},
   brushUnit:()=>1,
   cellArea:1,             // area of one cell in lattice units
   // the base cells of a tile, in storage order (S.s[k], S.h[k] belong to cell k): one cell from each

@@ -6,7 +6,7 @@ const {I,J,K}=new Function(fs.readFileSync('mockups/icon-set.js','utf8')+';retur
 const USE={push:'Push',grow:'Grow',carve:'Carve',curve:'Curves',brush:'Brush',shape:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick',select:'Select',thread:'Follow the thread',
   smooth:'Smooth',pattern:'Repeat',pan:'Pan',explore:'Explore',look:'Look',surprise:'Surprise',designs:'My designs',export:'Share',new:'New',undo:'Undo',redo:'Redo',
   magic:'Magic brushes',vine:'Vine',line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand shape',tri:'Triangle',ngon:'Polygon',starshape:'Star shape',rrect:'Rounded rectangle',corners:'Corners',star:'Star',eyes:'Googly eyes',smile:'Smile',heart:'Heart',layers:'Layers',ring:'Hot ring',one:'One tile',
-  plus:'Zoom in',minus:'Zoom out',fit:'Fit',x:'Close',more:'Menu',menu:'Menu (phone)',find:'Find',eye:'Guides shown',eyeoff:'Guides hidden',sun:'Light look',moon:'Dark look',tune:'Settings',down:'Fold',grip:'Grip',help:'Help'};
+  plus:'Zoom in',minus:'Zoom out',fit:'Fit',x:'Close',more:'Menu',menu:'Menu (phone)',find:'Find',eye:'Guides shown',eyeoff:'Guides hidden',sun:'Light look',moon:'Dark look',tune:'Settings',down:'Fold',grip:'Grip',help:'Help',info:'Info'};
 const all={...I,...J,...K},left=Object.keys(all).filter(n=>!Object.values(USE).includes(n));
 if(left.length)throw Error('not given a name in the page: '+left);
 const ids=new Set(),rows=Object.entries(USE).map(([id,name])=>{

@@ -35,6 +35,7 @@ Left, in order (each needs the owner's go first):
    that meet only at a corner can share a colour.
 
 ## Other open items
+- I10 (three names on every library card, the "i" note) is built and committed locally, NOT pushed; the owner has not yet tried it. Details: `CODE-NOTES.md` (Repeat library tabs, "Three names").
 - Phase 14 (Hexagon slide / half turns / flip-slides on the triangle grid, `tp1`/`tp2`/`tpg`): BUILT 2026-12-18, not pushed. Notes: ROADMAP "Phase 14 notes". `tpgg` left out. New check part "hexagon slides"; bench rows `72 tp1/tp2/tpg`.
 - Repeat library pictures drawn straight (I9): built and merged 2026-12-18, not pushed.
 - Phase 11 print kit: first version live; pushed tiles fall back to row packing (about half as many per sheet).

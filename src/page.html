@@ -316,7 +316,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #explorePop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}#explorePop .row button{flex:1}#explorePop h3{margin:4px 0 0}#explorePop #breedBtn{width:100%;justify-content:center;align-items:center}#tilesPop{width:330px}#themeCards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#themeCards button{display:flex;flex-direction:column;gap:3px;align-items:center;padding:4px 4px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:12px}
 #themeCards button[aria-pressed=true]{border-color:var(--on);background:var(--chip);color:var(--ink);font-weight:600}#themeCards .four{width:100%;height:30px;grid-template-columns:repeat(4,1fr);border-radius:7px}#tilesPop .row{font-size:13px}#repSet:empty{display:none}#repeatPic{width:26px;height:26px;border-radius:6px;display:block}
 #repeatName{max-width:170px;overflow:hidden;text-overflow:ellipsis}
-#repPop{width:500px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#repPop{width:540px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
 #repModes #modes{display:flex}#repModes #modes button{flex:1}
 #edgeBar .row{display:flex;gap:6px;align-items:center}#edgePop #edge{width:100%}
 #repFind{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--chip);color:inherit}
@@ -325,9 +325,10 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #prefsPop{width:326px}#viewPop h3,#prefsPop h3{margin:4px 0 0}#viewPop label.row,#rulesPop label.row,#prefsPop label.row{font-size:13px}.pop.curves>.nc,body.one .pop .two{display:none!important}
 #repList{display:flex;flex-direction:column;flex:1 0 auto}#repChips[hidden],#repChips [hidden]{display:none}#repList h3{display:flex;gap:8px;align-items:baseline;margin:10px 0 5px}#repList h3 small{text-transform:none;letter-spacing:0;font-weight:400}
 .repGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.repGrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:11px;line-height:1.15}
+.repGrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:11px;line-height:1.15;text-align:center;min-width:0}
 .repGrid button:hover{border-color:var(--line)}.repGrid button[aria-pressed=true]{background:var(--chip);color:var(--ink);border-color:var(--on)}
-.repGrid img{width:100%;aspect-ratio:1;border-radius:7px;display:block}.repGrid small{font-size:10px;color:var(--soft)}
+.repGrid img{width:100%;aspect-ratio:1;border-radius:7px;display:block}.repGrid .rNick{font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.repGrid .rName{font-size:11px;line-height:1.15;min-height:2.3em;max-width:100%;overflow-wrap:break-word}.repGrid small{font:10px/1.2 ui-monospace,Consolas,"Courier New",monospace;color:var(--soft);white-space:nowrap;max-width:100%}
+#repInfo{display:inline-flex;height:26px;min-width:26px;padding:0;vertical-align:middle;margin-left:2px}#repInfo .ic{width:18px;height:18px}#repNote{margin:2px 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--chip);font-size:12.5px;line-height:1.35;display:flex;gap:8px;align-items:flex-start}#repNote[hidden]{display:none}#repNote p{margin:0;flex:1}#repNoteX{flex:none;font-size:12px;padding:3px 10px;border-radius:14px;background:var(--panel)}
 #repPop footer{position:sticky;bottom:-12px;margin:0 -12px -12px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between}
 #repTip{min-height:35px;flex:1}#repMore{font-size:12px;flex:none}
 @media (max-width:1180px){#repeatName{max-width:96px}}
@@ -370,7 +371,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   #edgeTip{position:fixed;z-index:5;transform:translateY(-50%);display:flex;align-items:center;gap:10px;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow)}#edgeTip i{border:2px solid var(--ink);border-radius:50%;box-sizing:border-box;flex:none}#edgeTip i[hidden]{display:none}#edgeTip b{font-size:18px}
   .pop,#colourPop,#brushGal{left:8px!important;right:8px!important;top:auto!important;bottom:138px;width:auto!important;max-height:min(58vh,calc(100% - 210px))!important;box-sizing:border-box}
   #objectsPop .orow{height:60px}#objectsPop .orow canvas{width:52px;height:52px}#objectsPop .og{width:44px;height:44px}#objectsPop .ot{width:44px;height:44px}#objectsPop .oe{width:44px;height:48px}#objectsPop #objList{min-height:120px}#objectsPop{height:min(58vh,calc(100% - 210px))}.objRow button{min-height:44px;font-size:13px}
-  #prefsPop{width:auto;gap:0}#prefsPop label.row{min-height:44px}.pop button,#colourPop button:not(.sw),#brushGal button{min-height:44px}.repGrid{grid-template-columns:repeat(4,1fr)}#repPop footer #repTip{font-size:12px}#repPop{height:min(58vh,calc(100% - 210px))}  /* one height, so the tabs stay under the finger; the tiles come before the settings */
+  #prefsPop{width:auto;gap:0}#prefsPop label.row{min-height:44px}.pop button,#colourPop button:not(.sw),#brushGal button{min-height:44px}.repGrid{grid-template-columns:repeat(4,1fr)}.repGrid{gap:5px}.repGrid button{padding:3px 0 5px}.repGrid .rNick{font-size:12px;letter-spacing:-.1px}#repPop footer #repTip{font-size:12px}#repPop{height:min(58vh,calc(100% - 210px))}  /* one height, so the tabs stay under the finger; the tiles come before the settings */
   #repSet{order:1;border-top:1px solid var(--line);padding-top:8px}#repPop footer{order:2}
 #viewPill>:not(#view){display:none!important}
   #side{left:0;right:0;width:auto;top:auto;bottom:70px;height:45%;border-radius:18px 18px 0 0;border-bottom:0}
@@ -455,6 +456,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <symbol id="i-down" viewBox="0 0 48 48"><path d="M9 17L24 32L39 17" fill="none" stroke="var(--i-k)" stroke-width="5.5" stroke-linejoin="round"/><g transform="translate(9 17) rotate(-135)"><path d="M-1.5 -1.25H0V1.25H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(39 17) rotate(-45)"><path d="M-1.5 -1.25H0V1.25H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
     <symbol id="i-grip" viewBox="0 0 48 48"><circle cx="12" cy="16" r="4.2" fill="var(--i-k)"/><circle cx="24" cy="16" r="4.2" fill="var(--i-k)"/><circle cx="36" cy="16" r="4.2" fill="var(--i-k)"/><circle cx="12" cy="32" r="4.2" fill="var(--i-k)"/><circle cx="24" cy="32" r="4.2" fill="var(--i-k)"/><circle cx="36" cy="32" r="4.2" fill="var(--i-k)"/></symbol>
     <symbol id="i-help" viewBox="0 0 48 48"><mask id="im-help-hp" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff"><path d="M17 17.5C17 10 31 10 31 19C31 25 24 24 24 29" fill="none" stroke="var(--i-k)" stroke-width="5.2" stroke-linejoin="round"/><g transform="translate(17 17.5) rotate(90)"><path d="M-1.5 -1.1H0V1.1H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(24 29) rotate(90)"><path d="M-1.5 -1.1H0V1.1H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><circle cx="24" cy="36.5" r="3.2" fill="#000"/></g></mask><g mask="url(#im-help-hp)"><circle cx="24" cy="24" r="20" fill="var(--i-k)"/></g></symbol>
+    <symbol id="i-info" viewBox="0 0 48 48"><mask id="im-info-if" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff"><circle cx="24" cy="14" r="3.4" fill="var(--i-k)"/><path d="M22.9 23.5L22.9 33.5L25.1 33.5L25.1 23.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g></mask><g mask="url(#im-info-if)"><circle cx="24" cy="24" r="20" fill="var(--i-k)"/></g></symbol>
     <!-- end of the icons -->
     <!-- a lopsided little flag, so turns and mirrors show in the picture cards -->
     <symbol id="m" viewBox="-10 -10 20 20" overflow="visible"><path d="M-6,-8 h10 l-4,5 h5 l-9,11 l2,-8 h-4z" fill="currentColor" stroke="none"/></symbol>
@@ -614,7 +616,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
 </div>
 <div id="magicPop" class="pill pop" role="dialog" aria-label="Last magic stroke" hidden></div>
 <div id="repPop" class="pill pop" role="dialog" aria-label="How the tiles repeat" hidden>
-  <header>How the tiles repeat <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <header><span>How the tiles repeat <button id="repInfo" class="b" aria-label="What the small codes mean" aria-expanded="false" aria-controls="repNote" title="What the small codes mean"><svg class="ic"><use href="#i-info"/></svg></button></span> <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <div id="repNote" role="note" hidden><p><b>Every pattern has a secret code.</b> Mathematicians sort repeating patterns into just 17 families, and the small code names the family: how the copies move once you push the tile (slide, turn, flip, mirror). It says nothing about the tile’s shape or the grid the app builds it on, so some cards share a code. “paint” means only the paint is mirrored that far.</p><button id="repNoteX" title="Close this note (Esc)">Got it</button></div>
   <div id="repModes"></div>
   <input id="repFind" type="text" placeholder="Search all three: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
   <div id="repChips" role="group" aria-label="Show"></div>
@@ -747,9 +750,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
     </div></details>
     </div>
     <select id="sym" hidden aria-label="How copies repeat">
-      <option value="p1">Slide</option><option value="p2">Half turns</option><option value="p4">Quarter turns</option>
-      <option value="pg">Flip and slide rows</option><option value="pgg">Flip-slides + half turns</option><option value="pm">Mirror strips</option><option value="cm">Staggered mirrors</option><option value="pmg">Mirror strips + half turns</option><option value="cmm">Mirror boxes + half turns</option><option value="p4g">Mirror pinwheel</option><option value="pmm">Mirror boxes</option><option value="p4m">Square kaleidoscope</option>
-      <option value="p3">Third turns</option><option value="p6">Sixth turns</option><option value="p31m">Third turns + mirrors</option><option value="p3m1">Triangle kaleidoscope</option><option value="p6m">Six-way kaleidoscope</option><option value="tp1">Hexagon slide</option><option value="tp2">Hexagon half turns</option><option value="tpg">Hexagon flip-slides</option>
+      <option value="p1">Slides only</option><option value="p2">Half turns</option><option value="p4">Quarter turns</option>
+      <option value="pg">Flip-slides</option><option value="pgg">Crossed flip-slides</option><option value="pm">Mirror strips</option><option value="cm">Staggered mirrors</option><option value="pmg">Mirror strips + half turns</option><option value="cmm">Staggered mirror boxes</option><option value="p4g">Quarter turns + mirrors</option><option value="pmm">Mirror boxes</option><option value="p4m">8-way kaleidoscope</option>
+      <option value="p3">Third turns</option><option value="p6">Sixth turns</option><option value="p31m">Third turns + mirrors</option><option value="p3m1">6-way kaleidoscope</option><option value="p6m">12-way kaleidoscope</option><option value="tp1">Hexagon slides</option><option value="tp2">Hexagon half turns</option><option value="tpg">Hexagon flip-slides</option>
     </select>
     <select id="species" hidden><option value="1">One</option><option value="2">Two</option></select>
     <select id="detail" hidden aria-label="Detail"><option>16</option><option selected>32</option><option>64</option></select>
@@ -762,14 +765,14 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button id="mixGo">Random</button></div>
     <label class="row two">Starting pair <select id="family">
       <option value="">Choose a family…</option>
-      <option value="checker">Checkerboard (diamonds)</option>
-      <option value="squares">Big and small squares</option>
-      <option value="octagon">Octagon and square</option>
-      <option value="circles">Circles and stars</option>
-      <option value="waves">Wavy strips</option>
-      <option value="hexTri">Hexagons and triangles</option>
+      <option value="checker">Diamond checkerboard</option>
+      <option value="squares">Big &amp; small squares</option>
+      <option value="octagon">Octagons &amp; squares</option>
+      <option value="circles">Circles &amp; stars</option>
+      <option value="waves">Wave strips</option>
+      <option value="hexTri">Hexagons &amp; triangles</option>
       <option value="triChecker">Triangle checkerboard</option>
-      <option value="hexDiamond">Hexagons and diamonds</option>
+      <option value="hexDiamond">Hexagons &amp; diamonds</option>
     </select></label>
     <div class="two" data-slider="balance|Size of tile A (%)|20|80|1|50"></div>
     <div data-slider="angle|Corner angle|15|90|0.01|90"></div>
@@ -882,7 +885,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-akind="ab"><svg viewBox="-40 -40 80 80"><rect x="-28" y="-14" width="26" height="26" fill="currentColor" opacity=".8"/><path d="M4,12 l18,-18 h18 l-18,18z" transform="translate(-6 0)" fill="currentColor" opacity=".45"/></svg>Ammann-Beenker</button>
       <button data-akind="bee"><svg viewBox="-40 -40 80 80"><path d="M-28,8 l10,-24 h20 l-6,14 h10 l-6,10z" fill="currentColor" opacity=".8"/><path d="M8,20 l8,-18 h16 l-8,18z" fill="currentColor" opacity=".45"/></svg>Ammann A2</button>
     </div>
-    <select id="akind" hidden aria-label="Tiling"><option value="spectre">Spectre</option><option value="hat">Hat to turtle</option><option value="penrose">Penrose rhombs</option><option value="kite">Penrose kite and dart</option><option value="ab">Ammann-Beenker</option><option value="bee">Ammann A2</option></select>
+    <select id="akind" hidden aria-label="Tiling"><option value="spectre">Spectre</option><option value="hat">Hat to turtle</option><option value="penrose">Penrose rhombs</option><option value="kite">Penrose kite &amp; dart</option><option value="ab">Ammann-Beenker</option><option value="bee">Ammann A2</option></select>
     <p id="aintro"></p>
     <div id="edgeBox">
       <h3>Edge shape</h3>

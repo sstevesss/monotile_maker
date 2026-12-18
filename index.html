@@ -316,7 +316,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #explorePop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}#explorePop .row button{flex:1}#explorePop h3{margin:4px 0 0}#explorePop #breedBtn{width:100%;justify-content:center;align-items:center}#tilesPop{width:330px}#themeCards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#themeCards button{display:flex;flex-direction:column;gap:3px;align-items:center;padding:4px 4px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:12px}
 #themeCards button[aria-pressed=true]{border-color:var(--on);background:var(--chip);color:var(--ink);font-weight:600}#themeCards .four{width:100%;height:30px;grid-template-columns:repeat(4,1fr);border-radius:7px}#tilesPop .row{font-size:13px}#repSet:empty{display:none}#repeatPic{width:26px;height:26px;border-radius:6px;display:block}
 #repeatName{max-width:170px;overflow:hidden;text-overflow:ellipsis}
-#repPop{width:500px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#repPop{width:540px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
 #repModes #modes{display:flex}#repModes #modes button{flex:1}
 #edgeBar .row{display:flex;gap:6px;align-items:center}#edgePop #edge{width:100%}
 #repFind{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--chip);color:inherit}
@@ -325,9 +325,10 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #prefsPop{width:326px}#viewPop h3,#prefsPop h3{margin:4px 0 0}#viewPop label.row,#rulesPop label.row,#prefsPop label.row{font-size:13px}.pop.curves>.nc,body.one .pop .two{display:none!important}
 #repList{display:flex;flex-direction:column;flex:1 0 auto}#repChips[hidden],#repChips [hidden]{display:none}#repList h3{display:flex;gap:8px;align-items:baseline;margin:10px 0 5px}#repList h3 small{text-transform:none;letter-spacing:0;font-weight:400}
 .repGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.repGrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:11px;line-height:1.15}
+.repGrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:11px;line-height:1.15;text-align:center;min-width:0}
 .repGrid button:hover{border-color:var(--line)}.repGrid button[aria-pressed=true]{background:var(--chip);color:var(--ink);border-color:var(--on)}
-.repGrid img{width:100%;aspect-ratio:1;border-radius:7px;display:block}.repGrid small{font-size:10px;color:var(--soft)}
+.repGrid img{width:100%;aspect-ratio:1;border-radius:7px;display:block}.repGrid .rNick{font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.repGrid .rName{font-size:11px;line-height:1.15;min-height:2.3em;max-width:100%;overflow-wrap:break-word}.repGrid small{font:10px/1.2 ui-monospace,Consolas,"Courier New",monospace;color:var(--soft);white-space:nowrap;max-width:100%}
+#repInfo{display:inline-flex;height:26px;min-width:26px;padding:0;vertical-align:middle;margin-left:2px}#repInfo .ic{width:18px;height:18px}#repNote{margin:2px 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--chip);font-size:12.5px;line-height:1.35;display:flex;gap:8px;align-items:flex-start}#repNote[hidden]{display:none}#repNote p{margin:0;flex:1}#repNoteX{flex:none;font-size:12px;padding:3px 10px;border-radius:14px;background:var(--panel)}
 #repPop footer{position:sticky;bottom:-12px;margin:0 -12px -12px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between}
 #repTip{min-height:35px;flex:1}#repMore{font-size:12px;flex:none}
 @media (max-width:1180px){#repeatName{max-width:96px}}
@@ -370,7 +371,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   #edgeTip{position:fixed;z-index:5;transform:translateY(-50%);display:flex;align-items:center;gap:10px;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow)}#edgeTip i{border:2px solid var(--ink);border-radius:50%;box-sizing:border-box;flex:none}#edgeTip i[hidden]{display:none}#edgeTip b{font-size:18px}
   .pop,#colourPop,#brushGal{left:8px!important;right:8px!important;top:auto!important;bottom:138px;width:auto!important;max-height:min(58vh,calc(100% - 210px))!important;box-sizing:border-box}
   #objectsPop .orow{height:60px}#objectsPop .orow canvas{width:52px;height:52px}#objectsPop .og{width:44px;height:44px}#objectsPop .ot{width:44px;height:44px}#objectsPop .oe{width:44px;height:48px}#objectsPop #objList{min-height:120px}#objectsPop{height:min(58vh,calc(100% - 210px))}.objRow button{min-height:44px;font-size:13px}
-  #prefsPop{width:auto;gap:0}#prefsPop label.row{min-height:44px}.pop button,#colourPop button:not(.sw),#brushGal button{min-height:44px}.repGrid{grid-template-columns:repeat(4,1fr)}#repPop footer #repTip{font-size:12px}#repPop{height:min(58vh,calc(100% - 210px))}  /* one height, so the tabs stay under the finger; the tiles come before the settings */
+  #prefsPop{width:auto;gap:0}#prefsPop label.row{min-height:44px}.pop button,#colourPop button:not(.sw),#brushGal button{min-height:44px}.repGrid{grid-template-columns:repeat(4,1fr)}.repGrid{gap:5px}.repGrid button{padding:3px 0 5px}.repGrid .rNick{font-size:12px;letter-spacing:-.1px}#repPop footer #repTip{font-size:12px}#repPop{height:min(58vh,calc(100% - 210px))}  /* one height, so the tabs stay under the finger; the tiles come before the settings */
   #repSet{order:1;border-top:1px solid var(--line);padding-top:8px}#repPop footer{order:2}
 #viewPill>:not(#view){display:none!important}
   #side{left:0;right:0;width:auto;top:auto;bottom:70px;height:45%;border-radius:18px 18px 0 0;border-bottom:0}
@@ -455,6 +456,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <symbol id="i-down" viewBox="0 0 48 48"><path d="M9 17L24 32L39 17" fill="none" stroke="var(--i-k)" stroke-width="5.5" stroke-linejoin="round"/><g transform="translate(9 17) rotate(-135)"><path d="M-1.5 -1.25H0V1.25H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(39 17) rotate(-45)"><path d="M-1.5 -1.25H0V1.25H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
     <symbol id="i-grip" viewBox="0 0 48 48"><circle cx="12" cy="16" r="4.2" fill="var(--i-k)"/><circle cx="24" cy="16" r="4.2" fill="var(--i-k)"/><circle cx="36" cy="16" r="4.2" fill="var(--i-k)"/><circle cx="12" cy="32" r="4.2" fill="var(--i-k)"/><circle cx="24" cy="32" r="4.2" fill="var(--i-k)"/><circle cx="36" cy="32" r="4.2" fill="var(--i-k)"/></symbol>
     <symbol id="i-help" viewBox="0 0 48 48"><mask id="im-help-hp" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff"><path d="M17 17.5C17 10 31 10 31 19C31 25 24 24 24 29" fill="none" stroke="var(--i-k)" stroke-width="5.2" stroke-linejoin="round"/><g transform="translate(17 17.5) rotate(90)"><path d="M-1.5 -1.1H0V1.1H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(24 29) rotate(90)"><path d="M-1.5 -1.1H0V1.1H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><circle cx="24" cy="36.5" r="3.2" fill="#000"/></g></mask><g mask="url(#im-help-hp)"><circle cx="24" cy="24" r="20" fill="var(--i-k)"/></g></symbol>
+    <symbol id="i-info" viewBox="0 0 48 48"><mask id="im-info-if" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff"><circle cx="24" cy="14" r="3.4" fill="var(--i-k)"/><path d="M22.9 23.5L22.9 33.5L25.1 33.5L25.1 23.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g></mask><g mask="url(#im-info-if)"><circle cx="24" cy="24" r="20" fill="var(--i-k)"/></g></symbol>
     <!-- end of the icons -->
     <!-- a lopsided little flag, so turns and mirrors show in the picture cards -->
     <symbol id="m" viewBox="-10 -10 20 20" overflow="visible"><path d="M-6,-8 h10 l-4,5 h5 l-9,11 l2,-8 h-4z" fill="currentColor" stroke="none"/></symbol>
@@ -614,7 +616,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
 </div>
 <div id="magicPop" class="pill pop" role="dialog" aria-label="Last magic stroke" hidden></div>
 <div id="repPop" class="pill pop" role="dialog" aria-label="How the tiles repeat" hidden>
-  <header>How the tiles repeat <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <header><span>How the tiles repeat <button id="repInfo" class="b" aria-label="What the small codes mean" aria-expanded="false" aria-controls="repNote" title="What the small codes mean"><svg class="ic"><use href="#i-info"/></svg></button></span> <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <div id="repNote" role="note" hidden><p><b>Every pattern has a secret code.</b> Mathematicians sort repeating patterns into just 17 families, and the small code names the family: how the copies move once you push the tile (slide, turn, flip, mirror). It says nothing about the tile’s shape or the grid the app builds it on, so some cards share a code. “paint” means only the paint is mirrored that far.</p><button id="repNoteX" title="Close this note (Esc)">Got it</button></div>
   <div id="repModes"></div>
   <input id="repFind" type="text" placeholder="Search all three: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
   <div id="repChips" role="group" aria-label="Show"></div>
@@ -747,9 +750,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
     </div></details>
     </div>
     <select id="sym" hidden aria-label="How copies repeat">
-      <option value="p1">Slide</option><option value="p2">Half turns</option><option value="p4">Quarter turns</option>
-      <option value="pg">Flip and slide rows</option><option value="pgg">Flip-slides + half turns</option><option value="pm">Mirror strips</option><option value="cm">Staggered mirrors</option><option value="pmg">Mirror strips + half turns</option><option value="cmm">Mirror boxes + half turns</option><option value="p4g">Mirror pinwheel</option><option value="pmm">Mirror boxes</option><option value="p4m">Square kaleidoscope</option>
-      <option value="p3">Third turns</option><option value="p6">Sixth turns</option><option value="p31m">Third turns + mirrors</option><option value="p3m1">Triangle kaleidoscope</option><option value="p6m">Six-way kaleidoscope</option><option value="tp1">Hexagon slide</option><option value="tp2">Hexagon half turns</option><option value="tpg">Hexagon flip-slides</option>
+      <option value="p1">Slides only</option><option value="p2">Half turns</option><option value="p4">Quarter turns</option>
+      <option value="pg">Flip-slides</option><option value="pgg">Crossed flip-slides</option><option value="pm">Mirror strips</option><option value="cm">Staggered mirrors</option><option value="pmg">Mirror strips + half turns</option><option value="cmm">Staggered mirror boxes</option><option value="p4g">Quarter turns + mirrors</option><option value="pmm">Mirror boxes</option><option value="p4m">8-way kaleidoscope</option>
+      <option value="p3">Third turns</option><option value="p6">Sixth turns</option><option value="p31m">Third turns + mirrors</option><option value="p3m1">6-way kaleidoscope</option><option value="p6m">12-way kaleidoscope</option><option value="tp1">Hexagon slides</option><option value="tp2">Hexagon half turns</option><option value="tpg">Hexagon flip-slides</option>
     </select>
     <select id="species" hidden><option value="1">One</option><option value="2">Two</option></select>
     <select id="detail" hidden aria-label="Detail"><option>16</option><option selected>32</option><option>64</option></select>
@@ -762,14 +765,14 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button id="mixGo">Random</button></div>
     <label class="row two">Starting pair <select id="family">
       <option value="">Choose a family…</option>
-      <option value="checker">Checkerboard (diamonds)</option>
-      <option value="squares">Big and small squares</option>
-      <option value="octagon">Octagon and square</option>
-      <option value="circles">Circles and stars</option>
-      <option value="waves">Wavy strips</option>
-      <option value="hexTri">Hexagons and triangles</option>
+      <option value="checker">Diamond checkerboard</option>
+      <option value="squares">Big &amp; small squares</option>
+      <option value="octagon">Octagons &amp; squares</option>
+      <option value="circles">Circles &amp; stars</option>
+      <option value="waves">Wave strips</option>
+      <option value="hexTri">Hexagons &amp; triangles</option>
       <option value="triChecker">Triangle checkerboard</option>
-      <option value="hexDiamond">Hexagons and diamonds</option>
+      <option value="hexDiamond">Hexagons &amp; diamonds</option>
     </select></label>
     <div class="two" data-slider="balance|Size of tile A (%)|20|80|1|50"></div>
     <div data-slider="angle|Corner angle|15|90|0.01|90"></div>
@@ -882,7 +885,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-akind="ab"><svg viewBox="-40 -40 80 80"><rect x="-28" y="-14" width="26" height="26" fill="currentColor" opacity=".8"/><path d="M4,12 l18,-18 h18 l-18,18z" transform="translate(-6 0)" fill="currentColor" opacity=".45"/></svg>Ammann-Beenker</button>
       <button data-akind="bee"><svg viewBox="-40 -40 80 80"><path d="M-28,8 l10,-24 h20 l-6,14 h10 l-6,10z" fill="currentColor" opacity=".8"/><path d="M8,20 l8,-18 h16 l-8,18z" fill="currentColor" opacity=".45"/></svg>Ammann A2</button>
     </div>
-    <select id="akind" hidden aria-label="Tiling"><option value="spectre">Spectre</option><option value="hat">Hat to turtle</option><option value="penrose">Penrose rhombs</option><option value="kite">Penrose kite and dart</option><option value="ab">Ammann-Beenker</option><option value="bee">Ammann A2</option></select>
+    <select id="akind" hidden aria-label="Tiling"><option value="spectre">Spectre</option><option value="hat">Hat to turtle</option><option value="penrose">Penrose rhombs</option><option value="kite">Penrose kite &amp; dart</option><option value="ab">Ammann-Beenker</option><option value="bee">Ammann A2</option></select>
     <p id="aintro"></p>
     <div id="edgeBox">
       <h3>Edge shape</h3>
@@ -1164,17 +1167,17 @@ const SQUARE={
   sizes:[16,32,64],       // "detail" choices: the tile's repeat length N in lattice units
   cells:'squares',        // what the cells are called in plain words
   // plain names and descriptions of the groups, for the picture cards
-  names:{p1:['Slide','Copies are only slid, never turned or flipped'],p2:['Half turns','Copies are slid, and every other one is turned upside down'],
-    p4:['Quarter turns','Copies turn a quarter of the way round, four around each corner point'],
-    pg:['Flip and slide rows','Every other row is flipped over and slid along. No edge has to stay straight'],
-    pgg:['Flip-slides + half turns','Copies are flipped and slid both ways, and turned upside down. No edge has to stay straight'],
-    pm:['Mirror strips','Copies are mirrored side to side in strips. The edges along the mirrors stay straight; the top and bottom are free'],
-    cm:['Staggered mirrors','Copies are mirrored side to side, and every other strip is slid half a step, so the top matches the bottom flipped over. The edges along the mirrors stay straight'],
-    pmg:['Mirror strips + half turns','Copies are mirrored side to side and turned upside down between the mirrors. The edges along the mirrors stay straight'],
-    cmm:['Mirror boxes + half turns','Copies are mirrored side to side and up and down, and turned upside down between the mirrors. Three edges lie on mirrors and stay straight; the fourth matches itself turned round'],
-    pmm:['Mirror boxes','Copies are mirrored across every edge, like a box of mirrors. The tile stays a square: paint it, or split it into two tiles'],
-    p4m:['Square kaleidoscope','A square between four mirrors, with a mirror across its middle too: what you paint is mirrored eight ways round each corner. The tile stays a square'],
-    p4g:['Mirror pinwheel','Four copies turn round the middle of a box of mirrors. Two edges lie on mirrors and stay straight; the other two match each other by a quarter turn']},
+  names:{p1:['Slides only','Copies are only slid, never turned or flipped','Rubber stamp','p1','o','Slide'],p2:['Half turns','Copies are slid, and every other one is turned upside down','Topsy-turvy','p2','2222'],
+    p4:['Quarter turns','Copies turn a quarter of the way round, four around each corner point','Windmill','p4','442'],
+    pg:['Flip-slides','Every other row is flipped over and slid along. No edge has to stay straight','Footsteps','pg','xx','Flip and slide rows'],
+    pgg:['Crossed flip-slides','Copies are flipped and slid both ways, and turned upside down. No edge has to stay straight','Herringbone','pgg','22x','Flip-slides + half turns'],
+    pm:['Mirror strips','Copies are mirrored side to side in strips. The edges along the mirrors stay straight; the top and bottom are free','Paper dolls','pm','**'],
+    cm:['Staggered mirrors','Copies are mirrored side to side, and every other strip is slid half a step, so the top matches the bottom flipped over. The edges along the mirrors stay straight','Zipper','cm','*x'],
+    pmg:['Mirror strips + half turns','Copies are mirrored side to side and turned upside down between the mirrors. The edges along the mirrors stay straight','Hopscotch','pmg','22*'],
+    cmm:['Staggered mirror boxes','Copies are mirrored side to side and up and down, and turned upside down between the mirrors. Three edges lie on mirrors and stay straight; the fourth matches itself turned round','Diamond plate','cmm','2*22','Mirror boxes + half turns'],
+    pmm:['Mirror boxes','Copies are mirrored across every edge, like a box of mirrors. The tile stays a square: paint it, or split it into two tiles','Mirror maze','pmm','*2222'],
+    p4m:['8-way kaleidoscope','A square between four mirrors, with a mirror across its middle too: what you paint is mirrored eight ways round each corner. The tile stays a square','Compass','p4m · paint','*442','Square kaleidoscope'],
+    p4g:['Quarter turns + mirrors','Four copies turn round the middle of a box of mirrors. Two edges lie on mirrors and stay straight; the other two match each other by a quarter turn','Weathervane','p4g','4*2','Mirror pinwheel']},
   brushUnit:()=>1,
   cellArea:1,             // area of one cell in lattice units
   // the base cells of a tile, in storage order (S.s[k], S.h[k] belong to cell k): one cell from each
@@ -1299,14 +1302,14 @@ const TRIANGLE={
   angle:60,
   sizes:[18,36,72],
   cells:'triangles',
-  names:{tp1:['Hexagon slide','Copies of a hexagon only slide, never turn: each pair of opposite sides can be shaped on its own. Uses a grid of triangles'],
-    tp2:['Hexagon half turns','Copies of a hexagon turn half way round about the middle of a side. Uses a grid of triangles'],
-    tpg:['Hexagon flip-slides','Copies of a hexagon are flipped over and slid along a line, row by row. Uses a grid of triangles'],
-    p3:['Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles'],
-    p6:['Sixth turns','Copies turn a sixth of the way round, six around each turning point. Uses a grid of triangles'],
-    p31m:['Third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. Uses a grid of triangles'],
-    p3m1:['Triangle kaleidoscope','Copies are mirrored across every edge of a triangle, like a kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. Uses a grid of triangles'],
-    p6m:['Six-way kaleidoscope','A triangle between three mirrors, with three more mirrors through its middle: what you paint is mirrored twelve ways round each point. The tile stays a triangle. Uses a grid of triangles']},
+  names:{tp1:['Hexagon slides','Copies of a hexagon only slide, never turn: each pair of opposite sides can be shaped on its own. Uses a grid of triangles','Honeycomb','p1','o','Hexagon slide'],
+    tp2:['Hexagon half turns','Copies of a hexagon turn half way round about the middle of a side. Uses a grid of triangles','Waggle','p2','2222'],
+    tpg:['Hexagon flip-slides','Copies of a hexagon are flipped over and slid along a line, row by row. Uses a grid of triangles','Bee line','pg','xx'],
+    p3:['Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles','Triskelion','p3','333'],
+    p6:['Sixth turns','Copies turn a sixth of the way round, six around each turning point. Uses a grid of triangles','Pinwheel','p6','632'],
+    p31m:['Third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. Uses a grid of triangles','Clover','p31m','3*3'],
+    p3m1:['6-way kaleidoscope','Copies are mirrored across every edge of a triangle, six copies meet round each point, like a kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. Uses a grid of triangles','Prism','p3m1','*333','Triangle kaleidoscope'],
+    p6m:['12-way kaleidoscope','A triangle between three mirrors, with three more mirrors through its middle: what you paint is mirrored twelve ways round each point. The tile stays a triangle. Uses a grid of triangles','Snowflake','p6m · paint','*632','Six-way kaleidoscope']},
   brushUnit:()=>1,
   cellArea:0.5,
   // One triangle from each matching set: those nearest a point near the middle of the screen, so the
@@ -1519,10 +1522,10 @@ const FINE=(()=>{
     angle:60,
     sizes:[54,90,180],
     cells:'triangles',
-    names:{fp3:['Fine third turns','Copies turn a third of the way round. A finer grid of triangles: edges can run straight in 12 directions'],
-      fp6:['Fine sixth turns','Copies turn a sixth of the way round. A finer grid of triangles: edges can run straight in 12 directions'],
-      fp31m:['Fine third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. A finer grid of triangles'],
-      fp6m:['Fine six-way kaleidoscope','A small triangle between three mirrors, copied twelve ways round each point, like a real kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. A finer grid of triangles']},
+    names:{fp3:['Fine third turns','Copies turn a third of the way round. A finer grid of triangles: edges can run straight in 12 directions','Whorl','p3','333'],
+      fp6:['Fine sixth turns','Copies turn a sixth of the way round. A finer grid of triangles: edges can run straight in 12 directions','Cogwheel','p6','632'],
+      fp31m:['Fine third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. A finer grid of triangles','Shamrock','p31m','3*3'],
+      fp6m:['Fine 12-way kaleidoscope','A small triangle between three mirrors, copied twelve ways round each point, like a real kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. A finer grid of triangles','Mandala','p6m','*632','Fine six-way kaleidoscope']},
     brushUnit:N=>{const i=FINE.sizes.indexOf(N);return i<0?2.5:N/TRIANGLE.sizes[i];},   // lattice units per plain-triangle lattice unit at the same Detail
     cellArea:3,
     kernel:Math.sqrt(6),   // a cell is about this many lattice units across (smoothing and brushes count in cells)
@@ -1631,7 +1634,7 @@ const FINE=(()=>{
 })();
 GRIDS.push(FINE);
 // the hidden kind-of-repeat menu must know the two new kinds (menus set by value)
-for(const [v,t] of [['fp3','Fine third turns'],['fp6','Fine sixth turns'],['fp31m','Fine third turns + mirrors'],['fp6m','Fine six-way kaleidoscope']])$('sym').append(new Option(t,v));
+for(const v of ['fp3','fp6','fp31m','fp6m'])$('sym').append(new Option(FINE.names[v][0],v));
 // ---------- tile state ----------
 // Every set of matching cells has one base cell in the N x N tile. For base cell k we store
 // which species and which copy owns it, so gaps and overlaps are impossible by construction.
@@ -6852,25 +6855,25 @@ const around=(x,y,N,inA,bx,by,metric)=>{
 const bigFirst=make=>(N,p)=>{const f=make(N,Math.max(p,1-p));return p<0.5?(x,y)=>{const [s,m,n]=f(x,y);return [1-s,m,n];}:f;};
 const diamond=(u,v)=>Math.abs(u)+Math.abs(v);
 const FAMILIES={
-  checker:{size:50,make:N=>(x,y)=>around(x,y,N,(u,v)=>diamond(u,v)<N/2-1e-7||(diamond(u,v)<=N/2+1e-7&&u<0),0,0,diamond)},
+  checker:{label:'Diamond checkerboard',nick:'Harlequin',maths:'p1 · 2 tiles',orb:'o',was:'Checkerboard (diamonds)',size:50,make:N=>(x,y)=>around(x,y,N,(u,v)=>diamond(u,v)<N/2-1e-7||(diamond(u,v)<=N/2+1e-7&&u<0),0,0,diamond)},
   // two squares of sides a and b repeat along (a,b) and (-b,a): tilt them so that fits the grid
-  squares:{size:80,make:bigFirst((N,p)=>{
+  squares:{label:'Big & small squares',nick:'Pythagoras',maths:'p1 · 2 tiles',orb:'o',was:'Big and small squares',size:80,make:bigFirst((N,p)=>{
     const a=N*Math.sqrt(p),b=N*Math.sqrt(1-p),c=a/N,t=b/N,turn=(u,v)=>[c*u-t*v,t*u+c*v];
     const inA=(u,v)=>turn(u,v).every(w=>w>=-a/2+1e-7&&w<a/2+1e-7);
     // middle of the small square beside the big one
     const U=(a+b)/2,V=(b-a)/2,bx=N/2+c*U+t*V,by=N/2-t*U+c*V;
     return (x,y)=>around(x,y,N,inA,bx,by,(u,v)=>Math.max(...turn(u,v).map(Math.abs)));
   })},
-  octagon:{size:80,make:bigFirst((N,p)=>{
+  octagon:{label:'Octagons & squares',nick:'Stop signs',maths:'p1 · 2 tiles',orb:'o',was:'Octagon and square',size:80,make:bigFirst((N,p)=>{
     const d=N*Math.sqrt((1-p)/2);
     return (x,y)=>around(x,y,N,(u,v)=>u>=-N/2&&u<N/2&&v>=-N/2&&v<N/2&&diamond(u,v)<N-d,0,0,diamond);
   })},
-  circles:{size:75,make:(N,p)=>{
+  circles:{label:'Circles & stars',nick:'Sparkle',maths:'p1 · 2 tiles',orb:'o',was:'Circles and stars',size:75,make:(N,p)=>{
     const r=Math.min(N/2,N*Math.sqrt(p/Math.PI));
     return (x,y)=>around(x,y,N,(u,v)=>u*u+v*v<r*r,0,0,Math.hypot);
   }},
   // two bands with wavy edges, their joints staggered like brickwork
-  waves:{size:50,make:(N,p)=>(x,y)=>{
+  waves:{label:'Wave strips',nick:'Ripple',maths:'p1 · 2 tiles',orb:'o',was:'Wavy strips',size:50,make:(N,p)=>(x,y)=>{
     const v=y-N/8*Math.sin(2*Math.PI*x/N)-N*(1-p)/2,n=Math.floor(v/N);
     return v-n*N<N*p?[0,Math.floor(x/N),n]:[1,Math.floor(x/N-0.5),n];
   }}
@@ -6880,13 +6883,13 @@ const FAMILIES={
 // slider's share of the cells (a power diagram: pieces are convex where the maps allow, and cover everything once).
 // A tile's own frame is its seed's place, so a cell won by the copy g(seed) gets S.h[k]=g.
 const TFAMILIES={
-  hexTri:{sym:'p3',size:80,tip:'A hexagon and a triangle that fit together, with third turns. Slide "Size of tile A": the hexagon loses its corners to triangles until both are triangles. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},          // A = the regular hexagon's middle, B = one of its corners that does not turn
-  triChecker:{sym:'p3',size:50,fixed:true,tip:'Two triangles of the same size, one pointing each way, with third turns. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},
+  hexTri:{label:'Hexagons & triangles',nick:'Corner cuts',maths:'p3 · 2 tiles',orb:'333',was:'Hexagons and triangles',sym:'p3',size:80,tip:'A hexagon and a triangle that fit together, with third turns. Slide "Size of tile A": the hexagon loses its corners to triangles until both are triangles. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},          // A = the regular hexagon's middle, B = one of its corners that does not turn
+  triChecker:{label:'Triangle checkerboard',nick:'Sawtooth',maths:'p3 · 2 tiles',orb:'333',sym:'p3',size:50,fixed:true,tip:'Two triangles of the same size, one pointing each way, with third turns. Uses a grid of triangles',seeds:W=>[[W/3,0],[2*W/3,0]]},
   // Fine third turns (phase 13 step 3b): found by tools/find_fine_pairs.py, picked from its contact sheet. A six-sided tile (every corner
   // 120 degrees; sides long, short, short, long, short, short) and a 60/120 diamond, all sides along cell edges, so there is no curve.
   // Seeds A (2,2) and B (8,W-4) give the same picture at every Detail. It only exists at one share: 25%, and 21% at Detail 54 (the
   // short sides there are 2 steps long, not 2.4), so the slider is not offered (fixed) and the Detail change rebuilds it (again).
-  hexDiamond:{sym:'fp3',size:25,sizeAt:{54:21},fixed:true,again:true,plain:true,tip:'A six-sided tile and a diamond that fit together, with third turns. Every side is straight and the six-sided tile has long and short sides. Only comes in this one size. Uses a finer grid of triangles',seeds:W=>[[2,2],[8,W-4]]}
+  hexDiamond:{label:'Hexagons & diamonds',nick:'Cube trick',maths:'p3 · 2 tiles',orb:'333',was:'Hexagons and diamonds',sym:'fp3',size:25,sizeAt:{54:21},fixed:true,again:true,plain:true,tip:'A six-sided tile and a diamond that fit together, with third turns. Every side is straight and the six-sided tile has long and short sides. Only comes in this one size. Uses a finer grid of triangles',seeds:W=>[[2,2],[8,W-4]]}
 };
 const famOf=name=>FAMILIES[name]||TFAMILIES[name];
 // for each base cell and seed: the nearest copy of the seed (screen distance squared, map of the copy)
@@ -7149,7 +7152,7 @@ async function fitShow(){
   for(const [,sym] of kinds){
     await new Promise(r=>setTimeout(r));if(run!==fitSt.run||!$('fitWin').open)return;
     const r=fitFind(T,sym,sizeFor(sym,S.N),count,which);done++;if(!r)continue;
-    const i=repInfo(sym),pc=Math.round(r.alike*100),[b,c,s]=card('button',i.name);r.card=b;b.dataset.fit=sym;b.title=`${i.name} (${i.small}): ${pc}% the same as your shape. Click to make it ${count>1?'your two tiles':'your tile'}`;
+    const i=repInfo(sym),pc=Math.round(r.alike*100),[b,c,s]=card('button',i.name);r.card=b;b.dataset.fit=sym;b.title=`${i.name} (${i.maths}): ${pc}% the same as your shape. Click to make it ${count>1?'your two tiles':'your tile'}`;
     const n=document.createElement('b');n.textContent=pc+'%';s.append(' ',n);b.onclick=()=>fitTake(r);
     fitPaint(c,r,T);
     const at=fitSt.list.findIndex(o=>o.alike<r.alike);if(at<0){fitSt.list.push(r);box.append(b);}else{fitSt.list[at].card.before(b);fitSt.list.splice(at,0,r);}
@@ -11515,7 +11518,9 @@ addEventListener('pointerdown',e=>{
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||asking||!popNow()||document.querySelector('dialog[open]'))return;
   if(e.target.type==='text'&&e.target!==$('hex')&&e.target!==$('repFind'))return;  // renaming something: Esc is for that
-  e.stopPropagation();e.preventDefault();popBack();
+  e.stopPropagation();e.preventDefault();
+  if(!$('repNote').hidden){repNoteSet(false);$('repInfo').focus();return;}   // the "i" note first
+  popBack();
 },true);
 // opened from the keyboard: go into the pop-up
 for(const id of ['menuBtn','repeatBtn','tilesBtn','exploreBtn','viewBtn','rulesBtn','fxBtn','layersBtn','objectsBtn','magicPopBtn','inkBtn','brushPick','brushLib','edgeDetail'])$(id).addEventListener('click',e=>{
@@ -11634,14 +11639,36 @@ const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p6m
   ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];
 const REP_TABS={1:['Popular','Slide and turn','With mirrors','Kaleidoscopes'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating']};
 const repTab=()=>aperOn()?'never':S.count;
-const APER_TIPS={spectre:'One tile that covers everything without ever repeating, and is never flipped over',hat:'One tile that never repeats; a slider takes it from turtle to hat',
-  penrose:'Two diamonds that make patterns full of five-pointed stars',kite:'A kite and a dart that make five-way patterns',ab:'A square and a thin diamond that make eight-way patterns',
-  bee:'A big and a small L-shape whose edges stay straight'};
+// The never-repeating kinds: name (also the #akind option text), nickname, what it is. The maths line is 'no repeat' for all of them.
+const APER={spectre:['Spectre','Ghost','One tile that covers everything without ever repeating, and is never flipped over'],
+  hat:['Hat to turtle','Shapeshifter','One tile that never repeats; a slider takes it from turtle to hat'],
+  penrose:['Penrose rhombs','Fat & thin','Two diamonds that make patterns full of five-pointed stars'],
+  kite:['Penrose kite & dart','Sun & star','A kite and a dart that make five-way patterns','Penrose kite and dart'],
+  ab:['Ammann-Beenker','Eightfold','A square and a thin diamond that make eight-way patterns'],
+  bee:['Ammann A2','Golden bee','A big and a small L-shape whose edges stay straight']};
+for(const [k,a] of Object.entries(APER))$('akind').querySelector(`option[value=${k}]`).textContent=a[0];
+// Conway's orbifold code in words: digits are turning points of that order (before a * off the mirrors, after it on them), * mirrors, x flip-slide, o slides only
+function orbWords(o){
+  const nm=['','one','two','three','four'],kinds=d=>[...new Set(d)];
+  const fold=d=>kinds(d).length===d.length&&d.length>1?[...d].map(c=>c+'-').join(', ').replace(/, ([^,]*)$/,' and $1')+'fold'
+    :kinds(d).map(c=>nm[[...d].filter(x=>x===c).length]+' '+c+'-fold').join(' and ');
+  if(o==='o')return 'slides only, no turning points, mirrors or flips';
+  if(o==='**')return 'two kinds of mirror line, no turning points';
+  if(o==='*x')return '* a mirror line and x a flip-slide';
+  const [,pre,star,post,x]=/^(\d*)(\*?)(\d*)(x*)$/.exec(o),bits=[];
+  if(pre)bits.push(fold(pre)+(pre.length>1?' turning points':' turning point')+(star?' off the mirrors':''));
+  if(star)bits.push('* mirrors'+(post?' meeting at '+fold(post)+(post.length>1?' points':' point'):''));
+  if(x)bits.push(x.length>1?'two flip-slide directions (x)':'x a flip-slide');
+  return bits.join(', ');
+}
 function repInfo(key){
-  const [a,b]=key.split(':');
-  if(a==='pair')return {name:$('family').querySelector(`option[value=${b}]`).textContent,small:'two tiles',tip:famOf(b).tip||'Two tiles that fit together, ready to shape'};
-  if(a==='aper')return {name:$('akind').querySelector(`option[value=${b}]`).textContent,small:'never repeats',tip:APER_TIPS[b]+'. Your own tile is kept'};
-  const [name,tip]=gridOf(a).names[a];return {name,small:a,tip};
+  const [a,b]=key.split(':');let r;
+  if(a==='pair'){const F=famOf(b);r={name:F.label,nick:F.nick,maths:F.maths,orb:F.orb,was:F.was||'',expl:F.tip||'Two tiles that fit together, ready to shape'};}
+  else if(a==='aper'){const x=APER[b];r={name:x[0],nick:x[1],maths:'no repeat',orb:'',was:x[3]||'',expl:x[2]+'. Your own tile is kept'};}
+  else{const [name,tip,nick,maths,orb,was]=gridOf(a).names[a];r={name,nick,maths,orb,was:was||'',expl:tip};}
+  // the tooltip: both names, what it does, then the orbifold with a decoder
+  r.tip=r.nick+', '+r.name+'. '+r.expl+(r.orb?'. Conway: '+r.orb+' ('+orbWords(r.orb)+')':'')+(r.maths.includes('paint')?'. The tile keeps its shape: only what you paint is mirrored this far':'');
+  return r;
 }
 function repNow(){
   if(aperOn())return 'aper:'+$('akind').value;
@@ -11661,14 +11688,15 @@ function pickRepeat(key){
   repSync();
 }
 function repShow(){
+  repNoteSet(false);
   const box=$('repList');
   if(!box.children.length)for(const [head,small,keys] of REP_GROUPS){
     const s=document.createElement('section'),h=document.createElement('h3'),g=document.createElement('div'),sm=document.createElement('small');
     s.dataset.group=head;h.textContent=head;sm.textContent=small;h.append(sm);g.className='repGrid';
     for(const k of keys){
-      const i=repInfo(k),b=document.createElement('button'),img=new Image(),n=document.createElement('span'),m=document.createElement('small');
-      b.dataset.rep=k;b.title=i.tip;img.src=REPEAT_PICS[k];img.alt='';n.textContent=i.name;m.textContent=i.small;b.append(img,n,m);
-      b.dataset.words=(i.name+' '+i.small+' '+i.tip+' '+head).toLowerCase();
+      const i=repInfo(k),b=document.createElement('button'),img=new Image(),n=document.createElement('span'),d=document.createElement('span'),m=document.createElement('small');
+      b.dataset.rep=k;b.title=i.tip;img.src=REPEAT_PICS[k];img.alt='';n.className='rNick';n.textContent=i.nick;d.className='rName';d.textContent=i.name;m.textContent=i.maths;b.append(img,n,d,m);
+      b.dataset.words=(i.nick+' '+i.name+' '+i.maths+' '+i.orb+' '+i.was+' '+k+' '+i.tip+' '+head).toLowerCase().replace(/&/g,'and');
       b.onclick=()=>pickRepeat(k);b.onmouseenter=b.onfocus=()=>repTell(k);b.onmouseleave=b.onblur=()=>repTell();g.append(b);
     }
     s.append(h,g);box.append(s);
@@ -11676,7 +11704,7 @@ function repShow(){
   $('repFind').value='';repChip='';repFilter();repSync();
 }
 // the line at the bottom: what the kind under the pointer (else the one in use) does
-function repTell(k){const i=repInfo(k||repNow()),b=document.createElement('b');b.textContent=i.name+' ('+i.small+'). ';$('repTip').replaceChildren(b,i.tip+'.');}
+function repTell(k){const i=repInfo(k||repNow()),b=document.createElement('b');b.textContent=i.name+' ('+i.maths+'). ';$('repTip').replaceChildren(b,i.expl+(i.orb?'. Conway: '+i.orb:'')+'.');}
 function repFilter(){
   const q=$('repFind').value.trim().toLowerCase().split(/\s+/).filter(Boolean),tab=repTab(),groups=REP_TABS[tab];let any=false;
   for(const s of $('repList').children){
@@ -11695,6 +11723,16 @@ $('repFind').oninput=repFilter;
 $('modes').addEventListener('click',e=>{if(!e.target.closest('button')||$('repPop').hidden)return;$('repFind').value='';repChip='';repFilter();$('repPop').scrollTop=0;});
 $('repChips').append(...['',...REP_GROUPS.slice(1).map(g=>g[0])].map(g=>{const b=document.createElement('button');b.dataset.chip=g;b.textContent=g||'All';
   b.title=g?'Show only: '+g:'Show everything on this tab';b.onclick=()=>{repChip=g;repFilter();};return b;}));
+// the "i" note: opens on a click or tap (stays until closed), and also while the pointer or the keyboard is on the button
+let repNoteOn=false;
+const repNoteShow=on=>{$('repNote').hidden=!on;$('repInfo').setAttribute('aria-expanded',String(on));};
+function repNoteSet(on){repNoteOn=on;repNoteShow(on);}   // on = stays open until closed
+$('repInfo').onclick=()=>repNoteSet(!repNoteOn);
+$('repNoteX').onclick=()=>{repNoteSet(false);$('repInfo').focus();};
+$('repInfo').addEventListener('mouseenter',()=>{if(matchMedia('(hover:hover)').matches)repNoteShow(true);});
+$('repInfo').addEventListener('mouseleave',()=>{if(!repNoteOn)repNoteShow(false);});
+$('repInfo').addEventListener('focus',()=>{if($('repInfo').matches(':focus-visible'))repNoteShow(true);});
+$('repInfo').addEventListener('blur',e=>{if(!repNoteOn&&!$('repNote').contains(e.relatedTarget))repNoteShow(false);});
 // the button in the top bar names the kind in use; while the library is open its cards and settings follow
 function repSync(){
   const k=repNow(),b=$('repeatBtn'),two=!aperOn()&&S.count===2&&!k.startsWith('pair:'),now=k+(two?' two':'');
@@ -11702,7 +11740,7 @@ function repSync(){
     const i=repInfo(k);b.dataset.now=now;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':two?'Two tiles: ':'')+i.name;$('repeatPic').src=REPEAT_PICS[k];
     b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and corner angle`;
   }
-  if($('repPop').hidden)return;
+  if($('repPop').hidden){repNoteSet(false);return;}
   if(repTabWas!==repTab()){repTabWas=repTab();repChip='';repFilter();}
   for(const c of $('repList').querySelectorAll('[data-rep]'))pressed(c,c.dataset.rep===k);
   if(!$('repList').querySelector('[data-rep]:hover'))repTell();
@@ -13541,9 +13579,9 @@ const CMD_NAMES={mirrorMarks:'Mirror marks',aby:'What decides each tile’s colo
 function cmdAll(){
   const never=aperOn(),rep=never?'Only for tiles that repeat':'',tip1=c=>{const el=c.at&&document.querySelector(c.at);return c.tip||el&&tipWas.get(el)||'';};
   const out=COMMANDS.map(c=>({id:c.id,name:c.name,small:c.group,words:c.words||'',was:c.was||'',keys:keysShown(c).filter(k=>keySt.one||!keyPlain(k)),not:cmdNot(c),tip:tip1(c),go:()=>cmdRun(c)}));
-  const add=(name,small,words,go,tip,not)=>out.push({name,small,words,was:'',keys:[],go,tip:tip||'',not:not||''});
+  const add=(name,small,words,go,tip,not,was)=>out.push({name,small,words,was:was||'',keys:[],go,tip:tip||'',not:not||''});
   for(const [head,,keys] of REP_GROUPS.slice(1))for(const key of keys){const i=repInfo(key);
-    add(i.name,'Way to repeat, '+i.small,head+' '+key+' '+i.tip+' symmetry',()=>{pickRepeat(key);say(i.name);},i.tip);}
+    add(i.name,'Way to repeat, '+i.nick+', '+i.maths,head+' '+key+' '+i.orb+' '+i.tip+' symmetry',()=>{pickRepeat(key);say(i.name);},i.tip,'',i.was);}
   ['Coarse','Medium','Fine'].forEach((n,i)=>add('Detail: '+n,'Pattern','cells resolution smooth',()=>{document.querySelector(`[data-detail="${i}"]`).click();say('Detail: '+n.toLowerCase());},'',rep));
   for(const [k,name,tip,pick] of PLAIN)add('Brush: '+name,'Brush','paint draw',()=>{if(!cmdPainting())cmdPaint(cmdBrush());pick();},tip,k==='spray'?rep:'');
   for(const [name,pb,small] of [...READY.map(x=>[...x,'Pattern brush']),...brushList().map(pb=>[brushName(pb),pb,'Yours'])])

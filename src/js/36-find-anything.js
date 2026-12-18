@@ -53,9 +53,9 @@ const CMD_NAMES={mirrorMarks:'Mirror marks',aby:'What decides each tile’s colo
 function cmdAll(){
   const never=aperOn(),rep=never?'Only for tiles that repeat':'',tip1=c=>{const el=c.at&&document.querySelector(c.at);return c.tip||el&&tipWas.get(el)||'';};
   const out=COMMANDS.map(c=>({id:c.id,name:c.name,small:c.group,words:c.words||'',was:c.was||'',keys:keysShown(c).filter(k=>keySt.one||!keyPlain(k)),not:cmdNot(c),tip:tip1(c),go:()=>cmdRun(c)}));
-  const add=(name,small,words,go,tip,not)=>out.push({name,small,words,was:'',keys:[],go,tip:tip||'',not:not||''});
+  const add=(name,small,words,go,tip,not,was)=>out.push({name,small,words,was:was||'',keys:[],go,tip:tip||'',not:not||''});
   for(const [head,,keys] of REP_GROUPS.slice(1))for(const key of keys){const i=repInfo(key);
-    add(i.name,'Way to repeat, '+i.small,head+' '+key+' '+i.tip+' symmetry',()=>{pickRepeat(key);say(i.name);},i.tip);}
+    add(i.name,'Way to repeat, '+i.nick+', '+i.maths,head+' '+key+' '+i.orb+' '+i.tip+' symmetry',()=>{pickRepeat(key);say(i.name);},i.tip,'',i.was);}
   ['Coarse','Medium','Fine'].forEach((n,i)=>add('Detail: '+n,'Pattern','cells resolution smooth',()=>{document.querySelector(`[data-detail="${i}"]`).click();say('Detail: '+n.toLowerCase());},'',rep));
   for(const [k,name,tip,pick] of PLAIN)add('Brush: '+name,'Brush','paint draw',()=>{if(!cmdPainting())cmdPaint(cmdBrush());pick();},tip,k==='spray'?rep:'');
   for(const [name,pb,small] of [...READY.map(x=>[...x,'Pattern brush']),...brushList().map(pb=>[brushName(pb),pb,'Yours'])])
