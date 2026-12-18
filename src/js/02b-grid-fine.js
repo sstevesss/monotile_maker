@@ -134,8 +134,8 @@ const FINE=(()=>{
     // (0,0),(r,0),(r,r),(0,2r). Their sides run along coarse grid lines because W/3 is a multiple of 6 at every size.
     start(Gr){
       const r=Gr.W/3;
-      if(Gr.sym==='fp3')return {box:[0,2*r,-r,r],inside:(u,v)=>Math.max(Math.abs(u-r),Math.abs(v),Math.abs(u-r+v))<r};
-      if(Gr.sym==='fp6')return {box:[0,r,0,2*r],inside:(u,v)=>u<r&&u+v<2*r};
+      if(Gr.sym==='fp3')return {box:[0,2*r,-r,r],inside:(u,v)=>Math.max(Math.abs(u-r),Math.abs(v),Math.abs(u-r+v))<r,half:(u,v)=>v>0};   // two tiles: the hexagon cut through two opposite corners (the middle is a point 12 cells meet at, so the cut runs along cell edges)
+      if(Gr.sym==='fp6')return {box:[0,r,0,2*r],inside:(u,v)=>u<r&&u+v<2*r,half:(u,v)=>u+2*v>2*r};   // two tiles: cut straight across from the middle of the long side, at right angles to it (a line of cell edges; both halves get half the cells)
       if(Gr.sym==='fp31m')return {box:[0,2*r,0,r],inside:(u,v)=>v<r&&u+v<2*r};
       if(Gr.sym==='fp6m'){const k=Gr.W/6;return {box:[0,3*k,0,2*k],inside:(u,v)=>v>0&&v<u&&2*u+v<6*k,half:(u)=>u>6*Math.round(k/4)};}   // two tiles: cut along a coarse grid line, so no cell is left on its own
       return null;

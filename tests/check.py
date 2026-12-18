@@ -916,6 +916,15 @@ with page_with_hooks(HOOK) as (page, errors):
       return [G.ops.length,seen.size,painted,S.art.length];}""", spot)
     check("fine grid fp6m: a mark painted with the mouse is drawn twelve times round the six-fold point (12 different places, all red on the canvas)",
           images[0] == 12 and images[1] == 12 and images[2] == 12 and images[3] > 0, images)
+    # two tiles on Fine third turns / Fine sixth turns: the start is cut in two equal whole pieces along one straight line of cell edges
+    SPLIT = """([sym,N])=>{fresh(N,sym,2);const A=tilePixels(0),B=tilePixels(1),inB=new Set(B.map(c=>c[0]*65536+c[1])),pts=[];
+      for(const [x,y] of A)GRID.boundary(x,y,(X,Y)=>!inB.has(X*65536+Y),(p,q)=>pts.push(p,q));
+      let line=pts.length>0;const p0=pts[0],q=pts.find(p=>p[0]!==p0[0]||p[1]!==p0[1]);
+      for(const p of pts)if((q[0]-p0[0])*(p[1]-p0[1])-(q[1]-p0[1])*(p[0]-p0[0])!==0)line=false;
+      return {a:A.length,b:B.length,parts:[components(0).length,components(1).length],line};}"""
+    splits = {f"{sym}/{N}": fine.evaluate(SPLIT, [sym, N]) for sym in ("fp3", "fp6") for N in (54, 90, 180)}
+    check("fine third turns and sixth turns, two tiles: the start splits into two equal whole pieces along one straight line",
+          all(r["a"] == r["b"] and r["parts"] == [1, 1] and r["line"] for r in splits.values()), splits)
     fine.close()
     check("fine grid: no page errors", not fine_errs, fine_errs[:3])
 
