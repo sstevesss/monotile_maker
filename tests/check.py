@@ -9080,5 +9080,35 @@ with page_with_hooks(HOOK) as (page, errors):
           dragged[0] > 40 and dragged[1] == sym0 and clicked != sym0, [dragged, sym0, clicked])
     check("no errors in the browser console", not errors, errors[:3])
 
+# ----- preview card (I11): the link-preview tags and the picture files they point at
+import re as _re
+from PIL import Image as _Img, ImageSequence as _Seq
+_html = (ROOT / "index.html").read_text(encoding="utf-8")
+_BASE = "https://sstevesss.github.io/monotile_maker/"
+_meta = {}
+for _m in _re.finditer(r'<meta\s+(?:property|name)="([^"]+)"\s+content="([^"]*)"', _html):
+    _meta.setdefault(_m.group(1), []).append(_m.group(2))
+check("the preview card tags exist (title, description, type, url, theme colour, twitter card)",
+      all(k in _meta for k in ("description", "theme-color", "og:title", "og:description", "og:type", "og:url", "og:image", "twitter:card", "twitter:image"))
+      and _meta["twitter:card"] == ["summary_large_image"] and _meta["og:url"] == [_BASE], sorted(_meta))
+_imgs = _meta.get("og:image", []) + _meta.get("twitter:image", [])
+check("the preview image addresses are absolute and name files that exist in the repo (GIF first, PNG second)",
+      len(_meta.get("og:image", [])) == 2 and all(u.startswith(_BASE + "assets/") and (ROOT / u[len(_BASE):]).is_file() for u in _imgs)
+      and _meta["og:image"][0].endswith(".gif") and _meta["og:image"][1].endswith(".png") and _meta["twitter:image"][0].endswith(".png"), _imgs)
+check("every image has a type, width, height and alt text",
+      len(_meta.get("og:image:type", [])) == 2 and len(_meta.get("og:image:width", [])) == 2 and len(_meta.get("og:image:height", [])) == 2
+      and len(_meta.get("og:image:alt", [])) == 2 and all(len(a) > 20 for a in _meta["og:image:alt"]), {k: v for k, v in _meta.items() if k.startswith("og:image:")})
+_gif, _png = ROOT / "assets" / "preview.gif", ROOT / "assets" / "preview.png"
+_g, _p = _Img.open(_gif), _Img.open(_png)
+check("preview.png is 1200 x 630 and under 600 KB; preview.gif is 600 x 315 and under 4 MB",
+      _p.size == (1200, 630) and _png.stat().st_size < 600 * 1024 and _g.size == (600, 315) and _gif.stat().st_size < 4 * 1024 * 1024,
+      [_p.size, _png.stat().st_size, _g.size, _gif.stat().st_size])
+_fr = [f.convert("RGB").copy() for f in _Seq.Iterator(_g)]
+from PIL import ImageChops as _Ch, ImageStat as _St
+_diff = sum(_St.Stat(_Ch.difference(_fr[0], _fr[-1])).mean) / 3 if len(_fr) > 1 else 99
+_mid = sum(_St.Stat(_Ch.difference(_fr[0], _fr[len(_fr) // 2])).mean) / 3 if len(_fr) > 1 else 0
+check("the preview GIF has more than 30 frames, loops forever, and its last frame matches its first (the middle does not)",
+      len(_fr) > 30 and _g.info.get("loop") == 0 and _diff < 1.0 and _mid > 5 * max(_diff, 0.2), [len(_fr), _g.info.get("loop"), round(_diff, 3), round(_mid, 2)])
+
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED")
 sys.exit(1 if failures else 0)

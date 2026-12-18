@@ -803,6 +803,26 @@ cells (`vertexNb`; 09 and 11 use it, `GRID.kernel`/`GRID.pad` in soften). Sizes 
 
 Step 2 (2026-12-18): `fp6m` (real p6m: tile = the 30-60-90 triangle (0,0),(3k,0),(2k,2k), k = 6*round(T/27) so 12/18/42, cells k*k = 144/324/1764; ops `closure(W,W,[R6,MX])` with W = 6k; `locked:true`; colours: mirrored copies 4th colour, turned ones by turn mod 3, so edge neighbours never match but turned copies meeting only at a corner may; two tiles cut along the coarse line u = 6*round(k/4) through `start().half`, because the median left one cell alone) and `fp31m` (p31m ops, W as fp6, sculptable). The triangle grid's own `p6m` is untouched. The fine page checks treat `G.locked` with one tile as not pushable and push from the A|B line with two; their "near an edge" tests scale by 2.4 on the fine grid (a cell is about that many units across).
 
+## The link preview card (I11, 2026-12-18)
+What a chat site shows when the address is posted: title, one line, and a picture that moves. Plan `reviews/I11-preview-card-plan.md`, animator's advice `reviews/I11-animator.md`.
+- Tags in the `<head>` of `src/page.html` (comment says what they are): `description`, `theme-color`, `og:title/description/type/url`, two `og:image` (the GIF first, then the PNG, each
+  with type, width, height, alt), `twitter:card` = `summary_large_image`, `twitter:title/description/image` (the PNG, which X does not animate). Image addresses are absolute
+  (`https://sstevesss.github.io/monotile_maker/assets/...`); GitHub Pages serves `assets/` as it is (no `_config.yml`, nothing underscore-led, so no Jekyll exclusion). The
+  `og:video` tags are NOT used (see below). A shared design `#d=...` cannot have its own card: the part after `#` never reaches the chat site; that would need a small server.
+- Pictures in `assets/`, made by `python tools/make_preview.py [--sheet FILE] [--keep]` (Playwright on `index.html`, Pillow, ffmpeg; no other state). It opens the Pinwheels
+  starter, zooms in (`ZOOM`), sets brush and strength, and drags ONE edge with the real mouse in 54 small steps along a curved path (`START`, `PUSH`, `ARC`), grabbing the main
+  canvas (`#c`.toDataURL, so no bars or notes) after each step. The push cannot run backwards, so the steps are recorded forward (to 106 % of the push) and `timeline(f)` plays
+  them: 50 frames at 25 fps = 2 s: hold 5, pointer dips back 3, push 18 (ease-out-cubic, to 106 %), settle to 100 % 4, hold 4, relaxed return 12 (ease-in-out), hold 4. The same
+  recorded frames serve the way back, so the last frame is the first. The pointer arrow is drawn in by `draw_pointer` (the page shows only its dashed brush ring). Math.random is
+  seeded, so a remake gives the same frames. Remake after any change to the look of the pattern, the starter or the push; re-run the check.
+- Outputs: `preview.png` 1200 x 630 (frame 32, the fullest bend, 256-colour palette), `preview.gif` 600 x 315 (global 64-colour palette, bayer dither, loops forever), `preview.mp4`
+  (H.264, three loops, extra, not referenced by the page).
+- Check `# ----- preview card` in `tests/check.py`: tags present, addresses absolute and files existing, type/size/alt on each image, sizes and dimensions, GIF over 30 frames, looping,
+  last frame nearly equal to the first.
+- Discord (what was learned from the animator's advice; NOT tested against real Discord): GIFs in `og:image` are shown, but animation may play only on hover or click, and may show
+  only the first frame in some embeds; `og:video` from another site needs a direct video URL with type and size and often shows as a player, so it was left out. Discord caches
+  previews: a changed picture needs a new file name (or `?v=2` on the URLs). The first GIF frame is the calm pattern; the PNG is the bent one. The owner should post the live link to see.
+
 ## Publishing
 Commit and push to `main` (GitHub Pages serves it). A separate copy was published as a claude.ai artifact
 during earlier chat sessions; pushing here does not update that copy.

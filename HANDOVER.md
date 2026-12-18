@@ -8,6 +8,9 @@
 - Working rules: one phase at a time; plan, build, review; run all the checks before a push; do not push to
   `main` until the owner has tried it and said yes.
 
+- I11 (link preview card), built 2026-12-18, not pushed: `tools/make_preview.py` made `assets/preview.gif`, `.png`, `.mp4`; tags are in `src/page.html`; check `preview card`.
+  After pushing, post the live link in Discord to see the card (Discord caches: a changed picture needs a new file name or `?v=` on the URLs). See CODE-NOTES "The link preview card".
+
 ## How to build and check
 1. Edit `src/page.html` and `src/js/NN-*.js`, never `index.html`. Then `python build.py` (writes `index.html`).
 2. One-time setup: `pip install playwright` then `playwright install chromium`.
