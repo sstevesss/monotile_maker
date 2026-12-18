@@ -26,7 +26,7 @@ Overall      ███████████████████░  50 of
 ✅ Hexagon + triangle pairs                                       done
 🔶 Print-ready kits (laser sheets, multi-colour 3D)              first version
 ⬜ Photos in tiles                                                 planned
-🔶 A finer triangle grid (12 straight directions)                step 1 of 4: a real choice
+🔶 A finer triangle grid (12 straight directions)                step 2 of 4: real kaleidoscopes
 ```
 
 Updated 2026-12-18. The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).

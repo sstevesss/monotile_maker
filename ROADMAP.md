@@ -99,7 +99,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 10 | Hexagon + triangle pairs (see Phase 10 plan) | L | Done and pushed 2026-12-17 (two pairs with exact outlines; flowers dropped; owner: "looks good") |
 | 11 | Print-ready kits | L-XL | First version pushed 2026-12-17 (owner: push it live; 3MFs sliced in PrusaSlicer 2.7, SVGs opened in Inkscape): Share > Print kit (laser sheet SVG, shared edges cut once; 3D bed as multi-colour 3MF or STL, straight walls, fit clearance). Next: painting as raised colour, engraving, better nesting, never-repeating kits |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
-| 13 | A finer triangle grid: twelve straight directions (see "Phase 13 idea") | L | Idea recorded 2026-12-17 (owner: record it, and find a way to keep it buttery smooth); not planned in detail yet |
+| 13 | A finer triangle grid: twelve straight directions (see "Phase 13 idea") | L | Prototype, step 1 (Fine third/sixth turns) and step 2 (Fine kaleidoscopes) pushed 2026-12-18; steps 3-4 left (see "Phase 13 idea") |
 | I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S | Built and pushed 2026-12-16: "Suggest an idea" in the menu, the phones' Menu and Find anything opens the Ideas category of GitHub Discussions (turned on by the owner the same day). Also a one-time note beside the view bar after a minute of use on a first visit (owner's ask) |
 | R3 | Retire the old side menus: everything found only there gets a place in the new design (`reviews/R3-old-menus.md`) | M-L | Reviewed 2026-12-13, choices made. Done and pushed: steps 1 to 4 on 2026-12-13, 5 to 7 on 2026-12-14 |
 | I3 | Review the starter designs under New: they look wonky (see "Asked for later" below) | S-M | Done and pushed 2026-12-13: nine new ones, three rows of three |
@@ -923,7 +923,13 @@ Owner's ask after phase 10: record this in the plan ("we can probably think of a
   two-tile split not straight, no mirror kinds yet.
 - **Step 1 built 2026-12-18** (`reviews/13-fine-grid-step1-plan.md`): always on, saves like any kind; cards "Fine third turns"/"Fine sixth turns"
   in Slide and turn and the Repeat library; a fair brush (`GRID.brushUnit`, `bu()`/`bv()` in 05: same width on screen as the triangle grid); Grow's
-  cell offsets cached (fp6 180 Grow p95 18 to 15 ms). Next: real six-way mirror kaleidoscopes, straight hexagon + triangle pairs and 12-sided shapes, faster Grow.
+  cell offsets cached (fp6 180 Grow p95 18 to 15 ms). Next was: real six-way mirror kaleidoscopes (done in step 2), straight hexagon + triangle pairs and 12-sided shapes, faster Grow.
+- **Step 2 built and pushed 2026-12-18** (`reviews/13-fine-grid-step2-plan.md`, owner: "yes, go"): "Fine six-way kaleidoscope" (`fp6m`, the real
+  p6m: mirrors on cell edges, tile = a 30-60-90 triangle, locked with one tile, 144/324/1764 cells) and "Fine third turns + mirrors" (`fp31m`,
+  sculptable, 288/648/3528 cells). Engine timings (one run): fp6m 180 push move 4.2 ms, painted release 8.1; fp31m 180 painted smooth 35.5 (p31m 72:
+  37.3). Weak: turned fp6m copies meeting only at a corner can share a colour; the two-tile split is a straight line through the triangle, not chosen.
+  Left: step 3 straight hexagon + triangle pairs and 12-sided shapes; step 4 faster Grow at the largest Detail; loose ends (30-degree snapping, a
+  straighter two-tile split on fp3/fp6).
 
 ## Paint update (planned 2026-12-05)
 The owner's brief is saved word for word in `PAINT_BRIEF.md`; the look reference for magic brushes and effects is

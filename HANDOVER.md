@@ -1,0 +1,39 @@
+# Handover: carrying on in a local Claude Code session (2026-12-18)
+
+## Where things stand
+- Everything is on `main`, which is live on GitHub Pages. No open pull requests. The `claude/project-thread-*`
+  branches on GitHub hold nothing that is not already in `main`; they can be deleted.
+- Read first: `CLAUDE.md` (code notes, how to report to the owner, the rules), then `ROADMAP.md` (phase table
+  near the top, notes per phase below) and the Progress block in `README.md`.
+- Working rules: one phase at a time; plan, build, review; run all the checks before a push; do not push to
+  `main` until the owner has tried it and said yes.
+
+## How to build and check
+1. Edit `src/page.html` and `src/js/NN-*.js`, never `index.html`. Then `python build.py` (writes `index.html`).
+2. One-time setup: `pip install playwright` then `playwright install chromium`.
+3. While working: `python tests/check.py fine` runs only the parts with "fine" in their title
+   (`python tests/check.py --list` shows them all with their times).
+4. Before every push: `python tests/check.py` (all of it; about 8-9 minutes on 4 cores, faster on more).
+   `CHECK_WORKERS=N` sets how many browsers run at once.
+5. Timings: `python tests/bench.py`, and `python tests/bench_fine.py` for the fine grid. Compare only runs from
+   the same computer.
+6. Known flaky parts (fail now and then in a full run, pass when run alone): "never repeating: a reload comes back
+   to it", the two "changed keys" parts, and the two stamp parts ("stamp and its painting after a reload", "your
+   stamps have a row of their own"). Re-run a failing part alone before treating it as a real failure.
+7. Golden fingerprint files (`tests/golden_*.json`): re-record only after a deliberate change (see CLAUDE.md).
+   A different computer may need one `--record` run on an unchanged checkout first.
+
+## The fine triangle grid (phase 13): what is left
+Done and live: prototype (`?fine`), step 1 (Fine third turns, Fine sixth turns as real cards, fair brush),
+step 2 (Fine six-way kaleidoscope `fp6m`, Fine third turns + mirrors `fp31m`). Code: `src/js/02b-grid-fine.js`;
+plans in `reviews/13-fine-grid-*-plan.md`; notes in ROADMAP "Phase 13 idea" and CLAUDE.md "Fine triangles".
+Left, in order (each needs the owner's go first):
+1. Step 3: straight hexagon + triangle pairs and 12-sided shapes on the fine grid (the coarse grid's pairs are in
+   `13-two-tile-families.js`; the fine grid's 30-degree lines make 12-sided outlines possible).
+2. Step 4: faster Grow at the largest Detail (fp6 at 180: Grow p95 about 15 ms; `near()` scans a square window).
+3. Loose ends: 30-degree snapping for straight edges; a straighter two-tile split on fp3/fp6; turned fp6m copies
+   that meet only at a corner can share a colour.
+
+## Other open items
+- Phase 11 print kit: first version live; pushed tiles fall back to row packing (about half as many per sheet).
+- Phase 12 (photos in tiles) not started. See ROADMAP for the rest.
