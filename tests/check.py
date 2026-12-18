@@ -1011,6 +1011,13 @@ with page_with_hooks(HOOK) as (page, errors):
     saved = fsq.evaluate("()=>{S.art=S.art;galleryFlush();autosave();return Object.keys(localStorage).filter(k=>/design|autosave|monotile-(d|g)/.test(k)&&k!=='monotile-hello').length}")
     check("fine squares: autosave and My designs write nothing while it is on", saved == 0, saved)
     fsq.evaluate("setTool('push')")
+    for sym in ["qp4", "qp4d", "qp4m"]:
+        n0 = len(fsq_errs)
+        r = fsq.evaluate("""(sym)=>{const bad=[];$('sym').value=sym;$('sym').onchange();
+          for(const N of [64,32,16,32,64,16]){$('detail').value=N;$('detail').onchange();cache=null;shapes();
+            if(S.h.some(t=>t.some(v=>!Number.isInteger(v))))bad.push(N+': shift not whole');if(S.N!==N||!whole())bad.push(N+': tile lost');}
+          return bad;}""", sym)
+        check(f"fine squares: changing Detail keeps {sym} whole, at every size and back", not r and len(fsq_errs) == n0, str(r) + str(fsq_errs[n0:])[:300])
     sq_cells = {}
     for sym in ["qp4", "qp4d", "qp4m"]:
         for N in [16, 32, 64]:
