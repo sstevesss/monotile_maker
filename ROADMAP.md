@@ -101,7 +101,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
 | 13 | A finer triangle grid: twelve straight directions (see "Phase 13 idea") | L | Prototype, step 1 (Fine third/sixth turns) and step 2 (Fine kaleidoscopes) pushed 2026-12-18; step 3 built (2026-12-18, not pushed): Hexagons and diamonds only (the owner's pick); step 4 (faster Grow, fp6 180 p95 12 to 6 ms) built, not pushed (see "Phase 13 idea") |
 | 14 | Slide, Half turns and Flip-slides on the triangle grid: a straight hexagon whose three pairs of opposite sides move freely (`reviews/14-hexagon-slides-plan.md`) | M | Built 2026-12-18, not pushed: Hexagon slide (`tp1`), Hexagon half turns (`tp2`), Hexagon flip-slides (`tpg`); `tpgg` left out (see "Phase 14 notes") |
-| 15 | A fine square grid: each square cut into eight triangles, straight lines every 45 degrees; makes the square kaleidoscope (Compass, p4m) a real kind, crisp 45-degree sides (straight Kepler octagons, diagonal mirrors) | L | Idea 2026-12-19; owner: "prioritise it over the photos" (next, before phase 12). Plan first, like phase 13 (prototype, measured cost) |
+| 15 | A fine square grid: each square cut into eight triangles, straight lines every 45 degrees; makes the square kaleidoscope (Compass, p4m) a real kind, crisp 45-degree sides (straight Kepler octagons, diagonal mirrors) | L | Idea 2026-12-19; owner: "prioritise it over the photos" (next, before phase 12). Prototype built; **step 1 built 2026-12-19, not pushed** (always on, three cards, library pictures, fair brush checked, saves; plan `reviews/15-fine-square-step1-plan.md`) |
 | I9 | Repeat library pictures drawn as each kind's straight starting tile, birds kept (owner, 2026-12-18: "just do it straight with the birds, let the user discover the curve pushing themselves") | S | Built and merged 2026-12-18 (`tools/make_repeats.py`: smoothing 0, no character, `LOOK.tol`); not pushed |
 | I10 | Three names on every Repeat library card: nickname, descriptive name, maths symbol, with an "i" note (owner, 2026-12-18; panel in `reviews/I10-names-choices.md`) | M | Built 2026-12-18 (`names` entries, `FAMILIES`, `APER`, `repInfo`, `#repNote`); pushed 2026-12-18 (with the owner's later changes: Fedorov, Kepler, never-repeating cards credit who found them) Follow-up 2026-12-18: the Two tiles tab shows its own two-colour picture (tile A warm, B cool) and "· 2 tiles" for the 22 one-tile kinds; the Never repeating pictures are drawn from straight sides. |
 | I11 | A link preview card: tags, a 2-second looping GIF (a pointer pushes one edge, every copy follows), a still PNG (owner, 2026-12-18; `reviews/I11-preview-card-plan.md`, `reviews/I11-animator.md`) | S-M | Pushed 2026-12-18: `tools/make_preview.py`, `assets/preview.gif|png` (the video dropped, owner), tags in `src/page.html`, check `preview card`. Seen working in real Discord by the owner 2026-12-19 (one og:image and twitter:image, both the GIF). |
@@ -949,7 +949,7 @@ Owner's ask after phase 10: record this in the plan ("we can probably think of a
   family loops never walk `TFAMILIES`). Build at Detail 180 (pickFamily, median of 7): 17 ms (`bench_fine.py` row "pair hexDiamond build").
   Picking it from the library on a square tile lands on Detail 90 (middle size). Not tested: a real phone, 3D/print of it.
 
-### Phase 15 idea: a fine square grid (prototype built 2026-12-19, not pushed)
+### Phase 15 idea: a fine square grid (prototype and step 1 built 2026-12-19, not pushed)
 Owner 2026-12-19: "you can start on the fine square grid now" (ahead of photos). Plan `reviews/15-fine-square-prototype-plan.md`, modelled on phase 13's.
 - **What it is.** Each square cut in eight right-angled triangles by its two diagonals and two middle lines; straight lines every 45 degrees. Lattice unit
   = half a coarse square's side; each 1 x 1 unit holds 2 cells, the diagonal alternating like a checkerboard so 2 x 2 units make an X. Vertices: 8 cells meet
@@ -966,8 +966,18 @@ Owner 2026-12-19: "you can start on the fine square grid now" (ahead of photos).
   6.2 vs 5.8 ms, painted push p95 17.6 vs 18.8, Grow p95 2.2 vs 0.9). At 4x the cells (qp4 128, 16,562 cells): push p95 19.2 ms, painted push p95 56, Grow p95 8.2;
   qp4 64 (4,050 cells) is well under 16 ms. Kaleidoscopes (two tiles, push from the A|B line): qp4m 64 push p95 6.3 vs pmm 64 8.2; qp4m at 16,384 cells 26.6 ms.
   So, as for phase 13: offer today's cell counts, not 4x more.
-- **Weak / not done:** no cards, pictures, saving or library entry; the Detail menu shows 16/32/64 although a cell is smaller than a square's; Surprise me and
-  Fit my shape were not tried with it on; the "painted smooth step" bench row of some partners (p4 32, p4 64, pmm 32 x2) looks like an early stop, not a real cost.
+- **Step 1 built (2026-12-19, plan `reviews/15-fine-square-step1-plan.md`, owner: "Plan and build it"):** the grid is always on (no `?finesq`, no start-up file, no saving guards);
+  three cards with three names each: Fine quarter turns / Whirligig / p4 (qp4), Diamond quarter turns / Argyle / p4 (qp4d), Fine 8-way kaleidoscope / Compass rose / p4m (qp4m, real mirrors),
+  in the Repeat library (qp4 and qp4d after fp6, qp4m after Compass) with one-tile and two-tile pictures (only the six new pictures changed in 28b). Found and fixed on the way: file open could
+  not read any qp design (`openProject` built the cell list without the kind of repeat), and qp4d had no colour plan (touching copies shared colours). **Brush: no change was needed** (`bu()` stays 1):
+  the screen scale is view/N, so at one Detail level the brush, push reach and pen are already the square grid's width (checked, within 5%, and a real painted line). Speed at the real sizes
+  (two runs, medians, `tests/bench_finesq.py`): qp4 64 (4,050 cells) vs p4 64 (4,096): push p95 7.3 vs 5.7 ms, painted push p95 20.0 vs 18.8, Grow p95 3.2 vs 1.1; qp4d 64 7.8 / 19.8 / 3.5;
+  two-tile qp4m 64: push p95 8.4 (pmm 6.6), "Back to the roundest" 65 ms (pmm 34; 22 ms at 32, 253 ms at the prototype's 16k cells), so under the 100 ms line and left alone. Painted push p95 of about 20 ms
+  is p4's own (18.8) too. `tests/bench.py` old page against new: median ratio 0.98-1.03 over 180 rows (noise). The old page, given a qp design as a file, a link or an autosave, says
+  "That file could not be opened. It may be damaged.", changes nothing and starts on Slide (its autosave then writes over the qp one). 84 `qp4*` fingerprint labels added to `golden_tri.json` (none of the 344 older ones changed).
+- **Weak / not done:** the diamond's pushed sides show the cell staircase until smoothed (as every kind); the Detail tooltip ("N triangles along each side of the repeat") is only roughly true for these kinds;
+  the brush is about 1.4 times larger next to the tile than on p4 (the tile is 0.7 of the view); `CHARACTERS8` (check.py) loops over the first two grids only; Surprise me and
+  Fit my shape were not tried by eye with it on (the checks that loop over `GRIDS` cover them); the "painted smooth step" bench row of some partners (p4 32, p4 64, pmm 32 x2) looks like an early stop, not a real cost.
 
 ### Phase 14 notes: Hexagon slide, Hexagon half turns, Hexagon flip-slides (built 2026-12-18, not pushed; plan `reviews/14-hexagon-slides-plan.md`)
 Owner: "can we do that?" / "Yes, add both" / "build". Three new kinds on the TRIANGLE grid (`TRIANGLE.groups`), all with the same starting tile as

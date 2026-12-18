@@ -832,16 +832,25 @@ during earlier chat sessions; pushing here does not update that copy.
 - **Two-tile split of fp3/fp6**: `half` in `FINE.start`. fp3: `v>0` (hexagon cut through two opposite corners, 162/162 cells at 54; the middle is a point 12 cells meet at). fp6: `u+2v>2r` (perpendicular from the middle of the long side; 144/144 at 54). Both halves whole and one straight line of cell edges at 54/90/180 (check "fine third turns and sixth turns, two tiles"). Other options tried: fp3 vertical cut through edge middles (162/162), fp6 parallel cut u=r/2 (168/120) and triangle+trapezoid (96/192); picture `reviews/13-loose-ends-split-options.png`. `two:fp3`, `two:fp6` library pictures remade; no golden file covered these starts.
 - **Snapping, found not changed**: Shift snaps screen angles to multiples of 15 degrees in Polygon/Star drag, Corners (`cornerSnap`), Select turning and Select line reshaping (08e 350/364); Shift in a Select move keeps one axis. Every one is on screen angle, the same on all grids, so it already covers 30 degrees; none is derived from the grid. Hold to straighten (`straighten()`) and Curves have no angle snap, so nothing was invented. Proposal if wanted: Shift with Hold to straighten (and the plain line) rounds the angle to 15 degrees measured from the lattice axes (so it follows the Angle slider) rather than the screen.
 
-## Fine squares (phase 15 prototype, 2026-12-19, only with ?finesq)
-`02c-grid-fine-square.js`: `FINESQ` joins `GRIDS` only when `FINESQ_ON` (`?finesq` in the address or `window.FINESQ_GRID`), so with it off nothing changes. Each square
+## Fine squares (phase 15, prototype 2026-12-19, step 1 2026-12-19: a grid like the others, three cards)
+`02c-grid-fine-square.js`: `FINESQ` is always in `GRIDS` (no switch, no start-up file; saves, links, autosave and My designs treat `qp4`, `qp4d`, `qp4m` like any kind). Each square
 cut in eight (two diagonals, two middle lines); lattice unit = half a coarse side, so each 1 x 1 unit holds two cells cut by one diagonal whose direction alternates
 (parity `(ux+uy)&1`). **Cell index:** `x = 2*ux + t`, `y = uy`; the type `j = 2*((ux+uy)&1) + t` (0..3) depends on x AND y, so `GRID.type(x,y)` and `GRID.steps(x,y)`
 take both (every caller already did). `cellAt` is `sqX` (no arrays; a point on a diagonal is in the cell with t = 1); `inUnit(ux,uy)` is just the unit's two cells;
-`slots` = 2WH (W and H even, so the parity pattern repeats); `around` gives 8 or 4 cells (period-2 table); `vertexNb` 8 or 4 vertices; `kernel` 1, `cellArea` 0.5,
-`brushUnit` 1. `base()` = the cells whose middles lie in the group's starting shape (`start()`), so every start shape is a fundamental region and no search is needed.
-Kinds: `qp4` (tile T x T, T = round(N/sqrt 2)), `qp4d` (axis-aligned 4p x 4p repeat holding quarter turns about (p,0) plus the slide (2p,2p), tile = diamond
-`|u-p|+|v-p| < p`, p = 2*round(N/4) even so its sides are cell diagonals), `qp4m` (ops `closure(2N,2N,[quarter turn, mirror])`, tile (0,0),(N,0),(N,N), `locked`, `paint4` = copy
-number, `shade` for copies 4-7). Start-up `41-finesq-start.js`; saving guards in `keepLocal` (16), `galleryAuto`/`galleryFlush` (30). Checks: part `fine square prototype`
-(`FINESQ_CHECK`: every map takes a cell's corners exactly onto its image's, so no mirror or turn cuts a cell; counts, cellAt/corners/around, pushes, Detail changes,
-real-mouse push/grow/carve, kaleidoscope paint eight ways; the existing `GRID_PARTS` runs over all four grids). Timings: `tests/bench_finesq.py` (see ROADMAP "Phase 15 idea").
-Things that still assume square specifics but were not needed: none found that this prototype hits (13b picks `sizes[0]` for non-first grids; `28d` card lists and `MIRROR_SYMS` have no entry for the qp kinds, as there are no cards).
+`slots` = 2WH (W and H even, so the parity pattern repeats); `around` gives 8 or 4 cells (period-2 table); `vertexNb` 8 or 4 vertices; `kernel` 1, `cellArea` 0.5.
+`base()` = the cells whose middles lie in the group's starting shape (`start()`), so every start shape is a fundamental region and no search is needed; **it reads `Gr.sym`**, so a
+caller must pass what `setup()` makes (`G.sym`, `G.N`): `openProject` (16) does (found in step 1: file open gave "could not be opened" for every qp kind without it).
+Kinds: `qp4` (tile T x T, T = round(N/sqrt 2): 242 / 1,058 / 4,050 cells), `qp4d` (axis-aligned 4p x 4p repeat holding quarter turns about (p,0) plus the slide (2p,2p), tile = diamond
+`|u-p|+|v-p| < p`, p = 2*round(N/4) even so its sides are cell diagonals; **colour plan `paint4`**: the parity of the copy's place on the turned lattice of diamonds, a 2 x 2 pattern, four
+colours, no touching copies match), `qp4m` (ops `closure(2N,2N,[quarter turn, mirror])`, tile (0,0),(N,0),(N,N), `locked`, `paint4` = copy number, `shade` for copies 4-7, eight colours;
+two tiles cut along the grid line x = 0.7 N). Detail sizes 16/32/64 as for the square grid (the Detail tooltip's "N triangles along each side of the repeat" is only roughly true here).
+**Names** (`names`, three each): qp4 "Fine quarter turns" / Whirligig / p4 / 442; qp4d "Diamond quarter turns" / Argyle / p4 / 442; qp4m "Fine 8-way kaleidoscope" / Compass rose / p4m (no "paint":
+its mirrors are real) / *442. Cards in `src/page.html` (qp4, qp4d after fp6; qp4m after p4m; ids `fcq`, `fcd` are unique), `REP_GROUPS` (qp4, qp4d after fp6 in Slide and turn; qp4m after p4m),
+pictures by `tools/make_repeats.py` (qp4m looks like p4m: `LOOK` has `star`, zoom, bird size), hidden `#sym` options appended by 02c. `MIRROR_SYMS` in check.py has `qp4m`.
+**Brush:** `brushUnit` stays 1 on purpose. The screen scale is `s = view * zoom / S.N`, so at one Detail level a lattice unit is the same number of pixels on every grid, and brush circle,
+push reach and pen are already the square grid's width at the same Detail and zoom (checked within 5%, and a real painted line measured). (The fine triangle grid needs `bu()` because its sizes
+54/90/180 differ from the triangle grid's 18/36/72.) The tile itself is 0.7 of the view across for qp4 (T = N/sqrt 2), so the brush is about 1.4 times larger next to the tile than on p4.
+Checks: part `fine square prototype` (`FINESQ_CHECK`: every map takes a cell's corners exactly onto its image's, so no mirror or turn cuts a cell; counts, cellAt/corners/around, pushes, Detail changes,
+real-mouse push/grow/carve, kaleidoscope paint eight ways, the fair brush, file/link/autosave round trips on a page of its own; the existing `GRID_PARTS` runs over all four grids), the colour plan
+(`FINE_PLAN` now takes a size), the card lists and the `three names` table, `golden_tri.json` (84 `qp4*` labels added by `--record-fine`, none of the 344 older ones changed).
+Timings: `tests/bench_finesq.py` (see ROADMAP "Phase 15 idea"). Things not done: `CHARACTERS8` (check.py) still loops over `GRIDS[0]` and `GRIDS[1]` only, as before the fine grids.

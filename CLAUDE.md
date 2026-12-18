@@ -97,8 +97,8 @@ need the owner's go first.
 - Paint is strokes (`S.art`, recipes in lattice coordinates, `08b-strokes.js`); the old pixel painting is `S.paint`, drawn
   exactly as before. A change to a ready picture must call `touch(e)`. Keep `svgRec`/`svgArt` (08c) in step with
   `drawRec`/`drawRun` when a recipe kind or stamp changes. A new recipe field must be read by `artRead` (strict).
-- Grids: square (`02-grid-square.js`), triangle (`02-grid-triangle.js`) and fine triangle (`02b-grid-fine.js`, each
-  triangle cut in six). Any slider that becomes lattice units goes through `bu()`/`bv()` (05). Surprise me draws from every
+- Grids: square (`02-grid-square.js`), triangle (`02-grid-triangle.js`), fine triangle (`02b-grid-fine.js`, each
+  triangle cut in six) and fine square (`02c-grid-fine-square.js`, each square cut in eight; `base()` needs `G.sym`). Any slider that becomes lattice units goes through `bu()`/`bv()` (05). Surprise me draws from every
   grid, so a new kind of repeat shifts the seeded checks.
 - `inv()` (01) only inverts size-keeping maps.
 - Frames where only the pointer moved copy back the finished scene (07): anything that changes what `render` draws must

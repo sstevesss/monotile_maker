@@ -40,10 +40,12 @@ Left, in order (each needs the owner's go first):
    `reviews/13-loose-ends-split-options.png`). 30-degree snapping: nothing to add, the app's Shift snaps already use 15-degree screen steps
    (see CODE-NOTES "Phase 13 loose ends"); Hold to straighten has no snap.
 
-## The fine square grid (phase 15): prototype built, not pushed
-2026-12-19: `src/js/02c-grid-fine-square.js` (+ `41-finesq-start.js`), reached only with `?finesq` (`=p4d` diamond start, `=p4m` kaleidoscope); nothing is saved then.
-Kinds `qp4`, `qp4d`, `qp4m`. Check part `fine square prototype`; timings `python tests/bench_finesq.py`; numbers and what is weak in ROADMAP "Phase 15 idea" and
-CODE-NOTES "Fine squares". Next (needs the owner's go): cards and pictures for the kinds, real Detail sizes, a Kepler octagons pair, diagonal mirrors for pairs.
+## The fine square grid (phase 15): step 1 built, not pushed
+2026-12-19: `src/js/02c-grid-fine-square.js` is always on (no `?finesq`, no `41-finesq-start.js`). Kinds `qp4` (Fine quarter turns), `qp4d` (Diamond quarter turns), `qp4m`
+(Fine 8-way kaleidoscope): cards, Repeat library pictures (one tile and two tiles), three names each, saving, links, My designs. Brush needed no change (`bu()` is 1: see CODE-NOTES
+"Fine squares"). Check part `fine square prototype` (now with the fair brush and file/link/autosave round trips); timings `python tests/bench_finesq.py`; 84 `qp4*` labels in `golden_tri.json`.
+An older page opening a qp file says it could not be opened and changes nothing. Next (needs the owner's go): a Kepler octagons pair, diagonal mirrors for pairs, a Detail tooltip that
+counts this grid's cells honestly.
 
 ## Other open items
 - I10 (three names on every library card, the "i" note, Fedorov/Kepler, discoverer credits, two-tile pictures): pushed 2026-12-18. Details: `CODE-NOTES.md` (Repeat library tabs, "Three names").
