@@ -43,7 +43,12 @@ phase, update ROADMAP.md, `CODE-NOTES.md` and (if needed) this file, then stop a
 and what was not tested. **Do not push until the owner has tried it and said yes.** Division of work (owner, 2026-12-18):
 Opus plans, designs the architecture, writes the brief (a plan file in `reviews/`, like `13-fine-grid-step2-plan.md`) and
 checks the result; a Sonnet sub-agent does the coding, check runs and reviews; Haiku does wide searches. One builder at a
-time, never two agents editing the same files. Small edits are not worth a cold-starting agent. Add a check before refactoring an area that has none.
+time, never two agents editing the same files. Small edits are not worth a cold-starting agent.
+Every builder or reviewer brief ends with this block (owner, 2026-12-19), word for word:
+"Habits: read the code you change and the CODE-NOTES section for it first. Before saying something works, show the numbers (checks
+passed/failed, timings, sizes). Look at every picture you make; if it looks wrong to you, fix it before reporting. If the plan is
+wrong or something is hard, stop and say so rather than guess. In the report, list separately: what you did not test, anything you
+changed from the plan and why, and anything that still looks weak." Add a check before refactoring an area that has none.
 
 **Where things stand: `HANDOVER.md`** (what is live, what is left, known flaky checks). Recently done and pushed: drawing
 with objects (I8 steps 1-3: copy/paste `08h`, corner shapes `08i`, select reshaping in `08e`, the object list `08j`/`17i`),
