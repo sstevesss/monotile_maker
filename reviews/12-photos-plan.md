@@ -41,3 +41,29 @@ cut to the tile's outline, so a face or a pet becomes an Escher-style tessellati
 ## Not covered
 Real phones (picking a photo from the camera roll should work through the file picker, untested), HEIC photos from iPhones (the
 browser may not read them; a message then), very large photos (shrunk on import).
+
+## Owner's pick (2026-12-19)
+"if the fine triangle grid is completely finished then start on version A while also determining how big a job B would be to implement".
+The fine grid's four planned steps are done and live; its three loose ends were never asked for. So: build A now; a separate read-only
+estimate of B goes in `reviews/12-photos-B-estimate.md`.
+
+## Builder's brief for A (decisions by Opus)
+- Format: a design WITHOUT photos saves exactly as today (v4, unchanged bytes; every saves/golden check stays as it is). A design WITH
+  photos saves as `v:5` with `design.pics`; `upgradeSave` reads v5 too. Add a v5 sample to `tests/saves/` (with `expected.json`).
+  Find out what the live v4 page does with a v5 file (old page: `git show HEAD:index.html`); if it fails badly, say so in the report.
+- Recipe `photo{o,F,id,op?}` read strictly by `artRead`; `S.pics` as planned; shrink on import (long side 1024, WebP 0.85, JPEG if WebP
+  writing is not supported); `createImageBitmap` cache keyed by id; drop unused pictures when saving.
+- Where: an "Add a photo" button on the Paint page beside the stamps (an icon drawn in `mockups/icon-set.js`, house style), a `COMMANDS`
+  line (no key unless one is free and sensible), Find anything, a tooltip in `TIPS`, dropping a picture file on the page (beside the
+  SVG drop). "Fill the tile" = the photo covers the tile's bounding box, centred, in the current tile (two tiles: the tile under the pointer
+  or tile A); after that it is a normal object: Select moves/turns/sizes it (no skew, like stamps), opacity, hide, delete, object list
+  name "Photo".
+- Pushing: like a stamp (moved and scaled, never bent). Grow/Carve leave it as strokes are left.
+- Share link: photos left out, with one line in the Share window when the design has any. Print kit / 3D: left out, a note.
+  Exports: PNG/JPEG drawn; SVG gets one `<image>` per photo record inside the clipped copy groups (data URL, stored once with `<defs>`/`<use>`
+  if that is simple).
+- Never-repeating editor: not in this step (say if it would be easy).
+- Checks `# ----- photos`: import (a small generated PNG, no outside files), Fill the tile, the photo appears in every copy and mirror
+  image (sample pixels in two copies and a mirror copy: same colours, mirrored where expected), Select move/turn/size, undo/redo,
+  save/reopen (v5) and a design without photos saves v4 unchanged, the share link leaves it out and says so, SVG export has the image,
+  hiding works, speed: bench rows `photo push` / `photo paint` (drag p95 under 16 ms; compare with no photo).
