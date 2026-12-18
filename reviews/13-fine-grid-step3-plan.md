@@ -46,3 +46,10 @@ Edit `src/`, `python build.py`, commit `index.html` with `src/`, commit per item
 line. Never push. Square, triangle and existing fine results stay bit-identical. Relevant parts of `check.py` while
 working; the full run once at the end (known flaky parts: see `HANDOVER.md`). If something is hard, stop and report.
 Report: what was built, side counts, check counts and failures, timings, commits.
+
+## Owner's pick (2026-12-18): only "Hexagon and diamond"
+From the sheet: Fine third turns (`fp3`), tile A six-sided (all corners 120), tile B a 60/120 diamond, A's share 25% (75% is the
+same picture with the roles swapped). Seeds at Detail 90 (W 90), e.g. A (2,2), B (8,86); 41 seed pairs give it. It exists only at
+that share, so it is a fixed pair (like Triangle checkerboard, `fixed:true`, no slider). No twelve-sided starts, no other pairs.
+The search said "regular hexagon"; its shortest-side figure (15%) suggests the hexagon's sides may alternate long and short:
+measure and say which.
