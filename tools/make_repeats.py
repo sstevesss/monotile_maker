@@ -68,7 +68,7 @@ PAIR = r"""name=>{
   const B=basis(0),to=p=>[B.a*p[0]+B.c*p[1],B.b*p[0]+B.d*p[1]],sh=shapes(),n1=v=>+v.toFixed(1),W=to([G.W,0])[0];
   const thin=(Q,e)=>{const far=(i,j)=>{let b=0,k=-1;const A=Q[i],C=Q[j],l=Math.hypot(C[0]-A[0],C[1]-A[1])||1e-9;for(let n=i+1;n<j;n++){const d=Math.abs((C[0]-A[0])*(Q[n][1]-A[1])-(C[1]-A[1])*(Q[n][0]-A[0]))/l;if(d>b){b=d;k=n;}}return b>e?[...far(i,k),...far(k,j).slice(1)]:[A,C];};
     let m=0,M=0;Q.forEach((p,i)=>{const d=Math.hypot(p[0]-Q[0][0],p[1]-Q[0][1]);if(d>M){M=d;m=i;}});Q=[...Q,Q[0]];return [...far(0,m),...far(m,Q.length-1).slice(1)].slice(0,-1);};
-  const d=sh.map(l=>l.map(q=>'M'+thin(q.pts.map(to),1.2).map(p=>n1(p[0])+' '+n1(p[1])).join('L')+'Z').join(''));
+  const d=sh.map(l=>l.map(q=>'M'+thin(q.pts.map(to),S.curve?.15:1.2).map(p=>n1(p[0])+' '+n1(p[1])).join('L')+'Z').join(''));
   const z=W*2.3/100,X=sh[0][0].pts.map(to),mx=(Math.min(...X.map(p=>p[0]))+Math.max(...X.map(p=>p[0])))/2,my=(Math.min(...X.map(p=>p[1]))+Math.max(...X.map(p=>p[1])))/2;
   let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[mx-z*50,my-z*50,z*100,z*100].map(n1).join(' ')}"><defs><g id="t" stroke="#fff" stroke-width="${n1(z*2.4)}" stroke-linejoin="round">${d.map((q,i)=>`<path d="${q}" fill="${['#e8973a','#3f86bd'][i]}"/>`).join('')}</g></defs>`;
   if(G.ops.length===1)for(let m=-2;m<=2;m++)for(let n=-2;n<=2;n++){const o=to([m*G.W,n*G.H]);h+=`<use href="#t" x="${n1(o[0])}" y="${n1(o[1])}"/>`;}
