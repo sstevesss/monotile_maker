@@ -63,6 +63,38 @@ REPEAT = r"""([sym,O])=>{
   if(inner.length>1){const sn=new Set();for(const [,r] of U){const k=tf(r);if(sn.has(k))continue;sn.add(k);h+=`<path d="${path(tileP)}" transform="${k}" fill="none" stroke="#fff" stroke-width="${gap}"/>`;}}
   return h+'</svg>';
 }"""
+TWO = r"""([sym,O])=>{
+  // the kind's two-tile start: tile A in warm colours, tile B in cool ones; a mirrored copy is a lighter shade of its own tile's colour
+  const g=gridOf(sym),N=g.sizes[2];$('sym').value=sym;fresh(N,sym,2);setSlider('angle',GRID.angle||90);syncAngle();setSlider("smooth",0);cache=null;
+  const B=basis(0),rot=(O.rot[sym]||0)*Math.PI/180,cr=Math.cos(rot),sr=Math.sin(rot);
+  const L=[B.a*cr-B.b*sr,B.a*sr+B.b*cr,B.c*cr-B.d*sr,B.c*sr+B.d*cr];
+  const D=L[0]*L[3]-L[1]*L[2],to=p=>[L[0]*p[0]+L[2]*p[1],L[1]*p[0]+L[3]*p[1]],back=p=>[(L[3]*p[0]-L[2]*p[1])/D,(-L[1]*p[0]+L[0]*p[1])/D];
+  const real=m=>{const o=to([m[4],m[5]]),c=v=>{const q=back(v);return to([m[0]*q[0]+m[2]*q[1],m[1]*q[0]+m[3]*q[1]]);},x=c([1,0]),y=c([0,1]);return [x[0],x[1],y[0],y[1],o[0],o[1]];};
+  const sh=shapes();
+  const area=Q=>Math.abs(Q.reduce((a,p,i)=>{const q=Q[(i+1)%Q.length];return a+p[0]*q[1]-q[0]*p[1];},0)/2);
+  const mid=Q=>{let a=0,x=0,y=0;Q.forEach((p,i)=>{const q=Q[(i+1)%Q.length],c=p[0]*q[1]-q[0]*p[1];a+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c;});return [x/3/a,y/3/a];};
+  const thin=(Q,e)=>{const far=(i,j)=>{let b=0,k=-1;const A=Q[i],C=Q[j],l=Math.hypot(C[0]-A[0],C[1]-A[1])||1e-9;for(let n=i+1;n<j;n++){const d=Math.abs((C[0]-A[0])*(Q[n][1]-A[1])-(C[1]-A[1])*(Q[n][0]-A[0]))/l;if(d>b){b=d;k=n;}}return b>e?[...far(i,k),...far(k,j).slice(1)]:[A,C];};
+    let m=0,M=0;Q.forEach((p,i)=>{const d=Math.hypot(p[0]-Q[0][0],p[1]-Q[0][1]);if(d>M){M=d;m=i;}});const R=[...Q,Q[0]];Q=R;return [...far(0,m),...far(m,R.length-1).slice(1)].slice(0,-1);};
+  const PS=sh.map(l=>thin(l[0].pts.map(to),O.tol)),MS=PS.map(mid),AR=PS.map(area),tileP=PS[0].concat(PS[1]);
+  const tm=[(MS[0][0]*AR[0]+MS[1][0]*AR[1])/(AR[0]+AR[1]),(MS[0][1]*AR[0]+MS[1][1]*AR[1])/(AR[0]+AR[1])];
+  const piece=Math.sqrt(AR[0]+AR[1])*.7,ms=piece*(O.ms)*(O.mk[sym]||1)/20,z=(O.zoom[sym]||3)*Math.sqrt(AR[0]+AR[1])/100;
+  const near=l=>l.sort((a,b)=>Math.hypot(a[0]-tm[0],a[1]-tm[1])-Math.hypot(b[0]-tm[0],b[1]-tm[1]))[0];
+  const spins=()=>{const o=[];for(let m=-3;m<=3;m++)for(let n=-3;n<=3;n++)for(const op of G.ops){const r=real(comp([1,0,0,1,m*G.W,n*G.H],op));if(r[0]*r[3]-r[1]*r[2]<0||Math.abs(r[0]-.5)>1e-6)continue;
+    const p=1-r[0],q=-r[2],u=-r[1],v=1-r[3],k=p*v-q*u;o.push([(r[4]*v-q*r[5])/k,(p*r[5]-u*r[4])/k]);}return near(o);};
+  const how=O.at[sym],at=how==='six'?spins():how==='corner'?tileP.slice().sort((a,b)=>Math.hypot(b[0]-tm[0],b[1]-tm[1])-Math.hypot(a[0]-tm[0],a[1]-tm[1]))[0]:tm;
+  const pal=[[['#e8973a','#dd7350','#cfa24a','#c25d3e'],['#f4c667','#f2ab8d','#f9dfa6','#f2b56b']],[['#3f86bd','#5fb3b0','#6d8fd1','#4a9a9a'],['#9cc9e4','#c9e6ee','#a9b6e8','#b5dcd9']]];
+  const n1=v=>+v.toFixed(1),path=Q=>'M'+Q.map(p=>n1(p[0])+' '+n1(p[1])).join('L')+'Z',turn=m=>{const f=m[0]*m[3]-m[1]*m[2]<0;return [f,((Math.round((f?Math.atan2(-m[1],-m[0]):Math.atan2(m[1],m[0]))*12/Math.PI)%24)+24)%24];};
+  const R=z*75,U=[];
+  for(let m=-6;m<=6;m++)for(let n=-6;n<=6;n++)for(const op of G.ops){const r=real(comp([1,0,0,1,m*G.W,n*G.H],op)),c=[r[0]*tm[0]+r[2]*tm[1]+r[4],r[1]*tm[0]+r[3]*tm[1]+r[5]];
+    if(Math.abs(c[0]-at[0])<R+piece*.6&&Math.abs(c[1]-at[1])<R+piece*.6)U.push(r);}
+  const all=[...new Set(U.map(u=>turn(u).join()))].map(k=>{const [f,a]=k.split(',');return [f==='true',+a];}).sort((a,b)=>a[1]-b[1]);
+  const col=(t,s)=>{const [f,a]=turn(t),l=all.filter(q=>q[0]===f);return pal[s][f?1:0][l.findIndex(q=>q[1]===a)%4];};
+  const tf=t=>t[0]===1&&!t[1]&&!t[2]&&t[3]===1?'translate('+n1(t[4])+' '+n1(t[5])+')':'matrix('+t.map((v,i)=>i<4?+v.toFixed(3):n1(v)).join(' ')+')',gap=n1(z*(O.gap));
+  let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[at[0]-z*50,at[1]-z*50,z*100,z*100].map(n1).join(' ')}"><defs>`+PS.map((P,i)=>`<g id="t${i}"><path d="${path(P)}" stroke="#fff" stroke-width="${gap}" stroke-linejoin="round"/><g transform="translate(${n1(MS[i][0])} ${n1(MS[i][1])}) scale(${+ms.toFixed(3)})">${O.mark}</g></g>`).join('')+'</defs>';
+  for(const s of [0,1]){const by={};for(const t of U)(by[col(t,s)]=by[col(t,s)]||[]).push(t);   // one group for each colour
+    for(const c in by)h+=`<g fill="${c}">`+by[c].map(t=>`<use href="#t${s}" transform="${tf(t)}"/>`).join('')+'</g>';}
+  return h+'</svg>';
+}"""
 PAIR = r"""name=>{
   const F=famOf(name),sym=F.sym||'p1',N=F.sym?TRIANGLE.sizes[2]:64;$('sym').value=sym;fresh(N,sym,2);setSlider('angle',F.sym?60:90);setSlider('smooth',0);syncAngle();$('family').value=name;pickFamily();cache=null;
   const B=basis(0),to=p=>[B.a*p[0]+B.c*p[1],B.b*p[0]+B.d*p[1]],sh=shapes(),n1=v=>+v.toFixed(1),W=to([G.W,0])[0];
@@ -82,7 +114,10 @@ PAIR = r"""name=>{
 PAPER = {"#e9a23b": "#e8973a", "#f0be76": "#f2b56b", "#b67e2e": "#cf8433", "#7fb069": "#f4c667", "#a5c896": "#f9dfa6", "#638952": "#d9a94a",
          "#c86b85": "#dd7350", "#d997aa": "#f2ab8d", "#9c5368": "#c25d3e", "#4f8fc0": "#3f86bd", "#84b1d3": "#9cc9e4", "#3e7096": "#6d8fd1"}
 APER = r"""async([kind,size,paper])=>{
-  if(!aperOn())$('amode').click();$('atheme').value='Classic';$('atheme').onchange?.();$('akind').value=kind;$('akind').onchange();$('view').click();setSlider('azoom',24);$('azoom').dispatchEvent(new Event('input'));
+  if(!aperOn())$('amode').click();$('atheme').value='Classic';$('atheme').onchange?.();$('akind').value=kind;$('akind').onchange();
+  // straight sides, as for the other kinds (I10): only the picture, not the editor's own starting tile
+  const sd={smooth:true,pts:[]};aper.open({design:{tiling:kind,...sd,angle:60,which:'one',pen:{one:sd,two:sd},kd:{one:sd,two:sd},ab:sd,strokes:[]},meta:{}});
+  $('view').click();setSlider('azoom',24);$('azoom').dispatchEvent(new Event('input'));
   await new Promise(r=>setTimeout(r,250));
   const d=new DOMParser().parseFromString(String(aper.exports.patternSvg()),'image/svg+xml').documentElement,w=+d.getAttribute('width'),h=+d.getAttribute('height'),s=270;
   d.setAttribute('viewBox',[(w-s)/2,(h-s)/2,s,s].join(' '));d.setAttribute('width',size);d.setAttribute('height',size);
@@ -100,6 +135,8 @@ with sync_playwright() as p:
     pics = {}
     for sym in page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups))"):
         pics[sym] = page.evaluate(REPEAT, [sym, LOOK])
+    for sym in page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups)).filter(s=>!gridOf(s).groups[s](gridOf(s).sizes[0]).plain)"):
+        pics["two:" + sym] = page.evaluate(TWO, [sym, LOOK])
     for name in page.evaluate("[...$('family').options].map(o=>o.value).filter(Boolean)"):
         pics["pair:" + name] = page.evaluate(PAIR, name)
     for kind in page.evaluate("[...$('akind').options].map(o=>o.value)"):

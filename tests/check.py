@@ -6,7 +6,7 @@ the helpers and values it uses from earlier parts by itself, but not what those 
 Use  python tests/check.py --record  ONLY after a deliberate change to how pushing behaves, and
      python tests/check.py --record-more  ONLY after a deliberate change to smoothing, the brush, fitting,
      outlines, colours, resizing or how painted art moves (it re-records tests/golden_more.json)."""
-import hashlib, json, math, random, re, sys
+import hashlib, json, math, random, re, sys, urllib.parse
 from common import ROOT, TESTS, page_with_hooks
 
 if "--one" not in sys.argv and not any(a.startswith("--record") for a in sys.argv):
@@ -8341,6 +8341,38 @@ with page_with_hooks(HOOK) as (page, errors):
     saved = tn.evaluate("""()=>{pickRepeat('p4g');const j=JSON.stringify(wrapSave('tiles',project()));
       return [j.includes('"p4g"'),['Weathervane','Quarter turns + mirrors','Mirror pinwheel','Conway'].filter(n=>j.includes(n))]}""")
     check("three names: a saved design holds the code (p4g) and none of the names", saved == [True, []], saved)
+    # two tile pictures (I10): on the Two tiles tab every kind that is not a pair shows its own two-colour picture and says "2 tiles"
+    TWOCARDS = """()=>{const out={};for(const b of document.querySelectorAll('#repList [data-rep]')){if(b.hidden)continue;const k=b.dataset.rep;
+      out[k]=[b.querySelector('img').getAttribute('src'),b.querySelector('small').textContent,b.title];}return out;}"""
+    one_tab = tn.evaluate(TWOCARDS)
+    tn.click("#repModes >> text=Two tiles")
+    tn.wait_for_timeout(200)
+    two_tab = tn.evaluate(TWOCARDS)
+    singles = [k for k in two_tab if not k.startswith("pair:")]
+    check("two tile pictures: the Two tiles tab shows 22 one-tile kinds besides the pairs, none of them a paint-only kaleidoscope", len(singles) == 22 and "p4m" not in singles and "p6m" not in singles, singles)
+    check("two tile pictures: every non-pair card there has a picture different from its One tile card, a maths line ending in '2 tiles' and the tooltip line",
+          all(two_tab[k][0] != one_tab[k][0] and two_tab[k][1].endswith(" · 2 tiles") and two_tab[k][2].endswith("Two tiles: A and B share this repeat.") for k in singles)
+          and two_tab["p4"][1] == "p4 · 2 tiles", [k for k in singles if two_tab[k][0] == one_tab[k][0] or not two_tab[k][1].endswith(" · 2 tiles")])
+    check("two tile pictures: each shows both colour families (warm tile A, cool tile B) and the pairs are unchanged",
+          all(any(c in urllib.parse.unquote(two_tab[k][0]) for c in ("#e8973a", "#dd7350", "#cfa24a", "#c25d3e")) and any(c in urllib.parse.unquote(two_tab[k][0]) for c in ("#3f86bd", "#5fb3b0", "#6d8fd1", "#4a9a9a")) for k in singles)
+          and all(two_tab[k][1].endswith(" · 2 tiles") and "A and B share" not in two_tab[k][2] for k in two_tab if k.startswith("pair:")), None)
+    # the never-repeating pictures were drawn again from straight sides (the old wavy ones had these fingerprints)
+    import hashlib as _hl
+    old_wavy = {"spectre": "2638e598194f", "penrose": "fa90ee17407b", "kite": "54b13f85891b", "ab": "c9da8b2f6921"}
+    new_fp = {k: _hl.sha1(tn.evaluate("k=>REPEAT_PICS['aper:'+k]", k).encode()).hexdigest()[:12] for k in old_wavy}
+    check("two tile pictures: the Never repeating pictures (Spectre, Penrose rhombs, kite & dart, Ammann-Beenker) were regenerated with straight sides, not the old wavy ones",
+          all(new_fp[k] != old_wavy[k] for k in old_wavy) and "pts:[]" in (ROOT / "tools" / "make_repeats.py").read_text(encoding="utf-8"), new_fp)
+    tn.click("#repModes >> text=One tile")
+    tn.wait_for_timeout(200)
+    back_tab = tn.evaluate(TWOCARDS)
+    check("two tile pictures: the One tile tab is unchanged (same pictures and maths lines as before)", all(back_tab[k] == one_tab[k] for k in back_tab if k in one_tab) and back_tab["p4"][1] == "p4", None)
+    tn.click("#repModes >> text=Two tiles")
+    tn.wait_for_timeout(200)
+    tn.fill("#repFind", "windmill")
+    srch = tn.evaluate("[...document.querySelectorAll('#repList [data-rep]')].filter(b=>b.offsetParent).map(b=>b.dataset.rep)")
+    tn.fill("#repFind", "")
+    tn_fit2 = tn.evaluate(FIT)
+    check("two tile pictures: search still finds Windmill on the Two tiles tab, and on a computer no card there cuts a name off", srch == ["p4"] and tn_fit2 == [], [srch, tn_fit2])
     tn.close()
     # the phone layout (390 x 844, touch): fit, and the i note by a tap
     tp = page.context.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True).new_page()
@@ -8353,6 +8385,10 @@ with page_with_hooks(HOOK) as (page, errors):
     tp_fit = tp.evaluate(FIT)
     check("three names: on a phone (390 x 844) no card cuts a name off, names take two lines at most and the maths line stays on one line", tp_fit == [], tp_fit)
     tp.evaluate("repFilter()")
+    tp.click("#repModes >> text=Two tiles")
+    tp.wait_for_timeout(300)
+    tp_fit2 = tp.evaluate(FIT)
+    check("two tile pictures: on a phone (390 x 844) no card on the Two tiles tab cuts a name off or wraps its maths line", tp_fit2 == [], tp_fit2)
     tp.tap("#repInfo")
     p1 = tp.evaluate("[!$('repNote').hidden,$('repNote').getBoundingClientRect().right<=innerWidth,$('repNote').getBoundingClientRect().bottom<=innerHeight]")
     tp.tap("#repNoteX")

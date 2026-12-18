@@ -245,13 +245,17 @@ function orbWords(o){
   if(x)bits.push(x.length>1?'two flip-slide directions (x)':'x a flip-slide');
   return bits.join(', ');
 }
-function repInfo(key){
-  const [a,b]=key.split(':');let r;
+// the picture of a kind when it starts as two tiles (made from its real two-tile start): only on the Two tiles tab, and only for kinds that have one
+const hasTwo=k=>('two:'+k) in REPEAT_PICS;
+function repInfo(key,two){
+  const [a,b]=key.split(':');let r;two=!!two&&hasTwo(key);
   if(a==='pair'){const F=famOf(b);r={name:F.label,nick:F.nick,maths:F.maths,orb:F.orb,was:F.was||'',expl:F.tip||'Two tiles that fit together, ready to shape'};}
   else if(a==='aper'){const x=APER[b];r={name:x[0],nick:x[1],maths:'no repeat',orb:'',was:x[3]||'',expl:x[2]+'. Your own tile is kept'};}
   else{const [name,tip,nick,maths,orb,was]=gridOf(a).names[a];r={name,nick,maths,orb,was:was||'',expl:tip};}
   // the tooltip: both names, what it does, then the orbifold with a decoder
-  r.tip=r.nick+', '+r.name+'. '+r.expl+(r.orb?'. Conway: '+r.orb+' ('+orbWords(r.orb)+')':'')+(r.maths.includes('paint')?'. The tile keeps its shape: only what you paint is mirrored this far':'');
+  if(two)r.maths+=' · 2 tiles';
+  r.tip=r.nick+', '+r.name+'. '+r.expl+(r.orb?'. Conway: '+r.orb+' ('+orbWords(r.orb)+')':'')+(r.maths.includes('paint')?'. The tile keeps its shape: only what you paint is mirrored this far':'')+(two?'. Two tiles: A and B share this repeat.':'');
+  r.pic=two?REPEAT_PICS['two:'+key]:REPEAT_PICS[key];
   return r;
 }
 function repNow(){
@@ -288,9 +292,14 @@ function repShow(){
   $('repFind').value='';repChip='';repFilter();repSync();
 }
 // the line at the bottom: what the kind under the pointer (else the one in use) does
-function repTell(k){const i=repInfo(k||repNow()),b=document.createElement('b');b.textContent=i.name+' ('+i.maths+'). ';$('repTip').replaceChildren(b,i.expl+(i.orb?'. Conway: '+i.orb:'')+'.');}
+function repTell(k){const i=repInfo(k||repNow(),repTab()===2),b=document.createElement('b');b.textContent=i.name+' ('+i.maths+'). ';$('repTip').replaceChildren(b,i.expl+(i.orb?'. Conway: '+i.orb:'')+'.');}
 function repFilter(){
   const q=$('repFind').value.trim().toLowerCase().split(/\s+/).filter(Boolean),tab=repTab(),groups=REP_TABS[tab];let any=false;
+  for(const b of $('repList').querySelectorAll('[data-rep]')){   // the picture, maths line and tip follow the tab
+    const i=repInfo(b.dataset.rep,tab===2),m=b.querySelector('small'),img=b.querySelector('img');
+    if(img.getAttribute('src')!==i.pic)img.src=i.pic;
+    m.textContent=i.maths;b.title=i.tip;
+  }
   for(const s of $('repList').children){
     // searching looks in every tab, but leaves out Popular, whose kinds all show again further down
     const g=s.dataset.group,shows=q.length?g!=='Popular':repChip?g===repChip:groups.includes(g);let n=0;
@@ -321,7 +330,7 @@ $('repInfo').addEventListener('blur',e=>{if(!repNoteOn&&!$('repNote').contains(e
 function repSync(){
   const k=repNow(),b=$('repeatBtn'),two=!aperOn()&&S.count===2&&!k.startsWith('pair:'),now=k+(two?' two':'');
   if(b.dataset.now!==now){
-    const i=repInfo(k);b.dataset.now=now;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':two?'Two tiles: ':'')+i.name;$('repeatPic').src=REPEAT_PICS[k];
+    const i=repInfo(k,two);b.dataset.now=now;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':two?'Two tiles: ':'')+i.name;$('repeatPic').src=i.pic;
     b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and corner angle`;
   }
   if($('repPop').hidden){repNoteSet(false);return;}
