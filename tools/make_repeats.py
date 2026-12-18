@@ -18,12 +18,12 @@ LOOK = {
     "at": {"p6m": "corner", "p3m1": "corner", "p4m": "star", "p31m": "corner", "fp31m": "corner", "p6": "six", "fp6": "six", "fp6m": "six"},
     "zoom": {"p6m": 1.5, "p3m1": 2.5, "p4m": 1.98, "p31m": 2.75, "fp31m": 2.75, "p6": 3, "fp6": 3, "fp6m": 3},
     "mk": {"p6m": 0.95, "p4m": 0.95, "p31m": 0.9, "fp31m": 0.9},
-    "ms": 0.56, "gap": 2.6, "str": 0.45, "smooth": 14,
+    "tol": 1.2, "ms": 0.56, "gap": 2.6, "str": 0.45, "smooth": 14,
     "mark": '<path fill="#2d3038" d="M-9 5C-8-1-5-3-1-3C-1-7 5-8.5 7-5L10-3.6L7-2.4C7.6 3 4 6.5-1 6.5C-4 6.5-5 5-9 5Z"/><circle cx="4" cy="-4" r="1.1" fill="#fff"/>',
 }
 REPEAT = r"""([sym,O])=>{
-  const g=gridOf(sym),N=g.sizes[2];$('sym').value=sym;fresh(N,sym,1);setSlider('angle',GRID.angle||90);syncAngle();setSlider('smooth',O.smooth);cache=null;
-  if(!isLocked()){const r=characterOf('Ribbon',O.str,3);if(r)load(r.tile);cache=null;}
+  const g=gridOf(sym),N=g.sizes[2];$('sym').value=sym;fresh(N,sym,1);setSlider('angle',GRID.angle||90);syncAngle();setSlider("smooth",0);cache=null;
+  cache=null;
   const B=basis(0),det=B.a*B.d-B.b*B.c,rot=(O.rot[sym]||0)*Math.PI/180,cr=Math.cos(rot),sr=Math.sin(rot);
   const L=[B.a*cr-B.b*sr,B.a*sr+B.b*cr,B.c*cr-B.d*sr,B.c*sr+B.d*cr];           // lattice -> drawing (a b c d)
   const D=L[0]*L[3]-L[1]*L[2],to=p=>[L[0]*p[0]+L[2]*p[1],L[1]*p[0]+L[3]*p[1]],back=p=>[(L[3]*p[0]-L[2]*p[1])/D,(-L[1]*p[0]+L[0]*p[1])/D];
@@ -34,7 +34,7 @@ REPEAT = r"""([sym,O])=>{
   const mid=Q=>{let a=0,x=0,y=0;Q.forEach((p,i)=>{const q=Q[(i+1)%Q.length],c=p[0]*q[1]-q[0]*p[1];a+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c;});return [x/3/a,y/3/a];};
   const thin=(Q,e)=>{const far=(i,j)=>{let b=0,k=-1;const A=Q[i],C=Q[j],l=Math.hypot(C[0]-A[0],C[1]-A[1])||1e-9;for(let n=i+1;n<j;n++){const d=Math.abs((C[0]-A[0])*(Q[n][1]-A[1])-(C[1]-A[1])*(Q[n][0]-A[0]))/l;if(d>b){b=d;k=n;}}return b>e?[...far(i,k),...far(k,j).slice(1)]:[A,C];};
     let m=0,M=0;Q.forEach((p,i)=>{const d=Math.hypot(p[0]-Q[0][0],p[1]-Q[0][1]);if(d>M){M=d;m=i;}});const R=[...Q,Q[0]];Q=R;return [...far(0,m),...far(m,R.length-1).slice(1)].slice(0,-1);};
-  P=thin(P,.25);const inner=innerMaps().map(real),tileP=P,tm=mid(P);
+  P=thin(P,O.tol);const inner=innerMaps().map(real),tileP=P,tm=mid(P);
   // inside a kaleidoscope tile: one wedge, cut out by its inner mirrors
   if(inner.length>1){const p0=[tm[0]+.013*N*Math.cos(.3)*3,tm[1]+.013*N*Math.sin(.3)*3];
     for(const s of innerSegs){const a=to(s[0]),b=to(s[s.length-1]),f=p=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]),w=Math.sign(f(p0)),Q=[];
@@ -64,11 +64,11 @@ REPEAT = r"""([sym,O])=>{
   return h+'</svg>';
 }"""
 PAIR = r"""name=>{
-  const F=famOf(name),sym=F.sym||'p1',N=F.sym?TRIANGLE.sizes[2]:64;$('sym').value=sym;fresh(N,sym,2);setSlider('angle',F.sym?60:90);setSlider('smooth',14);syncAngle();$('family').value=name;pickFamily();cache=null;
+  const F=famOf(name),sym=F.sym||'p1',N=F.sym?TRIANGLE.sizes[2]:64;$('sym').value=sym;fresh(N,sym,2);setSlider('angle',F.sym?60:90);setSlider('smooth',0);syncAngle();$('family').value=name;pickFamily();cache=null;
   const B=basis(0),to=p=>[B.a*p[0]+B.c*p[1],B.b*p[0]+B.d*p[1]],sh=shapes(),n1=v=>+v.toFixed(1),W=to([G.W,0])[0];
   const thin=(Q,e)=>{const far=(i,j)=>{let b=0,k=-1;const A=Q[i],C=Q[j],l=Math.hypot(C[0]-A[0],C[1]-A[1])||1e-9;for(let n=i+1;n<j;n++){const d=Math.abs((C[0]-A[0])*(Q[n][1]-A[1])-(C[1]-A[1])*(Q[n][0]-A[0]))/l;if(d>b){b=d;k=n;}}return b>e?[...far(i,k),...far(k,j).slice(1)]:[A,C];};
     let m=0,M=0;Q.forEach((p,i)=>{const d=Math.hypot(p[0]-Q[0][0],p[1]-Q[0][1]);if(d>M){M=d;m=i;}});Q=[...Q,Q[0]];return [...far(0,m),...far(m,Q.length-1).slice(1)].slice(0,-1);};
-  const d=sh.map(l=>l.map(q=>'M'+thin(q.pts.map(to),.5).map(p=>n1(p[0])+' '+n1(p[1])).join('L')+'Z').join(''));
+  const d=sh.map(l=>l.map(q=>'M'+thin(q.pts.map(to),S.curve?.15:1.2).map(p=>n1(p[0])+' '+n1(p[1])).join('L')+'Z').join(''));
   const z=W*2.3/100,X=sh[0][0].pts.map(to),mx=(Math.min(...X.map(p=>p[0]))+Math.max(...X.map(p=>p[0])))/2,my=(Math.min(...X.map(p=>p[1]))+Math.max(...X.map(p=>p[1])))/2;
   let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[mx-z*50,my-z*50,z*100,z*100].map(n1).join(' ')}"><defs><g id="t" stroke="#fff" stroke-width="${n1(z*2.4)}" stroke-linejoin="round">${d.map((q,i)=>`<path d="${q}" fill="${['#e8973a','#3f86bd'][i]}"/>`).join('')}</g></defs>`;
   if(G.ops.length===1)for(let m=-2;m<=2;m++)for(let n=-2;n<=2;n++){const o=to([m*G.W,n*G.H]);h+=`<use href="#t" x="${n1(o[0])}" y="${n1(o[1])}"/>`;}
