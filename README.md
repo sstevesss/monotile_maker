@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ███████████████████░  53 of 54 phases (98%)
+Overall      ███████████████████░  54 of 56 phases (96%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -29,10 +29,11 @@ Overall      ███████████████████░  53 of
 ✅ A link preview card with a 2-second loop                        done
 🔶 Print-ready kits (laser sheets, multi-colour 3D)              first version
 ⬜ Photos in tiles                                                 planned
-🔶 A finer triangle grid (12 straight directions)                step 4 of 4: faster Grow at Fine detail
+✅ A finer triangle grid (12 straight directions)                done
+⬜ A finer square grid (8 straight directions)                    next
 ```
 
-Updated 2026-12-18 (a link preview card with a looping picture). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-18 (the finer triangle grid finished; a finer square grid is next). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
