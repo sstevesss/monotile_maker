@@ -10,7 +10,7 @@
 
 - I11 (link preview card), pushed 2026-12-18: `tools/make_preview.py` made `assets/preview.gif` and `.png` (video dropped); tags in `src/page.html`; check `preview card`. See CODE-NOTES "The link preview card".
   2026-12-19: `?v=3` showed one wide card but a still picture (the PNG from `twitter:image`); `twitter:image` now names the GIF too.
-  Owner to post `?v=4` to confirm it moves.
+  Confirmed by the owner 2026-12-19: `?v=5` shows one card with the loop playing in Discord. (One Pages build failed at checkout, a GitHub hiccup; an empty commit re-ran it.)
 
 ## How to build and check
 1. Edit `src/page.html` and `src/js/NN-*.js`, never `index.html`. Then `python build.py` (writes `index.html`).
