@@ -32,15 +32,15 @@ Done and live: prototype (`?fine`), step 1 (Fine third turns, Fine sixth turns a
 step 2 (Fine six-way kaleidoscope `fp6m`, Fine third turns + mirrors `fp31m`). Code: `src/js/02b-grid-fine.js`;
 plans in `reviews/13-fine-grid-*-plan.md`; notes in ROADMAP "Phase 13 idea" and CLAUDE.md "Fine triangles".
 Left, in order (each needs the owner's go first):
-1. Step 3: BUILT 2026-12-18, not pushed: Hexagons and diamonds (`hexDiamond`, Fine third turns; the owner's one pick). Twelve-sided starts and other
+1. Step 3: pushed 2026-12-18: Hexagons and diamonds (`hexDiamond`, Fine third turns; the owner's one pick). Twelve-sided starts and other
    fine pairs were not asked for. See ROADMAP "Phase 13 idea", Step 3.
-2. Step 4: BUILT 2026-12-18, not pushed: faster Grow/Carve (`components()` in 03 on a flat array; fp6 180 Grow p95 11.8 to 6.3 ms on this computer). See ROADMAP "Phase 13 idea", Step 4.
+2. Step 4: pushed 2026-12-18: faster Grow/Carve (`components()` in 03 on a flat array; fp6 180 Grow p95 11.8 to 6.3 ms on this computer). See ROADMAP "Phase 13 idea", Step 4.
 3. Loose ends: 30-degree snapping for straight edges; a straighter two-tile split on fp3/fp6; turned fp6m copies
    that meet only at a corner can share a colour.
 
 ## Other open items
-- I10 (three names on every library card, the "i" note) is built and committed locally, NOT pushed; the owner has not yet tried it. Details: `CODE-NOTES.md` (Repeat library tabs, "Three names").
-- Phase 14 (Hexagon slide / half turns / flip-slides on the triangle grid, `tp1`/`tp2`/`tpg`): BUILT 2026-12-18, not pushed. Notes: ROADMAP "Phase 14 notes". `tpgg` left out. New check part "hexagon slides"; bench rows `72 tp1/tp2/tpg`.
-- Repeat library pictures drawn straight (I9): built and merged 2026-12-18, not pushed.
+- I10 (three names on every library card, the "i" note, Fedorov/Kepler, discoverer credits, two-tile pictures): pushed 2026-12-18. Details: `CODE-NOTES.md` (Repeat library tabs, "Three names").
+- Phase 14 (Hexagon slide / half turns / flip-slides on the triangle grid, `tp1`/`tp2`/`tpg`): pushed 2026-12-18. Notes: ROADMAP "Phase 14 notes". `tpgg` left out. New check part "hexagon slides"; bench rows `72 tp1/tp2/tpg`.
+- Repeat library pictures drawn straight (I9): pushed 2026-12-18.
 - Phase 11 print kit: first version live; pushed tiles fall back to row packing (about half as many per sheet).
 - Phase 12 (photos in tiles) not started. See ROADMAP for the rest.
