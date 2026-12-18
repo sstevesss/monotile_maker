@@ -99,7 +99,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 10 | Hexagon + triangle pairs (see Phase 10 plan) | L | Done and pushed 2026-12-17 (two pairs with exact outlines; flowers dropped; owner: "looks good") |
 | 11 | Print-ready kits | L-XL | First version pushed 2026-12-17 (owner: push it live; 3MFs sliced in PrusaSlicer 2.7, SVGs opened in Inkscape): Share > Print kit (laser sheet SVG, shared edges cut once; 3D bed as multi-colour 3MF or STL, straight walls, fit clearance). Next: painting as raised colour, engraving, better nesting, never-repeating kits |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
-| 13 | A finer triangle grid: twelve straight directions (see "Phase 13 idea") | L | Prototype, step 1 (Fine third/sixth turns) and step 2 (Fine kaleidoscopes) pushed 2026-12-18; steps 3-4 left (see "Phase 13 idea") |
+| 13 | A finer triangle grid: twelve straight directions (see "Phase 13 idea") | L | Prototype, step 1 (Fine third/sixth turns) and step 2 (Fine kaleidoscopes) pushed 2026-12-18; step 3 built (2026-12-18, not pushed): Hexagons and diamonds only (the owner's pick); step 4 left (see "Phase 13 idea") |
 | I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S | Built and pushed 2026-12-16: "Suggest an idea" in the menu, the phones' Menu and Find anything opens the Ideas category of GitHub Discussions (turned on by the owner the same day). Also a one-time note beside the view bar after a minute of use on a first visit (owner's ask) |
 | R3 | Retire the old side menus: everything found only there gets a place in the new design (`reviews/R3-old-menus.md`) | M-L | Reviewed 2026-12-13, choices made. Done and pushed: steps 1 to 4 on 2026-12-13, 5 to 7 on 2026-12-14 |
 | I3 | Review the starter designs under New: they look wonky (see "Asked for later" below) | S-M | Done and pushed 2026-12-13: nine new ones, three rows of three |
@@ -928,8 +928,20 @@ Owner's ask after phase 10: record this in the plan ("we can probably think of a
   p6m: mirrors on cell edges, tile = a 30-60-90 triangle, locked with one tile, 144/324/1764 cells) and "Fine third turns + mirrors" (`fp31m`,
   sculptable, 288/648/3528 cells). Engine timings (one run): fp6m 180 push move 4.2 ms, painted release 8.1; fp31m 180 painted smooth 35.5 (p31m 72:
   37.3). Weak: turned fp6m copies meeting only at a corner can share a colour; the two-tile split is a straight line through the triangle, not chosen.
-  Left: step 3 straight hexagon + triangle pairs and 12-sided shapes; step 4 faster Grow at the largest Detail; loose ends (30-degree snapping, a
+  Left: step 4 faster Grow at the largest Detail; loose ends (30-degree snapping, a
   straighter two-tile split on fp3/fp6).
+- **Step 3 built 2026-12-18, not pushed** (`reviews/13-fine-grid-step3-plan.md`; search `tools/find_fine_pairs.py`, sheet `mockups/fine-pairs.html`): the owner
+  picked one pair from the sheet, **Hexagons and diamonds** (`hexDiamond` in `TFAMILIES`, `fp3`, `fixed:true`, A = six-sided, B = 60/120 diamond; no twelve-sided
+  starts, no other pairs). Seeds A (2,2), B (8,W-4) give 6 + 4 straight sides, one piece each, at Detail 54, 90 and 180. The hexagon is **not regular**: all six
+  corners are 120 degrees but the sides go long, short, short, long, short, short (45 / 6.9 / 6.9 on screen at 90, long : short about 6.5 : 1); the diamond's
+  four sides equal the long side. It exists at one share: 25% at 90 and 180; at 54 the short sides would be 2.4 steps, so the nearest real shape (2 steps) has
+  21% and `sizeAt:{54:21}` starts it there. **No curve**: the sides already lie on cell edges, so the pair is plain cells (`plain:true` skips `exactTile`).
+  New small hooks: `famSize(F)`, and `again:true` + `rebuildFamily(N)`: changing Detail on an untouched pair rebuilds it rather than resampling (17, Detail
+  `onchange`), because the shape only exists at exact sizes. Library picture by `tools/make_repeats.py` (one new line in 28b), Pairs row (eight pairs),
+  `#family` option, tip. Checks: new part "fine pairs" (9 checks: three Details gap-free/copies agree/one piece/6+4 sides/angles/share, rebuild on Detail change,
+  file + link, library pick + Undo, Find anything, real-mouse push/grow/carve/smooth); the pair counts in two older checks went 7 to 8. No new golden labels (the golden
+  family loops never walk `TFAMILIES`). Build at Detail 180 (pickFamily, median of 7): 17 ms (`bench_fine.py` row "pair hexDiamond build").
+  Picking it from the library on a square tile lands on Detail 90 (middle size). Not tested: a real phone, 3D/print of it.
 
 ## Paint update (planned 2026-12-05)
 The owner's brief is saved word for word in `PAINT_BRIEF.md`; the look reference for magic brushes and effects is

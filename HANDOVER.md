@@ -28,8 +28,8 @@ Done and live: prototype (`?fine`), step 1 (Fine third turns, Fine sixth turns a
 step 2 (Fine six-way kaleidoscope `fp6m`, Fine third turns + mirrors `fp31m`). Code: `src/js/02b-grid-fine.js`;
 plans in `reviews/13-fine-grid-*-plan.md`; notes in ROADMAP "Phase 13 idea" and CLAUDE.md "Fine triangles".
 Left, in order (each needs the owner's go first):
-1. Step 3: straight hexagon + triangle pairs and 12-sided shapes on the fine grid (the coarse grid's pairs are in
-   `13-two-tile-families.js`; the fine grid's 30-degree lines make 12-sided outlines possible).
+1. Step 3: BUILT 2026-12-18, not pushed: Hexagons and diamonds (`hexDiamond`, Fine third turns; the owner's one pick). Twelve-sided starts and other
+   fine pairs were not asked for. See ROADMAP "Phase 13 idea", Step 3.
 2. Step 4: faster Grow at the largest Detail (fp6 at 180: Grow p95 about 15 ms; `near()` scans a square window).
 3. Loose ends: 30-degree snapping for straight edges; a straighter two-tile split on fp3/fp6; turned fp6m copies
    that meet only at a corner can share a colour.
