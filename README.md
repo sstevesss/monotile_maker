@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ███████████████████░  54 of 56 phases (96%)
+Overall      ██████████████████░░  54 of 59 phases (92%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -28,7 +28,10 @@ Overall      ███████████████████░  54 of
 ✅ Three names on every repeat card (nickname, name, maths code)  done
 ✅ A link preview card with a 2-second loop                        done
 🔶 Print-ready kits (laser sheets, multi-colour 3D)              first version
+⬜ One shape placed two ways (Heesch's tile, pentagons)           next
+⬜ Hexagon crossed flip-slides on triangles                       planned
 ⬜ Photos in tiles                                                 planned
+⬜ Explore: strip patterns, spirals, curved spaces                 planned
 ✅ A finer triangle grid (12 straight directions)                done
 🔶 A finer square grid (8 straight directions)                    step 1: three new kinds
 ```

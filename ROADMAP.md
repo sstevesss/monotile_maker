@@ -102,6 +102,9 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 13 | A finer triangle grid: twelve straight directions (see "Phase 13 idea") | L | Prototype, step 1 (Fine third/sixth turns) and step 2 (Fine kaleidoscopes) pushed 2026-12-18; step 3 built (2026-12-18, not pushed): Hexagons and diamonds only (the owner's pick); step 4 (faster Grow, fp6 180 p95 12 to 6 ms) built, not pushed (see "Phase 13 idea") |
 | 14 | Slide, Half turns and Flip-slides on the triangle grid: a straight hexagon whose three pairs of opposite sides move freely (`reviews/14-hexagon-slides-plan.md`) | M | Built 2026-12-18, not pushed: Hexagon slide (`tp1`), Hexagon half turns (`tp2`), Hexagon flip-slides (`tpg`); `tpgg` left out (see "Phase 14 notes") |
 | 15 | A fine square grid: each square cut into eight triangles, straight lines every 45 degrees; makes the square kaleidoscope (Compass, p4m) a real kind, crisp 45-degree sides (straight Kepler octagons, diagonal mirrors) | L | Idea 2026-12-19; owner: "prioritise it over the photos" (next, before phase 12). Prototype built; **step 1 built 2026-12-19, not pushed** (always on, three cards, library pictures, fair brush checked, saves; plan `reviews/15-fine-square-step1-plan.md`) |
+| 16 | Two tiles, same shape: one tile placed two different ways that no symmetry swaps (anisohedral tilings: Heesch's tile, several of the 15 kinds of tiling pentagon) | M-L | Owner 2026-12-19: next, before photos. Plan first: how it fits the Two tiles model (B a copy of A's shape) |
+| 17 | Hexagon crossed flip-slides on the triangle grid (`tpgg`, left out of phase 14; the square one is Herringbone) | S-M | Owner 2026-12-19: after 16, before photos |
+| 18 | Explore and scope (no building): strip patterns (the 7 frieze kinds), spirals and rings (e.g. the Voderberg spiral), curved spaces (Escher's Circle Limit discs, tiles on a ball) | S each | Owner 2026-12-19: "explore 4, 6 and 7 and scope it out, as i'd like them too". At the end of the plan, after photos |
 | I9 | Repeat library pictures drawn as each kind's straight starting tile, birds kept (owner, 2026-12-18: "just do it straight with the birds, let the user discover the curve pushing themselves") | S | Built and merged 2026-12-18 (`tools/make_repeats.py`: smoothing 0, no character, `LOOK.tol`); not pushed |
 | I10 | Three names on every Repeat library card: nickname, descriptive name, maths symbol, with an "i" note (owner, 2026-12-18; panel in `reviews/I10-names-choices.md`) | M | Built 2026-12-18 (`names` entries, `FAMILIES`, `APER`, `repInfo`, `#repNote`); pushed 2026-12-18 (with the owner's later changes: Fedorov, Kepler, never-repeating cards credit who found them) Follow-up 2026-12-18: the Two tiles tab shows its own two-colour picture (tile A warm, B cool) and "· 2 tiles" for the 22 one-tile kinds; the Never repeating pictures are drawn from straight sides. |
 | I11 | A link preview card: tags, a 2-second looping GIF (a pointer pushes one edge, every copy follows), a still PNG (owner, 2026-12-18; `reviews/I11-preview-card-plan.md`, `reviews/I11-animator.md`) | S-M | Pushed 2026-12-18: `tools/make_preview.py`, `assets/preview.gif|png` (the video dropped, owner), tags in `src/page.html`, check `preview card`. Seen working in real Discord by the owner 2026-12-19 (one og:image and twitter:image, both the GIF). |
@@ -162,6 +165,9 @@ In this order, cheapest and most useful first:
    Not done: lock, a Duplicate row action, opacity on the canvas.
 
 - Night tiles in the aperiodic editor (dark tiles so Neon doodles pop), like the tile editor's switch (asked 2026-12-12).
+
+## Chapter 2 (owner, 2026-12-19)
+- Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.
 
 ## Reviews (added 2026-12-09, owner's request)
 Two whole-app reviews, after the paint update (P13) and before phases 10-12.
