@@ -80,3 +80,8 @@ p6m Six-mirror kaleidoscope (Wren) / Hexagon kaleidoscope (Priya) · pg Flip-sli
 ## Not checked
 Herringbone for pgg and Diamond plate for cmm rest on the panel's word (the mathematician agreed); trademark searches were not done
 (none of the names is a brand as far as Opus knows).
+
+## Owner's changes after the build (2026-12-18)
+- Never repeating cards: no nicknames; the top line is the tile's own name, the middle line who found it (Smith and team, 2023; Roger Penrose; Ammann & Beenker; Robert Ammann).
+- Hexagon slides (tp1): nickname Fedorov (was Honeycomb). Octagons & squares: Kepler tiling (was Stop signs). The i note opens with Fedorov's 1891 proof. Research: `reviews/I10-mathematician-names.md`.
+- Two tiles tab: the non-pair cards show real two-tile pictures (A warm, B cool) and say `· 2 tiles`. Never repeating pictures are drawn from straight sides.

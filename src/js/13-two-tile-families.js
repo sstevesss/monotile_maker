@@ -21,7 +21,7 @@ const FAMILIES={
     const U=(a+b)/2,V=(b-a)/2,bx=N/2+c*U+t*V,by=N/2-t*U+c*V;
     return (x,y)=>around(x,y,N,inA,bx,by,(u,v)=>Math.max(...turn(u,v).map(Math.abs)));
   })},
-  octagon:{label:'Octagons & squares',nick:'Stop signs',maths:'p1 · 2 tiles',orb:'o',was:'Octagon and square',size:80,make:bigFirst((N,p)=>{
+  octagon:{label:'Octagons & squares',nick:'Kepler tiling',maths:'p1 · 2 tiles',orb:'o',was:'Octagon and square Stop signs',tip:'An octagon and a square that fit together. Johannes Kepler first listed all the tilings made of regular shapes, this one among them, in 1619',size:80,make:bigFirst((N,p)=>{
     const d=N*Math.sqrt((1-p)/2);
     return (x,y)=>around(x,y,N,(u,v)=>u>=-N/2&&u<N/2&&v>=-N/2&&v<N/2&&diamond(u,v)<N-d,0,0,diamond);
   })},

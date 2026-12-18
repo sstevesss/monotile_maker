@@ -224,12 +224,13 @@ const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p6m
 const REP_TABS={1:['Popular','Slide and turn','With mirrors','Kaleidoscopes'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating']};
 const repTab=()=>aperOn()?'never':S.count;
 // The never-repeating kinds: name (also the #akind option text), nickname, what it is. The maths line is 'no repeat' for all of them.
-const APER={spectre:['Spectre','Ghost','One tile that covers everything without ever repeating, and is never flipped over'],
-  hat:['Hat to turtle','Shapeshifter','One tile that never repeats; a slider takes it from turtle to hat'],
-  penrose:['Penrose rhombs','Fat & thin','Two diamonds that make patterns full of five-pointed stars'],
-  kite:['Penrose kite & dart','Sun & star','A kite and a dart that make five-way patterns','Penrose kite and dart'],
-  ab:['Ammann-Beenker','Eightfold','A square and a thin diamond that make eight-way patterns'],
-  bee:['Ammann A2','Golden bee','A big and a small L-shape whose edges stay straight']};
+// never-repeating kinds keep only their own names; the middle line credits who found them
+const APER={spectre:['Spectre','Smith and team, 2023','One tile that covers everything without ever repeating, and is never flipped over'],
+  hat:['Hat to turtle','Smith and team, 2023','One tile that never repeats; a slider takes it from turtle to hat'],
+  penrose:['Penrose rhombs','Roger Penrose','Two diamonds that make patterns full of five-pointed stars'],
+  kite:['Penrose kite & dart','Roger Penrose','A kite and a dart that make five-way patterns','Penrose kite and dart'],
+  ab:['Ammann-Beenker','Ammann & Beenker','A square and a thin diamond that make eight-way patterns'],
+  bee:['Ammann A2','Robert Ammann','A big and a small L-shape whose edges stay straight']};
 for(const [k,a] of Object.entries(APER))$('akind').querySelector(`option[value=${k}]`).textContent=a[0];
 // Conway's orbifold code in words: digits are turning points of that order (before a * off the mirrors, after it on them), * mirrors, x flip-slide, o slides only
 function orbWords(o){
@@ -250,11 +251,12 @@ const hasTwo=k=>('two:'+k) in REPEAT_PICS;
 function repInfo(key,two){
   const [a,b]=key.split(':');let r;two=!!two&&hasTwo(key);
   if(a==='pair'){const F=famOf(b);r={name:F.label,nick:F.nick,maths:F.maths,orb:F.orb,was:F.was||'',expl:F.tip||'Two tiles that fit together, ready to shape'};}
-  else if(a==='aper'){const x=APER[b];r={name:x[0],nick:x[1],maths:'no repeat',orb:'',was:x[3]||'',expl:x[2]+'. Your own tile is kept'};}
+  else if(a==='aper'){const x=APER[b];r={name:x[0],nick:'',by:x[1],maths:'no repeat',orb:'',was:x[3]||'',expl:x[2]+'. Your own tile is kept'};}
   else{const [name,tip,nick,maths,orb,was]=gridOf(a).names[a];r={name,nick,maths,orb,was:was||'',expl:tip};}
   // the tooltip: both names, what it does, then the orbifold with a decoder
   if(two)r.maths+=' · 2 tiles';
-  r.tip=r.nick+', '+r.name+'. '+r.expl+(r.orb?'. Conway: '+r.orb+' ('+orbWords(r.orb)+')':'')+(r.maths.includes('paint')?'. The tile keeps its shape: only what you paint is mirrored this far':'')+(two?'. Two tiles: A and B share this repeat.':'');
+  r.top=r.nick||r.name;r.mid=r.nick?r.name:r.by;   // the card's first two lines
+  r.tip=(r.nick?r.nick+', '+r.name:r.name+', found by '+r.by)+'. '+r.expl+(r.orb?'. Conway: '+r.orb+' ('+orbWords(r.orb)+')':'')+(r.maths.includes('paint')?'. The tile keeps its shape: only what you paint is mirrored this far':'')+(two?'. Two tiles: A and B share this repeat.':'');
   r.pic=two?REPEAT_PICS['two:'+key]:REPEAT_PICS[key];
   return r;
 }
@@ -283,8 +285,8 @@ function repShow(){
     s.dataset.group=head;h.textContent=head;sm.textContent=small;h.append(sm);g.className='repGrid';
     for(const k of keys){
       const i=repInfo(k),b=document.createElement('button'),img=new Image(),n=document.createElement('span'),d=document.createElement('span'),m=document.createElement('small');
-      b.dataset.rep=k;b.title=i.tip;img.src=REPEAT_PICS[k];img.alt='';n.className='rNick';n.textContent=i.nick;d.className='rName';d.textContent=i.name;m.textContent=i.maths;b.append(img,n,d,m);
-      b.dataset.words=(i.nick+' '+i.name+' '+i.maths+' '+i.orb+' '+i.was+' '+k+' '+i.tip+' '+head).toLowerCase().replace(/&/g,'and');
+      b.dataset.rep=k;b.title=i.tip;img.src=REPEAT_PICS[k];img.alt='';n.className='rNick';n.textContent=i.top;if(!i.nick)b.classList.add('rOwn');d.className='rName';d.textContent=i.mid;m.textContent=i.maths;b.append(img,n,d,m);
+      b.dataset.words=(i.top+' '+i.mid+' '+i.maths+' '+i.orb+' '+i.was+' '+k+' '+i.tip+' '+head).toLowerCase().replace(/&/g,'and');
       b.onclick=()=>pickRepeat(k);b.onmouseenter=b.onfocus=()=>repTell(k);b.onmouseleave=b.onblur=()=>repTell();g.append(b);
     }
     s.append(h,g);box.append(s);

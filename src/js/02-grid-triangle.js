@@ -47,7 +47,7 @@ const TRIANGLE={
   angle:60,
   sizes:[18,36,72],
   cells:'triangles',
-  names:{tp1:['Hexagon slides','Copies of a hexagon only slide, never turn: each pair of opposite sides can be shaped on its own. Uses a grid of triangles','Honeycomb','p1','o','Hexagon slide'],
+  names:{tp1:['Hexagon slides','Copies of a hexagon only slide, never turn: each pair of opposite sides can be shaped on its own. Uses a grid of triangles. Evgraf Fedorov showed in 1891 that a tile copied only by slides is a parallelogram or a hexagon like this one','Fedorov','p1','o','Hexagon slide Honeycomb'],
     tp2:['Hexagon half turns','Copies of a hexagon turn half way round about the middle of a side. Uses a grid of triangles','Waggle','p2','2222'],
     tpg:['Hexagon flip-slides','Copies of a hexagon are flipped over and slid along a line, row by row. Uses a grid of triangles','Bee line','pg','xx'],
     p3:['Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles','Triskelion','p3','333'],

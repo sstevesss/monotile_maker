@@ -327,7 +327,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 .repGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .repGrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 1px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:11px;line-height:1.15;text-align:center;min-width:0}
 .repGrid button:hover{border-color:var(--line)}.repGrid button[aria-pressed=true]{background:var(--chip);color:var(--ink);border-color:var(--on)}
-.repGrid img{width:100%;aspect-ratio:1;border-radius:7px;display:block}.repGrid .rNick{font-size:13px;font-weight:600;letter-spacing:-.1px;line-height:1.4;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.repGrid .rName{font-size:11px;line-height:1.25;min-height:2.5em;max-width:100%;overflow-wrap:break-word}.repGrid small{font:10px/1.2 ui-monospace,Consolas,"Courier New",monospace;color:var(--soft);white-space:nowrap;max-width:100%}
+.repGrid img{width:100%;aspect-ratio:1;border-radius:7px;display:block}.repGrid .rNick{font-size:13px;font-weight:600;letter-spacing:-.1px;line-height:1.4;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.repGrid .rOwn .rNick{white-space:normal;overflow:visible;line-height:1.2;min-height:2.4em}.repGrid .rName{font-size:11px;line-height:1.25;min-height:2.5em;max-width:100%;overflow-wrap:break-word}.repGrid small{font:10px/1.2 ui-monospace,Consolas,"Courier New",monospace;color:var(--soft);white-space:nowrap;max-width:100%}
 #repInfo{display:inline-flex;height:26px;min-width:26px;padding:0;vertical-align:middle;margin-left:2px}#repInfo .ic{width:16px;height:16px}#repInfo{color:var(--soft)}#repInfo:hover,#repInfo:focus-visible,#repInfo[aria-expanded=true]{color:var(--ink)}#repNote{margin:2px 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--chip);font-size:12.5px;line-height:1.35;display:flex;gap:8px;align-items:flex-start}#repNote[hidden]{display:none}#repNote p{margin:0;flex:1}#repNoteX{flex:none;font-size:12px;padding:3px 10px;border-radius:14px;background:var(--panel)}
 #repPop footer{position:sticky;bottom:-12px;margin:0 -12px -12px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between}
 #repTip{min-height:35px;flex:1}#repMore{font-size:12px;flex:none}
@@ -617,7 +617,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="magicPop" class="pill pop" role="dialog" aria-label="Last magic stroke" hidden></div>
 <div id="repPop" class="pill pop" role="dialog" aria-label="How the tiles repeat" hidden>
   <header><span>How the tiles repeat <button id="repInfo" class="b" aria-label="What the small codes mean" aria-expanded="false" aria-controls="repNote" title="What the small codes mean"><svg class="ic"><use href="#i-info"/></svg></button></span> <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
-  <div id="repNote" role="note" hidden><p><b>Every pattern has a secret code.</b> Mathematicians sort repeating patterns into just 17 families, and the small code names the family: how the copies move once you push the tile (slide, turn, flip, mirror). It says nothing about the tile’s shape or the grid the app builds it on, so some cards share a code. “paint” means only the paint is mirrored that far.</p><button id="repNoteX" title="Close this note (Esc)">Got it</button></div>
+  <div id="repNote" role="note" hidden><p><b>Every pattern has a secret code.</b> In 1891 Evgraf Fedorov proved that repeating patterns come in just 17 families, and the small code names the family: how the copies move once you push the tile (slide, turn, flip, mirror). It says nothing about the tile’s shape or the grid the app builds it on, so some cards share a code. “paint” means only the paint is mirrored that far.</p><button id="repNoteX" title="Close this note (Esc)">Got it</button></div>
   <div id="repModes"></div>
   <input id="repFind" type="text" placeholder="Search all three: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
   <div id="repChips" role="group" aria-label="Show"></div>
@@ -1302,7 +1302,7 @@ const TRIANGLE={
   angle:60,
   sizes:[18,36,72],
   cells:'triangles',
-  names:{tp1:['Hexagon slides','Copies of a hexagon only slide, never turn: each pair of opposite sides can be shaped on its own. Uses a grid of triangles','Honeycomb','p1','o','Hexagon slide'],
+  names:{tp1:['Hexagon slides','Copies of a hexagon only slide, never turn: each pair of opposite sides can be shaped on its own. Uses a grid of triangles. Evgraf Fedorov showed in 1891 that a tile copied only by slides is a parallelogram or a hexagon like this one','Fedorov','p1','o','Hexagon slide Honeycomb'],
     tp2:['Hexagon half turns','Copies of a hexagon turn half way round about the middle of a side. Uses a grid of triangles','Waggle','p2','2222'],
     tpg:['Hexagon flip-slides','Copies of a hexagon are flipped over and slid along a line, row by row. Uses a grid of triangles','Bee line','pg','xx'],
     p3:['Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles','Triskelion','p3','333'],
@@ -6864,7 +6864,7 @@ const FAMILIES={
     const U=(a+b)/2,V=(b-a)/2,bx=N/2+c*U+t*V,by=N/2-t*U+c*V;
     return (x,y)=>around(x,y,N,inA,bx,by,(u,v)=>Math.max(...turn(u,v).map(Math.abs)));
   })},
-  octagon:{label:'Octagons & squares',nick:'Stop signs',maths:'p1 · 2 tiles',orb:'o',was:'Octagon and square',size:80,make:bigFirst((N,p)=>{
+  octagon:{label:'Octagons & squares',nick:'Kepler tiling',maths:'p1 · 2 tiles',orb:'o',was:'Octagon and square Stop signs',tip:'An octagon and a square that fit together. Johannes Kepler first listed all the tilings made of regular shapes, this one among them, in 1619',size:80,make:bigFirst((N,p)=>{
     const d=N*Math.sqrt((1-p)/2);
     return (x,y)=>around(x,y,N,(u,v)=>u>=-N/2&&u<N/2&&v>=-N/2&&v<N/2&&diamond(u,v)<N-d,0,0,diamond);
   })},
@@ -11662,12 +11662,13 @@ const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p6m
 const REP_TABS={1:['Popular','Slide and turn','With mirrors','Kaleidoscopes'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating']};
 const repTab=()=>aperOn()?'never':S.count;
 // The never-repeating kinds: name (also the #akind option text), nickname, what it is. The maths line is 'no repeat' for all of them.
-const APER={spectre:['Spectre','Ghost','One tile that covers everything without ever repeating, and is never flipped over'],
-  hat:['Hat to turtle','Shapeshifter','One tile that never repeats; a slider takes it from turtle to hat'],
-  penrose:['Penrose rhombs','Fat & thin','Two diamonds that make patterns full of five-pointed stars'],
-  kite:['Penrose kite & dart','Sun & star','A kite and a dart that make five-way patterns','Penrose kite and dart'],
-  ab:['Ammann-Beenker','Eightfold','A square and a thin diamond that make eight-way patterns'],
-  bee:['Ammann A2','Golden bee','A big and a small L-shape whose edges stay straight']};
+// never-repeating kinds keep only their own names; the middle line credits who found them
+const APER={spectre:['Spectre','Smith and team, 2023','One tile that covers everything without ever repeating, and is never flipped over'],
+  hat:['Hat to turtle','Smith and team, 2023','One tile that never repeats; a slider takes it from turtle to hat'],
+  penrose:['Penrose rhombs','Roger Penrose','Two diamonds that make patterns full of five-pointed stars'],
+  kite:['Penrose kite & dart','Roger Penrose','A kite and a dart that make five-way patterns','Penrose kite and dart'],
+  ab:['Ammann-Beenker','Ammann & Beenker','A square and a thin diamond that make eight-way patterns'],
+  bee:['Ammann A2','Robert Ammann','A big and a small L-shape whose edges stay straight']};
 for(const [k,a] of Object.entries(APER))$('akind').querySelector(`option[value=${k}]`).textContent=a[0];
 // Conway's orbifold code in words: digits are turning points of that order (before a * off the mirrors, after it on them), * mirrors, x flip-slide, o slides only
 function orbWords(o){
@@ -11688,11 +11689,12 @@ const hasTwo=k=>('two:'+k) in REPEAT_PICS;
 function repInfo(key,two){
   const [a,b]=key.split(':');let r;two=!!two&&hasTwo(key);
   if(a==='pair'){const F=famOf(b);r={name:F.label,nick:F.nick,maths:F.maths,orb:F.orb,was:F.was||'',expl:F.tip||'Two tiles that fit together, ready to shape'};}
-  else if(a==='aper'){const x=APER[b];r={name:x[0],nick:x[1],maths:'no repeat',orb:'',was:x[3]||'',expl:x[2]+'. Your own tile is kept'};}
+  else if(a==='aper'){const x=APER[b];r={name:x[0],nick:'',by:x[1],maths:'no repeat',orb:'',was:x[3]||'',expl:x[2]+'. Your own tile is kept'};}
   else{const [name,tip,nick,maths,orb,was]=gridOf(a).names[a];r={name,nick,maths,orb,was:was||'',expl:tip};}
   // the tooltip: both names, what it does, then the orbifold with a decoder
   if(two)r.maths+=' · 2 tiles';
-  r.tip=r.nick+', '+r.name+'. '+r.expl+(r.orb?'. Conway: '+r.orb+' ('+orbWords(r.orb)+')':'')+(r.maths.includes('paint')?'. The tile keeps its shape: only what you paint is mirrored this far':'')+(two?'. Two tiles: A and B share this repeat.':'');
+  r.top=r.nick||r.name;r.mid=r.nick?r.name:r.by;   // the card's first two lines
+  r.tip=(r.nick?r.nick+', '+r.name:r.name+', found by '+r.by)+'. '+r.expl+(r.orb?'. Conway: '+r.orb+' ('+orbWords(r.orb)+')':'')+(r.maths.includes('paint')?'. The tile keeps its shape: only what you paint is mirrored this far':'')+(two?'. Two tiles: A and B share this repeat.':'');
   r.pic=two?REPEAT_PICS['two:'+key]:REPEAT_PICS[key];
   return r;
 }
@@ -11721,8 +11723,8 @@ function repShow(){
     s.dataset.group=head;h.textContent=head;sm.textContent=small;h.append(sm);g.className='repGrid';
     for(const k of keys){
       const i=repInfo(k),b=document.createElement('button'),img=new Image(),n=document.createElement('span'),d=document.createElement('span'),m=document.createElement('small');
-      b.dataset.rep=k;b.title=i.tip;img.src=REPEAT_PICS[k];img.alt='';n.className='rNick';n.textContent=i.nick;d.className='rName';d.textContent=i.name;m.textContent=i.maths;b.append(img,n,d,m);
-      b.dataset.words=(i.nick+' '+i.name+' '+i.maths+' '+i.orb+' '+i.was+' '+k+' '+i.tip+' '+head).toLowerCase().replace(/&/g,'and');
+      b.dataset.rep=k;b.title=i.tip;img.src=REPEAT_PICS[k];img.alt='';n.className='rNick';n.textContent=i.top;if(!i.nick)b.classList.add('rOwn');d.className='rName';d.textContent=i.mid;m.textContent=i.maths;b.append(img,n,d,m);
+      b.dataset.words=(i.top+' '+i.mid+' '+i.maths+' '+i.orb+' '+i.was+' '+k+' '+i.tip+' '+head).toLowerCase().replace(/&/g,'and');
       b.onclick=()=>pickRepeat(k);b.onmouseenter=b.onfocus=()=>repTell(k);b.onmouseleave=b.onblur=()=>repTell();g.append(b);
     }
     s.append(h,g);box.append(s);
@@ -13612,7 +13614,7 @@ function cmdAll(){
   const out=COMMANDS.map(c=>({id:c.id,name:c.name,small:c.group,words:c.words||'',was:c.was||'',keys:keysShown(c).filter(k=>keySt.one||!keyPlain(k)),not:cmdNot(c),tip:tip1(c),go:()=>cmdRun(c)}));
   const add=(name,small,words,go,tip,not,was)=>out.push({name,small,words,was:was||'',keys:[],go,tip:tip||'',not:not||''});
   for(const [head,,keys] of REP_GROUPS.slice(1))for(const key of keys){const i=repInfo(key);
-    add(i.name,'Way to repeat, '+i.nick+', '+i.maths,head+' '+key+' '+i.orb+' '+i.tip+' symmetry',()=>{pickRepeat(key);say(i.name);},i.tip,'',i.was);}
+    add(i.name,'Way to repeat, '+(i.nick||i.mid)+', '+i.maths,head+' '+key+' '+i.orb+' '+i.tip+' symmetry',()=>{pickRepeat(key);say(i.name);},i.tip,'',i.was);}
   ['Coarse','Medium','Fine'].forEach((n,i)=>add('Detail: '+n,'Pattern','cells resolution smooth',()=>{document.querySelector(`[data-detail="${i}"]`).click();say('Detail: '+n.toLowerCase());},'',rep));
   for(const [k,name,tip,pick] of PLAIN)add('Brush: '+name,'Brush','paint draw',()=>{if(!cmdPainting())cmdPaint(cmdBrush());pick();},tip,k==='spray'?rep:'');
   for(const [name,pb,small] of [...READY.map(x=>[...x,'Pattern brush']),...brushList().map(pb=>[brushName(pb),pb,'Yours'])])

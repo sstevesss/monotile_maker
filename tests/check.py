@@ -1189,7 +1189,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("hexagon slides: changing Detail keeps each kind whole, at every size and back", not dc, dc)
     # the Repeat library lists the three, with names, tips and pictures; a pick works and Undo goes back; Find anything finds them by name
     lib = hx.evaluate("""()=>{const keys=REP_GROUPS.flatMap(g=>g[2]),out={};for(const k of ['tp1','tp2','tpg']){const i=repInfo(k);
-      out[k]=[keys.includes(k),!!REPEAT_PICS[k]&&REPEAT_PICS[k].length>500,i.name,i.expl.endsWith('Uses a grid of triangles')];}
+      out[k]=[keys.includes(k),!!REPEAT_PICS[k]&&REPEAT_PICS[k].length>500,i.name,i.expl.includes('Uses a grid of triangles')];}
       cmdList=cmdAll();out.find=['Hexagon slides','Hexagon half turns','Hexagon flip-slides'].map(n=>cmdList.filter(c=>c.name===n).length);return out;}""")
     check("hexagon slides: the library lists Hexagon slide, Hexagon half turns and Hexagon flip-slides with names, tips and pictures; Find anything lists each once",
           lib["tp1"] == [True, True, "Hexagon slides", True] and lib["tp2"] == [True, True, "Hexagon half turns", True] and lib["tpg"] == [True, True, "Hexagon flip-slides", True]
@@ -8250,18 +8250,18 @@ with page_with_hooks(HOOK) as (page, errors):
              ("cm", "Zipper", "Staggered mirrors", "cm"), ("pmg", "Hopscotch", "Mirror strips + half turns", "pmg"),
              ("cmm", "Diamond plate", "Staggered mirror boxes", "cmm"), ("pmm", "Mirror maze", "Mirror boxes", "pmm"),
              ("p4m", "Compass", "8-way kaleidoscope", "p4m · paint"), ("p4g", "Weathervane", "Quarter turns + mirrors", "p4g"),
-             ("tp1", "Honeycomb", "Hexagon slides", "p1"), ("tp2", "Waggle", "Hexagon half turns", "p2"), ("tpg", "Bee line", "Hexagon flip-slides", "pg"),
+             ("tp1", "Fedorov", "Hexagon slides", "p1"), ("tp2", "Waggle", "Hexagon half turns", "p2"), ("tpg", "Bee line", "Hexagon flip-slides", "pg"),
              ("p3", "Triskelion", "Third turns", "p3"), ("p6", "Pinwheel", "Sixth turns", "p6"), ("p31m", "Clover", "Third turns + mirrors", "p31m"),
              ("p3m1", "Prism", "6-way kaleidoscope", "p3m1"), ("p6m", "Snowflake", "12-way kaleidoscope", "p6m · paint"),
              ("fp3", "Whorl", "Fine third turns", "p3"), ("fp6", "Cogwheel", "Fine sixth turns", "p6"), ("fp31m", "Shamrock", "Fine third turns + mirrors", "p31m"),
              ("fp6m", "Mandala", "Fine 12-way kaleidoscope", "p6m"),
              ("pair:checker", "Harlequin", "Diamond checkerboard", "p1 · 2 tiles"), ("pair:squares", "Pythagoras", "Big & small squares", "p1 · 2 tiles"),
-             ("pair:octagon", "Stop signs", "Octagons & squares", "p1 · 2 tiles"), ("pair:circles", "Sparkle", "Circles & stars", "p1 · 2 tiles"),
+             ("pair:octagon", "Kepler tiling", "Octagons & squares", "p1 · 2 tiles"), ("pair:circles", "Sparkle", "Circles & stars", "p1 · 2 tiles"),
              ("pair:waves", "Ripple", "Wave strips", "p1 · 2 tiles"), ("pair:hexTri", "Corner cuts", "Hexagons & triangles", "p3 · 2 tiles"),
              ("pair:triChecker", "Sawtooth", "Triangle checkerboard", "p3 · 2 tiles"), ("pair:hexDiamond", "Cube trick", "Hexagons & diamonds", "p3 · 2 tiles"),
-             ("aper:spectre", "Ghost", "Spectre", "no repeat"), ("aper:hat", "Shapeshifter", "Hat to turtle", "no repeat"),
-             ("aper:penrose", "Fat & thin", "Penrose rhombs", "no repeat"), ("aper:kite", "Sun & star", "Penrose kite & dart", "no repeat"),
-             ("aper:ab", "Eightfold", "Ammann-Beenker", "no repeat"), ("aper:bee", "Golden bee", "Ammann A2", "no repeat")]
+             ("aper:spectre", "Spectre", "Smith and team, 2023", "no repeat"), ("aper:hat", "Hat to turtle", "Smith and team, 2023", "no repeat"),
+             ("aper:penrose", "Penrose rhombs", "Roger Penrose", "no repeat"), ("aper:kite", "Penrose kite & dart", "Roger Penrose", "no repeat"),
+             ("aper:ab", "Ammann-Beenker", "Ammann & Beenker", "no repeat"), ("aper:bee", "Ammann A2", "Robert Ammann", "no repeat")]
     tn = page.context.browser.new_page(viewport={"width": 1280, "height": 850})
     tn_errs = []
     tn.on("pageerror", lambda e: tn_errs.append(str(e)))
@@ -8281,7 +8281,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("three names: no two cards share a nickname, and none of the three lines is empty", len(set(nicks)) == len(nicks) and all(all(x for x in v) for v in cards.values()), nicks)
     tips = {k: v[3] for k, v in cards.items()}
     check("three names: each tooltip starts with the nickname and the descriptive name, and carries the orbifold with a decoder (Conway: *632 for p6m)",
-          all(tips[k].startswith(want[k][0] + ", " + want[k][1] + ".") for k in want) and "Conway: *632 (* mirrors meeting at 6-, 3- and 2-fold points)" in tips["p6m"]
+          all(tips[k].startswith(want[k][0] + (", found by " if k.startswith("aper:") else ", ") + want[k][1] + ".") for k in want) and "Conway: *632 (* mirrors meeting at 6-, 3- and 2-fold points)" in tips["p6m"]
           and all(("Conway:" in tips[k]) == (not k.startswith("aper:")) for k in want) and "only what you paint" in tips["p4m"], {k: tips[k] for k in ("p6m", "p4m", "aper:spectre")})
     sames = tn.evaluate("""()=>[[...$('sym').options].filter(o=>repInfo(o.value).name!==o.textContent).map(o=>o.value),
       [...$('family').options].filter(o=>o.value&&repInfo('pair:'+o.value).name!==o.textContent).map(o=>o.value),
@@ -8290,7 +8290,7 @@ with page_with_hooks(HOOK) as (page, errors):
     FIT = """()=>{const bad=[];for(const s of document.querySelectorAll('#repList section'))s.hidden=false;
       for(const b of document.querySelectorAll('#repList [data-rep]')){b.hidden=false;
         const n=b.querySelector('.rNick'),d=b.querySelector('.rName'),m=b.querySelector('small'),lh=parseFloat(getComputedStyle(d).lineHeight),rg=document.createRange();rg.selectNodeContents(n);
-        if(rg.getBoundingClientRect().width>n.getBoundingClientRect().width+0.05||n.getBoundingClientRect().height<1.35*parseFloat(getComputedStyle(n).fontSize)||n.getBoundingClientRect().bottom>d.getBoundingClientRect().top+0.5||Math.round(d.scrollHeight/lh)>2||m.scrollWidth>m.clientWidth+0.5||m.getBoundingClientRect().height>14||n.getBoundingClientRect().height>19
+        if(rg.getBoundingClientRect().width>n.getBoundingClientRect().width+0.05||n.getBoundingClientRect().height<1.35*parseFloat(getComputedStyle(n).fontSize)||n.getBoundingClientRect().bottom>d.getBoundingClientRect().top+0.5||Math.round(d.scrollHeight/lh)>2||m.scrollWidth>m.clientWidth+0.5||m.getBoundingClientRect().height>14||(n.getBoundingClientRect().height>19&&!b.classList.contains('rOwn'))||n.getBoundingClientRect().height>38
            ||Math.abs(d.getBoundingClientRect().height-2*lh)>1||m.getBoundingClientRect().right>b.getBoundingClientRect().right+0.5)bad.push(b.dataset.rep);}
       return bad;}"""
     tn_fit = tn.evaluate(FIT)
@@ -8298,7 +8298,7 @@ with page_with_hooks(HOOK) as (page, errors):
     tn.evaluate("repFilter()")
     # the "i" note: click, Esc (the note first, then the library), hover
     tn.click("#repInfo")
-    o1 = tn.evaluate("[!$('repNote').hidden,$('repInfo').getAttribute('aria-expanded'),$('repNote').textContent.includes('secret code'),$('repNote').textContent.includes('17 families'),!!$('repInfo').title]")
+    o1 = tn.evaluate("[!$('repNote').hidden,$('repInfo').getAttribute('aria-expanded'),$('repNote').textContent.includes('secret code'),$('repNote').textContent.includes('17 families')&&$('repNote').textContent.includes('Fedorov'),!!$('repInfo').title]")
     tn.click("#repInfo")
     o2 = tn.evaluate("$('repNote').hidden")
     tn.click("#repInfo")
