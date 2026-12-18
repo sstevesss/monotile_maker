@@ -35,8 +35,10 @@ Left, in order (each needs the owner's go first):
 1. Step 3: pushed 2026-12-18: Hexagons and diamonds (`hexDiamond`, Fine third turns; the owner's one pick). Twelve-sided starts and other
    fine pairs were not asked for. See ROADMAP "Phase 13 idea", Step 3.
 2. Step 4: pushed 2026-12-18: faster Grow/Carve (`components()` in 03 on a flat array; fp6 180 Grow p95 11.8 to 6.3 ms on this computer). See ROADMAP "Phase 13 idea", Step 4.
-3. Loose ends: 30-degree snapping for straight edges; a straighter two-tile split on fp3/fp6; turned fp6m copies
-   that meet only at a corner can share a colour.
+3. Loose ends (built 2026-12-19, not pushed; `reviews/13-fine-grid-loose-ends-plan.md`): fp6m now uses twelve colours so copies that touch
+   even at a corner never match; fp3/fp6 two-tile starts are equal halves cut along one straight line (options picture
+   `reviews/13-loose-ends-split-options.png`). 30-degree snapping: nothing to add, the app's Shift snaps already use 15-degree screen steps
+   (see CODE-NOTES "Phase 13 loose ends"); Hold to straighten has no snap.
 
 ## Other open items
 - I10 (three names on every library card, the "i" note, Fedorov/Kepler, discoverer credits, two-tile pictures): pushed 2026-12-18. Details: `CODE-NOTES.md` (Repeat library tabs, "Three names").
