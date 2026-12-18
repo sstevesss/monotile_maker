@@ -216,9 +216,9 @@ $('brushLib').onclick=()=>galOpen();
 // One tile, Two tiles and Never repeating (#modes) are its tabs: each shows only its own kinds (REP_TABS, in this order).
 // The chips narrow the tab down; a search looks through all three.
 const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p6m']],
-  ['Slide and turn','no mirrors: every edge can move',['p1','p2','p3','p4','p6','fp3','fp6','tp1','tp2']],
+  ['Slide and turn','no mirrors: every edge can move',['p1','p2','p3','p4','p6','fp3','fp6','qp4','qp4d','tp1','tp2']],
   ['With mirrors','blue ones are flipped over; mirror edges stay straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m','fp31m','tpg']],
-  ['Kaleidoscopes','fixed shapes, for painting',['pmm','p4m','p3m1','p6m','fp6m']],
+  ['Kaleidoscopes','fixed shapes, for painting',['pmm','p4m','qp4m','p3m1','p6m','fp6m']],
   ['Pairs','two tiles that fit together',['checker','squares','octagon','circles','waves','hexTri','triChecker','hexDiamond'].map(k=>'pair:'+k)],
   ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];
 const REP_TABS={1:['Popular','Slide and turn','With mirrors','Kaleidoscopes'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating']};

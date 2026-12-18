@@ -581,7 +581,7 @@ def kit_case(page, **o):
 record = "--record" in sys.argv
 record_more = "--record-more" in sys.argv
 record_saves = "--record-saves" in sys.argv  # only ever with the page from before a save-format change
-MIRROR_SYMS = {"pm", "cm", "pmg", "cmm", "p4g", "pmm", "p31m", "p3m1", "fp31m", "fp6m"}  # kinds of repeat with real mirrors (glides do not count)
+MIRROR_SYMS = {"pm", "cm", "pmg", "cmm", "p4g", "pmm", "p31m", "p3m1", "fp31m", "fp6m", "qp4m"}  # kinds of repeat with real mirrors (glides do not count)
 record_paint = "--record-paint" in sys.argv  # only after a deliberate change to the painting tools
 # tile counts tested on the triangle grid
 TRI_COUNTS = (1, 2)
@@ -694,13 +694,17 @@ with page_with_hooks(HOOK) as (page, errors):
           all(r["bad"] == 0 and r["colours"] == 4 for r in plans.values() if r["ops"] > 4) and sum(r["ops"] > 4 for r in plans.values()) >= 2, plans)
 
     # the fine grid's kinds of repeat obey the same rule (fp6m needs twelve colours: twelve copies meet at its sixth-turn point)
-    FINE_PLAN = """([sym,count])=>{fresh(54,sym,count);setup(S.N,S.sym);const seen=new Set();let bad=0,pairs=0;
+    FINE_PLAN = """([sym,count,N])=>{fresh(N,sym,count);setup(S.N,S.sym);const seen=new Set();let bad=0,pairs=0;
       for(let x=-G.W;x<2*G.W;x+=0.5)for(let y=-G.H;y<2*G.H;y+=0.5){const a=ownerAt(x+0.01,y+0.013),ca=colour(a.s,a.t);seen.add(ca);
         for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1],[0.5,0],[0,0.5]]){const b=ownerAt(x+dx+0.01,y+dy+0.013);if(is(a,b))continue;pairs++;if(colour(b.s,b.t)===ca)bad++;}}
       return {ops:G.ops.length,colours:seen.size,pairs,bad};}"""
-    fine_plans = {f"{sym}/{c}": page.evaluate(FINE_PLAN, [sym, c]) for sym in ("fp3", "fp6", "fp31m", "fp6m") for c in (1, 2)}
+    fine_plans = {f"{sym}/{c}": page.evaluate(FINE_PLAN, [sym, c, 54]) for sym in ("fp3", "fp6", "fp31m", "fp6m") for c in (1, 2)}
     check("fine grid: copies that touch, even at a corner, never share a colour (fp6m uses twelve colours)",
           all(r["bad"] == 0 and r["pairs"] > 0 for r in fine_plans.values()) and fine_plans["fp6m/1"]["colours"] == 12, fine_plans)
+    # the same for the fine squares (qp4m: eight copies meet at its quarter-turn point, so eight colours)
+    sq_plans = {f"{sym}/{c}": page.evaluate(FINE_PLAN, [sym, c, 32]) for sym in ("qp4", "qp4d", "qp4m") for c in (1, 2)}
+    check("fine squares: copies that touch, even at a corner, never share a colour (qp4m uses eight colours)",
+          all(r["bad"] == 0 and r["pairs"] > 0 for r in sq_plans.values()) and sq_plans["qp4m/1"]["colours"] == 8, sq_plans)
     page.evaluate("fresh(32,'p1',1);setup(S.N,S.sym)")
 
     problems = page.evaluate(GRID_PARTS)
@@ -1048,6 +1052,33 @@ with page_with_hooks(HOOK) as (page, errors):
         sdrag(40, 30)
         result = fsq.evaluate(INVARIANTS)
         check(f"fine squares {sym}: a stroke painted with the mouse follows a push, tiles stay gap-free", n0 > 0 and result == [0, True, True, True], [n0, result])
+    # a fair brush (phase 15 step 1): at the same Detail level and zoom the sculpt brush, the push reach and the paint pen are as wide on
+    # screen as on the square grid (a lattice unit is the same number of pixels at one Detail whatever the grid: bu() is 1), within 5%;
+    # and a line really painted with the mouse is as thick as the square grid's
+    zoom0, pen0 = fsq.evaluate("[$('zoom').value,$('pen').value]")
+    BRUSHES = """([sym,N,count])=>{fresh(N,sym,count);setSlider('brush',10);setSlider('pen',6);setSlider('zoom',50);cache=null;refresh();draw();
+      const M=screen();return [(2*bv()-1)*M.s,pushRadius(M),brushPx(M),bu()];}"""
+    LINE = """()=>{draw();const b=cv.getBoundingClientRect(),dpr=cv.width/cv.clientWidth,x=Math.round(b.width/2*dpr),yc=Math.round(b.height/2*dpr),d=ctx.getImageData(x,0,1,cv.height).data;
+      const red=y=>{const i=4*y;return d[i]>120&&d[i+1]<90&&d[i+2]<85;};if(!red(yc))return 0;let a=yc,z=yc;while(red(a-1))a--;while(red(z+1))z++;return (z-a+1)/dpr;}"""
+    fair = {}
+    for N in [16, 32, 64]:
+        base = fsq.evaluate(BRUSHES, ["p4", N, 1])
+        for sym in ["qp4", "qp4d"]:
+            fair[f"{sym}/{N}"] = [round(a / b, 3) for a, b in zip(fsq.evaluate(BRUSHES, [sym, N, 1]), base)]
+    fsq.evaluate("()=>{setTool('paint');setPaintTool('pencil');setInk('#c0392b');return 1}")
+    widths = {}
+    for sym in ["p4", "qp4", "qp4d"]:
+        fsq.evaluate("([sym,N])=>{fresh(N,sym,1);setSlider('pen',6);setSlider('zoom',50);cache=null;refresh();draw();}", [sym, 32])
+        box = fsq.locator("#c").bounding_box()
+        fsq.mouse.move(box["x"] + box["width"] / 2 - 40, box["y"] + box["height"] / 2)
+        fsq.mouse.down()
+        fsq.mouse.move(box["x"] + box["width"] / 2 + 40, box["y"] + box["height"] / 2, steps=8)
+        fsq.mouse.up()
+        fsq.wait_for_timeout(200)
+        widths[sym] = fsq.evaluate(LINE)
+    fsq.evaluate("([z,p])=>{setTool('push');setSlider('zoom',z);setSlider('pen',p);}", [zoom0, pen0])
+    check("fine squares: a fair brush: brush circle, push reach and pen are the square grid's size on screen at the same Detail and zoom (within 5%), and a painted line is as thick",
+          all(abs(r - 1) < 0.05 for v in fair.values() for r in v) and widths["p4"] > 8 and all(abs(widths[k] / widths["p4"] - 1) < 0.05 for k in ("qp4", "qp4d")), [fair, widths])
     # a mark painted on the kaleidoscope turns up eight times round a quarter-turn point: four turned, four flipped
     fsq.evaluate("()=>{$('sym').value='qp4m';$('sym').onchange();setTool('paint');setPaintTool('pencil');setInk('#c0392b');setSlider('pen',24);cache=null;draw();}")
     spot = fsq.evaluate("""()=>{const M=screen(),b=cv.getBoundingClientRect(),q=G.centres.reduce((a,c)=>[a[0]+c[0]/G.K,a[1]+c[1]/G.K],[0,0]),m=P(M,...q);return [b.left+m[0],b.top+m[1]];}""")
@@ -1080,6 +1111,23 @@ with page_with_hooks(HOOK) as (page, errors):
         page.mouse.move(x + random.randint(-70, 70) * 0.8, y + random.randint(-70, 70), steps=6)
         page.mouse.up()
 
+    # the fine squares (phase 15 step 1), before the others, with the random numbers put back, so the later checks draw what they always drew
+    rstate_sq = random.getstate()
+    for sym in ["qp4", "qp4d", "qp4m"]:
+        for mode in ["1", "2"]:
+            sculpt(page)
+            to_mode(page, mode)
+            pattern(page)
+            page.click(f'[data-sym="{sym}"]')
+            for tool in "1112233":
+                page.keyboard.press(tool)
+                drag()
+            page.keyboard.press("1")
+            for _ in range(5):
+                drag()
+            result = page.evaluate(INVARIANTS)
+            check(f"{sym}, {mode} tile(s): gap-free after push/grow/carve", result == [0, True, True, True], result)
+    random.setstate(rstate_sq)
     for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp31m", "fp6m"]:
         for mode in ["1", "2"]:
             sculpt(page)
@@ -1887,10 +1935,10 @@ with page_with_hooks(HOOK) as (page, errors):
       for(const side of tileSides())for(const i of side.idx){const q=ap(inv(side.nb.t),...side.loop.raw[i]);
         if(!verts[side.nb.s].has(Math.round(q[0])+','+Math.round(q[1]))||Math.abs(q[0]-Math.round(q[0]))+Math.abs(q[1]-Math.round(q[1]))>1e-9)out.bad++;}
       const m=symmetryMarks(0);out.turns=[...new Set(m.turns.map(x=>x.k))].sort();out.mirrors=m.mirrors.length;return out;}"""
-    want_turns = {"p1": [], "p2": [2], "p4": [2, 4], "pg": [], "pgg": [2], "pm": [], "cm": [], "pmg": [2], "cmm": [2], "p4g": [2, 4], "pmm": [2], "p3": [3], "p6": [2, 3, 6], "p31m": [3], "p3m1": [3], "fp31m": [3], "fp6m": [2, 3, 6]}
+    want_turns = {"p1": [], "p2": [2], "p4": [2, 4], "pg": [], "pgg": [2], "pm": [], "cm": [], "pmg": [2], "cmm": [2], "p4g": [2, 4], "pmm": [2], "p3": [3], "p6": [2, 3, 6], "p31m": [3], "p3m1": [3], "fp31m": [3], "fp6m": [2, 3, 6], "qp4": [2, 4], "qp4d": [2, 4], "qp4m": [2, 4]}
     page.evaluate("localStorage.setItem('monotile-hello','seen')")
     results, rstate = {}, random.getstate()
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp31m", "fp6m"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp31m", "fp6m", "qp4", "qp4d", "qp4m"]:
         for mode in ["1", "2"]:
             to_mode(page, mode)
             pattern(page)
@@ -1934,7 +1982,7 @@ with page_with_hooks(HOOK) as (page, errors):
           const q=ap(comp([1,0,0,1,i*G.W,j*G.H],op),...m);if(Math.hypot(q[0]-m[0],q[1]-m[1])<1e-6)return true;}return false;});
         if(!near(s,m)||!onMirror)out.bad++;}));return out;}"""
     results, rstate = {}, random.getstate()
-    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp31m", "fp6m"]:
+    for sym in ["p1", "p2", "p4", "pg", "pgg", "pm", "cm", "pmg", "cmm", "p4g", "pmm", "p3", "p6", "p31m", "p3m1", "fp31m", "fp6m", "qp4", "qp4d", "qp4m"]:
         for mode in ["1", "2"]:
             to_mode(page, mode)
             pattern(page)
@@ -2017,11 +2065,11 @@ with page_with_hooks(HOOK) as (page, errors):
       [...(h.closest('details')?h.closest('details').querySelector('.cards'):h.nextElementSibling).querySelectorAll('[data-sym]')].map(b=>b.dataset.sym+':'+b.textContent.trim())])""")
     folded = not kal_folded
     check("the picture cards come in three groups (no mirrors, with mirrors, kaleidoscopes folded shut), with their plain names",
-          cards == [["Slide and turn", ["p1:Slides only", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns", "fp3:Fine third turns", "fp6:Fine sixth turns", "tp1:Hexagon slides", "tp2:Hexagon half turns"]],
+          cards == [["Slide and turn", ["p1:Slides only", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns", "fp3:Fine third turns", "fp6:Fine sixth turns", "qp4:Fine quarter turns", "qp4d:Diamond quarter turns", "tp1:Hexagon slides", "tp2:Hexagon half turns"]],
                     ["With mirrors", ["pg:Flip-slides", "pgg:Crossed flip-slides", "pm:Mirror strips", "cm:Staggered mirrors",
                                       "pmg:Mirror strips + half turns", "cmm:Staggered mirror boxes",
                                       "p4g:Quarter turns + mirrors", "p31m:Third turns + mirrors", "fp31m:Fine third turns + mirrors", "tpg:Hexagon flip-slides"]],
-                    ["Kaleidoscopes", ["pmm:Mirror boxes", "p4m:8-way kaleidoscope", "p3m1:6-way kaleidoscope", "p6m:12-way kaleidoscope", "fp6m:Fine 12-way kaleidoscope"]]] and folded is False, [cards, folded])
+                    ["Kaleidoscopes", ["pmm:Mirror boxes", "p4m:8-way kaleidoscope", "qp4m:Fine 8-way kaleidoscope", "p3m1:6-way kaleidoscope", "p6m:12-way kaleidoscope", "fp6m:Fine 12-way kaleidoscope"]]] and folded is False, [cards, folded])
 
     # ----- phase 9e: fixed shapes. With one tile, every edge of Mirror boxes and Triangle kaleidoscope is a mirror:
     # sculpting, smoothing, roundest, mutations and fitting change nothing and say why; painting works; two tiles sculpt
@@ -8409,6 +8457,7 @@ with page_with_hooks(HOOK) as (page, errors):
              ("tp1", "Fedorov", "Hexagon slides", "p1"), ("tp2", "Waggle", "Hexagon half turns", "p2"), ("tpg", "Bee line", "Hexagon flip-slides", "pg"),
              ("p3", "Triskelion", "Third turns", "p3"), ("p6", "Pinwheel", "Sixth turns", "p6"), ("p31m", "Clover", "Third turns + mirrors", "p31m"),
              ("p3m1", "Prism", "6-way kaleidoscope", "p3m1"), ("p6m", "Snowflake", "12-way kaleidoscope", "p6m · paint"),
+             ("qp4", "Whirligig", "Fine quarter turns", "p4"), ("qp4d", "Argyle", "Diamond quarter turns", "p4"), ("qp4m", "Compass rose", "Fine 8-way kaleidoscope", "p4m"),
              ("fp3", "Whorl", "Fine third turns", "p3"), ("fp6", "Cogwheel", "Fine sixth turns", "p6"), ("fp31m", "Shamrock", "Fine third turns + mirrors", "p31m"),
              ("fp6m", "Mandala", "Fine 12-way kaleidoscope", "p6m"),
              ("pair:checker", "Harlequin", "Diamond checkerboard", "p1 · 2 tiles"), ("pair:squares", "Pythagoras", "Big & small squares", "p1 · 2 tiles"),
@@ -8432,7 +8481,7 @@ with page_with_hooks(HOOK) as (page, errors):
     want = {k: [n, d, m] for k, n, d, m in THREE}
     got3 = {k: v[:3] for k, v in cards.items()}
     check("three names: every Repeat library card (38 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
-          got3 == want and len(want) == 38, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
+          got3 == want and len(want) == 41, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
     nicks = [v[0] for v in cards.values()]
     check("three names: no two cards share a nickname, and none of the three lines is empty", len(set(nicks)) == len(nicks) and all(all(x for x in v) for v in cards.values()), nicks)
     tips = {k: v[3] for k, v in cards.items()}
@@ -8485,7 +8534,7 @@ with page_with_hooks(HOOK) as (page, errors):
     f6, f7, f8 = lib_find("six-way kaleidoscope"), lib_find("big and small"), lib_find("hexagon slide")
     tn.fill("#repFind", "")
     check("three names: the library search finds a card by nickname, by symbol (p6m finds both, pg finds Footsteps and Bee line), by orbifold and by its old name",
-          f1 == ["p4m"] and {"p6m", "fp6m"} <= set(f2) and {"pg", "tpg"} <= set(f3) and "p4g" in f4 and "p6m" in f6 and "pair:squares" in f7 and "tp1" in f8,
+          set(f1) == {"p4m", "qp4m"} and {"p6m", "fp6m"} <= set(f2) and {"pg", "tpg"} <= set(f3) and "p4g" in f4 and "p6m" in f6 and "pair:squares" in f7 and "tp1" in f8,
           [f1, f2, f3, f4, f5, f6, f7, f8])
     def any_find(q):
         return tn.evaluate("(q)=>{cmdList=cmdAll();$('cmdIn').value=q;cmdFind();return cmdRows.slice(0,3).map(c=>c.name)}", q)
@@ -8505,7 +8554,7 @@ with page_with_hooks(HOOK) as (page, errors):
     tn.wait_for_timeout(200)
     two_tab = tn.evaluate(TWOCARDS)
     singles = [k for k in two_tab if not k.startswith("pair:")]
-    check("two tile pictures: the Two tiles tab shows 22 one-tile kinds besides the pairs, none of them a paint-only kaleidoscope", len(singles) == 22 and "p4m" not in singles and "p6m" not in singles, singles)
+    check("two tile pictures: the Two tiles tab shows 25 one-tile kinds besides the pairs, none of them a paint-only kaleidoscope", len(singles) == 25 and "p4m" not in singles and "p6m" not in singles, singles)
     check("two tile pictures: every non-pair card there has a picture different from its One tile card, a maths line ending in '2 tiles' and the tooltip line",
           all(two_tab[k][0] != one_tab[k][0] and two_tab[k][1].endswith(" · 2 tiles") and two_tab[k][2].endswith("Two tiles: A and B share this repeat.") for k in singles)
           and two_tab["p4"][1] == "p4 · 2 tiles", [k for k in singles if two_tab[k][0] == one_tab[k][0] or not two_tab[k][1].endswith(" · 2 tiles")])
