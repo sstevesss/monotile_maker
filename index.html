@@ -1678,10 +1678,22 @@ function tilePixels(s){
   return out;
 }
 function components(s){
-  const id=(x,y)=>(x+32768)*65536+(y+32768),left=new Map(tilePixels(s).map(p=>[id(p[0],p[1]),p])),out=[];
-  while(left.size){
-    const [key,start]=left.entries().next().value;left.delete(key);const c=[start];
-    for(let i=0;i<c.length;i++)for(const [dx,dy] of GRID.steps(c[i][0],c[i][1])){const q=id(c[i][0]+dx,c[i][1]+dy),p=left.get(q);if(p){left.delete(q);c.push(p);}}
+  // same order of work as a Map of the cells (first cell not yet taken starts a part; neighbours in GRID.steps order),
+  // but with a flat array over the tile's bounding box: no hashing of big numbers, which was most of the time at Fine
+  const px=tilePixels(s),n=px.length,out=[];
+  if(!n)return out;
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  for(let i=0;i<n;i++){const p=px[i];if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}
+  const w=x1-x0+1,h=y1-y0+1,at=new Int32Array(w*h);     // position in px plus 1; 0 = no cell / already taken
+  for(let i=0;i<n;i++){const j=(px[i][1]-y0)*w+px[i][0]-x0;if(!at[j])at[j]=i+1;}
+  let first=0;
+  for(;;){
+    while(first<n&&!at[(px[first][1]-y0)*w+px[first][0]-x0])first++;
+    if(first>=n)break;
+    const start=px[first];at[(start[1]-y0)*w+start[0]-x0]=0;const c=[start];
+    for(let i=0;i<c.length;i++){const cx=c[i][0],cy=c[i][1],st=GRID.steps(cx,cy);
+      for(let k=0;k<st.length;k++){const X=cx+st[k][0]-x0,Y=cy+st[k][1]-y0;
+        if(X<0||X>=w||Y<0||Y>=h)continue;const j=Y*w+X,a=at[j];if(a){at[j]=0;c.push(px[a-1]);}}}
     out.push(c);
   }
   return out.sort((a,b)=>b.length-a.length);
