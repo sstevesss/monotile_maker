@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ███████████████████░  51 of 52 phases (98%)
+Overall      ███████████████████░  52 of 53 phases (98%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -25,12 +25,13 @@ Overall      ███████████████████░  51 of
 ✅ Drawing with objects (cut, copy, paste, object list)            done
 ✅ Hexagon + triangle pairs                                       done
 ✅ Hexagon slide, half turns and flip-slides on triangles         done
+✅ Three names on every repeat card (nickname, name, maths code)  done
 🔶 Print-ready kits (laser sheets, multi-colour 3D)              first version
 ⬜ Photos in tiles                                                 planned
 🔶 A finer triangle grid (12 straight directions)                step 4 of 4: faster Grow at Fine detail
 ```
 
-Updated 2026-12-18 (straight Repeat library pictures too). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-18 (three names on every Repeat library card, and the "i" note). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
