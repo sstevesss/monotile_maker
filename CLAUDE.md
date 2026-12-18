@@ -40,8 +40,10 @@ that every session needs here.
 `ROADMAP.md` holds the owner's briefs word for word, the decisions made, and the phase list with status; read the part
 for the phase in hand. Work one phase at a time: run `tests/check.py` and `tests/bench.py` before and after, commit per
 phase, update ROADMAP.md, `CODE-NOTES.md` and (if needed) this file, then stop and tell the owner what changed, what to try
-and what was not tested. **Do not push until the owner has tried it and said yes.** Sub-agents (Sonnet) only for review and
-testing, not parallel edits. Add a check before refactoring an area that has none.
+and what was not tested. **Do not push until the owner has tried it and said yes.** Division of work (owner, 2026-12-18):
+Opus plans, designs the architecture, writes the brief (a plan file in `reviews/`, like `13-fine-grid-step2-plan.md`) and
+checks the result; a Sonnet sub-agent does the coding, check runs and reviews; Haiku does wide searches. One builder at a
+time, never two agents editing the same files. Small edits are not worth a cold-starting agent. Add a check before refactoring an area that has none.
 
 **Where things stand: `HANDOVER.md`** (what is live, what is left, known flaky checks). Recently done and pushed: drawing
 with objects (I8 steps 1-3: copy/paste `08h`, corner shapes `08i`, select reshaping in `08e`, the object list `08j`/`17i`),
