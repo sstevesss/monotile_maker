@@ -9092,12 +9092,12 @@ check("the preview card tags exist (title, description, type, url, theme colour,
       all(k in _meta for k in ("description", "theme-color", "og:title", "og:description", "og:type", "og:url", "og:image", "twitter:card", "twitter:image"))
       and _meta["twitter:card"] == ["summary_large_image"] and _meta["og:url"] == [_BASE], sorted(_meta))
 _imgs = _meta.get("og:image", []) + _meta.get("twitter:image", [])
-check("the preview image addresses are absolute and name files that exist in the repo (GIF first, PNG second)",
-      len(_meta.get("og:image", [])) == 2 and all(u.startswith(_BASE + "assets/") and (ROOT / u[len(_BASE):]).is_file() for u in _imgs)
-      and _meta["og:image"][0].endswith(".gif") and _meta["og:image"][1].endswith(".png") and _meta["twitter:image"][0].endswith(".png"), _imgs)
+check("the preview image addresses are absolute and name files that exist in the repo (one og:image, the GIF, as Discord shows every og:image; twitter:image the still PNG)",
+      len(_meta.get("og:image", [])) == 1 and all(u.startswith(_BASE + "assets/") and (ROOT / u[len(_BASE):]).is_file() for u in _imgs)
+      and _meta["og:image"][0].endswith(".gif") and _meta["twitter:image"][0].endswith(".png"), _imgs)
 check("every image has a type, width, height and alt text",
-      len(_meta.get("og:image:type", [])) == 2 and len(_meta.get("og:image:width", [])) == 2 and len(_meta.get("og:image:height", [])) == 2
-      and len(_meta.get("og:image:alt", [])) == 2 and all(len(a) > 20 for a in _meta["og:image:alt"]), {k: v for k, v in _meta.items() if k.startswith("og:image:")})
+      len(_meta.get("og:image:type", [])) == 1 and len(_meta.get("og:image:width", [])) == 1 and len(_meta.get("og:image:height", [])) == 1
+      and len(_meta.get("og:image:alt", [])) == 1 and all(len(a) > 20 for a in _meta["og:image:alt"]), {k: v for k, v in _meta.items() if k.startswith("og:image:")})
 _gif, _png = ROOT / "assets" / "preview.gif", ROOT / "assets" / "preview.png"
 _g, _p = _Img.open(_gif), _Img.open(_png)
 check("preview.png is 1200 x 630 and under 600 KB; preview.gif is 600 x 315 and under 4 MB",
