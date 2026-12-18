@@ -100,7 +100,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 11 | Print-ready kits | L-XL | First version pushed 2026-12-17 (owner: push it live; 3MFs sliced in PrusaSlicer 2.7, SVGs opened in Inkscape): Share > Print kit (laser sheet SVG, shared edges cut once; 3D bed as multi-colour 3MF or STL, straight walls, fit clearance). Next: painting as raised colour, engraving, better nesting, never-repeating kits |
 | 12 | Photo or texture inside a tile | M | After the paint update and the reviews |
 | 13 | A finer triangle grid: twelve straight directions (see "Phase 13 idea") | L | Prototype, step 1 (Fine third/sixth turns) and step 2 (Fine kaleidoscopes) pushed 2026-12-18; step 3 built (2026-12-18, not pushed): Hexagons and diamonds only (the owner's pick); step 4 (faster Grow, fp6 180 p95 12 to 6 ms) built, not pushed (see "Phase 13 idea") |
-| 14 | Slide, Half turns and Flip-slides on the triangle grid: a straight hexagon whose three pairs of opposite sides move freely (`reviews/14-hexagon-slides-plan.md`) | M | Owner's ask, 2026-12-18 ("Yes, add both"); planned, to build after the straight library pictures |
+| 14 | Slide, Half turns and Flip-slides on the triangle grid: a straight hexagon whose three pairs of opposite sides move freely (`reviews/14-hexagon-slides-plan.md`) | M | Built 2026-12-18, not pushed: Hexagon slide (`tp1`), Hexagon half turns (`tp2`), Hexagon flip-slides (`tpg`); `tpgg` left out (see "Phase 14 notes") |
 | I9 | Repeat library pictures drawn as each kind's straight starting tile, birds kept (owner, 2026-12-18: "just do it straight with the birds, let the user discover the curve pushing themselves") | S | Built and merged 2026-12-18 (`tools/make_repeats.py`: smoothing 0, no character, `LOOK.tol`); not pushed |
 | I1 | An ideas box: people using the app can send suggestions (see "Asked for later" below) | S | Built and pushed 2026-12-16: "Suggest an idea" in the menu, the phones' Menu and Find anything opens the Ideas category of GitHub Discussions (turned on by the owner the same day). Also a one-time note beside the view bar after a minute of use on a first visit (owner's ask) |
 | R3 | Retire the old side menus: everything found only there gets a place in the new design (`reviews/R3-old-menus.md`) | M-L | Reviewed 2026-12-13, choices made. Done and pushed: steps 1 to 4 on 2026-12-13, 5 to 7 on 2026-12-14 |
@@ -945,6 +945,30 @@ Owner's ask after phase 10: record this in the plan ("we can probably think of a
   file + link, library pick + Undo, Find anything, real-mouse push/grow/carve/smooth); the pair counts in two older checks went 7 to 8. No new golden labels (the golden
   family loops never walk `TFAMILIES`). Build at Detail 180 (pickFamily, median of 7): 17 ms (`bench_fine.py` row "pair hexDiamond build").
   Picking it from the library on a square tile lands on Detail 90 (middle size). Not tested: a real phone, 3D/print of it.
+
+### Phase 14 notes: Hexagon slide, Hexagon half turns, Hexagon flip-slides (built 2026-12-18, not pushed; plan `reviews/14-hexagon-slides-plan.md`)
+Owner: "can we do that?" / "Yes, add both" / "build". Three new kinds on the TRIANGLE grid (`TRIANGLE.groups`), all with the same starting tile as
+third turns: the straight regular hexagon of side r = T/3 (T = Detail, 18/36/72, so r = 6/12/24) centred at (r,0), sides on grid lines, 2T*T/3 cells
+(216/864/3456, equal to p3's). Hexagon centres form the lattice L spanned by a=(2r,-r) and b=(r,r) (a+b=(3r,0), 2b-a=(0,3r)).
+- **`tp1` Hexagon slide**: W x H = T x T, ops I, T(r,r), T(2r,2r) (3 copies). No turns at all.
+- **`tp2` Hexagon half turns**: W x H = 2T x T, `closure` of T(2r,-r) (the slide a) and the half turn x -> (3r,r)-x (6 maps). The half turn sends the
+  hexagon at (r,0) to the one at (r,0)+b. Its turning points are side middles only (the b-sides and the sides between a and b: those sides map onto
+  themselves reversed, so they must stay S-shaped; the a-sides are matched by the slide); never the hexagon's middle, a corner or a triangle's middle.
+- **`tpg` Hexagon flip-slides**: W x H = T x 2T, `closure` of the glide [1,0,1,-1,r,r] (MX in the grid line v = r/2, then a slide of 3r/2 along it:
+  (u,v) -> (u+v+r, r-v)) and T(r,-2r) (6 maps). A glide has no fixed point, so a triangle can never land on itself. Its line is a grid line (r is even).
+  A side's partner is not always the opposite side: pushing the side towards sector 0 (offset (r,-r/2)) moves sector 4 (offset (-r/2,-r/2)), checked.
+- Hooks: `names` (cards "Hexagon slide", "Hexagon half turns", "Hexagon flip-slides"), `start()` (the hexagon; r = N/3 because tp2's W is 2T), hidden `#sym` options,
+  pattern-page cards (tp1, tp2 after fp6 in Slide and turn, tpg after fp31m in With mirrors) and Repeat library (`REP_GROUPS`), library pictures by
+  `tools/make_repeats.py` (3 new lines in 28b, drawn straight: warm = slid or turned, blue = flipped), Find anything (by `REP_GROUPS`). No mirror marks (`MIRROR_SYMS` unchanged).
+  Corner angle stays 60, no Stretch. `tpgg` (flip-slides both ways) was left out: its glide across the grid lines cuts triangles and needs a bigger repeat; nobody asked.
+- **A bug the new kinds exposed**: `TRIANGLE.base()` cached its cells by `N:ops:W:H`, and tp1 (3 maps, T x T) has the same key as p3, so whichever was
+  built first gave its cells to the other (a check part failed only in a long run). The key now also holds the first non-identity map. Cells of existing kinds are unchanged
+  (golden files unchanged). The fine grid's `base()` has the same style of key (no clash yet).
+- Checks: new part "hexagon slides" (18 + 7 checks: whole numbers, every base cell matched once per map, copies agree, cell count = 2N*N/3, no turning point inside the
+  hexagon or on a corner, 6 corners all 120 degrees, for each kind at 18/36/72 and one/two tiles; a real-mouse push on one side changes that side and its partner only and the
+  partner loses what the side gained (tp1/tp2 partner = opposite side, tpg = sector 4); file + link round trip; Detail changes; library pick + Undo; Find anything). TRI_START now expects 6
+  corners for tp* with one tile. `golden_tri.json`: 87 new `tp*` labels (`--record-fine` adds `fp*` and `tp*` labels that are missing); every existing entry unchanged.
+  Surprise me draws from every kind, but no seeded check shifted (none had to be re-seeded).
 
 ## Paint update (planned 2026-12-05)
 The owner's brief is saved word for word in `PAINT_BRIEF.md`; the look reference for magic brushes and effects is

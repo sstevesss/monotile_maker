@@ -35,7 +35,7 @@ Left, in order (each needs the owner's go first):
    that meet only at a corner can share a colour.
 
 ## Other open items
-- Repeat library pictures drawn straight (I9): built and merged 2026-12-18, not pushed. Then phase 14, Slide/Half turns/Flip-slides on the
-  triangle grid (`reviews/14-hexagon-slides-plan.md`, owner said yes).
+- Phase 14 (Hexagon slide / half turns / flip-slides on the triangle grid, `tp1`/`tp2`/`tpg`): BUILT 2026-12-18, not pushed. Notes: ROADMAP "Phase 14 notes". `tpgg` left out. New check part "hexagon slides"; bench rows `72 tp1/tp2/tpg`.
+- Repeat library pictures drawn straight (I9): built and merged 2026-12-18, not pushed.
 - Phase 11 print kit: first version live; pushed tiles fall back to row packing (about half as many per sheet).
 - Phase 12 (photos in tiles) not started. See ROADMAP for the rest.

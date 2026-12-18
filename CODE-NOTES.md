@@ -239,7 +239,10 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
   mirror runs along edges: no cell maps onto itself. Starting tiles come from `TRIANGLE.start` (straight
   edges: p3 a regular hexagon, p6 and p31m four-sided shapes), laid out by `startTile` in `fresh()` as the
   copy nearest the middle of the view. Never change `base()` order: saved files store one entry per base
-  cell in that order (a check guards it); change `start` instead. `p6m` needs mirrors through triangle middles, which
+  cell in that order (a check guards it); change `start` instead.
+  Phase 14 added `tp1` (Hexagon slide, T x T, 3 maps), `tp2` (Hexagon half turns, 2T x T, 6 maps) and `tpg` (Hexagon flip-slides, T x 2T, 6 maps): the
+  same regular hexagon of side T/3 as p3 (`start` uses N/3, not W/3), maps worked out in the comment above `tp1` and in ROADMAP "Phase 14 notes"; the
+  `base()` cache key holds the first non-identity map because tp1 and p3 share N, W, H and map count. `p6m` needs mirrors through triangle middles, which
   would cut cells, so it is the p3m1 triangle with those mirrors acting on paint only (9f); `p3m1` needs a repeat turned 30
   degrees as a smallest repeat, but works as a 3t x 3t repeat (added in 9e). Base cells are the
   triangles nearest a point (one per matching set), cached per size.
