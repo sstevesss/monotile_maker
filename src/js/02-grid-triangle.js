@@ -20,6 +20,17 @@ const TRIANGLE={
   groups:{
     p3:T=>({W:T,H:T,ops:[I,R3,R3b]}),
     p6:T=>({W:T*4/3,H:T*4/3,ops:R6s}),
+    // phase 14: the hexagon kinds with no turning round the middle. r = T/3 is the side of the starting hexagon (centre (r,0));
+    // the hexagons' centres form the lattice spanned by a=(2r,-r) and b=(r,r) (a+b=(3r,0), 2b-a=(0,3r)).
+    //   tp1 Slide: every copy is a plain slide, the three slides inside the repeat are (0,0), (r,r), (2r,2r).
+    //   tp2 Half turns: a half turn x -> (3r,r)-x moves the hexagon at (r,0) to (r,0)+b; with the slide a (and 2b) that is the group
+    //     of index 2 in the centres lattice. Its turning points are the middles of sides only (centre + a half-sum of two centres),
+    //     never a corner and never the middle of a hexagon or of a triangle. W x H = 2T x T holds 6 copies.
+    //   tpg Flip-slides: MX in the grid line v = r/2, then a slide of 3r/2 along it, x -> (u+v+r, r-v): the hexagon at (r,0) goes to
+    //     (r,0)+b. With the slide a-b=(r,-2r) that is the group (a glide has no fixed point); W x H = T x 2T holds 6 copies.
+    tp1:T=>{const r=T/3;return {W:T,H:T,ops:[I,[1,0,0,1,r,r],[1,0,0,1,2*r,2*r]]};},
+    tp2:T=>{const r=T/3;return {W:2*T,H:T,ops:closure(2*T,T,[[1,0,0,1,2*r,-r],[-1,0,0,-1,3*r,r]])};},
+    tpg:T=>{const r=T/3;return {W:T,H:2*T,ops:closure(T,2*T,[[1,0,1,-1,r,r],[1,0,0,1,r,-2*r]])};},
     p31m:T=>({W:T*4/3,H:T*4/3,ops:[I,R3,R3b,MX,comp(MX,R3),comp(MX,R3b)]}),
     // phase 9e. p3m1: the triangle (0,0),(t,0),(0,t) between three mirrors, t = 5/6 of the detail size so the tile
     // has about as many cells as p3's. Locked in One tile. Colours: mirrored copies (pointing down) share the fourth
@@ -36,7 +47,10 @@ const TRIANGLE={
   angle:60,
   sizes:[18,36,72],
   cells:'triangles',
-  names:{p3:['Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles'],
+  names:{tp1:['Hexagon slide','Copies of a hexagon only slide, never turn: each pair of opposite sides can be shaped on its own. Uses a grid of triangles'],
+    tp2:['Hexagon half turns','Copies of a hexagon turn half way round about the middle of a side. Uses a grid of triangles'],
+    tpg:['Hexagon flip-slides','Copies of a hexagon are flipped over and slid along a line, row by row. Uses a grid of triangles'],
+    p3:['Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles'],
     p6:['Sixth turns','Copies turn a sixth of the way round, six around each turning point. Uses a grid of triangles'],
     p31m:['Third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. Uses a grid of triangles'],
     p3m1:['Triangle kaleidoscope','Copies are mirrored across every edge of a triangle, like a kaleidoscope. The tile stays a triangle: paint it, or split it into two tiles. Uses a grid of triangles'],
@@ -46,7 +60,7 @@ const TRIANGLE={
   // One triangle from each matching set: those nearest a point near the middle of the screen, so the
   // starting tile is a compact six-sided patch. Worked out once per size and group.
   base(N,Gr){
-    const memo=N+':'+Gr.ops.length+':'+Gr.W+':'+Gr.H;
+    const memo=N+':'+Gr.ops.length+':'+Gr.W+':'+Gr.H+':'+Gr.ops[1].join(',');   // (tp1 and p3 both have 3 maps on a T x T repeat: the maps tell them apart)
     if(triBase.has(memo))return triBase.get(memo);
     const W=Gr.W,H=Gr.H,want=2*W*H/Gr.ops.length,c=[N/2+0.0123,N/2+0.0371],cand=[];
     for(let uy=-N;uy<2*N;uy++)for(let x=-2*N;x<4*N;x++){
@@ -70,11 +84,13 @@ const TRIANGLE={
   // coordinates (box: the units [u0,u1) x [v0,v1) it lies in). base() picks which cell of each matching set
   // is stored; this only says where each set's cell sits in the first tile, so saved files are unaffected.
   //   p3:   a regular hexagon of side W/3 centred at (W/3,0); turning points at its corners.
+  //   tp1, tp2, tpg: the same hexagon, side T/3 (r = N/3, N the Detail).
   //   p6:   (0,0),(r,0),(r,r),(0,2r) with r=W/3: sixth-turn point at the origin, third-turn point at (r,r).
   //   p31m: (0,0),(2r,0),(r,r),(0,r): a third of the triangle between three mirrors, turned about its middle.
   //   p3m1: (0,0),(r,0),(0,r): the mirror triangle itself (r = t).
   start(Gr){
     const r=Gr.W/3;
+    if(Gr.sym==='tp1'||Gr.sym==='tp2'||Gr.sym==='tpg'){const q=Gr.N/3;return {box:[0,2*q,-q,q],inside:(u,v)=>Math.max(Math.abs(u-q),Math.abs(v),Math.abs(u-q+v))<q};}
     if(Gr.sym==='p3')return {box:[0,2*r,-r,r],inside:(u,v)=>Math.max(Math.abs(u-r),Math.abs(v),Math.abs(u-r+v))<r};
     if(Gr.sym==='p6')return {box:[0,r,0,2*r],inside:(u,v)=>u<r&&u+v<2*r};
     if(Gr.sym==='p31m')return {box:[0,2*r,0,r],inside:(u,v)=>v<r&&u+v<2*r};
