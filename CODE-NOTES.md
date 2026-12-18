@@ -760,6 +760,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
   `02-grid-triangle.js` saying p3m1 can't be a W x H repeat is wrong (a 3s x 3s repeat works); fix it in 9e. 9c done and pushed: pm, cm, pmg on squares (mirrors at x = multiples of N); new square groups get
   labelled fingerprints in `tests/golden_groups.json`; `MIRROR_SYMS` in check.py lists the kinds with real mirrors; on phones
   each card group scrolls sideways.
+  Phase 13 step 4: Grow/Carve's time at Fine was `tidy()` ("keep in one piece") calling `components()` (03), now a flat-array flood fill over the tile's bounding box (same cell order, same results); `brushAt`/`nearMemo` cost almost nothing.
   9c follow-up: Grow/Carve keep the art in place, and a brush step that would break a tile keeps the largest part of
   it that does not (halving, nearest cells first) instead of being undone whole. Fingerprints re-recorded for this.
   9d done and pushed: cmm (2N x 4N, 8 copies) and p4g (4N x 4N, 16 copies), colour plan for big groups, and a
