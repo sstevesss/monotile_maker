@@ -6601,16 +6601,32 @@ function picKeptRead(a){
 const PIC_STORE='monotile-pics',PIC_USE='monotile-picuse';
 let picUse={},picFull=false;
 try{const u=JSON.parse(localStorage.getItem(PIC_USE));if(u&&typeof u==='object'&&!Array.isArray(u))for(const [k,v] of Object.entries(u))if(Array.isArray(v)&&v.length<=PHOTO_MAX&&v.every(id=>PIC_ID.test(id)))picUse[k]=v;}catch(e){}
+// Other tabs write the same two keys, so nothing here trusts what this tab remembers: the small 'picuse' is read fresh each
+// time, the big store only when something must be written (or checked for a missing id by a plain text search).
+function picUseRead(){
+  const u={};
+  try{const x=JSON.parse(localStorage.getItem(PIC_USE));if(x&&typeof x==='object'&&!Array.isArray(x))for(const [k,v] of Object.entries(x))if(Array.isArray(v)&&v.length<=PHOTO_MAX&&v.every(id=>PIC_ID.test(id)))u[k]=v;}catch(e){}
+  return u;
+}
 function picKeep(item,ids){
-  const list=[...ids].sort(),was=picUse[item]||[];
-  if(list.join()===was.join())return;
-  if(list.length)picUse[item]=list;else delete picUse[item];
-  const all=new Set();for(const l of Object.values(picUse))for(const id of l)all.add(id);
-  const o={};for(const id of [...all].sort()){const e=PICS.get(id);if(e)o[id]=e.url;}
-  try{localStorage.setItem(PIC_STORE,JSON.stringify(o));localStorage.setItem(PIC_USE,JSON.stringify(picUse));picFull=false;}
+  const list=[...ids].sort(),fresh=picUseRead(),was=fresh[item]||[];
+  if(list.join()===was.join()){
+    if(!list.length)return;
+    let raw='';try{raw=localStorage.getItem(PIC_STORE)||'';}catch(e){}
+    if(list.every(id=>raw.includes('"'+id+'"')))return;   // named and really there
+  }
+  if(list.length)fresh[item]=list;else delete fresh[item];
+  const all=new Set();for(const l of Object.values(fresh))for(const id of l)all.add(id);
+  let old={};try{const x=JSON.parse(localStorage.getItem(PIC_STORE));if(x&&typeof x==='object'&&!Array.isArray(x))old=x;}catch(e){}
+  const o={};
+  for(const id of [...all].sort()){
+    const e=PICS.get(id);
+    if(e)o[id]=e.url;
+    else if(typeof old[id]==='string'&&picInfo(old[id])&&picHash(old[id])===id){o[id]=old[id];try{picPut(old[id]);}catch(e2){}}   // another tab's picture: carried over
+  }
+  try{localStorage.setItem(PIC_STORE,JSON.stringify(o));localStorage.setItem(PIC_USE,JSON.stringify(fresh));picUse=fresh;picFull=false;}
   catch(e){
     // no room: say so, once, and let the page open the whole design from My designs next time (16: tooBig, 30: galleryBring)
-    if(was.length)picUse[item]=was;else delete picUse[item];
     const key=item==='monotile'?'tiles'+S.count:'tiles'+item.slice(-1);
     tooBig[item]=key;try{localStorage.setItem('monotile-toobig',JSON.stringify(tooBig));}catch(e2){}
     if(!picFull){picFull=true;say('There is no room left in this browser to keep your photos between visits. Your design is still saved in My designs.',true);}

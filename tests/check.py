@@ -2526,6 +2526,65 @@ with page_with_hooks(HOOK) as (page, errors):
     r = page.evaluate("[S.art.length,S.art[0]&&S.art[0].g.k,S.art[0]&&(picReady(S.art[0].g.id)||PICS.has(S.art[0].g.id))]")
     check("photos: after that, a reload opens the whole design, photo and all, from My designs", r == [1, "photo", True], r)
     page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    # ----- photos, two tabs: the pictures of the autosave are kept whatever another tab wrote meanwhile (two real pages sharing one browser storage); an autosave naming a lost picture still opens
+    ph_fresh(page)
+    ctx = page.context.browser.new_context(viewport={"width": 809, "height": 850})
+    ta, tb = ctx.new_page(), ctx.new_page()
+    for t in (ta, tb):
+        t.add_init_script("window.keepPanel=true;window.noIdeaTip=1")
+        t.goto(page.url)
+        t.wait_for_timeout(300)
+    ta.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    ta.reload(); tb.reload()
+    ta.wait_for_timeout(400); tb.wait_for_timeout(400)
+    PH_OTHER = """()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#223344';x.fillRect(0,0,64,64);x.fillStyle='#ffaa00';x.fillRect(8,8,30,30);return c.toDataURL('image/png');}"""
+    urlx = ta.evaluate(PH_QUAD)
+    urly = tb.evaluate(PH_OTHER)
+    idx = ta.evaluate(PH_ONE, [urlx, "p4"])
+    ta.wait_for_timeout(900)
+    idy = tb.evaluate(PH_ONE, [urly, "p4"])
+    tb.wait_for_timeout(900)
+    # tab A now draws a stroke: its set of pictures is unchanged, yet the store must hold its picture again
+    ta.evaluate("setTool('paint');setPaintTool('pencil')"); ta.mouse.move(300, 400); ta.mouse.down(); ta.mouse.move(380, 450, steps=6); ta.mouse.up()
+    ta.wait_for_timeout(1200)
+    st = ta.evaluate("({auto:localStorage.getItem('monotile'),pics:localStorage.getItem('monotile-pics'),use:localStorage.getItem('monotile-picuse')})")
+    check("photos, two tabs: after the other tab saved its own photo, a stroke in this tab puts this tab's photo back in the store (the autosave names it, the store holds it)",
+          idx in st["auto"] and idx in st["pics"] and idx in st["use"], [idx in st["auto"], idx in (st["pics"] or ""), st["use"]])
+    tc = ctx.new_page(); tc.add_init_script("window.keepPanel=true;window.noIdeaTip=1"); tc.goto(page.url); tc.wait_for_timeout(700)
+    r = tc.evaluate("[S.art.length,S.art.some(r=>r.g.k==='photo'),S.art.filter(r=>r.g.k==='photo').every(r=>PICS.has(r.g.id)),$('status').textContent]")
+    check("photos, two tabs: a third tab opening the autosave finds the photo and the stroke", r[1] and r[2] and r[0] >= 2, r)
+    tc.close()
+    # different slots: this tab keeps one tile's picture, the other tab the two tiles' picture; neither drops the other
+    ta.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')"); ta.reload(); tb.reload()
+    ta.wait_for_timeout(400); tb.wait_for_timeout(400)
+    ta.evaluate("async (u)=>{const id=picPut(u);await picDecode(id);window.__id=id;picKeep('monotile',[id]);}", urlx)
+    tb.evaluate("async (u)=>{const id=picPut(u);await picDecode(id);window.__id=id;picKeep('monotile-mode2',[id]);}", urly)
+    ta.evaluate("picKeep('monotile',[__id])")   # a tick in the first tab, nothing changed for it
+    r = ta.evaluate("({pics:Object.keys(JSON.parse(localStorage.getItem('monotile-pics')||'{}')),use:JSON.parse(localStorage.getItem('monotile-picuse')||'{}')})")
+    check("photos, two tabs: pictures of different autosave slots written by two tabs are both kept", sorted(r["pics"]) == sorted([idx, idy]) and r["use"].get("monotile") == [idx] and r["use"].get("monotile-mode2") == [idy], r)
+    # the store loses a picture behind this tab's back: the next tick puts it back
+    ta.evaluate("localStorage.removeItem('monotile-pics')")
+    ta.evaluate("picKeep('monotile',[__id])")
+    r = ta.evaluate("Object.keys(JSON.parse(localStorage.getItem('monotile-pics')||'{}'))")
+    check("photos, two tabs: a picture missing from the store is written again by the next tick", idx in r, r)
+    # the tick stays cheap when nothing changed
+    ms = ta.evaluate("()=>{const t=performance.now();for(let i=0;i<200;i++)picKeep('monotile',[__id]);return (performance.now()-t)/200;}")
+    print("      autosave tick with a photo, nothing to write: %.3f ms" % ms)
+    check("photos, two tabs: a tick with nothing to write costs under 2 ms", ms < 2, ms)
+    ctx.close()
+    # an autosave that names a picture which is nowhere: the design opens with its other photo and a plain message
+    ph_fresh(page)
+    url = page.evaluate(PH_QUAD)
+    page.evaluate(PH_ONE, [url, "p4"])
+    id2 = page.evaluate("async (u)=>{const id=picPut(u);await picDecode(id);photoPlace(id);await new Promise(r=>setTimeout(r,150));return id;}", urly)
+    page.wait_for_timeout(1200)
+    st = page.evaluate("({pics:JSON.parse(localStorage.getItem('monotile-pics')),use:JSON.parse(localStorage.getItem('monotile-picuse'))})")
+    del st["pics"][id2]
+    page.evaluate("([p])=>localStorage.setItem('monotile-pics',JSON.stringify(p))", [st["pics"]])
+    page.reload()
+    page.wait_for_timeout(900)
+    r = page.evaluate("[S.art.length,S.art.map(r=>r.g.id),$('status').textContent]")
+    check("photos, lost picture: an autosave naming a picture that is nowhere opens with its other photo and says so in plain words", r[0] == 1 and r[1][0] != id2 and "photo" in r[2].lower() and "left out" in r[2], r)
     # ----- photos, My designs, versions, copies, the other mode: all of them carry the picture
     ph_fresh(page)
     url = page.evaluate(PH_QUAD)
