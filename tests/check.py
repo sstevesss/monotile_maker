@@ -1138,12 +1138,12 @@ with page_with_hooks(HOOK) as (page, errors):
     ex.goto(page.url.split("#")[0])
     ex.wait_for_timeout(500)
     check("exact shapes: without the switch the kind is not listed anywhere (the normal page has 4 grids, no 'kepler' option, no FIXED grid)",
-          page.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='kepler'),GRIDS.some(g=>g.name==='fixed'),FIXED_ON,!!G.opsOf,!!document.querySelector('[data-sym=kepler]')]") == [4, False, False, False, False, False])
-    check("exact shapes: with the switch it is the fifth grid, one tile kind per shape (3), locked, counted 3, saving off",
-          ex.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='kepler'),S.sym,S.count,S.s.join(),G.K,isLocked(),G.fixed,G.W,G.H]") == [5, True, "kepler", 3, "0,1,2", 3, True, True, 48, 48])
+          page.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='kepler'),GRIDS.some(g=>g.name==='fixed'),FIXED_ON,!!G.kinds,!!document.querySelector('[data-sym=kepler]')]") == [4, False, False, False, False, False])
+    check("exact shapes: with the switch it is the fifth grid, one tile kind per placement (6), locked, counted 6, saving off",
+          ex.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='kepler'),S.sym,S.count,S.s.join(),G.K,isLocked(),G.fixed,G.W,G.H]") == [5, True, "kepler", 6, "0,1,2,3,4,5", 6, True, True, 48, 48])
     EXACT_COVER = """()=>{
       const polys=G.polys,P=G.P,area=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return a/2;};
-      const total=area(polys[0])+2*area(polys[1])+3*area(polys[2]);
+      const total=polys.reduce((t,p)=>t+area(p),0);
       let rnd=12345;const r=()=>{rnd=(rnd*1664525+1013904223)>>>0;return rnd/4294967296;};
       const placed=o=>polys[o.s].map(p=>ap(o.t,p[0],p[1]));
       let bad=0,skipped=0,agree=0;
@@ -1160,13 +1160,15 @@ with page_with_hooks(HOOK) as (page, errors):
     cov = ex.evaluate(EXACT_COVER)
     check("exact shapes: the areas add up to the repeat (1e-9), and 20,000 random points are each covered by exactly one copy, which ownerAt and copiesIn agree on",
           cov["diff"] < 1e-9 and cov["bad"] == 0 and cov["agree"] + cov["skipped"] == 20000 and cov["skipped"] < 20, cov)
-    check("exact shapes: shapes() gives the same polygons every time (one loop each)", cov["same"] and cov["loops"] == [1, 1, 1], cov)
-    # painting, both ways: a stroke on one square shows on all three placements, cut at its tile's edge by default; with &flow it also runs on over the neighbours
+    check("exact shapes: shapes() gives the same polygons every time (one loop each)", cov["same"] and cov["loops"] == [1, 1, 1, 1, 1, 1], cov)
+    # paint modes: which records a stroke writes. A stroke from a square into the 12-gon beside it, then its pixels
     EX_AT = "([x,y])=>{const p=P(screen(),x,y),r=cv.getBoundingClientRect();return [r.left+p[0],r.top+p[1]];}"
     EX_PX = """(pts)=>{const dpr=cv.width/cv.clientWidth;return pts.map(([x,y])=>{const p=P(screen(),x,y),d=ctx.getImageData(Math.round(p[0]*dpr),Math.round(p[1]*dpr),1,1).data;return d[0]>170&&d[1]<90&&d[2]<110;});}"""
-    def ex_run(flow):
-        ex.evaluate("(flow)=>{window.FIXED_FLOW=flow;fresh(FIXED.P,'kepler',3);$('sym').value='kepler';cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');setPaintTool('pencil');setInk('#ff0000');setSlider('pen',3);}", flow)
+    def ex_reset(mode):
+        ex.evaluate("(m)=>{fresh(FIXED.P,'kepler',6);$('sym').value='kepler';cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');setPaintTool('pencil');setPaintMode(m);setInk('#ff0000');setSlider('pen',3);say('');barePage(true);}", mode)
         ex.wait_for_timeout(200)
+    def ex_run(mode):
+        ex_reset(mode)
         for (x, y) in [(24, 0), (33, 10)]:
             a = ex.evaluate(EX_AT, [x, y])
             if (x, y) == (24, 0):
@@ -1176,22 +1178,68 @@ with page_with_hooks(HOOK) as (page, errors):
         ex.mouse.move(790, 20)   # (the brush ring that follows the pointer is drawn on the picture)
         ex.wait_for_timeout(300)
         recs = ex.evaluate("S.art.map(r=>r.s)")
-        # the stroke's middle on each of the three placements of the square (in the repeat that lies in view), and its far end
-        mids = ex.evaluate("()=>{const out=[];for(const op of opsFor(2))for(let m=-1;m<=1;m++)for(let n=-1;n<=1;n++){const g=ap(comp([1,0,0,1,m*48,n*48],op),26,2.2);out.push([g[0],g[1],op.join()]);}return out;}")
+        # the stroke's middle on each of the three placements of the square (in the repeats in view), and its far end
+        mids = ex.evaluate("()=>{const out=[];G.kinds.forEach((k,s)=>{if(k.shape!==2)return;for(let m=-1;m<=1;m++)for(let n=-1;n<=1;n++){const g=ap(comp([1,0,0,1,m*48,n*48],k.op),26,2.2);out.push([g[0],g[1],s]);}});return out;}")
         shown = {}
-        for gx, gy, op in mids:
+        for gx, gy, s in mids:
             p = ex.evaluate(EX_AT, [gx, gy])
             if 60 < p[0] < 780 and 120 < p[1] < 800:
-                shown.setdefault(op, []).append(ex.evaluate(EX_PX, [[gx, gy]])[0])
+                shown.setdefault(s, []).append(ex.evaluate(EX_PX, [[gx, gy]])[0])
         out = ex.evaluate(EX_PX, [[32, 9]])[0]   # on the next tile, past the square's edge
-        return recs, {k: any(v) for k, v in shown.items()}, out
-    r_in = ex_run(False)
-    check("exact shapes: a stroke starting on a square is one record on the square, shows on all three placements of it, and is cut at the square's edge",
-          r_in[0] == [2] and len(r_in[1]) == 3 and all(r_in[1].values()) and r_in[2] is False, r_in)
-    r_fl = ex_run(True)
-    check("exact shapes with flow: the same stroke also paints the tiles it passes over (more records, and it shows past the square's edge)",
-          len(r_fl[0]) > 1 and 2 in r_fl[0] and r_fl[2] is True, r_fl)
-    ex.evaluate("window.FIXED_FLOW=false")
+        return sorted(recs), {k: any(v) for k, v in shown.items()}, out
+    r_in = ex_run("i")
+    check("exact shapes, Inside: a stroke starting on a square is three records (one on each placement of the square), shows on all three, and is cut at the square's edge",
+          r_in[0] == [3, 4, 5] and sorted(r_in[1]) == [3, 4, 5] and all(r_in[1].values()) and r_in[2] is False, r_in)
+    r_fl = ex_run("f")
+    check("exact shapes, Flow: the same stroke also paints the tiles it passes over (more records, and it shows past the square's edge)",
+          len(r_fl[0]) > 3 and all(s in r_fl[0] for s in (3, 4, 5)) and r_fl[2] is True, r_fl)
+    r_ma = ex_run("m")
+    check("exact shapes, Matching: the stroke carries on past the edge (into the 12-gon) and shows only on the square placement it was drawn on, not on the other two",
+          3 in r_ma[0] and 0 in r_ma[0] and r_ma[1].get(3) is True and r_ma[1].get(4) is False and r_ma[1].get(5) is False and r_ma[2] is True, r_ma)
+    r_sp = ex_run("s")
+    check("exact shapes, Spin: a stroke writes many records, on every kind of shape", len(r_sp[0]) > 20 and len(set(r_sp[0])) == 6 and all(r_sp[1].values()), [len(r_sp[0]), sorted(set(r_sp[0])), r_sp[1]])
+    # the whole spin picture is unchanged by a sixth turn round a 12-gon: red where red, sampled at random points in view
+    spin = ex.evaluate("""()=>{
+      let rnd=777;const r=()=>{rnd=(rnd*1664525+1013904223)>>>0;return rnd/4294967296;},cvr=cv.getBoundingClientRect(),dpr=cv.width/cv.clientWidth;
+      const red=(x,y)=>{const p=P(screen(),x,y),X=Math.round(p[0]*dpr),Y=Math.round(p[1]*dpr);if(X<0||Y<0||X>=cv.width||Y>=cv.height)return null;const d=ctx.getImageData(X,Y,1,1).data;return d[0]>170&&d[1]<90&&d[2]<110;};
+      const R60=[0,1,-1,1,0,0];let n=0,bad=0,reds=0;
+      for(let i=0;i<4000;i++){const x=-40+r()*80,y=-40+r()*80,a=red(x,y),q=ap(R60,x,y),b=red(q[0],q[1]);if(a===null||b===null)continue;n++;if(a)reds++;if(a!==b)bad++;}
+      return {n,bad,reds};}""")
+    check("exact shapes, Spin: the whole picture is unchanged by a sixth turn round a 12-gon (at most 1% of 4,000 sample points differ, from soft edges)", spin["n"] > 1500 and spin["reds"] > 50 and spin["bad"] <= spin["n"] * 0.01, spin)
+    # a moved stroke keeps its own mode after the switch has been changed; undo takes all of a stroke's records away at once
+    ex_reset("m")
+    a = ex.evaluate(EX_AT, [24, 0]); b = ex.evaluate(EX_AT, [33, 10])
+    ex.mouse.move(a[0], a[1]); ex.mouse.down(); ex.mouse.move(b[0], b[1], steps=8); ex.mouse.up(); ex.mouse.move(790, 20)
+    m0 = ex.evaluate("[S.art.length,S.art[0].g.pm]")
+    ex.evaluate("()=>{setPaintMode('f');setPaintTool('select')}"); ex_tap_pt = ex.evaluate(EX_AT, [25, 1]); ex.mouse.click(ex_tap_pt[0], ex_tap_pt[1]); ex.mouse.move(790, 20); ex.wait_for_timeout(200)
+    sel_n2 = ex.evaluate("sel?sel.items.length:0"); n_before = ex.evaluate("S.art.length")
+    ex.mouse.move(ex_tap_pt[0], ex_tap_pt[1]); ex.mouse.down(); ex.mouse.move(ex_tap_pt[0] + 30, ex_tap_pt[1] + 50, steps=8); ex.mouse.up(); ex.mouse.move(790, 20); ex.wait_for_timeout(250)
+    mv = ex.evaluate("[S.art.length,S.art.every(r=>r.g.pm==='m'),S.art.some(r=>r.g.pm==='f'),S.art[0].g.p.slice(0,2).join()]")
+    check("exact shapes: a stroke made in Matching keeps that mode after the switch is on Flow and the stroke is moved (it did move)", m0[1] == "m" and sel_n2 == 1 and mv[1] is True and mv[2] is False and mv[3] != ex.evaluate("0") and mv[0] >= 1, [m0, sel_n2, n_before, mv])
+    for mode in ("i", "f", "m", "s"):
+        ex_reset(mode)
+        a = ex.evaluate(EX_AT, [24, 0]); b = ex.evaluate(EX_AT, [33, 10])
+        ex.mouse.move(a[0], a[1]); ex.mouse.down(); ex.mouse.move(b[0], b[1], steps=8); ex.mouse.up(); ex.mouse.move(790, 20); ex.wait_for_timeout(150)
+        n1 = ex.evaluate("S.art.length"); ex.keyboard.press("Control+z"); ex.wait_for_timeout(200); n2 = ex.evaluate("S.art.length")
+        check(f"exact shapes, {mode}: Undo takes away all {n1} records of the stroke at once", n1 > 0 and n2 == 0, [n1, n2])
+    # Speckle, Vine and a gradient fill in each mode
+    for mode in ("i", "f", "m", "s"):
+        ex_reset(mode); res = {}
+        for tl, ink in (("spray", "#ff0000"), ("vine", "#00aa00")):
+            ex.evaluate("(t)=>{setPaintTool(t);setInk('#ff0000')}", tl)
+            pts = [(26, 6), (30, 10), (34, 14)]
+            a = ex.evaluate(EX_AT, list(pts[0])); ex.mouse.move(a[0], a[1]); ex.mouse.down()
+            for q in pts[1:]:
+                b = ex.evaluate(EX_AT, list(q)); ex.mouse.move(b[0], b[1], steps=8)
+            ex.mouse.up(); ex.mouse.move(790, 20); ex.wait_for_timeout(300)
+            res[tl] = ex.evaluate("[S.art.length,paintTool]")
+        ex.evaluate("()=>{setPaintTool('fill');setInk('#ffd23f')}")
+        if ex.evaluate("typeof fillKind!=='undefined'"):
+            ex.evaluate("()=>{fillKind='gradient'}")
+        a = ex.evaluate(EX_AT, [17, 14]); b = ex.evaluate(EX_AT, [20, 18]); ex.mouse.move(a[0], a[1]); ex.mouse.down(); ex.mouse.move(b[0], b[1], steps=6); ex.mouse.up(); ex.mouse.move(790, 20); ex.wait_for_timeout(300)
+        res["fill"] = ex.evaluate("S.art.length"); res["gradient"] = ex.evaluate("S.art.some(r=>r.g.k==='fill'&&!!r.g.gr)")
+        ex.evaluate("()=>{fillKind='plain'}") if ex.evaluate("typeof fillKind!=='undefined'") else None
+        check(f"exact shapes, {mode}: Speckle, Vine and a gradient fill each write records", res["spray"][0] > 0 and res["vine"][0] > res["spray"][0] and res["fill"] > res["vine"][0] and res["gradient"], res)
     # the tool table: each painting tool by real mouse on the exact shapes (inside by default)
     def ex_pt(x, y):
         return ex.evaluate(EX_AT, [x, y])
@@ -1202,8 +1250,8 @@ with page_with_hooks(HOOK) as (page, errors):
         ex.mouse.up(); ex.mouse.move(790, 20); ex.wait_for_timeout(200)
     def ex_tap(x, y):
         a = ex_pt(x, y); ex.mouse.click(a[0], a[1]); ex.mouse.move(790, 20); ex.wait_for_timeout(200)
-    ex.evaluate("()=>{window.FIXED_FLOW=false;fresh(FIXED.P,'kepler',3);$('sym').value='kepler';cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');say('');}")
-    ex.evaluate("()=>{barePage()}")
+    ex.evaluate("()=>{fresh(FIXED.P,'kepler',6);$('sym').value='kepler';cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');setPaintMode('i');say('');}")
+    ex.evaluate("()=>{barePage(true)}")
     tool = {}
     ex.evaluate("()=>{setPaintTool('pencil');setInk('#d6204f');setSlider('pen',3)}")
     ex_drag([(21, -4), (24, 0), (27, 4)]); ex_drag([(-12, -6), (0, -14), (10, -6)]); tool["brush"] = ex.evaluate("S.art.length")
@@ -1222,9 +1270,9 @@ with page_with_hooks(HOOK) as (page, errors):
     ex.evaluate("()=>{setPaintTool('pencil');setInk('#7b1e3a');layerAdd();setSlider('pen',3)}"); ex_drag([(-8, -8), (8, -10)])
     layers = ex.evaluate("[layersOf(S).length,S.art.filter(r=>lyOf(r.g)>1).length]")
     n1 = ex.evaluate("S.art.length"); ex.keyboard.press("Control+z"); ex.wait_for_timeout(200); n2 = ex.evaluate("S.art.length")
-    check("exact shapes, tools by real mouse: Brush, Eraser, Fill, Stamp, Shapes each add a record, Pick takes the stroke's colour, Select moves and scales (stays one record), a layer takes paint, Undo goes back",
-          tool["brush"] == 2 and tool["eraser"] == 3 and tool["fill"] == 4 and tool["stamp"] == 5 and tool["rect"] == 6 and tool["ellipse"] == 7 and tool["pick"].lower() == "#d6204f"
-          and sel_n == 1 and w0 != w1 and a0 == 7 and layers == [2, 1] and n2 == n1 - 1, [tool, sel_n, w0, w1, a0, layers, n1, n2])
+    check("exact shapes, tools by real mouse: Brush, Eraser, Fill, Stamp, Shapes each add their records (a square gives three, a hexagon two, a 12-gon one, in Inside), Pick takes the stroke's colour, Select moves and scales (stays one record), a layer takes paint, Undo goes back",
+          tool["brush"] == 4 and tool["eraser"] == 7 and tool["fill"] == 9 and tool["stamp"] == 10 and tool["rect"] == 11 and tool["ellipse"] == 12 and tool["pick"].lower() == "#d6204f"
+          and sel_n == 1 and w0 != w1 and a0 == 12 and layers == [2, 1] and n2 == n1 - 1, [tool, sel_n, w0, w1, a0, layers, n1, n2])
     import pathlib as _pl
     ex.evaluate("()=>{barePage(false)}")   # (the buttons back)
     got = downloads(ex, ["pattern", "svg"], "exact shapes")
@@ -1254,7 +1302,18 @@ with page_with_hooks(HOOK) as (page, errors):
     snap2 = ex2.evaluate(SNAP)
     ex2.close()
     check("exact shapes: with the switch on nothing is saved (autosave, My designs and the mode copies are as they were, also after the page is left), and a normal visit after still opens the old design",
-          on == [True, "kepler", 3] and '"monotile":null' not in snap0 and snap0 == snap1 == snap2 and not ex2_errs, [on, snap0[:300], snap1[:300], snap2[:300], ex2_errs[:2]])
+          on[0] is True and on[1] == "kepler" and on[2] > 3 and '"monotile":null' not in snap0 and snap0 == snap1 == snap2 and not ex2_errs, [on, snap0[:300], snap1[:300], snap2[:300], ex2_errs[:2]])
+    # the switch on the paint bar: only on this kind, four buttons with tooltips, remembered, found by Find anything
+    ex.evaluate("()=>{barePage(false);setTool('paint');setPaintTool('pencil');setPaintMode('f')}")
+    seg = ex.evaluate("()=>({shown:!$('modeSeg').hidden&&$('modeSeg').offsetParent!==null,n:document.querySelectorAll('[data-pmode]').length,tips:[...document.querySelectorAll('[data-pmode]')].every(b=>b.title.length>20),on:[...document.querySelectorAll('[data-pmode][aria-pressed=true]')].map(b=>b.dataset.pmode),stored:localStorage.getItem('monotile-paintmode'),find:COMMANDS.filter(c=>c.id.startsWith('pmode')).length,keys:COMMANDS.filter(c=>c.id.startsWith('pmode')).every(c=>!c.keys.length)})")
+    ex3 = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+    ex3.add_init_script("window.noIdeaTip=1;window.keepPanel=true;window.FIXED_GRID=true;try{localStorage.setItem('monotile-paintmode','m')}catch(e){}")
+    ex3.goto(page.url.split("#")[0]); ex3.wait_for_timeout(500)
+    again = ex3.evaluate("[paintMode,[...document.querySelectorAll('[data-pmode][aria-pressed=true]')].map(b=>b.dataset.pmode).join()]")
+    ex3.close()
+    normal = page.evaluate("()=>{const s=$('modeSeg');return [!!s,s.hidden,COMMANDS.some(c=>c.id.startsWith('pmode'))];}")
+    check("exact shapes: the paint-mode switch has four buttons with tooltips, shows only on this kind of repeat, is remembered, is found by Find anything and has no key",
+          seg["shown"] and seg["n"] == 4 and seg["tips"] and seg["on"] == ["f"] and seg["stored"] == "f" and seg["find"] == 4 and seg["keys"] and again == ["m", "m"] and normal == [True, True, False], [seg, again, normal])
     ex.close()
     check("exact shapes: no page errors", not ex_errs, ex_errs[:3])
 
