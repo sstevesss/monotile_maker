@@ -142,7 +142,11 @@ function render(c,M,W,H,dpr,opts={}){
 // sceneKey lists everything the scene depends on; sceneCv holds a copy of it (made on the first pointing frame after a change).
 let sceneCv=null,sceneKey=null;
 function sceneKeyNow(M,W,H,dpr){
-  return [W,H,dpr,M.a,M.b,M.c,M.d,M.e,M.f,shapes(),S,S.art,S.layers,S.old,S.paint,S.paint.map(a=>a?a.stamp:0).join(),artVer,MONO,MONO.join(),COLS,
+  return [W,H,dpr,...(spiralOn()?spiralKey():[M.a,M.b,M.c,M.d,M.e,M.f]),...sceneStateKey()];
+}
+// what the picture itself depends on, not where it is looked at (the Spiral view's atlas, 07b, is kept by this alone)
+function sceneStateKey(){
+  return [shapes(),S,S.art,S.layers,S.old,S.paint,S.paint.map(a=>a?a.stamp:0).join(),artVer,MONO,MONO.join(),COLS,
     nightOn(),guides,$('lines').checked,$('morph').checked,single,S.count,S.N,G.W,G.H,G.ops,hideLabels,artJobs.size,!!drag];
 }
 function draw(hoverOnly){
@@ -159,8 +163,10 @@ function draw(hoverOnly){
       ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='copy';ctx.drawImage(sceneCv,0,0);ctx.globalCompositeOperation='source-over';hit=true;
     }
   }
+  const spv=spiralOn();
   if(!hit){
-    render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides,morph:$('morph').checked,single});
+    if(!spv)render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides,morph:$('morph').checked,single});
+    else if(!spiralScene(W,H,dpr))return;
     if(key){  // a pointing frame: keep this scene for the next one
       if(!sceneCv)sceneCv=document.createElement('canvas');
       if(sceneCv.width!==cv.width||sceneCv.height!==cv.height){sceneCv.width=cv.width;sceneCv.height=cv.height;}
@@ -169,7 +175,7 @@ function draw(hoverOnly){
     }else sceneKey=null;
   }
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  if(S.count===2&&guides&&$('lines').checked&&!$('morph').checked&&!hideLabels){
+  if(!spv&&S.count===2&&guides&&$('lines').checked&&!$('morph').checked&&!hideLabels){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(let s=0;s<2;s++){
       const px=tilePixels(s);if(!px.length)continue;
@@ -177,18 +183,18 @@ function draw(hoverOnly){
       ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText('AB'[s],...at);ctx.fillStyle='#15161c';ctx.fillText('AB'[s],...at);
     }
   }
-  if(lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
+  if(!spv&&lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
   // pointing at an edge with Push, Grow or Carve shows the edge it must match, turning points and mirrors
-  if(hover&&guides&&!drag&&!lassoOn&&!spaceHeld&&SCULPT[tool]&&tool!=='curve'&&!$('morph').checked)drawMatches(ctx,M,hover);
+  if(!spv&&hover&&guides&&!drag&&!lassoOn&&!spaceHeld&&SCULPT[tool]&&tool!=='curve'&&!$('morph').checked)drawMatches(ctx,M,hover);
   // the small M on mirror edges (kept while sculpting; not while painting or panning)
-  if(guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
-  if(guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
+  if(!spv&&guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
+  if(!spv&&guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
   // Curves: the points, handles and partner sides
-  if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
-  if(tool==='paint'&&!lassoOn&&!spaceHeld&&!$('morph').checked)gradHandles(ctx,M);  // P6.5: the last gradient fill's handles
-  if(tool==='paint'&&paintTool==='select'&&!lassoOn&&!spaceHeld&&!$('morph').checked)selDraw(ctx,M);  // P7
-  if(typeof objDraw==='function'&&tool==='paint')objDraw(ctx,M);  // I8 step 3: the object the pointer is on in the list
-  if(corners)cornersDraw(ctx,M);  // I8: the corners placed so far (08i)
+  if(!spv&&tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
+  if(!spv&&tool==='paint'&&!lassoOn&&!spaceHeld&&!$('morph').checked)gradHandles(ctx,M);  // P6.5: the last gradient fill's handles
+  if(!spv&&tool==='paint'&&paintTool==='select'&&!lassoOn&&!spaceHeld&&!$('morph').checked)selDraw(ctx,M);  // P7
+  if(!spv&&typeof objDraw==='function'&&tool==='paint')objDraw(ctx,M);  // I8 step 3: the object the pointer is on in the list
+  if(!spv&&corners)cornersDraw(ctx,M);  // I8: the corners placed so far (08i)
   if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld){if(paintTool!=='select')paintCursor(ctx,M,W,H);}
   else if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
     const r=tool==='push'?pushRadius(M):(bv()-0.5)*M.s+M.s/2;

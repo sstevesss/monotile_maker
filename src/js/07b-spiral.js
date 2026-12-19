@@ -96,3 +96,96 @@ function spiralScreen(){
 }
 // what the drawn spiral depends on, for the finished-scene copy (07): not the pointer, which only moves the tangent
 function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d];}
+// --- drawing -----------------------------------------------------------------------------------------------------------
+// 1. One colour period (PW x PH whole repeats) is drawn flat by render() into an atlas canvas, in lattice coordinates (so its left
+//    edge matches its right and its top its bottom). 2. WebGL2 gets it as a repeating, mipmapped texture, and a fragment shader does
+//    the map above per pixel, with the gradients worked out from the formula (textureGrad: nothing is taken from neighbouring pixels,
+//    which would break on the ray where the angle jumps). Near a centre the gradients are huge, so it fades to the average colour.
+// 3. The result goes onto the normal canvas (draw, 07), where the pointer's rings and cursors are drawn on top.
+var spGL=null,spAtlas=null,spFailed=false;
+const SP_VS='#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.0,1.0);}';
+const SP_FS=`#version 300 es
+precision highp float;precision highp int;
+uniform sampler2D uTex;uniform vec2 uView;uniform float uDpr,uSc,uRot,uTwo,uC;uniform vec2 uMid,uK,uMidL,uInvP;uniform vec4 uBi;uniform vec3 uBg;
+out vec4 o;
+void main(){
+  vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uDpr;
+  vec2 q=(p-uMid)/uSc,dw;float a,b;
+  if(uTwo<0.5){float r2=max(dot(q,q),1e-30);a=0.5*log(r2);b=atan(q.y,q.x);dw=vec2(q.x,-q.y)/r2;}
+  else{vec2 n=q+vec2(uC,0.0),d=q-vec2(uC,0.0);float n2=max(dot(n,n),1e-30),d2=max(dot(d,d),1e-30);
+    a=0.5*log(n2/d2);b=atan(q.y*d.x-n.x*q.y,dot(n,d));dw=vec2(n.x/n2-d.x/d2,-q.y/n2+q.y/d2);}
+  b+=uRot;
+  vec2 f=vec2(uK.x*a-uK.y*b,uK.y*a+uK.x*b);
+  vec2 t=(vec2(uBi.x*f.x+uBi.y*f.y,uBi.z*f.x+uBi.w*f.y)+uMidL)*uInvP;
+  vec2 Dx=dw/(uSc*uDpr);
+  vec2 fx=vec2(uK.x*Dx.x-uK.y*Dx.y,uK.x*Dx.y+uK.y*Dx.x),fy=vec2(-fx.y,fx.x);
+  vec2 gx=vec2(uBi.x*fx.x+uBi.y*fx.y,uBi.z*fx.x+uBi.w*fx.y)*uInvP,gy=vec2(uBi.x*fy.x+uBi.y*fy.y,uBi.z*fy.x+uBi.w*fy.y)*uInvP;
+  vec4 c=textureGrad(uTex,t,gx,gy);
+  o=vec4(mix(uBg,c.rgb,c.a),1.0);
+}`;
+function spiralGL(){
+  if(spGL)return spGL.gl.isContextLost()?null:spGL;
+  if(spFailed)return null;
+  try{
+    const c=document.createElement('canvas'),gl=c.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
+    if(!gl)throw 0;
+    const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
+    const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,SP_VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,SP_FS));gl.linkProgram(pr);
+    if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
+    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg'])U[n]=gl.getUniformLocation(pr,n);
+    const tex=gl.createTexture(),an=gl.getExtension('EXT_texture_filter_anisotropic');
+    c.addEventListener('webglcontextlost',e=>{e.preventDefault();spGL=null;spAtlas=null;if(spiralOn()){spiralOff();say('The graphics card let go of the Spiral view, so the flat view is back.');}});
+    spGL={c,gl,pr,U,tex,an,vao:gl.createVertexArray(),upKey:null,w:0,h:0};
+    return spGL;
+  }catch(err){spFailed=true;return null;}
+}
+// the pixels per cell edge (device pixels) the view needs where it is sharpest
+function spNeed(P,dpr){
+  const kk=Math.hypot(P.k[0],P.k[1]);let best=0;
+  for(let i=0;i<=10;i++)for(let j=0;j<=6;j++){const w=spW(P,P.cw*i/10,P.ch*j/6),d=Math.hypot(w.dr,w.di)/w.sc,v=1/(kk*d);if(v>best&&isFinite(v))best=v;}
+  return best*dpr;
+}
+// everything the picture in the atlas depends on (not the view): the scene's own key, without where it is looked at
+function spAtlasKey(){return sceneStateKey();}
+// the atlas for this view: kept while its sharpness is within reach of what the view needs (panning, zooming a little and changing m, n
+// or the kind never draw it again); drawn again when the scene behind it changed, or the view needs it much sharper
+function spiralAtlas(P,dpr){
+  const T=spTable(),B=P.B,l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,LH=T.PH*G.H,
+    cap=Math.min(2048/(LW*l1),2048/(LH*l2)),need=Math.max(spNeed(P,dpr),1),key=spAtlasKey(),a=spAtlas;
+  const lines=guides&&$('lines').checked;
+  let cellpx=a&&a.cellpx;
+  if(!a||a.cellpx<Math.min(need,cap)*0.9||a.cellpx>need*3&&a.cellpx>4)cellpx=Math.min(cap,2**(Math.ceil(Math.log2(need)*2)/2));
+  const same=a&&a.cellpx===cellpx&&a.G===G&&a.lines===lines&&a.key.length===key.length&&a.key.every((v,i)=>v===key[i]);
+  if(same)return a;
+  const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*G.H)),w=T.PW*Wpx,h=T.PH*Hpx;
+  const at=a||(spAtlas={cv:document.createElement('canvas')});
+  if(at.cv.width!==w||at.cv.height!==h){at.cv.width=w;at.cv.height=h;}
+  // (a hair under the whole number of pixels: render's repeat picture rounds up, and one pixel more would shift every repeat)
+  const M={a:(Wpx-1e-6)/G.W,b:0,c:0,d:(Hpx-1e-6)/G.H,e:0,f:0,s:cellpx};
+  render(at.cv.getContext('2d'),M,w,h,1,{lines,slot:'screen'});
+  Object.assign(at,{cellpx,key,G,lines,w,h,ver:(at.ver||0)+1});
+  return at;
+}
+function spiralScene(W,H,dpr){
+  const g=spiralGL();
+  if(!g){spiralOff();say(spFailed?'The Spiral view needs WebGL 2, and this browser or computer does not have it, so the flat view is back.':'The graphics card let go of the Spiral view, so the flat view is back.');return false;}
+  const {gl,U}=g,P=spPar(),T=spTable(),at=spiralAtlas(P,dpr),w=cv.width,h=cv.height;
+  if(g.c.width!==w||g.c.height!==h){g.c.width=w;g.c.height=h;}
+  if(g.upKey!==at||g.upVer!==at.ver){
+    gl.bindTexture(gl.TEXTURE_2D,g.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,at.cv);gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    if(g.an)gl.texParameterf(gl.TEXTURE_2D,g.an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(g.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    g.upKey=at;g.upVer=at.ver;
+  }
+  gl.viewport(0,0,w,h);gl.useProgram(g.pr);gl.bindVertexArray(g.vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.tex);
+  const B=P.B,id=1/P.det,bg=rgbOf(nightOn()?'#0a0a0e':'#ffffff').map(v=>v/255);
+  gl.uniform1i(U.uTex,0);gl.uniform2f(U.uView,w,h);gl.uniform1f(U.uDpr,w/W);gl.uniform1f(U.uSc,P.R*P.z);gl.uniform1f(U.uRot,P.rot);gl.uniform1f(U.uTwo,P.two?1:0);gl.uniform1f(U.uC,P.c);
+  gl.uniform2f(U.uMid,P.mx,P.my);gl.uniform2f(U.uK,P.k[0],P.k[1]);gl.uniform2f(U.uMidL,P.mid,P.mid);gl.uniform2f(U.uInvP,1/(T.PW*G.W),1/(T.PH*G.H));
+  gl.uniform4f(U.uBi,B.d*id,-B.c*id,-B.b*id,B.a*id);gl.uniform3f(U.uBg,bg[0],bg[1],bg[2]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='copy';ctx.drawImage(g.c,0,0);ctx.globalCompositeOperation='source-over';
+  return true;
+}
+function spiralOff(){spiral.on=false;if(typeof spiralSync==='function')spiralSync();redraw();}

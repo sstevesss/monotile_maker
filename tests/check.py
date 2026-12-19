@@ -493,7 +493,7 @@ PH_QPTS = """()=>{const g=S.art[0].g,Bi=invA(Bm());return [[-0.5,-0.5],[0.5,-0.5
 
 # Spiral view (phase 18a, 07b): the map from a screen point to the lattice, for one centre, two centres and rings
 SPIRAL_MAP = r"""([sym,count])=>{
- const g=GRIDS.find(g=>g.groups[sym]);const N=g.sizes[0];$('detail').value=N;$('sym').value=sym;fresh(N,sym,count);setSlider('zoom',32);
+ const g=GRIDS.find(g=>g.groups[sym]);const N=g.sizes[0];$('detail').value=N;$('sym').value=sym;fresh(N,sym,count);cache=null;setSlider('zoom',32);
  spiral.on=true;const out={sym,count,res:[]};let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  for(const kind of ['one','two','rings']){
   spiral.kind=kind;spiral.fixKey=null;spiral.wm=6;spiral.wn=kind==='rings'?0:2;spFix();
@@ -508,6 +508,22 @@ SPIRAL_MAP = r"""([sym,count])=>{
     const s=Math.abs(d[0]-V[0])<1e-3&&Math.abs(d[1]-V[1])<1e-3||Math.abs(d[0]+V[0])<1e-3&&Math.abs(d[1]+V[1])<1e-3;if(!s)badR++;
     const a=ownerAt(gU[0]+0.013,gU[1]+0.013),b=ownerAt(gL[0]+0.013,gL[1]+0.013);if(colour(a.s,a.t)!==colour(b.s,b.t))badC++;}
   out.res.push([kind,spiral.m,spiral.n,badP,+worst.toExponential(1),badR,badC]);}
+ hover=null;spiral.on=false;return out;}"""
+# the drawn spiral (WebGL) against the flat design: pixel colours at 100 points away from tile edges, no paint
+SPIRAL_PIX = r"""([sym,count])=>{
+ const g=GRIDS.find(g=>g.groups[sym]);const N=g.sizes[1];$('detail').value=N;$('sym').value=sym;fresh(N,sym,count);cache=null;setSlider('zoom',32);setSlider('rot',0);
+ spiral.on=true;const out={sym,count,res:[]};let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(const kind of ['one','two','rings']){
+  spiral.kind=kind;spiral.fixKey=null;spiral.wm=6;spiral.wn=kind==='rings'?0:2;spFix();hover=null;draw();
+  const w=cv.width,h=cv.height,dpr=w/cv.clientWidth,d=ctx.getImageData(0,0,w,h).data;let n=0,bad=0,worst=0,tries=0;
+  while(n<100&&tries++<4000){
+    const p=[Math.floor(rnd()*cv.clientWidth)+0.5,Math.floor(rnd()*cv.clientHeight)+0.5];hover=p;const M=screen();if(M.s<3)continue;
+    const g0=toGrid(...p),o=ownerAt(...g0);let edge=false;
+    for(const [dx,dy] of [[4,0],[-4,0],[0,4],[0,-4]]){const o2=ownerAt(...toGrid(p[0]+dx,p[1]+dy));if(!is(o,o2)){edge=true;break;}}
+    if(edge)continue;n++;
+    const want=rgbOf(colour(o.s,o.t)),i=(Math.floor(p[1]*dpr)*w+Math.floor(p[0]*dpr))*4,e=Math.max(...want.map((v,k)=>Math.abs(v-d[i+k])));
+    worst=Math.max(worst,e);if(e>10)bad++;}
+  out.res.push([kind,n,bad,worst]);}
  hover=null;spiral.on=false;return out;}"""
 SPIRAL_KINDS = [("p1", 1), ("p3", 1), ("p4", 1), ("pg", 1), ("cm", 1), ("p6m", 1), ("tp1", 1), ("tpgg", 1), ("fp6", 1), ("x4612", 1), ("p1", 2), ("p4g", 2)]
 
@@ -11026,6 +11042,16 @@ with page_with_hooks(HOOK) as (page, errors):
             check(f"spiral map {sym} x{count}, {kind} (m={m}, n={n}): P(screen, toGrid(p)) = p at 200 points (worst {worst:g} px), the ray's two sides differ by exactly V, with the same colour",
                   bad_p == 0 and worst < 1e-6 and bad_r == 0 and bad_c == 0, [bad_p, worst, bad_r, bad_c])
     check("no errors in the browser console (spiral map)", not errors, errors[:3])
+
+    # ----- spiral view, drawing (phase 18a): what is on screen (WebGL) is the flat design: pixels at 100 points away from edges equal colour() of the tile there
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    for sym, count in [("p1", 1), ("p4", 1), ("p6m", 1), ("tpgg", 1), ("p4g", 2), ("cm", 1), ("fp6", 1), ("x4612", 1)]:
+        r = page.evaluate(SPIRAL_PIX, [sym, count])
+        for kind, n, bad, worst in r["res"]:
+            check(f"spiral pixels {sym} x{count}, {kind}: {n} points, {bad} differ by more than 10 (worst {worst})", n == 100 and bad == 0, [n, bad, worst])
+    check("no errors in the browser console (spiral pixels)", not errors, errors[:3])
 
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re
