@@ -25,7 +25,7 @@ Object.assign(window.DES,{
   }});},
 Snowflakes(){
   // twelve-way mirrors on the fine triangle grid: one snowflake round every sixth-turn point, small flakes where three meet
-  return mk({sym:'fp6m',N:54,cols:['#72b5e3','#88c1e9','#7cbae6','#97caec'],zoom:34,art(T){
+  return mk({sym:'fp6m',N:54,cols:['#3fb0ff','#7cd0ff','#5cc0ff','#a8e0ff'],zoom:34,art(T){
     const W='#ffffff',on=(d,a,x=0,y=0)=>[x+d*Math.cos(a*Math.PI/180),y+d*Math.sin(a*Math.PI/180)];
     T.line([[0,0],[.43,0]],.03,W,{raw:1,taper:1});
     // feathers lean outward at 60 degrees, shorter towards the tip; the ones on the mirror lines pair up into diamonds
@@ -87,50 +87,57 @@ Pumpkins(){
     T.fill(half(1),'#2a1840');T.fill(half(-1),'#2a1840');T.oval(x,y,.035*s,.055*s,'#2a1840');
     T.fill([[x-.03*s,y+.04*s],[x-.025*s,y+.09*s],[x-.005*s,y+.05*s]],'#2a1840');T.fill([[x+.03*s,y+.04*s],[x+.025*s,y+.09*s],[x+.005*s,y+.05*s]],'#2a1840');
     T.oval(x-.012*s,y+.035*s,.007*s,.007*s,'#ffd23f');T.oval(x+.012*s,y+.035*s,.007*s,.007*s,'#ffd23f');};
-  return mk({count:2,sym:'p1',N:64,fam:'waves',share:50,cols:['#f99b3a','#7a4fa6','#fbb15e','#8f66bd'],zoom:26,art(T){
+  return mk({count:2,sym:'p1',N:64,fam:'waves',share:50,cols:['#ffb457','#a98ae0','#ffa23a','#bda0ee'],zoom:26,art(T){
     const wave=x=>.125*Math.sin(2*Math.PI*x);
     for(const x of [.25,.75])pump(T,x,-.5-wave(x),1);
     for(const x of [-.25,.25])bat(T,x,-wave(x),1.1);
     for(const [x,y] of [[.0,.2],[.4,-.2],[-.4,.15],[.1,-.25]])T.fill(star5(x,y,.035,.45),'#ffd23f');
   }});},
 "Easter eggs"(){
-  // big and small tilted squares (the Pythagoras pair): a decorated egg in every big square, a daisy in every small one
+  // big and small tilted squares (the Pythagoras pair): a big decorated egg that fills every big square, a daisy in every small one
   const tilt=Math.atan2(Math.sqrt(.2),Math.sqrt(.8));   // how far the big square is turned
   return mk({count:2,sym:'p1',N:64,fam:'squares',share:80,cols:['#c9b2ff','#8fe0b0','#d6c4ff','#a8e8c4'],zoom:30,art(T){
-    const c=[.5,-.5],at=(u,v,rot=tilt,o=c)=>[o[0]+u*Math.cos(rot)-v*Math.sin(rot),o[1]+u*Math.sin(rot)+v*Math.cos(rot)];
-    // the egg: narrower at the top (v up)
-    const body=[];for(let i=0;i<60;i++){const t=i/60*2*Math.PI,v=.31*Math.cos(t),u=.235*Math.sin(t)*(1-.16*Math.cos(t));body.push(at(u,v));}
-    T.fill(body,'#fff3b8');
-    // coloured bands: a zigzag band, a dotted band, a stripe
-    const band=(v0,v1,col)=>{const w=v=>.235*Math.sqrt(Math.max(0,1-Math.pow(v/.31,2)))*(1-.16*(v/.31));T.fill([at(-w(v0),v0),at(w(v0),v0),at(w(v1),v1),at(-w(v1),v1)],col);};
-    band(.17,.2,'#8fd0ff');band(.04,.07,'#ff8fb0');band(-.12,-.09,'#8fd0ff');band(-.22,-.19,'#ff8fb0');
-    const zz=[];for(let i=0;i<=10;i++){const u=-.2+i*.04;zz.push(at(u,i%2?.14:.1));}
-    T.line(zz,.014,'#ffffff',{raw:1});
-    for(let i=0;i<5;i++)T.oval(...at(-.14+i*.07,-.04),.012,.012,'#ffffff');
+    const K=1.3,c=[.5,-.5],at=(u,v,rot=tilt,o=c)=>[o[0]+K*(u*Math.cos(rot)-v*Math.sin(rot)),o[1]+K*(u*Math.sin(rot)+v*Math.cos(rot))];
+    const W=v=>.235*Math.sqrt(Math.max(0,1-Math.pow(v/.31,2)))*(1-.16*(v/.31));   // half width of the egg at height v
+    const body=[];for(let i=0;i<72;i++){const t=i/72*2*Math.PI;body.push(at(.235*Math.sin(t)*(1-.16*Math.cos(t)),.31*Math.cos(t)));}
+    T.fill(body,'#fff1b0');
+    const band=(v0,v1,col)=>T.fill([at(-W(v0),v0),at(W(v0),v0),at(W(v1),v1),at(-W(v1),v1)],col);
+    // from the top: a pink cap with white dots, a blue band with a zigzag, a row of small flowers, a green band with dots, a stripe pair at the base
+    band(.19,.32,'#ff8fb0');for(let i=-1;i<=1;i++)T.oval(...at(i*.07,.25),.014*K,.014*K,'#ffffff');
+    band(.1,.15,'#ffffff');band(.045,.1,'#6fc2f5');
+    const zz=[];for(let i=0;i<=12;i++)zz.push(at(-.2+i*.0333,i%2?.14:.105));T.line(zz.map(q=>q),.012*K,'#ffffff',{raw:1});
+    for(let i=-2;i<=2;i++){const q=at(i*.075,-.02);for(let j=0;j<5;j++){const a=j*2*Math.PI/5;T.oval(q[0]+.017*K*Math.cos(a),q[1]+.017*K*Math.sin(a),.009*K,.009*K,'#ff6b8e');}T.oval(q[0],q[1],.008*K,.008*K,'#ffcf3f');}
+    band(-.115,-.045,'#7fd6a6');for(let i=-3;i<=3;i++)T.oval(...at(i*.058,-.08),.009*K,.009*K,'#ffffff');
+    band(-.2,-.16,'#ffcf3f');band(-.26,-.225,'#ff8fb0');
     // a daisy on every small square
     for(let i=0;i<6;i++){const a=i*Math.PI/3,x=.05*Math.cos(a),y=.05*Math.sin(a);T.oval(x,y,.034,.02,'#ffffff',a);}
     T.oval(0,0,.022,.022,'#ffcf3f');
   }});},
 Balloons(){
-  // a round tile and a star-shaped gap tile (the "circles and stars" pair): party balloons and confetti
-  return mk({count:2,sym:'p1',N:64,fam:'circles',share:75,cols:['#ff86b6','#8fd8ff','#ff95c0','#a8e2ff'],zoom:26,art(T){
-    const c=[.5,-.5];
-    T.grad(circ(c[0],c[1],.486,48),'#ff9bc2','#ff3f87',[c[0]-.12,c[1]+.14],[c[0]-.12+.62,c[1]+.14],true);
-    T.oval(c[0]-.15,c[1]+.17,.12,.075,'#ffffff80',.6);T.oval(c[0]-.2,c[1]+.22,.025,.025,'#ffffffcc');
-    T.line(circ(c[0],c[1],.37,40),.02,'#ffffff66',{raw:1});
-    for(const [dx,dy,r] of [[.12,-.02,.045],[.2,.12,.03],[-.05,-.14,.04],[.14,-.2,.025],[-.24,-.03,.03]])T.oval(c[0]+dx,c[1]+dy,r,r,'#ffffffa6');
-    // confetti in the star-shaped gap: a gold star and coloured dots
+  // a round tile and a star-shaped gap tile (the "circles and stars" pair): a bunch of three balloons tied together, confetti in the gaps
+  const balloon=(T,x,y,r,c1,c2)=>{
+    const pts=[];for(let i=0;i<40;i++){const t=i/40*2*Math.PI;pts.push([x+r*.92*Math.sin(t),y+r*(Math.cos(t)>0?1.08:.98)*Math.cos(t)]);}
+    T.grad(pts,c1,c2,[x-r*.5,y+r*.6],[x+r*.9,y-r*.8],true);
+    T.fill([[x,y-r*.96],[x-r*.12,y-r*1.12],[x+r*.12,y-r*1.12]],c2);
+    T.oval(x-r*.38,y+r*.45,r*.28,r*.15,'#ffffffa0',.7);};
+  return mk({count:2,sym:'p1',N:64,fam:'circles',share:75,cols:['#7cc8ff','#f0d4ff','#6fc0ff','#e6c8ff'],zoom:26,art(T){
+    const c=[.5,-.5],kx=c[0],ky=c[1]-.3;
+    // strings first, meeting at a knot, then the balloons on top
+    const B=[[-.2,.1,.165,'#ff8fb0','#ff3f87'],[.2,.1,.165,'#5fd3c6','#14a89b'],[0,.25,.15,'#ffd23f','#ffa31a']];
+    for(const [dx,dy,r] of B){const x=c[0]+dx,y=c[1]+dy-r*1.0;T.line([[x,y],[x+(kx-x)*.4,y+(ky-y)*.5+.02*Math.sign(dx||1)],[kx,ky]],.007,'#7a6a8a',{raw:1});}
+    for(const [dx,dy,r,c1,c2] of B)balloon(T,c[0]+dx,c[1]+dy,r,c1,c2);
+    T.fill([[kx,ky],[kx-.045,ky-.03],[kx-.045,ky+.03]],'#ff3f87');T.fill([[kx,ky],[kx+.045,ky-.03],[kx+.045,ky+.03]],'#ff3f87');T.oval(kx,ky,.012,.012,'#c2185b');
+    // confetti in the star-shaped gap
     T.fill(star5(0,.01,.11,.42),'#ffd23f');
-    for(const [x,y,col] of [[.17,.17,'#ffffff'],[-.17,.17,'#ff6fa5'],[.17,-.17,'#ff6fa5'],[-.17,-.17,'#ffffff']])T.oval(x,y,.028,.028,col);
+    for(const [x,y,col] of [[.17,.17,'#ff6fa5'],[-.17,.17,'#14a89b'],[.17,-.17,'#14a89b'],[-.17,-.17,'#ff6fa5']])T.oval(x,y,.028,.028,col);
   }});},
 Hearts(){
   // diamonds of two kinds (the harlequin pair), a heart that fills each one: pink hearts on cream, cream hearts on pink
   const heart=(x,y,k,c)=>{const p=[];for(let i=0;i<48;i++){const t=i/48*2*Math.PI;p.push([x+k*.0205*16*Math.pow(Math.sin(t),3)/1.0*1.0,y+k*.0259*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))-k*.0259*2.5]);}return p;};
-  return mk({count:2,sym:'p1',N:64,fam:'checker',share:50,cols:['#ff93b3','#ffc2d6','#ff86a9','#ffd0e0'],zoom:24,art(T){
+  return mk({count:2,sym:'p1',N:64,fam:'checker',share:50,cols:['#ff7fa8','#ffb8d0','#ff6f9c','#ffc9dc'],zoom:24,art(T){
     for(const [x,y,main,hi] of [[.5,-.5,'#fff4ee','#ffffff'],[1,0,'#d81f4d','#ffffff']]){
       T.fill(heart(x,y,1.0),main);
       T.oval(x-.14,y+.1,.07,.03,'#ffffffb0',2.3);T.oval(x-.2,y+.03,.015,.015,'#ffffffb0');
-      T.line(heart(x,y,.82).filter((_,i)=>i%2===0&&i>2&&i<45).reduce((a,p,i)=>(a.push(p),a),[]).slice(0,0),.01,hi,{raw:1});
     }
     for(const [x,y] of [[.5,0],[.5,-1],[0,-.5],[1,-.5],[0,0],[1,0],[0,-1],[1,-1]])T.oval(x,y,.012,.012,'#d81f4d');
   }});}
