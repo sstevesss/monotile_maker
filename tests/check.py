@@ -1962,12 +1962,12 @@ with page_with_hooks(HOOK) as (page, errors):
         results.append([name, said, good, now != was, back == was, q.evaluate(what) == now])
     q.wait_for_timeout(2600)
     check("every starter design opens, is gap-free, and Undo and Redo go back and forth (one tile, two tiles, never repeating)",
-          len(starters) == 9 + len(holidays) and len(holidays) == 9 and all(all(r[1:]) for r in results) and q_errs == [], [results, q_errs[:3]])
+          len(starters) == 15 + len(holidays) and len(holidays) == 9 and all(all(r[1:]) for r in results) and q_errs == [], [results, q_errs[:3]])
     check("looking through the starters adds nothing to My designs", q.evaluate("galleryAll().then(l=>l.length)") == 0, q.evaluate("galleryAll().then(l=>l.map(e=>e.name+e.kind))"))
     rows = q.evaluate("(()=>{openNew();const r=[...$('starters').children].map(b=>Math.round(b.getBoundingClientRect().top));$('newWin').close();return [new Set(r).size,r.filter(y=>y===r[0]).length];})()")
     check("the three featured starters (Cats, Pinwheels, Neon) sit in one row", rows == [1, 3] and q.evaluate("[...$('starters').children].map(b=>b.textContent).join()") == "Cats,Pinwheels,Neon", rows)
     mrows = q.evaluate("(()=>{openNew();$('fold-moreStarters').getAttribute('aria-expanded')==='true'||$('fold-moreStarters').click();const r=[...$('moreStarters').children].map(b=>Math.round(b.getBoundingClientRect().top));$('newWin').close();return [new Set(r).size,r.filter(y=>y===r[0]).length,r.length];})()")
-    check("the six other starters sit under More starters in two rows of three", mrows == [2, 3, 6], mrows)
+    check("the twelve other starters sit under More starters in four rows of three", mrows == [4, 3, 12], mrows)
     hrows = q.evaluate("(()=>{openNew();$('fold-holidays').getAttribute('aria-expanded')==='true'||$('fold-holidays').click();const r=[...$('holidays').children].map(b=>Math.round(b.getBoundingClientRect().top));$('newWin').close();return [new Set(r).size,r.filter(y=>y===r[0]).length];})()")
     check("the holiday designs sit in three rows of three", hrows == [3, 3], hrows)
     # the galleries on the New sheet fold: starters open and holiday folded at first, the state is remembered
