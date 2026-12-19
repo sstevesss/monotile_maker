@@ -11,10 +11,19 @@ for(const b of document.querySelectorAll('[data-sym]')){
 // Detail: coarse, medium or fine, whichever grid is in use
 document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
   const N=GRID.sizes[+b.dataset.detail];if(N!==S.N){$('detail').value=N;$('detail').onchange();}});
+// a kaleidoscope with one tile: the sculpt buttons look switched off (greyed in CSS) and their tooltips say why
+const SCULPT_OFF="Switched off here: this tile's shape is fixed. Paint it, or pick it in Two tiles to sculpt.";
+function lockTips(){
+  const on=isLocked();
+  for(const el of document.querySelectorAll('[data-st],#sculptSeg [data-tool],#sculptBtn,[data-pst]')){
+    if(on){if(el.dataset.tip0===undefined)el.dataset.tip0=el.title;const t=el.dataset.tip0+' '+SCULPT_OFF;if(el.title!==t)el.title=t;}
+    else if(el.dataset.tip0!==undefined){el.title=el.dataset.tip0;delete el.dataset.tip0;}
+  }
+}
 function syncControls(){
   if(!S)return;
   gallerySync();syncLayers();if(popLent)repSync();if(typeof objSync==='function')objSync();
-  document.body.toggleAttribute('data-locked',isLocked());syncSculptBar();
+  document.body.toggleAttribute('data-locked',isLocked());lockTips();syncSculptBar();
   if(isLocked()&&$('lockNote').textContent!==lockText())$('lockNote').textContent=lockText();
   if(document.querySelector('#kalGroup [data-sym="'+S.sym+'"]'))$('kalGroup').open=true;
   for(const b of document.querySelectorAll('[data-sym]'))pressed(b,b.dataset.sym===S.sym);

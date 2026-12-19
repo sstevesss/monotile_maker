@@ -12,6 +12,8 @@
   2026-12-19: `?v=3` showed one wide card but a still picture (the PNG from `twitter:image`); `twitter:image` now names the GIF too.
   Confirmed by the owner 2026-12-19: `?v=5` shows one card with the loop playing in Discord. (One Pages build failed at checkout, a GitHub hiccup; an empty commit re-ran it.)
 
+- Phase 16 step 1 (2026-12-19, built, not pushed): the Unsculptables tab in the Repeat library, see CODE-NOTES "Phase 16 step 1" and `reviews/16-unsculptables-plan.md`. Steps 2-3 (exact tilings) not started.
+
 ## How to build and check
 1. Edit `src/page.html` and `src/js/NN-*.js`, never `index.html`. Then `python build.py` (writes `index.html`).
 2. One-time setup: `pip install playwright` then `playwright install chromium`.

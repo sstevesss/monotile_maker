@@ -215,14 +215,20 @@ $('brushLib').onclick=()=>galOpen();
 // pictures (28b) are made by tools/make_repeats.py; a new kind needs a run of it and a place in REP_GROUPS.
 // One tile, Two tiles and Never repeating (#modes) are its tabs: each shows only its own kinds (REP_TABS, in this order).
 // The chips narrow the tab down; a search looks through all three.
-const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p6m']],
+const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p4g']],
   ['Slide and turn','no mirrors: every edge can move',['p1','p2','p3','p4','p6','fp3','fp6','qp4','qp4d','tp1','tp2']],
   ['With mirrors','blue ones are flipped over; mirror edges stay straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m','fp31m','tpg']],
   ['Kaleidoscopes','fixed shapes, for painting',['pmm','p4m','qp4m','p3m1','p6m','fp6m']],
   ['Pairs','two tiles that fit together',['checker','squares','octagon','circles','waves','hexTri','triChecker','hexDiamond'].map(k=>'pair:'+k)],
   ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];
-const REP_TABS={1:['Popular','Slide and turn','With mirrors','Kaleidoscopes'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating']};
-const repTab=()=>aperOn()?'never':S.count;
+// Unsculptables: the one-tile kaleidoscopes, whose shape cannot change (they stay in Two tiles too, where they can be sculpted).
+// repPeek is the tab pressed on purpose (a tab can be looked at without changing the design); picking a card or opening the library clears it.
+const REP_TABS={1:['Popular','Slide and turn','With mirrors'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating'],fixed:['Kaleidoscopes']};
+let repPeek='';
+function repTabsSync(){const t=repTab();   // the tab buttons follow the tab shown
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===t));
+  $('amode').setAttribute('aria-pressed',t==='never');$('fmode').setAttribute('aria-pressed',t==='fixed');}
+const repTab=()=>aperOn()?'never':repPeek||(isLocked()?'fixed':S.count);
 // The never-repeating kinds: name (also the #akind option text), nickname, what it is. The maths line is 'no repeat' for all of them.
 // never-repeating kinds keep only their own names; the middle line credits who found them
 const APER={spectre:['Spectre','Smith and team, 2023','One tile that covers everything without ever repeating, and is never flipped over'],
@@ -266,19 +272,22 @@ function repNow(){
 }
 // kinds that only work with one tile (their inner mirrors act on paint alone)
 function oneTileOnly(sym){const g=gridOf(sym);return !!g.groups[sym](g.sizes[0]).plain;}
+const lockedKind=a=>{const g=gridOf(a);return !!g.groups[a](g.sizes[0]).locked;};
+let repPicking=false;
 function pickRepeat(key){
-  const [a,b]=key.split(':');if(key===repNow())return;
+  const [a,b]=key.split(':'),fromFixed=repTab()==='fixed';repPeek='';if(key===repNow()){repFilter();return;}repPicking=true;try{
   if(a==='aper'){if(!aperOn())$('amode').click();if($('akind').value!==b){$('akind').value=b;$('akind').onchange();}syncAkind();}
   else{
-    const count=a==='pair'?2:oneTileOnly(a)?1:S.count;
+    const count=a==='pair'?2:oneTileOnly(a)||(a!=='aper'&&fromFixed&&lockedKind(a))?1:S.count;
     if(aperOn()||count!==S.count)document.querySelector(`[data-mode="${count}"]`).click();
     if(a==='pair'){$('family').value=b;pickFamily();}
     else if(a!==S.sym){$('sym').value=a;$('sym').onchange();}
   }
+  }finally{repPicking=false;}
   repSync();
 }
 function repShow(){
-  repNoteSet(false);
+  repNoteSet(false);repPeek='';
   const box=$('repList');
   if(!box.children.length)for(const [head,small,keys] of REP_GROUPS){
     const s=document.createElement('section'),h=document.createElement('h3'),g=document.createElement('div'),sm=document.createElement('small');
@@ -309,13 +318,14 @@ function repFilter(){
     for(const b of s.querySelectorAll('[data-rep]')){const ok=shows&&q.every(w=>b.dataset.words.includes(w))&&(q.length||tab!==2||b.dataset.rep.includes(':')||!oneTileOnly(b.dataset.rep));b.hidden=!ok;if(ok)n++;}
     s.hidden=!n;if(n)any=true;
   }
-  $('repNone').hidden=any;
+  $('repNone').hidden=any;$('fixNote').hidden=tab!=='fixed'||!!q.length;
   $('repChips').hidden=q.length||groups.length<2;
   for(const b of $('repChips').children){pressed(b,b.dataset.chip===repChip);b.hidden=!!b.dataset.chip&&!groups.includes(b.dataset.chip);b.style.order=groups.indexOf(b.dataset.chip);}
 }
 $('repFind').oninput=repFilter;
 // pressing a tab always shows that tab from its top, even the one already open (a search is put away)
-$('modes').addEventListener('click',e=>{if(!e.target.closest('button')||$('repPop').hidden)return;$('repFind').value='';repChip='';repFilter();$('repPop').scrollTop=0;});
+$('modes').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt||$('repPop').hidden||repPicking)return;
+  repPeek=bt.id==='fmode'?'fixed':bt.dataset.mode?+bt.dataset.mode:'';repTabsSync();$('repFind').value='';repChip='';repFilter();$('repPop').scrollTop=0;});
 $('repChips').append(...['',...REP_GROUPS.slice(1).map(g=>g[0])].map(g=>{const b=document.createElement('button');b.dataset.chip=g;b.textContent=g||'All';
   b.title=g?'Show only: '+g:'Show everything on this tab';b.onclick=()=>{repChip=g;repFilter();};return b;}));
 // the "i" note: opens on a click or tap (stays until closed), and also while the pointer or the keyboard is on the button
@@ -335,6 +345,7 @@ function repSync(){
     const i=repInfo(k,two);b.dataset.now=now;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':two?'Two tiles: ':'')+i.name;$('repeatPic').src=i.pic;
     b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and corner angle`;
   }
+  repTabsSync();
   if($('repPop').hidden){repNoteSet(false);return;}
   if(repTabWas!==repTab()){repTabWas=repTab();repChip='';repFilter();}
   for(const c of $('repList').querySelectorAll('[data-rep]'))pressed(c,c.dataset.rep===k);

@@ -7200,10 +7200,44 @@ with page_with_hooks(HOOK) as (page, errors):
     tab1b = [pop.evaluate(SHOWN), pop.evaluate("$('repFind').value")]
     check("search and the chips narrow the library", "pmg" in found and "cmm" in found and "p1" not in found and none and pairs == 8 and "p2" in across, [found, none, pairs, across])
     check("One tile, Two tiles and Never repeating are tabs: each shows only its own kinds, from the top, and pressing one puts a search or chip away",
-          not any(":" in k for k in tab1[0]) and {"p1", "p4g", "p4m", "p6m"} <= set(tab1[0]) and tab1[1] == ["All", "Slide and turn", "With mirrors", "Kaleidoscopes"]
+          not any(":" in k for k in tab1[0]) and {"p1", "p4g"} <= set(tab1[0]) and not ({"pmm", "p4m", "qp4m", "p3m1", "p6m", "fp6m"} & set(tab1[0])) and tab1[1] == ["All", "Slide and turn", "With mirrors"]
           and "p1" in tab2[0] and "p4m" not in tab2[0] and "p6m" not in tab2[0] and not any(k.startswith("aper") for k in tab2[0])
           and tab2[1] == ["All", "Pairs", "Slide and turn", "With mirrors", "Kaleidoscopes"] and tab2[2:] == [0, "Pairs"] and again
           and len(tab3[0]) == 6 and all(k.startswith("aper:") for k in tab3[0]) and tab3[1] == [] and tab1b == [tab1[0], ""], [tab1, tab2, again, tab3, tab1b])
+    # the fourth tab, Unsculptables: the six kaleidoscopes, a note, and a look at the tab changes nothing in the design
+    six = ["pmm", "p4m", "qp4m", "p3m1", "p6m", "fp6m"]
+    pop.click("#repModes >> text=One tile")
+    pop.evaluate("pickRepeat('p1')")
+    before_tab = pop.evaluate("[S.count,S.sym]")
+    pop.click("#repModes >> text=Unsculptables")
+    fx = [pop.evaluate(SHOWN), pop.evaluate(CHIPS), pop.is_visible("#fixNote"), pop.evaluate("$('fixNote').textContent"),
+          pop.evaluate("[...document.querySelectorAll('#modes button')].map(b=>b.getAttribute('aria-pressed'))"), pop.evaluate("[S.count,S.sym]"), pop.evaluate("$('fmode').title")]
+    pop.fill("#repFind", "mirror")
+    fx_search = [pop.is_visible("#fixNote"), len(pop.evaluate(SHOWN)) > 6, "p6m" in pop.evaluate(SHOWN)]
+    pop.fill("#repFind", "")
+    pop.click("#repModes >> text=Two tiles")
+    two_list = pop.evaluate(SHOWN)
+    note_gone = not pop.is_visible("#fixNote")
+    pop.click("#repModes >> text=Unsculptables")
+    pop.click('[data-rep="p3m1"]')   # picked from here with two tiles in hand: it opens as one tile, locked
+    fx_pick = pop.evaluate("[S.count,S.sym,isLocked(),document.body.hasAttribute('data-locked'),repTab()]")
+    check("Unsculptables is a fourth tab: the six kaleidoscopes, the note (put away while searching), a look changes nothing, Two tiles still lists its kaleidoscopes and One tile none, picking one opens it as one tile",
+          fx[0] == six and fx[1] == [] and fx[2] and fx[3].startswith("These tiles can’t be reshaped.") and "pick it in Two tiles" in fx[3] and fx[4] == ["false", "false", "false", "true"]
+          and fx[5] == before_tab and "paint" in fx[6] and fx_search == [False, True, True] and {"pmm", "qp4m", "p3m1", "fp6m"} <= set(two_list) and note_gone
+          and fx_pick == [1, "p3m1", True, True, "fixed"], [fx, fx_search, two_list, note_gone, fx_pick])
+    # on a locked kind the sculpt buttons look switched off, say why in their tooltips, and picking one says so instead of staying silent
+    off = pop.evaluate("""()=>{popsClose();const o=[...document.querySelectorAll('[data-st],#sculptSeg [data-tool]')].map(b=>[+getComputedStyle(b).opacity,b.title.includes('Switched off here')]);
+      setTool('paint');say('');setTool('add');const m1=$('status').textContent;setTool('paint');say('');document.querySelector('[data-st=curve]').click();return [o,m1,$('status').textContent]}""")
+    pop.evaluate("pickRepeat('p1')")
+    on_again = pop.evaluate("[...document.querySelectorAll('[data-st]')].map(b=>[+getComputedStyle(b).opacity,b.title.includes('Switched off')])")
+    check("Unsculptables: Push, Grow, Carve and Curves look switched off with a tooltip that says why, picking one says so, and an ordinary tile has them back",
+          len(off[0]) == 8 and all(o < 0.6 and t for o, t in off[0]) and "can't be reshaped" in off[1] and "can't be reshaped" in off[2] and all(o == 1 and not t for o, t in on_again), [off, on_again])
+    pop.click("#repeatBtn")
+    pop.click("#repModes >> text=Two tiles")
+    pop.evaluate("pickRepeat('p1')")
+    pop.keyboard.press("Escape")
+    pop.click("#repeatBtn")
+    pop.click("#repModes >> text=One tile")
     pop.click("#repModes >> text=Two tiles")
     pop.click('[data-rep="pair:octagon"]')
     pair = pop.evaluate("[S.count,$('repeatName').textContent,whole()]")
@@ -8590,14 +8624,15 @@ with page_with_hooks(HOOK) as (page, errors):
     TWOCARDS = """()=>{const out={};for(const b of document.querySelectorAll('#repList [data-rep]')){if(b.hidden)continue;const k=b.dataset.rep;
       out[k]=[b.querySelector('img').getAttribute('src'),b.querySelector('small').textContent,b.title];}return out;}"""
     one_tab = tn.evaluate(TWOCARDS)
+    one_pics = tn.evaluate("({...REPEAT_PICS})")   # the one-tile picture of every kind (the kaleidoscopes' own cards are on the Unsculptables tab now)
     tn.click("#repModes >> text=Two tiles")
     tn.wait_for_timeout(200)
     two_tab = tn.evaluate(TWOCARDS)
     singles = [k for k in two_tab if not k.startswith("pair:")]
     check("two tile pictures: the Two tiles tab shows 25 one-tile kinds besides the pairs, none of them a paint-only kaleidoscope", len(singles) == 25 and "p4m" not in singles and "p6m" not in singles, singles)
     check("two tile pictures: every non-pair card there has a picture different from its One tile card, a maths line ending in '2 tiles' and the tooltip line",
-          all(two_tab[k][0] != one_tab[k][0] and two_tab[k][1].endswith(" · 2 tiles") and two_tab[k][2].endswith("Two tiles: A and B share this repeat.") for k in singles)
-          and two_tab["p4"][1] == "p4 · 2 tiles", [k for k in singles if two_tab[k][0] == one_tab[k][0] or not two_tab[k][1].endswith(" · 2 tiles")])
+          all(two_tab[k][0] != one_pics[k] and two_tab[k][1].endswith(" · 2 tiles") and two_tab[k][2].endswith("Two tiles: A and B share this repeat.") for k in singles)
+          and two_tab["p4"][1] == "p4 · 2 tiles", [k for k in singles if two_tab[k][0] == one_pics[k] or not two_tab[k][1].endswith(" · 2 tiles")])
     check("two tile pictures: each shows both colour families (warm tile A, cool tile B) and the pairs are unchanged",
           all(any(c in urllib.parse.unquote(two_tab[k][0]) for c in ("#e8973a", "#dd7350", "#cfa24a", "#c25d3e")) and any(c in urllib.parse.unquote(two_tab[k][0]) for c in ("#3f86bd", "#5fb3b0", "#6d8fd1", "#4a9a9a")) for k in singles)
           and all(two_tab[k][1].endswith(" · 2 tiles") and "A and B share" not in two_tab[k][2] for k in two_tab if k.startswith("pair:")), None)

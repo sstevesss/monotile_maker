@@ -97,7 +97,7 @@ summary{cursor:pointer;color:var(--soft)}
 .mmark{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:50%;background:#fff;color:#15161c;border:1.2px solid #15161c;font:700 7.5px/1 system-ui,sans-serif;flex:none}
 #symCards{display:flex;flex-direction:column;gap:6px}#symCards h3.grp{margin:4px 0 -1px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #symCards h3.grp{white-space:nowrap}#symCards h3.grp small{font-size:10px;text-transform:none;letter-spacing:0;font-weight:400;overflow:hidden;text-overflow:ellipsis}
-.lockNote{display:none}body[data-locked] .lockNote{display:block}body[data-locked] .shapey,body[data-locked] #round{display:none!important}
+.lockNote{display:none}body[data-locked] .lockNote{display:block}body[data-locked] .shapey,body[data-locked] #round{display:none!important}body[data-locked] [data-st],body[data-locked] #sculptSeg button,body[data-locked] #sculptBtn,body[data-locked] [data-pst]{opacity:.4}
 body[data-locked] .page[data-page=Shape]>:not(.lockNote,#sculptSeg){display:none!important}
 #kalGroup{border-top:0;padding-top:0}#kalGroup>summary{list-style:none}#kalGroup>summary::-webkit-details-marker{display:none}
 #kalGroup>summary h3.grp::before{content:'▸';display:inline-block;width:1em;transition:transform .15s}#kalGroup[open]>summary h3.grp::before{transform:rotate(90deg)}
@@ -346,7 +346,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 .repGrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 1px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:11px;line-height:1.15;text-align:center;min-width:0}
 .repGrid button:hover{border-color:var(--line)}.repGrid button[aria-pressed=true]{background:var(--chip);color:var(--ink);border-color:var(--on)}
 .repGrid img{width:100%;aspect-ratio:1;border-radius:7px;display:block}.repGrid .rNick{font-size:13px;font-weight:600;letter-spacing:-.1px;line-height:1.4;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.repGrid .rOwn .rNick{white-space:normal;overflow:visible;line-height:1.2;min-height:2.4em}.repGrid .rName{font-size:11px;line-height:1.25;min-height:2.5em;max-width:100%;overflow-wrap:break-word}.repGrid small{font:10px/1.2 ui-monospace,Consolas,"Courier New",monospace;color:var(--soft);white-space:nowrap;max-width:100%}
-#repInfo{display:inline-flex;height:26px;min-width:26px;padding:0;vertical-align:middle;margin-left:2px}#repInfo .ic{width:16px;height:16px}#repInfo{color:var(--soft)}#repInfo:hover,#repInfo:focus-visible,#repInfo[aria-expanded=true]{color:var(--ink)}#repNote{margin:2px 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--chip);font-size:12.5px;line-height:1.35;display:flex;gap:8px;align-items:flex-start}#repNote[hidden]{display:none}#repNote p{margin:0;flex:1}#repNoteX{flex:none;font-size:12px;padding:3px 10px;border-radius:14px;background:var(--panel)}
+#repInfo{display:inline-flex;height:26px;min-width:26px;padding:0;vertical-align:middle;margin-left:2px}#repInfo .ic{width:16px;height:16px}#repInfo{color:var(--soft)}#repInfo:hover,#repInfo:focus-visible,#repInfo[aria-expanded=true]{color:var(--ink)}#repNote{margin:2px 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--chip);font-size:12.5px;line-height:1.35;display:flex;gap:8px;align-items:flex-start}#repNote[hidden]{display:none}#fixNote{margin:2px 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--chip);font-size:12.5px;line-height:1.35}#fixNote[hidden]{display:none}#fixNote p{margin:0}#repNote p{margin:0;flex:1}#repNoteX{flex:none;font-size:12px;padding:3px 10px;border-radius:14px;background:var(--panel)}
 #repPop footer{position:sticky;bottom:-12px;margin:0 -12px -12px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between}
 #repTip{min-height:35px;flex:1}#repMore{font-size:12px;flex:none}
 @media (max-width:1180px){#repeatName{max-width:96px}}
@@ -367,7 +367,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   #topLeft>b,.b .lbl,#topRight{display:none}
   #topLeft{max-width:calc(100% - 16px);box-sizing:border-box}#docName{max-width:46vw}
   #repFind{display:none}#repChips{flex-wrap:nowrap!important;overflow-x:auto;margin:0 -12px;padding:0 12px;scrollbar-width:none}#repChips button{flex:none}
-  #repModes #modes button{flex:1}
+  #repModes #modes button{flex:1;padding-left:4px;padding-right:4px}
   #topLeft{left:8px;padding:3px}
   #modes button{padding:8px 10px;font-size:13px;min-height:40px}
   .b{min-width:44px;height:44px}
@@ -491,7 +491,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="topLeft" class="pill"><button id="moreBtn" class="b phone-only" aria-label="Menu" aria-pressed="false"><svg class="ic"><use href="#i-menu"/></svg></button><b>Monotile</b>
   <button id="docName" class="b" hidden title="The name of this design. Click to rename it"></button>
   <button id="saveState" class="b" hidden><span class="tick" aria-hidden="true">✓</span><span class="lbl">Saved</span></button>
-  <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Never repeating</button></div>
+  <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Never repeating</button><button id="fmode" aria-pressed="false" title="Tiles whose shape is fixed: the kaleidoscopes. You cannot sculpt them, but every paint tool works">Unsculptables</button></div>
   <button id="repeatBtn" class="b desk-only"><img id="repeatPic" alt=""><span id="repeatName">Slide</span><span aria-hidden="true">&#9662;</span></button>
   <button id="tilesBtn" class="b" aria-label="Tile colours"><span id="tilesPic" class="four" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="lbl">Tile colours</span><span class="lbl" aria-hidden="true">&#9662;</span></button>
 </div>
@@ -637,6 +637,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <header><span>How the tiles repeat <button id="repInfo" class="b" aria-label="What the small codes mean" aria-expanded="false" aria-controls="repNote" title="What the small codes mean"><svg class="ic"><use href="#i-info"/></svg></button></span> <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div id="repNote" role="note" hidden><p><b>Every pattern has a secret code.</b> In 1891 Evgraf Fedorov proved that repeating patterns come in just 17 families, and the small code names the family: how the copies move once you push the tile (slide, turn, flip, mirror). It says nothing about the tile’s shape or the grid the app builds it on, so some cards share a code. “paint” means only the paint is mirrored that far.</p><button id="repNoteX" title="Close this note (Esc)">Got it</button></div>
   <div id="repModes"></div>
+  <div id="fixNote" role="note" hidden><p><b>These tiles can’t be reshaped.</b> Their shapes are fixed, so Push, Grow and Carve rest here. Every paint tool still works: paint one tile and every tile of the same shape follows. To sculpt a kaleidoscope, pick it in Two tiles.</p></div>
   <input id="repFind" type="text" placeholder="Search all three: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
   <div id="repChips" role="group" aria-label="Show"></div>
   <div id="repSet"></div>

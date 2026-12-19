@@ -51,6 +51,7 @@ function setTool(t){
   if(HINTS[t])$('toolHint').textContent=HINTS[t];
   cv.style.cursor=t==='pan'?'grab':'crosshair';
   showPage(t==='paint'?'Draw':t==='pan'?'View':'Shape');
+  if(SCULPT[t]&&isLocked())say("This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.");
 }
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('sculptBtn').onclick=()=>setTool(sculptWith);

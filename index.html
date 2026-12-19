@@ -97,7 +97,7 @@ summary{cursor:pointer;color:var(--soft)}
 .mmark{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:50%;background:#fff;color:#15161c;border:1.2px solid #15161c;font:700 7.5px/1 system-ui,sans-serif;flex:none}
 #symCards{display:flex;flex-direction:column;gap:6px}#symCards h3.grp{margin:4px 0 -1px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #symCards h3.grp{white-space:nowrap}#symCards h3.grp small{font-size:10px;text-transform:none;letter-spacing:0;font-weight:400;overflow:hidden;text-overflow:ellipsis}
-.lockNote{display:none}body[data-locked] .lockNote{display:block}body[data-locked] .shapey,body[data-locked] #round{display:none!important}
+.lockNote{display:none}body[data-locked] .lockNote{display:block}body[data-locked] .shapey,body[data-locked] #round{display:none!important}body[data-locked] [data-st],body[data-locked] #sculptSeg button,body[data-locked] #sculptBtn,body[data-locked] [data-pst]{opacity:.4}
 body[data-locked] .page[data-page=Shape]>:not(.lockNote,#sculptSeg){display:none!important}
 #kalGroup{border-top:0;padding-top:0}#kalGroup>summary{list-style:none}#kalGroup>summary::-webkit-details-marker{display:none}
 #kalGroup>summary h3.grp::before{content:'▸';display:inline-block;width:1em;transition:transform .15s}#kalGroup[open]>summary h3.grp::before{transform:rotate(90deg)}
@@ -346,7 +346,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 .repGrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 1px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:11px;line-height:1.15;text-align:center;min-width:0}
 .repGrid button:hover{border-color:var(--line)}.repGrid button[aria-pressed=true]{background:var(--chip);color:var(--ink);border-color:var(--on)}
 .repGrid img{width:100%;aspect-ratio:1;border-radius:7px;display:block}.repGrid .rNick{font-size:13px;font-weight:600;letter-spacing:-.1px;line-height:1.4;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.repGrid .rOwn .rNick{white-space:normal;overflow:visible;line-height:1.2;min-height:2.4em}.repGrid .rName{font-size:11px;line-height:1.25;min-height:2.5em;max-width:100%;overflow-wrap:break-word}.repGrid small{font:10px/1.2 ui-monospace,Consolas,"Courier New",monospace;color:var(--soft);white-space:nowrap;max-width:100%}
-#repInfo{display:inline-flex;height:26px;min-width:26px;padding:0;vertical-align:middle;margin-left:2px}#repInfo .ic{width:16px;height:16px}#repInfo{color:var(--soft)}#repInfo:hover,#repInfo:focus-visible,#repInfo[aria-expanded=true]{color:var(--ink)}#repNote{margin:2px 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--chip);font-size:12.5px;line-height:1.35;display:flex;gap:8px;align-items:flex-start}#repNote[hidden]{display:none}#repNote p{margin:0;flex:1}#repNoteX{flex:none;font-size:12px;padding:3px 10px;border-radius:14px;background:var(--panel)}
+#repInfo{display:inline-flex;height:26px;min-width:26px;padding:0;vertical-align:middle;margin-left:2px}#repInfo .ic{width:16px;height:16px}#repInfo{color:var(--soft)}#repInfo:hover,#repInfo:focus-visible,#repInfo[aria-expanded=true]{color:var(--ink)}#repNote{margin:2px 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--chip);font-size:12.5px;line-height:1.35;display:flex;gap:8px;align-items:flex-start}#repNote[hidden]{display:none}#fixNote{margin:2px 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--chip);font-size:12.5px;line-height:1.35}#fixNote[hidden]{display:none}#fixNote p{margin:0}#repNote p{margin:0;flex:1}#repNoteX{flex:none;font-size:12px;padding:3px 10px;border-radius:14px;background:var(--panel)}
 #repPop footer{position:sticky;bottom:-12px;margin:0 -12px -12px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between}
 #repTip{min-height:35px;flex:1}#repMore{font-size:12px;flex:none}
 @media (max-width:1180px){#repeatName{max-width:96px}}
@@ -367,7 +367,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   #topLeft>b,.b .lbl,#topRight{display:none}
   #topLeft{max-width:calc(100% - 16px);box-sizing:border-box}#docName{max-width:46vw}
   #repFind{display:none}#repChips{flex-wrap:nowrap!important;overflow-x:auto;margin:0 -12px;padding:0 12px;scrollbar-width:none}#repChips button{flex:none}
-  #repModes #modes button{flex:1}
+  #repModes #modes button{flex:1;padding-left:4px;padding-right:4px}
   #topLeft{left:8px;padding:3px}
   #modes button{padding:8px 10px;font-size:13px;min-height:40px}
   .b{min-width:44px;height:44px}
@@ -491,7 +491,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="topLeft" class="pill"><button id="moreBtn" class="b phone-only" aria-label="Menu" aria-pressed="false"><svg class="ic"><use href="#i-menu"/></svg></button><b>Monotile</b>
   <button id="docName" class="b" hidden title="The name of this design. Click to rename it"></button>
   <button id="saveState" class="b" hidden><span class="tick" aria-hidden="true">✓</span><span class="lbl">Saved</span></button>
-  <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Never repeating</button></div>
+  <div id="modes" class="seg" role="group" aria-label="Tile mode"><button data-mode="1">One tile</button><button data-mode="2">Two tiles</button><button id="amode" aria-pressed="false">Never repeating</button><button id="fmode" aria-pressed="false" title="Tiles whose shape is fixed: the kaleidoscopes. You cannot sculpt them, but every paint tool works">Unsculptables</button></div>
   <button id="repeatBtn" class="b desk-only"><img id="repeatPic" alt=""><span id="repeatName">Slide</span><span aria-hidden="true">&#9662;</span></button>
   <button id="tilesBtn" class="b" aria-label="Tile colours"><span id="tilesPic" class="four" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="lbl">Tile colours</span><span class="lbl" aria-hidden="true">&#9662;</span></button>
 </div>
@@ -637,6 +637,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <header><span>How the tiles repeat <button id="repInfo" class="b" aria-label="What the small codes mean" aria-expanded="false" aria-controls="repNote" title="What the small codes mean"><svg class="ic"><use href="#i-info"/></svg></button></span> <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div id="repNote" role="note" hidden><p><b>Every pattern has a secret code.</b> In 1891 Evgraf Fedorov proved that repeating patterns come in just 17 families, and the small code names the family: how the copies move once you push the tile (slide, turn, flip, mirror). It says nothing about the tile’s shape or the grid the app builds it on, so some cards share a code. “paint” means only the paint is mirrored that far.</p><button id="repNoteX" title="Close this note (Esc)">Got it</button></div>
   <div id="repModes"></div>
+  <div id="fixNote" role="note" hidden><p><b>These tiles can’t be reshaped.</b> Their shapes are fixed, so Push, Grow and Carve rest here. Every paint tool still works: paint one tile and every tile of the same shape follows. To sculpt a kaleidoscope, pick it in Two tiles.</p></div>
   <input id="repFind" type="text" placeholder="Search all three: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
   <div id="repChips" role="group" aria-label="Show"></div>
   <div id="repSet"></div>
@@ -7934,6 +7935,7 @@ function setTool(t){
   if(HINTS[t])$('toolHint').textContent=HINTS[t];
   cv.style.cursor=t==='pan'?'grab':'crosshair';
   showPage(t==='paint'?'Draw':t==='pan'?'View':'Shape');
+  if(SCULPT[t]&&isLocked())say("This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.");
 }
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('sculptBtn').onclick=()=>setTool(sculptWith);
@@ -11400,10 +11402,19 @@ for(const b of document.querySelectorAll('[data-sym]')){
 // Detail: coarse, medium or fine, whichever grid is in use
 document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
   const N=GRID.sizes[+b.dataset.detail];if(N!==S.N){$('detail').value=N;$('detail').onchange();}});
+// a kaleidoscope with one tile: the sculpt buttons look switched off (greyed in CSS) and their tooltips say why
+const SCULPT_OFF="Switched off here: this tile's shape is fixed. Paint it, or pick it in Two tiles to sculpt.";
+function lockTips(){
+  const on=isLocked();
+  for(const el of document.querySelectorAll('[data-st],#sculptSeg [data-tool],#sculptBtn,[data-pst]')){
+    if(on){if(el.dataset.tip0===undefined)el.dataset.tip0=el.title;const t=el.dataset.tip0+' '+SCULPT_OFF;if(el.title!==t)el.title=t;}
+    else if(el.dataset.tip0!==undefined){el.title=el.dataset.tip0;delete el.dataset.tip0;}
+  }
+}
 function syncControls(){
   if(!S)return;
   gallerySync();syncLayers();if(popLent)repSync();if(typeof objSync==='function')objSync();
-  document.body.toggleAttribute('data-locked',isLocked());syncSculptBar();
+  document.body.toggleAttribute('data-locked',isLocked());lockTips();syncSculptBar();
   if(isLocked()&&$('lockNote').textContent!==lockText())$('lockNote').textContent=lockText();
   if(document.querySelector('#kalGroup [data-sym="'+S.sym+'"]'))$('kalGroup').open=true;
   for(const b of document.querySelectorAll('[data-sym]'))pressed(b,b.dataset.sym===S.sym);
@@ -11863,14 +11874,20 @@ $('brushLib').onclick=()=>galOpen();
 // pictures (28b) are made by tools/make_repeats.py; a new kind needs a run of it and a place in REP_GROUPS.
 // One tile, Two tiles and Never repeating (#modes) are its tabs: each shows only its own kinds (REP_TABS, in this order).
 // The chips narrow the tab down; a search looks through all three.
-const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p6m']],
+const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p4g']],
   ['Slide and turn','no mirrors: every edge can move',['p1','p2','p3','p4','p6','fp3','fp6','qp4','qp4d','tp1','tp2']],
   ['With mirrors','blue ones are flipped over; mirror edges stay straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m','fp31m','tpg']],
   ['Kaleidoscopes','fixed shapes, for painting',['pmm','p4m','qp4m','p3m1','p6m','fp6m']],
   ['Pairs','two tiles that fit together',['checker','squares','octagon','circles','waves','hexTri','triChecker','hexDiamond'].map(k=>'pair:'+k)],
   ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];
-const REP_TABS={1:['Popular','Slide and turn','With mirrors','Kaleidoscopes'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating']};
-const repTab=()=>aperOn()?'never':S.count;
+// Unsculptables: the one-tile kaleidoscopes, whose shape cannot change (they stay in Two tiles too, where they can be sculpted).
+// repPeek is the tab pressed on purpose (a tab can be looked at without changing the design); picking a card or opening the library clears it.
+const REP_TABS={1:['Popular','Slide and turn','With mirrors'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating'],fixed:['Kaleidoscopes']};
+let repPeek='';
+function repTabsSync(){const t=repTab();   // the tab buttons follow the tab shown
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===t));
+  $('amode').setAttribute('aria-pressed',t==='never');$('fmode').setAttribute('aria-pressed',t==='fixed');}
+const repTab=()=>aperOn()?'never':repPeek||(isLocked()?'fixed':S.count);
 // The never-repeating kinds: name (also the #akind option text), nickname, what it is. The maths line is 'no repeat' for all of them.
 // never-repeating kinds keep only their own names; the middle line credits who found them
 const APER={spectre:['Spectre','Smith and team, 2023','One tile that covers everything without ever repeating, and is never flipped over'],
@@ -11914,19 +11931,22 @@ function repNow(){
 }
 // kinds that only work with one tile (their inner mirrors act on paint alone)
 function oneTileOnly(sym){const g=gridOf(sym);return !!g.groups[sym](g.sizes[0]).plain;}
+const lockedKind=a=>{const g=gridOf(a);return !!g.groups[a](g.sizes[0]).locked;};
+let repPicking=false;
 function pickRepeat(key){
-  const [a,b]=key.split(':');if(key===repNow())return;
+  const [a,b]=key.split(':'),fromFixed=repTab()==='fixed';repPeek='';if(key===repNow()){repFilter();return;}repPicking=true;try{
   if(a==='aper'){if(!aperOn())$('amode').click();if($('akind').value!==b){$('akind').value=b;$('akind').onchange();}syncAkind();}
   else{
-    const count=a==='pair'?2:oneTileOnly(a)?1:S.count;
+    const count=a==='pair'?2:oneTileOnly(a)||(a!=='aper'&&fromFixed&&lockedKind(a))?1:S.count;
     if(aperOn()||count!==S.count)document.querySelector(`[data-mode="${count}"]`).click();
     if(a==='pair'){$('family').value=b;pickFamily();}
     else if(a!==S.sym){$('sym').value=a;$('sym').onchange();}
   }
+  }finally{repPicking=false;}
   repSync();
 }
 function repShow(){
-  repNoteSet(false);
+  repNoteSet(false);repPeek='';
   const box=$('repList');
   if(!box.children.length)for(const [head,small,keys] of REP_GROUPS){
     const s=document.createElement('section'),h=document.createElement('h3'),g=document.createElement('div'),sm=document.createElement('small');
@@ -11957,13 +11977,14 @@ function repFilter(){
     for(const b of s.querySelectorAll('[data-rep]')){const ok=shows&&q.every(w=>b.dataset.words.includes(w))&&(q.length||tab!==2||b.dataset.rep.includes(':')||!oneTileOnly(b.dataset.rep));b.hidden=!ok;if(ok)n++;}
     s.hidden=!n;if(n)any=true;
   }
-  $('repNone').hidden=any;
+  $('repNone').hidden=any;$('fixNote').hidden=tab!=='fixed'||!!q.length;
   $('repChips').hidden=q.length||groups.length<2;
   for(const b of $('repChips').children){pressed(b,b.dataset.chip===repChip);b.hidden=!!b.dataset.chip&&!groups.includes(b.dataset.chip);b.style.order=groups.indexOf(b.dataset.chip);}
 }
 $('repFind').oninput=repFilter;
 // pressing a tab always shows that tab from its top, even the one already open (a search is put away)
-$('modes').addEventListener('click',e=>{if(!e.target.closest('button')||$('repPop').hidden)return;$('repFind').value='';repChip='';repFilter();$('repPop').scrollTop=0;});
+$('modes').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt||$('repPop').hidden||repPicking)return;
+  repPeek=bt.id==='fmode'?'fixed':bt.dataset.mode?+bt.dataset.mode:'';repTabsSync();$('repFind').value='';repChip='';repFilter();$('repPop').scrollTop=0;});
 $('repChips').append(...['',...REP_GROUPS.slice(1).map(g=>g[0])].map(g=>{const b=document.createElement('button');b.dataset.chip=g;b.textContent=g||'All';
   b.title=g?'Show only: '+g:'Show everything on this tab';b.onclick=()=>{repChip=g;repFilter();};return b;}));
 // the "i" note: opens on a click or tap (stays until closed), and also while the pointer or the keyboard is on the button
@@ -11983,6 +12004,7 @@ function repSync(){
     const i=repInfo(k,two);b.dataset.now=now;$('repeatName').textContent=(k.startsWith('pair:')?'Pair: ':two?'Two tiles: ':'')+i.name;$('repeatPic').src=i.pic;
     b.title=`How the copies repeat: ${i.name}. Click to see every kind, with Detail and corner angle`;
   }
+  repTabsSync();
   if($('repPop').hidden){repNoteSet(false);return;}
   if(repTabWas!==repTab()){repTabWas=repTab();repChip='';repFilter();}
   for(const c of $('repList').querySelectorAll('[data-rep]'))pressed(c,c.dataset.rep===k);
