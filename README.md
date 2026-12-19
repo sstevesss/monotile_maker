@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ██████████████████░░  56 of 61 phases (92%)
+Overall      ██████████████████░░  57 of 61 phases (93%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -30,14 +30,14 @@ Overall      ██████████████████░░  56 of
 ✅ Holiday wrapping paper and more starter designs, in folds         done
 🔶 Print-ready kits (laser sheets, multi-colour 3D)              first version
 🔶 The Unsculptables: fixed shapes made for painting                 eight exact tilings in
-⬜ Hexagon crossed flip-slides on triangles                       planned
+✅ Hexagon crossed flip-slides on triangles                       done
 ⬜ Photos in tiles                                                 planned
 ⬜ Explore: strip patterns, spirals, curved spaces                 planned
 ✅ A finer triangle grid (12 straight directions)                done
 🔶 A finer square grid (8 straight directions)                    step 1: three new kinds
 ```
 
-Updated 2026-12-19 (eight exact tilings with four ways to paint them). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-19 (two more hexagon repeats: Bumble and Busy bee). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
