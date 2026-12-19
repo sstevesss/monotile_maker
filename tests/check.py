@@ -1383,6 +1383,27 @@ with page_with_hooks(HOOK) as (page, errors):
     look_ok = ex5.evaluate("S.art.length") > n0 and not ex5_errs
     ex5.keyboard.press("Escape")
     check("exact shapes: the Look window shows the 12-gon and an eye can be put on it", look_ok, ex5_errs[:2])
+    # painting tools in every mode: eraser, gradient fill, a pattern brush, stamp, neon, copy and paste of two objects; each survives a save and reopen
+    P5 = """([tool,pts,pre])=>{eval(pre||'0');setPaintTool(tool);const g=pts.map(p=>[p[0]*S.N,p[1]*S.N]);const d={kind:'draw',from:g[0],last:g[0],start:copy(S),M:screen(),owned:new Set()};drag=d;paintDown(g[0]);for(let k=1;k<g.length;k++)paintMove(g[k]);paintUp(d);drag=null;setFx('flat');cache=null;refresh();return S.art.length}"""
+    got5 = {}
+    for mode in ["i", "f", "m", "s"]:
+        ex5.evaluate(SAVE_PAINT, [mode, 3])
+        a0 = ex5.evaluate("S.art.length")
+        ex5.evaluate(P5, ["pencil", [[0.1, 0.1], [0.2, 0.1]], None]); ex5.evaluate(P5, ["erase", [[0.12, 0.1], [0.18, 0.1]], None])
+        er = ex5.evaluate("S.art.filter(r=>r.g.e).length")
+        ex5.evaluate(P5, ["fill", [[0.5, 0.5]], "fillKind='gradient'"]); gr = ex5.evaluate("S.art.filter(r=>r.g.gr).length")
+        ex5.evaluate(P5, ["pattern", [[0.2, 0.3], [0.3, 0.33], [0.4, 0.3], [0.5, 0.33]], "curBrush=READY[0][1]"])
+        ex5.evaluate(P5, ["stamp", [[0.3, 0.3]], None]); ex5.evaluate(P5, ["pencil", [[0.2, 0.5], [0.4, 0.55]], "setFx('neon')"])
+        nrec = ex5.evaluate("S.art.length")
+        ex5.evaluate("setPaintTool('select')"); ex5.evaluate("objPick([...new Set(S.art.map(r=>r.g))].slice(-2),false)"); ex5.wait_for_timeout(150)
+        g0 = ex5.evaluate("new Set(S.art.map(r=>r.g)).size")
+        ex5.keyboard.press("Control+c"); ex5.mouse.move(700, 500); ex5.keyboard.press("Control+v"); ex5.wait_for_timeout(300)
+        g1 = ex5.evaluate("new Set(S.art.map(r=>r.g)).size"); n_p = ex5.evaluate("S.art.length")
+        txt5 = ex5.evaluate("JSON.stringify(project())"); ex5.evaluate("(t)=>openFile(t,'x.json')", txt5)
+        got5[mode] = [er > 0, gr > 0, g1 == g0 + 2, ex5.evaluate("S.art.length") == n_p, ex5.evaluate("S.art.filter(r=>r.g.gr).length") == gr]
+        ex5.evaluate("setPaintTool('pencil')")
+    check("exact shapes painting: eraser, gradient fill, pattern brush, stamp, neon, and copy and paste of two objects work in Inside, Flow, Matching and Spin, and a saved file reopens with the same records",
+          all(all(v) for v in got5.values()) and not ex5_errs, [got5, ex5_errs[:2]])
     # the page that is live now (origin/main before this phase) refuses it: by file, link and autosave, with no errors and nothing lost
     import subprocess as _sp, tempfile as _tf, pathlib as _pl2
     try:

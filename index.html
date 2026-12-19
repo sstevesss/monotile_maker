@@ -5767,7 +5767,7 @@ function clipGet(){
     const o=JSON.parse(localStorage.getItem('monotile-clip')||'null'),num=v=>typeof v==='number'&&Number.isFinite(v);
     if(o&&o.clip===1&&num(o.t)&&(!clipMem||o.t>clipMem.t)&&Array.isArray(o.B)&&o.B.length===4&&o.B.every(num)&&Math.abs(o.B[0]*o.B[3]-o.B[1]*o.B[2])>1e-9
       &&num(o.N)&&o.N>0&&Array.isArray(o.c)&&o.c.length===2&&o.c.every(num)){
-      const gs=[...new Set(artRead(o.art,1).map(r=>r.g))];
+      const gs=[...new Set(artRead(o.art,G.fixed?6:1).map(r=>r.g))];
       if(gs.length)clipMem={t:o.t,B:o.B,N:o.N,c:o.c,gs};
     }
   }catch(e){}
