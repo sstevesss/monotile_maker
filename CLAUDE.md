@@ -131,6 +131,8 @@ need the owner's go first.
 - Ready-made designs (starters, holiday and any later gallery; owner, 2026-12-19): a tile meant to have straight sides must
   look truly straight and clean at close zoom: no bowed sides, kinks or hooks where tiles meet, no paint bunched or cut at
   corners. Look at every corner zoomed in before calling a design done.
+  Choose the grid first, from the motif's own angles (square for 90 and 45 degrees, triangle for 60, the fine grids for
+  30/45 mixes), then the best kind of repeat on that grid (owner, 2026-12-19); say why in the design's notes.
 - Follow the thread (`08f-thread.js`) is a novelty the owner keeps unless it breaks; no more effort on it.
 
 ## Saving
