@@ -170,7 +170,7 @@ Holiday wrapping paper (I12, not pushed): nine more designs under New (`#holiday
 into the generated `src/js/29a2-holiday-data.js` (`const HOLIDAYS`, smaller pictures: webp quality 0.55 where the starters use 0.7; `--only=Name --shots` previews without writing). `29b` builds the buttons
 (`useStarter`, the same path as a starter); `34` closes the sheet on a click; `36` lists each as "Holiday design: name". Kinds: Half turns, Fine 12-way kaleidoscope, three-fold with hexagon+triangle (two tiles),
 Fine 8-way kaleidoscope, Diamond quarter turns, wavy strips (two tiles), tilted squares (two tiles), circles and gaps (two tiles), harlequin diamonds (two tiles). Colours: later copies of a group are the
-first three colours darkened, so pale colours go in colours 2 and 3 of `cols`. The strokes are drawn whole in every copy, so a design must stay inside its own tile.
+first three colours darkened, so pale colours go in colours 2 and 3 of `cols`. Easter eggs is a half-drop one tile (p1 at 60 degrees, no `poly`, `sm:0`): its sides lie on lattice lines so they are exactly straight; a design with a tilted pair (squares, circles) gets staircase sides, so avoid pairs for shapes meant to be straight. Fir trees uses `sm:7` and keeps stars and baubles away from the tips. The strokes are drawn whole in every copy, so a design must stay inside its own tile.
 My designs (7a): `30-my-designs.js`. IndexedDB `monotile`/`designs`, entries `{id,name,created,saved,mode,kind,thumb,data}`
 with `data` the wrapSave text (so opening goes through `openFile`, which now returns true on success and forgets the
 entry via `galleryForget`). `galleryCur` maps 'tiles1'/'tiles2'/'aper' to an entry id; New (tile editor) forgets it.

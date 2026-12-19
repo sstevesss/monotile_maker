@@ -32,7 +32,7 @@ HOLIDAYS = [
     ("Rangoli", "Diwali: rangoli flowers with eight-way mirrors (fine square grid)"),
     ("Lucky coins", "Lunar New Year: gold coins on red, quarter turns (fine square grid)"),
     ("Pumpkins", "Halloween: pumpkins and bats in wavy strips (two tiles)"),
-    ("Easter eggs", "Easter: decorated eggs and daisies on tilted squares (two tiles)"),
+    ("Easter eggs", "Easter: decorated eggs in a half-drop with daisies at the corners (one tile)"),
     ("Balloons", "Birthday: party balloons and confetti stars (two tiles)"),
     ("Hearts", "Valentine's: hearts that fill harlequin diamonds (two tiles)"),
 ]
