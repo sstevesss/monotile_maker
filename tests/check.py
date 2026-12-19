@@ -1192,6 +1192,44 @@ with page_with_hooks(HOOK) as (page, errors):
     check("exact shapes with flow: the same stroke also paints the tiles it passes over (more records, and it shows past the square's edge)",
           len(r_fl[0]) > 1 and 2 in r_fl[0] and r_fl[2] is True, r_fl)
     ex.evaluate("window.FIXED_FLOW=false")
+    # the tool table: each painting tool by real mouse on the exact shapes (inside by default)
+    def ex_pt(x, y):
+        return ex.evaluate(EX_AT, [x, y])
+    def ex_drag(pts, steps=6):
+        a = ex_pt(*pts[0]); ex.mouse.move(a[0], a[1]); ex.mouse.down()
+        for q in pts[1:]:
+            b = ex_pt(*q); ex.mouse.move(b[0], b[1], steps=steps)
+        ex.mouse.up(); ex.mouse.move(790, 20); ex.wait_for_timeout(200)
+    def ex_tap(x, y):
+        a = ex_pt(x, y); ex.mouse.click(a[0], a[1]); ex.mouse.move(790, 20); ex.wait_for_timeout(200)
+    ex.evaluate("()=>{window.FIXED_FLOW=false;fresh(FIXED.P,'kepler',3);$('sym').value='kepler';cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');say('');}")
+    ex.evaluate("()=>{barePage()}")
+    tool = {}
+    ex.evaluate("()=>{setPaintTool('pencil');setInk('#d6204f');setSlider('pen',3)}")
+    ex_drag([(21, -4), (24, 0), (27, 4)]); ex_drag([(-12, -6), (0, -14), (10, -6)]); tool["brush"] = ex.evaluate("S.art.length")
+    ex.evaluate("()=>{setPaintTool('erase');setSlider('pen',2)}"); ex_drag([(22, 3), (26, -3)]); tool["eraser"] = ex.evaluate("S.art.length")
+    ex.evaluate("()=>{setPaintTool('fill');setInk('#ffd23f')}"); ex_tap(17, 14); tool["fill"] = ex.evaluate("S.art.length")
+    ex.evaluate("()=>{setPaintTool('stamp');setInk('#111111')}"); ex_tap(-2, 6); tool["stamp"] = ex.evaluate("S.art.length")
+    ex.evaluate("()=>{setPaintTool('rect');setInk('#22e6ff')}"); ex_drag([(-10, 8), (-2, 14)]); tool["rect"] = ex.evaluate("S.art.length")
+    ex.evaluate("()=>{setPaintTool('ellipse');setInk('#ff2e92')}"); ex_drag([(4, 8), (12, 14)]); tool["ellipse"] = ex.evaluate("S.art.length")
+    ex.evaluate("()=>{setInk('#000000');setPaintTool('pick')}"); ex_tap(-12, -6); tool["pick"] = ex.evaluate("ink")
+    ex.evaluate("()=>{setPaintTool('select')}"); ex_tap(0, -14); sel_n = ex.evaluate("sel?sel.items.length:0")
+    corner = ex.evaluate("()=>{const M=screen(),q=P(M,sel.c[0]+sel.u[0]+sel.v[0],sel.c[1]+sel.u[1]+sel.v[1]),r=cv.getBoundingClientRect();return [r.left+q[0],r.top+q[1]];}")
+    w0 = ex.evaluate("S.art.find(r=>r.s===0).g.p.slice(0,4).join()")
+    ex.mouse.move(corner[0], corner[1]); ex.mouse.down(); ex.mouse.move(corner[0] + 60, corner[1] + 40, steps=8); ex.mouse.up(); ex.mouse.move(790, 20); ex.wait_for_timeout(200)
+    w1 = ex.evaluate("S.art.find(r=>r.s===0).g.p.slice(0,4).join()")
+    a0 = ex.evaluate("S.art.length")
+    ex.evaluate("()=>{setPaintTool('pencil');setInk('#7b1e3a');layerAdd();setSlider('pen',3)}"); ex_drag([(-8, -8), (8, -10)])
+    layers = ex.evaluate("[layersOf(S).length,S.art.filter(r=>lyOf(r.g)>1).length]")
+    n1 = ex.evaluate("S.art.length"); ex.keyboard.press("Control+z"); ex.wait_for_timeout(200); n2 = ex.evaluate("S.art.length")
+    check("exact shapes, tools by real mouse: Brush, Eraser, Fill, Stamp, Shapes each add a record, Pick takes the stroke's colour, Select moves and scales (stays one record), a layer takes paint, Undo goes back",
+          tool["brush"] == 2 and tool["eraser"] == 3 and tool["fill"] == 4 and tool["stamp"] == 5 and tool["rect"] == 6 and tool["ellipse"] == 7 and tool["pick"].lower() == "#d6204f"
+          and sel_n == 1 and w0 != w1 and a0 == 7 and layers == [2, 1] and n2 == n1 - 1, [tool, sel_n, w0, w1, a0, layers, n1, n2])
+    import pathlib as _pl
+    ex.evaluate("()=>{barePage(false)}")   # (the buttons back)
+    got = downloads(ex, ["pattern", "svg"], "exact shapes")
+    check("exact shapes: the pattern picture and the tile SVG save, and the SVG holds the painting clipped to its shapes",
+          len(got) == 2 and all(_pl.Path(g.path()).stat().st_size > 500 for g in got) and "clip-path" in _pl.Path(got[1].path()).read_text(encoding="utf-8"), [str(g.suggested_filename) for g in got])
     ex.close()
     check("exact shapes: no page errors", not ex_errs, ex_errs[:3])
 
