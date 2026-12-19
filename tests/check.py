@@ -1161,6 +1161,37 @@ with page_with_hooks(HOOK) as (page, errors):
     check("exact shapes: the areas add up to the repeat (1e-9), and 20,000 random points are each covered by exactly one copy, which ownerAt and copiesIn agree on",
           cov["diff"] < 1e-9 and cov["bad"] == 0 and cov["agree"] + cov["skipped"] == 20000 and cov["skipped"] < 20, cov)
     check("exact shapes: shapes() gives the same polygons every time (one loop each)", cov["same"] and cov["loops"] == [1, 1, 1], cov)
+    # painting, both ways: a stroke on one square shows on all three placements, cut at its tile's edge by default; with &flow it also runs on over the neighbours
+    EX_AT = "([x,y])=>{const p=P(screen(),x,y),r=cv.getBoundingClientRect();return [r.left+p[0],r.top+p[1]];}"
+    EX_PX = """(pts)=>{const dpr=cv.width/cv.clientWidth;return pts.map(([x,y])=>{const p=P(screen(),x,y),d=ctx.getImageData(Math.round(p[0]*dpr),Math.round(p[1]*dpr),1,1).data;return d[0]>170&&d[1]<90&&d[2]<110;});}"""
+    def ex_run(flow):
+        ex.evaluate("(flow)=>{window.FIXED_FLOW=flow;fresh(FIXED.P,'kepler',3);$('sym').value='kepler';cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');setPaintTool('pencil');setInk('#ff0000');setSlider('pen',3);}", flow)
+        ex.wait_for_timeout(200)
+        for (x, y) in [(24, 0), (33, 10)]:
+            a = ex.evaluate(EX_AT, [x, y])
+            if (x, y) == (24, 0):
+                ex.mouse.move(a[0], a[1]); ex.mouse.down()
+            else:
+                ex.mouse.move(a[0], a[1], steps=10); ex.mouse.up()
+        ex.mouse.move(790, 20)   # (the brush ring that follows the pointer is drawn on the picture)
+        ex.wait_for_timeout(300)
+        recs = ex.evaluate("S.art.map(r=>r.s)")
+        # the stroke's middle on each of the three placements of the square (in the repeat that lies in view), and its far end
+        mids = ex.evaluate("()=>{const out=[];for(const op of opsFor(2))for(let m=-1;m<=1;m++)for(let n=-1;n<=1;n++){const g=ap(comp([1,0,0,1,m*48,n*48],op),26,2.2);out.push([g[0],g[1],op.join()]);}return out;}")
+        shown = {}
+        for gx, gy, op in mids:
+            p = ex.evaluate(EX_AT, [gx, gy])
+            if 60 < p[0] < 780 and 120 < p[1] < 800:
+                shown.setdefault(op, []).append(ex.evaluate(EX_PX, [[gx, gy]])[0])
+        out = ex.evaluate(EX_PX, [[32, 9]])[0]   # on the next tile, past the square's edge
+        return recs, {k: any(v) for k, v in shown.items()}, out
+    r_in = ex_run(False)
+    check("exact shapes: a stroke starting on a square is one record on the square, shows on all three placements of it, and is cut at the square's edge",
+          r_in[0] == [2] and len(r_in[1]) == 3 and all(r_in[1].values()) and r_in[2] is False, r_in)
+    r_fl = ex_run(True)
+    check("exact shapes with flow: the same stroke also paints the tiles it passes over (more records, and it shows past the square's edge)",
+          len(r_fl[0]) > 1 and 2 in r_fl[0] and r_fl[2] is True, r_fl)
+    ex.evaluate("window.FIXED_FLOW=false")
     ex.close()
     check("exact shapes: no page errors", not ex_errs, ex_errs[:3])
 

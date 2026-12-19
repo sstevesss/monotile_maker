@@ -1474,7 +1474,12 @@ function moveArt(art,fwd,smooth,again){
     if(g===g0&&(!again||bucket))for(let k=i;k<j;k++)out.push(art[k]);
     else if(g.k==='fill'&&(!again||bucket))for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
     else if(g.own)out.push(...recordsFor(g));
-    else{stroke++;const got=[];reachAll(boxesOf(g),got);for(const o of got)out.push({s:o.s,T:inv(o.t),g});}
+    else{
+      stroke++;const got=[];
+      // exact shapes (02d), unless &flow: a moved stroke belongs to the tile its first place lies on, as when it was drawn
+      if(G.fixed&&!fixedFlow()){const b=boxesOf(g)[0],o=GRID.ownerAt((b[0]+b[2])/2,(b[1]+b[3])/2);got.push(o);}
+      else reachAll(boxesOf(g),got);
+      for(const o of got)out.push({s:o.s,T:inv(o.t),g});}
     i=j;
   }
   return out.length?out:NOART;
