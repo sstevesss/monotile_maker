@@ -254,6 +254,12 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
   would cut cells, so it is the p3m1 triangle with those mirrors acting on paint only (9f); `p3m1` needs a repeat turned 30
   degrees as a smallest repeat, but works as a 3t x 3t repeat (added in 9e). Base cells are the
   triangles nearest a point (one per matching set), cached per size.
+  Phase 17 added `tpgg` (Hexagon crossed flip-slides, `reviews/17-hexagon-crossed-plan.md`): W x H = T x 4T, `closure` of the half turn [-1,0,0,-1,0,r], the glide
+  [1,0,1,-1,0,3*r] and the slide [1,0,0,1,-2*r,4*r]; 12 maps (6 flipped, 3 half turns). The glide across the grid lines, (u,v) -> (r-u-v, 2r+v), is a product; every map is
+  whole-number with determinant +-1, so triangles go to triangles. `paint4` = mod(row of the copy's hexagon centre, 3): the honeycomb three-colouring. Sides (the tile on
+  screen is a half-turned copy of the hexagon at (r,0)): 1 with 3, 2 with 5, 0 and 4 each onto themselves (S-shaped; a push exactly at their middle changes nothing).
+  Wiring as for tpg (names 'Bumble', 'pgg', '22x'); `start()` uses the same hexagon. Checks: parts "hexagon slides" and "hexagon crossed flip-slides"; 29 `tpgg/...`
+  labels in `golden_tri.json`.
 - Mirrors put cells beside their own mirror image. `mirrorOf` stops tidy and the brush handing a cell to
   its own mirror image (it bounced back and forth, so tidy failed and tiles broke). Rotations around a
   vertex also put copies side by side (square p4 too); handing a cell round those is fine and unchanged.

@@ -57,6 +57,7 @@ Never run it without `--holiday` unless the starters should change too. No never
 
 ## Other open items
 - I10 (three names on every library card, the "i" note, Fedorov/Kepler, discoverer credits, two-tile pictures): pushed 2026-12-18. Details: `CODE-NOTES.md` (Repeat library tabs, "Three names").
+- Phase 17 (Hexagon crossed flip-slides, `tpgg`, "Bumble"): built 2026-12-19, NOT pushed (waiting for the owner). Notes: ROADMAP "Phase 17 notes". Check parts "hexagon slides" (extended) and "hexagon crossed flip-slides"; bench rows `72 tpgg`. Phone card name wraps to three lines.
 - Phase 14 (Hexagon slide / half turns / flip-slides on the triangle grid, `tp1`/`tp2`/`tpg`): pushed 2026-12-18. Notes: ROADMAP "Phase 14 notes". `tpgg` left out. New check part "hexagon slides"; bench rows `72 tp1/tp2/tpg`.
 - Repeat library pictures drawn straight (I9): pushed 2026-12-18.
 - Phase 11 print kit: first version live; pushed tiles fall back to row packing (about half as many per sheet).
