@@ -1278,31 +1278,117 @@ with page_with_hooks(HOOK) as (page, errors):
     got = downloads(ex, ["pattern", "svg"], "exact shapes")
     check("exact shapes: the pattern picture and the tile SVG save, and the SVG holds the painting clipped to its shapes",
           len(got) == 2 and all(_pl.Path(g.path()).stat().st_size > 500 for g in got) and "clip-path" in _pl.Path(got[1].path()).read_text(encoding="utf-8"), [str(g.suggested_filename) for g in got])
-    # nothing is saved while the switch is on: the visitor's own autosave and My designs stay exactly as they were
-    ex2 = page.context.browser.new_page(viewport={"width": 809, "height": 850})
-    ex2_errs = []
-    ex2.on("pageerror", lambda e: ex2_errs.append(str(e)))
-    ex2.add_init_script("window.noIdeaTip=1;window.keepPanel=true")
-    base_url = page.url.split("#")[0].split("?")[0]
-    SNAP = """async()=>{const keys=['monotile','monotile-mode1','monotile-mode2','monotile-gallery','monotile-toobig'],o={};for(const k of keys)o[k]=localStorage.getItem(k);
-      o.idb=await new Promise(res=>{try{const r=indexedDB.open('monotile',1);r.onerror=()=>res('none');r.onupgradeneeded=()=>{};r.onsuccess=()=>{const db=r.result,names=[...db.objectStoreNames];if(!names.length){res([]);return;}
-        const tx=db.transaction(names),out=[];let n=names.length;for(const nm of names){const q=tx.objectStore(nm).getAll();q.onsuccess=()=>{out.push([nm,JSON.stringify(q.result).length]);if(!--n)res(out.sort());};}};}catch(e){res('none');}});return JSON.stringify(o);}"""
-    ex2.goto(base_url); ex2.wait_for_timeout(500)
-    ex2.evaluate("()=>{setTool('paint');setPaintTool('pencil');setInk('#d6204f')}")
-    ex2.mouse.move(400, 400); ex2.mouse.down(); ex2.mouse.move(520, 470, steps=8); ex2.mouse.up(); ex2.wait_for_timeout(3500)
-    snap0 = ex2.evaluate(SNAP)
-    ex2.goto(base_url); ex2.wait_for_timeout(500)
-    ex2.evaluate("()=>{fresh(FIXED.P,'x4612',6);$('sym').value='x4612';cache=null;pristine=copy(S);refresh();setTool('paint');setPaintTool('pencil');setInk('#22e6ff')}")
-    for y in (400, 450, 500):
-        ex2.mouse.move(400, y); ex2.mouse.down(); ex2.mouse.move(520, y + 40, steps=8); ex2.mouse.up()
-    ex2.evaluate("()=>{galleryFlush();autosave();}"); ex2.wait_for_timeout(3500)
-    on = ex2.evaluate("[true,G.sym,S.art.length]")
-    snap1 = ex2.evaluate(SNAP)
-    ex2.goto(base_url); ex2.wait_for_timeout(1000)
-    snap2 = ex2.evaluate(SNAP)
-    ex2.close()
-    check("exact shapes: with the switch on nothing is saved (autosave, My designs and the mode copies are as they were, also after the page is left), and a normal visit after still opens the old design",
-          on[0] is True and on[1] == "x4612" and on[2] > 3 and '"monotile":null' not in snap0 and snap0 == snap1 == snap2 and not ex2_errs, [on, snap0[:300], snap1[:300], snap2[:300], ex2_errs[:2]])
+    # saving (phase 16 step 2c, section 3): by file, autosave, My designs and link, in every mode: the same records and the same pixels
+    SAVE_PAINT = """(a)=>{const m=Array.isArray(a)?a[0]:a,NS=Array.isArray(a)?a[1]:24;fresh(FIXED.P,'x4612',6);$('sym').value='x4612';cache=null;pristine=copy(S);refresh();setSlider('zoom',45);setTool('paint');setPaintMode(m);
+      let t=424242;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
+      const cols=['#d6204f','#22e6ff','#f9c74f','#12466b'],tools=['pencil','pencil','spray','vine','pencil'];
+      for(let i=0;i<NS;i++){
+        let x=r()*S.N,y=r()*S.N,a=r()*7;const pts=[[x,y]];for(let k=8+Math.floor(r()*10);k>0;k--){a+=(r()-0.5)*1.2;x+=Math.cos(a)*2;y+=Math.sin(a)*2;pts.push([x,y]);}
+        setPaintTool(tools[i%5]);setSlider('pen',0.6+r()*2);setInk(cols[i%4]);
+        const d={kind:'draw',from:pts[0],last:pts[0],start:copy(S),M:screen(),owned:new Set()};drag=d;paintDown(pts[0]);for(let k=1;k<pts.length;k++)paintMove(pts[k]);paintUp(d);
+      }
+      drag=null;setPaintTool('fill');setInk('#ffd23f');cache=null;refresh();return S.art.length;}"""
+    SAVE_STATE = """async()=>{const wait=()=>new Promise(r=>setTimeout(r,700));await wait();draw();await wait();draw();await wait();draw();
+      return {recs:S.art.map(r=>r.s+'|'+r.T.join()+'|'+(r.g.pm||'i')+'|'+r.g.k).sort(),px:cv.toDataURL(),sym:S.sym,count:S.count};}"""
+    def px_same(a, b):
+        """two screenshots (data URLs) agree except for soft edges: under 0.5% of the pixels differ by more than 60 in a channel"""
+        import base64 as _b64, io as _io
+        from PIL import Image as _I, ImageChops as _IC
+        A, B = [_I.open(_io.BytesIO(_b64.b64decode(x.split(",")[1]))).convert("RGB") for x in (a, b)]
+        if A.size != B.size:
+            return False
+        d = _IC.difference(A, B).convert("L").point(lambda v: 255 if v > 60 else 0)
+        return sum(1 for v in d.getdata() if v) < 0.005 * A.size[0] * A.size[1]
+    ex5 = page.context.browser.new_page(viewport={"width": 1000, "height": 800})
+    ex5_errs = []
+    ex5.on("pageerror", lambda e: ex5_errs.append(str(e)))
+    ex5.add_init_script("window.noIdeaTip=1;try{if(!sessionStorage.getItem('c')){localStorage.clear();sessionStorage.setItem('c','1')}localStorage.setItem('monotile-hello','seen')}catch(e){}")
+    ex5.goto(page.url.split("#")[0]); ex5.wait_for_timeout(500); ex5.evaluate("hideHello()")
+    rt = {}
+    for mode in ("i", "f", "m", "s"):
+        n = ex5.evaluate(SAVE_PAINT, mode)
+        s0 = ex5.evaluate(SAVE_STATE)
+        text = ex5.evaluate("JSON.stringify(project())")
+        ex5.evaluate("()=>{fresh(32,'p1',1);$('sym').value='p1';cache=null;refresh();}")
+        ok = ex5.evaluate("(t)=>openFile(t,'a.json')", text)
+        s1 = ex5.evaluate(SAVE_STATE)
+        rt[mode] = {"n": n, "recs": len(s0["recs"]), "file": len(text), "ok": ok, "same": s0["recs"] == s1["recs"], "pix": px_same(s0["px"], s1["px"]), "sym": s1["sym"], "x": '"x":1' in text}
+    check("exact shapes saving, by file, in every mode: the same records and the same pixels come back (Spin's twins are rebuilt on opening: its file is no bigger than Matching's)",
+          all(v["ok"] is True and v["same"] and v["pix"] and v["sym"] == "x4612" for v in rt.values()) and rt["s"]["recs"] > 4 * rt["m"]["recs"] // 2 and rt["s"]["file"] <= 1.1 * rt["m"]["file"] and rt["i"]["x"] and rt["s"]["x"], rt)
+    # autosave: reload the page, the design is back
+    ex5.evaluate(SAVE_PAINT, "s"); s0 = ex5.evaluate(SAVE_STATE)
+    ex5.evaluate("()=>{galleryFlush();autosave();}"); ex5.wait_for_timeout(1500)
+    ex5.reload(); ex5.wait_for_timeout(900)
+    s1 = ex5.evaluate(SAVE_STATE)
+    check("exact shapes saving: the autosave brings the design back after a reload (same records, same pixels, the same kind)", s0["recs"] == s1["recs"] and px_same(s0["px"], s1["px"]) and s1["sym"] == "x4612", [len(s0["recs"]), len(s1["recs"]), s1["sym"]])
+    # My designs: kept by itself, listed with its kind, opens again
+    ex5.evaluate("hideHello()")
+    ex5.evaluate("()=>{galleryFlush()}"); ex5.wait_for_timeout(800)
+    ent = ex5.evaluate("""async()=>{const l=await galleryAll();return l.map(e=>({mode:e.mode,kind:e.kind,count:JSON.parse(e.data).design.count,thumb:e.thumb.length}));}""")
+    ex5.evaluate("()=>{fresh(32,'p1',1);$('sym').value='p1';cache=null;refresh();}")
+    ex5.evaluate("async()=>{const l=await galleryAll();await galleryOpen(l[0]);}"); ex5.wait_for_timeout(800)
+    s2 = ex5.evaluate(SAVE_STATE)
+    check("exact shapes saving: My designs keeps it (kind named, a small picture) and opens it again with the same records and pixels",
+          len(ent) >= 1 and ent[0]["mode"] == "tiles" and ent[0]["count"] == 6 and "hex" in ent[0]["kind"] and ent[0]["thumb"] > 500 and s2["recs"] == s0["recs"] and px_same(s2["px"], s0["px"]), [ent, s2["sym"], len(s2["recs"])])
+    # a link
+    ex5.evaluate(SAVE_PAINT, ["i", 6])
+    ftext = ex5.evaluate("JSON.stringify(project())")   # (a painting just drawn and the same one opened again differ in soft edges, in every kind of repeat; so the link is compared with the file)
+    ex5.evaluate("(t)=>openFile(t,'a.json')", ftext); s0 = ex5.evaluate(SAVE_STATE)
+    lk = ex5.evaluate("async()=>{const r=await shareLink();return [r.url.split('#d=')[1],r.dropped,r.long,r.url.length];}")
+    ex5.evaluate("()=>{fresh(32,'p1',1);$('sym').value='p1';cache=null;refresh();}")
+    ex5.evaluate("async(t)=>{await openShared(t);}", lk[0]); ex5.wait_for_timeout(800)
+    s3 = ex5.evaluate(SAVE_STATE)
+    check("exact shapes saving: a share link opens it again (same records, same pixels)", not lk[1] and s3["recs"] == s0["recs"] and px_same(s3["px"], s0["px"]) and s3["sym"] == "x4612", [lk[1:], len(s0["recs"]), len(s3["recs"]), s3["sym"], s3["recs"] == s0["recs"], px_same(s3["px"], s0["px"])])
+    # bad files are refused cleanly and change nothing
+    ex5.evaluate("()=>{fresh(32,'p4',1);$('sym').value='p4';cache=null;refresh();}")
+    base = ex5.evaluate("JSON.stringify(project())")
+    ex5.evaluate(SAVE_PAINT, "m")
+    good = json.loads(ex5.evaluate("JSON.stringify(project())"))
+    def bent(f):
+        o = json.loads(json.dumps(good)); f(o["design"]); return json.dumps(o)
+    def tweak(d, k, v):
+        d[k] = v
+    ex5.evaluate("()=>{fresh(32,'p4',1);$('sym').value='p4';cache=null;refresh();}")
+    bads = {
+        "five tiles": bent(lambda d: tweak(d, "count", 5)), "two tiles": bent(lambda d: tweak(d, "count", 2)),
+        "wrong species": bent(lambda d: tweak(d, "s", [0, 1, 2, 3, 4, 4])), "a moved copy": bent(lambda d: tweak(d, "h", [1, 0, 0, 1, 1, 0] + d["h"][6:])),
+        "a mode that does not exist": bent(lambda d: d["art"]["g"][0].update({"pm": "z"})), "tile number too high": bent(lambda d: d["art"]["r"][0].__setitem__(0, 6)),
+        "tile number not whole": bent(lambda d: d["art"]["r"][0].__setitem__(0, 2.5)), "orbit marker on Matching count 1": bent(lambda d: (tweak(d, "count", 1), d.update({"sym": "p4"}))),
+    }
+    refused = {}
+    for name, txt in bads.items():
+        res = ex5.evaluate("(t)=>{const b=JSON.stringify([S.sym,S.count,S.art.length]);const ok=openFile(t,'bad.json');return [ok,b===JSON.stringify([S.sym,S.count,S.art.length])];}", txt)
+        refused[name] = res
+    check("exact shapes saving: damaged files are refused (wrong tile count, wrong shapes, a moved copy, a mode that does not exist, a tile number too high or not whole, a mode on a plain kind) and nothing changes",
+          all(v == [False, True] for v in refused.values()) and not ex5_errs, [refused, ex5_errs[:2]])
+    # the page that is live now (origin/main before this phase) refuses it: by file, link and autosave, with no errors and nothing lost
+    import subprocess as _sp, tempfile as _tf, pathlib as _pl2
+    try:
+        live = _sp.run(["git", "show", "origin/main:index.html"], cwd=str(ROOT), capture_output=True, check=True).stdout
+    except Exception:
+        live = b""
+    if live and b"x4612" not in live:
+        _d = _pl2.Path(_tf.mkdtemp()); (_d / "live.html").write_bytes(live)
+        ex5.evaluate(SAVE_PAINT, ["s", 6])
+        ftxt = ex5.evaluate("JSON.stringify(project())")
+        flink = ex5.evaluate("async()=>(await shareLink()).url.split('#d=')[1]")
+        ex5.evaluate("()=>{galleryFlush();autosave();}"); ex5.wait_for_timeout(1500)
+        fauto = ex5.evaluate("localStorage.getItem('monotile')")
+        old = page.context.browser.new_page(viewport={"width": 1000, "height": 800}); old_errs = []
+        old.on("pageerror", lambda e: old_errs.append(str(e)))
+        old.add_init_script("window.noIdeaTip=1;try{localStorage.setItem('monotile-hello','seen')}catch(e){}")
+        old.goto((_d / "live.html").as_uri()); old.wait_for_timeout(500); old.evaluate("hideHello()")
+        old.evaluate("()=>{fresh(32,'p4',1);$('sym').value='p4';cache=null;refresh();}")
+        by_file = old.evaluate("(t)=>{const b=JSON.stringify([S.sym,S.count,S.art.length]);const ok=openFile(t,'x.json');return [ok,b===JSON.stringify([S.sym,S.count,S.art.length]),$('status').textContent]}", ftxt)
+        old.goto((_d / "live.html").as_uri() + "#d=" + flink); old.wait_for_timeout(1500)
+        by_link = old.evaluate("[S.sym,S.count,S.art.length]")
+        old.goto((_d / "live.html").as_uri()); old.wait_for_timeout(300)
+        old.evaluate("(a)=>{localStorage.setItem('monotile',a)}", fauto); old.reload(); old.wait_for_timeout(800)
+        by_auto = old.evaluate("[S.sym,S.art.length,localStorage.getItem('monotile')===arguments[0]]") if False else old.evaluate("(a)=>[S.sym,S.art.length,localStorage.getItem('monotile')===a]", fauto)
+        old.close()
+        check("exact shapes saving: the page that is live now refuses an exact design by file (a message, nothing changes), by link and by autosave (it starts plain, the saved copy is still there), with no errors",
+              by_file[0] is False and by_file[1] and "could not be opened" in by_file[2] and by_link[2] == 0 and by_link[0] != "x4612" and by_auto == ["p1", 0, True] and not old_errs, [by_file, by_link, by_auto, old_errs[:2]])
+    ex5.close()
     # the switch on the paint bar: only on this kind, four buttons with tooltips, remembered, found by Find anything
     ex.evaluate("()=>{barePage(false);setTool('paint');setPaintTool('pencil');setPaintMode('f')}")
     seg = ex.evaluate("()=>({shown:!$('modeSeg').hidden&&$('modeSeg').offsetParent!==null,n:document.querySelectorAll('[data-pmode]').length,tips:[...document.querySelectorAll('[data-pmode]')].every(b=>b.title.length>20),on:[...document.querySelectorAll('[data-pmode][aria-pressed=true]')].map(b=>b.dataset.pmode),stored:localStorage.getItem('monotile-paintmode'),find:COMMANDS.filter(c=>c.id.startsWith('pmode')).length,keys:COMMANDS.filter(c=>c.id.startsWith('pmode')).every(c=>!c.keys.length)})")
@@ -1327,12 +1413,12 @@ with page_with_hooks(HOOK) as (page, errors):
       return {group:g.dataset.group,small:g.querySelector('small').textContent,top:b.querySelector('.rNick').textContent,mid:b.querySelector('.rName').textContent,maths:b.querySelector('small').textContent,tip:b.title,
         pic:REPEAT_PICS.x4612.length>2000,shown:!b.hidden,fixedTab:REP_TABS.fixed.includes('Exact shapes'),words:b.dataset.words};}""")
     found = {}
-    for w in ("kepler", "dodecagon", "12-gon", "archimedean", "carousel", "4.6.12"):
+    for w in ("kepler", "dodecagon", "12-gon", "archimedean", "clock faces", "4.6.12", "truncated trihexagonal"):
         ex4.fill("#repFind", w); ex4.wait_for_timeout(120)
         found[w] = ex4.evaluate("[...document.querySelectorAll('[data-rep]')].filter(b=>!b.hidden).map(b=>b.dataset.rep).includes('x4612')")
     ex4.fill("#repFind", ""); ex4.wait_for_timeout(120)
-    check("exact shapes card: in Unsculptables under Exact shapes ('true straight sides, at any angle'), named Carousel / 12-gons, hexagons, squares / 4.6.12, credits Kepler 1619, has its picture, and is found by Kepler, dodecagon, 12-gon, Archimedean, Carousel and 4.6.12",
-          card["group"] == "Exact shapes" and "true straight sides" in card["small"] and card["top"] == "Carousel" and card["mid"] == "12-gon, hex & square" and card["maths"] == "4.6.12"
+    check("exact shapes card: in Unsculptables under Exact shapes ('true straight sides, at any angle'), named Clock faces / 12-gons, hexagons, squares / p6m, credits Kepler 1619, has its picture, and is found by Kepler, dodecagon, 12-gon, Archimedean, Clock faces, 4.6.12 and truncated trihexagonal",
+          card["group"] == "Exact shapes" and "true straight sides" in card["small"] and card["top"] == "Clock faces" and card["mid"] == "12-gons, hexagons, squares" and card["maths"] == "p6m" and "corners 4.6.12" in card["tip"] and "*632" in card["tip"]
           and "Kepler, 1619" in card["tip"] and card["pic"] and card["shown"] and card["fixedTab"] and all(found.values()), [card, found])
     ex4.click("[data-rep=x4612]"); ex4.wait_for_timeout(500)
     picked = ex4.evaluate("""()=>({sym:S.sym,count:S.count,locked:isLocked(),art:S.art.length,rows:['detailSeg','angle','stretch'].map(i=>!!$(i).offsetParent),note:!$('fixNote').hidden,mode:!$('modeSeg').hidden})""")
@@ -8807,7 +8893,7 @@ with page_with_hooks(HOOK) as (page, errors):
              ("p3m1", "Prism", "6-way kaleidoscope", "p3m1"), ("p6m", "Snowflake", "12-way kaleidoscope", "p6m · paint"),
              ("qp4", "Whirligig", "Fine quarter turns", "p4"), ("qp4d", "Argyle", "Diamond quarter turns", "p4"), ("qp4m", "Compass rose", "Fine 8-way kaleidoscope", "p4m"),
              ("fp3", "Whorl", "Fine third turns", "p3"), ("fp6", "Cogwheel", "Fine sixth turns", "p6"), ("fp31m", "Shamrock", "Fine third turns + mirrors", "p31m"),
-             ("fp6m", "Mandala", "Fine 12-way kaleidoscope", "p6m"), ("x4612", "Carousel", "12-gon, hex & square", "4.6.12"),
+             ("fp6m", "Mandala", "Fine 12-way kaleidoscope", "p6m"), ("x4612", "Clock faces", "12-gons, hexagons, squares", "p6m"),
              ("pair:checker", "Harlequin", "Diamond checkerboard", "p1 · 2 tiles"), ("pair:squares", "Pythagoras", "Big & small squares", "p1 · 2 tiles"),
              ("pair:octagon", "Kepler tiling", "Octagons & squares", "p1 · 2 tiles"), ("pair:circles", "Sparkle", "Circles & stars", "p1 · 2 tiles"),
              ("pair:waves", "Ripple", "Wave strips", "p1 · 2 tiles"), ("pair:hexTri", "Corner cuts", "Hexagons & triangles", "p3 · 2 tiles"),

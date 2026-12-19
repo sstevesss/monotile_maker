@@ -66,7 +66,7 @@ const FIXED=(()=>{
     angle:60,
     sizes:[48],
     cells:'triangles',
-    names:{x4612:['12-gon, hex & square','A 12-sided shape, a hexagon and a square meet at every corner (Kepler, 1619). The shapes are fixed and exact: you paint them. The paint switch (Inside, Flow, Matching, Spin) says where a stroke goes','Carousel','4.6.12','*632','Kepler dodecagon 12-gon twelve-sided Archimedean exact fixed']},
+    names:{x4612:['12-gons, hexagons, squares','Kepler, 1619: a 12-sided shape, a hexagon and a square meet at every corner. The shapes are fixed and exact: you paint them. The paint switch (Inside, Flow, Matching, Spin) says where a stroke goes','Clock faces','p6m','*632','Kepler dodecagon 12-gon Archimedean 4.6.12 truncated trihexagonal exact fixed','corners 4.6.12: going round each corner you meet a square (4 sides), a hexagon (6) and a 12-gon (12)']},
     brushUnit:()=>1,
     cellArea:0.5,
     kernel:1,

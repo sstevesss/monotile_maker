@@ -1910,7 +1910,7 @@ const FIXED=(()=>{
     angle:60,
     sizes:[48],
     cells:'triangles',
-    names:{x4612:['12-gon, hex & square','A 12-sided shape, a hexagon and a square meet at every corner (Kepler, 1619). The shapes are fixed and exact: you paint them. The paint switch (Inside, Flow, Matching, Spin) says where a stroke goes','Carousel','4.6.12','*632','Kepler dodecagon 12-gon twelve-sided Archimedean exact fixed']},
+    names:{x4612:['12-gons, hexagons, squares','Kepler, 1619: a 12-sided shape, a hexagon and a square meet at every corner. The shapes are fixed and exact: you paint them. The paint switch (Inside, Flow, Matching, Spin) says where a stroke goes','Clock faces','p6m','*632','Kepler dodecagon 12-gon Archimedean 4.6.12 truncated trihexagonal exact fixed','corners 4.6.12: going round each corner you meet a square (4 sides), a hexagon (6) and a 12-gon (12)']},
     brushUnit:()=>1,
     cellArea:0.5,
     kernel:1,
@@ -4454,12 +4454,35 @@ function glBend(src,cv,e,T,Sp,nx,ny,x){
 }
 
 // Saved as {g: recipes (each once), r: [tile kind, recipe number, T (6 numbers)] per record}
-function artSave(art){
+// an exact pattern's strokes (02d) are saved as one record per orbit: the twins a paint mode makes are worked out again on opening
+// (x:1). Only when every stroke's records lie together and each orbit is whole; else all records are saved as they are.
+function exactReps(art){
+  const key=r=>r.s+'|'+r.T.join(),out=[];
+  let i=0;const seenG=new Set();
+  while(i<art.length){
+    const g=art[i].g;let j=i;while(j<art.length&&art[j].g===g)j++;
+    if(seenG.has(g))return null;seenG.add(g);
+    const md=g.pm||'i',recs=art.slice(i,j);
+    if(md==='m'){out.push(...recs);i=j;continue;}
+    const have=new Set(recs.map(key)),done=new Set();
+    for(const r of recs){
+      if(done.has(key(r)))continue;
+      const full=FIXED.recordsOf({s:r.s,t:inv(r.T)},md);
+      for(const q of full){const k=key(q);if(!have.has(k))return null;done.add(k);}
+      out.push(r);
+    }
+    if(done.size!==have.size)return null;
+    i=j;
+  }
+  return out;
+}
+function artSave(art,exact){
+  let x1=false;if(exact){const e=exactReps(art);if(e){art=e;x1=true;}}
   const gs=[],gi=new Map();
   const bs=[],bi=new Map();
   const r=art.map(x=>{let i=gi.get(x.g);if(i===undefined){i=gs.length;gi.set(x.g,i);const {live,...g}=x.g;
     if(g.pb){let j=bi.get(g.pb);if(j===undefined){j=bs.length;bi.set(g.pb,j);bs.push(g.pb);}g.pb=j;}gs.push(g);}return [x.s,i,...x.T.map(r3)];});
-  return bs.length?{g:gs,r,b:bs}:{g:gs,r};
+  return {g:gs,r,...(bs.length?{b:bs}:{}),...(x1?{x:1}:{})};
 }
 // a saved pattern brush (P9d), checked; n counts its points
 // the gap may go below zero (copies overlap); at -1 they would never get anywhere along the line
@@ -4540,7 +4563,7 @@ function artRead(o,count){
     if(q.hd!==undefined){if(q.hd!==1)bad();g.hd=1;}
     if(q.gi!==undefined){if(!Number.isInteger(q.gi)||q.gi<1||q.gi>9999)bad();g.gi=q.gi;}
     if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
-    if(q.pm!==undefined){if(q.pm!=='f'&&q.pm!=='m'&&q.pm!=='s')bad();g.pm=q.pm;}  // exact shapes paint mode (02d)
+    if(q.pm!==undefined){if((q.pm!=='f'&&q.pm!=='m'&&q.pm!=='s')||!(count>2))bad();g.pm=q.pm;}  // exact shapes paint mode (02d)
     if(q.sf!==undefined){if(!num(q.sf)||q.sf<0||q.sf>1||q.k!=='line')bad();if(q.sf>0)g.sf=q.sf;}
     // P10: Neon ('n') or Metallic ('m'), with a strength
     if(q.fx!==undefined||q.fs!==undefined){if((q.fx!=='n'&&q.fx!=='m')||!num(q.fs)||q.fs<0||q.fs>1||q.e)bad();g.fx=q.fx;g.fs=q.fs;}
@@ -4549,10 +4572,19 @@ function artRead(o,count){
     return g;
   });
   const art=o.r.map(x=>{
-    if(!Array.isArray(x)||x.length!==8||!(x[0]===0||(x[0]===1&&count===2)||(count>2&&x[0]<count))||!Number.isInteger(x[1])||x[1]<0||x[1]>=gs.length)bad();
+    if(!Array.isArray(x)||x.length!==8||!(x[0]===0||(x[0]===1&&count===2)||(count>2&&Number.isInteger(x[0])&&x[0]>0&&x[0]<count))||!Number.isInteger(x[1])||x[1]<0||x[1]>=gs.length)bad();
     const T=x.slice(2);if(!T.every(num)||Math.abs(T[0]*T[3]-T[1]*T[2])<1e-9)bad();
     return {s:x[0],T,g:gs[x[1]]};
   });
+  if(o.x!==undefined){   // an exact pattern's strokes: one record per orbit, the twins are made again (see exactReps)
+    if(o.x!==1||!(count>2))bad();
+    const all=[];
+    for(const r of art){
+      for(const q of FIXED.recordsOf({s:r.s,t:inv(r.T)},r.g.pm||'i'))all.push({s:q.s,T:q.T,g:r.g});
+      if(all.length>400000)bad();
+    }
+    return all.length?all:NOART;
+  }
   return art.length?art:NOART;
 }
 // ---------- strokes as SVG ----------
@@ -8004,20 +8036,22 @@ function upgradeSave(o){
 }
 const NEWER='That file was made by a newer version of Monotile Sculptor. Reload the page to get the latest version.';
 let tileMeta={};
-const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(S.art.length||!plainLayers(S)?{art:{...artSave(S.art),...layersSave(S)}}:{}),
+const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(S.art.length||!plainLayers(S)?{art:{...artSave(S.art,!!G.fixed),...layersSave(S)}}:{}),
   view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
   const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
   const p=w.design,num=v=>Number.isFinite(v)&&Math.abs(v)<1e5,grid=gridOf(p.sym);
   if(!grid||!grid.sizes.includes(p.N))throw new Error('bad');
-  const n=grid.base(p.N,Object.assign(grid.groups[p.sym](p.N),{N:p.N,sym:p.sym})).length;  // as setup() makes it: the fine square grid's base reads the kind of repeat
-  if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
+  const gr=grid.groups[p.sym](p.N),n=grid.base(p.N,Object.assign(gr,{N:p.N,sym:p.sym})).length;  // as setup() makes it: the fine square grid's base reads the kind of repeat
+  if(gr.fixed){   // an exact pattern (02d): all its shapes, one species each, every map the identity
+    if(p.count!==gr.kinds.length||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every((v,k)=>v===k)||p.h.length!==6*n||!p.h.every((v,i)=>v===[1,0,0,1,0,0][i%6]))throw new Error('bad');
+  }else if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
   const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count),{layers,old,groups}=layersRead(p.art);
   if(art.some(r=>!layers.some(L=>L.id===lyOf(r.g))))throw new Error('bad paint');  // every stroke on a layer of the design
   load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint,art,layers,old,groups});
   // every copy must be one the kind of repeat makes (a Fine sixth turns tile saved by a faulty Detail change, 2026-12-18, was not)
-  for(let k=0;k<G.K;k++){const c=GRID.cellAt(...ap(S.h[k],...G.centres[k]));if(lookup(c[0],c[1]).k!==k)throw new Error('bad');}
+  if(!G.fixed)for(let k=0;k<G.K;k++){const c=GRID.cellAt(...ap(S.h[k],...G.centres[k]));if(lookup(c[0],c[1]).k!==k)throw new Error('bad');}
   if(p.theme===MY_MIX&&Array.isArray(p.mix)&&p.mix.length===4&&p.mix.every(c=>/^#[0-9a-f]{6}$/i.test(c)))keepMix(p.mix);
   useTheme($('theme').value=Object.hasOwn(THEMES,p.theme)?p.theme:'Classic');
   if(Array.isArray(p.deco)&&p.deco.length)strokesToPaint(p.deco.filter(k=>/^#[0-9a-f]{6}$/i.test(k.c)&&num(k.w)&&Array.isArray(k.p)&&k.p.length&&k.p.every(q=>num(q[0])&&num(q[1]))));
@@ -8042,9 +8076,10 @@ function openFile(text,name){
     if(w.mode==='aperiodic')aper.open(w);
     else{
       // a design with the other number of tiles switches mode: the one on screen is kept for its own mode
-      const before=copy(S),theme=$('theme').value,mixWas=THEMES[MY_MIX],straight=$('straight').checked,mine=w.design.count!==S.count?JSON.stringify(project()):null;
+      const before=copy(S),angle0=val('angle'),stretch0=val('stretch'),theme=$('theme').value,mixWas=THEMES[MY_MIX],straight=$('straight').checked,mine=w.design.count!==S.count?JSON.stringify(project()):null;
       try{openProject(w);}catch(e){load(before);if(mixWas)keepMix(mixWas);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
       if(mine)keepDesign(before.count,mine);
+      if(G.fixed&&!(before.count>2)){slots[before.count+before.sym]={t:before,angle:angle0,stretch:stretch0};cameFrom={count:before.count,sym:before.sym};}  // One tile / Two tiles lead back to it (17)
       aper.leave();remember(before);refresh();
     }
     say('Opened '+name);return true;
@@ -8055,7 +8090,6 @@ function openFile(text,name){
 // design from My designs instead (galleryBring, 30).
 let tooBig={};try{tooBig=JSON.parse(localStorage.getItem('monotile-toobig'))||{};}catch(e){}
 function keepLocal(item,text,key){
-  if(G&&G.fixed)return;  // the exact shapes test version saves nothing (02d)
   const mark=()=>localStorage.setItem('monotile-toobig',JSON.stringify(tooBig));
   try{localStorage.setItem(item,text);if(tooBig[item]){delete tooBig[item];mark();}}
   catch(e){
@@ -8435,7 +8469,7 @@ $('chBack').onclick=()=>chBack();$('chStart').onclick=()=>chBack(true);$('chKeep
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('breed').hidden){e.preventDefault();e.stopPropagation();$('closeBreed').click();}},true);
 $('replay').onclick=replay;
-$('save').onclick=()=>{if(G&&G.fixed){say('Test version: exact shapes. Saving is switched off here.');return;}save('monotile-project.json',JSON.stringify(project()));};
+$('save').onclick=()=>{save('monotile-project.json',JSON.stringify(project()));};
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
 // Keys that belong to what is being edited; every other key is a command (35)
@@ -12125,11 +12159,11 @@ function repInfo(key,two){
   const [a,b]=key.split(':');let r;two=!!two&&hasTwo(key);
   if(a==='pair'){const F=famOf(b);r={name:F.label,nick:F.nick,maths:F.maths,orb:F.orb,was:F.was||'',expl:F.tip||'Two tiles that fit together, ready to shape'};}
   else if(a==='aper'){const x=APER[b];r={name:x[0],nick:'',by:x[1],maths:'no repeat',orb:'',was:x[3]||'',expl:x[2]+'. Your own tile is kept'};}
-  else{const [name,tip,nick,maths,orb,was]=gridOf(a).names[a];r={name,nick,maths,orb,was:was||'',expl:tip};}
+  else{const [name,tip,nick,maths,orb,was,extra]=gridOf(a).names[a];r={name,nick,maths,orb,was:was||'',expl:tip,extra:extra||''};}
   // the tooltip: both names, what it does, then the orbifold with a decoder
   if(two)r.maths+=' · 2 tiles';
   r.top=r.nick||r.name;r.mid=r.nick?r.name:r.by;   // the card's first two lines
-  r.tip=(r.nick?r.nick+', '+r.name:r.name+', found by '+r.by)+'. '+r.expl+(r.orb?'. Conway: '+r.orb+' ('+orbWords(r.orb)+')':'')+(r.maths.includes('paint')?'. The tile keeps its shape: only what you paint is mirrored this far':'')+(two?'. Two tiles: A and B share this repeat.':'');
+  r.tip=(r.nick?r.nick+', '+r.name:r.name+', found by '+r.by)+'. '+r.expl+(r.orb?'. Conway: '+r.orb+' ('+orbWords(r.orb)+')':'')+(r.extra?'. '+r.extra:'')+(r.maths.includes('paint')?'. The tile keeps its shape: only what you paint is mirrored this far':'')+(two?'. Two tiles: A and B share this repeat.':'');
   r.pic=two?REPEAT_PICS['two:'+key]:REPEAT_PICS[key];
   return r;
 }
@@ -12751,7 +12785,6 @@ function gallerySig(design){
   return JSON.stringify(d);
 }
 function galleryAuto(){
-  if(G&&G.fixed)return;
   if(!galleryReady)return;
   // the starting point of a design just opened is taken now, before its first change (else that change would be the
   // starting point, and not be kept)
@@ -12770,7 +12803,6 @@ function galleryRun(){
 }
 // write what is on screen now, if it changed; the entry is made at once, the write finishes later
 function galleryFlush(){
-  if(G&&G.fixed)return null;
   clearTimeout(galleryTimer);
   if(!galleryReady||timer)return null;
   const key=galleryKey();let sig,gd;galleryPending='';
@@ -12962,7 +12994,6 @@ async function linkUnsqueeze(t){
 }
 // a link to what is on screen: {url, dropped (the painting was left out), long (over LINK_MAX even so)}
 async function shareLink(){
-  if(G&&G.fixed)throw new Error('Test version: exact shapes. Links are switched off here.');
   const ap=aperOn(),w0=ap?aper.save():project();
   const w={app:w0.app,v:w0.v,mode:w0.mode,design:ap?w0.design:compactDesign(w0.design),meta:{name:w0.meta.name||''}};
   let t=await linkSqueeze(JSON.stringify(w)),dropped=false;
@@ -13009,8 +13040,8 @@ async function openShared(text){
   const go=()=>{opened=openFile(JSON.stringify(o),'the shared design'+name+'. Undo brings yours back')===true;};
   // a tile design goes to its own mode first, so the design it replaces is the one Undo brings back
   const count=o&&o.mode==='tiles'&&o.design?o.design.count:0;
-  if(count===1||count===2){
-    if(aperOn()||S.count!==count)$('modes').querySelector(`[data-mode="${count}"]`).click();
+  if(count===1||count===2||count===6){
+    if(count<6&&(aperOn()||S.count!==count))$('modes').querySelector(`[data-mode="${count}"]`).click();
     ask(`Open the shared design${name}? Your tile is replaced (Undo brings it back).`,go,null,['Open it','Keep mine']);
   }else go();
   // it is only a look until something changes; "Make it mine" keeps it in My designs at once
@@ -13781,7 +13812,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
 
   command('paint',G2,'Paint','p',()=>cmdPaint(aperOn()&&!APER_TOOLS.includes(paintTool)?'pencil':paintTool),{tool:1,ed:'both',words:'draw doodle colour',at:'[data-tool=paint],[data-atool=doodle]'});
   command('brush',G2,'Brush','b',()=>cmdPaint(cmdBrush()),{tool:1,ed:'both',words:'pencil pen draw doodle line',at:'#brushBtn'});
-  for(const [m,n] of [['i','Inside'],['f','Flow'],['m','Matching'],['s','Spin']])command('pmode'+m,G2,'Paint mode: '+n,'',()=>{if(!G.fixed){say('Paint modes belong to the Carousel repeat (12-gons, hexagons, squares): pick it in the Repeat library, Unsculptables.');return;}setPaintMode(m);},{open:1,words:'exact shapes stroke where paint goes inside flow matching spin kepler carousel'});  // (02d)
+  for(const [m,n] of [['i','Inside'],['f','Flow'],['m','Matching'],['s','Spin']])command('pmode'+m,G2,'Paint mode: '+n,'',()=>{if(!G.fixed){say('Paint modes belong to the Clock faces repeat (12-gons, hexagons, squares): pick it in the Repeat library, Unsculptables.');return;}setPaintMode(m);},{open:1,words:'exact shapes stroke where paint goes inside flow matching spin kepler clock faces'});  // (02d)
   command('erase',G2,'Eraser','e',()=>cmdPaint('erase'),{tool:1,ed:'both',words:'rub out remove erase',at:'[data-paint=erase]'});
   command('fill',G2,'Fill','g',()=>cmdPaint('fill'),{tool:1,words:'bucket pour gradient flood',at:'[data-paint=fill]'});
   command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand triangle polygon hexagon star rounded corners',at:'#shapesBtn'});

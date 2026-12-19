@@ -180,7 +180,6 @@ function gallerySig(design){
   return JSON.stringify(d);
 }
 function galleryAuto(){
-  if(G&&G.fixed)return;
   if(!galleryReady)return;
   // the starting point of a design just opened is taken now, before its first change (else that change would be the
   // starting point, and not be kept)
@@ -199,7 +198,6 @@ function galleryRun(){
 }
 // write what is on screen now, if it changed; the entry is made at once, the write finishes later
 function galleryFlush(){
-  if(G&&G.fixed)return null;
   clearTimeout(galleryTimer);
   if(!galleryReady||timer)return null;
   const key=galleryKey();let sig,gd;galleryPending='';

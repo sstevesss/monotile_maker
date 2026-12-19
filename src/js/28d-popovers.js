@@ -259,11 +259,11 @@ function repInfo(key,two){
   const [a,b]=key.split(':');let r;two=!!two&&hasTwo(key);
   if(a==='pair'){const F=famOf(b);r={name:F.label,nick:F.nick,maths:F.maths,orb:F.orb,was:F.was||'',expl:F.tip||'Two tiles that fit together, ready to shape'};}
   else if(a==='aper'){const x=APER[b];r={name:x[0],nick:'',by:x[1],maths:'no repeat',orb:'',was:x[3]||'',expl:x[2]+'. Your own tile is kept'};}
-  else{const [name,tip,nick,maths,orb,was]=gridOf(a).names[a];r={name,nick,maths,orb,was:was||'',expl:tip};}
+  else{const [name,tip,nick,maths,orb,was,extra]=gridOf(a).names[a];r={name,nick,maths,orb,was:was||'',expl:tip,extra:extra||''};}
   // the tooltip: both names, what it does, then the orbifold with a decoder
   if(two)r.maths+=' · 2 tiles';
   r.top=r.nick||r.name;r.mid=r.nick?r.name:r.by;   // the card's first two lines
-  r.tip=(r.nick?r.nick+', '+r.name:r.name+', found by '+r.by)+'. '+r.expl+(r.orb?'. Conway: '+r.orb+' ('+orbWords(r.orb)+')':'')+(r.maths.includes('paint')?'. The tile keeps its shape: only what you paint is mirrored this far':'')+(two?'. Two tiles: A and B share this repeat.':'');
+  r.tip=(r.nick?r.nick+', '+r.name:r.name+', found by '+r.by)+'. '+r.expl+(r.orb?'. Conway: '+r.orb+' ('+orbWords(r.orb)+')':'')+(r.extra?'. '+r.extra:'')+(r.maths.includes('paint')?'. The tile keeps its shape: only what you paint is mirrored this far':'')+(two?'. Two tiles: A and B share this repeat.':'');
   r.pic=two?REPEAT_PICS['two:'+key]:REPEAT_PICS[key];
   return r;
 }

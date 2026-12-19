@@ -366,7 +366,7 @@ $('chBack').onclick=()=>chBack();$('chStart').onclick=()=>chBack(true);$('chKeep
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('breed').hidden){e.preventDefault();e.stopPropagation();$('closeBreed').click();}},true);
 $('replay').onclick=replay;
-$('save').onclick=()=>{if(G&&G.fixed){say('Test version: exact shapes. Saving is switched off here.');return;}save('monotile-project.json',JSON.stringify(project()));};
+$('save').onclick=()=>{save('monotile-project.json',JSON.stringify(project()));};
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
 // Keys that belong to what is being edited; every other key is a command (35)

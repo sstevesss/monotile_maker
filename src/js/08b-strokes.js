@@ -1643,12 +1643,35 @@ function glBend(src,cv,e,T,Sp,nx,ny,x){
 }
 
 // Saved as {g: recipes (each once), r: [tile kind, recipe number, T (6 numbers)] per record}
-function artSave(art){
+// an exact pattern's strokes (02d) are saved as one record per orbit: the twins a paint mode makes are worked out again on opening
+// (x:1). Only when every stroke's records lie together and each orbit is whole; else all records are saved as they are.
+function exactReps(art){
+  const key=r=>r.s+'|'+r.T.join(),out=[];
+  let i=0;const seenG=new Set();
+  while(i<art.length){
+    const g=art[i].g;let j=i;while(j<art.length&&art[j].g===g)j++;
+    if(seenG.has(g))return null;seenG.add(g);
+    const md=g.pm||'i',recs=art.slice(i,j);
+    if(md==='m'){out.push(...recs);i=j;continue;}
+    const have=new Set(recs.map(key)),done=new Set();
+    for(const r of recs){
+      if(done.has(key(r)))continue;
+      const full=FIXED.recordsOf({s:r.s,t:inv(r.T)},md);
+      for(const q of full){const k=key(q);if(!have.has(k))return null;done.add(k);}
+      out.push(r);
+    }
+    if(done.size!==have.size)return null;
+    i=j;
+  }
+  return out;
+}
+function artSave(art,exact){
+  let x1=false;if(exact){const e=exactReps(art);if(e){art=e;x1=true;}}
   const gs=[],gi=new Map();
   const bs=[],bi=new Map();
   const r=art.map(x=>{let i=gi.get(x.g);if(i===undefined){i=gs.length;gi.set(x.g,i);const {live,...g}=x.g;
     if(g.pb){let j=bi.get(g.pb);if(j===undefined){j=bs.length;bi.set(g.pb,j);bs.push(g.pb);}g.pb=j;}gs.push(g);}return [x.s,i,...x.T.map(r3)];});
-  return bs.length?{g:gs,r,b:bs}:{g:gs,r};
+  return {g:gs,r,...(bs.length?{b:bs}:{}),...(x1?{x:1}:{})};
 }
 // a saved pattern brush (P9d), checked; n counts its points
 // the gap may go below zero (copies overlap); at -1 they would never get anywhere along the line
@@ -1729,7 +1752,7 @@ function artRead(o,count){
     if(q.hd!==undefined){if(q.hd!==1)bad();g.hd=1;}
     if(q.gi!==undefined){if(!Number.isInteger(q.gi)||q.gi<1||q.gi>9999)bad();g.gi=q.gi;}
     if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
-    if(q.pm!==undefined){if(q.pm!=='f'&&q.pm!=='m'&&q.pm!=='s')bad();g.pm=q.pm;}  // exact shapes paint mode (02d)
+    if(q.pm!==undefined){if((q.pm!=='f'&&q.pm!=='m'&&q.pm!=='s')||!(count>2))bad();g.pm=q.pm;}  // exact shapes paint mode (02d)
     if(q.sf!==undefined){if(!num(q.sf)||q.sf<0||q.sf>1||q.k!=='line')bad();if(q.sf>0)g.sf=q.sf;}
     // P10: Neon ('n') or Metallic ('m'), with a strength
     if(q.fx!==undefined||q.fs!==undefined){if((q.fx!=='n'&&q.fx!=='m')||!num(q.fs)||q.fs<0||q.fs>1||q.e)bad();g.fx=q.fx;g.fs=q.fs;}
@@ -1738,9 +1761,18 @@ function artRead(o,count){
     return g;
   });
   const art=o.r.map(x=>{
-    if(!Array.isArray(x)||x.length!==8||!(x[0]===0||(x[0]===1&&count===2)||(count>2&&x[0]<count))||!Number.isInteger(x[1])||x[1]<0||x[1]>=gs.length)bad();
+    if(!Array.isArray(x)||x.length!==8||!(x[0]===0||(x[0]===1&&count===2)||(count>2&&Number.isInteger(x[0])&&x[0]>0&&x[0]<count))||!Number.isInteger(x[1])||x[1]<0||x[1]>=gs.length)bad();
     const T=x.slice(2);if(!T.every(num)||Math.abs(T[0]*T[3]-T[1]*T[2])<1e-9)bad();
     return {s:x[0],T,g:gs[x[1]]};
   });
+  if(o.x!==undefined){   // an exact pattern's strokes: one record per orbit, the twins are made again (see exactReps)
+    if(o.x!==1||!(count>2))bad();
+    const all=[];
+    for(const r of art){
+      for(const q of FIXED.recordsOf({s:r.s,t:inv(r.T)},r.g.pm||'i'))all.push({s:q.s,T:q.T,g:r.g});
+      if(all.length>400000)bad();
+    }
+    return all.length?all:NOART;
+  }
   return art.length?art:NOART;
 }

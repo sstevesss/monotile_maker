@@ -38,7 +38,6 @@ async function linkUnsqueeze(t){
 }
 // a link to what is on screen: {url, dropped (the painting was left out), long (over LINK_MAX even so)}
 async function shareLink(){
-  if(G&&G.fixed)throw new Error('Test version: exact shapes. Links are switched off here.');
   const ap=aperOn(),w0=ap?aper.save():project();
   const w={app:w0.app,v:w0.v,mode:w0.mode,design:ap?w0.design:compactDesign(w0.design),meta:{name:w0.meta.name||''}};
   let t=await linkSqueeze(JSON.stringify(w)),dropped=false;
@@ -85,8 +84,8 @@ async function openShared(text){
   const go=()=>{opened=openFile(JSON.stringify(o),'the shared design'+name+'. Undo brings yours back')===true;};
   // a tile design goes to its own mode first, so the design it replaces is the one Undo brings back
   const count=o&&o.mode==='tiles'&&o.design?o.design.count:0;
-  if(count===1||count===2){
-    if(aperOn()||S.count!==count)$('modes').querySelector(`[data-mode="${count}"]`).click();
+  if(count===1||count===2||count===6){
+    if(count<6&&(aperOn()||S.count!==count))$('modes').querySelector(`[data-mode="${count}"]`).click();
     ask(`Open the shared design${name}? Your tile is replaced (Undo brings it back).`,go,null,['Open it','Keep mine']);
   }else go();
   // it is only a look until something changes; "Make it mine" keeps it in My designs at once
