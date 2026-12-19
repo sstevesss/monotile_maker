@@ -1525,10 +1525,10 @@ with page_with_hooks(HOOK) as (page, errors):
         ex5.evaluate("setPaintTool('pencil')")
     check("exact shapes painting: eraser, gradient fill, pattern brush, stamp, neon, and copy and paste of two objects work in Inside, Flow, Matching and Spin, and a saved file reopens with the same records",
           all(all(v) for v in got5.values()) and not ex5_errs, [got5, ex5_errs[:2]])
-    # the page that is live now (origin/main before this phase) refuses it: by file, link and autosave, with no errors and nothing lost
+    # the page that is live now (commit 8a45ab5, before photos) refuses it: by file, link and autosave, with no errors and nothing lost
     import subprocess as _sp, tempfile as _tf, pathlib as _pl2
     try:
-        live = _sp.run(["git", "show", "origin/main:index.html"], cwd=str(ROOT), capture_output=True, check=True).stdout
+        live = _sp.run(["git", "show", "8a45ab5:index.html"], cwd=str(ROOT), capture_output=True, check=True).stdout
     except Exception:
         live = b""
     if live and b"x4612" not in live:
@@ -2438,10 +2438,10 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("(([t])=>openFile(t,'v4.json'))", [(TESTS / "saves" / "v4-p6-gradients-p1.json").read_text(encoding="utf-8")])
     v4 = page.evaluate("(()=>{const w=project();return [w.v,Object.keys(w.design).sort().join(),JSON.stringify(w.design)]})()")
     check("photos: a design without a photo still saves as version 4 and has no pictures part", v4[0] == 4 and "pics" not in v4[1] and "picKept" not in v4[1], v4[:2])
-    # the same design saved by the page as it was before photos (origin/main): identical text
+    # the same design saved by the page as it was before photos (commit 8a45ab5): identical text
     import subprocess, tempfile
     try:
-        old_html = subprocess.run(["git", "show", "origin/main:index.html"], cwd=str(ROOT), capture_output=True, check=True).stdout.decode("utf-8")
+        old_html = subprocess.run(["git", "show", "8a45ab5:index.html"], cwd=str(ROOT), capture_output=True, check=True).stdout.decode("utf-8")
     except Exception:
         old_html = None
     if old_html:
