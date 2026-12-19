@@ -4971,23 +4971,60 @@ with page_with_hooks(HOOK) as (page, errors):
     page.reload()
     page.wait_for_timeout(400)
     BEES = ["tpgg", "tpgg2"]
-    # the three-colouring of the honeycomb: no two touching starting hexagons share a colour (one tile and two), every hexagon of the plane is
-    # made exactly once, and the colour comes from the row of the hexagon's centre
+    # the four-colour plan: no two touching starting hexagons share a colour, nor the two at the ends of a side (one tile and two), every hexagon of the plane is
+    # made exactly once
     BUMBLE_COL = """([N,count,sym])=>{fresh(N,sym,count);const r=N/3,bad=[],out={copies:0};
       for(let s=0;s<count;s++){const cs=new Map();
-        for(let m=-4;m<=4;m++)for(let n=-3;n<=3;n++)for(const op of G.ops){const g=comp([1,0,0,1,m*G.W,n*G.H],op),c=ap(g,r,0),key=Math.round(c[0]/r*2)+','+Math.round(c[1]/r*2);
-          if(cs.has(key))bad.push('twice '+key);cs.set(key,{c,col:colour(s,g),row:mod(Math.round(c[1]/r),3)});}
+        for(let m=-4;m<=4;m++)for(let n=-3;n<=3;n++)for(const op of G.ops){const g=comp([1,0,0,1,m*G.W,n*G.H],op),c=ap(g,2*r,r),key=Math.round(c[0]/r*2)+','+Math.round(c[1]/r*2);
+          if(cs.has(key))bad.push('twice '+key);cs.set(key,{c,col:colour(s,g)});}
         out.copies+=cs.size;
         for(const [k,a] of cs){
           for(const d of [[2,-1],[1,1],[-1,2],[-2,1],[-1,-1],[1,-2]]){const b=cs.get(Math.round((a.c[0]/r+d[0])*2)+','+Math.round((a.c[1]/r+d[1])*2));
             if(b&&b.col===a.col)bad.push('touching hexagons match at '+k);}}
-        const byRow={};for(const a of cs.values()){(byRow[a.row]=byRow[a.row]||new Set()).add(a.col);}
-        if(Object.values(byRow).some(x=>x.size!==1))bad.push('a row has two colours');
-        if(new Set([...cs.values()].map(a=>a.col)).size!==3)bad.push('not three colours');}
+        for(const [k,a] of cs)for(const d of [[3,0],[0,3],[-3,3],[-3,0],[0,-3],[3,-3]]){const b=cs.get(Math.round((a.c[0]/r+d[0])*2)+','+Math.round((a.c[1]/r+d[1])*2));
+          if(b&&b.col===a.col)bad.push('the two at the ends of a side match at '+k);}
+        if(new Set([...cs.values()].map(a=>a.col)).size!==4)bad.push('not four colours');}
       out.bad=bad.slice(0,4);return out;}"""
     cols = [page.evaluate(BUMBLE_COL, [N, count, sym]) for sym in BEES for N in (18, 72) for count in (1, 2)]
-    check("hexagon crossed flips and Busy bee: three colours, no two touching starting hexagons match (one tile and two tiles, Detail 18 and 72), each hexagon made once, one colour per row",
+    check("hexagon crossed flips and Busy bee: four colours, no two touching starting hexagons match, nor the two at the ends of a side (one tile and two tiles, Detail 18 and 72), each hexagon made once",
           all(not c["bad"] and c["copies"] > 100 for c in cols), cols)
+    # the same asked of the page itself: every pair of copies whose cells really share a side, so it cannot go wrong with a formula
+    BUMBLE_TOUCH = """([N,count,sym])=>{if(N)fresh(N,sym,count);const seen=new Set();let pairs=0,match=0;
+      for(let y=0;y<G.H;y++)for(let x=0;x<4*G.W;x++){const o=owner(x,y);for(const [dx,dy] of GRID.steps(x)){const q=owner(x+dx,y+dy);if(is(o,q))continue;
+        const k=tileKey(o.s,o.t)+'/'+tileKey(q.s,q.t);if(seen.has(k))continue;seen.add(k);pairs++;if(colour(o.s,o.t)===colour(q.s,q.t))match++;}}
+      return [sym,N,count,pairs,match];}"""
+    touch = [page.evaluate(BUMBLE_TOUCH, [N, count, sym]) for sym in ["tp1", "tp2", "tpg"] + BEES for N in (18, 72) for count in (1, 2)]
+    check("every hexagon kind: on a new pattern, copies that share a side never share a colour (each touching pair on the page)",
+          all(t[3] >= 18 and t[4] == 0 for t in touch), [t for t in touch if t[4] or t[3] < 18])
+    # pushed by a real mouse (Bumble, Busy bee), tiles meet new neighbours: still no match; and what is painted on the screen is that colour,
+    # zoomed in and out (the plan of Bumble swaps its colours every other repeat, which a kept picture of one repeat would get wrong)
+    BUMBLE_SEEN = """()=>{const was=guides;guides=false;hover=null;redraw();draw();const M=screen(),k=devicePixelRatio||1,d=M.a*M.d-M.b*M.c;let n=0,bad=0;
+      for(let y=160;y<600;y+=23)for(let x=200;x<700;x+=29){const at=(x,y)=>{const X=x-M.e,Y=y-M.f;return ownerAt((M.d*X-M.c*Y)/d,(M.a*Y-M.b*X)/d);},o=at(x,y);
+        if([[8,0],[-8,0],[0,8],[0,-8],[4,4],[-4,-4],[4,-4],[-4,4]].some(q=>!is(o,at(x+q[0],y+q[1]))))continue;   // (the drawn outline is a little smoother than the cells)
+        const p=ctx.getImageData(Math.round(x*k),Math.round(y*k),1,1).data,w=rgbOf(colour(o.s,o.t));n++;if(Math.abs(p[0]-w[0])+Math.abs(p[1]-w[1])+Math.abs(p[2]-w[2])>6)bad++;}
+      guides=was;redraw();return [n,bad];}"""
+    pushed = []
+    for sym in BEES:
+        page.evaluate("s=>{fresh(36,s,1);S.art=NOART;cache=null;refresh();}", sym)
+        page.click("#view")
+        page.keyboard.press("1")
+        bx = page.evaluate("(()=>{const b=cv.getBoundingClientRect();return [b.left,b.top];})()")
+        for x0, y0, x1, y1 in [(330, 330, 380, 300), (540, 420, 500, 470), (460, 560, 520, 590)]:
+            page.mouse.move(bx[0] + x0, bx[1] + y0)
+            page.mouse.down()
+            page.mouse.move(bx[0] + x1, bx[1] + y1, steps=6)
+            page.mouse.up()
+        row = page.evaluate(BUMBLE_TOUCH, [0, 1, sym])
+        row.append(page.evaluate("JSON.stringify([S.s,S.h])!==JSON.stringify([pristine.s,pristine.h])"))
+        row.append(page.evaluate(BUMBLE_SEEN))
+        for _ in range(5):
+            page.keyboard.press("-")
+        page.wait_for_timeout(200)
+        row.append(page.evaluate(BUMBLE_SEEN))
+        page.click("#view")
+        pushed.append(row)
+    check("hexagon crossed flips and Busy bee: after real pushes no two copies that share a side match, and the screen shows the planned colours, zoomed in and out",
+          all(t[3] >= 18 and t[4] == 0 and t[5] and t[6][0] > 100 and t[6][1] == 0 and t[7][0] > 40 and t[7][1] == 0 for t in pushed), pushed)
     BUMBLE_MARKS = """([N,count,sym])=>{fresh(N,sym,count);cache=null;refresh();const out=[];for(let s=0;s<count;s++){const m=symmetryMarks(s);out.push([[...new Set(m.turns.map(x=>x.k))].sort(),m.mirrors.length,m.turns.length>0]);}return out;}"""
     marks = [page.evaluate(BUMBLE_MARKS, [N, count, sym]) for sym in BEES for N in (36, 72) for count in (1, 2)]
     check("hexagon crossed flips and Busy bee: turning-point marks are two-fold only and there are some (with two tiles one tile may have none); no mirror marks (a flip-slide is not a mirror)",

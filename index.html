@@ -1295,6 +1295,8 @@ let GRID=SQUARE;
 // (3t x 3t, t the side of its mirror triangle) is a plain W x H repeat: 18 maps (6 turns and mirrors x 3 slides).
 const R3=[-1,1,-1,0,0,0],R3b=[0,-1,1,-1,0,0],R6=[0,1,-1,1,0,0],MX=[1,0,1,-1,0,0];
 const R6s=[I];for(let i=1;i<6;i++)R6s.push(comp(R6,R6s[i-1]));
+// four colours for the hexagon kinds with many maps: the middle of the tile on screen is (2r,r) + m(2r,-r) + n(r,r); colour = m's parity + twice n's
+const hexPlan=(Gr,r)=>Gr.ops.map(o=>{const c=ap(o,2*r,r),u=c[0]/r-2,v=c[1]/r-1;return mod(Math.round((u-v)/3),2)+2*mod(Math.round((u+2*v)/3),2);});
 const TRI_STEPS=[[[1,0],[-1,0],[1,-1]],[[-1,0],[1,0],[-1,1]]];
 const triBase=new Map();
 const TRIANGLE={
@@ -1317,12 +1319,13 @@ const TRIANGLE={
     //   tpgg Flip-slides both ways (phase 17): the half turn x -> (0,r)-x, the glide along the grid lines (u,v) -> (u+v,3r-v) and the slides
     //     (3r,0), (-2r,4r); the glide across the grid lines (u,v) -> (r-u-v,2r+v) is a product. Every map is whole-number, so triangles go to triangles.
     //     W x H = T x 4T holds 12 copies (6 flipped, 3 half turns). Sides: sector 0 with 4 (glide along), 2 with 5 (glide across), 1 and 3 turn onto themselves.
-    //     Colours: 12 maps, so the three-colouring of the honeycomb: mod(row of the copy's hexagon centre, 3); touching hexagons never match.
+    //     Colours: a 2 x 2 plan on the hexagons' own lattice (hexPlan): touching tiles differ, and so do the two at the ends of any side, which a push can bring together.
+    //     One repeat to the right (a+b) changes both halves of the plan, so every other one swaps colours 0-3 and 1-2 (paintX, read by colour()).
     tpgg:T=>{const r=T/3,Gr={W:T,H:4*T,ops:closure(T,4*T,[[-1,0,0,-1,0,r],[1,0,1,-1,0,3*r],[1,0,0,1,-2*r,4*r]])};
-      Gr.paint4=Gr.ops.map(o=>mod(Math.round(ap(o,r,0)[1]/r),3));return Gr;},
+      Gr.paint4=hexPlan(Gr,r);Gr.paintX=3;return Gr;},
     //   tpgg2 Busy bee (phase 17): one pair of sides slides, the other two kinds of side are flipped or turned: half turn x -> (3r,r)-x, glide (u,v) -> (u+v+3r, -v), slide (-r,2r); W x H = 2T x 4T holds 24 copies (12 flipped, 6 half turns). Same colours as tpgg.
     tpgg2:T=>{const r=T/3,Gr={W:2*T,H:4*T,ops:closure(2*T,4*T,[[-1,0,0,-1,3*r,r],[1,0,1,-1,3*r,0],[1,0,0,1,-r,2*r]])};
-      Gr.paint4=Gr.ops.map(o=>mod(Math.round(ap(o,r,0)[1]/r),3));return Gr;},
+      Gr.paint4=hexPlan(Gr,r);return Gr;},
     p31m:T=>({W:T*4/3,H:T*4/3,ops:[I,R3,R3b,MX,comp(MX,R3),comp(MX,R3b)]}),
     // phase 9e. p3m1: the triangle (0,0),(t,0),(0,t) between three mirrors, t = 5/6 of the detail size so the tile
     // has about as many cells as p3's. Locked in One tile. Colours: mirrored copies (pointing down) share the fourth
@@ -2416,7 +2419,7 @@ function colour(s,g){
   }
   const op=G.ops.findIndex(o=>o[0]===g[0]&&o[1]===g[1]&&o[2]===g[2]&&o[3]===g[3]&&mod(g[4]-o[4],G.W)===0&&mod(g[5]-o[5],G.H)===0);
   const o=G.ops[op],m=(g[4]-o[4])/G.W,n=(g[5]-o[5])/G.H;
-  const i=G.paint4?G.paint4[op]:G.ops.length===1?mod(m,2)+2*mod(n,2):G.ops.length===2?op+2*mod(m+n,2):op,list=S.count===1?MONO:COLS[s];
+  const i=G.paint4?(G.paintX&&mod(m,2)?G.paint4[op]^G.paintX:G.paint4[op]):G.ops.length===1?mod(m,2)+2*mod(n,2):G.ops.length===2?op+2*mod(m+n,2):op,list=S.count===1?MONO:COLS[s];
   // groups with more members than the theme has colours: the later ones get darker shades of the first three
   const c=i<4?list[i]:G.shade?G.shade(list,i):mix(list[i%3],0,0.3);
   // P10: night tiles: much darker, so neon glows
