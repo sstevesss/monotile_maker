@@ -128,6 +128,9 @@ need the owner's go first.
 - Exports: `save()` uses the claude.ai downloads feature when present and a normal browser download otherwise. Keep both paths.
 - The little tile creature with eyes is the tab icon and a mascot: playful places only, never the drawing tools. An icon
   button in use gets `--plate` with a 3 px `--on` bar, never solid blue.
+- Ready-made designs (starters, holiday and any later gallery; owner, 2026-12-19): a tile meant to have straight sides must
+  look truly straight and clean at close zoom: no bowed sides, kinks or hooks where tiles meet, no paint bunched or cut at
+  corners. Look at every corner zoomed in before calling a design done.
 - Follow the thread (`08f-thread.js`) is a novelty the owner keeps unless it breaks; no more effort on it.
 
 ## Saving
