@@ -3865,7 +3865,10 @@ function holdWatch(g){
   const at=P(drag.M,...g),h=drag.hold;
   if(h&&Math.hypot(at[0]-h.at[0],at[1]-h.at[1])<HOLD_PX)return;
   clearTimeout(drag.holdT);const d=drag;drag.hold={at,g};
-  drag.holdT=setTimeout(()=>{if(drag===d&&d.art&&!d.straight&&straighten())redraw();},HOLD_MS);
+  drag.holdT=setTimeout(()=>{
+    if(drag!==d||!d.art||d.straight||!straightOn()||!straighten())return;   // the switch (or its key) may have gone off since
+    redraw();const k=keyWords('straighten');touchTip('straight',`Straightened, because you held still. ${k?k+' turns':'A switch in Settings turns'} this on and off.`);
+  },HOLD_MS);
 }
 // the look of the stroke kept for its straightened shape
 function straightLook(r,k){const o={};for(const key of ['ly','op','e','fx','fs','fc'])if(r[key]!==undefined)o[key]=r[key];if(k==='line'&&r.sf)o.sf=r.sf;return o;}
@@ -13931,6 +13934,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('brush',G2,'Brush','b',()=>cmdPaint(cmdBrush()),{tool:1,ed:'both',words:'pencil pen draw doodle line',at:'#brushBtn'});
   for(const [m,n] of [['i','Inside'],['f','Flow'],['m','Matching'],['s','Spin']])command('pmode'+m,G2,'Paint mode: '+n,'',()=>{if(!G.fixed){say('Paint modes belong to the exact-shape repeats (Clock faces, Poker chips, Cairo paving and the rest): pick one in the Repeat library, Unsculptables.');return;}setPaintMode(m);},{open:1,words:'exact shapes stroke where paint goes inside flow matching spin kepler clock faces'});  // (02d)
   command('erase',G2,'Eraser','e',()=>cmdPaint('erase'),{tool:1,ed:'both',words:'rub out remove erase',at:'[data-paint=erase]'});
+  command('straighten',G2,'Hold still to straighten','k',()=>cmdTick('straighten','Hold still to straighten'),{words:'snap line circle freehand wobbly hold stroke toggle off on settings',was:'Hold to straighten',at:'#straightRow,#straighten'});
   command('fill',G2,'Fill','g',()=>cmdPaint('fill'),{tool:1,words:'bucket pour gradient flood',at:'[data-paint=fill]'});
   command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand triangle polygon hexagon star rounded corners',at:'#shapesBtn'});
   command('stamp',G2,'Stamp','',()=>cmdPaint('stamp'),{tool:1,words:'sticker eye smile heart star',at:'#paintTools [data-paint=stamp]'});

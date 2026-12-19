@@ -69,6 +69,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('brush',G2,'Brush','b',()=>cmdPaint(cmdBrush()),{tool:1,ed:'both',words:'pencil pen draw doodle line',at:'#brushBtn'});
   for(const [m,n] of [['i','Inside'],['f','Flow'],['m','Matching'],['s','Spin']])command('pmode'+m,G2,'Paint mode: '+n,'',()=>{if(!G.fixed){say('Paint modes belong to the exact-shape repeats (Clock faces, Poker chips, Cairo paving and the rest): pick one in the Repeat library, Unsculptables.');return;}setPaintMode(m);},{open:1,words:'exact shapes stroke where paint goes inside flow matching spin kepler clock faces'});  // (02d)
   command('erase',G2,'Eraser','e',()=>cmdPaint('erase'),{tool:1,ed:'both',words:'rub out remove erase',at:'[data-paint=erase]'});
+  command('straighten',G2,'Hold still to straighten','k',()=>cmdTick('straighten','Hold still to straighten'),{words:'snap line circle freehand wobbly hold stroke toggle off on settings',was:'Hold to straighten',at:'#straightRow,#straighten'});
   command('fill',G2,'Fill','g',()=>cmdPaint('fill'),{tool:1,words:'bucket pour gradient flood',at:'[data-paint=fill]'});
   command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand triangle polygon hexagon star rounded corners',at:'#shapesBtn'});
   command('stamp',G2,'Stamp','',()=>cmdPaint('stamp'),{tool:1,words:'sticker eye smile heart star',at:'#paintTools [data-paint=stamp]'});

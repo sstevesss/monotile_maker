@@ -6370,6 +6370,34 @@ with page_with_hooks(HOOK) as (page, errors):
           quick["n"] > 10 and off["n"] > 10 and kept is False and er["k"] == "line" and er["n"] > 10 and erl["n"] == 2 and erl["e"],
           [quick["n"], off["n"], kept, er["n"], erl])
 
+    # the K key: off and on, remembered, named in the switch's tooltip; pressed while the pen rests, it stops the snap
+    page.evaluate("()=>{const c=$('straighten');if(!c.checked)c.click();setPaintTool('pencil');touchSaid={};}")
+    page.keyboard.press("k")
+    k_off = page.evaluate("[$('straighten').checked,localStorage.getItem('monotile-straighten'),$('status').textContent]")
+    hold_stroke(wob)
+    page.mouse.up()
+    k_drawn = page.evaluate(LAST)
+    page.keyboard.press("k")
+    k_on = page.evaluate("[$('straighten').checked,localStorage.getItem('monotile-straighten'),$('straightRow').title]")
+    hold_stroke(wob)
+    page.mouse.up()
+    k_line = page.evaluate(LAST)
+    k_told = page.evaluate("$('status').textContent")
+    page.mouse.move(X + wob[0][0], Y + wob[0][1])
+    page.mouse.down()
+    for q in wob[1:]:
+        page.mouse.move(X + q[0], Y + q[1], steps=3)
+    page.keyboard.press("k")
+    page.wait_for_timeout(800)
+    page.mouse.up()
+    k_mid = page.evaluate(LAST)
+    page.keyboard.press("k")
+    check("P8: K turns Hold still to straighten off and on (remembered, named in its tooltip and after the first snap); pressed while "
+          "the pen rests it stops the snap",
+          k_off[:2] == [False, "off"] and "off" in k_off[2] and k_drawn["n"] > 10 and k_on[:2] == [True, "on"] and "(K)" in k_on[2]
+          and k_line["n"] == 2 and k_told.find("K turns") > 0 and k_mid["n"] > 10,
+          [k_off, k_drawn["n"], k_on, k_line["n"], k_told, k_mid["n"]])
+
     # the freehand shape: filled, it becomes a fill of the outline drawn (ink in the middle, every copy); an outline closes
     page.evaluate("setSlider('pen',3);setInk('#2e86de')")
     paint_tool(page, "line")

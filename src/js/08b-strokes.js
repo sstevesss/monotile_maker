@@ -965,7 +965,10 @@ function holdWatch(g){
   const at=P(drag.M,...g),h=drag.hold;
   if(h&&Math.hypot(at[0]-h.at[0],at[1]-h.at[1])<HOLD_PX)return;
   clearTimeout(drag.holdT);const d=drag;drag.hold={at,g};
-  drag.holdT=setTimeout(()=>{if(drag===d&&d.art&&!d.straight&&straighten())redraw();},HOLD_MS);
+  drag.holdT=setTimeout(()=>{
+    if(drag!==d||!d.art||d.straight||!straightOn()||!straighten())return;   // the switch (or its key) may have gone off since
+    redraw();const k=keyWords('straighten');touchTip('straight',`Straightened, because you held still. ${k?k+' turns':'A switch in Settings turns'} this on and off.`);
+  },HOLD_MS);
 }
 // the look of the stroke kept for its straightened shape
 function straightLook(r,k){const o={};for(const key of ['ly','op','e','fx','fs','fc'])if(r[key]!==undefined)o[key]=r[key];if(k==='line'&&r.sf)o.sf=r.sf;return o;}
