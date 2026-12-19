@@ -20,7 +20,7 @@ window.mk=function(o){
     for(let k=0;k<G.K;k++){const c=G.centres[k],hits=[];let best=null,bd=1e9;
       for(const op of G.ops)for(let m=-3;m<=3;m++)for(let n=-3;n<=3;n++){const t=[op[0],op[1],op[2],op[3],op[4]+m*G.W,op[5]+n*G.H],q=toP(...P6(inv(t),c));
         if(inside(q,o.poly))hits.push(t);else{let d=1e9;for(const p of o.poly)d=Math.min(d,Math.hypot(p[0]-q[0],p[1]-q[1]));if(d<bd){bd=d;best=t;}}}
-      if(!hits.length){miss++;hits.push(best);}if(hits.length>1)dup++;S.h[k]=hits[0];}
+      if(!hits.length){miss++;hits.push(best);}if(hits.length>1)dup++;S.h[k]=hits[0];if(o.species)S.s[k]=o.species(toP(...P6(inv(hits[0]),c)));}
     tidy();
   }
   cache=null;S.art=NOART;

@@ -1,27 +1,32 @@
 // The holiday wrapping paper designs, drawn by tools/make_starters.py --holiday (after starter_designs.js, whose mk/mkA/bz/rotA they use).
 // Same rules as the starters: an exact outline in plane units (one repeat across is 1, y up) so the tile's sides fit its
 // neighbours, then strokes as recipes so they repeat in every copy and can be repainted.
+window.mkInside=(q,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [x1,y1]=p[i],[x2,y2]=p[j];if((y1>q[1])!==(y2>q[1])&&q[0]<(x2-x1)*(q[1]-y1)/(y2-y1)+x1)c=!c;}return c;};
 const star5=(x,y,r,q,rot=0)=>{const p=[];for(let i=0;i<10;i++){const a=rot+Math.PI/2+i*Math.PI/5,d=i%2?r*q:r;p.push([x+d*Math.cos(a),y+d*Math.sin(a)]);}return p;};
 const circ=(x,y,r,n=28)=>{const p=[];for(let i=0;i<=n;i++){const a=i/n*2*Math.PI;p.push([x+r*Math.cos(a),y+r*Math.sin(a)]);}return p;};
 Object.assign(window.DES,{
 "Fir trees"(){
-  // a triangle whose two slanting sides are stepped (tiers) and whose three edges each turn into themselves by a half turn,
-  // so one tree stands up, the next hangs down, and every tier of one sits in the steps of the next (half turns, 60 degrees, stretch 2)
-  const th=60,k=2,L=1/Math.sqrt(k),H=Math.sqrt(k)*Math.sin(th*Math.PI/180),n=4,s=.13,uy=H/n,ux=(L+(n-1)*s)/n;
-  const left=[[0,0]];for(let i=0;i<n;i++){const [x,y]=left[left.length-1];left.push([x+ux,y+uy]);if(i<n-1)left.push([x+ux-s,y+uy]);}
-  const poly=[...left,...left.slice(0,-1).reverse().map(p=>[2*L-p[0],p[1]])];
-  return mk({sym:'p2',N:64,angle:th,stretch:k,sm:7,poly,cols:["#2f8f5b","#d94a45","#2b8c64","#df5650"],zoom:(window.ZZ||20),art(T){
-    const cx=L;
-    T.fill([[cx-.055,0],[cx+.055,0],[cx+.055,.1],[cx-.055,.1]],'#8c5a3c');
-    // a garland of white loops across each tier, and baubles hanging on its dips
-    const spot=[];
-    for(let i=0;i<n-1;i++){const yb=uy*i+.14,yt=uy*(i+1)-.03,half=(y)=>L*(1-y/H)+.0;
-      const w=half(yb)-.07,pts=[];for(let j=0;j<=12;j++){const t=j/12,x=cx-w+2*w*t;pts.push([x,yb+.05*Math.sin(Math.PI*t*3)]);}
-      T.line(pts,.02,'#fff6e0',{taper:'both'});
-      const w2=half((yb+yt)/2)-.1;
-      for(const [fx,c] of (i===n-2?[[-.5,'#ffd24a'],[.5,'#fff6e0']]:[[-.55,'#ffd24a'],[0,'#fff6e0'],[.55,'#ffd24a']]))T.oval(cx+fx*w2,(yb+yt)/2+.02+.05*(i%2?fx:-fx*.5),.032,.032,c);
-    }
-    T.fill(star5(cx,H-.24,.065,.45),'#ffd24a');
+  // Grid first: a fir tree is a 60 degree triangle, so the triangle grid, and an upright tree can only slide (any turn or flip would hang it
+  // upside down), so the repeat is "Hexagon slides" (tp1). Its tile holds six triangles of the grid: here a tree (a triangle two grid steps
+  // long, tile A) and the two small inverted triangles under its base (the sky, tile B). Every side lies on a grid line, so it is exactly straight.
+  const s=1/3,X=(i,m)=>[(i-.5*m)*s,.8660254*m*s];
+  const poly=[X(0,0),X(0,-1),X(1,0),X(1,-1),X(2,0),X(2,2)];   // sawtooth base (two small points down) and the apex
+  // (X(i,m): i steps along the base, m steps up the slant)
+  const tree=[X(0,0),X(2,0),X(2,2)];
+  const inTree=q=>window.mkInside(q,tree);
+  return mk({sym:'tp1',N:72,count:2,sm:2,poly,species:q=>inTree(q)?0:1,cols:['#2f8f5b','#1d4e9a','#2f8f5b','#1d4e9a'],zoom:30,art(T){
+    const cx=s,top=1.7320508*s,e=.004,w=y=>(top-y)/1.7320508;   // half width of the tree at height y
+    // the tree: bands of two greens (exactly between its two straight sides), a gold star below the tip, zigzag garlands, baubles
+    const bands=[0,.17,.30,.42,.52,top];
+    for(let i=0;i<bands.length-1;i++){const y0=bands[i]-(i?0:e),y1=bands[i+1];
+      T.fill([[cx-w(y0)-e,y0],[cx+w(y0)+e,y0],[cx+w(y1)+e,y1],[cx-w(y1)-e,y1]],i%2?'#37a06a':'#2a8554');}
+    T.fill(star5(cx,top*.80,.05,.45),'#ffd24a');
+    T.line([[cx-.17,.20],[cx-.085,.25],[cx,.20],[cx+.085,.25],[cx+.17,.20]],.014,'#fff6e0',{raw:1});
+    T.line([[cx-.26,.09],[cx-.13,.14],[cx,.09],[cx+.13,.14],[cx+.26,.09]],.014,'#fff6e0',{raw:1});
+    for(const [x,y,c] of [[0,.31,'#ff6a6a'],[-.1,.14,'#ffd24a'],[.1,.14,'#ff6a6a'],[-.2,.05,'#ffd24a'],[.2,.05,'#ffd24a'],[0,.04,'#fff6e0'],[-.07,.36,'#ffd24a'],[.07,.36,'#fff6e0']])T.oval(cx+x,y,.016,.016,c);
+    // the sky: two small triangles under the base, deep blue with a snowflake dot
+    T.fill([X(0,0),X(0,-1),X(1,0)],'#1d4e9a');T.fill([X(1,0),X(1,-1),X(2,0)],'#1d4e9a');
+    for(const [x,y] of [[.5*s,-.35*s],[1.5*s,-.35*s]])T.oval(x,y,.012,.012,'#ffffff');
   }});},
 Snowflakes(){
   // twelve-way mirrors on the fine triangle grid: a whole snowflake round every sixth-turn point (the mirrors build its six arms from one),

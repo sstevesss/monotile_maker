@@ -26,7 +26,7 @@ DESIGNS = [
 ]
 # the holiday wrapping paper gallery (designs in tools/holiday_designs.js; made with --holiday into 29a2-holiday-data.js, which leaves 29a alone)
 HOLIDAYS = [
-    ("Fir trees", "Christmas: trees that nest, one pointing up and the next down (half turns)"),
+    ("Fir trees", "Christmas: upright fir trees with blue sky between (two tiles, hexagon slides on the triangle grid)"),
     ("Snowflakes", "Winter: snowflakes with twelve-way mirrors (fine triangle grid)"),
     ("Star of David", "Hanukkah: six-point stars in hexagons, sparks in the triangles (two tiles)"),
     ("Rangoli", "Diwali: rangoli flowers with eight-way mirrors (fine square grid)"),
