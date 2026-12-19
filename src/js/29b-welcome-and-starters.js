@@ -24,10 +24,35 @@ function useStarter(st){
   ask(`Replace your tile with the starter design "${st.name}"? Undo brings yours back.`,()=>{
     if(openFile(JSON.stringify(starterSave(st)),'the starter design "'+st.name+'"')&&st.a){setSlider('azoom',st.z);$('azoom').dispatchEvent(new Event('input'));}});
 }
-$('starters').append(...STARTERS.map(st=>{
-  const b=document.createElement('button'),img=new Image();img.src=st.thumb;img.alt='';
-  b.append(img,st.name);b.title=`Start from "${st.name}": ${st.about}. Undo brings your tile back`;b.onclick=()=>useStarter(st);return b;}));
-// The holiday wrapping paper gallery (HOLIDAYS, 29c, made by tools/make_starters.py --holiday): the same shape as a starter, opened the same way
-$('holidays').append(...HOLIDAYS.map(st=>{
-  const b=document.createElement('button'),img=new Image();img.src=st.thumb;img.alt='';
-  b.append(img,st.name);b.title=`Start from "${st.name}": ${st.about}. Undo brings your tile back`;b.onclick=()=>useStarter(st);return b;}));
+// The galleries on the New sheet: each is a heading row that folds its 3 x 3 grid. A new gallery is one entry here (its data,
+// plus a `<div data-gallery="id">` slot in the New sheet). The folded/open state is kept in localStorage `monotile-folds`.
+// A gallery with no `name` is always shown, with no heading row. FEATURED_STARTERS (in this order) are the three always on show;
+// every other starter, and any new one added to STARTERS, goes under "More starters".
+const FEATURED_STARTERS=['Cats','Pinwheels','Neon'];
+const GALLERIES=[
+  {id:'starters',list:FEATURED_STARTERS.map(n=>STARTERS.find(s=>s.name===n))},
+  {id:'moreStarters',name:'More starters',list:STARTERS.filter(s=>!FEATURED_STARTERS.includes(s.name)),open:false},
+  {id:'holidays',name:'Holiday wrapping paper',list:HOLIDAYS,open:false}];
+let foldSaved={};try{foldSaved=JSON.parse(localStorage.getItem('monotile-folds'))||{};}catch(e){}
+function fillGallery(grid,list){
+  grid.append(...list.map(st=>{
+    const b=document.createElement('button'),img=new Image();img.src=st.thumb;img.alt='';
+    b.append(img,st.name);b.title=`Start from "${st.name}": ${st.about}. Undo brings your tile back`;b.onclick=()=>useStarter(st);return b;}));
+}
+function foldSet(g,open,keep){
+  const btn=$('fold-'+g.id);btn.setAttribute('aria-expanded',open);$('foldBody-'+g.id).toggleAttribute('data-shut',!open);
+  if(keep){foldSaved[g.id]=open;try{localStorage.setItem('monotile-folds',JSON.stringify(foldSaved));}catch(e){}}
+}
+for(const g of GALLERIES){
+  if(!g.name){const grid=document.createElement('div');grid.id=g.id;document.querySelector(`[data-gallery="${g.id}"]`).replaceWith(grid);fillGallery(grid,g.list);continue;}
+  const slot=document.querySelector(`[data-gallery="${g.id}"]`),h=document.createElement('h3'),btn=document.createElement('button'),
+    body=document.createElement('div'),inner=document.createElement('div'),grid=document.createElement('div');
+  h.className='foldH';btn.className='foldBtn';btn.id='fold-'+g.id;btn.setAttribute('aria-controls','foldBody-'+g.id);
+  btn.title=`Show or hide the ${g.name.toLowerCase()} designs`;
+  btn.innerHTML=`<span></span><svg class="ic"><use href="#i-down"/></svg>`;btn.firstChild.textContent=g.name;
+  body.className='foldBody';body.id='foldBody-'+g.id;grid.id=g.id;inner.append(grid);body.append(inner);h.append(btn);slot.replaceWith(h,body);
+  // the designs: each opens the same way (useStarter), Undo brings the tile back
+  fillGallery(grid,g.list);
+  btn.onclick=()=>foldSet(g,btn.getAttribute('aria-expanded')!=='true',true);
+  foldSet(g,g.id in foldSaved?!!foldSaved[g.id]:g.open,false);
+}

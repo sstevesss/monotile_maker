@@ -9,7 +9,7 @@ const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; ever
   const first=$('strip').firstElementChild,sep=document.createElement('span');sep.className='sep tiles-only desk-only';
   for(const [t,name,tip] of STRIP_SCULPT){
     const b=document.createElement('button');b.className='tiles-only desk-only';b.dataset.st=t;b.title=tip;b.setAttribute('aria-pressed',tool===t);
-    b.innerHTML=`<svg class="ic"><use href="${SCULPT[t]}"/></svg>${name}`;b.onclick=()=>setTool(t);first.before(b);
+    b.innerHTML=`<svg class="ic"><use href="${SCULPT[t]}"/></svg>${name}`;b.onclick=()=>pickTool(t);first.before(b);
   }
   first.before(sep);
   // the paint tools get their names under the icons

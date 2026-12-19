@@ -51,12 +51,12 @@ const COMMANDS=[];
 function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:keys?keys.split(' '):[],run,...o});}
 {
   const G1='Shape',G2='Paint',G3='Pattern and view',G4='Design',G5='Help and looks';
-  command('push',G1,'Push','1',()=>aperOn()?document.querySelector('[data-atool=push]').click():setTool('push'),{tool:1,ed:'both',was:'Sculpt',words:'bend stretch drag edge',at:'[data-tool=push],[data-st=push],[data-atool=push]'});
+  command('push',G1,'Push','1',()=>aperOn()?document.querySelector('[data-atool=push]').click():pickTool('push'),{tool:1,ed:'both',was:'Sculpt',words:'bend stretch drag edge',at:'[data-tool=push],[data-st=push],[data-atool=push]'});
   command('edge',G1,'Edge in detail','',()=>{document.querySelector('[data-atool=push]').click();if(cmdPanel())cmdShow('edge','The edge editor');else if($('edgeDetail').hidden)say('This tiling has no edges to shape.');else popOpen('edge',true);},{ed:'aper',open:1,words:'curve dots shape side spectre',at:'#edgeDetail'});
   command('randomEdge',G1,'Random edge','',()=>{if(canPushEdge())$('arandom').click();else say('This tiling has no edges to shape.');},{ed:'aper',words:'surprise shape side spectre',at:'#arandom'});
-  command('grow',G1,'Grow','2',()=>setTool('add'),{tool:1,words:'add bigger spread sculpt',at:'[data-tool=add],[data-st=add]'});
-  command('carve',G1,'Carve','3',()=>setTool('remove'),{tool:1,words:'remove cut smaller sculpt',at:'[data-tool=remove],[data-st=remove]'});
-  command('curves',G1,'Curves','4',()=>setTool('curve'),{tool:1,words:'points handles edge node pen sculpt',at:'[data-tool=curve],[data-st=curve]'});
+  command('grow',G1,'Grow','2',()=>pickTool('add'),{tool:1,words:'add bigger spread sculpt',at:'[data-tool=add],[data-st=add]'});
+  command('carve',G1,'Carve','3',()=>pickTool('remove'),{tool:1,words:'remove cut smaller sculpt',at:'[data-tool=remove],[data-st=remove]'});
+  command('curves',G1,'Curves','4',()=>pickTool('curve'),{tool:1,words:'points handles edge node pen sculpt',at:'[data-tool=curve],[data-st=curve]'});
   command('soften',G1,'Smooth step','s',()=>$('soften').click(),{rep:1,words:'soften even trim spikes',at:'#soften'});
   command('breed',G1,'Eight characters','',()=>$('breedBtn').click(),{open:1,words:'variations mutations breed shapes explore pebble cushion ribbon cookie stretch octopus zigzag hedgehog smooth spiky wavy teeth arms long',was:'Variations',at:'#breedBtn'});
   command('lookTile',G1,'Look: what could it be?','',()=>$('lookBtn').click(),{open:1,words:'silhouette dark creature animal eye eyes smile face name turn see imagine explore',at:'#lookBtn'});
@@ -241,7 +241,7 @@ function errandOver(){
   if(!errand.used||!errand.over&&performance.now()-errand.at<ERRAND_MS){errand=null;return;}
   if(heldDown.size){errand.over=true;return;}   // let go in the middle of a stroke: finish it first
   const f=errand.from;errand=null;if(f.aper!==aperOn())return;
-  if(f.aper){const b=document.querySelector(`[data-atool="${f.tool}"]`);if(b)b.click();}else setTool(f.tool);
+  if(f.aper){const b=document.querySelector(`[data-atool="${f.tool}"]`);if(b)b.click();}else pickTool(f.tool);
   if(paintTool!==f.paint)setPaintTool(f.paint);
 }
 for(const c of [cv,$('ac')])c.addEventListener('pointerdown',e=>{heldDown.add(e.pointerId);if(errand)errand.used=true;},true);

@@ -183,9 +183,10 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #ask[hidden],#hello[hidden]{display:none}
 #hello{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);width:min(380px,calc(100% - 20px));box-sizing:border-box;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 #hello p{color:var(--ink);font-size:13.5px}#hello .row{justify-content:flex-end}#helloOk{background:var(--on);border-color:var(--on);color:#fff}
-#starters,#holidays{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#starters button,#holidays button{min-width:0;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
-#starters img,#holidays img{width:100%;aspect-ratio:3/2;border-radius:6px;display:block}
+#starters,#moreStarters,#holidays{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.foldH{margin:8px 0 0}.foldBtn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;padding:4px 4px 4px 0;background:none;border:0;border-radius:8px;font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;text-align:left;cursor:pointer}.foldBtn:hover{background:var(--chip)}.foldBtn .ic{width:18px;height:18px;transition:transform .18s}.foldBtn[aria-expanded=false] .ic{transform:rotate(-90deg)}.foldBody{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .2s,opacity .2s,visibility 0s}.foldBody>div{min-height:0;overflow:hidden}.foldBody[data-shut]{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .2s,opacity .2s,visibility 0s .2s}@media (prefers-reduced-motion:reduce){.foldBtn .ic,.foldBody,.foldBody[data-shut]{transition:none}}
+#starters button,#moreStarters button,#holidays button{min-width:0;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
+#starters img,#moreStarters img,#holidays img{width:100%;aspect-ratio:3/2;border-radius:6px;display:block}
 .go{background:var(--on);border-color:var(--on);color:#fff}
 #xwin{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:0;width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px)}
 #xwin::backdrop{background:rgba(0,0,0,.35)}
@@ -638,7 +639,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div id="repNote" role="note" hidden><p><b>Every pattern has a secret code.</b> In 1891 Evgraf Fedorov proved that repeating patterns come in just 17 families, and the small code names the family: how the copies move once you push the tile (slide, turn, flip, mirror). It says nothing about the tile’s shape or the grid the app builds it on, so some cards share a code. “paint” means only the paint is mirrored that far.</p><button id="repNoteX" title="Close this note (Esc)">Got it</button></div>
   <div id="repModes"></div>
   <div id="fixNote" role="note" hidden><p><b>These tiles can’t be reshaped.</b> Their shapes are fixed, so Push, Grow and Carve rest here. Every paint tool still works: paint one tile and every tile of the same shape follows. To sculpt a kaleidoscope, pick it in Two tiles.</p></div>
-  <input id="repFind" type="text" placeholder="Search all three: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
+  <input id="repFind" type="text" placeholder="Search every tab: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
   <div id="repChips" role="group" aria-label="Show"></div>
   <div id="repSet"></div>
   <div id="repList"></div><p id="repNone" hidden>Nothing matches. Try another word.</p>
@@ -996,10 +997,10 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <h3>Start plain</h3>
     <div class="newRow"><button data-new="1" title="A plain tile that repeats">One tile</button><button data-new="2" title="Two plain tiles that fit together">Two tiles</button><button data-new="aper" title="A plain tile whose pattern never repeats">Never repeating</button></div>
     <h3>Start from a design</h3>
-    <div id="starters"></div>
+    <div data-gallery="starters"></div>
     <button id="surprise" class="withIc"><svg class="ic"><use href="#i-surprise"/></svg>Surprise me</button>
-    <h3>Holiday wrapping paper</h3>
-    <div id="holidays"></div>
+    <div data-gallery="moreStarters"></div>
+    <div data-gallery="holidays"></div>
     <h3>Start from something of yours</h3>
     <div class="newRow"><button id="newDraw" class="shapey" title="Sketch a shape on the canvas and get the closest tile to it">Draw a shape</button><button id="newUpload" class="shapey" title="Pick a picture of a shape and get the closest tile to it">Picture of a shape</button><button id="newFile" title="Open a project file or a backup">Open a file</button><button id="newCode" title="Paste a link or code someone sent you">Paste a link</button></div>
     <div id="newRecentBox" hidden><h3>Latest designs</h3><div id="newRecent"></div><button id="newAll" title="Open My designs">All my designs</button></div>
@@ -7937,8 +7938,10 @@ function setTool(t){
   showPage(t==='paint'?'Draw':t==='pan'?'View':'Shape');
   if(SCULPT[t]&&isLocked())say("This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.");
 }
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
-$('sculptBtn').onclick=()=>setTool(sculptWith);
+// what people pick (buttons, keys, find): a sculpt tool on a tile that cannot be reshaped says why and leaves the tool in hand as it was
+function pickTool(t){if(SCULPT[t]&&isLocked()){say("This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.");return;}setTool(t);}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>pickTool(b.dataset.tool));
+$('sculptBtn').onclick=()=>pickTool(sculptWith);
 // Explore is a pop-up (28d). Export opens the export window (32).
 const toolPage=()=>tool==='paint'?'Draw':tool==='pan'?'View':'Shape';
 $('exportBtn').onclick=()=>openExport();
@@ -11606,7 +11609,7 @@ const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; ever
   const first=$('strip').firstElementChild,sep=document.createElement('span');sep.className='sep tiles-only desk-only';
   for(const [t,name,tip] of STRIP_SCULPT){
     const b=document.createElement('button');b.className='tiles-only desk-only';b.dataset.st=t;b.title=tip;b.setAttribute('aria-pressed',tool===t);
-    b.innerHTML=`<svg class="ic"><use href="${SCULPT[t]}"/></svg>${name}`;b.onclick=()=>setTool(t);first.before(b);
+    b.innerHTML=`<svg class="ic"><use href="${SCULPT[t]}"/></svg>${name}`;b.onclick=()=>pickTool(t);first.before(b);
   }
   first.before(sep);
   // the paint tools get their names under the icons
@@ -12326,13 +12329,38 @@ function useStarter(st){
   ask(`Replace your tile with the starter design "${st.name}"? Undo brings yours back.`,()=>{
     if(openFile(JSON.stringify(starterSave(st)),'the starter design "'+st.name+'"')&&st.a){setSlider('azoom',st.z);$('azoom').dispatchEvent(new Event('input'));}});
 }
-$('starters').append(...STARTERS.map(st=>{
-  const b=document.createElement('button'),img=new Image();img.src=st.thumb;img.alt='';
-  b.append(img,st.name);b.title=`Start from "${st.name}": ${st.about}. Undo brings your tile back`;b.onclick=()=>useStarter(st);return b;}));
-// The holiday wrapping paper gallery (HOLIDAYS, 29c, made by tools/make_starters.py --holiday): the same shape as a starter, opened the same way
-$('holidays').append(...HOLIDAYS.map(st=>{
-  const b=document.createElement('button'),img=new Image();img.src=st.thumb;img.alt='';
-  b.append(img,st.name);b.title=`Start from "${st.name}": ${st.about}. Undo brings your tile back`;b.onclick=()=>useStarter(st);return b;}));
+// The galleries on the New sheet: each is a heading row that folds its 3 x 3 grid. A new gallery is one entry here (its data,
+// plus a `<div data-gallery="id">` slot in the New sheet). The folded/open state is kept in localStorage `monotile-folds`.
+// A gallery with no `name` is always shown, with no heading row. FEATURED_STARTERS (in this order) are the three always on show;
+// every other starter, and any new one added to STARTERS, goes under "More starters".
+const FEATURED_STARTERS=['Cats','Pinwheels','Neon'];
+const GALLERIES=[
+  {id:'starters',list:FEATURED_STARTERS.map(n=>STARTERS.find(s=>s.name===n))},
+  {id:'moreStarters',name:'More starters',list:STARTERS.filter(s=>!FEATURED_STARTERS.includes(s.name)),open:false},
+  {id:'holidays',name:'Holiday wrapping paper',list:HOLIDAYS,open:false}];
+let foldSaved={};try{foldSaved=JSON.parse(localStorage.getItem('monotile-folds'))||{};}catch(e){}
+function fillGallery(grid,list){
+  grid.append(...list.map(st=>{
+    const b=document.createElement('button'),img=new Image();img.src=st.thumb;img.alt='';
+    b.append(img,st.name);b.title=`Start from "${st.name}": ${st.about}. Undo brings your tile back`;b.onclick=()=>useStarter(st);return b;}));
+}
+function foldSet(g,open,keep){
+  const btn=$('fold-'+g.id);btn.setAttribute('aria-expanded',open);$('foldBody-'+g.id).toggleAttribute('data-shut',!open);
+  if(keep){foldSaved[g.id]=open;try{localStorage.setItem('monotile-folds',JSON.stringify(foldSaved));}catch(e){}}
+}
+for(const g of GALLERIES){
+  if(!g.name){const grid=document.createElement('div');grid.id=g.id;document.querySelector(`[data-gallery="${g.id}"]`).replaceWith(grid);fillGallery(grid,g.list);continue;}
+  const slot=document.querySelector(`[data-gallery="${g.id}"]`),h=document.createElement('h3'),btn=document.createElement('button'),
+    body=document.createElement('div'),inner=document.createElement('div'),grid=document.createElement('div');
+  h.className='foldH';btn.className='foldBtn';btn.id='fold-'+g.id;btn.setAttribute('aria-controls','foldBody-'+g.id);
+  btn.title=`Show or hide the ${g.name.toLowerCase()} designs`;
+  btn.innerHTML=`<span></span><svg class="ic"><use href="#i-down"/></svg>`;btn.firstChild.textContent=g.name;
+  body.className='foldBody';body.id='foldBody-'+g.id;grid.id=g.id;inner.append(grid);body.append(inner);h.append(btn);slot.replaceWith(h,body);
+  // the designs: each opens the same way (useStarter), Undo brings the tile back
+  fillGallery(grid,g.list);
+  btn.onclick=()=>foldSet(g,btn.getAttribute('aria-expanded')!=='true',true);
+  foldSet(g,g.id in foldSaved?!!foldSaved[g.id]:g.open,false);
+}
 // ---------- My designs: a gallery of saved designs, kept in this browser ----------
 // Stored in IndexedDB (database 'monotile', store 'designs'), because painted designs are too big for
 // localStorage. Each entry: {id, name, created, saved, mode:'tiles'|'aperiodic', kind (a plain label),
@@ -13452,7 +13480,7 @@ function newHere(id){$('newWin').close();if(aperOn())$('modes').querySelector('[
   $('surprise').onclick=()=>{if($('newWin').open){$('newWin').close();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();}newDesign();was();
     // like a starter, a surprise is kept once you change it, so trying ten does not fill My designs
     try{galleryBase[galleryKey()]=gallerySig();}catch(e){}};
-  for(const id of ['starters','holidays'])$(id).addEventListener('click',e=>{if(e.target.closest('button'))$('newWin').close();},true);
+  for(const id of ['starters','moreStarters','holidays'])$(id).addEventListener('click',e=>{if(e.target.closest('button'))$('newWin').close();},true);
 }
 $('newDraw').onclick=()=>newHere('lasso');$('newUpload').onclick=()=>newHere('upload');
 $('newFile').onclick=()=>{$('newWin').close();$(aperOn()?'aopen':'open').click();};
@@ -13526,12 +13554,12 @@ const COMMANDS=[];
 function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:keys?keys.split(' '):[],run,...o});}
 {
   const G1='Shape',G2='Paint',G3='Pattern and view',G4='Design',G5='Help and looks';
-  command('push',G1,'Push','1',()=>aperOn()?document.querySelector('[data-atool=push]').click():setTool('push'),{tool:1,ed:'both',was:'Sculpt',words:'bend stretch drag edge',at:'[data-tool=push],[data-st=push],[data-atool=push]'});
+  command('push',G1,'Push','1',()=>aperOn()?document.querySelector('[data-atool=push]').click():pickTool('push'),{tool:1,ed:'both',was:'Sculpt',words:'bend stretch drag edge',at:'[data-tool=push],[data-st=push],[data-atool=push]'});
   command('edge',G1,'Edge in detail','',()=>{document.querySelector('[data-atool=push]').click();if(cmdPanel())cmdShow('edge','The edge editor');else if($('edgeDetail').hidden)say('This tiling has no edges to shape.');else popOpen('edge',true);},{ed:'aper',open:1,words:'curve dots shape side spectre',at:'#edgeDetail'});
   command('randomEdge',G1,'Random edge','',()=>{if(canPushEdge())$('arandom').click();else say('This tiling has no edges to shape.');},{ed:'aper',words:'surprise shape side spectre',at:'#arandom'});
-  command('grow',G1,'Grow','2',()=>setTool('add'),{tool:1,words:'add bigger spread sculpt',at:'[data-tool=add],[data-st=add]'});
-  command('carve',G1,'Carve','3',()=>setTool('remove'),{tool:1,words:'remove cut smaller sculpt',at:'[data-tool=remove],[data-st=remove]'});
-  command('curves',G1,'Curves','4',()=>setTool('curve'),{tool:1,words:'points handles edge node pen sculpt',at:'[data-tool=curve],[data-st=curve]'});
+  command('grow',G1,'Grow','2',()=>pickTool('add'),{tool:1,words:'add bigger spread sculpt',at:'[data-tool=add],[data-st=add]'});
+  command('carve',G1,'Carve','3',()=>pickTool('remove'),{tool:1,words:'remove cut smaller sculpt',at:'[data-tool=remove],[data-st=remove]'});
+  command('curves',G1,'Curves','4',()=>pickTool('curve'),{tool:1,words:'points handles edge node pen sculpt',at:'[data-tool=curve],[data-st=curve]'});
   command('soften',G1,'Smooth step','s',()=>$('soften').click(),{rep:1,words:'soften even trim spikes',at:'#soften'});
   command('breed',G1,'Eight characters','',()=>$('breedBtn').click(),{open:1,words:'variations mutations breed shapes explore pebble cushion ribbon cookie stretch octopus zigzag hedgehog smooth spiky wavy teeth arms long',was:'Variations',at:'#breedBtn'});
   command('lookTile',G1,'Look: what could it be?','',()=>$('lookBtn').click(),{open:1,words:'silhouette dark creature animal eye eyes smile face name turn see imagine explore',at:'#lookBtn'});
@@ -13716,7 +13744,7 @@ function errandOver(){
   if(!errand.used||!errand.over&&performance.now()-errand.at<ERRAND_MS){errand=null;return;}
   if(heldDown.size){errand.over=true;return;}   // let go in the middle of a stroke: finish it first
   const f=errand.from;errand=null;if(f.aper!==aperOn())return;
-  if(f.aper){const b=document.querySelector(`[data-atool="${f.tool}"]`);if(b)b.click();}else setTool(f.tool);
+  if(f.aper){const b=document.querySelector(`[data-atool="${f.tool}"]`);if(b)b.click();}else pickTool(f.tool);
   if(paintTool!==f.paint)setPaintTool(f.paint);
 }
 for(const c of [cv,$('ac')])c.addEventListener('pointerdown',e=>{heldDown.add(e.pointerId);if(errand)errand.used=true;},true);
@@ -13861,7 +13889,7 @@ function cmdAll(){
   for(const [k,name] of [['line','Line'],['rect','Rectangle'],['ellipse','Ellipse or circle'],['free','Freehand shape'],['tri','Triangle'],['ngon','Polygon (hexagon, pentagon...)'],['star','Star'],['round','Rounded rectangle'],['poly','Corners (click each corner)']])add('Shape: '+name,'Paint','draw',()=>cmdPaint(k),'',rep);
   const th=$(never?'atheme':'theme');
   for(const o of th.options)add('Tile colours: '+o.textContent,'Colours','theme palette scheme',()=>{th.value=o.value;th.dispatchEvent(new Event('change'));});
-  for(const b of $('starters').children)add('Starter design: '+b.textContent,'New','start example ready',()=>b.click(),b.title);
+  for(const b of [...$('starters').children,...$('moreStarters').children])add('Starter design: '+b.textContent,'New','start example ready',()=>b.click(),b.title);
   for(const b of $('holidays').children)add('Holiday design: '+b.textContent,'New','start example ready holiday wrapping paper gift christmas hanukkah diwali lunar new year halloween easter birthday valentine',()=>b.click(),b.title);
   for(const b of $('xKinds').querySelectorAll('[data-x]'))if(!b.classList.contains(never?'tiles-only':'aper-only')&&b.dataset.x!=='link')
     add('Save: '+b.querySelector('b').textContent,'Share','download export file '+b.querySelector('small').textContent,()=>{openExport();b.click();},b.title);
@@ -13937,7 +13965,7 @@ const DOCK_TOOLS={brush:['Brush','#i-brush'],shape:['Shapes','#i-shape'],stamp:[
 const DOCK_SHAPES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand'};
 const dockKind=t=>isBrush(t)?'brush':isShape(t)?'shape':t;
 for(const [t,tip] of STRIP_SCULPT.map(x=>[x[0],x[2]])){
-  const b=document.createElement('button');b.dataset.pst=t;b.title=tip;b.innerHTML=`<svg class="ic"><use href="${SCULPT[t]}"/></svg>`;b.append(STRIP_SCULPT.find(x=>x[0]===t)[1]);b.onclick=()=>setTool(t);$('pbSculpt').append(b);
+  const b=document.createElement('button');b.dataset.pst=t;b.title=tip;b.innerHTML=`<svg class="ic"><use href="${SCULPT[t]}"/></svg>`;b.append(STRIP_SCULPT.find(x=>x[0]===t)[1]);b.onclick=()=>pickTool(t);$('pbSculpt').append(b);
 }
 // what the bar, the toolbar's paint button and the edge sliders show (from setPaintTool, setTool and showInk)
 function phoneSync(){

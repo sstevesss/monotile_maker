@@ -183,9 +183,10 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #ask[hidden],#hello[hidden]{display:none}
 #hello{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);width:min(380px,calc(100% - 20px));box-sizing:border-box;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 #hello p{color:var(--ink);font-size:13.5px}#hello .row{justify-content:flex-end}#helloOk{background:var(--on);border-color:var(--on);color:#fff}
-#starters,#holidays{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#starters button,#holidays button{min-width:0;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
-#starters img,#holidays img{width:100%;aspect-ratio:3/2;border-radius:6px;display:block}
+#starters,#moreStarters,#holidays{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.foldH{margin:8px 0 0}.foldBtn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;padding:4px 4px 4px 0;background:none;border:0;border-radius:8px;font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;text-align:left;cursor:pointer}.foldBtn:hover{background:var(--chip)}.foldBtn .ic{width:18px;height:18px;transition:transform .18s}.foldBtn[aria-expanded=false] .ic{transform:rotate(-90deg)}.foldBody{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .2s,opacity .2s,visibility 0s}.foldBody>div{min-height:0;overflow:hidden}.foldBody[data-shut]{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .2s,opacity .2s,visibility 0s .2s}@media (prefers-reduced-motion:reduce){.foldBtn .ic,.foldBody,.foldBody[data-shut]{transition:none}}
+#starters button,#moreStarters button,#holidays button{min-width:0;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
+#starters img,#moreStarters img,#holidays img{width:100%;aspect-ratio:3/2;border-radius:6px;display:block}
 .go{background:var(--on);border-color:var(--on);color:#fff}
 #xwin{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:0;width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px)}
 #xwin::backdrop{background:rgba(0,0,0,.35)}
@@ -638,7 +639,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div id="repNote" role="note" hidden><p><b>Every pattern has a secret code.</b> In 1891 Evgraf Fedorov proved that repeating patterns come in just 17 families, and the small code names the family: how the copies move once you push the tile (slide, turn, flip, mirror). It says nothing about the tile’s shape or the grid the app builds it on, so some cards share a code. “paint” means only the paint is mirrored that far.</p><button id="repNoteX" title="Close this note (Esc)">Got it</button></div>
   <div id="repModes"></div>
   <div id="fixNote" role="note" hidden><p><b>These tiles can’t be reshaped.</b> Their shapes are fixed, so Push, Grow and Carve rest here. Every paint tool still works: paint one tile and every tile of the same shape follows. To sculpt a kaleidoscope, pick it in Two tiles.</p></div>
-  <input id="repFind" type="text" placeholder="Search all three: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
+  <input id="repFind" type="text" placeholder="Search every tab: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
   <div id="repChips" role="group" aria-label="Show"></div>
   <div id="repSet"></div>
   <div id="repList"></div><p id="repNone" hidden>Nothing matches. Try another word.</p>
@@ -996,10 +997,10 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <h3>Start plain</h3>
     <div class="newRow"><button data-new="1" title="A plain tile that repeats">One tile</button><button data-new="2" title="Two plain tiles that fit together">Two tiles</button><button data-new="aper" title="A plain tile whose pattern never repeats">Never repeating</button></div>
     <h3>Start from a design</h3>
-    <div id="starters"></div>
+    <div data-gallery="starters"></div>
     <button id="surprise" class="withIc"><svg class="ic"><use href="#i-surprise"/></svg>Surprise me</button>
-    <h3>Holiday wrapping paper</h3>
-    <div id="holidays"></div>
+    <div data-gallery="moreStarters"></div>
+    <div data-gallery="holidays"></div>
     <h3>Start from something of yours</h3>
     <div class="newRow"><button id="newDraw" class="shapey" title="Sketch a shape on the canvas and get the closest tile to it">Draw a shape</button><button id="newUpload" class="shapey" title="Pick a picture of a shape and get the closest tile to it">Picture of a shape</button><button id="newFile" title="Open a project file or a backup">Open a file</button><button id="newCode" title="Paste a link or code someone sent you">Paste a link</button></div>
     <div id="newRecentBox" hidden><h3>Latest designs</h3><div id="newRecent"></div><button id="newAll" title="Open My designs">All my designs</button></div>

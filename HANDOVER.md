@@ -50,6 +50,7 @@ An older page opening a qp file says it could not be opened and changes nothing.
 counts this grid's cells honestly.
 
 ## Holiday wrapping paper (I12): built, not pushed
+(2026-12-19: More starters and Holiday are fold-out dropdowns on the New sheet (three starters always shown), `monotile-folds`; Unsculptables follow-ups done: tool not left picked, search placeholder.)
 Second gallery under New (`#holidays`): see CODE-NOTES "Holiday wrapping paper". To change a design: edit `tools/holiday_designs.js`, run `python tools/make_starters.py --holiday`, then `python build.py`.
 Never run it without `--holiday` unless the starters should change too. No never-repeating design yet; weakest: Balloons (plain), Easter eggs (big paint squares).
 

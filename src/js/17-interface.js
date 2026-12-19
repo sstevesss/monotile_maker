@@ -53,8 +53,10 @@ function setTool(t){
   showPage(t==='paint'?'Draw':t==='pan'?'View':'Shape');
   if(SCULPT[t]&&isLocked())say("This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.");
 }
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
-$('sculptBtn').onclick=()=>setTool(sculptWith);
+// what people pick (buttons, keys, find): a sculpt tool on a tile that cannot be reshaped says why and leaves the tool in hand as it was
+function pickTool(t){if(SCULPT[t]&&isLocked()){say("This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.");return;}setTool(t);}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>pickTool(b.dataset.tool));
+$('sculptBtn').onclick=()=>pickTool(sculptWith);
 // Explore is a pop-up (28d). Export opens the export window (32).
 const toolPage=()=>tool==='paint'?'Draw':tool==='pan'?'View':'Shape';
 $('exportBtn').onclick=()=>openExport();

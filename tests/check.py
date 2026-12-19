@@ -1932,7 +1932,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("an ink that follows the tile colour shows each copy's own colour, darker, and follows a change of colours (and is saved)",
           ink_ok and max(before + after + kept) <= 3, [ink_ok, before, after, kept])
     # each starter on a page of its own making: it opens, has no gaps, shows its strokes and colours, and Undo goes back
-    starters = page.evaluate("STARTERS.map(s=>[s.name,s.a?1:0,s.a?s.a.strokes.length:0,'#starters'])")
+    starters = page.evaluate("STARTERS.map(s=>[s.name,s.a?1:0,s.a?s.a.strokes.length:0,FEATURED_STARTERS.includes(s.name)?'#starters':'#moreStarters'])")
     holidays = page.evaluate("HOLIDAYS.map(s=>[s.name,s.a?1:0,s.a?s.a.strokes.length:0,'#holidays'])")
     starters = starters + holidays
     q = page.context.browser.new_page(viewport={"width": 1200, "height": 850})
@@ -1947,7 +1947,11 @@ with page_with_hooks(HOOK) as (page, errors):
         q.evaluate("aperOn()&&aper.leave()") if not never else q.evaluate("aperOn()||aper.enter()")
         was = q.evaluate(what)
         q.evaluate("$('newBtn').click()")
-        q.click(f"{where} button:nth-child({i + 1 - (0 if where == '#starters' else len(starters) - len(holidays))})")
+        if where != '#starters':
+            fid = 'fold-holidays' if where == '#holidays' else 'fold-moreStarters'
+            q.evaluate("id=>$(id).getAttribute('aria-expanded')==='true'||$(id).click()", fid)
+            q.wait_for_timeout(300)
+        q.click(f"{where} button >> text='{name}'")
         q.wait_for_timeout(150)
         said = name in q.inner_text("#status")
         good = q.evaluate("aper.data.strokes.length") == strokes if never else q.evaluate(INVARIANTS) == [0, True, True, True] and q.evaluate("S.art.length>0")
@@ -1961,9 +1965,38 @@ with page_with_hooks(HOOK) as (page, errors):
           len(starters) == 9 + len(holidays) and len(holidays) == 9 and all(all(r[1:]) for r in results) and q_errs == [], [results, q_errs[:3]])
     check("looking through the starters adds nothing to My designs", q.evaluate("galleryAll().then(l=>l.length)") == 0, q.evaluate("galleryAll().then(l=>l.map(e=>e.name+e.kind))"))
     rows = q.evaluate("(()=>{openNew();const r=[...$('starters').children].map(b=>Math.round(b.getBoundingClientRect().top));$('newWin').close();return [new Set(r).size,r.filter(y=>y===r[0]).length];})()")
-    check("the starters sit in three rows of three", rows == [3, 3], rows)
-    hrows = q.evaluate("(()=>{openNew();const r=[...$('holidays').children].map(b=>Math.round(b.getBoundingClientRect().top));$('newWin').close();return [new Set(r).size,r.filter(y=>y===r[0]).length];})()")
+    check("the three featured starters (Cats, Pinwheels, Neon) sit in one row", rows == [1, 3] and q.evaluate("[...$('starters').children].map(b=>b.textContent).join()") == "Cats,Pinwheels,Neon", rows)
+    mrows = q.evaluate("(()=>{openNew();$('fold-moreStarters').getAttribute('aria-expanded')==='true'||$('fold-moreStarters').click();const r=[...$('moreStarters').children].map(b=>Math.round(b.getBoundingClientRect().top));$('newWin').close();return [new Set(r).size,r.filter(y=>y===r[0]).length,r.length];})()")
+    check("the six other starters sit under More starters in two rows of three", mrows == [2, 3, 6], mrows)
+    hrows = q.evaluate("(()=>{openNew();$('fold-holidays').getAttribute('aria-expanded')==='true'||$('fold-holidays').click();const r=[...$('holidays').children].map(b=>Math.round(b.getBoundingClientRect().top));$('newWin').close();return [new Set(r).size,r.filter(y=>y===r[0]).length];})()")
     check("the holiday designs sit in three rows of three", hrows == [3, 3], hrows)
+    # the galleries on the New sheet fold: starters open and holiday folded at first, the state is remembered
+    r = page.context.browser.new_page(viewport={"width": 1200, "height": 850})
+    r_errs = []
+    r.on("pageerror", lambda e: r_errs.append(str(e)))
+    r.add_init_script("if(!sessionStorage.getItem('fresh')){sessionStorage.setItem('fresh','1');localStorage.setItem('monotile-hello','1')}")
+    r.goto(page.url.split("#")[0])
+    r.wait_for_function("typeof galleryReady!=='undefined'&&galleryReady")
+    FO = "(()=>[...document.querySelectorAll('.foldBtn')].map(b=>b.id+':'+b.getAttribute('aria-expanded')+':'+!!b.closest('h3').nextElementSibling.hasAttribute('data-shut')))()"
+    r.evaluate("$('newBtn').click()")
+    first = r.evaluate(FO)
+    vis0 = [r.is_visible("#starters button >> nth=0"), r.is_visible("#moreStarters button >> nth=0"), r.is_visible("#holidays button >> nth=0")]
+    r.focus("#fold-holidays"); r.keyboard.press("Enter"); r.wait_for_timeout(350)
+    opened = r.evaluate(FO); vis1 = r.is_visible("#holidays button >> nth=0")
+    r.click("#fold-moreStarters"); r.wait_for_timeout(350)
+    more_open = r.evaluate(FO); vis2 = r.is_visible("#moreStarters button >> nth=0")
+    r.click("#fold-moreStarters"); r.wait_for_timeout(350)
+    shut = r.evaluate(FO); vis3 = r.is_visible("#moreStarters button >> nth=0")
+    check("New sheet galleries: Cats, Pinwheels and Neon always show; More starters and Holiday wrapping paper start folded; a heading row (reachable by keyboard) unfolds and folds each",
+          first == ["fold-moreStarters:false:true", "fold-holidays:false:true"] and vis0 == [True, False, False] and opened[1] == "fold-holidays:true:false" and vis1
+          and more_open[0] == "fold-moreStarters:true:false" and vis2 and shut[0] == "fold-moreStarters:false:true" and not vis3
+          and r.evaluate("$('fold-holidays').title.length>10&&!document.querySelector('#fold-starters')") and r_errs == [], [first, vis0, opened, vis1, more_open, vis2, shut, vis3, r_errs])
+    r.reload(); r.wait_for_function("typeof galleryReady!=='undefined'&&galleryReady"); r.evaluate("$('newBtn').click()")
+    again = r.evaluate(FO)
+    check("the open and folded state of the New sheet galleries is remembered", again == ["fold-moreStarters:false:true", "fold-holidays:true:false"] and r.evaluate("localStorage.getItem('monotile-folds')") == '{"holidays":true,"moreStarters":false}', [again, r.evaluate("localStorage.getItem('monotile-folds')")])
+    r.click("#holidays button >> nth=0"); r.wait_for_timeout(300)
+    check("a holiday design still opens from the unfolded gallery", r.evaluate("S.art.length>0||aperOn()") and not r.evaluate("$('newWin').open"), r.evaluate("S.art.length+':'+S.sym"))
+    r.close()
     fnd = q.evaluate("cmdAll().filter(c=>/^Holiday design: /.test(c.name)).map(c=>c.name)")
     check("Find anything finds every holiday design", len(fnd) == 9 and "Holiday design: Hearts" in fnd, fnd)
     q.close()
@@ -2128,14 +2161,14 @@ with page_with_hooks(HOOK) as (page, errors):
         page.evaluate("setView(false);panX=panY=0;setSlider('zoom',40);setSlider('brush',6);draw()")
         before = page.evaluate(STATE9)
         r = {"opened": opened}
-        for name, key in [("push", "1"), ("grow", "2"), ("carve", "3"), ("curve", "4")]:
-            page.keyboard.press(key)
+        for name, key in [("push", "push"), ("grow", "add"), ("carve", "remove"), ("curve", "curve")]:
+            page.evaluate(f"setTool('{key}')")   # set directly: picking a sculpt tool on a locked kind is refused now
             page.mouse.move(300, 420)
             page.mouse.down()
             page.mouse.move(360, 440, steps=8)
             page.mouse.up()
             r[name] = page.evaluate(STATE9) == before and "can't change" in page.inner_text("#status")
-        page.keyboard.press("1")
+        page.evaluate("setTool('push')")
         r["note"] = page.is_visible(".page[data-page=Shape] .lockNote") and not page.is_visible("#brush") and not page.is_visible("#soften")
         for b in ("soften", "round", "breedBtn"):
             page.evaluate(f"$('{b}').click()")
@@ -2221,7 +2254,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.wait_for_timeout(60)
     page.evaluate("""()=>{window._m=0;window._mm=mirrorMark;mirrorMark=(...a)=>{window._m++;return window._mm(...a);};}""")
     marks_paint = page.evaluate("()=>{window._m=0;draw();return window._m;}")
-    page.keyboard.press("1")
+    page.evaluate("setTool('push')")   # set directly: picking a sculpt tool on a locked kind is refused now
     page.mouse.move(kx - 31, ky + 20)
     marks_sculpt = page.evaluate("()=>{window._m=0;draw();return window._m;}")  # the inner M, plus the tile's own mirror edges
     open_export(page)
@@ -7227,7 +7260,11 @@ with page_with_hooks(HOOK) as (page, errors):
           and fx_pick == [1, "p3m1", True, True, "fixed"], [fx, fx_search, two_list, note_gone, fx_pick])
     # on a locked kind the sculpt buttons look switched off, say why in their tooltips, and picking one says so instead of staying silent
     off = pop.evaluate("""()=>{popsClose();const o=[...document.querySelectorAll('[data-st],#sculptSeg [data-tool]')].map(b=>[+getComputedStyle(b).opacity,b.title.includes('Switched off here')]);
-      setTool('paint');say('');setTool('add');const m1=$('status').textContent;setTool('paint');say('');document.querySelector('[data-st=curve]').click();return [o,m1,$('status').textContent]}""")
+      setTool('paint');say('');pickTool('add');const m1=$('status').textContent;setTool('paint');say('');document.querySelector('[data-st=curve]').click();return [o,m1,$('status').textContent]}""")
+    kept_tool = pop.evaluate("(()=>{setTool('paint');pickTool('add');pickTool('curve');const r=[tool,document.body.dataset.inhand,[...document.querySelectorAll('[data-st],[data-tool]')].filter(b=>b.getAttribute('aria-pressed')==='true'&&SCULPT[b.dataset.st||b.dataset.tool]).length];$('sculptBtn').click();return r.concat([tool])})()")
+    check("Unsculptables: picking a switched-off sculpt tool leaves the earlier tool in hand and nothing sculpt highlighted", kept_tool == ["paint", "paint", 0, "paint"], kept_tool)
+    ph = pop.evaluate("$('repFind').placeholder")
+    check("the library search placeholder no longer says 'all three'", "three" not in ph and "every tab" in ph, ph)
     pop.evaluate("pickRepeat('p1')")
     on_again = pop.evaluate("[...document.querySelectorAll('[data-st]')].map(b=>[+getComputedStyle(b).opacity,b.title.includes('Switched off')])")
     check("Unsculptables: Push, Grow, Carve and Curves look switched off with a tooltip that says why, picking one says so, and an ordinary tile has them back",
@@ -7755,7 +7792,7 @@ with page_with_hooks(HOOK) as (page, errors):
             if(!(shown||$('status').textContent.includes(name))||$('side').offsetWidth)bad.push(name);popsClose();}}
         $('modes').querySelector('[data-mode="1"]').click();return [n,bad];}""")
     check("the old panel stays away on a computer: search shows every setting in a bar or pop-up, or says why it is not in use", lost[0] > 30 and not lost[1], lost)
-    pop.evaluate("pickRepeat('pmm');popsClose();setTool('push')")
+    pop.evaluate("setTool('push');pickRepeat('pmm');popsClose()")   # pick the tool first: a switched-off sculpt tool cannot be picked once the kind is locked
     lock = pop.evaluate("[$('sculptBar').innerText.trim(),lockText(),$('sculptBar').offsetWidth]")
     pop.evaluate("pickRepeat('p4');popsClose();setTool('curve')")
     nudge = pop.inner_text("#barHint")

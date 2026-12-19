@@ -8,7 +8,7 @@ const DOCK_TOOLS={brush:['Brush','#i-brush'],shape:['Shapes','#i-shape'],stamp:[
 const DOCK_SHAPES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand'};
 const dockKind=t=>isBrush(t)?'brush':isShape(t)?'shape':t;
 for(const [t,tip] of STRIP_SCULPT.map(x=>[x[0],x[2]])){
-  const b=document.createElement('button');b.dataset.pst=t;b.title=tip;b.innerHTML=`<svg class="ic"><use href="${SCULPT[t]}"/></svg>`;b.append(STRIP_SCULPT.find(x=>x[0]===t)[1]);b.onclick=()=>setTool(t);$('pbSculpt').append(b);
+  const b=document.createElement('button');b.dataset.pst=t;b.title=tip;b.innerHTML=`<svg class="ic"><use href="${SCULPT[t]}"/></svg>`;b.append(STRIP_SCULPT.find(x=>x[0]===t)[1]);b.onclick=()=>pickTool(t);$('pbSculpt').append(b);
 }
 // what the bar, the toolbar's paint button and the edge sliders show (from setPaintTool, setTool and showInk)
 function phoneSync(){
