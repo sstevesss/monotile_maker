@@ -5,7 +5,9 @@
 // between them is one line, so pushing it changes both. Closing turns the view the way the tile was looked at.
 const LOOK_LAYER='Eyes and lines',LOOK_PALE='#fff6e0',LOOK_DARK='#1c1d26';
 var lookSt={on:0,rot:[0,0],M:[],pM:null,tool:'turn',act:null,asked:0,turned:false};
-const lookCvs=()=>[$('lookA'),$('lookB')].slice(0,S.count);
+// the canvases: tile A and B; an exact pattern (02d) has one for each SHAPE, showing that shape's first placement (lookSp: canvas -> tile number)
+const lookSp=i=>G.fixed?G.kinds.findIndex(k=>k.shape===i&&k.j===0):i;
+const lookCvs=()=>[$('lookA'),$('lookB'),$('lookC')].slice(0,G.fixed?G.words.length:S.count);
 const lookLayer=()=>layersOf(S).find(L=>L.name===LOOK_LAYER)||null;
 // where tile s sits on its canvas: its middle in the middle, and room to turn all the way round (css pixels)
 function lookPlace(s,W,H,part=0.47){
@@ -19,7 +21,7 @@ function lookAsk(){if(!lookSt.asked)lookSt.asked=requestAnimationFrame(()=>{look
 function lookDraw(){
   if(!$('look_').open)return;const dpr=Math.min(2,window.devicePixelRatio||1),dark=$('lookDark').checked,ly=lookLayer(),held=drag&&drag.kind==='push';
   const fit=c=>{const W=c.clientWidth,H=c.clientHeight;if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}return [W,H];};
-  lookCvs().forEach((c,s)=>{const [W,H]=fit(c);if(!W||!shapes()[s].length)return;if(!held||!lookSt.M[s])lookSt.M[s]=lookPlace(s,W,H);
+  lookCvs().forEach((c,i)=>{const s=lookSp(i),[W,H]=fit(c);if(!W||!shapes()[s].length)return;if(!held||!lookSt.M[s])lookSt.M[s]=lookPlace(s,W,H);
     render(c.getContext('2d'),lookSt.M[s],W,H,dpr,{single:true,only:s,slot:'look',...(dark?{dark:LOOK_DARK,ly:ly?ly.id:-1}:{centre:true})});
     if(lookSt.act&&lookSt.act.line&&lookSt.act.s===s)lookLine(c.getContext('2d'),dpr);});
   const p=$('lookP'),[W,H]=fit(p);if(W){if(!held||!lookSt.pM)lookSt.pM=lookPlace(lookSt.on,W,H,0.24);render(p.getContext('2d'),lookSt.pM,W,H,dpr,{slot:'mini',lines:true});}
@@ -33,7 +35,8 @@ const lookTo=(s,q)=>toGridM(lookSt.M[s],q[0],q[1]);
 function lookOn(s,q){const g=lookTo(s,q),x=$('lookA').getContext('2d');x.save();x.setTransform(1,0,0,1,0,0);const on=x.isPointInPath(pathOf(shapes()[s].map(l=>l.pts)),g[0],g[1],'evenodd');x.restore();return on;}
 function lookSync(){
   for(const b of document.querySelectorAll('[data-look-tool]'))pressed(b,b.dataset.lookTool===lookSt.tool);
-  const two=S.count===2,w=$('look_');$('lookB').hidden=!two;w.classList.toggle('two',two);$('lookA').classList.toggle('on',two&&lookSt.on===0);$('lookB').classList.toggle('on',two&&lookSt.on===1);
+  const nc=lookCvs().length,two=nc>1,w=$('look_');$('lookB').hidden=nc<2;$('lookC').hidden=nc<3;w.classList.toggle('two',S.count===2&&!G.fixed);w.classList.toggle('multi',two&&!!G.fixed);lookCvs().forEach((c,i)=>c.classList.toggle('on',two&&lookSt.on===lookSp(i)));
+  if(G.fixed)lookCvs().forEach((c,i)=>{const n=G.words[i][0];c.title=`The ${n} alone. What a drag or click does is chosen beside it`;c.setAttribute('aria-label',`The ${n} alone`);});
   document.querySelector('[data-look-tool=push]').hidden=isLocked();if(isLocked()&&lookSt.tool==='push')lookSt.tool='turn';
   $('lookRot').value=lookSt.rot[lookSt.on];$('lookSizeRow').hidden=lookSt.tool==='turn';$('lookUndo').disabled=!past.length;
   const ly=lookLayer();$('lookClear').disabled=!ly||!layerArt(S.art,ly.id).length;
@@ -41,7 +44,7 @@ function lookSync(){
   $('lookHint').textContent={turn:'Drag to turn it. What do you see?',eye:'Click where an eye should go.',smile:'Click where the smile should go.',line:'Draw a pale line: a wing, a gill, whiskers.',push:two?'Drag the edge. The line between the two belongs to both, so watch the other one.':'Drag the edge to pull out an ear or a nose. The other sides follow, so it still fits.'}[lookSt.tool];
 }
 function lookOpen(){
-  stopReplay();popsClose();if(drag)return;lookSt.rot=[+val('rot'),+val('rot')];lookSt.on=0;lookSt.M=[];lookSt.turned=false;lookSt.act=null;lookSt.tool='turn';
+  stopReplay();popsClose();if(drag)return;lookSt.rot=Array(16).fill(+val('rot'));lookSt.on=0;lookSt.M=[];lookSt.turned=false;lookSt.act=null;lookSt.tool='turn';
   $('lookName').value='';$('lookName').placeholder=S.count===2?'Such as: Fish and birds':'Such as: Grumpy cat';$('lookSay').textContent='';$('look_').showModal();lookSync();lookDraw();
 }
 // add marks (recipes) to the layer of marks, as one Undo step; own: each stays on its own tile (08b)
@@ -49,7 +52,8 @@ function lookMark(list,s){
   const before=copy(S),was=curLayer;let ly=lookLayer();
   if(!ly){if(layersOf(S).length<LAYERS_MAX){ly=layerAdd();layerChange(ly.id,{});layersSet(layersOf(S).map(L=>L.id===ly.id?mkLayer(L.id,LOOK_LAYER):L));layerMove(ly.id,layersOf(S).length-1);curLayer=was;}else ly=layersOf(S).at(-1);}
   else if(ly.hide)layerChange(ly.id,{hide:false});
-  let art=S.art||NOART;for(const g of list)art=art.concat([{s,T:I,g:ly.id===1?{...g,own:1}:{...g,ly:ly.id,own:1}}]);
+  let art=S.art||NOART;for(const g of list){const gg=ly.id===1?{...g,own:1}:{...g,ly:ly.id,own:1};
+    art=art.concat(G.fixed?FIXED.recordsOf({s,t:I},'i').map(r=>({s:r.s,T:r.T,g:gg})):[{s,T:I,g:gg}]);}   // (an exact pattern: the mark is on every placement of the shape)
   S.art=art;remember(before);lookAfter();
 }
 function lookAfter(){refresh();lookSync();lookAsk();}
@@ -92,7 +96,7 @@ function lookNameIt(name,again=true){
   name=name.trim().slice(0,80);if(!name)return;const id=galleryCur[galleryKey()];if(!id){tileMeta.name=name;galleryStatus();return;}
   galleryGet(id).then(e=>{if(e)return galleryRename(e,name).then(()=>galleryStatus());if(again)setTimeout(()=>{if(galleryCur[galleryKey()]===id)lookNameIt(name,false);},2000);}).catch(()=>{});
 }
-[$('lookA'),$('lookB')].forEach((c,s)=>{c.onpointerdown=e=>lookDown(e,s);c.onpointermove=lookMove;c.onpointerup=c.onpointercancel=lookUp;});
+[$('lookA'),$('lookB'),$('lookC')].forEach((c,i)=>{c.onpointerdown=e=>lookDown(e,lookSp(i));c.onpointermove=lookMove;c.onpointerup=c.onpointercancel=lookUp;});
 for(const b of document.querySelectorAll('[data-look-tool]'))b.onclick=()=>{lookSt.tool=b.dataset.lookTool;$('lookSay').textContent='';lookSync();};
 $('lookRot').oninput=()=>lookTurn(lookSt.on,+$('lookRot').value);
 $('lookDark').onchange=lookAsk;
@@ -104,7 +108,7 @@ $('look_').addEventListener('close',()=>{
   if(lookSt.act&&lookSt.act.push)finish();lookSt.act=null;const name=$('lookName').value.trim();
   if(lookSt.turned)setSlider('rot',lookSt.rot[lookSt.on]);lookNameIt(name);autosave();redraw();
   for(const k of ['look','mini']){artPics[k].forEach(e=>dropPic(e));artPics[k]=[];}
-  for(const c of [$('lookA'),$('lookB'),$('lookP')])c.width=c.height=1;
+  for(const c of [$('lookA'),$('lookB'),$('lookC'),$('lookP')])c.width=c.height=1;
   if(name||lookSt.turned)say((name?`"${name}" it is. `:'')+(lookSt.turned?'The pattern is turned the way you were looking at it.':''));
 });
 $('lookDone').onclick=$('lookClose').onclick=()=>$('look_').close();shutOutside($('look_'));

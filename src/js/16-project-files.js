@@ -48,7 +48,7 @@ function openProject(saved){
   if(!grid||!grid.sizes.includes(p.N))throw new Error('bad');
   const gr=grid.groups[p.sym](p.N),n=grid.base(p.N,Object.assign(gr,{N:p.N,sym:p.sym})).length;  // as setup() makes it: the fine square grid's base reads the kind of repeat
   if(gr.fixed){   // an exact pattern (02d): all its shapes, one species each, every map the identity
-    if(p.count!==gr.kinds.length||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every((v,k)=>v===k)||p.h.length!==6*n||!p.h.every((v,i)=>v===[1,0,0,1,0,0][i%6]))throw new Error('bad');
+    if(p.N!==gr.P||p.count!==gr.kinds.length||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every((v,k)=>v===k)||p.h.length!==6*n||!p.h.every((v,i)=>v===[1,0,0,1,0,0][i%6]))throw new Error('bad');
   }else if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
   const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count),{layers,old,groups}=layersRead(p.art);
   if(art.some(r=>!layers.some(L=>L.id===lyOf(r.g))))throw new Error('bad paint');  // every stroke on a layer of the design

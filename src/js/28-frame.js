@@ -23,6 +23,12 @@ function lockTips(){
 var fixedWas=false;
 function syncControls(){
   if(!S)return;
+  // a tile that cannot be reshaped (an exact pattern, a kaleidoscope with one tile): a sculpt tool in hand makes way for the last paint tool; going
+  // back to a tile that can be reshaped gives the sculpt tool back
+  if(!document.body.dataset.aper){
+    if(isLocked()&&SCULPT[tool]){autoTool=true;lockedFrom=tool;setTool('paint');setPaintTool(lastPaintTool);autoTool=false;}
+    else if(!isLocked()&&lockedFrom&&tool==='paint'){const t=lockedFrom;autoTool=true;setTool(t);autoTool=false;lockedFrom=null;}
+  }
   gallerySync();syncLayers();if(popLent)repSync();if(typeof objSync==='function')objSync();
   document.body.toggleAttribute('data-locked',isLocked());lockTips();syncSculptBar();
   if(fixedWas!==!!(G&&G.fixed)){fixedWas=!!(G&&G.fixed);if(typeof syncPaintBar==='function'&&typeof paintTool!=='undefined')syncPaintBar();}   // the paint-mode switch shows only on an exact pattern

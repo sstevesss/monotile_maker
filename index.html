@@ -236,7 +236,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.35)}dialog.sheet>header{display:fl
 .keyRows{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;font-size:13px}.keyRow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;border-bottom:1px solid var(--line)}.keyKs{display:flex;gap:4px;flex:none}
 #keys .keyBtn{display:flex;gap:3px;align-items:center;padding:3px 6px;min-height:26px;border-color:transparent;background:none;color:inherit;font-size:12px}#keys .keyBtn:hover{border-color:var(--line);background:var(--chip)}#keys .keyBtn.wait{border-color:currentColor;background:var(--chip)}.keyBtn.off{opacity:.45}
 @media (min-width:701px){#fitWin{width:min(880px,calc(100% - 24px))}}#fitList{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.fitCard{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:12px;text-align:center;font-size:13px;min-width:0}.fitCard canvas{width:100%;aspect-ratio:1;border-radius:8px;display:block}div.fitCard{outline:2px solid var(--accent,#2e6fd8);outline-offset:-2px}
-#look_{width:min(860px,calc(100% - 24px))}#look_.two{width:min(1080px,calc(100% - 24px))}#lookRow{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}#lookA,#lookB{flex:1 1 300px;min-width:0;width:0;max-width:min(100%,70vh);aspect-ratio:1;border-radius:12px;background:#f3eee6;touch-action:none;outline:2px solid transparent}#lookA.on,#lookB.on{outline-color:var(--on)}#lookSide{flex:1 1 250px;max-width:300px;display:flex;flex-direction:column;gap:8px}#lookP{display:block;width:100%;height:170px;border-radius:12px}#look_ [hidden]{display:none!important}#lookTools button{flex:1;padding:6px 4px}.lookNm{display:flex;flex-direction:column;gap:4px;font-weight:600}.lookNm input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field,#fff);color:inherit;font:inherit;font-weight:400}@media (max-width:700px){#look_,#look_.two{width:100%}#lookA,#lookB{flex-basis:140px}#look_:not(.two) #lookA{flex-basis:100%;max-width:36vh;margin:0 auto}#lookSide{flex-basis:100%;max-width:none}#lookP{height:76px}}
+#look_{width:min(860px,calc(100% - 24px))}#look_.two,#look_.multi{width:min(1080px,calc(100% - 24px))}#lookRow{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}#lookA,#lookB,#lookC{flex:1 1 300px;min-width:0;width:0;max-width:min(100%,70vh);aspect-ratio:1;border-radius:12px;background:#f3eee6;touch-action:none;outline:2px solid transparent}#lookA.on,#lookB.on,#lookC.on{outline-color:var(--on)}#lookSide{flex:1 1 250px;max-width:300px;display:flex;flex-direction:column;gap:8px}#lookP{display:block;width:100%;height:170px;border-radius:12px}#look_ [hidden]{display:none!important}#lookTools button{flex:1;padding:6px 4px}.lookNm{display:flex;flex-direction:column;gap:4px;font-weight:600}.lookNm input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field,#fff);color:inherit;font:inherit;font-weight:400}@media (max-width:700px){#look_,#look_.two,#look_.multi{width:100%}#lookA,#lookB,#lookC{flex-basis:140px}#look_:not(.two):not(.multi) #lookA{flex-basis:100%;max-width:36vh;margin:0 auto}#lookSide{flex-basis:100%;max-width:none}#lookP{height:76px}}
 #apCv{display:block;width:min(100%,56vh);aspect-ratio:1;margin:0 auto;border-radius:12px;touch-action:pan-y;cursor:ew-resize}.apRow{display:flex;align-items:center;gap:10px}.apRow input{flex:1;min-width:0}.apTint{display:flex;align-items:center;gap:6px}
 dialog.moved::backdrop{background:none}@media (min-width:701px){.strip{cursor:move;touch-action:none;user-select:none}.strip button,.strip input{cursor:auto}}
 #cmdWin{margin-top:9vh;width:min(560px,calc(100% - 24px));overflow:hidden}#cmdTop{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 14px;border-bottom:1px solid var(--line)}#cmdTop #cmdIn{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;font-size:16px;padding:6px 2px;outline:none}
@@ -1031,7 +1031,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <dialog id="look_" class="sheet" aria-labelledby="lookTitle">
   <header><h2 id="lookTitle">Look: what could it be?</h2><button id="lookClose" class="b" aria-label="Close" title="Close (Esc). Everything you did stays"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div class="sheetBody">
-    <div id="lookRow"><canvas id="lookA" title="Your tile alone. What a drag or click does is chosen beside it" aria-label="Your tile alone"></canvas><canvas id="lookB" title="Tile B alone. What a drag or click does is chosen beside it" aria-label="Tile B alone" hidden></canvas>
+    <div id="lookRow"><canvas id="lookA" title="Your tile alone. What a drag or click does is chosen beside it" aria-label="Your tile alone"></canvas><canvas id="lookB" title="Tile B alone. What a drag or click does is chosen beside it" aria-label="Tile B alone" hidden></canvas><canvas id="lookC" title="" aria-label="Third shape alone" hidden></canvas>
       <div id="lookSide"><canvas id="lookP" title="How it looks in the pattern" aria-label="How it looks in the pattern"></canvas>
         <div id="lookTools" class="seg" role="group" aria-label="What to do"><button data-look-tool="turn" autofocus title="Drag the tile round">Turn</button><button data-look-tool="eye" title="Click to add an eye">Eye</button><button data-look-tool="smile" title="Click to add a smile">Smile</button><button data-look-tool="line" title="Draw a pale line on the tile">Line</button><button data-look-tool="push" title="Drag the edge of the tile">Push</button></div>
         <p id="lookHint" class="hint"></p>
@@ -1449,7 +1449,7 @@ const gridOf=sym=>GRIDS.find(g=>Object.hasOwn(g.groups,sym));
 const isFree=sym=>{const g=gridOf(sym);return !!g&&!!g.freeAngle[sym];};
 const stretchy=sym=>{const g=gridOf(sym);return !!g&&!!g.stretchy&&!!g.stretchy[sym];};
 // the repeat length on sym's grid at the same detail level as length N on the current grid
-const sizeFor=(sym,N)=>{const g=gridOf(sym),i=GRID.sizes.indexOf(N);return g.sizes[Math.min(i<0?1:i,g.sizes.length-1)];};
+const sizeFor=(sym,N)=>{const g=gridOf(sym);if(g===FIXED)return FIXED.pOf(sym);const i=GRID.sizes.indexOf(N);return g.sizes[Math.min(i<0?1:i,g.sizes.length-1)];};
 // The fine triangle grid (phase 13, reviews/13-fine-grid-prototype-plan.md and 13-fine-grid-step1-plan.md): a grid like the others.
 // Each triangle of the triangle grid is cut into six along its three medians (the 30-60-90 triangles of the "kisrhombille"
 // tiling). Cell corners must stay whole-number lattice points, so the lattice unit is 1/6 of a coarse triangle's side:
@@ -1842,22 +1842,21 @@ const FINESQ=(()=>{
 GRIDS.push(FINESQ);
 // the hidden kind-of-repeat menu must know the new kinds (menus set by value)
 for(const v of ['qp4','qp4d','qp4m'])$('sym').append(new Option(FINESQ.names[v][0],v));
-// ---------- exact shapes (phase 16 step 2: reviews/16-exact-shapes-prototype-plan.md, 16-kepler-finish-plan.md) ----------
-// A kind of repeat whose shapes are fixed and exact (Kepler's 4.6.12, key x4612). The next exact tiling is mostly one more entry here.
-// The idea: the pattern's symmetry maps stay WHOLE NUMBERS in the pattern's own lattice (a 60 degree lattice, like the triangle grid's);
+// ---------- exact shapes (phase 16 steps 2 and 3: reviews/16-exact-shapes-prototype-plan.md, 16-kepler-finish-plan.md, 16-more-tilings-plan.md) ----------
+// A kind of repeat whose shapes are fixed and exact (Kepler's 4.6.12, key x4612, and the others in KINDS). A new exact tiling is one more entry in KINDS and one in names.
+// The idea: the pattern's symmetry maps stay WHOLE NUMBERS in the pattern's own lattice (a 60 degree or a square one);
 // only the corners of the shapes are real numbers, and they are only drawn, and tested with point-in-polygon. So comp, inv, same,
-// tileKey and the colours keep working exactly. There are no cells: one stand-in base cell per shape keeps the start-up code happy.
-//
-// Kepler's 4.6.12 (a 12-gon, a hexagon and a square meet at every corner). Lattice basis u = (1,0), v at 60 degrees; the repeat is
-// P x P lattice units (P = 48), the edge a = P/(3+sqrt 3). In real space a lattice point (x,y) is (x + y/2, y sqrt3/2).
-// ONE SPECIES PER PLACEMENT (phase 16 step 2b): 6 species, the only symmetry map is I (whole shifts of P), per repeat:
-//   0: the 12-gon, centre (0,0), first corner at 15 degrees.      1, 2: the hexagon (centre (P/3,P/3), first corner at 0 degrees) placed
-//   by I and by the half turn about the origin.                   3, 4, 5: the square (centre (P/2,0), first corner at 45 degrees)
-//   placed by I, R60 = [0,1,-1,1,0,0] and R120 = [-1,1,-1,0,0,0] about the origin.
-// G.kinds[s] = {shape, op, j}: which shape, the map that placed it, and its number among that shape's placements (for the shades).
-// (areas: 11.196 + 2 x 2.598 + 3 x 1 = 19.392 a^2 = the repeat's 0.866 P^2)
+// tileKey and the colours keep working exactly. There are no cells: one stand-in base cell per placement keeps the start-up code happy.
+// Each kind says: P (the repeat is P x P lattice units, whole), ang (60 or 90: the lattice), turn and n (the turn about the origin that the pattern repeats under,
+// and how many of it make a full turn: Spin uses them), and make(P) -> {shapes, places}: the shapes' corners in lattice units, and the places: {shape, op} with op a
+// whole-number map. A shape is placed by every op of its places; each (shape, op) is one SPECIES (S.s, one stand-in cell each), so S.count = places.length.
+// G.kinds[s] = {shape, op, j, c}: which shape, the map that placed it, its number among that shape's places (for the exports) and its shade (for the colours).
 // A paint MODE is only a rule for which records a stroke writes (FIXED.reach, recordsOf, recordsFor below); drawing, pictures, Pick,
 // Fill and the exports are those of any other design. A twin record on another placement i of the same shape is T' = op_i . op_s^-1 . T.
+// Kepler's 4.6.12 (a 12-gon, a hexagon and a square meet at every corner): lattice basis u = (1,0), v at 60 degrees; P = 48, the edge a = P/(3+sqrt 3).
+// In real space a lattice point (x,y) is (x + y/2, y sqrt3/2). Species: 0 the 12-gon (centre (0,0), first corner at 15 degrees), 1 and 2 the hexagon (centre (P/3,P/3),
+// first corner at 0 degrees) placed by I and by the half turn about the origin, 3, 4 and 5 the square (centre (P/2,0), first corner at 45 degrees) placed by I, R60 and R120.
+// (areas: 11.196 + 2 x 2.598 + 3 x 1 = 19.392 a^2 = the repeat's 0.866 P^2)
 const FIXED=(()=>{
   const SQ3=Math.sqrt(3),R60=[0,1,-1,1,0,0],R120=[-1,1,-1,0,0,0],HALF=[-1,0,0,-1,0,0],NB=16,EPS=1e-9;
   const memo=new Map();
@@ -1868,16 +1867,25 @@ const FIXED=(()=>{
     for(let i=0;i<n;i++){const a=(a0+360*i/n)*Math.PI/180,x=X+r*Math.cos(a),y=Y+r*Math.sin(a),v=2*y/SQ3;out.push([x-v/2,v]);}
     return out;
   };
+  const KINDS={
+    x4612:{P:48,ang:60,turn:R60,n:6,make(P){
+      const a=P/(3+SQ3);
+      return {shapes:[regular(0,0,12,a/(2*Math.sin(Math.PI/12)),15),regular(P/3,P/3,6,a,0),regular(P/2,0,4,a/Math.SQRT2,45)],
+        places:[{shape:0,op:I},{shape:1,op:I},{shape:1,op:HALF},{shape:2,op:I},{shape:2,op:R60},{shape:2,op:R120}],shade:'j',words:[['12-gon','12-gons'],['hexagon','hexagons'],['square','squares']]};
+    }}
+  };
+  const kindOf=sym=>KINDS[sym]||KINDS.x4612;
   const box=pts=>{let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const p of pts){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}return [x0,x1,y0,y1];};
-  // everything about a pattern of repeat P, worked out once
-  function build(P){
-    if(memo.has(P))return memo.get(P);
-    const a=P/(3+SQ3),shapes=[regular(0,0,12,a/(2*Math.sin(Math.PI/12)),15),regular(P/3,P/3,6,a,0),regular(P/2,0,4,a/Math.SQRT2,45)],
-      kinds=[{shape:0,op:I,j:0},{shape:1,op:I,j:0},{shape:1,op:HALF,j:1},{shape:2,op:I,j:0},{shape:2,op:R60,j:1},{shape:2,op:R120,j:2}],
-      polys=kinds.map(k=>shapes[k.shape].map(p=>ap(k.op,p[0],p[1]))),
+  // everything about a pattern, worked out once
+  function build(sym){
+    if(memo.has(sym))return memo.get(sym);
+    const K=kindOf(sym),P=K.P,M=K.make(P),shapes=M.shapes,places=M.places,njs=new Array(shapes.length).fill(0),
+      kinds=places.map(q=>({shape:q.shape,op:q.op,j:njs[q.shape]++,c:0})),
+      // a flipping map turns a polygon the other way round: put its corners back in turning order
+      polys=kinds.map(k=>{const q=shapes[k.shape].map(p=>ap(k.op,p[0],p[1]));return k.op[0]*k.op[3]-k.op[1]*k.op[2]<0?q.reverse():q;}),
       ctr=polys.map(p=>[p.reduce((t,q)=>t+q[0],0)/p.length,p.reduce((t,q)=>t+q[1],0)/p.length]),
       opInv=kinds.map(k=>inv(k.op)),twins=kinds.map(k=>kinds.map((_,i)=>i).filter(i=>kinds[i].shape===k.shape));
-    let turn=I;const turns=[];for(let i=0;i<6;i++){turns.push(turn);turn=comp(R60,turn);}   // the six sixth turns about the 12-gon
+    let turn=I;const turns=[];for(let i=0;i<K.n;i++){turns.push(turn);turn=comp(K.turn,turn);}   // the n turns about the origin
     // every copy (species, shift) whose box meets the repeat, its polygon and box in the repeat's own frame
     const base=[];
     polys.forEach((pts0,s)=>{
@@ -1892,8 +1900,10 @@ const FIXED=(()=>{
     const bk=[];for(let i=0;i<NB*NB;i++)bk.push([]);
     for(const c of base)for(let i=Math.max(0,Math.floor(c.box[0]/P*NB));i<=Math.min(NB-1,Math.floor(c.box[1]/P*NB));i++)
       for(let j=Math.max(0,Math.floor(c.box[2]/P*NB));j<=Math.min(NB-1,Math.floor(c.box[3]/P*NB));j++)bk[j*NB+i].push(c);
-    const info={P,polys,kinds,ctr,opInv,twins,turns,base,bk};memo.set(P,info);return info;
+    kinds.forEach(k=>k.c=k.j);
+    const info={sym,P,K,polys,kinds,ctr,opInv,twins,turns,base,bk,words:M.words};memo.set(sym,info);return info;
   }
+  const cur=()=>build(G&&G.fixed?G.sym:'x4612');
   // how far inside a convex polygon (corners in turning order) a point is: the least of the sides' cross products, in units of
   // length; >= 0 inside (negative: outside, by that far)
   function depth(pts,x,y){
@@ -1903,25 +1913,26 @@ const FIXED=(()=>{
   }
   return {
     name:'fixed',
-    groups:{
-      x4612:N=>{const f=build(N);return {W:N,H:N,ops:[I],polys:f.polys,kinds:f.kinds,fixed:true,locked:true,P:N};}
-    },
+    groups:Object.fromEntries(Object.keys(KINDS).map(sym=>[sym,()=>{const f=build(sym);return {W:f.P,H:f.P,ops:[I],polys:f.polys,kinds:f.kinds,fixed:true,locked:true,P:f.P,turns:f.turns.length,words:f.words};}])),
     freeAngle:{},
-    angle:60,
-    sizes:[48],
+    get angle(){return cur().K.ang;},   // the corner angle of the kind in hand (60 or 90)
+    sizes:[...new Set(Object.values(KINDS).map(k=>k.P))],   // (Detail is hidden: one size each kind)
+    kindKeys:Object.keys(KINDS),
+    pOf:sym=>kindOf(sym).P,
+    countOf:sym=>build(sym).kinds.length,
     cells:'triangles',
-    names:{x4612:['12-gon, hex, square','Kepler, 1619: a 12-sided shape, a hexagon and a square meet at every corner. The shapes are fixed and exact: you paint them. The paint switch (Inside, Flow, Matching, Spin) says where a stroke goes','Clock faces','p6m','*632','Kepler dodecagon 12-gon Archimedean 4.6.12 truncated trihexagonal exact fixed','corners 4.6.12: going round each corner you meet a square (4 sides), a hexagon (6) and a 12-gon (12)']},
+    names:{x4612:['12-gon, hex, square','Kepler, 1619: a 12-sided shape, a hexagon and a square meet at every corner. The shapes are fixed and exact: you paint them. The paint switch (Inside, Flow, Matching, Spin) says where a stroke goes','Clock faces','p6m','*632','Kepler dodecagon 12-gon Archimedean 4.6.12 truncated trihexagonal exact fixed','Corners 4.6.12: going round each corner you meet a square (4 sides), a hexagon (6) and a 12-gon (12)']},
     brushUnit:()=>1,
     cellArea:0.5,
     kernel:1,
-    // one stand-in cell per species (so S.s = [0..5] and S.h are all I); nothing asks for the cells of a fixed pattern
-    base:()=>[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0]],
-    centre:(x)=>{const f=build(FIXED.P),b=box(f.polys[x]);return [(b[0]+b[1])/2,(b[2]+b[3])/2];},
-    P:48,
+    // one stand-in cell per species (so S.s = [0..count-1] and S.h are all I); nothing asks for the cells of a fixed pattern
+    base:(N,g)=>g.kinds.map((_,i)=>[i,0]),
+    centre:(x)=>{const f=cur(),b=box(f.polys[x]);return [(b[0]+b[1])/2,(b[2]+b[3])/2];},
+    get P(){return cur().P;},
     cellAt:()=>[0,0],
     // the copy under a point: {s, t} with t a whole shift
     ownerAt(px,py){
-      const P=FIXED.P,f=build(P),m=Math.floor(px/P),n=Math.floor(py/P),x=px-m*P,y=py-n*P,
+      const f=cur(),P=f.P,m=Math.floor(px/P),n=Math.floor(py/P),x=px-m*P,y=py-n*P,
         list=f.bk[Math.min(NB-1,Math.max(0,Math.floor(y/P*NB)))*NB+Math.min(NB-1,Math.max(0,Math.floor(x/P*NB)))];
       let best=null,bd=-Infinity;
       for(let i=0;i<list.length;i++){const c=list[i],d=depth(c.pts,x,y);if(d>=-EPS)return {s:c.s,t:[1,0,0,1,c.t[4]+m*P,c.t[5]+n*P]};if(d>bd){bd=d;best=c;}}
@@ -1949,7 +1960,7 @@ const FIXED=(()=>{
     // every copy that meets the box [x0,x1] x [y0,y1] (lattice units, boxes of the shapes: a few more than touch it), as {s,t},
     // new ones added to the map seen (tileKey -> copy) and returned
     copiesIn(x0,y0,x1,y1,seen){
-      const P=FIXED.P,f=build(P),out=[];
+      const f=cur(),P=f.P,out=[];
       for(let m=Math.floor(x0/P)-1;m<=Math.floor(x1/P);m++)for(let n=Math.floor(y0/P)-1;n<=Math.floor(y1/P);n++)
         for(const c of f.base){
           const b=c.box;if(b[1]+m*P<x0||b[0]+m*P>x1||b[3]+n*P<y0||b[2]+n*P>y1)continue;
@@ -1961,14 +1972,14 @@ const FIXED=(()=>{
     // the copies that could lie on the unit [x,x+1) x [y,y+1)
     unit(x,y){const seen=new Map();FIXED.copiesIn(x,y,x+1,y+1,seen);return [...seen.values()];},
     // the polygons as shapes() gives them (the same objects every time): every corner is a junction of three shapes
-    shapes(){const f=build(FIXED.P);return f.shapesMemo||(f.shapesMemo=f.polys.map(p=>[{pts:p,chord:p.slice(),raw:p,js:[...p.keys()]}]));},
+    shapes(){const f=cur();return f.shapesMemo||(f.shapesMemo=f.polys.map(p=>[{pts:p,chord:p.slice(),raw:p,js:[...p.keys()]}]));},
     depth,
     // ----- paint modes: which records a stroke writes. recipe field pm: 'i' Inside (the tile it starts on, twins on every placement of its shape),
     // 'f' Flow (the same twins for every tile it passes), 'm' Matching (one record per tile passed: only the same shape AND direction),
     // 's' Spin (for every tile passed and each sixth turn about the 12-gons, the tile it lands on)
     // the records ({s,T}) one copy o gives in mode md
     recordsOf(o,md){
-      const f=build(FIXED.P),s=o.s,T=inv(o.t);
+      const f=cur(),s=o.s,T=inv(o.t);
       if(md==='m')return [{s,T}];
       if(md==='s'){
         const c=ap(o.t,f.ctr[s][0],f.ctr[s][1]),out=[];
@@ -1999,7 +2010,7 @@ const FIXED=(()=>{
 })();
 GRIDS.push(FIXED);
 const isFixedSym=sym=>gridOf(sym)===FIXED;
-$('sym').append(new Option(FIXED.names.x4612[0],'x4612'));   // (the kind-of-repeat menu is set by value)
+for(const k of FIXED.kindKeys)$('sym').append(new Option(FIXED.names[k][0],k));   // (the kind-of-repeat menu is set by value)
 // ---------- tile state ----------
 // Every set of matching cells has one base cell in the N x N tile. For base cell k we store
 // which species and which copy owns it, so gaps and overlaps are impossible by construction.
@@ -2019,7 +2030,7 @@ function setup(N,sym){
   lookup=GRID.lookupFor(G.W,G.H,table);
 }
 function fresh(N,sym,count){
-  count=isFixedSym(sym)?6:count>2?1:count;  // exact shapes (02d): a fixed pattern always has all its shapes (6), and leaving one gives a plain tile
+  if(isFixedSym(sym)){count=FIXED.countOf(sym);N=FIXED.pOf(sym);}else count=count>2?1:count;  // exact shapes (02d): a fixed pattern always has all its shapes, one species each, and its own size; leaving one gives a plain tile
   if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
   setup(N,sym);$('detail').value=N;
   S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>G.fixed?k:count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};
@@ -2303,13 +2314,13 @@ let MONO,COLS;
 // with two species, each gets its own family of shades
 function useTheme(name){
   MONO=THEMES[name]||THEMES.Classic;
-  COLS=[0,1,2].map(i=>[MONO[i],mix(MONO[i],0,0.2),mix(MONO[i],255,0.28),mix(MONO[i],0,0.38)]);
+  COLS=[0,1,2].map(i=>[MONO[i],mix(MONO[i],0,0.2),mix(MONO[i],255,0.28),mix(MONO[i],0,0.38),mix(MONO[i],255,0.5),mix(MONO[i],0,0.5),mix(MONO[i],255,0.68),mix(MONO[i],0,0.62)]);   // (the exact shapes, 02d, use up to eight shades of a colour: neighbours of one shape differ)
   showTileInks();
 }
 useTheme('Classic');
 function colour(s,g){
   if(G.fixed){  // exact shapes (02d): each shape has its own family of shades, one for each way it is placed
-    const k=G.kinds[s],c=COLS[k.shape][k.j];
+    const k=G.kinds[s],c=COLS[k.shape][k.c];
     return nightOn()?mix(c,8,0.78):c;
   }
   const op=G.ops.findIndex(o=>o[0]===g[0]&&o[1]===g[1]&&o[2]===g[2]&&o[3]===g[3]&&mod(g[4]-o[4],G.W)===0&&mod(g[5]-o[5],G.H)===0);
@@ -2321,7 +2332,7 @@ function colour(s,g){
   return nightOn()?mix(c,8,0.78):c;
 }
 // a single tile's own colour (tile exports), night tiles included
-function tileFill(s){const c=G.fixed?COLS[G.kinds[s].shape][G.kinds[s].j]:S.count===1?MONO[0]:COLS[s][0];return nightOn()?mix(c,8,0.78):c;}
+function tileFill(s){const c=G.fixed?COLS[G.kinds[s].shape][G.kinds[s].c]:S.count===1?MONO[0]:COLS[s][0];return nightOn()?mix(c,8,0.78):c;}
 function nightOn(){const n=document.getElementById('night');return !!(n&&n.checked);}
 function instances(M,W,H){
   const cs=[[0,0],[W,0],[0,H],[W,H]].map(p=>{const det=M.a*M.d-M.b*M.c,x=p[0]-M.e,y=p[1]-M.f;return [(M.d*x-M.c*y)/det,(-M.b*x+M.a*y)/det];});
@@ -3256,7 +3267,7 @@ let hasFor=null,hasSet=new Set();
 function artHas(s,id){const art=S.art||NOART;if(hasFor!==art){hasFor=art;hasSet=new Set();for(const r of art){hasSet.add(r.s);hasSet.add(r.s+'|'+lyOf(r.g));}}
   return hasSet.has(id===undefined?s:s+'|'+id);}
 // a layer's ready pictures sit at s+2*(id-1) in artPics (layer 1 at s)
-const picAt=(s,id)=>s+6*((id||1)-1);  // (six kinds of tile at most: the exact shapes prototype has six)
+const picAt=(s,id)=>s+16*((id||1)-1);  // (sixteen kinds of tile at most: the exact shapes have up to nine)
 // the box round tile s, in its own B-space
 function tileBoxB(s,B){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -5767,7 +5778,7 @@ function clipGet(){
     const o=JSON.parse(localStorage.getItem('monotile-clip')||'null'),num=v=>typeof v==='number'&&Number.isFinite(v);
     if(o&&o.clip===1&&num(o.t)&&(!clipMem||o.t>clipMem.t)&&Array.isArray(o.B)&&o.B.length===4&&o.B.every(num)&&Math.abs(o.B[0]*o.B[3]-o.B[1]*o.B[2])>1e-9
       &&num(o.N)&&o.N>0&&Array.isArray(o.c)&&o.c.length===2&&o.c.every(num)){
-      const gs=[...new Set(artRead(o.art,G.fixed?6:1).map(r=>r.g))];
+      const gs=[...new Set(artRead(o.art,G.fixed?G.kinds.length:1).map(r=>r.g))];
       if(gs.length)clipMem={t:o.t,B:o.B,N:o.N,c:o.c,gs};
     }
   }catch(e){}
@@ -8048,7 +8059,7 @@ function openProject(saved){
   if(!grid||!grid.sizes.includes(p.N))throw new Error('bad');
   const gr=grid.groups[p.sym](p.N),n=grid.base(p.N,Object.assign(gr,{N:p.N,sym:p.sym})).length;  // as setup() makes it: the fine square grid's base reads the kind of repeat
   if(gr.fixed){   // an exact pattern (02d): all its shapes, one species each, every map the identity
-    if(p.count!==gr.kinds.length||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every((v,k)=>v===k)||p.h.length!==6*n||!p.h.every((v,i)=>v===[1,0,0,1,0,0][i%6]))throw new Error('bad');
+    if(p.N!==gr.P||p.count!==gr.kinds.length||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every((v,k)=>v===k)||p.h.length!==6*n||!p.h.every((v,i)=>v===[1,0,0,1,0,0][i%6]))throw new Error('bad');
   }else if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
   const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count),{layers,old,groups}=layersRead(p.art);
   if(art.some(r=>!layers.some(L=>L.id===lyOf(r.g))))throw new Error('bad paint');  // every stroke on a layer of the design
@@ -8148,8 +8159,10 @@ const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art
 const AWAY=['Pattern','More'];
 // Push, Grow and Carve are one tool, Sculpt: its button shows the icon of the one picked last
 const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
-let sculptWith='push';
+let sculptWith='push',autoTool=false;
+let lockedFrom=null;   // the sculpt tool that was in hand when a tile that cannot be reshaped took it away (put back when the tile can be reshaped again)
 function setTool(t){
+  if(!autoTool)lockedFrom=null;
   tool=t;curveToolOn(t==='curve');if(SCULPT[t])sculptWith=t;
   document.body.dataset.inhand=t;document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===t));
   document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
@@ -8262,7 +8275,9 @@ function showRecent(){$('recent').replaceChildren(...recent.map(swatch));$('inkR
 function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);showRecent();
   try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}showGrad();
   const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
+let lastPaintTool='pencil';   // the paint tool in hand last (not Pick), so a tile that cannot be reshaped can put it back in hand
 function setPaintTool(t){
+  if(t!=='pick')lastPaintTool=t;
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
   if(t!=='thread')threadOff();  // P11: another tool puts the lit thread away
@@ -8437,7 +8452,7 @@ $('sym').onchange=()=>symChange($('sym').value,S.count>2?1:S.count);
 function symChange(v,count){
   if(v===S.sym)return;
   if(isFixedSym(v)&&!G.fixed)cameFrom={count:S.count,sym:S.sym};
-  const cnt=isFixedSym(v)?6:count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch')};
+  const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch')};
   if(kept)load(kept.t);else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square
@@ -11654,6 +11669,12 @@ function lockTips(){
 var fixedWas=false;
 function syncControls(){
   if(!S)return;
+  // a tile that cannot be reshaped (an exact pattern, a kaleidoscope with one tile): a sculpt tool in hand makes way for the last paint tool; going
+  // back to a tile that can be reshaped gives the sculpt tool back
+  if(!document.body.dataset.aper){
+    if(isLocked()&&SCULPT[tool]){autoTool=true;lockedFrom=tool;setTool('paint');setPaintTool(lastPaintTool);autoTool=false;}
+    else if(!isLocked()&&lockedFrom&&tool==='paint'){const t=lockedFrom;autoTool=true;setTool(t);autoTool=false;lockedFrom=null;}
+  }
   gallerySync();syncLayers();if(popLent)repSync();if(typeof objSync==='function')objSync();
   document.body.toggleAttribute('data-locked',isLocked());lockTips();syncSculptBar();
   if(fixedWas!==!!(G&&G.fixed)){fixedWas=!!(G&&G.fixed);if(typeof syncPaintBar==='function'&&typeof paintTool!=='undefined')syncPaintBar();}   // the paint-mode switch shows only on an exact pattern
@@ -12437,7 +12458,9 @@ function apartDrop(){clearTimeout(apSt.wait);for(const p of apSt.pieces)letGoCv(
 // between them is one line, so pushing it changes both. Closing turns the view the way the tile was looked at.
 const LOOK_LAYER='Eyes and lines',LOOK_PALE='#fff6e0',LOOK_DARK='#1c1d26';
 var lookSt={on:0,rot:[0,0],M:[],pM:null,tool:'turn',act:null,asked:0,turned:false};
-const lookCvs=()=>[$('lookA'),$('lookB')].slice(0,S.count);
+// the canvases: tile A and B; an exact pattern (02d) has one for each SHAPE, showing that shape's first placement (lookSp: canvas -> tile number)
+const lookSp=i=>G.fixed?G.kinds.findIndex(k=>k.shape===i&&k.j===0):i;
+const lookCvs=()=>[$('lookA'),$('lookB'),$('lookC')].slice(0,G.fixed?G.words.length:S.count);
 const lookLayer=()=>layersOf(S).find(L=>L.name===LOOK_LAYER)||null;
 // where tile s sits on its canvas: its middle in the middle, and room to turn all the way round (css pixels)
 function lookPlace(s,W,H,part=0.47){
@@ -12451,7 +12474,7 @@ function lookAsk(){if(!lookSt.asked)lookSt.asked=requestAnimationFrame(()=>{look
 function lookDraw(){
   if(!$('look_').open)return;const dpr=Math.min(2,window.devicePixelRatio||1),dark=$('lookDark').checked,ly=lookLayer(),held=drag&&drag.kind==='push';
   const fit=c=>{const W=c.clientWidth,H=c.clientHeight;if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}return [W,H];};
-  lookCvs().forEach((c,s)=>{const [W,H]=fit(c);if(!W||!shapes()[s].length)return;if(!held||!lookSt.M[s])lookSt.M[s]=lookPlace(s,W,H);
+  lookCvs().forEach((c,i)=>{const s=lookSp(i),[W,H]=fit(c);if(!W||!shapes()[s].length)return;if(!held||!lookSt.M[s])lookSt.M[s]=lookPlace(s,W,H);
     render(c.getContext('2d'),lookSt.M[s],W,H,dpr,{single:true,only:s,slot:'look',...(dark?{dark:LOOK_DARK,ly:ly?ly.id:-1}:{centre:true})});
     if(lookSt.act&&lookSt.act.line&&lookSt.act.s===s)lookLine(c.getContext('2d'),dpr);});
   const p=$('lookP'),[W,H]=fit(p);if(W){if(!held||!lookSt.pM)lookSt.pM=lookPlace(lookSt.on,W,H,0.24);render(p.getContext('2d'),lookSt.pM,W,H,dpr,{slot:'mini',lines:true});}
@@ -12465,7 +12488,8 @@ const lookTo=(s,q)=>toGridM(lookSt.M[s],q[0],q[1]);
 function lookOn(s,q){const g=lookTo(s,q),x=$('lookA').getContext('2d');x.save();x.setTransform(1,0,0,1,0,0);const on=x.isPointInPath(pathOf(shapes()[s].map(l=>l.pts)),g[0],g[1],'evenodd');x.restore();return on;}
 function lookSync(){
   for(const b of document.querySelectorAll('[data-look-tool]'))pressed(b,b.dataset.lookTool===lookSt.tool);
-  const two=S.count===2,w=$('look_');$('lookB').hidden=!two;w.classList.toggle('two',two);$('lookA').classList.toggle('on',two&&lookSt.on===0);$('lookB').classList.toggle('on',two&&lookSt.on===1);
+  const nc=lookCvs().length,two=nc>1,w=$('look_');$('lookB').hidden=nc<2;$('lookC').hidden=nc<3;w.classList.toggle('two',S.count===2&&!G.fixed);w.classList.toggle('multi',two&&!!G.fixed);lookCvs().forEach((c,i)=>c.classList.toggle('on',two&&lookSt.on===lookSp(i)));
+  if(G.fixed)lookCvs().forEach((c,i)=>{const n=G.words[i][0];c.title=`The ${n} alone. What a drag or click does is chosen beside it`;c.setAttribute('aria-label',`The ${n} alone`);});
   document.querySelector('[data-look-tool=push]').hidden=isLocked();if(isLocked()&&lookSt.tool==='push')lookSt.tool='turn';
   $('lookRot').value=lookSt.rot[lookSt.on];$('lookSizeRow').hidden=lookSt.tool==='turn';$('lookUndo').disabled=!past.length;
   const ly=lookLayer();$('lookClear').disabled=!ly||!layerArt(S.art,ly.id).length;
@@ -12473,7 +12497,7 @@ function lookSync(){
   $('lookHint').textContent={turn:'Drag to turn it. What do you see?',eye:'Click where an eye should go.',smile:'Click where the smile should go.',line:'Draw a pale line: a wing, a gill, whiskers.',push:two?'Drag the edge. The line between the two belongs to both, so watch the other one.':'Drag the edge to pull out an ear or a nose. The other sides follow, so it still fits.'}[lookSt.tool];
 }
 function lookOpen(){
-  stopReplay();popsClose();if(drag)return;lookSt.rot=[+val('rot'),+val('rot')];lookSt.on=0;lookSt.M=[];lookSt.turned=false;lookSt.act=null;lookSt.tool='turn';
+  stopReplay();popsClose();if(drag)return;lookSt.rot=Array(16).fill(+val('rot'));lookSt.on=0;lookSt.M=[];lookSt.turned=false;lookSt.act=null;lookSt.tool='turn';
   $('lookName').value='';$('lookName').placeholder=S.count===2?'Such as: Fish and birds':'Such as: Grumpy cat';$('lookSay').textContent='';$('look_').showModal();lookSync();lookDraw();
 }
 // add marks (recipes) to the layer of marks, as one Undo step; own: each stays on its own tile (08b)
@@ -12481,7 +12505,8 @@ function lookMark(list,s){
   const before=copy(S),was=curLayer;let ly=lookLayer();
   if(!ly){if(layersOf(S).length<LAYERS_MAX){ly=layerAdd();layerChange(ly.id,{});layersSet(layersOf(S).map(L=>L.id===ly.id?mkLayer(L.id,LOOK_LAYER):L));layerMove(ly.id,layersOf(S).length-1);curLayer=was;}else ly=layersOf(S).at(-1);}
   else if(ly.hide)layerChange(ly.id,{hide:false});
-  let art=S.art||NOART;for(const g of list)art=art.concat([{s,T:I,g:ly.id===1?{...g,own:1}:{...g,ly:ly.id,own:1}}]);
+  let art=S.art||NOART;for(const g of list){const gg=ly.id===1?{...g,own:1}:{...g,ly:ly.id,own:1};
+    art=art.concat(G.fixed?FIXED.recordsOf({s,t:I},'i').map(r=>({s:r.s,T:r.T,g:gg})):[{s,T:I,g:gg}]);}   // (an exact pattern: the mark is on every placement of the shape)
   S.art=art;remember(before);lookAfter();
 }
 function lookAfter(){refresh();lookSync();lookAsk();}
@@ -12524,7 +12549,7 @@ function lookNameIt(name,again=true){
   name=name.trim().slice(0,80);if(!name)return;const id=galleryCur[galleryKey()];if(!id){tileMeta.name=name;galleryStatus();return;}
   galleryGet(id).then(e=>{if(e)return galleryRename(e,name).then(()=>galleryStatus());if(again)setTimeout(()=>{if(galleryCur[galleryKey()]===id)lookNameIt(name,false);},2000);}).catch(()=>{});
 }
-[$('lookA'),$('lookB')].forEach((c,s)=>{c.onpointerdown=e=>lookDown(e,s);c.onpointermove=lookMove;c.onpointerup=c.onpointercancel=lookUp;});
+[$('lookA'),$('lookB'),$('lookC')].forEach((c,i)=>{c.onpointerdown=e=>lookDown(e,lookSp(i));c.onpointermove=lookMove;c.onpointerup=c.onpointercancel=lookUp;});
 for(const b of document.querySelectorAll('[data-look-tool]'))b.onclick=()=>{lookSt.tool=b.dataset.lookTool;$('lookSay').textContent='';lookSync();};
 $('lookRot').oninput=()=>lookTurn(lookSt.on,+$('lookRot').value);
 $('lookDark').onchange=lookAsk;
@@ -12536,7 +12561,7 @@ $('look_').addEventListener('close',()=>{
   if(lookSt.act&&lookSt.act.push)finish();lookSt.act=null;const name=$('lookName').value.trim();
   if(lookSt.turned)setSlider('rot',lookSt.rot[lookSt.on]);lookNameIt(name);autosave();redraw();
   for(const k of ['look','mini']){artPics[k].forEach(e=>dropPic(e));artPics[k]=[];}
-  for(const c of [$('lookA'),$('lookB'),$('lookP')])c.width=c.height=1;
+  for(const c of [$('lookA'),$('lookB'),$('lookC'),$('lookP')])c.width=c.height=1;
   if(name||lookSt.turned)say((name?`"${name}" it is. `:'')+(lookSt.turned?'The pattern is turned the way you were looking at it.':''));
 });
 $('lookDone').onclick=$('lookClose').onclick=()=>$('look_').close();shutOutside($('look_'));
@@ -13043,8 +13068,8 @@ async function openShared(text){
   const go=()=>{opened=openFile(JSON.stringify(o),'the shared design'+name+'. Undo brings yours back')===true;};
   // a tile design goes to its own mode first, so the design it replaces is the one Undo brings back
   const count=o&&o.mode==='tiles'&&o.design?o.design.count:0;
-  if(count===1||count===2||count===6){
-    if(count<6&&(aperOn()||S.count!==count))$('modes').querySelector(`[data-mode="${count}"]`).click();
+  if(count===1||count===2||count>2){
+    if(count<3&&(aperOn()||S.count!==count))$('modes').querySelector(`[data-mode="${count}"]`).click();
     ask(`Open the shared design${name}? Your tile is replaced (Undo brings it back).`,go,null,['Open it','Keep mine']);
   }else go();
   // it is only a look until something changes; "Make it mine" keeps it in My designs at once
@@ -13093,8 +13118,8 @@ function xShow(){
     const list=xKind==='colouring'?XPAGES:XSIZES;
     $('xSize').replaceChildren(...list.map(([v,t])=>new Option(t,v)));$('xSize').value=xPick[xKind];
   }
-  {const w=$('which'),fx=!!(G&&G.fixed),two=S.count===2,key=fx?'x':two?'t':'';   // the Include list: tile A / B, or the three shapes of an exact pattern
-    if(w.dataset.k!==key){w.dataset.k=key;const v=w.value;w.replaceChildren(...(fx?[['both','All three shapes'],['0','12-gon only'],['1','Hexagon only'],['3','Square only']]:[['both','Both tiles'],['0','Tile A only'],['1','Tile B only']]).map(([a,b])=>new Option(b,a)));w.value=[...w.options].some(o=>o.value===v)?v:'both';}
+  {const w=$('which'),fx=!!(G&&G.fixed),two=S.count===2,key=fx?'x'+S.sym:two?'t':'';   // the Include list: tile A / B, or the three shapes of an exact pattern
+    if(w.dataset.k!==key){w.dataset.k=key;const v=w.value;w.replaceChildren(...(fx?[['both',['The shape','Both shapes','All three shapes'][G.words.length-1]],...G.kinds.map((k,s)=>[String(s),k]).filter(([s,k])=>k.j===0).map(([s,k])=>[s,G.words[k.shape][0].replace(/^./,c=>c.toUpperCase())+' only'])]:[['both','Both tiles'],['0','Tile A only'],['1','Tile B only']]).map(([a,b])=>new Option(b,a)));w.value=[...w.options].some(o=>o.value===v)?v:'both';}
     const lab=w.closest('label');lab.style.display=(fx||two)&&lab.dataset.for.split(' ').includes(xKind)?'':'none';}
   kitShow();
   $('xGo').hidden=!XGO[xKind];$('xGo').textContent=XGO[xKind]||'';
@@ -13581,7 +13606,7 @@ function kit3mf(meshes){
 // ----- preview, notes and saving
 const kitWord=L=>L.mode==='3d'?'bed':'sheet';
 function kitInfo(L){
-  const n=L.pieces.length,names=G.fixed?` (${[0,1,2].map(sh=>`${L.counts.reduce((t,c,s)=>t+(G.kinds[s].shape===sh?c:0),0)} ${['12-gons','hexagons','squares'][sh]}`).join(', ')})`
+  const n=L.pieces.length,names=G.fixed?` (${G.words.map((w,sh)=>`${L.counts.reduce((t,c,s)=>t+(G.kinds[s].shape===sh?c:0),0)} ${w[1]}`).join(', ')})`
     :L.counts.length>1?` (${L.counts.map((c,s)=>`${c} of tile ${'AB'[s]}`).join(', ')})`:'';
   return `${n} tile${n===1?'':'s'} on a ${L.W} x ${L.H} mm ${kitWord(L)}${L.counts.length>1?names:''}`;
 }

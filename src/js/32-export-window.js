@@ -35,8 +35,8 @@ function xShow(){
     const list=xKind==='colouring'?XPAGES:XSIZES;
     $('xSize').replaceChildren(...list.map(([v,t])=>new Option(t,v)));$('xSize').value=xPick[xKind];
   }
-  {const w=$('which'),fx=!!(G&&G.fixed),two=S.count===2,key=fx?'x':two?'t':'';   // the Include list: tile A / B, or the three shapes of an exact pattern
-    if(w.dataset.k!==key){w.dataset.k=key;const v=w.value;w.replaceChildren(...(fx?[['both','All three shapes'],['0','12-gon only'],['1','Hexagon only'],['3','Square only']]:[['both','Both tiles'],['0','Tile A only'],['1','Tile B only']]).map(([a,b])=>new Option(b,a)));w.value=[...w.options].some(o=>o.value===v)?v:'both';}
+  {const w=$('which'),fx=!!(G&&G.fixed),two=S.count===2,key=fx?'x'+S.sym:two?'t':'';   // the Include list: tile A / B, or the three shapes of an exact pattern
+    if(w.dataset.k!==key){w.dataset.k=key;const v=w.value;w.replaceChildren(...(fx?[['both',['The shape','Both shapes','All three shapes'][G.words.length-1]],...G.kinds.map((k,s)=>[String(s),k]).filter(([s,k])=>k.j===0).map(([s,k])=>[s,G.words[k.shape][0].replace(/^./,c=>c.toUpperCase())+' only'])]:[['both','Both tiles'],['0','Tile A only'],['1','Tile B only']]).map(([a,b])=>new Option(b,a)));w.value=[...w.options].some(o=>o.value===v)?v:'both';}
     const lab=w.closest('label');lab.style.display=(fx||two)&&lab.dataset.for.split(' ').includes(xKind)?'':'none';}
   kitShow();
   $('xGo').hidden=!XGO[xKind];$('xGo').textContent=XGO[xKind]||'';

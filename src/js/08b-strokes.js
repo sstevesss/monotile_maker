@@ -445,7 +445,7 @@ let hasFor=null,hasSet=new Set();
 function artHas(s,id){const art=S.art||NOART;if(hasFor!==art){hasFor=art;hasSet=new Set();for(const r of art){hasSet.add(r.s);hasSet.add(r.s+'|'+lyOf(r.g));}}
   return hasSet.has(id===undefined?s:s+'|'+id);}
 // a layer's ready pictures sit at s+2*(id-1) in artPics (layer 1 at s)
-const picAt=(s,id)=>s+6*((id||1)-1);  // (six kinds of tile at most: the exact shapes prototype has six)
+const picAt=(s,id)=>s+16*((id||1)-1);  // (sixteen kinds of tile at most: the exact shapes have up to nine)
 // the box round tile s, in its own B-space
 function tileBoxB(s,B){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;

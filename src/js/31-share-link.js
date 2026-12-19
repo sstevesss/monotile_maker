@@ -84,8 +84,8 @@ async function openShared(text){
   const go=()=>{opened=openFile(JSON.stringify(o),'the shared design'+name+'. Undo brings yours back')===true;};
   // a tile design goes to its own mode first, so the design it replaces is the one Undo brings back
   const count=o&&o.mode==='tiles'&&o.design?o.design.count:0;
-  if(count===1||count===2||count===6){
-    if(count<6&&(aperOn()||S.count!==count))$('modes').querySelector(`[data-mode="${count}"]`).click();
+  if(count===1||count===2||count>2){
+    if(count<3&&(aperOn()||S.count!==count))$('modes').querySelector(`[data-mode="${count}"]`).click();
     ask(`Open the shared design${name}? Your tile is replaced (Undo brings it back).`,go,null,['Open it','Keep mine']);
   }else go();
   // it is only a look until something changes; "Make it mine" keeps it in My designs at once

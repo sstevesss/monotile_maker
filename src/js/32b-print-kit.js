@@ -347,7 +347,7 @@ function kit3mf(meshes){
 // ----- preview, notes and saving
 const kitWord=L=>L.mode==='3d'?'bed':'sheet';
 function kitInfo(L){
-  const n=L.pieces.length,names=G.fixed?` (${[0,1,2].map(sh=>`${L.counts.reduce((t,c,s)=>t+(G.kinds[s].shape===sh?c:0),0)} ${['12-gons','hexagons','squares'][sh]}`).join(', ')})`
+  const n=L.pieces.length,names=G.fixed?` (${G.words.map((w,sh)=>`${L.counts.reduce((t,c,s)=>t+(G.kinds[s].shape===sh?c:0),0)} ${w[1]}`).join(', ')})`
     :L.counts.length>1?` (${L.counts.map((c,s)=>`${c} of tile ${'AB'[s]}`).join(', ')})`:'';
   return `${n} tile${n===1?'':'s'} on a ${L.W} x ${L.H} mm ${kitWord(L)}${L.counts.length>1?names:''}`;
 }

@@ -1,19 +1,18 @@
-// ---------- exact shapes (phase 16 step 2: reviews/16-exact-shapes-prototype-plan.md, 16-kepler-finish-plan.md) ----------
-// A kind of repeat whose shapes are fixed and exact (Kepler's 4.6.12, key x4612). The next exact tiling is mostly one more entry here.
-// The idea: the pattern's symmetry maps stay WHOLE NUMBERS in the pattern's own lattice (a 60 degree lattice, like the triangle grid's);
+// ---------- exact shapes (phase 16 steps 2 and 3: reviews/16-exact-shapes-prototype-plan.md, 16-kepler-finish-plan.md, 16-more-tilings-plan.md) ----------
+// A kind of repeat whose shapes are fixed and exact (Kepler's 4.6.12, key x4612, and the others in KINDS). A new exact tiling is one more entry in KINDS and one in names.
+// The idea: the pattern's symmetry maps stay WHOLE NUMBERS in the pattern's own lattice (a 60 degree or a square one);
 // only the corners of the shapes are real numbers, and they are only drawn, and tested with point-in-polygon. So comp, inv, same,
-// tileKey and the colours keep working exactly. There are no cells: one stand-in base cell per shape keeps the start-up code happy.
-//
-// Kepler's 4.6.12 (a 12-gon, a hexagon and a square meet at every corner). Lattice basis u = (1,0), v at 60 degrees; the repeat is
-// P x P lattice units (P = 48), the edge a = P/(3+sqrt 3). In real space a lattice point (x,y) is (x + y/2, y sqrt3/2).
-// ONE SPECIES PER PLACEMENT (phase 16 step 2b): 6 species, the only symmetry map is I (whole shifts of P), per repeat:
-//   0: the 12-gon, centre (0,0), first corner at 15 degrees.      1, 2: the hexagon (centre (P/3,P/3), first corner at 0 degrees) placed
-//   by I and by the half turn about the origin.                   3, 4, 5: the square (centre (P/2,0), first corner at 45 degrees)
-//   placed by I, R60 = [0,1,-1,1,0,0] and R120 = [-1,1,-1,0,0,0] about the origin.
-// G.kinds[s] = {shape, op, j}: which shape, the map that placed it, and its number among that shape's placements (for the shades).
-// (areas: 11.196 + 2 x 2.598 + 3 x 1 = 19.392 a^2 = the repeat's 0.866 P^2)
+// tileKey and the colours keep working exactly. There are no cells: one stand-in base cell per placement keeps the start-up code happy.
+// Each kind says: P (the repeat is P x P lattice units, whole), ang (60 or 90: the lattice), turn and n (the turn about the origin that the pattern repeats under,
+// and how many of it make a full turn: Spin uses them), and make(P) -> {shapes, places}: the shapes' corners in lattice units, and the places: {shape, op} with op a
+// whole-number map. A shape is placed by every op of its places; each (shape, op) is one SPECIES (S.s, one stand-in cell each), so S.count = places.length.
+// G.kinds[s] = {shape, op, j, c}: which shape, the map that placed it, its number among that shape's places (for the exports) and its shade (for the colours).
 // A paint MODE is only a rule for which records a stroke writes (FIXED.reach, recordsOf, recordsFor below); drawing, pictures, Pick,
 // Fill and the exports are those of any other design. A twin record on another placement i of the same shape is T' = op_i . op_s^-1 . T.
+// Kepler's 4.6.12 (a 12-gon, a hexagon and a square meet at every corner): lattice basis u = (1,0), v at 60 degrees; P = 48, the edge a = P/(3+sqrt 3).
+// In real space a lattice point (x,y) is (x + y/2, y sqrt3/2). Species: 0 the 12-gon (centre (0,0), first corner at 15 degrees), 1 and 2 the hexagon (centre (P/3,P/3),
+// first corner at 0 degrees) placed by I and by the half turn about the origin, 3, 4 and 5 the square (centre (P/2,0), first corner at 45 degrees) placed by I, R60 and R120.
+// (areas: 11.196 + 2 x 2.598 + 3 x 1 = 19.392 a^2 = the repeat's 0.866 P^2)
 const FIXED=(()=>{
   const SQ3=Math.sqrt(3),R60=[0,1,-1,1,0,0],R120=[-1,1,-1,0,0,0],HALF=[-1,0,0,-1,0,0],NB=16,EPS=1e-9;
   const memo=new Map();
@@ -24,16 +23,25 @@ const FIXED=(()=>{
     for(let i=0;i<n;i++){const a=(a0+360*i/n)*Math.PI/180,x=X+r*Math.cos(a),y=Y+r*Math.sin(a),v=2*y/SQ3;out.push([x-v/2,v]);}
     return out;
   };
+  const KINDS={
+    x4612:{P:48,ang:60,turn:R60,n:6,make(P){
+      const a=P/(3+SQ3);
+      return {shapes:[regular(0,0,12,a/(2*Math.sin(Math.PI/12)),15),regular(P/3,P/3,6,a,0),regular(P/2,0,4,a/Math.SQRT2,45)],
+        places:[{shape:0,op:I},{shape:1,op:I},{shape:1,op:HALF},{shape:2,op:I},{shape:2,op:R60},{shape:2,op:R120}],shade:'j',words:[['12-gon','12-gons'],['hexagon','hexagons'],['square','squares']]};
+    }}
+  };
+  const kindOf=sym=>KINDS[sym]||KINDS.x4612;
   const box=pts=>{let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const p of pts){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}return [x0,x1,y0,y1];};
-  // everything about a pattern of repeat P, worked out once
-  function build(P){
-    if(memo.has(P))return memo.get(P);
-    const a=P/(3+SQ3),shapes=[regular(0,0,12,a/(2*Math.sin(Math.PI/12)),15),regular(P/3,P/3,6,a,0),regular(P/2,0,4,a/Math.SQRT2,45)],
-      kinds=[{shape:0,op:I,j:0},{shape:1,op:I,j:0},{shape:1,op:HALF,j:1},{shape:2,op:I,j:0},{shape:2,op:R60,j:1},{shape:2,op:R120,j:2}],
-      polys=kinds.map(k=>shapes[k.shape].map(p=>ap(k.op,p[0],p[1]))),
+  // everything about a pattern, worked out once
+  function build(sym){
+    if(memo.has(sym))return memo.get(sym);
+    const K=kindOf(sym),P=K.P,M=K.make(P),shapes=M.shapes,places=M.places,njs=new Array(shapes.length).fill(0),
+      kinds=places.map(q=>({shape:q.shape,op:q.op,j:njs[q.shape]++,c:0})),
+      // a flipping map turns a polygon the other way round: put its corners back in turning order
+      polys=kinds.map(k=>{const q=shapes[k.shape].map(p=>ap(k.op,p[0],p[1]));return k.op[0]*k.op[3]-k.op[1]*k.op[2]<0?q.reverse():q;}),
       ctr=polys.map(p=>[p.reduce((t,q)=>t+q[0],0)/p.length,p.reduce((t,q)=>t+q[1],0)/p.length]),
       opInv=kinds.map(k=>inv(k.op)),twins=kinds.map(k=>kinds.map((_,i)=>i).filter(i=>kinds[i].shape===k.shape));
-    let turn=I;const turns=[];for(let i=0;i<6;i++){turns.push(turn);turn=comp(R60,turn);}   // the six sixth turns about the 12-gon
+    let turn=I;const turns=[];for(let i=0;i<K.n;i++){turns.push(turn);turn=comp(K.turn,turn);}   // the n turns about the origin
     // every copy (species, shift) whose box meets the repeat, its polygon and box in the repeat's own frame
     const base=[];
     polys.forEach((pts0,s)=>{
@@ -48,8 +56,10 @@ const FIXED=(()=>{
     const bk=[];for(let i=0;i<NB*NB;i++)bk.push([]);
     for(const c of base)for(let i=Math.max(0,Math.floor(c.box[0]/P*NB));i<=Math.min(NB-1,Math.floor(c.box[1]/P*NB));i++)
       for(let j=Math.max(0,Math.floor(c.box[2]/P*NB));j<=Math.min(NB-1,Math.floor(c.box[3]/P*NB));j++)bk[j*NB+i].push(c);
-    const info={P,polys,kinds,ctr,opInv,twins,turns,base,bk};memo.set(P,info);return info;
+    kinds.forEach(k=>k.c=k.j);
+    const info={sym,P,K,polys,kinds,ctr,opInv,twins,turns,base,bk,words:M.words};memo.set(sym,info);return info;
   }
+  const cur=()=>build(G&&G.fixed?G.sym:'x4612');
   // how far inside a convex polygon (corners in turning order) a point is: the least of the sides' cross products, in units of
   // length; >= 0 inside (negative: outside, by that far)
   function depth(pts,x,y){
@@ -59,25 +69,26 @@ const FIXED=(()=>{
   }
   return {
     name:'fixed',
-    groups:{
-      x4612:N=>{const f=build(N);return {W:N,H:N,ops:[I],polys:f.polys,kinds:f.kinds,fixed:true,locked:true,P:N};}
-    },
+    groups:Object.fromEntries(Object.keys(KINDS).map(sym=>[sym,()=>{const f=build(sym);return {W:f.P,H:f.P,ops:[I],polys:f.polys,kinds:f.kinds,fixed:true,locked:true,P:f.P,turns:f.turns.length,words:f.words};}])),
     freeAngle:{},
-    angle:60,
-    sizes:[48],
+    get angle(){return cur().K.ang;},   // the corner angle of the kind in hand (60 or 90)
+    sizes:[...new Set(Object.values(KINDS).map(k=>k.P))],   // (Detail is hidden: one size each kind)
+    kindKeys:Object.keys(KINDS),
+    pOf:sym=>kindOf(sym).P,
+    countOf:sym=>build(sym).kinds.length,
     cells:'triangles',
-    names:{x4612:['12-gon, hex, square','Kepler, 1619: a 12-sided shape, a hexagon and a square meet at every corner. The shapes are fixed and exact: you paint them. The paint switch (Inside, Flow, Matching, Spin) says where a stroke goes','Clock faces','p6m','*632','Kepler dodecagon 12-gon Archimedean 4.6.12 truncated trihexagonal exact fixed','corners 4.6.12: going round each corner you meet a square (4 sides), a hexagon (6) and a 12-gon (12)']},
+    names:{x4612:['12-gon, hex, square','Kepler, 1619: a 12-sided shape, a hexagon and a square meet at every corner. The shapes are fixed and exact: you paint them. The paint switch (Inside, Flow, Matching, Spin) says where a stroke goes','Clock faces','p6m','*632','Kepler dodecagon 12-gon Archimedean 4.6.12 truncated trihexagonal exact fixed','Corners 4.6.12: going round each corner you meet a square (4 sides), a hexagon (6) and a 12-gon (12)']},
     brushUnit:()=>1,
     cellArea:0.5,
     kernel:1,
-    // one stand-in cell per species (so S.s = [0..5] and S.h are all I); nothing asks for the cells of a fixed pattern
-    base:()=>[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0]],
-    centre:(x)=>{const f=build(FIXED.P),b=box(f.polys[x]);return [(b[0]+b[1])/2,(b[2]+b[3])/2];},
-    P:48,
+    // one stand-in cell per species (so S.s = [0..count-1] and S.h are all I); nothing asks for the cells of a fixed pattern
+    base:(N,g)=>g.kinds.map((_,i)=>[i,0]),
+    centre:(x)=>{const f=cur(),b=box(f.polys[x]);return [(b[0]+b[1])/2,(b[2]+b[3])/2];},
+    get P(){return cur().P;},
     cellAt:()=>[0,0],
     // the copy under a point: {s, t} with t a whole shift
     ownerAt(px,py){
-      const P=FIXED.P,f=build(P),m=Math.floor(px/P),n=Math.floor(py/P),x=px-m*P,y=py-n*P,
+      const f=cur(),P=f.P,m=Math.floor(px/P),n=Math.floor(py/P),x=px-m*P,y=py-n*P,
         list=f.bk[Math.min(NB-1,Math.max(0,Math.floor(y/P*NB)))*NB+Math.min(NB-1,Math.max(0,Math.floor(x/P*NB)))];
       let best=null,bd=-Infinity;
       for(let i=0;i<list.length;i++){const c=list[i],d=depth(c.pts,x,y);if(d>=-EPS)return {s:c.s,t:[1,0,0,1,c.t[4]+m*P,c.t[5]+n*P]};if(d>bd){bd=d;best=c;}}
@@ -105,7 +116,7 @@ const FIXED=(()=>{
     // every copy that meets the box [x0,x1] x [y0,y1] (lattice units, boxes of the shapes: a few more than touch it), as {s,t},
     // new ones added to the map seen (tileKey -> copy) and returned
     copiesIn(x0,y0,x1,y1,seen){
-      const P=FIXED.P,f=build(P),out=[];
+      const f=cur(),P=f.P,out=[];
       for(let m=Math.floor(x0/P)-1;m<=Math.floor(x1/P);m++)for(let n=Math.floor(y0/P)-1;n<=Math.floor(y1/P);n++)
         for(const c of f.base){
           const b=c.box;if(b[1]+m*P<x0||b[0]+m*P>x1||b[3]+n*P<y0||b[2]+n*P>y1)continue;
@@ -117,14 +128,14 @@ const FIXED=(()=>{
     // the copies that could lie on the unit [x,x+1) x [y,y+1)
     unit(x,y){const seen=new Map();FIXED.copiesIn(x,y,x+1,y+1,seen);return [...seen.values()];},
     // the polygons as shapes() gives them (the same objects every time): every corner is a junction of three shapes
-    shapes(){const f=build(FIXED.P);return f.shapesMemo||(f.shapesMemo=f.polys.map(p=>[{pts:p,chord:p.slice(),raw:p,js:[...p.keys()]}]));},
+    shapes(){const f=cur();return f.shapesMemo||(f.shapesMemo=f.polys.map(p=>[{pts:p,chord:p.slice(),raw:p,js:[...p.keys()]}]));},
     depth,
     // ----- paint modes: which records a stroke writes. recipe field pm: 'i' Inside (the tile it starts on, twins on every placement of its shape),
     // 'f' Flow (the same twins for every tile it passes), 'm' Matching (one record per tile passed: only the same shape AND direction),
     // 's' Spin (for every tile passed and each sixth turn about the 12-gons, the tile it lands on)
     // the records ({s,T}) one copy o gives in mode md
     recordsOf(o,md){
-      const f=build(FIXED.P),s=o.s,T=inv(o.t);
+      const f=cur(),s=o.s,T=inv(o.t);
       if(md==='m')return [{s,T}];
       if(md==='s'){
         const c=ap(o.t,f.ctr[s][0],f.ctr[s][1]),out=[];
@@ -155,4 +166,4 @@ const FIXED=(()=>{
 })();
 GRIDS.push(FIXED);
 const isFixedSym=sym=>gridOf(sym)===FIXED;
-$('sym').append(new Option(FIXED.names.x4612[0],'x4612'));   // (the kind-of-repeat menu is set by value)
+for(const k of FIXED.kindKeys)$('sym').append(new Option(FIXED.names[k][0],k));   // (the kind-of-repeat menu is set by value)

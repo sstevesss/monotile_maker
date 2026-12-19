@@ -42,8 +42,10 @@ const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art
 const AWAY=['Pattern','More'];
 // Push, Grow and Carve are one tool, Sculpt: its button shows the icon of the one picked last
 const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
-let sculptWith='push';
+let sculptWith='push',autoTool=false;
+let lockedFrom=null;   // the sculpt tool that was in hand when a tile that cannot be reshaped took it away (put back when the tile can be reshaped again)
 function setTool(t){
+  if(!autoTool)lockedFrom=null;
   tool=t;curveToolOn(t==='curve');if(SCULPT[t])sculptWith=t;
   document.body.dataset.inhand=t;document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===t));
   document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
@@ -156,7 +158,9 @@ function showRecent(){$('recent').replaceChildren(...recent.map(swatch));$('inkR
 function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);showRecent();
   try{localStorage.setItem('monotile-recent',JSON.stringify(recent));}catch(e){}showGrad();
   const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
+let lastPaintTool='pencil';   // the paint tool in hand last (not Pick), so a tile that cannot be reshaped can put it back in hand
 function setPaintTool(t){
+  if(t!=='pick')lastPaintTool=t;
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
   if(t!=='thread')threadOff();  // P11: another tool puts the lit thread away
@@ -331,7 +335,7 @@ $('sym').onchange=()=>symChange($('sym').value,S.count>2?1:S.count);
 function symChange(v,count){
   if(v===S.sym)return;
   if(isFixedSym(v)&&!G.fixed)cameFrom={count:S.count,sym:S.sym};
-  const cnt=isFixedSym(v)?6:count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch')};
+  const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch')};
   if(kept)load(kept.t);else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square

@@ -1461,7 +1461,7 @@ with page_with_hooks(HOOK) as (page, errors):
         found[w] = ex4.evaluate("[...document.querySelectorAll('[data-rep]')].filter(b=>!b.hidden).map(b=>b.dataset.rep).includes('x4612')")
     ex4.fill("#repFind", ""); ex4.wait_for_timeout(120)
     check("exact shapes card: in Unsculptables under Exact shapes ('true straight sides, at any angle'), named Clock faces / 12-gons, hexagons, squares / p6m, credits Kepler 1619, has its picture, and is found by Kepler, dodecagon, 12-gon, Archimedean, Clock faces, 4.6.12 and truncated trihexagonal",
-          card["group"] == "Exact shapes" and "true straight sides" in card["small"] and card["top"] == "Clock faces" and card["mid"] == "12-gon, hex, square" and card["maths"] == "p6m" and "corners 4.6.12" in card["tip"] and "*632" in card["tip"]
+          card["group"] == "Exact shapes" and "true straight sides" in card["small"] and card["top"] == "Clock faces" and card["mid"] == "12-gon, hex, square" and card["maths"] == "p6m" and "Corners 4.6.12" in card["tip"] and "*632" in card["tip"]
           and "Kepler, 1619" in card["tip"] and card["pic"] and card["shown"] and card["fixedTab"] and all(found.values()), [card, found])
     ex4.click("[data-rep=x4612]"); ex4.wait_for_timeout(500)
     picked = ex4.evaluate("""()=>({sym:S.sym,count:S.count,locked:isLocked(),art:S.art.length,rows:['detailSeg','angle','stretch'].map(i=>!!$(i).offsetParent),note:!$('fixNote').hidden,mode:!$('modeSeg').hidden})""")

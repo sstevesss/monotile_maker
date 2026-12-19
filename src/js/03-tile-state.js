@@ -17,7 +17,7 @@ function setup(N,sym){
   lookup=GRID.lookupFor(G.W,G.H,table);
 }
 function fresh(N,sym,count){
-  count=isFixedSym(sym)?6:count>2?1:count;  // exact shapes (02d): a fixed pattern always has all its shapes (6), and leaving one gives a plain tile
+  if(isFixedSym(sym)){count=FIXED.countOf(sym);N=FIXED.pOf(sym);}else count=count>2?1:count;  // exact shapes (02d): a fixed pattern always has all its shapes, one species each, and its own size; leaving one gives a plain tile
   if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
   setup(N,sym);$('detail').value=N;
   S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>G.fixed?k:count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};

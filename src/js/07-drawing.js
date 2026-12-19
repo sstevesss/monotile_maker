@@ -12,13 +12,13 @@ let MONO,COLS;
 // with two species, each gets its own family of shades
 function useTheme(name){
   MONO=THEMES[name]||THEMES.Classic;
-  COLS=[0,1,2].map(i=>[MONO[i],mix(MONO[i],0,0.2),mix(MONO[i],255,0.28),mix(MONO[i],0,0.38)]);
+  COLS=[0,1,2].map(i=>[MONO[i],mix(MONO[i],0,0.2),mix(MONO[i],255,0.28),mix(MONO[i],0,0.38),mix(MONO[i],255,0.5),mix(MONO[i],0,0.5),mix(MONO[i],255,0.68),mix(MONO[i],0,0.62)]);   // (the exact shapes, 02d, use up to eight shades of a colour: neighbours of one shape differ)
   showTileInks();
 }
 useTheme('Classic');
 function colour(s,g){
   if(G.fixed){  // exact shapes (02d): each shape has its own family of shades, one for each way it is placed
-    const k=G.kinds[s],c=COLS[k.shape][k.j];
+    const k=G.kinds[s],c=COLS[k.shape][k.c];
     return nightOn()?mix(c,8,0.78):c;
   }
   const op=G.ops.findIndex(o=>o[0]===g[0]&&o[1]===g[1]&&o[2]===g[2]&&o[3]===g[3]&&mod(g[4]-o[4],G.W)===0&&mod(g[5]-o[5],G.H)===0);
@@ -30,7 +30,7 @@ function colour(s,g){
   return nightOn()?mix(c,8,0.78):c;
 }
 // a single tile's own colour (tile exports), night tiles included
-function tileFill(s){const c=G.fixed?COLS[G.kinds[s].shape][G.kinds[s].j]:S.count===1?MONO[0]:COLS[s][0];return nightOn()?mix(c,8,0.78):c;}
+function tileFill(s){const c=G.fixed?COLS[G.kinds[s].shape][G.kinds[s].c]:S.count===1?MONO[0]:COLS[s][0];return nightOn()?mix(c,8,0.78):c;}
 function nightOn(){const n=document.getElementById('night');return !!(n&&n.checked);}
 function instances(M,W,H){
   const cs=[[0,0],[W,0],[0,H],[W,H]].map(p=>{const det=M.a*M.d-M.b*M.c,x=p[0]-M.e,y=p[1]-M.f;return [(M.d*x-M.c*y)/det,(-M.b*x+M.a*y)/det];});
