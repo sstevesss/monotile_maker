@@ -8196,7 +8196,7 @@ with page_with_hooks(HOOK) as (page, errors):
     ch.goto(page.url)
     ch.wait_for_timeout(300)
     made = ch.evaluate(CHARACTERS8)
-    check("characters: every one fits every kind of repeat, in one piece, with no gaps, and reopens as saved", not made["bad"] and made["n"] >= 400 and made["none"] <= 4, made)
+    check("characters: every one fits every kind of repeat, in one piece, with no gaps, and reopens as saved", not made["bad"] and made["n"] >= 400 and made["none"] <= 5, made)   # the misses are Cookie with two tiles on p6 and on the hexagon kinds (tp1, tpg, tpgg, tpgg2): one more allowed for each new hexagon kind
     T8 = made["T"]
     check("characters: Pebble has the shortest edge, Zigzag and Hedgehog the sharp corners, Hedgehog the most, Octopus longer edges than Ribbon, Stretch longer tiles",
           T8["Pebble"][1] == min(v[1] for k, v in T8.items() if k != "Stretch") and T8["Zigzag"][0] > 2 * T8["Cookie"][0] and T8["Hedgehog"][0] > T8["Zigzag"][0] and T8["Octopus"][1] > T8["Ribbon"][1], T8)
