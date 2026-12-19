@@ -49,7 +49,7 @@ function galleryThumb(){
     const a=$('ac'),s=Math.min(a.width,a.height)*0.6;
     c.drawImage(a,(a.width-s)/2,(a.height-s)/2,s,s,0,0,W,W);
   }else{
-    const M0=screen(),k=(W/2.4)/(S.N*M0.s),M={a:M0.a*k,b:M0.b*k,c:M0.c*k,d:M0.d*k,s:M0.s*k},mid=S.N/2;
+    const M0=flatScreen(),k=(W/2.4)/(S.N*M0.s),M={a:M0.a*k,b:M0.b*k,c:M0.c*k,d:M0.d*k,s:M0.s*k},mid=S.N/2;
     M.e=W/2-(M.a+M.c)*mid;M.f=W/2-(M.b+M.d)*mid;
     render(c,M,W,W,1,{lines:$('lines').checked});
   }

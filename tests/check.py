@@ -491,6 +491,26 @@ PH_ONE = ("async ([url,sym])=>{await (" + PH_SET.strip() + ")([sym||'p1',1,45]);
 
 PH_QPTS = """()=>{const g=S.art[0].g,Bi=invA(Bm());return [[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]].map(([a,b])=>{const x=a*g.F[0]+b*g.F[2],y=a*g.F[1]+b*g.F[3];return [g.o[0]+Bi[0]*x+Bi[2]*y,g.o[1]+Bi[1]*x+Bi[3]*y];});}"""
 
+# Spiral view (phase 18a, 07b): the map from a screen point to the lattice, for one centre, two centres and rings
+SPIRAL_MAP = r"""([sym,count])=>{
+ const g=GRIDS.find(g=>g.groups[sym]);const N=g.sizes[0];$('detail').value=N;$('sym').value=sym;fresh(N,sym,count);setSlider('zoom',32);
+ spiral.on=true;const out={sym,count,res:[]};let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(const kind of ['one','two','rings']){
+  spiral.kind=kind;spiral.fixKey=null;spiral.wm=6;spiral.wn=kind==='rings'?0:2;spFix();
+  const PP=spPar();let badP=0,worst=0;
+  for(let i=0;i<200;i++){const p=[rnd()*cv.clientWidth,rnd()*cv.clientHeight];
+    const c1=Math.hypot(p[0]-PP.mx-(PP.two?PP.c*PP.R*PP.z:0),p[1]-PP.my),c2=Math.hypot(p[0]-PP.mx+(PP.two?PP.c*PP.R*PP.z:0),p[1]-PP.my);if(Math.min(c1,c2)<30){i--;continue;}
+    hover=p;const M=screen(),gg=toGrid(...p),q=P(M,...gg);const e=Math.hypot(q[0]-p[0],q[1]-p[1]);worst=Math.max(worst,e);if(e>1e-6)badP++;}
+  // both sides of the ray
+  const R=PP.R*PP.z;let badR=0,badC=0;
+  for(let i=0;i<20;i++){const x=PP.two?PP.mx+(rnd()*1.6-0.8)*PP.c*R:PP.mx-R*(0.2+rnd()*2),y=PP.my,eps=1e-7;
+    const gU=toGrid(x,y-eps),gL=toGrid(x,y+eps),d=[gU[0]-gL[0],gU[1]-gL[1]],V=PP.Vl;
+    const s=Math.abs(d[0]-V[0])<1e-3&&Math.abs(d[1]-V[1])<1e-3||Math.abs(d[0]+V[0])<1e-3&&Math.abs(d[1]+V[1])<1e-3;if(!s)badR++;
+    const a=ownerAt(gU[0]+0.013,gU[1]+0.013),b=ownerAt(gL[0]+0.013,gL[1]+0.013);if(colour(a.s,a.t)!==colour(b.s,b.t))badC++;}
+  out.res.push([kind,spiral.m,spiral.n,badP,+worst.toExponential(1),badR,badC]);}
+ hover=null;spiral.on=false;return out;}"""
+SPIRAL_KINDS = [("p1", 1), ("p3", 1), ("p4", 1), ("pg", 1), ("cm", 1), ("p6m", 1), ("tp1", 1), ("tpgg", 1), ("fp6", 1), ("x4612", 1), ("p1", 2), ("p4g", 2)]
+
 failures = []
 
 
@@ -10995,6 +11015,17 @@ with page_with_hooks(HOOK) as (page, errors):
     check("the repeat cards scroll when dragged with the mouse (not picking one), and a click after still picks",
           dragged[0] > 40 and dragged[1] == sym0 and clicked != sym0, [dragged, sym0, clicked])
     check("no errors in the browser console", not errors, errors[:3])
+
+    # ----- spiral view (phase 18a): the map is exact: the flat map at the pointer matches it, the two sides of the ray differ by exactly one V and show the same colour
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    for sym, count in SPIRAL_KINDS:
+        r = page.evaluate(SPIRAL_MAP, [sym, count])
+        for kind, m, n, bad_p, worst, bad_r, bad_c in r["res"]:
+            check(f"spiral map {sym} x{count}, {kind} (m={m}, n={n}): P(screen, toGrid(p)) = p at 200 points (worst {worst:g} px), the ray's two sides differ by exactly V, with the same colour",
+                  bad_p == 0 and worst < 1e-6 and bad_r == 0 and bad_c == 0, [bad_p, worst, bad_r, bad_c])
+    check("no errors in the browser console (spiral map)", not errors, errors[:3])
 
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re
