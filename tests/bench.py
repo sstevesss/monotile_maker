@@ -186,9 +186,9 @@ return R;}"""
 # handlers since the last frame, plus drawing). Under 16 ms keeps 60 frames a second. Printed as the middle (p50) and the 95th
 # percentile (p95) frame, and how long letting go takes (tidying, moving paint).
 FRAME_SETUP = """([N,sym,painted])=>{const $=id=>document.getElementById(id);
- $('sym').value=sym;$('detail').value=N;__t.fresh(N,sym,1);__t.setSlider('zoom',32);__t.setSlider('rot',0);
+ $('sym').value=sym;$('detail').value=N;if(sym[0]==='x')__t.fresh(FIXED.pOf(sym),sym,FIXED.countOf(sym));else __t.fresh(N,sym,1);__t.setSlider('zoom',sym[0]==='x'?60:32);__t.setSlider('rot',0);
  if(painted==='busy'||painted==='busy3')window.__busy(N,painted==='busy3'?3:1);
- else if(painted){const a=new Uint8Array(768*768);for(let i=0;i<a.length;i++)a[i]=(i>>9)%3;a.stamp=1e6;__t.S.paint=[a,null];}
+ else if(painted===true){const a=new Uint8Array(768*768);for(let i=0;i<a.length;i++)a[i]=(i>>9)%3;a.stamp=1e6;__t.S.paint=[a,null];}
  __t.cache=null;__t.refresh();
  const f=window.__f||(window.__f={busy:[],cur:0,up:0,on:false});f.busy=[];f.cur=0;f.up=0;
  if(!window.__wrapped){window.__wrapped=1;
@@ -199,6 +199,34 @@ FRAME_SETUP = """([N,sym,painted])=>{const $=id=>document.getElementById(id);
 FRAME_READ = """()=>{const f=window.__f;f.on=false;const b=f.busy.slice().sort((x,y)=>x-y),q=p=>b.length?+b[Math.min(b.length-1,Math.floor(p*b.length))].toFixed(1):0;
  return [q(0.5),q(0.95),b.length,+f.up.toFixed(1)];}"""
 
+
+PH_CAT = r"""(w=480,h=360)=>{
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#8fd3c8');g.addColorStop(1,'#3a8fb7');x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.fillStyle='#e8a03a';x.beginPath();x.moveTo(110,150);x.lineTo(130,35);x.lineTo(215,95);x.closePath();x.fill();
+  x.beginPath();x.moveTo(370,150);x.lineTo(345,25);x.lineTo(265,95);x.closePath();x.fill();
+  x.fillStyle='#f4c9c0';x.beginPath();x.moveTo(135,125);x.lineTo(138,68);x.lineTo(188,100);x.closePath();x.fill();
+  x.fillStyle='#f0ad4a';x.beginPath();x.ellipse(240,205,150,118,0,0,2*Math.PI);x.fill();
+  x.strokeStyle='#b5651d';x.lineWidth=9;x.lineCap='round';
+  for(const dx of [-22,0,22]){x.beginPath();x.moveTo(240+dx*1.2-20,100);x.lineTo(240+dx*1.2-14,135);x.stroke();}
+  x.fillStyle='#fff';x.beginPath();x.ellipse(180,190,30,26,0,0,2*Math.PI);x.fill();x.beginPath();x.ellipse(305,192,30,14,0,0,2*Math.PI);x.fill();
+  x.fillStyle='#1c6b3a';x.beginPath();x.ellipse(186,192,13,22,0,0,2*Math.PI);x.fill();x.beginPath();x.ellipse(312,193,12,12,0,0,2*Math.PI);x.fill();
+  x.fillStyle='#000';x.beginPath();x.ellipse(186,192,5,15,0,0,2*Math.PI);x.fill();
+  x.fillStyle='#d9576b';x.beginPath();x.moveTo(225,235);x.lineTo(255,235);x.lineTo(240,255);x.closePath();x.fill();
+  x.strokeStyle='#5a2d0c';x.lineWidth=4;x.beginPath();x.moveTo(240,255);x.lineTo(240,272);x.stroke();
+  x.beginPath();x.arc(218,272,22,0,0.9*Math.PI);x.stroke();x.beginPath();x.arc(262,272,22,0.1*Math.PI,Math.PI);x.stroke();
+  x.lineWidth=3;x.strokeStyle='#fff';
+  for(const [dy,dx] of [[-10,70],[8,80],[26,70]]){x.beginPath();x.moveTo(280,250);x.lineTo(280+dx*1.5,250+dy*1.4);x.stroke();}
+  for(const [dy,dx] of [[-4,70],[18,70]]){x.beginPath();x.moveTo(200,250);x.lineTo(200-dx*1.5,250+dy*1.4);x.stroke();}
+  x.fillStyle='#c62f4b';x.beginPath();x.moveTo(300,330);x.lineTo(345,305);x.lineTo(345,355);x.closePath();x.fill();x.beginPath();x.moveTo(300,330);x.lineTo(255,305);x.lineTo(255,355);x.closePath();x.fill();
+  x.fillStyle='#000';x.fillRect(64,0,64,64);x.fillStyle='#ffe14d';x.fillRect(64,0,54,54);
+  return c;}"""
+# phase 12: three photos (a cat face of 480 x 360 and two a little bigger, brought in as a person's files are: drawn again, shrunk
+# to 1024 on the long side, kept as WebP) in the tile in the middle of the view; the drag rows then time push or paint over them
+PHOTO_SETUP = """async()=>{const cat=(@CAT@);const f=window.__f;
+ for(const [w,h] of [[480,360],[500,375],[520,390]]){const c=cat(w,h),b=await new Promise(r=>c.toBlob(r,'image/png'));
+  const {url,bmp}=await photoPrepare(new File([b],'cat.png',{type:'image/png'}));photoPlace(picPut(url,bmp));await new Promise(r=>setTimeout(r,60));}
+ sel=null;setTool('push');cache=null;draw();f.busy=[];f.cur=0;f.up=0;}""".replace("@CAT@", PH_CAT.strip())
 
 
 def to_paint(page):
@@ -231,6 +259,8 @@ def magic_brush(page, key):
 
 def frames(page, label, n, sym, key, painted=False):
     page.evaluate(FRAME_SETUP, [n, sym, painted])
+    if painted == "photos":
+        page.evaluate(PHOTO_SETUP)
     if key.startswith("draw"):
         to_paint(page)
         page.click("#brushBtn")
@@ -277,6 +307,16 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     page.reload()
     page.wait_for_timeout(300)
     page.evaluate(BUSY)
+    if __import__("os").environ.get("BENCH_ONLY") == "photos":   # just the photo rows (phase 12): BENCH_ONLY=photos python tests/bench.py
+        for n, sym in (("64", "p1"), ("72", "p6"), ("72", "p6m"), ("72", "x33336")):
+            if sym in ("p1", "p6"):
+                frames(page, f"{n} {sym} push", int(n), sym, "1")
+                frames(page, f"{n} {sym} push busy", int(n), sym, "1", "busy")
+                frames(page, f"{n} {sym} push 3 photos", int(n), sym, "1", "photos")
+            frames(page, f"{n} {sym} paint", int(n), sym, "draw")
+            frames(page, f"{n} {sym} paint 3 photos", int(n), sym, "draw", "photos")
+        print("errors", errors)
+        raise SystemExit
     for script in (MAIN, BUSY_MAIN, APERIODIC):
         for name, ms in page.evaluate(script).items():
             print(f"{name:36}{ms:>9}")
@@ -344,4 +384,9 @@ with page_with_hooks(HOOK, 989, 900) as (page, errors):  # same drawing size as 
     frames(page, "64 p1 push busy 3 layers", 64, "p1", "1", "busy3")
     frames(page, "64 p1 push busy", 64, "p1", "1", "busy")
     frames(page, "72 p6 push busy", 72, "p6", "1", "busy")
+    # phase 12: push and paint over three photos
+    for n, sym in (("64", "p1"), ("72", "p6")):
+        frames(page, f"{n} {sym} push 3 photos", int(n), sym, "1", "photos")
+    for n, sym in (("64", "p1"), ("72", "p6m"), ("72", "x33336")):
+        frames(page, f"{n} {sym} paint 3 photos", int(n), sym, "draw", "photos")
     print("errors", errors)

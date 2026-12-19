@@ -62,4 +62,4 @@ Never run it without `--holiday` unless the starters should change too. No never
 - Repeat library pictures drawn straight (I9): pushed 2026-12-18.
 - Phase 11 print kit: first version live; pushed tiles fall back to row packing (about half as many per sheet).
 - Phase 16 step 3 (2026-12-19, **built, pushed**): seven more exact tilings (Poker chips, Picture frames, Windswept, Seesaw, Cairo paving, Daisies, Hex stars) beside Clock faces; see CODE-NOTES "Phase 16 step 3".
-- Phase 12 (photos in tiles) not started. See ROADMAP for the rest.
+- Phase 12 version A (photos in tiles, 2026-12-19, **built, not pushed**): see ROADMAP "Phase 12 notes" and CODE-NOTES "Phase 12 version A". Version B (bending a picture with the tile) not started. See ROADMAP for the rest.

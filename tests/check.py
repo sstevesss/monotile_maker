@@ -434,7 +434,7 @@ PH_CAT = r"""(w=480,h=360)=>{
   for(const [dy,dx] of [[-10,70],[8,80],[26,70]]){x.beginPath();x.moveTo(280,250);x.lineTo(280+dx*1.5,250+dy*1.4);x.stroke();}
   for(const [dy,dx] of [[-4,70],[18,70]]){x.beginPath();x.moveTo(200,250);x.lineTo(200-dx*1.5,250+dy*1.4);x.stroke();}
   x.fillStyle='#c62f4b';x.beginPath();x.moveTo(300,330);x.lineTo(345,305);x.lineTo(345,355);x.closePath();x.fill();x.beginPath();x.moveTo(300,330);x.lineTo(255,305);x.lineTo(255,355);x.closePath();x.fill();
-  x.fillStyle='#000';x.fillRect(0,0,64,64);x.fillStyle='#ffe14d';x.fillRect(0,0,54,54);
+  x.fillStyle='#000';x.fillRect(64,0,64,64);x.fillStyle='#ffe14d';x.fillRect(64,0,54,54);
   return c;}"""
 # a view for the photo checks: the kind of repeat (and the pair for two tiles), guides off, the welcome put away, Paint
 PH_SET = """async ([sym,count,zoom])=>{
