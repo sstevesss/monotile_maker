@@ -473,6 +473,24 @@ def data_bytes(url):
     import base64
     return base64.b64decode(url.split(",", 1)[1])
 
+
+def ph_fresh(page, storage=None):
+    """an empty page (storage cleared, the welcome note put away), as the photo checks start; `storage` puts values in first"""
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    for key, value in (storage or {}).items():
+        page.evaluate("([k,v])=>localStorage.setItem(k,v)", [key, value])
+    page.reload()
+    page.wait_for_timeout(400)
+
+
+# a picture of noise, a few hundred thousand characters long (for the "no room left" check)
+PH_NOISE = """()=>{const c=document.createElement('canvas');c.width=c.height=260;const x=c.getContext('2d'),d=x.createImageData(260,260);let s=7;
+  for(let i=0;i<d.data.length;i++){s=(s*1103515245+12345)&0x7fffffff;d.data[i]=i%4===3?255:(s>>16)&255;}x.putImageData(d,0,0);return c.toDataURL('image/png');}"""
+# the quad picture in the tile in the middle (as the Photo button does it), and what the page then holds
+PH_ONE = ("async ([url,sym])=>{await (" + PH_SET.strip() + ")([sym||'p1',1,45]);const id=await (" + PH_PUT.strip() + ")(url);photoPlace(id);await new Promise(r=>setTimeout(r,150));return id;}")
+
+PH_QPTS = """()=>{const g=S.art[0].g,Bi=invA(Bm());return [[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]].map(([a,b])=>{const x=a*g.F[0]+b*g.F[2],y=a*g.F[1]+b*g.F[3];return [g.o[0]+Bi[0]*x+Bi[2]*y,g.o[1]+Bi[1]*x+Bi[3]*y];});}"""
+
 failures = []
 
 
@@ -2194,7 +2212,6 @@ with page_with_hooks(HOOK) as (page, errors):
     # ----- photos, recipe: what the recipe holds, where it lies, and what undo, redo and hide do
     page.evaluate(PH_SET, ["p1", 1, 45])
     url = page.evaluate(PH_QUAD)
-    PH_QPTS = """()=>{const g=S.art[0].g,Bi=invA(Bm());return [[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]].map(([a,b])=>{const x=a*g.F[0]+b*g.F[2],y=a*g.F[1]+b*g.F[3];return [g.o[0]+Bi[0]*x+Bi[2]*y,g.o[1]+Bi[1]*x+Bi[3]*y];});}"""
     r = page.evaluate("""async (url)=>{
       const id=await (%s)(url),n0=S.art.length;photoPlace(id);const g=S.art[0].g,out={};
       out.recipe=JSON.stringify(Object.keys(g).sort());out.id=g.id===id;out.o=g.o.length===2&&g.F.length===4;out.recs=S.art.length-n0;
@@ -2281,6 +2298,7 @@ with page_with_hooks(HOOK) as (page, errors):
     stored = data_bytes(r["url"])
     check("photos: a picture file is stored as a WebP the program drew itself, without the place text or any camera block (the stored bytes were searched)",
           r["url"].startswith("data:image/webp;base64,") and PH_MARK.encode() not in stored and b"Exif" not in stored and b"52.52" not in stored, r["url"][:40])
+    check("photos: the whole design as saved holds neither the place text nor a camera block", PH_MARK not in page.evaluate("JSON.stringify(project())") and "Exif" not in data_bytes(page.evaluate("PICS.get(S.art[0].g.id).url")).decode("latin-1"))
     near = lambda a, b: all(abs(x - y) < 60 for x, y in zip(a, b))
     check("photos: the turn tag is honoured: the 96 x 48 picture became 48 x 96 and its corners are cyan, yellow, red, magenta (top left, top right, bottom left, bottom right)",
           (r["w"], r["h"]) == (48, 96) and near(r["tl"], (0, 255, 255)) and near(r["tr"], (255, 255, 0)) and near(r["bl"], (255, 0, 0)) and near(r["br"], (255, 0, 255)), r)
@@ -2358,6 +2376,212 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("photoPick()")
     check("photos: in the never-repeating editor the Photo button is not on screen and the command says why", not page.is_visible("#photoBtn") and "tiles that repeat" in page.evaluate("$('status').textContent"), page.evaluate("$('status').textContent"))
     page.evaluate("aper.leave()")
+    # ----- photos, files: Save writes a version 5 file with the picture inside; it opens again on an empty page, picture and all; a design without a photo still saves as version 4
+    import pathlib
+    ph_fresh(page)
+    url = page.evaluate(PH_QUAD)
+    page.evaluate(PH_ONE, [url, "p4"])
+    page.evaluate("cmdPaint('pencil');guides=false")
+    light = page.evaluate("JSON.stringify(project('light'))")
+    file = downloads(page, ["save"], "photos")[0]
+    text = pathlib.Path(file.path()).read_text(encoding="utf-8")
+    w = json.loads(text)
+    ids = [k for k in w["design"].get("pics", {})]
+    check("photos: Save writes a version 5 file whose design holds the picture (one id, a png data URL) and the photo's recipe",
+          w["v"] == 5 and len(ids) == 1 and w["design"]["pics"][ids[0]].startswith("data:image/png;base64,") and any(g.get("k") == "photo" and g.get("id") == ids[0] for g in w["design"]["art"]["g"]), [w["v"], ids])
+    check("photos: the file holds no web address and no script (nothing outside the picture's own data)", "http" not in text and "<script" not in text.lower(), len(text))
+    ph_fresh(page)
+    ok = page.evaluate("t=>openFile(t,'photo.json')", text)
+    page.evaluate("guides=false;redraw()")
+    page.wait_for_timeout(500)
+    shown = page.evaluate("(%s)" % PH_PIX.strip(), page.evaluate(PH_QPTS))
+    check("photos: the file opens on an empty page (nothing was in memory): the picture is back, upright, on its tile", ok and page.evaluate("S.art.length===1&&S.art[0].g.k==='photo'&&S.sym==='p4'") and shown == ["y", "m", "c", "r"], [ok, shown])
+    ph_fresh(page)
+    page.evaluate("(([t])=>openFile(t,'v4.json'))", [(TESTS / "saves" / "v4-p6-gradients-p1.json").read_text(encoding="utf-8")])
+    v4 = page.evaluate("(()=>{const w=project();return [w.v,Object.keys(w.design).sort().join(),JSON.stringify(w.design)]})()")
+    check("photos: a design without a photo still saves as version 4 and has no pictures part", v4[0] == 4 and "pics" not in v4[1] and "picKept" not in v4[1], v4[:2])
+    # the same design saved by the page as it was before photos (origin/main): identical text
+    import subprocess, tempfile
+    try:
+        old_html = subprocess.run(["git", "show", "origin/main:index.html"], cwd=str(ROOT), capture_output=True, check=True).stdout.decode("utf-8")
+    except Exception:
+        old_html = None
+    if old_html:
+        with tempfile.TemporaryDirectory() as folder:
+            old_file = pathlib.Path(folder) / "old.html"
+            old_file.write_text(old_html, encoding="utf-8")
+            op = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+            op.add_init_script("window.noIdeaTip=1;window.keepPanel=true")
+            op.goto(old_file.as_uri())
+            op.wait_for_timeout(400)
+            op.evaluate("localStorage.setItem('monotile-hello','1')")
+            old_v4 = op.evaluate("(t)=>{openFile(t,'v4.json');const w=project();return JSON.stringify(w.design)+'|'+w.v}", (TESTS / "saves" / "v4-p6-gradients-p1.json").read_text(encoding="utf-8"))
+            check("photos: that design's saved text is the same, character for character, as the page before photos saves it", old_v4 == v4[2] + "|4", [len(old_v4), len(v4[2])])
+            # an older page meets a version 5 file: it must refuse it and leave what is open alone
+            op.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+            op.reload()
+            op.wait_for_timeout(300)
+            before = op.evaluate("JSON.stringify([S.sym,S.art.length,S.s.length])")
+            res = op.evaluate("(t)=>{const ok=openFile(t,'photo.json');return [ok,$('status').textContent,JSON.stringify([S.sym,S.art.length,S.s.length])]}", text)
+            check("photos: the page before photos refuses a version 5 file with its 'newer version' message and leaves its own tile alone", res[0] is False and "newer version of Monotile Sculptor" in res[1] and res[2] == before, res)
+            print("      older page, on a version 5 file:", res[1])
+            # and a version 5 autosave left in the browser (the visit before an older page was opened): the older page starts a plain tile, without an error
+            errs = []
+            op.on("pageerror", lambda e: errs.append(str(e)))
+            op.evaluate("(t)=>localStorage.setItem('monotile',t)", light)
+            op.reload()
+            op.wait_for_timeout(400)
+            st = op.evaluate("[S.sym,S.art.length,document.body.innerText.length>0]")
+            check("photos: the page before photos, opened on a version 5 autosave, starts with a plain tile and no error", st[1] == 0 and not errs, [st, errs])
+            op.close()
+    # the sample of version 5 kept with the other old saves opens, picture and all
+    ph_fresh(page)
+    ok = page.evaluate("t=>openFile(t,'v5-p4-photo.json')", (TESTS / "saves" / "v5" / "p4-photo.json").read_text(encoding="utf-8"))
+    page.evaluate("guides=false;sel=null;redraw()")
+    page.wait_for_timeout(400)
+    shown = page.evaluate("(%s)" % PH_PIX.strip(), page.evaluate(PH_QPTS))
+    check("photos: the version 5 sample in tests/saves/v5 opens: p4, one photo, its four quarters in place", ok and page.evaluate("S.sym==='p4'&&S.art.length===1") and shown == ["y", "m", "c", "r"], [ok, shown])
+    # ----- photos, files read strictly: a picture that is not a plain, small PNG/JPEG/WebP data URL, a missing or odd id, an extra field: the file is refused and the open design is left alone
+    ph_fresh(page)
+    url = page.evaluate(PH_QUAD)
+    page.evaluate(PH_ONE, [url, "p4"])
+    good = json.dumps(page.evaluate("project()"))
+    ph_fresh(page)
+    page.evaluate("fresh(32,'p2',1);cache=null;refresh()")
+    base_state = page.evaluate("JSON.stringify([S.sym,S.art.length,S.s.length])")
+    w = json.loads(good)
+    pid = list(w["design"]["pics"])[0]
+    pngdata = w["design"]["pics"][pid]
+    big_png = "data:image/png;base64," + "iVBORw0KGgoAAAANSUhEUgAAD6AAAA+gCAYAAAA" + "A" * 1_000_000
+    svg = "data:image/svg+xml;base64," + __import__("base64").b64encode(b"<svg xmlns='http://www.w3.org/2000/svg' onload='alert(1)'/>").decode()
+    nine = {("p%012x" % i): pngdata for i in range(9)}
+
+    def variant(f):
+        v = json.loads(good)
+        f(v["design"])
+        return json.dumps(v)
+    cases = {
+        "a web address": variant(lambda d: d["pics"].__setitem__(pid, "http://example.com/a.png")),
+        "an SVG data address": variant(lambda d: d["pics"].__setitem__(pid, svg)),
+        "a PNG that is not one": variant(lambda d: d["pics"].__setitem__(pid, "data:image/png;base64,AAAAAAAAAAAAAAAAAAAAAAAA")),
+        "a picture that is another picture's (id is not its fingerprint)": variant(lambda d: d.__setitem__("pics", {pid: "data:image/png;base64," + __import__("base64").b64encode(b"\x89PNG\r\n\x1a\n" + b"\0" * 8 + b"\0\0\0\x08\0\0\0\x08\x08\x06\0\0\0").decode()})),
+        "no picture for a photo (id missing)": variant(lambda d: d.pop("pics")),
+        "a picture with an odd id": variant(lambda d: d.__setitem__("pics", {'"><b>': pngdata})),
+        "a photo with an odd id": variant(lambda d: [g.__setitem__("id", "../x") for g in d["art"]["g"] if g.get("k") == "photo"]),
+        "a huge picture text": variant(lambda d: d["pics"].__setitem__(pid, big_png)),
+        "nine pictures": variant(lambda d: d.__setitem__("pics", {**d["pics"], **nine})),
+        "a photo with a colour": variant(lambda d: [g.__setitem__("c", "#ff0000") for g in d["art"]["g"] if g.get("k") == "photo"]),
+        "a photo with a paint mode": variant(lambda d: [g.__setitem__("pm", "f") for g in d["art"]["g"] if g.get("k") == "photo"]),
+        "a flat photo (F cannot turn back)": variant(lambda d: [g.__setitem__("F", [1, 0, 2, 0]) for g in d["art"]["g"] if g.get("k") == "photo"]),
+        "pictures that are a list": variant(lambda d: d.__setitem__("pics", [pngdata])),
+    }
+    for name, txt in cases.items():
+        res = page.evaluate("(t)=>{const ok=openFile(t,'x.json');return [ok,$('status').textContent,JSON.stringify([S.sym,S.art.length,S.s.length]),document.querySelectorAll('[onload]').length]}", txt)
+        check(f"photos: a file with {name} is refused, says so, and the design that was open is untouched", res[0] is False and res[2] == base_state and not res[3] and res[1] != "", [res[0], res[1][:90]])
+    res = page.evaluate("(t)=>{const ok=openFile(t,'x.json');return [ok,S.art.length]}", good)
+    check("photos: the unchanged file still opens (so the refusals above were for the changes made)", res == [True, 1], res)
+    # ----- photos, autosave: the autosave stays small (ids only), the picture is kept apart and written once; reload brings it back; Undo after Delete then autosave and Redo keeps it; a full browser says so
+    ph_fresh(page)
+    url = page.evaluate(PH_QUAD)
+    pid = page.evaluate(PH_ONE, [url, "p4"])
+    page.evaluate("guides=false;redraw()")
+    page.wait_for_timeout(1000)
+    st = page.evaluate("({auto:localStorage.getItem('monotile'),pics:localStorage.getItem('monotile-pics'),use:localStorage.getItem('monotile-picuse')})")
+    check("photos: the autosave names the picture and holds no picture data; the picture is kept apart, once",
+          st["auto"] and "data:image" not in st["auto"] and pid in st["auto"] and st["pics"] and st["pics"].count("data:image/png") == 1 and pid in st["use"], [len(st["auto"] or ""), len(st["pics"] or "")])
+    page.reload()
+    page.wait_for_timeout(700)
+    page.evaluate("guides=false;redraw()")
+    page.wait_for_timeout(300)
+    shown = page.evaluate("(%s)" % PH_PIX.strip(), page.evaluate(PH_QPTS))
+    check("photos: after a reload (nothing in memory) the photo is back from the autosave and shows its four quarters", page.evaluate("S.art.length===1&&S.art[0].g.k==='photo'") and shown == ["y", "m", "c", "r"], shown)
+    # delete it, let the autosave run, undo, autosave, redo: the picture must be there each time it is wanted
+    r = page.evaluate("""async ()=>{const g=S.art[0].g;sel={items:[{g,h:[1,0,0,1,0,0]}],...selBox([{g,h:[1,0,0,1,0,0]}],screen()),art:S.art};selDelete();
+      await new Promise(r=>setTimeout(r,900));const gone=[S.art.length,localStorage.getItem('monotile-pics')];
+      undo();await new Promise(r=>setTimeout(r,900));const back=[S.art.length,localStorage.getItem('monotile-pics')];
+      redo();await new Promise(r=>setTimeout(r,900));const again=[S.art.length,localStorage.getItem('monotile-pics')];
+      undo();await new Promise(r=>setTimeout(r,900));
+      return {gone:[gone[0],(gone[1]||'').includes('data:image')],back:[back[0],(back[1]||'').includes('data:image')],again:[again[0],(again[1]||'').includes('data:image')],id:S.art[0]&&S.art[0].g.id,has:PICS.has(S.art[0].g.id),ready:picReady(S.art[0].g.id)};}""")
+    check("photos: Delete, autosave, Undo, autosave, Redo, Undo: the picture is kept apart only while a design uses it, and the photo comes back with its picture each time",
+          r["gone"] == [0, False] and r["back"] == [1, True] and r["again"] == [0, False] and r["has"] and r["ready"], r)
+    page.evaluate("guides=false;redraw()")
+    page.reload()
+    page.wait_for_timeout(700)
+    check("photos: after those steps and a reload the photo is still there", page.evaluate("S.art.length===1&&S.art[0].g.k==='photo'&&picReady(S.art[0].g.id)||PICS.has(S.art[0].g.id)"))
+    # a full browser: no room for the picture: the page says so and the design is not lost (it opens from My designs next time)
+    ph_fresh(page)
+    big = page.evaluate(PH_NOISE)
+    r = page.evaluate("""async (big)=>{
+      let n=0;try{for(;;){localStorage.setItem('filler'+n,'x'.repeat(100000));n++;}}catch(e){}
+      let m=0;try{for(;;){localStorage.setItem('small'+m,'x'.repeat(1000));m++;}}catch(e){}
+      for(let i=1;i<=70;i++)localStorage.removeItem('small'+(m-i));   // about 70 000 characters of room: the design's autosave fits, the picture does not
+      const id=picPut(big);await picDecode(id);photoPlace(id);await new Promise(r=>setTimeout(r,1200));
+      const say=$('status').textContent,toobig=localStorage.getItem('monotile-toobig'),auto=!!localStorage.getItem('monotile');
+      return {say,toobig,auto,len:big.length,n};}""", big)
+    check("photos: when the browser has no room for the picture, a plain message says so and the design is marked to open from My designs next time",
+          "no room" in r["say"] and "My designs" in r["say"] and "monotile" in (r["toobig"] or ""), r)
+    page.evaluate("async ()=>{await galleryFlush();for(const k of Object.keys(localStorage))if(/^(filler|small)/.test(k))localStorage.removeItem(k);}")
+    page.reload()
+    page.wait_for_timeout(1500)
+    r = page.evaluate("[S.art.length,S.art[0]&&S.art[0].g.k,S.art[0]&&(picReady(S.art[0].g.id)||PICS.has(S.art[0].g.id))]")
+    check("photos: after that, a reload opens the whole design, photo and all, from My designs", r == [1, "photo", True], r)
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    # ----- photos, My designs, versions, copies, the other mode: all of them carry the picture
+    ph_fresh(page)
+    url = page.evaluate(PH_QUAD)
+    pid = page.evaluate(PH_ONE, [url, "p4"])
+    r = page.evaluate("""async ()=>{await galleryFlush();await galleryVersion();await galleryDuplicate();
+      const all=await galleryAll(),out=all.map(e=>{const d=JSON.parse(e.data).design;return [e.name,!!d.pics&&Object.keys(d.pics).length,JSON.parse(e.data).v];});
+      return out;}""")
+    check("photos: the design in My designs, a saved version of it and its duplicate each carry the picture (as version 5)", len(r) >= 3 and all(x[1] == 1 and x[2] == 5 for x in r), r)
+    # a backup file holds them too, and restoring it brings a design back that opens with its photo
+    r = page.evaluate("""async ()=>{const all=await galleryAll();const e=all[0];
+      localStorage.clear();localStorage.setItem('monotile-hello','1');return e.data.length;}""")
+    page.reload()
+    page.wait_for_timeout(500)
+    r2 = page.evaluate("""async ()=>{const all=await galleryAll(),e=all[0];const ok=openFile(e.data,'entry');await new Promise(r=>setTimeout(r,300));return [ok,S.art.length,S.art[0]&&S.art[0].g.k,picReady(S.art[0].g.id)||PICS.has(S.art[0].g.id)];}""")
+    check("photos: a My designs entry opened on a fresh page (autosave and picture store wiped) brings the photo back", r2[0] and r2[1] == 1 and r2[2] == "photo" and r2[3], r2)
+    # One tile / Two tiles: the photo of one is kept while the other is shown
+    ph_fresh(page)
+    pid = page.evaluate(PH_ONE, [url, "p4"])
+    r = page.evaluate("""async ()=>{setMode(2);await new Promise(r=>setTimeout(r,200));const two=S.art.length;setMode(1);await new Promise(r=>setTimeout(r,300));
+      const g=S.art[0]&&S.art[0].g;return {two,one:S.art.length,k:g&&g.k,ready:g&&(picReady(g.id)||PICS.has(g.id)),mode1:localStorage.getItem('monotile-mode1')};}""")
+    check("photos: Two tiles shows no photo of the one-tile design, and One tile brings it back; the kept copy names the picture and holds none", r["two"] == 0 and r["one"] == 1 and r["k"] == "photo" and r["ready"] and "data:image" not in (r["mode1"] or ""), r)
+    # ----- photos, copy and paste: to another design, and from another tab (the picture comes along)
+    ph_fresh(page)
+    url = page.evaluate(PH_QUAD)
+    pid = page.evaluate(PH_ONE, [url, "p4"])
+    r = page.evaluate("""()=>{const ok=copyNow();return [ok,(localStorage.getItem('monotile-clip')||'').includes('data:image/png')];}""")
+    check("photos: Copy puts the photo and its picture in the clipboard copy", r == [True, True], r)
+    page.evaluate("PICS.clear();fresh(sizeFor('pgg',32),'pgg',1);$('sym').value='pgg';cache=null;refresh();clipMem=null;guides=false")
+    page.evaluate("pasteNow()")
+    page.wait_for_timeout(500)
+    r = page.evaluate("[S.sym,S.art.length,S.art[0]&&S.art[0].g.k,S.art[0]&&PICS.has(S.art[0].g.id),S.art[0]&&picReady(S.art[0].g.id)]")
+    check("photos: pasted into another design (another kind of repeat, the picture forgotten first) it brings the picture back with it (a pasted copy read from storage, as another tab would)", r[1] == 1 and r[2] == "photo" and r[3] and r[4], r)
+    # ----- photos, files on every kind: exact shapes, two tiles and a kaleidoscope save and open again with the same photo records and the same picture on screen
+    url = page.evaluate(PH_QUAD)
+    for sym, cnt in (("x33336", 1), ("x4612", 1), ("p6m", 1), ("p1", 2)):
+        ph_fresh(page)
+        page.evaluate("async ([url,sym,cnt])=>{await (%s)([sym,cnt,35]);const id=await (%s)(url);photoPlace(id);await new Promise(r=>setTimeout(r,250));}" % (PH_SET.strip(), PH_PUT.strip()), [url, sym, cnt])
+        before = page.evaluate("""async ()=>{guides=false;sel=null;redraw();await new Promise(r=>setTimeout(r,300));const d=project().design;return {art:JSON.stringify(d.art),n:S.art.length,px:Array.from(ctx.getImageData(300,300,60,60).data).reduce((a,v,i)=>(a*31+v+i)%1000003,7)};}""")
+        text = page.evaluate("JSON.stringify(project())")
+        ph_fresh(page)
+        ok = page.evaluate("async ([t,sym,cnt])=>{await new Promise(r=>setTimeout(r,50));const ok=openFile(t,'x.json');guides=false;panX=panY=0;setSlider('zoom',35);redraw();await new Promise(r=>setTimeout(r,400));return ok;}", [text, sym, cnt])
+        after = page.evaluate("""async ()=>{guides=false;sel=null;redraw();await new Promise(r=>setTimeout(r,300));const d=project().design;return {art:JSON.stringify(d.art),n:S.art.length,px:Array.from(ctx.getImageData(300,300,60,60).data).reduce((a,v,i)=>(a*31+v+i)%1000003,7)};}""")
+        check(f"photos, {sym}{' (two tiles)' if cnt == 2 else ''}: saved and opened on an empty page, the photo records ({before['n']}) are the same and so is the picture on screen", ok and before["n"] >= 1 and before["art"] == after["art"] and before["px"] == after["px"], [before["n"], after["n"], before["px"], after["px"]])
+    # ----- photos, share link: photos are left out of a link (a link is too small for pictures), and the Share window and the note after Copy a link say so
+    ph_fresh(page)
+    url = page.evaluate(PH_QUAD)
+    page.evaluate(PH_ONE, [url, "p4"])
+    page.evaluate("""()=>{const g=S.art[0].g,B=Bm();return 0;}""")
+    r = page.evaluate("""async ()=>{const l=await shareLink();const t=await linkUnsqueeze(l.url.split('#d=')[1]);const w=JSON.parse(t);
+      return {photos:l.photos,hasImage:t.includes('data:image'),v:w.v,pics:!!w.design.pics,art:!!w.design.art,url:l.url.length};}""")
+    check("photos: a link made with a photo in the design holds no picture and no photo recipe, is a version 4 text, and says the photo was left out", r["photos"] == 1 and not r["hasImage"] and r["v"] == 4 and not r["pics"], r)
+    page.evaluate("shareClick($('shareNote'))")
+    page.wait_for_timeout(600)
+    note = page.evaluate("$('shareNote').textContent")
+    check("photos: the note after Copy a link says the photo was left out and to save a file instead", "photo was left out" in note and "Save" in note, note)
+    check("photos: the Share window says in one line that photos are left out of links", page.evaluate("[...document.querySelectorAll('#xwin .shareNote')].some(n=>/Photos are left out of links/.test(n.textContent))"))
     # ----- fine pairs (phase 13 step 3b): hexagons and diamonds on the fine triangle grid
     page.evaluate("localStorage.clear()")
     page.reload()

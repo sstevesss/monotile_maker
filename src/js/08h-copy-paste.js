@@ -22,7 +22,7 @@ function clipFrom(s){
 function clipKeep(clip){
   clipMem=clip;
   try{
-    const txt=JSON.stringify({app:'monotile',clip:1,t:clip.t,B:clip.B,N:clip.N,c:clip.c,art:artSave(clip.gs.map(g=>({s:0,T:[1,0,0,1,0,0],g})))});
+    const txt=JSON.stringify({app:'monotile',clip:1,t:clip.t,B:clip.B,N:clip.N,c:clip.c,art:artSave(clip.gs.map(g=>({s:0,T:[1,0,0,1,0,0],g}))),...picFields(clip.gs.map(g=>({g})))});
     if(txt.length<=CLIP_MAX)localStorage.setItem('monotile-clip',txt);else localStorage.removeItem('monotile-clip');
   }catch(e){}
 }
@@ -32,8 +32,9 @@ function clipGet(){
     const o=JSON.parse(localStorage.getItem('monotile-clip')||'null'),num=v=>typeof v==='number'&&Number.isFinite(v);
     if(o&&o.clip===1&&num(o.t)&&(!clipMem||o.t>clipMem.t)&&Array.isArray(o.B)&&o.B.length===4&&o.B.every(num)&&Math.abs(o.B[0]*o.B[3]-o.B[1]*o.B[2])>1e-9
       &&num(o.N)&&o.N>0&&Array.isArray(o.c)&&o.c.length===2&&o.c.every(num)){
-      const gs=[...new Set(artRead(o.art,G.fixed?G.kinds.length:1,G.fixed?G.sym:undefined).map(r=>r.g))];
-      if(gs.length)clipMem={t:o.t,B:o.B,N:o.N,c:o.c,gs};
+      const pics=picsRead(o.pics),art=artRead(o.art,G.fixed?G.kinds.length:1,G.fixed?G.sym:undefined);photosCheck(art,pics,false);  // (the pictures of copied photos come along; a copy without one is passed over)
+      const gs=[...new Set(art.map(r=>r.g))];
+      if(gs.length){picsAdd(pics);clipMem={t:o.t,B:o.B,N:o.N,c:o.c,gs};}
     }
   }catch(e){}
   return clipMem;
@@ -46,6 +47,7 @@ function clipPut(clip,at,words){
   const used=new Set(S.art.map(r=>r.g.gi)),gmap=new Map();let nxt=1;
   const gs=clip.gs.map(g=>{const o=affineRecipe(g,A,[k,0,0,k,0,0]);delete o.live;if(ly>1)o.ly=ly;else delete o.ly;
     if(o.gi){if(!gmap.has(o.gi)){while(used.has(nxt))nxt++;gmap.set(o.gi,nxt);used.add(nxt);}o.gi=gmap.get(o.gi);}return o;});
+  {const ids=picIdsOf(S.art);for(const g of gs)if(g.k==='photo')ids.add(g.id);if(ids.size>PHOTO_MAX){say(`A design can hold ${PHOTO_MAX} photos at most. Delete one first.`);return;}}
   const before=copy(S),recs=[];for(const g of gs)for(const r of recordsFor(g))recs.push(r);
   if(!recs.length){say('There was nothing to put down.');return;}
   if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');

@@ -38,13 +38,13 @@ async function linkUnsqueeze(t){
 }
 // a link to what is on screen: {url, dropped (the painting was left out), long (over LINK_MAX even so)}
 async function shareLink(){
-  const ap=aperOn(),w0=ap?aper.save():project();
+  const ap=aperOn(),w0=ap?aper.save():project('none'),photos=ap?0:picIdsOf(S.art).size;
   const w={app:w0.app,v:w0.v,mode:w0.mode,design:ap?w0.design:compactDesign(w0.design),meta:{name:w0.meta.name||''}};
   let t=await linkSqueeze(JSON.stringify(w)),dropped=false;
   if(t.length>LINK_MAX&&!ap&&(w.design.paint.some(Boolean)||w.design.art)){
     const {art,...rest}=w.design;w.design={...rest,pal:[],paint:[null,null]};t=await linkSqueeze(JSON.stringify(w));dropped=true;
   }
-  return {url:location.href.split('#')[0]+'#d='+t,dropped,long:t.length>LINK_MAX};
+  return {url:location.href.split('#')[0]+'#d='+t,dropped,photos,long:t.length>LINK_MAX};
 }
 async function shareClick(note){
   const show=(html,link)=>{note.replaceChildren();note.hidden=false;
@@ -54,6 +54,7 @@ async function shareClick(note){
   if(!self.CompressionStream){show(['Links cannot be made in this browser. Use Save instead, and send the file.']);return;}
   let r;try{r=await shareLink();}catch(e){show(['The link could not be made.']);return;}
   const extra=[];
+  if(r.photos)extra.push(r.photos===1?'The photo was left out: links are too small to carry pictures. To share it, use Save and send the file.':'The photos were left out: links are too small to carry pictures. To share them, use Save and send the file.');
   if(r.dropped)extra.push('The painting is too detailed for a link, so it was left out. To share it too, use Save and send the file.');
   if(r.long)extra.push('This link is long: some chat apps may cut it short. Saving a file is safer.');
   // on a phone, the phone's own share sheet; otherwise copy it

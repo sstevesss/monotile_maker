@@ -123,7 +123,7 @@ function picsAdd(map){for(const [id,url] of map)if(!PICS.has(id)){const got=picP
 // every photo of a list of strokes must have its picture (a file that does not is refused); with `soft` the photos without one are
 // taken out instead (autosaves keep their pictures apart, and the other copy may be gone): the list, and how many went
 function photosCheck(art,have,soft){
-  const ok=id=>have.has(id)||PICS.has(id);
+  const ok=id=>soft?PICS.has(id):have.has(id);
   let bad=0;for(const r of art)if(r.g.k==='photo'&&!ok(r.g.id))bad++;
   if(!bad)return {art,lost:0};
   if(!soft)throw new Error('bad paint');
@@ -248,3 +248,45 @@ function photoFill(){
   sel={items,...selBox(items,screen()),art:S.art};refresh();syncSelBar();
   say('The photo now fills its tile.');return true;
 }
+
+// ----- in a design, and kept between visits
+// design.pics (files, My designs, the clipboard): {id: data URL}, read strictly (picsRead). design.picKept (autosaves): the ids only.
+function picFields(art,pm){
+  const ids=picIdsOf(art);if(!ids.size||pm==='none')return {};
+  return pm==='light'?{picKept:[...ids].sort()}:{pics:picsPack(art)};
+}
+function picKeptRead(a){
+  const s=new Set();if(a===undefined)return s;
+  if(!Array.isArray(a)||a.length>PHOTO_MAX)throw new Error('bad pictures');
+  for(const id of a){if(typeof id!=='string'||!PIC_ID.test(id))throw new Error('bad pictures');s.add(id);}
+  return s;
+}
+// The pictures of the autosaves are kept apart from the designs (the design text stays small and quick) under 'monotile-pics'
+// ({id: data URL}, only the pictures some autosave names) and 'monotile-picuse' ({autosave: [ids]}). They are written only when the set
+// of pictures of an autosave changes, and read back when the page opens (below).
+const PIC_STORE='monotile-pics',PIC_USE='monotile-picuse';
+let picUse={},picFull=false;
+try{const u=JSON.parse(localStorage.getItem(PIC_USE));if(u&&typeof u==='object'&&!Array.isArray(u))for(const [k,v] of Object.entries(u))if(Array.isArray(v)&&v.length<=PHOTO_MAX&&v.every(id=>PIC_ID.test(id)))picUse[k]=v;}catch(e){}
+function picKeep(item,ids){
+  const list=[...ids].sort(),was=picUse[item]||[];
+  if(list.join()===was.join())return;
+  if(list.length)picUse[item]=list;else delete picUse[item];
+  const all=new Set();for(const l of Object.values(picUse))for(const id of l)all.add(id);
+  const o={};for(const id of [...all].sort()){const e=PICS.get(id);if(e)o[id]=e.url;}
+  try{localStorage.setItem(PIC_STORE,JSON.stringify(o));localStorage.setItem(PIC_USE,JSON.stringify(picUse));picFull=false;}
+  catch(e){
+    // no room: say so, once, and let the page open the whole design from My designs next time (16: tooBig, 30: galleryBring)
+    if(was.length)picUse[item]=was;else delete picUse[item];
+    const key=item==='monotile'?'tiles'+S.count:'tiles'+item.slice(-1);
+    tooBig[item]=key;try{localStorage.setItem('monotile-toobig',JSON.stringify(tooBig));}catch(e2){}
+    if(!picFull){picFull=true;say('There is no room left in this browser to keep your photos between visits. Your design is still saved in My designs.',true);}
+  }
+}
+function picStoreLoad(){
+  let o=null;try{o=JSON.parse(localStorage.getItem(PIC_STORE));}catch(e){}
+  if(!o||typeof o!=='object'||Array.isArray(o))return;
+  for(const [k,url] of Object.entries(o).slice(0,PHOTO_MAX*3)){
+    try{if(PIC_ID.test(k)&&typeof url==='string'&&picInfo(url)&&picHash(url)===k&&!PICS.has(k))picPut(url);}catch(e){}
+  }
+}
+picStoreLoad();

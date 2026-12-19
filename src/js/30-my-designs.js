@@ -56,9 +56,9 @@ function galleryThumb(){
   return t.toDataURL('image/webp',0.8);
 }
 // what is on screen, as a saved file holds it, with a plain label for the kind of design
-function galleryDesign(){
+function galleryDesign(light){
   if(aperOn()){const w=aper.save();return {w,kind:$('akind').selectedOptions[0].text};}
-  const w=project(),names=gridOf(S.sym).names[S.sym];
+  const w=project(light?'light':undefined),names=gridOf(S.sym).names[S.sym];
   return {w,kind:(names?names[0]:S.sym)+(S.count===2?', two tiles':'')};
 }
 async function galleryNewName(){
@@ -176,7 +176,8 @@ var galleryReady=false,galleryBase={},galleryWritten={},galleryLost={},galleryTi
 var galleryPending='',galleryWriting='',galleryBusy=null;
 // what counts as a change: the design without the view (zoom, pan, turn)
 function gallerySig(design){
-  const {w}=design||galleryDesign(),d={...w.design};for(const k of ['view','pan','zoom','rot'])delete d[k];
+  const {w}=design||galleryDesign(true),d={...w.design};for(const k of ['view','pan','zoom','rot'])delete d[k];
+  if(d.pics){d.picKept=Object.keys(d.pics).sort();delete d.pics;}   // (the pictures count by their ids: they are big, and an id is its picture's fingerprint)
   return JSON.stringify(d);
 }
 function galleryAuto(){
@@ -333,7 +334,7 @@ addEventListener('pagehide',()=>galleryFlush());
 // A design too big for localStorage (16) is still in its entry: bring that one back, if nothing was changed meanwhile.
 async function galleryBring(item){
   const key=tooBig[item];if(!key)return;
-  const aperiodic=key==='aper',sigOf=()=>aperiodic?JSON.stringify(aper.save().design):JSON.stringify(project().design),was=sigOf();
+  const aperiodic=key==='aper',sigOf=()=>aperiodic?JSON.stringify(aper.save().design):JSON.stringify(project('light').design),was=sigOf();
   let e=null;try{e=galleryCur[key]?await galleryGet(galleryCur[key]):null;}catch(err){}
   if(drag||sigOf()!==was)return;
   const missing='Your last changes were too big for this browser to keep. This is the design as it was before them.';

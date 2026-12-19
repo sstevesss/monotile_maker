@@ -10,37 +10,39 @@
 //   version 3: as version 4, without strokes (art). Version 4 (the paint update) adds design.art, the strokes
 //   (artSave / artRead in 08b), and older pages refuse it as "newer" instead of losing the painting.
 // tests/saves/ holds a sample of each; a check opens them all.
-const SAVE_V=4;
+const SAVE_V=5;   // the newest this page reads. A design saves as version 4, unless it holds a photo: then version 5 (design.pics, or design.picKept in autosaves), which older pages refuse as newer
 function wrapSave(mode,design,meta={}){
   const now=new Date().toISOString();
-  return {app:'monotile',v:SAVE_V,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now}};
+  return {app:'monotile',v:design&&(design.pics||design.picKept)?5:4,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now}};
 }
 function upgradeSave(o){
   const bad=()=>{throw new Error('bad');},str=v=>typeof v==='string'?v.slice(0,200):null;
   if(!o||typeof o!=='object'||Array.isArray(o))bad();
   const meta={name:'',created:null,saved:null};
   if(o.app==='monotile'&&Number.isFinite(o.v)&&o.v>SAVE_V)throw new Error('newer');
-  if(o.app==='monotile'&&(o.v===SAVE_V||o.v===3)){
+  if(o.app==='monotile'&&(o.v===5||o.v===4||o.v===3)){
     if(!['tiles','aperiodic'].includes(o.mode)||!o.design||typeof o.design!=='object'||Array.isArray(o.design))bad();
     const m=o.meta&&typeof o.meta==='object'?o.meta:{};
-    return {app:'monotile',v:SAVE_V,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved)}};
+    return {app:'monotile',v:o.v===5?5:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved)}};
   }
   // as before version 3: any other version number reads as version 2, none (or 0) as version 1
-  if(o.app==='monotile'&&o.v){const {app,v,...design}=o;return {app:'monotile',v:SAVE_V,mode:'tiles',design,meta};}
+  if(o.app==='monotile'&&o.v){const {app,v,...design}=o;return {app:'monotile',v:4,mode:'tiles',design,meta};}
   if(o.app==='monotile'){
     const num=v=>Number.isFinite(v)&&Math.abs(v)<1e5,N=o.N,n=N*N;
     if(!SQUARE.sizes.includes(N)||!Array.isArray(o.tm)||!Array.isArray(o.tn)||o.tm.length!==n||o.tn.length!==n||![...o.tm,...o.tn].every(num))bad();
     const design={N,sym:'p1',count:1,s:Array(n).fill(0),h:o.tm.flatMap((m,k)=>[1,0,0,1,m*N,o.tn[k]*N]),view:{angle:o.angle,rot:o.rot}};
     if(o.deco)design.deco=o.deco;
-    return {app:'monotile',v:SAVE_V,mode:'tiles',design,meta};
+    return {app:'monotile',v:4,mode:'tiles',design,meta};
   }
-  if(o.app==='spectre'){const {app,...design}=o;return {app:'monotile',v:SAVE_V,mode:'aperiodic',design,meta};}
+  if(o.app==='spectre'){const {app,...design}=o;return {app:'monotile',v:4,mode:'aperiodic',design,meta};}
   bad();
 }
 const NEWER='That file was made by a newer version of Monotile Sculptor. Reload the page to get the latest version.';
 let tileMeta={};
-const project=()=>wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(S.art.length||!plainLayers(S)?{art:{...artSave(S.art,!!G.fixed),...layersSave(S)}}:{}),
-  view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);
+// pm: nothing = the whole design (files, My designs, the clipboard), with its pictures; 'light' = autosaves and the kept design of the other mode: the ids of the pictures only (they are kept apart, 08k);
+// 'none' = links: the photos are left out
+const project=(pm)=>{const art=pm==='none'?S.art.filter(r=>r.g.k!=='photo'):S.art,T=art===S.art?S:{...S,art};return wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(art.length||!plainLayers(S)?{art:{...artSave(art,!!G.fixed),...layersSave(T)}}:{}),...picFields(art,pm),
+  view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);};
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
   const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
@@ -50,7 +52,14 @@ function openProject(saved){
   if(gr.fixed){   // an exact pattern (02d): all its shapes, one species each, every map the identity
     if(p.N!==gr.P||p.count!==gr.kinds.length||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every((v,k)=>v===k)||p.h.length!==6*n||!p.h.every((v,i)=>v===[1,0,0,1,0,0][i%6]))throw new Error('bad');
   }else if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
-  const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[])),art=p.art===undefined?NOART:artRead(p.art,p.count,p.sym),{layers,old,groups}=layersRead(p.art);
+  const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[]));
+  // the pictures of photos: a file brings its own (read strictly, nothing registered until the whole design is accepted); an autosave names them and they are kept apart (08k)
+  let pics,kept;try{pics=picsRead(p.pics);kept=picKeptRead(p.picKept);}catch(e){throw new Error('pics');}
+  if(pics.size&&kept.size)throw new Error('pics');
+  let art=p.art===undefined?NOART:artRead(p.art,p.count,p.sym),lost=0;
+  const {layers,old,groups}=layersRead(p.art);
+  {const got=photosCheck(art,pics.size?pics:kept,!!p.picKept);art=got.art;lost=got.lost;}
+  if(pics.size)picsAdd(pics);
   if(art.some(r=>!layers.some(L=>L.id===lyOf(r.g))))throw new Error('bad paint');  // every stroke on a layer of the design
   load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint,art,layers,old,groups});
   // every copy must be one the kind of repeat makes (a Fine sixth turns tile saved by a faulty Detail change, 2026-12-18, was not)
@@ -64,6 +73,7 @@ function openProject(saved){
   $('night').checked=!!(p.view&&p.view.night===1);  // P10: night tiles only when saved with the design
   for(const [id,v] of Object.entries(p.view||{}))if(id!=='night'&&$(id)&&num(v))setSlider(id,v);
   tileMeta=w.meta;
+  if(lost)say(lost===1?'A photo of this design could not be found on this computer, so it was left out.':lost+' photos of this design could not be found on this computer, so they were left out.',true);
 }
 // open any saved design from a file, switching editors if needed
 function openFile(text,name){
@@ -79,14 +89,14 @@ function openFile(text,name){
     if(w.mode==='aperiodic')aper.open(w);
     else{
       // a design with the other number of tiles switches mode: the one on screen is kept for its own mode
-      const before=copy(S),angle0=val('angle'),stretch0=val('stretch'),theme=$('theme').value,mixWas=THEMES[MY_MIX],straight=$('straight').checked,mine=w.design.count!==S.count?JSON.stringify(project()):null;
+      const before=copy(S),angle0=val('angle'),stretch0=val('stretch'),theme=$('theme').value,mixWas=THEMES[MY_MIX],straight=$('straight').checked,mine=w.design.count!==S.count?JSON.stringify(project('light')):null;
       try{openProject(w);}catch(e){load(before);if(mixWas)keepMix(mixWas);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
       if(mine)keepDesign(before.count,mine);
       if(G.fixed&&!(before.count>2)){slots[before.count+before.sym]={t:before,angle:angle0,stretch:stretch0};cameFrom={count:before.count,sym:before.sym};}  // One tile / Two tiles lead back to it (17)
       aper.leave();remember(before);refresh();
     }
     say('Opened '+name);return true;
-  }catch(e){if(gWas){galleryCur[gk]=gWas;galleryKeep();}if(gLost)galleryLost[gk]=gLost;else delete galleryLost[gk];gallerySync();say('That file could not be opened. It may be damaged.');return false;}
+  }catch(e){if(gWas){galleryCur[gk]=gWas;galleryKeep();}if(gLost)galleryLost[gk]=gLost;else delete galleryLost[gk];gallerySync();say(e&&e.message==='pics'?'That file has a picture this page cannot use (it is not a plain PNG, JPEG or WebP, or it is too big), so it was not opened.':'That file could not be opened. It may be damaged.');return false;}
 }
 // The autosaves live in localStorage, which holds about 5 million characters: a huge painting does not fit, and what is
 // there stays an older one. tooBig remembers that (item -> its editor's key in My designs), so the page opens the full
@@ -103,4 +113,4 @@ function keepLocal(item,text,key){
   }
 }
 let saveTimer;
-function autosave(){clearTimeout(saveTimer);if(timer)return;galleryAuto();saveTimer=setTimeout(()=>{try{keepLocal('monotile',JSON.stringify(project()),'tiles'+S.count);}catch(e){}},600);}
+function autosave(){clearTimeout(saveTimer);if(timer)return;galleryAuto();saveTimer=setTimeout(()=>{try{keepLocal('monotile',JSON.stringify(project('light')),'tiles'+S.count);picKeep('monotile',picIdsOf(S.art));}catch(e){}},600);}

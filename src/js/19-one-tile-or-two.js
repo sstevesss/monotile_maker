@@ -14,7 +14,7 @@ function setMode(count){
     symChange($('sym').value,count);syncAngle();showMode();refresh();return;
   }
   stopReplay();if(!aperOn())galleryFlush();
-  keepDesign(S.count,JSON.stringify(project()));
+  keepDesign(S.count,JSON.stringify(project('light')));picKeep('monotile-mode'+S.count,picIdsOf(S.art));
   const before=copy(S);let saved=kept[count];
   if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}
   try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;}
