@@ -73,7 +73,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('fill',G2,'Fill','g',()=>cmdPaint('fill'),{tool:1,words:'bucket pour gradient flood',at:'[data-paint=fill]'});
   command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand triangle polygon hexagon star rounded corners',at:'#shapesBtn'});
   command('stamp',G2,'Stamp','',()=>cmdPaint('stamp'),{tool:1,words:'sticker eye smile heart star',at:'#paintTools [data-paint=stamp]'});
-  command('photo',G2,'Photo in a tile','',()=>photoPick(),{words:'picture image photograph camera upload import stamp jpg png',at:'#photoBtn,#photoLib'});
+  command('photo',G2,'Photo in a tile','',()=>photoPick(),{words:'picture image photograph camera upload import stamp jpg png',at:'#photoBar,#photoBtn,#photoLib,#photoExp'});
   command('photoFill',G2,'Fill the tile with the picked photo','',()=>photoFill(),{words:'photo picture cover fit stretch background size',tip:'Pick a photo with Select first. It then covers its whole tile again, keeping its proportions'});
   command('select',G2,'Select and move','v m',()=>cmdPaint('select'),{tool:1,words:'pick strokes lasso resize turn rotate',at:'[data-paint=select]'});
   command('pick',G2,'Pick a colour from the drawing','i',()=>cmdPaint('pick'),{tool:1,words:'eyedropper dropper sample',at:'[data-paint=pick],#dropper'});

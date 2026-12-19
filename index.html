@@ -539,6 +539,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
   <span id="inkRecent" class="desk-only folded-only" role="group" aria-label="Recent colours"></span>
   <button id="brushLib" class="desk-only folded-only" title="Every brush and stamp, with pictures. Make your own here too"><span id="brushLibName">Smooth</span> <span aria-hidden="true">&#9662;</span></button>
+  <button id="photoBar" class="desk-only folded-only withIc" hidden><svg class="ic"><use href="#i-photo"/></svg>Photo</button>
   <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray" class="tiles-only">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
   <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><button id="brushPick" title="Pattern brushes: pick one, make your own, edit or delete"><canvas width="80" height="40"></canvas><span id="brushPickName">Pattern brushes</span><span aria-hidden="true">&#9662;</span></button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button><button data-paint="tri" aria-label="Triangle"><svg class="ic"><use href="#i-tri"/></svg></button><button data-paint="ngon" aria-label="Polygon"><svg class="ic"><use href="#i-ngon"/></svg></button><button data-paint="star" aria-label="Star shape"><svg class="ic"><use href="#i-starshape"/></svg></button><button data-paint="round" aria-label="Rounded rectangle"><svg class="ic"><use href="#i-rrect"/></svg></button><button data-paint="poly" aria-label="Corners"><svg class="ic"><use href="#i-corners"/></svg></button></div>
@@ -574,7 +575,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="brushGal" class="pill" role="dialog" aria-label="Brushes" hidden>
   <header>Brushes <button id="galClose" class="b" aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button><button id="svgBrush" title="Make a brush or stamp from a drawing saved as an SVG file (Inkscape, Illustrator, Figma and others save these). Up to 400 shapes">Add an SVG</button></div>
-  <p id="svgLimit" class="bgKey"><b>SVG drawings:</b> up to 400 shapes. A shape with both a fill and an outline counts as two. Turn words into outlines first; photos cannot be used.</p>
+  <p id="svgLimit" class="bgKey"><b>SVG drawings:</b> up to 400 shapes. A shape with both a fill and an outline counts as two. Turn words into outlines first. A picture inside an SVG cannot be used; photos go in with the Photo button (under Stamps, or Photo on the Stamp bar).</p>
   <input id="svgIn" type="file" accept=".svg,image/svg+xml" hidden>
   <input id="photoIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/*" hidden>
   <h4 class="folded-only">Plain and magic</h4><div id="plainRow" class="bgGrid folded-only"></div>
@@ -609,6 +610,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <h3>Look: what could it be?</h3>
   <p>Your tile alone and dark. Turn it until you see something, then give it eyes and a name.</p>
   <button id="lookBtn" class="withIc"><svg class="ic"><use href="#i-look"/></svg>Look at my tile</button>
+  <h3 class="tiles-only">Photo: a picture in my tile</h3>
+  <p class="tiles-only">Put one of your own pictures in the tile. It is cut to fill the tile, repeats with it and follows when you reshape the tile.</p>
+  <button id="photoExp" class="withIc tiles-only"><svg class="ic"><use href="#i-photo"/></svg>Choose a photo</button>
   <h3 class="shapey">Take it apart</h3>
   <p class="shapey">See your tile come to pieces that slide, turn and flip into the plain shape it started as, with nothing left over.</p>
   <button id="apartBtn" class="shapey">Take my tile apart</button>
@@ -10284,7 +10288,8 @@ function svgSay(t){if($('brushWin').open){$('bwNote').textContent=t;$('bwNote').
 async function svgFile(f){if(!f)return;if(f.size>SVG_MAX){svgSay('That file is too big to be a brush (5 MB at most).');return;}svgLoad(await f.text(),f.name);}
 $('svgIn').onchange=()=>{const f=$('svgIn').files[0];$('svgIn').value='';svgFile(f);};
 $('photoIn').onchange=()=>{const f=$('photoIn').files[0];$('photoIn').value='';photoImport(f);};
-$('photoBtn').onclick=()=>photoPick();
+$('photoBtn').onclick=$('photoBar').onclick=()=>photoPick();
+$('photoExp').onclick=()=>{popOpen('explore',false);photoPick();};
 for(const id of ['svgBrush','bwSvg'])$(id).onclick=()=>{galOpen(false);$('svgIn').click();};
 $('bwSvgOut').onclick=()=>{if(bw.art.length)save(($('bwName').value.replace(/[^\p{L}\p{N} _-]+/gu,'').trim()||'brush')+'.svg',brushSvg(bwBrush(),$('bwName').value.trim()||'Brush'));};
 // files dropped on the page: an SVG becomes a brush, a saved design opens
@@ -10871,7 +10876,7 @@ for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the ti
 for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',vine:'Vine: a magic brush. Draw a line and a stem with leaves grows along it',erase:'Eraser: rub out paint',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
   line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',tri:'Triangle: drag corner to corner',ngon:'Polygon: drag out from the middle; choose how many sides',star:'Star: drag out from the middle; choose how many points',round:'Rounded rectangle: drag corner to corner; choose how round its corners are',poly:'Corners: click once for each corner, then click the first one again to finish. Any shape, such as a lopsided triangle',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool but Select',select:'Select: pick strokes to move, resize, slant or turn them; every copy follows. Side handles slant, Alt+corner pulls one corner, dots move a shape\'s corners; double-click an edge adds a corner, double-click a corner takes it away',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
-$('photoBtn').title=PHOTO_TIP;
+$('photoBtn').title=$('photoBar').title=$('photoExp').title=PHOTO_TIP;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
 Object.assign($('brushBtn'),{title:'Brush: draw freehand, smooth, soft or speckled'});
@@ -12578,6 +12583,7 @@ function syncPopBtns(){
   $('fxBtn').hidden=!fxTool(t);set($('fxNow'),{flat:'Effect',neon:'Neon',metal:'Metallic'}[paintFx]);
   $('magicPopBtn').hidden=$('magicBox').hidden;
   $('brushLib').hidden=!isBrush(t)&&t!=='stamp';
+  $('photoBar').hidden=t!=='stamp';   // the Photo button sits beside the stamps' pop-up button (a folded bar hides the stamp row)
   set($('brushLibName'),t==='pattern'?(curBrush?brushName(curBrush):'Pattern brushes'):t==='vine'?'Vine':t==='spray'?'Speckle':t==='stamp'?STAMP_NAMES[$('stampKind').value]:brushStyle==='soft'?'Soft':'Smooth');
   // a tool with no effects, or no magic stroke to reshape: its pop-up goes too
   if($('fxBtn').hidden)popOpen('fx',false);if($('magicPopBtn').hidden)popOpen('magic',false);
@@ -14339,7 +14345,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('fill',G2,'Fill','g',()=>cmdPaint('fill'),{tool:1,words:'bucket pour gradient flood',at:'[data-paint=fill]'});
   command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand triangle polygon hexagon star rounded corners',at:'#shapesBtn'});
   command('stamp',G2,'Stamp','',()=>cmdPaint('stamp'),{tool:1,words:'sticker eye smile heart star',at:'#paintTools [data-paint=stamp]'});
-  command('photo',G2,'Photo in a tile','',()=>photoPick(),{words:'picture image photograph camera upload import stamp jpg png',at:'#photoBtn,#photoLib'});
+  command('photo',G2,'Photo in a tile','',()=>photoPick(),{words:'picture image photograph camera upload import stamp jpg png',at:'#photoBar,#photoBtn,#photoLib,#photoExp'});
   command('photoFill',G2,'Fill the tile with the picked photo','',()=>photoFill(),{words:'photo picture cover fit stretch background size',tip:'Pick a photo with Select first. It then covers its whole tile again, keeping its proportions'});
   command('select',G2,'Select and move','v m',()=>cmdPaint('select'),{tool:1,words:'pick strokes lasso resize turn rotate',at:'[data-paint=select]'});
   command('pick',G2,'Pick a colour from the drawing','i',()=>cmdPaint('pick'),{tool:1,words:'eyedropper dropper sample',at:'[data-paint=pick],#dropper'});

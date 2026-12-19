@@ -539,6 +539,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="inkBtn" class="b" aria-label="Colour"><span id="inkDot"></span></button>
   <span id="inkRecent" class="desk-only folded-only" role="group" aria-label="Recent colours"></span>
   <button id="brushLib" class="desk-only folded-only" title="Every brush and stamp, with pictures. Make your own here too"><span id="brushLibName">Smooth</span> <span aria-hidden="true">&#9662;</span></button>
+  <button id="photoBar" class="desk-only folded-only withIc" hidden><svg class="ic"><use href="#i-photo"/></svg>Photo</button>
   <div id="brushSeg" class="seg" role="group" aria-label="Brush style"><button data-brush="smooth">Smooth</button><button data-brush="soft">Soft</button><button data-paint="spray" class="tiles-only">Speckle</button><button id="magicBtn" aria-label="Magic brushes"><svg class="ic"><use href="#i-magic"/></svg></button></div>
   <div id="magicSeg" class="seg" role="group" aria-label="Magic brush"><button data-paint="vine"><svg class="ic"><use href="#i-vine"/></svg><span>Vine</span></button><button id="brushPick" title="Pattern brushes: pick one, make your own, edit or delete"><canvas width="80" height="40"></canvas><span id="brushPickName">Pattern brushes</span><span aria-hidden="true">&#9662;</span></button></div>
   <div id="shapeSeg" class="seg" role="group" aria-label="Shape"><button data-paint="line" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg></button><button data-paint="rect" aria-label="Rectangle"><svg class="ic"><use href="#i-rect"/></svg></button><button data-paint="ellipse" aria-label="Ellipse"><svg class="ic"><use href="#i-ellipse"/></svg></button><button data-paint="free" aria-label="Freehand shape"><svg class="ic"><use href="#i-free"/></svg></button><button data-paint="tri" aria-label="Triangle"><svg class="ic"><use href="#i-tri"/></svg></button><button data-paint="ngon" aria-label="Polygon"><svg class="ic"><use href="#i-ngon"/></svg></button><button data-paint="star" aria-label="Star shape"><svg class="ic"><use href="#i-starshape"/></svg></button><button data-paint="round" aria-label="Rounded rectangle"><svg class="ic"><use href="#i-rrect"/></svg></button><button data-paint="poly" aria-label="Corners"><svg class="ic"><use href="#i-corners"/></svg></button></div>
@@ -574,7 +575,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="brushGal" class="pill" role="dialog" aria-label="Brushes" hidden>
   <header>Brushes <button id="galClose" class="b" aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button><button id="svgBrush" title="Make a brush or stamp from a drawing saved as an SVG file (Inkscape, Illustrator, Figma and others save these). Up to 400 shapes">Add an SVG</button></div>
-  <p id="svgLimit" class="bgKey"><b>SVG drawings:</b> up to 400 shapes. A shape with both a fill and an outline counts as two. Turn words into outlines first; photos cannot be used.</p>
+  <p id="svgLimit" class="bgKey"><b>SVG drawings:</b> up to 400 shapes. A shape with both a fill and an outline counts as two. Turn words into outlines first. A picture inside an SVG cannot be used; photos go in with the Photo button (under Stamps, or Photo on the Stamp bar).</p>
   <input id="svgIn" type="file" accept=".svg,image/svg+xml" hidden>
   <input id="photoIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/*" hidden>
   <h4 class="folded-only">Plain and magic</h4><div id="plainRow" class="bgGrid folded-only"></div>
@@ -609,6 +610,9 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <h3>Look: what could it be?</h3>
   <p>Your tile alone and dark. Turn it until you see something, then give it eyes and a name.</p>
   <button id="lookBtn" class="withIc"><svg class="ic"><use href="#i-look"/></svg>Look at my tile</button>
+  <h3 class="tiles-only">Photo: a picture in my tile</h3>
+  <p class="tiles-only">Put one of your own pictures in the tile. It is cut to fill the tile, repeats with it and follows when you reshape the tile.</p>
+  <button id="photoExp" class="withIc tiles-only"><svg class="ic"><use href="#i-photo"/></svg>Choose a photo</button>
   <h3 class="shapey">Take it apart</h3>
   <p class="shapey">See your tile come to pieces that slide, turn and flip into the plain shape it started as, with nothing left over.</p>
   <button id="apartBtn" class="shapey">Take my tile apart</button>

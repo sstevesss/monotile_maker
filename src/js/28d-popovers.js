@@ -171,6 +171,7 @@ function syncPopBtns(){
   $('fxBtn').hidden=!fxTool(t);set($('fxNow'),{flat:'Effect',neon:'Neon',metal:'Metallic'}[paintFx]);
   $('magicPopBtn').hidden=$('magicBox').hidden;
   $('brushLib').hidden=!isBrush(t)&&t!=='stamp';
+  $('photoBar').hidden=t!=='stamp';   // the Photo button sits beside the stamps' pop-up button (a folded bar hides the stamp row)
   set($('brushLibName'),t==='pattern'?(curBrush?brushName(curBrush):'Pattern brushes'):t==='vine'?'Vine':t==='spray'?'Speckle':t==='stamp'?STAMP_NAMES[$('stampKind').value]:brushStyle==='soft'?'Soft':'Smooth');
   // a tool with no effects, or no magic stroke to reshape: its pop-up goes too
   if($('fxBtn').hidden)popOpen('fx',false);if($('magicPopBtn').hidden)popOpen('magic',false);
