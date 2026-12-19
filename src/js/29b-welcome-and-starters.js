@@ -27,3 +27,7 @@ function useStarter(st){
 $('starters').append(...STARTERS.map(st=>{
   const b=document.createElement('button'),img=new Image();img.src=st.thumb;img.alt='';
   b.append(img,st.name);b.title=`Start from "${st.name}": ${st.about}. Undo brings your tile back`;b.onclick=()=>useStarter(st);return b;}));
+// The holiday wrapping paper gallery (HOLIDAYS, 29c, made by tools/make_starters.py --holiday): the same shape as a starter, opened the same way
+$('holidays').append(...HOLIDAYS.map(st=>{
+  const b=document.createElement('button'),img=new Image();img.src=st.thumb;img.alt='';
+  b.append(img,st.name);b.title=`Start from "${st.name}": ${st.about}. Undo brings your tile back`;b.onclick=()=>useStarter(st);return b;}));

@@ -47,6 +47,10 @@ Left, in order (each needs the owner's go first):
 An older page opening a qp file says it could not be opened and changes nothing. Next (needs the owner's go): a Kepler octagons pair, diagonal mirrors for pairs, a Detail tooltip that
 counts this grid's cells honestly.
 
+## Holiday wrapping paper (I12): built, not pushed
+Second gallery under New (`#holidays`): see CODE-NOTES "Holiday wrapping paper". To change a design: edit `tools/holiday_designs.js`, run `python tools/make_starters.py --holiday`, then `python build.py`.
+Never run it without `--holiday` unless the starters should change too. No never-repeating design yet; weakest: Balloons (plain), Easter eggs (big paint squares).
+
 ## Other open items
 - I10 (three names on every library card, the "i" note, Fedorov/Kepler, discoverer credits, two-tile pictures): pushed 2026-12-18. Details: `CODE-NOTES.md` (Repeat library tabs, "Three names").
 - Phase 14 (Hexagon slide / half turns / flip-slides on the triangle grid, `tp1`/`tp2`/`tpg`): pushed 2026-12-18. Notes: ROADMAP "Phase 14 notes". `tpgg` left out. New check part "hexagon slides"; bench rows `72 tp1/tp2/tpg`.

@@ -183,9 +183,9 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #ask[hidden],#hello[hidden]{display:none}
 #hello{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);width:min(380px,calc(100% - 20px));box-sizing:border-box;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 #hello p{color:var(--ink);font-size:13.5px}#hello .row{justify-content:flex-end}#helloOk{background:var(--on);border-color:var(--on);color:#fff}
-#starters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#starters button{min-width:0;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
-#starters img{width:100%;aspect-ratio:3/2;border-radius:6px;display:block}
+#starters,#holidays{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#starters button,#holidays button{min-width:0;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
+#starters img,#holidays img{width:100%;aspect-ratio:3/2;border-radius:6px;display:block}
 .go{background:var(--on);border-color:var(--on);color:#fff}
 #xwin{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:0;width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px)}
 #xwin::backdrop{background:rgba(0,0,0,.35)}
@@ -997,6 +997,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <h3>Start from a design</h3>
     <div id="starters"></div>
     <button id="surprise" class="withIc"><svg class="ic"><use href="#i-surprise"/></svg>Surprise me</button>
+    <h3>Holiday wrapping paper</h3>
+    <div id="holidays"></div>
     <h3>Start from something of yours</h3>
     <div class="newRow"><button id="newDraw" class="shapey" title="Sketch a shape on the canvas and get the closest tile to it">Draw a shape</button><button id="newUpload" class="shapey" title="Pick a picture of a shape and get the closest tile to it">Picture of a shape</button><button id="newFile" title="Open a project file or a backup">Open a file</button><button id="newCode" title="Paste a link or code someone sent you">Paste a link</button></div>
     <div id="newRecentBox" hidden><h3>Latest designs</h3><div id="newRecent"></div><button id="newAll" title="Open My designs">All my designs</button></div>

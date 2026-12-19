@@ -7,6 +7,10 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "src" / "js" / "29a-starter-data.js"
+HOLI = "--holiday" in sys.argv
+if HOLI:
+    OUT = ROOT / "src" / "js" / "29a2-holiday-data.js"
+    only = [a[7:] for a in sys.argv if a.startswith("--only=")]
 
 # name, what it shows; shown in this order, three to a row
 DESIGNS = [
@@ -20,10 +24,24 @@ DESIGNS = [
     ("Ghosts", "little ghosts in a pattern that never repeats"),
     ("Rings", "glowing lines that join up and never repeat"),
 ]
+# the holiday wrapping paper gallery (designs in tools/holiday_designs.js; made with --holiday into 29a2-holiday-data.js, which leaves 29a alone)
+HOLIDAYS = [
+    ("Fir trees", "Christmas: trees that nest, one pointing up and the next down (half turns)"),
+    ("Snowflakes", "Winter: snowflakes with twelve-way mirrors (fine triangle grid)"),
+    ("Star of David", "Hanukkah: six-point stars in hexagons, sparks in the triangles (two tiles)"),
+    ("Rangoli", "Diwali: rangoli flowers with eight-way mirrors (fine square grid)"),
+    ("Lucky coins", "Lunar New Year: gold coins on red, quarter turns (fine square grid)"),
+    ("Pumpkins", "Halloween: pumpkins and bats in wavy strips (two tiles)"),
+    ("Easter eggs", "Easter: decorated eggs and daisies on tilted squares (two tiles)"),
+    ("Balloons", "Birthday: party balloons and confetti stars (two tiles)"),
+    ("Hearts", "Valentine's: hearts that fill harlequin diamonds (two tiles)"),
+]
 # a picture of the middle of the pattern, three wide to two high
 THUMB = """(big)=>{const a=aperOn()?$('ac'):cv,w=a.width*(aperOn()?0.4:0.52),h=w/1.5,t=document.createElement('canvas');t.width=big?900:228;t.height=t.width/1.5;
     const c=t.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(a,a.width/2-w/2,a.height/2-h/2,w,h,0,0,t.width,t.height);return t.toDataURL(big?'image/png':'image/webp',0.7);}"""
 
+if HOLI:
+    THUMB = THUMB.replace("0.7)", "0.55)")   # a little smaller: the gallery adds nine pictures
 with sync_playwright() as p:
     browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1000, "height": 800}, device_scale_factor=2)
@@ -33,8 +51,12 @@ with sync_playwright() as p:
     page.goto((ROOT / "index.html").as_uri())
     page.wait_for_timeout(400)
     page.evaluate((ROOT / "tools" / "starter_designs.js").read_text(encoding="utf-8") + "\n;0")
+    if HOLI:
+        page.evaluate((ROOT / "tools" / "holiday_designs.js").read_text(encoding="utf-8") + "\n;0")
     out = []
-    for name, about in DESIGNS:
+    for name, about in (HOLIDAYS if HOLI else DESIGNS):
+        if HOLI and only and name not in only:
+            continue
         page.evaluate("aperOn()&&aper.leave();$('nightKeep').checked=true")
         page.evaluate("n=>{DES[n]();}", name)
         page.wait_for_timeout(300)
@@ -53,6 +75,9 @@ with sync_playwright() as p:
     if errors:
         sys.exit("errors: " + "; ".join(errors))
 
-OUT.write_text("// ---------- starter designs (made by tools/make_starters.py: do not edit by hand) ----------\n"
-               "const STARTERS=" + json.dumps(out, separators=(",", ":")) + ";\n", encoding="utf-8")
+if HOLI and only:
+    sys.exit("--only= is for looking at designs: nothing written")
+OUT.write_text(("// ---------- holiday wrapping paper (made by tools/make_starters.py --holiday: do not edit by hand) ----------\n"
+               "const HOLIDAYS=" if HOLI else "// ---------- starter designs (made by tools/make_starters.py: do not edit by hand) ----------\n"
+               "const STARTERS=") + json.dumps(out, separators=(",", ":")) + ";\n", encoding="utf-8")
 print("wrote", OUT)

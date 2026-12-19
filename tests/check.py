@@ -1932,7 +1932,9 @@ with page_with_hooks(HOOK) as (page, errors):
     check("an ink that follows the tile colour shows each copy's own colour, darker, and follows a change of colours (and is saved)",
           ink_ok and max(before + after + kept) <= 3, [ink_ok, before, after, kept])
     # each starter on a page of its own making: it opens, has no gaps, shows its strokes and colours, and Undo goes back
-    starters = page.evaluate("STARTERS.map(s=>[s.name,s.a?1:0,s.a?s.a.strokes.length:0])")
+    starters = page.evaluate("STARTERS.map(s=>[s.name,s.a?1:0,s.a?s.a.strokes.length:0,'#starters'])")
+    holidays = page.evaluate("HOLIDAYS.map(s=>[s.name,s.a?1:0,s.a?s.a.strokes.length:0,'#holidays'])")
+    starters = starters + holidays
     q = page.context.browser.new_page(viewport={"width": 1200, "height": 850})
     q_errs = []
     q.on("pageerror", lambda e: q_errs.append(str(e)))
@@ -1940,12 +1942,12 @@ with page_with_hooks(HOOK) as (page, errors):
     q.goto(page.url.split("#")[0])
     q.wait_for_function("typeof galleryReady!=='undefined'&&galleryReady")
     results = []
-    for i, (name, never, strokes) in enumerate(starters):
+    for i, (name, never, strokes, where) in enumerate(starters):
         what = "aperOn()?'a'+aper.data.tiling+aper.data.strokes.length:'t'+S.sym+S.count+S.art.length"
         q.evaluate("aperOn()&&aper.leave()") if not never else q.evaluate("aperOn()||aper.enter()")
         was = q.evaluate(what)
         q.evaluate("$('newBtn').click()")
-        q.click(f"#starters button:nth-child({i + 1})")
+        q.click(f"{where} button:nth-child({i + 1 - (0 if where == '#starters' else len(starters) - len(holidays))})")
         q.wait_for_timeout(150)
         said = name in q.inner_text("#status")
         good = q.evaluate("aper.data.strokes.length") == strokes if never else q.evaluate(INVARIANTS) == [0, True, True, True] and q.evaluate("S.art.length>0")
@@ -1956,10 +1958,14 @@ with page_with_hooks(HOOK) as (page, errors):
         results.append([name, said, good, now != was, back == was, q.evaluate(what) == now])
     q.wait_for_timeout(2600)
     check("every starter design opens, is gap-free, and Undo and Redo go back and forth (one tile, two tiles, never repeating)",
-          len(starters) == 9 and all(all(r[1:]) for r in results) and q_errs == [], [results, q_errs[:3]])
+          len(starters) == 9 + len(holidays) and len(holidays) == 9 and all(all(r[1:]) for r in results) and q_errs == [], [results, q_errs[:3]])
     check("looking through the starters adds nothing to My designs", q.evaluate("galleryAll().then(l=>l.length)") == 0, q.evaluate("galleryAll().then(l=>l.map(e=>e.name+e.kind))"))
     rows = q.evaluate("(()=>{openNew();const r=[...$('starters').children].map(b=>Math.round(b.getBoundingClientRect().top));$('newWin').close();return [new Set(r).size,r.filter(y=>y===r[0]).length];})()")
     check("the starters sit in three rows of three", rows == [3, 3], rows)
+    hrows = q.evaluate("(()=>{openNew();const r=[...$('holidays').children].map(b=>Math.round(b.getBoundingClientRect().top));$('newWin').close();return [new Set(r).size,r.filter(y=>y===r[0]).length];})()")
+    check("the holiday designs sit in three rows of three", hrows == [3, 3], hrows)
+    fnd = q.evaluate("cmdAll().filter(c=>/^Holiday design: /.test(c.name)).map(c=>c.name)")
+    check("Find anything finds every holiday design", len(fnd) == 9 and "Holiday design: Hearts" in fnd, fnd)
     q.close()
     to_mode(page, 1)
 

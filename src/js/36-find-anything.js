@@ -65,6 +65,7 @@ function cmdAll(){
   const th=$(never?'atheme':'theme');
   for(const o of th.options)add('Tile colours: '+o.textContent,'Colours','theme palette scheme',()=>{th.value=o.value;th.dispatchEvent(new Event('change'));});
   for(const b of $('starters').children)add('Starter design: '+b.textContent,'New','start example ready',()=>b.click(),b.title);
+  for(const b of $('holidays').children)add('Holiday design: '+b.textContent,'New','start example ready holiday wrapping paper gift christmas hanukkah diwali lunar new year halloween easter birthday valentine',()=>b.click(),b.title);
   for(const b of $('xKinds').querySelectorAll('[data-x]'))if(!b.classList.contains(never?'tiles-only':'aper-only')&&b.dataset.x!=='link')
     add('Save: '+b.querySelector('b').textContent,'Share','download export file '+b.querySelector('small').textContent,()=>{openExport();b.click();},b.title);
   // every other setting: sliders and lists are shown where they are, ticks are switched on the spot

@@ -26,7 +26,7 @@ window.mk=function(o){
   cache=null;S.art=NOART;
   const recs=[];const add=g=>{S.art=S.art.concat(recordsFor(Object.freeze(g)));};
   const sm=(p,n=8)=>{const out=[];for(let i=0;i<p.length-1;i++){const a=p[Math.max(0,i-1)],b=p[i],c=p[i+1],d=p[Math.min(p.length-1,i+2)];for(let j=0;j<n;j++){const t=j/n,t2=t*t,t3=t2*t;out.push([0,1].map(k=>0.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t2+(3*b[k]-a[k]-3*c[k]+d[k])*t3)));}}out.push(p[p.length-1]);return out;};
-  const T={N,B,toG,sm,inside,
+  const T={N,B,toG,toP,sm,inside,
     line(p,w,c,x={}){const q=(x.raw?p:sm(p)).flatMap(a=>toG(...a)).map(r2);const n=q.length/2,W=w*N;let ws;
       if(x.taper){ws=[];for(let i=0;i<n;i++){const t=i/(n-1);ws.push(r2(W*(x.taper==='both'?0.25+0.75*Math.sin(Math.PI*t):1-0.8*t)));}}
       const {raw,taper,...r}=x;add({k:'line',c,w:r2(W),p:q,...(ws?{ws}:{}),...r});},
