@@ -67,6 +67,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
 
   command('paint',G2,'Paint','p',()=>cmdPaint(aperOn()&&!APER_TOOLS.includes(paintTool)?'pencil':paintTool),{tool:1,ed:'both',words:'draw doodle colour',at:'[data-tool=paint],[data-atool=doodle]'});
   command('brush',G2,'Brush','b',()=>cmdPaint(cmdBrush()),{tool:1,ed:'both',words:'pencil pen draw doodle line',at:'#brushBtn'});
+  if(FIXED_ON)for(const [m,n] of [['i','Inside'],['f','Flow'],['m','Matching'],['s','Spin']])command('pmode'+m,G2,'Paint mode: '+n,'',()=>setPaintMode(m),{open:1,words:'exact shapes stroke where paint goes inside flow matching spin kepler'});  // (hidden test version, 02d)
   command('erase',G2,'Eraser','e',()=>cmdPaint('erase'),{tool:1,ed:'both',words:'rub out remove erase',at:'[data-paint=erase]'});
   command('fill',G2,'Fill','g',()=>cmdPaint('fill'),{tool:1,words:'bucket pour gradient flood',at:'[data-paint=fill]'});
   command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand triangle polygon hexagon star rounded corners',at:'#shapesBtn'});

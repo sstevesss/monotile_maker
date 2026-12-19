@@ -27,6 +27,7 @@ function syncPaintBar(){
   $('sidesRow').hidden=t!=='ngon';$('pointsRow').hidden=t!=='star';$('cornerRow').hidden=t!=='round';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select'||t==='thread';
   $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
+  $('modeSeg').hidden=!(G&&G.fixed)||t==='pick'||t==='select'||t==='thread';for(const b of document.querySelectorAll('[data-pmode]'))pressed(b,b.dataset.pmode===paintMode);  // exact shapes (02d)
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select'||t==='thread';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
   $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();showMagicBox();
@@ -96,6 +97,11 @@ document.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{fillKind=b.da
 // (with the panel away it opens the colours, with the Gradient box at the top)
 $('gradBtn').onclick=()=>{if(!phone()&&folded())colourPop();else gradReverse();};
 $('brushBtn').onclick=()=>setPaintTool(lastBrush);
+// exact shapes (02d): where a stroke goes. Remembered ('monotile-paintmode'); changes new strokes only
+function setPaintMode(m){paintMode=m;try{localStorage.setItem('monotile-paintmode',m);}catch(e){}syncPaintBar();say(PMODE_SAY[m]);}
+const PMODE_SAY={i:'Inside: a stroke stays on the shape it starts on, and shows on every shape of that kind.',f:'Flow: a stroke runs across every shape it passes over, and shows on every shape of each kind.',
+  m:'Matching: a stroke runs across every shape it passes, and shows only on shapes of the same kind facing the same way, so a line carries on across every edge.',s:'Spin: a stroke runs across every shape it passes and is turned in sixths round the big shapes, like a kaleidoscope without mirrors.'};
+document.querySelectorAll('[data-pmode]').forEach(b=>b.onclick=()=>setPaintMode(b.dataset.pmode));
 document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{brushStyle=b.dataset.brush;setPaintTool('pencil');});
 $('magicBtn').onclick=()=>setPaintTool(lastMagic);
 $('shapesBtn').onclick=()=>setPaintTool(isShape(paintTool)?paintTool:lastShape);

@@ -17,8 +17,8 @@ function useTheme(name){
 }
 useTheme('Classic');
 function colour(s,g){
-  if(G.fixed){  // exact shapes (02d): each kind of shape has its own shades, one for each way it is placed
-    const ops=G.opsOf[s],j=ops.findIndex(o=>o[0]===g[0]&&o[1]===g[1]&&o[2]===g[2]&&o[3]===g[3]),c=COLS[s][j<0?0:j];
+  if(G.fixed){  // exact shapes (02d): each shape has its own family of shades, one for each way it is placed
+    const k=G.kinds[s],c=COLS[k.shape][k.j];
     return nightOn()?mix(c,8,0.78):c;
   }
   const op=G.ops.findIndex(o=>o[0]===g[0]&&o[1]===g[1]&&o[2]===g[2]&&o[3]===g[3]&&mod(g[4]-o[4],G.W)===0&&mod(g[5]-o[5],G.H)===0);
@@ -30,7 +30,7 @@ function colour(s,g){
   return nightOn()?mix(c,8,0.78):c;
 }
 // a single tile's own colour (tile exports), night tiles included
-function tileFill(s){const c=S.count===1?MONO[0]:COLS[s][0];return nightOn()?mix(c,8,0.78):c;}
+function tileFill(s){const c=G.fixed?COLS[G.kinds[s].shape][G.kinds[s].j]:S.count===1?MONO[0]:COLS[s][0];return nightOn()?mix(c,8,0.78):c;}
 function nightOn(){const n=document.getElementById('night');return !!(n&&n.checked);}
 function instances(M,W,H){
   const cs=[[0,0],[W,0],[0,H],[W,H]].map(p=>{const det=M.a*M.d-M.b*M.c,x=p[0]-M.e,y=p[1]-M.f;return [(M.d*x-M.c*y)/det,(-M.b*x+M.a*y)/det];});
@@ -39,9 +39,8 @@ function instances(M,W,H){
   shapes().forEach((loops,s)=>{
     const all=loops.flatMap(l=>l.pts);if(!all.length)return;
     const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),box=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
-    for(const op of opsFor(s)){
-      const a=ap(op,box[0],box[2]),b=ap(op,box[1],box[3]);let ax=Math.min(a[0],b[0]),bx=Math.max(a[0],b[0]),ay=Math.min(a[1],b[1]),by=Math.max(a[1],b[1]);
-      if(G.opsOf)[ax,bx,ay,by]=boxUnder(op,box[0],box[2],box[1],box[3]);  // (turned shapes: the box of all four corners)
+    for(const op of G.ops){
+      const a=ap(op,box[0],box[2]),b=ap(op,box[1],box[3]),ax=Math.min(a[0],b[0]),bx=Math.max(a[0],b[0]),ay=Math.min(a[1],b[1]),by=Math.max(a[1],b[1]);
       for(let m=Math.ceil((x0-bx)/G.W);m<=Math.floor((x1-ax)/G.W);m++)
         for(let n=Math.ceil((y0-by)/G.H);n<=Math.floor((y1-ay)/G.H);n++)out.push({s,g:comp([1,0,0,1,m*G.W,n*G.H],op)});
     }
@@ -76,9 +75,8 @@ function repeatArt(c,M,dpr,sh,paths,Ly){
     sh.forEach((loops,s)=>{
       if(!artHas(s,id))return;
       let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;for(const l of loops)for(const q of l.pts){if(q[0]<bx0)bx0=q[0];if(q[0]>bx1)bx1=q[0];if(q[1]<by0)by0=q[1];if(q[1]>by1)by1=q[1];}
-      for(const op of opsFor(s)){
-        const a=ap(op,bx0,by0),b=ap(op,bx1,by1);let ax=Math.min(a[0],b[0])-1,bx=Math.max(a[0],b[0])+1,ay=Math.min(a[1],b[1])-1,by=Math.max(a[1],b[1])+1;
-        if(G.opsOf){const q=boxUnder(op,bx0,by0,bx1,by1);ax=q[0]-1;bx=q[1]+1;ay=q[2]-1;by=q[3]+1;}
+      for(const op of G.ops){
+        const a=ap(op,bx0,by0),b=ap(op,bx1,by1),ax=Math.min(a[0],b[0])-1,bx=Math.max(a[0],b[0])+1,ay=Math.min(a[1],b[1])-1,by=Math.max(a[1],b[1])+1;
         for(let m=Math.ceil(-bx/GW);m<=Math.floor((GW-ax)/GW);m++)for(let n=Math.ceil(-by/GH);n<=Math.floor((GH-ay)/GH);n++){
           const g=comp([1,0,0,1,m*GW,n*GH],op);
           x.save();x.setTransform(sx,0,0,sy,0,0);x.transform(...g);x.clip(paths[s]);artDeco(x,s,'screen',id);x.restore();

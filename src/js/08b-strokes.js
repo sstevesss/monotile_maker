@@ -445,7 +445,7 @@ let hasFor=null,hasSet=new Set();
 function artHas(s,id){const art=S.art||NOART;if(hasFor!==art){hasFor=art;hasSet=new Set();for(const r of art){hasSet.add(r.s);hasSet.add(r.s+'|'+lyOf(r.g));}}
   return hasSet.has(id===undefined?s:s+'|'+id);}
 // a layer's ready pictures sit at s+2*(id-1) in artPics (layer 1 at s)
-const picAt=(s,id)=>s+3*((id||1)-1);  // (three kinds of tile at most: the exact shapes prototype has three)
+const picAt=(s,id)=>s+6*((id||1)-1);  // (six kinds of tile at most: the exact shapes prototype has six)
 // the box round tile s, in its own B-space
 function tileBoxB(s,B){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -825,8 +825,11 @@ function copiesIn(x0,y0,x1,y1,seen,units,pad=2){
   return fresh;
 }
 // the look chosen on the paint bar (P4): opacity for every kind but stamps; a soft edge for the Soft brush and the eraser
+// exact shapes (02d): the paint mode in hand is written on the stroke ('f' Flow, 'm' Matching, 's' Spin; Inside is the plain one)
+let paintMode='i';try{const v=localStorage.getItem('monotile-paintmode');if(v==='f'||v==='m'||v==='s')paintMode=v;}catch(e){}
+const modeTag=rec=>{if(G.fixed&&paintMode!=='i')rec.pm=paintMode;return rec;};
 function withLook(rec){
-  const ly=paintLayer();if(ly>1)rec.ly=ly;
+  modeTag(rec);const ly=paintLayer();if(ly>1)rec.ly=ly;
   const op=Math.round(val('op'))/100;if(op<1&&rec.k!=='stamp')rec.op=op;
   const sf=rec.k!=='line'?0:paintTool==='erase'?val('esoft')/100:paintTool==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
   if(sf>0)rec.sf=sf;
@@ -847,13 +850,12 @@ function strokeBegin(g){drag.art={g,seen:new Map(),recs:[]};g.live=true;}
 // the stroke now also covers this grid box (already widened by the brush)
 function strokeReach(x0,y0,x1,y1){
   const a=drag.art;
-  // exact shapes (02d): by default a stroke belongs to the tile under its first place and is cut at that tile's edge (it shows on every
-  // tile of that shape, turned with it); with &flow it paints every tile it passes over, as everywhere else
-  let fresh;
-  if(G.fixed&&!fixedFlow()){
-    fresh=[];
-    if(!a.seen.size){const o=GRID.ownerAt((x0+x1)/2,(y0+y1)/2);a.seen.set(tileKey(o.s,o.t),o);fresh.push(o);}
-  }else fresh=copiesIn(x0,y0,x1,y1,a.seen);
+  if(G.fixed){  // exact shapes (02d): the paint mode (a.g.pm) says which records
+    const n=a.recs.length;for(const r of FIXED.reach(a,x0,y0,x1,y1))a.recs.push({s:r.s,T:r.T,g:a.g});
+    if(a.recs.length>n||S.art===drag.start.art)S.art=drag.start.art.concat(a.recs);
+    return;
+  }
+  const fresh=copiesIn(x0,y0,x1,y1,a.seen);
   for(const o of fresh)a.recs.push({s:o.s,T:inv(o.t),g:a.g});
   if(fresh.length||S.art===drag.start.art)S.art=drag.start.art.concat(a.recs);
 }
@@ -1016,7 +1018,7 @@ function freeClose(d){
 }
 function stampAt(g){
   const M=drag.M,r=Math.max(8,val('pen')*bu()*M.s*3.5),kind=$('stampKind').value,m=gridReach(Bm(),1.3*r/M.s);
-  const rec={k:'stamp',kind,c:drag.ink,o:g.map(r3),F:screenFrame(M,r,0,0,r).map(r3),a:kind==='eye'?r3(Math.random()*7):0};
+  const rec=modeTag({k:'stamp',kind,c:drag.ink,o:g.map(r3),F:screenFrame(M,r,0,0,r).map(r3),a:kind==='eye'?r3(Math.random()*7):0});
   strokeOnce(rec,[g[0]-m,g[1]-m,g[0]+m,g[1]+m]);
 }
 // A stamp of your own (17f): a pattern brush with `one`, placed as a single copy by a click, upright on the screen. It is
@@ -1166,7 +1168,7 @@ function fillAt(g,c){
   if(!loops.length)return;
   if(grad){drag.grad={s,t:o.t,loops,at:tq,M:drag.M};gradTo(g);return;}
   drag.art=null;strokeBegin(withLook({k:'fill',c,loops}));delete drag.art.g.live;
-  drag.art.recs.push({s,T:I,g:drag.art.g});S.art=drag.start.art.concat(drag.art.recs);
+  drag.art.recs.push(...(G.fixed?FIXED.markRecs(s,drag.art.g):[{s,T:I,g:drag.art.g}]));S.art=drag.start.art.concat(drag.art.recs);
 }
 // Gradient fill (P6): the area is found when you press; dragging sets where the gradient runs, from the press to the
 // pointer (a click without a drag: top to bottom of the area). In kaleidoscopes it is round, from the centre the mirrors
@@ -1189,7 +1191,7 @@ function gradTo(gp){
   }
   if(kal&&kind==='s')gr=sweepSnap(gr);
   const g=withLook({k:'fill',loops:d.loops,gr,...gradLook(kind)});
-  drag.art=null;S.art=drag.start.art;strokeBegin(g);drag.art.recs.push({s:d.s,T:I,g});S.art=drag.start.art.concat(drag.art.recs);
+  drag.art=null;S.art=drag.start.art;strokeBegin(g);drag.art.recs.push(...(G.fixed?FIXED.markRecs(d.s,g):[{s:d.s,T:I,g}]));S.art=drag.start.art.concat(drag.art.recs);
 }
 // the colour you used before: the far end of a gradient, and what X swaps to
 function secondInk(){return recent.find(c=>c!==ink)||(ink==='#ffffff'?'#000000':'#ffffff');}
@@ -1474,12 +1476,8 @@ function moveArt(art,fwd,smooth,again){
     if(g===g0&&(!again||bucket))for(let k=i;k<j;k++)out.push(art[k]);
     else if(g.k==='fill'&&(!again||bucket))for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
     else if(g.own)out.push(...recordsFor(g));
-    else{
-      stroke++;const got=[];
-      // exact shapes (02d), unless &flow: a moved stroke belongs to the tile its first place lies on, as when it was drawn
-      if(G.fixed&&!fixedFlow()){const b=boxesOf(g)[0],o=GRID.ownerAt((b[0]+b[2])/2,(b[1]+b[3])/2);got.push(o);}
-      else reachAll(boxesOf(g),got);
-      for(const o of got)out.push({s:o.s,T:inv(o.t),g});}
+    else if(G.fixed)out.push(...FIXED.recordsFor(g,boxesOf(g)));  // exact shapes (02d): by the stroke's own paint mode
+    else{stroke++;const got=[];reachAll(boxesOf(g),got);for(const o of got)out.push({s:o.s,T:inv(o.t),g});}
     i=j;
   }
   return out.length?out:NOART;
@@ -1731,6 +1729,7 @@ function artRead(o,count){
     if(q.hd!==undefined){if(q.hd!==1)bad();g.hd=1;}
     if(q.gi!==undefined){if(!Number.isInteger(q.gi)||q.gi<1||q.gi>9999)bad();g.gi=q.gi;}
     if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1||q.k==='stamp')bad();if(q.op<1)g.op=q.op;}
+    if(q.pm!==undefined){if(q.pm!=='f'&&q.pm!=='m'&&q.pm!=='s')bad();g.pm=q.pm;}  // exact shapes paint mode (02d)
     if(q.sf!==undefined){if(!num(q.sf)||q.sf<0||q.sf>1||q.k!=='line')bad();if(q.sf>0)g.sf=q.sf;}
     // P10: Neon ('n') or Metallic ('m'), with a strength
     if(q.fx!==undefined||q.fs!==undefined){if((q.fx!=='n'&&q.fx!=='m')||!num(q.fs)||q.fs<0||q.fs>1||q.e)bad();g.fx=q.fx;g.fs=q.fs;}
@@ -1739,7 +1738,7 @@ function artRead(o,count){
     return g;
   });
   const art=o.r.map(x=>{
-    if(!Array.isArray(x)||x.length!==8||!(x[0]===0||(x[0]===1&&count===2))||!Number.isInteger(x[1])||x[1]<0||x[1]>=gs.length)bad();
+    if(!Array.isArray(x)||x.length!==8||!(x[0]===0||(x[0]===1&&count===2)||(count>2&&x[0]<count))||!Number.isInteger(x[1])||x[1]<0||x[1]>=gs.length)bad();
     const T=x.slice(2);if(!T.every(num)||Math.abs(T[0]*T[3]-T[1]*T[2])<1e-9)bad();
     return {s:x[0],T,g:gs[x[1]]};
   });

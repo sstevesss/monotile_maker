@@ -64,7 +64,7 @@ function recordsFor(g){
   if(g.own){const o=ownCopy(g);return [{s:o.s,T:inv(o.t),g}];}
   const seen=new Map(),bs=boxesOf(g);
   // exact shapes (02d), unless &flow: one record, on the tile the recipe's first place lies on, as when it was drawn
-  if(G.fixed&&!fixedFlow()){const o=GRID.ownerAt((bs[0][0]+bs[0][2])/2,(bs[0][1]+bs[0][3])/2);return [{s:o.s,T:inv(o.t),g}];}
+  if(G.fixed)return FIXED.recordsFor(g,bs);  // exact shapes (02d): by the stroke's own paint mode
   const units=unitOwners?unitMask(bs):new Set();
   for(const b of bs)copiesIn(b[0],b[1],b[2],b[3],seen,units);
   const out=[];for(const o of seen.values())out.push({s:o.s,T:inv(o.t),g});

@@ -51,6 +51,8 @@ for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up w
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
 Object.assign($('brushBtn'),{title:'Brush: draw freehand, smooth, soft or speckled'});
+for(const [m,t] of [['i','Inside: a stroke stays on the shape it starts on, and shows on every shape of that kind, turned with it'],['f','Flow: a stroke runs across every shape it passes over, and shows on every shape of each kind (it may stop at an edge on the other copies)'],
+  ['m','Matching: a stroke runs across every shape it passes, and shows only on shapes of the same kind facing the same way, so a line carries on across every edge'],['s','Spin: a stroke runs across every shape it passes and is turned in sixths round the big shapes, so it carries on everywhere, like a kaleidoscope without mirrors']])document.querySelector(`[data-pmode=${m}]`).title=t;
 document.querySelector('[data-brush=smooth]').title='Smooth: a line with a crisp edge';
 document.querySelector('[data-brush=soft]').title='Soft: a line that fades out at its edge, like an airbrush';
 document.querySelector('[data-fill=plain]').title='Plain: fill with one colour';

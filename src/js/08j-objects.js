@@ -188,7 +188,7 @@ function objItems(gs){
   const r0=S.art.find(r=>r.g===gs[0]);if(!r0)return [];
   const M=screen(),mid=toGridM(M,(cv.clientWidth||innerWidth)/2,(cv.clientHeight||innerHeight)/2),c=objCentre(gs),mp=P(M,...mid);
   let best=null,bd=Infinity;
-  for(const op of opsFor(r0.s))for(const J of innerMaps()){
+  for(const op of G.ops)for(const J of innerMaps()){
     const e=comp(op,comp(J,r0.T)),p=ap(e,c[0],c[1]),m0=Math.round((mid[0]-p[0])/G.W),n0=Math.round((mid[1]-p[1])/G.H);
     for(let m=m0-1;m<=m0+1;m++)for(let n=n0-1;n<=n0+1;n++){
       const h=[e[0],e[1],e[2],e[3],e[4]+m*G.W,e[5]+n*G.H],q=P(M,...ap(h,c[0],c[1])),d=(q[0]-mp[0])**2+(q[1]-mp[1])**2;
