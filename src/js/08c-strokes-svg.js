@@ -29,6 +29,8 @@ const SV_LINE=' fill="none" stroke-linecap="round" stroke-linejoin="round"';
 // one recipe, as drawRec draws it (col: a colour to use instead, black for the eraser's mask)
 let svGradN=0;  // gradient ids, unique on the page
 function svgRec(g,X,B,part,col){
+  if(g.k==='photo'){const e=PICS.get(g.id);if(!e||!PIC_URL.test(e.url))return '';const q=frameOf(g,X,B);   // the picture, drawn once as the page keeps it (a checked data address: nothing else ever reaches the file)
+    return `<image href="${e.url}" x="-1" y="-1" width="2" height="2" preserveAspectRatio="none" transform="matrix(${svM(q.a)} ${svM(q.b)} ${svM(q.c)} ${svM(q.d)} ${svN(q.e)} ${svN(q.f)})"/>`;}
   const pt=(p,i)=>[X[0]*p[i]+X[2]*p[i+1]+X[4],X[1]*p[i]+X[3]*p[i+1]+X[5]],c=col||solidOf(g.c),k=g.k;
   if(k==='line'&&g.mg){
     const dark=col||darkOf(c),pick=s=>col||(typeof s==='string'?s:s?dark:c);let out='';

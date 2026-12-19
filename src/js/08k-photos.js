@@ -90,6 +90,11 @@ function picDecode(id){
   })();
   return e.promise;
 }
+// a promise for the pictures of the strokes that are not decoded yet (null when all are, or will never be)
+function picsPending(art){
+  const ps=[];for(const id of picIdsOf(art||S.art)){const e=PICS.get(id);if(!e)continue;if(e.state==='idle')picDecode(id);if(e.state==='idle'||e.state==='loading')ps.push(e.promise);}
+  return ps.length?Promise.all(ps):null;
+}
 // every picture that is wanted (the ids in a list of strokes), decoded: exports wait for this
 function picsWait(art){
   const ps=[];for(const id of picIdsOf(art||S.art)){const e=PICS.get(id);if(e&&e.state==='idle')picDecode(id);if(e&&e.promise&&e.state!=='ready')ps.push(e.promise);}
@@ -99,7 +104,7 @@ function picsWait(art){
 function picsFresh(){
   for(const slot of Object.values(artPics))for(const e of slot)if(e){e.k=0;if(e.job)dropJob(e);}
   artVer++;if(typeof objThumbs!=='undefined')objThumbs=new WeakMap();
-  redraw();
+  redraw();if(typeof xPreview==='function'&&$('xwin')&&$('xwin').open)xPreview();
 }
 // ----- what a design uses
 function picIdsOf(art){const ids=new Set();for(const r of art||NOART)if(r.g.k==='photo')ids.add(r.g.id);return ids;}

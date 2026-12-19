@@ -4743,6 +4743,8 @@ const SV_LINE=' fill="none" stroke-linecap="round" stroke-linejoin="round"';
 // one recipe, as drawRec draws it (col: a colour to use instead, black for the eraser's mask)
 let svGradN=0;  // gradient ids, unique on the page
 function svgRec(g,X,B,part,col){
+  if(g.k==='photo'){const e=PICS.get(g.id);if(!e||!PIC_URL.test(e.url))return '';const q=frameOf(g,X,B);   // the picture, drawn once as the page keeps it (a checked data address: nothing else ever reaches the file)
+    return `<image href="${e.url}" x="-1" y="-1" width="2" height="2" preserveAspectRatio="none" transform="matrix(${svM(q.a)} ${svM(q.b)} ${svM(q.c)} ${svM(q.d)} ${svN(q.e)} ${svN(q.f)})"/>`;}
   const pt=(p,i)=>[X[0]*p[i]+X[2]*p[i+1]+X[4],X[1]*p[i]+X[3]*p[i+1]+X[5]],c=col||solidOf(g.c),k=g.k;
   if(k==='line'&&g.mg){
     const dark=col||darkOf(c),pick=s=>col||(typeof s==='string'?s:s?dark:c);let out='';
@@ -6417,6 +6419,11 @@ function picDecode(id){
   })();
   return e.promise;
 }
+// a promise for the pictures of the strokes that are not decoded yet (null when all are, or will never be)
+function picsPending(art){
+  const ps=[];for(const id of picIdsOf(art||S.art)){const e=PICS.get(id);if(!e)continue;if(e.state==='idle')picDecode(id);if(e.state==='idle'||e.state==='loading')ps.push(e.promise);}
+  return ps.length?Promise.all(ps):null;
+}
 // every picture that is wanted (the ids in a list of strokes), decoded: exports wait for this
 function picsWait(art){
   const ps=[];for(const id of picIdsOf(art||S.art)){const e=PICS.get(id);if(e&&e.state==='idle')picDecode(id);if(e&&e.promise&&e.state!=='ready')ps.push(e.promise);}
@@ -6426,7 +6433,7 @@ function picsWait(art){
 function picsFresh(){
   for(const slot of Object.values(artPics))for(const e of slot)if(e){e.k=0;if(e.job)dropJob(e);}
   artVer++;if(typeof objThumbs!=='undefined')objThumbs=new WeakMap();
-  redraw();
+  redraw();if(typeof xPreview==='function'&&$('xwin')&&$('xwin').open)xPreview();
 }
 // ----- what a design uses
 function picIdsOf(art){const ids=new Set();for(const r of art||NOART)if(r.g.k==='photo')ids.add(r.g.id);return ids;}
@@ -13600,6 +13607,7 @@ function xDraw(){
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
   $('xGo').disabled=xKind==='kit'&&kitNone;
   img.src=src;$('xInfo').textContent=info;
+  if(!ap&&['kit','3d'].includes(xKind)&&picIdsOf(S.art).size)maker=[...maker,['Photos are left out: this file is only the shape of the tile.',false]];
   if(!ap&&['pattern','tile','svg'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
   $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }
@@ -13607,6 +13615,7 @@ $('xGo').onclick=()=>{
   if(xKind==='kit'&&kitNone)return;
   xKeep();
   const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>{save(name,b);letGoCv(c);});
+  if(!ap&&(xKind==='pattern'||xKind==='colouring'||xKind==='tile')){const w=picsPending();if(w){$('xDone').textContent='Getting the photos ready…';w.then(()=>$('xGo').onclick());return;}}   // (a photo not drawn yet is drawn first)
   if(xKind==='pattern'||xKind==='colouring'){
     const [W,H]=xPixels(),blank=xKind==='colouring';$('xDone').textContent='Making the picture…';
     setTimeout(()=>{

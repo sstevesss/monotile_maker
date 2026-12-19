@@ -2582,6 +2582,160 @@ with page_with_hooks(HOOK) as (page, errors):
     note = page.evaluate("$('shareNote').textContent")
     check("photos: the note after Copy a link says the photo was left out and to save a file instead", "photo was left out" in note and "Save" in note, note)
     check("photos: the Share window says in one line that photos are left out of links", page.evaluate("[...document.querySelectorAll('#xwin .shareNote')].some(n=>/Photos are left out of links/.test(n.textContent))"))
+    # ----- photos, exports: the pattern picture, the tile picture and the SVG show the photo; the colouring page and the 3D and print kit files leave it out (with a note)
+    PH_COUNT = """async (src)=>{const i=new Image();i.src=src;await i.decode();const c=document.createElement('canvas');c.width=Math.min(i.width,600)||600;c.height=Math.min(i.height,600)||600;
+      const x=c.getContext('2d');x.drawImage(i,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data;const n={y:0,m:0,c:0,r:0};
+      for(let k=0;k<d.length;k+=4){const R=d[k],G=d[k+1],B=d[k+2];if(R>220&&G>220&&B<60)n.y++;else if(R>220&&G<60&&B>220)n.m++;else if(R<60&&G>220&&B>220)n.c++;else if(R>220&&G<60&&B<60)n.r++;}return n;}"""
+    ph_fresh(page)
+    url = page.evaluate(PH_QUAD)
+    page.evaluate(PH_ONE, [url, "p4"])
+    page.wait_for_timeout(900)   # (the autosave, so the reload below brings the photo back from the store, not decoded yet)
+    page.reload()
+    page.wait_for_timeout(400)
+    from PIL import Image as PhImage
+    import io, pathlib
+    got = downloads(page, ["pattern", "tile"], "photos exports")
+    for name, f in zip(("the pattern picture", "the tile picture"), got):
+        im = PhImage.open(f.path()).convert("RGB")
+        w0, h0 = im.size
+        im = im.resize((300, 300), PhImage.NEAREST)
+        raw = im.tobytes()
+        n = {"y": 0, "m": 0, "c": 0, "r": 0}
+        for R, G, B in zip(raw[0::3], raw[1::3], raw[2::3]):
+            if R > 220 and G > 220 and B < 60: n["y"] += 1
+            elif R > 220 and G < 60 and B > 220: n["m"] += 1
+            elif R < 60 and G > 220 and B > 220: n["c"] += 1
+            elif R > 220 and G < 60 and B < 60: n["r"] += 1
+        tot = im.width * im.height
+        check(f"photos: {name} (made at once after a reload, the photo not yet drawn) holds all four quarters of the picture ({w0} x {h0}; yellow {n['y']}, magenta {n['m']}, cyan {n['c']}, red {n['r']})",
+              all(v > tot * 0.03 for v in n.values()), n)
+    svgf = downloads(page, ["svg"], "photos exports")[0]
+    svg = pathlib.Path(svgf.path()).read_text(encoding="utf-8")
+    imgs = re.findall(r'<image href="(data:image/png;base64,[A-Za-z0-9+/=]+)"', svg)
+    check("photos: the SVG holds the picture once, as a checked data address inside the clipped tile, and no web address except the SVG's own name space",
+          len(imgs) == 1 and re.sub(r'xmlns="http://www.w3.org/2000/svg"', "", svg).count("http") == 0 and "<clipPath" in svg and svg.index("<image") > svg.index("clip-path"), [len(imgs), svg.count("<image")])
+    n = page.evaluate(PH_COUNT, "data:image/svg+xml;base64," + __import__("base64").b64encode(svg.encode()).decode())
+    check("photos: the SVG drawn by the browser shows all four quarters", all(v > 300 for v in n.values()), n)
+    # the colouring page is line art only
+    n = page.evaluate("async ()=>{const c=printCanvas(400,400,true,true);return c.toDataURL('image/png');}")
+    n = page.evaluate(PH_COUNT, n)
+    check("photos: the colouring page shows no photo (line art only)", sum(n.values()) < 50, n)
+    # 3D and the print kit: only the tile's shape: the window says photos are left out
+    notes = {}
+    for kind in ("3d", "kit"):
+        open_export(page)
+        page.click(f'[data-x="{kind}"]')
+        page.wait_for_timeout(500)
+        notes[kind] = page.evaluate("$('xMaker').textContent")
+    check("photos: the 3D file and the print kit say that photos are left out", all("Photos are left out" in v for v in notes.values()), notes)
+    close_export(page)
+    # two tiles: a photo in tile A is in the SVG once, in A's part only
+    ph_fresh(page)
+    page.evaluate("async ([url])=>{await (%s)(['p1',2,45]);const id=await (%s)(url);photoPlace(id);await new Promise(r=>setTimeout(r,200));}" % (PH_SET.strip(), PH_PUT.strip()), [url])
+    svg2 = page.evaluate("svgText()")
+    parts = re.split(r'(?=<clipPath id="c\d)', svg2)
+    with_img = [p_[:14] for p_ in parts if "<image" in p_]
+    check("photos: with two tiles the SVG holds the photo in the tile it belongs to only", svg2.count("<image") == 1 and len(with_img) == 1, [svg2.count("<image"), with_img])
+    # ----- photos, with the rest of the program: One tile view, night tiles, layers and blend modes, hide, group, Detail, Stretch, other kinds of repeat, Take apart, Look, thumbnails, Surprise me, New
+    ph_fresh(page)
+    url = page.evaluate(PH_QUAD)
+    def quarters():
+        return page.evaluate("(%s)" % PH_PIX.strip(), page.evaluate(PH_QPTS))
+    def fresh_photo(sym="p4"):
+        page.evaluate(PH_ONE, [url, sym])
+        page.evaluate("sel=null;guides=false;redraw()")
+        page.wait_for_timeout(250)
+    YMCR = ["y", "m", "c", "r"]
+    fresh_photo()
+    page.evaluate("setView(true)")
+    page.wait_for_timeout(250)
+    check("photos with One tile view: the photo shows (the four quarters, on the tile alone)", quarters() == YMCR, quarters())
+    page.evaluate("setView(false)")
+    page.evaluate("$('night').checked=true;$('night').dispatchEvent(new Event('change'));redraw()")
+    page.wait_for_timeout(300)
+    check("photos with night tiles: the photo is still drawn as it is", quarters() == YMCR, quarters())
+    page.evaluate("$('night').checked=false;$('night').dispatchEvent(new Event('change'))")
+    # layers: on the second layer; Multiply and half opacity change its colours; a hidden layer hides it
+    page.evaluate(PH_SET, ["p4", 1, 45])
+    page.evaluate("layerAdd();setTool('paint')")
+    idp = page.evaluate(PH_PUT, url)
+    page.evaluate("id=>photoPlace(id)", idp)
+    page.evaluate("sel=null;guides=false;redraw()")
+    page.wait_for_timeout(250)
+    on2 = page.evaluate("S.art.map(r=>r.g.ly||1)")
+    normal = quarters()
+    page.evaluate("layerChange(2,{blend:'multiply'});artVer++;redraw()")
+    page.wait_for_timeout(250)
+    mult = quarters()
+    page.evaluate("layerChange(2,{blend:'normal',op:0.5});artVer++;redraw()")
+    page.wait_for_timeout(250)
+    half = quarters()
+    page.evaluate("layerChange(2,{op:1,hide:true});artVer++;redraw()")
+    page.wait_for_timeout(250)
+    gone = quarters()
+    check("photos on a layer: it sits on the layer in use; Multiply and half opacity change what shows, a hidden layer hides it",
+          on2 == [2] and normal == YMCR and mult != YMCR and half != YMCR and gone == ["-"] * 4, [on2, normal, mult, half, gone])
+    # hide and show an object; group two photos and ungroup them
+    fresh_photo()
+    page.evaluate("objHide([S.art[0].g],true)")
+    page.wait_for_timeout(250)
+    hid = quarters()
+    page.evaluate("objHide([S.art[0].g],false)")
+    page.wait_for_timeout(250)
+    check("photos as an object: Hide in the object list hides it and Show brings it back", hid == ["-"] * 4 and quarters() == YMCR, hid)
+    r = page.evaluate("""async (url)=>{const url2=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#08f';x.fillRect(0,0,64,64);x.fillStyle='#fa0';x.fillRect(8,8,20,20);return c.toDataURL('image/png');})();
+      const id2=picPut(url2);await picDecode(id2);photoPlace(id2);await new Promise(r=>setTimeout(r,150));
+      const gs=[...new Set(S.art.map(r=>r.g))];sel={items:gs.map(g=>({g,h:[1,0,0,1,0,0]})),...selBox(gs.map(g=>({g,h:[1,0,0,1,0,0]})),screen()),art:S.art};
+      objGroupNow();const grouped=new Set(S.art.map(r=>r.g.gi)).size===1&&!!S.art[0].g.gi;
+      const gm=groupMembers(S.art[0].g).length;
+      const j=JSON.stringify(project('light').design.art.g.map(g=>g.gi));
+      return {grouped,gm,n:S.art.length,gi:j,kinds:[...new Set(S.art.map(r=>r.g.k))]};}""", url)
+    check("photos in a group: two photos group into one object (and the group is saved with its parts)", r["grouped"] and r["gm"] == 2 and r["kinds"] == ["photo"], r)
+    # Detail
+    fresh_photo()
+    before = page.evaluate("S.art[0].g.F[0]")
+    page.evaluate("document.querySelector('[data-detail=\"2\"]').click()")
+    page.wait_for_timeout(300)
+    page.evaluate("sel=null;guides=false;redraw()")
+    page.wait_for_timeout(250)
+    after = page.evaluate("[S.art[0].g.F[0],S.N]")
+    check("photos with Detail: it grows with the tile (its size in lattice units changes in step) and still shows its four quarters", abs(after[0] / before - after[1] / 32) < 1e-6 and quarters() == YMCR, [before, after])
+    # Stretch
+    fresh_photo()
+    page.evaluate("setSlider('stretch',1.5)")
+    page.wait_for_timeout(250)
+    page.evaluate("sel=null;redraw()")
+    page.wait_for_timeout(250)
+    check("photos with Stretch: it is stretched with the tile and still shows its four quarters", quarters() == YMCR, quarters())
+    # another kind of repeat: the photo belongs to the tile of the old kind, which comes back with it (as every stroke does)
+    fresh_photo()
+    page.evaluate("$('sym').value='pgg';symChange('pgg',1)")
+    page.wait_for_timeout(250)
+    n_other = page.evaluate("S.art.length")
+    page.evaluate("$('sym').value='p4';symChange('p4',1)")
+    page.wait_for_timeout(250)
+    check("photos with a change of kind of repeat: the new kind starts without it, going back brings it back (like all drawing)", n_other == 0 and page.evaluate("S.art.length===1&&S.art[0].g.k==='photo'"), n_other)
+    # Take apart and Look draw it; the My designs picture shows it
+    fresh_photo()
+    page.evaluate("apart()")
+    page.wait_for_timeout(700)
+    ap_ok = page.evaluate("""()=>{const c=$('apCv'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data;let y=0,m=0;for(let k=0;k<d.length;k+=4){if(d[k]>200&&d[k+1]>200&&d[k+2]<80)y++;else if(d[k]>200&&d[k+1]<80&&d[k+2]>200)m++;}return [y,m];}""")
+    page.evaluate("$('apart').close()")
+    check("photos with Take apart: the picture of the tile shows the photo", ap_ok[0] > 500 and ap_ok[1] > 500, ap_ok)
+    th = page.evaluate("""async ()=>{const u=galleryThumb();const i=new Image();i.src=u;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);
+      const d=x.getImageData(0,0,c.width,c.height).data;let y=0,m=0,cy=0,r=0;for(let k=0;k<d.length;k+=4){const R_=d[k],G=d[k+1],B=d[k+2];if(R_>200&&G>200&&B<80)y++;else if(R_>200&&G<60&&B>200)m++;else if(R_<60&&G>200&&B>200)cy++;else if(R_>200&&G<60&&B<60)r++;}return [y,m,cy,r];}""")
+    check("photos in My designs: the small picture of the design shows all four quarters", all(v > 500 for v in th), th)
+    # Surprise me and New: the photo is gone, and so is its picture from the kept pictures
+    fresh_photo()
+    page.wait_for_timeout(900)
+    page.evaluate("$('surprise').click()")
+    page.wait_for_timeout(1000)
+    check("photos with Surprise me: the new design has no photo and its picture is no longer kept", page.evaluate("S.art.length")==0 and page.evaluate("localStorage.getItem('monotile-pics')") in ("{}", None), page.evaluate("localStorage.getItem('monotile-pics')"))
+    fresh_photo()
+    page.click("#newBtn")
+    page.click('[data-new="1"]')
+    page.wait_for_timeout(400)
+    check("photos with New: the new tile has no photo", page.evaluate("S.art.length") == 0, page.evaluate("S.art.length"))
     # ----- fine pairs (phase 13 step 3b): hexagons and diamonds on the fine triangle grid
     page.evaluate("localStorage.clear()")
     page.reload()
