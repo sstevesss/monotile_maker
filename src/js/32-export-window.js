@@ -35,6 +35,9 @@ function xShow(){
     const list=xKind==='colouring'?XPAGES:XSIZES;
     $('xSize').replaceChildren(...list.map(([v,t])=>new Option(t,v)));$('xSize').value=xPick[xKind];
   }
+  {const w=$('which'),fx=!!(G&&G.fixed),two=S.count===2,key=fx?'x':two?'t':'';   // the Include list: tile A / B, or the three shapes of an exact pattern
+    if(w.dataset.k!==key){w.dataset.k=key;const v=w.value;w.replaceChildren(...(fx?[['both','All three shapes'],['0','12-gon only'],['1','Hexagon only'],['3','Square only']]:[['both','Both tiles'],['0','Tile A only'],['1','Tile B only']]).map(([a,b])=>new Option(b,a)));w.value=[...w.options].some(o=>o.value===v)?v:'both';}
+    const lab=w.closest('label');lab.style.display=(fx||two)&&lab.dataset.for.split(' ').includes(xKind)?'':'none';}
   kitShow();
   $('xGo').hidden=!XGO[xKind];$('xGo').textContent=XGO[xKind]||'';
   for(const b of $('x3d').children)b.setAttribute('aria-pressed',(b.dataset.solid==='1')===xSolid);
@@ -133,7 +136,7 @@ function makerNotes(ap){
 function coloursText(tile){
   const tiles=new Set(),ink=new Set();
   if(aperOn()){for(const k of aper.save().design.strokes||[])if(!k.e&&typeof k.c==='string')ink.add(k.c.slice(0,7));return [`Doodle colours: ${ink.size}`,false];}
-  if(tile)for(let s=0;s<S.count;s++)tiles.add(tileFill(s));
+  if(tile)for(const s of exportKinds())tiles.add(tileFill(s));
   else for(let s=0;s<S.count;s++)for(const op of G.ops)for(let m=0;m<2;m++)for(let n=0;n<2;n++)tiles.add(colour(s,[op[0],op[1],op[2],op[3],op[4]+m*G.W,op[5]+n*G.H]));
   const hidden=new Set(S.layers.filter(l=>l.hide).map(l=>l.id));
   for(const g of new Set(S.art.map(r=>r.g))){
@@ -157,7 +160,7 @@ function xLoad(){
   xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;
   for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=(k==='colouring'?XPAGES:XSIZES).some(z=>z[0]===v)?v:xStart.pick[k];}
   kitRead(q.kit);
-  for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
+  for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1','3'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
 }
 function xKeep(){
   const all=xAll(),key=xKey();xFor=key;delete all[key];

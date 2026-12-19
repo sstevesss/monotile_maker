@@ -967,7 +967,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <div id="xPreview"><img id="xImg" alt="Preview"><p id="xInfo"></p><p id="xMaker"></p></div>
       <div id="xOpts">
         <label class="row" data-for="pattern colouring">Size <select id="xSize"></select></label>
-        <label class="row two tiles-only" data-for="tile svg 3d">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
+        <label class="row tiles-only" data-for="tile svg 3d">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
         <div class="tiles-only" data-for="svg 3d kit" data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
         <div class="aper-only" data-for="svg 3d" data-slider="amm|Tile edge length (mm)|3|60|1|12"></div>
         <div class="seg tiles-only" id="kitFor" data-for="kit" role="group" aria-label="What the kit is for"><button data-kitmode="laser" aria-pressed="true" title="Cut the tiles from one sheet with a laser: a file with every tile outline, shared edges cut once">Laser sheet</button><button data-kitmode="3d" aria-pressed="false" title="Print the tiles on a 3D printer bed, spaced apart, with a little clearance so they fit together">3D print bed</button></div>
@@ -5556,6 +5556,7 @@ function threadHit(nodes,p,M){
 }
 // tap with Follow the thread (from paintDown); g is the grid point
 function threadAt(g){
+  if(G.fixed){say('Follow the thread is not made for the exact-shape patterns yet: it follows lines through whole repeats of one or two tiles. Use it on any other repeat.');return;}
   if(single){say('Follow the thread works on the whole pattern: switch One tile view off first (V).');return;}
   const sig=threadSig();
   if(!threadCache||!sameSig(threadCache.sig,sig)){const nodes=threadNodes();threadCache={sig,nodes,links:null};}
@@ -7907,12 +7908,14 @@ async function save(filename,data){
     say('Saved '+filename+size);xNote('Saved '+filename+size);
   }catch(e){const m=e&&e.code==='declined'?'Export cancelled':'Could not export: '+(e&&(e.code||e.message));say(m);xNote(m);}
 }
+// the tiles a tile export has one of: one each, or for an exact pattern (02d) one of each SHAPE (its first placement), not one per placement
+const exportKinds=()=>G.fixed?G.kinds.map((k,s)=>s).filter(s=>G.kinds[s].j===0):[...Array(S.count).keys()];
 // tiles in output units, "edge" = length of one side of the starting square; species sit side by side
 function flat(edge){
   const m=basis(val('rot')),k=edge/S.N,T=p=>[(m.a*p[0]+m.c*p[1])*k,(m.b*p[0]+m.d*p[1])*k];
   let x=0,h=0;
-  const only=S.count===2?$('which').value:'both';
-  const parts=shapes().map((loops,s)=>({loops,s})).filter(t=>only==='both'||t.s===+only).map(({loops,s})=>{
+  const only=S.count===2||G.fixed?$('which').value:'both';
+  const parts=shapes().map((loops,s)=>({loops,s})).filter(t=>exportKinds().includes(t.s)&&(only==='both'||t.s===+only)).map(({loops,s})=>{
     const ls=loops.map(l=>l.pts.map(T)),all=ls.flat(),x0=Math.min(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1]));
     const w=Math.max(...all.map(p=>p[0]))-x0,hh=Math.max(...all.map(p=>p[1]))-y0,dx=x-x0,dy=-y0;
     x+=w+edge*0.15;h=Math.max(h,hh);
@@ -11916,7 +11919,7 @@ function tilesSync(){
   const never=aperOn(),sel=$(never?'atheme':'theme'),night=$(never?'anight':'night').checked,open=!$('tilesPop').hidden;
   if(open&&tilesSync.never!==undefined&&tilesSync.never!==never){tilesSync.never=never;popOpen('tiles',false);return;}
   tilesSync.never=never;
-  const cols=never?THEMES[sel.value]||THEMES.Classic:S.count===1?MONO:[COLS[0][0],COLS[1][0],COLS[1][2],COLS[0][2]],key=sel.value+cols+night+never;
+  const cols=never?THEMES[sel.value]||THEMES.Classic:G.fixed?[COLS[0][0],COLS[1][0],COLS[2][0],COLS[1][0]]:S.count===1?MONO:[COLS[0][0],COLS[1][0],COLS[1][2],COLS[0][2]],key=sel.value+cols+night+never;
   if(tilesSync.key===key)return;tilesSync.key=key;
   [...$('tilesPic').children].forEach((i,n)=>i.style.background=night?mix(cols[n],8,0.78):cols[n]);
   $('tilesBtn').title=`Tile colours: ${sel.value}${night?', night tiles':''}. Click for the themes, your own mix and night tiles`;
@@ -13090,6 +13093,9 @@ function xShow(){
     const list=xKind==='colouring'?XPAGES:XSIZES;
     $('xSize').replaceChildren(...list.map(([v,t])=>new Option(t,v)));$('xSize').value=xPick[xKind];
   }
+  {const w=$('which'),fx=!!(G&&G.fixed),two=S.count===2,key=fx?'x':two?'t':'';   // the Include list: tile A / B, or the three shapes of an exact pattern
+    if(w.dataset.k!==key){w.dataset.k=key;const v=w.value;w.replaceChildren(...(fx?[['both','All three shapes'],['0','12-gon only'],['1','Hexagon only'],['3','Square only']]:[['both','Both tiles'],['0','Tile A only'],['1','Tile B only']]).map(([a,b])=>new Option(b,a)));w.value=[...w.options].some(o=>o.value===v)?v:'both';}
+    const lab=w.closest('label');lab.style.display=(fx||two)&&lab.dataset.for.split(' ').includes(xKind)?'':'none';}
   kitShow();
   $('xGo').hidden=!XGO[xKind];$('xGo').textContent=XGO[xKind]||'';
   for(const b of $('x3d').children)b.setAttribute('aria-pressed',(b.dataset.solid==='1')===xSolid);
@@ -13188,7 +13194,7 @@ function makerNotes(ap){
 function coloursText(tile){
   const tiles=new Set(),ink=new Set();
   if(aperOn()){for(const k of aper.save().design.strokes||[])if(!k.e&&typeof k.c==='string')ink.add(k.c.slice(0,7));return [`Doodle colours: ${ink.size}`,false];}
-  if(tile)for(let s=0;s<S.count;s++)tiles.add(tileFill(s));
+  if(tile)for(const s of exportKinds())tiles.add(tileFill(s));
   else for(let s=0;s<S.count;s++)for(const op of G.ops)for(let m=0;m<2;m++)for(let n=0;n<2;n++)tiles.add(colour(s,[op[0],op[1],op[2],op[3],op[4]+m*G.W,op[5]+n*G.H]));
   const hidden=new Set(S.layers.filter(l=>l.hide).map(l=>l.id));
   for(const g of new Set(S.art.map(r=>r.g))){
@@ -13212,7 +13218,7 @@ function xLoad(){
   xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;
   for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=(k==='colouring'?XPAGES:XSIZES).some(z=>z[0]===v)?v:xStart.pick[k];}
   kitRead(q.kit);
-  for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
+  for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1','3'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
 }
 function xKeep(){
   const all=xAll(),key=xKey();xFor=key;delete all[key];
@@ -13575,7 +13581,8 @@ function kit3mf(meshes){
 // ----- preview, notes and saving
 const kitWord=L=>L.mode==='3d'?'bed':'sheet';
 function kitInfo(L){
-  const n=L.pieces.length,names=L.counts.length>1?` (${L.counts.map((c,s)=>`${c} of tile ${'AB'[s]}`).join(', ')})`:'';
+  const n=L.pieces.length,names=G.fixed?` (${[0,1,2].map(sh=>`${L.counts.reduce((t,c,s)=>t+(G.kinds[s].shape===sh?c:0),0)} ${['12-gons','hexagons','squares'][sh]}`).join(', ')})`
+    :L.counts.length>1?` (${L.counts.map((c,s)=>`${c} of tile ${'AB'[s]}`).join(', ')})`:'';
   return `${n} tile${n===1?'':'s'} on a ${L.W} x ${L.H} mm ${kitWord(L)}${L.counts.length>1?names:''}`;
 }
 function kitPreview(){

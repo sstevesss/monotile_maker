@@ -140,6 +140,7 @@ function threadHit(nodes,p,M){
 }
 // tap with Follow the thread (from paintDown); g is the grid point
 function threadAt(g){
+  if(G.fixed){say('Follow the thread is not made for the exact-shape patterns yet: it follows lines through whole repeats of one or two tiles. Use it on any other repeat.');return;}
   if(single){say('Follow the thread works on the whole pattern: switch One tile view off first (V).');return;}
   const sig=threadSig();
   if(!threadCache||!sameSig(threadCache.sig,sig)){const nodes=threadNodes();threadCache={sig,nodes,links:null};}

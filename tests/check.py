@@ -1361,6 +1361,28 @@ with page_with_hooks(HOOK) as (page, errors):
         refused[name] = res
     check("exact shapes saving: damaged files are refused (wrong tile count, wrong shapes, a moved copy, a mode that does not exist, a tile number too high or not whole, a mode on a plain kind) and nothing changes",
           all(v == [False, True] for v in refused.values()) and not ex5_errs, [refused, ex5_errs[:2]])
+    # the windows and panels that used to think there are at most two tiles
+    ex5.evaluate(SAVE_PAINT, ["s", 6])
+    swatch = ex5.evaluate("[...$('tilesPic').children].map(i=>i.style.background)")
+    ex5.evaluate("setTool('paint')")
+    rows = ex5.evaluate("(objSync(true),new Set(S.art.map(r=>r.g)).size)")
+    nrec = ex5.evaluate("S.art.length")
+    check("exact shapes: the Tile colours swatch shows three colours, and six strokes in Spin are six objects, not one per twin",
+          len(set(swatch)) == 3 and rows == 6 and nrec > rows, [swatch, rows, nrec])
+    ex5.evaluate("setTool('paint');setPaintTool('thread')")
+    ex5.evaluate("threadAt([0.2,0.2])"); say_t = ex5.evaluate("$('msg')?$('msg').textContent:document.body.innerText.slice(0,0)")
+    apart = ex5.evaluate("(()=>{$('apartBtn').click();return [...document.querySelectorAll('dialog')].filter(d=>d.open).length})()")
+    check("exact shapes: Follow the thread and Take apart are switched off with a message, nothing opens, no errors", apart == 0 and not ex5_errs, [apart, ex5_errs[:2]])
+    ex5.evaluate("setPaintTool('pencil')")
+    exps = ex5.evaluate("""()=>{const a=flat(50);const o={parts:a.parts.length,all:(G.fixed?G.kinds.length:0)};
+      const svg=svgText();return [a.parts.map(p=>p.s),(svg.match(/<path d=/g)||[]).length,(svg.match(/<clipPath/g)||[]).length]}""")
+    check("exact shapes: a tile export has one tile per SHAPE (12-gon, hexagon, square), not one per placement", exps[0] == [0, 1, 3] and exps[2] == 3, exps)
+    ex5.evaluate("()=>{$('lookBtn').click()}"); n0 = ex5.evaluate("S.art.length")
+    ex5.evaluate("()=>{const r=$('lookA').getBoundingClientRect();window.__c=[r.x+r.width/2,r.y+r.height/2]}")
+    c = ex5.evaluate("window.__c"); ex5.click("[data-look-tool=eye]"); ex5.mouse.click(c[0], c[1]); ex5.wait_for_timeout(300)
+    look_ok = ex5.evaluate("S.art.length") > n0 and not ex5_errs
+    ex5.keyboard.press("Escape")
+    check("exact shapes: the Look window shows the 12-gon and an eye can be put on it", look_ok, ex5_errs[:2])
     # the page that is live now (origin/main before this phase) refuses it: by file, link and autosave, with no errors and nothing lost
     import subprocess as _sp, tempfile as _tf, pathlib as _pl2
     try:

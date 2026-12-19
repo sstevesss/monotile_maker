@@ -11,12 +11,14 @@ async function save(filename,data){
     say('Saved '+filename+size);xNote('Saved '+filename+size);
   }catch(e){const m=e&&e.code==='declined'?'Export cancelled':'Could not export: '+(e&&(e.code||e.message));say(m);xNote(m);}
 }
+// the tiles a tile export has one of: one each, or for an exact pattern (02d) one of each SHAPE (its first placement), not one per placement
+const exportKinds=()=>G.fixed?G.kinds.map((k,s)=>s).filter(s=>G.kinds[s].j===0):[...Array(S.count).keys()];
 // tiles in output units, "edge" = length of one side of the starting square; species sit side by side
 function flat(edge){
   const m=basis(val('rot')),k=edge/S.N,T=p=>[(m.a*p[0]+m.c*p[1])*k,(m.b*p[0]+m.d*p[1])*k];
   let x=0,h=0;
-  const only=S.count===2?$('which').value:'both';
-  const parts=shapes().map((loops,s)=>({loops,s})).filter(t=>only==='both'||t.s===+only).map(({loops,s})=>{
+  const only=S.count===2||G.fixed?$('which').value:'both';
+  const parts=shapes().map((loops,s)=>({loops,s})).filter(t=>exportKinds().includes(t.s)&&(only==='both'||t.s===+only)).map(({loops,s})=>{
     const ls=loops.map(l=>l.pts.map(T)),all=ls.flat(),x0=Math.min(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1]));
     const w=Math.max(...all.map(p=>p[0]))-x0,hh=Math.max(...all.map(p=>p[1]))-y0,dx=x-x0,dy=-y0;
     x+=w+edge*0.15;h=Math.max(h,hh);

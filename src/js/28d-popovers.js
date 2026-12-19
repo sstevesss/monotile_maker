@@ -16,7 +16,7 @@ function tilesSync(){
   const never=aperOn(),sel=$(never?'atheme':'theme'),night=$(never?'anight':'night').checked,open=!$('tilesPop').hidden;
   if(open&&tilesSync.never!==undefined&&tilesSync.never!==never){tilesSync.never=never;popOpen('tiles',false);return;}
   tilesSync.never=never;
-  const cols=never?THEMES[sel.value]||THEMES.Classic:S.count===1?MONO:[COLS[0][0],COLS[1][0],COLS[1][2],COLS[0][2]],key=sel.value+cols+night+never;
+  const cols=never?THEMES[sel.value]||THEMES.Classic:G.fixed?[COLS[0][0],COLS[1][0],COLS[2][0],COLS[1][0]]:S.count===1?MONO:[COLS[0][0],COLS[1][0],COLS[1][2],COLS[0][2]],key=sel.value+cols+night+never;
   if(tilesSync.key===key)return;tilesSync.key=key;
   [...$('tilesPic').children].forEach((i,n)=>i.style.background=night?mix(cols[n],8,0.78):cols[n]);
   $('tilesBtn').title=`Tile colours: ${sel.value}${night?', night tiles':''}. Click for the themes, your own mix and night tiles`;
