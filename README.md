@@ -29,7 +29,7 @@ Overall      ██████████████████░░  56 of
 ✅ A link preview card with a 2-second loop                        done
 ✅ Holiday wrapping paper and more starter designs, in folds         done
 🔶 Print-ready kits (laser sheets, multi-colour 3D)              first version
-🔶 The Unsculptables: fixed shapes made for painting                 tab in, exact tilings next
+🔶 The Unsculptables: fixed shapes made for painting                 eight exact tilings in
 ⬜ Hexagon crossed flip-slides on triangles                       planned
 ⬜ Photos in tiles                                                 planned
 ⬜ Explore: strip patterns, spirals, curved spaces                 planned
@@ -37,7 +37,7 @@ Overall      ██████████████████░░  56 of
 🔶 A finer square grid (8 straight directions)                    step 1: three new kinds
 ```
 
-Updated 2026-12-19 (the Unsculptables tab, a holiday gallery, six new starters). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-19 (eight exact tilings with four ways to paint them). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 

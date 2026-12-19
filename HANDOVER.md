@@ -12,8 +12,8 @@
   2026-12-19: `?v=3` showed one wide card but a still picture (the PNG from `twitter:image`); `twitter:image` now names the GIF too.
   Confirmed by the owner 2026-12-19: `?v=5` shows one card with the loop playing in Discord. (One Pages build failed at checkout, a GitHub hiccup; an empty commit re-ran it.)
 
-- Phase 16 step 1 (2026-12-19, built, pushed): the Unsculptables tab in the Repeat library, see CODE-NOTES "Phase 16 step 1" and `reviews/16-unsculptables-plan.md`. Step 2 (exact shapes, Kepler 4.6.12): **prototype, hidden (`?fixed=kepler`), not pushed**; step 2b: one species per placement (6) and a paint-mode switch (Inside, Flow, Matching, Spin) on the paint bar, also hidden, not pushed, see CODE-NOTES "Phase 16 step 2". Step 3 not started.
-- Phase 16 step 2c (2026-12-19, **built, not pushed**): Clock faces (Kepler 4.6.12, key `x4612`) is a real kind of repeat in the Unsculptables tab with four paint modes, saving (file, autosave, My designs, link), and the panels sorted out; see CODE-NOTES "Phase 16 step 2c". The page that is live now refuses its files with a generic message.
+- Phase 16 step 1 (2026-12-19, built, pushed): the Unsculptables tab in the Repeat library, see CODE-NOTES "Phase 16 step 1" and `reviews/16-unsculptables-plan.md`. Step 2 (exact shapes, Kepler 4.6.12): prototype, since replaced by step 2c; step 2b: one species per placement (6) and a paint-mode switch (Inside, Flow, Matching, Spin) on the paint bar, also hidden, pushed, see CODE-NOTES "Phase 16 step 2". Step 3 not started.
+- Phase 16 step 2c (2026-12-19, **built, pushed**): Clock faces (Kepler 4.6.12, key `x4612`) is a real kind of repeat in the Unsculptables tab with four paint modes, saving (file, autosave, My designs, link), and the panels sorted out; see CODE-NOTES "Phase 16 step 2c". The page that is live now refuses its files with a generic message.
 
 ## How to build and check
 1. Edit `src/page.html` and `src/js/NN-*.js`, never `index.html`. Then `python build.py` (writes `index.html`).
@@ -60,5 +60,5 @@ Never run it without `--holiday` unless the starters should change too. No never
 - Phase 14 (Hexagon slide / half turns / flip-slides on the triangle grid, `tp1`/`tp2`/`tpg`): pushed 2026-12-18. Notes: ROADMAP "Phase 14 notes". `tpgg` left out. New check part "hexagon slides"; bench rows `72 tp1/tp2/tpg`.
 - Repeat library pictures drawn straight (I9): pushed 2026-12-18.
 - Phase 11 print kit: first version live; pushed tiles fall back to row packing (about half as many per sheet).
-- Phase 16 step 3 (2026-12-19, **built, not pushed**): seven more exact tilings (Poker chips, Picture frames, Windswept, Seesaw, Cairo paving, Daisies, Hex stars) beside Clock faces; see CODE-NOTES "Phase 16 step 3". Needs the owner's try before pushing.
+- Phase 16 step 3 (2026-12-19, **built, pushed**): seven more exact tilings (Poker chips, Picture frames, Windswept, Seesaw, Cairo paving, Daisies, Hex stars) beside Clock faces; see CODE-NOTES "Phase 16 step 3".
 - Phase 12 (photos in tiles) not started. See ROADMAP for the rest.
