@@ -1,5 +1,6 @@
 // ---------- tooltips ----------
 const TIPS={
+  spMm:'Fewer arms: fewer copies of the tile in one turn round the middle',spMp:'More arms: more copies of the tile in one turn round the middle',spNm:'Twist the other way: the arms lean less, then lean the other way',spNp:'More twist: the arms lean over more',spOff:'Go back to the flat pattern. Your design is the same either way',
   undo:'Step back one change',redo:'Bring back the change you undid',
   view:'Fit: put the view back (position, zoom and rotation). Your tile is not changed',newBtn:'New: a plain tile, a starter design, a surprise, a file or a link. What you have is kept',reset:'Start again from a plain tile. Undo brings the old one back',
   exportBtn:'Share and save: a link, pictures, prints, 3D files and project files',xSize:'How big the picture is, in pixels',xClose:'Close the export window (Esc)',xGo:'Save the file shown in the preview',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Variations of your tile, fitting a shape of your own, and replay',
@@ -76,7 +77,7 @@ Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your
 Object.assign($('magicBtn'),{title:'Magic brushes: vine, and pattern brushes you make'});Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles, ellipses and freehand shapes'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of shapes instead of only outlining them'});
-document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
+document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=spiral]').title='Roll the pattern up into a spiral you can still draw and push on. Rough and new';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
 
 fresh(32,'p1',1);syncAngle();
 try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}

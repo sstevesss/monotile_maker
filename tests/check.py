@@ -525,6 +525,8 @@ SPIRAL_PIX = r"""([sym,count])=>{
     worst=Math.max(worst,e);if(e>10)bad++;}
   out.res.push([kind,n,bad,worst]);}
  hover=null;spiral.on=false;return out;}"""
+# the saved text of the design without its time stamps
+SP_PROJ = "(()=>{const p=JSON.parse(JSON.stringify(project()));delete p.meta;return JSON.stringify(p)})()"
 SPIRAL_KINDS = [("p1", 1), ("p3", 1), ("p4", 1), ("pg", 1), ("cm", 1), ("p6m", 1), ("tp1", 1), ("tpgg", 1), ("fp6", 1), ("x4612", 1), ("p1", 2), ("p4g", 2)]
 
 failures = []
@@ -11052,6 +11054,140 @@ with page_with_hooks(HOOK) as (page, errors):
         for kind, n, bad, worst in r["res"]:
             check(f"spiral pixels {sym} x{count}, {kind}: {n} points, {bad} differ by more than 10 (worst {worst})", n == 100 and bad == 0, [n, bad, worst])
     check("no errors in the browser console (spiral pixels)", not errors, errors[:3])
+
+    # ----- spiral view, tools (phase 18a): real mouse in all three kinds: push, grow, carve, brush, eraser, shapes, stamp, fill, pick; Undo; saving and the flat view are untouched
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{fresh(32,'p4',1);cache=null;refresh();setSlider('zoom',32);setSlider('rot',0);panX=panY=0;hover=null;redraw();draw();}")
+    flat_before = page.evaluate("cv.toDataURL()")
+    saved_flat = page.evaluate(SP_PROJ)
+    page.click("[data-view=spiral]")
+    page.wait_for_timeout(200)
+    check("spiral: the Spiral button turns the view on, shows its bar, and One tile / Whole pattern are not pressed",
+          page.evaluate("[spiral.on,!$('spBar').hidden,document.querySelector('[data-view=spiral]').getAttribute('aria-pressed'),document.querySelector('[data-view=all]').getAttribute('aria-pressed'),document.querySelector('[data-view=one]').getAttribute('aria-pressed')]") == [True, True, "true", "false", "false"])
+    check("spiral: the saved design is exactly the same text with the view on and off", page.evaluate(SP_PROJ) == saved_flat)
+    cw, ch = page.evaluate("[cv.clientWidth,cv.clientHeight]")
+    cx, cy = cw / 2, ch / 2
+
+    def sp_drag(pts, up=True):
+        page.mouse.move(*pts[0])
+        page.mouse.down()
+        for q in pts[1:]:
+            page.mouse.move(*q)
+        if up:
+            page.mouse.up()
+            page.wait_for_timeout(60)
+
+    for kind in ("one", "two", "rings"):
+        page.click(f"[data-spkind={kind}]")
+        page.wait_for_timeout(100)
+        for t in ("push", "add", "remove"):
+            sculpt(page, t)
+            before = page.evaluate("JSON.stringify([S.h,S.s])")
+            x0, y0 = cx + 45, cy + 100
+            sp_drag([(x0 + i * (3 if t == "push" else 2), y0 - i * 2) for i in range(0, 26)])
+            r = page.evaluate("[JSON.stringify([S.h,S.s]),whole(),tilePixels(0).length===G.K]")
+            check(f"spiral {kind}: a real {t} drag changes the tile and leaves it whole", r[0] != before and r[1] is True, r[1:])
+            page.keyboard.press("Control+z")
+            page.wait_for_timeout(80)
+            check(f"spiral {kind}: Undo takes the {t} back exactly", page.evaluate("JSON.stringify([S.h,S.s])") == before)
+    page.click("[data-spkind=one]")
+    check("spiral: the tile is still gap-free and symmetric after all that (the invariants)", page.evaluate(INVARIANTS) == [0, True, True, True])
+    # a brush stroke once round the middle: one recipe, no jump, and it ends exactly one V from where it began
+    to_paint(page)
+    paint_tool(page, "pencil")
+    page.evaluate("setSlider('pen',1)")
+    r0 = 95
+    n = 120
+    sp_drag([(cx + r0 * math.cos(2 * math.pi * i / n), cy + r0 * math.sin(2 * math.pi * i / n)) for i in range(n + 1)])
+    r = page.evaluate("""()=>{const a=S.art,g=a[a.length-1].g,p=g.p;let mx=0;for(let i=2;i<p.length;i+=2)mx=Math.max(mx,Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]));
+      return {recipes:new Set(a.map(r=>r.g)).size,pts:p.length/2,jump:mx,V:[spiral.m*G.W,spiral.n*G.H],d:[p[p.length-2]-p[0],p[p.length-1]-p[1]]};}""")
+    V = r["V"]
+    check("spiral: one brush stroke once round the middle is one recipe, with no jump along it, and ends exactly one V from its start",
+          r["recipes"] == 1 and r["pts"] == n + 1 and r["jump"] < 0.1 * math.hypot(*V) and abs(abs(r["d"][0]) - abs(V[0])) < 1e-6 and abs(abs(r["d"][1]) - abs(V[1])) < 1e-6, r)
+    page.keyboard.press("Control+z")
+    page.wait_for_timeout(80)
+    check("spiral: Undo takes the stroke back", page.evaluate("S.art.length") == 0)
+    # the other paint tools, one real stroke or click each
+    for name, how in (("erase", "drag"), ("line", "drag"), ("ellipse", "drag"), ("stamp", "click"), ("fill", "click")):
+        paint_tool(page, name)
+        n0 = page.evaluate("S.art.length")
+        if how == "drag":
+            sp_drag([(cx + 40 + i * 3, cy + 70 + i) for i in range(0, 20)])
+        else:
+            page.mouse.click(cx + 60, cy + 60)
+            page.wait_for_timeout(80)
+        check(f"spiral: the {name} tool makes a mark with the real mouse", page.evaluate("S.art.length") > n0 or name == "erase", [name, n0, page.evaluate("S.art.length")])
+        page.keyboard.press("Control+z")
+        page.wait_for_timeout(60)
+    paint_tool(page, "pencil")
+    page.evaluate("setInk('#123456')")
+    paint_tool(page, "pick")
+    page.mouse.click(cx + 60, cy + 60)
+    page.wait_for_timeout(80)
+    check("spiral: Pick takes the colour of the tile under the pointer", page.evaluate("ink") != "#123456", page.evaluate("ink"))
+    # Select and Curves send it back to the flat view; turning it on with one in hand changes to Push
+    page.evaluate("setTool('curve')")
+    check("spiral: choosing Curves says so and puts the flat view back", page.evaluate("[spiral.on,tool,$('status').textContent.includes('flat view')]") == [False, "curve", True])
+    page.evaluate("setTool('push')")
+    page.evaluate("spiralSet(true);setTool('paint');setPaintTool('select')")
+    check("spiral: choosing Select says so and puts the flat view back", page.evaluate("[spiral.on,paintTool]") == [False, "select"])
+    page.evaluate("setPaintTool('pencil');setTool('curve')")
+    page.evaluate("spiralSet(true)")
+    check("spiral: turning it on with Curves in hand changes to Push", page.evaluate("[spiral.on,tool]") == [True, "push"])
+    page.evaluate("spiralSet(false);setTool('paint');setPaintTool('select');spiralSet(true)")
+    check("spiral: turning it on with Select in hand changes to Push", page.evaluate("[spiral.on,tool,paintTool!=='select']") == [True, "push", True])
+    # One tile and Metamorphosis leave it (and it leaves them)
+    page.click("[data-view=one]")
+    check("spiral: One tile turns it off", page.evaluate("[spiral.on,single,$('spBar').hidden]") == [False, True, True])
+    page.click("[data-view=spiral]")
+    check("spiral: turning it on from One tile shows the whole pattern", page.evaluate("[spiral.on,single]") == [True, False])
+    page.evaluate("$('morph').checked=true;$('morph').onchange()")
+    check("spiral: Metamorphosis turns it off", page.evaluate("spiral.on") is False)
+    page.evaluate("$('morph').checked=false;spiralSet(true)")
+    check("spiral: turning it on turns Metamorphosis off", page.evaluate("[spiral.on,$('morph').checked]") == [True, False])
+    # zoom with the wheel: the point under the pointer stays put
+    px, py = int(cx) + 70, int(cy) - 60
+    g0 = page.evaluate("([x,y])=>toGrid(x,y)", [px, py])
+    page.mouse.move(px, py)
+    page.mouse.wheel(0, -300)
+    page.wait_for_timeout(100)
+    g1 = page.evaluate("([x,y])=>toGrid(x,y)", [px, py])
+    check("spiral: the wheel zooms about the pointer (the lattice point under it is the same) and the zoom changed", max(abs(g0[0] - g1[0]), abs(g0[1] - g1[1])) < 1e-6 and page.evaluate("val('zoom')") != 32, [g0, g1])
+    page.click("#view")
+    check("spiral: Fit puts the zoom and pan back", page.evaluate("[val('zoom'),panX,panY]") == [32, 0, 0])
+    # the bar steps through good values only, and the kinds
+    page.click("[data-spkind=one]")
+    seen = []
+    for _ in range(14):
+        if page.is_enabled("#spMp"):
+            page.click("#spMp")
+            seen.append(page.evaluate("[spiral.m,spiral.n,spTable().good(spiral.m,spiral.n)]"))
+    check("spiral: the Arms stepper only lands on repeats the colours agree with", len(seen) > 0 and all(s[2] for s in seen) and all(a[0] > b[0] for a, b in zip(seen[1:], seen)), seen)
+    page.click("[data-spkind=rings]")
+    check("spiral: Rings hide Twist and have n = 0", page.evaluate("[spiral.n,$('spTwist').hidden]") == [0, True])
+    # the flat view comes back exactly
+    page.click("#spOff")
+    page.wait_for_timeout(100)
+    page.evaluate("()=>{setTool('push');hover=null;cache=null;redraw();draw();}")
+    # (after an Undo the outline lines may be drawn in another order, which moves a few crossings by one shade: so the pictures are compared with a small allowance)
+    import base64 as _b64, io as _io
+    from PIL import Image as _Im, ImageChops as _Ch
+    _a, _b = (_Im.open(_io.BytesIO(_b64.b64decode(page.evaluate("cv.toDataURL()").split(",")[1] if k else flat_before.split(",")[1]))).convert("RGB") for k in (0, 1))
+    _d = _Ch.difference(_a, _b)
+    _n = sum(1 for _p in _d.get_flattened_data() if max(_p) > 0) if hasattr(_d, "get_flattened_data") else sum(1 for _p in _d.getdata() if max(_p) > 0)
+    now = [max(_d.getextrema(), key=lambda e: e[1])[1] <= 60 and _n < 200, page.evaluate(SP_PROJ) == saved_flat]
+    check("spiral: Flat view brings the flat pattern back (within a few line crossings one shade off) and the saved text is the same", now == [True, True], [now, _n])
+    # the bar fits a phone
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("spiralSet(true)")
+    page.wait_for_timeout(150)
+    r = page.evaluate("()=>{const b=$('spBar').getBoundingClientRect();return [b.left,b.right,b.top,b.bottom,innerWidth,innerHeight]}")
+    check("spiral: the bar fits in 390 px wide", r[0] >= 0 and r[1] <= 390 and r[2] > 0 and r[3] <= 844, r)
+    page.evaluate("spiralSet(false)")
+    page.set_viewport_size({"width": 809, "height": 850})
+    check("no errors in the browser console (spiral tools)", not errors, errors[:3])
 
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re

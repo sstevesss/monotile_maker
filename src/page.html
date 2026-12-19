@@ -76,6 +76,7 @@ body.folded-panel #viewPill{right:12px}
 #pages{overflow:auto;flex:1;min-height:0;padding:4px 14px 14px}
 .page{display:flex;flex-direction:column;gap:11px}.page.curves>.nc,.page:not(.curves)>.cvo,#sculptBar.curves>.nc,#sculptBar:not(.curves)>.cvo{display:none!important}
 #cBar{position:fixed;z-index:3;gap:4px}#cBar[hidden],body[data-aper] #cBar{display:none}#cBar button{min-height:44px;padding:0 12px}#sculptSeg button{padding:6px 8px}.page[hidden]{display:none}.page>*{flex:none}
+#spBar{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:12px;width:max-content;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;gap:6px 10px}#spBar[hidden],body[data-aper] #spBar{display:none}#spBar .spStep{display:flex;align-items:center;gap:2px}#spBar .spStep b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}#spBar .spLbl{font-size:12.5px;margin-right:2px;opacity:.8}#spBar .spStep[hidden]{display:none}#spBar button{white-space:nowrap}@media (max-width:700px){#spBar{bottom:calc(214px + var(--sheetH,0px));font-size:13px}#spBar .seg button{padding:6px 7px}}@media (min-width:701px) and (max-width:1100px){#spBar{bottom:64px}}
 h3{margin:6px 0 -4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
 .sl{display:grid;grid-template-columns:1fr 70px;gap:2px 8px;align-items:center;font-size:13px}
 .sl span{grid-column:1/3}.sl input{width:100%;box-sizing:border-box;min-width:0}
@@ -697,7 +698,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="redo" class="b" aria-label="Redo" hidden><svg class="ic"><use href="#i-redo"/></svg></button>
 </div>
 <div id="viewPill" class="pill">
-  <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button></div>
+  <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button><button data-view="spiral" id="spiralBtn">Spiral</button></div>
   <button id="ringBtn" class="b desk-only" aria-pressed="false" aria-label="Hot ring" title="Hot ring: eight brushes and tools of your own, on the drawing"><svg class="ic"><use href="#i-ring"/></svg></button>
   <button id="guides" class="b" aria-pressed="false" aria-label="Hide guides"><svg class="ic"><use href="#i-eye"/></svg></button>
   <button id="zoomOut" class="b" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
@@ -709,6 +710,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 
 <div id="ideaTip" class="pill" role="status" hidden><a id="ideaGo" target="_blank" rel="noopener" title="Opens this app&#39;s ideas board on GitHub in a new tab, where ideas are posted and voted on. Posting needs a free GitHub account, and what you write there is public. You can also find it later in the menu">Enjoying it? Wish it could do something more? <b>Suggest an idea</b></a><button id="ideaX" class="b" aria-label="Close this note" title="Close this note. It will not show again"><svg class="ic"><use href="#i-x"/></svg></button></div>
 <div id="cBar" class="pill" hidden><button id="cbSmooth">Smooth</button><button id="cbSharp">Sharp</button><button id="cbRemove">Remove</button></div>
+<div id="spBar" class="pill" hidden role="group" aria-label="Spiral view"><div class="seg" id="spKind" role="group" aria-label="How the spiral is centred"><button data-spkind="one">One centre</button><button data-spkind="two">Two centres</button><button data-spkind="rings">Rings</button></div><span class="spStep" id="spArms"><span class="spLbl">Arms</span><button id="spMm" class="b" aria-label="Fewer arms"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spM">6</b><button id="spMp" class="b" aria-label="More arms"><svg class="ic"><use href="#i-plus"/></svg></button></span><span class="spStep" id="spTwist"><span class="spLbl">Twist</span><button id="spNm" class="b" aria-label="Twist the other way"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spN">2</b><button id="spNp" class="b" aria-label="More twist"><svg class="ic"><use href="#i-plus"/></svg></button></span><button id="spOff">Flat view</button></div>
 
 <aside id="side" aria-label="Tool settings">
   <header><div id="grab" class="phone-only-grab" title="Drag up or down to resize; tap to switch between half and full height"></div><h2 id="panelTitle">Push</h2><button id="fold" class="b" aria-label="Fold the panel away">›</button></header>

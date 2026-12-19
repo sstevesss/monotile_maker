@@ -45,6 +45,7 @@ const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
 let sculptWith='push',autoTool=false;
 let lockedFrom=null;   // the sculpt tool that was in hand when a tile that cannot be reshaped took it away (put back when the tile can be reshaped again)
 function setTool(t){
+  if(t==='curve')spiralNeedsFlat();
   if(!autoTool)lockedFrom=null;
   tool=t;curveToolOn(t==='curve');if(SCULPT[t])sculptWith=t;
   document.body.dataset.inhand=t;document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===t));
@@ -160,6 +161,7 @@ function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);showRecent();
   const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
 let lastPaintTool='pencil';   // the paint tool in hand last (not Pick), so a tile that cannot be reshaped can put it back in hand
 function setPaintTool(t){
+  if(t==='select'||t==='thread')spiralNeedsFlat();
   if(t!=='pick')lastPaintTool=t;
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
@@ -236,7 +238,7 @@ cv.onpointerdown=e=>{
   if(pointers.size===2){// two fingers zoom and move the view: abandon the stroke the first finger started
     dropStroke();
     const [a,b]=[...pointers.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid)};redraw();return;}
+    pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid),m0:mid};redraw();return;}
   if(pointers.size>1)return;
   // moving the view: the Pan tool, Space held down, or the middle mouse button
   if(e.button===5)penRub();
@@ -246,6 +248,7 @@ cv.onpointerdown=e=>{
   say('');
   if(SCULPT[tool]&&lockedSay())return;
   if(tool==='curve'){curveDown(pos(e));return;}
+  if(spiralOn())hover=pos(e);   // the tangent map (07b) is taken at the press
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   let brush=ownerAt(g[0],g[1]);
   // One tile view: a stroke has to start on the shown tile (Push and Carve: or with the brush reaching it);
@@ -259,6 +262,7 @@ cv.onpointerdown=e=>{
   // P9j: hold Ctrl and drag sideways to change the brush size (a big ring and the number show it)
   if(kind==='draw'&&(e.ctrlKey||e.metaKey)&&paintTool!=='select'){drag={kind:'size',at:pos(e),x:pos(e)[0],p0:val('pen')};redraw();return;}
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey};minHit=false;
+  if(spiralOn())drag.spAt=pos(e);
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
@@ -269,7 +273,7 @@ cv.onpointermove=e=>{
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
   if(corners)corners.shift=e.shiftKey;
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
-    zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2]);return;}
+    zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2],pinch);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
   if(drag&&drag.kind==='size'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(drag.p0*Math.exp((hover[0]-drag.x)/120)*100)/100)));redraw();return;}
@@ -301,7 +305,11 @@ cv.onpointerup=cv.onpointercancel=e=>{
 cv.onpointerleave=()=>{hover=null;cAdd=null;redrawHover();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
 // zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
-function zoomAt(z,g,at){setSlider('zoom',z);const p=P(screen(),...g);panX+=at[0]-p[0];panY+=at[1]-p[1];}
+function zoomAt(z,g,at,base){
+  if(spiralOn()){  // the Spiral view (07b): a plain magnification about the point under the pointer, which keeps it where it is
+    const z0=base?base.z:val('zoom'),a0=base?base.m0:at;setSlider('zoom',z);const k=val('zoom')/z0,mx=cv.clientWidth/2+panX,my=cv.clientHeight/2+panY;
+    panX=at[0]+(mx-a0[0])*k-cv.clientWidth/2;panY=at[1]+(my-a0[1])*k-cv.clientHeight/2;return;}
+  setSlider('zoom',z);const p=P(screen(),...g);panX+=at[0]-p[0];panY+=at[1]-p[1];}
 cv.addEventListener('wheel',e=>{e.preventDefault();
   // P9j: while painting a stroke, or with Ctrl held, the wheel changes the brush size instead of zooming
   if(tool==='paint'&&((drag&&drag.kind==='draw'&&drag.art)||e.ctrlKey||e.metaKey)){penBy(Math.exp(-e.deltaY*0.0015));sizeBump();if(!drag)hover=pos(e);redraw();return;}
@@ -362,7 +370,7 @@ $('angle').addEventListener('change',autosave);$('stretch').addEventListener('ch
 for(const id of ['angle','angleN','stretch','stretchN'])$(id).addEventListener('change',()=>{refresh();});
 $('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',roundest);
 $('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
-$('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};
+$('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');if($('morph').checked)spiralSet(false);redraw();};
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);if(lassoOn)popOpen('explore',false);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
 $('upload').onclick=()=>$('img').click();
 $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitOpen(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
@@ -391,8 +399,10 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(e.key===' '&&spaceHeld){spaceHeld=false;if(!drag)cv.style.cursor=tool==='pan'?'grab':'crosshair';redraw();}});
 addEventListener('blur',()=>{spaceHeld=false;});
 // One tile / Whole pattern
-function setView(one){single=one;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.view==='one')===one));redraw();}
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view==='one'));
+function setView(one){single=one;if(one)spiralSet(false);viewSync();redraw();}
+// the three views: One tile, Whole pattern, Spiral (07b)
+function viewSync(){document.querySelectorAll('[data-view]').forEach(b=>{const v=b.dataset.view,sp=!!(spiral&&spiral.on);b.setAttribute('aria-pressed',v==='spiral'?sp:v==='one'?single:!single&&!sp);});}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view==='spiral')spiralSet(!spiral.on);else{spiralSet(false);setView(b.dataset.view==='one');}});
 
 document.querySelector('[data-mode="1"]').title='Design a single tile shape';
 document.querySelector('[data-mode="2"]').title='Design two different tiles that fit together';

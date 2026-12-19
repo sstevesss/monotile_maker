@@ -76,6 +76,7 @@ body.folded-panel #viewPill{right:12px}
 #pages{overflow:auto;flex:1;min-height:0;padding:4px 14px 14px}
 .page{display:flex;flex-direction:column;gap:11px}.page.curves>.nc,.page:not(.curves)>.cvo,#sculptBar.curves>.nc,#sculptBar:not(.curves)>.cvo{display:none!important}
 #cBar{position:fixed;z-index:3;gap:4px}#cBar[hidden],body[data-aper] #cBar{display:none}#cBar button{min-height:44px;padding:0 12px}#sculptSeg button{padding:6px 8px}.page[hidden]{display:none}.page>*{flex:none}
+#spBar{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:12px;width:max-content;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;gap:6px 10px}#spBar[hidden],body[data-aper] #spBar{display:none}#spBar .spStep{display:flex;align-items:center;gap:2px}#spBar .spStep b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}#spBar .spLbl{font-size:12.5px;margin-right:2px;opacity:.8}#spBar .spStep[hidden]{display:none}#spBar button{white-space:nowrap}@media (max-width:700px){#spBar{bottom:calc(214px + var(--sheetH,0px));font-size:13px}#spBar .seg button{padding:6px 7px}}@media (min-width:701px) and (max-width:1100px){#spBar{bottom:64px}}
 h3{margin:6px 0 -4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
 .sl{display:grid;grid-template-columns:1fr 70px;gap:2px 8px;align-items:center;font-size:13px}
 .sl span{grid-column:1/3}.sl input{width:100%;box-sizing:border-box;min-width:0}
@@ -697,7 +698,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="redo" class="b" aria-label="Redo" hidden><svg class="ic"><use href="#i-redo"/></svg></button>
 </div>
 <div id="viewPill" class="pill">
-  <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button></div>
+  <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button><button data-view="spiral" id="spiralBtn">Spiral</button></div>
   <button id="ringBtn" class="b desk-only" aria-pressed="false" aria-label="Hot ring" title="Hot ring: eight brushes and tools of your own, on the drawing"><svg class="ic"><use href="#i-ring"/></svg></button>
   <button id="guides" class="b" aria-pressed="false" aria-label="Hide guides"><svg class="ic"><use href="#i-eye"/></svg></button>
   <button id="zoomOut" class="b" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
@@ -709,6 +710,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 
 <div id="ideaTip" class="pill" role="status" hidden><a id="ideaGo" target="_blank" rel="noopener" title="Opens this app&#39;s ideas board on GitHub in a new tab, where ideas are posted and voted on. Posting needs a free GitHub account, and what you write there is public. You can also find it later in the menu">Enjoying it? Wish it could do something more? <b>Suggest an idea</b></a><button id="ideaX" class="b" aria-label="Close this note" title="Close this note. It will not show again"><svg class="ic"><use href="#i-x"/></svg></button></div>
 <div id="cBar" class="pill" hidden><button id="cbSmooth">Smooth</button><button id="cbSharp">Sharp</button><button id="cbRemove">Remove</button></div>
+<div id="spBar" class="pill" hidden role="group" aria-label="Spiral view"><div class="seg" id="spKind" role="group" aria-label="How the spiral is centred"><button data-spkind="one">One centre</button><button data-spkind="two">Two centres</button><button data-spkind="rings">Rings</button></div><span class="spStep" id="spArms"><span class="spLbl">Arms</span><button id="spMm" class="b" aria-label="Fewer arms"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spM">6</b><button id="spMp" class="b" aria-label="More arms"><svg class="ic"><use href="#i-plus"/></svg></button></span><span class="spStep" id="spTwist"><span class="spLbl">Twist</span><button id="spNm" class="b" aria-label="Twist the other way"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spN">2</b><button id="spNp" class="b" aria-label="More twist"><svg class="ic"><use href="#i-plus"/></svg></button></span><button id="spOff">Flat view</button></div>
 
 <aside id="side" aria-label="Tool settings">
   <header><div id="grab" class="phone-only-grab" title="Drag up or down to resize; tap to switch between half and full height"></div><h2 id="panelTitle">Push</h2><button id="fold" class="b" aria-label="Fold the panel away">›</button></header>
@@ -2808,6 +2810,39 @@ function spiralScene(W,H,dpr){
   return true;
 }
 function spiralOff(){spiral.on=false;if(typeof spiralSync==='function')spiralSync();redraw();}
+// --- turning it on and off, and the small bar ------------------------------------------------------------------------------
+// Works: Push, Grow, Carve, Brush, Eraser, Shapes, Stamp, Fill, Pick, Undo. Left out quietly while it is on: matching-edge marks, mirror
+// marks, ghost cursors, A/B letters, Select, Curves and gradient handles, the lasso fit and Follow the thread. One tile view and
+// Metamorphosis turn it off (and it turns them off); the never-repeating tab has no button for it.
+const SP_FLAT_NEEDED='Select, Curves and Follow the thread need the flat view for now, so it is back.';
+function spiralSet(on){
+  if(!on){if(spiral.on){spiral.on=false;spiralSync();redraw();}return;}
+  if(aperOn()||spiral.on)return;
+  if(!spiralGL()){say(spFailed?'The Spiral view needs WebGL 2, and this browser or computer does not have it.':'The graphics card is not ready for the Spiral view. Try again in a moment.');return;}
+  if(tool==='curve')setTool('push');
+  if(paintTool==='select'||paintTool==='thread'){setPaintTool('pencil');if(tool==='paint')setTool('push');}
+  if(lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
+  if($('morph').checked){$('morph').checked=false;}
+  single=false;sel=null;threadOff();panX=panY=0;spiral.on=true;spFix();spiralSync();redraw();
+}
+// a tool the view cannot do: say so and go back to the flat view (the tool is still chosen)
+function spiralNeedsFlat(){if(!spiralOn())return;spiral.on=false;spiralSync();say(SP_FLAT_NEEDED);}
+function spiralSync(){
+  const on=!!spiral.on;$('spBar').hidden=!on;
+  if(typeof viewSync==='function')viewSync();
+  if(!on)return;
+  spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings';
+  document.querySelectorAll('[data-spkind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.spkind===spiral.kind));
+  $('spM').textContent=spiral.m;$('spN').textContent=rings?'':spiral.n;$('spTwist').hidden=rings;
+  const can=(i,d)=>l.some(p=>(p[i]-[spiral.m,spiral.n][i])*d>0);
+  $('spMm').disabled=!can(0,-1);$('spMp').disabled=!can(0,1);$('spNm').disabled=!can(1,-1);$('spNp').disabled=!can(1,1);
+}
+document.querySelectorAll('[data-spkind]').forEach(b=>{b.onclick=()=>{spKind(b.dataset.spkind);spiralSync();redraw();};});
+[['spMm','m',-1],['spMp','m',1],['spNm','n',-1],['spNp','n',1]].forEach(([id,w,d])=>{$(id).onclick=()=>{spStep(w,d);spiralSync();redraw();};});
+$('spOff').onclick=()=>spiralSet(false);
+Object.assign(document.querySelector('[data-spkind=one]'),{title:'The pattern winds round one point in the middle'});
+Object.assign(document.querySelector('[data-spkind=two]'),{title:'The pattern flows from one point to another, like the lines round two magnets'});
+Object.assign(document.querySelector('[data-spkind=rings]'),{title:'The pattern goes round the middle in rings, with no twist'});
 // ---------- paint layers ----------
 // One pixel layer per species, in the tile's own coordinates, covering -1.5N .. 2.5N.
 // A layer holds palette numbers (0 = unpainted) and is never edited once it is in the history.
@@ -8832,6 +8867,7 @@ const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
 let sculptWith='push',autoTool=false;
 let lockedFrom=null;   // the sculpt tool that was in hand when a tile that cannot be reshaped took it away (put back when the tile can be reshaped again)
 function setTool(t){
+  if(t==='curve')spiralNeedsFlat();
   if(!autoTool)lockedFrom=null;
   tool=t;curveToolOn(t==='curve');if(SCULPT[t])sculptWith=t;
   document.body.dataset.inhand=t;document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===t));
@@ -8947,6 +8983,7 @@ function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);showRecent();
   const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
 let lastPaintTool='pencil';   // the paint tool in hand last (not Pick), so a tile that cannot be reshaped can put it back in hand
 function setPaintTool(t){
+  if(t==='select'||t==='thread')spiralNeedsFlat();
   if(t!=='pick')lastPaintTool=t;
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
@@ -9023,7 +9060,7 @@ cv.onpointerdown=e=>{
   if(pointers.size===2){// two fingers zoom and move the view: abandon the stroke the first finger started
     dropStroke();
     const [a,b]=[...pointers.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid)};redraw();return;}
+    pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid),m0:mid};redraw();return;}
   if(pointers.size>1)return;
   // moving the view: the Pan tool, Space held down, or the middle mouse button
   if(e.button===5)penRub();
@@ -9033,6 +9070,7 @@ cv.onpointerdown=e=>{
   say('');
   if(SCULPT[tool]&&lockedSay())return;
   if(tool==='curve'){curveDown(pos(e));return;}
+  if(spiralOn())hover=pos(e);   // the tangent map (07b) is taken at the press
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   let brush=ownerAt(g[0],g[1]);
   // One tile view: a stroke has to start on the shown tile (Push and Carve: or with the brush reaching it);
@@ -9046,6 +9084,7 @@ cv.onpointerdown=e=>{
   // P9j: hold Ctrl and drag sideways to change the brush size (a big ring and the number show it)
   if(kind==='draw'&&(e.ctrlKey||e.metaKey)&&paintTool!=='select'){drag={kind:'size',at:pos(e),x:pos(e)[0],p0:val('pen')};redraw();return;}
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey};minHit=false;
+  if(spiralOn())drag.spAt=pos(e);
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
@@ -9056,7 +9095,7 @@ cv.onpointermove=e=>{
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
   if(corners)corners.shift=e.shiftKey;
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
-    zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2]);return;}
+    zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2],pinch);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
   if(drag&&drag.kind==='size'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(drag.p0*Math.exp((hover[0]-drag.x)/120)*100)/100)));redraw();return;}
@@ -9088,7 +9127,11 @@ cv.onpointerup=cv.onpointercancel=e=>{
 cv.onpointerleave=()=>{hover=null;cAdd=null;redrawHover();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
 // zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
-function zoomAt(z,g,at){setSlider('zoom',z);const p=P(screen(),...g);panX+=at[0]-p[0];panY+=at[1]-p[1];}
+function zoomAt(z,g,at,base){
+  if(spiralOn()){  // the Spiral view (07b): a plain magnification about the point under the pointer, which keeps it where it is
+    const z0=base?base.z:val('zoom'),a0=base?base.m0:at;setSlider('zoom',z);const k=val('zoom')/z0,mx=cv.clientWidth/2+panX,my=cv.clientHeight/2+panY;
+    panX=at[0]+(mx-a0[0])*k-cv.clientWidth/2;panY=at[1]+(my-a0[1])*k-cv.clientHeight/2;return;}
+  setSlider('zoom',z);const p=P(screen(),...g);panX+=at[0]-p[0];panY+=at[1]-p[1];}
 cv.addEventListener('wheel',e=>{e.preventDefault();
   // P9j: while painting a stroke, or with Ctrl held, the wheel changes the brush size instead of zooming
   if(tool==='paint'&&((drag&&drag.kind==='draw'&&drag.art)||e.ctrlKey||e.metaKey)){penBy(Math.exp(-e.deltaY*0.0015));sizeBump();if(!drag)hover=pos(e);redraw();return;}
@@ -9149,7 +9192,7 @@ $('angle').addEventListener('change',autosave);$('stretch').addEventListener('ch
 for(const id of ['angle','angleN','stretch','stretchN'])$(id).addEventListener('change',()=>{refresh();});
 $('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',roundest);
 $('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
-$('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};
+$('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');if($('morph').checked)spiralSet(false);redraw();};
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);if(lassoOn)popOpen('explore',false);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
 $('upload').onclick=()=>$('img').click();
 $('img').onchange=async()=>{const f=$('img').files[0];$('img').value='';if(!f)return;try{fitOpen(await maskFromFile(f));}catch(e){say('Could not read that image.');}};
@@ -9178,8 +9221,10 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(e.key===' '&&spaceHeld){spaceHeld=false;if(!drag)cv.style.cursor=tool==='pan'?'grab':'crosshair';redraw();}});
 addEventListener('blur',()=>{spaceHeld=false;});
 // One tile / Whole pattern
-function setView(one){single=one;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.view==='one')===one));redraw();}
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view==='one'));
+function setView(one){single=one;if(one)spiralSet(false);viewSync();redraw();}
+// the three views: One tile, Whole pattern, Spiral (07b)
+function viewSync(){document.querySelectorAll('[data-view]').forEach(b=>{const v=b.dataset.view,sp=!!(spiral&&spiral.on);b.setAttribute('aria-pressed',v==='spiral'?sp:v==='one'?single:!single&&!sp);});}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view==='spiral')spiralSet(!spiral.on);else{spiralSet(false);setView(b.dataset.view==='one');}});
 
 document.querySelector('[data-mode="1"]').title='Design a single tile shape';
 document.querySelector('[data-mode="2"]').title='Design two different tiles that fit together';
@@ -9310,7 +9355,7 @@ function paintCursor(c,M,W,H){
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
     c.setLineDash(dash);c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
   // ghosts first, under the brush
-  if(guides&&$('ghosts').checked&&t!=='pick'){
+  if(guides&&!spiralOn()&&$('ghosts').checked&&t!=='pick'){
     const g=toGrid(...at),o=ownerAt(g[0],g[1]),local=ap(inv(o.t),g[0],g[1]),Js=innerMaps(),p=new Path2D();let n=0;
     const items=single?shapes().map((_,s)=>({s,g:I})):instances(M,W,H);
     outer:for(const it of items){if(it.s!==o.s)continue;
@@ -11028,6 +11073,7 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(+b.dat
 
 // ---------- tooltips ----------
 const TIPS={
+  spMm:'Fewer arms: fewer copies of the tile in one turn round the middle',spMp:'More arms: more copies of the tile in one turn round the middle',spNm:'Twist the other way: the arms lean less, then lean the other way',spNp:'More twist: the arms lean over more',spOff:'Go back to the flat pattern. Your design is the same either way',
   undo:'Step back one change',redo:'Bring back the change you undid',
   view:'Fit: put the view back (position, zoom and rotation). Your tile is not changed',newBtn:'New: a plain tile, a starter design, a surprise, a file or a link. What you have is kept',reset:'Start again from a plain tile. Undo brings the old one back',
   exportBtn:'Share and save: a link, pictures, prints, 3D files and project files',xSize:'How big the picture is, in pixels',xClose:'Close the export window (Esc)',xGo:'Save the file shown in the preview',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Variations of your tile, fitting a shape of your own, and replay',
@@ -11104,7 +11150,7 @@ Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your
 Object.assign($('magicBtn'),{title:'Magic brushes: vine, and pattern brushes you make'});Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles, ellipses and freehand shapes'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of shapes instead of only outlining them'});
-document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
+document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=spiral]').title='Roll the pattern up into a spiral you can still draw and push on. Rough and new';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
 
 fresh(32,'p1',1);syncAngle();
 try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}
@@ -14578,6 +14624,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
 
   command('repeat',G3,'How the tiles repeat','r',cmdRepeat,{open:1,ed:'both',was:'Pattern',words:'symmetry mirrors turns library kind wallpaper group detail tiling',at:'#repeatBtn'});
   command('one',G3,'One tile alone, or the whole pattern','o',()=>setView(!single),{words:'single isolate view',at:'[data-view=one],[data-view=all]'});
+  command('spiral',G3,'Spiral view (rough)','',()=>spiralSet(!spiral.on),{words:'swirl roll round rings centre curved twist arms',tip:'Roll the pattern up into a spiral you can still draw and push on. Rough and new',at:'[data-view=spiral]'});
   command('viewpop',G3,'View settings','',()=>{if(phone())cmdShow(aperOn()?'azoom':'zoom','View settings');else popOpen('view',true);},{ed:'both',open:1,words:'rotate turn zoom outlines mirror marks jelly metamorphosis',at:'#viewBtn'});
   command('guides',G3,'Hide or show guides',"'",toggleGuides,{ed:'both',words:'outlines labels lines marks eye',at:'#guides'});
   command('tilecols',G3,'Tile colours','',()=>{if($('tilesPop').hidden)$('tilesBtn').click();},{ed:'both',open:1,words:'theme mix palette scheme night',at:'#tilesBtn'});

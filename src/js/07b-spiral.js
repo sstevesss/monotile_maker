@@ -189,3 +189,36 @@ function spiralScene(W,H,dpr){
   return true;
 }
 function spiralOff(){spiral.on=false;if(typeof spiralSync==='function')spiralSync();redraw();}
+// --- turning it on and off, and the small bar ------------------------------------------------------------------------------
+// Works: Push, Grow, Carve, Brush, Eraser, Shapes, Stamp, Fill, Pick, Undo. Left out quietly while it is on: matching-edge marks, mirror
+// marks, ghost cursors, A/B letters, Select, Curves and gradient handles, the lasso fit and Follow the thread. One tile view and
+// Metamorphosis turn it off (and it turns them off); the never-repeating tab has no button for it.
+const SP_FLAT_NEEDED='Select, Curves and Follow the thread need the flat view for now, so it is back.';
+function spiralSet(on){
+  if(!on){if(spiral.on){spiral.on=false;spiralSync();redraw();}return;}
+  if(aperOn()||spiral.on)return;
+  if(!spiralGL()){say(spFailed?'The Spiral view needs WebGL 2, and this browser or computer does not have it.':'The graphics card is not ready for the Spiral view. Try again in a moment.');return;}
+  if(tool==='curve')setTool('push');
+  if(paintTool==='select'||paintTool==='thread'){setPaintTool('pencil');if(tool==='paint')setTool('push');}
+  if(lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
+  if($('morph').checked){$('morph').checked=false;}
+  single=false;sel=null;threadOff();panX=panY=0;spiral.on=true;spFix();spiralSync();redraw();
+}
+// a tool the view cannot do: say so and go back to the flat view (the tool is still chosen)
+function spiralNeedsFlat(){if(!spiralOn())return;spiral.on=false;spiralSync();say(SP_FLAT_NEEDED);}
+function spiralSync(){
+  const on=!!spiral.on;$('spBar').hidden=!on;
+  if(typeof viewSync==='function')viewSync();
+  if(!on)return;
+  spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings';
+  document.querySelectorAll('[data-spkind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.spkind===spiral.kind));
+  $('spM').textContent=spiral.m;$('spN').textContent=rings?'':spiral.n;$('spTwist').hidden=rings;
+  const can=(i,d)=>l.some(p=>(p[i]-[spiral.m,spiral.n][i])*d>0);
+  $('spMm').disabled=!can(0,-1);$('spMp').disabled=!can(0,1);$('spNm').disabled=!can(1,-1);$('spNp').disabled=!can(1,1);
+}
+document.querySelectorAll('[data-spkind]').forEach(b=>{b.onclick=()=>{spKind(b.dataset.spkind);spiralSync();redraw();};});
+[['spMm','m',-1],['spMp','m',1],['spNm','n',-1],['spNp','n',1]].forEach(([id,w,d])=>{$(id).onclick=()=>{spStep(w,d);spiralSync();redraw();};});
+$('spOff').onclick=()=>spiralSet(false);
+Object.assign(document.querySelector('[data-spkind=one]'),{title:'The pattern winds round one point in the middle'});
+Object.assign(document.querySelector('[data-spkind=two]'),{title:'The pattern flows from one point to another, like the lines round two magnets'});
+Object.assign(document.querySelector('[data-spkind=rings]'),{title:'The pattern goes round the middle in rings, with no twist'});
