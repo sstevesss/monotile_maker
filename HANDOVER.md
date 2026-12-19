@@ -12,7 +12,7 @@
   2026-12-19: `?v=3` showed one wide card but a still picture (the PNG from `twitter:image`); `twitter:image` now names the GIF too.
   Confirmed by the owner 2026-12-19: `?v=5` shows one card with the loop playing in Discord. (One Pages build failed at checkout, a GitHub hiccup; an empty commit re-ran it.)
 
-- Phase 16 step 1 (2026-12-19, built, not pushed): the Unsculptables tab in the Repeat library, see CODE-NOTES "Phase 16 step 1" and `reviews/16-unsculptables-plan.md`. Steps 2-3 (exact tilings) not started.
+- Phase 16 step 1 (2026-12-19, built, pushed): the Unsculptables tab in the Repeat library, see CODE-NOTES "Phase 16 step 1" and `reviews/16-unsculptables-plan.md`. Steps 2-3 (exact tilings) not started.
 
 ## How to build and check
 1. Edit `src/page.html` and `src/js/NN-*.js`, never `index.html`. Then `python build.py` (writes `index.html`).
@@ -37,19 +37,19 @@ Left, in order (each needs the owner's go first):
 1. Step 3: pushed 2026-12-18: Hexagons and diamonds (`hexDiamond`, Fine third turns; the owner's one pick). Twelve-sided starts and other
    fine pairs were not asked for. See ROADMAP "Phase 13 idea", Step 3.
 2. Step 4: pushed 2026-12-18: faster Grow/Carve (`components()` in 03 on a flat array; fp6 180 Grow p95 11.8 to 6.3 ms on this computer). See ROADMAP "Phase 13 idea", Step 4.
-3. Loose ends (built 2026-12-19, not pushed; `reviews/13-fine-grid-loose-ends-plan.md`): fp6m now uses twelve colours so copies that touch
+3. Loose ends (built 2026-12-19, pushed; `reviews/13-fine-grid-loose-ends-plan.md`): fp6m now uses twelve colours so copies that touch
    even at a corner never match; fp3/fp6 two-tile starts are equal halves cut along one straight line (options picture
    `reviews/13-loose-ends-split-options.png`). 30-degree snapping: nothing to add, the app's Shift snaps already use 15-degree screen steps
    (see CODE-NOTES "Phase 13 loose ends"); Hold to straighten has no snap.
 
-## The fine square grid (phase 15): step 1 built, not pushed
+## The fine square grid (phase 15): step 1 built, pushed
 2026-12-19: `src/js/02c-grid-fine-square.js` is always on (no `?finesq`, no `41-finesq-start.js`). Kinds `qp4` (Fine quarter turns), `qp4d` (Diamond quarter turns), `qp4m`
 (Fine 8-way kaleidoscope): cards, Repeat library pictures (one tile and two tiles), three names each, saving, links, My designs. Brush needed no change (`bu()` is 1: see CODE-NOTES
 "Fine squares"). Check part `fine square prototype` (now with the fair brush and file/link/autosave round trips); timings `python tests/bench_finesq.py`; 84 `qp4*` labels in `golden_tri.json`.
 An older page opening a qp file says it could not be opened and changes nothing. Next (needs the owner's go): a Kepler octagons pair, diagonal mirrors for pairs, a Detail tooltip that
 counts this grid's cells honestly.
 
-## Holiday wrapping paper (I12): built, not pushed
+## Holiday wrapping paper (I12): built, pushed
 (2026-12-19: More starters and Holiday are fold-out dropdowns on the New sheet (three starters always shown), `monotile-folds`; Unsculptables follow-ups done: tool not left picked, search placeholder.)
 Second gallery under New (`#holidays`): see CODE-NOTES "Holiday wrapping paper". To change a design: edit `tools/holiday_designs.js`, run `python tools/make_starters.py --holiday`, then `python build.py`.
 Never run it without `--holiday` unless the starters should change too. No never-repeating design yet; weakest: Balloons (plain), Easter eggs (big paint squares).

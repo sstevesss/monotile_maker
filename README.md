@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ██████████████████░░  54 of 59 phases (92%)
+Overall      ██████████████████░░  56 of 61 phases (92%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -27,8 +27,9 @@ Overall      ██████████████████░░  54 of
 ✅ Hexagon slide, half turns and flip-slides on triangles         done
 ✅ Three names on every repeat card (nickname, name, maths code)  done
 ✅ A link preview card with a 2-second loop                        done
+✅ Holiday wrapping paper and more starter designs, in folds         done
 🔶 Print-ready kits (laser sheets, multi-colour 3D)              first version
-⬜ One shape placed two ways (Heesch's tile, pentagons)           next
+🔶 The Unsculptables: fixed shapes made for painting                 tab in, exact tilings next
 ⬜ Hexagon crossed flip-slides on triangles                       planned
 ⬜ Photos in tiles                                                 planned
 ⬜ Explore: strip patterns, spirals, curved spaces                 planned
@@ -36,7 +37,7 @@ Overall      ██████████████████░░  54 of
 🔶 A finer square grid (8 straight directions)                    step 1: three new kinds
 ```
 
-Updated 2026-12-18 (a finer square grid: Whirligig, Argyle and Compass rose). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-19 (the Unsculptables tab, a holiday gallery, six new starters). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
