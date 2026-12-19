@@ -358,6 +358,8 @@ $('detail').onchange=()=>{const before=copy(S);if(untouched()&&famOf(family.name
   load(next);tidy();
 }remember(before);refresh();};
 $('angle').addEventListener('change',autosave);$('stretch').addEventListener('change',autosave);
+// Angle and Stretch change what shape a tile has on screen but are not Undo steps: a photo covering its tile covers it again quietly
+for(const id of ['angle','angleN','stretch','stretchN'])$(id).addEventListener('change',()=>{refresh();});
 $('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',roundest);
 $('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');redraw();};

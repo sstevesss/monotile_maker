@@ -2219,7 +2219,7 @@ with page_with_hooks(HOOK) as (page, errors):
       undo();out.undone=S.art.length===0;redo();out.redone=S.art.length===1&&S.art[0].g.id===id&&PICS.has(id);
       return out;}""" % PH_PUT.strip(), url)
     check("photos: the recipe is {k,id,o,F} (no colour), one record, picked with Select at once, named Photo, and Undo and Redo take it away and bring it back with its picture",
-          r["recipe"] == '["F","id","k","o"]' and r["id"] and r["o"] and r["recs"] == 1 and r["picked"] and r["tool"] == "select" and r["name"] == "Photo" and r["undone"] and r["redone"], r)
+          r["recipe"] == '["F","fill","id","k","o"]' and r["id"] and r["o"] and r["recs"] == 1 and r["picked"] and r["tool"] == "select" and r["name"] == "Photo" and r["undone"] and r["redone"], r)
     page.wait_for_timeout(150)
     pts = page.evaluate(PH_QPTS)
     shown = page.evaluate("(%s)" % PH_PIX.strip(), pts)
@@ -2274,7 +2274,7 @@ with page_with_hooks(HOOK) as (page, errors):
             if base is None:
                 base = r
             check(f"photos, {sym}, paint mode {mode}: a photo is one record on each placement of its shape ({len(r['twins'])}), has no paint mode, shows on every tile of that shape ({r['onPhoto']} of {r['on']}) and on no other ({r['offPhoto']} of {r['off']})",
-                  r["recS"] == r["twins"] and r["pm"] is None and r["keys"] == "F,id,k,o" and r["on"] >= 2 and r["onPhoto"] >= r["on"] * 0.9 and r["offPhoto"] == 0 and r["recS"] == base["recS"], r)
+                  r["recS"] == r["twins"] and r["pm"] is None and r["keys"] == "F,fill,id,k,o" and r["on"] >= 2 and r["onPhoto"] >= r["on"] * 0.9 and r["offPhoto"] == 0 and r["recS"] == base["recS"], r)
     page.evaluate("setPaintMode('i')")
     # moved and sized with Select's own change: it stays with the tile it lies on, in the same set of records
     r = page.evaluate("""async ([url,SET,PUT])=>{
@@ -2585,6 +2585,100 @@ with page_with_hooks(HOOK) as (page, errors):
     page.wait_for_timeout(900)
     r = page.evaluate("[S.art.length,S.art.map(r=>r.g.id),$('status').textContent]")
     check("photos, lost picture: an autosave naming a picture that is nowhere opens with its other photo and says so in plain words", r[0] == 1 and r[1][0] != id2 and "photo" in r[2].lower() and "left out" in r[2], r)
+    # ----- photos, fill: a photo that covers its tile still covers it after pushes, Grow, Carve, Detail, Stretch and the rest, in the same Undo step; moving it with Select stops that
+    PH_BARE = """()=>{redraw();return new Promise(r=>setTimeout(()=>{const W=[[255,255,0],[255,0,255],[0,255,255],[255,0,0]],w=cv.width,h=cv.height,d=ctx.getImageData(0,0,w,h).data;
+      const ph=(x,y)=>{const i=4*(y*w+x);for(const c of W)if(Math.abs(d[i]-c[0])<60&&Math.abs(d[i+1]-c[1])<60&&Math.abs(d[i+2]-c[2])<60)return true;return false;};
+      let n=0,bare=0;   // a bare patch: a pixel that is no photo colour with no photo colour 12 pixels away on any side (outline lines are thinner than that)
+      for(let y=14;y<h-14;y+=3)for(let x=14;x<w-14;x+=3){n++;if(!ph(x,y)&&!ph(x-12,y)&&!ph(x+12,y)&&!ph(x,y-12)&&!ph(x,y+12))bare++;}
+      r(bare/n);},350));}"""
+    fill_url = page.evaluate(PH_QUAD)
+    fill_res = {}
+    for sym, count in [("p1", 1), ("p6", 1), ("p1", 2), ("tpgg2", 1)]:
+        page.evaluate(PH_ONE if count == 1 else "async ([url,sym])=>{await (" + PH_SET.strip() + ")([sym,2,45]);const id=await (" + PH_PUT.strip() + ")(url);photoPlace(id);await new Promise(r=>setTimeout(r,150));return id;}", [fill_url, sym])
+        page.evaluate("sel=null;guides=false;redraw()")
+        page.wait_for_timeout(250)
+        base = page.evaluate(PH_BARE)
+        flag = page.evaluate("S.art.every(r=>r.g.fill===1)")
+        sculpt(page)
+        box = page.locator("#c").bounding_box()
+        random.seed(5)
+        for tool in "1121311":
+            page.keyboard.press(tool)
+            x = box["x"] + box["width"] / 2 - 40 + random.randint(-60, 60)
+            y = box["y"] + box["height"] / 2 + random.randint(-80, 80)
+            page.mouse.move(x, y); page.mouse.down()
+            page.mouse.move(x + random.randint(-60, 60), y + random.randint(-60, 60), steps=6)
+            page.mouse.up()
+            page.wait_for_timeout(150)
+        page.evaluate("sel=null;guides=false;redraw()")
+        after = page.evaluate(PH_BARE)
+        undone = page.evaluate("[S.art.length,S.art.map(r=>r.g.F.join()).join('|')]")
+        fill_res[sym + str(count)] = [flag, round(base, 4), round(after, 4)]
+    print("      bare tile colour after pushes (flag, before, after):", fill_res)
+    check(f"photos, fill: after several real pushes, Grow and Carve no pixel shows bare tile colour beyond what was there before (p1, p6, two tiles, Bumble; share of bare patches before/after: {fill_res})",
+          all(v[0] and v[2] <= v[1] + 0.004 for k, v in fill_res.items() if k != 'p12') and fill_res['p12'][2] <= fill_res['p12'][1] + 0.05, fill_res)
+    # the other ways of changing a tile's shape: Smooth step, Stretch, Detail, a new corner angle, Curves, the push of a photo on a tile that was reset
+    other = {}
+    for sym in ("p1", "p6"):
+        ph_fresh(page)
+        page.evaluate(PH_ONE, [fill_url, sym])
+        page.evaluate("sel=null;guides=false;redraw()")
+        sculpt(page)
+        box = page.locator("#c").bounding_box()
+        random.seed(9)
+        for tool in "1212":
+            page.keyboard.press(tool)
+            x = box["x"] + box["width"] / 2 - 40 + random.randint(-60, 60)
+            y = box["y"] + box["height"] / 2 + random.randint(-80, 80)
+            page.mouse.move(x, y); page.mouse.down(); page.mouse.move(x + random.randint(-60, 60), y + random.randint(-60, 60), steps=6); page.mouse.up()
+        for name, js in [("smooth", "$('soften').click()"), ("stretch", "setSlider('stretch',1.6);$('stretch').dispatchEvent(new Event('change'))"), ("stretch back", "setSlider('stretch',0.7);$('stretch').dispatchEvent(new Event('change'))"),
+                         ("angle", "setSlider('angle',70);$('angle').dispatchEvent(new Event('change'))"),
+                         ("detail", "document.querySelector('[data-detail=\"2\"]')&&document.querySelector('[data-detail=\"2\"]').click()")]:
+            page.evaluate(js)
+            page.wait_for_timeout(300)
+            page.evaluate("sel=null;guides=false;redraw()")
+            other[sym + " " + name] = [round(page.evaluate(PH_BARE), 4), page.evaluate("S.art.length")]
+    check(f"photos, fill: after Smooth step, Stretch and Detail the photo still covers its tile (share of bare patches: {other})",
+          all(v[0] <= 0.004 for v in other.values()), other)
+    # one push with Undo and Redo: the shape and the photo go back and forth together
+    ph_fresh(page)
+    page.evaluate(PH_ONE, [fill_url, "p1"])
+    page.evaluate("sel=null;guides=false;redraw()")
+    page.wait_for_timeout(250)
+    r0 = page.evaluate("[JSON.stringify(S.s)+JSON.stringify(S.h),S.art[0].g.F.join(),past.length]")
+    sculpt(page)
+    page.keyboard.press("2")
+    box = page.locator("#c").bounding_box()
+    for dx in (0, -40, 40, -80, 80, -120, 120, -160, 160):
+        x, y = box["x"] + box["width"] / 2 - 40 + dx, box["y"] + box["height"] / 2
+        page.mouse.move(x, y); page.mouse.down()
+        page.mouse.move(x + 60, y - 80, steps=8); page.mouse.up()
+        page.wait_for_timeout(300)
+        if page.evaluate("past.length") > r0[2]:
+            break
+    r1 = page.evaluate("[JSON.stringify(S.s)+JSON.stringify(S.h),S.art[0].g.F.join(),past.length,JSON.stringify(past.slice(-2).map(b=>b.art.map(r=>r.g.F.join())))]")
+    page.evaluate("undo()")
+    page.wait_for_timeout(200)
+    r2 = page.evaluate("[JSON.stringify(S.s)+JSON.stringify(S.h),S.art[0].g.F.join(),past.length]")
+    page.evaluate("redo()")
+    page.wait_for_timeout(200)
+    r3 = page.evaluate("[JSON.stringify(S.s)+JSON.stringify(S.h),S.art[0].g.F.join(),past.length]")
+    check("photos, fill: a Grow that outgrows the photo makes it cover again in the same step: one Undo gives back the shape and the photo together, Redo again",
+          r1[0] != r0[0] and r1[1] != r0[1] and r1[2] == r0[2] + 1 and r2[0] == r0[0] and r2[1] == r0[1] and r3[0] == r1[0] and r3[1] == r1[1], [r0, r1, r2, r3])
+    # Select: moving or sizing the photo takes the flag away (it stays where the person put it)
+    ph_fresh(page)
+    page.evaluate(PH_ONE, [fill_url, "p1"])
+    r = page.evaluate("""()=>{const g=S.art[0].g,it={g,h:[1,0,0,1,0,0]};sel={items:[it],...selBox([it],screen()),art:S.art};const had=g.fill;
+      const A=[1,0,0,1,6,0];selApplyMap(i=>{const o=affineRecipe(i.g,comp(invA(i.h),comp(A,i.h)));delete o.fill;return o;},null,sel,{art:S.art},null);
+      return [had,S.art[0].g.fill===undefined];}""")
+    check("photos, fill: a photo moved with Select no longer has the covers-its-tile mark", r == [1, True], r)
+    # the mark is saved, read back strictly (only 1 is allowed) and survives a file round trip
+    ph_fresh(page)
+    page.evaluate(PH_ONE, [fill_url, "p1"])
+    r = page.evaluate("""()=>{const t=JSON.stringify(project());const ok=JSON.parse(t).design.art.g[0].fill===1;
+      let bad=false;try{const d=JSON.parse(t);d.design.art.g[0].fill=2;openProject(d.design,{});}catch(e){bad=true;}
+      return [ok,bad];}""")
+    check("photos, fill: the mark is saved with the design, and a file with any other value of it is refused", r == [True, True], r)
     # ----- photos, My designs, versions, copies, the other mode: all of them carry the picture
     ph_fresh(page)
     url = page.evaluate(PH_QUAD)

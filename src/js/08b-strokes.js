@@ -1725,6 +1725,7 @@ function artRead(o,count,sym){   // sym: the exact kind the strokes belong to (0
       if(q.hd!==undefined){if(q.hd!==1)bad();g.hd=1;}
       if(q.gi!==undefined){if(!Number.isInteger(q.gi)||q.gi<1||q.gi>9999)bad();g.gi=q.gi;}
       if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1)bad();if(q.op<1)g.op=q.op;}
+      if(q.fill!==undefined){if(q.fill!==1)bad();g.fill=1;}   // covers its tile (photoRefill, 08k)
       return g;
     }
     if(!q||typeof q!=='object'||!col(q.c))bad();

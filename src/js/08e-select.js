@@ -384,7 +384,7 @@ function selApply1(A,b,start,d,fresh){
     const T=comp(invA(b.old.t),comp(A,b.old.t));oldMove={s:b.old.s,T};sel={old:b.old,...box};
     if(drag)drag.oldT=T;return;
   }
-  selApplyMap(it=>affineRecipe(it.g,comp(invA(it.h),comp(A,it.h))),fresh?null:box,b,start,d);
+  selApplyMap(it=>{const o=affineRecipe(it.g,comp(invA(it.h),comp(A,it.h)));delete o.fill;return o;},fresh?null:box,b,start,d);
 }
 // the same from a function: fn(it) gives the picked stroke's new recipe (a new object each time); box null = the box round the result
 function selApplyMap(fn,box,b,start,d){

@@ -164,7 +164,7 @@ function photoCover(s,w,h){
 // the plane (the records turn it back), with the layer and opacity of the moment
 function photoRecipe(id,o,op){
   const e=PICS.get(id),{cx,cy,hw,hh}=photoCover(o.s,e.w,e.h),Bi=invA(Bm());
-  const g0={k:'photo',id,o:[Bi[0]*cx+Bi[2]*cy,Bi[1]*cx+Bi[3]*cy],F:[hw,0,0,hh]};
+  const g0={k:'photo',id,o:[Bi[0]*cx+Bi[2]*cy,Bi[1]*cx+Bi[3]*cy],F:[hw,0,0,hh],fill:1};   // fill:1 = "covers its tile": after a change of the tile's shape it covers it again (photoRefill)
   const g=affineRecipe(g0,o.t);delete g.live;
   const ly=paintLayer()||layersOf(S).at(-1).id;if(ly>1)g.ly=ly;
   if(op!==undefined&&op<1)g.op=op;
@@ -237,14 +237,37 @@ async function photoImport(file){
 function photoPick(){if(aperOn()){say('Photos go into tiles that repeat. Pick One tile or Two tiles first.');return;}$('photoIn').click();}
 
 // Fill the tile: the picked photos made to cover their own tile again (proportions kept, centred), as one Undo step
+// photo g (record r) covering its tile again, with the same layer, name, hiding, group and opacity
+function photoRefit(r,g){
+  const n=photoRecipe(g.id,{s:r.s,t:inv(r.T)},g.op);
+  for(const k of ['ly','nm','hd','gi','op']){if(g[k]!==undefined)n[k]=g[k];else delete n[k];}
+  return n;
+}
+// After any change of the tile's shape (called by refresh, 06, which every such change ends with; Undo goes back to the state before, so it is the same step): a photo that covers its tile
+// (fill:1) and no longer does is made to cover the new tile box again, keeping its proportions. One that still covers it stays put.
+// (While a push is dragged the ready picture is bent and the photo itself moves on release: filling live would cost speed.)
+function photoRefill(){
+  if(G.fixed||aperOn())return;
+  let any=false;for(const r of S.art)if(r.g.fill){any=true;break;}
+  if(!any)return;
+  const B=Bm(),seen=new Set();let map=null;
+  for(const r of S.art){
+    const g=r.g;if(!g.fill||seen.has(g))continue;seen.add(g);
+    if(!PICS.has(g.id)||!isOwn(g))continue;
+    const m=frameOf(affineRecipe(g,r.T),B,B),im=invA([m.a,m.b,m.c,m.d,m.e,m.f]),tb=tileBoxB(r.s,B);
+    let ok=true;
+    for(const [x,y] of [[tb[0],tb[1]],[tb[2],tb[1]],[tb[0],tb[3]],[tb[2],tb[3]]]){const u=ap(im,x,y);if(Math.abs(u[0])>1.004||Math.abs(u[1])>1.004){ok=false;break;}}
+    if(!ok)(map||(map=new Map())).set(g,photoRefit(r,g));
+  }
+  if(map)S.art=artWith(S.art,map);
+}
 function photoFill(){
   const its=sel&&sel.art===S.art?sel.items.filter(i=>i.g.k==='photo'):[];
   if(!its.length){say('Pick a photo with Select first, then Fill the tile.');return false;}
   const map=new Map(),now=new Map();
   for(const it of its){
     const r=S.art.find(r=>r.g===it.g);if(!r||!PICS.has(it.g.id))continue;
-    const g=photoRecipe(it.g.id,{s:r.s,t:inv(r.T)},it.g.op);
-    for(const k of ['ly','nm','hd','gi','op']){if(it.g[k]!==undefined)g[k]=it.g[k];else delete g[k];}
+    const g=photoRefit(r,it.g);
     map.set(it.g,g);now.set(it.g,g);
   }
   if(!map.size)return false;

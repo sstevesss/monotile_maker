@@ -52,6 +52,6 @@ function outlinesNow(){
   const out=[...Array(S.count).keys()].map(s=>outline(s,smooth));
   outlineMemo={key,s:S.s.slice(),h:S.h.slice(),out};return out;
 }
-const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;autosave();redraw();if(document.body.matches('.one,.two-mode'))showMode();syncControls();showMagicBox();};
+const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;photoRefill();autosave();redraw();if(document.body.matches('.one,.two-mode'))showMode();syncControls();showMagicBox();};
 const pathOf=lists=>{const p=new Path2D();for(const l of lists){l.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();}return p;};
 
