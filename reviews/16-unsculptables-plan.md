@@ -19,6 +19,11 @@ and then we can call it the unsculptables or something fun". Study: `reviews/16-
      (clipped), mirrored onto every tile of the same shape. Every paint tool, layers, objects, Fill, exports.
 - Off in this tab: Push, Grow, Carve, Curves, smoothing, Fit my shape, Surprise me picks, Angle/Stretch, One/Two switch. Print kit/3D: later.
 
+- **Special art rules are welcome here** (owner, 2026-12-19: "keep this thought in mind for the unsculptables that they can get special art
+  rules since we arent devoting heaps of resources to making their shapes warp nicely"; and "i have no qualms giving special rules OR even giving
+  fun art toggles for people to playa round with"). For every tiling added to this tab, ask which paint modes or toys its own symmetry makes
+  possible (first ones: Inside, Flow, Matching, Spin, `reviews/16-paint-modes-plan.md`), and offer them as a switch. This includes the six kaleidoscopes.
+
 ## Steps
 1. **The tab (M):** `REP_TABS` fourth entry, `repTab()`, a `#modes` button "Unsculptables" with a tooltip, the six kaleidoscopes moved (One
    tile loses its Kaleidoscopes group; Popular no longer lists p6m in One tile: pick a sculptable one), Find anything and search unchanged
