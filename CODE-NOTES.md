@@ -260,6 +260,8 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
   screen is a half-turned copy of the hexagon at (r,0)): 1 with 3, 2 with 5, 0 and 4 each onto themselves (S-shaped; a push exactly at their middle changes nothing).
   Wiring as for tpg (names 'Bumble', 'pgg', '22x'); `start()` uses the same hexagon. Checks: parts "hexagon slides" and "hexagon crossed flip-slides"; 29 `tpgg/...`
   labels in `golden_tri.json`.
+  `tpgg2` (Busy bee, same phase): W x H = 2T x 4T, `closure` of [-1,0,0,-1,3*r,r], [1,0,1,-1,3*r,0], [1,0,0,1,-r,2*r]; 24 maps (12 flipped, 6 half turns); same `paint4`; sides on screen 0 with 1,
+  2 with 5, 3 and 4 alone. Wired like `tpgg`; 29 `tpgg2/...` labels.
 - Mirrors put cells beside their own mirror image. `mirrorOf` stops tidy and the brush handing a cell to
   its own mirror image (it bounced back and forth, so tidy failed and tiles broke). Rotations around a
   vertex also put copies side by side (square p4 too); handing a cell round those is fine and unchanged.

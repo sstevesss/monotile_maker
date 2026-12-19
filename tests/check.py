@@ -376,7 +376,7 @@ FINESQ_CHECK = r"""({sym,N,count,seed0})=>{
 # the middle of the view (its middle within N/3 of (N/2,N/2), measured along the screen). Returns a list of problems.
 TRI_START = """()=>{const bad=[];let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  for(const sym of Object.keys(TRIANGLE.groups))for(const N of TRIANGLE.sizes)for(const count of [1,2]){
-  fresh(N,sym,count);const want=['p3','tp1','tp2','tpg','tpgg'].includes(sym)&&count===1?[6]:sym==='p3m1'||sym==='p6m'?(count===1?[3]:[3,4]):[4];
+  fresh(N,sym,count);const want=['p3','tp1','tp2','tpg','tpgg','tpgg2'].includes(sym)&&count===1?[6]:sym==='p3m1'||sym==='p6m'?(count===1?[3]:[3,4]):[4];
   const px=[...Array(count).keys()].flatMap(s=>tilePixels(s).map(c=>GRID.centre(...c))),m=px.reduce((a,p)=>[a[0]+p[0]/px.length,a[1]+p[1]/px.length],[0,0]);
   if(dist(basis(0),m[0]-N/2,m[1]-N/2)>N/3)bad.push(sym+' '+N+' x'+count+': starts off-centre at '+m.map(Math.round));
   for(let s=0;s<count;s++)for(const l of outline(s,0)){const p=l.pts;let c=0;
@@ -2007,7 +2007,7 @@ with page_with_hooks(HOOK) as (page, errors):
         if(corners.length!==1||corners[0].length!==6||corners[0].some(a=>a!==120))bad.push(tag+'start is not a regular hexagon '+JSON.stringify(corners));}
       return {bad,ops:G.ops.length,K:G.K,W:G.W,H:G.H,turns,mirrors,whole:whole()};}"""
     hx_rows = []
-    for sym, want_ops, want_turns, want_mirrors in [("tp1", 3, 0, 0), ("tp2", 6, 3, 0), ("tpg", 6, 0, 3), ("tpgg", 12, 3, 6)]:
+    for sym, want_ops, want_turns, want_mirrors in [("tp1", 3, 0, 0), ("tp2", 6, 3, 0), ("tpg", 6, 0, 3), ("tpgg", 12, 3, 6), ("tpgg2", 24, 6, 12)]:
         for N in [18, 36, 72]:
             for count in [1, 2]:
                 r = hx.evaluate(HEX_KIND, [sym, N, count])
@@ -2046,11 +2046,14 @@ with page_with_hooks(HOOK) as (page, errors):
         hx_push[sym] = r
         check(f"hexagon slides {sym}: a real-mouse push on one side changes that side and its partner only, the partner loses what the side gained, the tile stays in one piece",
               r["gain"] == want_gain and r["lose"] == want_lose and r["gain"][0] > 0 and r["gain"][0] == r["lose"][mate] and r["whole"], r)
-    # tpgg (phase 17): two sides go with their partners (glide along, glide across) and two turn onto themselves (half turns about their middles,
+    # tpgg and tpgg2 (phase 17): some sides go with a partner (a slide, a glide) and some turn onto themselves (half turns about their middles,
     # so they stay S-shaped: pushed a twelfth of the way along from the middle they gain as much as they lose, on the same side). The tile
-    # on screen is a half-turned copy of the hexagon at (r,0), so the numbers are the plan's turned by three: 1 with 3, 2 with 5, 0 and 4 alone
-    for side, mate, slide in [(1, 3, 0), (3, 1, 0), (2, 5, 0), (5, 2, 0), (0, 0, 1 / 12), (4, 4, 1 / 12)]:
-        x0, y0, x1, y1 = hx.evaluate(HEX_SET, ["tpgg", 72, side, slide])
+    # on screen is a half-turned copy of the hexagon at (r,0), so the plan's side numbers are turned by three. tpgg: 1 with 3, 2 with 5,
+    # 0 and 4 alone. tpgg2: 0 with 1, 2 with 5, 3 and 4 alone
+    for sym, pairs in [("tpgg", [(1, 3, 0), (3, 1, 0), (2, 5, 0), (5, 2, 0), (0, 0, 1 / 12), (4, 4, 1 / 12)]),
+                       ("tpgg2", [(0, 1, 0), (1, 0, 0), (2, 5, 0), (5, 2, 0), (3, 3, 1 / 12), (4, 4, 1 / 12)])]:
+      for side, mate, slide in pairs:
+        x0, y0, x1, y1 = hx.evaluate(HEX_SET, [sym, 72, side, slide])
         hx.keyboard.press("1")
         hx.mouse.move(x0, y0)
         hx.mouse.down()
@@ -2061,9 +2064,17 @@ with page_with_hooks(HOOK) as (page, errors):
         want_lose = [0] * 6
         want_gain[side] = r["gain"][side]
         want_lose[mate] = r["lose"][mate]
-        hx_push[f"tpgg{side}"] = r
-        check(f"hexagon crossed flip-slides: a real-mouse push on side {side} changes side {side} and side {mate} only, and what one gains the other loses, the tile stays in one piece",
+        hx_push[f"{sym}{side}"] = r
+        check(f"hexagon crossed {sym}: a real-mouse push on side {side} changes side {side} and side {mate} only, and what one gains the other loses, the tile stays in one piece",
               r["gain"] == want_gain and r["lose"] == want_lose and r["gain"][side] > 0 and r["gain"][side] == r["lose"][mate] and r["whole"], r)
+    # the two kinds are really two: the maps that take the starting hexagon to each of its six neighbours differ in kind (slide, half turn, flip-slide)
+    REL = """(sym)=>{fresh(36,sym,1);const r=12,out=[];for(const d of [[2,-1],[1,1],[-1,2],[-2,1],[-1,-1],[1,-2]]){const t=[];
+      for(let m=-3;m<=3;m++)for(let n=-3;n<=3;n++)for(const op of G.ops){const g=comp([1,0,0,1,m*G.W,n*G.H],op),c=ap(g,r,0);
+        if(Math.abs(c[0]-r-d[0]*r)<1e-9&&Math.abs(c[1]-d[1]*r)<1e-9)t.push(g[0]*g[3]-g[1]*g[2]<0?'flip-slide':g[0]===-1?'half turn':'slide');}
+      out.push(t.sort().join('+'));}return out.sort();}"""
+    rel1, rel2 = hx.evaluate(REL, "tpgg"), hx.evaluate(REL, "tpgg2")
+    check("hexagon crossed flips and Busy bee are two different kinds: the relations round the starting hexagon (slide, half turn, flip-slide) differ",
+          rel1 != rel2 and all(rel1) and all(rel2), [rel1, rel2])
     # a saved file and a share link bring a pushed tile back unchanged, with one and with two tiles
     HEX_RT = """([sym,N,count])=>{fresh(N,sym,count);const M=screen();const from=[N*0.4,N*0.3],to=[N*0.5,N*0.4],start=copy(S);
       push(from,to,start,pushRadius(M)*2,M);if(!tidy())load(start);cache=null;
@@ -2071,24 +2082,24 @@ with page_with_hooks(HOOK) as (page, errors):
       fresh(18,'p1',1);openFile(JSON.stringify(w));const f=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]);
       fresh(18,'p1',1);openFile(JSON.stringify({...w,design:expandDesign(compactDesign(w.design))}));const l=JSON.stringify([S.sym,S.N,S.count,S.s,S.h]);
       return [sym,N,count,f===want,l===want,whole(),S.sym===sym];}"""
-    rt = [hx.evaluate(HEX_RT, [sym, N, count]) for sym in ("tp1", "tp2", "tpg", "tpgg") for N in (18, 36, 72) for count in (1, 2)]
+    rt = [hx.evaluate(HEX_RT, [sym, N, count]) for sym in ("tp1", "tp2", "tpg", "tpgg", "tpgg2") for N in (18, 36, 72) for count in (1, 2)]
     check("hexagon slides: a saved file and a share link bring a pushed tile back unchanged (every kind, Detail, one and two tiles)", all(all(v[3:]) for v in rt), [v for v in rt if not all(v[3:])][:3])
     # changing Detail keeps every kind whole (and whole numbers) at each size and back
-    dc = hx.evaluate("""()=>{const bad=[];for(const sym of ['tp1','tp2','tpg','tpgg']){fresh(36,sym,1);for(const N of [72,18,36,72]){$('detail').value=N;$('detail').onchange();cache=null;shapes();
+    dc = hx.evaluate("""()=>{const bad=[];for(const sym of ['tp1','tp2','tpg','tpgg','tpgg2']){fresh(36,sym,1);for(const N of [72,18,36,72]){$('detail').value=N;$('detail').onchange();cache=null;shapes();
       if(S.N!==N||S.sym!==sym||!whole()||S.h.some(t=>t.some(v=>!Number.isInteger(v))))bad.push(sym+' '+N);}}return bad;}""")
     check("hexagon slides: changing Detail keeps each kind whole, at every size and back", not dc, dc)
     # the Repeat library lists the three, with names, tips and pictures; a pick works and Undo goes back; Find anything finds them by name
-    lib = hx.evaluate("""()=>{const keys=REP_GROUPS.flatMap(g=>g[2]),out={};for(const k of ['tp1','tp2','tpg','tpgg']){const i=repInfo(k);
+    lib = hx.evaluate("""()=>{const keys=REP_GROUPS.flatMap(g=>g[2]),out={};for(const k of ['tp1','tp2','tpg','tpgg','tpgg2']){const i=repInfo(k);
       out[k]=[keys.includes(k),!!REPEAT_PICS[k]&&REPEAT_PICS[k].length>500,i.name,i.expl.includes('Uses a grid of triangles')];}
-      cmdList=cmdAll();out.find=['Hexagon slides','Hexagon half turns','Hexagon flip-slides','Hexagon crossed flips'].map(n=>cmdList.filter(c=>c.name===n).length);return out;}""")
+      cmdList=cmdAll();out.find=['Hexagon slides','Hexagon half turns','Hexagon flip-slides','Hexagon crossed flips','Hexagon flips + half turns'].map(n=>cmdList.filter(c=>c.name===n).length);return out;}""")
     check("hexagon slides: the library lists Hexagon slide, Hexagon half turns and Hexagon flip-slides with names, tips and pictures; Find anything lists each once",
           lib["tp1"] == [True, True, "Hexagon slides", True] and lib["tp2"] == [True, True, "Hexagon half turns", True] and lib["tpg"] == [True, True, "Hexagon flip-slides", True]
-          and lib["tpgg"] == [True, True, "Hexagon crossed flips", True] and lib["find"] == [1, 1, 1, 1], lib)
+          and lib["tpgg"] == [True, True, "Hexagon crossed flips", True] and lib["tpgg2"] == [True, True, "Hexagon flips + half turns", True] and lib["find"] == [1, 1, 1, 1, 1], lib)
     picks = hx.evaluate("""()=>{const out=[];fresh(32,'p2',1);remember(copy(S));refresh();
-      for(const k of ['tp1','tp2','tpg','tpgg']){pickRepeat(k);const a=[S.sym,S.count,whole(),repNow()];undo();out.push([k,a,S.sym]);}
+      for(const k of ['tp1','tp2','tpg','tpgg','tpgg2']){pickRepeat(k);const a=[S.sym,S.count,whole(),repNow()];undo();out.push([k,a,S.sym]);}
       fresh(36,'p3',2);remember(copy(S));refresh();pickRepeat('tpg');out.push(['two',S.sym,S.count,whole()]);undo();out.push(['two back',S.sym,S.count]);return out;}""")
     check("hexagon slides: a library pick gives the kind (one tile and two tiles, whole) and Undo goes back",
-          all(p[1] == [p[0], 1, True, p[0]] and p[2] == "p2" for p in picks[:4]) and picks[4] == ["two", "tpg", 2, True] and picks[5] == ["two back", "p3", 2], picks)
+          all(p[1] == [p[0], 1, True, p[0]] and p[2] == "p2" for p in picks[:5]) and picks[5] == ["two", "tpg", 2, True] and picks[6] == ["two back", "p3", 2], picks)
     hx.close()
     check("hexagon slides: no page errors", not hx_errs, hx_errs[:3])
 
@@ -2793,7 +2804,7 @@ with page_with_hooks(HOOK) as (page, errors):
           cards == [["Slide and turn", ["p1:Slides only", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns", "fp3:Fine third turns", "fp6:Fine sixth turns", "qp4:Fine quarter turns", "qp4d:Diamond quarter turns", "tp1:Hexagon slides", "tp2:Hexagon half turns"]],
                     ["With mirrors", ["pg:Flip-slides", "pgg:Crossed flip-slides", "pm:Mirror strips", "cm:Staggered mirrors",
                                       "pmg:Mirror strips + half turns", "cmm:Staggered mirror boxes",
-                                      "p4g:Quarter turns + mirrors", "p31m:Third turns + mirrors", "fp31m:Fine third turns + mirrors", "tpg:Hexagon flip-slides", "tpgg:Hexagon crossed flips"]],
+                                      "p4g:Quarter turns + mirrors", "p31m:Third turns + mirrors", "fp31m:Fine third turns + mirrors", "tpg:Hexagon flip-slides", "tpgg:Hexagon crossed flips", "tpgg2:Hexagon flips + half turns"]],
                     ["Kaleidoscopes", ["pmm:Mirror boxes", "p4m:8-way kaleidoscope", "qp4m:Fine 8-way kaleidoscope", "p3m1:6-way kaleidoscope", "p6m:12-way kaleidoscope", "fp6m:Fine 12-way kaleidoscope"]]] and folded is False, [cards, folded])
 
     # ----- phase 9e: fixed shapes. With one tile, every edge of Mirror boxes and Triangle kaleidoscope is a mirror:
@@ -4955,13 +4966,14 @@ with page_with_hooks(HOOK) as (page, errors):
           and chosen == "#2a9d8f" and asked and gone == [0, 0], [kept, twin, pals, chosen, asked, gone])
     page.evaluate("localStorage.clear()")
 
-    # ----- hexagon crossed flip-slides (phase 17): colours, turning-point marks, no mirror marks, paint across an edge
+    # ----- hexagon crossed flips and Busy bee (phase 17): colours, turning-point marks, no mirror marks, paint across an edge
     page.evaluate("localStorage.clear()")
     page.reload()
     page.wait_for_timeout(400)
+    BEES = ["tpgg", "tpgg2"]
     # the three-colouring of the honeycomb: no two touching starting hexagons share a colour (one tile and two), every hexagon of the plane is
     # made exactly once, and the colour comes from the row of the hexagon's centre
-    BUMBLE_COL = """([N,count])=>{fresh(N,'tpgg',count);const r=N/3,bad=[],out={copies:0};
+    BUMBLE_COL = """([N,count,sym])=>{fresh(N,sym,count);const r=N/3,bad=[],out={copies:0};
       for(let s=0;s<count;s++){const cs=new Map();
         for(let m=-4;m<=4;m++)for(let n=-3;n<=3;n++)for(const op of G.ops){const g=comp([1,0,0,1,m*G.W,n*G.H],op),c=ap(g,r,0),key=Math.round(c[0]/r*2)+','+Math.round(c[1]/r*2);
           if(cs.has(key))bad.push('twice '+key);cs.set(key,{c,col:colour(s,g),row:mod(Math.round(c[1]/r),3)});}
@@ -4973,32 +4985,33 @@ with page_with_hooks(HOOK) as (page, errors):
         if(Object.values(byRow).some(x=>x.size!==1))bad.push('a row has two colours');
         if(new Set([...cs.values()].map(a=>a.col)).size!==3)bad.push('not three colours');}
       out.bad=bad.slice(0,4);return out;}"""
-    cols = [page.evaluate(BUMBLE_COL, [N, count]) for N in (18, 72) for count in (1, 2)]
-    check("hexagon crossed flip-slides: three colours, no two touching starting hexagons match (one tile and two tiles, Detail 18 and 72), each hexagon made once, one colour per row",
+    cols = [page.evaluate(BUMBLE_COL, [N, count, sym]) for sym in BEES for N in (18, 72) for count in (1, 2)]
+    check("hexagon crossed flips and Busy bee: three colours, no two touching starting hexagons match (one tile and two tiles, Detail 18 and 72), each hexagon made once, one colour per row",
           all(not c["bad"] and c["copies"] > 100 for c in cols), cols)
-    BUMBLE_MARKS = """([N,count])=>{fresh(N,'tpgg',count);cache=null;refresh();const out=[];for(let s=0;s<count;s++){const m=symmetryMarks(s);out.push([[...new Set(m.turns.map(x=>x.k))].sort(),m.mirrors.length,m.turns.length>0]);}return out;}"""
-    marks = [page.evaluate(BUMBLE_MARKS, [N, count]) for N in (36, 72) for count in (1, 2)]
-    check("hexagon crossed flip-slides: turning-point marks are two-fold only and there are some; no mirror marks (a flip-slide is not a mirror)",
-          all(m[0] == [2] and m[1] == 0 and m[2] for ms in marks for m in ms) and "tpgg" not in MIRROR_SYMS, marks)
-    p4_setup("tpgg", 72)
-    page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');setSlider('zoom',14);panX=panY=0;refresh();draw()")
-    paint_tool(page, "pencil")
-    pmoves([(330, 330), (420, 410), (340, 470), (430, 540)])
-    # every copy on screen shows the stroke's points in red (copies of the stroke, flipped ones flipped, half-turned ones turned); the stroke
-    # crosses a hexagon edge, so its points lie in more than one copy of the starting hexagon
-    BUMBLE_SHOWN = """()=>{guides=false;hover=null;draw();const M=screen(),W=cv.clientWidth,H=cv.clientHeight,k=devicePixelRatio||1;
-      const out={strokes:S.art.length,pts:0,red:0,flipped:0,flippedRed:0,turned:0,turnedRed:0,inOther:0,tiles:new Set()};
-      for(const r of S.art){const pp=r.g.p,idx=[];for(let i=0;i<pp.length/2;i+=Math.max(1,Math.floor(pp.length/2/9)))idx.push(i);
-        for(const i of idx)out.tiles.add(JSON.stringify(ownerAt(...ap(r.T,pp[2*i],pp[2*i+1])).t));
-        for(const it of instances(M,W,H)){if(it.s!==r.s)continue;const h=comp(it.g,r.T),det=it.g[0]*it.g[3]-it.g[1]*it.g[2],half=it.g[0]===-1&&it.g[3]===-1&&!it.g[1]&&!it.g[2];
-          for(const i of idx){const q=ap(h,pp[2*i],pp[2*i+1]),p=P(M,...q);if(p[0]<150||p[1]<70||p[0]>W-300||p[1]>H-70)continue;
-            const d=ctx.getImageData(Math.round(p[0]*k),Math.round(p[1]*k),1,1).data,red=Math.abs(d[0]-230)+Math.abs(d[1]-57)+Math.abs(d[2]-70)<60;
-            out.pts++;if(red)out.red++;if(det<0){out.flipped++;if(red)out.flippedRed++;}if(half){out.turned++;if(red)out.turnedRed++;}
-            if(!same(ownerAt(...q).t,it.g))out.inOther++;}}}
-      out.tiles=out.tiles.size;guides=true;draw();return out;}"""
-    sh = page.evaluate(BUMBLE_SHOWN)
-    check("hexagon crossed flip-slides: a stroke across an edge shows on every copy on screen, the flipped and the half-turned ones too",
-          sh["strokes"] >= 1 and sh["tiles"] > 1 and sh["pts"] > 100 and sh["red"] == sh["pts"] and sh["flipped"] > 20 and sh["turned"] > 5, sh)
+    BUMBLE_MARKS = """([N,count,sym])=>{fresh(N,sym,count);cache=null;refresh();const out=[];for(let s=0;s<count;s++){const m=symmetryMarks(s);out.push([[...new Set(m.turns.map(x=>x.k))].sort(),m.mirrors.length,m.turns.length>0]);}return out;}"""
+    marks = [page.evaluate(BUMBLE_MARKS, [N, count, sym]) for sym in BEES for N in (36, 72) for count in (1, 2)]
+    check("hexagon crossed flips and Busy bee: turning-point marks are two-fold only and there are some (with two tiles one tile may have none); no mirror marks (a flip-slide is not a mirror)",
+          all(m[1] == 0 and m[0] in ([2], []) for ms in marks for m in ms) and all(any(m[2] for m in ms) for ms in marks) and "tpgg" not in MIRROR_SYMS and "tpgg2" not in MIRROR_SYMS, marks)
+    for sym in BEES:
+      p4_setup(sym, 72)
+      page.evaluate("$('fadeUi').checked=false;setSlider('pen',3);setInk('#e63946');setSlider('zoom',14);panX=panY=0;refresh();draw()")
+      paint_tool(page, "pencil")
+      pmoves([(330, 330), (420, 410), (340, 470), (430, 540)])
+      # every copy on screen shows the stroke's points in red (copies of the stroke, flipped ones flipped, half-turned ones turned); the stroke
+      # crosses a hexagon edge, so its points lie in more than one copy of the starting hexagon
+      BUMBLE_SHOWN = """()=>{guides=false;hover=null;draw();const M=screen(),W=cv.clientWidth,H=cv.clientHeight,k=devicePixelRatio||1;
+        const out={strokes:S.art.length,pts:0,red:0,flipped:0,flippedRed:0,turned:0,turnedRed:0,inOther:0,tiles:new Set()};
+        for(const r of S.art){const pp=r.g.p,idx=[];for(let i=0;i<pp.length/2;i+=Math.max(1,Math.floor(pp.length/2/9)))idx.push(i);
+          for(const i of idx)out.tiles.add(JSON.stringify(ownerAt(...ap(r.T,pp[2*i],pp[2*i+1])).t));
+          for(const it of instances(M,W,H)){if(it.s!==r.s)continue;const h=comp(it.g,r.T),det=it.g[0]*it.g[3]-it.g[1]*it.g[2],half=it.g[0]===-1&&it.g[3]===-1&&!it.g[1]&&!it.g[2];
+            for(const i of idx){const q=ap(h,pp[2*i],pp[2*i+1]),p=P(M,...q);if(p[0]<150||p[1]<70||p[0]>W-300||p[1]>H-70)continue;
+              const d=ctx.getImageData(Math.round(p[0]*k),Math.round(p[1]*k),1,1).data,red=Math.abs(d[0]-230)+Math.abs(d[1]-57)+Math.abs(d[2]-70)<60;
+              out.pts++;if(red)out.red++;if(det<0){out.flipped++;if(red)out.flippedRed++;}if(half){out.turned++;if(red)out.turnedRed++;}
+              if(!same(ownerAt(...q).t,it.g))out.inOther++;}}}
+        out.tiles=out.tiles.size;guides=true;draw();return out;}"""
+      sh = page.evaluate(BUMBLE_SHOWN)
+      check(f"hexagon crossed {sym}: a stroke across an edge shows on every copy on screen, the flipped and the half-turned ones too",
+            sh["strokes"] >= 1 and sh["tiles"] > 1 and sh["pts"] > 100 and sh["red"] == sh["pts"] and sh["flipped"] > 20 and sh["turned"] > 5, sh)
 
     # ----- paint update P7: select, move, resize, turn
     page.evaluate("localStorage.clear()")
@@ -9290,7 +9303,7 @@ with page_with_hooks(HOOK) as (page, errors):
              ("cm", "Zipper", "Staggered mirrors", "cm"), ("pmg", "Hopscotch", "Mirror strips + half turns", "pmg"),
              ("cmm", "Diamond plate", "Staggered mirror boxes", "cmm"), ("pmm", "Mirror maze", "Mirror boxes", "pmm"),
              ("p4m", "Compass", "8-way kaleidoscope", "p4m · paint"), ("p4g", "Weathervane", "Quarter turns + mirrors", "p4g"),
-             ("tp1", "Fedorov", "Hexagon slides", "p1"), ("tp2", "Waggle", "Hexagon half turns", "p2"), ("tpg", "Bee line", "Hexagon flip-slides", "pg"), ("tpgg", "Bumble", "Hexagon crossed flips", "pgg"),
+             ("tp1", "Fedorov", "Hexagon slides", "p1"), ("tp2", "Waggle", "Hexagon half turns", "p2"), ("tpg", "Bee line", "Hexagon flip-slides", "pg"), ("tpgg", "Bumble", "Hexagon crossed flips", "pgg"), ("tpgg2", "Busy bee", "Hexagon flips + half turns", "pgg"),
              ("p3", "Triskelion", "Third turns", "p3"), ("p6", "Pinwheel", "Sixth turns", "p6"), ("p31m", "Clover", "Third turns + mirrors", "p31m"),
              ("p3m1", "Prism", "6-way kaleidoscope", "p3m1"), ("p6m", "Snowflake", "12-way kaleidoscope", "p6m · paint"),
              ("qp4", "Whirligig", "Fine quarter turns", "p4"), ("qp4d", "Argyle", "Diamond quarter turns", "p4"), ("qp4m", "Compass rose", "Fine 8-way kaleidoscope", "p4m"),
@@ -9318,8 +9331,8 @@ with page_with_hooks(HOOK) as (page, errors):
     cards = tn.evaluate(CARDS)
     want = {k: [n, d, m] for k, n, d, m in THREE}
     got3 = {k: v[:3] for k, v in cards.items()}
-    check("three names: every Repeat library card (50 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
-          got3 == want and len(want) == 50, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
+    check("three names: every Repeat library card (51 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
+          got3 == want and len(want) == 51, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
     nicks = [v[0] for v in cards.values()]
     check("three names: no two cards share a nickname, and none of the three lines is empty", len(set(nicks)) == len(nicks) and all(all(x for x in v) for v in cards.values()), nicks)
     tips = {k: v[3] for k, v in cards.items()}
@@ -9393,7 +9406,7 @@ with page_with_hooks(HOOK) as (page, errors):
     tn.wait_for_timeout(200)
     two_tab = tn.evaluate(TWOCARDS)
     singles = [k for k in two_tab if not k.startswith("pair:")]
-    check("two tile pictures: the Two tiles tab shows 26 one-tile kinds besides the pairs, none of them a paint-only kaleidoscope", len(singles) == 26 and "p4m" not in singles and "p6m" not in singles, singles)
+    check("two tile pictures: the Two tiles tab shows 27 one-tile kinds besides the pairs, none of them a paint-only kaleidoscope", len(singles) == 27 and "p4m" not in singles and "p6m" not in singles, singles)
     check("two tile pictures: every non-pair card there has a picture different from its One tile card, a maths line ending in '2 tiles' and the tooltip line",
           all(two_tab[k][0] != one_pics[k] and two_tab[k][1].endswith(" · 2 tiles") and two_tab[k][2].endswith("Two tiles: A and B share this repeat.") for k in singles)
           and two_tab["p4"][1] == "p4 · 2 tiles", [k for k in singles if two_tab[k][0] == one_pics[k] or not two_tab[k][1].endswith(" · 2 tiles")])

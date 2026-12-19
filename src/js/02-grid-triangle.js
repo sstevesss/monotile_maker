@@ -37,6 +37,9 @@ const TRIANGLE={
     //     Colours: 12 maps, so the three-colouring of the honeycomb: mod(row of the copy's hexagon centre, 3); touching hexagons never match.
     tpgg:T=>{const r=T/3,Gr={W:T,H:4*T,ops:closure(T,4*T,[[-1,0,0,-1,0,r],[1,0,1,-1,0,3*r],[1,0,0,1,-2*r,4*r]])};
       Gr.paint4=Gr.ops.map(o=>mod(Math.round(ap(o,r,0)[1]/r),3));return Gr;},
+    //   tpgg2 Busy bee (phase 17): one pair of sides slides, the other two kinds of side are flipped or turned: half turn x -> (3r,r)-x, glide (u,v) -> (u+v+3r, -v), slide (-r,2r); W x H = 2T x 4T holds 24 copies (12 flipped, 6 half turns). Same colours as tpgg.
+    tpgg2:T=>{const r=T/3,Gr={W:2*T,H:4*T,ops:closure(2*T,4*T,[[-1,0,0,-1,3*r,r],[1,0,1,-1,3*r,0],[1,0,0,1,-r,2*r]])};
+      Gr.paint4=Gr.ops.map(o=>mod(Math.round(ap(o,r,0)[1]/r),3));return Gr;},
     p31m:T=>({W:T*4/3,H:T*4/3,ops:[I,R3,R3b,MX,comp(MX,R3),comp(MX,R3b)]}),
     // phase 9e. p3m1: the triangle (0,0),(t,0),(0,t) between three mirrors, t = 5/6 of the detail size so the tile
     // has about as many cells as p3's. Locked in One tile. Colours: mirrored copies (pointing down) share the fourth
@@ -57,6 +60,7 @@ const TRIANGLE={
     tp2:['Hexagon half turns','Copies of a hexagon turn half way round about the middle of a side. Uses a grid of triangles','Waggle','p2','2222'],
     tpg:['Hexagon flip-slides','Copies of a hexagon are flipped over and slid along a line, row by row. Uses a grid of triangles','Bee line','pg','xx'],
     tpgg:['Hexagon crossed flips','Copies of a hexagon are flipped and slid both ways, and turned upside down. Uses a grid of triangles','Bumble','pgg','22x'],
+    tpgg2:['Hexagon flips + half turns','Copies of a hexagon slide one way, and are flipped or turned upside down the other way. Uses a grid of triangles','Busy bee','pgg','22x'],
     p3:['Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles','Triskelion','p3','333'],
     p6:['Sixth turns','Copies turn a sixth of the way round, six around each turning point. Uses a grid of triangles','Pinwheel','p6','632'],
     p31m:['Third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. Uses a grid of triangles','Clover','p31m','3*3'],
@@ -91,13 +95,13 @@ const TRIANGLE={
   // coordinates (box: the units [u0,u1) x [v0,v1) it lies in). base() picks which cell of each matching set
   // is stored; this only says where each set's cell sits in the first tile, so saved files are unaffected.
   //   p3:   a regular hexagon of side W/3 centred at (W/3,0); turning points at its corners.
-  //   tp1, tp2, tpg, tpgg: the same hexagon, side T/3 (r = N/3, N the Detail).
+  //   tp1, tp2, tpg, tpgg, tpgg2: the same hexagon, side T/3 (r = N/3, N the Detail).
   //   p6:   (0,0),(r,0),(r,r),(0,2r) with r=W/3: sixth-turn point at the origin, third-turn point at (r,r).
   //   p31m: (0,0),(2r,0),(r,r),(0,r): a third of the triangle between three mirrors, turned about its middle.
   //   p3m1: (0,0),(r,0),(0,r): the mirror triangle itself (r = t).
   start(Gr){
     const r=Gr.W/3;
-    if(Gr.sym==='tp1'||Gr.sym==='tp2'||Gr.sym==='tpg'||Gr.sym==='tpgg'){const q=Gr.N/3;return {box:[0,2*q,-q,q],inside:(u,v)=>Math.max(Math.abs(u-q),Math.abs(v),Math.abs(u-q+v))<q};}
+    if(Gr.sym==='tp1'||Gr.sym==='tp2'||Gr.sym==='tpg'||Gr.sym==='tpgg'||Gr.sym==='tpgg2'){const q=Gr.N/3;return {box:[0,2*q,-q,q],inside:(u,v)=>Math.max(Math.abs(u-q),Math.abs(v),Math.abs(u-q+v))<q};}
     if(Gr.sym==='p3')return {box:[0,2*r,-r,r],inside:(u,v)=>Math.max(Math.abs(u-r),Math.abs(v),Math.abs(u-r+v))<r};
     if(Gr.sym==='p6')return {box:[0,r,0,2*r],inside:(u,v)=>u<r&&u+v<2*r};
     if(Gr.sym==='p31m')return {box:[0,2*r,0,r],inside:(u,v)=>v<r&&u+v<2*r};
