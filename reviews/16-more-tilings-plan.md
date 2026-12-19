@@ -22,13 +22,19 @@ not on the last three. The common names (Cairo tiling, floret, snub square...) g
 
 ## What needs care
 - **Corner angle 90** for two of them: the angle is per grid today (`FIXED.angle`), so it must come from the kind.
-- **`x33336`'s triangles:** all 8 are the same shape, but a sixth turn carries only 6 into each other and the other 2 into each other. No symmetry links the two sets. For **Inside** and
-  **Flow**, linking all 8 needs a turn that is not about the pattern's centre, perhaps not whole-number. Try it: the triangles' corners all lie on one smaller triangle grid, so a
-  whole-number map may exist. If not, treat them as two shapes and say so on the card ("two kinds of triangle").
+- **`x33336`'s triangles (solved):** a sixth turn carries only 6 of the 8 into each other, but every triangle corner lies on one smaller grid whose steps are P/7. So with the repeat **P = 42** for this kind, each of the
+  other two triangles is one of the six moved by a whole-number shift (checked by Opus). Use shift-after-turn as their placement maps: then all 8 share art in Inside and Flow. Spin still uses the sixth turns only. P comes from the kind, not from the grid.
 - **`x33434`'s two squares** are linked by a flip (a glide), so art on one shows mirrored on the other in Inside and Flow. The same goes for Cairo: its four pentagons are linked by quarter turns, which is fine.
 - **Colours:** up to 9 tiles in a repeat. Tiles that touch along a side must never share a colour (check it for all eight tilings). Keep the family look: one colour family per shape.
 - **Modes that do nothing:** when a mode gives the same result as another for a tiling, still show it, but do not claim otherwise in the tooltips.
 - Library: the "Exact shapes" group then holds eight cards. Order: Clock faces, Poker chips, Picture frames, Windswept, Seesaw, Cairo paving, Daisies, Hex stars. Pictures by `tools/make_repeats.py`.
+
+## Small fixes first (from checking Clock faces)
+1. Picking any Unsculptable while a sculpt tool is in hand leaves Push in hand, greyed, and the first drag does nothing. Put the last used paint tool (Brush if none) in hand instead, on the card, on opening a saved one and after a reload. Same for the six kaleidoscopes.
+   Going back to a sculptable kind gives the sculpt tool back.
+2. The tooltip's last sentence starts with a small letter ("corners 4.6.12: ..."). Write "Corners 4.6.12: at every corner a square, a hexagon and a 12-gon meet."
+3. Plain names must fit two lines on a phone card: "12-gon, hex, square" replaced the panel's "12-gons, hexagons, squares". Check the seven new ones the same way, shorten only those that fail, and keep the panel's full name in the tooltip.
+4. Look shows only the 12-gon: let it show the other shapes too, for all eight, if it is a small job; if not, say so.
 
 ## Checks
 Loop the existing exact-shape checks over all eight: areas, one owner per random point, `ownerAt` and `copiesIn` agree, each mode by pixels (Spin by its own number of turns), file
