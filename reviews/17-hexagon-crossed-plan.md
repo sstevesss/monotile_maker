@@ -6,7 +6,7 @@ Owner, 2026-12-19: "Start it". The square version is `pgg` (Herringbone). This i
 Same starting tile as tp1/tp2/tpg: the regular hexagon of side r = T/3 centred at (r,0), T = Detail (18/36/72).
 A search of every pgg group on the hexagon pattern found exactly two kinds with the hexagon as the tile:
 - **Kind 1 (build this):** glides both ways and a half turn each touch the tile. Smallest repeat 3r x 2√3 r, as a plain W x H repeat **T x 4T with 12 maps** (6 flipped, 3 half turns).
-- Kind 2 (not built): one pair of sides slides, repeat 2T x 4T with 24 maps. Same symmetry code, twice the table. Put it in ROADMAP as a possible extra.
+- Kind 2 (**build this too**, owner 2026-12-19: "do both ways you can do it"; see "The second kind" below).
 
 `tpgg:T=>{const r=T/3;return {W:T,H:4*T,ops:closure(T,4*T,[[-1,0,0,-1,0,r],[1,0,1,-1,0,3*r],[1,0,0,1,-2*r,4*r]])};}`
 - half turn x -> (0,r)-x; glide along the grid lines (u,v) -> (u+v, 3r-v); glide across them (u,v) -> (r-u-v, 2r+v) comes out of the closure as a product; slides (3r,0) and (-2r,4r).
@@ -34,3 +34,16 @@ Every place `tpg` appears (`grep -n tpg src tests tools`): `groups`, `names`, `s
 
 ## Notes
 CODE-NOTES, ROADMAP (row 17 and the corrected phase 14 sentence), HANDOVER: "built, not pushed". README is left for the push.
+
+## The second kind (key `tpgg2`; owner: "do both ways you can do it")
+Build it after `tpgg` works, in its own commit, with everything above applied to it as well.
+
+`tpgg2:T=>{const r=T/3;return {W:2*T,H:4*T,ops:closure(2*T,4*T,[[-1,0,0,-1,3*r,r],[1,0,1,-1,3*r,0],[1,0,0,1,-r,2*r]])};}`
+- Smallest repeat 6r x √3 r, as a plain repeat 2T x 4T: **24 maps, 12 flipped, 6 half turns**. Tested at T = 18, 36, 72: 216/864/3456 cells, every triangle covered exactly once.
+- Which side fits which: **0 with itself and 1 with itself** (half turns), **2 with 5** (a plain slide), **3 with 4** (flip-slide). Push checks: side 2 changes 2 and 5 only; side 3 changes 3 and 4 only; side 0 only itself.
+- Colours: the same `mod(v/r,3)` plan fits its repeat too.
+- Names: nickname **Busy bee**, plain name **Hexagon flip-slides + half turns** (if it needs three lines on a phone card: "Hexagon flips + half turns"), code `pgg`, Conway `22x`. Tooltip: "Copies of a hexagon slide one way, and are flipped or turned upside down the other way. Uses a grid of triangles". In "With mirrors", right after `tpgg`.
+- The library pictures of the two must look clearly different side by side; look at both at card size.
+- Twice the table of `tpgg`: measure it the same way, and stop and say so if a frame's p95 passes 16 ms at Detail 72.
+- A check proves they are really two kinds: at one Detail, the set of neighbour relations (slide, half turn, flip-slide) round the starting hexagon differs.
+- Check that nothing reads a kind's key in a way a trailing digit would break (file reading, links, `data-sym`, picture keys).
