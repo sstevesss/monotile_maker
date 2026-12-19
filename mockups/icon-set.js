@@ -83,6 +83,7 @@ Layers:cut('ly1',fr('M24 24L43 33.5L24 43L5 33.5Z','e'),'M24 14.5L43 24L24 33.5L
 'Hot ring':dot(24,24,8,'a')+[...Array(8)].map((_,i)=>dot(+(24+18.2*Math.cos(i*Math.PI/4)).toFixed(2),+(24+18.2*Math.sin(i*Math.PI/4)).toFixed(2),5,'b')).join(''),
 'One tile':corners(5,43,7,5,'b')+g('translate(9.4 9.8) scale(.59)',frs(tile,'a',.59)),
 Star:fr(starP(24,26,20,.47),'a'),
+Photo:fr('M5 10H43V38H5Z','e')+fr('M5 38L18 20L27 31L33 25L43 38Z','b')+dot(33,17,4.5,'a'),
 'Googly eyes':`<circle cx="14" cy="24" r="12.5" fill="var(--k)"/><circle cx="35.5" cy="24" r="10.5" fill="var(--k)"/>`+`<circle cx="14" cy="24" r="8.9" fill="#fff"/><circle cx="35.5" cy="24" r="6.9" fill="#fff"/><circle cx="16.2" cy="26" r="4.4" fill="#23262d"/><circle cx="37" cy="25.6" r="3.5" fill="#23262d"/>`,
 Smile:st_('M7 16C11 36 37 36 41 16','k',6.5)+cap(7,16,-101.3,6.5,'k')+cap(41,16,-78.7,6.5,'k'),
 Heart:g('translate(24 26) scale(.93) translate(-24 -26)',fr('M24 41.5C7 29 5 21 5.5 16C6.5 6 19 4.5 24 14C29 4.5 41.5 6 42.5 16C43 21 41 29 24 41.5Z','d'))};

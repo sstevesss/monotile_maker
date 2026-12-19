@@ -454,6 +454,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <symbol id="i-rrect" viewBox="0 0 48 48"><path d="M15 10.5H33A9 9 0 0 1 42 19.5V28.5A9 9 0 0 1 33 37.5H15A9 9 0 0 1 6 28.5V19.5A9 9 0 0 1 15 10.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
     <symbol id="i-corners" viewBox="0 0 48 48"><path d="M9 37L18 10L40 30Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><circle cx="9" cy="37" r="5.5" fill="var(--i-b)"/><circle cx="18" cy="10" r="5.5" fill="var(--i-b)"/><circle cx="40" cy="30" r="5.5" fill="var(--i-b)"/></symbol>
     <symbol id="i-star" viewBox="0 0 48 48"><path d="M24.00 6.00L29.53 18.40L43.02 19.82L32.94 28.90L35.76 42.18L24.00 35.40L12.24 42.18L15.06 28.90L4.98 19.82L18.47 18.40Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 48 48"><path d="M5 10H43V38H5Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M5 38L18 20L27 31L33 25L43 38Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><circle cx="33" cy="17" r="4.5" fill="var(--i-a)"/></symbol>
     <symbol id="i-eyes" viewBox="0 0 48 48"><circle cx="14" cy="24" r="12.5" fill="var(--i-k)"/><circle cx="35.5" cy="24" r="10.5" fill="var(--i-k)"/><circle cx="14" cy="24" r="8.9" fill="#fff"/><circle cx="35.5" cy="24" r="6.9" fill="#fff"/><circle cx="16.2" cy="26" r="4.4" fill="#23262d"/><circle cx="37" cy="25.6" r="3.5" fill="#23262d"/></symbol>
     <symbol id="i-smile" viewBox="0 0 48 48"><path d="M7 16C11 36 37 36 41 16" fill="none" stroke="var(--i-k)" stroke-width="6.5" stroke-linejoin="round"/><g transform="translate(7 16) rotate(-101.3)"><path d="M-1.5 -1.75H0V1.75H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(41 16) rotate(-78.7)"><path d="M-1.5 -1.75H0V1.75H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
     <symbol id="i-heart" viewBox="0 0 48 48"><g transform="translate(24 26) scale(.93) translate(-24 -26)"><path d="M24 41.5C7 29 5 21 5.5 16C6.5 6 19 4.5 24 14C29 4.5 41.5 6 42.5 16C43 21 41 29 24 41.5Z" fill="var(--i-d)" stroke="var(--i-d)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
@@ -546,7 +547,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div id="sidesRow" data-slider="sides|Sides|3|12|1|6"></div>
   <div id="pointsRow" data-slider="points|Points|3|12|1|5"></div>
   <div id="cornerRow" data-slider="corner|Roundness|5|100|5|30"></div>
-  <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-star"/></svg></button></div>
+  <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-star"/></svg></button><button id="photoBtn" aria-label="Photo"><svg class="ic"><use href="#i-photo"/></svg></button></div>
   <select id="stampKind" hidden><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select>
   <div id="fillSeg" class="seg" role="group" aria-label="Fill"><button data-fill="plain">Plain</button><button data-fill="gradient">Gradient</button></div>
   <button id="gradBtn" class="b" aria-label="Gradient colours"><span id="gradDot"></span></button>
@@ -575,6 +576,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button><button id="svgBrush" title="Make a brush or stamp from a drawing saved as an SVG file (Inkscape, Illustrator, Figma and others save these). Up to 400 shapes">Add an SVG</button></div>
   <p id="svgLimit" class="bgKey"><b>SVG drawings:</b> up to 400 shapes. A shape with both a fill and an outline counts as two. Turn words into outlines first; photos cannot be used.</p>
   <input id="svgIn" type="file" accept=".svg,image/svg+xml" hidden>
+  <input id="photoIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/*" hidden>
   <h4 class="folded-only">Plain and magic</h4><div id="plainRow" class="bgGrid folded-only"></div>
   <h4 class="tiles-only folded-only">Stamps</h4><div id="stampRow" class="tiles-only folded-only"></div>
   <h4 id="myStampsHead" hidden>Your stamps</h4><div id="myStamps" class="bgGrid"></div>
@@ -6507,6 +6509,70 @@ function photoPlace(id){
   say('Photo placed in the tile. Drag it to move it; the corners size it and the round knob turns it. Undo takes it away.');
   return true;
 }
+
+// ----- bringing a picture in: decoded once, drawn again on a canvas (so no hidden camera details, place or turn tag travel with it), shrunk, kept as WebP
+// A picture is read on this computer only. Nothing is sent anywhere.
+const PHOTO_TIP='Photo: put a picture from your computer into the tile nearest the middle of the view. It is read here and never sent anywhere. Then move, turn or size it with Select. Paint goes over it';
+const photoLast={ms:0,w:0,h:0,chars:0};
+function blobUrl(b){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b);});}
+const canvasBlob=(c,type,q)=>new Promise(ok=>c.toBlob(ok,type,q));
+async function photoPrepare(file){
+  const t0=performance.now();
+  if(file.size>PHOTO_FILE_MAX)throw new Error('big');
+  let bmp;
+  try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){throw new Error('read');}   // the turn tag in the file is honoured here, and only here
+  let w=bmp.width,h=bmp.height;
+  if(!w||!h||w*h>2.5e8){bmp.close();throw new Error('read');}
+  let k=Math.min(1,PIC_SIDE/Math.max(w,h)),q=0.85,out=null,url='';
+  for(let tries=0;tries<5;tries++){
+    const cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k)),c=document.createElement('canvas');c.width=cw;c.height=ch;
+    const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,cw,ch);
+    let blob=await canvasBlob(c,'image/webp',q);
+    if(!blob||blob.type!=='image/webp'){const f=document.createElement('canvas');f.width=cw;f.height=ch;const y=f.getContext('2d');y.fillStyle='#fff';y.fillRect(0,0,cw,ch);y.drawImage(c,0,0);blob=await canvasBlob(f,'image/jpeg',q);}
+    if(!blob)throw new Error('read');
+    url=await blobUrl(blob);out=c;
+    if(url.length<=PIC_CHARS)break;
+    k*=0.8;q=Math.max(0.6,q-0.08);url='';
+  }
+  bmp.close();
+  if(!url)throw new Error('read');
+  const fin=await createImageBitmap(out);
+  photoLast.ms=performance.now()-t0;photoLast.w=out.width;photoLast.h=out.height;photoLast.chars=url.length;
+  return {url,bmp:fin};
+}
+let photoBusy=false;
+async function photoImport(file){
+  if(!file||photoBusy)return false;
+  if(aperOn()){say('Photos go into tiles that repeat. Pick One tile or Two tiles first.');return false;}
+  const have=picIdsOf(S.art);
+  if(have.size>=PHOTO_MAX){say(`A design can hold ${PHOTO_MAX} photos at most. Delete one first.`);return false;}
+  photoBusy=true;say('Reading the picture...');
+  try{
+    const {url,bmp}=await photoPrepare(file),id=picPut(url,bmp);
+    if(!id){say(PHOTO_FAIL,true);return false;}
+    return photoPlace(id);
+  }catch(e){say(PHOTO_FAIL,true);return false;}
+  finally{photoBusy=false;}
+}
+function photoPick(){if(aperOn()){say('Photos go into tiles that repeat. Pick One tile or Two tiles first.');return;}$('photoIn').click();}
+
+// Fill the tile: the picked photos made to cover their own tile again (proportions kept, centred), as one Undo step
+function photoFill(){
+  const its=sel&&sel.art===S.art?sel.items.filter(i=>i.g.k==='photo'):[];
+  if(!its.length){say('Pick a photo with Select first, then Fill the tile.');return false;}
+  const map=new Map(),now=new Map();
+  for(const it of its){
+    const r=S.art.find(r=>r.g===it.g);if(!r||!PICS.has(it.g.id))continue;
+    const g=photoRecipe(it.g.id,{s:r.s,t:inv(r.T)},it.g.op);
+    for(const k of ['ly','nm','hd','gi','op']){if(it.g[k]!==undefined)g[k]=it.g[k];else delete g[k];}
+    map.set(it.g,g);now.set(it.g,g);
+  }
+  if(!map.size)return false;
+  const before=copy(S);S.art=artWith(S.art,map);remember(before);
+  const items=sel.items.map(i=>now.has(i.g)?{g:now.get(i.g),h:[1,0,0,1,0,0]}:i);
+  sel={items,...selBox(items,screen()),art:S.art};refresh();syncSelBar();
+  say('The photo now fills its tile.');return true;
+}
 // ---------- art follows the tile ----------
 // spread painted values a little way outwards from the pixels already set
 function spread(a,done,edge){
@@ -10114,6 +10180,8 @@ function svgLoad(text,fileName){
 function svgSay(t){if($('brushWin').open){$('bwNote').textContent=t;$('bwNote').hidden=!t;}else if(t)say(t,true);}
 async function svgFile(f){if(!f)return;if(f.size>SVG_MAX){svgSay('That file is too big to be a brush (5 MB at most).');return;}svgLoad(await f.text(),f.name);}
 $('svgIn').onchange=()=>{const f=$('svgIn').files[0];$('svgIn').value='';svgFile(f);};
+$('photoIn').onchange=()=>{const f=$('photoIn').files[0];$('photoIn').value='';photoImport(f);};
+$('photoBtn').onclick=()=>photoPick();
 for(const id of ['svgBrush','bwSvg'])$(id).onclick=()=>{galOpen(false);$('svgIn').click();};
 $('bwSvgOut').onclick=()=>{if(bw.art.length)save(($('bwName').value.replace(/[^\p{L}\p{N} _-]+/gu,'').trim()||'brush')+'.svg',brushSvg(bwBrush(),$('bwName').value.trim()||'Brush'));};
 // files dropped on the page: an SVG becomes a brush, a saved design opens
@@ -10122,8 +10190,9 @@ addEventListener('drop',async e=>{
   const f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();
   if(document.querySelector('dialog[open]')&&!$('brushWin').open)return;
   if(/\.svg$/i.test(f.name)||f.type==='image/svg+xml')svgFile(f);
+  else if(/^image\//.test(f.type)&&!$('brushWin').open&&!document.querySelector('dialog[open]'))photoImport(f);
   else if(/\.json$/i.test(f.name)&&!$('brushWin').open)openFile(await f.text(),f.name);
-  else svgSay('Drop an SVG drawing to make a brush or stamp from it, or a design you saved as a file.');
+  else svgSay('Drop an SVG drawing to make a brush or stamp from it, a picture to put in a tile, or a design you saved as a file.');
 });
 // ---------- the brush window: picked parts, bend dots, the kept drawing (I7) ----------
 // Picks are remembered per version of the piece (bwSels: the art array -> the numbers of its picked parts), so anything else that
@@ -10699,6 +10768,7 @@ for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the ti
 for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',vine:'Vine: a magic brush. Draw a line and a stem with leaves grows along it',erase:'Eraser: rub out paint',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
   line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',tri:'Triangle: drag corner to corner',ngon:'Polygon: drag out from the middle; choose how many sides',star:'Star: drag out from the middle; choose how many points',round:'Rounded rectangle: drag corner to corner; choose how round its corners are',poly:'Corners: click once for each corner, then click the first one again to finish. Any shape, such as a lopsided triangle',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool but Select',select:'Select: pick strokes to move, resize, slant or turn them; every copy follows. Side handles slant, Alt+corner pulls one corner, dots move a shape\'s corners; double-click an edge adds a corner, double-click a corner takes it away',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
+$('photoBtn').title=PHOTO_TIP;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
 Object.assign($('brushBtn'),{title:'Brush: draw freehand, smooth, soft or speckled'});
@@ -12441,6 +12511,8 @@ function syncPlain(){
     const b=document.createElement('button');b.dataset.libstamp=k;pressed(b,paintTool==='stamp'&&$('stampKind').value===k);
     b.innerHTML=`<svg class="ic"><use href="#i-${STAMP_ICONS[k]}"/></svg>${name}`;b.title=name+': click on a tile to place it';
     b.onclick=()=>{galOpen(false);$('stampKind').value=k;setPaintTool('stamp');};return b;}));
+  const pb=document.createElement('button');pb.id='photoLib';pb.innerHTML='<svg class="ic"><use href="#i-photo"/></svg>Photo';pb.title=PHOTO_TIP;pb.onclick=()=>{galOpen(false);photoPick();};
+  $('stampRow').append(pb);
 }
 $('brushLib').onclick=()=>galOpen();
 
@@ -14160,6 +14232,8 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('fill',G2,'Fill','g',()=>cmdPaint('fill'),{tool:1,words:'bucket pour gradient flood',at:'[data-paint=fill]'});
   command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand triangle polygon hexagon star rounded corners',at:'#shapesBtn'});
   command('stamp',G2,'Stamp','',()=>cmdPaint('stamp'),{tool:1,words:'sticker eye smile heart star',at:'#paintTools [data-paint=stamp]'});
+  command('photo',G2,'Photo in a tile','',()=>photoPick(),{words:'picture image photograph camera upload import stamp jpg png',at:'#photoBtn,#photoLib'});
+  command('photoFill',G2,'Fill the tile with the picked photo','',()=>photoFill(),{words:'photo picture cover fit stretch background size',tip:'Pick a photo with Select first. It then covers its whole tile again, keeping its proportions'});
   command('select',G2,'Select and move','v m',()=>cmdPaint('select'),{tool:1,words:'pick strokes lasso resize turn rotate',at:'[data-paint=select]'});
   command('pick',G2,'Pick a colour from the drawing','i',()=>cmdPaint('pick'),{tool:1,words:'eyedropper dropper sample',at:'[data-paint=pick],#dropper'});
   command('thread',G2,'Follow the thread','t',()=>cmdPaint('thread'),{tool:1,words:'line loop light up forever',at:'[data-paint=thread]'});

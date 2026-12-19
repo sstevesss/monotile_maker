@@ -184,3 +184,67 @@ function photoPlace(id){
   say('Photo placed in the tile. Drag it to move it; the corners size it and the round knob turns it. Undo takes it away.');
   return true;
 }
+
+// ----- bringing a picture in: decoded once, drawn again on a canvas (so no hidden camera details, place or turn tag travel with it), shrunk, kept as WebP
+// A picture is read on this computer only. Nothing is sent anywhere.
+const PHOTO_TIP='Photo: put a picture from your computer into the tile nearest the middle of the view. It is read here and never sent anywhere. Then move, turn or size it with Select. Paint goes over it';
+const photoLast={ms:0,w:0,h:0,chars:0};
+function blobUrl(b){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b);});}
+const canvasBlob=(c,type,q)=>new Promise(ok=>c.toBlob(ok,type,q));
+async function photoPrepare(file){
+  const t0=performance.now();
+  if(file.size>PHOTO_FILE_MAX)throw new Error('big');
+  let bmp;
+  try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){throw new Error('read');}   // the turn tag in the file is honoured here, and only here
+  let w=bmp.width,h=bmp.height;
+  if(!w||!h||w*h>2.5e8){bmp.close();throw new Error('read');}
+  let k=Math.min(1,PIC_SIDE/Math.max(w,h)),q=0.85,out=null,url='';
+  for(let tries=0;tries<5;tries++){
+    const cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k)),c=document.createElement('canvas');c.width=cw;c.height=ch;
+    const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,cw,ch);
+    let blob=await canvasBlob(c,'image/webp',q);
+    if(!blob||blob.type!=='image/webp'){const f=document.createElement('canvas');f.width=cw;f.height=ch;const y=f.getContext('2d');y.fillStyle='#fff';y.fillRect(0,0,cw,ch);y.drawImage(c,0,0);blob=await canvasBlob(f,'image/jpeg',q);}
+    if(!blob)throw new Error('read');
+    url=await blobUrl(blob);out=c;
+    if(url.length<=PIC_CHARS)break;
+    k*=0.8;q=Math.max(0.6,q-0.08);url='';
+  }
+  bmp.close();
+  if(!url)throw new Error('read');
+  const fin=await createImageBitmap(out);
+  photoLast.ms=performance.now()-t0;photoLast.w=out.width;photoLast.h=out.height;photoLast.chars=url.length;
+  return {url,bmp:fin};
+}
+let photoBusy=false;
+async function photoImport(file){
+  if(!file||photoBusy)return false;
+  if(aperOn()){say('Photos go into tiles that repeat. Pick One tile or Two tiles first.');return false;}
+  const have=picIdsOf(S.art);
+  if(have.size>=PHOTO_MAX){say(`A design can hold ${PHOTO_MAX} photos at most. Delete one first.`);return false;}
+  photoBusy=true;say('Reading the picture...');
+  try{
+    const {url,bmp}=await photoPrepare(file),id=picPut(url,bmp);
+    if(!id){say(PHOTO_FAIL,true);return false;}
+    return photoPlace(id);
+  }catch(e){say(PHOTO_FAIL,true);return false;}
+  finally{photoBusy=false;}
+}
+function photoPick(){if(aperOn()){say('Photos go into tiles that repeat. Pick One tile or Two tiles first.');return;}$('photoIn').click();}
+
+// Fill the tile: the picked photos made to cover their own tile again (proportions kept, centred), as one Undo step
+function photoFill(){
+  const its=sel&&sel.art===S.art?sel.items.filter(i=>i.g.k==='photo'):[];
+  if(!its.length){say('Pick a photo with Select first, then Fill the tile.');return false;}
+  const map=new Map(),now=new Map();
+  for(const it of its){
+    const r=S.art.find(r=>r.g===it.g);if(!r||!PICS.has(it.g.id))continue;
+    const g=photoRecipe(it.g.id,{s:r.s,t:inv(r.T)},it.g.op);
+    for(const k of ['ly','nm','hd','gi','op']){if(it.g[k]!==undefined)g[k]=it.g[k];else delete g[k];}
+    map.set(it.g,g);now.set(it.g,g);
+  }
+  if(!map.size)return false;
+  const before=copy(S);S.art=artWith(S.art,map);remember(before);
+  const items=sel.items.map(i=>now.has(i.g)?{g:now.get(i.g),h:[1,0,0,1,0,0]}:i);
+  sel={items,...selBox(items,screen()),art:S.art};refresh();syncSelBar();
+  say('The photo now fills its tile.');return true;
+}

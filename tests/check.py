@@ -449,6 +449,30 @@ PH_PIX = """(pts)=>{const dpr=cv.width/cv.clientWidth,M=screen(),W=[[255,255,0,'
     const cls=(a,b)=>{const d=ctx.getImageData(a,b,1,1).data;for(const [r,g,bl,n] of W)if(Math.abs(d[0]-r)<40&&Math.abs(d[1]-g)<40&&Math.abs(d[2]-bl)<40)return n;return '-';};
     const c=cls(X,Y);return [cls(X-3,Y),cls(X+3,Y),cls(X,Y-3),cls(X,Y+3)].every(v=>v===c)?c:null;});}"""
 
+# a JPEG made in the page, with a camera-style (EXIF) block put in by hand: a turn tag (6: shown turned a quarter clockwise) and a
+# text that stands for the place the picture was taken
+PH_MARK = "SECRET-PLACE-52.5200N-13.4050E"
+PH_WIDE = """()=>{const c=document.createElement('canvas');c.width=96;c.height=48;const x=c.getContext('2d');
+  [['#ffff00',0,0],['#ff00ff',48,0],['#00ffff',0,24],['#ff0000',48,24]].forEach(([f,a,b])=>{x.fillStyle=f;x.fillRect(a,b,48,24);});
+  return c.toDataURL('image/jpeg',0.95);}"""
+
+
+def with_exif(jpeg, orientation=6, text=PH_MARK):
+    import struct
+    t = text.encode() + b"\0"
+    ifd = struct.pack("<H", 2)
+    ifd += struct.pack("<HHII", 0x010E, 2, len(t), 8 + 2 + 24 + 4)  # the text, after the two entries
+    ifd += struct.pack("<HHIHH", 0x0112, 3, 1, orientation, 0)
+    ifd += struct.pack("<I", 0)
+    tiff = b"II*\0" + struct.pack("<I", 8) + ifd + t
+    app1 = b"Exif\0\0" + tiff
+    return jpeg[:2] + b"\xff\xe1" + struct.pack(">H", len(app1) + 2) + app1 + jpeg[2:]
+
+
+def data_bytes(url):
+    import base64
+    return base64.b64decode(url.split(",", 1)[1])
+
 failures = []
 
 
@@ -2242,6 +2266,98 @@ with page_with_hooks(HOOK) as (page, errors):
       const A=[1.4,0,0,1.4,g.o[0]*(-0.4)+2,g.o[1]*(-0.4)+1],g2=affineRecipe(g,A);S.art=artWith(S.art,new Map([[g,g2]]));
       const now=S.art.map(r=>r.s).sort((a,b)=>a-b).join();setPaintMode('i');return {was,now,pm:S.art[0].g.pm};}""", [url, PH_SET.strip(), PH_PUT.strip()])
     check("photos, exact shapes: moved and made bigger (Select's change) with Spin in hand, the photo keeps the same records and still has no paint mode", r["was"] == r["now"] and r["pm"] is None, r)
+    # ----- photos, importing: a picture file made upright, shrunk and kept without its camera details (a JPEG with a turn tag and a place text)
+    page.evaluate(PH_SET, ["p1", 1, 45])
+    jpg = data_bytes(page.evaluate(PH_WIDE))
+    raw = with_exif(jpg)
+    check("photos: the test JPEG really holds the place text and a turn tag (so the check below means something)", PH_MARK.encode() in raw and b"Exif" in raw, len(raw))
+    page.set_input_files("#photoIn", {"name": "holiday.jpg", "mimeType": "image/jpeg", "buffer": raw})
+    page.wait_for_function("S.art.length===1&&S.art[0].g.k==='photo'", timeout=8000)
+    r = page.evaluate("""async ()=>{const g=S.art[0].g,e=PICS.get(g.id);await picDecode(g.id);
+      const c=document.createElement('canvas');c.width=e.bmp.width;c.height=e.bmp.height;const x=c.getContext('2d');x.drawImage(e.bmp,0,0);
+      const at=(fx,fy)=>Array.from(x.getImageData(Math.floor(c.width*fx),Math.floor(c.height*fy),1,1).data).slice(0,3);
+      return {w:e.w,h:e.h,url:e.url,tl:at(.25,.25),tr:at(.75,.25),bl:at(.25,.75),br:at(.75,.75),tool:paintTool,picked:!!sel&&sel.items.length===1&&sel.items[0].g===g,
+        say:$('status').textContent};}""")
+    stored = data_bytes(r["url"])
+    check("photos: a picture file is stored as a WebP the program drew itself, without the place text or any camera block (the stored bytes were searched)",
+          r["url"].startswith("data:image/webp;base64,") and PH_MARK.encode() not in stored and b"Exif" not in stored and b"52.52" not in stored, r["url"][:40])
+    near = lambda a, b: all(abs(x - y) < 60 for x, y in zip(a, b))
+    check("photos: the turn tag is honoured: the 96 x 48 picture became 48 x 96 and its corners are cyan, yellow, red, magenta (top left, top right, bottom left, bottom right)",
+          (r["w"], r["h"]) == (48, 96) and near(r["tl"], (0, 255, 255)) and near(r["tr"], (255, 255, 0)) and near(r["bl"], (255, 0, 0)) and near(r["br"], (255, 0, 255)), r)
+    check("photos: a picture brought in goes into the tile in the middle of the view and Select has it picked", r["tool"] == "select" and r["picked"], r["say"])
+    # ----- photos, importing, limits: nine pictures, a 41 MB file, a file that is no picture, a HEIC; and the time for 12 megapixels
+    page.evaluate(PH_SET, ["p1", 1, 45])
+    msgs = []
+    for i in range(9):
+        buf = data_bytes(page.evaluate("""(i)=>{const c=document.createElement('canvas');c.width=40;c.height=30;const x=c.getContext('2d');x.fillStyle=`hsl(${i*40},80%,50%)`;x.fillRect(0,0,40,30);x.fillStyle='#000';x.fillRect(i*4,0,3,30);return c.toDataURL('image/png');}""", i))
+        page.set_input_files("#photoIn", {"name": f"p{i}.png", "mimeType": "image/png", "buffer": buf})
+        page.wait_for_timeout(500)
+        msgs.append(page.evaluate("[S.art.length,$('status').textContent]"))
+    check("photos: eight different pictures go in; the ninth is refused with a plain message and nothing is added", msgs[7][0] == 8 and msgs[8][0] == 8 and "8 photos" in msgs[8][1], msgs[6:])
+    page.evaluate(PH_SET, ["p1", 1, 45])
+    bad = {}
+    for name, f in {"toobig": {"name": "huge.jpg", "mimeType": "image/jpeg", "buffer": b"\xff\xd8" + bytes(41_000_000)},
+                    "heic": {"name": "IMG_0001.heic", "mimeType": "image/heic", "buffer": b"\0\0\0\x18ftypheic" + bytes(2000)},
+                    "text": {"name": "notes.png", "mimeType": "image/png", "buffer": b"this is not a picture at all" * 40}}.items():
+        page.set_input_files("#photoIn", f)
+        page.wait_for_timeout(700)
+        bad[name] = page.evaluate("[S.art.length,$('status').textContent]")
+    check("photos: a file over 40 MB, a HEIC, and a file that is no picture are each refused with 'This picture could not be read. Try a JPG or PNG.' and nothing is added",
+          all(v[0] == 0 and v[1] == "This picture could not be read. Try a JPG or PNG." for v in bad.values()), bad)
+    big = page.evaluate("""async ()=>{const c=document.createElement('canvas');c.width=4000;c.height=3000;const x=c.getContext('2d');
+      for(let i=0;i<60;i++){x.fillStyle=`hsl(${i*6},70%,${30+i%30}%)`;x.fillRect((i%10)*400,Math.floor(i/10)*500,400,500);}
+      for(let i=0;i<400;i++){x.fillStyle=`rgba(${i%255},${(i*7)%255},${(i*13)%255},.8)`;x.beginPath();x.arc((i*97)%4000,(i*61)%3000,30+i%80,0,7);x.fill();}
+      const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));const a=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s);}""")
+    import base64, time
+    t0 = time.time()
+    page.set_input_files("#photoIn", {"name": "twelve.jpg", "mimeType": "image/jpeg", "buffer": base64.b64decode(big)})
+    page.wait_for_function("S.art.length===1", timeout=20000)
+    el = time.time() - t0
+    r = page.evaluate("[photoLast.ms,photoLast.w,photoLast.h,photoLast.chars,PICS.get(S.art[0].g.id).url.length]")
+    print(f"      12 megapixel photo (4000 x 3000 JPEG, {len(base64.b64decode(big))//1000} KB): {el:.2f} s from file chosen to placed; kept as {r[1]} x {r[2]}, {r[4]//1000} KB of text")
+    check("photos: a 12 megapixel photo is shrunk to 1024 on its long side, is kept under 900 000 characters, and is in place within 6 seconds", (r[1], r[2]) == (1024, 768) and r[4] <= 900000 and el < 6, [round(el, 2)] + r)
+    # ----- photos, button, drop and Select: the button sits with Stamp, a dropped picture goes in too, a photo moves, turns, sizes and fills its tile again
+    page.evaluate(PH_SET, ["p1", 1, 45])
+    page.evaluate("cmdPaint('stamp')")
+    page.wait_for_timeout(100)
+    tip = page.get_attribute("#photoBtn", "title")
+    check("photos: the Photo button is on screen with the Stamp tools and its tooltip says the picture is never sent anywhere", page.is_visible("#photoBtn") and "never sent anywhere" in tip, tip)
+    check("photos: the Photo command is listed (for Find anything) and has no key",
+          page.evaluate("COMMANDS.some(c=>c.id==='photo'&&!c.keys.length)") and page.evaluate("COMMANDS.some(c=>c.id==='photoFill')"))
+    page.evaluate("""async (PUT)=>{const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');x.fillStyle='#e22';x.fillRect(0,0,64,64);
+      const b=await new Promise(r=>c.toBlob(r,'image/png'));const dt=new DataTransfer();dt.items.add(new File([b],'dropped.png',{type:'image/png'}));
+      document.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true}));}""", PH_PUT)
+    page.wait_for_function("S.art.length===1&&S.art[0].g.k==='photo'", timeout=5000)
+    check("photos: a picture file dropped on the page goes into the tile like the button does", page.evaluate("paintTool==='select'&&S.art.length===1"))
+    # moved with the real mouse, then turned and sized the way Select does it, then Fill the tile
+    page.evaluate("guides=false;redraw()")
+    d = page.evaluate("""()=>{const g=S.art[0].g,B=Bm(),M=screen(),o=g.o;const p=P(M,o[0],o[1]);return {x:p[0],y:p[1],o:o.slice(),F:g.F.slice(),dpr:cv.width/cv.clientWidth};}""")
+    box = page.evaluate("(()=>{const r=cv.getBoundingClientRect();return [r.left,r.top]})()")
+    page.mouse.move(box[0] + d["x"], box[1] + d["y"])
+    page.mouse.down()
+    page.mouse.move(box[0] + d["x"] + 18, box[1] + d["y"] + 9, steps=6)
+    page.mouse.up()
+    page.wait_for_timeout(150)
+    m = page.evaluate("""()=>{const g=S.art[0].g;return {o:g.o.slice(),F:g.F.slice(),recs:S.art.length,k:g.k};}""")
+    check("photos: dragged with the mouse the photo moves (about 18 and 9 pixels), keeps its size and stays one record",
+          m["recs"] == 1 and m["k"] == "photo" and abs(m["F"][0] - d["F"][0]) < 1e-6 and (abs(m["o"][0] - d["o"][0]) + abs(m["o"][1] - d["o"][1])) > 0.2, [d["o"], m["o"]])
+    r = page.evaluate("""()=>{const g=S.art[0].g,a=Math.PI/6,c=Math.cos(a),s=Math.sin(a);
+      const g2=affineRecipe(g,[1.5*c,1.5*s,-1.5*s,1.5*c,3,4]);S.art=artWith(S.art,new Map([[g,g2]]));
+      const q=S.art[0].g,r0=Math.hypot(g.F[0],g.F[1])/Math.hypot(g.F[2],g.F[3]),r1=Math.hypot(q.F[0],q.F[1])/Math.hypot(q.F[2],q.F[3]),dot=q.F[0]*q.F[2]+q.F[1]*q.F[3];
+      return {r0,r1,dot:Math.abs(dot)/Math.hypot(...q.F),size:Math.hypot(q.F[0],q.F[1])/Math.hypot(g.F[0],g.F[1]),recs:S.art.length};}""")
+    check("photos: turned 30 degrees and made 1.5 times bigger it keeps its proportions and stays square-cornered (not skewed)",
+          abs(r["r0"] - r["r1"]) < 1e-6 and r["dot"] < 1e-6 and abs(r["size"] - 1.5) < 1e-3 and r["recs"] == 1, r)
+    r = page.evaluate("""()=>{const g=S.art[0].g;sel={items:[{g,h:[1,0,0,1,0,0]}],...selBox([{g,h:[1,0,0,1,0,0]}],screen()),art:S.art};
+      const ok=photoFill(),q=S.art[0].g,o=PICS.get(q.id);return {ok,F:q.F,o:q.o,w:o.w,h:o.h,recs:S.art.length};}""")
+    check("photos: Fill the tile makes it cover its tile again (not turned, in proportion, centred) and Undo gives the earlier size back",
+          r["ok"] and r["recs"] == 1 and abs(r["F"][1]) < 1e-9 and abs(r["F"][2]) < 1e-9 and abs(r["F"][0] / r["F"][3] - r["w"] / r["h"]) < 1e-6
+          and page.evaluate("(()=>{const a=S.art[0].g.F[0];undo();const b=S.art[0].g.F[0];return Math.abs(a-b)>1e-6})()"), r)
+    # never repeating: no photos, with a plain message
+    page.evaluate("aperOn()||aper.enter()")
+    page.wait_for_timeout(300)
+    page.evaluate("photoPick()")
+    check("photos: in the never-repeating editor the Photo button is not on screen and the command says why", not page.is_visible("#photoBtn") and "tiles that repeat" in page.evaluate("$('status').textContent"), page.evaluate("$('status').textContent"))
+    page.evaluate("aper.leave()")
     # ----- fine pairs (phase 13 step 3b): hexagons and diamonds on the fine triangle grid
     page.evaluate("localStorage.clear()")
     page.reload()

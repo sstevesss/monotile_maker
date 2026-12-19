@@ -255,6 +255,8 @@ function svgLoad(text,fileName){
 function svgSay(t){if($('brushWin').open){$('bwNote').textContent=t;$('bwNote').hidden=!t;}else if(t)say(t,true);}
 async function svgFile(f){if(!f)return;if(f.size>SVG_MAX){svgSay('That file is too big to be a brush (5 MB at most).');return;}svgLoad(await f.text(),f.name);}
 $('svgIn').onchange=()=>{const f=$('svgIn').files[0];$('svgIn').value='';svgFile(f);};
+$('photoIn').onchange=()=>{const f=$('photoIn').files[0];$('photoIn').value='';photoImport(f);};
+$('photoBtn').onclick=()=>photoPick();
 for(const id of ['svgBrush','bwSvg'])$(id).onclick=()=>{galOpen(false);$('svgIn').click();};
 $('bwSvgOut').onclick=()=>{if(bw.art.length)save(($('bwName').value.replace(/[^\p{L}\p{N} _-]+/gu,'').trim()||'brush')+'.svg',brushSvg(bwBrush(),$('bwName').value.trim()||'Brush'));};
 // files dropped on the page: an SVG becomes a brush, a saved design opens
@@ -263,6 +265,7 @@ addEventListener('drop',async e=>{
   const f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();
   if(document.querySelector('dialog[open]')&&!$('brushWin').open)return;
   if(/\.svg$/i.test(f.name)||f.type==='image/svg+xml')svgFile(f);
+  else if(/^image\//.test(f.type)&&!$('brushWin').open&&!document.querySelector('dialog[open]'))photoImport(f);
   else if(/\.json$/i.test(f.name)&&!$('brushWin').open)openFile(await f.text(),f.name);
-  else svgSay('Drop an SVG drawing to make a brush or stamp from it, or a design you saved as a file.');
+  else svgSay('Drop an SVG drawing to make a brush or stamp from it, a picture to put in a tile, or a design you saved as a file.');
 });

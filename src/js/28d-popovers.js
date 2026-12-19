@@ -207,6 +207,8 @@ function syncPlain(){
     const b=document.createElement('button');b.dataset.libstamp=k;pressed(b,paintTool==='stamp'&&$('stampKind').value===k);
     b.innerHTML=`<svg class="ic"><use href="#i-${STAMP_ICONS[k]}"/></svg>${name}`;b.title=name+': click on a tile to place it';
     b.onclick=()=>{galOpen(false);$('stampKind').value=k;setPaintTool('stamp');};return b;}));
+  const pb=document.createElement('button');pb.id='photoLib';pb.innerHTML='<svg class="ic"><use href="#i-photo"/></svg>Photo';pb.title=PHOTO_TIP;pb.onclick=()=>{galOpen(false);photoPick();};
+  $('stampRow').append(pb);
 }
 $('brushLib').onclick=()=>galOpen();
 
