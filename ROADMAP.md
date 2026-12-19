@@ -1916,7 +1916,7 @@ Done and pushed: aperiodic doodling gets the paint panel. Owner: "feels really s
   Bench rows `spectre brushes ...`. Not tested: real phones and pens (the phone sheet was looked at in a screenshot), every
   tiling with every brush (spectre was checked; the others use the same code).
 
-## Phase 17 notes (Hexagon crossed flip-slides, `tpgg`, "Bumble", plain name Hexagon crossed flip-slides, pgg, Conway 22x)
+## Phase 17 notes (Hexagon crossed flips (plain name shortened from "Hexagon crossed flip-slides": three lines on a phone card), `tpgg`, "Bumble", plain name Hexagon crossed flip-slides, pgg, Conway 22x)
 - Plan: `reviews/17-hexagon-crossed-plan.md`. W x H = T x 4T, `closure` of the half turn x -> (0,r)-x, the glide (u,v) -> (u+v, 3r-v) and the slide (-2r,4r) with (3r,0):
   12 maps (6 flipped, 3 half turns), 216/864/3456 cells at Detail 18/36/72. Hexagon centres are the same as for tp1/tp2/tpg.
 - Colours: `Gr.paint4` = mod(row of the copy's hexagon centre, 3), the honeycomb three-colouring; a check proves touching hexagons never match (one and two tiles).
@@ -1927,4 +1927,4 @@ Done and pushed: aperiodic doodling gets the paint panel. Owner: "feels really s
 - Checks: "hexagon slides" part extended (tpgg at 18/36/72, one/two tiles; pushes on all six sides; file/link round trip; Detail; library; Undo; Find) and a new part
   "hexagon crossed flip-slides" (colours, marks, paint across an edge). `golden_tri.json`: 29 new `tpgg/...` labels, every existing entry unchanged.
 - Speed (72, 100% and zoomed out, push/brush/pan): same as tpg within noise (push work p95 5.8 and 7.7 ms a frame against tpg 5.1 and 8.3); the match table is twice as long (41472 entries against 20736).
-- Weak: the plain name wraps to three lines on a phone card ("Hexagon / crossed flip- / slides"); a shorter name such as "Crossed hexagon slides" would fit two.
+- The plain name was "Hexagon crossed flip-slides" in the plan; it wrapped to three lines on a phone card (two checks failed), so it is "Hexagon crossed flips".

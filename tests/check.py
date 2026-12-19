@@ -2080,10 +2080,10 @@ with page_with_hooks(HOOK) as (page, errors):
     # the Repeat library lists the three, with names, tips and pictures; a pick works and Undo goes back; Find anything finds them by name
     lib = hx.evaluate("""()=>{const keys=REP_GROUPS.flatMap(g=>g[2]),out={};for(const k of ['tp1','tp2','tpg','tpgg']){const i=repInfo(k);
       out[k]=[keys.includes(k),!!REPEAT_PICS[k]&&REPEAT_PICS[k].length>500,i.name,i.expl.includes('Uses a grid of triangles')];}
-      cmdList=cmdAll();out.find=['Hexagon slides','Hexagon half turns','Hexagon flip-slides','Hexagon crossed flip-slides'].map(n=>cmdList.filter(c=>c.name===n).length);return out;}""")
+      cmdList=cmdAll();out.find=['Hexagon slides','Hexagon half turns','Hexagon flip-slides','Hexagon crossed flips'].map(n=>cmdList.filter(c=>c.name===n).length);return out;}""")
     check("hexagon slides: the library lists Hexagon slide, Hexagon half turns and Hexagon flip-slides with names, tips and pictures; Find anything lists each once",
           lib["tp1"] == [True, True, "Hexagon slides", True] and lib["tp2"] == [True, True, "Hexagon half turns", True] and lib["tpg"] == [True, True, "Hexagon flip-slides", True]
-          and lib["tpgg"] == [True, True, "Hexagon crossed flip-slides", True] and lib["find"] == [1, 1, 1, 1], lib)
+          and lib["tpgg"] == [True, True, "Hexagon crossed flips", True] and lib["find"] == [1, 1, 1, 1], lib)
     picks = hx.evaluate("""()=>{const out=[];fresh(32,'p2',1);remember(copy(S));refresh();
       for(const k of ['tp1','tp2','tpg','tpgg']){pickRepeat(k);const a=[S.sym,S.count,whole(),repNow()];undo();out.push([k,a,S.sym]);}
       fresh(36,'p3',2);remember(copy(S));refresh();pickRepeat('tpg');out.push(['two',S.sym,S.count,whole()]);undo();out.push(['two back',S.sym,S.count]);return out;}""")
@@ -2793,7 +2793,7 @@ with page_with_hooks(HOOK) as (page, errors):
           cards == [["Slide and turn", ["p1:Slides only", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns", "fp3:Fine third turns", "fp6:Fine sixth turns", "qp4:Fine quarter turns", "qp4d:Diamond quarter turns", "tp1:Hexagon slides", "tp2:Hexagon half turns"]],
                     ["With mirrors", ["pg:Flip-slides", "pgg:Crossed flip-slides", "pm:Mirror strips", "cm:Staggered mirrors",
                                       "pmg:Mirror strips + half turns", "cmm:Staggered mirror boxes",
-                                      "p4g:Quarter turns + mirrors", "p31m:Third turns + mirrors", "fp31m:Fine third turns + mirrors", "tpg:Hexagon flip-slides", "tpgg:Hexagon crossed flip-slides"]],
+                                      "p4g:Quarter turns + mirrors", "p31m:Third turns + mirrors", "fp31m:Fine third turns + mirrors", "tpg:Hexagon flip-slides", "tpgg:Hexagon crossed flips"]],
                     ["Kaleidoscopes", ["pmm:Mirror boxes", "p4m:8-way kaleidoscope", "qp4m:Fine 8-way kaleidoscope", "p3m1:6-way kaleidoscope", "p6m:12-way kaleidoscope", "fp6m:Fine 12-way kaleidoscope"]]] and folded is False, [cards, folded])
 
     # ----- phase 9e: fixed shapes. With one tile, every edge of Mirror boxes and Triangle kaleidoscope is a mirror:
@@ -9290,7 +9290,7 @@ with page_with_hooks(HOOK) as (page, errors):
              ("cm", "Zipper", "Staggered mirrors", "cm"), ("pmg", "Hopscotch", "Mirror strips + half turns", "pmg"),
              ("cmm", "Diamond plate", "Staggered mirror boxes", "cmm"), ("pmm", "Mirror maze", "Mirror boxes", "pmm"),
              ("p4m", "Compass", "8-way kaleidoscope", "p4m · paint"), ("p4g", "Weathervane", "Quarter turns + mirrors", "p4g"),
-             ("tp1", "Fedorov", "Hexagon slides", "p1"), ("tp2", "Waggle", "Hexagon half turns", "p2"), ("tpg", "Bee line", "Hexagon flip-slides", "pg"), ("tpgg", "Bumble", "Hexagon crossed flip-slides", "pgg"),
+             ("tp1", "Fedorov", "Hexagon slides", "p1"), ("tp2", "Waggle", "Hexagon half turns", "p2"), ("tpg", "Bee line", "Hexagon flip-slides", "pg"), ("tpgg", "Bumble", "Hexagon crossed flips", "pgg"),
              ("p3", "Triskelion", "Third turns", "p3"), ("p6", "Pinwheel", "Sixth turns", "p6"), ("p31m", "Clover", "Third turns + mirrors", "p31m"),
              ("p3m1", "Prism", "6-way kaleidoscope", "p3m1"), ("p6m", "Snowflake", "12-way kaleidoscope", "p6m · paint"),
              ("qp4", "Whirligig", "Fine quarter turns", "p4"), ("qp4d", "Argyle", "Diamond quarter turns", "p4"), ("qp4m", "Compass rose", "Fine 8-way kaleidoscope", "p4m"),
@@ -9318,8 +9318,8 @@ with page_with_hooks(HOOK) as (page, errors):
     cards = tn.evaluate(CARDS)
     want = {k: [n, d, m] for k, n, d, m in THREE}
     got3 = {k: v[:3] for k, v in cards.items()}
-    check("three names: every Repeat library card (49 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
-          got3 == want and len(want) == 49, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
+    check("three names: every Repeat library card (50 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
+          got3 == want and len(want) == 50, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
     nicks = [v[0] for v in cards.values()]
     check("three names: no two cards share a nickname, and none of the three lines is empty", len(set(nicks)) == len(nicks) and all(all(x for x in v) for v in cards.values()), nicks)
     tips = {k: v[3] for k, v in cards.items()}
@@ -9393,7 +9393,7 @@ with page_with_hooks(HOOK) as (page, errors):
     tn.wait_for_timeout(200)
     two_tab = tn.evaluate(TWOCARDS)
     singles = [k for k in two_tab if not k.startswith("pair:")]
-    check("two tile pictures: the Two tiles tab shows 25 one-tile kinds besides the pairs, none of them a paint-only kaleidoscope", len(singles) == 25 and "p4m" not in singles and "p6m" not in singles, singles)
+    check("two tile pictures: the Two tiles tab shows 26 one-tile kinds besides the pairs, none of them a paint-only kaleidoscope", len(singles) == 26 and "p4m" not in singles and "p6m" not in singles, singles)
     check("two tile pictures: every non-pair card there has a picture different from its One tile card, a maths line ending in '2 tiles' and the tooltip line",
           all(two_tab[k][0] != one_pics[k] and two_tab[k][1].endswith(" · 2 tiles") and two_tab[k][2].endswith("Two tiles: A and B share this repeat.") for k in singles)
           and two_tab["p4"][1] == "p4 · 2 tiles", [k for k in singles if two_tab[k][0] == one_pics[k] or not two_tab[k][1].endswith(" · 2 tiles")])

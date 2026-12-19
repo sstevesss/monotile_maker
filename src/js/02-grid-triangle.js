@@ -56,7 +56,7 @@ const TRIANGLE={
   names:{tp1:['Hexagon slides','Copies of a hexagon only slide, never turn: each pair of opposite sides can be shaped on its own. Uses a grid of triangles. Evgraf Fedorov showed in 1891 that a tile copied only by slides is a parallelogram or a hexagon like this one','Fedorov','p1','o','Hexagon slide Honeycomb'],
     tp2:['Hexagon half turns','Copies of a hexagon turn half way round about the middle of a side. Uses a grid of triangles','Waggle','p2','2222'],
     tpg:['Hexagon flip-slides','Copies of a hexagon are flipped over and slid along a line, row by row. Uses a grid of triangles','Bee line','pg','xx'],
-    tpgg:['Hexagon crossed flip-slides','Copies of a hexagon are flipped and slid both ways, and turned upside down. Uses a grid of triangles','Bumble','pgg','22x'],
+    tpgg:['Hexagon crossed flips','Copies of a hexagon are flipped and slid both ways, and turned upside down. Uses a grid of triangles','Bumble','pgg','22x'],
     p3:['Third turns','Copies turn a third of the way round, three around each turning point. Uses a grid of triangles','Triskelion','p3','333'],
     p6:['Sixth turns','Copies turn a sixth of the way round, six around each turning point. Uses a grid of triangles','Pinwheel','p6','632'],
     p31m:['Third turns + mirrors','Three copies turn round the middle of a mirror triangle; the edges along the mirrors stay straight. Uses a grid of triangles','Clover','p31m','3*3'],
