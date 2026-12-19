@@ -325,10 +325,14 @@ $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced
 // Each kind of repeat keeps its own tile (one set for one tile, one for two), so going back brings it back.
 // Kept for this visit only: autosave and files hold the tile on screen.
 const slots={};
-$('sym').onchange=()=>{
-  const v=$('sym').value;if(v===S.sym)return;
-  const before=copy(S),kept=slots[S.count+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch')};
-  if(kept)load(kept.t);else{tileMeta={};fresh(sizeFor(v,S.N),v,S.count);}
+// cameFrom: the one-tile or two-tile design an exact pattern (02d) was opened from, so One tile / Two tiles lead back to it
+let cameFrom=null;
+$('sym').onchange=()=>symChange($('sym').value,S.count>2?1:S.count);
+function symChange(v,count){
+  if(v===S.sym)return;
+  if(isFixedSym(v)&&!G.fixed)cameFrom={count:S.count,sym:S.sym};
+  const cnt=isFixedSym(v)?6:count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch')};
+  if(kept)load(kept.t);else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square
   if(!isFree(v))setSlider('angle',GRID.angle);else if(kept)setSlider('angle',kept.angle);else if(!wasFree)setSlider('angle',90);
@@ -336,7 +340,7 @@ $('sym').onchange=()=>{
   if(!stretchy(v))setSlider('stretch',1);else if(kept)setSlider('stretch',kept.stretch||1);else if(!wasStretchy)setSlider('stretch',1);
   syncAngle();remember(before);refresh();
   say(kept?'Your earlier tile for this type is back.':'');
-};
+}
 $('detail').onchange=()=>{const before=copy(S);if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);refresh();return;}{
   // scale by the repeat's own length (on Fine sixth turns it does not grow in step with N)
   const old=copy(S),N=+$('detail').value,W0=G.W;
@@ -362,7 +366,7 @@ $('chBack').onclick=()=>chBack();$('chStart').onclick=()=>chBack(true);$('chKeep
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('breed').hidden){e.preventDefault();e.stopPropagation();$('closeBreed').click();}},true);
 $('replay').onclick=replay;
-$('save').onclick=()=>{if(FIXED_ON){say('Test version: exact shapes. Saving is switched off here.');return;}save('monotile-project.json',JSON.stringify(project()));};
+$('save').onclick=()=>{if(G&&G.fixed){say('Test version: exact shapes. Saving is switched off here.');return;}save('monotile-project.json',JSON.stringify(project()));};
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
 // Keys that belong to what is being edited; every other key is a command (35)

@@ -20,10 +20,13 @@ function lockTips(){
     else if(el.dataset.tip0!==undefined){el.title=el.dataset.tip0;delete el.dataset.tip0;}
   }
 }
+var fixedWas=false;
 function syncControls(){
   if(!S)return;
   gallerySync();syncLayers();if(popLent)repSync();if(typeof objSync==='function')objSync();
   document.body.toggleAttribute('data-locked',isLocked());lockTips();syncSculptBar();
+  if(fixedWas!==!!(G&&G.fixed)){fixedWas=!!(G&&G.fixed);if(typeof syncPaintBar==='function'&&typeof paintTool!=='undefined')syncPaintBar();}   // the paint-mode switch shows only on an exact pattern
+  for(const el of [$('detailSeg').parentNode,$('angle').closest('.sl'),$('stretch').closest('.sl')])if(el)el.classList.toggle('exactOff',!!(G&&G.fixed));   // an exact pattern has one size, one angle and no stretch (02d)
   if(isLocked()&&$('lockNote').textContent!==lockText())$('lockNote').textContent=lockText();
   if(document.querySelector('#kalGroup [data-sym="'+S.sym+'"]'))$('kalGroup').open=true;
   for(const b of document.querySelectorAll('[data-sym]'))pressed(b,b.dataset.sym===S.sym);

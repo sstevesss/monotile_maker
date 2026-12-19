@@ -18,6 +18,7 @@ LOOK = {
     "at": {"p6m": "corner", "p3m1": "corner", "p4m": "star", "qp4m": "star", "p31m": "corner", "fp31m": "corner", "p6": "six", "fp6": "six", "fp6m": "six"},
     "zoom": {"p6m": 1.5, "p3m1": 2.5, "p4m": 1.98, "qp4m": 1.98, "p31m": 2.75, "fp31m": 2.75, "p6": 3, "fp6": 3, "fp6m": 3},
     "mk": {"p6m": 0.95, "p4m": 0.95, "qp4m": 0.95, "p31m": 0.9, "fp31m": 0.9},
+    "exact": {"span": 1.5, "bird": 1.0},
     "tol": 1.2, "ms": 0.56, "gap": 2.6, "str": 0.45, "smooth": 14,
     "mark": '<path fill="#2d3038" d="M-9 5C-8-1-5-3-1-3C-1-7 5-8.5 7-5L10-3.6L7-2.4C7.6 3 4 6.5-1 6.5C-4 6.5-5 5-9 5Z"/><circle cx="4" cy="-4" r="1.1" fill="#fff"/>',
 }
@@ -62,6 +63,23 @@ REPEAT = r"""([sym,O])=>{
   for(const [t] of U)h+=`<use href="#t" transform="${tf(t)}" fill="${col(t)}"/>`;
   if(inner.length>1){const sn=new Set();for(const [,r] of U){const k=tf(r);if(sn.has(k))continue;sn.add(k);h+=`<path d="${path(tileP)}" transform="${k}" fill="none" stroke="#fff" stroke-width="${gap}"/>`;}}
   return h+'</svg>';
+}"""
+# an exact-shapes kind (the fixed shapes of 02d): every copy near the middle of the repeat, each with its bird; the shapes are drawn as they are
+EXACT = r"""([sym,O])=>{
+  const N=FIXED.P;$('sym').value=sym;fresh(N,sym,6);setSlider('angle',GRID.angle||90);syncAngle();setSlider("smooth",0);cache=null;
+  const B=basis(0),to=p=>[B.a*p[0]+B.c*p[1],B.b*p[0]+B.d*p[1]],polys=G.polys;
+  const n1=v=>+v.toFixed(1),path=Q=>'M'+Q.map(p=>n1(p[0])+' '+n1(p[1])).join('L')+'Z';
+  const ar=Q=>Math.abs(Q.reduce((a,p,i)=>{const q=Q[(i+1)%Q.length];return a+p[0]*q[1]-q[0]*p[1];},0)/2);
+  const c12=to(FIXED.ctr0||[0,0]),R=to([N,0]),side=Math.hypot(R[0],R[1])*(O.exact.span||1.55);
+  const pal={0:['#e8973a'],1:['#3f86bd','#9cc9e4'],2:['#f4c667','#cfa24a','#f9dfa6']};
+  const seen=new Map(),cs=FIXED.copiesIn(-N,-N,N,N,seen);let h='';
+  const bird=(x,y,k)=>`<g transform="translate(${n1(x)} ${n1(y)}) scale(${(k).toFixed(3)})">${O.mark}</g>`;
+  for(const o of cs){
+    const k=G.kinds[o.s],Q=polys[o.s].map(p=>to(ap(o.t,p[0],p[1])));
+    let cx=0,cy=0;for(const q of Q){cx+=q[0];cy+=q[1];}cx/=Q.length;cy/=Q.length;
+    h+=`<path d="${path(Q)}" fill="${pal[k.shape][k.j%pal[k.shape].length]}" stroke="#fff" stroke-width="${n1(side*.032)}" stroke-linejoin="round"/>`+bird(cx,cy,Math.sqrt(ar(Q))*O.ms*(O.exact.bird||1)/20);
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[c12[0]-side/2,c12[1]-side/2,side,side].map(n1).join(' ')}">`+h+'</svg>';
 }"""
 TWO = r"""([sym,O])=>{
   // the kind's two-tile start: tile A in warm colours, tile B in cool ones; a mirrored copy is a lighter shade of its own tile's colour
@@ -133,14 +151,21 @@ with sync_playwright() as p:
     page.goto((ROOT / "index.html").as_uri())
     page.wait_for_timeout(500)
     pics = {}
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None   # --only KEY[,KEY]: make just these and leave the other pictures byte for byte as they are
+    want = lambda k: only is None or k in only
+    fixed = set(page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups)).filter(s=>gridOf(s).groups[s](gridOf(s).sizes[0]).fixed)"))
     for sym in page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups))"):
-        pics[sym] = page.evaluate(REPEAT, [sym, LOOK])
-    for sym in page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups)).filter(s=>!gridOf(s).groups[s](gridOf(s).sizes[0]).plain)"):
-        pics["two:" + sym] = page.evaluate(TWO, [sym, LOOK])
+        if want(sym):
+            pics[sym] = page.evaluate(EXACT, [sym, LOOK]) if sym in fixed else page.evaluate(REPEAT, [sym, LOOK])
+    for sym in page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups)).filter(s=>!gridOf(s).groups[s](gridOf(s).sizes[0]).plain&&!gridOf(s).groups[s](gridOf(s).sizes[0]).fixed)"):
+        if want("two:" + sym):
+            pics["two:" + sym] = page.evaluate(TWO, [sym, LOOK])
     for name in page.evaluate("[...$('family').options].map(o=>o.value).filter(Boolean)"):
-        pics["pair:" + name] = page.evaluate(PAIR, name)
+        if want("pair:" + name):
+            pics["pair:" + name] = page.evaluate(PAIR, name)
     for kind in page.evaluate("[...$('akind').options].map(o=>o.value)"):
-        pics["aper:" + kind] = page.evaluate(APER, [kind, SIZE, PAPER])
+        if want("aper:" + kind):
+            pics["aper:" + kind] = page.evaluate(APER, [kind, SIZE, PAPER])
     if errors:
         sys.exit(str(errors))
     if "--sheet" in sys.argv:
@@ -151,6 +176,15 @@ with sync_playwright() as p:
             f"<div>{k}<br><img width=82 height=82 style='border-radius:7px' src='{src(v)}'></div>" for k, v in pics.items()))
         page.wait_for_timeout(300)
         page.screenshot(path=sys.argv[sys.argv.index("--sheet") + 1], full_page=True)
+if only:   # the others stay as they are in the file; the new ones go in at the end of their group (after the last kind of repeat), in the order the full run would give
+    old = json.loads(OUT.read_text(encoding="utf-8").split("const REPEAT_PICS=", 1)[1].split(";\nfor(const k", 1)[0])
+    merged = {}
+    for k, v in old.items():
+        merged[k] = pics.get(k, v)
+    for k, v in pics.items():
+        if k not in merged:
+            merged[k] = v
+    pics = merged
 OUT.write_text("// ---------- pictures of the Repeat library (made by tools/make_repeats.py; do not edit by hand) ----------\n"
                "const REPEAT_PICS=" + json.dumps(pics, separators=(",", ":")).replace('","', '",\n"') + ";\n"
                "for(const k in REPEAT_PICS)if(REPEAT_PICS[k][0]==='<')REPEAT_PICS[k]='data:image/svg+xml,'+encodeURIComponent(REPEAT_PICS[k]);\n", encoding="utf-8")

@@ -5,11 +5,14 @@ function keepDesign(count,text){kept[count]=text;keepLocal('monotile-mode'+count
 function showMode(){
   // (toggled one by one: the body carries other classes too, such as folded-panel)
   document.body.classList.toggle('two-mode',S.count===2);document.body.classList.toggle('one',S.count!==2);
-  document.querySelectorAll('[data-mode]').forEach(b=>{b.setAttribute('aria-pressed',!document.body.dataset.aper&&+b.dataset.mode===S.count);if(G&&G.fixed){b.disabled=true;b.dataset.fx=1;}else if(b.dataset.fx){b.disabled=false;delete b.dataset.fx;}});  // (off for a fixed pattern, 02d)
+  document.querySelectorAll('[data-mode]').forEach(b=>{b.setAttribute('aria-pressed',!document.body.dataset.aper&&+b.dataset.mode===S.count);if(G&&G.fixed)b.setAttribute('aria-pressed',false);});  // (an exact pattern, 02d, is neither)
 }
 function setMode(count){
   if(count===S.count)return;
-  if(FIXED_ON&&G.fixed){say('The shapes of this test pattern are fixed: there is no One tile / Two tiles switch here.');return;}
+  if(G.fixed){   // leaving an exact pattern (02d) for One tile or Two tiles: back to the design it was opened from (else a plain tile)
+    stopReplay();galleryFlush();$('sym').value=cameFrom&&cameFrom.count===count?cameFrom.sym:'p1';
+    symChange($('sym').value,count);syncAngle();showMode();refresh();return;
+  }
   stopReplay();if(!aperOn())galleryFlush();
   keepDesign(S.count,JSON.stringify(project()));
   const before=copy(S);let saved=kept[count];

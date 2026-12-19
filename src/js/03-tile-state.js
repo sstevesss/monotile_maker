@@ -17,7 +17,7 @@ function setup(N,sym){
   lookup=GRID.lookupFor(G.W,G.H,table);
 }
 function fresh(N,sym,count){
-  if(FIXED_ON)count=sym==='kepler'?6:count===6?1:count;  // exact shapes test version (02d): its pattern always has its three shapes
+  count=isFixedSym(sym)?6:count>2?1:count;  // exact shapes (02d): a fixed pattern always has all its shapes (6), and leaving one gives a plain tile
   if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
   setup(N,sym);$('detail').value=N;
   S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>G.fixed?k:count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};
@@ -54,7 +54,7 @@ const ownerAt=(px,py)=>GRID.ownerAt(px,py);
 const is=(o,t)=>o.s===t.s&&same(o.t,t.t);
 // one number per tile copy (species s, map t), faster than text keys. Every group's maps have turning
 // parts made of -1, 0 and 1 and whole-number shifts well under a million, so no two copies share a number.
-// Room for 16 kinds (the exact-shapes prototype has three): s < 16, the turning part (81 values) times 16, the shifts times 1296.
+// Room for 16 kinds (the exact shapes, 02d, have six): s < 16, the turning part (81 values) times 16, the shifts times 1296.
 // Largest value: 15 + 16*80 + 1296*(2097151 + 2097152*2097151) = 5.7e15, under 2^53 = 9.007e15.
 const tileKey=(s,t)=>s+16*((t[0]+1)+3*((t[1]+1)+3*((t[2]+1)+3*(t[3]+1))))+1296*((t[4]+1048576)+2097152*(t[5]+1048576));
 // give cell (x,y), and every matching cell, to tile "target" as seen from here
@@ -88,8 +88,8 @@ function components(s){
 }
 // Kinds of repeat whose every edge is a mirror (pmm, p3m1): with one tile its shape cannot change ("locked").
 const isLocked=()=>!!(G&&G.locked)&&(S.count===1||!!G.fixed);  // a fixed pattern (exact shapes prototype, 02d) is locked whatever the count
-const cantReshape=()=>G.fixed?"This tile can't be reshaped: its shape is fixed. Paint it.":"This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.";
-const lockText=()=>G.fixed?"This tile's shape is fixed (exact straight sides), so it can't be reshaped. Paint it: what you paint on one shape shows on every shape of that kind.":G.inner?"Every edge of this tile is a mirror, so its shape can't change. Paint it: what you paint is mirrored inside it too, like a kaleidoscope."
+const cantReshape=()=>G.fixed?"These tiles can't be reshaped: their shapes are fixed. Paint them.":"This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.";
+const lockText=()=>G.fixed?"This tile's shape is fixed (exact straight sides), so it can't be reshaped. Paint it: the paint switch (Inside, Flow, Matching, Spin) says where a stroke goes.":G.inner?"Every edge of this tile is a mirror, so its shape can't change. Paint it: what you paint is mirrored inside it too, like a kaleidoscope."
   :"Every edge of this tile is a mirror, so its shape can't change. Paint it, or switch to Two tiles to split it into two shapes you can sculpt.";
 const lockedSay=()=>{if(!isLocked())return false;say(lockText());return true;};
 // Kaleidoscopes (p4m, p6m): paint is mirrored inside the tile too. G.inner holds those maps for the starting tile;

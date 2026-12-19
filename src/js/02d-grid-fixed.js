@@ -1,5 +1,5 @@
-// ---------- exact shapes, hidden prototype (phase 16 step 2: reviews/16-exact-shapes-prototype-plan.md) ----------
-// Only with ?fixed=kepler (or window.FIXED_GRID). Without it this file defines two small helpers and nothing else changes.
+// ---------- exact shapes (phase 16 step 2: reviews/16-exact-shapes-prototype-plan.md, 16-kepler-finish-plan.md) ----------
+// A kind of repeat whose shapes are fixed and exact (Kepler's 4.6.12, key x4612). The next exact tiling is mostly one more entry here.
 // The idea: the pattern's symmetry maps stay WHOLE NUMBERS in the pattern's own lattice (a 60 degree lattice, like the triangle grid's);
 // only the corners of the shapes are real numbers, and they are only drawn, and tested with point-in-polygon. So comp, inv, same,
 // tileKey and the colours keep working exactly. There are no cells: one stand-in base cell per shape keeps the start-up code happy.
@@ -14,7 +14,6 @@
 // (areas: 11.196 + 2 x 2.598 + 3 x 1 = 19.392 a^2 = the repeat's 0.866 P^2)
 // A paint MODE is only a rule for which records a stroke writes (FIXED.reach, recordsOf, recordsFor below); drawing, pictures, Pick,
 // Fill and the exports are those of any other design. A twin record on another placement i of the same shape is T' = op_i . op_s^-1 . T.
-const FIXED_ON=/[?&]fixed=kepler\b/.test(location.search)||!!window.FIXED_GRID;
 const FIXED=(()=>{
   const SQ3=Math.sqrt(3),R60=[0,1,-1,1,0,0],R120=[-1,1,-1,0,0,0],HALF=[-1,0,0,-1,0,0],NB=16,EPS=1e-9;
   const memo=new Map();
@@ -61,13 +60,13 @@ const FIXED=(()=>{
   return {
     name:'fixed',
     groups:{
-      kepler:N=>{const f=build(N);return {W:N,H:N,ops:[I],polys:f.polys,kinds:f.kinds,fixed:true,locked:true,P:N};}
+      x4612:N=>{const f=build(N);return {W:N,H:N,ops:[I],polys:f.polys,kinds:f.kinds,fixed:true,locked:true,P:N};}
     },
     freeAngle:{},
     angle:60,
     sizes:[48],
     cells:'triangles',
-    names:{kepler:['Kepler 4.6.12','A 12-sided shape, a hexagon and a square meet at every corner. The shapes are fixed (exact), so you paint them. The paint mode (Inside, Flow, Matching, Spin) says where a stroke goes','Cartwheel','p6m','*632']},
+    names:{x4612:['12-gon, hex & square','A 12-sided shape, a hexagon and a square meet at every corner (Kepler, 1619). The shapes are fixed and exact: you paint them. The paint switch (Inside, Flow, Matching, Spin) says where a stroke goes','Carousel','4.6.12','*632','Kepler dodecagon 12-gon twelve-sided Archimedean exact fixed']},
     brushUnit:()=>1,
     cellArea:0.5,
     kernel:1,
@@ -154,8 +153,6 @@ const FIXED=(()=>{
     markRecs(s,g){return FIXED.recordsOf({s,t:I},g.pm||'i').map(r=>({s:r.s,T:r.T,g}));}
   };
 })();
-if(FIXED_ON){
-  GRIDS.push(FIXED);
-  // the hidden kind-of-repeat menu must know the new kind (menus set by value)
-  $('sym').append(new Option(FIXED.names.kepler[0],'kepler'));
-}
+GRIDS.push(FIXED);
+const isFixedSym=sym=>gridOf(sym)===FIXED;
+$('sym').append(new Option(FIXED.names.x4612[0],'x4612'));   // (the kind-of-repeat menu is set by value)

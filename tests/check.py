@@ -66,7 +66,7 @@ FIT = r"""()=>{const mk=f=>{const c=document.createElement('canvas');c.width=c.h
  star:mk(x=>{x.beginPath();for(let i=0;i<10;i++){const r=i%2?60:150,a=i*Math.PI/5;x.lineTo(160+r*Math.sin(a),160-r*Math.cos(a));}x.fill();}),
  bird:mk(x=>{x.beginPath();x.moveTo(20,150);x.quadraticCurveTo(90,120,120,150);x.lineTo(150,30);x.quadraticCurveTo(230,70,210,150);x.lineTo(305,130);x.lineTo(290,200);x.quadraticCurveTo(160,260,70,200);x.fill();})};
  const bad=[],T={};let n=0,worst=0;
- for(const nm of ['heart','L','bird']){const M=fitShape(SHAPES[nm]);for(const count of [1,2])for(const g of GRIDS)for(const sym of Object.keys(g.groups)){const a=g.groups[sym](g.sizes[0]);if(a.plain||count<2&&a.locked)continue;
+ for(const nm of ['heart','L','bird']){const M=fitShape(SHAPES[nm]);for(const count of [1,2])for(const g of GRIDS.filter(g=>g.name!=='fixed'))for(const sym of Object.keys(g.groups)){const a=g.groups[sym](g.sizes[0]);if(a.plain||count<2&&a.locked)continue;
   const N=g.sizes[n%2],was=JSON.stringify([S.N,S.sym,S.s,S.h,G.sym,val('angle'),val('rot'),val('stretch')]),which=count>1?n%2:0,r=fitFind(M,sym,N,count,which);n++;
   if(JSON.stringify([S.N,S.sym,S.s,S.h,G.sym,val('angle'),val('rot'),val('stretch')])!==was)bad.push('design changed '+sym);
   if(!r){if(count<2)bad.push('none '+[nm,sym,count]);continue;}T[[nm,sym,count]]=r.alike;
@@ -79,7 +79,7 @@ FIT = r"""()=>{const mk=f=>{const c=document.createElement('canvas');c.width=c.h
  return {n,bad,T};}"""
 # Take it apart (28f): in every kind of repeat, the pieces at rest are the tile and at the end exactly the plain shape
 APART = r"""()=>{const out=[],none=[];let n=0,worst=0,most=0;
- for(const GR of GRIDS)for(const sym of Object.keys(GR.groups))for(const count of [1,2])for(const how of [0,1]){
+ for(const GR of GRIDS.filter(g=>g.name!=='fixed'))for(const sym of Object.keys(GR.groups))for(const count of [1,2])for(const how of [0,1]){
   if(GR.groups[sym].locked&&count===1)continue;
   if(GR.groups[sym].plain&&count===2)continue;
   const N=GR.sizes[how===2?2:1];fresh(N,sym,count);cache=null;let seed=7+how*31;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const V=screen();
@@ -98,7 +98,7 @@ APART = r"""()=>{const out=[],none=[];let n=0,worst=0,most=0;
  return {n,none:none.length,out};}"""
 # Look (28h): in every kind of repeat, one and two tiles: an eye on each tile, then a push there. Every mark stays on its own tile, before and after
 LOOK = r"""()=>{const bad=[];let n=0,pushed=0;$('hello').hidden=true;
- for(const GR of GRIDS)for(const sym of Object.keys(GR.groups))for(const count of [1,2]){if(count===2&&GR.groups[sym].plain)continue;n++;
+ for(const GR of GRIDS.filter(g=>g.name!=='fixed'))for(const sym of Object.keys(GR.groups))for(const count of [1,2]){if(count===2&&GR.groups[sym].plain)continue;n++;
   fresh(GR.sizes[1],sym,count);cache=null;const q=characterOf('Octopus',0.6,5);if(q){load(q.tile);cache=null;}refresh();past=[];lookOpen();lookTurn(0,33);lookDraw();
   const at=(c,x,y)=>{const r=c.getBoundingClientRect();return {button:0,pointerId:1,clientX:r.left+x,clientY:r.top+y,currentTarget:c};},one=()=>S.art.length===count&&S.art.every(r=>r.g.own===1)&&new Set(S.art.map(r=>r.s)).size===count;
   lookCvs().forEach((c,s)=>{const W=c.clientWidth;let best=null;for(let y=10;y<W;y+=10)for(let x=10;x<W;x+=10)if(lookOn(s,[x,y])){let d=0;while(d<200&&[0,1,2,3,4,5,6,7].every(i=>lookOn(s,[x+d*Math.cos(i*.785),y+d*Math.sin(i*.785)])))d+=4;if(!best||d>best[2])best=[x,y,d];}
@@ -179,7 +179,7 @@ MORE = """(opt)=>{const T=__t,out=[];let seed=7;const rnd=()=>(seed=(seed*16807)
 
 # the grid's own pieces must agree with each other; returns a list of problems (empty = fine)
 GRID_PARTS = """()=>{const bad=[],say=t=>{if(bad.length<5)bad.push(t);},eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];
- for(const grid of GRIDS)for(const N of grid.sizes.slice(0,2))for(const sym of Object.keys(grid.groups)){
+ for(const grid of GRIDS.filter(g=>g.name!=='fixed'))for(const N of grid.sizes.slice(0,2))for(const sym of Object.keys(grid.groups)){
   fresh(N,sym,1);const tag=grid.name+' '+N+' '+sym+': ';let area=0;
   if(table.some(e=>!e)||table.length!==GRID.slots(G.W,G.H))say(tag+'lookup table has holes');
   if(G.K*G.ops.length!==table.length)say(tag+'table size is not cells x symmetries');
@@ -920,7 +920,7 @@ with page_with_hooks(HOOK) as (page, errors):
     fine.goto(page.url.split("#")[0])
     fine.wait_for_timeout(500)
     check("fine grid: it is always one of the grids and the kinds of repeat",
-          fine.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='fp3'),[...$('sym').options].some(o=>o.value==='fp6'),[...$('sym').options].some(o=>o.value==='fp6m'),[...$('sym').options].some(o=>o.value==='fp31m')]") == [4, True, True, True, True])
+          fine.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='fp3'),[...$('sym').options].some(o=>o.value==='fp6'),[...$('sym').options].some(o=>o.value==='fp6m'),[...$('sym').options].some(o=>o.value==='fp31m')]") == [5, True, True, True, True])
     # owner found it 2026-12-18: changing Detail on Fine sixth turns broke the tile (its repeat does not grow in step with N)
     for sym in ["fp3", "fp6", "fp31m", "fp6m"]:
         n0 = len(fine_errs)
@@ -1005,7 +1005,7 @@ with page_with_hooks(HOOK) as (page, errors):
     fsq.goto(page.url.split("#")[0])
     fsq.wait_for_timeout(500)
     check("fine squares: it is always one of the grids and the kinds of repeat (and no switch is left)",
-          fsq.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='qp4'),[...$('sym').options].some(o=>o.value==='qp4d'),[...$('sym').options].some(o=>o.value==='qp4m'),typeof FINESQ_ON]") == [4, True, True, True, "undefined"])
+          fsq.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='qp4'),[...$('sym').options].some(o=>o.value==='qp4d'),[...$('sym').options].some(o=>o.value==='qp4m'),typeof FINESQ_ON]") == [5, True, True, True, "undefined"])
     fsq.evaluate("()=>{fresh(FINESQ.sizes[1],'qp4',1);$('sym').value='qp4';cache=null;refresh();}")
     check("fine squares: a fresh quarter-turn tile at the middle size has 1,058 cells", fsq.evaluate("[S.sym,S.N,S.count,G.K]") == ["qp4", 32, 1, 1058])
     # saved files, links, autosave and My designs: a pushed fine square tile of each kind comes back exactly (found 2026-12-19: the file
@@ -1134,13 +1134,13 @@ with page_with_hooks(HOOK) as (page, errors):
     ex = page.context.browser.new_page(viewport={"width": 809, "height": 850})
     ex_errs = []
     ex.on("pageerror", lambda e: ex_errs.append(str(e)))
-    ex.add_init_script("window.noIdeaTip=1;window.keepPanel=true;window.FIXED_GRID=true;try{localStorage.clear()}catch(e){}")
+    ex.add_init_script("window.noIdeaTip=1;window.keepPanel=true;try{localStorage.clear()}catch(e){}")
     ex.goto(page.url.split("#")[0])
     ex.wait_for_timeout(500)
-    check("exact shapes: without the switch the kind is not listed anywhere (the normal page has 4 grids, no 'kepler' option, no FIXED grid)",
-          page.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='kepler'),GRIDS.some(g=>g.name==='fixed'),FIXED_ON,!!G.kinds,!!document.querySelector('[data-sym=kepler]')]") == [4, False, False, False, False, False])
-    check("exact shapes: with the switch it is the fifth grid, one tile kind per placement (6), locked, counted 6, saving off",
-          ex.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='kepler'),S.sym,S.count,S.s.join(),G.K,isLocked(),G.fixed,G.W,G.H]") == [5, True, "kepler", 6, "0,1,2,3,4,5", 6, True, True, 48, 48])
+    ex.evaluate("()=>{fresh(FIXED.P,'x4612',6);$('sym').value='x4612';cache=null;pristine=copy(S);refresh();}")
+    check("exact shapes: the kind is always there: the fifth grid, one tile kind per placement (6), locked, counted 6; the normal start is not it",
+          ex.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='x4612'),S.sym,S.count,S.s.join(),G.K,isLocked(),G.fixed,G.W,G.H,typeof FIXED_ON]") == [5, True, "x4612", 6, "0,1,2,3,4,5", 6, True, True, 48, 48, "undefined"]
+          and page.evaluate("[GRIDS.length,S.sym!=='x4612',!!G.fixed]") == [5, True, False])
     EXACT_COVER = """()=>{
       const polys=G.polys,P=G.P,area=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return a/2;};
       const total=polys.reduce((t,p)=>t+area(p),0);
@@ -1165,7 +1165,7 @@ with page_with_hooks(HOOK) as (page, errors):
     EX_AT = "([x,y])=>{const p=P(screen(),x,y),r=cv.getBoundingClientRect();return [r.left+p[0],r.top+p[1]];}"
     EX_PX = """(pts)=>{const dpr=cv.width/cv.clientWidth;return pts.map(([x,y])=>{const p=P(screen(),x,y),d=ctx.getImageData(Math.round(p[0]*dpr),Math.round(p[1]*dpr),1,1).data;return d[0]>170&&d[1]<90&&d[2]<110;});}"""
     def ex_reset(mode):
-        ex.evaluate("(m)=>{fresh(FIXED.P,'kepler',6);$('sym').value='kepler';cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');setPaintTool('pencil');setPaintMode(m);setInk('#ff0000');setSlider('pen',3);say('');barePage(true);}", mode)
+        ex.evaluate("(m)=>{fresh(FIXED.P,'x4612',6);$('sym').value='x4612';cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');setPaintTool('pencil');setPaintMode(m);setInk('#ff0000');setSlider('pen',3);say('');barePage(true);}", mode)
         ex.wait_for_timeout(200)
     def ex_run(mode):
         ex_reset(mode)
@@ -1250,7 +1250,7 @@ with page_with_hooks(HOOK) as (page, errors):
         ex.mouse.up(); ex.mouse.move(790, 20); ex.wait_for_timeout(200)
     def ex_tap(x, y):
         a = ex_pt(x, y); ex.mouse.click(a[0], a[1]); ex.mouse.move(790, 20); ex.wait_for_timeout(200)
-    ex.evaluate("()=>{fresh(FIXED.P,'kepler',6);$('sym').value='kepler';cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');setPaintMode('i');say('');}")
+    ex.evaluate("()=>{fresh(FIXED.P,'x4612',6);$('sym').value='x4612';cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');setPaintMode('i');say('');}")
     ex.evaluate("()=>{barePage(true)}")
     tool = {}
     ex.evaluate("()=>{setPaintTool('pencil');setInk('#d6204f');setSlider('pen',3)}")
@@ -1291,29 +1291,79 @@ with page_with_hooks(HOOK) as (page, errors):
     ex2.evaluate("()=>{setTool('paint');setPaintTool('pencil');setInk('#d6204f')}")
     ex2.mouse.move(400, 400); ex2.mouse.down(); ex2.mouse.move(520, 470, steps=8); ex2.mouse.up(); ex2.wait_for_timeout(3500)
     snap0 = ex2.evaluate(SNAP)
-    ex2.goto(base_url + "?fixed=kepler"); ex2.wait_for_timeout(500)
-    ex2.evaluate("()=>{setTool('paint');setPaintTool('pencil');setInk('#22e6ff')}")
+    ex2.goto(base_url); ex2.wait_for_timeout(500)
+    ex2.evaluate("()=>{fresh(FIXED.P,'x4612',6);$('sym').value='x4612';cache=null;pristine=copy(S);refresh();setTool('paint');setPaintTool('pencil');setInk('#22e6ff')}")
     for y in (400, 450, 500):
         ex2.mouse.move(400, y); ex2.mouse.down(); ex2.mouse.move(520, y + 40, steps=8); ex2.mouse.up()
     ex2.evaluate("()=>{galleryFlush();autosave();}"); ex2.wait_for_timeout(3500)
-    on = ex2.evaluate("[FIXED_ON,G.sym,S.art.length]")
+    on = ex2.evaluate("[true,G.sym,S.art.length]")
     snap1 = ex2.evaluate(SNAP)
     ex2.goto(base_url); ex2.wait_for_timeout(1000)
     snap2 = ex2.evaluate(SNAP)
     ex2.close()
     check("exact shapes: with the switch on nothing is saved (autosave, My designs and the mode copies are as they were, also after the page is left), and a normal visit after still opens the old design",
-          on[0] is True and on[1] == "kepler" and on[2] > 3 and '"monotile":null' not in snap0 and snap0 == snap1 == snap2 and not ex2_errs, [on, snap0[:300], snap1[:300], snap2[:300], ex2_errs[:2]])
+          on[0] is True and on[1] == "x4612" and on[2] > 3 and '"monotile":null' not in snap0 and snap0 == snap1 == snap2 and not ex2_errs, [on, snap0[:300], snap1[:300], snap2[:300], ex2_errs[:2]])
     # the switch on the paint bar: only on this kind, four buttons with tooltips, remembered, found by Find anything
     ex.evaluate("()=>{barePage(false);setTool('paint');setPaintTool('pencil');setPaintMode('f')}")
     seg = ex.evaluate("()=>({shown:!$('modeSeg').hidden&&$('modeSeg').offsetParent!==null,n:document.querySelectorAll('[data-pmode]').length,tips:[...document.querySelectorAll('[data-pmode]')].every(b=>b.title.length>20),on:[...document.querySelectorAll('[data-pmode][aria-pressed=true]')].map(b=>b.dataset.pmode),stored:localStorage.getItem('monotile-paintmode'),find:COMMANDS.filter(c=>c.id.startsWith('pmode')).length,keys:COMMANDS.filter(c=>c.id.startsWith('pmode')).every(c=>!c.keys.length)})")
     ex3 = page.context.browser.new_page(viewport={"width": 809, "height": 850})
-    ex3.add_init_script("window.noIdeaTip=1;window.keepPanel=true;window.FIXED_GRID=true;try{localStorage.setItem('monotile-paintmode','m')}catch(e){}")
+    ex3.add_init_script("window.noIdeaTip=1;window.keepPanel=true;try{localStorage.setItem('monotile-paintmode','m')}catch(e){}")
     ex3.goto(page.url.split("#")[0]); ex3.wait_for_timeout(500)
     again = ex3.evaluate("[paintMode,[...document.querySelectorAll('[data-pmode][aria-pressed=true]')].map(b=>b.dataset.pmode).join()]")
     ex3.close()
     normal = page.evaluate("()=>{const s=$('modeSeg');return [!!s,s.hidden,COMMANDS.some(c=>c.id.startsWith('pmode'))];}")
     check("exact shapes: the paint-mode switch has four buttons with tooltips, shows only on this kind of repeat, is remembered, is found by Find anything and has no key",
-          seg["shown"] and seg["n"] == 4 and seg["tips"] and seg["on"] == ["f"] and seg["stored"] == "f" and seg["find"] == 4 and seg["keys"] and again == ["m", "m"] and normal == [True, True, False], [seg, again, normal])
+          seg["shown"] and seg["n"] == 4 and seg["tips"] and seg["on"] == ["f"] and seg["stored"] == "f" and seg["find"] == 4 and seg["keys"] and again == ["m", "m"] and normal == [True, True, True], [seg, again, normal])
+    # the library card (Unsculptables, Exact shapes), its names and search words, picking it and coming back (phase 16 step 2c)
+    ex4 = page.context.browser.new_page(viewport={"width": 1100, "height": 800})
+    ex4_errs = []
+    ex4.on("pageerror", lambda e: ex4_errs.append(str(e)))
+    ex4.add_init_script("window.noIdeaTip=1;try{localStorage.clear();localStorage.setItem('monotile-hello','seen')}catch(e){}")
+    ex4.goto(page.url.split("#")[0]); ex4.wait_for_timeout(600); ex4.evaluate("hideHello()")
+    ex4.evaluate("()=>{fresh(32,'p4',1);$('sym').value='p4';cache=null;refresh();setTool('paint');setPaintTool('pencil');setInk('#d6204f')}")
+    ex4.mouse.move(500, 500); ex4.mouse.down(); ex4.mouse.move(600, 560, steps=6); ex4.mouse.up()
+    ex4.click("#repeatBtn"); ex4.wait_for_timeout(200); ex4.click("#fmode"); ex4.wait_for_timeout(200)
+    card = ex4.evaluate("""()=>{const b=document.querySelector('[data-rep=x4612]'),g=b.closest('section');
+      return {group:g.dataset.group,small:g.querySelector('small').textContent,top:b.querySelector('.rNick').textContent,mid:b.querySelector('.rName').textContent,maths:b.querySelector('small').textContent,tip:b.title,
+        pic:REPEAT_PICS.x4612.length>2000,shown:!b.hidden,fixedTab:REP_TABS.fixed.includes('Exact shapes'),words:b.dataset.words};}""")
+    found = {}
+    for w in ("kepler", "dodecagon", "12-gon", "archimedean", "carousel", "4.6.12"):
+        ex4.fill("#repFind", w); ex4.wait_for_timeout(120)
+        found[w] = ex4.evaluate("[...document.querySelectorAll('[data-rep]')].filter(b=>!b.hidden).map(b=>b.dataset.rep).includes('x4612')")
+    ex4.fill("#repFind", ""); ex4.wait_for_timeout(120)
+    check("exact shapes card: in Unsculptables under Exact shapes ('true straight sides, at any angle'), named Carousel / 12-gons, hexagons, squares / 4.6.12, credits Kepler 1619, has its picture, and is found by Kepler, dodecagon, 12-gon, Archimedean, Carousel and 4.6.12",
+          card["group"] == "Exact shapes" and "true straight sides" in card["small"] and card["top"] == "Carousel" and card["mid"] == "12-gon, hex & square" and card["maths"] == "4.6.12"
+          and "Kepler, 1619" in card["tip"] and card["pic"] and card["shown"] and card["fixedTab"] and all(found.values()), [card, found])
+    ex4.click("[data-rep=x4612]"); ex4.wait_for_timeout(500)
+    picked = ex4.evaluate("""()=>({sym:S.sym,count:S.count,locked:isLocked(),art:S.art.length,rows:['detailSeg','angle','stretch'].map(i=>!!$(i).offsetParent),note:!$('fixNote').hidden,mode:!$('modeSeg').hidden})""")
+    ex4.click("#repeatBtn") if ex4.evaluate("$('repPop').hidden") else None
+    ex4.evaluate("()=>{setTool('push')}"); ex4.wait_for_timeout(100)
+    said = ex4.evaluate("$('status').textContent")
+    check("exact shapes card: picking it opens the pattern (6 shapes, locked), hides Detail, Corner angle and Stretch, shows the note and the paint switch, and a sculpt tool says the tiles cannot be reshaped",
+          picked["sym"] == "x4612" and picked["count"] == 6 and picked["locked"] and picked["art"] == 0 and picked["rows"] == [False, False, False] and picked["note"] and picked["mode"] and "can't be reshaped" in said.replace("\u2019", "'"), [picked, said])
+    # paint on it, go back to One tile (the p4 design is back), pick it again (the painting is back), then Two tiles
+    ex4.evaluate("()=>{setTool('paint');setPaintTool('pencil');setInk('#22e6ff');setPaintMode('m')}")
+    ex4.mouse.move(500, 400); ex4.mouse.down(); ex4.mouse.move(620, 470, steps=8); ex4.mouse.up(); ex4.wait_for_timeout(200)
+    n_ex = ex4.evaluate("S.art.length")
+    ex4.evaluate("$('repeatBtn').click()"); ex4.wait_for_timeout(200)
+    ex4.click('[data-mode="1"]'); ex4.wait_for_timeout(400)
+    back1 = ex4.evaluate("[S.sym,S.count,S.art.length,G.fixed?1:0]")
+    ex4.evaluate("$('repeatBtn').click()") if ex4.evaluate("$('repPop').hidden") else None
+    ex4.click("#fmode"); ex4.wait_for_timeout(150); ex4.click("[data-rep=x4612]"); ex4.wait_for_timeout(400)
+    again = ex4.evaluate("[S.sym,S.count,S.art.length]")
+    ex4.evaluate("$('repeatBtn').click()") if ex4.evaluate("$('repPop').hidden") else None
+    ex4.click('[data-mode="2"]'); ex4.wait_for_timeout(400)
+    two = ex4.evaluate("[S.sym,S.count,G.fixed?1:0]")
+    check("exact shapes: One tile leads back to the design it was opened from (p4, its 2 records), picking the card again brings the painting back, and Two tiles leaves it too",
+          back1 == ["p4", 1, 2, 0] and again == ["x4612", 6, n_ex] and n_ex > 0 and two[1] == 2 and two[2] == 0, [back1, again, n_ex, two])
+    # any other card from it
+    ex4.evaluate("$('repeatBtn').click()") if ex4.evaluate("$('repPop').hidden") else None
+    ex4.click("#fmode"); ex4.wait_for_timeout(150); ex4.click("[data-rep=x4612]"); ex4.wait_for_timeout(400)
+    ex4.evaluate("$('repeatBtn').click()") if ex4.evaluate("$('repPop').hidden") else None
+    ex4.fill("#repFind", "p6m"); ex4.wait_for_timeout(150); ex4.click("[data-rep=p6m]"); ex4.wait_for_timeout(400)
+    other = ex4.evaluate("[S.sym,S.count,G.fixed?1:0]")
+    check("exact shapes: any other card from it works (a plain one-tile kind opens, no longer exact), and no page errors", other == ["p6m", 1, 0] and not ex4_errs, [other, ex4_errs[:2]])
+    ex4.close()
     ex.close()
     check("exact shapes: no page errors", not ex_errs, ex_errs[:3])
 
@@ -2487,7 +2537,7 @@ with page_with_hooks(HOOK) as (page, errors):
     # Every map of the group must still be a true turn, mirror or slide on screen (lengths and angles kept), at any stretch
     # and corner angle; the tile on screen is as much taller as the stretch says; pushing keeps it gap-free; the stretch is
     # saved in files and links, older files open unstretched, and switching kinds keeps each tile's stretch.
-    STRETCH_MATH = """()=>{const out={};for(const g of GRIDS)for(const sym of Object.keys(g.groups)){
+    STRETCH_MATH = """()=>{const out={};for(const g of GRIDS.filter(g=>g.name!=='fixed'))for(const sym of Object.keys(g.groups)){
       fresh(g.sizes[0],sym,1);const can=stretchy(sym);out[sym]=can;
       if(!can)continue;let worst=0;
       for(const k of [0.5,0.73,1.6,2])for(const deg of (isFree(sym)?[90,70,40]:[90])){setSlider('angle',deg);setSlider('stretch',k);const B=basis(17);
@@ -3262,7 +3312,7 @@ with page_with_hooks(HOOK) as (page, errors):
       if(e>12)bad++;const o=ownerAt(...toGrid(x,y)),key=o.s+':'+o.t;if(last!==null&&key!==last)edges++;last=key;}
       return [bad,edges,S.art.length];}"""
     PIXELS = "()=>{guides=false;hover=null;draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;let h=0;for(let i=0;i<d.length;i++)h=(Math.imul(h,31)+d[i])|0;return h;}"
-    kinds = page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups).map(s=>[s,g.sizes[0]]))")
+    kinds = page.evaluate("GRIDS.filter(g=>g.name!=='fixed').flatMap(g=>Object.keys(g.groups).map(s=>[s,g.sizes[0]]))")
     seams = []
     for sym, n in kinds:
         for count in (1, 2):
@@ -6341,7 +6391,7 @@ with page_with_hooks(HOOK) as (page, errors):
     BAND = """(y)=>{guides=false;hover=null;draw();const k=window.devicePixelRatio||1;
       return Array.from(ctx.getImageData(Math.round(110*k),Math.round((y-9)*k),Math.round(360*k),Math.round(18*k)).data);}"""
     mseams = []
-    mkinds = page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups).map(s=>[s,g.sizes[0],!!g.groups[s](g.sizes[0]).plain]))")
+    mkinds = page.evaluate("GRIDS.filter(g=>g.name!=='fixed').flatMap(g=>Object.keys(g.groups).map(s=>[s,g.sizes[0],!!g.groups[s](g.sizes[0]).plain]))")
     for sym, n, inner in mkinds:
         for count in (1, 2):
             if count == 2 and inner:
@@ -7442,7 +7492,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.click('[data-rep="p3m1"]')   # picked from here with two tiles in hand: it opens as one tile, locked
     fx_pick = pop.evaluate("[S.count,S.sym,isLocked(),document.body.hasAttribute('data-locked'),repTab()]")
     check("Unsculptables is a fourth tab: the six kaleidoscopes, the note (put away while searching), a look changes nothing, Two tiles still lists its kaleidoscopes and One tile none, picking one opens it as one tile",
-          fx[0] == six and fx[1] == [] and fx[2] and fx[3].startswith("These tiles can’t be reshaped.") and "pick it in Two tiles" in fx[3] and fx[4] == ["false", "false", "false", "true"]
+          fx[0] == six + ["x4612"] and fx[1] == ["All", "Kaleidoscopes", "Exact shapes"] and fx[2] and fx[3].startswith("These tiles can’t be reshaped.") and "pick it in Two tiles" in fx[3] and fx[4] == ["false", "false", "false", "true"]
           and fx[5] == before_tab and "paint" in fx[6] and fx_search == [False, True, True] and {"pmm", "qp4m", "p3m1", "fp6m"} <= set(two_list) and note_gone
           and fx_pick == [1, "p3m1", True, True, "fixed"], [fx, fx_search, two_list, note_gone, fx_pick])
     # on a locked kind the sculpt buttons look switched off, say why in their tooltips, and picking one says so instead of staying silent
@@ -8757,7 +8807,7 @@ with page_with_hooks(HOOK) as (page, errors):
              ("p3m1", "Prism", "6-way kaleidoscope", "p3m1"), ("p6m", "Snowflake", "12-way kaleidoscope", "p6m · paint"),
              ("qp4", "Whirligig", "Fine quarter turns", "p4"), ("qp4d", "Argyle", "Diamond quarter turns", "p4"), ("qp4m", "Compass rose", "Fine 8-way kaleidoscope", "p4m"),
              ("fp3", "Whorl", "Fine third turns", "p3"), ("fp6", "Cogwheel", "Fine sixth turns", "p6"), ("fp31m", "Shamrock", "Fine third turns + mirrors", "p31m"),
-             ("fp6m", "Mandala", "Fine 12-way kaleidoscope", "p6m"),
+             ("fp6m", "Mandala", "Fine 12-way kaleidoscope", "p6m"), ("x4612", "Carousel", "12-gon, hex & square", "4.6.12"),
              ("pair:checker", "Harlequin", "Diamond checkerboard", "p1 · 2 tiles"), ("pair:squares", "Pythagoras", "Big & small squares", "p1 · 2 tiles"),
              ("pair:octagon", "Kepler tiling", "Octagons & squares", "p1 · 2 tiles"), ("pair:circles", "Sparkle", "Circles & stars", "p1 · 2 tiles"),
              ("pair:waves", "Ripple", "Wave strips", "p1 · 2 tiles"), ("pair:hexTri", "Corner cuts", "Hexagons & triangles", "p3 · 2 tiles"),
@@ -8779,7 +8829,7 @@ with page_with_hooks(HOOK) as (page, errors):
     want = {k: [n, d, m] for k, n, d, m in THREE}
     got3 = {k: v[:3] for k, v in cards.items()}
     check("three names: every Repeat library card (38 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
-          got3 == want and len(want) == 41, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
+          got3 == want and len(want) == 42, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
     nicks = [v[0] for v in cards.values()]
     check("three names: no two cards share a nickname, and none of the three lines is empty", len(set(nicks)) == len(nicks) and all(all(x for x in v) for v in cards.values()), nicks)
     tips = {k: v[3] for k, v in cards.items()}
