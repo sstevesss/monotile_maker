@@ -3,7 +3,7 @@
 // galleryAuto and galleryFlush return early, Save and links say no), so the owner's own autosave and My designs stay as they were.
 if(FIXED_ON){
   fresh(FIXED.P,'kepler',3);$('sym').value='kepler';syncAngle();
-  setSlider('zoom',45);
+  setTool('paint');setSlider('zoom',45);
   cache=null;pristine=copy(S);refresh();
   say('Test version: exact shapes (Kepler). Paint the shapes: they cannot be reshaped. Nothing here is saved.',true);
 }

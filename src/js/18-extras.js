@@ -7,7 +7,7 @@ $('surprise').onclick=()=>{
   const before=copy(S);{
     // a fixed-shape kind (every edge a mirror) is only picked with two tiles, where it can be sculpted;
     // kaleidoscopes have one tile only
-    const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups).filter(s=>{const k=g.groups[s](g.sizes[0]);return before.count>1?!k.inner:!k.locked;})));
+    const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups).filter(s=>{const k=g.groups[s](g.sizes[0]);return !k.fixed&&(before.count>1?!k.inner:!k.locked);})));
     $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,before.count);
     if(!isFree(sym))setSlider('angle',GRID.angle);else setSlider('angle',pickOne([60,75,90]));
     setSlider('stretch',stretchy(sym)?pickOne([1,1,0.7,1.4]):1);syncAngle();

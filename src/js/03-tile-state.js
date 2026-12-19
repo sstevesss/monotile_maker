@@ -17,6 +17,7 @@ function setup(N,sym){
   lookup=GRID.lookupFor(G.W,G.H,table);
 }
 function fresh(N,sym,count){
+  if(FIXED_ON)count=sym==='kepler'?3:count===3?1:count;  // exact shapes test version (02d): its pattern always has its three shapes
   if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
   setup(N,sym);$('detail').value=N;
   S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>G.fixed?k:count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};

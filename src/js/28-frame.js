@@ -29,7 +29,7 @@ function syncControls(){
   for(const b of document.querySelectorAll('[data-sym]'))pressed(b,b.dataset.sym===S.sym);
   const i=GRID.sizes.indexOf(S.N);
   for(const b of document.querySelectorAll('[data-detail]')){
-    pressed(b,+b.dataset.detail===i);
+    pressed(b,+b.dataset.detail===i);if(G&&G.fixed){b.disabled=true;b.dataset.fx=1;}else if(b.dataset.fx){b.disabled=false;delete b.dataset.fx;}  // (a fixed pattern has one size, 02d)
     const t=`${GRID.sizes[+b.dataset.detail]} ${GRID.cells} along each side of the repeat. Finer is smoother but slower`;if(b.title!==t)b.title=t;
   }
 }

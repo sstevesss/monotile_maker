@@ -1230,6 +1230,31 @@ with page_with_hooks(HOOK) as (page, errors):
     got = downloads(ex, ["pattern", "svg"], "exact shapes")
     check("exact shapes: the pattern picture and the tile SVG save, and the SVG holds the painting clipped to its shapes",
           len(got) == 2 and all(_pl.Path(g.path()).stat().st_size > 500 for g in got) and "clip-path" in _pl.Path(got[1].path()).read_text(encoding="utf-8"), [str(g.suggested_filename) for g in got])
+    # nothing is saved while the switch is on: the visitor's own autosave and My designs stay exactly as they were
+    ex2 = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+    ex2_errs = []
+    ex2.on("pageerror", lambda e: ex2_errs.append(str(e)))
+    ex2.add_init_script("window.noIdeaTip=1;window.keepPanel=true")
+    base_url = page.url.split("#")[0].split("?")[0]
+    SNAP = """async()=>{const keys=['monotile','monotile-mode1','monotile-mode2','monotile-gallery','monotile-toobig'],o={};for(const k of keys)o[k]=localStorage.getItem(k);
+      o.idb=await new Promise(res=>{try{const r=indexedDB.open('monotile',1);r.onerror=()=>res('none');r.onupgradeneeded=()=>{};r.onsuccess=()=>{const db=r.result,names=[...db.objectStoreNames];if(!names.length){res([]);return;}
+        const tx=db.transaction(names),out=[];let n=names.length;for(const nm of names){const q=tx.objectStore(nm).getAll();q.onsuccess=()=>{out.push([nm,JSON.stringify(q.result).length]);if(!--n)res(out.sort());};}};}catch(e){res('none');}});return JSON.stringify(o);}"""
+    ex2.goto(base_url); ex2.wait_for_timeout(500)
+    ex2.evaluate("()=>{setTool('paint');setPaintTool('pencil');setInk('#d6204f')}")
+    ex2.mouse.move(400, 400); ex2.mouse.down(); ex2.mouse.move(520, 470, steps=8); ex2.mouse.up(); ex2.wait_for_timeout(3500)
+    snap0 = ex2.evaluate(SNAP)
+    ex2.goto(base_url + "?fixed=kepler"); ex2.wait_for_timeout(500)
+    ex2.evaluate("()=>{setTool('paint');setPaintTool('pencil');setInk('#22e6ff')}")
+    for y in (400, 450, 500):
+        ex2.mouse.move(400, y); ex2.mouse.down(); ex2.mouse.move(520, y + 40, steps=8); ex2.mouse.up()
+    ex2.evaluate("()=>{galleryFlush();autosave();}"); ex2.wait_for_timeout(3500)
+    on = ex2.evaluate("[FIXED_ON,G.sym,S.art.length]")
+    snap1 = ex2.evaluate(SNAP)
+    ex2.goto(base_url); ex2.wait_for_timeout(1000)
+    snap2 = ex2.evaluate(SNAP)
+    ex2.close()
+    check("exact shapes: with the switch on nothing is saved (autosave, My designs and the mode copies are as they were, also after the page is left), and a normal visit after still opens the old design",
+          on == [True, "kepler", 3] and '"monotile":null' not in snap0 and snap0 == snap1 == snap2 and not ex2_errs, [on, snap0[:300], snap1[:300], snap2[:300], ex2_errs[:2]])
     ex.close()
     check("exact shapes: no page errors", not ex_errs, ex_errs[:3])
 

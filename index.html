@@ -1989,6 +1989,7 @@ function setup(N,sym){
   lookup=GRID.lookupFor(G.W,G.H,table);
 }
 function fresh(N,sym,count){
+  if(FIXED_ON)count=sym==='kepler'?3:count===3?1:count;  // exact shapes test version (02d): its pattern always has its three shapes
   if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
   setup(N,sym);$('detail').value=N;
   S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>G.fixed?k:count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};
@@ -7508,7 +7509,7 @@ async function fitShow(){
   const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(180*dpr),card=(tag,text)=>{const b=document.createElement(tag),c=document.createElement('canvas'),s=document.createElement('span');c.width=c.height=w;s.textContent=text;b.className='fitCard';b.append(c,s);return [b,c,s];};
   const [mine,mc]=card('div','Your shape');box.replaceChildren(mine);
   const x=mc.getContext('2d'),far=Math.max(...T.loops.flat().map(p=>Math.max(Math.abs(p[0]),Math.abs(p[1])))),k=w*0.4/far;x.setTransform(k,0,0,k,w/2,w/2);x.fillStyle=getComputedStyle($('fitWin')).color;x.fill(pathOf(T.loops),'evenodd');
-  const kinds=GRIDS.flatMap(g=>Object.keys(g.groups).map(sym=>[g,sym])).filter(([g,sym])=>{const a=g.groups[sym](g.sizes[0]);return !a.plain&&(count>1||!a.locked);});
+  const kinds=GRIDS.flatMap(g=>Object.keys(g.groups).map(sym=>[g,sym])).filter(([g,sym])=>{const a=g.groups[sym](g.sizes[0]);return !a.plain&&!a.fixed&&(count>1||!a.locked);});
   fitSt.list=[];let done=0;$('fitSay').textContent='Trying every kind of repeat\u2026';
   for(const [,sym] of kinds){
     await new Promise(r=>setTimeout(r));if(run!==fitSt.run||!$('fitWin').open)return;
@@ -10162,7 +10163,7 @@ $('surprise').onclick=()=>{
   const before=copy(S);{
     // a fixed-shape kind (every edge a mirror) is only picked with two tiles, where it can be sculpted;
     // kaleidoscopes have one tile only
-    const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups).filter(s=>{const k=g.groups[s](g.sizes[0]);return before.count>1?!k.inner:!k.locked;})));
+    const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups).filter(s=>{const k=g.groups[s](g.sizes[0]);return !k.fixed&&(before.count>1?!k.inner:!k.locked);})));
     $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,before.count);
     if(!isFree(sym))setSlider('angle',GRID.angle);else setSlider('angle',pickOne([60,75,90]));
     setSlider('stretch',stretchy(sym)?pickOne([1,1,0.7,1.4]):1);syncAngle();
@@ -10238,10 +10239,11 @@ function keepDesign(count,text){kept[count]=text;keepLocal('monotile-mode'+count
 function showMode(){
   // (toggled one by one: the body carries other classes too, such as folded-panel)
   document.body.classList.toggle('two-mode',S.count===2);document.body.classList.toggle('one',S.count!==2);
-  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',!document.body.dataset.aper&&+b.dataset.mode===S.count));
+  document.querySelectorAll('[data-mode]').forEach(b=>{b.setAttribute('aria-pressed',!document.body.dataset.aper&&+b.dataset.mode===S.count);if(G&&G.fixed){b.disabled=true;b.dataset.fx=1;}else if(b.dataset.fx){b.disabled=false;delete b.dataset.fx;}});  // (off for a fixed pattern, 02d)
 }
 function setMode(count){
   if(count===S.count)return;
+  if(FIXED_ON&&G.fixed){say('The shapes of this test pattern are fixed: there is no One tile / Two tiles switch here.');return;}
   stopReplay();if(!aperOn())galleryFlush();
   keepDesign(S.count,JSON.stringify(project()));
   const before=copy(S);let saved=kept[count];
@@ -11579,7 +11581,7 @@ function syncControls(){
   for(const b of document.querySelectorAll('[data-sym]'))pressed(b,b.dataset.sym===S.sym);
   const i=GRID.sizes.indexOf(S.N);
   for(const b of document.querySelectorAll('[data-detail]')){
-    pressed(b,+b.dataset.detail===i);
+    pressed(b,+b.dataset.detail===i);if(G&&G.fixed){b.disabled=true;b.dataset.fx=1;}else if(b.dataset.fx){b.disabled=false;delete b.dataset.fx;}  // (a fixed pattern has one size, 02d)
     const t=`${GRID.sizes[+b.dataset.detail]} ${GRID.cells} along each side of the repeat. Finer is smoother but slower`;if(b.title!==t)b.title=t;
   }
 }
@@ -14679,7 +14681,7 @@ addEventListener('resize',()=>{if(!$('ideaTip').hidden)ideaPlace();});
 // galleryAuto and galleryFlush return early, Save and links say no), so the owner's own autosave and My designs stay as they were.
 if(FIXED_ON){
   fresh(FIXED.P,'kepler',3);$('sym').value='kepler';syncAngle();
-  setSlider('zoom',45);
+  setTool('paint');setSlider('zoom',45);
   cache=null;pristine=copy(S);refresh();
   say('Test version: exact shapes (Kepler). Paint the shapes: they cannot be reshaped. Nothing here is saved.',true);
 }
