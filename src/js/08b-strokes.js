@@ -269,6 +269,7 @@ function drawRec(c,g,X,B,part){
   }
   if(k==='fill'){if(g.gr)gradFill(c,g,X,B);else c.fill(fillPath(g,X),'evenodd');return;}
   const m=frameOf(g,X,B);
+  if(k==='photo'){photoDraw(c,g,m);return;}  // 08k
   if(k==='rect'||k==='ellipse'){const path=placed(UNIT[k],m);if(g.f)c.fill(path);c.lineWidth=g.w;c.stroke(path);return;}
   if(k==='stamp'){
     if(g.kind==='eye'){
@@ -1068,6 +1069,7 @@ function hitRec(g,X,B,q){
   const h=hitCtx;h.setTransform(1,0,0,1,0,0);h.lineCap=h.lineJoin='round';
   if(g.k==='fill')return h.isPointInPath(fillPath(g,X),q[0],q[1],'evenodd')?g.gr?gradAt(g,X,q):col(0):null;
   const m=frameOf(g,X,B),det=m.a*m.d-m.b*m.c,dx=q[0]-m.e,dy=q[1]-m.f,u=[(m.d*dx-m.c*dy)/det,(-m.b*dx+m.a*dy)/det];
+  if(g.k==='photo')return photoSample(g,u);  // 08k
   if(g.k==='stamp'){
     if(g.kind==='eye'){if(Math.hypot(u[0]-Math.cos(g.a)*0.3,u[1]-Math.sin(g.a)*0.3)<=0.42)return '#000000';const d=Math.hypot(u[0],u[1]);return d<=0.85?'#ffffff':d<=1?'#000000':null;}
     const path=placed(UNIT[g.kind],m);
@@ -1382,7 +1384,7 @@ function moveParts(g,fwd,smooth){
     if(g.gr){const a=fwd(g.gr[0],g.gr[1]),b=fwd(g.gr[2],g.gr[3]);o.gr=[r3(a[0]),r3(a[1]),r3(b[0]),r3(b[1])];}
   }else{
     const c=fwd(g.o[0],g.o[1]);o.o=[r3(c[0]),r3(c[1])];
-    if(g.k==='stamp'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
+    if(g.k==='stamp'||g.k==='photo'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
     else{
       // the shape's own axes, measured across its whole size, so it stretches with the tile
       const B=Bm(),Bi=invA(B),F=[];
@@ -1424,6 +1426,8 @@ function boxesOf(g){
 }
 // A mark that stays on its own tile (own:1; made in Look, 28h) has one record, so it is cut at that tile's edge instead of
 // running on over the neighbours. Its tile is the one most of it lies on.
+// (a photo, 08k, always stays on its own tile; on exact shapes it follows the Inside rule instead, FIXED.recordsFor)
+const isOwn=g=>!!g.own||(g.k==='photo'&&!G.fixed);
 function ownCopy(g){
   const votes=new Map(),at=(x,y,n=1)=>{const o=ownerAt(x,y),k=tileKey(o.s,o.t),v=votes.get(k);if(v)v.n+=n;else votes.set(k,{o,n});};
   if(g.p){const n=g.p.length>>1,st=Math.max(1,Math.floor(n/40));for(let i=0;i<n;i+=st)at(g.p[2*i],g.p[2*i+1]);}
@@ -1478,7 +1482,7 @@ function moveArt(art,fwd,smooth,again){
     const bucket=g0.k==='fill'&&j-i===1,g=again?(bucket?again(art[i],i):g0):fwd.reaches&&!fwd.reaches(boxOf(g0))?g0:moveRecipe(g0,fwd,smooth);
     if(g===g0&&(!again||bucket))for(let k=i;k<j;k++)out.push(art[k]);
     else if(g.k==='fill'&&(!again||bucket))for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
-    else if(g.own)out.push(...recordsFor(g));
+    else if(isOwn(g))out.push(...recordsFor(g));
     else if(G.fixed)out.push(...FIXED.recordsFor(g,boxesOf(g)));  // exact shapes (02d): by the stroke's own paint mode
     else{stroke++;const got=[];reachAll(boxesOf(g),got);for(const o of got)out.push({s:o.s,T:inv(o.t),g});}
     i=j;
@@ -1712,6 +1716,17 @@ function artRead(o,count,sym){   // sym: the exact kind the strokes belong to (0
   const bs=o.b===undefined?[]:Array.isArray(o.b)&&o.b.length<=200?o.b.map(b=>brushRead(b,bad,num,nums,col)):bad();
   for(const b of bs)total+=b.n;
   const gs=o.g.map(q=>{
+    if(q&&typeof q==='object'&&q.k==='photo'){   // a photo (08k): a picture's id, its middle and frame; no colour, no look but opacity
+      if(typeof q.id!=='string'||!PIC_ID.test(q.id)||!nums(q.o,2)||q.o.length!==2||!nums(q.F,4)||q.F.length!==4||Math.abs(q.F[0]*q.F[3]-q.F[1]*q.F[2])<1e-9)bad();
+      if(['c','e','own','pm','sf','fx','fs','fc','w','f','kind','a','p','loops'].some(k=>q[k]!==undefined))bad();
+      total++;const g={k:'photo',id:q.id,o:q.o.slice(),F:q.F.slice()};
+      if(q.ly!==undefined){if(!Number.isInteger(q.ly)||q.ly<1||q.ly>9999)bad();if(q.ly>1)g.ly=q.ly;}
+      if(q.nm!==undefined){if(typeof q.nm!=='string'||!q.nm.trim()||q.nm.length>60)bad();g.nm=q.nm;}
+      if(q.hd!==undefined){if(q.hd!==1)bad();g.hd=1;}
+      if(q.gi!==undefined){if(!Number.isInteger(q.gi)||q.gi<1||q.gi>9999)bad();g.gi=q.gi;}
+      if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1)bad();if(q.op<1)g.op=q.op;}
+      return g;
+    }
     if(!q||typeof q!=='object'||!col(q.c))bad();
     const g={k:q.k,c:q.c.toLowerCase()};
     if(q.k==='line'||q.k==='dots'){

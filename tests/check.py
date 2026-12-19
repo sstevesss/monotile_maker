@@ -408,6 +408,47 @@ NOTHING = "[null,null,null]"
 # a repeatable Math.random, so spray dots and googly eyes land the same way every run
 SEEDED = "()=>{let seed=12345;Math.random=()=>(seed=(seed*16807)%2147483647)/2147483647;}"
 
+# ----- photos (phase 12): pictures made in code, so no outside files are needed
+# a 64 x 64 picture of four plain colours (yellow top left, magenta top right, cyan bottom left, red bottom right): any turn or
+# flip of it can be told from the pixels
+PH_QUAD = """()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+  [['#ffff00',0,0],['#ff00ff',32,0],['#00ffff',0,32],['#ff0000',32,32]].forEach(([f,a,b])=>{x.fillStyle=f;x.fillRect(a,b,32,32);});
+  return c.toDataURL('image/png');}"""
+# a cat face on a coloured ground, clearly not symmetrical, one corner marked (a yellow square with a black rim): for the pictures
+PH_CAT = r"""(w=480,h=360)=>{
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#8fd3c8');g.addColorStop(1,'#3a8fb7');x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.fillStyle='#e8a03a';x.beginPath();x.moveTo(110,150);x.lineTo(130,35);x.lineTo(215,95);x.closePath();x.fill();
+  x.beginPath();x.moveTo(370,150);x.lineTo(345,25);x.lineTo(265,95);x.closePath();x.fill();
+  x.fillStyle='#f4c9c0';x.beginPath();x.moveTo(135,125);x.lineTo(138,68);x.lineTo(188,100);x.closePath();x.fill();
+  x.fillStyle='#f0ad4a';x.beginPath();x.ellipse(240,205,150,118,0,0,2*Math.PI);x.fill();
+  x.strokeStyle='#b5651d';x.lineWidth=9;x.lineCap='round';
+  for(const dx of [-22,0,22]){x.beginPath();x.moveTo(240+dx*1.2-20,100);x.lineTo(240+dx*1.2-14,135);x.stroke();}
+  x.fillStyle='#fff';x.beginPath();x.ellipse(180,190,30,26,0,0,2*Math.PI);x.fill();x.beginPath();x.ellipse(305,192,30,14,0,0,2*Math.PI);x.fill();
+  x.fillStyle='#1c6b3a';x.beginPath();x.ellipse(186,192,13,22,0,0,2*Math.PI);x.fill();x.beginPath();x.ellipse(312,193,12,12,0,0,2*Math.PI);x.fill();
+  x.fillStyle='#000';x.beginPath();x.ellipse(186,192,5,15,0,0,2*Math.PI);x.fill();
+  x.fillStyle='#d9576b';x.beginPath();x.moveTo(225,235);x.lineTo(255,235);x.lineTo(240,255);x.closePath();x.fill();
+  x.strokeStyle='#5a2d0c';x.lineWidth=4;x.beginPath();x.moveTo(240,255);x.lineTo(240,272);x.stroke();
+  x.beginPath();x.arc(218,272,22,0,0.9*Math.PI);x.stroke();x.beginPath();x.arc(262,272,22,0.1*Math.PI,Math.PI);x.stroke();
+  x.lineWidth=3;x.strokeStyle='#fff';
+  for(const [dy,dx] of [[-10,70],[8,80],[26,70]]){x.beginPath();x.moveTo(280,250);x.lineTo(280+dx*1.5,250+dy*1.4);x.stroke();}
+  for(const [dy,dx] of [[-4,70],[18,70]]){x.beginPath();x.moveTo(200,250);x.lineTo(200-dx*1.5,250+dy*1.4);x.stroke();}
+  x.fillStyle='#c62f4b';x.beginPath();x.moveTo(300,330);x.lineTo(345,305);x.lineTo(345,355);x.closePath();x.fill();x.beginPath();x.moveTo(300,330);x.lineTo(255,305);x.lineTo(255,355);x.closePath();x.fill();
+  x.fillStyle='#000';x.fillRect(0,0,64,64);x.fillStyle='#ffe14d';x.fillRect(0,0,54,54);
+  return c;}"""
+# a view for the photo checks: the kind of repeat (and the pair for two tiles), guides off, the welcome put away, Paint
+PH_SET = """async ([sym,count,zoom])=>{
+  guides=false;fresh(sym.startsWith('x')?FIXED.pOf(sym):sizeFor(sym,32),sym,count===2?2:sym.startsWith('x')?FIXED.countOf(sym):1);$('sym').value=sym;
+  if(count===2){setSlider('balance',50);buildPair('checker');}
+  cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',zoom||60);setTool('paint');setPaintTool('pencil');redraw();}"""
+# a picture from a data URL into the registry and decoded (as a file opened later would be)
+PH_PUT = """async (url)=>{const id=picPut(url);await picDecode(id);return id;}"""
+# the plain colour class of a pixel of the quad picture: y m c r, or '-' for anything else
+PH_PIX = """(pts)=>{const dpr=cv.width/cv.clientWidth,M=screen(),W=[[255,255,0,'y'],[255,0,255,'m'],[0,255,255,'c'],[255,0,0,'r']];
+  return pts.map(([x,y])=>{const p=P(M,x,y),X=Math.round(p[0]*dpr),Y=Math.round(p[1]*dpr);if(X<3||Y<3||X>=cv.width-3||Y>=cv.height-3)return null;
+    const cls=(a,b)=>{const d=ctx.getImageData(a,b,1,1).data;for(const [r,g,bl,n] of W)if(Math.abs(d[0]-r)<40&&Math.abs(d[1]-g)<40&&Math.abs(d[2]-bl)<40)return n;return '-';};
+    const c=cls(X,Y);return [cls(X-3,Y),cls(X+3,Y),cls(X,Y-3),cls(X,Y+3)].every(v=>v===c)?c:null;});}"""
+
 failures = []
 
 
@@ -2103,6 +2144,104 @@ with page_with_hooks(HOOK) as (page, errors):
     hx.close()
     check("hexagon slides: no page errors", not hx_errs, hx_errs[:3])
 
+    # ----- photos, recipe and drawing: a picture in a tile shows in every copy and mirror image, turned and flipped as they are (pixels on the canvas)
+    PH_SYM = """async ([url,sym])=>{
+      await (@SET@)([sym,1,22]);
+      const id=await (@PUT@)(url);if(!photoPlace(id))return {placed:false};
+      await new Promise(r=>setTimeout(r,120));
+      // pixel classes at random plane points p and at e(p), e one of the pattern's own symmetries (shifts and G.ops): they must agree
+      const pix=(@PIX@);let seed=99;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+      const pts=[],img=[];
+      for(let i=0;i<2500;i++){const [x,y]=toGrid(cv.clientWidth*(0.2+0.6*rnd()),cv.clientHeight*(0.2+0.6*rnd())),op=G.ops[(rnd()*G.ops.length)|0],e=comp([1,0,0,1,G.W*(((rnd()*3)|0)-1),G.H*(((rnd()*3)|0)-1)],op),q=ap(e,x,y);pts.push([x,y]);img.push(q);}
+      const a=pix(pts),b=pix(img);let n=0,bad=0;const seen=new Set();
+      for(let i=0;i<pts.length;i++){if(a[i]===null||b[i]===null)continue;n++;seen.add(a[i]);if(a[i]!==b[i])bad++;}
+      // and against where the picture should be: upright in the tile's own frame, its quarters either side of the middle of the tile's box,
+      // so in a copy that is turned or flipped the quarter that lands on a point is the one the copy's own map says
+      const B=Bm();let n2=0,bad2=0;
+      pts.forEach(([x,y],i)=>{if(a[i]===null||innerMaps().length>1)return;const o=ownerAt(x,y),q=ap(inv(o.t),x,y),bx=B[0]*q[0]+B[2]*q[1],by=B[1]*q[0]+B[3]*q[1],tb=tileBoxB(o.s,B);
+        const cx=(tb[0]+tb[2])/2,cy=(tb[1]+tb[3])/2;if(Math.abs(bx-cx)<1.5||Math.abs(by-cy)<1.5)return;
+        n2++;if(a[i]!==(bx<cx?(by<cy?'y':'c'):(by<cy?'m':'r')))bad2++;});
+      return {placed:true,n,bad,n2,bad2,classes:[...seen].sort().join(''),recs:S.art.length,k:S.art[0].g.k,sym:S.sym,own:S.art.every(r=>r.g===S.art[0].g)};}""".replace("@SET@", PH_SET.strip()).replace("@PUT@", PH_PUT.strip()).replace("@PIX@", PH_PIX.strip())
+    for sym in ("p1", "p2", "p4", "pgg", "pm", "p4g", "p6m", "p31m"):
+        url = page.evaluate(PH_QUAD)
+        r = page.evaluate(PH_SYM, [url, sym])
+        check(f"photos, {sym}: a photo placed in a tile is one record, and the picture on screen agrees with the pattern's own symmetries ({r.get('n2')} sample points, none for a kaleidoscope's inner mirrors: every copy shows it, upright in the tile's own frame and turned and flipped with the copy)",
+              r.get("placed") and r["recs"] == 1 and r["k"] == "photo" and r["n"] > 80 and r["bad"] <= r["n"] * 0.03 and len(r["classes"]) >= 3 and (sym == "p6m" or r["n2"] > 80) and r["bad2"] <= r["n2"] * 0.03, r)
+    # ----- photos, recipe: what the recipe holds, where it lies, and what undo, redo and hide do
+    page.evaluate(PH_SET, ["p1", 1, 45])
+    url = page.evaluate(PH_QUAD)
+    PH_QPTS = """()=>{const g=S.art[0].g,Bi=invA(Bm());return [[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]].map(([a,b])=>{const x=a*g.F[0]+b*g.F[2],y=a*g.F[1]+b*g.F[3];return [g.o[0]+Bi[0]*x+Bi[2]*y,g.o[1]+Bi[1]*x+Bi[3]*y];});}"""
+    r = page.evaluate("""async (url)=>{
+      const id=await (%s)(url),n0=S.art.length;photoPlace(id);const g=S.art[0].g,out={};
+      out.recipe=JSON.stringify(Object.keys(g).sort());out.id=g.id===id;out.o=g.o.length===2&&g.F.length===4;out.recs=S.art.length-n0;
+      out.picked=!!sel&&sel.items.length===1&&sel.items[0].g===g;out.tool=paintTool;out.name=objNames([g])[0];
+      undo();out.undone=S.art.length===0;redo();out.redone=S.art.length===1&&S.art[0].g.id===id&&PICS.has(id);
+      return out;}""" % PH_PUT.strip(), url)
+    check("photos: the recipe is {k,id,o,F} (no colour), one record, picked with Select at once, named Photo, and Undo and Redo take it away and bring it back with its picture",
+          r["recipe"] == '["F","id","k","o"]' and r["id"] and r["o"] and r["recs"] == 1 and r["picked"] and r["tool"] == "select" and r["name"] == "Photo" and r["undone"] and r["redone"], r)
+    page.wait_for_timeout(150)
+    pts = page.evaluate(PH_QPTS)
+    shown = page.evaluate("(%s)" % PH_PIX.strip(), pts)
+    check("photos: the four quarters of the picture show on the canvas as yellow, magenta, cyan and red, top left to bottom right", shown == ["y", "m", "c", "r"], shown)
+    page.evaluate("""()=>{const g=S.art[0].g;S.art=artWith(S.art,new Map([[g,{...g,hd:1}]]));redraw();}""")
+    page.wait_for_timeout(150)
+    hid = page.evaluate("(%s)" % PH_PIX.strip(), pts)
+    check("photos: a hidden photo (hd) is left out of the drawing: the canvas shows the tile's own colour again", hid == ["-"] * 4, hid)
+    page.evaluate("""()=>{const g=S.art[0].g,h={...g};delete h.hd;S.art=artWith(S.art,new Map([[g,h]]));redraw();}""")
+    page.wait_for_timeout(150)
+    back = page.evaluate("(%s)" % PH_PIX.strip(), pts)
+    check("photos: shown again, the photo is back", back == ["y", "m", "c", "r"], back)
+    # ----- photos, two tiles: a photo belongs to one of them, however big it is made, and never spills into the other (pixels on the canvas)
+    PH_TWO = """async ([url,scale])=>{
+      await (@SET@)(['p1',2,45]);
+      const grid=[];for(let i=1;i<28;i++)for(let j=1;j<28;j++)grid.push([cv.clientWidth*i/28,cv.clientHeight*j/28]);
+      const rgb=()=>{const dpr=cv.width/cv.clientWidth;return grid.map(([x,y])=>{const d=ctx.getImageData(Math.round(x*dpr),Math.round(y*dpr),1,1).data;return [d[0],d[1],d[2]];});};
+      const owners=grid.map(([x,y])=>{const g=toGrid(x,y);return ownerAt(g[0],g[1]).s;});
+      redraw();await new Promise(r=>setTimeout(r,200));
+      const before=rgb(),id=await (@PUT@)(url);
+      photoPlace(id);const s0=S.art[0].s;
+      let g=S.art[0].g;
+      // made much bigger with the same change Select makes (a stretch about the photo's middle): its records are made again
+      const A=[scale,0,0,scale,g.o[0]*(1-scale),g.o[1]*(1-scale)],g2=affineRecipe(g,A);S.art=artWith(S.art,new Map([[g,g2]]));
+      redraw();await new Promise(r=>setTimeout(r,200));
+      const after=rgb(),near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])<30;
+      let inA=0,inAchanged=0,outB=0,outBchanged=0;
+      grid.forEach((_,i)=>{if(owners[i]===s0){inA++;if(!near(before[i],after[i]))inAchanged++;}else{outB++;if(!near(before[i],after[i]))outBchanged++;}});
+      return {s0,recs:S.art.map(r=>r.s),inA,inAchanged,outB,outBchanged,size:g2.F[0]/g.F[0]};}""".replace("@SET@", PH_SET.strip()).replace("@PUT@", PH_PUT.strip())
+    url = page.evaluate(PH_QUAD)
+    for scale in (1, 4):
+        r = page.evaluate(PH_TWO, [url, scale])
+        check(f"photos, two tiles: a photo{' made 4 times bigger' if scale == 4 else ''} is one record on its own tile ({r['s0']}); the pixels of the other tile are unchanged ({r['outB'] - r['outBchanged']} of {r['outB']} sample points; the few that differ lie on the tiles' shared edge) and the photo's own tile is covered by it ({r['inAchanged']} of {r['inA']} changed)",
+              r["recs"] == [r["s0"]] and r["outB"] > 100 and r["outBchanged"] <= r["outB"] * 0.03 and r["inA"] > 100 and r["inAchanged"] >= r["inA"] * 0.9, r)
+    # ----- photos, exact shapes: the Inside rule (the tile it lies on and the twins on every placement of its shape; no paint mode), checked on Windswept and Clock faces
+    PH_FIX = """async ([url,sym,mode])=>{
+      await (@SET@)([sym,1,40]);setPaintMode(mode);
+      const id=await (@PUT@)(url);photoPlace(id);await new Promise(r=>setTimeout(r,200));
+      const g=S.art[0].g,shape=s=>G.kinds[s].shape,recS=S.art.map(r=>r.s).sort((a,b)=>a-b),first=recS[0],
+        twins=G.kinds.map((k,s)=>s).filter(s=>shape(s)===shape(first));
+      // every tile in view: its middle (a point inside it, off the picture's own centre), and the colour class there
+      const vc=[[0,0],[cv.clientWidth,0],[0,cv.clientHeight],[cv.clientWidth,cv.clientHeight]].map(([x,y])=>toGrid(x,y)),xs=vc.map(v=>v[0]),ys=vc.map(v=>v[1]),cs=FIXED.copiesIn(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys),new Map()),pts=[],shp=[];
+      for(const o of cs){const q=G.polys[o.s].map(p=>ap(o.t,p[0],p[1])),cx=q.reduce((t,p)=>t+p[0],0)/q.length,cy=q.reduce((t,p)=>t+p[1],0)/q.length;
+        for(const v of [0,1]){const w=q[(v+1)%q.length],mx=(q[v][0]+w[0])/2,my=(q[v][1]+w[1])/2;pts.push([cx+0.6*(mx-cx)+0.07*(q[v][0]-cx),cy+0.6*(my-cy)+0.07*(q[v][1]-cy)]);shp.push(shape(o.s));}}
+      const cls=(@PIX@)(pts);
+      const onShape=[],offShape=[];cls.forEach((c,i)=>{if(c===null)return;(shp[i]===shape(first)?onShape:offShape).push(c);});
+      return {recS,twins,pm:g.pm,keys:Object.keys(g).sort().join(),on:onShape.length,onPhoto:onShape.filter(c=>c!=='-').length,off:offShape.length,offPhoto:offShape.filter(c=>c!=='-').length};}""".replace("@SET@", PH_SET.strip()).replace("@PUT@", PH_PUT.strip()).replace("@PIX@", PH_PIX.strip())
+    for sym in ("x33336", "x4612", "x3464"):
+        base = None
+        for mode in ("i", "f", "s"):
+            r = page.evaluate(PH_FIX, [url, sym, mode])
+            if base is None:
+                base = r
+            check(f"photos, {sym}, paint mode {mode}: a photo is one record on each placement of its shape ({len(r['twins'])}), has no paint mode, shows on every tile of that shape ({r['onPhoto']} of {r['on']}) and on no other ({r['offPhoto']} of {r['off']})",
+                  r["recS"] == r["twins"] and r["pm"] is None and r["keys"] == "F,id,k,o" and r["on"] >= 2 and r["onPhoto"] >= r["on"] * 0.9 and r["offPhoto"] == 0 and r["recS"] == base["recS"], r)
+    page.evaluate("setPaintMode('i')")
+    # moved and sized with Select's own change: it stays with the tile it lies on, in the same set of records
+    r = page.evaluate("""async ([url,SET,PUT])=>{
+      await eval(SET)(['x33336',1,50]);setPaintMode('s');const id=await eval(PUT)(url);photoPlace(id);
+      const g=S.art[0].g,was=S.art.map(r=>r.s).sort((a,b)=>a-b).join();
+      const A=[1.4,0,0,1.4,g.o[0]*(-0.4)+2,g.o[1]*(-0.4)+1],g2=affineRecipe(g,A);S.art=artWith(S.art,new Map([[g,g2]]));
+      const now=S.art.map(r=>r.s).sort((a,b)=>a-b).join();setPaintMode('i');return {was,now,pm:S.art[0].g.pm};}""", [url, PH_SET.strip(), PH_PUT.strip()])
+    check("photos, exact shapes: moved and made bigger (Select's change) with Spin in hand, the photo keeps the same records and still has no paint mode", r["was"] == r["now"] and r["pm"] is None, r)
     # ----- fine pairs (phase 13 step 3b): hexagons and diamonds on the fine triangle grid
     page.evaluate("localStorage.clear()")
     page.reload()

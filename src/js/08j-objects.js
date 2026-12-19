@@ -139,7 +139,7 @@ function objColourWord(c,op){
 }
 // the colour word of a recipe: rainbow, a gradient's first stop, else its colour
 function objColour(g){
-  if(g.e)return '';
+  if(g.e||g.k==='photo')return '';
   if(g.cs&&new Set(g.cs).size>1)return 'rainbow';
   if(g.st)return objColourWord(g.st[0][1]);
   return objColourWord(g.c,g.op);
@@ -154,6 +154,7 @@ function objKind(g){
     return ['line','Line'];
   }
   if(g.k==='stamp')return ['stamp','Stamp'];
+  if(g.k==='photo')return ['photo','Photo'];
   if(g.k==='rect')return [g.f?'shape':'rectangle',g.f?'Filled rectangle':'Rectangle'];
   if(g.k==='ellipse')return [g.f?'shape':'ellipse',g.f?'Filled ellipse':'Ellipse'];
   if(g.k==='dots')return ['speckle','Speckle'];
