@@ -7,9 +7,8 @@ Write everything so that the next exact tiling is mostly one data entry in `02d`
 ## 1. Always on
 - `FIXED` joins `GRIDS` for good. Surprise me, Fit my shape, breeding and the seeded checks keep skipping `fixed` kinds, so no fingerprint may change.
 - The key goes into files for ever, so rename it now: `x4612` (x = exact, then the corner code), later `x31212` and so on.
-- Names: nickname **Carousel** (Opus's pick, the owner may change it; the prototype's "Cartwheel" is the name of a Penrose pattern, and "Kepler tiling" is
-  taken by the octagon pair), descriptive **12-gons, hexagons, squares**, maths **4.6.12**, orbifold `*632`. The tooltip credits Kepler, 1619. Words people may search
-  go in `was`: Kepler, dodecagon, 12-gon, Archimedean.
+- Names (the naming panel, 2026-12-19, `I14-exact-names.md`): nickname **Clock faces**, plain name **12-gons, hexagons, squares**, maths line **p6m** (the group only, as on every card), orbifold `*632`.
+  The tooltip adds "corners 4.6.12" after the orbifold, says what that means, and credits Kepler, 1619. Search words in `was`: Kepler, dodecagon, 12-gon, Archimedean, 4.6.12, truncated trihexagonal.
 
 ## 2. The library card
 - Unsculptables tab: a second group under Kaleidoscopes, "Exact shapes" (small text: "true straight sides, at any angle"). Picture by `tools/make_repeats.py` in the

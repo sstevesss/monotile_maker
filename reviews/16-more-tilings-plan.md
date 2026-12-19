@@ -8,16 +8,17 @@ The geometry is worked out and tested: `tools/sketch_exact_tilings.py` (picture 
 
 | Key | Nickname | Plain name | Maths | Orbifold | Tiles in a repeat | Corner angle | Spin turns |
 |---|---|---|---|---|---|---|---|
-| `x31212` | Portholes | 12-gons and triangles | 3.12.12 | *632 | 1 + 2 | 60 | 6 |
-| `x3464` | Garland | Hexagons, squares, triangles | 3.4.6.4 | *632 | 1 + 3 + 2 | 60 | 6 |
-| `x33336` | Catherine wheel | Hexagons ringed by triangles | 3.3.3.3.6 | 632 | 1 + 8 (two kinds of place: 6 and 2, one shape) | 60 | 6 |
-| `x33434` | Tumblers | Tilted squares and triangles | 3.3.4.3.4 | 4*2 | 2 + 4 | 90 | 4 |
-| `xcairo` | Cairo | Street-paving pentagons | V3.3.4.3.4 | 4*2 | 4 | 90 | 4 |
-| `xfloret` | Floret | Petal pentagons | V3.3.3.3.6 | 632 | 6 | 60 | 6 |
-| `xkites` | Kite rings | Six-kite rings | V3.4.6.4 | *632 | 6 | 60 | 6 |
+| `x31212` | Poker chips | 12-gons & triangles | p6m · corners 3.12.12 | *632 | 1 + 2 | 60 | 6 |
+| `x3464` | Picture frames | Hexagons, squares, triangles | p6m · corners 3.4.6.4 | *632 | 1 + 3 + 2 | 60 | 6 |
+| `x33336` | Windswept | Hexagons & leaning triangles | p6 · corners 3.3.3.3.6 | 632 | 1 + 8 (two kinds of place: 6 and 2, one shape) | 60 | 6 |
+| `x33434` | Seesaw | Tipped squares & triangles | p4g · corners 3.3.4.3.4 | 4*2 | 2 + 4 | 90 | 4 |
+| `xcairo` | Cairo paving | Pentagons in fours | p4g · dual of 3.3.4.3.4 | 4*2 | 4 | 90 | 4 |
+| `xfloret` | Daisies | Pentagons in sixes | p6 · dual of 3.3.3.3.6 | 632 | 6 | 60 | 6 |
+| `xkites` | Hex stars | Kites in sixes | p6m · dual of 3.4.6.4 | *632 | 6 | 60 | 6 |
 
-(The nicknames are Opus's; the owner may change them. "Cairo" and "floret" are the tilings' own usual names. Kepler drew the first four's family in 1619: say so in
-the tooltips of those four only. Maths line for the last three: the V means "made by joining the middles of" the tiling named after it; explain in the tooltip.)
+Names: the naming panel, 2026-12-19 (`reviews/I14-panel/`; result in `reviews/I14-exact-names.md`). In the table's Maths column only the group (`p6m`) goes on the card's maths line; the corner code or
+"dual of ..." goes in the tooltip after the orbifold, and is searchable. Tooltip sentences: `I14-panel/round2-mathematician.md`. Kepler (1619) is credited in the tooltips of the first four and of Clock faces,
+not on the last three. The common names (Cairo tiling, floret, snub square...) go in `was` for searching.
 
 ## What needs care
 - **Corner angle 90** for two of them: the angle is per grid today (`FIXED.angle`), so it must come from the kind.
@@ -27,7 +28,7 @@ the tooltips of those four only. Maths line for the last three: the V means "mad
 - **`x33434`'s two squares** are linked by a flip (a glide), so art on one shows mirrored on the other in Inside and Flow. The same goes for Cairo: its four pentagons are linked by quarter turns, which is fine.
 - **Colours:** up to 9 tiles in a repeat. Tiles that touch along a side must never share a colour (check it for all eight tilings). Keep the family look: one colour family per shape.
 - **Modes that do nothing:** when a mode gives the same result as another for a tiling, still show it, but do not claim otherwise in the tooltips.
-- Library: the "Exact shapes" group then holds eight cards. Order: Carousel, Portholes, Garland, Catherine wheel, Tumblers, Cairo, Floret, Kite rings. Pictures by `tools/make_repeats.py`.
+- Library: the "Exact shapes" group then holds eight cards. Order: Clock faces, Poker chips, Picture frames, Windswept, Seesaw, Cairo paving, Daisies, Hex stars. Pictures by `tools/make_repeats.py`.
 
 ## Checks
 Loop the existing exact-shape checks over all eight: areas, one owner per random point, `ownerAt` and `copiesIn` agree, each mode by pixels (Spin by its own number of turns), file
