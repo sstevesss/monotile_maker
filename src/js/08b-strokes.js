@@ -445,7 +445,7 @@ let hasFor=null,hasSet=new Set();
 function artHas(s,id){const art=S.art||NOART;if(hasFor!==art){hasFor=art;hasSet=new Set();for(const r of art){hasSet.add(r.s);hasSet.add(r.s+'|'+lyOf(r.g));}}
   return hasSet.has(id===undefined?s:s+'|'+id);}
 // a layer's ready pictures sit at s+2*(id-1) in artPics (layer 1 at s)
-const picAt=(s,id)=>s+2*((id||1)-1);
+const picAt=(s,id)=>s+3*((id||1)-1);  // (three kinds of tile at most: the exact shapes prototype has three)
 // the box round tile s, in its own B-space
 function tileBoxB(s,B){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -806,6 +806,7 @@ const gridReach=(B,w)=>{const Bi=invA(B);return w*(Math.hypot(Bi[0],Bi[1])+Math.
 // (units: an optional set of lattice units already looked at, skipped, for many overlapping boxes)
 function copiesIn(x0,y0,x1,y1,seen,units,pad=2){
   const fresh=[];x0=Math.floor(x0)-pad;y0=Math.floor(y0)-pad;x1=Math.min(Math.ceil(x1)+pad,x0+4*S.N);y1=Math.min(Math.ceil(y1)+pad,y0+4*S.N);
+  if(G.fixed)return FIXED.copiesIn(x0,y0,x1,y1,seen);  // exact shapes (02d): the copies whose boxes meet the area
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     if(units){
       if(units.m){const i=(y-units.y0)*units.w+x-units.x0;if(units.m[i])continue;units.m[i]=1;}
@@ -845,7 +846,14 @@ function steadied(g){
 function strokeBegin(g){drag.art={g,seen:new Map(),recs:[]};g.live=true;}
 // the stroke now also covers this grid box (already widened by the brush)
 function strokeReach(x0,y0,x1,y1){
-  const a=drag.art,fresh=copiesIn(x0,y0,x1,y1,a.seen);
+  const a=drag.art;
+  // exact shapes (02d): by default a stroke belongs to the tile under its first place and is cut at that tile's edge (it shows on every
+  // tile of that shape, turned with it); with &flow it paints every tile it passes over, as everywhere else
+  let fresh;
+  if(G.fixed&&!fixedFlow()){
+    fresh=[];
+    if(!a.seen.size){const o=GRID.ownerAt((x0+x1)/2,(y0+y1)/2);a.seen.set(tileKey(o.s,o.t),o);fresh.push(o);}
+  }else fresh=copiesIn(x0,y0,x1,y1,a.seen);
   for(const o of fresh)a.recs.push({s:o.s,T:inv(o.t),g:a.g});
   if(fresh.length||S.art===drag.start.art)S.art=drag.start.art.concat(a.recs);
 }
@@ -1433,8 +1441,8 @@ function moveArt(art,fwd,smooth,again){
     const u=pairKey(x,y);let e=known.get(u);
     if(!e){
       const ids=[];
-      for(const c of GRID.inUnit(x,y)){
-        const o=owner(c[0],c[1]),k=tileKey(o.s,o.t);let n=cid.get(k);
+      for(const c of G.fixed?FIXED.unit(x,y):GRID.inUnit(x,y)){
+        const o=G.fixed?c:owner(c[0],c[1]),k=tileKey(o.s,o.t);let n=cid.get(k);
         if(n===undefined){n=cps.length;cid.set(k,n);cps.push(o);if(n>=stamp.length){const w=new Int32Array(stamp.length*2);w.set(stamp);stamp=w;}}
         if(ids.indexOf(n)<0)ids.push(n);
       }

@@ -51,10 +51,10 @@ function setTool(t){
   if(HINTS[t])$('toolHint').textContent=HINTS[t];
   cv.style.cursor=t==='pan'?'grab':'crosshair';
   showPage(t==='paint'?'Draw':t==='pan'?'View':'Shape');
-  if(SCULPT[t]&&isLocked())say("This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.");
+  if(SCULPT[t]&&isLocked())say(cantReshape());
 }
 // what people pick (buttons, keys, find): a sculpt tool on a tile that cannot be reshaped says why and leaves the tool in hand as it was
-function pickTool(t){if(SCULPT[t]&&isLocked()){say("This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.");return;}setTool(t);}
+function pickTool(t){if(SCULPT[t]&&isLocked()){say(cantReshape());return;}setTool(t);}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>pickTool(b.dataset.tool));
 $('sculptBtn').onclick=()=>pickTool(sculptWith);
 // Explore is a pop-up (28d). Export opens the export window (32).
@@ -362,7 +362,7 @@ $('chBack').onclick=()=>chBack();$('chStart').onclick=()=>chBack(true);$('chKeep
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('breed').hidden){e.preventDefault();e.stopPropagation();$('closeBreed').click();}},true);
 $('replay').onclick=replay;
-$('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
+$('save').onclick=()=>{if(FIXED_ON){say('Test version: exact shapes. Saving is switched off here.');return;}save('monotile-project.json',JSON.stringify(project()));};
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
 // Keys that belong to what is being edited; every other key is a command (35)

@@ -42,6 +42,7 @@ const shapes=()=>cache||(cache=curveShapes()||outlinesNow());
 // given back (the very same list) while nothing of that differs. Entries of S.h are replaced, never edited in place.
 let outlineMemo=null;
 function outlinesNow(){
+  if(G.fixed)return FIXED.shapes();  // exact shapes (02d): the same polygons every time
   const smooth=val('smooth'),straight=$('straight').checked,b=straight?basis(0):null;
   const key=[S.N,S.sym,S.count,smooth,straight,b?[b.a,b.b,b.c,b.d]:''].join(),m=outlineMemo;
   if(m&&m.key===key&&m.s.length===S.s.length){

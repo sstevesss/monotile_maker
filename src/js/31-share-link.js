@@ -38,6 +38,7 @@ async function linkUnsqueeze(t){
 }
 // a link to what is on screen: {url, dropped (the painting was left out), long (over LINK_MAX even so)}
 async function shareLink(){
+  if(FIXED_ON)throw new Error('Test version: exact shapes. Links are switched off here.');
   const ap=aperOn(),w0=ap?aper.save():project();
   const w={app:w0.app,v:w0.v,mode:w0.mode,design:ap?w0.design:compactDesign(w0.design),meta:{name:w0.meta.name||''}};
   let t=await linkSqueeze(JSON.stringify(w)),dropped=false;

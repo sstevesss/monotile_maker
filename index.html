@@ -1841,6 +1841,135 @@ const FINESQ=(()=>{
 GRIDS.push(FINESQ);
 // the hidden kind-of-repeat menu must know the new kinds (menus set by value)
 for(const v of ['qp4','qp4d','qp4m'])$('sym').append(new Option(FINESQ.names[v][0],v));
+// ---------- exact shapes, hidden prototype (phase 16 step 2: reviews/16-exact-shapes-prototype-plan.md) ----------
+// Only with ?fixed=kepler (or window.FIXED_GRID). Without it this file defines two small helpers and nothing else changes.
+// The idea: the pattern's symmetry maps stay WHOLE NUMBERS in the pattern's own lattice (a 60 degree lattice, like the triangle grid's);
+// only the corners of the shapes are real numbers, and they are only drawn, and tested with point-in-polygon. So comp, inv, same,
+// tileKey and the colours keep working exactly. There are no cells: one stand-in base cell per shape keeps the start-up code happy.
+//
+// Kepler's 4.6.12 (a 12-gon, a hexagon and a square meet at every corner). Lattice basis u = (1,0), v at 60 degrees; the repeat is
+// P x P lattice units (P = 48), the edge a = P/(3+sqrt 3). In real space a lattice point (x,y) is (x + y/2, y sqrt3/2). Per repeat:
+//   species 0: the 12-gon, centre (0,0), first corner at 15 degrees. Placements: I.
+//   species 1: the hexagon, centre (P/3,P/3), first corner at 0 degrees. Placements: I, half turn about the origin.
+//   species 2: the square, centre (P/2,0), first corner at 45 degrees. Placements: I, R60, R120 about the origin.
+// (areas: 11.196 + 2 x 2.598 + 3 x 1 = 19.392 a^2 = the repeat's 0.866 P^2)
+// The three maps R60 = [0,1,-1,1,0,0] and R120 = [-1,1,-1,0,0,0] are exact quarter... sixth turns in this lattice.
+const FIXED_ON=/[?&]fixed=kepler\b/.test(location.search)||!!window.FIXED_GRID;
+// strokes: by default a stroke belongs to the tile it starts on and is cut at that tile's edge (and shows on every tile of the same
+// shape, turned with it); with &flow (or window.FIXED_FLOW) it also paints each other tile it passes over, as the rest of the app does
+const fixedFlow=()=>/[?&]flow\b/.test(location.search)||!!window.FIXED_FLOW;
+// the placements (maps) of tile kind s inside one repeat: per kind for a fixed pattern, the group's maps for every other
+const opsFor=s=>G.opsOf?G.opsOf[s]:G.ops;
+// the box [x0,x1,y0,y1] round the box (x0,y0)-(x1,y1) after the map op (all four corners: op may turn it)
+const boxUnder=(op,x0,y0,x1,y1)=>{const q=[ap(op,x0,y0),ap(op,x1,y0),ap(op,x0,y1),ap(op,x1,y1)],xs=q.map(p=>p[0]),ys=q.map(p=>p[1]);
+  return [Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];};
+const FIXED=(()=>{
+  const SQ3=Math.sqrt(3),R60=[0,1,-1,1,0,0],R120=[-1,1,-1,0,0,0],HALF=[-1,0,0,-1,0,0],NB=16,EPS=1e-9;
+  const memo=new Map();
+  // a regular polygon: centre (lattice), n corners on a circle of radius r (real units), the first at angle a0 degrees; corners in
+  // lattice coordinates, turning the same way as the other grids' outlines (positive cross product)
+  const regular=(cx,cy,n,r,a0)=>{
+    const X=cx+cy/2,Y=cy*SQ3/2,out=[];
+    for(let i=0;i<n;i++){const a=(a0+360*i/n)*Math.PI/180,x=X+r*Math.cos(a),y=Y+r*Math.sin(a),v=2*y/SQ3;out.push([x-v/2,v]);}
+    return out;
+  };
+  const box=pts=>{let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const p of pts){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}return [x0,x1,y0,y1];};
+  // everything about a pattern of repeat P, worked out once
+  function build(P){
+    if(memo.has(P))return memo.get(P);
+    const a=P/(3+SQ3),polys=[regular(0,0,12,a/(2*Math.sin(Math.PI/12)),15),regular(P/3,P/3,6,a,0),regular(P/2,0,4,a/Math.SQRT2,45)],
+      opsOf=[[I],[I,HALF],[I,R60,R120]];
+    // every placed copy inside the repeat's own frame: its polygon, its box, its map; and the shifts that put it near the repeat
+    const base=[];
+    polys.forEach((poly,s)=>opsOf[s].forEach((op,j)=>{
+      const pts=poly.map(p=>ap(op,p[0],p[1])),b=box(pts);
+      for(let m=Math.floor(-b[1]/P);m<=Math.ceil((P-b[0])/P);m++)for(let n=Math.floor(-b[3]/P);n<=Math.ceil((P-b[2])/P);n++){
+        const sh=pts.map(p=>[p[0]+m*P,p[1]+n*P]),bb=box(sh);
+        if(bb[1]<0||bb[0]>P||bb[3]<0||bb[2]>P)continue;
+        base.push({s,t:comp([1,0,0,1,m*P,n*P],op),pts:sh,box:bb});
+      }
+    }));
+    // buckets over the repeat: which copies could cover a point of each
+    const bk=[];for(let i=0;i<NB*NB;i++)bk.push([]);
+    for(const c of base)for(let i=Math.max(0,Math.floor(c.box[0]/P*NB));i<=Math.min(NB-1,Math.floor(c.box[1]/P*NB));i++)
+      for(let j=Math.max(0,Math.floor(c.box[2]/P*NB));j<=Math.min(NB-1,Math.floor(c.box[3]/P*NB));j++)bk[j*NB+i].push(c);
+    const info={P,polys,opsOf,base,bk};memo.set(P,info);return info;
+  }
+  // how far inside a convex polygon (corners in turning order) a point is: the least of the sides' cross products, in units of
+  // length; >= 0 inside (negative: outside, by that far)
+  function depth(pts,x,y){
+    let m=Infinity;
+    for(let i=0,n=pts.length;i<n;i++){const p=pts[i],q=pts[(i+1)%n],e=((q[0]-p[0])*(y-p[1])-(q[1]-p[1])*(x-p[0]))/Math.hypot(q[0]-p[0],q[1]-p[1]);if(e<m)m=e;}
+    return m;
+  }
+  return {
+    name:'fixed',
+    groups:{
+      kepler:N=>{const f=build(N);return {W:N,H:N,ops:[I],opsOf:f.opsOf,polys:f.polys,fixed:true,locked:true,P:N};}
+    },
+    freeAngle:{},
+    angle:60,
+    sizes:[48],
+    cells:'triangles',
+    names:{kepler:['Kepler 4.6.12','A 12-sided shape, a hexagon and a square meet at every corner. The shapes are fixed (exact), so you paint them: what you paint on one shows on every shape of that kind, turned with it','Cartwheel','p6m','*632']},
+    brushUnit:()=>1,
+    cellArea:0.5,
+    kernel:1,
+    // one stand-in cell per shape (so S.s = [0,1,2] and S.h are all I); nothing asks for the cells of a fixed pattern
+    base:()=>[[0,0],[1,0],[2,0]],
+    centre:(x)=>{const f=build(FIXED.P),b=box(f.polys[x]);return [(b[0]+b[1])/2,(b[2]+b[3])/2];},
+    P:48,
+    cellAt:()=>[0,0],
+    ownerAt(px,py){
+      const P=FIXED.P,f=build(P),m=Math.floor(px/P),n=Math.floor(py/P),x=px-m*P,y=py-n*P,
+        list=f.bk[Math.min(NB-1,Math.max(0,Math.floor(y/P*NB)))*NB+Math.min(NB-1,Math.max(0,Math.floor(x/P*NB)))];
+      let best=null,bd=-Infinity;
+      for(let i=0;i<list.length;i++){const c=list[i],d=depth(c.pts,x,y);if(d>=-EPS)return {s:c.s,t:[c.t[0],c.t[1],c.t[2],c.t[3],c.t[4]+m*P,c.t[5]+n*P]};if(d>bd){bd=d;best=c;}}
+      // (a point on an edge that rounding put just outside both: the nearest copy takes it, never nothing)
+      return {s:best.s,t:[best.t[0],best.t[1],best.t[2],best.t[3],best.t[4]+m*P,best.t[5]+n*P]};
+    },
+    key:(px,py)=>Math.floor(px)+','+Math.floor(py),
+    id:(px,py)=>Math.floor(px)*65536+Math.floor(py),
+    inUnit:()=>[],
+    slots:()=>1,
+    wrap:()=>[0,0,0],
+    lookupFor:()=>()=>({k:0,g:I}),
+    steps:()=>[],
+    types:[0],type:()=>0,
+    near:()=>[],
+    boundary(){},
+    around:()=>[],
+    corners:()=>[],
+    vertexNb:()=>[],
+    vertexSteps:[],
+    clamp:(x,y,px,py)=>[px,py],
+    raster(){},
+    blend:()=>[0,0],
+    basis:SQUARE.basis,
+    // every placed copy that meets the box [x0,x1] x [y0,y1] (lattice units, boxes of the shapes: a few more than touch it), as
+    // {s,t}, new ones added to the map seen (tileKey -> copy) and returned
+    copiesIn(x0,y0,x1,y1,seen){
+      const P=FIXED.P,f=build(P),out=[];
+      for(let m=Math.floor(x0/P)-1;m<=Math.floor(x1/P);m++)for(let n=Math.floor(y0/P)-1;n<=Math.floor(y1/P);n++)
+        for(const c of f.base){
+          const b=c.box;if(b[1]+m*P<x0||b[0]+m*P>x1||b[3]+n*P<y0||b[2]+n*P>y1)continue;
+          const t=[c.t[0],c.t[1],c.t[2],c.t[3],c.t[4]+m*P,c.t[5]+n*P],key=tileKey(c.s,t);
+          if(!seen.has(key)){const o={s:c.s,t};seen.set(key,o);out.push(o);}
+        }
+      return out;
+    },
+    // the copies that could lie on the unit [x,x+1) x [y,y+1)
+    unit(x,y){const seen=new Map();FIXED.copiesIn(x,y,x+1,y+1,seen);return [...seen.values()];},
+    // the polygons as shapes() gives them (the same objects every time): every corner is a junction of three shapes
+    shapes(){const f=build(FIXED.P);return f.shapesMemo||(f.shapesMemo=f.polys.map(p=>[{pts:p,chord:p.slice(),raw:p,js:[...p.keys()]}]));},
+    depth
+  };
+})();
+if(FIXED_ON){
+  GRIDS.push(FIXED);
+  // the hidden kind-of-repeat menu must know the new kind (menus set by value)
+  $('sym').append(new Option(FIXED.names.kepler[0],'kepler'));
+}
 // ---------- tile state ----------
 // Every set of matching cells has one base cell in the N x N tile. For base cell k we store
 // which species and which copy owns it, so gaps and overlaps are impossible by construction.
@@ -1862,7 +1991,7 @@ function setup(N,sym){
 function fresh(N,sym,count){
   if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
   setup(N,sym);$('detail').value=N;
-  S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};
+  S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>G.fixed?k:count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};
   const shape=GRID.start&&GRID.start(G);if(shape)startTile(shape);
   pristine=copy(S);
 }
@@ -1896,7 +2025,9 @@ const ownerAt=(px,py)=>GRID.ownerAt(px,py);
 const is=(o,t)=>o.s===t.s&&same(o.t,t.t);
 // one number per tile copy (species s, map t), faster than text keys. Every group's maps have turning
 // parts made of -1, 0 and 1 and whole-number shifts well under a million, so no two copies share a number.
-const tileKey=(s,t)=>s+2*((t[0]+1)+3*((t[1]+1)+3*((t[2]+1)+3*(t[3]+1))))+162*((t[4]+1048576)+2097152*(t[5]+1048576));
+// Room for 16 kinds (the exact-shapes prototype has three): s < 16, the turning part (81 values) times 16, the shifts times 1296.
+// Largest value: 15 + 16*80 + 1296*(2097151 + 2097152*2097151) = 5.7e15, under 2^53 = 9.007e15.
+const tileKey=(s,t)=>s+16*((t[0]+1)+3*((t[1]+1)+3*((t[2]+1)+3*(t[3]+1))))+1296*((t[4]+1048576)+2097152*(t[5]+1048576));
 // give cell (x,y), and every matching cell, to tile "target" as seen from here
 function assign(x,y,target){const {k,g}=lookup(x,y);S.s[k]=target.s;S.h[k]=comp(inv(g),target.t);}
 // the cells of the central copy of species s
@@ -1927,8 +2058,9 @@ function components(s){
   return out.sort((a,b)=>b.length-a.length);
 }
 // Kinds of repeat whose every edge is a mirror (pmm, p3m1): with one tile its shape cannot change ("locked").
-const isLocked=()=>!!(G&&G.locked)&&S.count===1;
-const lockText=()=>G.inner?"Every edge of this tile is a mirror, so its shape can't change. Paint it: what you paint is mirrored inside it too, like a kaleidoscope."
+const isLocked=()=>!!(G&&G.locked)&&(S.count===1||!!G.fixed);  // a fixed pattern (exact shapes prototype, 02d) is locked whatever the count
+const cantReshape=()=>G.fixed?"This tile can't be reshaped: its shape is fixed. Paint it.":"This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.";
+const lockText=()=>G.fixed?"This tile's shape is fixed (exact straight sides), so it can't be reshaped. Paint it: what you paint on one shape shows on every shape of that kind.":G.inner?"Every edge of this tile is a mirror, so its shape can't change. Paint it: what you paint is mirrored inside it too, like a kaleidoscope."
   :"Every edge of this tile is a mirror, so its shape can't change. Paint it, or switch to Two tiles to split it into two shapes you can sculpt.";
 const lockedSay=()=>{if(!isLocked())return false;say(lockText());return true;};
 // Kaleidoscopes (p4m, p6m): paint is mirrored inside the tile too. G.inner holds those maps for the starting tile;
@@ -2077,6 +2209,7 @@ const shapes=()=>cache||(cache=curveShapes()||outlinesNow());
 // given back (the very same list) while nothing of that differs. Entries of S.h are replaced, never edited in place.
 let outlineMemo=null;
 function outlinesNow(){
+  if(G.fixed)return FIXED.shapes();  // exact shapes (02d): the same polygons every time
   const smooth=val('smooth'),straight=$('straight').checked,b=straight?basis(0):null;
   const key=[S.N,S.sym,S.count,smooth,straight,b?[b.a,b.b,b.c,b.d]:''].join(),m=outlineMemo;
   if(m&&m.key===key&&m.s.length===S.s.length){
@@ -2139,11 +2272,15 @@ let MONO,COLS;
 // with two species, each gets its own family of shades
 function useTheme(name){
   MONO=THEMES[name]||THEMES.Classic;
-  COLS=[0,1].map(i=>[MONO[i],mix(MONO[i],0,0.2),mix(MONO[i],255,0.28),mix(MONO[i],0,0.38)]);
+  COLS=[0,1,2].map(i=>[MONO[i],mix(MONO[i],0,0.2),mix(MONO[i],255,0.28),mix(MONO[i],0,0.38)]);
   showTileInks();
 }
 useTheme('Classic');
 function colour(s,g){
+  if(G.fixed){  // exact shapes (02d): each kind of shape has its own shades, one for each way it is placed
+    const ops=G.opsOf[s],j=ops.findIndex(o=>o[0]===g[0]&&o[1]===g[1]&&o[2]===g[2]&&o[3]===g[3]),c=COLS[s][j<0?0:j];
+    return nightOn()?mix(c,8,0.78):c;
+  }
   const op=G.ops.findIndex(o=>o[0]===g[0]&&o[1]===g[1]&&o[2]===g[2]&&o[3]===g[3]&&mod(g[4]-o[4],G.W)===0&&mod(g[5]-o[5],G.H)===0);
   const o=G.ops[op],m=(g[4]-o[4])/G.W,n=(g[5]-o[5])/G.H;
   const i=G.paint4?G.paint4[op]:G.ops.length===1?mod(m,2)+2*mod(n,2):G.ops.length===2?op+2*mod(m+n,2):op,list=S.count===1?MONO:COLS[s];
@@ -2162,8 +2299,9 @@ function instances(M,W,H){
   shapes().forEach((loops,s)=>{
     const all=loops.flatMap(l=>l.pts);if(!all.length)return;
     const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),box=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
-    for(const op of G.ops){
-      const a=ap(op,box[0],box[2]),b=ap(op,box[1],box[3]),ax=Math.min(a[0],b[0]),bx=Math.max(a[0],b[0]),ay=Math.min(a[1],b[1]),by=Math.max(a[1],b[1]);
+    for(const op of opsFor(s)){
+      const a=ap(op,box[0],box[2]),b=ap(op,box[1],box[3]);let ax=Math.min(a[0],b[0]),bx=Math.max(a[0],b[0]),ay=Math.min(a[1],b[1]),by=Math.max(a[1],b[1]);
+      if(G.opsOf)[ax,bx,ay,by]=boxUnder(op,box[0],box[2],box[1],box[3]);  // (turned shapes: the box of all four corners)
       for(let m=Math.ceil((x0-bx)/G.W);m<=Math.floor((x1-ax)/G.W);m++)
         for(let n=Math.ceil((y0-by)/G.H);n<=Math.floor((y1-ay)/G.H);n++)out.push({s,g:comp([1,0,0,1,m*G.W,n*G.H],op)});
     }
@@ -2198,8 +2336,9 @@ function repeatArt(c,M,dpr,sh,paths,Ly){
     sh.forEach((loops,s)=>{
       if(!artHas(s,id))return;
       let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;for(const l of loops)for(const q of l.pts){if(q[0]<bx0)bx0=q[0];if(q[0]>bx1)bx1=q[0];if(q[1]<by0)by0=q[1];if(q[1]>by1)by1=q[1];}
-      for(const op of G.ops){
-        const a=ap(op,bx0,by0),b=ap(op,bx1,by1),ax=Math.min(a[0],b[0])-1,bx=Math.max(a[0],b[0])+1,ay=Math.min(a[1],b[1])-1,by=Math.max(a[1],b[1])+1;
+      for(const op of opsFor(s)){
+        const a=ap(op,bx0,by0),b=ap(op,bx1,by1);let ax=Math.min(a[0],b[0])-1,bx=Math.max(a[0],b[0])+1,ay=Math.min(a[1],b[1])-1,by=Math.max(a[1],b[1])+1;
+        if(G.opsOf){const q=boxUnder(op,bx0,by0,bx1,by1);ax=q[0]-1;bx=q[1]+1;ay=q[2]-1;by=q[3]+1;}
         for(let m=Math.ceil(-bx/GW);m<=Math.floor((GW-ax)/GW);m++)for(let n=Math.ceil(-by/GH);n<=Math.floor((GH-ay)/GH);n++){
           const g=comp([1,0,0,1,m*GW,n*GH],op);
           x.save();x.setTransform(sx,0,0,sy,0,0);x.transform(...g);x.clip(paths[s]);artDeco(x,s,'screen',id);x.restore();
@@ -3088,7 +3227,7 @@ let hasFor=null,hasSet=new Set();
 function artHas(s,id){const art=S.art||NOART;if(hasFor!==art){hasFor=art;hasSet=new Set();for(const r of art){hasSet.add(r.s);hasSet.add(r.s+'|'+lyOf(r.g));}}
   return hasSet.has(id===undefined?s:s+'|'+id);}
 // a layer's ready pictures sit at s+2*(id-1) in artPics (layer 1 at s)
-const picAt=(s,id)=>s+2*((id||1)-1);
+const picAt=(s,id)=>s+3*((id||1)-1);  // (three kinds of tile at most: the exact shapes prototype has three)
 // the box round tile s, in its own B-space
 function tileBoxB(s,B){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -3449,6 +3588,7 @@ const gridReach=(B,w)=>{const Bi=invA(B);return w*(Math.hypot(Bi[0],Bi[1])+Math.
 // (units: an optional set of lattice units already looked at, skipped, for many overlapping boxes)
 function copiesIn(x0,y0,x1,y1,seen,units,pad=2){
   const fresh=[];x0=Math.floor(x0)-pad;y0=Math.floor(y0)-pad;x1=Math.min(Math.ceil(x1)+pad,x0+4*S.N);y1=Math.min(Math.ceil(y1)+pad,y0+4*S.N);
+  if(G.fixed)return FIXED.copiesIn(x0,y0,x1,y1,seen);  // exact shapes (02d): the copies whose boxes meet the area
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     if(units){
       if(units.m){const i=(y-units.y0)*units.w+x-units.x0;if(units.m[i])continue;units.m[i]=1;}
@@ -3488,7 +3628,14 @@ function steadied(g){
 function strokeBegin(g){drag.art={g,seen:new Map(),recs:[]};g.live=true;}
 // the stroke now also covers this grid box (already widened by the brush)
 function strokeReach(x0,y0,x1,y1){
-  const a=drag.art,fresh=copiesIn(x0,y0,x1,y1,a.seen);
+  const a=drag.art;
+  // exact shapes (02d): by default a stroke belongs to the tile under its first place and is cut at that tile's edge (it shows on every
+  // tile of that shape, turned with it); with &flow it paints every tile it passes over, as everywhere else
+  let fresh;
+  if(G.fixed&&!fixedFlow()){
+    fresh=[];
+    if(!a.seen.size){const o=GRID.ownerAt((x0+x1)/2,(y0+y1)/2);a.seen.set(tileKey(o.s,o.t),o);fresh.push(o);}
+  }else fresh=copiesIn(x0,y0,x1,y1,a.seen);
   for(const o of fresh)a.recs.push({s:o.s,T:inv(o.t),g:a.g});
   if(fresh.length||S.art===drag.start.art)S.art=drag.start.art.concat(a.recs);
 }
@@ -4076,8 +4223,8 @@ function moveArt(art,fwd,smooth,again){
     const u=pairKey(x,y);let e=known.get(u);
     if(!e){
       const ids=[];
-      for(const c of GRID.inUnit(x,y)){
-        const o=owner(c[0],c[1]),k=tileKey(o.s,o.t);let n=cid.get(k);
+      for(const c of G.fixed?FIXED.unit(x,y):GRID.inUnit(x,y)){
+        const o=G.fixed?c:owner(c[0],c[1]),k=tileKey(o.s,o.t);let n=cid.get(k);
         if(n===undefined){n=cps.length;cid.set(k,n);cps.push(o);if(n>=stamp.length){const w=new Int32Array(stamp.length*2);w.set(stamp);stamp=w;}}
         if(ids.indexOf(n)<0)ids.push(n);
       }
@@ -5875,7 +6022,7 @@ function objItems(gs){
   const r0=S.art.find(r=>r.g===gs[0]);if(!r0)return [];
   const M=screen(),mid=toGridM(M,(cv.clientWidth||innerWidth)/2,(cv.clientHeight||innerHeight)/2),c=objCentre(gs),mp=P(M,...mid);
   let best=null,bd=Infinity;
-  for(const op of G.ops)for(const J of innerMaps()){
+  for(const op of opsFor(r0.s))for(const J of innerMaps()){
     const e=comp(op,comp(J,r0.T)),p=ap(e,c[0],c[1]),m0=Math.round((mid[0]-p[0])/G.W),n0=Math.round((mid[1]-p[1])/G.H);
     for(let m=m0-1;m<=m0+1;m++)for(let n=n0-1;n<=n0+1;n++){
       const h=[e[0],e[1],e[2],e[3],e[4]+m*G.W,e[5]+n*G.H],q=P(M,...ap(h,c[0],c[1])),d=(q[0]-mp[0])**2+(q[1]-mp[1])**2;
@@ -7872,6 +8019,7 @@ function openFile(text,name){
 // design from My designs instead (galleryBring, 30).
 let tooBig={};try{tooBig=JSON.parse(localStorage.getItem('monotile-toobig'))||{};}catch(e){}
 function keepLocal(item,text,key){
+  if(FIXED_ON)return;  // the exact shapes test version saves nothing (02d)
   const mark=()=>localStorage.setItem('monotile-toobig',JSON.stringify(tooBig));
   try{localStorage.setItem(item,text);if(tooBig[item]){delete tooBig[item];mark();}}
   catch(e){
@@ -7936,10 +8084,10 @@ function setTool(t){
   if(HINTS[t])$('toolHint').textContent=HINTS[t];
   cv.style.cursor=t==='pan'?'grab':'crosshair';
   showPage(t==='paint'?'Draw':t==='pan'?'View':'Shape');
-  if(SCULPT[t]&&isLocked())say("This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.");
+  if(SCULPT[t]&&isLocked())say(cantReshape());
 }
 // what people pick (buttons, keys, find): a sculpt tool on a tile that cannot be reshaped says why and leaves the tool in hand as it was
-function pickTool(t){if(SCULPT[t]&&isLocked()){say("This tile can't be reshaped: its edges are all mirrors. Paint it, or pick it in Two tiles to sculpt.");return;}setTool(t);}
+function pickTool(t){if(SCULPT[t]&&isLocked()){say(cantReshape());return;}setTool(t);}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>pickTool(b.dataset.tool));
 $('sculptBtn').onclick=()=>pickTool(sculptWith);
 // Explore is a pop-up (28d). Export opens the export window (32).
@@ -8247,7 +8395,7 @@ $('chBack').onclick=()=>chBack();$('chStart').onclick=()=>chBack(true);$('chKeep
 $('closeBreed').onclick=()=>{$('breed').hidden=true;refresh();};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('breed').hidden){e.preventDefault();e.stopPropagation();$('closeBreed').click();}},true);
 $('replay').onclick=replay;
-$('save').onclick=()=>save('monotile-project.json',JSON.stringify(project()));
+$('save').onclick=()=>{if(FIXED_ON){say('Test version: exact shapes. Saving is switched off here.');return;}save('monotile-project.json',JSON.stringify(project()));};
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)openFile(await f.text(),f.name);};
 // Keys that belong to what is being edited; every other key is a command (35)
@@ -11410,7 +11558,7 @@ const SCULPT_OFF="Switched off here: this tile's shape is fixed. Paint it, or pi
 function lockTips(){
   const on=isLocked();
   for(const el of document.querySelectorAll('[data-st],#sculptSeg [data-tool],#sculptBtn,[data-pst]')){
-    if(on){if(el.dataset.tip0===undefined)el.dataset.tip0=el.title;const t=el.dataset.tip0+' '+SCULPT_OFF;if(el.title!==t)el.title=t;}
+    if(on){if(el.dataset.tip0===undefined)el.dataset.tip0=el.title;const t=el.dataset.tip0+' '+(G.fixed?"Switched off here: this tile's shape is fixed. Paint it.":SCULPT_OFF);if(el.title!==t)el.title=t;}
     else if(el.dataset.tip0!==undefined){el.title=el.dataset.tip0;delete el.dataset.tip0;}
   }
 }
@@ -12546,6 +12694,7 @@ function gallerySig(design){
   return JSON.stringify(d);
 }
 function galleryAuto(){
+  if(FIXED_ON)return;
   if(!galleryReady)return;
   // the starting point of a design just opened is taken now, before its first change (else that change would be the
   // starting point, and not be kept)
@@ -12564,6 +12713,7 @@ function galleryRun(){
 }
 // write what is on screen now, if it changed; the entry is made at once, the write finishes later
 function galleryFlush(){
+  if(FIXED_ON)return null;
   clearTimeout(galleryTimer);
   if(!galleryReady||timer)return null;
   const key=galleryKey();let sig,gd;galleryPending='';
@@ -12755,6 +12905,7 @@ async function linkUnsqueeze(t){
 }
 // a link to what is on screen: {url, dropped (the painting was left out), long (over LINK_MAX even so)}
 async function shareLink(){
+  if(FIXED_ON)throw new Error('Test version: exact shapes. Links are switched off here.');
   const ap=aperOn(),w0=ap?aper.save():project();
   const w={app:w0.app,v:w0.v,mode:w0.mode,design:ap?w0.design:compactDesign(w0.design),meta:{name:w0.meta.name||''}};
   let t=await linkSqueeze(JSON.stringify(w)),dropped=false;
@@ -14515,6 +14666,15 @@ $('ideaGo').href=IDEAS_URL;
 $('ideaGo').onclick=()=>{ideaSeen();ideaHide();say('The ideas board opens on GitHub in a new tab. Thank you!');};
 $('ideaX').onclick=()=>ideaHide();
 addEventListener('resize',()=>{if(!$('ideaTip').hidden)ideaPlace();});
+// ---------- exact shapes test version: start-up (phase 16 step 2 prototype; only with ?fixed=kepler or window.FIXED_GRID) ----------
+// Opens Kepler's 4.6.12 (02d): a 12-sided shape, a hexagon and a square, fixed and exact. Nothing is saved while it is on (keepLocal,
+// galleryAuto and galleryFlush return early, Save and links say no), so the owner's own autosave and My designs stay as they were.
+if(FIXED_ON){
+  fresh(FIXED.P,'kepler',3);$('sym').value='kepler';syncAngle();
+  setSlider('zoom',45);
+  cache=null;pristine=copy(S);refresh();
+  say('Test version: exact shapes (Kepler). Paint the shapes: they cannot be reshaped. Nothing here is saved.',true);
+}
 </script>
 </body>
 </html>

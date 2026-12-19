@@ -1130,6 +1130,40 @@ with page_with_hooks(HOOK) as (page, errors):
     check("fine squares: no page errors", not fsq_errs, fsq_errs[:3])
     fsq.close()
 
+    # ----- exact shapes prototype (phase 16 step 2, 02d): Kepler's 12-gons, hexagons and squares, only with the switch, on a page of its own
+    ex = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+    ex_errs = []
+    ex.on("pageerror", lambda e: ex_errs.append(str(e)))
+    ex.add_init_script("window.noIdeaTip=1;window.keepPanel=true;window.FIXED_GRID=true;try{localStorage.clear()}catch(e){}")
+    ex.goto(page.url.split("#")[0])
+    ex.wait_for_timeout(500)
+    check("exact shapes: without the switch the kind is not listed anywhere (the normal page has 4 grids, no 'kepler' option, no FIXED grid)",
+          page.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='kepler'),GRIDS.some(g=>g.name==='fixed'),FIXED_ON,!!G.opsOf,!!document.querySelector('[data-sym=kepler]')]") == [4, False, False, False, False, False])
+    check("exact shapes: with the switch it is the fifth grid, one tile kind per shape (3), locked, counted 3, saving off",
+          ex.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='kepler'),S.sym,S.count,S.s.join(),G.K,isLocked(),G.fixed,G.W,G.H]") == [5, True, "kepler", 3, "0,1,2", 3, True, True, 48, 48])
+    EXACT_COVER = """()=>{
+      const polys=G.polys,P=G.P,area=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return a/2;};
+      const total=area(polys[0])+2*area(polys[1])+3*area(polys[2]);
+      let rnd=12345;const r=()=>{rnd=(rnd*1664525+1013904223)>>>0;return rnd/4294967296;};
+      const placed=o=>polys[o.s].map(p=>ap(o.t,p[0],p[1]));
+      let bad=0,skipped=0,agree=0;
+      for(let i=0;i<20000;i++){
+        const x=-120+r()*300,y=-120+r()*300,seen=new Map(),cands=copiesIn(x-1,y-1,x+1,y+1,seen,undefined,0);
+        const inside=[];let near=false;
+        for(const o of cands){const d=FIXED.depth(placed(o),x,y);if(Math.abs(d)<1e-6)near=true;else if(d>0)inside.push(o);}
+        if(near){skipped++;continue;}
+        if(inside.length!==1){bad++;continue;}
+        const w=ownerAt(x,y);if(w.s===inside[0].s&&same(w.t,inside[0].t))agree++;
+      }
+      const a=shapes(),b=shapes();
+      return {diff:Math.abs(total-P*P),bad,skipped,agree,same:a===b&&a[0]===b[0],loops:a.map(l=>l.length)};}"""
+    cov = ex.evaluate(EXACT_COVER)
+    check("exact shapes: the areas add up to the repeat (1e-9), and 20,000 random points are each covered by exactly one copy, which ownerAt and copiesIn agree on",
+          cov["diff"] < 1e-9 and cov["bad"] == 0 and cov["agree"] + cov["skipped"] == 20000 and cov["skipped"] < 20, cov)
+    check("exact shapes: shapes() gives the same polygons every time (one loop each)", cov["same"] and cov["loops"] == [1, 1, 1], cov)
+    ex.close()
+    check("exact shapes: no page errors", not ex_errs, ex_errs[:3])
+
     # ----- one-tile and two-tile editor: tiles stay gap-free through real mouse use
     page.evaluate("localStorage.clear()")
     page.reload()

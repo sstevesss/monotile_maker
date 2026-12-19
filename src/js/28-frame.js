@@ -16,7 +16,7 @@ const SCULPT_OFF="Switched off here: this tile's shape is fixed. Paint it, or pi
 function lockTips(){
   const on=isLocked();
   for(const el of document.querySelectorAll('[data-st],#sculptSeg [data-tool],#sculptBtn,[data-pst]')){
-    if(on){if(el.dataset.tip0===undefined)el.dataset.tip0=el.title;const t=el.dataset.tip0+' '+SCULPT_OFF;if(el.title!==t)el.title=t;}
+    if(on){if(el.dataset.tip0===undefined)el.dataset.tip0=el.title;const t=el.dataset.tip0+' '+(G.fixed?"Switched off here: this tile's shape is fixed. Paint it.":SCULPT_OFF);if(el.title!==t)el.title=t;}
     else if(el.dataset.tip0!==undefined){el.title=el.dataset.tip0;delete el.dataset.tip0;}
   }
 }
