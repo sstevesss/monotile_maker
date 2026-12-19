@@ -1700,7 +1700,7 @@ function readBrush(b){
   return brushRead(b,bad,num,nums,col);
 }
 // read saved strokes, refusing anything odd (files and links come from anywhere)
-function artRead(o,count){
+function artRead(o,count,sym){   // sym: the exact kind the strokes belong to (02d), when it is not the one in hand yet (opening a file)
   const bad=()=>{throw new Error('bad paint');},num=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<1e6;
   const nums=(a,min,even)=>Array.isArray(a)&&a.length>=min&&(!even||a.length%2===0)&&a.every(num);
   const col=c=>typeof c==='string'&&/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c),cols=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(col);
@@ -1769,7 +1769,7 @@ function artRead(o,count){
     if(o.x!==1||!(count>2))bad();
     const all=[];
     for(const r of art){
-      for(const q of FIXED.recordsOf({s:r.s,t:inv(r.T)},r.g.pm||'i'))all.push({s:q.s,T:q.T,g:r.g});
+      for(const q of FIXED.recordsOf({s:r.s,t:inv(r.T)},r.g.pm||'i',sym))all.push({s:q.s,T:q.T,g:r.g});
       if(all.length>400000)bad();
     }
     return all.length?all:NOART;

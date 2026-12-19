@@ -18,7 +18,7 @@ LOOK = {
     "at": {"p6m": "corner", "p3m1": "corner", "p4m": "star", "qp4m": "star", "p31m": "corner", "fp31m": "corner", "p6": "six", "fp6": "six", "fp6m": "six"},
     "zoom": {"p6m": 1.5, "p3m1": 2.5, "p4m": 1.98, "qp4m": 1.98, "p31m": 2.75, "fp31m": 2.75, "p6": 3, "fp6": 3, "fp6m": 3},
     "mk": {"p6m": 0.95, "p4m": 0.95, "qp4m": 0.95, "p31m": 0.9, "fp31m": 0.9},
-    "exact": {"span": 1.5, "bird": 1.0},
+    "exact": {"span": 1.5, "bird": 1.0, "spans": {"x31212": 2.0, "x33336": 1.6}},
     "tol": 1.2, "ms": 0.56, "gap": 2.6, "str": 0.45, "smooth": 14,
     "mark": '<path fill="#2d3038" d="M-9 5C-8-1-5-3-1-3C-1-7 5-8.5 7-5L10-3.6L7-2.4C7.6 3 4 6.5-1 6.5C-4 6.5-5 5-9 5Z"/><circle cx="4" cy="-4" r="1.1" fill="#fff"/>',
 }
@@ -66,20 +66,21 @@ REPEAT = r"""([sym,O])=>{
 }"""
 # an exact-shapes kind (the fixed shapes of 02d): every copy near the middle of the repeat, each with its bird; the shapes are drawn as they are
 EXACT = r"""([sym,O])=>{
-  const N=FIXED.P;$('sym').value=sym;fresh(N,sym,6);setSlider('angle',GRID.angle||90);syncAngle();setSlider("smooth",0);cache=null;
+  const N=FIXED.pOf(sym);$('sym').value=sym;fresh(N,sym,FIXED.countOf(sym));setSlider('angle',GRID.angle||90);syncAngle();setSlider("smooth",0);cache=null;
   const B=basis(0),to=p=>[B.a*p[0]+B.c*p[1],B.b*p[0]+B.d*p[1]],polys=G.polys;
   const n1=v=>+v.toFixed(1),path=Q=>'M'+Q.map(p=>n1(p[0])+' '+n1(p[1])).join('L')+'Z';
   const ar=Q=>Math.abs(Q.reduce((a,p,i)=>{const q=Q[(i+1)%Q.length];return a+p[0]*q[1]-q[0]*p[1];},0)/2);
-  const c12=to(FIXED.ctr0||[0,0]),R=to([N,0]),side=Math.hypot(R[0],R[1])*(O.exact.span||1.55);
-  const pal={0:['#e8973a'],1:['#3f86bd','#9cc9e4'],2:['#f4c667','#cfa24a','#f9dfa6']};
+  const c12=to(FIXED.ctr0||[0,0]),R=to([N,0]),side=Math.hypot(R[0],R[1])*((O.exact.spans&&O.exact.spans[sym])||O.exact.span||1.55);
+  const pal={0:['#e8973a'],1:['#3f86bd','#9cc9e4'],2:['#f4c667','#cfa24a','#f9dfa6']},fam=['#e8973a','#3f86bd','#f4c667'];
+  const shade=(k)=>sym==='x4612'?pal[k.shape][k.j%pal[k.shape].length]:[fam[k.shape],mix(fam[k.shape],0,.2),mix(fam[k.shape],255,.28),mix(fam[k.shape],0,.38),mix(fam[k.shape],255,.5),mix(fam[k.shape],0,.5),mix(fam[k.shape],255,.68),mix(fam[k.shape],0,.62)][k.c];
   const seen=new Map(),cs=FIXED.copiesIn(-N,-N,N,N,seen);let h='';
-  const bird=(x,y,k)=>`<g transform="translate(${n1(x)} ${n1(y)}) scale(${(k).toFixed(3)})">${O.mark}</g>`;
+  const bird=(x,y,k)=>sym==='x4612'?`<g transform="translate(${n1(x)} ${n1(y)}) scale(${(k).toFixed(3)})">${O.mark}</g>`:`<use href="#b" transform="translate(${n1(x)} ${n1(y)}) scale(${(k).toFixed(3)})"/>`;   // (the new ones draw the bird once and use it, so a picture is smaller)
   for(const o of cs){
     const k=G.kinds[o.s],Q=polys[o.s].map(p=>to(ap(o.t,p[0],p[1])));
     let cx=0,cy=0;for(const q of Q){cx+=q[0];cy+=q[1];}cx/=Q.length;cy/=Q.length;
-    h+=`<path d="${path(Q)}" fill="${pal[k.shape][k.j%pal[k.shape].length]}" stroke="#fff" stroke-width="${n1(side*.032)}" stroke-linejoin="round"/>`+bird(cx,cy,Math.sqrt(ar(Q))*O.ms*(O.exact.bird||1)/20);
+    h+=`<path d="${path(Q)}" fill="${shade(k)}" stroke="#fff" stroke-width="${n1(side*.032)}" stroke-linejoin="round"/>`+bird(cx,cy,Math.sqrt(ar(Q))*O.ms*(O.exact.bird||1)/20);
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[c12[0]-side/2,c12[1]-side/2,side,side].map(n1).join(' ')}">`+h+'</svg>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[c12[0]-side/2,c12[1]-side/2,side,side].map(n1).join(' ')}">`+(sym==='x4612'?'':`<defs><g id="b">${O.mark}</g></defs>`)+h+'</svg>';
 }"""
 TWO = r"""([sym,O])=>{
   // the kind's two-tile start: tile A in warm colours, tile B in cool ones; a mirrored copy is a lighter shade of its own tile's colour

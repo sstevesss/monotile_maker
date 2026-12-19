@@ -60,4 +60,5 @@ Never run it without `--holiday` unless the starters should change too. No never
 - Phase 14 (Hexagon slide / half turns / flip-slides on the triangle grid, `tp1`/`tp2`/`tpg`): pushed 2026-12-18. Notes: ROADMAP "Phase 14 notes". `tpgg` left out. New check part "hexagon slides"; bench rows `72 tp1/tp2/tpg`.
 - Repeat library pictures drawn straight (I9): pushed 2026-12-18.
 - Phase 11 print kit: first version live; pushed tiles fall back to row packing (about half as many per sheet).
+- Phase 16 step 3 (2026-12-19, **built, not pushed**): seven more exact tilings (Poker chips, Picture frames, Windswept, Seesaw, Cairo paving, Daisies, Hex stars) beside Clock faces; see CODE-NOTES "Phase 16 step 3". Needs the owner's try before pushing.
 - Phase 12 (photos in tiles) not started. See ROADMAP for the rest.

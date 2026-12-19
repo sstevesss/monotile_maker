@@ -18,7 +18,7 @@ function useTheme(name){
 useTheme('Classic');
 function colour(s,g){
   if(G.fixed){  // exact shapes (02d): each shape has its own family of shades, one for each way it is placed
-    const k=G.kinds[s],c=COLS[k.shape][k.c];
+    const k=G.kinds[s],c=COLS[k.shape][k.cl?k.cl[3][mod(k.cl[0]*Math.round(g[4]/G.P)+k.cl[1]*Math.round(g[5]/G.P),k.cl[2])]:k.c];
     return nightOn()?mix(c,8,0.78):c;
   }
   const op=G.ops.findIndex(o=>o[0]===g[0]&&o[1]===g[1]&&o[2]===g[2]&&o[3]===g[3]&&mod(g[4]-o[4],G.W)===0&&mod(g[5]-o[5],G.H)===0);

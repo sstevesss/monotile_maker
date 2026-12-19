@@ -100,7 +100,7 @@ $('brushBtn').onclick=()=>setPaintTool(lastBrush);
 // exact shapes (02d): where a stroke goes. Remembered ('monotile-paintmode'); changes new strokes only
 function setPaintMode(m){paintMode=m;try{localStorage.setItem('monotile-paintmode',m);}catch(e){}syncPaintBar();say(PMODE_SAY[m]);}
 const PMODE_SAY={i:'Inside: a stroke stays on the shape it starts on, and shows on every shape of that kind.',f:'Flow: a stroke runs across every shape it passes over, and shows on every shape of each kind.',
-  m:'Matching: a stroke runs across every shape it passes, and shows only on shapes of the same kind facing the same way, so a line carries on across every edge.',s:'Spin: a stroke runs across every shape it passes and is turned in sixths round the big shapes, like a kaleidoscope without mirrors.'};
+  m:'Matching: a stroke runs across every shape it passes, and shows only on shapes of the same kind facing the same way, so a line carries on across every edge.',s:'Spin: a stroke runs across every shape it passes and is turned all the way round the turning points of the pattern (sixths or quarters), like a kaleidoscope without mirrors.'};
 document.querySelectorAll('[data-pmode]').forEach(b=>b.onclick=()=>setPaintMode(b.dataset.pmode));
 document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{brushStyle=b.dataset.brush;setPaintTool('pencil');});
 $('magicBtn').onclick=()=>setPaintTool(lastMagic);

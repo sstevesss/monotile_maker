@@ -1496,6 +1496,273 @@ with page_with_hooks(HOOK) as (page, errors):
     ex.close()
     check("exact shapes: no page errors", not ex_errs, ex_errs[:3])
 
+    # ----- exact shapes, all eight: geometry, colours and the library cards (phase 16 step 3, 02d)
+    EIGHT = {"x4612": (6, 60, 6), "x31212": (3, 60, 6), "x3464": (6, 60, 6), "x33336": (9, 60, 6), "x33434": (6, 90, 4), "xcairo": (4, 90, 4), "xfloret": (6, 60, 6), "xkites": (6, 60, 6)}   # species, corner angle, spin turns
+    EP = {"x4612": 48, "x31212": 48, "x3464": 48, "x33336": 42, "x33434": 48, "xcairo": 48, "xfloret": 42, "xkites": 48}   # the repeat of each
+    e8 = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+    e8_errs = []
+    e8.on("pageerror", lambda e: e8_errs.append(str(e)))
+    e8.add_init_script("window.noIdeaTip=1;window.keepPanel=true;try{if(!sessionStorage.getItem('c')){localStorage.clear();sessionStorage.setItem('c','1')}}catch(e){}")
+    e8.goto(page.url.split("#")[0])
+    e8.wait_for_timeout(500)
+    E8_SET = "(sym)=>{fresh(FIXED.pOf(sym),sym,FIXED.countOf(sym));$('sym').value=sym;cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');setPaintTool('pencil');setPaintMode('i');setInk('#ff0000');setSlider('pen',3);say('');barePage(true);}"
+    E8_COVER = """(sym)=>{
+      fresh(FIXED.pOf(sym),sym,FIXED.countOf(sym));$('sym').value=sym;cache=null;refresh();
+      const polys=G.polys,P=G.P,area=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return a/2;};
+      const total=polys.reduce((t,p)=>t+area(p),0);
+      let rnd=12345;const r=()=>{rnd=(rnd*1664525+1013904223)>>>0;return rnd/4294967296;};
+      const placed=o=>polys[o.s].map(p=>ap(o.t,p[0],p[1]));
+      let bad=0,skipped=0,agree=0;
+      for(let i=0;i<8000;i++){
+        const x=-120+r()*300,y=-120+r()*300,seen=new Map(),cands=copiesIn(x-1,y-1,x+1,y+1,seen,undefined,0);
+        const inside=[];let near=false;
+        for(const o of cands){const d=FIXED.depth(placed(o),x,y);if(Math.abs(d)<1e-6)near=true;else if(d>0)inside.push(o);}
+        if(near){skipped++;continue;}
+        if(inside.length!==1){bad++;continue;}
+        const w=ownerAt(x,y);if(w.s===inside[0].s&&same(w.t,inside[0].t))agree++;
+      }
+      const a=shapes(),b=shapes();
+      // the maps are whole numbers and every copy's polygon turns the right way round
+      const whole=G.kinds.every(k=>k.op.every(Number.isInteger)),ccw=polys.every(p=>area(p)>0);
+      return {diff:Math.abs(total-P*P),bad,skipped,agree,same:a===b&&a[0]===b[0],loops:a.map(l=>l.length),K:G.K,count:S.count,P,W:G.W,H:G.H,angle:GRID.angle,turns:G.turns,locked:isLocked(),whole,ccw,
+        shapesN:G.words.length,corners:polys.map(p=>p.length),selfTouch:FIXED.selfTouch?1:0,s:S.s.join(),sizes:GRID.sizes};}"""
+    cov8 = {}
+    for sym, (nsp, ang, nt) in EIGHT.items():
+        cov8[sym] = e8.evaluate(E8_COVER, sym)
+        c = cov8[sym]
+        check(f"exact shapes, {sym}: {nsp} species, corner angle {ang}, {nt} spin turns, one size; the areas add up to the repeat (1e-9) and 8,000 random points are each covered by exactly one copy, which ownerAt and copiesIn agree on; the maps are whole numbers, every polygon turns the same way",
+              c["diff"] < 1e-9 and c["bad"] == 0 and c["agree"] + c["skipped"] == 8000 and c["skipped"] < 20 and c["K"] == nsp and c["count"] == nsp and c["angle"] == ang and c["turns"] == nt and c["locked"]
+              and c["whole"] and c["ccw"] and c["W"] == c["P"] == c["H"] and c["same"] and all(n == 1 for n in c["loops"]) and c["s"] == ",".join(map(str, range(nsp))), c)
+    check("exact shapes: the corners are right (12-gons 12, hexagons 6, squares 4, triangles 3, Cairo and Daisies five-sided, Hex stars four-sided), the repeat is 48 (42 for Windswept and Daisies) and no new grid was added",
+          cov8["x31212"]["corners"] == [12, 3, 3] and cov8["x3464"]["corners"] == [6, 4, 4, 4, 3, 3] and cov8["x33336"]["corners"] == [6] + [3] * 8 and cov8["x33434"]["corners"] == [4, 4, 3, 3, 3, 3]
+          and cov8["xcairo"]["corners"] == [5] * 4 and cov8["xfloret"]["corners"] == [5] * 6 and cov8["xkites"]["corners"] == [4] * 6
+          and [cov8[s]["P"] for s in EIGHT] == [48, 48, 48, 42, 48, 48, 42, 48] and e8.evaluate("GRIDS.length") == 5, [{s: cov8[s]["corners"] for s in EIGHT}, [cov8[s]["P"] for s in EIGHT]])
+    # colours: no two tiles that touch (two shared corners) ever have the same colour, each shape keeps to its own colour family, and a species never touches a copy of itself
+    COLOUR8 = """(sym)=>{
+      fresh(FIXED.pOf(sym),sym,FIXED.countOf(sym));$('sym').value=sym;cache=null;refresh();
+      const P=G.P,cs=FIXED.copiesIn(-P,-P,2*P,2*P,new Map()),pl=cs.map(o=>G.polys[o.s].map(p=>ap(o.t,p[0],p[1])));
+      let touching=0,clash=0,selfTouch=0;
+      for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){
+        let sh=0;for(const p of pl[i])if(pl[j].some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<1e-6))sh++;
+        if(sh<2)continue;touching++;
+        if(colour(cs[i].s,cs[i].t)===colour(cs[j].s,cs[j].t))clash++;
+        if(cs[i].s===cs[j].s)selfTouch++;   // (a species touching a copy of itself is told apart by where the copy lies)
+      }
+      const fam=new Map();G.kinds.forEach((k,s)=>{for(const cc of cs.filter(o=>o.s===s)){const c=colour(s,cc.t);if(!fam.has(k.shape))fam.set(k.shape,new Set());fam.get(k.shape).add(c);}});
+      const all=[...fam.values()].flatMap(a=>[...a]);
+      return {touching,clash,selfTouch,uncoloured:FIXED.infoOf(sym).selfTouch,families:fam.size,distinctFamilies:new Set(all).size===all.length,shades:[...fam.values()].map(a=>a.size)};}"""
+    col8 = {}
+    for sym in EIGHT:
+        col8[sym] = e8.evaluate(COLOUR8, sym)
+    check("exact shapes: in all eight, tiles that touch along a side never share a colour (Poker chips' 12-gons, which touch their own copies, take three shades by where they lie), and each shape has its own colour family",
+          all(v["touching"] > 40 and v["clash"] == 0 and v["uncoloured"] is False and v["distinctFamilies"] for v in col8.values()) and col8["x31212"]["selfTouch"] > 0 and col8["x31212"]["shades"][0] == 3, col8)
+    # the library cards (a phone-width page for the names), the tooltips and the search words, for all eight
+    ECARDS = [("x4612", "Clock faces", "p6m", "*632", True), ("x31212", "Poker chips", "p6m", "*632", True), ("x3464", "Picture frames", "p6m", "*632", True), ("x33336", "Windswept", "p6", "632", True),
+              ("x33434", "Seesaw", "p4g", "4*2", True), ("xcairo", "Cairo paving", "p4g", "4*2", False), ("xfloret", "Daisies", "p6", "632", False), ("xkites", "Hex stars", "p6m", "*632", False)]
+    SEARCH8 = {"x4612": ["kepler", "4.6.12"], "x31212": ["3.12.12", "dodecagon"], "x3464": ["3.4.6.4", "rhombitrihexagonal"], "x33336": ["3.3.3.3.6", "snub hexagonal", "chiral"], "x33434": ["3.3.4.3.4", "snub square"],
+               "xcairo": ["cairo", "macmahon", "pentagonal"], "xfloret": ["floret", "pentagonal"], "xkites": ["deltoidal", "kite", "laves"]}
+    c8 = page.context.browser.new_page(viewport={"width": 375, "height": 800})
+    c8_errs = []
+    c8.on("pageerror", lambda e: c8_errs.append(str(e)))
+    c8.add_init_script("window.noIdeaTip=1;try{localStorage.clear();localStorage.setItem('monotile-hello','seen')}catch(e){}")
+    c8.goto(page.url.split("#")[0]); c8.wait_for_timeout(700); c8.evaluate("hideHello()")
+    c8.evaluate("$('repeatBtn').click()"); c8.wait_for_timeout(300); c8.evaluate("$('fmode').click()"); c8.wait_for_timeout(300)
+    cards8 = c8.evaluate("""()=>{const g=[...document.querySelectorAll('section')].filter(s=>s.dataset.group==='Exact shapes').flatMap(s=>[...s.querySelectorAll('[data-rep]')]);return g.map(b=>{const lines=e=>{const cs=getComputedStyle(e),lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.2;return Math.round(e.getBoundingClientRect().height/lh*10)/10;};
+      return {key:b.dataset.rep,top:b.querySelector('.rNick').textContent,mid:b.querySelector('.rName').textContent,midLines:lines(b.querySelector('.rName')),maths:b.querySelector('small').textContent,tip:b.title,pic:REPEAT_PICS[b.dataset.rep].length>1500,shown:!b.hidden,words:b.dataset.words};});}""")
+    kepler_ok = all(("Kepler" in c["tip"]) == k5 for c, (_, _, _, _, k5) in zip(cards8, ECARDS))
+    check("exact shapes cards: eight cards in the Exact shapes group in the owner's order, with nickname, maths line, orbifold in the tooltip, a picture, Kepler credited on the first five only, and the plain name on two lines at most on a 375-wide phone",
+          [c["key"] for c in cards8] == [e[0] for e in ECARDS] and all(c["top"] == e[1] and c["maths"] == e[2] and e[3] in c["tip"] and c["pic"] and c["shown"] and c["midLines"] <= 2.05 for c, e in zip(cards8, ECARDS)) and kepler_ok, [(c["key"], c["mid"], c["midLines"]) for c in cards8])
+    sents = {c["key"]: [s for s in re.split(r"\. ", c["tip"]) if s] for c in cards8}
+    check("exact shapes cards: every sentence of every tooltip starts with a capital letter or a number (no 'corners 4.6.12' with a small letter), and the corner or dual sentence is there",
+          all(s[0].isupper() or s[0].isdigit() for v in sents.values() for s in v) and all(("Corners" in c["tip"] or "dual of" in c["tip"]) for c in cards8), {k: [s[:12] for s in v if not (s[0].isupper() or s[0].isdigit())] for k, v in sents.items()})
+    found8 = {}
+    for key, ws in SEARCH8.items():
+        for w in ws + [dict((e[0], e[1]) for e in ECARDS)[key].lower()]:
+            c8.evaluate("(w)=>{const f=$('repFind');f.value=w;f.dispatchEvent(new Event('input',{bubbles:true}))}", w); c8.wait_for_timeout(100)
+            found8[key + ":" + w] = c8.evaluate("(k)=>[...document.querySelectorAll('[data-rep]')].filter(b=>!b.hidden).map(b=>b.dataset.rep).includes(k)", key)
+    c8.evaluate("()=>{const f=$('repFind');f.value='';f.dispatchEvent(new Event('input',{bubbles:true}))}"); c8.wait_for_timeout(100)
+    check("exact shapes cards: each is found by its nickname and by its other names (Kepler's code, the common name, dual, chiral...)", all(found8.values()), [k for k, v in found8.items() if not v])
+    # picking each card opens that tiling (right kind, species, size, locked)
+    picks8 = {}
+    for key, nsp in [(e[0], EIGHT[e[0]][0]) for e in ECARDS]:
+        c8.evaluate("$('repeatBtn').click()") if c8.evaluate("$('repPop').hidden") else None
+        c8.evaluate("$('fmode').click()"); c8.wait_for_timeout(100); c8.evaluate("(k)=>document.querySelector('[data-rep='+k+']').click()", key); c8.wait_for_timeout(300)
+        picks8[key] = c8.evaluate("[S.sym,S.count,S.N,isLocked(),!$('modeSeg').hidden||true,G.kinds.length,tool]")
+    check("exact shapes cards: picking each of the eight opens that tiling, with all its tiles, its own size, locked, with a paint tool in hand", all(v[:4] == [k, EIGHT[k][0], EP[k], True] and v[5] == EIGHT[k][0] and v[6] == "paint" for k, v in picks8.items()), picks8)
+    check("exact shapes cards: no page errors", not c8_errs, c8_errs[:3])
+    c8.close()
+    e8.close()
+    # ----- exact shapes, all eight: every paint mode by real mouse and by pixels (phase 16 step 3, 02d)
+    EIGHT = {"x4612": (6, 60, 6), "x31212": (3, 60, 6), "x3464": (6, 60, 6), "x33336": (9, 60, 6), "x33434": (6, 90, 4), "xcairo": (4, 90, 4), "xfloret": (6, 60, 6), "xkites": (6, 60, 6)}   # species, corner angle, spin turns
+    EP = {"x4612": 48, "x31212": 48, "x3464": 48, "x33336": 42, "x33434": 48, "xcairo": 48, "xfloret": 42, "xkites": 48}   # the repeat of each
+    e8 = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+    e8_errs = []
+    e8.on("pageerror", lambda e: e8_errs.append(str(e)))
+    e8.add_init_script("window.noIdeaTip=1;window.keepPanel=true;try{if(!sessionStorage.getItem('c')){localStorage.clear();sessionStorage.setItem('c','1')}}catch(e){}")
+    e8.goto(page.url.split("#")[0])
+    e8.wait_for_timeout(500)
+    E8_SET = "(sym)=>{fresh(FIXED.pOf(sym),sym,FIXED.countOf(sym));$('sym').value=sym;cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');setPaintTool('pencil');setPaintMode('i');setInk('#ff0000');setSlider('pen',3);say('');barePage(true);}"
+    # every paint mode by real mouse and by pixels, on every tiling: a stroke from one tile across the shared side into its neighbour
+    E8_STROKE = """(sym)=>{
+      const P=G.P,cs=FIXED.copiesIn(-P,-P,2*P,2*P,new Map()),pl=cs.map(o=>G.polys[o.s].map(p=>ap(o.t,p[0],p[1]))),cen=pl.map(q=>[q.reduce((t,p)=>t+p[0],0)/q.length,q.reduce((t,p)=>t+p[1],0)/q.length]);
+      const mid=[P/2,P/2];let a=-1,bd=1e9;
+      cs.forEach((o,i)=>{if(o.s!==0)return;const d=Math.hypot(cen[i][0]-mid[0],cen[i][1]-mid[1]);if(d<bd){bd=d;a=i;}});
+      // a neighbour of a that shares a side (two corners), preferring one of another shape
+      let best=-1,bs=-1,edge=null;
+      cs.forEach((o,j)=>{if(j===a)return;const sh=pl[a].filter(p=>pl[j].some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<1e-6));if(sh.length<2)return;
+        const score=(G.kinds[o.s].shape!==G.kinds[cs[a].s].shape?10:0)-Math.hypot(cen[j][0]-mid[0],cen[j][1]-mid[1])/100;if(score>bs){bs=score;best=j;edge=[(sh[0][0]+sh[1][0])/2,(sh[0][1]+sh[1][1])/2];}});
+      const f=(c)=>[edge[0]+(c[0]-edge[0])*0.5,edge[1]+(c[1]-edge[1])*0.5],p1=f(cen[a]),p2=f(cen[best]);
+      const sa=cs[a].s,sb=cs[best].s,tw=G.kinds.map((k,s)=>s).filter(s=>G.kinds[s].shape===G.kinds[sa].shape);
+      // where the start dot lands on each twin placement (relative to this tile's own placement), in every repeat near the middle
+      const imgs=[];for(const s of tw){const op=comp(G.kinds[s].op,inv(G.kinds[sa].op));for(let m=-2;m<=2;m++)for(let n=-2;n<=2;n++){const q=ap(op,p1[0]-cs[a].t[4],p1[1]-cs[a].t[5]);imgs.push([q[0]+m*P,q[1]+n*P,s]);}}
+      return {p1,p2,sa,sb,tw,imgs,shapeB:G.kinds[sb].shape,shapeA:G.kinds[sa].shape};}"""
+    E8_PIX = """(pts)=>{const dpr=cv.width/cv.clientWidth;return pts.map(([x,y])=>{const p=P(screen(),x,y),X=Math.round(p[0]*dpr),Y=Math.round(p[1]*dpr);if(X<4||Y<4||X>=cv.width-4||Y>=cv.height-4)return null;
+      const d=ctx.getImageData(X,Y,1,1).data;return d[0]>170&&d[1]<90&&d[2]<110;});}"""
+    E8_AT = "([x,y])=>{const p=P(screen(),x,y),r=cv.getBoundingClientRect();return [r.left+p[0],r.top+p[1]];}"
+    def e8_run(sym, mode):
+        e8.evaluate(E8_SET, sym); e8.evaluate("(m)=>setPaintMode(m)", mode); e8.wait_for_timeout(120)
+        st = e8.evaluate(E8_STROKE, sym)
+        a = e8.evaluate(E8_AT, st["p1"]); b = e8.evaluate(E8_AT, st["p2"])
+        e8.mouse.move(a[0], a[1]); e8.mouse.down(); e8.mouse.move(b[0], b[1], steps=10); e8.mouse.up(); e8.mouse.move(795, 15); e8.wait_for_timeout(250)
+        recs = e8.evaluate("S.art.map(r=>r.s)")
+        # the dot's twin places: red on screen? (grouped by species: red anywhere in view), leaving out any place within 6 units of the stroke itself
+        res = e8.evaluate("""([st,PP])=>{const pix=%s,near=(x,y)=>{for(let m=-2;m<=2;m++)for(let n=-2;n<=2;n++){const ax=st.p1[0]+m*PP,ay=st.p1[1]+n*PP,bx=st.p2[0]+m*PP,by=st.p2[1]+n*PP,dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy))),d=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(d<6)return true;}return false;};
+          const by={},on=pix(st.imgs.map(q=>[q[0],q[1]]));st.imgs.forEach((q,i)=>{if(on[i]===null)return;const k=q[2];(by[k]=by[k]||{shown:false,n:0});if(near(q[0],q[1]))return;by[k].n++;if(on[i])by[k].shown=true;});
+          const ends=pix([st.p1,st.p2]);return {by,ends};}""" % E8_PIX, [st, e8.evaluate("G.P")])
+        return st, recs, res
+    modes8 = {}
+    for sym in EIGHT:
+        modes8[sym] = {m: e8_run(sym, m) for m in ("i", "f", "m", "s")}
+        st, nsp = modes8[sym]["i"][0], EIGHT[sym][0]
+        tw = st["tw"]
+        ri, rf, rm, rs = (modes8[sym][m][1] for m in ("i", "f", "m", "s"))
+        pi_, pf_, pm_, ps_ = (modes8[sym][m][2] for m in ("i", "f", "m", "s"))
+        check(f"exact shapes, {sym}, Inside: a stroke starting on a tile is one record on each placement of its shape ({len(tw)}), shows on all of them, and is cut at the tile's side",
+              sorted(ri) == tw and all(v["shown"] for v in pi_["by"].values() if v["n"] > 0) and (len(tw) == 1 or any(v["n"] > 0 for k, v in pi_["by"].items() if int(k) != st["sa"])) and pi_["ends"][0] is True and (pi_["ends"][1] is False or st["shapeA"] == st["shapeB"]), [st["sa"], tw, ri, pi_])
+        check(f"exact shapes, {sym}, Flow: the same stroke also paints the tile it runs into (more records, and its far end shows) and every placement of both shapes",
+              len(rf) >= len(ri) and st["sb"] in rf and pf_["ends"][1] is True and all(v["shown"] for v in pf_["by"].values() if v["n"] > 0), [len(rf), len(ri), st["sb"], pf_["ends"]])
+        check(f"exact shapes, {sym}, Matching: the stroke carries on into the next tile and shows only on the tile it was drawn on, not on the other placements of its shape",
+              st["sa"] in rm and st["sb"] in rm and pm_["ends"] == [True, True] and all(v["shown"] is False for k, v in pm_["by"].items() if int(k) != st["sa"]) and (len(tw) == 1 or any(v["n"] > 0 for k, v in pm_["by"].items() if int(k) != st["sa"])), [rm, pm_])
+        nturn = EIGHT[sym][2]
+        check(f"exact shapes, {sym}, Spin: a stroke writes at least {nturn} records for each tile it passes (one for each of the {nturn} turns), on more than one species",
+              len(rs) >= 2 * nturn and len(rs) % nturn == 0 and len(set(rs)) > 1 and ps_["ends"] == [True, True], [len(rs), sorted(set(rs)), ps_["ends"]])
+    # (the Spin picture is compared below, per tiling, on a page of its own state)
+    for sym in EIGHT:
+        nturn = EIGHT[sym][2]
+        e8_run(sym, "s")
+        spin = e8.evaluate("""(nt)=>{
+          const R=nt===6?[0,1,-1,1,0,0]:[0,1,-1,0,0,0],dpr=cv.width/cv.clientWidth;let rnd=777;const r=()=>{rnd=(rnd*1664525+1013904223)>>>0;return rnd/4294967296;};
+          const red=(x,y)=>{const p=P(screen(),x,y),X=Math.round(p[0]*dpr),Y=Math.round(p[1]*dpr);if(X<0||Y<0||X>=cv.width||Y>=cv.height)return null;const d=ctx.getImageData(X,Y,1,1).data;return d[0]>170&&d[1]<90&&d[2]<110;};
+          let n=0,bad=0,reds=0;for(let i=0;i<4000;i++){const x=-50+r()*100,y=-50+r()*100,a=red(x,y),q=ap(R,x,y),b=red(q[0],q[1]);if(a===null||b===null)continue;n++;if(a)reds++;if(a!==b)bad++;}return {n,bad,reds};}""", nturn)
+        check(f"exact shapes, {sym}, Spin: the whole picture is unchanged by a 1/{nturn} turn about the pattern's turning point (at most 1% of the sample points differ, from soft edges)",
+              spin["n"] > 800 and spin["reds"] > 30 and spin["bad"] <= spin["n"] * 0.01, spin)
+    e8.evaluate(E8_SET, "x4612")
+    check("exact shapes, all eight: no page errors in the paint modes", not e8_errs, e8_errs[:3])
+    e8.close()
+    # ----- exact shapes, all eight: files, share link, autosave, the small fixes and the Look window (phase 16 step 3, 02d)
+    EIGHT = {"x4612": (6, 60, 6), "x31212": (3, 60, 6), "x3464": (6, 60, 6), "x33336": (9, 60, 6), "x33434": (6, 90, 4), "xcairo": (4, 90, 4), "xfloret": (6, 60, 6), "xkites": (6, 60, 6)}   # species, corner angle, spin turns
+    EP = {"x4612": 48, "x31212": 48, "x3464": 48, "x33336": 42, "x33434": 48, "xcairo": 48, "xfloret": 42, "xkites": 48}   # the repeat of each
+    e8 = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+    e8_errs = []
+    e8.on("pageerror", lambda e: e8_errs.append(str(e)))
+    e8.add_init_script("window.noIdeaTip=1;window.keepPanel=true;try{if(!sessionStorage.getItem('c')){localStorage.clear();sessionStorage.setItem('c','1')}}catch(e){}")
+    e8.goto(page.url.split("#")[0])
+    e8.wait_for_timeout(500)
+    E8_SET = "(sym)=>{fresh(FIXED.pOf(sym),sym,FIXED.countOf(sym));$('sym').value=sym;cache=null;pristine=copy(S);refresh();panX=panY=0;setSlider('zoom',45);setTool('paint');setPaintTool('pencil');setPaintMode('i');setInk('#ff0000');setSlider('pen',3);say('');barePage(true);}"
+    # files: every tiling in every mode comes back by file with the same records; one mode each also with the same pixels; a share link and the autosave too
+    E8_PAINT = """([sym,m,NS])=>{fresh(FIXED.pOf(sym),sym,FIXED.countOf(sym));$('sym').value=sym;cache=null;pristine=copy(S);refresh();setSlider('zoom',45);setTool('paint');setPaintMode(m);
+      let t=424242;const r=()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296;};
+      const cols=['#d6204f','#22e6ff','#f9c74f','#12466b'],tools=['pencil','pencil','spray','vine','pencil'];
+      for(let i=0;i<NS;i++){
+        let x=r()*S.N,y=r()*S.N,a=r()*7;const pts=[[x,y]];for(let k=8+Math.floor(r()*10);k>0;k--){a+=(r()-0.5)*1.2;x+=Math.cos(a)*2;y+=Math.sin(a)*2;pts.push([x,y]);}
+        setPaintTool(tools[i%5]);setSlider('pen',0.6+r()*2);setInk(cols[i%4]);
+        const d={kind:'draw',from:pts[0],last:pts[0],start:copy(S),M:screen(),owned:new Set()};drag=d;paintDown(pts[0]);for(let k=1;k<pts.length;k++)paintMove(pts[k]);paintUp(d);
+      }
+      drag=null;cache=null;refresh();return S.art.length;}"""
+    E8_STATE = """async()=>{const wait=()=>new Promise(r=>setTimeout(r,500));await wait();draw();await wait();draw();
+      return {recs:S.art.map(r=>r.s+'|'+r.T.join()+'|'+(r.g.pm||'i')+'|'+r.g.k).sort(),px:cv.toDataURL(),sym:S.sym,count:S.count,N:S.N};}"""
+    E8_RECS = "S.art.map(r=>r.s+'|'+r.T.join()+'|'+(r.g.pm||'i')+'|'+r.g.k).sort()"
+    def e8_same_px(a, b):
+        import base64 as _b64, io as _io
+        from PIL import Image as _I, ImageChops as _IC
+        A, B = [_I.open(_io.BytesIO(_b64.b64decode(x.split(",")[1]))).convert("RGB") for x in (a, b)]
+        if A.size != B.size:
+            return False
+        d = _IC.difference(A, B).convert("L").point(lambda v: 255 if v > 60 else 0)
+        return sum(1 for v in d.getdata() if v) < 0.005 * A.size[0] * A.size[1]
+    files8 = {}
+    for sym in EIGHT:
+        files8[sym] = {}
+        for mode in ("i", "f", "m", "s"):
+            n = e8.evaluate(E8_PAINT, [sym, mode, 12])
+            before = e8.evaluate(E8_STATE) if mode == "s" else {"recs": e8.evaluate(E8_RECS)}
+            text = e8.evaluate("JSON.stringify(project())")
+            e8.evaluate("()=>{fresh(32,'p1',1);$('sym').value='p1';cache=null;refresh();}")
+            ok = e8.evaluate("(t)=>openFile(t,'a.json')", text)
+            after = e8.evaluate(E8_STATE) if mode == "s" else {"recs": e8.evaluate(E8_RECS)}
+            e8_ang = e8.evaluate("[S.sym,S.count,S.N,GRID.angle,val('angle'),G.fixed?1:0,isLocked()]")
+            files8[sym][mode] = {"n": n, "ok": ok, "recs": len(before["recs"]), "same": before["recs"] == after["recs"], "size": len(text), "pix": e8_same_px(before["px"], after["px"]) if mode == "s" else None, "after": e8_ang}
+        check(f"exact shapes, {sym}: a file in every mode (Inside, Flow, Matching, Spin) opens again as the same kind with the same records (Spin also the same pixels)",
+              all(v["ok"] is True and v["same"] and v["recs"] >= 12 and v["after"][:3] == [sym, EIGHT[sym][0], EP[sym]] and v["after"][5] == 1 and v["after"][6] and v["after"][3] == EIGHT[sym][1] for v in files8[sym].values()) and files8[sym]["s"]["pix"] is True
+              and files8[sym]["s"]["size"] <= 1.15 * files8[sym]["m"]["size"], files8[sym])
+    # a damaged file of another tiling: the wrong repeat size or the wrong number of tiles is refused and changes nothing
+    e8.evaluate(E8_PAINT, ["x33336", "i", 3])
+    good = e8.evaluate("JSON.stringify(project())")
+    e8.evaluate(E8_SET, "x4612")
+    bad8 = e8.evaluate("""(t)=>{const r=[];const tryit=f=>{const p=JSON.parse(t);f(p.design);const before=S.sym;let ok;try{ok=openFile(JSON.stringify(p),'x');}catch(e){ok='threw';}r.push([ok,S.sym===before]);};
+      tryit(d=>d.N=48);tryit(d=>d.count=6);tryit(d=>{d.s=d.s.slice(0,8);});tryit(d=>d.sym='x33337');return r;}""", good)
+    check("exact shapes: a file of Windswept with the wrong repeat size, the wrong number of tiles, a missing tile or an unknown kind is refused, and the tile in hand stays", all(r[0] is not True and r[1] for r in bad8), bad8)
+    # a share link and the autosave for a tiling that is not Kepler's
+    e8.evaluate(E8_PAINT, ["xcairo", "f", 8])
+    ftext = e8.evaluate("JSON.stringify(project())"); e8.evaluate("(t)=>openFile(t,'a.json')", ftext); s0 = e8.evaluate(E8_STATE)
+    lk = e8.evaluate("async()=>{const r=await shareLink();return [r.url.split('#d=')[1],r.dropped,r.long,r.url.length];}")
+    e8.evaluate("()=>{fresh(32,'p1',1);$('sym').value='p1';cache=null;refresh();}")
+    e8.evaluate("async(t)=>{await openShared(t);}", lk[0]); e8.wait_for_timeout(800)
+    s3 = e8.evaluate(E8_STATE)
+    check("exact shapes: a share link of Cairo paving opens it again (same records, same pixels, the same kind)", not lk[1] and s3["recs"] == s0["recs"] and e8_same_px(s3["px"], s0["px"]) and s3["sym"] == "xcairo" and s3["count"] == 4, [lk[1:], len(s0["recs"]), len(s3["recs"]), s3["sym"]])
+    e8.evaluate(E8_PAINT, ["xcairo", "s", 8]); s3 = e8.evaluate(E8_STATE)
+    e8.evaluate("()=>{setTool('push');galleryFlush();autosave();}"); e8.wait_for_timeout(1500)
+    e8.reload(); e8.wait_for_timeout(900)
+    s4 = e8.evaluate(E8_STATE)
+    after_reload = e8.evaluate("[tool,paintTool,document.body.dataset.inhand]")
+    check("exact shapes: the autosave brings Cairo paving back after a reload (same records, same kind), and the tile in hand is a paint tool, not the greyed Push", s4["recs"] == s3["recs"] and s4["sym"] == "xcairo" and after_reload[0] == "paint" and after_reload[2] == "paint", [len(s4["recs"]), s4["sym"], after_reload])
+    # the small fixes
+    e8.evaluate("()=>{fresh(32,'p4',1);$('sym').value='p4';cache=null;pristine=copy(S);refresh();setTool('push');}")
+    def pick_card(key):
+        e8.evaluate("$('repeatBtn').click()") if e8.evaluate("$('repPop').hidden") else None
+        e8.click("#fmode"); e8.wait_for_timeout(150); e8.click(f"[data-rep={key}]"); e8.wait_for_timeout(400)
+        e8.evaluate("()=>{if(!$('repPop').hidden)$('repeatBtn').click()}"); e8.wait_for_timeout(150)
+    pick_card("x33336")
+    t1 = e8.evaluate("[tool,paintTool,document.body.dataset.inhand,isLocked()]")
+    e8.mouse.move(400, 400); e8.mouse.down(); e8.mouse.move(470, 450, steps=6); e8.mouse.up(); e8.mouse.move(795, 15); e8.wait_for_timeout(200)
+    t1b = e8.evaluate("S.art.length")
+    e8.evaluate("$('repeatBtn').click()") if e8.evaluate("$('repPop').hidden") else None
+    e8.click('[data-mode="1"]'); e8.wait_for_timeout(400)
+    t2 = e8.evaluate("[tool,S.sym,isLocked()]")
+    e8.evaluate("()=>{setPaintTool('rect');setTool('push')}"); pick_card("xkites")
+    t3 = e8.evaluate("[tool,paintTool]")
+    e8.evaluate("()=>{setTool('add')}"); e8.evaluate("symChange('p6m',1)"); e8.wait_for_timeout(300)
+    t4 = e8.evaluate("[tool,paintTool,isLocked(),S.sym]")
+    e8.evaluate("symChange('p4',1)"); e8.wait_for_timeout(300)
+    t5 = e8.evaluate("[tool,S.sym,isLocked()]")
+    check("small fix: picking an exact tiling with a sculpt tool in hand puts the last paint tool in hand (Brush if none, else the one used last), the first drag paints, and going back to a tile that can be reshaped gives the sculpt tool back; the same for a kaleidoscope",
+          t1 == ["paint", "pencil", "paint", True] and t1b > 0 and t2[:2] == ["push", "p4"] and t3 == ["paint", "rect"] and t4 == ["paint", "rect", True, "p6m"] and t5 == ["add", "p4", False], [t1, t1b, t2, t3, t4, t5])
+    # the Look window shows every shape
+    e8.evaluate("()=>{setPaintTool('pencil')}"); pick_card("x3464")
+    n0 = e8.evaluate("S.art.length")
+    e8.evaluate("$('lookBtn').click()"); e8.wait_for_timeout(300)
+    lk8 = e8.evaluate("()=>({shown:[$('lookA'),$('lookB'),$('lookC')].map(c=>!c.hidden&&c.getBoundingClientRect().width>40),titles:[$('lookA'),$('lookB'),$('lookC')].map(c=>c.title)})")
+    e8.click("[data-look-tool=eye]")
+    box = e8.evaluate("()=>{const r=$('lookB').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];}")
+    e8.mouse.click(box[0], box[1]); e8.wait_for_timeout(300)
+    add = e8.evaluate("S.art.slice(%d).map(r=>r.s)" % n0)
+    e8.keyboard.press("Escape"); e8.wait_for_timeout(200)
+    check("small fix: the Look window shows every shape (hexagon, square and triangle for Picture frames), and an eye put on the square goes on all three placements of the square",
+          lk8["shown"] == [True, True, True] and "hexagon" in lk8["titles"][0] and "square" in lk8["titles"][1] and "triangle" in lk8["titles"][2] and sorted(add) == [1, 2, 3], [lk8, add])
+    check("exact shapes, all eight: no page errors", not e8_errs, e8_errs[:3])
+    e8.close()
+
+
     # ----- one-tile and two-tile editor: tiles stay gap-free through real mouse use
     page.evaluate("localStorage.clear()")
     page.reload()
@@ -2684,23 +2951,23 @@ with page_with_hooks(HOOK) as (page, errors):
     if page.is_visible("#ask"):
         page.click("#askNo")
     pattern(page)
-    page.click('[data-sym="pmm"]')
+    page.evaluate("document.querySelector('[data-sym=pmm]').click()")
     if page.is_visible("#ask"):
         page.click("#askYes")
     page.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
-    page.fill("#stretchN", "1.6")
-    page.press("#stretchN", "Tab")
+    # pmm is a locked kind, so the sculpt bar that lends the Stretch box is away (the paint tool is in hand): type into the box itself
+    page.evaluate("()=>{const e=$('stretchN');e.value='1.6';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}")
     shape = page.evaluate("""()=>{const M=screen(),q=shapes()[0][0].pts.map(p=>P(M,...p)),xs=q.map(p=>p[0]),ys=q.map(p=>p[1]);
       return Math.round(100*(Math.max(...ys)-Math.min(...ys))/(Math.max(...xs)-Math.min(...xs)))/100;}""")
     off_p4 = None
-    page.click('[data-sym="p4"]')
+    page.evaluate("document.querySelector('[data-sym=p4]').click()")
     if page.is_visible("#ask"):
         page.click("#askYes")
     off_p4 = page.evaluate("[val('stretch'),$('stretch').disabled]")
-    page.click('[data-sym="pmm"]')
+    page.evaluate("document.querySelector('[data-sym=pmm]').click()")
     back = page.evaluate("[val('stretch'),$('stretch').disabled]")
     page.evaluate("()=>{for(const k in slots)delete slots[k];}")  # forget kept tiles, so Mirror strips starts a new one
-    page.click('[data-sym="pm"]')
+    page.evaluate("document.querySelector('[data-sym=pm]').click()")
     if page.is_visible("#ask"):
         page.click("#askYes")
     kept_new = page.evaluate("val('stretch')")  # a new tile coming from a stretchy kind keeps the stretch in use
@@ -2718,7 +2985,7 @@ with page_with_hooks(HOOK) as (page, errors):
             if page.is_visible("#ask"):
                 page.click("#askNo")
             pattern(page)
-            page.click(f'[data-sym="{sym}"]')
+            page.evaluate("s=>document.querySelector('[data-sym='+s+']').click()", sym)
             if page.is_visible("#ask"):
                 page.click("#askYes")
             page.evaluate("k=>setSlider('stretch',k)", k)
@@ -2751,7 +3018,7 @@ with page_with_hooks(HOOK) as (page, errors):
 
     # ----- One tile view is a true one tile view: the hidden copies around the tile do not react
     pattern(page)
-    page.click('[data-sym="p2"]')
+    page.evaluate("document.querySelector('[data-sym=p2]').click()")
     if page.is_visible("#ask"):
         page.click("#askNo")
     page.evaluate("fresh(S.N,'p2',1);cache=null;setView(true);panX=150;panY=0;setSlider('zoom',32);draw()")
@@ -7621,7 +7888,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.click('[data-rep="p3m1"]')   # picked from here with two tiles in hand: it opens as one tile, locked
     fx_pick = pop.evaluate("[S.count,S.sym,isLocked(),document.body.hasAttribute('data-locked'),repTab()]")
     check("Unsculptables is a fourth tab: the six kaleidoscopes, the note (put away while searching), a look changes nothing, Two tiles still lists its kaleidoscopes and One tile none, picking one opens it as one tile",
-          fx[0] == six + ["x4612"] and fx[1] == ["All", "Kaleidoscopes", "Exact shapes"] and fx[2] and fx[3].startswith("These tiles can’t be reshaped.") and "pick it in Two tiles" in fx[3] and fx[4] == ["false", "false", "false", "true"]
+          fx[0] == six + ["x4612", "x31212", "x3464", "x33336", "x33434", "xcairo", "xfloret", "xkites"] and fx[1] == ["All", "Kaleidoscopes", "Exact shapes"] and fx[2] and fx[3].startswith("These tiles can’t be reshaped.") and "pick it in Two tiles" in fx[3] and fx[4] == ["false", "false", "false", "true"]
           and fx[5] == before_tab and "paint" in fx[6] and fx_search == [False, True, True] and {"pmm", "qp4m", "p3m1", "fp6m"} <= set(two_list) and note_gone
           and fx_pick == [1, "p3m1", True, True, "fixed"], [fx, fx_search, two_list, note_gone, fx_pick])
     # on a locked kind the sculpt buttons look switched off, say why in their tooltips, and picking one says so instead of staying silent
@@ -7875,7 +8142,7 @@ with page_with_hooks(HOOK) as (page, errors):
     ch.mouse.up()
     ch.wait_for_timeout(80)
     q2 = ch.evaluate(spot)
-    lk = [abs(q2[0] - q1[0]) < 2 and abs(q2[1] - q1[1]) < 2, ch.evaluate("lookSt.rot")]
+    lk = [abs(q2[0] - q1[0]) < 2 and abs(q2[1] - q1[1]) < 2, ch.evaluate("lookSt.rot.slice(0,2)")]
     ch.click("[data-look-tool=line]")
     ch.mouse.move(la["x"] + 4, la["y"] + mid[1])
     ch.mouse.down()
@@ -8159,11 +8426,11 @@ with page_with_hooks(HOOK) as (page, errors):
         $('modes').querySelector('[data-mode="1"]').click();return [n,bad];}""")
     check("the old panel stays away on a computer: search shows every setting in a bar or pop-up, or says why it is not in use", lost[0] > 30 and not lost[1], lost)
     pop.evaluate("setTool('push');pickRepeat('pmm');popsClose()")   # pick the tool first: a switched-off sculpt tool cannot be picked once the kind is locked
-    lock = pop.evaluate("[$('sculptBar').innerText.trim(),lockText(),$('sculptBar').offsetWidth]")
+    lock = pop.evaluate("[tool,lockText(),$('sculptBar').offsetWidth]")   # the sculpt tool makes way for paint on a locked tile (phase 16 step 3), so the bar is not shown
     pop.evaluate("pickRepeat('p4');popsClose();setTool('curve')")
     nudge = pop.inner_text("#barHint")
     pop.evaluate("setTool('push')")
-    check("the sculpt bar says why a kaleidoscope tile cannot change, and how to nudge a curve point", lock[0] == lock[1] and lock[2] <= 520 and "Arrow keys" in nudge, [lock, nudge])
+    check("the sculpt bar says why a kaleidoscope tile cannot change, and how to nudge a curve point", lock[0] == "paint" and lock[1].startswith("Every edge") and lock[2] == 0 and "Arrow keys" in nudge, [lock, nudge])
     crowd = []
     for w in (720, 809, 989, 1280, 1600):
         pop.set_viewport_size({"width": w, "height": 850})
@@ -8937,6 +9204,8 @@ with page_with_hooks(HOOK) as (page, errors):
              ("qp4", "Whirligig", "Fine quarter turns", "p4"), ("qp4d", "Argyle", "Diamond quarter turns", "p4"), ("qp4m", "Compass rose", "Fine 8-way kaleidoscope", "p4m"),
              ("fp3", "Whorl", "Fine third turns", "p3"), ("fp6", "Cogwheel", "Fine sixth turns", "p6"), ("fp31m", "Shamrock", "Fine third turns + mirrors", "p31m"),
              ("fp6m", "Mandala", "Fine 12-way kaleidoscope", "p6m"), ("x4612", "Clock faces", "12-gon, hex, square", "p6m"),
+             ("x31212", "Poker chips", "12-gons & triangles", "p6m"), ("x3464", "Picture frames", "Hex, square, triangle", "p6m"), ("x33336", "Windswept", "Hex & leaning triangle", "p6"),
+             ("x33434", "Seesaw", "Tipped square, triangle", "p4g"), ("xcairo", "Cairo paving", "Pentagons in fours", "p4g"), ("xfloret", "Daisies", "Pentagons in sixes", "p6"), ("xkites", "Hex stars", "Kites in sixes", "p6m"),
              ("pair:checker", "Harlequin", "Diamond checkerboard", "p1 · 2 tiles"), ("pair:squares", "Pythagoras", "Big & small squares", "p1 · 2 tiles"),
              ("pair:octagon", "Kepler tiling", "Octagons & squares", "p1 · 2 tiles"), ("pair:circles", "Sparkle", "Circles & stars", "p1 · 2 tiles"),
              ("pair:waves", "Ripple", "Wave strips", "p1 · 2 tiles"), ("pair:hexTri", "Corner cuts", "Hexagons & triangles", "p3 · 2 tiles"),
@@ -8957,8 +9226,8 @@ with page_with_hooks(HOOK) as (page, errors):
     cards = tn.evaluate(CARDS)
     want = {k: [n, d, m] for k, n, d, m in THREE}
     got3 = {k: v[:3] for k, v in cards.items()}
-    check("three names: every Repeat library card (38 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
-          got3 == want and len(want) == 42, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
+    check("three names: every Repeat library card (49 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
+          got3 == want and len(want) == 49, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
     nicks = [v[0] for v in cards.values()]
     check("three names: no two cards share a nickname, and none of the three lines is empty", len(set(nicks)) == len(nicks) and all(all(x for x in v) for v in cards.values()), nicks)
     tips = {k: v[3] for k, v in cards.items()}
