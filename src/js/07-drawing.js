@@ -190,10 +190,12 @@ function draw(hoverOnly){
   }
   if(!spv&&lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
   // pointing at an edge with Push, Grow or Carve shows the edge it must match, turning points and mirrors
+  spdRefTmp=spdHoverRef();   // (the disc: the marks that follow the pointer are drawn at the places nearest to it, 07a)
   if(hover&&guides&&!drag&&!lassoOn&&!spaceHeld&&SCULPT[tool]&&tool!=='curve'&&!$('morph').checked)drawMatches(ctx,M,hover);
   // the small M on mirror edges (kept while sculpting; not while painting or panning)
   if(guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
   if(guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
+  spdRefTmp=null;
   // Curves: the points, handles and partner sides
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
   if(tool==='paint'&&!lassoOn&&!spaceHeld&&!$('morph').checked)gradHandles(ctx,M);  // P6.5: the last gradient fill's handles

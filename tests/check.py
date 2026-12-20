@@ -12091,6 +12091,77 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("spiralSet(false)")
     check("no errors in the browser console (ball tools)", not errors, errors[:3])
 
+    # ----- disc view (phase 18c step 2): the map is exact: the constants of the angle-keeping map, continuity across the mirrors, way back at 200 points at several pans, angles kept, not mirrored, upright at the middle, a long pan, every ready design in both styles
+    DISC_MAP = r"""([name,st])=>{
+ const s=[...STARTERS,...HOLIDAYS].find(s=>s.name===name);useStarter(s);guides=false;setSlider('zoom',32);setSlider('rot',0);panX=panY=0;hover=null;
+ spiral.on=false;spiral.dst=st;spiral.dsz=0;spKind('disc');spiralSet(true);spdReset();spiral.dst=st;spiral.dsz=0;redraw();draw();
+ const out={name,st},D=spPar().D,t=D.t;let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const F=[0,0,0,0];spdF(t,t.B[0],0,F);out.FB=Math.hypot(F[0]-1,F[1]);spdF(t,t.C[0],t.C[1],F);out.FC=Math.hypot(F[0]-1,F[1]-Math.tan(Math.PI/t.pf));
+ let wb=0;{const a=Math.atan2(t.B[1]-t.cen[1],t.B[0]-t.cen[0]),b=Math.atan2(t.C[1]-t.cen[1],t.C[0]-t.cen[0]);let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+  for(let i=0;i<=200;i++){const th=a+d*i/200,r=Math.sqrt(t.r2);spdF(t,t.cen[0]+r*Math.cos(th),t.cen[1]+r*Math.sin(th),F);wb=Math.max(wb,Math.abs(F[0]-1));}}out.BC=wb;
+ // inside the triangle F maps into the flat triangle (Re F <= 1, between the two lines through the corner)
+ let inside=0;for(let i=0;i<200;i++){const r=0.02+0.7*rnd(),a=rnd()*t.hw;const x=r*Math.cos(a),y=r*Math.sin(a);if(Math.hypot(x-t.cen[0],y-t.cen[1])<=Math.sqrt(t.r2))continue;spdF(t,x,y,F);if(F[0]>1+1e-9||F[1]<-1e-9||Math.atan2(F[1],F[0])>Math.PI/t.pf+1e-9)inside++;}out.inside=inside;
+ let wD=0,wW=0,wC=0,badOri=0,notOk=0,n=0;
+ for(let i=0;i<400;i++){const P=spPar(),r=0.02+0.95*Math.sqrt(rnd()),a=rnd()*6.283,px=P.mx+P.sc*r*Math.cos(a),py=P.my+P.sc*r*Math.sin(a);
+   const o=spdEval(P,px,py),L=[o[0],o[1]],J=[o[2],o[3],o[4],o[5]];if(!o[6]){notOk++;continue;}
+   const h=1e-4,e=(x,y)=>{const q=spdEval(P,x,y);return [q[0],q[1]];},a1=e(px+h,py),a2=e(px-h,py),b1=e(px,py+h),b2=e(px,py-h),sc=Math.max(Math.hypot(...J),1e-9),
+     fd=[(a1[0]-a2[0])/(2*h),(b1[0]-b2[0])/(2*h),(a1[1]-a2[1])/(2*h),(b1[1]-b2[1])/(2*h)];
+   wD=Math.max(wD,Math.hypot(...fd.map((v,k)=>v-J[k]))/sc);
+   const B=P.B,r00=B.a*J[0]+B.c*J[2],r01=B.a*J[1]+B.c*J[3],r10=B.b*J[0]+B.d*J[2],r11=B.b*J[1]+B.d*J[3],E=(r00+r11)/2,Fq=(r00-r11)/2,Gq=(r10+r01)/2,H=(r10-r01)/2,Q=Math.hypot(E,H),R=Math.hypot(Fq,Gq);
+   if(Q<=R)badOri++;else wW=Math.max(wW,Math.abs((Q+R)/(Q-R)-D.cell.st));n++;}
+ out.deriv=wD;out.angle=wW;out.mirrored=badOri;out.n=n;out.notOk=notOk;
+ // continuity: long lines through many mirrors: a step of 0.7 px never changes L by more than the derivative allows
+ let wl=0,steps=0;for(let l=0;l<12;l++){const P=spPar(),a=rnd()*6.283,x0=P.mx+P.sc*0.9*Math.cos(a),y0=P.my+P.sc*0.9*Math.sin(a),a2=a+Math.PI+(rnd()-.5),x1=P.mx+P.sc*0.9*Math.cos(a2),y1=P.my+P.sc*0.9*Math.sin(a2),n2=Math.ceil(Math.hypot(x1-x0,y1-y0)/0.7);
+  let prev=null;for(let i=0;i<=n2;i++){const x=x0+(x1-x0)*i/n2,y=y0+(y1-y0)*i/n2,o=spdEval(P,x,y),sc=Math.hypot(o[2],o[3],o[4],o[5]),L=[o[0],o[1]];
+   if(prev){const stp=Math.hypot(x1-x0,y1-y0)/n2;wl=Math.max(wl,Math.hypot(L[0]-prev[0],L[1]-prev[1])/(0.5*(sc+prev[2])*stp+1e-9));steps++;}prev=[L[0],L[1],sc];}}
+ out.line=[wl,steps];
+ // upright at the middle: near the middle corner the derivative of the real plane has the turn (m-1) * the angle of the point (nothing for style 2)
+ {const P=spPar(),ang=P.phi+0.5*t.hw,o=spdEval(P,P.mx+P.sc*0.004*Math.cos(ang),P.my+P.sc*0.004*Math.sin(ang)),B=P.B,r00=B.a*o[2]+B.c*o[4],r10=B.b*o[2]+B.d*o[4];out.upright=[Math.atan2(r10,r00),(t.m-1)*0.5*t.hw];}
+ // way back at 200 points, from the point itself, then from a place a little way off (the place is found again; it may be the other sheet of a doubled corner, so what must hold is the lattice point, whole repeats aside)
+ let w1=0,w2=0,far=0,wrong=0;
+ for(let i=0;i<200;i++){const P=spPar(),r=0.02+0.93*Math.sqrt(rnd()),a=rnd()*6.283,px=P.mx+P.sc*r*Math.cos(a),py=P.my+P.sc*r*Math.sin(a),g=spiralToGrid(px,py);
+   spdRefTmp=[px+(rnd()-.5)*16,py+(rnd()-.5)*16];const q=spiralFrom(g[0],g[1]);spdRefTmp=null;if(q.far){far++;continue;}
+   const g2=spiralToGrid(q[0],q[1]),dx=g2[0]-g[0],dy=g2[1]-g[1];w2=Math.max(w2,Math.hypot(dx-Math.round(dx/G.W)*G.W,dy-Math.round(dy/G.H)*G.H));if(Math.hypot(q[0]-px,q[1]-py)>1)wrong++;
+   spdRefTmp=[px,py];const q1=spiralFrom(g[0],g[1]);spdRefTmp=null;w1=Math.max(w1,Math.hypot(q1[0]-px,q1[1]-py));}
+ out.way=[w1,w2,far,wrong];
+ // the window at the way back's place: the size of the tangent map is the cell's pixel size, and the screen map matches at the pointer (P(screen, toGrid(p)) = p)
+ let wP=0,wS=0;for(let i=0;i<40;i++){const P=spPar(),r=0.05+0.9*rnd(),a=rnd()*6.283,px=P.mx+P.sc*r*Math.cos(a),py=P.my+P.sc*r*Math.sin(a);hover=[px,py];const M=screen(),g=toGrid(px,py),q=[M.a*g[0]+M.c*g[1]+M.e,M.b*g[0]+M.d*g[1]+M.f];wP=Math.max(wP,Math.hypot(q[0]-px,q[1]-py));
+   spdRefTmp=[px,py];const W=spiralWin(g);spdRefTmp=null;const q2=[W.a*g[0]+W.c*g[1]+W.e,W.b*g[0]+W.d*g[1]+W.f];wS=Math.max(wS,Math.hypot(q2[0]-px,q2[1]-py));}hover=null;out.win=[wP,wS];
+ // a long pan (24 drags of 10 moves) keeps the way back exact, and the translation of the flat map small
+ spdReset();let seed2=9;const r2=()=>(seed2=(seed2*16807)%2147483647)/2147483647;
+ for(let d=0;d<24;d++){const P=spPar(),a=r2()*6.283,sx=P.mx+P.sc*0.5*Math.cos(a),sy=P.my+P.sc*0.5*Math.sin(a),gr=spBallGrab([sx,sy]);
+   for(let k=1;k<=10;k++){const f=k/10;spBallMove(gr,[sx+P.sc*0.8*f*Math.cos(a+0.4),sy+P.sc*0.8*f*Math.sin(a+0.4)]);}}
+ {const P=spPar();let wq=0;for(let i=0;i<60;i++){const r=0.03+0.9*rnd(),a=rnd()*6.283,px=P.mx+P.sc*r*Math.cos(a),py=P.my+P.sc*r*Math.sin(a),g=spiralToGrid(px,py);spdRefTmp=[px+6,py-4];const q=spiralFrom(g[0],g[1]);spdRefTmp=null;
+   if(!q.far){const g2=spiralToGrid(q[0],q[1]),dx=g2[0]-g[0],dy=g2[1]-g[1];wq=Math.max(wq,Math.hypot(dx-Math.round(dx/G.W)*G.W,dy-Math.round(dy/G.H)*G.H));}}
+  const z0=spdApply([...P.dv.A,false],0,0);out.pan=[wq,Math.hypot(...z0),Math.max(...P.dv.Ht.map(Math.abs))];}
+ spdReset();spiral.on=false;return out;}"""
+    DISC_ALL = r"""(name)=>{const s=[...STARTERS,...HOLIDAYS].find(s=>s.name===name);useStarter(s);guides=false;setSlider('zoom',32);setSlider('rot',0);panX=panY=0;hover=null;const res=[];
+ for(const st of [1,2]){spiral.on=false;spiral.dst=st;spiral.dsz=0;spKind('disc');spiralSet(true);spdReset();spiral.dst=st;spiral.dsz=0;redraw();draw();const P=spPar(),D=P.D;let bad=0,ori=0;
+   for(let i=0;i<30;i++){const t=i*2.4,r=0.05+0.9*i/30,o=spdEval(P,P.mx+P.sc*r*Math.cos(t),P.my+P.sc*r*Math.sin(t));if(!(isFinite(o[0]+o[1]+o[2]+o[5])))bad++;const B=P.B,r00=B.a*o[2]+B.c*o[4],r01=B.a*o[3]+B.c*o[5],r10=B.b*o[2]+B.d*o[4],r11=B.b*o[3]+B.d*o[5];if(!((r00*r11-r01*r10)>0))ori++;}
+   res.push({st,tk:D.tk,D:D.cell.D,stretch:D.cell.st,count:D.count,bad,ori});}
+ spiral.on=false;return res;}"""
+    DISC_NAMES = page.evaluate("[...STARTERS,...HOLIDAYS].map(s=>s.name)")
+    DISC_STRETCH = []
+    for name in ("Cats", "Fish", "Waves", "Leaves", "Pinwheels", "Snowflakes"):
+        for st in (1, 2):
+            r = page.evaluate(DISC_MAP, [name, st])
+            check(f"disc {name}/style {st}: the angle-keeping map: F(B) = 1 ({r['FB']:.0e}), F(C) = 1 + i tan(pi/pf) ({r['FC']:.0e}), Re F = 1 along BC ({r['BC']:.0e}), the triangle goes into the flat triangle (outside: {r['inside']})",
+                  r["FB"] < 1e-9 and r["FC"] < 1e-9 and r["BC"] < 1e-9 and r["inside"] == 0, r)
+            check(f"disc {name}/style {st}: derivatives match steps (rel. {r['deriv']:.0e}); angles kept, the cell's stretch aside ({r['angle']:.0e}); never mirrored ({r['n']} points, {r['mirrored']} mirrored); the fold settles ({r['notOk']} did not)",
+                  r["deriv"] < 1e-6 and r["angle"] < 1e-9 and r["mirrored"] == 0 and r["notOk"] <= 2, r)
+            check(f"disc {name}/style {st}: continuous across the mirrors on {r['line'][1]} steps of long lines (worst jump {r['line'][0]:.2f} of what the derivative allows); upright at the middle (turn {r['upright'][0]:.4f} vs {r['upright'][1]:.4f})",
+                  r["line"][0] < 1.01 and abs(r["upright"][0] - r["upright"][1]) < 0.02, r)
+            check(f"disc {name}/style {st}: the way back at 200 points: from the point itself exact ({r['way'][0]:.0e} px), from a place near it the same lattice point ({r['way'][1]:.0e}; {r['way'][3]} came back at the other sheet of a doubled corner, {r['way'][2]} at the rim); the windows match at the pointer ({r['win'][0]:.0e}, {r['win'][1]:.0e} px)",
+                  r["way"][0] < 1e-9 and r["way"][1] < 1e-6 and r["way"][3] <= 8 and r["win"][0] < 1e-6 and r["win"][1] < 1e-6, r)
+            check(f"disc {name}/style {st}: after a long pan (240 moves) the way back is exact ({r['pan'][0]:.0e}), the middle point stays near the base triangle ({r['pan'][1]:.2f}) and the flat map's shift is small ({r['pan'][2]:.1f})",
+                  r["pan"][0] < 1e-6 and r["pan"][1] < 0.8 and r["pan"][2] < 400, r)
+    for name in DISC_NAMES:
+        res = page.evaluate(DISC_ALL, name)
+        DISC_STRETCH.append((name, res[0]["tk"], res[0]["D"], res[0]["stretch"], res[0]["count"]))
+        check(f"disc {name}: both styles work ({res[0]['tk']}, {res[0]['D']} repeats a cell, stretch {res[0]['stretch']:.3f}, {res[0]['count']} sizes)", all(r["bad"] == 0 and r["ori"] == 0 for r in res) and res[0]["stretch"] < 1.2, res)
+    check("disc stretch of each ready design (for the notes): " + "; ".join(f"{n} {s:.3f}" for n, k, d, s, c in DISC_STRETCH), True)
+    check("no errors in the browser console (disc map)", not errors, errors[:3])
+
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re
 from PIL import Image as _Img, ImageSequence as _Seq

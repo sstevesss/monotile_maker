@@ -5,7 +5,7 @@
 // exactly V = m whole repeats along the first side and n along the second. Two centres: w = log((q + c) / (q - c)) with c = 0.47.
 // Rings: n = 0. V must also be a repeat of the colours (spGood asks colour() itself), or a seam of clashing colours would show.
 // Not saved with the design; off after a reload. Function declarations, as 05 and 07 call them before this file runs.
-var spiral={on:false,kind:'one',m:6,n:2,wm:6,wn:2,cache:null,fixKey:null,o:[Math.cos(0.225),Math.sin(0.225),0,0],shade:true};
+var spiral={on:false,kind:'one',m:6,n:2,wm:6,wn:2,dsz:0,dst:1,dv:null,dj:null,dcfg:null,cache:null,fixKey:null,o:[Math.cos(0.225),Math.sin(0.225),0,0],shade:true};
 function spiralOn(){return !!(spiral&&spiral.on)&&!document.body.dataset.aper;}
 const SP_TURN=Math.PI*2;
 // --- which V are good: the colours must come back after V -----------------------------------------------------------------
@@ -19,7 +19,7 @@ function spTable(){
     if(r===undefined){r=true;for(let i=0;i<12&&r;i++)for(let j=0;j<12;j++)if(col(i+12,j+12)!==col(i+12+m,j+12+n)){r=false;break;}ok.set(id,r);}return r;};
   let PW=12,PH=12;for(let i=1;i<=12;i++)if(good(i,0)){PW=i;break;}for(let i=1;i<=12;i++)if(good(0,i)){PH=i;break;}
   const lists={};
-  for(const kind of ['one','two','rings','ball']){const l=[];
+  for(const kind of ['one','two','rings','ball','disc']){const l=[];
     for(let m=1;m<=12;m++)for(let n=-12;n<=12;n++){if(kind==='rings'?n!==0:n===0)continue;if(good(m,n))l.push([m,n]);}
     lists[kind]=l;}
   return spiral.cache={key,good,PW,PH,lists};
@@ -30,7 +30,7 @@ function spSnap(kind,wm,wn){
   for(const [m,n] of l){const d=(m-wm)**2+(n-wn)**2;if(d<bd){bd=d;best=[m,n];}}
   return best;
 }
-const SP_WISH={one:[6,2],two:[6,2],rings:[6,0],ball:[6,2]};
+const SP_WISH={one:[6,2],two:[6,2],rings:[6,0],ball:[6,2],disc:[6,2]};
 // keep (m, n) good for the design now showing (it may have changed kind of repeat or colours since)
 function spFix(){
   const t=spTable(),k=spiral.kind+':'+t.PW+','+t.PH+','+G.W+','+G.H;
@@ -55,11 +55,11 @@ function spStep(which,dir){
 function spPar(ov){
   spFix();
   const cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W,v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  const ball=spiral.kind==='ball',fr=ov?null:spFree(),R=fr&&ball?Math.min(cw/2,fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32;
-  return {cw,ch,R,z,mx:cw/2+panX*pf,my:(fr?fr.cy:ch/2)+panY*pf,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
+  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',fr=ov?null:spFree(),R=fr&&(ball||disc)?Math.min(cw/2,fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null;
+  return {cw,ch,R,z,mx:cw/2+panX*pf,my:(fr?fr.cy:ch/2)+panY*pf,disc,D,dv:disc?spdView():null,phi:disc?D.phi0+val('rot')*Math.PI/180:0,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
     rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2,
     // the ball (18c): sc is the pixels of the ball's radius (R*0.92 so the whole ball shows at Fit), O its turn (3x3, rows), shade 1 or 0
-    ball,sc:R*z*(ball?SP_BALL_FIT:1),O:ball?spMat():null,shade:spiral.shade===false?0:1};
+    ball,sc:R*z*(ball?SP_BALL_FIT:disc?SPD_FIT:1),O:ball?spMat():null,shade:spiral.shade===false?0:1};
 }
 // On a phone (narrow or low window) the bar covers the lower part: the middle of the picture, and the radius of a ball, are taken from the free space
 // between the top bars and the Curved bar, so the whole ball shows at Fit. Measured when the window, the sheet, the kind or the bar's contents change.
@@ -104,11 +104,12 @@ function spBallFrom(P,a,b){
   const q=[NaN,NaN];q.far=true;return q;
 }
 // turning the ball with the pointer (arcball): the ball point taken hold of stays under the pointer
-function spBallOutside(at){const P=spPar();return !!P.ball&&Math.hypot(at[0]-P.mx,at[1]-P.my)>P.sc;}
+function spBallOutside(at){const P=spPar();return !!(P.ball||P.disc)&&Math.hypot(at[0]-P.mx,at[1]-P.my)>P.sc;}
 function spBallVec(P,at){const qx=(at[0]-P.mx)/P.sc,qy=(at[1]-P.my)/P.sc,r2=qx*qx+qy*qy;
   if(r2<=1)return [qx,qy,Math.sqrt(1-r2)];const r=Math.sqrt(r2);return [qx/r,qy/r,0];}
-function spBallGrab(at){return {o0:spiral.o.slice(),s0:spBallVec(spPar(),at)};}
+function spBallGrab(at){if(spiral.kind==='disc')return spdGrab(at);return {o0:spiral.o.slice(),s0:spBallVec(spPar(),at)};}
 function spBallMove(g,at){
+  if(spiral.kind==='disc')return spdMove(g,at);
   const s1=spBallVec(spPar(),at),s0=g.s0,d=s1[0]*s0[0]+s1[1]*s0[1]+s1[2]*s0[2];
   let qd=[1+d,s1[1]*s0[2]-s1[2]*s0[1],s1[2]*s0[0]-s1[0]*s0[2],s1[0]*s0[1]-s1[1]*s0[0]];   // turns s1 onto s0
   if(d<-0.999999)qd=[0,0,1,0];
@@ -116,8 +117,9 @@ function spBallMove(g,at){
   const q=[w*w2-x*x2-y*y2-z*z2,w*x2+x*w2+y*z2-z*y2,w*y2-x*z2+y*w2+z*x2,w*z2+x*y2-y*x2+z*w2],m=Math.hypot(...q);
   spiral.o=q.map(v=>v/m);
 }
-function spBallOn(){return spiralOn()&&spiral.kind==='ball';}
-function spBallReset(){spiral.o=SP_O0.slice();}
+// (the name is older than the disc: true for the two kinds a press outside turns, or moves, the picture)
+function spBallOn(){return spiralOn()&&(spiral.kind==='ball'||spiral.kind==='disc');}
+function spBallReset(){spiral.o=SP_O0.slice();spdReset();}
 // screen point -> w = (a, b) and the derivative dw/dq (complex) of the logarithm there
 function spW(P,px,py){
   if(P.ball)return spWBall(P,px,py);
@@ -134,6 +136,7 @@ function spLat(P,w){
 // the lattice point under a screen point. While a drag is on, the whole number of V that lands nearest the last point it gave:
 // the angle jumps by one V along a ray, and a stroke once round the centre has to stay one piece
 function spiralToGrid(px,py){
+  if(spiral.kind==='disc')return spdToGrid(px,py);   // (the disc is one continuous map: no whole-V shifts)
   const P=spPar();let L=spLat(P,spW(P,px,py));
   if(drag&&drag.from&&drag.kind!=='pan'&&drag.kind!=='size'){
     const ref=drag.sp||drag.from,V=P.Vl,j=Math.round(((ref[0]-L[0])*V[0]+(ref[1]-L[1])*V[1])/(V[0]*V[0]+V[1]*V[1]));
@@ -147,7 +150,12 @@ function spiralToGrid(px,py){
 const SP_TILE_MIN=12;
 function spTileEdge(){return Math.sqrt(G.K/S.count*GRID.cellArea);}   // a tile's edge in cell edges
 function spInstances(){
-  const P=spPar(),kk=Math.hypot(P.k[0],P.k[1]),te=spTileEdge();let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;
+  const P=spPar();
+  if(P.disc){   // the disc: the copies round the place of the pointer (a few tiles each way), when a tile there is big enough to be worth a mark
+    const at=spdRefTmp||hover||spdRef(P),o=spdEval(P,at[0],at[1]),te=spTileEdge();
+    if(te*spdCell(P,at[0],at[1])<SP_TILE_MIN)return [];
+    const pad=3*te+G.W,x=o[0],y=o[1];return instancesBox(x-pad,x+pad,y-pad,y+pad);}
+  const kk=Math.hypot(P.k[0],P.k[1]),te=spTileEdge();let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;
   for(let i=0;i<=12;i++)for(let j=0;j<=8;j++){
     const w=spW(P,P.cw*i/12,P.ch*j/8),v=te/(kk*Math.hypot(w.dr,w.di)/w.sc);if(!(v>=SP_TILE_MIN)||!isFinite(v))continue;
     const L=spLat(P,w);if(L[0]<x0)x0=L[0];if(L[0]>x1)x1=L[0];if(L[1]<y0)y0=L[1];if(L[1]>y1)y1=L[1];}
@@ -155,9 +163,10 @@ function spInstances(){
   const pad=G.W+G.H;return instancesBox(x0-pad,x1+pad,y0-pad,y1+pad);
 }
 // the size of a cell, in screen pixels, at a screen point (the ghost rings of the brush grow and shrink with it)
-function spCellFn(){const P=spPar(),kk=Math.hypot(P.k[0],P.k[1]);return (x,y)=>{const w=spW(P,x,y);return 1/(kk*Math.hypot(w.dr,w.di)/w.sc);};}
+function spCellFn(){const P=spPar();if(P.disc)return (x,y)=>spdCell(P,x,y);const kk=Math.hypot(P.k[0],P.k[1]);return (x,y)=>{const w=spW(P,x,y);return 1/(kk*Math.hypot(w.dr,w.di)/w.sc);};}
 // the place for putting things in the view: beside the centre, or the middle of the screen when the centre is panned well away
 function spViewMid(){const P=spPar(),sc=P.sc,mid=[P.cw/2,P.ch/2];
+  if(P.disc){const q=[P.mx+0.25*sc,P.my];P.dv.anchor=spdU(P,q);return q;}   // (new things are put beside the middle, and that is where the tools look for them)
   if(P.ball){   // the ball: its middle, or a little to the side when a pole is there
     const pole=y=>{const X=P.O[3]*y,Y=P.O[4]*y,Z=P.O[5]*y;return Z>0?[P.mx+X*sc,P.my+Y*sc]:null;};
     const ok=c=>[1,-1].every(y=>{const q=pole(y);return !q||Math.hypot(q[0]-c[0],q[1]-c[1])>0.25*sc;});
@@ -167,21 +176,27 @@ function spViewMid(){const P=spPar(),sc=P.sc,mid=[P.cw/2,P.ch/2];
   // (two centres: above the middle, between the two, not beside one of them)
   return P.two?[Math.min(P.cw-20,Math.max(20,P.mx)),Math.min(P.ch-20,Math.max(20,P.my-0.6*sc))]:[Math.min(P.cw-20,Math.max(20,P.mx+0.6*sc)),Math.min(P.ch-20,Math.max(20,P.my))];}
 // the screen point used for the tangent: the press (drag.spAt), else the pointer, else a point at 0.6 R
-function spPoint(P){const p=(drag&&drag.spAt)||hover||[P.cw/2+P.R*0.6,P.ch/2];
+function spPoint(P){const p=(drag&&drag.spAt)||hover||(P.disc?[P.mx+0.5*P.sc,P.my]:[P.cw/2+P.R*0.6,P.ch/2]);
+  if(P.disc){const dx=p[0]-P.mx,dy=p[1]-P.my,r=Math.hypot(dx,dy),m=P.sc*SPD_HOLD;if(r>m)return [P.mx+dx*m/r,P.my+dy*m/r];}
   if(P.ball){const dx=p[0]-P.mx,dy=p[1]-P.my,r=Math.hypot(dx,dy),m=P.sc*SP_RIM;if(r>m)return [P.mx+dx*m/r,P.my+dy*m/r];}
   return p;}
 // The map keeps angles, so near any point it is a turn plus a change of size. This is the flat map (the same kind of object
 // screen() gives) that matches the spiral to first order at that point: P(M, ...toGrid(p)) = p there. Then the brush ring, the push
 // reach, brushPx, drag.M and holding to straighten all work as they do on the flat view.
 function spiralScreen(){
+  if(spiral.kind==='disc')return spdScreen();
   const P=spPar();let pt=spPoint(P),w=spW(P,pt[0],pt[1]);
   if(!(w.dr*w.dr+w.di*w.di<1e12)){pt=[P.cw/2+P.R*0.6,P.ch/2];w=spW(P,pt[0],pt[1]);}
   return spTangent(P,pt,w,spLat(P,w));
 }
 // the tangent flat map at screen point pt (w = spW there), taking lattice point L to pt: L may be any whole V away from the point's own value
 function spTangent(P,pt,w,L){
-  const Dx=[w.dr/w.sc,w.di/w.sc],k=P.k,B=P.B,
-    fx=[k[0]*Dx[0]-k[1]*Dx[1],k[0]*Dx[1]+k[1]*Dx[0]],fy=[-fx[1],fx[0]],
+  const Dx=[w.dr/w.sc,w.di/w.sc],k=P.k;
+  return spTangentF(P,pt,[k[0]*Dx[0]-k[1]*Dx[1],k[0]*Dx[1]+k[1]*Dx[0]],L);
+}
+// the same from fx, the (conformal part of the) change of the real flat plane for one pixel to the right
+function spTangentF(P,pt,fx,L){
+  const B=P.B,fy=[-fx[1],fx[0]],
     Lx=[(B.d*fx[0]-B.c*fx[1])/P.det,(-B.b*fx[0]+B.a*fx[1])/P.det],Ly=[(B.d*fy[0]-B.c*fy[1])/P.det,(-B.b*fy[0]+B.a*fy[1])/P.det],
     dt=Lx[0]*Ly[1]-Ly[0]*Lx[1],a=Ly[1]/dt,c=-Ly[0]/dt,b=-Lx[1]/dt,d=Lx[0]/dt;
   return {a,b,c,d,e:pt[0]-a*L[0]-c*L[1],f:pt[1]-b*L[0]-d*L[1],s:Math.sqrt(Math.abs((a*d-b*c)/P.det))};
@@ -193,6 +208,7 @@ function spTangent(P,pt,w,L){
 // Nothing here assumes a spiral for the callers: the Circle Limit disc and the ball will give the same four doors (to lattice: spiralToGrid, from lattice:
 // spiralFrom, tangent window: spiralWin, whole-period shift: spNear), and draw their own shader.
 function spFromP(P,x,y){
+  if(P.disc)return spdFrom(P,x,y);
   const k=P.k,B=P.B,mx=x-P.mid,my=y-P.mid,fx=B.a*mx+B.c*my,fy=B.b*mx+B.d*my,k2=k[0]*k[0]+k[1]*k[1];
   const a=(fx*k[0]+fy*k[1])/k2,b=(fy*k[0]-fx*k[1])/k2-P.rot,sc=P.sc;
   if(P.ball)return spBallFrom(P,a,b);
@@ -206,18 +222,21 @@ function spiralFrom(x,y){return spFromP(spPar(),x,y);}
 // whole-V shift of lattice point g that lies nearest lattice point ref (the same screen point, the copy near ref)
 function spNear(g,ref){
   if(!spiralOn())return g;
+  if(spiral.kind==='disc')return spdNear(g,ref);
   const P=spPar(),V=P.Vl,j=Math.round(((ref[0]-g[0])*V[0]+(ref[1]-g[1])*V[1])/(V[0]*V[0]+V[1]*V[1]));
   return j?[g[0]+j*V[0],g[1]+j*V[1]]:g;
 }
 // the flat window at lattice point c: the tangent map there, taking c to where c is drawn
 function spiralWin(c){
+  if(spiral.kind==='disc')return spdWin(c);
   const P=spPar(),pt=spFromP(P,c[0],c[1]);let w=spW(P,pt[0],pt[1]);
   if(!(w.dr*w.dr+w.di*w.di<1e12)||!isFinite(pt[0]+pt[1])){const q=[P.cw/2+P.R*0.6,P.ch/2];w=spW(P,q[0],q[1]);return spTangent(P,q,w,spLat(P,w));}
   return spTangent(P,pt,w,c);
 }
 // the screen points along the lattice segment a-b, bent: pieces are split until each is straight to within about half a pixel
 function spLine(a,b,out){
-  const P=spPar(),pa=spFromP(P,a[0],a[1]),pb=spFromP(P,b[0],b[1]);out=out||[pa];
+  const P=spPar();if(P.disc)return spdLine(P,a,b,out);
+  const pa=spFromP(P,a[0],a[1]),pb=spFromP(P,b[0],b[1]);out=out||[pa];
   if(P.ball&&(pa.far||pb.far)){   // the ball: the part on the far side is left out, the line stops at the rim
     if(pa.far&&pb.far){out.push(pb);return out;}
     let lo=pa.far?b:a,hi=pa.far?a:b;   // lo near, hi far
@@ -254,7 +273,7 @@ function spPath(p,pts,close,cont){
   if(close&&n>1){const seg=spLine(pts[n-1],pts[0]);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
 }
 // what the drawn spiral depends on, for the finished-scene copy (07): not the pointer, which only moves the tangent
-function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[])];}
+function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[]),...(P.disc?[P.phi,P.D.bk,P.D.J0[0],P.D.J0[1],...P.dv.A,...P.dv.Hm,...P.dv.Ht]:[])];}
 // --- drawing -----------------------------------------------------------------------------------------------------------
 // 1. One colour period (PW x PH whole repeats) is drawn flat by render() into an atlas canvas, in lattice coordinates (so its left
 //    edge matches its right and its top its bottom). 2. WebGL2 gets it as a repeating, mipmapped texture, and a fragment shader does
@@ -266,10 +285,13 @@ const SP_VS='#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),
 const SP_FS=`#version 300 es
 precision highp float;precision highp int;
 uniform sampler2D uTex;uniform vec2 uView;uniform float uDpr,uSc,uRot,uTwo,uC;uniform vec2 uMid,uK,uMidL,uInvP,uOff;uniform vec4 uBi;uniform vec3 uBg;uniform float uBall,uShade;uniform mat3 uO;
+uniform float uDisc,uPhi,uCn,uCo[12];uniform vec4 uMb,uDg;uniform vec2 uDP,uHt,uJ0;uniform vec3 uCirc;uniform mat2 uHm,uCc;
 out vec4 o;
+${SPD_GLSL}
 void main(){
   vec2 p=vec2(gl_FragCoord.x+uOff.x,uView.y-gl_FragCoord.y+uOff.y)/uDpr;
   vec2 q=(p-uMid)/uSc,dw;float a,b;
+${SPD_MAIN}
   if(uBall>0.5){   // the ball (18c): the sphere seen from the front, turned by uO, then a = atanh(y), b = atan(z, x); the derivatives are the full 2 x 2
     float rr=length(q),sd=(1.0-rr)*uSc*uDpr;
     if(sd<-0.5){o=vec4(uBg,1.0);return;}
@@ -308,7 +330,7 @@ function spiralGL(){
     const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
     const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,SP_VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,SP_FS));gl.linkProgram(pr);
     if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
-    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg','uOff','uBall','uShade','uO'])U[n]=gl.getUniformLocation(pr,n);
+    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg','uOff','uBall','uShade','uO',...SPD_UNI])U[n]=gl.getUniformLocation(pr,n);
     const tex=gl.createTexture(),an=gl.getExtension('EXT_texture_filter_anisotropic');
     c.addEventListener('webglcontextlost',e=>{e.preventDefault();spGL=null;spAtlas=null;if(spiralOn()){spiralOff();say('The graphics card let go of the Curved view, so the flat view is back.');}});
     // no graphics card (the browser's own software WebGL): the shader is drawn at half size and enlarged, or a frame takes 40 ms or more
@@ -322,6 +344,7 @@ function spNeed(P,dpr){
   const kk=Math.hypot(P.k[0],P.k[1]);let best=0;
   // the ball: the same wherever it is turned to (or the atlas would be drawn again while turning): the surface at |y| = 0.9, as seen at the squash of 0.5
   if(P.ball)return P.sc/(kk*2.3)/0.5*dpr;
+  if(P.disc)return spdNeed(P,dpr);
   for(let i=0;i<=10;i++)for(let j=0;j<=6;j++){
     if(P.ball){const dx=(P.cw*i/10-P.mx)/P.sc,dy=(P.ch*j/6-P.my)/P.sc;if(dx*dx+dy*dy>0.8)continue;}   // (the ball: not its rim, which is squashed to nothing)
     const w=spW(P,P.cw*i/10,P.ch*j/6),d=(w.big||Math.hypot(w.dr,w.di))/w.sc,v=1/(kk*d);if(v>best&&isFinite(v))best=v;}
@@ -366,7 +389,8 @@ function spSetUp(g,P,w,h,dpr,ox,oy){
   gl.uniform1i(U.uTex,0);gl.uniform2f(U.uView,w,h);gl.uniform1f(U.uDpr,dpr);gl.uniform1f(U.uSc,P.sc);gl.uniform1f(U.uRot,P.rot);gl.uniform1f(U.uTwo,P.two?1:0);gl.uniform1f(U.uC,P.c);
   gl.uniform2f(U.uMid,P.mx,P.my);gl.uniform2f(U.uK,P.k[0],P.k[1]);gl.uniform2f(U.uMidL,P.mid,P.mid);gl.uniform2f(U.uInvP,1/(T.PW*G.W),1/(T.PH*G.H));
   gl.uniform4f(U.uBi,B.d*id,-B.c*id,-B.b*id,B.a*id);gl.uniform3f(U.uBg,bg[0],bg[1],bg[2]);gl.uniform2f(U.uOff,ox,oy);
-  gl.uniform1f(U.uBall,P.ball?1:0);gl.uniform1f(U.uShade,P.shade);
+  gl.uniform1f(U.uBall,P.ball?1:0);gl.uniform1f(U.uShade,P.shade);gl.uniform1f(U.uDisc,0);
+  if(P.disc)spdUniforms(g,P);
   if(P.ball){const O=P.O;gl.uniformMatrix3fv(U.uO,false,new Float32Array([O[0],O[3],O[6],O[1],O[4],O[7],O[2],O[5],O[8]]));}
 }
 // A picture of the Spiral view to save, W x H pixels: the view as it is on screen, filled out to this shape about the same middle (like
@@ -428,7 +452,10 @@ function spiralSync(){
   if(!on){spiralKeep();return;}
   spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings';
   document.querySelectorAll('[data-spkind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.spkind===spiral.kind));
-  $('spM').textContent=spiral.m;$('spN').textContent=rings?'':spiral.n;$('spTwist').hidden=rings;
+  const disc=spiral.kind==='disc';
+  $('spM').textContent=spiral.m;$('spN').textContent=rings?'':spiral.n;$('spTwist').hidden=rings||disc;$('spArms').hidden=disc;$('spSize').hidden=!disc;$('spStyle').hidden=!disc;
+  if(disc){const D=spdCfg();$('spS').textContent=D.idx+1;$('spSm').disabled=D.idx<=0;$('spSp').disabled=D.idx>=D.count-1;spiral.dsz=D.idx;
+    document.querySelectorAll('[data-spstyle]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.spstyle===D.st));}
   const can=(i,d)=>l.some(p=>(p[i]-[spiral.m,spiral.n][i])*d>0);
   $('spMm').disabled=!can(0,-1);$('spMp').disabled=!can(0,1);$('spNm').disabled=!can(1,-1);$('spNp').disabled=!can(1,1);
   spiralKeep();
@@ -444,17 +471,19 @@ var spApplying=false;
 function spiralRead(o){
   if(!o||typeof o!=='object'||Array.isArray(o))return null;
   const k=o.kind,m=o.m,n=o.n;
-  if(!['one','two','rings','ball'].includes(k)||!Number.isInteger(m)||!Number.isInteger(n)||m<1||m>12||n<-12||n>12)return null;
+  if(!['one','two','rings','ball','disc'].includes(k)||!Number.isInteger(m)||!Number.isInteger(n)||m<1||m>12||n<-12||n>12)return null;
   if(k==='rings'?n!==0:n===0)return null;
   const r={kind:k,m,n,on:o.on===true},q=o.o;
   // the ball's turn: four numbers of a unit quaternion; anything else is left out (the usual tilt)
   if(k==='ball'&&Array.isArray(q)&&q.length===4&&q.every(v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<=1.0001)&&Math.abs(Math.hypot(...q)-1)<0.01)r.o=q.slice();
+  // the disc: its size (a place in the list of sizes, 0 to 15) and style (1 or 2); anything else is left out (the first size, style 1)
+  if(k==='disc'){if(Number.isInteger(o.sz)&&o.sz>=0&&o.sz<=15)r.sz=o.sz;if(o.st===1||o.st===2)r.st=o.st;}
   return r;
 }
-function spiralApply(r){if(r.kind==='ball')spiral.o=r.o?r.o.slice():SP_O0.slice();spiral.kind=r.kind;spiral.wm=spiral.m=r.m;spiral.wn=spiral.n=r.n;spiral.fixKey=null;}
+function spiralApply(r){if(r.kind==='ball')spiral.o=r.o?r.o.slice():SP_O0.slice();if(r.kind==='disc'){spiral.dsz=r.sz||0;spiral.dst=r.st||1;spdReset();}spiral.kind=r.kind;spiral.wm=spiral.m=r.m;spiral.wn=spiral.n=r.n;spiral.fixKey=null;}
 try{const r=spiralRead(JSON.parse(localStorage.getItem(SP_STORE)));if(r)spiralApply(r);}catch(e){}
 // the extra of one kind that is kept: the ball's turn, rounded to 4 places (a unit quaternion)
-function spOwn(){return spiral.kind==='ball'?{o:spiral.o.map(v=>Math.round(v*1e4)/1e4)}:{};}
+function spOwn(){return spiral.kind==='ball'?{o:spiral.o.map(v=>Math.round(v*1e4)/1e4)}:spiral.kind==='disc'?{sz:spiral.dsz|0,st:spiral.dst===2?2:1}:{};}
 // from spiralSync: what the view is now, kept for the device and for the design on screen
 function spiralKeep(){
   if(spApplying||aperOn())return;
@@ -475,7 +504,13 @@ function spiralOpen(r){
 document.querySelectorAll('[data-spkind]').forEach(b=>{b.onclick=()=>{spKind(b.dataset.spkind);spiralSync();redraw();};});
 [['spMm','m',-1],['spMp','m',1],['spNm','n',-1],['spNp','n',1]].forEach(([id,w,d])=>{$(id).onclick=()=>{spStep(w,d);spiralSync();redraw();};});
 $('spOff').onclick=()=>spiralSet(false);
+// the disc: Size (the list of cells, spdSizes) and Style; either one starts the view again from the middle
+[['spSm',-1],['spSp',1]].forEach(([id,d])=>{$(id).onclick=()=>{const D=spdCfg();spiral.dsz=Math.max(0,Math.min(D.count-1,D.idx+d));spdReset();spiralSync();redraw();};});
+document.querySelectorAll('[data-spstyle]').forEach(b=>{b.onclick=()=>{spiral.dst=+b.dataset.spstyle;spdReset();spiralSync();redraw();};});
 Object.assign(document.querySelector('[data-spkind=one]'),{title:'The pattern winds round one point in the middle'});
 Object.assign(document.querySelector('[data-spkind=two]'),{title:'The pattern flows from one point to another, like the lines round two magnets'});
 Object.assign(document.querySelector('[data-spkind=ball]'),{title:'The pattern is wrapped round a ball. Drag outside the ball (or use the Pan tool) to turn it'});
+Object.assign(document.querySelector('[data-spkind=disc]'),{title:'The pattern is folded into a round disc whose tiles get smaller towards the edge, like the prints of Escher. Drag outside the disc (or use the Pan tool) to move around in it'});
+$('spSm').title='Fewer, bigger tiles in the disc';$('spSp').title='More, smaller tiles in the disc';
+document.querySelector('[data-spstyle="1"]').title='Many tiles meet in the middle, in a flower shape';document.querySelector('[data-spstyle="2"]').title='The same number of tiles meet everywhere';
 Object.assign(document.querySelector('[data-spkind=rings]'),{title:'The pattern goes round the middle in rings, with no twist'});

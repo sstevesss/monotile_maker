@@ -117,8 +117,12 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colou
 const GHOSTS_MAX=600;
 function paintCursor(c,M,W,H){
   if(spBallOn()&&hover&&!drag&&spBallOutside(hover))return;   // (outside the ball a press turns it: no brush ring)
+  const spdWas=spdRefTmp;try{paintCursor1(c,M,W,H);}finally{spdRefTmp=spdWas;}
+}
+function paintCursor1(c,M,W,H){
   const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
   const sizing=drag&&drag.kind==='size',at=sizing?drag.at:steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*bu()*M.s*pressure);
+  if(spiral.kind==='disc'&&spiralOn())spdRefTmp=at;   // (the disc: the ring and the ghosts are the places nearest the brush)
   const r=t==='spray'?2*bp:t==='stamp'||ownStamp()?Math.max(8,val('pen')*bu()*M.s*3.5):t==='fill'||t==='pick'||t==='thread'?4:Math.max(1.5,bp/2);
   const sf=t==='erase'?val('esoft')/100:t==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
   // (the ball: the ring is a circle in the tangent window, drawn where it lies on the ball, so it squashes towards the rim)
