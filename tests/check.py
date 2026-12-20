@@ -205,7 +205,8 @@ GRID_PARTS = """()=>{const bad=[],say=t=>{if(bad.length<5)bad.push(t);},eq=(a,b)
   const k=768/(4*N),hits=new Uint8Array(768*768);let twice=0;
   for(const [x,y] of G.cells)GRID.raster(x,y,k,1.5*N,GRID.corners(x,y).map(()=>[0,0]),(X,Y)=>{if(hits[Y*768+X]++)twice++;});
   const total=hits.reduce((t,v)=>t+v,0),expect=G.K*GRID.cellArea*k*k;
-  if(twice||Math.abs(total-expect)>expect*(grid.name==='fine'?0.02:0.01))say(tag+'raster misses or repeats layer pixels ('+total+' of '+expect+')');
+  // (a strip's base is 3N high, taller than the old painting's layer (4N square, shifted 1.5N): strips never use the old pixel painting, so they are left out here)
+  if(!G.strip&&(twice||Math.abs(total-expect)>expect*(grid.name==='fine'?0.02:0.01)))say(tag+'raster misses or repeats layer pixels ('+total+' of '+expect+')');
   // each cell is in its own neighbourhood, and "B is near A" goes with "A is near B" at the same distance
   const near=GRID.types.map(t=>GRID.near(basis(0),2.5,4,t)),c0=G.cells.find(c=>GRID.type(...c)===0),c1=G.cells.find(c=>GRID.type(...c)===GRID.types.at(-1));
   for(const c of [c0,c1])for(const [dx,dy,d] of near[GRID.type(...c)]){const o=[c[0]+dx,c[1]+dy];
