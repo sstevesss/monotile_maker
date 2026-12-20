@@ -169,7 +169,7 @@ In this order, cheapest and most useful first:
 - Night tiles in the aperiodic editor (dark tiles so Neon doodles pop), like the tile editor's switch (asked 2026-12-12).
 
 ## Next ideas agreed (owner, 2026-12-20)
-Order: the disc and ball (18c), then strips (the last part of 18), then 19, then 20. Strips come first because rows and sideways repeats are also what 19 needs.
+Order: the disc and ball (18c), then strips (the last part of 18), then 19, then 20, then the maths review (R4), then 21. Strips come first because rows and sideways repeats are also what 19 needs.
 
 ### Phase 19: Magic Eye pictures (stereograms) (S-M)
 Owner: "with the strip repeating idea, would we be able to do stereograms?" and "would there be ways we can help users make magic eye pictures in the app? or would that be far too fiddly", then "alrighty, put it in the plan".
@@ -203,6 +203,23 @@ teacher's point of view: `reviews/R1-experience.md` (the teacher's parts) and `r
 - **20d, for the teacher (M)**: a link that opens one set task with nothing else in the way (the `#class` idea from R1), a way to hand work in (a named link or file), printable sheets (colouring page, cut-out tiles, answers), and a one-page guide with lesson ideas.
 - Rules: no accounts and nothing collected about pupils; works on slow laptops, tablets and by keyboard; readable words, with the proper maths word beside the plain one; every fact checked against a source; explainers can be switched off and never interrupt drawing.
 - Best tried with one real teacher or class before 20c and 20d are finished.
+
+### R4: the maths review (M: a big search, then a short list to build from)
+Owner: "maybe chuck another review into the roadmap, this time a maths review. we'll do a big literature search for papers that cover both the maths and the coding up of the maths and see if there's any efficiencies or shortcuts published that we cna take advantage of".
+- **First, our own list (Opus).** Every piece of maths the app does, what it does now, how long it takes (from `tests/bench.py` and `bench_real.py`) and what is weak: pushing without folding, keeping a tile in one piece, outlines and smoothing, curves and the crossing test,
+  fitting to a shape, matching edges, symmetry lookups, colouring neighbours, trimming strokes to tiles, the spiral, ball and disc maps, the never-repeating tilings (the spectre patch runs out when zoomed right out), photos that bend, print and 3D files. Searching without this list finds interesting papers, not useful ones.
+- **Then the search (Sonnet or Haiku helpers, one per area)**: papers that give both the maths and how to code it. arXiv (geometry, graphics, combinatorics), computer graphics journals, the Bridges conferences, theses, and the authors' own pages and code. Each find noted with: what it would replace, what we would gain,
+  how closely it was read, its link, and the licence if there is code (no code is copied without asking the owner).
+- **Then check and choose (Opus)**: read the promising ones at the source, try the best few in small scripts timed against what we have. Keep one only if it is faster, truer or simpler by measurement. "What we have is fine" is a good answer and gets written down too.
+- Result: `reviews/R4-maths-review.md` with three lists (worth doing, maybe, not for us) and sizes. The owner picks. Anything used goes into Further reading.
+- Already known, so not searched again: `reviews/18-explore-literature.md` and the second search (spirals, discs, photos that bend). Do it at the start of a fresh weekly limit, as wide searches use a lot of it.
+
+### Phase 21: a livelier disc (M, in steps; after R4, which may change how)
+From a play with the authors' own playground (https://mathvisuals.org/Hyperbolization/, Opus 2026-12-20), which the owner asked about. Credit: Montag, Reinhardt and Richter-Gebert 2025 (already in Further reading; add the playground link).
+- **21a, "how many meet" as a slider (S-M)** in place of Many meet and Even, moving in steps that fit the design. Try our short series on more corner shapes first; where it fails, their settling method (each dot moves to the middle of its neighbours until all is still).
+- **21b, flow between arrangements (S)**: ours jumps; theirs flows because the old answer is the first guess for the new one.
+- **21c, swirl (L, scope first)**: drag a point on the disc and the pattern shears while still fitting. The most playful thing there, and the hardest: drawing and selecting must follow the twist.
+- For phase 20: fade from the picture to a black and white checkerboard of the hidden triangles, and the slowed-down net that relaxes into shape, as explainers.
 
 ## Chapter 2 (owner, 2026-12-19)
 - Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.
