@@ -7,7 +7,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 - **Everything is on `main` and live** on GitHub Pages. No open branches or pull requests.
 - **Live this weekend:** photos in tiles; the **Curved** view (one centre, two centres, rings, ball, Circle Limit disc); **Further reading**; **strips, step 1** (Hop and Step, with a free top and bottom).
 - Working rules in short: one phase at a time; Opus plans and tests by hand, one Sonnet builder builds; all checks before a push; never push until the owner has tried it and said yes.
-- **Usage:** the weekly limit was near 90% on 20 Dec and resets Friday 25 Dec, 3 pm. The owner set a hard stop at 90% for that week; ask before big work until the reset.
+- **Usage:** the weekly limit was at 87% on 20 Dec and resets Friday 25 Dec, 3 pm. Until then the owner's hard stop is **95%** (the rest is kept for things other than code). Check it during big work, and have a builder commit by 93%.
 
 ## Next: strips (phase 18d, `src/js/02e-grid-strip.js`, plan `reviews/18d-strips-plan.md`, CODE-NOTES "Phase 18d step 1")
 How it works in one line: a strip is an ordinary repeat whose rows are kept apart by cells of "air", and only row 0 is shown.
