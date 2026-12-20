@@ -153,7 +153,7 @@ $('objList').addEventListener('pointerleave',()=>{if(objHover){objHover=null;red
 function objDraw(c,M){
   if(!objHover||drag||$('objectsPop').hidden||$('morph').checked)return;
   const gs=objHover.gs.filter(g=>S.art.some(r=>r.g===g));if(!gs.length)return;
-  const items=objItems(gs),b=selBox(items,M),cs=selCorners(b,M),p=new Path2D();p.moveTo(...cs[0]);for(const q of cs.slice(1))p.lineTo(...q);p.closePath();
+  const items=objItems(gs),b=selBoxFor(items),p=selBoxPath(b,spiralOn()?spiralWin(b.c):M);
   c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=3;c.stroke(p);c.setLineDash([6,4]);c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);
 }
 // ----- dragging a row to a new place (the grip; works with a finger too)

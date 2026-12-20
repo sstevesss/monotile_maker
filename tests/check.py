@@ -507,7 +507,11 @@ SPIRAL_MAP = r"""([sym,count])=>{
     const gU=toGrid(x,y-eps),gL=toGrid(x,y+eps),d=[gU[0]-gL[0],gU[1]-gL[1]],V=PP.Vl;
     const s=Math.abs(d[0]-V[0])<1e-3&&Math.abs(d[1]-V[1])<1e-3||Math.abs(d[0]+V[0])<1e-3&&Math.abs(d[1]+V[1])<1e-3;if(!s)badR++;
     const a=ownerAt(gU[0]+0.013,gU[1]+0.013),b=ownerAt(gL[0]+0.013,gL[1]+0.013);if(colour(a.s,a.t)!==colour(b.s,b.t))badC++;}
-  out.res.push([kind,spiral.m,spiral.n,badP,+worst.toExponential(1),badR,badC]);}
+  // the way back (phase 18b): spiralFrom is the exact inverse of toGrid, and a whole V shift lands on the same screen point
+  let worstF=0,worstL=0;
+  for(let i=0;i<200;i++){const p=[rnd()*cv.clientWidth,rnd()*cv.clientHeight],L=toGrid(...p),V=PP.Vl,q=spiralFrom(L[0]+2*V[0],L[1]+2*V[1]);worstF=Math.max(worstF,Math.hypot(q[0]-p[0],q[1]-p[1]));
+    const L2=[rnd()*40-20,rnd()*40-20],s=spiralFrom(...L2);if(!isFinite(s[0]+s[1]))continue;const b=spNear(toGrid(...s),L2);worstL=Math.max(worstL,Math.hypot(b[0]-L2[0],b[1]-L2[1])/(1+Math.hypot(...L2)));}
+  out.res.push([kind,spiral.m,spiral.n,badP,+worst.toExponential(1),badR,badC,+worstF.toExponential(1),+worstL.toExponential(1)]);}
  hover=null;spiral.on=false;return out;}"""
 # the drawn spiral (WebGL) against the flat design: pixel colours at 100 points away from tile edges, no paint
 SPIRAL_PIX = r"""([sym,count])=>{
@@ -11040,9 +11044,11 @@ with page_with_hooks(HOOK) as (page, errors):
     page.wait_for_timeout(300)
     for sym, count in SPIRAL_KINDS:
         r = page.evaluate(SPIRAL_MAP, [sym, count])
-        for kind, m, n, bad_p, worst, bad_r, bad_c in r["res"]:
+        for kind, m, n, bad_p, worst, bad_r, bad_c, worst_f, worst_l in r["res"]:
             check(f"spiral map {sym} x{count}, {kind} (m={m}, n={n}): P(screen, toGrid(p)) = p at 200 points (worst {worst:g} px), the ray's two sides differ by exactly V, with the same colour",
                   bad_p == 0 and worst < 1e-6 and bad_r == 0 and bad_c == 0, [bad_p, worst, bad_r, bad_c])
+            check(f"spiral way back {sym} x{count}, {kind}: spiralFrom(toGrid(p)) = p, also a whole V away (worst {worst_f:g} px), and lattice -> screen -> lattice comes back (worst {worst_l:g})",
+                  worst_f < 1e-6 and worst_l < 1e-7, [worst_f, worst_l])
     check("no errors in the browser console (spiral map)", not errors, errors[:3])
 
     # ----- spiral view, drawing (phase 18a): what is on screen (WebGL) is the flat design: pixels at 100 points away from edges equal colour() of the tile there
@@ -11127,17 +11133,20 @@ with page_with_hooks(HOOK) as (page, errors):
     page.mouse.click(cx + 60, cy + 60)
     page.wait_for_timeout(80)
     check("spiral: Pick takes the colour of the tile under the pointer", page.evaluate("ink") != "#123456", page.evaluate("ink"))
-    # Select and Curves send it back to the flat view; turning it on with one in hand changes to Push
+    # Select and Curves work on the bent picture (phase 18b), so they stay; Follow the thread still goes back to the flat view
     page.evaluate("setTool('curve')")
-    check("spiral: choosing Curves says so and puts the flat view back", page.evaluate("[spiral.on,tool,$('status').textContent.includes('flat view')]") == [False, "curve", True])
+    check("spiral: choosing Curves keeps the Spiral view", page.evaluate("[spiral.on,tool,$('status').textContent.includes('flat view')]") == [True, "curve", False])
     page.evaluate("setTool('push')")
-    page.evaluate("spiralSet(true);setTool('paint');setPaintTool('select')")
-    check("spiral: choosing Select says so and puts the flat view back", page.evaluate("[spiral.on,paintTool]") == [False, "select"])
+    page.evaluate("setTool('paint');setPaintTool('select')")
+    check("spiral: choosing Select keeps the Spiral view", page.evaluate("[spiral.on,paintTool]") == [True, "select"])
+    page.evaluate("setPaintTool('thread')")
+    check("spiral: choosing Follow the thread says so and puts the flat view back", page.evaluate("[spiral.on,paintTool,$('status').textContent.includes('flat view')]") == [False, "thread", True])
     page.evaluate("setPaintTool('pencil');setTool('curve')")
     page.evaluate("spiralSet(true)")
-    check("spiral: turning it on with Curves in hand changes to Push", page.evaluate("[spiral.on,tool]") == [True, "push"])
+    check("spiral: turning it on with Curves in hand keeps Curves", page.evaluate("[spiral.on,tool]") == [True, "curve"])
     page.evaluate("spiralSet(false);setTool('paint');setPaintTool('select');spiralSet(true)")
-    check("spiral: turning it on with Select in hand changes to Push", page.evaluate("[spiral.on,tool,paintTool!=='select']") == [True, "push", True])
+    check("spiral: turning it on with Select in hand keeps Select", page.evaluate("[spiral.on,tool,paintTool]") == [True, "paint", "select"])
+    page.evaluate("setPaintTool('pencil');setTool('push')")
     # One tile and Metamorphosis leave it (and it leaves them)
     page.click("[data-view=one]")
     check("spiral: One tile turns it off", page.evaluate("[spiral.on,single,$('spBar').hidden]") == [False, True, True])
@@ -11188,6 +11197,295 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("spiralSet(false)")
     page.set_viewport_size({"width": 809, "height": 850})
     check("no errors in the browser console (spiral tools)", not errors, errors[:3])
+
+    # ----- spiral view, Select and photos (phase 18b): the box bends with the pattern; pick, move, turn, size, slant, nudge, duplicate, lasso; a photo placed, moved and turned, in each kind, near the centre, halfway and outside
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{fresh(32,'p4',1);cache=null;refresh();setSlider('zoom',32);setSlider('rot',0);panX=panY=0;hover=null;guides=false;redraw();draw();}")
+    page.evaluate("spiralSet(true)")
+    page.wait_for_timeout(200)
+    # (the side panel covers the right 300 px, so the centre is moved left and the picture made smaller: R here is the spiral's own unit, 0.25 near the centre, 1.1 outside)
+    page.evaluate("()=>{setSlider('zoom',16);panX=-110;panY=0;redraw();draw();}")
+    cw, ch = page.evaluate("[cv.clientWidth,cv.clientHeight]")
+    cx, cy = cw / 2 - 110, ch / 2
+    R = min(cw, ch) / 2 * 0.5
+
+    def sp_drag2(pts, mods=()):
+        page.mouse.move(*pts[0])
+        for m in mods:
+            page.keyboard.down(m)
+        page.mouse.down()
+        for q in pts[1:]:
+            page.mouse.move(*q)
+        page.mouse.up()
+        for m in mods:
+            page.keyboard.up(m)
+        page.wait_for_timeout(60)
+
+    # the screen places of the picked box's handles, and its stroke's points, from the page
+    SEL_INFO = """()=>{const s=selNow(),M=selWin(),cs=selCorners(s,M),tn=selTurnAt(s,M),sd=selSides(s,M),g=s.items[0].g,h=s.items[0].h;
+      const p=g.p,pts=[];for(let i=0;i<p.length;i+=2)pts.push(PT(M,...ap(h,p[i],p[i+1])));
+      const L=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]]),poly=[];
+      for(let i=0;i<4;i++){const seg=spLine(L[i],L[(i+1)%4]);for(let k=0;k<seg.length-1;k++)poly.push(...seg[k]);}
+      let inside=0;for(const q of pts)if(polyHas(q[0],q[1],poly))inside++;
+      return {cs,turn:tn.at,sides:sd.map(x=>x.at),pts,inside,n:pts.length,box:Math.hypot(cs[2][0]-cs[0][0],cs[2][1]-cs[0][1])};}"""
+    for kind in ("one", "two", "rings"):
+        page.click(f"[data-spkind={kind}]")
+        page.wait_for_timeout(100)
+        for frac in (0.25, 0.6, 1.1):
+            ox = cx + (0.47 * R if kind == "two" else 0)
+            ang = -2.4
+            px, py = ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang)
+            tag = f"{kind} at {frac} R"
+            page.evaluate("()=>{selClear();S.art=NOART;sel=null;cache=null;refresh();}")
+            to_paint(page)
+            paint_tool(page, "pencil")
+            page.evaluate("setSlider('pen',1)")
+            L = 36 + 20 * frac
+            sp_drag2([(px + i * L / 8, py + i * L / 12) for i in range(9)])
+            n0 = page.evaluate("new Set(S.art.map(r=>r.g)).size")
+            page.evaluate("setTool('paint');setPaintTool('select')")
+            mid = (px + L / 2, py + L / 3)
+            page.mouse.click(*mid)
+            page.wait_for_timeout(120)
+            picked = page.evaluate("(()=>{const s=selNow();return !!s&&s.items.length===1&&s.items[0].g===S.art[S.art.length-1].g;})()")
+            check(f"spiral select {tag}: a tap with the real mouse picks the stroke", picked and page.evaluate("spiral.on") is True, picked)
+            if not picked:
+                continue
+            info = page.evaluate(SEL_INFO)
+            check(f"spiral select {tag}: the bent box holds every point of the stroke ({info['inside']} of {info['n']})", info["inside"] == info["n"], info["inside"])
+            # move: the point grabbed follows the pointer exactly
+            before = page.evaluate("JSON.stringify(S.art.map(r=>r.g))")
+            p0 = page.evaluate("()=>S.art[S.art.length-1].g.p.slice(0,2)")
+            gp = info["pts"][len(info["pts"]) // 2]
+            sp_drag2([(gp[0] + i * 2.5, gp[1] + i * 1.5) for i in range(0, 11)])
+            moved = page.evaluate("JSON.stringify(S.art.map(r=>r.g))") != before
+            r = page.evaluate("()=>({recs:new Set(S.art.map(r=>r.g)).size})")
+            gk = page.evaluate("()=>{const g=S.art[S.art.length-1].g,k=(g.p.length/2>>1);return [g.p[2*k],g.p[2*k+1]];}")
+            end = page.evaluate("([x,y])=>spiralFrom(...ap(selNow().items[0].h,x,y))", gk)
+            err = math.hypot(end[0] - (gp[0] + 25), end[1] - (gp[1] + 15))
+            check(f"spiral select {tag}: dragging moves it with the real mouse; the point grabbed ends under the pointer (off by {err:.2f} px), one recipe still", moved and err < 1.5 and r["recs"] == n0, [moved, err, r["recs"], n0])
+            page.keyboard.press("Control+z")
+            page.wait_for_timeout(80)
+            check(f"spiral select {tag}: Undo puts the stroke back exactly", page.evaluate("JSON.stringify(S.art.map(r=>r.g))") == before)
+            if frac == 0.6:
+                page.evaluate("()=>{const s=selNow();if(!s){const g=S.art[S.art.length-1].g;}}")
+                page.mouse.click(*mid)
+                page.wait_for_timeout(80)
+                if not page.evaluate("!!selNow()"):
+                    page.mouse.click(*mid)
+                    page.wait_for_timeout(80)
+                info = page.evaluate(SEL_INFO)
+                # turn with the round handle, size from a corner, slant from a side handle, each with the real mouse
+                tn, cs0 = info["turn"], info["cs"]
+                bx = page.evaluate("()=>{const s=selNow();return PT(selWin(),...s.c);}")
+                a0 = math.atan2(tn[1] - bx[1], tn[0] - bx[0])
+                rr = math.hypot(tn[0] - bx[0], tn[1] - bx[1])
+                pts = [(bx[0] + rr * math.cos(a0 + 0.6 * i / 10), bx[1] + rr * math.sin(a0 + 0.6 * i / 10)) for i in range(11)]
+                before = page.evaluate("JSON.stringify(S.art.map(r=>r.g))")
+                chord0 = page.evaluate("()=>{const g=S.art[S.art.length-1].g,p=g.p,n=p.length;return Math.atan2(spiralFrom(...ap(selNow().items[0].h,p[n-2],p[n-1]))[1]-spiralFrom(...ap(selNow().items[0].h,p[0],p[1]))[1],spiralFrom(...ap(selNow().items[0].h,p[n-2],p[n-1]))[0]-spiralFrom(...ap(selNow().items[0].h,p[0],p[1]))[0]);}")
+                sp_drag2(pts)
+                chord1 = page.evaluate("()=>{const g=S.art[S.art.length-1].g,p=g.p,n=p.length;return Math.atan2(spiralFrom(...ap(selNow().items[0].h,p[n-2],p[n-1]))[1]-spiralFrom(...ap(selNow().items[0].h,p[0],p[1]))[1],spiralFrom(...ap(selNow().items[0].h,p[n-2],p[n-1]))[0]-spiralFrom(...ap(selNow().items[0].h,p[0],p[1]))[0]);}")
+                da = math.degrees((chord1 - chord0 + math.pi) % (2 * math.pi) - math.pi)
+                check(f"spiral select {tag}: the round handle turns it with the real mouse (the stroke turned {da:.0f} degrees for a drag of 34)", page.evaluate("JSON.stringify(S.art.map(r=>r.g))") != before and 20 < da < 50, da)
+                page.keyboard.press("Control+z")
+                page.wait_for_timeout(60)
+                check(f"spiral select {tag}: Undo takes the turn back exactly", page.evaluate("JSON.stringify(S.art.map(r=>r.g))") == before)
+                page.mouse.click(*mid)
+                page.wait_for_timeout(80)
+                info = page.evaluate(SEL_INFO)
+                c2, c0 = info["cs"][2], info["cs"][0]
+                span0 = page.evaluate("()=>{const g=S.art[S.art.length-1].g,p=g.p,n=p.length;return Math.hypot(p[n-2]-p[0],p[n-1]-p[1]);}")
+                sp_drag2([(c2[0] + i * 2.5, c2[1] + i * 2.5) for i in range(0, 9)])
+                span1 = page.evaluate("()=>{const g=S.art[S.art.length-1].g,p=g.p,n=p.length;return Math.hypot(p[n-2]-p[0],p[n-1]-p[1]);}")
+                check(f"spiral select {tag}: a corner handle sizes it with the real mouse (the stroke grew {span1 / span0:.2f} times)", span1 > span0 * 1.05, [span0, span1])
+                page.keyboard.press("Control+z")
+                page.wait_for_timeout(60)
+                check(f"spiral select {tag}: Undo takes the sizing back exactly", page.evaluate("JSON.stringify(S.art.map(r=>r.g))") == before)
+                page.mouse.click(*mid)
+                page.wait_for_timeout(80)
+                info = page.evaluate(SEL_INFO)
+                sd = info["sides"][1]
+                sp_drag2([(sd[0] + i * 1.5, sd[1] + i * 2) for i in range(0, 9)])
+                check(f"spiral select {tag}: a side handle slants it with the real mouse", page.evaluate("JSON.stringify(S.art.map(r=>r.g))") != before)
+                page.keyboard.press("Control+z")
+                page.wait_for_timeout(60)
+                page.mouse.click(*mid)
+                page.wait_for_timeout(80)
+                # an arrow key nudges it by about a pixel where it is
+                q0 = page.evaluate("()=>{const g=S.art[S.art.length-1].g;return spiralFrom(...ap(selNow().items[0].h,g.p[0],g.p[1]));}")
+                page.keyboard.press("ArrowRight")
+                page.wait_for_timeout(60)
+                q1 = page.evaluate("()=>{const g=S.art[S.art.length-1].g;return spiralFrom(...ap(selNow().items[0].h,g.p[0],g.p[1]));}")
+                check(f"spiral select {tag}: the right arrow key nudges it about one pixel right ({q1[0] - q0[0]:.2f}, {q1[1] - q0[1]:.2f})", 0.5 < q1[0] - q0[0] < 1.6 and abs(q1[1] - q0[1]) < 0.4, [q0, q1])
+                page.keyboard.press("Control+z")
+                page.wait_for_timeout(60)
+                # duplicate and paste make a second stroke and pick it; Undo takes it away
+                page.mouse.click(*mid)
+                page.wait_for_timeout(80)
+                page.click("#selDup")
+                page.wait_for_timeout(120)
+                check(f"spiral select {tag}: Duplicate puts a second stroke down, picked, and the Spiral view stays", page.evaluate("[S.art.filter((r,i,a)=>a.findIndex(x=>x.g===r.g)===i).length,selNow()&&selNow().items.length,spiral.on]") == [2, 1, True])
+                page.keyboard.press("Control+z")
+                page.wait_for_timeout(60)
+                # the lasso round it
+                page.evaluate("selBy='lasso';syncSelBar()")
+                page.keyboard.press("Escape")
+                rl = 14 + L
+                sp_drag2([(px + L / 2 + rl * math.cos(a), py + L / 3 + rl * math.sin(a)) for a in [i * 2 * math.pi / 16 for i in range(17)]])
+                check(f"spiral select {tag}: a lasso drawn round it with the real mouse picks it", page.evaluate("(()=>{const s=selNow();return !!s&&s.items.some(i=>i.g===S.art[S.art.length-1].g);})()"))
+                page.evaluate("selBy='tap';syncSelBar()")
+                # the object list: finding the stroke and the outline when pointing at a row
+                page.evaluate("selClear()")
+                page.evaluate("()=>{objPick([S.art[S.art.length-1].g]);}")
+                ok = page.evaluate("(()=>{const s=selNow();return !!s&&s.items.length===1&&isFinite(s.c[0]);})()")
+                page.evaluate("()=>{objHover={gs:[S.art[S.art.length-1].g]};$('objectsPop').hidden=false;redraw();draw();objHover=null;$('objectsPop').hidden=true;}")
+                check(f"spiral select {tag}: picking from the object list picks it near the middle of the view, and its outline draws", ok)
+    check("no errors in the browser console (spiral select)", not errors, errors[:3])
+
+    # ----- spiral view, photos (phase 18b): a photo placed with the Spiral view on stays in it, picked; moved with the real mouse to near the centre, halfway and outside, and turned there, in each kind
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    PH_YEL = """()=>{const s=selNow(),g=s.items[0].g,h=s.items[0].h,Bi=invA(Bm()),x=-0.25*g.F[0]-0.25*g.F[2],y=-0.25*g.F[1]-0.25*g.F[3];
+      const L=ap(h,g.o[0]+Bi[0]*x+Bi[2]*y,g.o[1]+Bi[1]*x+Bi[3]*y),q=spiralFrom(...L),d=window.devicePixelRatio||1,v=ctx.getImageData(Math.round(q[0]*d),Math.round(q[1]*d),1,1).data;
+      return {q,px:[v[0],v[1],v[2]],c:PT(selWin(),...ap(h,...g.o)),turn:selTurnAt(selNow(),selWin()).at,ang:Math.atan2(g.F[1],g.F[0]),o:g.o.slice()};}"""
+    page.evaluate(PH_SET, ["p1", 1, 10])
+    cw, ch = page.evaluate("[cv.clientWidth,cv.clientHeight]")
+    cx, cy = cw / 2 - 110, ch / 2 + 10
+    R = min(cw, ch) / 2 * 10 / 32
+    url = page.evaluate(PH_QUAD)
+    pid = page.evaluate(PH_PUT, url)
+    page.evaluate("spiralSet(true)")
+    page.evaluate("()=>{panX=-110;panY=10;redraw();}")
+    page.wait_for_timeout(200)
+    for kind in ("one", "two", "rings"):
+        page.click(f"[data-spkind={kind}]")
+        page.wait_for_timeout(100)
+        page.evaluate("()=>{S.art=NOART;sel=null;cache=null;refresh();setTool('paint');setPaintTool('pencil');}")
+        ok = page.evaluate("(id)=>photoPlace(id)", pid)
+        page.evaluate("()=>{redraw();draw();}")
+        page.wait_for_timeout(150)
+        st = page.evaluate("[spiral.on,tool,paintTool,selNow()&&selNow().items.length,selNow()&&selNow().items[0].g.k]")
+        check(f"spiral photo {kind}: placing a photo keeps the Spiral view on, with Select in hand and the photo picked", ok is True and st == [True, "paint", "select", 1, "photo"], st)
+        v = page.evaluate(PH_YEL)
+        check(f"spiral photo {kind}: its yellow corner shows yellow on the bent picture {v['px']}", v["px"][0] > 180 and v["px"][1] > 180 and v["px"][2] < 140, v)
+        spots = (("halfway", 0.6, 0.35), ("near the centre", 0.3, 0.9), ("outside", 1.1, 2.4))
+        ox = cx + (0.47 * R if kind == "two" else 0)
+        for name, frac, ang in spots:
+            page.evaluate("()=>{redraw();draw();}")
+            page.wait_for_timeout(250)
+            page.evaluate("()=>{draw();}")
+            v = page.evaluate(PH_YEL)
+            c0 = v["c"]
+            tx, ty = ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang)
+            if name != "halfway":
+                sp_drag2([(c0[0] + (tx - c0[0]) * i / 12, c0[1] + (ty - c0[1]) * i / 12) for i in range(13)])
+                page.wait_for_timeout(250)
+                page.evaluate("()=>{redraw();draw();}")
+                v = page.evaluate(PH_YEL)
+                check(f"spiral photo {kind} {name}: moved with the real mouse the photo is under the pointer (centre off by {math.hypot(v['c'][0] - tx, v['c'][1] - ty):.2f} px) and still shows yellow {v['px']}",
+                      math.hypot(v["c"][0] - tx, v["c"][1] - ty) < 1.0 and v["px"][0] > 150 and v["px"][1] > 150 and v["px"][2] < 160, v)
+            a0 = v["ang"]
+            tn, c = v["turn"], v["c"]
+            if not (200 < tn[1] < 730 and 95 < tn[0] < 505):
+                continue   # (the bent box of a photo in the middle of two centres is so big that its round handle lies under the bars: reached in the other places)
+            a = math.atan2(tn[1] - c[1], tn[0] - c[0])
+            rr = math.hypot(tn[0] - c[0], tn[1] - c[1])
+            sp_drag2([(c[0] + rr * math.cos(a + 0.7 * i / 10), c[1] + rr * math.sin(a + 0.7 * i / 10)) for i in range(11)])
+            page.wait_for_timeout(250)
+            page.evaluate("()=>{redraw();draw();}")
+            v2 = page.evaluate(PH_YEL)
+            da = math.degrees((v2["ang"] - a0 + math.pi) % (2 * math.pi) - math.pi)
+            check(f"spiral photo {kind} {name}: the round handle turns it with the real mouse ({da:.0f} degrees for 40), and yellow is still where the corner is {v2['px']}",
+                  15 < abs(da) < 65 and v2["px"][0] > 150 and v2["px"][1] > 150 and v2["px"][2] < 160, [da, v2])
+    page.evaluate("spiralSet(false)")
+    check("no errors in the browser console (spiral photos)", not errors, errors[:3])
+
+    # ----- spiral view, Curves and gradient handles (phase 18b): points and handles drawn on the bent tile, dragged with the real mouse in each kind; the gradient's end handle too
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Fish'));cache=null;refresh();setSlider('zoom',32);panX=panY=0;hover=null;redraw();draw();}")
+    page.evaluate("spiralSet(true)")
+    page.evaluate("()=>{setSlider('zoom',16);panX=-110;panY=10;redraw();}")
+    page.wait_for_timeout(150)
+    cw, ch = page.evaluate("[cv.clientWidth,cv.clientHeight]")
+    cx, cy = cw / 2 - 110, ch / 2 + 10
+    R = min(cw, ch) / 4
+    CPTS = """()=>{const cur=curveNow(),M=screen(),t=cFocus.t,out=[];for(const i of cur.lp[cFocus.s])cur.P[i].forEach((p,j)=>{if(j%3===0&&j>0&&j<cur.P[i].length-1){const q=PT(M,...ap(t,...p));out.push({i,j,q});}});return out;}"""
+    for kind in ("one", "two", "rings"):
+        page.click(f"[data-spkind={kind}]")
+        page.wait_for_timeout(100)
+        page.evaluate("()=>{S.curve=null;cSel=null;cFocus=null;setTool('curve');}")
+        for name, ang, frac in (("halfway", -0.5, 0.6), ("outside", 2.5, 1.0)):
+            ox = cx + (0.47 * R if kind == "two" else 0)
+            hx, hy = ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang)
+            page.mouse.move(hx, hy)
+            page.wait_for_timeout(120)
+            pts = [q for q in page.evaluate(CPTS) if 100 < q["q"][0] < 500 and 200 < q["q"][1] < 720]
+            check(f"spiral curves {kind} {name}: pointing at the tile shows its points on the bent tile ({len(pts)} on screen)", len(pts) > 0, len(pts))
+            if not pts:
+                continue
+            q = pts[0]["q"]
+            before = page.evaluate("JSON.stringify([S.h,S.s])")
+            page.mouse.move(*q)
+            page.mouse.down()
+            for k in range(1, 5):
+                page.mouse.move(q[0] + k * 1.0, q[1] - k * 1.0)
+            page.mouse.up()
+            page.wait_for_timeout(120)
+            r = page.evaluate("()=>{const c=S.curve;if(!c||!cSel)return null;const p=c.P[cSel.i][cSel.j],e=PT(screen(),...ap(cSel.t,...p));return {e,whole:whole()};}")
+            err = math.hypot(r["e"][0] - (q[0] + 4), r["e"][1] - (q[1] - 4)) if r else 99
+            check(f"spiral curves {kind} {name}: dragging a point with the real mouse makes the curve, the tile stays whole, and the point ends under the pointer (off by {err:.2f} px)", bool(r) and r["whole"] is True and err < 1.0, r)
+            page.keyboard.press("Control+z")
+            page.wait_for_timeout(100)
+            check(f"spiral curves {kind} {name}: Undo puts the tile back exactly", page.evaluate("JSON.stringify([S.h,S.s])") == before)
+            page.evaluate("()=>{S.curve=null;cSel=null;cFocus=null;}")
+    page.evaluate("()=>{setTool('paint');}")
+    check("no errors in the browser console (spiral curves)", not errors, errors[:3])
+
+    # gradient handles on the bent picture
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{fresh(32,'p1',1);cache=null;refresh();setSlider('zoom',32);panX=panY=0;hover=null;guides=true;redraw();draw();}")
+    page.evaluate("spiralSet(true)")
+    page.evaluate("()=>{setSlider('zoom',16);panX=-110;panY=10;redraw();}")
+    to_paint(page)
+    paint_tool(page, "fill")
+    page.click('[data-fill="gradient"]')
+    page.evaluate("()=>{gradSt=[[0,'#e63946'],[1,'#2e86de']];gradMd=[0.5];gradSel=-1;gradShape='l';gradRep='o';lastGrad=null;showGradBox();}")
+    cw, ch = page.evaluate("[cv.clientWidth,cv.clientHeight]")
+    cx, cy = cw / 2 - 110, ch / 2 + 10
+    R = min(cw, ch) / 4
+    for kind in ("one", "two", "rings"):
+        page.click(f"[data-spkind={kind}]")
+        page.wait_for_timeout(100)
+        page.evaluate("()=>{S.art=NOART;lastGrad=null;cache=null;refresh();}")
+        ox = cx + (0.47 * R if kind == "two" else 0)
+        ga = -2.6 if kind == "two" else -0.6
+        x0, y0 = ox + 0.6 * R * math.cos(ga), cy + 0.6 * R * math.sin(ga)
+        sp_drag2([(x0 + i * 4, y0 + i * 2) for i in range(0, 13)])
+        page.evaluate("()=>{draw();}")
+        hp = page.evaluate("()=>{if(!gradEditable())return null;return gradHandlePts(screen()).map(h=>({k:h.k,p:h.p}));}")
+        check(f"spiral gradient {kind}: after a gradient fill its handles show on the bent picture ({len(hp or [])})", bool(hp) and len(hp) >= 2, hp)
+        if not hp:
+            continue
+        b = [h for h in hp if h["k"] == "b"][0]["p"]
+        g0 = page.evaluate("JSON.stringify(S.art.at(-1).g.gr)")
+        sp_drag2([(b[0] + i * 1.2, b[1] + i * 1.5) for i in range(0, 9)])
+        hp2 = page.evaluate("()=>gradHandlePts(screen()).map(h=>({k:h.k,p:h.p}))")
+        b2 = [h for h in hp2 if h["k"] == "b"][0]["p"]
+        err = math.hypot(b2[0] - (b[0] + 9.6), b2[1] - (b[1] + 12))
+        check(f"spiral gradient {kind}: the end handle dragged with the real mouse ends under the pointer (off by {err:.2f} px) and the fill follows (one Undo step)",
+              page.evaluate("JSON.stringify(S.art.at(-1).g.gr)") != g0 and err < 1.0, [g0, err])
+        page.keyboard.press("Control+z")
+        page.wait_for_timeout(80)
+        check(f"spiral gradient {kind}: Undo brings the fill back to where the handle was", page.evaluate("JSON.stringify(S.art.at(-1).g.gr)") == g0)
+    page.evaluate("spiralSet(false)")
+    check("no errors in the browser console (spiral gradients)", not errors, errors[:3])
 
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re

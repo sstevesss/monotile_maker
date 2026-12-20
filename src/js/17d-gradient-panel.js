@@ -220,7 +220,7 @@ $('saveGrad').onclick=()=>{
 // ----- handles on the pattern for the last gradient fill: its two ends and (except sweeps) its stops along the line
 const GRAD_HIT=11;
 function gradHandlePts(M){
-  const G=lastGrad,g=G.g,sc=p=>P(M,...ap(G.t,...p)),a=[g.gr[0],g.gr[1]],b=[g.gr[2],g.gr[3]],out=[];
+  const G=lastGrad,g=G.g,sc=p=>PT(M,...ap(G.t,...p)),a=[g.gr[0],g.gr[1]],b=[g.gr[2],g.gr[3]],out=[];
   if(!kaleido())out.push({k:'a',p:sc(a)});
   out.push({k:'b',p:sc(b)});
   if(g.gk!=='s')stopsOf(g).forEach(([f],i)=>{if(f>0.001&&f<0.999)out.push({k:'s',i,p:sc([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])});});
@@ -228,10 +228,19 @@ function gradHandlePts(M){
 }
 function gradHandles(c,M){
   if(!guides||!gradEditable())return;
-  const G=lastGrad,g=G.g,sc=p=>P(M,...ap(G.t,...p)),a=sc([g.gr[0],g.gr[1]]),b=sc([g.gr[2],g.gr[3]]),line=new Path2D();
-  if(g.gk==='m')line.moveTo(2*a[0]-b[0],2*a[1]-b[1]);else line.moveTo(...a);line.lineTo(...b);
+  const G=lastGrad,g=G.g,sc=p=>PT(M,...ap(G.t,...p)),a=sc([g.gr[0],g.gr[1]]),b=sc([g.gr[2],g.gr[3]]),line=new Path2D(),spv=spiralOn();
+  if(spv){  // the Spiral view: the line bends with the pattern (pieces of it), the radial circle is a ring of lattice points
+    const lp=p=>ap(G.t,...p),A=lp([g.gr[0],g.gr[1]]),Bp=lp([g.gr[2],g.gr[3]]),st0=g.gk==='m'?[2*A[0]-Bp[0],2*A[1]-Bp[1]]:A;
+    spPath(line,[st0,Bp]);}
+  else{if(g.gk==='m')line.moveTo(2*a[0]-b[0],2*a[1]-b[1]);else line.moveTo(...a);line.lineTo(...b);}
   c.save();c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.45)';c.stroke(line);c.setLineDash([6,4]);c.lineWidth=1.5;c.strokeStyle='#fff';c.stroke(line);c.setLineDash([]);
-  if(g.gk==='r'){c.beginPath();c.arc(a[0],a[1],Math.hypot(b[0]-a[0],b[1]-a[1]),0,2*Math.PI);c.setLineDash([2,5]);c.strokeStyle='rgba(255,255,255,.8)';c.stroke();c.setLineDash([]);}
+  if(g.gk==='r'){c.beginPath();
+    if(spv){  // a circle of the same size in the tile's own picture (a lattice ellipse), bent
+      const A=ap(G.t,g.gr[0],g.gr[1]),Bp=ap(G.t,g.gr[2],g.gr[3]),Bs=Bm(),bi=invA(Bs),dx=Bp[0]-A[0],dy=Bp[1]-A[1],vx=Bs[0]*dx+Bs[2]*dy,vy=Bs[1]*dx+Bs[3]*dy,r=Math.hypot(vx,vy),ring=[];
+      for(let k=0;k<=48;k++){const t=k/48*2*Math.PI,x=r*Math.cos(t),y=r*Math.sin(t);ring.push([A[0]+bi[0]*x+bi[2]*y,A[1]+bi[1]*x+bi[3]*y]);}
+      const pp=spPoly(ring);pp.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));}
+    else c.arc(a[0],a[1],Math.hypot(b[0]-a[0],b[1]-a[1]),0,2*Math.PI);
+    c.setLineDash([2,5]);c.strokeStyle='rgba(255,255,255,.8)';c.stroke();c.setLineDash([]);}
   const st=stopsOf(g);
   for(const h of gradHandlePts(M)){
     const r=h.k==='s'?5:7;c.beginPath();if(h.k==='s')c.rect(h.p[0]-r,h.p[1]-r,2*r,2*r);else c.arc(h.p[0],h.p[1],r,0,2*Math.PI);
@@ -247,7 +256,9 @@ function gradHandleAt(pt){
 }
 // a handle dragged (from paintMove, 08b): the ends move; a stop slides along the line (and in the box)
 function gradHandleMove(gp){
-  const h=drag.gh,G=lastGrad,base=drag.start.art,old=base[base.length-1],g0=old.g,p=ap(inv(G.t),gp[0],gp[1]);let n;
+  const h=drag.gh,G=lastGrad,base=drag.start.art,old=base[base.length-1],g0=old.g;
+  if(spiralOn()){gp=spNear(gp,drag.ghRef||ap(G.t,...(h.k==='b'?[g0.gr[2],g0.gr[3]]:[g0.gr[0],g0.gr[1]])));drag.ghRef=gp;}   // the Spiral view: the copy of the pointer's point nearest the handle
+  const p=ap(inv(G.t),gp[0],gp[1]);let n;
   if(h.k==='s'){
     const B=Bm(),bv=(x,y)=>[B[0]*x+B[2]*y,B[1]*x+B[3]*y],a=bv(g0.gr[0],g0.gr[1]),b=bv(g0.gr[2],g0.gr[3]),q=bv(p[0],p[1]),vx=b[0]-a[0],vy=b[1]-a[1],L2=vx*vx+vy*vy;
     let f=g0.gk==='r'?Math.hypot(q[0]-a[0],q[1]-a[1])/Math.sqrt(L2):((q[0]-a[0])*vx+(q[1]-a[1])*vy)/L2;

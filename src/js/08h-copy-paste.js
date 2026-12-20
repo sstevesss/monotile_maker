@@ -52,16 +52,16 @@ function clipPut(clip,at,words){
   if(!recs.length){say('There was nothing to put down.');return;}
   if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');
   S.art=S.art.concat(recs);remember(before);
-  const items=gs.map(g=>({g,h:[1,0,0,1,0,0]}));sel={items,...selBox(items,screen()),art:S.art};
+  const items=gs.map(g=>({g,h:[1,0,0,1,0,0]}));sel={items,...selBoxFor(items),art:S.art};
   refresh();syncSelBar();say(`${words} ${clipN(gs.length)}. Drag to move ${gs.length===1?'it':'them'}; Undo takes ${gs.length===1?'it':'them'} away.`);
 }
 function copyNow(){const clip=clipFrom(selNow());if(!clip)return false;clipKeep(clip);say(`Copied ${clipN(clip.gs.length)}. Paste with Ctrl+V, here or in another design.`);return true;}
 function cutNow(){const n=selNow()&&!sel.old?sel.items.length:0;if(!copyNow())return;selDelete();say(`Cut ${clipN(n)}. Paste with Ctrl+V; Undo brings ${n===1?'it':'them'} back here.`);}
 function pasteNow(){
   const clip=clipGet();if(!clip){say('Nothing is copied yet. Pick strokes with Select (V) and press Ctrl+C.');return;}
-  clipPut(clip,hover&&!drag?toGridM(screen(),...hover):null,'Pasted');
+  clipPut(clip,hover&&!drag?toGrid(...hover):null,'Pasted');
 }
 function dupNow(){
   const s=selNow(),clip=clipFrom(s);if(!clip)return;
-  const M=screen(),c=P(M,...s.c);clipPut(clip,toGridM(M,c[0]+16,c[1]+16),'Duplicated');
+  const M=selWin(),c=P(M,...s.c);clipPut(clip,toGridM(M,c[0]+16,c[1]+16),'Duplicated');
 }

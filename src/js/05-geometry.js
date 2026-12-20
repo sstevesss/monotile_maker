@@ -20,6 +20,12 @@ function flatScreen(){
   return {a,b,c,d,e:cv.clientWidth/2-(a+c)*mid+panX,f:cv.clientHeight/2-(b+d)*mid+panY,s};
 }
 const P=(M,x,y)=>[M.a*x+M.c*y+M.e,M.b*x+M.d*y+M.f];
+// where a lattice point is really drawn: P(M,...) on the flat view; on the Spiral view (07b) the bent place, whatever M is. Overlays use PT for
+// what they draw and for hit tests, and P with a flat window M (spiralWin) only for the sums of a drag in hand
+const PT=(M,x,y)=>spiralOn()?spiralFrom(x,y):[M.a*x+M.c*y+M.e,M.b*x+M.d*y+M.f];
 function toGrid(px,py){if(spiralOn())return spiralToGrid(px,py);const M=screen(),det=M.a*M.d-M.b*M.c,x=px-M.e,y=py-M.f;return [(M.d*x-M.c*y)/det,(-M.b*x+M.a*y)/det];}
+// the middle of what is shown, where a new thing is put (a photo) or the copy nearest 'the middle' is looked for; on the Spiral view the middle is the
+// centre (nothing sensible lives there), so it is a point to one side of it, or the middle of the screen when the centre is panned well away (07b)
+function viewMid(){return spiralOn()?spViewMid():[(cv.clientWidth||innerWidth)/2,(cv.clientHeight||innerHeight)/2];}
 const dist=(M,u,v)=>Math.hypot(M.a*u+M.c*v,M.b*u+M.d*v);
 

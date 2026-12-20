@@ -176,7 +176,7 @@ function photoPlace(id){
   if(!PICS.has(id))return false;
   const have=picIdsOf(S.art);
   if(!have.has(id)&&have.size>=PHOTO_MAX){say(`A design can hold ${PHOTO_MAX} photos at most. Delete one first.`);return false;}
-  const mid=toGrid(cv.clientWidth/2,cv.clientHeight/2),o=ownerAt(mid[0],mid[1]);
+  const mid=toGrid(...viewMid()),o=ownerAt(mid[0],mid[1]);
   const op=Math.round(val('op'))/100,g=photoRecipe(id,o,op);
   let recs=recordsFor(g);
   if(!recs.length||(!G.fixed&&recs[0].s!==o.s))recs=G.fixed?recs:[{s:o.s,T:inv(o.t),g}];  // (an odd shape: the tile in the middle of the view it is)
@@ -184,7 +184,7 @@ function photoPlace(id){
   const before=copy(S);
   if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');
   S.art=S.art.concat(recs);remember(before);
-  const items=[{g,h:[1,0,0,1,0,0]}];sel={items,...selBox(items,screen()),art:S.art};
+  const items=[{g,h:[1,0,0,1,0,0]}];sel={items,...selBoxFor(items),art:S.art};
   refresh();syncSelBar();
   say('Photo placed in the tile. Drag it to move it; the corners size it and the round knob turns it. Undo takes it away.');
   return true;
@@ -273,7 +273,7 @@ function photoFill(){
   if(!map.size)return false;
   const before=copy(S);S.art=artWith(S.art,map);remember(before);
   const items=sel.items.map(i=>now.has(i.g)?{g:now.get(i.g),h:[1,0,0,1,0,0]}:i);
-  sel={items,...selBox(items,screen()),art:S.art};refresh();syncSelBar();
+  sel={items,...selBoxFor(items),art:S.art};refresh();syncSelBar();
   say('The photo now fills its tile.');return true;
 }
 

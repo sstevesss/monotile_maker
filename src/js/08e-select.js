@@ -113,20 +113,41 @@ function selBox(items,M){
   }
   return boxFrom(M,x0-pad,y0-pad,x1+pad,y1+pad);
 }
+// The Spiral view (07b): a box is kept in lattice units, so it is the same in any view. What is DRAWN and HIT is at the true bent places (PT, 05);
+// the sums of a drag (turn, size, slant, corners) are done in a flat window M (spiralWin) at the box and fixed while the drag is on, so
+// they are the flat code. A function with win=true gives the window's flat places, otherwise the true screen places.
+const selPt=(M,win,x,y)=>win?P(M,x,y):PT(M,x,y);
+// the window for the box in hand (the tangent at its middle); the plain screen map on the flat view
+function selWin(){return spiralOn()&&sel?spiralWin(sel.c):screen();}
+// the box round some items just made or found, in the window at their middle
+function selBoxFor(items){
+  if(!spiralOn())return selBox(items,screen());
+  let x=0,y=0,n=0;for(const it of items){const q=selSamples(it.g);for(let i=0;i<q.length;i+=2){const p=ap(it.h,q[i],q[i+1]);x+=p[0];y+=p[1];n++;}}
+  return selBox(items,spiralWin(n?[x/n,y/n]:[0,0]));
+}
+// the lattice point the pointer at screen point at is on, in the copy nearest the box (and inside test through the window)
+function selGridAt(s,at){return spNear(toGrid(...at),s.c);}
+// a closed box outline (the box's corners joined by short pieces that bend with the pattern)
+function selBoxPath(s,M,p){
+  p=p||new Path2D();
+  if(!spiralOn()){const cs=selCorners(s,M);p.moveTo(...cs[0]);for(const x of cs.slice(1))p.lineTo(...x);p.closePath();return p;}
+  const L=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]]);
+  spPath(p,L,true);return p;
+}
 function boxFrom(M,x0,y0,x1,y1){
   const Mi=invA(mArr(M)),hw=Math.max(6,(x1-x0)/2),hh=Math.max(6,(y1-y0)/2);
   return {c:ap(Mi,(x0+x1)/2,(y0+y1)/2),u:linOf(Mi,[hw,0]),v:linOf(Mi,[0,hh])};
 }
 // the box's corners (screen), top left first, clockwise; and the turning handle
-function selCorners(s,M){return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>P(M,s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]));}
+function selCorners(s,M,win){return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>selPt(M,win,s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]));}
 function selTurnAt(s,M){
-  const c=P(M,...s.c),t=P(M,s.c[0]-s.v[0],s.c[1]-s.v[1]),d=Math.hypot(t[0]-c[0],t[1]-c[1])||1;
+  const c=PT(M,...s.c),t=PT(M,s.c[0]-s.v[0],s.c[1]-s.v[1]),d=Math.hypot(t[0]-c[0],t[1]-c[1])||1;
   return {top:t,at:[t[0]+(t[0]-c[0])/d*SEL_TURN,t[1]+(t[1]-c[1])/d*SEL_TURN]};
 }
 // the middle of each side (screen): 0 top, 1 right, 2 bottom, 3 left, with the way along the side and out from the middle
-function selSides(s,M){
+function selSides(s,M,win){
   return [[0,-1],[1,0],[0,1],[-1,0]].map(([a,b])=>{
-    const at=P(M,s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]),c=P(M,...s.c);
+    const at=selPt(M,win,s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]),c=selPt(M,win,...s.c);
     const al=a?linOf(mArr(M),s.v):linOf(mArr(M),s.u),ad=Math.hypot(al[0],al[1])||1,dx=at[0]-c[0],dy=at[1]-c[1],dd=Math.hypot(dx,dy)||1;
     return {at,along:[al[0]/ad,al[1]/ad],out:[dx/dd,dy/dd],half:dd};
   });
@@ -165,10 +186,10 @@ function withCorners(g,pts){
   return o;
 }
 // the corner dots of a lone picked shape made of corners (screen points)
-function selDots(s,M){
+function selDots(s,M,win){
   if(!s||s.old||s.items.length!==1||!cornerish(s.items[0].g))return [];
   const it=s.items[0],q=cornersOf(it.g),out=[];
-  for(let i=0;i<q.length;i+=2)out.push(P(M,...ap(it.h,q[i],q[i+1])));
+  for(let i=0;i<q.length;i+=2)out.push(selPt(M,win,...ap(it.h,q[i],q[i+1])));
   return out;
 }
 // the picked dot, while it still means something
@@ -190,7 +211,9 @@ function selEdgeAt(s,M,p){
 function selInsert(s,M,e){
   const it=s.items[0],pts=cornersOf(it.g);
   if(pts.length/2>=CORNER_MAX){say('That shape has as many corners as it can take.');return false;}
-  const y=ap(inv(it.h),...toGridM(M,...e.at));
+  let at=e.at;
+  if(spiralOn()){const d=selDots(s,M,true),n=d.length,a=d[e.i],b=d[(e.i+1)%n];at=[a[0]+(b[0]-a[0])*e.t,a[1]+(b[1]-a[1])*e.t];}  // the same place in the window
+  const y=ap(inv(it.h),...toGridM(M,...at));
   pts.splice(2*(e.i+1),0,y[0],y[1]);
   const ng=withCorners(it.g,pts),items=[{g:ng,h:it.h}];
   S.art=artWith(S.art,new Map([[it.g,ng]]));
@@ -277,10 +300,13 @@ function selTap(p,M,add){
 }
 // ----- the drag (from paintDown, paintMove and paintUp in 08b)
 function selDown(g){
-  const M=drag.M,p=P(M,...g),s=selNow(),shift=!!drag.shift;
+  const s=selNow(),shift=!!drag.shift,spv=spiralOn();let M=drag.M;
+  // the Spiral view: the press is taken in the copy of the box nearest it, and the sums are done in a flat window at the box (07b)
+  if(spv){if(s)g=spNear(g,s.c);drag.from=drag.last=drag.sp=g;M=drag.M=spiralWin(s?s.c:g);}
+  const p=P(M,...g),pt=spv?PT(M,...g):p;   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
   const start=s=>({items:s.items,old:s.old,c:s.c,u:s.u,v:s.v});
-  const now=performance.now(),dbl=!!selLastTap&&now-selLastTap.t<=450&&Math.hypot(p[0]-selLastTap.p[0],p[1]-selLastTap.p[1])<=10;
-  selLastTap={t:now,p};selDot=null;
+  const now=performance.now(),dbl=!!selLastTap&&now-selLastTap.t<=450&&Math.hypot(pt[0]-selLastTap.p[0],pt[1]-selLastTap.p[1])<=10;
+  selLastTap={t:now,p:pt};selDot=null;
   if(s&&!shift){
     // a double press on a part of the picked group picks just that part (I8 step 3)
     if(dbl&&!s.old&&s.items.length>1&&s.items.every(it=>it.g.gi&&it.g.gi===s.items[0].g.gi)){
@@ -292,43 +318,47 @@ function selDown(g){
       const dots=selDots(s,M);
       if(dots.length){
         selLastTap=null;
-        let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(p[0]-dots[i][0],p[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
+        let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(pt[0]-dots[i][0],pt[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
         if(di>=0){selRemoveCorner(s,M,di);drag.sel={mode:'none'};return;}
-        const e=selEdgeAt(s,M,p);
+        const e=selEdgeAt(s,M,pt);
         if(e&&selInsert(s,M,e)){
           const ns=sel,i=e.i+1,at=P(M,...ap(ns.items[0].h,...cornersOf(ns.items[0].g).slice(2*i,2*i+2)));
-          const q=selDots(ns,M);
+          const q=selDots(ns,M,true);
           drag.sel={mode:'dot',p,base:start(ns),i,at,prev:q[(i+q.length-1)%q.length],st:{art:S.art}};return;
         }
         if(e){drag.sel={mode:'none'};return;}  // at the cap: said, nothing changed
       }
     }
+    // hits are tested at the places drawn (true: pt); the sums use the window's places (cs, dots, sd with win = true; the same thing on the flat view)
     const tn=selTurnAt(s,M);
-    if(Math.hypot(p[0]-tn.at[0],p[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p,base:start(s),pc:P(M,...s.c)};return;}
-    const cs=selCorners(s,M),dots=selDots(s,M);
+    if(Math.hypot(pt[0]-tn.at[0],pt[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p,base:start(s),pc:P(M,...s.c)};return;}
+    const cs=selCorners(s,M),dots=selDots(s,M),csW=spv?selCorners(s,M,true):cs,dotsW=spv?selDots(s,M,true):dots;
     // a dot and a box corner can lie close (a rectangle's corners): the nearer one wins
-    let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(p[0]-dots[i][0],p[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
-    let ci=-1,cd=SEL_HANDLE;for(let i=0;i<4;i++){const d=Math.hypot(p[0]-cs[i][0],p[1]-cs[i][1]);if(d<=cd){cd=d;ci=i;}}
-    if(di>=0&&(ci<0||dd<=cd)){selDot={g:s.items[0].g,i:di};drag.sel={mode:'dot',p,base:start(s),i:di,at:dots[di],prev:dots[(di+dots.length-1)%dots.length]};return;}
+    let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(pt[0]-dots[i][0],pt[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
+    let ci=-1,cd=SEL_HANDLE;for(let i=0;i<4;i++){const d=Math.hypot(pt[0]-cs[i][0],pt[1]-cs[i][1]);if(d<=cd){cd=d;ci=i;}}
+    if(di>=0&&(ci<0||dd<=cd)){selDot={g:s.items[0].g,i:di};drag.sel={mode:'dot',p,base:start(s),i:di,at:dotsW[di],prev:dotsW[(di+dots.length-1)%dots.length]};return;}
     if(ci>=0){
       if(drag.alt&&!s.old){
-        if(s.items.every(it=>cornerish(it.g))){drag.sel={mode:'pull',p,base:start(s),i:ci,corners:cs};return;}
+        if(s.items.every(it=>cornerish(it.g))){drag.sel={mode:'pull',p,base:start(s),i:ci,corners:csW};return;}
         say('Alt+drag pulls one corner of shapes made of corners, such as polygons and rectangles.');
       }
-      drag.sel={mode:'scale',p,base:start(s),corner:cs[ci],pivot:cs[(ci+2)%4]};return;
+      drag.sel={mode:'scale',p,base:start(s),corner:csW[ci],pivot:csW[(ci+2)%4]};return;
     }
-    const sd=selSides(s,M);
-    for(let i=0;i<4;i++)if(Math.hypot(p[0]-sd[i].at[0],p[1]-sd[i].at[1])<=SEL_HANDLE){drag.sel={mode:'slant',p,base:start(s),side:sd[i],...slantSpan(s,M,sd[i],sd[(i+2)%4])};return;}
+    const sd=selSides(s,M),sdW=spv?selSides(s,M,true):sd;
+    for(let i=0;i<4;i++)if(Math.hypot(pt[0]-sd[i].at[0],pt[1]-sd[i].at[1])<=SEL_HANDLE){drag.sel={mode:'slant',p,base:start(s),side:sdW[i],...slantSpan(s,M,sdW[i],sdW[(i+2)%4])};return;}
     if(selInside(s,M,p)){drag.sel={mode:'move',p,base:start(s)};return;}
   }
-  if(selBy==='lasso'&&paintLayer()!==0&&!shift){sel=null;drag.sel={mode:'lasso',pts:[p]};return;}
-  selTap(p,M,shift);syncSelBar();
+  if(selBy==='lasso'&&paintLayer()!==0&&!shift){sel=null;drag.sel={mode:'lasso',pts:[p],tpts:[pt]};return;}
+  selTap(p,M,shift);
+  // a new pick on the Spiral view: the window moves to the picked thing (the box is made again there) and stays there for the drag
+  if(spv&&sel&&!sel.old){M=drag.M=spiralWin(sel.c);sel={...sel,...selBox(sel.items,M)};}
+  syncSelBar();
   // a press on a stroke picks it and moves it straight away
-  if(sel&&!shift)drag.sel={mode:'move',p,base:start(sel)};else drag.sel={mode:'none'};
+  if(sel&&!shift)drag.sel={mode:'move',p:P(M,...g),base:start(sel)};else drag.sel={mode:'none'};
 }
 function selMove(g){
   const d=drag.sel,M=drag.M,q=P(M,...g);if(!d||d.mode==='none')return;
-  if(d.mode==='lasso'){const l=d.pts[d.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=3)d.pts.push(q);return;}
+  if(d.mode==='lasso'){const l=d.pts[d.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=3){d.pts.push(q);if(d.tpts)d.tpts.push(PT(M,...g));}return;}
   const Ma=mArr(M),st=d.st||drag.start;
   if(d.mode==='slant'){
     // the side slides along itself by the drag's part along it (Ctrl: and out or in by the part across); the opposite side stays
@@ -397,7 +427,7 @@ function selApplyMap(fn,box,b,start,d){
     S.art=d.rest.concat(live);d.map=map;
   }else S.art=artWith(start.art,map);
   const items=b.items.map(it=>({g:map.get(it.g),h:it.h}));
-  sel={items,...(box||selBox(items,drag?drag.M:screen())),art:S.art};
+  sel={items,...(box||selBox(items,drag?drag.M:selWin())),art:S.art};
 }
 function selUp(d){
   const ds=d.sel;
@@ -425,11 +455,11 @@ function selKey(e){
   if(e.key==='Escape'&&s){if(selDotNow()){selDot=null;redraw();return true;}selClear();return true;}
   if(!s)return false;
   if(e.key==='Delete'||e.key==='Backspace'){
-    if(selDotNow()){const before=copy(S);selRemoveCorner(s,screen(),selDot.i);if(changed(before))remember(before);refresh();syncSelBar();return true;}
+    if(selDotNow()){const before=copy(S);selRemoveCorner(s,selWin(),selDot.i);if(changed(before))remember(before);refresh();syncSelBar();return true;}
     selDelete();return true;}
   const step=e.shiftKey?10:1,dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(!dir)return false;
-  const M=screen(),Ma=mArr(M),before=copy(S),A=comp(invA(Ma),comp([1,0,0,1,dir[0]*step,dir[1]*step],Ma));
+  const M=selWin(),Ma=mArr(M),before=copy(S),A=comp(invA(Ma),comp([1,0,0,1,dir[0]*step,dir[1]*step],Ma));
   selApply(A,{items:s.items,old:s.old,c:s.c,u:s.u,v:s.v},before);
   if(s.old){oldResample(before,s.old.s,s.old.t,oldMove.T);oldMove=null;}
   if(changed(before))remember(before);refresh();return true;
@@ -443,10 +473,11 @@ function selDelete(){
 // the box, its handles and the lasso, drawn over the pattern
 function selDraw(c,M){
   selNew=null;
+  if(spiralOn())M=selWin();   // the Spiral view: the box is drawn bent (selBoxPath), its handles at the true places
   const look=(p,dash)=>{c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=3;c.stroke(p);c.setLineDash(dash);c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
-  if(drag&&drag.sel&&drag.sel.mode==='lasso'){const p=new Path2D(),q=drag.sel.pts;p.moveTo(...q[0]);for(const x of q)p.lineTo(...x);look(p,[5,4]);return;}
+  if(drag&&drag.sel&&drag.sel.mode==='lasso'){const p=new Path2D(),q=drag.sel.tpts||drag.sel.pts;p.moveTo(...q[0]);for(const x of q)p.lineTo(...x);look(p,[5,4]);return;}
   const s=selNow();if(!s)return;
-  const cs=selCorners(s,M),tn=selTurnAt(s,M),box=new Path2D();box.moveTo(...cs[0]);for(const x of cs.slice(1))box.lineTo(...x);box.closePath();
+  const cs=selCorners(s,M),tn=selTurnAt(s,M),box=selBoxPath(s,M);
   box.moveTo(...tn.top);box.lineTo(...tn.at);look(box,[6,4]);
   const h=new Path2D();for(const [x,y] of cs){h.rect(x-4.5,y-4.5,9,9);}
   for(const sd of selSides(s,M)){const [x,y]=sd.at;h.rect(x-3,y-3,6,6);}
@@ -469,20 +500,20 @@ function selDraw(c,M){
 }
 // the little add-a-corner dot follows the pointer: draw again when it appears, moves or goes
 function selHover(at){
-  const s=selNow(),e=s&&at&&!s.old?selEdgeAt(s,screen(),at):null,p=e?e.at:null;
+  const s=selNow(),e=s&&at&&!s.old?selEdgeAt(s,selWin(),at):null,p=e?e.at:null;
   if(!p&&!selNew)return;
   if(p&&selNew&&Math.hypot(p[0]-selNew[0],p[1]-selNew[1])<0.5)return;
   redraw();
 }
 // the pointer's look over the box: move, resize or turn
 function selCursor(at){
-  const s=selNow();if(!s||!at)return 'crosshair';const M=screen(),tn=selTurnAt(s,M);
+  const s=selNow();if(!s||!at)return 'crosshair';const M=selWin(),tn=selTurnAt(s,M);
   if(Math.hypot(at[0]-tn.at[0],at[1]-tn.at[1])<=SEL_HANDLE+2)return 'grab';
   const dots=selDots(s,M);for(const d of dots)if(Math.hypot(at[0]-d[0],at[1]-d[1])<=SEL_DOT)return 'pointer';
   if(dots.length&&selEdgeAt(s,M,at))return 'cell';
   const cs=selCorners(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-cs[i][0],at[1]-cs[i][1])<=SEL_HANDLE)return selAlt&&!s.old?'crosshair':i%2?'nesw-resize':'nwse-resize';
   const sd=selSides(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-sd[i].at[0],at[1]-sd[i].at[1])<=SEL_HANDLE)return i%2?'ns-resize':'ew-resize';
-  return selInside(s,M,at)?'move':'crosshair';
+  return selInside(s,M,spiralOn()?P(M,...selGridAt(s,at)):at)?'move':'crosshair';
 }
 // the bar: Delete only with something picked; the Tap / Lasso switch
 // the picked pattern strokes (P9d: their brush can be changed)

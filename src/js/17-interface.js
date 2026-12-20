@@ -45,7 +45,6 @@ const SCULPT={push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
 let sculptWith='push',autoTool=false;
 let lockedFrom=null;   // the sculpt tool that was in hand when a tile that cannot be reshaped took it away (put back when the tile can be reshaped again)
 function setTool(t){
-  if(t==='curve')spiralNeedsFlat();
   if(!autoTool)lockedFrom=null;
   tool=t;curveToolOn(t==='curve');if(SCULPT[t])sculptWith=t;
   document.body.dataset.inhand=t;document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===t));
@@ -161,7 +160,7 @@ function used(c){recent=[c,...recent.filter(x=>x!==c)].slice(0,10);showRecent();
   const sp=$('savePal');if(sp)sp.disabled=!recent.length;}
 let lastPaintTool='pencil';   // the paint tool in hand last (not Pick), so a tile that cannot be reshaped can put it back in hand
 function setPaintTool(t){
-  if(t==='select'||t==='thread')spiralNeedsFlat();
+  if(t==='thread')spiralNeedsFlat();
   if(t!=='pick')lastPaintTool=t;
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}

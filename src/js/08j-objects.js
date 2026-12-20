@@ -187,7 +187,7 @@ function objCentre(gs){
 function objItems(gs){
   if(!gs.length)return [];
   const r0=S.art.find(r=>r.g===gs[0]);if(!r0)return [];
-  const M=screen(),mid=toGridM(M,(cv.clientWidth||innerWidth)/2,(cv.clientHeight||innerHeight)/2),c=objCentre(gs),mp=P(M,...mid);
+  const vm=viewMid(),mid=toGrid(...vm),M=spiralOn()?spiralWin(mid):screen(),c=objCentre(gs),mp=P(M,...mid);
   let best=null,bd=Infinity;
   for(const op of G.ops)for(const J of innerMaps()){
     const e=comp(op,comp(J,r0.T)),p=ap(e,c[0],c[1]),m0=Math.round((mid[0]-p[0])/G.W),n0=Math.round((mid[1]-p[1])/G.H);
@@ -199,7 +199,7 @@ function objItems(gs){
 }
 // the same by looking at the cells round the middle (slower; kept for the checks to compare with)
 function objItemsScan(gs){
-  const M=screen(),W=cv.clientWidth||innerWidth,H=cv.clientHeight||innerHeight,mid=toGridM(M,W/2,H/2),c=objCentre(gs);
+  const vm=viewMid(),mid=toGrid(...vm),M=spiralOn()?spiralWin(mid):screen(),c=objCentre(gs);
   const r0=S.art.find(r=>r.g===gs[0]);if(!r0)return [];
   const Js=innerMaps(),seen=new Map(),units=new Set(),R=Math.max(G.W,G.H)*1.1,st=4*S.N;
   for(let y=mid[1]-R;y<=mid[1]+R;y+=st)for(let x=mid[0]-R;x<=mid[0]+R;x+=st)copiesIn(x,y,Math.min(x+st,mid[0]+R),Math.min(y+st,mid[1]+R),seen,units);
@@ -219,7 +219,7 @@ function objPick(gs,add){
   const has=new Set(items.map(i=>i.g));
   if(s&&all.every(g=>has.has(g))){const out=new Set(all);items=items.filter(i=>!out.has(i.g));}
   else items=items.concat(objItems(all.filter(g=>!has.has(g))));
-  sel=items.length?{items,...selBox(items,screen()),art:S.art}:null;
+  sel=items.length?{items,...selBoxFor(items),art:S.art}:null;
   syncSelBar();redraw();
 }
 // the picked recipes (a Set); none for the Old painting
@@ -228,7 +228,7 @@ function objPicked(){const s=selNow();return s&&!s.old?new Set(s.items.map(i=>i.
 function selRemap(map){
   const s=selNow();if(!s||s.old)return;
   const items=s.items.map(it=>map.has(it.g)?{g:map.get(it.g),h:it.h}:it).filter(it=>!it.g.hd);
-  sel=items.length?{items,...selBox(items,screen()),art:S.art}:null;
+  sel=items.length?{items,...selBoxFor(items),art:S.art}:null;
 }
 var objOpened=new Set();   // the groups shown open in the list (not saved)
 // ----- changes, each one Undo step -----
@@ -268,7 +268,7 @@ function objGroupNow(){
   if(!r){say('Pick two or more objects with Select first (Shift adds more), then group them.');return false;}
   objStep(()=>{
     S.art=r.art;S.groups=r.groups;
-    const items=objItems(r.mem);sel=items.length?{items,...selBox(items,screen()),art:S.art}:null;
+    const items=objItems(r.mem);sel=items.length?{items,...selBoxFor(items),art:S.art}:null;
   });
   objOpened.add(r.gi);
   if(r.moved)say(`Grouped. ${r.moved===1?'One object was':r.moved+' objects were'} moved to ${layerById(r.target).name}, the layer of the topmost.`);

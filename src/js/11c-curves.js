@@ -348,13 +348,13 @@ function curveFocus(at,force){
   if(single){const s=same(o.t,I)?o.s:cFocus&&cFocus.s<S.count?cFocus.s:0;if(!cFocus||cFocus.s!==s||!same(cFocus.t,I))cFocus={s,t:I};return;}
   if(cFocus&&cFocus.s===o.s&&same(cFocus.t,o.t))return;
   if(cFocus&&cFocus.s<S.count&&!force){const M=screen(),near=Math.max(14,M.s*1.2),f=curveFlats(cur);
-    for(const i of cur.lp[cFocus.s]){for(const p of f[i].pts){const q=P(M,...ap(cFocus.t,...p));if(Math.abs(q[0]-at[0])<near&&Math.abs(q[1]-at[1])<near)return;}
-      for(const p of cur.P[i]){const q=P(M,...ap(cFocus.t,...p));if(Math.abs(q[0]-at[0])<near&&Math.abs(q[1]-at[1])<near)return;}}}
+    for(const i of cur.lp[cFocus.s]){for(const p of f[i].pts){const q=PT(M,...ap(cFocus.t,...p));if(Math.abs(q[0]-at[0])<near&&Math.abs(q[1]-at[1])<near)return;}
+      for(const p of cur.P[i]){const q=PT(M,...ap(cFocus.t,...p));if(Math.abs(q[0]-at[0])<near&&Math.abs(q[1]-at[1])<near)return;}}}
   cFocus={s:o.s,t:o.t};
 }
 function curveHit(at){
   const cur=curveNow();if(!cur||!cFocus)return null;
-  const M=screen(),t=cFocus.t,near=phone()?22:10,d2=(p)=>{const q=P(M,...ap(t,...p));return (q[0]-at[0])**2+(q[1]-at[1])**2;};
+  const M=screen(),t=cFocus.t,near=phone()?22:10,d2=(p)=>{const q=PT(M,...ap(t,...p));return (q[0]-at[0])**2+(q[1]-at[1])**2;};
   // handles of the picked side first, then points and corners, then the curve itself
   if(cSel&&cSel.s===cFocus.s&&same(cSel.t,t)&&cur.P[cSel.i]){let best=null,bd=near*near;
     cur.P[cSel.i].forEach((p,j)=>{if(j%3){const e=d2(p);if(e<bd){bd=e;best={i:cSel.i,j};}}});if(best)return best;}
@@ -367,7 +367,7 @@ function curveHit(at){
   // closer along the piece of curve found
   const p=cur.P[best.i],k=Math.min(Math.floor(best.kt),(p.length-1)/3-1),seg=[p[3*k],p[3*k+1],p[3*k+2],p[3*k+3]];
   let tb=best.kt-k,eb=Infinity;for(let s=-12;s<=12;s++){const tt=Math.min(1,Math.max(0,best.kt-k+s/(12*16))),e=d2(bezAt(...seg,tt));if(e<eb){eb=e;tb=tt;}}
-  return {i:best.i,k,t:tb,curve:true,at:P(M,...ap(t,...bezAt(...seg,tb)))};
+  return {i:best.i,k,t:tb,curve:true,at:PT(M,...ap(t,...bezAt(...seg,tb)))};
 }
 // the same spot on every side tied to side i: [side, piece, t]
 function curveOrbit(cur,i,k,t){
@@ -458,6 +458,7 @@ function curveDown(at){
     const r=rigCopy(rigOf(cur)),x=slotOf(r,h.i,h.j);
     if(h.j%3===0&&r.fixed.has(r.root[x]))say('That point sits on a turning point, so it stays put. Its handles still move.');
     drag.x=x;drag.rig=r;drag.cur0=cur;drag.t=cFocus.t;cLive={d:drag,cur};fadeUi(true);
+    drag.ref=ap(cFocus.t,...cur.P[h.i][h.j]);   // the Spiral view: where the point is on the plane, so the pointer's lattice point is taken in the copy nearest it
   }else if(h){drag.tap={...h,time:performance.now()};}
   else cSel=null;
   curveUi();redraw();
@@ -466,7 +467,8 @@ function curveMove(at){
   const d=drag;
   if(Math.hypot(at[0]-d.at[0],at[1]-d.at[1])>5){d.moved=true;d.tap=null;}
   if(d.x===undefined||!d.moved)return;
-  const g=toGrid(...at),q=ap(inv(d.t),g[0],g[1]);
+  let g=toGrid(...at);if(spiralOn()&&d.ref){g=spNear(g,d.ref);d.ref=g;}   // (each step is taken nearest the last, so a long drag round the centre stays one piece)
+  const q=ap(inv(d.t),g[0],g[1]);
   rigMove(d.rig,d.x,q,d.cur0.sm);
   cLive={d,cur:rigCurve(d.rig,d.cur0)};cache=null;
 }
@@ -486,7 +488,7 @@ let nudgeTimer=0;
 function curveNudge(dx,dy){
   const cur=cNudge?cNudge.cur0:curveNow();if(!cur||!cSel||!cur.P[cSel.i]||!cur.P[cSel.i][cSel.j])return;
   if(!cNudge)cNudge={cur0:cur,rig:rigCopy(rigOf(cur)),live:cur};
-  const r=cNudge.rig,x=slotOf(r,cSel.i,cSel.j),M=screen(),p=P(M,...ap(cSel.t,...rigPos(r,x))),g=toGrid(p[0]+dx,p[1]+dy);
+  const r=cNudge.rig,x=slotOf(r,cSel.i,cSel.j),M=screen(),at0=ap(cSel.t,...rigPos(r,x)),p=PT(M,...at0),g=spNear(toGrid(p[0]+dx,p[1]+dy),at0);
   rigMove(r,x,ap(inv(cSel.t),g[0],g[1]),cur.sm);cNudge.live=rigCurve(r,cur);cache=null;redraw();
   clearTimeout(nudgeTimer);nudgeTimer=setTimeout(curveSettle,450);
 }
@@ -503,7 +505,7 @@ function curveKey(e){
 function curveDraw(c,M,W,H){
   const cur=curveNow();if(!cur)return;
   if(cSel&&(!cur.P[cSel.i]||cSel.j>=cur.P[cSel.i].length))cSel=null;
-  if(curveCells){
+  if(curveCells&&!spiralOn()){
     const sh=cellShapes(cur.sig||cellSig()),paths=sh.map(l=>pathOf(l.map(x=>x.pts)));
     c.save();c.setLineDash([4,3]);
     for(const {s,g} of (single?sh.map((_,s)=>({s,g:I})):instances(M,W,H))){c.setTransform(...dprM(M,g));c.lineWidth=1/M.s;c.strokeStyle='rgba(20,20,30,.55)';c.stroke(paths[s]);}
@@ -512,11 +514,11 @@ function curveDraw(c,M,W,H){
   if(!cFocus||cFocus.s>=S.count||single&&!same(cFocus.t,I)){const mid=toGrid(cv.clientWidth/2,cv.clientHeight/2),o=ownerAt(mid[0],mid[1]);
     cFocus=single?{s:same(o.t,I)?o.s:0,t:I}:{s:o.s,t:o.t};}
   // while dragging or nudging, the rig in use already knows which points are tied (building one per frame would be waste)
-  const t=cFocus.t,f=curveFlats(cur),Q=p=>P(M,...ap(t,...p)),r=cNudge?cNudge.rig:cLive&&cLive.cur===cur?cLive.d.rig:rigOf(cur);
+  const t=cFocus.t,f=curveFlats(cur),Q=p=>PT(M,...ap(t,...p)),spv=spiralOn(),r=cNudge?cNudge.rig:cLive&&cLive.cur===cur?cLive.d.rig:rigOf(cur);
   const cls=new Map();cur.sd.forEach(([s,b],i)=>{const k=Math.min(i,b);if(!cls.has(k))cls.set(k,CURVE_COLS[cls.size%CURVE_COLS.length]);});
   c.lineCap=c.lineJoin='round';
   for(const i of cur.lp[cFocus.s]){
-    const l=f[i].pts.map(Q);c.beginPath();l.forEach((q,k)=>k?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
+    const l=spv?spPoly(f[i].pts.map(p=>ap(t,...p))):f[i].pts.map(Q);c.beginPath();l.forEach((q,k)=>k?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
     c.lineWidth=6;c.strokeStyle='rgba(20,20,30,.5)';c.stroke();c.lineWidth=cSel&&cSel.i===i?3.5:2.5;c.strokeStyle=cls.get(Math.min(i,cur.sd[i][1]));c.stroke();
   }
   // handles of the picked side
@@ -549,7 +551,7 @@ function curveHover(at){
 function curveBar(M){
   const bar=$('cBar'),cur=selAnchor(),show=!!cur&&phone()&&curveTool&&!drag&&same(cSel.t,cFocus.t);
   if(bar.hidden===!show&&!show)return;bar.hidden=!show;if(!show)return;
-  const q=P(M,...ap(cSel.t,...cur.P[cSel.i][cSel.j]));
+  const q=PT(M,...ap(cSel.t,...cur.P[cSel.i][cSel.j]));
   bar.style.left=Math.max(8,Math.min(innerWidth-bar.offsetWidth-8,q[0]-bar.offsetWidth/2))+'px';bar.style.top=Math.max(60,q[1]-bar.offsetHeight-22)+'px';
 }
 // the panel follows what is picked

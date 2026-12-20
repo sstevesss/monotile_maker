@@ -80,6 +80,11 @@ function spiralToGrid(px,py){
   }
   return L;
 }
+// the place for putting things in the view: beside the centre, or the middle of the screen when the centre is panned well away
+function spViewMid(){const P=spPar(),sc=P.R*P.z,mid=[P.cw/2,P.ch/2];
+  if(Math.min(...(P.two?[-P.c,P.c]:[0]).map(o=>Math.hypot(mid[0]-P.mx-o*sc,mid[1]-P.my)))>0.5*sc)return mid;
+  // (two centres: above the middle, between the two, not beside one of them)
+  return P.two?[Math.min(P.cw-20,Math.max(20,P.mx)),Math.min(P.ch-20,Math.max(20,P.my-0.6*sc))]:[Math.min(P.cw-20,Math.max(20,P.mx+0.6*sc)),Math.min(P.ch-20,Math.max(20,P.my))];}
 // the screen point used for the tangent: the press (drag.spAt), else the pointer, else a point at 0.6 R
 function spPoint(P){return (drag&&drag.spAt)||hover||[P.cw/2+P.R*0.6,P.ch/2];}
 // The map keeps angles, so near any point it is a turn plus a change of size. This is the flat map (the same kind of object
@@ -88,11 +93,74 @@ function spPoint(P){return (drag&&drag.spAt)||hover||[P.cw/2+P.R*0.6,P.ch/2];}
 function spiralScreen(){
   const P=spPar();let pt=spPoint(P),w=spW(P,pt[0],pt[1]);
   if(!(w.dr*w.dr+w.di*w.di<1e12)){pt=[P.cw/2+P.R*0.6,P.ch/2];w=spW(P,pt[0],pt[1]);}
-  const L=spLat(P,w),Dx=[w.dr/w.sc,w.di/w.sc],k=P.k,B=P.B,
+  return spTangent(P,pt,w,spLat(P,w));
+}
+// the tangent flat map at screen point pt (w = spW there), taking lattice point L to pt: L may be any whole V away from the point's own value
+function spTangent(P,pt,w,L){
+  const Dx=[w.dr/w.sc,w.di/w.sc],k=P.k,B=P.B,
     fx=[k[0]*Dx[0]-k[1]*Dx[1],k[0]*Dx[1]+k[1]*Dx[0]],fy=[-fx[1],fx[0]],
     Lx=[(B.d*fx[0]-B.c*fx[1])/P.det,(-B.b*fx[0]+B.a*fx[1])/P.det],Ly=[(B.d*fy[0]-B.c*fy[1])/P.det,(-B.b*fy[0]+B.a*fy[1])/P.det],
     dt=Lx[0]*Ly[1]-Ly[0]*Lx[1],a=Ly[1]/dt,c=-Ly[0]/dt,b=-Lx[1]/dt,d=Lx[0]/dt;
   return {a,b,c,d,e:pt[0]-a*L[0]-c*L[1],f:pt[1]-b*L[0]-d*L[1],s:Math.sqrt(Math.abs((a*d-b*c)/P.det))};
+}
+// --- the way back, and windows (phase 18b) ------------------------------------------------------------------------------------
+// The exact inverse of toGrid: a lattice point to its screen point. Every whole V shift of the point gives the same screen point (two centres too).
+// The overlays of tools (Select, Curves, handles) draw and hit-test through it (PT, 05); the sums of a drag in hand are done in a flat WINDOW:
+// the tangent map at the thing being worked on, fixed while it is in hand (spiralWin), so the flat code for turning, sizing and so on works.
+// Nothing here assumes a spiral for the callers: the Circle Limit disc and the ball will give the same four doors (to lattice: spiralToGrid, from lattice:
+// spiralFrom, tangent window: spiralWin, whole-period shift: spNear), and draw their own shader.
+function spFromP(P,x,y){
+  const k=P.k,B=P.B,mx=x-P.mid,my=y-P.mid,fx=B.a*mx+B.c*my,fy=B.b*mx+B.d*my,k2=k[0]*k[0]+k[1]*k[1];
+  const a=(fx*k[0]+fy*k[1])/k2,b=(fy*k[0]-fx*k[1])/k2-P.rot,sc=P.R*P.z,e=Math.exp(a),zx=e*Math.cos(b),zy=e*Math.sin(b);
+  if(!P.two)return [P.mx+zx*sc,P.my+zy*sc];
+  // (q + c) / (q - c) = Z  gives  q = c (Z + 1) / (Z - 1)
+  const nx=zx+1,dx=zx-1,d2=Math.max(dx*dx+zy*zy,1e-300),qx=P.c*(nx*dx+zy*zy)/d2,qy=P.c*(zy*dx-nx*zy)/d2;
+  return [P.mx+qx*sc,P.my+qy*sc];
+}
+function spiralFrom(x,y){return spFromP(spPar(),x,y);}
+// whole-V shift of lattice point g that lies nearest lattice point ref (the same screen point, the copy near ref)
+function spNear(g,ref){
+  if(!spiralOn())return g;
+  const P=spPar(),V=P.Vl,j=Math.round(((ref[0]-g[0])*V[0]+(ref[1]-g[1])*V[1])/(V[0]*V[0]+V[1]*V[1]));
+  return j?[g[0]+j*V[0],g[1]+j*V[1]]:g;
+}
+// the flat window at lattice point c: the tangent map there, taking c to where c is drawn
+function spiralWin(c){
+  const P=spPar(),pt=spFromP(P,c[0],c[1]);let w=spW(P,pt[0],pt[1]);
+  if(!(w.dr*w.dr+w.di*w.di<1e12)||!isFinite(pt[0]+pt[1])){const q=[P.cw/2+P.R*0.6,P.ch/2];w=spW(P,q[0],q[1]);return spTangent(P,q,w,spLat(P,w));}
+  return spTangent(P,pt,w,c);
+}
+// the screen points along the lattice segment a-b, bent: pieces are split until each is straight to within about half a pixel
+function spLine(a,b,out){
+  const P=spPar(),pa=spFromP(P,a[0],a[1]),pb=spFromP(P,b[0],b[1]);out=out||[pa];
+  const rec=(a,pa,b,pb,d)=>{
+    const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],pm=spFromP(P,m[0],m[1]),lx=pb[0]-pa[0],ly=pb[1]-pa[1],L=Math.hypot(lx,ly);
+    const dev=L>1e-9?Math.abs((pm[0]-pa[0])*ly-(pm[1]-pa[1])*lx)/L:Math.hypot(pm[0]-pa[0],pm[1]-pa[1]);
+    const mid=L>1e-9?((pm[0]-pa[0])*lx+(pm[1]-pa[1])*ly)/(L*L):0.5;
+    if(d<2||d<9&&(dev>0.5||mid<0.2||mid>0.8)){rec(a,pa,m,pm,d+1);rec(m,pm,b,pb,d+1);}else out.push(pb);
+  };
+  if(!isFinite(pa[0]+pa[1]+pb[0]+pb[1]))return out;
+  rec(a,pa,b,pb,0);return out;
+}
+// the screen points along a run of lattice points (already close together), bent: only pieces that are not straight on screen are split
+function spPoly(pts){
+  const P=spPar(),pf=q=>spFromP(P,q[0],q[1]),out=[],ps=pts.map(pf);if(!pts.length)return out;out.push(ps[0]);
+  const rec=(a,pa,b,pb,d)=>{
+    if(d<7){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],pm=pf(m),lx=pb[0]-pa[0],ly=pb[1]-pa[1],L=Math.hypot(lx,ly);
+      const dev=L>1e-9?Math.abs((pm[0]-pa[0])*ly-(pm[1]-pa[1])*lx)/L:Math.hypot(pm[0]-pa[0],pm[1]-pa[1]),mid=L>1e-9?((pm[0]-pa[0])*lx+(pm[1]-pa[1])*ly)/(L*L):0.5;
+      if(dev>0.4||mid<0.25||mid>0.75){rec(a,pa,m,pm,d+1);rec(m,pm,b,pb,d+1);return;}}
+    out.push(pb);};
+  for(let i=1;i<pts.length;i++)if(isFinite(ps[i][0]+ps[i][1]+ps[i-1][0]+ps[i-1][1]))rec(pts[i-1],ps[i-1],pts[i],ps[i],0);else out.push(ps[i]);
+  return out;
+}
+// a path through lattice points (flat list x,y,x,y or list of [x,y]) drawn into Path2D/ctx p, bent: moveTo the first unless cont
+function spPath(p,pts,close,cont){
+  let first=!cont;
+  const add=q=>{if(first){p.moveTo(q[0],q[1]);first=false;}else p.lineTo(q[0],q[1]);};
+  const n=pts.length;
+  for(let i=0;i<n;i++){const a=pts[i];if(i===0&&!cont){const q=spFromP(spPar(),a[0],a[1]);add(q);continue;}
+    const prev=pts[i-1]||a,seg=spLine(prev,a);for(let k=1;k<seg.length;k++)add(seg[k]);}
+  if(close&&n>1){const seg=spLine(pts[n-1],pts[0]);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
 }
 // what the drawn spiral depends on, for the finished-scene copy (07): not the pointer, which only moves the tangent
 function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d];}
@@ -196,13 +264,12 @@ function spiralOff(){spiral.on=false;if(typeof spiralSync==='function')spiralSyn
 // Works: Push, Grow, Carve, Brush, Eraser, Shapes, Stamp, Fill, Pick, Undo. Left out quietly while it is on: matching-edge marks, mirror
 // marks, ghost cursors, A/B letters, Select, Curves and gradient handles, the lasso fit and Follow the thread. One tile view and
 // Metamorphosis turn it off (and it turns them off); the never-repeating tab has no button for it.
-const SP_FLAT_NEEDED='Select, Curves and Follow the thread need the flat view for now, so it is back.';
+const SP_FLAT_NEEDED='Follow the thread needs the flat view, so it is back.';
 function spiralSet(on){
   if(!on){if(spiral.on){spiral.on=false;spiralSync();redraw();}return;}
   if(aperOn()||spiral.on)return;
   if(!spiralGL()){say(spFailed?'The Spiral view needs WebGL 2, and this browser or computer does not have it.':'The graphics card is not ready for the Spiral view. Try again in a moment.');return;}
-  if(tool==='curve')setTool('push');
-  if(paintTool==='select'||paintTool==='thread'){setPaintTool('pencil');if(tool==='paint')setTool('push');}
+  if(paintTool==='thread'){setPaintTool('pencil');if(tool==='paint')setTool('push');}
   if(lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   if($('morph').checked){$('morph').checked=false;}
   single=false;sel=null;threadOff();panX=panY=0;spiral.on=true;spFix();spiralSync();redraw();
