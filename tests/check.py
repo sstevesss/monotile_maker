@@ -12413,8 +12413,9 @@ with page_with_hooks(HOOK) as (page, errors):
         # the rows are cut apart: hard pushes at the top edge leave the bottom half of the tile exactly where it was, and the other way round
         # (Step too: its flipped copy is the same tile seen the other way up, so its top half is as unchanged as the plain tile's bottom half)
         PTS = "()=>shapes()[0].flatMap(l=>l.pts.map(p=>p.join()))"
-        for way in ("up", "down"):
-            while page.evaluate("past.length") > p0:
+        # ("down" first on the tall spike left by "up", so a push past the bottom that came back in at the top would show; then on a fresh tile)
+        for way, again in (("up", False), ("down", True), ("down", False)):
+            while not again and page.evaluate("past.length") > p0:
                 page.evaluate("undo()")
             pts0 = page.evaluate(PTS)
             sayd = False
@@ -12426,7 +12427,7 @@ with page_with_hooks(HOOK) as (page, errors):
             pts1 = page.evaluate(PTS)
             keep = lambda L: sorted(q for q in L if (float(q.split(',')[1]) > N / 2 if way == "up" else float(q.split(',')[1]) < N / 2))
             ex = page.evaluate("({touch:stripTouch(),whole:whole(),box:[Math.min(...shapes()[0].flatMap(l=>l.pts.map(p=>p[1]))),Math.max(...shapes()[0].flatMap(l=>l.pts.map(p=>p[1])))]})")
-            check(f"strips {sym}: after 6 hard pushes {way} at the {'top' if way == 'up' else 'bottom'} edge (the limit said so: {sayd}), every outline point in the other half of the tile is exactly where it was, and the tile is whole and has not touched the window's edge rows",
+            check(f"strips {sym}: after 6 hard pushes {way} at the {'top' if way == 'up' else 'bottom'} edge{' of a tile with a tall spike on top' if again else ''} (the limit said so: {sayd}), every outline point in the other half of the tile is exactly where it was, and the tile is whole and has not touched the window's edge rows",
                   keep(pts0) == keep(pts1) and len(keep(pts0)) > 20 and ex["whole"] and not ex["touch"] and pts0 != pts1, [len(keep(pts0)), len(keep(pts1)), ex])
             if sym == "p1a1":
                 fl = page.evaluate("()=>{const sh=shapes()[0].flatMap(l=>l.pts),f=[1,0,0,-1,0,%d];return sh.map(p=>[p[0],%d-p[1]].join())}" % (N, N))

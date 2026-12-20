@@ -3,7 +3,7 @@
 // The idea: a strip is an ordinary repeat on the square grid whose rows are 3N apart while the tile is N high. The 2N left over is AIR (N above the tile, N below):
 // base cells whose species is AIR (01; S.s[k] === AIR, S.h[k] is always I) and which owner() (03) answers with one shared object.
 // So everything that keeps tiles gap-free (one owner per base cell, push, undo, files) is as it was. Only row 0 is drawn (instancesBox, 07).
-// Kinds (the Conway frieze names): p111 Hop (slides, W = N), p1a1 Step (flip-slides over the row's middle line, W = 2N); both H = 2N.
+// Kinds (the Conway frieze names): p111 Hop (slides, W = N), p1a1 Step (flip-slides over the row's middle line, W = 2N); both H = 3N.
 // The first N x 3N cells (x first, then y, for ever: files keep this order) are the tile (centre y < N) and air above it. A row's own WINDOW is y in [-N,2N):
 // the tile in the middle with N of air each side, one whole repeat high. Nothing done to row 0 reaches outside its window (push, grow, carve, smooth
 // only look inside it; outside it counts as air), so another row can never change this one. The tile may use the window except its edge rows (stripTouch).

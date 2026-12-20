@@ -3,12 +3,13 @@ const pushRadius=M=>Math.max(2,bv()*1.8)*M.s;
 // A displacement field with the same symmetry as the tiling: every copy of the grab moves its own way.
 function field(from,delta,R,M){
   // A strip (02e) works inside one row's window, y from Yo up one repeat, and only the grabs of that row count, so no other row reaches this one.
-  const src=[],Yo=G.strip?-G.H/3:0,m0=Math.floor(from[0]/G.W),n0=Math.floor((from[1]-Yo)/G.H),c=[from[0]-m0*G.W,from[1]-n0*G.H];
+  // Heights never wrap round there: a grab dragged out past the bottom of the window must not come back in at its top.
+  const src=[],Yo=G.strip?-G.H/3:0,m0=Math.floor(from[0]/G.W),n0=G.strip?0:Math.floor((from[1]-Yo)/G.H),c=[from[0]-m0*G.W,from[1]-n0*G.H];
   // the furthest apart, in pixels, that two points within R of each other can be
   const sq=M.a*M.a+M.b*M.b+M.c*M.c+M.d*M.d,det=M.a*M.d-M.b*M.c;
   const reach=R/Math.sqrt(Math.max(1e-12,(sq-Math.sqrt(Math.max(0,sq*sq-4*det*det)))/2))+1;
   for(const op of G.ops){
-    let [x,y]=ap(op,...c);x-=Math.floor(x/G.W)*G.W;y-=Math.floor((y-Yo)/G.H)*G.H;
+    let [x,y]=ap(op,...c);x-=Math.floor(x/G.W)*G.W;if(!G.strip)y-=Math.floor((y-Yo)/G.H)*G.H;
     // the delta was measured at "from"; carry it to this copy
     const v=[op[0]*delta[0]+op[2]*delta[1],op[1]*delta[0]+op[3]*delta[1]];
     for(let m=-2;m<=2;m++)for(let n=G.strip?0:-2;n<=(G.strip?0:2);n++){
@@ -30,7 +31,8 @@ function field(from,delta,R,M){
   }
   const Ma=M.a,Mb=M.b,Mc=M.c,Md=M.d;
   const fn=(px,py)=>{
-    const qx=px-Math.floor(px/G.W)*G.W,qy=py-Math.floor((py-Yo)/G.H)*G.H;let u=0,v=0;
+    const qx=px-Math.floor(px/G.W)*G.W,qy=G.strip?py:py-Math.floor((py-Yo)/G.H)*G.H;let u=0,v=0;
+    if(G.strip&&(qy<Yo||qy>=Yo+G.H))return [0,0];
     if(!near[Math.min(NB-1,Math.floor((qy-Yo)/bh))*NB+Math.min(NB-1,Math.floor(qx/bw))])return [0,0];
     for(let i=0;i<n4;i+=4){
       const ex=qx-S4[i],ey=qy-S4[i+1];if(ex>reach||ex<-reach||ey>reach||ey<-reach)continue;

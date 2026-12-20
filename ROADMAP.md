@@ -171,6 +171,13 @@ In this order, cheapest and most useful first:
 ## Next ideas agreed (owner, 2026-12-20)
 **18d step 1 (strips: Hop and Step) built 2026-12-20 on branch `strips`, not pushed, waiting for the owner to try it.** Order: the disc and ball (18c), then strips (the last part of 18), then 19, then 20. Strips come first because rows and sideways repeats are also what 19 needs.
 
+### Strips with no height limit (M, scope first; with step 2 or 3 of the strips)
+Owner, 2026-12-20: "put a point in the roadmap to figure out a way to do strip wihtout limiting the height". Today a tile can reach one tile height above and one below its start, because the empty space kept for it is that big, and then it says it stops.
+- **To try first: space that grows by itself.** When a push reaches the limit, add more empty rows above and below and carry on. The tile, its paint and Undo stay as they are; only the number of rows is new, so the file must store it (leave room for that before strips go live).
+- Watch: speed (every push looks at all the empty space too: measure at 3, 5, 9 and 17 tile heights, Fine detail; skip rows of air the push cannot reach), memory in Undo, share link length (runs of air must pack small), and a sane end stop far beyond what fits on a screen.
+- Another way if that is slow: do not store air at all, only the cells the tile owns. Truly no limit, but it touches the model that everything rests on.
+- Also: Fit should follow the tile as it gets taller, and the view should make room.
+
 ### Phase 19: Magic Eye pictures (stereograms) (S-M)
 Owner: "with the strip repeating idea, would we be able to do stereograms?" and "would there be ways we can help users make magic eye pictures in the app? or would that be far too fiddly", then "alrighty, put it in the plan".
 A Magic Eye picture is a pattern that repeats sideways, with the repeat a little narrower or wider where something should look nearer or further. Any design here can be turned into one at the end; nobody paints depth by hand.
