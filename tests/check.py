@@ -9359,7 +9359,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.click("#undo")
     back_art = pop.evaluate("S.art.length")
     check("the top-right menu clears the drawing, Undo brings it back, and Clear is off when nothing is painted",
-          [m[0] for m in menu] == ["Clear drawing", "Save a version", "Open a file", "Settings", menu[4][0], "Keyboard shortcuts", "Suggest an idea"] and all(m[1] and not m[2] for m in menu)
+          [m[0] for m in menu] == ["Clear drawing", "Save a version", "Open a file", "Settings", menu[4][0], "Keyboard shortcuts", "Further reading", "Suggest an idea"] and all(m[1] and not m[2] for m in menu)
           and painted > 0 and cleared == [0, True, True] and empty and back_art == painted, [menu, painted, cleared, empty, back_art])
     pop.click("#menuBtn")
     pop.click('[data-menu="help"]')
@@ -12346,6 +12346,18 @@ with page_with_hooks(HOOK) as (page, errors):
       const mid=x.getImageData(600,400,1,1).data,corner=x.getImageData(2,2,1,1).data;return {w:c.width,h:c.height,paper,ink,mid:[...mid],corner:[...corner]};}""")
     check("the Curved picture of the disc is 1200 x 800, drawn inside the rim only", r is not None and r["w"] == 1200 and r["h"] == 800 and r["ink"] > 20000 and r["mid"][3] == 255, r)
     check("no errors in the browser console (disc saving)", not errors, errors[:3])
+
+    # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
+    rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();
+      const out={open:w.open,title:$('readTitle').textContent,n:a.length,bad:a.filter(x=>!x.href.startsWith('https://')||x.target!=='_blank'||!x.rel.includes('noopener')).length,hrefs:a.map(x=>x.getAttribute('href')),fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};return out;}""")
+    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 14 and rd["bad"] == 0 and rd["fits"], rd)
+    page.keyboard.press("Escape")
+    check("Esc closes it", page.evaluate("!$('readWin').open"))
+    ways = page.evaluate("""()=>{const out=[];for(const s of ['[data-menu=read]','#more [data-cmd=read]','#repNoteRead','#spInfo']){const b=document.querySelector(s);b.click();out.push([s,$('readWin').open,!!b.title]);$('readWin').close();}return out;}""")
+    check("it opens from the menu, the phones' Menu, the note on the Repeat cards and the Curved bar, each with a tooltip", all(w[1] and w[2] for w in ways), ways)
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    check("README lists every link of the window", all(h in readme for h in rd["hrefs"]), [h for h in rd["hrefs"] if h not in readme])
+    check("no errors in the browser console (further reading)", not errors, errors[:3])
 
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re

@@ -124,7 +124,7 @@ function shutOutside(win){
 // ----- windows and pop-ups move: drag one by its top strip to see the pattern behind it (computers; on phones they are
 // sheets). It stays where it was put during the visit; a double-click on the strip puts it back. The grey behind a window
 // clears once it is moved (.moved), since it was moved to look at the pattern.
-const MOVERS={newWin:'header',desWin:'header',xwin:'header',codeWin:'header',apart:'header',look_:'header',fitWin:'header',keys:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
+const MOVERS={newWin:'header',desWin:'header',xwin:'header',codeWin:'header',apart:'header',look_:'header',fitWin:'header',keys:'header',readWin:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
   repPop:'header',explorePop:'header',colourPop:'header',brushGal:'header',objectsPop:'header'};
 function winMove(el,x,y){
   // the strip can always be reached: some of it stays on screen, and never above the top
@@ -159,6 +159,7 @@ function menuSync(){
 for(const b of document.querySelectorAll('[data-menu]'))b.onclick=()=>{
   const k=b.dataset.menu;if(k==='prefs'){prefsOpen();return;}
   if(k==='ideas'){popBack();ideasOpen();return;}
+  if(k==='read'){popBack();readOpen();return;}
   popBack();
   if(k==='clear'){$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');}
   else $(k).click();

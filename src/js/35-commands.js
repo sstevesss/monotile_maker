@@ -142,6 +142,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('keys',G5,'Keyboard shortcuts, and changing them','?',()=>keysOpen(),{ed:'both',words:'help hotkeys bindings list',at:'#help,[data-menu=help]'});
   command('prefs',G5,'Settings','',()=>prefsOpen(),{ed:'both',open:1,words:'preferences options fade ghost cursors straighten wheel finger pen',at:'[data-menu=prefs]'});
   command('ideas',G5,'Suggest an idea','',()=>ideasOpen(),{ed:'both',words:'feedback suggestion feature request wish github discussion vote bug problem',at:'[data-menu=ideas]'});
+  command('read',G5,'Further reading','',()=>readOpen(),{ed:'both',open:1,words:'credits sources books papers who made about escher penrose kaplan history references',at:'[data-menu=read]'});
   command('look',G5,'Light or dark','',()=>$('look').click(),{ed:'both',words:'theme night mode appearance',at:'[data-menu=look]'});
   command('menu',G5,'Menu','',()=>{if(phone())$('moreBtn').click();else popOpen('menu',true);},{open:1,ed:'both',was:'More',words:'clear open save',tip:'Clear the drawing, save a version, open a file, light or dark'});
 }
@@ -266,6 +267,9 @@ function keyMoved(k,c){
 
 // ----- the shortcut window: click a key, press another -----
 let keyWait=null;   // {id,i}: the key being changed; with k too while asking about a key another command has
+// Further reading: the people whose published ideas the app builds on, and where to read more (plain markup in page.html; README has the same list)
+function readOpen(){$('readWin').showModal();$('readScroll').scrollTop=0;$('readTitle').focus();}
+$('spInfo').onclick=$('repNoteRead').onclick=()=>readOpen();
 function keysOpen(){keyWait=null;keyNote('');keysShow();$('keys').showModal();$('keysTitle').focus();}
 function keysShow(){
   const list=$('keyList'),more=$('keyMore');list.replaceChildren();more.replaceChildren();
