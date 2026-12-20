@@ -168,6 +168,32 @@ In this order, cheapest and most useful first:
 
 - Night tiles in the aperiodic editor (dark tiles so Neon doodles pop), like the tile editor's switch (asked 2026-12-12).
 
+## Next ideas agreed (owner, 2026-12-20)
+Order: the disc and ball (18c), then strips (the last part of 18), then 19, then 20. Strips come first because rows and sideways repeats are also what 19 needs.
+
+### Phase 19: Magic Eye pictures (stereograms) (S-M)
+Owner: "with the strip repeating idea, would we be able to do stereograms?" and "would there be ways we can help users make magic eye pictures in the app? or would that be far too fiddly", then "alrighty, put it in the plan".
+A Magic Eye picture is a pattern that repeats sideways, with the repeat a little narrower or wider where something should look nearer or further. Any design here can be turned into one at the end; nobody paints depth by hand.
+- **19a, test picture first (S).** From Cats, outside the app: a big cat hidden in the cats. Only the owner can judge it by eye. Stop here if it does not look good, above all round the hidden shape's edges.
+- **19b, the maker (S-M)**, in Share and save. Three choices: what to hide (your own tile, heart, star, a typed word, something you draw), how deep (one slider), save (screen or print size). The app does the rest: a sideways repeat whose colours match
+  (as `spGood` finds for the spiral), a comfortable repeat width (2 to 3 cm, always under the gap between the eyes, about 6 cm), depth kept within what eyes can join, a warning when the design is too plain with an offer of light speckle, two dots above the picture, and **Show me** to reveal the shape.
+- **Floating rows**: the simpler kind, each row of tiles at its own depth. Goes with strips.
+- **19c, ready-made ones (S)**: three or four that are known to work, to learn the trick on and then swap in your own design or shape.
+- Checks: the hidden depth worked back out of the saved picture matches the one put in; no colour seams. Not for everyone: some people cannot see them, so nothing else may depend on it.
+- Left out on purpose: painting depth by hand, and drawing on the picture while it is in 3D.
+
+### Phase 20: explainers, and the app in a classroom (M-L, in steps)
+Owner: "also include in the plan some effort to putting in more explainers and such in case this ever gets used in a classroom, it would be nice to have more pedagogical elements".
+What is there already: plain and proper names with an "i" note on every Repeat card (I10), Explore with its eight characters, Take it apart, Fit my shape and Look (I6), marks for matching edges, turning points and mirrors, the colouring page and print kit. Earlier notes from a
+teacher's point of view: `reviews/R1-experience.md` (the teacher's parts) and `reviews/R2-batch-B-plan.md` (slow classroom computers).
+- **20a, plan it with a panel (S)**: a maths teacher, an art teacher, a 12-year-old, a newcomer and someone who runs a museum workshop (the owner likes panels of characters), starting from what is there. Decide ages, which ideas to teach and in what order, and what a lesson of about 40 minutes looks like.
+- **20b, "What am I looking at?" (S-M)**: a short explainer for each thing on the screen, opened where it is used and never in the way. Show it on the person's own tile, moving, with a sentence or two: why there are never gaps, what a slide, turn, mirror and flip-slide do, why there are exactly 17 kinds, why some patterns never repeat,
+  what the spiral, the ball and the disc do to the pattern (and why a flat map of a ball must stretch), how a Magic Eye picture works.
+- **20c, small challenges (M)**: "Make a tile with a quarter turn", "Find every turning point", "Which kind of repeat is this?", "Can you make two tiles that fit?". The app can check most answers itself. Hints before answers, no scores against other people.
+- **20d, for the teacher (M)**: a link that opens one set task with nothing else in the way (the `#class` idea from R1), a way to hand work in (a named link or file), printable sheets (colouring page, cut-out tiles, answers), and a one-page guide with lesson ideas.
+- Rules: no accounts and nothing collected about pupils; works on slow laptops, tablets and by keyboard; readable words, with the proper maths word beside the plain one; every fact checked against a source; explainers can be switched off and never interrupt drawing.
+- Best tried with one real teacher or class before 20c and 20d are finished.
+
 ## Chapter 2 (owner, 2026-12-19)
 - Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.
 
