@@ -2255,6 +2255,10 @@ function stripZoom(){
   const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight,k=stretch();
   return Math.max(10,Math.min(90,100*cw*Math.sqrt(k)/(6*Math.min(cw,ch))));
 }
+// what is said when the tile meets the next row, and when a press lands on a row that is not shown
+const STRIP_SAY='The tile stops here: any further and it would touch the next row of the strip.';
+const STRIP_HIDDEN='Only one row of the strip is shown. Press on the row you can see.';
+const STRIP_EMPTY='That is empty space: there is nothing here to pick up or fill. Press on the tile.';
 // ---------- tile state ----------
 // Every set of matching cells has one base cell in the N x N tile. For base cell k we store
 // which species and which copy owns it, so gaps and overlaps are impossible by construction.
@@ -4942,6 +4946,7 @@ function screenFrame(M,ux,uy,vx,vy){
 }
 function paintDown(g){
   if(paintTool==='select'){selDown(g);return;}  // P7 (08e)
+  if(G.strip&&(paintTool==='pick'||paintTool==='fill'||paintTool==='thread')&&ownerAt(g[0],g[1]).s===AIR){say(STRIP_EMPTY);drag=null;return;}   // nothing to pick up or fill in the air (02e)
   if(paintTool==='thread'){threadAt(g);drag=null;return;}  // P11 (08f)
   if(paintTool==='pick'){setInk(pickAt(g));setPaintTool(beforePick);if(pickFor==='stop'){pickFor=null;gradTakesInk(ink);}drag=null;return;}
   // the layer in use (P5): the Old painting only takes the eraser; a hidden layer takes nothing
@@ -8054,7 +8059,7 @@ function brushAt(g){
   return nearMemo.get(key).map(([dx,dy])=>[cx+dx,cy+dy]);
 }
 const nearMemo=new Map();
-let minHit=false; // a brush step was held back by the minimum tile size (the pointer code says so once)
+let minHit=false,stripHit=false; // a brush step was held back by the minimum tile size (the pointer code says so once)
 function paint(g,brushTile){
   const adding=tool==='add',keep=$('one').checked,oldS=S.s.slice(),oldH=S.h.slice(),done=[],was=minOn()?tileSizes():null;let pending=brushAt(g),progress=true,moved=false;
   while(progress&&pending.length){
@@ -8074,8 +8079,9 @@ function paint(g,brushTile){
   // leave a bit that tidying cannot join back up. Then only as much of this step is kept as leaves every
   // tile whole (the cells nearest the tile first, found by halving), so the brush keeps spreading instead
   // of sticking; if none of it can be kept, the step is undone, like a push.
-  const fine=()=>!tooSmall(minCells(),was)&&(!keep||tidy());
+  const fine=()=>!tooSmall(minCells(),was)&&(!keep||tidy())&&!(G.strip&&stripTouch());
   if(fine())return;
+  if(G.strip&&stripTouch())stripHit=true;
   if(was&&tooSmall(minCells(),was)&&!tooSmall(1))minHit=true;
   const upTo=n=>{S.s=oldS.slice();S.h=oldH.slice();for(let i=0;i<n;i++)assign(...done[i]);return fine();};
   let lo=0,hi=done.length-1;
@@ -8107,6 +8113,7 @@ function soften(){
   }
   S.h=h;S.s=sp;
   if($('one').checked&&!tidy()){load(before);say('Smoothing would have torn the tile, so nothing changed.');return;}
+  if(G.strip&&stripTouch()){load(before);say('Smoothing would have made the tile touch the next row, so nothing changed.');return;}
   if(!changed(before)){say('This is as smooth as a step can make it.');return;}
   if(minOn()){const now=S;S=before;const was=tileSizes();S=now;
     if(tooSmall(minCells(),was)){load(before);say('Smoothing would have made a tile smaller than a small brush, so nothing changed. '+MIN_SAY.split('. ')[1]);return;}}
@@ -8335,6 +8342,7 @@ function curveShapes(){
 
 // ----- tracing: sides from the cells, then a few curves fitted to each -----
 function curveTopo(){
+  if(G.strip)return {why:'Curves are not ready for strips yet: the free top and bottom have no matching edge to follow. Push, Grow, Carve and Smooth step all work on a strip.'};
   const sh=cellShapes(cellSig()),sd=[],lp=[],keys=new Map(),key=(s,l)=>s+'|'+l.map(p=>p[0]+','+p[1]).join(' ');
   for(let s=0;s<S.count;s++){
     if(sh[s].length!==1)return {why:'Curves need each tile in one piece, with no holes. Try a smooth step or Push first.'};
@@ -10008,7 +10016,9 @@ function shownNear(at,r){
 function pushTo(g){
   // with the minimum size switched on, a push that would squeeze a tile below it keeps the last shape that did not
   const was=[S.s,S.h,S.paint],f=push(drag.from,g,drag.start,drag.R||pushRadius(drag.M),drag.M);
-  if(drag.sizes&&tooSmall(minCells(),drag.sizes)){S.s=was[0];S.h=was[1];S.paint=was[2];minHit=true;}else drag.field=f;
+  if(drag.sizes&&tooSmall(minCells(),drag.sizes)){S.s=was[0];S.h=was[1];S.paint=was[2];minHit=true;}
+  else if(G.strip&&stripTouch()){S.s=was[0];S.h=was[1];S.paint=was[2];stripHit=true;}   // the rows would touch: keep the last shape that did not (02e)
+  else drag.field=f;
 }
 function finish(){
   fadeUi(false);
@@ -10019,7 +10029,7 @@ function finish(){
   if(d.kind==='curve'){curveUp(d);return;}
   if(d.kind==='draw')paintUp(d);
   if(d.kind==='push'&&$('one').checked&&changed(d.start)){
-    if(!tidy()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
+    if(!tidy()||G.strip&&stripTouch()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
     else if(d.sizes&&tooSmall(minCells(),d.sizes)){load(d.start);say(MIN_SAY);}
     else if(d.field){cache=null;pushPaint(d.start,d.field);S.art=artPushed(d.start.art,d.field);}
   }
@@ -10064,6 +10074,7 @@ cv.onpointerdown=e=>{
   if(spiralOn())hover=pos(e);   // the tangent map (07b) is taken at the press
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   let brush=ownerAt(g[0],g[1]);
+  if(G.strip&&(brush.s===AIR?g[1]<-S.N||g[1]>=2*S.N:stripRow(brush.t)!==0)){say(STRIP_HIDDEN);return;}   // a strip's other rows are not shown (02e)
   // One tile view: a stroke has to start on the shown tile (Push and Carve: or with the brush reaching it);
   // the hidden copies around it do not react
   if(single&&!same(brush.t,I)){
@@ -10074,7 +10085,7 @@ cv.onpointerdown=e=>{
   if(kind==='draw'&&e.altKey&&paintTool!=='select'){chooseInk(pickAt(g));return;}
   // P9j: hold Ctrl and drag sideways to change the brush size (a big ring and the number show it)
   if(kind==='draw'&&(e.ctrlKey||e.metaKey)&&paintTool!=='select'){drag={kind:'size',at:pos(e),x:pos(e)[0],p0:val('pen')};redraw();return;}
-  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey};minHit=false;
+  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey};minHit=false;stripHit=false;
   if(spiralOn()){drag.spAt=pos(e);spdAnchor(pos(e));spdTrackStart(pos(e));}
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
@@ -10108,6 +10119,7 @@ cv.onpointermove=e=>{
     }
     if(drag.kind!=='draw')cache=null;
     if(minHit){minHit=false;if(!drag.saidMin){drag.saidMin=true;say(MIN_SAY);}}
+    if(stripHit){stripHit=false;if(!drag.saidStrip){drag.saidStrip=true;say(STRIP_SAY);}}
   }
   if(drag)redraw();else redrawHover();  // only pointing: the finished scene is copied back (07 draw)
 };

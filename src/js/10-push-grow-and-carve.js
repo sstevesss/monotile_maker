@@ -74,7 +74,7 @@ function brushAt(g){
   return nearMemo.get(key).map(([dx,dy])=>[cx+dx,cy+dy]);
 }
 const nearMemo=new Map();
-let minHit=false; // a brush step was held back by the minimum tile size (the pointer code says so once)
+let minHit=false,stripHit=false; // a brush step was held back by the minimum tile size (the pointer code says so once)
 function paint(g,brushTile){
   const adding=tool==='add',keep=$('one').checked,oldS=S.s.slice(),oldH=S.h.slice(),done=[],was=minOn()?tileSizes():null;let pending=brushAt(g),progress=true,moved=false;
   while(progress&&pending.length){
@@ -94,8 +94,9 @@ function paint(g,brushTile){
   // leave a bit that tidying cannot join back up. Then only as much of this step is kept as leaves every
   // tile whole (the cells nearest the tile first, found by halving), so the brush keeps spreading instead
   // of sticking; if none of it can be kept, the step is undone, like a push.
-  const fine=()=>!tooSmall(minCells(),was)&&(!keep||tidy());
+  const fine=()=>!tooSmall(minCells(),was)&&(!keep||tidy())&&!(G.strip&&stripTouch());
   if(fine())return;
+  if(G.strip&&stripTouch())stripHit=true;
   if(was&&tooSmall(minCells(),was)&&!tooSmall(1))minHit=true;
   const upTo=n=>{S.s=oldS.slice();S.h=oldH.slice();for(let i=0;i<n;i++)assign(...done[i]);return fine();};
   let lo=0,hi=done.length-1;

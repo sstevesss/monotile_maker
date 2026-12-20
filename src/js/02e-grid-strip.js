@@ -96,3 +96,7 @@ function stripZoom(){
   const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight,k=stretch();
   return Math.max(10,Math.min(90,100*cw*Math.sqrt(k)/(6*Math.min(cw,ch))));
 }
+// what is said when the tile meets the next row, and when a press lands on a row that is not shown
+const STRIP_SAY='The tile stops here: any further and it would touch the next row of the strip.';
+const STRIP_HIDDEN='Only one row of the strip is shown. Press on the row you can see.';
+const STRIP_EMPTY='That is empty space: there is nothing here to pick up or fill. Press on the tile.';
