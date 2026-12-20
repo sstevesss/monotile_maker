@@ -66,7 +66,7 @@ FIT = r"""()=>{const mk=f=>{const c=document.createElement('canvas');c.width=c.h
  star:mk(x=>{x.beginPath();for(let i=0;i<10;i++){const r=i%2?60:150,a=i*Math.PI/5;x.lineTo(160+r*Math.sin(a),160-r*Math.cos(a));}x.fill();}),
  bird:mk(x=>{x.beginPath();x.moveTo(20,150);x.quadraticCurveTo(90,120,120,150);x.lineTo(150,30);x.quadraticCurveTo(230,70,210,150);x.lineTo(305,130);x.lineTo(290,200);x.quadraticCurveTo(160,260,70,200);x.fill();})};
  const bad=[],T={};let n=0,worst=0;
- for(const nm of ['heart','L','bird']){const M=fitShape(SHAPES[nm]);for(const count of [1,2])for(const g of GRIDS.filter(g=>g.name!=='fixed'))for(const sym of Object.keys(g.groups)){const a=g.groups[sym](g.sizes[0]);if(a.plain||count<2&&a.locked)continue;
+ for(const nm of ['heart','L','bird']){const M=fitShape(SHAPES[nm]);for(const count of [1,2])for(const g of GRIDS.filter(g=>g.name!=='fixed'&&!g.strip))for(const sym of Object.keys(g.groups)){const a=g.groups[sym](g.sizes[0]);if(a.plain||count<2&&a.locked)continue;
   const N=g.sizes[n%2],was=JSON.stringify([S.N,S.sym,S.s,S.h,G.sym,val('angle'),val('rot'),val('stretch')]),which=count>1?n%2:0,r=fitFind(M,sym,N,count,which);n++;
   if(JSON.stringify([S.N,S.sym,S.s,S.h,G.sym,val('angle'),val('rot'),val('stretch')])!==was)bad.push('design changed '+sym);
   if(!r){if(count<2)bad.push('none '+[nm,sym,count]);continue;}T[[nm,sym,count]]=r.alike;
@@ -79,7 +79,7 @@ FIT = r"""()=>{const mk=f=>{const c=document.createElement('canvas');c.width=c.h
  return {n,bad,T};}"""
 # Take it apart (28f): in every kind of repeat, the pieces at rest are the tile and at the end exactly the plain shape
 APART = r"""()=>{const out=[],none=[];let n=0,worst=0,most=0;
- for(const GR of GRIDS.filter(g=>g.name!=='fixed'))for(const sym of Object.keys(GR.groups))for(const count of [1,2])for(const how of [0,1]){
+ for(const GR of GRIDS.filter(g=>g.name!=='fixed'&&!g.strip))for(const sym of Object.keys(GR.groups))for(const count of [1,2])for(const how of [0,1]){
   if(GR.groups[sym].locked&&count===1)continue;
   if(GR.groups[sym].plain&&count===2)continue;
   const N=GR.sizes[how===2?2:1];fresh(N,sym,count);cache=null;let seed=7+how*31;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const V=screen();
@@ -98,7 +98,7 @@ APART = r"""()=>{const out=[],none=[];let n=0,worst=0,most=0;
  return {n,none:none.length,out};}"""
 # Look (28h): in every kind of repeat, one and two tiles: an eye on each tile, then a push there. Every mark stays on its own tile, before and after
 LOOK = r"""()=>{const bad=[];let n=0,pushed=0;$('hello').hidden=true;
- for(const GR of GRIDS.filter(g=>g.name!=='fixed'))for(const sym of Object.keys(GR.groups))for(const count of [1,2]){if(count===2&&GR.groups[sym].plain)continue;n++;
+ for(const GR of GRIDS.filter(g=>g.name!=='fixed'&&!g.strip))for(const sym of Object.keys(GR.groups))for(const count of [1,2]){if(count===2&&GR.groups[sym].plain)continue;n++;
   fresh(GR.sizes[1],sym,count);cache=null;const q=characterOf('Octopus',0.6,5);if(q){load(q.tile);cache=null;}refresh();past=[];lookOpen();lookTurn(0,33);lookDraw();
   const at=(c,x,y)=>{const r=c.getBoundingClientRect();return {button:0,pointerId:1,clientX:r.left+x,clientY:r.top+y,currentTarget:c};},one=()=>S.art.length===count&&S.art.every(r=>r.g.own===1)&&new Set(S.art.map(r=>r.s)).size===count;
   lookCvs().forEach((c,s)=>{const W=c.clientWidth;let best=null;for(let y=10;y<W;y+=10)for(let x=10;x<W;x+=10)if(lookOn(s,[x,y])){let d=0;while(d<200&&[0,1,2,3,4,5,6,7].every(i=>lookOn(s,[x+d*Math.cos(i*.785),y+d*Math.sin(i*.785)])))d+=4;if(!best||d>best[2])best=[x,y,d];}
@@ -1045,7 +1045,7 @@ with page_with_hooks(HOOK) as (page, errors):
     fine.goto(page.url.split("#")[0])
     fine.wait_for_timeout(500)
     check("fine grid: it is always one of the grids and the kinds of repeat",
-          fine.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='fp3'),[...$('sym').options].some(o=>o.value==='fp6'),[...$('sym').options].some(o=>o.value==='fp6m'),[...$('sym').options].some(o=>o.value==='fp31m')]") == [5, True, True, True, True])
+          fine.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='fp3'),[...$('sym').options].some(o=>o.value==='fp6'),[...$('sym').options].some(o=>o.value==='fp6m'),[...$('sym').options].some(o=>o.value==='fp31m')]") == [6, True, True, True, True])
     # owner found it 2026-12-18: changing Detail on Fine sixth turns broke the tile (its repeat does not grow in step with N)
     for sym in ["fp3", "fp6", "fp31m", "fp6m"]:
         n0 = len(fine_errs)
@@ -1130,7 +1130,7 @@ with page_with_hooks(HOOK) as (page, errors):
     fsq.goto(page.url.split("#")[0])
     fsq.wait_for_timeout(500)
     check("fine squares: it is always one of the grids and the kinds of repeat (and no switch is left)",
-          fsq.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='qp4'),[...$('sym').options].some(o=>o.value==='qp4d'),[...$('sym').options].some(o=>o.value==='qp4m'),typeof FINESQ_ON]") == [5, True, True, True, "undefined"])
+          fsq.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='qp4'),[...$('sym').options].some(o=>o.value==='qp4d'),[...$('sym').options].some(o=>o.value==='qp4m'),typeof FINESQ_ON]") == [6, True, True, True, "undefined"])
     fsq.evaluate("()=>{fresh(FINESQ.sizes[1],'qp4',1);$('sym').value='qp4';cache=null;refresh();}")
     check("fine squares: a fresh quarter-turn tile at the middle size has 1,058 cells", fsq.evaluate("[S.sym,S.N,S.count,G.K]") == ["qp4", 32, 1, 1058])
     # saved files, links, autosave and My designs: a pushed fine square tile of each kind comes back exactly (found 2026-12-19: the file
@@ -1264,8 +1264,8 @@ with page_with_hooks(HOOK) as (page, errors):
     ex.wait_for_timeout(500)
     ex.evaluate("()=>{fresh(FIXED.P,'x4612',6);$('sym').value='x4612';cache=null;pristine=copy(S);refresh();}")
     check("exact shapes: the kind is always there: the fifth grid, one tile kind per placement (6), locked, counted 6; the normal start is not it",
-          ex.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='x4612'),S.sym,S.count,S.s.join(),G.K,isLocked(),G.fixed,G.W,G.H,typeof FIXED_ON]") == [5, True, "x4612", 6, "0,1,2,3,4,5", 6, True, True, 48, 48, "undefined"]
-          and page.evaluate("[GRIDS.length,S.sym!=='x4612',!!G.fixed]") == [5, True, False])
+          ex.evaluate("[GRIDS.length,[...$('sym').options].some(o=>o.value==='x4612'),S.sym,S.count,S.s.join(),G.K,isLocked(),G.fixed,G.W,G.H,typeof FIXED_ON]") == [6, True, "x4612", 6, "0,1,2,3,4,5", 6, True, True, 48, 48, "undefined"]
+          and page.evaluate("[GRIDS.length,S.sym!=='x4612',!!G.fixed]") == [6, True, False])
     EXACT_COVER = """()=>{
       const polys=G.polys,P=G.P,area=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return a/2;};
       const total=polys.reduce((t,p)=>t+area(p),0);
@@ -1661,7 +1661,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("exact shapes: the corners are right (12-gons 12, hexagons 6, squares 4, triangles 3, Cairo and Daisies five-sided, Hex stars four-sided), the repeat is 48 (42 for Windswept and Daisies) and no new grid was added",
           cov8["x31212"]["corners"] == [12, 3, 3] and cov8["x3464"]["corners"] == [6, 4, 4, 4, 3, 3] and cov8["x33336"]["corners"] == [6] + [3] * 8 and cov8["x33434"]["corners"] == [4, 4, 3, 3, 3, 3]
           and cov8["xcairo"]["corners"] == [5] * 4 and cov8["xfloret"]["corners"] == [5] * 6 and cov8["xkites"]["corners"] == [4] * 6
-          and [cov8[s]["P"] for s in EIGHT] == [48, 48, 48, 42, 48, 48, 42, 48] and e8.evaluate("GRIDS.length") == 5, [{s: cov8[s]["corners"] for s in EIGHT}, [cov8[s]["P"] for s in EIGHT]])
+          and [cov8[s]["P"] for s in EIGHT] == [48, 48, 48, 42, 48, 48, 42, 48] and e8.evaluate("GRIDS.length") == 6, [{s: cov8[s]["corners"] for s in EIGHT}, [cov8[s]["P"] for s in EIGHT]])
     # colours: no two tiles that touch (two shared corners) ever have the same colour, each shape keeps to its own colour family, and a species never touches a copy of itself
     COLOUR8 = """(sym)=>{
       fresh(FIXED.pOf(sym),sym,FIXED.countOf(sym));$('sym').value=sym;cache=null;refresh();
@@ -3838,7 +3838,7 @@ with page_with_hooks(HOOK) as (page, errors):
       out[sym]=worst<1e-9?true:worst;}
       setSlider('angle',90);setSlider('stretch',1);return out;}"""
     smath = page.evaluate(STRETCH_MATH)
-    want_stretchy = {"p1", "p2", "pg", "pgg", "pm", "cm", "pmg", "cmm", "pmm"}
+    want_stretchy = {"p1", "p2", "pg", "pgg", "pm", "cm", "pmg", "cmm", "pmm", "p111", "p1a1"}
     check("Stretch: allowed for every square kind without quarter turns (not p4, p4g, p4m or triangles), and every copy stays a true turn, mirror or slide on screen at any stretch and corner angle",
           {k for k, v in smath.items() if v is True} == want_stretchy and all(v is False for k, v in smath.items() if k not in want_stretchy), smath)
     to_mode(page, 1)
@@ -4602,7 +4602,7 @@ with page_with_hooks(HOOK) as (page, errors):
       if(e>12)bad++;const o=ownerAt(...toGrid(x,y)),key=o.s+':'+o.t;if(last!==null&&key!==last)edges++;last=key;}
       return [bad,edges,S.art.length];}"""
     PIXELS = "()=>{guides=false;hover=null;draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;let h=0;for(let i=0;i<d.length;i++)h=(Math.imul(h,31)+d[i])|0;return h;}"
-    kinds = page.evaluate("GRIDS.filter(g=>g.name!=='fixed').flatMap(g=>Object.keys(g.groups).map(s=>[s,g.sizes[0]]))")
+    kinds = page.evaluate("GRIDS.filter(g=>g.name!=='fixed'&&!g.strip).flatMap(g=>Object.keys(g.groups).map(s=>[s,g.sizes[0]]))")
     seams = []
     for sym, n in kinds:
         for count in (1, 2):
@@ -7793,7 +7793,7 @@ with page_with_hooks(HOOK) as (page, errors):
     BAND = """(y)=>{guides=false;hover=null;draw();const k=window.devicePixelRatio||1;
       return Array.from(ctx.getImageData(Math.round(110*k),Math.round((y-9)*k),Math.round(360*k),Math.round(18*k)).data);}"""
     mseams = []
-    mkinds = page.evaluate("GRIDS.filter(g=>g.name!=='fixed').flatMap(g=>Object.keys(g.groups).map(s=>[s,g.sizes[0],!!g.groups[s](g.sizes[0]).plain]))")
+    mkinds = page.evaluate("GRIDS.filter(g=>g.name!=='fixed'&&!g.strip).flatMap(g=>Object.keys(g.groups).map(s=>[s,g.sizes[0],!!g.groups[s](g.sizes[0]).plain]))")
     for sym, n, inner in mkinds:
         for count in (1, 2):
             if count == 2 and inner:
@@ -8872,7 +8872,7 @@ with page_with_hooks(HOOK) as (page, errors):
     tab1b = [pop.evaluate(SHOWN), pop.evaluate("$('repFind').value")]
     check("search and the chips narrow the library", "pmg" in found and "cmm" in found and "p1" not in found and none and pairs == 8 and "p2" in across, [found, none, pairs, across])
     check("One tile, Two tiles and Never repeating are tabs: each shows only its own kinds, from the top, and pressing one puts a search or chip away",
-          not any(":" in k for k in tab1[0]) and {"p1", "p4g"} <= set(tab1[0]) and not ({"pmm", "p4m", "qp4m", "p3m1", "p6m", "fp6m"} & set(tab1[0])) and tab1[1] == ["All", "Slide and turn", "With mirrors"]
+          not any(":" in k for k in tab1[0]) and {"p1", "p4g"} <= set(tab1[0]) and not ({"pmm", "p4m", "qp4m", "p3m1", "p6m", "fp6m"} & set(tab1[0])) and tab1[1] == ["All", "Slide and turn", "With mirrors", "Strips"]
           and "p1" in tab2[0] and "p4m" not in tab2[0] and "p6m" not in tab2[0] and not any(k.startswith("aper") for k in tab2[0])
           and tab2[1] == ["All", "Pairs", "Slide and turn", "With mirrors", "Kaleidoscopes"] and tab2[2:] == [0, "Pairs"] and again
           and len(tab3[0]) == 6 and all(k.startswith("aper:") for k in tab3[0]) and tab3[1] == [] and tab1b == [tab1[0], ""], [tab1, tab2, again, tab3, tab1b])

@@ -169,7 +169,7 @@ In this order, cheapest and most useful first:
 - Night tiles in the aperiodic editor (dark tiles so Neon doodles pop), like the tile editor's switch (asked 2026-12-12).
 
 ## Next ideas agreed (owner, 2026-12-20)
-Order: the disc and ball (18c), then strips (the last part of 18), then 19, then 20. Strips come first because rows and sideways repeats are also what 19 needs.
+**18d step 1 (strips: Hop and Step) built 2026-12-20 on branch `strips`, not pushed, waiting for the owner to try it.** Order: the disc and ball (18c), then strips (the last part of 18), then 19, then 20. Strips come first because rows and sideways repeats are also what 19 needs.
 
 ### Phase 19: Magic Eye pictures (stereograms) (S-M)
 Owner: "with the strip repeating idea, would we be able to do stereograms?" and "would there be ways we can help users make magic eye pictures in the app? or would that be far too fiddly", then "alrighty, put it in the plan".
