@@ -68,7 +68,7 @@ function xDraw(){
     const [W,H]=xPixels(),r=Math.min(1,480/Math.max(W,H)),w=Math.max(1,Math.round(W*r)),h=Math.max(1,Math.round(H*r));
     src=xShot(ap?X.patternCanvas(w,h):xSpiralPic()?(spiralPicture(w,h)||printCanvas(w,h,false)):printCanvas(w,h,xKind==='colouring'));
     if(xKind==='pattern'||xKind==='colouring'){info=`${W} x ${H} pixels`+(xPick[xKind]==='screen'?' (as on screen)':'');maker=printSizes(W,H);}
-    if(xKind==='colouring'&&spiralOn())maker.push(['The page is the flat pattern: only the pattern picture follows the Spiral view.',false]);
+    if(xKind==='colouring'&&spiralOn())maker.push(['The page is the flat pattern: only the pattern picture follows the Curved view.',false]);
     if(xKind==='colouring')maker.push(coloursText(false));
   }else if(xKind==='tile'){
     src=xShot(ap?X.tileCanvas():tileCanvas());info='About 1200 pixels across, with a see-through background';
@@ -81,7 +81,7 @@ function xDraw(){
     info=xKind==='3d'?`${xSolid?'Solid tile':'Cutter'}, ${mmText(w,h)}, ${val(ap?'adepth':'depth')} mm tall`:`Printed at full size: ${mmText(w,h)}`;
     maker=makerNotes(ap);
   }
-  if(spiralOn()&&['tile','svg','3d','kit','patsvg'].includes(xKind))maker=[...maker,['These are the flat tile: the Spiral view only changes the pattern picture.',false]];
+  if(spiralOn()&&['tile','svg','3d','kit','patsvg'].includes(xKind))maker=[...maker,['These are the flat tile: the Curved view only changes the pattern picture.',false]];
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
   $('xGo').disabled=xKind==='kit'&&kitNone;
   img.src=src;$('xInfo').textContent=info;
@@ -98,7 +98,7 @@ $('xGo').onclick=()=>{
     const [W,H]=xPixels(),blank=xKind==='colouring';$('xDone').textContent='Making the picture…';
     setTimeout(()=>{
       if(ap)png(X.patternCanvas(W,H),X.file()+`-pattern-${W}x${H}.png`);
-      else if(xSpiralPic()){const c=spiralPicture(W,H);if(c)png(c,`monotile-spiral-${W}x${H}.png`);else{$('xDone').textContent='The graphics card could not make the spiral picture, so the flat pattern is saved.';png(printCanvas(W,H,false,true),`monotile-pattern-${W}x${H}.png`);}}
+      else if(xSpiralPic()){const c=spiralPicture(W,H);if(c)png(c,`monotile-spiral-${W}x${H}.png`);else{$('xDone').textContent='The graphics card could not make the curved picture, so the flat pattern is saved.';png(printCanvas(W,H,false,true),`monotile-pattern-${W}x${H}.png`);}}
       else png(printCanvas(W,H,blank,true),blank?`monotile-colouring-page-${W}x${H}.png`:`monotile-pattern-${W}x${H}.png`);},30);
   }
   else if(xKind==='tile')png(ap?X.tileCanvas():tileCanvas(),ap?X.file()+'-tile.png':'monotile.png');

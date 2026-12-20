@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 
 MODE = sys.argv[1]
 OUT = sys.argv[2] if len(sys.argv) > 2 else None
+ONLY = sys.argv[3].split(",") if len(sys.argv) > 3 else None   # (phase 18c) design names to time, e.g. Fish
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GPU = ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"]
 WATCH = """()=>{const w=window.__w={gaps:[],work:[],cur:0,on:false,last:0};
@@ -90,10 +91,12 @@ def main():
 
         print(f"mode {MODE}, 1600 x 1000, WebGL: " + str(page.evaluate("()=>{const g=document.createElement('canvas').getContext('webgl2');if(!g)return 'none';const e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER)}")), flush=True)
         for name, setup in DESIGNS.items():
-            for view in ("flat", "spiral"):
+            if ONLY and name not in ONLY:
+                continue
+            for view in ("flat", "spiral", "ball", "disc"):
                 page.evaluate(f"()=>{{{setup};setSlider('zoom',32);setSlider('rot',0);panX=panY=0;spiralSet(false);setTool('push');draw();}}")
-                if view == "spiral":
-                    page.evaluate("spiralSet(true)")
+                if view != "flat":
+                    page.evaluate(f"()=>{{spKind('{view if view in ('ball', 'disc') else 'one'}');spiralSet(true);}}")
                 page.wait_for_timeout(600)
                 for what in ("hover", "push", "brush"):
                     if what == "brush":
@@ -114,6 +117,15 @@ def main():
             parts = page.evaluate(PARTS)
             res[f"{name} | parts ms"] = parts
             print(f"{name:9} one spiral frame, ms: {parts}", flush=True)
+            page.evaluate("()=>spKind('ball')")
+            parts = page.evaluate(PARTS)
+            res[f"{name} | ball parts ms"] = parts
+            print(f"{name:9} one ball frame, ms: {parts}", flush=True)
+            page.evaluate("()=>spKind('disc')")
+            parts = page.evaluate(PARTS)
+            res[f"{name} | disc parts ms"] = parts
+            print(f"{name:9} one disc frame, ms: {parts}", flush=True)
+            page.evaluate("()=>spKind('one')")
         res["errors"] = errs[:5]
         print("errors", errs[:5])
         b.close()

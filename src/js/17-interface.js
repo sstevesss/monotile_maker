@@ -203,7 +203,7 @@ function finish(){
   fadeUi(false);
   if(!drag)return;
   const d=drag;drag=null;
-  if(d.kind==='pan'){cv.style.cursor=tool==='pan'||spaceHeld?'grab':'crosshair';return;}
+  if(d.kind==='pan'){if(d.ball)spiralKeep();cv.style.cursor=tool==='pan'||spaceHeld?'grab':'crosshair';return;}
   if(d.kind==='size'){redraw();return;}  // P9j: resizing changes nothing else
   if(d.kind==='curve'){curveUp(d);return;}
   if(d.kind==='draw')paintUp(d);
@@ -237,11 +237,14 @@ cv.onpointerdown=e=>{
   if(pointers.size===2){// two fingers zoom and move the view: abandon the stroke the first finger started
     dropStroke();
     const [a,b]=[...pointers.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid),m0:mid};redraw();return;}
+    pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid),m0:mid};
+    if(spBallOn())pinch.ball=spBallGrab(mid);   // the ball: two fingers turn it and zoom it
+    redraw();return;}
   if(pointers.size>1)return;
   // moving the view: the Pan tool, Space held down, or the middle mouse button
   if(e.button===5)penRub();
-  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)){e.preventDefault();drag={kind:'pan',at:pos(e)};cv.style.cursor='grabbing';return;}
+  // (the ball: a press outside it, or the Pan tool anywhere, turns it)
+  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)||spBallOn()&&spBallOutside(pos(e))){e.preventDefault();drag={kind:'pan',at:pos(e)};if(spBallOn())drag.ball=spBallGrab(pos(e));cv.style.cursor='grabbing';return;}
   if(lassoOn){lasso=[pos(e)];redraw();return;}
   if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (Pattern, under More settings) to edit.');return;}
   say('');
@@ -261,7 +264,7 @@ cv.onpointerdown=e=>{
   // P9j: hold Ctrl and drag sideways to change the brush size (a big ring and the number show it)
   if(kind==='draw'&&(e.ctrlKey||e.metaKey)&&paintTool!=='select'){drag={kind:'size',at:pos(e),x:pos(e)[0],p0:val('pen')};redraw();return;}
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey};minHit=false;
-  if(spiralOn())drag.spAt=pos(e);
+  if(spiralOn()){drag.spAt=pos(e);spdAnchor(pos(e));spdTrackStart(pos(e));}
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
@@ -270,10 +273,13 @@ cv.onpointermove=e=>{
   if(e.pointerType==='touch'&&!pointers.has(e.pointerId))return;
   if(e.pointerType==='pen')penInfo(e);
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
+  if(drag&&drag.spT)spdTrackMove(hover);
   if(corners)corners.shift=e.shiftKey;
+  if(pinch&&pinch.ball&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);spBallMove(pinch.ball,[(a[0]+b[0])/2,(a[1]+b[1])/2]);redraw();return;}
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
     zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2],pinch);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
+  if(drag&&drag.kind==='pan'&&drag.ball){spBallMove(drag.ball,hover);redraw();return;}
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
   if(drag&&drag.kind==='size'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(drag.p0*Math.exp((hover[0]-drag.x)/120)*100)/100)));redraw();return;}
   if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
@@ -296,7 +302,7 @@ cv.onpointermove=e=>{
 };
 cv.onpointerup=cv.onpointercancel=e=>{
   if(!pointers.delete(e.pointerId))return; // a hand resting on the screen while a pen draws was never counted
-  if(pinch){if(!pointers.size)pinch=null;return;}
+  if(pinch){if(!pointers.size){if(pinch.ball)spiralKeep();pinch=null;}return;}
   if(lasso){const pts=lasso;lasso=null;lassoOn=false;$('lasso').setAttribute('aria-pressed',false);
     if(e.type==='pointerup'&&pts.length>5)fitOpen(maskFromPoints(pts));redraw();return;}
   finish();
@@ -305,6 +311,7 @@ cv.onpointerleave=()=>{hover=null;cAdd=null;redrawHover();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
 // zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
 function zoomAt(z,g,at,base){
+  if(spiralOn()&&spiral.kind==='disc'){setSlider('zoom',z);return;}   // the disc: plain size about the middle
   if(spiralOn()){  // the Spiral view (07b): a plain magnification about the point under the pointer, which keeps it where it is
     const z0=base?base.z:val('zoom'),a0=base?base.m0:at;setSlider('zoom',z);const k=val('zoom')/z0,mx=cv.clientWidth/2+panX,my=cv.clientHeight/2+panY;
     panX=at[0]+(mx-a0[0])*k-cv.clientWidth/2;panY=at[1]+(my-a0[1])*k-cv.clientHeight/2;return;}
@@ -315,7 +322,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();
   const at=pos(e);zoomAt(val('zoom')*Math.exp(-e.deltaY*0.001),toGrid(...at),at);},{passive:false});
 
 $('undo').onclick=undo;$('redo').onclick=redo;
-$('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);};
+$('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);spBallReset();if(spBallOn())spiralKeep();redraw();};
 // Before replacing work, ask first (Undo would bring it back too, but that is easy to miss)
 let asking=null;
 // R1: replacing work no longer asks: the design is kept in My designs first, and a note offers Undo.

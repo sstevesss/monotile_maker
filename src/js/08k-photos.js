@@ -184,7 +184,7 @@ function photoPlace(id){
   const before=copy(S);
   if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');
   S.art=S.art.concat(recs);remember(before);
-  const items=[{g,h:[1,0,0,1,0,0]}];sel={items,...selBoxFor(items),art:S.art};
+  const items=[{g,h:[1,0,0,1,0,0]}];spdPinsClear();sel={items,...selBoxFor(items),art:S.art};
   refresh();syncSelBar();
   say('Photo placed in the tile. Drag it to move it; the corners size it and the round knob turns it. Undo takes it away.');
   return true;
@@ -273,7 +273,7 @@ function photoFill(){
   if(!map.size)return false;
   const before=copy(S);S.art=artWith(S.art,map);remember(before);
   const items=sel.items.map(i=>now.has(i.g)?{g:now.get(i.g),h:[1,0,0,1,0,0]}:i);
-  sel={items,...selBoxFor(items),art:S.art};refresh();syncSelBar();
+  spdPinsClear();sel={items,...selBoxFor(items),art:S.art};refresh();syncSelBar();
   say('The photo now fills its tile.');return true;
 }
 

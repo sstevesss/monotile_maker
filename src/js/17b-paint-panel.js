@@ -116,26 +116,39 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colou
 // tile, in kaleidoscopes) show where the same paint lands. Called by draw() while painting.
 const GHOSTS_MAX=600;
 function paintCursor(c,M,W,H){
+  if(spBallOn()&&hover&&!drag&&spBallOutside(hover))return;   // (outside the ball a press turns it: no brush ring)
+  const spdWas=spdRefTmp;try{paintCursor1(c,M,W,H);}finally{spdRefTmp=spdWas;}
+}
+function paintCursor1(c,M,W,H){
   const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
   const sizing=drag&&drag.kind==='size',at=sizing?drag.at:steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*bu()*M.s*pressure);
+  if(spiral.kind==='disc'&&spiralOn())spdRefTmp=at;   // (the disc: the ring and the ghosts are the places nearest the brush)
   const r=t==='spray'?2*bp:t==='stamp'||ownStamp()?Math.max(8,val('pen')*bu()*M.s*3.5):t==='fill'||t==='pick'||t==='thread'?4:Math.max(1.5,bp/2);
   const sf=t==='erase'?val('esoft')/100:t==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
-  const ring=(p,rad)=>{p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
+  // (the ball: the ring is a circle in the tangent window, drawn where it lies on the ball, so it squashes towards the rim)
+  const ring=(p,rad)=>{
+    if(spBallOn()&&!sizing&&!(spiral.kind==='disc'&&rad<0.1*spPar().sc)){const g0=toGrid(...at),det=M.a*M.d-M.b*M.c;
+      for(let i=0;i<=48;i++){const t=i*Math.PI/24,x=rad*Math.cos(t),y=rad*Math.sin(t),q=spiralFrom(g0[0]+(M.d*x-M.c*y)/det,g0[1]+(-M.b*x+M.a*y)/det);i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);}
+      p.closePath();return;}
+    p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
     c.setLineDash(dash);c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
   // ghosts first, under the brush
   if(guides&&$('ghosts').checked&&t!=='pick'){
     const g=toGrid(...at),o=ownerAt(g[0],g[1]),local=ap(inv(o.t),g[0],g[1]),Js=innerMaps(),p=new Path2D();let n=0;
     const items=single?shapes().map((_,s)=>({s,g:I})):instancesSeen(M,W,H),spv=spiralOn(),cell=spv?spCellFn():null,c0=spv?cell(at[0],at[1]):1,seen=spv?new Set():null;
-    outer:for(const it of items){if(it.s!==o.s)continue;
-      for(const J of Js){const q=PT(M,...ap(it.g,...ap(J,...local)));
+    const gt0=performance.now();
+    outer:for(const pass of spv&&spiral.kind==='disc'?[0,1]:[0])for(const it of items){if(it.s!==o.s)continue;
+      if(pass&&spv&&spiral.kind==="disc"&&performance.now()-gt0>5)break;   // (the disc: the way back of each copy costs, so the ghosts get 8 ms a frame)
+      for(const J of Js){const Lq=ap(it.g,...ap(J,...local));
+       for(const q of spv&&spiral.kind==='disc'?spdGhostQs(Lq,at,pass):[PT(M,...Lq)]){
         if(Math.abs(q[0]-at[0])<1&&Math.abs(q[1]-at[1])<1)continue;
         // (the Spiral view: a ring is as big there as the brush is, so it grows and shrinks with the cells; none on a tile under 12 px, and each place once)
         const rq=spv?r*cell(q[0],q[1])/c0:r;
         if(spv&&(!(rq>=1.2)||cell(q[0],q[1])*spTileEdge()<SP_TILE_MIN||!(rq<W)))continue;
         if(q[0]<-rq||q[1]<-rq||q[0]>W+rq||q[1]>H+rq)continue;
         if(spv){const k=Math.round(q[0]*2)+','+Math.round(q[1]*2);if(seen.has(k))continue;seen.add(k);}
-        if(++n>GHOSTS_MAX)break outer;p.moveTo(q[0]+rq,q[1]);p.arc(q[0],q[1],rq,0,2*Math.PI);}}
+        if(++n>GHOSTS_MAX)break outer;p.moveTo(q[0]+rq,q[1]);p.arc(q[0],q[1],rq,0,2*Math.PI);}}}
     if(n&&n<=GHOSTS_MAX)look(p,[],0.5);
     paintCursor.ghosts=n<=GHOSTS_MAX?n:0;
   }else paintCursor.ghosts=0;

@@ -42,7 +42,7 @@ let tileMeta={};
 // pm: nothing = the whole design (files, My designs, the clipboard), with its pictures; 'light' = autosaves and the kept design of the other mode: the ids of the pictures only (they are kept apart, 08k);
 // 'none' = links: the photos are left out
 const project=(pm)=>{const art=pm==='none'?S.art.filter(r=>r.g.k!=='photo'):S.art,T=art===S.art?S:{...S,art};return wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(art.length||!plainLayers(S)?{art:{...artSave(art,!!G.fixed),...layersSave(T)}}:{}),...picFields(art,pm),
-  view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},spiralOn()?{...tileMeta,spiral:{kind:spiral.kind,m:spiral.m,n:spiral.n,on:true}}:tileMeta);};   // (in the Spiral view the design is written as left in it, even if it was opened or begun flat)
+  view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},spiralOn()?{...tileMeta,spiral:{kind:spiral.kind,m:spiral.m,n:spiral.n,on:true,...spOwn()}}:tileMeta);};   // (in the Spiral view the design is written as left in it, even if it was opened or begun flat)
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
   const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');

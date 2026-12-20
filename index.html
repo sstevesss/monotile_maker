@@ -76,7 +76,10 @@ body.folded-panel #viewPill{right:12px}
 #pages{overflow:auto;flex:1;min-height:0;padding:4px 14px 14px}
 .page{display:flex;flex-direction:column;gap:11px}.page.curves>.nc,.page:not(.curves)>.cvo,#sculptBar.curves>.nc,#sculptBar:not(.curves)>.cvo{display:none!important}
 #cBar{position:fixed;z-index:3;gap:4px}#cBar[hidden],body[data-aper] #cBar{display:none}#cBar button{min-height:44px;padding:0 12px}#sculptSeg button{padding:6px 8px}.page[hidden]{display:none}.page>*{flex:none}
-#spBar{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:64px;width:max-content;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;gap:6px 10px}#spBar[hidden],body[data-aper] #spBar{display:none}#spBar .spStep{display:flex;align-items:center;gap:2px}#spBar .spStep b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}#spBar .spLbl{font-size:12.5px;margin-right:2px;opacity:.8}#spBar .spStep[hidden]{display:none}#spBar button{white-space:nowrap}#spKind button{display:flex;align-items:center;gap:5px}#spKind .ic{width:20px;height:20px;flex:none}@media (pointer:coarse),(max-width:700px){#spBar button{min-height:44px;min-width:44px}#spBar .seg button{padding:6px 10px}}@media (max-width:700px){#spBar{bottom:calc(214px + var(--sheetH,0px));font-size:13px}#spBar .seg button{padding:6px 7px}}@media (min-width:701px) and (max-width:1100px){#spBar{max-width:calc(100vw - 184px)}}@media (min-width:801px){#spOff{display:none}}   /* (the Whole pattern button of the view pill is the way out where it shows) */
+#spBar{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:64px;width:max-content;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;gap:6px 10px}#spBar[hidden],body[data-aper] #spBar{display:none}#spBar .spStep{display:flex;align-items:center;gap:2px}#spBar .spStep b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}#spBar .spLbl{font-size:12.5px;margin-right:2px;opacity:.8}#spBar .spStep[hidden]{display:none}#spBar button{white-space:nowrap}#spKind button{display:flex;align-items:center;gap:5px}#spKind .ic{width:20px;height:20px;flex:none}@media (pointer:coarse),(max-width:700px){#spBar button{min-height:44px;min-width:44px}#spBar .seg button{padding:6px 10px}}@media (max-width:700px){#spBar{bottom:calc(214px + var(--sheetH,0px));font-size:13px}#spBar .seg button{padding:6px 7px}}@media (min-width:701px) and (max-width:1100px){#spBar{max-width:calc(100vw - 184px)}}@media (min-width:801px){#spOff{display:none}}#spBar .spBreak{display:none}#spOff .spX{display:none;width:20px;height:20px}
+/* narrow or low windows (phones, upright and sideways): the kinds are icons only (44 px each), Flat view is a small x at the end of that row, the steppers are the second row */
+@media (max-width:700px),(max-height:500px){#spBar .spTxt{display:none}#spKind button{padding:6px 0;min-width:44px;justify-content:center;gap:0}#spOff{order:0;min-width:44px;padding:6px 0}#spOff .spX{display:block;margin:auto}#spKind{order:0}#spBar .spStep{order:2}}
+@media (max-width:700px){#spBar .spBreak{display:block;flex-basis:100%;height:0;order:1}#spBar{gap:4px 10px}}   /* (the Whole pattern button of the view pill is the way out where it shows) */
 h3{margin:6px 0 -4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
 .sl{display:grid;grid-template-columns:1fr 70px;gap:2px 8px;align-items:center;font-size:13px}
 .sl span{grid-column:1/3}.sl input{width:100%;box-sizing:border-box;min-width:0}
@@ -231,6 +234,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.35)}dialog.sheet>header{display:fl
 #topLeft #modes{display:none}#docName{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#docName[hidden]{display:none}#docNameIn{width:140px;font:inherit}
 @media (min-width:701px) and (max-width:1180px){#docName{display:none}}
 @media (max-width:700px){dialog.sheet,#desWin{width:100%;max-width:100%;max-height:calc(100% - 40px);margin:auto 0 0;border-radius:16px 16px 0 0}dialog.sheet button{min-height:44px}}
+#readWin{padding:0 18px 14px;width:min(600px,calc(100% - 24px))}#readWin[open]{display:flex;flex-direction:column}#readWin>header{padding:10px 0 2px}#readTitle{outline:none}#readScroll{overflow-y:auto;min-height:120px;border-top:1px solid var(--line);margin:0 -18px;padding:0 18px}#readWin h3{margin:14px 0 4px;font-size:14px}#readWin ul{list-style:none;margin:0;padding:0}#readWin li{padding:7px 0;font-size:13px;line-height:1.45}#readWin a{font-weight:600;color:inherit}#readWin .rdWho,#readWin i{opacity:.75}#readWin p{font-size:13px;opacity:.8;margin:10px 0 6px}#spInfo .ic{width:18px;height:18px}@media (pointer:coarse),(max-width:700px){#readWin a{display:inline-block;padding:6px 0}}@media (max-width:700px){#spInfo{display:none}#readWin{width:100%}}
 #keys{padding:0 18px 14px;width:min(640px,calc(100% - 24px))}#keys[open]{display:flex;flex-direction:column}#keys>header{padding:10px 0 2px}#keysTitle{outline:none}#keys p{margin:2px 0 8px;font-size:13px}
 #keyScroll{overflow-y:auto;min-height:120px;border-block:1px solid var(--line);margin:0 -18px 8px;padding:0 18px 8px}#keys h3{margin:12px 0 4px;font-size:13px}#keys .row{font-size:13px}#repoNote{margin-left:auto;opacity:.8}
 #keyNote:empty{display:none}#keys #keyNote{background:var(--chip);border-radius:8px;padding:7px 10px}
@@ -435,6 +439,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <symbol id="i-spone" viewBox="0 0 48 48"><path d="M21.9 23.4L22.1 22.7L22.6 21.9L23.3 21.4L24.3 21.1L25.3 21.2L26.3 21.7L27.2 22.5L27.7 23.7L27.9 25.1L27.5 26.5L26.6 27.8L25.2 28.7L23.5 29.2L21.6 29L19.7 28.2L18.2 26.6L17.2 24.5L17 22L17.7 19.4L19.3 17.1L21.8 15.4L25 14.6L28.5 14.9L31.8 16.5L34.6 19.3L36.4 23.2L36.7 27.7L35.4 32.4L32.4 36.6L27.8 39.7L22.1 41.2L15.8 40.5L9.7 37.6" fill="none" stroke="var(--i-a)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="24" r="3.4" fill="var(--i-b)"/></symbol>
     <symbol id="i-sptwo" viewBox="0 0 48 48"><path d="M12 24C16 8 32 8 36 24" fill="none" stroke="var(--i-a)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 24C16 40 32 40 36 24" fill="none" stroke="var(--i-a)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 24C20 15 28 15 36 24" fill="none" stroke="var(--i-a)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 24C20 33 28 33 36 24" fill="none" stroke="var(--i-a)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="24" r="5" fill="var(--i-b)"/><circle cx="36" cy="24" r="5" fill="var(--i-b)"/></symbol>
     <symbol id="i-spring" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="var(--i-a)" stroke-width="3.6"/><circle cx="24" cy="24" r="13" fill="none" stroke="var(--i-b)" stroke-width="3.6"/><circle cx="24" cy="24" r="7" fill="none" stroke="var(--i-a)" stroke-width="3.6"/><circle cx="24" cy="24" r="2.2" fill="var(--i-b)"/></symbol>
+    <symbol id="i-spball" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17.5" fill="none" stroke="var(--i-a)" stroke-width="3.6"/><ellipse cx="24" cy="24" rx="17.5" ry="6.5" fill="none" stroke="var(--i-b)" stroke-width="3"/><ellipse cx="24" cy="24" rx="7" ry="17.5" fill="none" stroke="var(--i-b)" stroke-width="3"/></symbol>
+    <symbol id="i-spdisc" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17.5" fill="none" stroke="var(--i-a)" stroke-width="3.6"/><path d="M24 24L24 6.5M24 24L8.8 32.8M24 24L39.2 32.8" fill="none" stroke="var(--i-b)" stroke-width="3" stroke-linecap="round"/><path d="M13.5 12.5C17 17 17 31 13.5 35.5M34.5 12.5C31 17 31 31 34.5 35.5" fill="none" stroke="var(--i-b)" stroke-width="2.4" stroke-linecap="round"/></symbol>
     <symbol id="i-smooth" viewBox="0 0 48 48"><g transform="translate(0 -2.5)"><mask id="im-smooth-sm" maskUnits="userSpaceOnUse" x="-20" y="-20" width="90" height="90"><rect x="-20" y="-20" width="90" height="90" fill="#fff"/><g transform=""><path d="M4.5 44V43C18 43 30 20 44.5 20V44Z" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/></g></mask><g mask="url(#im-smooth-sm)"><path d="M4.5 44V36H17V24H31V10.5H44.5V44Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></g><path d="M4.5 44V43C18 43 30 20 44.5 20V44Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
     <symbol id="i-pattern" viewBox="0 0 48 48"><g transform="translate(24 24) rotate(0)"><g transform="translate(-14.03 -8.10) scale(0.71)"><path d="M0.00 -10.80C2.01 -7.15 7.35 -9.05 9.35 -5.40C11.51 -1.84 7.19 1.84 9.35 5.40C5.19 5.31 4.17 10.89 0.00 10.80C-2.01 7.15 -7.35 9.05 -9.35 5.40C-11.51 1.84 -7.19 -1.84 -9.35 -5.40C-5.19 -5.31 -4.17 -10.89 0.00 -10.80Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="4.22" stroke-linejoin="round"/></g><g transform="translate(4.68 -8.10) scale(0.71)"><path d="M0.00 -10.80C2.01 -7.15 7.35 -9.05 9.35 -5.40C11.51 -1.84 7.19 1.84 9.35 5.40C5.19 5.31 4.17 10.89 0.00 10.80C-2.01 7.15 -7.35 9.05 -9.35 5.40C-11.51 1.84 -7.19 -1.84 -9.35 -5.40C-5.19 -5.31 -4.17 -10.89 0.00 -10.80Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="4.22" stroke-linejoin="round"/></g><g transform="translate(-4.68 8.10) scale(0.71)"><path d="M0.00 -10.80C2.01 -7.15 7.35 -9.05 9.35 -5.40C11.51 -1.84 7.19 1.84 9.35 5.40C5.19 5.31 4.17 10.89 0.00 10.80C-2.01 7.15 -7.35 9.05 -9.35 5.40C-11.51 1.84 -7.19 -1.84 -9.35 -5.40C-5.19 -5.31 -4.17 -10.89 0.00 -10.80Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="4.22" stroke-linejoin="round"/></g><g transform="translate(14.03 8.10) scale(0.71)"><path d="M0.00 -10.80C2.01 -7.15 7.35 -9.05 9.35 -5.40C11.51 -1.84 7.19 1.84 9.35 5.40C5.19 5.31 4.17 10.89 0.00 10.80C-2.01 7.15 -7.35 9.05 -9.35 5.40C-11.51 1.84 -7.19 -1.84 -9.35 -5.40C-5.19 -5.31 -4.17 -10.89 0.00 -10.80Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="4.22" stroke-linejoin="round"/></g></g></symbol>
     <symbol id="i-pan" viewBox="0 0 48 48"><path d="M13 9.5L13 26.5L16 26.5L16 9.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M21.2 4.5L21.2 26.5L24.2 26.5L24.2 4.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M29.4 6.5L29.4 26.5L32.4 26.5L32.4 6.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M37.6 12.5L37.6 26.5L40.6 26.5L40.6 12.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M13 26L7.2 20.4L4.2 23L14.5 36.5C18 41.2 22 43.5 28 43.5C35.5 43.5 40.6 39.5 40.6 31V24.5H13Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
@@ -599,6 +605,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button data-menu="look" title="Switch between light and dark"><span>Light or dark</span></button>
   <button data-menu="help" title="Every keyboard shortcut, and changing them"><span>Keyboard shortcuts</span><kbd data-key="keys"></kbd></button>
   <hr>
+  <button data-menu="read" title="The people whose ideas this app is built on, and where to read more"><span>Further reading</span></button>
   <button data-menu="ideas" title="Opens this app&#39;s ideas board on GitHub in a new tab, where ideas are posted, answered and voted on. Reading is open to all; posting needs a free GitHub account, and what you write there is public. The app itself sends nothing"><span>Suggest an idea</span></button>
 </div>
 <div id="viewPop" class="pill pop" role="dialog" aria-label="View" hidden></div>
@@ -647,7 +654,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <div id="magicPop" class="pill pop" role="dialog" aria-label="Last magic stroke" hidden></div>
 <div id="repPop" class="pill pop" role="dialog" aria-label="How the tiles repeat" hidden>
   <header><span>How the tiles repeat <button id="repInfo" class="b" aria-label="What the small codes mean" aria-expanded="false" aria-controls="repNote" title="What the small codes mean"><svg class="ic"><use href="#i-info"/></svg></button></span> <button class="b popX" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
-  <div id="repNote" role="note" hidden><p><b>Every pattern has a secret code.</b> In 1891 Evgraf Fedorov proved that repeating patterns come in just 17 families, and the small code names the family: how the copies move once you push the tile (slide, turn, flip, mirror). It says nothing about the tile’s shape or the grid the app builds it on, so some cards share a code. “paint” means only the paint is mirrored that far.</p><button id="repNoteX" title="Close this note (Esc)">Got it</button></div>
+  <div id="repNote" role="note" hidden><p><b>Every pattern has a secret code.</b> In 1891 Evgraf Fedorov proved that repeating patterns come in just 17 families, and the small code names the family: how the copies move once you push the tile (slide, turn, flip, mirror). It says nothing about the tile’s shape or the grid the app builds it on, so some cards share a code. “paint” means only the paint is mirrored that far.</p><button id="repNoteRead" class="b" title="The people whose ideas this app is built on, and where to read more">Further reading</button> <button id="repNoteX" title="Close this note (Esc)">Got it</button></div>
   <div id="repModes"></div>
   <div id="fixNote" role="note" hidden><p><b>These tiles can’t be reshaped.</b> Their shapes are fixed, so Push, Grow and Carve rest here. Every paint tool still works, and some have their own paint switch to play with. To sculpt a kaleidoscope, pick it in Two tiles.</p></div>
   <input id="repFind" type="text" placeholder="Search every tab: mirrors, turns, p4, stars" aria-label="Search the kinds of repeat" title="Type a word to find a kind of repeat">
@@ -701,7 +708,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="redo" class="b" aria-label="Redo" hidden><svg class="ic"><use href="#i-redo"/></svg></button>
 </div>
 <div id="viewPill" class="pill">
-  <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button><button data-view="spiral" id="spiralBtn">Spiral</button></div>
+  <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button><button data-view="spiral" id="spiralBtn">Curved</button></div>
   <button id="ringBtn" class="b desk-only" aria-pressed="false" aria-label="Hot ring" title="Hot ring: eight brushes and tools of your own, on the drawing"><svg class="ic"><use href="#i-ring"/></svg></button>
   <button id="guides" class="b" aria-pressed="false" aria-label="Hide guides"><svg class="ic"><use href="#i-eye"/></svg></button>
   <button id="zoomOut" class="b" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
@@ -713,7 +720,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 
 <div id="ideaTip" class="pill" role="status" hidden><a id="ideaGo" target="_blank" rel="noopener" title="Opens this app&#39;s ideas board on GitHub in a new tab, where ideas are posted and voted on. Posting needs a free GitHub account, and what you write there is public. You can also find it later in the menu">Enjoying it? Wish it could do something more? <b>Suggest an idea</b></a><button id="ideaX" class="b" aria-label="Close this note" title="Close this note. It will not show again"><svg class="ic"><use href="#i-x"/></svg></button></div>
 <div id="cBar" class="pill" hidden><button id="cbSmooth">Smooth</button><button id="cbSharp">Sharp</button><button id="cbRemove">Remove</button></div>
-<div id="spBar" class="pill" hidden role="group" aria-label="Spiral view"><div class="seg" id="spKind" role="group" aria-label="How the spiral is centred"><button data-spkind="one"><svg class="ic" aria-hidden="true"><use href="#i-spone"/></svg>One centre</button><button data-spkind="two"><svg class="ic" aria-hidden="true"><use href="#i-sptwo"/></svg>Two centres</button><button data-spkind="rings"><svg class="ic" aria-hidden="true"><use href="#i-spring"/></svg>Rings</button></div><span class="spStep" id="spArms"><span class="spLbl">Arms</span><button id="spMm" class="b" aria-label="Fewer arms"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spM">6</b><button id="spMp" class="b" aria-label="More arms"><svg class="ic"><use href="#i-plus"/></svg></button></span><span class="spStep" id="spTwist"><span class="spLbl">Twist</span><button id="spNm" class="b" aria-label="Twist the other way"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spN">2</b><button id="spNp" class="b" aria-label="More twist"><svg class="ic"><use href="#i-plus"/></svg></button></span><button id="spOff">Flat view</button></div>
+<div id="spBar" class="pill" hidden role="group" aria-label="Curved view"><div class="seg" id="spKind" role="group" aria-label="How the pattern is bent"><button data-spkind="one" aria-label="One centre"><svg class="ic" aria-hidden="true"><use href="#i-spone"/></svg><span class="spTxt">One centre</span></button><button data-spkind="two" aria-label="Two centres"><svg class="ic" aria-hidden="true"><use href="#i-sptwo"/></svg><span class="spTxt">Two centres</span></button><button data-spkind="rings" aria-label="Rings"><svg class="ic" aria-hidden="true"><use href="#i-spring"/></svg><span class="spTxt">Rings</span></button><button data-spkind="ball" aria-label="Ball"><svg class="ic" aria-hidden="true"><use href="#i-spball"/></svg><span class="spTxt">Ball</span></button><button data-spkind="disc" aria-label="Disc"><svg class="ic" aria-hidden="true"><use href="#i-spdisc"/></svg><span class="spTxt">Disc</span></button></div><span class="spStep" id="spArms"><span class="spLbl">Arms</span><button id="spMm" class="b" aria-label="Fewer arms"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spM">6</b><button id="spMp" class="b" aria-label="More arms"><svg class="ic"><use href="#i-plus"/></svg></button></span><span class="spStep" id="spTwist"><span class="spLbl">Twist</span><button id="spNm" class="b" aria-label="Twist the other way"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spN">2</b><button id="spNp" class="b" aria-label="More twist"><svg class="ic"><use href="#i-plus"/></svg></button></span><span class="spStep" id="spSize" hidden><span class="spLbl">Size</span><button id="spSm" class="b" aria-label="Smaller tiles"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spS">1</b><button id="spSp" class="b" aria-label="Bigger tiles"><svg class="ic"><use href="#i-plus"/></svg></button></span><span class="spStep" id="spStyle" hidden><span class="spLbl">Style</span><span class="seg" id="spStyleSeg" role="group" aria-label="Style of the disc"><button data-spstyle="1" aria-pressed="true">Many meet</button><button data-spstyle="2" aria-pressed="false">Even</button></span></span><span class="spBreak" aria-hidden="true"></span><button id="spInfo" class="b" aria-label="Where these views come from" title="Where these views come from: the people whose ideas they are built on"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button><button id="spOff" aria-label="Flat view" title="Go back to the flat pattern"><span class="spTxt">Flat view</span><svg class="ic spX" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 
 <aside id="side" aria-label="Tool settings">
   <header><div id="grab" class="phone-only-grab" title="Drag up or down to resize; tap to switch between half and full height"></div><h2 id="panelTitle">Push</h2><button id="fold" class="b" aria-label="Fold the panel away">›</button></header>
@@ -876,8 +883,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
 
   <section class="page" data-page="View" hidden>
     <p>Drag to move the pattern. You can also hold Space, or drag with the middle mouse button, while using any tool. Fit puts it back.</p>
-    <label class="row tiles-only" title="Roll the pattern up into a spiral you can still draw, push and select on, and save as a picture"><input id="viewSpiral" type="checkbox"> Spiral view</label>
-    <p class="tiles-only">The Spiral view rolls the pattern up round a middle point. Everything works in it except Follow the thread, and Share and save can keep it as a picture.</p>
+    <label class="row tiles-only" title="Bend the pattern into a spiral, a ball or a disc that you can still draw, push and select on, and save as a picture"><input id="viewSpiral" type="checkbox"> Curved view</label>
+    <p class="tiles-only">The Curved view bends the pattern into a spiral, a ball or a disc. Everything works in it except Follow the thread, and Share and save can keep it as a picture.</p>
     <div data-slider="zoom|Zoom|10|90|0.01|32"></div>
     <div data-slider="rot|Rotate view (degrees)|-180|180|0.01|0"></div>
     <h3 id="viewGuides">Guides</h3>
@@ -903,7 +910,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-cmd="clear" title="Rub out everything painted. The shape stays, and Undo brings the paint back">Clear drawing</button>
       <button class="tiles-only" data-proxy="exploreBtn" title="Fit the tile to a shape of your own, take it into eight characters, or replay your editing">Explore</button>
       <button class="tiles-only" data-cmd="one" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
-      <button class="tiles-only" data-cmd="spiral" title="Roll the pattern up into a spiral you can still draw, push and select on. Press again to go back to the flat pattern">Spiral view</button>
+      <button class="tiles-only" data-cmd="spiral" title="Bend the pattern into a spiral, a ball or a disc that you can still draw, push and select on. Press again to go back to the flat pattern">Curved view</button>
       <button data-cmd="guides" title="Hide or show the outlines">Hide or show outlines</button>
       <button data-cmd="night" title="Dark tiles, so neon paint glows">Night tiles</button>
       <button class="aper-only" data-cmd="pan" title="Drag with one finger to move the pattern (two fingers always do). Push goes back to shaping">Move the pattern</button>
@@ -911,6 +918,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-cmd="prefs" title="How the app behaves while you draw, and with fingers and pens. Remembered on this device">Settings</button>
       <button data-proxy="look" title="Switch between light and dark">Light or dark</button>
       <button data-proxy="findBtn" title="Type a word, such as mirror, neon or A4, to find anything">Find anything</button>
+      <button data-cmd="read" title="The people whose ideas this app is built on, and where to read more">Further reading</button>
       <button data-cmd="ideas" title="Opens this app&#39;s ideas board on GitHub in a new tab, where ideas are posted, answered and voted on. Reading is open to all; posting needs a free GitHub account, and what you write there is public. The app itself sends nothing">Suggest an idea</button>
     </div>
     <p>Two fingers: pinch to zoom, drag to move. Tap with two fingers to undo, three to redo. Hold one finger still for colours and brushes.</p>
@@ -982,7 +990,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <div id="xMain">
       <div id="xPreview"><img id="xImg" alt="Preview"><p id="xInfo"></p><p id="xMaker"></p></div>
       <div id="xOpts">
-        <div class="seg" id="xSp" data-for="pattern" role="group" aria-label="Which picture" style="display:none"><button data-xsp="spiral" aria-pressed="true" title="Save the Spiral view as it looks on screen, filled out to the size you pick">Spiral</button><button data-xsp="flat" aria-pressed="false" title="Save the ordinary flat pattern, without the spiral">Flat pattern</button></div>
+        <div class="seg" id="xSp" data-for="pattern" role="group" aria-label="Which picture" style="display:none"><button data-xsp="spiral" aria-pressed="true" title="Save the Curved view as it looks on screen, filled out to the size you pick">Curved picture</button><button data-xsp="flat" aria-pressed="false" title="Save the ordinary flat pattern, without the bending">Flat pattern</button></div>
         <label class="row" data-for="pattern colouring">Size <select id="xSize"></select></label>
         <label class="row tiles-only" data-for="tile svg 3d">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
         <div class="tiles-only" data-for="svg 3d kit" data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
@@ -1107,6 +1115,32 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="cmdClose" class="b" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div id="cmdRows" role="listbox" aria-label="What was found"></div>
   <p id="cmdNone" hidden>Nothing found. Try another word, such as colour, edge, print or mirror.</p>
+</dialog>
+<dialog id="readWin" class="sheet" aria-labelledby="readTitle">
+  <header><h2 id="readTitle" tabindex="-1">Further reading</h2><form method="dialog"><button class="b" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></form></header>
+  <div id="readScroll">
+  <h3>Ideas this app builds on</h3>
+  <ul>
+    <li><a href="https://cs.uwaterloo.ca/~csk/hat/" target="_blank" rel="noopener" title="Opens in a new tab">An aperiodic monotile</a> <span class="rdWho">Smith, Myers, Kaplan and Goodman-Strauss, 2023</span><br>The hat: the first single shape found that covers the plane but never repeats.</li>
+    <li><a href="https://arxiv.org/abs/2305.17743" target="_blank" rel="noopener" title="Opens in a new tab">A chiral aperiodic monotile</a> <span class="rdWho">Smith, Myers, Kaplan and Goodman-Strauss, 2023</span><br>The spectre, which never needs its mirror image. Our hat and spectre patterns follow their rules.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Penrose_tiling" target="_blank" rel="noopener" title="Opens in a new tab">Penrose tilings</a> <span class="rdWho">Roger Penrose, 1970s</span><br>The rhombs, and the kite and dart.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Ammann%E2%80%93Beenker_tiling" target="_blank" rel="noopener" title="Opens in a new tab">Ammann and Beenker tilings</a> <span class="rdWho">Robert Ammann and F. P. M. Beenker</span><br>Patterns that never repeat, made of squares and rhombs.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Wallpaper_group" target="_blank" rel="noopener" title="Opens in a new tab">The 17 kinds of repeat</a> <span class="rdWho">Evgraf Fedorov, 1891</span><br>The proof that a repeating pattern can only repeat in 17 ways. The Repeat cards are sorted by them.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Harmonice_Mundi" target="_blank" rel="noopener" title="Opens in a new tab">Harmonice Mundi</a> <span class="rdWho">Johannes Kepler, 1619</span><br>His book on harmony, with a part on shapes that fit together. Some of the exact patterns in the app are in it.</li>
+    <li><a href="https://isohedral.ca/escher-like-spiral-tilings/" target="_blank" rel="noopener" title="Opens in a new tab">Escher-like Spiral Tilings</a> <span class="rdWho">Craig S. Kaplan, 2019</span><br>How to roll any repeating pattern into a spiral. Our spirals start from this idea.</li>
+    <li><a href="https://www.combinatorics.org/ojs/index.php/eljc/article/view/v16i2r12" target="_blank" rel="noopener" title="Opens in a new tab">Hyperbolization of Euclidean Ornaments</a> <span class="rdWho">Martin von Gagern and J&uuml;rgen Richter-Gebert, 2009</span><br>Turning a flat pattern into one that fits a disc. Our disc builds on this and on the next one.</li>
+    <li><a href="https://arxiv.org/abs/2507.07569" target="_blank" rel="noopener" title="Opens in a new tab">The Smooth Power of the &ldquo;Neandertal Method&rdquo;</a> <span class="rdWho">Aaron Montag, Tim Reinhardt and J&uuml;rgen Richter-Gebert, 2025</span><br>A simple way to do it well, dot by dot.</li>
+  </ul>
+  <h3>If you want to know more</h3>
+  <ul>
+    <li><a href="https://www.escherinhetpaleis.nl/en/about-escher/escher-today" target="_blank" rel="noopener" title="Opens in a new tab">Escher in The Palace</a> <span class="rdWho">a museum in The Hague</span><br>About M. C. Escher, whose fish, birds and Circle Limit prints made patterns like these famous. <i>Easy</i></li>
+    <li><a href="https://en.wikipedia.org/wiki/Tilings_and_patterns" target="_blank" rel="noopener" title="Opens in a new tab">Tilings and Patterns</a> <span class="rdWho">Branko Gr&uuml;nbaum and G. C. Shephard, 1987</span><br>The big book on the subject, with hundreds of pictures. This link is about the book. <i>Easy to look at, deep to read</i></li>
+    <li><a href="https://pub.math.leidenuniv.nl/~smitbde/papers/2003-de_smit-lenstra-escher.pdf" target="_blank" rel="noopener" title="Opens in a new tab">The Mathematical Structure of Escher&rsquo;s Print Gallery</a> <span class="rdWho">B. de Smit and H. W. Lenstra Jr., 2003</span><br>The hidden spiral in Escher&rsquo;s strangest picture, and what belongs in its empty middle. <i>Deep, with good pictures</i></li>
+    <li><a href="https://www.d.umn.edu/~ddunham/dunisam07.pdf" target="_blank" rel="noopener" title="Opens in a new tab">An Algorithm to Generate Repeating Hyperbolic Patterns</a> <span class="rdWho">Douglas Dunham</span><br>Drawing Circle Limit patterns by computer. <i>Deep</i></li>
+    <li><a href="https://mediatum.ub.tum.de/1210572" target="_blank" rel="noopener" title="Opens in a new tab">Creation of Hyperbolic Ornaments</a> <span class="rdWho">Martin von Gagern, 2014</span><br>A whole book on drawing patterns on a disc, live. <i>Deep</i></li>
+  </ul>
+  <p>These people did the hard thinking. They have no part in this app, and any mistakes in it are ours.</p>
+  </div>
 </dialog>
 <dialog id="keys" class="sheet" aria-labelledby="keysTitle">
   <header><h2 id="keysTitle" tabindex="-1">Keyboard shortcuts</h2><form method="dialog"><button class="b" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></form></header>
@@ -2572,7 +2606,7 @@ function sceneKeyNow(M,W,H,dpr){
 // what the picture itself depends on, not where it is looked at (the Spiral view's atlas, 07b, is kept by this alone)
 function sceneStateKey(){
   return [shapes(),S,S.art,S.layers,S.old,S.paint,S.paint.map(a=>a?a.stamp:0).join(),artVer,MONO,MONO.join(),COLS,
-    nightOn(),guides,$('lines').checked,$('morph').checked,single,S.count,S.N,G.W,G.H,G.ops,hideLabels,artJobs.size,!!drag];
+    nightOn(),guides,$('lines').checked,$('morph').checked,single,S.count,S.N,G.W,G.H,G.ops,hideLabels,artJobs.size,!!drag&&drag.kind!=='pan'];   // (turning the ball or moving the view changes nothing in the picture itself)
 }
 function draw(hoverOnly){
   showZoom();
@@ -2610,10 +2644,12 @@ function draw(hoverOnly){
   }
   if(!spv&&lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
   // pointing at an edge with Push, Grow or Carve shows the edge it must match, turning points and mirrors
+  spdRefTmp=spdHoverRef();   // (the disc: the marks that follow the pointer are drawn at the places nearest to it, 07a)
   if(hover&&guides&&!drag&&!lassoOn&&!spaceHeld&&SCULPT[tool]&&tool!=='curve'&&!$('morph').checked)drawMatches(ctx,M,hover);
   // the small M on mirror edges (kept while sculpting; not while painting or panning)
   if(guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
   if(guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
+  spdRefTmp=null;
   // Curves: the points, handles and partner sides
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
   if(tool==='paint'&&!lassoOn&&!spaceHeld&&!$('morph').checked)gradHandles(ctx,M);  // P6.5: the last gradient fill's handles
@@ -2625,6 +2661,7 @@ function draw(hoverOnly){
     const r=tool==='push'?pushRadius(M):(bv()-0.5)*M.s+M.s/2;
     ctx.beginPath();ctx.arc(hover[0],hover[1],r,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
   }
+  spdRefTmp=null;
 }
 let queued=false,hideLabels=false;
 let fullWanted=false;
@@ -2637,6 +2674,454 @@ const say=(t,stay)=>{const st=$('status');clearTimeout(sayTimer);st.classList.re
   if(!t)return;const s=document.createElement('span');s.textContent=t;st.append(s);
   if(!stay)sayTimer=setTimeout(()=>{st.classList.add('gone');sayTimer=setTimeout(()=>{st.innerHTML='';st.classList.remove('gone');},650);},Math.min(9000,2500+45*t.length));};
 
+// ---------- Phase 18c step 2: the Circle Limit disc (branch disc-ball) ----------
+// The flat pattern unfolded onto the Poincare disc. The disc is cut into copies of one triangle (angles pi/p at the middle A, pi/q at B, pi/r at C)
+// by mirrors; each mirror of the disc goes with the mirror of the same side of a flat triangle (corner A at a place where tiles meet, B on a
+// side's middle, C at the middle of a cell). So a disc point folds into the one triangle, the angle-keeping map F of that triangle (a short series,
+// below) takes it into the flat triangle, and the flat mirrors that went with the folding take it on to ONE well defined, continuous point of the
+// flat plane, whatever symmetry or colours the design has. No seam, no period rule. The disc's corners have whole multiples of the flat orders
+// (p = m * pf), which is what lets the mirrors agree. This file sorts before 07b: the shader text below is used by it, the rest is called at runtime.
+// The flat plane here is the 'ideal' one: a square lattice of side 2 (corners at even numbers), or a triangular lattice of side 2. The design's real
+// lattice is mapped onto it by a fixed linear map that depends on the cell chosen (spdCells): L = J0 + Cc * X, whole repeats (a,b), (c,d).
+// Style 1: p,q,r = 8,2,4 (square) or 12,2,3 (six-sided) - many tiles meet in the middle; style 2: 4,4,4 or 6,4,3 - the same number of tiles meet everywhere.
+// F(z) = z^m * sum c_n z^(p n), real c_n (so the two mirrors through A are exact), solved once by least squares on Re F = 1 along the side BC
+// (the exact rational elimination in the scratch script gen_disc.py; worst error on BC: 4e-14, 4e-15, 2e-11, 2e-13).
+const SPD_CO={
+  sq1:{p:8,q:2,r:4,pf:4,hex:0,c:[3.3713485113215853,-1.5317499020999725,-2.55860455470989,0.2869277064979829,-1.28120061334873,0.5087674218857845,-0.36354308083780607]},
+  sq2:{p:4,q:4,r:4,pf:4,hex:0,c:[1.9070110587481945,-1.8627516836890465,-1.0830473298427925,-0.4068888959756509,0.4884571883754188,-0.9719145278631685,0.737990110189726,0.011625116714090805,-0.12975780394465594,0.2554601483877749,-1.037535909414285]},
+  hx1:{p:12,q:2,r:3,pf:6,hex:1,c:[3.148799837278784,-2.4577155854826667,-1.634731488307356,0.16516250227596913,-0.8190154808229889]},
+  hx2:{p:6,q:4,r:3,pf:6,hex:1,c:[1.6035987631505082,-1.4051891341846585,-1.031368984572213,0.48094832801468934,-0.6199468259317796,0.027718705591537964,-0.22879320598914848,0.38569425006829144,-0.41715398809519144,-0.35337195387878173,-0.5651904630248742]}};
+const SPD_FIT=0.97,SPD_RIM=0.995,SPD_HOLD=0.985,SPD_MAXIT=64;
+// the corners of one triangle and the circle of the third side, worked out from p, q, r (cached on the table entry)
+function spdTri(key){
+  const t=SPD_CO[key];if(t.cen)return t;
+  const al=Math.PI/t.p,be=Math.PI/t.q,ga=Math.PI/t.r,side=(a,b,c)=>(Math.cos(a)*Math.cos(b)+Math.cos(c))/(Math.sin(a)*Math.sin(b)),
+    ch=side(al,be,ga),bh=side(al,ga,be),rB=Math.sqrt((ch-1)/(ch+1)),rC=Math.sqrt((bh-1)/(bh+1)),Cx=rC*Math.cos(al),Cy=rC*Math.sin(al);
+  // the circle through B and C that meets the unit circle at right angles: 2 c.B = |B|^2 + 1 and 2 c.C = |C|^2 + 1
+  const a1=2*rB,d1=rB*rB+1,a2=2*Cx,b2=2*Cy,d2=rC*rC+1,det=a1*b2,cx=d1*b2/det,cy=(a1*d2-a2*d1)/det;
+  Object.assign(t,{m:t.p/t.pf,sw:2*Math.PI/t.p,hw:al,rf:2*Math.PI/t.pf,mf:Math.PI/t.pf,rB,rC,B:[rB,0],C:[Cx,Cy],cen:[cx,cy],r2:cx*cx+cy*cy-1,key});
+  return t;
+}
+// F and F' at w (inside the triangle): out = [Fx, Fy, F'x, F'y]
+function spdF(t,wx,wy,out){
+  const m=t.m,p=t.p,c=t.c,N=c.length;
+  let px=1,py=0;for(let i=0;i<p;i++){const x=px*wx-py*wy;py=px*wy+py*wx;px=x;}   // w^p
+  let qx=1,qy=0;if(m>1){qx=wx;qy=wy;}   // w^(m-1) (m is 1 or 2)
+  let fx=0,fy=0,dx=0,dy=0;
+  for(let n=0;n<N;n++){const co=c[n],k=co*(m+p*n);dx+=k*qx;dy+=k*qy;fx+=co*qx;fy+=co*qy;const x=qx*px-qy*py;qy=qx*py+qy*px;qx=x;}
+  out[0]=fx*wx-fy*wy;out[1]=fx*wy+fy*wx;out[2]=dx;out[3]=dy;return out;
+}
+// --- group elements of the disc as [a_re, a_im, b_re, b_im, anti]: z -> (a z + b) / (conj(b) z + conj(a)), or with conj(z) when anti ---
+const spdMul=(g,h)=>{   // g after h: (g anti) takes the conjugate of h's numbers
+  const [ar,ai,br,bi,ga]=g,[cr,ci,dr,di,ha]=h,[hr,hi,jr,ji]=ga?[cr,-ci,dr,-di]:[cr,ci,dr,di];
+  // product of [[a,b],[b*,a*]] and [[h,j],[j*,h*]]: (a h + b j*, a j + b h*)
+  return [ar*hr-ai*hi+br*jr+bi*ji, ar*hi+ai*hr-br*ji+bi*jr, ar*jr-ai*ji+br*hr+bi*hi, ar*ji+ai*jr+bi*hr-br*hi, ga?!ha:ha];
+};
+function spdApply(g,x,y){   // g at the point (x, y)
+  if(g[4])y=-y;
+  const nr=g[0]*x-g[1]*y+g[2],ni=g[0]*y+g[1]*x+g[3],dr=g[2]*x+g[3]*y+g[0],di=g[2]*y-g[3]*x-g[1],d=dr*dr+di*di;
+  return [(nr*dr+ni*di)/d,(ni*dr-nr*di)/d];
+}
+// fold the point z into the triangle. J (4 numbers, row by row) is dz/dp and is updated to dw/dp; G (optional) receives w = G(z) as a group element.
+// The result: w, and the flat map X = Tm * F(w) + Tt that goes with it. ok is false when the point is too near the rim to settle.
+const SPDF={wx:0,wy:0,Tm:[1,0,0,1],Tt:[0,0],ok:true,n:0,G:null};
+function spdFold(t,zx,zy,J,wantG){
+  let t0=1,t1=0,t2=0,t3=1,s0=0,s1=0,n=0,ok=false,G=wantG?[1,0,0,0,false]:null;
+  const sw=t.sw,hw=t.hw,rf=t.rf,mf=t.mf,cx=t.cen[0],cy=t.cen[1],r2=t.r2;
+  for(;n<SPD_MAXIT;n++){
+    let turned=false;const ang=Math.atan2(zy,zx),j=Math.floor(ang/sw),a0=ang-j*sw,mir=a0>hw+1e-12;
+    if(j!==0||mir){
+      turned=true;const rz=Math.hypot(zx,zy);
+      // z by -j sw; when beyond the middle of the wedge also mirrored: both are one reflection of angle (j+1) sw / 2
+      let m0,m1,m2,m3,f0,f1,f2,f3;
+      if(mir){const c=Math.cos((j+1)*sw),s=Math.sin((j+1)*sw);m0=c;m1=s;m2=s;m3=-c;const an=sw-a0;zx=rz*Math.cos(an);zy=rz*Math.sin(an);
+        const d=2*mf+j*rf,cc=Math.cos(d),ss=Math.sin(d);f0=cc;f1=ss;f2=ss;f3=-cc;
+        if(G){G=spdMul([Math.cos(-j*sw/2),Math.sin(-j*sw/2),0,0,false],G);G=spdMul([Math.cos(sw/2),Math.sin(sw/2),0,0,true],G);}}
+      else{const c=Math.cos(j*sw),s=Math.sin(j*sw);m0=c;m1=s;m2=-s;m3=c;zx=rz*Math.cos(a0);zy=rz*Math.sin(a0);
+        const d=j*rf,cc=Math.cos(d),ss=Math.sin(d);f0=cc;f1=-ss;f2=ss;f3=cc;
+        if(G)G=spdMul([Math.cos(-j*sw/2),Math.sin(-j*sw/2),0,0,false],G);}
+      const a=J[0],b=J[1],c2=J[2],d2=J[3];J[0]=m0*a+m1*c2;J[1]=m0*b+m1*d2;J[2]=m2*a+m3*c2;J[3]=m2*b+m3*d2;
+      const u0=t0*f0+t1*f2,u1=t0*f1+t1*f3,u2=t2*f0+t3*f2,u3=t2*f1+t3*f3;t0=u0;t1=u1;t2=u2;t3=u3;   // T <- T * f
+    }
+    const dx=zx-cx,dy=zy-cy,dd=dx*dx+dy*dy;
+    if(dd<r2){   // beyond the third side: the mirror in its circle, and in the flat plane the mirror in Re X = 1
+      turned=true;const k=r2/dd,nx=dx/Math.sqrt(dd),ny=dy/Math.sqrt(dd);zx=cx+k*dx;zy=cy+k*dy;
+      const q0=1-2*nx*nx,q1=-2*nx*ny,q2=q1,q3=1-2*ny*ny,a=J[0],b=J[1],c2=J[2],d2=J[3];
+      J[0]=k*(q0*a+q1*c2);J[1]=k*(q0*b+q1*d2);J[2]=k*(q2*a+q3*c2);J[3]=k*(q2*b+q3*d2);
+      s0+=2*t0;s1+=2*t2;t0=-t0;t2=-t2;
+      if(G)G=spdMul(spdInv(cx,cy,r2),G);
+    }
+    if(!turned){ok=true;break;}
+  }
+  SPDF.wx=zx;SPDF.wy=zy;SPDF.Tm=[t0,t1,t2,t3];SPDF.Tt=[s0,s1];SPDF.ok=ok;SPDF.n=n;SPDF.G=G;return SPDF;
+}
+// the mirror in the circle (centre c, r2 = |c|^2 - 1) as a group element: z -> c + r2 / conj(z - c)
+function spdInv(cx,cy,r2){const r=Math.sqrt(r2);   // [[c, -1], [1, -conj c]] / (i r), see the notes
+  // a = -i c / r, b = i / r
+  return [cy/r,-cx/r,0,1/r,true];}
+// --- the cell: which whole repeats make the ideal square (or 60 degree rhombus) --------------------------------------------------------
+// The real plane's lattice is basis(0) with the whole repeat G.W x G.H. A cell is two whole-repeat vectors p = a e + b f, q = c e + d f (a, b, c, d whole,
+// positive turn); it is mapped to a true square (side 1) or a rhombus of 60 degrees by a linear map J; the stretch is the ratio of J's singular values.
+function spdCells(){
+  const B=basis(0),e=[B.a*G.W,B.b*G.W],f=[B.c*G.H,B.d*G.H],key=[G,G.W,G.H,B.a,B.b,B.c,B.d].join();
+  if(spdCells.key===key)return spdCells.val;
+  const out={sq:{},hx:{}},rt3=Math.sqrt(3),n=4;
+  for(const kind of ['sq','hx']){
+    const I=kind==='sq'?[1,0,0,1]:[1,0.5,0,rt3/2];   // ideal p' = (I0, I2), q' = (I1, I3) as columns [p' q']
+    const det=I[0]*I[3]-I[1]*I[2];
+    for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++)for(let c=-n;c<=n;c++)for(let d=-n;d<=n;d++){
+      const D=Math.abs(a*d-b*c);if(D===0)continue;
+      const px=a*e[0]+b*f[0],py=a*e[1]+b*f[1],qx=c*e[0]+d*f[0],qy=c*e[1]+d*f[1];
+      if(px*qy-py*qx<=0)continue;   // not mirrored
+      // J = [p q] * [p' q']^-1
+      const j0=(px*I[3]-qx*I[2])/det,j1=(-px*I[1]+qx*I[0])/det,j2=(py*I[3]-qy*I[2])/det,j3=(-py*I[1]+qy*I[0])/det;
+      const E=(j0+j3)/2,F=(j0-j3)/2,Gg=(j2+j1)/2,H=(j2-j1)/2,Q=Math.hypot(E,H),R=Math.hypot(F,Gg),st=(Q+R)/Math.max(Q-R,1e-9);
+      const cur=out[kind][D];if(!cur||st<cur.st-1e-9)out[kind][D]={v:[a,b,c,d],st,D,phi:Math.atan2(py,px)};
+    }
+  }
+  spdCells.key=key;return spdCells.val=out;
+}
+// the sizes on offer for a kind: the areas (in whole repeats) whose best cell has the least stretch. Returns {kind, list: [{v, st, D, phi}]}
+function spdSizes(){
+  const c=spdCells(),pick=kind=>{
+    const all=Object.values(c[kind]).filter(x=>x.D<=16).sort((x,y)=>x.D-y.D);
+    const s6=Math.min(...all.filter(x=>x.D<=6).map(x=>x.st),9),s16=Math.min(...all.map(x=>x.st),9);
+    const tol=s6<=1.02?1.02:s16<s6-0.05?s16+0.02:s6+0.02,first=all.find(x=>x.st<=tol);
+    // exact designs: only the exact sizes. Others: from the first good size on, the sizes not much more stretched than it
+    const list=!first?[]:s6<=1.02?all.filter(x=>x.st<=1.02):all.filter(x=>x.D>=first.D&&x.st<=first.st+0.12);
+    return {kind,best:Math.min(s6,s16),list:list.slice(0,8)};};
+  const a=pick('sq'),b=pick('hx');
+  return (b.best<a.best-0.01&&b.list.length)||!a.list.length?b:a;
+}
+// --- where the tiles meet --------------------------------------------------------------------------------------------------------
+// the whole-number lattice point of the first repeat where most different tiles meet (counting the owners of 8 places a little way round it)
+function spdJunctionScan(){
+  const W=G.W,H=G.H,u0=Math.floor(S.N/2-W/2),v0=Math.floor(S.N/2-H/2),ring=[];
+  for(let k=0;k<8;k++){const a=k/8*Math.PI*2+0.1;ring.push([0.7*Math.cos(a),0.7*Math.sin(a)]);}
+  let best=null,bs=-1,tie=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const px=u0+x,py=v0+y,os=ring.map(r=>ownerAt(px+r[0],py+r[1]));
+    if(is(os[0],os[2])&&is(os[0],os[4])&&is(os[0],os[6])&&is(os[0],os[1])&&is(os[0],os[3]))continue;
+    const l=[];for(const o of os)if(!l.some(q=>is(q,o)))l.push(o);
+    if(l.length>bs){bs=l.length;best=[px,py];tie=[best];}else if(l.length===bs)tie.push([px,py]);
+  }
+  return {at:best||[Math.round(S.N/2),Math.round(S.N/2)],score:bs,tie};
+}
+// kept while the design does not change; during a drag, and while the old place still meets as many tiles as any, it stays
+function spdJunction(){
+  const key=[shapes(),G,S.count,S.N,G.W,G.H],j=spiral.dj;
+  if(j&&(drag||j.key.every((v,i)=>v===key[i])))return j;
+  const sc=spdJunctionScan();
+  if(j&&j.G===G&&sc.tie.some(q=>q[0]===j.at[0]&&q[1]===j.at[1])){j.key=key;j.score=sc.score;return j;}   // still as good as any: it stays
+  return spiral.dj={key,G,at:sc.at,score:sc.score};
+}
+// --- the configuration for the design now showing -----------------------------------------------------------------------------------
+function spdCfg(){
+  const key=[G,G.W,G.H,S.N,stretch(),val('angle')].join(),c0=spiral.dcfg;let sz=c0&&c0.sizes;
+  if(!c0||c0.key!==key){sz=spdSizes();spiral.dcfg={key,sizes:sz,built:null};}
+  const S0=spiral.dcfg.sizes,idx=Math.max(0,Math.min(S0.list.length-1,spiral.dsz|0)),st=spiral.dst===2?2:1,tk=(S0.kind==='sq'?'sq':'hx')+st,j=spdJunction(),
+    bk=[idx,st,j.at[0],j.at[1]].join(),b=spiral.dcfg.built;
+  if(b&&b.bk===bk&&b.key===key)return b;
+  const cell=S0.list[idx]||S0.list[0],[a,bb,c,d]=cell.v,t=spdTri(tk),Pl=[a*G.W,bb*G.H],Ql=[c*G.W,d*G.H],rt3=Math.sqrt(3);
+  // L = J0 + Cc * X (Cc row by row: [[c00, c01], [c10, c11]])
+  const cc=S0.kind==='sq'?[Pl[0]/2,Ql[0]/2,Pl[1]/2,Ql[1]/2]:[Pl[0]/2,Ql[0]/rt3-Pl[0]/(2*rt3),Pl[1]/2,Ql[1]/rt3-Pl[1]/(2*rt3)];
+  return spiral.dcfg.built={bk,key,t,tk,cell,idx,count:S0.list.length,kind:S0.kind,Cc:cc,J0:j.at.slice(),phi0:cell.phi,st};
+}
+// --- the view: the pan is a disc automorphism, with the flat map that goes with it ------------------------------------------------------
+// spiral.dv = {A: [a_re, a_im, b_re, b_im] (z = A(u') with u' = u turned by -phi), Hm, Ht: the flat map carried by the pan, anchor: u' of the last press}
+function spdView(){return spiral.dv||(spiral.dv={A:[1,0,0,0],Hm:[1,0,0,1],Ht:[0,0],anchor:null});}
+function spdReset(){spiral.dv={A:[1,0,0,0],Hm:[1,0,0,1],Ht:[0,0],anchor:null};}
+// the point u' (unit disc, view turned) to the screen, for view P
+const spdPx=(P,ux,uy)=>{const c=Math.cos(P.phi),s=Math.sin(P.phi);return [P.mx+P.sc*(ux*c-uy*s),P.my+P.sc*(ux*s+uy*c)];};
+const spdOut=new Float64Array(8);
+// the lattice point under screen point (px, py), and dL/dp (rows) in out[2..5]; out[6] = 1 when the fold settled; out[7] = distance from the middle in disc radii
+function spdEval(P,px,py,hold){
+  const sc=P.sc;let ux=(px-P.mx)/sc,uy=(py-P.my)/sc;const r=Math.hypot(ux,uy),lim=hold||SPD_RIM;
+  if(r>lim){ux*=lim/r;uy*=lim/r;}
+  const c=Math.cos(P.phi),s=Math.sin(P.phi),vx=ux*c+uy*s,vy=-ux*s+uy*c,A=P.dv.A,
+    dr=A[2]*vx+A[3]*vy+A[0],di=A[2]*vy-A[3]*vx-A[1],nr=A[0]*vx-A[1]*vy+A[2],ni=A[0]*vy+A[1]*vx+A[3],d2=dr*dr+di*di,zx=(nr*dr+ni*di)/d2,zy=(ni*dr-nr*di)/d2;
+  // dz/dp = e^{-i phi} / (den^2 sc), as a turn plus a size
+  const q2r=(dr*dr-di*di)/(d2*d2),q2i=-2*dr*di/(d2*d2),ex=(c*q2r+s*q2i)/sc,ey=(c*q2i-s*q2r)/sc,J=[ex,-ey,ey,ex];
+  const t=P.D.t,f=spdFold(t,zx,zy,J,false),T=f.Tm,Tt=f.Tt;
+  const F=spdF(t,f.wx,f.wy,SPD_F),Xx=T[0]*F[0]+T[1]*F[1]+Tt[0],Xy=T[2]*F[0]+T[3]*F[1]+Tt[1],Hm=P.dv.Hm,Ht=P.dv.Ht,
+    X2x=Hm[0]*Xx+Hm[1]*Xy+Ht[0],X2y=Hm[2]*Xx+Hm[3]*Xy+Ht[1],Cc=P.D.Cc,out=spdOut;
+  out[0]=P.D.J0[0]+Cc[0]*X2x+Cc[1]*X2y;out[1]=P.D.J0[1]+Cc[2]*X2x+Cc[3]*X2y;
+  // dX/dp = Hm * T * mult(F') * J
+  const fd=[F[2],-F[3],F[3],F[2]],m1=[fd[0]*J[0]+fd[1]*J[2],fd[0]*J[1]+fd[1]*J[3],fd[2]*J[0]+fd[3]*J[2],fd[2]*J[1]+fd[3]*J[3]],
+    m2=[T[0]*m1[0]+T[1]*m1[2],T[0]*m1[1]+T[1]*m1[3],T[2]*m1[0]+T[3]*m1[2],T[2]*m1[1]+T[3]*m1[3]],
+    m3=[Hm[0]*m2[0]+Hm[1]*m2[2],Hm[0]*m2[1]+Hm[1]*m2[3],Hm[2]*m2[0]+Hm[3]*m2[2],Hm[2]*m2[1]+Hm[3]*m2[3]];
+  out[2]=Cc[0]*m3[0]+Cc[1]*m3[2];out[3]=Cc[0]*m3[1]+Cc[1]*m3[3];out[4]=Cc[2]*m3[0]+Cc[3]*m3[2];out[5]=Cc[2]*m3[1]+Cc[3]*m3[3];
+  out[6]=f.ok?1:0;out[7]=r;return out;
+}
+const SPD_F=[0,0,0,0];
+// toGrid on the disc: the lattice point under a screen point (held just inside the rim; a little further in during a drag)
+function spdToGrid(px,py){
+  const P=spPar(),tr=drag&&drag.spT&&drag.kind!=='pan'&&drag.kind!=='size';
+  const o=spdEval(P,px,py,drag&&drag.kind!=='pan'&&drag.kind!=='size'?SPD_HOLD:SPD_RIM);
+  if(tr){const L=spdLift(P,drag.spT.at,drag.spT.L,[px,py]);if(L)return L;}
+  return [o[0],o[1]];
+}
+// FOLLOWING a drag: near the rim one pointer step is many whole repeats of the lattice, so the lattice point under the pointer is carried along the pointer's own
+// path (a lift of the straight pixel segment, each little step taken to the whole-repeat copy nearest the last), instead of chosen afresh each time. drag.spT = {at, L}
+// is the last place and its lattice point (moved on by spdTrackMove at every pointer move); drag.spT.off, set by the first spNear of the drag, is the whole-repeat
+// shift the tool's own copy of the object lies at, kept for the whole drag, so spNear is then no choice at all.
+function spdLift(P,a,La,b,depth){
+  depth=depth||0;
+  const o=spdEval(P,b[0],b[1],SPD_HOLD),dx=Math.round((La[0]-o[0])/G.W),dy=Math.round((La[1]-o[1])/G.H),Lb=[o[0]+dx*G.W,o[1]+dy*G.H];
+  const d=Math.hypot(Lb[0]-La[0],Lb[1]-La[1]);
+  if(d<0.2*Math.min(G.W,G.H)||depth>=14||Math.hypot(b[0]-a[0],b[1]-a[1])<1e-3)return Lb;
+  const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],Lm=spdLift(P,a,La,m,depth+1);
+  return spdLift(P,m,Lm,b,depth+1);
+}
+// the lattice point of screen point at, in the copy of the object whose lattice point is ref: carried from the object's own place (its pin) along the straight
+// pixel line to at, so a point of a box bigger than half a repeat is still the one on the same sheet (rounding to the nearest repeat would not be)
+function spdAtObj(at,ref){
+  const P=spPar(),pin=spdPinOf(P,ref);if(!pin)return null;
+  const o=spdEval(P,pin.q[0],pin.q[1],SPD_RIM),Lp=[o[0],o[1]],L=spdLift(P,pin.q,Lp,at);
+  return L?[L[0]+pin.sh[0],L[1]+pin.sh[1]]:null;
+}
+function spdTrackStart(at){const P=spPar();if(!P.disc)return;const o=spdEval(P,at[0],at[1],SPD_HOLD);drag.spT={at:at.slice(),L:[o[0],o[1]],off:null};}
+function spdTrackMove(at){const t=drag&&drag.spT;if(!t)return;const P=spPar(),L=spdLift(P,t.at,t.L,at);if(L){t.L=L;t.at=at.slice();}}
+// the whole-repeat shift of lattice point g that lies nearest lattice point ref (in a drag: the one shift of its first call, kept)
+function spdNear(g,ref){
+  const t=drag&&drag.spT;
+  if(t&&drag.kind!=='pan'){if(!t.off){const go=spdAtObj(t.at,ref);if(go)t.off=[go[0]-t.L[0],go[1]-t.L[1]];else{const dx=Math.round((ref[0]-g[0])/G.W),dy=Math.round((ref[1]-g[1])/G.H);t.off=[dx*G.W,dy*G.H];}}return t.off[0]||t.off[1]?[g[0]+t.off[0],g[1]+t.off[1]]:g;}
+  return spdNearPlain(g,ref);}
+function spdNearPlain(g,ref){const dx=Math.round((ref[0]-g[0])/G.W),dy=Math.round((ref[1]-g[1])/G.H);return dx||dy?[g[0]+dx*G.W,g[1]+dy*G.H]:g;}
+// --- the way back ------------------------------------------------------------------------------------------------------------------
+// A lattice point shows in many places (one flat point is seen in many triangles of the disc). The place NEAREST a reference is found by following the
+// straight flat path from the reference's own lattice point to the lattice point wanted (the whole-repeat copy of it nearest the reference): the disc map is
+// continuous, so Newton's method, step by step along that path, lifts it. Where it cannot be lifted (a path through a doubled corner) or the place lies at the rim, the
+// answer is [NaN, NaN] with .far, as on the far side of the ball.
+var spdRefTmp=null;
+function spdHoverRef(){return spiral.on&&spiral.kind==='disc'&&hover?hover:null;}
+// the reference place on screen: an explicit one, the press of a drag, the last press (kept with the disc), else the middle
+function spdRef(P){
+  if(spdRefTmp)return spdRefTmp;
+  if(drag&&drag.spAt)return drag.spAt;
+  const a=P.dv.anchor;if(a)return spdPx(P,a[0],a[1]);
+  return [P.mx,P.my];
+}
+// --- pins: one object lives on ONE sheet ---------------------------------------------------------------------------------------------------------
+// An object (the picked box, a photo, the curve's tile, a gradient's handles) is placed once, where it was picked, and then FOLLOWED: its pin (the disc place of its
+// middle, kept in disc coordinates so a pan carries it) is the reference of every point of it, so all its corners and sides hang together. A pin is made by spdWin
+// (the window at an object's middle) from the pointer, and moved along (followed) as the object moves.
+function spdPinOf(P,g){   // the pin whose object point is nearest g (within a repeat): its place on screen q, and sh, the whole repeats between the object's own lattice numbers and what the view shows there
+  const pins=P.dv.pins;if(!pins||!pins.length)return null;let best=null,bd=1e18;
+  for(const p of pins){const d=Math.hypot(g[0]-p.L[0],g[1]-p.L[1]);if(d<bd){bd=d;best=p;}}
+  if(!(bd<Math.max(G.W,G.H)*0.9))return null;   // (an object is up to about a repeat across)
+  const q=spdPx(P,best.u[0],best.u[1]),o=spdEval(P,q[0],q[1],SPD_RIM);
+  return {p:best,q,sh:[best.L[0]-o[0],best.L[1]-o[1]]};
+}
+function spdPinsClear(){if(spiral.dv)spiral.dv.pins=null;}
+function spdPinSet(P,pin,pt,L){const u=spdU(P,pt);if(pin){pin.p.u=u;pin.p.L=L.slice();return;}const a=P.dv.pins||(P.dv.pins=[]);a.push({u,L:L.slice()});if(a.length>6)a.shift();}
+// where an object is first put: where the pointer is (or was pressed), else the last press
+function spdMakeRef(P){
+  if(drag&&drag.spAt)return drag.spAt;
+  if(hover&&Math.hypot(hover[0]-P.mx,hover[1]-P.my)<P.sc*SPD_HOLD)return hover;
+  return spdRef(P);
+}
+function spdFrom(P,gx,gy,ref,exact){
+  if(!ref&&!spdRefTmp){const pn=spdPinOf(P,[gx,gy]);if(pn){ref=pn.q;gx-=pn.sh[0];gy-=pn.sh[1];exact=true;}}   // (a pinned object: from its place straight to the point, no choice of copy)
+  ref=ref||spdRef(P);
+  const q=spdFrom1(P,gx,gy,ref,exact);
+  if(!q.far||exact)return q;
+  // the copy nearest the reference may lie out of reach (a point more than half a repeat from it): the others beside are tried, nearest first
+  const o=spdEval(P,ref[0],ref[1],SPD_RIM),c=[];
+  for(let ky=-1;ky<=1;ky++)for(let kx=-1;kx<=1;kx++)if(kx||ky){const x=gx+kx*G.W,y=gy+ky*G.H;c.push([Math.hypot(x-o[0],y-o[1]),x,y]);}
+  c.sort((a,b)=>a[0]-b[0]);
+  for(const [,x,y] of c){const r=spdFrom1(P,x,y,ref,true);if(!r.far)return r;}
+  return q;
+}
+function spdFrom1(P,gx,gy,ref,exact){
+  let r0=spdEval(P,ref[0],ref[1],SPD_RIM);const L0=[r0[0],r0[1]];
+  const sx=exact?0:Math.round((L0[0]-gx)/G.W),sy=exact?0:Math.round((L0[1]-gy)/G.H),tx=gx+sx*G.W,ty=gy+sy*G.H;
+  let px=ref[0],py=ref[1];
+  const dist=Math.hypot(tx-L0[0],ty-L0[1]);
+  if(dist<1e-9)return [px,py];
+  // pixel length of the way: from the first-order guess, then as many steps as keep each under about 12 px
+  const lim=P.sc*SPD_RIM;
+  const guess=(()=>{const a=r0[2],b=r0[3],c=r0[4],d=r0[5],det=a*d-b*c;if(Math.abs(det)<1e-18)return 1e4;const ex=tx-L0[0],ey=ty-L0[1];return Math.hypot((d*ex-b*ey)/det,(-c*ex+a*ey)/det);})();
+  let S=Math.max(1,Math.min(400,Math.ceil(guess/10)));
+  for(let tries=0;tries<4;tries++){
+    px=ref[0];py=ref[1];let bad=false;
+    for(let s=1;s<=S&&!bad;s++){
+      const Tx=L0[0]+(tx-L0[0])*s/S,Ty=L0[1]+(ty-L0[1])*s/S;
+      for(let it=0;it<4;it++){
+        const o=spdEval(P,px,py,1.2),ex=Tx-o[0],ey=Ty-o[1],a=o[2],b=o[3],c=o[4],d=o[5],det=a*d-b*c;
+        if(!(Math.abs(det)>1e-20)){bad=true;break;}
+        let dx=(d*ex-b*ey)/det,dy=(-c*ex+a*ey)/det;const m=Math.hypot(dx,dy);if(m>40){dx*=40/m;dy*=40/m;}
+        px+=dx;py+=dy;if(Math.hypot(ex,ey)<1e-10)break;
+        if(!isFinite(px+py)){bad=true;break;}
+      }
+      if(Math.hypot(px-P.mx,py-P.my)>P.sc*1.05){bad=true;}
+    }
+    if(!bad){
+      for(let k=0;k<3;k++){const o=spdEval(P,px,py,1.2),a=o[2],b=o[3],c=o[4],d=o[5],det=a*d-b*c,ex=tx-o[0],ey=ty-o[1];if(!(Math.abs(det)>1e-20))break;px+=(d*ex-b*ey)/det;py+=(-c*ex+a*ey)/det;}   // (polished)
+      const o=spdEval(P,px,py,1.2);if(Math.hypot(o[0]-tx,o[1]-ty)<1e-6*Math.max(1,dist)&&Math.hypot(px-P.mx,py-P.my)<=lim)return [px,py];
+      if(Math.hypot(px-P.mx,py-P.my)>lim)break;}
+    S=Math.min(1600,S*3);
+  }
+  const q=[NaN,NaN];q.far=true;return q;
+}
+// the places of a lattice point's copies (the whole-repeat shifts of it, k in -1..1 each way) as they lie near a reference: the brush's ghosts on the other places
+function spdGhostQs(L,at,pass){const P=spPar(),out=[];   // pass 0: the nearest, pass 1: the eight beside
+  for(let ky=-1;ky<=1;ky++)for(let kx=-1;kx<=1;kx++){if((kx||ky?1:0)!==pass)continue;const q=spdFrom(P,L[0]+kx*G.W,L[1]+ky*G.H,at,true);if(!q.far)out.push(q);}
+  return out;}
+// the lattice point's place nearest a reference, as a plain [x, y] (far: NaN)
+function spdFromP(P,x,y,ref){return spdFrom(P,x,y,ref);}
+// the screen points along the lattice segment a-b, bent: pieces are split until each is straight to within about half a pixel (the way spLine does, with places that follow on)
+function spdLine(P,a,b,out){
+  const pa=out&&out.length?out[out.length-1]:spdFrom(P,a[0],a[1]);out=out||[pa];const pb=spdFrom(P,b[0],b[1],pa.far?null:pa);   // (a line that goes on from a place already drawn starts there, so a path of lines has no jump between them)
+  if(pa.far||pb.far){out.push(pb);return out;}
+  const rec=(a,pa,b,pb,d)=>{
+    const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],pm=spdFrom(P,m[0],m[1],pa),lx=pb[0]-pa[0],ly=pb[1]-pa[1],L=Math.hypot(lx,ly);
+    if(pm.far){out.push(pb);return;}
+    const dev=L>1e-9?Math.abs((pm[0]-pa[0])*ly-(pm[1]-pa[1])*lx)/L:Math.hypot(pm[0]-pa[0],pm[1]-pa[1]),mid=L>1e-9?((pm[0]-pa[0])*lx+(pm[1]-pa[1])*ly)/(L*L):0.5;
+    if(d<2||d<8&&(dev>0.5||mid<0.2||mid>0.8)){rec(a,pa,m,pm,d+1);rec(m,pm,b,pb,d+1);}else out.push(pb);
+  };
+  rec(a,pa,b,pb,0);return out;
+}
+// the window at a place: a turn plus a size, the nearest to the real screen map there. dL/dp (lattice per pixel) is turned into the real plane by basis(0).
+function spdTangent(P,pt,o,L){
+  const B=P.B,r00=B.a*o[2]+B.c*o[4],r01=B.a*o[3]+B.c*o[5],r10=B.b*o[2]+B.d*o[4],r11=B.b*o[3]+B.d*o[5];
+  let al=(r00+r11)/2,be=(r10-r01)/2;const m=Math.hypot(al,be);if(m<1e-3){al=1e-3*(al||1)/(m||1);be=1e-3*be/(m||1);}   // (a doubled corner: the size goes to nothing; kept from it)
+  return spTangentF(P,pt,[al,be],L);
+}
+function spdWin(c){
+  const P=spPar(),pin=spdRefTmp?null:spdPinOf(P,c),pt=pin?spdFrom(P,c[0]-pin.sh[0],c[1]-pin.sh[1],pin.q,true):spdFrom(P,c[0],c[1],spdRefTmp||spdMakeRef(P));
+  if(!pt.far&&!spdRefTmp)spdPinSet(P,pin,pt,c);
+  if(pt.far){const q=[P.mx+P.sc*0.5,P.my],o=spdEval(P,q[0],q[1]),L=[o[0],o[1]];return spdTangent(P,q,o,L);}
+  const o=spdEval(P,pt[0],pt[1],1.2);return spdTangent(P,pt,o,c);
+}
+// the tangent map at the press or hover for screen() (the flat map that matches the disc to first order there)
+function spdScreen(){
+  const P=spPar();let pt=spPoint(P);const o=spdEval(P,pt[0],pt[1]);
+  if(!(o[6]>0)){pt=[P.mx+P.sc*0.5,P.my];spdEval(P,pt[0],pt[1]);}
+  return spdTangent(P,pt,spdOut,[spdOut[0],spdOut[1]]);
+}
+// the finer atlas (4096 a side) for the disc: when nothing is being dragged, and where the graphics card has room for it (its own limit, and not the software one)
+var spdFineOff=false;
+function spdFine(P){return !spdFineOff&&!(drag&&drag.kind!=='pan')&&spGL&&!spGL.soft&&spGL.gl&&spGL.gl.getParameter(spGL.gl.MAX_TEXTURE_SIZE)>=4096&&spiral.kind==='disc';}
+// the pixels per cell edge at the sharpest place, for the atlas: samples inside 0.9 of the radius
+function spdNeed(P,dpr){
+  let best=0;
+  for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+    const ux=i/3.4,uy=j/3.4;if(ux*ux+uy*uy>0.8)continue;
+    const o=spdEval(P,P.mx+ux*P.sc,P.my+uy*P.sc),det=Math.abs(o[2]*o[5]-o[3]*o[4]);if(!(det>1e-20))continue;
+    const v=1/Math.sqrt(det);if(v>best&&isFinite(v))best=v;
+  }
+  // and close to the middle, where the map enlarges without limit (a doubled corner): the picture is made as fine as the atlas may be for it, down to 0.05 of the radius
+  for(const r of [0.05,0.08,0.12,0.18,0.26])for(let k=0;k<6;k++){const a=k*1.0472+0.3,o=spdEval(P,P.mx+r*P.sc*Math.cos(a),P.my+r*P.sc*Math.sin(a)),det=Math.abs(o[2]*o[5]-o[3]*o[4]);if(!(det>1e-20))continue;const v=1/Math.sqrt(det);if(v>best&&isFinite(v))best=v;}
+  return best*dpr;
+}
+// the size of a cell, in screen pixels, at a screen point
+function spdCell(P,x,y){const o=spdEval(P,x,y),det=Math.abs(o[2]*o[5]-o[3]*o[4]);return det>1e-20?1/Math.sqrt(det):1e9;}
+// --- the pan ---------------------------------------------------------------------------------------------------------------------------------
+// A press outside the disc, the Pan tool or two fingers move the curved space: the disc point taken hold of follows the pointer (an automorphism of the disc).
+const spdMob=(cx,cy)=>{const k=1/Math.sqrt(1-cx*cx-cy*cy);return [k,0,k*cx,k*cy];};   // 0 -> c
+function spdGrab(at){const P=spPar(),v=spdU(P,at);return {pins0:(P.dv.pins||[]).map(p=>p.u.slice()),A0:P.dv.A.slice(),H0:[P.dv.Hm.slice(),P.dv.Ht.slice()],u0:v,an0:P.dv.anchor?P.dv.anchor.slice():null};}
+function spdU(P,at){let ux=(at[0]-P.mx)/P.sc,uy=(at[1]-P.my)/P.sc;const r=Math.hypot(ux,uy);if(r>SPD_HOLD){ux*=SPD_HOLD/r;uy*=SPD_HOLD/r;}const c=Math.cos(P.phi),s=Math.sin(P.phi);return [ux*c+uy*s,-ux*s+uy*c];}
+function spdMove(g,at){
+  const P=spPar(),v=spdU(P,at),h=g.u0;
+  // T = Mob_h * Mob_v^-1 : v -> h ;  A = A0 * T
+  const Mh=spdMob(h[0],h[1]),Mv=spdMob(v[0],v[1]),Mvi=[Mv[0],-Mv[1],-Mv[2],-Mv[3]],T=spdMul([Mh[0],Mh[1],Mh[2],Mh[3],false],[Mvi[0],Mvi[1],Mvi[2],Mvi[3],false]),
+    A=spdMul([g.A0[0],g.A0[1],g.A0[2],g.A0[3],false],T);
+  const n=Math.hypot(A[0],A[1])**2-Math.hypot(A[2],A[3])**2,k=1/Math.sqrt(n);
+  const dv=P.dv;dv.A=[A[0]*k,A[1]*k,A[2]*k,A[3]*k];dv.Hm=g.H0[0].slice();dv.Ht=g.H0[1].slice();
+  // the anchor (u' of the last press) follows the disc: A_new(u'_new) = A_old(u'_old)
+  if(g.pins0&&g.pins0.length){const Ti=spdInvMob(T);dv.pins=g.pins0.map(u=>({u:spdApply([Ti[0],Ti[1],Ti[2],Ti[3],false],u[0],u[1])}));}
+  if(g.an0){const Ti=spdInvMob(T),q=spdApply([Ti[0],Ti[1],Ti[2],Ti[3],false],g.an0[0],g.an0[1]);dv.anchor=q;}
+  spdRebase();
+}
+const spdInvMob=T=>[T[0],-T[1],-T[2],-T[3]];   // the inverse of [[a,b],[b*,a*]] is [[a*,-b],[-b*,a]]: as (a, b) pairs: (conj a, -b)
+// the middle of the picture should stay near the base triangle: when the point at the middle has gone far, the base is changed: fold it back, carry the flat map,
+// take the translation of the flat map modulo the period (so nothing grows on a long journey)
+var spdNoRebase=false;
+function spdRebase(){
+  if(spdNoRebase)return false;
+  const P=spPar(),dv=P.dv,A=dv.A,t=P.D.t,z0=spdApply([A[0],A[1],A[2],A[3],false],0,0);
+  if(Math.hypot(z0[0],z0[1])<0.4)return false;
+  const J=[1,0,0,1],f=spdFold(t,z0[0],z0[1],J,true);if(!f.ok)return false;
+  let Ginv=f.G,Tm=f.Tm.slice(),Tt=f.Tt.slice();
+  if(Ginv[4]){   // an odd number of mirrors: add the mirror in the real axis (the other half of the kite), in the disc and in the flat plane
+    Ginv=spdMul([1,0,0,0,true],Ginv);Tm=[Tm[0],-Tm[1],Tm[2],-Tm[3]];   // T * conj
+  }
+  // A <- Ginv * A (Ginv now turns only);  H <- H * T
+  const A2=spdMul([Ginv[0],Ginv[1],Ginv[2],Ginv[3],false],[A[0],A[1],A[2],A[3],false]),k=1/Math.sqrt(Math.hypot(A2[0],A2[1])**2-Math.hypot(A2[2],A2[3])**2);
+  dv.A=[A2[0]*k,A2[1]*k,A2[2]*k,A2[3]*k];
+  const Hm=dv.Hm,Ht=dv.Ht;
+  dv.Ht=[Hm[0]*Tt[0]+Hm[1]*Tt[1]+Ht[0],Hm[2]*Tt[0]+Hm[3]*Tt[1]+Ht[1]];
+  dv.Hm=[Hm[0]*Tm[0]+Hm[1]*Tm[2],Hm[0]*Tm[1]+Hm[1]*Tm[3],Hm[2]*Tm[0]+Hm[3]*Tm[2],Hm[2]*Tm[1]+Hm[3]*Tm[3]];
+  spdReduce(P);
+  return true;
+}
+// the translation of the pan's flat map, modulo the colour period (in lattice units: whole repeats along each axis)
+function spdReduce(P){
+  const dv=P.dv,Cc=P.D.Cc,det=Cc[0]*Cc[3]-Cc[1]*Cc[2];if(!(Math.abs(det)>1e-12))return;
+  // L offset from the translation, in repeats; whole repeats of the colour period (PW, PH) can be dropped
+  const T=spTable(),lx=Cc[0]*dv.Ht[0]+Cc[1]*dv.Ht[1],ly=Cc[2]*dv.Ht[0]+Cc[3]*dv.Ht[1],px=T.PW*G.W,py=T.PH*G.H,kx=Math.round(lx/px),ky=Math.round(ly/py);
+  if(!kx&&!ky)return;
+  // X shift = Cc^-1 * (kx px, ky py)
+  const sx=(Cc[3]*kx*px-Cc[1]*ky*py)/det,sy=(-Cc[2]*kx*px+Cc[0]*ky*py)/det;dv.Ht=[dv.Ht[0]-sx,dv.Ht[1]-sy];
+}
+// remember where a press was (the place the objects of the tools stay at), in disc coordinates, so a pan carries it along
+function spdAnchor(at){const P=spPar();if(!P.disc)return;const u=spdU(P,at);P.dv.anchor=u;}
+// --- the shader -----------------------------------------------------------------------------------------------------------------------------------
+const SPD_UNI=['uDisc','uMb','uPhi','uDP','uDg','uCirc','uCo','uCn','uHm','uHt','uCc','uJ0'];
+const SPD_GLSL=`
+vec2 cm(vec2 a,vec2 b){return vec2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x);}
+vec2 cd(vec2 a,vec2 b){return vec2(a.x*b.x+a.y*b.y,a.y*b.x-a.x*b.y)/dot(b,b);}
+mat2 rot2(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+mat2 ref2(float f){float c=cos(f),s=sin(f);return mat2(c,s,s,-c);}
+`;
+// the disc's branch of the main program: q is the point in disc radii (y down); sets o and returns
+const SPD_MAIN=`
+  if(uDisc>0.5){
+    float rr=length(q),sd=(1.0-rr)*uSc*uDpr;
+    if(sd<-0.5){o=vec4(uBg,1.0);return;}
+    vec2 qc=rr>0.9995?q*(0.9995/rr):q;
+    float cp=cos(uPhi),sp=sin(uPhi);
+    vec2 uu=vec2(qc.x*cp+qc.y*sp,-qc.x*sp+qc.y*cp);
+    vec2 den=cm(vec2(uMb.z,-uMb.w),uu)+vec2(uMb.x,-uMb.y);
+    vec2 z=cd(cm(uMb.xy,uu)+uMb.zw,den);
+    vec2 dz=cd(vec2(cp,-sp),cm(den,den))/(uSc*uDpr);
+    mat2 Jm=mat2(dz.x,dz.y,-dz.y,dz.x),Tm=mat2(1.0);vec2 Tt=vec2(0.0);bool fin=false;
+    for(int it=0;it<64;it++){
+      float ang=atan(z.y,z.x),jj=floor(ang/uDg.x),a0=ang-jj*uDg.x;bool mir=a0>uDg.y+1e-6,turned=(jj!=0.0)||mir;
+      if(turned){
+        float rz=length(z),an=mir?uDg.x-a0:a0;
+        mat2 Mz=mir?ref2((jj+1.0)*uDg.x):rot2(-jj*uDg.x),ff=mir?ref2(2.0*uDg.w+jj*uDg.z):rot2(jj*uDg.z);
+        z=rz*vec2(cos(an),sin(an));Jm=Mz*Jm;Tm=Tm*ff;
+      }
+      vec2 d=z-uCirc.xy;float d2=dot(d,d);
+      if(d2<uCirc.z){float k=uCirc.z/d2;z=uCirc.xy+k*d;mat2 Rf=mat2(1.0)-2.0*mat2(d.x*d.x,d.y*d.x,d.x*d.y,d.y*d.y)/d2;Jm=k*Rf*Jm;Tt=Tm*vec2(2.0,0.0)+Tt;Tm=Tm*mat2(-1.0,0.0,0.0,1.0);turned=true;}
+      if(!turned){fin=true;break;}
+    }
+    float m=uDP.y,pp=uDP.x;vec2 w=z,q1=(m>1.5)?w:vec2(1.0,0.0),wp=vec2(1.0,0.0);
+    for(int i=0;i<12;i++){if(float(i)<pp)wp=cm(wp,w);}
+    vec2 F=vec2(0.0),Fd=vec2(0.0);
+    for(int n=0;n<12;n++){if(float(n)<uCn){float co=uCo[n];Fd+=co*(m+pp*float(n))*q1;F+=co*q1;q1=cm(q1,wp);}}
+    F=cm(F,w);
+    vec2 X=uHm*(Tm*F+Tt)+uHt,Lp=uJ0+uCc*X;
+    mat2 JL=uCc*uHm*Tm*mat2(Fd.x,Fd.y,-Fd.y,Fd.x)*Jm;
+    vec2 gx=JL[0]*uInvP,gy=JL[1]*uInvP;
+    if(!fin){gx=vec2(30.0);gy=vec2(0.0,30.0);}
+    vec4 c=textureGrad(uTex,Lp*uInvP,gx,gy);
+    vec3 col=mix(uBg,c.rgb,c.a);
+    o=vec4(mix(uBg,col,clamp(sd+0.5,0.0,1.0)),1.0);return;
+  }
+`;
+// the numbers for the shader (called by spSetUp, 07b)
+function spdUniforms(g,P){
+  const gl=g.gl,U=g.U,D=P.D,t=D.t,dv=P.dv;
+  gl.uniform1f(U.uDisc,1);gl.uniform4f(U.uMb,dv.A[0],dv.A[1],dv.A[2],dv.A[3]);gl.uniform1f(U.uPhi,P.phi);gl.uniform2f(U.uDP,t.p,t.m);
+  gl.uniform4f(U.uDg,t.sw,t.hw,t.rf,t.mf);gl.uniform3f(U.uCirc,t.cen[0],t.cen[1],t.r2);
+  const co=new Float32Array(12);t.c.forEach((v,i)=>{co[i]=v;});gl.uniform1fv(U.uCo,co);gl.uniform1f(U.uCn,t.c.length);
+  // (GLSL matrices go column by column; ours are row by row)
+  const m=(a)=>new Float32Array([a[0],a[2],a[1],a[3]]);
+  gl.uniformMatrix2fv(U.uHm,false,m(dv.Hm));gl.uniform2f(U.uHt,dv.Ht[0],dv.Ht[1]);gl.uniformMatrix2fv(U.uCc,false,m(D.Cc));gl.uniform2f(U.uJ0,D.J0[0],D.J0[1]);
+}
 // ---------- Phases 18a and 18b: the Spiral view (branch spiral-view) ----------
 // The design, S, Undo, saving and exports do not know about it. Only draw() (below, and 07) and the way from a screen point to the
 // lattice (toGrid and screen, 05) do. The pattern is rolled up by the complex logarithm: a screen point q (centre = 0) goes to
@@ -2644,7 +3129,7 @@ const say=(t,stay)=>{const st=$('status');clearTimeout(sayTimer);st.classList.re
 // exactly V = m whole repeats along the first side and n along the second. Two centres: w = log((q + c) / (q - c)) with c = 0.47.
 // Rings: n = 0. V must also be a repeat of the colours (spGood asks colour() itself), or a seam of clashing colours would show.
 // Not saved with the design; off after a reload. Function declarations, as 05 and 07 call them before this file runs.
-var spiral={on:false,kind:'one',m:6,n:2,wm:6,wn:2,cache:null,fixKey:null};
+var spiral={on:false,kind:'one',m:6,n:2,wm:6,wn:2,dsz:0,dst:1,dv:null,dj:null,dcfg:null,cache:null,fixKey:null,o:[Math.cos(0.225),Math.sin(0.225),0,0],shade:true};
 function spiralOn(){return !!(spiral&&spiral.on)&&!document.body.dataset.aper;}
 const SP_TURN=Math.PI*2;
 // --- which V are good: the colours must come back after V -----------------------------------------------------------------
@@ -2658,7 +3143,7 @@ function spTable(){
     if(r===undefined){r=true;for(let i=0;i<12&&r;i++)for(let j=0;j<12;j++)if(col(i+12,j+12)!==col(i+12+m,j+12+n)){r=false;break;}ok.set(id,r);}return r;};
   let PW=12,PH=12;for(let i=1;i<=12;i++)if(good(i,0)){PW=i;break;}for(let i=1;i<=12;i++)if(good(0,i)){PH=i;break;}
   const lists={};
-  for(const kind of ['one','two','rings']){const l=[];
+  for(const kind of ['one','two','rings','ball','disc']){const l=[];
     for(let m=1;m<=12;m++)for(let n=-12;n<=12;n++){if(kind==='rings'?n!==0:n===0)continue;if(good(m,n))l.push([m,n]);}
     lists[kind]=l;}
   return spiral.cache={key,good,PW,PH,lists};
@@ -2669,7 +3154,7 @@ function spSnap(kind,wm,wn){
   for(const [m,n] of l){const d=(m-wm)**2+(n-wn)**2;if(d<bd){bd=d;best=[m,n];}}
   return best;
 }
-const SP_WISH={one:[6,2],two:[6,2],rings:[6,0]};
+const SP_WISH={one:[6,2],two:[6,2],rings:[6,0],ball:[6,2],disc:[6,2]};
 // keep (m, n) good for the design now showing (it may have changed kind of repeat or colours since)
 function spFix(){
   const t=spTable(),k=spiral.kind+':'+t.PW+','+t.PH+','+G.W+','+G.H;
@@ -2693,12 +3178,78 @@ function spStep(which,dir){
 // ov: a picture to be saved, {cw, ch, f}: its size in pixels and f, how much bigger than the screen's own units it is (the same view, filled out to its shape)
 function spPar(ov){
   spFix();
+  if(!ov&&spiral.on&&spiral.kind==='disc'&&(!spFlat||spFlat.S!==tileMeta))spFitSync(true);   // (a design opened while the Disc is on opens fitted too)
   const cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W,v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  return {cw,ch,R:Math.min(cw,ch)/2,z:val('zoom')/32,mx:cw/2+panX*pf,my:ch/2+panY*pf,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
-    rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2};
+  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',fr0=ov?null:spFree(),fr=fr0&&(disc||fr0.phone)?fr0:null,R=fr&&(ball||disc)?Math.min(cw/2,fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null;
+  return {cw,ch,R,z,mx:cw/2+panX*pf,my:(fr?fr.cy:ch/2)+panY*pf,disc,D,dv:disc?spdView():null,phi:disc?D.phi0+val('rot')*Math.PI/180:0,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
+    rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2,
+    // the ball (18c): sc is the pixels of the ball's radius (R*0.92 so the whole ball shows at Fit), O its turn (3x3, rows), shade 1 or 0
+    ball,sc:R*z*(ball?SP_BALL_FIT:disc?SPD_FIT:1),O:ball?spMat():null,shade:spiral.shade===false?0:1};
 }
+// On a phone (narrow or low window) the bar covers the lower part: the middle of the picture, and the radius of a ball, are taken from the free space
+// between the top bars and the Curved bar, so the whole ball shows at Fit. Measured when the window, the sheet, the kind or the bar's contents change.
+var spFreeKey=null,spFreeVal=null;
+function spFree(){
+  const bar=$('spBar');if(!spiral.on||bar.hidden)return null;
+  const phone=matchMedia('(max-width:700px),(max-height:500px)').matches;
+  // (on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
+  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone].join();
+  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?62:176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
+  return spFreeVal;
+}
+addEventListener('resize',()=>{spFreeKey=null;});
+// --- the ball (phase 18c) -----------------------------------------------------------------------------------------------------
+// The same flat pattern, rolled onto a sphere seen from the front. A screen point q (the ball's radius = 1) is the point (qx, qy, Z) with
+// Z = sqrt(1 - q^2) towards us; the ball's turn O (3 x 3 from a unit quaternion, spiral.o) takes it to (x, y, z); then a = atanh(y)
+// and b = atan2(z, x) (+ the Turn slider), and flat = (a + ib) * k exactly as for the spiral, so V, the good values and the atlas are the
+// same. That map keeps angles on the ball; only looking at it from the side squashes it towards the rim. The windows (the tools' maths)
+// are a true turn plus a size: the turn of the screen map there, the size of the ball's surface there (1 / sqrt(1 - y^2) of the middle).
+const SP_BALL_FIT=0.92,SP_RIM=0.995,SP_O0=[Math.cos(0.225),Math.sin(0.225),0,0];   // (tilted about 0.45 so one pole shows)
+function spMat(){   // rows of the 3 x 3 turn from the quaternion [w, x, y, z]
+  let [w,x,y,z]=spiral.o;const n=Math.hypot(w,x,y,z)||1;w/=n;x/=n;y/=n;z/=n;
+  return [1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)];
+}
+function spWBall(P,px,py){
+  const sc=P.sc;let qx=(px-P.mx)/sc,qy=(py-P.my)/sc;const r=Math.hypot(qx,qy);
+  if(r>SP_RIM){qx*=SP_RIM/r;qy*=SP_RIM/r;}   // (held just inside the rim)
+  const Z=Math.sqrt(Math.max(1-qx*qx-qy*qy,1e-12)),O=P.O,
+    x=O[0]*qx+O[1]*qy+O[2]*Z,y=O[3]*qx+O[4]*qy+O[5]*Z,z=O[6]*qx+O[7]*qy+O[8]*Z,yc=Math.max(-1+1e-13,Math.min(1-1e-13,y)),
+    a=0.5*Math.log((1+yc)/(1-yc)),b=Math.atan2(z,x)+P.rot,w2=Math.max(1-yc*yc,1e-26),ex=-qx/Z,ey=-qy/Z,
+    vx=[O[0]+O[2]*ex,O[3]+O[5]*ex,O[6]+O[8]*ex],vy=[O[1]+O[2]*ey,O[4]+O[5]*ey,O[7]+O[8]*ey],xz=Math.max(x*x+z*z,1e-26),
+    ax=vx[1]/w2,ay=vy[1]/w2,bx=(x*vx[2]-z*vx[0])/xz,by=(x*vy[2]-z*vy[0])/xz;   // da, db for a step of one ball radius across and down
+  // the window: the turn of this map (its nearest turn-plus-size), the size of the surface: cosh a
+  let dr=(ax+by)/2,di=(bx-ay)/2;const m=Math.hypot(dr,di)||1,s=1/Math.sqrt(w2)/m;dr*=s;di*=s;
+  const E=ax*ax+bx*bx,G=ay*ay+by*by,F=ax*ay+bx*by,big=Math.sqrt((E+G)/2+Math.sqrt((E-G)*(E-G)/4+F*F));
+  return {a,b,dr,di,sc,big,ax,ay,bx,by};
+}
+// a, b (b without the Turn slider) to the screen: the far side has no place: [NaN, NaN] with .far (canvas calls with NaN draw nothing, and a
+// distance to it is never under a hit radius, so far-side marks are neither drawn nor hit; lines are cut at the rim by spLine)
+function spBallFrom(P,a,b){
+  const ch=Math.cosh(a),y=Math.tanh(a),x=Math.cos(b)/ch,z=Math.sin(b)/ch,O=P.O,
+    X=O[0]*x+O[3]*y+O[6]*z,Y=O[1]*x+O[4]*y+O[7]*z,Z=O[2]*x+O[5]*y+O[8]*z;
+  if(Z>=0)return [P.mx+X*P.sc,P.my+Y*P.sc];
+  const q=[NaN,NaN];q.far=true;return q;
+}
+// turning the ball with the pointer (arcball): the ball point taken hold of stays under the pointer
+function spBallOutside(at){const P=spPar();return !!(P.ball||P.disc)&&Math.hypot(at[0]-P.mx,at[1]-P.my)>P.sc;}
+function spBallVec(P,at){const qx=(at[0]-P.mx)/P.sc,qy=(at[1]-P.my)/P.sc,r2=qx*qx+qy*qy;
+  if(r2<=1)return [qx,qy,Math.sqrt(1-r2)];const r=Math.sqrt(r2);return [qx/r,qy/r,0];}
+function spBallGrab(at){if(spiral.kind==='disc')return spdGrab(at);return {o0:spiral.o.slice(),s0:spBallVec(spPar(),at)};}
+function spBallMove(g,at){
+  if(spiral.kind==='disc')return spdMove(g,at);
+  const s1=spBallVec(spPar(),at),s0=g.s0,d=s1[0]*s0[0]+s1[1]*s0[1]+s1[2]*s0[2];
+  let qd=[1+d,s1[1]*s0[2]-s1[2]*s0[1],s1[2]*s0[0]-s1[0]*s0[2],s1[0]*s0[1]-s1[1]*s0[0]];   // turns s1 onto s0
+  if(d<-0.999999)qd=[0,0,1,0];
+  const n=Math.hypot(...qd);qd=qd.map(v=>v/n);const [w,x,y,z]=g.o0,[w2,x2,y2,z2]=qd;
+  const q=[w*w2-x*x2-y*y2-z*z2,w*x2+x*w2+y*z2-z*y2,w*y2-x*z2+y*w2+z*x2,w*z2+x*y2-y*x2+z*w2],m=Math.hypot(...q);
+  spiral.o=q.map(v=>v/m);
+}
+// (the name is older than the disc: true for the two kinds a press outside turns, or moves, the picture)
+function spBallOn(){return spiralOn()&&(spiral.kind==='ball'||spiral.kind==='disc');}
+function spBallReset(){spiral.o=SP_O0.slice();spdReset();}
 // screen point -> w = (a, b) and the derivative dw/dq (complex) of the logarithm there
 function spW(P,px,py){
+  if(P.ball)return spWBall(P,px,py);
   const sc=P.R*P.z,qx=(px-P.mx)/sc,qy=(py-P.my)/sc;
   if(!P.two){const r2=Math.max(qx*qx+qy*qy,1e-30);return {a:0.5*Math.log(r2),b:Math.atan2(qy,qx)+P.rot,dr:qx/r2,di:-qy/r2,sc};}
   const nx=qx+P.c,dx=qx-P.c,n2=Math.max(nx*nx+qy*qy,1e-30),d2=Math.max(dx*dx+qy*qy,1e-30);
@@ -2712,6 +3263,7 @@ function spLat(P,w){
 // the lattice point under a screen point. While a drag is on, the whole number of V that lands nearest the last point it gave:
 // the angle jumps by one V along a ray, and a stroke once round the centre has to stay one piece
 function spiralToGrid(px,py){
+  if(spiral.kind==='disc')return spdToGrid(px,py);   // (the disc is one continuous map: no whole-V shifts)
   const P=spPar();let L=spLat(P,spW(P,px,py));
   if(drag&&drag.from&&drag.kind!=='pan'&&drag.kind!=='size'){
     const ref=drag.sp||drag.from,V=P.Vl,j=Math.round(((ref[0]-L[0])*V[0]+(ref[1]-L[1])*V[1])/(V[0]*V[0]+V[1]*V[1]));
@@ -2725,7 +3277,12 @@ function spiralToGrid(px,py){
 const SP_TILE_MIN=12;
 function spTileEdge(){return Math.sqrt(G.K/S.count*GRID.cellArea);}   // a tile's edge in cell edges
 function spInstances(){
-  const P=spPar(),kk=Math.hypot(P.k[0],P.k[1]),te=spTileEdge();let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;
+  const P=spPar();
+  if(P.disc){   // the disc: the copies round the place of the pointer (a few tiles each way), when a tile there is big enough to be worth a mark
+    const at=spdRefTmp||hover||spdRef(P),o=spdEval(P,at[0],at[1]),te=spTileEdge();
+    if(te*spdCell(P,at[0],at[1])<SP_TILE_MIN)return [];
+    const pad=3*te+G.W,x=o[0],y=o[1];return instancesBox(x-pad,x+pad,y-pad,y+pad);}
+  const kk=Math.hypot(P.k[0],P.k[1]),te=spTileEdge();let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;
   for(let i=0;i<=12;i++)for(let j=0;j<=8;j++){
     const w=spW(P,P.cw*i/12,P.ch*j/8),v=te/(kk*Math.hypot(w.dr,w.di)/w.sc);if(!(v>=SP_TILE_MIN)||!isFinite(v))continue;
     const L=spLat(P,w);if(L[0]<x0)x0=L[0];if(L[0]>x1)x1=L[0];if(L[1]<y0)y0=L[1];if(L[1]>y1)y1=L[1];}
@@ -2733,26 +3290,40 @@ function spInstances(){
   const pad=G.W+G.H;return instancesBox(x0-pad,x1+pad,y0-pad,y1+pad);
 }
 // the size of a cell, in screen pixels, at a screen point (the ghost rings of the brush grow and shrink with it)
-function spCellFn(){const P=spPar(),kk=Math.hypot(P.k[0],P.k[1]);return (x,y)=>{const w=spW(P,x,y);return 1/(kk*Math.hypot(w.dr,w.di)/w.sc);};}
+function spCellFn(){const P=spPar();if(P.disc)return (x,y)=>spdCell(P,x,y);const kk=Math.hypot(P.k[0],P.k[1]);return (x,y)=>{const w=spW(P,x,y);return 1/(kk*Math.hypot(w.dr,w.di)/w.sc);};}
 // the place for putting things in the view: beside the centre, or the middle of the screen when the centre is panned well away
-function spViewMid(){const P=spPar(),sc=P.R*P.z,mid=[P.cw/2,P.ch/2];
+function spViewMid(){const P=spPar(),sc=P.sc,mid=[P.cw/2,P.ch/2];
+  if(P.disc){const q=[P.mx+0.25*sc,P.my];P.dv.anchor=spdU(P,q);return q;}   // (new things are put beside the middle, and that is where the tools look for them)
+  if(P.ball){   // the ball: its middle, or a little to the side when a pole is there
+    const pole=y=>{const X=P.O[3]*y,Y=P.O[4]*y,Z=P.O[5]*y;return Z>0?[P.mx+X*sc,P.my+Y*sc]:null;};
+    const ok=c=>[1,-1].every(y=>{const q=pole(y);return !q||Math.hypot(q[0]-c[0],q[1]-c[1])>0.25*sc;});
+    for(const c of [[P.mx,P.my],[P.mx+0.4*sc,P.my],[P.mx-0.4*sc,P.my],[P.mx,P.my+0.4*sc]])if(ok(c))return c;
+    return [P.mx,P.my];}
   if(Math.min(...(P.two?[-P.c,P.c]:[0]).map(o=>Math.hypot(mid[0]-P.mx-o*sc,mid[1]-P.my)))>0.5*sc)return mid;
   // (two centres: above the middle, between the two, not beside one of them)
   return P.two?[Math.min(P.cw-20,Math.max(20,P.mx)),Math.min(P.ch-20,Math.max(20,P.my-0.6*sc))]:[Math.min(P.cw-20,Math.max(20,P.mx+0.6*sc)),Math.min(P.ch-20,Math.max(20,P.my))];}
 // the screen point used for the tangent: the press (drag.spAt), else the pointer, else a point at 0.6 R
-function spPoint(P){return (drag&&drag.spAt)||hover||[P.cw/2+P.R*0.6,P.ch/2];}
+function spPoint(P){const p=(drag&&drag.spAt)||hover||(P.disc?[P.mx+0.5*P.sc,P.my]:[P.cw/2+P.R*0.6,P.ch/2]);
+  if(P.disc){const dx=p[0]-P.mx,dy=p[1]-P.my,r=Math.hypot(dx,dy),m=P.sc*SPD_HOLD;if(r>m)return [P.mx+dx*m/r,P.my+dy*m/r];}
+  if(P.ball){const dx=p[0]-P.mx,dy=p[1]-P.my,r=Math.hypot(dx,dy),m=P.sc*SP_RIM;if(r>m)return [P.mx+dx*m/r,P.my+dy*m/r];}
+  return p;}
 // The map keeps angles, so near any point it is a turn plus a change of size. This is the flat map (the same kind of object
 // screen() gives) that matches the spiral to first order at that point: P(M, ...toGrid(p)) = p there. Then the brush ring, the push
 // reach, brushPx, drag.M and holding to straighten all work as they do on the flat view.
 function spiralScreen(){
+  if(spiral.kind==='disc')return spdScreen();
   const P=spPar();let pt=spPoint(P),w=spW(P,pt[0],pt[1]);
   if(!(w.dr*w.dr+w.di*w.di<1e12)){pt=[P.cw/2+P.R*0.6,P.ch/2];w=spW(P,pt[0],pt[1]);}
   return spTangent(P,pt,w,spLat(P,w));
 }
 // the tangent flat map at screen point pt (w = spW there), taking lattice point L to pt: L may be any whole V away from the point's own value
 function spTangent(P,pt,w,L){
-  const Dx=[w.dr/w.sc,w.di/w.sc],k=P.k,B=P.B,
-    fx=[k[0]*Dx[0]-k[1]*Dx[1],k[0]*Dx[1]+k[1]*Dx[0]],fy=[-fx[1],fx[0]],
+  const Dx=[w.dr/w.sc,w.di/w.sc],k=P.k;
+  return spTangentF(P,pt,[k[0]*Dx[0]-k[1]*Dx[1],k[0]*Dx[1]+k[1]*Dx[0]],L);
+}
+// the same from fx, the (conformal part of the) change of the real flat plane for one pixel to the right
+function spTangentF(P,pt,fx,L){
+  const B=P.B,fy=[-fx[1],fx[0]],
     Lx=[(B.d*fx[0]-B.c*fx[1])/P.det,(-B.b*fx[0]+B.a*fx[1])/P.det],Ly=[(B.d*fy[0]-B.c*fy[1])/P.det,(-B.b*fy[0]+B.a*fy[1])/P.det],
     dt=Lx[0]*Ly[1]-Ly[0]*Lx[1],a=Ly[1]/dt,c=-Ly[0]/dt,b=-Lx[1]/dt,d=Lx[0]/dt;
   return {a,b,c,d,e:pt[0]-a*L[0]-c*L[1],f:pt[1]-b*L[0]-d*L[1],s:Math.sqrt(Math.abs((a*d-b*c)/P.det))};
@@ -2764,8 +3335,11 @@ function spTangent(P,pt,w,L){
 // Nothing here assumes a spiral for the callers: the Circle Limit disc and the ball will give the same four doors (to lattice: spiralToGrid, from lattice:
 // spiralFrom, tangent window: spiralWin, whole-period shift: spNear), and draw their own shader.
 function spFromP(P,x,y){
+  if(P.disc)return spdFrom(P,x,y);
   const k=P.k,B=P.B,mx=x-P.mid,my=y-P.mid,fx=B.a*mx+B.c*my,fy=B.b*mx+B.d*my,k2=k[0]*k[0]+k[1]*k[1];
-  const a=(fx*k[0]+fy*k[1])/k2,b=(fy*k[0]-fx*k[1])/k2-P.rot,sc=P.R*P.z,e=Math.exp(a),zx=e*Math.cos(b),zy=e*Math.sin(b);
+  const a=(fx*k[0]+fy*k[1])/k2,b=(fy*k[0]-fx*k[1])/k2-P.rot,sc=P.sc;
+  if(P.ball)return spBallFrom(P,a,b);
+  const e=Math.exp(a),zx=e*Math.cos(b),zy=e*Math.sin(b);
   if(!P.two)return [P.mx+zx*sc,P.my+zy*sc];
   // (q + c) / (q - c) = Z  gives  q = c (Z + 1) / (Z - 1)
   const nx=zx+1,dx=zx-1,d2=Math.max(dx*dx+zy*zy,1e-300),qx=P.c*(nx*dx+zy*zy)/d2,qy=P.c*(zy*dx-nx*zy)/d2;
@@ -2775,18 +3349,27 @@ function spiralFrom(x,y){return spFromP(spPar(),x,y);}
 // whole-V shift of lattice point g that lies nearest lattice point ref (the same screen point, the copy near ref)
 function spNear(g,ref){
   if(!spiralOn())return g;
+  if(spiral.kind==='disc')return spdNear(g,ref);
   const P=spPar(),V=P.Vl,j=Math.round(((ref[0]-g[0])*V[0]+(ref[1]-g[1])*V[1])/(V[0]*V[0]+V[1]*V[1]));
   return j?[g[0]+j*V[0],g[1]+j*V[1]]:g;
 }
 // the flat window at lattice point c: the tangent map there, taking c to where c is drawn
 function spiralWin(c){
+  if(spiral.kind==='disc')return spdWin(c);
   const P=spPar(),pt=spFromP(P,c[0],c[1]);let w=spW(P,pt[0],pt[1]);
   if(!(w.dr*w.dr+w.di*w.di<1e12)||!isFinite(pt[0]+pt[1])){const q=[P.cw/2+P.R*0.6,P.ch/2];w=spW(P,q[0],q[1]);return spTangent(P,q,w,spLat(P,w));}
   return spTangent(P,pt,w,c);
 }
 // the screen points along the lattice segment a-b, bent: pieces are split until each is straight to within about half a pixel
 function spLine(a,b,out){
-  const P=spPar(),pa=spFromP(P,a[0],a[1]),pb=spFromP(P,b[0],b[1]);out=out||[pa];
+  const P=spPar();if(P.disc)return spdLine(P,a,b,out);
+  const pa=spFromP(P,a[0],a[1]),pb=spFromP(P,b[0],b[1]);out=out||[pa];
+  if(P.ball&&(pa.far||pb.far)){   // the ball: the part on the far side is left out, the line stops at the rim
+    if(pa.far&&pb.far){out.push(pb);return out;}
+    let lo=pa.far?b:a,hi=pa.far?a:b;   // lo near, hi far
+    for(let i=0;i<40;i++){const m=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2];if(spFromP(P,m[0],m[1]).far)hi=m;else lo=m;}
+    if(pa.far){out.push(spFromP(P,lo[0],lo[1]));return spLine(lo,b,out);}
+    spLine(a,lo,out);out.push(pb);return out;}
   const rec=(a,pa,b,pb,d)=>{
     const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],pm=spFromP(P,m[0],m[1]),lx=pb[0]-pa[0],ly=pb[1]-pa[1],L=Math.hypot(lx,ly);
     const dev=L>1e-9?Math.abs((pm[0]-pa[0])*ly-(pm[1]-pa[1])*lx)/L:Math.hypot(pm[0]-pa[0],pm[1]-pa[1]);
@@ -2810,14 +3393,15 @@ function spPoly(pts){
 // a path through lattice points (flat list x,y,x,y or list of [x,y]) drawn into Path2D/ctx p, bent: moveTo the first unless cont
 function spPath(p,pts,close,cont){
   let first=!cont;
-  const add=q=>{if(first){p.moveTo(q[0],q[1]);first=false;}else p.lineTo(q[0],q[1]);};
+  const add=q=>{if(!(isFinite(q[0])&&isFinite(q[1]))){first=true;return;}if(first){p.moveTo(q[0],q[1]);first=false;}else p.lineTo(q[0],q[1]);};
   const n=pts.length;
-  for(let i=0;i<n;i++){const a=pts[i];if(i===0&&!cont){const q=spFromP(spPar(),a[0],a[1]);add(q);continue;}
-    const prev=pts[i-1]||a,seg=spLine(prev,a);for(let k=1;k<seg.length;k++)add(seg[k]);}
-  if(close&&n>1){const seg=spLine(pts[n-1],pts[0]);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
+  const dsc=spiral.kind==='disc';let last=null;   // (the disc: each piece goes on from where the one before ended)
+  for(let i=0;i<n;i++){const a=pts[i];if(i===0&&!cont){const q=spFromP(spPar(),a[0],a[1]);add(q);last=q;continue;}
+    const prev=pts[i-1]||a,seg=spLine(prev,a,dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);if(seg.length>1)last=seg[seg.length-1];}
+  if(close&&n>1){const seg=spLine(pts[n-1],pts[0],dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
 }
 // what the drawn spiral depends on, for the finished-scene copy (07): not the pointer, which only moves the tangent
-function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d];}
+function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[]),...(P.disc?[P.phi,P.D.bk,P.D.J0[0],P.D.J0[1],...P.dv.A,...P.dv.Hm,...P.dv.Ht]:[])];}
 // --- drawing -----------------------------------------------------------------------------------------------------------
 // 1. One colour period (PW x PH whole repeats) is drawn flat by render() into an atlas canvas, in lattice coordinates (so its left
 //    edge matches its right and its top its bottom). 2. WebGL2 gets it as a repeating, mipmapped texture, and a fragment shader does
@@ -2828,11 +3412,31 @@ var spGL=null,spAtlas=null,spFailed=false;
 const SP_VS='#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.0,1.0);}';
 const SP_FS=`#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D uTex;uniform vec2 uView;uniform float uDpr,uSc,uRot,uTwo,uC;uniform vec2 uMid,uK,uMidL,uInvP,uOff;uniform vec4 uBi;uniform vec3 uBg;
+uniform sampler2D uTex;uniform vec2 uView;uniform float uDpr,uSc,uRot,uTwo,uC;uniform vec2 uMid,uK,uMidL,uInvP,uOff;uniform vec4 uBi;uniform vec3 uBg;uniform float uBall,uShade;uniform mat3 uO;
+uniform float uDisc,uPhi,uCn,uCo[12];uniform vec4 uMb,uDg;uniform vec2 uDP,uHt,uJ0;uniform vec3 uCirc;uniform mat2 uHm,uCc;
 out vec4 o;
+${SPD_GLSL}
 void main(){
   vec2 p=vec2(gl_FragCoord.x+uOff.x,uView.y-gl_FragCoord.y+uOff.y)/uDpr;
   vec2 q=(p-uMid)/uSc,dw;float a,b;
+${SPD_MAIN}
+  if(uBall>0.5){   // the ball (18c): the sphere seen from the front, turned by uO, then a = atanh(y), b = atan(z, x); the derivatives are the full 2 x 2
+    float rr=length(q),sd=(1.0-rr)*uSc*uDpr;
+    if(sd<-0.5){o=vec4(uBg,1.0);return;}
+    vec2 qc=rr>0.999?q*(0.999/rr):q;float zc=sqrt(1.0-dot(qc,qc));
+    vec3 v=uO*vec3(qc,zc),dvx=uO*vec3(1.0,0.0,-qc.x/zc),dvy=uO*vec3(0.0,1.0,-qc.y/zc);
+    float yy=clamp(v.y,-0.9999999,0.9999999),w2=max(1.0-yy*yy,1e-12),xz=max(v.x*v.x+v.z*v.z,1e-12);
+    a=0.5*log((1.0+yy)/(1.0-yy));b=atan(v.z,v.x)+uRot;
+    vec2 wx=vec2(dvx.y/w2,(v.x*dvx.z-v.z*dvx.x)/xz)/(uSc*uDpr),wy=vec2(dvy.y/w2,(v.x*dvy.z-v.z*dvy.x)/xz)/(uSc*uDpr);
+    vec2 f=vec2(uK.x*a-uK.y*b,uK.y*a+uK.x*b);
+    vec2 t=(vec2(uBi.x*f.x+uBi.y*f.y,uBi.z*f.x+uBi.w*f.y)+uMidL)*uInvP;
+    vec2 fx=vec2(uK.x*wx.x-uK.y*wx.y,uK.y*wx.x+uK.x*wx.y),fy=vec2(uK.x*wy.x-uK.y*wy.y,uK.y*wy.x+uK.x*wy.y);
+    vec2 gx=vec2(uBi.x*fx.x+uBi.y*fx.y,uBi.z*fx.x+uBi.w*fx.y)*uInvP,gy=vec2(uBi.x*fy.x+uBi.y*fy.y,uBi.z*fy.x+uBi.w*fy.y)*uInvP;
+    vec4 c=textureGrad(uTex,t,gx,gy);
+    vec3 L=normalize(vec3(-0.45,-0.55,0.7));float d=clamp(dot(vec3(qc,zc),L)/0.8,0.0,1.0);
+    vec3 col=mix(uBg,c.rgb,c.a)*mix(1.0,0.7+0.3*d,uShade);
+    o=vec4(mix(uBg,col,clamp(sd+0.5,0.0,1.0)),1.0);return;
+  }
   if(uTwo<0.5){float r2=max(dot(q,q),1e-30);a=0.5*log(r2);b=atan(q.y,q.x);dw=vec2(q.x,-q.y)/r2;}
   else{vec2 n=q+vec2(uC,0.0),d=q-vec2(uC,0.0);float n2=max(dot(n,n),1e-30),d2=max(dot(d,d),1e-30);
     a=0.5*log(n2/d2);b=atan(q.y*d.x-n.x*q.y,dot(n,d));dw=vec2(n.x/n2-d.x/d2,-q.y/n2+q.y/d2);}
@@ -2854,9 +3458,9 @@ function spiralGL(){
     const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
     const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,SP_VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,SP_FS));gl.linkProgram(pr);
     if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
-    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg','uOff'])U[n]=gl.getUniformLocation(pr,n);
+    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg','uOff','uBall','uShade','uO',...SPD_UNI])U[n]=gl.getUniformLocation(pr,n);
     const tex=gl.createTexture(),an=gl.getExtension('EXT_texture_filter_anisotropic');
-    c.addEventListener('webglcontextlost',e=>{e.preventDefault();spGL=null;spAtlas=null;if(spiralOn()){spiralOff();say('The graphics card let go of the Spiral view, so the flat view is back.');}});
+    c.addEventListener('webglcontextlost',e=>{e.preventDefault();spGL=null;spAtlas=null;if(spiralOn()){spiralOff();say('The graphics card let go of the Curved view, so the flat view is back.');}});
     // no graphics card (the browser's own software WebGL): the shader is drawn at half size and enlarged, or a frame takes 40 ms or more
     const di=gl.getExtension('WEBGL_debug_renderer_info'),rn=String(di?gl.getParameter(di.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));
     spGL={c,gl,pr,U,tex,an,vao:gl.createVertexArray(),upKey:null,w:0,h:0,soft:/swiftshader|llvmpipe|software|microsoft basic/i.test(rn),renderer:rn};
@@ -2866,7 +3470,12 @@ function spiralGL(){
 // the pixels per cell edge (device pixels) the view needs where it is sharpest
 function spNeed(P,dpr){
   const kk=Math.hypot(P.k[0],P.k[1]);let best=0;
-  for(let i=0;i<=10;i++)for(let j=0;j<=6;j++){const w=spW(P,P.cw*i/10,P.ch*j/6),d=Math.hypot(w.dr,w.di)/w.sc,v=1/(kk*d);if(v>best&&isFinite(v))best=v;}
+  // the ball: the same wherever it is turned to (or the atlas would be drawn again while turning): the surface at |y| = 0.9, as seen at the squash of 0.5
+  if(P.ball)return P.sc/(kk*2.3)/0.5*dpr;
+  if(P.disc)return spdNeed(P,dpr);
+  for(let i=0;i<=10;i++)for(let j=0;j<=6;j++){
+    if(P.ball){const dx=(P.cw*i/10-P.mx)/P.sc,dy=(P.ch*j/6-P.my)/P.sc;if(dx*dx+dy*dy>0.8)continue;}   // (the ball: not its rim, which is squashed to nothing)
+    const w=spW(P,P.cw*i/10,P.ch*j/6),d=(w.big||Math.hypot(w.dr,w.di))/w.sc,v=1/(kk*d);if(v>best&&isFinite(v))best=v;}
   return best*dpr;
 }
 // everything the picture in the atlas depends on (not the view): the scene's own key, without where it is looked at
@@ -2876,7 +3485,8 @@ function spAtlasKey(){return sceneStateKey();}
 function spiralAtlas(P,dpr){
   const T=spTable(),B=P.B,l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,LH=T.PH*G.H,
     // (without a graphics card a drag draws a smaller atlas, 1024 a side: the 2048 one takes 20 ms just to hand over; a full one follows on release)
-    lim=spGL&&spGL.soft&&drag&&drag.kind!=='pan'?1024:2048,cap=Math.min(lim/(LW*l1),lim/(LH*l2)),need=Math.max(spNeed(P,dpr),1),key=spAtlasKey(),a=spAtlas;
+    lim=drag&&drag.kind!=='pan'&&(spGL&&spGL.soft||P.disc)?1024:P.disc&&spdFine(P)?4096:2048,   // (the disc: while a stroke or push changes the picture every frame the atlas is the small one too; the fine one follows on release)
+    cap=Math.min(lim/(LW*l1),lim/(LH*l2)),need=Math.max(spNeed(P,dpr),1),key=spAtlasKey(),a=spAtlas;
   const lines=guides&&$('lines').checked;
   let cellpx=a&&Math.min(a.cellpx,cap);
   if(!a||a.cellpx<Math.min(need,cap)*0.9||a.cellpx>need*3&&a.cellpx>4)cellpx=Math.min(cap,2**(Math.ceil(Math.log2(need)*2)/2));
@@ -2905,9 +3515,12 @@ function spUpload(g,cvs,key){
 function spSetUp(g,P,w,h,dpr,ox,oy){
   const {gl,U}=g,T=spTable(),B=P.B,id=1/P.det,bg=rgbOf(nightOn()?'#0a0a0e':'#ffffff').map(v=>v/255);
   gl.viewport(0,0,w,h);gl.useProgram(g.pr);gl.bindVertexArray(g.vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.tex);
-  gl.uniform1i(U.uTex,0);gl.uniform2f(U.uView,w,h);gl.uniform1f(U.uDpr,dpr);gl.uniform1f(U.uSc,P.R*P.z);gl.uniform1f(U.uRot,P.rot);gl.uniform1f(U.uTwo,P.two?1:0);gl.uniform1f(U.uC,P.c);
+  gl.uniform1i(U.uTex,0);gl.uniform2f(U.uView,w,h);gl.uniform1f(U.uDpr,dpr);gl.uniform1f(U.uSc,P.sc);gl.uniform1f(U.uRot,P.rot);gl.uniform1f(U.uTwo,P.two?1:0);gl.uniform1f(U.uC,P.c);
   gl.uniform2f(U.uMid,P.mx,P.my);gl.uniform2f(U.uK,P.k[0],P.k[1]);gl.uniform2f(U.uMidL,P.mid,P.mid);gl.uniform2f(U.uInvP,1/(T.PW*G.W),1/(T.PH*G.H));
   gl.uniform4f(U.uBi,B.d*id,-B.c*id,-B.b*id,B.a*id);gl.uniform3f(U.uBg,bg[0],bg[1],bg[2]);gl.uniform2f(U.uOff,ox,oy);
+  gl.uniform1f(U.uBall,P.ball?1:0);gl.uniform1f(U.uShade,P.shade);gl.uniform1f(U.uDisc,0);
+  if(P.disc)spdUniforms(g,P);
+  if(P.ball){const O=P.O;gl.uniformMatrix3fv(U.uO,false,new Float32Array([O[0],O[3],O[6],O[1],O[4],O[7],O[2],O[5],O[8]]));}
 }
 // A picture of the Spiral view to save, W x H pixels: the view as it is on screen, filled out to this shape about the same middle (like
 // printCanvas for the flat pattern). Its own atlas, as fine as the picture needs up to what the graphics card and memory allow (the
@@ -2936,7 +3549,7 @@ function spiralPicture(W,H,opts){
 }
 function spiralScene(W,H,dpr){
   const g=spiralGL();
-  if(!g){spiralOff();say(spFailed?'The Spiral view needs WebGL 2, and this browser or computer does not have it, so the flat view is back.':'The graphics card let go of the Spiral view, so the flat view is back.');return false;}
+  if(!g){spiralOff();say(spFailed?'The Curved view needs WebGL 2, and this browser or computer does not have it, so the flat view is back.':'The graphics card let go of the Curved view, so the flat view is back.');return false;}
   const {gl,U}=g,P=spPar(),T=spTable(),at=spiralAtlas(P,dpr),sc=g.soft?0.5:1,w=Math.max(1,Math.round(cv.width*sc)),h=Math.max(1,Math.round(cv.height*sc));
   if(g.c.width!==w||g.c.height!==h){g.c.width=w;g.c.height=h;}
   if(g.upKey!==at||g.upVer!==at.ver)spUpload(g,at.cv,at);
@@ -2954,7 +3567,7 @@ const SP_FLAT_NEEDED='Follow the thread needs the flat view, so it is back.';
 function spiralSet(on){
   if(!on){if(spiral.on){spiral.on=false;spiralSync();redraw();}return;}
   if(aperOn()||spiral.on)return;
-  if(!spiralGL()){say(spFailed?'The Spiral view needs WebGL 2, and this browser or computer does not have it.':'The graphics card is not ready for the Spiral view. Try again in a moment.');return;}
+  if(!spiralGL()){say(spFailed?'The Curved view needs WebGL 2, and this browser or computer does not have it.':'The graphics card is not ready for the Curved view. Try again in a moment.');return;}
   if(paintTool==='thread'){setPaintTool('pencil');if(tool==='paint')setTool('push');}
   if(lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   if($('morph').checked){$('morph').checked=false;}
@@ -2962,13 +3575,24 @@ function spiralSet(on){
 }
 // a tool the view cannot do: say so and go back to the flat view (the tool is still chosen)
 function spiralNeedsFlat(){if(!spiralOn())return;spiral.on=false;spiralSync();say(SP_FLAT_NEEDED);}
+// the Disc and the Ball open fitted (whole between the bars, zoom 100%); the flat zoom and pan come back when you leave them
+var spFlat=null;
+function spFitSync(on){
+  const fit=on&&spiral.kind==='disc';
+  if(fit&&spFlat&&spFlat.S!==tileMeta)spFlat=null;   // (another design was opened while the Disc was on: its own flat zoom is kept and it opens fitted too)
+  if(fit&&!spFlat){spFlat={z:val('zoom'),x:panX,y:panY,S:tileMeta};panX=panY=0;setSlider('zoom',32);}
+  else if(!fit&&spFlat){const f=spFlat;spFlat=null;panX=f.x;panY=f.y;setSlider('zoom',f.z);}
+}
 function spiralSync(){
-  const on=!!spiral.on;$('spBar').hidden=!on;
+  const on=!!spiral.on;$('spBar').hidden=!on;spFreeKey=null;spFitSync(on);
   if(typeof viewSync==='function')viewSync();
   if(!on){spiralKeep();return;}
   spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings';
   document.querySelectorAll('[data-spkind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.spkind===spiral.kind));
-  $('spM').textContent=spiral.m;$('spN').textContent=rings?'':spiral.n;$('spTwist').hidden=rings;
+  const disc=spiral.kind==='disc';
+  $('spM').textContent=spiral.m;$('spN').textContent=rings?'':spiral.n;$('spTwist').hidden=rings||disc;$('spArms').hidden=disc;$('spSize').hidden=!disc;$('spStyle').hidden=!disc;
+  if(disc){const D=spdCfg();$('spS').textContent=D.idx+1;$('spSm').disabled=D.idx<=0;$('spSp').disabled=D.idx>=D.count-1;spiral.dsz=D.idx;
+    document.querySelectorAll('[data-spstyle]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.spstyle===D.st));}
   const can=(i,d)=>l.some(p=>(p[i]-[spiral.m,spiral.n][i])*d>0);
   $('spMm').disabled=!can(0,-1);$('spMp').disabled=!can(0,1);$('spNm').disabled=!can(1,-1);$('spNp').disabled=!can(1,1);
   spiralKeep();
@@ -2984,19 +3608,26 @@ var spApplying=false;
 function spiralRead(o){
   if(!o||typeof o!=='object'||Array.isArray(o))return null;
   const k=o.kind,m=o.m,n=o.n;
-  if(!['one','two','rings'].includes(k)||!Number.isInteger(m)||!Number.isInteger(n)||m<1||m>12||n<-12||n>12)return null;
+  if(!['one','two','rings','ball','disc'].includes(k)||!Number.isInteger(m)||!Number.isInteger(n)||m<1||m>12||n<-12||n>12)return null;
   if(k==='rings'?n!==0:n===0)return null;
-  return {kind:k,m,n,on:o.on===true};
+  const r={kind:k,m,n,on:o.on===true},q=o.o;
+  // the ball's turn: four numbers of a unit quaternion; anything else is left out (the usual tilt)
+  if(k==='ball'&&Array.isArray(q)&&q.length===4&&q.every(v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<=1.0001)&&Math.abs(Math.hypot(...q)-1)<0.01)r.o=q.slice();
+  // the disc: its size (a place in the list of sizes, 0 to 15) and style (1 or 2); anything else is left out (the first size, style 1)
+  if(k==='disc'){if(Number.isInteger(o.sz)&&o.sz>=0&&o.sz<=15)r.sz=o.sz;if(o.st===1||o.st===2)r.st=o.st;}
+  return r;
 }
-function spiralApply(r){spiral.kind=r.kind;spiral.wm=spiral.m=r.m;spiral.wn=spiral.n=r.n;spiral.fixKey=null;}
+function spiralApply(r){if(r.kind==='ball')spiral.o=r.o?r.o.slice():SP_O0.slice();if(r.kind==='disc'){spiral.dsz=r.sz||0;spiral.dst=r.st||1;spdReset();}spiral.kind=r.kind;spiral.wm=spiral.m=r.m;spiral.wn=spiral.n=r.n;spiral.fixKey=null;}
 try{const r=spiralRead(JSON.parse(localStorage.getItem(SP_STORE)));if(r)spiralApply(r);}catch(e){}
+// the extra of one kind that is kept: the ball's turn, rounded to 4 places (a unit quaternion)
+function spOwn(){return spiral.kind==='ball'?{o:spiral.o.map(v=>Math.round(v*1e4)/1e4)}:spiral.kind==='disc'?{sz:spiral.dsz|0,st:spiral.dst===2?2:1}:{};}
 // from spiralSync: what the view is now, kept for the device and for the design on screen
 function spiralKeep(){
   if(spApplying||aperOn())return;
   const on=!!spiral.on;
-  if(on){try{localStorage.setItem(SP_STORE,JSON.stringify({kind:spiral.kind,m:spiral.m,n:spiral.n}));}catch(e){}}
+  if(on){try{localStorage.setItem(SP_STORE,JSON.stringify({kind:spiral.kind,m:spiral.m,n:spiral.n,...spOwn()}));}catch(e){}}
   if(typeof tileMeta==='undefined'||!(on||tileMeta.spiral))return;   // a design that never used it carries nothing
-  const now={kind:spiral.kind,m:spiral.m,n:spiral.n,on};
+  const now={kind:spiral.kind,m:spiral.m,n:spiral.n,on,...spOwn()};
   if(tileMeta.spiral&&JSON.stringify(tileMeta.spiral)===JSON.stringify(now))return;
   tileMeta.spiral=now;if(typeof autosave==='function')autosave();
 }
@@ -3010,8 +3641,15 @@ function spiralOpen(r){
 document.querySelectorAll('[data-spkind]').forEach(b=>{b.onclick=()=>{spKind(b.dataset.spkind);spiralSync();redraw();};});
 [['spMm','m',-1],['spMp','m',1],['spNm','n',-1],['spNp','n',1]].forEach(([id,w,d])=>{$(id).onclick=()=>{spStep(w,d);spiralSync();redraw();};});
 $('spOff').onclick=()=>spiralSet(false);
+// the disc: Size (the list of cells, spdSizes) and Style; either one starts the view again from the middle
+[['spSm',-1],['spSp',1]].forEach(([id,d])=>{$(id).onclick=()=>{const D=spdCfg();spiral.dsz=Math.max(0,Math.min(D.count-1,D.idx+d));spdReset();spiralSync();redraw();};});
+document.querySelectorAll('[data-spstyle]').forEach(b=>{b.onclick=()=>{spiral.dst=+b.dataset.spstyle;spdReset();spiralSync();redraw();};});
 Object.assign(document.querySelector('[data-spkind=one]'),{title:'The pattern winds round one point in the middle'});
 Object.assign(document.querySelector('[data-spkind=two]'),{title:'The pattern flows from one point to another, like the lines round two magnets'});
+Object.assign(document.querySelector('[data-spkind=ball]'),{title:'The pattern is wrapped round a ball. Drag outside the ball (or use the Pan tool) to turn it'});
+Object.assign(document.querySelector('[data-spkind=disc]'),{title:'The pattern is folded into a round disc whose tiles get smaller towards the edge, like the prints of Escher. Drag outside the disc (or use the Pan tool) to move around in it'});
+$('spSm').title='Fewer, bigger tiles in the disc';$('spSp').title='More, smaller tiles in the disc';
+document.querySelector('[data-spstyle="1"]').title='Many tiles meet in the middle, in a flower shape';document.querySelector('[data-spstyle="2"]').title='The same number of tiles meet everywhere';
 Object.assign(document.querySelector('[data-spkind=rings]'),{title:'The pattern goes round the middle in rings, with no twist'});
 // ---------- paint layers ----------
 // One pixel layer per species, in the tile's own coordinates, covering -1.5N .. 2.5N.
@@ -5553,7 +6191,7 @@ function selNow(){
   if(sel.art!==S.art){const gs=new Set();for(const r of S.art)gs.add(r.g);if(sel.items.every(it=>gs.has(it.g)))sel.art=S.art;else sel=null;}
   return sel;
 }
-function selClear(){if(sel){sel=null;oldMove=null;redraw();}syncSelBar();}
+function selClear(){if(sel){spdPinsClear();sel=null;oldMove=null;redraw();}syncSelBar();}
 // the box round the picked strokes as they show on screen (level with the screen), with room for their widths
 function selBox(items,M){
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,pad=4;
@@ -5567,7 +6205,27 @@ function selBox(items,M){
 // The Spiral view (07b): a box is kept in lattice units, so it is the same in any view. What is DRAWN and HIT is at the true bent places (PT, 05);
 // the sums of a drag (turn, size, slant, corners) are done in a flat window M (spiralWin) at the box and fixed while the drag is on, so
 // they are the flat code. A function with win=true gives the window's flat places, otherwise the true screen places.
-const selPt=(M,win,x,y)=>win?P(M,x,y):PT(M,x,y);
+const selPt=(M,win,x,y)=>win?P(M,x,y):selDisc()&&sel&&!sel.old?selFlat(M,x,y):PT(M,x,y);
+// The Disc (18c step 2d): the frame is FLAT. A bent frame cannot lie on one sheet near the doubled corners, so it is drawn straight in the tangent window
+// at the object's pinned middle, turned and sized as the object is there, but never under 56 px nor over 60% of the disc (both scaled evenly: f).
+// Handles are hit at the frame's own pixels; turning, sizing and slanting are worked out in the window from the pointer's pixels as ratios to where the
+// handle was pressed (selEq: the window place that matches a pixel of the frame), so a frame bigger or smaller than the object still gives the right answer.
+const selDisc=()=>spiral.kind==='disc'&&spiralOn();
+var selCenKey=null,selCenVal=null;
+function selCen(s,M){const k=s.c[0]+','+s.c[1];if(selCenKey&&selCenKey.M===M&&selCenKey.k===k)return selCenVal;const v=PT(M,...s.c);selCenKey={M,k};selCenVal=v;return v;}
+function selFrameF(s,M){
+  const a=linOf(mArr(M),s.u),b=linOf(mArr(M),s.v),w=2*Math.max(Math.hypot(a[0],a[1]),Math.hypot(b[0],b[1]),1e-9),big=1.2*spPar().sc;
+  return w<56?56/w:w>big?big/w:1;
+}
+function selFrameInfo(s,M){return {f:selFrameF(s,M),cpx:selCen(s,M),cwin:P(M,...s.c)};}
+function selFlat(M,x,y){
+  const s=sel,w=P(M,x,y),w0=P(M,...s.c),d=drag&&drag.sel,fr=d&&d.fr;let f,cp;
+  if(fr&&d.mode!=='move'&&d.mode!=='none'&&d.mode!=='lasso'){f=fr.f;cp=[fr.cpx[0]+f*(w0[0]-fr.cwin[0]),fr.cpx[1]+f*(w0[1]-fr.cwin[1])];}
+  else{f=fr?fr.f:selFrameF(s,M);cp=selCen(s,M);}
+  return [cp[0]+f*(w[0]-w0[0]),cp[1]+f*(w[1]-w0[1])];
+}
+// the window place that matches a pixel of the flat frame
+function selEq(fr,px){return [fr.cwin[0]+(px[0]-fr.cpx[0])/fr.f,fr.cwin[1]+(px[1]-fr.cpx[1])/fr.f];}
 // the window for the box in hand (the tangent at its middle); the plain screen map on the flat view
 function selWin(){return spiralOn()&&sel?spiralWin(sel.c):screen();}
 // the box round some items just made or found, in the window at their middle
@@ -5577,11 +6235,11 @@ function selBoxFor(items){
   return selBox(items,spiralWin(n?[x/n,y/n]:[0,0]));
 }
 // the lattice point the pointer at screen point at is on, in the copy nearest the box (and inside test through the window)
-function selGridAt(s,at){return spNear(toGrid(...at),s.c);}
+function selGridAt(s,at){return spiral.kind==='disc'&&spiralOn()?spdAtObj(at,s.c)||spNear(toGrid(...at),s.c):spNear(toGrid(...at),s.c);}
 // a closed box outline (the box's corners joined by short pieces that bend with the pattern)
 function selBoxPath(s,M,p){
   p=p||new Path2D();
-  if(!spiralOn()){const cs=selCorners(s,M);p.moveTo(...cs[0]);for(const x of cs.slice(1))p.lineTo(...x);p.closePath();return p;}
+  if(!spiralOn()||selDisc()){const cs=selCorners(s,M);p.moveTo(...cs[0]);for(const x of cs.slice(1))p.lineTo(...x);p.closePath();return p;}
   const L=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]]);
   spPath(p,L,true);return p;
 }
@@ -5592,7 +6250,7 @@ function boxFrom(M,x0,y0,x1,y1){
 // the box's corners (screen), top left first, clockwise; and the turning handle
 function selCorners(s,M,win){return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>selPt(M,win,s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]));}
 function selTurnAt(s,M){
-  const c=PT(M,...s.c),t=PT(M,s.c[0]-s.v[0],s.c[1]-s.v[1]),d=Math.hypot(t[0]-c[0],t[1]-c[1])||1;
+  const c=selPt(M,false,...s.c),t=selPt(M,false,s.c[0]-s.v[0],s.c[1]-s.v[1]),d=Math.hypot(t[0]-c[0],t[1]-c[1])||1;
   return {top:t,at:[t[0]+(t[0]-c[0])/d*SEL_TURN,t[1]+(t[1]-c[1])/d*SEL_TURN]};
 }
 // the middle of each side (screen): 0 top, 1 right, 2 bottom, 3 left, with the way along the side and out from the middle
@@ -5751,10 +6409,16 @@ function selTap(p,M,add){
 }
 // ----- the drag (from paintDown, paintMove and paintUp in 08b)
 function selDown(g){
+  const s0=selNow();selFr=selDisc()&&s0&&!s0.old?selFrameInfo(s0,spiralWin(s0.c)):null;
+  selDown0(g);
+  if(selFr&&drag&&drag.sel&&drag.sel.mode!=='lasso')drag.sel.fr=selFr;
+}
+var selFr=null;
+function selDown0(g){
   const s=selNow(),shift=!!drag.shift,spv=spiralOn();let M=drag.M;
   // the Spiral view: the press is taken in the copy of the box nearest it, and the sums are done in a flat window at the box (07b)
   if(spv){if(s)g=spNear(g,s.c);drag.from=drag.last=drag.sp=g;M=drag.M=spiralWin(s?s.c:g);}
-  const p=P(M,...g),pt=spv?PT(M,...g):p;   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
+  const p=P(M,...g),pt=spv?(spiral.kind==='disc'&&drag.spAt?drag.spAt:PT(M,...g)):p,pq=selFr?selEq(selFr,pt):p;   // pq: for the disc, the window place of the pixel pressed (sizing, turning, slanting work from it)   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
   const start=s=>({items:s.items,old:s.old,c:s.c,u:s.u,v:s.v});
   const now=performance.now(),dbl=!!selLastTap&&now-selLastTap.t<=450&&Math.hypot(pt[0]-selLastTap.p[0],pt[1]-selLastTap.p[1])<=10;
   selLastTap={t:now,p:pt};selDot=null;
@@ -5782,24 +6446,25 @@ function selDown(g){
     }
     // hits are tested at the places drawn (true: pt); the sums use the window's places (cs, dots, sd with win = true; the same thing on the flat view)
     const tn=selTurnAt(s,M);
-    if(Math.hypot(pt[0]-tn.at[0],pt[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p,base:start(s),pc:P(M,...s.c)};return;}
+    if(Math.hypot(pt[0]-tn.at[0],pt[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p:pq,base:start(s),pc:P(M,...s.c)};return;}
     const cs=selCorners(s,M),dots=selDots(s,M),csW=spv?selCorners(s,M,true):cs,dotsW=spv?selDots(s,M,true):dots;
     // a dot and a box corner can lie close (a rectangle's corners): the nearer one wins
     let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(pt[0]-dots[i][0],pt[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
     let ci=-1,cd=SEL_HANDLE;for(let i=0;i<4;i++){const d=Math.hypot(pt[0]-cs[i][0],pt[1]-cs[i][1]);if(d<=cd){cd=d;ci=i;}}
-    if(di>=0&&(ci<0||dd<=cd)){selDot={g:s.items[0].g,i:di};drag.sel={mode:'dot',p,base:start(s),i:di,at:dotsW[di],prev:dotsW[(di+dots.length-1)%dots.length]};return;}
+    if(di>=0&&(ci<0||dd<=cd)){selDot={g:s.items[0].g,i:di};drag.sel={mode:'dot',p:pq,base:start(s),i:di,at:dotsW[di],prev:dotsW[(di+dots.length-1)%dots.length]};return;}
     if(ci>=0){
       if(drag.alt&&!s.old){
-        if(s.items.every(it=>cornerish(it.g))){drag.sel={mode:'pull',p,base:start(s),i:ci,corners:csW};return;}
+        if(s.items.every(it=>cornerish(it.g))){drag.sel={mode:'pull',p:pq,base:start(s),i:ci,corners:csW};return;}
         say('Alt+drag pulls one corner of shapes made of corners, such as polygons and rectangles.');
       }
-      drag.sel={mode:'scale',p,base:start(s),corner:csW[ci],pivot:csW[(ci+2)%4]};return;
+      drag.sel={mode:'scale',p:pq,base:start(s),corner:csW[ci],pivot:csW[(ci+2)%4]};return;
     }
     const sd=selSides(s,M),sdW=spv?selSides(s,M,true):sd;
-    for(let i=0;i<4;i++)if(Math.hypot(pt[0]-sd[i].at[0],pt[1]-sd[i].at[1])<=SEL_HANDLE){drag.sel={mode:'slant',p,base:start(s),side:sdW[i],...slantSpan(s,M,sdW[i],sdW[(i+2)%4])};return;}
-    if(selInside(s,M,p)){drag.sel={mode:'move',p,base:start(s)};return;}
+    for(let i=0;i<4;i++)if(Math.hypot(pt[0]-sd[i].at[0],pt[1]-sd[i].at[1])<=SEL_HANDLE){drag.sel={mode:'slant',p:pq,base:start(s),side:sdW[i],...slantSpan(s,M,sdW[i],sdW[(i+2)%4])};return;}
+    if(selInside(s,M,pq)){drag.sel={mode:'move',p,base:start(s)};return;}
   }
   if(selBy==='lasso'&&paintLayer()!==0&&!shift){sel=null;drag.sel={mode:'lasso',pts:[p],tpts:[pt]};return;}
+  if(spv)spdPinsClear();   // (the disc: a new pick is put where the pointer is)
   selTap(p,M,shift);
   // a new pick on the Spiral view: the window moves to the picked thing (the box is made again there) and stays there for the drag
   if(spv&&sel&&!sel.old){M=drag.M=spiralWin(sel.c);sel={...sel,...selBox(sel.items,M)};}
@@ -5808,7 +6473,8 @@ function selDown(g){
   if(sel&&!shift)drag.sel={mode:'move',p:P(M,...g),base:start(sel)};else drag.sel={mode:'none'};
 }
 function selMove(g){
-  const d=drag.sel,M=drag.M,q=P(M,...g);if(!d||d.mode==='none')return;
+  const d=drag.sel,M=drag.M;let q=P(M,...g);if(!d||d.mode==='none')return;
+  if(d.fr&&hover&&d.mode!=='move'&&d.mode!=='lasso')q=selEq(d.fr,hover);   // (the disc: the pointer's pixel, in the window)
   if(d.mode==='lasso'){const l=d.pts[d.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=3){d.pts.push(q);if(d.tpts)d.tpts.push(PT(M,...g));}return;}
   const Ma=mArr(M),st=d.st||drag.start;
   if(d.mode==='slant'){
@@ -5841,7 +6507,7 @@ function selMove(g){
   if(d.mode==='move')Sc=[1,0,0,1,q[0]-d.p[0],q[1]-d.p[1]];
   else if(d.mode==='scale'){
     const P0=d.pivot,vx=d.corner[0]-P0[0],vy=d.corner[1]-P0[1],L2=vx*vx+vy*vy||1;
-    const k=Math.max(0.05,((q[0]-P0[0])*vx+(q[1]-P0[1])*vy)/L2);
+    let k=Math.max(0.05,((q[0]-P0[0])*vx+(q[1]-P0[1])*vy)/L2);
     Sc=[k,0,0,k,P0[0]*(1-k),P0[1]*(1-k)];
   }else{
     let a=Math.atan2(q[1]-d.pc[1],q[0]-d.pc[0])-Math.atan2(d.p[1]-d.pc[1],d.p[0]-d.pc[0]);
@@ -5849,6 +6515,7 @@ function selMove(g){
     const c=Math.cos(a),s=Math.sin(a),[x,y]=d.pc;Sc=[c,s,-s,c,x-c*x+s*y,y-s*x-c*y];
   }
   selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,st,d);
+  if(selDisc()&&sel&&!sel.old)spdWin(sel.c);   // (the Disc: the pin follows the object a step at a time, never one long line across a doubled corner)
 }
 // the selection moved by A (grid units, from where the drag started)
 // d (a drag): the moved strokes are kept live at the end of the list while dragging (drawn on their own over the ready
@@ -5924,7 +6591,8 @@ function selDelete(){
 // the box, its handles and the lasso, drawn over the pattern
 function selDraw(c,M){
   selNew=null;
-  if(spiralOn())M=selWin();   // the Spiral view: the box is drawn bent (selBoxPath), its handles at the true places
+  if(spiralOn())M=selDisc()&&drag&&drag.sel&&drag.sel.fr&&drag.M?drag.M:selWin();   // (the Disc: while the frame is being dragged, the window fixed at the press)
+  // the Spiral view: the box is drawn bent (selBoxPath); on the Disc it is a flat frame (selFlat)
   const look=(p,dash)=>{c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=3;c.stroke(p);c.setLineDash(dash);c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
   if(drag&&drag.sel&&drag.sel.mode==='lasso'){const p=new Path2D(),q=drag.sel.tpts||drag.sel.pts;p.moveTo(...q[0]);for(const x of q)p.lineTo(...x);look(p,[5,4]);return;}
   const s=selNow();if(!s)return;
@@ -5964,7 +6632,7 @@ function selCursor(at){
   if(dots.length&&selEdgeAt(s,M,at))return 'cell';
   const cs=selCorners(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-cs[i][0],at[1]-cs[i][1])<=SEL_HANDLE)return selAlt&&!s.old?'crosshair':i%2?'nesw-resize':'nwse-resize';
   const sd=selSides(s,M);for(let i=0;i<4;i++)if(Math.hypot(at[0]-sd[i].at[0],at[1]-sd[i].at[1])<=SEL_HANDLE)return i%2?'ns-resize':'ew-resize';
-  return selInside(s,M,spiralOn()?P(M,...selGridAt(s,at)):at)?'move':'crosshair';
+  return selInside(s,M,selDisc()?selEq(selFrameInfo(s,M),at):spiralOn()?P(M,...selGridAt(s,at)):at)?'move':'crosshair';
 }
 // the bar: Delete only with something picked; the Tap / Lasso switch
 // the picked pattern strokes (P9d: their brush can be changed)
@@ -6355,7 +7023,7 @@ function clipPut(clip,at,words){
   if(!recs.length){say('There was nothing to put down.');return;}
   if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');
   S.art=S.art.concat(recs);remember(before);
-  const items=gs.map(g=>({g,h:[1,0,0,1,0,0]}));sel={items,...selBoxFor(items),art:S.art};
+  const items=gs.map(g=>({g,h:[1,0,0,1,0,0]}));spdPinsClear();sel={items,...selBoxFor(items),art:S.art};
   refresh();syncSelBar();say(`${words} ${clipN(gs.length)}. Drag to move ${gs.length===1?'it':'them'}; Undo takes ${gs.length===1?'it':'them'} away.`);
 }
 function copyNow(){const clip=clipFrom(selNow());if(!clip)return false;clipKeep(clip);say(`Copied ${clipN(clip.gs.length)}. Paste with Ctrl+V, here or in another design.`);return true;}
@@ -6958,7 +7626,7 @@ function photoPlace(id){
   const before=copy(S);
   if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');
   S.art=S.art.concat(recs);remember(before);
-  const items=[{g,h:[1,0,0,1,0,0]}];sel={items,...selBoxFor(items),art:S.art};
+  const items=[{g,h:[1,0,0,1,0,0]}];spdPinsClear();sel={items,...selBoxFor(items),art:S.art};
   refresh();syncSelBar();
   say('Photo placed in the tile. Drag it to move it; the corners size it and the round knob turns it. Undo takes it away.');
   return true;
@@ -7047,7 +7715,7 @@ function photoFill(){
   if(!map.size)return false;
   const before=copy(S);S.art=artWith(S.art,map);remember(before);
   const items=sel.items.map(i=>now.has(i.g)?{g:now.get(i.g),h:[1,0,0,1,0,0]}:i);
-  sel={items,...selBoxFor(items),art:S.art};refresh();syncSelBar();
+  spdPinsClear();sel={items,...selBoxFor(items),art:S.art};refresh();syncSelBar();
   say('The photo now fills its tile.');return true;
 }
 
@@ -8031,6 +8699,15 @@ function curveDraw(c,M,W,H){
     cFocus=single?{s:same(o.t,I)?o.s:0,t:I}:{s:o.s,t:o.t};}
   // while dragging or nudging, the rig in use already knows which points are tied (building one per frame would be waste)
   const t=cFocus.t,f=curveFlats(cur),Q=p=>PT(M,...ap(t,...p)),spv=spiralOn(),r=cNudge?cNudge.rig:cLive&&cLive.cur===cur?cLive.d.rig:rigOf(cur);
+  if(spv&&spiral.kind==='disc'){   // (the disc: the tile's points are put where the pointer is, and stay on that sheet until the pointer is more than a tile and a half from them)
+    let mx=0,my=0,mn=0;for(const i of cur.lp[cFocus.s])for(const p of cur.P[i]){const a=ap(t,...p);mx+=a[0];my+=a[1];mn++;}
+    const c0=[mx/mn,my/mn];   // (the middle of the tile's points: every point is then within about half a repeat of it)
+    if(!drag){const P=spPar(),pn=spdPinOf(P,c0);if(!(pn&&hover&&Math.hypot(hover[0]-pn.q[0],hover[1]-pn.q[1])<1.5*spTileEdge()*spdCell(P,pn.q[0],pn.q[1])))spdPinsClear();}
+    spiralWin(c0);
+    if(!spdPinOf(spPar(),c0)){   // (the middle is out of reach of the pointer's copy, beside a doubled corner: the tile's own points are tried, nearest the pointer first)
+      const pts=[];for(const i of cur.lp[cFocus.s])for(const p of cur.P[i])pts.push(ap(t,...p));
+      const g=hover?toGrid(...hover):c0;pts.sort((a,b)=>Math.hypot(a[0]-g[0],a[1]-g[1])-Math.hypot(b[0]-g[0],b[1]-g[1]));
+      for(const q of pts.slice(0,12)){spiralWin(q);if(spdPinOf(spPar(),q))break;}}}
   const cls=new Map();cur.sd.forEach(([s,b],i)=>{const k=Math.min(i,b);if(!cls.has(k))cls.set(k,CURVE_COLS[cls.size%CURVE_COLS.length]);});
   c.lineCap=c.lineJoin='round';
   for(const i of cur.lp[cFocus.s]){
@@ -8955,7 +9632,7 @@ let tileMeta={};
 // pm: nothing = the whole design (files, My designs, the clipboard), with its pictures; 'light' = autosaves and the kept design of the other mode: the ids of the pictures only (they are kept apart, 08k);
 // 'none' = links: the photos are left out
 const project=(pm)=>{const art=pm==='none'?S.art.filter(r=>r.g.k!=='photo'):S.art,T=art===S.art?S:{...S,art};return wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(art.length||!plainLayers(S)?{art:{...artSave(art,!!G.fixed),...layersSave(T)}}:{}),...picFields(art,pm),
-  view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},spiralOn()?{...tileMeta,spiral:{kind:spiral.kind,m:spiral.m,n:spiral.n,on:true}}:tileMeta);};   // (in the Spiral view the design is written as left in it, even if it was opened or begun flat)
+  view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},spiralOn()?{...tileMeta,spiral:{kind:spiral.kind,m:spiral.m,n:spiral.n,on:true,...spOwn()}}:tileMeta);};   // (in the Spiral view the design is written as left in it, even if it was opened or begun flat)
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
   const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
@@ -9232,7 +9909,7 @@ function finish(){
   fadeUi(false);
   if(!drag)return;
   const d=drag;drag=null;
-  if(d.kind==='pan'){cv.style.cursor=tool==='pan'||spaceHeld?'grab':'crosshair';return;}
+  if(d.kind==='pan'){if(d.ball)spiralKeep();cv.style.cursor=tool==='pan'||spaceHeld?'grab':'crosshair';return;}
   if(d.kind==='size'){redraw();return;}  // P9j: resizing changes nothing else
   if(d.kind==='curve'){curveUp(d);return;}
   if(d.kind==='draw')paintUp(d);
@@ -9266,11 +9943,14 @@ cv.onpointerdown=e=>{
   if(pointers.size===2){// two fingers zoom and move the view: abandon the stroke the first finger started
     dropStroke();
     const [a,b]=[...pointers.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid),m0:mid};redraw();return;}
+    pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid),m0:mid};
+    if(spBallOn())pinch.ball=spBallGrab(mid);   // the ball: two fingers turn it and zoom it
+    redraw();return;}
   if(pointers.size>1)return;
   // moving the view: the Pan tool, Space held down, or the middle mouse button
   if(e.button===5)penRub();
-  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)){e.preventDefault();drag={kind:'pan',at:pos(e)};cv.style.cursor='grabbing';return;}
+  // (the ball: a press outside it, or the Pan tool anywhere, turns it)
+  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)||spBallOn()&&spBallOutside(pos(e))){e.preventDefault();drag={kind:'pan',at:pos(e)};if(spBallOn())drag.ball=spBallGrab(pos(e));cv.style.cursor='grabbing';return;}
   if(lassoOn){lasso=[pos(e)];redraw();return;}
   if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (Pattern, under More settings) to edit.');return;}
   say('');
@@ -9290,7 +9970,7 @@ cv.onpointerdown=e=>{
   // P9j: hold Ctrl and drag sideways to change the brush size (a big ring and the number show it)
   if(kind==='draw'&&(e.ctrlKey||e.metaKey)&&paintTool!=='select'){drag={kind:'size',at:pos(e),x:pos(e)[0],p0:val('pen')};redraw();return;}
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey};minHit=false;
-  if(spiralOn())drag.spAt=pos(e);
+  if(spiralOn()){drag.spAt=pos(e);spdAnchor(pos(e));spdTrackStart(pos(e));}
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
@@ -9299,10 +9979,13 @@ cv.onpointermove=e=>{
   if(e.pointerType==='touch'&&!pointers.has(e.pointerId))return;
   if(e.pointerType==='pen')penInfo(e);
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
+  if(drag&&drag.spT)spdTrackMove(hover);
   if(corners)corners.shift=e.shiftKey;
+  if(pinch&&pinch.ball&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);spBallMove(pinch.ball,[(a[0]+b[0])/2,(a[1]+b[1])/2]);redraw();return;}
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
     zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2],pinch);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
+  if(drag&&drag.kind==='pan'&&drag.ball){spBallMove(drag.ball,hover);redraw();return;}
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
   if(drag&&drag.kind==='size'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(drag.p0*Math.exp((hover[0]-drag.x)/120)*100)/100)));redraw();return;}
   if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
@@ -9325,7 +10008,7 @@ cv.onpointermove=e=>{
 };
 cv.onpointerup=cv.onpointercancel=e=>{
   if(!pointers.delete(e.pointerId))return; // a hand resting on the screen while a pen draws was never counted
-  if(pinch){if(!pointers.size)pinch=null;return;}
+  if(pinch){if(!pointers.size){if(pinch.ball)spiralKeep();pinch=null;}return;}
   if(lasso){const pts=lasso;lasso=null;lassoOn=false;$('lasso').setAttribute('aria-pressed',false);
     if(e.type==='pointerup'&&pts.length>5)fitOpen(maskFromPoints(pts));redraw();return;}
   finish();
@@ -9334,6 +10017,7 @@ cv.onpointerleave=()=>{hover=null;cAdd=null;redrawHover();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
 // zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
 function zoomAt(z,g,at,base){
+  if(spiralOn()&&spiral.kind==='disc'){setSlider('zoom',z);return;}   // the disc: plain size about the middle
   if(spiralOn()){  // the Spiral view (07b): a plain magnification about the point under the pointer, which keeps it where it is
     const z0=base?base.z:val('zoom'),a0=base?base.m0:at;setSlider('zoom',z);const k=val('zoom')/z0,mx=cv.clientWidth/2+panX,my=cv.clientHeight/2+panY;
     panX=at[0]+(mx-a0[0])*k-cv.clientWidth/2;panY=at[1]+(my-a0[1])*k-cv.clientHeight/2;return;}
@@ -9344,7 +10028,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();
   const at=pos(e);zoomAt(val('zoom')*Math.exp(-e.deltaY*0.001),toGrid(...at),at);},{passive:false});
 
 $('undo').onclick=undo;$('redo').onclick=redo;
-$('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);};
+$('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);spBallReset();if(spBallOn())spiralKeep();redraw();};
 // Before replacing work, ask first (Undo would bring it back too, but that is easy to miss)
 let asking=null;
 // R1: replacing work no longer asks: the design is kept in My designs first, and a note offers Undo.
@@ -9554,26 +10238,39 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colou
 // tile, in kaleidoscopes) show where the same paint lands. Called by draw() while painting.
 const GHOSTS_MAX=600;
 function paintCursor(c,M,W,H){
+  if(spBallOn()&&hover&&!drag&&spBallOutside(hover))return;   // (outside the ball a press turns it: no brush ring)
+  const spdWas=spdRefTmp;try{paintCursor1(c,M,W,H);}finally{spdRefTmp=spdWas;}
+}
+function paintCursor1(c,M,W,H){
   const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
   const sizing=drag&&drag.kind==='size',at=sizing?drag.at:steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*bu()*M.s*pressure);
+  if(spiral.kind==='disc'&&spiralOn())spdRefTmp=at;   // (the disc: the ring and the ghosts are the places nearest the brush)
   const r=t==='spray'?2*bp:t==='stamp'||ownStamp()?Math.max(8,val('pen')*bu()*M.s*3.5):t==='fill'||t==='pick'||t==='thread'?4:Math.max(1.5,bp/2);
   const sf=t==='erase'?val('esoft')/100:t==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
-  const ring=(p,rad)=>{p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
+  // (the ball: the ring is a circle in the tangent window, drawn where it lies on the ball, so it squashes towards the rim)
+  const ring=(p,rad)=>{
+    if(spBallOn()&&!sizing&&!(spiral.kind==='disc'&&rad<0.1*spPar().sc)){const g0=toGrid(...at),det=M.a*M.d-M.b*M.c;
+      for(let i=0;i<=48;i++){const t=i*Math.PI/24,x=rad*Math.cos(t),y=rad*Math.sin(t),q=spiralFrom(g0[0]+(M.d*x-M.c*y)/det,g0[1]+(-M.b*x+M.a*y)/det);i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);}
+      p.closePath();return;}
+    p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
     c.setLineDash(dash);c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
   // ghosts first, under the brush
   if(guides&&$('ghosts').checked&&t!=='pick'){
     const g=toGrid(...at),o=ownerAt(g[0],g[1]),local=ap(inv(o.t),g[0],g[1]),Js=innerMaps(),p=new Path2D();let n=0;
     const items=single?shapes().map((_,s)=>({s,g:I})):instancesSeen(M,W,H),spv=spiralOn(),cell=spv?spCellFn():null,c0=spv?cell(at[0],at[1]):1,seen=spv?new Set():null;
-    outer:for(const it of items){if(it.s!==o.s)continue;
-      for(const J of Js){const q=PT(M,...ap(it.g,...ap(J,...local)));
+    const gt0=performance.now();
+    outer:for(const pass of spv&&spiral.kind==='disc'?[0,1]:[0])for(const it of items){if(it.s!==o.s)continue;
+      if(pass&&spv&&spiral.kind==="disc"&&performance.now()-gt0>5)break;   // (the disc: the way back of each copy costs, so the ghosts get 8 ms a frame)
+      for(const J of Js){const Lq=ap(it.g,...ap(J,...local));
+       for(const q of spv&&spiral.kind==='disc'?spdGhostQs(Lq,at,pass):[PT(M,...Lq)]){
         if(Math.abs(q[0]-at[0])<1&&Math.abs(q[1]-at[1])<1)continue;
         // (the Spiral view: a ring is as big there as the brush is, so it grows and shrinks with the cells; none on a tile under 12 px, and each place once)
         const rq=spv?r*cell(q[0],q[1])/c0:r;
         if(spv&&(!(rq>=1.2)||cell(q[0],q[1])*spTileEdge()<SP_TILE_MIN||!(rq<W)))continue;
         if(q[0]<-rq||q[1]<-rq||q[0]>W+rq||q[1]>H+rq)continue;
         if(spv){const k=Math.round(q[0]*2)+','+Math.round(q[1]*2);if(seen.has(k))continue;seen.add(k);}
-        if(++n>GHOSTS_MAX)break outer;p.moveTo(q[0]+rq,q[1]);p.arc(q[0],q[1],rq,0,2*Math.PI);}}
+        if(++n>GHOSTS_MAX)break outer;p.moveTo(q[0]+rq,q[1]);p.arc(q[0],q[1],rq,0,2*Math.PI);}}}
     if(n&&n<=GHOSTS_MAX)look(p,[],0.5);
     paintCursor.ghosts=n<=GHOSTS_MAX?n:0;
   }else paintCursor.ghosts=0;
@@ -11372,7 +12069,7 @@ Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your
 Object.assign($('magicBtn'),{title:'Magic brushes: vine, and pattern brushes you make'});Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles, ellipses and freehand shapes'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of shapes instead of only outlining them'});
-document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=spiral]').title='Roll the pattern up into a spiral you can still draw, push and select on, and save as a picture';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
+document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=spiral]').title='Bend the pattern into a spiral, a ball or a disc that you can still draw, push and select on, and save as a picture';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
 
 fresh(32,'p1',1);syncAngle();
 try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}
@@ -13004,7 +13701,7 @@ function shutOutside(win){
 // ----- windows and pop-ups move: drag one by its top strip to see the pattern behind it (computers; on phones they are
 // sheets). It stays where it was put during the visit; a double-click on the strip puts it back. The grey behind a window
 // clears once it is moved (.moved), since it was moved to look at the pattern.
-const MOVERS={newWin:'header',desWin:'header',xwin:'header',codeWin:'header',apart:'header',look_:'header',fitWin:'header',keys:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
+const MOVERS={newWin:'header',desWin:'header',xwin:'header',codeWin:'header',apart:'header',look_:'header',fitWin:'header',keys:'header',readWin:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
   repPop:'header',explorePop:'header',colourPop:'header',brushGal:'header',objectsPop:'header'};
 function winMove(el,x,y){
   // the strip can always be reached: some of it stays on screen, and never above the top
@@ -13039,6 +13736,7 @@ function menuSync(){
 for(const b of document.querySelectorAll('[data-menu]'))b.onclick=()=>{
   const k=b.dataset.menu;if(k==='prefs'){prefsOpen();return;}
   if(k==='ideas'){popBack();ideasOpen();return;}
+  if(k==='read'){popBack();readOpen();return;}
   popBack();
   if(k==='clear'){$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');}
   else $(k).click();
@@ -14112,7 +14810,7 @@ function xDraw(){
     const [W,H]=xPixels(),r=Math.min(1,480/Math.max(W,H)),w=Math.max(1,Math.round(W*r)),h=Math.max(1,Math.round(H*r));
     src=xShot(ap?X.patternCanvas(w,h):xSpiralPic()?(spiralPicture(w,h)||printCanvas(w,h,false)):printCanvas(w,h,xKind==='colouring'));
     if(xKind==='pattern'||xKind==='colouring'){info=`${W} x ${H} pixels`+(xPick[xKind]==='screen'?' (as on screen)':'');maker=printSizes(W,H);}
-    if(xKind==='colouring'&&spiralOn())maker.push(['The page is the flat pattern: only the pattern picture follows the Spiral view.',false]);
+    if(xKind==='colouring'&&spiralOn())maker.push(['The page is the flat pattern: only the pattern picture follows the Curved view.',false]);
     if(xKind==='colouring')maker.push(coloursText(false));
   }else if(xKind==='tile'){
     src=xShot(ap?X.tileCanvas():tileCanvas());info='About 1200 pixels across, with a see-through background';
@@ -14125,7 +14823,7 @@ function xDraw(){
     info=xKind==='3d'?`${xSolid?'Solid tile':'Cutter'}, ${mmText(w,h)}, ${val(ap?'adepth':'depth')} mm tall`:`Printed at full size: ${mmText(w,h)}`;
     maker=makerNotes(ap);
   }
-  if(spiralOn()&&['tile','svg','3d','kit','patsvg'].includes(xKind))maker=[...maker,['These are the flat tile: the Spiral view only changes the pattern picture.',false]];
+  if(spiralOn()&&['tile','svg','3d','kit','patsvg'].includes(xKind))maker=[...maker,['These are the flat tile: the Curved view only changes the pattern picture.',false]];
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
   $('xGo').disabled=xKind==='kit'&&kitNone;
   img.src=src;$('xInfo').textContent=info;
@@ -14142,7 +14840,7 @@ $('xGo').onclick=()=>{
     const [W,H]=xPixels(),blank=xKind==='colouring';$('xDone').textContent='Making the picture…';
     setTimeout(()=>{
       if(ap)png(X.patternCanvas(W,H),X.file()+`-pattern-${W}x${H}.png`);
-      else if(xSpiralPic()){const c=spiralPicture(W,H);if(c)png(c,`monotile-spiral-${W}x${H}.png`);else{$('xDone').textContent='The graphics card could not make the spiral picture, so the flat pattern is saved.';png(printCanvas(W,H,false,true),`monotile-pattern-${W}x${H}.png`);}}
+      else if(xSpiralPic()){const c=spiralPicture(W,H);if(c)png(c,`monotile-spiral-${W}x${H}.png`);else{$('xDone').textContent='The graphics card could not make the curved picture, so the flat pattern is saved.';png(printCanvas(W,H,false,true),`monotile-pattern-${W}x${H}.png`);}}
       else png(printCanvas(W,H,blank,true),blank?`monotile-colouring-page-${W}x${H}.png`:`monotile-pattern-${W}x${H}.png`);},30);
   }
   else if(xKind==='tile')png(ap?X.tileCanvas():tileCanvas(),ap?X.file()+'-tile.png':'monotile.png');
@@ -14853,7 +15551,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
 
   command('repeat',G3,'How the tiles repeat','r',cmdRepeat,{open:1,ed:'both',was:'Pattern',words:'symmetry mirrors turns library kind wallpaper group detail tiling',at:'#repeatBtn'});
   command('one',G3,'One tile alone, or the whole pattern','o',()=>setView(!single),{words:'single isolate view',at:'[data-view=one],[data-view=all]'});
-  command('spiral',G3,'Spiral view','',()=>spiralSet(!spiral.on),{words:'swirl roll round rings centre curved twist arms',tip:'Roll the pattern up into a spiral you can still draw, push and select on, and save as a picture',at:'[data-view=spiral]'});
+  command('spiral',G3,'Curved view','',()=>spiralSet(!spiral.on),{words:'spiral swirl roll round rings centre curved bend twist arms ball globe sphere planet disc circle limit escher hyperbolic',tip:'Bend the pattern into a spiral, a ball or a disc that you can still draw, push and select on, and save as a picture',at:'[data-view=spiral]'});
   command('viewpop',G3,'View settings','',()=>{if(phone())cmdShow(aperOn()?'azoom':'zoom','View settings');else popOpen('view',true);},{ed:'both',open:1,words:'rotate turn zoom outlines mirror marks jelly metamorphosis',at:'#viewBtn'});
   command('guides',G3,'Hide or show guides',"'",toggleGuides,{ed:'both',words:'outlines labels lines marks eye',at:'#guides'});
   command('tilecols',G3,'Tile colours','',()=>{if($('tilesPop').hidden)$('tilesBtn').click();},{ed:'both',open:1,words:'theme mix palette scheme night',at:'#tilesBtn'});
@@ -14889,6 +15587,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('keys',G5,'Keyboard shortcuts, and changing them','?',()=>keysOpen(),{ed:'both',words:'help hotkeys bindings list',at:'#help,[data-menu=help]'});
   command('prefs',G5,'Settings','',()=>prefsOpen(),{ed:'both',open:1,words:'preferences options fade ghost cursors straighten wheel finger pen',at:'[data-menu=prefs]'});
   command('ideas',G5,'Suggest an idea','',()=>ideasOpen(),{ed:'both',words:'feedback suggestion feature request wish github discussion vote bug problem',at:'[data-menu=ideas]'});
+  command('read',G5,'Further reading','',()=>readOpen(),{ed:'both',open:1,words:'credits sources books papers who made about escher penrose kaplan history references',at:'[data-menu=read]'});
   command('look',G5,'Light or dark','',()=>$('look').click(),{ed:'both',words:'theme night mode appearance',at:'[data-menu=look]'});
   command('menu',G5,'Menu','',()=>{if(phone())$('moreBtn').click();else popOpen('menu',true);},{open:1,ed:'both',was:'More',words:'clear open save',tip:'Clear the drawing, save a version, open a file, light or dark'});
 }
@@ -15013,6 +15712,9 @@ function keyMoved(k,c){
 
 // ----- the shortcut window: click a key, press another -----
 let keyWait=null;   // {id,i}: the key being changed; with k too while asking about a key another command has
+// Further reading: the people whose published ideas the app builds on, and where to read more (plain markup in page.html; README has the same list)
+function readOpen(){$('readWin').showModal();$('readScroll').scrollTop=0;$('readTitle').focus();}
+$('spInfo').onclick=$('repNoteRead').onclick=()=>readOpen();
 function keysOpen(){keyWait=null;keyNote('');keysShow();$('keys').showModal();$('keysTitle').focus();}
 function keysShow(){
   const list=$('keyList'),more=$('keyMore');list.replaceChildren();more.replaceChildren();

@@ -92,6 +92,28 @@ Press `Ctrl+K` in the app to find anything by typing a word, and `?` to see the 
 - **Saving:** designs are saved in the browser (local storage and IndexedDB) and as small JSON files. Older
   saved files still open.
 
+## Further reading
+
+The people below did the hard thinking. They have no part in this project, and any mistakes in it are ours.
+
+**Ideas this app builds on**
+- [An aperiodic monotile](https://cs.uwaterloo.ca/~csk/hat/), Smith, Myers, Kaplan and Goodman-Strauss, 2023. The hat: the first single shape found that covers the plane but never repeats.
+- [A chiral aperiodic monotile](https://arxiv.org/abs/2305.17743), Smith, Myers, Kaplan and Goodman-Strauss, 2023. The spectre, which never needs its mirror image. Our hat and spectre patterns follow their rules.
+- [Penrose tilings](https://en.wikipedia.org/wiki/Penrose_tiling), Roger Penrose, 1970s. The rhombs, and the kite and dart.
+- [Ammann and Beenker tilings](https://en.wikipedia.org/wiki/Ammann%E2%80%93Beenker_tiling), Robert Ammann and F. P. M. Beenker. Patterns that never repeat, made of squares and rhombs.
+- [The 17 kinds of repeat](https://en.wikipedia.org/wiki/Wallpaper_group), Evgraf Fedorov, 1891. The proof that a repeating pattern can only repeat in 17 ways. The Repeat cards are sorted by them.
+- [Harmonice Mundi](https://en.wikipedia.org/wiki/Harmonice_Mundi), Johannes Kepler, 1619. His book on harmony, with a part on shapes that fit together. Some of the exact patterns in the app are in it.
+- [Escher-like Spiral Tilings](https://isohedral.ca/escher-like-spiral-tilings/), Craig S. Kaplan, 2019. How to roll any repeating pattern into a spiral. Our spirals start from this idea.
+- [Hyperbolization of Euclidean Ornaments](https://www.combinatorics.org/ojs/index.php/eljc/article/view/v16i2r12), Martin von Gagern and Jürgen Richter-Gebert, 2009. Turning a flat pattern into one that fits a disc. Our disc builds on this and on the next one.
+- [The Smooth Power of the “Neandertal Method”](https://arxiv.org/abs/2507.07569), Aaron Montag, Tim Reinhardt and Jürgen Richter-Gebert, 2025. A simple way to do it well, dot by dot.
+
+**If you want to know more**
+- [Escher in The Palace](https://www.escherinhetpaleis.nl/en/about-escher/escher-today), a museum in The Hague. About M. C. Escher, whose fish, birds and Circle Limit prints made patterns like these famous.
+- [Tilings and Patterns](https://en.wikipedia.org/wiki/Tilings_and_patterns), Branko Grünbaum and G. C. Shephard, 1987. The big book on the subject, with hundreds of pictures. This link is about the book.
+- [The Mathematical Structure of Escher’s Print Gallery](https://pub.math.leidenuniv.nl/~smitbde/papers/2003-de_smit-lenstra-escher.pdf), B. de Smit and H. W. Lenstra Jr., 2003. The hidden spiral in Escher’s strangest picture, and what belongs in its empty middle.
+- [An Algorithm to Generate Repeating Hyperbolic Patterns](https://www.d.umn.edu/~ddunham/dunisam07.pdf), Douglas Dunham. Drawing Circle Limit patterns by computer.
+- [Creation of Hyperbolic Ornaments](https://mediatum.ub.tum.de/1210572), Martin von Gagern, 2014. A whole book on drawing patterns on a disc, live.
+
 ## For developers
 
 - The code lives in small pieces: `src/page.html` (markup and styles) and `src/js/NN-name.js` (the script, in

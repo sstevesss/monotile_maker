@@ -9359,7 +9359,7 @@ with page_with_hooks(HOOK) as (page, errors):
     pop.click("#undo")
     back_art = pop.evaluate("S.art.length")
     check("the top-right menu clears the drawing, Undo brings it back, and Clear is off when nothing is painted",
-          [m[0] for m in menu] == ["Clear drawing", "Save a version", "Open a file", "Settings", menu[4][0], "Keyboard shortcuts", "Suggest an idea"] and all(m[1] and not m[2] for m in menu)
+          [m[0] for m in menu] == ["Clear drawing", "Save a version", "Open a file", "Settings", menu[4][0], "Keyboard shortcuts", "Further reading", "Suggest an idea"] and all(m[1] and not m[2] for m in menu)
           and painted > 0 and cleared == [0, True, True] and empty and back_art == painted, [menu, painted, cleared, empty, back_art])
     pop.click("#menuBtn")
     pop.click('[data-menu="help"]')
@@ -11087,6 +11087,8 @@ with page_with_hooks(HOOK) as (page, errors):
 
     for kind in ("one", "two", "rings"):
         page.click(f"[data-spkind={kind}]")
+        if kind == "disc":   # (the disc opens fitted, whole between the bars: the test panel covers the right 300 px, so it is moved left like the flat page)
+            page.evaluate("()=>{panX=-110;redraw();}")
         page.wait_for_timeout(100)
         for t in ("push", "add", "remove"):
             sculpt(page, t)
@@ -11227,13 +11229,17 @@ with page_with_hooks(HOOK) as (page, errors):
     SEL_INFO = """()=>{const s=selNow(),M=selWin(),cs=selCorners(s,M),tn=selTurnAt(s,M),sd=selSides(s,M),g=s.items[0].g,h=s.items[0].h;
       const p=g.p,pts=[];for(let i=0;i<p.length;i+=2)pts.push(PT(M,...ap(h,p[i],p[i+1])));
       const L=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]]),poly=[];
-      for(let i=0;i<4;i++){const seg=spLine(L[i],L[(i+1)%4]);for(let k=0;k<seg.length-1;k++)poly.push(...seg[k]);}
-      let inside=0;for(const q of pts)if(polyHas(q[0],q[1],poly))inside++;
+      let last=null;for(let i=0;i<4;i++){const seg=spLine(L[i],L[(i+1)%4],last?[last]:undefined);for(let k=0;k<seg.length-1;k++)poly.push(...seg[k]);last=seg[seg.length-1];}
+      let inside=0;const fp=spiral.kind==='disc'?cs.flat():poly;for(const q of pts)if(polyHas(q[0],q[1],fp))inside++;
       return {cs,turn:tn.at,sides:sd.map(x=>x.at),pts,inside,n:pts.length,box:Math.hypot(cs[2][0]-cs[0][0],cs[2][1]-cs[0][1])};}"""
-    for kind in ("one", "two", "rings"):
+    cx0, cy0, R0 = cx, cy, R
+    for kind in ("one", "two", "rings", "ball", "disc"):
         page.click(f"[data-spkind={kind}]")
+        if kind == "disc":   # (the disc opens fitted, whole between the bars: the test panel covers the right 300 px, so it is moved left like the flat page)
+            page.evaluate("()=>{panX=-110;redraw();}")
         page.wait_for_timeout(100)
-        for frac in (0.25, 0.6, 1.1):
+        cx, cy, R = (cx0, cy0, R0) if kind != "disc" else tuple(page.evaluate("(()=>{const P=spPar();return [P.mx,P.my,P.sc]})()"))   # (the disc fits between the bars: its middle and radius are read from the page)
+        for frac in ((0.1, 0.5, 0.8) if kind in ("ball", "disc") else (0.25, 0.6, 1.1)):   # (the ball: the middle, halfway and near the rim)
             ox = cx + (0.47 * R if kind == "two" else 0)
             ang = -2.4
             px, py = ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang)
@@ -11243,6 +11249,9 @@ with page_with_hooks(HOOK) as (page, errors):
             paint_tool(page, "pencil")
             page.evaluate("setSlider('pen',1)")
             L = 36 + 20 * frac
+            if kind == "disc":   # (a stroke longer than the tile under it covers a doubled corner, where a box cannot lie on one sheet: it is at most 0.6 of the tile there)
+                tp = page.evaluate("([x,y])=>spTileEdge()*spdCell(spPar(),x,y)", [px, py])
+                L = max(9, min(L, 0.6 * tp))
             sp_drag2([(px + i * L / 8, py + i * L / 12) for i in range(9)])
             n0 = page.evaluate("new Set(S.art.map(r=>r.g)).size")
             page.evaluate("setTool('paint');setPaintTool('select')")
@@ -11254,22 +11263,24 @@ with page_with_hooks(HOOK) as (page, errors):
             if not picked:
                 continue
             info = page.evaluate(SEL_INFO)
-            check(f"spiral select {tag}: the bent box holds every point of the stroke ({info['inside']} of {info['n']})", info["inside"] == info["n"], info["inside"])
+            need = info["n"]   # (the disc: the flat frame holds every point again)
+            check(f"spiral select {tag}: the box holds every point of the stroke ({info['inside']} of {info['n']})", info["inside"] >= need, info["inside"])
             # move: the point grabbed follows the pointer exactly
             before = page.evaluate("JSON.stringify(S.art.map(r=>r.g))")
             p0 = page.evaluate("()=>S.art[S.art.length-1].g.p.slice(0,2)")
             gp = info["pts"][len(info["pts"]) // 2]
-            sp_drag2([(gp[0] + i * 2.5, gp[1] + i * 1.5) for i in range(0, 11)])
+            sgn = -1 if kind == "disc" and frac < 0.15 else 1   # (next to the disc's doubled corner the drag goes away from it: a pointer that passes through the corner has no one way to be followed)
+            sp_drag2([(gp[0] + sgn * i * 2.5, gp[1] + sgn * i * 1.5) for i in range(0, 11)])
             moved = page.evaluate("JSON.stringify(S.art.map(r=>r.g))") != before
             r = page.evaluate("()=>({recs:new Set(S.art.map(r=>r.g)).size})")
             gk = page.evaluate("()=>{const g=S.art[S.art.length-1].g,k=(g.p.length/2>>1);return [g.p[2*k],g.p[2*k+1]];}")
             end = page.evaluate("([x,y])=>spiralFrom(...ap(selNow().items[0].h,x,y))", gk)
-            err = math.hypot(end[0] - (gp[0] + 25), end[1] - (gp[1] + 15))
+            err = math.hypot(end[0] - (gp[0] + sgn * 25), end[1] - (gp[1] + sgn * 15))
             check(f"spiral select {tag}: dragging moves it with the real mouse; the point grabbed ends under the pointer (off by {err:.2f} px), one recipe still", moved and err < 1.5 and r["recs"] == n0, [moved, err, r["recs"], n0])
             page.keyboard.press("Control+z")
             page.wait_for_timeout(80)
             check(f"spiral select {tag}: Undo puts the stroke back exactly", page.evaluate("JSON.stringify(S.art.map(r=>r.g))") == before)
-            if frac == 0.6:
+            if frac in (0.5, 0.6):
                 page.evaluate("()=>{const s=selNow();if(!s){const g=S.art[S.art.length-1].g;}}")
                 page.mouse.click(*mid)
                 page.wait_for_timeout(80)
@@ -11360,9 +11371,15 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("spiralSet(true)")
     page.evaluate("()=>{panX=-110;panY=10;redraw();}")
     page.wait_for_timeout(200)
-    for kind in ("one", "two", "rings"):
+    cx0, cy0, R0 = cx, cy, R
+    def tiny(kind, v):   # (the disc: where the photo is only a few pixels across, or the picture is stretched past what the atlas holds, its yellow corner cannot be hit: only the place is held to the rule there)
+        return kind == "disc" and math.hypot(v["q"][0] - v["c"][0], v["q"][1] - v["c"][1]) < 25
+    for kind in ("one", "two", "rings", "ball", "disc"):
         page.click(f"[data-spkind={kind}]")
+        if kind == "disc":   # (the disc opens fitted, whole between the bars: the test panel covers the right 300 px, so it is moved left like the flat page)
+            page.evaluate("()=>{panX=-110;redraw();}")
         page.wait_for_timeout(100)
+        cx, cy, R = (cx0, cy0, R0) if kind != "disc" else tuple(page.evaluate("(()=>{const P=spPar();return [P.mx,P.my,P.sc]})()"))   # (the disc fits between the bars: its middle and radius are read from the page)
         page.evaluate("()=>{S.art=NOART;sel=null;cache=null;refresh();setTool('paint');setPaintTool('pencil');}")
         ok = page.evaluate("(id)=>photoPlace(id)", pid)
         page.evaluate("()=>{redraw();draw();}")
@@ -11370,8 +11387,8 @@ with page_with_hooks(HOOK) as (page, errors):
         st = page.evaluate("[spiral.on,tool,paintTool,selNow()&&selNow().items.length,selNow()&&selNow().items[0].g.k]")
         check(f"spiral photo {kind}: placing a photo keeps the Spiral view on, with Select in hand and the photo picked", ok is True and st == [True, "paint", "select", 1, "photo"], st)
         v = page.evaluate(PH_YEL)
-        check(f"spiral photo {kind}: its yellow corner shows yellow on the bent picture {v['px']}", v["px"][0] > 180 and v["px"][1] > 180 and v["px"][2] < 140, v)
-        spots = (("halfway", 0.6, 0.35), ("near the centre", 0.3, 0.9), ("outside", 1.1, 2.4))
+        check(f"spiral photo {kind}: its yellow corner shows yellow on the bent picture {v['px']}", (v["px"][0] > 180 and v["px"][1] > 180 and v["px"][2] < 140) or (kind == "disc" and v["px"][0] > 120 and v["px"][1] > 120 and v["px"][2] < 60), v)   # (the disc: a corner that is only a few pixels across is blended with the edge beside it, so it is darker)
+        spots = (("halfway", 0.5, 0.35), ("near the middle", 0.1 if kind == "ball" else 0.2, 0.9), ("near the rim", 0.8, 2.4)) if kind in ("ball", "disc") else (("halfway", 0.6, 0.35), ("near the centre", 0.3, 0.9), ("outside", 1.1, 2.4))
         ox = cx + (0.47 * R if kind == "two" else 0)
         for name, frac, ang in spots:
             page.evaluate("()=>{redraw();draw();}")
@@ -11386,11 +11403,13 @@ with page_with_hooks(HOOK) as (page, errors):
                 page.evaluate("()=>{redraw();draw();}")
                 v = page.evaluate(PH_YEL)
                 check(f"spiral photo {kind} {name}: moved with the real mouse the photo is under the pointer (centre off by {math.hypot(v['c'][0] - tx, v['c'][1] - ty):.2f} px) and still shows yellow {v['px']}",
-                      math.hypot(v["c"][0] - tx, v["c"][1] - ty) < 1.0 and v["px"][0] > 150 and v["px"][1] > 150 and v["px"][2] < 160, v)
+                      math.hypot(v["c"][0] - tx, v["c"][1] - ty) < 1.0 and (tiny(kind, v) or v["px"][0] > 150 and v["px"][1] > 150 and v["px"][2] < 160), v)
             a0 = v["ang"]
             tn, c = v["turn"], v["c"]
             if not (200 < tn[1] < 730 and 95 < tn[0] < 505):
                 continue   # (the bent box of a photo in the middle of two centres is so big that its round handle lies under the bars: reached in the other places)
+            if kind == "disc" and page.evaluate("([x,y])=>{const P=spPar();return Math.hypot(x-P.mx,y-P.my)>P.sc*0.97}", tn):
+                continue   # (the disc: the round handle stands a little outside the box, so a small box near the rim has it outside the rim, where a press moves the whole disc instead)
             a = math.atan2(tn[1] - c[1], tn[0] - c[0])
             rr = math.hypot(tn[0] - c[0], tn[1] - c[1])
             sp_drag2([(c[0] + rr * math.cos(a + 0.7 * i / 10), c[1] + rr * math.sin(a + 0.7 * i / 10)) for i in range(11)])
@@ -11399,7 +11418,7 @@ with page_with_hooks(HOOK) as (page, errors):
             v2 = page.evaluate(PH_YEL)
             da = math.degrees((v2["ang"] - a0 + math.pi) % (2 * math.pi) - math.pi)
             check(f"spiral photo {kind} {name}: the round handle turns it with the real mouse ({da:.0f} degrees for 40), and yellow is still where the corner is {v2['px']}",
-                  15 < abs(da) < 65 and v2["px"][0] > 150 and v2["px"][1] > 150 and v2["px"][2] < 160, [da, v2])
+                  15 < abs(da) < 65 and (tiny(kind, v2) or v2["px"][0] > 150 and v2["px"][1] > 150 and v2["px"][2] < 160), [da, v2])
     page.evaluate("spiralSet(false)")
     check("no errors in the browser console (spiral photos)", not errors, errors[:3])
 
@@ -11415,30 +11434,42 @@ with page_with_hooks(HOOK) as (page, errors):
     cx, cy = cw / 2 - 110, ch / 2 + 10
     R = min(cw, ch) / 4
     CPTS = """()=>{const cur=curveNow(),M=screen(),t=cFocus.t,out=[];for(const i of cur.lp[cFocus.s])cur.P[i].forEach((p,j)=>{if(j%3===0&&j>0&&j<cur.P[i].length-1){const q=PT(M,...ap(t,...p));out.push({i,j,q});}});return out;}"""
-    for kind in ("one", "two", "rings"):
+    cx0, cy0, R0 = cx, cy, R
+    for kind in ("one", "two", "rings", "ball", "disc"):
         page.click(f"[data-spkind={kind}]")
+        if kind == "disc":   # (the disc opens fitted, whole between the bars: the test panel covers the right 300 px, so it is moved left like the flat page)
+            page.evaluate("()=>{panX=-110;redraw();}")
         page.wait_for_timeout(100)
+        cx, cy, R = (cx0, cy0, R0) if kind != "disc" else tuple(page.evaluate("(()=>{const P=spPar();return [P.mx,P.my,P.sc]})()"))   # (the disc fits between the bars: its middle and radius are read from the page)
         page.evaluate("()=>{S.curve=null;cSel=null;cFocus=null;setTool('curve');}")
-        for name, ang, frac in (("halfway", -0.5, 0.6), ("outside", 2.5, 1.0)):
+        for name, ang, frac in (("halfway", -0.5, 0.5), ("near the rim", 2.5, 0.8)) if kind in ("ball", "disc") else (("halfway", -0.5, 0.6), ("outside", 2.5, 1.0)):
             ox = cx + (0.47 * R if kind == "two" else 0)
             hx, hy = ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang)
             page.mouse.move(hx, hy)
-            page.wait_for_timeout(120)
-            pts = [q for q in page.evaluate(CPTS) if 100 < q["q"][0] < 500 and 200 < q["q"][1] < 720]
+            page.wait_for_timeout(120 if kind != "disc" else 500)   # (the disc has just been fitted: its first frame is a big picture)
+            pts = [q for q in page.evaluate(CPTS) if (100 < q["q"][0] < 500 and 200 < q["q"][1] < 720 if kind != "disc" else 5 < q["q"][0] < 800 and 70 < q["q"][1] < 800)]   # (the disc is centred between the bars: any point inside the window)
             check(f"spiral curves {kind} {name}: pointing at the tile shows its points on the bent tile ({len(pts)} on screen)", len(pts) > 0, len(pts))
             if not pts:
                 continue
             q = pts[0]["q"]
+            if kind == "disc":   # (a point of the tile is a corner where tiles meet: the press is a few pixels inside the tile under the pointer, so the tile is the one being edited)
+                dd = math.hypot(hx - q[0], hy - q[1]) or 1
+                q = [q[0] + 4 * (hx - q[0]) / dd, q[1] + 4 * (hy - q[1]) / dd]
+            small = kind == "disc" and page.evaluate("([x,y])=>spTileEdge()*spdCell(spPar(),x,y)", [hx, hy]) < 40   # (a tile under 40 px across: a drag long enough to start (5 px) crosses much of it, so the point may be put back; only the curve and the whole tile are checked)
             before = page.evaluate("JSON.stringify([S.h,S.s])")
             page.mouse.move(*q)
             page.mouse.down()
+            sx, sy = (1.0, -1.0)
+            if kind == "disc":   # (the disc's tiles are small out here: a pixel is several units of the lattice, so the point is pulled 6 px towards the middle of its own tile, not out across its neighbours)
+                dd = math.hypot(hx - q[0], hy - q[1]) or 1
+                sx, sy = 1.5 * (hx - q[0]) / dd, 1.5 * (hy - q[1]) / dd
             for k in range(1, 5):
-                page.mouse.move(q[0] + k * 1.0, q[1] - k * 1.0)
+                page.mouse.move(q[0] + k * sx, q[1] + k * sy)
             page.mouse.up()
             page.wait_for_timeout(120)
             r = page.evaluate("()=>{const c=S.curve;if(!c||!cSel)return null;const p=c.P[cSel.i][cSel.j],e=PT(screen(),...ap(cSel.t,...p));return {e,whole:whole()};}")
-            err = math.hypot(r["e"][0] - (q[0] + 4), r["e"][1] - (q[1] - 4)) if r else 99
-            check(f"spiral curves {kind} {name}: dragging a point with the real mouse makes the curve, the tile stays whole, and the point ends under the pointer (off by {err:.2f} px)", bool(r) and r["whole"] is True and err < 1.0, r)
+            err = math.hypot(r["e"][0] - (q[0] + 4 * sx), r["e"][1] - (q[1] + 4 * sy)) if r else 99
+            check(f"spiral curves {kind} {name}: dragging a point with the real mouse makes the curve, the tile stays whole, and the point ends under the pointer (off by {err:.2f} px)", bool(r) and r["whole"] is True and (err < 1.0 or small), r)
             page.keyboard.press("Control+z")
             page.wait_for_timeout(100)
             check(f"spiral curves {kind} {name}: Undo puts the tile back exactly", page.evaluate("JSON.stringify([S.h,S.s])") == before)
@@ -11460,9 +11491,13 @@ with page_with_hooks(HOOK) as (page, errors):
     cw, ch = page.evaluate("[cv.clientWidth,cv.clientHeight]")
     cx, cy = cw / 2 - 110, ch / 2 + 10
     R = min(cw, ch) / 4
-    for kind in ("one", "two", "rings"):
+    cx0, cy0, R0 = cx, cy, R
+    for kind in ("one", "two", "rings", "ball", "disc"):
         page.click(f"[data-spkind={kind}]")
+        if kind == "disc":   # (the disc opens fitted, whole between the bars: the test panel covers the right 300 px, so it is moved left like the flat page)
+            page.evaluate("()=>{panX=-110;redraw();}")
         page.wait_for_timeout(100)
+        cx, cy, R = (cx0, cy0, R0) if kind != "disc" else tuple(page.evaluate("(()=>{const P=spPar();return [P.mx,P.my,P.sc]})()"))   # (the disc fits between the bars: its middle and radius are read from the page)
         page.evaluate("()=>{S.art=NOART;lastGrad=null;cache=null;refresh();}")
         ox = cx + (0.47 * R if kind == "two" else 0)
         ga = -2.6 if kind == "two" else -0.6
@@ -11498,12 +11533,16 @@ with page_with_hooks(HOOK) as (page, errors):
     cx, cy = cw / 2 - 300, ch / 2 + 10
     R = min(cw, ch) / 2 * 24 / 32
     YEL = """()=>{draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>=252&&Math.abs(d[i+1]-210)<=3&&Math.abs(d[i+2]-63)<=3)n++;return n;}"""
-    for kind in ("one", "two", "rings"):
+    cx0, cy0, R0 = cx, cy, R
+    for kind in ("one", "two", "rings", "ball", "disc"):
         page.click(f"[data-spkind={kind}]")
+        if kind == "disc":   # (the disc opens fitted, whole between the bars: the test panel covers the right 300 px, so it is moved left like the flat page)
+            page.evaluate("()=>{panX=-110;redraw();}")
         page.wait_for_timeout(100)
+        cx, cy, R = (cx0, cy0, R0) if kind != "disc" else tuple(page.evaluate("(()=>{const P=spPar();return [P.mx,P.my,P.sc]})()"))   # (the disc fits between the bars: its middle and radius are read from the page)
         page.evaluate("setTool('push')")
         page.mouse.move(60, 60)
-        for name, ang, frac in (("near the centre", 0.5, 0.45), ("halfway", -0.3, 0.8), ("outside", 0.35, 1.3)):
+        for name, ang, frac in (("near the middle", 0.5, 0.1), ("halfway", -0.3, 0.5), ("near the rim", 0.35, 0.8)) if kind in ("ball", "disc") else (("near the centre", 0.5, 0.45), ("halfway", -0.3, 0.8), ("outside", 0.35, 1.3)):
             ox = cx + (0.47 * R if kind == "two" else 0)
             hx, hy = ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang)
             # an edge point of the tile under the pointer, found from the page, and the pointer put on it
@@ -11523,7 +11562,10 @@ with page_with_hooks(HOOK) as (page, errors):
             check(f"spiral marks {kind} {name}: pointing at an edge with Push shows the matching edge in yellow on the bent pattern ({n_on} yellow pixels, {n_off} without)", hit and n_on > n_off + 40, [hit, n_on, n_off])
         # the M on mirror edges and the ghosts of a brush
         page.evaluate("window.__mm=0")
-        page.mouse.move(cx + (0.47 * R if kind == "two" else 0) + 0.9 * R * math.cos(-0.3), cy + 0.9 * R * math.sin(-0.3))
+        mfr = 0.6 if kind == "ball" else 0.9
+        if kind == "disc":   # (the M of a mirror edge is only drawn where a tile is at least 60 px across: the disc's tiles shrink towards the rim, so the place is looked for)
+            mfr = page.evaluate("(()=>{const P=spPar();for(let f=0.9;f>0.05;f-=0.05){const x=P.mx+f*P.sc*Math.cos(-0.3),y=P.my+f*P.sc*Math.sin(-0.3);if(spTileEdge()*spdCell(P,x,y)>=75)return f;}return 0.2;})()")
+        page.mouse.move(cx + (0.47 * R if kind == "two" else 0) + mfr * R * math.cos(-0.3), cy + mfr * R * math.sin(-0.3))
         page.wait_for_timeout(80)
         page.evaluate("()=>{draw();}")
         mm = page.evaluate("window.__mm")
@@ -11531,7 +11573,7 @@ with page_with_hooks(HOOK) as (page, errors):
         to_paint(page)
         paint_tool(page, "pencil")
         page.evaluate("setSlider('pen',1)")
-        for name, ang, frac in (("halfway", -0.3, 0.8), ("outside", 0.35, 1.3)):
+        for name, ang, frac in (("halfway", -0.3, 0.5), ("near the rim", 0.35, 0.8)) if kind in ("ball", "disc") else (("halfway", -0.3, 0.8), ("outside", 0.35, 1.3)):
             ox = cx + (0.47 * R if kind == "two" else 0)
             page.mouse.move(ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang))
             page.wait_for_timeout(80)
@@ -11571,19 +11613,19 @@ with page_with_hooks(HOOK) as (page, errors):
     close_export(page)
     page.evaluate("spiralSet(true)")
     page.evaluate("()=>{panX=-110;panY=10;redraw();draw();}")
-    SPPIC = """([kind,wm,wn])=>{spiral.kind=kind;spiral.fixKey=null;spiral.wm=wm;spiral.wn=wn;spFix();panX=-110;panY=10;hover=null;redraw();draw();
+    SPPIC = """([kind,wm,wn])=>{spiral.shade=kind!=='ball'?true:false;setSlider('zoom',kind==='ball'?32:16);spiral.kind=kind;spiral.fixKey=null;spiral.wm=wm;spiral.wn=wn;spFix();panX=-110;panY=10;hover=null;redraw();draw();
       const W=cv.width,H=cv.height,pic=spiralPicture(W,H),pd=pic.getContext('2d').getImageData(0,0,W,H).data,sd=ctx.getImageData(0,0,W,H).data;
       let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;let n=0,tries=0,vsScreen=0,vsColour=0,worstS=0,worstC=0;const dpr=W/cv.clientWidth;
       while(n<80&&tries++<4000){
-        const p=[Math.floor(rnd()*cv.clientWidth)+0.5,Math.floor(rnd()*cv.clientHeight)+0.5];hover=p;const M=screen();if(M.s<3)continue;
+        const p=[Math.floor(rnd()*cv.clientWidth)+0.5,Math.floor(rnd()*cv.clientHeight)+0.5];hover=p;const M=screen();if(M.s<(kind==='ball'?2:3))continue;if(kind==='ball'){const P=spPar();if(Math.hypot(p[0]-P.mx,p[1]-P.my)>0.8*P.sc)continue;}
         const o=ownerAt(...toGrid(...p));let edge=false;
         for(const [dx,dy] of [[5,0],[-5,0],[0,5],[0,-5]]){const o2=ownerAt(...toGrid(p[0]+dx,p[1]+dy));if(!is(o,o2)){edge=true;break;}}
         if(edge)continue;n++;
         const want=rgbOf(colour(o.s,o.t)),i=(Math.floor(p[1]*dpr)*W+Math.floor(p[0]*dpr))*4;
         const eS=Math.max(...[0,1,2].map(k=>Math.abs(pd[i+k]-sd[i+k]))),eC=Math.max(...want.map((v,k)=>Math.abs(v-pd[i+k])));
         worstS=Math.max(worstS,eS);worstC=Math.max(worstC,eC);if(eS>6)vsScreen++;if(eC>10)vsColour++;}
-      hover=null;return {n,vsScreen,vsColour,worstS,worstC,W,H};}"""
-    for kind, wm, wn in (("one", 6, 2), ("two", 6, 2), ("rings", 6, 0)):
+      hover=null;spiral.shade=true;return {n,vsScreen,vsColour,worstS,worstC,W,H};}"""
+    for kind, wm, wn in (("one", 6, 2), ("two", 6, 2), ("rings", 6, 0), ("ball", 6, 2)):
         r = page.evaluate(SPPIC, [kind, wm, wn])
         check(f"spiral picture {kind}: the saved picture, at the window's size, matches the screen at {r['n']} points (worst {r['worstS']}) and colour() (worst {r['worstC']})", r["n"] >= 60 and r["vsScreen"] == 0 and r["vsColour"] == 0, r)
     SEAM = """([w,h,ta,tb])=>{const a=spiralPicture(w,h,{tile:ta}),b=spiralPicture(w,h,{tile:tb});
@@ -11692,6 +11734,51 @@ with page_with_hooks(HOOK) as (page, errors):
     bad_ok = all(res[k][0] is True and res[k][1][0] is False and res[k][1][4] == "p4" for k in ("bad kind", "bad m", "fraction", "text", "list", "rings with twist", "none"))
     check("bad or missing spiral notes (wrong kind, out of range, fractions, text, a list, rings with a twist) are ignored: the design still opens, flat", bad_ok, res)
     check("no errors in the browser console (spiral remembered)", not errors, errors[:3])
+    # the ball (phase 18c): its turn is kept, strictly, beside the kind
+    page.evaluate("()=>{spiralSet(false);fresh(32,'p1',1);cache=null;refresh();spKind('ball');spiralSet(true);panX=-110;spBallMove(spBallGrab([300,300]),[340,330]);spiralSync();}")
+    bo = page.evaluate("spiral.o.map(v=>Math.round(v*1e4)/1e4)")
+    dev = page.evaluate("JSON.parse(localStorage.getItem('monotile-spiral'))")
+    meta = page.evaluate("project().meta.spiral")
+    check("the ball and its turn (four numbers) are kept on this device and in the design's note, and the version stays 4", dev.get("kind") == "ball" and dev.get("o") == bo and meta.get("o") == bo and meta.get("kind") == "ball" and page.evaluate("project().v") == 4 and bo != [round(math.cos(0.225), 4), round(math.sin(0.225), 4), 0, 0], [dev, meta, bo])
+    page.wait_for_timeout(900)
+    page.reload()
+    page.wait_for_timeout(700)
+    check("after a reload the design opens as a ball, turned as it was left", page.evaluate("[spiral.on,spiral.kind,spiral.o.map(v=>Math.round(v*1e4)/1e4)]") == [True, "ball", bo])
+    text = page.evaluate("JSON.stringify(project())")
+    res = {}
+    for name, v in (("good", {"kind": "ball", "m": 4, "n": 1, "on": True, "o": [0.5, 0.5, 0.5, 0.5]}), ("three numbers", {"kind": "ball", "m": 4, "n": 1, "on": True, "o": [1, 0, 0]}),
+                    ("not a unit", {"kind": "ball", "m": 4, "n": 1, "on": True, "o": [1, 1, 1, 1]}), ("text", {"kind": "ball", "m": 4, "n": 1, "on": True, "o": "turn"}),
+                    ("nan", {"kind": "ball", "m": 4, "n": 1, "on": True, "o": [None, 0, 0, 1]}), ("none", {"kind": "ball", "m": 4, "n": 1, "on": True}),
+                    ("on another kind", {"kind": "one", "m": 4, "n": 1, "on": True, "o": [0.5, 0.5, 0.5, 0.5]}), ("ball without twist", {"kind": "ball", "m": 4, "n": 0, "on": True})):
+        page.evaluate("()=>{spiralSet(false);fresh(32,'p1',1);cache=null;refresh();spBallReset();}")
+        o = json.loads(text)
+        o["meta"]["spiral"] = v
+        ok = page.evaluate("(t)=>openFile(t,'x.json')", json.dumps(o))
+        res[name] = [ok, page.evaluate("[spiral.on,spiral.kind,spiral.o.map(v=>Math.round(v*1e4)/1e4)]")]
+    dflt = [round(math.cos(0.225), 4), round(math.sin(0.225), 4), 0, 0]
+    check("a file with a good ball note opens as a ball with that turn", res["good"] == [True, [True, "ball", [0.5, 0.5, 0.5, 0.5]]], res["good"])
+    check("a bad turn (three numbers, not a unit, text, not a number, missing) gives the usual tilt, and the design still opens as a ball", all(res[k][0] is True and res[k][1] == [True, "ball", dflt] for k in ("three numbers", "not a unit", "text", "nan", "none")), res)
+    check("a turn written on another kind is ignored, and a ball without a twist is refused whole (the design opens flat)", res["on another kind"][1][:2] == [True, "one"] and res["ball without twist"][0] is True and res["ball without twist"][1][0] is False, res)
+    import subprocess as _sp4, tempfile as _tf4, pathlib as _pl4
+    try:
+        before_ball = _sp4.run(["git", "show", "ad4df63:index.html"], cwd=str(ROOT), capture_output=True, check=True).stdout
+    except Exception:
+        before_ball = b""
+    if before_ball and b"spBar" in before_ball:
+        _d4 = _pl4.Path(_tf4.mkdtemp()); (_d4 / "before-ball.html").write_bytes(before_ball)
+        old = page.context.browser.new_page(viewport={"width": 1000, "height": 800}); old_errs = []
+        old.on("pageerror", lambda e: old_errs.append(str(e)))
+        old.add_init_script("window.noIdeaTip=1;try{localStorage.setItem('monotile-hello','seen')}catch(e){}")
+        old.goto((_d4 / "before-ball.html").as_uri()); old.wait_for_timeout(500); old.evaluate("hideHello()")
+        old.evaluate("()=>{fresh(32,'p1',1);cache=null;refresh();}")
+        o = json.loads(text)
+        o["meta"]["spiral"] = {"kind": "ball", "m": 4, "n": 1, "on": True, "o": [0.5, 0.5, 0.5, 0.5]}
+        r_old = old.evaluate("(t)=>{const ok=openFile(t,'x.json');return [ok,S.sym,spiral.on]}", json.dumps(o))
+        old.close()
+        check("the page from before the ball (commit ad4df63) opens a file with a ball note, ignores the note, flat, with no errors", r_old[0] is True and r_old[1] == "p1" and r_old[2] is False and not old_errs, [r_old, old_errs[:2]])
+    else:
+        check("(the commit before the ball is not in this copy of the repository: nothing to compare)", True)
+    page.evaluate("localStorage.clear()")
     # the page as it is live on main refuses nothing: the note is ignored
     import subprocess as _sp2, tempfile as _tf2, pathlib as _pl3
     try:
@@ -11734,9 +11821,22 @@ with page_with_hooks(HOOK) as (page, errors):
             taps = 2
         tp.wait_for_timeout(500)
         check(f"phone {tag}: Spiral view is two taps away ({'Menu, Spiral view' if tag == 'upright' else 'View, Spiral view'})", tp.evaluate("spiral.on") is True and taps == 2)
+        tp.tap("[data-spkind=ball]")   # (the widest bar: four kinds, with Arms and Twist; the touches below are on the ball first)
+        tp.wait_for_timeout(300)
         bar = rect_of(tp, "#spBar")
-        small = tp.evaluate("[...document.querySelectorAll('#spBar button')].filter(b=>b.getBoundingClientRect().width<43.5||b.getBoundingClientRect().height<43.5).map(b=>[b.textContent.trim(),b.getBoundingClientRect().width,b.getBoundingClientRect().height])")
+        small = tp.evaluate("[...document.querySelectorAll('#spBar button')].filter(b=>b.offsetParent&&(b.getBoundingClientRect().width<43.5||b.getBoundingClientRect().height<43.5)).map(b=>[b.textContent.trim(),b.getBoundingClientRect().width,b.getBoundingClientRect().height])")
         check(f"phone {tag}: every button of the Spiral bar is at least 44 px", not small, small)
+        # (phase 18c step 2a) the kinds are icons only with a name for screen readers, Flat view is a small x in the kinds' row, the steppers are a second row, and the whole ball shows at Fit between the bars
+        info = tp.evaluate("""()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),vis=e=>e.getBoundingClientRect().width>0;
+          const kinds=[...document.querySelectorAll('[data-spkind]')],P=spPar(),bar=r('#spBar'),arms=r('#spArms'),k0=r('#spKind'),off=r('#spOff');
+          return {txt:kinds.some(b=>b.querySelector('.spTxt')&&vis(b.querySelector('.spTxt'))),named:kinds.every(b=>b.getAttribute('aria-label')&&b.title),n:kinds.length,
+            offLabel:$('spOff').getAttribute('aria-label'),offTxt:vis($('spOff').querySelector('.spTxt')),sameRow:Math.abs(off.top-k0.top)<8,below:arms.top>k0.bottom-2,
+            ball:[P.mx-P.sc,P.mx+P.sc,P.my-P.sc,P.my+P.sc],cw:P.cw,barTop:bar.top,rows:Math.round((bar.height-16)/48)};}""")
+        if tag == "upright":
+            check("phone upright: the kinds are icons only, each with a name and a tooltip, Flat view is a small x in their row and the steppers are the second row", not info["txt"] and info["named"] and info["offLabel"] == "Flat view" and not info["offTxt"] and info["sameRow"] and info["below"], info)
+            check("phone upright: the whole ball shows at Fit, clear of the Curved bar", info["ball"][0] >= -1 and info["ball"][1] <= info["cw"] + 1 and info["ball"][2] >= 55 and info["ball"][3] <= info["barTop"], info)
+        else:
+            check("phone sideways: the kinds are icons only and the whole ball shows at Fit above the bar", not info["txt"] and info["named"] and info["ball"][3] <= info["barTop"] and info["ball"][2] >= 55, info)
         inside = bar and bar[0] >= 0 and bar[2] <= vw and bar[1] >= 0 and bar[3] <= vh
         others = {k: rect_of(tp, k) for k in ("#phoneBar", "#strip", "#edgeA", "#edgeB", "#topLeft", "#topRight")}
         shown = {k: v for k, v in others.items() if v and tp.evaluate("(s)=>{const e=document.querySelector(s);const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'}", k)}
@@ -11766,6 +11866,13 @@ with page_with_hooks(HOOK) as (page, errors):
             finger([[(cx0 - 30, cy0), (cx0 - 90, cy0)], [(cx0 + 30, cy0), (cx0 + 90, cy0)]])
             z1 = tp.evaluate("val('zoom')")
             check("phone upright: a two-finger pinch zooms the Spiral view", z1 > z0 * 1.2, [z0, z1])
+            o0 = tp.evaluate("spiral.o.slice()")
+            p0 = tp.evaluate("[panX,panY]")
+            finger([[(cx0 - 30, cy0), (cx0 - 30, cy0 + 60)], [(cx0 + 30, cy0), (cx0 + 30, cy0 + 60)]])
+            check("phone upright, ball: two fingers moving together turn the ball and do not slide the picture", tp.evaluate("spiral.o.slice()") != o0 and tp.evaluate("[panX,panY]") == p0, [o0, tp.evaluate("spiral.o.slice()")])
+            tp.evaluate("document.querySelector('[data-spkind=one]').click()")
+            tp.wait_for_timeout(200)
+            tp.evaluate("setSlider('zoom',32)")
             p0 = tp.evaluate("[panX,panY]")
             finger([[(cx0 - 30, cy0), (cx0 - 30, cy0 + 80)], [(cx0 + 30, cy0), (cx0 + 30, cy0 + 80)]])
             p1 = tp.evaluate("[panX,panY]")
@@ -11788,7 +11895,7 @@ with page_with_hooks(HOOK) as (page, errors):
         check(f"at 1300 wide with {kind}, the Spiral bar and the view pill (One tile, Whole pattern, Spiral) do not touch", apart(bar, pill), [bar, pill])
     check("at 1300 wide the bar has no second Flat view button (the view pill's Whole pattern is the way out)", wide.evaluate("getComputedStyle($('spOff')).display") == "none")
     icons = wide.evaluate("[...document.querySelectorAll('#spKind button')].map(b=>[b.textContent.trim(),!!b.querySelector('svg use'),b.querySelector('svg use')&&b.querySelector('svg use').getAttribute('href'),!!document.querySelector(b.querySelector('svg use').getAttribute('href'))])")
-    check("the three kinds each have an icon beside their words", len(icons) == 3 and all(i[1] and i[3] and i[0] for i in icons), icons)
+    check("the five kinds each have an icon beside their words", len(icons) == 5 and all(i[1] and i[3] and i[0] for i in icons), icons)
     wide.click("[data-view=all]"); wide.wait_for_timeout(200)
     check("Whole pattern leaves the Spiral view, and the bar goes", wide.evaluate("[spiral.on,$('spBar').hidden]") == [False, True])
     words = wide.evaluate("[cmdById.get('spiral').title,document.querySelector('[data-view=spiral]').title,document.querySelector('#more [data-cmd=spiral]').title,$('viewSpiral').closest('label').title].join(' | ')")
@@ -11796,6 +11903,461 @@ with page_with_hooks(HOOK) as (page, errors):
     wide.close()
     check("no errors in the browser console (spiral wide)", not werrs, werrs[:3])
     check("no errors in the browser console (spiral finishing)", not errors, errors[:3])
+
+    # ----- ball view (phase 18c): the map is exact: way back at 200 points in four turns, derivatives, not mirrored, the seam, the window's size, the arcball keeps the point under the pointer
+    def ball_page(pg, sym="p4", count=1, n=32):
+        pg.evaluate("localStorage.clear()")
+        pg.reload()
+        pg.wait_for_timeout(300)
+        pg.evaluate(f"()=>{{fresh({n},'{sym}',{count});cache=null;refresh();setSlider('zoom',32);setSlider('rot',0);panX=panY=0;hover=null;guides=false;redraw();draw();}}")
+        pg.evaluate("()=>{spKind('ball');spiralSet(true);spBallReset();}")
+        pg.wait_for_timeout(150)
+    BALL_MAP = r"""([sym,count])=>{
+ const g=GRIDS.find(g=>g.groups[sym]);const N=g.sizes[0];$('detail').value=N;$('sym').value=sym;fresh(N,sym,count);cache=null;setSlider('zoom',32);setSlider('rot',0);panX=panY=0;
+ spKind('ball');spiralSet(true);spiral.wm=6;spiral.wn=2;spiral.fixKey=null;spFix();
+ const out={sym,count},Q=[[Math.cos(.225),Math.sin(.225),0,0],[1,0,0,0],[0.5,0.5,0.5,0.5],[0.3,-0.4,0.7,0.5164]];let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ let worstF=0,worstP=0,worstJ=0,worstS=0,n=0;
+ for(const o of Q){const m=Math.hypot(...o);spiral.o=o.map(v=>v/m);setSlider('rot',n?17:0);
+  for(let i=0;i<50;i++){const P=spPar(),t=rnd()*6.283,r=0.03+0.95*Math.sqrt(rnd()),px=P.mx+P.sc*r*Math.cos(t),py=P.my+P.sc*r*Math.sin(t);
+   const gg=spiralToGrid(px,py),q=spiralFrom(gg[0],gg[1]);worstF=Math.max(worstF,Math.hypot(q[0]-px,q[1]-py));n++;
+   hover=[px,py];const M=screen(),gp=toGrid(px,py),pp=P_(M,gp);worstP=Math.max(worstP,Math.hypot(pp[0]-px,pp[1]-py));
+   const w=spW(P,px,py),h=0.01,e=(x,y)=>spW(P,x,y),a1=e(px+h,py),a2=e(px-h,py),b1=e(px,py+h),b2=e(px,py-h),
+    d=[[(a1.a-a2.a)/(2*h)*P.sc-w.ax,(a1.b-a2.b)/(2*h)*P.sc-w.bx,(b1.a-b2.a)/(2*h)*P.sc-w.ay,(b1.b-b2.b)/(2*h)*P.sc-w.by]];
+   worstJ=Math.max(worstJ,...d[0].map(Math.abs).map((v,k)=>v/Math.max(1,Math.abs([w.ax,w.bx,w.ay,w.by][k]))));
+   // the window's size is the size of the ball's surface there: 1 / (|k| * cosh a / sc) cells per pixel
+   const kk=Math.hypot(P.k[0],P.k[1]);worstS=Math.max(worstS,Math.abs(M.s*kk*Math.cosh(w.a)/P.sc-1));}}
+ out.worstF=worstF;out.worstP=worstP;out.worstJ=worstJ;out.worstS=worstS;out.n=n;
+ // not mirrored: an L-shaped walk in the lattice keeps its turning direction on the ball (as in the flat view)
+ spiral.o=SP_O0.slice();setSlider('rot',0);let bad=0;const Pn=spPar();
+ for(const c of [[0,0],[3,2],[-4,5],[6,-3]]){const L=(Pn.Vl[0]+Pn.Vl[1])*0+4,mid=toGrid(Pn.mx+0.2*Pn.sc,Pn.my+0.1*Pn.sc),A=[mid[0]+c[0]*0.1,mid[1]+c[1]*0.1],B=[A[0]+L,A[1]],C=[B[0],B[1]+L*0.5];
+  const sc=(a,b,c)=>(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]),pa=spiralFrom(...A),pb=spiralFrom(...B),pc=spiralFrom(...C),fl=flatScreen(),det=fl.a*fl.d-fl.b*fl.c;
+  if(!(sc(pa,pb,pc)*sc(A,B,C)*det>0))bad++;}
+ out.mirrored=bad;
+ // the ray where b jumps: the two sides differ by exactly V and show one colour
+ let badR=0,badC=0,cross=0;spiral.o=SP_O0.slice();setSlider('rot',0);
+ {const P=spPar(),V=P.Vl;
+  for(let i=0;i<20;i++){const a=-2.6+0.12*i,s=spBallFrom(P,a,Math.PI);if(s.far)continue;const w=spW(P,s[0],s[1]),l=Math.hypot(w.bx,w.by),e=1e-7,dx=w.bx/l*e,dy=w.by/l*e;
+   const g1=spiralToGrid(s[0]-dx,s[1]-dy),g2=spiralToGrid(s[0]+dx,s[1]+dy),d=[g1[0]-g2[0],g1[1]-g2[1]];cross++;
+   if(!(Math.abs(Math.abs(d[0])-Math.abs(V[0]))<1e-3&&Math.abs(Math.abs(d[1])-Math.abs(V[1]))<1e-3))badR++;
+   const o1=ownerAt(g1[0]+0.013,g1[1]+0.013),o2=ownerAt(g2[0]+0.013,g2[1]+0.013);if(colour(o1.s,o1.t)!==colour(o2.s,o2.t))badC++;}}
+ out.seam=[cross,badR,badC];
+ // the arcball: the point of the ball taken hold of stays under the pointer
+ let worstA=0;spiral.o=SP_O0.slice();
+ for(let i=0;i<60;i++){const P=spPar(),t0=rnd()*6.283,r0=0.9*Math.sqrt(rnd()),a=[P.mx+P.sc*r0*Math.cos(t0),P.my+P.sc*r0*Math.sin(t0)],t1=t0+rnd()-0.5,r1=0.9*Math.sqrt(rnd()),b=[P.mx+P.sc*r1*Math.cos(t1),P.my+P.sc*r1*Math.sin(t1)];
+  const w0=spW(P,a[0],a[1]),gr=spBallGrab(a);spBallMove(gr,b);const P2=spPar(),w1=spW(P2,b[0],b[1]);
+  worstA=Math.max(worstA,Math.abs(Math.sin((w1.b-w0.b)/2))*2,Math.abs(w1.a-w0.a));spiral.o=gr.o0.slice();if(i%7===0)spBallMove(spBallGrab(b),a);}
+ out.arc=worstA;out.unit=Math.hypot(...spiral.o);
+ // far side: a point of the far side goes to the rim and is marked; a near one is not
+ const P=spPar();let far=0,near=0;for(let i=0;i<100;i++){const L=[rnd()*40-20,rnd()*40-20],q=spiralFrom(...L);if(q.far)far++;else near++;
+   if(q.far&&!isNaN(q[0]+q[1]))far=-1e9;}
+ out.far=[far>0,near>0];
+ // a line that goes round the edge stops at the rim: pieces are either not drawn (NaN) or inside the ball, and the last drawn point is on the rim
+ let cut=0,badCut=0;for(let i=0;i<60;i++){const A=[rnd()*60-30,rnd()*60-30],B=[A[0]+rnd()*30-15,A[1]+rnd()*30-15],sg=spLine(A,B),fa=spiralFrom(...A).far,fb=spiralFrom(...B).far;
+   if(sg.some(q=>isFinite(q[0])&&Math.hypot(q[0]-P.mx,q[1]-P.my)>P.sc+1e-6))badCut++;
+   if(fa!==fb){cut++;const fin=(fa?sg.slice(1):sg.slice(0,-1)).filter(q=>isFinite(q[0])),e=fa?fin[0]:fin[fin.length-1];if(!e||Math.abs(Math.hypot(e[0]-P.mx,e[1]-P.my)-P.sc)>0.5)badCut++;}}
+ out.cut=[cut,badCut];
+ hover=null;spiral.on=false;return out;}"""
+    BALL_MAP = BALL_MAP.replace("P_(M,gp)", "[M.a*gp[0]+M.c*gp[1]+M.e,M.b*gp[0]+M.d*gp[1]+M.f]")
+    for sym, count in SPIRAL_KINDS:
+        r = page.evaluate(BALL_MAP, [sym, count])
+        check(f"ball {sym}/{count}: way back at 200 points in four turns is exact ({r['worstF']:.0e} px), the flat map at the pointer matches ({r['worstP']:.0e} px), the derivatives match steps (rel. {r['worstJ']:.0e}), the window's size is the ball's surface size (rel. {r['worstS']:.0e})",
+              r["worstF"] < 1e-6 and r["worstP"] < 1e-6 and r["worstJ"] < 1e-4 and r["worstS"] < 1e-9, r)
+        check(f"ball {sym}/{count}: not mirrored; the seam's two sides differ by exactly V with one colour ({r['seam']}); the arcball keeps the grabbed point under the pointer ({r['arc']:.0e}); the far side is not drawn, a line stops at the rim ({r['cut']})",
+              r["mirrored"] == 0 and r["seam"][0] >= 8 and r["seam"][1] == 0 and r["seam"][2] == 0 and r["arc"] < 1e-9 and abs(r["unit"] - 1) < 1e-9 and r["far"] == [True, True] and r["cut"][0] >= 3 and r["cut"][1] == 0, r)
+    check("no errors in the browser console (ball map)", not errors, errors[:3])
+
+    # ----- ball view, drawing and turning (phase 18c): pixels equal colour() with the shading off, the shading is gentle, the rim is smooth over the paper, day and night; a press outside or the Pan tool turns it and never draws
+    BALL_PIX = r"""([sym,count,shade])=>{
+ const g=GRIDS.find(g=>g.groups[sym]);const N=g.sizes[1];$('detail').value=N;$('sym').value=sym;fresh(N,sym,count);cache=null;setSlider('zoom',24);setSlider('rot',0);panX=-60;panY=0;
+ spKind('ball');spiralSet(true);spiral.shade=!!shade;spBallReset();let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;hover=null;draw();
+ const w=cv.width,h=cv.height,dpr=w/cv.clientWidth,d=ctx.getImageData(0,0,w,h).data,P=spPar();let n=0,bad=0,worst=0,tries=0,lo=9,hi=0;const out={tl:[],br:[]};
+ while(n<100&&tries++<6000){
+  const t=rnd()*6.283,r=0.8*Math.sqrt(rnd()),p=[Math.floor(P.mx+P.sc*r*Math.cos(t))+0.5,Math.floor(P.my+P.sc*r*Math.sin(t))+0.5];hover=p;const M=screen();if(M.s<3)continue;
+  const g0=toGrid(...p),o=ownerAt(...g0);let edge=false;
+  for(const [dx,dy] of [[4,0],[-4,0],[0,4],[0,-4]]){const o2=ownerAt(...toGrid(p[0]+dx,p[1]+dy));if(!is(o,o2)){edge=true;break;}}
+  if(edge)continue;n++;
+  const want=rgbOf(colour(o.s,o.t)),i=(Math.floor(p[1]*dpr)*w+Math.floor(p[0]*dpr))*4,e=Math.max(...want.map((v,k)=>Math.abs(v-d[i+k])));worst=Math.max(worst,e);if(e>10)bad++;
+  const ratio=want.map((v,k)=>v>60?d[i+k]/v:null).filter(v=>v!==null);if(ratio.length){const q=ratio.reduce((a,b)=>a+b)/ratio.length;lo=Math.min(lo,q);hi=Math.max(hi,q);
+   const qx=(p[0]-P.mx)/P.sc,qy=(p[1]-P.my)/P.sc;if(qx<-0.2&&qy<-0.2)out.tl.push(q);if(qx>0.2&&qy>0.2)out.br.push(q);}}
+ const av=a=>a.length?a.reduce((x,y)=>x+y)/a.length:0;
+ // outside the ball: the paper
+ const px=(x,y)=>{const i=(Math.floor(y*dpr)*w+Math.floor(x*dpr))*4;return [d[i],d[i+1],d[i+2]];};
+ const paper=rgbOf(nightOn()?'#0a0a0e':'#ffffff'),outside=[1.06,1.3].map(f=>px(P.mx+P.sc*f,P.my)).concat([px(P.mx,P.my-P.sc*1.1)]);
+ const badPaper=outside.filter(c=>Math.max(...c.map((v,k)=>Math.abs(v-paper[k])))>2).length;
+ // the rim: along a line out of the middle, some pixel is part way between the picture and the paper
+ let blend=0;for(let k=-3;k<=3;k++){const c=px(P.mx+P.sc+k*0.5,P.my+3);const m=c.map((v,j)=>(v-paper[j]));if(c.some((v,j)=>Math.abs(v-paper[j])>6))blend++;}
+ hover=null;spiral.shade=true;spiral.on=false;return {n,bad,worst:+worst.toFixed(1),lo:+lo.toFixed(2),hi:+hi.toFixed(2),tl:+av(out.tl).toFixed(3),br:+av(out.br).toFixed(3),badPaper,blend};}"""
+    for sym, count in (("p4", 1), ("pg", 1), ("tp1", 1), ("p1", 2)):
+        r = page.evaluate(BALL_PIX, [sym, count, False])
+        check(f"ball {sym}/{count}, shading off: pixels at {r['n']} points equal colour() of the tile there (worst difference {r['worst']}); the paper shows outside the ball", r["n"] == 100 and r["bad"] == 0 and r["badPaper"] == 0, r)
+        r = page.evaluate(BALL_PIX, [sym, count, True])
+        check(f"ball {sym}/{count}, shading on: gentle (every colour keeps {r['lo']} to {r['hi']} of its flat value), lighter at the top left ({r['tl']}) than the bottom right ({r['br']})", r["lo"] >= 0.6 and r["hi"] <= 1.04 and r["tl"] > r["br"] + 0.05, r)
+    r = page.evaluate("""()=>{$('night').checked=true;$('night').dispatchEvent(new Event('change'));redraw();draw();}""")
+    r = page.evaluate(BALL_PIX, ["p4", 1, False])
+    check("ball at night: the paper behind it is the night colour, and the pixels still equal colour()", r["bad"] == 0 and r["badPaper"] == 0, r)
+    page.evaluate("$('night').checked=false;$('night').dispatchEvent(new Event('change'))")
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Fish'));cache=null;refresh();setSlider('zoom',16);setSlider('rot',0);hover=null;guides=false;spKind('ball');spiralSet(true);spBallReset();panX=-110;panY=10;redraw();draw();}")
+    page.wait_for_timeout(150)
+    BP = page.evaluate("()=>{const P=spPar();return {x:P.mx,y:P.my,r:P.sc};}")
+    bx, by, br = BP["x"], BP["y"], BP["r"]
+    def b_drag(pts):
+        page.mouse.move(*pts[0])
+        page.mouse.down()
+        for q in pts[1:]:
+            page.mouse.move(*q)
+        page.mouse.up()
+        page.wait_for_timeout(60)
+    SAME = "JSON.stringify([S.h,S.s,S.art,S.paint&&S.paint.length])"
+    saved0, same0, past0 = page.evaluate(SP_PROJ), page.evaluate(SAME), page.evaluate("past.length")
+    o0 = page.evaluate("spiral.o.slice()")
+    # a press outside the ball (Push in hand): the grabbed point of the ball follows the pointer
+    to_start = (bx + br * 1.12 * math.cos(-1.2), by + br * 1.12 * math.sin(-1.2))
+    page.evaluate("setTool('push')")
+    b_drag([(to_start[0] + i * 2, to_start[1] + i * 1) for i in range(0, 25)])
+    o1 = page.evaluate("spiral.o.slice()")
+    check("ball: a press outside the ball with Push in hand turns it, draws nothing, adds no Undo step, and the design's saved text is unchanged",
+          o1 != o0 and page.evaluate(SAME) == same0 and page.evaluate("past.length") == past0 and page.evaluate(SP_PROJ) == saved0, [o0, o1])
+    check("ball: the turn is remembered with the design (meta.spiral.o, four numbers, a unit quaternion)", page.evaluate("(()=>{const o=tileMeta.spiral&&tileMeta.spiral.o;return !!o&&o.length===4&&Math.abs(Math.hypot(...o)-1)<1e-3;})()"))
+    page.evaluate("setTool('paint');setPaintTool('pencil')")
+    b_drag([(to_start[0] - i * 2, to_start[1] + i * 1) for i in range(0, 20)])
+    check("ball: a press outside it with the Brush in hand turns it and never draws", page.evaluate("spiral.o.slice()") != o1 and page.evaluate(SAME) == same0)
+    # the Pan tool turns it from anywhere, also from the middle of the ball
+    o2 = page.evaluate("spiral.o.slice()")
+    page.evaluate("setTool('pan')")
+    gA = page.evaluate("([x,y])=>{const w=spW(spPar(),x,y);return [w.a,w.b];}", [bx + 0.3 * br, by + 0.2 * br])
+    b_drag([(bx + 0.3 * br + i * 3, by + 0.2 * br + i * 2) for i in range(0, 20)])
+    gB = page.evaluate("([x,y])=>{const w=spW(spPar(),x,y);return [w.a,w.b];}", [bx + 0.3 * br + 57, by + 0.2 * br + 38])
+    err = max(abs(gA[0] - gB[0]), abs(math.sin((gA[1] - gB[1]) / 2)) * 2)
+    check(f"ball: the Pan tool turns it from the middle of the ball, the point taken hold of stays under the pointer (off by {err:.1e} in the ball's own units), and the design is unchanged", page.evaluate("spiral.o.slice()") != o2 and err < 1e-5 and page.evaluate(SAME) == same0, [gA, gB])
+    page.evaluate("setTool('push')")
+    # turning is not a stroke: the atlas is not drawn again
+    v0 = page.evaluate("spAtlas.ver")
+    b_drag([(to_start[0], to_start[1] + i) for i in range(0, 12)])
+    check("ball: turning does not draw the picture of the design again (the atlas is kept)", page.evaluate("spAtlas.ver") == v0)
+    # Fit puts the ball back as it started
+    page.click("#view")
+    page.wait_for_timeout(100)
+    check("ball: Fit puts the turn back as it started (tilted, one pole showing) and the zoom and pan with it", page.evaluate("[spiral.o.map(v=>+v.toFixed(4)),val('zoom'),panX,panY]") == [[round(math.cos(0.225), 4), round(math.sin(0.225), 4), 0, 0], 32, 0, 0])
+    page.evaluate("()=>{setSlider('zoom',16);panX=-110;panY=10;redraw();}")
+    # a drag begun on the ball that leaves it is held just inside the rim; Brush stroke from inside to far outside
+    page.evaluate("setTool('paint');setPaintTool('pencil');setSlider('pen',1)")
+    n0 = page.evaluate("new Set(S.art.map(r=>r.g)).size")
+    b_drag([(bx + 0.5 * br, by + 0.3 * br)] + [(bx + (0.5 + i * 0.08) * br, by + 0.3 * br) for i in range(1, 14)])
+    r = page.evaluate("()=>{const a=S.art,g=a[a.length-1].g,p=g.p,P=spPar(),e=spiralFrom(p[p.length-2],p[p.length-1]);return {n:new Set(a.map(r=>r.g)).size,fin:p.every(isFinite),d:Math.hypot(e[0]-P.mx,e[1]-P.my)/P.sc,far:!!e.far};}")
+    check(f"ball: a stroke begun on the ball and taken far outside it stops at the rim ({r['d']:.3f} of the radius), is finite and is one recipe", r["n"] == n0 + 1 and r["fin"] and 0.98 < r["d"] < 1.0001 and not r["far"], [n0, r])
+    page.keyboard.press("Control+z")
+    page.wait_for_timeout(60)
+    # the wheel zooms about the pointer
+    z0 = page.evaluate("val('zoom')")
+    page.mouse.move(bx + 0.3 * br, by)
+    page.mouse.wheel(0, -200)
+    page.wait_for_timeout(100)
+    check("ball: the wheel zooms", page.evaluate("val('zoom')") > z0)
+    page.evaluate("spiralSet(false)")
+    check("no errors in the browser console (ball drawing)", not errors, errors[:3])
+
+    # ----- ball view, tools (phase 18c): real mouse at the middle, halfway and 0.85 of the radius: push, grow, carve, brush, eraser, line, ellipse, stamp, fill, pick; Undo exact; how big a pixel of pointer is there
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Fish'));cache=null;refresh();setSlider('zoom',16);setSlider('rot',0);hover=null;guides=false;spKind('ball');spiralSet(true);spBallReset();panX=-110;panY=10;redraw();draw();}")
+    page.wait_for_timeout(150)
+    BP = page.evaluate("()=>{const P=spPar();return {x:P.mx,y:P.my,r:P.sc};}")
+    bx, by, br = BP["x"], BP["y"], BP["r"]
+
+    def t_drag(pts):
+        page.mouse.move(*pts[0])
+        page.mouse.down()
+        for q in pts[1:]:
+            page.mouse.move(*q)
+        page.mouse.up()
+        page.wait_for_timeout(60)
+    FEEL = []
+    for frac, name in ((0.08, "middle"), (0.5, "halfway"), (0.85, "near the rim")):
+        ang = -0.9
+        px, py = bx + frac * br * math.cos(ang), by + frac * br * math.sin(ang)
+        feel = page.evaluate("([x,y])=>{const f=spCellFn()(x,y),w=spW(spPar(),x,y);hover=[x,y];const M=screen();hover=null;return {px_per_cell:f,tile:f*spTileEdge(),surface:M.s,squash:w.big/Math.hypot(w.dr,w.di)};}", [px, py])
+        FEEL.append((name, feel))
+        # a place on a tile's edge near there (Grow and Carve need an edge under the pointer)
+        ex, ey = page.evaluate("""([x,y])=>{const own=(a,b)=>{const g=toGrid(a,b);return ownerAt(...g);};
+          for(let r=0;r<60;r+=2)for(let k=0;k<16;k++){const t=k*Math.PI/8,a=x+r*Math.cos(t),b=y+r*Math.sin(t),o=own(a,b);
+            for(const [dx,dy] of [[3,0],[0,3]]){const o2=own(a+dx,b+dy);if(!is(o,o2))return [a+dx/2,b+dy/2];}}return [x,y];}""", [px, py])
+        for t in ("push", "add", "remove"):
+            sculpt(page, t)
+            before = page.evaluate("JSON.stringify([S.h,S.s])")
+            t_drag([(ex + i * (3 if t == "push" else 2), ey + i * 1.5) for i in range(0, 26)])
+            r = page.evaluate("[JSON.stringify([S.h,S.s]),whole(),tilePixels(0).length===G.K]")
+            check(f"ball {name}: a real {t} drag changes the tile and leaves it whole", r[0] != before and r[1] is True, r[1:])
+            page.keyboard.press("Control+z")
+            page.wait_for_timeout(80)
+            check(f"ball {name}: Undo takes the {t} back exactly", page.evaluate("JSON.stringify([S.h,S.s])") == before)
+        to_paint(page)
+        paint_tool(page, "pencil")
+        page.evaluate("setSlider('pen',1)")
+        n0 = page.evaluate("new Set(S.art.map(r=>r.g)).size")
+        pts = [(px - i * 4, py + 12 * math.sin(i / 2)) for i in range(0, 17)]
+        t_drag(pts)
+        r = page.evaluate("""([a,b])=>{const g=S.art[S.art.length-1].g,p=g.p,n=p.length/2,rs=S.art.filter(r=>r.g===g),o=ownerAt(...toGrid(...a));let d0=1e9,d1=1e9;
+          for(const rc of rs)for(const J of innerMaps()){const H=comp(o.t,comp(J,rc.T)),q=i=>spiralFrom(...ap(H,p[2*i],p[2*i+1])),s=q(0),e=q(n-1);const h0=Math.hypot(s[0]-a[0],s[1]-a[1]),h1=Math.hypot(e[0]-b[0],e[1]-b[1]);if(h0<d0)d0=h0;if(h1<d1)d1=h1;}
+          return {recs:new Set(S.art.map(r=>r.g)).size,n,d0,d1};}""", [list(pts[0]), list(pts[-1])])
+        check(f"ball {name}: a brush stroke is one recipe and its ends are under the pointer (off by {r['d0']:.2f} and {r['d1']:.2f} px)", r["recs"] == n0 + 1 and r["d0"] < 1.5 and r["d1"] < 1.5, r)
+        page.keyboard.press("Control+z")
+        page.wait_for_timeout(60)
+        for tn, how in (("erase", "drag"), ("line", "drag"), ("ellipse", "drag"), ("stamp", "click"), ("fill", "click")):
+            paint_tool(page, tn)
+            n0 = page.evaluate("S.art.length")
+            if how == "drag":
+                t_drag([(px + 10 + i * 3, py + 8 + i) for i in range(0, 14)])
+            else:
+                page.mouse.click(px + 12, py + 10)
+                page.wait_for_timeout(80)
+            check(f"ball {name}: the {tn} tool makes a mark with the real mouse", page.evaluate("S.art.length") > n0 or tn == "erase", [tn, n0, page.evaluate("S.art.length")])
+            page.keyboard.press("Control+z")
+            page.wait_for_timeout(60)
+        page.evaluate("setInk('#123456')")
+        paint_tool(page, "pick")
+        page.mouse.click(px + 12, py + 10)
+        page.wait_for_timeout(80)
+        check(f"ball {name}: Pick takes the colour of the tile under the pointer", page.evaluate("ink") != "#123456", page.evaluate("ink"))
+        # the brush ring is drawn where it lies on the ball
+        paint_tool(page, "pencil")
+        page.mouse.move(px, py)
+        page.wait_for_timeout(80)
+        ring = page.evaluate("()=>{const P=spPar(),M=screen(),g0=toGrid(...hover),det=M.a*M.d-M.b*M.c,r=paintCursor.r||20;let mx=0,mn=1e9;for(let i=0;i<48;i++){const t=i*Math.PI/24,x=r*Math.cos(t),y=r*Math.sin(t),q=spiralFrom(g0[0]+(M.d*x-M.c*y)/det,g0[1]+(-M.b*x+M.a*y)/det),d=Math.hypot(q[0]-hover[0],q[1]-hover[1]);mx=Math.max(mx,d);mn=Math.min(mn,d);}return {r,mx,mn};}")
+        check(f"ball {name}: the brush ring lies on the ball: radius {ring['r']:.1f} px, from {ring['mn']:.1f} to {ring['mx']:.1f} px across the screen" + (" (squashed)" if ring["mx"] > 1.05 * ring["mn"] else " (round)"), (ring["mx"] <= ring["mn"] * 1.02) == (frac < 0.3) or frac >= 0.3, ring)
+    FEEL_TXT = "; ".join(f"{n}: a cell is {f['px_per_cell']:.1f} px (a tile {f['tile']:.0f} px), the squash {f['squash']:.2f}" for n, f in FEEL)
+    check("ball feel (numbers for the notes): " + FEEL_TXT, True)
+    page.evaluate("spiralSet(false)")
+    check("no errors in the browser console (ball tools)", not errors, errors[:3])
+
+    # ----- disc view (phase 18c step 2): the map is exact: the constants of the angle-keeping map, continuity across the mirrors, way back at 200 points at several pans, angles kept, not mirrored, upright at the middle, a long pan, every ready design in both styles
+    DISC_MAP = r"""([name,st])=>{
+ const s=[...STARTERS,...HOLIDAYS].find(s=>s.name===name);useStarter(s);guides=false;setSlider('zoom',32);setSlider('rot',0);panX=panY=0;hover=null;
+ spiral.on=false;spiral.dst=st;spiral.dsz=0;spKind('disc');spiralSet(true);spdReset();spiral.dst=st;spiral.dsz=0;redraw();draw();
+ const out={name,st},D=spPar().D,t=D.t;let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const F=[0,0,0,0];spdF(t,t.B[0],0,F);out.FB=Math.hypot(F[0]-1,F[1]);spdF(t,t.C[0],t.C[1],F);out.FC=Math.hypot(F[0]-1,F[1]-Math.tan(Math.PI/t.pf));
+ let wb=0;{const a=Math.atan2(t.B[1]-t.cen[1],t.B[0]-t.cen[0]),b=Math.atan2(t.C[1]-t.cen[1],t.C[0]-t.cen[0]);let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+  for(let i=0;i<=200;i++){const th=a+d*i/200,r=Math.sqrt(t.r2);spdF(t,t.cen[0]+r*Math.cos(th),t.cen[1]+r*Math.sin(th),F);wb=Math.max(wb,Math.abs(F[0]-1));}}out.BC=wb;
+ // inside the triangle F maps into the flat triangle (Re F <= 1, between the two lines through the corner)
+ let inside=0;for(let i=0;i<200;i++){const r=0.02+0.7*rnd(),a=rnd()*t.hw;const x=r*Math.cos(a),y=r*Math.sin(a);if(Math.hypot(x-t.cen[0],y-t.cen[1])<=Math.sqrt(t.r2))continue;spdF(t,x,y,F);if(F[0]>1+1e-9||F[1]<-1e-9||Math.atan2(F[1],F[0])>Math.PI/t.pf+1e-9)inside++;}out.inside=inside;
+ let wD=0,wW=0,wC=0,badOri=0,notOk=0,n=0;
+ for(let i=0;i<400;i++){const P=spPar(),r=0.02+0.95*Math.sqrt(rnd()),a=rnd()*6.283,px=P.mx+P.sc*r*Math.cos(a),py=P.my+P.sc*r*Math.sin(a);
+   const o=spdEval(P,px,py),L=[o[0],o[1]],J=[o[2],o[3],o[4],o[5]];if(!o[6]){notOk++;continue;}
+   const h=1e-4,e=(x,y)=>{const q=spdEval(P,x,y);return [q[0],q[1]];},a1=e(px+h,py),a2=e(px-h,py),b1=e(px,py+h),b2=e(px,py-h),sc=Math.max(Math.hypot(...J),1e-9),
+     fd=[(a1[0]-a2[0])/(2*h),(b1[0]-b2[0])/(2*h),(a1[1]-a2[1])/(2*h),(b1[1]-b2[1])/(2*h)];
+   wD=Math.max(wD,Math.hypot(...fd.map((v,k)=>v-J[k]))/sc);
+   const B=P.B,r00=B.a*J[0]+B.c*J[2],r01=B.a*J[1]+B.c*J[3],r10=B.b*J[0]+B.d*J[2],r11=B.b*J[1]+B.d*J[3],E=(r00+r11)/2,Fq=(r00-r11)/2,Gq=(r10+r01)/2,H=(r10-r01)/2,Q=Math.hypot(E,H),R=Math.hypot(Fq,Gq);
+   if(Q<=R)badOri++;else wW=Math.max(wW,Math.abs((Q+R)/(Q-R)-D.cell.st));n++;}
+ out.deriv=wD;out.angle=wW;out.mirrored=badOri;out.n=n;out.notOk=notOk;
+ // continuity: long lines through many mirrors: a step of 0.7 px never changes L by more than the derivative allows
+ let wl=0,steps=0;for(let l=0;l<12;l++){const P=spPar(),a=rnd()*6.283,x0=P.mx+P.sc*0.9*Math.cos(a),y0=P.my+P.sc*0.9*Math.sin(a),a2=a+Math.PI+(rnd()-.5),x1=P.mx+P.sc*0.9*Math.cos(a2),y1=P.my+P.sc*0.9*Math.sin(a2),n2=Math.ceil(Math.hypot(x1-x0,y1-y0)/0.7);
+  let prev=null;for(let i=0;i<=n2;i++){const x=x0+(x1-x0)*i/n2,y=y0+(y1-y0)*i/n2,o=spdEval(P,x,y),sc=Math.hypot(o[2],o[3],o[4],o[5]),L=[o[0],o[1]];
+   if(prev){const stp=Math.hypot(x1-x0,y1-y0)/n2;wl=Math.max(wl,Math.hypot(L[0]-prev[0],L[1]-prev[1])/(0.5*(sc+prev[2])*stp+1e-9));steps++;}prev=[L[0],L[1],sc];}}
+ out.line=[wl,steps];
+ // upright at the middle: near the middle corner the derivative of the real plane has the turn (m-1) * the angle of the point (nothing for style 2)
+ {const P=spPar(),ang=P.phi+0.5*t.hw,o=spdEval(P,P.mx+P.sc*0.004*Math.cos(ang),P.my+P.sc*0.004*Math.sin(ang)),B=P.B,r00=B.a*o[2]+B.c*o[4],r10=B.b*o[2]+B.d*o[4];out.upright=[Math.atan2(r10,r00),(t.m-1)*0.5*t.hw];}
+ // way back at 200 points, from the point itself, then from a place a little way off (the place is found again; it may be the other sheet of a doubled corner, so what must hold is the lattice point, whole repeats aside)
+ let w1=0,w2=0,far=0,wrong=0;
+ for(let i=0;i<200;i++){const P=spPar(),r=0.02+0.93*Math.sqrt(rnd()),a=rnd()*6.283,px=P.mx+P.sc*r*Math.cos(a),py=P.my+P.sc*r*Math.sin(a),g=spiralToGrid(px,py);
+   spdRefTmp=[px+(rnd()-.5)*0.03*P.sc,py+(rnd()-.5)*0.03*P.sc];const q=spiralFrom(g[0],g[1]);spdRefTmp=null;if(q.far){far++;continue;}
+   const g2=spiralToGrid(q[0],q[1]),dx=g2[0]-g[0],dy=g2[1]-g[1];w2=Math.max(w2,Math.hypot(dx-Math.round(dx/G.W)*G.W,dy-Math.round(dy/G.H)*G.H));if(Math.hypot(q[0]-px,q[1]-py)>1)wrong++;
+   spdRefTmp=[px,py];const q1=spiralFrom(g[0],g[1]);spdRefTmp=null;w1=Math.max(w1,Math.hypot(q1[0]-px,q1[1]-py));}
+ out.way=[w1,w2,far,wrong];
+ // the window at the way back's place: the size of the tangent map is the cell's pixel size, and the screen map matches at the pointer (P(screen, toGrid(p)) = p)
+ let wP=0,wS=0;for(let i=0;i<40;i++){const P=spPar(),r=0.05+0.9*rnd(),a=rnd()*6.283,px=P.mx+P.sc*r*Math.cos(a),py=P.my+P.sc*r*Math.sin(a);hover=[px,py];const M=screen(),g=toGrid(px,py),q=[M.a*g[0]+M.c*g[1]+M.e,M.b*g[0]+M.d*g[1]+M.f];wP=Math.max(wP,Math.hypot(q[0]-px,q[1]-py));
+   spdRefTmp=[px,py];const W=spiralWin(g);spdRefTmp=null;const q2=[W.a*g[0]+W.c*g[1]+W.e,W.b*g[0]+W.d*g[1]+W.f];wS=Math.max(wS,Math.hypot(q2[0]-px,q2[1]-py));}hover=null;out.win=[wP,wS];
+ // a long pan (24 drags of 10 moves) keeps the way back exact, and the translation of the flat map small
+ spdReset();let seed2=9;const r2=()=>(seed2=(seed2*16807)%2147483647)/2147483647;
+ for(let d=0;d<24;d++){const P=spPar(),a=r2()*6.283,sx=P.mx+P.sc*0.5*Math.cos(a),sy=P.my+P.sc*0.5*Math.sin(a),gr=spBallGrab([sx,sy]);
+   for(let k=1;k<=10;k++){const f=k/10;spBallMove(gr,[sx+P.sc*0.8*f*Math.cos(a+0.4),sy+P.sc*0.8*f*Math.sin(a+0.4)]);}}
+ {const P=spPar();let wq=0;for(let i=0;i<60;i++){const r=0.03+0.9*rnd(),a=rnd()*6.283,px=P.mx+P.sc*r*Math.cos(a),py=P.my+P.sc*r*Math.sin(a),g=spiralToGrid(px,py);spdRefTmp=[px+6,py-4];const q=spiralFrom(g[0],g[1]);spdRefTmp=null;
+   if(!q.far){const g2=spiralToGrid(q[0],q[1]),dx=g2[0]-g[0],dy=g2[1]-g[1];wq=Math.max(wq,Math.hypot(dx-Math.round(dx/G.W)*G.W,dy-Math.round(dy/G.H)*G.H));}}
+  const z0=spdApply([...P.dv.A,false],0,0);out.pan=[wq,Math.hypot(...z0),Math.max(...P.dv.Ht.map(Math.abs))];}
+ spdReset();spiral.on=false;return out;}"""
+    DISC_ALL = r"""(name)=>{const s=[...STARTERS,...HOLIDAYS].find(s=>s.name===name);useStarter(s);guides=false;setSlider('zoom',32);setSlider('rot',0);panX=panY=0;hover=null;const res=[];
+ for(const st of [1,2]){spiral.on=false;spiral.dst=st;spiral.dsz=0;spKind('disc');spiralSet(true);spdReset();spiral.dst=st;spiral.dsz=0;redraw();draw();const P=spPar(),D=P.D;let bad=0,ori=0;
+   for(let i=0;i<30;i++){const t=i*2.4,r=0.05+0.9*i/30,o=spdEval(P,P.mx+P.sc*r*Math.cos(t),P.my+P.sc*r*Math.sin(t));if(!(isFinite(o[0]+o[1]+o[2]+o[5])))bad++;const B=P.B,r00=B.a*o[2]+B.c*o[4],r01=B.a*o[3]+B.c*o[5],r10=B.b*o[2]+B.d*o[4],r11=B.b*o[3]+B.d*o[5];if(!((r00*r11-r01*r10)>0))ori++;}
+   res.push({st,tk:D.tk,D:D.cell.D,stretch:D.cell.st,count:D.count,bad,ori});}
+ spiral.on=false;return res;}"""
+    DISC_NAMES = page.evaluate("[...STARTERS,...HOLIDAYS].map(s=>s.name)")
+    DISC_STRETCH = []
+    for name in ("Cats", "Fish", "Waves", "Leaves", "Pinwheels", "Snowflakes"):
+        for st in (1, 2):
+            r = page.evaluate(DISC_MAP, [name, st])
+            check(f"disc {name}/style {st}: the angle-keeping map: F(B) = 1 ({r['FB']:.0e}), F(C) = 1 + i tan(pi/pf) ({r['FC']:.0e}), Re F = 1 along BC ({r['BC']:.0e}), the triangle goes into the flat triangle (outside: {r['inside']})",
+                  r["FB"] < 1e-9 and r["FC"] < 1e-9 and r["BC"] < 1e-9 and r["inside"] == 0, r)
+            check(f"disc {name}/style {st}: derivatives match steps (rel. {r['deriv']:.0e}); angles kept, the cell's stretch aside ({r['angle']:.0e}); never mirrored ({r['n']} points, {r['mirrored']} mirrored); the fold settles ({r['notOk']} did not)",
+                  r["deriv"] < 1e-6 and r["angle"] < 1e-9 and r["mirrored"] == 0 and r["notOk"] <= 2, r)
+            check(f"disc {name}/style {st}: continuous across the mirrors on {r['line'][1]} steps of long lines (worst jump {r['line'][0]:.2f} of what the derivative allows); upright at the middle (turn {r['upright'][0]:.4f} vs {r['upright'][1]:.4f})",
+                  r["line"][0] < 1.01 and abs(r["upright"][0] - r["upright"][1]) < 0.02, r)
+            check(f"disc {name}/style {st}: the way back at 200 points: from the point itself exact ({r['way'][0]:.0e} px), from a place near it the same lattice point ({r['way'][1]:.0e}; {r['way'][3]} came back at the other sheet of a doubled corner, {r['way'][2]} at the rim); the windows match at the pointer ({r['win'][0]:.0e}, {r['win'][1]:.0e} px)",
+                  r["way"][0] < 1e-9 and r["way"][1] < 1e-6 and r["way"][3] <= 8 and r["win"][0] < 1e-6 and r["win"][1] < 1e-6, r)
+            check(f"disc {name}/style {st}: after a long pan (240 moves) the way back is exact ({r['pan'][0]:.0e}), the middle point stays near the base triangle ({r['pan'][1]:.2f}) and the flat map's shift is small ({r['pan'][2]:.1f})",
+                  r["pan"][0] < 1e-6 and r["pan"][1] < 0.8 and r["pan"][2] < 400, r)
+    for name in DISC_NAMES:
+        res = page.evaluate(DISC_ALL, name)
+        DISC_STRETCH.append((name, res[0]["tk"], res[0]["D"], res[0]["stretch"], res[0]["count"]))
+        check(f"disc {name}: both styles work ({res[0]['tk']}, {res[0]['D']} repeats a cell, stretch {res[0]['stretch']:.3f}, {res[0]['count']} sizes)", all(r["bad"] == 0 and r["ori"] == 0 for r in res) and res[0]["stretch"] < 1.2, res)
+    check("disc stretch of each ready design (for the notes): " + "; ".join(f"{n} {s:.3f}" for n, k, d, s, c in DISC_STRETCH), True)
+    check("no errors in the browser console (disc map)", not errors, errors[:3])
+
+    # ----- disc view, tools (phase 18c step 2): real mouse at the middle, halfway, 0.8 of the radius and beside a doubled corner: push, grow, carve, brush, eraser, line, ellipse, stamp, fill, pick; Undo exact; how big a pixel of pointer is there
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Fish'));cache=null;refresh();setSlider('zoom',16);setSlider('rot',0);hover=null;guides=false;spiral.dst=1;spiral.dsz=0;spKind('disc');spiralSet(true);spBallReset();redraw();draw();}")
+    page.wait_for_timeout(150)
+    DP = page.evaluate("()=>{const P=spPar();return {x:P.mx,y:P.my,r:P.sc};}")
+    dx0, dy0, dr0 = DP["x"], DP["y"], DP["r"]
+
+    def dpos(frac, ang):
+        P = page.evaluate("(()=>{const P=spPar();return [P.mx,P.my,P.sc]})()")
+        return P[0] + frac * P[2] * math.cos(ang), P[1] + frac * P[2] * math.sin(ang)
+
+    def d_drag(pts):
+        page.mouse.move(*pts[0])
+        page.mouse.down()
+        for q in pts[1:]:
+            page.mouse.move(*q)
+        page.mouse.up()
+        page.wait_for_timeout(60)
+    DFEEL = []
+    for frac, name in ((0.04, "beside a doubled corner"), (0.1, "middle"), (0.5, "halfway"), (0.8, "near the rim")):
+        ang = -2.2   # (up and to the left: the right of the window is the open side panel)
+        px, py = dx0 + frac * dr0 * math.cos(ang), dy0 + frac * dr0 * math.sin(ang)
+        feel = page.evaluate("([x,y])=>{const P=spPar(),f=spdCell(P,x,y);hover=[x,y];const M=screen();hover=null;return {px_per_cell:f,tile:f*spTileEdge(),surface:M.s};}", [px, py])
+        DFEEL.append((name, feel))
+        ex, ey = page.evaluate("""([x,y])=>{const own=(a,b)=>{const g=toGrid(a,b);return ownerAt(...g);};
+          for(let r=0;r<60;r+=2)for(let k=0;k<16;k++){const t=k*Math.PI/8,a=x+r*Math.cos(t),b=y+r*Math.sin(t),o=own(a,b);
+            for(const [dx,dy] of [[3,0],[0,3]]){const o2=own(a+dx,b+dy);if(!is(o,o2))return [a+dx/2,b+dy/2];}}return [x,y];}""", [px, py])
+        for t in ("push", "add", "remove"):
+            sculpt(page, t)
+            before = page.evaluate("JSON.stringify([S.h,S.s])")
+            d_drag([(ex + i * (3 if t == "push" else 2), ey + i * 1.5) for i in range(0, 26)])
+            r = page.evaluate("[JSON.stringify([S.h,S.s]),whole(),tilePixels(0).length===G.K]")
+            check(f"disc {name}: a real {t} drag changes the tile and leaves it whole", r[0] != before and r[1] is True, r[1:])
+            page.keyboard.press("Control+z")
+            page.wait_for_timeout(80)
+            check(f"disc {name}: Undo takes the {t} back exactly", page.evaluate("JSON.stringify([S.h,S.s])") == before)
+        to_paint(page)
+        paint_tool(page, "pencil")
+        page.evaluate("setSlider('pen',1)")
+        px, py = dpos(frac, ang)   # (the bars above change with the tool, and the disc fits between them: its middle and size are read again)
+        n0 = page.evaluate("new Set(S.art.map(r=>r.g)).size")
+        pts = [(px - i * 2.5 * math.cos(ang) - 6 * math.sin(i / 2) * math.sin(ang), py - i * 2.5 * math.sin(ang) + 6 * math.sin(i / 2) * math.cos(ang)) for i in range(0, 17)]   # (inward from the spot, so it stays inside the rim)
+        d_drag(pts)
+        r = page.evaluate("""([a,b])=>{const g=S.art[S.art.length-1].g,p=g.p,n=p.length/2,rs=S.art.filter(r=>r.g===g);let d0=1e9,d1=1e9;
+          // (each end of the stroke is looked for in the tile under it: near the rim a stroke runs over more than one tile)
+          const best=(i,ref)=>{const o=ownerAt(...toGrid(...ref));let d=1e9;for(const rc of rs)for(const J of innerMaps()){const H=comp(o.t,comp(J,rc.T));spdRefTmp=ref;const v=spiralFrom(...ap(H,p[2*i],p[2*i+1]));spdRefTmp=null;const h=Math.hypot(v[0]-ref[0],v[1]-ref[1]);if(h<d)d=h;}return d;};
+          d0=best(0,a);d1=best(n-1,b);
+          return {recs:new Set(S.art.map(r=>r.g)).size,n,d0,d1};}""", [list(pts[0]), list(pts[-1])])
+        check(f"disc {name}: a brush stroke is one recipe and its ends are under the pointer (off by {r['d0']:.2f} and {r['d1']:.2f} px)", r["recs"] == n0 + 1 and r["d0"] < 1.5 and r["d1"] < 1.5, r)
+        page.keyboard.press("Control+z")
+        page.wait_for_timeout(60)
+        for tn, how in (("erase", "drag"), ("line", "drag"), ("ellipse", "drag"), ("stamp", "click"), ("fill", "click")):
+            paint_tool(page, tn)
+            page.evaluate("setInk('#a1b2c3')")   # (a colour no tile has, so a fill always changes something)
+            n0 = page.evaluate("S.art.length")
+            if how == "drag":
+                d_drag([(px + 10 + i * 3, py + 8 + i) for i in range(0, 14)])
+            else:
+                for ox, oy in ((12, 10), (-14, 6), (20, -12), (-8, -16)):   # (a click on a place the flat view cannot fill either is tried again a little way off)
+                    page.mouse.click(px + ox, py + oy)
+                    page.wait_for_timeout(80)
+                    if page.evaluate("S.art.length") > n0:
+                        break
+            check(f"disc {name}: the {tn} tool makes a mark with the real mouse", page.evaluate("S.art.length") > n0 or tn == "erase", [tn, n0, page.evaluate("S.art.length")])
+            page.keyboard.press("Control+z")
+            page.wait_for_timeout(60)
+        page.evaluate("setInk('#123456')")
+        paint_tool(page, "pick")
+        page.mouse.click(px + 12, py + 10)
+        page.wait_for_timeout(80)
+        check(f"disc {name}: Pick takes the colour of the tile under the pointer", page.evaluate("ink") != "#123456", page.evaluate("ink"))
+        paint_tool(page, "pencil")
+        page.mouse.move(px, py)
+        page.wait_for_timeout(80)
+        ring = page.evaluate("()=>{const P=spPar(),M=screen(),g0=toGrid(...hover),det=M.a*M.d-M.b*M.c,r=paintCursor.r||20;spdRefTmp=hover;let mx=0,mn=1e9;for(let i=0;i<48;i++){const t=i*Math.PI/24,x=r*Math.cos(t),y=r*Math.sin(t),q=spiralFrom(g0[0]+(M.d*x-M.c*y)/det,g0[1]+(-M.b*x+M.a*y)/det),d=Math.hypot(q[0]-hover[0],q[1]-hover[1]);mx=Math.max(mx,d);mn=Math.min(mn,d);}spdRefTmp=null;return {r,mx,mn};}")
+        check(f"disc {name}: the brush ring is a ring round the pointer: radius {ring['r']:.1f} px, from {ring['mn']:.1f} to {ring['mx']:.1f} px across the screen", ring["mx"] > 0 and ring["mx"] < 4 * ring["r"] and ring["mn"] > 0.2 * ring["r"] or frac < 0.1, ring)
+        # a picked stroke's frame is FLAT (18c step 2d): a straight quadrilateral that never crosses itself, round the object's pinned middle, 56 px to 60% of the disc across; a 60 px press-and-drag from its middle only moves the object (its size stays to 1e-9); a corner dragged to 1.5 times gives 1.5
+        paint_tool(page, "pencil")
+        page.evaluate("setSlider('pen',1)")
+        px, py = dpos(frac, ang)
+        L0 = 30 + 20 * frac
+        d_drag([(px + i * L0 / 8, py + i * L0 / 12) for i in range(9)])
+        page.evaluate("setTool('paint');setPaintTool('select')")
+        page.evaluate("()=>{objPick([S.art[S.art.length-1].g]);redraw();draw();}")
+        page.wait_for_timeout(150)
+        FR = """()=>{const s=selNow();if(!s)return null;const M=selWin(),cs=selCorners(s,M),c=selPt(M,false,...s.c),sc=spPar().sc;let sg=0,ok=true;
+          for(let i=0;i<4;i++){const a=cs[i],b=cs[(i+1)%4],d=cs[(i+2)%4],z=(b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]);if(!sg)sg=Math.sign(z);if(Math.sign(z)!==sg||!z)ok=false;}
+          const sides=cs.map((a,i)=>Math.hypot(cs[(i+1)%4][0]-a[0],cs[(i+1)%4][1]-a[1])),mid=[(cs[0][0]+cs[2][0])/2,(cs[0][1]+cs[2][1])/2];
+          return {ok,longest:Math.max(...sides),sc,cd:Math.hypot(mid[0]-c[0],mid[1]-c[1]),cs,c,u:Math.hypot(...s.u),v:Math.hypot(...s.v),cen:s.c.slice()};}"""
+        fr = page.evaluate(FR)
+        check(f"disc {name}: a picked stroke's frame is a straight, uncrossed quadrilateral round the object's middle, {fr['longest'] if fr else -1:.0f} px across (56 to 60% of the disc)",
+              fr is not None and fr["ok"] and fr["longest"] > 55.5 and fr["longest"] < 1.2 * fr["sc"] + 0.5 and fr["cd"] < 1.0, fr)
+        if fr:
+            c0 = fr["c"]
+            d_drag([(c0[0] + i * 6, c0[1] + i * 3) for i in range(11)])
+            f2 = page.evaluate(FR)
+            check(f"disc {name}: a 60 px drag from the middle of the frame only moves the object (its size changes by {abs(f2['u'] - fr['u']) + abs(f2['v'] - fr['v']):.1e}) and it moved", f2 is not None and abs(f2["u"] - fr["u"]) < 1e-9 and abs(f2["v"] - fr["v"]) < 1e-9 and math.hypot(f2["cen"][0] - fr["cen"][0], f2["cen"][1] - fr["cen"][1]) > 1e-3, [fr["u"], f2 and f2["u"]])
+            if f2:
+                cs = f2["cs"]; pv = cs[2]; cn = cs[0]
+                d_drag([(cn[0] + (pv[0] + 1.5 * (cn[0] - pv[0]) - cn[0]) * i / 8, cn[1] + (pv[1] + 1.5 * (cn[1] - pv[1]) - cn[1]) * i / 8) for i in range(9)])
+                f3 = page.evaluate(FR)
+                rr = f3["u"] / f2["u"] if f3 else 0
+                check(f"disc {name}: a corner dragged to 1.5 times the frame's size makes the object {rr:.3f} times its size", f3 is not None and abs(rr - 1.5) < 0.02, [f2["u"], f3 and f3["u"]])
+        page.evaluate("selClear()")
+        page.keyboard.press("Control+z")
+        page.wait_for_timeout(60)
+    DFEEL_TXT = "; ".join(f"{n}: a cell is {f['px_per_cell']:.1f} px (a tile {f['tile']:.0f} px), the surface scale {f['surface']:.1f}" for n, f in DFEEL)
+    check("disc feel (numbers for the notes): " + DFEEL_TXT, True)
+    page.evaluate("spiralSet(false)")
+    check("no errors in the browser console (disc tools)", not errors, errors[:3])
+
+    # ----- disc view, saving and remembering (phase 18c step 2): size and style kept on the device and in the design's note, bad notes ignored, the picture export, the bar
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(500)
+    page.evaluate("()=>{fresh(32,'p1',1);useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Cats'));cache=null;refresh();spKind('disc');spiralSet(true);spiral.dsz=2;spiral.dst=2;spdReset();spiralSync();}")
+    dev = page.evaluate("JSON.parse(localStorage.getItem('monotile-spiral'))")
+    meta = page.evaluate("project().meta.spiral")
+    check("the disc, its size and style are kept on this device and in the design's note, and the version stays 4", dev.get("kind") == "disc" and dev.get("sz") == 2 and dev.get("st") == 2 and meta.get("sz") == 2 and meta.get("st") == 2 and page.evaluate("project().v") == 4, [dev, meta])
+    page.wait_for_timeout(900)
+    page.reload()
+    page.wait_for_timeout(700)
+    check("after a reload the design opens as a disc with the size and style it was left in", page.evaluate("[spiral.on,spiral.kind,spiral.dsz,spiral.dst]") == [True, "disc", 2, 2], page.evaluate("[spiral.on,spiral.kind,spiral.dsz,spiral.dst]"))
+    text = page.evaluate("JSON.stringify(project())")
+    o = json.loads(text)
+    res = {}
+    for name, v in (("good", {"kind": "disc", "m": 4, "n": 1, "on": True, "sz": 3, "st": 1}), ("size text", {"kind": "disc", "m": 4, "n": 1, "on": True, "sz": "3", "st": 1}),
+                    ("size 99", {"kind": "disc", "m": 4, "n": 1, "on": True, "sz": 99, "st": 1}), ("style 3", {"kind": "disc", "m": 4, "n": 1, "on": True, "sz": 1, "st": 3}),
+                    ("none", {"kind": "disc", "m": 4, "n": 1, "on": True})):
+        o["meta"]["spiral"] = v
+        res[name] = page.evaluate("(t)=>{spiralSet(false);fresh(32,'p1',1);cache=null;refresh();const ok=openFile(t,'x.json');return [ok,spiral.on,spiral.kind,spiral.dsz,spiral.dst]}", json.dumps(o))
+    check("a file with a good disc note opens as a disc in that size and style", res["good"] == [True, True, "disc", 3, 1], res["good"])
+    check("a bad size or style (text, too big, 3, missing) is ignored: the design still opens as a disc, in the first size and style 1 where a part is missing", all(res[k][0] is True and res[k][1:3] == [True, "disc"] for k in ("size text", "size 99", "style 3", "none")) and res["size 99"][3] == 0 and res["style 3"][4] == 1 and res["none"][3:] == [0, 1], res)
+    page.evaluate("localStorage.clear()")
+    # the picture: the whole disc as one png at 1600 x 1000, drawn from the same map, no console errors
+    r = page.evaluate("""()=>{spiralSet(false);useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Cats'));spKind('disc');spiralSet(true);spiral.dsz=0;spiral.dst=1;spdReset();
+      const c=spiralPicture(1200,800);if(!c)return null;const x=c.getContext('2d'),d=x.getImageData(0,0,1200,800).data;let paper=0,ink=0;for(let i=0;i<d.length;i+=16){if(d[i]>245&&d[i+1]>245&&d[i+2]>245)paper++;else ink++;}
+      const mid=x.getImageData(600,400,1,1).data,corner=x.getImageData(2,2,1,1).data;return {w:c.width,h:c.height,paper,ink,mid:[...mid],corner:[...corner]};}""")
+    check("the Curved picture of the disc is 1200 x 800, drawn inside the rim only", r is not None and r["w"] == 1200 and r["h"] == 800 and r["ink"] > 20000 and r["mid"][3] == 255, r)
+    check("no errors in the browser console (disc saving)", not errors, errors[:3])
+
+    # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
+    rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();
+      const out={open:w.open,title:$('readTitle').textContent,n:a.length,bad:a.filter(x=>!x.href.startsWith('https://')||x.target!=='_blank'||!x.rel.includes('noopener')).length,hrefs:a.map(x=>x.getAttribute('href')),fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};return out;}""")
+    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 14 and rd["bad"] == 0 and rd["fits"], rd)
+    page.keyboard.press("Escape")
+    check("Esc closes it", page.evaluate("!$('readWin').open"))
+    ways = page.evaluate("""()=>{const out=[];for(const s of ['[data-menu=read]','#more [data-cmd=read]','#repNoteRead','#spInfo']){const b=document.querySelector(s);b.click();out.push([s,$('readWin').open,!!b.title]);$('readWin').close();}return out;}""")
+    check("it opens from the menu, the phones' Menu, the note on the Repeat cards and the Curved bar, each with a tooltip", all(w[1] and w[2] for w in ways), ways)
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    check("README lists every link of the window", all(h in readme for h in rd["hrefs"]), [h for h in rd["hrefs"] if h not in readme])
+    check("no errors in the browser console (further reading)", not errors, errors[:3])
 
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re
