@@ -111,5 +111,6 @@ const spiralD=(()=>{const pts=[];for(let t=0;t<=3.7*Math.PI;t+=.35){const r=2.2*
 const K2={
 'Spiral one centre':s(spiralD,'a',4.2)+dot(24,24,3.4,'b'),
 'Spiral two centres':s('M12 24C16 8 32 8 36 24','a',3.6)+s('M12 24C16 40 32 40 36 24','a',3.6)+s('M12 24C20 15 28 15 36 24','a',3.6)+s('M12 24C20 33 28 33 36 24','a',3.6)+dot(12,24,5,'b')+dot(36,24,5,'b'),
+'Spiral ball':`<circle cx="24" cy="24" r="17.5" fill="none" stroke="var(--a)" stroke-width="3.6"/><ellipse cx="24" cy="24" rx="17.5" ry="6.5" fill="none" stroke="var(--b)" stroke-width="3"/><ellipse cx="24" cy="24" rx="7" ry="17.5" fill="none" stroke="var(--b)" stroke-width="3"/>`,
 'Spiral rings':[17,11,5].map((r,i)=>`<circle cx="24" cy="24" r="${r+2}" fill="none" stroke="var(--${i===1?'b':'a'})" stroke-width="3.6"/>`).join('')+dot(24,24,2.2,'b')};
 Object.assign(K,K2);

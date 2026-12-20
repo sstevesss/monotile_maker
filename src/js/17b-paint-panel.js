@@ -116,11 +116,17 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('colourPop').hidden)colou
 // tile, in kaleidoscopes) show where the same paint lands. Called by draw() while painting.
 const GHOSTS_MAX=600;
 function paintCursor(c,M,W,H){
+  if(spBallOn()&&hover&&!drag&&spBallOutside(hover))return;   // (outside the ball a press turns it: no brush ring)
   const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
   const sizing=drag&&drag.kind==='size',at=sizing?drag.at:steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*bu()*M.s*pressure);
   const r=t==='spray'?2*bp:t==='stamp'||ownStamp()?Math.max(8,val('pen')*bu()*M.s*3.5):t==='fill'||t==='pick'||t==='thread'?4:Math.max(1.5,bp/2);
   const sf=t==='erase'?val('esoft')/100:t==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
-  const ring=(p,rad)=>{p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
+  // (the ball: the ring is a circle in the tangent window, drawn where it lies on the ball, so it squashes towards the rim)
+  const ring=(p,rad)=>{
+    if(spBallOn()&&!sizing){const g0=toGrid(...at),det=M.a*M.d-M.b*M.c;
+      for(let i=0;i<=48;i++){const t=i*Math.PI/24,x=rad*Math.cos(t),y=rad*Math.sin(t),q=spiralFrom(g0[0]+(M.d*x-M.c*y)/det,g0[1]+(-M.b*x+M.a*y)/det);i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);}
+      p.closePath();return;}
+    p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
     c.setLineDash(dash);c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
   // ghosts first, under the brush
