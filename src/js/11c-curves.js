@@ -515,6 +515,11 @@ function curveDraw(c,M,W,H){
     cFocus=single?{s:same(o.t,I)?o.s:0,t:I}:{s:o.s,t:o.t};}
   // while dragging or nudging, the rig in use already knows which points are tied (building one per frame would be waste)
   const t=cFocus.t,f=curveFlats(cur),Q=p=>PT(M,...ap(t,...p)),spv=spiralOn(),r=cNudge?cNudge.rig:cLive&&cLive.cur===cur?cLive.d.rig:rigOf(cur);
+  if(spv&&spiral.kind==='disc'){   // (the disc: the tile's points are put where the pointer is, and stay on that sheet until the pointer is more than a tile and a half from them)
+    let mx=0,my=0,mn=0;for(const i of cur.lp[cFocus.s])for(const p of cur.P[i]){const a=ap(t,...p);mx+=a[0];my+=a[1];mn++;}
+    const c0=[mx/mn,my/mn];   // (the middle of the tile's points: every point is then within about half a repeat of it)
+    if(!drag){const P=spPar(),pn=spdPinOf(P,c0);if(!(pn&&hover&&Math.hypot(hover[0]-pn.q[0],hover[1]-pn.q[1])<1.5*spTileEdge()*spdCell(P,pn.q[0],pn.q[1])))spdPinsClear();}
+    spiralWin(c0);}
   const cls=new Map();cur.sd.forEach(([s,b],i)=>{const k=Math.min(i,b);if(!cls.has(k))cls.set(k,CURVE_COLS[cls.size%CURVE_COLS.length]);});
   c.lineCap=c.lineJoin='round';
   for(const i of cur.lp[cFocus.s]){

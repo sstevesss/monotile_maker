@@ -55,7 +55,7 @@ function spStep(which,dir){
 function spPar(ov){
   spFix();
   const cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W,v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',fr=ov?null:spFree(),R=fr&&(ball||disc)?Math.min(cw/2,fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null;
+  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',fr0=ov?null:spFree(),fr=fr0&&(disc||fr0.phone)?fr0:null,R=fr&&(ball||disc)?Math.min(cw/2,fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null;
   return {cw,ch,R,z,mx:cw/2+panX*pf,my:(fr?fr.cy:ch/2)+panY*pf,disc,D,dv:disc?spdView():null,phi:disc?D.phi0+val('rot')*Math.PI/180:0,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
     rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2,
     // the ball (18c): sc is the pixels of the ball's radius (R*0.92 so the whole ball shows at Fit), O its turn (3x3, rows), shade 1 or 0
@@ -65,9 +65,11 @@ function spPar(ov){
 // between the top bars and the Curved bar, so the whole ball shows at Fit. Measured when the window, the sheet, the kind or the bar's contents change.
 var spFreeKey=null,spFreeVal=null;
 function spFree(){
-  const bar=$('spBar');if(!spiral.on||bar.hidden||!matchMedia('(max-width:700px),(max-height:500px)').matches)return null;
-  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind].join();
-  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=62,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top}:null;spFreeKey=key;}
+  const bar=$('spBar');if(!spiral.on||bar.hidden)return null;
+  const phone=matchMedia('(max-width:700px),(max-height:500px)').matches;
+  // (on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
+  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone].join();
+  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?62:176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
   return spFreeVal;
 }
 addEventListener('resize',()=>{spFreeKey=null;});
@@ -268,9 +270,10 @@ function spPath(p,pts,close,cont){
   let first=!cont;
   const add=q=>{if(!(isFinite(q[0])&&isFinite(q[1]))){first=true;return;}if(first){p.moveTo(q[0],q[1]);first=false;}else p.lineTo(q[0],q[1]);};
   const n=pts.length;
-  for(let i=0;i<n;i++){const a=pts[i];if(i===0&&!cont){const q=spFromP(spPar(),a[0],a[1]);add(q);continue;}
-    const prev=pts[i-1]||a,seg=spLine(prev,a);for(let k=1;k<seg.length;k++)add(seg[k]);}
-  if(close&&n>1){const seg=spLine(pts[n-1],pts[0]);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
+  const dsc=spiral.kind==='disc';let last=null;   // (the disc: each piece goes on from where the one before ended)
+  for(let i=0;i<n;i++){const a=pts[i];if(i===0&&!cont){const q=spFromP(spPar(),a[0],a[1]);add(q);last=q;continue;}
+    const prev=pts[i-1]||a,seg=spLine(prev,a,dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);if(seg.length>1)last=seg[seg.length-1];}
+  if(close&&n>1){const seg=spLine(pts[n-1],pts[0],dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
 }
 // what the drawn spiral depends on, for the finished-scene copy (07): not the pointer, which only moves the tangent
 function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[]),...(P.disc?[P.phi,P.D.bk,P.D.J0[0],P.D.J0[1],...P.dv.A,...P.dv.Hm,...P.dv.Ht]:[])];}
@@ -357,7 +360,8 @@ function spAtlasKey(){return sceneStateKey();}
 function spiralAtlas(P,dpr){
   const T=spTable(),B=P.B,l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,LH=T.PH*G.H,
     // (without a graphics card a drag draws a smaller atlas, 1024 a side: the 2048 one takes 20 ms just to hand over; a full one follows on release)
-    lim=spGL&&spGL.soft&&drag&&drag.kind!=='pan'?1024:2048,cap=Math.min(lim/(LW*l1),lim/(LH*l2)),need=Math.max(spNeed(P,dpr),1),key=spAtlasKey(),a=spAtlas;
+    lim=drag&&drag.kind!=='pan'&&(spGL&&spGL.soft||P.disc)?1024:P.disc&&spdFine(P)?4096:2048,   // (the disc: while a stroke or push changes the picture every frame the atlas is the small one too; the fine one follows on release)
+    cap=Math.min(lim/(LW*l1),lim/(LH*l2)),need=Math.max(spNeed(P,dpr),1),key=spAtlasKey(),a=spAtlas;
   const lines=guides&&$('lines').checked;
   let cellpx=a&&Math.min(a.cellpx,cap);
   if(!a||a.cellpx<Math.min(need,cap)*0.9||a.cellpx>need*3&&a.cellpx>4)cellpx=Math.min(cap,2**(Math.ceil(Math.log2(need)*2)/2));

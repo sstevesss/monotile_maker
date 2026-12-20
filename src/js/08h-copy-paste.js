@@ -52,7 +52,7 @@ function clipPut(clip,at,words){
   if(!recs.length){say('There was nothing to put down.');return;}
   if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');
   S.art=S.art.concat(recs);remember(before);
-  const items=gs.map(g=>({g,h:[1,0,0,1,0,0]}));sel={items,...selBoxFor(items),art:S.art};
+  const items=gs.map(g=>({g,h:[1,0,0,1,0,0]}));spdPinsClear();sel={items,...selBoxFor(items),art:S.art};
   refresh();syncSelBar();say(`${words} ${clipN(gs.length)}. Drag to move ${gs.length===1?'it':'them'}; Undo takes ${gs.length===1?'it':'them'} away.`);
 }
 function copyNow(){const clip=clipFrom(selNow());if(!clip)return false;clipKeep(clip);say(`Copied ${clipN(clip.gs.length)}. Paste with Ctrl+V, here or in another design.`);return true;}

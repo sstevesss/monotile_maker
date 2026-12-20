@@ -102,7 +102,7 @@ function selNow(){
   if(sel.art!==S.art){const gs=new Set();for(const r of S.art)gs.add(r.g);if(sel.items.every(it=>gs.has(it.g)))sel.art=S.art;else sel=null;}
   return sel;
 }
-function selClear(){if(sel){sel=null;oldMove=null;redraw();}syncSelBar();}
+function selClear(){if(sel){spdPinsClear();sel=null;oldMove=null;redraw();}syncSelBar();}
 // the box round the picked strokes as they show on screen (level with the screen), with room for their widths
 function selBox(items,M){
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,pad=4;
@@ -126,7 +126,7 @@ function selBoxFor(items){
   return selBox(items,spiralWin(n?[x/n,y/n]:[0,0]));
 }
 // the lattice point the pointer at screen point at is on, in the copy nearest the box (and inside test through the window)
-function selGridAt(s,at){return spNear(toGrid(...at),s.c);}
+function selGridAt(s,at){return spiral.kind==='disc'&&spiralOn()?spdAtObj(at,s.c)||spNear(toGrid(...at),s.c):spNear(toGrid(...at),s.c);}
 // a closed box outline (the box's corners joined by short pieces that bend with the pattern)
 function selBoxPath(s,M,p){
   p=p||new Path2D();
@@ -303,7 +303,7 @@ function selDown(g){
   const s=selNow(),shift=!!drag.shift,spv=spiralOn();let M=drag.M;
   // the Spiral view: the press is taken in the copy of the box nearest it, and the sums are done in a flat window at the box (07b)
   if(spv){if(s)g=spNear(g,s.c);drag.from=drag.last=drag.sp=g;M=drag.M=spiralWin(s?s.c:g);}
-  const p=P(M,...g),pt=spv?PT(M,...g):p;   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
+  const p=P(M,...g),pt=spv?(spiral.kind==='disc'&&drag.spAt?drag.spAt:PT(M,...g)):p;   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
   const start=s=>({items:s.items,old:s.old,c:s.c,u:s.u,v:s.v});
   const now=performance.now(),dbl=!!selLastTap&&now-selLastTap.t<=450&&Math.hypot(pt[0]-selLastTap.p[0],pt[1]-selLastTap.p[1])<=10;
   selLastTap={t:now,p:pt};selDot=null;
@@ -349,6 +349,7 @@ function selDown(g){
     if(selInside(s,M,p)){drag.sel={mode:'move',p,base:start(s)};return;}
   }
   if(selBy==='lasso'&&paintLayer()!==0&&!shift){sel=null;drag.sel={mode:'lasso',pts:[p],tpts:[pt]};return;}
+  if(spv)spdPinsClear();   // (the disc: a new pick is put where the pointer is)
   selTap(p,M,shift);
   // a new pick on the Spiral view: the window moves to the picked thing (the box is made again there) and stays there for the drag
   if(spv&&sel&&!sel.old){M=drag.M=spiralWin(sel.c);sel={...sel,...selBox(sel.items,M)};}
@@ -390,10 +391,14 @@ function selMove(g){
   if(d.mode==='move')Sc=[1,0,0,1,q[0]-d.p[0],q[1]-d.p[1]];
   else if(d.mode==='scale'){
     const P0=d.pivot,vx=d.corner[0]-P0[0],vy=d.corner[1]-P0[1],L2=vx*vx+vy*vy||1;
-    const k=Math.max(0.05,((q[0]-P0[0])*vx+(q[1]-P0[1])*vy)/L2);
+    let k=Math.max(0.05,((q[0]-P0[0])*vx+(q[1]-P0[1])*vy)/L2);
+    if(spiral.kind==='disc'&&hover){   // the disc bends so much that the window is only right at the middle of the box: the corner follows the pointer as it shows on screen
+      const a=PT(M,...toGridM(M,...P0)),c=PT(M,...toGridM(M,...d.corner)),sx=c[0]-a[0],sy=c[1]-a[1],S2=sx*sx+sy*sy||1;
+      k=Math.max(0.05,((hover[0]-a[0])*sx+(hover[1]-a[1])*sy)/S2);}
     Sc=[k,0,0,k,P0[0]*(1-k),P0[1]*(1-k)];
   }else{
     let a=Math.atan2(q[1]-d.pc[1],q[0]-d.pc[0])-Math.atan2(d.p[1]-d.pc[1],d.p[0]-d.pc[0]);
+    if(spiral.kind==='disc'&&hover&&drag.spAt)a=Math.atan2(hover[1]-d.pc[1],hover[0]-d.pc[0])-Math.atan2(drag.spAt[1]-d.pc[1],drag.spAt[0]-d.pc[0]);   // (the disc: the turn is the angle the pointer goes round the box's middle on screen)
     if(drag.shift)a=Math.round(a/(Math.PI/12))*(Math.PI/12);
     const c=Math.cos(a),s=Math.sin(a),[x,y]=d.pc;Sc=[c,s,-s,c,x-c*x+s*y,y-s*x-c*y];
   }

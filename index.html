@@ -2620,6 +2620,7 @@ function draw(hoverOnly){
   // the small M on mirror edges (kept while sculpting; not while painting or panning)
   if(guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
   if(guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
+  spdRefTmp=null;
   // Curves: the points, handles and partner sides
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
   if(tool==='paint'&&!lassoOn&&!spaceHeld&&!$('morph').checked)gradHandles(ctx,M);  // P6.5: the last gradient fill's handles
@@ -2825,9 +2826,39 @@ function spdEval(P,px,py,hold){
 }
 const SPD_F=[0,0,0,0];
 // toGrid on the disc: the lattice point under a screen point (held just inside the rim; a little further in during a drag)
-function spdToGrid(px,py){const P=spPar(),o=spdEval(P,px,py,drag&&drag.kind!=='pan'&&drag.kind!=='size'?SPD_HOLD:SPD_RIM);return [o[0],o[1]];}
-// the whole-repeat shift of lattice point g that lies nearest lattice point ref
-function spdNear(g,ref){const dx=Math.round((ref[0]-g[0])/G.W),dy=Math.round((ref[1]-g[1])/G.H);return dx||dy?[g[0]+dx*G.W,g[1]+dy*G.H]:g;}
+function spdToGrid(px,py){
+  const P=spPar(),tr=drag&&drag.spT&&drag.kind!=='pan'&&drag.kind!=='size';
+  const o=spdEval(P,px,py,drag&&drag.kind!=='pan'&&drag.kind!=='size'?SPD_HOLD:SPD_RIM);
+  if(tr){const L=spdLift(P,drag.spT.at,drag.spT.L,[px,py]);if(L)return L;}
+  return [o[0],o[1]];
+}
+// FOLLOWING a drag: near the rim one pointer step is many whole repeats of the lattice, so the lattice point under the pointer is carried along the pointer's own
+// path (a lift of the straight pixel segment, each little step taken to the whole-repeat copy nearest the last), instead of chosen afresh each time. drag.spT = {at, L}
+// is the last place and its lattice point (moved on by spdTrackMove at every pointer move); drag.spT.off, set by the first spNear of the drag, is the whole-repeat
+// shift the tool's own copy of the object lies at, kept for the whole drag, so spNear is then no choice at all.
+function spdLift(P,a,La,b,depth){
+  depth=depth||0;
+  const o=spdEval(P,b[0],b[1],SPD_HOLD),dx=Math.round((La[0]-o[0])/G.W),dy=Math.round((La[1]-o[1])/G.H),Lb=[o[0]+dx*G.W,o[1]+dy*G.H];
+  const d=Math.hypot(Lb[0]-La[0],Lb[1]-La[1]);
+  if(d<0.2*Math.min(G.W,G.H)||depth>=14||Math.hypot(b[0]-a[0],b[1]-a[1])<1e-3)return Lb;
+  const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],Lm=spdLift(P,a,La,m,depth+1);
+  return spdLift(P,m,Lm,b,depth+1);
+}
+// the lattice point of screen point at, in the copy of the object whose lattice point is ref: carried from the object's own place (its pin) along the straight
+// pixel line to at, so a point of a box bigger than half a repeat is still the one on the same sheet (rounding to the nearest repeat would not be)
+function spdAtObj(at,ref){
+  const P=spPar(),pin=spdPinOf(P,ref);if(!pin)return null;
+  const o=spdEval(P,pin.q[0],pin.q[1],SPD_RIM),Lp=[o[0],o[1]],L=spdLift(P,pin.q,Lp,at);
+  return L?[L[0]+pin.sh[0],L[1]+pin.sh[1]]:null;
+}
+function spdTrackStart(at){const P=spPar();if(!P.disc)return;const o=spdEval(P,at[0],at[1],SPD_HOLD);drag.spT={at:at.slice(),L:[o[0],o[1]],off:null};}
+function spdTrackMove(at){const t=drag&&drag.spT;if(!t)return;const P=spPar(),L=spdLift(P,t.at,t.L,at);if(L){t.L=L;t.at=at.slice();}}
+// the whole-repeat shift of lattice point g that lies nearest lattice point ref (in a drag: the one shift of its first call, kept)
+function spdNear(g,ref){
+  const t=drag&&drag.spT;
+  if(t&&drag.kind!=='pan'){if(!t.off){const go=spdAtObj(t.at,ref);if(go)t.off=[go[0]-t.L[0],go[1]-t.L[1]];else{const dx=Math.round((ref[0]-g[0])/G.W),dy=Math.round((ref[1]-g[1])/G.H);t.off=[dx*G.W,dy*G.H];}}return t.off[0]||t.off[1]?[g[0]+t.off[0],g[1]+t.off[1]]:g;}
+  return spdNearPlain(g,ref);}
+function spdNearPlain(g,ref){const dx=Math.round((ref[0]-g[0])/G.W),dy=Math.round((ref[1]-g[1])/G.H);return dx||dy?[g[0]+dx*G.W,g[1]+dy*G.H]:g;}
 // --- the way back ------------------------------------------------------------------------------------------------------------------
 // A lattice point shows in many places (one flat point is seen in many triangles of the disc). The place NEAREST a reference is found by following the
 // straight flat path from the reference's own lattice point to the lattice point wanted (the whole-repeat copy of it nearest the reference): the disc map is
@@ -2842,10 +2873,40 @@ function spdRef(P){
   const a=P.dv.anchor;if(a)return spdPx(P,a[0],a[1]);
   return [P.mx,P.my];
 }
-function spdFrom(P,gx,gy,ref){
+// --- pins: one object lives on ONE sheet ---------------------------------------------------------------------------------------------------------
+// An object (the picked box, a photo, the curve's tile, a gradient's handles) is placed once, where it was picked, and then FOLLOWED: its pin (the disc place of its
+// middle, kept in disc coordinates so a pan carries it) is the reference of every point of it, so all its corners and sides hang together. A pin is made by spdWin
+// (the window at an object's middle) from the pointer, and moved along (followed) as the object moves.
+function spdPinOf(P,g){   // the pin whose object point is nearest g (within a repeat): its place on screen q, and sh, the whole repeats between the object's own lattice numbers and what the view shows there
+  const pins=P.dv.pins;if(!pins||!pins.length)return null;let best=null,bd=1e18;
+  for(const p of pins){const d=Math.hypot(g[0]-p.L[0],g[1]-p.L[1]);if(d<bd){bd=d;best=p;}}
+  if(!(bd<Math.max(G.W,G.H)*0.9))return null;   // (an object is up to about a repeat across)
+  const q=spdPx(P,best.u[0],best.u[1]),o=spdEval(P,q[0],q[1],SPD_RIM);
+  return {p:best,q,sh:[best.L[0]-o[0],best.L[1]-o[1]]};
+}
+function spdPinsClear(){if(spiral.dv)spiral.dv.pins=null;}
+function spdPinSet(P,pin,pt,L){const u=spdU(P,pt);if(pin){pin.p.u=u;pin.p.L=L.slice();return;}const a=P.dv.pins||(P.dv.pins=[]);a.push({u,L:L.slice()});if(a.length>6)a.shift();}
+// where an object is first put: where the pointer is (or was pressed), else the last press
+function spdMakeRef(P){
+  if(drag&&drag.spAt)return drag.spAt;
+  if(hover&&Math.hypot(hover[0]-P.mx,hover[1]-P.my)<P.sc*SPD_HOLD)return hover;
+  return spdRef(P);
+}
+function spdFrom(P,gx,gy,ref,exact){
+  if(!ref&&!spdRefTmp){const pn=spdPinOf(P,[gx,gy]);if(pn){ref=pn.q;gx-=pn.sh[0];gy-=pn.sh[1];exact=true;}}   // (a pinned object: from its place straight to the point, no choice of copy)
   ref=ref||spdRef(P);
+  const q=spdFrom1(P,gx,gy,ref,exact);
+  if(!q.far||exact)return q;
+  // the copy nearest the reference may lie out of reach (a point more than half a repeat from it): the others beside are tried, nearest first
+  const o=spdEval(P,ref[0],ref[1],SPD_RIM),c=[];
+  for(let ky=-1;ky<=1;ky++)for(let kx=-1;kx<=1;kx++)if(kx||ky){const x=gx+kx*G.W,y=gy+ky*G.H;c.push([Math.hypot(x-o[0],y-o[1]),x,y]);}
+  c.sort((a,b)=>a[0]-b[0]);
+  for(const [,x,y] of c){const r=spdFrom1(P,x,y,ref,true);if(!r.far)return r;}
+  return q;
+}
+function spdFrom1(P,gx,gy,ref,exact){
   let r0=spdEval(P,ref[0],ref[1],SPD_RIM);const L0=[r0[0],r0[1]];
-  const sx=Math.round((L0[0]-gx)/G.W),sy=Math.round((L0[1]-gy)/G.H),tx=gx+sx*G.W,ty=gy+sy*G.H;
+  const sx=exact?0:Math.round((L0[0]-gx)/G.W),sy=exact?0:Math.round((L0[1]-gy)/G.H),tx=gx+sx*G.W,ty=gy+sy*G.H;
   let px=ref[0],py=ref[1];
   const dist=Math.hypot(tx-L0[0],ty-L0[1]);
   if(dist<1e-9)return [px,py];
@@ -2874,11 +2935,15 @@ function spdFrom(P,gx,gy,ref){
   }
   const q=[NaN,NaN];q.far=true;return q;
 }
+// the places of a lattice point's copies (the whole-repeat shifts of it, k in -1..1 each way) as they lie near a reference: the brush's ghosts on the other places
+function spdGhostQs(L,at,pass){const P=spPar(),out=[];   // pass 0: the nearest, pass 1: the eight beside
+  for(let ky=-1;ky<=1;ky++)for(let kx=-1;kx<=1;kx++){if((kx||ky?1:0)!==pass)continue;const q=spdFrom(P,L[0]+kx*G.W,L[1]+ky*G.H,at,true);if(!q.far)out.push(q);}
+  return out;}
 // the lattice point's place nearest a reference, as a plain [x, y] (far: NaN)
 function spdFromP(P,x,y,ref){return spdFrom(P,x,y,ref);}
 // the screen points along the lattice segment a-b, bent: pieces are split until each is straight to within about half a pixel (the way spLine does, with places that follow on)
 function spdLine(P,a,b,out){
-  const pa=spdFrom(P,a[0],a[1]);out=out||[pa];const pb=spdFrom(P,b[0],b[1],pa.far?null:pa);
+  const pa=out&&out.length?out[out.length-1]:spdFrom(P,a[0],a[1]);out=out||[pa];const pb=spdFrom(P,b[0],b[1],pa.far?null:pa);   // (a line that goes on from a place already drawn starts there, so a path of lines has no jump between them)
   if(pa.far||pb.far){out.push(pb);return out;}
   const rec=(a,pa,b,pb,d)=>{
     const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],pm=spdFrom(P,m[0],m[1],pa),lx=pb[0]-pa[0],ly=pb[1]-pa[1],L=Math.hypot(lx,ly);
@@ -2895,7 +2960,8 @@ function spdTangent(P,pt,o,L){
   return spTangentF(P,pt,[al,be],L);
 }
 function spdWin(c){
-  const P=spPar(),pt=spdFrom(P,c[0],c[1]);
+  const P=spPar(),pin=spdRefTmp?null:spdPinOf(P,c),pt=pin?spdFrom(P,c[0]-pin.sh[0],c[1]-pin.sh[1],pin.q,true):spdFrom(P,c[0],c[1],spdRefTmp||spdMakeRef(P));
+  if(!pt.far&&!spdRefTmp)spdPinSet(P,pin,pt,c);
   if(pt.far){const q=[P.mx+P.sc*0.5,P.my],o=spdEval(P,q[0],q[1]),L=[o[0],o[1]];return spdTangent(P,q,o,L);}
   const o=spdEval(P,pt[0],pt[1],1.2);return spdTangent(P,pt,o,c);
 }
@@ -2905,6 +2971,9 @@ function spdScreen(){
   if(!(o[6]>0)){pt=[P.mx+P.sc*0.5,P.my];spdEval(P,pt[0],pt[1]);}
   return spdTangent(P,pt,spdOut,[spdOut[0],spdOut[1]]);
 }
+// the finer atlas (4096 a side) for the disc: when nothing is being dragged, and where the graphics card has room for it (its own limit, and not the software one)
+var spdFineOff=false;
+function spdFine(P){return !spdFineOff&&!(drag&&drag.kind!=='pan')&&spGL&&!spGL.soft&&spGL.gl&&spGL.gl.getParameter(spGL.gl.MAX_TEXTURE_SIZE)>=4096&&spiral.kind==='disc';}
 // the pixels per cell edge at the sharpest place, for the atlas: samples inside 0.9 of the radius
 function spdNeed(P,dpr){
   let best=0;
@@ -2913,6 +2982,8 @@ function spdNeed(P,dpr){
     const o=spdEval(P,P.mx+ux*P.sc,P.my+uy*P.sc),det=Math.abs(o[2]*o[5]-o[3]*o[4]);if(!(det>1e-20))continue;
     const v=1/Math.sqrt(det);if(v>best&&isFinite(v))best=v;
   }
+  // and close to the middle, where the map enlarges without limit (a doubled corner): the picture is made as fine as the atlas may be for it, down to 0.05 of the radius
+  for(const r of [0.05,0.08,0.12,0.18,0.26])for(let k=0;k<6;k++){const a=k*1.0472+0.3,o=spdEval(P,P.mx+r*P.sc*Math.cos(a),P.my+r*P.sc*Math.sin(a)),det=Math.abs(o[2]*o[5]-o[3]*o[4]);if(!(det>1e-20))continue;const v=1/Math.sqrt(det);if(v>best&&isFinite(v))best=v;}
   return best*dpr;
 }
 // the size of a cell, in screen pixels, at a screen point
@@ -2920,7 +2991,7 @@ function spdCell(P,x,y){const o=spdEval(P,x,y),det=Math.abs(o[2]*o[5]-o[3]*o[4])
 // --- the pan ---------------------------------------------------------------------------------------------------------------------------------
 // A press outside the disc, the Pan tool or two fingers move the curved space: the disc point taken hold of follows the pointer (an automorphism of the disc).
 const spdMob=(cx,cy)=>{const k=1/Math.sqrt(1-cx*cx-cy*cy);return [k,0,k*cx,k*cy];};   // 0 -> c
-function spdGrab(at){const P=spPar(),v=spdU(P,at);return {A0:P.dv.A.slice(),H0:[P.dv.Hm.slice(),P.dv.Ht.slice()],u0:v,an0:P.dv.anchor?P.dv.anchor.slice():null};}
+function spdGrab(at){const P=spPar(),v=spdU(P,at);return {pins0:(P.dv.pins||[]).map(p=>p.u.slice()),A0:P.dv.A.slice(),H0:[P.dv.Hm.slice(),P.dv.Ht.slice()],u0:v,an0:P.dv.anchor?P.dv.anchor.slice():null};}
 function spdU(P,at){let ux=(at[0]-P.mx)/P.sc,uy=(at[1]-P.my)/P.sc;const r=Math.hypot(ux,uy);if(r>SPD_HOLD){ux*=SPD_HOLD/r;uy*=SPD_HOLD/r;}const c=Math.cos(P.phi),s=Math.sin(P.phi);return [ux*c+uy*s,-ux*s+uy*c];}
 function spdMove(g,at){
   const P=spPar(),v=spdU(P,at),h=g.u0;
@@ -2930,6 +3001,7 @@ function spdMove(g,at){
   const n=Math.hypot(A[0],A[1])**2-Math.hypot(A[2],A[3])**2,k=1/Math.sqrt(n);
   const dv=P.dv;dv.A=[A[0]*k,A[1]*k,A[2]*k,A[3]*k];dv.Hm=g.H0[0].slice();dv.Ht=g.H0[1].slice();
   // the anchor (u' of the last press) follows the disc: A_new(u'_new) = A_old(u'_old)
+  if(g.pins0&&g.pins0.length){const Ti=spdInvMob(T);dv.pins=g.pins0.map(u=>({u:spdApply([Ti[0],Ti[1],Ti[2],Ti[3],false],u[0],u[1])}));}
   if(g.an0){const Ti=spdInvMob(T),q=spdApply([Ti[0],Ti[1],Ti[2],Ti[3],false],g.an0[0],g.an0[1]);dv.anchor=q;}
   spdRebase();
 }
@@ -3078,7 +3150,7 @@ function spStep(which,dir){
 function spPar(ov){
   spFix();
   const cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W,v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',fr=ov?null:spFree(),R=fr&&(ball||disc)?Math.min(cw/2,fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null;
+  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',fr0=ov?null:spFree(),fr=fr0&&(disc||fr0.phone)?fr0:null,R=fr&&(ball||disc)?Math.min(cw/2,fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null;
   return {cw,ch,R,z,mx:cw/2+panX*pf,my:(fr?fr.cy:ch/2)+panY*pf,disc,D,dv:disc?spdView():null,phi:disc?D.phi0+val('rot')*Math.PI/180:0,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
     rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2,
     // the ball (18c): sc is the pixels of the ball's radius (R*0.92 so the whole ball shows at Fit), O its turn (3x3, rows), shade 1 or 0
@@ -3088,9 +3160,11 @@ function spPar(ov){
 // between the top bars and the Curved bar, so the whole ball shows at Fit. Measured when the window, the sheet, the kind or the bar's contents change.
 var spFreeKey=null,spFreeVal=null;
 function spFree(){
-  const bar=$('spBar');if(!spiral.on||bar.hidden||!matchMedia('(max-width:700px),(max-height:500px)').matches)return null;
-  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind].join();
-  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=62,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top}:null;spFreeKey=key;}
+  const bar=$('spBar');if(!spiral.on||bar.hidden)return null;
+  const phone=matchMedia('(max-width:700px),(max-height:500px)').matches;
+  // (on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
+  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone].join();
+  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?62:176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
   return spFreeVal;
 }
 addEventListener('resize',()=>{spFreeKey=null;});
@@ -3291,9 +3365,10 @@ function spPath(p,pts,close,cont){
   let first=!cont;
   const add=q=>{if(!(isFinite(q[0])&&isFinite(q[1]))){first=true;return;}if(first){p.moveTo(q[0],q[1]);first=false;}else p.lineTo(q[0],q[1]);};
   const n=pts.length;
-  for(let i=0;i<n;i++){const a=pts[i];if(i===0&&!cont){const q=spFromP(spPar(),a[0],a[1]);add(q);continue;}
-    const prev=pts[i-1]||a,seg=spLine(prev,a);for(let k=1;k<seg.length;k++)add(seg[k]);}
-  if(close&&n>1){const seg=spLine(pts[n-1],pts[0]);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
+  const dsc=spiral.kind==='disc';let last=null;   // (the disc: each piece goes on from where the one before ended)
+  for(let i=0;i<n;i++){const a=pts[i];if(i===0&&!cont){const q=spFromP(spPar(),a[0],a[1]);add(q);last=q;continue;}
+    const prev=pts[i-1]||a,seg=spLine(prev,a,dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);if(seg.length>1)last=seg[seg.length-1];}
+  if(close&&n>1){const seg=spLine(pts[n-1],pts[0],dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
 }
 // what the drawn spiral depends on, for the finished-scene copy (07): not the pointer, which only moves the tangent
 function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[]),...(P.disc?[P.phi,P.D.bk,P.D.J0[0],P.D.J0[1],...P.dv.A,...P.dv.Hm,...P.dv.Ht]:[])];}
@@ -3380,7 +3455,8 @@ function spAtlasKey(){return sceneStateKey();}
 function spiralAtlas(P,dpr){
   const T=spTable(),B=P.B,l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,LH=T.PH*G.H,
     // (without a graphics card a drag draws a smaller atlas, 1024 a side: the 2048 one takes 20 ms just to hand over; a full one follows on release)
-    lim=spGL&&spGL.soft&&drag&&drag.kind!=='pan'?1024:2048,cap=Math.min(lim/(LW*l1),lim/(LH*l2)),need=Math.max(spNeed(P,dpr),1),key=spAtlasKey(),a=spAtlas;
+    lim=drag&&drag.kind!=='pan'&&(spGL&&spGL.soft||P.disc)?1024:P.disc&&spdFine(P)?4096:2048,   // (the disc: while a stroke or push changes the picture every frame the atlas is the small one too; the fine one follows on release)
+    cap=Math.min(lim/(LW*l1),lim/(LH*l2)),need=Math.max(spNeed(P,dpr),1),key=spAtlasKey(),a=spAtlas;
   const lines=guides&&$('lines').checked;
   let cellpx=a&&Math.min(a.cellpx,cap);
   if(!a||a.cellpx<Math.min(need,cap)*0.9||a.cellpx>need*3&&a.cellpx>4)cellpx=Math.min(cap,2**(Math.ceil(Math.log2(need)*2)/2));
@@ -6077,7 +6153,7 @@ function selNow(){
   if(sel.art!==S.art){const gs=new Set();for(const r of S.art)gs.add(r.g);if(sel.items.every(it=>gs.has(it.g)))sel.art=S.art;else sel=null;}
   return sel;
 }
-function selClear(){if(sel){sel=null;oldMove=null;redraw();}syncSelBar();}
+function selClear(){if(sel){spdPinsClear();sel=null;oldMove=null;redraw();}syncSelBar();}
 // the box round the picked strokes as they show on screen (level with the screen), with room for their widths
 function selBox(items,M){
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,pad=4;
@@ -6101,7 +6177,7 @@ function selBoxFor(items){
   return selBox(items,spiralWin(n?[x/n,y/n]:[0,0]));
 }
 // the lattice point the pointer at screen point at is on, in the copy nearest the box (and inside test through the window)
-function selGridAt(s,at){return spNear(toGrid(...at),s.c);}
+function selGridAt(s,at){return spiral.kind==='disc'&&spiralOn()?spdAtObj(at,s.c)||spNear(toGrid(...at),s.c):spNear(toGrid(...at),s.c);}
 // a closed box outline (the box's corners joined by short pieces that bend with the pattern)
 function selBoxPath(s,M,p){
   p=p||new Path2D();
@@ -6278,7 +6354,7 @@ function selDown(g){
   const s=selNow(),shift=!!drag.shift,spv=spiralOn();let M=drag.M;
   // the Spiral view: the press is taken in the copy of the box nearest it, and the sums are done in a flat window at the box (07b)
   if(spv){if(s)g=spNear(g,s.c);drag.from=drag.last=drag.sp=g;M=drag.M=spiralWin(s?s.c:g);}
-  const p=P(M,...g),pt=spv?PT(M,...g):p;   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
+  const p=P(M,...g),pt=spv?(spiral.kind==='disc'&&drag.spAt?drag.spAt:PT(M,...g)):p;   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
   const start=s=>({items:s.items,old:s.old,c:s.c,u:s.u,v:s.v});
   const now=performance.now(),dbl=!!selLastTap&&now-selLastTap.t<=450&&Math.hypot(pt[0]-selLastTap.p[0],pt[1]-selLastTap.p[1])<=10;
   selLastTap={t:now,p:pt};selDot=null;
@@ -6324,6 +6400,7 @@ function selDown(g){
     if(selInside(s,M,p)){drag.sel={mode:'move',p,base:start(s)};return;}
   }
   if(selBy==='lasso'&&paintLayer()!==0&&!shift){sel=null;drag.sel={mode:'lasso',pts:[p],tpts:[pt]};return;}
+  if(spv)spdPinsClear();   // (the disc: a new pick is put where the pointer is)
   selTap(p,M,shift);
   // a new pick on the Spiral view: the window moves to the picked thing (the box is made again there) and stays there for the drag
   if(spv&&sel&&!sel.old){M=drag.M=spiralWin(sel.c);sel={...sel,...selBox(sel.items,M)};}
@@ -6365,10 +6442,14 @@ function selMove(g){
   if(d.mode==='move')Sc=[1,0,0,1,q[0]-d.p[0],q[1]-d.p[1]];
   else if(d.mode==='scale'){
     const P0=d.pivot,vx=d.corner[0]-P0[0],vy=d.corner[1]-P0[1],L2=vx*vx+vy*vy||1;
-    const k=Math.max(0.05,((q[0]-P0[0])*vx+(q[1]-P0[1])*vy)/L2);
+    let k=Math.max(0.05,((q[0]-P0[0])*vx+(q[1]-P0[1])*vy)/L2);
+    if(spiral.kind==='disc'&&hover){   // the disc bends so much that the window is only right at the middle of the box: the corner follows the pointer as it shows on screen
+      const a=PT(M,...toGridM(M,...P0)),c=PT(M,...toGridM(M,...d.corner)),sx=c[0]-a[0],sy=c[1]-a[1],S2=sx*sx+sy*sy||1;
+      k=Math.max(0.05,((hover[0]-a[0])*sx+(hover[1]-a[1])*sy)/S2);}
     Sc=[k,0,0,k,P0[0]*(1-k),P0[1]*(1-k)];
   }else{
     let a=Math.atan2(q[1]-d.pc[1],q[0]-d.pc[0])-Math.atan2(d.p[1]-d.pc[1],d.p[0]-d.pc[0]);
+    if(spiral.kind==='disc'&&hover&&drag.spAt)a=Math.atan2(hover[1]-d.pc[1],hover[0]-d.pc[0])-Math.atan2(drag.spAt[1]-d.pc[1],drag.spAt[0]-d.pc[0]);   // (the disc: the turn is the angle the pointer goes round the box's middle on screen)
     if(drag.shift)a=Math.round(a/(Math.PI/12))*(Math.PI/12);
     const c=Math.cos(a),s=Math.sin(a),[x,y]=d.pc;Sc=[c,s,-s,c,x-c*x+s*y,y-s*x-c*y];
   }
@@ -6879,7 +6960,7 @@ function clipPut(clip,at,words){
   if(!recs.length){say('There was nothing to put down.');return;}
   if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');
   S.art=S.art.concat(recs);remember(before);
-  const items=gs.map(g=>({g,h:[1,0,0,1,0,0]}));sel={items,...selBoxFor(items),art:S.art};
+  const items=gs.map(g=>({g,h:[1,0,0,1,0,0]}));spdPinsClear();sel={items,...selBoxFor(items),art:S.art};
   refresh();syncSelBar();say(`${words} ${clipN(gs.length)}. Drag to move ${gs.length===1?'it':'them'}; Undo takes ${gs.length===1?'it':'them'} away.`);
 }
 function copyNow(){const clip=clipFrom(selNow());if(!clip)return false;clipKeep(clip);say(`Copied ${clipN(clip.gs.length)}. Paste with Ctrl+V, here or in another design.`);return true;}
@@ -7482,7 +7563,7 @@ function photoPlace(id){
   const before=copy(S);
   if(!(tool==='paint'&&paintTool==='select'))cmdPaint('select');
   S.art=S.art.concat(recs);remember(before);
-  const items=[{g,h:[1,0,0,1,0,0]}];sel={items,...selBoxFor(items),art:S.art};
+  const items=[{g,h:[1,0,0,1,0,0]}];spdPinsClear();sel={items,...selBoxFor(items),art:S.art};
   refresh();syncSelBar();
   say('Photo placed in the tile. Drag it to move it; the corners size it and the round knob turns it. Undo takes it away.');
   return true;
@@ -7571,7 +7652,7 @@ function photoFill(){
   if(!map.size)return false;
   const before=copy(S);S.art=artWith(S.art,map);remember(before);
   const items=sel.items.map(i=>now.has(i.g)?{g:now.get(i.g),h:[1,0,0,1,0,0]}:i);
-  sel={items,...selBoxFor(items),art:S.art};refresh();syncSelBar();
+  spdPinsClear();sel={items,...selBoxFor(items),art:S.art};refresh();syncSelBar();
   say('The photo now fills its tile.');return true;
 }
 
@@ -8555,6 +8636,11 @@ function curveDraw(c,M,W,H){
     cFocus=single?{s:same(o.t,I)?o.s:0,t:I}:{s:o.s,t:o.t};}
   // while dragging or nudging, the rig in use already knows which points are tied (building one per frame would be waste)
   const t=cFocus.t,f=curveFlats(cur),Q=p=>PT(M,...ap(t,...p)),spv=spiralOn(),r=cNudge?cNudge.rig:cLive&&cLive.cur===cur?cLive.d.rig:rigOf(cur);
+  if(spv&&spiral.kind==='disc'){   // (the disc: the tile's points are put where the pointer is, and stay on that sheet until the pointer is more than a tile and a half from them)
+    let mx=0,my=0,mn=0;for(const i of cur.lp[cFocus.s])for(const p of cur.P[i]){const a=ap(t,...p);mx+=a[0];my+=a[1];mn++;}
+    const c0=[mx/mn,my/mn];   // (the middle of the tile's points: every point is then within about half a repeat of it)
+    if(!drag){const P=spPar(),pn=spdPinOf(P,c0);if(!(pn&&hover&&Math.hypot(hover[0]-pn.q[0],hover[1]-pn.q[1])<1.5*spTileEdge()*spdCell(P,pn.q[0],pn.q[1])))spdPinsClear();}
+    spiralWin(c0);}
   const cls=new Map();cur.sd.forEach(([s,b],i)=>{const k=Math.min(i,b);if(!cls.has(k))cls.set(k,CURVE_COLS[cls.size%CURVE_COLS.length]);});
   c.lineCap=c.lineJoin='round';
   for(const i of cur.lp[cFocus.s]){
@@ -9817,7 +9903,7 @@ cv.onpointerdown=e=>{
   // P9j: hold Ctrl and drag sideways to change the brush size (a big ring and the number show it)
   if(kind==='draw'&&(e.ctrlKey||e.metaKey)&&paintTool!=='select'){drag={kind:'size',at:pos(e),x:pos(e)[0],p0:val('pen')};redraw();return;}
   drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey};minHit=false;
-  if(spiralOn()){drag.spAt=pos(e);spdAnchor(pos(e));}
+  if(spiralOn()){drag.spAt=pos(e);spdAnchor(pos(e));spdTrackStart(pos(e));}
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
@@ -9826,6 +9912,7 @@ cv.onpointermove=e=>{
   if(e.pointerType==='touch'&&!pointers.has(e.pointerId))return;
   if(e.pointerType==='pen')penInfo(e);
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
+  if(drag&&drag.spT)spdTrackMove(hover);
   if(corners)corners.shift=e.shiftKey;
   if(pinch&&pinch.ball&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);spBallMove(pinch.ball,[(a[0]+b[0])/2,(a[1]+b[1])/2]);redraw();return;}
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
@@ -10095,7 +10182,7 @@ function paintCursor1(c,M,W,H){
   const sf=t==='erase'?val('esoft')/100:t==='pencil'&&brushStyle==='soft'?val('soft')/100:0;
   // (the ball: the ring is a circle in the tangent window, drawn where it lies on the ball, so it squashes towards the rim)
   const ring=(p,rad)=>{
-    if(spBallOn()&&!sizing){const g0=toGrid(...at),det=M.a*M.d-M.b*M.c;
+    if(spBallOn()&&!sizing&&!(spiral.kind==='disc'&&rad<0.1*spPar().sc)){const g0=toGrid(...at),det=M.a*M.d-M.b*M.c;
       for(let i=0;i<=48;i++){const t=i*Math.PI/24,x=rad*Math.cos(t),y=rad*Math.sin(t),q=spiralFrom(g0[0]+(M.d*x-M.c*y)/det,g0[1]+(-M.b*x+M.a*y)/det);i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);}
       p.closePath();return;}
     p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
@@ -10105,15 +10192,18 @@ function paintCursor1(c,M,W,H){
   if(guides&&$('ghosts').checked&&t!=='pick'){
     const g=toGrid(...at),o=ownerAt(g[0],g[1]),local=ap(inv(o.t),g[0],g[1]),Js=innerMaps(),p=new Path2D();let n=0;
     const items=single?shapes().map((_,s)=>({s,g:I})):instancesSeen(M,W,H),spv=spiralOn(),cell=spv?spCellFn():null,c0=spv?cell(at[0],at[1]):1,seen=spv?new Set():null;
-    outer:for(const it of items){if(it.s!==o.s)continue;
-      for(const J of Js){const q=PT(M,...ap(it.g,...ap(J,...local)));
+    const gt0=performance.now();
+    outer:for(const pass of spv&&spiral.kind==='disc'?[0,1]:[0])for(const it of items){if(it.s!==o.s)continue;
+      if(pass&&spv&&spiral.kind==="disc"&&performance.now()-gt0>5)break;   // (the disc: the way back of each copy costs, so the ghosts get 8 ms a frame)
+      for(const J of Js){const Lq=ap(it.g,...ap(J,...local));
+       for(const q of spv&&spiral.kind==='disc'?spdGhostQs(Lq,at,pass):[PT(M,...Lq)]){
         if(Math.abs(q[0]-at[0])<1&&Math.abs(q[1]-at[1])<1)continue;
         // (the Spiral view: a ring is as big there as the brush is, so it grows and shrinks with the cells; none on a tile under 12 px, and each place once)
         const rq=spv?r*cell(q[0],q[1])/c0:r;
         if(spv&&(!(rq>=1.2)||cell(q[0],q[1])*spTileEdge()<SP_TILE_MIN||!(rq<W)))continue;
         if(q[0]<-rq||q[1]<-rq||q[0]>W+rq||q[1]>H+rq)continue;
         if(spv){const k=Math.round(q[0]*2)+','+Math.round(q[1]*2);if(seen.has(k))continue;seen.add(k);}
-        if(++n>GHOSTS_MAX)break outer;p.moveTo(q[0]+rq,q[1]);p.arc(q[0],q[1],rq,0,2*Math.PI);}}
+        if(++n>GHOSTS_MAX)break outer;p.moveTo(q[0]+rq,q[1]);p.arc(q[0],q[1],rq,0,2*Math.PI);}}}
     if(n&&n<=GHOSTS_MAX)look(p,[],0.5);
     paintCursor.ghosts=n<=GHOSTS_MAX?n:0;
   }else paintCursor.ghosts=0;

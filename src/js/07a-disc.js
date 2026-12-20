@@ -179,9 +179,39 @@ function spdEval(P,px,py,hold){
 }
 const SPD_F=[0,0,0,0];
 // toGrid on the disc: the lattice point under a screen point (held just inside the rim; a little further in during a drag)
-function spdToGrid(px,py){const P=spPar(),o=spdEval(P,px,py,drag&&drag.kind!=='pan'&&drag.kind!=='size'?SPD_HOLD:SPD_RIM);return [o[0],o[1]];}
-// the whole-repeat shift of lattice point g that lies nearest lattice point ref
-function spdNear(g,ref){const dx=Math.round((ref[0]-g[0])/G.W),dy=Math.round((ref[1]-g[1])/G.H);return dx||dy?[g[0]+dx*G.W,g[1]+dy*G.H]:g;}
+function spdToGrid(px,py){
+  const P=spPar(),tr=drag&&drag.spT&&drag.kind!=='pan'&&drag.kind!=='size';
+  const o=spdEval(P,px,py,drag&&drag.kind!=='pan'&&drag.kind!=='size'?SPD_HOLD:SPD_RIM);
+  if(tr){const L=spdLift(P,drag.spT.at,drag.spT.L,[px,py]);if(L)return L;}
+  return [o[0],o[1]];
+}
+// FOLLOWING a drag: near the rim one pointer step is many whole repeats of the lattice, so the lattice point under the pointer is carried along the pointer's own
+// path (a lift of the straight pixel segment, each little step taken to the whole-repeat copy nearest the last), instead of chosen afresh each time. drag.spT = {at, L}
+// is the last place and its lattice point (moved on by spdTrackMove at every pointer move); drag.spT.off, set by the first spNear of the drag, is the whole-repeat
+// shift the tool's own copy of the object lies at, kept for the whole drag, so spNear is then no choice at all.
+function spdLift(P,a,La,b,depth){
+  depth=depth||0;
+  const o=spdEval(P,b[0],b[1],SPD_HOLD),dx=Math.round((La[0]-o[0])/G.W),dy=Math.round((La[1]-o[1])/G.H),Lb=[o[0]+dx*G.W,o[1]+dy*G.H];
+  const d=Math.hypot(Lb[0]-La[0],Lb[1]-La[1]);
+  if(d<0.2*Math.min(G.W,G.H)||depth>=14||Math.hypot(b[0]-a[0],b[1]-a[1])<1e-3)return Lb;
+  const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],Lm=spdLift(P,a,La,m,depth+1);
+  return spdLift(P,m,Lm,b,depth+1);
+}
+// the lattice point of screen point at, in the copy of the object whose lattice point is ref: carried from the object's own place (its pin) along the straight
+// pixel line to at, so a point of a box bigger than half a repeat is still the one on the same sheet (rounding to the nearest repeat would not be)
+function spdAtObj(at,ref){
+  const P=spPar(),pin=spdPinOf(P,ref);if(!pin)return null;
+  const o=spdEval(P,pin.q[0],pin.q[1],SPD_RIM),Lp=[o[0],o[1]],L=spdLift(P,pin.q,Lp,at);
+  return L?[L[0]+pin.sh[0],L[1]+pin.sh[1]]:null;
+}
+function spdTrackStart(at){const P=spPar();if(!P.disc)return;const o=spdEval(P,at[0],at[1],SPD_HOLD);drag.spT={at:at.slice(),L:[o[0],o[1]],off:null};}
+function spdTrackMove(at){const t=drag&&drag.spT;if(!t)return;const P=spPar(),L=spdLift(P,t.at,t.L,at);if(L){t.L=L;t.at=at.slice();}}
+// the whole-repeat shift of lattice point g that lies nearest lattice point ref (in a drag: the one shift of its first call, kept)
+function spdNear(g,ref){
+  const t=drag&&drag.spT;
+  if(t&&drag.kind!=='pan'){if(!t.off){const go=spdAtObj(t.at,ref);if(go)t.off=[go[0]-t.L[0],go[1]-t.L[1]];else{const dx=Math.round((ref[0]-g[0])/G.W),dy=Math.round((ref[1]-g[1])/G.H);t.off=[dx*G.W,dy*G.H];}}return t.off[0]||t.off[1]?[g[0]+t.off[0],g[1]+t.off[1]]:g;}
+  return spdNearPlain(g,ref);}
+function spdNearPlain(g,ref){const dx=Math.round((ref[0]-g[0])/G.W),dy=Math.round((ref[1]-g[1])/G.H);return dx||dy?[g[0]+dx*G.W,g[1]+dy*G.H]:g;}
 // --- the way back ------------------------------------------------------------------------------------------------------------------
 // A lattice point shows in many places (one flat point is seen in many triangles of the disc). The place NEAREST a reference is found by following the
 // straight flat path from the reference's own lattice point to the lattice point wanted (the whole-repeat copy of it nearest the reference): the disc map is
@@ -196,10 +226,40 @@ function spdRef(P){
   const a=P.dv.anchor;if(a)return spdPx(P,a[0],a[1]);
   return [P.mx,P.my];
 }
-function spdFrom(P,gx,gy,ref){
+// --- pins: one object lives on ONE sheet ---------------------------------------------------------------------------------------------------------
+// An object (the picked box, a photo, the curve's tile, a gradient's handles) is placed once, where it was picked, and then FOLLOWED: its pin (the disc place of its
+// middle, kept in disc coordinates so a pan carries it) is the reference of every point of it, so all its corners and sides hang together. A pin is made by spdWin
+// (the window at an object's middle) from the pointer, and moved along (followed) as the object moves.
+function spdPinOf(P,g){   // the pin whose object point is nearest g (within a repeat): its place on screen q, and sh, the whole repeats between the object's own lattice numbers and what the view shows there
+  const pins=P.dv.pins;if(!pins||!pins.length)return null;let best=null,bd=1e18;
+  for(const p of pins){const d=Math.hypot(g[0]-p.L[0],g[1]-p.L[1]);if(d<bd){bd=d;best=p;}}
+  if(!(bd<Math.max(G.W,G.H)*0.9))return null;   // (an object is up to about a repeat across)
+  const q=spdPx(P,best.u[0],best.u[1]),o=spdEval(P,q[0],q[1],SPD_RIM);
+  return {p:best,q,sh:[best.L[0]-o[0],best.L[1]-o[1]]};
+}
+function spdPinsClear(){if(spiral.dv)spiral.dv.pins=null;}
+function spdPinSet(P,pin,pt,L){const u=spdU(P,pt);if(pin){pin.p.u=u;pin.p.L=L.slice();return;}const a=P.dv.pins||(P.dv.pins=[]);a.push({u,L:L.slice()});if(a.length>6)a.shift();}
+// where an object is first put: where the pointer is (or was pressed), else the last press
+function spdMakeRef(P){
+  if(drag&&drag.spAt)return drag.spAt;
+  if(hover&&Math.hypot(hover[0]-P.mx,hover[1]-P.my)<P.sc*SPD_HOLD)return hover;
+  return spdRef(P);
+}
+function spdFrom(P,gx,gy,ref,exact){
+  if(!ref&&!spdRefTmp){const pn=spdPinOf(P,[gx,gy]);if(pn){ref=pn.q;gx-=pn.sh[0];gy-=pn.sh[1];exact=true;}}   // (a pinned object: from its place straight to the point, no choice of copy)
   ref=ref||spdRef(P);
+  const q=spdFrom1(P,gx,gy,ref,exact);
+  if(!q.far||exact)return q;
+  // the copy nearest the reference may lie out of reach (a point more than half a repeat from it): the others beside are tried, nearest first
+  const o=spdEval(P,ref[0],ref[1],SPD_RIM),c=[];
+  for(let ky=-1;ky<=1;ky++)for(let kx=-1;kx<=1;kx++)if(kx||ky){const x=gx+kx*G.W,y=gy+ky*G.H;c.push([Math.hypot(x-o[0],y-o[1]),x,y]);}
+  c.sort((a,b)=>a[0]-b[0]);
+  for(const [,x,y] of c){const r=spdFrom1(P,x,y,ref,true);if(!r.far)return r;}
+  return q;
+}
+function spdFrom1(P,gx,gy,ref,exact){
   let r0=spdEval(P,ref[0],ref[1],SPD_RIM);const L0=[r0[0],r0[1]];
-  const sx=Math.round((L0[0]-gx)/G.W),sy=Math.round((L0[1]-gy)/G.H),tx=gx+sx*G.W,ty=gy+sy*G.H;
+  const sx=exact?0:Math.round((L0[0]-gx)/G.W),sy=exact?0:Math.round((L0[1]-gy)/G.H),tx=gx+sx*G.W,ty=gy+sy*G.H;
   let px=ref[0],py=ref[1];
   const dist=Math.hypot(tx-L0[0],ty-L0[1]);
   if(dist<1e-9)return [px,py];
@@ -228,11 +288,15 @@ function spdFrom(P,gx,gy,ref){
   }
   const q=[NaN,NaN];q.far=true;return q;
 }
+// the places of a lattice point's copies (the whole-repeat shifts of it, k in -1..1 each way) as they lie near a reference: the brush's ghosts on the other places
+function spdGhostQs(L,at,pass){const P=spPar(),out=[];   // pass 0: the nearest, pass 1: the eight beside
+  for(let ky=-1;ky<=1;ky++)for(let kx=-1;kx<=1;kx++){if((kx||ky?1:0)!==pass)continue;const q=spdFrom(P,L[0]+kx*G.W,L[1]+ky*G.H,at,true);if(!q.far)out.push(q);}
+  return out;}
 // the lattice point's place nearest a reference, as a plain [x, y] (far: NaN)
 function spdFromP(P,x,y,ref){return spdFrom(P,x,y,ref);}
 // the screen points along the lattice segment a-b, bent: pieces are split until each is straight to within about half a pixel (the way spLine does, with places that follow on)
 function spdLine(P,a,b,out){
-  const pa=spdFrom(P,a[0],a[1]);out=out||[pa];const pb=spdFrom(P,b[0],b[1],pa.far?null:pa);
+  const pa=out&&out.length?out[out.length-1]:spdFrom(P,a[0],a[1]);out=out||[pa];const pb=spdFrom(P,b[0],b[1],pa.far?null:pa);   // (a line that goes on from a place already drawn starts there, so a path of lines has no jump between them)
   if(pa.far||pb.far){out.push(pb);return out;}
   const rec=(a,pa,b,pb,d)=>{
     const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],pm=spdFrom(P,m[0],m[1],pa),lx=pb[0]-pa[0],ly=pb[1]-pa[1],L=Math.hypot(lx,ly);
@@ -249,7 +313,8 @@ function spdTangent(P,pt,o,L){
   return spTangentF(P,pt,[al,be],L);
 }
 function spdWin(c){
-  const P=spPar(),pt=spdFrom(P,c[0],c[1]);
+  const P=spPar(),pin=spdRefTmp?null:spdPinOf(P,c),pt=pin?spdFrom(P,c[0]-pin.sh[0],c[1]-pin.sh[1],pin.q,true):spdFrom(P,c[0],c[1],spdRefTmp||spdMakeRef(P));
+  if(!pt.far&&!spdRefTmp)spdPinSet(P,pin,pt,c);
   if(pt.far){const q=[P.mx+P.sc*0.5,P.my],o=spdEval(P,q[0],q[1]),L=[o[0],o[1]];return spdTangent(P,q,o,L);}
   const o=spdEval(P,pt[0],pt[1],1.2);return spdTangent(P,pt,o,c);
 }
@@ -259,6 +324,9 @@ function spdScreen(){
   if(!(o[6]>0)){pt=[P.mx+P.sc*0.5,P.my];spdEval(P,pt[0],pt[1]);}
   return spdTangent(P,pt,spdOut,[spdOut[0],spdOut[1]]);
 }
+// the finer atlas (4096 a side) for the disc: when nothing is being dragged, and where the graphics card has room for it (its own limit, and not the software one)
+var spdFineOff=false;
+function spdFine(P){return !spdFineOff&&!(drag&&drag.kind!=='pan')&&spGL&&!spGL.soft&&spGL.gl&&spGL.gl.getParameter(spGL.gl.MAX_TEXTURE_SIZE)>=4096&&spiral.kind==='disc';}
 // the pixels per cell edge at the sharpest place, for the atlas: samples inside 0.9 of the radius
 function spdNeed(P,dpr){
   let best=0;
@@ -267,6 +335,8 @@ function spdNeed(P,dpr){
     const o=spdEval(P,P.mx+ux*P.sc,P.my+uy*P.sc),det=Math.abs(o[2]*o[5]-o[3]*o[4]);if(!(det>1e-20))continue;
     const v=1/Math.sqrt(det);if(v>best&&isFinite(v))best=v;
   }
+  // and close to the middle, where the map enlarges without limit (a doubled corner): the picture is made as fine as the atlas may be for it, down to 0.05 of the radius
+  for(const r of [0.05,0.08,0.12,0.18,0.26])for(let k=0;k<6;k++){const a=k*1.0472+0.3,o=spdEval(P,P.mx+r*P.sc*Math.cos(a),P.my+r*P.sc*Math.sin(a)),det=Math.abs(o[2]*o[5]-o[3]*o[4]);if(!(det>1e-20))continue;const v=1/Math.sqrt(det);if(v>best&&isFinite(v))best=v;}
   return best*dpr;
 }
 // the size of a cell, in screen pixels, at a screen point
@@ -274,7 +344,7 @@ function spdCell(P,x,y){const o=spdEval(P,x,y),det=Math.abs(o[2]*o[5]-o[3]*o[4])
 // --- the pan ---------------------------------------------------------------------------------------------------------------------------------
 // A press outside the disc, the Pan tool or two fingers move the curved space: the disc point taken hold of follows the pointer (an automorphism of the disc).
 const spdMob=(cx,cy)=>{const k=1/Math.sqrt(1-cx*cx-cy*cy);return [k,0,k*cx,k*cy];};   // 0 -> c
-function spdGrab(at){const P=spPar(),v=spdU(P,at);return {A0:P.dv.A.slice(),H0:[P.dv.Hm.slice(),P.dv.Ht.slice()],u0:v,an0:P.dv.anchor?P.dv.anchor.slice():null};}
+function spdGrab(at){const P=spPar(),v=spdU(P,at);return {pins0:(P.dv.pins||[]).map(p=>p.u.slice()),A0:P.dv.A.slice(),H0:[P.dv.Hm.slice(),P.dv.Ht.slice()],u0:v,an0:P.dv.anchor?P.dv.anchor.slice():null};}
 function spdU(P,at){let ux=(at[0]-P.mx)/P.sc,uy=(at[1]-P.my)/P.sc;const r=Math.hypot(ux,uy);if(r>SPD_HOLD){ux*=SPD_HOLD/r;uy*=SPD_HOLD/r;}const c=Math.cos(P.phi),s=Math.sin(P.phi);return [ux*c+uy*s,-ux*s+uy*c];}
 function spdMove(g,at){
   const P=spPar(),v=spdU(P,at),h=g.u0;
@@ -284,6 +354,7 @@ function spdMove(g,at){
   const n=Math.hypot(A[0],A[1])**2-Math.hypot(A[2],A[3])**2,k=1/Math.sqrt(n);
   const dv=P.dv;dv.A=[A[0]*k,A[1]*k,A[2]*k,A[3]*k];dv.Hm=g.H0[0].slice();dv.Ht=g.H0[1].slice();
   // the anchor (u' of the last press) follows the disc: A_new(u'_new) = A_old(u'_old)
+  if(g.pins0&&g.pins0.length){const Ti=spdInvMob(T);dv.pins=g.pins0.map(u=>({u:spdApply([Ti[0],Ti[1],Ti[2],Ti[3],false],u[0],u[1])}));}
   if(g.an0){const Ti=spdInvMob(T),q=spdApply([Ti[0],Ti[1],Ti[2],Ti[3],false],g.an0[0],g.an0[1]);dv.anchor=q;}
   spdRebase();
 }
