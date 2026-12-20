@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ███████████████████░  58 of 61 phases (95%)
+Overall      ███████████████████░  59 of 62 phases (95%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -32,12 +32,13 @@ Overall      ███████████████████░  58 of
 🔶 The Unsculptables: fixed shapes made for painting                 eight exact tilings in
 ✅ Hexagon crossed flip-slides on triangles                       done
 ✅ Photos in tiles                                                 done (bending may come later)
-⬜ Explore: strip patterns, spirals, curved spaces                 planned
+✅ Spiral view: one centre, two centres or rings                  done
+🔶 Circle Limit disc and ball, then strip patterns                next
 ✅ A finer triangle grid (12 straight directions)                done
 🔶 A finer square grid (8 straight directions)                    step 1: three new kinds
 ```
 
-Updated 2026-12-20 (photos in tiles). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-20 (spiral view). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
@@ -55,6 +56,7 @@ Updated 2026-12-20 (photos in tiles). The full plan, phase by phase, is in [ROAD
   quarter turns, third and sixth turns, mirrors, and flips that also slide.
 - These come on a square grid or a triangle grid. Kaleidoscope kinds mirror your painting inside the tile.
 - A Stretch slider makes rectangles and rhombuses.
+- A Spiral view rolls the whole pattern into a spiral or rings. You can still draw and sculpt on it, and save it as a picture.
 
 **Paint**
 - Brushes (smooth, soft, speckle), lines, rectangles, ellipses, triangles, polygons, stars, rounded rectangles, shapes
