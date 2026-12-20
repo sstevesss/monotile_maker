@@ -11896,16 +11896,21 @@ with page_with_hooks(HOOK) as (page, errors):
  out.arc=worstA;out.unit=Math.hypot(...spiral.o);
  // far side: a point of the far side goes to the rim and is marked; a near one is not
  const P=spPar();let far=0,near=0;for(let i=0;i<100;i++){const L=[rnd()*40-20,rnd()*40-20],q=spiralFrom(...L);if(q.far)far++;else near++;
-   if(q.far&&Math.abs(Math.hypot(q[0]-P.mx,q[1]-P.my)-P.sc)>1e-6)far=-1e9;}
+   if(q.far&&!isNaN(q[0]+q[1]))far=-1e9;}
  out.far=[far>0,near>0];
+ // a line that goes round the edge stops at the rim: pieces are either not drawn (NaN) or inside the ball, and the last drawn point is on the rim
+ let cut=0,badCut=0;for(let i=0;i<60;i++){const A=[rnd()*60-30,rnd()*60-30],B=[A[0]+rnd()*30-15,A[1]+rnd()*30-15],sg=spLine(A,B),fa=spiralFrom(...A).far,fb=spiralFrom(...B).far;
+   if(sg.some(q=>isFinite(q[0])&&Math.hypot(q[0]-P.mx,q[1]-P.my)>P.sc+1e-6))badCut++;
+   if(fa!==fb){cut++;const fin=(fa?sg.slice(1):sg.slice(0,-1)).filter(q=>isFinite(q[0])),e=fa?fin[0]:fin[fin.length-1];if(!e||Math.abs(Math.hypot(e[0]-P.mx,e[1]-P.my)-P.sc)>0.5)badCut++;}}
+ out.cut=[cut,badCut];
  hover=null;spiral.on=false;return out;}"""
     BALL_MAP = BALL_MAP.replace("P_(M,gp)", "[M.a*gp[0]+M.c*gp[1]+M.e,M.b*gp[0]+M.d*gp[1]+M.f]")
     for sym, count in SPIRAL_KINDS:
         r = page.evaluate(BALL_MAP, [sym, count])
         check(f"ball {sym}/{count}: way back at 200 points in four turns is exact ({r['worstF']:.0e} px), the flat map at the pointer matches ({r['worstP']:.0e} px), the derivatives match steps (rel. {r['worstJ']:.0e}), the window's size is the ball's surface size (rel. {r['worstS']:.0e})",
               r["worstF"] < 1e-6 and r["worstP"] < 1e-6 and r["worstJ"] < 1e-4 and r["worstS"] < 1e-9, r)
-        check(f"ball {sym}/{count}: not mirrored; the seam's two sides differ by exactly V with one colour ({r['seam']}); the arcball keeps the grabbed point under the pointer ({r['arc']:.0e}); the far side goes to the rim",
-              r["mirrored"] == 0 and r["seam"][0] >= 8 and r["seam"][1] == 0 and r["seam"][2] == 0 and r["arc"] < 1e-9 and abs(r["unit"] - 1) < 1e-9 and r["far"] == [True, True], r)
+        check(f"ball {sym}/{count}: not mirrored; the seam's two sides differ by exactly V with one colour ({r['seam']}); the arcball keeps the grabbed point under the pointer ({r['arc']:.0e}); the far side is not drawn, a line stops at the rim ({r['cut']})",
+              r["mirrored"] == 0 and r["seam"][0] >= 8 and r["seam"][1] == 0 and r["seam"][2] == 0 and r["arc"] < 1e-9 and abs(r["unit"] - 1) < 1e-9 and r["far"] == [True, True] and r["cut"][0] >= 3 and r["cut"][1] == 0, r)
     check("no errors in the browser console (ball map)", not errors, errors[:3])
 
     # ----- ball view, drawing and turning (phase 18c): pixels equal colour() with the shading off, the shading is gentle, the rim is smooth over the paper, day and night; a press outside or the Pan tool turns it and never draws
@@ -12043,7 +12048,7 @@ with page_with_hooks(HOOK) as (page, errors):
         pts = [(px - i * 4, py + 12 * math.sin(i / 2)) for i in range(0, 17)]
         t_drag(pts)
         r = page.evaluate("""([a,b])=>{const g=S.art[S.art.length-1].g,p=g.p,n=p.length/2,rs=S.art.filter(r=>r.g===g),o=ownerAt(...toGrid(...a));let d0=1e9,d1=1e9;
-          for(const rc of rs)for(const J of innerMaps()){const H=comp(o.t,comp(J,rc.T)),q=i=>spiralFrom(...ap(H,p[2*i],p[2*i+1])),s=q(0),e=q(n-1);d0=Math.min(d0,Math.hypot(s[0]-a[0],s[1]-a[1]));d1=Math.min(d1,Math.hypot(e[0]-b[0],e[1]-b[1]));}
+          for(const rc of rs)for(const J of innerMaps()){const H=comp(o.t,comp(J,rc.T)),q=i=>spiralFrom(...ap(H,p[2*i],p[2*i+1])),s=q(0),e=q(n-1);const h0=Math.hypot(s[0]-a[0],s[1]-a[1]),h1=Math.hypot(e[0]-b[0],e[1]-b[1]);if(h0<d0)d0=h0;if(h1<d1)d1=h1;}
           return {recs:new Set(S.art.map(r=>r.g)).size,n,d0,d1};}""", [list(pts[0]), list(pts[-1])])
         check(f"ball {name}: a brush stroke is one recipe and its ends are under the pointer (off by {r['d0']:.2f} and {r['d1']:.2f} px)", r["recs"] == n0 + 1 and r["d0"] < 1.5 and r["d1"] < 1.5, r)
         page.keyboard.press("Control+z")

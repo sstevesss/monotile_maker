@@ -2725,12 +2725,13 @@ function spWBall(P,px,py){
   const E=ax*ax+bx*bx,G=ay*ay+by*by,F=ax*ay+bx*by,big=Math.sqrt((E+G)/2+Math.sqrt((E-G)*(E-G)/4+F*F));
   return {a,b,dr,di,sc,big,ax,ay,bx,by};
 }
-// a, b (b without the Turn slider) to the screen: the far side has no place, so it goes to the rim (with .far)
+// a, b (b without the Turn slider) to the screen: the far side has no place: [NaN, NaN] with .far (canvas calls with NaN draw nothing, and a
+// distance to it is never under a hit radius, so far-side marks are neither drawn nor hit; lines are cut at the rim by spLine)
 function spBallFrom(P,a,b){
   const ch=Math.cosh(a),y=Math.tanh(a),x=Math.cos(b)/ch,z=Math.sin(b)/ch,O=P.O,
     X=O[0]*x+O[3]*y+O[6]*z,Y=O[1]*x+O[4]*y+O[7]*z,Z=O[2]*x+O[5]*y+O[8]*z;
   if(Z>=0)return [P.mx+X*P.sc,P.my+Y*P.sc];
-  const r=Math.hypot(X,Y),o=r>1e-12?[X/r,Y/r]:[1,0],q=[P.mx+o[0]*P.sc,P.my+o[1]*P.sc];q.far=true;return q;
+  const q=[NaN,NaN];q.far=true;return q;
 }
 // turning the ball with the pointer (arcball): the ball point taken hold of stays under the pointer
 function spBallOutside(at){const P=spPar();return !!P.ball&&Math.hypot(at[0]-P.mx,at[1]-P.my)>P.sc;}
@@ -2847,6 +2848,12 @@ function spiralWin(c){
 // the screen points along the lattice segment a-b, bent: pieces are split until each is straight to within about half a pixel
 function spLine(a,b,out){
   const P=spPar(),pa=spFromP(P,a[0],a[1]),pb=spFromP(P,b[0],b[1]);out=out||[pa];
+  if(P.ball&&(pa.far||pb.far)){   // the ball: the part on the far side is left out, the line stops at the rim
+    if(pa.far&&pb.far){out.push(pb);return out;}
+    let lo=pa.far?b:a,hi=pa.far?a:b;   // lo near, hi far
+    for(let i=0;i<40;i++){const m=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2];if(spFromP(P,m[0],m[1]).far)hi=m;else lo=m;}
+    if(pa.far){out.push(spFromP(P,lo[0],lo[1]));return spLine(lo,b,out);}
+    spLine(a,lo,out);out.push(pb);return out;}
   const rec=(a,pa,b,pb,d)=>{
     const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],pm=spFromP(P,m[0],m[1]),lx=pb[0]-pa[0],ly=pb[1]-pa[1],L=Math.hypot(lx,ly);
     const dev=L>1e-9?Math.abs((pm[0]-pa[0])*ly-(pm[1]-pa[1])*lx)/L:Math.hypot(pm[0]-pa[0],pm[1]-pa[1]);
@@ -2870,7 +2877,7 @@ function spPoly(pts){
 // a path through lattice points (flat list x,y,x,y or list of [x,y]) drawn into Path2D/ctx p, bent: moveTo the first unless cont
 function spPath(p,pts,close,cont){
   let first=!cont;
-  const add=q=>{if(first){p.moveTo(q[0],q[1]);first=false;}else p.lineTo(q[0],q[1]);};
+  const add=q=>{if(!(isFinite(q[0])&&isFinite(q[1]))){first=true;return;}if(first){p.moveTo(q[0],q[1]);first=false;}else p.lineTo(q[0],q[1]);};
   const n=pts.length;
   for(let i=0;i<n;i++){const a=pts[i];if(i===0&&!cont){const q=spFromP(spPar(),a[0],a[1]);add(q);continue;}
     const prev=pts[i-1]||a,seg=spLine(prev,a);for(let k=1;k<seg.length;k++)add(seg[k]);}
