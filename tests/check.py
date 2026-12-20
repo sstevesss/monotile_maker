@@ -10212,6 +10212,7 @@ with page_with_hooks(HOOK) as (page, errors):
              ("fp6m", "Mandala", "Fine 12-way kaleidoscope", "p6m"), ("x4612", "Clock faces", "12-gon, hex, square", "p6m"),
              ("x31212", "Poker chips", "12-gons & triangles", "p6m"), ("x3464", "Picture frames", "Hex, square, triangle", "p6m"), ("x33336", "Windswept", "Hex & leaning triangle", "p6"),
              ("x33434", "Seesaw", "Tipped square, triangle", "p4g"), ("xcairo", "Cairo paving", "Pentagons in fours", "p4g"), ("xfloret", "Daisies", "Pentagons in sixes", "p6"), ("xkites", "Hex stars", "Kites in sixes", "p6m"),
+             ("p111", "Hop", "Slides along a strip", "p111"), ("p1a1", "Step", "Flip-slides along a strip", "p1a1"),
              ("pair:checker", "Harlequin", "Diamond checkerboard", "p1 · 2 tiles"), ("pair:squares", "Pythagoras", "Big & small squares", "p1 · 2 tiles"),
              ("pair:octagon", "Kepler tiling", "Octagons & squares", "p1 · 2 tiles"), ("pair:circles", "Sparkle", "Circles & stars", "p1 · 2 tiles"),
              ("pair:waves", "Ripple", "Wave strips", "p1 · 2 tiles"), ("pair:hexTri", "Corner cuts", "Hexagons & triangles", "p3 · 2 tiles"),
@@ -10232,8 +10233,8 @@ with page_with_hooks(HOOK) as (page, errors):
     cards = tn.evaluate(CARDS)
     want = {k: [n, d, m] for k, n, d, m in THREE}
     got3 = {k: v[:3] for k, v in cards.items()}
-    check("three names: every Repeat library card (51 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
-          got3 == want and len(want) == 51, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
+    check("three names: every Repeat library card (53 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
+          got3 == want and len(want) == 53, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
     nicks = [v[0] for v in cards.values()]
     check("three names: no two cards share a nickname, and none of the three lines is empty", len(set(nicks)) == len(nicks) and all(all(x for x in v) for v in cards.values()), nicks)
     tips = {k: v[3] for k, v in cards.items()}

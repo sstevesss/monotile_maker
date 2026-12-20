@@ -12,7 +12,7 @@ function compactDesign(d){
   }
   let w=1;while(64**w<maps.length)w++;
   const enc=idx.map(i=>{let s='';for(let j=0;j<w;j++){s=IDX[i%64]+s;i=Math.floor(i/64);}return s;}).join('');
-  const {s,h,...rest}=d;return {...rest,c:1,s:s.join(''),u:maps,i:enc,...(w>1?{w}:{})};
+  const {s,h,...rest}=d;return {...rest,c:1,s:s.map(v=>v===AIR?'a':v).join(''),u:maps,i:enc,...(w>1?{w}:{})};
 }
 // back to the usual s and h; anything odd makes h fail the checks in openProject
 function expandDesign(d){
@@ -20,7 +20,7 @@ function expandDesign(d){
   const w=d.w||1,idx=[];
   for(let i=0;i<d.i.length;i+=w){let v=0;for(let j=0;j<w;j++)v=v*64+IDX.indexOf(d.i[i+j]);idx.push(v);}
   const {c,u,i,w:_,...rest}=d;
-  return {...rest,s:[...d.s].map(Number),h:idx.flatMap(k=>Array.isArray(u[k])&&u[k].length===6?u[k]:[NaN])};
+  return {...rest,s:[...d.s].map(c=>c==='a'?AIR:Number(c)),h:idx.flatMap(k=>Array.isArray(u[k])&&u[k].length===6?u[k]:[NaN])};
 }
 const linkB64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};

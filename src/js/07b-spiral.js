@@ -443,6 +443,7 @@ const SP_FLAT_NEEDED='Follow the thread needs the flat view, so it is back.';
 function spiralSet(on){
   if(!on){if(spiral.on){spiral.on=false;spiralSync();redraw();}return;}
   if(aperOn()||spiral.on)return;
+  if(stripNo('The Curved view'))return;   // (its rings come in a later step)
   if(!spiralGL()){say(spFailed?'The Curved view needs WebGL 2, and this browser or computer does not have it.':'The graphics card is not ready for the Curved view. Try again in a moment.');return;}
   if(paintTool==='thread'){setPaintTool('pencil');if(tool==='paint')setTool('push');}
   if(lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}

@@ -16,7 +16,7 @@ SIZE = 184  # the never-repeating ones, twice the size they show at
 LOOK = {
     "rot": {"p3m1": 15, "p6m": 15, "p31m": 15, "fp31m": 15},
     "at": {"p6m": "corner", "p3m1": "corner", "p4m": "star", "qp4m": "star", "p31m": "corner", "fp31m": "corner", "p6": "six", "fp6": "six", "fp6m": "six"},
-    "zoom": {"p6m": 1.5, "p3m1": 2.5, "p4m": 1.98, "qp4m": 1.98, "p31m": 2.75, "fp31m": 2.75, "p6": 3, "fp6": 3, "fp6m": 3},
+    "zoom": {"p111": 4, "p1a1": 4, "p6m": 1.5, "p3m1": 2.5, "p4m": 1.98, "qp4m": 1.98, "p31m": 2.75, "fp31m": 2.75, "p6": 3, "fp6": 3, "fp6m": 3},
     "mk": {"p6m": 0.95, "p4m": 0.95, "qp4m": 0.95, "p31m": 0.9, "fp31m": 0.9},
     "exact": {"span": 1.5, "bird": 1.0, "spans": {"x31212": 2.0, "x33336": 1.6}},
     "tol": 1.2, "ms": 0.56, "gap": 2.6, "str": 0.45, "smooth": 14,
@@ -54,7 +54,8 @@ REPEAT = r"""([sym,O])=>{
   const n1=v=>+v.toFixed(1),path=Q=>'M'+Q.map(p=>n1(p[0])+' '+n1(p[1])).join('L')+'Z',turn=m=>{const f=m[0]*m[3]-m[1]*m[2]<0;return [f,((Math.round((f?Math.atan2(-m[1],-m[0]):Math.atan2(m[1],m[0]))*12/Math.PI)%24)+24)%24];};
   const mulR=(p,q)=>[p[0]*q[0]+p[2]*q[1],p[1]*q[0]+p[3]*q[1],p[0]*q[2]+p[2]*q[3],p[1]*q[2]+p[3]*q[3],p[0]*q[4]+p[2]*q[5]+p[4],p[1]*q[4]+p[3]*q[5]+p[5]];
   const R=z*75,U=[];const seen=new Set();
-  for(let m=-6;m<=6;m++)for(let n=-6;n<=6;n++)for(const op of G.ops){const r=real(comp([1,0,0,1,m*G.W,n*G.H],op));for(const j of inner){const t=mulR(r,j),c=[t[0]*mm[0]+t[2]*mm[1]+t[4],t[1]*mm[0]+t[3]*mm[1]+t[5]];
+  // (a strip: its one row only, with empty space above and below)
+  for(let m=-6;m<=6;m++)for(let n=G.strip?0:-6;n<=(G.strip?0:6);n++)for(const op of G.ops){const r=real(comp([1,0,0,1,m*G.W,n*G.H],op));for(const j of inner){const t=mulR(r,j),c=[t[0]*mm[0]+t[2]*mm[1]+t[4],t[1]*mm[0]+t[3]*mm[1]+t[5]];
     if(Math.abs(c[0]-at[0])<R+piece*.6&&Math.abs(c[1]-at[1])<R+piece*.6)U.push([t,r]);}}
   const all=[...new Set(U.map(u=>turn(u[0]).join()))].map(k=>{const [f,a]=k.split(',');return [f==='true',+a];}).sort((a,b)=>a[1]-b[1]);
   const base=turn([1,0,0,1,0,0]);const col=t=>{const [f,a]=turn(t),l=all.filter(q=>q[0]===f);return (f?cool:warm)[l.findIndex(q=>q[1]===a)%6];};
@@ -158,7 +159,7 @@ with sync_playwright() as p:
     for sym in page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups))"):
         if want(sym):
             pics[sym] = page.evaluate(EXACT, [sym, LOOK]) if sym in fixed else page.evaluate(REPEAT, [sym, LOOK])
-    for sym in page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups)).filter(s=>!gridOf(s).groups[s](gridOf(s).sizes[0]).plain&&!gridOf(s).groups[s](gridOf(s).sizes[0]).fixed)"):
+    for sym in page.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups)).filter(s=>!gridOf(s).groups[s](gridOf(s).sizes[0]).plain&&!gridOf(s).groups[s](gridOf(s).sizes[0]).fixed&&!gridOf(s).groups[s](gridOf(s).sizes[0]).strip)"):
         if want("two:" + sym):
             pics["two:" + sym] = page.evaluate(TWO, [sym, LOOK])
     for name in page.evaluate("[...$('family').options].map(o=>o.value).filter(Boolean)"):

@@ -9,6 +9,7 @@ function showMode(){
 }
 function setMode(count){
   if(count===S.count)return;
+  if(G.strip&&count===2&&!repPicking&&stripNo('Two tiles'))return;
   if(G.fixed){   // leaving an exact pattern (02d) for One tile or Two tiles: back to the design it was opened from (else a plain tile)
     stopReplay();galleryFlush();$('sym').value=cameFrom&&cameFrom.count===count?cameFrom.sym:'p1';
     symChange($('sym').value,count);syncAngle();showMode();refresh();return;

@@ -222,13 +222,14 @@ $('brushLib').onclick=()=>galOpen();
 const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p4g']],
   ['Slide and turn','no mirrors: every edge can move',['p1','p2','p3','p4','p6','fp3','fp6','qp4','qp4d','tp1','tp2']],
   ['With mirrors','blue ones are flipped over; mirror edges stay straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m','fp31m','tpg','tpgg','tpgg2']],
+  ['Strips','repeat one way, with a free top and bottom',['p111','p1a1']],
   ['Kaleidoscopes','fixed shapes, for painting',['pmm','p4m','qp4m','p3m1','p6m','fp6m']],
   ['Exact shapes','true straight sides, at any angle',['x4612','x31212','x3464','x33336','x33434','xcairo','xfloret','xkites']],
   ['Pairs','two tiles that fit together',['checker','squares','octagon','circles','waves','hexTri','triChecker','hexDiamond'].map(k=>'pair:'+k)],
   ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];
 // Unsculptables: the one-tile kaleidoscopes, whose shape cannot change (they stay in Two tiles too, where they can be sculpted).
 // repPeek is the tab pressed on purpose (a tab can be looked at without changing the design); picking a card or opening the library clears it.
-const REP_TABS={1:['Popular','Slide and turn','With mirrors'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating'],fixed:['Kaleidoscopes','Exact shapes']};
+const REP_TABS={1:['Popular','Slide and turn','With mirrors','Strips'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating'],fixed:['Kaleidoscopes','Exact shapes']};
 let repPeek='';
 function repTabsSync(){const t=repTab();   // the tab buttons follow the tab shown
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===t));

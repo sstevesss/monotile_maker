@@ -14,8 +14,8 @@ const STRIP=(()=>{
   return {...SQUARE,
     name:'strip',strip:true,groups,freeAngle:{},stretchy:{p111:true,p1a1:true},
     names:{
-      p111:['Hop','One tile slid along a line, again and again. The top and bottom are free: nothing is beyond them','Hop','p111','','Slides along a strip','Conway: hop, ∞∞'],
-      p1a1:['Step','The tile and its mirror image take turns along a line, each slid half a step. The top and bottom are free: nothing is beyond them','Step','p1a1','','Flip-slides along a strip','Conway: step, ∞x']},
+      p111:['Slides along a strip','One tile slid along a line, again and again. The top and bottom are free: nothing is beyond them','Hop','p111','','','Conway: hop, ∞∞'],
+      p1a1:['Flip-slides along a strip','The tile and its mirror image take turns along a line, each slid half a step. The top and bottom are free: nothing is beyond them','Step','p1a1','','','Conway: step, ∞x']},
     base(N,Gr){const out=[];for(let y=0;y<2*N;y++)for(let x=0;x<N;x++)out.push([x,y]);return out;}
   };
 })();
@@ -83,6 +83,7 @@ function stripSync(fromFile){
   if(!G||!S)return;
   if(G.strip&&!stripOn){
     stripOn=true;
+    if(typeof spiral!=='undefined'&&spiral.on){spiral.on=false;spiralSync();say('The Curved view is switched off: it is not ready for strips yet.');}
     if(fromFile){stripBack={z:32,x:0,y:0,r:0};return;}
     stripBack={z:val('zoom'),x:panX,y:panY,r:val('rot')};
     panX=panY=0;setSlider('rot',0);setSlider('zoom',stripZoom());
@@ -100,3 +101,13 @@ function stripZoom(){
 const STRIP_SAY='The tile stops here: any further and it would touch the next row of the strip.';
 const STRIP_HIDDEN='Only one row of the strip is shown. Press on the row you can see.';
 const STRIP_EMPTY='That is empty space: there is nothing here to pick up or fill. Press on the tile.';
+// a feature that is not ready for strips: says so in one plain sentence and returns true (the caller stops)
+function stripNo(what){
+  if(!G||!G.strip)return false;
+  say(what+' is not ready for strips yet. A strip has one tile in one row. Push, Grow, Carve, Smooth step, painting and saving all work.');return true;
+}
+// 3D files and the print kit (laser files) are closed on a strip: the sentence goes in the export window
+function stripClosedExport(kind){
+  if(!G||!G.strip||kind!=='3d'&&kind!=='kit')return false;
+  $('xDone').textContent=(kind==='3d'?'3D files are':'The print kit is')+' not ready for strips yet. The picture, the tile outline, the colouring page and the project file all work.';return true;
+}

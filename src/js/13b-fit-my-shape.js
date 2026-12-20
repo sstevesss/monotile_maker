@@ -89,7 +89,7 @@ var fitSt={shape:null,run:0,list:[]};
 const fitLook=()=>({angle:val('angle'),stretch:val('stretch'),rot:val('rot')});
 function fitSet(v){for(const k of ['angle','stretch','rot'])setSlider(k,v[k]);}
 function fitOpen(mask){
-  if(lockedSay())return;
+  if(stripNo('Fit my shape')||lockedSay())return;
   const T=fitShape(mask);if(!T){say('That shape is too small or blank. Try a solid shape.');return;}
   fitSt.shape=T;$('fitAgain').hidden=false;fitShow();
 }
@@ -99,7 +99,7 @@ async function fitShow(){
   const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(180*dpr),card=(tag,text)=>{const b=document.createElement(tag),c=document.createElement('canvas'),s=document.createElement('span');c.width=c.height=w;s.textContent=text;b.className='fitCard';b.append(c,s);return [b,c,s];};
   const [mine,mc]=card('div','Your shape');box.replaceChildren(mine);
   const x=mc.getContext('2d'),far=Math.max(...T.loops.flat().map(p=>Math.max(Math.abs(p[0]),Math.abs(p[1])))),k=w*0.4/far;x.setTransform(k,0,0,k,w/2,w/2);x.fillStyle=getComputedStyle($('fitWin')).color;x.fill(pathOf(T.loops),'evenodd');
-  const kinds=GRIDS.flatMap(g=>Object.keys(g.groups).map(sym=>[g,sym])).filter(([g,sym])=>{const a=g.groups[sym](g.sizes[0]);return !a.plain&&!a.fixed&&(count>1||!a.locked);});
+  const kinds=GRIDS.flatMap(g=>Object.keys(g.groups).map(sym=>[g,sym])).filter(([g,sym])=>{const a=g.groups[sym](g.sizes[0]);return !a.plain&&!a.fixed&&!a.strip&&(count>1||!a.locked);});
   fitSt.list=[];let done=0;$('fitSay').textContent='Trying every kind of repeat\u2026';
   for(const [,sym] of kinds){
     await new Promise(r=>setTimeout(r));if(run!==fitSt.run||!$('fitWin').open)return;

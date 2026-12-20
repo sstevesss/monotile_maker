@@ -49,7 +49,7 @@ function apartMove(p,e,M){
 }
 const mulA=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
 function apart(){
-  if(lockedSay())return;
+  if(stripNo('Take it apart')||lockedSay())return;
   popsClose();if(!$('apart').open)$('apart').showModal();
   $('apTint').checked=!((S.art||NOART).length||S.paint.some(p=>p));apartSet();
 }

@@ -29,7 +29,7 @@ for(const id of ['file','afile'])$(id).addEventListener('change',()=>$('xwin').c
 // what each kind of export offers, for the editor on screen
 const xKinds=()=>[...$('xKinds').children].filter(b=>getComputedStyle(b).display!=='none');
 function xShow(){
-  if(!xKinds().some(b=>b.dataset.x===xKind))xKind='pattern';
+  if(!xKinds().some(b=>b.dataset.x===xKind)||G&&G.strip&&(xKind==='3d'||xKind==='kit'))xKind='pattern';
   for(const b of $('xKinds').children){b.setAttribute('aria-checked',b.dataset.x===xKind);b.setAttribute('role','radio');}
   for(const el of $('xOpts').querySelectorAll('[data-for]'))el.style.display=el.dataset.for.split(' ').includes(xKind)?'':'none';
   if(xPick[xKind]){
@@ -46,11 +46,11 @@ function xShow(){
   for(const b of $('x3d').children)b.setAttribute('aria-pressed',(b.dataset.solid==='1')===xSolid);
   xPreview();
 }
-$('xKinds').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;xKind=b.dataset.x;$('xDone').textContent='';xShow();};
+$('xKinds').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;if(stripClosedExport(b.dataset.x))return;xKind=b.dataset.x;$('xDone').textContent='';xShow();};
 $('xKinds').onkeydown=e=>{
   if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();
   const l=xKinds(),i=l.findIndex(b=>b.dataset.x===xKind),n=l[(i+(e.key==='ArrowDown'||e.key==='ArrowRight'?1:l.length-1))%l.length];
-  xKind=n.dataset.x;xShow();n.focus();};
+  if(stripClosedExport(n.dataset.x))return;xKind=n.dataset.x;xShow();n.focus();};
 $('xSize').onchange=()=>{xPick[xKind]=$('xSize').value;xPreview();};
 $('xSp').onclick=e=>{const b=e.target.closest('[data-xsp]');if(!b)return;xSpiral=b.dataset.xsp==='spiral';xShow();};
 $('x3d').onclick=e=>{const b=e.target.closest('[data-solid]');if(!b)return;xSolid=b.dataset.solid==='1';xShow();};

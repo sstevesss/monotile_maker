@@ -210,7 +210,7 @@ function chBuild(){
     b.onclick=()=>{if(touch&&chSt.on!==name)chShow(name);else chTake(name);touch=false;};
   }
 }
-function characters(){chSt.trail=[];chSt.seed=1;$('breed').hidden=false;chBuild();chRound();}
+function characters(){if(stripNo('Eight characters'))return;chSt.trail=[];chSt.seed=1;$('breed').hidden=false;chBuild();chRound();}
 // make the eight again from the tile as it is, one at a time so the page stays quick
 async function chRound(){
   const run=++chSt.run,K=0.2+0.08*val('wild');chSt.kids={};chShow(null,true);chTrail();
