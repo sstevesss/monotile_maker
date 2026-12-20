@@ -176,7 +176,7 @@ function photoPlace(id){
   if(!PICS.has(id))return false;
   const have=picIdsOf(S.art);
   if(!have.has(id)&&have.size>=PHOTO_MAX){say(`A design can hold ${PHOTO_MAX} photos at most. Delete one first.`);return false;}
-  const mid=toGrid(...viewMid()),o=ownerAt(mid[0],mid[1]);
+  const mid=toGrid(...viewMid()),o0=ownerAt(mid[0],mid[1]),o=G.strip&&!stripShown(o0)?{s:0,t:I}:o0;   // (a strip: a photo put down over the air or a row not shown goes on the tile of row 0)
   const op=Math.round(val('op'))/100,g=photoRecipe(id,o,op);
   let recs=recordsFor(g);
   if(!recs.length||(!G.fixed&&recs[0].s!==o.s))recs=G.fixed?recs:[{s:o.s,T:inv(o.t),g}];  // (an odd shape: the tile in the middle of the view it is)

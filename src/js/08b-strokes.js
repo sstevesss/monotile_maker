@@ -1430,10 +1430,10 @@ function boxesOf(g){
 // (a photo, 08k, always stays on its own tile; on exact shapes it follows the Inside rule instead, FIXED.recordsFor)
 const isOwn=g=>!!g.own||(g.k==='photo'&&!G.fixed);
 function ownCopy(g){
-  const votes=new Map(),at=(x,y,n=1)=>{const o=ownerAt(x,y),k=tileKey(o.s,o.t),v=votes.get(k);if(v)v.n+=n;else votes.set(k,{o,n});};
+  const votes=new Map(),at=(x,y,n=1)=>{const o=ownerAt(x,y);if(G.strip&&!stripShown(o))return;const k=tileKey(o.s,o.t),v=votes.get(k);if(v)v.n+=n;else votes.set(k,{o,n});};
   if(g.p){const n=g.p.length>>1,st=Math.max(1,Math.floor(n/40));for(let i=0;i<n;i+=st)at(g.p[2*i],g.p[2*i+1]);}
   else{const Bi=invA(Bm());at(g.o[0],g.o[1],2);for(let i=0;i<12;i++){const c=0.6*Math.cos(i*Math.PI/6),s=0.6*Math.sin(i*Math.PI/6),d=linOf(Bi,[c*g.F[0]+s*g.F[2],c*g.F[1]+s*g.F[3]]);at(g.o[0]+d[0],g.o[1]+d[1]);}}
-  let best=null;for(const v of votes.values())if(!best||v.n>best.n)best=v;return best.o;
+  let best=null;for(const v of votes.values())if(!best||v.n>best.n)best=v;return best?best.o:{s:0,t:I};  // (a strip: a mark wholly in the air stays with the tile of row 0)
 }
 // Every recipe moved once (records that share one keep sharing the moved one). A moved stroke may now reach tile copies
 // it did not touch before (or leave some), so its records are made again by the rule used while drawing: one per copy
@@ -1452,7 +1452,7 @@ function moveArt(art,fwd,smooth,again){
     if(!e){
       const ids=[];
       for(const c of G.fixed?FIXED.unit(x,y):GRID.inUnit(x,y)){
-        const o=G.fixed?c:owner(c[0],c[1]),k=tileKey(o.s,o.t);let n=cid.get(k);
+        const o=G.fixed?c:owner(c[0],c[1]);if(G.strip&&!stripShown(o))continue;const k=tileKey(o.s,o.t);let n=cid.get(k);
         if(n===undefined){n=cps.length;cid.set(k,n);cps.push(o);if(n>=stamp.length){const w=new Int32Array(stamp.length*2);w.set(stamp);stamp=w;}}
         if(ids.indexOf(n)<0)ids.push(n);
       }
