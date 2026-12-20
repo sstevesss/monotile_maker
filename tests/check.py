@@ -12387,8 +12387,8 @@ with page_with_hooks(HOOK) as (page, errors):
         N = page.evaluate("S.N")
         fresh_info = page.evaluate("()=>({K:G.K,strip:G.strip,airs:S.s.filter(v=>v===AIR).length,tiles:S.s.filter(v=>v===0).length,W:G.W,H:G.H,js:shapes()[0][0].js.length,loops:shapes()[0].length,"
                                    "owners:G.cells.every(([x,y],k)=>{const o=owner(x,y);return o.s===S.s[k]&&(o.s===AIR?o.t===AIRO.t:same(o.t,S.h[k]));}),shown:instancesBox(-300,300,-300,300).length,nrows:new Set(instancesBox(-300,300,-300,300).map(i=>stripRow(i.g))).size})")
-        check(f"strips {sym}: a fresh strip has N x 2N base cells, half of them tile and half air, one owner for each, a repeat 2N high, and one loop with exactly 4 junctions",
-              fresh_info["strip"] and fresh_info["K"] == 2 * N * N and fresh_info["airs"] == N * N and fresh_info["tiles"] == N * N and fresh_info["H"] == 2 * N and fresh_info["W"] == (N if sym == "p111" else 2 * N)
+        check(f"strips {sym}: a fresh strip has N x 3N base cells, a third of them tile and the rest air (N above, N below), one owner for each, a repeat 3N high, and one loop with exactly 4 junctions",
+              fresh_info["strip"] and fresh_info["K"] == 3 * N * N and fresh_info["airs"] == 2 * N * N and fresh_info["tiles"] == N * N and fresh_info["H"] == 3 * N and fresh_info["W"] == (N if sym == "p111" else 2 * N)
               and fresh_info["owners"] and fresh_info["js"] == 4 and fresh_info["loops"] == 1, fresh_info)
         check(f"strips {sym}: only row 0 is drawn (all the copies of the tile in a big box are in one row)", fresh_info["nrows"] == 1 and fresh_info["shown"] >= 8, fresh_info)
         zoom0 = page.evaluate("[val('zoom'),val('rot'),panX,panY,stripOn]")
@@ -12409,6 +12409,29 @@ with page_with_hooks(HOOK) as (page, errors):
         check(f"strips {sym}: pushing the top edge by real mouse moves the outline there and leaves the bottom edge alone" + (" (in Step the flipped neighbour's bottom moves instead)" if sym == "p1a1" else ""), ok2, boxes[:4])
         info = page.evaluate(ST_INFO)
         check(f"strips {sym}: after that the tile is whole, no rows touch, and there are still exactly 4 junctions", info["whole"] and not info["touch"] and page.evaluate("shapes()[0][0].js.length") == 4, [info, page.evaluate("shapes()[0][0].js.length")])
+        # the rows are cut apart: hard pushes at the top edge leave the bottom half of the tile exactly where it was, and the other way round
+        # (Step too: its flipped copy is the same tile seen the other way up, so its top half is as unchanged as the plain tile's bottom half)
+        PTS = "()=>shapes()[0].flatMap(l=>l.pts.map(p=>p.join()))"
+        for way in ("up", "down"):
+            while page.evaluate("past.length") > p0:
+                page.evaluate("undo()")
+            pts0 = page.evaluate(PTS)
+            sayd = False
+            for i in range(6):
+                ys = page.evaluate("shapes()[0].flatMap(l=>l.pts.map(p=>p[1]))")
+                edge = min(ys) if way == "up" else max(ys)
+                st_drag((N / 2, edge + (1 if way == "up" else -1)), (N / 2, edge + (-N * 0.7 if way == "up" else N * 0.7)), 10)
+                sayd = sayd or page.evaluate("$('status').textContent") == page.evaluate("STRIP_SAY")
+            pts1 = page.evaluate(PTS)
+            keep = lambda L: sorted(q for q in L if (float(q.split(',')[1]) > N / 2 if way == "up" else float(q.split(',')[1]) < N / 2))
+            ex = page.evaluate("({touch:stripTouch(),whole:whole(),box:[Math.min(...shapes()[0].flatMap(l=>l.pts.map(p=>p[1]))),Math.max(...shapes()[0].flatMap(l=>l.pts.map(p=>p[1])))]})")
+            check(f"strips {sym}: after 6 hard pushes {way} at the {'top' if way == 'up' else 'bottom'} edge (the limit said so: {sayd}), every outline point in the other half of the tile is exactly where it was, and the tile is whole and has not touched the window's edge rows",
+                  keep(pts0) == keep(pts1) and len(keep(pts0)) > 20 and ex["whole"] and not ex["touch"] and pts0 != pts1, [len(keep(pts0)), len(keep(pts1)), ex])
+            if sym == "p1a1":
+                fl = page.evaluate("()=>{const sh=shapes()[0].flatMap(l=>l.pts),f=[1,0,0,-1,0,%d];return sh.map(p=>[p[0],%d-p[1]].join())}" % (N, N))
+                f0 = page.evaluate("0")
+        while page.evaluate("past.length") > p0:
+            page.evaluate("undo()")
         # 1. twenty seeded random pushes: still whole, rows never touch, copies in row 0 never overlap; Undo takes every one back exactly
         rnd = _rnd.Random(18)
         bad = []

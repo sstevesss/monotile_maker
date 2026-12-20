@@ -1,22 +1,24 @@
 // ---------- strips (phase 18d step 1: reviews/18d-strips-plan.md) ----------
 // A strip repeats one way only, and its tiles have free top and bottom edges: beyond them there is nothing.
-// The idea: a strip is an ordinary repeat on the square grid whose rows are 2N apart while the tile is N high. The N left over is AIR:
+// The idea: a strip is an ordinary repeat on the square grid whose rows are 3N apart while the tile is N high. The 2N left over is AIR (N above the tile, N below):
 // base cells whose species is AIR (01; S.s[k] === AIR, S.h[k] is always I) and which owner() (03) answers with one shared object.
 // So everything that keeps tiles gap-free (one owner per base cell, push, undo, files) is as it was. Only row 0 is drawn (instancesBox, 07).
 // Kinds (the Conway frieze names): p111 Hop (slides, W = N), p1a1 Step (flip-slides over the row's middle line, W = 2N); both H = 2N.
-// The first N x 2N cells (x first, then y, for ever: files keep this order) are the tile at the bottom (centre y < N) and air above it.
+// The first N x 3N cells (x first, then y, for ever: files keep this order) are the tile (centre y < N) and air above it. A row's own WINDOW is y in [-N,2N):
+// the tile in the middle with N of air each side, one whole repeat high. Nothing done to row 0 reaches outside its window (push, grow, carve, smooth
+// only look inside it; outside it counts as air), so another row can never change this one. The tile may use the window except its edge rows (stripTouch).
 // Step 2 adds sidle, spinning hop, spinning sidle, jump and spinning jump (more groups here; none of this blocks them).
 const STRIP=(()=>{
   const groups={
-    p111:N=>({W:N,H:2*N,ops:[I],strip:true}),
-    p1a1:N=>({W:2*N,H:2*N,ops:[I,[1,0,0,-1,N,N]],strip:true})
+    p111:N=>({W:N,H:3*N,ops:[I],strip:true}),
+    p1a1:N=>({W:2*N,H:3*N,ops:[I,[1,0,0,-1,N,N]],strip:true})
   };
   return {...SQUARE,
     name:'strip',strip:true,groups,freeAngle:{},stretchy:{p111:true,p1a1:true},
     names:{
       p111:['Slides along a strip','One tile slid along a line, again and again. The top and bottom are free: nothing is beyond them','Hop','p111','','','Conway: hop, ∞∞'],
       p1a1:['Flip-slides along a strip','The tile and its mirror image take turns along a line, each slid half a step. The top and bottom are free: nothing is beyond them','Step','p1a1','','','Conway: step, ∞x']},
-    base(N,Gr){const out=[];for(let y=0;y<2*N;y++)for(let x=0;x<N;x++)out.push([x,y]);return out;}
+    base(N,Gr){const out=[];for(let y=0;y<3*N;y++)for(let x=0;x<N;x++)out.push([x,y]);return out;}
   };
 })();
 GRIDS.push(STRIP);
@@ -28,19 +30,18 @@ function stripRow(t){
 }
 // does a copy of a tile (not air) belong to the row that is shown?
 const stripShown=o=>o.s!==AIR&&stripRow(o.t)===0;
-// Rows must never touch: a cell of one row beside a cell of another (even at a corner) is not allowed. Looks at every cell of the repeat's first
-// N x 2N cells; the repeat makes the same pairs everywhere else. Returns true when two rows touch.
+// The tile must leave one cell of air at the top and at the bottom of its window (the window's two edge rows hold no tile): then no row can touch
+// the next. Base cells y = 2N-1 and y = 2N are the window's bottom row (y = 2N-1) and top row (y = -N). True when the tile has reached an edge row.
 function stripTouch(){
-  for(let k=0;k<G.K;k++){
-    if(S.s[k]===AIR)continue;
-    const [x,y]=G.cells[k],o=owner(x,y),r=stripRow(o.t);
-    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-      if(!dx&&!dy)continue;const q=owner(x+dx,y+dy);
-      if(q.s!==AIR&&stripRow(q.t)!==r)return true;
-    }
-  }
+  const N=G.H/3;
+  for(let x=0;x<N;x++)if(S.s[(2*N-1)*N+x]!==AIR||S.s[2*N*N+x]!==AIR)return true;
   return false;
 }
+// base cell k at its place inside the row's window [-N,2N) (the upper third of the base cells is the window's top N rows)
+function stripPlace(k){const c=G.cells[k];return c[1]>=2*G.H/3?[c[0],c[1]-G.H]:c;}
+// the owner of a cell or point: anything outside the window is air (the rows are cut apart, 02e)
+function ownerIn(x,y){return G.strip&&(y<-G.H/3||y>=2*G.H/3)?AIRO:owner(x,y);}
+function ownerAtIn(x,y){return G.strip&&(y<-G.H/3||y>=2*G.H/3)?AIRO:ownerAt(x,y);}
 // Air that the tile closes in (not joined to the open air above and below) becomes the tile round it. A piece of air is followed through the
 // repeat with its true place; one that comes back to a cell it already has at another place goes on for ever (open air), one that does not is shut in.
 function stripPockets(){

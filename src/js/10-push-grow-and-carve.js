@@ -2,18 +2,19 @@
 const pushRadius=M=>Math.max(2,bv()*1.8)*M.s;
 // A displacement field with the same symmetry as the tiling: every copy of the grab moves its own way.
 function field(from,delta,R,M){
-  const src=[],m0=Math.floor(from[0]/G.W),n0=Math.floor(from[1]/G.H),c=[from[0]-m0*G.W,from[1]-n0*G.H];
+  // A strip (02e) works inside one row's window, y from Yo up one repeat, and only the grabs of that row count, so no other row reaches this one.
+  const src=[],Yo=G.strip?-G.H/3:0,m0=Math.floor(from[0]/G.W),n0=Math.floor((from[1]-Yo)/G.H),c=[from[0]-m0*G.W,from[1]-n0*G.H];
   // the furthest apart, in pixels, that two points within R of each other can be
   const sq=M.a*M.a+M.b*M.b+M.c*M.c+M.d*M.d,det=M.a*M.d-M.b*M.c;
   const reach=R/Math.sqrt(Math.max(1e-12,(sq-Math.sqrt(Math.max(0,sq*sq-4*det*det)))/2))+1;
   for(const op of G.ops){
-    let [x,y]=ap(op,...c);x-=Math.floor(x/G.W)*G.W;y-=Math.floor(y/G.H)*G.H;
+    let [x,y]=ap(op,...c);x-=Math.floor(x/G.W)*G.W;y-=Math.floor((y-Yo)/G.H)*G.H;
     // the delta was measured at "from"; carry it to this copy
     const v=[op[0]*delta[0]+op[2]*delta[1],op[1]*delta[0]+op[3]*delta[1]];
-    for(let m=-2;m<=2;m++)for(let n=-2;n<=2;n++){
+    for(let m=-2;m<=2;m++)for(let n=G.strip?0:-2;n<=(G.strip?0:2);n++){
       const X=x+m*G.W,Y=y+n*G.H;
       // skip copies too far away to reach any point we will ask about
-      if(X>-reach&&X<G.W+reach&&Y>-reach&&Y<G.H+reach)src.push([X,Y,v[0],v[1]]);
+      if(X>-reach&&X<G.W+reach&&Y>Yo-reach&&Y<Yo+G.H+reach)src.push([X,Y,v[0],v[1]]);
     }
   }
   // flat arrays, and a cheap box test before the true distance: a point within R pixels is within "reach"
@@ -24,13 +25,13 @@ function field(from,delta,R,M){
   const NB=32,bw=G.W/NB,bh=G.H/NB,near=new Uint8Array(NB*NB);
   for(let i=0;i<n4;i+=4){
     const a=Math.max(0,Math.floor((S4[i]-reach)/bw)),b=Math.min(NB-1,Math.floor((S4[i]+reach)/bw));
-    const c=Math.max(0,Math.floor((S4[i+1]-reach)/bh)),d=Math.min(NB-1,Math.floor((S4[i+1]+reach)/bh));
+    const c=Math.max(0,Math.floor((S4[i+1]-Yo-reach)/bh)),d=Math.min(NB-1,Math.floor((S4[i+1]-Yo+reach)/bh));
     for(let y=c;y<=d;y++)for(let x=a;x<=b;x++)near[y*NB+x]=1;
   }
   const Ma=M.a,Mb=M.b,Mc=M.c,Md=M.d;
   const fn=(px,py)=>{
-    const qx=px-Math.floor(px/G.W)*G.W,qy=py-Math.floor(py/G.H)*G.H;let u=0,v=0;
-    if(!near[Math.min(NB-1,Math.floor(qy/bh))*NB+Math.min(NB-1,Math.floor(qx/bw))])return [0,0];
+    const qx=px-Math.floor(px/G.W)*G.W,qy=py-Math.floor((py-Yo)/G.H)*G.H;let u=0,v=0;
+    if(!near[Math.min(NB-1,Math.floor((qy-Yo)/bh))*NB+Math.min(NB-1,Math.floor(qx/bw))])return [0,0];
     for(let i=0;i<n4;i+=4){
       const ex=qx-S4[i],ey=qy-S4[i+1];if(ex>reach||ex<-reach||ey>reach||ey<-reach)continue;
       const gx=Ma*ex+Mc*ey,gy=Mb*ex+Md*ey,d=Math.sqrt(gx*gx+gy*gy);if(d<R){const w=(1-(d/R)**2)**2;u+=S4[i+2]*w;v+=S4[i+3]*w;}
@@ -40,9 +41,9 @@ function field(from,delta,R,M){
   // could any point in the grid box x0..x1, y0..y1 move? (box tests only, with the repeat's wrap-round)
   fn.reaches=(x0,y0,x1,y1)=>{
     if(x1-x0>=G.W||y1-y0>=G.H)return true;
-    const sx=Math.floor(x0/G.W)*G.W,sy=Math.floor(y0/G.H)*G.H,a0=x0-sx,a1=x1-sx,b0=y0-sy,b1=y1-sy;
+    const sx=Math.floor(x0/G.W)*G.W,sy=Yo+Math.floor((y0-Yo)/G.H)*G.H,a0=x0-sx,a1=x1-sx,b0=y0-sy,b1=y1-sy;
     for(let i=0;i<n4;i+=4)for(const ox of [0,G.W])for(const oy of [0,G.H]){
-      const X=S4[i]+ox,Y=S4[i+1]+oy;if(X+reach>=a0&&X-reach<=a1&&Y+reach>=b0&&Y-reach<=b1)return true;}
+      const X=S4[i]+ox,Y=S4[i+1]-Yo+oy;if(X+reach>=a0&&X-reach<=a1&&Y+reach>=b0&&Y-reach<=b1)return true;}
     return false;
   };
   return fn;
@@ -58,7 +59,12 @@ function push(from,to,start,R,M){
   f.steps=steps; // the strokes are moved through them when you let go (artPushed, 08b)
   const h=new Array(G.K),s=new Array(G.K);
   const now=S;S=start;
-  for(let k=0;k<G.K;k++){
+  if(G.strip)for(let k=0;k<G.K;k++){
+    // (02e) each base cell at its place inside the row's window; what lies outside the window is air; the map is stored for the base cell itself
+    const sh=G.cells[k][1]>=2*G.H/3?G.H:0,x=G.centres[k][0],y=G.centres[k][1]-sh,[u,v]=f(x,y),o=ownerAtIn(x-u,y-v);
+    s[k]=o.s;h[k]=o.s===AIR?I:comp(inv(lookup(G.cells[k][0],G.cells[k][1]-sh).g),o.t);
+  }
+  else for(let k=0;k<G.K;k++){
     const [x,y]=G.centres[k],[u,v]=f(x,y),o=ownerAt(x-u,y-v);
     h[k]=o.t;s[k]=o.s;
   }
@@ -80,10 +86,11 @@ function paint(g,brushTile){
   while(progress&&pending.length){
     progress=false;const next=[];
     for(const [x,y] of pending){
-      const o=owner(x,y);
+      if(G.strip&&(y<-G.H/3||y>=2*G.H/3))continue;  // (02e) outside the row's window nothing is touched
+      const o=ownerIn(x,y);
       if(adding?is(o,brushTile):!is(o,brushTile))continue;
       let to=null;
-      for(const [dx,dy] of GRID.steps(x,y)){if(mirrorOf(x,y,x+dx,y+dy))continue;const q=owner(x+dx,y+dy);if(adding?is(q,brushTile):!is(q,brushTile)){to=q;break;}}
+      for(const [dx,dy] of GRID.steps(x,y)){if(mirrorOf(x,y,x+dx,y+dy))continue;const q=ownerIn(x+dx,y+dy);if(adding?is(q,brushTile):!is(q,brushTile)){to=q;break;}}
       if(!to){if(adding&&!keep)to=brushTile;else{next.push([x,y]);continue;}}
       assign(x,y,to);done.push([x,y,to]);progress=moved=true;
     }
