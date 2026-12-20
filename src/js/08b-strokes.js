@@ -816,12 +816,12 @@ function copiesIn(x0,y0,x1,y1,seen,units,pad=2){
     // (while a selection is dragged the tile does not change, so each unit's copies are worked out once: unitOwners, 08e)
     if(unitOwners){
       const u=pairKey(x,y);let e=unitOwners.get(u);
-      if(!e){e=[];for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]);e.push(tileKey(o.s,o.t),o);}unitOwners.set(u,e);}
+      if(!e){e=[];for(const c of GRID.inUnit(x,y)){const o=owner(c[0],c[1]);if(G.strip&&!stripShown(o))continue;e.push(tileKey(o.s,o.t),o);}unitOwners.set(u,e);}
       for(let i=0;i<e.length;i+=2)if(!seen.has(e[i])){seen.set(e[i],e[i+1]);fresh.push(e[i+1]);}
       continue;
     }
     for(const c of GRID.inUnit(x,y)){
-    const o=owner(c[0],c[1]),key=tileKey(o.s,o.t);if(!seen.has(key)){seen.set(key,o);fresh.push(o);}
+    const o=owner(c[0],c[1]);if(G.strip&&!stripShown(o))continue;const key=tileKey(o.s,o.t);if(!seen.has(key)){seen.set(key,o);fresh.push(o);}
   }}
   return fresh;
 }

@@ -1,0 +1,98 @@
+// ---------- strips (phase 18d step 1: reviews/18d-strips-plan.md) ----------
+// A strip repeats one way only, and its tiles have free top and bottom edges: beyond them there is nothing.
+// The idea: a strip is an ordinary repeat on the square grid whose rows are 2N apart while the tile is N high. The N left over is AIR:
+// base cells whose species is AIR (01; S.s[k] === AIR, S.h[k] is always I) and which owner() (03) answers with one shared object.
+// So everything that keeps tiles gap-free (one owner per base cell, push, undo, files) is as it was. Only row 0 is drawn (instancesBox, 07).
+// Kinds (the Conway frieze names): p111 Hop (slides, W = N), p1a1 Step (flip-slides over the row's middle line, W = 2N); both H = 2N.
+// The first N x 2N cells (x first, then y, for ever: files keep this order) are the tile at the bottom (centre y < N) and air above it.
+// Step 2 adds sidle, spinning hop, spinning sidle, jump and spinning jump (more groups here; none of this blocks them).
+const STRIP=(()=>{
+  const groups={
+    p111:N=>({W:N,H:2*N,ops:[I],strip:true}),
+    p1a1:N=>({W:2*N,H:2*N,ops:[I,[1,0,0,-1,N,N]],strip:true})
+  };
+  return {...SQUARE,
+    name:'strip',strip:true,groups,freeAngle:{},stretchy:{p111:true,p1a1:true},
+    names:{
+      p111:['Hop','One tile slid along a line, again and again. The top and bottom are free: nothing is beyond them','Hop','p111','','Slides along a strip','Conway: hop, ∞∞'],
+      p1a1:['Step','The tile and its mirror image take turns along a line, each slid half a step. The top and bottom are free: nothing is beyond them','Step','p1a1','','Flip-slides along a strip','Conway: step, ∞x']},
+    base(N,Gr){const out=[];for(let y=0;y<2*N;y++)for(let x=0;x<N;x++)out.push([x,y]);return out;}
+  };
+})();
+GRIDS.push(STRIP);
+for(const v of ['p111','p1a1'])$('sym').append(new Option(STRIP.names[v][0],v));
+// which row of the strip a copy with map t is in: its map is an op moved by whole repeats, and the row is how many H it moved up
+function stripRow(t){
+  for(const o of G.ops)if(o[0]===t[0]&&o[1]===t[1]&&o[2]===t[2]&&o[3]===t[3]&&mod(t[4]-o[4],G.W)===0&&mod(t[5]-o[5],G.H)===0)return (t[5]-o[5])/G.H;
+  return 0;
+}
+// does a copy of a tile (not air) belong to the row that is shown?
+const stripShown=o=>o.s!==AIR&&stripRow(o.t)===0;
+// Rows must never touch: a cell of one row beside a cell of another (even at a corner) is not allowed. Looks at every cell of the repeat's first
+// N x 2N cells; the repeat makes the same pairs everywhere else. Returns true when two rows touch.
+function stripTouch(){
+  for(let k=0;k<G.K;k++){
+    if(S.s[k]===AIR)continue;
+    const [x,y]=G.cells[k],o=owner(x,y),r=stripRow(o.t);
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy)continue;const q=owner(x+dx,y+dy);
+      if(q.s!==AIR&&stripRow(q.t)!==r)return true;
+    }
+  }
+  return false;
+}
+// Air that the tile closes in (not joined to the open air above and below) becomes the tile round it. A piece of air is followed through the
+// repeat with its true place; one that comes back to a cell it already has at another place goes on for ever (open air), one that does not is shut in.
+function stripPockets(){
+  const K=G.K,done=new Uint8Array(K),px=new Int32Array(K),py=new Int32Array(K),out=[];
+  for(let k0=0;k0<K;k0++){
+    if(S.s[k0]!==AIR||done[k0])continue;
+    const list=[k0],at=[G.cells[k0]];let open=false;done[k0]=1;px[k0]=at[0][0];py[k0]=at[0][1];
+    for(let i=0;i<list.length;i++){
+      const x=at[i][0],y=at[i][1];
+      for(const [dx,dy] of D){
+        const X=x+dx,Y=y+dy,{k}=lookup(X,Y);if(S.s[k]!==AIR)continue;
+        if(done[k]){if(px[k]!==X||py[k]!==Y)open=true;continue;}
+        done[k]=1;px[k]=X;py[k]=Y;list.push(k);at.push([X,Y]);
+      }
+    }
+    if(!open)out.push(at);
+  }
+  return out;
+}
+function stripFill(){
+  for(let pass=0;pass<4;pass++){
+    const pockets=stripPockets();if(!pockets.length)return;
+    for(const cells of pockets){
+      let left=cells.slice();
+      for(let guard=0;left.length&&guard<400;guard++){
+        const next=[];
+        for(const c of left){
+          let to=null;for(const [dx,dy] of D){const q=owner(c[0]+dx,c[1]+dy);if(q.s!==AIR){to=q;break;}}
+          if(to)assign(c[0],c[1],to);else next.push(c);
+        }
+        if(next.length===left.length)break;left=next;
+      }
+    }
+  }
+}
+// Opening a strip puts the view right: level, the row in the middle, about six tiles across. What the view was comes back when you leave it
+// (the Disc does the same, 07b). fromFile: a design opened from a file keeps the view it was saved with.
+var stripOn=false,stripBack=null;
+function stripSync(fromFile){
+  if(!G||!S)return;
+  if(G.strip&&!stripOn){
+    stripOn=true;
+    if(fromFile){stripBack={z:32,x:0,y:0,r:0};return;}
+    stripBack={z:val('zoom'),x:panX,y:panY,r:val('rot')};
+    panX=panY=0;setSlider('rot',0);setSlider('zoom',stripZoom());
+  }else if(!G.strip&&stripOn){
+    stripOn=false;const b=stripBack;stripBack=null;
+    if(b){panX=b.x;panY=b.y;setSlider('rot',b.r);setSlider('zoom',b.z);}
+  }
+}
+// the zoom that shows about six tiles across the screen (the slider counts the shorter side)
+function stripZoom(){
+  const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight,k=stretch();
+  return Math.max(10,Math.min(90,100*cw*Math.sqrt(k)/(6*Math.min(cw,ch))));
+}

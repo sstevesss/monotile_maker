@@ -51,7 +51,7 @@ function openProject(saved){
   const gr=grid.groups[p.sym](p.N),n=grid.base(p.N,Object.assign(gr,{N:p.N,sym:p.sym})).length;  // as setup() makes it: the fine square grid's base reads the kind of repeat
   if(gr.fixed){   // an exact pattern (02d): all its shapes, one species each, every map the identity
     if(p.N!==gr.P||p.count!==gr.kinds.length||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every((v,k)=>v===k)||p.h.length!==6*n||!p.h.every((v,i)=>v===[1,0,0,1,0,0][i%6]))throw new Error('bad');
-  }else if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2)||p.h.length!==6*n||!p.h.every(num))throw new Error('bad');
+  }else if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2||v===AIR&&gr.strip)||p.h.length!==6*n||!p.h.every(num)||gr.strip&&(p.count!==1||!p.s.every((v,k)=>v!==AIR||same(p.h.slice(6*k,6*k+6),I))))throw new Error('bad');
   const paint=[0,1].map(i=>unpackLayer(p.paint&&p.paint[i],p.pal||[]));
   // the pictures of photos: a file brings its own (read strictly, nothing registered until the whole design is accepted); an autosave names them and they are kept apart (08k)
   let pics,kept;try{pics=picsRead(p.pics);kept=picKeptRead(p.picKept);}catch(e){throw new Error('pics');}
@@ -72,6 +72,7 @@ function openProject(saved){
   setSlider('stretch',1); // designs from before Stretch are not stretched
   $('night').checked=!!(p.view&&p.view.night===1);  // P10: night tiles only when saved with the design
   for(const [id,v] of Object.entries(p.view||{}))if(id!=='night'&&$(id)&&num(v))setSlider(id,v);
+  if(G.strip)stripSync(true);else if(stripOn){stripOn=false;stripBack=null;}  // a strip opened from a file keeps its own view (02e)
   tileMeta=w.meta;spiralOpen(w.meta.spiral);
   if(lost)say(lost===1?'A photo of this design could not be found on this computer, so it was left out.':lost+' photos of this design could not be found on this computer, so they were left out.',true);
 }

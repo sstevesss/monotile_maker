@@ -276,7 +276,7 @@ function repNow(){
   return S.count===2&&$('family').value?'pair:'+$('family').value:S.sym;
 }
 // kinds that only work with one tile (their inner mirrors act on paint alone)
-function oneTileOnly(sym){const g=gridOf(sym),a=g.groups[sym](g.sizes[0]);return !!(a.plain||a.fixed);}
+function oneTileOnly(sym){const g=gridOf(sym),a=g.groups[sym](g.sizes[0]);return !!(a.plain||a.fixed||a.strip);}
 const lockedKind=a=>{const g=gridOf(a);return !!g.groups[a](g.sizes[0]).locked;};
 let repPicking=false;
 function pickRepeat(key){

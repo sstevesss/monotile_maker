@@ -18,6 +18,9 @@ function closure(W,H,gens){
 // Needs W/N and H/N even.
 function withPlan(N,Gr){
   Gr.paint4=Gr.ops.map(o=>{const c=ap(o,N/2,N/2);return mod(Math.floor(c[0]/N),2)+2*mod(Math.floor(c[1]/N),2);});return Gr;}
+// Strips (phase 18d, 02e): a kind of cell that belongs to no tile, the air between the rows of a one-way repeat. It is stored as species AIR
+// (tileKey has room for s < 16) and owner() always answers the one shared object AIRO, whatever the copy.
+const AIR=15,AIRO=Object.freeze({s:AIR,t:I});
 const GROUPS={
   p1:N=>({W:N,H:N,ops:[I]}),
   p2:N=>({W:2*N,H:N,ops:[I,[-1,0,0,-1,0,0]]}),

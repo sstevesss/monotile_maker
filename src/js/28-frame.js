@@ -29,7 +29,7 @@ function syncControls(){
     if(isLocked()&&SCULPT[tool]){autoTool=true;lockedFrom=tool;setTool('paint');setPaintTool(lastPaintTool);autoTool=false;}
     else if(!isLocked()&&lockedFrom&&tool==='paint'){const t=lockedFrom;autoTool=true;setTool(t);autoTool=false;lockedFrom=null;}
   }
-  gallerySync();syncLayers();if(popLent)repSync();if(typeof objSync==='function')objSync();
+  stripSync();gallerySync();syncLayers();if(popLent)repSync();if(typeof objSync==='function')objSync();
   document.body.toggleAttribute('data-locked',isLocked());lockTips();syncSculptBar();
   if(fixedWas!==!!(G&&G.fixed)){fixedWas=!!(G&&G.fixed);if(typeof syncPaintBar==='function'&&typeof paintTool!=='undefined')syncPaintBar();}   // the paint-mode switch shows only on an exact pattern
   for(const el of [$('detailSeg').parentNode,$('angle').closest('.sl'),$('stretch').closest('.sl')])if(el)el.classList.toggle('exactOff',!!(G&&G.fixed));   // an exact pattern has one size, one angle and no stretch (02d)

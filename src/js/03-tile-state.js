@@ -19,9 +19,11 @@ function setup(N,sym){
 function fresh(N,sym,count){
   if(isFixedSym(sym)){count=FIXED.countOf(sym);N=FIXED.pOf(sym);}else count=count>2?1:count;  // exact shapes (02d): a fixed pattern always has all its shapes, one species each, and its own size; leaving one gives a plain tile
   if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
+  if(gridOf(sym).strip)count=1;  // a strip has one tile (02e)
   setup(N,sym);$('detail').value=N;
   S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>G.fixed?k:count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};
   const shape=GRID.start&&GRID.start(G);if(shape)startTile(shape);
+  if(G.strip)for(let k=0;k<G.K;k++)if(G.centres[k][1]>=N)S.s[k]=AIR;  // the upper half of the repeat is air (02e)
   pristine=copy(S);
 }
 // the tile as fresh() made it, so we can tell whether there is work to lose before replacing it
@@ -48,7 +50,7 @@ const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:
 const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym)setup(S.N,S.sym);  // (the grid depends on nothing else)
   $('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
   if(document.body.classList.contains('one')!==(S.count===1))queueMicrotask(showMode);};
-function owner(x,y){const {k,g}=lookup(x,y);return {s:S.s[k],t:comp(g,S.h[k])};}
+function owner(x,y){const {k,g}=lookup(x,y),s=S.s[k];return s===AIR?AIRO:{s,t:comp(g,S.h[k])};}   // (air, 02e: one shared answer)
 // the owner of the cell under a point in lattice coordinates
 const ownerAt=(px,py)=>GRID.ownerAt(px,py);
 const is=(o,t)=>o.s===t.s&&same(o.t,t.t);
@@ -58,7 +60,7 @@ const is=(o,t)=>o.s===t.s&&same(o.t,t.t);
 // Largest value: 15 + 16*80 + 1296*(2097151 + 2097152*2097151) = 5.7e15, under 2^53 = 9.007e15.
 const tileKey=(s,t)=>s+16*((t[0]+1)+3*((t[1]+1)+3*((t[2]+1)+3*(t[3]+1))))+1296*((t[4]+1048576)+2097152*(t[5]+1048576));
 // give cell (x,y), and every matching cell, to tile "target" as seen from here
-function assign(x,y,target){const {k,g}=lookup(x,y);S.s[k]=target.s;S.h[k]=comp(inv(g),target.t);}
+function assign(x,y,target){const {k,g}=lookup(x,y);S.s[k]=target.s;S.h[k]=target.s===AIR?I:comp(inv(g),target.t);}
 // the cells of the central copy of species s
 function tilePixels(s){
   const out=[];
@@ -118,6 +120,7 @@ function tooSmall(least=minCells(),before=null){const n=tileSizes();return n.som
 const MIN_SAY='Each tile keeps at least the area of a small brush. Switch off "Keep every tile at least brush-sized" (Sculpt) to go smaller.';
 const whole=()=>[...Array(S.count).keys()].every(s=>components(s).length===1);
 function tidy(){
+  if(G.strip)stripFill();  // air the tile has closed in becomes tile (02e)
   for(let pass=0;pass<40;pass++){
     if(whole())return true;
     for(let s=0;s<S.count;s++)for(const c of components(s).slice(1))for(const [x,y] of c){

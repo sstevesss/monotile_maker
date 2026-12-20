@@ -47,7 +47,7 @@ function instancesBox(x0,x1,y0,y1){
     for(const op of G.ops){
       const a=ap(op,box[0],box[2]),b=ap(op,box[1],box[3]),ax=Math.min(a[0],b[0]),bx=Math.max(a[0],b[0]),ay=Math.min(a[1],b[1]),by=Math.max(a[1],b[1]);
       for(let m=Math.ceil((x0-bx)/G.W);m<=Math.floor((x1-ax)/G.W);m++)
-        for(let n=Math.ceil((y0-by)/G.H);n<=Math.floor((y1-ay)/G.H);n++)out.push({s,g:comp([1,0,0,1,m*G.W,n*G.H],op)});
+        for(let n=Math.ceil((y0-by)/G.H);n<=Math.floor((y1-ay)/G.H);n++)if(!G.strip||!n)out.push({s,g:comp([1,0,0,1,m*G.W,n*G.H],op)});   // (a strip shows its row 0 only, 02e)
     }
   });
   return out;
@@ -103,7 +103,7 @@ function render(c,M,W,H,dpr,opts={}){
   // "One tile" view: only the central copy of each tile
   const items=opts.single?sh.map((_,s)=>({s,g:I})).filter(o=>opts.only===undefined||o.s===opts.only):instances(M,W,H),slot=opts.slot||(c===ctx?'screen':'x'),cw=c.canvas.width,ch=c.canvas.height;
   // on screen: strokes from the repeat picture, after the fills (below), unless zoomed far in
-  const viaRep=slot==='screen'&&!morph&&!opts.single&&!opts.blank&&(S.art||NOART).length>0&&repFits(M,dpr);
+  const viaRep=slot==='screen'&&!morph&&!opts.single&&!opts.blank&&!G.strip&&(S.art||NOART).length>0&&repFits(M,dpr);  // (a strip draws its copies one by one: the repeat picture would show every row)
   const drawn=[],artCopies=[];
   for(const {s,g} of items){
     let path=paths[s];
