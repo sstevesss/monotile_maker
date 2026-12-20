@@ -11230,10 +11230,10 @@ with page_with_hooks(HOOK) as (page, errors):
       for(let i=0;i<4;i++){const seg=spLine(L[i],L[(i+1)%4]);for(let k=0;k<seg.length-1;k++)poly.push(...seg[k]);}
       let inside=0;for(const q of pts)if(polyHas(q[0],q[1],poly))inside++;
       return {cs,turn:tn.at,sides:sd.map(x=>x.at),pts,inside,n:pts.length,box:Math.hypot(cs[2][0]-cs[0][0],cs[2][1]-cs[0][1])};}"""
-    for kind in ("one", "two", "rings"):
+    for kind in ("one", "two", "rings", "ball"):
         page.click(f"[data-spkind={kind}]")
         page.wait_for_timeout(100)
-        for frac in (0.25, 0.6, 1.1):
+        for frac in ((0.1, 0.5, 0.8) if kind == "ball" else (0.25, 0.6, 1.1)):   # (the ball: the middle, halfway and near the rim)
             ox = cx + (0.47 * R if kind == "two" else 0)
             ang = -2.4
             px, py = ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang)
@@ -11269,7 +11269,7 @@ with page_with_hooks(HOOK) as (page, errors):
             page.keyboard.press("Control+z")
             page.wait_for_timeout(80)
             check(f"spiral select {tag}: Undo puts the stroke back exactly", page.evaluate("JSON.stringify(S.art.map(r=>r.g))") == before)
-            if frac == 0.6:
+            if frac in (0.5, 0.6):
                 page.evaluate("()=>{const s=selNow();if(!s){const g=S.art[S.art.length-1].g;}}")
                 page.mouse.click(*mid)
                 page.wait_for_timeout(80)
@@ -11360,7 +11360,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("spiralSet(true)")
     page.evaluate("()=>{panX=-110;panY=10;redraw();}")
     page.wait_for_timeout(200)
-    for kind in ("one", "two", "rings"):
+    for kind in ("one", "two", "rings", "ball"):
         page.click(f"[data-spkind={kind}]")
         page.wait_for_timeout(100)
         page.evaluate("()=>{S.art=NOART;sel=null;cache=null;refresh();setTool('paint');setPaintTool('pencil');}")
@@ -11371,7 +11371,7 @@ with page_with_hooks(HOOK) as (page, errors):
         check(f"spiral photo {kind}: placing a photo keeps the Spiral view on, with Select in hand and the photo picked", ok is True and st == [True, "paint", "select", 1, "photo"], st)
         v = page.evaluate(PH_YEL)
         check(f"spiral photo {kind}: its yellow corner shows yellow on the bent picture {v['px']}", v["px"][0] > 180 and v["px"][1] > 180 and v["px"][2] < 140, v)
-        spots = (("halfway", 0.6, 0.35), ("near the centre", 0.3, 0.9), ("outside", 1.1, 2.4))
+        spots = (("halfway", 0.5, 0.35), ("near the middle", 0.1, 0.9), ("near the rim", 0.8, 2.4)) if kind == "ball" else (("halfway", 0.6, 0.35), ("near the centre", 0.3, 0.9), ("outside", 1.1, 2.4))
         ox = cx + (0.47 * R if kind == "two" else 0)
         for name, frac, ang in spots:
             page.evaluate("()=>{redraw();draw();}")
@@ -11415,11 +11415,11 @@ with page_with_hooks(HOOK) as (page, errors):
     cx, cy = cw / 2 - 110, ch / 2 + 10
     R = min(cw, ch) / 4
     CPTS = """()=>{const cur=curveNow(),M=screen(),t=cFocus.t,out=[];for(const i of cur.lp[cFocus.s])cur.P[i].forEach((p,j)=>{if(j%3===0&&j>0&&j<cur.P[i].length-1){const q=PT(M,...ap(t,...p));out.push({i,j,q});}});return out;}"""
-    for kind in ("one", "two", "rings"):
+    for kind in ("one", "two", "rings", "ball"):
         page.click(f"[data-spkind={kind}]")
         page.wait_for_timeout(100)
         page.evaluate("()=>{S.curve=null;cSel=null;cFocus=null;setTool('curve');}")
-        for name, ang, frac in (("halfway", -0.5, 0.6), ("outside", 2.5, 1.0)):
+        for name, ang, frac in (("halfway", -0.5, 0.5), ("near the rim", 2.5, 0.8)) if kind == "ball" else (("halfway", -0.5, 0.6), ("outside", 2.5, 1.0)):
             ox = cx + (0.47 * R if kind == "two" else 0)
             hx, hy = ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang)
             page.mouse.move(hx, hy)
@@ -11460,7 +11460,7 @@ with page_with_hooks(HOOK) as (page, errors):
     cw, ch = page.evaluate("[cv.clientWidth,cv.clientHeight]")
     cx, cy = cw / 2 - 110, ch / 2 + 10
     R = min(cw, ch) / 4
-    for kind in ("one", "two", "rings"):
+    for kind in ("one", "two", "rings", "ball"):
         page.click(f"[data-spkind={kind}]")
         page.wait_for_timeout(100)
         page.evaluate("()=>{S.art=NOART;lastGrad=null;cache=null;refresh();}")
