@@ -76,3 +76,17 @@ triangle goes at a tile junction: the lattice point where most tiles meet (cache
 **Checks**: the constants; continuity of `toGrid` along lines across many mirrors; way back at 200 points at several pans; angles kept (with the cell's stretch taken out) to 1%; not mirrored; pixels equal `colour()`; all ready designs x styles without errors; gap-free and Undo exact after push, grow, carve, brush, eraser,
 shapes, fill, stamp, Select, Curves, gradient, photo by real mouse at the middle, halfway, 0.8 of the radius and right beside a doubled corner; long pan (200 moves) keeps toGrid exact; saving, remembering, phones. `tests/bench_spiral.py` with the disc.
 **Pictures** `reviews/shots/disc-1...`: Cats, Fish, Waves, Leaves, Fir trees, Snowflakes in both styles and two sizes, day and one night; a selection; phone upright and sideways; saved picture.
+
+## Step 2d: after Opus's own test (2026-12-20; picture `reviews/shots/disc-7-opus-test-problems.png`)
+Window 1300 x 860, Cats, real mouse. All checks were green, yet:
+1. **The disc opens at 63% zoom, so it is tiny.** Turning on Disc or Ball (or opening a design left on one) shows it fitted: the biggest size that is whole between the bars. Going back to the flat view restores the flat zoom and pan. The ball gets the same fit (change the ball
+   checks that hardcode the old place; say which). Keep the other kinds as they are.
+2. **A drag meant to move an object caught a handle** (click at (780,360), drag to (745,430): a small stroke near the rim): it grew until the whole disc was black. Where the box is small on screen the handles cover the object.
+3. **The photo's box is still a knot** (bottom right): an object as big as its tile covers doubled corners, and a bent box cannot lie on one sheet. Loosening the checks hid this.
+
+**The cure for 2 and 3: on the disc the selection frame is FLAT.** Draw an ordinary straight frame (box, side handles, knob) in the tangent window at the object's pinned centre, with its own turn, at the local size, but never smaller than about 56 px nor larger than about 60% of the disc on screen (both scaled evenly, so its shape stays true).
+Sizing, slanting and turning are worked out in that flat window from the pointer's pixels, as ratios to where the handle was pressed, so a frame drawn bigger or smaller than the object still gives the right answer. Moving keeps following the pattern through `toGrid` with the pin, as now. Besides the frame, light the picked strokes themselves
+on that copy if it is cheap (their own path, one sheet). A press inside the frame that is not on a handle moves. Handles never overlap the middle third of the frame. Objects stay within the size limits the flat view has.
+The same frame for photos. Curves and gradient handles: keep as they are, but look at them at full size beside a doubled corner.
+**Checks**: undo the loosened Select and photo checks where the flat frame makes them true again; add: a 60 px move drag from the middle of a small stroke near the rim only moves it (its size unchanged to 1e-9); the frame never crosses itself; sizing to 1.5 by a corner gives 1.5; opening fits; flat zoom comes back.
+**Pictures**: at 1300 x 860, Cats and Fish: opening, a picked stroke at the middle, halfway and near the rim, and a photo, all at full size and looked at.
