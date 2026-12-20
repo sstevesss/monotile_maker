@@ -12432,6 +12432,30 @@ with page_with_hooks(HOOK) as (page, errors):
                 f0 = page.evaluate("0")
         while page.evaluate("past.length") > p0:
             page.evaluate("undo()")
+        # hovering in the empty air above and below the row (a tall spike pushed up first) draws nothing but the brush ring: no yellow edges,
+        # marks or ghosts of a tile in a row that is not shown
+        for i in range(3):
+            ys = page.evaluate("shapes()[0].flatMap(l=>l.pts.map(p=>p[1]))")
+            st_drag((N / 2, min(ys) + 1), (N / 2, min(ys) - N * 0.7), 10)
+        HOVER = """([tool,ptool])=>{const M=screen(),d=window.devicePixelRatio||1,W=cv.width,H=cv.height;guides=true;setTool(tool);if(ptool)setPaintTool(ptool);
+          const outl=[];for(const i of instancesBox(-200,200,-200,300))for(const l of shapes()[0])for(const p of l.pts)outl.push(PT(M,...ap(i.g,...p)));
+          hover=null;draw();const base=ctx.getImageData(0,0,W,H).data.slice(),top=P(M,0,0)[1],bot=P(M,0,S.N)[1],pts=[];
+          for(const dy of [8,40,90,150,230])for(const fx of [0.2,0.5,0.8]){pts.push([cv.clientWidth*fx,top-dy]);pts.push([cv.clientWidth*fx,bot+dy]);}
+          const ring=tool==='paint'?70:pushRadius(M)+12,bad=[];let n=0;
+          for(const h of pts){hover=h;draw();const cur=ctx.getImageData(0,0,W,H).data;let k=0;
+            for(let i=0;i<cur.length;i+=4){if(Math.abs(cur[i]-base[i])+Math.abs(cur[i+1]-base[i+1])+Math.abs(cur[i+2]-base[i+2])<24)continue;
+              const x=(i/4%W)/d,y=Math.floor(i/4/W)/d;if(Math.hypot(x-h[0],y-h[1])<ring)continue;
+              {const g=toGrid(x,y);if(stripShown(ownerAt(g[0],g[1])))continue;}
+              let near=false;for(const q of outl)if(Math.abs(q[0]-x)<10&&Math.abs(q[1]-y)<10){near=true;break;}
+              if(!near)k++;}
+            n++;if(k)bad.push([Math.round(h[0]),Math.round(h[1]),k]);}
+          hover=null;draw();return {n,bad:bad.slice(0,5),nbad:bad.length};}"""
+        for tool, ptool in (("push", None), ("add", None), ("paint", "pencil")):
+            hv = page.evaluate(HOVER, [tool, ptool])
+            check(f"strips {sym}: hovering at 30 points in the air above and below the row ({tool}), with a tall spike pushed up, draws nothing but the brush ring outside the row's tiles", hv["n"] == 30 and hv["nbad"] == 0, hv)
+        page.evaluate("setTool('push')")
+        while page.evaluate("past.length") > p0:
+            page.evaluate("undo()")
         # 1. twenty seeded random pushes: still whole, rows never touch, copies in row 0 never overlap; Undo takes every one back exactly
         rnd = _rnd.Random(18)
         bad = []

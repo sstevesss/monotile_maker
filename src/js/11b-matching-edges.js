@@ -14,7 +14,7 @@ function tileSides(){
       // the copies on either side of the middle step of this side: one is the central tile, the other its neighbour
       const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],nx=-(b[1]-a[1])*0.2,ny=(b[0]-a[0])*0.2;
       const o1=ownerAt(m[0]+nx,m[1]+ny),o2=ownerAt(m[0]-nx,m[1]-ny),me={s,t:I};
-      const other=is(o1,me)?o2:is(o2,me)?o1:null;if(!other||is(other,me))return;
+      const other=is(o1,me)?o2:is(o2,me)?o1:null;if(!other||is(other,me)||other.s===AIR)return;   // (a strip's free top and bottom have no partner edge, 02e)
       const idx=[];for(let i=0;i<=len;i++)idx.push((j+i)%n);
       sideList.push({s,loop,idx,nb:other});
     });
@@ -26,6 +26,7 @@ function sideAt(M,at){
   if(!at)return null;
   // One tile view: only the shown tile (copy I of each species) answers; the hidden copies around it do not
   const g=toGrid(...at),o=single?{s:-1,t:I}:ownerAt(g[0],g[1]),near=Math.max(8,M.s*0.8);let best=null,bestD=near*near;
+  if(G.strip&&!single&&!stripShown(o))return null;   // (a strip: only the row that is shown answers, never a hidden row or the air)
   for(const side of tileSides()){
     if(!single&&side.s!==o.s)continue;const pts=side.loop.edge||side.loop.pts;
     for(const i of side.idx){const q=PT(M,...ap(o.t,...pts[i])),dx=q[0]-at[0],dy=q[1]-at[1],d=dx*dx+dy*dy;if(d<bestD){bestD=d;best={side,t:o.t};}}
@@ -143,7 +144,7 @@ function drawMirrorMarks(c,M){
   if(single)copies=shapes().map((_,s)=>({s,t:I}));
   else if(tool==='curve'&&cFocus)copies=[cFocus];
   else if(drag&&drag.brush)copies=[drag.brush];
-  else if(hover&&SCULPT[tool]){const g=toGrid(...hover);copies=[ownerAt(g[0],g[1])];}
+  else if(hover&&SCULPT[tool]){const g=toGrid(...hover),o=ownerAt(g[0],g[1]);if(G.strip&&!stripShown(o))return;copies=[o];}
   else return;
   if(Math.sqrt(G.K/S.count*GRID.cellArea*Math.abs(M.a*M.d-M.b*M.c))<60)return;
   let runs;

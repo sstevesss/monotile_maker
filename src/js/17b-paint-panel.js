@@ -134,7 +134,7 @@ function paintCursor1(c,M,W,H){
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
     c.setLineDash(dash);c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
   // ghosts first, under the brush
-  if(guides&&$('ghosts').checked&&t!=='pick'){
+  if(guides&&$('ghosts').checked&&t!=='pick'&&!(G.strip&&!single&&!stripShown(ownerAt(...toGrid(...at))))){   // (a strip: ghosts only while pointing at the tile that is shown)
     const g=toGrid(...at),o=ownerAt(g[0],g[1]),local=ap(inv(o.t),g[0],g[1]),Js=innerMaps(),p=new Path2D();let n=0;
     const items=single?shapes().map((_,s)=>({s,g:I})):instancesSeen(M,W,H),spv=spiralOn(),cell=spv?spCellFn():null,c0=spv?cell(at[0],at[1]):1,seen=spv?new Set():null;
     const gt0=performance.now();
