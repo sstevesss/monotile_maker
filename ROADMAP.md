@@ -182,6 +182,16 @@ A Magic Eye picture is a pattern that repeats sideways, with the repeat a little
 - Checks: the hidden depth worked back out of the saved picture matches the one put in; no colour seams. Not for everyone: some people cannot see them, so nothing else may depend on it.
 - Left out on purpose: painting depth by hand, and drawing on the picture while it is in 3D.
 
+### I14: Further reading, and credit for published ideas (S; with the disc and ball if it fits, else straight after)
+Owner: "if we end up using anyone's published ideas, be sure to credit them in a tasteful manner, perhaps we should do a "further reading" section in the top right menu?"
+- **Further reading** in the top right menu, the phones' Menu and Find anything: one quiet window, two short parts. **Ideas this app builds on** (who, what they found, in one plain sentence, and a link) and **If you want to know more** (books and pages for the curious, marked easy or deep). Links open in a new tab; works with no connection apart from the links.
+- A small "Where this comes from" line in the "i" note of a view or tiling leads to its entry. No names on the drawing itself or in saved pictures.
+- Honest wording: "builds on" only for what we really used, "also worked on this" for the rest. Say nothing that sounds as if they approve of the app. The README gets the same list.
+- Every name, year and link is opened and checked before it goes in. First list, to check: the hat and spectre (Smith, Myers, Kaplan, Goodman-Strauss); Penrose; Ammann and Beenker; Fedorov and the 17 kinds; Kepler and the other names already on the Repeat cards; Escher;
+  de Smit and Lenstra (the map behind Print Gallery) and Kaplan's spiral post (Spiral view); von Gagern's thesis "Creating Hyperbolic Ornaments", von Gagern and Richter-Gebert 2009, Montag, Reinhardt and Richter-Gebert 2025, Dunham (the disc);
+  later Chen and Kim 2025 if photos bend with their formula, and whoever Magic Eye pictures turn out to rest on.
+- Feeds phase 20: explainers link here for their sources.
+
 ### Phase 20: explainers, and the app in a classroom (M-L, in steps)
 Owner: "also include in the plan some effort to putting in more explainers and such in case this ever gets used in a classroom, it would be nice to have more pedagogical elements".
 What is there already: plain and proper names with an "i" note on every Repeat card (I10), Explore with its eight characters, Take it apart, Fit my shape and Look (I6), marks for matching edges, turning points and mirrors, the colouring page and print kit. Earlier notes from a
