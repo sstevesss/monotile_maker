@@ -12216,8 +12216,11 @@ with page_with_hooks(HOOK) as (page, errors):
             if how == "drag":
                 d_drag([(px + 10 + i * 3, py + 8 + i) for i in range(0, 14)])
             else:
-                page.mouse.click(px + 12, py + 10)
-                page.wait_for_timeout(80)
+                for ox, oy in ((12, 10), (-14, 6), (20, -12), (-8, -16)):   # (a click on a place the flat view cannot fill either is tried again a little way off)
+                    page.mouse.click(px + ox, py + oy)
+                    page.wait_for_timeout(80)
+                    if page.evaluate("S.art.length") > n0:
+                        break
             check(f"disc {name}: the {tn} tool makes a mark with the real mouse", page.evaluate("S.art.length") > n0 or tn == "erase", [tn, n0, page.evaluate("S.art.length")])
             page.keyboard.press("Control+z")
             page.wait_for_timeout(60)
