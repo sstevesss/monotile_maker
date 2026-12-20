@@ -11797,6 +11797,63 @@ with page_with_hooks(HOOK) as (page, errors):
     check("no errors in the browser console (spiral wide)", not werrs, werrs[:3])
     check("no errors in the browser console (spiral finishing)", not errors, errors[:3])
 
+    # ----- ball view (phase 18c): the map is exact: way back at 200 points in four turns, derivatives, not mirrored, the seam, the window's size, the arcball keeps the point under the pointer
+    def ball_page(pg, sym="p4", count=1, n=32):
+        pg.evaluate("localStorage.clear()")
+        pg.reload()
+        pg.wait_for_timeout(300)
+        pg.evaluate(f"()=>{{fresh({n},'{sym}',{count});cache=null;refresh();setSlider('zoom',32);setSlider('rot',0);panX=panY=0;hover=null;guides=false;redraw();draw();}}")
+        pg.evaluate("()=>{spKind('ball');spiralSet(true);spBallReset();}")
+        pg.wait_for_timeout(150)
+    BALL_MAP = r"""([sym,count])=>{
+ const g=GRIDS.find(g=>g.groups[sym]);const N=g.sizes[0];$('detail').value=N;$('sym').value=sym;fresh(N,sym,count);cache=null;setSlider('zoom',32);setSlider('rot',0);panX=panY=0;
+ spKind('ball');spiralSet(true);spiral.wm=6;spiral.wn=2;spiral.fixKey=null;spFix();
+ const out={sym,count},Q=[[Math.cos(.225),Math.sin(.225),0,0],[1,0,0,0],[0.5,0.5,0.5,0.5],[0.3,-0.4,0.7,0.5164]];let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ let worstF=0,worstP=0,worstJ=0,worstS=0,n=0;
+ for(const o of Q){const m=Math.hypot(...o);spiral.o=o.map(v=>v/m);setSlider('rot',n?17:0);
+  for(let i=0;i<50;i++){const P=spPar(),t=rnd()*6.283,r=0.03+0.95*Math.sqrt(rnd()),px=P.mx+P.sc*r*Math.cos(t),py=P.my+P.sc*r*Math.sin(t);
+   const gg=spiralToGrid(px,py),q=spiralFrom(gg[0],gg[1]);worstF=Math.max(worstF,Math.hypot(q[0]-px,q[1]-py));n++;
+   hover=[px,py];const M=screen(),gp=toGrid(px,py),pp=P_(M,gp);worstP=Math.max(worstP,Math.hypot(pp[0]-px,pp[1]-py));
+   const w=spW(P,px,py),h=0.01,e=(x,y)=>spW(P,x,y),a1=e(px+h,py),a2=e(px-h,py),b1=e(px,py+h),b2=e(px,py-h),
+    d=[[(a1.a-a2.a)/(2*h)*P.sc-w.ax,(a1.b-a2.b)/(2*h)*P.sc-w.bx,(b1.a-b2.a)/(2*h)*P.sc-w.ay,(b1.b-b2.b)/(2*h)*P.sc-w.by]];
+   worstJ=Math.max(worstJ,...d[0].map(Math.abs).map((v,k)=>v/Math.max(1,Math.abs([w.ax,w.bx,w.ay,w.by][k]))));
+   // the window's size is the size of the ball's surface there: 1 / (|k| * cosh a / sc) cells per pixel
+   const kk=Math.hypot(P.k[0],P.k[1]);worstS=Math.max(worstS,Math.abs(M.s*kk*Math.cosh(w.a)/P.sc-1));}}
+ out.worstF=worstF;out.worstP=worstP;out.worstJ=worstJ;out.worstS=worstS;out.n=n;
+ // not mirrored: an L-shaped walk in the lattice keeps its turning direction on the ball (as in the flat view)
+ spiral.o=SP_O0.slice();setSlider('rot',0);let bad=0;const Pn=spPar();
+ for(const c of [[0,0],[3,2],[-4,5],[6,-3]]){const L=(Pn.Vl[0]+Pn.Vl[1])*0+4,mid=toGrid(Pn.mx+0.2*Pn.sc,Pn.my+0.1*Pn.sc),A=[mid[0]+c[0]*0.1,mid[1]+c[1]*0.1],B=[A[0]+L,A[1]],C=[B[0],B[1]+L*0.5];
+  const sc=(a,b,c)=>(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]),pa=spiralFrom(...A),pb=spiralFrom(...B),pc=spiralFrom(...C),fl=flatScreen(),det=fl.a*fl.d-fl.b*fl.c;
+  if(!(sc(pa,pb,pc)*sc(A,B,C)*det>0))bad++;}
+ out.mirrored=bad;
+ // the ray where b jumps: the two sides differ by exactly V and show one colour
+ let badR=0,badC=0,cross=0;spiral.o=SP_O0.slice();setSlider('rot',0);
+ {const P=spPar(),V=P.Vl;
+  for(let i=0;i<20;i++){const a=-2.6+0.12*i,s=spBallFrom(P,a,Math.PI);if(s.far)continue;const w=spW(P,s[0],s[1]),l=Math.hypot(w.bx,w.by),e=1e-7,dx=w.bx/l*e,dy=w.by/l*e;
+   const g1=spiralToGrid(s[0]-dx,s[1]-dy),g2=spiralToGrid(s[0]+dx,s[1]+dy),d=[g1[0]-g2[0],g1[1]-g2[1]];cross++;
+   if(!(Math.abs(Math.abs(d[0])-Math.abs(V[0]))<1e-3&&Math.abs(Math.abs(d[1])-Math.abs(V[1]))<1e-3))badR++;
+   const o1=ownerAt(g1[0]+0.013,g1[1]+0.013),o2=ownerAt(g2[0]+0.013,g2[1]+0.013);if(colour(o1.s,o1.t)!==colour(o2.s,o2.t))badC++;}}
+ out.seam=[cross,badR,badC];
+ // the arcball: the point of the ball taken hold of stays under the pointer
+ let worstA=0;spiral.o=SP_O0.slice();
+ for(let i=0;i<60;i++){const P=spPar(),t0=rnd()*6.283,r0=0.9*Math.sqrt(rnd()),a=[P.mx+P.sc*r0*Math.cos(t0),P.my+P.sc*r0*Math.sin(t0)],t1=t0+rnd()-0.5,r1=0.9*Math.sqrt(rnd()),b=[P.mx+P.sc*r1*Math.cos(t1),P.my+P.sc*r1*Math.sin(t1)];
+  const w0=spW(P,a[0],a[1]),gr=spBallGrab(a);spBallMove(gr,b);const P2=spPar(),w1=spW(P2,b[0],b[1]);
+  worstA=Math.max(worstA,Math.abs(Math.sin((w1.b-w0.b)/2))*2,Math.abs(w1.a-w0.a));spiral.o=gr.o0.slice();if(i%7===0)spBallMove(spBallGrab(b),a);}
+ out.arc=worstA;out.unit=Math.hypot(...spiral.o);
+ // far side: a point of the far side goes to the rim and is marked; a near one is not
+ const P=spPar();let far=0,near=0;for(let i=0;i<100;i++){const L=[rnd()*40-20,rnd()*40-20],q=spiralFrom(...L);if(q.far)far++;else near++;
+   if(q.far&&Math.abs(Math.hypot(q[0]-P.mx,q[1]-P.my)-P.sc)>1e-6)far=-1e9;}
+ out.far=[far>0,near>0];
+ hover=null;spiral.on=false;return out;}"""
+    BALL_MAP = BALL_MAP.replace("P_(M,gp)", "[M.a*gp[0]+M.c*gp[1]+M.e,M.b*gp[0]+M.d*gp[1]+M.f]")
+    for sym, count in SPIRAL_KINDS:
+        r = page.evaluate(BALL_MAP, [sym, count])
+        check(f"ball {sym}/{count}: way back at 200 points in four turns is exact ({r['worstF']:.0e} px), the flat map at the pointer matches ({r['worstP']:.0e} px), the derivatives match steps (rel. {r['worstJ']:.0e}), the window's size is the ball's surface size (rel. {r['worstS']:.0e})",
+              r["worstF"] < 1e-6 and r["worstP"] < 1e-6 and r["worstJ"] < 1e-4 and r["worstS"] < 1e-9, r)
+        check(f"ball {sym}/{count}: not mirrored; the seam's two sides differ by exactly V with one colour ({r['seam']}); the arcball keeps the grabbed point under the pointer ({r['arc']:.0e}); the far side goes to the rim",
+              r["mirrored"] == 0 and r["seam"][0] >= 8 and r["seam"][1] == 0 and r["seam"][2] == 0 and r["arc"] < 1e-9 and abs(r["unit"] - 1) < 1e-9 and r["far"] == [True, True], r)
+    check("no errors in the browser console (ball map)", not errors, errors[:3])
+
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re
 from PIL import Image as _Img, ImageSequence as _Seq
