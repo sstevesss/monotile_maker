@@ -11498,12 +11498,12 @@ with page_with_hooks(HOOK) as (page, errors):
     cx, cy = cw / 2 - 300, ch / 2 + 10
     R = min(cw, ch) / 2 * 24 / 32
     YEL = """()=>{draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>=252&&Math.abs(d[i+1]-210)<=3&&Math.abs(d[i+2]-63)<=3)n++;return n;}"""
-    for kind in ("one", "two", "rings"):
+    for kind in ("one", "two", "rings", "ball"):
         page.click(f"[data-spkind={kind}]")
         page.wait_for_timeout(100)
         page.evaluate("setTool('push')")
         page.mouse.move(60, 60)
-        for name, ang, frac in (("near the centre", 0.5, 0.45), ("halfway", -0.3, 0.8), ("outside", 0.35, 1.3)):
+        for name, ang, frac in (("near the middle", 0.5, 0.1), ("halfway", -0.3, 0.5), ("near the rim", 0.35, 0.8)) if kind == "ball" else (("near the centre", 0.5, 0.45), ("halfway", -0.3, 0.8), ("outside", 0.35, 1.3)):
             ox = cx + (0.47 * R if kind == "two" else 0)
             hx, hy = ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang)
             # an edge point of the tile under the pointer, found from the page, and the pointer put on it
@@ -11523,7 +11523,7 @@ with page_with_hooks(HOOK) as (page, errors):
             check(f"spiral marks {kind} {name}: pointing at an edge with Push shows the matching edge in yellow on the bent pattern ({n_on} yellow pixels, {n_off} without)", hit and n_on > n_off + 40, [hit, n_on, n_off])
         # the M on mirror edges and the ghosts of a brush
         page.evaluate("window.__mm=0")
-        page.mouse.move(cx + (0.47 * R if kind == "two" else 0) + 0.9 * R * math.cos(-0.3), cy + 0.9 * R * math.sin(-0.3))
+        page.mouse.move(cx + (0.47 * R if kind == "two" else 0) + (0.6 if kind == "ball" else 0.9) * R * math.cos(-0.3), cy + (0.6 if kind == "ball" else 0.9) * R * math.sin(-0.3))
         page.wait_for_timeout(80)
         page.evaluate("()=>{draw();}")
         mm = page.evaluate("window.__mm")
@@ -11531,7 +11531,7 @@ with page_with_hooks(HOOK) as (page, errors):
         to_paint(page)
         paint_tool(page, "pencil")
         page.evaluate("setSlider('pen',1)")
-        for name, ang, frac in (("halfway", -0.3, 0.8), ("outside", 0.35, 1.3)):
+        for name, ang, frac in (("halfway", -0.3, 0.5), ("near the rim", 0.35, 0.8)) if kind == "ball" else (("halfway", -0.3, 0.8), ("outside", 0.35, 1.3)):
             ox = cx + (0.47 * R if kind == "two" else 0)
             page.mouse.move(ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang))
             page.wait_for_timeout(80)
@@ -11571,19 +11571,19 @@ with page_with_hooks(HOOK) as (page, errors):
     close_export(page)
     page.evaluate("spiralSet(true)")
     page.evaluate("()=>{panX=-110;panY=10;redraw();draw();}")
-    SPPIC = """([kind,wm,wn])=>{spiral.kind=kind;spiral.fixKey=null;spiral.wm=wm;spiral.wn=wn;spFix();panX=-110;panY=10;hover=null;redraw();draw();
+    SPPIC = """([kind,wm,wn])=>{spiral.shade=kind!=='ball'?true:false;setSlider('zoom',kind==='ball'?32:16);spiral.kind=kind;spiral.fixKey=null;spiral.wm=wm;spiral.wn=wn;spFix();panX=-110;panY=10;hover=null;redraw();draw();
       const W=cv.width,H=cv.height,pic=spiralPicture(W,H),pd=pic.getContext('2d').getImageData(0,0,W,H).data,sd=ctx.getImageData(0,0,W,H).data;
       let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;let n=0,tries=0,vsScreen=0,vsColour=0,worstS=0,worstC=0;const dpr=W/cv.clientWidth;
       while(n<80&&tries++<4000){
-        const p=[Math.floor(rnd()*cv.clientWidth)+0.5,Math.floor(rnd()*cv.clientHeight)+0.5];hover=p;const M=screen();if(M.s<3)continue;
+        const p=[Math.floor(rnd()*cv.clientWidth)+0.5,Math.floor(rnd()*cv.clientHeight)+0.5];hover=p;const M=screen();if(M.s<(kind==='ball'?2:3))continue;if(kind==='ball'){const P=spPar();if(Math.hypot(p[0]-P.mx,p[1]-P.my)>0.8*P.sc)continue;}
         const o=ownerAt(...toGrid(...p));let edge=false;
         for(const [dx,dy] of [[5,0],[-5,0],[0,5],[0,-5]]){const o2=ownerAt(...toGrid(p[0]+dx,p[1]+dy));if(!is(o,o2)){edge=true;break;}}
         if(edge)continue;n++;
         const want=rgbOf(colour(o.s,o.t)),i=(Math.floor(p[1]*dpr)*W+Math.floor(p[0]*dpr))*4;
         const eS=Math.max(...[0,1,2].map(k=>Math.abs(pd[i+k]-sd[i+k]))),eC=Math.max(...want.map((v,k)=>Math.abs(v-pd[i+k])));
         worstS=Math.max(worstS,eS);worstC=Math.max(worstC,eC);if(eS>6)vsScreen++;if(eC>10)vsColour++;}
-      hover=null;return {n,vsScreen,vsColour,worstS,worstC,W,H};}"""
-    for kind, wm, wn in (("one", 6, 2), ("two", 6, 2), ("rings", 6, 0)):
+      hover=null;spiral.shade=true;return {n,vsScreen,vsColour,worstS,worstC,W,H};}"""
+    for kind, wm, wn in (("one", 6, 2), ("two", 6, 2), ("rings", 6, 0), ("ball", 6, 2)):
         r = page.evaluate(SPPIC, [kind, wm, wn])
         check(f"spiral picture {kind}: the saved picture, at the window's size, matches the screen at {r['n']} points (worst {r['worstS']}) and colour() (worst {r['worstC']})", r["n"] >= 60 and r["vsScreen"] == 0 and r["vsColour"] == 0, r)
     SEAM = """([w,h,ta,tb])=>{const a=spiralPicture(w,h,{tile:ta}),b=spiralPicture(w,h,{tile:tb});
@@ -11692,6 +11692,51 @@ with page_with_hooks(HOOK) as (page, errors):
     bad_ok = all(res[k][0] is True and res[k][1][0] is False and res[k][1][4] == "p4" for k in ("bad kind", "bad m", "fraction", "text", "list", "rings with twist", "none"))
     check("bad or missing spiral notes (wrong kind, out of range, fractions, text, a list, rings with a twist) are ignored: the design still opens, flat", bad_ok, res)
     check("no errors in the browser console (spiral remembered)", not errors, errors[:3])
+    # the ball (phase 18c): its turn is kept, strictly, beside the kind
+    page.evaluate("()=>{spiralSet(false);fresh(32,'p1',1);cache=null;refresh();spKind('ball');spiralSet(true);panX=-110;spBallMove(spBallGrab([300,300]),[340,330]);spiralSync();}")
+    bo = page.evaluate("spiral.o.map(v=>Math.round(v*1e4)/1e4)")
+    dev = page.evaluate("JSON.parse(localStorage.getItem('monotile-spiral'))")
+    meta = page.evaluate("project().meta.spiral")
+    check("the ball and its turn (four numbers) are kept on this device and in the design's note, and the version stays 4", dev.get("kind") == "ball" and dev.get("o") == bo and meta.get("o") == bo and meta.get("kind") == "ball" and page.evaluate("project().v") == 4 and bo != [round(math.cos(0.225), 4), round(math.sin(0.225), 4), 0, 0], [dev, meta, bo])
+    page.wait_for_timeout(900)
+    page.reload()
+    page.wait_for_timeout(700)
+    check("after a reload the design opens as a ball, turned as it was left", page.evaluate("[spiral.on,spiral.kind,spiral.o.map(v=>Math.round(v*1e4)/1e4)]") == [True, "ball", bo])
+    text = page.evaluate("JSON.stringify(project())")
+    res = {}
+    for name, v in (("good", {"kind": "ball", "m": 4, "n": 1, "on": True, "o": [0.5, 0.5, 0.5, 0.5]}), ("three numbers", {"kind": "ball", "m": 4, "n": 1, "on": True, "o": [1, 0, 0]}),
+                    ("not a unit", {"kind": "ball", "m": 4, "n": 1, "on": True, "o": [1, 1, 1, 1]}), ("text", {"kind": "ball", "m": 4, "n": 1, "on": True, "o": "turn"}),
+                    ("nan", {"kind": "ball", "m": 4, "n": 1, "on": True, "o": [None, 0, 0, 1]}), ("none", {"kind": "ball", "m": 4, "n": 1, "on": True}),
+                    ("on another kind", {"kind": "one", "m": 4, "n": 1, "on": True, "o": [0.5, 0.5, 0.5, 0.5]}), ("ball without twist", {"kind": "ball", "m": 4, "n": 0, "on": True})):
+        page.evaluate("()=>{spiralSet(false);fresh(32,'p1',1);cache=null;refresh();spBallReset();}")
+        o = json.loads(text)
+        o["meta"]["spiral"] = v
+        ok = page.evaluate("(t)=>openFile(t,'x.json')", json.dumps(o))
+        res[name] = [ok, page.evaluate("[spiral.on,spiral.kind,spiral.o.map(v=>Math.round(v*1e4)/1e4)]")]
+    dflt = [round(math.cos(0.225), 4), round(math.sin(0.225), 4), 0, 0]
+    check("a file with a good ball note opens as a ball with that turn", res["good"] == [True, [True, "ball", [0.5, 0.5, 0.5, 0.5]]], res["good"])
+    check("a bad turn (three numbers, not a unit, text, not a number, missing) gives the usual tilt, and the design still opens as a ball", all(res[k][0] is True and res[k][1] == [True, "ball", dflt] for k in ("three numbers", "not a unit", "text", "nan", "none")), res)
+    check("a turn written on another kind is ignored, and a ball without a twist is refused whole (the design opens flat)", res["on another kind"][1][:2] == [True, "one"] and res["ball without twist"][0] is True and res["ball without twist"][1][0] is False, res)
+    import subprocess as _sp4, tempfile as _tf4, pathlib as _pl4
+    try:
+        before_ball = _sp4.run(["git", "show", "ad4df63:index.html"], cwd=str(ROOT), capture_output=True, check=True).stdout
+    except Exception:
+        before_ball = b""
+    if before_ball and b"spBar" in before_ball:
+        _d4 = _pl4.Path(_tf4.mkdtemp()); (_d4 / "before-ball.html").write_bytes(before_ball)
+        old = page.context.browser.new_page(viewport={"width": 1000, "height": 800}); old_errs = []
+        old.on("pageerror", lambda e: old_errs.append(str(e)))
+        old.add_init_script("window.noIdeaTip=1;try{localStorage.setItem('monotile-hello','seen')}catch(e){}")
+        old.goto((_d4 / "before-ball.html").as_uri()); old.wait_for_timeout(500); old.evaluate("hideHello()")
+        old.evaluate("()=>{fresh(32,'p1',1);cache=null;refresh();}")
+        o = json.loads(text)
+        o["meta"]["spiral"] = {"kind": "ball", "m": 4, "n": 1, "on": True, "o": [0.5, 0.5, 0.5, 0.5]}
+        r_old = old.evaluate("(t)=>{const ok=openFile(t,'x.json');return [ok,S.sym,spiral.on]}", json.dumps(o))
+        old.close()
+        check("the page from before the ball (commit ad4df63) opens a file with a ball note, ignores the note, flat, with no errors", r_old[0] is True and r_old[1] == "p1" and r_old[2] is False and not old_errs, [r_old, old_errs[:2]])
+    else:
+        check("(the commit before the ball is not in this copy of the repository: nothing to compare)", True)
+    page.evaluate("localStorage.clear()")
     # the page as it is live on main refuses nothing: the note is ignored
     import subprocess as _sp2, tempfile as _tf2, pathlib as _pl3
     try:
@@ -11734,6 +11779,8 @@ with page_with_hooks(HOOK) as (page, errors):
             taps = 2
         tp.wait_for_timeout(500)
         check(f"phone {tag}: Spiral view is two taps away ({'Menu, Spiral view' if tag == 'upright' else 'View, Spiral view'})", tp.evaluate("spiral.on") is True and taps == 2)
+        tp.tap("[data-spkind=ball]")   # (the widest bar: four kinds, with Arms and Twist; the touches below are on the ball first)
+        tp.wait_for_timeout(300)
         bar = rect_of(tp, "#spBar")
         small = tp.evaluate("[...document.querySelectorAll('#spBar button')].filter(b=>b.getBoundingClientRect().width<43.5||b.getBoundingClientRect().height<43.5).map(b=>[b.textContent.trim(),b.getBoundingClientRect().width,b.getBoundingClientRect().height])")
         check(f"phone {tag}: every button of the Spiral bar is at least 44 px", not small, small)
@@ -11766,6 +11813,13 @@ with page_with_hooks(HOOK) as (page, errors):
             finger([[(cx0 - 30, cy0), (cx0 - 90, cy0)], [(cx0 + 30, cy0), (cx0 + 90, cy0)]])
             z1 = tp.evaluate("val('zoom')")
             check("phone upright: a two-finger pinch zooms the Spiral view", z1 > z0 * 1.2, [z0, z1])
+            o0 = tp.evaluate("spiral.o.slice()")
+            p0 = tp.evaluate("[panX,panY]")
+            finger([[(cx0 - 30, cy0), (cx0 - 30, cy0 + 60)], [(cx0 + 30, cy0), (cx0 + 30, cy0 + 60)]])
+            check("phone upright, ball: two fingers moving together turn the ball and do not slide the picture", tp.evaluate("spiral.o.slice()") != o0 and tp.evaluate("[panX,panY]") == p0, [o0, tp.evaluate("spiral.o.slice()")])
+            tp.evaluate("document.querySelector('[data-spkind=one]').click()")
+            tp.wait_for_timeout(200)
+            tp.evaluate("setSlider('zoom',32)")
             p0 = tp.evaluate("[panX,panY]")
             finger([[(cx0 - 30, cy0), (cx0 - 30, cy0 + 80)], [(cx0 + 30, cy0), (cx0 + 30, cy0 + 80)]])
             p1 = tp.evaluate("[panX,panY]")
@@ -11788,7 +11842,7 @@ with page_with_hooks(HOOK) as (page, errors):
         check(f"at 1300 wide with {kind}, the Spiral bar and the view pill (One tile, Whole pattern, Spiral) do not touch", apart(bar, pill), [bar, pill])
     check("at 1300 wide the bar has no second Flat view button (the view pill's Whole pattern is the way out)", wide.evaluate("getComputedStyle($('spOff')).display") == "none")
     icons = wide.evaluate("[...document.querySelectorAll('#spKind button')].map(b=>[b.textContent.trim(),!!b.querySelector('svg use'),b.querySelector('svg use')&&b.querySelector('svg use').getAttribute('href'),!!document.querySelector(b.querySelector('svg use').getAttribute('href'))])")
-    check("the three kinds each have an icon beside their words", len(icons) == 3 and all(i[1] and i[3] and i[0] for i in icons), icons)
+    check("the four kinds each have an icon beside their words", len(icons) == 4 and all(i[1] and i[3] and i[0] for i in icons), icons)
     wide.click("[data-view=all]"); wide.wait_for_timeout(200)
     check("Whole pattern leaves the Spiral view, and the bar goes", wide.evaluate("[spiral.on,$('spBar').hidden]") == [False, True])
     words = wide.evaluate("[cmdById.get('spiral').title,document.querySelector('[data-view=spiral]').title,document.querySelector('#more [data-cmd=spiral]').title,$('viewSpiral').closest('label').title].join(' | ')")
