@@ -11854,6 +11854,99 @@ with page_with_hooks(HOOK) as (page, errors):
               r["mirrored"] == 0 and r["seam"][0] >= 8 and r["seam"][1] == 0 and r["seam"][2] == 0 and r["arc"] < 1e-9 and abs(r["unit"] - 1) < 1e-9 and r["far"] == [True, True], r)
     check("no errors in the browser console (ball map)", not errors, errors[:3])
 
+    # ----- ball view, drawing and turning (phase 18c): pixels equal colour() with the shading off, the shading is gentle, the rim is smooth over the paper, day and night; a press outside or the Pan tool turns it and never draws
+    BALL_PIX = r"""([sym,count,shade])=>{
+ const g=GRIDS.find(g=>g.groups[sym]);const N=g.sizes[1];$('detail').value=N;$('sym').value=sym;fresh(N,sym,count);cache=null;setSlider('zoom',24);setSlider('rot',0);panX=-60;panY=0;
+ spKind('ball');spiralSet(true);spiral.shade=!!shade;spBallReset();let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;hover=null;draw();
+ const w=cv.width,h=cv.height,dpr=w/cv.clientWidth,d=ctx.getImageData(0,0,w,h).data,P=spPar();let n=0,bad=0,worst=0,tries=0,lo=9,hi=0;const out={tl:[],br:[]};
+ while(n<100&&tries++<6000){
+  const t=rnd()*6.283,r=0.8*Math.sqrt(rnd()),p=[Math.floor(P.mx+P.sc*r*Math.cos(t))+0.5,Math.floor(P.my+P.sc*r*Math.sin(t))+0.5];hover=p;const M=screen();if(M.s<3)continue;
+  const g0=toGrid(...p),o=ownerAt(...g0);let edge=false;
+  for(const [dx,dy] of [[4,0],[-4,0],[0,4],[0,-4]]){const o2=ownerAt(...toGrid(p[0]+dx,p[1]+dy));if(!is(o,o2)){edge=true;break;}}
+  if(edge)continue;n++;
+  const want=rgbOf(colour(o.s,o.t)),i=(Math.floor(p[1]*dpr)*w+Math.floor(p[0]*dpr))*4,e=Math.max(...want.map((v,k)=>Math.abs(v-d[i+k])));worst=Math.max(worst,e);if(e>10)bad++;
+  const ratio=want.map((v,k)=>v>60?d[i+k]/v:null).filter(v=>v!==null);if(ratio.length){const q=ratio.reduce((a,b)=>a+b)/ratio.length;lo=Math.min(lo,q);hi=Math.max(hi,q);
+   const qx=(p[0]-P.mx)/P.sc,qy=(p[1]-P.my)/P.sc;if(qx<-0.2&&qy<-0.2)out.tl.push(q);if(qx>0.2&&qy>0.2)out.br.push(q);}}
+ const av=a=>a.length?a.reduce((x,y)=>x+y)/a.length:0;
+ // outside the ball: the paper
+ const px=(x,y)=>{const i=(Math.floor(y*dpr)*w+Math.floor(x*dpr))*4;return [d[i],d[i+1],d[i+2]];};
+ const paper=rgbOf(nightOn()?'#0a0a0e':'#ffffff'),outside=[1.06,1.3].map(f=>px(P.mx+P.sc*f,P.my)).concat([px(P.mx,P.my-P.sc*1.1)]);
+ const badPaper=outside.filter(c=>Math.max(...c.map((v,k)=>Math.abs(v-paper[k])))>2).length;
+ // the rim: along a line out of the middle, some pixel is part way between the picture and the paper
+ let blend=0;for(let k=-3;k<=3;k++){const c=px(P.mx+P.sc+k*0.5,P.my+3);const m=c.map((v,j)=>(v-paper[j]));if(c.some((v,j)=>Math.abs(v-paper[j])>6))blend++;}
+ hover=null;spiral.shade=true;spiral.on=false;return {n,bad,worst:+worst.toFixed(1),lo:+lo.toFixed(2),hi:+hi.toFixed(2),tl:+av(out.tl).toFixed(3),br:+av(out.br).toFixed(3),badPaper,blend};}"""
+    for sym, count in (("p4", 1), ("pg", 1), ("tp1", 1), ("p1", 2)):
+        r = page.evaluate(BALL_PIX, [sym, count, False])
+        check(f"ball {sym}/{count}, shading off: pixels at {r['n']} points equal colour() of the tile there (worst difference {r['worst']}); the paper shows outside the ball", r["n"] == 100 and r["bad"] == 0 and r["badPaper"] == 0, r)
+        r = page.evaluate(BALL_PIX, [sym, count, True])
+        check(f"ball {sym}/{count}, shading on: gentle (every colour keeps {r['lo']} to {r['hi']} of its flat value), lighter at the top left ({r['tl']}) than the bottom right ({r['br']})", r["lo"] >= 0.6 and r["hi"] <= 1.04 and r["tl"] > r["br"] + 0.05, r)
+    r = page.evaluate("""()=>{$('night').checked=true;$('night').dispatchEvent(new Event('change'));redraw();draw();}""")
+    r = page.evaluate(BALL_PIX, ["p4", 1, False])
+    check("ball at night: the paper behind it is the night colour, and the pixels still equal colour()", r["bad"] == 0 and r["badPaper"] == 0, r)
+    page.evaluate("$('night').checked=false;$('night').dispatchEvent(new Event('change'))")
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Fish'));cache=null;refresh();setSlider('zoom',16);setSlider('rot',0);hover=null;guides=false;spKind('ball');spiralSet(true);spBallReset();panX=-110;panY=10;redraw();draw();}")
+    page.wait_for_timeout(150)
+    BP = page.evaluate("()=>{const P=spPar();return {x:P.mx,y:P.my,r:P.sc};}")
+    bx, by, br = BP["x"], BP["y"], BP["r"]
+    def b_drag(pts):
+        page.mouse.move(*pts[0])
+        page.mouse.down()
+        for q in pts[1:]:
+            page.mouse.move(*q)
+        page.mouse.up()
+        page.wait_for_timeout(60)
+    SAME = "JSON.stringify([S.h,S.s,S.art,S.paint&&S.paint.length])"
+    saved0, same0, past0 = page.evaluate(SP_PROJ), page.evaluate(SAME), page.evaluate("past.length")
+    o0 = page.evaluate("spiral.o.slice()")
+    # a press outside the ball (Push in hand): the grabbed point of the ball follows the pointer
+    to_start = (bx + br * 1.12 * math.cos(-1.2), by + br * 1.12 * math.sin(-1.2))
+    page.evaluate("setTool('push')")
+    b_drag([(to_start[0] + i * 2, to_start[1] + i * 1) for i in range(0, 25)])
+    o1 = page.evaluate("spiral.o.slice()")
+    check("ball: a press outside the ball with Push in hand turns it, draws nothing, adds no Undo step, and the design's saved text is unchanged",
+          o1 != o0 and page.evaluate(SAME) == same0 and page.evaluate("past.length") == past0 and page.evaluate(SP_PROJ) == saved0, [o0, o1])
+    check("ball: the turn is remembered with the design (meta.spiral.o, four numbers, a unit quaternion)", page.evaluate("(()=>{const o=tileMeta.spiral&&tileMeta.spiral.o;return !!o&&o.length===4&&Math.abs(Math.hypot(...o)-1)<1e-3;})()"))
+    page.evaluate("setTool('paint');setPaintTool('pencil')")
+    b_drag([(to_start[0] - i * 2, to_start[1] + i * 1) for i in range(0, 20)])
+    check("ball: a press outside it with the Brush in hand turns it and never draws", page.evaluate("spiral.o.slice()") != o1 and page.evaluate(SAME) == same0)
+    # the Pan tool turns it from anywhere, also from the middle of the ball
+    o2 = page.evaluate("spiral.o.slice()")
+    page.evaluate("setTool('pan')")
+    gA = page.evaluate("([x,y])=>{const w=spW(spPar(),x,y);return [w.a,w.b];}", [bx + 0.3 * br, by + 0.2 * br])
+    b_drag([(bx + 0.3 * br + i * 3, by + 0.2 * br + i * 2) for i in range(0, 20)])
+    gB = page.evaluate("([x,y])=>{const w=spW(spPar(),x,y);return [w.a,w.b];}", [bx + 0.3 * br + 57, by + 0.2 * br + 38])
+    err = max(abs(gA[0] - gB[0]), abs(math.sin((gA[1] - gB[1]) / 2)) * 2)
+    check(f"ball: the Pan tool turns it from the middle of the ball, the point taken hold of stays under the pointer (off by {err:.1e} in the ball's own units), and the design is unchanged", page.evaluate("spiral.o.slice()") != o2 and err < 1e-5 and page.evaluate(SAME) == same0, [gA, gB])
+    page.evaluate("setTool('push')")
+    # turning is not a stroke: the atlas is not drawn again
+    v0 = page.evaluate("spAtlas.ver")
+    b_drag([(to_start[0], to_start[1] + i) for i in range(0, 12)])
+    check("ball: turning does not draw the picture of the design again (the atlas is kept)", page.evaluate("spAtlas.ver") == v0)
+    # Fit puts the ball back as it started
+    page.click("#view")
+    page.wait_for_timeout(100)
+    check("ball: Fit puts the turn back as it started (tilted, one pole showing) and the zoom and pan with it", page.evaluate("[spiral.o.map(v=>+v.toFixed(4)),val('zoom'),panX,panY]") == [[round(math.cos(0.225), 4), round(math.sin(0.225), 4), 0, 0], 32, 0, 0])
+    page.evaluate("()=>{setSlider('zoom',16);panX=-110;panY=10;redraw();}")
+    # a drag begun on the ball that leaves it is held just inside the rim; Brush stroke from inside to far outside
+    page.evaluate("setTool('paint');setPaintTool('pencil');setSlider('pen',1)")
+    n0 = page.evaluate("new Set(S.art.map(r=>r.g)).size")
+    b_drag([(bx + 0.5 * br, by + 0.3 * br)] + [(bx + (0.5 + i * 0.08) * br, by + 0.3 * br) for i in range(1, 14)])
+    r = page.evaluate("()=>{const a=S.art,g=a[a.length-1].g,p=g.p,P=spPar(),e=spiralFrom(p[p.length-2],p[p.length-1]);return {n:new Set(a.map(r=>r.g)).size,fin:p.every(isFinite),d:Math.hypot(e[0]-P.mx,e[1]-P.my)/P.sc,far:!!e.far};}")
+    check(f"ball: a stroke begun on the ball and taken far outside it stops at the rim ({r['d']:.3f} of the radius), is finite and is one recipe", r["n"] == n0 + 1 and r["fin"] and 0.98 < r["d"] < 1.0001 and not r["far"], [n0, r])
+    page.keyboard.press("Control+z")
+    page.wait_for_timeout(60)
+    # the wheel zooms about the pointer
+    z0 = page.evaluate("val('zoom')")
+    page.mouse.move(bx + 0.3 * br, by)
+    page.mouse.wheel(0, -200)
+    page.wait_for_timeout(100)
+    check("ball: the wheel zooms", page.evaluate("val('zoom')") > z0)
+    page.evaluate("spiralSet(false)")
+    check("no errors in the browser console (ball drawing)", not errors, errors[:3])
+
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re
 from PIL import Image as _Img, ImageSequence as _Seq

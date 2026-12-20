@@ -303,6 +303,8 @@ function spiralGL(){
 // the pixels per cell edge (device pixels) the view needs where it is sharpest
 function spNeed(P,dpr){
   const kk=Math.hypot(P.k[0],P.k[1]);let best=0;
+  // the ball: the same wherever it is turned to (or the atlas would be drawn again while turning): the surface at |y| = 0.9, as seen at the squash of 0.5
+  if(P.ball)return P.sc/(kk*2.3)/0.5*dpr;
   for(let i=0;i<=10;i++)for(let j=0;j<=6;j++){
     if(P.ball){const dx=(P.cw*i/10-P.mx)/P.sc,dy=(P.ch*j/6-P.my)/P.sc;if(dx*dx+dy*dy>0.8)continue;}   // (the ball: not its rim, which is squashed to nothing)
     const w=spW(P,P.cw*i/10,P.ch*j/6),d=(w.big||Math.hypot(w.dr,w.di))/w.sc,v=1/(kk*d);if(v>best&&isFinite(v))best=v;}

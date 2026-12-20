@@ -152,7 +152,7 @@ function sceneKeyNow(M,W,H,dpr){
 // what the picture itself depends on, not where it is looked at (the Spiral view's atlas, 07b, is kept by this alone)
 function sceneStateKey(){
   return [shapes(),S,S.art,S.layers,S.old,S.paint,S.paint.map(a=>a?a.stamp:0).join(),artVer,MONO,MONO.join(),COLS,
-    nightOn(),guides,$('lines').checked,$('morph').checked,single,S.count,S.N,G.W,G.H,G.ops,hideLabels,artJobs.size,!!drag];
+    nightOn(),guides,$('lines').checked,$('morph').checked,single,S.count,S.N,G.W,G.H,G.ops,hideLabels,artJobs.size,!!drag&&drag.kind!=='pan'];   // (turning the ball or moving the view changes nothing in the picture itself)
 }
 function draw(hoverOnly){
   showZoom();
