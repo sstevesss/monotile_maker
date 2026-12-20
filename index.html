@@ -3149,6 +3149,7 @@ function spStep(which,dir){
 // ov: a picture to be saved, {cw, ch, f}: its size in pixels and f, how much bigger than the screen's own units it is (the same view, filled out to its shape)
 function spPar(ov){
   spFix();
+  if(!ov&&spiral.on&&spiral.kind==='disc'&&(!spFlat||spFlat.S!==tileMeta))spFitSync(true);   // (a design opened while the Disc is on opens fitted too)
   const cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W,v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
   const ball=spiral.kind==='ball',disc=spiral.kind==='disc',fr0=ov?null:spFree(),fr=fr0&&(disc||fr0.phone)?fr0:null,R=fr&&(ball||disc)?Math.min(cw/2,fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null;
   return {cw,ch,R,z,mx:cw/2+panX*pf,my:(fr?fr.cy:ch/2)+panY*pf,disc,D,dv:disc?spdView():null,phi:disc?D.phi0+val('rot')*Math.PI/180:0,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
@@ -3549,7 +3550,8 @@ function spiralNeedsFlat(){if(!spiralOn())return;spiral.on=false;spiralSync();sa
 var spFlat=null;
 function spFitSync(on){
   const fit=on&&spiral.kind==='disc';
-  if(fit&&!spFlat){spFlat={z:val('zoom'),x:panX,y:panY};panX=panY=0;setSlider('zoom',32);}
+  if(fit&&spFlat&&spFlat.S!==tileMeta)spFlat=null;   // (another design was opened while the Disc was on: its own flat zoom is kept and it opens fitted too)
+  if(fit&&!spFlat){spFlat={z:val('zoom'),x:panX,y:panY,S:tileMeta};panX=panY=0;setSlider('zoom',32);}
   else if(!fit&&spFlat){const f=spFlat;spFlat=null;panX=f.x;panY=f.y;setSlider('zoom',f.z);}
 }
 function spiralSync(){
