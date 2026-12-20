@@ -55,12 +55,22 @@ function spStep(which,dir){
 function spPar(ov){
   spFix();
   const cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W,v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  const ball=spiral.kind==='ball',R=Math.min(cw,ch)/2,z=val('zoom')/32;
-  return {cw,ch,R,z,mx:cw/2+panX*pf,my:ch/2+panY*pf,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
+  const ball=spiral.kind==='ball',fr=ov?null:spFree(),R=fr&&ball?Math.min(cw/2,fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32;
+  return {cw,ch,R,z,mx:cw/2+panX*pf,my:(fr?fr.cy:ch/2)+panY*pf,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
     rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2,
     // the ball (18c): sc is the pixels of the ball's radius (R*0.92 so the whole ball shows at Fit), O its turn (3x3, rows), shade 1 or 0
     ball,sc:R*z*(ball?SP_BALL_FIT:1),O:ball?spMat():null,shade:spiral.shade===false?0:1};
 }
+// On a phone (narrow or low window) the bar covers the lower part: the middle of the picture, and the radius of a ball, are taken from the free space
+// between the top bars and the Curved bar, so the whole ball shows at Fit. Measured when the window, the sheet, the kind or the bar's contents change.
+var spFreeKey=null,spFreeVal=null;
+function spFree(){
+  const bar=$('spBar');if(!spiral.on||bar.hidden||!matchMedia('(max-width:700px),(max-height:500px)').matches)return null;
+  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind].join();
+  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=62,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top}:null;spFreeKey=key;}
+  return spFreeVal;
+}
+addEventListener('resize',()=>{spFreeKey=null;});
 // --- the ball (phase 18c) -----------------------------------------------------------------------------------------------------
 // The same flat pattern, rolled onto a sphere seen from the front. A screen point q (the ball's radius = 1) is the point (qx, qy, Z) with
 // Z = sqrt(1 - q^2) towards us; the ball's turn O (3 x 3 from a unit quaternion, spiral.o) takes it to (x, y, z); then a = atanh(y)
@@ -300,7 +310,7 @@ function spiralGL(){
     if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
     const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg','uOff','uBall','uShade','uO'])U[n]=gl.getUniformLocation(pr,n);
     const tex=gl.createTexture(),an=gl.getExtension('EXT_texture_filter_anisotropic');
-    c.addEventListener('webglcontextlost',e=>{e.preventDefault();spGL=null;spAtlas=null;if(spiralOn()){spiralOff();say('The graphics card let go of the Spiral view, so the flat view is back.');}});
+    c.addEventListener('webglcontextlost',e=>{e.preventDefault();spGL=null;spAtlas=null;if(spiralOn()){spiralOff();say('The graphics card let go of the Curved view, so the flat view is back.');}});
     // no graphics card (the browser's own software WebGL): the shader is drawn at half size and enlarged, or a frame takes 40 ms or more
     const di=gl.getExtension('WEBGL_debug_renderer_info'),rn=String(di?gl.getParameter(di.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));
     spGL={c,gl,pr,U,tex,an,vao:gl.createVertexArray(),upKey:null,w:0,h:0,soft:/swiftshader|llvmpipe|software|microsoft basic/i.test(rn),renderer:rn};
@@ -386,7 +396,7 @@ function spiralPicture(W,H,opts){
 }
 function spiralScene(W,H,dpr){
   const g=spiralGL();
-  if(!g){spiralOff();say(spFailed?'The Spiral view needs WebGL 2, and this browser or computer does not have it, so the flat view is back.':'The graphics card let go of the Spiral view, so the flat view is back.');return false;}
+  if(!g){spiralOff();say(spFailed?'The Curved view needs WebGL 2, and this browser or computer does not have it, so the flat view is back.':'The graphics card let go of the Curved view, so the flat view is back.');return false;}
   const {gl,U}=g,P=spPar(),T=spTable(),at=spiralAtlas(P,dpr),sc=g.soft?0.5:1,w=Math.max(1,Math.round(cv.width*sc)),h=Math.max(1,Math.round(cv.height*sc));
   if(g.c.width!==w||g.c.height!==h){g.c.width=w;g.c.height=h;}
   if(g.upKey!==at||g.upVer!==at.ver)spUpload(g,at.cv,at);
@@ -404,7 +414,7 @@ const SP_FLAT_NEEDED='Follow the thread needs the flat view, so it is back.';
 function spiralSet(on){
   if(!on){if(spiral.on){spiral.on=false;spiralSync();redraw();}return;}
   if(aperOn()||spiral.on)return;
-  if(!spiralGL()){say(spFailed?'The Spiral view needs WebGL 2, and this browser or computer does not have it.':'The graphics card is not ready for the Spiral view. Try again in a moment.');return;}
+  if(!spiralGL()){say(spFailed?'The Curved view needs WebGL 2, and this browser or computer does not have it.':'The graphics card is not ready for the Curved view. Try again in a moment.');return;}
   if(paintTool==='thread'){setPaintTool('pencil');if(tool==='paint')setTool('push');}
   if(lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   if($('morph').checked){$('morph').checked=false;}
@@ -413,7 +423,7 @@ function spiralSet(on){
 // a tool the view cannot do: say so and go back to the flat view (the tool is still chosen)
 function spiralNeedsFlat(){if(!spiralOn())return;spiral.on=false;spiralSync();say(SP_FLAT_NEEDED);}
 function spiralSync(){
-  const on=!!spiral.on;$('spBar').hidden=!on;
+  const on=!!spiral.on;$('spBar').hidden=!on;spFreeKey=null;
   if(typeof viewSync==='function')viewSync();
   if(!on){spiralKeep();return;}
   spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings';

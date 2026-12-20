@@ -11784,6 +11784,17 @@ with page_with_hooks(HOOK) as (page, errors):
         bar = rect_of(tp, "#spBar")
         small = tp.evaluate("[...document.querySelectorAll('#spBar button')].filter(b=>b.getBoundingClientRect().width<43.5||b.getBoundingClientRect().height<43.5).map(b=>[b.textContent.trim(),b.getBoundingClientRect().width,b.getBoundingClientRect().height])")
         check(f"phone {tag}: every button of the Spiral bar is at least 44 px", not small, small)
+        # (phase 18c step 2a) the kinds are icons only with a name for screen readers, Flat view is a small x in the kinds' row, the steppers are a second row, and the whole ball shows at Fit between the bars
+        info = tp.evaluate("""()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),vis=e=>e.getBoundingClientRect().width>0;
+          const kinds=[...document.querySelectorAll('[data-spkind]')],P=spPar(),bar=r('#spBar'),arms=r('#spArms'),k0=r('#spKind'),off=r('#spOff');
+          return {txt:kinds.some(b=>b.querySelector('.spTxt')&&vis(b.querySelector('.spTxt'))),named:kinds.every(b=>b.getAttribute('aria-label')&&b.title),n:kinds.length,
+            offLabel:$('spOff').getAttribute('aria-label'),offTxt:vis($('spOff').querySelector('.spTxt')),sameRow:Math.abs(off.top-k0.top)<8,below:arms.top>k0.bottom-2,
+            ball:[P.mx-P.sc,P.mx+P.sc,P.my-P.sc,P.my+P.sc],cw:P.cw,barTop:bar.top,rows:Math.round((bar.height-16)/48)};}""")
+        if tag == "upright":
+            check("phone upright: the kinds are icons only, each with a name and a tooltip, Flat view is a small x in their row and the steppers are the second row", not info["txt"] and info["named"] and info["offLabel"] == "Flat view" and not info["offTxt"] and info["sameRow"] and info["below"], info)
+            check("phone upright: the whole ball shows at Fit, clear of the Curved bar", info["ball"][0] >= -1 and info["ball"][1] <= info["cw"] + 1 and info["ball"][2] >= 55 and info["ball"][3] <= info["barTop"], info)
+        else:
+            check("phone sideways: the kinds are icons only and the whole ball shows at Fit above the bar", not info["txt"] and info["named"] and info["ball"][3] <= info["barTop"] and info["ball"][2] >= 55, info)
         inside = bar and bar[0] >= 0 and bar[2] <= vw and bar[1] >= 0 and bar[3] <= vh
         others = {k: rect_of(tp, k) for k in ("#phoneBar", "#strip", "#edgeA", "#edgeB", "#topLeft", "#topRight")}
         shown = {k: v for k, v in others.items() if v and tp.evaluate("(s)=>{const e=document.querySelector(s);const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'}", k)}
