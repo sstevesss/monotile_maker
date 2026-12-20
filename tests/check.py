@@ -11782,7 +11782,7 @@ with page_with_hooks(HOOK) as (page, errors):
         tp.tap("[data-spkind=ball]")   # (the widest bar: four kinds, with Arms and Twist; the touches below are on the ball first)
         tp.wait_for_timeout(300)
         bar = rect_of(tp, "#spBar")
-        small = tp.evaluate("[...document.querySelectorAll('#spBar button')].filter(b=>b.getBoundingClientRect().width<43.5||b.getBoundingClientRect().height<43.5).map(b=>[b.textContent.trim(),b.getBoundingClientRect().width,b.getBoundingClientRect().height])")
+        small = tp.evaluate("[...document.querySelectorAll('#spBar button')].filter(b=>b.offsetParent&&(b.getBoundingClientRect().width<43.5||b.getBoundingClientRect().height<43.5)).map(b=>[b.textContent.trim(),b.getBoundingClientRect().width,b.getBoundingClientRect().height])")
         check(f"phone {tag}: every button of the Spiral bar is at least 44 px", not small, small)
         # (phase 18c step 2a) the kinds are icons only with a name for screen readers, Flat view is a small x in the kinds' row, the steppers are a second row, and the whole ball shows at Fit between the bars
         info = tp.evaluate("""()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),vis=e=>e.getBoundingClientRect().width>0;
@@ -11853,7 +11853,7 @@ with page_with_hooks(HOOK) as (page, errors):
         check(f"at 1300 wide with {kind}, the Spiral bar and the view pill (One tile, Whole pattern, Spiral) do not touch", apart(bar, pill), [bar, pill])
     check("at 1300 wide the bar has no second Flat view button (the view pill's Whole pattern is the way out)", wide.evaluate("getComputedStyle($('spOff')).display") == "none")
     icons = wide.evaluate("[...document.querySelectorAll('#spKind button')].map(b=>[b.textContent.trim(),!!b.querySelector('svg use'),b.querySelector('svg use')&&b.querySelector('svg use').getAttribute('href'),!!document.querySelector(b.querySelector('svg use').getAttribute('href'))])")
-    check("the four kinds each have an icon beside their words", len(icons) == 4 and all(i[1] and i[3] and i[0] for i in icons), icons)
+    check("the five kinds each have an icon beside their words", len(icons) == 5 and all(i[1] and i[3] and i[0] for i in icons), icons)
     wide.click("[data-view=all]"); wide.wait_for_timeout(200)
     check("Whole pattern leaves the Spiral view, and the bar goes", wide.evaluate("[spiral.on,$('spBar').hidden]") == [False, True])
     words = wide.evaluate("[cmdById.get('spiral').title,document.querySelector('[data-view=spiral]').title,document.querySelector('#more [data-cmd=spiral]').title,$('viewSpiral').closest('label').title].join(' | ')")
