@@ -93,10 +93,10 @@ def main():
         for name, setup in DESIGNS.items():
             if ONLY and name not in ONLY:
                 continue
-            for view in ("flat", "spiral", "ball"):
+            for view in ("flat", "spiral", "ball", "disc"):
                 page.evaluate(f"()=>{{{setup};setSlider('zoom',32);setSlider('rot',0);panX=panY=0;spiralSet(false);setTool('push');draw();}}")
                 if view != "flat":
-                    page.evaluate(f"()=>{{spKind('{'ball' if view == 'ball' else 'one'}');spiralSet(true);}}")
+                    page.evaluate(f"()=>{{spKind('{view if view in ('ball', 'disc') else 'one'}');spiralSet(true);}}")
                 page.wait_for_timeout(600)
                 for what in ("hover", "push", "brush"):
                     if what == "brush":
@@ -121,6 +121,10 @@ def main():
             parts = page.evaluate(PARTS)
             res[f"{name} | ball parts ms"] = parts
             print(f"{name:9} one ball frame, ms: {parts}", flush=True)
+            page.evaluate("()=>spKind('disc')")
+            parts = page.evaluate(PARTS)
+            res[f"{name} | disc parts ms"] = parts
+            print(f"{name:9} one disc frame, ms: {parts}", flush=True)
             page.evaluate("()=>spKind('one')")
         res["errors"] = errs[:5]
         print("errors", errs[:5])

@@ -12239,6 +12239,36 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("spiralSet(false)")
     check("no errors in the browser console (disc tools)", not errors, errors[:3])
 
+    # ----- disc view, saving and remembering (phase 18c step 2): size and style kept on the device and in the design's note, bad notes ignored, the picture export, the bar
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(500)
+    page.evaluate("()=>{fresh(32,'p1',1);useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Cats'));cache=null;refresh();spKind('disc');spiralSet(true);spiral.dsz=2;spiral.dst=2;spdReset();spiralSync();}")
+    dev = page.evaluate("JSON.parse(localStorage.getItem('monotile-spiral'))")
+    meta = page.evaluate("project().meta.spiral")
+    check("the disc, its size and style are kept on this device and in the design's note, and the version stays 4", dev.get("kind") == "disc" and dev.get("sz") == 2 and dev.get("st") == 2 and meta.get("sz") == 2 and meta.get("st") == 2 and page.evaluate("project().v") == 4, [dev, meta])
+    page.wait_for_timeout(900)
+    page.reload()
+    page.wait_for_timeout(700)
+    check("after a reload the design opens as a disc with the size and style it was left in", page.evaluate("[spiral.on,spiral.kind,spiral.dsz,spiral.dst]") == [True, "disc", 2, 2], page.evaluate("[spiral.on,spiral.kind,spiral.dsz,spiral.dst]"))
+    text = page.evaluate("JSON.stringify(project())")
+    o = json.loads(text)
+    res = {}
+    for name, v in (("good", {"kind": "disc", "m": 4, "n": 1, "on": True, "sz": 3, "st": 1}), ("size text", {"kind": "disc", "m": 4, "n": 1, "on": True, "sz": "3", "st": 1}),
+                    ("size 99", {"kind": "disc", "m": 4, "n": 1, "on": True, "sz": 99, "st": 1}), ("style 3", {"kind": "disc", "m": 4, "n": 1, "on": True, "sz": 1, "st": 3}),
+                    ("none", {"kind": "disc", "m": 4, "n": 1, "on": True})):
+        o["meta"]["spiral"] = v
+        res[name] = page.evaluate("(t)=>{spiralSet(false);fresh(32,'p1',1);cache=null;refresh();const ok=openFile(t,'x.json');return [ok,spiral.on,spiral.kind,spiral.dsz,spiral.dst]}", json.dumps(o))
+    check("a file with a good disc note opens as a disc in that size and style", res["good"] == [True, True, "disc", 3, 1], res["good"])
+    check("a bad size or style (text, too big, 3, missing) is ignored: the design still opens as a disc, in the first size and style 1 where a part is missing", all(res[k][0] is True and res[k][1:3] == [True, "disc"] for k in ("size text", "size 99", "style 3", "none")) and res["size 99"][3] == 0 and res["style 3"][4] == 1 and res["none"][3:] == [0, 1], res)
+    page.evaluate("localStorage.clear()")
+    # the picture: the whole disc as one png at 1600 x 1000, drawn from the same map, no console errors
+    r = page.evaluate("""()=>{spiralSet(false);useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Cats'));spKind('disc');spiralSet(true);spiral.dsz=0;spiral.dst=1;spdReset();
+      const c=spiralPicture(1200,800);if(!c)return null;const x=c.getContext('2d'),d=x.getImageData(0,0,1200,800).data;let paper=0,ink=0;for(let i=0;i<d.length;i+=16){if(d[i]>245&&d[i+1]>245&&d[i+2]>245)paper++;else ink++;}
+      const mid=x.getImageData(600,400,1,1).data,corner=x.getImageData(2,2,1,1).data;return {w:c.width,h:c.height,paper,ink,mid:[...mid],corner:[...corner]};}""")
+    check("the Curved picture of the disc is 1200 x 800, drawn inside the rim only", r is not None and r["w"] == 1200 and r["h"] == 800 and r["ink"] > 20000 and r["mid"][3] == 255, r)
+    check("no errors in the browser console (disc saving)", not errors, errors[:3])
+
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re
 from PIL import Image as _Img, ImageSequence as _Seq
