@@ -8,7 +8,8 @@ const XSIZES=[['screen','Same as the window'],['1080x1080','Square post (1080 x 
   ['2550x3300','Letter page, upright (300 dpi)'],['3300x2550','Letter page, sideways (300 dpi)']];
 const XPAGES=XSIZES.slice(7);
 const XGO={pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit'};
-let xKind='pattern',xSolid=true,xQueued=false,xUrl=null;
+let xKind='pattern',xSolid=true,xQueued=false,xUrl=null,xSpiral=true;   // xSpiral: with the Spiral view on, the picture is the spiral one (the other choice is the flat pattern)
+const xSpiralPic=()=>xKind==='pattern'&&xSpiral&&spiralOn();
 const xPick={pattern:'screen',colouring:'2480x3508'};
 function xPixels(){
   const v=xPick[xKind]||'screen';
@@ -38,6 +39,8 @@ function xShow(){
   {const w=$('which'),fx=!!(G&&G.fixed),two=S.count===2,key=fx?'x'+S.sym:two?'t':'';   // the Include list: tile A / B, or the three shapes of an exact pattern
     if(w.dataset.k!==key){w.dataset.k=key;const v=w.value;w.replaceChildren(...(fx?[['both',['The shape','Both shapes','All three shapes'][G.words.length-1]],...G.kinds.map((k,s)=>[String(s),k]).filter(([s,k])=>k.j===0).map(([s,k])=>[s,G.words[k.shape][0].replace(/^./,c=>c.toUpperCase())+' only'])]:[['both','Both tiles'],['0','Tile A only'],['1','Tile B only']]).map(([a,b])=>new Option(b,a)));w.value=[...w.options].some(o=>o.value===v)?v:'both';}
     const lab=w.closest('label');lab.style.display=(fx||two)&&lab.dataset.for.split(' ').includes(xKind)?'':'none';}
+  $('xSp').style.display=xKind==='pattern'&&spiralOn()?'':'none';
+  for(const b of $('xSp').children)b.setAttribute('aria-pressed',(b.dataset.xsp==='spiral')===xSpiral);
   kitShow();
   $('xGo').hidden=!XGO[xKind];$('xGo').textContent=XGO[xKind]||'';
   for(const b of $('x3d').children)b.setAttribute('aria-pressed',(b.dataset.solid==='1')===xSolid);
@@ -49,6 +52,7 @@ $('xKinds').onkeydown=e=>{
   const l=xKinds(),i=l.findIndex(b=>b.dataset.x===xKind),n=l[(i+(e.key==='ArrowDown'||e.key==='ArrowRight'?1:l.length-1))%l.length];
   xKind=n.dataset.x;xShow();n.focus();};
 $('xSize').onchange=()=>{xPick[xKind]=$('xSize').value;xPreview();};
+$('xSp').onclick=e=>{const b=e.target.closest('[data-xsp]');if(!b)return;xSpiral=b.dataset.xsp==='spiral';xShow();};
 $('x3d').onclick=e=>{const b=e.target.closest('[data-solid]');if(!b)return;xSolid=b.dataset.solid==='1';xShow();};
 $('xOpts').addEventListener('input',xPreview);$('xOpts').addEventListener('change',xPreview);
 const mmText=(w,h)=>`about ${Math.round(w)} x ${Math.round(h)} mm`;
@@ -62,8 +66,9 @@ function xDraw(){
   if(xUrl){URL.revokeObjectURL(xUrl);xUrl=null;}
   if(xKind==='pattern'||xKind==='colouring'||xKind==='link'||xKind==='project'){
     const [W,H]=xPixels(),r=Math.min(1,480/Math.max(W,H)),w=Math.max(1,Math.round(W*r)),h=Math.max(1,Math.round(H*r));
-    src=xShot(ap?X.patternCanvas(w,h):printCanvas(w,h,xKind==='colouring'));
+    src=xShot(ap?X.patternCanvas(w,h):xSpiralPic()?(spiralPicture(w,h)||printCanvas(w,h,false)):printCanvas(w,h,xKind==='colouring'));
     if(xKind==='pattern'||xKind==='colouring'){info=`${W} x ${H} pixels`+(xPick[xKind]==='screen'?' (as on screen)':'');maker=printSizes(W,H);}
+    if(xKind==='colouring'&&spiralOn())maker.push(['The page is the flat pattern: only the pattern picture follows the Spiral view.',false]);
     if(xKind==='colouring')maker.push(coloursText(false));
   }else if(xKind==='tile'){
     src=xShot(ap?X.tileCanvas():tileCanvas());info='About 1200 pixels across, with a see-through background';
@@ -76,6 +81,7 @@ function xDraw(){
     info=xKind==='3d'?`${xSolid?'Solid tile':'Cutter'}, ${mmText(w,h)}, ${val(ap?'adepth':'depth')} mm tall`:`Printed at full size: ${mmText(w,h)}`;
     maker=makerNotes(ap);
   }
+  if(spiralOn()&&['tile','svg','3d','kit','patsvg'].includes(xKind))maker=[...maker,['These are the flat tile: the Spiral view only changes the pattern picture.',false]];
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
   $('xGo').disabled=xKind==='kit'&&kitNone;
   img.src=src;$('xInfo').textContent=info;
@@ -92,6 +98,7 @@ $('xGo').onclick=()=>{
     const [W,H]=xPixels(),blank=xKind==='colouring';$('xDone').textContent='Making the picture…';
     setTimeout(()=>{
       if(ap)png(X.patternCanvas(W,H),X.file()+`-pattern-${W}x${H}.png`);
+      else if(xSpiralPic()){const c=spiralPicture(W,H);if(c)png(c,`monotile-spiral-${W}x${H}.png`);else{$('xDone').textContent='The graphics card could not make the spiral picture, so the flat pattern is saved.';png(printCanvas(W,H,false,true),`monotile-pattern-${W}x${H}.png`);}}
       else png(printCanvas(W,H,blank,true),blank?`monotile-colouring-page-${W}x${H}.png`:`monotile-pattern-${W}x${H}.png`);},30);
   }
   else if(xKind==='tile')png(ap?X.tileCanvas():tileCanvas(),ap?X.file()+'-tile.png':'monotile.png');
@@ -159,14 +166,14 @@ function xLoad(){
   // a design just given its entry keeps what was set a moment ago
   const first=xFor===galleryKey()&&!o;xFor=key;if(first)return;
   const q=o&&typeof o==='object'?o:xStart;
-  xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;
+  xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;xSpiral=q.spiral!==false;
   for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=(k==='colouring'?XPAGES:XSIZES).some(z=>z[0]===v)?v:xStart.pick[k];}
   kitRead(q.kit);
   for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1','3'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
 }
 function xKeep(){
   const all=xAll(),key=xKey();xFor=key;delete all[key];
-  all[key]={kind:xKind,solid:xSolid,pick:{...xPick},kit:kitState(),v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+  all[key]={kind:xKind,solid:xSolid,spiral:xSpiral,pick:{...xPick},kit:kitState(),v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
   const ks=Object.keys(all);for(const k of ks.slice(0,Math.max(0,ks.length-200)))delete all[k];
   try{localStorage.setItem('monotile-export',JSON.stringify(all));}catch(e){}
 }

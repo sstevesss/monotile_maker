@@ -28,7 +28,7 @@ function sideAt(M,at){
   const g=toGrid(...at),o=single?{s:-1,t:I}:ownerAt(g[0],g[1]),near=Math.max(8,M.s*0.8);let best=null,bestD=near*near;
   for(const side of tileSides()){
     if(!single&&side.s!==o.s)continue;const pts=side.loop.edge||side.loop.pts;
-    for(const i of side.idx){const q=P(M,...ap(o.t,...pts[i])),dx=q[0]-at[0],dy=q[1]-at[1],d=dx*dx+dy*dy;if(d<bestD){bestD=d;best={side,t:o.t};}}
+    for(const i of side.idx){const q=PT(M,...ap(o.t,...pts[i])),dx=q[0]-at[0],dy=q[1]-at[1],d=dx*dx+dy*dy;if(d<bestD){bestD=d;best={side,t:o.t};}}
   }
   return best;
 }
@@ -69,7 +69,7 @@ let marks=null;
 // way round they match, the tile's turning points (numbered) and its mirror lines (dashed).
 function drawMatches(c,M,at){
   const hit=sideAt(M,at);if(!hit)return false;
-  const {side,t}=hit,pts=side.loop.edge||side.loop.pts,line=g=>side.idx.map(i=>P(M,...ap(g,...pts[i])));
+  const {side,t}=hit,pts=side.loop.edge||side.loop.pts,line=g=>side.idx.map(i=>PT(M,...ap(g,...pts[i])));
   if(!marks||marks.sh!==shapes()||marks.s!==side.s){marks=symmetryMarks(side.s);marks.sh=shapes();marks.s=side.s;}
   const own=line(t),lines=[own];
   if(side.nb.s===side.s){
@@ -78,7 +78,7 @@ function drawMatches(c,M,at){
   }
   const stroke=(l,w,col)=>{c.beginPath();l.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.lineWidth=w;c.strokeStyle=col;c.stroke();};
   c.lineCap=c.lineJoin='round';
-  for(const m of marks.mirrors){const a=P(M,...ap(t,...m[0])),b=P(M,...ap(t,...m[1]));c.setLineDash([7,6]);stroke([a,b],3.5,'rgba(0,0,0,.55)');stroke([a,b],1.6,'#fff');c.setLineDash([]);}
+  for(const m of marks.mirrors){const a=PT(M,...ap(t,...m[0])),b=PT(M,...ap(t,...m[1])),ab=spiralOn()?spLine(ap(t,...m[0]),ap(t,...m[1])):[a,b];c.setLineDash([7,6]);stroke(ab,3.5,'rgba(0,0,0,.55)');stroke(ab,1.6,'#fff');c.setLineDash([]);}
   for(const l of lines){
     stroke(l,7,'rgba(20,20,30,.55)');stroke(l,3.5,'#ffd23f');
     // an arrow part way along shows which end matches which
@@ -87,7 +87,7 @@ function drawMatches(c,M,at){
     c.fillStyle='#15161c';c.fill();
   }
   c.font='bold 11px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
-  for(const {p,k} of marks.turns){const q=P(M,...ap(t,...p));
+  for(const {p,k} of marks.turns){const q=PT(M,...ap(t,...p));
     c.beginPath();c.arc(q[0],q[1],8,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=2;c.strokeStyle='#15161c';c.stroke();
     c.fillStyle='#15161c';c.fillText(k,q[0],q[1]+0.5);}
   return true;
@@ -150,7 +150,7 @@ function drawMirrorMarks(c,M){
   if(drag){const now=performance.now();if(!drag.marks||now-drag.marksAt>150){drag.marks=mirrorRuns();drag.marksAt=now;}runs=drag.marks;}
   else runs=mirrorRuns();
   for(const {s,t} of copies)for(const [a,b] of runs[s]||[]){
-    const p=P(M,...ap(t,...a)),q=P(M,...ap(t,...b));
+    const p=PT(M,...ap(t,...a)),q=PT(M,...ap(t,...b));
     if(Math.hypot(q[0]-p[0],q[1]-p[1])>=36)mirrorMark(c,(p[0]+q[0])/2,(p[1]+q[1])/2);
   }
 }
@@ -163,10 +163,10 @@ function drawInnerMirrors(c,M){
   innerMaps();
   const marks=$('mirrorMarks').checked&&Math.sqrt(G.K*GRID.cellArea*Math.abs(M.a*M.d-M.b*M.c))>=60;
   for(const [a,b] of innerSegs){
-    const p=P(M,...ap(t,...a)),q=P(M,...ap(t,...b));
+    const p=PT(M,...ap(t,...a)),q=PT(M,...ap(t,...b)),pp=spiralOn()?spLine(ap(t,...a),ap(t,...b)):[p,q];
     c.save();c.setLineDash([7,6]);c.lineCap='round';
-    c.beginPath();c.moveTo(...p);c.lineTo(...q);c.lineWidth=3.2;c.strokeStyle='rgba(0,0,0,.45)';c.stroke();
-    c.beginPath();c.moveTo(...p);c.lineTo(...q);c.lineWidth=1.4;c.strokeStyle='#fff';c.stroke();c.restore();
+    c.beginPath();pp.forEach((x,i)=>i?c.lineTo(x[0],x[1]):c.moveTo(x[0],x[1]));c.lineWidth=3.2;c.strokeStyle='rgba(0,0,0,.45)';c.stroke();
+    c.beginPath();pp.forEach((x,i)=>i?c.lineTo(x[0],x[1]):c.moveTo(x[0],x[1]));c.lineWidth=1.4;c.strokeStyle='#fff';c.stroke();c.restore();
     if(marks&&Math.hypot(q[0]-p[0],q[1]-p[1])>=36)mirrorMark(c,(p[0]+q[0])/2,(p[1]+q[1])/2);
   }
 }

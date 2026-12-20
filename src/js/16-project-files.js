@@ -13,7 +13,7 @@
 const SAVE_V=5;   // the newest this page reads. A design saves as version 4, unless it holds a photo: then version 5 (design.pics, or design.picKept in autosaves), which older pages refuse as newer
 function wrapSave(mode,design,meta={}){
   const now=new Date().toISOString();
-  return {app:'monotile',v:design&&(design.pics||design.picKept)?5:4,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now}};
+  return {app:'monotile',v:design&&(design.pics||design.picKept)?5:4,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now,...(mode==='tiles'&&meta.spiral?{spiral:meta.spiral}:{})}};   // meta.spiral (07b): only once the Spiral view was used on this design; an older page ignores it
 }
 function upgradeSave(o){
   const bad=()=>{throw new Error('bad');},str=v=>typeof v==='string'?v.slice(0,200):null;
@@ -23,7 +23,7 @@ function upgradeSave(o){
   if(o.app==='monotile'&&(o.v===5||o.v===4||o.v===3)){
     if(!['tiles','aperiodic'].includes(o.mode)||!o.design||typeof o.design!=='object'||Array.isArray(o.design))bad();
     const m=o.meta&&typeof o.meta==='object'?o.meta:{};
-    return {app:'monotile',v:o.v===5?5:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved)}};
+    return {app:'monotile',v:o.v===5?5:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved),...(o.mode==='tiles'&&spiralRead(m.spiral)?{spiral:spiralRead(m.spiral)}:{})}};
   }
   // as before version 3: any other version number reads as version 2, none (or 0) as version 1
   if(o.app==='monotile'&&o.v){const {app,v,...design}=o;return {app:'monotile',v:4,mode:'tiles',design,meta};}
@@ -42,7 +42,7 @@ let tileMeta={};
 // pm: nothing = the whole design (files, My designs, the clipboard), with its pictures; 'light' = autosaves and the kept design of the other mode: the ids of the pictures only (they are kept apart, 08k);
 // 'none' = links: the photos are left out
 const project=(pm)=>{const art=pm==='none'?S.art.filter(r=>r.g.k!=='photo'):S.art,T=art===S.art?S:{...S,art};return wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(art.length||!plainLayers(S)?{art:{...artSave(art,!!G.fixed),...layersSave(T)}}:{}),...picFields(art,pm),
-  view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);};
+  view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},spiralOn()?{...tileMeta,spiral:{kind:spiral.kind,m:spiral.m,n:spiral.n,on:true}}:tileMeta);};   // (in the Spiral view the design is written as left in it, even if it was opened or begun flat)
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
   const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
@@ -72,7 +72,7 @@ function openProject(saved){
   setSlider('stretch',1); // designs from before Stretch are not stretched
   $('night').checked=!!(p.view&&p.view.night===1);  // P10: night tiles only when saved with the design
   for(const [id,v] of Object.entries(p.view||{}))if(id!=='night'&&$(id)&&num(v))setSlider(id,v);
-  tileMeta=w.meta;
+  tileMeta=w.meta;spiralOpen(w.meta.spiral);
   if(lost)say(lost===1?'A photo of this design could not be found on this computer, so it was left out.':lost+' photos of this design could not be found on this computer, so they were left out.',true);
 }
 // open any saved design from a file, switching editors if needed

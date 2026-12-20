@@ -124,14 +124,18 @@ function paintCursor(c,M,W,H){
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
     c.setLineDash(dash);c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
   // ghosts first, under the brush
-  if(guides&&!spiralOn()&&$('ghosts').checked&&t!=='pick'){
+  if(guides&&$('ghosts').checked&&t!=='pick'){
     const g=toGrid(...at),o=ownerAt(g[0],g[1]),local=ap(inv(o.t),g[0],g[1]),Js=innerMaps(),p=new Path2D();let n=0;
-    const items=single?shapes().map((_,s)=>({s,g:I})):instances(M,W,H);
+    const items=single?shapes().map((_,s)=>({s,g:I})):instancesSeen(M,W,H),spv=spiralOn(),cell=spv?spCellFn():null,c0=spv?cell(at[0],at[1]):1,seen=spv?new Set():null;
     outer:for(const it of items){if(it.s!==o.s)continue;
-      for(const J of Js){const q=P(M,...ap(it.g,...ap(J,...local)));
+      for(const J of Js){const q=PT(M,...ap(it.g,...ap(J,...local)));
         if(Math.abs(q[0]-at[0])<1&&Math.abs(q[1]-at[1])<1)continue;
-        if(q[0]<-r||q[1]<-r||q[0]>W+r||q[1]>H+r)continue;
-        if(++n>GHOSTS_MAX)break outer;p.moveTo(q[0]+r,q[1]);p.arc(q[0],q[1],r,0,2*Math.PI);}}
+        // (the Spiral view: a ring is as big there as the brush is, so it grows and shrinks with the cells; none on a tile under 12 px, and each place once)
+        const rq=spv?r*cell(q[0],q[1])/c0:r;
+        if(spv&&(!(rq>=1.2)||cell(q[0],q[1])*spTileEdge()<SP_TILE_MIN||!(rq<W)))continue;
+        if(q[0]<-rq||q[1]<-rq||q[0]>W+rq||q[1]>H+rq)continue;
+        if(spv){const k=Math.round(q[0]*2)+','+Math.round(q[1]*2);if(seen.has(k))continue;seen.add(k);}
+        if(++n>GHOSTS_MAX)break outer;p.moveTo(q[0]+rq,q[1]);p.arc(q[0],q[1],rq,0,2*Math.PI);}}
     if(n&&n<=GHOSTS_MAX)look(p,[],0.5);
     paintCursor.ghosts=n<=GHOSTS_MAX?n:0;
   }else paintCursor.ghosts=0;

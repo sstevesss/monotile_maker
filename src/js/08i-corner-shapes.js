@@ -48,14 +48,17 @@ function cornerTo(g){
 var corners=null;  // the corners placed so far: {pts (grid, flat), c (the ink)}
 // Shift: the edge from the last corner runs at a multiple of 15 degrees on the screen
 function cornerSnap(M,at){
-  const p=corners.pts,n=p.length>>1,l=P(M,p[2*n-2],p[2*n-1]),dx=at[0]-l[0],dy=at[1]-l[1],d=Math.hypot(dx,dy);
+  const p=corners.pts,n=p.length>>1,l=PT(M,p[2*n-2],p[2*n-1]),dx=at[0]-l[0],dy=at[1]-l[1],d=Math.hypot(dx,dy);
   const a=Math.round(Math.atan2(dy,dx)/(Math.PI/12))*(Math.PI/12);return [l[0]+d*Math.cos(a),l[1]+d*Math.sin(a)];
 }
 // a press with Corners (from paintDown, after the layer checks): adds a corner, or closes the shape
 function cornersDown(g){
-  const M=drag.M,shift=drag.shift,c=drag.ink;drag=null;let at=P(M,...g);
+  const M=drag.M,shift=drag.shift,c=drag.ink;drag=null;
+  // (the Spiral view: this corner is taken in the copy of the pointer's point that lies nearest the last corner, so a shape round the centre stays one piece)
+  if(corners&&spiralOn())g=spNear(g,[corners.pts[corners.pts.length-2],corners.pts[corners.pts.length-1]]);
+  let at=PT(M,...g);
   if(!corners){corners={pts:[g[0],g[1]],c};redraw();return;}
-  const p=corners.pts,n=p.length>>1,first=P(M,p[0],p[1]),last=P(M,p[2*n-2],p[2*n-1]);
+  const p=corners.pts,n=p.length>>1,first=PT(M,p[0],p[1]),last=PT(M,p[2*n-2],p[2*n-1]);
   if(n>=3&&Math.hypot(at[0]-first[0],at[1]-first[1])<=CORNER_SNAP){cornersClose();return;}
   if(Math.hypot(at[0]-last[0],at[1]-last[1])<=4){if(n>=3)cornersClose();return;}  // the second click of a double click
   if(shift){at=cornerSnap(M,at);g=toGridM(M,...at);}
@@ -86,12 +89,13 @@ function cornersKey(e){
 function cornersDraw(c,M){
   if(!corners)return;
   if(tool!=='paint'||paintTool!=='poly'){corners=null;return;}
-  const p=corners.pts,n=p.length>>1,pts=[];for(let i=0;i<n;i++)pts.push(P(M,p[2*i],p[2*i+1]));
+  const p=corners.pts,n=p.length>>1,pts=[],spv=spiralOn(),lat=[];for(let i=0;i<n;i++){pts.push(PT(M,p[2*i],p[2*i+1]));lat.push([p[2*i],p[2*i+1]]);}
   let at=hover&&!drag?hover:null;
   const shut=at&&n>=3&&Math.hypot(at[0]-pts[0][0],at[1]-pts[0][1])<=CORNER_SNAP;
   if(at&&!shut&&corners.shift)at=cornerSnap(M,at);
   const all=at&&!shut?pts.concat([at]):pts,path=new Path2D();
-  all.forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));
+  if(spv){const L=lat.slice();if(at&&!shut)L.push(spNear(toGrid(...at),lat[lat.length-1]));spPoly(L).forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));}   // the edges bend with the pattern
+  else all.forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));
   c.save();c.lineCap=c.lineJoin='round';
   const col=inkLook(corners.c);
   if($('filled').checked){const f=new Path2D(path);f.closePath();c.globalAlpha=0.35;c.fillStyle=col;c.fill(f);c.globalAlpha=1;

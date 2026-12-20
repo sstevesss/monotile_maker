@@ -34,7 +34,12 @@ function tileFill(s){const c=G.fixed?COLS[G.kinds[s].shape][G.kinds[s].c]:S.coun
 function nightOn(){const n=document.getElementById('night');return !!(n&&n.checked);}
 function instances(M,W,H){
   const cs=[[0,0],[W,0],[0,H],[W,H]].map(p=>{const det=M.a*M.d-M.b*M.c,x=p[0]-M.e,y=p[1]-M.f;return [(M.d*x-M.c*y)/det,(-M.b*x+M.a*y)/det];});
-  const x0=Math.min(...cs.map(p=>p[0])),x1=Math.max(...cs.map(p=>p[0])),y0=Math.min(...cs.map(p=>p[1])),y1=Math.max(...cs.map(p=>p[1]));
+  return instancesBox(Math.min(...cs.map(p=>p[0])),Math.max(...cs.map(p=>p[0])),Math.min(...cs.map(p=>p[1])),Math.max(...cs.map(p=>p[1])));
+}
+// the copies for marks drawn over the picture: on the Spiral view the ones lying in a box of lattice that holds what is on screen (07b); render uses instances
+const instancesSeen=(M,W,H)=>spiralOn()?spInstances():instances(M,W,H);
+// every copy of every tile that can touch the lattice box x0..x1, y0..y1: {s, g: the map from the tile's own place}
+function instancesBox(x0,x1,y0,y1){
   const out=[];
   shapes().forEach((loops,s)=>{
     const all=loops.flatMap(l=>l.pts);if(!all.length)return;
@@ -185,10 +190,10 @@ function draw(hoverOnly){
   }
   if(!spv&&lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
   // pointing at an edge with Push, Grow or Carve shows the edge it must match, turning points and mirrors
-  if(!spv&&hover&&guides&&!drag&&!lassoOn&&!spaceHeld&&SCULPT[tool]&&tool!=='curve'&&!$('morph').checked)drawMatches(ctx,M,hover);
+  if(hover&&guides&&!drag&&!lassoOn&&!spaceHeld&&SCULPT[tool]&&tool!=='curve'&&!$('morph').checked)drawMatches(ctx,M,hover);
   // the small M on mirror edges (kept while sculpting; not while painting or panning)
-  if(!spv&&guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
-  if(!spv&&guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
+  if(guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
+  if(guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
   // Curves: the points, handles and partner sides
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
   if(tool==='paint'&&!lassoOn&&!spaceHeld&&!$('morph').checked)gradHandles(ctx,M);  // P6.5: the last gradient fill's handles

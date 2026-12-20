@@ -898,6 +898,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-cmd="clear" title="Rub out everything painted. The shape stays, and Undo brings the paint back">Clear drawing</button>
       <button class="tiles-only" data-proxy="exploreBtn" title="Fit the tile to a shape of your own, take it into eight characters, or replay your editing">Explore</button>
       <button class="tiles-only" data-cmd="one" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
+      <button class="tiles-only" data-cmd="spiral" title="Roll the pattern up into a spiral you can still draw, push and select on. Press again to go back to the flat pattern">Spiral view</button>
       <button data-cmd="guides" title="Hide or show the outlines">Hide or show outlines</button>
       <button data-cmd="night" title="Dark tiles, so neon paint glows">Night tiles</button>
       <button class="aper-only" data-cmd="pan" title="Drag with one finger to move the pattern (two fingers always do). Push goes back to shaping">Move the pattern</button>
@@ -976,6 +977,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <div id="xMain">
       <div id="xPreview"><img id="xImg" alt="Preview"><p id="xInfo"></p><p id="xMaker"></p></div>
       <div id="xOpts">
+        <div class="seg" id="xSp" data-for="pattern" role="group" aria-label="Which picture" style="display:none"><button data-xsp="spiral" aria-pressed="true" title="Save the Spiral view as it looks on screen, filled out to the size you pick">Spiral</button><button data-xsp="flat" aria-pressed="false" title="Save the ordinary flat pattern, without the spiral">Flat pattern</button></div>
         <label class="row" data-for="pattern colouring">Size <select id="xSize"></select></label>
         <label class="row tiles-only" data-for="tile svg 3d">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
         <div class="tiles-only" data-for="svg 3d kit" data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>

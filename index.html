@@ -898,6 +898,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <button data-cmd="clear" title="Rub out everything painted. The shape stays, and Undo brings the paint back">Clear drawing</button>
       <button class="tiles-only" data-proxy="exploreBtn" title="Fit the tile to a shape of your own, take it into eight characters, or replay your editing">Explore</button>
       <button class="tiles-only" data-cmd="one" title="Show only the tile itself, or the whole pattern">One tile / whole pattern</button>
+      <button class="tiles-only" data-cmd="spiral" title="Roll the pattern up into a spiral you can still draw, push and select on. Press again to go back to the flat pattern">Spiral view</button>
       <button data-cmd="guides" title="Hide or show the outlines">Hide or show outlines</button>
       <button data-cmd="night" title="Dark tiles, so neon paint glows">Night tiles</button>
       <button class="aper-only" data-cmd="pan" title="Drag with one finger to move the pattern (two fingers always do). Push goes back to shaping">Move the pattern</button>
@@ -976,6 +977,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <div id="xMain">
       <div id="xPreview"><img id="xImg" alt="Preview"><p id="xInfo"></p><p id="xMaker"></p></div>
       <div id="xOpts">
+        <div class="seg" id="xSp" data-for="pattern" role="group" aria-label="Which picture" style="display:none"><button data-xsp="spiral" aria-pressed="true" title="Save the Spiral view as it looks on screen, filled out to the size you pick">Spiral</button><button data-xsp="flat" aria-pressed="false" title="Save the ordinary flat pattern, without the spiral">Flat pattern</button></div>
         <label class="row" data-for="pattern colouring">Size <select id="xSize"></select></label>
         <label class="row tiles-only" data-for="tile svg 3d">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
         <div class="tiles-only" data-for="svg 3d kit" data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
@@ -2447,7 +2449,12 @@ function tileFill(s){const c=G.fixed?COLS[G.kinds[s].shape][G.kinds[s].c]:S.coun
 function nightOn(){const n=document.getElementById('night');return !!(n&&n.checked);}
 function instances(M,W,H){
   const cs=[[0,0],[W,0],[0,H],[W,H]].map(p=>{const det=M.a*M.d-M.b*M.c,x=p[0]-M.e,y=p[1]-M.f;return [(M.d*x-M.c*y)/det,(-M.b*x+M.a*y)/det];});
-  const x0=Math.min(...cs.map(p=>p[0])),x1=Math.max(...cs.map(p=>p[0])),y0=Math.min(...cs.map(p=>p[1])),y1=Math.max(...cs.map(p=>p[1]));
+  return instancesBox(Math.min(...cs.map(p=>p[0])),Math.max(...cs.map(p=>p[0])),Math.min(...cs.map(p=>p[1])),Math.max(...cs.map(p=>p[1])));
+}
+// the copies for marks drawn over the picture: on the Spiral view the ones lying in a box of lattice that holds what is on screen (07b); render uses instances
+const instancesSeen=(M,W,H)=>spiralOn()?spInstances():instances(M,W,H);
+// every copy of every tile that can touch the lattice box x0..x1, y0..y1: {s, g: the map from the tile's own place}
+function instancesBox(x0,x1,y0,y1){
   const out=[];
   shapes().forEach((loops,s)=>{
     const all=loops.flatMap(l=>l.pts);if(!all.length)return;
@@ -2598,10 +2605,10 @@ function draw(hoverOnly){
   }
   if(!spv&&lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
   // pointing at an edge with Push, Grow or Carve shows the edge it must match, turning points and mirrors
-  if(!spv&&hover&&guides&&!drag&&!lassoOn&&!spaceHeld&&SCULPT[tool]&&tool!=='curve'&&!$('morph').checked)drawMatches(ctx,M,hover);
+  if(hover&&guides&&!drag&&!lassoOn&&!spaceHeld&&SCULPT[tool]&&tool!=='curve'&&!$('morph').checked)drawMatches(ctx,M,hover);
   // the small M on mirror edges (kept while sculpting; not while painting or panning)
-  if(!spv&&guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
-  if(!spv&&guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
+  if(guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
+  if(guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
   // Curves: the points, handles and partner sides
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
   if(tool==='paint'&&!lassoOn&&!spaceHeld&&!$('morph').checked)gradHandles(ctx,M);  // P6.5: the last gradient fill's handles
@@ -2625,7 +2632,7 @@ const say=(t,stay)=>{const st=$('status');clearTimeout(sayTimer);st.classList.re
   if(!t)return;const s=document.createElement('span');s.textContent=t;st.append(s);
   if(!stay)sayTimer=setTimeout(()=>{st.classList.add('gone');sayTimer=setTimeout(()=>{st.innerHTML='';st.classList.remove('gone');},650);},Math.min(9000,2500+45*t.length));};
 
-// ---------- Phase 18a: a rough Spiral view (branch spiral-view) ----------
+// ---------- Phases 18a and 18b: the Spiral view (branch spiral-view) ----------
 // The design, S, Undo, saving and exports do not know about it. Only draw() (below, and 07) and the way from a screen point to the
 // lattice (toGrid and screen, 05) do. The pattern is rolled up by the complex logarithm: a screen point q (centre = 0) goes to
 // w = log q = (a, b) = (log |q|, arg q); the flat plane is then (a + ib) * k, with k chosen so that one turn round (b by 2 pi) is
@@ -2678,10 +2685,11 @@ function spStep(which,dir){
 }
 // --- the map ------------------------------------------------------------------------------------------------------------
 // everything the map needs, from the view: the sliders, the pan and the choice of kind, m and n
-function spPar(){
+// ov: a picture to be saved, {cw, ch, f}: its size in pixels and f, how much bigger than the screen's own units it is (the same view, filled out to its shape)
+function spPar(ov){
   spFix();
-  const cw=cv.clientWidth,ch=cv.clientHeight,B=basis(0),u=spiral.m*G.W,v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  return {cw,ch,R:Math.min(cw,ch)/2,z:val('zoom')/32,mx:cw/2+panX,my:ch/2+panY,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
+  const cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W,v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
+  return {cw,ch,R:Math.min(cw,ch)/2,z:val('zoom')/32,mx:cw/2+panX*pf,my:ch/2+panY*pf,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
     rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2};
 }
 // screen point -> w = (a, b) and the derivative dw/dq (complex) of the logarithm there
@@ -2707,6 +2715,20 @@ function spiralToGrid(px,py){
   }
   return L;
 }
+// the copies of the tiles that can be seen: the lattice box round the screen points where a tile is still at least 12 px across (what is
+// smaller is not worth a mark), made into copies by instancesBox (07). One box holds a whole turn of the spiral, so every copy is in it once or twice.
+const SP_TILE_MIN=12;
+function spTileEdge(){return Math.sqrt(G.K/S.count*GRID.cellArea);}   // a tile's edge in cell edges
+function spInstances(){
+  const P=spPar(),kk=Math.hypot(P.k[0],P.k[1]),te=spTileEdge();let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;
+  for(let i=0;i<=12;i++)for(let j=0;j<=8;j++){
+    const w=spW(P,P.cw*i/12,P.ch*j/8),v=te/(kk*Math.hypot(w.dr,w.di)/w.sc);if(!(v>=SP_TILE_MIN)||!isFinite(v))continue;
+    const L=spLat(P,w);if(L[0]<x0)x0=L[0];if(L[0]>x1)x1=L[0];if(L[1]<y0)y0=L[1];if(L[1]>y1)y1=L[1];}
+  if(x1<x0)return [];
+  const pad=G.W+G.H;return instancesBox(x0-pad,x1+pad,y0-pad,y1+pad);
+}
+// the size of a cell, in screen pixels, at a screen point (the ghost rings of the brush grow and shrink with it)
+function spCellFn(){const P=spPar(),kk=Math.hypot(P.k[0],P.k[1]);return (x,y)=>{const w=spW(P,x,y);return 1/(kk*Math.hypot(w.dr,w.di)/w.sc);};}
 // the place for putting things in the view: beside the centre, or the middle of the screen when the centre is panned well away
 function spViewMid(){const P=spPar(),sc=P.R*P.z,mid=[P.cw/2,P.ch/2];
   if(Math.min(...(P.two?[-P.c,P.c]:[0]).map(o=>Math.hypot(mid[0]-P.mx-o*sc,mid[1]-P.my)))>0.5*sc)return mid;
@@ -2801,10 +2823,10 @@ var spGL=null,spAtlas=null,spFailed=false;
 const SP_VS='#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.0,1.0);}';
 const SP_FS=`#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D uTex;uniform vec2 uView;uniform float uDpr,uSc,uRot,uTwo,uC;uniform vec2 uMid,uK,uMidL,uInvP;uniform vec4 uBi;uniform vec3 uBg;
+uniform sampler2D uTex;uniform vec2 uView;uniform float uDpr,uSc,uRot,uTwo,uC;uniform vec2 uMid,uK,uMidL,uInvP,uOff;uniform vec4 uBi;uniform vec3 uBg;
 out vec4 o;
 void main(){
-  vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uDpr;
+  vec2 p=vec2(gl_FragCoord.x+uOff.x,uView.y-gl_FragCoord.y+uOff.y)/uDpr;
   vec2 q=(p-uMid)/uSc,dw;float a,b;
   if(uTwo<0.5){float r2=max(dot(q,q),1e-30);a=0.5*log(r2);b=atan(q.y,q.x);dw=vec2(q.x,-q.y)/r2;}
   else{vec2 n=q+vec2(uC,0.0),d=q-vec2(uC,0.0);float n2=max(dot(n,n),1e-30),d2=max(dot(d,d),1e-30);
@@ -2827,7 +2849,7 @@ function spiralGL(){
     const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
     const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,SP_VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,SP_FS));gl.linkProgram(pr);
     if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
-    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg'])U[n]=gl.getUniformLocation(pr,n);
+    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg','uOff'])U[n]=gl.getUniformLocation(pr,n);
     const tex=gl.createTexture(),an=gl.getExtension('EXT_texture_filter_anisotropic');
     c.addEventListener('webglcontextlost',e=>{e.preventDefault();spGL=null;spAtlas=null;if(spiralOn()){spiralOff();say('The graphics card let go of the Spiral view, so the flat view is back.');}});
     // no graphics card (the browser's own software WebGL): the shader is drawn at half size and enlarged, or a frame takes 40 ms or more
@@ -2864,32 +2886,64 @@ function spiralAtlas(P,dpr){
   Object.assign(at,{cellpx,key,G,lines,w,h,ver:(at.ver||0)+1});
   return at;
 }
+// the atlas canvas handed to the graphics card as the repeating, mipmapped texture
+function spUpload(g,cvs,key){
+  const gl=g.gl;
+  gl.bindTexture(gl.TEXTURE_2D,g.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cvs);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  if(g.an)gl.texParameterf(gl.TEXTURE_2D,g.an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(g.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  g.upKey=key;g.upVer=key&&key.ver;
+}
+// the program and all its numbers for a view P, drawn w x h pixels (dpr of them to a unit of P), the piece of the picture that starts at ox, oy
+function spSetUp(g,P,w,h,dpr,ox,oy){
+  const {gl,U}=g,T=spTable(),B=P.B,id=1/P.det,bg=rgbOf(nightOn()?'#0a0a0e':'#ffffff').map(v=>v/255);
+  gl.viewport(0,0,w,h);gl.useProgram(g.pr);gl.bindVertexArray(g.vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.tex);
+  gl.uniform1i(U.uTex,0);gl.uniform2f(U.uView,w,h);gl.uniform1f(U.uDpr,dpr);gl.uniform1f(U.uSc,P.R*P.z);gl.uniform1f(U.uRot,P.rot);gl.uniform1f(U.uTwo,P.two?1:0);gl.uniform1f(U.uC,P.c);
+  gl.uniform2f(U.uMid,P.mx,P.my);gl.uniform2f(U.uK,P.k[0],P.k[1]);gl.uniform2f(U.uMidL,P.mid,P.mid);gl.uniform2f(U.uInvP,1/(T.PW*G.W),1/(T.PH*G.H));
+  gl.uniform4f(U.uBi,B.d*id,-B.c*id,-B.b*id,B.a*id);gl.uniform3f(U.uBg,bg[0],bg[1],bg[2]);gl.uniform2f(U.uOff,ox,oy);
+}
+// A picture of the Spiral view to save, W x H pixels: the view as it is on screen, filled out to this shape about the same middle (like
+// printCanvas for the flat pattern). Its own atlas, as fine as the picture needs up to what the graphics card and memory allow (the
+// screen's atlas is not touched); the picture is drawn in tiles of at most 2048 a side, each worked out from its place in the whole
+// picture, so there are no seams whatever the size. null when the graphics card cannot. opts.lines: draw the grid lines (default: the Lines switch); opts.tile: the side of a tile (the checks use others).
+function spiralPicture(W,H,opts){
+  opts=opts||{};const g=spiralGL();if(!g)return null;
+  const gl=g.gl,f=Math.min(W,H)/Math.min(cv.clientWidth||W,cv.clientHeight||H),P=spPar({cw:W,ch:H,f}),T=spTable(),B=P.B;
+  const side=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192),l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,LH=T.PH*G.H,
+    cap=Math.min(side/(LW*l1),side/(LH*l2)),need=Math.max(spNeed(P,1),1),cellpx=Math.max(1,Math.min(cap,Math.ceil(need*1.25)));
+  const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*G.H)),aw=T.PW*Wpx,ah=T.PH*Hpx;
+  const at=document.createElement('canvas'),lines=opts.lines!==undefined?opts.lines:$('lines').checked;at.width=aw;at.height=ah;
+  const M={a:(Wpx-1e-6)/G.W,b:0,c:0,d:(Hpx-1e-6)/G.H,e:0,f:0,s:cellpx};
+  freshCache=new Map();freshPx=0;
+  try{render(at.getContext('2d'),M,aw,ah,1,{lines,blank:false,morph:false,fresh:true});}
+  finally{for(const t of freshCache.values())letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
+  const out=document.createElement('canvas');out.width=W;out.height=H;const o=out.getContext('2d'),TS=opts.tile||2048;
+  spUpload(g,at,null);
+  for(let oy=0;oy<H;oy+=TS)for(let ox=0;ox<W;ox+=TS){
+    const tw=Math.min(TS,W-ox),th=Math.min(TS,H-oy);
+    if(g.c.width!==tw||g.c.height!==th){g.c.width=tw;g.c.height=th;}
+    spSetUp(g,P,tw,th,1,ox,oy);gl.drawArrays(gl.TRIANGLES,0,3);o.drawImage(g.c,ox,oy);
+  }
+  letGoCv(at);g.upKey=null;g.upVer=0;   // the screen's atlas is handed over again at the next frame
+  return out;
+}
 function spiralScene(W,H,dpr){
   const g=spiralGL();
   if(!g){spiralOff();say(spFailed?'The Spiral view needs WebGL 2, and this browser or computer does not have it, so the flat view is back.':'The graphics card let go of the Spiral view, so the flat view is back.');return false;}
   const {gl,U}=g,P=spPar(),T=spTable(),at=spiralAtlas(P,dpr),sc=g.soft?0.5:1,w=Math.max(1,Math.round(cv.width*sc)),h=Math.max(1,Math.round(cv.height*sc));
   if(g.c.width!==w||g.c.height!==h){g.c.width=w;g.c.height=h;}
-  if(g.upKey!==at||g.upVer!==at.ver){
-    gl.bindTexture(gl.TEXTURE_2D,g.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,at.cv);gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    if(g.an)gl.texParameterf(gl.TEXTURE_2D,g.an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(g.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-    g.upKey=at;g.upVer=at.ver;
-  }
-  gl.viewport(0,0,w,h);gl.useProgram(g.pr);gl.bindVertexArray(g.vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.tex);
-  const B=P.B,id=1/P.det,bg=rgbOf(nightOn()?'#0a0a0e':'#ffffff').map(v=>v/255);
-  gl.uniform1i(U.uTex,0);gl.uniform2f(U.uView,w,h);gl.uniform1f(U.uDpr,w/W);gl.uniform1f(U.uSc,P.R*P.z);gl.uniform1f(U.uRot,P.rot);gl.uniform1f(U.uTwo,P.two?1:0);gl.uniform1f(U.uC,P.c);
-  gl.uniform2f(U.uMid,P.mx,P.my);gl.uniform2f(U.uK,P.k[0],P.k[1]);gl.uniform2f(U.uMidL,P.mid,P.mid);gl.uniform2f(U.uInvP,1/(T.PW*G.W),1/(T.PH*G.H));
-  gl.uniform4f(U.uBi,B.d*id,-B.c*id,-B.b*id,B.a*id);gl.uniform3f(U.uBg,bg[0],bg[1],bg[2]);
+  if(g.upKey!==at||g.upVer!==at.ver)spUpload(g,at.cv,at);
+  spSetUp(g,P,w,h,w/W,0,0);
   gl.drawArrays(gl.TRIANGLES,0,3);
   ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='copy';ctx.imageSmoothingEnabled=true;ctx.drawImage(g.c,0,0,cv.width,cv.height);ctx.globalCompositeOperation='source-over';
   return true;
 }
 function spiralOff(){spiral.on=false;if(typeof spiralSync==='function')spiralSync();redraw();}
 // --- turning it on and off, and the small bar ------------------------------------------------------------------------------
-// Works: Push, Grow, Carve, Brush, Eraser, Shapes, Stamp, Fill, Pick, Undo. Left out quietly while it is on: matching-edge marks, mirror
-// marks, ghost cursors, A/B letters, Select, Curves and gradient handles, the lasso fit and Follow the thread. One tile view and
+// Works: every drawing tool, Select, Curves and gradient handles, photos, the matching-edge and mirror marks, the brush's ghosts, Corners, Undo,
+// and saving the pattern picture as a spiral (spiralPicture). Left out: the A/B letters and the lasso fit. Follow the thread, One tile view and
 // Metamorphosis turn it off (and it turns them off); the never-repeating tab has no button for it.
 const SP_FLAT_NEEDED='Follow the thread needs the flat view, so it is back.';
 function spiralSet(on){
@@ -2906,12 +2960,47 @@ function spiralNeedsFlat(){if(!spiralOn())return;spiral.on=false;spiralSync();sa
 function spiralSync(){
   const on=!!spiral.on;$('spBar').hidden=!on;
   if(typeof viewSync==='function')viewSync();
-  if(!on)return;
+  if(!on){spiralKeep();return;}
   spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings';
   document.querySelectorAll('[data-spkind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.spkind===spiral.kind));
   $('spM').textContent=spiral.m;$('spN').textContent=rings?'':spiral.n;$('spTwist').hidden=rings;
   const can=(i,d)=>l.some(p=>(p[i]-[spiral.m,spiral.n][i])*d>0);
   $('spMm').disabled=!can(0,-1);$('spMp').disabled=!can(0,1);$('spNm').disabled=!can(1,-1);$('spNp').disabled=!can(1,1);
+  spiralKeep();
+}
+// --- remembered ---------------------------------------------------------------------------------------------------------------
+// On this device: the last kind, Arms and Twist (localStorage monotile-spiral, {kind, m, n}), used when a page starts and the Spiral view is turned on.
+// With a design: tileMeta.spiral {kind, m, n, on} (16), written to its files, autosave and My designs entry only once the Spiral view has been
+// used on that design (the wrapper's meta, so no new file version: an older page ignores it); a design left in the Spiral view opens in it.
+// Neither is in Undo, links do not carry it and the My designs picture stays flat.
+const SP_STORE='monotile-spiral';
+var spApplying=false;
+// strictly: null for anything that is not a good kind with whole m and n in range (a bad value is ignored, the design still opens)
+function spiralRead(o){
+  if(!o||typeof o!=='object'||Array.isArray(o))return null;
+  const k=o.kind,m=o.m,n=o.n;
+  if(!['one','two','rings'].includes(k)||!Number.isInteger(m)||!Number.isInteger(n)||m<1||m>12||n<-12||n>12)return null;
+  if(k==='rings'?n!==0:n===0)return null;
+  return {kind:k,m,n,on:o.on===true};
+}
+function spiralApply(r){spiral.kind=r.kind;spiral.wm=spiral.m=r.m;spiral.wn=spiral.n=r.n;spiral.fixKey=null;}
+try{const r=spiralRead(JSON.parse(localStorage.getItem(SP_STORE)));if(r)spiralApply(r);}catch(e){}
+// from spiralSync: what the view is now, kept for the device and for the design on screen
+function spiralKeep(){
+  if(spApplying||aperOn())return;
+  const on=!!spiral.on;
+  if(on){try{localStorage.setItem(SP_STORE,JSON.stringify({kind:spiral.kind,m:spiral.m,n:spiral.n}));}catch(e){}}
+  if(typeof tileMeta==='undefined'||!(on||tileMeta.spiral))return;   // a design that never used it carries nothing
+  const now={kind:spiral.kind,m:spiral.m,n:spiral.n,on};
+  if(tileMeta.spiral&&JSON.stringify(tileMeta.spiral)===JSON.stringify(now))return;
+  tileMeta.spiral=now;if(typeof autosave==='function')autosave();
+}
+// a design was opened (openProject): back in the Spiral view it was left in; any other design leaves the view as it is
+function spiralOpen(r){
+  if(!r||aperOn())return;
+  spApplying=true;
+  try{spiralApply(r);if(r.on){if(spiral.on){spFix();spiralSync();redraw();}else spiralSet(true);}}   // (a design left flat never turns the view off: Two tiles and My designs open designs while it is on)
+  finally{spApplying=false;}
 }
 document.querySelectorAll('[data-spkind]').forEach(b=>{b.onclick=()=>{spKind(b.dataset.spkind);spiralSync();redraw();};});
 [['spMm','m',-1],['spMp','m',1],['spNm','n',-1],['spNp','n',1]].forEach(([id,w,d])=>{$(id).onclick=()=>{spStep(w,d);spiralSync();redraw();};});
@@ -6324,14 +6413,17 @@ function cornerTo(g){
 var corners=null;  // the corners placed so far: {pts (grid, flat), c (the ink)}
 // Shift: the edge from the last corner runs at a multiple of 15 degrees on the screen
 function cornerSnap(M,at){
-  const p=corners.pts,n=p.length>>1,l=P(M,p[2*n-2],p[2*n-1]),dx=at[0]-l[0],dy=at[1]-l[1],d=Math.hypot(dx,dy);
+  const p=corners.pts,n=p.length>>1,l=PT(M,p[2*n-2],p[2*n-1]),dx=at[0]-l[0],dy=at[1]-l[1],d=Math.hypot(dx,dy);
   const a=Math.round(Math.atan2(dy,dx)/(Math.PI/12))*(Math.PI/12);return [l[0]+d*Math.cos(a),l[1]+d*Math.sin(a)];
 }
 // a press with Corners (from paintDown, after the layer checks): adds a corner, or closes the shape
 function cornersDown(g){
-  const M=drag.M,shift=drag.shift,c=drag.ink;drag=null;let at=P(M,...g);
+  const M=drag.M,shift=drag.shift,c=drag.ink;drag=null;
+  // (the Spiral view: this corner is taken in the copy of the pointer's point that lies nearest the last corner, so a shape round the centre stays one piece)
+  if(corners&&spiralOn())g=spNear(g,[corners.pts[corners.pts.length-2],corners.pts[corners.pts.length-1]]);
+  let at=PT(M,...g);
   if(!corners){corners={pts:[g[0],g[1]],c};redraw();return;}
-  const p=corners.pts,n=p.length>>1,first=P(M,p[0],p[1]),last=P(M,p[2*n-2],p[2*n-1]);
+  const p=corners.pts,n=p.length>>1,first=PT(M,p[0],p[1]),last=PT(M,p[2*n-2],p[2*n-1]);
   if(n>=3&&Math.hypot(at[0]-first[0],at[1]-first[1])<=CORNER_SNAP){cornersClose();return;}
   if(Math.hypot(at[0]-last[0],at[1]-last[1])<=4){if(n>=3)cornersClose();return;}  // the second click of a double click
   if(shift){at=cornerSnap(M,at);g=toGridM(M,...at);}
@@ -6362,12 +6454,13 @@ function cornersKey(e){
 function cornersDraw(c,M){
   if(!corners)return;
   if(tool!=='paint'||paintTool!=='poly'){corners=null;return;}
-  const p=corners.pts,n=p.length>>1,pts=[];for(let i=0;i<n;i++)pts.push(P(M,p[2*i],p[2*i+1]));
+  const p=corners.pts,n=p.length>>1,pts=[],spv=spiralOn(),lat=[];for(let i=0;i<n;i++){pts.push(PT(M,p[2*i],p[2*i+1]));lat.push([p[2*i],p[2*i+1]]);}
   let at=hover&&!drag?hover:null;
   const shut=at&&n>=3&&Math.hypot(at[0]-pts[0][0],at[1]-pts[0][1])<=CORNER_SNAP;
   if(at&&!shut&&corners.shift)at=cornerSnap(M,at);
   const all=at&&!shut?pts.concat([at]):pts,path=new Path2D();
-  all.forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));
+  if(spv){const L=lat.slice();if(at&&!shut)L.push(spNear(toGrid(...at),lat[lat.length-1]));spPoly(L).forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));}   // the edges bend with the pattern
+  else all.forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));
   c.save();c.lineCap=c.lineJoin='round';
   const col=inkLook(corners.c);
   if($('filled').checked){const f=new Path2D(path);f.closePath();c.globalAlpha=0.35;c.fillStyle=col;c.fill(f);c.globalAlpha=1;
@@ -7274,7 +7367,7 @@ function sideAt(M,at){
   const g=toGrid(...at),o=single?{s:-1,t:I}:ownerAt(g[0],g[1]),near=Math.max(8,M.s*0.8);let best=null,bestD=near*near;
   for(const side of tileSides()){
     if(!single&&side.s!==o.s)continue;const pts=side.loop.edge||side.loop.pts;
-    for(const i of side.idx){const q=P(M,...ap(o.t,...pts[i])),dx=q[0]-at[0],dy=q[1]-at[1],d=dx*dx+dy*dy;if(d<bestD){bestD=d;best={side,t:o.t};}}
+    for(const i of side.idx){const q=PT(M,...ap(o.t,...pts[i])),dx=q[0]-at[0],dy=q[1]-at[1],d=dx*dx+dy*dy;if(d<bestD){bestD=d;best={side,t:o.t};}}
   }
   return best;
 }
@@ -7315,7 +7408,7 @@ let marks=null;
 // way round they match, the tile's turning points (numbered) and its mirror lines (dashed).
 function drawMatches(c,M,at){
   const hit=sideAt(M,at);if(!hit)return false;
-  const {side,t}=hit,pts=side.loop.edge||side.loop.pts,line=g=>side.idx.map(i=>P(M,...ap(g,...pts[i])));
+  const {side,t}=hit,pts=side.loop.edge||side.loop.pts,line=g=>side.idx.map(i=>PT(M,...ap(g,...pts[i])));
   if(!marks||marks.sh!==shapes()||marks.s!==side.s){marks=symmetryMarks(side.s);marks.sh=shapes();marks.s=side.s;}
   const own=line(t),lines=[own];
   if(side.nb.s===side.s){
@@ -7324,7 +7417,7 @@ function drawMatches(c,M,at){
   }
   const stroke=(l,w,col)=>{c.beginPath();l.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.lineWidth=w;c.strokeStyle=col;c.stroke();};
   c.lineCap=c.lineJoin='round';
-  for(const m of marks.mirrors){const a=P(M,...ap(t,...m[0])),b=P(M,...ap(t,...m[1]));c.setLineDash([7,6]);stroke([a,b],3.5,'rgba(0,0,0,.55)');stroke([a,b],1.6,'#fff');c.setLineDash([]);}
+  for(const m of marks.mirrors){const a=PT(M,...ap(t,...m[0])),b=PT(M,...ap(t,...m[1])),ab=spiralOn()?spLine(ap(t,...m[0]),ap(t,...m[1])):[a,b];c.setLineDash([7,6]);stroke(ab,3.5,'rgba(0,0,0,.55)');stroke(ab,1.6,'#fff');c.setLineDash([]);}
   for(const l of lines){
     stroke(l,7,'rgba(20,20,30,.55)');stroke(l,3.5,'#ffd23f');
     // an arrow part way along shows which end matches which
@@ -7333,7 +7426,7 @@ function drawMatches(c,M,at){
     c.fillStyle='#15161c';c.fill();
   }
   c.font='bold 11px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
-  for(const {p,k} of marks.turns){const q=P(M,...ap(t,...p));
+  for(const {p,k} of marks.turns){const q=PT(M,...ap(t,...p));
     c.beginPath();c.arc(q[0],q[1],8,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=2;c.strokeStyle='#15161c';c.stroke();
     c.fillStyle='#15161c';c.fillText(k,q[0],q[1]+0.5);}
   return true;
@@ -7396,7 +7489,7 @@ function drawMirrorMarks(c,M){
   if(drag){const now=performance.now();if(!drag.marks||now-drag.marksAt>150){drag.marks=mirrorRuns();drag.marksAt=now;}runs=drag.marks;}
   else runs=mirrorRuns();
   for(const {s,t} of copies)for(const [a,b] of runs[s]||[]){
-    const p=P(M,...ap(t,...a)),q=P(M,...ap(t,...b));
+    const p=PT(M,...ap(t,...a)),q=PT(M,...ap(t,...b));
     if(Math.hypot(q[0]-p[0],q[1]-p[1])>=36)mirrorMark(c,(p[0]+q[0])/2,(p[1]+q[1])/2);
   }
 }
@@ -7409,10 +7502,10 @@ function drawInnerMirrors(c,M){
   innerMaps();
   const marks=$('mirrorMarks').checked&&Math.sqrt(G.K*GRID.cellArea*Math.abs(M.a*M.d-M.b*M.c))>=60;
   for(const [a,b] of innerSegs){
-    const p=P(M,...ap(t,...a)),q=P(M,...ap(t,...b));
+    const p=PT(M,...ap(t,...a)),q=PT(M,...ap(t,...b)),pp=spiralOn()?spLine(ap(t,...a),ap(t,...b)):[p,q];
     c.save();c.setLineDash([7,6]);c.lineCap='round';
-    c.beginPath();c.moveTo(...p);c.lineTo(...q);c.lineWidth=3.2;c.strokeStyle='rgba(0,0,0,.45)';c.stroke();
-    c.beginPath();c.moveTo(...p);c.lineTo(...q);c.lineWidth=1.4;c.strokeStyle='#fff';c.stroke();c.restore();
+    c.beginPath();pp.forEach((x,i)=>i?c.lineTo(x[0],x[1]):c.moveTo(x[0],x[1]));c.lineWidth=3.2;c.strokeStyle='rgba(0,0,0,.45)';c.stroke();
+    c.beginPath();pp.forEach((x,i)=>i?c.lineTo(x[0],x[1]):c.moveTo(x[0],x[1]));c.lineWidth=1.4;c.strokeStyle='#fff';c.stroke();c.restore();
     if(marks&&Math.hypot(q[0]-p[0],q[1]-p[1])>=36)mirrorMark(c,(p[0]+q[0])/2,(p[1]+q[1])/2);
   }
 }
@@ -8828,7 +8921,7 @@ const export3d=name=>{say('Building the mesh…');setTimeout(()=>save(name+'.zip
 const SAVE_V=5;   // the newest this page reads. A design saves as version 4, unless it holds a photo: then version 5 (design.pics, or design.picKept in autosaves), which older pages refuse as newer
 function wrapSave(mode,design,meta={}){
   const now=new Date().toISOString();
-  return {app:'monotile',v:design&&(design.pics||design.picKept)?5:4,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now}};
+  return {app:'monotile',v:design&&(design.pics||design.picKept)?5:4,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now,...(mode==='tiles'&&meta.spiral?{spiral:meta.spiral}:{})}};   // meta.spiral (07b): only once the Spiral view was used on this design; an older page ignores it
 }
 function upgradeSave(o){
   const bad=()=>{throw new Error('bad');},str=v=>typeof v==='string'?v.slice(0,200):null;
@@ -8838,7 +8931,7 @@ function upgradeSave(o){
   if(o.app==='monotile'&&(o.v===5||o.v===4||o.v===3)){
     if(!['tiles','aperiodic'].includes(o.mode)||!o.design||typeof o.design!=='object'||Array.isArray(o.design))bad();
     const m=o.meta&&typeof o.meta==='object'?o.meta:{};
-    return {app:'monotile',v:o.v===5?5:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved)}};
+    return {app:'monotile',v:o.v===5?5:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved),...(o.mode==='tiles'&&spiralRead(m.spiral)?{spiral:spiralRead(m.spiral)}:{})}};
   }
   // as before version 3: any other version number reads as version 2, none (or 0) as version 1
   if(o.app==='monotile'&&o.v){const {app,v,...design}=o;return {app:'monotile',v:4,mode:'tiles',design,meta};}
@@ -8857,7 +8950,7 @@ let tileMeta={};
 // pm: nothing = the whole design (files, My designs, the clipboard), with its pictures; 'light' = autosaves and the kept design of the other mode: the ids of the pictures only (they are kept apart, 08k);
 // 'none' = links: the photos are left out
 const project=(pm)=>{const art=pm==='none'?S.art.filter(r=>r.g.k!=='photo'):S.art,T=art===S.art?S:{...S,art};return wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(art.length||!plainLayers(S)?{art:{...artSave(art,!!G.fixed),...layersSave(T)}}:{}),...picFields(art,pm),
-  view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},tileMeta);};
+  view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},spiralOn()?{...tileMeta,spiral:{kind:spiral.kind,m:spiral.m,n:spiral.n,on:true}}:tileMeta);};   // (in the Spiral view the design is written as left in it, even if it was opened or begun flat)
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
   const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
@@ -8887,7 +8980,7 @@ function openProject(saved){
   setSlider('stretch',1); // designs from before Stretch are not stretched
   $('night').checked=!!(p.view&&p.view.night===1);  // P10: night tiles only when saved with the design
   for(const [id,v] of Object.entries(p.view||{}))if(id!=='night'&&$(id)&&num(v))setSlider(id,v);
-  tileMeta=w.meta;
+  tileMeta=w.meta;spiralOpen(w.meta.spiral);
   if(lost)say(lost===1?'A photo of this design could not be found on this computer, so it was left out.':lost+' photos of this design could not be found on this computer, so they were left out.',true);
 }
 // open any saved design from a file, switching editors if needed
@@ -9463,14 +9556,18 @@ function paintCursor(c,M,W,H){
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
     c.setLineDash(dash);c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
   // ghosts first, under the brush
-  if(guides&&!spiralOn()&&$('ghosts').checked&&t!=='pick'){
+  if(guides&&$('ghosts').checked&&t!=='pick'){
     const g=toGrid(...at),o=ownerAt(g[0],g[1]),local=ap(inv(o.t),g[0],g[1]),Js=innerMaps(),p=new Path2D();let n=0;
-    const items=single?shapes().map((_,s)=>({s,g:I})):instances(M,W,H);
+    const items=single?shapes().map((_,s)=>({s,g:I})):instancesSeen(M,W,H),spv=spiralOn(),cell=spv?spCellFn():null,c0=spv?cell(at[0],at[1]):1,seen=spv?new Set():null;
     outer:for(const it of items){if(it.s!==o.s)continue;
-      for(const J of Js){const q=P(M,...ap(it.g,...ap(J,...local)));
+      for(const J of Js){const q=PT(M,...ap(it.g,...ap(J,...local)));
         if(Math.abs(q[0]-at[0])<1&&Math.abs(q[1]-at[1])<1)continue;
-        if(q[0]<-r||q[1]<-r||q[0]>W+r||q[1]>H+r)continue;
-        if(++n>GHOSTS_MAX)break outer;p.moveTo(q[0]+r,q[1]);p.arc(q[0],q[1],r,0,2*Math.PI);}}
+        // (the Spiral view: a ring is as big there as the brush is, so it grows and shrinks with the cells; none on a tile under 12 px, and each place once)
+        const rq=spv?r*cell(q[0],q[1])/c0:r;
+        if(spv&&(!(rq>=1.2)||cell(q[0],q[1])*spTileEdge()<SP_TILE_MIN||!(rq<W)))continue;
+        if(q[0]<-rq||q[1]<-rq||q[0]>W+rq||q[1]>H+rq)continue;
+        if(spv){const k=Math.round(q[0]*2)+','+Math.round(q[1]*2);if(seen.has(k))continue;seen.add(k);}
+        if(++n>GHOSTS_MAX)break outer;p.moveTo(q[0]+rq,q[1]);p.arc(q[0],q[1],rq,0,2*Math.PI);}}
     if(n&&n<=GHOSTS_MAX)look(p,[],0.5);
     paintCursor.ghosts=n<=GHOSTS_MAX?n:0;
   }else paintCursor.ghosts=0;
@@ -11269,7 +11366,7 @@ Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your
 Object.assign($('magicBtn'),{title:'Magic brushes: vine, and pattern brushes you make'});Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles, ellipses and freehand shapes'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of shapes instead of only outlining them'});
-document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=spiral]').title='Roll the pattern up into a spiral you can still draw and push on. Rough and new';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
+document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=spiral]').title='Roll the pattern up into a spiral you can still draw, push and select on, and save as a picture';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
 
 fresh(32,'p1',1);syncAngle();
 try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}
@@ -13949,7 +14046,8 @@ const XSIZES=[['screen','Same as the window'],['1080x1080','Square post (1080 x 
   ['2550x3300','Letter page, upright (300 dpi)'],['3300x2550','Letter page, sideways (300 dpi)']];
 const XPAGES=XSIZES.slice(7);
 const XGO={pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit'};
-let xKind='pattern',xSolid=true,xQueued=false,xUrl=null;
+let xKind='pattern',xSolid=true,xQueued=false,xUrl=null,xSpiral=true;   // xSpiral: with the Spiral view on, the picture is the spiral one (the other choice is the flat pattern)
+const xSpiralPic=()=>xKind==='pattern'&&xSpiral&&spiralOn();
 const xPick={pattern:'screen',colouring:'2480x3508'};
 function xPixels(){
   const v=xPick[xKind]||'screen';
@@ -13979,6 +14077,8 @@ function xShow(){
   {const w=$('which'),fx=!!(G&&G.fixed),two=S.count===2,key=fx?'x'+S.sym:two?'t':'';   // the Include list: tile A / B, or the three shapes of an exact pattern
     if(w.dataset.k!==key){w.dataset.k=key;const v=w.value;w.replaceChildren(...(fx?[['both',['The shape','Both shapes','All three shapes'][G.words.length-1]],...G.kinds.map((k,s)=>[String(s),k]).filter(([s,k])=>k.j===0).map(([s,k])=>[s,G.words[k.shape][0].replace(/^./,c=>c.toUpperCase())+' only'])]:[['both','Both tiles'],['0','Tile A only'],['1','Tile B only']]).map(([a,b])=>new Option(b,a)));w.value=[...w.options].some(o=>o.value===v)?v:'both';}
     const lab=w.closest('label');lab.style.display=(fx||two)&&lab.dataset.for.split(' ').includes(xKind)?'':'none';}
+  $('xSp').style.display=xKind==='pattern'&&spiralOn()?'':'none';
+  for(const b of $('xSp').children)b.setAttribute('aria-pressed',(b.dataset.xsp==='spiral')===xSpiral);
   kitShow();
   $('xGo').hidden=!XGO[xKind];$('xGo').textContent=XGO[xKind]||'';
   for(const b of $('x3d').children)b.setAttribute('aria-pressed',(b.dataset.solid==='1')===xSolid);
@@ -13990,6 +14090,7 @@ $('xKinds').onkeydown=e=>{
   const l=xKinds(),i=l.findIndex(b=>b.dataset.x===xKind),n=l[(i+(e.key==='ArrowDown'||e.key==='ArrowRight'?1:l.length-1))%l.length];
   xKind=n.dataset.x;xShow();n.focus();};
 $('xSize').onchange=()=>{xPick[xKind]=$('xSize').value;xPreview();};
+$('xSp').onclick=e=>{const b=e.target.closest('[data-xsp]');if(!b)return;xSpiral=b.dataset.xsp==='spiral';xShow();};
 $('x3d').onclick=e=>{const b=e.target.closest('[data-solid]');if(!b)return;xSolid=b.dataset.solid==='1';xShow();};
 $('xOpts').addEventListener('input',xPreview);$('xOpts').addEventListener('change',xPreview);
 const mmText=(w,h)=>`about ${Math.round(w)} x ${Math.round(h)} mm`;
@@ -14003,8 +14104,9 @@ function xDraw(){
   if(xUrl){URL.revokeObjectURL(xUrl);xUrl=null;}
   if(xKind==='pattern'||xKind==='colouring'||xKind==='link'||xKind==='project'){
     const [W,H]=xPixels(),r=Math.min(1,480/Math.max(W,H)),w=Math.max(1,Math.round(W*r)),h=Math.max(1,Math.round(H*r));
-    src=xShot(ap?X.patternCanvas(w,h):printCanvas(w,h,xKind==='colouring'));
+    src=xShot(ap?X.patternCanvas(w,h):xSpiralPic()?(spiralPicture(w,h)||printCanvas(w,h,false)):printCanvas(w,h,xKind==='colouring'));
     if(xKind==='pattern'||xKind==='colouring'){info=`${W} x ${H} pixels`+(xPick[xKind]==='screen'?' (as on screen)':'');maker=printSizes(W,H);}
+    if(xKind==='colouring'&&spiralOn())maker.push(['The page is the flat pattern: only the pattern picture follows the Spiral view.',false]);
     if(xKind==='colouring')maker.push(coloursText(false));
   }else if(xKind==='tile'){
     src=xShot(ap?X.tileCanvas():tileCanvas());info='About 1200 pixels across, with a see-through background';
@@ -14017,6 +14119,7 @@ function xDraw(){
     info=xKind==='3d'?`${xSolid?'Solid tile':'Cutter'}, ${mmText(w,h)}, ${val(ap?'adepth':'depth')} mm tall`:`Printed at full size: ${mmText(w,h)}`;
     maker=makerNotes(ap);
   }
+  if(spiralOn()&&['tile','svg','3d','kit','patsvg'].includes(xKind))maker=[...maker,['These are the flat tile: the Spiral view only changes the pattern picture.',false]];
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
   $('xGo').disabled=xKind==='kit'&&kitNone;
   img.src=src;$('xInfo').textContent=info;
@@ -14033,6 +14136,7 @@ $('xGo').onclick=()=>{
     const [W,H]=xPixels(),blank=xKind==='colouring';$('xDone').textContent='Making the picture…';
     setTimeout(()=>{
       if(ap)png(X.patternCanvas(W,H),X.file()+`-pattern-${W}x${H}.png`);
+      else if(xSpiralPic()){const c=spiralPicture(W,H);if(c)png(c,`monotile-spiral-${W}x${H}.png`);else{$('xDone').textContent='The graphics card could not make the spiral picture, so the flat pattern is saved.';png(printCanvas(W,H,false,true),`monotile-pattern-${W}x${H}.png`);}}
       else png(printCanvas(W,H,blank,true),blank?`monotile-colouring-page-${W}x${H}.png`:`monotile-pattern-${W}x${H}.png`);},30);
   }
   else if(xKind==='tile')png(ap?X.tileCanvas():tileCanvas(),ap?X.file()+'-tile.png':'monotile.png');
@@ -14100,14 +14204,14 @@ function xLoad(){
   // a design just given its entry keeps what was set a moment ago
   const first=xFor===galleryKey()&&!o;xFor=key;if(first)return;
   const q=o&&typeof o==='object'?o:xStart;
-  xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;
+  xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;xSpiral=q.spiral!==false;
   for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=(k==='colouring'?XPAGES:XSIZES).some(z=>z[0]===v)?v:xStart.pick[k];}
   kitRead(q.kit);
   for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1','3'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
 }
 function xKeep(){
   const all=xAll(),key=xKey();xFor=key;delete all[key];
-  all[key]={kind:xKind,solid:xSolid,pick:{...xPick},kit:kitState(),v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+  all[key]={kind:xKind,solid:xSolid,spiral:xSpiral,pick:{...xPick},kit:kitState(),v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
   const ks=Object.keys(all);for(const k of ks.slice(0,Math.max(0,ks.length-200)))delete all[k];
   try{localStorage.setItem('monotile-export',JSON.stringify(all));}catch(e){}
 }
@@ -14743,7 +14847,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
 
   command('repeat',G3,'How the tiles repeat','r',cmdRepeat,{open:1,ed:'both',was:'Pattern',words:'symmetry mirrors turns library kind wallpaper group detail tiling',at:'#repeatBtn'});
   command('one',G3,'One tile alone, or the whole pattern','o',()=>setView(!single),{words:'single isolate view',at:'[data-view=one],[data-view=all]'});
-  command('spiral',G3,'Spiral view (rough)','',()=>spiralSet(!spiral.on),{words:'swirl roll round rings centre curved twist arms',tip:'Roll the pattern up into a spiral you can still draw and push on. Rough and new',at:'[data-view=spiral]'});
+  command('spiral',G3,'Spiral view','',()=>spiralSet(!spiral.on),{words:'swirl roll round rings centre curved twist arms',tip:'Roll the pattern up into a spiral you can still draw, push and select on, and save as a picture',at:'[data-view=spiral]'});
   command('viewpop',G3,'View settings','',()=>{if(phone())cmdShow(aperOn()?'azoom':'zoom','View settings');else popOpen('view',true);},{ed:'both',open:1,words:'rotate turn zoom outlines mirror marks jelly metamorphosis',at:'#viewBtn'});
   command('guides',G3,'Hide or show guides',"'",toggleGuides,{ed:'both',words:'outlines labels lines marks eye',at:'#guides'});
   command('tilecols',G3,'Tile colours','',()=>{if($('tilesPop').hidden)$('tilesBtn').click();},{ed:'both',open:1,words:'theme mix palette scheme night',at:'#tilesBtn'});

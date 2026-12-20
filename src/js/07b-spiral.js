@@ -1,4 +1,4 @@
-// ---------- Phase 18a: a rough Spiral view (branch spiral-view) ----------
+// ---------- Phases 18a and 18b: the Spiral view (branch spiral-view) ----------
 // The design, S, Undo, saving and exports do not know about it. Only draw() (below, and 07) and the way from a screen point to the
 // lattice (toGrid and screen, 05) do. The pattern is rolled up by the complex logarithm: a screen point q (centre = 0) goes to
 // w = log q = (a, b) = (log |q|, arg q); the flat plane is then (a + ib) * k, with k chosen so that one turn round (b by 2 pi) is
@@ -51,10 +51,11 @@ function spStep(which,dir){
 }
 // --- the map ------------------------------------------------------------------------------------------------------------
 // everything the map needs, from the view: the sliders, the pan and the choice of kind, m and n
-function spPar(){
+// ov: a picture to be saved, {cw, ch, f}: its size in pixels and f, how much bigger than the screen's own units it is (the same view, filled out to its shape)
+function spPar(ov){
   spFix();
-  const cw=cv.clientWidth,ch=cv.clientHeight,B=basis(0),u=spiral.m*G.W,v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  return {cw,ch,R:Math.min(cw,ch)/2,z:val('zoom')/32,mx:cw/2+panX,my:ch/2+panY,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
+  const cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W,v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
+  return {cw,ch,R:Math.min(cw,ch)/2,z:val('zoom')/32,mx:cw/2+panX*pf,my:ch/2+panY*pf,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
     rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2};
 }
 // screen point -> w = (a, b) and the derivative dw/dq (complex) of the logarithm there
@@ -80,6 +81,20 @@ function spiralToGrid(px,py){
   }
   return L;
 }
+// the copies of the tiles that can be seen: the lattice box round the screen points where a tile is still at least 12 px across (what is
+// smaller is not worth a mark), made into copies by instancesBox (07). One box holds a whole turn of the spiral, so every copy is in it once or twice.
+const SP_TILE_MIN=12;
+function spTileEdge(){return Math.sqrt(G.K/S.count*GRID.cellArea);}   // a tile's edge in cell edges
+function spInstances(){
+  const P=spPar(),kk=Math.hypot(P.k[0],P.k[1]),te=spTileEdge();let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;
+  for(let i=0;i<=12;i++)for(let j=0;j<=8;j++){
+    const w=spW(P,P.cw*i/12,P.ch*j/8),v=te/(kk*Math.hypot(w.dr,w.di)/w.sc);if(!(v>=SP_TILE_MIN)||!isFinite(v))continue;
+    const L=spLat(P,w);if(L[0]<x0)x0=L[0];if(L[0]>x1)x1=L[0];if(L[1]<y0)y0=L[1];if(L[1]>y1)y1=L[1];}
+  if(x1<x0)return [];
+  const pad=G.W+G.H;return instancesBox(x0-pad,x1+pad,y0-pad,y1+pad);
+}
+// the size of a cell, in screen pixels, at a screen point (the ghost rings of the brush grow and shrink with it)
+function spCellFn(){const P=spPar(),kk=Math.hypot(P.k[0],P.k[1]);return (x,y)=>{const w=spW(P,x,y);return 1/(kk*Math.hypot(w.dr,w.di)/w.sc);};}
 // the place for putting things in the view: beside the centre, or the middle of the screen when the centre is panned well away
 function spViewMid(){const P=spPar(),sc=P.R*P.z,mid=[P.cw/2,P.ch/2];
   if(Math.min(...(P.two?[-P.c,P.c]:[0]).map(o=>Math.hypot(mid[0]-P.mx-o*sc,mid[1]-P.my)))>0.5*sc)return mid;
@@ -174,10 +189,10 @@ var spGL=null,spAtlas=null,spFailed=false;
 const SP_VS='#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.0,1.0);}';
 const SP_FS=`#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D uTex;uniform vec2 uView;uniform float uDpr,uSc,uRot,uTwo,uC;uniform vec2 uMid,uK,uMidL,uInvP;uniform vec4 uBi;uniform vec3 uBg;
+uniform sampler2D uTex;uniform vec2 uView;uniform float uDpr,uSc,uRot,uTwo,uC;uniform vec2 uMid,uK,uMidL,uInvP,uOff;uniform vec4 uBi;uniform vec3 uBg;
 out vec4 o;
 void main(){
-  vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uDpr;
+  vec2 p=vec2(gl_FragCoord.x+uOff.x,uView.y-gl_FragCoord.y+uOff.y)/uDpr;
   vec2 q=(p-uMid)/uSc,dw;float a,b;
   if(uTwo<0.5){float r2=max(dot(q,q),1e-30);a=0.5*log(r2);b=atan(q.y,q.x);dw=vec2(q.x,-q.y)/r2;}
   else{vec2 n=q+vec2(uC,0.0),d=q-vec2(uC,0.0);float n2=max(dot(n,n),1e-30),d2=max(dot(d,d),1e-30);
@@ -200,7 +215,7 @@ function spiralGL(){
     const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
     const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,SP_VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,SP_FS));gl.linkProgram(pr);
     if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
-    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg'])U[n]=gl.getUniformLocation(pr,n);
+    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg','uOff'])U[n]=gl.getUniformLocation(pr,n);
     const tex=gl.createTexture(),an=gl.getExtension('EXT_texture_filter_anisotropic');
     c.addEventListener('webglcontextlost',e=>{e.preventDefault();spGL=null;spAtlas=null;if(spiralOn()){spiralOff();say('The graphics card let go of the Spiral view, so the flat view is back.');}});
     // no graphics card (the browser's own software WebGL): the shader is drawn at half size and enlarged, or a frame takes 40 ms or more
@@ -237,32 +252,64 @@ function spiralAtlas(P,dpr){
   Object.assign(at,{cellpx,key,G,lines,w,h,ver:(at.ver||0)+1});
   return at;
 }
+// the atlas canvas handed to the graphics card as the repeating, mipmapped texture
+function spUpload(g,cvs,key){
+  const gl=g.gl;
+  gl.bindTexture(gl.TEXTURE_2D,g.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cvs);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  if(g.an)gl.texParameterf(gl.TEXTURE_2D,g.an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(g.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  g.upKey=key;g.upVer=key&&key.ver;
+}
+// the program and all its numbers for a view P, drawn w x h pixels (dpr of them to a unit of P), the piece of the picture that starts at ox, oy
+function spSetUp(g,P,w,h,dpr,ox,oy){
+  const {gl,U}=g,T=spTable(),B=P.B,id=1/P.det,bg=rgbOf(nightOn()?'#0a0a0e':'#ffffff').map(v=>v/255);
+  gl.viewport(0,0,w,h);gl.useProgram(g.pr);gl.bindVertexArray(g.vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.tex);
+  gl.uniform1i(U.uTex,0);gl.uniform2f(U.uView,w,h);gl.uniform1f(U.uDpr,dpr);gl.uniform1f(U.uSc,P.R*P.z);gl.uniform1f(U.uRot,P.rot);gl.uniform1f(U.uTwo,P.two?1:0);gl.uniform1f(U.uC,P.c);
+  gl.uniform2f(U.uMid,P.mx,P.my);gl.uniform2f(U.uK,P.k[0],P.k[1]);gl.uniform2f(U.uMidL,P.mid,P.mid);gl.uniform2f(U.uInvP,1/(T.PW*G.W),1/(T.PH*G.H));
+  gl.uniform4f(U.uBi,B.d*id,-B.c*id,-B.b*id,B.a*id);gl.uniform3f(U.uBg,bg[0],bg[1],bg[2]);gl.uniform2f(U.uOff,ox,oy);
+}
+// A picture of the Spiral view to save, W x H pixels: the view as it is on screen, filled out to this shape about the same middle (like
+// printCanvas for the flat pattern). Its own atlas, as fine as the picture needs up to what the graphics card and memory allow (the
+// screen's atlas is not touched); the picture is drawn in tiles of at most 2048 a side, each worked out from its place in the whole
+// picture, so there are no seams whatever the size. null when the graphics card cannot. opts.lines: draw the grid lines (default: the Lines switch); opts.tile: the side of a tile (the checks use others).
+function spiralPicture(W,H,opts){
+  opts=opts||{};const g=spiralGL();if(!g)return null;
+  const gl=g.gl,f=Math.min(W,H)/Math.min(cv.clientWidth||W,cv.clientHeight||H),P=spPar({cw:W,ch:H,f}),T=spTable(),B=P.B;
+  const side=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192),l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,LH=T.PH*G.H,
+    cap=Math.min(side/(LW*l1),side/(LH*l2)),need=Math.max(spNeed(P,1),1),cellpx=Math.max(1,Math.min(cap,Math.ceil(need*1.25)));
+  const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*G.H)),aw=T.PW*Wpx,ah=T.PH*Hpx;
+  const at=document.createElement('canvas'),lines=opts.lines!==undefined?opts.lines:$('lines').checked;at.width=aw;at.height=ah;
+  const M={a:(Wpx-1e-6)/G.W,b:0,c:0,d:(Hpx-1e-6)/G.H,e:0,f:0,s:cellpx};
+  freshCache=new Map();freshPx=0;
+  try{render(at.getContext('2d'),M,aw,ah,1,{lines,blank:false,morph:false,fresh:true});}
+  finally{for(const t of freshCache.values())letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
+  const out=document.createElement('canvas');out.width=W;out.height=H;const o=out.getContext('2d'),TS=opts.tile||2048;
+  spUpload(g,at,null);
+  for(let oy=0;oy<H;oy+=TS)for(let ox=0;ox<W;ox+=TS){
+    const tw=Math.min(TS,W-ox),th=Math.min(TS,H-oy);
+    if(g.c.width!==tw||g.c.height!==th){g.c.width=tw;g.c.height=th;}
+    spSetUp(g,P,tw,th,1,ox,oy);gl.drawArrays(gl.TRIANGLES,0,3);o.drawImage(g.c,ox,oy);
+  }
+  letGoCv(at);g.upKey=null;g.upVer=0;   // the screen's atlas is handed over again at the next frame
+  return out;
+}
 function spiralScene(W,H,dpr){
   const g=spiralGL();
   if(!g){spiralOff();say(spFailed?'The Spiral view needs WebGL 2, and this browser or computer does not have it, so the flat view is back.':'The graphics card let go of the Spiral view, so the flat view is back.');return false;}
   const {gl,U}=g,P=spPar(),T=spTable(),at=spiralAtlas(P,dpr),sc=g.soft?0.5:1,w=Math.max(1,Math.round(cv.width*sc)),h=Math.max(1,Math.round(cv.height*sc));
   if(g.c.width!==w||g.c.height!==h){g.c.width=w;g.c.height=h;}
-  if(g.upKey!==at||g.upVer!==at.ver){
-    gl.bindTexture(gl.TEXTURE_2D,g.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,at.cv);gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    if(g.an)gl.texParameterf(gl.TEXTURE_2D,g.an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(g.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-    g.upKey=at;g.upVer=at.ver;
-  }
-  gl.viewport(0,0,w,h);gl.useProgram(g.pr);gl.bindVertexArray(g.vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.tex);
-  const B=P.B,id=1/P.det,bg=rgbOf(nightOn()?'#0a0a0e':'#ffffff').map(v=>v/255);
-  gl.uniform1i(U.uTex,0);gl.uniform2f(U.uView,w,h);gl.uniform1f(U.uDpr,w/W);gl.uniform1f(U.uSc,P.R*P.z);gl.uniform1f(U.uRot,P.rot);gl.uniform1f(U.uTwo,P.two?1:0);gl.uniform1f(U.uC,P.c);
-  gl.uniform2f(U.uMid,P.mx,P.my);gl.uniform2f(U.uK,P.k[0],P.k[1]);gl.uniform2f(U.uMidL,P.mid,P.mid);gl.uniform2f(U.uInvP,1/(T.PW*G.W),1/(T.PH*G.H));
-  gl.uniform4f(U.uBi,B.d*id,-B.c*id,-B.b*id,B.a*id);gl.uniform3f(U.uBg,bg[0],bg[1],bg[2]);
+  if(g.upKey!==at||g.upVer!==at.ver)spUpload(g,at.cv,at);
+  spSetUp(g,P,w,h,w/W,0,0);
   gl.drawArrays(gl.TRIANGLES,0,3);
   ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='copy';ctx.imageSmoothingEnabled=true;ctx.drawImage(g.c,0,0,cv.width,cv.height);ctx.globalCompositeOperation='source-over';
   return true;
 }
 function spiralOff(){spiral.on=false;if(typeof spiralSync==='function')spiralSync();redraw();}
 // --- turning it on and off, and the small bar ------------------------------------------------------------------------------
-// Works: Push, Grow, Carve, Brush, Eraser, Shapes, Stamp, Fill, Pick, Undo. Left out quietly while it is on: matching-edge marks, mirror
-// marks, ghost cursors, A/B letters, Select, Curves and gradient handles, the lasso fit and Follow the thread. One tile view and
+// Works: every drawing tool, Select, Curves and gradient handles, photos, the matching-edge and mirror marks, the brush's ghosts, Corners, Undo,
+// and saving the pattern picture as a spiral (spiralPicture). Left out: the A/B letters and the lasso fit. Follow the thread, One tile view and
 // Metamorphosis turn it off (and it turns them off); the never-repeating tab has no button for it.
 const SP_FLAT_NEEDED='Follow the thread needs the flat view, so it is back.';
 function spiralSet(on){
@@ -279,12 +326,47 @@ function spiralNeedsFlat(){if(!spiralOn())return;spiral.on=false;spiralSync();sa
 function spiralSync(){
   const on=!!spiral.on;$('spBar').hidden=!on;
   if(typeof viewSync==='function')viewSync();
-  if(!on)return;
+  if(!on){spiralKeep();return;}
   spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings';
   document.querySelectorAll('[data-spkind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.spkind===spiral.kind));
   $('spM').textContent=spiral.m;$('spN').textContent=rings?'':spiral.n;$('spTwist').hidden=rings;
   const can=(i,d)=>l.some(p=>(p[i]-[spiral.m,spiral.n][i])*d>0);
   $('spMm').disabled=!can(0,-1);$('spMp').disabled=!can(0,1);$('spNm').disabled=!can(1,-1);$('spNp').disabled=!can(1,1);
+  spiralKeep();
+}
+// --- remembered ---------------------------------------------------------------------------------------------------------------
+// On this device: the last kind, Arms and Twist (localStorage monotile-spiral, {kind, m, n}), used when a page starts and the Spiral view is turned on.
+// With a design: tileMeta.spiral {kind, m, n, on} (16), written to its files, autosave and My designs entry only once the Spiral view has been
+// used on that design (the wrapper's meta, so no new file version: an older page ignores it); a design left in the Spiral view opens in it.
+// Neither is in Undo, links do not carry it and the My designs picture stays flat.
+const SP_STORE='monotile-spiral';
+var spApplying=false;
+// strictly: null for anything that is not a good kind with whole m and n in range (a bad value is ignored, the design still opens)
+function spiralRead(o){
+  if(!o||typeof o!=='object'||Array.isArray(o))return null;
+  const k=o.kind,m=o.m,n=o.n;
+  if(!['one','two','rings'].includes(k)||!Number.isInteger(m)||!Number.isInteger(n)||m<1||m>12||n<-12||n>12)return null;
+  if(k==='rings'?n!==0:n===0)return null;
+  return {kind:k,m,n,on:o.on===true};
+}
+function spiralApply(r){spiral.kind=r.kind;spiral.wm=spiral.m=r.m;spiral.wn=spiral.n=r.n;spiral.fixKey=null;}
+try{const r=spiralRead(JSON.parse(localStorage.getItem(SP_STORE)));if(r)spiralApply(r);}catch(e){}
+// from spiralSync: what the view is now, kept for the device and for the design on screen
+function spiralKeep(){
+  if(spApplying||aperOn())return;
+  const on=!!spiral.on;
+  if(on){try{localStorage.setItem(SP_STORE,JSON.stringify({kind:spiral.kind,m:spiral.m,n:spiral.n}));}catch(e){}}
+  if(typeof tileMeta==='undefined'||!(on||tileMeta.spiral))return;   // a design that never used it carries nothing
+  const now={kind:spiral.kind,m:spiral.m,n:spiral.n,on};
+  if(tileMeta.spiral&&JSON.stringify(tileMeta.spiral)===JSON.stringify(now))return;
+  tileMeta.spiral=now;if(typeof autosave==='function')autosave();
+}
+// a design was opened (openProject): back in the Spiral view it was left in; any other design leaves the view as it is
+function spiralOpen(r){
+  if(!r||aperOn())return;
+  spApplying=true;
+  try{spiralApply(r);if(r.on){if(spiral.on){spFix();spiralSync();redraw();}else spiralSet(true);}}   // (a design left flat never turns the view off: Two tiles and My designs open designs while it is on)
+  finally{spApplying=false;}
 }
 document.querySelectorAll('[data-spkind]').forEach(b=>{b.onclick=()=>{spKind(b.dataset.spkind);spiralSync();redraw();};});
 [['spMm','m',-1],['spMp','m',1],['spNm','n',-1],['spNp','n',1]].forEach(([id,w,d])=>{$(id).onclick=()=>{spStep(w,d);spiralSync();redraw();};});

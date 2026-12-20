@@ -11487,6 +11487,231 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("spiralSet(false)")
     check("no errors in the browser console (spiral gradients)", not errors, errors[:3])
 
+    # ----- spiral view, marks over the picture (phase 18b): the matching edge and its marks, the M on mirror edges, the inner mirrors and the brush's ghosts are drawn bent, in each kind
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{fresh(32,'pmm',1);cache=null;refresh();setSlider('zoom',32);panX=panY=0;hover=null;guides=true;$('mirrorMarks').checked=true;redraw();draw();}")
+    page.evaluate("spiralSet(true)")
+    page.evaluate("()=>{setSlider('zoom',24);panX=-300;panY=10;redraw();window.__mm=0;const o=mirrorMark;mirrorMark=function(...a){window.__mm++;return o.apply(this,a);};}")
+    cw, ch = page.evaluate("[cv.clientWidth,cv.clientHeight]")
+    cx, cy = cw / 2 - 300, ch / 2 + 10
+    R = min(cw, ch) / 2 * 24 / 32
+    YEL = """()=>{draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>=252&&Math.abs(d[i+1]-210)<=3&&Math.abs(d[i+2]-63)<=3)n++;return n;}"""
+    for kind in ("one", "two", "rings"):
+        page.click(f"[data-spkind={kind}]")
+        page.wait_for_timeout(100)
+        page.evaluate("setTool('push')")
+        page.mouse.move(60, 60)
+        for name, ang, frac in (("near the centre", 0.5, 0.45), ("halfway", -0.3, 0.8), ("outside", 0.35, 1.3)):
+            ox = cx + (0.47 * R if kind == "two" else 0)
+            hx, hy = ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang)
+            # an edge point of the tile under the pointer, found from the page, and the pointer put on it
+            e = page.evaluate("""([x,y])=>{const g=toGrid(x,y),o=ownerAt(g[0],g[1]);let best=null;
+              for(const side of tileSides()){if(side.s!==o.s)continue;const pts=side.loop.edge||side.loop.pts;const i=side.idx[side.idx.length>>1],q=PT(screen(),...ap(o.t,...pts[i]));
+                const d=Math.hypot(q[0]-x,q[1]-y);if(!best||d<best.d)best={d,q};}return best;}""", [hx, hy])
+            if not e or not (100 < e["q"][0] < 500 and 200 < e["q"][1] < 720):
+                continue
+            mid = page.evaluate("""([x,y])=>{const g=toGrid(x,y),o=ownerAt(g[0],g[1]),pts=shapes()[o.s][0].pts;let a=0,b=0;for(const p of pts){a+=p[0];b+=p[1];}return PT(screen(),...ap(o.t,a/pts.length,b/pts.length));}""", [hx, hy])
+            page.mouse.move(*mid)
+            page.wait_for_timeout(60)
+            n_off = page.evaluate(YEL)
+            page.mouse.move(*e["q"])
+            page.wait_for_timeout(80)
+            n_on = page.evaluate(YEL)
+            hit = page.evaluate("!!sideAt(screen(),hover)")
+            check(f"spiral marks {kind} {name}: pointing at an edge with Push shows the matching edge in yellow on the bent pattern ({n_on} yellow pixels, {n_off} without)", hit and n_on > n_off + 40, [hit, n_on, n_off])
+        # the M on mirror edges and the ghosts of a brush
+        page.evaluate("window.__mm=0")
+        page.mouse.move(cx + (0.47 * R if kind == "two" else 0) + 0.9 * R * math.cos(-0.3), cy + 0.9 * R * math.sin(-0.3))
+        page.wait_for_timeout(80)
+        page.evaluate("()=>{draw();}")
+        mm = page.evaluate("window.__mm")
+        check(f"spiral marks {kind}: the M of a mirror edge is drawn on the copy under the pointer ({mm} marks)", mm >= 1, mm)
+        to_paint(page)
+        paint_tool(page, "pencil")
+        page.evaluate("setSlider('pen',1)")
+        for name, ang, frac in (("halfway", -0.3, 0.8), ("outside", 0.35, 1.3)):
+            ox = cx + (0.47 * R if kind == "two" else 0)
+            page.mouse.move(ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang))
+            page.wait_for_timeout(80)
+            t0 = page.evaluate("performance.now()")
+            page.evaluate("()=>{draw();}")
+            g = page.evaluate("()=>[paintCursor.ghosts,performance.now()]")
+            check(f"spiral marks {kind} {name}: the brush shows its ghosts on the other copies ({g[0]} of them), the frame taking {g[1] - t0:.0f} ms", g[0] >= 2 and g[1] - t0 < 200, g)
+        page.evaluate("setTool('push')")
+    # Corners: a click for each corner, drawn bent while placing, then Enter; one recipe, one Undo step
+    page.click("[data-spkind=one]")
+    to_paint(page)
+    paint_tool(page, "poly")
+    page.evaluate("()=>{S.art=NOART;cache=null;refresh();}")
+    for pt in ((200, 300), (300, 280), (330, 380), (240, 420)):
+        page.mouse.click(*pt)
+        page.wait_for_timeout(50)
+    page.mouse.move(210, 380)
+    page.wait_for_timeout(60)
+    page.evaluate("()=>{draw();}")
+    n_open = page.evaluate("corners&&corners.pts.length/2")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(100)
+    r = page.evaluate("()=>({recipes:new Set(S.art.map(r=>r.g)).size,pts:S.art.length&&S.art[0].g.p&&S.art[0].g.p.length/2,on:spiral.on})")
+    check("spiral: Corners with four clicks, drawn while placing, then Enter makes one closed shape (five points), and the Spiral view stays", n_open == 4 and r["recipes"] == 1 and r["pts"] == 5 and r["on"] is True, [n_open, r])
+    page.keyboard.press("Control+z")
+    page.wait_for_timeout(60)
+    check("spiral: Undo takes the Corners shape away", page.evaluate("S.art.length") == 0)
+    page.evaluate("spiralSet(false)")
+    check("no errors in the browser console (spiral marks)", not errors, errors[:3])
+
+    # ----- spiral view, saving a picture (phase 18b): Spiral or Flat pattern in the export window; the saved pixels equal the screen's and colour(); tiles leave no seams; both choices download
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{fresh(32,'p4',1);cache=null;refresh();setSlider('zoom',16);setSlider('rot',0);hover=null;redraw();draw();}")
+    check("the export window offers no Spiral/Flat choice while the Spiral view is off", (open_export(page), page.evaluate("getComputedStyle($('xSp')).display")) [1] == "none")
+    close_export(page)
+    page.evaluate("spiralSet(true)")
+    page.evaluate("()=>{panX=-110;panY=10;redraw();draw();}")
+    SPPIC = """([kind,wm,wn])=>{spiral.kind=kind;spiral.fixKey=null;spiral.wm=wm;spiral.wn=wn;spFix();panX=-110;panY=10;hover=null;redraw();draw();
+      const W=cv.width,H=cv.height,pic=spiralPicture(W,H),pd=pic.getContext('2d').getImageData(0,0,W,H).data,sd=ctx.getImageData(0,0,W,H).data;
+      let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;let n=0,tries=0,vsScreen=0,vsColour=0,worstS=0,worstC=0;const dpr=W/cv.clientWidth;
+      while(n<80&&tries++<4000){
+        const p=[Math.floor(rnd()*cv.clientWidth)+0.5,Math.floor(rnd()*cv.clientHeight)+0.5];hover=p;const M=screen();if(M.s<3)continue;
+        const o=ownerAt(...toGrid(...p));let edge=false;
+        for(const [dx,dy] of [[5,0],[-5,0],[0,5],[0,-5]]){const o2=ownerAt(...toGrid(p[0]+dx,p[1]+dy));if(!is(o,o2)){edge=true;break;}}
+        if(edge)continue;n++;
+        const want=rgbOf(colour(o.s,o.t)),i=(Math.floor(p[1]*dpr)*W+Math.floor(p[0]*dpr))*4;
+        const eS=Math.max(...[0,1,2].map(k=>Math.abs(pd[i+k]-sd[i+k]))),eC=Math.max(...want.map((v,k)=>Math.abs(v-pd[i+k])));
+        worstS=Math.max(worstS,eS);worstC=Math.max(worstC,eC);if(eS>6)vsScreen++;if(eC>10)vsColour++;}
+      hover=null;return {n,vsScreen,vsColour,worstS,worstC,W,H};}"""
+    for kind, wm, wn in (("one", 6, 2), ("two", 6, 2), ("rings", 6, 0)):
+        r = page.evaluate(SPPIC, [kind, wm, wn])
+        check(f"spiral picture {kind}: the saved picture, at the window's size, matches the screen at {r['n']} points (worst {r['worstS']}) and colour() (worst {r['worstC']})", r["n"] >= 60 and r["vsScreen"] == 0 and r["vsColour"] == 0, r)
+    SEAM = """([w,h,ta,tb])=>{const a=spiralPicture(w,h,{tile:ta}),b=spiralPicture(w,h,{tile:tb});
+      const da=a.getContext('2d').getImageData(0,0,w,h).data,db=b.getContext('2d').getImageData(0,0,w,h).data;let bad=0,worst=0;
+      for(let i=0;i<da.length;i++){const d=Math.abs(da[i]-db[i]);if(d>worst)worst=d;if(d>0){bad++;}}
+      const ok=a.width===w&&a.height===h;letGoCv(a);letGoCv(b);return {bad,worst,ok};}"""
+    r = page.evaluate(SEAM, [2000, 1500, 2048, 700])
+    check("spiral picture: a 2000 x 1500 picture in one tile equals the same cut in tiles of 700 (no seams)", r["ok"] and r["bad"] == 0, r)
+    r = page.evaluate(SEAM, [8192, 640, 2048, 1000])
+    check("spiral picture: an 8192 x 640 picture in tiles of 2048 equals the same in tiles of 1000 (no seams at any tile edge)", r["ok"] and r["bad"] == 0, r)
+    page.evaluate("()=>{spiral.kind='one';spiral.fixKey=null;spiral.wm=6;spiral.wn=2;spFix();panX=-110;panY=10;redraw();draw();}")
+    open_export(page)
+    page.click('[data-x="pattern"]')
+    vis = page.evaluate("[getComputedStyle($('xSp')).display,$('xSp').querySelector('[aria-pressed=true]').dataset.xsp]")
+    check("with the Spiral view on, Share and save > Picture starts on Spiral", vis[0] != "none" and vis[1] == "spiral", vis)
+    a = page.evaluate("()=>{xSpiral=true;xShow();return new Promise(r=>setTimeout(()=>r($('xImg').src.length),400));}")
+    b = page.evaluate("()=>{xSpiral=false;xShow();return new Promise(r=>setTimeout(()=>r($('xImg').src.length),400));}")
+    page.evaluate("()=>{xSpiral=true;xShow();}")
+    check("the preview follows the choice (the two pictures differ)", a > 100 and b > 100 and a != b, [a, b])
+    note = page.evaluate("()=>{xKind='tile';xShow();return new Promise(r=>setTimeout(()=>r($('xMaker').textContent),300));}")
+    check("a plain line says the tile files stay flat", "flat" in note.lower(), note)
+    page.evaluate("()=>{xKind='pattern';xPick.pattern='1920x1080';xShow();}")
+    import struct
+    def png_size(path):
+        with open(path, "rb") as f:
+            h = f.read(24)
+        return struct.unpack(">II", h[16:24])
+    with page.expect_download(timeout=60000) as d:
+        page.click("#xGo")
+    name1, sz1 = d.value.suggested_filename, png_size(d.value.path())
+    check("Save picture on Spiral makes a spiral picture file at the size picked", name1 == "monotile-spiral-1920x1080.png" and tuple(sz1) == (1920, 1080), [name1, sz1])
+    page.click('[data-xsp="flat"]')
+    with page.expect_download(timeout=60000) as d:
+        page.click("#xGo")
+    name2, sz2 = d.value.suggested_filename, png_size(d.value.path())
+    check("with Flat pattern chosen the file is the flat pattern", name2 == "monotile-pattern-1920x1080.png" and tuple(sz2) == (1920, 1080), [name2, sz2])
+    page.click('[data-xsp="spiral"]')
+    with page.expect_download(timeout=60000) as d:
+        page.click("#qPic")
+    name3 = d.value.suggested_filename
+    check("the quick Download picture follows the same choice", name3 == "monotile-spiral-1920x1080.png", name3)
+    page.evaluate("()=>{xPick.pattern='3840x2160';xShow();}")
+    with page.expect_download(timeout=120000) as d:
+        page.click("#xGo")
+    name4, sz4 = d.value.suggested_filename, png_size(d.value.path())
+    check("the 4K size (3840 x 2160) is saved as a spiral picture", tuple(sz4) == (3840, 2160) and name4.startswith("monotile-spiral-"), [name4, sz4])
+    close_export(page)
+    page.evaluate("()=>{redraw();draw();}")
+    check("the screen still shows the Spiral view after saving, with the same atlas handed back", page.evaluate("spiralOn()") is True)
+    page.evaluate("spiralSet(false)")
+    check("no errors in the browser console (spiral picture)", not errors, errors[:3])
+
+    # ----- spiral view, remembered (phase 18b): kind, Arms and Twist on this device; a design carries its spiral in meta (no new version); bad values ignored; an older page ignores it; not in Undo; links and thumbnails unchanged
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{fresh(32,'p4',1);cache=null;refresh();}")
+    plain = page.evaluate("JSON.stringify(project().meta)")
+    check("a design that never used the Spiral view has no spiral note in its file", "spiral" not in json.loads(plain), plain)
+    link0 = page.evaluate("async()=>(await shareLink()).url.split('#d=')[1]")
+    thumb0 = page.evaluate("galleryThumb()")
+    page.evaluate("spiralSet(true)")
+    page.click("[data-spkind=two]")
+    page.click("#spMp")
+    st = page.evaluate("[spiral.kind,spiral.m,spiral.n,JSON.parse(localStorage.getItem('monotile-spiral'))]")
+    check("the kind, Arms and Twist are kept on this device (monotile-spiral)", st[3] == {"kind": st[0], "m": st[1], "n": st[2]} and st[0] == "two", st)
+    meta = page.evaluate("project().meta.spiral")
+    check("once used, the design's file carries meta.spiral {kind, m, n, on} and the version stays 4", meta == {"kind": st[0], "m": st[1], "n": st[2], "on": True} and page.evaluate("project().v") == 4, meta)
+    n_past = page.evaluate("past.length")
+    page.click("#spNp")
+    check("changing Arms or Twist does not add an Undo step", page.evaluate("past.length") == n_past, [n_past, page.evaluate("past.length")])
+    link1 = page.evaluate("async()=>(await shareLink()).url.split('#d=')[1]")
+    check("a link made in the Spiral view is the same as one made flat (nothing about it travels)", link1 == link0, [len(link0), len(link1)])
+    check("the My designs picture stays the flat pattern", page.evaluate("galleryThumb()") == thumb0)
+    st = page.evaluate("[spiral.kind,spiral.m,spiral.n]")
+    page.wait_for_timeout(900)
+    text = page.evaluate("JSON.stringify(project())")
+    auto = page.evaluate("JSON.parse(localStorage.getItem('monotile')).meta.spiral")
+    check("the autosave carries it too", auto and auto["on"] is True and [auto["kind"], auto["m"], auto["n"]] == st, auto)
+    page.reload()
+    page.wait_for_timeout(700)
+    back = page.evaluate("[spiral.on,spiral.kind,spiral.m,spiral.n]")
+    check("after a reload the design opens in the Spiral view it was left in, with the same kind, Arms and Twist", back == [True] + st, [back, st])
+    page.evaluate("spiralSet(false)")
+    page.wait_for_timeout(900)
+    off = page.evaluate("JSON.parse(localStorage.getItem('monotile')).meta.spiral")
+    check("a design left flat after using the Spiral view says on: false", off and off["on"] is False, off)
+    page.reload()
+    page.wait_for_timeout(700)
+    check("and then it opens flat, the kind remembered for next time", page.evaluate("[spiral.on,spiral.kind]") == [False, "two"])
+    # a file: good, and bad values
+    def with_spiral(v):
+        o = json.loads(text)
+        if v is None:
+            o["meta"].pop("spiral", None)
+        else:
+            o["meta"]["spiral"] = v
+        return json.dumps(o)
+    res = {}
+    for name, v in (("good", {"kind": "one", "m": 4, "n": 1, "on": True}), ("bad kind", {"kind": "zig", "m": 4, "n": 1, "on": True}), ("bad m", {"kind": "one", "m": 99, "n": 1, "on": True}),
+                    ("fraction", {"kind": "one", "m": 4.5, "n": 1, "on": True}), ("text", "yes"), ("list", [1, 2]), ("rings with twist", {"kind": "rings", "m": 4, "n": 2, "on": True}), ("none", None)):
+        page.evaluate("()=>{spiralSet(false);fresh(32,'p1',1);cache=null;refresh();}")
+        ok = page.evaluate("(t)=>openFile(t,'x.json')", with_spiral(v))
+        res[name] = [ok, page.evaluate("[spiral.on,spiral.kind,spiral.m,spiral.n,S.sym]")]
+    check("a file with a good spiral note opens in the Spiral view with that kind, Arms and Twist", res["good"] == [True, [True, "one", 4, 1, "p4"]], res["good"])
+    bad_ok = all(res[k][0] is True and res[k][1][0] is False and res[k][1][4] == "p4" for k in ("bad kind", "bad m", "fraction", "text", "list", "rings with twist", "none"))
+    check("bad or missing spiral notes (wrong kind, out of range, fractions, text, a list, rings with a twist) are ignored: the design still opens, flat", bad_ok, res)
+    check("no errors in the browser console (spiral remembered)", not errors, errors[:3])
+    # the page as it is live on main refuses nothing: the note is ignored
+    import subprocess as _sp2, tempfile as _tf2, pathlib as _pl3
+    try:
+        live_main = _sp2.run(["git", "show", "main:index.html"], cwd=str(ROOT), capture_output=True, check=True).stdout
+    except Exception:
+        live_main = b""
+    if live_main and b"spBar" not in live_main:
+        _d2 = _pl3.Path(_tf2.mkdtemp()); (_d2 / "main.html").write_bytes(live_main)
+        old = page.context.browser.new_page(viewport={"width": 1000, "height": 800}); old_errs = []
+        old.on("pageerror", lambda e: old_errs.append(str(e)))
+        old.add_init_script("window.noIdeaTip=1;try{localStorage.setItem('monotile-hello','seen')}catch(e){}")
+        old.goto((_d2 / "main.html").as_uri()); old.wait_for_timeout(500); old.evaluate("hideHello()")
+        old.evaluate("()=>{fresh(32,'p1',1);cache=null;refresh();}")
+        r_old = old.evaluate("(t)=>{const ok=openFile(t,'x.json');return [ok,S.sym,S.count,$('status').textContent]}", with_spiral({"kind": "one", "m": 4, "n": 1, "on": True}))
+        old.close()
+        check("the page live on main opens a file with a spiral note, ignores the note, with no errors", r_old[0] is True and r_old[1] == "p4" and not old_errs, [r_old, old_errs[:2]])
+    else:
+        check("(the page on main already has the Spiral view: nothing to compare)", True)
+    page.evaluate("localStorage.clear()")
+
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re
 from PIL import Image as _Img, ImageSequence as _Seq
