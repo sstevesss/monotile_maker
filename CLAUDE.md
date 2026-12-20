@@ -51,10 +51,8 @@ passed/failed, timings, sizes). Look at every picture you make; if it looks wron
 wrong or something is hard, stop and say so rather than guess. In the report, list separately: what you did not test, anything you
 changed from the plan and why, and anything that still looks weak." Add a check before refactoring an area that has none.
 
-**Where things stand: `HANDOVER.md`** (what is live, what is left, known flaky checks). Recently done and pushed: drawing
-with objects (I8 steps 1-3: copy/paste `08h`, corner shapes `08i`, select reshaping in `08e`, the object list `08j`/`17i`),
-the print kit (phase 11, `32b`), and the fine triangle grid (phase 13 steps 1-2, `02b-grid-fine.js`). Next steps each
-need the owner's go first.
+**Where things stand: `HANDOVER.md`**: what is live, what is next and in which order, weak spots, known flaky checks. Read it at the
+start of a session and keep it short: finished work goes to `CODE-NOTES.md`, not there.
 
 ## Checks (run from the repo root)
 - `python tests/check.py`: pass/fail safety net, all of it in about 3-4 minutes on 8 cores, 8-9 on 4 (a part that
@@ -99,7 +97,7 @@ need the owner's go first.
   exactly as before. A change to a ready picture must call `touch(e)`. Keep `svgRec`/`svgArt` (08c) in step with
   `drawRec`/`drawRun` when a recipe kind or stamp changes. A new recipe field must be read by `artRead` (strict).
 - Grids: square (`02-grid-square.js`), triangle (`02-grid-triangle.js`), fine triangle (`02b-grid-fine.js`, each
-  triangle cut in six) and fine square (`02c-grid-fine-square.js`, each square cut in eight; `base()` needs `G.sym`). Any slider that becomes lattice units goes through `bu()`/`bv()` (05). Surprise me draws from every
+  triangle cut in six) and fine square (`02c-grid-fine-square.js`, each square cut in eight; `base()` needs `G.sym`), strips (`02e-grid-strip.js`: rows kept apart by `AIR` cells, only row 0 shown; ask `ownerIn`, not `owner`, where another row must not answer). Any slider that becomes lattice units goes through `bu()`/`bv()` (05). Surprise me draws from every
   grid, so a new kind of repeat shifts the seeded checks.
 - `inv()` (01) only inverts size-keeping maps.
 - A pointer tool that must work in the Spiral view (a bent picture) draws and hit-tests with `PT(M,x,y)` (05), does the maths of a drag in a flat window `spiralWin(c)` with `P`, and keeps lattice points near their object with `spNear` (see CODE-NOTES "Phase 18b").
