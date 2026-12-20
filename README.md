@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ███████████████████░  59 of 62 phases (95%)
+Overall      ███████████████████░  61 of 66 phases (92%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens    done
 ✅ Palettes, matching edges, My designs, share links, export       done
@@ -33,12 +33,16 @@ Overall      ███████████████████░  59 of
 ✅ Hexagon crossed flip-slides on triangles                       done
 ✅ Photos in tiles                                                 done (bending may come later)
 ✅ Spiral view: one centre, two centres or rings                  done
-🔶 Circle Limit disc and ball, then strip patterns                next
+✅ Circle Limit disc and ball                                      done
+✅ Further reading: credit for the ideas used                       done
+⬜ Strip patterns                                                   next
+⬜ Magic Eye pictures                                               planned
+⬜ Explainers, and the app in a classroom                           planned
 ✅ A finer triangle grid (12 straight directions)                done
 🔶 A finer square grid (8 straight directions)                    step 1: three new kinds
 ```
 
-Updated 2026-12-20 (spiral view). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-20 (Circle Limit disc, ball, further reading). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
@@ -56,7 +60,7 @@ Updated 2026-12-20 (spiral view). The full plan, phase by phase, is in [ROADMAP.
   quarter turns, third and sixth turns, mirrors, and flips that also slide.
 - These come on a square grid or a triangle grid. Kaleidoscope kinds mirror your painting inside the tile.
 - A Stretch slider makes rectangles and rhombuses.
-- A Spiral view rolls the whole pattern into a spiral or rings. You can still draw and sculpt on it, and save it as a picture.
+- A Curved view bends the whole pattern into a spiral, rings, a ball or a Circle Limit disc. You can still draw and sculpt on it, and save it as a picture.
 
 **Paint**
 - Brushes (smooth, soft, speckle), lines, rectangles, ellipses, triangles, polygons, stars, rounded rectangles, shapes
