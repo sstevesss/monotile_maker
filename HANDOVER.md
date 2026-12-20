@@ -8,6 +8,7 @@
 - Working rules: one phase at a time; plan, build, review; run all the checks before a push; do not push to
   `main` until the owner has tried it and said yes.
 
+- **Phase 18c step 1, the ball (2026-12-20): built on branch `disc-ball`, not pushed.** A fourth kind, Ball, in the Spiral bar: drag outside the ball or use Pan to turn it; everything draws, pushes and selects on it. Plan `reviews/18c-disc-ball-plan.md`, CODE-NOTES "Phase 18c step 1", pictures `reviews/shots/ball-*.png`. The owner has not tried it; step 2 (the disc) is not started.
 - **Phases 18a and 18b, the Spiral view (2026-12-20): finished and live.** One centre, two centres or rings; sculpt, paint, Select, Curves, photos, gradient handles, marks and ghosts on it; saved as a picture (Share and save: Spiral or Flat pattern); phone entry (Menu and the View page); remembered on the device and with a design. See CODE-NOTES "Phases 18a and 18b", `reviews/18b-spiral-finish-plan.md`, pictures `reviews/shots/spiral-*.png`, `tests/bench_spiral.py`. Still weak: near the centre the tools are coarse; One tile, Metamorphosis and Follow the thread go back to flat; about 30 frames a second without a graphics card. Next: the disc and ball (18c).
 
 - I11 (link preview card), pushed 2026-12-18: `tools/make_preview.py` made `assets/preview.gif` and `.png` (video dropped); tags in `src/page.html`; check `preview card`. See CODE-NOTES "The link preview card".
