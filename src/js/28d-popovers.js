@@ -50,7 +50,7 @@ const POPS={
   menu:{box:'menuPop',btn:'menuBtn',take:()=>[]},
   // how the pattern is shown: the View button at the bottom right opens it, in either editor
   view:{box:'viewPop',btn:'viewBtn',take:()=>aperOn()?[$('azoom').closest('.sl'),$('arot').closest('.sl'),$('alines').closest('label')]
-    :[$('zoom').closest('.sl'),$('rot').closest('.sl'),$('viewGuides'),$('lines').closest('label'),$('mirrorMarks').closest('label'),$('viewFun'),$('jelly').closest('label'),$('morph').closest('label')]},
+    :[$('viewSpiral').closest('label'),$('zoom').closest('.sl'),$('rot').closest('.sl'),$('viewGuides'),$('lines').closest('label'),$('mirrorMarks').closest('label'),$('viewFun'),$('jelly').closest('label'),$('morph').closest('label')]},
   rules:{box:'rulesPop',btn:'rulesBtn',take:()=>[$('one').closest('label'),$('minSize').closest('label'),$('smooth').closest('.sl'),$('straight').closest('label'),$('round')]},
   // preferences: how the app behaves, not the design. Opened by the Settings item of the menu, and stands where the menu stood
   prefs:{box:'prefsPop',btn:'menuBtn',item:true,take:()=>[$('prefDraw'),...['fadeUi','ghosts','straighten'].map(i=>$(i).closest('label')),$('prefTouch'),...['wheelOn','fingerPan'].map(i=>$(i).closest('label'))]},

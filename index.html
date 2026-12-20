@@ -76,7 +76,7 @@ body.folded-panel #viewPill{right:12px}
 #pages{overflow:auto;flex:1;min-height:0;padding:4px 14px 14px}
 .page{display:flex;flex-direction:column;gap:11px}.page.curves>.nc,.page:not(.curves)>.cvo,#sculptBar.curves>.nc,#sculptBar:not(.curves)>.cvo{display:none!important}
 #cBar{position:fixed;z-index:3;gap:4px}#cBar[hidden],body[data-aper] #cBar{display:none}#cBar button{min-height:44px;padding:0 12px}#sculptSeg button{padding:6px 8px}.page[hidden]{display:none}.page>*{flex:none}
-#spBar{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:12px;width:max-content;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;gap:6px 10px}#spBar[hidden],body[data-aper] #spBar{display:none}#spBar .spStep{display:flex;align-items:center;gap:2px}#spBar .spStep b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}#spBar .spLbl{font-size:12.5px;margin-right:2px;opacity:.8}#spBar .spStep[hidden]{display:none}#spBar button{white-space:nowrap}@media (max-width:700px){#spBar{bottom:calc(214px + var(--sheetH,0px));font-size:13px}#spBar .seg button{padding:6px 7px}}@media (min-width:701px) and (max-width:1100px){#spBar{bottom:64px}}
+#spBar{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:12px;width:max-content;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;gap:6px 10px}#spBar[hidden],body[data-aper] #spBar{display:none}#spBar .spStep{display:flex;align-items:center;gap:2px}#spBar .spStep b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}#spBar .spLbl{font-size:12.5px;margin-right:2px;opacity:.8}#spBar .spStep[hidden]{display:none}#spBar button{white-space:nowrap}@media (pointer:coarse),(max-width:700px){#spBar button{min-height:44px;min-width:44px}#spBar .seg button{padding:6px 10px}}@media (max-width:700px){#spBar{bottom:calc(214px + var(--sheetH,0px));font-size:13px}#spBar .seg button{padding:6px 7px}}@media (min-width:701px) and (max-width:1100px){#spBar{bottom:64px;max-width:calc(100vw - 184px)}}
 h3{margin:6px 0 -4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
 .sl{display:grid;grid-template-columns:1fr 70px;gap:2px 8px;align-items:center;font-size:13px}
 .sl span{grid-column:1/3}.sl input{width:100%;box-sizing:border-box;min-width:0}
@@ -873,6 +873,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 
   <section class="page" data-page="View" hidden>
     <p>Drag to move the pattern. You can also hold Space, or drag with the middle mouse button, while using any tool. Fit puts it back.</p>
+    <label class="row tiles-only" title="Roll the pattern up into a spiral you can still draw, push and select on, and save as a picture"><input id="viewSpiral" type="checkbox"> Spiral view</label>
     <div data-slider="zoom|Zoom|10|90|0.01|32"></div>
     <div data-slider="rot|Rotate view (degrees)|-180|180|0.01|0"></div>
     <h3 id="viewGuides">Guides</h3>
@@ -9424,7 +9425,8 @@ addEventListener('blur',()=>{spaceHeld=false;});
 // One tile / Whole pattern
 function setView(one){single=one;if(one)spiralSet(false);viewSync();redraw();}
 // the three views: One tile, Whole pattern, Spiral (07b)
-function viewSync(){document.querySelectorAll('[data-view]').forEach(b=>{const v=b.dataset.view,sp=!!(spiral&&spiral.on);b.setAttribute('aria-pressed',v==='spiral'?sp:v==='one'?single:!single&&!sp);});}
+function viewSync(){if($('viewSpiral'))$('viewSpiral').checked=!!(spiral&&spiral.on);document.querySelectorAll('[data-view]').forEach(b=>{const v=b.dataset.view,sp=!!(spiral&&spiral.on);b.setAttribute('aria-pressed',v==='spiral'?sp:v==='one'?single:!single&&!sp);});}
+$('viewSpiral').onchange=()=>{spiralSet($('viewSpiral').checked);viewSync();};   // (the View page of the sheets and the View pop-up: where phones and narrow windows look for views)
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view==='spiral')spiralSet(!spiral.on);else{spiralSet(false);setView(b.dataset.view==='one');}});
 
 document.querySelector('[data-mode="1"]').title='Design a single tile shape';
@@ -12924,7 +12926,7 @@ const POPS={
   menu:{box:'menuPop',btn:'menuBtn',take:()=>[]},
   // how the pattern is shown: the View button at the bottom right opens it, in either editor
   view:{box:'viewPop',btn:'viewBtn',take:()=>aperOn()?[$('azoom').closest('.sl'),$('arot').closest('.sl'),$('alines').closest('label')]
-    :[$('zoom').closest('.sl'),$('rot').closest('.sl'),$('viewGuides'),$('lines').closest('label'),$('mirrorMarks').closest('label'),$('viewFun'),$('jelly').closest('label'),$('morph').closest('label')]},
+    :[$('viewSpiral').closest('label'),$('zoom').closest('.sl'),$('rot').closest('.sl'),$('viewGuides'),$('lines').closest('label'),$('mirrorMarks').closest('label'),$('viewFun'),$('jelly').closest('label'),$('morph').closest('label')]},
   rules:{box:'rulesPop',btn:'rulesBtn',take:()=>[$('one').closest('label'),$('minSize').closest('label'),$('smooth').closest('.sl'),$('straight').closest('label'),$('round')]},
   // preferences: how the app behaves, not the design. Opened by the Settings item of the menu, and stands where the menu stood
   prefs:{box:'prefsPop',btn:'menuBtn',item:true,take:()=>[$('prefDraw'),...['fadeUi','ghosts','straighten'].map(i=>$(i).closest('label')),$('prefTouch'),...['wheelOn','fingerPan'].map(i=>$(i).closest('label'))]},

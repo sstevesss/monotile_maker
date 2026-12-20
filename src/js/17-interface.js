@@ -400,7 +400,8 @@ addEventListener('blur',()=>{spaceHeld=false;});
 // One tile / Whole pattern
 function setView(one){single=one;if(one)spiralSet(false);viewSync();redraw();}
 // the three views: One tile, Whole pattern, Spiral (07b)
-function viewSync(){document.querySelectorAll('[data-view]').forEach(b=>{const v=b.dataset.view,sp=!!(spiral&&spiral.on);b.setAttribute('aria-pressed',v==='spiral'?sp:v==='one'?single:!single&&!sp);});}
+function viewSync(){if($('viewSpiral'))$('viewSpiral').checked=!!(spiral&&spiral.on);document.querySelectorAll('[data-view]').forEach(b=>{const v=b.dataset.view,sp=!!(spiral&&spiral.on);b.setAttribute('aria-pressed',v==='spiral'?sp:v==='one'?single:!single&&!sp);});}
+$('viewSpiral').onchange=()=>{spiralSet($('viewSpiral').checked);viewSync();};   // (the View page of the sheets and the View pop-up: where phones and narrow windows look for views)
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view==='spiral')spiralSet(!spiral.on);else{spiralSet(false);setView(b.dataset.view==='one');}});
 
 document.querySelector('[data-mode="1"]').title='Design a single tile shape';

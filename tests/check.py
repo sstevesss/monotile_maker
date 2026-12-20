@@ -11712,6 +11712,68 @@ with page_with_hooks(HOOK) as (page, errors):
         check("(the page on main already has the Spiral view: nothing to compare)", True)
     page.evaluate("localStorage.clear()")
 
+    # ----- spiral view, phones (phase 18b): the entry in Menu and in the View page, the small bar clear of the phone's bars at 390 x 800 and 800 x 390 with 44 px targets, and real touches: one finger draws, two fingers pinch and move
+    def rect_of(pg, sel):
+        return pg.evaluate("(s)=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom];}", sel)
+    def clear_of(a, b):
+        return a is None or b is None or a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+    for (vw, vh, tag) in ((390, 800, "upright"), (800, 390, "sideways")):
+        tc = page.context.browser.new_context(viewport={"width": vw, "height": vh}, has_touch=True, is_mobile=True)
+        tp = tc.new_page(); tperrs = []
+        tp.on("pageerror", lambda e: tperrs.append(str(e)))
+        tp.add_init_script("window.noIdeaTip=1;try{localStorage.setItem('monotile-hello','seen')}catch(e){}")
+        tp.goto(page.url); tp.wait_for_timeout(500)
+        tp.evaluate("()=>{if(typeof hideHello==='function')hideHello();fresh(32,'p4',1);cache=null;refresh();}")
+        if tag == "upright":
+            tp.tap("#moreBtn"); tp.wait_for_timeout(250)
+            tp.tap("#more [data-cmd=spiral]")
+            taps = 2
+        else:
+            tp.tap("#viewBtn"); tp.wait_for_timeout(250)
+            tp.tap("#viewSpiral")
+            taps = 2
+        tp.wait_for_timeout(500)
+        check(f"phone {tag}: Spiral view is two taps away ({'Menu, Spiral view' if tag == 'upright' else 'View, Spiral view'})", tp.evaluate("spiral.on") is True and taps == 2)
+        bar = rect_of(tp, "#spBar")
+        small = tp.evaluate("[...document.querySelectorAll('#spBar button')].filter(b=>b.getBoundingClientRect().width<43.5||b.getBoundingClientRect().height<43.5).map(b=>[b.textContent.trim(),b.getBoundingClientRect().width,b.getBoundingClientRect().height])")
+        check(f"phone {tag}: every button of the Spiral bar is at least 44 px", not small, small)
+        inside = bar and bar[0] >= 0 and bar[2] <= vw and bar[1] >= 0 and bar[3] <= vh
+        others = {k: rect_of(tp, k) for k in ("#phoneBar", "#strip", "#edgeA", "#edgeB", "#topLeft", "#topRight")}
+        shown = {k: v for k, v in others.items() if v and tp.evaluate("(s)=>{const e=document.querySelector(s);const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'}", k)}
+        overlap = [k for k, v in shown.items() if not clear_of(bar, v) and tag == "upright"]
+        if tag == "sideways":   # the computer layout: the toolbar on the left and the buttons at the bottom right are what the bar must keep clear of
+            tp.tap("#viewBtn") if tp.evaluate("!$('viewPop').hidden") else None
+            tp.wait_for_timeout(200)
+            overlap = [k for k in ("#strip", "#undoBtn", "#zoomBar", "#bottomRight") if not clear_of(bar, rect_of(tp, k))]
+        check(f"phone {tag}: the Spiral bar is inside the screen and clear of the other bars", inside and not overlap, [bar, overlap])
+        if tag == "upright":
+            tp.evaluate("()=>{setTool('paint');setPaintTool('pencil');S.art=NOART;cache=null;refresh();}")
+            tcdp = tp.context.new_cdp_session(tp)
+            cx0, cy0 = 195, 330
+            def finger(paths, steps=8):
+                pts0 = [{"x": q[0][0], "y": q[0][1], "id": k} for k, q in enumerate(paths)]
+                for k in range(len(pts0)):
+                    tcdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": pts0[:k + 1]})
+                for i in range(1, steps + 1):
+                    tcdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": q[0][0] + (q[-1][0] - q[0][0]) * i / steps, "y": q[0][1] + (q[-1][1] - q[0][1]) * i / steps, "id": k} for k, q in enumerate(paths)]})
+                tcdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+                tp.wait_for_timeout(150)
+            n0 = tp.evaluate("S.art.length")
+            finger([[(cx0 - 60, cy0), (cx0 + 60, cy0 + 20)]])
+            n1 = tp.evaluate("S.art.length")
+            check("phone upright: one finger draws in the Spiral view", n1 > n0 and tp.evaluate("spiral.on") is True, [n0, n1])
+            z0 = tp.evaluate("val('zoom')")
+            finger([[(cx0 - 30, cy0), (cx0 - 90, cy0)], [(cx0 + 30, cy0), (cx0 + 90, cy0)]])
+            z1 = tp.evaluate("val('zoom')")
+            check("phone upright: a two-finger pinch zooms the Spiral view", z1 > z0 * 1.2, [z0, z1])
+            p0 = tp.evaluate("[panX,panY]")
+            finger([[(cx0 - 30, cy0), (cx0 - 30, cy0 + 80)], [(cx0 + 30, cy0), (cx0 + 30, cy0 + 80)]])
+            p1 = tp.evaluate("[panX,panY]")
+            check("phone upright: two fingers moving together move the Spiral view", abs(p1[1] - p0[1]) > 30, [p0, p1])
+            tp.screenshot(path=str(ROOT / "reviews" / "shots" / "spiral-25-phone-upright-after-touches.png"))
+        check(f"no errors in the browser console (phone {tag})", not tperrs, tperrs[:3])
+        tc.close()
+
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re
 from PIL import Image as _Img, ImageSequence as _Seq
