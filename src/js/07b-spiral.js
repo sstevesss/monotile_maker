@@ -450,8 +450,15 @@ function spiralSet(on){
 }
 // a tool the view cannot do: say so and go back to the flat view (the tool is still chosen)
 function spiralNeedsFlat(){if(!spiralOn())return;spiral.on=false;spiralSync();say(SP_FLAT_NEEDED);}
+// the Disc and the Ball open fitted (whole between the bars, zoom 100%); the flat zoom and pan come back when you leave them
+var spFlat=null;
+function spFitSync(on){
+  const fit=on&&spiral.kind==='disc';
+  if(fit&&!spFlat){spFlat={z:val('zoom'),x:panX,y:panY};panX=panY=0;setSlider('zoom',32);}
+  else if(!fit&&spFlat){const f=spFlat;spFlat=null;panX=f.x;panY=f.y;setSlider('zoom',f.z);}
+}
 function spiralSync(){
-  const on=!!spiral.on;$('spBar').hidden=!on;spFreeKey=null;
+  const on=!!spiral.on;$('spBar').hidden=!on;spFreeKey=null;spFitSync(on);
   if(typeof viewSync==='function')viewSync();
   if(!on){spiralKeep();return;}
   spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings';

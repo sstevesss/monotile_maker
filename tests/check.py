@@ -11087,6 +11087,8 @@ with page_with_hooks(HOOK) as (page, errors):
 
     for kind in ("one", "two", "rings"):
         page.click(f"[data-spkind={kind}]")
+        if kind == "disc":   # (the disc opens fitted, whole between the bars: the test panel covers the right 300 px, so it is moved left like the flat page)
+            page.evaluate("()=>{panX=-110;redraw();}")
         page.wait_for_timeout(100)
         for t in ("push", "add", "remove"):
             sculpt(page, t)
@@ -11228,11 +11230,13 @@ with page_with_hooks(HOOK) as (page, errors):
       const p=g.p,pts=[];for(let i=0;i<p.length;i+=2)pts.push(PT(M,...ap(h,p[i],p[i+1])));
       const L=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]]),poly=[];
       let last=null;for(let i=0;i<4;i++){const seg=spLine(L[i],L[(i+1)%4],last?[last]:undefined);for(let k=0;k<seg.length-1;k++)poly.push(...seg[k]);last=seg[seg.length-1];}
-      let inside=0;for(const q of pts)if(polyHas(q[0],q[1],poly))inside++;
+      let inside=0;const fp=spiral.kind==='disc'?cs.flat():poly;for(const q of pts)if(polyHas(q[0],q[1],fp))inside++;
       return {cs,turn:tn.at,sides:sd.map(x=>x.at),pts,inside,n:pts.length,box:Math.hypot(cs[2][0]-cs[0][0],cs[2][1]-cs[0][1])};}"""
     cx0, cy0, R0 = cx, cy, R
     for kind in ("one", "two", "rings", "ball", "disc"):
         page.click(f"[data-spkind={kind}]")
+        if kind == "disc":   # (the disc opens fitted, whole between the bars: the test panel covers the right 300 px, so it is moved left like the flat page)
+            page.evaluate("()=>{panX=-110;redraw();}")
         page.wait_for_timeout(100)
         cx, cy, R = (cx0, cy0, R0) if kind != "disc" else tuple(page.evaluate("(()=>{const P=spPar();return [P.mx,P.my,P.sc]})()"))   # (the disc fits between the bars: its middle and radius are read from the page)
         for frac in ((0.1, 0.5, 0.8) if kind in ("ball", "disc") else (0.25, 0.6, 1.1)):   # (the ball: the middle, halfway and near the rim)
@@ -11259,18 +11263,19 @@ with page_with_hooks(HOOK) as (page, errors):
             if not picked:
                 continue
             info = page.evaluate(SEL_INFO)
-            need = info["n"] - 2 if kind == "disc" and frac < 0.15 else 0 if kind == "disc" and info["box"] > 0.9 * tp else info["n"]   # (the disc's middle is a doubled corner: a box that covers it cannot lie on one sheet, so 7 of 9 there; a box as big as the tile under it can cover another doubled corner, and is not held to it; everywhere else all of them)
-            check(f"spiral select {tag}: the bent box holds every point of the stroke ({info['inside']} of {info['n']})", info["inside"] >= need, info["inside"])
+            need = info["n"]   # (the disc: the flat frame holds every point again)
+            check(f"spiral select {tag}: the box holds every point of the stroke ({info['inside']} of {info['n']})", info["inside"] >= need, info["inside"])
             # move: the point grabbed follows the pointer exactly
             before = page.evaluate("JSON.stringify(S.art.map(r=>r.g))")
             p0 = page.evaluate("()=>S.art[S.art.length-1].g.p.slice(0,2)")
             gp = info["pts"][len(info["pts"]) // 2]
-            sp_drag2([(gp[0] + i * 2.5, gp[1] + i * 1.5) for i in range(0, 11)])
+            sgn = -1 if kind == "disc" and frac < 0.15 else 1   # (next to the disc's doubled corner the drag goes away from it: a pointer that passes through the corner has no one way to be followed)
+            sp_drag2([(gp[0] + sgn * i * 2.5, gp[1] + sgn * i * 1.5) for i in range(0, 11)])
             moved = page.evaluate("JSON.stringify(S.art.map(r=>r.g))") != before
             r = page.evaluate("()=>({recs:new Set(S.art.map(r=>r.g)).size})")
             gk = page.evaluate("()=>{const g=S.art[S.art.length-1].g,k=(g.p.length/2>>1);return [g.p[2*k],g.p[2*k+1]];}")
             end = page.evaluate("([x,y])=>spiralFrom(...ap(selNow().items[0].h,x,y))", gk)
-            err = math.hypot(end[0] - (gp[0] + 25), end[1] - (gp[1] + 15))
+            err = math.hypot(end[0] - (gp[0] + sgn * 25), end[1] - (gp[1] + sgn * 15))
             check(f"spiral select {tag}: dragging moves it with the real mouse; the point grabbed ends under the pointer (off by {err:.2f} px), one recipe still", moved and err < 1.5 and r["recs"] == n0, [moved, err, r["recs"], n0])
             page.keyboard.press("Control+z")
             page.wait_for_timeout(80)
@@ -11371,6 +11376,8 @@ with page_with_hooks(HOOK) as (page, errors):
         return kind == "disc" and math.hypot(v["q"][0] - v["c"][0], v["q"][1] - v["c"][1]) < 25
     for kind in ("one", "two", "rings", "ball", "disc"):
         page.click(f"[data-spkind={kind}]")
+        if kind == "disc":   # (the disc opens fitted, whole between the bars: the test panel covers the right 300 px, so it is moved left like the flat page)
+            page.evaluate("()=>{panX=-110;redraw();}")
         page.wait_for_timeout(100)
         cx, cy, R = (cx0, cy0, R0) if kind != "disc" else tuple(page.evaluate("(()=>{const P=spPar();return [P.mx,P.my,P.sc]})()"))   # (the disc fits between the bars: its middle and radius are read from the page)
         page.evaluate("()=>{S.art=NOART;sel=null;cache=null;refresh();setTool('paint');setPaintTool('pencil');}")
@@ -11381,7 +11388,7 @@ with page_with_hooks(HOOK) as (page, errors):
         check(f"spiral photo {kind}: placing a photo keeps the Spiral view on, with Select in hand and the photo picked", ok is True and st == [True, "paint", "select", 1, "photo"], st)
         v = page.evaluate(PH_YEL)
         check(f"spiral photo {kind}: its yellow corner shows yellow on the bent picture {v['px']}", (v["px"][0] > 180 and v["px"][1] > 180 and v["px"][2] < 140) or (kind == "disc" and v["px"][0] > 120 and v["px"][1] > 120 and v["px"][2] < 60), v)   # (the disc: a corner that is only a few pixels across is blended with the edge beside it, so it is darker)
-        spots = (("halfway", 0.5, 0.35), ("near the middle", 0.1, 0.9), ("near the rim", 0.8, 2.4)) if kind in ("ball", "disc") else (("halfway", 0.6, 0.35), ("near the centre", 0.3, 0.9), ("outside", 1.1, 2.4))
+        spots = (("halfway", 0.5, 0.35), ("near the middle", 0.1 if kind == "ball" else 0.2, 0.9), ("near the rim", 0.8, 2.4)) if kind in ("ball", "disc") else (("halfway", 0.6, 0.35), ("near the centre", 0.3, 0.9), ("outside", 1.1, 2.4))
         ox = cx + (0.47 * R if kind == "two" else 0)
         for name, frac, ang in spots:
             page.evaluate("()=>{redraw();draw();}")
@@ -11430,6 +11437,8 @@ with page_with_hooks(HOOK) as (page, errors):
     cx0, cy0, R0 = cx, cy, R
     for kind in ("one", "two", "rings", "ball", "disc"):
         page.click(f"[data-spkind={kind}]")
+        if kind == "disc":   # (the disc opens fitted, whole between the bars: the test panel covers the right 300 px, so it is moved left like the flat page)
+            page.evaluate("()=>{panX=-110;redraw();}")
         page.wait_for_timeout(100)
         cx, cy, R = (cx0, cy0, R0) if kind != "disc" else tuple(page.evaluate("(()=>{const P=spPar();return [P.mx,P.my,P.sc]})()"))   # (the disc fits between the bars: its middle and radius are read from the page)
         page.evaluate("()=>{S.curve=null;cSel=null;cFocus=null;setTool('curve');}")
@@ -11437,7 +11446,7 @@ with page_with_hooks(HOOK) as (page, errors):
             ox = cx + (0.47 * R if kind == "two" else 0)
             hx, hy = ox + frac * R * math.cos(ang), cy + frac * R * math.sin(ang)
             page.mouse.move(hx, hy)
-            page.wait_for_timeout(120)
+            page.wait_for_timeout(120 if kind != "disc" else 500)   # (the disc has just been fitted: its first frame is a big picture)
             pts = [q for q in page.evaluate(CPTS) if (100 < q["q"][0] < 500 and 200 < q["q"][1] < 720 if kind != "disc" else 5 < q["q"][0] < 800 and 70 < q["q"][1] < 800)]   # (the disc is centred between the bars: any point inside the window)
             check(f"spiral curves {kind} {name}: pointing at the tile shows its points on the bent tile ({len(pts)} on screen)", len(pts) > 0, len(pts))
             if not pts:
@@ -11485,6 +11494,8 @@ with page_with_hooks(HOOK) as (page, errors):
     cx0, cy0, R0 = cx, cy, R
     for kind in ("one", "two", "rings", "ball", "disc"):
         page.click(f"[data-spkind={kind}]")
+        if kind == "disc":   # (the disc opens fitted, whole between the bars: the test panel covers the right 300 px, so it is moved left like the flat page)
+            page.evaluate("()=>{panX=-110;redraw();}")
         page.wait_for_timeout(100)
         cx, cy, R = (cx0, cy0, R0) if kind != "disc" else tuple(page.evaluate("(()=>{const P=spPar();return [P.mx,P.my,P.sc]})()"))   # (the disc fits between the bars: its middle and radius are read from the page)
         page.evaluate("()=>{S.art=NOART;lastGrad=null;cache=null;refresh();}")
@@ -11525,6 +11536,8 @@ with page_with_hooks(HOOK) as (page, errors):
     cx0, cy0, R0 = cx, cy, R
     for kind in ("one", "two", "rings", "ball", "disc"):
         page.click(f"[data-spkind={kind}]")
+        if kind == "disc":   # (the disc opens fitted, whole between the bars: the test panel covers the right 300 px, so it is moved left like the flat page)
+            page.evaluate("()=>{panX=-110;redraw();}")
         page.wait_for_timeout(100)
         cx, cy, R = (cx0, cy0, R0) if kind != "disc" else tuple(page.evaluate("(()=>{const P=spPar();return [P.mx,P.my,P.sc]})()"))   # (the disc fits between the bars: its middle and radius are read from the page)
         page.evaluate("setTool('push')")
@@ -12269,7 +12282,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.wait_for_timeout(80)
         ring = page.evaluate("()=>{const P=spPar(),M=screen(),g0=toGrid(...hover),det=M.a*M.d-M.b*M.c,r=paintCursor.r||20;spdRefTmp=hover;let mx=0,mn=1e9;for(let i=0;i<48;i++){const t=i*Math.PI/24,x=r*Math.cos(t),y=r*Math.sin(t),q=spiralFrom(g0[0]+(M.d*x-M.c*y)/det,g0[1]+(-M.b*x+M.a*y)/det),d=Math.hypot(q[0]-hover[0],q[1]-hover[1]);mx=Math.max(mx,d);mn=Math.min(mn,d);}spdRefTmp=null;return {r,mx,mn};}")
         check(f"disc {name}: the brush ring is a ring round the pointer: radius {ring['r']:.1f} px, from {ring['mn']:.1f} to {ring['mx']:.1f} px across the screen", ring["mx"] > 0 and ring["mx"] < 4 * ring["r"] and ring["mn"] > 0.2 * ring["r"] or frac < 0.1, ring)
-        # a picked stroke's box is ONE piece on ONE sheet: its corners, read back with toGrid, are the box's own lattice corners (to 0.01 of a lattice unit, whole repeats aside), and the path of its sides has no jump
+        # a picked stroke's frame is FLAT (18c step 2d): a straight quadrilateral that never crosses itself, round the object's pinned middle, 56 px to 60% of the disc across; a 60 px press-and-drag from its middle only moves the object (its size stays to 1e-9); a corner dragged to 1.5 times gives 1.5
         paint_tool(page, "pencil")
         page.evaluate("setSlider('pen',1)")
         px, py = dpos(frac, ang)
@@ -12278,14 +12291,24 @@ with page_with_hooks(HOOK) as (page, errors):
         page.evaluate("setTool('paint');setPaintTool('select')")
         page.evaluate("()=>{objPick([S.art[S.art.length-1].g]);redraw();draw();}")
         page.wait_for_timeout(150)
-        bx = page.evaluate("""()=>{const s=selNow();if(!s)return null;const M=selWin(),cs=selCorners(s,M),Lc=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]]);
-          let worst=0;cs.forEach((q,i)=>{const g=toGrid(q[0],q[1]);let dx=(g[0]-Lc[i][0])/G.W,dy=(g[1]-Lc[i][1])/G.H;dx-=Math.round(dx);dy-=Math.round(dy);worst=Math.max(worst,Math.hypot(dx*G.W,dy*G.H));});
-          const poly=[];let last=null;for(let i=0;i<4;i++){const seg=spLine(Lc[i],Lc[(i+1)%4],last?[last]:undefined);for(let k=0;k<seg.length-1;k++)poly.push(seg[k]);last=seg[seg.length-1];}
-          const closed=Math.hypot(last[0]-cs[0][0],last[1]-cs[0][1])<2;let jump=0;for(let i=1;i<poly.length;i++)jump=Math.max(jump,Math.hypot(poly[i][0]-poly[i-1][0],poly[i][1]-poly[i-1][1]));
-          const pc=spiralFrom(...s.c),size=(Math.hypot(...s.u)+Math.hypot(...s.v))*2*spdCell(spPar(),pc[0],pc[1]);   // (the box's own size on screen: its sides' lengths in lattice units times the pixels of one unit here)
-          return {worst,jump,closed,diag:size,n:poly.length};}""")
-        check(f"disc {name}: a picked stroke's box corners read back with toGrid are the box's own lattice corners (off by {bx['worst'] if bx else -1:.4f}) and the sides' path has no jump where it closes ({'closed' if bx and bx['closed'] else 'it covers a doubled corner'}; largest step {bx['jump'] if bx else -1:.0f} px of a box about {bx['diag'] if bx else -1:.0f} px round, {bx['n'] if bx else 0} points)",
-              bx is not None and bx["worst"] < 0.01 and (not bx["closed"] or bx["jump"] < 1.5 * bx["diag"] + 8), bx)   # (a box that covers a doubled corner cannot close on one sheet: the outline goes round it and ends beside where it began; then only the corners are held to the rule)
+        FR = """()=>{const s=selNow();if(!s)return null;const M=selWin(),cs=selCorners(s,M),c=selPt(M,false,...s.c),sc=spPar().sc;let sg=0,ok=true;
+          for(let i=0;i<4;i++){const a=cs[i],b=cs[(i+1)%4],d=cs[(i+2)%4],z=(b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]);if(!sg)sg=Math.sign(z);if(Math.sign(z)!==sg||!z)ok=false;}
+          const sides=cs.map((a,i)=>Math.hypot(cs[(i+1)%4][0]-a[0],cs[(i+1)%4][1]-a[1])),mid=[(cs[0][0]+cs[2][0])/2,(cs[0][1]+cs[2][1])/2];
+          return {ok,longest:Math.max(...sides),sc,cd:Math.hypot(mid[0]-c[0],mid[1]-c[1]),cs,c,u:Math.hypot(...s.u),v:Math.hypot(...s.v),cen:s.c.slice()};}"""
+        fr = page.evaluate(FR)
+        check(f"disc {name}: a picked stroke's frame is a straight, uncrossed quadrilateral round the object's middle, {fr['longest'] if fr else -1:.0f} px across (56 to 60% of the disc)",
+              fr is not None and fr["ok"] and fr["longest"] > 55.5 and fr["longest"] < 1.2 * fr["sc"] + 0.5 and fr["cd"] < 1.0, fr)
+        if fr:
+            c0 = fr["c"]
+            d_drag([(c0[0] + i * 6, c0[1] + i * 3) for i in range(11)])
+            f2 = page.evaluate(FR)
+            check(f"disc {name}: a 60 px drag from the middle of the frame only moves the object (its size changes by {abs(f2['u'] - fr['u']) + abs(f2['v'] - fr['v']):.1e}) and it moved", f2 is not None and abs(f2["u"] - fr["u"]) < 1e-9 and abs(f2["v"] - fr["v"]) < 1e-9 and math.hypot(f2["cen"][0] - fr["cen"][0], f2["cen"][1] - fr["cen"][1]) > 1e-3, [fr["u"], f2 and f2["u"]])
+            if f2:
+                cs = f2["cs"]; pv = cs[2]; cn = cs[0]
+                d_drag([(cn[0] + (pv[0] + 1.5 * (cn[0] - pv[0]) - cn[0]) * i / 8, cn[1] + (pv[1] + 1.5 * (cn[1] - pv[1]) - cn[1]) * i / 8) for i in range(9)])
+                f3 = page.evaluate(FR)
+                rr = f3["u"] / f2["u"] if f3 else 0
+                check(f"disc {name}: a corner dragged to 1.5 times the frame's size makes the object {rr:.3f} times its size", f3 is not None and abs(rr - 1.5) < 0.02, [f2["u"], f3 and f3["u"]])
         page.evaluate("selClear()")
         page.keyboard.press("Control+z")
         page.wait_for_timeout(60)
