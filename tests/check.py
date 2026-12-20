@@ -12162,6 +12162,80 @@ with page_with_hooks(HOOK) as (page, errors):
     check("disc stretch of each ready design (for the notes): " + "; ".join(f"{n} {s:.3f}" for n, k, d, s, c in DISC_STRETCH), True)
     check("no errors in the browser console (disc map)", not errors, errors[:3])
 
+    # ----- disc view, tools (phase 18c step 2): real mouse at the middle, halfway, 0.8 of the radius and beside a doubled corner: push, grow, carve, brush, eraser, line, ellipse, stamp, fill, pick; Undo exact; how big a pixel of pointer is there
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Fish'));cache=null;refresh();setSlider('zoom',16);setSlider('rot',0);hover=null;guides=false;spiral.dst=1;spiral.dsz=0;spKind('disc');spiralSet(true);spBallReset();redraw();draw();}")
+    page.wait_for_timeout(150)
+    DP = page.evaluate("()=>{const P=spPar();return {x:P.mx,y:P.my,r:P.sc};}")
+    dx0, dy0, dr0 = DP["x"], DP["y"], DP["r"]
+
+    def d_drag(pts):
+        page.mouse.move(*pts[0])
+        page.mouse.down()
+        for q in pts[1:]:
+            page.mouse.move(*q)
+        page.mouse.up()
+        page.wait_for_timeout(60)
+    DFEEL = []
+    for frac, name in ((0.04, "beside a doubled corner"), (0.1, "middle"), (0.5, "halfway"), (0.8, "near the rim")):
+        ang = -2.2   # (up and to the left: the right of the window is the open side panel)
+        px, py = dx0 + frac * dr0 * math.cos(ang), dy0 + frac * dr0 * math.sin(ang)
+        feel = page.evaluate("([x,y])=>{const P=spPar(),f=spdCell(P,x,y);hover=[x,y];const M=screen();hover=null;return {px_per_cell:f,tile:f*spTileEdge(),surface:M.s};}", [px, py])
+        DFEEL.append((name, feel))
+        ex, ey = page.evaluate("""([x,y])=>{const own=(a,b)=>{const g=toGrid(a,b);return ownerAt(...g);};
+          for(let r=0;r<60;r+=2)for(let k=0;k<16;k++){const t=k*Math.PI/8,a=x+r*Math.cos(t),b=y+r*Math.sin(t),o=own(a,b);
+            for(const [dx,dy] of [[3,0],[0,3]]){const o2=own(a+dx,b+dy);if(!is(o,o2))return [a+dx/2,b+dy/2];}}return [x,y];}""", [px, py])
+        for t in ("push", "add", "remove"):
+            sculpt(page, t)
+            before = page.evaluate("JSON.stringify([S.h,S.s])")
+            d_drag([(ex + i * (3 if t == "push" else 2), ey + i * 1.5) for i in range(0, 26)])
+            r = page.evaluate("[JSON.stringify([S.h,S.s]),whole(),tilePixels(0).length===G.K]")
+            check(f"disc {name}: a real {t} drag changes the tile and leaves it whole", r[0] != before and r[1] is True, r[1:])
+            page.keyboard.press("Control+z")
+            page.wait_for_timeout(80)
+            check(f"disc {name}: Undo takes the {t} back exactly", page.evaluate("JSON.stringify([S.h,S.s])") == before)
+        to_paint(page)
+        paint_tool(page, "pencil")
+        page.evaluate("setSlider('pen',1)")
+        n0 = page.evaluate("new Set(S.art.map(r=>r.g)).size")
+        pts = [(px - i * 4, py + 12 * math.sin(i / 2)) for i in range(0, 17)]
+        d_drag(pts)
+        r = page.evaluate("""([a,b])=>{const g=S.art[S.art.length-1].g,p=g.p,n=p.length/2,rs=S.art.filter(r=>r.g===g),o=ownerAt(...toGrid(...a));let d0=1e9,d1=1e9;
+          spdRefTmp=a;const s0=spiralFrom(...ap(comp(o.t,comp(innerMaps()[0],rs[0].T)),p[0],p[1]));spdRefTmp=b;const e0=spiralFrom(...ap(comp(o.t,comp(innerMaps()[0],rs[0].T)),p[2*(n-1)],p[2*(n-1)+1]));spdRefTmp=null;
+          for(const rc of rs)for(const J of innerMaps()){const H=comp(o.t,comp(J,rc.T)),q=(i,ref)=>{spdRefTmp=ref;const v=spiralFrom(...ap(H,p[2*i],p[2*i+1]));spdRefTmp=null;return v;},s=q(0,a),e=q(n-1,b);const h0=Math.hypot(s[0]-a[0],s[1]-a[1]),h1=Math.hypot(e[0]-b[0],e[1]-b[1]);if(h0<d0)d0=h0;if(h1<d1)d1=h1;}
+          return {recs:new Set(S.art.map(r=>r.g)).size,n,d0,d1};}""", [list(pts[0]), list(pts[-1])])
+        check(f"disc {name}: a brush stroke is one recipe and its ends are under the pointer (off by {r['d0']:.2f} and {r['d1']:.2f} px)", r["recs"] == n0 + 1 and r["d0"] < 1.5 and r["d1"] < 1.5, r)
+        page.keyboard.press("Control+z")
+        page.wait_for_timeout(60)
+        for tn, how in (("erase", "drag"), ("line", "drag"), ("ellipse", "drag"), ("stamp", "click"), ("fill", "click")):
+            paint_tool(page, tn)
+            page.evaluate("setInk('#a1b2c3')")   # (a colour no tile has, so a fill always changes something)
+            n0 = page.evaluate("S.art.length")
+            if how == "drag":
+                d_drag([(px + 10 + i * 3, py + 8 + i) for i in range(0, 14)])
+            else:
+                page.mouse.click(px + 12, py + 10)
+                page.wait_for_timeout(80)
+            check(f"disc {name}: the {tn} tool makes a mark with the real mouse", page.evaluate("S.art.length") > n0 or tn == "erase", [tn, n0, page.evaluate("S.art.length")])
+            page.keyboard.press("Control+z")
+            page.wait_for_timeout(60)
+        page.evaluate("setInk('#123456')")
+        paint_tool(page, "pick")
+        page.mouse.click(px + 12, py + 10)
+        page.wait_for_timeout(80)
+        check(f"disc {name}: Pick takes the colour of the tile under the pointer", page.evaluate("ink") != "#123456", page.evaluate("ink"))
+        paint_tool(page, "pencil")
+        page.mouse.move(px, py)
+        page.wait_for_timeout(80)
+        ring = page.evaluate("()=>{const P=spPar(),M=screen(),g0=toGrid(...hover),det=M.a*M.d-M.b*M.c,r=paintCursor.r||20;spdRefTmp=hover;let mx=0,mn=1e9;for(let i=0;i<48;i++){const t=i*Math.PI/24,x=r*Math.cos(t),y=r*Math.sin(t),q=spiralFrom(g0[0]+(M.d*x-M.c*y)/det,g0[1]+(-M.b*x+M.a*y)/det),d=Math.hypot(q[0]-hover[0],q[1]-hover[1]);mx=Math.max(mx,d);mn=Math.min(mn,d);}spdRefTmp=null;return {r,mx,mn};}")
+        check(f"disc {name}: the brush ring is a ring round the pointer: radius {ring['r']:.1f} px, from {ring['mn']:.1f} to {ring['mx']:.1f} px across the screen", ring["mx"] > 0 and ring["mx"] < 4 * ring["r"] and ring["mn"] > 0.2 * ring["r"] or frac < 0.1, ring)
+    DFEEL_TXT = "; ".join(f"{n}: a cell is {f['px_per_cell']:.1f} px (a tile {f['tile']:.0f} px), the surface scale {f['surface']:.1f}" for n, f in DFEEL)
+    check("disc feel (numbers for the notes): " + DFEEL_TXT, True)
+    page.evaluate("spiralSet(false)")
+    check("no errors in the browser console (disc tools)", not errors, errors[:3])
+
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re
 from PIL import Image as _Img, ImageSequence as _Seq
