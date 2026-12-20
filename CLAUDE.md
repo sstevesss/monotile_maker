@@ -101,6 +101,7 @@ need the owner's go first.
   triangle cut in six) and fine square (`02c-grid-fine-square.js`, each square cut in eight; `base()` needs `G.sym`). Any slider that becomes lattice units goes through `bu()`/`bv()` (05). Surprise me draws from every
   grid, so a new kind of repeat shifts the seeded checks.
 - `inv()` (01) only inverts size-keeping maps.
+- A pointer tool that must work in the Spiral view (a bent picture) draws and hit-tests with `PT(M,x,y)` (05), does the maths of a drag in a flat window `spiralWin(c)` with `P`, and keeps lattice points near their object with `spNear` (see CODE-NOTES "Phase 18b").
 - Frames where only the pointer moved copy back the finished scene (07): anything that changes what `render` draws must
   call `redraw()`, and anything new it depends on goes into `sceneKeyNow`.
 - Hidden objects (`hd`) are left out by `layerArt` (08a), the one door every drawing, tap, fill and pick goes through;

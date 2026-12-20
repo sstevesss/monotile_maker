@@ -11177,7 +11177,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click("[data-spkind=rings]")
     check("spiral: Rings hide Twist and have n = 0", page.evaluate("[spiral.n,$('spTwist').hidden]") == [0, True])
     # the flat view comes back exactly
-    page.click("#spOff")
+    page.click("[data-view=all]")
     page.wait_for_timeout(100)
     page.evaluate("()=>{setTool('push');hover=null;cache=null;redraw();draw();}")
     # (after an Undo the outline lines may be drawn in another order, which moves a few crossings by one shade: so the pictures are compared with a small allowance)
@@ -11773,6 +11773,29 @@ with page_with_hooks(HOOK) as (page, errors):
             tp.screenshot(path=str(ROOT / "reviews" / "shots" / "spiral-25-phone-upright-after-touches.png"))
         check(f"no errors in the browser console (phone {tag})", not tperrs, tperrs[:3])
         tc.close()
+
+    # ----- spiral view, finishing touches (phase 18b): no stray control beside the bar, one way out where the view pill shows, icons on the three kinds, no rough left in the words
+    r_of = lambda pg, sel: pg.evaluate("(s)=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom];}", sel)
+    apart = lambda a, b: a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+    wide = page.context.browser.new_context(viewport={"width": 1300, "height": 800}).new_page(); werrs = []
+    wide.on("pageerror", lambda e: werrs.append(str(e)))
+    wide.add_init_script("window.noIdeaTip=1;try{localStorage.setItem('monotile-hello','seen')}catch(e){}")
+    wide.goto(page.url); wide.wait_for_timeout(500)
+    wide.evaluate("()=>{if(typeof hideHello==='function')hideHello();fresh(32,'p4',1);cache=null;refresh();spiralSet(true);}")
+    for kind in ("one", "two", "rings"):
+        wide.click(f"[data-spkind={kind}]"); wide.wait_for_timeout(150)
+        bar, pill = r_of(wide, "#spBar"), r_of(wide, "#viewPill")
+        check(f"at 1300 wide with {kind}, the Spiral bar and the view pill (One tile, Whole pattern, Spiral) do not touch", apart(bar, pill), [bar, pill])
+    check("at 1300 wide the bar has no second Flat view button (the view pill's Whole pattern is the way out)", wide.evaluate("getComputedStyle($('spOff')).display") == "none")
+    icons = wide.evaluate("[...document.querySelectorAll('#spKind button')].map(b=>[b.textContent.trim(),!!b.querySelector('svg use'),b.querySelector('svg use')&&b.querySelector('svg use').getAttribute('href'),!!document.querySelector(b.querySelector('svg use').getAttribute('href'))])")
+    check("the three kinds each have an icon beside their words", len(icons) == 3 and all(i[1] and i[3] and i[0] for i in icons), icons)
+    wide.click("[data-view=all]"); wide.wait_for_timeout(200)
+    check("Whole pattern leaves the Spiral view, and the bar goes", wide.evaluate("[spiral.on,$('spBar').hidden]") == [False, True])
+    words = wide.evaluate("[cmdById.get('spiral').title,document.querySelector('[data-view=spiral]').title,document.querySelector('#more [data-cmd=spiral]').title,$('viewSpiral').closest('label').title].join(' | ')")
+    check("no 'rough' or 'new' left in the Spiral view's names and tooltips", "rough" not in words.lower() and "rough and new" not in words.lower(), words)
+    wide.close()
+    check("no errors in the browser console (spiral wide)", not werrs, werrs[:3])
+    check("no errors in the browser console (spiral finishing)", not errors, errors[:3])
 
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re

@@ -1,6 +1,6 @@
-"""Phase 18a: frame times of real drags on the flat view and on the Spiral view, and what the parts of a spiral frame cost.
+"""Phases 18a and 18b: frame times of real drags on the flat view and on the Spiral view, and what the parts of a spiral frame cost.
 Run from the repo root:  python tests/bench_spiral.py gpu|soft [out.json]
-gpu = with the graphics card, soft = without one (the browser's software WebGL). 1600 x 1000, as bench_real.py. Same watcher as there:
+gpu = with the graphics card, soft = without one (the browser's software WebGL). 1600 x 1000, as bench_real.py. Select (a picked stroke moved) is 18b's addition. Same watcher as there:
 work = time spent in the page's own handlers and frames, gap = time between drawn frames (the number that counts). Target: gap p95 under 16 ms."""
 import json, math, pathlib, sys
 from playwright.sync_api import sync_playwright
@@ -67,6 +67,27 @@ def main():
                 page.mouse.up()
             return v
 
+        def select_drag(n=90, r=170, wait=12):
+            """phase 18b: a picked stroke moved with the real mouse (Select), the box and the picture following the pointer"""
+            page.evaluate("()=>{setTool('paint');setPaintTool('pencil');setSlider('pen',3);}")
+            page.mouse.move(cx - 60, cy); page.mouse.down(); page.mouse.move(cx, cy + 6, steps=4); page.mouse.move(cx + 60, cy, steps=4); page.mouse.up()
+            page.evaluate("()=>{setTool('paint');setPaintTool('select');}")
+            page.mouse.click(cx, cy + 3)
+            page.wait_for_timeout(300)
+            picked = page.evaluate("!!(selNow()&&selNow().items.length)")
+            page.mouse.move(cx, cy + 3)
+            page.evaluate("()=>{const w=__w;w.gaps=[];w.work=[];w.cur=0;w.last=0;w.on=true;}")
+            page.mouse.down()
+            for i in range(n):
+                a = i / 14
+                page.mouse.move(cx + r * math.sin(a) * (1 - i / 200), cy + 3 + r * 0.6 * (1 - math.cos(a)))
+                page.wait_for_timeout(wait)
+            v = page.evaluate(READ)
+            page.mouse.up()
+            page.evaluate("()=>{sel=null;undo();undo();}")
+            v["picked"] = picked
+            return v
+
         print(f"mode {MODE}, 1600 x 1000, WebGL: " + str(page.evaluate("()=>{const g=document.createElement('canvas').getContext('webgl2');if(!g)return 'none';const e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER)}")), flush=True)
         for name, setup in DESIGNS.items():
             for view in ("flat", "spiral"):
@@ -84,6 +105,9 @@ def main():
                         page.evaluate("undo()")
                     res[f"{name} | {view} | {what}"] = v
                     print(f"{name:9} {view:7} {what:6} work {v['work50']:>5}/{v['work95']:>5}  gap {v['gap50']:>5}/{v['gap95']:>5}  frames {v['n']}", flush=True)
+                v = select_drag()
+                res[f"{name} | {view} | select"] = v
+                print(f"{name:9} {view:7} select work {v['work50']:>5}/{v['work95']:>5}  gap {v['gap50']:>5}/{v['gap95']:>5}  frames {v['n']}  (picked: {v['picked']})", flush=True)
                 page.evaluate("()=>{setTool('push');spiralSet(false)}")
             page.evaluate(f"()=>{{{setup};setSlider('zoom',32);}}")
             page.wait_for_timeout(300)

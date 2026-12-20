@@ -105,3 +105,11 @@ Fold:st_('M9 17L24 32L39 17','k',5.5)+cap(9,17,-135,5.5,'k')+cap(39,17,-45,5.5,'
 Grip:[[12,16],[24,16],[36,16],[12,32],[24,32],[36,32]].map(([x,y])=>dot(x,y,4.2,'k')).join(''),
 Help:hole('hp',dot(24,24,20,'k'),st_('M17 17.5C17 10 31 10 31 19C31 25 24 24 24 29','k',5.2)+cap(17,17.5,90,5.2,'k')+cap(24,29,90,5.2,'k')+'<circle cx="24" cy="36.5" r="3.2" fill="#000"/>'),
 Info:hole('if',dot(24,24,20,'k'),dot(24,14,3.4,'k')+ln(24,22,24,35,5.2,'k'))};
+
+// ---- the Spiral view's three kinds (18b): a spiral from one centre, lines flowing between two centres, and rings
+const spiralD=(()=>{const pts=[];for(let t=0;t<=3.7*Math.PI;t+=.35){const r=2.2*Math.exp(.19*t);pts.push([24+r*Math.cos(t+3.4),24+r*Math.sin(t+3.4)]);}return 'M'+pts.map(q=>q.map(v=>+v.toFixed(1)).join(' ')).join('L');})();
+const K2={
+'Spiral one centre':s(spiralD,'a',4.2)+dot(24,24,3.4,'b'),
+'Spiral two centres':s('M12 24C16 8 32 8 36 24','a',3.6)+s('M12 24C16 40 32 40 36 24','a',3.6)+s('M12 24C20 15 28 15 36 24','a',3.6)+s('M12 24C20 33 28 33 36 24','a',3.6)+dot(12,24,5,'b')+dot(36,24,5,'b'),
+'Spiral rings':[17,11,5].map((r,i)=>`<circle cx="24" cy="24" r="${r+2}" fill="none" stroke="var(--${i===1?'b':'a'})" stroke-width="3.6"/>`).join('')+dot(24,24,2.2,'b')};
+Object.assign(K,K2);

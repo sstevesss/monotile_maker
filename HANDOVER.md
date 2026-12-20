@@ -8,7 +8,7 @@
 - Working rules: one phase at a time; plan, build, review; run all the checks before a push; do not push to
   `main` until the owner has tried it and said yes.
 
-- **Phase 18a, a rough Spiral view (2026-12-20): rough version on branch `spiral-view`, not merged, not pushed.** One centre, two centres or rings; sculpt and paint on it (WebGL2 shader from a flat atlas). See CODE-NOTES "Phase 18a", `reviews/18a-spiral-prototype-plan.md`, pictures `reviews/shots/spiral-*.png`, `tests/bench_spiral.py`. It waits for the owner to try it: is sculpting and painting on it pleasant, and fast enough on a real graphics card?
+- **Phases 18a and 18b, the Spiral view (2026-12-20): finished version on branch `spiral-view`, not merged, not pushed.** One centre, two centres or rings; sculpt, paint, Select, Curves, photos, gradient handles, marks and ghosts on it; saved as a picture (Share and save: Spiral or Flat pattern); phone entry (Menu and the View page); remembered on the device and with a design. See CODE-NOTES "Phases 18a and 18b", `reviews/18b-spiral-finish-plan.md`, pictures `reviews/shots/spiral-*.png`, `tests/bench_spiral.py`. It waits for the owner to try it: do Select, Curves and placing a photo feel right near the middle, and is it fast enough on a real graphics card?
 
 - I11 (link preview card), pushed 2026-12-18: `tools/make_preview.py` made `assets/preview.gif` and `.png` (video dropped); tags in `src/page.html`; check `preview card`. See CODE-NOTES "The link preview card".
   2026-12-19: `?v=3` showed one wide card but a still picture (the PNG from `twitter:image`); `twitter:image` now names the GIF too.
