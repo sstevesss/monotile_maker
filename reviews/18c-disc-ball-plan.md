@@ -37,6 +37,42 @@ Curves, gradient handles and a photo by real mouse at the middle, halfway and 0.
 saved picture equals the screen; remembered; phones with real touches. Time it with `tests/bench_spiral.py` with and without a graphics card; p95 under 17 ms between frames with a card.
 **Pictures** for Opus: `reviews/shots/ball-1...`: three designs (Cats, Fish, Leaves), day and night, a selection halfway and near the rim, phone, saved picture.
 
-## Step 2: the disc (NOT yet: Opus finishes this part first)
-Method in the archive draft (fold into a triangle, unfold the flat pattern with the same mirrors). Waits for the comparison with arXiv 2507.07569 and for: which way round it is,
-the way back when one flat point has many places on the disc, strokes that cross a doubled corner, and a name for the view once it is more than spirals. Build nothing for it now.
+## Step 2: the disc (settled by Opus 2026-12-20, after the second paper search). Step 1 is done (up to commit ea322a2).
+Sketches, look only, in the process archive `phase18-disc-sketches/`: `explore-disc-true-shape.png` (what it should look like), `disc5.py` (choice of cell), `ser.py` (the formula, tested).
+
+**2a. First, its own commit: the phone bar.** With four kinds it is three rows and hides half the ball. At 700 px and narrower (and in the low sideways layout) the kinds show as icons only
+(44 px, with aria-label and tooltip), Flat view becomes a small x in the same row, the steppers are the second row: two rows at most at 390 px with FIVE kinds, one row sideways if it fits.
+The ball, disc and spiral centre in the free space between the bars on a phone, so that the whole ball can be seen at Fit. Pictures upright and sideways.
+**The name.** The view is now more than spirals: the pill, menu, checkbox, export choice and tooltips say **Curved** ("Curved view", "Curved picture"). Find anything still finds it by spiral, and by disc, circle limit, Escher,
+hyperbolic. Internal names, ids, saved keys and file fields stay as they are.
+
+**2b. The idea.** The disc is the flat pattern unfolded: cut the disc (Poincare) into copies of one triangle by mirrors; each mirror in the disc goes with the mirror of the same side of a flat triangle. The disc's corners have whole
+multiples of the flat orders, so the result is one well defined, continuous point of the flat plane whatever the design's own symmetry or colours. No V, no seam, no period rule for colours.
+Triangle: corner A at 0 with order p (flat order pf, m = p/pf), B on the real axis with order q, C at angle pi/p with order r; flat A at 0, side BC is the line Re = 1.
+| lattice | style 1 | style 2 |
+|---|---|---|
+| square (flat 4,4,2) | p,q,r = 8,2,4, pf 4 | 4,4,4, pf 4 |
+| six-sided (flat 6,2,3) | 12,2,3, pf 6 | 6,4,3, pf 6 |
+**No table.** The angle-keeping map of the triangle is F(z) = z^m * sum c_n z^(p n), real c_n, 7 terms; c solved once (least squares on Re F = 1 along BC, `ser.py`): worst error 4.5e-14, 2e-15 (style 1), 1e-8 (style 2).
+Put the numbers in as constants with a check that F(B) = 1, F(C) = 1 + i tan(pi/pf) and Re F = 1 on BC. F' from the same sum; the way back inside the triangle is Newton from a good start (near A use the m-th root).
+**Folding** a disc point: turn into the wedge 0..pi/p at once (a turn by 2 pi/p goes with a flat turn by 2 pi/pf, the mirror in the real axis with the flat one), then if beyond BC mirror in that circle (with Re = 1 in the flat plane); repeat. Bounded (about 24 rounds); what is left at the
+rim is the average colour. Collect the flat map as a turn/mirror plus a shift.
+
+**2c. Which flat cell** (this decides whether tiles look right; a first sketch forced every design on the square grid and stretched Cats by 40%). Use the REAL flat lattice, `basis(0)`: search whole-repeat pairs (a,b),(c,d), |.| <= 4, positive determinant, for cells nearest a true square or a true 60 degree rhombus
+(stretch = ratio of the singular values of real-from-ideal). Take the kind (square or six-sided) that can get the least stretch; 22 of the 24 ready designs are exact, Waves 1.006, Fish 1.2 up to area 6 (look at larger areas for it: allow a little more area when it lowers the stretch clearly).
+The remaining stretch is a fixed linear map between ideal and real plane. **Size** stepper = the areas on offer (about 1, 4, 9 ... cells, tiles smaller as it grows; start where about 6 to 12 tiles fill the middle). **Style** = 1 or 2 of the table, plain names (for example "Many meet" / "Even"), each with a tooltip. Corner A of the flat
+triangle goes at a tile junction: the lattice point where most tiles meet (cached with the design; must not jump during a push: keep it fixed while a drag is on and as long as it is still good).
+
+**2d. The doors.**
+- `toGrid`: fold, F, flat map, cell map. It is continuous across the whole disc, so no nearest-V shift in a drag (`spNear` is the identity). Outside the disc: held at 0.985 of the radius in a drag; a press there moves the disc.
+- The way back has MANY answers (one flat point shows in many places). List the visible triangle copies once per view (disc map + flat map, only those more than a few pixels across); the places of a lattice point are the copies whose flat triangle holds it.
+  `spiralFrom(x,y)` gives the place nearest a reference: the press or the last place of the thing in hand, else the middle. Object overlays (Select box, curves, handles, photos) keep the place where they were picked; lines follow on from their previous point (`spLine`). Marks and ghosts that belong to all copies may use all places above 12 px a tile.
+- Windows: turn plus size, as for the ball. At a doubled corner the size goes to nothing: clamp.
+- Not mirrored, and the right way up at the middle (the first sketch was turned about 135 degrees): check both.
+- Pan and two fingers move the curved space: a Moebius map of the disc taking the point held to the pointer; keep it exact on long journeys by swapping the base triangle (fold the middle back, carry the flat map, its shift taken modulo the colour period). Zoom = plain size about the middle. Turn slider = turns the disc. Fit = as it started.
+**Shader**: same maths, constants as uniforms; the footprint for `textureGrad` is |F'| times the disc's own scale, times the cell map (the stretch included); thin smooth rim; paper colour outside. Atlas as before.
+**Saving, remembering**: kind `disc` with size and style (strict reading, unknown = ignored by the live page; check against commit ad4df63). Export at all sizes through `spiralPicture`. Icon, tooltip, words.
+
+**Checks**: the constants; continuity of `toGrid` along lines across many mirrors; way back at 200 points at several pans; angles kept (with the cell's stretch taken out) to 1%; not mirrored; pixels equal `colour()`; all ready designs x styles without errors; gap-free and Undo exact after push, grow, carve, brush, eraser,
+shapes, fill, stamp, Select, Curves, gradient, photo by real mouse at the middle, halfway, 0.8 of the radius and right beside a doubled corner; long pan (200 moves) keeps toGrid exact; saving, remembering, phones. `tests/bench_spiral.py` with the disc.
+**Pictures** `reviews/shots/disc-1...`: Cats, Fish, Waves, Leaves, Fir trees, Snowflakes in both styles and two sizes, day and one night; a selection; phone upright and sideways; saved picture.
