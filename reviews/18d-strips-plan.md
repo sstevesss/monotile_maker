@@ -5,20 +5,20 @@ Owner: "get started on it and just put a hard stop at 90% of the weekly limit". 
 A strip repeats in one direction only. Its tiles have free top and bottom edges: beyond them there is nothing.
 
 ## The idea: rows kept apart by air
-A strip is an ordinary repeating pattern on the square grid whose rows are 2N apart while the tile is N high. The N left over is **air**: base cells
+A strip is an ordinary repeating pattern on the square grid whose rows are 3N apart while the tile is N high (changed 2026-12-20 after a hand test: with 2N the hidden rows' grabs pushed this row's far edge). The 2N left over is **air**, N above the tile and N below; a row's own window is y in [-N, 2N), and nothing done to row 0 looks outside it: base cells
 owned by a special kind `AIR` (15; `tileKey` has room for s < 16). Everything that keeps tiles gap-free, push, undo and colours stays as it is, because it
 is still one full repeat with one owner per base cell. Only row 0 is drawn.
 
 | key | name | maths | W, H | ops |
 |---|---|---|---|---|
-| `p111` | Hop, slides | p111 | N, 2N | I |
-| `p1a1` | Step, flip-slides | p1a1 | 2N, 2N | I, [1,0,0,-1,N,N] (flip over y = N/2, slide N) |
+| `p111` | Hop, slides | p111 | N, 3N | I |
+| `p1a1` | Step, flip-slides | p1a1 | 2N, 3N | I, [1,0,0,-1,N,N] (flip over y = N/2, slide N) |
 
 Step 2 adds sidle, spinning hop, spinning sidle, jump, spinning jump. Do not build them now, but do not block them.
 
 ### Grid: new file `02e-grid-strip.js`, `STRIP`
 Made from SQUARE (`Object.create` or spread), own `name:'strip'`, `groups`, `names`, `freeAngle:{}`, `stretchy` both, `strip:true` on the group object so code asks `G.strip`.
-`base()` gives N x 2N cells, x first, then y from 0 to 2N-1 (files keep this order for ever). `GRIDS.push(STRIP)`. Check every place that walks `GRIDS`, `gridOf` or `GRID===SQUARE`/`GRID.name`.
+`base()` gives N x 3N cells, x first, then y from 0 to 3N-1 (files keep this order for ever). `GRIDS.push(STRIP)`. Check every place that walks `GRIDS`, `gridOf` or `GRID===SQUARE`/`GRID.name`.
 `fresh()`: cells with centre y < N are the tile (S.s = 0, I), the rest AIR with map I.
 
 ### Air, in `03-tile-state.js` (the important part)
