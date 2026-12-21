@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      ██████████████████░░  61 of 68 phases (90%)
+Overall      █████████████████░░░  62 of 71 phases (87%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens      done
 ✅ Palettes, matching edges, My designs, share links, export         done
@@ -36,15 +36,18 @@ Overall      ██████████████████░░  61 of
 ✅ Circle Limit disc and ball                                        done
 ✅ Further reading: credit for the ideas used                        done
 🔶 Strip patterns, with a free top and bottom                        two of seven kinds
+✅ Gradients easier to colour (pick an end, then any colour)        done
+⬜ A Text tool with everyday fonts                                   planned
 ⬜ Magic Eye pictures                                                planned
 ⬜ Explainers, and the app in a classroom                            planned
 ⬜ Maths review: published ideas worth using                         planned
 ⬜ A livelier Circle Limit disc                                      planned
+⬜ Bauble kit: the ball laid flat to cut and fold                    planned
 ✅ A finer triangle grid (12 straight directions)                    done
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-20 (disc, ball, further reading, first strips). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-21 (easier gradient colours; text tool and bauble kit planned). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
