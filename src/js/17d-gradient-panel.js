@@ -4,6 +4,7 @@
 // stops; a colour you choose then goes to the highlighted stop. While the last thing painted is a gradient fill (lastGrad),
 // any change in the box reshapes it (one Undo step per change), and handles on the pattern move its ends and its stops.
 // 17b calls in here while the page starts, so these are function declarations and var.
+var gradPin=false,gradIds=0,gradPinArt=null,gradPinRec=null,gradReopenTap=null;  // I16b: an older gradient opened again (double-click or Edit gradient)
 var gradMine=new WeakMap(),gradSt=null,gradMd=[0.5],gradSel=-1,gradShape='l',gradRep='o',lastGrad=null,gradBefore=null,gradReady=false,pickFor=null;
 const GRAD_PRESETS=[
   ['Sunset',[[0,'#2d1b69'],[0.4,'#c2185b'],[0.75,'#ff7043'],[1,'#ffd54f']]],
@@ -48,13 +49,36 @@ function gradRemake(g){
   for(const k of ['op','ly','nm','hd','gi'])if(g[k]!==undefined)n[k]=g[k];
   return n;
 }
-// Gradients made here (gradMine: recipe -> the tile kind and the copy its handles show on) stay editable while one is the
-// last thing painted, also after Undo or Redo brings it back; the box then takes up that gradient's look.
-function gradOwn(g){gradMine.set(g,{s:lastGrad.s,t:lastGrad.t});lastGrad.g=g;}
+// Gradients made here (gradMine: recipe -> the tile kind, the copy its handles show on, and id, the same for every
+// reshaped version of one gradient) stay editable while one is the last thing painted, also after Undo or Redo brings it
+// back; the box then takes up that gradient's look. An older one opened again (gradReopen, gradPin) stays editable where it
+// lies in the stacking order until a new gradient is made or another tool is taken; after Undo it is found again by its id.
+function gradOwn(g){if(lastGrad.id===undefined)lastGrad.id=++gradIds;gradMine.set(g,{s:lastGrad.s,t:lastGrad.t,id:lastGrad.id});lastGrad.g=g;}
 function curGrad(){
-  const r=S&&S.art&&S.art.length?S.art[S.art.length-1]:null,o=r&&gradMine.get(r.g);if(!o)return null;
-  if(!lastGrad||r.g!==lastGrad.g){lastGrad={s:o.s,t:o.t,g:r.g};gradLoad(r.g);}
+  if(!S||!S.art||!S.art.length)return null;
+  if(gradPin&&lastGrad){
+    if(S.art!==gradPinArt){gradPinArt=S.art;gradPinRec=null;   // looked for once per change of S.art (it is replaced, never changed in place)
+      for(let i=S.art.length-1;i>=0;i--){const r=S.art[i],o=gradMine.get(r.g);if(o&&o.id===lastGrad.id&&!r.g.hd){gradPinRec=r;break;}}}
+    const r=gradPinRec;
+    if(r){if(r.g!==lastGrad.g){const o=gradMine.get(r.g);lastGrad={s:o.s,t:o.t,g:r.g,id:o.id};gradLoad(r.g);}return lastGrad;}
+    gradPin=false;
+  }
+  const r=S.art[S.art.length-1],o=gradMine.get(r.g);if(!o)return null;
+  if(!lastGrad||r.g!==lastGrad.g){lastGrad={s:o.s,t:o.t,g:r.g,id:o.id};gradLoad(r.g);}
   return lastGrad;
+}
+// every record of the gradient g (twins in the exact-shape modes too) takes the new recipe n, where it lies
+const gradSwap=(art,g,n)=>art.map(r=>r.g===g?{s:r.s,T:r.T,g:n}:r);
+// Open an older gradient fill again, as if just made: it (an item {g,h} of Select: h maps its recipe to the plane, on the
+// copy that was clicked) gets its handles back and the box takes up its look. Fill with Gradient is taken up.
+function gradReopen(it){
+  const r=S.art.find(x=>x.g===it.g);if(!r||!r.g.gr||r.g.hd)return false;
+  const o=gradMine.get(r.g),id=o?o.id:++gradIds;
+  gradMine.set(r.g,{s:r.s,t:it.h,id});lastGrad={s:r.s,t:it.h,g:r.g,id};gradPin=true;gradPinArt=null;
+  gradSt=stopsOf(r.g).map(e=>e.slice());gradMd=r.g.md?r.g.md.slice():Array(gradSt.length-1).fill(0.5);gradSel=-1;
+  fillKind='gradient';setPaintTool('fill');gradLoad(r.g);redraw();
+  say('This gradient can be changed again: drag its handles, or change its colours in the Colour box.');
+  return true;
 }
 function gradLoad(g){
   if(gradSt){gradSt=stopsOf(g).map(e=>e.slice());gradMd=g.md?g.md.slice():Array(gradSt.length-1).fill(0.5);gradSel=Math.min(gradSel,gradSt.length-1);}
@@ -76,7 +100,7 @@ function gradEdit(fn,done,custom=true){
   if(gradEditable()&&!gradBefore)gradBefore=copy(S);
   if(custom)ensureCustom();
   fn();
-  if(gradEditable()){const r=S.art[S.art.length-1],n=gradRemake(r.g);S.art=S.art.slice(0,-1).concat({s:r.s,T:r.T,g:n});gradOwn(n);autosave();redraw();}
+  if(gradEditable()){const g0=lastGrad.g,n=gradRemake(g0);S.art=gradSwap(S.art,g0,n);gradOwn(n);autosave();redraw();}
   if(done){const b=gradBefore;gradBefore=null;if(b&&changed(b))remember(b);}
   showGradBox();
 }
@@ -274,7 +298,7 @@ function gradHandleAt(pt){
 }
 // a handle dragged (from paintMove, 08b): the ends move; a stop slides along the line (and in the box)
 function gradHandleMove(gp){
-  const h=drag.gh,G=lastGrad,base=drag.start.art,old=base[base.length-1],g0=old.g;
+  const h=drag.gh,G=lastGrad,base=drag.start.art,g0=drag.ghG||(drag.ghG=G.g);   // g0: the recipe as it was when the drag began
   if(spiralOn()){gp=spNear(gp,drag.ghRef||ap(G.t,...(h.k==='b'?[g0.gr[2],g0.gr[3]]:[g0.gr[0],g0.gr[1]])));drag.ghRef=gp;}   // the Spiral view: the copy of the pointer's point nearest the handle
   const p=ap(inv(G.t),gp[0],gp[1]);let n;
   if(h.k==='s'){
@@ -286,7 +310,8 @@ function gradHandleMove(gp){
     const gr=g0.gr.slice();if(h.k==='a'){gr[0]=p[0];gr[1]=p[1];}else{gr[2]=p[0];gr[3]=p[1];}
     n={...g0,gr:kaleido()&&g0.gk==='s'?sweepSnap(gr):gr};
   }
-  n.live=true;const rec={s:old.s,T:old.T,g:n};S.art=base.slice(0,-1).concat(rec);drag.art={g:n,recs:[rec]};gradOwn(n);
+  n.live=true;S.art=gradSwap(base,g0,n);drag.art={g:n,recs:S.art.filter(r=>r.g===n)};gradOwn(n);
   if(h.k==='s')showGradBox();
 }
+$('selGrad').onclick=()=>{const it=selGradItem();if(it)gradReopen(it);};   // Edit gradient on the Select bar (I16b)
 gradReady=true;showPresets();showMyGrads();showGradBox();

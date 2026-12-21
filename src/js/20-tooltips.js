@@ -67,6 +67,7 @@ for(const [k,tip] of Object.entries({o:'Once: past the ends, the end colours car
 Object.assign($('selDel'),{title:'Delete the picked strokes, in every copy (Delete key)'});
 document.querySelectorAll('[data-fx]').forEach(b=>b.title={flat:'Plain colour',neon:'Neon: the stroke glows in its own colour (night tiles help it show)',metal:'Metallic: bands of light and shade, like polished metal, in any colour'}[b.dataset.fx]);
 Object.assign($('mShuffle'),{title:'Grow the leaves again in new, random places'});
+Object.assign($('selGrad'),{title:'Change this gradient again: its handles come back and the Colour box shows its colours (or double-click it)'});
 Object.assign($('selBrush'),{title:'Change the pattern brush of the picked strokes (other strokes keep theirs)'});
 for(const [k,tip] of Object.entries({tap:'Click a stroke to pick it; Shift+click picks more, or takes one back',lasso:'Draw round strokes to pick every one mostly inside'}))document.querySelector(`[data-selby=${k}]`).title=tip;
 Object.assign($('gradColour'),{title:'Show the colours to choose from; the one you click goes to the highlighted stop'});

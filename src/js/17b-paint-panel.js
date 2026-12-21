@@ -26,7 +26,7 @@ function syncPaintBar(){
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=!isShape(t)||t==='line';
   $('sidesRow').hidden=t!=='ngon';$('pointsRow').hidden=t!=='star';$('cornerRow').hidden=t!=='round';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select'||t==='thread';
-  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select')$('selBrush').hidden=true;
+  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select'){$('selBrush').hidden=true;$('selGrad').hidden=true;}
   $('modeSeg').hidden=!(G&&G.fixed)||t==='pick'||t==='select'||t==='thread';for(const b of document.querySelectorAll('[data-pmode]'))pressed(b,b.dataset.pmode===paintMode);  // exact shapes (02d)
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select'||t==='thread';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';

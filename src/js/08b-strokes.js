@@ -886,6 +886,10 @@ function paintDown(g){
   if(paintTool==='poly'){cornersDown(g);return;}  // I8: Corners, a click for each (08i)
   // the handles of the last gradient fill (P6.5) are picked before a new fill
   if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(PT(drag.M,...g));if(h){gradPickHandle(h);drag.gh=h;return;}}
+  // a press that belongs to the double press that opened an older gradient again (a quick click then a double-click is
+  // three presses, the last landing after Select has handed over to Fill) is not a new fill (I16b)
+  if(paintTool==='fill'&&gradReopenTap){const q=PT(drag.M,...g),t=gradReopenTap;gradReopenTap=null;
+    if(performance.now()-t.t<500&&Math.hypot(q[0]-t.p[0],q[1]-t.p[1])<=10)return;}
   if(paintTool==='fill'){fillAt(g,drag.ink);letGoCv(fillCv);letGoCv(fillLy);return;}
   if(paintTool==='stamp'){stampAt(g);return;}
   if(ownStamp()){ownStampAt(g);return;}
@@ -1052,7 +1056,7 @@ function paintUp(d){
   if(g.loops)g.loops=g.loops.map(l=>l.map(r3));
   if(g.gr)g.gr=g.gr.map(r3);
   if(g.st)g.st=g.st.map(([f,c])=>[r3(f),c]);if(g.md)g.md=g.md.map(r3);
-  if(g.gr&&(d.grad||d.gh)){if(d.grad)lastGrad={t:d.grad.t,s:d.grad.s};gradOwn(g);showGradBox();}  // P6.5: the gradient its handles reshape
+  if(g.gr&&(d.grad||d.gh)){if(d.grad){lastGrad={t:d.grad.t,s:d.grad.s};gradPin=false;}gradOwn(g);showGradBox();}  // P6.5: the gradient its handles reshape
   if(!a.recs.length)S.art=d.start.art;
   if(g.mg)showMagicBox();  // P9g: the box now reshapes this stroke
 }

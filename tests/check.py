@@ -5909,6 +5909,65 @@ with page_with_hooks(HOOK) as (page, errors):
     page.keyboard.press("Escape")
     page.evaluate(GRESET)
 
+    # ----- gradients (I16b): an older gradient opened again with Select (double-click or Edit gradient)
+    # The owner's ask: click off a gradient, then click it again to edit it as if freshly made. Real mouse throughout.
+    bx = grad_setup()
+    x0 = max(bx[0] + 15, 150)
+    x1 = min(bx[2] - 15, x0 + 120)
+    page.evaluate("guides=true;redraw()")
+    pmoves([(x0, 300), (x1, 300)])           # the gradient
+    g_first = page.evaluate("JSON.stringify(S.art[0].g)")
+    paint_tool(page, "pencil")
+    pmoves([(x0, bx[3] - 20), (x1, bx[3] - 20)])           # then a brush stroke on top: the gradient is no longer the last thing painted
+    page.click('[data-paint="fill"]') if page.is_visible('[data-paint="fill"]') else paint_tool(page, "fill")
+    page.evaluate("guides=true;redraw()")
+    before = page.evaluate("[S.art.length,gradEditable(),S.art[1].g.k]")
+    n_all = before[0]                        # the gradient, then the stroke (one record per tile copy it crosses)
+    paint_tool(page, "select")
+    page.mouse.click(X + cx, Y + cy)
+    btn = page.is_visible("#selGrad")
+    page.mouse.dblclick(X + cx, Y + cy)
+    REOP = "()=>[paintTool,fillKind,gradEditable(),S.art.findIndex(r=>r.g===lastGrad.g),S.art.length,past.length]"
+    op = page.evaluate(REOP)
+    sw = page.locator('[data-pal="bright"] .sw')
+    sw.nth(2).click()                        # a colour: the start of that gradient, where it lies (under the stroke)
+    c2 = page.evaluate("ink")
+    col = page.evaluate("[S.art[0].g.st.map(s=>s[1]),S.art[1].g.k,past.length]")
+    page.evaluate("guides=true;redraw()")
+    pmoves([(x1, 300), (x1 - 40, 330)])      # drag its end handle
+    mv = page.evaluate("[S.art[0].g.gr,S.art.length,S.art[1].g.k,past.length]")
+    page.keyboard.press("Control+z")
+    page.keyboard.press("Control+z")
+    un = page.evaluate("[JSON.stringify(S.art[0].g)===%s,gradEditable(),lastGrad.g===S.art[0].g]" % json.dumps(g_first))
+    check("gradients (I16b): an older gradient under a stroke: Select shows Edit gradient, a double-click gives it its handles in Fill "
+          "(not the last thing painted); a colour and a handle drag change it where it lies (the stroke stays on top), one Undo step each; "
+          "Undo twice brings it back as it was and still editable",
+          before[1:] == [False, "line"] and n_all >= 2 and btn and op[:5] == ["fill", "gradient", True, 0, n_all]
+          and col[0][0] == c2 and col[1] == "line" and col[2] == op[5] + 1
+          and mv[1] == n_all and mv[2] == "line" and mv[3] == op[5] + 2 and abs(mv[0][2] - json.loads(g_first)["gr"][2]) > 0.5
+          and un == [True, True, True], [before, btn, op, c2, col, mv, un])
+    # another tool ends it; a new gradient fill ends it too (the new one is the one with handles)
+    paint_tool(page, "pencil")
+    paint_tool(page, "fill")
+    page.click('[data-fill="gradient"]')
+    off = page.evaluate("gradEditable()")
+    # after a reload (nothing in memory about it) Edit gradient on the Select bar opens it again
+    page.wait_for_timeout(1000)
+    page.reload()
+    page.wait_for_timeout(700)
+    to_paint(page)
+    page.evaluate("guides=true;redraw()")
+    paint_tool(page, "select")
+    page.mouse.click(X + cx, Y + cy)
+    page.click("#selGrad")
+    rl = page.evaluate(REOP)
+    page.mouse.click(X + bx[0] + 8, Y + bx[3] - 8)   # a click elsewhere in the tile makes a new gradient there: that one takes the handles
+    nw = page.evaluate("[S.art.length,gradPin,S.art.findIndex(r=>r.g===lastGrad.g)]")
+    check("gradients (I16b): another tool ends editing the older gradient; after a reload Edit gradient opens it again; a new gradient "
+          "fill then takes the handles",
+          off is False and rl[:5] == ["fill", "gradient", True, 0, n_all] and nw[0] > n_all and nw[1:] == [False, nw[0] - 1], [off, rl, nw])
+    page.evaluate(GRESET)
+
     # ----- hexagon crossed flips and Busy bee (phase 17): colours, turning-point marks, no mirror marks, paint across an edge
     page.evaluate("localStorage.clear()")
     page.reload()

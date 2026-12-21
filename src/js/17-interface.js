@@ -167,6 +167,7 @@ function setPaintTool(t){
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
   if(t!=='thread')threadOff();  // P11: another tool puts the lit thread away
   if(t!=='poly')corners=null;  // I8: another tool drops unfinished corners
+  if(t!=='fill'&&t!=='pick')gradPin=false;  // I16b: another tool ends editing an older gradient
   paintTool=t;document.querySelectorAll('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paint===t));syncPaintBar();redraw();
 }
 document.querySelectorAll('[data-paint]').forEach(b=>b.onclick=()=>setPaintTool(b.dataset.paint));

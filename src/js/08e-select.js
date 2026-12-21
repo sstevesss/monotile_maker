@@ -355,6 +355,8 @@ function selDown0(g){
         if(e){drag.sel={mode:'none'};return;}  // at the cap: said, nothing changed
       }
     }
+    // a double press on a picked gradient fill opens it again: its handles and its look in the box (I16b)
+    if(dbl&&!s.old&&selGradItem()){const hit=selHit(p,M);if(hit&&hit.g===s.items[0].g){selLastTap=null;drag.sel={mode:'none'};if(gradReopen(s.items[0]))gradReopenTap={t:now,p:pt};return;}}
     // hits are tested at the places drawn (true: pt); the sums use the window's places (cs, dots, sd with win = true; the same thing on the flat view)
     const tn=selTurnAt(s,M);
     if(Math.hypot(pt[0]-tn.at[0],pt[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p:pq,base:start(s),pc:P(M,...s.c)};return;}
@@ -547,9 +549,12 @@ function selCursor(at){
 }
 // the bar: Delete only with something picked; the Tap / Lasso switch
 // the picked pattern strokes (P9d: their brush can be changed)
+// the picked thing when it is one gradient fill (Edit gradient, double press)
+function selGradItem(){const s=selNow();return s&&!s.old&&s.items.length===1&&s.items[0].g.k==='fill'&&s.items[0].g.gr?s.items[0]:null;}
 function selPatterns(){const s=selNow();return s&&!s.old?s.items.filter(it=>it.g.mg==='pat'):[];}
 // the line added to the Select hint while a whole group is picked
-function selGroupHint(){const s=selNow();return s&&!s.old&&s.items.length>1&&s.items.every(it=>it.g.gi&&it.g.gi===s.items[0].g.gi)?' Double-click a group to pick one part.':'';}
+function selGroupHint(){const s=selNow();return s&&!s.old&&s.items.length>1&&s.items.every(it=>it.g.gi&&it.g.gi===s.items[0].g.gi)?' Double-click a group to pick one part.'
+  :selGradItem()?' Double-click inside the gradient (or Edit gradient) to change it again.':'';}
 function syncSelBar(){
   const b=document.getElementById('selDel');if(!b)return;
   b.disabled=!selNow();
@@ -559,5 +564,6 @@ function syncSelBar(){
   if(typeof objSelSync==='function')objSelSync();
   if(typeof stackSync==='function')stackSync();
   const pb=document.getElementById('selBrush');if(pb)pb.hidden=!(paintTool==='select'&&selPatterns().length);
+  const sg=document.getElementById('selGrad');if(sg)sg.hidden=!(paintTool==='select'&&selGradItem());
   for(const x of document.querySelectorAll('[data-selby]'))pressed(x,x.dataset.selby===selBy);
 }
