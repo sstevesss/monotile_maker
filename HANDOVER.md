@@ -10,8 +10,8 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 - **Usage:** the weekly limit was at 87% on 20 Dec and resets Friday 25 Dec, 3 pm. Until then the owner's hard stop is **95%** (the rest is kept for things other than code). Check it during big work, and have a builder commit by 93%.
 
 ## First, two small ones (owner, 2026-12-21; ROADMAP "Added 2026-12-21")
-1. **I16, gradients easier to colour.** A palette colour picked after choosing a gradient end on the drawing does not reach that end (likely: the end handles do not highlight a stop, so `gradTakesInk` in `17d` refuses). Reproduce, fix the cause, then a clear "colour this end" control.
-2. **I15 step 1, a Text tool.** Everyday fonts, size, bold, italic, colour, spacing, alignment; a new `S.art` recipe kind, an object, in the SVG. Outlines for the print kit come later (step 2).
+1. **I16, gradients easier to colour: built 2026-12-21, waiting for the owner to try it** (not pushed). CODE-NOTES "I16".
+2. **Next: I15 step 1, a Text tool.** Everyday fonts, size, bold, italic, colour, spacing, alignment; a new `S.art` recipe kind, an object, in the SVG. Outlines for the print kit come later (step 2).
 
 ## Then: strips (phase 18d, `src/js/02e-grid-strip.js`, plan `reviews/18d-strips-plan.md`, CODE-NOTES "Phase 18d step 1")
 How it works in one line: a strip is an ordinary repeat whose rows are kept apart by cells of "air", and only row 0 is shown.

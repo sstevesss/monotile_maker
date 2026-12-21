@@ -885,7 +885,7 @@ function paintDown(g){
   drag.ink=paintTool==='erase'?'#000000':rb?rainbowHex():ink;
   if(paintTool==='poly'){cornersDown(g);return;}  // I8: Corners, a click for each (08i)
   // the handles of the last gradient fill (P6.5) are picked before a new fill
-  if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(PT(drag.M,...g));if(h){if(h.k==='s')ensureCustom();drag.gh=h;return;}}
+  if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(PT(drag.M,...g));if(h){gradPickHandle(h);drag.gh=h;return;}}
   if(paintTool==='fill'){fillAt(g,drag.ink);letGoCv(fillCv);letGoCv(fillLy);return;}
   if(paintTool==='stamp'){stampAt(g);return;}
   if(ownStamp()){ownStampAt(g);return;}

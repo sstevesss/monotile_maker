@@ -5831,6 +5831,46 @@ with page_with_hooks(HOOK) as (page, errors):
           and chosen == "#2a9d8f" and asked and gone == [0, 0], [kept, twin, pals, chosen, asked, gone])
     page.evaluate("localStorage.clear()")
 
+    # ----- gradients (I16): a colour you choose goes to the end you picked, on the drawing too
+    # The owner's report: an end of a gradient picked, then a colour clicked in the palette did nothing to it. A colour chosen
+    # after a fill now reshapes that fill: the start when nothing is highlighted, else the highlighted colour; pressing an end
+    # or a stop handle on the pattern highlights it; Choose colour brings the palettes into view. Real mouse throughout.
+    bx = grad_setup()
+    x0 = max(bx[0] + 15, 150)
+    x1 = min(bx[2] - 15, x0 + 120)           # short, so the end handle stays clear of the side panel the checks keep open
+    page.evaluate("guides=true;redraw()")
+    pmoves([(x0, 300), (x1, 300)])
+    STOPS = "()=>[S.art[S.art.length-1].g.st.map(s=>s[1]),S.art.length,past.length,gradSel,$('gradWhichName').textContent]"
+    st0 = page.evaluate(STOPS)
+    sw = page.locator('[data-pal="bright"] .sw')
+    sw.nth(0).click()                       # nothing highlighted: the start takes it, the end keeps its colour
+    c0 = page.evaluate("ink")
+    a = page.evaluate(STOPS)
+    page.evaluate("guides=true;redraw()")
+    on_cv = page.evaluate("([x,y])=>document.elementFromPoint(x,y)===cv", [X + x1, Y + 300])
+    page.mouse.click(X + x1, Y + 300)        # press the end handle on the pattern
+    b_pick = page.evaluate(STOPS)
+    sw.nth(5).click()
+    c5 = page.evaluate("ink")
+    b = page.evaluate(STOPS)
+    page.evaluate("guides=true;redraw()")
+    page.mouse.click(X + x0, Y + 300)        # the start handle, then Choose colour and a colour
+    page.click("#gradColour")
+    page.wait_for_timeout(700)
+    seen = page.evaluate("()=>{const r=$('tileInks').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&$('tileInks').classList.contains('here');}")
+    sw.nth(3).click()
+    c3 = page.evaluate("ink")
+    c = page.evaluate(STOPS)
+    page.keyboard.press("Control+z")
+    u = page.evaluate(STOPS)
+    check("gradients (I16): after a fill a chosen colour reshapes it (the start when nothing is highlighted); pressing the end "
+          "handle highlights the end and the next colour goes there; Choose colour brings the palettes into view; one Undo step each",
+          on_cv and st0[1] == 1 and a[0] == [c0, st0[0][1]] and a[1] == 1 and a[2] == st0[2] + 1
+          and b_pick[3] == 1 and b_pick[4] == "the end" and b[0] == [c0, c5] and b[1] == 1
+          and seen and c[0] == [c3, c5] and c[4] == "the start" and u[0] == [c0, c5],
+          [on_cv, st0, c0, a, b_pick, c5, b, seen, c3, c, u])
+    page.evaluate(GRESET)
+
     # ----- hexagon crossed flips and Busy bee (phase 17): colours, turning-point marks, no mirror marks, paint across an edge
     page.evaluate("localStorage.clear()")
     page.reload()

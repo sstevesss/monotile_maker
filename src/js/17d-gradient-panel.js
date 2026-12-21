@@ -98,13 +98,25 @@ function showGradBox(){
   for(const b of document.querySelectorAll('[data-grep]')){pressed(b,kalSweep?b.dataset.grep==='b':b.dataset.grep===gradRep);b.disabled=kalSweep;}
   $('gcountRow').hidden=!(gradKind()==='s'&&gradRep!=='o'&&!kal);
   $('gstopRow').hidden=!gradSt||gradSel<0;
+  const wi=Math.min(gradSt&&gradSel>=0?gradSel:0,st.length-1);$('gradWhichSw').style.background=inkLook(st[wi][1]);$('gradWhichName').textContent=gradWhichName();
   $('gradDel').disabled=!gradSt||gradSel<0||gradSt.length<=2;
   if(gradSt&&gradSel>=0&&document.activeElement!==$('gstop')&&document.activeElement!==$('gstopN')){$('gstop').value=Math.round(alphaOf(gradSt[gradSel][1])*100);$('gstopN').value=$('gstop').value;}
 }
-// a colour chosen while the box keeps its own stops goes to the highlighted one
+// A colour chosen goes to the highlighted stop: while the box keeps its own stops, and also while the last gradient fill
+// can still be reshaped (the box then takes up that fill's colours and the start is highlighted unless another is), so a
+// colour picked after a fill always lands on the gradient you see. Otherwise the box follows the colour in use.
 function gradTakesInk(c){
-  if(!gradSt||gradSel<0||!gradBoxOn())return false;
-  gradEdit(()=>{gradSt[gradSel][1]=c;},true);return true;
+  if(!gradBoxOn()||(!gradSt&&!gradEditable()))return false;
+  gradEdit(()=>{if(gradSel<0)gradSel=0;gradSt[gradSel][1]=c;},true);return true;
+}
+// a press on a handle on the pattern highlights its colour in the box (an end: the first or last colour)
+function gradPickHandle(h){
+  ensureCustom();gradSel=h.k==='a'?0:h.k==='b'?gradSt.length-1:Math.min(h.i,gradSt.length-1);showGradBox();redraw();
+}
+// which colour the next choice goes to, in words
+function gradWhichName(){
+  const n=curStops().length,i=gradSt&&gradSel>=0?gradSel:0;
+  return i===0?'the start':i===n-1?'the end':'colour '+(i+1)+' of '+n;
 }
 const gradBoxOn=()=>tool==='paint'&&paintTool==='fill'&&fillKind==='gradient';
 function gradReverse(){
@@ -160,6 +172,9 @@ $('gradEdit').addEventListener('keydown',e=>{
   if(e.key!=='Delete'&&e.key!=='Backspace')return;
   e.preventDefault();e.stopPropagation();if(!gradRemove(gradSel))say('A gradient needs at least two colours.');
 });
+// Choose colour: the palettes are further down the panel, so bring them into view (the highlighted stop takes the next one)
+$('gradColour').onclick=()=>{ensureCustom();if(gradSel<0)gradSel=0;showGradBox();redraw();const p=$('tileInks'),h=p.previousElementSibling||p;
+  h.scrollIntoView({block:'start',behavior:'smooth'});p.classList.add('here');setTimeout(()=>p.classList.remove('here'),1600);};
 $('gradDel').onclick=()=>{if(!gradRemove(gradSel))say('A gradient needs at least two colours.');};
 $('gradEdit').addEventListener('pointerup',gdUp);
 // the highlighted colour takes the keyboard once the press is over (so Delete reaches it; a press itself would move it away)
@@ -246,6 +261,8 @@ function gradHandles(c,M){
     const r=h.k==='s'?5:7;c.beginPath();if(h.k==='s')c.rect(h.p[0]-r,h.p[1]-r,2*r,2*r);else c.arc(h.p[0],h.p[1],r,0,2*Math.PI);
     c.fillStyle=h.k==='s'?inkLook(st[h.i][1]):h.k==='a'?inkLook(st[0][1]):inkLook(st[st.length-1][1]);c.fill();
     c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.5)';c.stroke();c.lineWidth=1.5;c.strokeStyle='#fff';c.stroke();
+    const hi=h.k==='a'?0:h.k==='b'?st.length-1:h.i;   // the highlighted colour gets a ring, as in the box
+    if(gradSt&&gradSel===hi){c.beginPath();c.arc(h.p[0],h.p[1],r+5,0,2*Math.PI);c.lineWidth=2.5;c.strokeStyle='#5b8fe0';c.stroke();}
   }
   c.restore();
 }

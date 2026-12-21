@@ -139,7 +139,7 @@ body.folded-panel #paintBar,body.folded-panel #sculptBar,body.folded-panel #edge
 #gradView{position:absolute;left:0;right:0;top:17px;height:22px;border-radius:6px;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/10px 10px;box-shadow:0 0 0 1px var(--line);cursor:copy}
 #gradCols{position:absolute;inset:0;border-radius:6px}#gradStops,#gradMids{position:absolute;left:0;right:0}#gradMids{top:2px;height:12px}#gradStops{top:42px;height:18px}
 .gstop{position:absolute;top:0;width:14px;height:17px;margin-left:-7px;border-radius:3px 3px 7px 7px;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--soft);padding:0;cursor:ew-resize}
-.gstop.on{box-shadow:0 0 0 2.5px var(--on)}.gstop.away{opacity:.25}
+.gstop.on{box-shadow:0 0 0 2.5px var(--on)}.gwsw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;box-shadow:0 0 0 1px var(--soft)}#gradWhich{margin:2px 8px}.gstop.away{opacity:.25}
 .gmid{position:absolute;top:0;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:var(--panel);border:1.5px solid var(--soft);padding:0;cursor:ew-resize}
 #gradBox .seg{margin:4px 0}#gradBox .seg button{flex:1}.gpal{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}#gradBox h3{margin-bottom:4px}.gsw{width:46px;height:22px;border-radius:6px;padding:0;border:0;box-shadow:0 0 0 1px var(--line);background-color:#fff}
 #myGrads .myPal{display:flex;align-items:center;gap:6px;margin:8px 0 4px;font-size:12.5px}#myGrads .nm{flex:1}#myGrads .nm input{width:100%;font:inherit}#myGrads .del{width:26px;height:26px;padding:0}
@@ -835,7 +835,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <div id="gradBox" class="tiles-only" hidden>
       <h3>Gradient</h3>
       <div id="gradEdit"><div id="gradMids"></div><div id="gradView"><div id="gradCols"></div></div><div id="gradStops"></div></div>
-      <div class="row"><button id="gradDel">Remove colour</button></div>
+      <p id="gradWhich" class="hint">Colours you choose go to <span id="gradWhichSw" class="gwsw"></span> <b id="gradWhichName">the start</b></p>
+      <div class="row"><button id="gradColour">Choose colour</button><button id="gradDel">Remove colour</button></div>
       <div id="gradShapes" class="seg" role="group" aria-label="Gradient shape"><button data-gshape="l">Straight</button><button data-gshape="r">Round</button><button data-gshape="s">Sweep</button><button data-gshape="m">Mirrored</button></div>
       <div id="gradReps" class="seg" role="group" aria-label="Gradient repeat"><button data-grep="o">Once</button><button data-grep="r">Repeat</button><button data-grep="b">Back and forth</button></div>
       <div id="gcountRow" data-slider="gcount|Times round|2|24|1|6"></div>
@@ -845,7 +846,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
       <div class="row"><button id="gradRev">Reverse</button><button id="gradPick">Pick stop colour</button><button id="gradAuto">My two colours</button></div>
       <h3>Ready gradients</h3><div id="gradPresets" class="gpal"></div>
       <div id="myGrads"></div><button id="saveGrad">Save this gradient</button>
-      <p class="hint">Click the bar to add a colour. Drag a colour along it to move it. To take one out, click it, then Remove colour (or the Delete key, or drag it down off the bar); the diamonds move where each change is halfway. A colour you choose goes to the highlighted stop. After a fill, drag the handles on the pattern to reshape it.</p>
+      <p class="hint">Click the bar to add a colour. Drag a colour along it to move it. To take one out, click it, then Remove colour (or the Delete key, or drag it down off the bar); the diamonds move where each change is halfway. A colour you choose goes to the highlighted stop; click an end or a stop on the pattern to highlight it. After a fill, drag the handles on the pattern to reshape it.</p>
     </div>
     <h3 class="tiles-only">From your tiles</h3>
     <div id="tileInks" class="pal tiles-only" data-peek></div>
@@ -4971,7 +4972,7 @@ function paintDown(g){
   drag.ink=paintTool==='erase'?'#000000':rb?rainbowHex():ink;
   if(paintTool==='poly'){cornersDown(g);return;}  // I8: Corners, a click for each (08i)
   // the handles of the last gradient fill (P6.5) are picked before a new fill
-  if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(PT(drag.M,...g));if(h){if(h.k==='s')ensureCustom();drag.gh=h;return;}}
+  if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(PT(drag.M,...g));if(h){gradPickHandle(h);drag.gh=h;return;}}
   if(paintTool==='fill'){fillAt(g,drag.ink);letGoCv(fillCv);letGoCv(fillLy);return;}
   if(paintTool==='stamp'){stampAt(g);return;}
   if(ownStamp()){ownStampAt(g);return;}
@@ -10690,13 +10691,25 @@ function showGradBox(){
   for(const b of document.querySelectorAll('[data-grep]')){pressed(b,kalSweep?b.dataset.grep==='b':b.dataset.grep===gradRep);b.disabled=kalSweep;}
   $('gcountRow').hidden=!(gradKind()==='s'&&gradRep!=='o'&&!kal);
   $('gstopRow').hidden=!gradSt||gradSel<0;
+  const wi=Math.min(gradSt&&gradSel>=0?gradSel:0,st.length-1);$('gradWhichSw').style.background=inkLook(st[wi][1]);$('gradWhichName').textContent=gradWhichName();
   $('gradDel').disabled=!gradSt||gradSel<0||gradSt.length<=2;
   if(gradSt&&gradSel>=0&&document.activeElement!==$('gstop')&&document.activeElement!==$('gstopN')){$('gstop').value=Math.round(alphaOf(gradSt[gradSel][1])*100);$('gstopN').value=$('gstop').value;}
 }
-// a colour chosen while the box keeps its own stops goes to the highlighted one
+// A colour chosen goes to the highlighted stop: while the box keeps its own stops, and also while the last gradient fill
+// can still be reshaped (the box then takes up that fill's colours and the start is highlighted unless another is), so a
+// colour picked after a fill always lands on the gradient you see. Otherwise the box follows the colour in use.
 function gradTakesInk(c){
-  if(!gradSt||gradSel<0||!gradBoxOn())return false;
-  gradEdit(()=>{gradSt[gradSel][1]=c;},true);return true;
+  if(!gradBoxOn()||(!gradSt&&!gradEditable()))return false;
+  gradEdit(()=>{if(gradSel<0)gradSel=0;gradSt[gradSel][1]=c;},true);return true;
+}
+// a press on a handle on the pattern highlights its colour in the box (an end: the first or last colour)
+function gradPickHandle(h){
+  ensureCustom();gradSel=h.k==='a'?0:h.k==='b'?gradSt.length-1:Math.min(h.i,gradSt.length-1);showGradBox();redraw();
+}
+// which colour the next choice goes to, in words
+function gradWhichName(){
+  const n=curStops().length,i=gradSt&&gradSel>=0?gradSel:0;
+  return i===0?'the start':i===n-1?'the end':'colour '+(i+1)+' of '+n;
 }
 const gradBoxOn=()=>tool==='paint'&&paintTool==='fill'&&fillKind==='gradient';
 function gradReverse(){
@@ -10752,6 +10765,9 @@ $('gradEdit').addEventListener('keydown',e=>{
   if(e.key!=='Delete'&&e.key!=='Backspace')return;
   e.preventDefault();e.stopPropagation();if(!gradRemove(gradSel))say('A gradient needs at least two colours.');
 });
+// Choose colour: the palettes are further down the panel, so bring them into view (the highlighted stop takes the next one)
+$('gradColour').onclick=()=>{ensureCustom();if(gradSel<0)gradSel=0;showGradBox();redraw();const p=$('tileInks'),h=p.previousElementSibling||p;
+  h.scrollIntoView({block:'start',behavior:'smooth'});p.classList.add('here');setTimeout(()=>p.classList.remove('here'),1600);};
 $('gradDel').onclick=()=>{if(!gradRemove(gradSel))say('A gradient needs at least two colours.');};
 $('gradEdit').addEventListener('pointerup',gdUp);
 // the highlighted colour takes the keyboard once the press is over (so Delete reaches it; a press itself would move it away)
@@ -10838,6 +10854,8 @@ function gradHandles(c,M){
     const r=h.k==='s'?5:7;c.beginPath();if(h.k==='s')c.rect(h.p[0]-r,h.p[1]-r,2*r,2*r);else c.arc(h.p[0],h.p[1],r,0,2*Math.PI);
     c.fillStyle=h.k==='s'?inkLook(st[h.i][1]):h.k==='a'?inkLook(st[0][1]):inkLook(st[st.length-1][1]);c.fill();
     c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.5)';c.stroke();c.lineWidth=1.5;c.strokeStyle='#fff';c.stroke();
+    const hi=h.k==='a'?0:h.k==='b'?st.length-1:h.i;   // the highlighted colour gets a ring, as in the box
+    if(gradSt&&gradSel===hi){c.beginPath();c.arc(h.p[0],h.p[1],r+5,0,2*Math.PI);c.lineWidth=2.5;c.strokeStyle='#5b8fe0';c.stroke();}
   }
   c.restore();
 }
@@ -12202,6 +12220,7 @@ document.querySelectorAll('[data-fx]').forEach(b=>b.title={flat:'Plain colour',n
 Object.assign($('mShuffle'),{title:'Grow the leaves again in new, random places'});
 Object.assign($('selBrush'),{title:'Change the pattern brush of the picked strokes (other strokes keep theirs)'});
 for(const [k,tip] of Object.entries({tap:'Click a stroke to pick it; Shift+click picks more, or takes one back',lasso:'Draw round strokes to pick every one mostly inside'}))document.querySelector(`[data-selby=${k}]`).title=tip;
+Object.assign($('gradColour'),{title:'Show the colours to choose from; the one you click goes to the highlighted stop'});
 Object.assign($('gradDel'),{title:'Take the highlighted colour out of the gradient (or press Delete). A gradient keeps at least two colours'});
 Object.assign($('gradRev'),{title:'Turn the gradient round: the last colour comes first'});Object.assign($('gradPick'),{title:'Pick a colour for the highlighted stop from the pattern'});
 Object.assign($('gradAuto'),{title:'Go back to a gradient from the colour in use to the one used before'});Object.assign($('saveGrad'),{title:'Keep this gradient on this device, under My gradients'});
