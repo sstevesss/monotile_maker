@@ -105,9 +105,10 @@ function showGradBox(){
 // A colour chosen goes to the highlighted stop: while the box keeps its own stops, and also while the last gradient fill
 // can still be reshaped (the box then takes up that fill's colours and the start is highlighted unless another is), so a
 // colour picked after a fill always lands on the gradient you see. Otherwise the box follows the colour in use.
-function gradTakesInk(c){
+// done=false while a drag in the colour field goes on (the same Undo step goes on too).
+function gradTakesInk(c,done=true){
   if(!gradBoxOn()||(!gradSt&&!gradEditable()))return false;
-  gradEdit(()=>{if(gradSel<0)gradSel=0;gradSt[gradSel][1]=c;},true);return true;
+  gradEdit(()=>{if(gradSel<0)gradSel=0;gradSt[gradSel][1]=c;},done);return true;
 }
 // a press on a handle on the pattern highlights its colour in the box (an end: the first or last colour)
 function gradPickHandle(h){

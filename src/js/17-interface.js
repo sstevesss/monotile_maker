@@ -141,17 +141,18 @@ for(const id of ['spectrum','shade']){
     if(id==='shade')hsl=[hsl[0],hsl[1],1-y];
     // picking a hue while the shade is black or white would look like nothing happened
     else hsl=[x*359.9,1-y,hsl[2]<0.08||hsl[2]>0.92?0.5:hsl[2]];
-    $('rainbow').checked=false;setInk(hslHex(...hsl),true);
+    $('rainbow').checked=false;setInk(hslHex(...hsl),true);gradTakesInk(ink,false);  // the highlighted gradient colour follows (I16)
   };
   el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);pick(e);};
   el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))pick(e);};
+  el.onpointerup=el.onpointercancel=()=>gradTakesInk(ink,true);   // letting go ends one Undo step
 }
 function readHex(){
   let v=$('hex').value.trim().replace(/^#/,'').toLowerCase();
   if(/^[0-9a-f]{3}$/.test(v))v=[...v].map(c=>c+c).join('');
   return /^[0-9a-f]{6}$/.test(v)?'#'+v:null;
 }
-$('hex').oninput=()=>{if($('hex').value.replace('#','').length===6){const c=readHex();if(c){$('rainbow').checked=false;ink=c;hsl=hexHsl(c);drawPicker();}}};
+$('hex').oninput=()=>{if($('hex').value.replace('#','').length===6){const c=readHex();if(c){$('rainbow').checked=false;ink=c;hsl=hexHsl(c);drawPicker();gradTakesInk(c,false);}}};
 $('hex').onchange=()=>chooseInk(readHex()||ink);
 // Recent colours, in the palettes and (the newest five) on the paint bar
 function showRecent(){$('recent').replaceChildren(...recent.map(swatch));$('inkRecent').replaceChildren(...recent.slice(0,5).map(swatch));}

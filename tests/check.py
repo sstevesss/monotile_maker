@@ -5869,6 +5869,44 @@ with page_with_hooks(HOOK) as (page, errors):
           and b_pick[3] == 1 and b_pick[4] == "the end" and b[0] == [c0, c5] and b[1] == 1
           and seen and c[0] == [c3, c5] and c[4] == "the start" and u[0] == [c0, c5],
           [on_cv, st0, c0, a, b_pick, c5, b, seen, c3, c, u])
+
+    # the owner's video: the end highlighted in the box, then a spot clicked (and a drag) in the colour field and the
+    # lightness bar: the end of the fill follows, one Undo step per press; the start is left alone
+    page.locator("#gradStops .gstop").last.click()
+    hi = page.evaluate(STOPS)
+    page.click("#inkBtn")                    # the colour pop-up holds the colour field (a click outside it closes it)
+    page.wait_for_timeout(200)
+    sp = page.locator("#spectrum").bounding_box()
+    page.mouse.click(sp["x"] + sp["width"] * 0.62, sp["y"] + sp["height"] * 0.3)
+    f1 = page.evaluate("ink")
+    s1 = page.evaluate(STOPS)
+    page.mouse.move(sp["x"] + sp["width"] * 0.2, sp["y"] + sp["height"] * 0.3)
+    page.mouse.down()
+    page.mouse.move(sp["x"] + sp["width"] * 0.4, sp["y"] + sp["height"] * 0.5, steps=8)
+    page.mouse.up()
+    f2 = page.evaluate("ink")
+    s2 = page.evaluate(STOPS)
+    sh_ = page.locator("#shade").bounding_box()
+    page.mouse.click(sh_["x"] + sh_["width"] / 2, sh_["y"] + sh_["height"] * 0.7)
+    f3 = page.evaluate("ink")
+    s3 = page.evaluate(STOPS)
+    check("gradients (I16): with the end highlighted, a spot clicked or dragged in the colour field or the lightness bar "
+          "becomes the end of the fill (one Undo step each press), the start untouched",
+          hi[3] == 1 and s1[0] == [c0, f1] and s2[0] == [c0, f2] and s3[0] == [c0, f3] and f1 != f2 != f3
+          and s1[2] == hi[2] + 1 and s2[2] == s1[2] + 1 and s3[2] == s2[2] + 1 and s3[1] == 1,
+          [hi, f1, s1, f2, s2, f3, s3])
+    # before any fill: a highlighted colour in the box takes a spot from the colour field too (the next fill gets it)
+    page.evaluate(GRESET)
+    page.evaluate("()=>{S.art=[];lastGrad=null;redraw();}")
+    page.locator("#gradStops .gstop").first.click()
+    if not page.is_visible("#spectrum"):
+        page.click("#inkBtn")
+        page.wait_for_timeout(200)
+    page.mouse.click(sp["x"] + sp["width"] * 0.8, sp["y"] + sp["height"] * 0.2)
+    pre = page.evaluate("[curStops()[0][1],ink,gradSel]")
+    check("gradients (I16): before any fill, the highlighted colour of the box takes a spot from the colour field",
+          pre[0] == pre[1] and pre[2] == 0, pre)
+    page.keyboard.press("Escape")
     page.evaluate(GRESET)
 
     # ----- hexagon crossed flips and Busy bee (phase 17): colours, turning-point marks, no mirror marks, paint across an edge
