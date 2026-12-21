@@ -9,7 +9,11 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 - Working rules in short: one phase at a time; Opus plans and tests by hand, one Sonnet builder builds; all checks before a push; never push until the owner has tried it and said yes.
 - **Usage:** the weekly limit was at 87% on 20 Dec and resets Friday 25 Dec, 3 pm. Until then the owner's hard stop is **95%** (the rest is kept for things other than code). Check it during big work, and have a builder commit by 93%.
 
-## Next: strips (phase 18d, `src/js/02e-grid-strip.js`, plan `reviews/18d-strips-plan.md`, CODE-NOTES "Phase 18d step 1")
+## First, two small ones (owner, 2026-12-21; ROADMAP "Added 2026-12-21")
+1. **I16, gradients easier to colour.** A palette colour picked after choosing a gradient end on the drawing does not reach that end (likely: the end handles do not highlight a stop, so `gradTakesInk` in `17d` refuses). Reproduce, fix the cause, then a clear "colour this end" control.
+2. **I15 step 1, a Text tool.** Everyday fonts, size, bold, italic, colour, spacing, alignment; a new `S.art` recipe kind, an object, in the SVG. Outlines for the print kit come later (step 2).
+
+## Then: strips (phase 18d, `src/js/02e-grid-strip.js`, plan `reviews/18d-strips-plan.md`, CODE-NOTES "Phase 18d step 1")
 How it works in one line: a strip is an ordinary repeat whose rows are kept apart by cells of "air", and only row 0 is shown.
 1. **Small things first:** Fit cuts off the ends of tall spikes (it should follow the tile's real height); the message at the limit says "the next row of the strip", which nobody can see: reword it.
 2. **Step 2, the other five kinds:** sidle, spinning hop, spinning sidle, jump, spinning jump. In the last two the tile is half the height, with one free edge and one straight one.
@@ -21,7 +25,8 @@ How it works in one line: a strip is an ordinary repeat whose rows are kept apar
 2. **Phase 20, explainers and the classroom.** Starts with a panel of characters.
 3. **R4, the maths review.** Our own list of the app's maths, a big literature search, then trials. The owner fetches the PDFs we cannot open. Start it on a fresh weekly limit.
 4. **Phase 21, a livelier disc.** A "how many meet" slider, flowing between arrangements, swirl.
-5. **Later:** photos that bend with the tile (phase 12 version B), the rest of phase 16 (two tiles of the same shape), more fine square kinds (a Kepler octagons pair, diagonal mirrors for pairs), chapter 2: three tiles.
+5. **Phase 22, the bauble kit.** The ball laid flat in petals to cut and fold; research and a paper test first.
+6. **Later:** I15 step 2 (text as outlines), photos that bend with the tile (phase 12 version B), the rest of phase 16 (two tiles of the same shape), more fine square kinds (a Kepler octagons pair, diagonal mirrors for pairs), chapter 2: three tiles.
 
 ## Known weak spots
 - **Disc:** a soft smudge at the very middle in Many meet (about 33 px); tiles near the rim are too small to work on; Fish is stretched 4 to 8%. Curves and gradient handles beside a doubled corner were not looked at.

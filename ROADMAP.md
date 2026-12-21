@@ -68,6 +68,7 @@ YOUR PLAN SHOULD
 - Light/dark: follow the device at first, then remember the switch.
 - Work goes one phase at a time: checks and timings before and after, commit per phase,
   then stop for the owner to try it. Nothing is pushed until the owner says yes.
+- No workarounds by default (owner, 2026-12-21): fix the cause, not the symptom. If a workaround is truly the only sane choice in the moment, tag it with a comment that starts `WORKAROUND:` and says what it works around, why the proper fix was not done now, and what the proper fix would be. R5 (below) sweeps these and replaces them with real fixes.
 
 ## Effort sizes
 S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, over several sessions.
@@ -119,6 +120,10 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | I7 | The Make a brush window (`reviews/I7-brush-window.md`): step 1 = never lose the drawing, pick parts and move, resize and turn them, duplicate, stacking order, gap below zero so copies overlap, a switch for dots where copies turn or join, a bigger drawing area; step 2 = outline-only shapes, Spin copies, Make seamless, ready-made shapes, plainer names | M, in two steps | Owner's ideas, 2026-12-14, then a panel of three (illustrator, beginner, developer). **Step 1 done and pushed 2026-12-14. Step 2 done and pushed 2026-12-14.** |
 | I2 | Review: would a standalone, downloadable app be worth it? (see "Asked for later" below) | S (review only) | For later (owner, 2026-12-13) |
 | I8 | Drawing with objects: cut, copy and paste; more shapes and skewing; an object list with stacking order (see "I8" below) | M-L | Planned 2026-12-15, after the hot ring and the overall look (owner's ideas from redrawing the cat ears). Step 1 (cut, copy, paste, duplicate) built and pushed 2026-12-16. Step 2 split in two (owner, 2026-12-16): 2a (ready shapes, Corners) built and pushed 2026-12-16 (owner tried it: "great"); 2b (slanting, dragging corners) built and pushed 2026-12-17 (owner tried it: "so rad"); 2c (double-click an edge adds a corner, double-click a corner or Delete on a picked dot removes it) built and pushed 2026-12-17 (owner tried it: "feels great"); step 3 (the object list: names, eye, groups, restacking, move to layer) built 2026-12-17 (owner tried it: "insanely clean"), plus quick To top / Up one / Down one / To bottom buttons on the Select bar, pushed 2026-12-18 |
+| R5 | Workaround review: find every `WORKAROUND:` comment, then replace each with a proper fix (see "R5: workaround review" below) | M-L | Added 2026-12-21 (owner). Not started. Runs after R4 and phase 21, before anything new is built on top (see its section for the exact point) |
+| I15 | A Text tool: type words onto the design, with ordinary fonts and the usual options (see "Added 2026-12-21" below) | S-M, in two steps | Added 2026-12-21 (owner). Not started. **Step 1 after I16, before the strips**; step 2 later |
+| I16 | Gradients easier to colour: picking a colour for an end did not take; a clear way to colour the end you picked (see "Added 2026-12-21" below) | S | Added 2026-12-21 (owner). Not started; reproduce first. **Next, before the strips** |
+| 22 | Bauble kit: the Ball view saved as a flat cut-and-fold sheet (see "Added 2026-12-21" below) | M-L, research first | Added 2026-12-21 (owner). Not started. Later: after phase 21 |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
 agreed on 2026-12-04. Notes per phase are added below as each one finishes.
@@ -170,7 +175,7 @@ In this order, cheapest and most useful first:
 
 ## Next ideas agreed (owner, 2026-12-20)
 **18d step 1 (strips: Hop and Step) built and pushed 2026-12-20.** Left: the other five kinds (step 2), no height limit (below), rings and long pictures (step 3).
-Order: strips (the last part of 18), then 19, then 20, then the maths review (R4), then 21. Strips come first because rows and sideways repeats are also what 19 needs.
+Order (owner, 2026-12-21: gradients and text first if easy enough, the bauble kit later): I16 (gradients), then I15 step 1 (text), then strips (the last part of 18), then 19, then 20, then the maths review (R4), then 21, then 22 (bauble kit). Strips come first because rows and sideways repeats are also what 19 needs.
 
 ### Strips with no height limit (M, scope first; with step 2 or 3 of the strips)
 Owner, 2026-12-20: "put a point in the roadmap to figure out a way to do strip wihtout limiting the height". Today a tile can reach one tile height above and one below its start, because the empty space kept for it is that big, and then it says it stops.
@@ -231,6 +236,49 @@ From a play with the authors' own playground (https://mathvisuals.org/Hyperboliz
 - **21b, flow between arrangements (S)**: ours jumps; theirs flows because the old answer is the first guess for the new one.
 - **21c, swirl (L, scope first)**: drag a point on the disc and the pattern shears while still fitting. The most playful thing there, and the hardest: drawing and selecting must follow the twist.
 - For phase 20: fade from the picture to a black and white checkerboard of the hidden triangles, and the slowed-down net that relaxes into shape, as explainers.
+
+## R5: workaround review (owner, 2026-12-21)
+Owner: "put a point in the roadmap to review all workarounds left (tagged by explainer comments) and implement proper fixes for them rather than doing workarounds in the first place."
+**When.** After R4 (maths review) and phase 21, and before Chapter 2 (three or more tiles). Chapter 2 rests on the same drawing and tile-edge code, so cracks should be fixed before it is built on. If a workaround starts causing visible bugs earlier, pull this forward.
+**Rule from now on.** New work fixes causes. A workaround that cannot be avoided gets a `WORKAROUND:` comment (what it works around, why not fixed now, what the proper fix is) so one search finds them all.
+**Steps**
+1. **Collect (S).** Search `src/js/`, `src/page.html`, `build.py` and `tools/` for `WORKAROUND:`, and also for older comments that explain a workaround without the tag (words like hairline, seam, "so no gaps show", "rounding put", "for now"). Write the list to `reviews/R5-workarounds.md`: file and line, what it covers up, the real cause, the proper fix, size (S/M/L), and what could break.
+2. **Group by cause.** Many are one problem seen in several places, so fix the cause once.
+3. **Choose (owner).** Each one: fix now, keep (explain why it is really the right answer, then drop the tag and reword the comment), or leave for later.
+4. **Fix one cause at a time.** Checks and timings before and after, one commit each, stop for the owner to try it (the usual way of working). The old workaround and its comment are removed in the same commit as the fix. No tagged comment should be left over unless the owner chose to keep it.
+5. **Close out.** A final search shows no unexplained `WORKAROUND:` left. Add a check that fails if a new untagged copy of a known workaround appears, where that is practical.
+**Known so far (found 2026-12-21 in a partial read, first 41 of about 83 files in `src/js/`, not yet checked in full).** Not tagged yet; the first job of step 1 is to find the rest.
+- Anti-aliasing seams between tiles, patched in several places: a hairline stroke in the fill colour (`07-drawing.js`, tile fill), additive `lighter` blending of neighbouring copies' strokes (`07-drawing.js`, art), moving mesh triangles grown by 0.7 px so no hairline gaps show (`08b-strokes.js`, bend), and fills grown two rings past the outline (`08b-strokes.js`, fill). One cause, so look for one proper fix (for example drawing the whole pattern from the shared edges, or one combined path per colour) before touching each place.
+- Rounding at tile edges: a point just outside every copy goes to the nearest one (`02d-grid-fixed.js`, point lookup). Check whether exact integer edge ownership would remove the need.
+- Watch: speed. Fixes must keep the frame-time targets from R2 and the paint phases.
+
+## Added 2026-12-21 (owner)
+Owner: "alrighty, i've got a couple more features for the roadmap, one of which is hopefully very easy,
+1) (easy) text button with standard font selection and editing options
+2) make gradients more intuitive, for some reason when i clicked an end point and then scrolled down to click a colour from the colour pallette it wouldnt select. maybe add a button?
+3) export for the ball mode so you can make christmas baubles with the basic premise of taking a small cut out of the top and bottom to remove the singularities (this is where the attachment points of a bauble would go anyway) and then flatten it with dotte lines to guide where the user can cut and fold it back into a ball, maybe like interrupted sinusoidal projections? this is one we can research a bit on"
+
+### I15: a Text tool (S-M, in two steps)
+Order (owner, 2026-12-21): before the strips if easy enough. Judged so for step 1 only.
+- **Step 1 (S, before the strips)**: the tool, fonts and options below, on screen, in pictures and in the SVG (with the font named), saved and shared, as an object. **Step 2 (S, later)**: letters turned into outlines for the print kit, laser and 3D files, and checks in the Spiral, Ball and Disc views.
+- A **Text** button among the paint tools: tap the design, type, and the words repeat with the tile like any other paint.
+- Options: font (the ones every computer has: a plain, a serif, a rounded, a typewriter and a handwriting style, so a saved design looks the same elsewhere), size, bold, italic, colour, line spacing and alignment. Double-click to change the words later; it moves, turns and resizes like any object (I8), shows in the object list, and goes into Undo.
+- Honest catch: "easy" for plain text on the screen, a bit more for the rest. Keep it a new recipe kind in `S.art` (lattice coordinates, read by `artRead`) so it repeats, saves and shares; `svgRec` must write it into the SVG too. Text in an SVG or 3D file needs the font on the other computer, or the letters turned into outlines: decide which (outlines are safer for the print kit and laser).
+- Watch: fonts differ a little between computers, so the same design may look slightly different on a phone. Check it in the Spiral, Ball and Disc views (letters bend like the rest).
+
+### I16: gradients easier to colour (S; a bug first; next, before the strips)
+- What happened: with an end of a gradient picked, scrolling down and clicking a colour in the palette did nothing to that end.
+- First look at the code (2026-12-21, not yet reproduced): a palette colour only goes to a gradient colour when the box is in its own-colours state and one of its colours is highlighted (`gradTakesInk`, `17d`). The two end handles on the drawing move the ends but do not highlight a colour; only the stops in between do. So picking an end on the drawing and then a palette colour can miss. Reproduce it in the browser, then fix the cause (no workaround).
+- Then the owner's idea: a clear button by the gradient, such as **Colour this end** (or the picked end showing a colour square that opens the colour picker), so it is plain which end the next colour goes to. Also: picking an end on the drawing highlights the matching colour in the box, and the palette scrolls into view or sits next to the box so no scrolling is needed.
+- A check that picks each end (on the drawing and in the box), clicks a palette colour, and finds the colour in the gradient.
+
+### Phase 22: Bauble kit, the ball made flat to cut and fold (M-L, research first; later, after phase 21, owner 2026-12-21)
+- The idea: the Ball view turned into a paper (or card) sheet. A small round cap is cut out at the top and bottom (the two poles, where the pattern pinches to a point and where a bauble's hanger and bottom go anyway). The rest is laid flat in petals (gores) joined along the middle, with dotted lines to cut and fold, so it glues back into a ball.
+- The owner's hunch, interrupted sinusoidal maps (as in Goode's world maps), fits: a ball cut into N petals that stay joined at the middle line. More petals = rounder ball, more cutting.
+- **Research step (S)**: which flat layout gives the roundest ball for the least fuss: petals joined at the middle (sinusoidal), petals from one pole (like a beach ball or a globe), or shapes from the pattern's own symmetry (a ball tiling's faces, as polyhedron nets). Look at globe-gore makers and paper bauble guides, and credit what is used (Further reading). Also: glue tabs or not, hole sizes for the caps, card thickness.
+- Then a paper test (as for Wrap it in I6, `tools/make_wrap_sheet.py`): print, cut and fold one before building it into the app. Only the owner can judge the result.
+- **Then the maker**, in Save and share next to the print kit: petals (slider), cap size, tabs on or off, paper size (A4, Letter), outlines as solid lines to cut and dotted lines to fold, as a PDF or SVG at true size. The pattern on each petal comes from the same map as the Ball view, so it matches across the seams.
+- Watch: the pattern stretches near the poles (the caps hide most of it), and seams cut through tiles: lining the seams up with the pattern's own mirror or turn lines would look best where the tiling allows it.
 
 ## Chapter 2 (owner, 2026-12-19)
 - Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.

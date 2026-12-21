@@ -134,6 +134,11 @@ start of a session and keep it short: finished work goes to `CODE-NOTES.md`, not
   Choose the grid first, from the motif's own angles (square for 90 and 45 degrees, triangle for 60, the fine grids for
   30/45 mixes), then the best kind of repeat on that grid (owner, 2026-12-19); say why in the design's notes.
 - Follow the thread (`08f-thread.js`) is a novelty the owner keeps unless it breaks; no more effort on it.
+- No workarounds by default (owner, 2026-12-21): fix the cause, not the symptom (a hairline stroke over a seam, a grown
+  edge to hide a gap, a nearest-copy fallback for a rounding miss). If a workaround is truly the only sane choice in the
+  moment, tag its comment with `WORKAROUND:` and say what it works around, why the proper fix was not done now, and what
+  the proper fix would be, so one search finds every one. Tell the owner when you add one. Roadmap phase R5 sweeps them
+  and replaces each with a proper fix.
 
 ## Saving
 Every file and autosave is one wrapper, `{app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved}}`
