@@ -11,7 +11,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 
 ## First, two small ones (owner, 2026-12-21; ROADMAP "Added 2026-12-21")
 1. **I16, gradients easier to colour: built and pushed 2026-12-21.** CODE-NOTES "I16".
-1b. **I16b, gradients opened again** (double-click with Select, Edit gradient): built 2026-12-21, waiting for the owner to try it (not pushed).
+1b. **I16b, gradients opened again** (double-click with Select, Edit gradient): built and pushed 2026-12-21.
 2. **Next: I15 step 1, a Text tool.** Everyday fonts, size, bold, italic, colour, spacing, alignment; a new `S.art` recipe kind, an object, in the SVG. Outlines for the print kit come later (step 2).
 
 ## Then: strips (phase 18d, `src/js/02e-grid-strip.js`, plan `reviews/18d-strips-plan.md`, CODE-NOTES "Phase 18d step 1")

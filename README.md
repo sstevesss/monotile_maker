@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      █████████████████░░░  62 of 71 phases (87%)
+Overall      █████████████████░░░  63 of 72 phases (88%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens      done
 ✅ Palettes, matching edges, My designs, share links, export         done
@@ -37,6 +37,7 @@ Overall      █████████████████░░░  62 of
 ✅ Further reading: credit for the ideas used                        done
 🔶 Strip patterns, with a free top and bottom                        two of seven kinds
 ✅ Gradients easier to colour (pick an end, then any colour)        done
+✅ Old gradients opened again to edit (double-click, Edit gradient) done
 ⬜ A Text tool with everyday fonts                                   planned
 ⬜ Magic Eye pictures                                                planned
 ⬜ Explainers, and the app in a classroom                            planned
@@ -47,7 +48,7 @@ Overall      █████████████████░░░  62 of
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-21 (easier gradient colours; text tool and bauble kit planned). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-21 (easier gradient colours, old gradients editable again; text tool and bauble kit planned). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
