@@ -10,8 +10,8 @@
 // Step 2 adds sidle, spinning hop, spinning sidle, jump and spinning jump (more groups here; none of this blocks them).
 const STRIP=(()=>{
   const groups={
-    p111:N=>({W:N,H:3*N,ops:[I],strip:true}),
-    p1a1:N=>({W:2*N,H:3*N,ops:[I,[1,0,0,-1,N,N]],strip:true})
+    p111:N=>({W:N,H:3*N,top:-N,bot:2*N,ops:[I],strip:true}),
+    p1a1:N=>({W:2*N,H:3*N,top:-N,bot:2*N,ops:[I,[1,0,0,-1,N,N]],strip:true})
   };
   return {...SQUARE,
     name:'strip',strip:true,groups,freeAngle:{},stretchy:{p111:true,p1a1:true},
@@ -30,18 +30,18 @@ function stripRow(t){
 }
 // does a copy of a tile (not air) belong to the row that is shown?
 const stripShown=o=>o.s!==AIR&&stripRow(o.t)===0;
-// The tile must leave one cell of air at the top and at the bottom of its window (the window's two edge rows hold no tile): then no row can touch
-// the next. Base cells y = 2N-1 and y = 2N are the window's bottom row (y = 2N-1) and top row (y = -N). True when the tile has reached an edge row.
+// The tile must leave one cell of air at the edge rows of its window (they hold no tile): then no row can touch the next. A jump's window has
+// a mirror across its middle, so its last row is the image of its first, and only the first is among the base cells. True when the tile has reached one.
 function stripTouch(){
-  const N=G.H/3;
-  for(let x=0;x<N;x++)if(S.s[(2*N-1)*N+x]!==AIR||S.s[2*N*N+x]!==AIR)return true;
+  const N=G.N,first=G.K-N*N,last=G.bot-G.top===3*N?first-N:first;  // base cells: the air above (the window's top N rows) is last; before it, in a 3N repeat, the window's bottom row
+  for(let x=0;x<N;x++)if(S.s[first+x]!==AIR||S.s[last+x]!==AIR)return true;
   return false;
 }
-// base cell k at its place inside the row's window [-N,2N) (the upper third of the base cells is the window's top N rows)
-function stripPlace(k){const c=G.cells[k];return c[1]>=2*G.H/3?[c[0],c[1]-G.H]:c;}
+// base cell k at its place inside the row's window [G.top,G.bot) (the last N rows of base cells are the window's top N rows)
+function stripPlace(k){const c=G.cells[k];return c[1]>=G.bot?[c[0],c[1]-G.H]:c;}
 // the owner of a cell or point: anything outside the window is air (the rows are cut apart, 02e)
-function ownerIn(x,y){return G.strip&&(y<-G.H/3||y>=2*G.H/3)?AIRO:owner(x,y);}
-function ownerAtIn(x,y){return G.strip&&(y<-G.H/3||y>=2*G.H/3)?AIRO:ownerAt(x,y);}
+function ownerIn(x,y){return G.strip&&(y<G.top||y>=G.bot)?AIRO:owner(x,y);}
+function ownerAtIn(x,y){return G.strip&&(y<G.top||y>=G.bot)?AIRO:ownerAt(x,y);}
 // Air that the tile closes in (not joined to the open air above and below) becomes the tile round it. A piece of air is followed through the
 // repeat with its true place; one that comes back to a cell it already has at another place goes on for ever (open air), one that does not is shut in.
 function stripPockets(){

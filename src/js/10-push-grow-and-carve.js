@@ -4,7 +4,7 @@ const pushRadius=M=>Math.max(2,bv()*1.8)*M.s;
 function field(from,delta,R,M){
   // A strip (02e) works inside one row's window, y from Yo up one repeat, and only the grabs of that row count, so no other row reaches this one.
   // Heights never wrap round there: a grab dragged out past the bottom of the window must not come back in at its top.
-  const src=[],Yo=G.strip?-G.H/3:0,m0=Math.floor(from[0]/G.W),n0=G.strip?0:Math.floor((from[1]-Yo)/G.H),c=[from[0]-m0*G.W,from[1]-n0*G.H];
+  const src=[],Yo=G.strip?G.top:0,m0=Math.floor(from[0]/G.W),n0=G.strip?0:Math.floor((from[1]-Yo)/G.H),c=[from[0]-m0*G.W,from[1]-n0*G.H];
   // the furthest apart, in pixels, that two points within R of each other can be
   const sq=M.a*M.a+M.b*M.b+M.c*M.c+M.d*M.d,det=M.a*M.d-M.b*M.c;
   const reach=R/Math.sqrt(Math.max(1e-12,(sq-Math.sqrt(Math.max(0,sq*sq-4*det*det)))/2))+1;
@@ -63,7 +63,7 @@ function push(from,to,start,R,M){
   const now=S;S=start;
   if(G.strip)for(let k=0;k<G.K;k++){
     // (02e) each base cell at its place inside the row's window; what lies outside the window is air; the map is stored for the base cell itself
-    const sh=G.cells[k][1]>=2*G.H/3?G.H:0,x=G.centres[k][0],y=G.centres[k][1]-sh,[u,v]=f(x,y),o=ownerAtIn(x-u,y-v);
+    const sh=G.cells[k][1]>=G.bot?G.H:0,x=G.centres[k][0],y=G.centres[k][1]-sh,[u,v]=f(x,y),o=ownerAtIn(x-u,y-v);
     s[k]=o.s;h[k]=o.s===AIR?I:comp(inv(lookup(G.cells[k][0],G.cells[k][1]-sh).g),o.t);
   }
   else for(let k=0;k<G.K;k++){
@@ -88,7 +88,7 @@ function paint(g,brushTile){
   while(progress&&pending.length){
     progress=false;const next=[];
     for(const [x,y] of pending){
-      if(G.strip&&(y<-G.H/3||y>=2*G.H/3))continue;  // (02e) outside the row's window nothing is touched
+      if(G.strip&&(y<G.top||y>=G.bot))continue;  // (02e) outside the row's window nothing is touched
       const o=ownerIn(x,y);
       if(adding?is(o,brushTile):!is(o,brushTile))continue;
       let to=null;

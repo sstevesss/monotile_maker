@@ -265,7 +265,7 @@ cv.onpointerdown=e=>{
   if(spiralOn())hover=pos(e);   // the tangent map (07b) is taken at the press
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   let brush=ownerAt(g[0],g[1]);
-  if(G.strip&&(brush.s===AIR?g[1]<-S.N||g[1]>=2*S.N:stripRow(brush.t)!==0)){say(STRIP_HIDDEN);return;}   // a strip's other rows are not shown (02e)
+  if(G.strip&&(brush.s===AIR?g[1]<G.top||g[1]>=G.bot:stripRow(brush.t)!==0)){say(STRIP_HIDDEN);return;}   // a strip's other rows are not shown (02e)
   // One tile view: a stroke has to start on the shown tile (Push and Carve: or with the brush reaching it);
   // the hidden copies around it do not react
   if(single&&!same(brush.t,I)){

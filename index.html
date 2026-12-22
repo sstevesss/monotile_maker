@@ -2197,8 +2197,8 @@ for(const k of FIXED.kindKeys)$('sym').append(new Option(FIXED.names[k][0],k)); 
 // Step 2 adds sidle, spinning hop, spinning sidle, jump and spinning jump (more groups here; none of this blocks them).
 const STRIP=(()=>{
   const groups={
-    p111:N=>({W:N,H:3*N,ops:[I],strip:true}),
-    p1a1:N=>({W:2*N,H:3*N,ops:[I,[1,0,0,-1,N,N]],strip:true})
+    p111:N=>({W:N,H:3*N,top:-N,bot:2*N,ops:[I],strip:true}),
+    p1a1:N=>({W:2*N,H:3*N,top:-N,bot:2*N,ops:[I,[1,0,0,-1,N,N]],strip:true})
   };
   return {...SQUARE,
     name:'strip',strip:true,groups,freeAngle:{},stretchy:{p111:true,p1a1:true},
@@ -2217,18 +2217,18 @@ function stripRow(t){
 }
 // does a copy of a tile (not air) belong to the row that is shown?
 const stripShown=o=>o.s!==AIR&&stripRow(o.t)===0;
-// The tile must leave one cell of air at the top and at the bottom of its window (the window's two edge rows hold no tile): then no row can touch
-// the next. Base cells y = 2N-1 and y = 2N are the window's bottom row (y = 2N-1) and top row (y = -N). True when the tile has reached an edge row.
+// The tile must leave one cell of air at the edge rows of its window (they hold no tile): then no row can touch the next. A jump's window has
+// a mirror across its middle, so its last row is the image of its first, and only the first is among the base cells. True when the tile has reached one.
 function stripTouch(){
-  const N=G.H/3;
-  for(let x=0;x<N;x++)if(S.s[(2*N-1)*N+x]!==AIR||S.s[2*N*N+x]!==AIR)return true;
+  const N=G.N,first=G.K-N*N,last=G.bot-G.top===3*N?first-N:first;  // base cells: the air above (the window's top N rows) is last; before it, in a 3N repeat, the window's bottom row
+  for(let x=0;x<N;x++)if(S.s[first+x]!==AIR||S.s[last+x]!==AIR)return true;
   return false;
 }
-// base cell k at its place inside the row's window [-N,2N) (the upper third of the base cells is the window's top N rows)
-function stripPlace(k){const c=G.cells[k];return c[1]>=2*G.H/3?[c[0],c[1]-G.H]:c;}
+// base cell k at its place inside the row's window [G.top,G.bot) (the last N rows of base cells are the window's top N rows)
+function stripPlace(k){const c=G.cells[k];return c[1]>=G.bot?[c[0],c[1]-G.H]:c;}
 // the owner of a cell or point: anything outside the window is air (the rows are cut apart, 02e)
-function ownerIn(x,y){return G.strip&&(y<-G.H/3||y>=2*G.H/3)?AIRO:owner(x,y);}
-function ownerAtIn(x,y){return G.strip&&(y<-G.H/3||y>=2*G.H/3)?AIRO:ownerAt(x,y);}
+function ownerIn(x,y){return G.strip&&(y<G.top||y>=G.bot)?AIRO:owner(x,y);}
+function ownerAtIn(x,y){return G.strip&&(y<G.top||y>=G.bot)?AIRO:ownerAt(x,y);}
 // Air that the tile closes in (not joined to the open air above and below) becomes the tile round it. A piece of air is followed through the
 // repeat with its true place; one that comes back to a cell it already has at another place goes on for ever (open air), one that does not is shut in.
 function stripPockets(){
@@ -8473,7 +8473,7 @@ const pushRadius=M=>Math.max(2,bv()*1.8)*M.s;
 function field(from,delta,R,M){
   // A strip (02e) works inside one row's window, y from Yo up one repeat, and only the grabs of that row count, so no other row reaches this one.
   // Heights never wrap round there: a grab dragged out past the bottom of the window must not come back in at its top.
-  const src=[],Yo=G.strip?-G.H/3:0,m0=Math.floor(from[0]/G.W),n0=G.strip?0:Math.floor((from[1]-Yo)/G.H),c=[from[0]-m0*G.W,from[1]-n0*G.H];
+  const src=[],Yo=G.strip?G.top:0,m0=Math.floor(from[0]/G.W),n0=G.strip?0:Math.floor((from[1]-Yo)/G.H),c=[from[0]-m0*G.W,from[1]-n0*G.H];
   // the furthest apart, in pixels, that two points within R of each other can be
   const sq=M.a*M.a+M.b*M.b+M.c*M.c+M.d*M.d,det=M.a*M.d-M.b*M.c;
   const reach=R/Math.sqrt(Math.max(1e-12,(sq-Math.sqrt(Math.max(0,sq*sq-4*det*det)))/2))+1;
@@ -8532,7 +8532,7 @@ function push(from,to,start,R,M){
   const now=S;S=start;
   if(G.strip)for(let k=0;k<G.K;k++){
     // (02e) each base cell at its place inside the row's window; what lies outside the window is air; the map is stored for the base cell itself
-    const sh=G.cells[k][1]>=2*G.H/3?G.H:0,x=G.centres[k][0],y=G.centres[k][1]-sh,[u,v]=f(x,y),o=ownerAtIn(x-u,y-v);
+    const sh=G.cells[k][1]>=G.bot?G.H:0,x=G.centres[k][0],y=G.centres[k][1]-sh,[u,v]=f(x,y),o=ownerAtIn(x-u,y-v);
     s[k]=o.s;h[k]=o.s===AIR?I:comp(inv(lookup(G.cells[k][0],G.cells[k][1]-sh).g),o.t);
   }
   else for(let k=0;k<G.K;k++){
@@ -8557,7 +8557,7 @@ function paint(g,brushTile){
   while(progress&&pending.length){
     progress=false;const next=[];
     for(const [x,y] of pending){
-      if(G.strip&&(y<-G.H/3||y>=2*G.H/3))continue;  // (02e) outside the row's window nothing is touched
+      if(G.strip&&(y<G.top||y>=G.bot))continue;  // (02e) outside the row's window nothing is touched
       const o=ownerIn(x,y);
       if(adding?is(o,brushTile):!is(o,brushTile))continue;
       let to=null;
@@ -10579,7 +10579,7 @@ cv.onpointerdown=e=>{
   if(spiralOn())hover=pos(e);   // the tangent map (07b) is taken at the press
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   let brush=ownerAt(g[0],g[1]);
-  if(G.strip&&(brush.s===AIR?g[1]<-S.N||g[1]>=2*S.N:stripRow(brush.t)!==0)){say(STRIP_HIDDEN);return;}   // a strip's other rows are not shown (02e)
+  if(G.strip&&(brush.s===AIR?g[1]<G.top||g[1]>=G.bot:stripRow(brush.t)!==0)){say(STRIP_HIDDEN);return;}   // a strip's other rows are not shown (02e)
   // One tile view: a stroke has to start on the shown tile (Push and Carve: or with the brush reaching it);
   // the hidden copies around it do not react
   if(single&&!same(brush.t,I)){
