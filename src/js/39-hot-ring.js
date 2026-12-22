@@ -8,8 +8,8 @@
 const RING_R=70;
 const RING_DO={soften:['Smooth step','#i-smooth'],one:['One tile','#i-one'],undo:['Undo','#i-undo'],redo:['Redo','#i-redo'],bare:['Hide all buttons','#i-eye']};
 const RING_SCULPT={push:'push',add:'grow',remove:'carve',curve:'curves'};  // sculpt tools, and their commands
-const RING_TOOLS={pencil:'#i-brush',line:'#i-line',rect:'#i-rect',ellipse:'#i-ellipse',free:'#i-free',tri:'#i-tri',ngon:'#i-ngon',star:'#i-starshape',round:'#i-rrect',poly:'#i-corners',stamp:'#i-stamp',fill:'#i-fill',erase:'#i-erase',pick:'#i-pick',select:'#i-select',thread:'#i-thread',push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
-const RING_NAMES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand shape',tri:'Triangle',ngon:'Polygon',star:'Star',round:'Rounded rectangle',poly:'Corners',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread',spray:'Speckle',vine:'Vine',push:'Push',add:'Grow',remove:'Carve',curve:'Curves'};
+const RING_TOOLS={pencil:'#i-brush',line:'#i-line',rect:'#i-rect',ellipse:'#i-ellipse',free:'#i-free',tri:'#i-tri',ngon:'#i-ngon',star:'#i-starshape',round:'#i-rrect',poly:'#i-corners',stamp:'#i-stamp',text:'#i-text',fill:'#i-fill',erase:'#i-erase',pick:'#i-pick',select:'#i-select',thread:'#i-thread',push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
+const RING_NAMES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand shape',tri:'Triangle',ngon:'Polygon',star:'Star',round:'Rounded rectangle',poly:'Corners',fill:'Fill',text:'Text',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread',spray:'Speckle',vine:'Vine',push:'Push',add:'Grow',remove:'Carve',curve:'Curves'};
 const ringNoInk=()=>!cmdPainting()||['erase','pick','select','thread'].includes(paintTool);
 // what a tool has that is worth remembering
 function ringUses(h){

@@ -12,7 +12,7 @@ function rightClick(at,aperiodic){
   if(!aperiodic&&(tool==='add'||tool==='remove')){const t=tool==='add'?'remove':'add';setTool(t);say(t==='add'?'Grow':'Carve');redraw();return;}
   if(!aperiodic&&tool!=='paint')return;
   if(paintTool==='erase'){setPaintTool(eraseBack);say('Eraser put down');}
-  else if(isBrush(paintTool)||paintTool==='stamp'&&!aperiodic){eraseBack=paintTool;setPaintTool('erase');say('Eraser. Right-click again to go back');}
+  else if(isBrush(paintTool)||(paintTool==='stamp'||paintTool==='text')&&!aperiodic){eraseBack=paintTool;setPaintTool('erase');say('Eraser. Right-click again to go back');}
   else if(aperiodic)return;
   else if(isShape(paintTool)&&paintTool!=='line'){const f=$('filled');f.checked=!f.checked;f.dispatchEvent(new Event('change'));say(f.checked?'Shapes are filled':'Shapes are outlines');}
   else if(paintTool==='fill'){fillKind=fillKind==='gradient'?'plain':'gradient';setPaintTool('fill');say(fillKind==='gradient'?'Fill: gradient':'Fill: one colour');}

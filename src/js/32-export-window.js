@@ -85,7 +85,8 @@ function xDraw(){
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
   $('xGo').disabled=xKind==='kit'&&kitNone;
   img.src=src;$('xInfo').textContent=info;
-  if(!ap&&['kit','3d'].includes(xKind)&&picIdsOf(S.art).size)maker=[...maker,['Photos are left out: this file is only the shape of the tile.',false]];
+  if(!ap&&['kit','3d'].includes(xKind)){const gone=[...(picIdsOf(S.art).size?['photos']:[]),...(hasText(S.art)?['words']:[])].join(' and ');
+    if(gone)maker=[...maker,[gone[0].toUpperCase()+gone.slice(1)+' are left out: this file is only the shape of the tile.',false]];}
   if(!ap&&['pattern','tile','svg'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
   $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }

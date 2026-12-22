@@ -4,7 +4,7 @@
 // which open as sheets (the pop-ups of 28d), and a button for every setting. At the left edge #edgeA and #edgeB set size and opacity (or
 // strength) without opening anything. All of it shows only on a phone with its sheet put away; the plain sliders are in the sheet.
 var phoneReady=true,phonePaint='pencil';
-const DOCK_TOOLS={brush:['Brush','#i-brush'],shape:['Shapes','#i-shape'],stamp:['Stamp','#i-stamp'],fill:['Fill','#i-fill'],pick:['Pick','#i-pick'],select:['Select','#i-select'],thread:['Thread','#i-thread']};
+const DOCK_TOOLS={brush:['Brush','#i-brush'],shape:['Shapes','#i-shape'],stamp:['Stamp','#i-stamp'],text:['Text','#i-text'],fill:['Fill','#i-fill'],pick:['Pick','#i-pick'],select:['Select','#i-select'],thread:['Thread','#i-thread']};
 const DOCK_SHAPES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand'};
 const dockKind=t=>isBrush(t)?'brush':isShape(t)?'shape':t;
 for(const [t,tip] of STRIP_SCULPT.map(x=>[x[0],x[2]])){
@@ -27,7 +27,7 @@ function phoneSync(){
   const edge=never&&document.body.dataset.adraw==='push';$('pbNever').hidden=!edge;if(edge){$('phoneBar').hidden=false;const can=canPushEdge();$('pbRandom').hidden=$('pbEdge').hidden=!can;$('pbNote').hidden=can;$('pbNote').textContent=$('edgeHint').textContent;}
   for(const b of $('pbSculpt').children)pressed(b,b.dataset.pst===tool);
   $('pbInk').hidden=$('inkBtn').hidden;$('pbInk').firstElementChild.className=$('inkDot').className;$('pbInk').firstElementChild.style.background=$('inkDot').style.background;
-  const kind=dockKind(t),lab=kind==='brush'||kind==='stamp'?$('brushLibName').textContent:kind==='fill'?(fillKind==='gradient'?'Gradient':'One colour'):DOCK_SHAPES[t]||'';
+  const kind=dockKind(t),lab=kind==='brush'||kind==='stamp'?$('brushLibName').textContent:kind==='fill'?(fillKind==='gradient'?'Gradient':'One colour'):kind==='text'?FONTS[$('textFont').value][0]:DOCK_SHAPES[t]||'';
   $('pbBrush').hidden=!lab;$('pbBrush').firstElementChild.textContent=lab;
   $('pbFx').hidden=!fxTool(t);$('pbFx').firstElementChild.textContent=$('fxNow').textContent;
   $('pbLayers').hidden=never;$('pbObjects').hidden=never;edgeSync();

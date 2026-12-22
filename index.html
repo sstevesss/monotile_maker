@@ -340,6 +340,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #textOpts{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}#textOpts>#inkBtn{width:34px;height:32px;padding:0;display:flex;align-items:center;justify-content:center}
 #textOpts .sl{display:flex;gap:6px;align-items:center;width:100%;font-size:12.5px;margin:0}#textOpts .sl span{white-space:nowrap;min-width:78px}#textOpts .sl input[type=range]{flex:1;min-width:0}#textOpts .sl input[type=number]{width:52px;padding:3px 4px}
 #textWin>footer{display:flex;justify-content:flex-end;gap:8px}#textWin>footer button{min-width:84px;min-height:36px}
+/* phones: as short as it can be, so the words on the design show between it and the keyboard */
+@media (max-width:700px){#textWin{width:calc(100vw - 12px);gap:6px;padding:8px 10px 10px}#textWin>header{display:none}#textIn{height:58px}#textOpts{gap:4px 6px}#textOpts #textSeg{display:contents}#textFont{min-height:36px}#textOpts .seg button{min-width:30px;padding:4px 6px}#textOpts .sl{min-height:28px}}
 #popMore{display:flex;flex-direction:column;gap:9px}#popMore:empty{display:none}#colourPop.full #picker,#colourPop.full #popRow{order:2}#colourPop.full #popMore{order:1}
 #stampRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#stampRow button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:5px 2px}
 .b[aria-pressed=true]:hover:not(:disabled){background:linear-gradient(90deg,var(--on) 3px,var(--plate) 3px);color:var(--ink)}#plainRow.bgGrid{grid-template-columns:repeat(4,1fr)}
@@ -8195,7 +8197,8 @@ addEventListener('pointerdown',e=>{
   if(onDrawing){e.stopPropagation();e.preventDefault();}
 },true);
 addEventListener('drop',()=>textDone(true),true);   // a file dropped on the page: the words stay with the design they were typed on
-cv.addEventListener('mousedown',e=>{if(textEdit)e.preventDefault();});   // (a touch sends this after the window opened: the keyboard must stay)
+// a touch that opened the window would go on to press whatever is now under the finger, and take the keyboard from the box
+cv.addEventListener('touchend',e=>{if(textEdit&&e.cancelable)e.preventDefault();},{passive:false});
 // ---------- art follows the tile ----------
 // spread painted values a little way outwards from the pixels already set
 function spread(a,done,edge){
@@ -12496,6 +12499,8 @@ const TIPS={
   stretch:'Stretch the repeat: above 1 makes it taller, below 1 wider, so squares become rectangles. Art stretches with it. Not for quarter turns or triangles',
   round:'Replace your shape with the roundest tile for these settings',
   fxc:'Neon: how much of the line is solid. 100 is a crisp bright tube; lower, more of its width melts into glow; 0 is nothing but light, for glowing dots and bars',fxs:'Neon: how far the glow spreads. Metallic: how strongly it shines',night:'Darker tiles, so neon glows',nightKeep:'Keep night tiles in the saved design and its links. Off: it opens on the usual tiles',
+  textFont:'The kind of letters. Another computer may have a slightly different font; the words keep the same size and place',
+  textIn:'Your words. Enter starts a new line; Ctrl+Enter or Done keeps them',textB:'Bold letters',textI:'Slanted letters (italic)',lsp:'Room between the lines',textOk:'Keep the words and pick them with Select (Ctrl+Enter)',textCancel:'Leave things as they were (Esc)',selText:'Type these words again, or change their font and colour',
   pen:'Size of the brush, eraser and stamps, and thickness of shape outlines. Change it while drawing too: the mouse wheel or [ and ]. Any time: Ctrl + wheel, or hold Ctrl and drag sideways. A pen presses bigger or smaller',
   op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
@@ -12528,9 +12533,11 @@ for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the ti
     paint:'Paint on the tiles; every copy gets the same',pan:'Pan: drag to move the pattern around. Holding Space does too, with any tool'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
 for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',vine:'Vine: a magic brush. Draw a line and a stem with leaves grows along it',erase:'Eraser: rub out paint',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
+  text:'Text: tap the tile and type. The words repeat with the tile; on a mirrored copy they show in mirror writing',
   line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',tri:'Triangle: drag corner to corner',ngon:'Polygon: drag out from the middle; choose how many sides',star:'Star: drag out from the middle; choose how many points',round:'Rounded rectangle: drag corner to corner; choose how round its corners are',poly:'Corners: click once for each corner, then click the first one again to finish. Any shape, such as a lopsided triangle',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool but Select',select:'Select: pick strokes to move, resize, slant or turn them; every copy follows. Side handles slant, Alt+corner pulls one corner, dots move a shape\'s corners; double-click an edge adds a corner, double-click a corner takes it away',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
 $('photoBtn').title=$('photoBar').title=$('photoExp').title=PHOTO_TIP;
+for(const [k,t] of [['l','Line up the lines on the left'],['','Centre the lines'],['r','Line up the lines on the right']])document.querySelector(`[data-tal="${k}"]`).title=t;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
 Object.assign($('brushBtn'),{title:'Brush: draw freehand, smooth, soft or speckled'});
@@ -14451,7 +14458,7 @@ function rightClick(at,aperiodic){
   if(!aperiodic&&(tool==='add'||tool==='remove')){const t=tool==='add'?'remove':'add';setTool(t);say(t==='add'?'Grow':'Carve');redraw();return;}
   if(!aperiodic&&tool!=='paint')return;
   if(paintTool==='erase'){setPaintTool(eraseBack);say('Eraser put down');}
-  else if(isBrush(paintTool)||paintTool==='stamp'&&!aperiodic){eraseBack=paintTool;setPaintTool('erase');say('Eraser. Right-click again to go back');}
+  else if(isBrush(paintTool)||(paintTool==='stamp'||paintTool==='text')&&!aperiodic){eraseBack=paintTool;setPaintTool('erase');say('Eraser. Right-click again to go back');}
   else if(aperiodic)return;
   else if(isShape(paintTool)&&paintTool!=='line'){const f=$('filled');f.checked=!f.checked;f.dispatchEvent(new Event('change'));say(f.checked?'Shapes are filled':'Shapes are outlines');}
   else if(paintTool==='fill'){fillKind=fillKind==='gradient'?'plain':'gradient';setPaintTool('fill');say(fillKind==='gradient'?'Fill: gradient':'Fill: one colour');}
@@ -15323,7 +15330,8 @@ function xDraw(){
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
   $('xGo').disabled=xKind==='kit'&&kitNone;
   img.src=src;$('xInfo').textContent=info;
-  if(!ap&&['kit','3d'].includes(xKind)&&picIdsOf(S.art).size)maker=[...maker,['Photos are left out: this file is only the shape of the tile.',false]];
+  if(!ap&&['kit','3d'].includes(xKind)){const gone=[...(picIdsOf(S.art).size?['photos']:[]),...(hasText(S.art)?['words']:[])].join(' and ');
+    if(gone)maker=[...maker,[gone[0].toUpperCase()+gone.slice(1)+' are left out: this file is only the shape of the tile.',false]];}
   if(!ap&&['pattern','tile','svg'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
   $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }
@@ -16014,6 +16022,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('fill',G2,'Fill','g',()=>cmdPaint('fill'),{tool:1,words:'bucket pour gradient flood',at:'[data-paint=fill]'});
   command('shapes',G2,'Shapes','u',()=>cmdPaint(isShape(paintTool)?paintTool:lastShape),{tool:1,words:'line rectangle square ellipse circle freehand triangle polygon hexagon star rounded corners',at:'#shapesBtn'});
   command('stamp',G2,'Stamp','',()=>cmdPaint('stamp'),{tool:1,words:'sticker eye smile heart star',at:'#paintTools [data-paint=stamp]'});
+  command('text',G2,'Text','',()=>cmdPaint('text'),{tool:1,words:'type words letters write font label name',at:'#paintTools [data-paint=text]'});
   command('photo',G2,'Photo in a tile','',()=>photoPick(),{words:'picture image photograph camera upload import stamp jpg png',at:'#photoBar,#photoBtn,#photoLib,#photoExp'});
   command('photoFill',G2,'Fill the tile with the picked photo','',()=>photoFill(),{words:'photo picture cover fit stretch background size',tip:'Pick a photo with Select first. It then covers its whole tile again, keeping its proportions'});
   command('select',G2,'Select and move','v m',()=>cmdPaint('select'),{tool:1,words:'pick strokes lasso resize turn rotate',at:'[data-paint=select]'});
@@ -16408,7 +16417,7 @@ keysMake();keyTips();
 // which open as sheets (the pop-ups of 28d), and a button for every setting. At the left edge #edgeA and #edgeB set size and opacity (or
 // strength) without opening anything. All of it shows only on a phone with its sheet put away; the plain sliders are in the sheet.
 var phoneReady=true,phonePaint='pencil';
-const DOCK_TOOLS={brush:['Brush','#i-brush'],shape:['Shapes','#i-shape'],stamp:['Stamp','#i-stamp'],fill:['Fill','#i-fill'],pick:['Pick','#i-pick'],select:['Select','#i-select'],thread:['Thread','#i-thread']};
+const DOCK_TOOLS={brush:['Brush','#i-brush'],shape:['Shapes','#i-shape'],stamp:['Stamp','#i-stamp'],text:['Text','#i-text'],fill:['Fill','#i-fill'],pick:['Pick','#i-pick'],select:['Select','#i-select'],thread:['Thread','#i-thread']};
 const DOCK_SHAPES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand'};
 const dockKind=t=>isBrush(t)?'brush':isShape(t)?'shape':t;
 for(const [t,tip] of STRIP_SCULPT.map(x=>[x[0],x[2]])){
@@ -16431,7 +16440,7 @@ function phoneSync(){
   const edge=never&&document.body.dataset.adraw==='push';$('pbNever').hidden=!edge;if(edge){$('phoneBar').hidden=false;const can=canPushEdge();$('pbRandom').hidden=$('pbEdge').hidden=!can;$('pbNote').hidden=can;$('pbNote').textContent=$('edgeHint').textContent;}
   for(const b of $('pbSculpt').children)pressed(b,b.dataset.pst===tool);
   $('pbInk').hidden=$('inkBtn').hidden;$('pbInk').firstElementChild.className=$('inkDot').className;$('pbInk').firstElementChild.style.background=$('inkDot').style.background;
-  const kind=dockKind(t),lab=kind==='brush'||kind==='stamp'?$('brushLibName').textContent:kind==='fill'?(fillKind==='gradient'?'Gradient':'One colour'):DOCK_SHAPES[t]||'';
+  const kind=dockKind(t),lab=kind==='brush'||kind==='stamp'?$('brushLibName').textContent:kind==='fill'?(fillKind==='gradient'?'Gradient':'One colour'):kind==='text'?FONTS[$('textFont').value][0]:DOCK_SHAPES[t]||'';
   $('pbBrush').hidden=!lab;$('pbBrush').firstElementChild.textContent=lab;
   $('pbFx').hidden=!fxTool(t);$('pbFx').firstElementChild.textContent=$('fxNow').textContent;
   $('pbLayers').hidden=never;$('pbObjects').hidden=never;edgeSync();
@@ -16590,8 +16599,8 @@ for(const q of ['#strip [data-tool=paint]','#strip [data-atool=doodle]'])documen
 const RING_R=70;
 const RING_DO={soften:['Smooth step','#i-smooth'],one:['One tile','#i-one'],undo:['Undo','#i-undo'],redo:['Redo','#i-redo'],bare:['Hide all buttons','#i-eye']};
 const RING_SCULPT={push:'push',add:'grow',remove:'carve',curve:'curves'};  // sculpt tools, and their commands
-const RING_TOOLS={pencil:'#i-brush',line:'#i-line',rect:'#i-rect',ellipse:'#i-ellipse',free:'#i-free',tri:'#i-tri',ngon:'#i-ngon',star:'#i-starshape',round:'#i-rrect',poly:'#i-corners',stamp:'#i-stamp',fill:'#i-fill',erase:'#i-erase',pick:'#i-pick',select:'#i-select',thread:'#i-thread',push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
-const RING_NAMES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand shape',tri:'Triangle',ngon:'Polygon',star:'Star',round:'Rounded rectangle',poly:'Corners',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread',spray:'Speckle',vine:'Vine',push:'Push',add:'Grow',remove:'Carve',curve:'Curves'};
+const RING_TOOLS={pencil:'#i-brush',line:'#i-line',rect:'#i-rect',ellipse:'#i-ellipse',free:'#i-free',tri:'#i-tri',ngon:'#i-ngon',star:'#i-starshape',round:'#i-rrect',poly:'#i-corners',stamp:'#i-stamp',text:'#i-text',fill:'#i-fill',erase:'#i-erase',pick:'#i-pick',select:'#i-select',thread:'#i-thread',push:'#i-push',add:'#i-grow',remove:'#i-carve',curve:'#i-curve'};
+const RING_NAMES={line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand shape',tri:'Triangle',ngon:'Polygon',star:'Star',round:'Rounded rectangle',poly:'Corners',fill:'Fill',text:'Text',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread',spray:'Speckle',vine:'Vine',push:'Push',add:'Grow',remove:'Carve',curve:'Curves'};
 const ringNoInk=()=>!cmdPainting()||['erase','pick','select','thread'].includes(paintTool);
 // what a tool has that is worth remembering
 function ringUses(h){

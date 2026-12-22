@@ -243,4 +243,5 @@ addEventListener('pointerdown',e=>{
   if(onDrawing){e.stopPropagation();e.preventDefault();}
 },true);
 addEventListener('drop',()=>textDone(true),true);   // a file dropped on the page: the words stay with the design they were typed on
-cv.addEventListener('mousedown',e=>{if(textEdit)e.preventDefault();});   // (a touch sends this after the window opened: the keyboard must stay)
+// a touch that opened the window would go on to press whatever is now under the finger, and take the keyboard from the box
+cv.addEventListener('touchend',e=>{if(textEdit&&e.cancelable)e.preventDefault();},{passive:false});

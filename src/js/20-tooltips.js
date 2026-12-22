@@ -15,6 +15,8 @@ const TIPS={
   stretch:'Stretch the repeat: above 1 makes it taller, below 1 wider, so squares become rectangles. Art stretches with it. Not for quarter turns or triangles',
   round:'Replace your shape with the roundest tile for these settings',
   fxc:'Neon: how much of the line is solid. 100 is a crisp bright tube; lower, more of its width melts into glow; 0 is nothing but light, for glowing dots and bars',fxs:'Neon: how far the glow spreads. Metallic: how strongly it shines',night:'Darker tiles, so neon glows',nightKeep:'Keep night tiles in the saved design and its links. Off: it opens on the usual tiles',
+  textFont:'The kind of letters. Another computer may have a slightly different font; the words keep the same size and place',
+  textIn:'Your words. Enter starts a new line; Ctrl+Enter or Done keeps them',textB:'Bold letters',textI:'Slanted letters (italic)',lsp:'Room between the lines',textOk:'Keep the words and pick them with Select (Ctrl+Enter)',textCancel:'Leave things as they were (Esc)',selText:'Type these words again, or change their font and colour',
   pen:'Size of the brush, eraser and stamps, and thickness of shape outlines. Change it while drawing too: the mouse wheel or [ and ]. Any time: Ctrl + wheel, or hold Ctrl and drag sideways. A pen presses bigger or smaller',
   op:'How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])',
   soft:'How softly the Soft brush fades out at its edge',esoft:'How softly the eraser fades out at its edge',
@@ -47,9 +49,11 @@ for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the ti
     paint:'Paint on the tiles; every copy gets the same',pan:'Pan: drag to move the pattern around. Holding Space does too, with any tool'}))
   document.querySelector(`[data-tool=${t}]`).title=tip;
 for(const [t,tip] of Object.entries({spray:'Speckle: sprays dots that build up where you linger',vine:'Vine: a magic brush. Draw a line and a stem with leaves grows along it',erase:'Eraser: rub out paint',fill:'Fill: pour colour into an area, up to the tile edge or your lines',
+  text:'Text: tap the tile and type. The words repeat with the tile; on a mirrored copy they show in mirror writing',
   line:'Drag to draw a straight line',rect:'Drag to draw a rectangle',stamp:'Stamp: click to place a googly eye, smile, heart or star',ellipse:'Drag to draw an ellipse or circle',free:'Freehand shape: draw round it, and it closes when you let go (filled, or an outline)',tri:'Triangle: drag corner to corner',ngon:'Polygon: drag out from the middle; choose how many sides',star:'Star: drag out from the middle; choose how many points',round:'Rounded rectangle: drag corner to corner; choose how round its corners are',poly:'Corners: click once for each corner, then click the first one again to finish. Any shape, such as a lopsided triangle',pick:'Pick colour: click the pattern to take a colour. Holding Alt does too, with any tool but Select',select:'Select: pick strokes to move, resize, slant or turn them; every copy follows. Side handles slant, Alt+corner pulls one corner, dots move a shape\'s corners; double-click an edge adds a corner, double-click a corner takes it away',thread:'Follow the thread: tap a painted line to light up everything it joins across the pattern'}))
   document.querySelector(`[data-paint=${t}]`).title=tip;
 $('photoBtn').title=$('photoBar').title=$('photoExp').title=PHOTO_TIP;
+for(const [k,t] of [['l','Line up the lines on the left'],['','Centre the lines'],['r','Line up the lines on the right']])document.querySelector(`[data-tal="${k}"]`).title=t;
 for(const [k,tip] of Object.entries({eye:'Googly eye: its pupil looks a random way',smile:'Smile',heart:'Heart',star:'Star'}))
   document.querySelector(`[data-stamp=${k}]`).title=tip+'. The size slider scales it';
 Object.assign($('brushBtn'),{title:'Brush: draw freehand, smooth, soft or speckled'});
