@@ -14,8 +14,8 @@ var lastMagic='vine';
 // the bar shows only what the tool in hand uses
 var fillKind='plain';  // Fill: 'plain' or 'gradient' (P6)
 function syncPaintBar(){
-  const t=paintTool,names={pencil:'Brush',spray:'Brush',vine:'Brush',pattern:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',free:'Shapes',tri:'Shapes',ngon:'Shapes',star:'Shapes',round:'Shapes',poly:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread'};
-  const hints={fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
+  const t=paintTool,names={pencil:'Brush',spray:'Brush',vine:'Brush',pattern:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',free:'Shapes',tri:'Shapes',ngon:'Shapes',star:'Shapes',round:'Shapes',poly:'Shapes',stamp:'Stamp',text:'Text',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread'};
+  const hints={text:'Click the tile and type: the words repeat with it',fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
     :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',thread:'Tap a painted line: everything it joins lights up, and you see whether it loops or goes on forever',vine:'Draw a line and leaves grow along it',pattern:'Draw a line and your piece repeats along it',free:'Draw round a shape: it closes when you let go',tri:'Drag corner to corner. Shift: as wide as it is tall',round:'Drag corner to corner. Shift: a square',ngon:'Drag out from the middle to a corner. Shift: turns in small steps',star:'Drag out from the middle to a point. Shift: turns in small steps',
     poly:'Click each corner, then the first one again to finish (or Enter). Backspace: one back. Esc: drop',
     select:paintLayer()===0?'Click a tile to pick its Old painting, then drag to move it, a corner to resize, the round handle to turn'
@@ -26,8 +26,9 @@ function syncPaintBar(){
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=!isShape(t)||t==='line';
   $('sidesRow').hidden=t!=='ngon';$('pointsRow').hidden=t!=='star';$('cornerRow').hidden=t!=='round';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select'||t==='thread';
-  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select'){$('selBrush').hidden=true;$('selGrad').hidden=true;}
-  $('modeSeg').hidden=!(G&&G.fixed)||t==='pick'||t==='select'||t==='thread';for(const b of document.querySelectorAll('[data-pmode]'))pressed(b,b.dataset.pmode===paintMode);  // exact shapes (02d)
+  $('textSeg').hidden=t!=='text';$('textSpaceRow').hidden=t!=='text';
+  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select'){$('selBrush').hidden=true;$('selGrad').hidden=true;$('selText').hidden=true;}
+  $('modeSeg').hidden=!(G&&G.fixed)||t==='text'||t==='pick'||t==='select'||t==='thread';for(const b of document.querySelectorAll('[data-pmode]'))pressed(b,b.dataset.pmode===paintMode);  // exact shapes (02d)
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select'||t==='thread';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
   $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();showMagicBox();
@@ -120,6 +121,7 @@ function paintCursor(c,M,W,H){
   const spdWas=spdRefTmp;try{paintCursor1(c,M,W,H);}finally{spdRefTmp=spdWas;}
 }
 function paintCursor1(c,M,W,H){
+  if(paintTool==='text')return;   // (the text cursor shows)
   const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
   const sizing=drag&&drag.kind==='size',at=sizing?drag.at:steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*bu()*M.s*pressure);
   if(spiral.kind==='disc'&&spiralOn())spdRefTmp=at;   // (the disc: the ring and the ghosts are the places nearest the brush)

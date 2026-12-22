@@ -3,7 +3,7 @@
 const fs=require('fs'),PAGE='src/page.html';
 const {I,J,K}=new Function(fs.readFileSync('mockups/icon-set.js','utf8')+';return {I,J,K}')();
 // symbol name in the page -> the drawing
-const USE={push:'Push',grow:'Grow',carve:'Carve',curve:'Curves',brush:'Brush',shape:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick',select:'Select',thread:'Follow the thread',spone:'Spiral one centre',sptwo:'Spiral two centres',spring:'Spiral rings',spball:'Spiral ball',spdisc:'Spiral disc',
+const USE={push:'Push',grow:'Grow',carve:'Carve',curve:'Curves',brush:'Brush',shape:'Shapes',stamp:'Stamp',text:'Text',fill:'Fill',erase:'Eraser',pick:'Pick',select:'Select',thread:'Follow the thread',spone:'Spiral one centre',sptwo:'Spiral two centres',spring:'Spiral rings',spball:'Spiral ball',spdisc:'Spiral disc',
   smooth:'Smooth',pattern:'Repeat',pan:'Pan',explore:'Explore',look:'Look',surprise:'Surprise',designs:'My designs',export:'Share',new:'New',undo:'Undo',redo:'Redo',
   magic:'Magic brushes',vine:'Vine',line:'Line',rect:'Rectangle',ellipse:'Ellipse',free:'Freehand shape',tri:'Triangle',ngon:'Polygon',starshape:'Star shape',rrect:'Rounded rectangle',corners:'Corners',star:'Star',photo:'Photo',eyes:'Googly eyes',smile:'Smile',heart:'Heart',layers:'Layers',ring:'Hot ring',one:'One tile',
   plus:'Zoom in',minus:'Zoom out',fit:'Fit',x:'Close',more:'Menu',menu:'Menu (phone)',find:'Find',eye:'Guides shown',eyeoff:'Guides hidden',sun:'Light look',moon:'Dark look',tune:'Settings',down:'Fold',grip:'Grip',help:'Help',info:'Info'};

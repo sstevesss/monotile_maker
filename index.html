@@ -330,6 +330,16 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #brushLib,#fxBtn,#layersBtn,#magicPopBtn{white-space:nowrap;padding:5px 9px;font-size:12.5px}
 #inkRecent{display:flex;gap:3px}#inkRecent .sw{width:18px;height:18px;border-radius:50%}
 #colourPop{overflow:auto;box-sizing:border-box}#colourPop.full{width:300px;background:var(--panel)}#colourPop>*{flex:none}
+#textSeg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#textSeg[hidden],#textSpaceRow[hidden]{display:none!important}#textFont{font:inherit;font-size:13px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--ink)}
+#textSeg .seg button{display:flex;align-items:center;justify-content:center;min-width:32px;min-height:30px;padding:4px 8px}
+@media (min-width:701px){body.folded-panel #paintBar #textSpaceRow{display:none}}
+/* the words window (I15, 08l): beside the drawing, never dimming it */
+#textWin{position:fixed;margin:0;inset:auto;z-index:3;width:300px;max-width:calc(100vw - 12px);max-height:calc(100% - 12px);overflow:auto;box-sizing:border-box;padding:10px 12px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+#textWin[open]{display:flex;flex-direction:column;gap:8px}#textWin>header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#textWin>header span{font-size:11.5px;color:var(--soft)}
+#textIn{box-sizing:border-box;width:100%;resize:vertical;font:inherit;font-size:16px;line-height:1.3;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--chip);color:var(--ink);flex:none}
+#textOpts{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}#textOpts>#inkBtn{width:34px;height:32px;padding:0;display:flex;align-items:center;justify-content:center}
+#textOpts .sl{display:flex;gap:6px;align-items:center;width:100%;font-size:12.5px;margin:0}#textOpts .sl span{white-space:nowrap;min-width:78px}#textOpts .sl input[type=range]{flex:1;min-width:0}#textOpts .sl input[type=number]{width:52px;padding:3px 4px}
+#textWin>footer{display:flex;justify-content:flex-end;gap:8px}#textWin>footer button{min-width:84px;min-height:36px}
 #popMore{display:flex;flex-direction:column;gap:9px}#popMore:empty{display:none}#colourPop.full #picker,#colourPop.full #popRow{order:2}#colourPop.full #popMore{order:1}
 #stampRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#stampRow button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:5px 2px}
 .b[aria-pressed=true]:hover:not(:disabled){background:linear-gradient(90deg,var(--on) 3px,var(--plate) 3px);color:var(--ink)}#plainRow.bgGrid{grid-template-columns:repeat(4,1fr)}
@@ -431,6 +441,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
     <symbol id="i-brush" viewBox="0 0 48 48"><g transform="rotate(42 24 24)"><path d="M21 -3H27L28.5 17H19.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M19 16H29V25H19Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M19 30.5H29C30.5 37 28 39.5 24 46C20 39.5 17.5 37 19 30.5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
     <symbol id="i-shape" viewBox="0 0 48 48"><mask id="im-shape-sh1" maskUnits="userSpaceOnUse" x="-20" y="-20" width="90" height="90"><rect x="-20" y="-20" width="90" height="90" fill="#fff"/><g transform=""><path d="M27 36m-13 0a13 8.5 0 1 0 26 0a13 8.5 0 1 0 -26 0" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/></g></mask><g mask="url(#im-shape-sh1)"><path d="M6 6H25V25H6Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></g><ellipse cx="27" cy="36" rx="13" ry="8.5" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3"/><path d="M31.78 17.71L43.58 6.75L42.22 5.29L30.42 16.25Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></symbol>
     <symbol id="i-stamp" viewBox="0 0 48 48"><path d="M24 3.5A6.5 6.5 0 0 1 28.5 15L29 22H19L19.5 15A6.5 6.5 0 0 1 24 3.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M8.5 25H39.5V31H8.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M13.5 38H34.5V42H13.5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-text" viewBox="0 0 48 48"><path d="M8 7H40V18H34V14H28V33H32V37H16V33H20V14H14V18H8Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M8 40H40V43H8Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
     <symbol id="i-fill" viewBox="0 0 48 48"><g transform="translate(24 24) scale(.94) translate(-24 -24) rotate(-38 22 24)"><path d="M10.5 9H33.5L31 35.5L28.5 38H15.5L13 35.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M7.5 7H36.5V10.5H7.5Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(24 24) scale(.94) translate(-24 -24)"><path d="M31 12C42 10 46 18 45.5 30C45.4 35 38.5 35 38.4 30C38.3 25 36 22 28 22Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
     <symbol id="i-erase" viewBox="0 0 48 48"><g transform="translate(48 0) scale(-1 1)"><g transform="rotate(-42 25 21)"><path d="M18 12.5H11A3 3 0 0 0 8 15.5V27.5A3 3 0 0 0 11 30.5H18Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M23 12.5H39A3 3 0 0 1 42 15.5V27.5A3 3 0 0 1 39 30.5H23Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></g><path d="M6 44.5L17.5 44.5L17.5 42.5L6 42.5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
     <symbol id="i-pick" viewBox="0 0 48 48"><g transform="rotate(45 24 24)"><path d="M18.5 8V4A5.5 5.5 0 0 1 29.5 4V8Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M19.25 12H28.75V31H19.25Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M17 8.5H31V12H17Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M19 36H29L24 44.5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
@@ -538,6 +549,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <button id="brushBtn" class="b" aria-label="Brush" aria-pressed="false"><svg class="ic"><use href="#i-brush"/></svg></button>
   <button id="shapesBtn" class="b tiles-only" aria-label="Shapes" aria-pressed="false"><svg class="ic"><use href="#i-shape"/></svg></button>
   <button data-paint="stamp" class="b tiles-only" aria-label="Stamp"><svg class="ic"><use href="#i-stamp"/></svg></button>
+  <button data-paint="text" class="b tiles-only" aria-label="Text"><svg class="ic"><use href="#i-text"/></svg></button>
   <button data-paint="fill" class="b tiles-only" aria-label="Fill"><svg class="ic"><use href="#i-fill"/></svg></button>
   <button data-paint="erase" class="b" aria-label="Eraser"><svg class="ic"><use href="#i-erase"/></svg></button>
   <button data-paint="pick" class="b tiles-only" aria-label="Pick colour"><svg class="ic"><use href="#i-pick"/></svg></button>
@@ -560,6 +572,8 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div id="cornerRow" data-slider="corner|Roundness|5|100|5|30"></div>
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-star"/></svg></button><button id="photoBtn" aria-label="Photo"><svg class="ic"><use href="#i-photo"/></svg></button></div>
   <select id="stampKind" hidden><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select>
+  <div id="textSeg" hidden><select id="textFont" aria-label="Font"><option value="sans">Plain</option><option value="serif">Serif</option><option value="round">Round</option><option value="mono">Typewriter</option><option value="hand">Hand</option></select><span class="seg" role="group" aria-label="Bold and italic"><button id="textB" aria-label="Bold" aria-pressed="false"><b>B</b></button><button id="textI" aria-label="Italic" aria-pressed="false"><i>I</i></button></span><span class="seg" role="group" aria-label="Line up the lines"><button data-tal="l" aria-label="Line up on the left" aria-pressed="false"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 3H14M2 6.5H9M2 10H14M2 13.5H9"/></svg></button><button data-tal="" aria-label="Line up in the middle" aria-pressed="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 3H14M4.5 6.5H11.5M2 10H14M4.5 13.5H11.5"/></svg></button><button data-tal="r" aria-label="Line up on the right" aria-pressed="false"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 3H14M7 6.5H14M2 10H14M7 13.5H14"/></svg></button></span></div>
+  <div id="textSpaceRow" data-slider="lsp|Line spacing|0.8|2.5|0.1|1.2" hidden></div>
   <div id="fillSeg" class="seg" role="group" aria-label="Fill"><button data-fill="plain">Plain</button><button data-fill="gradient">Gradient</button></div>
   <button id="gradBtn" class="b" aria-label="Gradient colours"><span id="gradDot"></span></button>
   <div id="penRow" data-slider="pen|Size|0.3|6|0.1|1.2"></div>
@@ -574,6 +588,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <span id="selClip" hidden><button id="selCut" title="Take the picked strokes out and keep them to paste">Cut</button><button id="selCopy" title="Keep a copy of the picked strokes to paste, here or in another design">Copy</button><button id="selPaste" title="Put down what you copied: under the pointer, or where it was. It arrives picked, ready to move">Paste</button><button id="selDup" title="Make a copy of the picked strokes just beside them">Duplicate</button></span>
   <button id="selBrush" hidden>Change brush</button>
   <button id="selGrad" hidden>Edit gradient</button>
+  <button id="selText" hidden>Edit text</button>
   <button id="fxBtn" class="desk-only folded-only" title="Effect: flat, neon or metallic"><span id="fxNow">Effect</span> <span aria-hidden="true">&#9662;</span></button>
   <button id="layersBtn" class="tiles-only desk-only folded-only" title="Layers: which one you paint on, and clearing the drawing"><span id="layersBtnNow">Layer 1</span> <span aria-hidden="true">&#9662;</span></button>
   <span id="selStack" class="seg desk-only folded-only" role="group" aria-label="Move in front or behind" hidden><button id="stackTop" aria-label="To top" title="To top: move the picked objects in front of everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14M12 20V9M7 14l5-5 5 5"/></svg></button><button id="stackUp" aria-label="Up one" title="Up one: move the picked objects one step in front"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button><button id="stackDown" aria-label="Down one" title="Down one: move the picked objects one step behind"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg></button><button id="stackBottom" aria-label="To bottom" title="To bottom: move the picked objects behind everything on their layer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h14M12 4v11M7 10l5 5 5-5"/></svg></button></span>
@@ -583,6 +598,12 @@ body:not(.folded-panel) .folded-only{display:none!important}
 </div>
 <div id="sculptBar" class="pill tiles-only" aria-label="Sculpt settings" hidden></div>
 <div id="edgeBar" class="pill aper-only" aria-label="Push settings" hidden><button id="edgeDetail">Edge in detail <span aria-hidden="true">&#9662;</span></button><p id="edgeHint"></p></div>
+<dialog id="textWin" aria-label="Words">
+  <header><b>Words</b><span>Enter starts a new line</span></header>
+  <textarea id="textIn" rows="3" maxlength="200" placeholder="Type your words" aria-label="Your words" spellcheck="false" autocapitalize="sentences"></textarea>
+  <div id="textOpts"></div>
+  <footer><button id="textCancel">Cancel</button><button id="textOk" class="go">Done</button></footer>
+</dialog>
 <div id="brushGal" class="pill" role="dialog" aria-label="Brushes" hidden>
   <header>Brushes <button id="galClose" class="b" aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div class="row"><button id="makeBrush" title="Draw your own piece and paint with it repeated along the stroke">+ Make a brush</button><button id="addBrush" title="Add a brush someone shared with you: paste its link or code">Add from a code</button><button id="svgBrush" title="Make a brush or stamp from a drawing saved as an SVG file (Inkscape, Illustrator, Figma and others save these). Up to 400 shapes">Add an SVG</button></div>
@@ -2778,6 +2799,7 @@ function draw(hoverOnly){
   if(tool==='paint'&&paintTool==='select'&&!lassoOn&&!spaceHeld&&!$('morph').checked)selDraw(ctx,M);  // P7
   if(typeof objDraw==='function'&&tool==='paint')objDraw(ctx,M);  // I8 step 3: the object the pointer is on in the list
   if(corners)cornersDraw(ctx,M);  // I8: the corners placed so far (08i)
+  textOverlay(ctx,M);  // the box of the words being typed (08l)
   if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld){if(paintTool!=='select')paintCursor(ctx,M,W,H);}
   else if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
     const r=tool==='push'?pushRadius(M):(bv()-0.5)*M.s+M.s/2;
@@ -6582,6 +6604,8 @@ function selDown0(g){
         if(e){drag.sel={mode:'none'};return;}  // at the cap: said, nothing changed
       }
     }
+    // a double press on picked words opens them again (08l), on letting go
+    if(dbl&&!s.old&&selTextItem()){const hit=selHit(p,M);if(hit&&hit.g===s.items[0].g){selLastTap=null;drag.sel={mode:'none',text:s.items[0]};return;}}
     // a double press on a picked gradient fill opens it again: its handles and its look in the box (I16b)
     if(dbl&&!s.old&&selGradItem()){const hit=selHit(p,M);if(hit&&hit.g===s.items[0].g){selLastTap=null;drag.sel={mode:'none'};if(gradReopen(s.items[0]))gradReopenTap={t:now,p:pt};return;}}
     // hits are tested at the places drawn (true: pt); the sums use the window's places (cs, dots, sd with win = true; the same thing on the flat view)
@@ -6689,6 +6713,7 @@ function selApplyMap(fn,box,b,start,d){
 }
 function selUp(d){
   const ds=d.sel;
+  if(ds.text){textReopen(ds.text);return;}
   // the moved strokes go back into their places in the list, settled
   if(ds.map){const fin=new Map();for(const [g0,g] of ds.map){const o={...g};delete o.live;fin.set(g0,o);}
     try{unitOwners=d.owners||null;S.art=artWith((ds.st||d.start).art,fin);}finally{unitOwners=null;}sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};
@@ -6781,7 +6806,8 @@ function selGradItem(){const s=selNow();return s&&!s.old&&s.items.length===1&&s.
 function selPatterns(){const s=selNow();return s&&!s.old?s.items.filter(it=>it.g.mg==='pat'):[];}
 // the line added to the Select hint while a whole group is picked
 function selGroupHint(){const s=selNow();return s&&!s.old&&s.items.length>1&&s.items.every(it=>it.g.gi&&it.g.gi===s.items[0].g.gi)?' Double-click a group to pick one part.'
-  :selGradItem()?' Double-click inside the gradient (or Edit gradient) to change it again.':'';}
+  :selGradItem()?' Double-click inside the gradient (or Edit gradient) to change it again.'
+  :selTextItem()?'. Double-click the words (or Edit text) to change them.':'';}
 function syncSelBar(){
   const b=document.getElementById('selDel');if(!b)return;
   b.disabled=!selNow();
@@ -6792,6 +6818,7 @@ function syncSelBar(){
   if(typeof stackSync==='function')stackSync();
   const pb=document.getElementById('selBrush');if(pb)pb.hidden=!(paintTool==='select'&&selPatterns().length);
   const sg=document.getElementById('selGrad');if(sg)sg.hidden=!(paintTool==='select'&&selGradItem());
+  const st=document.getElementById('selText');if(st)st.hidden=!(paintTool==='select'&&selTextItem());
   for(const x of document.querySelectorAll('[data-selby]'))pressed(x,x.dataset.selby===selBy);
 }
 // ---------- follow the thread ----------
@@ -7937,7 +7964,7 @@ const FONTS={   // key -> [name, font stack]; only fonts computers and phones al
   round:['Round',"'Arial Rounded MT Bold',ui-rounded,Nunito,'Trebuchet MS',sans-serif"],
   mono:['Typewriter',"Consolas,Menlo,'Roboto Mono','Droid Sans Mono','Courier New',monospace"],
   hand:['Hand',"'Segoe Print','Bradley Hand',Noteworthy,'Comic Sans MS','Dancing Script','Coming Soon',cursive"]};
-const TEXT_SIZES=6;   // the size slider's size to one em, in brush units (bu): a line of words is about as tall as a stamp
+const TEXT_SIZES=4;   // the size slider's size to one em, in brush units (bu): at the usual size a few words fit across a tile
 const TEXT_PLACEHOLDER='Your words';
 // words that may not be in a recipe: control characters but the line break, line and paragraph separators, unpaired halves of
 // a character, and the two that XML cannot hold
@@ -8016,6 +8043,159 @@ function textRead(q,bad,num,nums,col){
   return g;
 }
 const hasText=art=>!!art&&art.some(r=>r.g.k==='text');
+// ----- typing them in: the window (#textWin), live on the design, one Undo step for a whole visit to the window
+var textEdit=null;   // {before (the design as it was), old (the recipe reopened, or null), g (what shows now, null: no words), at, ux, uy, em, c, op, fx, fs, keep..., back}
+// the picked thing when it is one piece of text (Edit text, double press)
+function selTextItem(){const s=selNow();return s&&!s.old&&s.items.length===1&&s.items[0].g.k==='text'?s.items[0]:null;}
+const textUnit=(x,y)=>{const d=Math.hypot(x,y)||1;return [x/d,y/d];};
+// the recipe the window describes now, or null when there are no words (words: what to put in it)
+function textNow(words){
+  const t=textEdit;if(!textOk(words))return null;
+  const g={...(t.old||{}),k:'text',c:t.c,x:words,o:t.at.slice(),ff:$('textFont').value};
+  for(const k of ['b','i','al','lh','op','fx','fs','live'])delete g[k];
+  if($('textB').getAttribute('aria-pressed')==='true')g.b=1;
+  if($('textI').getAttribute('aria-pressed')==='true')g.i=1;
+  const al=document.querySelector('[data-tal][aria-pressed=true]');if(al&&al.dataset.tal)g.al=al.dataset.tal;
+  const lh=Math.round(Math.min(2.5,Math.max(0.8,val('lsp')))*100)/100;if(lh!==TEXT_LH)g.lh=lh;
+  if(t.op<1)g.op=t.op;
+  if(t.fx){g.fx=t.fx;g.fs=t.fs;}
+  if(t.ly>1)g.ly=t.ly;
+  const L=textLay(g),hw=L.W*t.em/2,hh=L.H*t.em/2;
+  g.tw=r3(L.W);g.F=[r3(t.ux[0]*hw),r3(t.ux[1]*hw),r3(t.uy[0]*hh),r3(t.uy[1]*hh)];
+  return g;
+}
+// the design with the words as they are now
+function textShow(){
+  const t=textEdit;t.dirty=true;
+  const g=t.g=textNow($('textIn').value);
+  if(t.old)S.art=artWith(t.before.art,new Map([[t.old,g]]));
+  else if(g){const recs=recordsFor(g);S.art=recs.length?t.before.art.concat(recs):t.before.art;}
+  else S.art=t.before.art;
+  t.art=S.art;autosave();redraw();
+}
+function textButtons(g){
+  $('textFont').value=g?g.ff:$('textFont').value;
+  if(!g)return;
+  pressed($('textB'),!!g.b);pressed($('textI'),!!g.i);
+  for(const b of document.querySelectorAll('[data-tal]'))pressed(b,b.dataset.tal===(g.al||''));
+  setSlider('lsp',g.lh||TEXT_LH);
+}
+const textControls=()=>({ff:$('textFont').value,b:$('textB').getAttribute('aria-pressed')==='true'?1:0,i:$('textI').getAttribute('aria-pressed')==='true'?1:0,
+  al:(document.querySelector('[data-tal][aria-pressed=true]')||{dataset:{tal:''}}).dataset.tal,lh:val('lsp')});
+// open the window: a new piece of text at grid point `at` (M: the view matrix of the press), or the picked one again (item)
+function textOpen(at,M,item){
+  if(textEdit)textDone(true);
+  popsClose();
+  const old=item?item.g:null,back={tool:paintTool,pen:val('pen'),op:val('op'),ink,ctl:textControls()};
+  if(paintTool!=='text')setPaintTool('text');
+  const t={before:copy(S),old,g:old,back,dirty:false,h:item?item.h:[1,0,0,1,0,0]};
+  t.art=S.art;
+  if(old){
+    t.at=old.o.slice();t.c=old.c;t.op=old.op??1;t.fx=old.fx;t.fs=old.fs;t.ly=old.ly||1;
+    t.ux=textUnit(old.F[0],old.F[1]);t.uy=textUnit(old.F[2],old.F[3]);t.em=textEm(old);
+    textButtons(old);setInk(old.c);
+    setSlider('pen',Math.round(Math.min(6,Math.max(0.3,t.em/(TEXT_SIZES*bu())))*10)/10);setSlider('op',Math.round(t.op*100));
+  }else{
+    t.at=at.map(r3);t.c=ink;t.op=Math.round(val('op'))/100;t.ly=paintLayer()||layersOf(S).at(-1).id;
+    if(paintFx!=='flat'){t.fx=paintFx==='neon'?'n':'m';t.fs=r3(val('fxs')/100);}
+    // upright on the screen as it is turned now, at the size slider's size (never smaller than 14 screen pixels an em)
+    t.em=Math.max(14/M.s,val('pen')*bu()*TEXT_SIZES);
+    const f=screenFrame(M,1,0,0,1);t.ux=textUnit(f[0],f[1]);t.uy=textUnit(f[2],f[3]);
+  }
+  textEdit=t;
+  // the controls are the paint bar's own, lent to the window while it is open
+  popLend('text',[$('inkBtn'),$('inkRecent'),$('textSeg'),$('textSpaceRow'),$('penRow'),$('opRow')],$('textOpts'));
+  $('textIn').value=old?old.x:'';
+  const w=$('textWin');w.show();textPlace(M||screen());
+  $('textIn').focus();$('textIn').setSelectionRange($('textIn').value.length,$('textIn').value.length);
+  redraw();
+}
+// the window never covers the spot: on a computer it goes to the side of the drawing away from it; on a phone it sits at the
+// top (the keyboard takes the bottom), and the view moves down if the spot would be underneath
+function textPlace(M){
+  const w=$('textWin');w.style.left=w.style.top='';
+  const t=textEdit,r=cv.getBoundingClientRect(),p=PT(M,...(t.old?ap(t.h,...t.at):t.at)),x=r.left+p[0],y=r.top+p[1],ww=w.offsetWidth,wh=w.offsetHeight;
+  if(phone()){
+    w.style.left=Math.max(0,(innerWidth-ww)/2)+'px';w.style.top='6px';
+    const need=wh+60-y;if(need>0){panY+=need;redraw();}
+    return;
+  }
+  const right=x<innerWidth/2+20;
+  w.style.left=Math.max(8,right?innerWidth-ww-12:Math.min(150,innerWidth-ww-8))+'px';
+  w.style.top=Math.max(8,Math.min(innerHeight-wh-12,y-wh/2))+'px';
+}
+// close the window. keep: the words stay (as one Undo step) and are picked with Select; else everything goes back
+function textDone(keep){
+  const t=textEdit;if(!t)return;
+  textEdit=null;
+  popReturn('text');$('textWin').close();colourPop(false);
+  if(t.old){   // the settings in hand are as before reopening
+    textButtons({ff:t.back.ctl.ff,b:t.back.ctl.b,i:t.back.ctl.i,al:t.back.ctl.al,lh:t.back.ctl.lh});
+    setSlider('pen',t.back.pen);setSlider('op',t.back.op);if(ink===t.c)setInk(t.back.ink);
+  }
+  if(S.art!==t.art){redraw();return;}   // (the design was replaced meanwhile: nothing to put back)
+  const g=t.g,kept=keep&&t.dirty&&!!g&&S.art!==t.before.art;
+  if(kept){const now=t.old?S.art.find(r=>r.g===g):true;if(now){remember(t.before);if(g.c)used(g.c);}}
+  else S.art=t.before.art;
+  const pick=kept?g:t.old;
+  if(pick&&S.art.some(r=>r.g===pick)){
+    cmdPaint('select');
+    const items=[{g:pick,h:t.h}];spdPinsClear();sel={items,...selBox(items,selWin()),art:S.art};
+  }else if(t.back.tool==='select')cmdPaint('select');
+  refresh();syncSelBar();
+}
+function textReopen(item){textOpen(null,screen(),item);}
+// a colour chosen anywhere while the window is open goes to these words (setInk, 17)
+function textTakesInk(c){
+  const t=textEdit;if(!t||typeof c!=='string'||c===t.c)return;
+  t.c=c;textShow();
+}
+// while typing: the box of the words, dashed, and a faint "Your words" before there are any (draw, 07: over the picture)
+function textOverlay(c,M){
+  const t=textEdit;if(!t)return;
+  if(S.art!==t.art||tool!=='paint'){setTimeout(()=>textDone(false),0);return;}
+  const g=t.g||textNow(TEXT_PLACEHOLDER);if(!g)return;
+  const Bi=invA(Bm()),o=ap(t.h,...g.o),lin=v=>linOf(t.h,linOf(Bi,v)),a=lin([g.F[0],g.F[1]]),b=lin([g.F[2],g.F[3]]);
+  c.save();
+  if(!t.g){
+    const p=PT(M,...o),m=mArr(M),A=linOf(m,linOf(t.h,[Bi[0],Bi[1]])),Bb=linOf(m,linOf(t.h,[Bi[2],Bi[3]]));
+    c.translate(p[0],p[1]);c.transform(A[0],A[1],Bb[0],Bb[1],0,0);c.globalAlpha=0.45;c.fillStyle=solidOf(t.c);
+    textPaint(c,g,{a:g.F[0],b:g.F[1],c:g.F[2],d:g.F[3],e:0,f:0});
+  }
+  c.restore();c.save();
+  c.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([x,y],i)=>{const p=PT(M,o[0]+x*a[0]+y*b[0],o[1]+x*a[1]+y*b[1]);i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);});c.closePath();
+  c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=2.5;c.stroke();c.strokeStyle='#fff';c.lineWidth=1.2;c.setLineDash([4,4]);c.stroke();
+  c.restore();
+}
+// ----- the window and its controls
+$('textIn').addEventListener('input',()=>{
+  if(!textEdit)return;
+  const el=$('textIn'),x=textClean(el.value);
+  if(x!==el.value){const at=Math.min(x.length,el.selectionStart);el.value=x;el.setSelectionRange(at,at);say(`Words can be ${TEXT_MAX} letters and ${TEXT_LINES} lines at most.`);}
+  textShow();
+});
+$('textFont').addEventListener('change',()=>{if(textEdit){textShow();$('textIn').focus();}});
+for(const id of ['textB','textI'])$(id).addEventListener('click',()=>{pressed($(id),$(id).getAttribute('aria-pressed')!=='true');if(textEdit)textShow();});
+for(const b of document.querySelectorAll('[data-tal]'))b.addEventListener('click',()=>{for(const o of document.querySelectorAll('[data-tal]'))pressed(o,o===b);if(textEdit)textShow();});
+$('textSpaceRow').addEventListener('input',()=>{if(textEdit)textShow();});
+$('penRow').addEventListener('input',()=>{if(textEdit){textEdit.em=val('pen')*bu()*TEXT_SIZES;textShow();}});
+$('opRow').addEventListener('input',()=>{if(textEdit){textEdit.op=Math.round(val('op'))/100;textShow();}});
+$('textOk').onclick=()=>textDone(true);
+$('textCancel').onclick=()=>textDone(false);
+$('selText').onclick=()=>{const it=selTextItem();if(it)textReopen(it);};
+addEventListener('keydown',e=>{
+  if(!textEdit)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!$('colourPop').hidden)colourPop(false);else textDone(false);}
+  else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.stopImmediatePropagation();textDone(true);}
+},true);
+// a press anywhere else keeps the words (on the drawing it does nothing more than that)
+addEventListener('pointerdown',e=>{
+  if(!textEdit||e.target.closest&&e.target.closest('#textWin,#colourPop,#inkBtn,#inkRecent,#ask'))return;
+  const onDrawing=e.target===cv;textDone(true);
+  if(onDrawing){e.stopPropagation();e.preventDefault();}
+},true);
+addEventListener('drop',()=>textDone(true),true);   // a file dropped on the page: the words stay with the design they were typed on
+cv.addEventListener('mousedown',e=>{if(textEdit)e.preventDefault();});   // (a touch sends this after the window opened: the keyboard must stay)
 // ---------- art follows the tile ----------
 // spread painted values a little way outwards from the pixels already set
 function spread(a,done,edge){
@@ -10094,7 +10274,7 @@ function drawPicker(){
   if(!$('colourPop').hidden)paintPicker();
   $('current').style.background=inkLook(ink);showInk();
 }
-function setInk(c,keepHsl){ink=c;$('hex').value=follows(c)?'':c;if(!keepHsl&&!follows(c))hsl=hexHsl(c);drawPicker();}
+function setInk(c,keepHsl){textTakesInk(c);ink=c;$('hex').value=follows(c)?'':c;if(!keepHsl&&!follows(c))hsl=hexHsl(c);drawPicker();}
 for(const id of ['spectrum','shade']){
   const el=$(id);
   const pick=e=>{
@@ -10113,7 +10293,7 @@ function readHex(){
   if(/^[0-9a-f]{3}$/.test(v))v=[...v].map(c=>c+c).join('');
   return /^[0-9a-f]{6}$/.test(v)?'#'+v:null;
 }
-$('hex').oninput=()=>{if($('hex').value.replace('#','').length===6){const c=readHex();if(c){$('rainbow').checked=false;ink=c;hsl=hexHsl(c);drawPicker();gradTakesInk(c,false);}}};
+$('hex').oninput=()=>{if($('hex').value.replace('#','').length===6){const c=readHex();if(c){$('rainbow').checked=false;ink=c;hsl=hexHsl(c);drawPicker();gradTakesInk(c,false);textTakesInk(c);}}};
 $('hex').onchange=()=>chooseInk(readHex()||ink);
 // Recent colours, in the palettes and (the newest five) on the paint bar
 function showRecent(){$('recent').replaceChildren(...recent.map(swatch));$('inkRecent').replaceChildren(...recent.slice(0,5).map(swatch));}
@@ -10124,6 +10304,8 @@ let lastPaintTool='pencil';   // the paint tool in hand last (not Pick), so a ti
 function setPaintTool(t){
   if(t==='thread')spiralNeedsFlat();
   if(t!=='pick')lastPaintTool=t;
+  if(textEdit&&t!=='text')textDone(true);   // 08l: another tool keeps the words typed
+  if(t==='text')cv.style.cursor='text';else if(paintTool==='text')cv.style.cursor='crosshair';
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
   if(t!=='thread')threadOff();  // P11: another tool puts the lit thread away
@@ -10397,8 +10579,8 @@ var lastMagic='vine';
 // the bar shows only what the tool in hand uses
 var fillKind='plain';  // Fill: 'plain' or 'gradient' (P6)
 function syncPaintBar(){
-  const t=paintTool,names={pencil:'Brush',spray:'Brush',vine:'Brush',pattern:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',free:'Shapes',tri:'Shapes',ngon:'Shapes',star:'Shapes',round:'Shapes',poly:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread'};
-  const hints={fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
+  const t=paintTool,names={pencil:'Brush',spray:'Brush',vine:'Brush',pattern:'Brush',line:'Shapes',rect:'Shapes',ellipse:'Shapes',free:'Shapes',tri:'Shapes',ngon:'Shapes',star:'Shapes',round:'Shapes',poly:'Shapes',stamp:'Stamp',text:'Text',fill:'Fill',erase:'Eraser',pick:'Pick colour',select:'Select',thread:'Follow the thread'};
+  const hints={text:'Click the tile and type: the words repeat with it',fill:fillKind==='gradient'?(innerMaps().length>1?'Press in an area and drag outwards: the colours spread from the middle, so the mirrors stay true'
     :'Press in an area and drag the way the colours should run'):'Fills an area of one tile, stopping at your lines',pick:'Click the pattern to take its colour',thread:'Tap a painted line: everything it joins lights up, and you see whether it loops or goes on forever',vine:'Draw a line and leaves grow along it',pattern:'Draw a line and your piece repeats along it',free:'Draw round a shape: it closes when you let go',tri:'Drag corner to corner. Shift: as wide as it is tall',round:'Drag corner to corner. Shift: a square',ngon:'Drag out from the middle to a corner. Shift: turns in small steps',star:'Drag out from the middle to a point. Shift: turns in small steps',
     poly:'Click each corner, then the first one again to finish (or Enter). Backspace: one back. Esc: drop',
     select:paintLayer()===0?'Click a tile to pick its Old painting, then drag to move it, a corner to resize, the round handle to turn'
@@ -10409,8 +10591,9 @@ function syncPaintBar(){
   $('shapeSeg').hidden=!isShape(t);$('filledRow').hidden=!isShape(t)||t==='line';
   $('sidesRow').hidden=t!=='ngon';$('pointsRow').hidden=t!=='star';$('cornerRow').hidden=t!=='round';
   $('stampSeg').hidden=t!=='stamp';$('penRow').hidden=t==='fill'||t==='pick'||t==='select'||t==='thread';
-  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select'){$('selBrush').hidden=true;$('selGrad').hidden=true;}
-  $('modeSeg').hidden=!(G&&G.fixed)||t==='pick'||t==='select'||t==='thread';for(const b of document.querySelectorAll('[data-pmode]'))pressed(b,b.dataset.pmode===paintMode);  // exact shapes (02d)
+  $('textSeg').hidden=t!=='text';$('textSpaceRow').hidden=t!=='text';
+  $('selSeg').hidden=t!=='select';$('selDel').hidden=t!=='select';$('selClip').hidden=t!=='select';syncSelBar();if(t!=='select'){$('selBrush').hidden=true;$('selGrad').hidden=true;$('selText').hidden=true;}
+  $('modeSeg').hidden=!(G&&G.fixed)||t==='text'||t==='pick'||t==='select'||t==='thread';for(const b of document.querySelectorAll('[data-pmode]'))pressed(b,b.dataset.pmode===paintMode);  // exact shapes (02d)
   $('brushSeg').hidden=!isBrush(t);$('opRow').hidden=t==='stamp'||t==='pick'||t==='select'||t==='thread';
   $('softRow').hidden=!(t==='pencil'&&brushStyle==='soft');$('esoftRow').hidden=t!=='erase';
   $('gradBox').hidden=!(t==='fill'&&fillKind==='gradient');syncFx();showMagicBox();
@@ -10503,6 +10686,7 @@ function paintCursor(c,M,W,H){
   const spdWas=spdRefTmp;try{paintCursor1(c,M,W,H);}finally{spdRefTmp=spdWas;}
 }
 function paintCursor1(c,M,W,H){
+  if(paintTool==='text')return;   // (the text cursor shows)
   const t=paintTool,steady=drag&&drag.kind==='draw'&&drag.lead&&val('steady')>0&&(t==='pencil'||t==='erase');
   const sizing=drag&&drag.kind==='size',at=sizing?drag.at:steady?P(drag.M,...drag.lead):hover,bp=Math.max(1,val('pen')*bu()*M.s*pressure);
   if(spiral.kind==='disc'&&spiralOn())spdRefTmp=at;   // (the disc: the ring and the ghosts are the places nearest the brush)
@@ -13837,7 +14021,7 @@ const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; ever
   }
   first.before(sep);
   // the paint tools get their names under the icons
-  const NAMES={brushBtn:'Brush',shapesBtn:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick',select:'Select',thread:'Thread'};
+  const NAMES={brushBtn:'Brush',shapesBtn:'Shapes',stamp:'Stamp',text:'Text',fill:'Fill',erase:'Eraser',pick:'Pick',select:'Select',thread:'Thread'};
   for(const b of $('paintTools').children){const n=NAMES[b.id]||NAMES[b.dataset.paint];if(n){const s=document.createElement('span');s.className='tl';s.textContent=n;b.append(s);}}
   const sep2=document.createElement('span');sep2.className='sep tiles-only desk-only';$('patternBtn').before(sep2);
   // a paint tool picked while sculpting switches to painting first
@@ -14010,7 +14194,7 @@ function shutOutside(win){
 // ----- windows and pop-ups move: drag one by its top strip to see the pattern behind it (computers; on phones they are
 // sheets). It stays where it was put during the visit; a double-click on the strip puts it back. The grey behind a window
 // clears once it is moved (.moved), since it was moved to look at the pattern.
-const MOVERS={newWin:'header',desWin:'header',xwin:'header',codeWin:'header',apart:'header',look_:'header',fitWin:'header',keys:'header',readWin:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
+const MOVERS={newWin:'header',textWin:'header',desWin:'header',xwin:'header',codeWin:'header',apart:'header',look_:'header',fitWin:'header',keys:'header',readWin:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
   repPop:'header',explorePop:'header',colourPop:'header',brushGal:'header',objectsPop:'header'};
 function winMove(el,x,y){
   // the strip can always be reached: some of it stays on screen, and never above the top
@@ -14097,6 +14281,8 @@ function syncPlain(){
     b.onclick=()=>{galOpen(false);$('stampKind').value=k;setPaintTool('stamp');};return b;}));
   const pb=document.createElement('button');pb.id='photoLib';pb.innerHTML='<svg class="ic"><use href="#i-photo"/></svg>Photo';pb.title=PHOTO_TIP;pb.onclick=()=>{galOpen(false);photoPick();};
   $('stampRow').append(pb);
+  const tb=document.createElement('button');tb.id='textLib';tb.innerHTML='<svg class="ic"><use href="#i-text"/></svg>Text';tb.title='Text: tap the tile and type';tb.onclick=()=>{galOpen(false);setPaintTool('text');};
+  $('stampRow').append(tb);
 }
 $('brushLib').onclick=()=>galOpen();
 

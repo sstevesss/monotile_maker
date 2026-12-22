@@ -355,6 +355,8 @@ function selDown0(g){
         if(e){drag.sel={mode:'none'};return;}  // at the cap: said, nothing changed
       }
     }
+    // a double press on picked words opens them again (08l), on letting go
+    if(dbl&&!s.old&&selTextItem()){const hit=selHit(p,M);if(hit&&hit.g===s.items[0].g){selLastTap=null;drag.sel={mode:'none',text:s.items[0]};return;}}
     // a double press on a picked gradient fill opens it again: its handles and its look in the box (I16b)
     if(dbl&&!s.old&&selGradItem()){const hit=selHit(p,M);if(hit&&hit.g===s.items[0].g){selLastTap=null;drag.sel={mode:'none'};if(gradReopen(s.items[0]))gradReopenTap={t:now,p:pt};return;}}
     // hits are tested at the places drawn (true: pt); the sums use the window's places (cs, dots, sd with win = true; the same thing on the flat view)
@@ -462,6 +464,7 @@ function selApplyMap(fn,box,b,start,d){
 }
 function selUp(d){
   const ds=d.sel;
+  if(ds.text){textReopen(ds.text);return;}
   // the moved strokes go back into their places in the list, settled
   if(ds.map){const fin=new Map();for(const [g0,g] of ds.map){const o={...g};delete o.live;fin.set(g0,o);}
     try{unitOwners=d.owners||null;S.art=artWith((ds.st||d.start).art,fin);}finally{unitOwners=null;}sel={...sel,items:sel.items.map(it=>{for(const [g0,g] of ds.map)if(g===it.g)return {g:fin.get(g0),h:it.h};return it;}),art:S.art};
@@ -554,7 +557,8 @@ function selGradItem(){const s=selNow();return s&&!s.old&&s.items.length===1&&s.
 function selPatterns(){const s=selNow();return s&&!s.old?s.items.filter(it=>it.g.mg==='pat'):[];}
 // the line added to the Select hint while a whole group is picked
 function selGroupHint(){const s=selNow();return s&&!s.old&&s.items.length>1&&s.items.every(it=>it.g.gi&&it.g.gi===s.items[0].g.gi)?' Double-click a group to pick one part.'
-  :selGradItem()?' Double-click inside the gradient (or Edit gradient) to change it again.':'';}
+  :selGradItem()?' Double-click inside the gradient (or Edit gradient) to change it again.'
+  :selTextItem()?'. Double-click the words (or Edit text) to change them.':'';}
 function syncSelBar(){
   const b=document.getElementById('selDel');if(!b)return;
   b.disabled=!selNow();
@@ -565,5 +569,6 @@ function syncSelBar(){
   if(typeof stackSync==='function')stackSync();
   const pb=document.getElementById('selBrush');if(pb)pb.hidden=!(paintTool==='select'&&selPatterns().length);
   const sg=document.getElementById('selGrad');if(sg)sg.hidden=!(paintTool==='select'&&selGradItem());
+  const st=document.getElementById('selText');if(st)st.hidden=!(paintTool==='select'&&selTextItem());
   for(const x of document.querySelectorAll('[data-selby]'))pressed(x,x.dataset.selby===selBy);
 }

@@ -12,7 +12,7 @@ const FONTS={   // key -> [name, font stack]; only fonts computers and phones al
   round:['Round',"'Arial Rounded MT Bold',ui-rounded,Nunito,'Trebuchet MS',sans-serif"],
   mono:['Typewriter',"Consolas,Menlo,'Roboto Mono','Droid Sans Mono','Courier New',monospace"],
   hand:['Hand',"'Segoe Print','Bradley Hand',Noteworthy,'Comic Sans MS','Dancing Script','Coming Soon',cursive"]};
-const TEXT_SIZES=6;   // the size slider's size to one em, in brush units (bu): a line of words is about as tall as a stamp
+const TEXT_SIZES=4;   // the size slider's size to one em, in brush units (bu): at the usual size a few words fit across a tile
 const TEXT_PLACEHOLDER='Your words';
 // words that may not be in a recipe: control characters but the line break, line and paragraph separators, unpaired halves of
 // a character, and the two that XML cannot hold
@@ -91,3 +91,156 @@ function textRead(q,bad,num,nums,col){
   return g;
 }
 const hasText=art=>!!art&&art.some(r=>r.g.k==='text');
+// ----- typing them in: the window (#textWin), live on the design, one Undo step for a whole visit to the window
+var textEdit=null;   // {before (the design as it was), old (the recipe reopened, or null), g (what shows now, null: no words), at, ux, uy, em, c, op, fx, fs, keep..., back}
+// the picked thing when it is one piece of text (Edit text, double press)
+function selTextItem(){const s=selNow();return s&&!s.old&&s.items.length===1&&s.items[0].g.k==='text'?s.items[0]:null;}
+const textUnit=(x,y)=>{const d=Math.hypot(x,y)||1;return [x/d,y/d];};
+// the recipe the window describes now, or null when there are no words (words: what to put in it)
+function textNow(words){
+  const t=textEdit;if(!textOk(words))return null;
+  const g={...(t.old||{}),k:'text',c:t.c,x:words,o:t.at.slice(),ff:$('textFont').value};
+  for(const k of ['b','i','al','lh','op','fx','fs','live'])delete g[k];
+  if($('textB').getAttribute('aria-pressed')==='true')g.b=1;
+  if($('textI').getAttribute('aria-pressed')==='true')g.i=1;
+  const al=document.querySelector('[data-tal][aria-pressed=true]');if(al&&al.dataset.tal)g.al=al.dataset.tal;
+  const lh=Math.round(Math.min(2.5,Math.max(0.8,val('lsp')))*100)/100;if(lh!==TEXT_LH)g.lh=lh;
+  if(t.op<1)g.op=t.op;
+  if(t.fx){g.fx=t.fx;g.fs=t.fs;}
+  if(t.ly>1)g.ly=t.ly;
+  const L=textLay(g),hw=L.W*t.em/2,hh=L.H*t.em/2;
+  g.tw=r3(L.W);g.F=[r3(t.ux[0]*hw),r3(t.ux[1]*hw),r3(t.uy[0]*hh),r3(t.uy[1]*hh)];
+  return g;
+}
+// the design with the words as they are now
+function textShow(){
+  const t=textEdit;t.dirty=true;
+  const g=t.g=textNow($('textIn').value);
+  if(t.old)S.art=artWith(t.before.art,new Map([[t.old,g]]));
+  else if(g){const recs=recordsFor(g);S.art=recs.length?t.before.art.concat(recs):t.before.art;}
+  else S.art=t.before.art;
+  t.art=S.art;autosave();redraw();
+}
+function textButtons(g){
+  $('textFont').value=g?g.ff:$('textFont').value;
+  if(!g)return;
+  pressed($('textB'),!!g.b);pressed($('textI'),!!g.i);
+  for(const b of document.querySelectorAll('[data-tal]'))pressed(b,b.dataset.tal===(g.al||''));
+  setSlider('lsp',g.lh||TEXT_LH);
+}
+const textControls=()=>({ff:$('textFont').value,b:$('textB').getAttribute('aria-pressed')==='true'?1:0,i:$('textI').getAttribute('aria-pressed')==='true'?1:0,
+  al:(document.querySelector('[data-tal][aria-pressed=true]')||{dataset:{tal:''}}).dataset.tal,lh:val('lsp')});
+// open the window: a new piece of text at grid point `at` (M: the view matrix of the press), or the picked one again (item)
+function textOpen(at,M,item){
+  if(textEdit)textDone(true);
+  popsClose();
+  const old=item?item.g:null,back={tool:paintTool,pen:val('pen'),op:val('op'),ink,ctl:textControls()};
+  if(paintTool!=='text')setPaintTool('text');
+  const t={before:copy(S),old,g:old,back,dirty:false,h:item?item.h:[1,0,0,1,0,0]};
+  t.art=S.art;
+  if(old){
+    t.at=old.o.slice();t.c=old.c;t.op=old.op??1;t.fx=old.fx;t.fs=old.fs;t.ly=old.ly||1;
+    t.ux=textUnit(old.F[0],old.F[1]);t.uy=textUnit(old.F[2],old.F[3]);t.em=textEm(old);
+    textButtons(old);setInk(old.c);
+    setSlider('pen',Math.round(Math.min(6,Math.max(0.3,t.em/(TEXT_SIZES*bu())))*10)/10);setSlider('op',Math.round(t.op*100));
+  }else{
+    t.at=at.map(r3);t.c=ink;t.op=Math.round(val('op'))/100;t.ly=paintLayer()||layersOf(S).at(-1).id;
+    if(paintFx!=='flat'){t.fx=paintFx==='neon'?'n':'m';t.fs=r3(val('fxs')/100);}
+    // upright on the screen as it is turned now, at the size slider's size (never smaller than 14 screen pixels an em)
+    t.em=Math.max(14/M.s,val('pen')*bu()*TEXT_SIZES);
+    const f=screenFrame(M,1,0,0,1);t.ux=textUnit(f[0],f[1]);t.uy=textUnit(f[2],f[3]);
+  }
+  textEdit=t;
+  // the controls are the paint bar's own, lent to the window while it is open
+  popLend('text',[$('inkBtn'),$('inkRecent'),$('textSeg'),$('textSpaceRow'),$('penRow'),$('opRow')],$('textOpts'));
+  $('textIn').value=old?old.x:'';
+  const w=$('textWin');w.show();textPlace(M||screen());
+  $('textIn').focus();$('textIn').setSelectionRange($('textIn').value.length,$('textIn').value.length);
+  redraw();
+}
+// the window never covers the spot: on a computer it goes to the side of the drawing away from it; on a phone it sits at the
+// top (the keyboard takes the bottom), and the view moves down if the spot would be underneath
+function textPlace(M){
+  const w=$('textWin');w.style.left=w.style.top='';
+  const t=textEdit,r=cv.getBoundingClientRect(),p=PT(M,...(t.old?ap(t.h,...t.at):t.at)),x=r.left+p[0],y=r.top+p[1],ww=w.offsetWidth,wh=w.offsetHeight;
+  if(phone()){
+    w.style.left=Math.max(0,(innerWidth-ww)/2)+'px';w.style.top='6px';
+    const need=wh+60-y;if(need>0){panY+=need;redraw();}
+    return;
+  }
+  const right=x<innerWidth/2+20;
+  w.style.left=Math.max(8,right?innerWidth-ww-12:Math.min(150,innerWidth-ww-8))+'px';
+  w.style.top=Math.max(8,Math.min(innerHeight-wh-12,y-wh/2))+'px';
+}
+// close the window. keep: the words stay (as one Undo step) and are picked with Select; else everything goes back
+function textDone(keep){
+  const t=textEdit;if(!t)return;
+  textEdit=null;
+  popReturn('text');$('textWin').close();colourPop(false);
+  if(t.old){   // the settings in hand are as before reopening
+    textButtons({ff:t.back.ctl.ff,b:t.back.ctl.b,i:t.back.ctl.i,al:t.back.ctl.al,lh:t.back.ctl.lh});
+    setSlider('pen',t.back.pen);setSlider('op',t.back.op);if(ink===t.c)setInk(t.back.ink);
+  }
+  if(S.art!==t.art){redraw();return;}   // (the design was replaced meanwhile: nothing to put back)
+  const g=t.g,kept=keep&&t.dirty&&!!g&&S.art!==t.before.art;
+  if(kept){const now=t.old?S.art.find(r=>r.g===g):true;if(now){remember(t.before);if(g.c)used(g.c);}}
+  else S.art=t.before.art;
+  const pick=kept?g:t.old;
+  if(pick&&S.art.some(r=>r.g===pick)){
+    cmdPaint('select');
+    const items=[{g:pick,h:t.h}];spdPinsClear();sel={items,...selBox(items,selWin()),art:S.art};
+  }else if(t.back.tool==='select')cmdPaint('select');
+  refresh();syncSelBar();
+}
+function textReopen(item){textOpen(null,screen(),item);}
+// a colour chosen anywhere while the window is open goes to these words (setInk, 17)
+function textTakesInk(c){
+  const t=textEdit;if(!t||typeof c!=='string'||c===t.c)return;
+  t.c=c;textShow();
+}
+// while typing: the box of the words, dashed, and a faint "Your words" before there are any (draw, 07: over the picture)
+function textOverlay(c,M){
+  const t=textEdit;if(!t)return;
+  if(S.art!==t.art||tool!=='paint'){setTimeout(()=>textDone(false),0);return;}
+  const g=t.g||textNow(TEXT_PLACEHOLDER);if(!g)return;
+  const Bi=invA(Bm()),o=ap(t.h,...g.o),lin=v=>linOf(t.h,linOf(Bi,v)),a=lin([g.F[0],g.F[1]]),b=lin([g.F[2],g.F[3]]);
+  c.save();
+  if(!t.g){
+    const p=PT(M,...o),m=mArr(M),A=linOf(m,linOf(t.h,[Bi[0],Bi[1]])),Bb=linOf(m,linOf(t.h,[Bi[2],Bi[3]]));
+    c.translate(p[0],p[1]);c.transform(A[0],A[1],Bb[0],Bb[1],0,0);c.globalAlpha=0.45;c.fillStyle=solidOf(t.c);
+    textPaint(c,g,{a:g.F[0],b:g.F[1],c:g.F[2],d:g.F[3],e:0,f:0});
+  }
+  c.restore();c.save();
+  c.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([x,y],i)=>{const p=PT(M,o[0]+x*a[0]+y*b[0],o[1]+x*a[1]+y*b[1]);i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);});c.closePath();
+  c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=2.5;c.stroke();c.strokeStyle='#fff';c.lineWidth=1.2;c.setLineDash([4,4]);c.stroke();
+  c.restore();
+}
+// ----- the window and its controls
+$('textIn').addEventListener('input',()=>{
+  if(!textEdit)return;
+  const el=$('textIn'),x=textClean(el.value);
+  if(x!==el.value){const at=Math.min(x.length,el.selectionStart);el.value=x;el.setSelectionRange(at,at);say(`Words can be ${TEXT_MAX} letters and ${TEXT_LINES} lines at most.`);}
+  textShow();
+});
+$('textFont').addEventListener('change',()=>{if(textEdit){textShow();$('textIn').focus();}});
+for(const id of ['textB','textI'])$(id).addEventListener('click',()=>{pressed($(id),$(id).getAttribute('aria-pressed')!=='true');if(textEdit)textShow();});
+for(const b of document.querySelectorAll('[data-tal]'))b.addEventListener('click',()=>{for(const o of document.querySelectorAll('[data-tal]'))pressed(o,o===b);if(textEdit)textShow();});
+$('textSpaceRow').addEventListener('input',()=>{if(textEdit)textShow();});
+$('penRow').addEventListener('input',()=>{if(textEdit){textEdit.em=val('pen')*bu()*TEXT_SIZES;textShow();}});
+$('opRow').addEventListener('input',()=>{if(textEdit){textEdit.op=Math.round(val('op'))/100;textShow();}});
+$('textOk').onclick=()=>textDone(true);
+$('textCancel').onclick=()=>textDone(false);
+$('selText').onclick=()=>{const it=selTextItem();if(it)textReopen(it);};
+addEventListener('keydown',e=>{
+  if(!textEdit)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!$('colourPop').hidden)colourPop(false);else textDone(false);}
+  else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.stopImmediatePropagation();textDone(true);}
+},true);
+// a press anywhere else keeps the words (on the drawing it does nothing more than that)
+addEventListener('pointerdown',e=>{
+  if(!textEdit||e.target.closest&&e.target.closest('#textWin,#colourPop,#inkBtn,#inkRecent,#ask'))return;
+  const onDrawing=e.target===cv;textDone(true);
+  if(onDrawing){e.stopPropagation();e.preventDefault();}
+},true);
+addEventListener('drop',()=>textDone(true),true);   // a file dropped on the page: the words stay with the design they were typed on
+cv.addEventListener('mousedown',e=>{if(textEdit)e.preventDefault();});   // (a touch sends this after the window opened: the keyboard must stay)

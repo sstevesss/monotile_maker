@@ -124,7 +124,7 @@ function shutOutside(win){
 // ----- windows and pop-ups move: drag one by its top strip to see the pattern behind it (computers; on phones they are
 // sheets). It stays where it was put during the visit; a double-click on the strip puts it back. The grey behind a window
 // clears once it is moved (.moved), since it was moved to look at the pattern.
-const MOVERS={newWin:'header',desWin:'header',xwin:'header',codeWin:'header',apart:'header',look_:'header',fitWin:'header',keys:'header',readWin:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
+const MOVERS={newWin:'header',textWin:'header',desWin:'header',xwin:'header',codeWin:'header',apart:'header',look_:'header',fitWin:'header',keys:'header',readWin:'header',brushWin:'#bwTitle',cmdWin:'#cmdTop',
   repPop:'header',explorePop:'header',colourPop:'header',brushGal:'header',objectsPop:'header'};
 function winMove(el,x,y){
   // the strip can always be reached: some of it stays on screen, and never above the top
@@ -211,6 +211,8 @@ function syncPlain(){
     b.onclick=()=>{galOpen(false);$('stampKind').value=k;setPaintTool('stamp');};return b;}));
   const pb=document.createElement('button');pb.id='photoLib';pb.innerHTML='<svg class="ic"><use href="#i-photo"/></svg>Photo';pb.title=PHOTO_TIP;pb.onclick=()=>{galOpen(false);photoPick();};
   $('stampRow').append(pb);
+  const tb=document.createElement('button');tb.id='textLib';tb.innerHTML='<svg class="ic"><use href="#i-text"/></svg>Text';tb.title='Text: tap the tile and type';tb.onclick=()=>{galOpen(false);setPaintTool('text');};
+  $('stampRow').append(tb);
 }
 $('brushLib').onclick=()=>galOpen();
 

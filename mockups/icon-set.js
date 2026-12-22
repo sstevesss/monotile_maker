@@ -49,6 +49,7 @@ Curves:`<path d="M6 41C6 16.5 18 16 24 16S42 16.5 42 41" fill="none" stroke="var
 Brush:g('rotate(42 24 24)',fr('M21 -3H27L28.5 17H19.5Z','b')+fr('M19 16H29V25H19Z','e')+fr('M19 30.5H29C30.5 37 28 39.5 24 46C20 39.5 17.5 37 19 30.5Z','a')),
 Shapes:cut('sh1',fr('M6 6H25V25H6Z','b'),'M27 36m-13 0a13 8.5 0 1 0 26 0a13 8.5 0 1 0 -26 0')+`<ellipse cx="27" cy="36" rx="13" ry="8.5" fill="var(--a)" stroke="var(--a)" stroke-width="3"/>`+ln(30,18,44,5,5,'k'),
 Stamp:fr('M24 3.5A6.5 6.5 0 0 1 28.5 15L29 22H19L19.5 15A6.5 6.5 0 0 1 24 3.5Z','b')+fr('M8.5 25H39.5V31H8.5Z','b')+fr('M13.5 38H34.5V42H13.5Z','a'),
+Text:fr('M8 7H40V18H34V14H28V33H32V37H16V33H20V14H14V18H8Z','b')+fr('M8 40H40V43H8Z','a'),
 Fill:g('translate(24 24) scale(.94) translate(-24 -24) rotate(-38 22 24)',fr('M10.5 9H33.5L31 35.5L28.5 38H15.5L13 35.5Z','b')+fr('M7.5 7H36.5V10.5H7.5Z','e'))+g('translate(24 24) scale(.94) translate(-24 -24)',fr('M31 12C42 10 46 18 45.5 30C45.4 35 38.5 35 38.4 30C38.3 25 36 22 28 22Z','a')),
 Eraser:g('translate(48 0) scale(-1 1)',g('rotate(-42 25 21)',fr('M18 12.5H11A3 3 0 0 0 8 15.5V27.5A3 3 0 0 0 11 30.5H18Z','e')+fr('M23 12.5H39A3 3 0 0 1 42 15.5V27.5A3 3 0 0 1 39 30.5H23Z','b'))+ln(4.5,43.5,19,43.5,5,'a')),
 Pick:g('rotate(45 24 24)',fr('M18.5 8V4A5.5 5.5 0 0 1 29.5 4V8Z','b')+fr('M19.25 12H28.75V31H19.25Z','e')+fr('M17 8.5H31V12H17Z','b')+fr('M19 36H29L24 44.5Z','a')),

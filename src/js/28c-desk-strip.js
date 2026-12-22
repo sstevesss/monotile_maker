@@ -13,7 +13,7 @@ const STRIP_SCULPT=[['push','Push','Push: drag an edge or area of the tile; ever
   }
   first.before(sep);
   // the paint tools get their names under the icons
-  const NAMES={brushBtn:'Brush',shapesBtn:'Shapes',stamp:'Stamp',fill:'Fill',erase:'Eraser',pick:'Pick',select:'Select',thread:'Thread'};
+  const NAMES={brushBtn:'Brush',shapesBtn:'Shapes',stamp:'Stamp',text:'Text',fill:'Fill',erase:'Eraser',pick:'Pick',select:'Select',thread:'Thread'};
   for(const b of $('paintTools').children){const n=NAMES[b.id]||NAMES[b.dataset.paint];if(n){const s=document.createElement('span');s.className='tl';s.textContent=n;b.append(s);}}
   const sep2=document.createElement('span');sep2.className='sep tiles-only desk-only';$('patternBtn').before(sep2);
   // a paint tool picked while sculpting switches to painting first

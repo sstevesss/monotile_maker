@@ -202,6 +202,7 @@ function draw(hoverOnly){
   if(tool==='paint'&&paintTool==='select'&&!lassoOn&&!spaceHeld&&!$('morph').checked)selDraw(ctx,M);  // P7
   if(typeof objDraw==='function'&&tool==='paint')objDraw(ctx,M);  // I8 step 3: the object the pointer is on in the list
   if(corners)cornersDraw(ctx,M);  // I8: the corners placed so far (08i)
+  textOverlay(ctx,M);  // the box of the words being typed (08l)
   if(hover&&!lassoOn&&tool==='paint'&&!spaceHeld){if(paintTool!=='select')paintCursor(ctx,M,W,H);}
   else if(hover&&!lassoOn&&tool!=='pan'&&tool!=='curve'&&!spaceHeld){
     const r=tool==='push'?pushRadius(M):(bv()-0.5)*M.s+M.s/2;

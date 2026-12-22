@@ -133,7 +133,7 @@ function drawPicker(){
   if(!$('colourPop').hidden)paintPicker();
   $('current').style.background=inkLook(ink);showInk();
 }
-function setInk(c,keepHsl){ink=c;$('hex').value=follows(c)?'':c;if(!keepHsl&&!follows(c))hsl=hexHsl(c);drawPicker();}
+function setInk(c,keepHsl){textTakesInk(c);ink=c;$('hex').value=follows(c)?'':c;if(!keepHsl&&!follows(c))hsl=hexHsl(c);drawPicker();}
 for(const id of ['spectrum','shade']){
   const el=$(id);
   const pick=e=>{
@@ -152,7 +152,7 @@ function readHex(){
   if(/^[0-9a-f]{3}$/.test(v))v=[...v].map(c=>c+c).join('');
   return /^[0-9a-f]{6}$/.test(v)?'#'+v:null;
 }
-$('hex').oninput=()=>{if($('hex').value.replace('#','').length===6){const c=readHex();if(c){$('rainbow').checked=false;ink=c;hsl=hexHsl(c);drawPicker();gradTakesInk(c,false);}}};
+$('hex').oninput=()=>{if($('hex').value.replace('#','').length===6){const c=readHex();if(c){$('rainbow').checked=false;ink=c;hsl=hexHsl(c);drawPicker();gradTakesInk(c,false);textTakesInk(c);}}};
 $('hex').onchange=()=>chooseInk(readHex()||ink);
 // Recent colours, in the palettes and (the newest five) on the paint bar
 function showRecent(){$('recent').replaceChildren(...recent.map(swatch));$('inkRecent').replaceChildren(...recent.slice(0,5).map(swatch));}
@@ -163,6 +163,8 @@ let lastPaintTool='pencil';   // the paint tool in hand last (not Pick), so a ti
 function setPaintTool(t){
   if(t==='thread')spiralNeedsFlat();
   if(t!=='pick')lastPaintTool=t;
+  if(textEdit&&t!=='text')textDone(true);   // 08l: another tool keeps the words typed
+  if(t==='text')cv.style.cursor='text';else if(paintTool==='text')cv.style.cursor='crosshair';
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
   if(t!=='thread')threadOff();  // P11: another tool puts the lit thread away
