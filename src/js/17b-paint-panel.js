@@ -223,7 +223,7 @@ function syncFx(){
 function setFx(v){
   const n=$(aperOn()?'anight':'night');
   if(v==='neon'&&paintFx!=='neon'&&!n.checked&&!setFx.asked){setFx.asked=true;n.checked=true;n.onchange();say('Night tiles are on, so the glow shows. Switch them off under Tile colours, top left.');}
-  paintFx=v;syncFx();if(ringReady)ringSync();
+  paintFx=v;syncFx();if(ringReady)ringSync();textFxChanged();
 }
 document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>setFx(b.dataset.fx));
 document.querySelectorAll('[data-pal="metal"] button').forEach(b=>b.addEventListener('click',()=>{if(paintFx!=='metal')setFx('metal');}));

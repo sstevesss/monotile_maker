@@ -163,7 +163,8 @@ let lastPaintTool='pencil';   // the paint tool in hand last (not Pick), so a ti
 function setPaintTool(t){
   if(t==='thread')spiralNeedsFlat();
   if(t!=='pick')lastPaintTool=t;
-  if(textEdit&&t!=='text')textDone(true);   // 08l: another tool keeps the words typed
+  if(textEdit&&t!=='text')textDone(true);
+  textTool(t);   // 08l: another tool keeps the words typed
   if(t==='text')cv.style.cursor='text';else if(paintTool==='text')cv.style.cursor='crosshair';
   if(t==='pick'&&paintTool!=='pick')beforePick=paintTool;
   if(t!=='select'){sel=null;oldMove=null;if(paintTool==='select')cv.style.cursor='crosshair';}
@@ -174,7 +175,7 @@ function setPaintTool(t){
 }
 document.querySelectorAll('[data-paint]').forEach(b=>b.onclick=()=>setPaintTool(b.dataset.paint));
 setPaintTool('pencil');setInk(ink);
-$('clear').onclick=()=>{if(S.paint.some(a=>a)||S.art.length){const before=copy(S);S.paint=[null,null];S.art=NOART;remember(before);refresh();}};
+$('clear').onclick=()=>{textDone(true);if(S.paint.some(a=>a)||S.art.length){const before=copy(S);S.paint=[null,null];S.art=NOART;remember(before);refresh();}};
 
 const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
 // everything but the artwork fades while a stroke is drawn (unless switched off)

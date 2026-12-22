@@ -1049,7 +1049,7 @@ function ownStampAt(g){
 // The end of a stroke: the recipe is settled (rounded as saved, so a reopened design is exactly the same)
 function paintUp(d){
   if(d.sel){selUp(d);return;}
-  if(d.text){textOpen(d.text,d.M);return;}  // 08l
+  if(d.text){textTap(d.text,d.M);return;}  // 08l
   clearTimeout(d.holdT);
   if(paintTool==='free'&&d.art&&!d.oldOnly)freeClose(d);
   const a=d.art;if(!a)return;d.art=null;const g=a.g;delete g.live;

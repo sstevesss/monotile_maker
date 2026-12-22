@@ -35,7 +35,7 @@ function syncLayers(){
   $('lyDel').disabled=cur!==0&&L.length===1&&!layerArt(S.art,cur).length;
 }
 // a change to the layers, as one step to undo
-function layerStep(fn){const before=copy(S);const r=fn();if(changed(before)){remember(before);refresh();}else syncLayers();return r;}
+function layerStep(fn){textSettle();const before=copy(S);const r=fn();if(changed(before)){remember(before);refresh();}else syncLayers();textRebase();return r;}
 $('lyAdd').onclick=()=>{if(!layerStep(layerAdd))say('That is the most layers a design can have ('+LAYERS_MAX+').');};
 $('lyMerge').onclick=()=>layerStep(()=>layerMergeDown(paintLayer()));
 $('lyDel').onclick=()=>{
@@ -48,11 +48,11 @@ $('lyDel').onclick=()=>{
 $('lyBlend').onchange=()=>layerStep(()=>layerChange(paintLayer(),{blend:$('lyBlend').value}));
 // the opacity slider shows the change at once and is one Undo step when let go
 function layerOpacity(){
-  const cur=paintLayer(),v=Math.min(100,Math.max(0,val('lyop')))/100;if(!layerUndo)layerUndo=copy(S);
+  const cur=paintLayer(),v=Math.min(100,Math.max(0,val('lyop')))/100;if(!layerUndo){textSettle();layerUndo=copy(S);}
   if(cur===0)S.old=Object.freeze({op:v,hide:oldOf(S).hide});else layerChange(cur,{op:v});
   autosave();redraw();
 }
-function layerOpacityDone(){if(!layerUndo)return;const b=layerUndo;layerUndo=null;if(changed(b))remember(b);syncLayers();}
+function layerOpacityDone(){if(!layerUndo)return;const b=layerUndo;layerUndo=null;if(changed(b))remember(b);syncLayers();textRebase();}
 for(const id of ['lyop','lyopN']){$(id).addEventListener('input',layerOpacity);$(id).addEventListener('change',layerOpacityDone);}
 // the list: the eye, picking, renaming and dragging
 let lyDrag=null;

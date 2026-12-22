@@ -314,7 +314,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
 - Drawing batches tiles by colour and thins outlines according to zoom (`lighter`/`thin`).
 
 **Saving**: `localStorage` keys `monotile`, `monotile-mode1`, `monotile-mode2`, `monotile-aper`,
-`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-paintmode` for the Clock faces paint mode, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-straighten` for Hold to straighten (P8), `monotile-brushes` for My brushes (P9f), `monotile-bends` and `monotile-brushdraft` for the bend dots switch and the unfinished brush (I7), `monotile-pics` and `monotile-picuse` for the pictures of the autosaves (phase 12: the picture data kept apart from the design text, and which autosave uses which), `monotile-hello` once the welcome note is put away, `monotile-folds` for the folded New sheet galleries, `monotile-ring` and `monotile-ringtip` for the hot ring, `monotile-keys` and `monotile-keysmoved` for changed keys (R1 batch 6),
+`monotile-aper-on` (and `monotile-look` for light/dark, `monotile-fade` for the fade switch, `monotile-paintmode` for the Clock faces paint mode, `monotile-mirrors` for the mirror marks switch, `monotile-ghosts` for the ghost cursors switch (P4), `monotile-recent` and `monotile-palettes` for recent colours and My palettes (P6), `monotile-gradients` for My gradients (P6.5), `monotile-minsize` for the minimum tile size switch, `monotile-straighten` for Hold to straighten (P8), `monotile-brushes` for My brushes (P9f), `monotile-bends` and `monotile-brushdraft` for the bend dots switch and the unfinished brush (I7), `monotile-pics` and `monotile-picuse` for the pictures of the autosaves (phase 12: the picture data kept apart from the design text, and which autosave uses which), `monotile-hello` once the welcome note is put away, `monotile-text` for the settings last used on words (I15), `monotile-folds` for the folded New sheet galleries, `monotile-ring` and `monotile-ringtip` for the hot ring, `monotile-keys` and `monotile-keysmoved` for changed keys (R1 batch 6),
 `monotile-gallery` for which My designs entry each editor came from, `monotile-spiral` for the last Spiral kind, Arms and Twist (18b: `{kind,m,n}`, read strictly by `spiralRead`)). Old saved projects must keep opening. Every file and autosave is one wrapper,
 `{app:'monotile', v:4, mode:'tiles'|'aperiodic', design, meta:{name, created, saved, spiral?}}` (`wrapSave`; `meta.spiral` {kind,m,n,on} is optional, written only once the Spiral view was used on the design (18b), ignored by older pages); v4 (paint P1a) adds the optional `design.art`, v3 files open unchanged. I8 step 3 adds, with no new version, the optional recipe fields `nm`, `hd`, `gi` inside `design.art.g` and `design.art.gn` ({group number: name}); an older page reads such a file without them (it would show hidden objects).
 `upgradeSave` in `16-project-files.js` is the only code that reads older shapes (v1 tm/tn, v2, aperiodic
@@ -1041,21 +1041,28 @@ Two kinds of one-way repeat with a free top and bottom (Conway's hop `p111` and 
 - **Weak / not done**: Curves, Two tiles, the Curved view, Fit, characters, Take it apart, 3D and the kit stay closed; real phones and other browsers untried; the Look window, Metamorphosis and One tile view on strips were not specifically exercised; the project-file download button was not driven (the file route was tested through `project()` / `openFile`).
 
 ### I15 step 1: the Text tool (2026-12-22; plan `reviews/I15-text-tool-plan.md`; file `08l-text.js`)
-- **Recipe** `{k:'text', c, x, o, F, tw, ff, b?, i?, al?, lh?, op?, fx?, fs?, ly?, nm?, hd?, gi?}`: `x` the words (200 characters, 12 lines,
+- **Recipe** `{k:'text', c, x, o, F, tw, ff, b?, i?, al?, lh?, op?, fx?, fs?, fc?, ly?, nm?, hd?, gi?}`: `x` the words (200 characters, 12 lines,
   `textClean`), `o`/`F` the box like a photo's, `tw` the box width in ems, `ff` a key of `FONTS` (system fonts only, nothing downloaded),
-  `al` `l`/`r`, `lh` line spacing. Words are always fitted to the box (`textLay`, cached at 100 px; `textPaint`), so a computer with another
-  font draws them the same size and place. Never slanted (`affineRecipe` takes the turn and size only). `textRead` is the strict reader;
+  `al` `l`/`r`, `lh` line spacing 0.5 to 2.5. The box holds the real ink (each line's measured ascent and descent, at least those of
+  `TEXT_REF`), and words are always fitted to it both ways (`textLay`, cached at 100 px; `textPaint`), so a computer with another
+  font draws them the same size and place; the height in ems is not stored (`textEm` measures it). Never slanted (`affineRecipe` takes the turn and size only). `textRead` is the strict reader;
   `TEXT_KEYS` lists every allowed field.
 - A design with text saves as **version 6** (`wrapSave`, 16); without text it is 5 or 4 as before. An older page refuses a version 6 file;
   its paste-from-another-tab passes over the words.
 - Hooks: 08b (draw, hit test: anywhere in the box for Select, only on a letter for the colour pick; `fxBand`), 08c (`textSvg`: one `<text>`
   per line with `textLength`), 08e (double press, Edit text `#selText`), 08j (name "Text: ..."), 32 (note on the shape-only exports).
 - **The window** `#textWin` (non-modal `<dialog>`, so keys wait by the usual `dialog[open]` guards; in `MOVERS`): colour button, font,
-  `#textSeg`, sliders borrowed from the paint bar with `popLend` and returned on close. One session = one Undo step (`textDone(keep)`
-  calls `remember` once); Esc or no words puts everything back; a press outside, a drop or leaving the design keeps. Colour chosen
-  anywhere while it is open goes to the words (`textTakesInk`, from `setInk` and the picker). On a phone it sits at the top and pans the
-  view if it would cover the spot. `touchend` on the canvas is cancelled while it is open, or the tap that opened it presses through
-  to the window and takes the keyboard.
+  `#textSeg`, sliders and the Effect box borrowed from the paint bar with `popLend` and returned on close (`body.texting` hides the
+  buttons that would borrow the Effect box, and the phone's edge sliders). One session = one Undo step (`textDone(keep)` calls
+  `remember` once); Esc or no words puts everything back. A capture-phase `pointerdown`: on the words or their box (any copy) drags
+  them (`textUnder`, `spNear` in the curved view); on the window, the bars, their pop-ups and colours does nothing; elsewhere keeps.
+  A layer change meanwhile goes through `textSettle`/`textRebase` (the words so far become their own Undo step). Colour chosen
+  anywhere goes to the words (`textTakesInk`). `touchend` on the canvas is cancelled while it is open, or the tap that opened it
+  presses through to the window and takes the keyboard. On a computer it stays clear of the curved view's bar (`textClear`).
+- **Text tool on existing words** opens them (`textTap`). **Size**: new words are sized so "Your words" sits in the tile under the tap,
+  until a size has been chosen; **Fit tile** (`textFitTile`, `textTileBox`) fits the box inside the tile, turned as it is.
+- **Settings**: new words start with those last used on any words (`textPrefs`, localStorage `monotile-text`; colour is the ink).
+  While Text is in hand, size, opacity and effect are the words' own; `textTool` (from `setPaintTool`) gives the brush's back.
 - Words belong to every copy, so a mirrored copy shows mirror writing (the tooltip says so). Not offered for never-repeating tiles.
 - Speed (2026-12-22, 989 x 900, five runs, 8 strokes plus 10 texts against 10 stamps): push drag p95 4.2 against 4.1 ms (slides only),
   9.6 against 10.0 ms (quarter turns with mirrors); pan 0.4 ms both.

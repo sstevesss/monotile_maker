@@ -339,9 +339,12 @@ body:not(.folded-panel) .folded-only{display:none!important}
 #textIn{box-sizing:border-box;width:100%;resize:vertical;font:inherit;font-size:16px;line-height:1.3;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--chip);color:var(--ink);flex:none}
 #textOpts{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}#textOpts>#inkBtn{width:34px;height:32px;padding:0;display:flex;align-items:center;justify-content:center}
 #textOpts .sl{display:flex;gap:6px;align-items:center;width:100%;font-size:12.5px;margin:0}#textOpts .sl span{white-space:nowrap;min-width:78px}#textOpts .sl input[type=range]{flex:1;min-width:0}#textOpts .sl input[type=number]{width:52px;padding:3px 4px}
+#textFit{font-size:12px;padding:3px 0;width:54px;min-height:28px;white-space:nowrap}#textOpts #penRow{width:calc(100% - 62px)}#textOpts #penRow span{min-width:52px}#textOpts #penRow input[type=number]{width:46px}#textOpts [hidden]{display:none!important}#textOpts #fxBox{width:100%}#textOpts #fxBox[hidden]{display:none}#textOpts #fxBox h3{display:none}#textOpts #fxSeg{display:flex}#textOpts #fxSeg button{flex:1;min-height:30px}
+/* while the words window is open it holds the effect controls, so the buttons that open them go; on phones the edge sliders too */
+body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{display:none!important}
 #textWin>footer{display:flex;justify-content:flex-end;gap:8px}#textWin>footer button{min-width:84px;min-height:36px}
 /* phones: as short as it can be, so the words on the design show between it and the keyboard */
-@media (max-width:700px){#textWin{width:calc(100vw - 12px);gap:6px;padding:8px 10px 10px}#textWin>header{display:none}#textIn{height:58px}#textOpts{gap:4px 6px}#textOpts #textSeg{display:contents}#textFont{min-height:36px}#textOpts .seg button{min-width:30px;padding:4px 6px}#textOpts .sl{min-height:28px}}
+@media (max-width:700px){#textWin{width:calc(100vw - 12px);gap:6px;padding:8px 10px 10px}#textWin>header{display:none}#textIn{height:58px}#textOpts{gap:4px 6px}#textOpts #textSeg{display:contents}#textFont{min-height:36px}#textOpts #textFit{min-height:36px}#textOpts .seg button{min-width:30px;padding:4px 6px}#textOpts .sl{min-height:28px}}
 #popMore{display:flex;flex-direction:column;gap:9px}#popMore:empty{display:none}#colourPop.full #picker,#colourPop.full #popRow{order:2}#colourPop.full #popMore{order:1}
 #stampRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#stampRow button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:5px 2px}
 .b[aria-pressed=true]:hover:not(:disabled){background:linear-gradient(90deg,var(--on) 3px,var(--plate) 3px);color:var(--ink)}#plainRow.bgGrid{grid-template-columns:repeat(4,1fr)}
@@ -575,7 +578,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
   <div id="stampSeg" class="seg" role="group" aria-label="Stamp"><button data-stamp="eye" aria-label="Googly eye"><svg class="ic"><use href="#i-eyes"/></svg></button><button data-stamp="smile" aria-label="Smile"><svg class="ic"><use href="#i-smile"/></svg></button><button data-stamp="heart" aria-label="Heart"><svg class="ic"><use href="#i-heart"/></svg></button><button data-stamp="star" aria-label="Star"><svg class="ic"><use href="#i-star"/></svg></button><button id="photoBtn" aria-label="Photo"><svg class="ic"><use href="#i-photo"/></svg></button></div>
   <select id="stampKind" hidden><option value="eye">Googly eye</option><option value="smile">Smile</option><option value="heart">Heart</option><option value="star">Star</option></select>
   <div id="textSeg" hidden><select id="textFont" aria-label="Font"><option value="sans">Plain</option><option value="serif">Serif</option><option value="round">Round</option><option value="mono">Typewriter</option><option value="hand">Hand</option></select><span class="seg" role="group" aria-label="Bold and italic"><button id="textB" aria-label="Bold" aria-pressed="false"><b>B</b></button><button id="textI" aria-label="Italic" aria-pressed="false"><i>I</i></button></span><span class="seg" role="group" aria-label="Line up the lines"><button data-tal="l" aria-label="Line up on the left" aria-pressed="false"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 3H14M2 6.5H9M2 10H14M2 13.5H9"/></svg></button><button data-tal="" aria-label="Line up in the middle" aria-pressed="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 3H14M4.5 6.5H11.5M2 10H14M4.5 13.5H11.5"/></svg></button><button data-tal="r" aria-label="Line up on the right" aria-pressed="false"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 3H14M7 6.5H14M2 10H14M7 13.5H14"/></svg></button></span></div>
-  <div id="textSpaceRow" data-slider="lsp|Line spacing|0.8|2.5|0.1|1.2" hidden></div>
+  <div id="textSpaceRow" data-slider="lsp|Line spacing|0.5|2.5|0.1|1.2" hidden></div>
   <div id="fillSeg" class="seg" role="group" aria-label="Fill"><button data-fill="plain">Plain</button><button data-fill="gradient">Gradient</button></div>
   <button id="gradBtn" class="b" aria-label="Gradient colours"><span id="gradDot"></span></button>
   <div id="penRow" data-slider="pen|Size|0.3|6|0.1|1.2"></div>
@@ -603,7 +606,7 @@ body:not(.folded-panel) .folded-only{display:none!important}
 <dialog id="textWin" aria-label="Words">
   <header><b>Words</b><span>Enter starts a new line</span></header>
   <textarea id="textIn" rows="3" maxlength="200" placeholder="Type your words" aria-label="Your words" spellcheck="false" autocapitalize="sentences"></textarea>
-  <div id="textOpts"></div>
+  <div id="textOpts"><button id="textFit">Fit tile</button></div>
   <footer><button id="textCancel">Cancel</button><button id="textOk" class="go">Done</button></footer>
 </dialog>
 <div id="brushGal" class="pill" role="dialog" aria-label="Brushes" hidden>
