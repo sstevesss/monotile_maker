@@ -14,6 +14,11 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 1b. **I16b, gradients opened again** (double-click with Select, Edit gradient): built and pushed 2026-12-21.
 2. **I15 step 1, a Text tool: built, picky-artist pass and one fix pass done 2026-12-22, all 1,956 checks passed, pushed 2026-12-22.** CODE-NOTES "I15 step 1". Weak: Fit tile uses the tile's surrounding rectangle; Round looks like Plain on Windows; Text is hard to find on a phone. **Next: strips, below.**
 
+## Paused 2026-12-22 (usage limit)
+- **In hand:** every pen point, then tiles without hairlines: plan `reviews/R4a-pen-points-and-seams-plan.md`, one Sonnet builder. See `git log` and a local branch `wip-r4a` (if there is one) for how far it got.
+- **Then:** check the result, picky-artist look, full checks once, the owner tries it, push. After that: strips, or the push trial page if the owner prefers.
+- Branch `claude/magic-eye-test-86e600` has one unmerged note (42a7b2d: view on screen with a size control), wanted for 19b.
+
 ## Waiting for the owner (2026-12-22, all merged on `main`, no app code)
 - **Magic Eye test (19a):** `mockups/magic-eye/`, does the cat appear? 19b only if yes.
 - **Paper bauble (22):** `mockups/bauble-test.pdf`, print page 1, cut and fold.
