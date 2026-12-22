@@ -229,7 +229,7 @@ ball, stroke trimming, bending doodles, the outline walk, the smooth step (with 
 - Bigger patches of the never-repeating tilings: 272,791 tiles for two more rounds of the spectre (section 1b).
 - Tatham's finite-state machines for tilings (arXiv 2512.16595, skimmed): more machinery than the walk in W1.
 - Hat and spectre as slices of a higher space (Baake, Gaehler, Sadun, arXiv 2305.05639, skimmed): the slicing windows have fractal edges.
-- Lightning and AAA solvers for the disc (Trefethen, arXiv 1911.03696, abstract only): our triangles do not need them.
+- Lightning and AAA solvers for the disc (Trefethen, arXiv 1911.03696, abstract only): the triangles we have do not need them. Looked at again for everything else in `R4b-lightning-review-plan.md`.
 - Auction dynamics (Jacobs, Merkurjev, Esedoglu 2018, skimmed): keeps areas in smoothing, but not pieces whole.
 - General nesting programs such as SVGnest (MIT, readme only): for unrelated parts; ours already fit together.
 - Straight skeletons for the inset: much harder than W5 for the same result.
@@ -255,6 +255,9 @@ pictures and the extra online material were not looked at.
 weights as an earlier extension by the same group, but itself builds mainly on the 2021 paper.
 
 ## 6. The "Neandertal method": do the hard sum once, then one smooth formula per dot
+
+**Correction (2026-12-22, after reading the paper's method section):** this heading describes our own disc, not the Neandertal method. That method averages: each dot moves to the middle of
+its four neighbours, again and again, until it settles, all dots at once on the graphics card. The table below still holds as "do the hard sum once, then one formula per dot".
 
 | Where | Which paper gives it | How well it fits |
 |---|---|---|

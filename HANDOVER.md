@@ -19,6 +19,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
   **Left for job 1:** speed and saved size after (before: scribble p95 10.3 / 11.5 / 14.3 ms and about 5.0 KB, normal stroke 14.1 / 11.2 / 11.3 ms and 3.4 KB, at 60 / 240 / 1000 points a second;
   script `meas.py` and `old.html` in the session's scratchpad folder `r4a`, or make them again with `git show 7c4a512:index.html`); checks for pattern brushes, the brush window and never-repeating doodles. **Job 2 is not started.**
 - **Then:** check the result, picky-artist look, full checks once, the owner tries it, push. After that: strips, or the push trial page if the owner prefers.
+- **Planned, not started (owner, 2026-12-22):** the lightning review, `reviews/R4b-lightning-review-plan.md`; suggested before phase 21.
 - Branch `claude/magic-eye-test-86e600` has one unmerged note (42a7b2d: view on screen with a size control), wanted for 19b.
 
 ## Waiting for the owner (2026-12-22, all merged on `main`, no app code)
