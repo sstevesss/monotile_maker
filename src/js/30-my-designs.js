@@ -50,7 +50,7 @@ function galleryThumb(){
     c.drawImage(a,(a.width-s)/2,(a.height-s)/2,s,s,0,0,W,W);
   }else{
     const M0=flatScreen(),k=(W/2.4)/(S.N*M0.s),M={a:M0.a*k,b:M0.b*k,c:M0.c*k,d:M0.d*k,s:M0.s*k},mid=S.N/2;
-    M.e=W/2-(M.a+M.c)*mid;M.f=W/2-(M.b+M.d)*mid;
+    const midY=G.strip?(G.top+G.bot)/2:mid;M.e=W/2-M.a*mid-M.c*midY;M.f=W/2-M.b*mid-M.d*midY;   // (a jump's row has its middle on the mirror under the tile)
     render(c,M,W,W,1,{lines:$('lines').checked});
   }
   return t.toDataURL('image/webp',0.8);

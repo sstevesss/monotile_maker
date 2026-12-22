@@ -3,26 +3,39 @@
 // The idea: a strip is an ordinary repeat on the square grid whose rows are 3N apart while the tile is N high. The 2N left over is AIR (N above the tile, N below):
 // base cells whose species is AIR (01; S.s[k] === AIR, S.h[k] is always I) and which owner() (03) answers with one shared object.
 // So everything that keeps tiles gap-free (one owner per base cell, push, undo, files) is as it was. Only row 0 is drawn (instancesBox, 07).
-// Kinds (the Conway frieze names): p111 Hop (slides, W = N), p1a1 Step (flip-slides over the row's middle line, W = 2N); both H = 3N.
-// The first N x 3N cells (x first, then y, for ever: files keep this order) are the tile (centre y < N) and air above it. A row's own WINDOW is y in [-N,2N):
-// the tile in the middle with N of air each side, one whole repeat high. Nothing done to row 0 reaches outside its window (push, grow, carve, smooth
+// Kinds (the seven Conway friezes): p111 Hop, p1a1 Step, p1m1 Sidle, p112 Spinning hop, p2mg Spinning sidle (H = 3N) and the two jumps p11m, p2mm
+// (a mirror under the tile, H = 4N). The tile is always the N x N square (y in [0,N)).
+// Base cells (x first, then y, for ever: files keep this order): the tile and the air above it, N x 3N of them, or N x 2N in a jump. A row's own WINDOW is
+// y in [G.top,G.bot): the row with N of air each side, one whole repeat high. Nothing done to row 0 reaches outside its window (push, grow, carve, smooth
 // only look inside it; outside it counts as air), so another row can never change this one. The tile may use the window except its edge rows (stripTouch).
-// Step 2 adds sidle, spinning hop, spinning sidle, jump and spinning jump (more groups here; none of this blocks them).
 const STRIP=(()=>{
   const groups={
     p111:N=>({W:N,H:3*N,top:-N,bot:2*N,ops:[I],strip:true}),
-    p1a1:N=>({W:2*N,H:3*N,top:-N,bot:2*N,ops:[I,[1,0,0,-1,N,N]],strip:true})
+    p1a1:N=>({W:2*N,H:3*N,top:-N,bot:2*N,ops:[I,[1,0,0,-1,N,N]],strip:true}),
+    // sidle: a mirror up each side; spinning hop: a half turn half way up each side; spinning sidle: a mirror up one side, a half turn on the other
+    p1m1:N=>({W:2*N,H:3*N,top:-N,bot:2*N,ops:[I,[-1,0,0,1,0,0]],strip:true}),
+    p112:N=>({W:2*N,H:3*N,top:-N,bot:2*N,ops:[I,[-1,0,0,-1,0,N]],strip:true}),
+    p2mg:N=>({W:4*N,H:3*N,top:-N,bot:2*N,ops:[I,[-1,0,0,1,0,0],[-1,0,0,-1,2*N,N],[1,0,0,-1,2*N,N]],strip:true}),
+    // the two jumps: a mirror runs along y = N, under the tile, so a row is the tile and its image (2N high, window [-N,3N)) and only the top is free
+    p11m:N=>({W:N,H:4*N,top:-N,bot:3*N,ops:[I,[1,0,0,-1,0,2*N]],strip:true}),
+    p2mm:N=>({W:2*N,H:4*N,top:-N,bot:3*N,ops:[I,[-1,0,0,1,0,0],[1,0,0,-1,0,2*N],[-1,0,0,-1,0,2*N]],strip:true})
   };
   return {...SQUARE,
-    name:'strip',strip:true,groups,freeAngle:{},stretchy:{p111:true,p1a1:true},
+    name:'strip',strip:true,groups,freeAngle:{},stretchy:{p111:true,p1a1:true,p1m1:true,p112:true,p2mg:true,p11m:true,p2mm:true},
     names:{
       p111:['Slides along a strip','One tile slid along a line, again and again. The top and bottom are free: nothing is beyond them','Hop','p111','','','Conway: hop, ∞∞'],
-      p1a1:['Flip-slides along a strip','The tile and its mirror image take turns along a line, each slid half a step. The top and bottom are free: nothing is beyond them','Step','p1a1','','','Conway: step, ∞x']},
-    base(N,Gr){const out=[];for(let y=0;y<3*N;y++)for(let x=0;x<N;x++)out.push([x,y]);return out;}
+      p1a1:['Flip-slides along a strip','The tile and its mirror image take turns along a line, each slid half a step. The top and bottom are free: nothing is beyond them','Step','p1a1','','','Conway: step, ∞x'],
+      p1m1:['Mirrors along a strip','The tile and its mirror image take turns along a line. The sides are mirrors and stay straight; the top and bottom are free','Sidle','p1m1','','','Conway: sidle, *∞∞'],
+      p112:['Half turns along a strip','Every other tile along the line is turned upside down. The top and bottom are free: nothing is beyond them','Spinning hop','p112','','','Conway: spinning hop, 22∞'],
+      p2mg:['Mirrors and half turns','Each tile meets its mirror image on one side and an upside-down tile on the other. The mirror side stays straight; the top and bottom are free','Spinning sidle','p2mg','','','Conway: spinning sidle, 2*∞'],
+      p11m:['Mirrored underneath','Each tile has its mirror image right under it, along a line. The bottom is that mirror and stays straight; only the top is free to shape','Jump','p11m','','','Conway: jump, ∞*'],
+      p2mm:['Mirrored both ways','Mirrored left to right and top to bottom. The sides and the bottom are mirrors and stay straight; only the top is free to shape','Spinning jump','p2mm','','','Conway: spinning jump, *22∞']},
+    // the tile's rows, then the air above it (at the end of the repeat). A 3N repeat has N rows of air below the tile too; a jump has none (that is the image's).
+    base(N,Gr){const out=[];for(let y=0;y<Gr.H;y++){if(Gr.H===4*N&&y>=N&&y<3*N)continue;for(let x=0;x<N;x++)out.push([x,y]);}return out;}
   };
 })();
 GRIDS.push(STRIP);
-for(const v of ['p111','p1a1'])$('sym').append(new Option(STRIP.names[v][0],v));
+for(const v of Object.keys(STRIP.names))$('sym').append(new Option(STRIP.names[v][0],v));
 // which row of the strip a copy with map t is in: its map is an op moved by whole repeats, and the row is how many H it moved up
 function stripRow(t){
   for(const o of G.ops)if(o[0]===t[0]&&o[1]===t[1]&&o[2]===t[2]&&o[3]===t[3]&&mod(t[4]-o[4],G.W)===0&&mod(t[5]-o[5],G.H)===0)return (t[5]-o[5])/G.H;
@@ -42,19 +55,24 @@ function stripPlace(k){const c=G.cells[k];return c[1]>=G.bot?[c[0],c[1]-G.H]:c;}
 // the owner of a cell or point: anything outside the window is air (the rows are cut apart, 02e)
 function ownerIn(x,y){return G.strip&&(y<G.top||y>=G.bot)?AIRO:owner(x,y);}
 function ownerAtIn(x,y){return G.strip&&(y<G.top||y>=G.bot)?AIRO:ownerAt(x,y);}
-// Air that the tile closes in (not joined to the open air above and below) becomes the tile round it. A piece of air is followed through the
-// repeat with its true place; one that comes back to a cell it already has at another place goes on for ever (open air), one that does not is shut in.
+// Air that the tile closes in (not joined to the open air above and below) becomes the tile round it. Open air is a piece that reaches an edge row of
+// the window (those hold no tile), or one that goes on for ever: followed through the repeat with its true place, it comes back to a cell it already has
+// by a slide or a flip-slide. Coming back by a mirror or a half turn says nothing: a shut-in piece may lie across one.
 function stripPockets(){
-  const K=G.K,done=new Uint8Array(K),px=new Int32Array(K),py=new Int32Array(K),out=[];
+  const K=G.K,N=G.N,first=K-N*N,last=G.bot-G.top===3*N?first-N:first,done=new Uint8Array(K),px=new Int32Array(K),py=new Int32Array(K),out=[];
+  const edge=k=>k>=first&&k<first+N||k>=last&&k<last+N;
   for(let k0=0;k0<K;k0++){
     if(S.s[k0]!==AIR||done[k0])continue;
-    const list=[k0],at=[G.cells[k0]];let open=false;done[k0]=1;px[k0]=at[0][0];py[k0]=at[0][1];
+    const list=[k0],at=[G.cells[k0]];let open=edge(k0);done[k0]=1;px[k0]=at[0][0];py[k0]=at[0][1];
     for(let i=0;i<list.length;i++){
       const x=at[i][0],y=at[i][1];
       for(const [dx,dy] of D){
-        const X=x+dx,Y=y+dy,{k}=lookup(X,Y);if(S.s[k]!==AIR)continue;
-        if(done[k]){if(px[k]!==X||py[k]!==Y)open=true;continue;}
-        done[k]=1;px[k]=X;py[k]=Y;list.push(k);at.push([X,Y]);
+        const X=x+dx,Y=y+dy,{k,g}=lookup(X,Y);if(S.s[k]!==AIR)continue;
+        if(done[k]){
+          if((px[k]!==X||py[k]!==Y)&&!open){const t=comp(g,inv(lookup(px[k],py[k]).g));if(!same(comp(t,t),I))open=true;}
+          continue;
+        }
+        done[k]=1;px[k]=X;py[k]=Y;list.push(k);at.push([X,Y]);if(edge(k))open=true;
       }
     }
     if(!open)out.push(at);
@@ -80,27 +98,47 @@ function stripFill(){
 // Opening a strip puts the view right: level, the row in the middle, about six tiles across. What the view was comes back when you leave it
 // (the Disc does the same, 07b). fromFile: a design opened from a file keeps the view it was saved with.
 var stripOn=false,stripBack=null;
+// A jump's row is the tile and its image, so its middle is half a tile below the tile's: the view is moved by that (stripOff, screen pixels) and moved back.
+var stripOff=[0,0],stripHalf=0;
+function stripCentre(){
+  const half=G.strip&&G.bot-G.top===4*G.N?1:0;if(half===stripHalf)return;
+  panX-=stripOff[0];panY-=stripOff[1];stripHalf=half;stripOff=[0,0];
+  if(half){const M=flatScreen();stripOff=[-M.c*S.N/2,-M.d*S.N/2];panX+=stripOff[0];panY+=stripOff[1];}
+}
+// Fit on a strip: the row in the middle and all of its height on screen (tall spikes too), with air round it; never closer than the opening view
+function stripFit(){
+  let y0=Infinity,y1=-Infinity;
+  for(const l of shapes()[0])for(const p of l.pts)for(const op of G.ops){const y=ap(op,p[0],p[1])[1];if(y<y0)y0=y;if(y>y1)y1=y;}
+  const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight;
+  setSlider('zoom',Math.min(stripZoom(),Math.floor(100*0.72*ch*S.N/(Math.min(cw,ch)*(y1-y0)*basis(0).d))));
+  const M=flatScreen(),dy=(y0+y1)/2-S.N/2;
+  stripHalf=G.bot-G.top===4*G.N?1:0;stripOff=[-M.c*dy,-M.d*dy];panX=stripOff[0];panY=stripOff[1];
+}
 function stripSync(fromFile){
   if(!G||!S)return;
   if(G.strip&&!stripOn){
     stripOn=true;
     if(typeof spiral!=='undefined'&&spiral.on){spiral.on=false;spiralSync();say('The Curved view is switched off: it is not ready for strips yet.');}
-    if(fromFile){stripBack={z:32,x:0,y:0,r:0};return;}
-    stripBack={z:val('zoom'),x:panX,y:panY,r:val('rot')};
-    panX=panY=0;setSlider('rot',0);setSlider('zoom',stripZoom());
+    stripOff=[0,0];stripHalf=0;
+    if(fromFile)stripBack={z:32,x:0,y:0,r:0};
+    else{stripBack={z:val('zoom'),x:panX,y:panY,r:val('rot')};panX=panY=0;setSlider('rot',0);setSlider('zoom',stripZoom());}
   }else if(!G.strip&&stripOn){
-    stripOn=false;const b=stripBack;stripBack=null;
+    stripOn=false;const b=stripBack;stripBack=null;stripOff=[0,0];stripHalf=0;
     if(b){panX=b.x;panY=b.y;setSlider('rot',b.r);setSlider('zoom',b.z);}
+    return;
   }
+  if(stripOn)stripCentre();
 }
+// a plain design opened from a file after a strip: the strip's own centring goes with it
+function stripDrop(){stripOn=false;stripBack=null;panX-=stripOff[0];panY-=stripOff[1];stripOff=[0,0];stripHalf=0;}
 // the zoom that shows about six tiles across the screen (the slider counts the shorter side)
 function stripZoom(){
   const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight,k=stretch();
   return Math.max(10,Math.min(90,100*cw*Math.sqrt(k)/(6*Math.min(cw,ch))));
 }
 // what is said when the tile meets the next row, and when a press lands on a row that is not shown
-const STRIP_SAY='The tile stops here: any further and it would touch the next row of the strip.';
-const STRIP_HIDDEN='Only one row of the strip is shown. Press on the row you can see.';
+const STRIP_SAY='That is as tall as this strip can go for now.';
+const STRIP_HIDDEN='Press on the strip itself.';
 const STRIP_EMPTY='That is empty space: there is nothing here to pick up or fill. Press on the tile.';
 // a feature that is not ready for strips: says so in one plain sentence and returns true (the caller stops)
 function stripNo(what){

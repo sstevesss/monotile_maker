@@ -73,7 +73,7 @@ function openProject(saved){
   setSlider('stretch',1); // designs from before Stretch are not stretched
   $('night').checked=!!(p.view&&p.view.night===1);  // P10: night tiles only when saved with the design
   for(const [id,v] of Object.entries(p.view||{}))if(id!=='night'&&$(id)&&num(v))setSlider(id,v);
-  if(G.strip)stripSync(true);else if(stripOn){stripOn=false;stripBack=null;}  // a strip opened from a file keeps its own view (02e)
+  if(G.strip)stripSync(true);else if(stripOn)stripDrop();  // a strip opened from a file keeps its own view (02e)
   tileMeta=w.meta;spiralOpen(w.meta.spiral);
   if(lost)say(lost===1?'A photo of this design could not be found on this computer, so it was left out.':lost+' photos of this design could not be found on this computer, so they were left out.',true);
 }
