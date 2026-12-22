@@ -14,7 +14,7 @@ A review with small trials. **No app code changes.** It ends with a yes, no or l
 |---|---|
 | Gopal and Trefethen, "Representation of conformal maps by rational functions", 2018, https://arxiv.org/abs/1804.08127 | summary only |
 | Trefethen, "Numerical conformal mapping with rational functions", 2019, https://arxiv.org/abs/1911.03696 | summary only |
-| "AAA-least squares rational approximation and solution of Laplace problems", https://arxiv.org/abs/2107.01574 (authors to confirm) | title only; may suit smooth outlines |
+| Costa and Trefethen, "AAA-least squares rational approximation and solution of Laplace problems", 2021, https://arxiv.org/abs/2107.01574 | title only; may suit smooth outlines |
 | Lightning Laplace solver page, https://people.maths.ox.ac.uk/trefethen/lightning.html | not opened; its code is MATLAB, licence unknown |
 | Montag, Reinhardt, Richter-Gebert, "The Smooth Power of the Neandertal Method", 2025, https://arxiv.org/abs/2507.07569 | method section read |
 | Kopczynski and Celinska-Kopczynska, Bridges 2019, https://archive.bridgesmathart.org/2019/bridges2019-91.pdf | text read |
