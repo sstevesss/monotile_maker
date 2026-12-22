@@ -3205,6 +3205,38 @@ with page_with_hooks(HOOK) as (page, errors):
     tc.wait_for_timeout(200)
     r = tc.evaluate("[$('textWin').open,S.art.length]")
     check("text: the right button rubs out, like with Stamp, and opens no window", r[0] is False, r)
+    # two tiles: the words belong to every tile they touch, as a shape does
+    two = tc.evaluate("""(()=>{setPaintTool('select');setTool('push');fresh(sizeFor('p1',32),'p1',2);$('sym').value='p1';setSlider('balance',50);buildPair('checker');cache=null;panX=panY=0;S.art=NOART;past.length=0;refresh();return S.count})()""")
+    tc.evaluate("cmdPaint('text')")
+    tc.mouse.click(640, 420)
+    tc.keyboard.type("A")
+    tc.click("#textOk")
+    r = tc.evaluate("(()=>{const g=S.art[0].g,key=l=>l.map(r=>r.s+':'+r.T.join()).sort().join(';');return [new Set(S.art.map(r=>r.g)).size,key(S.art)===key(recordsFor(g)),S.art.length]})()")
+    check("text: with two tiles the words are kept once, on every tile they touch, as a shape would be", two == 2 and r[0] == 1 and r[1] and r[2] >= 1, [two, r])
+    # curved views: placed by a real click, moved with Select, opened again
+    for kind in ("two", "ball", "disc"):
+        tc.evaluate("k=>{setPaintTool('select');sel=null;fresh(sizeFor('p1',32),'p1',1);$('sym').value='p1';S.art=NOART;past.length=0;spiralSet(true);spiral.kind=k;spiral.fixKey=null;spiral.wm=6;spiral.wn=2;spFix();spiralSync();refresh();setPaintTool('text');}", kind)
+        tc.wait_for_timeout(600)
+        tc.mouse.click(760, 500)
+        tc.keyboard.type("Round we go")
+        tc.click("#textOk")
+        tc.wait_for_timeout(600)
+        c = tc.evaluate("(()=>{if(!sel)return null;const M=screen(),c=selCorners(sel,M),r=cv.getBoundingClientRect();return [r.left+c.reduce((a,p)=>a+p[0],0)/4,r.top+c.reduce((a,p)=>a+p[1],0)/4,JSON.stringify(sel.items[0].g.o)]})()")
+        ok = bool(c) and abs(c[0] - 760) < 40 and abs(c[1] - 500) < 40
+        if c:
+            tc.mouse.move(c[0], c[1])
+            tc.mouse.down()
+            tc.mouse.move(c[0] + 50, c[1] + 30, steps=8)
+            tc.mouse.up()
+            tc.wait_for_timeout(600)
+            moved = tc.evaluate("o=>!!sel&&JSON.stringify(sel.items[0].g.o)!==o", c[2])
+            tc.mouse.dblclick(c[0] + 50, c[1] + 30)
+            tc.wait_for_timeout(300)
+            again = tc.evaluate("$('textWin').open&&$('textIn').value==='Round we go'")
+            tc.keyboard.press("Escape")
+            ok = ok and moved and again
+        check("text: in the curved view (%s) words land where clicked, move with Select and open again" % kind, ok, c)
+    tc.evaluate("spiralSet(false)")
     tc.close()
     ph = page.context.browser.new_page(viewport={"width": 375, "height": 812}, has_touch=True, is_mobile=True)
     ph_errors = []
