@@ -844,7 +844,39 @@ function withLook(rec){
 // Steadiness (P4): the brush trails the pointer on a string and moves only once the pointer is further away than the string
 // (up to STEADY_PX screen pixels), so a shaky hand draws a calm line. drag.lead is where the brush is.
 const STEADY_PX=60;
-const PEN_GAP=1.5;   // screen pixels: a point in the middle of a move nearer than this to the last one kept adds nothing
+// Every pen point (R4a, movesIn in 17): a middle point of a pointer move is kept only when it adds shape. Kept for merely being
+// somewhere else, the hand's shake and the pixel staircase made lines ripple and pattern brushes break up. In screen pixels:
+const PEN_TOL=1.2,PEN_MIN=3;   // how far off the straight line it must lie, and how near a kept neighbour it may be
+const PEN_AVG=6;               // the shake is averaged out of a middle point over its neighbours no further than this
+// screen points q with each middle one averaged with as many neighbours on both sides as lie within PEN_AVG of it (none
+// where the points are far apart, so a sparse fast curve keeps its shape). The first and last points stay as they are.
+function penSteady(q){
+  const n=q.length,near=(i,j)=>Math.hypot(q[j][0]-q[i][0],q[j][1]-q[i][1])<=PEN_AVG;
+  return q.map((p,i)=>{
+    let x=p[0],y=p[1],h=1;
+    for(;h<=i&&i+h<n&&near(i,i-h)&&near(i,i+h);h++){x+=q[i-h][0]+q[i+h][0];y+=q[i-h][1]+q[i+h][1];}
+    return [x/(2*h-1),y/(2*h-1)];
+  });
+}
+// q = points from the last kept one to the move's last one; w = their widths (or none), wTol = a width difference too small
+// to tell. The indices to keep, in order: never 0, always the last. (Ramer-Douglas-Peucker on this short list, as in thinPath.)
+function penKeep(q,w,wTol){
+  const out=[],n=q.length;
+  const split=(a,b)=>{
+    const [ax,ay]=q[a],dx=q[b][0]-ax,dy=q[b][1]-ay,L2=dx*dx+dy*dy;let worst=1,at=-1;
+    for(let i=a+1;i<b;i++){
+      const x=q[i][0]-ax,y=q[i][1]-ay;
+      if(Math.hypot(x,y)<PEN_MIN||Math.hypot(x-dx,y-dy)<PEN_MIN)continue;
+      const t=L2?Math.max(0,Math.min(1,(x*dx+y*dy)/L2)):(i-a)/(b-a);
+      let d=Math.hypot(x-t*dx,y-t*dy)/PEN_TOL;
+      if(w){const v=w[a]+(w[b]-w[a])*t;d=Math.max(d,Math.abs(w[i]-v)/Math.max(0.04*v,wTol));}
+      if(d>worst){worst=d;at=i;}
+    }
+    if(at<0)out.push(b);else{split(a,at);split(at,b);}
+  };
+  if(n>1)split(0,n-1);
+  return out;
+}
 function steadied(g){
   const L=val('steady')/100*STEADY_PX;if(!L||!drag.lead)return g;
   const M=drag.M,a=P(M,...drag.lead),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=L)return null;
@@ -925,18 +957,26 @@ function paintMove(g,mid,later){
   if(paintTool==='spray'){sprayAt(g);return;}
   if(drag.straight){if(drag.straight==='line'&&!mid)straightTo(g);return;}  // P8: straightened; a line's end still follows
   holdWatch(g);
-  g=steadied(g);if(!g)return;
-  const r=drag.art.g,M=drag.M,l=drag.last;
-  // a middle point that adds nothing is not stored (kept all the same if pen pressure has changed the width there, as
-  // far as drawRec tells widths apart)
-  if(mid){const a=P(M,...l),b=P(M,...g);if(Math.hypot(b[0]-a[0],b[1]-a[1])<PEN_GAP){
-    const v=Math.max(1,(drag.penE??val('pen'))*bu()*M.s*pressure)/M.s,u=r.ws[r.ws.length-1];if(Math.abs(v-u)<=Math.max(0.04*u,0.33/M.s))return;}}
-  // P9j: a size changed mid-stroke (wheel, [ ]) is eased in over the next few brush widths, so the line swells smoothly
-  // (pen pressure still acts straight away; with the size unchanged, nothing differs)
-  if(drag.penE!==undefined&&drag.penE!==val('pen')){const a=P(M,...l),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.min(1,d/Math.max(6,1.5*val('pen')*bu()*M.s));
-    drag.penE+=(val('pen')-drag.penE)*t;if(Math.abs(drag.penE-val('pen'))<0.01)drag.penE=val('pen');}
-  const w=Math.max(1,(drag.penE??val('pen'))*bu()*M.s*pressure)/M.s,m=gridReach(Bm(),reachW(r,w));
-  r.p.push(g[0],g[1]);r.ws.push(w);if(r.cs)r.cs.push(drag.ink);
+  g=steadied(g);
+  const r=drag.art.g,M=drag.M,move=drag.move||(drag.move=[]);   // this pointer move's points, stored when its last one is in
+  if(g){
+    const l=move.length?move[move.length-1].g:drag.last;
+    // P9j: a size changed mid-stroke (wheel, [ ]) is eased in over the next few brush widths, so the line swells smoothly
+    // (pen pressure still acts straight away; with the size unchanged, nothing differs)
+    if(drag.penE!==undefined&&drag.penE!==val('pen')){const a=P(M,...l),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.min(1,d/Math.max(6,1.5*val('pen')*bu()*M.s));
+      drag.penE+=(val('pen')-drag.penE)*t;if(Math.abs(drag.penE-val('pen'))<0.01)drag.penE=val('pen');}
+    move.push({g,w:Math.max(1,(drag.penE??val('pen'))*bu()*M.s*pressure)/M.s,c:drag.ink});
+  }
+  if(mid||!move.length)return;
+  drag.move=null;
+  if(move.length<2){strokeTo(r,move[0]);return;}
+  const all=[{g:drag.last,w:r.ws[r.ws.length-1]},...move],q=penSteady(all.map(o=>P(M,...o.g))),last=all.length-1;
+  for(const i of penKeep(q,all.map(o=>o.w),0.33/M.s))strokeTo(r,i<last?{...all[i],g:toGridM(M,...q[i])}:all[i]);
+}
+// the freehand stroke goes on to point o = {g, w: width, c: colour}
+function strokeTo(r,{g,w,c}){
+  const l=drag.last,m=gridReach(Bm(),reachW(r,w));
+  r.p.push(g[0],g[1]);r.ws.push(w);if(r.cs)r.cs.push(c);
   strokeReach(Math.min(l[0],g[0])-m,Math.min(l[1],g[1])-m,Math.max(l[0],g[0])+m,Math.max(l[1],g[1])+m);
   if(rubsOld())legacyErase(l,g);
   drag.last=g;

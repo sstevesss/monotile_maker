@@ -13157,30 +13157,46 @@ with page_with_hooks(HOOK) as (page, errors):
     d_many, d_few = page.evaluate(DEV, many["p"]), page.evaluate(DEV, few["p"])
     check("every pen point: a fast quarter circle (radius 150 px, 4 moves of 8 points) stays within 1 px of the circle; with only the frame's point it strays over 2.5 px", d_many < 1 and d_few > 2.5, [d_many, d_few])
     single_ = pen_go(each)
-    check("every pen point: 4 moves of 8 points store exactly the stroke of 32 moves of one point (33 points)", single_ == many and len(many["p"]) == 66, [len(single_["p"]), len(many["p"])])
+    mp = [many["p"][i:i + 2] for i in range(0, len(many["p"]), 2)]
+    check("every pen point: a move of 8 points keeps only those that add shape (more than the frame's point, far fewer than all 33); one point a move stores all 33",
+          5 < len(mp) <= 17 and len(single_["p"]) == 66 and many["p"][-2:] == single_["p"][-2:], [len(mp), len(single_["p"]) // 2])
     none_, none4 = pen_go(each, none=True), pen_go(by8, none=True)
     check("every pen point: without getCoalescedEvents one point a move gives the same recipe, and a move of 8 still draws (its last point)", none_ == single_ and len(none4["p"]) == 10, [len(none_["p"]), len(none4["p"])])
     pen_go(each)
     page.evaluate("window.__base=S.art[0]")
     for t, js in (("erase", "S.art=[__base]"), ("vine", ""), ("pattern", "curBrush=READY[0][1]")):
-        a, b = pen_go(by8, tool_=t, js=js), pen_go(each, tool_=t, js=js)
-        check(f"every pen point: the same for the {t} tool", a == b and len(a["p"]) == 66, [len(a["p"]), len(b["p"])])
-    a, b = pen_go(by8, js="$('steady').value=40"), pen_go(each, js="$('steady').value=40")
-    check("every pen point: Steadiness takes each point in turn (same stroke as one point a move)", a == b and len(a["p"]) > 20, [len(a["p"]), len(b["p"])])
+        a, b = pen_go(by8, tool_=t, js=js), pen_go(ends, tool_=t, js=js)
+        check(f"every pen point: the {t} tool takes the same points as the pencil (more than the frame's alone)", a["p"] == many["p"] and len(b["p"]) < len(a["p"]), [len(a["p"]), len(b["p"])])
+    a, b = pen_go(by8, js="$('steady').value=40"), pen_go(ends, js="$('steady').value=40")
+    check("every pen point: with Steadiness the move's points are followed too", len(a["p"]) > len(b["p"]), [len(a["p"]), len(b["p"])])
+    # a straight line by a shaky hand: what is stored must be hardly longer than with the frame's points alone
+    import random as _rnd
+    LEN = """p=>{const M=screen();let L=0,q=null;for(let i=0;i<p.length;i+=2){const a=P(M,p[i],p[i+1]);if(q)L+=Math.hypot(a[0]-q[0],a[1]-q[1]);q=a;}return L;}"""
+    grew = []
+    for per, step in ((8, 3.0), (16, 1.5), (8, 0.3), (2, 12.0)):     # points a move, pixels between them
+        for shake in (0, 0.3, 0.8):
+            R = _rnd.Random(7)
+            pts = [[round(300 + step * i * 0.93 + R.gauss(0, shake)), round(350 + step * i * 0.37 + R.gauss(0, shake))] for i in range(1 + per * 20)]
+            moves = [pts[i:i + per] for i in range(1, len(pts), per)]
+            a, b = pen_go(moves, pts[0]), pen_go([[m[-1]] for m in moves], pts[0])
+            true_ = _m.hypot(pts[-1][0] - pts[0][0], pts[-1][1] - pts[0][1])
+            grew.append(round((page.evaluate(LEN, a["p"]) - page.evaluate(LEN, b["p"])) / true_, 3))
+    check("every pen point: a straight line drawn by a shaky hand (whole pixels, 0.3 and 0.8 px of shake, slow to fast) is stored hardly longer than with the frame's points alone (0.03)",
+          max(grew) <= 0.03, grew)
     creep = [[400 + 0.2 * i, 400] for i in range(61)]
     th = pen_go([creep[1:]], creep[0])
     end = page.evaluate("p=>P(screen(),p[p.length-2],p[p.length-1])", th["p"])
-    check("every pen point: points that add nothing are not stored (60 points over 12 px keep about one in 1.5 px) and the move's last point is", 5 <= len(th["p"]) // 2 <= 11 and abs(end[0] - 412) < 1e-6 and abs(end[1] - 400) < 1e-6, [len(th["p"]) // 2, end])
-    press = [[400, 400, 0.1 + 0.8 * i / 8] for i in range(9)]
+    check("every pen point: points that add nothing are not stored (a straight creep of 60 points over 12 px is stored as its two ends)", len(th["p"]) == 4 and abs(end[0] - 412) < 1e-6 and abs(end[1] - 400) < 1e-6, [len(th["p"]) // 2, end])
+    press = [[400 + 12 * i, 400, 0.9 if i == 4 else 0.3] for i in range(9)]
     pr = pen_go([press[1:]], press[0], pen=True)
-    check("every pen point: pen pressure counts point by point, even where the pen barely moves", len(pr["ws"]) == 9 and all(y > x for x, y in zip(pr["ws"], pr["ws"][1:])), pr["ws"])
+    check("every pen point: a press of the pen in the middle of a straight move is kept", len(pr["ws"]) >= 3 and max(pr["ws"]) > 1.5 * pr["ws"][0], pr["ws"])
     a, b = pen_go(by8, tool_="spray"), pen_go(ends, tool_="spray")
     check("every pen point: Speckle sprays once a move, however many points it has", a["p"] == b["p"] and len(a["p"]) > 10, [len(a["p"]), len(b["p"])])
     hue0 = page.evaluate("hue")
     cols = pen_go(by8, js="$('rainbow').checked=true")["cs"]
     step = (page.evaluate("hue") - hue0) % 360
     check("every pen point: rainbow ink steps once a move (and once at the press), the move's points sharing the colour",
-          step == 50 and len(cols) == 33 and len(set(cols)) == 5 and all(len(set(cols[1 + i:9 + i])) == 1 for i in range(0, 32, 8)), [step, len(cols), len(set(cols))])
+          step == 50 and len(cols) == len(many["p"]) // 2 and len(set(cols)) == 5, [step, len(cols), len(set(cols))])
     held = [[300 + 10 * i, 400 + (3 if i % 2 else 0)] for i in range(17)]
     page.evaluate("()=>{past=[];S.art=[];setPaintTool('pencil');$('rainbow').checked=false;$('straighten').checked=true;}")
     page.evaluate("""([moves,from])=>{const r=cv.getBoundingClientRect(),ev=(t,p,extra)=>new PointerEvent(t,{pointerId:1,pointerType:'mouse',clientX:p[0]+r.left,clientY:p[1]+r.top,button:t==='pointermove'?-1:0,buttons:1,...extra});
@@ -13191,9 +13207,11 @@ with page_with_hooks(HOOK) as (page, errors):
     check("every pen point: holding still still straightens the line", kind_ == ["line", 4], kind_)
     page.evaluate("()=>{setTool('paint');spiralSet(true)}")
     page.wait_for_timeout(200)
-    a, b = pen_go(by8), pen_go(each)
+    wavy = [[x + (25 if i % 4 == 2 else 0), y + (25 if i % 4 == 2 else 0)] for i, (x, y) in enumerate(arc)]
+    w8 = [wavy[1 + i:9 + i] for i in range(0, 32, 8)]
+    a, b = pen_go(w8, wavy[0]), pen_go([[m[-1]] for m in w8], wavy[0])
     page.evaluate("spiralSet(false)")
-    check("every pen point: the Curved view follows each point too (same stroke as one point a move)", a == b and len(a["p"]) > 40, [len(a["p"]), len(b["p"])])
+    check("every pen point: the Curved view follows the move's points too", len(a["p"]) > len(b["p"]), [len(a["p"]), len(b["p"])])
     # the brush window's freehand line and shape, and doodles on never-repeating tiles: the same three comparisons
     AT = """([sel,moves,from,o])=>{const el=document.querySelector(sel),r=el.getBoundingClientRect();
       const ev=(t,p,extra)=>{const e=new PointerEvent(t,{pointerId:1,pointerType:'mouse',clientX:r.left+r.width/2+p[0],clientY:r.top+r.height/2+p[1],button:t==='pointermove'?-1:0,buttons:1,bubbles:true,...extra});
@@ -13208,15 +13226,15 @@ with page_with_hooks(HOOK) as (page, errors):
     if page.evaluate("$('brushGal').hidden"):
         page.click("#brushPick")
     page.click("#makeBrush")
-    start, m8, m1, m4 = mid(60)
+    start, m8, m1, m4 = mid(150)
     for name, label in (("line", "line"), ("shape", "shape")):
         got = {}
         for key, moves, opt in (("many", m8, {}), ("each", m1, {}), ("none", m1, {"none": True}), ("ends", m4, {})):
             page.evaluate("t=>{bw.art=[];bw.tool=t;bwDraw();}", name)
             page.evaluate(AT, ["#bwCv", moves, start, opt])
             got[key] = page.evaluate("t=>t==='line'?bw.art[0].p:bw.art[0].loops[0]", name)
-        check(f"every pen point: the brush window's freehand {label} takes every point (same as one a move; without getCoalescedEvents too; more points than the frame's alone)",
-              got["many"] == got["each"] == got["none"] and len(got["many"]) > 2 * len(got["ends"]), {k: len(v) for k, v in got.items()})
+        check(f"every pen point: the brush window's freehand {label} takes the points that add shape (more than the frame's alone, no more than all; one a move as without getCoalescedEvents)",
+              got["each"] == got["none"] and len(got["ends"]) < len(got["many"]) <= len(got["each"]), {k: len(v) for k, v in got.items()})
     page.evaluate("()=>{$('brushWin').close();bwDone();}")
     page.evaluate("$('amode').click()")
     page.click('[data-akind="spectre"]')
@@ -13231,8 +13249,8 @@ with page_with_hooks(HOOK) as (page, errors):
         page.evaluate(AT, ["#ac", moves, start, opt])
         got[key] = page.evaluate("aper.data.strokes")
     size_ = {k: sum(len(q["p"]) for q in v) for k, v in got.items()}
-    check("every pen point: doodles on never-repeating tiles follow every point (same as one a move; without getCoalescedEvents too; not the same as the frame's point alone)",
-          size_["many"] > 20 and got["many"] == got["each"] == got["none"] and got["many"] != got["ends"], size_)
+    check("every pen point: doodles on never-repeating tiles follow the move's points (one a move as without getCoalescedEvents; not the same as the frame's point alone)",
+          size_["many"] > 20 and got["each"] == got["none"] and got["many"] != got["ends"], size_)
     page.evaluate("$('aclear2').click();$('amode').click()")
     check("no errors in the browser console (every pen point)", not errors, errors[:3])
 

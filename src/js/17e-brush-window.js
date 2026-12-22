@@ -234,13 +234,16 @@ function bwDown(e){
   else if(bw.tool==='can'){bw.drag=null;bwCan(e,p,c);return;}
   else if(bw.tool==='move')bw.drag={from:p,art0:bw.art,q:null};
   else bw.drag={from:p,q:null,c};
+  bw.drag.at=[e.clientX,e.clientY];   // where the freehand line is (bwMove)
   bwDraw();
 }
 function bwMove(e){
   const d=bw.drag;if(!d){bwCursor(e);return;}if(e.pointerId!==bw.by)return;if(d.sel){bwSelMove(e);return;}const p=bwToPiece(e);
   if(d.rub){bwRub(e);return;}
-  if(bw.tool==='line'||bw.tool==='shape'){   // freehand: every pen point (R4a, movesIn); bwThin drops the needless ones later
-    const to=bw.tool==='line'?d.q.p:d.q.loops[0];for(const m of movesIn(e)){const q=m===e?p:bwToPiece(m);to.push(q[0],q[1]);}}
+  if(bw.tool==='line'||bw.tool==='shape'){   // freehand: every pen point that adds shape (R4a: movesIn, penKeep in 08b)
+    const to=bw.tool==='line'?d.q.p:d.q.loops[0],many=movesIn(e),at=penSteady([d.at,...many.map(m=>[m.clientX,m.clientY])]);
+    for(const j of penKeep(at)){const q=j===many.length?p:bwToPiece({clientX:at[j][0],clientY:at[j][1]});to.push(q[0],q[1]);}
+    d.at=at[many.length];}
   else if(bw.tool==='move'){bw.art=bwMap(d.art0,(u,v)=>[u+p[0]-d.from[0],v+p[1]-d.from[1]]);}
   else if(bw.tool==='straight')d.q={k:'line',p:[d.from[0],d.from[1],p[0],p[1]],w:val('bwSize')/100,c:d.c};
   else if(bw.tool==='rect'){const [a,b]=d.from;d.q={k:'fill',loops:[[a,b,p[0],b,p[0],p[1],a,p[1]]],c:d.c};}

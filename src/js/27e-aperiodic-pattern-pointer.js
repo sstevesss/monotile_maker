@@ -60,12 +60,11 @@
     }else{
       // the line goes on into the next tile: the rest is that tile's own doodle, so every tile of its shape shows it, entering
       // at the same place on its edge (joined up only where the same tiles meet the same way, as here)
-      // every pen point of the move (R4a, movesIn); a middle one too near the last one used is passed over
+      // every pen point of the move (R4a, movesIn) that adds shape (penKeep, 08b)
       a.setTransform(1,0,0,1,0,0);
-      const many=movesIn(ev);let from=act.lastAt;
-      for(let j=0;j<many.length;j++){
-      const at=where(many[j]);if(j<many.length-1&&from&&Math.hypot(at[0]-from[0],at[1]-from[1])<PEN_GAP)continue;
-      from=at;
+      const pts=penSteady([act.lastAt,...movesIn(ev).map(where)]);
+      for(const j of penKeep(pts)){
+      const at=pts[j];
       const W=toWorld(at),L=act.lastW,n=Math.ceil(Math.hypot(W[0]-L[0],W[1]-L[1])/0.12);
       let prev=L;
       for(let i=1;i<=n;i++){
@@ -80,7 +79,7 @@
       }
       act.lastW=W;
       }
-      act.lastAt=from;clearInk();
+      act.lastAt=pts[pts.length-1];clearInk();
     }
     if(act.kind==='move')drawPan();else draw();
   };
