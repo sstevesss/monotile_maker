@@ -292,7 +292,12 @@ Owner: "new idea to add to roadmap, ball mode but with platonic solids".
 - **Scope step (S):** which of our kinds of repeat fit which solid with no break in shape or colour, and what to say for the rest; a rough picture of one solid for the owner to judge.
 - **Then the view (M):** turning it by hand, drawing and sculpting on it if the Ball's tools carry over.
 - **Then a paper kit (S-M):** solids unfold flat exactly, so they should be easier to cut and fold than the bauble (phase 22). Share its sheet, tabs and page sizes, and look at "Wrap it" (I6) first.
-- Credit: look for earlier work before building (Schattschneider and Walker's "M.C. Escher Kaleidocycles" put Escher's patterns on solids; to be checked at the source).
+- **First paper found (2026-12-22, read in part: the table and rules):** B. G. Thomas and M. A. Hann, "Fundamental Principles Governing the Patterning of Polyhedra", IASDR conference, Hong Kong (year to confirm),
+  https://www.sd.polyu.edu.hk/iasdr/proceeding/papers/Fundamental%20Principles%20Governing%20the%20Patterning%20of%20Polyhedra.pdf . It answers most of the scope step. Kinds that go round each solid regularly:
+  **tetrahedron** p2, cmm, p6, p6m; **octahedron** p3, p3m1, p31m, p6, p6m; **cube** p4, p4g, p4m; **icosahedron** p6, p6m; **dodecahedron** none as it is: they adapt the Cairo pentagon pattern.
+  The turning points must lie on the solid's corners. It is about shapes, not tile colours: whether neighbours keep different colours is ours to check.
+- To look at next: Pawley, 1962 (plane patterns on polyhedra, cited there); Schattschneider and Walker, "M.C. Escher Kaleidocycles" (not opened). The Neandertal paper itself says nothing about solids; the nearest thing it
+  cites is Kopczynski and Celinska-Kopczynska, "Conformal Mappings of the Hyperbolic Plane to Arbitrary Shapes", Bridges 2019 (not opened).
 
 ## Chapter 2 (owner, 2026-12-19)
 - Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.
