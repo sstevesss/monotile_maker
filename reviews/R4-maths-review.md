@@ -1,13 +1,15 @@
-# R4: the maths review (steps 1 to 3, 2026-12-22)
+# R4: the maths review (steps 1 to 3, 2026-12-22; second round the same day, after the owner fetched the papers)
 
 Research only: nothing in the app was changed and nothing was timed (another session was building on this computer). Steps 1 to 3 of the
-brief in `ROADMAP.md`, "R4". Still to do: the owner fetches the papers in section 5, then the best few finds are tried in small timed scripts.
+brief in `ROADMAP.md`, "R4". Still to do: the best few finds are tried in small timed scripts.
 
 ## In short
-- **Three most promising:** never-repeating tilings that never run out (W1), a push that cannot fold (W2), and disc arrangements worked out
-  on the spot, which is what phase 21's slider needs (W3).
+- **Three most promising now:** a push that cannot fold, perhaps with a rubber-like brush (W2); never-repeating tilings that never run out (W1);
+  Fit my shape by solving, then bending the drawing gently into place (W4, raised by the new papers).
+- **The disc numbers (W3)** are as good as before. They need the least testing, so they can simply be picked up in phase 21.
 - **Most of our maths is fine as it is** (section 4). The search found little that is faster; it found several things that are truer.
-- **Try first, in small timed scripts:** W1, W2, W3, then W4 (Fit my shape), which is the least certain.
+- **Try first:** one small page where the owner drags three kinds of push side by side (section 7). Then W1, W4 and W3.
+- **Second round:** seven papers read; what each gives us is in section 5, and which suit the "Neandertal method" is in section 6.
 
 How closely a source was read: **read** = the parts that matter, by the reviewer (Opus) at the source; **skimmed** = by a search helper, or only partly;
 **abstract only**; **not opened**. "Ours" = our own reasoning, not from a paper. "Counted" = a small script of ours checked it; no speed was measured.
@@ -83,9 +85,9 @@ about 100 (132 from the best spot in the patch); two more give 272,791 tiles and
 | # | What | Replaces | What we gain | Size |
 |---|---|---|---|---|
 | **W1** | **Endless never-repeating tilings** | the one fixed patch (row 19) | no more edge, however far you zoom or pan; only tiles near the screen are looked at | M |
-| **W2** | **A push that cannot fold** | the fixed half-radius step (rows 1, 2) | truer pushes near mirrors and turning points; paint and edge should agree better | S |
+| **W2** | **A push that cannot fold**, and perhaps a rubber-like brush | the fixed half-radius step (rows 1, 2) | truer pushes near mirrors and turning points; paint follows by the same formula run backwards; with rubber, paint is no longer squashed | S for no-fold, M with rubber |
 | **W3** | **Disc numbers worked out on the spot** | four stored lists of numbers (row 18) | a "how many meet" slider with many stops (phase 21a) | S |
-| **W4** | **Fit my shape by solving instead of guessing** | the random search (row 9), at least as its starting point | the best fit of each kind, not a lucky one. Trial first | M-L |
+| **W4** | **Fit my shape by solving instead of guessing**, then bending the best few | the random search (row 9), at least as its starting point | the best fit of each kind, not a lucky one, and limbs that bend instead of getting fat or thin. Trial first | M-L |
 | **W5** | **A true inset, then tiles shrunk where they lie** | corner moving (row 22) and rows by box (row 23) | no crossed tips; perhaps about twice as many tiles a sheet when the gap is small | M |
 | **W6** | **Tile STL from the true outline** | the dot picture (row 24) | clean edges, far smaller files; the kit's code already does it | S |
 | **W7** | **Hat proportions by formula** | walking through 7,921 tiles at every change | one small sum per tile; also needed if W1 is to work for the hat | S |
@@ -107,17 +109,56 @@ about 100 (132 from the best spot in the patch); two more give 272,791 tiles and
   and the rest behave like hexagons, which need three. A nice colour choice for later (S).
 - **Ammann-Beenker** needs no groups: which grid points can lie on the screen follows directly from its formula (ours; the algebra was checked by hand, not run).
 
-### W2. A push that cannot fold
-- **How.** Keep the brush as it is. Before each short step, work out how steep the added-up bumps get, and cut the step smaller until the slope is
-  safely under 1 (say 0.8). Away from mirrors nothing changes; at the worst places found (slope 3.05) it takes about four times as many steps.
-- **Why it works.** A map whose movement has a slope under 1 everywhere cannot turn over, and can always be undone.
-- **Source.** Gain and Dodgson, "Preventing Self-Intersection under Free-Form Deformation", IEEE TVCG 7(4), 2001,
-  https://people.cs.uct.ac.za/~Jgain/wp-content/papercite-data/pdf/gain2001.pdf (**read** in part: the theorem and the idea of joining many small safe moves). Its test is for another
-  kind of deformation; the slope rule for our brush is ours, and agrees with the count in 1a.
-- **Honest limits.** It does not promise a tile in one piece: cells are whole, so `tidy` stays. Pushes near mirrors will feel a little different and
-  seeded checks will need re-recording. More steps cost time where p4g is already the slowest.
-- **The bigger alternative:** von Funck, Theisel and Seidel, "Vector Field Based Shape Deformations", 2006,
-  https://people.engr.tamu.edu/schaefer/teaching/689_Fall2006/vfsd.pdf (**read** in part): the brush becomes a flow that cannot cross itself and keeps areas. A different feel; only if W2 is not enough.
+### W2. A push that cannot fold, and a rubber-like brush
+Two separate choices: **how a step is carried out** (one jump, or small parts) and **the shape of the brush** (today's bump, or rubber).
+
+**Carrying out a step without folding.** Two ways, both keep today's brush:
+- **Cut the step.** Work out how steep the added-up bumps get and cut the step until the slope is safely under 1 (say 0.8). Away from mirrors nothing
+  changes; at the steepest place found (3.06) it takes about four parts. One look at the brush per part and dot.
+- **Flow.** Let each dot drift along the brush's arrows instead of jumping. A true drift can never fold, and running it backwards takes every dot home. So
+  **one formula serves both the cells (backwards) and the paint (forwards)**, and today's hunt for the way back (`forwardOf`) is not needed. The usual careful way of drifting takes four looks per part.
+
+**The brushes.** Rubber = de Goes and James, "Regularized Kelvinlets", 2017 (**read**). It is how a sheet of soft rubber moves when pulled at one spot, as one short
+formula. Set to "cannot be squeezed", the material keeps its area everywhere.
+
+**Counted** with our own symmetry code: square kinds, N = 64, a full half-radius step, rubber set to the same apparent size. "Area" is how much a small patch of paint shrinks or grows; 1 is unchanged, below 0 is folded over.
+
+| Kind, brush radius | Brush | Steepest slope | One jump: folds, area | Drift in 2 parts: folds, area |
+|---|---|---|---|---|
+| p1, 20 | today | 0.77 | 0 of 60, 0.23 to 1.77 | 0 of 15, 0.47 to 2.11 |
+| p1, 20 | rubber | 1.06 | 0 of 60, 0.77 to 1.47 | 0 of 15, 1.00 to 1.00 |
+| pm, 20 | today | 1.54 | 17 of 60, -0.53 to 3.10 | 0 of 15, 0.23 to 4.36 |
+| pm, 20 | rubber | 2.09 | 0 of 60, 0.20 to 2.76 | 0 of 15, 1.00 to 1.00 |
+| p4g, 20 | today | 2.05 | 12 of 60, -0.54 to 3.39 | 0 of 15, 0.05 to 4.33 |
+| p4g, 20 | rubber | 2.75 | 4 of 60, -0.59 to 8.51 | 0 of 15, 1.00 to 1.00 |
+| cmm, 40 | today | 3.06 | 91 of 150, -2.14 to 5.03 | 0 of 150, 0.05 to 20.19 |
+| cmm, 40 | rubber | 2.06 | 7 of 40, -2.18 to 3.44 | 0 of 15, 1.00 to 1.00 |
+
+What this says:
+- **Near mirrors the copies add up for every brush.** Rubber alone is no cure: in one jump it folds too, though less often. The small parts are the cure.
+- **No-fold does not mean no squash.** With today's brush, drifting near a mirror still squeezes paint to a twentieth of its area, or stretches it twenty times. Rubber
+  keeps it, because copies that each keep area still keep it when added up. This is the real reason to try rubber.
+- **The grabbed point can outrun the pointer.** Close to a mirror two copies push the same way, so it moves up to twice as far as asked, with every brush. The paper's remedy
+  is a tiny sum per step (two unknowns) that makes the held point land where asked. Straight at a mirror that is impossible, so the sum needs a limit.
+- **How many parts.** There-and-back error for today's brush, in grid units: at radius 20 on p4g and cmm 0.04 with 2 parts and 0.001 with 4; at radius 40 on cmm and p4m 2 to 3 with
+  2 parts, 0.06 to 0.09 with 4, 0.003 with 8. So the number of parts must follow the slope. One part is not enough: it still folded in 13 of 150 on p4m.
+
+**What it costs.**
+- Drifting in 2 parts means 8 looks per dot where today has 1. Cutting the step means 1 to 4. Not timed.
+- Rubber never quite stops: far away it is tiny, not nothing. So every cell must ask every copy in the neighbouring repeats: 144 copies on p4g (one repeat each way), 49 on p1 (three each way), where today's brush asks
+  only the few in reach. With too few, neighbouring repeats disagree a little at the seam (0.1% of the push on p1 with three each way). As the movement repeats, it could be worked out once on half cells and
+  blended, as `artPushed` already does.
+- Use the paper's fastest-fading mix of three sizes: the plain flat formula grows without end, and the mix of two fades too slowly to add up over an endless pattern (that last point is ours).
+
+**With whole cells.** Cells still only look up where they came from, so gaps stay impossible with any brush. But no brush promises a tile in one piece: `tidy` stays. With one tile the
+tile's area never changes anyway; rubber's gain there is for the paint. **With two tiles it also stops one from eating the other** (up to rounding to whole cells). That may be unwanted when the user means to make one bigger, so today's brush should stay as a choice.
+
+**Advice.** Build no-fold whichever brush wins. Try rubber on the trial page (section 7) and let the owner's hand decide.
+
+**A home-made third brush was tried and dropped:** today's bump changed so that it keeps area and stops dead at the radius. Its slope is 2.9 even without mirrors, and up to 5.7 with them.
+
+**Other sources.** Gain and Dodgson, "Preventing Self-Intersection under Free-Form Deformation", 2001, https://people.cs.uct.ac.za/~Jgain/wp-content/papercite-data/pdf/gain2001.pdf (**read** in part: many small safe moves). Von Funck, Theisel and Seidel,
+"Vector Field Based Shape Deformations", 2006, https://people.engr.tamu.edu/schaefer/teaching/689_Fall2006/vfsd.pdf (**read** in part): the drifting idea, with an area-keeping brush; de Goes and James drift in the same way.
 
 ### W3. Disc numbers worked out on the spot
 - **How.** The stored numbers come from one small fitting problem: make the curved side of the triangle land on a straight line. The same fit in ordinary
@@ -130,15 +171,20 @@ about 100 (132 from the best spot in the patch); two more give 272,791 tiles and
 - **Cross-check.** A known closed formula (Schwarz's triangle function, https://en.wikipedia.org/wiki/Schwarz_triangle_function, **skimmed**) gave the same first four numbers as
   ours to between 6e-11 and 3e-6. The formula itself loses accuracy with more terms, so the small fit is the better way.
 
-### W4. Fit my shape by solving
-- **How.** For a fixed kind of repeat, every tile outline of n points is a mix of a few basic outlines. The best mix for a given shape can be solved for directly;
-  Nagata and Imahori bring the last step down to a 2 x 2 problem. Only where the corners go along the outline must still be tried out.
-- **Source.** Nagata and Imahori, "An Efficient Algorithm for the Escherization Problem in the Polygon Representation", arXiv 1912.09605 (2019; Algorithmica 2020),
-  https://arxiv.org/abs/1912.09605 (**read**: method, timings, results). Code: https://github.com/nagata-yuichi/EscherTiling, C++, **MIT** (licence file seen). Nothing copied.
-- **Their times** (C++): every corner placing in nine general kinds, 0.55 s for 60 points, 9 s for 120. Ours takes about half a second for all kinds, so the
-  gain is a better answer, **not speed**.
-- **Honest limits.** The solved outline can cross itself and must then be thrown away; it must be put back on our cells; their kinds must be matched to ours;
-  only one tile. Compare by our own "alike" score on ten shapes before building anything.
+### W4. Fit my shape by solving, then bending
+- **The idea** (Koizumi and Sugihara 2011, **read**): for a fixed kind of repeat, all tile outlines of n points form one flat "space of tileable shapes". The best tile is the shadow of the wanted shape
+  on that space: one multiplication with a table that belongs to the kind.
+- **Doing it fast** (Nagata and Imahori, arXiv 1912.09605, https://arxiv.org/abs/1912.09605, **read**): try every placing of the corners along the outline. C++: 0.55 s for nine general kinds with 60 points, 9 s with 120. Ours takes about
+  half a second for all kinds, so the gain of this part is a better answer, **not speed**.
+- **Bending instead of squashing** (Nagata and Imahori 2021, **read**). The plain fit makes limbs fat, thin or ragged. Here the shape is filled with small triangles that each want to keep their form but may turn, so a tail can swing while its tip
+  stays sharp. For each placing: solve, turn the triangles, solve again, three times. In their questionnaire (13 people), results that also looked at the inside of the shape won for all six animals; the turning version won for four of them.
+- **Their times** for the bending version: 58 to 405 s, with 88 to 144 points and 50,000 placings. Far too slow to do live. But that is about a thousandth of a second a placing at 88 points (45 s for 50,000, from their table).
+- **So for us:** find good placings with the quick fit, then bend only the best 20 or so. Their own examples do this too: a tile picked by eye is improved at the same placing. The risk: placings that need a big bend score badly in the quick round and are missed,
+  which is what they saw. Comparing the direction of the edges instead of the places of the points makes a better quick round.
+- **With whole cells.** The solved outline must be put back on our cells, so details smaller than a cell are lost; then the present grow and tidy steps finish it. A solved outline can cross itself and is then thrown away.
+- **Marking what matters** (a face): the method already gives each point a weight, so the paper we could not find is not needed for this.
+- **Costs.** A small equation solver, filling a shape with triangles, and matching their nine kinds to ours. Code: https://github.com/nagata-yuichi/EscherTiling, **MIT** (licence file seen). Nothing copied.
+- **Two tiles:** see M6. **Trial:** ten shapes, scored by our own "alike" measure and by eye, before building anything.
 
 ### W5. A true inset, then tiles shrunk where they lie
 - **Inset.** Chen and McMains, "Polygon Offsetting by Computing Winding Numbers", 2005, https://mcmains.me.berkeley.edu/pubs/DAC05OffsetPolygon.pdf (**read**: the method). Move every edge
@@ -165,12 +211,14 @@ vectors per tile. The same idea is used in R. Reusser, "Rendering the Aperiodic 
 | M2 | **"Simple point" test**: a cell may change hands only if a look at its eight neighbours says that both tiles stay whole. Topology-preserving ICTM, Deng and others 2025, https://arxiv.org/abs/2503.17792 (**read** in part, two regions only); several regions: Dupas, Damiand, Lachaud 2009, free at https://hal.science/hal-00413691 (**not opened**) | rows 3, 4 | One cell changes in every copy at once, so places near turning points need care; each grid needs its own table. After W2 it may not be needed | M |
 | M3 | **Smoothing that does not shrink**: follow each averaging round with a slightly stronger one backwards (for our 1-2-1 about -0.526). Taubin, "A Signal Processing Approach to Fair Surface Design", 1995, https://faculty.cc.gatech.edu/~jarek/graphics/papers/09FairingTaubin.pdf (**read**) | row 6 | Changes how saved designs look, so only as a new choice. Does not stop crossings | S |
 | M4 | **Averaging rounds with a better factor** (row 13). For a tile n cells across, about 2/(1+sin(pi/n)) instead of 1.7 (standard theory; the arithmetic was checked) | row 13 | At 64 across only about 3% of the slowest error is left today; at 126 across about 41%. So only very wide tiles gain. Changes paint slightly | S |
-| M5 | **Bending photos**: moving least squares, Schaefer, McPhail, Warren 2006, https://people.engr.tamu.edu/schaefer/research/mls.pdf (**read** in part). A short formula per point, nothing to solve | row 21 | For phase 12 version B. It can fold ("ghosts"), and it does not know the tile's edge. The bend we already have for strokes may do | M |
-| M6 | **Fitting two shapes at once**, Nagata and Imahori 2024, free at https://tokushima-u.repo.nii.ac.jp/record/2000074/files/acmtg_43_2_18.pdf (**read** in part); code MIT by its GitHub page | two tiles | Theirs takes from about 12 minutes to more than two hours on one processor core | L |
+| M5 | **Bending photos** (phase 12 version B). After a **push**: keep a coarse mesh on the photo and send its corners through the same push formula as the paint. After **Smooth or Fit**: the many-small-steps mean value map of Schneider, Hormann and Floater 2013 (**read**), asked only at the mesh corners. Moving least squares (Schaefer and others 2006, https://people.engr.tamu.edu/schaefer/research/mls.pdf, **read** in part) falls back to third choice: it can fold and does not know the tile's edge | row 21, later row 13 | Belongs to phase 12B. See sections 5 and 6 | M |
+| M6 | **Fitting two shapes at once**, Nagata and Imahori 2024 (**read**, except the last appendix), free at https://tokushima-u.repo.nii.ac.jp/record/2000074/files/acmtg_43_2_18.pdf; code MIT by its GitHub page | our two-tile families | **It does suit them:** it cuts one repeating tile in two along a free line, which covers every pattern in which both tiles have one way of sitting and occur equally often. Matching to our kinds was not worked out. Slow: 24 minutes to 2.7 hours on one core (4 to 29 minutes on many). The special case in which the two only touch each other (Escher's angels and devils) picks its placings in 8 s and needs shapes that suit each other. After W4, and perhaps that case first | L |
 | M7 | **Curves by area and balance point**: Raph Levien 2021, https://raphlinus.github.io/curves/2021/03/11/bezier-fitting.html (**read**); code kurbo, Apache-2.0 or MIT (**skimmed**) | row 7 | Finds the best curve where ours may stop at the second best, but he warns that the points can jump. Only if traced curves look poor | M |
 | M8 | **Exact distance map**, Felzenszwalb and Huttenlocher 2012, https://cs.brown.edu/people/pfelzens/papers/dt-final.pdf (**read** in part) | row 9 | Easy and exact, but probably invisible in the result. Drop if W4 is built | S |
 | M9 | **Glow by shrinking and enlarging**, Bjorge 2015 (**skimmed**), https://community.arm.com/cfs-file/__key/communityserver-blogs-components-weblogfiles/00-00-00-20-66/siggraph2015_2D00_mmg_2D00_marius_2D00_notes.pdf | row 15 | Made for graphics cards, while ours is slow only without one | M |
 | M10 | **Fill that closes gaps**, Fourey, Tschumperle, Revoy 2018, https://gmic.eu/publications/vmv18.pdf (**skimmed**) | row 16 | Only if leaking fills bother anyone | M |
+
+| M11 | **Thinning a line without letting it cross a neighbour**, Saalfeld 1999 (**read**): look only at points inside the outer hull of the piece being thinned, and add points back while one is on the wrong side | lines we thin, such as traced fills | Not for "Smooth edges" (row 6): that averages points and does not drop them. Only if thinned lines are ever seen to cross | S |
 
 ## 4. Not for us, and what is fine as it is
 **What we have is fine:** symmetry look-up (a table is as simple and fast as it gets; one search, nothing better found), turning points and mirrors, spiral and
@@ -187,25 +235,55 @@ ball, stroke trimming, bending doodles, the outline walk, the smooth step (with 
 - Straight skeletons for the inset: much harder than W5 for the same result.
 - Theory of perfect colourings (Frettloeh, arXiv 0807.4630, abstract only): asks another question than "do neighbours differ".
 
-## 5. Wish list for the owner
-Papers with no free copy found. Save them in `D:\html tools\monotile_process_archive\papers\`. **None is needed to start:** W1 to W7 rest on sources that are already open.
-Titles, years and DOIs were checked in the Crossref register, except where noted.
+## 5. The owner's papers: what each one gives us
+The owner found six of the seven, plus a follow-up. They stay outside the repository; nothing here is quoted from them. All seven were **read** from start to end as text, except the last appendix of the two-shape paper; the
+pictures and the extra online material were not looked at.
 
-| # | Paper | Link | What we hope it holds | Matters |
-|---|---|---|---|---|
-| 1 | Nagata, Imahori, "Escherization with Large Deformations Based on As-Rigid-As-Possible Shape Modeling", 2021 | https://doi.org/10.1145/3487017 | the better version of W4: bends the shape naturally, so animals keep their look | High if W4 goes ahead |
-| 2 | de Goes, James, "Regularized Kelvinlets: Sculpting Brushes Based on Fundamental Solutions of Elasticity", 2017 | https://doi.org/10.1145/3072959.3073595 | brush formulas (grab, twist, pinch) that behave like soft rubber, and when they do not fold. May open for free in a normal browser; it refused our tool | Medium |
-| 3 | Schneider, Hormann, Floater, "Bijective Composite Mean Value Mappings", 2013 | https://doi.org/10.1111/cgf.12180 | bending the inside of a tile with a promise of no folds: strokes and photos | Medium, for phase 12 version B |
-| 4 | Chen, Lu, Chen, Ruchala, Olivera, "A simple fixed-point approach to invert a deformation field", Medical Physics, 2007 (issue of 2008) | https://doi.org/10.1118/1.2816107 | a simpler way back for strokes, with the exact condition for when it works | Medium to low |
-| 5 | Saalfeld, "Topologically Consistent Line Simplification with the Douglas-Peucker Algorithm", 1999 | https://doi.org/10.1559/152304099782424901 | a quick test that thinning an edge never makes it cross a neighbour | Low |
-| 6 | Koizumi, Sugihara, "Maximum Eigenvalue Problem for Escherization", 2011 | https://doi.org/10.1007/s00373-011-1022-5 | the origin of W4, for a correct credit; the method is retold in the open paper | Low |
-| 7 | Imahori, Kawade, Yamakata, "Escher-like Tilings with Weights", 2016 | https://doi.org/10.1007/978-3-319-48532-4_12 | letting the important parts of a shape (a face) count for more | Low |
+| Paper | Replaces | We gain | It costs | Whole cells | Still advised? |
+|---|---|---|---|---|---|
+| **de Goes, James 2017**, rubber-like brushes, https://doi.org/10.1145/3072959.3073595 | the bump in `field` (row 1) | paint keeps its area; a softer feel; twist and pinch brushes from the same family | more copies to add up; no sharp edge to the brush | fine: cells look up where they came from | **Yes, as a trial** (W2) |
+| **Schneider, Hormann, Floater 2013**, no-fold maps from outline to outline, https://doi.org/10.1111/cgf.12180 | matching and averaging when paint follows Smooth or Fit (row 13); photos | a smooth map that follows the edge exactly, in small steps, halving a step whenever it would fold | every dot weighs every outline corner, in every step. The promise is proved only for tiles without dents; for others they have tests, not a proof. The old and new outline need partner points, and the ones in between must not cross themselves | works on the outline, not on cells | **For photos, yes** (M5). For paint not now |
+| **Nagata, Imahori 2021**, bending fit, https://doi.org/10.1145/3487017 | the random search (row 9) | natural-looking tiles from difficult shapes | a solver; seconds to minutes if done in full | outline first, then back onto cells | **Yes, more than before** (W4) |
+| **Nagata, Imahori 2024**, two shapes, https://doi.org/10.1145/3638048 | nothing; new | two drawings that tile together | minutes to hours in full | same | **Later** (M6) |
+| **Chen and others 2008**, the way back by plain repeating, https://doi.org/10.1118/1.2816107 | Newton's method in `forwardOf` (row 2) | much simpler: look, move, look again. It surely works when the slope is under 1, which is just what W2 arranges | nothing, but only after W2 | about paint only | **Yes, if W2 cuts steps**; not needed if W2 drifts |
+| **Koizumi, Sugihara 2011**, https://doi.org/10.1007/s00373-011-1022-5 | nothing by itself | the clearest explanation of W4's core, and the right people to credit | nothing | same as W4 | As the source to credit |
+| **Saalfeld 1999**, https://doi.org/10.1559/152304099782424901 | nothing today | a safety test for thinning lines | little | about lines only | **No**, unless a fault shows (M11) |
 
-Seven, not ten: the others wanted turned out to be free.
+**Counted for the plain way back**, with today's brush at radius 40 on p4g: with whole steps 799 of 8,640 points never settle; with steps cut in four all settle, in 5 rounds on average and 21 at most. On p1 all settle even with whole steps (8.5 rounds on average).
 
-## 6. Which to try first, and what was not checked
-**Trials, in this order** (small scripts, timed when nobody else is building): **W2** (count folds and time a push on p4g and cmm pairs, before and after), **W1** (time a frame
-at zoom 6 and 26 against today), **W3** (time the fit; look at three new arrangements), **W4** (ten shapes, our "alike" score against theirs). W6 and W7 need no trial.
+**Still missing:** Imahori, Kawade, Yamakata, "Escher-like Tilings with Weights", 2016, https://doi.org/10.1007/978-3-319-48532-4_12. **No need to look further:** the 2021 method already has a weight for each point. The two-shape paper names
+weights as an earlier extension by the same group, but itself builds mainly on the 2021 paper.
+
+## 6. The "Neandertal method": do the hard sum once, then one smooth formula per dot
+
+| Where | Which paper gives it | How well it fits |
+|---|---|---|
+| **Push** | Rubber brush | **Very well.** Per short step: one tiny sum (two unknowns), then one formula per copy and dot. Today's bump has this form too; rubber costs more copies but asks for no big solve |
+| **Paint following a push** | the drift in the rubber paper; Chen as the plain alternative | **Very well.** The push is already a short list of steps. Run forwards it moves the paint, run backwards it finds the cells. Nothing is fitted afterwards |
+| **Paint following Smooth, Fit, Curves** | Schneider | **Only half.** It is a formula and needs no solve, but the list is as long as the outline (hundreds of corners), times the number of steps. What we have (solve once on the cells, then look up) is closer to the method. Keep it; M4 makes it settle better |
+| **Bending photos** | after a push the push's own list; after other changes Schneider at mesh corners | **Well.** The hard part is done at a few hundred mesh corners, and drawing the photo is then plain triangles |
+| **Fit my shape** | Koizumi for the table per kind; Nagata 2021 for one table per wanted shape | **Well.** One table per kind can be kept for good and one per drawing is made once. Each placing is then a small sum; the bending version repeats it three times |
+| **Disc (W3)** | none of these; our own finding | **Very well.** Twelve numbers per arrangement, then one short series per dot |
+
+A warning about photos: many pushes make a long list. Store the bent mesh in the file, not the history of pushes.
+
+## 7. The push trial page (an outline; not built)
+**Purpose:** let the owner feel three pushes and let us time them, before the app is touched. One loose page outside the app, size S.
+
+- **Three pushes, one key each:** 1 today's, 2 no-fold (same brush), 3 rubber (no-fold as well). All set to the same apparent size, so that the feel is compared and not the size.
+  Number 2 has a small switch: "cut steps" or "drift".
+- **The pattern:** our own `field`, symmetry and look-up code, copied from the build, so that the page tells the truth about the app. Kinds to choose: p1 (no mirrors), p2, pm, cmm and p4g, plus a pair of tiles on cmm. Detail 64 and one finer.
+- **On the tile:** a fine check pattern, a few brush strokes and a face, as squashing shows best on those. A switch colours the places that are squeezed (blue), stretched (red) or folded (black).
+- **Same drag for all three:** the page records a drag. "Play again" runs it with each push, and "Side by side" shows the three results next to each other. A set of ten stored drags, five of them beside mirrors, gives fair timings.
+- **Extra switches:** held point stays under the pointer (yes or no); how far rubber may be squeezed (from "not at all" to "freely").
+- **Numbers on screen:** time per frame (middle value and the slow 5%), looks per dot, folded places, smallest and largest area change, cells `tidy` had to repair, size of each tile before and after, and how far paint lands from its cell edge.
+- **Questions for the owner:** Which feels best far from mirrors? Beside one? Is it nice or annoying that rubber also moves things a little outside the ring? With two tiles: do you miss making one bigger?
+- **When it wins:** no-fold must show no black places in the ten drags and keep the slow 5% of frames under 16 ms (p4g is the hard one). Rubber must keep that speed too, and the owner must prefer it by feel.
+- **Not in it:** triangle grids, strips, the Spiral view, saving. Those come when one is chosen.
+
+## 8. Which to try first, and what was not checked
+**Trials, in this order** (small scripts, timed when nobody else is building): **W2** (the page above), **W1** (time a frame at zoom 6 and 26 against today), **W4** (quick fit, then bend the best 20, on ten shapes; count how often the winner comes from outside the quick
+top 20), **W3** (time the fit; look at three new arrangements). W6 and W7 need no trial.
 
 **A question of credit for the owner.** Our spectre file (21) lists the rules in the same order and form as Craig Kaplan's `spectre.js`
 (https://cs.uwaterloo.ca/~csk/spectre/spectre.js), which carries no licence line; the source package on his page is BSD-3 according to `reviews/18-explore-literature.md`. The rules themselves are
@@ -213,6 +291,8 @@ in the paper we credit. If parts of our file did come from that code, the BSD-3 
 
 **Not checked**
 - **No speed at all.** Every gain in speed above is a guess until timed. To time later: rows 3, 5, 6, 7, 8, 10, 16, 18, 22, 23 and 24, and drag frames on pairs near mirrors.
+- The push counts in W2 use only 15 to 150 random grabs, one short step each, on a few square kinds. A long drag, a real tile's edge and the feel of rubber were not tried.
+- None of the papers' own programs were run, and their claims about looks are theirs. "About a thousandth of a second a placing" is worked out from their table for C++; the speed in a web page is unknown.
 - How often a folding step leads to something a person can see. Folds were counted on square kinds only, not on triangles, fine grids or strips.
 - Whether pushed designs really get touching copies of one colour (M1).
 - W1 for hat, Penrose, kite and dart and the bee: only the spectre was walked. Kite and dart was left out of the reach table too.
