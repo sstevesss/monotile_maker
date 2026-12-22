@@ -15,6 +15,8 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 2. **I15 step 1, a Text tool: built, picky-artist pass and one fix pass done 2026-12-22, all 1,956 checks passed, pushed 2026-12-22.** CODE-NOTES "I15 step 1". Weak: Fit tile uses the tile's surrounding rectangle; Round looks like Plain on Windows; Text is hard to find on a phone. **Next: strips, below.**
 
 ## In hand (2026-12-23)
+- **Paused at the usage limit, 2026-12-23: strips step 2** (all seven kinds; plan `reviews/18d-strips-step2-plan.md`). Built and committed on local `main`, **not pushed**. The planner has read the main code changes and six pictures: no faults seen.
+  **Left, in this order:** picky-artist look (also night tiles, Look, Metamorphosis, and Stretch on a jump, where the row may sit off centre until Fit), one fix pass, the full `check.py` once, push. For this strips job the owner said on 2026-12-23, before going to work: "just push stuff as you deem fit".
 - **R4a, every pen point and tiles without hairlines: built, tried by the owner ("looks great!") and pushed 2026-12-23.** Full checks 2026-12-23: 1,977 passed, 2 failed; both were the intended change at tile edges (old paintings: no changed pixel further than 1.5 px from an outline; reference re-recorded, the filled-tile limit reworded) and both parts pass now. The never-repeating editor keeps its hairline (CODE-NOTES R4a).
   To try: draw fast curves and straight lines with the pencil, Rope and vine; zoom in where tiles meet.
 - **Strips, step 2: built 2026-12-23, on this computer only, waiting for the planner's full check run and the owner's try.** All seven kinds; CODE-NOTES "Phase 18d step 2". To try: Repeat, Strips; push tops; paint a letter; Fit after a tall spike.
