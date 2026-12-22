@@ -13162,7 +13162,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("every pen point: without getCoalescedEvents one point a move gives the same recipe, and a move of 8 still draws (its last point)", none_ == single_ and len(none4["p"]) == 10, [len(none_["p"]), len(none4["p"])])
     pen_go(each)
     page.evaluate("window.__base=S.art[0]")
-    for t, js in (("erase", "S.art=[__base]"), ("vine", ""), ):
+    for t, js in (("erase", "S.art=[__base]"), ("vine", ""), ("pattern", "curBrush=READY[0][1]")):
         a, b = pen_go(by8, tool_=t, js=js), pen_go(each, tool_=t, js=js)
         check(f"every pen point: the same for the {t} tool", a == b and len(a["p"]) == 66, [len(a["p"]), len(b["p"])])
     a, b = pen_go(by8, js="$('steady').value=40"), pen_go(each, js="$('steady').value=40")
@@ -13194,6 +13194,46 @@ with page_with_hooks(HOOK) as (page, errors):
     a, b = pen_go(by8), pen_go(each)
     page.evaluate("spiralSet(false)")
     check("every pen point: the Curved view follows each point too (same stroke as one point a move)", a == b and len(a["p"]) > 40, [len(a["p"]), len(b["p"])])
+    # the brush window's freehand line and shape, and doodles on never-repeating tiles: the same three comparisons
+    AT = """([sel,moves,from,o])=>{const el=document.querySelector(sel),r=el.getBoundingClientRect();
+      const ev=(t,p,extra)=>{const e=new PointerEvent(t,{pointerId:1,pointerType:'mouse',clientX:r.left+r.width/2+p[0],clientY:r.top+r.height/2+p[1],button:t==='pointermove'?-1:0,buttons:1,bubbles:true,...extra});
+        if(o.none)Object.defineProperty(e,'getCoalescedEvents',{value:undefined});return e;};
+      el.dispatchEvent(ev('pointerdown',from));
+      for(const m of moves)el.dispatchEvent(ev('pointermove',m[m.length-1],o.none?{}:{coalescedEvents:m.map(p=>ev('pointermove',p))}));
+      el.dispatchEvent(ev('pointerup',moves[moves.length-1][moves[moves.length-1].length-1]));}"""
+    def mid(r_):
+        a_ = [[r_ * _m.cos(_m.pi / 2 * i / 32) - r_ / 2, r_ * _m.sin(_m.pi / 2 * i / 32) - r_ / 2] for i in range(33)]
+        return a_[0], [a_[1 + i:9 + i] for i in range(0, 32, 8)], [[q] for q in a_[1:]], [[a_[8 + i]] for i in range(0, 32, 8)]
+    page.click("#magicBtn")
+    if page.evaluate("$('brushGal').hidden"):
+        page.click("#brushPick")
+    page.click("#makeBrush")
+    start, m8, m1, m4 = mid(60)
+    for name, label in (("line", "line"), ("shape", "shape")):
+        got = {}
+        for key, moves, opt in (("many", m8, {}), ("each", m1, {}), ("none", m1, {"none": True}), ("ends", m4, {})):
+            page.evaluate("t=>{bw.art=[];bw.tool=t;bwDraw();}", name)
+            page.evaluate(AT, ["#bwCv", moves, start, opt])
+            got[key] = page.evaluate("t=>t==='line'?bw.art[0].p:bw.art[0].loops[0]", name)
+        check(f"every pen point: the brush window's freehand {label} takes every point (same as one a move; without getCoalescedEvents too; more points than the frame's alone)",
+              got["many"] == got["each"] == got["none"] and len(got["many"]) > 2 * len(got["ends"]), {k: len(v) for k, v in got.items()})
+    page.evaluate("()=>{$('brushWin').close();bwDone();}")
+    page.evaluate("$('amode').click()")
+    page.click('[data-akind="spectre"]')
+    page.wait_for_timeout(200)
+    to_doodle(page)
+    page.evaluate("setPaintTool('pencil');setSlider('azoom',40)")
+    start, m8, m1, m4 = mid(150)
+    got = {}
+    for key, moves, opt in (("many", m8, {}), ("each", m1, {}), ("none", m1, {"none": True}), ("ends", m4, {})):
+        page.evaluate("$('aclear2').click()")
+        page.wait_for_timeout(100)
+        page.evaluate(AT, ["#ac", moves, start, opt])
+        got[key] = page.evaluate("aper.data.strokes")
+    size_ = {k: sum(len(q["p"]) for q in v) for k, v in got.items()}
+    check("every pen point: doodles on never-repeating tiles follow every point (same as one a move; without getCoalescedEvents too; not the same as the frame's point alone)",
+          size_["many"] > 20 and got["many"] == got["each"] == got["none"] and got["many"] != got["ends"], size_)
+    page.evaluate("$('aclear2').click();$('amode').click()")
     check("no errors in the browser console (every pen point)", not errors, errors[:3])
 
 # ----- preview card (I11): the link-preview tags and the picture files they point at
