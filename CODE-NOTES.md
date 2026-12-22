@@ -1072,15 +1072,22 @@ Two kinds of one-way repeat with a free top and bottom (Conway's hop `p111` and 
 bar (`#spInfo`, hidden at 700 px and narrower). In `MOVERS`. README has the same list: change both together (the check part `further reading` compares the links and counts 14). Every name, year and link was opened on 2026-12-20; the thesis title is the one on its title page ("Creation of...", the library record says "Creating").
 A new idea used in the app gets an entry here (rule in CLAUDE.md).
 
-## Every pen point (R4a, job 1; plan `reviews/R4a-pen-points-and-seams-plan.md`)
-Freehand lines (pencil, eraser, vine, pattern brush), never-repeating doodles (27e) and the brush window's freehand line take every
-position in `getCoalescedEvents()` (`movesIn`, 17; MDN, a browser feature, no code used). `paintMove(g,mid,later)`: a middle point
-under `PEN_GAP` (1.5 flat screen px) from the last kept is not stored unless pen pressure changed the width; a move's last point
-always is, so one event a move stores what it did before. Rainbow steps once a move. Speckle, shapes and other tools: once a move.
-Measured 2026-12-23 (headless, old and new page alternating; 60 / 240 / 1000 points a second): normal stroke p95 15.6 / 10.8 / 10.4 ms
-(before 15.0 / 10.6 / 9.7), saved 3.4 / 5.7 / 7.1 KB (before 3.4). Long scribble p95 10.9 / 15.3 / 17.7 ms (before 11.7 / 10.8 / 17.3),
-saved 5.0 / 16 / 24 KB (before 5.0). A pointer that sends 60 a second gains and costs nothing.
-Job 2 (no hairlines between tiles), tried 2026-12-23: **not on main**; the change is on local branch `r4a-hairlines`. Fills
-added with `lighter` (no line round a tile; the Old painting in a second pass) are clean, Metamorphosis included, and faster with a
-graphics card (busy p6m redraw 10.4 to 6.8 ms), but 1 to 2 ms slower without one (p6 plain 9.3 to 10.9 ms, p6m painted 43 to 45),
-so the plan's "no slower" is not met. One joined path per colour was slower still. The never-repeating editor was not tried.
+## Every pen point, and tiles without hairlines (R4a; plan `reviews/R4a-pen-points-and-seams-plan.md`)
+**Pen points.** Freehand lines (pencil, eraser, vine, pattern brush), never-repeating doodles (27e) and the brush window's freehand
+line and shape take every position in `getCoalescedEvents()` (`movesIn`, 17; MDN, a browser feature, no code used). A move's last
+point is always stored; a middle one only when it adds shape (`penKeep`, 08b): more than `PEN_TOL` (1.2 px) off the straight line
+(or a pressure width off the straight blend), and `PEN_MIN` (3 px) from kept neighbours. `penSteady` first averages shake out of
+points closer than `PEN_AVG` (6 px). The first try kept every point 1.5 px from the last: the hand's shake and the pixel staircase
+made lines ripple and pattern brushes break into shards. Now a straight or slow line stores what it did before; the check is in
+`# ----- every pen point` (stored length of a shaky straight line within 0.03 of the frame's points alone). `paintMove(g,mid,later)`
+gathers a move's points in `drag.move`; `strokeTo` adds each kept one. Rainbow steps once a move; Speckle and shapes once a move.
+Measured 2026-12-23 (headless, old and new page alternating; 60 / 240 / 1000 points a second): normal stroke p95 10.9 / 10.6 /
+11.5 ms (before 9.9 / 10.1 / 10.0), long scribble 13.2 / 18.1 / 14.8 ms (before 10.4 / 17.0 / 16.0), saved sizes as before
+(3.4 and 5.0 KB; these strokes are gentle, so no middle point was needed). A tight fast circle (about 1900 px/s) keeps 36 points for 20.
+**No hairlines (job 2).** Merged to main 2026-12-23 (8ba1ff1): `render` (07) adds the tile fills with `lighter`, no line round a
+tile; the Old painting is a second pass. Metamorphosis is clean too. With a graphics card faster (busy p6m redraw 10.4 to 6.8 ms),
+without one 1 to 2 ms slower (accepted). One joined path per colour was slower still.
+**Never-repeating editor: tried, left as it was** (`paintTiles`, 27b, keeps its hairline). `lighter` fills with the background laid
+under (`destination-over`) are far cleaner (hat, Penrose, kite, bee: no see-through or bright dots), but without a graphics card a
+full redraw at 1600 x 900 is much slower (hat 5 to 10 ms, Penrose 16 to 24, bee 7 to 12 at zoom 26); `lighter` itself is most of it.
+Spectre also needs a finer thinned outline there (`lighter(x,0.35/(s*k))` leaves slivers up to 0.35 px), which costs more again.

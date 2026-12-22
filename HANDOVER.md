@@ -15,10 +15,9 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 2. **I15 step 1, a Text tool: built, picky-artist pass and one fix pass done 2026-12-22, all 1,956 checks passed, pushed 2026-12-22.** CODE-NOTES "I15 step 1". Weak: Fit tile uses the tile's surrounding rectangle; Round looks like Plain on Windows; Text is hard to find on a phone. **Next: strips, below.**
 
 ## Paused 2026-12-22 (usage limit)
-- **In hand:** every pen point, then tiles without hairlines: plan `reviews/R4a-pen-points-and-seams-plan.md`, one Sonnet builder. Job 1 is built and committed (add9032, not pushed): its new checks and the golden paint part pass.
-  **Left for job 1:** speed and saved size after (before: scribble p95 10.3 / 11.5 / 14.3 ms and about 5.0 KB, normal stroke 14.1 / 11.2 / 11.3 ms and 3.4 KB, at 60 / 240 / 1000 points a second;
-  script `meas.py` and `old.html` in the session's scratchpad folder `r4a`, or make them again with `git show 7c4a512:index.html`); checks for pattern brushes, the brush window and never-repeating doodles. **Job 2 is not started.**
-- **Then:** check the result, picky-artist look, full checks once, the owner tries it, push. After that: strips, or the push trial page if the owner prefers.
+- **R4a, every pen point and tiles without hairlines: built on local `main`, not pushed.** Waiting for the full checks and the owner's try. The never-repeating editor keeps its hairline (CODE-NOTES R4a).
+  To try: draw fast curves and straight lines with the pencil, Rope and vine; zoom in where tiles meet.
+- **Then:** full checks once, the owner tries it, push. After that: strips, or the push trial page if the owner prefers.
 - **Planned, not started (owner, 2026-12-22):** the lightning review, `reviews/R4b-lightning-review-plan.md`; before phase 21 (owner agreed 2026-12-23).
 - Branch `claude/magic-eye-test-86e600` has one unmerged note (42a7b2d: view on screen with a size control), wanted for 19b.
 
