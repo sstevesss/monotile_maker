@@ -75,6 +75,7 @@ function svgRec(g,X,B,part,col){
     if(g.gr)return gradSvg(g,X,B,d,'gr'+(svGradN++));  // P6.5 (08d)
     return `<path d="${d}" fill="${c}" fill-rule="evenodd"/>`;
   }
+  if(k==='text')return textSvg(g,X,B,c);  // 08l
   const m=frameOf(g,X,B);
   if(k==='rect'||k==='ellipse')return `<path d="${svD(SV_UNIT[k],m)}" fill="${g.f?c:'none'}" stroke="${c}" stroke-width="${svN(g.w)}" stroke-linejoin="round"/>`;
   if(k==='stamp'){
@@ -146,7 +147,7 @@ function svgFx(g,Xs,B,body,fid){
       `<feMerge>${P.map((_,i)=>`<feMergeNode in="h${i}"/>`).join('')}<feMergeNode in="${melt?'s':'SourceGraphic'}"/>${melt?'<feMergeNode in="s2"/>':''}</feMerge></filter><g filter="url(#${fid})">${body}</g>${core}`;
   }
   const shape=svCopies(g,Xs,B,undefined,'#ffffff');
-  const k=0.25+0.75*fs,P=g.w*2.2,st=[[0,'#000000',0.42*k],[0.22,'#ffffff',0.75*k],[0.32,'#ffffff',0.15*k],[0.55,'#ffffff',0],[0.78,'#000000',0.25*k],[1,'#000000',0.42*k]];
+  const k=0.25+0.75*fs,P=fxBand(g),st=[[0,'#000000',0.42*k],[0.22,'#ffffff',0.75*k],[0.32,'#ffffff',0.15*k],[0.55,'#ffffff',0],[0.78,'#000000',0.25*k],[1,'#000000',0.42*k]];
   return body+`<linearGradient id="${fid}g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${svN(P)}" y2="0" spreadMethod="repeat" gradientTransform="rotate(-35)">`+
     st.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${svN(a)}"/>`).join('')+`</linearGradient>`+
     `<mask id="${fid}m" maskUnits="userSpaceOnUse" ${reg}>${shape}</mask><rect ${reg} fill="url(#${fid}g)" mask="url(#${fid}m)"/>`;

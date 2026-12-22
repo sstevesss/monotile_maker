@@ -39,7 +39,7 @@ function simOf(L){
 // (Lb, the same movement as drawn, is worked out from A unless given: pasting into another design gives its own, 08h)
 function affineRecipe(g,A,Lb0){
   const B=Bm(),Lm=Lb0||comp(B,comp([A[0],A[1],A[2],A[3],0,0],invA(B))),k=Math.sqrt(Math.abs(Lm[0]*Lm[3]-Lm[1]*Lm[2]));
-  const Lb=g.k==='stamp'||g.k==='photo'?simOf(Lm):Lm;  // a stamp (or a photo) is never slanted: only its turn and size follow
+  const Lb=g.k==='stamp'||g.k==='photo'||g.k==='text'?simOf(Lm):Lm;  // a stamp (or a photo, or words) is never slanted: only its turn and size follow
   const pts=p=>{const o=new Array(p.length);for(let i=0;i<p.length;i+=2){o[i]=r3(A[0]*p[i]+A[2]*p[i+1]+A[4]);o[i+1]=r3(A[1]*p[i]+A[3]*p[i+1]+A[5]);}return o;};
   const o={...g};
   if(g.p)o.p=pts(g.p);
@@ -90,7 +90,7 @@ function selSamples(g){
   else{
     const Bi=invA(Bm()),a=linOf(Bi,[g.F[0],g.F[1]]),b=linOf(Bi,[g.F[2],g.F[3]]),r=g.k==='stamp'?1.1:1;
     const at=(x,y)=>add(g.o[0]+r*(x*a[0]+y*b[0]),g.o[1]+r*(x*a[1]+y*b[1]));
-    if(g.k==='rect'||g.k==='photo')for(const [x,y] of [[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]])at(x,y);
+    if(g.k==='rect'||g.k==='photo'||g.k==='text')for(const [x,y] of [[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]])at(x,y);
     else for(let i=0;i<12;i++)at(Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6));
   }
   return out;

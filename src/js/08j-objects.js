@@ -155,12 +155,15 @@ function objKind(g){
   }
   if(g.k==='stamp')return ['stamp','Stamp'];
   if(g.k==='photo')return ['photo','Photo'];
+  if(g.k==='text')return ['text','Words'];
   if(g.k==='rect')return [g.f?'shape':'rectangle',g.f?'Filled rectangle':'Rectangle'];
   if(g.k==='ellipse')return [g.f?'shape':'ellipse',g.f?'Filled ellipse':'Ellipse'];
   if(g.k==='dots')return ['speckle','Speckle'];
   return [g.k,g.k];
 }
-const objAuto=g=>{const [w]=objKind(g),c=objColour(g);return (c?c+' ':'')+w;};
+// words are named by their first words
+const objWords=g=>{const x=g.x.replace(/\s+/g,' ').trim();return 'Text: '+(x.length>20?x.slice(0,19)+'\u2026':x);};
+const objAuto=g=>{if(g.k==='text')return objWords(g);const [w]=objKind(g),c=objColour(g);return (c?c+' ':'')+w;};
 const objCap=s=>s[0].toUpperCase()+s.slice(1);
 // the names of a layer's objects (bottom to top, as objectsOf gives them): their own, else colour and kind, numbered from the
 // bottom when the same name is there more than once

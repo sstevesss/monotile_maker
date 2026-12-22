@@ -4358,6 +4358,7 @@ function drawRec(c,g,X,B,part){
   if(k==='fill'){if(g.gr)gradFill(c,g,X,B);else c.fill(fillPath(g,X),'evenodd');return;}
   const m=frameOf(g,X,B);
   if(k==='photo'){photoDraw(c,g,m);return;}  // 08k
+  if(k==='text'){textPaint(c,g,m);return;}  // 08l
   if(k==='rect'||k==='ellipse'){const path=placed(UNIT[k],m);if(g.f)c.fill(path);c.lineWidth=g.w;c.stroke(path);return;}
   if(k==='stamp'){
     if(g.kind==='eye'){
@@ -4384,7 +4385,9 @@ let seeCanvas=null;
 var paintFx='flat';
 // how far past the stroke Neon's glow shows: about 2.5 times the wide blur (fxGlow*1.7), where it has faded to nothing
 // (speckle also gets a wide haze round the group of dots: its widest pass is 4 times the glow)
-const fxSize=g=>g.k==='dots'?2*g.r:g.w||0.5;
+const fxSize=g=>g.k==='dots'?2*g.r:g.k==='text'?textEm(g)*0.12:g.w||0.5;   // (words: about the thickness of a letter's stroke)
+// the period of Metallic's bands
+const fxBand=g=>g.k==='text'?textEm(g)*0.6:g.w*2.2;
 const fxPasses=(g,live)=>g.k==='dots'?(live?[[1,0.7],[4,0.45]]:[[1.2,0.5+0.4*(g.fs??0.5)],[0.5,0.85],[4,0.6]]):live?[[1,0.7]]:[[1.7,0.5+0.4*(g.fs??0.5)],[0.65,0.85]];
 const fxReach=(g,w)=>g.fx==='n'?w*2.5*(g.k==='dots'?4:1.7)*(0.5+1.6*(g.fs??0.5)):0;
 const fxGlow=(m,g)=>Math.max(1.5,fxSize(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*(0.5+1.6*(g.fs??0.5)));
@@ -4452,7 +4455,7 @@ function fxLay(c,src,m,g,b,live,soft){
   if(!fxCanvas)fxCanvas=document.createElement('canvas');
   if(fxCanvas.width<src.width||fxCanvas.height<src.height){fxCanvas.width=Math.max(src.width,fxCanvas.width);fxCanvas.height=Math.max(src.height,fxCanvas.height);}
   const x=fxCanvas.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='copy';x.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);
-  x.globalCompositeOperation='source-atop';const P=g.w*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*2.2,pat=bandPat(x,P,g.fs??0.5);
+  x.globalCompositeOperation='source-atop';const P=fxBand(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c)),pat=bandPat(x,P,g.fs??0.5);
   // the bands are fixed to the tile's own picture (so every copy shines alike), slanted
   const sc=Math.sqrt(Math.abs(m.a*m.d-m.b*m.c));pat.setTransform(new DOMMatrix([m.a/sc,m.b/sc,m.c/sc,m.d/sc,m.e,m.f]).rotate(-35));
   x.fillStyle=pat;x.fillRect(b[0],b[1],b[2],b[3]);x.globalCompositeOperation='source-over';
@@ -4961,7 +4964,7 @@ function screenFrame(M,ux,uy,vx,vy){
 }
 function paintDown(g){
   if(paintTool==='select'){selDown(g);return;}  // P7 (08e)
-  if(G.strip&&(paintTool==='pick'||paintTool==='fill'||paintTool==='thread')&&ownerAt(g[0],g[1]).s===AIR){say(STRIP_EMPTY);drag=null;return;}   // nothing to pick up or fill in the air (02e)
+  if(G.strip&&(paintTool==='pick'||paintTool==='fill'||paintTool==='thread'||paintTool==='text')&&ownerAt(g[0],g[1]).s===AIR){say(STRIP_EMPTY);drag=null;return;}   // nothing to pick up or fill in the air (02e)
   if(paintTool==='thread'){threadAt(g);drag=null;return;}  // P11 (08f)
   if(paintTool==='pick'){setInk(pickAt(g));setPaintTool(beforePick);if(pickFor==='stop'){pickFor=null;gradTakesInk(ink);}drag=null;return;}
   // the layer in use (P5): the Old painting only takes the eraser; a hidden layer takes nothing
@@ -4980,6 +4983,7 @@ function paintDown(g){
     if(performance.now()-t.t<500&&Math.hypot(q[0]-t.p[0],q[1]-t.p[1])<=10)return;}
   if(paintTool==='fill'){fillAt(g,drag.ink);letGoCv(fillCv);letGoCv(fillLy);return;}
   if(paintTool==='stamp'){stampAt(g);return;}
+  if(paintTool==='text'){drag.text=g;return;}  // 08l: the window opens when the press ends
   if(ownStamp()){ownStampAt(g);return;}
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
   if(paintTool==='spray'){strokeBegin(withLook({k:'dots',c:drag.ink,r:Math.max(1.5,M.s*0.35)/M.s,p:[],...(rb?{cs:[]}:{})}));sprayAt(g);return;}
@@ -5133,6 +5137,7 @@ function ownStampAt(g){
 // The end of a stroke: the recipe is settled (rounded as saved, so a reopened design is exactly the same)
 function paintUp(d){
   if(d.sel){selUp(d);return;}
+  if(d.text){textOpen(d.text,d.M);return;}  // 08l
   clearTimeout(d.holdT);
   if(paintTool==='free'&&d.art&&!d.oldOnly)freeClose(d);
   const a=d.art;if(!a)return;d.art=null;const g=a.g;delete g.live;
@@ -5151,7 +5156,7 @@ function paintUp(d){
 
 // ----- pick: the colour under the pointer -----
 let hitCtx=null;
-function hitRec(g,X,B,q){
+function hitRec(g,X,B,q,ink){   // ink: words count only on a letter (the colour picker), else anywhere in their box (Select)
   const col=i=>g.e?'erased':g.cs?g.cs[i]:g.c,near=(a,b,r)=>{
     const vx=b[0]-a[0],vy=b[1]-a[1],L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((q[0]-a[0])*vx+(q[1]-a[1])*vy)/L)):0;
     return Math.hypot(q[0]-a[0]-t*vx,q[1]-a[1]-t*vy)<=r;};
@@ -5163,6 +5168,7 @@ function hitRec(g,X,B,q){
   if(g.k==='fill')return h.isPointInPath(fillPath(g,X),q[0],q[1],'evenodd')?g.gr?gradAt(g,X,q):col(0):null;
   const m=frameOf(g,X,B),det=m.a*m.d-m.b*m.c,dx=q[0]-m.e,dy=q[1]-m.f,u=[(m.d*dx-m.c*dy)/det,(-m.b*dx+m.a*dy)/det];
   if(g.k==='photo')return photoSample(g,u);  // 08k
+  if(g.k==='text')return Math.abs(u[0])<=1&&Math.abs(u[1])<=1&&(!ink||textInkAt(g,m,q))?col(0):null;  // 08l
   if(g.k==='stamp'){
     if(g.kind==='eye'){if(Math.hypot(u[0]-Math.cos(g.a)*0.3,u[1]-Math.sin(g.a)*0.3)<=0.42)return '#000000';const d=Math.hypot(u[0],u[1]);return d<=0.85?'#ffffff':d<=1?'#000000':null;}
     const path=placed(UNIT[g.kind],m);
@@ -5180,7 +5186,7 @@ function pickAt(g){
   for(let li=Ls.length-1;li>=0;li--){
     const la=layerArt(S.art,Ls[li].id);
     find:for(let i=la.length-1;i>=0;i--){const r=la[i];if(r.s!==o.s)continue;
-      for(const J of innerMaps()){const hit=hitRec(r.g,comp(B,comp(J,r.T)),B,q);if(hit){if(hit==='erased')break find;return hit;}}}
+      for(const J of innerMaps()){const hit=hitRec(r.g,comp(B,comp(J,r.T)),B,q,true);if(hit){if(hit==='erased')break find;return hit;}}}
   }
   const {s,t:tt,i}=probe(g),v=i>=0&&S.paint[s]&&!oldOf(S).hide?S.paint[s][i]:0;
   return v?pal[v]:colour(s,tt).toLowerCase();
@@ -5477,7 +5483,7 @@ function moveParts(g,fwd,smooth){
     if(g.gr){const a=fwd(g.gr[0],g.gr[1]),b=fwd(g.gr[2],g.gr[3]);o.gr=[r3(a[0]),r3(a[1]),r3(b[0]),r3(b[1])];}
   }else{
     const c=fwd(g.o[0],g.o[1]);o.o=[r3(c[0]),r3(c[1])];
-    if(g.k==='stamp'||g.k==='photo'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
+    if(g.k==='stamp'||g.k==='photo'||g.k==='text'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
     else{
       // the shape's own axes, measured across its whole size, so it stretches with the tile
       const B=Bm(),Bi=invA(B),F=[];
@@ -5513,6 +5519,8 @@ function boxesOf(g){
   }
   // a fill: round its outlines (a moved fill reaches the copies it is moved into, P7)
   if(g.k==='fill'){const b=boxOf(g);return [[b[0]-1,b[1]-1,b[2]+1,b[3]+1]];}
+  // words: the box, and room for tails and letters that lean out of it, plus their glow
+  if(g.k==='text'){const m=gridReach(B,Math.hypot(g.F[0],g.F[1])+Math.hypot(g.F[2],g.F[3])+0.8*textEm(g)+fxReach(g,fxSize(g)));return [[g.o[0]-m,g.o[1]-m,g.o[0]+m,g.o[1]+m]];}
   // a shape or stamp: its frame's reach (stamps go a little past radius 1), plus the line width
   const m=gridReach(B,(g.k==='stamp'?1.3:1)*(Math.hypot(g.F[0],g.F[1])+Math.hypot(g.F[2],g.F[3]))+(g.w||0));
   return [[g.o[0]-m,g.o[1]-m,g.o[0]+m,g.o[1]+m]];
@@ -5821,6 +5829,7 @@ function artRead(o,count,sym){   // sym: the exact kind the strokes belong to (0
       if(q.fill!==undefined){if(q.fill!==1)bad();g.fill=1;}   // covers its tile (photoRefill, 08k)
       return g;
     }
+    if(q&&typeof q==='object'&&q.k==='text'){const g=textRead(q,bad,num,nums,col);total+=g.x.length;return g;}   // words (08l)
     if(!q||typeof q!=='object'||!col(q.c))bad();
     const g={k:q.k,c:q.c.toLowerCase()};
     if(q.k==='line'||q.k==='dots'){
@@ -5965,6 +5974,7 @@ function svgRec(g,X,B,part,col){
     if(g.gr)return gradSvg(g,X,B,d,'gr'+(svGradN++));  // P6.5 (08d)
     return `<path d="${d}" fill="${c}" fill-rule="evenodd"/>`;
   }
+  if(k==='text')return textSvg(g,X,B,c);  // 08l
   const m=frameOf(g,X,B);
   if(k==='rect'||k==='ellipse')return `<path d="${svD(SV_UNIT[k],m)}" fill="${g.f?c:'none'}" stroke="${c}" stroke-width="${svN(g.w)}" stroke-linejoin="round"/>`;
   if(k==='stamp'){
@@ -6036,7 +6046,7 @@ function svgFx(g,Xs,B,body,fid){
       `<feMerge>${P.map((_,i)=>`<feMergeNode in="h${i}"/>`).join('')}<feMergeNode in="${melt?'s':'SourceGraphic'}"/>${melt?'<feMergeNode in="s2"/>':''}</feMerge></filter><g filter="url(#${fid})">${body}</g>${core}`;
   }
   const shape=svCopies(g,Xs,B,undefined,'#ffffff');
-  const k=0.25+0.75*fs,P=g.w*2.2,st=[[0,'#000000',0.42*k],[0.22,'#ffffff',0.75*k],[0.32,'#ffffff',0.15*k],[0.55,'#ffffff',0],[0.78,'#000000',0.25*k],[1,'#000000',0.42*k]];
+  const k=0.25+0.75*fs,P=fxBand(g),st=[[0,'#000000',0.42*k],[0.22,'#ffffff',0.75*k],[0.32,'#ffffff',0.15*k],[0.55,'#ffffff',0],[0.78,'#000000',0.25*k],[1,'#000000',0.42*k]];
   return body+`<linearGradient id="${fid}g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${svN(P)}" y2="0" spreadMethod="repeat" gradientTransform="rotate(-35)">`+
     st.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${svN(a)}"/>`).join('')+`</linearGradient>`+
     `<mask id="${fid}m" maskUnits="userSpaceOnUse" ${reg}>${shape}</mask><rect ${reg} fill="url(#${fid}g)" mask="url(#${fid}m)"/>`;
@@ -6256,7 +6266,7 @@ function simOf(L){
 // (Lb, the same movement as drawn, is worked out from A unless given: pasting into another design gives its own, 08h)
 function affineRecipe(g,A,Lb0){
   const B=Bm(),Lm=Lb0||comp(B,comp([A[0],A[1],A[2],A[3],0,0],invA(B))),k=Math.sqrt(Math.abs(Lm[0]*Lm[3]-Lm[1]*Lm[2]));
-  const Lb=g.k==='stamp'||g.k==='photo'?simOf(Lm):Lm;  // a stamp (or a photo) is never slanted: only its turn and size follow
+  const Lb=g.k==='stamp'||g.k==='photo'||g.k==='text'?simOf(Lm):Lm;  // a stamp (or a photo, or words) is never slanted: only its turn and size follow
   const pts=p=>{const o=new Array(p.length);for(let i=0;i<p.length;i+=2){o[i]=r3(A[0]*p[i]+A[2]*p[i+1]+A[4]);o[i+1]=r3(A[1]*p[i]+A[3]*p[i+1]+A[5]);}return o;};
   const o={...g};
   if(g.p)o.p=pts(g.p);
@@ -6307,7 +6317,7 @@ function selSamples(g){
   else{
     const Bi=invA(Bm()),a=linOf(Bi,[g.F[0],g.F[1]]),b=linOf(Bi,[g.F[2],g.F[3]]),r=g.k==='stamp'?1.1:1;
     const at=(x,y)=>add(g.o[0]+r*(x*a[0]+y*b[0]),g.o[1]+r*(x*a[1]+y*b[1]));
-    if(g.k==='rect'||g.k==='photo')for(const [x,y] of [[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]])at(x,y);
+    if(g.k==='rect'||g.k==='photo'||g.k==='text')for(const [x,y] of [[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]])at(x,y);
     else for(let i=0;i<12;i++)at(Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6));
   }
   return out;
@@ -7434,12 +7444,15 @@ function objKind(g){
   }
   if(g.k==='stamp')return ['stamp','Stamp'];
   if(g.k==='photo')return ['photo','Photo'];
+  if(g.k==='text')return ['text','Words'];
   if(g.k==='rect')return [g.f?'shape':'rectangle',g.f?'Filled rectangle':'Rectangle'];
   if(g.k==='ellipse')return [g.f?'shape':'ellipse',g.f?'Filled ellipse':'Ellipse'];
   if(g.k==='dots')return ['speckle','Speckle'];
   return [g.k,g.k];
 }
-const objAuto=g=>{const [w]=objKind(g),c=objColour(g);return (c?c+' ':'')+w;};
+// words are named by their first words
+const objWords=g=>{const x=g.x.replace(/\s+/g,' ').trim();return 'Text: '+(x.length>20?x.slice(0,19)+'\u2026':x);};
+const objAuto=g=>{if(g.k==='text')return objWords(g);const [w]=objKind(g),c=objColour(g);return (c?c+' ':'')+w;};
 const objCap=s=>s[0].toUpperCase()+s.slice(1);
 // the names of a layer's objects (bottom to top, as objectsOf gives them): their own, else colour and kind, numbered from the
 // bottom when the same name is there more than once
@@ -7910,6 +7923,99 @@ function picStoreLoad(){
   }
 }
 picStoreLoad();
+// ---------- text in tiles (I15 step 1: on screen, in pictures and in the SVG; plan reviews/I15-text-tool-plan.md) ----------
+// Words are a paint recipe like a photo: text{c, x, o, F, tw, ff, b?, i?, al?, lh?, op?, fx?, fs?, ly?, nm?, hd?, gi?}.
+// x: the words, lines split by \n (200 characters, 12 lines). o: the middle of the box (grid units). F: the frame of the
+// unit square -1..1, which is the box round all the words (never slanted). tw: the box's width in ems, taken when the words
+// were made or changed; its height in ems is lines x lh. The words are always fitted to the box, so another computer's
+// slightly different font is squeezed or widened to the same width. ff is a key of FONTS, never a font name from a file.
+// al: 'l' or 'r' (centre when absent). The words belong to every tile copy they touch, as shapes do.
+const TEXT_MAX=200,TEXT_LINES=12,TEXT_LH=1.2;
+const FONTS={   // key -> [name, font stack]; only fonts computers and phones already have, nothing is downloaded
+  sans:['Plain',"system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"],
+  serif:['Serif',"Georgia,'Times New Roman','Noto Serif',serif"],
+  round:['Round',"'Arial Rounded MT Bold',ui-rounded,Nunito,'Trebuchet MS',sans-serif"],
+  mono:['Typewriter',"Consolas,Menlo,'Roboto Mono','Droid Sans Mono','Courier New',monospace"],
+  hand:['Hand',"'Segoe Print','Bradley Hand',Noteworthy,'Comic Sans MS','Dancing Script','Coming Soon',cursive"]};
+const TEXT_SIZES=6;   // the size slider's size to one em, in brush units (bu): a line of words is about as tall as a stamp
+const TEXT_PLACEHOLDER='Your words';
+// words that may not be in a recipe: control characters but the line break, line and paragraph separators, unpaired halves of
+// a character, and the two that XML cannot hold
+const TEXT_BAD=/[\x00-\x09\x0b-\x1f\x7f-\x9f\u2028\u2029\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+const textOk=x=>typeof x==='string'&&x.length>0&&x.length<=TEXT_MAX&&x.split('\n').length<=TEXT_LINES&&!!x.trim()&&!TEXT_BAD.test(x);
+// typed words made fit to keep (tabs become spaces, other oddities go, too many lines or letters are cut)
+function textClean(x){
+  x=x.replace(/\r\n?/g,'\n').replace(/\t/g,' ').replace(new RegExp(TEXT_BAD.source,'g'),'');
+  x=x.split('\n').slice(0,TEXT_LINES).join('\n');
+  if(x.length>TEXT_MAX)x=x.slice(0,TEXT_MAX).replace(/[\ud800-\udbff]$/,'');
+  return x;
+}
+
+// ----- layout: the lines in ems, kept by words, font, style, alignment and spacing (no measuring in a frame unless those changed)
+let textMeasure=null;
+const textLays=new Map();
+function textLay(g){
+  const lh=g.lh||TEXT_LH,key=JSON.stringify([g.x,g.ff,g.b?1:0,g.i?1:0,g.al||'',lh]);
+  let L=textLays.get(key);if(L)return L;
+  const font=`${g.i?'italic ':''}${g.b?'bold ':''}100px ${FONTS[g.ff][1]}`;
+  if(!textMeasure)textMeasure=document.createElement('canvas').getContext('2d');
+  textMeasure.font=font;
+  const lines=g.x.split('\n').map(s=>{
+    const m=textMeasure.measureText(s),adv=m.width/100,l=Math.max(0,m.actualBoundingBoxLeft||0)/100,r=Math.max(adv,(m.actualBoundingBoxRight||0)/100);   // (italics and script letters reach past their advance)
+    return {s,adv,l,w:l+r};
+  });
+  const W=Math.max(0.5,...lines.map(q=>q.w)),H=lines.length*lh;
+  lines.forEach((q,i)=>{q.x=g.al==='l'?0:g.al==='r'?W-q.w:(W-q.w)/2;q.y=(i+0.5)*lh+0.34;});   // x: left of the ink; y: the baseline
+  L={font,W,H,lines};
+  if(textLays.size>300)textLays.clear();
+  textLays.set(key,L);return L;
+}
+// one em in B units, and the least box sizes (used for glows and the reach)
+const textEm=g=>2*Math.hypot(g.F[2],g.F[3])/(g.x.split('\n').length*(g.lh||TEXT_LH));
+
+// ----- drawing: into a canvas set to B-space, with the frame m (frameOf, 08b). Drawn at one font size under a scaled
+// transform, so zoom never changes the layout. The colour is the canvas's fill.
+function textPaint(c,g,m){
+  const L=textLay(g);
+  c.save();c.transform(m.a,m.b,m.c,m.d,m.e,m.f);c.transform(2/L.W,0,0,2/L.H,-1,-1);c.scale(0.01,0.01);
+  c.font=L.font;c.textAlign='left';c.textBaseline='alphabetic';c.direction='ltr';
+  for(const q of L.lines)c.fillText(q.s,(q.x+q.l)*100,q.y*100);
+  c.restore();
+}
+// whether there is ink of the words at B-space point q (the colour picker takes the words' colour only on a letter)
+let textHitCx=null;
+function textInkAt(g,m,q){
+  if(!textHitCx){textHitCx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});textHitCx.canvas.width=textHitCx.canvas.height=3;}
+  const c=textHitCx,k=3/Math.max(1e-6,textEm(g)*0.05);   // (a pixel: about a sixtieth of an em)
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,3,3);c.setTransform(k,0,0,k,1.5-k*q[0],1.5-k*q[1]);textPaint(c,g,m);
+  return c.getImageData(1,1,1,1).data[3]>60;
+}
+// the SVG of the words (08c): one line each, its width held by textLength, the words escaped
+const textEsc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function textSvg(g,X,B,fill){
+  const L=textLay(g),q=frameOf(g,X,B),tw=g.tw,k=tw/L.W,sx=(2/(tw*100)).toPrecision(9),sy=(2/(L.H*100)).toPrecision(9);
+  return `<g transform="matrix(${svM(q.a)} ${svM(q.b)} ${svM(q.c)} ${svM(q.d)} ${svN(q.e)} ${svN(q.f)}) translate(-1 -1) scale(${sx} ${sy})" fill="${fill}" font-family="${textEsc(FONTS[g.ff][1])}" font-size="100"`+
+    `${g.b?' font-weight="bold"':''}${g.i?' font-style="italic"':''}>`+
+    L.lines.map(l=>l.s?`<text xml:space="preserve" style="white-space:pre" x="${svN((l.x+l.l)*k*100)}" y="${svN(l.y*100)}" textLength="${svN(Math.max(0.01,l.adv*k)*100)}" lengthAdjust="spacingAndGlyphs">${textEsc(l.s)}</text>`:'').join('')+'</g>';
+}
+// a text recipe read from a file (08b artRead): strict, and nothing a text does not use
+const TEXT_KEYS=['k','c','x','o','F','tw','ff','b','i','al','lh','op','fx','fs','ly','nm','hd','gi'];
+function textRead(q,bad,num,nums,col){
+  if(!Object.keys(q).every(k=>TEXT_KEYS.includes(k))||!col(q.c)||!textOk(q.x)||!nums(q.o,2)||q.o.length!==2||!nums(q.F,4)||q.F.length!==4||Math.abs(q.F[0]*q.F[3]-q.F[1]*q.F[2])<1e-9)bad();
+  if(!num(q.tw)||q.tw<=0||q.tw>1e4||typeof q.ff!=='string'||!Object.hasOwn(FONTS,q.ff))bad();
+  const g={k:'text',c:q.c.toLowerCase(),x:q.x,o:q.o.slice(),F:q.F.slice(),tw:q.tw,ff:q.ff};
+  for(const k of ['b','i'])if(q[k]!==undefined){if(q[k]!==1)bad();g[k]=1;}
+  if(q.al!==undefined){if(q.al!=='l'&&q.al!=='r')bad();g.al=q.al;}
+  if(q.lh!==undefined){if(!num(q.lh)||q.lh<0.8||q.lh>2.5)bad();g.lh=q.lh;}
+  if(q.op!==undefined){if(!num(q.op)||q.op<=0||q.op>1)bad();if(q.op<1)g.op=q.op;}
+  if(q.fx!==undefined||q.fs!==undefined){if((q.fx!=='n'&&q.fx!=='m')||!num(q.fs)||q.fs<0||q.fs>1)bad();g.fx=q.fx;g.fs=q.fs;}
+  if(q.ly!==undefined){if(!Number.isInteger(q.ly)||q.ly<1||q.ly>9999)bad();if(q.ly>1)g.ly=q.ly;}
+  if(q.nm!==undefined){if(typeof q.nm!=='string'||!q.nm.trim()||q.nm.length>60)bad();g.nm=q.nm;}
+  if(q.hd!==undefined){if(q.hd!==1)bad();g.hd=1;}
+  if(q.gi!==undefined){if(!Number.isInteger(q.gi)||q.gi<1||q.gi>9999)bad();g.gi=q.gi;}
+  return g;
+}
+const hasText=art=>!!art&&art.some(r=>r.g.k==='text');
 // ---------- art follows the tile ----------
 // spread painted values a little way outwards from the pixels already set
 function spread(a,done,edge){
@@ -9747,20 +9853,21 @@ const export3d=name=>{say('Building the mesh…');setTimeout(()=>save(name+'.zip
 //   version 3: as version 4, without strokes (art). Version 4 (the paint update) adds design.art, the strokes
 //   (artSave / artRead in 08b), and older pages refuse it as "newer" instead of losing the painting.
 // tests/saves/ holds a sample of each; a check opens them all.
-const SAVE_V=5;   // the newest this page reads. A design saves as version 4, unless it holds a photo: then version 5 (design.pics, or design.picKept in autosaves), which older pages refuse as newer
+const SAVE_V=6;   // the newest this page reads. A design saves as version 4, unless it holds a photo: then version 5 (design.pics, or design.picKept in autosaves),
+// or words (I15, art kind 'text'): then version 6. Older pages refuse both as newer
 function wrapSave(mode,design,meta={}){
   const now=new Date().toISOString();
-  return {app:'monotile',v:design&&(design.pics||design.picKept)?5:4,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now,...(mode==='tiles'&&meta.spiral?{spiral:meta.spiral}:{})}};   // meta.spiral (07b): only once the Spiral view was used on this design; an older page ignores it
+  return {app:'monotile',v:design&&design.art&&design.art.g&&design.art.g.some(g=>g.k==='text')?6:design&&(design.pics||design.picKept)?5:4,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now,...(mode==='tiles'&&meta.spiral?{spiral:meta.spiral}:{})}};   // meta.spiral (07b): only once the Spiral view was used on this design; an older page ignores it
 }
 function upgradeSave(o){
   const bad=()=>{throw new Error('bad');},str=v=>typeof v==='string'?v.slice(0,200):null;
   if(!o||typeof o!=='object'||Array.isArray(o))bad();
   const meta={name:'',created:null,saved:null};
   if(o.app==='monotile'&&Number.isFinite(o.v)&&o.v>SAVE_V)throw new Error('newer');
-  if(o.app==='monotile'&&(o.v===5||o.v===4||o.v===3)){
+  if(o.app==='monotile'&&(o.v===6||o.v===5||o.v===4||o.v===3)){
     if(!['tiles','aperiodic'].includes(o.mode)||!o.design||typeof o.design!=='object'||Array.isArray(o.design))bad();
     const m=o.meta&&typeof o.meta==='object'?o.meta:{};
-    return {app:'monotile',v:o.v===5?5:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved),...(o.mode==='tiles'&&spiralRead(m.spiral)?{spiral:spiralRead(m.spiral)}:{})}};
+    return {app:'monotile',v:o.v>=5?o.v:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved),...(o.mode==='tiles'&&spiralRead(m.spiral)?{spiral:spiralRead(m.spiral)}:{})}};
   }
   // as before version 3: any other version number reads as version 2, none (or 0) as version 1
   if(o.app==='monotile'&&o.v){const {app,v,...design}=o;return {app:'monotile',v:4,mode:'tiles',design,meta};}

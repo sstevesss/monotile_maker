@@ -2968,6 +2968,98 @@ with page_with_hooks(HOOK) as (page, errors):
     page.click('[data-new="1"]')
     page.wait_for_timeout(400)
     check("photos with New: the new tile has no photo", page.evaluate("S.art.length") == 0, page.evaluate("S.art.length"))
+    # ----- text (I15), recipe and drawing: words in a tile agree with the pattern's own symmetries, effects and hiding (pixels on the canvas)
+    # a text recipe made in the page: words in the middle of the view, one em `em` cell edges, red, upright
+    TX_PUT = """([words,em,extra])=>{const [x,y]=viewMid(),g={k:'text',c:'#ff0000',x:words,o:toGrid(x,y).map(r3),F:[1,0,0,1],tw:1,ff:'sans',b:1,...(extra||{})};
+      const L=textLay(g);g.tw=r3(L.W);g.F=[r3(L.W*em/2),0,0,r3(L.H*em/2)];S.art=recordsFor(g);redraw();return {recs:S.art.length,one:S.art.every(r=>r.g===S.art[0].g),tw:g.tw};}"""
+    TX_SYM = """async ([sym,put])=>{
+      await (@SET@)([sym,1,30]);const out=(@PUT@)(put);await new Promise(r=>setTimeout(r,150));
+      const pix=(@PIX@);let seed=99;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+      const pts=[],img=[];
+      for(let i=0;i<5000;i++){const [x,y]=toGrid(cv.clientWidth*(0.2+0.6*rnd()),cv.clientHeight*(0.2+0.6*rnd())),op=G.ops[(rnd()*G.ops.length)|0],e=comp([1,0,0,1,G.W*(((rnd()*3)|0)-1),G.H*(((rnd()*3)|0)-1)],op);pts.push([x,y]);img.push(ap(e,x,y));}
+      const a=pix(pts),b=pix(img);let n=0,bad=0,ink=0;
+      for(let i=0;i<pts.length;i++){if(a[i]===null||b[i]===null)continue;n++;if(a[i]==='r')ink++;if((a[i]==='r')!==(b[i]==='r'))bad++;}
+      return {...out,n,bad,ink};}""".replace("@SET@", PH_SET.strip()).replace("@PUT@", TX_PUT.strip()).replace("@PIX@", PH_PIX.strip())
+    for sym in ("p1", "p2", "p4", "pgg", "pm", "p4g", "p6m", "p31m"):
+        r = page.evaluate(TX_SYM, [sym, ["Hi Ro", 12, None]])
+        check(f"text, {sym}: words are one recipe, a record in every tile they touch ({r['recs']}), and the picture agrees with the pattern's own symmetries ({r['bad']} of {r['n']} sample points differ, {r['ink']} on ink)",
+              r["one"] and r["recs"] >= 1 and r["n"] > 200 and r["ink"] > 10 and r["bad"] <= r["ink"] * 0.12, r)
+    page.evaluate(PH_SET, ["p1", 1, 30])
+    TX_RED = """()=>{const d=ctx.getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>200&&d[i+1]<80&&d[i+2]<80)n++;return n;}"""
+
+    def tx_shot(extra=None, words="Hi Ro", em=12):
+        page.evaluate(TX_PUT, [words, em, extra])
+        page.wait_for_timeout(120)
+        return page.evaluate("(()=>{redraw();return 0})()") or page.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(cv.toDataURL()))))")
+
+    plain = tx_shot()
+    red = page.evaluate(TX_RED)
+    for name, extra in [("see-through", {"op": 0.4}), ("Neon", {"fx": "n", "fs": 0.5}), ("Metallic", {"fx": "m", "fs": 0.8}), ("italic", {"i": 1}), ("serif", {"ff": "serif"}), ("typewriter", {"ff": "mono"}), ("hand", {"ff": "hand"})]:
+        check(f"text: {name} words draw differently from plain ones", tx_shot(extra) != plain)
+    check("text: plain words put red ink on the canvas", red > 500, red)
+    tx_shot({"hd": 1})
+    check("text: hidden words (hd) are not drawn", page.evaluate(TX_RED) == 0)
+    r = page.evaluate("""(PUT)=>{eval('('+PUT+')')(['HH',20,null]);const g=S.art[0].g,B=Bm(),m=frameOf(g,[B[0],B[1],B[2],B[3],0,0],B),r=S.art[0];
+      const X=comp(B,r.T),at=(u,v)=>{const q=frameOf(g,X,B);return [q.a*u+q.c*v+q.e,q.b*u+q.d*v+q.f];};
+      let letters=0,gaps=0;for(let i=0;i<200;i++){const u=-0.95+1.9*((i*37)%200)/200,v=-0.95+1.9*((i*91)%200)/200,q=at(u,v);
+        if(!hitRec(g,X,B,q))return {miss:[u,v]};if(hitRec(g,X,B,q,true))letters++;else gaps++;}
+      return {letters,gaps,out:hitRec(g,X,B,at(1.2,0))};}""", TX_PUT)
+    check("text: a tap anywhere in the words' box counts (Select); the colour picker takes the colour only on a letter", r.get("letters", 0) > 20 and r.get("gaps", 0) > 20 and r.get("out") is None, r)
+    r = page.evaluate("""(PUT)=>{eval('('+PUT+')')(['Hi',10,null]);const g=S.art[0].g,h=affineRecipe(g,[0.8,0.6,0.1,1,2,3]);
+      return {perp:Math.abs(h.F[0]*h.F[2]+h.F[1]*h.F[3])/(Math.hypot(h.F[0],h.F[1])*Math.hypot(h.F[2],h.F[3])),k:h.k,x:h.x,name:objNames([g])[0],long:objNames([{...g,x:'A rather long line of words here'}])[0]};}""", TX_PUT)
+    check("text: a slant only turns and sizes words (never slanted); in the object list they are named by their first words",
+          r["perp"] < 1e-3 and r["x"] == "Hi" and r["name"] == "Text: Hi" and r["long"].startswith("Text: A rather long") and len(r["long"]) <= 27, r)
+    # ----- text (I15), files read strictly, version 6, and the SVG
+    page.evaluate(PH_SET, ["p4", 1, 30])
+    r = page.evaluate("""()=>{const good={k:'text',c:'#112233',x:'a < b & "c"\\n  two  ',o:[1,2],F:[3,0,0,1],tw:4,ff:'serif',b:1,i:1,al:'l',lh:1.5,op:0.5,fx:'n',fs:0.2,ly:1,nm:'Sign',hd:1,gi:2};
+      const read=g=>{try{return artRead({g:[g],r:[[0,0,1,0,0,1,0,0]]},1)[0].g;}catch(e){return null;}};
+      const bad={long:{x:'x'.repeat(201)},lines:{x:'a\\n'.repeat(12)+'a'},blank:{x:' \\n '},empty:{x:''},number:{x:5},tab:{x:'a\\tb'},nul:{x:'a\\u0000b'},half:{x:'a\\ud800b'},xml:{x:'a\\uffffb'},
+        font:{ff:'Comic Sans'},proto:{ff:'constructor'},extra:{w:1},extra2:{kind:'star'},pm:{pm:'f'},colour:{c:'red'},nocolour:{c:undefined},tw:{tw:0},flat:{F:[1,0,1,0]},short:{F:[1,0,0]},o:{o:[1]},lh:{lh:3},al:{al:'c'},b:{b:true},op:{op:0},fx:{fx:'x'},fs:{fx:undefined}};
+      const passed=Object.entries(bad).filter(([n,v])=>{const g={...good,...v};for(const k in g)if(g[k]===undefined)delete g[k];return read(g)!==null;}).map(e=>e[0]);
+      const back=read(good),same=back&&Object.keys(good).filter(k=>!(k==='ly')).every(k=>JSON.stringify(back[k])===JSON.stringify(good[k]));
+      return {same,passed,n:Object.keys(bad).length};}""")
+    check(f"text: a good recipe is read back as it was; {r['n']} odd ones (too long, too many lines, blank, control characters, unknown font, extra fields, bad numbers) are refused", r["same"] and r["passed"] == [], r)
+    r = page.evaluate("""(PUT)=>{const plain=project().v;eval('('+PUT+')')(['A & <b> "c"\\nTwo  spaces',5,{al:'r',i:1}]);const w=project(),light=project('light');
+      return {plain,v:w.v,lv:light.v,g:JSON.stringify(S.art[0].g),text:JSON.stringify(w),n:S.art.length};}""", TX_PUT)
+    check("text: a design with words saves as version 6 (files and autosaves); without words it stays version 4", r["plain"] == 4 and r["v"] == 6 and r["lv"] == 6, [r["plain"], r["v"], r["lv"]])
+    svg = page.evaluate("""()=>{const s=svgText(),d=new DOMParser().parseFromString(s,'image/svg+xml');const host=document.createElement('div');document.body.append(host);host.innerHTML=s.slice(s.indexOf('<svg'));
+      const t=[...host.querySelectorAll('text')],widths=t.slice(0,2).map(e=>[e.getComputedTextLength(),+e.getAttribute('textLength')]);host.remove();
+      return {ok:!d.querySelector('parsererror'),esc:s.includes('A &amp; &lt;b&gt; &quot;c&quot;'),raw:s.includes('<b>'),n:t.length,texts:[...new Set(t.map(e=>e.textContent))],widths,anchors:t[0]&&t[0].getAttribute('xml:space')};}""")
+    check("text: the SVG is well formed, holds the words escaped, line by line, each at the width of the box (textLength)",
+          svg["ok"] and svg["esc"] and not svg["raw"] and svg["n"] >= 2 and 'Two  spaces' in svg["texts"] and all(abs(a - b) < 0.03 * b for a, b in svg["widths"]) and svg["anchors"] == "preserve", svg)
+    r = page.evaluate("""async ()=>{const s=svgText(),img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);await img.decode();
+      const c=document.createElement('canvas');c.width=600;c.height=Math.round(600*img.height/img.width);const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);
+      const d=x.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>200&&d[i+1]<80&&d[i+2]<80)n++;return n;}""")
+    check("text: the SVG tile picture shows the words", r > 200, r)
+    saved = r = page.evaluate("JSON.stringify(project())")
+    w = json.loads(saved)
+    ph_fresh(page)
+    ok = page.evaluate("t=>openFile(t,'words.json')", saved)
+    again = page.evaluate("S.art.length?JSON.stringify(S.art[0].g):''")
+    check("text: the saved file opens on an empty page, the words exactly as they were", ok and json.loads(again) == w["design"]["art"]["g"][0], [ok, again])
+    url = page.evaluate("shareLink().then(r=>r.url)")
+    ph_fresh(page)
+    page.goto("about:blank")
+    page.goto(url)
+    page.wait_for_timeout(600)
+    got = page.evaluate("S.art.length?JSON.stringify(S.art[0].g):''")
+    check("text: a share link carries the words", got and json.loads(got) == w["design"]["art"]["g"][0], got)
+    page.goto(url.split("#")[0])
+    page.evaluate("localStorage.setItem('monotile-hello','1')")
+    page.wait_for_timeout(300)
+    import subprocess, tempfile, pathlib
+    old_html = subprocess.run(["git", "show", "a1aae3c:index.html"], cwd=str(ROOT), capture_output=True).stdout.decode("utf-8")
+    if old_html:
+        with tempfile.TemporaryDirectory() as folder:
+            old_file = pathlib.Path(folder) / "old.html"
+            old_file.write_text(old_html, encoding="utf-8")
+            op = page.context.browser.new_page(viewport={"width": 809, "height": 850})
+            op.add_init_script("window.noIdeaTip=1;window.keepPanel=true")
+            op.goto(old_file.as_uri())
+            op.wait_for_timeout(400)
+            res = op.evaluate("(t)=>{const ok=openFile(t,'words.json');return [ok,$('status').textContent]}", saved)
+            check("text: the page before the Text tool refuses a version 6 file with its 'newer version' message", res[0] is False and "newer version of Monotile Sculptor" in res[1], res)
+            op.close()
     # ----- fine pairs (phase 13 step 3b): hexagons and diamonds on the fine triangle grid
     page.evaluate("localStorage.clear()")
     page.reload()

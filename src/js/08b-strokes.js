@@ -270,6 +270,7 @@ function drawRec(c,g,X,B,part){
   if(k==='fill'){if(g.gr)gradFill(c,g,X,B);else c.fill(fillPath(g,X),'evenodd');return;}
   const m=frameOf(g,X,B);
   if(k==='photo'){photoDraw(c,g,m);return;}  // 08k
+  if(k==='text'){textPaint(c,g,m);return;}  // 08l
   if(k==='rect'||k==='ellipse'){const path=placed(UNIT[k],m);if(g.f)c.fill(path);c.lineWidth=g.w;c.stroke(path);return;}
   if(k==='stamp'){
     if(g.kind==='eye'){
@@ -296,7 +297,9 @@ let seeCanvas=null;
 var paintFx='flat';
 // how far past the stroke Neon's glow shows: about 2.5 times the wide blur (fxGlow*1.7), where it has faded to nothing
 // (speckle also gets a wide haze round the group of dots: its widest pass is 4 times the glow)
-const fxSize=g=>g.k==='dots'?2*g.r:g.w||0.5;
+const fxSize=g=>g.k==='dots'?2*g.r:g.k==='text'?textEm(g)*0.12:g.w||0.5;   // (words: about the thickness of a letter's stroke)
+// the period of Metallic's bands
+const fxBand=g=>g.k==='text'?textEm(g)*0.6:g.w*2.2;
 const fxPasses=(g,live)=>g.k==='dots'?(live?[[1,0.7],[4,0.45]]:[[1.2,0.5+0.4*(g.fs??0.5)],[0.5,0.85],[4,0.6]]):live?[[1,0.7]]:[[1.7,0.5+0.4*(g.fs??0.5)],[0.65,0.85]];
 const fxReach=(g,w)=>g.fx==='n'?w*2.5*(g.k==='dots'?4:1.7)*(0.5+1.6*(g.fs??0.5)):0;
 const fxGlow=(m,g)=>Math.max(1.5,fxSize(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*(0.5+1.6*(g.fs??0.5)));
@@ -364,7 +367,7 @@ function fxLay(c,src,m,g,b,live,soft){
   if(!fxCanvas)fxCanvas=document.createElement('canvas');
   if(fxCanvas.width<src.width||fxCanvas.height<src.height){fxCanvas.width=Math.max(src.width,fxCanvas.width);fxCanvas.height=Math.max(src.height,fxCanvas.height);}
   const x=fxCanvas.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='copy';x.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);
-  x.globalCompositeOperation='source-atop';const P=g.w*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))*2.2,pat=bandPat(x,P,g.fs??0.5);
+  x.globalCompositeOperation='source-atop';const P=fxBand(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c)),pat=bandPat(x,P,g.fs??0.5);
   // the bands are fixed to the tile's own picture (so every copy shines alike), slanted
   const sc=Math.sqrt(Math.abs(m.a*m.d-m.b*m.c));pat.setTransform(new DOMMatrix([m.a/sc,m.b/sc,m.c/sc,m.d/sc,m.e,m.f]).rotate(-35));
   x.fillStyle=pat;x.fillRect(b[0],b[1],b[2],b[3]);x.globalCompositeOperation='source-over';
@@ -873,7 +876,7 @@ function screenFrame(M,ux,uy,vx,vy){
 }
 function paintDown(g){
   if(paintTool==='select'){selDown(g);return;}  // P7 (08e)
-  if(G.strip&&(paintTool==='pick'||paintTool==='fill'||paintTool==='thread')&&ownerAt(g[0],g[1]).s===AIR){say(STRIP_EMPTY);drag=null;return;}   // nothing to pick up or fill in the air (02e)
+  if(G.strip&&(paintTool==='pick'||paintTool==='fill'||paintTool==='thread'||paintTool==='text')&&ownerAt(g[0],g[1]).s===AIR){say(STRIP_EMPTY);drag=null;return;}   // nothing to pick up or fill in the air (02e)
   if(paintTool==='thread'){threadAt(g);drag=null;return;}  // P11 (08f)
   if(paintTool==='pick'){setInk(pickAt(g));setPaintTool(beforePick);if(pickFor==='stop'){pickFor=null;gradTakesInk(ink);}drag=null;return;}
   // the layer in use (P5): the Old painting only takes the eraser; a hidden layer takes nothing
@@ -892,6 +895,7 @@ function paintDown(g){
     if(performance.now()-t.t<500&&Math.hypot(q[0]-t.p[0],q[1]-t.p[1])<=10)return;}
   if(paintTool==='fill'){fillAt(g,drag.ink);letGoCv(fillCv);letGoCv(fillLy);return;}
   if(paintTool==='stamp'){stampAt(g);return;}
+  if(paintTool==='text'){drag.text=g;return;}  // 08l: the window opens when the press ends
   if(ownStamp()){ownStampAt(g);return;}
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
   if(paintTool==='spray'){strokeBegin(withLook({k:'dots',c:drag.ink,r:Math.max(1.5,M.s*0.35)/M.s,p:[],...(rb?{cs:[]}:{})}));sprayAt(g);return;}
@@ -1045,6 +1049,7 @@ function ownStampAt(g){
 // The end of a stroke: the recipe is settled (rounded as saved, so a reopened design is exactly the same)
 function paintUp(d){
   if(d.sel){selUp(d);return;}
+  if(d.text){textOpen(d.text,d.M);return;}  // 08l
   clearTimeout(d.holdT);
   if(paintTool==='free'&&d.art&&!d.oldOnly)freeClose(d);
   const a=d.art;if(!a)return;d.art=null;const g=a.g;delete g.live;
@@ -1063,7 +1068,7 @@ function paintUp(d){
 
 // ----- pick: the colour under the pointer -----
 let hitCtx=null;
-function hitRec(g,X,B,q){
+function hitRec(g,X,B,q,ink){   // ink: words count only on a letter (the colour picker), else anywhere in their box (Select)
   const col=i=>g.e?'erased':g.cs?g.cs[i]:g.c,near=(a,b,r)=>{
     const vx=b[0]-a[0],vy=b[1]-a[1],L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((q[0]-a[0])*vx+(q[1]-a[1])*vy)/L)):0;
     return Math.hypot(q[0]-a[0]-t*vx,q[1]-a[1]-t*vy)<=r;};
@@ -1075,6 +1080,7 @@ function hitRec(g,X,B,q){
   if(g.k==='fill')return h.isPointInPath(fillPath(g,X),q[0],q[1],'evenodd')?g.gr?gradAt(g,X,q):col(0):null;
   const m=frameOf(g,X,B),det=m.a*m.d-m.b*m.c,dx=q[0]-m.e,dy=q[1]-m.f,u=[(m.d*dx-m.c*dy)/det,(-m.b*dx+m.a*dy)/det];
   if(g.k==='photo')return photoSample(g,u);  // 08k
+  if(g.k==='text')return Math.abs(u[0])<=1&&Math.abs(u[1])<=1&&(!ink||textInkAt(g,m,q))?col(0):null;  // 08l
   if(g.k==='stamp'){
     if(g.kind==='eye'){if(Math.hypot(u[0]-Math.cos(g.a)*0.3,u[1]-Math.sin(g.a)*0.3)<=0.42)return '#000000';const d=Math.hypot(u[0],u[1]);return d<=0.85?'#ffffff':d<=1?'#000000':null;}
     const path=placed(UNIT[g.kind],m);
@@ -1092,7 +1098,7 @@ function pickAt(g){
   for(let li=Ls.length-1;li>=0;li--){
     const la=layerArt(S.art,Ls[li].id);
     find:for(let i=la.length-1;i>=0;i--){const r=la[i];if(r.s!==o.s)continue;
-      for(const J of innerMaps()){const hit=hitRec(r.g,comp(B,comp(J,r.T)),B,q);if(hit){if(hit==='erased')break find;return hit;}}}
+      for(const J of innerMaps()){const hit=hitRec(r.g,comp(B,comp(J,r.T)),B,q,true);if(hit){if(hit==='erased')break find;return hit;}}}
   }
   const {s,t:tt,i}=probe(g),v=i>=0&&S.paint[s]&&!oldOf(S).hide?S.paint[s][i]:0;
   return v?pal[v]:colour(s,tt).toLowerCase();
@@ -1389,7 +1395,7 @@ function moveParts(g,fwd,smooth){
     if(g.gr){const a=fwd(g.gr[0],g.gr[1]),b=fwd(g.gr[2],g.gr[3]);o.gr=[r3(a[0]),r3(a[1]),r3(b[0]),r3(b[1])];}
   }else{
     const c=fwd(g.o[0],g.o[1]);o.o=[r3(c[0]),r3(c[1])];
-    if(g.k==='stamp'||g.k==='photo'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
+    if(g.k==='stamp'||g.k==='photo'||g.k==='text'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
     else{
       // the shape's own axes, measured across its whole size, so it stretches with the tile
       const B=Bm(),Bi=invA(B),F=[];
@@ -1425,6 +1431,8 @@ function boxesOf(g){
   }
   // a fill: round its outlines (a moved fill reaches the copies it is moved into, P7)
   if(g.k==='fill'){const b=boxOf(g);return [[b[0]-1,b[1]-1,b[2]+1,b[3]+1]];}
+  // words: the box, and room for tails and letters that lean out of it, plus their glow
+  if(g.k==='text'){const m=gridReach(B,Math.hypot(g.F[0],g.F[1])+Math.hypot(g.F[2],g.F[3])+0.8*textEm(g)+fxReach(g,fxSize(g)));return [[g.o[0]-m,g.o[1]-m,g.o[0]+m,g.o[1]+m]];}
   // a shape or stamp: its frame's reach (stamps go a little past radius 1), plus the line width
   const m=gridReach(B,(g.k==='stamp'?1.3:1)*(Math.hypot(g.F[0],g.F[1])+Math.hypot(g.F[2],g.F[3]))+(g.w||0));
   return [[g.o[0]-m,g.o[1]-m,g.o[0]+m,g.o[1]+m]];
@@ -1733,6 +1741,7 @@ function artRead(o,count,sym){   // sym: the exact kind the strokes belong to (0
       if(q.fill!==undefined){if(q.fill!==1)bad();g.fill=1;}   // covers its tile (photoRefill, 08k)
       return g;
     }
+    if(q&&typeof q==='object'&&q.k==='text'){const g=textRead(q,bad,num,nums,col);total+=g.x.length;return g;}   // words (08l)
     if(!q||typeof q!=='object'||!col(q.c))bad();
     const g={k:q.k,c:q.c.toLowerCase()};
     if(q.k==='line'||q.k==='dots'){

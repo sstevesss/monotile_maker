@@ -10,20 +10,21 @@
 //   version 3: as version 4, without strokes (art). Version 4 (the paint update) adds design.art, the strokes
 //   (artSave / artRead in 08b), and older pages refuse it as "newer" instead of losing the painting.
 // tests/saves/ holds a sample of each; a check opens them all.
-const SAVE_V=5;   // the newest this page reads. A design saves as version 4, unless it holds a photo: then version 5 (design.pics, or design.picKept in autosaves), which older pages refuse as newer
+const SAVE_V=6;   // the newest this page reads. A design saves as version 4, unless it holds a photo: then version 5 (design.pics, or design.picKept in autosaves),
+// or words (I15, art kind 'text'): then version 6. Older pages refuse both as newer
 function wrapSave(mode,design,meta={}){
   const now=new Date().toISOString();
-  return {app:'monotile',v:design&&(design.pics||design.picKept)?5:4,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now,...(mode==='tiles'&&meta.spiral?{spiral:meta.spiral}:{})}};   // meta.spiral (07b): only once the Spiral view was used on this design; an older page ignores it
+  return {app:'monotile',v:design&&design.art&&design.art.g&&design.art.g.some(g=>g.k==='text')?6:design&&(design.pics||design.picKept)?5:4,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now,...(mode==='tiles'&&meta.spiral?{spiral:meta.spiral}:{})}};   // meta.spiral (07b): only once the Spiral view was used on this design; an older page ignores it
 }
 function upgradeSave(o){
   const bad=()=>{throw new Error('bad');},str=v=>typeof v==='string'?v.slice(0,200):null;
   if(!o||typeof o!=='object'||Array.isArray(o))bad();
   const meta={name:'',created:null,saved:null};
   if(o.app==='monotile'&&Number.isFinite(o.v)&&o.v>SAVE_V)throw new Error('newer');
-  if(o.app==='monotile'&&(o.v===5||o.v===4||o.v===3)){
+  if(o.app==='monotile'&&(o.v===6||o.v===5||o.v===4||o.v===3)){
     if(!['tiles','aperiodic'].includes(o.mode)||!o.design||typeof o.design!=='object'||Array.isArray(o.design))bad();
     const m=o.meta&&typeof o.meta==='object'?o.meta:{};
-    return {app:'monotile',v:o.v===5?5:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved),...(o.mode==='tiles'&&spiralRead(m.spiral)?{spiral:spiralRead(m.spiral)}:{})}};
+    return {app:'monotile',v:o.v>=5?o.v:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved),...(o.mode==='tiles'&&spiralRead(m.spiral)?{spiral:spiralRead(m.spiral)}:{})}};
   }
   // as before version 3: any other version number reads as version 2, none (or 0) as version 1
   if(o.app==='monotile'&&o.v){const {app,v,...design}=o;return {app:'monotile',v:4,mode:'tiles',design,meta};}
