@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      █████████████████░░░  63 of 72 phases (88%)
+Overall      █████████████████░░░  64 of 72 phases (89%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens      done
 ✅ Palettes, matching edges, My designs, share links, export         done
@@ -38,17 +38,17 @@ Overall      █████████████████░░░  63 of
 🔶 Strip patterns, with a free top and bottom                        two of seven kinds
 ✅ Gradients easier to colour (pick an end, then any colour)        done
 ✅ Old gradients opened again to edit (double-click, Edit gradient) done
-⬜ A Text tool with everyday fonts                                   planned
-⬜ Magic Eye pictures                                                planned
+✅ A Text tool with everyday fonts                                   done (letters as outlines later)
+🔶 Magic Eye pictures                                                test picture made
 ⬜ Explainers, and the app in a classroom                            planned
-⬜ Maths review: published ideas worth using                         planned
+🔶 Maths review: published ideas worth using                         search done, trials next
 ⬜ A livelier Circle Limit disc                                      planned
-⬜ Bauble kit: the ball laid flat to cut and fold                    planned
+🔶 Bauble kit: the ball laid flat to cut and fold                    paper test made
 ✅ A finer triangle grid (12 straight directions)                    done
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-21 (easier gradient colours, old gradients editable again; text tool and bauble kit planned). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-22 (a Text tool; a Magic Eye test picture, a paper bauble test and the maths search). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
@@ -72,6 +72,7 @@ Updated 2026-12-21 (easier gradient colours, old gradients editable again; text 
 **Paint**
 - Brushes (smooth, soft, speckle), lines, rectangles, ellipses, triangles, polygons, stars, rounded rectangles, shapes
   clicked corner by corner, stamps, rainbow ink and an eraser.
+- Type words onto a tile: five fonts, bold, italic, line spacing, Neon and Metallic, and change them later.
 - Fill with a tolerance, or fill with a gradient: many colours, round or sweep shapes, repeats.
 - Layers with opacity and blend modes. Select, move, resize, turn and slant strokes you have already painted, and drag, add or remove the corners of shapes.
 - Palettes, including inks that follow each tile's own colour.

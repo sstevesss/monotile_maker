@@ -12,7 +12,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 ## First, two small ones (owner, 2026-12-21; ROADMAP "Added 2026-12-21")
 1. **I16, gradients easier to colour: built and pushed 2026-12-21.** CODE-NOTES "I16".
 1b. **I16b, gradients opened again** (double-click with Select, Edit gradient): built and pushed 2026-12-21.
-2. **I15 step 1, a Text tool: built, picky-artist pass and one fix pass done 2026-12-22, all checks run. NOT pushed: waits for the owner to try it.** CODE-NOTES "I15 step 1". Weak: Fit tile uses the tile's surrounding rectangle; Round looks like Plain on Windows; Text is hard to find on a phone. README progress is updated at the push.
+2. **I15 step 1, a Text tool: built, picky-artist pass and one fix pass done 2026-12-22, all 1,956 checks passed, pushed 2026-12-22.** CODE-NOTES "I15 step 1". Weak: Fit tile uses the tile's surrounding rectangle; Round looks like Plain on Windows; Text is hard to find on a phone. **Next: strips, below.**
 
 ## Waiting for the owner (2026-12-22, all merged on `main`, no app code)
 - **Magic Eye test (19a):** `mockups/magic-eye/`, does the cat appear? 19b only if yes.
