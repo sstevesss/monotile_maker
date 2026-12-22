@@ -297,7 +297,7 @@ Owner: "new idea to add to roadmap, ball mode but with platonic solids".
   **tetrahedron** p2, cmm, p6, p6m; **octahedron** p3, p3m1, p31m, p6, p6m; **cube** p4, p4g, p4m; **icosahedron** p6, p6m; **dodecahedron** none as it is: they adapt the Cairo pentagon pattern.
   The turning points must lie on the solid's corners. It is about shapes, not tile colours: whether neighbours keep different colours is ours to check.
 - To look at next: Pawley, 1962 (plane patterns on polyhedra, cited there); Schattschneider and Walker, "M.C. Escher Kaleidocycles" (not opened). The Neandertal paper itself says nothing about solids; the nearest thing it
-  cites is Kopczynski and Celinska-Kopczynska, "Conformal Mappings of the Hyperbolic Plane to Arbitrary Shapes", Bridges 2019 (not opened).
+  cites is Kopczynski and Celinska-Kopczynska, "Conformal Mappings of the Hyperbolic Plane to Arbitrary Shapes", Bridges 2019, https://archive.bridgesmathart.org/2019/bridges2019-91.pdf (read, text only: flat silhouettes filled with Circle Limit patterns, nothing on solids).
 
 ## Chapter 2 (owner, 2026-12-19)
 - Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.
