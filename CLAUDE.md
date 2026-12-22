@@ -27,7 +27,9 @@ that every session needs here.
 - Say plainly when something cannot be done as described or was not tested.
 - When a phase is pushed, update the Progress block in `README.md` (bars, counts, date).
 - Do not copy code from other projects without checking its licence with the owner.
-- When something we build rests on someone's published idea, credit them (owner, 2026-12-20): an entry in Further reading (ROADMAP I14) and in README, modest and checked at the source; "builds on" only for what was really used.
+- When something we build rests on someone's published idea, credit them (owner, 2026-12-20): an entry in Further reading (ROADMAP I14) and in README, modest and checked at the source; "builds on" only for what was really used. The plan
+  for such a step names its sources (authors, title, year, link, licence of any code), the credit goes in with the same step, a comment by
+  the code names the source, and the step is not finished without them (owner, 2026-12-22). Papers only read and not used: at most "If you want to know more".
 - How to report (owner, 2026-12-16), in any message that finishes a step or needs something from the owner:
   1. Open with one plain sentence on where things stand: what is done, and whether it is live or only on the owner's computer. Bold the key words.
   2. "What changed": short bullets in everyday words, from the owner's side of the screen (what they will see or can now do), not the code. Bold each thing's name at the start of its bullet.
