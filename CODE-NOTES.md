@@ -1080,3 +1080,7 @@ always is, so one event a move stores what it did before. Rainbow steps once a m
 Measured 2026-12-23 (headless, old and new page alternating; 60 / 240 / 1000 points a second): normal stroke p95 15.6 / 10.8 / 10.4 ms
 (before 15.0 / 10.6 / 9.7), saved 3.4 / 5.7 / 7.1 KB (before 3.4). Long scribble p95 10.9 / 15.3 / 17.7 ms (before 11.7 / 10.8 / 17.3),
 saved 5.0 / 16 / 24 KB (before 5.0). A pointer that sends 60 a second gains and costs nothing.
+Job 2 (no hairlines between tiles), tried 2026-12-23: **not on main**; the change is on local branch `r4a-hairlines`. Fills
+added with `lighter` (no line round a tile; the Old painting in a second pass) are clean, Metamorphosis included, and faster with a
+graphics card (busy p6m redraw 10.4 to 6.8 ms), but 1 to 2 ms slower without one (p6 plain 9.3 to 10.9 ms, p6m painted 43 to 45),
+so the plan's "no slower" is not met. One joined path per colour was slower still. The never-repeating editor was not tried.
