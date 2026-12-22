@@ -125,6 +125,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | I16 | Gradients easier to colour: picking a colour for an end did not take; a clear way to colour the end you picked (see "Added 2026-12-21" below) | S | Added 2026-12-21 (owner). **Built and pushed 2026-12-21** (owner tried it in Firefox: "looks great"; second try after the owner's video: the colour field and lightness bar now count too; reproduced: after a fill a palette colour changed the box but not the drawing, and the end handles did not highlight a colour; now they do, with a ring, a "Colours you choose go to" line and Choose colour; CODE-NOTES "I16") |
 | I16b | Gradients opened again: an older gradient gets its handles and colours back (double-click it with Select, or Edit gradient on the Select bar), edited where it lies | S | Owner 2026-12-21: "can we ever click off a gradient then reclick it to edit it as if it were freshly created again?" Built and pushed 2026-12-21 (CODE-NOTES "I16b"). A double-click with Fill was left out: its first click already makes a new fill |
 | 22 | Bauble kit: the Ball view saved as a flat cut-and-fold sheet (see "Added 2026-12-21" below) | M-L, research first | Added 2026-12-21 (owner). Not started. Later: after phase 21 |
+| 23 | Platonic solids: the Ball view's idea on a tetrahedron, cube, octahedron, dodecahedron and icosahedron (see "Added 2026-12-22" below) | M-L, scope first | Added 2026-12-22 (owner). Not started. Place in the order not chosen yet; fits beside phase 22 |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
 agreed on 2026-12-04. Notes per phase are added below as each one finishes.
@@ -280,6 +281,18 @@ Order (owner, 2026-12-21): before the strips if easy enough. Judged so for step 
 - Then a paper test (as for Wrap it in I6, `tools/make_wrap_sheet.py`): print, cut and fold one before building it into the app. Only the owner can judge the result.
 - **Then the maker**, in Save and share next to the print kit: petals (slider), cap size, tabs on or off, paper size (A4, Letter), outlines as solid lines to cut and dotted lines to fold, as a PDF or SVG at true size. The pattern on each petal comes from the same map as the Ball view, so it matches across the seams.
 - Watch: the pattern stretches near the poles (the caps hide most of it), and seams cut through tiles: lining the seams up with the pattern's own mirror or turn lines would look best where the tiling allows it.
+
+## Added 2026-12-22 (owner)
+### Phase 23: Platonic solids (M-L, scope first)
+Owner: "new idea to add to roadmap, ball mode but with platonic solids".
+- The idea: beside Ball in the Curved view, the pattern wrapped on one of the five solids, to turn round, draw on and save as a picture.
+- **First thoughts (Claude, not checked yet).** Faces are flat, so tiles need not stretch as they do on the ball; the question is whether the pattern joins up over the edges and round the corners.
+  Triangle patterns with the right turns look natural for the tetrahedron, octahedron and icosahedron, and square ones with quarter turns for the cube. The dodecahedron is the hard one: regular pentagons do not
+  fit a flat repeating pattern, so it may need stretching, or be left out.
+- **Scope step (S):** which of our kinds of repeat fit which solid with no break in shape or colour, and what to say for the rest; a rough picture of one solid for the owner to judge.
+- **Then the view (M):** turning it by hand, drawing and sculpting on it if the Ball's tools carry over.
+- **Then a paper kit (S-M):** solids unfold flat exactly, so they should be easier to cut and fold than the bauble (phase 22). Share its sheet, tabs and page sizes, and look at "Wrap it" (I6) first.
+- Credit: look for earlier work before building (Schattschneider and Walker's "M.C. Escher Kaleidocycles" put Escher's patterns on solids; to be checked at the source).
 
 ## Chapter 2 (owner, 2026-12-19)
 - Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.
