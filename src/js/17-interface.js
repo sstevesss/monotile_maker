@@ -235,6 +235,11 @@ function touchPans(e){return e.pointerType==='touch'&&penUsed&&$('fingerPan').ch
 function dropStroke(){if(drag){if(drag.start)load(drag.start);drag=null;cache=null;}lasso=null;fadeUi(false);}
 function letGo(){dropStroke();pointers.clear();pinch=null;redraw();}
 function penInfo(e){if(e.pointerType==='pen'){penUsed=true;penAt=performance.now();pressure=e.pressure>0?0.4+1.2*e.pressure:1;}else pressure=1;}
+// Every pen point (R4a): the browser hands over about one pointer position a frame and keeps the ones in between
+// (MDN, "PointerEvent: getCoalescedEvents()"; a browser feature). The events of one move, oldest first, ending with e itself.
+function movesIn(e){const a=e.getCoalescedEvents?e.getCoalescedEvents():null;return a&&a.length>1?a.slice(0,-1).concat(e):[e];}
+// is the stroke in hand a freehand line (pencil, eraser, vine, pattern brush)? Only those take every point.
+const freeLine=()=>drag.kind==='draw'&&(drag.oldOnly?paintTool==='erase':!!drag.art&&drag.art.g.k==='line'&&!drag.own&&!SHAPE_TOOLS.includes(paintTool));
 cv.onpointerdown=e=>{
   if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
   if(e.button>1&&!(e.button===5&&e.pointerType==='pen'))return;   // 5: the rubber end of a pen
@@ -281,7 +286,8 @@ cv.onpointermove=e=>{
   if(e.pointerType==='touch'&&!pointers.has(e.pointerId))return;
   if(e.pointerType==='pen')penInfo(e);
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
-  if(drag&&drag.spT)spdTrackMove(hover);
+  const many=drag&&freeLine()?movesIn(e):null;   // (the Spiral view's tracking then follows point by point, below)
+  if(drag&&drag.spT&&!many)spdTrackMove(hover);
   if(corners)corners.shift=e.shiftKey;
   if(pinch&&pinch.ball&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);spBallMove(pinch.ball,[(a[0]+b[0])/2,(a[1]+b[1])/2]);redraw();return;}
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
@@ -295,8 +301,12 @@ cv.onpointermove=e=>{
   if(drag)drag.shift=e.shiftKey;
   if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld){selAlt=e.altKey;cv.style.cursor=selCursor(hover);selHover(hover);}
   if(drag){
-    const g=toGrid(...hover);
-    if(drag.kind==='push')pushTo(g);
+    const g=many?null:toGrid(...hover);
+    if(many)many.forEach((m,i)=>{
+      const at=m===e?hover:pos(m);if(m.pointerType==='pen')penInfo(m);if(drag.spT)spdTrackMove(at);
+      paintMove(toGrid(...at),i<many.length-1,i>0);
+    });
+    else if(drag.kind==='push')pushTo(g);
     else if(drag.kind==='draw')paintMove(g);
     else{
       const n=Math.min(200,Math.ceil(Math.hypot(g[0]-drag.last[0],g[1]-drag.last[1])));

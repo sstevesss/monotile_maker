@@ -844,6 +844,7 @@ function withLook(rec){
 // Steadiness (P4): the brush trails the pointer on a string and moves only once the pointer is further away than the string
 // (up to STEADY_PX screen pixels), so a shaky hand draws a calm line. drag.lead is where the brush is.
 const STEADY_PX=60;
+const PEN_GAP=1.5;   // screen pixels: a point in the middle of a move nearer than this to the last one kept adds nothing
 function steadied(g){
   const L=val('steady')/100*STEADY_PX;if(!L||!drag.lead)return g;
   const M=drag.M,a=P(M,...drag.lead),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=L)return null;
@@ -909,7 +910,8 @@ function paintDown(g){
 }
 // with one layer the eraser also rubs out the Old painting, as it always did; with more, only the layer in use (P5)
 const rubsOld=()=>paintTool==='erase'&&drag.start.paint.some(Boolean)&&layersOf(S).length===1;
-function paintMove(g){
+// mid: not the last point of its pointer move; later: not the first (see movesIn, 17)
+function paintMove(g,mid,later){
   if(drag.sel){selMove(g);return;}
   if(drag.oldOnly&&paintTool==='erase'){legacyErase(drag.last,g);drag.last=g;return;}
   if(drag.gh){gradHandleMove(g);return;}
@@ -919,12 +921,16 @@ function paintMove(g){
   if(drag.own){ownStampAt(g);return;}
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
   const rb=$('rainbow').checked&&paintTool!=='erase';
-  if(rb)drag.ink=rainbowHex();
+  if(rb&&!later)drag.ink=rainbowHex();   // one colour step a move, however many points it has
   if(paintTool==='spray'){sprayAt(g);return;}
-  if(drag.straight){if(drag.straight==='line')straightTo(g);return;}  // P8: straightened; a line's end still follows
+  if(drag.straight){if(drag.straight==='line'&&!mid)straightTo(g);return;}  // P8: straightened; a line's end still follows
   holdWatch(g);
   g=steadied(g);if(!g)return;
   const r=drag.art.g,M=drag.M,l=drag.last;
+  // a middle point that adds nothing is not stored (kept all the same if pen pressure has changed the width there, as
+  // far as drawRec tells widths apart)
+  if(mid){const a=P(M,...l),b=P(M,...g);if(Math.hypot(b[0]-a[0],b[1]-a[1])<PEN_GAP){
+    const v=Math.max(1,(drag.penE??val('pen'))*bu()*M.s*pressure)/M.s,u=r.ws[r.ws.length-1];if(Math.abs(v-u)<=Math.max(0.04*u,0.33/M.s))return;}}
   // P9j: a size changed mid-stroke (wheel, [ ]) is eased in over the next few brush widths, so the line swells smoothly
   // (pen pressure still acts straight away; with the size unchanged, nothing differs)
   if(drag.penE!==undefined&&drag.penE!==val('pen')){const a=P(M,...l),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.min(1,d/Math.max(6,1.5*val('pen')*bu()*M.s));

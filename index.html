@@ -4959,6 +4959,7 @@ function withLook(rec){
 // Steadiness (P4): the brush trails the pointer on a string and moves only once the pointer is further away than the string
 // (up to STEADY_PX screen pixels), so a shaky hand draws a calm line. drag.lead is where the brush is.
 const STEADY_PX=60;
+const PEN_GAP=1.5;   // screen pixels: a point in the middle of a move nearer than this to the last one kept adds nothing
 function steadied(g){
   const L=val('steady')/100*STEADY_PX;if(!L||!drag.lead)return g;
   const M=drag.M,a=P(M,...drag.lead),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=L)return null;
@@ -5024,7 +5025,8 @@ function paintDown(g){
 }
 // with one layer the eraser also rubs out the Old painting, as it always did; with more, only the layer in use (P5)
 const rubsOld=()=>paintTool==='erase'&&drag.start.paint.some(Boolean)&&layersOf(S).length===1;
-function paintMove(g){
+// mid: not the last point of its pointer move; later: not the first (see movesIn, 17)
+function paintMove(g,mid,later){
   if(drag.sel){selMove(g);return;}
   if(drag.oldOnly&&paintTool==='erase'){legacyErase(drag.last,g);drag.last=g;return;}
   if(drag.gh){gradHandleMove(g);return;}
@@ -5034,12 +5036,16 @@ function paintMove(g){
   if(drag.own){ownStampAt(g);return;}
   if(SHAPE_TOOLS.includes(paintTool)){shapeTo(g);return;}
   const rb=$('rainbow').checked&&paintTool!=='erase';
-  if(rb)drag.ink=rainbowHex();
+  if(rb&&!later)drag.ink=rainbowHex();   // one colour step a move, however many points it has
   if(paintTool==='spray'){sprayAt(g);return;}
-  if(drag.straight){if(drag.straight==='line')straightTo(g);return;}  // P8: straightened; a line's end still follows
+  if(drag.straight){if(drag.straight==='line'&&!mid)straightTo(g);return;}  // P8: straightened; a line's end still follows
   holdWatch(g);
   g=steadied(g);if(!g)return;
   const r=drag.art.g,M=drag.M,l=drag.last;
+  // a middle point that adds nothing is not stored (kept all the same if pen pressure has changed the width there, as
+  // far as drawRec tells widths apart)
+  if(mid){const a=P(M,...l),b=P(M,...g);if(Math.hypot(b[0]-a[0],b[1]-a[1])<PEN_GAP){
+    const v=Math.max(1,(drag.penE??val('pen'))*bu()*M.s*pressure)/M.s,u=r.ws[r.ws.length-1];if(Math.abs(v-u)<=Math.max(0.04*u,0.33/M.s))return;}}
   // P9j: a size changed mid-stroke (wheel, [ ]) is eased in over the next few brush widths, so the line swells smoothly
   // (pen pressure still acts straight away; with the size unchanged, nothing differs)
   if(drag.penE!==undefined&&drag.penE!==val('pen')){const a=P(M,...l),b=P(M,...g),d=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.min(1,d/Math.max(6,1.5*val('pen')*bu()*M.s));
@@ -10496,6 +10502,11 @@ function touchPans(e){return e.pointerType==='touch'&&penUsed&&$('fingerPan').ch
 function dropStroke(){if(drag){if(drag.start)load(drag.start);drag=null;cache=null;}lasso=null;fadeUi(false);}
 function letGo(){dropStroke();pointers.clear();pinch=null;redraw();}
 function penInfo(e){if(e.pointerType==='pen'){penUsed=true;penAt=performance.now();pressure=e.pressure>0?0.4+1.2*e.pressure:1;}else pressure=1;}
+// Every pen point (R4a): the browser hands over about one pointer position a frame and keeps the ones in between
+// (MDN, "PointerEvent: getCoalescedEvents()"; a browser feature). The events of one move, oldest first, ending with e itself.
+function movesIn(e){const a=e.getCoalescedEvents?e.getCoalescedEvents():null;return a&&a.length>1?a.slice(0,-1).concat(e):[e];}
+// is the stroke in hand a freehand line (pencil, eraser, vine, pattern brush)? Only those take every point.
+const freeLine=()=>drag.kind==='draw'&&(drag.oldOnly?paintTool==='erase':!!drag.art&&drag.art.g.k==='line'&&!drag.own&&!SHAPE_TOOLS.includes(paintTool));
 cv.onpointerdown=e=>{
   if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
   if(e.button>1&&!(e.button===5&&e.pointerType==='pen'))return;   // 5: the rubber end of a pen
@@ -10542,7 +10553,8 @@ cv.onpointermove=e=>{
   if(e.pointerType==='touch'&&!pointers.has(e.pointerId))return;
   if(e.pointerType==='pen')penInfo(e);
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
-  if(drag&&drag.spT)spdTrackMove(hover);
+  const many=drag&&freeLine()?movesIn(e):null;   // (the Spiral view's tracking then follows point by point, below)
+  if(drag&&drag.spT&&!many)spdTrackMove(hover);
   if(corners)corners.shift=e.shiftKey;
   if(pinch&&pinch.ball&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);spBallMove(pinch.ball,[(a[0]+b[0])/2,(a[1]+b[1])/2]);redraw();return;}
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
@@ -10556,8 +10568,12 @@ cv.onpointermove=e=>{
   if(drag)drag.shift=e.shiftKey;
   if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld){selAlt=e.altKey;cv.style.cursor=selCursor(hover);selHover(hover);}
   if(drag){
-    const g=toGrid(...hover);
-    if(drag.kind==='push')pushTo(g);
+    const g=many?null:toGrid(...hover);
+    if(many)many.forEach((m,i)=>{
+      const at=m===e?hover:pos(m);if(m.pointerType==='pen')penInfo(m);if(drag.spT)spdTrackMove(at);
+      paintMove(toGrid(...at),i<many.length-1,i>0);
+    });
+    else if(drag.kind==='push')pushTo(g);
     else if(drag.kind==='draw')paintMove(g);
     else{
       const n=Math.min(200,Math.ceil(Math.hypot(g[0]-drag.last[0],g[1]-drag.last[1])));
@@ -11574,8 +11590,8 @@ function bwDown(e){
 function bwMove(e){
   const d=bw.drag;if(!d){bwCursor(e);return;}if(e.pointerId!==bw.by)return;if(d.sel){bwSelMove(e);return;}const p=bwToPiece(e);
   if(d.rub){bwRub(e);return;}
-  if(bw.tool==='line')d.q.p.push(p[0],p[1]);
-  else if(bw.tool==='shape')d.q.loops[0].push(p[0],p[1]);
+  if(bw.tool==='line'||bw.tool==='shape'){   // freehand: every pen point (R4a, movesIn); bwThin drops the needless ones later
+    const to=bw.tool==='line'?d.q.p:d.q.loops[0];for(const m of movesIn(e)){const q=m===e?p:bwToPiece(m);to.push(q[0],q[1]);}}
   else if(bw.tool==='move'){bw.art=bwMap(d.art0,(u,v)=>[u+p[0]-d.from[0],v+p[1]-d.from[1]]);}
   else if(bw.tool==='straight')d.q={k:'line',p:[d.from[0],d.from[1],p[0],p[1]],w:val('bwSize')/100,c:d.c};
   else if(bw.tool==='rect'){const [a,b]=d.from;d.q={k:'fill',loops:[[a,b,p[0],b,p[0],p[1],a,p[1]]],c:d.c};}
@@ -13694,7 +13710,7 @@ const aper=(()=>{
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
     // P13: the brush, colour, size and look come from the paint panel (aperLook, 08g)
     const was=text(),look=aperLook(),stroke={c:look.c,w:r3(val('pen')*APER_PEN*(look.o.pb&&look.o.pb.one?OWN_SIZE:1)/size()),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))],...look.o};
-    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,lastW:toWorld(where(ev)),from:D.strokes.length-1};fadeUi(true);
+    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,lastW:toWorld(where(ev)),lastAt:where(ev),from:D.strokes.length-1};fadeUi(true);
     // a stamp of your own: one copy, upright on the screen (see ownStampAt, 08b)
     if(look.o.pb&&look.o.pb.one){const [x,y]=where(ev),v=size()*val('azoom'),q=apT(invert(hit.q.t),toWorld([x+0.3*look.o.pb.len*stroke.w*v,y]));
       stroke.p.push(tidyPoint(unbend(q,shape[hit.q.k])));act.placed=true;clearInk();}
@@ -13721,8 +13737,13 @@ const aper=(()=>{
     }else{
       // the line goes on into the next tile: the rest is that tile's own doodle, so every tile of its shape shows it, entering
       // at the same place on its edge (joined up only where the same tiles meet the same way, as here)
-      const W=toWorld(where(ev)),L=act.lastW,n=Math.ceil(Math.hypot(W[0]-L[0],W[1]-L[1])/0.12);
+      // every pen point of the move (R4a, movesIn); a middle one too near the last one used is passed over
       a.setTransform(1,0,0,1,0,0);
+      const many=movesIn(ev);let from=act.lastAt;
+      for(let j=0;j<many.length;j++){
+      const at=where(many[j]);if(j<many.length-1&&from&&Math.hypot(at[0]-from[0],at[1]-from[1])<PEN_GAP)continue;
+      from=at;
+      const W=toWorld(at),L=act.lastW,n=Math.ceil(Math.hypot(W[0]-L[0],W[1]-L[1])/0.12);
       let prev=L;
       for(let i=1;i<=n;i++){
         const w=[L[0]+(W[0]-L[0])*i/n,L[1]+(W[1]-L[1])*i/n],x=shape[act.tile.k],p=apT(invert(act.tile.t),w);
@@ -13734,7 +13755,9 @@ const aper=(()=>{
           p:[tidyPoint(unbend(apT(invert(hit.q.t),prev),y)),tidyPoint(unbend(hit.p,y))]};
         D.strokes.push(stroke);act.stroke=stroke;act.tile=hit.q;prev=w;
       }
-      act.lastW=W;clearInk();
+      act.lastW=W;
+      }
+      act.lastAt=from;clearInk();
     }
     if(act.kind==='move')drawPan();else draw();
   };

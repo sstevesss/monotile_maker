@@ -13129,6 +13129,73 @@ with page_with_hooks(HOOK) as (page, errors):
           page.evaluate("cmdAll().filter(c=>c.small.startsWith('Way to repeat')&&/frieze/.test(c.words)).length") == 2, page.evaluate("REP_GROUPS.map(g=>g[0]).join()"))
     check("no errors in the browser console (strips)", not errors, errors[:3])
 
+    # ----- every pen point (R4a): all the positions a pointer reported between two frames go into freehand lines
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(500)
+    import math as _m
+    # one stroke: every list in moves is one pointermove that carries all its points as coalesced events
+    PEN = """([moves,o])=>{const r=cv.getBoundingClientRect(),type=o.pen?'pen':'mouse';
+      const ev=(t,p,extra)=>{const e=new PointerEvent(t,{pointerId:1,pointerType:type,clientX:p[0]+r.left,clientY:p[1]+r.top,pressure:p[2]||0.5,button:t==='pointermove'?-1:0,buttons:1,bubbles:true,...extra});
+        if(o.none)Object.defineProperty(e,'getCoalescedEvents',{value:undefined});return e;};
+      cv.dispatchEvent(ev('pointerdown',o.from));
+      for(const m of moves)cv.dispatchEvent(ev('pointermove',m[m.length-1],o.none?{}:{coalescedEvents:m.map(p=>ev('pointermove',p))}));
+      const g=JSON.parse(JSON.stringify(S.art[S.art.length-1].g));cv.dispatchEvent(ev('pointerup',moves[moves.length-1][moves[moves.length-1].length-1]));return g;}"""
+    arc = [[420 + 150 * _m.cos(_m.pi / 2 * i / 32), 420 + 150 * _m.sin(_m.pi / 2 * i / 32)] for i in range(33)]
+    by8 = [arc[1 + i:9 + i] for i in range(0, 32, 8)]
+    each = [[q] for q in arc[1:]]
+    ends = [[m[-1]] for m in by8]
+
+    def pen_go(moves, start=arc[0], tool_="pencil", js="", **o):
+        page.evaluate("([t,js])=>{past=[];S.art=[];setTool('paint');setPaintTool(t);setSlider('pen',1.5);$('steady').value=0;$('rainbow').checked=false;$('straighten').checked=false;eval(js);cache=null;draw();"
+                      "let seed=1;Math.random=()=>(seed=(seed*16807)%2147483647)/2147483647;}", [tool_, js])
+        return page.evaluate(PEN, [moves, dict(o, **{"from": start})])
+    # how far the drawn line strays from the circle, in screen pixels
+    DEV = """p=>{const M=screen(),q=[];for(let i=0;i<p.length;i+=2)q.push(P(M,p[i],p[i+1]));let worst=0;
+      for(let i=1;i<q.length;i++)for(let t=0;t<=20;t++)worst=Math.max(worst,Math.abs(Math.hypot(q[i-1][0]+(q[i][0]-q[i-1][0])*t/20-420,q[i-1][1]+(q[i][1]-q[i-1][1])*t/20-420)-150));return worst;}"""
+    many, few = pen_go(by8), pen_go(ends)
+    d_many, d_few = page.evaluate(DEV, many["p"]), page.evaluate(DEV, few["p"])
+    check("every pen point: a fast quarter circle (radius 150 px, 4 moves of 8 points) stays within 1 px of the circle; with only the frame's point it strays over 2.5 px", d_many < 1 and d_few > 2.5, [d_many, d_few])
+    single_ = pen_go(each)
+    check("every pen point: 4 moves of 8 points store exactly the stroke of 32 moves of one point (33 points)", single_ == many and len(many["p"]) == 66, [len(single_["p"]), len(many["p"])])
+    none_, none4 = pen_go(each, none=True), pen_go(by8, none=True)
+    check("every pen point: without getCoalescedEvents one point a move gives the same recipe, and a move of 8 still draws (its last point)", none_ == single_ and len(none4["p"]) == 10, [len(none_["p"]), len(none4["p"])])
+    pen_go(each)
+    page.evaluate("window.__base=S.art[0]")
+    for t, js in (("erase", "S.art=[__base]"), ("vine", ""), ):
+        a, b = pen_go(by8, tool_=t, js=js), pen_go(each, tool_=t, js=js)
+        check(f"every pen point: the same for the {t} tool", a == b and len(a["p"]) == 66, [len(a["p"]), len(b["p"])])
+    a, b = pen_go(by8, js="$('steady').value=40"), pen_go(each, js="$('steady').value=40")
+    check("every pen point: Steadiness takes each point in turn (same stroke as one point a move)", a == b and len(a["p"]) > 20, [len(a["p"]), len(b["p"])])
+    creep = [[400 + 0.2 * i, 400] for i in range(61)]
+    th = pen_go([creep[1:]], creep[0])
+    end = page.evaluate("p=>P(screen(),p[p.length-2],p[p.length-1])", th["p"])
+    check("every pen point: points that add nothing are not stored (60 points over 12 px keep about one in 1.5 px) and the move's last point is", 5 <= len(th["p"]) // 2 <= 11 and abs(end[0] - 412) < 1e-6 and abs(end[1] - 400) < 1e-6, [len(th["p"]) // 2, end])
+    press = [[400, 400, 0.1 + 0.8 * i / 8] for i in range(9)]
+    pr = pen_go([press[1:]], press[0], pen=True)
+    check("every pen point: pen pressure counts point by point, even where the pen barely moves", len(pr["ws"]) == 9 and all(y > x for x, y in zip(pr["ws"], pr["ws"][1:])), pr["ws"])
+    a, b = pen_go(by8, tool_="spray"), pen_go(ends, tool_="spray")
+    check("every pen point: Speckle sprays once a move, however many points it has", a["p"] == b["p"] and len(a["p"]) > 10, [len(a["p"]), len(b["p"])])
+    hue0 = page.evaluate("hue")
+    cols = pen_go(by8, js="$('rainbow').checked=true")["cs"]
+    step = (page.evaluate("hue") - hue0) % 360
+    check("every pen point: rainbow ink steps once a move (and once at the press), the move's points sharing the colour",
+          step == 50 and len(cols) == 33 and len(set(cols)) == 5 and all(len(set(cols[1 + i:9 + i])) == 1 for i in range(0, 32, 8)), [step, len(cols), len(set(cols))])
+    held = [[300 + 10 * i, 400 + (3 if i % 2 else 0)] for i in range(17)]
+    page.evaluate("()=>{past=[];S.art=[];setPaintTool('pencil');$('rainbow').checked=false;$('straighten').checked=true;}")
+    page.evaluate("""([moves,from])=>{const r=cv.getBoundingClientRect(),ev=(t,p,extra)=>new PointerEvent(t,{pointerId:1,pointerType:'mouse',clientX:p[0]+r.left,clientY:p[1]+r.top,button:t==='pointermove'?-1:0,buttons:1,...extra});
+      cv.dispatchEvent(ev('pointerdown',from));for(const m of moves)cv.dispatchEvent(ev('pointermove',m[m.length-1],{coalescedEvents:m.map(p=>ev('pointermove',p))}));}""", [[held[1 + i:5 + i] for i in range(0, 16, 4)], held[0]])
+    page.wait_for_timeout(900)
+    kind_ = page.evaluate("[S.art[S.art.length-1].g.k,S.art[S.art.length-1].g.p.length]")
+    page.evaluate("()=>{cv.dispatchEvent(new PointerEvent('pointerup',{pointerId:1,pointerType:'mouse',button:0}));$('straighten').checked=false;}")
+    check("every pen point: holding still still straightens the line", kind_ == ["line", 4], kind_)
+    page.evaluate("()=>{setTool('paint');spiralSet(true)}")
+    page.wait_for_timeout(200)
+    a, b = pen_go(by8), pen_go(each)
+    page.evaluate("spiralSet(false)")
+    check("every pen point: the Curved view follows each point too (same stroke as one point a move)", a == b and len(a["p"]) > 40, [len(a["p"]), len(b["p"])])
+    check("no errors in the browser console (every pen point)", not errors, errors[:3])
+
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re
 from PIL import Image as _Img, ImageSequence as _Seq

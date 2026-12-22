@@ -1071,3 +1071,11 @@ Two kinds of one-way repeat with a free top and bottom (Conway's hop `p111` and 
 `#readWin` in `src/page.html` (plain markup, no data table): "Ideas this app builds on" (only what was really used) and "If you want to know more". Opened by `readOpen()` (35): the menu (`data-menu=read`), the phones' Menu and Find anything (`read`), the note on the Repeat cards (`#repNoteRead`) and the small i in the Curved
 bar (`#spInfo`, hidden at 700 px and narrower). In `MOVERS`. README has the same list: change both together (the check part `further reading` compares the links and counts 14). Every name, year and link was opened on 2026-12-20; the thesis title is the one on its title page ("Creation of...", the library record says "Creating").
 A new idea used in the app gets an entry here (rule in CLAUDE.md).
+
+## Every pen point (R4a, job 1; plan `reviews/R4a-pen-points-and-seams-plan.md`)
+Freehand lines (pencil, eraser, vine, pattern brush), never-repeating doodles (27e) and the brush window's freehand line take every
+position in `getCoalescedEvents()` (`movesIn`, 17; MDN, a browser feature, no code used). `paintMove(g,mid,later)`: a middle point
+under `PEN_GAP` (1.5 flat screen px) from the last kept is not stored unless pen pressure changed the width; a move's last point
+always is, so one event a move stores what it did before. Rainbow steps once a move. Speckle, shapes and other tools: once a move.
+Not yet checked: the pattern brush, brush window and doodle paths by `# ----- every pen point`; timings and saved sizes after.
+Job 2 (no hairlines between tiles) is not started.

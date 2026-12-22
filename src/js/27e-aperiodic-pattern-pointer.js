@@ -33,7 +33,7 @@
     const hit=tileAt(toWorld(where(ev)));if(!hit)return;
     // P13: the brush, colour, size and look come from the paint panel (aperLook, 08g)
     const was=text(),look=aperLook(),stroke={c:look.c,w:r3(val('pen')*APER_PEN*(look.o.pb&&look.o.pb.one?OWN_SIZE:1)/size()),on:strokeKey(hit.q.k),p:[tidyPoint(unbend(hit.p,shape[hit.q.k]))],...look.o};
-    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,lastW:toWorld(where(ev)),from:D.strokes.length-1};fadeUi(true);
+    D.strokes.push(stroke);clearInk();act={kind:'doodle',was,stroke,tile:hit.q,lastW:toWorld(where(ev)),lastAt:where(ev),from:D.strokes.length-1};fadeUi(true);
     // a stamp of your own: one copy, upright on the screen (see ownStampAt, 08b)
     if(look.o.pb&&look.o.pb.one){const [x,y]=where(ev),v=size()*val('azoom'),q=apT(invert(hit.q.t),toWorld([x+0.3*look.o.pb.len*stroke.w*v,y]));
       stroke.p.push(tidyPoint(unbend(q,shape[hit.q.k])));act.placed=true;clearInk();}
@@ -60,8 +60,13 @@
     }else{
       // the line goes on into the next tile: the rest is that tile's own doodle, so every tile of its shape shows it, entering
       // at the same place on its edge (joined up only where the same tiles meet the same way, as here)
-      const W=toWorld(where(ev)),L=act.lastW,n=Math.ceil(Math.hypot(W[0]-L[0],W[1]-L[1])/0.12);
+      // every pen point of the move (R4a, movesIn); a middle one too near the last one used is passed over
       a.setTransform(1,0,0,1,0,0);
+      const many=movesIn(ev);let from=act.lastAt;
+      for(let j=0;j<many.length;j++){
+      const at=where(many[j]);if(j<many.length-1&&from&&Math.hypot(at[0]-from[0],at[1]-from[1])<PEN_GAP)continue;
+      from=at;
+      const W=toWorld(at),L=act.lastW,n=Math.ceil(Math.hypot(W[0]-L[0],W[1]-L[1])/0.12);
       let prev=L;
       for(let i=1;i<=n;i++){
         const w=[L[0]+(W[0]-L[0])*i/n,L[1]+(W[1]-L[1])*i/n],x=shape[act.tile.k],p=apT(invert(act.tile.t),w);
@@ -73,7 +78,9 @@
           p:[tidyPoint(unbend(apT(invert(hit.q.t),prev),y)),tidyPoint(unbend(hit.p,y))]};
         D.strokes.push(stroke);act.stroke=stroke;act.tile=hit.q;prev=w;
       }
-      act.lastW=W;clearInk();
+      act.lastW=W;
+      }
+      act.lastAt=from;clearInk();
     }
     if(act.kind==='move')drawPan();else draw();
   };
