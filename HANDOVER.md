@@ -12,7 +12,13 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 ## First, two small ones (owner, 2026-12-21; ROADMAP "Added 2026-12-21")
 1. **I16, gradients easier to colour: built and pushed 2026-12-21.** CODE-NOTES "I16".
 1b. **I16b, gradients opened again** (double-click with Select, Edit gradient): built and pushed 2026-12-21.
-2. **Next: I15 step 1, a Text tool.** Everyday fonts, size, bold, italic, colour, spacing, alignment; a new `S.art` recipe kind, an object, in the SVG. Outlines for the print kit come later (step 2).
+2. **I15 step 1, a Text tool: built, picky-artist pass and one fix pass done 2026-12-22, all checks run. NOT pushed: waits for the owner to try it.** CODE-NOTES "I15 step 1". Weak: Fit tile uses the tile's surrounding rectangle; Round looks like Plain on Windows; Text is hard to find on a phone. README progress is updated at the push.
+
+## Waiting for the owner (2026-12-22, all merged on `main`, no app code)
+- **Magic Eye test (19a):** `mockups/magic-eye/`, does the cat appear? 19b only if yes.
+- **Paper bauble (22):** `mockups/bauble-test.pdf`, print page 1, cut and fold.
+- **Maths review (R4):** `reviews/R4-maths-review.md` and `reviews/R4-wider-search.md`. Suggested first: every pen point, tiles without hairlines, then the push trial page (section 7). The owner's PDFs are in `research articles/`: never commit them.
+- **Before building on the spectre rules:** compare `21-spectre-layout.js` with Craig Kaplan's `spectre.js` (licence, credit).
 
 ## Then: strips (phase 18d, `src/js/02e-grid-strip.js`, plan `reviews/18d-strips-plan.md`, CODE-NOTES "Phase 18d step 1")
 How it works in one line: a strip is an ordinary repeat whose rows are kept apart by cells of "air", and only row 0 is shown.
