@@ -35,7 +35,7 @@ Overall      █████████████████░░░  65 of
 ✅ Spiral view: one centre, two centres or rings                     done
 ✅ Circle Limit disc and ball                                        done
 ✅ Further reading: credit for the ideas used                        done
-🔶 Strip patterns, with a free top and bottom                        two of seven kinds
+🔶 Strip patterns, with a free top and bottom                        all seven kinds (rings later)
 ✅ Gradients easier to colour (pick an end, then any colour)        done
 ✅ Old gradients opened again to edit (double-click, Edit gradient) done
 ✅ A Text tool with everyday fonts                                   done (letters as outlines later)
@@ -68,7 +68,7 @@ Updated 2026-12-23 (rounder freehand lines, cleaner tile edges; three phases add
 - All 17 kinds of repeating pattern a flat surface can have (the "wallpaper groups"): slides, half turns,
   quarter turns, third and sixth turns, mirrors, and flips that also slide.
 - These come on a square grid or a triangle grid. Kaleidoscope kinds mirror your painting inside the tile.
-- Strips repeat one way only, like a border, and their top and bottom edges are free to shape (two of the seven kinds so far).
+- Strips repeat one way only, like a border, and their top and bottom edges are free to shape (all seven kinds: slid, flip-slid, mirrored, turned and both ways; in the two Jumps the bottom is a mirror, so only the top is free).
 - A Stretch slider makes rectangles and rhombuses.
 - A Curved view bends the whole pattern into a spiral, rings, a ball or a Circle Limit disc. You can still draw and sculpt on it, and save it as a picture.
 

@@ -15,8 +15,8 @@ SIZE = 184  # the never-repeating ones, twice the size they show at
 # tile), zoom = how many tiles across, mk = size of the bird
 LOOK = {
     "rot": {"p3m1": 15, "p6m": 15, "p31m": 15, "fp31m": 15},
-    "at": {"p6m": "corner", "p3m1": "corner", "p4m": "star", "qp4m": "star", "p31m": "corner", "fp31m": "corner", "p6": "six", "fp6": "six", "fp6m": "six"},
-    "zoom": {"p111": 4, "p1a1": 4, "p6m": 1.5, "p3m1": 2.5, "p4m": 1.98, "qp4m": 1.98, "p31m": 2.75, "fp31m": 2.75, "p6": 3, "fp6": 3, "fp6m": 3},
+    "at": {"p6m": "corner", "p3m1": "corner", "p4m": "star", "qp4m": "star", "p31m": "corner", "fp31m": "corner", "p6": "six", "fp6": "six", "fp6m": "six", "p11m": "row", "p2mm": "row"},
+    "zoom": {"p111": 4, "p1a1": 4, "p1m1": 4, "p112": 4, "p2mg": 4, "p11m": 4, "p2mm": 4, "p6m": 1.5, "p3m1": 2.5, "p4m": 1.98, "qp4m": 1.98, "p31m": 2.75, "fp31m": 2.75, "p6": 3, "fp6": 3, "fp6m": 3},
     "mk": {"p6m": 0.95, "p4m": 0.95, "qp4m": 0.95, "p31m": 0.9, "fp31m": 0.9},
     "exact": {"span": 1.5, "bird": 1.0, "spans": {"x31212": 2.0, "x33336": 1.6}},
     "tol": 1.2, "ms": 0.56, "gap": 2.6, "str": 0.45, "smooth": 14,
@@ -49,7 +49,7 @@ REPEAT = r"""([sym,O])=>{
   const near=l=>l.sort((a,b)=>Math.hypot(a[0]-tm[0],a[1]-tm[1])-Math.hypot(b[0]-tm[0],b[1]-tm[1]))[0];
   const spins=()=>{const o=[];for(let m=-3;m<=3;m++)for(let n=-3;n<=3;n++)for(const op of G.ops){const r=real(comp([1,0,0,1,m*G.W,n*G.H],op));if(r[0]*r[3]-r[1]*r[2]<0||Math.abs(r[0]-.5)>1e-6)continue;
     const p=1-r[0],q=-r[2],u=-r[1],v=1-r[3],k=p*v-q*u;o.push([(r[4]*v-q*r[5])/k,(p*r[5]-u*r[4])/k]);}return near(o);};
-  const how=O.at[sym],at=how==='six'?spins():how==='star'?to(innerSegs[0][0]):how==='corner'?tileP.slice().sort((a,b)=>Math.hypot(b[0]-tm[0],b[1]-tm[1])-Math.hypot(a[0]-tm[0],a[1]-tm[1]))[0]:tm;
+  const how=O.at[sym],at=how==='row'?to([N/2,(G.top+G.bot)/2]):how==='six'?spins():how==='star'?to(innerSegs[0][0]):how==='corner'?tileP.slice().sort((a,b)=>Math.hypot(b[0]-tm[0],b[1]-tm[1])-Math.hypot(a[0]-tm[0],a[1]-tm[1]))[0]:tm;
   const warm=['#e8973a','#f4c667','#dd7350','#f2ab8d','#cfa24a','#f9dfa6'],cool=['#3f86bd','#9cc9e4','#6d8fd1','#5fb3b0','#a9b6e8','#c9e6ee'];
   const n1=v=>+v.toFixed(1),path=Q=>'M'+Q.map(p=>n1(p[0])+' '+n1(p[1])).join('L')+'Z',turn=m=>{const f=m[0]*m[3]-m[1]*m[2]<0;return [f,((Math.round((f?Math.atan2(-m[1],-m[0]):Math.atan2(m[1],m[0]))*12/Math.PI)%24)+24)%24];};
   const mulR=(p,q)=>[p[0]*q[0]+p[2]*q[1],p[1]*q[0]+p[3]*q[1],p[0]*q[2]+p[2]*q[3],p[1]*q[2]+p[3]*q[3],p[0]*q[4]+p[2]*q[5]+p[4],p[1]*q[4]+p[3]*q[5]+p[5]];
