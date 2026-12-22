@@ -1,10 +1,10 @@
-# Handover (2026-12-20, end of the weekend)
+# Handover (2026-12-23)
 
 Start here in a new conversation. `CLAUDE.md` is loaded by itself and has the rules; this file says where things stand and what is next.
 Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words, decisions, phases; finished ones in `ROADMAP-DONE.md`), `reviews/` (plans).
 
 ## Where things stand
-- **Everything is on `main` and live** on GitHub Pages. No open branches or pull requests.
+- **Everything up to the Text tool is live** on GitHub Pages. **R4a is on local `main` only, not pushed** (see below).
 - **Live this weekend:** photos in tiles; the **Curved** view (one centre, two centres, rings, ball, Circle Limit disc); **Further reading**; **strips, step 1** (Hop and Step, with a free top and bottom).
 - Working rules in short: one phase at a time; Opus plans and tests by hand, one Sonnet builder builds; all checks before a push; never push until the owner has tried it and said yes.
 - **Usage:** the owner said on 22 Dec that the limit had a full reset, and asked for parallel work where jobs do not touch the same files.
@@ -14,12 +14,11 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 1b. **I16b, gradients opened again** (double-click with Select, Edit gradient): built and pushed 2026-12-21.
 2. **I15 step 1, a Text tool: built, picky-artist pass and one fix pass done 2026-12-22, all 1,956 checks passed, pushed 2026-12-22.** CODE-NOTES "I15 step 1". Weak: Fit tile uses the tile's surrounding rectangle; Round looks like Plain on Windows; Text is hard to find on a phone. **Next: strips, below.**
 
-## Paused 2026-12-22 (usage limit)
-- **R4a, every pen point and tiles without hairlines: built on local `main`, not pushed.** Waiting for the full checks and the owner's try. The never-repeating editor keeps its hairline (CODE-NOTES R4a).
+## In hand (2026-12-23)
+- **R4a, every pen point and tiles without hairlines: built on local `main`, not pushed.** Full checks 2026-12-23: 1,977 passed, 2 failed; both were the intended change at tile edges (old paintings: no changed pixel further than 1.5 px from an outline; reference re-recorded, the filled-tile limit reworded) and both parts pass now. **Waiting for the owner's try and yes.** The never-repeating editor keeps its hairline (CODE-NOTES R4a).
   To try: draw fast curves and straight lines with the pencil, Rope and vine; zoom in where tiles meet.
-- **Then:** full checks once, the owner tries it, push. After that: strips, or the push trial page if the owner prefers.
+- **Then:** push (README progress too), then strips (owner agreed 2026-12-23; the order is in ROADMAP).
 - **Planned, not started (owner, 2026-12-22):** the lightning review, `reviews/R4b-lightning-review-plan.md`; before phase 21 (owner agreed 2026-12-23).
-- Branch `claude/magic-eye-test-86e600` has one unmerged note (42a7b2d: view on screen with a size control), wanted for 19b.
 
 ## Waiting for the owner (2026-12-22, all merged on `main`, no app code)
 - **Magic Eye (19a):** passed 2026-12-23. 19b gets a Gentle / Deep / Speckled switch (`mockups/magic-eye/NOTES.md`, "Verdict"). Nothing to wait for.
@@ -43,6 +42,7 @@ How it works in one line: a strip is an ordinary repeat whose rows are kept apar
 6. **Later:** I15 step 2 (text as outlines), photos that bend with the tile (phase 12 version B), the rest of phase 16 (two tiles of the same shape), more fine square kinds (a Kepler octagons pair, diagonal mirrors for pairs), chapter 2: three tiles.
 
 ## Known weak spots
+- **Pattern brushes:** Piano, Tape measure and Rope break up on slow, shaky strokes (always did; found 2026-12-23). A calmer path under the brush would help.
 - **Disc:** a soft smudge at the very middle in Many meet (about 33 px); tiles near the rim are too small to work on; Fish is stretched 4 to 8%. Curves and gradient handles beside a doubled corner were not looked at.
 - **Ball:** opens at the flat zoom, not fitted between the bars as the disc is.
 - **Spiral:** tools are coarse near the centre; about 30 frames a second without a graphics card. One tile, Metamorphosis and Follow the thread go back to the flat pattern.
