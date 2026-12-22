@@ -1040,6 +1040,26 @@ Two kinds of one-way repeat with a free top and bottom (Conway's hop `p111` and 
 - **Speed** (Cats, N=64, K=4096, `push()`, alternating old/new pages): median 0.6 ms old, 0.7 ms new (noise); `owner` x20000 2.65 ms old, 2.25 ms new. `stripTouch` costs 0.27 / 0.72 / 2.4 ms (Hop N=16/32/64) per call.
 - **Weak / not done**: Curves, Two tiles, the Curved view, Fit, characters, Take it apart, 3D and the kit stay closed; real phones and other browsers untried; the Look window, Metamorphosis and One tile view on strips were not specifically exercised; the project-file download button was not driven (the file route was tested through `project()` / `openFile`).
 
+### I15 step 1: the Text tool (2026-12-22; plan `reviews/I15-text-tool-plan.md`; file `08l-text.js`)
+- **Recipe** `{k:'text', c, x, o, F, tw, ff, b?, i?, al?, lh?, op?, fx?, fs?, ly?, nm?, hd?, gi?}`: `x` the words (200 characters, 12 lines,
+  `textClean`), `o`/`F` the box like a photo's, `tw` the box width in ems, `ff` a key of `FONTS` (system fonts only, nothing downloaded),
+  `al` `l`/`r`, `lh` line spacing. Words are always fitted to the box (`textLay`, cached at 100 px; `textPaint`), so a computer with another
+  font draws them the same size and place. Never slanted (`affineRecipe` takes the turn and size only). `textRead` is the strict reader;
+  `TEXT_KEYS` lists every allowed field.
+- A design with text saves as **version 6** (`wrapSave`, 16); without text it is 5 or 4 as before. An older page refuses a version 6 file;
+  its paste-from-another-tab passes over the words.
+- Hooks: 08b (draw, hit test: anywhere in the box for Select, only on a letter for the colour pick; `fxBand`), 08c (`textSvg`: one `<text>`
+  per line with `textLength`), 08e (double press, Edit text `#selText`), 08j (name "Text: ..."), 32 (note on the shape-only exports).
+- **The window** `#textWin` (non-modal `<dialog>`, so keys wait by the usual `dialog[open]` guards; in `MOVERS`): colour button, font,
+  `#textSeg`, sliders borrowed from the paint bar with `popLend` and returned on close. One session = one Undo step (`textDone(keep)`
+  calls `remember` once); Esc or no words puts everything back; a press outside, a drop or leaving the design keeps. Colour chosen
+  anywhere while it is open goes to the words (`textTakesInk`, from `setInk` and the picker). On a phone it sits at the top and pans the
+  view if it would cover the spot. `touchend` on the canvas is cancelled while it is open, or the tap that opened it presses through
+  to the window and takes the keyboard.
+- Words belong to every copy, so a mirrored copy shows mirror writing (the tooltip says so). Not offered for never-repeating tiles.
+- Speed (2026-12-22, 989 x 900, five runs, 8 strokes plus 10 texts against 10 stamps): push drag p95 4.2 against 4.1 ms (slides only),
+  9.6 against 10.0 ms (quarter turns with mirrors); pan 0.4 ms both.
+
 ## Further reading (I14, 2026-12-20)
 `#readWin` in `src/page.html` (plain markup, no data table): "Ideas this app builds on" (only what was really used) and "If you want to know more". Opened by `readOpen()` (35): the menu (`data-menu=read`), the phones' Menu and Find anything (`read`), the note on the Repeat cards (`#repNoteRead`) and the small i in the Curved
 bar (`#spInfo`, hidden at 700 px and narrower). In `MOVERS`. README has the same list: change both together (the check part `further reading` compares the links and counts 14). Every name, year and link was opened on 2026-12-20; the thesis title is the one on its title page ("Creation of...", the library record says "Creating").

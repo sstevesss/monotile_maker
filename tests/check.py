@@ -3069,25 +3069,25 @@ with page_with_hooks(HOOK) as (page, errors):
     tp.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
     tp.reload()
     tp.wait_for_timeout(500)
-    TX = "(()=>{const g=S.art[0]&&S.art[0].g;return {g:g||null,n:new Set(S.art.map(r=>r.g)).size,past:past.length,open:$('textWin').open,tool:paintTool,focus:document.activeElement.id,sel:!!sel}})()"
-    SHOT = "new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(cv.toDataURL()))))"
+    TX_STATE = "(()=>{const g=S.art[0]&&S.art[0].g;return {g:g||null,n:new Set(S.art.map(r=>r.g)).size,past:past.length,open:$('textWin').open,tool:paintTool,focus:document.activeElement.id,sel:!!sel}})()"
+    TX_SHOT = "new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(cv.toDataURL()))))"
     tp.click("#paintTools [data-paint=text]")
     tp.mouse.click(560, 420)
-    s = tp.evaluate(TX)
+    s = tp.evaluate(TX_STATE)
     check("text: Text, then a tap on the design, opens the words window with the keyboard in it and nothing yet in the design", s["open"] and s["focus"] == "textIn" and s["g"] is None, s)
     box = tp.evaluate("(()=>{const r=$('textWin').getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})()")
     check("text: the window does not cover the spot tapped and is inside the screen", not (box[0] < 560 < box[2] and box[1] < 420 < box[3]) and box[0] >= 0 and box[1] >= 0 and box[2] <= 1280 and box[3] <= 800, box)
     tp.keyboard.type("Hi g")
-    a = tp.evaluate(TX)
-    shot_a = tp.evaluate(SHOT)
+    a = tp.evaluate(TX_STATE)
+    shot_a = tp.evaluate(TX_SHOT)
     tp.keyboard.type("x")
     tp.keyboard.press("Enter")
     tp.keyboard.type("two e1")
-    b_ = tp.evaluate(TX)
+    b_ = tp.evaluate(TX_STATE)
     check("text: every letter typed shows at once; letters that are keys elsewhere (g, x, e, 1, space) only go into the words, Enter starts a new line, and nothing is an Undo step yet",
-          a["g"]["x"] == "Hi g" and b_["g"]["x"] == "Hi gx\ntwo e1" and b_["n"] == 1 and b_["tool"] == "text" and b_["past"] == 0 and tp.evaluate(SHOT) != shot_a, [a, b_])
+          a["g"]["x"] == "Hi g" and b_["g"]["x"] == "Hi gx\ntwo e1" and b_["n"] == 1 and b_["tool"] == "text" and b_["past"] == 0 and tp.evaluate(TX_SHOT) != shot_a, [a, b_])
     tp.click("#textOk")
-    d = tp.evaluate(TX)
+    d = tp.evaluate(TX_STATE)
     check("text: Done keeps them as one Undo step and picks them with Select", not d["open"] and d["past"] == 1 and d["tool"] == "select" and d["sel"] and d["g"]["x"] == "Hi gx\ntwo e1", d)
     tp.click("#undo")
     u = tp.evaluate("S.art.length")
@@ -3098,63 +3098,63 @@ with page_with_hooks(HOOK) as (page, errors):
     first = tp.evaluate("JSON.stringify(S.art[0].g)")
     check("text: the Select bar offers Edit text for picked words", tp.is_visible("#selText"))
     tp.click("#selText")
-    s = tp.evaluate(TX)
+    s = tp.evaluate(TX_STATE)
     check("text: Edit text opens the same words again", s["open"] and tp.input_value("#textIn") == "Hi gx\ntwo e1", s)
     tp.keyboard.type(" more")
     tp.keyboard.press("Escape")
-    s = tp.evaluate(TX)
+    s = tp.evaluate(TX_STATE)
     check("text: Esc puts everything back and adds no Undo step", not s["open"] and tp.evaluate("JSON.stringify(S.art[0].g)") == first and s["past"] == 1, s)
     tp.wait_for_timeout(500)
     tp.mouse.dblclick(560, 420)
-    s = tp.evaluate(TX)
+    s = tp.evaluate(TX_STATE)
     check("text: a double-click with Select on the words opens them again, with the keyboard in the box", s["open"] and s["focus"] == "textIn", s)
-    seen = {tp.evaluate(SHOT)}
+    seen = {tp.evaluate(TX_SHOT)}
     steps = []
-    def step(name, act):
+    def tx_step(name, act):
         act()
-        shot = tp.evaluate(SHOT)
+        shot = tp.evaluate(TX_SHOT)
         steps.append((name, shot not in seen))
         seen.add(shot)
-    step("font", lambda: tp.select_option("#textFont", "serif"))
-    step("bold", lambda: tp.click("#textB"))
-    step("italic", lambda: tp.click("#textI"))
-    step("left", lambda: tp.click('[data-tal="l"]'))
-    step("right", lambda: tp.click('[data-tal="r"]'))
-    step("spacing", lambda: tp.fill("#lspN", "2"))
-    step("size", lambda: tp.fill("#penN", "2"))
-    step("opacity", lambda: tp.fill("#opN", "50"))
+    tx_step("font", lambda: tp.select_option("#textFont", "serif"))
+    tx_step("bold", lambda: tp.click("#textB"))
+    tx_step("italic", lambda: tp.click("#textI"))
+    tx_step("left", lambda: tp.click('[data-tal="l"]'))
+    tx_step("right", lambda: tp.click('[data-tal="r"]'))
+    tx_step("spacing", lambda: tp.fill("#lspN", "2"))
+    tx_step("size", lambda: tp.fill("#penN", "2"))
+    tx_step("opacity", lambda: tp.fill("#opN", "50"))
     tp.click("#inkBtn")
-    step("colour", lambda: tp.fill("#hex", "#ff0000"))
-    g = tp.evaluate(TX)["g"]
+    tx_step("colour", lambda: tp.fill("#hex", "#ff0000"))
+    g = tp.evaluate(TX_STATE)["g"]
     check("text: font, bold, italic, alignment, line spacing, size, opacity and colour each change the picture while the window is open",
           all(ok for _, ok in steps) and g["ff"] == "serif" and g["b"] == 1 and g["i"] == 1 and g["al"] == "r" and g["lh"] == 2 and g["op"] == 0.5 and g["c"] == "#ff0000", [steps, g])
     tp.keyboard.press("Escape")
     check("text: Esc first closes the colour picker, the words window stays", tp.evaluate("$('textWin').open&&$('colourPop').hidden"))
     tp.keyboard.press("Control+Enter")
-    s = tp.evaluate(TX)
+    s = tp.evaluate(TX_STATE)
     check("text: Ctrl+Enter keeps the changes as one more Undo step", not s["open"] and s["past"] == 2 and s["g"]["ff"] == "serif" and s["g"]["c"] == "#ff0000", s)
     check("text: after reopening, the colour, size and opacity in hand are what they were before", tp.evaluate("[ink,val('pen'),val('op'),$('textFont').value,$('textB').getAttribute('aria-pressed')]") != ["#ff0000", 2, 50, "serif", "true"], tp.evaluate("[ink,val('pen'),val('op')]"))
     # move, size and turn with the mouse
-    def box_now():
+    def tx_box():
         return tp.evaluate("(()=>{const M=screen(),c=selCorners(sel,M),t=selTurnAt(sel,M).at,r=cv.getBoundingClientRect();return {c:c.map(p=>[p[0]+r.left,p[1]+r.top]),t:[t[0]+r.left,t[1]+r.top],g:sel.items[0].g}})()")
-    def drag(a_, b2):
+    def tx_drag(a_, b2):
         tp.mouse.move(*a_)
         tp.mouse.down()
         tp.mouse.move(*b2, steps=8)
         tp.mouse.up()
-    b0 = box_now()
+    b0 = tx_box()
     mid = [sum(p[0] for p in b0["c"]) / 4, sum(p[1] for p in b0["c"]) / 4]
-    drag(mid, [mid[0] + 40, mid[1] + 24])
-    b1 = box_now()
+    tx_drag(mid, [mid[0] + 40, mid[1] + 24])
+    b1 = tx_box()
     check("text: dragged with Select, the words move and keep their size", b1["g"]["o"] != b0["g"]["o"] and b1["g"]["F"] == b0["g"]["F"], [b0["g"], b1["g"]])
     tp.wait_for_timeout(500)
     far = max(b1["c"], key=lambda p: p[0] + p[1])
-    drag(far, [far[0] + 40, far[1] + 30])
-    b2 = box_now()
+    tx_drag(far, [far[0] + 40, far[1] + 30])
+    b2 = tx_box()
     check("text: a corner makes them bigger, in proportion", b2["g"]["F"][0] > b1["g"]["F"][0] * 1.05 and abs(b2["g"]["F"][0] / b2["g"]["F"][3] - b1["g"]["F"][0] / b1["g"]["F"][3]) < 0.02, [b1["g"]["F"], b2["g"]["F"]])
     tp.wait_for_timeout(500)
-    drag(b2["t"], [b2["t"][0] + 90, b2["t"][1] + 60])
-    b3 = box_now()
+    tx_drag(b2["t"], [b2["t"][0] + 90, b2["t"][1] + 60])
+    b3 = tx_box()
     F = b3["g"]["F"]
     check("text: the round knob turns them, never slanted", abs(F[1]) > 0.3 and abs(F[0] * F[2] + F[1] * F[3]) < 0.05 * (F[0] ** 2 + F[1] ** 2), F)
     # a new one: placeholder, empty Done, tap outside
@@ -3167,7 +3167,7 @@ with page_with_hooks(HOOK) as (page, errors):
     tp.keyboard.type("kept")
     n0 = tp.evaluate("new Set(S.art.map(r=>r.g)).size")
     tp.mouse.click(400, 700)
-    s = tp.evaluate(TX)
+    s = tp.evaluate(TX_STATE)
     check("text: a tap outside the window keeps the words (and draws nothing else there)", not s["open"] and s["tool"] == "select" and tp.evaluate("new Set(S.art.map(r=>r.g)).size") == n0 == 2 and s["past"] == int(before.split(",")[1].strip("]")) + 1, s)
     tp.click("#paintTools [data-paint=text]")
     tp.mouse.click(300, 200)
@@ -3625,7 +3625,7 @@ with page_with_hooks(HOOK) as (page, errors):
     peek = box_of("#tileInks")
     to_paint(page)
     check("phone: the paint sheet opens low with the paint tools (44 pixels), the size and the tile palette in view",
-          len(tools_in) == 8 and min(tools_in) >= 44 and page.evaluate("$('paintTools').closest('#side')!==null")
+          len(tools_in) == 9 and min(tools_in) >= 44 and page.evaluate("$('paintTools').closest('#side')!==null")
           and peek["y"] + peek["height"] <= sheet["y"] + sheet["height"] and sheet["height"] < 844 * 0.6, [tools_in, sheet, peek])
     pattern_btn(page)
     side, det = box_of("#side"), box_of('[data-detail="2"]')
@@ -8960,7 +8960,7 @@ with page_with_hooks(HOOK) as (page, errors):
     page.set_viewport_size({"width": 1280, "height": 860})
     names = page.evaluate("[...$('strip').querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.innerText.trim())")
     check("R1: the strip holds every tool with its name and fits from 600 pixels high",
-          names == ["Push", "Grow", "Carve", "Curves", "Brush", "Shapes", "Stamp", "Fill", "Eraser", "Pick", "Select", "Pan", "Explore"]
+          names == ["Push", "Grow", "Carve", "Curves", "Brush", "Shapes", "Stamp", "Text", "Fill", "Eraser", "Pick", "Select", "Pan", "Explore"]
           and all(fits), [names, fits])
     # the cut-paper icons (I4): every name used has a drawing, masks are never shared, and a lit button with an icon is pale, not solid blue
     names_used = set(re.findall(r"#i-([a-z]+)", build.build())) | {"eyeoff"}
