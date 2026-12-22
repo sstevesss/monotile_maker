@@ -13236,6 +13236,34 @@ with page_with_hooks(HOOK) as (page, errors):
     page.evaluate("$('aclear2').click();$('amode').click()")
     check("no errors in the browser console (every pen point)", not errors, errors[:3])
 
+    # ----- no hairlines between tiles (R4a job 2): the fills are added ('lighter'), with no line round a tile to hide seams
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(500)
+    # the screen's view drawn at 1 and at 8 times the fineness (shrunk, the fine one says what each dot should be)
+    SEAMS = """zoom=>{setSlider('zoom',zoom);const W=200,H=150,M={...screen()};M.e+=W/2-cv.clientWidth/2;M.f+=H/2-cv.clientHeight/2;
+      const art=S.art,paint=S.paint;S.art=[];S.paint=paint.map(()=>null);
+      const shot=k=>{const c=document.createElement('canvas');c.width=W*k;c.height=H*k;const x=c.getContext('2d',{willReadFrequently:true});render(x,M,W,H,k,{});return x.getImageData(0,0,W*k,H*k).data;};
+      const px=shot(1),R=shot(8);S.art=art;S.paint=paint;
+      let alpha=255,off=0,bright=0,edges=0;
+      for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+        const sum=[0,0,0],hi=[0,0,0],p=4*(y*W+x);let first=null,same=true;
+        for(let j=0;j<8;j++)for(let i=0;i<8;i++){const q=4*((y*8+j)*W*8+x*8+i);for(let k=0;k<3;k++){sum[k]+=R[q+k];hi[k]=Math.max(hi[k],R[q+k]);}
+          const key=R[q]+R[q+1]*256+R[q+2]*65536;if(first===null)first=key;else if(key!==first)same=false;}
+        alpha=Math.min(alpha,px[p+3]);if(!same)edges++;
+        for(let k=0;k<3;k++){off=Math.max(off,Math.abs(px[p+k]-sum[k]/64));bright=Math.max(bright,px[p+k]-hi[k]);}
+      }
+      return {alpha,off:Math.round(off),bright,edges};}"""
+    for name, setup in (("square tiles slanted", "pickRepeat('p4g');setSlider('rot',17)"), ("triangle tiles", "pickRepeat('p6');setSlider('rot',11)"),
+                        ("exact shapes", "pickRepeat('x4612');setSlider('rot',7)"), ("two tiles", "pickRepeat('pair:circles')")):
+        page.evaluate("()=>{setSlider('rot',0);" + setup + ";}")
+        page.wait_for_timeout(200)
+        got = [page.evaluate(SEAMS, z) for z in (8, 21, 80)]
+        # (the old line round each tile was off by 100 and more: it fattened the tile drawn last)
+        check(f"no hairlines between tiles ({name}): no see-through dot, every dot close to its mix of the two colours (no tile fattened), none brighter than both",
+              all(g["alpha"] >= 235 and g["off"] <= 80 and g["bright"] <= 40 for g in got) and sum(g["edges"] for g in got) > 500, got)
+    check("no errors in the browser console (no hairlines)", not errors, errors[:3])
+
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re
 from PIL import Image as _Img, ImageSequence as _Seq

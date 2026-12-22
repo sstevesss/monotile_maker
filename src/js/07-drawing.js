@@ -104,7 +104,14 @@ function render(c,M,W,H,dpr,opts={}){
   const items=opts.single?sh.map((_,s)=>({s,g:I})).filter(o=>opts.only===undefined||o.s===opts.only):instances(M,W,H),slot=opts.slot||(c===ctx?'screen':'x'),cw=c.canvas.width,ch=c.canvas.height;
   // on screen: strokes from the repeat picture, after the fills (below), unless zoomed far in
   const viaRep=slot==='screen'&&!morph&&!opts.single&&!opts.blank&&!G.strip&&(S.art||NOART).length>0&&repFits(M,dpr);  // (a strip draws its copies one by one: the repeat picture would show every row)
-  const drawn=[],artCopies=[];
+  const drawn=[],artCopies=[],painted=[];
+  // Tiles without hairlines (R4a): two neighbours each half cover a dot on the edge they share. Painted over one another
+  // the two halves make less than a whole and the background shows through; ADDED ('lighter') they make exactly one.
+  // Right only because render has just cleared the canvas, tile colours are solid and copies do not overlap. So every
+  // fill comes first, before anything that is painted on top of one. (An idea the app already used for strokes; Skia
+  // developers, "Adjacent polygons don't line up well if antialiased",
+  // https://groups.google.com/g/skia-discuss/c/NlKpD2X_5uc; no code used.)
+  c.globalCompositeOperation='lighter';
   for(const {s,g} of items){
     let path=paths[s];
     if(morph)path=pathOf(sh[s].map(l=>l.pts.map((p,i)=>{
@@ -112,14 +119,14 @@ function render(c,M,W,H,dpr,opts={}){
       return [q[0]+(r[0]-q[0])*t,q[1]+(r[1]-q[1])*t];})));
     const base=morph?null:g;drawn.push([base,path]);
     set(base);c.fillStyle=opts.blank?'#fff':opts.dark||colour(s,g);c.fill(path);
-    // hairline in the fill colour hides anti-aliasing seams
-    c.lineWidth=0.8/M.s;c.strokeStyle=c.fillStyle;c.stroke(path);
     if(opts.blank)continue;
     let t=1;if(morph){const q=ap(g,S.N/2,S.N/2);t=Math.min(1,Math.max(0,(P(M,...q)[0]/W-0.2)/0.6));}
-    if(S.paint[s]&&!opts.dark){c.save();set(base);c.clip(path);set(g);c.globalAlpha=t;oldDeco(c,s);c.restore();}
+    if(S.paint[s]&&!opts.dark)painted.push([s,g,base,path,t]);
     if(!artHas(s)||viaRep)continue;
     artCopies.push([s,g,base,path,t]);
   }
+  c.globalCompositeOperation='source-over';
+  for(const [s,g,base,path,t] of painted){c.save();set(base);c.clip(path);set(g);c.globalAlpha=t;oldDeco(c,s);c.restore();}  // the Old painting (08), in the tiles' order
   // then each shown layer (08a), bottom to top: on screen from its repeat picture, else copy by copy
   if(viaRep)for(const Ly of shownLayers())repeatArt(c,M,dpr,sh,paths,Ly);
   else for(const Ly of opts.dark?layersOf(S).filter(L=>L.id===opts.ly):shownLayers()){  // dark (Look, 28h): the shape in one colour, with one layer on it
