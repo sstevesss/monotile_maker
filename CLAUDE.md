@@ -38,8 +38,8 @@ that every session needs here.
   Short: headings only when they help, no recap of what they already know, no jargon (explain any unavoidable technical word in a few words).
 
 ## How to work
-`ROADMAP.md` holds the owner's briefs word for word, the decisions made, and the phase list with status; read the part
-for the phase in hand. Work one phase at a time: run `tests/check.py` and `tests/bench.py` before and after, commit per
+`ROADMAP.md` holds the owner's briefs word for word, the decisions made, and the phase list with status; read only the
+part for the phase in hand. Work one phase at a time: check it as "Checking while building" below says, commit per
 phase, update ROADMAP.md, `CODE-NOTES.md` and (if needed) this file, then stop and tell the owner what changed, what to try
 and what was not tested. **Do not push until the owner has tried it and said yes.** Division of work (owner, 2026-12-18):
 Opus plans, designs the architecture, writes the brief (a plan file in `reviews/`, like `13-fine-grid-step2-plan.md`) and
@@ -51,38 +51,35 @@ passed/failed, timings, sizes). Look at every picture you make; if it looks wron
 wrong or something is hard, stop and say so rather than guess. In the report, list separately: what you did not test, anything you
 changed from the plan and why, and anything that still looks weak." Add a check before refactoring an area that has none.
 
+### Checking while building (owner, 2026-12-22; where these clash with older rules, these win)
+- While building, run only the checks for what changed. Run all of `check.py` once before a push. Skip the "before" run if
+  the last commit already passed. Still take "before" timings when speed could change.
+- For anything the owner can see or click, once it works, have one fresh subagent use it like a picky artist: render it, zoom
+  in, play with it. Fix the worst problems in one more pass, then tell the owner what is still weak. Skip this for small fixes.
+
+### Reading less, and staying on the job (owner, 2026-12-22)
+- Start from `HANDOVER.md`. Then search for one exact name (a function, a file number, a phase) in the one file likely to hold it, and
+  read only that section. Find line numbers first, then read that range; never print a whole notes file or a wide search.
+- Do not read again what is already in the conversation. `ROADMAP-DONE.md` holds finished phases: open it only when an old decision matters.
+- Do what was asked. Other work worth doing goes in a short list at the end, left alone.
+- One conversation per phase, with one Sonnet sub-agent building. A separate session only for research or experiments that do not touch
+  the app's code. Give a builder the files, function names and line numbers already found, what finished looks like, what must not
+  change and a time limit, so it does not search again.
+
 **Where things stand: `HANDOVER.md`**: what is live, what is next and in which order, weak spots, known flaky checks. Read it at the
 start of a session and keep it short: finished work goes to `CODE-NOTES.md`, not there.
 
 ## Checks (run from the repo root)
-- `python tests/check.py`: pass/fail safety net, all of it in about 3-4 minutes on 8 cores, 8-9 on 4 (a part that
-  fails now and then in a full run, see `HANDOVER.md`, is re-run alone before treating it as real). Its first check fails if `index.html` does
-  not match a fresh build of `src/`. While working: `python tests/check.py word` runs only the parts with that word in their
-  title (`--list` shows them with their times). Run all of it before every push; not for changes to notes only.
-- How it runs: `tests/parts.py` cuts the long middle of `check.py` at its `# ----- title` lines and runs each part in its own
-  browser, eight at once (`CHECK_WORKERS`; a 4-core computer uses all 4; `tests/part_times.json` lets a fresh computer
-  start the longest parts first). A part starts on an empty page with the welcome note put away. Helpers and values
-  from earlier parts are carried over by name, but not what earlier parts did to the page: set up the theme, angle and so on
-  yourself. New checks: give them a `# ----- title` line. Parts sharing a page made with `new_page` stay together. A failing
-  part is run once more on its own; a NOTE says when it then passed. `--one` runs everything in one browser; `--record...` always does.
-- `python tests/bench.py`: timings (runs without the graphics card). Compare only runs from the same computer; it swings
-  about 10%. To judge a refactor, time old and new `index.html` side by side in one browser, alternating, and compare medians
-  (keep the old page with `cmd /c "git show HEAD:index.html > file"`; PowerShell's `>` writes UTF-16).
-  `python tests/bench_real.py gpu|soft|slow` times real drags frame by frame. Drag frame target: p95 under 16 ms.
+Details (how parts run, re-recording, helpers, mouse positions): `CODE-NOTES.md`, "Checks: working details". Read it before writing or
+re-recording a check.
+- `python tests/check.py word` runs only the parts with that word in their title (`--list` shows them); without a word it runs
+  everything (3-4 minutes on 8 cores, 8-9 on 4). Its first check fails if `index.html` does not match a fresh build of `src/`.
+  A flaky part (see `HANDOVER.md`) is re-run alone before treating it as real. Changes to notes only need no checks.
+- `python tests/bench.py`: timings; compare only runs from the same computer (it swings about 10%). `python tests/bench_real.py
+  gpu|soft|slow` times real drags. Drag frame target: p95 under 16 ms.
 - Both need Python with Playwright and its Chromium (`pip install playwright`, `playwright install chromium`).
-- Fingerprint files: `tests/golden_push.json` (push), `golden_more.json` (smoothing, brush, fit, outlines, colours, detail,
-  two tiles, paint after push), `golden_tri.json` (triangle grid, labelled entries), `golden_groups.json` (newer square
-  groups), `golden_paint.json` (painting tools by real mouse, Math.random seeded). Re-record (`--record`, `--record-more`,
-  `--record-paint`, `--record-fine` adds only missing fine-grid labels) **only after a deliberate change** to what they cover, never to make a failure go away during a
-  refactor. If one fails on a fresh, unchanged checkout, the computer differs from the one that recorded it: record once
-  before starting.
-- Saves: `tests/saves/` has a sample of each old format with `expected.json` (and `expected_pixels.json` for old paintings).
-  A new format version adds a sample of the outgoing one; re-record with `--record-saves` ONLY on the page from before the change.
-- Tests run at 809 x 850 (bench at 989 x 900). tests/common.py keeps the side panel open (`window.keepPanel`) and sets
-  `window.noIdeaTip`; checks of what people see use their own page without it. The paint column covers x 88-136 and the
-  paint bar wraps a row more there, so real-mouse strokes start right of it and at y 250 or lower. A tap sent right after
-  CDP touches can lose its click: use `click`. Helpers in check.py: `sculpt`, `pattern`, `to_paint`, `to_sculpt`,
-  `paint_tool`, `new_tile`, `to_mode`, `to_doodle`, `gal_click`, `downloads`, `open_export`.
+- Fingerprint files (`tests/golden_*.json`) and `tests/saves/`: re-record **only after a deliberate change** to what they cover, never to
+  make a failure go away.
 - The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a slicer.
 
 ## The core model (keep these true)

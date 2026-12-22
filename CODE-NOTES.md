@@ -122,6 +122,31 @@ with GitHub Pages from `main`.
 - The checks do not cover the colour picker canvas, breed/replay, real phones or how 3D files behave in a
   slicer. Add a check before refactoring an area that has none.
 
+### Checks: working details (moved from CLAUDE.md, 2026-12-22; newer than the notes above where they differ)
+- How it runs: `tests/parts.py` cuts the long middle of `check.py` at its `# ----- title` lines and runs each part in its own
+  browser, eight at once (`CHECK_WORKERS`; a 4-core computer uses all 4; `tests/part_times.json` lets a fresh computer
+  start the longest parts first). A part starts on an empty page with the welcome note put away. Helpers and values
+  from earlier parts are carried over by name, but not what earlier parts did to the page: set up the theme, angle and so on
+  yourself. New checks: give them a `# ----- title` line. Parts sharing a page made with `new_page` stay together. A failing
+  part is run once more on its own; a NOTE says when it then passed. `--one` runs everything in one browser; `--record...` always does.
+- `python tests/bench.py`: timings (runs without the graphics card). Compare only runs from the same computer; it swings
+  about 10%. To judge a refactor, time old and new `index.html` side by side in one browser, alternating, and compare medians
+  (keep the old page with `cmd /c "git show HEAD:index.html > file"`; PowerShell's `>` writes UTF-16).
+  `python tests/bench_real.py gpu|soft|slow` times real drags frame by frame. Drag frame target: p95 under 16 ms.
+- Fingerprint files: `tests/golden_push.json` (push), `golden_more.json` (smoothing, brush, fit, outlines, colours, detail,
+  two tiles, paint after push), `golden_tri.json` (triangle grid, labelled entries), `golden_groups.json` (newer square
+  groups), `golden_paint.json` (painting tools by real mouse, Math.random seeded). Re-record (`--record`, `--record-more`,
+  `--record-paint`, `--record-fine` adds only missing fine-grid labels) **only after a deliberate change** to what they cover, never to make a failure go away during a
+  refactor. If one fails on a fresh, unchanged checkout, the computer differs from the one that recorded it: record once
+  before starting.
+- Saves: `tests/saves/` has a sample of each old format with `expected.json` (and `expected_pixels.json` for old paintings).
+  A new format version adds a sample of the outgoing one; re-record with `--record-saves` ONLY on the page from before the change.
+- Tests run at 809 x 850 (bench at 989 x 900). tests/common.py keeps the side panel open (`window.keepPanel`) and sets
+  `window.noIdeaTip`; checks of what people see use their own page without it. The paint column covers x 88-136 and the
+  paint bar wraps a row more there, so real-mouse strokes start right of it and at y 250 or lower. A tap sent right after
+  CDP touches can lose its click: use `click`. Helpers in check.py: `sculpt`, `pattern`, `to_paint`, `to_sculpt`,
+  `paint_tool`, `new_tile`, `to_mode`, `to_doodle`, `gal_click`, `downloads`, `open_export`.
+
 ## How the code is laid out
 Sections are marked `// ---------- name ----------`; each starts its own file in `src/js/` (`00-basics.js`
 holds `$`, `cv`, `ctx`, `mod`). The aperiodic module (`const aper`) is one closure split over `27a`-`27g`
@@ -249,7 +274,7 @@ where its centre and corners are in lattice coordinates, and symmetry maps move 
   copy nearest the middle of the view. Never change `base()` order: saved files store one entry per base
   cell in that order (a check guards it); change `start` instead.
   Phase 14 added `tp1` (Hexagon slide, T x T, 3 maps), `tp2` (Hexagon half turns, 2T x T, 6 maps) and `tpg` (Hexagon flip-slides, T x 2T, 6 maps): the
-  same regular hexagon of side T/3 as p3 (`start` uses N/3, not W/3), maps worked out in the comment above `tp1` and in ROADMAP "Phase 14 notes"; the
+  same regular hexagon of side T/3 as p3 (`start` uses N/3, not W/3), maps worked out in the comment above `tp1` and in ROADMAP-DONE "Phase 14 notes"; the
   `base()` cache key holds the first non-identity map because tp1 and p3 share N, W, H and map count. `p6m` needs mirrors through triangle middles, which
   would cut cells, so it is the p3m1 triangle with those mirrors acting on paint only (9f); `p3m1` needs a repeat turned 30
   degrees as a smallest repeat, but works as a 3t x 3t repeat (added in 9e). Base cells are the
@@ -333,13 +358,13 @@ Commit after each step; stop and report after steps 1 and 2.
 For each new symmetry group, prove with a test that tiles are gap-free and symmetric copies agree.
 
 ## Next: the big paint update
-Planned in ROADMAP.md ("Paint update", phases P0-P13; owner's brief in `PAINT_BRIEF.md`, look reference
+Planned in ROADMAP-DONE.md ("Paint update", phases P0-P13; owner's brief in `PAINT_BRIEF.md`, look reference
 `mockups/brushes.html`). Comes before phases 10-12. Paint becomes strokes (recipes) drawn at screen resolution
 instead of 768 x 768 palette pixels; old pixel paintings stay as an "Old painting" layer drawn exactly as before;
 save format v4. Same working rules as below.
 P0 done: `bench.py` has a fixed 200-stroke "busy painting" (`BUSY`, `window.__busy(N)`), painted through today's
 pencil (`paintShape`); when the foundation changes, change only its `paint()` so the same strokes are timed. Rows
-`busy ...` and `frames ... paint busy` / `push busy`; baseline in ROADMAP.md (Phase P0).
+`busy ...` and `frames ... paint busy` / `push busy`; baseline in ROADMAP-DONE.md (Phase P0).
 P1a done and pushed: `08b-strokes.js`. `S.art` is an immutable list of records `{s,T,g}`: `g` a recipe in lattice
 coordinates shared by every copy it touched (`line{p,w,ws?,cs?,e?}`, `dots{p,r,cs?}`, `rect`/`ellipse{o,F,w,f}`, `stamp{o,F,kind,a}`,
 `fill{loops}`; colour `c`, `#rrggbbaa` for following inks), `T` = inv(copy map) into tile `s`'s own frame. A stroke's records
@@ -398,7 +423,7 @@ them in step when a recipe kind or stamp changes), in the tile's B-space inside 
 strokes as `<g opacity>`, the eraser as a `<mask>` wrapping all before it (Old painting image included). `artLayerCanvas`
 now only serves the checks.
 P2 (mockup only): `mockups/paint.html`, the planned paint panel (desktop choices A/B, options per tool, palettes, phone,
-later pieces tagged by phase). Approved: layout A, those palettes and keys, copies named "Fish 2" (see ROADMAP).
+later pieces tagged by phase). Approved: layout A, those palettes and keys, copies named "Fish 2" (see ROADMAP-DONE).
 P3 done and pushed: the paint panel, `17b-paint-panel.js` (function declarations and `var`: 17 calls them while the page starts). `#paintTools`
 (column beside the strip: `data-paint` buttons, `#shapesBtn` for line/rect/ellipse, which sit in `#shapeSeg`) and `#paintBar`
 (settings of the tool in hand: `#inkBtn` colour dot, shapes, `#filled`, stamp buttons `[data-stamp]` setting the hidden
@@ -518,7 +543,7 @@ at another place adds a shift, `shiftBasis`; skips pairs already joined at that 
 `threadAt(g)` (from paintDown) sets `thread` {kind loop|ends|forever|net, places, basis}; `threadView()` (from draw) rebuilds the screen
 path (`threadPieces`, nearest first up to `THREAD_PTS`), after 160 ms rest when the view moves; `threadPaint` on `#threadCv`
 (`body.thread`), static layer `thread.stat` + pulse. `threadOff()` from Esc (17, before selKey) and `setPaintTool`.
-P13 done and pushed (owner wants night tiles in aperiodic later, see ROADMAP "Later"): aperiodic doodles with the paint panel. `08g-aperiodic-brushes.js`: a doodle `{c,w,p,on}` may carry `APER_LOOK`
+P13 done and pushed (owner wants night tiles in aperiodic later, see ROADMAP "Finished phases"): aperiodic doodles with the paint panel. `08g-aperiodic-brushes.js`: a doodle `{c,w,p,on}` may carry `APER_LOOK`
 fields (op, sf, fx/fs, e, mg+sd, pb); `aperLook()` reads the panel (`APER_TOOLS` pencil/vine/pattern/erase; width = pen*`APER_PEN`/size()),
 `aperLookRead` checks files (27c parse; undo `restore` re-reads pb), `aperRecipe` makes a line recipe from the bent points (bentStroke `e.g`),
 `aperDrawRec` draws one like drawGroup, `aperSvg` writes SVG (pre-sets `gridBoxes` so svgFx sizes its filter). 27b: every doodle is drawn
@@ -770,13 +795,13 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 3 done and pushed: the new desktop layout (see "The frame"). Fingerprints unchanged.
 - Phase 6 done and pushed: matching edges, turning points and mirrors when pointing at an edge.
 - Phase 5 done and pushed: palettes (My mix), inks that follow the tile colour, welcome note, starter designs.
-- Phase 4c done and pushed: Sculpt and Pattern (`mockups/sculpt.html`; see ROADMAP.md).
-- Phase 4b done and pushed: the "Polished" calmer layout (`mockups/calmer.html`; see ROADMAP.md).
+- Phase 4c done and pushed: Sculpt and Pattern (`mockups/sculpt.html`; see ROADMAP-DONE.md).
+- Phase 4b done and pushed: the "Polished" calmer layout (`mockups/calmer.html`; see ROADMAP-DONE.md).
 - Phase 7a done and pushed: My designs gallery (see "The frame").
 - Phase 7b done and pushed: share by link (see "The frame"). Phase 7c (install/offline) set aside by the owner.
 - Phase 7d done and pushed: one export window (see "The frame").
 - Phase 8 done and pushed: curve editing (see "The frame", Curves). Mockup `mockups/curves.html`.
-- Phase 9 (all 17 kinds of repeat, mirror markers) is planned in batches 9a-9g in ROADMAP.md. 9a done: the mockup
+- Phase 9 (all 17 kinds of repeat, mirror markers) is planned in batches 9a-9g in ROADMAP-DONE.md. 9a done: the mockup
   `mockups/mirrors.html`. 9b done and pushed: mirror marks and their switch, pg/pgg renamed (Flip and
   slide rows, Flip-slides + half turns), cards grouped (Slide and turn, With mirrors). Note: the comment in
   `02-grid-triangle.js` saying p3m1 can't be a W x H repeat is wrong (a 3s x 3s repeat works); fix it in 9e. 9c done and pushed: pm, cm, pmg on squares (mirrors at x = multiples of N); new square groups get
@@ -872,7 +897,7 @@ push reach and pen are already the square grid's width at the same Detail and zo
 Checks: part `fine square prototype` (`FINESQ_CHECK`: every map takes a cell's corners exactly onto its image's, so no mirror or turn cuts a cell; counts, cellAt/corners/around, pushes, Detail changes,
 real-mouse push/grow/carve, kaleidoscope paint eight ways, the fair brush, file/link/autosave round trips on a page of its own; the existing `GRID_PARTS` runs over all four grids), the colour plan
 (`FINE_PLAN` now takes a size), the card lists and the `three names` table, `golden_tri.json` (84 `qp4*` labels added by `--record-fine`, none of the 344 older ones changed).
-Timings: `tests/bench_finesq.py` (see ROADMAP "Phase 15 idea"). Things not done: `CHARACTERS8` (check.py) still loops over `GRIDS[0]` and `GRIDS[1]` only, as before the fine grids.
+Timings: `tests/bench_finesq.py` (see ROADMAP-DONE "Phase 15 idea"). Things not done: `CHARACTERS8` (check.py) still loops over `GRIDS[0]` and `GRIDS[1]` only, as before the fine grids.
 
 ### New sheet galleries fold (2026-12-19, `29b`, `page.html`)
 The New sheet shows only Cats, Pinwheels and Neon (`FEATURED_STARTERS`, `#starters`, no heading row, one row of three); every other starter, and any new one added to `STARTERS`, lands in the folded "More starters" (`#moreStarters`). `GALLERIES` (29b) lists each gallery `{id,name,list,open}` (no `name` = always shown); the New sheet has an empty `<div data-gallery="id">` slot per entry and `29b` fills it with a heading row (`h3.foldH` > `button.foldBtn#fold-ID`, `aria-expanded`, `aria-controls`, tooltip, chevron `#i-down` turned sideways when folded) and `.foldBody#foldBody-ID` (grid-rows 0fr/1fr unfold, 0.2 s; `data-shut` also sets `visibility:hidden` so folded buttons leave the tab order; no motion with prefers-reduced-motion). A new gallery = a data array, a line in `GALLERIES`, a slot in the sheet. Grids keep ids `#starters`/`#holidays` (34 closes the sheet on a click; 36 lists their buttons, which work while folded). More starters and Holiday folded at first; the state is `localStorage` `monotile-folds` (`{id:bool}`: `moreStarters`, `holidays`), only written when the owner clicks. Checks: the `starter designs` part (fold, keyboard, remembered, a holiday design still opens; the loop unfolds holidays first).

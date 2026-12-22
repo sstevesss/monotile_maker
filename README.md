@@ -134,7 +134,7 @@ The people below did the hard thinking. They have no part in this project, and a
   Then run:
   - `python tests/check.py`: the pass/fail checks, including fingerprints of shapes and paintings.
   - `python tests/bench.py`: the timings.
-- `ROADMAP.md` lists what has been done and what is planned. `CLAUDE.md` has detailed notes on how the code is
+- `ROADMAP.md` lists what has been done and what is planned (notes on finished phases are in `ROADMAP-DONE.md`). `CLAUDE.md` has detailed notes on how the code is
   laid out.
 
 ## Why this exists

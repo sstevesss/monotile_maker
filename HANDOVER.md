@@ -1,13 +1,13 @@
 # Handover (2026-12-20, end of the weekend)
 
 Start here in a new conversation. `CLAUDE.md` is loaded by itself and has the rules; this file says where things stand and what is next.
-Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words, decisions, phases), `reviews/` (plans).
+Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words, decisions, phases; finished ones in `ROADMAP-DONE.md`), `reviews/` (plans).
 
 ## Where things stand
 - **Everything is on `main` and live** on GitHub Pages. No open branches or pull requests.
 - **Live this weekend:** photos in tiles; the **Curved** view (one centre, two centres, rings, ball, Circle Limit disc); **Further reading**; **strips, step 1** (Hop and Step, with a free top and bottom).
 - Working rules in short: one phase at a time; Opus plans and tests by hand, one Sonnet builder builds; all checks before a push; never push until the owner has tried it and said yes.
-- **Usage:** the weekly limit was at 87% on 20 Dec and resets Friday 25 Dec, 3 pm. Until then the owner's hard stop is **95%** (the rest is kept for things other than code). Check it during big work, and have a builder commit by 93%.
+- **Usage:** the owner said on 22 Dec that the limit had a full reset, and asked for parallel work where jobs do not touch the same files.
 
 ## First, two small ones (owner, 2026-12-21; ROADMAP "Added 2026-12-21")
 1. **I16, gradients easier to colour: built and pushed 2026-12-21.** CODE-NOTES "I16".
