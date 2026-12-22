@@ -59,6 +59,10 @@ function symmetryMarks(s){
         for(const [i,a0,a1] of [[0,box[0],box[1]],[1,box[2],box[3]]]){
           if(Math.abs(e1[i])<1e-12){if(o[i]<a0||o[i]>a1){lo=1;hi=0;}continue;}
           const t0=(a0-o[i])/e1[i],t1=(a1-o[i])/e1[i];lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));}
+        if(G.strip){  // (02e) a strip has air above and below: the line is drawn only as far as the tile reaches along it
+          const l2=e1[0]*e1[0]+e1[1]*e1[1],on=raw.filter(q=>Math.abs((q[0]-o[0])*e1[1]-(q[1]-o[1])*e1[0])<0.51*Math.sqrt(l2)).map(q=>((q[0]-o[0])*e1[0]+(q[1]-o[1])*e1[1])/l2);
+          if(on.length){lo=Math.max(lo,Math.min(...on));hi=Math.min(hi,Math.max(...on));}else hi=lo;
+        }
         if(hi>lo&&!seen.has(key)){seen.add(key);mirrors.push([[o[0]+lo*e1[0],o[1]+lo*e1[1]],[o[0]+hi*e1[0],o[1]+hi*e1[1]]]);}
       }
     }

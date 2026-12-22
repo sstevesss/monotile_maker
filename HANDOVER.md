@@ -17,7 +17,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 ## In hand (2026-12-23)
 - **R4a, every pen point and tiles without hairlines: built, tried by the owner ("looks great!") and pushed 2026-12-23.** Full checks 2026-12-23: 1,977 passed, 2 failed; both were the intended change at tile edges (old paintings: no changed pixel further than 1.5 px from an outline; reference re-recorded, the filled-tile limit reworded) and both parts pass now. The never-repeating editor keeps its hairline (CODE-NOTES R4a).
   To try: draw fast curves and straight lines with the pencil, Rope and vine; zoom in where tiles meet.
-- **Next:** strips, step 2 (owner agreed 2026-12-23; the order is in ROADMAP).
+- **Strips, step 2: built 2026-12-23, on this computer only, waiting for the planner's full check run and the owner's try.** All seven kinds; CODE-NOTES "Phase 18d step 2". To try: Repeat, Strips; push tops; paint a letter; Fit after a tall spike.
 - **Planned, not started (owner, 2026-12-22):** the lightning review, `reviews/R4b-lightning-review-plan.md`; before phase 21 (owner agreed 2026-12-23).
 
 ## Waiting for the owner (2026-12-22, all merged on `main`, no app code)
@@ -28,10 +28,9 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 
 ## Then: strips (phase 18d, `src/js/02e-grid-strip.js`, plan `reviews/18d-strips-plan.md`, CODE-NOTES "Phase 18d step 1")
 How it works in one line: a strip is an ordinary repeat whose rows are kept apart by cells of "air", and only row 0 is shown.
-1. **Small things first:** Fit cuts off the ends of tall spikes (it should follow the tile's real height); the message at the limit says "the next row of the strip", which nobody can see: reword it.
-2. **Step 2, the other five kinds:** sidle, spinning hop, spinning sidle, jump, spinning jump. In the last two the tile is half the height, with one free edge and one straight one.
-3. **No height limit** (owner's wish, ROADMAP "Strips with no height limit"): space that grows by itself; time it first.
-4. **Step 3:** strips as rings, long pictures for borders, washi tape and bookmarks. Curves, Two tiles, the Curved view, Fit my shape, Eight characters, Take it apart, 3D and the print kit are closed on strips with a plain sentence; open them one by one where it makes sense.
+1. **Step 2, the other five kinds:** built (above), with the Fit repair and the reworded limit sentence.
+2. **No height limit** (owner's wish, ROADMAP "Strips with no height limit"): space that grows by itself; time it first.
+3. **Step 3:** strips as rings, long pictures for borders, washi tape and bookmarks. Curves, Two tiles, the Curved view, Fit my shape, Eight characters, Take it apart, 3D and the print kit are closed on strips with a plain sentence; open them one by one where it makes sense.
 
 ## After that (order agreed with the owner; details in ROADMAP "Next ideas agreed")
 1. **Phase 19, Magic Eye pictures.** First a test picture (a cat hidden in the cats) that only the owner can judge by eye.

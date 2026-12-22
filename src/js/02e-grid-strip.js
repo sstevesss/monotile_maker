@@ -110,7 +110,7 @@ function stripFit(){
   let y0=Infinity,y1=-Infinity;
   for(const l of shapes()[0])for(const p of l.pts)for(const op of G.ops){const y=ap(op,p[0],p[1])[1];if(y<y0)y0=y;if(y>y1)y1=y;}
   const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight;
-  setSlider('zoom',Math.min(stripZoom(),Math.floor(100*0.72*ch*S.N/(Math.min(cw,ch)*(y1-y0)*basis(0).d))));
+  setSlider('zoom',Math.min(stripZoom(),Math.floor(100*0.68*ch*S.N/(Math.min(cw,ch)*(y1-y0)*basis(0).d))));
   const M=flatScreen(),dy=(y0+y1)/2-S.N/2;
   stripHalf=G.bot-G.top===4*G.N?1:0;stripOff=[-M.c*dy,-M.d*dy];panX=stripOff[0];panY=stripOff[1];
 }

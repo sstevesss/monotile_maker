@@ -1040,6 +1040,17 @@ Two kinds of one-way repeat with a free top and bottom (Conway's hop `p111` and 
 - **Speed** (Cats, N=64, K=4096, `push()`, alternating old/new pages): median 0.6 ms old, 0.7 ms new (noise); `owner` x20000 2.65 ms old, 2.25 ms new. `stripTouch` costs 0.27 / 0.72 / 2.4 ms (Hop N=16/32/64) per call.
 - **Weak / not done**: Curves, Two tiles, the Curved view, Fit, characters, Take it apart, 3D and the kit stay closed; real phones and other browsers untried; the Look window, Metamorphosis and One tile view on strips were not specifically exercised; the project-file download button was not driven (the file route was tested through `project()` / `openFile`).
 
+### Phase 18d step 2: the other five strips (2026-12-23; plan `reviews/18d-strips-step2-plan.md`)
+All seven Conway friezes now: add `p1m1` Sidle (`*∞∞`), `p112` Spinning hop (`22∞`), `p2mg` Spinning sidle (`2*∞`), `p11m` Jump (`∞*`), `p2mm` Spinning jump (`*22∞`); names and signs checked against the Wikipedia table "Frieze group" (the same Conway names the first two cards used). Maps in `STRIP`.
+- **Window**: the grid now carries `G.top`/`G.bot` (was H/3 written in). Hop to Spinning sidle: W x 3N, window [-N,2N). The **jumps** have a mirror at y = N under the tile: W x 4N, window [-N,3N), the row is tile plus image (2N), base cells N x 2N (tile rows, then the air above, y 3N to 4N-1; no air below). `stripTouch` looks at the window's first row, and in a 3N repeat its last row too.
+- **Air pockets**: a mirror or half turn can map a shut-in pocket onto itself, so "comes back to a cell at another place" no longer means open. `stripPockets` calls a piece open if it reaches an edge row of the window, or comes back by a map of endless order (slide, flip-slide: `t∘t` is not I). Hop and Step results are bit for bit as before (60 seeded pushes, carves and smooths each, old page against new).
+- **Mirrors** need nothing new: `field` counts every copy of the grab, so the mirrored one holds the line; `mirrorOf` covers tidy, Grow, Carve. A notch can still cut down to a mirror from the open air (allowed). `symmetryMarks` draws a mirror line on a strip only as far as the tile reaches along it.
+- **View**: `stripCentre` puts a jump's row (middle y = N) mid screen and takes that offset back on changing kind (`stripOff`); `stripDrop` for a plain file opened after a strip; My designs pictures centre on the row's middle. **Fit** (`stripFit`) shows the tile's whole height with air round it.
+- **Words**: the limit says "That is as tall as this strip can go for now.", a press off the row "Press on the strip itself."
+- **Cards**: `make_repeats.py` centres a jump on its row (`at: "row"`).
+- **Speed** (p95 of `push()` on a painted tile, N=32): Hop 1.2 ms (before 1.1), Step 1.4 (1.2), Sidle 1.2, Spinning hop 1.4, Spinning sidle 1.1, the jumps 0.6; Cats 0.5 (0.5).
+- **Weak / not done**: Carve can wear a strip tile down to one cell, or cut it loose from a mirror (as in step 1, where it can drift in its window); real phone and other browsers untried; closed features as in step 1.
+
 ### I15 step 1: the Text tool (2026-12-22; plan `reviews/I15-text-tool-plan.md`; file `08l-text.js`)
 - **Recipe** `{k:'text', c, x, o, F, tw, ff, b?, i?, al?, lh?, op?, fx?, fs?, fc?, ly?, nm?, hd?, gi?}`: `x` the words (200 characters, 12 lines,
   `textClean`), `o`/`F` the box like a photo's, `tw` the box width in ems, `ff` a key of `FONTS` (system fonts only, nothing downloaded),

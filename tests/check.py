@@ -4235,7 +4235,7 @@ with page_with_hooks(HOOK) as (page, errors):
       out[sym]=worst<1e-9?true:worst;}
       setSlider('angle',90);setSlider('stretch',1);return out;}"""
     smath = page.evaluate(STRETCH_MATH)
-    want_stretchy = {"p1", "p2", "pg", "pgg", "pm", "cm", "pmg", "cmm", "pmm", "p111", "p1a1"}
+    want_stretchy = {"p1", "p2", "pg", "pgg", "pm", "cm", "pmg", "cmm", "pmm", "p111", "p1a1", "p1m1", "p112", "p2mg", "p11m", "p2mm"}
     check("Stretch: allowed for every square kind without quarter turns (not p4, p4g, p4m or triangles), and every copy stays a true turn, mirror or slide on screen at any stretch and corner angle",
           {k for k, v in smath.items() if v is True} == want_stretchy and all(v is False for k, v in smath.items() if k not in want_stretchy), smath)
     to_mode(page, 1)
@@ -10749,6 +10749,8 @@ with page_with_hooks(HOOK) as (page, errors):
              ("x31212", "Poker chips", "12-gons & triangles", "p6m"), ("x3464", "Picture frames", "Hex, square, triangle", "p6m"), ("x33336", "Windswept", "Hex & leaning triangle", "p6"),
              ("x33434", "Seesaw", "Tipped square, triangle", "p4g"), ("xcairo", "Cairo paving", "Pentagons in fours", "p4g"), ("xfloret", "Daisies", "Pentagons in sixes", "p6"), ("xkites", "Hex stars", "Kites in sixes", "p6m"),
              ("p111", "Hop", "Slides along a strip", "p111"), ("p1a1", "Step", "Flip-slides along a strip", "p1a1"),
+             ("p1m1", "Sidle", "Mirrors along a strip", "p1m1"), ("p112", "Spinning hop", "Half turns along a strip", "p112"), ("p2mg", "Spinning sidle", "Mirrors and half turns", "p2mg"),
+             ("p11m", "Jump", "Mirrored underneath", "p11m"), ("p2mm", "Spinning jump", "Mirrored both ways", "p2mm"),
              ("pair:checker", "Harlequin", "Diamond checkerboard", "p1 · 2 tiles"), ("pair:squares", "Pythagoras", "Big & small squares", "p1 · 2 tiles"),
              ("pair:octagon", "Kepler tiling", "Octagons & squares", "p1 · 2 tiles"), ("pair:circles", "Sparkle", "Circles & stars", "p1 · 2 tiles"),
              ("pair:waves", "Ripple", "Wave strips", "p1 · 2 tiles"), ("pair:hexTri", "Corner cuts", "Hexagons & triangles", "p3 · 2 tiles"),
@@ -10769,8 +10771,8 @@ with page_with_hooks(HOOK) as (page, errors):
     cards = tn.evaluate(CARDS)
     want = {k: [n, d, m] for k, n, d, m in THREE}
     got3 = {k: v[:3] for k, v in cards.items()}
-    check("three names: every Repeat library card (53 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
-          got3 == want and len(want) == 53, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
+    check("three names: every Repeat library card (58 kinds) shows the nickname, the descriptive name and the maths line of the agreed list",
+          got3 == want and len(want) == 58, {k: (got3.get(k), want.get(k)) for k in want if got3.get(k) != want[k]})
     nicks = [v[0] for v in cards.values()]
     check("three names: no two cards share a nickname, and none of the three lines is empty", len(set(nicks)) == len(nicks) and all(all(x for x in v) for v in cards.values()), nicks)
     tips = {k: v[3] for k, v in cards.items()}
@@ -12896,12 +12898,14 @@ with page_with_hooks(HOOK) as (page, errors):
     check("README lists every link of the window", all(h in readme for h in rd["hrefs"]), [h for h in rd["hrefs"] if h not in readme])
     check("no errors in the browser console (further reading)", not errors, errors[:3])
 
-    # ----- strips (phase 18d): Hop and Step, two kinds of one-way repeat with a free top and bottom, kept apart by air
+    # ----- strips (phase 18d): the seven kinds of one-way repeat with a free top, kept apart by air
     import random as _rnd
     page.evaluate("localStorage.clear()")
     page.reload()
     page.wait_for_timeout(500)
-    STRIPS = ("p111", "p1a1")
+    STRIPS = ("p111", "p1a1", "p1m1", "p112", "p2mg", "p11m", "p2mm")
+    JUMPS = ("p11m", "p2mm")   # a mirror under the tile: the row is the tile and its image, 2N high, and only the top is free
+    WIDE = {"p111": 1, "p1a1": 2, "p1m1": 2, "p112": 2, "p2mg": 4, "p11m": 1, "p2mm": 2}
 
     def st_at(x, y):
         return page.evaluate("([x,y])=>{const M=screen(),p=P(M,x,y),r=cv.getBoundingClientRect();return [p[0]+r.left,p[1]+r.top]}", [x, y])
@@ -12919,37 +12923,43 @@ with page_with_hooks(HOOK) as (page, errors):
     ST_INFO = "({touch:stripTouch(),whole:whole(),pockets:stripPockets().length})"
     ST_BOX = """()=>{const sh=shapes()[0][0].pts;return instancesBox(-200,200,-200,300).map(i=>{const ys=sh.map(p=>ap(i.g,p[0],p[1])[1]);return [Math.min(...ys),Math.max(...ys),i.g[3]];});}"""
     for sym in STRIPS:
+        page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();}")   # (from a plain kind, so each strip opens its own view)
         page.evaluate("(sym)=>{setTool('push');$('sym').value=sym;$('sym').onchange();}", sym)
         N = page.evaluate("S.N")
+        J = sym in JUMPS
+        RB = 2 * N if J else N   # where the shown row ends
+        up = lambda y: N - y if J else y   # a start point in the air below a strip; a jump has its image there, so use the air above
         fresh_info = page.evaluate("()=>({K:G.K,strip:G.strip,airs:S.s.filter(v=>v===AIR).length,tiles:S.s.filter(v=>v===0).length,W:G.W,H:G.H,js:shapes()[0][0].js.length,loops:shapes()[0].length,"
                                    "owners:G.cells.every(([x,y],k)=>{const o=owner(x,y);return o.s===S.s[k]&&(o.s===AIR?o.t===AIRO.t:same(o.t,S.h[k]));}),shown:instancesBox(-300,300,-300,300).length,nrows:new Set(instancesBox(-300,300,-300,300).map(i=>stripRow(i.g))).size})")
-        check(f"strips {sym}: a fresh strip has N x 3N base cells, a third of them tile and the rest air (N above, N below), one owner for each, a repeat 3N high, and one loop with exactly 4 junctions",
-              fresh_info["strip"] and fresh_info["K"] == 3 * N * N and fresh_info["airs"] == 2 * N * N and fresh_info["tiles"] == N * N and fresh_info["H"] == 3 * N and fresh_info["W"] == (N if sym == "p111" else 2 * N)
+        check(f"strips {sym}: a fresh strip has N x {2 if J else 3}N base cells, N x N of them tile and the rest air, one owner for each, a repeat {4 if J else 3}N high, and one loop with exactly 4 junctions",
+              fresh_info["strip"] and fresh_info["K"] == (2 if J else 3) * N * N and fresh_info["airs"] == fresh_info["K"] - N * N and fresh_info["tiles"] == N * N and fresh_info["H"] == (4 if J else 3) * N and fresh_info["W"] == WIDE[sym] * N
               and fresh_info["owners"] and fresh_info["js"] == 4 and fresh_info["loops"] == 1, fresh_info)
         check(f"strips {sym}: only row 0 is drawn (all the copies of the tile in a big box are in one row)", fresh_info["nrows"] == 1 and fresh_info["shown"] >= 8, fresh_info)
         zoom0 = page.evaluate("[val('zoom'),val('rot'),panX,panY,stripOn]")
         tiles_across = page.evaluate("cv.clientWidth/(screen().s*S.N)")
-        check(f"strips {sym}: opening a strip puts the view right: level, in the middle, about six tiles across", zoom0[1] == 0 and zoom0[2] == 0 and zoom0[3] == 0 and zoom0[4] and 5 <= tiles_across <= 7.5, [zoom0, tiles_across])
+        mid = page.evaluate("y=>{const M=screen(),p=P(M,S.N/2,y);return [p[0]-cv.clientWidth/2,p[1]-cv.clientHeight/2]}", RB / 2)
+        check(f"strips {sym}: the row's middle is in the middle of the screen", abs(mid[0]) < 1 and abs(mid[1]) < 1, mid)
+        check(f"strips {sym}: opening a strip puts the view right: level, in the middle, about six tiles across", zoom0[1] == 0 and abs(zoom0[2]) < 1e-6 and (zoom0[3] == 0 or J) and zoom0[4] and 5 <= tiles_across <= 7.5, [zoom0, tiles_across])
         s0 = page.evaluate(ST_STATE)
         p0 = page.evaluate("past.length")
         # 2. push the top edge (the screen's top, y = 0) outwards by real mouse: the outline moves there, the bottom edge does not (Hop); in Step the flipped copy's bottom moves
         st_drag((N / 2, 1), (N / 2, -N * 0.3))
         boxes = page.evaluate(ST_BOX)
         tops = [b[0] for b in boxes]
-        if sym == "p111":
-            ok2 = all(b[0] < -2 for b in boxes) and all(abs(b[1] - N) < 1e-6 for b in boxes)
-        else:
-            plain = [b for b in boxes if b[2] == 1]
-            flip = [b for b in boxes if b[2] == -1]
-            ok2 = bool(plain) and bool(flip) and all(b[0] < -2 and abs(b[1] - N) < 1e-6 for b in plain) and all(b[1] > N + 2 and abs(b[0]) < 1e-6 for b in flip)
-        check(f"strips {sym}: pushing the top edge by real mouse moves the outline there and leaves the bottom edge alone" + (" (in Step the flipped neighbour's bottom moves instead)" if sym == "p1a1" else ""), ok2, boxes[:4])
+        plain = [b for b in boxes if b[2] == 1]
+        flip = [b for b in boxes if b[2] == -1]
+        if J:   # the image under the tile is pushed down, and the mirror between them does not move
+            ok2 = bool(plain) and bool(flip) and all(b[0] < -2 and abs(b[1] - N) < 1e-6 for b in plain) and all(b[1] > 2 * N + 2 and abs(b[0] - N) < 1e-6 for b in flip)
+        else:   # an upright copy has its top pushed, a turned or flipped one its bottom
+            ok2 = bool(plain) and all(b[0] < -2 and abs(b[1] - N) < 1e-6 for b in plain) and all(b[1] > N + 2 and abs(b[0]) < 1e-6 for b in flip) and bool(flip) == (sym in ("p1a1", "p112", "p2mg"))
+        check(f"strips {sym}: pushing the top edge by real mouse moves the outline there, on every copy the right way round, and leaves the other edge alone", ok2, boxes[:4])
         info = page.evaluate(ST_INFO)
         check(f"strips {sym}: after that the tile is whole, no rows touch, and there are still exactly 4 junctions", info["whole"] and not info["touch"] and page.evaluate("shapes()[0][0].js.length") == 4, [info, page.evaluate("shapes()[0][0].js.length")])
         # the rows are cut apart: hard pushes at the top edge leave the bottom half of the tile exactly where it was, and the other way round
         # (Step too: its flipped copy is the same tile seen the other way up, so its top half is as unchanged as the plain tile's bottom half)
         PTS = "()=>shapes()[0].flatMap(l=>l.pts.map(p=>p.join()))"
         # ("down" first on the tall spike left by "up", so a push past the bottom that came back in at the top would show; then on a fresh tile)
-        for way, again in (("up", False), ("down", True), ("down", False)):
+        for way, again in (("up", False),) if J else (("up", False), ("down", True), ("down", False)):
             while not again and page.evaluate("past.length") > p0:
                 page.evaluate("undo()")
             pts0 = page.evaluate(PTS)
@@ -12964,9 +12974,6 @@ with page_with_hooks(HOOK) as (page, errors):
             ex = page.evaluate("({touch:stripTouch(),whole:whole(),box:[Math.min(...shapes()[0].flatMap(l=>l.pts.map(p=>p[1]))),Math.max(...shapes()[0].flatMap(l=>l.pts.map(p=>p[1])))]})")
             check(f"strips {sym}: after 6 hard pushes {way} at the {'top' if way == 'up' else 'bottom'} edge{' of a tile with a tall spike on top' if again else ''} (the limit said so: {sayd}), every outline point in the other half of the tile is exactly where it was, and the tile is whole and has not touched the window's edge rows",
                   keep(pts0) == keep(pts1) and len(keep(pts0)) > 20 and ex["whole"] and not ex["touch"] and pts0 != pts1, [len(keep(pts0)), len(keep(pts1)), ex])
-            if sym == "p1a1":
-                fl = page.evaluate("()=>{const sh=shapes()[0].flatMap(l=>l.pts),f=[1,0,0,-1,0,%d];return sh.map(p=>[p[0],%d-p[1]].join())}" % (N, N))
-                f0 = page.evaluate("0")
         while page.evaluate("past.length") > p0:
             page.evaluate("undo()")
         # hovering in the empty air above and below the row (a tall spike pushed up first) draws nothing but the brush ring: no yellow edges,
@@ -12976,7 +12983,7 @@ with page_with_hooks(HOOK) as (page, errors):
             st_drag((N / 2, min(ys) + 1), (N / 2, min(ys) - N * 0.7), 10)
         HOVER = """([tool,ptool])=>{const M=screen(),d=window.devicePixelRatio||1,W=cv.width,H=cv.height;guides=true;setTool(tool);if(ptool)setPaintTool(ptool);
           const outl=[];for(const i of instancesBox(-200,200,-200,300))for(const l of shapes()[0])for(const p of l.pts)outl.push(PT(M,...ap(i.g,...p)));
-          hover=null;draw();const base=ctx.getImageData(0,0,W,H).data.slice(),top=P(M,0,0)[1],bot=P(M,0,S.N)[1],pts=[];
+          hover=null;draw();const base=ctx.getImageData(0,0,W,H).data.slice(),top=P(M,0,0)[1],bot=P(M,0,G.bot-G.top===4*S.N?2*S.N:S.N)[1],pts=[];
           for(const dy of [8,40,90,150,230])for(const fx of [0.2,0.5,0.8]){pts.push([cv.clientWidth*fx,top-dy]);pts.push([cv.clientWidth*fx,bot+dy]);}
           const ring=tool==='paint'?70:pushRadius(M)+12,bad=[];let n=0;
           for(const h of pts){hover=h;draw();const cur=ctx.getImageData(0,0,W,H).data;let k=0;
@@ -12997,7 +13004,7 @@ with page_with_hooks(HOOK) as (page, errors):
         rnd = _rnd.Random(18)
         bad = []
         for i in range(20):
-            a = (rnd.uniform(1, N - 1), rnd.choice([rnd.uniform(-4, 4), rnd.uniform(N - 4, N + 4)]))
+            a = (rnd.uniform(-1, N + 1), rnd.choice([rnd.uniform(-4, 4), rnd.uniform(N - 4, N + 4)]))
             b = (a[0] + rnd.uniform(-8, 8), a[1] + rnd.uniform(-14, 14))
             st_drag(a, b)
             v = page.evaluate(ST_INFO)
@@ -13005,7 +13012,7 @@ with page_with_hooks(HOOK) as (page, errors):
                 bad.append((i, v))
         check(f"strips {sym}: 20 random pushes (seeded) keep the tile whole, never let two rows touch, and leave no closed pocket of air", not bad, bad[:3])
         over = page.evaluate("""()=>{const sh=shapes()[0],polys=instancesBox(-80,160,-80,160).map(i=>({g:i,path:pathOf(sh.map(l=>l.pts))})),c=document.createElement('canvas').getContext('2d');let bad=0,n=0;
-          for(let y=-30;y<100;y++)for(let x=0;x<G.W*3;x++){let k=0;for(const p of polys){const q=ap(inv(p.g.g),x+0.5,y+0.5);if(c.isPointInPath(p.path,q[0],q[1]))k++;}if(k>1)bad++;if(k)n++;}return {bad,n};}""")
+          for(let y=G.top;y<G.bot+G.N;y++)for(let x=0;x<G.W*2;x++){let k=0;for(const p of polys){const q=ap(inv(p.g.g),x+0.5,y+0.5);if(c.isPointInPath(p.path,q[0],q[1]))k++;}if(k>1)bad++;if(k)n++;}return {bad,n};}""")
         check(f"strips {sym}: the copies drawn in row 0 never overlap (checked at every cell of a window), and the tile fills part of it", over["bad"] == 0 and over["n"] > 200, over)
         while page.evaluate("past.length") > p0:
             page.evaluate("undo()")
@@ -13018,7 +13025,13 @@ with page_with_hooks(HOOK) as (page, errors):
         said = False
         info = None
         for i in range(8):
-            st_drag((N / 2, N + 2), (N / 2, N + N * 1.1), 20)
+            ys = page.evaluate("shapes()[0].flatMap(l=>l.pts.map(p=>p[1]))")
+            if J:   # (the top of a tall tile would end up under the top bars at the opening zoom: look from further off)
+                page.evaluate("setSlider('zoom',10);redraw()")
+                page.wait_for_timeout(30)
+                st_drag((N / 2, min(ys) + 1), (N / 2, min(ys) - N * 1.1), 20)
+            else:
+                st_drag((N / 2, N + 2), (N / 2, N + N * 1.1), 20)
             info = page.evaluate(ST_INFO)
             said = said or page.evaluate("$('status').textContent") == page.evaluate("STRIP_SAY")
             if info["touch"] or not info["whole"]:
@@ -13029,6 +13042,8 @@ with page_with_hooks(HOOK) as (page, errors):
             page.evaluate("undo()")
         # 5. Grow from the tile out into the air, Carve from the air into the tile, Smooth step, Curves
         for tool, a, b in (("add", (N / 2, N - 2), (N / 2 + 6, N + 8)), ("add", (N / 2, 3), (N / 2 - 6, -8)), ("remove", (N / 2, N + 3), (N / 2 - 6, N - 6)), ("remove", (N / 2, -3), (N / 2 + 4, 6)), ("remove", (N / 2, N - 3), (N / 2, N + 6))):
+            if J and (a[1] > N / 2):
+                continue
             before = page.evaluate(ST_STATE)
             page.evaluate("t=>setTool(t)", tool)
             st_drag(a, b)
@@ -13048,15 +13063,16 @@ with page_with_hooks(HOOK) as (page, errors):
             page.evaluate("undo()")
         # presses in the air and in rows that are not shown
         page.evaluate("say('')")
-        st_drag((N / 2, N * 2.5), (N / 2, N * 2.5 + 3))
-        check(f"strips {sym}: a press on a row that is not shown does nothing and says so", page.evaluate(ST_STATE) == s0 and "Only one row" in page.evaluate("$('status').textContent"), page.evaluate("$('status').textContent"))
+        bot = page.evaluate("G.bot")
+        st_drag((N / 2, bot + N / 2), (N / 2, bot + N / 2 + 3))
+        check(f"strips {sym}: a press on a row that is not shown does nothing and says so", page.evaluate(ST_STATE) == s0 and "on the strip itself" in page.evaluate("$('status').textContent"), page.evaluate("$('status').textContent"))
         # 6. paint: a stroke may start in air; only what falls on tiles shows; every copy in the row has it
         page.evaluate("setTool('paint');setPaintTool('pencil');setInk('#ff00ff')")
-        st_drag((N * 0.5, N + 8), (N * 0.5, N * 0.5), 14)
+        st_drag((N * 0.5, up(N + 8)), (N * 0.5, N * 0.5), 14)
         art = page.evaluate("({n:S.art.length,s:S.art.every(r=>r.s===0),rows:S.art.every(r=>stripRow(inv(r.T))===0)})")
         page.wait_for_timeout(120)
         row_px = page.evaluate("""()=>{const M=screen(),d=window.devicePixelRatio||1,w=cv.width,h=cv.height,img=ctx.getImageData(0,0,w,h).data,pink=(x,y)=>{const i=(y*w+x)*4;return img[i]>200&&img[i+1]<80&&img[i+2]>200;};
-          const top=Math.round(P(M,0,0)[1]*d),bot=Math.round(P(M,0,S.N)[1]*d);let inRow=0,outRow=0;for(let y=0;y<h;y++)for(let x=0;x<w;x+=1)if(pink(x,y)){if(y>=top&&y<=bot)inRow++;else outRow++;}
+          const top=Math.round(P(M,0,0)[1]*d),bot=Math.round(P(M,0,G.bot-G.top===4*S.N?2*S.N:S.N)[1]*d);let inRow=0,outRow=0;for(let y=0;y<h;y++)for(let x=0;x<w;x+=1)if(pink(x,y)){if(y>=top&&y<=bot)inRow++;else outRow++;}
           // every copy (tile) has some pink: count the tiles drawn across the screen with pink in them
           const per=[];for(const i of instancesBox(M.e>0?-50:-50,50,0,S.N)){const c=ap(i.g,S.N/2,S.N/2),q=P(M,c[0],c[1]);let n=0;for(let y=Math.round((q[1]-S.N*M.s/2)*d);y<Math.round((q[1]+S.N*M.s/2)*d);y++)for(let x=Math.round((q[0]-S.N*M.s/2)*d);x<Math.round((q[0]+S.N*M.s/2)*d);x++)if(x>=0&&x<w&&pink(x,y))n++;per.push([Math.round(q[0]),n]);}
           return {inRow,outRow,per,w};}""")
@@ -13067,11 +13083,11 @@ with page_with_hooks(HOOK) as (page, errors):
             page.evaluate("t=>{setTool('paint');setPaintTool(t)}", tname)
             before = page.evaluate(ST_STATE)
             artn = page.evaluate("S.art.length")
-            st_drag((N * 0.5, N + 10), (N * 0.5 + 2, N + 12), 3)
+            st_drag((N * 0.5, up(N + 10)), (N * 0.5 + 2, up(N + 12)), 3)
             check(f"strips {sym}: {tname} on the air does nothing, and nothing breaks", page.evaluate(ST_STATE) == before and page.evaluate("S.art.length") == artn, page.evaluate("$('status').textContent"))
         # 7. save, open, link: the same design
         page.evaluate("setTool('push')")
-        st_drag((N / 2, N - 1), (N / 2, N + 6))
+        st_drag((N / 2, 1), (N / 2 + 4, -6))
         text = page.evaluate("JSON.stringify(project())")
         o1 = json.loads(text)
         check(f"strips {sym}: the saved file is the usual wrapper (version 4, tiles) and writes the air as {15}", o1["v"] == 4 and o1["mode"] == "tiles" and o1["design"]["sym"] == sym and 15 in o1["design"]["s"] and o1["design"]["count"] == 1, [o1["v"], o1["design"]["sym"]])
@@ -13094,6 +13110,64 @@ with page_with_hooks(HOOK) as (page, errors):
         bad2["design"]["h"][6 * k + 4] = 3
         res_bad = [page.evaluate("t=>openFile(t,'x.json')", json.dumps(x)) for x in (bad1, bad2)]
         check(f"strips {sym}: a file with air on a plain kind of repeat, or air with a moved map, is refused and the design on screen is kept", res_bad == [False, False] and page.evaluate("S.sym") == sym, res_bad)
+    # (step 2) mirrors stay straight, pockets across a mirror are filled, the jumps' view and Fit
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(500)
+    for sym in STRIPS:
+        page.evaluate("(sym)=>{setTool('push');$('sym').value=sym;$('sym').onchange();}", sym)
+        N = page.evaluate("S.N")
+        J = sym in JUMPS
+        sides = [0] if sym == "p2mg" else [0, N] if sym in ("p1m1", "p2mm") else []
+        # hard pushes across and along every side that lies on a mirror
+        for x in sides:
+            for dx, dy in ((9, 0), (-9, 0), (7, 8), (-7, -8)):
+                st_drag((x, N / 2), (x + dx, N / 2 + dy))
+        if J:
+            for x, dx, dy in ((N / 2, 0, -12), (N / 2, 0, 12), (N / 4, 8, 10), (N * 0.75, -8, -10)):
+                st_drag((x, N), (x + dx, N + dy))
+        if sides or J:
+            px = page.evaluate("tilePixels(0)")
+            xs, ys = [c[0] for c in px], [c[1] for c in px]
+            left = sum(1 for c in px if c[0] == 0 and 2 <= c[1] < N - 2)
+            ok = (not sides or min(xs) >= 0) and (N not in sides or max(xs) < N) and (not J or max(ys) == N - 1)
+            if 0 in sides:
+                ok = ok and left == N - 4
+            if J:
+                ok = ok and page.evaluate("[...Array(S.N).keys()].every(x=>ownerIn(x,S.N-1).s!==AIR&&ownerIn(x,S.N).s!==AIR)")   # (no air along the mirror; a side edge may slide along it)
+            check(f"strips {sym}: after hard pushes at them the sides on mirrors are exactly straight and nothing has crossed one", ok and page.evaluate("whole()&&!stripTouch()&&!stripPockets().length"), [min(xs), max(xs), max(ys), left])
+        if sides or J:
+            st_drag((N / 2, 1), (N / 2 + 6, -10))
+            check(f"strips {sym}: the free top still moves", min(c[1] for c in page.evaluate("tilePixels(0)")) < -4)
+        # a closed pocket of air lying across a mirror (or a half turn) is filled; a notch from the open air is left alone
+        spot = {"p111": (N // 2, N // 2), "p1a1": (N // 2, N // 2), "p1m1": (0, N // 2), "p112": (0, N // 2), "p2mg": (0, N // 2), "p11m": (N // 2, N - 2), "p2mm": (0, N - 2)}[sym]
+        page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();}")
+        page.evaluate("(sym)=>{setTool('push');$('sym').value=sym;$('sym').onchange();}", sym)
+        got = page.evaluate("""([cx,cy])=>{fresh(S.N,S.sym,1);cache=null;for(let y=cy-2;y<cy+2;y++)for(let x=cx-2;x<cx+2;x++)assign(x,y,AIRO);const n=stripPockets().length;tidy();
+          const filled=S.s.filter(v=>v===0).length===S.N*S.N&&!stripPockets().length;
+          for(let y=-2;y<=cy;y++)for(let x=cx-2;x<cx+2;x++)assign(x,y,AIRO);const open=stripPockets().length;return {n,filled,open};}""", list(spot))
+        check(f"strips {sym}: a shut-in piece of air at {spot} is found and filled, and the same piece opened to the top is left alone", got["n"] >= 1 and got["filled"] and got["open"] == 0, got)
+        page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();}")
+    # changing from one strip to another keeps the row in the middle, and leaving brings the old view back
+    mids = []
+    for sym in ("p111", "p11m", "p2mm", "p112", "p11m", "p1"):
+        page.evaluate("(sym)=>{$('sym').value=sym;$('sym').onchange();}", sym)
+        mids.append(page.evaluate("()=>G.strip?(P(screen(),S.N/2,(G.top+G.bot)/2)[1]-cv.clientHeight/2):[panX,panY,val('zoom')]"))
+    check("strips: going from one kind of strip to another keeps the row in the middle of the screen, and leaving brings the old view back", all(abs(m) < 1 for m in mids[:-1]) and mids[-1] == [0, 0, 32], mids)
+    # Fit shows the whole of a tall spike
+    for sym in ("p1a1", "p2mm"):
+        page.evaluate("(sym)=>{setTool('push');$('sym').value=sym;$('sym').onchange();}", sym)
+        N = page.evaluate("S.N")
+        for i in range(5):
+            y = page.evaluate("Math.min(...shapes()[0].flatMap(l=>l.pts.map(p=>p[1])))")
+            st_drag((N / 2, y + 1), (N / 2, y - N * 0.6), 10)
+        page.evaluate("$('view').click()")
+        page.wait_for_timeout(100)
+        fit = page.evaluate("()=>{const M=screen(),ys=[];for(const op of G.ops)for(const l of shapes()[0])for(const p of l.pts)ys.push(P(M,...ap(op,...p))[1]);return [Math.min(...ys)/cv.clientHeight,Math.max(...ys)/cv.clientHeight]}")
+        check(f"strips {sym}: Fit puts the whole height of a tall spike on screen with air round it", 0.1 < fit[0] and fit[1] < 0.9 and abs(fit[0] + fit[1] - 1) < 0.02 and (fit[1] - fit[0] > 0.6 or page.evaluate("Math.abs(val('zoom')-Math.round(stripZoom()))<=1")), fit)
+        page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();}")
+    page.evaluate("()=>{$('sym').value='p2mm';$('sym').onchange();}")
+    page.evaluate("localStorage.clear()")
     # closed features: each says one plain sentence and changes nothing
     closed = {}
     for name, js in (("Two tiles", "document.querySelector('[data-mode=\"2\"]').click()"), ("The Curved view", "spiralSet(true)"), ("Fit my shape", "fitOpen({})"), ("Eight characters", "characters()"),
@@ -13111,7 +13185,7 @@ with page_with_hooks(HOOK) as (page, errors):
     for i in range(40):
         page.evaluate("$('surprise').click()")
         seen_surprise.add(page.evaluate("S.sym"))
-    check("strips: Surprise me never draws a strip (40 tries)", not (seen_surprise & set(kinds)) and kinds == ["p111", "p1a1"], sorted(seen_surprise))
+    check("strips: Surprise me never draws a strip (40 tries)", not (seen_surprise & set(kinds)) and kinds == list(STRIPS), sorted(seen_surprise))
     page.evaluate("localStorage.clear()")
     page.evaluate("()=>{$('sym').value='p1a1';$('sym').onchange();}")
     page.evaluate("openExport()")
@@ -13128,7 +13202,7 @@ with page_with_hooks(HOOK) as (page, errors):
     check("strips: the picture of the view, the colouring page, the tile picture and the SVG outline all download", all(v.startswith("monotile") for v in labs.values()), labs)
     sizes = page.evaluate("()=>{const a=GRIDS.find(g=>g.strip);return a.sizes}")
     check("strips: the cards are in the Repeat library (group Strips, between With mirrors and Kaleidoscopes), searchable, and the Find anything list has them", page.evaluate("REP_GROUPS.map(g=>g[0]).join()").find("With mirrors,Strips,Kaleidoscopes") > 0 and
-          page.evaluate("cmdAll().filter(c=>c.small.startsWith('Way to repeat')&&/frieze/.test(c.words)).length") == 2, page.evaluate("REP_GROUPS.map(g=>g[0]).join()"))
+          page.evaluate("cmdAll().filter(c=>c.small.startsWith('Way to repeat')&&/frieze/.test(c.words)).length") == len(STRIPS), page.evaluate("REP_GROUPS.map(g=>g[0]).join()"))
     check("no errors in the browser console (strips)", not errors, errors[:3])
 
     # ----- every pen point (R4a): all the positions a pointer reported between two frames go into freehand lines
