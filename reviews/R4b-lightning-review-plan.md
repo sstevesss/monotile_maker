@@ -64,7 +64,7 @@ First job of the review: go through the file list once for anything missing from
 ## Who and when
 - One Sonnet agent does the reading and trials in a chat of its own, as it touches no app code; Opus checks the numbers and looks at the pictures.
 - Time limit: stop and report after step 4 if it is dragging; steps 5 to 7 can follow.
-- Suggested place: after the pen points and hairlines work, and before phase 21, whose choices depend on L2 and L3. The owner has not chosen yet.
+- Place (owner agreed 2026-12-23): after the pen points and hairlines work, and before phase 21, whose choices depend on L2 and L3.
 
 Habits: read the code you change and the CODE-NOTES section for it first. Before saying something works, show the numbers (checks
 passed/failed, timings, sizes). Look at every picture you make; if it looks wrong to you, fix it before reporting. If the plan is

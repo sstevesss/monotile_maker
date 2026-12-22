@@ -42,6 +42,16 @@ For a 75 mm ball (R = 37.5 mm), how much farther the seam is from the middle tha
 
 These figures are for ideal paper. Real card may belly out or kink a little between seams.
 
+## What makers say (added 2026-12-23)
+The owner asked for real testimony instead of waiting for a paper test. Pages opened and read:
+- **Patrick Gaston (Zippityboomba), "Globes, Balls, and Robots From a Desktop Printer!", 2015**, https://www.instructables.com/Globes-Balls-and-Robots-from-a-Desktop-Printer/ . Hollow card balls, 12 petals, no core inside, home printer,
+  even a tree ornament. Second prize in a papercraft contest; the photos show plainly round balls with faint seams. Card of at least 80 lb. Over 30 minutes to cut one by knife. Slotted tabs, no glue; masking tape inside closes the gaps near the equator.
+- **The same maker's earlier "Paper Globe: 12-gore Pattern", 2015**, https://www.instructables.com/Paper-Globe-1/ : with 6 petals "nothing like a sphere"; two people posted that they made the 12 version. Tip: taper each tab a little.
+- **Moon and planet globes, University of Kentucky observatory**, https://observatory.as.uky.edu/sites/default/files/Assembly%20Instructions.pdf : glued flaps in two halves, "not ... perfect, just handsome".
+
+**What it settles:** 12 petals in card make a good ball. **What it does not:** none of them is our exact layout (petals from a flat bottom cap, a lid, glue teeth, 75 mm). They build two halves and join them.
+**For the maker:** taper the teeth; suggest tape inside; keep teeth close to the equator, where gaps show; say that it takes half an hour or more to cut. Credit Gaston in Further reading if his tips are used; his templates are not copied (his page shows a Creative Commons non-commercial, share-alike badge).
+
 ## The three kinds of layout
 
 1. **Petals joined at the middle** (interrupted sinusoidal). Round: as the table. About 2.1 m of edge to cut for 12

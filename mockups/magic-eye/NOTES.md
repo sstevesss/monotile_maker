@@ -29,3 +29,10 @@ Nothing in the app was changed. Phase 19 goes no further unless the owner likes 
 - Flat colour carries no depth: about a fifth of the picture has nothing for the eyes to hold without speckle.
 - Cats has a half-repeat look-alike (the same face, other colour). The check's wide search finds the right distance
   almost everywhere, but a person's eyes may still lock on to the wrong one.
+
+## Verdict
+2026-12-22: the owner tried the test pictures and said "Looks good". The gate in ROADMAP phase 19a is passed; 19b is not started.
+Best by eye: `1-cats-gentle.png` (no speckle, the shallower depth). For 19b: start at about 8% of the repeat (10 px of 128), soft edge, speckle off by default.
+Owner, 2026-12-22: "can you include options to toggle them?" Read as: the 19b maker lets people change these, with the values above as the starting point: speckle on/off, how deep (the roadmap's slider), soft or sharp edge.
+Owner, 2026-12-22, asked whether pictures show in the app so people can zoom to line up the dots without printing. Answer given: 19b shows the picture on screen, full screen, with a size control so the dots can be set 2 to 3 cm apart; saving stays optional.
+Owner, 2026-12-23: "both deeper and gentle speckle work really well", and wants a toggle when making one: **Gentle, Deep or Speckled**. So all three test pictures are good; the values are those of pictures 1, 2 and 3 above. Deep with speckle together was not tried.
