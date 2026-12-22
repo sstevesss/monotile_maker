@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      █████████████████░░░  64 of 72 phases (89%)
+Overall      █████████████████░░░  65 of 75 phases (87%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens      done
 ✅ Palettes, matching edges, My designs, share links, export         done
@@ -39,16 +39,19 @@ Overall      █████████████████░░░  64 of
 ✅ Gradients easier to colour (pick an end, then any colour)        done
 ✅ Old gradients opened again to edit (double-click, Edit gradient) done
 ✅ A Text tool with everyday fonts                                   done (letters as outlines later)
-🔶 Magic Eye pictures                                                test picture made
+✅ Rounder freehand lines, and tiles without hairlines               done
+🔶 Magic Eye pictures                                                test passed, the maker is next
 ⬜ Explainers, and the app in a classroom                            planned
 🔶 Maths review: published ideas worth using                         search done, trials next
+⬜ Lightning review: sharper maths for bent pictures                 planned
 ⬜ A livelier Circle Limit disc                                      planned
-🔶 Bauble kit: the ball laid flat to cut and fold                    paper test made
+🔶 Bauble kit: the ball laid flat to cut and fold                    ready to build
+⬜ Platonic solids: the pattern on a cube, a pyramid and friends      planned
 ✅ A finer triangle grid (12 straight directions)                    done
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-22 (a Text tool; a Magic Eye test picture, a paper bauble test and the maths search). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-23 (rounder freehand lines, cleaner tile edges; three phases added to the plan). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
