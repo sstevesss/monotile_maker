@@ -264,6 +264,7 @@ $('bwSvgOut').onclick=()=>{if(bw.art.length)save(($('bwName').value.replace(/[^\
 addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});
 addEventListener('drop',async e=>{
   const f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();
+  if(hpPicHere()){if(/^image\//.test(f.type))hpPicFile(f);return;}   // the Share window on "Your picture" (32e)
   if(document.querySelector('dialog[open]')&&!$('brushWin').open)return;
   if(/\.svg$/i.test(f.name)||f.type==='image/svg+xml')svgFile(f);
   else if(/^image\//.test(f.type)&&!$('brushWin').open&&!document.querySelector('dialog[open]'))photoImport(f);

@@ -9,7 +9,7 @@
 const HPSIZES=[['screen','This screen'],['2480x3508','A4 page, upright (300 dpi)'],['3508x2480','A4 page, sideways (300 dpi)'],
   ['2550x3300','Letter page, upright (300 dpi)'],['3300x2550','Letter page, sideways (300 dpi)'],['1080x1080','Square post (1080 x 1080)']];
 const HP_FILE={screen:'screen','2480x3508':'A4','3508x2480':'A4-sideways','2550x3300':'Letter','3300x2550':'Letter-sideways','1080x1080':'square'};
-const HP_HIDE={tile:'tile',heart:'heart',star:'star',cat:'cat',word:'word',draw:'drawing'};
+const HP_HIDE={tile:'tile',heart:'heart',star:'star',cat:'cat',word:'word',draw:'drawing',picture:'picture'};
 // how much shorter the repeat is where the shape is, the softening of the shape's edge, and the grain of the speckle, in 128ths of a repeat
 const HP_LOOK={gentle:{d:10,speck:false},deep:{d:16,speck:false},speck:{d:10,speck:true}};
 const HP_SOFT=6,HP_SOFT_WORD=8,HP_GRAIN=2,HP_PAGE=295,HP_DPI=300,HP_K=2,HP_WIDE=1.2,HP_NARROW=0.65,HP_LINE=205;
@@ -143,6 +143,7 @@ function hpShape(R,plan){
     if(!all.length)return null;const p=pathOf(loops),xs=all.map(q=>q[0]),ys=all.map(q=>q[1]);
     return {box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],fill:x=>x.fill(p,'evenodd')};}
   if(k==='word')return hpWord(plan);
+  if(k==='picture')return hpPicShape();
   if(!hpSet.draw.length)return null;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for(const l of hpSet.draw)for(let i=0;i<l.length;i+=2){x0=Math.min(x0,l[i]);x1=Math.max(x1,l[i]);y0=Math.min(y0,l[i+1]);y1=Math.max(y1,l[i+1]);}
@@ -264,7 +265,7 @@ function*hpWork(plan){
   }
   // the two dots, one repeat apart
   x.fillStyle='#141414';for(const cx of [W/2-P/2,W/2+P/2]){x.beginPath();x.arc(cx,band/2,Math.max(3,Math.min(band*0.4,P*9/128)),0,7);x.fill();}
-  return {canvas:out,plan,shape,repeat:R,hold,plain:hold<HP_PLAIN&&!look.speck,thin:(hpSet.hide==='word'||hpSet.hide==='draw')&&hpThin(shape,plan)};
+  return {canvas:out,plan,shape,repeat:R,hold,plain:hold<HP_PLAIN&&!look.speck,thin:['word','draw','picture'].includes(hpSet.hide)&&hpThin(shape,plan)};
 }
 // all at once (previews), or a piece at a time with the window free in between (saving, the full screen)
 function hpMake(plan){const g=hpWork(plan);let r;do r=g.next();while(!r.done);return r.value;}
@@ -297,13 +298,14 @@ function hpSize(){
   return {W,H,P:square?Math.round(W/8):HP_PAGE,name:HP_FILE[v],page:!square};
 }
 // what to say about parts too thin to show
-const hpThinSay=page=>`Thin parts may not show. ${hpSet.hide!=='word'?'Try a thicker drawing.':!page&&phone()&&innerHeight>innerWidth?'Turn the phone sideways or use fewer letters.':'Try a shorter word.'}`;
+const hpThinSay=page=>`Thin parts may not show. ${hpSet.hide==='picture'?'Try a bolder picture, or thicken it with Add.':hpSet.hide!=='word'?'Try a thicker drawing.':!page&&phone()&&innerHeight>innerWidth?'Turn the phone sideways or use fewer letters.':'Try a shorter word.'}`;
 const hpName=z=>`monotile-hidden-${HP_HIDE[hpSet.hide]}-${z.name}.png`;
-const hpNothing=()=>hpSet.hide==='word'&&!hpSet.word.trim()?'Type a word to hide.':hpSet.hide==='draw'&&!hpSet.draw.length?'Draw a shape in the box first.':'';
+const hpNothing=()=>hpSet.hide==='picture'?!hpPicGet()?'Choose a picture first.':hpPic.count?'':HPP_NONE:hpSet.hide==='word'&&!hpSet.word.trim()?'Type a word to hide.':hpSet.hide==='draw'&&!hpSet.draw.length?'Draw a shape in the box first.':'';
 // ----- the Share window's side of it: the controls, the preview (the real picture, made small) and saving
 function hpControls(){
   $('hpHide').value=hpSet.hide;if(document.activeElement!==$('hpWord'))$('hpWord').value=hpSet.word;
   $('hpWordRow').hidden=hpSet.hide!=='word';$('hpPadBox').hidden=hpSet.hide!=='draw';
+  $('hpPicBox').hidden=hpSet.hide!=='picture';if(hpSet.hide==='picture')hpPicShow();
   for(const b of document.querySelectorAll('[data-hplook]'))b.setAttribute('aria-pressed',b.dataset.hplook===hpSet.look);
   for(const b of [$('hpShow'),$('hpShow2')])b.setAttribute('aria-pressed',hpShowMe);
   hpSlider();
@@ -402,7 +404,7 @@ $('hpFull').onclick=hpOpen;
 for(const b of [$('hpShow'),$('hpShow2')])b.onclick=()=>{hpShowMe=!hpShowMe;hpControls();if($('hpWin').open)hpViewOver();xPreview();};
 for(const g of [$('hpLook'),$('hpLook2')])g.onclick=e=>{const b=e.target.closest('[data-hplook]');if(!b)return;hpSet.look=b.dataset.hplook;hpChanged();};
 $('hpSpeck').onclick=()=>{hpSet.look='speck';hpChanged();$('hpLook').querySelector('[data-hplook=speck]').focus();};
-$('hpHide').onchange=()=>{hpSet.hide=$('hpHide').value;hpChanged();};
+$('hpHide').onchange=()=>{hpSet.hide=$('hpHide').value;hpPicErr='';hpChanged();};
 $('hpWord').oninput=()=>{hpSet.word=$('hpWord').value.slice(0,12);hpChanged();};
 
 // ----- the drawing pad: one thick round brush, mouse, finger or pen
