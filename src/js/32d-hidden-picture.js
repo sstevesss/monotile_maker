@@ -12,7 +12,7 @@ const HP_FILE={screen:'screen','2480x3508':'A4','3508x2480':'A4-sideways','2550x
 const HP_HIDE={tile:'tile',heart:'heart',star:'star',cat:'cat',word:'word',draw:'drawing'};
 // how much shorter the repeat is where the shape is, the softening of the shape's edge, and the grain of the speckle, in 128ths of a repeat
 const HP_LOOK={gentle:{d:10,speck:false},deep:{d:16,speck:false},speck:{d:10,speck:true}};
-const HP_SOFT=6,HP_GRAIN=2,HP_PAGE=295,HP_DPI=300,HP_K=2,HP_WIDE=1.2,HP_NARROW=0.65,HP_LINE=205;
+const HP_SOFT=6,HP_SOFT_WORD=8,HP_GRAIN=2,HP_PAGE=295,HP_DPI=300,HP_K=2,HP_WIDE=1.2,HP_NARROW=0.65,HP_LINE=205;
 const HP_PLAIN=0.55;   // under this share of the pattern with something for the eyes to hold, it says the design is plain
 const HP_PAD=[240,180],HP_PEN=22,HP_SEP=[60,150,94];
 const hpFresh=()=>({hide:'heart',look:'gentle',word:'HELLO',draw:[],sep:HP_SEP[2]});
@@ -180,7 +180,8 @@ function hpThin(shape,plan){
 // ----- 3. the depth, 0 (background) to 1 (the shape), softened like a Gaussian of HP_SOFT/128 of a repeat (three box blurs), on a
 // coarser grid for big pictures: the softened edge has nothing finer in it
 function hpDepth(shape,plan){
-  const sigma=HP_SOFT/128*plan.P,q=Math.min(1,3/sigma),c=hpMask(shape,plan,q),w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data;
+  const sigma=(hpSet.hide==='word'?HP_SOFT_WORD:HP_SOFT)/128*plan.P,   // (a little softer for words: long ones bent the pattern a lot)
+    q=Math.min(1,3/sigma),c=hpMask(shape,plan,q),w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data;
   letGoCv(c);
   let a=new Float32Array(w*h),b=new Float32Array(w*h);for(let i=0;i<w*h;i++)a[i]=d[4*i+3]/255;
   const r=Math.max(1,Math.round((Math.sqrt(4*(sigma*q)**2+1)-1)/2)),k=1/(2*r+1);
@@ -311,7 +312,7 @@ function hpControls(){
 // the picture for the preview: the same picture with every length scaled down
 function hpPreview(){
   hpControls();
-  const z=hpSize(),r=Math.min(1,720/Math.max(z.W,z.H)),made=hpMake(hpPlan(Math.round(z.W*r),Math.round(z.H*r),z.P*r,z.name==='screen'?0.76:0.8));
+  const z=hpSize(),r=Math.min(1,(phone()?720:1080)/Math.max(z.W,z.H)),made=hpMake(hpPlan(Math.round(z.W*r),Math.round(z.H*r),z.P*r,z.name==='screen'?0.76:0.8));
   if(!made)return null;
   if(hpShowMe){const o=hpOver(made);made.canvas.getContext('2d').drawImage(o,0,0);letGoCv(o);}
   const none=hpNothing();hpInfo={plain:made.plain,thin:made.thin,none,hold:made.hold};

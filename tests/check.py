@@ -14139,6 +14139,25 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("hidden: Size picked without saving a picture is still there after a reload", picked != "screen" and kept == ["hidden", picked], [picked, kept])
     close_export(page)
 
+    # -- the preview takes the width there is; words have a softer edge
+    was = page.viewport_size
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.evaluate("openExport()")
+    page.click('[data-x="hidden"]')
+    page.wait_for_timeout(500)
+    size = page.evaluate("[$('xwin').getBoundingClientRect().width,$('xImg').getBoundingClientRect().width,$('xImg').getBoundingClientRect().height,$('xwin').getBoundingClientRect().bottom,innerHeight,$('xGo').getBoundingClientRect().bottom]")
+    check("hidden: the preview is wide on a computer screen and the window still fits", size[1] >= 560 and size[2] >= 340 and size[3] <= size[4] and size[5] <= size[3], size)
+    page.click('[data-x="pattern"]')
+    page.wait_for_timeout(300)
+    other = page.evaluate("[$('xwin').getBoundingClientRect().width,$('xImg').getBoundingClientRect().height]")
+    check("hidden: the other kinds keep their window and preview size", other[0] <= 762 and other[1] <= 221, other)
+    close_export(page)
+    page.set_viewport_size(was)
+    soft = page.evaluate("""()=>{const plan=hpPlan(1152,888,128),box={box:[0,0,10,10],fill:x=>x.fillRect(0,0,10,10)},h=hpSet.hide;
+        const edge=k=>{hpSet.hide=k;const d=hpDepth(box,plan),row=new Float32Array(plan.W);hpDepthRow(d,plan,plan.Hb>>1,row);return row.filter(v=>v>0.1&&v<0.9).length;};
+        const r=[edge('heart'),edge('word')];hpSet.hide=h;return r;}""")
+    check("hidden: a word's edge is a little softer than a shape's", soft[1] > soft[0] * 1.15, soft)
+
     # -- words on narrow and wide pictures: broken over lines when that makes the letters bigger, less clearance when narrow
     words = page.evaluate("""()=>{const run=(W,H,P,t)=>{hpSet.hide='word';hpSet.word=t;const plan=hpPlan(W,H,P,0.76),s=hpShape(null,plan),m=hpMask(s,plan,1),d=m.getContext('2d').getImageData(0,0,m.width,m.height).data;
           let x0=1e9,x1=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>127){const x=(i/4)%m.width;x0=Math.min(x0,x);x1=Math.max(x1,x);}

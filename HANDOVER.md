@@ -24,6 +24,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 
 ## Waiting for the owner (2026-12-22, all merged on `main`, no app code)
 - **Hidden 3D picture (19b): built 2026-12-23, on this computer only** (CODE-NOTES "Hidden 3D pictures"). Needs the owner's eyes: Share, Hidden 3D picture, See it full screen. Not tried: a real phone, real eyes, printing; all checks still to run before a push.
+  Known: long words bend the pattern strongly (most with Deep); a design turned to an angle gets turned level; shapes are small on upright phones; never seen by real eyes in the app or on paper.
 - **Paper bauble (22):** cleared to build without the paper test (owner, 2026-12-23; `reviews/22-bauble-research.md`, "What makers say"). The owner may still fold `mockups/bauble-test.pdf`.
 - **Maths review (R4):** `reviews/R4-maths-review.md` and `reviews/R4-wider-search.md`. Suggested first: every pen point, tiles without hairlines, then the push trial page (section 7). The owner's PDFs are in `research articles/`: never commit them.
 - **Before building on the spectre rules:** compare `21-spectre-layout.js` with Craig Kaplan's `spectre.js` (licence, credit).
