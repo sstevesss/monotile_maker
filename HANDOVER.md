@@ -17,7 +17,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 ## In hand (2026-12-23)
 - **Order now (2026-12-24):**
   1. **Tour (phase 24):** built and the newcomer's 13 findings fixed, pushed 2026-12-24.
-  2. **"Your picture" (phase 19c): built and one fix pass done 2026-12-24, on this computer only, not pushed.** Full checks still to run. CODE-NOTES "Hidden 3D pictures: Your picture".
+  2. **"Your picture" (phase 19c): built, fix pass and pushed 2026-12-24; full checks 2,734 passed.** The owner has not tried it yet. CODE-NOTES "Hidden 3D pictures: Your picture".
      Known, left alone: shadows and colours close to the background; no painting by keyboard; on an upright phone the box and the preview are not both in view; never tried with real photos; a second tab keeps the last one's shape.
      Outline drawings are filled by themselves (Fill holes shows on). So is a thin ring (wall under about 9% of its width); switching Fill holes off keeps the hole.
   3. Owner, 2026-12-23: "push them both live once the checks pass" (each after its own fix pass and full checks).

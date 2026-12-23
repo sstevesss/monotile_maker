@@ -52,7 +52,7 @@ Overall      █████████████████░░░  68 of
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-24 (the first-time tour live). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-24 (the first-time tour, and hiding the shape of your own picture). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
