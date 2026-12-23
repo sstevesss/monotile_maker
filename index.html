@@ -16720,8 +16720,11 @@ function hpOver(made){
 
 // ----- sizes: the size picked in the Share window, in picture pixels
 const hpDpr=()=>window.devicePixelRatio||1;
-// the repeat on this screen, in its own pixels: the slider's CSS pixels, at most a fifth of a phone's width
-const hpScreenP=()=>Math.round(Math.min(hpSet.sep,phone()?innerWidth/5:1e9)*hpDpr());
+// the widest the repeat can be in this window, in CSS pixels: the slider ends there (a fifth of a phone's width, a quarter of any window)
+const hpSepMax=()=>Math.floor(Math.min(150,innerWidth/(phone()?5:4)));
+// the repeat on this screen, in its own pixels: what the person wished for (hpSet.sep, kept), as far as there is room
+const hpScreenP=()=>Math.round(Math.min(hpSet.sep,hpSepMax())*hpDpr());
+function hpSlider(){const e=$('hpSep'),hi=hpSepMax();e.min=Math.min(60,hi);e.max=hi;e.value=Math.min(hpSet.sep,hi);}
 function hpSize(){
   const v=xPick.hidden;
   if(v==='screen')return {W:Math.round(innerWidth*hpDpr()),H:Math.round(innerHeight*hpDpr()),P:hpScreenP(),name:HP_FILE.screen,page:false};
@@ -16738,7 +16741,7 @@ function hpControls(){
   $('hpWordRow').hidden=hpSet.hide!=='word';$('hpPadBox').hidden=hpSet.hide!=='draw';
   for(const b of document.querySelectorAll('[data-hplook]'))b.setAttribute('aria-pressed',b.dataset.hplook===hpSet.look);
   for(const b of [$('hpShow'),$('hpShow2')])b.setAttribute('aria-pressed',hpShowMe);
-  $('hpSep').value=hpSet.sep;
+  hpSlider();
   if(hpSet.hide==='draw')hpPadDraw();
 }
 // the picture for the preview: the same picture with every length scaled down
@@ -16818,7 +16821,7 @@ $('hpWin').addEventListener('close',()=>{
 });
 // Esc in real full screen only leaves full screen: that closes the window too
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&hpWasFull&&$('hpWin').open){hpWasFull=false;$('hpWin').close();}});
-addEventListener('resize',()=>{if($('hpWin').open)hpViewAsk();});
+addEventListener('resize',()=>{if($('hpWin').open){hpSlider();hpViewAsk();}});
 for(const type of ['pointermove','pointerdown','keydown','focusin'])$('hpWin').addEventListener(type,hpWake);
 $('hpShut').onclick=()=>$('hpWin').close();
 $('hpHow').onclick=()=>hpHelp($('hpHelp').hidden);
