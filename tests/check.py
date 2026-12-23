@@ -13833,6 +13833,307 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.evaluate("$('xwin').close();localStorage.clear()")
     check("no errors in the browser console (long pictures)", not errors, errors[:3])
 
+    # ----- hidden 3D picture (phase 19b, reviews/19b-hidden-picture-plan.md): depth worked back out of the finished picture, the repeat joins, every control by real mouse, a phone, what is remembered
+    import base64 as _b64, io as _io, json as _json, time as _time, struct as _st
+    import numpy as _np
+    from PIL import Image as _Im, ImageFilter as _Fl
+    sys.path.insert(0, str(ROOT / "tools"))
+    from make_magic_eye_test import match as _match   # the measure of phase 19a: the same pictures the owner's eyes approved
+
+    def _fresh(p=None):
+        p = p or page
+        p.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+        p.reload()
+        p.wait_for_timeout(400)
+
+    _OPEN = "n=>openFile(JSON.stringify(starterSave([...STARTERS,...HOLIDAYS].find(s=>s.name===n))),'x')"
+    # one picture at a repeat of 128 and the depth that was put into it
+    _MAKE = """([hide,look])=>{hpSet.hide=hide;hpSet.look=look;hpSet.word='HELLO';hpSet.draw=[[40,40,200,50,120,150,60,140]];
+      const plan=hpPlan(1152,888,128),m=hpMake(plan),dr=new Float32Array(plan.W),dep=new Uint8Array(plan.W*plan.Hb),dp=hpDepth(m.shape,plan);
+      const px=m.canvas.getContext('2d').getImageData(0,plan.band,plan.W,plan.Hb).data;let rows=0,off=0;
+      for(let y=0;y<plan.Hb;y++){hpDepthRow(dp,plan,y,dr);let flat=true;for(let x=0;x<plan.W;x++){dep[y*plan.W+x]=Math.round(dr[x]*255);if(dr[x])flat=false;}
+        if(flat){rows++;for(let x=0;x<plan.W-128;x++)for(let c=0;c<3;c++)if(px[4*(y*plan.W+x)+c]!==px[4*(y*plan.W+x+128)+c])off++;}}
+      // the strip joins: the step from its last column to its first, against ordinary steps between neighbouring columns
+      const t=hpStripKept,w=t.w,steps=[];for(let x=0;x<w;x++){let s=0;for(let y=0;y<t.high;y++)for(let c=0;c<3;c++)s+=Math.abs(t.data[4*(y*w+x)+c]-t.data[4*(y*w+(x+1)%w)+c]);steps.push(s/t.high/3);}
+      const join=steps[w-1],inner=steps.slice(0,-1).sort((a,b)=>a-b),top=inner[Math.floor(inner.length*0.99)];
+      const b64=a=>{let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s);};
+      const mc=hpMask(m.shape,plan,1),md=mc.getContext('2d').getImageData(0,0,mc.width,mc.height).data,mk=new Uint8Array(plan.W*plan.Hb);for(let i=0;i<mk.length;i++)mk[i]=md[4*i+3];
+      // the two dots: dark places in the band, their middles
+      const band=m.canvas.getContext('2d').getImageData(0,0,plan.W,plan.band).data,xs=[],ys=[];
+      for(let y=0;y<plan.band;y++)for(let x=0;x<plan.W;x++)if(band[4*(y*plan.W+x)]<80){xs.push([x,y]);}
+      const half=s=>{const l=xs.filter(q=>(q[0]<plan.W/2)===s);return l.length?[l.reduce((a,q)=>a+q[0]+0.5,0)/l.length,l.reduce((a,q)=>a+q[1]+0.5,0)/l.length]:[0,0];};
+      return {url:m.canvas.toDataURL(),dep:b64(dep),mask:b64(mk),band:plan.band,d:plan.d,rows,off,join,top,dots:[half(true),half(false)],hold:m.hold,plain:m.plain,place:m.place};}"""
+
+    def _depth(r, P=128):
+        a = _np.asarray(_Im.open(_io.BytesIO(_b64.b64decode(r["url"].split(",")[1]))).convert("RGB")).astype(_np.float32)[r["band"]:]
+        H, W = a.shape[:2]
+        depth = _np.frombuffer(_b64.b64decode(r["dep"]), _np.uint8).reshape(H, W) / 255.0
+        mask = _Im.fromarray(_np.frombuffer(_b64.b64decode(r["mask"]), _np.uint8).reshape(H, W))
+        shift, grey = r["d"], a @ _np.array([0.3, 0.6, 0.1], _np.float32)
+        g = _np.abs(_np.diff(grey, axis=1, prepend=grey[:, :1]))
+        c = _np.cumsum(_np.pad((g > 14).astype(_np.float32), ((0, 0), (11, 10))), axis=1)
+        valid = _np.zeros((H, W), bool)
+        valid[2:-2, P:-P] = True
+        near = _np.arange(int((P - shift - 7) * 4), int((P + 7) * 4) + 1)
+        cost = _match(a, near)
+        found = P - near[cost.argmin(axis=0)] / 4
+        use = valid & ((c[:, 21:] - c[:, :-21]) >= 1) & (cost.max(axis=0) - cost.min(axis=0) > 6)
+        soft = _np.asarray(mask.filter(_Fl.GaussianBlur(10)))
+        s = use & ((soft < 2) | (soft > 253))
+        m, said = _np.asarray(mask) > 127, found > shift / 2
+        err = _np.abs(found - shift * depth)
+        return float(_np.median(err[s])), 100 * said[s & m].mean(), 100 * (~said)[s & ~m].mean(), int((s & m).sum())
+
+    def _case(name, hide, look):
+        r = page.evaluate(_MAKE, [hide, look])
+        med, shape, back, n = _depth(r)
+        a, b = r["dots"]
+        check(f"hidden {name}, {hide}, {look}: depth read out of the picture (median error {med:.2f} px of 128; shape {shape:.1f}%, background {back:.1f}% read rightly)",
+              med < 1 and shape > 95 and back > 95 and n > 3000, [med, shape, back, n])
+        check(f"hidden {name}, {hide}, {look}: the strip joins, rows without the shape repeat exactly ({r['rows']} rows), the dots are level and 128 apart",
+              r["join"] <= r["top"] * 1.05 and r["rows"] > 20 and r["off"] == 0 and abs(a[1] - b[1]) < 0.5 and abs(b[0] - a[0] - 128) < 0.6, [r["join"], r["top"], r["rows"], r["off"], a, b])
+        return r
+
+    _fresh()
+    page.evaluate(_OPEN, "Cats")
+    for hide in ("tile", "heart", "star", "cat", "word", "draw"):
+        for look in ("gentle", "deep", "speck"):
+            _case("Cats", hide, look)
+    for design in ("Snowflakes", "Suns"):   # six-fold, and two tiles
+        page.evaluate(_OPEN, design)
+        for hide, look in (("heart", "gentle"), ("cat", "deep"), ("word", "speck")):
+            _case(design, hide, look)
+    _fresh()
+    r = _case("a plain tile", "heart", "gentle")
+    _case("a plain tile", "star", "speck")
+    check("hidden: a plain tile is called plain, and not when speckled", r["plain"] and not page.evaluate("(()=>{hpSet.look='speck';return hpMake(hpPlan(1152,888,128)).plain;})()"), [r["hold"], r["plain"]])
+    check("hidden: no starter design is called plain", page.evaluate("""()=>{const out=[];for(const st of [...STARTERS,...HOLIDAYS]){if(st.a)continue;openFile(JSON.stringify(starterSave(st)),'x');hpSet.look='gentle';const m=hpMake(hpPlan(855,600,95));if(m.plain)out.push([st.name,m.hold]);}return out;}""") == [])
+    # a photo, night tiles, an exact pattern, typed words on the tile, a stretched repeat
+    _fresh()
+    page.evaluate(PH_ONE, [page.evaluate(PH_NOISE), "p1"])
+    _case("a photo", "heart", "gentle")
+    _fresh()
+    page.evaluate(_OPEN, "Cats")
+    page.evaluate("()=>{$('night').checked=true;$('night').onchange&&$('night').onchange();redraw();}")
+    _case("night tiles", "heart", "gentle")
+    _fresh()
+    page.evaluate("()=>{$('sym').value='x4612';$('sym').onchange();}")
+    _case("an exact pattern", "heart", "gentle")
+    _fresh()
+    page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();setSlider('stretch',1.6);$('stretch').dispatchEvent(new Event('input'));}")
+    _case("a stretched repeat", "star", "gentle")
+    _fresh()
+
+    # ----- the Share window, by real mouse
+    page.evaluate(_OPEN, "Cats")
+    page.wait_for_timeout(300)
+    before = page.evaluate("[JSON.stringify(project().design),past.length]")
+    open_export(page)
+    page.click('[data-x="hidden"]')
+    page.wait_for_timeout(500)
+    q = page.evaluate("""()=>({go:$('xGo').textContent,info:$('xInfo').textContent,src:$('xImg').src.slice(0,22),size:$('xSize').value,opts:[...$('xOpts').querySelectorAll('[data-for=hidden]')].map(e=>getComputedStyle(e).display!=='none'),
+      tips:[...$('xOpts').querySelectorAll('[data-for=hidden] button,[data-for=hidden] select,[data-for=hidden] input,[data-for=hidden] canvas,#hpBar button,#hpBar input')].filter(e=>!(e.title||e.closest('label')?.title)).map(e=>e.id||e.textContent)})""")
+    check("hidden: the Share window shows the preview, the size, Save picture; every control has a tooltip",
+          q["go"] == "Save picture" and "Look through it" in q["info"] and q["src"].startswith("data:image/png") and q["size"] == "screen" and q["tips"] == [], q)
+    page.select_option("#hpHide", "word")
+    page.fill("#hpWord", "")
+    page.wait_for_timeout(200)
+    off = page.evaluate("[$('xGo').disabled,$('hpFull').disabled,$('xInfo').textContent]")
+    page.click("#hpWord")
+    page.keyboard.type("Sea Owls 12345")
+    page.wait_for_timeout(300)
+    check("hidden: an empty word says so and there is nothing to save; a typed word stops at 12 letters",
+          off == [True, True, "Type a word to hide."] and page.evaluate("hpSet.word") == "Sea Owls 123" and not page.evaluate("$('xGo').disabled"), [off, page.evaluate("hpSet.word")])
+    page.select_option("#hpHide", "draw")
+    page.wait_for_timeout(300)
+    empty = page.evaluate("[$('hpFull').disabled,$('hpUndo').disabled]")
+    pad = page.locator("#hpPad")
+    pad.scroll_into_view_if_needed()
+    box = pad.bounding_box()
+    for a, b in (((0.2, 0.3), (0.8, 0.3)), ((0.5, 0.3), (0.5, 0.85))):
+        page.mouse.move(box["x"] + a[0] * box["width"], box["y"] + a[1] * box["height"])
+        page.mouse.down()
+        page.mouse.move(box["x"] + b[0] * box["width"], box["y"] + b[1] * box["height"], steps=8)
+        page.mouse.up()
+    page.wait_for_timeout(300)
+    two = page.evaluate("[hpSet.draw.length,hpSet.draw[0].length>4,hpSet.draw.every(l=>l.every(Number.isInteger)),$('hpFull').disabled]")
+    page.click("#hpUndo")
+    one = page.evaluate("hpSet.draw.length")
+    page.click("#hpClear")
+    none = page.evaluate("[hpSet.draw.length,$('hpFull').disabled]")
+    check("hidden: the pad draws with the mouse (whole numbers), Undo takes a line back, Clear empties it",
+          empty == [True, True] and two == [2, True, True, False] and one == 1 and none == [0, True], [empty, two, one, none])
+    page.mouse.move(box["x"] + 30, box["y"] + 30)
+    page.mouse.down()
+    page.mouse.move(box["x"] + box["width"] - 30, box["y"] + box["height"] - 30, steps=8)
+    page.mouse.up()
+    page.wait_for_timeout(300)
+    check("hidden: a thin drawing is warned about", page.evaluate("""()=>{const s=hpSet.draw;hpSet.draw=[[0,0,240,180]];const a=hpMake(hpPlan(700,500,240)).thin;hpSet.draw=[[100,90,140,90]];const b=hpMake(hpPlan(1152,888,64)).thin;hpSet.draw=s;return [a,b];}""") == [True, False])
+    page.select_option("#hpHide", "heart")
+    looks = []
+    for look in ("deep", "speck", "gentle"):
+        page.click(f'#hpLook [data-hplook="{look}"]')
+        page.wait_for_timeout(250)
+        looks.append(page.evaluate("[hpSet.look,$('xImg').src.length,[...$('hpLook').children].filter(b=>b.getAttribute('aria-pressed')==='true').length]"))
+    check("hidden: Gentle, Deep and Speckled each change the picture, one pressed at a time", [l[0] for l in looks] == ["deep", "speck", "gentle"] and len({l[1] for l in looks}) == 3 and all(l[2] == 1 for l in looks), looks)
+    plain_src = page.evaluate("$('xImg').src")
+    page.click("#hpShow")
+    page.wait_for_timeout(300)
+    shown = page.evaluate("[$('xImg').src,$('hpShow').getAttribute('aria-pressed')]")
+    page.click("#hpShow")
+    page.wait_for_timeout(300)
+    check("hidden: Show me puts the shape over the preview and takes it away again", shown[0] != plain_src and shown[1] == "true" and page.evaluate("$('xImg').src") == plain_src)
+
+    def _save():
+        with page.expect_download(timeout=60000) as dl:
+            page.click("#xGo")
+        data = open(dl.value.path(), "rb").read()
+        i = data.find(b"pHYs")
+        ppm = _st.unpack(">II", data[i + 4:i + 12]) if i > 0 else None
+        return dl.value.suggested_filename, _Im.open(_io.BytesIO(data)).size, ppm
+
+    got = _save()
+    check("hidden: This screen saves at the window's own pixels", got == ("monotile-hidden-heart-screen.png", (809, 850), None), got)
+    for value, name, size, paged in (("2480x3508", "A4", (2480, 3508), True), ("3300x2550", "Letter-sideways", (3300, 2550), True), ("1080x1080", "square", (1080, 1080), False)):
+        page.select_option("#xSize", value)
+        page.wait_for_timeout(300)
+        t0 = _time.perf_counter()
+        got = _save()
+        secs = _time.perf_counter() - t0
+        print(f"      hidden {name}: {secs:.1f} s")
+        check(f"hidden: {name} saves at {size[0]} x {size[1]}" + (" with its size written in (300 dots per inch)" if paged else ""),
+              got == (f"monotile-hidden-heart-{name}.png", size, (11811, 11811) if paged else None) and secs < 12, [got, secs])
+    page.select_option("#xSize", "screen")
+    page.wait_for_timeout(200)
+
+    # ----- the full screen view
+    page.click("#hpFull")
+    page.wait_for_function("hpShown!==null", timeout=20000)
+    page.wait_for_timeout(300)
+    v = page.evaluate("()=>{const c=$('hpCv'),r=c.getBoundingClientRect();return {open:$('hpWin').open,help:!$('hpHelp').hidden,px:[c.width,c.height],css:[r.width,r.height],win:[innerWidth,innerHeight,devicePixelRatio],text:$('hpHelp').innerText,focus:$('hpWin').contains(document.activeElement)}}")
+    check("hidden: full screen opens over everything with How to look the first time, the picture one pixel to one pixel",
+          v["open"] and v["help"] and v["focus"] and v["px"] == [round(x * v["win"][2]) for x in v["css"]] and v["css"] == v["win"][:2] and "arm's length" in v["text"] and "that is normal" in v["text"], v)
+    page.click("#hpGot")
+    check("hidden: Got it puts the words away, How to look brings them back", page.evaluate("$('hpHelp').hidden") and (page.click("#hpHow") or page.evaluate("!$('hpHelp').hidden")))
+    page.click("#hpGot")
+    pic = "$('hpCv').toDataURL()"
+    a0 = page.evaluate(pic)
+    s = page.locator("#hpSep").bounding_box()
+    page.mouse.move(s["x"] + s["width"] * 0.4, s["y"] + s["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(s["x"] + s["width"] * 0.9, s["y"] + s["height"] / 2, steps=8)
+    page.mouse.up()
+    page.wait_for_timeout(1200)
+    sep = page.evaluate("[hpSet.sep,hpShown.plan.P,hpShown.plan.W]")
+    check("hidden: the slider sets the dots further apart, and the picture follows", sep[0] > 120 and sep[1] == sep[0] and sep[2] == 809 and page.evaluate(pic) != a0, sep)
+    page.click('#hpLook2 [data-hplook="deep"]')
+    page.wait_for_timeout(1000)
+    check("hidden: the look can be changed there too", page.evaluate("[hpSet.look,hpShown.plan.d]") == ["deep", 16])
+    page.click("#hpShow2")
+    on = page.evaluate("[$('hpOver').hidden,$('hpOver').width]")
+    page.click("#hpShow2")
+    check("hidden: Show me in full screen lays the shape over the picture and takes it away", on == [False, 809] and page.evaluate("$('hpOver').hidden"), on)
+    page.mouse.move(400, 300)
+    page.evaluate("document.activeElement.blur()")
+    page.wait_for_timeout(4200)
+    faded = page.evaluate("[$('hpWin').classList.contains('away'),getComputedStyle($('hpBar')).opacity]")
+    page.mouse.move(420, 320)
+    page.wait_for_timeout(600)
+    check("hidden: the bar fades while nothing moves and comes back", faded == [True, "0"] and page.evaluate("getComputedStyle($('hpBar')).opacity") == "1", faded)
+    page.keyboard.press("2")   # (a tool key: keys wait while the picture is up)
+    for _ in range(14):
+        page.keyboard.press("Tab")
+    inside = page.evaluate("$('hpWin').contains(document.activeElement)||document.activeElement===document.body")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    check("hidden: keys wait and the focus stays inside; Esc closes the full screen only", inside and page.evaluate("[$('hpWin').open,$('xwin').open,tool]") == [False, True, "push"], [inside, page.evaluate("[$('hpWin').open,$('xwin').open,tool]")])
+    page.click("#hpFull")
+    page.wait_for_function("hpShown!==null", timeout=20000)
+    seen = page.evaluate("!$('hpHelp').hidden")
+    page.click("#hpShut")
+    check("hidden: the words are not shown the second time, and Close closes", not seen and not page.evaluate("$('hpWin').open"))
+    check("hidden: the design and Undo are untouched", page.evaluate("[JSON.stringify(project().design),past.length]") == before)
+
+    # ----- remembered with the design; damaged settings ignored
+    page.select_option("#hpHide", "star")
+    page.wait_for_timeout(200)
+    page.click("#xClose")
+    want = page.evaluate("[hpSet.hide,hpSet.look,hpSet.sep]")
+    page.reload()
+    page.wait_for_timeout(600)
+    open_export(page)
+    page.wait_for_timeout(500)
+    check("hidden: what was chosen is remembered with the design", page.evaluate("[xKind,hpSet.hide,hpSet.look,hpSet.sep]") == ["hidden", *want], [want, page.evaluate("[xKind,hpSet]")])
+    bad = page.evaluate("""()=>{const out=[];for(const b of [null,5,'x',{hide:'dragon',look:'loud',word:7,draw:'no',sep:9999},{draw:[[1,2,3]]},{draw:[[1.5,2]]},{draw:[[999,1]]},{sep:'90',word:'ABCDEFGHIJKLMNOP'},{hide:'toString'}]){hpRead(b);out.push([hpSet.hide,hpSet.look,hpSet.draw.length,hpSet.sep,hpSet.word]);}return out;}""")
+    check("hidden: damaged settings are the usual ones", all(o[:4] == ["heart", "gentle", 0, 94] for o in bad) and bad[7][4] == "ABCDEFGHIJKL" and bad[0][4] == "HELLO", bad)
+    close_export(page)
+
+    # ----- strips and never-repeating tiles say why not; Find anything
+    page.evaluate("()=>{$('sym').value='p111';$('sym').onchange();openExport();}")
+    page.click('[data-x="hidden"]')
+    s = page.evaluate("[xKind,$('xDone').textContent]")
+    check("hidden: a strip says it is not ready for it", s[0] != "hidden" and s[1] == "A hidden 3D picture is not ready for strips yet.", s)
+    close_export(page)
+    page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();document.querySelector('[data-mode=aper]').click();openExport();}")
+    page.wait_for_timeout(500)
+    page.click('[data-x="hidden"]')
+    s = page.evaluate("[xKind,$('xDone').textContent]")
+    check("hidden: never-repeating tiles say why not", s[0] != "hidden" and "needs a pattern that repeats" in s[1], s)
+    close_export(page)
+    _fresh()
+    found = []
+    for word in ("magic eye", "stereogram", "autostereogram", "hidden", "illusion", "3d"):
+        page.keyboard.press("Control+k")
+        page.fill("#cmdIn", word)
+        page.wait_for_timeout(100)
+        found.append(page.evaluate("$('cmdRows').textContent.includes('Hidden 3D picture')"))
+        page.keyboard.press("Escape")
+    page.keyboard.press("Control+k")
+    page.fill("#cmdIn", "stereogram")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(500)
+    check("hidden: Find anything finds it by its other names and opens it", all(found) and page.evaluate("[$('xwin').open,xKind]") == [True, "hidden"], found)
+    close_export(page)
+
+    # ----- a phone, upright and on its side
+    for w, h in ((390, 844), (844, 390)):
+        ctx_ = page.context.browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True, accept_downloads=True)
+        pp = ctx_.new_page()
+        perr = []
+        pp.on("pageerror", lambda e: perr.append(str(e)))
+        pp.goto(page.url)
+        pp.wait_for_timeout(500)
+        _fresh(pp)
+        pp.evaluate(_OPEN, "Cats")
+        pp.evaluate("openExport()")
+        pp.tap('[data-x="hidden"]')
+        pp.wait_for_timeout(500)
+        pp.select_option("#hpHide", "draw")
+        pp.wait_for_timeout(300)
+        pp.locator("#hpPad").scroll_into_view_if_needed()
+        b = pp.locator("#hpPad").bounding_box()
+        cdp = ctx_.new_cdp_session(pp)
+        pts = [(b["x"] + 30 + i * 18, b["y"] + 40 + i * 12) for i in range(8)]
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": pts[0][0], "y": pts[0][1]}]})
+        for x, y in pts[1:]:
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y}]})
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        pp.wait_for_timeout(400)
+        drawn = pp.evaluate("[hpSet.draw.length,(hpSet.draw[0]||[]).length]")
+        small = pp.evaluate("[...$('xOpts').querySelectorAll('[data-for=hidden] button,[data-for=hidden] select')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<43.5).map(e=>e.id||e.textContent)")
+        pp.tap("#hpFull")
+        pp.wait_for_function("hpShown!==null", timeout=30000)
+        pp.wait_for_timeout(300)
+        pp.tap("#hpGot")
+        pp.wait_for_timeout(200)
+        v = pp.evaluate("""()=>{const r=$('hpBar').getBoundingClientRect(),c=$('hpCv');return {P:hpShown.plan.P,px:[c.width,c.height],in:r.left>=0&&r.right<=innerWidth+0.5&&r.bottom<=innerHeight+0.5&&r.top>0,
+          small:[...$('hpBar').querySelectorAll('button,input')].filter(e=>e.getBoundingClientRect().height<43.5).map(e=>e.id||e.textContent),vw:innerWidth,vh:innerHeight}}""")
+        check(f"hidden, phone {w} x {h}: drawing with a finger, 44 px buttons, the picture at the screen's own pixels, the dots at most a fifth of the width apart, the bar on screen",
+              drawn[0] == 1 and drawn[1] > 4 and small == [] and v["small"] == [] and v["in"] and v["px"] == [w * 3, h * 3] and v["P"] == round(min(94, w / 5) * 3) and not perr, [drawn, small, v, perr])
+        pp.tap("#hpShut")
+        ctx_.close()
+    check("no errors in the browser console (hidden 3D picture)", not errors, errors[:3])
+
     # ----- every pen point (R4a): all the positions a pointer reported between two frames go into freehand lines
     page.evaluate("localStorage.clear()")
     page.reload()

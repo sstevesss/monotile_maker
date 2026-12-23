@@ -13,7 +13,7 @@ const HP_HIDE={tile:'tile',heart:'heart',star:'star',cat:'cat',word:'word',draw:
 // how much shorter the repeat is where the shape is, the softening of the shape's edge, and the grain of the speckle, in 128ths of a repeat
 const HP_LOOK={gentle:{d:10,speck:false},deep:{d:16,speck:false},speck:{d:10,speck:true}};
 const HP_SOFT=6,HP_GRAIN=2,HP_PAGE=295,HP_DPI=300,HP_K=2,HP_WIDE=1.2;
-const HP_PLAIN=0.6;   // under this share of the pattern with something for the eyes to hold, it says the design is plain
+const HP_PLAIN=0.55;   // under this share of the pattern with something for the eyes to hold, it says the design is plain
 const HP_PAD=[240,180],HP_PEN=22,HP_SEP=[60,150,94];
 const hpFresh=()=>({hide:'heart',look:'gentle',word:'HELLO',draw:[],sep:HP_SEP[2]});
 let hpSet=hpFresh(),hpShowMe=false,hpStripKept=null,hpInfo={plain:false,thin:false,none:''};
@@ -73,11 +73,12 @@ function hpStrip(R,P,high){
 }
 // the strip brought down to 128 wide, grey: what there is to hold on to (step 6) and where it is (step 7) do not depend on the size
 function hpSmall(data,w,high,P){
-  const sw=128,sh=Math.max(1,Math.round(high*sw/P)),g=new Float32Array(sw*sh),n=new Uint16Array(sw*sh);
-  for(let y=0;y<high;y++){const j=Math.min(sh-1,y*sh/high|0)*sw;
-    for(let x=0;x<w;x++){const i=4*(y*w+x),k=j+(x*sw/w|0);g[k]+=0.3*data[i]+0.6*data[i+1]+0.1*data[i+2];n[k]++;}}
-  for(let i=0;i<g.length;i++)if(n[i])g[i]/=n[i];
-  if(P<sw)for(let j=0;j<sh;j++)for(let x=0;x<sw;x++)if(!n[j*sw+x]){g[j*sw+x]=x?g[j*sw+x-1]:j?g[(j-1)*sw+x]:0;}
+  const sw=128,sh=Math.max(1,Math.round(high*sw/P)),g=new Float32Array(sw*sh),span=(i,n,len)=>{const a=Math.min(len-1,Math.floor(i*len/n));return [a,Math.max(a+1,Math.floor((i+1)*len/n))];};
+  const cols=Array.from({length:sw},(_,x)=>span(x,sw,w));
+  for(let j=0;j<sh;j++){const [y0,y1]=span(j,sh,high);
+    for(let x=0;x<sw;x++){const [x0,x1]=cols[x];let v=0;
+      for(let y=y0;y<y1;y++)for(let u=x0;u<x1;u++){const i=4*(y*w+u);v+=0.3*data[i]+0.6*data[i+1]+0.1*data[i+2];}
+      g[j*sw+x]=v/((y1-y0)*(x1-x0));}}
   const detail=new Uint8Array(sw*sh);
   for(let j=0;j<sh;j++)for(let x=0;x<sw;x++)detail[j*sw+x]=Math.abs(g[j*sw+x]-g[j*sw+(x+sw-1)%sw])>14?1:0;
   return {w:sw,h:sh,detail};
@@ -166,7 +167,7 @@ function hpDepth(shape,plan){
 function hpDepthRow(dp,plan,y,row){
   const {a,w,h}=dp,fy=Math.min(h-1,Math.max(0,(y+0.5)*h/plan.Hb-0.5)),y0=fy|0,y1=Math.min(h-1,y0+1),ty=fy-y0;
   for(let x=0;x<row.length;x++){const fx=Math.min(w-1,Math.max(0,(x+0.5)*w/plan.W-0.5)),x0=fx|0,x1=Math.min(w-1,x0+1),tx=fx-x0,
-    u=a[y0*w+x0]*(1-tx)+a[y0*w+x1]*tx,v=a[y1*w+x0]*(1-tx)+a[y1*w+x1]*tx;row[x]=u*(1-ty)+v*ty;}
+    u=a[y0*w+x0]*(1-tx)+a[y0*w+x1]*tx,v=a[y1*w+x0]*(1-tx)+a[y1*w+x1]*tx,z=u*(1-ty)+v*ty;row[x]=z<1e-4?0:z;}   // (exactly nothing away from the shape: those rows repeat exactly)
 }
 // ----- 4. linking, from the middle outwards: cen[x] = where in the strip the middle of pixel x is. Two points the eyes join are the same
 // place one repeat on: cen(x) = cen(x - s) + P, where s = P - d * depth at the point midway between them
@@ -174,9 +175,11 @@ function hpLink(dr,cen,P,d){
   const W=cen.length,x0=Math.max(0,Math.round(W/2-P/2));
   const depth=u=>{const f=u-0.5;if(f<=0)return dr[0];if(f>=W-1)return dr[W-1];const i=f|0;return dr[i]+(dr[i+1]-dr[i])*(f-i);};
   const at=u=>{const f=u-0.5,i=Math.min(W-2,f|0);return cen[i]+(cen[i+1]-cen[i])*(f-i);};
-  const s0=P-d*depth(x0+P/2),first=x0+0.5;
+  // the first stretch, from x0 to the first point joined back to x0 (s0 long), holds the strip once over: what is linked to it then goes on
+  // without a step, whatever the depth does in the middle
+  let s0=P;for(let n=0;n<8;n++)s0=P-d*depth(x0+s0/2);
   for(let x=x0;x<W;x++){const c=x+0.5;let s=P;for(let n=0;n<4;n++)s=P-d*depth(c-s/2);
-    cen[x]=c-s>=first?at(c-s)+P:(c-x0)*P/s0;}
+    const u=c-s;cen[x]=u<x0?(c-x0)*P/s0:(u<x0+0.5?(u-x0)*P/s0:at(u))+P;}
   for(let x=x0-1;x>=0;x--){const c=x+0.5;let s=P;for(let n=0;n<4;n++)s=P-d*depth(c+s/2);
     cen[x]=at(c+s)-P;}
 }
@@ -230,7 +233,7 @@ function*hpWork(plan){
       hpDepthRow(dp,plan,y,dr);hpLink(dr,cen,P,d);
       let o=j*W*4;
       for(let i=0;i<W;i++,o+=4){
-        let wd=i===0?cen[1]-cen[0]:i===W-1?cen[i]-cen[i-1]:(cen[i+1]-cen[i-1])/2;wd=(wd<0.6?0.6:wd>1.4?1.4:wd)*HP_K;
+        let wd=i===0?cen[1]-cen[0]:i===W-1?cen[i]-cen[i-1]:(cen[i+1]-cen[i-1])/2;wd=(wd<0.5?0.5:wd>8?8:wd)*HP_K;   // (a squeezed place covers more of the strip, and all of it is averaged)
         let a=(cen[i]*HP_K-wd/2)%sw;if(a<0)a+=sw;const b=a+wd,ia=a|0,over=b>=sw,bb=over?b-sw:b,ib=bb|0,fa=a-ia,fb=bb-ib;
         for(let c=0;c<3;c++){const m=cum[c],r=row[c];px[o+c]=((over?m[sw]:0)+m[ib]+fb*r[ib]-m[ia]-fa*r[ia])/wd+0.5;}
         px[o+3]=255;
