@@ -154,6 +154,7 @@ body[data-aper] .tiles-only,body:not([data-aper]) .aper-only{display:none!import
 body.one .two{display:none}
 #hex{font-family:ui-monospace,monospace;padding:5px 7px}
 #status{position:fixed;z-index:3;left:calc(50% - 150px);bottom:72px;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100% - 420px));pointer-events:none;text-align:center}
+#status:has([data-offer]){z-index:5}
 #status.gone{opacity:0;transition:opacity .6s}
 /* while a stroke is drawn, everything but the artwork fades to a whisper (the switch is under More settings) */
 .pill,#side,#status{transition:opacity .25s}
@@ -1073,6 +1074,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
         <div class="seg tiles-only" id="hpLook" data-for="hidden" role="group" aria-label="Look"><button data-hplook="gentle" title="The shape floats a little: the easiest to look at">Gentle</button><button data-hplook="deep" title="The shape floats higher: stronger, and a bit harder">Deep</button><button data-hplook="speck" title="Gentle, with fine dots over the pattern: easier on plain designs">Speckled</button></div>
         <p class="tiles-only" data-for="hidden" id="hpPlain" hidden>This design is quite plain. Speckled will be easier to see. <button id="hpSpeck" title="Change the look to Speckled">Use Speckled</button></p>
         <label class="row" data-for="pattern colouring hidden">Size <select id="xSize"></select></label>
+        <label class="row tiles-only" data-for="colouring" title="Print your lines, stamps and words on the white tiles, without the colour fills, to colour in"><input id="xKeepDraw" type="checkbox"> Keep my drawing</label>
         <label class="row tiles-only" data-for="strip" title="What the strip is for: it sets the height and about how long it is">Made for <select id="lsFor" title="What the strip is for: it sets the height and about how long it is"><option value="washi">Washi tape (15 mm high, about 25 cm)</option><option value="bookmark">Bookmark (40 mm high, about 15 cm)</option><option value="page">Page border, A4 wide (20 mm high, about 19 cm)</option><option value="own">My own size</option></select></label>
         <label class="row tiles-only" data-for="strip" title="How high the strip is printed, from 5 to 300 mm">Height (mm) <input id="lsH" type="number" min="5" max="300" step="1" title="How high the strip is printed, from 5 to 300 mm"></label>
         <label class="row tiles-only" data-for="strip" title="How many tiles along. It is rounded so that the two ends meet">Tiles <input id="lsN" type="number" min="1" max="1000" step="1" title="How many tiles along. It is rounded so that the two ends meet"></label>

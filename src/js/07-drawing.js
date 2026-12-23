@@ -119,9 +119,9 @@ function render(c,M,W,H,dpr,opts={}){
       return [q[0]+(r[0]-q[0])*t,q[1]+(r[1]-q[1])*t];})));
     const base=morph?null:g;drawn.push([base,path]);
     set(base);c.fillStyle=opts.blank?'#fff':opts.dark||colour(s,g);c.fill(path);
-    if(opts.blank)continue;
+    if(opts.blank&&!opts.keep)continue;
     let t=1;if(morph){const q=ap(g,S.N/2,S.N/2);t=Math.min(1,Math.max(0,(P(M,...q)[0]/W-0.2)/0.6));}
-    if(S.paint[s]&&!opts.dark)painted.push([s,g,base,path,t]);
+    if(S.paint[s]&&!opts.dark&&!opts.blank)painted.push([s,g,base,path,t]);
     if(!artHas(s)||viaRep)continue;
     artCopies.push([s,g,base,path,t]);
   }

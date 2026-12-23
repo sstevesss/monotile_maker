@@ -154,6 +154,7 @@ body[data-aper] .tiles-only,body:not([data-aper]) .aper-only{display:none!import
 body.one .two{display:none}
 #hex{font-family:ui-monospace,monospace;padding:5px 7px}
 #status{position:fixed;z-index:3;left:calc(50% - 150px);bottom:72px;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100% - 420px));pointer-events:none;text-align:center}
+#status:has([data-offer]){z-index:5}
 #status.gone{opacity:0;transition:opacity .6s}
 /* while a stroke is drawn, everything but the artwork fades to a whisper (the switch is under More settings) */
 .pill,#side,#status{transition:opacity .25s}
@@ -1073,6 +1074,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
         <div class="seg tiles-only" id="hpLook" data-for="hidden" role="group" aria-label="Look"><button data-hplook="gentle" title="The shape floats a little: the easiest to look at">Gentle</button><button data-hplook="deep" title="The shape floats higher: stronger, and a bit harder">Deep</button><button data-hplook="speck" title="Gentle, with fine dots over the pattern: easier on plain designs">Speckled</button></div>
         <p class="tiles-only" data-for="hidden" id="hpPlain" hidden>This design is quite plain. Speckled will be easier to see. <button id="hpSpeck" title="Change the look to Speckled">Use Speckled</button></p>
         <label class="row" data-for="pattern colouring hidden">Size <select id="xSize"></select></label>
+        <label class="row tiles-only" data-for="colouring" title="Print your lines, stamps and words on the white tiles, without the colour fills, to colour in"><input id="xKeepDraw" type="checkbox"> Keep my drawing</label>
         <label class="row tiles-only" data-for="strip" title="What the strip is for: it sets the height and about how long it is">Made for <select id="lsFor" title="What the strip is for: it sets the height and about how long it is"><option value="washi">Washi tape (15 mm high, about 25 cm)</option><option value="bookmark">Bookmark (40 mm high, about 15 cm)</option><option value="page">Page border, A4 wide (20 mm high, about 19 cm)</option><option value="own">My own size</option></select></label>
         <label class="row tiles-only" data-for="strip" title="How high the strip is printed, from 5 to 300 mm">Height (mm) <input id="lsH" type="number" min="5" max="300" step="1" title="How high the strip is printed, from 5 to 300 mm"></label>
         <label class="row tiles-only" data-for="strip" title="How many tiles along. It is rounded so that the two ends meet">Tiles <input id="lsN" type="number" min="1" max="1000" step="1" title="How many tiles along. It is rounded so that the two ends meet"></label>
@@ -2937,9 +2939,9 @@ function render(c,M,W,H,dpr,opts={}){
       return [q[0]+(r[0]-q[0])*t,q[1]+(r[1]-q[1])*t];})));
     const base=morph?null:g;drawn.push([base,path]);
     set(base);c.fillStyle=opts.blank?'#fff':opts.dark||colour(s,g);c.fill(path);
-    if(opts.blank)continue;
+    if(opts.blank&&!opts.keep)continue;
     let t=1;if(morph){const q=ap(g,S.N/2,S.N/2);t=Math.min(1,Math.max(0,(P(M,...q)[0]/W-0.2)/0.6));}
-    if(S.paint[s]&&!opts.dark)painted.push([s,g,base,path,t]);
+    if(S.paint[s]&&!opts.dark&&!opts.blank)painted.push([s,g,base,path,t]);
     if(!artHas(s)||viaRep)continue;
     artCopies.push([s,g,base,path,t]);
   }
@@ -13146,7 +13148,9 @@ function wholePixels(M){
   M.a=p1[0]*i00+p2[0]*i10;M.c=p1[0]*i01+p2[0]*i11;M.b=p1[1]*i00+p2[1]*i10;M.d=p1[1]*i01+p2[1]*i11;
 }
 // fresh: draw the strokes copy by copy at full sharpness (saving; previews leave it out, it is slower)
-function printCanvas(width,height,blank,fresh){
+function printCanvas(width,height,blank,fresh,keep){
+  // keep (the colouring page's tick, blank only): the drawing on the white tiles, without the bucket fills
+  keep=blank&&keep;if(keep)fresh=true;   // (drawn fresh, so the ready pictures of the whole drawing are left alone)
   const c=document.createElement('canvas');c.width=width;c.height=height;
   const f=Math.min(width,height)/Math.min(cv.clientWidth||width,cv.clientHeight||height);
   const m=basis(val('rot')),s=Math.min(width,height)*val('zoom')/100*(blank?0.8:1)/S.N,M={a:m.a*s,b:m.b*s,c:m.c*s,d:m.d*s,s};
@@ -13159,8 +13163,9 @@ function printCanvas(width,height,blank,fresh){
   const x=c.getContext('2d');
   if(blank){x.fillStyle='#fff';x.fillRect(0,0,width,height);}
   freshCache=fresh?new Map():null;freshPx=0;
-  try{render(x,M,width,height,1,{lines:blank||$('lines').checked,blank,morph:!blank&&$('morph').checked,fresh});}
-  finally{for(const t of freshCache?freshCache.values():[])letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
+  const all=S.art;if(keep)S.art=all.filter(r=>r.g.k!=='fill');
+  try{render(x,M,width,height,1,{lines:blank||$('lines').checked,blank,keep,morph:!blank&&$('morph').checked,fresh});}
+  finally{S.art=all;for(const t of freshCache?freshCache.values():[])letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
   return c;
 }
 
@@ -16049,7 +16054,7 @@ function xDraw(){
   if(xUrl){URL.revokeObjectURL(xUrl);xUrl=null;}
   if(xKind==='pattern'||xKind==='colouring'||xKind==='link'||xKind==='project'){
     const [W,H]=xPixels(),r=Math.min(1,480/Math.max(W,H)),w=Math.max(1,Math.round(W*r)),h=Math.max(1,Math.round(H*r));
-    src=xShot(ap?X.patternCanvas(w,h):xSpiralPic()?(spiralPicture(w,h)||printCanvas(w,h,false)):printCanvas(w,h,xKind==='colouring'));
+    src=xShot(ap?X.patternCanvas(w,h):xSpiralPic()?(spiralPicture(w,h)||printCanvas(w,h,false)):printCanvas(w,h,xKind==='colouring',false,$('xKeepDraw').checked));
     if(xKind==='pattern'||xKind==='colouring'){info=`${W} x ${H} pixels`+(xPick[xKind]==='screen'?' (as on screen)':'');maker=printSizes(W,H);}
     if(xKind==='colouring'&&spiralOn())maker.push(['The page is the flat pattern: only the pattern picture follows the Curved view.',false]);
     if(xKind==='colouring')maker.push(coloursText(false));
@@ -16089,7 +16094,7 @@ $('xGo').onclick=()=>{
     setTimeout(()=>{
       if(ap)png(X.patternCanvas(W,H),X.file()+`-pattern-${W}x${H}.png`);
       else if(xSpiralPic()){const c=spiralPicture(W,H);if(c)png(c,`monotile-spiral-${W}x${H}.png`);else{$('xDone').textContent='The graphics card could not make the curved picture, so the flat pattern is saved.';png(printCanvas(W,H,false,true),`monotile-pattern-${W}x${H}.png`);}}
-      else png(printCanvas(W,H,blank,true),blank?`monotile-colouring-page-${W}x${H}.png`:`monotile-pattern-${W}x${H}.png`);},30);
+      else png(printCanvas(W,H,blank,true,$('xKeepDraw').checked),blank?`monotile-colouring-page-${W}x${H}.png`:`monotile-pattern-${W}x${H}.png`);},30);
   }
   else if(xKind==='strip'){if(G.strip&&!ap)lsSave();else openExport();}
   else if(xKind==='hidden'){if(!ap&&!G.strip&&!hpNothing())hpSave();else openExport();}

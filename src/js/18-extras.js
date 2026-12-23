@@ -60,7 +60,9 @@ function wholePixels(M){
   M.a=p1[0]*i00+p2[0]*i10;M.c=p1[0]*i01+p2[0]*i11;M.b=p1[1]*i00+p2[1]*i10;M.d=p1[1]*i01+p2[1]*i11;
 }
 // fresh: draw the strokes copy by copy at full sharpness (saving; previews leave it out, it is slower)
-function printCanvas(width,height,blank,fresh){
+function printCanvas(width,height,blank,fresh,keep){
+  // keep (the colouring page's tick, blank only): the drawing on the white tiles, without the bucket fills
+  keep=blank&&keep;if(keep)fresh=true;   // (drawn fresh, so the ready pictures of the whole drawing are left alone)
   const c=document.createElement('canvas');c.width=width;c.height=height;
   const f=Math.min(width,height)/Math.min(cv.clientWidth||width,cv.clientHeight||height);
   const m=basis(val('rot')),s=Math.min(width,height)*val('zoom')/100*(blank?0.8:1)/S.N,M={a:m.a*s,b:m.b*s,c:m.c*s,d:m.d*s,s};
@@ -73,8 +75,9 @@ function printCanvas(width,height,blank,fresh){
   const x=c.getContext('2d');
   if(blank){x.fillStyle='#fff';x.fillRect(0,0,width,height);}
   freshCache=fresh?new Map():null;freshPx=0;
-  try{render(x,M,width,height,1,{lines:blank||$('lines').checked,blank,morph:!blank&&$('morph').checked,fresh});}
-  finally{for(const t of freshCache?freshCache.values():[])letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
+  const all=S.art;if(keep)S.art=all.filter(r=>r.g.k!=='fill');
+  try{render(x,M,width,height,1,{lines:blank||$('lines').checked,blank,keep,morph:!blank&&$('morph').checked,fresh});}
+  finally{S.art=all;for(const t of freshCache?freshCache.values():[])letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
   return c;
 }
 
