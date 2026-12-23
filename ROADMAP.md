@@ -178,8 +178,8 @@ In this order, cheapest and most useful first:
 - Night tiles in the aperiodic editor (dark tiles so Neon doodles pop), like the tile editor's switch (asked 2026-12-12).
 
 ## Next ideas agreed (owner, 2026-12-20)
-**18d step 1 (strips: Hop and Step) built and pushed 2026-12-20.** **Step 2 (the other five kinds, all seven friezes) built 2026-12-23, not yet pushed** (`reviews/18d-strips-step2-plan.md`). Left: rings and long pictures (step 3).
-**Step 3 (rings and long pictures) built 2026-12-23, not pushed** (`reviews/18d-strips-step3-plan.md`, CODE-NOTES "Phase 18d step 3").
+**18d step 1 (strips: Hop and Step) built and pushed 2026-12-20.** **Step 2 (the other five kinds, all seven friezes) built and pushed 2026-12-23** (`reviews/18d-strips-step2-plan.md`). Left: rings and long pictures (step 3).
+**Step 3 (rings and long pictures) built and pushed 2026-12-23** (`reviews/18d-strips-step3-plan.md`, CODE-NOTES "Phase 18d step 3").
 Order, latest (owner agreed 2026-12-23): pen points and hairlines, strips, Magic Eye (19b), 20, lightning review (R4b), 21, R5, then 22 with 23 beside it. Earlier wording:
 Order (owner, 2026-12-21: gradients and text first if easy enough, the bauble kit later): I16 (gradients), then I15 step 1 (text), then strips (the last part of 18), then 19, then 20, then the maths review (R4), then 21, then 22 (bauble kit). Strips come first because rows and sideways repeats are also what 19 needs.
 
@@ -189,7 +189,7 @@ Owner, 2026-12-20: "put a point in the roadmap to figure out a way to do strip w
 - Watch: speed (every push looks at all the empty space too: measure at 3, 5, 9 and 17 tile heights, Fine detail; skip rows of air the push cannot reach), memory in Undo, share link length (runs of air must pack small), and a sane end stop far beyond what fits on a screen.
 - Another way if that is slow: do not store air at all, only the cells the tile owns. Truly no limit, but it touches the model that everything rests on.
 - Also: Fit should follow the tile as it gets taller, and the view should make room.
-- **Built 2026-12-23, not yet pushed** (`reviews/18d-strips-height-plan.md`, CODE-NOTES "Phase 18d, strips with no height limit"): space that grows by itself, up to 8 extra tile heights; no speed cost.
+- **Built and pushed 2026-12-23** (`reviews/18d-strips-height-plan.md`, CODE-NOTES "Phase 18d, strips with no height limit"): space that grows by itself, up to 8 extra tile heights; no speed cost.
 
 ### Phase 19: Magic Eye pictures (stereograms) (S-M)
 Owner: "with the strip repeating idea, would we be able to do stereograms?" and "would there be ways we can help users make magic eye pictures in the app? or would that be far too fiddly", then "alrighty, put it in the plan".

@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      █████████████████░░░  65 of 76 phases (86%)
+Overall      █████████████████░░░  66 of 76 phases (87%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens      done
 ✅ Palettes, matching edges, My designs, share links, export         done
@@ -35,7 +35,7 @@ Overall      █████████████████░░░  65 of
 ✅ Spiral view: one centre, two centres or rings                     done
 ✅ Circle Limit disc and ball                                        done
 ✅ Further reading: credit for the ideas used                        done
-🔶 Strip patterns, with a free top and bottom                        all seven, any height (rings later)
+✅ Strip patterns, with a free top and bottom, rings, long pictures  done
 ✅ Gradients easier to colour (pick an end, then any colour)        done
 ✅ Old gradients opened again to edit (double-click, Edit gradient) done
 ✅ A Text tool with everyday fonts                                   done (letters as outlines later)
@@ -52,7 +52,7 @@ Overall      █████████████████░░░  65 of
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-23 (strips with no height limit; a first-time tour added to the plan). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-23 (strips as rings, and long pictures for tape, bookmarks and borders). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
@@ -69,7 +69,7 @@ Updated 2026-12-23 (strips with no height limit; a first-time tour added to the 
 - All 17 kinds of repeating pattern a flat surface can have (the "wallpaper groups"): slides, half turns,
   quarter turns, third and sixth turns, mirrors, and flips that also slide.
 - These come on a square grid or a triangle grid. Kaleidoscope kinds mirror your painting inside the tile.
-- Strips repeat one way only, like a border, and their top and bottom edges are free to shape (all seven kinds: slid, flip-slid, mirrored, turned and both ways; in the two Jumps the bottom is a mirror, so only the top is free).
+- Strips repeat one way only, like a border, and their top and bottom edges are free to shape (all seven kinds: slid, flip-slid, mirrored, turned and both ways; in the two Jumps the bottom is a mirror, so only the top is free). The Curved view bends a strip into a ring, and Share can save it as a long picture whose ends meet.
 - A Stretch slider makes rectangles and rhombuses.
 - A Curved view bends the whole pattern into a spiral, rings, a ball or a Circle Limit disc. You can still draw and sculpt on it, and save it as a picture.
 
