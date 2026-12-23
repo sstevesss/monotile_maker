@@ -163,7 +163,7 @@ function buildPair(name){
 function pickFamily(){
   const name=$('family').value;if(!name||S.count!==2)return;
   stopReplay();
-  const before=copy(S),F=famOf(name),sym=F.sym||'p1';
+  const before=copy(S),F=famOf(name),sym=F.sym||'p1';before.view=viewNow();
   fresh(sizeFor(sym,before.N),sym,2);$('sym').value=sym;syncAngle();setSlider('angle',F.sym?GRID.angle:90);setSlider('stretch',1);setSlider('balance',famSize(F));
   buildPair(name);remember(before);refresh();
 }

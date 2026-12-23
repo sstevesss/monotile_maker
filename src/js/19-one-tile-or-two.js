@@ -16,7 +16,7 @@ function setMode(count){
   }
   stopReplay();if(!aperOn())galleryFlush();
   keepDesign(S.count,JSON.stringify(project('light')));picKeep('monotile-mode'+S.count,picIdsOf(S.art));
-  const before=copy(S);let saved=kept[count];
+  const before=copy(S);before.view=viewNow();let saved=kept[count];
   if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}
   try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;}
   catch(e){tileMeta={};fresh(before.N,before.sym,count);$('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}

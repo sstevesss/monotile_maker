@@ -284,7 +284,7 @@ function oneTileOnly(sym){const g=gridOf(sym),a=g.groups[sym](g.sizes[0]);return
 const lockedKind=a=>{const g=gridOf(a);return !!g.groups[a](g.sizes[0]).locked;};
 let repPicking=false;
 function pickRepeat(key){
-  const [a,b]=key.split(':'),fromFixed=repTab()==='fixed',here=S.count>2?1:S.count;repPeek='';if(key===repNow()){repFilter();return;}repPicking=true;try{
+  const [a,b]=key.split(':'),fromFixed=repTab()==='fixed',here=S.count>2?1:S.count;repPeek='';if(key===repNow()){repFilter();return;}repPicking=true;if(!aperOn())mineBefore=mineNow();try{
   if(a==='aper'){if(!aperOn())$('amode').click();if($('akind').value!==b){$('akind').value=b;$('akind').onchange();}syncAkind();}
   else{
     const count=a==='pair'?2:oneTileOnly(a)||(a!=='aper'&&fromFixed&&lockedKind(a))?1:here;
@@ -292,7 +292,7 @@ function pickRepeat(key){
     if(a==='pair'){$('family').value=b;pickFamily();}
     else if(a!==S.sym){$('sym').value=a;$('sym').onchange();}
   }
-  }finally{repPicking=false;}
+  }finally{repPicking=false;mineBefore=null;}
   repSync();
 }
 function repShow(){

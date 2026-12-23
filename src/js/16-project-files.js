@@ -121,7 +121,7 @@ function openFile(text,name){
       try{openProject(w);}catch(e){load(before);if(mixWas)keepMix(mixWas);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
       if(mine)keepDesign(before.count,mine);
       if(G.fixed&&!(before.count>2)){slots[before.count+before.sym]={t:before,angle:angle0,stretch:stretch0};cameFrom={count:before.count,sym:before.sym};}  // One tile / Two tiles lead back to it (17)
-      aper.leave();remember(before);refresh();
+      aper.leave();before.view={angle:angle0,stretch:stretch0};remember(before);refresh();
     }
     say('Opened '+name);return true;
   }catch(e){if(gWas){galleryCur[gk]=gWas;galleryKeep();}if(gLost)galleryLost[gk]=gLost;else delete galleryLost[gk];gallerySync();say(e&&e.message==='pics'?'That file has a picture this page cannot use (it is not a plain PNG, JPEG or WebP, or it is too big), so it was not opened.':'That file could not be opened. It may be damaged.');return false;}

@@ -226,5 +226,12 @@ const redrawHover=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued
 let sayTimer=0;
 const say=(t,stay)=>{const st=$('status');clearTimeout(sayTimer);st.classList.remove('gone');st.innerHTML='';
   if(!t)return;const s=document.createElement('span');s.textContent=t;st.append(s);spSayPlace();
-  if(!stay)sayTimer=setTimeout(()=>{st.classList.add('gone');sayTimer=setTimeout(()=>{st.innerHTML='';st.classList.remove('gone');},650);},Math.min(9000,2500+45*t.length));};
+  if(!stay)sayTimer=setTimeout(sayFade,Math.min(9000,2500+45*t.length));};
+const sayFade=()=>{const st=$('status');st.classList.add('gone');sayTimer=setTimeout(()=>{st.innerHTML='';st.classList.remove('gone');},650);};
+// A message with one button beside it, for ms (longer while the button is pointed at or has the keyboard)
+const sayButton=(t,label,tip,act,ms)=>{
+  say(t,true);const b=document.createElement('button');b.textContent=label;b.title=tip;b.dataset.offer='1';b.onclick=act;$('status').append(' ',b);
+  const later=()=>{if(b.matches(':hover,:focus-visible'))sayTimer=setTimeout(later,1500);else sayFade();};sayTimer=setTimeout(later,ms);};
+// the offer is taken back once the tile it was made over is changed
+function offerGone(){if($('status').querySelector('[data-offer]'))say('');}
 

@@ -451,6 +451,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
   #side #paintBar .sl{flex:1 1 150px}#side #paintBar .sl input[type=range]{flex:1;width:auto;min-width:60px}
   #side #paintBar .sl input[type=number]{display:none}
   #status{left:calc(50% + 26px);top:66px;bottom:auto;max-width:calc(100% - 72px);box-sizing:border-box}#saveState[data-state=failed] .lbl{display:inline}
+  #status button[data-offer]{min-height:44px}
   #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
   /* the low sheet shows the Push/Grow/Carve switch and the sliders first; the hint follows them */
   #toolHint{order:1}.page[data-page=Shape]>:is(label,#soften,#round,.sl:not(.nc)){order:2}
@@ -2667,6 +2668,7 @@ function artNew(a,b){
   artNews.set(a,{b,n});return n;
 }
 function remember(before){
+  offerGone();
   past.push(before);if(past.length>150)past.shift();future=[];if(!aperOn())showRedo(false);
   const held=new Set();
   for(let i=past.length-1;i>=0;i--){
@@ -2680,10 +2682,12 @@ function remember(before){
   }
 }
 function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);remember(before);refresh();}
-// Fit my shape also turns the view (and sets the corner angle and stretch): a step that did so puts those back as well
-const viewWith=b=>{const c=copy(S);if(b.view)c.view=fitLook();return c;};
-function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(true);}
-function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(future.length>0);}
+// A step that moved the view sliders (a change of kind moves the corner angle and stretch, Fit my shape turns the view as
+// well) keeps what they were in `view`, so Undo and Redo put them back with the tile. Ordinary steps have no `view`.
+const viewNow=()=>({angle:val('angle'),stretch:val('stretch')});
+const viewWith=b=>{const c=copy(S);if(b.view)c.view=Object.fromEntries(Object.keys(b.view).map(k=>[k,val(k)]));return c;};
+function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();offerGone();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(true);}
+function redo(){curveSettle();if(drag||!future.length)return;stopReplay();offerGone();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(future.length>0);}
 
 // ---------- geometry ----------
 const val=id=>+$(id).value;
@@ -3039,7 +3043,14 @@ const redrawHover=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued
 let sayTimer=0;
 const say=(t,stay)=>{const st=$('status');clearTimeout(sayTimer);st.classList.remove('gone');st.innerHTML='';
   if(!t)return;const s=document.createElement('span');s.textContent=t;st.append(s);spSayPlace();
-  if(!stay)sayTimer=setTimeout(()=>{st.classList.add('gone');sayTimer=setTimeout(()=>{st.innerHTML='';st.classList.remove('gone');},650);},Math.min(9000,2500+45*t.length));};
+  if(!stay)sayTimer=setTimeout(sayFade,Math.min(9000,2500+45*t.length));};
+const sayFade=()=>{const st=$('status');st.classList.add('gone');sayTimer=setTimeout(()=>{st.innerHTML='';st.classList.remove('gone');},650);};
+// A message with one button beside it, for ms (longer while the button is pointed at or has the keyboard)
+const sayButton=(t,label,tip,act,ms)=>{
+  say(t,true);const b=document.createElement('button');b.textContent=label;b.title=tip;b.dataset.offer='1';b.onclick=act;$('status').append(' ',b);
+  const later=()=>{if(b.matches(':hover,:focus-visible'))sayTimer=setTimeout(later,1500);else sayFade();};sayTimer=setTimeout(later,ms);};
+// the offer is taken back once the tile it was made over is changed
+function offerGone(){if($('status').querySelector('[data-offer]'))say('');}
 
 // ---------- Phase 18c step 2: the Circle Limit disc (branch disc-ball) ----------
 // The flat pattern unfolded onto the Poincare disc. The disc is cut into copies of one triangle (angles pi/p at the middle A, pi/q at B, pi/r at C)
@@ -9977,7 +9988,7 @@ function buildPair(name){
 function pickFamily(){
   const name=$('family').value;if(!name||S.count!==2)return;
   stopReplay();
-  const before=copy(S),F=famOf(name),sym=F.sym||'p1';
+  const before=copy(S),F=famOf(name),sym=F.sym||'p1';before.view=viewNow();
   fresh(sizeFor(sym,before.N),sym,2);$('sym').value=sym;syncAngle();setSlider('angle',F.sym?GRID.angle:90);setSlider('stretch',1);setSlider('balance',famSize(F));
   buildPair(name);remember(before);refresh();
 }
@@ -10106,7 +10117,7 @@ function fitFind(T,sym,N,count,which,seed=1){return fitAside(()=>{
 // ----- the window (#fitWin): the shape first, then every kind of repeat, the closest first -----
 var fitSt={shape:null,run:0,list:[]};
 const fitLook=()=>({angle:val('angle'),stretch:val('stretch'),rot:val('rot')});
-function fitSet(v){for(const k of ['angle','stretch','rot'])setSlider(k,v[k]);}
+function fitSet(v){for(const k in v)setSlider(k,v[k]);}
 function fitOpen(mask){
   if(stripNo('Fit my shape')||lockedSay())return;
   const T=fitShape(mask);if(!T){say('That shape is too small or blank. Try a solid shape.');return;}
@@ -10670,7 +10681,7 @@ function openFile(text,name){
       try{openProject(w);}catch(e){load(before);if(mixWas)keepMix(mixWas);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
       if(mine)keepDesign(before.count,mine);
       if(G.fixed&&!(before.count>2)){slots[before.count+before.sym]={t:before,angle:angle0,stretch:stretch0};cameFrom={count:before.count,sym:before.sym};}  // One tile / Two tiles lead back to it (17)
-      aper.leave();remember(before);refresh();
+      aper.leave();before.view={angle:angle0,stretch:stretch0};remember(before);refresh();
     }
     say('Opened '+name);return true;
   }catch(e){if(gWas){galleryCur[gk]=gWas;galleryKeep();}if(gLost)galleryLost[gk]=gLost;else delete galleryLost[gk];gallerySync();say(e&&e.message==='pics'?'That file has a picture this page cannot use (it is not a plain PNG, JPEG or WebP, or it is too big), so it was not opened.':'That file could not be opened. It may be damaged.');return false;}
@@ -11061,14 +11072,20 @@ $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced
 // Each kind of repeat keeps its own tile (one set for one tile, one for two), so going back brings it back.
 // Kept for this visit only: autosave and files hold the tile on screen.
 const slots={};
+// Get mine back (phase 20b): while a kind picked in the Repeat list is being set up, the design that was on screen
+let mineBefore=null;
+// the design on screen, worth bringing back if it is not a plain untouched one
+const mineNow=()=>({sym:S.sym,count:S.count,t:copy(S),...viewNow(),work:edited()&&!(untouched()&&!S.paint.some(a=>a)&&!S.art.length)});
 // cameFrom: the one-tile or two-tile design an exact pattern (02d) was opened from, so One tile / Two tiles lead back to it
 let cameFrom=null;
 $('sym').onchange=()=>symChange($('sym').value,S.count>2?1:S.count);
 function symChange(v,count){
-  if(v===S.sym)return;
+  if(v===S.sym&&(isFixedSym(v)||count===S.count))return;
+  const mine=mineBefore||mineNow();
   if(isFixedSym(v)&&!G.fixed)cameFrom={count:S.count,sym:S.sym};
-  const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch')};
-  if(kept)load(kept.t);else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);}
+  const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);before.view=viewNow();
+  slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch'),plain:!edited()};
+  if(kept){load(kept.t);if(kept.plain)pristine=copy(S);}else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square
   if(!isFree(v))setSlider('angle',GRID.angle);else if(kept)setSlider('angle',kept.angle);else if(!wasFree)setSlider('angle',90);
@@ -11076,6 +11093,15 @@ function symChange(v,count){
   if(!stretchy(v))setSlider('stretch',1);else if(kept)setSlider('stretch',kept.stretch||1);else if(!wasStretchy)setSlider('stretch',1);
   syncAngle();remember(before);refresh();
   say(kept?'Your earlier tile for this type is back.':'');
+  if(!kept&&mine.work&&!tour)offerMine(mine);
+}
+// A fresh tile has just taken the place of one with work on it: say it is safe, with a button that brings it back through
+// symChange (shape, paint, layers, angle and stretch). It goes after about ten seconds, or when the new tile is changed.
+function offerMine(mine){
+  sayButton('New kind, fresh shape. Yours is safe.','Get mine back','Go back to the tile you had, as it was',()=>{
+    slots[mine.count+mine.sym]={t:mine.t,angle:mine.angle,stretch:mine.stretch};
+    say('');symChange(mine.sym,mine.count);showMode();
+  },10000);
 }
 $('detail').onchange=()=>{const before=copy(S);if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);refresh();return;}{
   // scale by the repeat's own length (on Fine sixth turns it does not grow in step with N)
@@ -12951,7 +12977,7 @@ $('theme').onchange=()=>{useTheme($('theme').value);autosave();redraw();};
 const pickOne=a=>a[Math.random()*a.length|0];
 $('surprise').onclick=()=>{
   stopReplay();
-  const before=copy(S);{
+  const before=copy(S);before.view=viewNow();{
     // a fixed-shape kind (every edge a mirror) is only picked with two tiles, where it can be sculpted;
     // kaleidoscopes have one tile only
     const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups).filter(s=>{const k=g.groups[s](g.sizes[0]);return !k.fixed&&!k.strip&&(before.count>1?!k.inner:!k.locked);})));
@@ -13043,7 +13069,7 @@ function setMode(count){
   }
   stopReplay();if(!aperOn())galleryFlush();
   keepDesign(S.count,JSON.stringify(project('light')));picKeep('monotile-mode'+S.count,picIdsOf(S.art));
-  const before=copy(S);let saved=kept[count];
+  const before=copy(S);before.view=viewNow();let saved=kept[count];
   if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}
   try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;}
   catch(e){tileMeta={};fresh(before.N,before.sym,count);$('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}
@@ -14946,7 +14972,7 @@ function oneTileOnly(sym){const g=gridOf(sym),a=g.groups[sym](g.sizes[0]);return
 const lockedKind=a=>{const g=gridOf(a);return !!g.groups[a](g.sizes[0]).locked;};
 let repPicking=false;
 function pickRepeat(key){
-  const [a,b]=key.split(':'),fromFixed=repTab()==='fixed',here=S.count>2?1:S.count;repPeek='';if(key===repNow()){repFilter();return;}repPicking=true;try{
+  const [a,b]=key.split(':'),fromFixed=repTab()==='fixed',here=S.count>2?1:S.count;repPeek='';if(key===repNow()){repFilter();return;}repPicking=true;if(!aperOn())mineBefore=mineNow();try{
   if(a==='aper'){if(!aperOn())$('amode').click();if($('akind').value!==b){$('akind').value=b;$('akind').onchange();}syncAkind();}
   else{
     const count=a==='pair'?2:oneTileOnly(a)||(a!=='aper'&&fromFixed&&lockedKind(a))?1:here;
@@ -14954,7 +14980,7 @@ function pickRepeat(key){
     if(a==='pair'){$('family').value=b;pickFamily();}
     else if(a!==S.sym){$('sym').value=a;$('sym').onchange();}
   }
-  }finally{repPicking=false;}
+  }finally{repPicking=false;mineBefore=null;}
   repSync();
 }
 function repShow(){

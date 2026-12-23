@@ -4,7 +4,7 @@ $('theme').onchange=()=>{useTheme($('theme').value);autosave();redraw();};
 const pickOne=a=>a[Math.random()*a.length|0];
 $('surprise').onclick=()=>{
   stopReplay();
-  const before=copy(S);{
+  const before=copy(S);before.view=viewNow();{
     // a fixed-shape kind (every edge a mirror) is only picked with two tiles, where it can be sculpted;
     // kaleidoscopes have one tile only
     const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups).filter(s=>{const k=g.groups[s](g.sizes[0]);return !k.fixed&&!k.strip&&(before.count>1?!k.inner:!k.locked);})));

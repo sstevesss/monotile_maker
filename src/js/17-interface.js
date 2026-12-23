@@ -368,14 +368,20 @@ $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced
 // Each kind of repeat keeps its own tile (one set for one tile, one for two), so going back brings it back.
 // Kept for this visit only: autosave and files hold the tile on screen.
 const slots={};
+// Get mine back (phase 20b): while a kind picked in the Repeat list is being set up, the design that was on screen
+let mineBefore=null;
+// the design on screen, worth bringing back if it is not a plain untouched one
+const mineNow=()=>({sym:S.sym,count:S.count,t:copy(S),...viewNow(),work:edited()&&!(untouched()&&!S.paint.some(a=>a)&&!S.art.length)});
 // cameFrom: the one-tile or two-tile design an exact pattern (02d) was opened from, so One tile / Two tiles lead back to it
 let cameFrom=null;
 $('sym').onchange=()=>symChange($('sym').value,S.count>2?1:S.count);
 function symChange(v,count){
-  if(v===S.sym)return;
+  if(v===S.sym&&(isFixedSym(v)||count===S.count))return;
+  const mine=mineBefore||mineNow();
   if(isFixedSym(v)&&!G.fixed)cameFrom={count:S.count,sym:S.sym};
-  const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch')};
-  if(kept)load(kept.t);else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);}
+  const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);before.view=viewNow();
+  slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch'),plain:!edited()};
+  if(kept){load(kept.t);if(kept.plain)pristine=copy(S);}else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square
   if(!isFree(v))setSlider('angle',GRID.angle);else if(kept)setSlider('angle',kept.angle);else if(!wasFree)setSlider('angle',90);
@@ -383,6 +389,15 @@ function symChange(v,count){
   if(!stretchy(v))setSlider('stretch',1);else if(kept)setSlider('stretch',kept.stretch||1);else if(!wasStretchy)setSlider('stretch',1);
   syncAngle();remember(before);refresh();
   say(kept?'Your earlier tile for this type is back.':'');
+  if(!kept&&mine.work&&!tour)offerMine(mine);
+}
+// A fresh tile has just taken the place of one with work on it: say it is safe, with a button that brings it back through
+// symChange (shape, paint, layers, angle and stretch). It goes after about ten seconds, or when the new tile is changed.
+function offerMine(mine){
+  sayButton('New kind, fresh shape. Yours is safe.','Get mine back','Go back to the tile you had, as it was',()=>{
+    slots[mine.count+mine.sym]={t:mine.t,angle:mine.angle,stretch:mine.stretch};
+    say('');symChange(mine.sym,mine.count);showMode();
+  },10000);
 }
 $('detail').onchange=()=>{const before=copy(S);if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);refresh();return;}{
   // scale by the repeat's own length (on Fine sixth turns it does not grow in step with N)
