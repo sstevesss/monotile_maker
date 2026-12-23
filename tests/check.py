@@ -13394,6 +13394,11 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();}")
         ok = page.evaluate("t=>openFile(t,'kept')", json.dumps(mine[1]))
         check(f"tall {sym}: what My designs keeps and what autosave keeps are the same design", ok is True and page.evaluate(TL_STATE) == state and json.loads(mine[0])["design"]["own"] == d["own"], ok)
+        if sym == "p1a1":
+            page.wait_for_timeout(900)
+            page.reload()
+            page.wait_for_timeout(600)
+            check(f"tall {sym}: after a reload the autosave brings the tall tile back", page.evaluate(TL_STATE) == state and TL_OK(page.evaluate(TL_INFO)), page.evaluate("[S.sym,S.tall]"))
         if sym == "p111":
             def broke(f):
                 b = json.loads(text)

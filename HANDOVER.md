@@ -18,7 +18,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 - **Strips step 2, all seven kinds: pushed 2026-12-23** (the owner, before going to work: "just push stuff as you deem fit"); the owner has not tried it yet. Picky look and fix pass done; full checks 2,183 passed (two parts needed their second run: a loaded computer). To try: Repeat, Strips; push tops; paint a letter; Fit after a tall spike. Weak: three long Carve strokes can cut Sidle and Spinning jump into islands; on a sideways phone a strip's top opens under the bars.
 - **R4a, every pen point and tiles without hairlines: built, tried by the owner ("looks great!") and pushed 2026-12-23.** Full checks 2026-12-23: 1,977 passed, 2 failed; both were the intended change at tile edges (old paintings: no changed pixel further than 1.5 px from an outline; reference re-recorded, the filled-tile limit reworded) and both parts pass now. The never-repeating editor keeps its hairline (CODE-NOTES R4a).
   To try: draw fast curves and straight lines with the pencil, Rope and vine; zoom in where tiles meet.
-- **In hand: strips with no height limit**, plan `reviews/18d-strips-height-plan.md` (owner, 2026-12-23: "start the next phase"). Not to be pushed before the owner says so.
+- **Strips with no height limit: built 2026-12-23, committed, not pushed** (`reviews/18d-strips-height-plan.md`, CODE-NOTES "Phase 18d, strips with no height limit"). Left: full checks, a picky look, the owner trying it. Weak: found on the way, not new: the "roundest tile" button (hidden on a computer) fills a strip's air and breaks it.
 - **Planned, not started (owner, 2026-12-23):** a first-time tour, ROADMAP phase 24; suggested just before phase 20.
 - **Planned, not started (owner, 2026-12-22):** the lightning review, `reviews/R4b-lightning-review-plan.md`; before phase 21 (owner agreed 2026-12-23).
 
@@ -31,7 +31,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 ## Then: strips (phase 18d, `src/js/02e-grid-strip.js`, plan `reviews/18d-strips-plan.md`, CODE-NOTES "Phase 18d step 1")
 How it works in one line: a strip is an ordinary repeat whose rows are kept apart by cells of "air", and only row 0 is shown.
 1. **Step 2, the other five kinds:** built (above), with the Fit repair and the reworded limit sentence.
-2. **No height limit** (owner's wish, ROADMAP "Strips with no height limit"): space that grows by itself; time it first.
+2. **No height limit:** built (above).
 3. **Step 3:** strips as rings, long pictures for borders, washi tape and bookmarks. Curves, Two tiles, the Curved view, Fit my shape, Eight characters, Take it apart, 3D and the print kit are closed on strips with a plain sentence; open them one by one where it makes sense.
 
 ## After that (order agreed with the owner; details in ROADMAP "Next ideas agreed")

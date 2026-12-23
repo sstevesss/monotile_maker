@@ -2364,11 +2364,10 @@ function stripExtent(M,one){
   for(const l of shapes()[0])for(const p of l.pts)for(const op of one?[I]:G.ops){const q=ap(op,p[0],p[1]),y=M.b*q[0]+M.d*q[1];if(y<y0)y0=y;if(y>y1)y1=y;}
   return [y0,y1];
 }
-// A picture of fixed size (colouring page, thumbnail): a tall strip that would be cut off is drawn smaller and in the middle. M changes in place.
+// A picture of fixed size (colouring page, thumbnail): a tall strip is put in the middle of the height, and drawn smaller if it would be cut off. M changes in place.
 function stripFitPicture(M,width,height){
   if(!G.strip||!S.tall)return;
   const [a,b]=stripExtent(M),z=Math.min(1,0.92*height/(b-a));
-  if(a+M.f>=0.04*height&&b+M.f<=0.96*height)return;
   M.e=width/2+(M.e-width/2)*z;   // what is in the middle column stays there
   for(const k of ['a','b','c','d','s'])M[k]*=z;
   M.f=height/2-z*(a+b)/2;
