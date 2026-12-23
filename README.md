@@ -47,11 +47,12 @@ Overall      █████████████████░░░  65 of
 ⬜ A livelier Circle Limit disc                                      planned
 🔶 Bauble kit: the ball laid flat to cut and fold                    ready to build
 ⬜ Platonic solids: the pattern on a cube, a pyramid and friends      planned
+⬜ A first-time tour of a few features                                planned
 ✅ A finer triangle grid (12 straight directions)                    done
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-23 (rounder freehand lines, cleaner tile edges; three phases added to the plan). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-23 (all seven kinds of strip; a first-time tour added to the plan). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
