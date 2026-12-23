@@ -13862,7 +13862,9 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
       const band=m.canvas.getContext('2d').getImageData(0,0,plan.W,plan.band).data,xs=[],ys=[];
       for(let y=0;y<plan.band;y++)for(let x=0;x<plan.W;x++)if(band[4*(y*plan.W+x)]<80){xs.push([x,y]);}
       const half=s=>{const l=xs.filter(q=>(q[0]<plan.W/2)===s);return l.length?[l.reduce((a,q)=>a+q[0]+0.5,0)/l.length,l.reduce((a,q)=>a+q[1]+0.5,0)/l.length]:[0,0];};
-      return {url:m.canvas.toDataURL(),dep:b64(dep),mask:b64(mk),band:plan.band,d:plan.d,rows,off,join,top,dots:[half(true),half(false)],hold:m.hold,plain:m.plain,place:m.place};}"""
+      // no dot of the picture far darker than all round it in the strip: a hole where a place fell off the strip's end would be black
+      let holes=0;for(let i=0;i<px.length;i+=4)if(px[i]+px[i+1]+px[i+2]===0)holes++;
+      return {holes,url:m.canvas.toDataURL(),dep:b64(dep),mask:b64(mk),band:plan.band,d:plan.d,rows,off,join,top,dots:[half(true),half(false)],hold:m.hold,plain:m.plain,place:m.place};}"""
 
     def _depth(r, P=128):
         a = _np.asarray(_Im.open(_io.BytesIO(_b64.b64decode(r["url"].split(",")[1]))).convert("RGB")).astype(_np.float32)[r["band"]:]
@@ -13891,7 +13893,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         check(f"hidden {name}, {hide}, {look}: depth read out of the picture (median error {med:.2f} px of 128; shape {shape:.1f}%, background {back:.1f}% read rightly)",
               med < 1 and shape > 95 and back > 95 and n > 3000, [med, shape, back, n])
         check(f"hidden {name}, {hide}, {look}: the strip joins, rows without the shape repeat exactly ({r['rows']} rows), the dots are level and 128 apart",
-              r["join"] <= r["top"] * 1.05 and r["rows"] > 20 and r["off"] == 0 and abs(a[1] - b[1]) < 0.5 and abs(b[0] - a[0] - 128) < 0.6, [r["join"], r["top"], r["rows"], r["off"], a, b])
+              r["join"] <= r["top"] * 1.05 and r["rows"] > 20 and r["off"] == 0 and r["holes"] == 0 and abs(a[1] - b[1]) < 0.5 and abs(b[0] - a[0] - 128) < 0.6, [r["join"], r["top"], r["rows"], r["off"], r["holes"], a, b])
         return r
 
     _fresh()

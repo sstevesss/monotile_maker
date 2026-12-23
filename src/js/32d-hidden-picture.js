@@ -245,7 +245,7 @@ function*hpWork(plan){
       hpLink(dr,cen,P,d);
       for(let i=0,o=line;i<W;i++,o+=4){
         let wd=i===0?cen[1]-cen[0]:i===W-1?cen[i]-cen[i-1]:(cen[i+1]-cen[i-1])/2;wd=(wd<0.5?0.5:wd>8?8:wd)*HP_K;   // (a squeezed place covers more of the strip, and all of it is averaged)
-        let a=(cen[i]*HP_K-wd/2)%sw;if(a<0)a+=sw;const b=a+wd,ia=a|0,over=b>=sw,bb=over?b-sw:b,ib=bb|0,fa=a-ia,fb=bb-ib,qa=ia*3,qb=ib*3,end=sw*3,k=1/wd;
+        let a=(cen[i]*HP_K-wd/2)%sw;if(a<0)a+=sw;if(a>=sw)a=0;const b=a+wd,ia=a|0,over=b>=sw,bb=over?b-sw:b,ib=bb|0,fa=a-ia,fb=bb-ib,qa=ia*3,qb=ib*3,end=sw*3,k=1/wd;
         px[o]=((over?cum[end]:0)+cum[qb]+fb*row[qb]-cum[qa]-fa*row[qa])*k+0.5;
         px[o+1]=((over?cum[end+1]:0)+cum[qb+1]+fb*row[qb+1]-cum[qa+1]-fa*row[qa+1])*k+0.5;
         px[o+2]=((over?cum[end+2]:0)+cum[qb+2]+fb*row[qb+2]-cum[qa+2]-fa*row[qa+2])*k+0.5;

@@ -213,6 +213,7 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #hpBar label{display:flex;align-items:center;gap:6px;white-space:nowrap}#hpSep{width:150px}#hpWin.away #hpBar{opacity:0;pointer-events:none}
 #hpHelp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:14px 18px;border-radius:16px;background:var(--panel);box-shadow:var(--shadow);border:1px solid var(--line);z-index:1}#hpHelp[hidden]{display:none}#hpHelp h3{margin:0 0 4px}#hpHelp ol{padding-left:20px;margin:8px 0}#hpHelp p{font-size:13px}
 @media (pointer:coarse),(max-width:700px){#hpBar button{min-height:44px;min-width:44px}#hpSep{min-height:44px}#hpGot,#hpShow,#hpFull,#hpSpeck,#hpUndo,#hpClear,#hpHide,#hpWord{min-height:44px}}
+@media (max-height:500px){#hpHelp{top:6px;transform:translateX(-50%);max-height:calc(100% - 84px)}#hpHelp ol{margin:4px 0}#hpHelp p{margin:4px 0}}
 @media (prefers-reduced-motion:reduce){#hpBar{transition:none}}
 #xDone{font-size:12.5px;opacity:.8}#x3d button{flex:1}#xGo{align-self:flex-start;padding:8px 22px}
 @media (max-width:700px){#xwin{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0;margin:0}
@@ -16678,7 +16679,7 @@ function*hpWork(plan){
       hpLink(dr,cen,P,d);
       for(let i=0,o=line;i<W;i++,o+=4){
         let wd=i===0?cen[1]-cen[0]:i===W-1?cen[i]-cen[i-1]:(cen[i+1]-cen[i-1])/2;wd=(wd<0.5?0.5:wd>8?8:wd)*HP_K;   // (a squeezed place covers more of the strip, and all of it is averaged)
-        let a=(cen[i]*HP_K-wd/2)%sw;if(a<0)a+=sw;const b=a+wd,ia=a|0,over=b>=sw,bb=over?b-sw:b,ib=bb|0,fa=a-ia,fb=bb-ib,qa=ia*3,qb=ib*3,end=sw*3,k=1/wd;
+        let a=(cen[i]*HP_K-wd/2)%sw;if(a<0)a+=sw;if(a>=sw)a=0;const b=a+wd,ia=a|0,over=b>=sw,bb=over?b-sw:b,ib=bb|0,fa=a-ia,fb=bb-ib,qa=ia*3,qb=ib*3,end=sw*3,k=1/wd;
         px[o]=((over?cum[end]:0)+cum[qb]+fb*row[qb]-cum[qa]-fa*row[qa])*k+0.5;
         px[o+1]=((over?cum[end+1]:0)+cum[qb+1]+fb*row[qb+1]-cum[qa+1]-fa*row[qa+1])*k+0.5;
         px[o+2]=((over?cum[end+2]:0)+cum[qb+2]+fb*row[qb+2]-cum[qa+2]-fa*row[qa+2])*k+0.5;
