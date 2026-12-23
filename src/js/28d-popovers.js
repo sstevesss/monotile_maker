@@ -62,6 +62,7 @@ const POPS={
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
   const d=POPS[name],p=$(d.box),btn=$(d.btn);if(open===undefined)open=p.hidden;if(p.hidden===!open)return;
+  if(name==='repeat')queueMicrotask(mineSync);   // (20b: the button moves into the list's top row and back)
   if(open)popsClose();
   p.hidden=!open;pressed(btn,open);btn.setAttribute('aria-expanded',open);
   if(!open){
@@ -284,7 +285,7 @@ function oneTileOnly(sym){const g=gridOf(sym),a=g.groups[sym](g.sizes[0]);return
 const lockedKind=a=>{const g=gridOf(a);return !!g.groups[a](g.sizes[0]).locked;};
 let repPicking=false;
 function pickRepeat(key){
-  const [a,b]=key.split(':'),fromFixed=repTab()==='fixed',here=S.count>2?1:S.count;repPeek='';if(key===repNow()){repFilter();return;}repPicking=true;if(!aperOn())mineBefore=mineNow();try{
+  const [a,b]=key.split(':'),fromFixed=repTab()==='fixed',here=S.count>2?1:S.count;repPeek='';if(key===repNow()){repFilter();return;}repPicking=true;if(!aperOn())mineBefore=mineNow();mineHold=true;try{
   if(a==='aper'){if(!aperOn())$('amode').click();if($('akind').value!==b){$('akind').value=b;$('akind').onchange();}syncAkind();}
   else{
     const count=a==='pair'?2:oneTileOnly(a)||(a!=='aper'&&fromFixed&&lockedKind(a))?1:here;
@@ -292,7 +293,10 @@ function pickRepeat(key){
     if(a==='pair'){$('family').value=b;pickFamily();}
     else if(a!==S.sym){$('sym').value=a;$('sym').onchange();}
   }
-  }finally{repPicking=false;mineBefore=null;}
+  }finally{repPicking=false;mineHold=false;
+    // (a pair is picked without symChange: the tile it took the place of is on offer too)
+    if(mineBefore&&mineBefore.work&&!aperOn()&&!lastMade&&(S.sym!==mineBefore.sym||S.count!==mineBefore.count)&&plainNow())lastMade=mineBefore;
+    mineBefore=null;mineSync();}
   repSync();
 }
 function repShow(){

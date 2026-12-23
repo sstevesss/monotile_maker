@@ -15229,7 +15229,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
           const pts=side.loop.edge||side.loop.pts,p=pts[side.idx[Math.round((side.idx.length-1)*.3)]],at=P(M,...p),i=pushInfo(at,{s:0,t:I},'push');
           if(!i.g){out.none++;continue;}
           out.sides++;
-          const q=ap(i.g,...p),loops=shapes()[i.s];let far=1e9;
+          const q=ap(i.g,...(i.q||p)),loops=shapes()[i.s];let far=1e9;
           for(const l of loops){const r=l.pts.concat([l.pts[0]]);for(let n=1;n<r.length;n++){const a=ap(i.t,...r[n-1]),b=ap(i.t,...r[n]),dx=b[0]-a[0],dy=b[1]-a[1],u=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy||1)));far=Math.min(far,Math.hypot(q[0]-a[0]-u*dx,q[1]-a[1]-u*dy));}}
           if(far>.5||same(i.g,I))out.bad.push([sym,far,i.g]);
         }}
@@ -15289,7 +15289,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     mid = page.evaluate("(()=>{const c=cv.getBoundingClientRect(),p=P(screen(),16,16);return [c.left+p[0],c.top+p[1]]})()")
     page.evaluate("setSlider('brush',2)")
     said, _ = b_drag(mid[0], mid[1], 30, 0)
-    check("phase 20b: a push that moves nothing in the middle of the tile says so", said == "Nothing moved. Push from an edge, or a bit further.", said)
+    check("phase 20b: a push that moves nothing in the middle of the tile says so", said == "Nothing moved. Try a longer push.", said)
     b_set("p1")
     said, _ = b_drag(mid[0], mid[1], 4, 0)
     check("phase 20b: a push under 8 px says nothing", said == "", said)
@@ -15308,8 +15308,8 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         page.wait_for_timeout(150)
         fresh_ = _json.loads(page.evaluate(B_ALL))
         said = page.evaluate("$('status').textContent")
-        btn = page.locator("#status button[data-offer]")
-        ok = btn.count() == 1 and "Yours is safe." in said and bool(btn.get_attribute("title"))
+        btn = page.locator("#mineBack")
+        ok = btn.is_visible() and "Yours is safe." in said and bool(btn.get_attribute("title"))
         if ok:
             btn.click()
             page.wait_for_timeout(150)
@@ -15324,20 +15324,20 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         fresh_ = _json.loads(page.evaluate(B_ALL))
         page.evaluate("undo()")
         u = _json.loads(page.evaluate(B_ALL))
-        gone = page.locator("#status button[data-offer]").count() == 0
+        gone = not page.locator("#mineBack").is_visible()
         page.evaluate("redo()")
         r = _json.loads(page.evaluate(B_ALL))
         check(f"phase 20b: {sym} ({count}) to {to}: Undo gives the tile back unslanted, Redo the new one, and the button goes", u == mine and r == fresh_ and gone, [mine[1:], u[1:], fresh_[1:], r[1:], gone])
     b_set("p1")
     page.evaluate("s=>pickRepeat(s)", "p6")
-    check("phase 20b: an untouched tile is changed without a word about it", page.locator("#status button[data-offer]").count() == 0, page.evaluate("$('status').textContent"))
+    check("phase 20b: an untouched tile is changed without a word about it", not page.locator("#mineBack").is_visible(), page.evaluate("$('status').textContent"))
     b_set("p1")
     x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
     b_drag(x, y, nx * 45, ny * 45)
     page.evaluate("pickRepeat('p4')")
     x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
     b_drag(x, y, nx * 45, ny * 45)
-    check("phase 20b: the button goes once the new tile is changed", page.locator("#status button[data-offer]").count() == 0, page.evaluate("$('status').textContent"))
+    check("phase 20b: the button goes once the new tile is changed", not page.locator("#mineBack").is_visible(), page.evaluate("$('status').textContent"))
     # an ordinary step leaves the sliders alone
     b_set("p1")
     x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
@@ -15372,6 +15372,106 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     tick = page.evaluate("[$('xKeepDraw').checked,getComputedStyle($('xKeepDraw').closest('label')).display,$('xKeepDraw').closest('label').title]")
     check("phase 20b: the tick is on the colouring page, off to start, with a tooltip", not tick[0] and tick[1] != "none" and tick[2], tick)
     page.evaluate("$('xwin').close()")
+    # the fix pass (2026-12-24)
+    BTN = "(()=>{const b=$('mineBack');return !b.hidden&&b.getBoundingClientRect().width>0})()"
+
+    def b_made(sym="p1", count=1):
+        b_set(sym, count)
+        page.evaluate("lastMade=null;mineSync()")
+        x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+        b_drag(x, y, nx * 45, ny * 45)
+        return _json.loads(page.evaluate(B_ALL))
+
+    mine = b_made()
+    for k in ("p6", "p1", "p6"):
+        page.evaluate("s=>pickRepeat(s)", k)
+    said = page.evaluate("$('status').textContent")
+    check("phase 20b fix 1: an untouched tile kept from before is not called yours, and the way back is offered", "earlier" not in said and page.evaluate(BTN), said)
+
+    mine = b_made()
+    page.evaluate("popOpen('repeat',true)")
+    page.wait_for_timeout(150)
+    card = page.locator('#repList [data-rep="p6"]').first
+    card.focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(150)
+    page.locator('#repList [data-rep="p6"]').first.focus()
+    page.keyboard.press("Tab")
+    tabbed = page.evaluate("document.activeElement.id")
+    page.keyboard.press("Tab")
+    onward = page.evaluate("!!document.activeElement.closest('#repList')")
+    check("phase 20b fix 2: one Tab from the kind just picked reaches Get mine back, one more goes on down the list", tabbed == "mineBack" and onward, [tabbed, onward])
+    page.evaluate("pickRepeat('p4')")
+    page.wait_for_timeout(11000)
+    over = page.evaluate("""()=>{const b=$('mineBack').getBoundingClientRect(),hit=r=>r.width&&!(r.right<=b.left||r.left>=b.right||r.bottom<=b.top||r.top>=b.bottom);
+      return {inHead:!!$('mineBack').closest('#repPop header'),over:[...$('repList').querySelectorAll('[data-rep]'),$('repPop').querySelector('footer')].filter(e=>hit(e.getBoundingClientRect())).length,h:b.height}}""")
+    check("phase 20b fix 2: it stays through another kind and 11 seconds, in the list's top row, over no card or description", page.evaluate(BTN) and over["inHead"] and not over["over"], over)
+    page.evaluate("popsClose()")
+    page.wait_for_timeout(100)
+    beside = page.evaluate("!!$('mineBack').closest('#undoPill')") and page.evaluate(BTN)
+    page.click("#mineBack")
+    back = _json.loads(page.evaluate(B_ALL))
+    check("phase 20b fix 2: with the list closed it sits by Undo, and gives the tile back", beside and back == mine and not page.evaluate(BTN), [beside, mine[1:], back[1:]])
+    for name, js in (("Surprise me", "$('surprise').click()"), ("opening a file", "openFile(JSON.stringify(project()),'a.json')"), ("an edit", None)):
+        b_made()
+        page.evaluate("pickRepeat('p6')")
+        if js:
+            page.evaluate(js)
+        else:
+            x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+            b_drag(x, y, nx * 45, ny * 45)
+        check(f"phase 20b fix 2: {name} takes the button away", not page.evaluate(BTN))
+    # a photo and two layers come back too; strips too
+    b_made()
+    page.evaluate("""()=>{const c=document.createElement('canvas');c.width=c.height=20;const x=c.getContext('2d');x.fillStyle='#f00';x.fillRect(0,0,20,20);
+      return (async()=>{await photosAdd([await new Promise(r=>c.toBlob(b=>r(new File([b],'a.png',{type:'image/png'}))))]);})();}""") if page.evaluate("typeof photosAdd") == "function" else None
+    page.evaluate("$('lyAdd').click()")
+    page.evaluate("()=>{setTool('paint');setPaintTool('pencil')}")
+    mid = page.evaluate("(()=>{const c=cv.getBoundingClientRect(),p=P(screen(),16,16);return [c.left+p[0],c.top+p[1]]})()")
+    b_drag(mid[0] - 30, mid[1] - 20, 60, 30)
+    page.evaluate("setTool('push')")
+    page.wait_for_timeout(200)
+    mine = _json.loads(page.evaluate(B_ALL))
+    page.evaluate("pickRepeat('p6')")
+    page.click("#mineBack")
+    back = _json.loads(page.evaluate(B_ALL))
+    check("phase 20b fix: a design with a painted second layer comes back whole", back == mine and len(mine[0]["layers"]) > 1 and len(mine[0]["art"]) > 0, [len(mine[0]["art"]), len(mine[0]["layers"])])
+
+    # nothing moved
+    b_set("p1")
+    top = min(page.evaluate(B_SIDES, .4), key=lambda s: s[1])
+    said, _ = b_drag(top[0], top[1], 60, 0)
+    check("phase 20b fix 3: a drag along a side says to push across it", said == "Push across the edge, not along it.", said)
+
+    # no arrows when a mirror side is nearer but another side is within the brush
+    got = page.evaluate("""()=>{let n=0,ok=0;for(const sym of ['p31m','pmg','cmm','p4g']){$('sym').value=sym;fresh(sizeFor(sym,32),sym,1);$('sym').value=sym;syncAngle();setSlider('angle',isFree(sym)?90:GRID.angle);cache=null;refresh();
+        const M=screen();for(const side of tileSides().filter(s=>s.s===0&&onMirror(s))){const pts=side.loop.edge||side.loop.pts;
+          for(const f of [.1,.2,.8,.9]){const at=P(M,...pts[side.idx[Math.round((side.idx.length-1)*f)]]),i=pushInfo(at,{s:0,t:I},'push');if(i.mirror<i.other&&i.other<=pushRadius(M)){n++;if(i.g)ok++;}}}}
+      return [n,ok];}""")
+    check("phase 20b fix 7: arrows also when a mirror side is nearer and another side is within the brush", got[0] > 0 and got[0] == got[1], got)
+
+    # the first line keeps the arrows lit for a moment
+    b_set("p1")
+    x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+    said, _ = b_drag(x, y, nx * 45, ny * 45)
+    lit_ = page.evaluate("linger&&pushMarks(screen(),linger.d).arrows.length")
+    page.wait_for_timeout(2400)
+    check("phase 20b fix 8: with the first line both arrows stay for about 2 s", "amount" in said and lit_ == 2 and page.evaluate("linger===null"), [said, lit_])
+
+    # Grow and Carve: the dot sits on the edge; strips show arrows
+    for tool in ("add", "remove"):
+        b_set("p1")
+        page.evaluate("t=>setTool(t)", tool)
+        x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+        _, d = b_drag(x + nx * 9, y + ny * 9, 0, 2, """(()=>{const M=screen(),q=pushMarks(M).dots[0];let far=1e9;for(const l of shapes()[0]){const r=l.pts.map(p=>P(M,...ap(drag.info.t,...p)));r.forEach((a,n)=>{const b=r[(n+1)%r.length],dx=b[0]-a[0],dy=b[1]-a[1],u=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy||1)));far=Math.min(far,Math.hypot(q[0]-a[0]-u*dx,q[1]-a[1]-u*dy));});}return far;})()""")
+        check(f"phase 20b fix 9: the {tool} dot sits on the edge", d is not None and d < 1, d)
+    for kind in ("one", "rings"):   # (disc: not checked, see HANDOVER)
+        b_set("p1")
+        page.evaluate("k=>{spiralSet(true);spiral.kind=k;cache=null;redraw();}", kind)
+        page.wait_for_timeout(300)
+        got = page.evaluate("(()=>{const c=cv.getBoundingClientRect(),at=d=>toGrid(c.left+c.width/2+d,c.top+c.height/2+20);return pushMarks(screen(),{kind:'push',info:{g:[1,0,0,1,-32,0]},spAt:[c.width/2+60,c.height/2+20],from:at(60),tip:at(110)})})()")
+        check(f"phase 20b fix 4, 5: {kind}: no second arrow on a Curved view", bool(got) and len(got["arrows"]) == 1, got)
+        page.evaluate("spiralSet(false)")
     check("no errors in the browser console (phase 20b)", not errors, errors[:3])
 
     # ----- no hairlines between tiles (R4a job 2): the fills are added ('lighter'), with no line round a tile to hide seams

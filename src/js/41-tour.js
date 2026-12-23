@@ -309,7 +309,7 @@ function tourStart(again){
     setTool('push');if(own){refresh();showRedo(false);}
     $('tourCard').hidden=false;tourGate=tourPress;
     tour.timer=setInterval(tourTick,TOUR_TICK);
-    tourGo(1);
+    tourGo(1);mineSync();
   }catch(err){console.warn('tour',err);tourEnd();}
 }
 // quiet: something else is taking the screen (New, a file, saving): no message of the tour's own
@@ -321,9 +321,10 @@ function tourEnd(quiet){
   $('tourCard').hidden=$('tourDim').hidden=$('tourDot').hidden=true;if(had)document.activeElement.blur();
   if(t.own)try{tourBack(t.own);if(!quiet)say('Your own design is back, just as you left it.');}
   finally{tourHolds=false;}
+  mineSync();
 }
 // something that acts on the design on screen is starting: give them theirs back first
-function tourAway(){if(tour)tourEnd(true);}
+function tourAway(){if(tour)tourEnd(true);lastMade=null;mineSync();}   // (another design: Get mine back goes, 20b)
 // ----- presses and keys, before anything else sees them (00-basics)
 function tourNudge(){const c=$('tourCard');c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge');}
 const tourInside=e=>{const r=tour.rect;return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;};

@@ -154,7 +154,7 @@ body[data-aper] .tiles-only,body:not([data-aper]) .aper-only{display:none!import
 body.one .two{display:none}
 #hex{font-family:ui-monospace,monospace;padding:5px 7px}
 #status{position:fixed;z-index:3;left:calc(50% - 150px);bottom:72px;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100% - 420px));pointer-events:none;text-align:center}
-#status:has([data-offer]){z-index:5}
+#mineBack{white-space:nowrap;min-height:36px;padding:0 10px;font:600 13px/1.2 system-ui,sans-serif;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);cursor:pointer}#mineBack[hidden]{display:none}#undoPill #mineBack{position:absolute;left:0;bottom:calc(100% + 6px);box-shadow:var(--shadow)}
 #status.gone{opacity:0;transition:opacity .6s}
 /* while a stroke is drawn, everything but the artwork fades to a whisper (the switch is under More settings) */
 .pill,#side,#status{transition:opacity .25s}
@@ -452,7 +452,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
   #side #paintBar .sl{flex:1 1 150px}#side #paintBar .sl input[type=range]{flex:1;width:auto;min-width:60px}
   #side #paintBar .sl input[type=number]{display:none}
   #status{left:calc(50% + 26px);top:66px;bottom:auto;max-width:calc(100% - 72px);box-sizing:border-box}#saveState[data-state=failed] .lbl{display:inline}
-  #status button[data-offer]{min-height:44px}
+  #mineBack{min-height:44px}
   #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
   /* the low sheet shows the Push/Grow/Carve switch and the sliders first; the hint follows them */
   #toolHint{order:1}.page[data-page=Shape]>:is(label,#soften,#round,.sl:not(.nc)){order:2}
@@ -760,6 +760,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
 <div id="undoPill" class="pill">
   <button id="undo" class="b" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
   <button id="redo" class="b" aria-label="Redo" hidden><svg class="ic"><use href="#i-redo"/></svg></button>
+  <button id="mineBack" title="Go back to the tile you had, as it was" hidden>Get mine back</button>
 </div>
 <div id="viewPill" class="pill">
   <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button><button data-view="spiral" id="spiralBtn">Curved</button></div>
@@ -2670,8 +2671,11 @@ function artNew(a,b){
   }
   artNews.set(a,{b,n});return n;
 }
+// Get mine back (20b, 17): the last tile the person really made, still on offer while only untouched kinds have been tried since.
+// Any edit drops it; a change of kind holds on to it (mineHold). var: start-up code comes through refresh before 17 has run
+var lastMade=null,mineHold=false;
 function remember(before){
-  offerGone();
+  if(!mineHold)lastMade=null;
   past.push(before);if(past.length>150)past.shift();future=[];if(!aperOn())showRedo(false);
   const held=new Set();
   for(let i=past.length-1;i>=0;i--){
@@ -2689,8 +2693,8 @@ function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);reme
 // well) keeps what they were in `view`, so Undo and Redo put them back with the tile. Ordinary steps have no `view`.
 const viewNow=()=>({angle:val('angle'),stretch:val('stretch')});
 const viewWith=b=>{const c=copy(S);if(b.view)c.view=Object.fromEntries(Object.keys(b.view).map(k=>[k,val(k)]));return c;};
-function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();offerGone();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(true);}
-function redo(){curveSettle();if(drag||!future.length)return;stopReplay();offerGone();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(future.length>0);}
+function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(true);}
+function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(future.length>0);}
 
 // ---------- geometry ----------
 const val=id=>+$(id).value;
@@ -2779,7 +2783,7 @@ function outlinesNow(){
   const out=[...Array(S.count).keys()].map(s=>outline(s,smooth));
   outlineMemo={key,s:S.s.slice(),h:S.h.slice(),out};return out;
 }
-const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;photoRefill();autosave();redraw();if(document.body.matches('.one,.two-mode'))showMode();syncControls();showMagicBox();};
+const refresh=()=>{$('family').value=untouched()?family.name:'';cache=null;photoRefill();autosave();redraw();if(document.body.matches('.one,.two-mode'))showMode();syncControls();showMagicBox();mineSync();};
 const pathOf=lists=>{const p=new Path2D();for(const l of lists){l.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();}return p;};
 
 // ---------- colours: your own mix, and inks that follow the tile colour ----------
@@ -3023,7 +3027,7 @@ function draw(hoverOnly){
   if(guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
   if(guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
   // 11b2: the sides that can move, lit for a moment, and where a push comes out
-  if(guides&&!$('morph').checked){drawLit(ctx,M);if(drag&&SCULPT[drag.kind])drawPushMarks(ctx,M);}
+  if(guides&&!$('morph').checked){drawLit(ctx,M);if(drag&&SCULPT[drag.kind])drawPushMarks(ctx,M);else if(linger&&linger.sh===shapes())drawPushMarks(ctx,M,linger.d);}
   spdRefTmp=null;
   // Curves: the points, handles and partner sides
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
@@ -3048,14 +3052,7 @@ const redrawHover=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued
 let sayTimer=0;
 const say=(t,stay)=>{const st=$('status');clearTimeout(sayTimer);st.classList.remove('gone');st.innerHTML='';
   if(!t)return;const s=document.createElement('span');s.textContent=t;st.append(s);spSayPlace();
-  if(!stay)sayTimer=setTimeout(sayFade,Math.min(9000,2500+45*t.length));};
-const sayFade=()=>{const st=$('status');st.classList.add('gone');sayTimer=setTimeout(()=>{st.innerHTML='';st.classList.remove('gone');},650);};
-// A message with one button beside it, for ms (longer while the button is pointed at or has the keyboard)
-const sayButton=(t,label,tip,act,ms)=>{
-  say(t,true);const b=document.createElement('button');b.textContent=label;b.title=tip;b.dataset.offer='1';b.onclick=act;$('status').append(' ',b);
-  const later=()=>{if(b.matches(':hover,:focus-visible'))sayTimer=setTimeout(later,1500);else sayFade();};sayTimer=setTimeout(later,ms);};
-// the offer is taken back once the tile it was made over is changed
-function offerGone(){if($('status').querySelector('[data-offer]'))say('');}
+  if(!stay)sayTimer=setTimeout(()=>{st.classList.add('gone');sayTimer=setTimeout(()=>{st.innerHTML='';st.classList.remove('gone');},650);},Math.min(9000,2500+45*t.length));};
 
 // ---------- Phase 18c step 2: the Circle Limit disc (branch disc-ball) ----------
 // The flat pattern unfolded onto the Poincare disc. The disc is cut into copies of one triangle (angles pi/p at the middle A, pi/q at B, pi/r at C)
@@ -9185,31 +9182,65 @@ function pushInfo(at,o,kind){
   const M=screen(),reach=Math.max(8,M.s*0.8,reachNow(M,kind));
   // a press on an edge is between two tiles: the outlined tile in the middle is meant if the press is on its edge
   const outline=(s,t)=>Math.min(...shapes()[s].map(l=>sideFar(M,at,l.pts.concat([l.pts[0]]),t)));
-  if(o.s!==AIR){const mid=shapes().map((_,s)=>s).filter(s=>outline(s,I)<=6).sort((a,b)=>(b===o.s)-(a===o.s))[0];if(mid!==undefined)o={s:mid,t:I};}
-  const info={at,t:o.t,s:o.s,g:null,mirror:Infinity,other:Infinity};
+  if(o.s!==AIR&&!spiralOn()){const mid=shapes().map((_,s)=>s).filter(s=>outline(s,I)<=6).sort((a,b)=>(b===o.s)-(a===o.s))[0];if(mid!==undefined)o={s:mid,t:I};}
+  const info={at,t:o.t,s:o.s,g:null,mirror:Infinity,other:Infinity,dir:null};
   if(o.s===AIR)return info;
-  let near=null;
+  let near=null,nearD=Infinity;
   for(const side of tileSides()){
     if(side.s!==o.s)continue;
     const pts=side.loop.edge||side.loop.pts,d=sideFar(M,at,side.idx.map(i=>pts[i]),o.t);
     if(onMirror(side)){if(d<info.mirror)info.mirror=d;}
     else if(d<info.other){info.other=d;near=side;}
+    if(d<nearD){nearD=d;info.dir=side.idx.map(i=>pts[i]);}   // (the side pressed, mirror or not: which way it runs, for the words)
   }
   // (a strip's free top and bottom are not in the list of sides: a press nearer to one of them than to any side has no partner)
-  const whole=outline(o.s,o.t);
-  if(near&&info.other<=reach&&info.other<info.mirror&&info.other<=whole+4&&near.nb.s===near.s)info.g=comp(o.t,comp(inv(near.nb.t),inv(o.t)));
+  // the nearest side that can move, within the brush, even when a mirror side is nearer. (A strip's free top and bottom are
+  // not in the list of sides: a press nearer to one of them than to any side has no partner)
+  if(near&&info.other<=reach&&(!G.strip||Math.min(info.other,info.mirror)<=outline(o.s,o.t)+4)&&near.nb.s===near.s)info.g=comp(o.t,comp(inv(near.nb.t),inv(o.t)));
+  // (a mirror side is nearer than the side that moves: the arrows stand on the moving side, at its point nearest the finger,
+  // as the finger's own place would come out off this tile)
+  if(info.g&&info.mirror<info.other)info.q=nearestOn(M,at,near.idx.map(i=>(near.loop.edge||near.loop.pts)[i]),o.t);
   return info;
 }
-// the arrows (dots) of a sculpt stroke in hand: the ends on screen, one pair here and one where it comes out
-function pushMarks(M){
-  const d=drag,i=d.info;if(!i||!i.g||!$('pushShow').checked)return null;
-  if(d.kind!=='push'){const p=d.tip||d.from;return {dots:[PT(M,...p),PT(M,...ap(i.g,...p))]};}
-  if(!d.tip)return null;
-  const a=d.from,v=[d.tip[0]-a[0],d.tip[1]-a[1]],A=PT(M,...a),B=PT(M,...d.tip),len=Math.hypot(B[0]-A[0],B[1]-A[1]);
-  if(len<6)return null;
-  const f=Math.min(1,PUSH_ARROW/len),b=[a[0]+v[0]*f,a[1]+v[1]*f];
-  return {arrows:[[A,PT(M,...b)],[PT(M,...ap(i.g,...a)),PT(M,...ap(i.g,...b))]]};
+// the lattice point of a line on copy t nearest screen point at
+function nearestOn(M,at,pts,t){
+  let best=null,bd=Infinity,p=null,was=null;
+  for(const v of pts){const w=ap(t,...v),q=PT(M,...w);
+    if(p){const dx=q[0]-p[0],dy=q[1]-p[1],u=Math.max(0,Math.min(1,((at[0]-p[0])*dx+(at[1]-p[1])*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(at[0]-p[0]-u*dx,at[1]-p[1]-u*dy);
+      if(d<bd){bd=d;best=[was[0]+(w[0]-was[0])*u,was[1]+(w[1]-was[1])*u];}}
+    p=q;was=w;}
+  return best;
 }
+// the point of the tile's outline nearest the brush's centre, if where it comes out is on the outline too (else the centre)
+function onEdge(M,i,p){
+  const at=PT(M,...p);let best=null,bd=Infinity;
+  const near=(q,fn)=>{for(const l of shapes()[i.s]){const r=l.pts;for(let n=0;n<r.length;n++){const a=ap(i.t,...r[n]),b=ap(i.t,...r[(n+1)%r.length]),dx=b[0]-a[0],dy=b[1]-a[1],
+    u=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy||1))),x=[a[0]+u*dx,a[1]+u*dy];fn(x,Math.hypot(q[0]-x[0],q[1]-x[1]));}}};
+  near(p,(x,dist)=>{if(dist<bd){bd=dist;best=x;}});
+  if(!best)return p;
+  let off=Infinity;near(ap(i.g,...best),(x,dist)=>{off=Math.min(off,dist);});
+  const q=PT(M,...best);
+  return off<=1&&Math.hypot(q[0]-at[0],q[1]-at[1])<=reachNow(M,'add')?best:p;
+}
+// the arrows (dots) of a sculpt stroke: the ends on screen, one pair here and one where it comes out. On the Curved views
+// only the pair here: a lattice point shows in many places there and the second was often on the wrong one.
+function pushMarks(M,d=drag){
+  const i=d&&d.info;if(!i||!i.g||!$('pushShow').checked)return null;
+  const flat=!spiralOn();
+  if(d.kind!=='push'){
+    const p=onEdge(M,i,d.tip||d.from);
+    return {dots:flat?[PT(M,...p),PT(M,...ap(i.g,...p))]:[PT(M,...p)]};
+  }
+  if(!d.tip)return null;
+  const a=i.q||d.from,v=[d.tip[0]-d.from[0],d.tip[1]-d.from[1]],A=PT(M,...a),B=PT(M,a[0]+v[0],a[1]+v[1]),len=Math.hypot(B[0]-A[0],B[1]-A[1]);
+  if(!(len>=6))return null;
+  const f=Math.min(1,PUSH_ARROW/len),b=[a[0]+v[0]*f,a[1]+v[1]*f],arrows=[[A,PT(M,...b)]];   // (A: at the finger, or on the side that moves)
+  if(flat)arrows.push([PT(M,...ap(i.g,...a)),PT(M,...ap(i.g,...b))]);
+  return {arrows};
+}
+// the first time, the arrows stay lit and still for a moment beside the line that speaks of them
+var linger=null,lingerTimer=0;
+function lingerOn(d){linger={d,sh:shapes()};clearTimeout(lingerTimer);lingerTimer=setTimeout(()=>{linger=null;redraw();},2000);redraw();}
 function drawArrow(c,a,b){
   const d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d,h=Math.min(13,d*0.7),base=[b[0]-ux*h,b[1]-uy*h];
   const shaft=(w,col)=>{c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(base[0],base[1]);c.lineWidth=w;c.strokeStyle=col;c.stroke();};
@@ -9217,8 +9248,8 @@ function drawArrow(c,a,b){
   c.beginPath();c.moveTo(b[0],b[1]);c.lineTo(base[0]-uy*h*0.7,base[1]+ux*h*0.7);c.lineTo(base[0]+uy*h*0.7,base[1]-ux*h*0.7);c.closePath();
   c.lineWidth=3.5;c.strokeStyle='#15161c';c.stroke();c.fillStyle='#ffd23f';c.fill();
 }
-function drawPushMarks(c,M){
-  const m=pushMarks(M);if(!m)return;
+function drawPushMarks(c,M,d){
+  const m=pushMarks(M,d);if(!m)return;
   c.save();
   if(m.dots)for(const [x,y] of m.dots){c.beginPath();c.arc(x,y,7,0,7);c.fillStyle='#ffd23f';c.fill();c.lineWidth=2.5;c.strokeStyle='#15161c';c.stroke();}
   else for(const [a,b] of m.arrows)drawArrow(c,a,b);
@@ -9242,20 +9273,41 @@ function drawLit(c,M){
 const lineSeen=new Set();
 const cellsSame=(a,b)=>a.s.length===b.s.length&&a.s.every((v,k)=>v===b.s[k]&&same(a.h[k],b.h[k]));
 const tileCells=(t,s)=>t.s.reduce((n,v)=>n+(s===undefined?v!==AIR:v===s),0);
+// would a push from the press by (dx, dy) screen pixels change any cell? Tried with the real push on a copy without paint.
+function wouldPush(d,dx,dy){
+  const keep=S,view=d.M;S=copy(keep);S.art=NOART;S.paint=[null,null];const start=copy(S);
+  push(d.from,toGrid(d.info.at[0]+dx,d.info.at[1]+dy),start,d.R||pushRadius(view),view);
+  if($('one').checked&&!cellsSame(S,start))tidy();
+  const r=!cellsSame(S,start);S=keep;cache=null;return r;
+}
+// Why a push moved nothing: only what is certain
+function whyStill(d,i,up){
+  const M=screen(),R=pushRadius(M),dx=up[0]-i.at[0],dy=up[1]-i.at[1];
+  if(i.mirror<=R&&i.mirror<=i.other+1)return 'This side is on a mirror, so it stays straight.'+(lightSides(i)?' Try another side.':'');
+  const across=()=>wouldPush(d,-dy,dx)||wouldPush(d,dy,-dx);
+  // a turning point: pressed really near one, and a push the other way does not move it either
+  if(i.s!==AIR&&symmetryMarks(i.s).turns.some(({p})=>{const q=PT(M,...ap(i.t,...p));return Math.hypot(q[0]-i.at[0],q[1]-i.at[1])<=Math.max(12,R/4);})&&!across())
+    return 'This is a turning point. It stays put; push beside it.';
+  // along the side pressed, and across it would have moved something
+  if(i.dir&&Math.min(i.other,i.mirror)<=R){
+    const pts=i.dir.map(p=>PT(M,...ap(i.t,...p)));let k=0;
+    pts.forEach((q,n)=>{if(Math.hypot(q[0]-i.at[0],q[1]-i.at[1])<Math.hypot(pts[k][0]-i.at[0],pts[k][1]-i.at[1]))k=n;});
+    const a=pts[Math.max(0,k-6)],b=pts[Math.min(pts.length-1,k+6)],ux=b[0]-a[0],uy=b[1]-a[1],l=Math.hypot(ux,uy),len=Math.hypot(dx,dy);
+    if(l&&Math.abs(dx*ux+dy*uy)>Math.abs(dx*uy-dy*ux)&&(wouldPush(d,-uy/l*len,ux/l*len)||wouldPush(d,uy/l*len,-ux/l*len)))return 'Push across the edge, not along it.';
+  }
+  return 'Nothing moved. Try a longer push.';
+}
 // d: the stroke just ended, up: where the pointer let go, told: another message has already said what happened
 function pushSays(d,up,told,moved){
   const i=d.info;if(!i||tour||told||d.saidMin||d.saidStrip||isLocked())return;
   if(!moved){
     if(d.kind!=='push'||Math.hypot(up[0]-i.at[0],up[1]-i.at[1])<8)return;
-    const M=screen(),R=pushRadius(M);
-    if(i.mirror<=R&&i.mirror<=i.other+1){say('This side is on a mirror, so it stays straight.'+(lightSides(i)?' Try another side.':''));return;}
-    if(i.s!==AIR&&symmetryMarks(i.s).turns.some(({p})=>{const q=PT(M,...ap(i.t,...p));return Math.hypot(q[0]-i.at[0],q[1]-i.at[1])<=R;})){say('This is a turning point. It stays put; push beside it.');return;}
-    say('Nothing moved. Push from an edge, or a bit further.');return;
+    say(whyStill(d,i,up));return;
   }
   const key=S.sym+'|'+S.count;
   // (a strip's free top and bottom have no partner and change the tile's size: nothing is said there)
   if(lineSeen.has(key)||G.strip&&(!i.g||tileCells(S)!==tileCells(d.start)))return;
-  lineSeen.add(key);
+  lineSeen.add(key);lingerOn(d);
   say(S.count===2&&tileCells(S,0)!==tileCells(d.start,0)?'What one shape gains, the other gives up.':'Add here, and the same amount comes off there. Your tile stays the same size.');
 }
 // ---------- curves: the tile outline as smooth curves with points and handles ----------
@@ -11190,7 +11242,41 @@ const slots={};
 // Get mine back (phase 20b): while a kind picked in the Repeat list is being set up, the design that was on screen
 let mineBefore=null;
 // the design on screen, worth bringing back if it is not a plain untouched one
-const mineNow=()=>({sym:S.sym,count:S.count,t:copy(S),...viewNow(),work:edited()&&!(untouched()&&!S.paint.some(a=>a)&&!S.art.length)});
+const mineNow=()=>({sym:S.sym,count:S.count,t:copy(S),...viewNow(),work:!plainNow()});
+// is the tile on screen just as its kind starts: nothing painted, and the shape of a fresh one (or of an untouched pair)
+function plainNow(){
+  if(S.art.length||S.paint.some(a=>a))return false;
+  if(!edited()||untouched())return true;
+  if(S.curve)return false;
+  const keep=S,was=pristine,detail=$('detail').value;fresh(keep.N,keep.sym,keep.count);
+  const f=S;S=keep;pristine=was;$('detail').value=detail;setup(keep.N,keep.sym,keep.tall);cache=null;
+  return f.sym===keep.sym&&f.tall===keep.tall&&f.s.every((v,k)=>v===keep.s[k]&&same(f.h[k],keep.h[k]));
+}
+// The button Get mine back sits beside Undo, or in the top row of the Repeat list while that is open
+function mineSync(){
+  const b=$('mineBack');if(!b)return;
+  if(lastMade&&!aperOn()&&!plainNow())lastMade=null;
+  b.hidden=!lastMade||!!tour||aperOn();
+  const list=!$('repPop').hidden,home=list?$('repPop').querySelector('header'):$('undoPill');
+  if(b.parentNode!==home)home.insertBefore(b,list?home.lastElementChild:null);
+}
+function mineBack(){
+  const m=lastMade;if(!m)return;
+  slots[m.count+m.sym]={t:m.t,angle:m.angle,stretch:m.stretch};say('');
+  if(m.sym===S.sym&&m.count===S.count){const before=copy(S);before.view=viewNow();load(m.t);fitSet(m);remember(before);refresh();}
+  else symChange(m.sym,m.count);
+  lastMade=null;showMode();mineSync();
+  if(!$('repPop').hidden)repSync();
+}
+$('mineBack').onclick=mineBack;
+// A few Tabs at most: one Tab from the kind just picked (or from the Repeat button) reaches it, and Tab from it goes on from there
+let mineFrom=null;
+addEventListener('keydown',e=>{
+  const b=$('mineBack');if(e.key!=='Tab'||e.shiftKey||b.hidden||tour)return;
+  const t=e.target,list=!$('repPop').hidden;
+  if(t===b){if(mineFrom&&mineFrom.offsetParent)mineFrom.focus();mineFrom=null;}
+  else if(list?t.matches('#repList [data-rep]')&&t.dataset.rep===repNow():t===$('repeatBtn')){e.preventDefault();mineFrom=t;b.focus();}
+},true);
 // cameFrom: the one-tile or two-tile design an exact pattern (02d) was opened from, so One tile / Two tiles lead back to it
 let cameFrom=null;
 $('sym').onchange=()=>symChange($('sym').value,S.count>2?1:S.count);
@@ -11199,26 +11285,23 @@ function symChange(v,count){
   const mine=mineBefore||mineNow();
   if(isFixedSym(v)&&!G.fixed)cameFrom={count:S.count,sym:S.sym};
   const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);before.view=viewNow();
-  slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch'),plain:!edited()};
+  slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch'),plain:plainNow()};
   if(kept){load(kept.t);if(kept.plain)pristine=copy(S);}else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square
   if(!isFree(v))setSlider('angle',GRID.angle);else if(kept)setSlider('angle',kept.angle);else if(!wasFree)setSlider('angle',90);
   // the same for Stretch: a kept tile gets its stretch back; coming from a kind that cannot stretch, it starts at 1
   if(!stretchy(v))setSlider('stretch',1);else if(kept)setSlider('stretch',kept.stretch||1);else if(!wasStretchy)setSlider('stretch',1);
-  syncAngle();remember(before);refresh();
-  say(kept?'Your earlier tile for this type is back.':'');
-  if(!kept&&mine.work&&!tour)offerMine(mine);
+  syncAngle();
+  // an untouched tile kept from before counts as a fresh one: nothing of the person's is "back"
+  const blank=!kept||kept.plain,held=mineHold;
+  mineHold=true;remember(before);mineHold=held;
+  if(!blank)lastMade=null;else if(mine.work)lastMade=mine;
+  refresh();
+  say(!blank?'Your earlier tile for this type is back.':mine.work&&!tour?'New kind, fresh shape. Yours is safe.':'');
 }
-// A fresh tile has just taken the place of one with work on it: say it is safe, with a button that brings it back through
-// symChange (shape, paint, layers, angle and stretch). It goes after about ten seconds, or when the new tile is changed.
-function offerMine(mine){
-  sayButton('New kind, fresh shape. Yours is safe.','Get mine back','Go back to the tile you had, as it was',()=>{
-    slots[mine.count+mine.sym]={t:mine.t,angle:mine.angle,stretch:mine.stretch};
-    say('');symChange(mine.sym,mine.count);showMode();
-  },10000);
-}
-$('detail').onchange=()=>{const before=copy(S);if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);refresh();return;}{
+$('detail').onchange=()=>{const before=copy(S);mineHold=plainNow();   // (another detail of an untouched tile is no edit: Get mine back stays)
+  if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);mineHold=false;refresh();return;}{
   // scale by the repeat's own length (on Fine sixth turns it does not grow in step with N)
   const old=copy(S),N=+$('detail').value,W0=G.W;
   fresh(N,old.sym,old.count);if(old.tall)S=stripRegrown(S,old.tall);   // (a tall strip keeps its height, 02e)
@@ -11230,7 +11313,7 @@ $('detail').onchange=()=>{const before=copy(S);if(untouched()&&famOf(family.name
   }
   next.paint=old.paint.slice();next.art=artScaled(old.art,r);next.layers=old.layers;next.old=old.old;next.groups=old.groups;
   load(next);tidy();
-}remember(before);refresh();};
+}remember(before);mineHold=false;refresh();};
 $('angle').addEventListener('change',autosave);$('stretch').addEventListener('change',autosave);
 // Angle and Stretch change what shape a tile has on screen but are not Undo steps: a photo covering its tile covers it again quietly
 for(const id of ['angle','angleN','stretch','stretchN'])$(id).addEventListener('change',()=>{refresh();});
@@ -14868,6 +14951,7 @@ const POPS={
   repeat:{box:'repPop',btn:'repeatBtn',take:()=>[]}};
 function popOpen(name,open){
   const d=POPS[name],p=$(d.box),btn=$(d.btn);if(open===undefined)open=p.hidden;if(p.hidden===!open)return;
+  if(name==='repeat')queueMicrotask(mineSync);   // (20b: the button moves into the list's top row and back)
   if(open)popsClose();
   p.hidden=!open;pressed(btn,open);btn.setAttribute('aria-expanded',open);
   if(!open){
@@ -15090,7 +15174,7 @@ function oneTileOnly(sym){const g=gridOf(sym),a=g.groups[sym](g.sizes[0]);return
 const lockedKind=a=>{const g=gridOf(a);return !!g.groups[a](g.sizes[0]).locked;};
 let repPicking=false;
 function pickRepeat(key){
-  const [a,b]=key.split(':'),fromFixed=repTab()==='fixed',here=S.count>2?1:S.count;repPeek='';if(key===repNow()){repFilter();return;}repPicking=true;if(!aperOn())mineBefore=mineNow();try{
+  const [a,b]=key.split(':'),fromFixed=repTab()==='fixed',here=S.count>2?1:S.count;repPeek='';if(key===repNow()){repFilter();return;}repPicking=true;if(!aperOn())mineBefore=mineNow();mineHold=true;try{
   if(a==='aper'){if(!aperOn())$('amode').click();if($('akind').value!==b){$('akind').value=b;$('akind').onchange();}syncAkind();}
   else{
     const count=a==='pair'?2:oneTileOnly(a)||(a!=='aper'&&fromFixed&&lockedKind(a))?1:here;
@@ -15098,7 +15182,10 @@ function pickRepeat(key){
     if(a==='pair'){$('family').value=b;pickFamily();}
     else if(a!==S.sym){$('sym').value=a;$('sym').onchange();}
   }
-  }finally{repPicking=false;mineBefore=null;}
+  }finally{repPicking=false;mineHold=false;
+    // (a pair is picked without symChange: the tile it took the place of is on offer too)
+    if(mineBefore&&mineBefore.work&&!aperOn()&&!lastMade&&(S.sym!==mineBefore.sym||S.count!==mineBefore.count)&&plainNow())lastMade=mineBefore;
+    mineBefore=null;mineSync();}
   repSync();
 }
 function repShow(){
@@ -18874,7 +18961,7 @@ function tourStart(again){
     setTool('push');if(own){refresh();showRedo(false);}
     $('tourCard').hidden=false;tourGate=tourPress;
     tour.timer=setInterval(tourTick,TOUR_TICK);
-    tourGo(1);
+    tourGo(1);mineSync();
   }catch(err){console.warn('tour',err);tourEnd();}
 }
 // quiet: something else is taking the screen (New, a file, saving): no message of the tour's own
@@ -18886,9 +18973,10 @@ function tourEnd(quiet){
   $('tourCard').hidden=$('tourDim').hidden=$('tourDot').hidden=true;if(had)document.activeElement.blur();
   if(t.own)try{tourBack(t.own);if(!quiet)say('Your own design is back, just as you left it.');}
   finally{tourHolds=false;}
+  mineSync();
 }
 // something that acts on the design on screen is starting: give them theirs back first
-function tourAway(){if(tour)tourEnd(true);}
+function tourAway(){if(tour)tourEnd(true);lastMade=null;mineSync();}   // (another design: Get mine back goes, 20b)
 // ----- presses and keys, before anything else sees them (00-basics)
 function tourNudge(){const c=$('tourCard');c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge');}
 const tourInside=e=>{const r=tour.rect;return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;};

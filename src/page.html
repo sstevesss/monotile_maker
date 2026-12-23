@@ -154,7 +154,7 @@ body[data-aper] .tiles-only,body:not([data-aper]) .aper-only{display:none!import
 body.one .two{display:none}
 #hex{font-family:ui-monospace,monospace;padding:5px 7px}
 #status{position:fixed;z-index:3;left:calc(50% - 150px);bottom:72px;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100% - 420px));pointer-events:none;text-align:center}
-#status:has([data-offer]){z-index:5}
+#mineBack{white-space:nowrap;min-height:36px;padding:0 10px;font:600 13px/1.2 system-ui,sans-serif;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);cursor:pointer}#mineBack[hidden]{display:none}#undoPill #mineBack{position:absolute;left:0;bottom:calc(100% + 6px);box-shadow:var(--shadow)}
 #status.gone{opacity:0;transition:opacity .6s}
 /* while a stroke is drawn, everything but the artwork fades to a whisper (the switch is under More settings) */
 .pill,#side,#status{transition:opacity .25s}
@@ -452,7 +452,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
   #side #paintBar .sl{flex:1 1 150px}#side #paintBar .sl input[type=range]{flex:1;width:auto;min-width:60px}
   #side #paintBar .sl input[type=number]{display:none}
   #status{left:calc(50% + 26px);top:66px;bottom:auto;max-width:calc(100% - 72px);box-sizing:border-box}#saveState[data-state=failed] .lbl{display:inline}
-  #status button[data-offer]{min-height:44px}
+  #mineBack{min-height:44px}
   #pullUp{flex:none;justify-content:center;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--soft);min-height:44px;font-size:13px}
   /* the low sheet shows the Push/Grow/Carve switch and the sliders first; the hint follows them */
   #toolHint{order:1}.page[data-page=Shape]>:is(label,#soften,#round,.sl:not(.nc)){order:2}
@@ -760,6 +760,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
 <div id="undoPill" class="pill">
   <button id="undo" class="b" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
   <button id="redo" class="b" aria-label="Redo" hidden><svg class="ic"><use href="#i-redo"/></svg></button>
+  <button id="mineBack" title="Go back to the tile you had, as it was" hidden>Get mine back</button>
 </div>
 <div id="viewPill" class="pill">
   <div class="seg tiles-only" id="viewMode" role="group" aria-label="What to show"><button data-view="one">One tile</button><button data-view="all">Whole pattern</button><button data-view="spiral" id="spiralBtn">Curved</button></div>

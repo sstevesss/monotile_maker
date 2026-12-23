@@ -378,7 +378,41 @@ const slots={};
 // Get mine back (phase 20b): while a kind picked in the Repeat list is being set up, the design that was on screen
 let mineBefore=null;
 // the design on screen, worth bringing back if it is not a plain untouched one
-const mineNow=()=>({sym:S.sym,count:S.count,t:copy(S),...viewNow(),work:edited()&&!(untouched()&&!S.paint.some(a=>a)&&!S.art.length)});
+const mineNow=()=>({sym:S.sym,count:S.count,t:copy(S),...viewNow(),work:!plainNow()});
+// is the tile on screen just as its kind starts: nothing painted, and the shape of a fresh one (or of an untouched pair)
+function plainNow(){
+  if(S.art.length||S.paint.some(a=>a))return false;
+  if(!edited()||untouched())return true;
+  if(S.curve)return false;
+  const keep=S,was=pristine,detail=$('detail').value;fresh(keep.N,keep.sym,keep.count);
+  const f=S;S=keep;pristine=was;$('detail').value=detail;setup(keep.N,keep.sym,keep.tall);cache=null;
+  return f.sym===keep.sym&&f.tall===keep.tall&&f.s.every((v,k)=>v===keep.s[k]&&same(f.h[k],keep.h[k]));
+}
+// The button Get mine back sits beside Undo, or in the top row of the Repeat list while that is open
+function mineSync(){
+  const b=$('mineBack');if(!b)return;
+  if(lastMade&&!aperOn()&&!plainNow())lastMade=null;
+  b.hidden=!lastMade||!!tour||aperOn();
+  const list=!$('repPop').hidden,home=list?$('repPop').querySelector('header'):$('undoPill');
+  if(b.parentNode!==home)home.insertBefore(b,list?home.lastElementChild:null);
+}
+function mineBack(){
+  const m=lastMade;if(!m)return;
+  slots[m.count+m.sym]={t:m.t,angle:m.angle,stretch:m.stretch};say('');
+  if(m.sym===S.sym&&m.count===S.count){const before=copy(S);before.view=viewNow();load(m.t);fitSet(m);remember(before);refresh();}
+  else symChange(m.sym,m.count);
+  lastMade=null;showMode();mineSync();
+  if(!$('repPop').hidden)repSync();
+}
+$('mineBack').onclick=mineBack;
+// A few Tabs at most: one Tab from the kind just picked (or from the Repeat button) reaches it, and Tab from it goes on from there
+let mineFrom=null;
+addEventListener('keydown',e=>{
+  const b=$('mineBack');if(e.key!=='Tab'||e.shiftKey||b.hidden||tour)return;
+  const t=e.target,list=!$('repPop').hidden;
+  if(t===b){if(mineFrom&&mineFrom.offsetParent)mineFrom.focus();mineFrom=null;}
+  else if(list?t.matches('#repList [data-rep]')&&t.dataset.rep===repNow():t===$('repeatBtn')){e.preventDefault();mineFrom=t;b.focus();}
+},true);
 // cameFrom: the one-tile or two-tile design an exact pattern (02d) was opened from, so One tile / Two tiles lead back to it
 let cameFrom=null;
 $('sym').onchange=()=>symChange($('sym').value,S.count>2?1:S.count);
@@ -387,26 +421,23 @@ function symChange(v,count){
   const mine=mineBefore||mineNow();
   if(isFixedSym(v)&&!G.fixed)cameFrom={count:S.count,sym:S.sym};
   const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);before.view=viewNow();
-  slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch'),plain:!edited()};
+  slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch'),plain:plainNow()};
   if(kept){load(kept.t);if(kept.plain)pristine=copy(S);}else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square
   if(!isFree(v))setSlider('angle',GRID.angle);else if(kept)setSlider('angle',kept.angle);else if(!wasFree)setSlider('angle',90);
   // the same for Stretch: a kept tile gets its stretch back; coming from a kind that cannot stretch, it starts at 1
   if(!stretchy(v))setSlider('stretch',1);else if(kept)setSlider('stretch',kept.stretch||1);else if(!wasStretchy)setSlider('stretch',1);
-  syncAngle();remember(before);refresh();
-  say(kept?'Your earlier tile for this type is back.':'');
-  if(!kept&&mine.work&&!tour)offerMine(mine);
+  syncAngle();
+  // an untouched tile kept from before counts as a fresh one: nothing of the person's is "back"
+  const blank=!kept||kept.plain,held=mineHold;
+  mineHold=true;remember(before);mineHold=held;
+  if(!blank)lastMade=null;else if(mine.work)lastMade=mine;
+  refresh();
+  say(!blank?'Your earlier tile for this type is back.':mine.work&&!tour?'New kind, fresh shape. Yours is safe.':'');
 }
-// A fresh tile has just taken the place of one with work on it: say it is safe, with a button that brings it back through
-// symChange (shape, paint, layers, angle and stretch). It goes after about ten seconds, or when the new tile is changed.
-function offerMine(mine){
-  sayButton('New kind, fresh shape. Yours is safe.','Get mine back','Go back to the tile you had, as it was',()=>{
-    slots[mine.count+mine.sym]={t:mine.t,angle:mine.angle,stretch:mine.stretch};
-    say('');symChange(mine.sym,mine.count);showMode();
-  },10000);
-}
-$('detail').onchange=()=>{const before=copy(S);if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);refresh();return;}{
+$('detail').onchange=()=>{const before=copy(S);mineHold=plainNow();   // (another detail of an untouched tile is no edit: Get mine back stays)
+  if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);mineHold=false;refresh();return;}{
   // scale by the repeat's own length (on Fine sixth turns it does not grow in step with N)
   const old=copy(S),N=+$('detail').value,W0=G.W;
   fresh(N,old.sym,old.count);if(old.tall)S=stripRegrown(S,old.tall);   // (a tall strip keeps its height, 02e)
@@ -418,7 +449,7 @@ $('detail').onchange=()=>{const before=copy(S);if(untouched()&&famOf(family.name
   }
   next.paint=old.paint.slice();next.art=artScaled(old.art,r);next.layers=old.layers;next.old=old.old;next.groups=old.groups;
   load(next);tidy();
-}remember(before);refresh();};
+}remember(before);mineHold=false;refresh();};
 $('angle').addEventListener('change',autosave);$('stretch').addEventListener('change',autosave);
 // Angle and Stretch change what shape a tile has on screen but are not Undo steps: a photo covering its tile covers it again quietly
 for(const id of ['angle','angleN','stretch','stretchN'])$(id).addEventListener('change',()=>{refresh();});

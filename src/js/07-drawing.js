@@ -203,7 +203,7 @@ function draw(hoverOnly){
   if(guides&&(!drag||SCULPT[drag.kind])&&!lassoOn&&!spaceHeld&&tool!=='paint'&&!$('morph').checked)drawMirrorMarks(ctx,M);
   if(guides&&!lassoOn&&!spaceHeld&&!$('morph').checked)drawInnerMirrors(ctx,M);
   // 11b2: the sides that can move, lit for a moment, and where a push comes out
-  if(guides&&!$('morph').checked){drawLit(ctx,M);if(drag&&SCULPT[drag.kind])drawPushMarks(ctx,M);}
+  if(guides&&!$('morph').checked){drawLit(ctx,M);if(drag&&SCULPT[drag.kind])drawPushMarks(ctx,M);else if(linger&&linger.sh===shapes())drawPushMarks(ctx,M,linger.d);}
   spdRefTmp=null;
   // Curves: the points, handles and partner sides
   if(tool==='curve'&&guides&&!$('morph').checked&&!isLocked())curveDraw(ctx,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
@@ -228,12 +228,5 @@ const redrawHover=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued
 let sayTimer=0;
 const say=(t,stay)=>{const st=$('status');clearTimeout(sayTimer);st.classList.remove('gone');st.innerHTML='';
   if(!t)return;const s=document.createElement('span');s.textContent=t;st.append(s);spSayPlace();
-  if(!stay)sayTimer=setTimeout(sayFade,Math.min(9000,2500+45*t.length));};
-const sayFade=()=>{const st=$('status');st.classList.add('gone');sayTimer=setTimeout(()=>{st.innerHTML='';st.classList.remove('gone');},650);};
-// A message with one button beside it, for ms (longer while the button is pointed at or has the keyboard)
-const sayButton=(t,label,tip,act,ms)=>{
-  say(t,true);const b=document.createElement('button');b.textContent=label;b.title=tip;b.dataset.offer='1';b.onclick=act;$('status').append(' ',b);
-  const later=()=>{if(b.matches(':hover,:focus-visible'))sayTimer=setTimeout(later,1500);else sayFade();};sayTimer=setTimeout(later,ms);};
-// the offer is taken back once the tile it was made over is changed
-function offerGone(){if($('status').querySelector('[data-offer]'))say('');}
+  if(!stay)sayTimer=setTimeout(()=>{st.classList.add('gone');sayTimer=setTimeout(()=>{st.innerHTML='';st.classList.remove('gone');},650);},Math.min(9000,2500+45*t.length));};
 
