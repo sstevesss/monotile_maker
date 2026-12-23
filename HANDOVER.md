@@ -18,6 +18,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 - **Strips step 2, all seven kinds: pushed 2026-12-23** (the owner, before going to work: "just push stuff as you deem fit"); the owner has not tried it yet. Picky look and fix pass done; full checks 2,183 passed (two parts needed their second run: a loaded computer). To try: Repeat, Strips; push tops; paint a letter; Fit after a tall spike. Weak: three long Carve strokes can cut Sidle and Spinning jump into islands; on a sideways phone a strip's top opens under the bars.
 - **R4a, every pen point and tiles without hairlines: built, tried by the owner ("looks great!") and pushed 2026-12-23.** Full checks 2026-12-23: 1,977 passed, 2 failed; both were the intended change at tile edges (old paintings: no changed pixel further than 1.5 px from an outline; reference re-recorded, the filled-tile limit reworded) and both parts pass now. The never-repeating editor keeps its hairline (CODE-NOTES R4a).
   To try: draw fast curves and straight lines with the pencil, Rope and vine; zoom in where tiles meet.
+- **In hand: strips with no height limit**, plan `reviews/18d-strips-height-plan.md` (owner, 2026-12-23: "start the next phase"). Not to be pushed before the owner says so.
 - **Planned, not started (owner, 2026-12-23):** a first-time tour, ROADMAP phase 24; suggested just before phase 20.
 - **Planned, not started (owner, 2026-12-22):** the lightning review, `reviews/R4b-lightning-review-plan.md`; before phase 21 (owner agreed 2026-12-23).
 

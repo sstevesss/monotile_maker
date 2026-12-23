@@ -129,6 +129,11 @@ with GitHub Pages from `main`.
   from earlier parts are carried over by name, but not what earlier parts did to the page: set up the theme, angle and so on
   yourself. New checks: give them a `# ----- title` line. Parts sharing a page made with `new_page` stay together. A failing
   part is run once more on its own; a NOTE says when it then passed. `--one` runs everything in one browser; `--record...` always does.
+- Speed (2026-12-23, 14 minutes down to 7, same checks): `parts.py` cuts the file once and hands each part over packed (it took 6 s in every part);
+  the check browser runs with `--disable-gpu` (`page_with_hooks(args=...)`; same pixels; `bench.py` does not use it); `undrawn()` leaves out the
+  pictures between the mouse steps of a drag, for checks that go through every kind of repeat and look only at the end (the moves stay real, the
+  last picture is drawn). Not for checks about what is seen during a drag. Compare pictures in the page, never by sending pixels to Python.
+- Between two saved designs use `fresh_page`: it stops the page storing anything after the clearing (a late autosave leaked colours into the next).
 - `python tests/bench.py`: timings (runs without the graphics card). Compare only runs from the same computer; it swings
   about 10%. To judge a refactor, time old and new `index.html` side by side in one browser, alternating, and compare medians
   (keep the old page with `cmd /c "git show HEAD:index.html > file"`; PowerShell's `>` writes UTF-16).

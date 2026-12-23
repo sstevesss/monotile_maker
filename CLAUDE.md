@@ -75,7 +75,7 @@ start of a session and keep it short: finished work goes to `CODE-NOTES.md`, not
 Details (how parts run, re-recording, helpers, mouse positions): `CODE-NOTES.md`, "Checks: working details". Read it before writing or
 re-recording a check.
 - `python tests/check.py word` runs only the parts with that word in their title (`--list` shows them); without a word it runs
-  everything (3-4 minutes on 8 cores, 8-9 on 4). Its first check fails if `index.html` does not match a fresh build of `src/`.
+  everything (about 7 minutes on 8 cores, 2026-12-23; longer when a game or other heavy program runs). Its first check fails if `index.html` does not match a fresh build of `src/`.
   A flaky part (see `HANDOVER.md`) is re-run alone before treating it as real. Changes to notes only need no checks.
 - `python tests/bench.py`: timings; compare only runs from the same computer (it swings about 10%). `python tests/bench_real.py
   gpu|soft|slow` times real drags. Drag frame target: p95 under 16 ms.

@@ -1,12 +1,12 @@
 """Pass/fail safety net. Run:  python tests/check.py
-It runs in parts, several browsers side by side (tests/parts.py; about four minutes). While working on something:
+It runs in parts, several browsers side by side (tests/parts.py; about seven minutes). While working on something:
 python tests/check.py word  runs only the parts with that word in their title (--list shows them), and --one runs everything in
 one browser, as it used to. Every '# ----- title' line in the long middle below starts a part: it opens on an empty page, and gets
 the helpers and values it uses from earlier parts by itself, but not what those did to the page (so set up what a part needs).
 Use  python tests/check.py --record  ONLY after a deliberate change to how pushing behaves, and
      python tests/check.py --record-more  ONLY after a deliberate change to smoothing, the brush, fitting,
      outlines, colours, resizing or how painted art moves (it re-records tests/golden_more.json)."""
-import hashlib, json, math, random, re, sys, urllib.parse
+import contextlib, hashlib, json, math, random, re, sys, urllib.parse
 from common import ROOT, TESTS, page_with_hooks
 
 if "--one" not in sys.argv and not any(a.startswith("--record") for a in sys.argv):
@@ -719,7 +719,8 @@ import build
 check("index.html is up to date with src/ (run python build.py)",
       (ROOT / "index.html").read_bytes().decode("utf-8").replace("\r\n", "\n") == build.build())
 
-with page_with_hooks(HOOK) as (page, errors):
+# (--disable-gpu: headless Chromium has no graphics card anyway and imitates one, which takes longer than drawing plainly; same pixels)
+with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     # ----- pushing gives exactly the same result as before
     page.evaluate("localStorage.clear()")
     page.reload()
@@ -1894,6 +1895,16 @@ with page_with_hooks(HOOK) as (page, errors):
     page.reload()
     page.wait_for_timeout(300)
 
+    # Real mouse moves without the pictures in between: used in checks that go through every kind of repeat and only look at the
+    # end of a drag. The app gets the same moves, a step a frame; only drawing waits, and the last picture is drawn before the button goes up.
+    @contextlib.contextmanager
+    def undrawn():
+        page.evaluate("()=>{window.__draw=draw;draw=()=>{};}")
+        try:
+            yield
+        finally:
+            page.evaluate("()=>{draw=window.__draw;draw();}")
+
     def drag():
         box = page.locator("#c").bounding_box()
         # left of the middle and not too far out, so drags stay clear of the panel and the tool strip
@@ -1901,7 +1912,8 @@ with page_with_hooks(HOOK) as (page, errors):
         y = box["y"] + box["height"] / 2 + random.randint(-150, 150)
         page.mouse.move(x, y)
         page.mouse.down()
-        page.mouse.move(x + random.randint(-70, 70) * 0.8, y + random.randint(-70, 70), steps=6)
+        with undrawn():
+            page.mouse.move(x + random.randint(-70, 70) * 0.8, y + random.randint(-70, 70), steps=6)
         page.mouse.up()
 
     # the fine squares (phase 15 step 1), before the others, with the random numbers put back, so the later checks draw what they always drew
@@ -5012,7 +5024,8 @@ with page_with_hooks(HOOK) as (page, errors):
             # drawn right to left: it starts on open canvas, not on the paint tools column (P3), and the canvas keeps the pointer
             page.mouse.move(box["x"] + 480, y)
             page.mouse.down()
-            page.mouse.move(box["x"] + 100, y, steps=40)
+            with undrawn():
+                page.mouse.move(box["x"] + 100, y, steps=40)
             page.mouse.up()
             page.mouse.move(box["x"] + 600, box["y"] + 800)
             bad, edges, art = page.evaluate(ROW, y - box["y"])
@@ -5107,7 +5120,8 @@ with page_with_hooks(HOOK) as (page, errors):
         y = box["y"] + 300.0
         page.mouse.move(box["x"] + 480, y)  # right to left: starts on open canvas, not on the paint tools column (P3)
         page.mouse.down()
-        page.mouse.move(box["x"] + 100, y, steps=40)
+        with undrawn():
+            page.mouse.move(box["x"] + 100, y, steps=40)
         page.mouse.up()
         page.mouse.move(box["x"] + 600, box["y"] + 800)
         pts = page.evaluate(LINE_PTS)
@@ -5124,7 +5138,8 @@ with page_with_hooks(HOOK) as (page, errors):
             sculpt(page)
             page.mouse.move(box["x"] + 250, box["y"] + 330)
             page.mouse.down()
-            page.mouse.move(box["x"] + 280, box["y"] + 290, steps=12)
+            with undrawn():
+                page.mouse.move(box["x"] + 280, box["y"] + 290, steps=12)
             # while the mouse is still down the picture is bent, not the strokes
             during = page.evaluate("()=>[S.art===window.__a0,!!(drag&&drag.field)]")
             # where the line's points will go (points within about a cell of an edge don't count: cells are whole squares or
@@ -5136,13 +5151,12 @@ with page_with_hooks(HOOK) as (page, errors):
                 for(const [dx,dy] of ([[1.2,0],[-1.2,0],[0,1.2],[0,-1.2],[0.85,0.85],[-0.85,-0.85],[0.85,-0.85],[-0.85,0.85]]).map(([a,b])=>[a*(GRID.name==='fine'?2.4:1),b*(GRID.name==='fine'?2.4:1)]))if(key(ownerAt(x+dx,y+dy))!==o0)near=true;S=now;if(near)continue;
                 let q=[x,y];for(const s of steps)q=s(q[0],q[1]);n++;if(key(ownerAt(q[0],q[1]))===o0)same++;}
               S=now;return [n?same/n:1,n];}""")
-            snap = page.evaluate("()=>{guides=false;hover=null;draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;return Array.from(d.filter((_,i)=>i%4===0&&(i>>2)%7===0));}")
+            page.evaluate("()=>{guides=false;hover=null;draw();window.__snap=ctx.getImageData(0,0,cv.width,cv.height).data;}")
             page.mouse.up()
             page.mouse.move(box["x"] + 600, box["y"] + 800)
             if page.evaluate("S.art===window.__a0"):
                 continue  # the push was undone (it would have torn the tile)
-            snap2 = page.evaluate("()=>{guides=false;hover=null;draw();const d=ctx.getImageData(0,0,cv.width,cv.height).data;return Array.from(d.filter((_,i)=>i%4===0&&(i>>2)%7===0));}")
-            differ = sum(abs(a - b) > 60 for a, b in zip(snap, snap2)) / max(1, len(snap))
+            differ = page.evaluate("()=>{guides=false;hover=null;draw();const a=window.__snap,b=ctx.getImageData(0,0,cv.width,cv.height).data;let n=0,t=0;for(let i=0;i<b.length;i+=28){t++;if(Math.abs(a[i]-b[i])>60)n++;}return n/Math.max(1,t);}")
             ok, total = page.evaluate(INKED)
             page.keyboard.press("Control+z")
             back = page.evaluate("S.art===window.__a0")
@@ -5480,11 +5494,12 @@ with page_with_hooks(HOOK) as (page, errors):
         page.evaluate("setSlider('pen',3);setSlider('op',100);setSlider('steady',0);setSlider('soft',50);setSlider('esoft',0);"
                       "setSlider('density',100);$('rainbow').checked=false;setInk('#000000')")
 
-    def pmoves(points, steps=20):
+    def pmoves(points, steps=20, drawn=True):
         page.mouse.move(X + points[0][0], Y + points[0][1])
         page.mouse.down()
-        for x, y in points[1:]:
-            page.mouse.move(X + x, Y + y, steps=steps)
+        with contextlib.nullcontext() if drawn else undrawn():
+            for x, y in points[1:]:
+                page.mouse.move(X + x, Y + y, steps=steps)
         page.mouse.up()
         page.mouse.move(X + 600, Y + 800)
 
@@ -8325,7 +8340,12 @@ with page_with_hooks(HOOK) as (page, errors):
     # ----- paint update P9h: magic strokes (Vine, a Braid pattern brush) cross tile edges without a seam, in every kind of
     # repeat, one and two tiles: every pixel column along the stroke changes somewhere within its width
     BAND = """(y)=>{guides=false;hover=null;draw();const k=window.devicePixelRatio||1;
-      return Array.from(ctx.getImageData(Math.round(110*k),Math.round((y-9)*k),Math.round(360*k),Math.round(18*k)).data);}"""
+      return ctx.getImageData(Math.round(110*k),Math.round((y-9)*k),Math.round(360*k),Math.round(18*k));}"""
+    # how many pixel columns of the band did not change (compared in the page: sending the pictures over took longer than drawing them)
+    BAND_MISS = """(y)=>{const a=window.__band,b=(%s)(y),W=b.width,H=b.height;let miss=0;
+      for(let x=0;x<W;x++){let hit=false;for(let r=0;r<H&&!hit;r++){const i=4*(r*W+x);
+        hit=Math.abs(a.data[i]-b.data[i])+Math.abs(a.data[i+1]-b.data[i+1])+Math.abs(a.data[i+2]-b.data[i+2])>30;}if(!hit)miss++;}
+      return miss;}""" % BAND
     mseams = []
     mkinds = page.evaluate("GRIDS.filter(g=>g.name!=='fixed'&&!g.strip).flatMap(g=>Object.keys(g.groups).map(s=>[s,g.sizes[0],!!g.groups[s](g.sizes[0]).plain]))")
     for sym, n, inner in mkinds:
@@ -8344,15 +8364,9 @@ with page_with_hooks(HOOK) as (page, errors):
                     if page.is_visible("#galClose"):
                         page.click("#galClose")
                 page.evaluate("setSlider('pen',12);setInk('#123456')")
-                before = page.evaluate(BAND, 300)
-                pmoves([(480, 300), (100, 300)], 40)
-                after = page.evaluate(BAND, 300)
-                k = page.evaluate("window.devicePixelRatio||1")
-                W, H = round(360 * k), round(18 * k)
-                miss = 0
-                for x in range(W):
-                    if not any(sum(abs(after[4 * (r * W + x) + c] - before[4 * (r * W + x) + c]) for c in range(3)) > 30 for r in range(H)):
-                        miss += 1
+                page.evaluate(f"(y)=>{{window.__band=({BAND})(y);}}", 300)
+                pmoves([(480, 300), (100, 300)], 40, drawn=False)
+                miss, k = page.evaluate(BAND_MISS, 300), page.evaluate("window.devicePixelRatio||1")
                 if miss > 2 * k or page.evaluate("S.art.length") == 0:
                     mseams.append([sym, count, brush, miss])
     check(f"P9h: Vine and Braid strokes cross tile edges without a seam in every kind of repeat, one and two tiles ({len(mkinds)} kinds)",
@@ -8851,7 +8865,7 @@ with page_with_hooks(HOOK) as (page, errors):
         page.evaluate("setSlider('pen',2)")
         for j in range(4):
             y0 = 340 + j * 110
-            pmoves([(170 + i * 22, y0 + 40 * math.sin(i / 2 + j)) for i in range(16)], 3)
+            pmoves([(170 + i * 22, y0 + 40 * math.sin(i / 2 + j)) for i in range(16)], 3, drawn=False)
         page.keyboard.press("t")
         res = []
         for j in range(2):
@@ -8992,9 +9006,10 @@ with page_with_hooks(HOOK) as (page, errors):
     got = {}
 
     def fresh_page(storage=None):
-        page.evaluate("localStorage.clear()")
-        for key, value in (storage or {}).items():
-            page.evaluate("([k,v])=>localStorage.setItem(k,v)", [key, value])
+        # in one go, and nothing may be stored after it: on a busy computer the delayed autosave of the design before came in
+        # between the clearing and the reload, and its colours turned up in the next one
+        page.evaluate("""s=>{localStorage.clear();for(const [k,v] of Object.entries(s))localStorage.setItem(k,v);
+          Storage.prototype.setItem=()=>{};}""", storage or {})
         page.reload()
         page.wait_for_timeout(500)
 
@@ -12917,8 +12932,9 @@ with page_with_hooks(HOOK) as (page, errors):
         p, q = st_at(*a), st_at(*b)
         page.mouse.move(*p)
         page.mouse.down()
-        for i in range(1, steps + 1):
-            page.mouse.move(p[0] + (q[0] - p[0]) * i / steps, p[1] + (q[1] - p[1]) * i / steps)
+        with undrawn():
+            for i in range(1, steps + 1):
+                page.mouse.move(p[0] + (q[0] - p[0]) * i / steps, p[1] + (q[1] - p[1]) * i / steps)
         page.mouse.up()
         page.wait_for_timeout(30)
 

@@ -6,7 +6,7 @@ by looking at the names in it. A part that really needs the page as an earlier o
   python tests/check.py blur export     only the parts with one of these words in their title (quick, while working on something)
   python tests/check.py --list          the parts and how long each took last time
   python tests/check.py --one           everything in one go, in one browser, in the order of the file (slow)"""
-import ast, concurrent.futures, functools, json, os, pathlib, re, subprocess, sys, tempfile, time
+import ast, concurrent.futures, functools, json, os, pathlib, pickle, re, subprocess, sys, tempfile, threading, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 CHECK = HERE / "check.py"
@@ -129,13 +129,21 @@ def need(body, own):
     return sorted(pulled), names
 
 
-def run_part(i):
-    """in a process of its own: check.py with only part i in the middle"""
-    cut, body, middle, tree = parts()
+def part_tree(i, cut, body, middle, tree):
+    """check.py's program with only part i in the middle, packed up. Cutting the file takes seconds, so it is done once, by the
+    process that hands out the parts, and not again by each of them."""
     own = cut[i][2]
     start = ast.parse("page.evaluate(\"localStorage.clear();localStorage.setItem('monotile-hello','1')\")\npage.reload()\npage.wait_for_timeout(300)\n").body if i else []
     middle.body = start + [body[k] for k in need(body, own)[0]] + [body[k] for k in own] + [body[-1]]
     ast.fix_missing_locations(tree)
+    packed = pickle.dumps(tree)
+    middle.body = body
+    return packed
+
+
+def run_part(file):
+    """in a process of its own: the part packed in this file"""
+    tree = pickle.loads(pathlib.Path(file).read_bytes())
     sys.argv = [str(CHECK), "--one"]
     sys.path.insert(0, str(HERE))
     exec(compile(tree, str(CHECK), "exec"), {"__name__": "__main__", "__file__": str(CHECK)})
@@ -145,7 +153,7 @@ sys.stdout.reconfigure(errors="replace")  # an arrow in a message must not stop 
 
 
 def main(words, workers=None):
-    cut = parts()[0]
+    cut, *rest = parts()
     old = json.loads(SEED.read_text()) if SEED.exists() else {}
     old.update(json.loads(TIMES.read_text()) if TIMES.exists() else {})
     if "--list" in words:
@@ -161,9 +169,16 @@ def main(words, workers=None):
     t0 = time.time()
     env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
 
+    folder = tempfile.TemporaryDirectory(prefix="monotile-parts-")
+    packing = threading.Lock()   # (packing a part puts it in the one tree for a moment)
+
     def one(i):
         t = time.time()
-        p = subprocess.run([sys.executable, str(HERE / "parts.py"), "--part", str(i)], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+        file = pathlib.Path(folder.name) / f"{i}.pickle"
+        if not file.exists():
+            with packing:
+                file.write_bytes(part_tree(i, cut, *rest))
+        p = subprocess.run([sys.executable, str(HERE / "parts.py"), "--part", str(file)], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
         return i, p, time.time() - t
 
     ok, bad, again = set(), [], []
@@ -209,6 +224,6 @@ def main(words, workers=None):
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--part"]:
-        run_part(int(sys.argv[2]))
+        run_part(sys.argv[2])
     else:
         sys.exit(main(sys.argv[1:]))
