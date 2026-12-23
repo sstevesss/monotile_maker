@@ -15853,7 +15853,7 @@ $('xKinds').onkeydown=e=>{
   if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();
   const l=xKinds(),i=l.findIndex(b=>b.dataset.x===xKind),n=l[(i+(e.key==='ArrowDown'||e.key==='ArrowRight'?1:l.length-1))%l.length];
   if(xClosed(n.dataset.x))return;xKind=n.dataset.x;xShow();n.focus();};
-$('xSize').onchange=()=>{xPick[xKind]=$('xSize').value;xPreview();};
+$('xSize').onchange=()=>{xPick[xKind]=$('xSize').value;xKeep();xPreview();};
 $('xSp').onclick=e=>{const b=e.target.closest('[data-xsp]');if(!b)return;xSpiral=b.dataset.xsp==='spiral';xShow();};
 $('x3d').onclick=e=>{const b=e.target.closest('[data-solid]');if(!b)return;xSolid=b.dataset.solid==='1';xShow();};
 $('xOpts').addEventListener('input',xPreview);$('xOpts').addEventListener('change',xPreview);

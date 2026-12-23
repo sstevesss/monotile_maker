@@ -14125,6 +14125,20 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
 
+    # -- Size is kept as soon as it is picked
+    page.evaluate("openExport()")
+    page.click('[data-x="hidden"]')
+    page.wait_for_timeout(300)
+    page.select_option("#xSize", index=1)
+    picked = page.evaluate("$('xSize').value")
+    page.reload()
+    page.wait_for_timeout(600)
+    page.evaluate("openExport()")
+    page.wait_for_timeout(400)
+    kept = page.evaluate("[xKind,$('xSize').value]")
+    check("hidden: Size picked without saving a picture is still there after a reload", picked != "screen" and kept == ["hidden", picked], [picked, kept])
+    close_export(page)
+
     # -- words on narrow and wide pictures: broken over lines when that makes the letters bigger, less clearance when narrow
     words = page.evaluate("""()=>{const run=(W,H,P,t)=>{hpSet.hide='word';hpSet.word=t;const plan=hpPlan(W,H,P,0.76),s=hpShape(null,plan),m=hpMask(s,plan,1),d=m.getContext('2d').getImageData(0,0,m.width,m.height).data;
           let x0=1e9,x1=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>127){const x=(i/4)%m.width;x0=Math.min(x0,x);x1=Math.max(x1,x);}
