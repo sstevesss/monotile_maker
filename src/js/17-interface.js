@@ -192,6 +192,7 @@ keepSwitch('minSize','monotile-minsize');
 // Mirror marks (the small M on mirror edges) and ghost cursors while painting (P4)
 keepSwitch('ghosts','monotile-ghosts',()=>redraw());
 keepSwitch('mirrorMarks','monotile-mirrors',()=>redraw());
+keepSwitch('pushShow','monotile-pushshow',()=>redraw());
 // One tile view: the shown tile (copy I) whose outline comes within r screen pixels of screen point at, or null
 function shownNear(at,r){
   const M=screen();let best=null,bd=r*r;
@@ -217,18 +218,21 @@ function finish(){
   if(d.kind==='size'){redraw();return;}  // P9j: resizing changes nothing else
   if(d.kind==='curve'){curveUp(d);return;}
   if(d.kind==='draw')paintUp(d);
+  let told=false;
   if(d.kind==='push'&&$('one').checked&&changed(d.start)){
-    if(!tidy()||G.strip&&stripTouch()){load(d.orig||d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
-    else if(d.sizes&&tooSmall(minCells(),d.sizes)){load(d.orig||d.start);say(MIN_SAY);}
+    if(!tidy()||G.strip&&stripTouch()){load(d.orig||d.start);told=true;say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
+    else if(d.sizes&&tooSmall(minCells(),d.sizes)){load(d.orig||d.start);told=true;say(MIN_SAY);}
     else if(d.field){cache=null;pushPaint(d.start,d.field);S.art=artPushed(d.start.art,d.field);}
   }
   // Grow and Carve leave the art where it is: cells a tile gains take the nearest colour, cells it loses take
   // their art with them (Push is the tool that moves art along)
   if((d.kind==='add'||d.kind==='remove')&&S.s.some((v,k)=>v!==d.start.s[k]||!same(S.h[k],d.start.h[k]))){cache=null;pushPaint(d.start,()=>[0,0]);}
+  const moved=d.info&&!cellsSame(S,d.start);
   // (strips: Undo goes back to the state at the press, before any air was added; a drag that changed nothing goes back to it at once)
   if(changed(d.start)){if(d.orig){stripShrink();remember(d.orig);}else remember(d.start);}
   else if(d.orig&&d.orig.tall!==S.tall)load(d.orig);
   refresh();
+  if(d.info&&d.up)pushSays(d,d.up,told,moved);
 }
 // Pen: its pressure sets the size of the pencil, eraser and spray (light 0.4x to firm 1.6x), and a hand
 // resting on the screen while the pen is in use is ignored.
@@ -284,6 +288,7 @@ cv.onpointerdown=e=>{
   let orig=null;if(G.strip&&kind!=='draw'){orig=copy(S);stripRoom();}   // (strips: air to pull into; orig is what Undo goes back to)
   drag={kind,orig,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey};minHit=false;stripHit=false;
   if(spiralOn()){drag.spAt=pos(e);spdAnchor(pos(e));spdTrackStart(pos(e));}
+  if(kind!=='draw'&&SCULPT[kind])drag.info=pushInfo(pos(e),brush,kind);   // (11b2: where the same change comes out)
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
   cache=null;redraw();
@@ -308,6 +313,7 @@ cv.onpointermove=e=>{
   if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld){selAlt=e.altKey;cv.style.cursor=selCursor(hover);selHover(hover);}
   if(drag){
     const g=many?null:toGrid(...hover);
+    if(drag.info)drag.tip=g;
     if(many)many.forEach((m,i)=>{
       const at=m===e?hover:pos(m);if(m.pointerType==='pen')penInfo(m);if(drag.spT)spdTrackMove(at);
       paintMove(toGrid(...at),i<many.length-1,i>0);
@@ -327,6 +333,7 @@ cv.onpointermove=e=>{
 };
 cv.onpointerup=cv.onpointercancel=e=>{
   if(!pointers.delete(e.pointerId))return; // a hand resting on the screen while a pen draws was never counted
+  if(drag&&drag.info&&e.type==='pointerup')drag.up=pos(e);
   if(pinch){if(!pointers.size){if(pinch.ball)spiralKeep();pinch=null;}return;}
   if(lasso){const pts=lasso;lasso=null;lassoOn=false;$('lasso').setAttribute('aria-pressed',false);
     if(e.type==='pointerup'&&pts.length>5)fitOpen(maskFromPoints(pts));redraw();return;}
