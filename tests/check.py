@@ -15197,6 +15197,183 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     tp.context.close()
     check("no errors in the browser console (first-time tour)", not tr_errs, tr_errs[:4])
 
+    # ----- phase 20b (reviews/20b-edges-speak-plan.md): arrows where a push comes out, why nothing moved, Get mine back, Undo after a change of kind, the colouring page's drawing
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    page.reload()
+    page.wait_for_timeout(500)
+    B_SET = """([sym,count])=>{if(tour)tourEnd();setTool('push');$('sym').value=sym;fresh(sizeFor(sym,32),sym,count);$('sym').value=sym;syncAngle();
+      setSlider('angle',isFree(sym)?90:GRID.angle);setSlider('stretch',1);setSlider('zoom',32);setSlider('rot',0);setSlider('brush',6);panX=panY=0;past=[];future=[];cache=null;for(const k in slots)delete slots[k];lineSeen.clear();refresh();say('');draw();}"""
+    # the sides of the middle tile: [x, y] on the page (at the share `at` along the side), the way out, on a mirror
+    B_SIDES = """at=>{const M=screen(),c=cv.getBoundingClientRect(),all=shapes()[0].flatMap(l=>l.pts),mm=P(M,...all.reduce((s,p)=>[s[0]+p[0]/all.length,s[1]+p[1]/all.length],[0,0]));
+      return tileSides().filter(s=>s.s===0).map(side=>{const pts=side.loop.edge||side.loop.pts,m=P(M,...pts[side.idx[Math.round((side.idx.length-1)*at)]]),d=Math.hypot(m[0]-mm[0],m[1]-mm[1])||1;
+        return [c.left+m[0],c.top+m[1],(m[0]-mm[0])/d,(m[1]-mm[1])/d,onMirror(side)];}).filter(s=>document.elementFromPoint(s[0],s[1])===cv&&document.elementFromPoint(s[0]+s[2]*45,s[1]+s[3]*45)===cv);}"""
+
+    def b_set(sym, count=1):
+        page.evaluate(B_SET, [sym, count])
+
+    def b_drag(x, y, dx, dy, during=None):
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + dx, y + dy, steps=6)
+        got = page.evaluate(during) if during else None
+        page.mouse.up()
+        page.wait_for_timeout(60)
+        return page.evaluate("$('status').textContent"), got
+
+    # every kind of repeat with one tile: the second arrow's foot lies on the same tile's edge
+    partners = page.evaluate("""()=>{const out={kinds:0,sides:0,none:0,bad:[]};
+      for(const gr of GRIDS)for(const sym of Object.keys(gr.groups)){const k=gr.groups[sym](gr.sizes[0]);if(k.fixed||k.locked||k.inner)continue;
+        setTool('push');$('sym').value=sym;fresh(sizeFor(sym,32),sym,1);$('sym').value=sym;syncAngle();setSlider('angle',isFree(sym)?90:GRID.angle);setSlider('zoom',32);cache=null;refresh();out.kinds++;
+        const M=screen(),R=pushRadius(M);
+        for(const side of tileSides().filter(s=>s.s===0)){
+          const pts=side.loop.edge||side.loop.pts,p=pts[side.idx[Math.round((side.idx.length-1)*.3)]],at=P(M,...p),i=pushInfo(at,{s:0,t:I},'push');
+          if(!i.g){out.none++;continue;}
+          out.sides++;
+          const q=ap(i.g,...p),loops=shapes()[i.s];let far=1e9;
+          for(const l of loops){const r=l.pts.concat([l.pts[0]]);for(let n=1;n<r.length;n++){const a=ap(i.t,...r[n-1]),b=ap(i.t,...r[n]),dx=b[0]-a[0],dy=b[1]-a[1],u=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy||1)));far=Math.min(far,Math.hypot(q[0]-a[0]-u*dx,q[1]-a[1]-u*dy));}}
+          if(far>.5||same(i.g,I))out.bad.push([sym,far,i.g]);
+        }}
+      return out;}""")
+    check("phase 20b: in every kind of repeat with one tile the second arrow starts on the same tile's edge", partners["kinds"] > 15 and partners["sides"] > 40 and not partners["bad"], partners)
+
+    b_set("p1")
+    x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+    cells = "S.s.filter(v=>!v).length"
+    n0 = page.evaluate(cells)
+    said, marks = b_drag(x, y, nx * 45, ny * 45, "JSON.stringify(pushMarks(screen()))")
+    check("phase 20b: a push shows two arrows, the area stays, and the one line comes after release",
+          marks and len(__import__("json").loads(marks)["arrows"]) == 2 and page.evaluate(cells) == n0
+          and said == "Add here, and the same amount comes off there. Your tile stays the same size.", [marks, said, n0])
+    said, _ = b_drag(x, y, -nx * 20, -ny * 20)
+    check("phase 20b: the line is said once per kind and visit", "amount" not in said, said)
+    b_set("p1", 2)
+    for i, (x, y, nx, ny, _) in enumerate(page.evaluate(B_SIDES, .3)):
+        said, _ = b_drag(x, y, nx * 45, ny * 45)
+        if said:
+            break
+    check("phase 20b: two tiles say what one gains the other gives up", said == "What one shape gains, the other gives up.", said)
+    b_set("p1")
+    x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+    page.evaluate("$('pushShow').checked=false")
+    said, marks = b_drag(x, y, nx * 45, ny * 45, "JSON.stringify(pushMarks(screen()))")
+    page.evaluate("$('pushShow').checked=true")
+    check("phase 20b: with the switch off there are no arrows", marks == "null", marks)
+    for tool in ("add", "remove"):
+        b_set("p1")
+        page.evaluate("t=>setTool(t)", tool)
+        x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+        _, got = b_drag(x, y, nx * 10, ny * 10, "pushMarks(screen()).dots.length")
+        check(f"phase 20b: {tool} shows a dot here and where it comes out", got == 2, got)
+
+    # nothing moved: each line where it is true
+    for sym, count in (("pmg", 1), ("cmm", 1), ("pm", 1), ("p4g", 1), ("pmm", 2)):
+        b_set(sym, count)
+        x, y, nx, ny, _ = next(s for s in page.evaluate(B_SIDES, .5) if s[4])
+        was = page.evaluate("JSON.stringify([S.s,S.h])")
+        said, _ = b_drag(x, y, nx * 30, ny * 30)
+        same_ = page.evaluate("JSON.stringify([S.s,S.h])") == was
+        lit = page.evaluate("lit?lit.list.length:0")
+        check(f"phase 20b: a push on a mirror side ({sym}) moves nothing, says why and lights the sides that can move",
+              same_ and said == "This side is on a mirror, so it stays straight. Try another side." and lit > 0, [same_, said, lit])
+        # every lit side really can move
+        moved = page.evaluate("""()=>{const keep=copy(S),M=screen(),R=pushRadius(M),list=lit.list.slice(),out=[];lit=null;
+          for(const l of list){const i=Math.round((l.length-1)*.3),m=l[i],p=P(M,...m),a=P(M,...l[0]),b=P(M,...l[l.length-1]),len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=[(a[1]-b[1])/len,(b[0]-a[0])/len];
+            out.push([30,-30].some(d=>{const st=copy(S);push(m,toGrid(p[0]+n[0]*d,p[1]+n[1]*d),st,R,M);const r=!cellsSame(S,st);load(keep);cache=null;return r;}));}
+          return out;}""")
+        check(f"phase 20b: every side lit in {sym} can really be pushed", all(moved), moved)
+    b_set("p2")
+    x, y = page.evaluate("""()=>{const c=cv.getBoundingClientRect(),M=screen();return symmetryMarks(0).turns.map(t=>{const p=P(M,...t.p);return [c.left+p[0],c.top+p[1]];}).find(p=>document.elementFromPoint(p[0],p[1])===cv&&document.elementFromPoint(p[0]+30,p[1])===cv);}""")
+    said, _ = b_drag(x, y, 30, 0)
+    check("phase 20b: a push at a turning point says so", said == "This is a turning point. It stays put; push beside it.", said)
+    b_set("p1")
+    mid = page.evaluate("(()=>{const c=cv.getBoundingClientRect(),p=P(screen(),16,16);return [c.left+p[0],c.top+p[1]]})()")
+    page.evaluate("setSlider('brush',2)")
+    said, _ = b_drag(mid[0], mid[1], 30, 0)
+    check("phase 20b: a push that moves nothing in the middle of the tile says so", said == "Nothing moved. Push from an edge, or a bit further.", said)
+    b_set("p1")
+    said, _ = b_drag(mid[0], mid[1], 4, 0)
+    check("phase 20b: a push under 8 px says nothing", said == "", said)
+
+    # Get mine back and Undo: the whole design, with its angle and stretch
+    B_ALL = "JSON.stringify([copy(S),val('angle'),val('stretch')])"
+    import json as _json
+    for sym, count, to, stretch in (("p1", 1, "p6", 1.3), ("p6", 1, "p4", 1), ("p1", 2, "p6", 1), ("p4", 1, "x4612", 1)):
+        b_set(sym, count)
+        x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+        b_drag(x, y, nx * 45, ny * 45)
+        if sym == "p1" and count == 1:
+            page.evaluate("s=>{setSlider('angle',75);setSlider('stretch',s);refresh();draw();}", stretch)
+        mine = _json.loads(page.evaluate(B_ALL))
+        page.evaluate("s=>pickRepeat(s)", to)
+        page.wait_for_timeout(150)
+        fresh_ = _json.loads(page.evaluate(B_ALL))
+        said = page.evaluate("$('status').textContent")
+        btn = page.locator("#status button[data-offer]")
+        ok = btn.count() == 1 and "Yours is safe." in said and bool(btn.get_attribute("title"))
+        if ok:
+            btn.click()
+            page.wait_for_timeout(150)
+        back = _json.loads(page.evaluate(B_ALL))
+        check(f"phase 20b: {sym} ({count}) to {to}: Get mine back returns the same design, angle and stretch", ok and back == mine, [said, mine[1:], back[1:]])
+        b_set(sym, count)
+        x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+        b_drag(x, y, nx * 45, ny * 45)
+        mine = _json.loads(page.evaluate(B_ALL))
+        page.evaluate("s=>pickRepeat(s)", to)
+        page.wait_for_timeout(100)
+        fresh_ = _json.loads(page.evaluate(B_ALL))
+        page.evaluate("undo()")
+        u = _json.loads(page.evaluate(B_ALL))
+        gone = page.locator("#status button[data-offer]").count() == 0
+        page.evaluate("redo()")
+        r = _json.loads(page.evaluate(B_ALL))
+        check(f"phase 20b: {sym} ({count}) to {to}: Undo gives the tile back unslanted, Redo the new one, and the button goes", u == mine and r == fresh_ and gone, [mine[1:], u[1:], fresh_[1:], r[1:], gone])
+    b_set("p1")
+    page.evaluate("s=>pickRepeat(s)", "p6")
+    check("phase 20b: an untouched tile is changed without a word about it", page.locator("#status button[data-offer]").count() == 0, page.evaluate("$('status').textContent"))
+    b_set("p1")
+    x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+    b_drag(x, y, nx * 45, ny * 45)
+    page.evaluate("pickRepeat('p4')")
+    x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+    b_drag(x, y, nx * 45, ny * 45)
+    check("phase 20b: the button goes once the new tile is changed", page.locator("#status button[data-offer]").count() == 0, page.evaluate("$('status').textContent"))
+    # an ordinary step leaves the sliders alone
+    b_set("p1")
+    x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+    b_drag(x, y, nx * 45, ny * 45)
+    page.evaluate("setSlider('angle',70);undo()")
+    check("phase 20b: Undo of an ordinary step does not move the sliders", page.evaluate("val('angle')") == 70, page.evaluate("val('angle')"))
+
+    # the tour says nothing of its own here; exports carry no marks; the colouring page can keep the drawing
+    b_set("p1")
+    page.evaluate("tourStart()")
+    page.wait_for_timeout(500)
+    at = page.evaluate("(()=>{const c=cv.getBoundingClientRect(),p=P(screen(),32,16);return [c.left+p[0],c.top+p[1]]})()")
+    said, _ = b_drag(at[0], at[1], 45, 0)
+    check("phase 20b: nothing is said in the tour", "amount" not in said and "Nothing moved" not in said, said)
+    page.evaluate("tourEnd()")
+    same_ = page.evaluate("""()=>{const a=printCanvas(400,300,false,true).toDataURL();lit={list:[[[0,0],[32,32]]],sh:shapes()};const b=printCanvas(400,300,false,true).toDataURL();lit=null;return a===b;}""")
+    check("phase 20b: no marks in exports", same_)
+    b_set("p4")
+    page.evaluate("()=>{setTool('paint');setPaintTool('pencil')}")
+    mid = page.evaluate("(()=>{const c=cv.getBoundingClientRect(),p=P(screen(),16,16);return [c.left+p[0],c.top+p[1]]})()")
+    b_drag(mid[0] - 30, mid[1] - 20, 60, 30)
+    page.evaluate("setPaintTool('fill')")
+    page.mouse.click(mid[0] + 20, mid[1] - 40)
+    kinds = page.evaluate("S.art.map(r=>r.g.k)")
+    shades = page.evaluate("""()=>{const n=k=>{const c=printCanvas(400,500,true,true,k),d=c.getContext('2d').getImageData(0,0,400,500).data;let dark=0,col=0;
+        for(let i=0;i<d.length;i+=4){if(d[i]<100&&d[i+1]<100&&d[i+2]<100)dark++;if(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>40)col++;}return [dark,col];};
+      const art=S.art,off=n(false),on=n(true);return {off,on,same:S.art===art};}""")
+    check("phase 20b: Keep my drawing adds the lines to the colouring page, no fills, and leaves the design alone",
+          "fill" in kinds and shades["on"][0] > shades["off"][0] * 1.1 and shades["on"][1] == 0 and shades["off"][1] == 0 and shades["same"], [kinds, shades])
+    page.evaluate("openExport()")
+    page.click('[data-x="colouring"]')
+    tick = page.evaluate("[$('xKeepDraw').checked,getComputedStyle($('xKeepDraw').closest('label')).display,$('xKeepDraw').closest('label').title]")
+    check("phase 20b: the tick is on the colouring page, off to start, with a tooltip", not tick[0] and tick[1] != "none" and tick[2], tick)
+    page.evaluate("$('xwin').close()")
+    check("no errors in the browser console (phase 20b)", not errors, errors[:3])
+
     # ----- no hairlines between tiles (R4a job 2): the fills are added ('lighter'), with no line round a tile to hide seams
     page.evaluate("localStorage.clear()")
     page.reload()
