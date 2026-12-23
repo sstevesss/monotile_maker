@@ -1161,4 +1161,13 @@ Spectre also needs a finer thinned outline there (`lighter(x,0.35/(s*k))` leaves
   `tourBack` restores tile, Undo, slots, view, theme, Curved and the never-repeating tab. A new field of a design's view state belongs in both.
 - **Other ways out**: `openNew`, `newDesign`, `openFile`, `openDesigns`, `galleryVersion`, `galleryDuplicate` call `tourAway()` first, so they act on the person's own design. Add it to any new way of replacing or saving the design.
 - The idea note and `touchTip` wait while `tour` is set.
+- **The newcomer's fix pass** (`reviews/24-tour-fixes.md`):
+  - Only a changed shape counts (`tourReshaped`: cells and curves, not paint). A press that ends with nothing changed brings the dim back.
+  - Mirrors: `tourEdges` tries a real push out and in on every side of the middle tile (at two places: a middle can be a turning point) and puts the tile back, about 30 ms on a pick.
+    `tourName` words the ones that move; `#tourDot` rings one. A drag on a side that does not move shows `TOUR_MIRROR`. Nothing is listed by kind.
+  - The list: the pick is taken when a card is clicked (`picked`, or `same`) or the list is closed, so a tab that changes the kind by itself does not skip on. Undo back to `kind0` asks again.
+  - Short screens: `tourFit` moves (if need be shrinks) the view so the tile is free of the bars, `tourUnfit` puts it back unless the person has moved since; `tourList` scrolls the list to its cards. Done again on a resize.
+  - Card: a brush radius clear of the tile (`zone`), off the neighbours where there is room, off the middle of a curved pattern; `.under` fades it while a drag passes.
+  - Low windows have no Curved button: View, then the tick (`#viewSpiral`).
+  - `tourEnd` sets `ideaUsed=0`, so the idea note's minute starts again.
 - Checks: part `first-time tour`.

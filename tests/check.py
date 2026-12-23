@@ -14367,7 +14367,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
       tourPlace();   // (the name of the design coming up moves the buttons beside it: the next look, 150 ms, follows)
       const c=$('tourCard').getBoundingClientRect(),r=tour.rect,bad=[];
       if(c.left<0||c.top<0||c.right>innerWidth+.5||c.bottom>innerHeight+.5)bad.push('card off screen');
-      if(r){const o=Math.max(0,Math.min(c.right,r.right)-Math.max(c.left,r.left))*Math.max(0,Math.min(c.bottom,r.bottom)-Math.max(c.top,r.top));if(o>1)bad.push('card over the lit thing');}
+      if(r){const o=Math.max(0,Math.min(c.right,r.right)-Math.max(c.left,r.left))*Math.max(0,Math.min(c.bottom,r.bottom)-Math.max(c.top,r.top));if(o>1)bad.push('card over the lit thing '+tour.step+tour.phase+' '+JSON.stringify([r,[c.left,c.top,c.right,c.bottom].map(Math.round)]));}
       for(const b of $('tourCard').querySelectorAll('button'))if(!b.hidden){if(!b.title)bad.push('no tooltip '+b.id);if(phone()&&b.getBoundingClientRect().height<43.5)bad.push('small '+b.id);}
       if(r&&tour.el){const e=tour.el.getBoundingClientRect();if(e.left<r.left-1||e.right>r.right+1||e.top<r.top-1||e.bottom>r.bottom+1)bad.push('hole misses the control '+tour.step+tour.phase+' '+JSON.stringify([r,e]));}
       return {step:tour.step,phase:tour.phase,text:$('tourText').textContent,count:$('tourCount').textContent,dim:!$('tourDim').hidden,rect:r,bad};}"""
@@ -14705,6 +14705,172 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     tp.click("#more [data-cmd=tour]")
     tp.wait_for_timeout(500)
     check("first-time tour: a phone's menu starts it, with the sheet put away", tp.evaluate("!!tour&&tour.step===1&&folded()&&!$('tourDim').hidden"), tp.evaluate(TR_NOW))
+    tp.context.close()
+    # the newcomer's list (reviews/24-tour-fixes.md), by number
+    def tr_pull(p, x, y, dx=25, dy=35, look=None):
+        p.mouse.move(x, y)
+        p.mouse.down()
+        p.mouse.move(x + dx, y + dy, steps=6)
+        got = p.evaluate(look) if look else None
+        p.mouse.up()
+        p.wait_for_timeout(450)
+        return got
+
+    TR_SIDE = """i=>{const c=cv.getBoundingClientRect(),e=tour.edges.filter(e=>!e.moves)[i],p=P(screen(),(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2);return [c.left+p[0],c.top+p[1]];}"""
+    TR_DOT = "()=>{const r=$('tourDot').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"
+    tp = tr_page()
+    text1 = tp.evaluate("$('tourText').textContent")
+    tp.evaluate("tourGo(2)")
+    ask = tp.evaluate("$('tourText').textContent")
+    tp.click("#repeatBtn")
+    tr_wait(tp, "tour.phase==='list'")
+    tp.click('#repList section[data-group="Popular"] [data-rep=p1]')
+    tp.wait_for_timeout(450)
+    same = tp.evaluate("[tour.phase,$('tourText').textContent,!$('repPop').hidden]")
+    tabs = []
+    for tab in tp.locator("#repModes button:visible").all():
+        tab.click()
+        tp.wait_for_timeout(350)
+        tabs.append(tp.evaluate("[tour.step,tour.phase,!$('repPop').hidden]"))
+    check("first-time tour fixes 5, 6, 8: a computer is told to press the lit button; picking the kind already in use says so; looking through the list's tabs does not skip ahead",
+          "lit button" in ask and same[0] == "list" and "That is the one you have" in same[1] and same[2] and len(tabs) >= 2 and all(t == [2, "list", True] for t in tabs), [ask, same, tabs])
+    # Undo takes the pick back
+    tp.evaluate("tourEnd();fresh(32,'p1',1);load(S);refresh();tourStart(false);tourGo(2)")
+    tp.click("#repeatBtn")
+    tr_wait(tp, "tour.phase==='list'")
+    tp.click('#repList section[data-group="Popular"] [data-rep=p4]')
+    tr_wait(tp, "tour.phase==='push'")
+    tp.keyboard.press("Control+z")
+    undone = tr_wait(tp, "tour&&tour.phase==='button'&&S.sym==='p1'", 3000)
+    check("first-time tour: Undo after the pick in step 2 goes back to asking for one", undone, tp.evaluate("[tour&&tour.phase,S.sym]"))
+    # every kind of repeat with mirrors
+    kinds = tp.evaluate("GRIDS.flatMap(g=>Object.keys(g.groups)).filter(k=>{const g=gridOf(k),a=g.groups[k](g.sizes[0]);return !a.locked&&!a.fixed&&a.ops.some(o=>o[0]*o[3]-o[1]*o[2]<0)})")
+    got = []
+    for k in kinds:
+        tp.evaluate("tourEnd();spiralSet(false);fresh(32,'p1',1);load(S);refresh();tourStart(false);tourGo(2)")
+        tp.evaluate("k=>pickRepeat(k)", k)
+        if not tr_wait(tp, "tour.phase==='push'"):
+            got.append([k, "no push phase"])
+            continue
+        fixed, name, text = tp.evaluate("[tour.edges.filter(e=>!e.moves).length,tour.name&&tour.name.words,$('tourText').textContent]")
+        row = [k, fixed, name]
+        if fixed:
+            said = tr_pull(tp, *tp.evaluate(TR_SIDE, 0), look="$('tourDim').hidden")
+            after = tp.evaluate("[tour.phase,$('tourText').textContent,!$('tourDim').hidden]")
+            # a push along a mirror side can still shift its corner, and then the copies follow and it is praised
+            row.append(bool(name and name in text and said and after[2] and (after[0] == "done" or "mirror" in after[1])))
+            row.append(after[0])
+            if after[0] != "done":
+                tr_pull(tp, *tp.evaluate(TR_DOT))
+                row.append(tp.evaluate("tour.phase") == "done")
+        got.append(row)
+    stayed = [r for r in got if r[1] and len(r) > 4 and r[4] != "done"]
+    check("first-time tour fix 2: every kind with mirrors names an edge that can be pushed, rings it, and a push there works; a mirror edge says it stays straight and the dim comes back",
+          len(got) >= 15 and all(r[1] != "no push phase" for r in got) and all(r[3] and (len(r) < 6 or r[5]) for r in got if r[1]) and len(stayed) >= 3, got)
+    # a press that changes nothing, paint, and the card out of the way of a drag
+    tp.evaluate("tourEnd();spiralSet(false);fresh(32,'p1',1);load(S);refresh();tourStart(false)")
+    tp.wait_for_timeout(400)
+    e = tp.evaluate(TR_EDGE)
+    mid = tp.evaluate("()=>{const b=tourTileBox();return [(b.left+b.right)/2,(b.top+b.bottom)/2]}")
+    tr_pull(tp, *mid, dx=1, dy=0)
+    nothing = tp.evaluate("[tour.phase,!$('tourDim').hidden,!tour.lifted]")
+    tp.evaluate("setTool('paint');setPaintTool('pencil')")
+    lifted = tr_pull(tp, *mid, look="$('tourDim').hidden")
+    painted = tp.evaluate("[S.art.length>0,tour.step,tour.phase,$('tourText').textContent,!$('tourDim').hidden]")
+    check("first-time tour fixes 1 and 10: a press that changes nothing brings the dim back; a paint stroke earns no praise",
+          nothing == ["do", True, True] and lifted and painted[0] and painted[1:3] == [1, "do"] and "Drag an edge" in painted[3] and painted[4], [nothing, lifted, painted])
+    tp.evaluate("setTool('push')")
+    clear = tp.evaluate("()=>{const b=tourTileBox(),c=$('tourCard').getBoundingClientRect();return [Math.hypot(Math.max(0,b.left-c.right,c.left-b.right),Math.max(0,b.top-c.bottom,c.top-b.bottom)),pushRadius(screen())]}")
+    c = tp.evaluate("()=>{const c=$('tourCard').getBoundingClientRect();return [c.left+c.width/2,c.top+c.height/2]}")
+    under = tr_pull(tp, e["x"], e["y"], c[0] - e["x"], c[1] - e["y"], look="$('tourCard').classList.contains('under')&&getComputedStyle($('tourCard')).pointerEvents==='none'")
+    check("first-time tour fix 4: the card stands a brush clear of the tile, and fades when a drag comes under it until the release",
+          clear[0] >= clear[1] and under and not tp.evaluate("$('tourCard').classList.contains('under')"), [clear, under])
+    # the Curved view's sentence, one for each way of bending
+    tp.evaluate("tourEnd();tourStart(false);tourGo(3)")
+    tp.click("#spiralBtn")
+    tr_wait(tp, "tour.phase==='on'")
+    shapes_ = []
+    for kind, word in (("one", "as a spiral"), ("two", "two centres"), ("rings", "in rings"), ("ball", "on a ball"), ("disc", "in a disc")):
+        tp.click(f'#spBar [data-spkind="{kind}"]')
+        tp.wait_for_timeout(600)
+        t = tp.evaluate("$('tourText').textContent")
+        shapes_.append([kind, word in t and "bar below" in t])
+    check("first-time tour fix 7: step 3 names the shape on screen and says the bar is below", all(s[1] for s in shapes_), shapes_)
+    # the idea note's minute starts again
+    tp.evaluate("tourEnd();tourStart(false);ideaUsed=50000")
+    tp.click("#tourSkip")
+    check("first-time tour fix 13: the idea note's minute starts again when the tour ends", tp.evaluate("ideaUsed") < 2000, tp.evaluate("ideaUsed"))
+    # with work of your own on screen
+    tp.evaluate("tourStart(true)")
+    tp.wait_for_timeout(350)
+    own = tp.evaluate("[$('tourText').textContent,!!tour.own]")
+    tp.evaluate("tourGo(4)")
+    tp.wait_for_timeout(350)
+    done = tp.inner_text("#tourDone")
+    tp.click("#tourDone")
+    check("first-time tour fix 9: with work on screen the first card says it is put aside and not kept, and the last button is Back to my design",
+          own[1] and "put aside" in own[0] and "not kept" in own[0] and done == "Back to my design" and "put aside" not in text1, [own, done])
+    tp.context.close()
+    # low windows: Curved is under View
+    for w, h in ((720, 450), (800, 450)):
+        tp = tr_page(w, h)
+        tp.evaluate("tourGo(3)")
+        tp.wait_for_timeout(450)
+        one = tp.evaluate(TR_NOW)
+        direct = tp.evaluate("!!tourSeen($('spiralBtn'))")
+        if not direct:
+            tp.click("#viewBtn")
+            tr_wait(tp, "tour.phase==='item'")
+        two = tp.evaluate(TR_NOW)
+        tp.click("#spiralBtn" if direct else "#viewSpiral")
+        on = tr_wait(tp, "tour.phase==='on'&&spiralOn()&&$('viewPop').hidden")
+        check(f"first-time tour fix 3: at {w}x{h} step 3 is there and Curved can be reached the way the window offers it",
+              one["step"] == 3 and one["count"] == "3 of 4" and one["dim"] and two["dim"] and on and not one["bad"] and not two["bad"], [direct, one, two, on])
+        tp.context.close()
+    # short screens: only what is free of the bars is lit, and the list shows its choices
+    tp = tr_page(844, 390, True)
+    free = """()=>{const r=tour.rect,b=tourTileBox(),hit=[];for(const id of ['topLeft','topRight','sculptBar','viewPill','undoPill']){const e=tourSeen($(id));if(!e)continue;const q=e.getBoundingClientRect();
+      for(const [n,a] of [['hole',r],['tile',b]])if(Math.min(a.right,q.right)-Math.max(a.left,q.left)>1&&Math.min(a.bottom,q.bottom)-Math.max(a.top,q.top)>1)hit.push(n+' '+id);}return hit;}"""
+    z0 = tp.evaluate("[val('zoom'),panX,panY]")
+    hit = tp.evaluate(free)
+    tp.evaluate("tourGo(2)")
+    tp.click("#repeatBtn")
+    tr_wait(tp, "tour.phase==='list'")
+    seen_cards = tp.evaluate("[...$('repList').querySelectorAll('[data-rep]')].filter(c=>{const r=c.getBoundingClientRect(),p=$('repPop').getBoundingClientRect();return r.width&&r.top<p.bottom-60&&r.bottom>p.top+40}).length")
+    tp.evaluate("tourEnd()")
+    check("first-time tour fix 11: at 844x390 the lit tile is free of the bars, the list opens with choices in sight, and the view is put back",
+          not hit and seen_cards >= 2 and tp.evaluate("[val('zoom'),panX,panY]") == [32, 0, 0], [hit, seen_cards, z0, tp.evaluate("[val('zoom'),panX,panY]")])
+    tp.context.close()
+    # a phone at the Curved step
+    tp = tr_page(390, 844, True)
+    ask = tp.evaluate("(tourGo(2),$('tourText').textContent)")
+    tp.evaluate("tourGo(3)")
+    tp.wait_for_timeout(450)
+    a = tp.evaluate(TR_NOW)
+    tp.click("#moreBtn")
+    tr_wait(tp, "tour.phase==='item'")
+    b_ = tp.evaluate(TR_NOW)
+    tp.click("#more [data-cmd=spiral]")
+    tr_wait(tp, "tour.phase==='on'")
+    tp.wait_for_timeout(500)
+    off = tp.evaluate("()=>{const c=$('tourCard').getBoundingClientRect(),v=cv.getBoundingClientRect(),x=v.left+v.width/2,y=v.top+spFree().cy;return Math.hypot(Math.max(0,c.left-x,x-c.right),Math.max(0,c.top-y,y-c.bottom))}")
+    check("first-time tour fixes 5 and 12: a phone says Press Repeat; in the Curved step the card covers neither the button to press nor the middle of the spiral",
+          "Press Repeat" in ask and not a["bad"] and not b_["bad"] and off > 40, [ask, a["bad"], b_["bad"], off])
+    tp.context.close()
+    # the window resized, or the phone turned, at every step
+    tp = tr_page(390, 844, True)
+    rows = []
+    for what, go in (("push", "tourGo(1)"), ("button", "tourGo(2)"), ("list", "popOpen('repeat')"), ("turned", "popsClose();pickRepeat('p4')"),
+                     ("curved", "tourGo(3)"), ("on", "spiralSet(true)"), ("last", "tourGo(4)")):
+        tp.evaluate(go)
+        tp.wait_for_timeout(500)
+        for w, h in ((844, 390), (390, 844)):
+            tp.set_viewport_size({"width": w, "height": h})
+            tp.wait_for_timeout(700)
+            now = tp.evaluate(TR_NOW)
+            bad = [x for x in now["bad"] if not (what in ("list", "turned") and w > h and x.startswith("card over the lit thing"))]
+            rows.append([what, w, now["step"], now["phase"], bad])
+    check("first-time tour: a phone turned at every step keeps the card on screen and clear of what is lit", all(not r[4] for r in rows), rows)
     tp.context.close()
     check("no errors in the browser console (first-time tour)", not tr_errs, tr_errs[:4])
 
