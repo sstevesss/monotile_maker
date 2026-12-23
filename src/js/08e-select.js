@@ -53,7 +53,7 @@ function affineRecipe(g,A,Lb0){
 // the lattice units copiesIn will look at for these boxes, marked on a small map instead of a Set (same units, same order)
 function unitMask(bs){
   let X0=Infinity,Y0=Infinity,X1=-Infinity,Y1=-Infinity;
-  for(const b of bs){const x0=Math.floor(b[0])-2,y0=Math.floor(b[1])-2,x1=Math.min(Math.ceil(b[2])+2,x0+4*S.N),y1=Math.min(Math.ceil(b[3])+2,y0+4*S.N);
+  for(const b of bs){const x0=Math.floor(b[0])-2,y0=Math.floor(b[1])-2,x1=Math.min(Math.ceil(b[2])+2,x0+4*S.N),y1=Math.min(Math.ceil(b[3])+2,y0+reachY());
     if(x0<X0)X0=x0;if(y0<Y0)Y0=y0;if(x1>X1)X1=x1;if(y1>Y1)Y1=y1;}
   const w=X1-X0+1,h=Y1-Y0+1;
   if(!(w>0&&h>0)||w*h>1e6)return new Set();

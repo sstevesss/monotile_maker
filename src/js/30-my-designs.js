@@ -51,6 +51,7 @@ function galleryThumb(){
   }else{
     const M0=flatScreen(),k=(W/2.4)/(S.N*M0.s),M={a:M0.a*k,b:M0.b*k,c:M0.c*k,d:M0.d*k,s:M0.s*k},mid=S.N/2;
     const midY=G.strip?(G.top+G.bot)/2:mid;M.e=W/2-M.a*mid-M.c*midY;M.f=W/2-M.b*mid-M.d*midY;   // (a jump's row has its middle on the mirror under the tile)
+    stripFitPicture(M,W,W);
     render(c,M,W,W,1,{lines:$('lines').checked});
   }
   return t.toDataURL('image/webp',0.8);

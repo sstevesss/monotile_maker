@@ -5,22 +5,23 @@
 // longer than LINK_MAX characters is left out (the shape, colours and view still go), and the page says so.
 const LINK_MAX=8000,LINK_READ_MAX=400000,LINK_TEXT_MAX=20e6;
 function compactDesign(d){
-  const maps=[],seen=new Map(),idx=[],n=d.s.length;
+  const maps=[],seen=new Map(),idx=[],n=d.h.length/6;   // (a tall strip has no s: h holds its own cells only)
   for(let k=0;k<n;k++){
     const m=d.h.slice(6*k,6*k+6),key=m.join(',');let i=seen.get(key);
     if(i===undefined){i=maps.length;seen.set(key,i);maps.push(m);}idx.push(i);
   }
   let w=1;while(64**w<maps.length)w++;
   const enc=idx.map(i=>{let s='';for(let j=0;j<w;j++){s=IDX[i%64]+s;i=Math.floor(i/64);}return s;}).join('');
-  const {s,h,...rest}=d;return {...rest,c:1,s:s.map(v=>v===AIR?'a':v).join(''),u:maps,i:enc,...(w>1?{w}:{})};
+  const {s,h,...rest}=d;return {...rest,c:1,...(s?{s:s.map(v=>v===AIR?'a':v).join('')}:{}),u:maps,i:enc,...(w>1?{w}:{})};
 }
 // back to the usual s and h; anything odd makes h fail the checks in openProject
 function expandDesign(d){
-  if(typeof d.s!=='string'||typeof d.i!=='string'||!Array.isArray(d.u))throw new Error('bad');
+  const own=d.s===undefined&&d.tall!==undefined;
+  if(!own&&typeof d.s!=='string'||typeof d.i!=='string'||!Array.isArray(d.u))throw new Error('bad');
   const w=d.w||1,idx=[];
   for(let i=0;i<d.i.length;i+=w){let v=0;for(let j=0;j<w;j++)v=v*64+IDX.indexOf(d.i[i+j]);idx.push(v);}
   const {c,u,i,w:_,...rest}=d;
-  return {...rest,s:[...d.s].map(c=>c==='a'?AIR:Number(c)),h:idx.flatMap(k=>Array.isArray(u[k])&&u[k].length===6?u[k]:[NaN])};
+  return {...rest,...(own?{}:{s:[...d.s].map(c=>c==='a'?AIR:Number(c))}),h:idx.flatMap(k=>Array.isArray(u[k])&&u[k].length===6?u[k]:[NaN])};
 }
 const linkB64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};

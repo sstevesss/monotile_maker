@@ -68,6 +68,7 @@ function printCanvas(width,height,blank,fresh){
   M.e=width/2-(cy===mid?(M.a+M.c)*mid:M.a*mid+M.c*cy)+(blank?0:panX*f);M.f=height/2-(cy===mid?(M.b+M.d)*mid:M.b*mid+M.d*cy)+(blank?0:panY*f);
   // drawn fresh: the pattern's smallest shifts are made whole pixels (a change of well under half a pixel per shift), so
   // copies facing the same way look exactly alike and each is drawn once (artFresh)
+  if(blank)stripFitPicture(M,width,height);
   if(fresh)wholePixels(M);
   const x=c.getContext('2d');
   if(blank){x.fillStyle='#fff';x.fillRect(0,0,width,height);}

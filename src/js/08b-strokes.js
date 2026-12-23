@@ -806,10 +806,12 @@ let hue=0;
 const rainbowHex=()=>{hue=(hue+10)%360;return hslHex(hue,0.9,0.55);};
 // how far a B-space length reaches in grid units (at most)
 const gridReach=(B,w)=>{const Bi=invA(B);return w*(Math.hypot(Bi[0],Bi[1])+Math.hypot(Bi[2],Bi[3]))/2+1;};
+// how far down a box of copies is followed: a tall strip's tile is higher than four tiles (02e)
+const reachY=()=>G.strip?Math.max(G.H,4*S.N):4*S.N;
 // every tile copy whose cells lie in a grid box, added to the map seen (key -> {s,t}); the new ones are returned
 // (units: an optional set of lattice units already looked at, skipped, for many overlapping boxes)
 function copiesIn(x0,y0,x1,y1,seen,units,pad=2){
-  const fresh=[];x0=Math.floor(x0)-pad;y0=Math.floor(y0)-pad;x1=Math.min(Math.ceil(x1)+pad,x0+4*S.N);y1=Math.min(Math.ceil(y1)+pad,y0+4*S.N);
+  const fresh=[];x0=Math.floor(x0)-pad;y0=Math.floor(y0)-pad;x1=Math.min(Math.ceil(x1)+pad,x0+4*S.N);y1=Math.min(Math.ceil(y1)+pad,y0+reachY());
   if(G.fixed)return FIXED.copiesIn(x0,y0,x1,y1,seen);  // exact shapes (02d): the copies whose boxes meet the area
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     if(units){
@@ -1520,7 +1522,7 @@ function moveArt(art,fwd,smooth,again){
   };
   const take=(e,got)=>{for(let i=0;i<e.length;i++){const n=e[i];if(stamp[n]!==stroke){stamp[n]=stroke;got.push(cps[n]);}}};
   const reach=(b,got)=>{
-    const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
+    const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+reachY());
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)take(unit(x,y),got);
   };
   // a stroke's pieces overlap a lot: the units they cover are marked on a small map first, then each looked up once
@@ -1528,11 +1530,11 @@ function moveArt(art,fwd,smooth,again){
   const reachAll=(boxes,got)=>{
     let X0=Infinity,Y0=Infinity,X1=-Infinity,Y1=-Infinity;
     for(const b of boxes){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1;
-      if(x0<X0)X0=x0;if(y0<Y0)Y0=y0;const x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);if(x1>X1)X1=x1;if(y1>Y1)Y1=y1;}
+      if(x0<X0)X0=x0;if(y0<Y0)Y0=y0;const x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+reachY());if(x1>X1)X1=x1;if(y1>Y1)Y1=y1;}
     const w=X1-X0+1,h=Y1-Y0+1;
     if(!(w>0&&h>0)||w*h>1e6){for(const b of boxes)reach(b,got);return;}
     if(mask.length<w*h)mask=new Uint8Array(w*h);else mask.fill(0,0,w*h);
-    for(const b of boxes){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+lim);
+    for(const b of boxes){const x0=Math.floor(b[0])-1,y0=Math.floor(b[1])-1,x1=Math.min(Math.ceil(b[2])+1,x0+lim),y1=Math.min(Math.ceil(b[3])+1,y0+reachY());
       for(let y=y0;y<=y1;y++)mask.fill(1,(y-Y0)*w+x0-X0,(y-Y0)*w+x1-X0+1);}
     for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x])take(unit(X0+x,Y0+y),got);
   };

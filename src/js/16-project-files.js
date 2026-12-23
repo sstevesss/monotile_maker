@@ -42,14 +42,38 @@ const NEWER='That file was made by a newer version of Monotile Sculptor. Reload 
 let tileMeta={};
 // pm: nothing = the whole design (files, My designs, the clipboard), with its pictures; 'light' = autosaves and the kept design of the other mode: the ids of the pictures only (they are kept apart, 08k);
 // 'none' = links: the photos are left out
-const project=(pm)=>{const art=pm==='none'?S.art.filter(r=>r.g.k!=='photo'):S.art,T=art===S.art?S:{...S,art};return wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,s:S.s,h:S.h.flat(),pal,paint:S.paint.map(packLayer),...(art.length||!plainLayers(S)?{art:{...artSave(art,!!G.fixed),...layersSave(T)}}:{}),...picFields(art,pm),
+const project=(pm)=>{const art=pm==='none'?S.art.filter(r=>r.g.k!=='photo'):S.art,T=art===S.art?S:{...S,art};return wrapSave('tiles',{N:S.N,sym:S.sym,count:S.count,theme:$('theme').value,...($('theme').value===MY_MIX?{mix:THEMES[MY_MIX]}:{}),straight:$('straight').checked,...(S.tall?tallDesign():{s:S.s,h:S.h.flat()}),pal,paint:S.paint.map(packLayer),...(art.length||!plainLayers(S)?{art:{...artSave(art,!!G.fixed),...layersSave(T)}}:{}),...picFields(art,pm),
   view:{...Object.fromEntries(['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)])),...($('night').checked&&$('nightKeep').checked?{night:1}:{})},...(curveNow()&&S.curve?{curve:curveSave(S.curve)}:{})},spiralOn()?{...tileMeta,spiral:{kind:spiral.kind,m:spiral.m,n:spiral.n,on:true,...spOwn()}}:tileMeta);};   // (in the Spiral view the design is written as left in it, even if it was opened or begun flat)
+// a strip with extra air (S.tall, 02e) writes only the tile's own cells: `own` as runs [first k, length, ...] and `h` for those cells, in that order.
+// The air is not written. (An older page has no `s` to read and refuses the file.) At tall 0 a strip is written as before.
+function tallDesign(){
+  const own=[],h=[];
+  for(let k=0;k<G.K;k++)if(S.s[k]!==AIR){const n=own.length;if(n&&own[n-2]+own[n-1]===k)own[n-1]++;else own.push(k,1);h.push(...S.h[k]);}
+  return {tall:S.tall,own,h};
+}
+// and read back, strictly: the design with s and h for all n base cells
+function tallRead(p,n){
+  const int=Number.isInteger,bad=()=>{throw new Error('bad');};
+  if(p.count!==1||p.s!==undefined||!Array.isArray(p.own)||!p.own.length||p.own.length%2||!Array.isArray(p.h))bad();
+  const s=new Array(n).fill(AIR),h=Array.from({length:n},()=>I);let end=0,at=0;
+  for(let r=0;r<p.own.length;r+=2){
+    const a=p.own[r],len=p.own[r+1];
+    if(!int(a)||!int(len)||a<end||len<1||a+len>n)bad();
+    for(let k=a;k<a+len;k++,at+=6){s[k]=0;h[k]=p.h.slice(at,at+6);}
+    end=a+len;
+  }
+  if(p.h.length!==at)bad();
+  return {...p,s,h:h.flat()};
+}
 // open a tile design (any version); throws if it is not one
 function openProject(saved){
   const w=upgradeSave(saved);if(w.mode!=='tiles')throw new Error('not tiles');
-  const p=w.design,num=v=>Number.isFinite(v)&&Math.abs(v)<1e5,grid=gridOf(p.sym);
+  let p=w.design;const num=v=>Number.isFinite(v)&&Math.abs(v)<1e5,grid=gridOf(p.sym);
   if(!grid||!grid.sizes.includes(p.N))throw new Error('bad');
-  const gr=grid.groups[p.sym](p.N),n=grid.base(p.N,Object.assign(gr,{N:p.N,sym:p.sym})).length;  // as setup() makes it: the fine square grid's base reads the kind of repeat
+  const tall=p.tall===undefined?0:p.tall;  // a strip's extra air (02e)
+  if(p.tall!==undefined&&!(grid.strip&&Number.isInteger(tall)&&tall>=1&&tall<=grid.END))throw new Error('bad');
+  const gr=grid.strip?grid.groups[p.sym](p.N,tall):grid.groups[p.sym](p.N),n=grid.base(p.N,Object.assign(gr,{N:p.N,sym:p.sym})).length;  // as setup() makes it: the fine square grid's base reads the kind of repeat
+  if(tall)p=tallRead(p,n);
   if(gr.fixed){   // an exact pattern (02d): all its shapes, one species each, every map the identity
     if(p.N!==gr.P||p.count!==gr.kinds.length||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every((v,k)=>v===k)||p.h.length!==6*n||!p.h.every((v,i)=>v===[1,0,0,1,0,0][i%6]))throw new Error('bad');
   }else if(![1,2].includes(p.count)||!Array.isArray(p.s)||!Array.isArray(p.h)||p.s.length!==n||!p.s.every(v=>v===0||v===1&&p.count===2||v===AIR&&gr.strip)||p.h.length!==6*n||!p.h.every(num)||gr.strip&&(p.count!==1||!p.s.every((v,k)=>v!==AIR||same(p.h.slice(6*k,6*k+6),I))))throw new Error('bad');
@@ -62,7 +86,7 @@ function openProject(saved){
   {const got=photosCheck(art,pics.size?pics:kept,!!p.picKept);art=got.art;lost=got.lost;}
   if(pics.size)picsAdd(pics);
   if(art.some(r=>!layers.some(L=>L.id===lyOf(r.g))))throw new Error('bad paint');  // every stroke on a layer of the design
-  load({N:p.N,sym:p.sym,count:p.count,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint,art,layers,old,groups});
+  load({N:p.N,sym:p.sym,count:p.count,tall,s:p.s.slice(),h:Array.from({length:n},(_,k)=>p.h.slice(6*k,6*k+6)),paint,art,layers,old,groups});
   // every copy must be one the kind of repeat makes (a Fine sixth turns tile saved by a faulty Detail change, 2026-12-18, was not)
   if(!G.fixed)for(let k=0;k<G.K;k++){const c=GRID.cellAt(...ap(S.h[k],...G.centres[k]));if(lookup(c[0],c[1]).k!==k)throw new Error('bad');}
   if(p.theme===MY_MIX&&Array.isArray(p.mix)&&p.mix.length===4&&p.mix.every(c=>/^#[0-9a-f]{6}$/i.test(c)))keepMix(p.mix);

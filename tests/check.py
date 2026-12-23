@@ -13043,6 +13043,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         # 4. into the limit: drag the bottom edge down again and again; it stops, says so, never errors
         said = False
         info = None
+        page.evaluate("STRIP.END=0")   # (no extra air allowed: the end stop is where the limit used to be; the part below has the real one)
         for i in range(8):
             ys = page.evaluate("shapes()[0].flatMap(l=>l.pts.map(p=>p[1]))")
             if J:   # (the top of a tall tile would end up under the top bars at the opening zoom: look from further off)
@@ -13056,7 +13057,8 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
             if info["touch"] or not info["whole"]:
                 break
         check(f"strips {sym}: pushing on into the next row stops there: no error, the tile whole, no rows touching", info["whole"] and not info["touch"], info)
-        check(f"strips {sym}: and the page says plainly that the tile stops", said, page.evaluate("$('status').textContent"))
+        check(f"strips {sym}: and the page says plainly that the tile stops (end stop set to 0)", said and page.evaluate("S.tall===0"), page.evaluate("$('status').textContent"))
+        page.evaluate("STRIP.END=8")
         while page.evaluate("past.length") > p0:
             page.evaluate("undo()")
         # 5. Grow from the tile out into the air, Carve from the air into the tile, Smooth step, Curves
@@ -13248,6 +13250,215 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("strips: the cards are in the Repeat library (group Strips, between With mirrors and Kaleidoscopes), searchable, and the Find anything list has them", page.evaluate("REP_GROUPS.map(g=>g[0]).join()").find("With mirrors,Strips,Kaleidoscopes") > 0 and
           page.evaluate("cmdAll().filter(c=>c.small.startsWith('Way to repeat')&&/frieze/.test(c.words)).length") == len(STRIPS), page.evaluate("REP_GROUPS.map(g=>g[0]).join()"))
     check("no errors in the browser console (strips)", not errors, errors[:3])
+
+    # ----- strips without a height limit: more air by itself, and nothing on screen changes (phase 18d, reviews/18d-strips-height-plan.md)
+    import base64 as _b64, random as _rnd
+    TL_STATE = "JSON.stringify([S.tall,S.s,S.h])"
+    TL_INFO = """(()=>{const own=G.cells.every(([x,y],k)=>{const o=owner(x,y);return o.s===S.s[k]&&(o.s===AIR||same(o.t,S.h[k]));});
+      const [lo,hi]=stripSpan();return {tall:S.tall,gtall:G.tall,whole:whole(),touch:stripTouch(),pockets:stripPockets().length,own,h:(hi-lo)/S.N,
+      top:Math.min(...shapes()[0].flatMap(l=>l.pts.map(p=>p[1])))/S.N,K:G.K===(G.jump?2+S.tall:3+2*S.tall)*S.N*S.N};})()"""
+    TL_OK = lambda v: v["whole"] and not v["touch"] and not v["pockets"] and v["own"] and v["K"] and v["tall"] == v["gtall"]
+    # the outline and the picture, the same before and after the air changes
+    TL_REGROW = """es=>{const px=()=>{cache=null;outlineMemo=null;draw();draw();return ctx.getImageData(0,0,cv.width,cv.height).data;},O=()=>JSON.stringify(shapes().map(l=>l.map(q=>[q.pts,q.js])));
+      const s0=JSON.stringify([S.s,S.h]),e0=S.tall,p0=px(),o0=O(),bad=[];
+      for(const e of es){S=stripRegrown(S,e);const p=px();let d=0;for(let i=0;i<p.length;i++)if(p[i]!==p0[i])d++;if(d||O()!==o0||!whole()||stripTouch())bad.push([e,d,O()===o0]);}
+      S=stripRegrown(S,e0);cache=null;draw();return {bad,back:JSON.stringify([S.s,S.h])===s0};}"""
+
+    def tl_open(sym, zoom=10, pan=170):
+        page.evaluate("()=>{STRIP.END=8;localStorage.clear();$('sym').value='p1';$('sym').onchange();}")
+        page.evaluate("(sym)=>{setTool('push');$('sym').value=sym;$('sym').onchange();}", sym)
+        page.evaluate("()=>{for(const k in slots)delete slots[k];fresh(S.N,S.sym,1);past.length=0;future.length=0;refresh()}")   # (not the tile an earlier check left)
+        page.evaluate("([z,p])=>{setSlider('zoom',z);panY=p;redraw()}", [zoom, pan])
+
+    def tl_up(by=0.9, steps=8):
+        """drag the highest point of the tile further up by so many tile heights"""
+        # (first the view is moved so that the tip is in the lower middle of the screen: the mouse cannot grab what is off it)
+        page.evaluate("()=>{const M=screen(),y=Math.min(...shapes()[0].flatMap(l=>l.pts.map(p=>p[1])));panY+=cv.clientHeight*0.55-P(M,S.N/2,y)[1];redraw()}")
+        tip = page.evaluate("()=>{let b=null;for(const l of shapes()[0])for(const p of l.pts)if(!b||p[1]<b[1]||p[1]===b[1]&&Math.abs(p[0]-S.N/2)<Math.abs(b[0]-S.N/2))b=p;return b}")
+        st_drag((tip[0], tip[1] + 1), (tip[0], tip[1] + 1 - N * by), steps)
+
+    for sym in STRIPS:
+        tl_open(sym)
+        N = page.evaluate("S.N")
+        J = sym in JUMPS
+        s0, p0 = page.evaluate(TL_STATE), page.evaluate("past.length")
+        states, bad, talls = [s0], [], []
+        for i in range(6):
+            tl_up()
+            v = page.evaluate(TL_INFO)
+            talls.append(v["tall"])
+            if not TL_OK(v):
+                bad.append((i, v))
+            states.append(page.evaluate(TL_STATE))
+        v = page.evaluate(TL_INFO)
+        check(f"tall {sym}: 6 pushes upward by real mouse make the tile {round(v['h'], 1)} tile heights high (air added: {talls}); after each it is whole, one owner per cell, no closed pocket, clear of the edge rows",
+              not bad and v["top"] < -3 and v["tall"] >= 3 and len(set(states)) == 7 and page.evaluate("$('status').textContent!==STRIP_SAY"), [bad[:2], v])
+        if sym in ("p1m1", "p2mm", "p2mg"):
+            xs = page.evaluate("shapes()[0].flatMap(l=>l.pts.map(p=>p[0]))")
+            check(f"tall {sym}: the sides on mirrors are still straight", min(xs) >= -1e-9 and (sym == "p2mg" or max(xs) <= N + 1e-9), [min(xs), max(xs)])
+        same_, wrong = True, []
+        for i in range(5, -1, -1):
+            page.evaluate("undo()")
+            if page.evaluate(TL_STATE) != states[i]:
+                same_ = False
+                wrong.append((i, page.evaluate("[S.tall,past.length]"), json.loads(states[i])[0]))
+        check(f"tall {sym}: Undo goes back through every one exactly, the air with it", same_ and page.evaluate("S.tall===0&&past.length") == p0, [wrong, p0, page.evaluate("[S.tall,past.length]")])
+        for i in range(1, 7):
+            page.evaluate("redo()")
+            same_ = same_ and page.evaluate(TL_STATE) == states[i]
+        check(f"tall {sym}: and Redo forward again", same_)
+        r = page.evaluate(TL_REGROW, [0, 8] if v["tall"] == 0 else [v["tall"] + 1, 8])
+        check(f"tall {sym}: more air or less changes no outline point and no pixel", not r["bad"] and r["back"], r)
+        # no kink where the air went up: the push that made room half way is the push made with the room there from the start
+        k = page.evaluate("""()=>{let n=0;const bad=[];undo();for(const [ax,dy] of [[0.5,-0.9],[0.3,-1],[0.7,-0.6],[0.5,-0.4]]){
+            const start=copy(S),M=screen(),R=pushRadius(M),tip=shapes()[0][0].pts.reduce((a,p)=>p[1]<a[1]?p:a),from=[tip[0],tip[1]+1],to=[tip[0]+(ax-0.5)*S.N,tip[1]+1+dy*S.N];
+            const run=(e,steps)=>{S=stripRegrown(start,e);drag={kind:'push',from,start:S,M,R,sizes:null};S=copy(S);for(let i=1;i<=steps;i++)pushTo([from[0]+(to[0]-from[0])*i/steps,from[1]+(to[1]-from[1])*i/steps]);
+              const got=S.tall;drag=null;S=stripRegrown(S,8);const out=JSON.stringify([S.s,S.h]);return [got,out];};
+            const low=stripMargin(),a=run(low,20),b=run(8,1);if(a[0]>low)n++;if(a[1]!==b[1])bad.push([ax,dy,low,a[0]]);S=stripRegrown(start,start.tall);cache=null;}redo();return {n,bad};}""")
+        check(f"tall {sym}: a drag in 20 small moves that has to make room on the way gives cell for cell the same tile as one move with all the room there ({k['n']} of 4 drags made room)", not k["bad"], k)
+        # a pointer drag that ends back where the tile fits gives the air back
+        page.evaluate("()=>{while(past.length)undo()}")
+        tl_up(0.9)
+        tall1 = page.evaluate("S.tall")
+        check(f"tall {sym}: one push up leaves only the air the tile needs (tall {tall1})", tall1 <= page.evaluate("stripMargin()") <= 2, tall1)
+
+    # Grow, Carve and Smooth step make room too
+    for sym in ("p111", "p2mg", "p11m"):
+        tl_open(sym)
+        N = page.evaluate("S.N")
+        page.evaluate("setTool('add')")
+        st_drag((N / 2, 2), (N / 2, -N * 2.6), 30)
+        v = page.evaluate(TL_INFO)
+        check(f"tall {sym}: Grow by real mouse goes on up past the old limit ({round(-v['top'], 1)} heights above the tile's own square), whole", TL_OK(v) and v["top"] < -2.2 and v["tall"] >= 2, v)
+        page.evaluate("setTool('remove')")
+        page.evaluate("()=>{const M=screen();panY+=cv.clientHeight*0.3-P(M,S.N/2,-S.N*2.4)[1];redraw()}")
+        st_drag((N / 2, -N * 0.5), (N / 2, -N * 3), 60)   # (Carve starts on the tile and takes it away along the stroke)
+        w = page.evaluate(TL_INFO)
+        check(f"tall {sym}: Carve cuts it back and the spare air goes", TL_OK(w) and w["top"] > v["top"] + 1 and w["tall"] < v["tall"], w)
+        page.evaluate("setTool('push')")
+        for i in range(2):
+            tl_up()
+        n0 = page.evaluate("past.length")
+        before = page.evaluate(TL_STATE)
+        page.evaluate("$('soften').click()")
+        v = page.evaluate(TL_INFO)
+        changed_ = page.evaluate("past.length") > n0
+        page.evaluate("undo()") if changed_ else None
+        check(f"tall {sym}: Smooth step on a tall tile is whole, and Undo takes it back exactly", TL_OK(v) and page.evaluate(TL_STATE) == before, [v, changed_])
+
+    # the end stop
+    for sym in ("p111", "p2mm"):
+        tl_open(sym, 10, 260)
+        N = page.evaluate("S.N")
+        said = False
+        page.evaluate("setSlider('zoom',4);panY=300;redraw()")
+        for i in range(16):
+            tl_up(1)
+            if page.evaluate("$('status').textContent===STRIP_SAY"):
+                said = True
+                break
+        v = page.evaluate(TL_INFO)
+        check(f"tall {sym}: the end stop: after {i + 1} drags, {round(v['h'], 1)} heights, the tile stops at 8 extra heights and says so; still whole", said and TL_OK(v) and v["tall"] == 8 and v["top"] < -7, v)
+
+    # paint near the tip, files, links, My designs, and damaged files
+    for sym in ("p111", "p1a1", "p2mg", "p11m"):
+        tl_open(sym)
+        N = page.evaluate("S.N")
+        for i in range(3):
+            tl_up()
+        ink = page.evaluate("""()=>{const P_=shapes()[0][0].pts,y=Math.min(...P_.map(p=>p[1]))+6;const xs=[];for(let x=-S.N;x<2*S.N;x+=0.5)if(stripShown(ownerAt(x,y))&&same(ownerAt(x,y).t,I))xs.push(x);return [xs[Math.floor(xs.length/2)],y]}""")
+        page.evaluate("setTool('paint');setPaintTool('pencil');setInk('#ff00ff')")
+        st_drag((ink[0] - 1.5, ink[1] - 2), (ink[0] + 1.5, ink[1] + 2), 6)
+        page.wait_for_timeout(400)
+        seen = page.evaluate("""([x,y])=>{draw();draw();const M=screen(),d=window.devicePixelRatio||1,out=[];for(const i of instancesBox(x-4*G.W,x+4*G.W,-9*S.N,10*S.N)){const q=P(M,...ap(i.g,x,y));
+            if(q[0]<8||q[1]<8||q[0]>cv.clientWidth-8||q[1]>cv.clientHeight-8)continue;const im=ctx.getImageData(Math.round(q[0]*d)-4,Math.round(q[1]*d)-4,9,9).data;let n=0;for(let k=0;k<im.length;k+=4)if(im[k]>200&&im[k+1]<90&&im[k+2]>200)n++;out.push(n>0);}return out}""", ink)
+        check(f"tall {sym}: paint near the tip, {round((-ink[1]) / N, 1)} heights up, shows on every copy of the tip on screen ({len(seen)})", len(seen) >= 3 and all(seen) and page.evaluate("S.art.length") >= 1, seen)
+        r = page.evaluate(TL_REGROW, [page.evaluate("S.tall") + 1, 8])
+        check(f"tall {sym}: with paint on it, more air changes no pixel", not r["bad"] and r["back"], r)
+        text = page.evaluate("JSON.stringify(project())")
+        o1 = json.loads(text)
+        d = o1["design"]
+        tall = page.evaluate("S.tall")
+        check(f"tall {sym}: the file holds tall, the tile's own cells as runs and their maps, and no air", d["tall"] == tall and tall >= 2 and "s" not in d and len(d["h"]) == 6 * sum(d["own"][1::2]) and o1["v"] == 4, [d.get("tall"), len(d["h"]), len(text)])
+        state = page.evaluate(TL_STATE)
+        page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();}")
+        ok = page.evaluate("t=>openFile(t,'x.json')", text)
+        o2 = page.evaluate("project()")
+        o1["meta"], o2["meta"] = {}, {}
+        check(f"tall {sym}: the file opens as the same design ({len(text)} characters)", ok is True and o1 == o2 and page.evaluate(TL_STATE) == state and TL_OK(page.evaluate(TL_INFO)), ok)
+        link = page.evaluate("async()=>(await shareLink()).url")
+        page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();}")
+        res = page.evaluate("async t=>{const r=await openShared(t);return [r,S.sym]}", link.split("#d=")[1])
+        check(f"tall {sym}: a share link ({len(link)} characters) opens the same design, paint and all", res == [True, sym] and page.evaluate(TL_STATE) == state and page.evaluate("S.art.length") >= 1, res)
+        mine = page.evaluate("""async()=>{galleryFlush();tileMeta={name:''};autosave();await new Promise(r=>setTimeout(r,900));await galleryBusy;const e=galleryDesign();return [localStorage.getItem('monotile'),e.w]}""")
+        page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();}")
+        ok = page.evaluate("t=>openFile(t,'kept')", json.dumps(mine[1]))
+        check(f"tall {sym}: what My designs keeps and what autosave keeps are the same design", ok is True and page.evaluate(TL_STATE) == state and json.loads(mine[0])["design"]["own"] == d["own"], ok)
+        if sym == "p111":
+            def broke(f):
+                b = json.loads(text)
+                f(b["design"])
+                return page.evaluate("t=>openFile(t,'x.json')", json.dumps(b))
+            cases = {"tall 0": lambda d: d.update(tall=0), "tall 9": lambda d: d.update(tall=9), "tall 1.5": lambda d: d.update(tall=1.5), "tall as text": lambda d: d.update(tall="2"),
+                     "no own": lambda d: d.pop("own"), "odd own": lambda d: d["own"].append(3), "own out of order": lambda d: d.update(own=d["own"][2:4] + d["own"][0:2] + d["own"][4:]),
+                     "own overlapping": lambda d: d["own"].__setitem__(2, d["own"][0]), "own past the end": lambda d: d["own"].__setitem__(-1, 10 ** 7), "own of length 0": lambda d: d["own"].__setitem__(1, 0),
+                     "h too short": lambda d: d["h"].pop(), "h not a number": lambda d: d["h"].__setitem__(4, "x"), "a map the repeat does not have": lambda d: d["h"].__setitem__(4, 3),
+                     "s as well": lambda d: d.update(s=[0]), "tall on a plain kind": lambda d: d.update(sym="p1"), "two tiles": lambda d: d.update(count=2)}
+            got = {name: broke(f) for name, f in cases.items()}
+            check(f"tall: {len(cases)} kinds of damaged file are all refused, and the design on screen is kept", not any(got.values()) and page.evaluate(TL_STATE) == state, got)
+        # exports, thumbnail, colouring page: the whole tall tile
+        ex = page.evaluate("""()=>{const f=flat(100),ys=f.parts[0].loops.flat().map(p=>p[1]),xs=f.parts[0].loops.flat().map(p=>p[0]),c=tileCanvas(),all=shapes()[0].flatMap(l=>l.pts.map(p=>p[1]));
+            const edge=(cn)=>{const x=cn.getContext('2d'),w=cn.width,h=cn.height;let n=0;for(const y of [0,1,h-2,h-1]){const d=x.getImageData(0,y,w,1).data;for(let i=0;i<d.length;i+=4)if(d[i]<80&&d[i+3]>200)n++;}return n;};
+            const M0=flatScreen(),p=printCanvas(900,1200,true);
+            return {svg:Math.max(...ys)-Math.min(...ys),want:(Math.max(...all)-Math.min(...all))/S.N*100,canvas:c.height/c.width,shape:(Math.max(...ys)-Math.min(...ys))/(Math.max(...xs)-Math.min(...xs)),cut:edge(p),len:svgText().length}}""")
+        check(f"tall {sym}: the SVG outline and the tile picture hold the whole tile", abs(ex["svg"] - ex["want"]) < 1e-6 and abs(ex["canvas"] - ex["shape"]) < 0.02 * ex["shape"] and ex["len"] > 500, ex)
+        check(f"tall {sym}: the colouring page is drawn small enough that no line runs off the top or bottom", ex["cut"] == 0, ex)
+        fit = page.evaluate("""()=>{$('view').click();const M=screen(),[a,b]=stripExtent(M);const r=[(a+M.f)/cv.clientHeight,(b+M.f)/cv.clientHeight];setView(true);$('view').click();const N_=screen(),[c,d]=stripExtent(N_,true);
+            const one=[(c+N_.f)/cv.clientHeight,(d+N_.f)/cv.clientHeight];setView(false);$('view').click();return [r,one]}""")
+        check(f"tall {sym}: Fit puts the whole tall tile on screen, in Whole pattern and in One tile", all(0 < a and b < 1 for a, b in fit), fit)
+    # tools far up the tile
+    tl_open("p111")
+    N = page.evaluate("S.N")
+    # (a tile two heights taller, its full width, made cell by cell)
+    page.evaluate("()=>{S=stripRegrown(S,3);for(let y=-2*S.N;y<0;y++)for(let x=0;x<S.N;x++)assign(x,y,{s:0,t:I});cache=null;refresh();panY=cv.clientHeight*0.25;redraw()}")
+    spot = page.evaluate("()=>{const y=-S.N*1.7;const o=ownerAt(S.N/2,y);return [S.N/2,y,stripShown(o),S.tall]}")
+    page.evaluate("setTool('paint');setPaintTool('fill');setInk('#ff00ff')")
+    page.mouse.click(*st_at(spot[0], spot[1]))
+    page.wait_for_timeout(400)
+    PINK = """([x,y])=>{draw();draw();const M=screen(),d=window.devicePixelRatio||1,q=P(M,x,y),im=ctx.getImageData(Math.round(q[0]*d)-3,Math.round(q[1]*d)-3,7,7).data;let n=0;for(let k=0;k<im.length;k+=4)if(im[k]>200&&im[k+1]<90&&im[k+2]>200)n++;return n}"""
+    n = page.evaluate(PINK, spot[:2])
+    check("tall: Fill far up the tile (1.7 heights above its square) fills there", spot[2] and page.evaluate("S.art.length") >= 1 and n > 10, [spot, n])
+    page.evaluate("undo()")
+    page.evaluate("setPaintTool('pencil')")
+    st_drag((spot[0] - 7, spot[1] - 7), (spot[0] + 7, spot[1] + 7), 6)
+    page.evaluate("setPaintTool('select')")
+    page.wait_for_timeout(600)
+    page.mouse.click(*st_at(spot[0] - 3, spot[1] - 3))
+    page.wait_for_timeout(150)
+    check("tall: Select picks up a stroke far up the tile", page.evaluate("!!sel&&sel.items.length===1"), page.evaluate("sel&&sel.items.length"))
+    a0 = page.evaluate("JSON.stringify(S.art[0].g.p)")
+    page.wait_for_timeout(600)
+    st_drag((spot[0] - 3, spot[1] - 3), (spot[0] - 3, spot[1] + 5), 6)
+    check("tall: and drags it", page.evaluate("S.art.length===1&&JSON.stringify(S.art[0].g.p)") != a0)
+    page.evaluate("()=>{sel=null;undo();undo()}")
+    page.evaluate("setPaintTool('text')")
+    page.mouse.click(*st_at(spot[0], spot[1]))
+    page.wait_for_timeout(200)
+    page.keyboard.type("Hi")
+    page.evaluate("textDone(true)")
+    page.wait_for_timeout(300)
+    t = page.evaluate("()=>{const r=S.art.find(r=>r.g.k==='text');return r?r.g.o:null}")
+    check("tall: Text put far up the tile lands there", bool(t), t)
+    png = page.evaluate("()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#ff00ff';x.fillRect(0,0,64,64);return c.toDataURL()}")
+    page.evaluate("p=>{setPaintTool('pencil');const M=screen();panX+=cv.clientWidth/2-P(M,...p)[0];panY+=cv.clientHeight/2-P(M,...p)[1];redraw()}", spot[:2])
+    page.set_input_files("#photoIn", files=[{"name": "a.png", "mimeType": "image/png", "buffer": _b64.b64decode(png.split(",")[1])}])
+    page.wait_for_timeout(900)
+    ph = page.evaluate("p=>{const r=S.art.find(r=>r.g.k==='photo');return r?Math.hypot(r.g.o[0]-p[0],r.g.o[1]-p[1]):null}", spot[:2])
+    check("tall: a photo put down with the view far up the tile lands on it there", ph is not None, ph)
+    page.evaluate("()=>{sel=null;setPaintTool('pencil');setTool('push')}")
+    side = page.evaluate("""()=>{const M=screen(),pts=shapes()[0][0].pts,y=-S.N*1.5;let b=pts[0];for(const p of pts)if(Math.abs(p[1]-y)<Math.abs(b[1]-y)&&p[0]<S.N/2)b=p;const q=P(M,...b),h=sideAt(M,q);return [b[1]/S.N,!!h]}""")
+    check("tall: Matching edges answers on a side far up the tile", side[0] < -1 and side[1], side)
+    check("no errors in the browser console (tall strips)", not errors, errors[:3])
 
     # ----- every pen point (R4a): all the positions a pointer reported between two frames go into freehand lines
     page.evaluate("localStorage.clear()")

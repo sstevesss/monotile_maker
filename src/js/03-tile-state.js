@@ -5,6 +5,7 @@
 let S, G, table, lookup;
 function setup(N,sym,tall){
   GRID=gridOf(sym);G=GRID.strip?GRID.groups[sym](N,tall||0):GRID.groups[sym](N);G.N=N;G.sym=sym;  // tall: a strip's extra air (02e)
+  $('zoom').min=$('zoomN').min=G.strip?3:10;  // (a strip's tile may be many tiles high: it can be seen from further off)
   // the detail menu offers this grid's sizes
   const menu=$('detail');
   if(menu.dataset.grid!==GRID.name){menu.dataset.grid=GRID.name;menu.replaceChildren(...GRID.sizes.map(n=>new Option(n,n)));}

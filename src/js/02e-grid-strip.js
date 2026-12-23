@@ -171,13 +171,30 @@ function stripCentre(){
   stripWasJump=jump;stripMidT=null;
   if(val('zoom')===stripAuto||jump&&val('zoom')>stripZoom())stripOpenZoom();
 }
+// How high the row is drawn: [lowest, highest] of M.b*x+M.d*y (screen y without M.f) over the tile and, unless one, its copies in the row
+function stripExtent(M,one){
+  let y0=Infinity,y1=-Infinity;
+  for(const l of shapes()[0])for(const p of l.pts)for(const op of one?[I]:G.ops){const q=ap(op,p[0],p[1]),y=M.b*q[0]+M.d*q[1];if(y<y0)y0=y;if(y>y1)y1=y;}
+  return [y0,y1];
+}
+// A picture of fixed size (colouring page, thumbnail): a tall strip that would be cut off is drawn smaller and in the middle. M changes in place.
+function stripFitPicture(M,width,height){
+  if(!G.strip||!S.tall)return;
+  const [a,b]=stripExtent(M),z=Math.min(1,0.92*height/(b-a));
+  if(a+M.f>=0.04*height&&b+M.f<=0.96*height)return;
+  M.e=width/2+(M.e-width/2)*z;   // what is in the middle column stays there
+  for(const k of ['a','b','c','d','s'])M[k]*=z;
+  M.f=height/2-z*(a+b)/2;
+}
 // Fit on a strip: the row in the middle and all of its height on screen (tall spikes too), with air round it; never closer than the opening view
 function stripFit(){
+  const one=single&&!!S.tall;   // One tile view of a tall strip: the tile itself is fitted
   let y0=Infinity,y1=-Infinity;
-  for(const l of shapes()[0])for(const p of l.pts)for(const op of G.ops){const y=ap(op,p[0],p[1])[1];if(y<y0)y0=y;if(y>y1)y1=y;}
+  for(const l of shapes()[0])for(const p of l.pts)for(const op of one?[I]:G.ops){const y=ap(op,p[0],p[1])[1];if(y<y0)y0=y;if(y>y1)y1=y;}
   const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight;
   setSlider('zoom',Math.min(stripZoom(),Math.floor(100*0.68*ch*S.N/(Math.min(cw,ch)*(y1-y0)*basis(0).d))));
   stripMidT=(y0+y1)/2/S.N;panX=panY=0;
+  if(one){panY=(S.N/2-(y0+y1)/2)*screen().d;redraw();}
 }
 function stripSync(fromFile){
   if(!G||!S)return;
