@@ -16,6 +16,8 @@ function wrapSave(mode,design,meta={}){
   const now=new Date().toISOString();
   return {app:'monotile',v:design&&design.art&&design.art.g&&design.art.g.some(g=>g.k==='text')?6:design&&(design.pics||design.picKept)?5:4,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now,...(mode==='tiles'&&meta.spiral?{spiral:meta.spiral}:{})}};   // meta.spiral (07b): only once the Spiral view was used on this design; an older page ignores it
 }
+// is this saved design a strip? (its ring is read with other limits, 07b)
+function isStripSym(d){const g=d&&gridOf(d.sym);return !!(g&&g.strip);}
 function upgradeSave(o){
   const bad=()=>{throw new Error('bad');},str=v=>typeof v==='string'?v.slice(0,200):null;
   if(!o||typeof o!=='object'||Array.isArray(o))bad();
@@ -24,7 +26,7 @@ function upgradeSave(o){
   if(o.app==='monotile'&&(o.v===6||o.v===5||o.v===4||o.v===3)){
     if(!['tiles','aperiodic'].includes(o.mode)||!o.design||typeof o.design!=='object'||Array.isArray(o.design))bad();
     const m=o.meta&&typeof o.meta==='object'?o.meta:{};
-    return {app:'monotile',v:o.v>=5?o.v:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved),...(o.mode==='tiles'&&spiralRead(m.spiral)?{spiral:spiralRead(m.spiral)}:{})}};
+    return {app:'monotile',v:o.v>=5?o.v:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved),...(o.mode==='tiles'&&spiralRead(m.spiral,isStripSym(o.design))?{spiral:spiralRead(m.spiral,isStripSym(o.design))}:{})}};
   }
   // as before version 3: any other version number reads as version 2, none (or 0) as version 1
   if(o.app==='monotile'&&o.v){const {app,v,...design}=o;return {app:'monotile',v:4,mode:'tiles',design,meta};}

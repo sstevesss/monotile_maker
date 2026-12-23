@@ -13216,14 +13216,14 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.evaluate("localStorage.clear()")
     # closed features: each says one plain sentence and changes nothing
     closed = {}
-    for name, js in (("Two tiles", "document.querySelector('[data-mode=\"2\"]').click()"), ("The Curved view", "spiralSet(true)"), ("Fit my shape", "fitOpen({})"), ("Eight characters", "characters()"),
+    for name, js in (("Two tiles", "document.querySelector('[data-mode=\"2\"]').click()"), ("Fit my shape", "fitOpen({})"), ("Eight characters", "characters()"),
                      ("Take it apart", "apart()"), ("3D files", "openExport();document.querySelector('#xKinds [data-x=\"3d\"]').click()"), ("The print kit", "document.querySelector('#xKinds [data-x=\"kit\"]').click()")):
         page.evaluate("say('');$('xDone').textContent=''")
         before = page.evaluate(ST_STATE + "+S.count")
         page.evaluate(js)
-        closed[name] = [page.evaluate("$('status').textContent+$('xDone').textContent"), page.evaluate(ST_STATE + "+S.count") == before, page.evaluate("document.body.classList.contains('two-mode')||spiral.on||$('fitWin').open||$('apart').open")]
+        closed[name] = [page.evaluate("$('status').textContent+$('xDone').textContent"), page.evaluate(ST_STATE + "+S.count") == before, page.evaluate("document.body.classList.contains('two-mode')||$('fitWin').open||$('apart').open")]
         page.evaluate("if($('xwin').open)$('xwin').close()")
-    check("strips: Two tiles, the Curved view, Fit my shape, Eight characters, Take it apart, 3D files and the print kit are closed, each with its plain sentence and no change",
+    check("strips: Two tiles, Fit my shape, Eight characters, Take it apart, 3D files and the print kit are closed, each with its plain sentence and no change",
           all(name.lower().split()[-1] in v[0].lower() or name.lower() in v[0].lower() for name, v in closed.items()) and all("not ready for strips" in v[0] and v[1] and not v[2] for v in closed.values()), closed)
     kinds = page.evaluate("[...GRIDS.flatMap(g=>Object.keys(g.groups))].filter(s=>gridOf(s).groups[s](gridOf(s).sizes[0]).strip)")
     seen_surprise = set()
@@ -13491,6 +13491,157 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
           all(all(r[1:4]) for r in lh), lh)
     check("strips: changing Detail keeps a tall tile's height and leaves it whole; Fit in One tile view centres the tile and does not shift the whole pattern (all seven kinds)",
           all(r[1] and r[2] for r in dtft), dtft)
+
+    # ----- strips as rings (phase 18d step 3): the Curved view bends a strip into one ring; the seven kinds, real mouse, one row only, saved and reopened
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    page.reload()
+    page.wait_for_timeout(500)
+    RG_ST = "JSON.stringify([S.s,S.h,S.tall])"
+    RG_PIX = """(()=>{const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;return d;})"""
+
+    def rg_at(th, frac=0.5):
+        # a point of the page on the row: angle th from the top, clockwise; frac 0..1 from the tile's top to its bottom
+        return page.evaluate("""([th,frac])=>{const P=spPar(),q=spFromP(P,P.mid,frac*G.N*(stripJump()?2:1)),r=Math.hypot(q[0]-P.mx,q[1]-P.my),b=cv.getBoundingClientRect();
+          return [b.left+P.mx+r*Math.sin(th),b.top+P.my-r*Math.cos(th)];}""", [th, frac])
+
+    def rg_drag(a, b, steps=8):
+        page.mouse.move(*a)
+        page.mouse.down()
+        for i in range(1, steps + 1):
+            page.mouse.move(a[0] + (b[0] - a[0]) * i / steps, a[1] + (b[1] - a[1]) * i / steps)
+        page.mouse.up()
+        page.wait_for_timeout(60)
+
+    device0 = None
+    for sym in ("p111", "p1a1", "p1m1", "p112", "p2mg", "p11m", "p2mm"):
+        page.evaluate("()=>{spiralSet(false);$('sym').value='p1';$('sym').onchange();}")
+        page.evaluate("s=>{setTool('push');$('sym').value=s;$('sym').onchange();}", sym)
+        flat = page.evaluate("[val('zoom'),panX,panY,localStorage.getItem('monotile-spiral')]")
+        page.click("[data-view=spiral]")
+        page.evaluate("()=>{panX=-150;redraw();draw();}")   # (the test panel covers the right 300 px)
+        page.wait_for_timeout(150)
+        bar = page.evaluate("[spiral.on,['spKind','spTwist','spSize','spStyle','spInfo'].every(i=>$(i).hidden),!$('spTops').hidden&&!$('spArms').hidden,$('spArmsL').textContent,+$('spM').textContent,spiral.kind,val('zoom')]")
+        check(f"rings {sym}: the Curved button bends the strip into a ring; the bar has Tiles round and Tops only", bar[:4] == [True, True, True, "Tiles round"] and 12 <= bar[4] <= 48 and bar[5:] == ["rings", 32], bar)
+        for inside in (0, 1):
+            page.evaluate("v=>{spTops(v);spiralSync();redraw();draw();}", inside)
+            tag = "tops inside" if inside else "tops outside"
+            m = page.evaluate("""()=>{let worst=0,n=0,det=1,s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,P=spPar();
+              for(let i=0;i<300;i++){const y=(G.top+rnd()*(G.bot-G.top)),x=rnd()*spiral.m*G.W,q=spiralFrom(x,y),g=spiralToGrid(...q),r=spiralFrom(...g);
+                if(!isFinite(q[0]+q[1]))continue;n++;worst=Math.max(worst,Math.hypot(r[0]-q[0],r[1]-q[1]));}
+              for(const th of [0,1.6,3.1,4.7]){const c=[P.mid+th/(2*Math.PI)*spiral.m*G.W,S.N/2],M=spiralWin(c);det=Math.min(det,Math.sign(M.a*M.d-M.b*M.c));}
+              const a=spiralFrom(P.mid,0),b=spiralFrom(P.mid,S.N);return [n,worst,det,Math.hypot(a[0]-P.mx,a[1]-P.my)>Math.hypot(b[0]-P.mx,b[1]-P.my)];}""")
+            check(f"rings {sym} {tag}: screen to lattice and back within 0.01 px at {m[0]} points (worst {m[1]:g}), no mirror image, the tops point the right way",
+                  m[0] > 250 and m[1] < 0.01 and m[2] == 1 and m[3] is (not inside), m)
+        page.evaluate("()=>{spTops(0);spiralSync();redraw();draw();}")
+        # one row only: background well inside and outside the window, and a picture turned by one colour repeat is the same
+        one = page.evaluate("""()=>{const P=spPar(),x=cv.getContext('2d'),dpr=cv.width/cv.clientWidth,T=spTable();
+          const rad=y=>{const q=spFromP(P,P.mid,y);return Math.hypot(q[0]-P.mx,q[1]-P.my);},[lo,hi]=stripSpan(),ro=rad(lo),ri=rad(hi);
+          let bad=0,n=0;for(let i=0;i<72;i++)for(const r of [ro+6,ro+30,ro*1.4,ri-6,ri*0.6,3]){const px=(P.mx+r*Math.sin(i/72*6.283))*dpr,py=(P.my-r*Math.cos(i/72*6.283))*dpr;
+            if(px<0||py<0||px>=cv.width||py>=cv.height)continue;n++;const d=x.getImageData(px|0,py|0,1,1).data;if(d[0]<250||d[1]<250||d[2]<250)bad++;}
+          return [n,bad,ro,ri];}""")
+        check(f"rings {sym}: there is one ring only: {one[0]} points inside the hole and outside the tiles are plain background", one[0] > 200 and one[1] == 0 and one[2] > one[3] > 10, one)
+        seam = page.evaluate("""()=>new Promise(res=>{const P=spPar(),x=cv.getContext('2d'),W=cv.width,H=cv.height;draw();const a=x.getImageData(0,0,W,H).data;
+          setSlider('rot',360/(spiral.m/spTable().PW));redraw();draw();const b=x.getImageData(0,0,W,H).data;setSlider('rot',0);redraw();draw();
+          let diff=0,col=0;for(let i=0;i<a.length;i+=4){if(a[i]<250||a[i+1]<250)col++;if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>60)diff++;}res([diff,col]);})""")
+        check(f"rings {sym}: turned by one colour repeat the ring looks the same, so there is no seam where the ends meet ({seam[0]} of {seam[1]} coloured pixels differ)", seam[1] > 3000 and seam[0] < seam[1] * 0.004, seam)
+        # the air grows: nothing moves
+        same_px = page.evaluate("""()=>{const x=cv.getContext('2d'),shot=()=>{redraw();draw();return cv.toDataURL();};const a=shot(),keep=copy(S),e=G.tall+1;S=stripRegrown(S,e);cache=null;const b=shot();load(keep);cache=null;const c=shot();return [a===b,a===c];}""")
+        check(f"rings {sym}: more air round the row moves no pixel of the ring", same_px == [True, True], same_px)
+        # real mouse: push, grow, carve at the top, side and bottom of the ring
+        for tool, th in (("push", 0.0), ("push", 1.6), ("add", 3.14), ("remove", 4.7)):
+            sculpt(page, tool)
+            before = page.evaluate(RG_ST)
+            a = rg_at(th, 0.02 if tool != "remove" else 0.0)
+            b = rg_at(th + 0.05, -0.3 if tool != "remove" else 0.3)
+            rg_drag(a, b)
+            v = page.evaluate("[whole(),stripTouch(),stripPockets().length]")
+            check(f"rings {sym}: a real {tool} drag at {round(th * 57.3)} degrees changes the tile, which stays whole and apart from other rows", page.evaluate(RG_ST) != before and v == [True, False, 0], v)
+            page.keyboard.press("Control+z")
+            page.wait_for_timeout(80)
+            check(f"rings {sym}: Undo takes the {tool} at {round(th * 57.3)} degrees back exactly", page.evaluate(RG_ST) == before)
+        # a stroke once round is one stroke that closes
+        to_paint(page)
+        paint_tool(page, "pencil")
+        page.evaluate("setSlider('pen',1)")
+        pts = [rg_at(2 * math.pi * i / 90, 0.5) for i in range(91)]
+        page.mouse.move(*pts[0])
+        page.mouse.down()
+        for q in pts[1:]:
+            page.mouse.move(*q)
+        page.mouse.up()
+        page.wait_for_timeout(80)
+        st = page.evaluate("()=>{const a=S.art,g=a[a.length-1].g,p=g.p;return [new Set(a.map(r=>r.g)).size,Math.abs(p[p.length-2]-p[0]),Math.abs(p[p.length-1]-p[1]),spiral.m*G.W];}")
+        check(f"rings {sym}: a brush stroke once round the ring is one stroke that ends where it began, one turn on", st[0] == 1 and abs(st[1] - st[3]) < 0.5 and st[2] < 0.5, st)
+        page.keyboard.press("Control+z")
+        page.wait_for_timeout(60)
+        for name in ("fill", "stamp"):
+            paint_tool(page, name)
+            n0 = page.evaluate("S.art.length")
+            page.mouse.click(*rg_at(1.6, 0.5))
+            page.wait_for_timeout(100)
+            check(f"rings {sym}: {name} on the ring makes a mark", page.evaluate("S.art.length") > n0)
+        paint_tool(page, "select")
+        page.mouse.click(*rg_at(1.6, 0.5))
+        page.wait_for_timeout(80)
+        check(f"rings {sym}: Select picks the stamp on the ring", page.evaluate("!!sel&&sel.ids?true:!!sel"), page.evaluate("!!sel"))
+        # a press outside the ring
+        page.evaluate("sel=null;say('')")
+        paint_tool(page, "pencil")
+        n0 = page.evaluate("S.art.length")
+        c = page.evaluate("()=>{const P=spPar(),b=cv.getBoundingClientRect();return [b.left+P.mx,b.top+P.my]}")
+        page.mouse.click(*c)
+        page.wait_for_timeout(60)
+        check(f"rings {sym}: a press in the middle of the ring does nothing and says where to press", page.evaluate("S.art.length") == n0 and page.evaluate("$('status').textContent") == page.evaluate("STRIP_HIDDEN"), page.evaluate("$('status').textContent"))
+        page.evaluate("()=>{S.art=NOART;artVer++;cache=null;redraw();setTool('push');}")
+        # Tiles round
+        seen = [page.evaluate("+$('spM').textContent")]
+        for _ in range(60):
+            if not page.is_enabled("#spMm"):
+                break
+            page.click("#spMm")
+        lo = page.evaluate("+$('spM').textContent")
+        for _ in range(60):
+            if not page.is_enabled("#spMp"):
+                break
+            page.click("#spMp")
+            seen.append(page.evaluate("[+$('spM').textContent,spTable().good(spiral.m,0)]"))
+        steps = seen[1:]
+        check(f"rings {sym}: Tiles round goes from {lo} to {steps[-1][0]} tiles (3 to 48), only where the colours come back", 3 <= lo <= 12 and 44 <= steps[-1][0] <= 48 and all(s[1] for s in steps) and all(a[0] < b[0] for a, b in zip(steps, steps[1:])), [lo, steps])
+        # saved, reopened; the device's memory is not touched
+        page.evaluate("()=>{spiral.rt=20;spiral.rimT=null;spTops(1);spiralSync();redraw();draw();}")
+        saved = page.evaluate("JSON.stringify(project())")
+        want = page.evaluate("[spiral.m,spiral.sIn]")
+        meta = json.loads(saved)["meta"]["spiral"]
+        check(f"rings {sym}: the file says rings, m and tops inside; the device's memory is untouched", meta == {"kind": "rings", "m": want[0], "n": 0, "on": True, "in": 1} and page.evaluate("localStorage.getItem('monotile-spiral')") == flat[3], [meta, flat[3]])
+        page.evaluate("()=>{spiralSet(false);$('sym').value='p1';$('sym').onchange();}")
+        ok = page.evaluate("t=>openFile(t,'a')", saved)
+        page.wait_for_timeout(150)
+        got = page.evaluate("[spiral.on,spiral.m,spiral.sIn,G.sym]")
+        check(f"rings {sym}: opening the file brings the same ring back", ok is True and got == [True, want[0], 1, sym], [ok, got])
+        # leaving the strip goes back to flat without a message; the flat strip's view is as it was
+        page.evaluate("()=>{say('');$('sym').value='p4';$('sym').onchange();}")
+        check(f"rings {sym}: going to another kind of repeat goes back to the flat view, quietly", page.evaluate("[spiral.on,$('spBar').hidden,spiral.kind!=='rings'||!spiral.dev,val('zoom')]")[:3] == [False, True, True], page.evaluate("[spiral.on,spiral.kind,$('status').textContent]"))
+    # other views with the ring on; reading strictly; phones
+    page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();spiralSet(true);$('sym').value='p111';$('sym').onchange();}")
+    check("rings: entering a strip with the Curved view on goes back to flat", page.evaluate("[spiral.on,G.sym]") == [False, "p111"])
+    zoom0 = page.evaluate("[val('zoom'),panX,panY]")
+    page.evaluate("spiralSet(true)")
+    page.evaluate("spiralSet(false)")
+    check("rings: Flat view brings the strip back as it was", page.evaluate("[val('zoom'),panX,panY]") == zoom0, [zoom0])
+    read = page.evaluate("""()=>{const r=(o,s)=>spiralRead(o,s),b={kind:'rings',m:24,n:0,on:true};return [r(b,true)&&r(b,true).m,r(b,false),r({...b,m:49},true),r({...b,m:0},true),r({...b,kind:'one',n:2},true),r({...b,n:1},true),r({...b,in:2},true).in===undefined,r({...b,in:1},true).in,r({...b,m:6,in:1},false).in===undefined];}""")
+    check("rings: a strip's ring is read strictly: m up to 48 only with a strip, only rings, a damaged 'in' is left out", read == [24, None, None, None, None, None, True, 1, True], read)
+    page.evaluate("spiralSet(true)")
+    pic = page.evaluate("""()=>{const c=spiralPicture(1600,1600),x=c.getContext('2d'),d=x.getImageData(0,0,1600,1600).data;let col=0;for(let i=0;i<d.length;i+=4)if(d[i]<250||d[i+2]<250)col++;
+      const mid=x.getImageData(800,800,1,1).data,cor=x.getImageData(3,3,1,1).data;return [col/(1600*1600),mid[0],cor[0]];}""")
+    check("rings: the saved picture is the ring: coloured in the band, plain in the middle and the corners", 0.15 < pic[0] < 0.75 and pic[1] == 255 and pic[2] == 255, pic)
+    for w, h in ((390, 844), (844, 390)):
+        page.set_viewport_size({"width": w, "height": h})
+        page.wait_for_timeout(200)
+        r = page.evaluate("()=>{const b=$('spBar').getBoundingClientRect();return [b.left,b.right,b.top,b.bottom]}")
+        check(f"rings: the bar fits {w} x {h}", r[0] >= 0 and r[1] <= w and r[2] > 0 and r[3] <= h, r)
+    page.set_viewport_size({"width": 809, "height": 850})
+    page.evaluate("spiralSet(false);localStorage.clear()")
+    check("no errors in the browser console (rings)", not errors, errors[:3])
 
     # ----- every pen point (R4a): all the positions a pointer reported between two frames go into freehand lines
     page.evaluate("localStorage.clear()")

@@ -76,7 +76,7 @@ body.folded-panel #viewPill{right:12px}
 #pages{overflow:auto;flex:1;min-height:0;padding:4px 14px 14px}
 .page{display:flex;flex-direction:column;gap:11px}.page.curves>.nc,.page:not(.curves)>.cvo,#sculptBar.curves>.nc,#sculptBar:not(.curves)>.cvo{display:none!important}
 #cBar{position:fixed;z-index:3;gap:4px}#cBar[hidden],body[data-aper] #cBar{display:none}#cBar button{min-height:44px;padding:0 12px}#sculptSeg button{padding:6px 8px}.page[hidden]{display:none}.page>*{flex:none}
-#spBar{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:64px;width:max-content;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;gap:6px 10px}#spBar[hidden],body[data-aper] #spBar{display:none}#spBar .spStep{display:flex;align-items:center;gap:2px}#spBar .spStep b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}#spBar .spLbl{font-size:12.5px;margin-right:2px;opacity:.8}#spBar .spStep[hidden]{display:none}#spBar button{white-space:nowrap}#spKind button{display:flex;align-items:center;gap:5px}#spKind .ic{width:20px;height:20px;flex:none}@media (pointer:coarse),(max-width:700px){#spBar button{min-height:44px;min-width:44px}#spBar .seg button{padding:6px 10px}}@media (max-width:700px){#spBar{bottom:calc(214px + var(--sheetH,0px));font-size:13px}#spBar .seg button{padding:6px 7px}}@media (min-width:701px) and (max-width:1100px){#spBar{max-width:calc(100vw - 184px)}}@media (min-width:801px){#spOff{display:none}}#spBar .spBreak{display:none}#spOff .spX{display:none;width:20px;height:20px}
+#spBar{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:64px;width:max-content;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;gap:6px 10px}#spBar[hidden],body[data-aper] #spBar{display:none}#spBar .spStep{display:flex;align-items:center;gap:2px}#spBar .spStep b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}#spBar .spLbl{font-size:12.5px;margin-right:2px;opacity:.8}#spBar .spStep[hidden]{display:none}#spBar button{white-space:nowrap}#spTops[hidden],#spKind[hidden],#spInfo[hidden]{display:none}#spTops{order:0}@media (max-width:700px),(max-height:500px){#spTops{order:2}#spTops button{padding:6px 8px}}#spKind button{display:flex;align-items:center;gap:5px}#spKind .ic{width:20px;height:20px;flex:none}@media (pointer:coarse),(max-width:700px){#spBar button{min-height:44px;min-width:44px}#spBar .seg button{padding:6px 10px}}@media (max-width:700px){#spBar{bottom:calc(214px + var(--sheetH,0px));font-size:13px}#spBar .seg button{padding:6px 7px}}@media (min-width:701px) and (max-width:1100px){#spBar{max-width:calc(100vw - 184px)}}@media (min-width:801px){#spOff{display:none}}#spBar .spBreak{display:none}#spOff .spX{display:none;width:20px;height:20px}
 /* narrow or low windows (phones, upright and sideways): the kinds are icons only (44 px each), Flat view is a small x at the end of that row, the steppers are the second row */
 @media (max-width:700px),(max-height:500px){#spBar .spTxt{display:none}#spKind button{padding:6px 0;min-width:44px;justify-content:center;gap:0}#spOff{order:0;min-width:44px;padding:6px 0}#spOff .spX{display:block;margin:auto}#spKind{order:0}#spBar .spStep{order:2}}
 @media (max-width:700px){#spBar .spBreak{display:block;flex-basis:100%;height:0;order:1}#spBar{gap:4px 10px}}   /* (the Whole pattern button of the view pill is the way out where it shows) */
@@ -204,7 +204,7 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #xPreview{background:var(--chip);border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px}
 #xImg{max-width:100%;height:220px;object-fit:contain;display:block;background-image:conic-gradient(#0001 25%,#0000 0 50%,#0001 0 75%,#0000 0);background-size:14px 14px}
 #xInfo{font-size:12.5px;margin:0;text-align:center}
-#xOpts{display:flex;flex-direction:column;gap:8px}#xOpts p{font-size:12.5px;margin:0}
+#lsH,#lsN{width:84px}#xOpts{display:flex;flex-direction:column;gap:8px}#xOpts p{font-size:12.5px;margin:0}
 #xDone{font-size:12.5px;opacity:.8}#x3d button{flex:1}#xGo{align-self:flex-start;padding:8px 22px}
 @media (max-width:700px){#xwin{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0;margin:0}
   #xBody{grid-template-columns:1fr}#xKinds{flex-direction:row;flex-wrap:wrap;gap:4px}#xKinds button{flex:none;padding:6px 10px;background:var(--chip)}#xKinds small{display:none}
@@ -747,7 +747,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
 
 <div id="ideaTip" class="pill" role="status" hidden><a id="ideaGo" target="_blank" rel="noopener" title="Opens this app&#39;s ideas board on GitHub in a new tab, where ideas are posted and voted on. Posting needs a free GitHub account, and what you write there is public. You can also find it later in the menu">Enjoying it? Wish it could do something more? <b>Suggest an idea</b></a><button id="ideaX" class="b" aria-label="Close this note" title="Close this note. It will not show again"><svg class="ic"><use href="#i-x"/></svg></button></div>
 <div id="cBar" class="pill" hidden><button id="cbSmooth">Smooth</button><button id="cbSharp">Sharp</button><button id="cbRemove">Remove</button></div>
-<div id="spBar" class="pill" hidden role="group" aria-label="Curved view"><div class="seg" id="spKind" role="group" aria-label="How the pattern is bent"><button data-spkind="one" aria-label="One centre"><svg class="ic" aria-hidden="true"><use href="#i-spone"/></svg><span class="spTxt">One centre</span></button><button data-spkind="two" aria-label="Two centres"><svg class="ic" aria-hidden="true"><use href="#i-sptwo"/></svg><span class="spTxt">Two centres</span></button><button data-spkind="rings" aria-label="Rings"><svg class="ic" aria-hidden="true"><use href="#i-spring"/></svg><span class="spTxt">Rings</span></button><button data-spkind="ball" aria-label="Ball"><svg class="ic" aria-hidden="true"><use href="#i-spball"/></svg><span class="spTxt">Ball</span></button><button data-spkind="disc" aria-label="Disc"><svg class="ic" aria-hidden="true"><use href="#i-spdisc"/></svg><span class="spTxt">Disc</span></button></div><span class="spStep" id="spArms"><span class="spLbl">Arms</span><button id="spMm" class="b" aria-label="Fewer arms"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spM">6</b><button id="spMp" class="b" aria-label="More arms"><svg class="ic"><use href="#i-plus"/></svg></button></span><span class="spStep" id="spTwist"><span class="spLbl">Twist</span><button id="spNm" class="b" aria-label="Twist the other way"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spN">2</b><button id="spNp" class="b" aria-label="More twist"><svg class="ic"><use href="#i-plus"/></svg></button></span><span class="spStep" id="spSize" hidden><span class="spLbl">Size</span><button id="spSm" class="b" aria-label="Smaller tiles"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spS">1</b><button id="spSp" class="b" aria-label="Bigger tiles"><svg class="ic"><use href="#i-plus"/></svg></button></span><span class="spStep" id="spStyle" hidden><span class="spLbl">Style</span><span class="seg" id="spStyleSeg" role="group" aria-label="Style of the disc"><button data-spstyle="1" aria-pressed="true">Many meet</button><button data-spstyle="2" aria-pressed="false">Even</button></span></span><span class="spBreak" aria-hidden="true"></span><button id="spInfo" class="b" aria-label="Where these views come from" title="Where these views come from: the people whose ideas they are built on"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button><button id="spOff" aria-label="Flat view" title="Go back to the flat pattern"><span class="spTxt">Flat view</span><svg class="ic spX" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+<div id="spBar" class="pill" hidden role="group" aria-label="Curved view"><div class="seg" id="spKind" role="group" aria-label="How the pattern is bent"><button data-spkind="one" aria-label="One centre"><svg class="ic" aria-hidden="true"><use href="#i-spone"/></svg><span class="spTxt">One centre</span></button><button data-spkind="two" aria-label="Two centres"><svg class="ic" aria-hidden="true"><use href="#i-sptwo"/></svg><span class="spTxt">Two centres</span></button><button data-spkind="rings" aria-label="Rings"><svg class="ic" aria-hidden="true"><use href="#i-spring"/></svg><span class="spTxt">Rings</span></button><button data-spkind="ball" aria-label="Ball"><svg class="ic" aria-hidden="true"><use href="#i-spball"/></svg><span class="spTxt">Ball</span></button><button data-spkind="disc" aria-label="Disc"><svg class="ic" aria-hidden="true"><use href="#i-spdisc"/></svg><span class="spTxt">Disc</span></button></div><span class="spStep" id="spArms"><span class="spLbl" id="spArmsL">Arms</span><button id="spMm" class="b" aria-label="Fewer arms"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spM">6</b><button id="spMp" class="b" aria-label="More arms"><svg class="ic"><use href="#i-plus"/></svg></button></span><span class="spStep" id="spTwist"><span class="spLbl">Twist</span><button id="spNm" class="b" aria-label="Twist the other way"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spN">2</b><button id="spNp" class="b" aria-label="More twist"><svg class="ic"><use href="#i-plus"/></svg></button></span><span class="spStep" id="spSize" hidden><span class="spLbl">Size</span><button id="spSm" class="b" aria-label="Smaller tiles"><svg class="ic"><use href="#i-minus"/></svg></button><b id="spS">1</b><button id="spSp" class="b" aria-label="Bigger tiles"><svg class="ic"><use href="#i-plus"/></svg></button></span><span class="spStep" id="spStyle" hidden><span class="spLbl">Style</span><span class="seg" id="spStyleSeg" role="group" aria-label="Style of the disc"><button data-spstyle="1" aria-pressed="true">Many meet</button><button data-spstyle="2" aria-pressed="false">Even</button></span></span><span class="seg" id="spTops" hidden role="group" aria-label="Which way the tops of the tiles point"><button data-sptops="0" aria-pressed="true">Tops outside</button><button data-sptops="1" aria-pressed="false">Tops inside</button></span><span class="spBreak" aria-hidden="true"></span><button id="spInfo" class="b" aria-label="Where these views come from" title="Where these views come from: the people whose ideas they are built on"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button><button id="spOff" aria-label="Flat view" title="Go back to the flat pattern"><span class="spTxt">Flat view</span><svg class="ic spX" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 
 <aside id="side" aria-label="Tool settings">
   <header><div id="grab" class="phone-only-grab" title="Drag up or down to resize; tap to switch between half and full height"></div><h2 id="panelTitle">Push</h2><button id="fold" class="b" aria-label="Fold the panel away">›</button></header>
@@ -1008,6 +1008,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
       <button data-x="pattern" title="A picture of the pattern, in a size you choose: same as the window, posts, wallpapers or printed pages"><b>Pattern picture</b><small>PNG: wallpaper, post or print</small></button>
       <button data-x="colouring" title="Black outlines on white to print and colour in, A4 or Letter" class="tiles-only"><b>Colouring page</b><small>Outlines to print</small></button>
       <button data-x="tile" title="One of each tile as a picture, with a see-through background"><b>Tile picture</b><small>PNG, see-through background</small></button>
+      <button data-x="strip" id="xStrip" title="A long, low picture of the strip for a border, washi tape or a bookmark: the two ends meet" class="tiles-only" style="display:none"><b>Long strip</b><small>A border, tape or bookmark</small></button>
       <button data-x="svg" title="The tile outline as a vector file, to scale in millimetres (for cutting machines and drawing apps)"><b>Tile outline</b><small>SVG, to scale in mm</small></button>
       <button data-x="patsvg" title="What is on screen as a vector file" class="aper-only"><b>Pattern outline</b><small>SVG of what is on screen</small></button>
       <button data-x="3d" title="A solid tile or a cookie-cutter style wall, as an STL file for 3D printing"><b>3D print</b><small>STL in a zip</small></button>
@@ -1020,6 +1021,10 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
       <div id="xOpts">
         <div class="seg" id="xSp" data-for="pattern" role="group" aria-label="Which picture" style="display:none"><button data-xsp="spiral" aria-pressed="true" title="Save the Curved view as it looks on screen, filled out to the size you pick">Curved picture</button><button data-xsp="flat" aria-pressed="false" title="Save the ordinary flat pattern, without the bending">Flat pattern</button></div>
         <label class="row" data-for="pattern colouring">Size <select id="xSize"></select></label>
+        <label class="row tiles-only" data-for="strip" title="What the strip is for: it sets the height and about how long it is">Made for <select id="lsFor" title="What the strip is for: it sets the height and about how long it is"><option value="washi">Washi tape (15 mm high, about 25 cm)</option><option value="bookmark">Bookmark (40 mm high, about 15 cm)</option><option value="page">Page border, A4 wide (20 mm high, about 19 cm)</option><option value="own">My own size</option></select></label>
+        <label class="row tiles-only" data-for="strip" title="How high the strip is printed, from 5 to 300 mm">Height (mm) <input id="lsH" type="number" min="5" max="300" step="1" title="How high the strip is printed, from 5 to 300 mm"></label>
+        <label class="row tiles-only" data-for="strip" title="How many tiles along. It is rounded so that the two ends meet">Tiles <input id="lsN" type="number" min="1" max="1000" step="1" title="How many tiles along. It is rounded so that the two ends meet"></label>
+        <div class="seg tiles-only" id="lsBg" data-for="strip" role="group" aria-label="Background"><button data-lsbg="clear" aria-pressed="true" title="Nothing behind the tiles: they can be put on any paper or colour">See-through</button><button data-lsbg="white" aria-pressed="false" title="White behind the tiles">White</button></div>
         <label class="row tiles-only" data-for="tile svg 3d">Include <select id="which"><option value="both">Both tiles</option><option value="0">Tile A only</option><option value="1">Tile B only</option></select></label>
         <div class="tiles-only" data-for="svg 3d kit" data-slider="mm|Starting square edge (mm)|10|300|1|50"></div>
         <div class="aper-only" data-for="svg 3d" data-slider="amm|Tile edge length (mm)|3|60|1|12"></div>
@@ -2362,7 +2367,7 @@ function stripOpenZoom(){setSlider('zoom',stripZoom());stripAuto=val('zoom');}
 function stripCentre(){
   const jump=stripJump();if(jump===stripWasJump)return;
   stripWasJump=jump;stripMidT=stripMidOne=null;
-  if(val('zoom')===stripAuto||jump&&val('zoom')>stripZoom())stripOpenZoom();
+  if(!spiralOn()&&(val('zoom')===stripAuto||jump&&val('zoom')>stripZoom()))stripOpenZoom();
 }
 // How high the row is drawn: [lowest, highest] of M.b*x+M.d*y (screen y without M.f) over the tile and, unless one, its copies in the row
 function stripExtent(M,one){
@@ -2391,9 +2396,11 @@ function stripFit(){
 function stripSync(fromFile){
   if(!G||!S)return;
   if(fromFile)stripMidT=stripMidOne=null;
+  // the Curved view goes back to flat when the design turns into a strip or stops being one (not saved: the design's own memory is not touched)
+  if(typeof spiral!=='undefined'&&!!G.strip!==stripOn&&spiral.on){spiral.on=false;spApplying=true;try{spiralSync();}finally{spApplying=false;}}
+  if(typeof spiral!=='undefined'&&spiral.dev&&!G.strip)spSwap();
   if(G.strip&&!stripOn){
     stripOn=true;
-    if(typeof spiral!=='undefined'&&spiral.on){spiral.on=false;spiralSync();say('The Curved view is switched off: it is not ready for strips yet.');}
     stripMidT=stripMidOne=null;stripWasJump=stripJump();stripAuto=null;
     if(fromFile)stripBack={z:32,x:0,y:0,r:0};
     else{stripBack={z:val('zoom'),x:panX,y:panY,r:val('rot')};panX=panY=0;setSlider('rot',0);stripOpenZoom();}
@@ -3424,15 +3431,19 @@ const SP_TURN=Math.PI*2;
 function spTable(){
   const c=spiral.cache,key=[G,S.count,MONO,COLS,nightOn()];
   if(c&&c.key.every((v,i)=>v===key[i]))return c;
-  const ns=shapes().length,memo=new Map(),col=(i,j)=>{const id=i*64+j;let r=memo.get(id);
+  const ns=shapes().length,memo=new Map(),strip=!!G.strip,col=(i,j)=>{const id=i*64+j;let r=memo.get(id);
     if(r===undefined){const m=i-12,n=j-12,out=[];for(let s=0;s<ns;s++)for(const op of G.ops)out.push(colour(s,comp([1,0,0,1,m*G.W,n*G.H],op)));memo.set(id,r=out.join());}return r;};
   const ok=new Map(),good=(m,n)=>{const id=m*64+n;let r=ok.get(id);
-    if(r===undefined){r=true;for(let i=0;i<12&&r;i++)for(let j=0;j<12;j++)if(col(i+12,j+12)!==col(i+12+m,j+12+n)){r=false;break;}ok.set(id,r);}return r;};
-  let PW=12,PH=12;for(let i=1;i<=12;i++)if(good(i,0)){PW=i;break;}for(let i=1;i<=12;i++)if(good(0,i)){PH=i;break;}
+    // (a strip has one row, row 0: only that one is looked at)
+    if(r===undefined){r=true;for(let i=0;i<12&&r;i++)for(let j=0;j<(strip?1:12);j++)if(col(i+12,j+12)!==col(i+12+m,j+12+n)){r=false;break;}ok.set(id,r);}return r;};
+  let PW=12,PH=strip?1:12;for(let i=1;i<=12;i++)if(good(i,0)){PW=i;break;}if(!strip)for(let i=1;i<=12;i++)if(good(0,i)){PH=i;break;}
   const lists={};
   for(const kind of ['one','two','rings','ball','disc']){const l=[];
     for(let m=1;m<=12;m++)for(let n=-12;n<=12;n++){if(kind==='rings'?n!==0:n===0)continue;if(good(m,n))l.push([m,n]);}
     lists[kind]=l;}
+  if(strip){   // a strip has rings only, with 3 to 48 tiles round (m repeats hold m*W/N tiles)
+    const w=G.W/G.N,l=[];for(let m=Math.ceil(SP_RT_MIN/w);m<=Math.floor(SP_RT_MAX/w);m++)if(good(m,0))l.push([m,0]);
+    Object.assign(lists,{one:[],two:[],rings:l,ball:[],disc:[]});}
   return spiral.cache={key,good,PW,PH,lists};
 }
 // the good (m, n) of this kind nearest to the wished one
@@ -3442,8 +3453,42 @@ function spSnap(kind,wm,wn){
   return best;
 }
 const SP_WISH={one:[6,2],two:[6,2],rings:[6,0],ball:[6,2],disc:[6,2]};
+// --- strips as rings (phase 18d step 3: reviews/18d-strips-step3-plan.md) ------------------------------------------------------------
+// A strip has one view only: kind 'rings', m whole repeats round (negative in the map when the tops are inside: a turn, never a mirror image).
+// spiral.rt is the number of tiles round that is wished (null: pick one), spiral.sIn tops inside, spiral.rimT the height, in tile units, that
+// lies on the outer circle (null: work it out, spRimFit). The device's kind, Arms and Twist are put aside in spiral.dev and come back after.
+const SP_RT_MIN=3,SP_RT_MAX=48,SP_RIM_AT=0.88;
+function spStrip(){return !!(G&&G.strip);}
+function spSwap(){
+  if(spStrip()&&!spiral.dev){spiral.dev={kind:spiral.kind,m:spiral.m,n:spiral.n,wm:spiral.wm,wn:spiral.wn};spiral.kind='rings';spiral.n=spiral.wn=0;spiral.fixKey=null;spStripLoad(null);}
+  else if(!spStrip()&&spiral.dev){Object.assign(spiral,spiral.dev);spiral.dev=null;spiral.fixKey=null;}
+}
+// what a design says about its ring (null or another kind: nothing, so tiles are picked)
+function spStripLoad(r){const k=r&&r.kind==='rings';spiral.rt=k?r.m*G.W/G.N:null;spiral.sIn=k&&r.in?1:0;spiral.rimT=null;spiral.fixKey=null;}
+// The number of tiles to begin with: about 12, more for a tall tile, so that the hole is at least a quarter of the outer circle
+// (inner / outer = exp(-2 pi height / length), so the length has to be 4.53 heights)
+function spAutoTiles(){
+  const [lo,hi]=stripSpan(),B=basis(0),h=(hi-lo)*Math.hypot(B.c,B.d)/(G.N*Math.hypot(B.a,B.b));
+  return Math.min(SP_RT_MAX,Math.max(12,Math.ceil(h*2*Math.PI/Math.log(4))));
+}
+// put the row just inside the clear circle: its highest point (tops inside: its lowest) on the outer circle
+function spRimFit(){
+  let y0=Infinity,y1=-Infinity;
+  for(const l of shapes()[0])for(const p of l.pts)for(const op of G.ops){const y=ap(op,p[0],p[1])[1];if(y<y0)y0=y;if(y>y1)y1=y;}
+  spiral.rimT=(spiral.sIn?y1:y0)/G.N;spiral.rimSym=G.sym;
+}
+// Tops outside (0) or inside (1)
+function spTops(v){if(!spStrip()||spiral.sIn===v)return;spiral.sIn=v;spRimFit();}
 // keep (m, n) good for the design now showing (it may have changed kind of repeat or colours since)
 function spFix(){
+  spSwap();
+  if(spStrip()){
+    const t=spTable(),w=G.W/G.N;
+    if(spiral.rt===null)spiral.rt=spAutoTiles();
+    const k='strip:'+G.sym+','+t.PW+','+spiral.rt;
+    if(spiral.fixKey===k&&t.lists.rings.some(p=>p[0]===spiral.m))return;
+    const b=spSnap('rings',spiral.rt/w,0);spiral.m=spiral.wm=b?b[0]:t.PW;spiral.n=spiral.wn=0;spiral.fixKey=k;return;
+  }
   const t=spTable(),k=spiral.kind+':'+t.PW+','+t.PH+','+G.W+','+G.H;
   if(spiral.fixKey===k&&t.lists[spiral.kind].some(p=>p[0]===spiral.m&&p[1]===spiral.n))return;
   const b=spSnap(spiral.kind,spiral.wm,spiral.wn);if(b){spiral.m=b[0];spiral.n=b[1];}spiral.fixKey=k;
@@ -3458,18 +3503,24 @@ function spStep(which,dir){
   spFix();const l=spTable().lists[spiral.kind],i=which==='m'?0:1,j=1-i,cur=[spiral.m,spiral.n];
   const c=l.filter(p=>(p[i]-cur[i])*dir>0);if(!c.length)return false;
   c.sort((a,b)=>Math.abs(a[i]-cur[i])-Math.abs(b[i]-cur[i])||Math.abs(a[j]-cur[j])-Math.abs(b[j]-cur[j]));
-  spiral.m=spiral.wm=c[0][0];spiral.n=spiral.wn=c[0][1];return true;
+  spiral.m=spiral.wm=c[0][0];spiral.n=spiral.wn=c[0][1];
+  if(spStrip()){spiral.rt=spiral.m*G.W/G.N;spiral.rimT=null;}   // (more or fewer tiles round: the ring is put in place again)
+  return true;
 }
 // --- the map ------------------------------------------------------------------------------------------------------------
 // everything the map needs, from the view: the sliders, the pan and the choice of kind, m and n
 // ov: a picture to be saved, {cw, ch, f}: its size in pixels and f, how much bigger than the screen's own units it is (the same view, filled out to its shape)
 function spPar(ov){
   spFix();
-  if(!ov&&spiral.on&&spiral.kind==='disc'&&(!spFlat||spFlat.S!==tileMeta))spFitSync(true);   // (a design opened while the Disc is on opens fitted too)
-  const cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W,v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',fr0=ov?null:spFree(),fr=fr0&&(disc||fr0.phone)?fr0:null,R=fr&&(ball||disc)?Math.min(cw/2,fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null;
-  return {cw,ch,R,z,mx:cw/2+panX*pf,my:(fr?fr.cy:ch/2)+panY*pf,disc,D,dv:disc?spdView():null,phi:disc?D.phi0+val('rot')*Math.PI/180:0,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
-    rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2,
+  if(!ov&&spiral.on&&(spiral.kind==='disc'||spStrip())&&(!spFlat||spFlat.S!==tileMeta))spFitSync(true);   // (a design opened while the Disc, or a strip's ring, is on opens fitted too)
+  const strip=spStrip(),cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W*(strip&&spiral.sIn?-1:1),v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
+  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',fr0=ov?null:spFree(),fr=fr0&&(disc||strip||fr0.phone)?fr0:null,R=fr&&(ball||disc||strip)?Math.min(cw/2-(strip&&fr.phone&&cw<ch?40:0),fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null,
+    k=[V[1]/SP_TURN,-V[0]/SP_TURN],det=B.a*B.d-B.b*B.c;
+  // the height in the lattice where the angle's row lies at distance 1 (q units); a strip puts spiral.rimT on the circle at SP_RIM_AT
+  let midY=S.N/2;
+  if(strip){if(spiral.rimT===null||spiral.rimSym!==G.sym)spRimFit();const a=Math.log(SP_RIM_AT);midY=spiral.rimT*S.N-a*(-B.b*k[0]+B.a*k[1])/det;}
+  return {cw,ch,R,z,mx:cw/2+panX*pf,my:(fr?fr.cy:ch/2)+panY*pf,disc,D,dv:disc?spdView():null,phi:disc?D.phi0+val('rot')*Math.PI/180:0,k,B,det,Vl:[u,v],
+    rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2,midY,strip,
     // the ball (18c): sc is the pixels of the ball's radius (R*0.92 so the whole ball shows at Fit), O its turn (3x3, rows), shade 1 or 0
     ball,sc:R*z*(ball?SP_BALL_FIT:disc?SPD_FIT:1),O:ball?spMat():null,shade:spiral.shade===false?0:1};
 }
@@ -3480,7 +3531,7 @@ function spFree(){
   const bar=$('spBar');if(!spiral.on||bar.hidden)return null;
   const phone=matchMedia('(max-width:700px),(max-height:500px)').matches;
   // (on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
-  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone].join();
+  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone,spStrip()].join();
   if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?62:176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
   return spFreeVal;
 }
@@ -3545,7 +3596,7 @@ function spW(P,px,py){
 // w -> lattice: flat = (a + ib) * k, then the inverse of basis(0) (cell edge = 1), plus the middle of the tile
 function spLat(P,w){
   const k=P.k,fx=k[0]*w.a-k[1]*w.b,fy=k[1]*w.a+k[0]*w.b,B=P.B;
-  return [(B.d*fx-B.c*fy)/P.det+P.mid,(-B.b*fx+B.a*fy)/P.det+P.mid];
+  return [(B.d*fx-B.c*fy)/P.det+P.mid,(-B.b*fx+B.a*fy)/P.det+P.midY];
 }
 // the lattice point under a screen point. While a drag is on, the whole number of V that lands nearest the last point it gave:
 // the angle jumps by one V along a ray, and a stroke once round the centre has to stay one piece
@@ -3569,6 +3620,7 @@ function spInstances(){
     const at=spdRefTmp||hover||spdRef(P),o=spdEval(P,at[0],at[1]),te=spTileEdge();
     if(te*spdCell(P,at[0],at[1])<SP_TILE_MIN)return [];
     const pad=3*te+G.W,x=o[0],y=o[1];return instancesBox(x-pad,x+pad,y-pad,y+pad);}
+  if(P.strip){const half=Math.abs(P.Vl[0])/2+G.W;return instancesBox(P.mid-half,P.mid+half,G.top,G.bot);}   // a strip's ring: its row, once round
   const kk=Math.hypot(P.k[0],P.k[1]),te=spTileEdge();let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;
   for(let i=0;i<=12;i++)for(let j=0;j<=8;j++){
     const w=spW(P,P.cw*i/12,P.ch*j/8),v=te/(kk*Math.hypot(w.dr,w.di)/w.sc);if(!(v>=SP_TILE_MIN)||!isFinite(v))continue;
@@ -3586,11 +3638,14 @@ function spViewMid(){const P=spPar(),sc=P.sc,mid=[P.cw/2,P.ch/2];
     const ok=c=>[1,-1].every(y=>{const q=pole(y);return !q||Math.hypot(q[0]-c[0],q[1]-c[1])>0.25*sc;});
     for(const c of [[P.mx,P.my],[P.mx+0.4*sc,P.my],[P.mx-0.4*sc,P.my],[P.mx,P.my+0.4*sc]])if(ok(c))return c;
     return [P.mx,P.my];}
+  if(P.strip){const q=spRowPoint(P,0);return [Math.min(P.cw-20,Math.max(20,q[0])),Math.min(P.ch-20,Math.max(20,q[1]))];}   // a strip's ring: on the row, at the top
   if(Math.min(...(P.two?[-P.c,P.c]:[0]).map(o=>Math.hypot(mid[0]-P.mx-o*sc,mid[1]-P.my)))>0.5*sc)return mid;
   // (two centres: above the middle, between the two, not beside one of them)
   return P.two?[Math.min(P.cw-20,Math.max(20,P.mx)),Math.min(P.ch-20,Math.max(20,P.my-0.6*sc))]:[Math.min(P.cw-20,Math.max(20,P.mx+0.6*sc)),Math.min(P.ch-20,Math.max(20,P.my))];}
-// the screen point used for the tangent: the press (drag.spAt), else the pointer, else a point at 0.6 R
-function spPoint(P){const p=(drag&&drag.spAt)||hover||(P.disc?[P.mx+0.5*P.sc,P.my]:[P.cw/2+P.R*0.6,P.ch/2]);
+// a screen point in the middle of a strip's ring (height 0 of the tile's middle), at angle th from the top, clockwise
+function spRowPoint(P,th){const y=stripJump()?S.N:S.N/2,q=spFromP(P,P.mid,y),r=Math.hypot(q[0]-P.mx,q[1]-P.my);return [P.mx+r*Math.sin(th),P.my-r*Math.cos(th)];}
+// the screen point used for the tangent: the press (drag.spAt), else the pointer, else a point at 0.6 R (a strip's ring: on its row)
+function spPoint(P){const p=(drag&&drag.spAt)||hover||(P.disc?[P.mx+0.5*P.sc,P.my]:P.strip?spRowPoint(P,Math.PI/2):[P.cw/2+P.R*0.6,P.ch/2]);
   if(P.disc){const dx=p[0]-P.mx,dy=p[1]-P.my,r=Math.hypot(dx,dy),m=P.sc*SPD_HOLD;if(r>m)return [P.mx+dx*m/r,P.my+dy*m/r];}
   if(P.ball){const dx=p[0]-P.mx,dy=p[1]-P.my,r=Math.hypot(dx,dy),m=P.sc*SP_RIM;if(r>m)return [P.mx+dx*m/r,P.my+dy*m/r];}
   return p;}
@@ -3623,7 +3678,7 @@ function spTangentF(P,pt,fx,L){
 // spiralFrom, tangent window: spiralWin, whole-period shift: spNear), and draw their own shader.
 function spFromP(P,x,y){
   if(P.disc)return spdFrom(P,x,y);
-  const k=P.k,B=P.B,mx=x-P.mid,my=y-P.mid,fx=B.a*mx+B.c*my,fy=B.b*mx+B.d*my,k2=k[0]*k[0]+k[1]*k[1];
+  const k=P.k,B=P.B,mx=x-P.mid,my=y-P.midY,fx=B.a*mx+B.c*my,fy=B.b*mx+B.d*my,k2=k[0]*k[0]+k[1]*k[1];
   const a=(fx*k[0]+fy*k[1])/k2,b=(fy*k[0]-fx*k[1])/k2-P.rot,sc=P.sc;
   if(P.ball)return spBallFrom(P,a,b);
   const e=Math.exp(a),zx=e*Math.cos(b),zy=e*Math.sin(b);
@@ -3688,7 +3743,7 @@ function spPath(p,pts,close,cont){
   if(close&&n>1){const seg=spLine(pts[n-1],pts[0],dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
 }
 // what the drawn spiral depends on, for the finished-scene copy (07): not the pointer, which only moves the tangent
-function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[]),...(P.disc?[P.phi,P.D.bk,P.D.J0[0],P.D.J0[1],...P.dv.A,...P.dv.Hm,...P.dv.Ht]:[])];}
+function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.strip,P.Vl[0],P.midY,P.sc,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[]),...(P.disc?[P.phi,P.D.bk,P.D.J0[0],P.D.J0[1],...P.dv.A,...P.dv.Hm,...P.dv.Ht]:[])];}
 // --- drawing -----------------------------------------------------------------------------------------------------------
 // 1. One colour period (PW x PH whole repeats) is drawn flat by render() into an atlas canvas, in lattice coordinates (so its left
 //    edge matches its right and its top its bottom). 2. WebGL2 gets it as a repeating, mipmapped texture, and a fragment shader does
@@ -3700,7 +3755,7 @@ const SP_VS='#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),
 const SP_FS=`#version 300 es
 precision highp float;precision highp int;
 uniform sampler2D uTex;uniform vec2 uView;uniform float uDpr,uSc,uRot,uTwo,uC;uniform vec2 uMid,uK,uMidL,uInvP,uOff;uniform vec4 uBi;uniform vec3 uBg;uniform float uBall,uShade;uniform mat3 uO;
-uniform float uDisc,uPhi,uCn,uCo[12];uniform vec4 uMb,uDg;uniform vec2 uDP,uHt,uJ0;uniform vec3 uCirc;uniform mat2 uHm,uCc;
+uniform float uStrip,uDisc,uPhi,uCn,uCo[12];uniform vec4 uMb,uDg;uniform vec2 uDP,uHt,uJ0;uniform vec3 uCirc;uniform mat2 uHm,uCc;
 out vec4 o;
 ${SPD_GLSL}
 void main(){
@@ -3734,6 +3789,7 @@ ${SPD_MAIN}
   vec2 fx=vec2(uK.x*Dx.x-uK.y*Dx.y,uK.x*Dx.y+uK.y*Dx.x),fy=vec2(-fx.y,fx.x);
   vec2 gx=vec2(uBi.x*fx.x+uBi.y*fx.y,uBi.z*fx.x+uBi.w*fx.y)*uInvP,gy=vec2(uBi.x*fy.x+uBi.y*fy.y,uBi.z*fy.x+uBi.w*fy.y)*uInvP;
   vec4 c=textureGrad(uTex,t,gx,gy);
+  if(uStrip>0.5&&(t.y<0.0||t.y>=1.0))c.a=0.0;   // a strip's ring: one row only, plain background inside and outside it
   o=vec4(mix(uBg,c.rgb,c.a),1.0);
 }`;
 function spiralGL(){
@@ -3745,7 +3801,7 @@ function spiralGL(){
     const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
     const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,SP_VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,SP_FS));gl.linkProgram(pr);
     if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
-    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg','uOff','uBall','uShade','uO',...SPD_UNI])U[n]=gl.getUniformLocation(pr,n);
+    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg','uOff','uBall','uShade','uO','uStrip',...SPD_UNI])U[n]=gl.getUniformLocation(pr,n);
     const tex=gl.createTexture(),an=gl.getExtension('EXT_texture_filter_anisotropic');
     c.addEventListener('webglcontextlost',e=>{e.preventDefault();spGL=null;spAtlas=null;if(spiralOn()){spiralOff();say('The graphics card let go of the Curved view, so the flat view is back.');}});
     // no graphics card (the browser's own software WebGL): the shader is drawn at half size and enlarged, or a frame takes 40 ms or more
@@ -3754,9 +3810,27 @@ function spiralGL(){
     return spGL;
   }catch(err){spFailed=true;return null;}
 }
+// What one repeat of the atlas holds, in the lattice: [first height, how high]. A strip: its one row, cut down to where the tile is (a tall
+// strip's window is mostly air, and the cells would get coarse), with air round it; in quarter tiles, so a drag seldom changes the size.
+function spRowSpan(T){
+  if(!spStrip())return [0,T.PH*G.H];
+  const [lo,hi]=stripSpan(),q=Math.max(1,Math.round(G.N/4)),a=Math.floor(lo/q-1)*q,b=Math.ceil(hi/q+1)*q;
+  return [a,b-a];
+}
+// the flat map that draws the atlas, Wpx x Hpx pixels to one repeat (G.W) by what spRowSpan gave; a strip's row 0 only
+// (a hair under the whole number of pixels: render's repeat picture rounds up, and one pixel more would shift every repeat)
+function spAtlasMap(Wpx,Hpx,T,row,cellpx){
+  const d=(Hpx-1e-6)/(spStrip()?row[1]:G.H);return {a:(Wpx-1e-6)/G.W,b:0,c:0,d,e:0,f:spStrip()?-row[0]*d:0,s:cellpx};
+}
+// the atlas of a strip is see-through where there is no tile: the background goes under it, or the card would mix black into the edges
+function spUnder(x){
+  if(!spStrip())return;
+  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-over';x.fillStyle=nightOn()?'#0a0a0e':'#ffffff';x.fillRect(0,0,x.canvas.width,x.canvas.height);x.globalCompositeOperation='source-over';
+}
 // the pixels per cell edge (device pixels) the view needs where it is sharpest
 function spNeed(P,dpr){
   const kk=Math.hypot(P.k[0],P.k[1]);let best=0;
+  if(P.strip)return 1.15*SP_RIM_AT*P.sc/kk*dpr;   // a strip's ring: sharpest at its outer circle
   // the ball: the same wherever it is turned to (or the atlas would be drawn again while turning): the surface at |y| = 0.9, as seen at the squash of 0.5
   if(P.ball)return P.sc/(kk*2.3)/0.5*dpr;
   if(P.disc)return spdNeed(P,dpr);
@@ -3770,22 +3844,21 @@ function spAtlasKey(){return sceneStateKey();}
 // the atlas for this view: kept while its sharpness is within reach of what the view needs (panning, zooming a little and changing m, n
 // or the kind never draw it again); drawn again when the scene behind it changed, or the view needs it much sharper
 function spiralAtlas(P,dpr){
-  const T=spTable(),B=P.B,l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,LH=T.PH*G.H,
+  const T=spTable(),B=P.B,l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,row=spRowSpan(T),LH=row[1],
     // (without a graphics card a drag draws a smaller atlas, 1024 a side: the 2048 one takes 20 ms just to hand over; a full one follows on release)
     lim=drag&&drag.kind!=='pan'&&(spGL&&spGL.soft||P.disc)?1024:P.disc&&spdFine(P)?4096:2048,   // (the disc: while a stroke or push changes the picture every frame the atlas is the small one too; the fine one follows on release)
     cap=Math.min(lim/(LW*l1),lim/(LH*l2)),need=Math.max(spNeed(P,dpr),1),key=spAtlasKey(),a=spAtlas;
   const lines=guides&&$('lines').checked;
   let cellpx=a&&Math.min(a.cellpx,cap);
   if(!a||a.cellpx<Math.min(need,cap)*0.9||a.cellpx>need*3&&a.cellpx>4)cellpx=Math.min(cap,2**(Math.ceil(Math.log2(need)*2)/2));
-  const same=a&&a.cellpx===cellpx&&a.G===G&&a.lines===lines&&a.key.length===key.length&&a.key.every((v,i)=>v===key[i]);
+  const same=a&&a.cellpx===cellpx&&a.G===G&&a.lines===lines&&a.row[0]===row[0]&&a.row[1]===row[1]&&a.key.length===key.length&&a.key.every((v,i)=>v===key[i]);
   if(same)return a;
-  const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*G.H)),w=T.PW*Wpx,h=T.PH*Hpx;
+  const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*(spStrip()?LH:G.H))),w=T.PW*Wpx,h=T.PH*Hpx;
   const at=a||(spAtlas={cv:document.createElement('canvas')});
   if(at.cv.width!==w||at.cv.height!==h){at.cv.width=w;at.cv.height=h;}
-  // (a hair under the whole number of pixels: render's repeat picture rounds up, and one pixel more would shift every repeat)
-  const M={a:(Wpx-1e-6)/G.W,b:0,c:0,d:(Hpx-1e-6)/G.H,e:0,f:0,s:cellpx};
-  render(at.cv.getContext('2d'),M,w,h,1,{lines,slot:'screen'});
-  Object.assign(at,{cellpx,key,G,lines,w,h,ver:(at.ver||0)+1});
+  render(at.cv.getContext('2d'),spAtlasMap(Wpx,Hpx,T,row,cellpx),w,h,1,{lines,slot:'screen'});
+  spUnder(at.cv.getContext('2d'));
+  Object.assign(at,{cellpx,key,G,lines,w,h,row,ver:(at.ver||0)+1});
   return at;
 }
 // the atlas canvas handed to the graphics card as the repeating, mipmapped texture
@@ -3799,11 +3872,11 @@ function spUpload(g,cvs,key){
   g.upKey=key;g.upVer=key&&key.ver;
 }
 // the program and all its numbers for a view P, drawn w x h pixels (dpr of them to a unit of P), the piece of the picture that starts at ox, oy
-function spSetUp(g,P,w,h,dpr,ox,oy){
+function spSetUp(g,P,w,h,dpr,ox,oy,row){
   const {gl,U}=g,T=spTable(),B=P.B,id=1/P.det,bg=rgbOf(nightOn()?'#0a0a0e':'#ffffff').map(v=>v/255);
   gl.viewport(0,0,w,h);gl.useProgram(g.pr);gl.bindVertexArray(g.vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.tex);
   gl.uniform1i(U.uTex,0);gl.uniform2f(U.uView,w,h);gl.uniform1f(U.uDpr,dpr);gl.uniform1f(U.uSc,P.sc);gl.uniform1f(U.uRot,P.rot);gl.uniform1f(U.uTwo,P.two?1:0);gl.uniform1f(U.uC,P.c);
-  gl.uniform2f(U.uMid,P.mx,P.my);gl.uniform2f(U.uK,P.k[0],P.k[1]);gl.uniform2f(U.uMidL,P.mid,P.mid);gl.uniform2f(U.uInvP,1/(T.PW*G.W),1/(T.PH*G.H));
+  gl.uniform2f(U.uMid,P.mx,P.my);gl.uniform2f(U.uK,P.k[0],P.k[1]);gl.uniform2f(U.uMidL,P.mid,P.midY-row[0]);gl.uniform2f(U.uInvP,1/(T.PW*G.W),1/row[1]);gl.uniform1f(U.uStrip,P.strip?1:0);
   gl.uniform4f(U.uBi,B.d*id,-B.c*id,-B.b*id,B.a*id);gl.uniform3f(U.uBg,bg[0],bg[1],bg[2]);gl.uniform2f(U.uOff,ox,oy);
   gl.uniform1f(U.uBall,P.ball?1:0);gl.uniform1f(U.uShade,P.shade);gl.uniform1f(U.uDisc,0);
   if(P.disc)spdUniforms(g,P);
@@ -3816,20 +3889,21 @@ function spSetUp(g,P,w,h,dpr,ox,oy){
 function spiralPicture(W,H,opts){
   opts=opts||{};const g=spiralGL();if(!g)return null;
   const gl=g.gl,f=Math.min(W,H)/Math.min(cv.clientWidth||W,cv.clientHeight||H),P=spPar({cw:W,ch:H,f}),T=spTable(),B=P.B;
-  const side=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192),l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,LH=T.PH*G.H,
+  const side=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192),l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,row=spRowSpan(T),LH=row[1],
     cap=Math.min(side/(LW*l1),side/(LH*l2)),need=Math.max(spNeed(P,1),1),cellpx=Math.max(1,Math.min(cap,Math.ceil(need*1.25)));
-  const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*G.H)),aw=T.PW*Wpx,ah=T.PH*Hpx;
+  const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*(spStrip()?LH:G.H))),aw=T.PW*Wpx,ah=T.PH*Hpx;
   const at=document.createElement('canvas'),lines=opts.lines!==undefined?opts.lines:$('lines').checked;at.width=aw;at.height=ah;
-  const M={a:(Wpx-1e-6)/G.W,b:0,c:0,d:(Hpx-1e-6)/G.H,e:0,f:0,s:cellpx};
+  const M=spAtlasMap(Wpx,Hpx,T,row,cellpx);
   freshCache=new Map();freshPx=0;
   try{render(at.getContext('2d'),M,aw,ah,1,{lines,blank:false,morph:false,fresh:true});}
   finally{for(const t of freshCache.values())letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
+  spUnder(at.getContext('2d'));
   const out=document.createElement('canvas');out.width=W;out.height=H;const o=out.getContext('2d'),TS=opts.tile||2048;
   spUpload(g,at,null);
   for(let oy=0;oy<H;oy+=TS)for(let ox=0;ox<W;ox+=TS){
     const tw=Math.min(TS,W-ox),th=Math.min(TS,H-oy);
     if(g.c.width!==tw||g.c.height!==th){g.c.width=tw;g.c.height=th;}
-    spSetUp(g,P,tw,th,1,ox,oy);gl.drawArrays(gl.TRIANGLES,0,3);o.drawImage(g.c,ox,oy);
+    spSetUp(g,P,tw,th,1,ox,oy,row);gl.drawArrays(gl.TRIANGLES,0,3);o.drawImage(g.c,ox,oy);
   }
   letGoCv(at);g.upKey=null;g.upVer=0;   // the screen's atlas is handed over again at the next frame
   return out;
@@ -3840,7 +3914,7 @@ function spiralScene(W,H,dpr){
   const {gl,U}=g,P=spPar(),T=spTable(),at=spiralAtlas(P,dpr),sc=g.soft?0.5:1,w=Math.max(1,Math.round(cv.width*sc)),h=Math.max(1,Math.round(cv.height*sc));
   if(g.c.width!==w||g.c.height!==h){g.c.width=w;g.c.height=h;}
   if(g.upKey!==at||g.upVer!==at.ver)spUpload(g,at.cv,at);
-  spSetUp(g,P,w,h,w/W,0,0);
+  spSetUp(g,P,w,h,w/W,0,0,at.row);
   gl.drawArrays(gl.TRIANGLES,0,3);
   ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='copy';ctx.imageSmoothingEnabled=true;ctx.drawImage(g.c,0,0,cv.width,cv.height);ctx.globalCompositeOperation='source-over';
   return true;
@@ -3854,19 +3928,20 @@ const SP_FLAT_NEEDED='Follow the thread needs the flat view, so it is back.';
 function spiralSet(on){
   if(!on){if(spiral.on){spiral.on=false;spiralSync();redraw();}return;}
   if(aperOn()||spiral.on)return;
-  if(stripNo('The Curved view'))return;   // (its rings come in a later step)
   if(!spiralGL()){say(spFailed?'The Curved view needs WebGL 2, and this browser or computer does not have it.':'The graphics card is not ready for the Curved view. Try again in a moment.');return;}
   if(paintTool==='thread'){setPaintTool('pencil');if(tool==='paint')setTool('push');}
   if(lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   if($('morph').checked){$('morph').checked=false;}
-  single=false;sel=null;threadOff();panX=panY=0;spiral.on=true;spFix();spiralSync();redraw();
+  single=false;sel=null;threadOff();panX=panY=0;spiral.on=true;
+  spSwap();if(spStrip())spStripLoad(spiral.metaSym===G.sym?tileMeta.spiral:null);   // (a strip's ring as this design left it, else picked, and put in place)
+  spFix();spiralSync();redraw();
 }
 // a tool the view cannot do: say so and go back to the flat view (the tool is still chosen)
 function spiralNeedsFlat(){if(!spiralOn())return;spiral.on=false;spiralSync();say(SP_FLAT_NEEDED);}
 // the Disc and the Ball open fitted (whole between the bars, zoom 100%); the flat zoom and pan come back when you leave them
 var spFlat=null;
 function spFitSync(on){
-  const fit=on&&spiral.kind==='disc';
+  const fit=on&&(spiral.kind==='disc'||spStrip());
   if(fit&&spFlat&&spFlat.S!==tileMeta)spFlat=null;   // (another design was opened while the Disc was on: its own flat zoom is kept and it opens fitted too)
   if(fit&&!spFlat){spFlat={z:val('zoom'),x:panX,y:panY,S:tileMeta};panX=panY=0;setSlider('zoom',32);}
   else if(!fit&&spFlat){const f=spFlat;spFlat=null;panX=f.x;panY=f.y;setSlider('zoom',f.z);}
@@ -3875,10 +3950,15 @@ function spiralSync(){
   const on=!!spiral.on;$('spBar').hidden=!on;spFreeKey=null;spFitSync(on);
   if(typeof viewSync==='function')viewSync();
   if(!on){spiralKeep();return;}
-  spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings';
+  spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings',strip=spStrip();
+  // a strip's ring: Tiles round, Tops and the way back; nothing else to choose
+  for(const id of ['spKind','spInfo','spTops'])$(id).hidden=id==='spTops'?!strip:strip;
+  $('spArmsL').textContent=strip?'Tiles round':'Arms';
+  for(const [id,label,tip] of [['spMm','Fewer',TIPS.spMm],['spMp','More',TIPS.spMp]]){const t=strip?label+' tiles round the ring':tip;$(id).title=t;$(id).setAttribute('aria-label',strip?t:label+' arms');}
+  document.querySelectorAll('[data-sptops]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sptops===spiral.sIn));
   document.querySelectorAll('[data-spkind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.spkind===spiral.kind));
   const disc=spiral.kind==='disc';
-  $('spM').textContent=spiral.m;$('spN').textContent=rings?'':spiral.n;$('spTwist').hidden=rings||disc;$('spArms').hidden=disc;$('spSize').hidden=!disc;$('spStyle').hidden=!disc;
+  $('spM').textContent=strip?spiral.m*G.W/G.N:spiral.m;$('spN').textContent=rings?'':spiral.n;$('spTwist').hidden=rings||disc;$('spArms').hidden=disc;$('spSize').hidden=!disc;$('spStyle').hidden=!disc;
   if(disc){const D=spdCfg();$('spS').textContent=D.idx+1;$('spSm').disabled=D.idx<=0;$('spSp').disabled=D.idx>=D.count-1;spiral.dsz=D.idx;
     document.querySelectorAll('[data-spstyle]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.spstyle===D.st));}
   const can=(i,d)=>l.some(p=>(p[i]-[spiral.m,spiral.n][i])*d>0);
@@ -3893,9 +3973,12 @@ function spiralSync(){
 const SP_STORE='monotile-spiral';
 var spApplying=false;
 // strictly: null for anything that is not a good kind with whole m and n in range (a bad value is ignored, the design still opens)
-function spiralRead(o){
+function spiralRead(o,strip){
   if(!o||typeof o!=='object'||Array.isArray(o))return null;
   const k=o.kind,m=o.m,n=o.n;
+  if(strip){   // a strip: rings only, up to SP_RT_MAX repeats round, and in:1 for tops inside
+    if(k!=='rings'||n!==0||!Number.isInteger(m)||m<1||m>SP_RT_MAX)return null;
+    return {kind:k,m,n,on:o.on===true,...(o.in===1?{in:1}:{})};}
   if(!['one','two','rings','ball','disc'].includes(k)||!Number.isInteger(m)||!Number.isInteger(n)||m<1||m>12||n<-12||n>12)return null;
   if(k==='rings'?n!==0:n===0)return null;
   const r={kind:k,m,n,on:o.on===true},q=o.o;
@@ -3905,23 +3988,26 @@ function spiralRead(o){
   if(k==='disc'){if(Number.isInteger(o.sz)&&o.sz>=0&&o.sz<=15)r.sz=o.sz;if(o.st===1||o.st===2)r.st=o.st;}
   return r;
 }
-function spiralApply(r){if(r.kind==='ball')spiral.o=r.o?r.o.slice():SP_O0.slice();if(r.kind==='disc'){spiral.dsz=r.sz||0;spiral.dst=r.st||1;spdReset();}spiral.kind=r.kind;spiral.wm=spiral.m=r.m;spiral.wn=spiral.n=r.n;spiral.fixKey=null;}
+function spiralApply(r){spSwap();if(spStrip()){spStripLoad(r);return;}if(r.kind==='ball')spiral.o=r.o?r.o.slice():SP_O0.slice();if(r.kind==='disc'){spiral.dsz=r.sz||0;spiral.dst=r.st||1;spdReset();}spiral.kind=r.kind;spiral.wm=spiral.m=r.m;spiral.wn=spiral.n=r.n;spiral.fixKey=null;}
 try{const r=spiralRead(JSON.parse(localStorage.getItem(SP_STORE)));if(r)spiralApply(r);}catch(e){}
 // the extra of one kind that is kept: the ball's turn, rounded to 4 places (a unit quaternion)
-function spOwn(){return spiral.kind==='ball'?{o:spiral.o.map(v=>Math.round(v*1e4)/1e4)}:spiral.kind==='disc'?{sz:spiral.dsz|0,st:spiral.dst===2?2:1}:{};}
+function spOwn(){return spStrip()?(spiral.sIn?{in:1}:{}):spiral.kind==='ball'?{o:spiral.o.map(v=>Math.round(v*1e4)/1e4)}:spiral.kind==='disc'?{sz:spiral.dsz|0,st:spiral.dst===2?2:1}:{};}
 // from spiralSync: what the view is now, kept for the device and for the design on screen
 function spiralKeep(){
   if(spApplying||aperOn())return;
-  const on=!!spiral.on;
-  if(on){try{localStorage.setItem(SP_STORE,JSON.stringify({kind:spiral.kind,m:spiral.m,n:spiral.n,...spOwn()}));}catch(e){}}
+  spSwap();const on=!!spiral.on,strip=spStrip();
+  if(strip){if(!on&&!(tileMeta.spiral&&tileMeta.spiral.kind==='rings'))return;if(spiral.rt===null)return;}
+  if(on&&!strip){try{localStorage.setItem(SP_STORE,JSON.stringify({kind:spiral.kind,m:spiral.m,n:spiral.n,...spOwn()}));}catch(e){}}
   if(typeof tileMeta==='undefined'||!(on||tileMeta.spiral))return;   // a design that never used it carries nothing
   const now={kind:spiral.kind,m:spiral.m,n:spiral.n,on,...spOwn()};
   if(tileMeta.spiral&&JSON.stringify(tileMeta.spiral)===JSON.stringify(now))return;
-  tileMeta.spiral=now;if(typeof autosave==='function')autosave();
+  spiral.metaSym=G.sym;tileMeta.spiral=now;if(typeof autosave==='function')autosave();
 }
 // a design was opened (openProject): back in the Spiral view it was left in; any other design leaves the view as it is
 function spiralOpen(r){
-  if(!r||aperOn())return;
+  if(aperOn())return;
+  spiral.metaSym=G.sym;   // (whose ring the design's memory is: m repeats are not the same number of tiles in another kind of strip)
+  if(!r){if(spiral.on&&spStrip()){spSwap();spStripLoad(null);spFix();spiralSync();redraw();}return;}   // (a strip opened with the ring on is put in place)
   spApplying=true;
   try{spiralApply(r);if(r.on){if(spiral.on){spFix();spiralSync();redraw();}else spiralSet(true);}}   // (a design left flat never turns the view off: Two tiles and My designs open designs while it is on)
   finally{spApplying=false;}
@@ -3929,6 +4015,8 @@ function spiralOpen(r){
 document.querySelectorAll('[data-spkind]').forEach(b=>{b.onclick=()=>{spKind(b.dataset.spkind);spiralSync();redraw();};});
 [['spMm','m',-1],['spMp','m',1],['spNm','n',-1],['spNp','n',1]].forEach(([id,w,d])=>{$(id).onclick=()=>{spStep(w,d);spiralSync();redraw();};});
 $('spOff').onclick=()=>spiralSet(false);
+document.querySelectorAll('[data-sptops]').forEach(b=>{b.onclick=()=>{spTops(+b.dataset.sptops);spiralSync();redraw();};});
+document.querySelector('[data-sptops="0"]').title='The tops of the tiles point away from the middle of the ring';document.querySelector('[data-sptops="1"]').title='The tops of the tiles point to the middle of the ring (turned round, not mirrored)';
 // the disc: Size (the list of cells, spdSizes) and Style; either one starts the view again from the middle
 [['spSm',-1],['spSp',1]].forEach(([id,d])=>{$(id).onclick=()=>{const D=spdCfg();spiral.dsz=Math.max(0,Math.min(D.count-1,D.idx+d));spdReset();spiralSync();redraw();};});
 document.querySelectorAll('[data-spstyle]').forEach(b=>{b.onclick=()=>{spiral.dst=+b.dataset.spstyle;spdReset();spiralSync();redraw();};});
@@ -10369,6 +10457,8 @@ function wrapSave(mode,design,meta={}){
   const now=new Date().toISOString();
   return {app:'monotile',v:design&&design.art&&design.art.g&&design.art.g.some(g=>g.k==='text')?6:design&&(design.pics||design.picKept)?5:4,mode,design,meta:{name:meta.name||'',created:meta.created||now,saved:now,...(mode==='tiles'&&meta.spiral?{spiral:meta.spiral}:{})}};   // meta.spiral (07b): only once the Spiral view was used on this design; an older page ignores it
 }
+// is this saved design a strip? (its ring is read with other limits, 07b)
+function isStripSym(d){const g=d&&gridOf(d.sym);return !!(g&&g.strip);}
 function upgradeSave(o){
   const bad=()=>{throw new Error('bad');},str=v=>typeof v==='string'?v.slice(0,200):null;
   if(!o||typeof o!=='object'||Array.isArray(o))bad();
@@ -10377,7 +10467,7 @@ function upgradeSave(o){
   if(o.app==='monotile'&&(o.v===6||o.v===5||o.v===4||o.v===3)){
     if(!['tiles','aperiodic'].includes(o.mode)||!o.design||typeof o.design!=='object'||Array.isArray(o.design))bad();
     const m=o.meta&&typeof o.meta==='object'?o.meta:{};
-    return {app:'monotile',v:o.v>=5?o.v:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved),...(o.mode==='tiles'&&spiralRead(m.spiral)?{spiral:spiralRead(m.spiral)}:{})}};
+    return {app:'monotile',v:o.v>=5?o.v:4,mode:o.mode,design:o.design,meta:{name:str(m.name)||'',created:str(m.created),saved:str(m.saved),...(o.mode==='tiles'&&spiralRead(m.spiral,isStripSym(o.design))?{spiral:spiralRead(m.spiral,isStripSym(o.design))}:{})}};
   }
   // as before version 3: any other version number reads as version 2, none (or 0) as version 1
   if(o.app==='monotile'&&o.v){const {app,v,...design}=o;return {app:'monotile',v:4,mode:'tiles',design,meta};}
@@ -10842,7 +10932,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();
   const at=pos(e);zoomAt(val('zoom')*Math.exp(-e.deltaY*0.001),toGrid(...at),at);},{passive:false});
 
 $('undo').onclick=undo;$('redo').onclick=redo;
-$('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);if(G&&G.strip&&!aperOn())stripFit();spBallReset();if(spBallOn())spiralKeep();redraw();};
+$('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);if(G&&G.strip&&!aperOn()){if(spiralOn())spRimFit();else stripFit();}spBallReset();if(spBallOn())spiralKeep();redraw();};
 // Before replacing work, ask first (Undo would bring it back too, but that is easy to miss)
 let asking=null;
 // R1: replacing work no longer asks: the design is kept in My designs first, and a note offers Undo.
@@ -12941,7 +13031,7 @@ Object.assign($('savePal'),{title:'Keep your recent colours as a palette of your
 Object.assign($('magicBtn'),{title:'Magic brushes: vine, and pattern brushes you make'});Object.assign($('shapesBtn'),{title:'Shapes: lines, rectangles, ellipses and freehand shapes'});Object.assign($('inkBtn'),{title:'The colour you paint with. Click to pick any colour'});
 Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assign($('dropper'),{title:'Pick a colour from the pattern'});
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of shapes instead of only outlining them'});
-document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=spiral]').title='Bend the pattern into a spiral, a ball or a disc that you can still draw, push and select on, and save as a picture';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
+document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=spiral]').title='Bend the pattern into a spiral, a ball or a disc (a strip into a ring) that you can still draw, push and select on, and save as a picture';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
 
 fresh(32,'p1',1);syncAngle();
 try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}
@@ -15640,7 +15730,7 @@ const XSIZES=[['screen','Same as the window'],['1080x1080','Square post (1080 x 
   ['3840x2160','4K screen (3840 x 2160)'],['2480x3508','A4 page, upright (300 dpi)'],['3508x2480','A4 page, sideways (300 dpi)'],
   ['2550x3300','Letter page, upright (300 dpi)'],['3300x2550','Letter page, sideways (300 dpi)']];
 const XPAGES=XSIZES.slice(7);
-const XGO={pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit'};
+const XGO={strip:'Save picture',pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit'};
 let xKind='pattern',xSolid=true,xQueued=false,xUrl=null,xSpiral=true;   // xSpiral: with the Spiral view on, the picture is the spiral one (the other choice is the flat pattern)
 const xSpiralPic=()=>xKind==='pattern'&&xSpiral&&spiralOn();
 const xPick={pattern:'screen',colouring:'2480x3508'};
@@ -15662,6 +15752,7 @@ for(const id of ['file','afile'])$(id).addEventListener('change',()=>$('xwin').c
 // what each kind of export offers, for the editor on screen
 const xKinds=()=>[...$('xKinds').children].filter(b=>getComputedStyle(b).display!=='none');
 function xShow(){
+  $('xStrip').style.display=G&&G.strip?'':'none';   // (the long picture: strips only, 32c)
   if(!xKinds().some(b=>b.dataset.x===xKind)||G&&G.strip&&(xKind==='3d'||xKind==='kit'))xKind='pattern';
   for(const b of $('xKinds').children){b.setAttribute('aria-checked',b.dataset.x===xKind);b.setAttribute('role','radio');}
   for(const el of $('xOpts').querySelectorAll('[data-for]'))el.style.display=el.dataset.for.split(' ').includes(xKind)?'':'none';
@@ -15703,6 +15794,8 @@ function xDraw(){
     if(xKind==='pattern'||xKind==='colouring'){info=`${W} x ${H} pixels`+(xPick[xKind]==='screen'?' (as on screen)':'');maker=printSizes(W,H);}
     if(xKind==='colouring'&&spiralOn())maker.push(['The page is the flat pattern: only the pattern picture follows the Curved view.',false]);
     if(xKind==='colouring')maker.push(coloursText(false));
+  }else if(xKind==='strip'){
+    const q=lsPlan(),c=lsCanvas(q,Math.min(1,1400/q.W));lsShow(q);src=xShot(c);info=lsText(q);maker=lsNotes(q);
   }else if(xKind==='tile'){
     src=xShot(ap?X.tileCanvas():tileCanvas());info='About 1200 pixels across, with a see-through background';
   }else if(xKind==='patsvg'){
@@ -15720,14 +15813,14 @@ function xDraw(){
   img.src=src;$('xInfo').textContent=info;
   if(!ap&&['kit','3d'].includes(xKind)){const gone=[...(picIdsOf(S.art).size?['photos']:[]),...(hasText(S.art)?['words']:[])].join(' and ');
     if(gone)maker=[...maker,[gone[0].toUpperCase()+gone.slice(1)+' are left out: this file is only the shape of the tile.',false]];}
-  if(!ap&&['pattern','tile','svg'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
+  if(!ap&&['pattern','tile','svg','strip'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
   $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }
 $('xGo').onclick=()=>{
   if(xKind==='kit'&&kitNone)return;
   xKeep();
   const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>{save(name,b);letGoCv(c);});
-  if(!ap&&(xKind==='pattern'||xKind==='colouring'||xKind==='tile')){const w=picsPending();if(w){$('xDone').textContent='Getting the photos ready…';w.then(()=>$('xGo').onclick());return;}}   // (a photo not drawn yet is drawn first)
+  if(!ap&&(xKind==='pattern'||xKind==='colouring'||xKind==='tile'||xKind==='strip')){const w=picsPending();if(w){$('xDone').textContent='Getting the photos ready…';w.then(()=>$('xGo').onclick());return;}}   // (a photo not drawn yet is drawn first)
   if(xKind==='pattern'||xKind==='colouring'){
     const [W,H]=xPixels(),blank=xKind==='colouring';$('xDone').textContent='Making the picture…';
     setTimeout(()=>{
@@ -15735,6 +15828,7 @@ $('xGo').onclick=()=>{
       else if(xSpiralPic()){const c=spiralPicture(W,H);if(c)png(c,`monotile-spiral-${W}x${H}.png`);else{$('xDone').textContent='The graphics card could not make the curved picture, so the flat pattern is saved.';png(printCanvas(W,H,false,true),`monotile-pattern-${W}x${H}.png`);}}
       else png(printCanvas(W,H,blank,true),blank?`monotile-colouring-page-${W}x${H}.png`:`monotile-pattern-${W}x${H}.png`);},30);
   }
+  else if(xKind==='strip'){if(G.strip&&!ap)lsSave();else openExport();}
   else if(xKind==='tile')png(ap?X.tileCanvas():tileCanvas(),ap?X.file()+'-tile.png':'monotile.png');
   else if(xKind==='svg')save(ap?X.file()+'-tile.svg':'monotile.svg',ap?X.tileSvg():svgText());
   else if(xKind==='kit')kitGo();
@@ -15802,12 +15896,12 @@ function xLoad(){
   const q=o&&typeof o==='object'?o:xStart;
   xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;xSpiral=q.spiral!==false;
   for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=(k==='colouring'?XPAGES:XSIZES).some(z=>z[0]===v)?v:xStart.pick[k];}
-  kitRead(q.kit);
+  kitRead(q.kit);lsRead(q.ls);
   for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1','3'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
 }
 function xKeep(){
   const all=xAll(),key=xKey();xFor=key;delete all[key];
-  all[key]={kind:xKind,solid:xSolid,spiral:xSpiral,pick:{...xPick},kit:kitState(),v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+  all[key]={kind:xKind,solid:xSolid,spiral:xSpiral,pick:{...xPick},kit:kitState(),ls:{...lsSet},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
   const ks=Object.keys(all);for(const k of ks.slice(0,Math.max(0,ks.length-200)))delete all[k];
   try{localStorage.setItem('monotile-export',JSON.stringify(all));}catch(e){}
 }
@@ -16197,6 +16291,66 @@ function kitGo(){
     }catch(e){say('Could not build the kit: '+(e&&e.message));xNote('Could not build the kit: '+(e&&e.message));}
   },30);
 }
+// ---------- phase 18d step 3: a long picture of a strip (a border, tape or bookmark), reviews/18d-strips-step3-plan.md ----------
+// The flat strip, drawn by the same render as the saved pattern picture: level (Stretch kept, the view's turn not), from the lowest to the
+// highest point of the row plus a hair of air, and a whole number of colour repeats long, so copies laid end to end join: the step of one
+// repeat (G.W) is a whole number of pixels, and the picture is exactly a whole number of those. 300 dots per inch, fewer for a very big one.
+// The PNG says its size itself (a pHYs chunk, PNG specification section 11.3, written here), so it prints at that size.
+const LS_FOR={washi:[15,250],bookmark:[40,150],page:[20,190]};   // [height, about how long] in mm
+const LS_DPI=300,LS_SIDE=16000,LS_AREA=1e8,LS_HAIR=0.01,LS_MOST=1000;
+let lsSet={for:'washi',h:15,n:18,bg:'clear'};
+const lsNum=(v,a,b,d)=>Number.isFinite(+v)&&v!==''&&v!==null?Math.min(b,Math.max(a,+v)):d;
+// the tiles in one colour repeat: the picture is a whole number of these
+function lsUnit(){return spTable().PW*G.W/G.N;}
+// everything about the picture: its height and length in mm, the tiles along, the pixels and the dots per inch
+function lsPlan(){
+  const B=basis(0),[y0,y1]=stripExtent(B),E=(y1-y0)*(1+2*LS_HAIR),u=lsUnit(),ready=LS_FOR[lsSet.for],hmm=ready?ready[0]:lsSet.h,
+    tileMm=hmm*G.N*B.a/E,tiles=ready?Math.max(1,Math.round(ready[1]/(tileMm*u)))*u:Math.max(1,Math.round(Math.min(lsSet.n,LS_MOST)/u))*u,wmm=tiles*tileMm,
+    most=Math.min(LS_DPI,LS_SIDE*25.4/Math.max(wmm,hmm),Math.sqrt(LS_AREA/(wmm*hmm))*25.4),
+    H=Math.max(1,Math.round(hmm/25.4*most)),per=Math.max(1,Math.round(G.W*B.a*H/E)),W=tiles*G.N/G.W*per,ppm=H/hmm*1000;
+  return {hmm,tiles,u,W,H,ppm,dpi:Math.round(ppm*0.0254),wmm:W/ppm*1000,per,E,mid:(y0+y1)/2,B};
+}
+// the picture, scale times its full size (the preview is small)
+function lsCanvas(q,scale){
+  const H=Math.max(1,Math.round(q.H*scale)),per=Math.max(1,Math.round(q.per*H/q.H)),W=q.tiles*G.N/G.W*per,c=document.createElement('canvas'),s=H/q.E;
+  c.width=W;c.height=H;
+  const M={a:per/G.W,b:0,c:0,d:q.B.d*s,e:0,f:H/2-s*q.mid,s},x=c.getContext('2d');
+  freshCache=new Map();freshPx=0;
+  try{render(x,M,W,H,1,{lines:$('lines').checked,fresh:true});}
+  finally{for(const t of freshCache.values())letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
+  if(lsSet.bg==='white'){x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';}
+  return c;
+}
+// the same PNG with its size written in: pixels per metre, both ways, right after the header chunk
+async function pngSized(blob,ppm){
+  const b=new Uint8Array(await blob.arrayBuffer()),c=new Uint8Array(21),v=new DataView(c.buffer),n=Math.round(ppm);
+  v.setUint32(0,9);c.set([112,72,89,115],4);v.setUint32(8,n);v.setUint32(12,n);c[16]=1;v.setUint32(17,crc32(c.subarray(4,17)));
+  return new Blob([b.subarray(0,33),c,b.subarray(33)],{type:'image/png'});   // (8 bytes of signature and 25 of IHDR)
+}
+const lsName=q=>`monotile-strip-${Math.round(q.wmm)}x${Math.round(q.hmm)}mm.png`;
+function lsSave(){
+  const q=lsPlan();$('xDone').textContent='Making the picture…';
+  setTimeout(()=>{const c=lsCanvas(q,1);c.toBlob(async b=>{letGoCv(c);if(!b){$('xDone').textContent='This picture is too big for this browser: try a smaller height or fewer tiles.';return;}save(lsName(q),await pngSized(b,q.ppm));});},30);
+}
+// the controls say what the picture will be (a box being typed in is left alone)
+function lsShow(q){
+  const put=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v;};
+  $('lsFor').value=lsSet.for;put('lsH',q.hmm);put('lsN',q.tiles);$('lsN').step=q.u;$('lsN').min=q.u;
+  for(const b of $('lsBg').children)b.setAttribute('aria-pressed',b.dataset.lsbg===lsSet.bg);
+}
+const lsText=q=>`${q.tiles} tile${q.tiles===1?'':'s'}, ${Math.round(q.wmm)} x ${Math.round(q.hmm)} mm. The ends meet, so copies can be laid end to end.`;
+const lsNotes=q=>[[`${q.W} x ${q.H} pixels, ${q.dpi} dots per inch`+(q.dpi<LS_DPI-1?': fewer than usual, or the file would be too big.':''),false]];
+// what a design remembers (with the other export settings)
+function lsRead(o){
+  o=o&&typeof o==='object'?o:{};
+  lsSet={for:Object.hasOwn(LS_FOR,o.for)||o.for==='own'?o.for:'washi',h:lsNum(o.h,5,300,15),n:Math.round(lsNum(o.n,1,LS_MOST,18)),bg:o.bg==='white'?'white':'clear'};
+}
+$('lsFor').onchange=()=>{const q=lsPlan();lsSet.h=q.hmm;lsSet.n=q.tiles;lsSet.for=$('lsFor').value;xPreview();};
+for(const id of ['lsH','lsN']){
+  $(id).oninput=()=>{const q=lsPlan(),v=$(id).value;if(v==='')return;lsSet={...lsSet,for:'own',h:id==='lsH'?lsNum(v,5,300,q.hmm):q.hmm,n:id==='lsN'?Math.round(lsNum(v,1,LS_MOST,q.tiles)):q.tiles};xPreview();};
+  $(id).onchange=()=>{$(id).blur();xPreview();};   // (the box then shows the number really used)
+}
+$('lsBg').onclick=e=>{const b=e.target.closest('[data-lsbg]');if(!b)return;lsSet.bg=b.dataset.lsbg;xPreview();};
 // ---------- codes for brushes, palettes and gradients (R1 batch 2) ----------
 // A brush, a palette or a gradient travels as a link, page#x=<text>, or as the <text> alone (its code). <text> is packed
 // like a design link (linkSqueeze, 31): JSON {app:'monotile', share:'brush'|'palette'|'gradient', name, data}. Opening or
@@ -16444,7 +16598,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
 
   command('repeat',G3,'How the tiles repeat','r',cmdRepeat,{open:1,ed:'both',was:'Pattern',words:'symmetry mirrors turns library kind wallpaper group detail tiling',at:'#repeatBtn'});
   command('one',G3,'One tile alone, or the whole pattern','o',()=>setView(!single),{words:'single isolate view',at:'[data-view=one],[data-view=all]'});
-  command('spiral',G3,'Curved view','',()=>spiralSet(!spiral.on),{words:'spiral swirl roll round rings centre curved bend twist arms ball globe sphere planet disc circle limit escher hyperbolic',tip:'Bend the pattern into a spiral, a ball or a disc that you can still draw, push and select on, and save as a picture',at:'[data-view=spiral]'});
+  command('spiral',G3,'Curved view','',()=>spiralSet(!spiral.on),{words:'spiral swirl roll round rings ring circle wreath plate centre curved bend twist arms ball globe sphere planet disc circle limit escher hyperbolic',tip:'Bend the pattern into a spiral, a ball or a disc (a strip into a ring) that you can still draw, push and select on, and save as a picture',at:'[data-view=spiral]'});
   command('viewpop',G3,'View settings','',()=>{if(phone())cmdShow(aperOn()?'azoom':'zoom','View settings');else popOpen('view',true);},{ed:'both',open:1,words:'rotate turn zoom outlines mirror marks jelly metamorphosis',at:'#viewBtn'});
   command('guides',G3,'Hide or show guides',"'",toggleGuides,{ed:'both',words:'outlines labels lines marks eye',at:'#guides'});
   command('tilecols',G3,'Tile colours','',()=>{if($('tilesPop').hidden)$('tilesBtn').click();},{ed:'both',open:1,words:'theme mix palette scheme night',at:'#tilesBtn'});
@@ -16471,7 +16625,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('designs',G4,'My designs','',()=>openDesigns(),{open:1,ed:'both',words:'gallery saved open rename delete',at:'#designsBtn'});
   command('backup',G4,'Back up all designs','',()=>$('gBackup').click(),{ed:'both',words:'export everything file safe',at:'#gBackup'});
   command('open',G4,'Open a file','',()=>$(aperOn()?'aopen':'open').click(),{ed:'both',words:'load project backup import',at:'[data-menu=open]'});
-  command('share',G4,'Share and save','ctrl+e',()=>openExport(),{any:1,open:1,ed:'both',was:'Export',words:'download print picture link png svg stl',at:'#exportBtn'});
+  command('share',G4,'Share and save','ctrl+e',()=>openExport(),{any:1,open:1,ed:'both',was:'Export',words:'download print picture link png svg stl border tape bookmark frieze long strip',at:'#exportBtn'});
   command('again',G4,'Save the last kind of file again','ctrl+shift+e',()=>exportAgain(),{any:1,ed:'both',words:'export repeat download share',tip:'Saves the same kind of file as last time, with the same settings'});
   command('link',G4,'Copy a link to this design','',()=>{openExport();$('qLink').click();},{ed:'both',words:'share url send',at:'#qLink'});
   command('code',G4,'Add from a link or code','',()=>takeCode(),{ed:'both',words:'brush palette gradient paste import',tip:'Paste a link or code someone gave you: a design, brush, palette or gradient'});

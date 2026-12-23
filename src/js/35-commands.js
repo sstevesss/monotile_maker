@@ -107,7 +107,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
 
   command('repeat',G3,'How the tiles repeat','r',cmdRepeat,{open:1,ed:'both',was:'Pattern',words:'symmetry mirrors turns library kind wallpaper group detail tiling',at:'#repeatBtn'});
   command('one',G3,'One tile alone, or the whole pattern','o',()=>setView(!single),{words:'single isolate view',at:'[data-view=one],[data-view=all]'});
-  command('spiral',G3,'Curved view','',()=>spiralSet(!spiral.on),{words:'spiral swirl roll round rings centre curved bend twist arms ball globe sphere planet disc circle limit escher hyperbolic',tip:'Bend the pattern into a spiral, a ball or a disc that you can still draw, push and select on, and save as a picture',at:'[data-view=spiral]'});
+  command('spiral',G3,'Curved view','',()=>spiralSet(!spiral.on),{words:'spiral swirl roll round rings ring circle wreath plate centre curved bend twist arms ball globe sphere planet disc circle limit escher hyperbolic',tip:'Bend the pattern into a spiral, a ball or a disc (a strip into a ring) that you can still draw, push and select on, and save as a picture',at:'[data-view=spiral]'});
   command('viewpop',G3,'View settings','',()=>{if(phone())cmdShow(aperOn()?'azoom':'zoom','View settings');else popOpen('view',true);},{ed:'both',open:1,words:'rotate turn zoom outlines mirror marks jelly metamorphosis',at:'#viewBtn'});
   command('guides',G3,'Hide or show guides',"'",toggleGuides,{ed:'both',words:'outlines labels lines marks eye',at:'#guides'});
   command('tilecols',G3,'Tile colours','',()=>{if($('tilesPop').hidden)$('tilesBtn').click();},{ed:'both',open:1,words:'theme mix palette scheme night',at:'#tilesBtn'});
@@ -134,7 +134,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('designs',G4,'My designs','',()=>openDesigns(),{open:1,ed:'both',words:'gallery saved open rename delete',at:'#designsBtn'});
   command('backup',G4,'Back up all designs','',()=>$('gBackup').click(),{ed:'both',words:'export everything file safe',at:'#gBackup'});
   command('open',G4,'Open a file','',()=>$(aperOn()?'aopen':'open').click(),{ed:'both',words:'load project backup import',at:'[data-menu=open]'});
-  command('share',G4,'Share and save','ctrl+e',()=>openExport(),{any:1,open:1,ed:'both',was:'Export',words:'download print picture link png svg stl',at:'#exportBtn'});
+  command('share',G4,'Share and save','ctrl+e',()=>openExport(),{any:1,open:1,ed:'both',was:'Export',words:'download print picture link png svg stl border tape bookmark frieze long strip',at:'#exportBtn'});
   command('again',G4,'Save the last kind of file again','ctrl+shift+e',()=>exportAgain(),{any:1,ed:'both',words:'export repeat download share',tip:'Saves the same kind of file as last time, with the same settings'});
   command('link',G4,'Copy a link to this design','',()=>{openExport();$('qLink').click();},{ed:'both',words:'share url send',at:'#qLink'});
   command('code',G4,'Add from a link or code','',()=>takeCode(),{ed:'both',words:'brush palette gradient paste import',tip:'Paste a link or code someone gave you: a design, brush, palette or gradient'});

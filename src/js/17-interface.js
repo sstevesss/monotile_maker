@@ -347,7 +347,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();
   const at=pos(e);zoomAt(val('zoom')*Math.exp(-e.deltaY*0.001),toGrid(...at),at);},{passive:false});
 
 $('undo').onclick=undo;$('redo').onclick=redo;
-$('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);if(G&&G.strip&&!aperOn())stripFit();spBallReset();if(spBallOn())spiralKeep();redraw();};
+$('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);if(G&&G.strip&&!aperOn()){if(spiralOn())spRimFit();else stripFit();}spBallReset();if(spBallOn())spiralKeep();redraw();};
 // Before replacing work, ask first (Undo would bring it back too, but that is easy to miss)
 let asking=null;
 // R1: replacing work no longer asks: the design is kept in My designs first, and a note offers Undo.

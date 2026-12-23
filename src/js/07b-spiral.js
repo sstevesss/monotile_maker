@@ -13,15 +13,19 @@ const SP_TURN=Math.PI*2;
 function spTable(){
   const c=spiral.cache,key=[G,S.count,MONO,COLS,nightOn()];
   if(c&&c.key.every((v,i)=>v===key[i]))return c;
-  const ns=shapes().length,memo=new Map(),col=(i,j)=>{const id=i*64+j;let r=memo.get(id);
+  const ns=shapes().length,memo=new Map(),strip=!!G.strip,col=(i,j)=>{const id=i*64+j;let r=memo.get(id);
     if(r===undefined){const m=i-12,n=j-12,out=[];for(let s=0;s<ns;s++)for(const op of G.ops)out.push(colour(s,comp([1,0,0,1,m*G.W,n*G.H],op)));memo.set(id,r=out.join());}return r;};
   const ok=new Map(),good=(m,n)=>{const id=m*64+n;let r=ok.get(id);
-    if(r===undefined){r=true;for(let i=0;i<12&&r;i++)for(let j=0;j<12;j++)if(col(i+12,j+12)!==col(i+12+m,j+12+n)){r=false;break;}ok.set(id,r);}return r;};
-  let PW=12,PH=12;for(let i=1;i<=12;i++)if(good(i,0)){PW=i;break;}for(let i=1;i<=12;i++)if(good(0,i)){PH=i;break;}
+    // (a strip has one row, row 0: only that one is looked at)
+    if(r===undefined){r=true;for(let i=0;i<12&&r;i++)for(let j=0;j<(strip?1:12);j++)if(col(i+12,j+12)!==col(i+12+m,j+12+n)){r=false;break;}ok.set(id,r);}return r;};
+  let PW=12,PH=strip?1:12;for(let i=1;i<=12;i++)if(good(i,0)){PW=i;break;}if(!strip)for(let i=1;i<=12;i++)if(good(0,i)){PH=i;break;}
   const lists={};
   for(const kind of ['one','two','rings','ball','disc']){const l=[];
     for(let m=1;m<=12;m++)for(let n=-12;n<=12;n++){if(kind==='rings'?n!==0:n===0)continue;if(good(m,n))l.push([m,n]);}
     lists[kind]=l;}
+  if(strip){   // a strip has rings only, with 3 to 48 tiles round (m repeats hold m*W/N tiles)
+    const w=G.W/G.N,l=[];for(let m=Math.ceil(SP_RT_MIN/w);m<=Math.floor(SP_RT_MAX/w);m++)if(good(m,0))l.push([m,0]);
+    Object.assign(lists,{one:[],two:[],rings:l,ball:[],disc:[]});}
   return spiral.cache={key,good,PW,PH,lists};
 }
 // the good (m, n) of this kind nearest to the wished one
@@ -31,8 +35,42 @@ function spSnap(kind,wm,wn){
   return best;
 }
 const SP_WISH={one:[6,2],two:[6,2],rings:[6,0],ball:[6,2],disc:[6,2]};
+// --- strips as rings (phase 18d step 3: reviews/18d-strips-step3-plan.md) ------------------------------------------------------------
+// A strip has one view only: kind 'rings', m whole repeats round (negative in the map when the tops are inside: a turn, never a mirror image).
+// spiral.rt is the number of tiles round that is wished (null: pick one), spiral.sIn tops inside, spiral.rimT the height, in tile units, that
+// lies on the outer circle (null: work it out, spRimFit). The device's kind, Arms and Twist are put aside in spiral.dev and come back after.
+const SP_RT_MIN=3,SP_RT_MAX=48,SP_RIM_AT=0.88;
+function spStrip(){return !!(G&&G.strip);}
+function spSwap(){
+  if(spStrip()&&!spiral.dev){spiral.dev={kind:spiral.kind,m:spiral.m,n:spiral.n,wm:spiral.wm,wn:spiral.wn};spiral.kind='rings';spiral.n=spiral.wn=0;spiral.fixKey=null;spStripLoad(null);}
+  else if(!spStrip()&&spiral.dev){Object.assign(spiral,spiral.dev);spiral.dev=null;spiral.fixKey=null;}
+}
+// what a design says about its ring (null or another kind: nothing, so tiles are picked)
+function spStripLoad(r){const k=r&&r.kind==='rings';spiral.rt=k?r.m*G.W/G.N:null;spiral.sIn=k&&r.in?1:0;spiral.rimT=null;spiral.fixKey=null;}
+// The number of tiles to begin with: about 12, more for a tall tile, so that the hole is at least a quarter of the outer circle
+// (inner / outer = exp(-2 pi height / length), so the length has to be 4.53 heights)
+function spAutoTiles(){
+  const [lo,hi]=stripSpan(),B=basis(0),h=(hi-lo)*Math.hypot(B.c,B.d)/(G.N*Math.hypot(B.a,B.b));
+  return Math.min(SP_RT_MAX,Math.max(12,Math.ceil(h*2*Math.PI/Math.log(4))));
+}
+// put the row just inside the clear circle: its highest point (tops inside: its lowest) on the outer circle
+function spRimFit(){
+  let y0=Infinity,y1=-Infinity;
+  for(const l of shapes()[0])for(const p of l.pts)for(const op of G.ops){const y=ap(op,p[0],p[1])[1];if(y<y0)y0=y;if(y>y1)y1=y;}
+  spiral.rimT=(spiral.sIn?y1:y0)/G.N;spiral.rimSym=G.sym;
+}
+// Tops outside (0) or inside (1)
+function spTops(v){if(!spStrip()||spiral.sIn===v)return;spiral.sIn=v;spRimFit();}
 // keep (m, n) good for the design now showing (it may have changed kind of repeat or colours since)
 function spFix(){
+  spSwap();
+  if(spStrip()){
+    const t=spTable(),w=G.W/G.N;
+    if(spiral.rt===null)spiral.rt=spAutoTiles();
+    const k='strip:'+G.sym+','+t.PW+','+spiral.rt;
+    if(spiral.fixKey===k&&t.lists.rings.some(p=>p[0]===spiral.m))return;
+    const b=spSnap('rings',spiral.rt/w,0);spiral.m=spiral.wm=b?b[0]:t.PW;spiral.n=spiral.wn=0;spiral.fixKey=k;return;
+  }
   const t=spTable(),k=spiral.kind+':'+t.PW+','+t.PH+','+G.W+','+G.H;
   if(spiral.fixKey===k&&t.lists[spiral.kind].some(p=>p[0]===spiral.m&&p[1]===spiral.n))return;
   const b=spSnap(spiral.kind,spiral.wm,spiral.wn);if(b){spiral.m=b[0];spiral.n=b[1];}spiral.fixKey=k;
@@ -47,18 +85,24 @@ function spStep(which,dir){
   spFix();const l=spTable().lists[spiral.kind],i=which==='m'?0:1,j=1-i,cur=[spiral.m,spiral.n];
   const c=l.filter(p=>(p[i]-cur[i])*dir>0);if(!c.length)return false;
   c.sort((a,b)=>Math.abs(a[i]-cur[i])-Math.abs(b[i]-cur[i])||Math.abs(a[j]-cur[j])-Math.abs(b[j]-cur[j]));
-  spiral.m=spiral.wm=c[0][0];spiral.n=spiral.wn=c[0][1];return true;
+  spiral.m=spiral.wm=c[0][0];spiral.n=spiral.wn=c[0][1];
+  if(spStrip()){spiral.rt=spiral.m*G.W/G.N;spiral.rimT=null;}   // (more or fewer tiles round: the ring is put in place again)
+  return true;
 }
 // --- the map ------------------------------------------------------------------------------------------------------------
 // everything the map needs, from the view: the sliders, the pan and the choice of kind, m and n
 // ov: a picture to be saved, {cw, ch, f}: its size in pixels and f, how much bigger than the screen's own units it is (the same view, filled out to its shape)
 function spPar(ov){
   spFix();
-  if(!ov&&spiral.on&&spiral.kind==='disc'&&(!spFlat||spFlat.S!==tileMeta))spFitSync(true);   // (a design opened while the Disc is on opens fitted too)
-  const cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W,v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',fr0=ov?null:spFree(),fr=fr0&&(disc||fr0.phone)?fr0:null,R=fr&&(ball||disc)?Math.min(cw/2,fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null;
-  return {cw,ch,R,z,mx:cw/2+panX*pf,my:(fr?fr.cy:ch/2)+panY*pf,disc,D,dv:disc?spdView():null,phi:disc?D.phi0+val('rot')*Math.PI/180:0,k:[V[1]/SP_TURN,-V[0]/SP_TURN],B,det:B.a*B.d-B.b*B.c,Vl:[u,v],
-    rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2,
+  if(!ov&&spiral.on&&(spiral.kind==='disc'||spStrip())&&(!spFlat||spFlat.S!==tileMeta))spFitSync(true);   // (a design opened while the Disc, or a strip's ring, is on opens fitted too)
+  const strip=spStrip(),cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W*(strip&&spiral.sIn?-1:1),v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
+  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',fr0=ov?null:spFree(),fr=fr0&&(disc||strip||fr0.phone)?fr0:null,R=fr&&(ball||disc||strip)?Math.min(cw/2-(strip&&fr.phone&&cw<ch?40:0),fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null,
+    k=[V[1]/SP_TURN,-V[0]/SP_TURN],det=B.a*B.d-B.b*B.c;
+  // the height in the lattice where the angle's row lies at distance 1 (q units); a strip puts spiral.rimT on the circle at SP_RIM_AT
+  let midY=S.N/2;
+  if(strip){if(spiral.rimT===null||spiral.rimSym!==G.sym)spRimFit();const a=Math.log(SP_RIM_AT);midY=spiral.rimT*S.N-a*(-B.b*k[0]+B.a*k[1])/det;}
+  return {cw,ch,R,z,mx:cw/2+panX*pf,my:(fr?fr.cy:ch/2)+panY*pf,disc,D,dv:disc?spdView():null,phi:disc?D.phi0+val('rot')*Math.PI/180:0,k,B,det,Vl:[u,v],
+    rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2,midY,strip,
     // the ball (18c): sc is the pixels of the ball's radius (R*0.92 so the whole ball shows at Fit), O its turn (3x3, rows), shade 1 or 0
     ball,sc:R*z*(ball?SP_BALL_FIT:disc?SPD_FIT:1),O:ball?spMat():null,shade:spiral.shade===false?0:1};
 }
@@ -69,7 +113,7 @@ function spFree(){
   const bar=$('spBar');if(!spiral.on||bar.hidden)return null;
   const phone=matchMedia('(max-width:700px),(max-height:500px)').matches;
   // (on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
-  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone].join();
+  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone,spStrip()].join();
   if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?62:176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
   return spFreeVal;
 }
@@ -134,7 +178,7 @@ function spW(P,px,py){
 // w -> lattice: flat = (a + ib) * k, then the inverse of basis(0) (cell edge = 1), plus the middle of the tile
 function spLat(P,w){
   const k=P.k,fx=k[0]*w.a-k[1]*w.b,fy=k[1]*w.a+k[0]*w.b,B=P.B;
-  return [(B.d*fx-B.c*fy)/P.det+P.mid,(-B.b*fx+B.a*fy)/P.det+P.mid];
+  return [(B.d*fx-B.c*fy)/P.det+P.mid,(-B.b*fx+B.a*fy)/P.det+P.midY];
 }
 // the lattice point under a screen point. While a drag is on, the whole number of V that lands nearest the last point it gave:
 // the angle jumps by one V along a ray, and a stroke once round the centre has to stay one piece
@@ -158,6 +202,7 @@ function spInstances(){
     const at=spdRefTmp||hover||spdRef(P),o=spdEval(P,at[0],at[1]),te=spTileEdge();
     if(te*spdCell(P,at[0],at[1])<SP_TILE_MIN)return [];
     const pad=3*te+G.W,x=o[0],y=o[1];return instancesBox(x-pad,x+pad,y-pad,y+pad);}
+  if(P.strip){const half=Math.abs(P.Vl[0])/2+G.W;return instancesBox(P.mid-half,P.mid+half,G.top,G.bot);}   // a strip's ring: its row, once round
   const kk=Math.hypot(P.k[0],P.k[1]),te=spTileEdge();let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;
   for(let i=0;i<=12;i++)for(let j=0;j<=8;j++){
     const w=spW(P,P.cw*i/12,P.ch*j/8),v=te/(kk*Math.hypot(w.dr,w.di)/w.sc);if(!(v>=SP_TILE_MIN)||!isFinite(v))continue;
@@ -175,11 +220,14 @@ function spViewMid(){const P=spPar(),sc=P.sc,mid=[P.cw/2,P.ch/2];
     const ok=c=>[1,-1].every(y=>{const q=pole(y);return !q||Math.hypot(q[0]-c[0],q[1]-c[1])>0.25*sc;});
     for(const c of [[P.mx,P.my],[P.mx+0.4*sc,P.my],[P.mx-0.4*sc,P.my],[P.mx,P.my+0.4*sc]])if(ok(c))return c;
     return [P.mx,P.my];}
+  if(P.strip){const q=spRowPoint(P,0);return [Math.min(P.cw-20,Math.max(20,q[0])),Math.min(P.ch-20,Math.max(20,q[1]))];}   // a strip's ring: on the row, at the top
   if(Math.min(...(P.two?[-P.c,P.c]:[0]).map(o=>Math.hypot(mid[0]-P.mx-o*sc,mid[1]-P.my)))>0.5*sc)return mid;
   // (two centres: above the middle, between the two, not beside one of them)
   return P.two?[Math.min(P.cw-20,Math.max(20,P.mx)),Math.min(P.ch-20,Math.max(20,P.my-0.6*sc))]:[Math.min(P.cw-20,Math.max(20,P.mx+0.6*sc)),Math.min(P.ch-20,Math.max(20,P.my))];}
-// the screen point used for the tangent: the press (drag.spAt), else the pointer, else a point at 0.6 R
-function spPoint(P){const p=(drag&&drag.spAt)||hover||(P.disc?[P.mx+0.5*P.sc,P.my]:[P.cw/2+P.R*0.6,P.ch/2]);
+// a screen point in the middle of a strip's ring (height 0 of the tile's middle), at angle th from the top, clockwise
+function spRowPoint(P,th){const y=stripJump()?S.N:S.N/2,q=spFromP(P,P.mid,y),r=Math.hypot(q[0]-P.mx,q[1]-P.my);return [P.mx+r*Math.sin(th),P.my-r*Math.cos(th)];}
+// the screen point used for the tangent: the press (drag.spAt), else the pointer, else a point at 0.6 R (a strip's ring: on its row)
+function spPoint(P){const p=(drag&&drag.spAt)||hover||(P.disc?[P.mx+0.5*P.sc,P.my]:P.strip?spRowPoint(P,Math.PI/2):[P.cw/2+P.R*0.6,P.ch/2]);
   if(P.disc){const dx=p[0]-P.mx,dy=p[1]-P.my,r=Math.hypot(dx,dy),m=P.sc*SPD_HOLD;if(r>m)return [P.mx+dx*m/r,P.my+dy*m/r];}
   if(P.ball){const dx=p[0]-P.mx,dy=p[1]-P.my,r=Math.hypot(dx,dy),m=P.sc*SP_RIM;if(r>m)return [P.mx+dx*m/r,P.my+dy*m/r];}
   return p;}
@@ -212,7 +260,7 @@ function spTangentF(P,pt,fx,L){
 // spiralFrom, tangent window: spiralWin, whole-period shift: spNear), and draw their own shader.
 function spFromP(P,x,y){
   if(P.disc)return spdFrom(P,x,y);
-  const k=P.k,B=P.B,mx=x-P.mid,my=y-P.mid,fx=B.a*mx+B.c*my,fy=B.b*mx+B.d*my,k2=k[0]*k[0]+k[1]*k[1];
+  const k=P.k,B=P.B,mx=x-P.mid,my=y-P.midY,fx=B.a*mx+B.c*my,fy=B.b*mx+B.d*my,k2=k[0]*k[0]+k[1]*k[1];
   const a=(fx*k[0]+fy*k[1])/k2,b=(fy*k[0]-fx*k[1])/k2-P.rot,sc=P.sc;
   if(P.ball)return spBallFrom(P,a,b);
   const e=Math.exp(a),zx=e*Math.cos(b),zy=e*Math.sin(b);
@@ -277,7 +325,7 @@ function spPath(p,pts,close,cont){
   if(close&&n>1){const seg=spLine(pts[n-1],pts[0],dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
 }
 // what the drawn spiral depends on, for the finished-scene copy (07): not the pointer, which only moves the tangent
-function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[]),...(P.disc?[P.phi,P.D.bk,P.D.J0[0],P.D.J0[1],...P.dv.A,...P.dv.Hm,...P.dv.Ht]:[])];}
+function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.strip,P.Vl[0],P.midY,P.sc,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[]),...(P.disc?[P.phi,P.D.bk,P.D.J0[0],P.D.J0[1],...P.dv.A,...P.dv.Hm,...P.dv.Ht]:[])];}
 // --- drawing -----------------------------------------------------------------------------------------------------------
 // 1. One colour period (PW x PH whole repeats) is drawn flat by render() into an atlas canvas, in lattice coordinates (so its left
 //    edge matches its right and its top its bottom). 2. WebGL2 gets it as a repeating, mipmapped texture, and a fragment shader does
@@ -289,7 +337,7 @@ const SP_VS='#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),
 const SP_FS=`#version 300 es
 precision highp float;precision highp int;
 uniform sampler2D uTex;uniform vec2 uView;uniform float uDpr,uSc,uRot,uTwo,uC;uniform vec2 uMid,uK,uMidL,uInvP,uOff;uniform vec4 uBi;uniform vec3 uBg;uniform float uBall,uShade;uniform mat3 uO;
-uniform float uDisc,uPhi,uCn,uCo[12];uniform vec4 uMb,uDg;uniform vec2 uDP,uHt,uJ0;uniform vec3 uCirc;uniform mat2 uHm,uCc;
+uniform float uStrip,uDisc,uPhi,uCn,uCo[12];uniform vec4 uMb,uDg;uniform vec2 uDP,uHt,uJ0;uniform vec3 uCirc;uniform mat2 uHm,uCc;
 out vec4 o;
 ${SPD_GLSL}
 void main(){
@@ -323,6 +371,7 @@ ${SPD_MAIN}
   vec2 fx=vec2(uK.x*Dx.x-uK.y*Dx.y,uK.x*Dx.y+uK.y*Dx.x),fy=vec2(-fx.y,fx.x);
   vec2 gx=vec2(uBi.x*fx.x+uBi.y*fx.y,uBi.z*fx.x+uBi.w*fx.y)*uInvP,gy=vec2(uBi.x*fy.x+uBi.y*fy.y,uBi.z*fy.x+uBi.w*fy.y)*uInvP;
   vec4 c=textureGrad(uTex,t,gx,gy);
+  if(uStrip>0.5&&(t.y<0.0||t.y>=1.0))c.a=0.0;   // a strip's ring: one row only, plain background inside and outside it
   o=vec4(mix(uBg,c.rgb,c.a),1.0);
 }`;
 function spiralGL(){
@@ -334,7 +383,7 @@ function spiralGL(){
     const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
     const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,SP_VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,SP_FS));gl.linkProgram(pr);
     if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
-    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg','uOff','uBall','uShade','uO',...SPD_UNI])U[n]=gl.getUniformLocation(pr,n);
+    const U={};for(const n of ['uTex','uView','uDpr','uSc','uRot','uTwo','uC','uMid','uK','uMidL','uInvP','uBi','uBg','uOff','uBall','uShade','uO','uStrip',...SPD_UNI])U[n]=gl.getUniformLocation(pr,n);
     const tex=gl.createTexture(),an=gl.getExtension('EXT_texture_filter_anisotropic');
     c.addEventListener('webglcontextlost',e=>{e.preventDefault();spGL=null;spAtlas=null;if(spiralOn()){spiralOff();say('The graphics card let go of the Curved view, so the flat view is back.');}});
     // no graphics card (the browser's own software WebGL): the shader is drawn at half size and enlarged, or a frame takes 40 ms or more
@@ -343,9 +392,27 @@ function spiralGL(){
     return spGL;
   }catch(err){spFailed=true;return null;}
 }
+// What one repeat of the atlas holds, in the lattice: [first height, how high]. A strip: its one row, cut down to where the tile is (a tall
+// strip's window is mostly air, and the cells would get coarse), with air round it; in quarter tiles, so a drag seldom changes the size.
+function spRowSpan(T){
+  if(!spStrip())return [0,T.PH*G.H];
+  const [lo,hi]=stripSpan(),q=Math.max(1,Math.round(G.N/4)),a=Math.floor(lo/q-1)*q,b=Math.ceil(hi/q+1)*q;
+  return [a,b-a];
+}
+// the flat map that draws the atlas, Wpx x Hpx pixels to one repeat (G.W) by what spRowSpan gave; a strip's row 0 only
+// (a hair under the whole number of pixels: render's repeat picture rounds up, and one pixel more would shift every repeat)
+function spAtlasMap(Wpx,Hpx,T,row,cellpx){
+  const d=(Hpx-1e-6)/(spStrip()?row[1]:G.H);return {a:(Wpx-1e-6)/G.W,b:0,c:0,d,e:0,f:spStrip()?-row[0]*d:0,s:cellpx};
+}
+// the atlas of a strip is see-through where there is no tile: the background goes under it, or the card would mix black into the edges
+function spUnder(x){
+  if(!spStrip())return;
+  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-over';x.fillStyle=nightOn()?'#0a0a0e':'#ffffff';x.fillRect(0,0,x.canvas.width,x.canvas.height);x.globalCompositeOperation='source-over';
+}
 // the pixels per cell edge (device pixels) the view needs where it is sharpest
 function spNeed(P,dpr){
   const kk=Math.hypot(P.k[0],P.k[1]);let best=0;
+  if(P.strip)return 1.15*SP_RIM_AT*P.sc/kk*dpr;   // a strip's ring: sharpest at its outer circle
   // the ball: the same wherever it is turned to (or the atlas would be drawn again while turning): the surface at |y| = 0.9, as seen at the squash of 0.5
   if(P.ball)return P.sc/(kk*2.3)/0.5*dpr;
   if(P.disc)return spdNeed(P,dpr);
@@ -359,22 +426,21 @@ function spAtlasKey(){return sceneStateKey();}
 // the atlas for this view: kept while its sharpness is within reach of what the view needs (panning, zooming a little and changing m, n
 // or the kind never draw it again); drawn again when the scene behind it changed, or the view needs it much sharper
 function spiralAtlas(P,dpr){
-  const T=spTable(),B=P.B,l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,LH=T.PH*G.H,
+  const T=spTable(),B=P.B,l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,row=spRowSpan(T),LH=row[1],
     // (without a graphics card a drag draws a smaller atlas, 1024 a side: the 2048 one takes 20 ms just to hand over; a full one follows on release)
     lim=drag&&drag.kind!=='pan'&&(spGL&&spGL.soft||P.disc)?1024:P.disc&&spdFine(P)?4096:2048,   // (the disc: while a stroke or push changes the picture every frame the atlas is the small one too; the fine one follows on release)
     cap=Math.min(lim/(LW*l1),lim/(LH*l2)),need=Math.max(spNeed(P,dpr),1),key=spAtlasKey(),a=spAtlas;
   const lines=guides&&$('lines').checked;
   let cellpx=a&&Math.min(a.cellpx,cap);
   if(!a||a.cellpx<Math.min(need,cap)*0.9||a.cellpx>need*3&&a.cellpx>4)cellpx=Math.min(cap,2**(Math.ceil(Math.log2(need)*2)/2));
-  const same=a&&a.cellpx===cellpx&&a.G===G&&a.lines===lines&&a.key.length===key.length&&a.key.every((v,i)=>v===key[i]);
+  const same=a&&a.cellpx===cellpx&&a.G===G&&a.lines===lines&&a.row[0]===row[0]&&a.row[1]===row[1]&&a.key.length===key.length&&a.key.every((v,i)=>v===key[i]);
   if(same)return a;
-  const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*G.H)),w=T.PW*Wpx,h=T.PH*Hpx;
+  const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*(spStrip()?LH:G.H))),w=T.PW*Wpx,h=T.PH*Hpx;
   const at=a||(spAtlas={cv:document.createElement('canvas')});
   if(at.cv.width!==w||at.cv.height!==h){at.cv.width=w;at.cv.height=h;}
-  // (a hair under the whole number of pixels: render's repeat picture rounds up, and one pixel more would shift every repeat)
-  const M={a:(Wpx-1e-6)/G.W,b:0,c:0,d:(Hpx-1e-6)/G.H,e:0,f:0,s:cellpx};
-  render(at.cv.getContext('2d'),M,w,h,1,{lines,slot:'screen'});
-  Object.assign(at,{cellpx,key,G,lines,w,h,ver:(at.ver||0)+1});
+  render(at.cv.getContext('2d'),spAtlasMap(Wpx,Hpx,T,row,cellpx),w,h,1,{lines,slot:'screen'});
+  spUnder(at.cv.getContext('2d'));
+  Object.assign(at,{cellpx,key,G,lines,w,h,row,ver:(at.ver||0)+1});
   return at;
 }
 // the atlas canvas handed to the graphics card as the repeating, mipmapped texture
@@ -388,11 +454,11 @@ function spUpload(g,cvs,key){
   g.upKey=key;g.upVer=key&&key.ver;
 }
 // the program and all its numbers for a view P, drawn w x h pixels (dpr of them to a unit of P), the piece of the picture that starts at ox, oy
-function spSetUp(g,P,w,h,dpr,ox,oy){
+function spSetUp(g,P,w,h,dpr,ox,oy,row){
   const {gl,U}=g,T=spTable(),B=P.B,id=1/P.det,bg=rgbOf(nightOn()?'#0a0a0e':'#ffffff').map(v=>v/255);
   gl.viewport(0,0,w,h);gl.useProgram(g.pr);gl.bindVertexArray(g.vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.tex);
   gl.uniform1i(U.uTex,0);gl.uniform2f(U.uView,w,h);gl.uniform1f(U.uDpr,dpr);gl.uniform1f(U.uSc,P.sc);gl.uniform1f(U.uRot,P.rot);gl.uniform1f(U.uTwo,P.two?1:0);gl.uniform1f(U.uC,P.c);
-  gl.uniform2f(U.uMid,P.mx,P.my);gl.uniform2f(U.uK,P.k[0],P.k[1]);gl.uniform2f(U.uMidL,P.mid,P.mid);gl.uniform2f(U.uInvP,1/(T.PW*G.W),1/(T.PH*G.H));
+  gl.uniform2f(U.uMid,P.mx,P.my);gl.uniform2f(U.uK,P.k[0],P.k[1]);gl.uniform2f(U.uMidL,P.mid,P.midY-row[0]);gl.uniform2f(U.uInvP,1/(T.PW*G.W),1/row[1]);gl.uniform1f(U.uStrip,P.strip?1:0);
   gl.uniform4f(U.uBi,B.d*id,-B.c*id,-B.b*id,B.a*id);gl.uniform3f(U.uBg,bg[0],bg[1],bg[2]);gl.uniform2f(U.uOff,ox,oy);
   gl.uniform1f(U.uBall,P.ball?1:0);gl.uniform1f(U.uShade,P.shade);gl.uniform1f(U.uDisc,0);
   if(P.disc)spdUniforms(g,P);
@@ -405,20 +471,21 @@ function spSetUp(g,P,w,h,dpr,ox,oy){
 function spiralPicture(W,H,opts){
   opts=opts||{};const g=spiralGL();if(!g)return null;
   const gl=g.gl,f=Math.min(W,H)/Math.min(cv.clientWidth||W,cv.clientHeight||H),P=spPar({cw:W,ch:H,f}),T=spTable(),B=P.B;
-  const side=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192),l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,LH=T.PH*G.H,
+  const side=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192),l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,row=spRowSpan(T),LH=row[1],
     cap=Math.min(side/(LW*l1),side/(LH*l2)),need=Math.max(spNeed(P,1),1),cellpx=Math.max(1,Math.min(cap,Math.ceil(need*1.25)));
-  const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*G.H)),aw=T.PW*Wpx,ah=T.PH*Hpx;
+  const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*(spStrip()?LH:G.H))),aw=T.PW*Wpx,ah=T.PH*Hpx;
   const at=document.createElement('canvas'),lines=opts.lines!==undefined?opts.lines:$('lines').checked;at.width=aw;at.height=ah;
-  const M={a:(Wpx-1e-6)/G.W,b:0,c:0,d:(Hpx-1e-6)/G.H,e:0,f:0,s:cellpx};
+  const M=spAtlasMap(Wpx,Hpx,T,row,cellpx);
   freshCache=new Map();freshPx=0;
   try{render(at.getContext('2d'),M,aw,ah,1,{lines,blank:false,morph:false,fresh:true});}
   finally{for(const t of freshCache.values())letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
+  spUnder(at.getContext('2d'));
   const out=document.createElement('canvas');out.width=W;out.height=H;const o=out.getContext('2d'),TS=opts.tile||2048;
   spUpload(g,at,null);
   for(let oy=0;oy<H;oy+=TS)for(let ox=0;ox<W;ox+=TS){
     const tw=Math.min(TS,W-ox),th=Math.min(TS,H-oy);
     if(g.c.width!==tw||g.c.height!==th){g.c.width=tw;g.c.height=th;}
-    spSetUp(g,P,tw,th,1,ox,oy);gl.drawArrays(gl.TRIANGLES,0,3);o.drawImage(g.c,ox,oy);
+    spSetUp(g,P,tw,th,1,ox,oy,row);gl.drawArrays(gl.TRIANGLES,0,3);o.drawImage(g.c,ox,oy);
   }
   letGoCv(at);g.upKey=null;g.upVer=0;   // the screen's atlas is handed over again at the next frame
   return out;
@@ -429,7 +496,7 @@ function spiralScene(W,H,dpr){
   const {gl,U}=g,P=spPar(),T=spTable(),at=spiralAtlas(P,dpr),sc=g.soft?0.5:1,w=Math.max(1,Math.round(cv.width*sc)),h=Math.max(1,Math.round(cv.height*sc));
   if(g.c.width!==w||g.c.height!==h){g.c.width=w;g.c.height=h;}
   if(g.upKey!==at||g.upVer!==at.ver)spUpload(g,at.cv,at);
-  spSetUp(g,P,w,h,w/W,0,0);
+  spSetUp(g,P,w,h,w/W,0,0,at.row);
   gl.drawArrays(gl.TRIANGLES,0,3);
   ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='copy';ctx.imageSmoothingEnabled=true;ctx.drawImage(g.c,0,0,cv.width,cv.height);ctx.globalCompositeOperation='source-over';
   return true;
@@ -443,19 +510,20 @@ const SP_FLAT_NEEDED='Follow the thread needs the flat view, so it is back.';
 function spiralSet(on){
   if(!on){if(spiral.on){spiral.on=false;spiralSync();redraw();}return;}
   if(aperOn()||spiral.on)return;
-  if(stripNo('The Curved view'))return;   // (its rings come in a later step)
   if(!spiralGL()){say(spFailed?'The Curved view needs WebGL 2, and this browser or computer does not have it.':'The graphics card is not ready for the Curved view. Try again in a moment.');return;}
   if(paintTool==='thread'){setPaintTool('pencil');if(tool==='paint')setTool('push');}
   if(lassoOn){lassoOn=false;lasso=null;$('lasso').setAttribute('aria-pressed',false);}
   if($('morph').checked){$('morph').checked=false;}
-  single=false;sel=null;threadOff();panX=panY=0;spiral.on=true;spFix();spiralSync();redraw();
+  single=false;sel=null;threadOff();panX=panY=0;spiral.on=true;
+  spSwap();if(spStrip())spStripLoad(spiral.metaSym===G.sym?tileMeta.spiral:null);   // (a strip's ring as this design left it, else picked, and put in place)
+  spFix();spiralSync();redraw();
 }
 // a tool the view cannot do: say so and go back to the flat view (the tool is still chosen)
 function spiralNeedsFlat(){if(!spiralOn())return;spiral.on=false;spiralSync();say(SP_FLAT_NEEDED);}
 // the Disc and the Ball open fitted (whole between the bars, zoom 100%); the flat zoom and pan come back when you leave them
 var spFlat=null;
 function spFitSync(on){
-  const fit=on&&spiral.kind==='disc';
+  const fit=on&&(spiral.kind==='disc'||spStrip());
   if(fit&&spFlat&&spFlat.S!==tileMeta)spFlat=null;   // (another design was opened while the Disc was on: its own flat zoom is kept and it opens fitted too)
   if(fit&&!spFlat){spFlat={z:val('zoom'),x:panX,y:panY,S:tileMeta};panX=panY=0;setSlider('zoom',32);}
   else if(!fit&&spFlat){const f=spFlat;spFlat=null;panX=f.x;panY=f.y;setSlider('zoom',f.z);}
@@ -464,10 +532,15 @@ function spiralSync(){
   const on=!!spiral.on;$('spBar').hidden=!on;spFreeKey=null;spFitSync(on);
   if(typeof viewSync==='function')viewSync();
   if(!on){spiralKeep();return;}
-  spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings';
+  spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings',strip=spStrip();
+  // a strip's ring: Tiles round, Tops and the way back; nothing else to choose
+  for(const id of ['spKind','spInfo','spTops'])$(id).hidden=id==='spTops'?!strip:strip;
+  $('spArmsL').textContent=strip?'Tiles round':'Arms';
+  for(const [id,label,tip] of [['spMm','Fewer',TIPS.spMm],['spMp','More',TIPS.spMp]]){const t=strip?label+' tiles round the ring':tip;$(id).title=t;$(id).setAttribute('aria-label',strip?t:label+' arms');}
+  document.querySelectorAll('[data-sptops]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sptops===spiral.sIn));
   document.querySelectorAll('[data-spkind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.spkind===spiral.kind));
   const disc=spiral.kind==='disc';
-  $('spM').textContent=spiral.m;$('spN').textContent=rings?'':spiral.n;$('spTwist').hidden=rings||disc;$('spArms').hidden=disc;$('spSize').hidden=!disc;$('spStyle').hidden=!disc;
+  $('spM').textContent=strip?spiral.m*G.W/G.N:spiral.m;$('spN').textContent=rings?'':spiral.n;$('spTwist').hidden=rings||disc;$('spArms').hidden=disc;$('spSize').hidden=!disc;$('spStyle').hidden=!disc;
   if(disc){const D=spdCfg();$('spS').textContent=D.idx+1;$('spSm').disabled=D.idx<=0;$('spSp').disabled=D.idx>=D.count-1;spiral.dsz=D.idx;
     document.querySelectorAll('[data-spstyle]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.spstyle===D.st));}
   const can=(i,d)=>l.some(p=>(p[i]-[spiral.m,spiral.n][i])*d>0);
@@ -482,9 +555,12 @@ function spiralSync(){
 const SP_STORE='monotile-spiral';
 var spApplying=false;
 // strictly: null for anything that is not a good kind with whole m and n in range (a bad value is ignored, the design still opens)
-function spiralRead(o){
+function spiralRead(o,strip){
   if(!o||typeof o!=='object'||Array.isArray(o))return null;
   const k=o.kind,m=o.m,n=o.n;
+  if(strip){   // a strip: rings only, up to SP_RT_MAX repeats round, and in:1 for tops inside
+    if(k!=='rings'||n!==0||!Number.isInteger(m)||m<1||m>SP_RT_MAX)return null;
+    return {kind:k,m,n,on:o.on===true,...(o.in===1?{in:1}:{})};}
   if(!['one','two','rings','ball','disc'].includes(k)||!Number.isInteger(m)||!Number.isInteger(n)||m<1||m>12||n<-12||n>12)return null;
   if(k==='rings'?n!==0:n===0)return null;
   const r={kind:k,m,n,on:o.on===true},q=o.o;
@@ -494,23 +570,26 @@ function spiralRead(o){
   if(k==='disc'){if(Number.isInteger(o.sz)&&o.sz>=0&&o.sz<=15)r.sz=o.sz;if(o.st===1||o.st===2)r.st=o.st;}
   return r;
 }
-function spiralApply(r){if(r.kind==='ball')spiral.o=r.o?r.o.slice():SP_O0.slice();if(r.kind==='disc'){spiral.dsz=r.sz||0;spiral.dst=r.st||1;spdReset();}spiral.kind=r.kind;spiral.wm=spiral.m=r.m;spiral.wn=spiral.n=r.n;spiral.fixKey=null;}
+function spiralApply(r){spSwap();if(spStrip()){spStripLoad(r);return;}if(r.kind==='ball')spiral.o=r.o?r.o.slice():SP_O0.slice();if(r.kind==='disc'){spiral.dsz=r.sz||0;spiral.dst=r.st||1;spdReset();}spiral.kind=r.kind;spiral.wm=spiral.m=r.m;spiral.wn=spiral.n=r.n;spiral.fixKey=null;}
 try{const r=spiralRead(JSON.parse(localStorage.getItem(SP_STORE)));if(r)spiralApply(r);}catch(e){}
 // the extra of one kind that is kept: the ball's turn, rounded to 4 places (a unit quaternion)
-function spOwn(){return spiral.kind==='ball'?{o:spiral.o.map(v=>Math.round(v*1e4)/1e4)}:spiral.kind==='disc'?{sz:spiral.dsz|0,st:spiral.dst===2?2:1}:{};}
+function spOwn(){return spStrip()?(spiral.sIn?{in:1}:{}):spiral.kind==='ball'?{o:spiral.o.map(v=>Math.round(v*1e4)/1e4)}:spiral.kind==='disc'?{sz:spiral.dsz|0,st:spiral.dst===2?2:1}:{};}
 // from spiralSync: what the view is now, kept for the device and for the design on screen
 function spiralKeep(){
   if(spApplying||aperOn())return;
-  const on=!!spiral.on;
-  if(on){try{localStorage.setItem(SP_STORE,JSON.stringify({kind:spiral.kind,m:spiral.m,n:spiral.n,...spOwn()}));}catch(e){}}
+  spSwap();const on=!!spiral.on,strip=spStrip();
+  if(strip){if(!on&&!(tileMeta.spiral&&tileMeta.spiral.kind==='rings'))return;if(spiral.rt===null)return;}
+  if(on&&!strip){try{localStorage.setItem(SP_STORE,JSON.stringify({kind:spiral.kind,m:spiral.m,n:spiral.n,...spOwn()}));}catch(e){}}
   if(typeof tileMeta==='undefined'||!(on||tileMeta.spiral))return;   // a design that never used it carries nothing
   const now={kind:spiral.kind,m:spiral.m,n:spiral.n,on,...spOwn()};
   if(tileMeta.spiral&&JSON.stringify(tileMeta.spiral)===JSON.stringify(now))return;
-  tileMeta.spiral=now;if(typeof autosave==='function')autosave();
+  spiral.metaSym=G.sym;tileMeta.spiral=now;if(typeof autosave==='function')autosave();
 }
 // a design was opened (openProject): back in the Spiral view it was left in; any other design leaves the view as it is
 function spiralOpen(r){
-  if(!r||aperOn())return;
+  if(aperOn())return;
+  spiral.metaSym=G.sym;   // (whose ring the design's memory is: m repeats are not the same number of tiles in another kind of strip)
+  if(!r){if(spiral.on&&spStrip()){spSwap();spStripLoad(null);spFix();spiralSync();redraw();}return;}   // (a strip opened with the ring on is put in place)
   spApplying=true;
   try{spiralApply(r);if(r.on){if(spiral.on){spFix();spiralSync();redraw();}else spiralSet(true);}}   // (a design left flat never turns the view off: Two tiles and My designs open designs while it is on)
   finally{spApplying=false;}
@@ -518,6 +597,8 @@ function spiralOpen(r){
 document.querySelectorAll('[data-spkind]').forEach(b=>{b.onclick=()=>{spKind(b.dataset.spkind);spiralSync();redraw();};});
 [['spMm','m',-1],['spMp','m',1],['spNm','n',-1],['spNp','n',1]].forEach(([id,w,d])=>{$(id).onclick=()=>{spStep(w,d);spiralSync();redraw();};});
 $('spOff').onclick=()=>spiralSet(false);
+document.querySelectorAll('[data-sptops]').forEach(b=>{b.onclick=()=>{spTops(+b.dataset.sptops);spiralSync();redraw();};});
+document.querySelector('[data-sptops="0"]').title='The tops of the tiles point away from the middle of the ring';document.querySelector('[data-sptops="1"]').title='The tops of the tiles point to the middle of the ring (turned round, not mirrored)';
 // the disc: Size (the list of cells, spdSizes) and Style; either one starts the view again from the middle
 [['spSm',-1],['spSp',1]].forEach(([id,d])=>{$(id).onclick=()=>{const D=spdCfg();spiral.dsz=Math.max(0,Math.min(D.count-1,D.idx+d));spdReset();spiralSync();redraw();};});
 document.querySelectorAll('[data-spstyle]').forEach(b=>{b.onclick=()=>{spiral.dst=+b.dataset.spstyle;spdReset();spiralSync();redraw();};});

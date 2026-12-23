@@ -175,7 +175,7 @@ function stripOpenZoom(){setSlider('zoom',stripZoom());stripAuto=val('zoom');}
 function stripCentre(){
   const jump=stripJump();if(jump===stripWasJump)return;
   stripWasJump=jump;stripMidT=stripMidOne=null;
-  if(val('zoom')===stripAuto||jump&&val('zoom')>stripZoom())stripOpenZoom();
+  if(!spiralOn()&&(val('zoom')===stripAuto||jump&&val('zoom')>stripZoom()))stripOpenZoom();
 }
 // How high the row is drawn: [lowest, highest] of M.b*x+M.d*y (screen y without M.f) over the tile and, unless one, its copies in the row
 function stripExtent(M,one){
@@ -204,9 +204,11 @@ function stripFit(){
 function stripSync(fromFile){
   if(!G||!S)return;
   if(fromFile)stripMidT=stripMidOne=null;
+  // the Curved view goes back to flat when the design turns into a strip or stops being one (not saved: the design's own memory is not touched)
+  if(typeof spiral!=='undefined'&&!!G.strip!==stripOn&&spiral.on){spiral.on=false;spApplying=true;try{spiralSync();}finally{spApplying=false;}}
+  if(typeof spiral!=='undefined'&&spiral.dev&&!G.strip)spSwap();
   if(G.strip&&!stripOn){
     stripOn=true;
-    if(typeof spiral!=='undefined'&&spiral.on){spiral.on=false;spiralSync();say('The Curved view is switched off: it is not ready for strips yet.');}
     stripMidT=stripMidOne=null;stripWasJump=stripJump();stripAuto=null;
     if(fromFile)stripBack={z:32,x:0,y:0,r:0};
     else{stripBack={z:val('zoom'),x:panX,y:panY,r:val('rot')};panX=panY=0;setSlider('rot',0);stripOpenZoom();}
