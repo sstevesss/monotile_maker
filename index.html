@@ -2347,20 +2347,21 @@ function stripFill(){
 var stripOn=false,stripBack=null;
 // The view is centred on a lattice point (flatScreen, 05): the tile's middle, except that a strip may be centred higher or lower. stripMidT is the
 // height at the screen's middle, in tile heights from the tile's top; null is the usual place: the row's middle (a jump's row is the tile and its image,
-// so its middle is the mirror under the tile). Fit sets it to the middle of what is drawn. It is in the tile's own units, so zoom, Stretch, turning
+// so its middle is the mirror under the tile). Fit sets it to the middle of what is drawn (stripMidOne: the same for One tile view, kept apart). It is in the tile's own units, so zoom, Stretch, turning
 // and Detail keep it, and panX / panY stay the person's own dragging. One tile view centres the tile itself.
-var stripMidT=null,stripWasJump=false,stripAuto=null;
+var stripMidT=null,stripMidOne=null,stripWasJump=false,stripAuto=null;
 const stripJump=()=>!!G&&!!G.strip&&G.jump;
 // one: only the tile is shown. plain: without what Fit added (the colouring page)
 function stripViewY(one,plain){
-  if(!G||!G.strip||one)return S.N/2;
+  if(!G||!G.strip)return S.N/2;
+  if(one)return S.N*(stripMidOne===null?0.5:stripMidOne);
   return S.N*(plain||stripMidT===null?(stripJump()?1:0.5):stripMidT);
 }
 // a strip opens at its own zoom; while the person has not changed it, going between a jump and another strip changes it to that one's
 function stripOpenZoom(){setSlider('zoom',stripZoom());stripAuto=val('zoom');}
 function stripCentre(){
   const jump=stripJump();if(jump===stripWasJump)return;
-  stripWasJump=jump;stripMidT=null;
+  stripWasJump=jump;stripMidT=stripMidOne=null;
   if(val('zoom')===stripAuto||jump&&val('zoom')>stripZoom())stripOpenZoom();
 }
 // How high the row is drawn: [lowest, highest] of M.b*x+M.d*y (screen y without M.f) over the tile and, unless one, its copies in the row
@@ -2382,18 +2383,18 @@ function stripFit(){
   const one=single&&!!S.tall;   // One tile view of a tall strip: the tile itself is fitted
   let y0=Infinity,y1=-Infinity;
   for(const l of shapes()[0])for(const p of l.pts)for(const op of one?[I]:G.ops){const y=ap(op,p[0],p[1])[1];if(y<y0)y0=y;if(y>y1)y1=y;}
-  const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight;
-  setSlider('zoom',Math.min(stripZoom(),Math.floor(100*0.68*ch*S.N/(Math.min(cw,ch)*(y1-y0)*basis(0).d))));
-  stripMidT=(y0+y1)/2/S.N;panX=panY=0;
-  if(one){panY=(S.N/2-(y0+y1)/2)*screen().d;redraw();}
+  const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight,room=Math.max(0.4*ch,Math.min(0.68*ch,ch-300));   // (the bars take up to about 140 px)
+  setSlider('zoom',Math.min(stripZoom(),Math.floor(100*room*S.N/(Math.min(cw,ch)*(y1-y0)*basis(0).d))));
+  if(one)stripMidOne=(y0+y1)/2/S.N;else stripMidT=(y0+y1)/2/S.N;
+  panX=panY=0;redraw();
 }
 function stripSync(fromFile){
   if(!G||!S)return;
-  if(fromFile)stripMidT=null;
+  if(fromFile)stripMidT=stripMidOne=null;
   if(G.strip&&!stripOn){
     stripOn=true;
     if(typeof spiral!=='undefined'&&spiral.on){spiral.on=false;spiralSync();say('The Curved view is switched off: it is not ready for strips yet.');}
-    stripMidT=null;stripWasJump=stripJump();stripAuto=null;
+    stripMidT=stripMidOne=null;stripWasJump=stripJump();stripAuto=null;
     if(fromFile)stripBack={z:32,x:0,y:0,r:0};
     else{stripBack={z:val('zoom'),x:panX,y:panY,r:val('rot')};panX=panY=0;setSlider('rot',0);stripOpenZoom();}
   }else if(!G.strip&&stripOn){
@@ -2404,7 +2405,7 @@ function stripSync(fromFile){
   if(stripOn)stripCentre();
 }
 // a plain design opened from a file after a strip: what the strip remembered goes with it
-function stripDrop(){stripOn=false;stripBack=null;stripMidT=null;stripAuto=null;}
+function stripDrop(){stripOn=false;stripBack=null;stripMidT=stripMidOne=null;stripAuto=null;}
 // the zoom that shows about six tiles across the screen (the slider counts the shorter side). A jump on a computer is opened smaller when needed,
 // so that about 0.8 of a tile fits above its top (and below its image) under the bars, which take about 130 px: there is room to pull the top up.
 function stripZoom(){
@@ -10881,7 +10882,8 @@ function symChange(v,count){
 $('detail').onchange=()=>{const before=copy(S);if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);refresh();return;}{
   // scale by the repeat's own length (on Fine sixth turns it does not grow in step with N)
   const old=copy(S),N=+$('detail').value,W0=G.W;
-  fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres,r=G.W/W0;
+  fresh(N,old.sym,old.count);if(old.tall)S=stripRegrown(S,old.tall);   // (a tall strip keeps its height, 02e)
+  const next=copy(S),centres=G.centres,r=G.W/W0;
   load(old);  // once: the old tile is only read below
   for(let k=0;k<centres.length;k++){
     const o=ownerAt(centres[k][0]/r,centres[k][1]/r);

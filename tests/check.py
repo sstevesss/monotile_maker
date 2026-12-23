@@ -13466,7 +13466,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("no errors in the browser console (tall strips)", not errors, errors[:3])
 
     # one drag may pull a strip several tiles high, and "Reset to roundest" gives its plain starting tile, not a repeat full of tile
-    lh = []
+    lh, dtft = [], []
     for sym in ("p111", "p1a1", "p1m1", "p112", "p2mg", "p11m", "p2mm"):
         page.evaluate("s=>{$('sym').value=s;$('sym').onchange();fresh(32,s,1);past=[];future=[];panX=panY=0;setSlider('rot',0);setSlider('stretch',1);setSlider('strength',1.5);setSlider('zoom',12);setSlider('brush',10);setView(false);refresh();draw();}", sym)
         sculpt(page)
@@ -13478,12 +13478,19 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         page.mouse.up()
         page.wait_for_timeout(50)
         up = page.evaluate("[-Math.min(...tilePixels(0).map(p=>p[1]))/S.N,whole(),stripTouch(),stripPockets().length]")
+        # Detail keeps the height; Fit in One tile view leaves the whole pattern's place alone
+        tallness = "(()=>{const y=tilePixels(0).map(p=>p[1]);return (Math.max(...y)+1-Math.min(...y))/S.N})()"
+        dt = page.evaluate(f"()=>{{const a={tallness},out=[];for(const n of ['64','16','32']){{$('detail').value=n;$('detail').onchange();out.push(Math.abs({tallness}-a),whole()?0:9,stripTouch()?9:0);undo();}}return Math.max(...out);}}")
+        ft = page.evaluate("()=>{const at=()=>{const M=screen();return [M.a,M.d,M.e,M.f];};$('view').click();const a=at();setView(true);$('view').click();const y=tilePixels(0).map(p=>P(screen(),p[0],p[1])[1]),mid=(Math.min(...y)+Math.max(...y))/2-cv.clientHeight/2;setView(false);const z=val('zoom');$('view').click();return [Math.max(...at().map((v,i)=>Math.abs(v-a[i]))),Math.abs(mid),panX,panY];}")
+        dtft.append([sym, dt < 0.15, ft[0] < 1e-6 and ft[1] < 8 and ft[2:] == [0, 0], dt, ft])
         page.evaluate("roundest()")
         rd = page.evaluate("[S.tall,stripTouch(),S.s.every((v,k)=>(v===AIR)===(G.centres[k][1]>=S.N)),whole()]")
         page.evaluate("undo();undo()")
         lh.append([sym, up[0] > 2.5 and up[1:] == [True, False, 0], rd == [0, False, True, True], page.evaluate("JSON.stringify([S.s,S.h,S.tall])") == was, up])
     check("strips: one long drag pulls the top over 2.5 tile heights up, whole and with no pocket; roundest gives the plain starting tile; Undo puts both back (all seven kinds)",
           all(all(r[1:4]) for r in lh), lh)
+    check("strips: changing Detail keeps a tall tile's height and leaves it whole; Fit in One tile view centres the tile and does not shift the whole pattern (all seven kinds)",
+          all(r[1] and r[2] for r in dtft), dtft)
 
     # ----- every pen point (R4a): all the positions a pointer reported between two frames go into freehand lines
     page.evaluate("localStorage.clear()")

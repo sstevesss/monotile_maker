@@ -387,7 +387,8 @@ function symChange(v,count){
 $('detail').onchange=()=>{const before=copy(S);if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);refresh();return;}{
   // scale by the repeat's own length (on Fine sixth turns it does not grow in step with N)
   const old=copy(S),N=+$('detail').value,W0=G.W;
-  fresh(N,old.sym,old.count);const next=copy(S),centres=G.centres,r=G.W/W0;
+  fresh(N,old.sym,old.count);if(old.tall)S=stripRegrown(S,old.tall);   // (a tall strip keeps its height, 02e)
+  const next=copy(S),centres=G.centres,r=G.W/W0;
   load(old);  // once: the old tile is only read below
   for(let k=0;k<centres.length;k++){
     const o=ownerAt(centres[k][0]/r,centres[k][1]/r);
