@@ -205,6 +205,15 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #xImg{max-width:100%;height:220px;object-fit:contain;display:block;background-image:conic-gradient(#0001 25%,#0000 0 50%,#0001 0 75%,#0000 0);background-size:14px 14px}
 #xInfo{font-size:12.5px;margin:0;text-align:center}
 #lsH,#lsN{width:84px}#xOpts{display:flex;flex-direction:column;gap:8px}#xOpts p{font-size:12.5px;margin:0}
+#hpPad{display:block;width:100%;max-width:240px;aspect-ratio:4/3;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair;margin-bottom:6px}#hpWordRow[hidden],#hpPadBox[hidden],#hpPlain[hidden]{display:none!important}#hpShow[aria-pressed=true],#hpShow2[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
+#hpWin{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#fff;color:var(--ink);overflow:hidden}
+#hpCv,#hpOver{position:absolute;left:0;top:0;display:block}#hpOver[hidden]{display:none}
+#hpSay{position:absolute;left:50%;transform:translateX(-50%);bottom:110px;margin:0;padding:4px 12px;border-radius:99px;background:var(--panel);box-shadow:var(--shadow);font-size:13px;white-space:nowrap}#hpSay:empty{display:none}
+#hpBar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;padding:8px 12px;border-radius:14px;background:var(--panel);box-shadow:var(--shadow);border:1px solid var(--line);font-size:13px;transition:opacity .4s}
+#hpBar label{display:flex;align-items:center;gap:6px;white-space:nowrap}#hpSep{width:150px}#hpWin.away #hpBar{opacity:0;pointer-events:none}
+#hpHelp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:14px 18px;border-radius:16px;background:var(--panel);box-shadow:var(--shadow);border:1px solid var(--line);z-index:1}#hpHelp[hidden]{display:none}#hpHelp h3{margin:0 0 4px}#hpHelp ol{padding-left:20px;margin:8px 0}#hpHelp p{font-size:13px}
+@media (pointer:coarse),(max-width:700px){#hpBar button{min-height:44px;min-width:44px}#hpSep{min-height:44px}#hpGot,#hpShow,#hpFull,#hpSpeck,#hpUndo,#hpClear,#hpHide,#hpWord{min-height:44px}}
+@media (prefers-reduced-motion:reduce){#hpBar{transition:none}}
 #xDone{font-size:12.5px;opacity:.8}#x3d button{flex:1}#xGo{align-self:flex-start;padding:8px 22px}
 @media (max-width:700px){#xwin{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0;margin:0}
   #xBody{grid-template-columns:1fr}#xKinds{flex-direction:row;flex-wrap:wrap;gap:4px}#xKinds button{flex:none;padding:6px 10px;background:var(--chip)}#xKinds small{display:none}
@@ -1009,6 +1018,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
       <button data-x="colouring" title="Black outlines on white to print and colour in, A4 or Letter" class="tiles-only"><b>Colouring page</b><small>Outlines to print</small></button>
       <button data-x="tile" title="One of each tile as a picture, with a see-through background"><b>Tile picture</b><small>PNG, see-through background</small></button>
       <button data-x="strip" id="xStrip" title="A long, low picture of the strip for a border, washi tape or a bookmark: the two ends meet" class="tiles-only" style="display:none"><b>Long strip</b><small>A border, tape or bookmark</small></button>
+      <button data-x="hidden" title="A picture made from your pattern that hides a shape: look through it and the shape floats out"><b>Hidden 3D picture</b><small>Look through it and a shape floats out</small></button>
       <button data-x="svg" title="The tile outline as a vector file, to scale in millimetres (for cutting machines and drawing apps)"><b>Tile outline</b><small>SVG, to scale in mm</small></button>
       <button data-x="patsvg" title="What is on screen as a vector file" class="aper-only"><b>Pattern outline</b><small>SVG of what is on screen</small></button>
       <button data-x="3d" title="A solid tile or a cookie-cutter style wall, as an STL file for 3D printing"><b>3D print</b><small>STL in a zip</small></button>
@@ -1020,7 +1030,13 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
       <div id="xPreview"><img id="xImg" alt="Preview"><p id="xInfo"></p><p id="xMaker"></p></div>
       <div id="xOpts">
         <div class="seg" id="xSp" data-for="pattern" role="group" aria-label="Which picture" style="display:none"><button data-xsp="spiral" aria-pressed="true" title="Save the Curved view as it looks on screen, filled out to the size you pick">Curved picture</button><button data-xsp="flat" aria-pressed="false" title="Save the ordinary flat pattern, without the bending">Flat pattern</button></div>
-        <label class="row" data-for="pattern colouring">Size <select id="xSize"></select></label>
+        <label class="row tiles-only" data-for="hidden" title="The shape that floats out of the picture">Hide <select id="hpHide" title="The shape that floats out of the picture"><option value="tile">Your tile</option><option value="heart">Heart</option><option value="star">Star</option><option value="cat">Cat</option><option value="word">A word</option><option value="draw">Draw it</option></select></label>
+        <label class="row tiles-only" data-for="hidden" id="hpWordRow" title="The word to hide, up to 12 letters. Short words show best">Word <input id="hpWord" type="text" maxlength="12" size="14" autocomplete="off" title="The word to hide, up to 12 letters. Short words show best"></label>
+        <div class="tiles-only" data-for="hidden" id="hpPadBox"><canvas id="hpPad" width="480" height="360" role="img" aria-label="Draw the shape to hide here" title="Draw the shape to hide with your mouse, finger or pen. Big and thick shows best"></canvas>
+          <div class="row"><button id="hpUndo" title="Take back the last line of this drawing">Undo</button><button id="hpClear" title="Rub out this drawing">Clear</button></div></div>
+        <div class="seg tiles-only" id="hpLook" data-for="hidden" role="group" aria-label="Look"><button data-hplook="gentle" title="The shape floats a little: the easiest to look at">Gentle</button><button data-hplook="deep" title="The shape floats higher: stronger, and a bit harder">Deep</button><button data-hplook="speck" title="Gentle, with fine dots over the pattern: easier on plain designs">Speckled</button></div>
+        <p class="tiles-only" data-for="hidden" id="hpPlain" hidden>This design is quite plain. Speckled will be easier to see. <button id="hpSpeck" title="Change the look to Speckled">Use Speckled</button></p>
+        <label class="row" data-for="pattern colouring hidden">Size <select id="xSize"></select></label>
         <label class="row tiles-only" data-for="strip" title="What the strip is for: it sets the height and about how long it is">Made for <select id="lsFor" title="What the strip is for: it sets the height and about how long it is"><option value="washi">Washi tape (15 mm high, about 25 cm)</option><option value="bookmark">Bookmark (40 mm high, about 15 cm)</option><option value="page">Page border, A4 wide (20 mm high, about 19 cm)</option><option value="own">My own size</option></select></label>
         <label class="row tiles-only" data-for="strip" title="How high the strip is printed, from 5 to 300 mm">Height (mm) <input id="lsH" type="number" min="5" max="300" step="1" title="How high the strip is printed, from 5 to 300 mm"></label>
         <label class="row tiles-only" data-for="strip" title="How many tiles along. It is rounded so that the two ends meet">Tiles <input id="lsN" type="number" min="1" max="1000" step="1" title="How many tiles along. It is rounded so that the two ends meet"></label>
@@ -1039,6 +1055,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
         <div class="tiles-only" data-for="3d kit" data-kit="3d" data-slider="depth|Height (mm)|1|40|0.5|8"></div>
         <div class="aper-only" data-for="3d" data-slider="adepth|Height (mm)|1|40|0.5|8"></div>
         <p data-for="3d">A cutter is a thin wall around the outline. Check it in your slicer before printing.</p>
+        <div class="row tiles-only" data-for="hidden"><button id="hpShow" aria-pressed="false" title="Show the hidden shape over the picture; press again to hide it">Show me</button><button id="hpFull" class="go" title="The picture fills the screen, ready to look through. Nothing needs printing">See it full screen</button></div>
         <div data-for="link"><button id="share" class="go">Copy a link</button><p id="shareNote" class="shareNote" hidden></p><p class="shareNote tiles-only">Photos are left out of links. Save a file to keep them.</p>
           <p>The design travels inside the link; nothing is uploaded. Very detailed paintings are left out.</p></div>
         <div data-for="project"><div class="row tiles-only"><button id="save" class="go">Save</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden></div>
@@ -1047,6 +1064,21 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
       </div>
       <div class="row"><button id="xGo" class="go">Save</button><span id="xDone" role="status"></span></div>
     </div>
+  </div>
+</dialog>
+<dialog id="hpWin" aria-label="Hidden 3D picture, full screen">
+  <canvas id="hpCv" role="img" aria-label="The hidden 3D picture: two dots, and your pattern under them"></canvas><canvas id="hpOver" hidden></canvas>
+  <p id="hpSay" role="status"></p>
+  <div id="hpHelp" role="group" aria-label="How to look" hidden><h3>How to look</h3>
+    <ol><li>Sit about an arm's length away.</li><li>Look through the picture, as if at something far behind it, until the two dots become three.</li><li>Hold that, and let your eyes slide down: a shape floats in front. Make the dots 2 to 3 cm apart with the slider.</li></ol>
+    <p>If the shape looks sunk in instead of floating, your eyes are crossing.</p><p>Some people cannot see these, and that is normal.</p>
+    <button id="hpGot" class="go" title="Put these words away; How to look brings them back">Got it</button></div>
+  <div id="hpBar">
+    <label title="How far apart the two dots are. 2 to 3 cm suits most eyes">Dots apart <input id="hpSep" type="range" min="60" max="150" step="1" title="How far apart the two dots are. 2 to 3 cm suits most eyes"></label>
+    <div class="seg" id="hpLook2" role="group" aria-label="Look"><button data-hplook="gentle" title="The shape floats a little: the easiest to look at">Gentle</button><button data-hplook="deep" title="The shape floats higher: stronger, and a bit harder">Deep</button><button data-hplook="speck" title="Gentle, with fine dots over the pattern: easier on plain designs">Speckled</button></div>
+    <button id="hpShow2" aria-pressed="false" title="Show the hidden shape over the picture; press again to hide it">Show me</button>
+    <button id="hpHow" title="How to see the shape">How to look</button>
+    <button id="hpShut" title="Close the full screen picture (Esc)">Close</button>
   </div>
 </dialog>
 <dialog id="newWin" class="sheet" aria-labelledby="newTitle">
@@ -15766,10 +15798,11 @@ const XSIZES=[['screen','Same as the window'],['1080x1080','Square post (1080 x 
   ['3840x2160','4K screen (3840 x 2160)'],['2480x3508','A4 page, upright (300 dpi)'],['3508x2480','A4 page, sideways (300 dpi)'],
   ['2550x3300','Letter page, upright (300 dpi)'],['3300x2550','Letter page, sideways (300 dpi)']];
 const XPAGES=XSIZES.slice(7);
-const XGO={strip:'Save picture',pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit'};
-let xKind='pattern',xSolid=true,xQueued=false,xUrl=null,xSpiral=true;   // xSpiral: with the Spiral view on, the picture is the spiral one (the other choice is the flat pattern)
+const XGO={hidden:'Save picture',strip:'Save picture',pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit'};
+let hpOff=false,xKind='pattern',xSolid=true,xQueued=false,xUrl=null,xSpiral=true;   // xSpiral: with the Spiral view on, the picture is the spiral one (the other choice is the flat pattern)
 const xSpiralPic=()=>xKind==='pattern'&&xSpiral&&spiralOn();
-const xPick={pattern:'screen',colouring:'2480x3508'};
+const xPick={pattern:'screen',colouring:'2480x3508',hidden:'screen'};
+const xList=k=>k==='colouring'?XPAGES:k==='hidden'?HPSIZES:XSIZES;
 function xPixels(){
   const v=xPick[xKind]||'screen';
   if(v==='screen'){const c=aperOn()?$('ac'):cv;return [c.width||800,c.height||600];}
@@ -15789,11 +15822,11 @@ for(const id of ['file','afile'])$(id).addEventListener('change',()=>$('xwin').c
 const xKinds=()=>[...$('xKinds').children].filter(b=>getComputedStyle(b).display!=='none');
 function xShow(){
   $('xStrip').style.display=G&&G.strip?'':'none';   // (the long picture: strips only, 32c)
-  if(!xKinds().some(b=>b.dataset.x===xKind)||G&&G.strip&&(xKind==='3d'||xKind==='kit'))xKind='pattern';
+  if(!xKinds().some(b=>b.dataset.x===xKind)||G&&G.strip&&(xKind==='3d'||xKind==='kit')||xKind==='hidden'&&(aperOn()||G.strip))xKind='pattern';
   for(const b of $('xKinds').children){b.setAttribute('aria-checked',b.dataset.x===xKind);b.setAttribute('role','radio');}
   for(const el of $('xOpts').querySelectorAll('[data-for]'))el.style.display=el.dataset.for.split(' ').includes(xKind)?'':'none';
   if(xPick[xKind]){
-    const list=xKind==='colouring'?XPAGES:XSIZES;
+    const list=xList(xKind);
     $('xSize').replaceChildren(...list.map(([v,t])=>new Option(t,v)));$('xSize').value=xPick[xKind];
   }
   {const w=$('which'),fx=!!(G&&G.fixed),two=S.count===2,key=fx?'x'+S.sym:two?'t':'';   // the Include list: tile A / B, or the three shapes of an exact pattern
@@ -15806,11 +15839,17 @@ function xShow(){
   for(const b of $('x3d').children)b.setAttribute('aria-pressed',(b.dataset.solid==='1')===xSolid);
   xPreview();
 }
-$('xKinds').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;if(stripClosedExport(b.dataset.x))return;xKind=b.dataset.x;$('xDone').textContent='';xShow();};
+// a hidden 3D picture needs a pattern that repeats sideways: not the never-repeating tiles, nor (yet) strips
+function xClosed(kind){
+  if(stripClosedExport(kind))return true;
+  if(kind!=='hidden'||!aperOn()&&!(G&&G.strip))return false;
+  $('xDone').textContent=aperOn()?'A hidden 3D picture needs a pattern that repeats, so it is only for the repeating tiles.':'A hidden 3D picture is not ready for strips yet.';return true;
+}
+$('xKinds').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;if(xClosed(b.dataset.x))return;xKind=b.dataset.x;$('xDone').textContent='';xShow();};
 $('xKinds').onkeydown=e=>{
   if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();
   const l=xKinds(),i=l.findIndex(b=>b.dataset.x===xKind),n=l[(i+(e.key==='ArrowDown'||e.key==='ArrowRight'?1:l.length-1))%l.length];
-  if(stripClosedExport(n.dataset.x))return;xKind=n.dataset.x;xShow();n.focus();};
+  if(xClosed(n.dataset.x))return;xKind=n.dataset.x;xShow();n.focus();};
 $('xSize').onchange=()=>{xPick[xKind]=$('xSize').value;xPreview();};
 $('xSp').onclick=e=>{const b=e.target.closest('[data-xsp]');if(!b)return;xSpiral=b.dataset.xsp==='spiral';xShow();};
 $('x3d').onclick=e=>{const b=e.target.closest('[data-solid]');if(!b)return;xSolid=b.dataset.solid==='1';xShow();};
@@ -15830,6 +15869,10 @@ function xDraw(){
     if(xKind==='pattern'||xKind==='colouring'){info=`${W} x ${H} pixels`+(xPick[xKind]==='screen'?' (as on screen)':'');maker=printSizes(W,H);}
     if(xKind==='colouring'&&spiralOn())maker.push(['The page is the flat pattern: only the pattern picture follows the Curved view.',false]);
     if(xKind==='colouring')maker.push(coloursText(false));
+  }else if(xKind==='hidden'){
+    const wait=picsPending();if(wait){$('xInfo').textContent='Getting the photos ready…';wait.then(xPreview);return;}
+    const q=hpPreview();if(q){src=q.src;info=q.info;maker=q.maker;}else info='This pattern has no repeat to hide a shape in.';
+    $('hpFull').disabled=!q||q.off;hpOff=!q||q.off;
   }else if(xKind==='strip'){
     const q=lsPlan(),c=lsCanvas(q,Math.min(1,1400/q.W));lsShow(q);src=xShot(c);info=lsText(q);maker=lsNotes(q);
   }else if(xKind==='tile'){
@@ -15845,18 +15888,18 @@ function xDraw(){
   }
   if(spiralOn()&&['tile','svg','3d','kit','patsvg'].includes(xKind))maker=[...maker,['These are the flat tile: the Curved view only changes the pattern picture.',false]];
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
-  $('xGo').disabled=xKind==='kit'&&kitNone;
+  $('xGo').disabled=xKind==='kit'&&kitNone||xKind==='hidden'&&hpOff;
   img.src=src;$('xInfo').textContent=info;
   if(!ap&&['kit','3d'].includes(xKind)){const gone=[...(picIdsOf(S.art).size?['photos']:[]),...(hasText(S.art)?['words']:[])].join(' and ');
     if(gone)maker=[...maker,[gone[0].toUpperCase()+gone.slice(1)+' are left out: this file is only the shape of the tile.',false]];}
-  if(!ap&&['pattern','tile','svg','strip'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
+  if(!ap&&['pattern','tile','svg','strip','hidden'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
   $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }
 $('xGo').onclick=()=>{
   if(xKind==='kit'&&kitNone)return;
   xKeep();
   const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>{save(name,b);letGoCv(c);});
-  if(!ap&&(xKind==='pattern'||xKind==='colouring'||xKind==='tile'||xKind==='strip')){const w=picsPending();if(w){$('xDone').textContent='Getting the photos ready…';w.then(()=>$('xGo').onclick());return;}}   // (a photo not drawn yet is drawn first)
+  if(!ap&&(xKind==='pattern'||xKind==='colouring'||xKind==='tile'||xKind==='strip'||xKind==='hidden')){const w=picsPending();if(w){$('xDone').textContent='Getting the photos ready…';w.then(()=>$('xGo').onclick());return;}}   // (a photo not drawn yet is drawn first)
   if(xKind==='pattern'||xKind==='colouring'){
     const [W,H]=xPixels(),blank=xKind==='colouring';$('xDone').textContent='Making the picture…';
     setTimeout(()=>{
@@ -15865,6 +15908,7 @@ $('xGo').onclick=()=>{
       else png(printCanvas(W,H,blank,true),blank?`monotile-colouring-page-${W}x${H}.png`:`monotile-pattern-${W}x${H}.png`);},30);
   }
   else if(xKind==='strip'){if(G.strip&&!ap)lsSave();else openExport();}
+  else if(xKind==='hidden'){if(!ap&&!G.strip&&!hpNothing())hpSave();else openExport();}
   else if(xKind==='tile')png(ap?X.tileCanvas():tileCanvas(),ap?X.file()+'-tile.png':'monotile.png');
   else if(xKind==='svg')save(ap?X.file()+'-tile.svg':'monotile.svg',ap?X.tileSvg():svgText());
   else if(xKind==='kit')kitGo();
@@ -15931,13 +15975,13 @@ function xLoad(){
   const first=xFor===galleryKey()&&!o;xFor=key;if(first)return;
   const q=o&&typeof o==='object'?o:xStart;
   xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;xSpiral=q.spiral!==false;
-  for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=(k==='colouring'?XPAGES:XSIZES).some(z=>z[0]===v)?v:xStart.pick[k];}
-  kitRead(q.kit);lsRead(q.ls);
+  for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=xList(k).some(z=>z[0]===v)?v:xStart.pick[k];}
+  kitRead(q.kit);lsRead(q.ls);hpRead(q.hp);
   for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1','3'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
 }
 function xKeep(){
   const all=xAll(),key=xKey();xFor=key;delete all[key];
-  all[key]={kind:xKind,solid:xSolid,spiral:xSpiral,pick:{...xPick},kit:kitState(),ls:{...lsSet},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+  all[key]={kind:xKind,solid:xSolid,spiral:xSpiral,pick:{...xPick},kit:kitState(),ls:{...lsSet},hp:hpState(),v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
   const ks=Object.keys(all);for(const k of ks.slice(0,Math.max(0,ks.length-200)))delete all[k];
   try{localStorage.setItem('monotile-export',JSON.stringify(all));}catch(e){}
 }
@@ -16387,6 +16431,404 @@ for(const id of ['lsH','lsN']){
   $(id).onchange=()=>{$(id).blur();xPreview();};   // (the box then shows the number really used)
 }
 $('lsBg').onclick=e=>{const b=e.target.closest('[data-lsbg]');if(!b)return;lsSet.bg=b.dataset.lsbg;xPreview();};
+// ---------- phase 19b: hidden 3D pictures (single-picture stereograms), reviews/19b-hidden-picture-plan.md ----------
+// A pattern that repeats sideways is seen at the depth its repeat says: look through the picture and a repeat that is a little SHORTER
+// looks NEARER. The pattern of the design is turned until a slide that brings it back, colours included, is level; one repeat of it (the
+// "strip") is drawn once by the same render as the saved pictures, and every other point of a row takes its colour from the place in the
+// strip that the points joined to it have. Credit (the idea of linking the pairs of points the two eyes join, with the distance set by the
+// depth): Harold W. Thimbleby, Stuart Inglis and Ian H. Witten, "Displaying 3D Images: Algorithms for Single-Image Random-Dot
+// Stereograms", IEEE Computer 27(10), 1994, 38-48, https://researchcommons.waikato.ac.nz/handle/10289/47. Their printed program is not
+// used here. This carries the PLACE in the strip rather than a colour, so no colour is copied twice and nothing blurs.
+const HPSIZES=[['screen','This screen'],['2480x3508','A4 page, upright (300 dpi)'],['3508x2480','A4 page, sideways (300 dpi)'],
+  ['2550x3300','Letter page, upright (300 dpi)'],['3300x2550','Letter page, sideways (300 dpi)'],['1080x1080','Square post (1080 x 1080)']];
+const HP_FILE={screen:'screen','2480x3508':'A4','3508x2480':'A4-sideways','2550x3300':'Letter','3300x2550':'Letter-sideways','1080x1080':'square'};
+const HP_HIDE={tile:'tile',heart:'heart',star:'star',cat:'cat',word:'word',draw:'drawing'};
+// how much shorter the repeat is where the shape is, the softening of the shape's edge, and the grain of the speckle, in 128ths of a repeat
+const HP_LOOK={gentle:{d:10,speck:false},deep:{d:16,speck:false},speck:{d:10,speck:true}};
+const HP_SOFT=6,HP_GRAIN=2,HP_PAGE=295,HP_DPI=300,HP_K=2,HP_WIDE=1.2;
+const HP_PLAIN=0.6;   // under this share of the pattern with something for the eyes to hold, it says the design is plain
+const HP_PAD=[240,180],HP_PEN=22,HP_SEP=[60,150,94];
+const hpFresh=()=>({hide:'heart',look:'gentle',word:'HELLO',draw:[],sep:HP_SEP[2]});
+let hpSet=hpFresh(),hpShowMe=false,hpStripKept=null,hpInfo={plain:false,thin:false,none:''};
+
+// what a design remembers (with the other export settings): read strictly, anything odd is the usual value
+function hpRead(o){
+  o=o&&typeof o==='object'?o:{};const f=hpFresh(),int=(v,hi)=>Number.isInteger(v)&&v>=0&&v<=hi;
+  const draw=Array.isArray(o.draw)&&o.draw.length<=60&&o.draw.every(l=>Array.isArray(l)&&l.length>=2&&l.length%2===0&&l.every((v,i)=>int(v,HP_PAD[i%2])))
+    &&o.draw.reduce((n,l)=>n+l.length,0)<=4000?o.draw.map(l=>l.slice()):f.draw;
+  hpSet={hide:Object.hasOwn(HP_HIDE,o.hide)?o.hide:f.hide,look:Object.hasOwn(HP_LOOK,o.look)?o.look:f.look,
+    word:typeof o.word==='string'?o.word.slice(0,12):f.word,draw,sep:Number.isInteger(o.sep)&&o.sep>=HP_SEP[0]&&o.sep<=HP_SEP[1]?o.sep:f.sep};
+}
+const hpState=()=>({...hpSet,draw:hpSet.draw.map(l=>l.slice())});
+
+// ----- 1. the repeat: a slide that brings every tile back with its colour (as the Curved view asks of colour(), 07b)
+function hpSlides(){
+  const n=shapes().length,base=G.ops.filter(o=>o[0]===1&&!o[1]&&!o[2]&&o[3]===1),R=8,seen=new Set(),out=[];
+  const back=(u,v)=>{for(let i=0;i<6;i++)for(let j=0;j<6;j++){const t0=[1,0,0,1,i*G.W,j*G.H],t1=[1,0,0,1,i*G.W+u,j*G.H+v];
+    for(let s=0;s<n;s++)for(const op of G.ops)if(colour(s,comp(t0,op))!==colour(s,comp(t1,op)))return false;}return true;};
+  for(const o of base)for(let m=-R;m<=R;m++)for(let k=-R;k<=R;k++){
+    const u=o[4]+m*G.W,v=o[5]+k*G.H,key=u+','+v;if((!u&&!v)||seen.has(key))continue;seen.add(key);out.push([u,v]);}
+  return {list:out,back};
+}
+// The view turned so that the chosen slide is level: M (lattice units to basis units), its length, and the width of a tile (the square root
+// of one tile's area). The slide is the shortest one at least HP_WIDE tiles long (so a narrow one is used a few times over); among those
+// within 15% of it, the one nearest to level in the view the person has now.
+function hpRepeat(){
+  const B=basis(val('rot')),det=Math.abs(B.a*B.d-B.b*B.c),tile=Math.sqrt(det*G.W*G.H/(G.ops.length*shapes().length)),{list,back}=hpSlides();
+  const at=list.map(t=>{const x=B.a*t[0]+B.c*t[1],y=B.b*t[0]+B.d*t[1];let a=Math.atan2(y,x);if(a>Math.PI/2)a-=Math.PI;if(a<=-Math.PI/2)a+=Math.PI;return {t,len:Math.hypot(x,y),a};})
+    .filter(q=>q.len>=HP_WIDE*tile*(1-1e-9)).sort((p,q)=>p.len-q.len||Math.abs(p.a)-Math.abs(q.a));
+  let best=null;
+  for(const q of at){
+    if(best&&q.len>best.first*1.15)break;
+    if(best&&Math.abs(q.a)>=Math.abs(best.a)-1e-9)continue;
+    if(back(...q.t))best={...q,first:best?best.first:q.len};
+  }
+  if(!best)return null;
+  const c=Math.cos(best.a),s=Math.sin(best.a);
+  return {t:best.t,len:best.len,turn:best.a,tile,M:{a:c*B.a+s*B.b,b:-s*B.a+c*B.b,c:c*B.c+s*B.d,d:-s*B.c+c*B.d}};
+}
+// The strip: one repeat, P picture pixels wide (HP_K times as fine sideways) and high rows, drawn by render once. Kept until something it
+// depends on changes. Rows are averaged down to the picture's height.
+function hpStrip(R,P,high){
+  const key=[...sceneStateKey(),val('rot'),P,high,$('lines').checked,R.t[0],R.t[1]],k=hpStripKept;
+  if(k&&k.key.length===key.length&&k.key.every((v,i)=>v===key[i]))return k;
+  const s=P/R.len,z=Math.max(0.35,P/110),dpr=HP_K*z,mid=S.N/2,w=P*HP_K,
+    M={a:R.M.a*s/z,b:R.M.b*s/z,c:R.M.c*s/z,d:R.M.d*s/z,e:0,f:0,s:s/z};
+  M.f=high/2/z-(M.b+M.d)*mid;M.e=-(M.a+M.c)*mid;
+  const big=document.createElement('canvas');big.width=w;big.height=high*HP_K;const x=big.getContext('2d');
+  freshCache=new Map();freshPx=0;
+  try{render(x,M,w/dpr,big.height/dpr,dpr,{lines:$('lines').checked,fresh:true});}
+  finally{for(const t of freshCache.values())letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
+  const c=document.createElement('canvas');c.width=w;c.height=high;const y=c.getContext('2d',{willReadFrequently:true});
+  y.fillStyle='#fff';y.fillRect(0,0,w,high);y.imageSmoothingQuality='high';y.drawImage(big,0,0,w,high);
+  const data=y.getImageData(0,0,w,high).data;letGoCv(big);letGoCv(c);
+  return hpStripKept={key,w,high,data,small:hpSmall(data,w,high,P)};
+}
+// the strip brought down to 128 wide, grey: what there is to hold on to (step 6) and where it is (step 7) do not depend on the size
+function hpSmall(data,w,high,P){
+  const sw=128,sh=Math.max(1,Math.round(high*sw/P)),g=new Float32Array(sw*sh),n=new Uint16Array(sw*sh);
+  for(let y=0;y<high;y++){const j=Math.min(sh-1,y*sh/high|0)*sw;
+    for(let x=0;x<w;x++){const i=4*(y*w+x),k=j+(x*sw/w|0);g[k]+=0.3*data[i]+0.6*data[i+1]+0.1*data[i+2];n[k]++;}}
+  for(let i=0;i<g.length;i++)if(n[i])g[i]/=n[i];
+  if(P<sw)for(let j=0;j<sh;j++)for(let x=0;x<sw;x++)if(!n[j*sw+x]){g[j*sw+x]=x?g[j*sw+x-1]:j?g[(j-1)*sw+x]:0;}
+  const detail=new Uint8Array(sw*sh);
+  for(let j=0;j<sh;j++)for(let x=0;x<sw;x++)detail[j*sw+x]=Math.abs(g[j*sw+x]-g[j*sw+(x+sw-1)%sw])>14?1:0;
+  return {w:sw,h:sh,detail};
+}
+// ----- 6. how much of the pattern has something for the eyes to hold: a change sideways within 21/128 of a repeat
+function hpHold(st){
+  const {w,h,detail}=st.small;let held=0;
+  for(let j=0;j<h;j++){const r=j*w;let c=0;
+    for(let x=-10;x<=10;x++)c+=detail[r+(x+w)%w];
+    for(let x=0;x<w;x++){if(c)held++;c+=detail[r+(x+11)%w]-detail[r+(x-10+w)%w];}}
+  return held/(w*h);
+}
+
+// ----- 5. the hidden shape, in any units: the box round it and how to fill it. null: nothing to hide yet
+function hpShape(R){
+  const k=hpSet.hide;
+  if(k==='heart'){const p=new Path2D('M50 90C20 70 3 52 3 31C3 15 15 5 29 5C39 5 46 11 50 19C54 11 61 5 71 5C85 5 97 15 97 31C97 52 80 70 50 90Z');
+    return {box:[3,5,97,90],fill:x=>x.fill(p)};}
+  if(k==='star'){const p=new Path2D();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?52:100;p[i?'lineTo':'moveTo'](r*Math.cos(a),r*Math.sin(a));}p.closePath();
+    return {box:[-95.2,-100,95.2,80.9],fill:x=>x.fill(p)};}
+  if(k==='cat'){   // a sitting cat from the front, its tail up at one side; every part wide (the test picture of 19a, tools/make_magic_eye_test.py)
+    const fill=x=>{
+      const oval=(cx,cy,rx,ry)=>{x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.fill();},poly=l=>{x.beginPath();l.forEach(p=>x.lineTo(...p));x.fill();};
+      oval(0,290,190,150);poly([[-188,270],[-196,60],[-40,165]]);poly([[188,270],[196,60],[40,165]]);
+      x.beginPath();x.moveTo(-105,400);x.bezierCurveTo(-160,470,-235,580,-215,690);x.bezierCurveTo(-200,790,-100,785,0,785);
+      x.bezierCurveTo(100,785,200,790,215,690);x.bezierCurveTo(235,580,160,470,105,400);x.fill();
+      x.lineWidth=78;x.lineCap='round';x.beginPath();x.moveTo(150,735);x.bezierCurveTo(310,790,385,640,330,520);x.bezierCurveTo(295,440,300,390,355,360);x.stroke();};
+    return {box:[-215,60,394,785],fill};}
+  if(k==='tile'){   // tile A, turned as it lies in the picture
+    const loops=shapes()[0].map(l=>l.pts.map(p=>[R.M.a*p[0]+R.M.c*p[1],R.M.b*p[0]+R.M.d*p[1]])),all=loops.flat();
+    if(!all.length)return null;const p=pathOf(loops),xs=all.map(q=>q[0]),ys=all.map(q=>q[1]);
+    return {box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],fill:x=>x.fill(p,'evenodd')};}
+  if(k==='word'){
+    const t=hpSet.word.trim();if(!t)return null;
+    const font=`900 200px ${FONTS.round[1]}`,m=document.createElement('canvas').getContext('2d');m.font=font;const q=m.measureText(t),
+      box=[-q.actualBoundingBoxLeft-6,-q.actualBoundingBoxAscent-6,q.actualBoundingBoxRight+6,q.actualBoundingBoxDescent+6];
+    return {box,fill:x=>{x.font=font;x.textBaseline='alphabetic';x.textAlign='left';x.lineWidth=12;x.lineJoin='round';x.fillText(t,0,0);x.strokeText(t,0,0);}};}
+  if(!hpSet.draw.length)return null;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const l of hpSet.draw)for(let i=0;i<l.length;i+=2){x0=Math.min(x0,l[i]);x1=Math.max(x1,l[i]);y0=Math.min(y0,l[i+1]);y1=Math.max(y1,l[i+1]);}
+  const h=HP_PEN/2;return {box:[x0-h,y0-h,x1+h,y1+h],fill:x=>hpInk(x,hpSet.draw)};
+}
+// the pad's strokes, drawn with its one thick round brush
+function hpInk(x,draw){
+  x.lineWidth=HP_PEN;x.lineCap='round';x.lineJoin='round';
+  for(const l of draw){x.beginPath();x.moveTo(l[0],l[1]);for(let i=0;i<l.length;i+=2)x.lineTo(l[i],l[i+1]);x.stroke();}
+}
+// the shape on a canvas q times the picture's size: at least HP_WIDE repeats clear at both sides, at most `tall` of the height
+function hpMask(shape,plan,q){
+  const w=Math.max(1,Math.round(plan.W*q)),h=Math.max(1,Math.round(plan.Hb*q)),c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true});
+  if(!shape)return c;
+  const [a,b,d,e]=shape.box,bw=Math.max(plan.W*0.1,plan.W-2*HP_WIDE*plan.P),bh=plan.Hb*plan.tall,k=Math.min(bw/(d-a),bh/(e-b));
+  x.setTransform(w/plan.W,0,0,h/plan.Hb,0,0);x.translate(plan.W/2-k*(a+d)/2,plan.Hb/2-k*(b+e)/2);x.scale(k,k);
+  x.fillStyle='#000';x.strokeStyle='#000';shape.fill(x);
+  return c;
+}
+// Parts thinner than about 0.35 of a repeat get lost: how much of the shape goes when it is shrunk by half that and grown again
+function hpThin(shape,plan){
+  if(!shape)return false;
+  const q=24/plan.P,c=hpMask(shape,plan,q),w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,r=0.175*24,n=w*h;
+  letGoCv(c);
+  const dist=on=>{const v=new Float32Array(n).fill(1e9),at=(i,x,y,add)=>x>=0&&y>=0&&x<w&&y<h&&v[y*w+x]+add<v[i]&&(v[i]=v[y*w+x]+add);
+    for(let i=0;i<n;i++)if(on(i))v[i]=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;at(i,x-1,y,1);at(i,x,y-1,1);at(i,x-1,y-1,1.41);at(i,x+1,y-1,1.41);}
+    for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;at(i,x+1,y,1);at(i,x,y+1,1);at(i,x+1,y+1,1.41);at(i,x-1,y+1,1.41);}
+    return v;};
+  const inside=i=>d[4*i+3]>127,out=dist(i=>!inside(i)),core=dist(i=>out[i]>r);
+  let all=0,lost=0;for(let i=0;i<n;i++)if(inside(i)){all++;if(core[i]>r)lost++;}
+  return all>0&&lost/all>0.25;
+}
+// ----- 3. the depth, 0 (background) to 1 (the shape), softened like a Gaussian of HP_SOFT/128 of a repeat (three box blurs), on a
+// coarser grid for big pictures: the softened edge has nothing finer in it
+function hpDepth(shape,plan){
+  const sigma=HP_SOFT/128*plan.P,q=Math.min(1,3/sigma),c=hpMask(shape,plan,q),w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data;
+  letGoCv(c);
+  let a=new Float32Array(w*h),b=new Float32Array(w*h);for(let i=0;i<w*h;i++)a[i]=d[4*i+3]/255;
+  const r=Math.max(1,Math.round((Math.sqrt(4*(sigma*q)**2+1)-1)/2)),k=1/(2*r+1);
+  const pass=(src,dst,len,lines,step,jump)=>{for(let l=0;l<lines;l++){const o=l*jump,at=i=>src[o+Math.min(len-1,Math.max(0,i))*step];let s=0;
+    for(let i=-r;i<=r;i++)s+=at(i);
+    for(let i=0;i<len;i++){dst[o+i*step]=s*k;s+=at(i+r+1)-at(i-r);}}};
+  for(let n=0;n<3;n++){pass(a,b,w,h,1,w);pass(b,a,h,w,w,1);}
+  return {a,w,h};
+}
+// one picture row of the depth, W long
+function hpDepthRow(dp,plan,y,row){
+  const {a,w,h}=dp,fy=Math.min(h-1,Math.max(0,(y+0.5)*h/plan.Hb-0.5)),y0=fy|0,y1=Math.min(h-1,y0+1),ty=fy-y0;
+  for(let x=0;x<row.length;x++){const fx=Math.min(w-1,Math.max(0,(x+0.5)*w/plan.W-0.5)),x0=fx|0,x1=Math.min(w-1,x0+1),tx=fx-x0,
+    u=a[y0*w+x0]*(1-tx)+a[y0*w+x1]*tx,v=a[y1*w+x0]*(1-tx)+a[y1*w+x1]*tx;row[x]=u*(1-ty)+v*ty;}
+}
+// ----- 4. linking, from the middle outwards: cen[x] = where in the strip the middle of pixel x is. Two points the eyes join are the same
+// place one repeat on: cen(x) = cen(x - s) + P, where s = P - d * depth at the point midway between them
+function hpLink(dr,cen,P,d){
+  const W=cen.length,x0=Math.max(0,Math.round(W/2-P/2));
+  const depth=u=>{const f=u-0.5;if(f<=0)return dr[0];if(f>=W-1)return dr[W-1];const i=f|0;return dr[i]+(dr[i+1]-dr[i])*(f-i);};
+  const at=u=>{const f=u-0.5,i=Math.min(W-2,f|0);return cen[i]+(cen[i+1]-cen[i])*(f-i);};
+  const s0=P-d*depth(x0+P/2),first=x0+0.5;
+  for(let x=x0;x<W;x++){const c=x+0.5;let s=P;for(let n=0;n<4;n++)s=P-d*depth(c-s/2);
+    cen[x]=c-s>=first?at(c-s)+P:(c-x0)*P/s0;}
+  for(let x=x0-1;x>=0;x--){const c=x+0.5;let s=P;for(let n=0;n<4;n++)s=P-d*depth(c+s/2);
+    cen[x]=at(c+s)-P;}
+}
+// ----- 7. where the pattern lies: a few places are tried on a small copy; the one where the edges of the shape stretch and squash the
+// fewest detailed places wins, if it beats the usual place by a quarter. dx is in 128ths of a repeat, dy in rows of the small strip
+function hpPlace(st,shape,plan,extra){
+  const k=32/plan.P,p={W:Math.max(34,Math.round(plan.W*k)),Hb:Math.max(1,Math.round(plan.Hb*k)),P:32,tall:plan.tall},d=plan.d/128*32,
+    dp=hpDepth(shape,p),dr=new Float32Array(p.W),cen=new Float64Array(p.W),warp=[];
+  for(let y=0;y<p.Hb;y++){
+    hpDepthRow(dp,p,y,dr);if(!dr.some(v=>v>0.001))continue;
+    hpLink(dr,cen,32,d);
+    for(let x=1;x<p.W-1;x++){const w=Math.abs((cen[x+1]-cen[x-1])/2-1);if(w>0.02&&w<1)warp.push(cen[x],y,w);}
+  }
+  const {w,h,detail}=st.small,cost=(dx,dy)=>{let s=0;for(let i=0;i<warp.length;i+=3){
+    const u=Math.floor((warp[i]*4+dx))%128,v=Math.min(h-1,Math.floor(warp[i+1]*4+dy));s+=warp[i+2]*detail[v*w+(u+128)%128];}return s;};
+  const usual=cost(0,0);let best={dx:0,dy:0,c:usual};
+  for(let j=0;j<3;j++)for(let i=0;i<4;i++){const dx=i*32,dy=Math.round(j*extra*128/plan.P/3),c=cost(dx,dy);if(c<best.c)best={dx,dy,c};}
+  return best.c<0.75*usual?best:{dx:0,dy:0,c:usual};
+}
+// ----- the picture's plan: W x H pixels with a repeat of P, a white band on top for the two dots
+function hpPlan(W,H,P,tall){
+  P=Math.max(16,Math.min(Math.round(P),Math.floor(W/4)));
+  const band=Math.min(Math.round(0.44*P),H-1);
+  return {W,H,P,band,Hb:H-band,d:HP_LOOK[hpSet.look].d,tall:tall||0.8};
+}
+// The work, in pieces (a generator), so that a big picture does not freeze the window. Returns {canvas, plain, thin, hold}; null when
+// the pattern has no repeat
+function*hpWork(plan){
+  const R=hpRepeat();if(!R)return null;
+  const {W,Hb,P,band}=plan,look=HP_LOOK[hpSet.look],shape=hpShape(R),
+    extra=Math.min(Math.round(R.tile*P/R.len),3*P),st=hpStrip(R,P,Hb+extra),hold=hpHold(st);
+  yield;
+  const place=shape?hpPlace(st,shape,plan,extra):{dx:0,dy:0},dp=hpDepth(shape,plan),sw=st.w,dy=Math.min(extra,Math.round(place.dy*P/128)),dx=Math.round(place.dx*sw/128);
+  yield;
+  // the speckle: grains that repeat with the strip, about HP_GRAIN/128 of a repeat and never under 2 pixels
+  let dots=null,ng=0,gh=0;
+  if(look.speck){ng=Math.max(2,Math.round(P/Math.max(2,HP_GRAIN*P/128)));gh=P/ng;let seed=19;const rows=Math.ceil(Hb/gh)+1;dots=new Float32Array(rows*ng);
+    for(let i=0;i<dots.length;i++){seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t^=t+Math.imul(t^t>>>7,61|t);const g=((t^t>>>14)>>>0)/4294967296;dots[i]=g<0.1?-1:g>0.9?1:0;}}
+  const out=document.createElement('canvas');out.width=W;out.height=plan.H;const x=out.getContext('2d',{willReadFrequently:true});
+  x.fillStyle='#fff';x.fillRect(0,0,W,plan.H);
+  const dr=new Float32Array(W),cen=new Float64Array(W),cum=[0,1,2].map(()=>new Float64Array(sw+1)),row=[0,1,2].map(()=>new Float32Array(sw)),
+    d=plan.d/128*P,STEP=Math.max(1,Math.round(400000/W));
+  for(let y0=0;y0<Hb;y0+=STEP){
+    const n=Math.min(STEP,Hb-y0),img=x.createImageData(W,n),px=img.data;
+    for(let j=0;j<n;j++){
+      const y=y0+j;
+      // the strip's row, speckled, and its running totals
+      const from=(y+dy)*sw*4,gr=dots?Math.floor(y/gh)*ng:0;
+      for(let u=0;u<sw;u++){const i=from+((u-dx+sw)%sw)*4,g=dots?dots[gr+Math.min(ng-1,Math.floor(u/HP_K/gh))]:0;
+        for(let c=0;c<3;c++){let v=st.data[i+c];if(g<0)v*=0.87;else if(g>0)v+=(255-v)*0.18;row[c][u]=v;cum[c][u+1]=cum[c][u]+v;}}
+      hpDepthRow(dp,plan,y,dr);hpLink(dr,cen,P,d);
+      let o=j*W*4;
+      for(let i=0;i<W;i++,o+=4){
+        let wd=i===0?cen[1]-cen[0]:i===W-1?cen[i]-cen[i-1]:(cen[i+1]-cen[i-1])/2;wd=(wd<0.6?0.6:wd>1.4?1.4:wd)*HP_K;
+        let a=(cen[i]*HP_K-wd/2)%sw;if(a<0)a+=sw;const b=a+wd,ia=a|0,over=b>=sw,bb=over?b-sw:b,ib=bb|0,fa=a-ia,fb=bb-ib;
+        for(let c=0;c<3;c++){const m=cum[c],r=row[c];px[o+c]=((over?m[sw]:0)+m[ib]+fb*r[ib]-m[ia]-fa*r[ia])/wd+0.5;}
+        px[o+3]=255;
+      }
+    }
+    x.putImageData(img,0,band+y0);
+    if(y0+n<Hb)yield;
+  }
+  // the two dots, one repeat apart
+  x.fillStyle='#141414';for(const cx of [W/2-P/2,W/2+P/2]){x.beginPath();x.arc(cx,band/2,Math.max(3,Math.min(band*0.4,P*9/128)),0,7);x.fill();}
+  return {canvas:out,plan,shape,repeat:R,place,hold,plain:hold<HP_PLAIN&&!look.speck,thin:(hpSet.hide==='word'||hpSet.hide==='draw')&&hpThin(shape,plan)};
+}
+// all at once (previews), or a piece at a time with the window free in between (saving, the full screen)
+function hpMake(plan){const g=hpWork(plan);let r;do r=g.next();while(!r.done);return r.value;}
+async function hpMakeSlowly(plan,stale){
+  const g=hpWork(plan);let t=performance.now();
+  for(;;){
+    const r=g.next();if(r.done)return r.value;
+    if(performance.now()-t>60){await new Promise(f=>setTimeout(f));t=performance.now();if(stale&&stale())return null;}
+  }
+}
+// Show me: the hidden shape in one see-through colour, the picture's size (the band left clear)
+function hpOver(made){
+  const c=document.createElement('canvas');c.width=made.plan.W;c.height=made.plan.H;const x=c.getContext('2d');
+  if(made.shape){const m=hpMask(made.shape,made.plan,1),y=m.getContext('2d');y.setTransform(1,0,0,1,0,0);y.globalCompositeOperation='source-in';y.fillStyle='#3c3a5c';y.fillRect(0,0,m.width,m.height);
+    x.globalAlpha=0.72;x.drawImage(m,0,made.plan.band);letGoCv(m);}
+  return c;
+}
+
+// ----- sizes: the size picked in the Share window, in picture pixels
+const hpDpr=()=>window.devicePixelRatio||1;
+// the repeat on this screen, in its own pixels: the slider's CSS pixels, at most a fifth of a phone's width
+const hpScreenP=()=>Math.round(Math.min(hpSet.sep,phone()?innerWidth/5:1e9)*hpDpr());
+function hpSize(){
+  const v=xPick.hidden;
+  if(v==='screen')return {W:Math.round(innerWidth*hpDpr()),H:Math.round(innerHeight*hpDpr()),P:hpScreenP(),name:HP_FILE.screen,page:false};
+  const [W,H]=v.split('x').map(Number),square=W===H;
+  return {W,H,P:square?Math.round(W/8):HP_PAGE,name:HP_FILE[v],page:!square};
+}
+const hpName=z=>`monotile-hidden-${HP_HIDE[hpSet.hide]}-${z.name}.png`;
+const hpNothing=()=>hpSet.hide==='word'&&!hpSet.word.trim()?'Type a word to hide.':hpSet.hide==='draw'&&!hpSet.draw.length?'Draw a shape in the box first.':'';
+// ----- the Share window's side of it: the controls, the preview (the real picture, made small) and saving
+function hpControls(){
+  $('hpHide').value=hpSet.hide;if(document.activeElement!==$('hpWord'))$('hpWord').value=hpSet.word;
+  $('hpWordRow').hidden=hpSet.hide!=='word';$('hpPadBox').hidden=hpSet.hide!=='draw';
+  for(const b of document.querySelectorAll('[data-hplook]'))b.setAttribute('aria-pressed',b.dataset.hplook===hpSet.look);
+  for(const b of [$('hpShow'),$('hpShow2')])b.setAttribute('aria-pressed',hpShowMe);
+  $('hpSep').value=hpSet.sep;
+  if(hpSet.hide==='draw')hpPadDraw();
+}
+// the picture for the preview: the same picture with every length scaled down
+function hpPreview(){
+  hpControls();
+  const z=hpSize(),r=Math.min(1,720/Math.max(z.W,z.H)),made=hpMake(hpPlan(Math.round(z.W*r),Math.round(z.H*r),z.P*r,z.name==='screen'?0.76:0.8));
+  if(!made)return null;
+  if(hpShowMe){const o=hpOver(made);made.canvas.getContext('2d').drawImage(o,0,0);letGoCv(o);}
+  const none=hpNothing();hpInfo={plain:made.plain,thin:made.thin,none,hold:made.hold};
+  $('hpPlain').hidden=!made.plain;
+  const maker=[];
+  if(made.thin)maker.push([`Thin parts may not show: try ${hpSet.hide==='word'?'a shorter word':'a thicker drawing'}.`,true]);
+  if(z.page)maker.push(['Print at full size (100%) so the dots stay 25 mm apart.',false]);
+  return {src:xShot(made.canvas),info:none||`${z.W} x ${z.H} pixels. Look through it and a shape floats out.`,maker,off:!!none};
+}
+function hpSave(){
+  const z=hpSize();$('xDone').textContent='Making the picture…';$('xGo').disabled=true;
+  setTimeout(async()=>{
+    const made=await hpMakeSlowly(hpPlan(z.W,z.H,z.P,z.name==='screen'?0.76:0.8));$('xGo').disabled=false;
+    if(!made){$('xDone').textContent='This pattern has no repeat to hide a shape in.';return;}
+    const c=made.canvas;c.toBlob(async b=>{letGoCv(c);if(!b){$('xDone').textContent='This picture is too big for this browser: try a smaller size.';return;}
+      save(hpName(z),z.page?await pngSized(b,HP_DPI/0.0254):b);});
+  },30);
+}
+// a change to any setting: kept with the design, and the pictures made again
+function hpChanged(){xKeep();hpControls();if($('hpWin').open)hpViewAsk();xPreview();}
+
+// ----- the full screen view: the picture at the screen's own pixels (never resized by the browser), and one low bar that fades away
+let hpShown=null,hpJob=0,hpAsked=false,hpQuiet=0,hpWasFull=false,hpCost=0;
+function hpViewAsk(coarse){
+  if(hpAsked){hpAsked.coarse=coarse;return;}
+  hpAsked={coarse};requestAnimationFrame(()=>{const q=hpAsked;hpAsked=false;hpViewMake(q.coarse);});
+}
+// coarse (while the slider is dragged, when a full picture takes long): half the pixels each way
+async function hpViewMake(coarse){
+  if(!$('hpWin').open)return;
+  const job=++hpJob,half=coarse&&hpCost>110?0.5:1,W=Math.round($('hpWin').clientWidth*hpDpr()),H=Math.round($('hpWin').clientHeight*hpDpr());
+  if(W<50||H<50)return;
+  const wait=picsPending();if(wait){$('hpSay').textContent='Getting the photos ready…';await wait;}
+  if(job!==hpJob)return;
+  if(!hpShown)$('hpSay').textContent='Making the picture…';
+  await new Promise(f=>setTimeout(f));
+  const t=performance.now(),made=await hpMakeSlowly(hpPlan(Math.round(W*half),Math.round(H*half),hpScreenP()*half,0.76),()=>job!==hpJob);
+  if(!made||job!==hpJob)return;
+  if(half===1)hpCost=performance.now()-t;
+  hpShown=made;$('hpSay').textContent=made.thin?'Thin parts may not show.':hpNothing();
+  const c=$('hpCv');c.width=made.plan.W;c.height=made.plan.H;c.getContext('2d').drawImage(made.canvas,0,0);letGoCv(made.canvas);
+  c.style.width=W/hpDpr()+'px';c.style.height=H/hpDpr()+'px';
+  hpViewOver();
+}
+function hpViewOver(){
+  const o=$('hpOver');o.hidden=!hpShowMe||!hpShown;if(o.hidden)return;
+  const c=hpOver(hpShown);o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(c,0,0);letGoCv(c);
+  o.style.width=$('hpCv').style.width;o.style.height=$('hpCv').style.height;
+}
+// the bar is there while something moves, then fades (it stays while the keyboard is on it or the help is up)
+function hpWake(){
+  $('hpWin').classList.remove('away');clearTimeout(hpQuiet);
+  hpQuiet=setTimeout(()=>{if(!$('hpHelp').hidden||$('hpBar').matches(':hover')&&!phone()||$('hpBar').querySelector(':focus-visible'))return hpWake();$('hpWin').classList.add('away');},3500);
+}
+function hpHelp(on){$('hpHelp').hidden=!on;if(on)$('hpGot').focus();hpWake();}
+function hpOpen(){
+  if(hpNothing()){$('xDone').textContent=hpNothing();return;}
+  xKeep();hpShown=null;const c=$('hpCv');c.width=c.height=1;c.style.width=c.style.height='0';$('hpOver').hidden=true;
+  $('hpWin').showModal();hpControls();hpWasFull=false;
+  // real full screen where the browser has it (the whole page, so that the window shows in it); else the window covers the page
+  const root=document.documentElement;
+  if(root.requestFullscreen&&!document.fullscreenElement)root.requestFullscreen().then(()=>{hpWasFull=true;if(!$('hpWin').open)document.exitFullscreen().catch(()=>{});}).catch(()=>{});
+  let seen=false;try{seen=!!localStorage.getItem('monotile-hidden-seen');}catch(e){}
+  hpHelp(!seen);if(seen)$('hpShut').focus();
+  hpViewAsk();
+}
+$('hpWin').addEventListener('close',()=>{
+  hpJob++;clearTimeout(hpQuiet);hpShown=null;for(const id of ['hpCv','hpOver']){$(id).width=$(id).height=1;}
+  if(hpWasFull&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});hpWasFull=false;
+  if($('xwin').open){xPreview();$('hpFull').focus();}
+});
+// Esc in real full screen only leaves full screen: that closes the window too
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&hpWasFull&&$('hpWin').open){hpWasFull=false;$('hpWin').close();}});
+addEventListener('resize',()=>{if($('hpWin').open)hpViewAsk();});
+for(const type of ['pointermove','pointerdown','keydown','focusin'])$('hpWin').addEventListener(type,hpWake);
+$('hpShut').onclick=()=>$('hpWin').close();
+$('hpHow').onclick=()=>hpHelp($('hpHelp').hidden);
+$('hpGot').onclick=()=>{try{localStorage.setItem('monotile-hidden-seen','1');}catch(e){}hpHelp(false);$('hpShut').focus();};
+$('hpSep').oninput=()=>{hpSet.sep=+$('hpSep').value;hpViewAsk(true);};
+$('hpSep').onchange=()=>{hpSet.sep=+$('hpSep').value;hpChanged();};
+$('hpFull').onclick=hpOpen;
+for(const b of [$('hpShow'),$('hpShow2')])b.onclick=()=>{hpShowMe=!hpShowMe;hpControls();if($('hpWin').open)hpViewOver();xPreview();};
+for(const g of [$('hpLook'),$('hpLook2')])g.onclick=e=>{const b=e.target.closest('[data-hplook]');if(!b)return;hpSet.look=b.dataset.hplook;hpChanged();};
+$('hpSpeck').onclick=()=>{hpSet.look='speck';hpChanged();$('hpLook').querySelector('[data-hplook=speck]').focus();};
+$('hpHide').onchange=()=>{hpSet.hide=$('hpHide').value;hpChanged();};
+$('hpWord').oninput=()=>{hpSet.word=$('hpWord').value.slice(0,12);hpChanged();};
+
+// ----- the drawing pad: one thick round brush, mouse, finger or pen
+let hpLine=null;
+function hpPadDraw(){
+  const c=$('hpPad'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.save();x.scale(c.width/HP_PAD[0],c.height/HP_PAD[1]);
+  x.strokeStyle='#3c3a5c';hpInk(x,hpSet.draw);x.restore();
+  $('hpUndo').disabled=$('hpClear').disabled=!hpSet.draw.length;
+}
+function hpPadAt(e){
+  const r=$('hpPad').getBoundingClientRect(),at=(v,hi)=>Math.round(Math.min(hi,Math.max(0,v)));
+  return [at((e.clientX-r.left)/r.width*HP_PAD[0],HP_PAD[0]),at((e.clientY-r.top)/r.height*HP_PAD[1],HP_PAD[1])];
+}
+const hpPadRoom=()=>hpSet.draw.reduce((n,l)=>n+l.length,0)<3998;
+$('hpPad').onpointerdown=e=>{
+  if(e.button||hpLine||hpSet.draw.length>=60||!hpPadRoom())return;
+  e.preventDefault();$('hpPad').setPointerCapture(e.pointerId);hpLine=hpPadAt(e);hpLine.id=e.pointerId;hpSet.draw.push(hpLine);hpPadDraw();
+};
+$('hpPad').onpointermove=e=>{
+  if(!hpLine||e.pointerId!==hpLine.id||!hpPadRoom())return;
+  const [x,y]=hpPadAt(e),n=hpLine.length;if(Math.hypot(x-hpLine[n-2],y-hpLine[n-1])<3)return;
+  hpLine.push(x,y);hpPadDraw();
+};
+$('hpPad').onpointerup=$('hpPad').onpointercancel=e=>{if(!hpLine||e.pointerId!==hpLine.id)return;delete hpLine.id;hpLine=null;hpChanged();};
+$('hpUndo').onclick=()=>{hpSet.draw.pop();hpChanged();};
+$('hpClear').onclick=()=>{hpSet.draw=[];hpChanged();};
 // ---------- codes for brushes, palettes and gradients (R1 batch 2) ----------
 // A brush, a palette or a gradient travels as a link, page#x=<text>, or as the <text> alone (its code). <text> is packed
 // like a design link (linkSqueeze, 31): JSON {app:'monotile', share:'brush'|'palette'|'gradient', name, data}. Opening or
@@ -16661,7 +17103,8 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('designs',G4,'My designs','',()=>openDesigns(),{open:1,ed:'both',words:'gallery saved open rename delete',at:'#designsBtn'});
   command('backup',G4,'Back up all designs','',()=>$('gBackup').click(),{ed:'both',words:'export everything file safe',at:'#gBackup'});
   command('open',G4,'Open a file','',()=>$(aperOn()?'aopen':'open').click(),{ed:'both',words:'load project backup import',at:'[data-menu=open]'});
-  command('share',G4,'Share and save','ctrl+e',()=>openExport(),{any:1,open:1,ed:'both',was:'Export',words:'download print picture link png svg stl border tape bookmark frieze long strip',at:'#exportBtn'});
+  command('share',G4,'Share and save','ctrl+e',()=>openExport(),{any:1,open:1,ed:'both',was:'Export',words:'download print picture link png svg stl border tape bookmark frieze long strip magic eye stereogram autostereogram 3d hidden illusion',at:'#exportBtn'});
+  command('hidden',G4,'Hidden 3D picture','',()=>{openExport();if(!xClosed('hidden')){xKind='hidden';xShow();}},{open:1,words:'magic eye stereogram autostereogram 3d hidden illusion float look through',tip:'A picture from your pattern: look through it and a shape floats out'});
   command('again',G4,'Save the last kind of file again','ctrl+shift+e',()=>exportAgain(),{any:1,ed:'both',words:'export repeat download share',tip:'Saves the same kind of file as last time, with the same settings'});
   command('link',G4,'Copy a link to this design','',()=>{openExport();$('qLink').click();},{ed:'both',words:'share url send',at:'#qLink'});
   command('code',G4,'Add from a link or code','',()=>takeCode(),{ed:'both',words:'brush palette gradient paste import',tip:'Paste a link or code someone gave you: a design, brush, palette or gradient'});
