@@ -3,6 +3,7 @@
 // file, a link or code, or one of your latest designs. Nothing is lost by starting: the design on screen is kept in My
 // designs first, and Undo brings it back. #reset (hidden) is still what starts a plain tile in the editor on screen.
 function openNew(){
+  tourAway();
   $('newWin').showModal();$('newWin').querySelector('[data-new]').focus();newRecent();
 }
 $('newBtn').onclick=openNew;
@@ -10,6 +11,7 @@ $('newClose').onclick=()=>$('newWin').close();
 shutOutside($('newWin'));
 // what comes next is a new design: keep the one on screen and let go of its entry (Undo joins it up again)
 function newDesign(){
+  tourAway();
   galleryFlush();const key=galleryKey();galleryForget(key,true);
   if(aperOn())aper.meta.name='';else{tileMeta={};spRingFresh();}
   try{galleryBase[key]=gallerySig();}catch(e){}

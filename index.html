@@ -185,8 +185,14 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #status button{pointer-events:auto;margin-left:6px;border:1px solid var(--line);background:var(--ui);border-radius:20px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);min-height:32px}
 #ask{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;gap:10px;align-items:center}
 #ask[hidden],#hello[hidden]{display:none}
-#hello{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);width:min(380px,calc(100% - 20px));box-sizing:border-box;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-#hello p{color:var(--ink);font-size:13.5px}#hello .row{justify-content:flex-end}#helloOk{background:var(--on);border-color:var(--on);color:#fff}
+#hello{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);width:min(430px,calc(100% - 20px));box-sizing:border-box;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+#hello p{color:var(--ink);font-size:13.5px}#hello .row{justify-content:flex-end;flex-wrap:wrap}#helloTour{background:var(--on);border-color:var(--on);color:#fff}
+#tourDim{position:fixed;z-index:8;pointer-events:none;border-radius:16px;box-shadow:0 0 0 3px #fff,0 0 0 200vmax rgba(15,18,30,.55);transition:left .25s,top .25s,width .25s,height .25s}#tourDim[hidden]{display:none}
+#tourCard{position:fixed;z-index:9;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column;gap:8px;outline:none;transition:left .25s,top .25s;max-height:calc(100% - 16px);overflow:auto}#tourCard[hidden]{display:none}#tourCard:focus-visible{outline:2px solid var(--on)}
+#tourCount{color:var(--soft);font-size:12px}#tourText{margin:2px 0 0;color:var(--ink);font-size:14.5px;line-height:1.4}#tourCard .row{justify-content:flex-end;flex-wrap:wrap;gap:6px}#tourSkip{margin-right:auto;background:none;border-color:transparent;text-decoration:underline;padding-left:2px;padding-right:2px}#tourNext{background:none}
+#tourCard.nudge{animation:tourNudge .4s}@keyframes tourNudge{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
+@media (max-width:700px),(pointer:coarse){#tourCard button,#hello button{min-height:44px}}
+@media (prefers-reduced-motion:reduce){#tourDim,#tourCard{transition:none}#tourCard.nudge{animation:none;border-color:var(--on);box-shadow:0 0 0 3px var(--on)}}
 #starters,#moreStarters,#holidays{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .foldH{margin:8px 0 0}.foldBtn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;padding:4px 4px 4px 0;background:none;border:0;border-radius:8px;font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;text-align:left;cursor:pointer}.foldBtn:hover{background:var(--chip)}.foldBtn .ic{width:18px;height:18px;transition:transform .18s}.foldBtn[aria-expanded=false] .ic{transform:rotate(-90deg)}.foldBody{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .2s,opacity .2s,visibility 0s}.foldBody>div{min-height:0;overflow:hidden}.foldBody[data-shut]{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .2s,opacity .2s,visibility 0s .2s}@media (prefers-reduced-motion:reduce){.foldBtn .ic,.foldBody,.foldBody[data-shut]{transition:none}}
 #starters button,#moreStarters button,#holidays button{min-width:0;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
@@ -643,6 +649,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
   <hr>
   <button data-menu="prefs" title="How the app behaves while you draw, and with fingers and pens. Remembered on this device"><span>Settings</span></button>
   <button data-menu="look" title="Switch between light and dark"><span>Light or dark</span></button>
+  <button data-menu="tour" title="A short look round: four things to try. A design on screen comes back afterwards"><span>Show me round</span></button>
   <button data-menu="help" title="Every keyboard shortcut, and changing them"><span>Keyboard shortcuts</span><kbd data-key="keys"></kbd></button>
   <hr>
   <button data-menu="read" title="The people whose ideas this app is built on, and where to read more"><span>Further reading</span></button>
@@ -959,6 +966,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
       <button data-cmd="prefs" title="How the app behaves while you draw, and with fingers and pens. Remembered on this device">Settings</button>
       <button data-proxy="look" title="Switch between light and dark">Light or dark</button>
       <button data-proxy="findBtn" title="Type a word, such as mirror, neon or A4, to find anything">Find anything</button>
+      <button data-cmd="tour" title="A short look round: four things to try. A design on screen comes back afterwards">Show me round</button>
       <button data-cmd="read" title="The people whose ideas this app is built on, and where to read more">Further reading</button>
       <button data-cmd="ideas" title="Opens this app&#39;s ideas board on GitHub in a new tab, where ideas are posted, answered and voted on. Reading is open to all; posting needs a free GitHub account, and what you write there is public. The app itself sends nothing">Suggest an idea</button>
     </div>
@@ -1010,8 +1018,13 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
 
 <div id="status" role="status"></div>
 <button id="showAll" hidden title="Bring the buttons and panels back">Show buttons</button>
-<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Drag any edge of the tile and every copy follows. Paint on it, or press Repeat to change how the copies repeat.</p>
-  <div class="row"><button id="helloStarters">Show starter designs</button><button id="helloOk">Got it</button></div></div>
+<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Change one tile and every copy changes with it. Want a quick look round? It takes about a minute.</p>
+  <div class="row"><button id="helloStarters" title="Ready-made designs to start from">Show starter designs</button><button id="helloOk" title="Close this note and start making">No thanks</button><button id="helloTour" title="Four things to try, about a minute. Skip it at any moment">Show me round</button></div></div>
+<div id="tourDim" hidden></div>
+<div id="tourCard" role="dialog" aria-label="A look round" aria-describedby="tourText" tabindex="-1" hidden>
+  <div aria-live="polite"><small id="tourCount"></small><p id="tourText"></p></div>
+  <div class="row"><button id="tourSkip" title="End the tour now (Esc)">Skip the tour</button><button id="tourStarters" title="End the tour and see ready-made designs" hidden>Show starter designs</button><button id="tourNext" title="Go on without doing this one">Next</button><button id="tourDone" class="go" title="End the tour" hidden>Start making</button></div>
+</div>
 <div id="ask" role="alertdialog" aria-labelledby="askText" hidden><span id="askText"></span><button id="askYes">Replace</button><button id="askNo">Keep mine</button></div>
 <dialog id="xwin" aria-labelledby="xTitle">
   <header><h2 id="xTitle">Share and save</h2><button id="xClose" class="b" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
@@ -1245,6 +1258,10 @@ const mod=(a,n)=>((a%n)+n)%n;
 // One pixel, not none: drawing a canvas of no size is an error.
 const letGoCv=c=>{if(c)c.width=c.height=1;};
 
+// The first-time tour's gate (41-tour.js). Listening from here, before every other listener, it can stop a press before anything
+// else acts on it. Empty unless a tour is running.
+var tourGate=null;
+for(const type of ['pointerdown','pointermove','pointerup','pointercancel','click','dblclick','contextmenu','keydown'])addEventListener(type,e=>{if(tourGate)tourGate(e);},true);
 // ---------- symmetry ----------
 // A group element is an integer affine map [a,b,c,d,e,f]: (x,y) -> (ax+cy+e, bx+dy+f).
 const I=[1,0,0,1,0,0];
@@ -10623,7 +10640,7 @@ function openFile(text,name){
   // a backup of My designs adds its designs there
   try{const o=JSON.parse(text);if(o&&o.app==='monotile'&&o.backup===1&&Array.isArray(o.designs)){galleryRestore(o);return true;}}catch(e){}
   try{w=upgradeSave(JSON.parse(text));}catch(e){say(e.message==='newer'?NEWER:'That file is not a Monotile Sculptor design.');return false;}
-  galleryFlush();  // the last change to what is on screen, before it goes
+  tourAway();galleryFlush();  // the last change to what is on screen, before it goes
   // a file is not an entry of My designs: let go of the entry first (before the refresh, which may join entries up)
   const gk=w.mode==='aperiodic'?'aper':'tiles'+(w.design&&w.design.count),gWas=galleryCur[gk],gLost=galleryLost[gk];
   galleryForget(gk,true);
@@ -10655,7 +10672,7 @@ function keepLocal(item,text,key){
   }
 }
 let saveTimer;
-function autosave(){clearTimeout(saveTimer);if(timer)return;galleryAuto();saveTimer=setTimeout(()=>{try{keepLocal('monotile',JSON.stringify(project('light')),'tiles'+S.count);picKeep('monotile',picIdsOf(S.art));}catch(e){}},600);}
+function autosave(){clearTimeout(saveTimer);if(timer||tourHolds)return;galleryAuto();saveTimer=setTimeout(()=>{try{keepLocal('monotile',JSON.stringify(project('light')),'tiles'+S.count);picKeep('monotile',picIdsOf(S.art));}catch(e){}},600);}
 // ---------- interface ----------
 let peeking=true,tool='push',shown='Shape',drag=null,spaceHeld=false,guides=true,single=false,hover=null,lassoOn=false,lasso=null,ink='#000000',pinch=null,paintTool='pencil',beforePick='pencil',recent=[];
 const pointers=new Map();
@@ -12992,7 +13009,7 @@ function printCanvas(width,height,blank,fresh){
 // ---------- one tile or two ----------
 const kept={};
 // the design each mode had last, so switching back brings it back
-function keepDesign(count,text){kept[count]=text;keepLocal('monotile-mode'+count,text,'tiles'+count);}
+function keepDesign(count,text){if(tourHolds)return;kept[count]=text;keepLocal('monotile-mode'+count,text,'tiles'+count);}
 function showMode(){
   // (toggled one by one: the body carries other classes too, such as folded-panel)
   document.body.classList.toggle('two-mode',S.count===2);document.body.classList.toggle('one',S.count!==2);
@@ -14724,7 +14741,7 @@ for(const k in POPS)if(!POPS[k].item){
   btn.onclick=()=>popOpen(k);
 }
 addEventListener('pointerdown',e=>{
-  for(const k in POPS)if(k!=='objects'&&!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill'+(k==='view'?',#viewPill':'')))popOpen(k,false);},true);
+  for(const k in POPS)if(k!=='objects'&&!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill,#tourCard'+(k==='view'?',#viewPill':'')))popOpen(k,false);},true);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||asking||!popNow()||document.querySelector('dialog[open]'))return;
   if(e.target.type==='text'&&e.target!==$('hex')&&e.target!==$('repFind'))return;  // renaming something: Esc is for that
@@ -14785,6 +14802,7 @@ function menuSync(){
 for(const b of document.querySelectorAll('[data-menu]'))b.onclick=()=>{
   const k=b.dataset.menu;if(k==='prefs'){prefsOpen();return;}
   if(k==='ideas'){popBack();ideasOpen();return;}
+  if(k==='tour'){popBack();tourStart(true);return;}
   if(k==='read'){popBack();readOpen();return;}
   popBack();
   if(k==='clear'){$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');}
@@ -15501,7 +15519,7 @@ async function galleryShow(){
 }
 // The window (R3 step 6). Messages show in it while it is open, as the page's own line is behind it; so does the question
 // before Delete, which goes back to the page when the window closes.
-function openDesigns(){const w=$('desWin');if(w.open)return;gallerySay('');w.showModal();galleryShow();}
+function openDesigns(){const w=$('desWin');if(w.open)return;tourAway();gallerySay('');w.showModal();galleryShow();}
 function gallerySay(t){const w=$('desWin');$('gNote').textContent=w.open?t:'';$('gNote').hidden=!w.open||!t;if(!w.open&&t)say(t);}
 $('designsBtn').onclick=openDesigns;$('desClose').onclick=()=>$('desWin').close();shutOutside($('desWin'));
 // Escape answers the question first, and closes the window only when there is none (cancel: a phone's back button)
@@ -15544,7 +15562,7 @@ function galleryRun(){
 // write what is on screen now, if it changed; the entry is made at once, the write finishes later
 function galleryFlush(){
   clearTimeout(galleryTimer);
-  if(!galleryReady||timer)return null;
+  if(!galleryReady||timer||tourHolds)return null;
   const key=galleryKey();let sig,gd;galleryPending='';
   try{gd=galleryDesign();sig=gallerySig(gd);}catch(e){return null;}  // (the design is packed once, for the check and for the entry)
   let id=galleryCur[key];
@@ -15618,6 +15636,7 @@ function galleryReplaced(msg){
 }
 // Save a version (Ctrl+S): a dated copy of this moment in My designs; you carry on with the design as it is
 async function galleryVersion(){
+  tourAway();
   await galleryFlush();
   try{
     const key=galleryKey(),cur=galleryCur[key],old=cur?await galleryGet(cur):null;
@@ -15641,6 +15660,7 @@ async function galleryMine(){
 }
 // Duplicate: a copy to carry on with; the original stays as it is now
 async function galleryDuplicate(){
+  tourAway();
   await galleryFlush();
   try{
     const key=galleryKey(),cur=galleryCur[key],old=cur?await galleryGet(cur):null;
@@ -16960,6 +16980,7 @@ $('addBrush').onclick=()=>{galOpen(false);takeCode();};$('addPal').onclick=takeC
 // file, a link or code, or one of your latest designs. Nothing is lost by starting: the design on screen is kept in My
 // designs first, and Undo brings it back. #reset (hidden) is still what starts a plain tile in the editor on screen.
 function openNew(){
+  tourAway();
   $('newWin').showModal();$('newWin').querySelector('[data-new]').focus();newRecent();
 }
 $('newBtn').onclick=openNew;
@@ -16967,6 +16988,7 @@ $('newClose').onclick=()=>$('newWin').close();
 shutOutside($('newWin'));
 // what comes next is a new design: keep the one on screen and let go of its entry (Undo joins it up again)
 function newDesign(){
+  tourAway();
   galleryFlush();const key=galleryKey();galleryForget(key,true);
   if(aperOn())aper.meta.name='';else{tileMeta={};spRingFresh();}
   try{galleryBase[key]=gallerySig();}catch(e){}
@@ -17149,6 +17171,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('code',G4,'Add from a link or code','',()=>takeCode(),{ed:'both',words:'brush palette gradient paste import',tip:'Paste a link or code someone gave you: a design, brush, palette or gradient'});
 
   command('find',G5,'Find any command','ctrl+k /',()=>cmdOpen(),{any:1,ed:'both',words:'search palette everything',at:'#findBtn'});
+  command('tour',G5,'Show me round','',()=>tourStart(true),{ed:'both',open:1,words:'tour help start learn introduction first steps guide',tip:'A short look round: four things to try. A design on screen comes back afterwards',at:'[data-menu=tour]'});
   command('keys',G5,'Keyboard shortcuts, and changing them','?',()=>keysOpen(),{ed:'both',words:'help hotkeys bindings list',at:'#help,[data-menu=help]'});
   command('prefs',G5,'Settings','',()=>prefsOpen(),{ed:'both',open:1,words:'preferences options fade ghost cursors straighten wheel finger pen',at:'[data-menu=prefs]'});
   command('ideas',G5,'Suggest an idea','',()=>ideasOpen(),{ed:'both',words:'feedback suggestion feature request wish github discussion vote bug problem',at:'[data-menu=ideas]'});
@@ -17569,7 +17592,7 @@ const touchOpt={wheelOn:'monotile-wheel',fingerPan:'monotile-fingerpan'};
 for(const id in touchOpt)keepSwitch(id,touchOpt[id]);
 // small tips, each said once ever on this device
 let touchSaid={};try{touchSaid=JSON.parse(localStorage.getItem('monotile-touchtips')||'{}')||{};}catch(e){}
-function touchTip(k,text){if(touchSaid[k])return;touchSaid[k]=1;try{localStorage.setItem('monotile-touchtips',JSON.stringify(touchSaid));}catch(e){}say(text);}
+function touchTip(k,text){if(touchSaid[k]||tour)return;touchSaid[k]=1;try{localStorage.setItem('monotile-touchtips',JSON.stringify(touchSaid));}catch(e){}say(text);}
 // the brush a stroke starts with goes to the front of the wheel's four
 function wheelUsed(){
   if(!cmdPainting()||!isBrush(paintTool))return;
@@ -18012,7 +18035,7 @@ function ideaShow(){
   requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('on')));
   const later=()=>{clearTimeout(ideaLeft);ideaLeft=setTimeout(()=>{if(t.matches(':hover'))later();else ideaHide();},IDEA_SHOW_MS);};later();
 }
-const ideaWaits=()=>document.hidden||!!drag||document.body.classList.contains('drawing')||document.body.classList.contains('bare')||phone()
+const ideaWaits=()=>document.hidden||!!tour||!!drag||document.body.classList.contains('drawing')||document.body.classList.contains('bare')||phone()
   ||!!document.querySelector('dialog[open]')||!$('hello').hidden||!$('ask').hidden;
 function ideaTick(){
   if(window.noIdeaTip||!ideaFresh||!ideaGoing){clearInterval(ideaTimer);return;}
@@ -18028,6 +18051,254 @@ $('ideaGo').href=IDEAS_URL;
 $('ideaGo').onclick=()=>{ideaSeen();ideaHide();say('The ideas board opens on GitHub in a new tab. Thank you!');};
 $('ideaX').onclick=()=>ideaHide();
 addEventListener('resize',()=>{if(!$('ideaTip').hidden)ideaPlace();});
+// ---------- phase 24: the first-time tour (reviews/24-tour-plan.md) ----------
+// Four steps, each done by the person on the real control: push an edge, switch the repeat, try Curved, find the rest. It
+// starts from the welcome note (29b) or from "Show me round" (menu, Find anything), never by itself a second time. The page
+// is dimmed with one clear hole (#tourDim: a huge box-shadow round it, which takes no presses); presses outside the hole are
+// stopped by the gate in 00-basics, which runs before every other listener. It listens to what really happened (the tile, the
+// kind of repeat, spiral.on), not to clicks, so keys and Find anything count too. A look every TOUR_TICK ms does that and
+// moves the hole; nothing runs when no tour does.
+// Run again with a design on screen, it works on a fresh One tile and puts theirs back at the end (tourKeep, tourBack):
+// while tourHolds, nothing is autosaved or kept in My designs (16, 19, 30), so a reload mid-tour brings theirs back too.
+// var: earlier files ask tour and tourHolds while the page starts and afterwards
+var tour=null,tourHolds=false;
+let TOUR_TICK=150,TOUR_STAY=1600;
+const tourCanvas=e=>e.target===cv||e.target===$('ac');
+// something on screen with a size
+const tourSeen=el=>{if(!el)return null;const r=el.getBoundingClientRect();return r.width&&r.height&&getComputedStyle(el).visibility!=='hidden'?el:null;};
+// the box of the middle tile (both, with two), with room to take hold of its edges
+function tourTileRect(){
+  const M=screen(),c=cv.getBoundingClientRect();let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const loops of shapes())for(const l of loops)for(const p of l.pts){const [x,y]=P(M,p[0],p[1]);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  const pad=phone()?24:36;
+  x0=Math.max(4,c.left+x0-pad);y0=Math.max(4,c.top+y0-pad);x1=Math.min(innerWidth-4,c.left+x1+pad);y1=Math.min(innerHeight-4,c.top+y1+pad);
+  return x1-x0>20&&y1-y0>20?{left:x0,top:y0,right:x1,bottom:y1}:null;
+}
+const tourBox=el=>{const r=el.getBoundingClientRect(),p=5;return {left:r.left-p,top:r.top-p,right:r.right+p,bottom:r.bottom+p};};
+// what the copies do under the kind of repeat in use, in plain words (from its maps: a turn keeps the hand, a flip does not)
+function tourMoves(){
+  const same=o=>o[0]===1&&!o[1]&&!o[2]&&o[3]===1,det=o=>o[0]*o[3]-o[1]*o[2];
+  const turns=G.ops.some(o=>det(o)>0&&!same(o)),flips=G.ops.some(o=>det(o)<0);
+  return turns&&flips?'see how the copies turn and flip this time.':turns?'see how the copies turn this time.':
+    flips?'see how some copies are flipped over this time.':'this time the copies only slide.';
+}
+// ----- what each moment shows: {n, text, el (a lit control) or tile (the middle tile), next, end}
+function tourView(){
+  const t=tour,f=t.phase,ph=phone();
+  if(t.step===1)return f==='done'?{n:1,text:'Every copy moved too.'}:{n:1,text:'Drag an edge of this tile.',tile:true};
+  if(t.step===2){
+    if(f==='button')return {n:2,text:'Now change how the copies repeat. Press Repeat.',el:$(ph?'dockRepeat':'repeatBtn')};
+    if(f==='list')return {n:2,text:'Pick any one you like.',el:$('repPop')};
+    if(f==='fixed')return {n:2,text:'This one has a fixed shape. You can paint it later.'};
+    if(f==='never')return {n:2,text:'This one never comes round again. Next takes you back to repeating tiles.'};
+    if(f==='push')return {n:2,text:'A new kind starts with a fresh tile. Push an edge again: '+tourMoves(),tile:true};
+    return {n:2,text:'There: every copy follows.'};
+  }
+  if(t.step===3){
+    if(f==='button')return {n:3,text:ph?'Now bend the whole pattern. Open the menu.':'Now bend the whole pattern. Press Curved.',el:$(ph?'moreBtn':'spiralBtn')};
+    if(f==='item')return {n:3,text:'Press Curved view.',el:document.querySelector('#more [data-cmd=spiral]')};
+    return {n:3,text:G.strip?'Your strip as a ring. Try Tiles round and Tops on this bar.':'Your pattern in a spiral. Try the other shapes on this bar.'};
+  }
+  return {n:4,text:ph?'Everything else is in this menu: new designs, your own designs and Find anything.':'Everything else is here: type a word, like brush or mirror.',
+    el:$(ph?'moreBtn':'findBtn'),end:true};
+}
+// ----- the hole and the card
+function tourPlace(){
+  if(!tour)return;
+  const v=tourView(),dim=$('tourDim'),card=$('tourCard');
+  let r=null;
+  if(!tour.lifted&&!spiralOn()){if(v.tile)r=tourTileRect();else if(v.el&&tourSeen(v.el))r=tourBox(v.el);}
+  if(!r&&!tour.lifted&&v.el&&spiralOn()&&tourSeen(v.el))r=tourBox(v.el);   // (the last step, with the pattern left curved)
+  tour.rect=r;tour.el=v.el||null;
+  dim.hidden=!r;
+  if(r)Object.assign(dim.style,{left:r.left+'px',top:r.top+'px',width:r.right-r.left+'px',height:r.bottom-r.top+'px'});
+  // the card stays where it is while the dim is lifted for a drag
+  if(!r&&tour.lifted)return;
+  const key=[v.text,innerWidth,innerHeight,r&&[r.left,r.top,r.right,r.bottom].map(Math.round)].join();
+  if(key===tour.placed)return;tour.placed=key;
+  const vw=innerWidth,vh=innerHeight,m=8,gap=14;
+  // things the card had better not cover: what is lit, then Undo and the Curved bar
+  const also=[['undoPill',4],['spBar',4],['topLeft',1],['strip',.05],['phoneBar',.05]].map(([id,k])=>{const e=tourSeen($(id));return e&&[e.getBoundingClientRect(),k];}).filter(Boolean);
+  // how far apart two boxes are
+  const apart=(a,b)=>Math.hypot(Math.max(0,b.left-a.right,a.left-b.right),Math.max(0,b.top-a.bottom,a.top-b.bottom));
+  const over=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+  let best=null;
+  for(const wide of [310,270,230]){
+    card.style.width=Math.min(wide,vw-2*m)+'px';
+    const w=card.offsetWidth,h=card.offsetHeight,h0=r||{left:vw/2,right:vw/2,top:64,bottom:64},cx=(h0.left+h0.right)/2-w/2,cy=(h0.top+h0.bottom)/2-h/2;
+    const spots=r?[[h0.right+gap,cy],[h0.left-gap-w,cy],[cx,h0.bottom+gap],[cx,h0.top-gap-h],[h0.right+gap,h0.top],[h0.left-gap-w,h0.top],[m,vh-h-m],[vw-w-m,vh-h-m],[m,m],[vw-w-m,m]]:[[vw/2-w/2,64]];
+    spots.forEach(([x,y],i)=>{
+      const X=Math.max(m,Math.min(vw-w-m,x)),Y=Math.max(m,Math.min(vh-h-m,y)),b={left:X,top:Y,right:X+w,bottom:Y+h};
+      const cost=(r?over(b,r)*1000+apart(b,r)*5:0)+also.reduce((s,[a,k])=>s+over(b,a)*k,0)+Math.hypot(X-x,Y-y)*3+i*20+(310-wide)*2+h;
+      if(!best||cost<best.cost)best={cost,X,Y,wide};
+    });
+  }
+  card.style.width=Math.min(best.wide,vw-2*m)+'px';card.style.left=best.X+'px';card.style.top=best.Y+'px';
+}
+// words and buttons for this moment; the words are read out (aria-live) only when they change
+function tourShow(){
+  const v=tourView();
+  if($('tourText').textContent!==v.text){$('tourText').textContent=v.text;$('tourCount').textContent=v.n+' of 4';}
+  $('tourNext').hidden=!!v.end;$('tourStarters').hidden=$('tourDone').hidden=!v.end;
+  tourPlace();
+}
+const tourPhase=p=>{tour.phase=p;tour.at=performance.now();tour.lifted=p==='done';   // (the praise stays where the card was, on an undimmed page)
+  tour.snap=copy(S);tourShow();};
+function tourGo(n){
+  if(!tour)return;
+  if(n>4){tourEnd();return;}
+  tour.step=n;barePage(false);popsClose();if(phone()&&!folded())fold(true);
+  if(n===3&&aperOn()){tourGo(4);return;}
+  if(n===2)tour.kind=repNow();
+  if(n===3&&!phone()&&!tourSeen($('spiralBtn'))){tourGo(4);return;}
+  tourPhase(n===2?'button':n===3?(spiralOn()?'on':'button'):'do');
+  $('tourCard').focus({preventScroll:true});
+}
+// what has really happened since the last look
+function tourTick(){
+  const t=tour;if(!t)return;
+  try{
+    const f=t.phase,moved=()=>!drag&&changed(t.snap);
+    if(t.step===1){
+      if(f!=='done'&&moved())tourPhase('done');
+      else if(f==='done'&&performance.now()-t.at>TOUR_STAY){tourGo(2);return;}
+    }else if(t.step===2){
+      const kind=repNow(),open=!$('repPop').hidden;
+      if(kind!==t.kind&&!drag){t.kind=kind;popsClose();tourPhase(aperOn()?'never':isLocked()?'fixed':'push');}
+      else if(f==='button'&&open)tourPhase('list');
+      else if(f==='list'&&!open)tourPhase('button');
+      else if(f==='push'&&moved())tourPhase('done');
+      else if(f==='done'&&performance.now()-t.at>TOUR_STAY){tourGo(3);return;}
+    }else if(t.step===3){
+      const want=spiralOn()?'on':phone()&&!folded()&&shown==='More'?'item':'button';
+      if(want!==f){if(want==='on'&&phone()&&!folded())fold(true);tourPhase(want);
+        if(want==='item'){document.querySelector('#more [data-cmd=spiral]').scrollIntoView({block:'nearest'});}}
+    }
+    tourShow();
+  }catch(err){console.warn('tour',err);tourEnd();}
+}
+// ----- their own design, put aside and brought back
+const tourOwn=()=>aperOn()||S.count!==1||S.sym!=='p1'||edited()||S.art.length>0||S.paint.some(Boolean)||past.length>0||spiralOn();
+const TOUR_SPIRAL=['kind','m','n','wm','wn','dsz','dst','o','rt','sIn','rimT','chosen','dev','metaSym'];
+function tourKeep(){
+  galleryFlush();
+  // written now, so a reload in the middle of the tour finds it
+  clearTimeout(saveTimer);try{keepLocal('monotile',JSON.stringify(project('light')),'tiles'+S.count);picKeep('monotile',picIdsOf(S.art));}catch(e){}
+  return {aper:aperOn(),akind:$('akind').value,S:copy(S),meta:tileMeta,past,future,slots:{...slots},cameFrom,pristine,
+    theme:$('theme').value,mix:THEMES[MY_MIX],night:$('night').checked,straight:$('straight').checked,
+    view:['angle','stretch','rot','zoom'].map(id=>[id,val(id)]),pan:[panX,panY],single,tool,
+    spiralOn:spiral.on,spiral:Object.fromEntries(TOUR_SPIRAL.map(k=>[k,spiral[k]])),spStore:localStorage.getItem(SP_STORE),
+    gal:[galleryCur,galleryBase,galleryWritten,galleryLost].map(o=>({...o}))};
+}
+function tourBack(k){
+  popsClose();spiralSet(false);
+  if(aperOn()&&(!k.aper||$('akind').value!==k.akind)){
+    if($('akind').value!==k.akind){$('akind').value=k.akind;$('akind').onchange();syncAkind();}
+    aper.leave();
+  }
+  past=k.past;future=k.future;load(k.S);pristine=k.pristine;tileMeta=k.meta;cameFrom=k.cameFrom;
+  for(const s in slots)delete slots[s];Object.assign(slots,k.slots);
+  if(k.mix)keepMix(k.mix);useTheme($('theme').value=k.theme);$('night').checked=k.night;$('straight').checked=k.straight;
+  for(const [id,v] of k.view)setSlider(id,v);
+  if(G.strip)stripSync(true);else if(stripOn)stripDrop();
+  Object.assign(spiral,k.spiral,{fixKey:null});
+  [galleryCur,galleryBase,galleryWritten,galleryLost].forEach((o,i)=>{for(const n in o)delete o[n];Object.assign(o,k.gal[i]);});galleryKeep();
+  setTool(k.tool);single=k.single;viewSync();cache=null;showMode();
+  if(k.spiralOn)spiralSet(true);
+  for(const [id,v] of k.view)setSlider(id,v);[panX,panY]=k.pan;
+  if(k.aper){
+    if(!aperOn())$('amode').click();
+    if($('akind').value!==k.akind){$('akind').value=k.akind;$('akind').onchange();syncAkind();}
+  }else{refresh();showRedo(future.length>0);}
+  try{if(k.spStore===null)localStorage.removeItem(SP_STORE);else localStorage.setItem(SP_STORE,k.spStore);}catch(e){}
+}
+// ----- starting and leaving
+function tourStart(again){
+  if(tour)return;
+  hideHello();if(asking)answer(false);
+  for(const d of document.querySelectorAll('dialog[open]'))d.close();
+  stopReplay();textDone(true);curveSettle();barePage(false);popsClose();say('');
+  const own=again&&tourOwn();
+  tour={step:0,phase:'',held:new Map(),own:null};
+  try{
+    if(own){tour.own=tourKeep();tourHolds=true;}
+    if(aperOn()){const was=localStorage.getItem('monotile-aper-on');aper.leave();if(was)localStorage.setItem('monotile-aper-on',was);}
+    spiralSet(false);$('morph').checked=false;if(phone()&&!folded())fold(true);
+    if(own){
+      fresh(32,'p1',1);tileMeta={};spRingFresh();past=[];future=[];cache=null;
+      load(S);setSlider('angle',90);setSlider('stretch',1);setSlider('rot',0);setSlider('zoom',32);panX=panY=0;showMode();
+    }
+    if(single)setView(false);
+    setTool('push');if(own){refresh();showRedo(false);}
+    $('tourCard').hidden=false;tourGate=tourPress;
+    tour.timer=setInterval(tourTick,TOUR_TICK);
+    tourGo(1);
+  }catch(err){console.warn('tour',err);tourEnd();}
+}
+// quiet: something else is taking the screen (New, a file, saving): no message of the tour's own
+function tourEnd(quiet){
+  const t=tour;if(!t)return;
+  clearInterval(t.timer);tour=null;tourGate=null;
+  const had=document.activeElement&&document.activeElement.closest('#tourCard');
+  $('tourCard').hidden=$('tourDim').hidden=true;if(had)document.activeElement.blur();
+  if(t.own)try{tourBack(t.own);if(!quiet)say('Your own design is back, just as you left it.');}
+  finally{tourHolds=false;}
+}
+// something that acts on the design on screen is starting: give them theirs back first
+function tourAway(){if(tour)tourEnd(true);}
+// ----- presses and keys, before anything else sees them (00-basics)
+function tourNudge(){const c=$('tourCard');c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge');}
+const tourInside=e=>{const r=tour.rect;return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;};
+const tourFree=e=>!e.target.closest||!!e.target.closest('#tourCard,#undoPill,#ask,#showAll,#status,#wheel,dialog')||!!(tour.el&&tour.el.contains(e.target));
+const tourStop=e=>{e.stopImmediatePropagation();e.preventDefault();};
+function tourKeys(e){
+  if(e.key==='Escape'){
+    if(document.querySelector('dialog[open]')||popNow()||asking||wheel)return;   // (Esc closes that first)
+    tourStop(e);tourEnd();
+  }else if(e.key==='Tab'&&!document.querySelector('dialog[open]')){
+    // Tab goes round the card and what is lit
+    const all=el=>el?[el,...el.querySelectorAll('button,input,select,a[href]')].filter(x=>x.matches('button,input,select,a[href]')&&!x.disabled&&x.offsetParent&&x.tabIndex>=0):[];
+    const list=[...all($('tourCard')),...all(tour.el)];if(!list.length)return;
+    const i=list.indexOf(document.activeElement);
+    tourStop(e);list[i<0?(e.shiftKey?list.length-1:0):(i+(e.shiftKey?list.length-1:1))%list.length].focus();
+  }
+}
+function tourPress(e){
+  if(e.type==='keydown'){tourKeys(e);return;}
+  if(!e.isTrusted)return;
+  const t=tour,id=e.pointerId;
+  if(e.type==='pointerdown'){
+    t.eat=false;
+    if(!t.rect)return;
+    // two fingers: a pinch that began outside the hole still zooms
+    const touch=e.pointerType==='touch'&&tourCanvas(e);
+    if(!(touch&&t.held.size)){
+      if(tourFree(e)||tourInside(e))return;
+      if(touch&&heldDown.size)return;
+      tourNudge();
+    }
+    t.eat=true;if(touch)t.held.set(id,[e.clientX,e.clientY]);tourStop(e);
+  }else if(e.type==='pointermove'){
+    if(t.held.has(id)){
+      const was=[...t.held.values()];t.held.set(id,[e.clientX,e.clientY]);
+      if(was.length===2){const [a,b]=[...t.held.values()],d0=Math.hypot(was[0][0]-was[1][0],was[0][1]-was[1][1]),d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d0>10&&d>10){zoomBy(d/d0);tourPlace();}}
+      tourStop(e);
+    // the dim lifts from the drawing as soon as a drag starts, so every copy is seen following
+    }else if(drag&&!t.lifted){t.lifted=true;tourPlace();}
+  }else if(e.type==='pointerup'||e.type==='pointercancel'){
+    if(t.held.delete(id))tourStop(e);
+  }else if(t.rect&&(e.type==='contextmenu'?!tourFree(e)&&!tourInside(e):t.eat&&e.detail>0))tourStop(e);   // (click, dblclick: the end of a press that was stopped)
+}
+$('tourSkip').onclick=()=>tourEnd();
+$('tourNext').onclick=()=>{
+  if(!tour)return;
+  if(tour.step===2&&tour.phase==='never')document.querySelector('[data-mode="1"]').click();
+  tourGo(tour.step+1);
+};
+$('tourDone').onclick=()=>tourEnd();
+$('tourStarters').onclick=()=>{tourEnd();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();openNew();};
+$('helloTour').onclick=()=>tourStart(false);
+for(const type of ['resize','scroll','wheel'])addEventListener(type,()=>{if(tour)requestAnimationFrame(tourPlace);},{passive:true,capture:true});
 </script>
 </body>
 </html>

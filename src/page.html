@@ -185,8 +185,14 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #status button{pointer-events:auto;margin-left:6px;border:1px solid var(--line);background:var(--ui);border-radius:20px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);min-height:32px}
 #ask{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;gap:10px;align-items:center}
 #ask[hidden],#hello[hidden]{display:none}
-#hello{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);width:min(380px,calc(100% - 20px));box-sizing:border-box;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-#hello p{color:var(--ink);font-size:13.5px}#hello .row{justify-content:flex-end}#helloOk{background:var(--on);border-color:var(--on);color:#fff}
+#hello{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);width:min(430px,calc(100% - 20px));box-sizing:border-box;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+#hello p{color:var(--ink);font-size:13.5px}#hello .row{justify-content:flex-end;flex-wrap:wrap}#helloTour{background:var(--on);border-color:var(--on);color:#fff}
+#tourDim{position:fixed;z-index:8;pointer-events:none;border-radius:16px;box-shadow:0 0 0 3px #fff,0 0 0 200vmax rgba(15,18,30,.55);transition:left .25s,top .25s,width .25s,height .25s}#tourDim[hidden]{display:none}
+#tourCard{position:fixed;z-index:9;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column;gap:8px;outline:none;transition:left .25s,top .25s;max-height:calc(100% - 16px);overflow:auto}#tourCard[hidden]{display:none}#tourCard:focus-visible{outline:2px solid var(--on)}
+#tourCount{color:var(--soft);font-size:12px}#tourText{margin:2px 0 0;color:var(--ink);font-size:14.5px;line-height:1.4}#tourCard .row{justify-content:flex-end;flex-wrap:wrap;gap:6px}#tourSkip{margin-right:auto;background:none;border-color:transparent;text-decoration:underline;padding-left:2px;padding-right:2px}#tourNext{background:none}
+#tourCard.nudge{animation:tourNudge .4s}@keyframes tourNudge{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
+@media (max-width:700px),(pointer:coarse){#tourCard button,#hello button{min-height:44px}}
+@media (prefers-reduced-motion:reduce){#tourDim,#tourCard{transition:none}#tourCard.nudge{animation:none;border-color:var(--on);box-shadow:0 0 0 3px var(--on)}}
 #starters,#moreStarters,#holidays{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .foldH{margin:8px 0 0}.foldBtn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;padding:4px 4px 4px 0;background:none;border:0;border-radius:8px;font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;text-align:left;cursor:pointer}.foldBtn:hover{background:var(--chip)}.foldBtn .ic{width:18px;height:18px;transition:transform .18s}.foldBtn[aria-expanded=false] .ic{transform:rotate(-90deg)}.foldBody{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .2s,opacity .2s,visibility 0s}.foldBody>div{min-height:0;overflow:hidden}.foldBody[data-shut]{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .2s,opacity .2s,visibility 0s .2s}@media (prefers-reduced-motion:reduce){.foldBtn .ic,.foldBody,.foldBody[data-shut]{transition:none}}
 #starters button,#moreStarters button,#holidays button{min-width:0;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:var(--chip)}
@@ -643,6 +649,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
   <hr>
   <button data-menu="prefs" title="How the app behaves while you draw, and with fingers and pens. Remembered on this device"><span>Settings</span></button>
   <button data-menu="look" title="Switch between light and dark"><span>Light or dark</span></button>
+  <button data-menu="tour" title="A short look round: four things to try. A design on screen comes back afterwards"><span>Show me round</span></button>
   <button data-menu="help" title="Every keyboard shortcut, and changing them"><span>Keyboard shortcuts</span><kbd data-key="keys"></kbd></button>
   <hr>
   <button data-menu="read" title="The people whose ideas this app is built on, and where to read more"><span>Further reading</span></button>
@@ -959,6 +966,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
       <button data-cmd="prefs" title="How the app behaves while you draw, and with fingers and pens. Remembered on this device">Settings</button>
       <button data-proxy="look" title="Switch between light and dark">Light or dark</button>
       <button data-proxy="findBtn" title="Type a word, such as mirror, neon or A4, to find anything">Find anything</button>
+      <button data-cmd="tour" title="A short look round: four things to try. A design on screen comes back afterwards">Show me round</button>
       <button data-cmd="read" title="The people whose ideas this app is built on, and where to read more">Further reading</button>
       <button data-cmd="ideas" title="Opens this app&#39;s ideas board on GitHub in a new tab, where ideas are posted, answered and voted on. Reading is open to all; posting needs a free GitHub account, and what you write there is public. The app itself sends nothing">Suggest an idea</button>
     </div>
@@ -1010,8 +1018,13 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
 
 <div id="status" role="status"></div>
 <button id="showAll" hidden title="Bring the buttons and panels back">Show buttons</button>
-<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Drag any edge of the tile and every copy follows. Paint on it, or press Repeat to change how the copies repeat.</p>
-  <div class="row"><button id="helloStarters">Show starter designs</button><button id="helloOk">Got it</button></div></div>
+<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Change one tile and every copy changes with it. Want a quick look round? It takes about a minute.</p>
+  <div class="row"><button id="helloStarters" title="Ready-made designs to start from">Show starter designs</button><button id="helloOk" title="Close this note and start making">No thanks</button><button id="helloTour" title="Four things to try, about a minute. Skip it at any moment">Show me round</button></div></div>
+<div id="tourDim" hidden></div>
+<div id="tourCard" role="dialog" aria-label="A look round" aria-describedby="tourText" tabindex="-1" hidden>
+  <div aria-live="polite"><small id="tourCount"></small><p id="tourText"></p></div>
+  <div class="row"><button id="tourSkip" title="End the tour now (Esc)">Skip the tour</button><button id="tourStarters" title="End the tour and see ready-made designs" hidden>Show starter designs</button><button id="tourNext" title="Go on without doing this one">Next</button><button id="tourDone" class="go" title="End the tour" hidden>Start making</button></div>
+</div>
 <div id="ask" role="alertdialog" aria-labelledby="askText" hidden><span id="askText"></span><button id="askYes">Replace</button><button id="askNo">Keep mine</button></div>
 <dialog id="xwin" aria-labelledby="xTitle">
   <header><h2 id="xTitle">Share and save</h2><button id="xClose" class="b" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>

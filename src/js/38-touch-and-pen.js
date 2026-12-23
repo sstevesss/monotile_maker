@@ -8,7 +8,7 @@ const touchOpt={wheelOn:'monotile-wheel',fingerPan:'monotile-fingerpan'};
 for(const id in touchOpt)keepSwitch(id,touchOpt[id]);
 // small tips, each said once ever on this device
 let touchSaid={};try{touchSaid=JSON.parse(localStorage.getItem('monotile-touchtips')||'{}')||{};}catch(e){}
-function touchTip(k,text){if(touchSaid[k])return;touchSaid[k]=1;try{localStorage.setItem('monotile-touchtips',JSON.stringify(touchSaid));}catch(e){}say(text);}
+function touchTip(k,text){if(touchSaid[k]||tour)return;touchSaid[k]=1;try{localStorage.setItem('monotile-touchtips',JSON.stringify(touchSaid));}catch(e){}say(text);}
 // the brush a stroke starts with goes to the front of the wheel's four
 function wheelUsed(){
   if(!cmdPainting()||!isBrush(paintTool))return;

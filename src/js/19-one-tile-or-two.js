@@ -1,7 +1,7 @@
 // ---------- one tile or two ----------
 const kept={};
 // the design each mode had last, so switching back brings it back
-function keepDesign(count,text){kept[count]=text;keepLocal('monotile-mode'+count,text,'tiles'+count);}
+function keepDesign(count,text){if(tourHolds)return;kept[count]=text;keepLocal('monotile-mode'+count,text,'tiles'+count);}
 function showMode(){
   // (toggled one by one: the body carries other classes too, such as folded-panel)
   document.body.classList.toggle('two-mode',S.count===2);document.body.classList.toggle('one',S.count!==2);

@@ -98,7 +98,7 @@ for(const k in POPS)if(!POPS[k].item){
   btn.onclick=()=>popOpen(k);
 }
 addEventListener('pointerdown',e=>{
-  for(const k in POPS)if(k!=='objects'&&!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill'+(k==='view'?',#viewPill':'')))popOpen(k,false);},true);
+  for(const k in POPS)if(k!=='objects'&&!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill,#tourCard'+(k==='view'?',#viewPill':'')))popOpen(k,false);},true);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||asking||!popNow()||document.querySelector('dialog[open]'))return;
   if(e.target.type==='text'&&e.target!==$('hex')&&e.target!==$('repFind'))return;  // renaming something: Esc is for that
@@ -159,6 +159,7 @@ function menuSync(){
 for(const b of document.querySelectorAll('[data-menu]'))b.onclick=()=>{
   const k=b.dataset.menu;if(k==='prefs'){prefsOpen();return;}
   if(k==='ideas'){popBack();ideasOpen();return;}
+  if(k==='tour'){popBack();tourStart(true);return;}
   if(k==='read'){popBack();readOpen();return;}
   popBack();
   if(k==='clear'){$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');}

@@ -158,7 +158,7 @@ async function galleryShow(){
 }
 // The window (R3 step 6). Messages show in it while it is open, as the page's own line is behind it; so does the question
 // before Delete, which goes back to the page when the window closes.
-function openDesigns(){const w=$('desWin');if(w.open)return;gallerySay('');w.showModal();galleryShow();}
+function openDesigns(){const w=$('desWin');if(w.open)return;tourAway();gallerySay('');w.showModal();galleryShow();}
 function gallerySay(t){const w=$('desWin');$('gNote').textContent=w.open?t:'';$('gNote').hidden=!w.open||!t;if(!w.open&&t)say(t);}
 $('designsBtn').onclick=openDesigns;$('desClose').onclick=()=>$('desWin').close();shutOutside($('desWin'));
 // Escape answers the question first, and closes the window only when there is none (cancel: a phone's back button)
@@ -201,7 +201,7 @@ function galleryRun(){
 // write what is on screen now, if it changed; the entry is made at once, the write finishes later
 function galleryFlush(){
   clearTimeout(galleryTimer);
-  if(!galleryReady||timer)return null;
+  if(!galleryReady||timer||tourHolds)return null;
   const key=galleryKey();let sig,gd;galleryPending='';
   try{gd=galleryDesign();sig=gallerySig(gd);}catch(e){return null;}  // (the design is packed once, for the check and for the entry)
   let id=galleryCur[key];
@@ -275,6 +275,7 @@ function galleryReplaced(msg){
 }
 // Save a version (Ctrl+S): a dated copy of this moment in My designs; you carry on with the design as it is
 async function galleryVersion(){
+  tourAway();
   await galleryFlush();
   try{
     const key=galleryKey(),cur=galleryCur[key],old=cur?await galleryGet(cur):null;
@@ -298,6 +299,7 @@ async function galleryMine(){
 }
 // Duplicate: a copy to carry on with; the original stays as it is now
 async function galleryDuplicate(){
+  tourAway();
   await galleryFlush();
   try{
     const key=galleryKey(),cur=galleryCur[key],old=cur?await galleryGet(cur):null;

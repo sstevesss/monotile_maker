@@ -23,7 +23,7 @@ function ideaShow(){
   requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('on')));
   const later=()=>{clearTimeout(ideaLeft);ideaLeft=setTimeout(()=>{if(t.matches(':hover'))later();else ideaHide();},IDEA_SHOW_MS);};later();
 }
-const ideaWaits=()=>document.hidden||!!drag||document.body.classList.contains('drawing')||document.body.classList.contains('bare')||phone()
+const ideaWaits=()=>document.hidden||!!tour||!!drag||document.body.classList.contains('drawing')||document.body.classList.contains('bare')||phone()
   ||!!document.querySelector('dialog[open]')||!$('hello').hidden||!$('ask').hidden;
 function ideaTick(){
   if(window.noIdeaTip||!ideaFresh||!ideaGoing){clearInterval(ideaTimer);return;}
