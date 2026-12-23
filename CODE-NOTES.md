@@ -1109,9 +1109,23 @@ All seven Conway friezes now: add `p1m1` Sidle (`*∞∞`), `p112` Spinning hop 
 - Speed (2026-12-22, 989 x 900, five runs, 8 strokes plus 10 texts against 10 stamps): push drag p95 4.2 against 4.1 ms (slides only),
   9.6 against 10.0 ms (quarter turns with mirrors); pan 0.4 ms both.
 
+## Hidden 3D pictures (phase 19b; plan `reviews/19b-hidden-picture-plan.md`; file `32d-hidden-picture.js`)
+Share, **Hidden 3D picture** (kind `hidden`, repeating tiles only; strips and never-repeating tiles say why not, `xClosed` in 32). A single-picture stereogram made from the design. Credit: Thimbleby, Inglis and Witten 1994 (comment in the file, Further reading, README); nothing copied from the paper's program.
+- **The repeat** (`hpSlides`, `hpRepeat`): every slide of the tiling (G.ops pure slides plus whole G.W, G.H, up to 8 each way) that brings every tile back with its colour (`colour()` asked on a 6 x 6 block; paint goes with the copy). The shortest one at least 1.2 tiles long (tile = square root of one tile's area), and among those within 15% of it the one **nearest to level in the current view**; the view is then turned so it is level (Stretch and the current turn are kept, the Curved view is not used).
+- **The strip** (`hpStrip`): one repeat, P pixels wide and twice as fine sideways, drawn by `render`; `wholePixels` makes copies cacheable (`artFresh`), used only when the slide still comes out exactly one strip (5 to 14 times faster). Lines follow the Tile outlines box; line width scales with P/110. Kept in `hpStripKept`.
+- **Depth** (`hpShape`, `hpMask`, `hpDepth`): Gentle 10/128 P, Deep 16/128, edge a Gaussian of 6/128 P (three box blurs on a coarse grid). The shape keeps 1.2 P clear at each side and 80% of the height (76% on screen).
+- **Linking** (`hpLink`): `cen[x]` = the place in the strip of pixel x's middle; `cen(x) = cen(x - s) + P`, `s = P - d * depth` midway. The first stretch (from `W/2 - P/2`, s0 long) holds the strip once, so nothing jumps in the middle. Each pixel averages the strip over the width it covers (up to 8 px), so nothing is copied twice. Rows without the shape are copied. Speckled: grains of 2/128 P (at least 2 px) added to the strip.
+- **Warnings**: plain when under `HP_PLAIN` 0.55 of the strip has a change sideways within 21/128 P (all starters 0.64 or more, a new plain tile 0.36); thin when a word or drawing loses over a quarter when shrunk by 0.175 P and grown again.
+- **Step 7 of the plan (move the pattern under the shape) was tried and left out**: over 88 pictures the best of 12 places stretched at most 17% less than the usual one, never the quarter asked.
+- **Sizes**: This screen (window x device pixels; P = slider 60 to 150 CSS px, at most a fifth of a phone's width), A4 and Letter at 300 dpi (P = 295, 25 mm; `pngSized`), square 1080 (P = W/8). The preview is the same picture scaled down.
+- **Full screen** (`#hpWin`, a modal dialog; real full screen where the browser has it): one canvas pixel to one screen pixel, Show me on a second canvas, a bar that fades after 3.5 s. Not in `MOVERS`: it covers the whole screen, so there is nothing to drag it off.
+- **Settings** (`hp` in the export settings, `hpRead`): hide, look, word (12), drawing (whole numbers on a 240 x 180 pad), dots. Nothing goes into the design.
+- Speed (2026-12-23, this computer): 1920 x 1080 about 0.2 s, A4 0.45 to 0.8 s, longest pause under 0.4 s.
+- Checks: part `hidden 3D picture` reads the depth back out of the PNG with `tools/make_magic_eye_test.py`'s `match`.
+
 ## Further reading (I14, 2026-12-20)
 `#readWin` in `src/page.html` (plain markup, no data table): "Ideas this app builds on" (only what was really used) and "If you want to know more". Opened by `readOpen()` (35): the menu (`data-menu=read`), the phones' Menu and Find anything (`read`), the note on the Repeat cards (`#repNoteRead`) and the small i in the Curved
-bar (`#spInfo`, hidden at 700 px and narrower). In `MOVERS`. README has the same list: change both together (the check part `further reading` compares the links and counts 14). Every name, year and link was opened on 2026-12-20; the thesis title is the one on its title page ("Creation of...", the library record says "Creating").
+bar (`#spInfo`, hidden at 700 px and narrower). In `MOVERS`. README has the same list: change both together (the check part `further reading` compares the links and counts 16). Every name, year and link was opened on 2026-12-20; the thesis title is the one on its title page ("Creation of...", the library record says "Creating").
 A new idea used in the app gets an entry here (rule in CLAUDE.md).
 
 ## Every pen point, and tiles without hairlines (R4a; plan `reviews/R4a-pen-points-and-seams-plan.md`)

@@ -200,6 +200,7 @@ A Magic Eye picture is a pattern that repeats sideways, with the repeat a little
 - **19a passed (owner, 2026-12-22 and 23).** 19b gets a look switch, **Gentle / Deep / Speckled** (owner: "a toggle for when a user makes a magic eye pattern to choose between gentle, deep and speckled"), Gentle to start with, plus the picture
   shown full screen with a size control so nobody has to print it. Values and the owner's words: `mockups/magic-eye/NOTES.md`, "Verdict".
 - **Floating rows**: the simpler kind, each row of tiles at its own depth. Goes with strips.
+- **19b built 2026-12-23** (CODE-NOTES "Hidden 3D pictures"; plan `reviews/19b-hidden-picture-plan.md`); waiting for the owner to try it. Step 7 of the plan (moving the pattern under the shape) measured and left out.
 - **19c, ready-made ones (S)**: three or four that are known to work, to learn the trick on and then swap in your own design or shape.
 - Checks: the hidden depth worked back out of the saved picture matches the one put in; no colour seams. Not for everyone: some people cannot see them, so nothing else may depend on it.
 - Left out on purpose: painting depth by hand, and drawing on the picture while it is in 3D.

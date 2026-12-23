@@ -134,7 +134,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('designs',G4,'My designs','',()=>openDesigns(),{open:1,ed:'both',words:'gallery saved open rename delete',at:'#designsBtn'});
   command('backup',G4,'Back up all designs','',()=>$('gBackup').click(),{ed:'both',words:'export everything file safe',at:'#gBackup'});
   command('open',G4,'Open a file','',()=>$(aperOn()?'aopen':'open').click(),{ed:'both',words:'load project backup import',at:'[data-menu=open]'});
-  command('share',G4,'Share and save','ctrl+e',()=>openExport(),{any:1,open:1,ed:'both',was:'Export',words:'download print picture link png svg stl border tape bookmark frieze long strip magic eye stereogram autostereogram 3d hidden illusion',at:'#exportBtn'});
+  command('share',G4,'Share and save','ctrl+e',()=>openExport(),{any:1,open:1,ed:'both',was:'Export',words:'download print picture link png svg stl border tape bookmark frieze long strip',at:'#exportBtn'});
   command('hidden',G4,'Hidden 3D picture','',()=>{openExport();if(!xClosed('hidden')){xKind='hidden';xShow();}},{open:1,words:'magic eye stereogram autostereogram 3d hidden illusion float look through',tip:'A picture from your pattern: look through it and a shape floats out'});
   command('again',G4,'Save the last kind of file again','ctrl+shift+e',()=>exportAgain(),{any:1,ed:'both',words:'export repeat download share',tip:'Saves the same kind of file as last time, with the same settings'});
   command('link',G4,'Copy a link to this design','',()=>{openExport();$('qLink').click();},{ed:'both',words:'share url send',at:'#qLink'});

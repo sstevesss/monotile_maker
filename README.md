@@ -40,7 +40,7 @@ Overall      █████████████████░░░  66 of
 ✅ Old gradients opened again to edit (double-click, Edit gradient) done
 ✅ A Text tool with everyday fonts                                   done (letters as outlines later)
 ✅ Rounder freehand lines, and tiles without hairlines               done
-🔶 Magic Eye pictures                                                test passed, the maker is next
+🔶 Hidden 3D pictures (Magic Eye)                                    built, to be tried
 ⬜ Explainers, and the app in a classroom                            planned
 🔶 Maths review: published ideas worth using                         search done, trials next
 ⬜ Lightning review: sharper maths for bent pictures                 planned
@@ -52,7 +52,7 @@ Overall      █████████████████░░░  66 of
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-23 (strips as rings, and long pictures for tape, bookmarks and borders). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-23 (hidden 3D pictures built, not yet live). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
@@ -93,6 +93,7 @@ Updated 2026-12-23 (strips as rings, and long pictures for tape, bookmarks and b
 - My designs: a gallery saved in your browser.
 - Share by link: the whole design is packed into the web address.
 - Export pictures (up to print size), colouring pages, SVG, 3D-printable STL files and project files.
+- Make a **Hidden 3D picture**: your pattern hides a heart, a word or your own drawing. Look through it and the shape floats out, full screen or printed.
 - Works on phones and tablets too: two fingers zoom, a two-finger tap undoes and a three-finger tap redoes. Hold a finger still for a quick wheel of colours and brushes.
 
 Press `Ctrl+K` in the app to find anything by typing a word, and `?` to see the keyboard shortcuts or change them.
@@ -122,6 +123,7 @@ The people below did the hard thinking. They have no part in this project, and a
 - [Escher-like Spiral Tilings](https://isohedral.ca/escher-like-spiral-tilings/), Craig S. Kaplan, 2019. How to roll any repeating pattern into a spiral. Our spirals start from this idea.
 - [Hyperbolization of Euclidean Ornaments](https://www.combinatorics.org/ojs/index.php/eljc/article/view/v16i2r12), Martin von Gagern and Jürgen Richter-Gebert, 2009. Turning a flat pattern into one that fits a disc. Our disc builds on this and on the next one.
 - [The Smooth Power of the “Neandertal Method”](https://arxiv.org/abs/2507.07569), Aaron Montag, Tim Reinhardt and Jürgen Richter-Gebert, 2025. A simple way to do it well, dot by dot.
+- [Displaying 3D Images: Algorithms for Single-Image Random-Dot Stereograms](https://researchcommons.waikato.ac.nz/handle/10289/47), Harold W. Thimbleby, Stuart Inglis and Ian H. Witten, IEEE Computer 27(10), 1994. How to make a picture that hides a shape, by joining the two points that the eyes see as one. Our Hidden 3D picture builds on this.
 
 **If you want to know more**
 - [Escher in The Palace](https://www.escherinhetpaleis.nl/en/about-escher/escher-today), a museum in The Hague. About M. C. Escher, whose fish, birds and Circle Limit prints made patterns like these famous.
@@ -129,6 +131,7 @@ The people below did the hard thinking. They have no part in this project, and a
 - [The Mathematical Structure of Escher’s Print Gallery](https://pub.math.leidenuniv.nl/~smitbde/papers/2003-de_smit-lenstra-escher.pdf), B. de Smit and H. W. Lenstra Jr., 2003. The hidden spiral in Escher’s strangest picture, and what belongs in its empty middle.
 - [An Algorithm to Generate Repeating Hyperbolic Patterns](https://www.d.umn.edu/~ddunham/dunisam07.pdf), Douglas Dunham. Drawing Circle Limit patterns by computer.
 - [Creation of Hyperbolic Ornaments](https://mediatum.ub.tum.de/1210572), Martin von Gagern, 2014. A whole book on drawing patterns on a disc, live.
+- [Autostereogram](https://doi.org/10.1117/12.19904), Christopher W. Tyler and Maureen B. Clarke, 1990. Where the single picture with a hidden shape in depth comes from.
 
 ## For developers
 

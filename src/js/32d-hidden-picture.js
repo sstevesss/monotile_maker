@@ -73,9 +73,11 @@ function hpStrip(R,P,high){
   const c=document.createElement('canvas');c.width=w;c.height=high;const y=c.getContext('2d',{willReadFrequently:true});
   y.fillStyle='#fff';y.fillRect(0,0,w,high);y.imageSmoothingQuality='high';y.drawImage(big,0,0,w,high);
   const data=y.getImageData(0,0,w,high).data;letGoCv(big);letGoCv(c);
-  return hpStripKept={key,w,high,data,small:hpSmall(data,w,high,P)};
+  return hpStripKept={key,w,high,data,small:hpSmall(data,w,high,P)};   // (small: for hpHold)
 }
-// the strip brought down to 128 wide, grey: what there is to hold on to (step 6) and where it is (step 7) do not depend on the size
+// the strip brought down to 128 wide, grey: what there is to hold on to (step 6) does not depend on the size.
+// (The plan's step 7, moving the pattern under the shape, is left out: over 88 pictures it never lowered the stretching by the quarter asked,
+// the best was a sixth.)
 function hpSmall(data,w,high,P){
   const sw=128,sh=Math.max(1,Math.round(high*sw/P)),g=new Float32Array(sw*sh),span=(i,n,len)=>{const a=Math.min(len-1,Math.floor(i*len/n));return [a,Math.max(a+1,Math.floor((i+1)*len/n))];};
   const cols=Array.from({length:sw},(_,x)=>span(x,sw,w));
@@ -189,22 +191,6 @@ function hpLink(dr,cen,P,d){
   for(let x=x0-1;x>=0;x--){const c=x+0.5;for(let n=0;n<3;n++)s=P-d*depth(c+s/2);
     cen[x]=at(c+s)-P;}
 }
-// ----- 7. where the pattern lies: a few places are tried on a small copy; the one where the edges of the shape stretch and squash the
-// fewest detailed places wins, if it beats the usual place by a quarter. dx is in 128ths of a repeat, dy in rows of the small strip
-function hpPlace(st,shape,plan,extra){
-  const k=32/plan.P,p={W:Math.max(34,Math.round(plan.W*k)),Hb:Math.max(1,Math.round(plan.Hb*k)),P:32,tall:plan.tall},d=plan.d/128*32,
-    dp=hpDepth(shape,p),dr=new Float32Array(p.W),cen=new Float64Array(p.W),warp=[];
-  for(let y=0;y<p.Hb;y++){
-    hpDepthRow(dp,p,y,dr);if(!dr.some(v=>v>0.001))continue;
-    hpLink(dr,cen,32,d);
-    for(let x=1;x<p.W-1;x++){const w=Math.abs((cen[x+1]-cen[x-1])/2-1);if(w>0.02&&w<1)warp.push(cen[x],y,w);}
-  }
-  const {w,h,detail}=st.small,cost=(dx,dy)=>{let s=0;for(let i=0;i<warp.length;i+=3){
-    const u=Math.floor((warp[i]*4+dx))%128,v=Math.min(h-1,Math.floor(warp[i+1]*4+dy));s+=warp[i+2]*detail[v*w+(u+128)%128];}return s;};
-  const usual=cost(0,0);let best={dx:0,dy:0,c:usual};
-  for(let j=0;j<3;j++)for(let i=0;i<4;i++){const dx=i*32,dy=Math.round(j*extra*128/plan.P/3),c=cost(dx,dy);if(c<best.c)best={dx,dy,c};}
-  return best.c<0.75*usual?best:{dx:0,dy:0,c:usual};
-}
 // ----- the picture's plan: W x H pixels with a repeat of P, a white band on top for the two dots
 function hpPlan(W,H,P,tall){
   P=Math.max(16,Math.min(Math.round(P),Math.floor(W/4)));
@@ -215,10 +201,9 @@ function hpPlan(W,H,P,tall){
 // the pattern has no repeat
 function*hpWork(plan){
   const R=hpRepeat();if(!R)return null;
-  const {W,Hb,P,band}=plan,look=HP_LOOK[hpSet.look],shape=hpShape(R),
-    extra=Math.min(Math.round(R.tile*P/R.len),3*P),st=hpStrip(R,P,Hb+extra),hold=hpHold(st);
+  const {W,Hb,P,band}=plan,look=HP_LOOK[hpSet.look],shape=hpShape(R),st=hpStrip(R,P,Hb),hold=hpHold(st);
   yield;
-  const place=shape?hpPlace(st,shape,plan,extra):{dx:0,dy:0},dp=hpDepth(shape,plan),sw=st.w,dy=Math.min(extra,Math.round(place.dy*P/128)),dx=Math.round(place.dx*sw/128);
+  const dp=hpDepth(shape,plan),sw=st.w;
   yield;
   // the speckle: grains that repeat with the strip, about HP_GRAIN/128 of a repeat and never under 2 pixels
   let dots=null,ng=0,gh=0;
@@ -233,8 +218,8 @@ function*hpWork(plan){
     for(let j=0;j<n;j++){
       const y=y0+j,line=j*W*4;
       // the strip's row, speckled, and its running totals
-      const from=(y+dy)*sw*4,gr=dots?Math.floor(y/gh)*ng:0;
-      for(let u=0,q=0;u<sw;u++,q+=3){const i=from+((u-dx+sw)%sw)*4,g=dots?dots[gr+Math.min(ng-1,Math.floor(u/HP_K/gh))]:0;
+      const from=y*sw*4,gr=dots?Math.floor(y/gh)*ng:0;
+      for(let u=0,q=0;u<sw;u++,q+=3){const i=from+u*4,g=dots?dots[gr+Math.min(ng-1,Math.floor(u/HP_K/gh))]:0;
         for(let c=0;c<3;c++){let v=st.data[i+c];if(g<0)v*=0.87;else if(g>0)v+=(255-v)*0.18;row[q+c]=v;cum[q+3+c]=cum[q+c]+v;}}
       hpDepthRow(dp,plan,y,dr);let flat=true;for(let i=0;i<W;i++)if(dr[i]){flat=false;break;}
       if(flat){   // no shape in this row: it is the strip, over and over
@@ -257,7 +242,7 @@ function*hpWork(plan){
   }
   // the two dots, one repeat apart
   x.fillStyle='#141414';for(const cx of [W/2-P/2,W/2+P/2]){x.beginPath();x.arc(cx,band/2,Math.max(3,Math.min(band*0.4,P*9/128)),0,7);x.fill();}
-  return {canvas:out,plan,shape,repeat:R,place,hold,plain:hold<HP_PLAIN&&!look.speck,thin:(hpSet.hide==='word'||hpSet.hide==='draw')&&hpThin(shape,plan)};
+  return {canvas:out,plan,shape,repeat:R,hold,plain:hold<HP_PLAIN&&!look.speck,thin:(hpSet.hide==='word'||hpSet.hide==='draw')&&hpThin(shape,plan)};
 }
 // all at once (previews), or a piece at a time with the window free in between (saving, the full screen)
 function hpMake(plan){const g=hpWork(plan);let r;do r=g.next();while(!r.done);return r.value;}

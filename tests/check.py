@@ -12907,7 +12907,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
     rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();
       const out={open:w.open,title:$('readTitle').textContent,n:a.length,bad:a.filter(x=>!x.href.startsWith('https://')||x.target!=='_blank'||!x.rel.includes('noopener')).length,hrefs:a.map(x=>x.getAttribute('href')),fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};return out;}""")
-    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 14 and rd["bad"] == 0 and rd["fits"], rd)
+    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 16 and rd["bad"] == 0 and rd["fits"], rd)
     page.keyboard.press("Escape")
     check("Esc closes it", page.evaluate("!$('readWin').open"))
     ways = page.evaluate("""()=>{const out=[];for(const s of ['[data-menu=read]','#more [data-cmd=read]','#repNoteRead','#spInfo']){const b=document.querySelector(s);b.click();out.push([s,$('readWin').open,!!b.title]);$('readWin').close();}return out;}""")
@@ -13864,7 +13864,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
       const half=s=>{const l=xs.filter(q=>(q[0]<plan.W/2)===s);return l.length?[l.reduce((a,q)=>a+q[0]+0.5,0)/l.length,l.reduce((a,q)=>a+q[1]+0.5,0)/l.length]:[0,0];};
       // no dot of the picture far darker than all round it in the strip: a hole where a place fell off the strip's end would be black
       let holes=0;for(let i=0;i<px.length;i+=4)if(px[i]+px[i+1]+px[i+2]===0)holes++;
-      return {holes,url:m.canvas.toDataURL(),dep:b64(dep),mask:b64(mk),band:plan.band,d:plan.d,rows,off,join,top,dots:[half(true),half(false)],hold:m.hold,plain:m.plain,place:m.place};}"""
+      return {holes,url:m.canvas.toDataURL(),dep:b64(dep),mask:b64(mk),band:plan.band,d:plan.d,rows,off,join,top,dots:[half(true),half(false)],hold:m.hold,plain:m.plain};}"""
 
     def _depth(r, P=128):
         a = _np.asarray(_Im.open(_io.BytesIO(_b64.b64decode(r["url"].split(",")[1]))).convert("RGB")).astype(_np.float32)[r["band"]:]
@@ -13926,7 +13926,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     _case("a stretched repeat", "star", "gentle")
     _fresh()
 
-    # ----- the Share window, by real mouse
+    # -- the Share window, by real mouse
     page.evaluate(_OPEN, "Cats")
     page.wait_for_timeout(300)
     before = page.evaluate("[JSON.stringify(project().design),past.length]")
@@ -14008,7 +14008,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.select_option("#xSize", "screen")
     page.wait_for_timeout(200)
 
-    # ----- the full screen view
+    # -- the full screen view
     page.click("#hpFull")
     page.wait_for_function("hpShown!==null", timeout=20000)
     page.wait_for_timeout(300)
@@ -14056,7 +14056,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("hidden: the words are not shown the second time, and Close closes", not seen and not page.evaluate("$('hpWin').open"))
     check("hidden: the design and Undo are untouched", page.evaluate("[JSON.stringify(project().design),past.length]") == before)
 
-    # ----- remembered with the design; damaged settings ignored
+    # -- remembered with the design; damaged settings ignored
     page.select_option("#hpHide", "star")
     page.wait_for_timeout(200)
     page.click("#xClose")
@@ -14070,13 +14070,13 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("hidden: damaged settings are the usual ones", all(o[:4] == ["heart", "gentle", 0, 94] for o in bad) and bad[7][4] == "ABCDEFGHIJKL" and bad[0][4] == "HELLO", bad)
     close_export(page)
 
-    # ----- strips and never-repeating tiles say why not; Find anything
+    # -- strips and never-repeating tiles say why not; Find anything
     page.evaluate("()=>{$('sym').value='p111';$('sym').onchange();openExport();}")
     page.click('[data-x="hidden"]')
     s = page.evaluate("[xKind,$('xDone').textContent]")
     check("hidden: a strip says it is not ready for it", s[0] != "hidden" and s[1] == "A hidden 3D picture is not ready for strips yet.", s)
     close_export(page)
-    page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();document.querySelector('[data-mode=aper]').click();openExport();}")
+    page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();$('amode').click();openExport();}")
     page.wait_for_timeout(500)
     page.click('[data-x="hidden"]')
     s = page.evaluate("[xKind,$('xDone').textContent]")
@@ -14097,7 +14097,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("hidden: Find anything finds it by its other names and opens it", all(found) and page.evaluate("[$('xwin').open,xKind]") == [True, "hidden"], found)
     close_export(page)
 
-    # ----- a phone, upright and on its side
+    # -- a phone, upright and on its side
     for w, h in ((390, 844), (844, 390)):
         ctx_ = page.context.browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True, accept_downloads=True)
         pp = ctx_.new_page()
@@ -14123,7 +14123,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         pp.wait_for_timeout(400)
         drawn = pp.evaluate("[hpSet.draw.length,(hpSet.draw[0]||[]).length]")
         small = pp.evaluate("[...$('xOpts').querySelectorAll('[data-for=hidden] button,[data-for=hidden] select')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<43.5).map(e=>e.id||e.textContent)")
-        pp.tap("#hpFull")
+        pp.click("#hpFull")   # (a tap right after CDP touches can lose its click)
         pp.wait_for_function("hpShown!==null", timeout=30000)
         pp.wait_for_timeout(300)
         pp.tap("#hpGot")
