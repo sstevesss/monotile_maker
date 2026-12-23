@@ -13962,6 +13962,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.click("#hpUndo")
     one = page.evaluate("hpSet.draw.length")
     page.click("#hpClear")
+    page.wait_for_timeout(300)   # (the preview follows on the next frame)
     none = page.evaluate("[hpSet.draw.length,$('hpFull').disabled]")
     check("hidden: the pad draws with the mouse (whole numbers), Undo takes a line back, Clear empties it",
           empty == [True, True] and two == [2, True, True, False] and one == 1 and none == [0, True], [empty, two, one, none])
@@ -14097,6 +14098,19 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("hidden: Find anything finds it by its other names and opens it", all(found) and page.evaluate("[$('xwin').open,xKind]") == [True, "hidden"], found)
     close_export(page)
 
+    # -- words on narrow and wide pictures: broken over lines when that makes the letters bigger, less clearance when narrow
+    words = page.evaluate("""()=>{const run=(W,H,P,t)=>{hpSet.hide='word';hpSet.word=t;const plan=hpPlan(W,H,P,0.76),s=hpShape(null,plan),m=hpMask(s,plan,1),d=m.getContext('2d').getImageData(0,0,m.width,m.height).data;
+          let x0=1e9,x1=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>127){const x=(i/4)%m.width;x0=Math.min(x0,x);x1=Math.max(x1,x);}
+          const [a,b,c,e]=s.box,[bw,bh]=hpRoom(plan);return {lines:s.lines,k:Math.min(bw/(c-a),bh/(e-b)),left:x0/plan.P,right:(plan.W-1-x1)/plan.P,room:bw/plan.P};};
+        const up=[1170,2532,234],wide=[1440,900,94];
+        const r={owl:run(...up,'OWL'),hello:run(...up,'HELLO'),owls:run(...up,'Sea Owls 123'),wide:run(...wide,'HELLO'),flat:run(2532,1170,282,'OWL'),three:run(...up,'ABC')};
+        hpSet.word='HELLO';return r;}""")
+    check("hidden words: an upright phone breaks HELLO and 'Sea Owls 123' over lines, never a single letter; OWL, ABC and wide pictures stay on one",
+          len(words["hello"]["lines"]) > 1 and len(words["owls"]["lines"]) > 1 and all(len(l) > 1 for l in words["hello"]["lines"]) and words["owls"]["lines"][0].startswith("Sea")
+          and all(len(words[k]["lines"]) == 1 for k in ("owl", "wide", "flat", "three")), {k: v["lines"] for k, v in words.items()})
+    check("hidden words: a narrow picture leaves 0.65 of a repeat at each side, a wide one 1.2",
+          abs(words["owl"]["room"] - (1170 / 234 - 1.3)) < 0.01 and min(words["owl"]["left"], words["owl"]["right"]) >= 0.6 and abs(words["wide"]["room"] - (1440 / 94 - 2.4)) < 0.01, [words["owl"], words["wide"]["room"]])
+
     # -- a phone, upright and on its side
     for w, h in ((390, 844), (844, 390)):
         ctx_ = page.context.browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True, accept_downloads=True)
@@ -14132,6 +14146,8 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
           small:[...$('hpBar').querySelectorAll('button,input')].filter(e=>e.getBoundingClientRect().height<43.5).map(e=>e.id||e.textContent),vw:innerWidth,vh:innerHeight}}""")
         check(f"hidden, phone {w} x {h}: drawing with a finger, 44 px buttons, the picture at the screen's own pixels, the dots at most a fifth of the width apart, the bar on screen",
               drawn[0] == 1 and drawn[1] > 4 and small == [] and v["small"] == [] and v["in"] and v["px"] == [w * 3, h * 3] and v["P"] == round(min(94, w / 5) * 3) and not perr, [drawn, small, v, perr])
+        said = pp.evaluate("(()=>{const h=hpSet.hide;hpSet.hide='word';const r=[hpThinSay(false),hpThinSay(true)];hpSet.hide=h;return r;})()")
+        check(f"hidden, phone {w} x {h}: a too thin word on the screen says to turn an upright phone", ("Turn the phone sideways or use fewer letters" in said[0]) == (w < h) and "shorter word" in said[1], said)
         pp.tap("#hpShut")
         ctx_.close()
     check("no errors in the browser console (hidden 3D picture)", not errors, errors[:3])

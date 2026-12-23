@@ -208,7 +208,7 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #hpPad{display:block;width:100%;max-width:240px;aspect-ratio:4/3;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair;margin-bottom:6px}#hpWordRow[hidden],#hpPadBox[hidden],#hpPlain[hidden]{display:none!important}#hpWord{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:inherit;min-width:0}#hpShow[aria-pressed=true],#hpShow2[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
 #hpWin{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#fff;color:var(--ink);overflow:hidden}
 #hpCv,#hpOver{position:absolute;left:0;top:0;display:block}#hpOver[hidden]{display:none}
-#hpSay{position:absolute;left:50%;transform:translateX(-50%);bottom:110px;margin:0;padding:4px 12px;border-radius:99px;background:var(--panel);box-shadow:var(--shadow);font-size:13px;white-space:nowrap}#hpSay:empty{display:none}
+#hpSay{position:absolute;left:50%;transform:translateX(-50%);bottom:200px;margin:0;padding:4px 12px;border-radius:99px;background:var(--panel);box-shadow:var(--shadow);font-size:13px;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;text-align:center}#hpSay:empty{display:none}
 #hpBar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;padding:8px 12px;border-radius:14px;background:var(--panel);box-shadow:var(--shadow);border:1px solid var(--line);font-size:13px;transition:opacity .4s}
 #hpBar label{display:flex;align-items:center;gap:6px;white-space:nowrap}#hpSep{width:150px}#hpWin.away #hpBar{opacity:0;pointer-events:none}
 #hpHelp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:14px 18px;border-radius:16px;background:var(--panel);box-shadow:var(--shadow);border:1px solid var(--line);z-index:1}#hpHelp[hidden]{display:none}#hpHelp h3{margin:0 0 4px}#hpHelp ol{padding-left:20px;margin:8px 0}#hpHelp p{font-size:13px}
@@ -16448,7 +16448,7 @@ const HP_FILE={screen:'screen','2480x3508':'A4','3508x2480':'A4-sideways','2550x
 const HP_HIDE={tile:'tile',heart:'heart',star:'star',cat:'cat',word:'word',draw:'drawing'};
 // how much shorter the repeat is where the shape is, the softening of the shape's edge, and the grain of the speckle, in 128ths of a repeat
 const HP_LOOK={gentle:{d:10,speck:false},deep:{d:16,speck:false},speck:{d:10,speck:true}};
-const HP_SOFT=6,HP_GRAIN=2,HP_PAGE=295,HP_DPI=300,HP_K=2,HP_WIDE=1.2;
+const HP_SOFT=6,HP_GRAIN=2,HP_PAGE=295,HP_DPI=300,HP_K=2,HP_WIDE=1.2,HP_NARROW=0.65,HP_LINE=205;
 const HP_PLAIN=0.55;   // under this share of the pattern with something for the eyes to hold, it says the design is plain
 const HP_PAD=[240,180],HP_PEN=22,HP_SEP=[60,150,94];
 const hpFresh=()=>({hide:'heart',look:'gentle',word:'HELLO',draw:[],sep:HP_SEP[2]});
@@ -16535,7 +16535,32 @@ function hpHold(st){
 }
 
 // ----- 5. the hidden shape, in any units: the box round it and how to fill it. null: nothing to hide yet
-function hpShape(R){
+// the box the shape may fill. Only about half a repeat at each side has no partner, so a narrow picture (under 7 repeats, an upright
+// phone) gives the shape more of its width
+const hpRoom=plan=>[Math.max(plan.W*0.1,plan.W-2*(plan.W<7*plan.P?HP_NARROW:HP_WIDE)*plan.P),plan.Hb*plan.tall];
+// A word, on one line or broken over two or three where that makes the letters bigger (by a seventh or more): at the spaces, or, in one
+// long word, into pieces as equal as can be, none of a single letter
+function hpWord(plan){
+  const t=hpSet.word.trim();if(!t)return null;
+  const font=`900 200px ${FONTS.round[1]}`,m=document.createElement('canvas').getContext('2d');m.font=font;
+  const words=t.split(/\s+/),tries=[[words.join(' ')]];
+  if(words.length>1){
+    for(let i=1;i<words.length;i++){const a=words.slice(0,i).join(' ');tries.push([a,words.slice(i).join(' ')]);
+      for(let j=i+1;j<words.length;j++)tries.push([a,words.slice(i,j).join(' '),words.slice(j).join(' ')]);}
+  }else for(const n of [2,3])if(t.length>=2*n)tries.push(Array.from({length:n},(_,i)=>t.slice(Math.ceil(i*t.length/n),Math.ceil((i+1)*t.length/n))));
+  const [bw,bh]=hpRoom(plan);let best=null;
+  for(const lines of tries){
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    const at=lines.map((l,i)=>{const q=m.measureText(l),x=-(q.actualBoundingBoxRight-q.actualBoundingBoxLeft)/2,y=i*HP_LINE;
+      x0=Math.min(x0,x-q.actualBoundingBoxLeft-6);x1=Math.max(x1,x+q.actualBoundingBoxRight+6);
+      y0=Math.min(y0,y-q.actualBoundingBoxAscent-6);y1=Math.max(y1,y+q.actualBoundingBoxDescent+6);return [l,x,y];});
+    const k=Math.min(bw/(x1-x0),bh/(y1-y0));
+    if(!best||k>best.k*(lines.length>best.at.length?1.15:1))best={k,at,box:[x0,y0,x1,y1]};
+  }
+  return {box:best.box,lines:best.at.map(q=>q[0]),fill:x=>{x.font=font;x.textBaseline='alphabetic';x.textAlign='left';x.lineWidth=12;x.lineJoin='round';
+    for(const [l,px,py] of best.at){x.fillText(l,px,py);x.strokeText(l,px,py);}}};
+}
+function hpShape(R,plan){
   const k=hpSet.hide;
   if(k==='heart'){const p=new Path2D('M50 90C20 70 3 52 3 31C3 15 15 5 29 5C39 5 46 11 50 19C54 11 61 5 71 5C85 5 97 15 97 31C97 52 80 70 50 90Z');
     return {box:[3,5,97,90],fill:x=>x.fill(p)};}
@@ -16553,11 +16578,7 @@ function hpShape(R){
     const loops=shapes()[0].map(l=>l.pts.map(p=>[R.M.a*p[0]+R.M.c*p[1],R.M.b*p[0]+R.M.d*p[1]])),all=loops.flat();
     if(!all.length)return null;const p=pathOf(loops),xs=all.map(q=>q[0]),ys=all.map(q=>q[1]);
     return {box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],fill:x=>x.fill(p,'evenodd')};}
-  if(k==='word'){
-    const t=hpSet.word.trim();if(!t)return null;
-    const font=`900 200px ${FONTS.round[1]}`,m=document.createElement('canvas').getContext('2d');m.font=font;const q=m.measureText(t),
-      box=[-q.actualBoundingBoxLeft-6,-q.actualBoundingBoxAscent-6,q.actualBoundingBoxRight+6,q.actualBoundingBoxDescent+6];
-    return {box,fill:x=>{x.font=font;x.textBaseline='alphabetic';x.textAlign='left';x.lineWidth=12;x.lineJoin='round';x.fillText(t,0,0);x.strokeText(t,0,0);}};}
+  if(k==='word')return hpWord(plan);
   if(!hpSet.draw.length)return null;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for(const l of hpSet.draw)for(let i=0;i<l.length;i+=2){x0=Math.min(x0,l[i]);x1=Math.max(x1,l[i]);y0=Math.min(y0,l[i+1]);y1=Math.max(y1,l[i+1]);}
@@ -16568,12 +16589,12 @@ function hpInk(x,draw){
   x.lineWidth=HP_PEN;x.lineCap='round';x.lineJoin='round';
   for(const l of draw){x.beginPath();x.moveTo(l[0],l[1]);for(let i=0;i<l.length;i+=2)x.lineTo(l[i],l[i+1]);x.stroke();}
 }
-// the shape on a canvas q times the picture's size: at least HP_WIDE repeats clear at both sides, at most `tall` of the height
+// the shape on a canvas q times the picture's size: inside hpRoom, at most `tall` of the height
 function hpMask(shape,plan,q){
   const w=Math.max(1,Math.round(plan.W*q)),h=Math.max(1,Math.round(plan.Hb*q)),c=document.createElement('canvas');c.width=w;c.height=h;
   const x=c.getContext('2d',{willReadFrequently:true});
   if(!shape)return c;
-  const [a,b,d,e]=shape.box,bw=Math.max(plan.W*0.1,plan.W-2*HP_WIDE*plan.P),bh=plan.Hb*plan.tall,k=Math.min(bw/(d-a),bh/(e-b));
+  const [a,b,d,e]=shape.box,[bw,bh]=hpRoom(plan),k=Math.min(bw/(d-a),bh/(e-b));
   x.setTransform(w/plan.W,0,0,h/plan.Hb,0,0);x.translate(plan.W/2-k*(a+d)/2,plan.Hb/2-k*(b+e)/2);x.scale(k,k);
   x.fillStyle='#000';x.strokeStyle='#000';shape.fill(x);
   return c;
@@ -16637,7 +16658,7 @@ function hpPlan(W,H,P,tall){
 // the pattern has no repeat
 function*hpWork(plan){
   const R=hpRepeat();if(!R)return null;
-  const {W,Hb,P,band}=plan,look=HP_LOOK[hpSet.look],shape=hpShape(R),st=hpStrip(R,P,Hb),hold=hpHold(st);
+  const {W,Hb,P,band}=plan,look=HP_LOOK[hpSet.look],shape=hpShape(R,plan),st=hpStrip(R,P,Hb),hold=hpHold(st);
   yield;
   const dp=hpDepth(shape,plan),sw=st.w;
   yield;
@@ -16707,6 +16728,8 @@ function hpSize(){
   const [W,H]=v.split('x').map(Number),square=W===H;
   return {W,H,P:square?Math.round(W/8):HP_PAGE,name:HP_FILE[v],page:!square};
 }
+// what to say about parts too thin to show
+const hpThinSay=page=>`Thin parts may not show. ${hpSet.hide!=='word'?'Try a thicker drawing.':!page&&phone()&&innerHeight>innerWidth?'Turn the phone sideways or use fewer letters.':'Try a shorter word.'}`;
 const hpName=z=>`monotile-hidden-${HP_HIDE[hpSet.hide]}-${z.name}.png`;
 const hpNothing=()=>hpSet.hide==='word'&&!hpSet.word.trim()?'Type a word to hide.':hpSet.hide==='draw'&&!hpSet.draw.length?'Draw a shape in the box first.':'';
 // ----- the Share window's side of it: the controls, the preview (the real picture, made small) and saving
@@ -16727,7 +16750,7 @@ function hpPreview(){
   const none=hpNothing();hpInfo={plain:made.plain,thin:made.thin,none,hold:made.hold};
   $('hpPlain').hidden=!made.plain;
   const maker=[];
-  if(made.thin)maker.push([`Thin parts may not show: try ${hpSet.hide==='word'?'a shorter word':'a thicker drawing'}.`,true]);
+  if(made.thin)maker.push([hpThinSay(z.page),true]);
   if(z.page)maker.push(['Print at full size (100%) so the dots stay 25 mm apart.',false]);
   return {src:xShot(made.canvas),info:none||`${z.W} x ${z.H} pixels. Look through it and a shape floats out.`,maker,off:!!none};
 }
@@ -16761,7 +16784,7 @@ async function hpViewMake(coarse){
   const t=performance.now(),made=await hpMakeSlowly(hpPlan(Math.round(W*half),Math.round(H*half),hpScreenP()*half,0.76),()=>job!==hpJob);
   if(!made||job!==hpJob)return;
   if(half===1)hpCost=performance.now()-t;
-  hpShown=made;$('hpSay').textContent=made.thin?'Thin parts may not show.':hpNothing();
+  hpShown=made;$('hpSay').textContent=made.thin?hpThinSay(false):hpNothing();
   const c=$('hpCv');c.width=made.plan.W;c.height=made.plan.H;c.getContext('2d').drawImage(made.canvas,0,0);letGoCv(made.canvas);
   c.style.width=W/hpDpr()+'px';c.style.height=H/hpDpr()+'px';
   hpViewOver();
