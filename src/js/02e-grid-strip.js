@@ -91,6 +91,11 @@ function stripMargin(){
   const [lo,hi]=stripSpan(),N=G.N;
   return Math.min(STRIP.END,Math.max(0,Math.ceil(-lo/N),Math.ceil((hi-(G.jump?2:1)*N)/N)));
 }
+// a strip's plain starting tile (the N x N square, all else air), its grid set up: what "Reset to roundest" gives
+function stripStart(){
+  if(G.tall)setup(S.N,S.sym,0);
+  return {tall:0,s:G.centres.map(c=>c[1]<G.N?0:AIR),h:G.centres.map(()=>I)};
+}
 // before the tile is worked (a press, Smooth step): leave that margin, so most drags need no regrow
 function stripRoom(){
   if(!G.strip)return;

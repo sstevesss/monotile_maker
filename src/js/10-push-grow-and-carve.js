@@ -54,7 +54,9 @@ function field(from,delta,R,M){
 }
 function push(from,to,start,R,M){
   let dx=(to[0]-from[0])*val('strength'),dy=(to[1]-from[1])*val('strength');
-  const len=dist(M,dx,dy),most=Math.min(S.N*M.s,12*R);if(len>most){dx*=most/len;dy*=most/len;}
+  // the longest push: one tile. On a strip one tile sideways, but up and down as far as the brush can go in one piece (no height limit, 02e)
+  if(G.strip&&Math.abs(dx)>S.N)dx=Math.sign(dx)*S.N;
+  const len=dist(M,dx,dy),most=G.strip?12*R:Math.min(S.N*M.s,12*R);if(len>most){dx*=most/len;dy*=most/len;}
   // A long push is made of many short ones, each too small to fold the tile over itself.
   const n=Math.max(1,Math.ceil(Math.min(len,most)/(R*0.5))),steps=[];
   for(let i=0;i<n;i++)steps.push(field([from[0]+dx*i/n,from[1]+dy*i/n],[dx/n,dy/n],R,M));

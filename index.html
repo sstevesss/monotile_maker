@@ -2278,6 +2278,11 @@ function stripMargin(){
   const [lo,hi]=stripSpan(),N=G.N;
   return Math.min(STRIP.END,Math.max(0,Math.ceil(-lo/N),Math.ceil((hi-(G.jump?2:1)*N)/N)));
 }
+// a strip's plain starting tile (the N x N square, all else air), its grid set up: what "Reset to roundest" gives
+function stripStart(){
+  if(G.tall)setup(S.N,S.sym,0);
+  return {tall:0,s:G.centres.map(c=>c[1]<G.N?0:AIR),h:G.centres.map(()=>I)};
+}
 // before the tile is worked (a press, Smooth step): leave that margin, so most drags need no regrow
 function stripRoom(){
   if(!G.strip)return;
@@ -8650,7 +8655,9 @@ function field(from,delta,R,M){
 }
 function push(from,to,start,R,M){
   let dx=(to[0]-from[0])*val('strength'),dy=(to[1]-from[1])*val('strength');
-  const len=dist(M,dx,dy),most=Math.min(S.N*M.s,12*R);if(len>most){dx*=most/len;dy*=most/len;}
+  // the longest push: one tile. On a strip one tile sideways, but up and down as far as the brush can go in one piece (no height limit, 02e)
+  if(G.strip&&Math.abs(dx)>S.N)dx=Math.sign(dx)*S.N;
+  const len=dist(M,dx,dy),most=G.strip?12*R:Math.min(S.N*M.s,12*R);if(len>most){dx*=most/len;dy*=most/len;}
   // A long push is made of many short ones, each too small to fold the tile over itself.
   const n=Math.max(1,Math.ceil(Math.min(len,most)/(R*0.5))),steps=[];
   for(let i=0;i<n;i++)steps.push(field([from[0]+dx*i/n,from[1]+dy*i/n],[dx/n,dy/n],R,M));
@@ -9583,6 +9590,7 @@ function recentre(){
 }
 function roundest(){
   commit(()=>{
+    if(G.strip){S={...S,...stripStart()};return;}   // growing a round shape would fill the air round a strip (02e)
     const N=S.N,M=screen();
     if(S.count===1){const c=[N/2,N/2];grow((x,y)=>-dist(M,x-c[0],y-c[1]),GRID.cellAt(c[0],c[1]));return;}
     // two tiles: each cell set goes to the nearer of two centres, weighted to give the chosen sizes

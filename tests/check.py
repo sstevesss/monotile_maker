@@ -13465,6 +13465,26 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("tall: Matching edges answers on a side far up the tile", side[0] < -1 and side[1], side)
     check("no errors in the browser console (tall strips)", not errors, errors[:3])
 
+    # one drag may pull a strip several tiles high, and "Reset to roundest" gives its plain starting tile, not a repeat full of tile
+    lh = []
+    for sym in ("p111", "p1a1", "p1m1", "p112", "p2mg", "p11m", "p2mm"):
+        page.evaluate("s=>{$('sym').value=s;$('sym').onchange();fresh(32,s,1);past=[];future=[];panX=panY=0;setSlider('rot',0);setSlider('stretch',1);setSlider('strength',1.5);setSlider('zoom',12);setSlider('brush',10);setView(false);refresh();draw();}", sym)
+        sculpt(page)
+        a0 = page.evaluate("()=>{const M=screen(),r=cv.getBoundingClientRect(),q=P(M,S.N/2,2);return [q[0]+r.left,q[1]+r.top]}")
+        was = page.evaluate("JSON.stringify([S.s,S.h,S.tall])")
+        page.mouse.move(*a0)
+        page.mouse.down()
+        page.mouse.move(a0[0] + 6, a0[1] - 230, steps=15)
+        page.mouse.up()
+        page.wait_for_timeout(50)
+        up = page.evaluate("[-Math.min(...tilePixels(0).map(p=>p[1]))/S.N,whole(),stripTouch(),stripPockets().length]")
+        page.evaluate("roundest()")
+        rd = page.evaluate("[S.tall,stripTouch(),S.s.every((v,k)=>(v===AIR)===(G.centres[k][1]>=S.N)),whole()]")
+        page.evaluate("undo();undo()")
+        lh.append([sym, up[0] > 2.5 and up[1:] == [True, False, 0], rd == [0, False, True, True], page.evaluate("JSON.stringify([S.s,S.h,S.tall])") == was, up])
+    check("strips: one long drag pulls the top over 2.5 tile heights up, whole and with no pocket; roundest gives the plain starting tile; Undo puts both back (all seven kinds)",
+          all(all(r[1:4]) for r in lh), lh)
+
     # ----- every pen point (R4a): all the positions a pointer reported between two frames go into freehand lines
     page.evaluate("localStorage.clear()")
     page.reload()

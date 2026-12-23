@@ -45,6 +45,7 @@ function recentre(){
 }
 function roundest(){
   commit(()=>{
+    if(G.strip){S={...S,...stripStart()};return;}   // growing a round shape would fill the air round a strip (02e)
     const N=S.N,M=screen();
     if(S.count===1){const c=[N/2,N/2];grow((x,y)=>-dist(M,x-c[0],y-c[1]),GRID.cellAt(c[0],c[1]));return;}
     // two tiles: each cell set goes to the nearer of two centres, weighted to give the chosen sizes
