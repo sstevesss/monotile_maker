@@ -10225,7 +10225,7 @@ function fitFind(T,sym,N,count,which,seed=1){return fitAside(()=>{
 // ----- the window (#fitWin): the shape first, then every kind of repeat, the closest first -----
 var fitSt={shape:null,run:0,list:[]};
 const fitLook=()=>({angle:val('angle'),stretch:val('stretch'),rot:val('rot')});
-function fitSet(v){for(const k in v)setSlider(k,v[k]);}
+function fitSet(v){for(const k of ['angle','stretch','rot'])if(k in v)setSlider(k,v[k]);}
 function fitOpen(mask){
   if(stripNo('Fit my shape')||lockedSay())return;
   const T=fitShape(mask);if(!T){say('That shape is too small or blank. Try a solid shape.');return;}

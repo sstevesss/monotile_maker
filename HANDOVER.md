@@ -15,6 +15,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 2. **I15 step 1, a Text tool: built, picky-artist pass and one fix pass done 2026-12-22, all 1,956 checks passed, pushed 2026-12-22.** CODE-NOTES "I15 step 1". Weak: Fit tile uses the tile's surrounding rectangle; Round looks like Plain on Windows; Text is hard to find on a phone. **Next: strips, below.**
 
 ## In hand (2026-12-23)
+- **Phase 20b step 1 (the edge explains itself): built 2026-12-24, not pushed**; the owner has not tried it. CODE-NOTES "Phase 20b step 1", plan `reviews/20b-edges-speak-plan.md`.
 - **Order now (2026-12-24):**
   1. **Tour (phase 24):** built and the newcomer's 13 findings fixed, pushed 2026-12-24.
   2. **"Your picture" (phase 19c): built, fix pass and pushed 2026-12-24; full checks 2,734 passed.** The owner has not tried it yet. CODE-NOTES "Hidden 3D pictures: Your picture".
