@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      █████████████████░░░  66 of 76 phases (87%)
+Overall      █████████████████░░░  67 of 76 phases (88%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens      done
 ✅ Palettes, matching edges, My designs, share links, export         done
@@ -40,7 +40,7 @@ Overall      █████████████████░░░  66 of
 ✅ Old gradients opened again to edit (double-click, Edit gradient) done
 ✅ A Text tool with everyday fonts                                   done (letters as outlines later)
 ✅ Rounder freehand lines, and tiles without hairlines               done
-🔶 Hidden 3D pictures (Magic Eye)                                    built, to be tried
+✅ Hidden 3D pictures (Magic Eye)                                    done
 ⬜ Explainers, and the app in a classroom                            planned
 🔶 Maths review: published ideas worth using                         search done, trials next
 ⬜ Lightning review: sharper maths for bent pictures                 planned
@@ -52,7 +52,7 @@ Overall      █████████████████░░░  66 of
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-23 (hidden 3D pictures built, not yet live). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-23 (hidden 3D pictures live). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
