@@ -25,7 +25,7 @@ function fitBasis(sym,p){const b=GRID.basis((GRID.freeAngle[sym]?p.angle:GRID.an
 // run fn with S free to change; everything comes back afterwards
 function fitAside(fn){
   const was=S,pr=pristine,a=$('angle').value,s=$('stretch').value,r=$('rot').value;
-  try{return fn();}finally{$('angle').value=a;$('stretch').value=s;$('rot').value=r;setup(was.N,was.sym);S=was;pristine=pr;cache=null;}
+  try{return fn();}finally{$('angle').value=a;$('stretch').value=s;$('rot').value=r;setup(was.N,was.sym,was.tall);S=was;pristine=pr;cache=null;}
 }
 // how alike the tile on hand, as it is drawn, and the shape are: the area they share over the area of both
 function fitAlike(loops,which){
@@ -113,7 +113,7 @@ async function fitShow(){
 }
 // a card: the fitted tile in the middle of its pattern, with the shape as it was drawn over it
 function fitPaint(c,r,T){fitAside(()=>{
-  setup(r.tile.N,r.sym);S=copy(r.tile);$('angle').value=r.angle;$('stretch').value=r.stretch;$('rot').value=r.rot;cache=null;
+  setup(r.tile.N,r.sym,r.tile.tall);S=copy(r.tile);$('angle').value=r.angle;$('stretch').value=r.stretch;$('rot').value=r.rot;cache=null;
   const w=c.width,x=c.getContext('2d'),m=basis(r.rot);let far=1;for(const p of r.loops.flat()){const u=p[0]-r.mid[0],v=p[1]-r.mid[1];far=Math.max(far,Math.hypot(m.a*u+m.c*v,m.b*u+m.d*v));}
   const s=w*0.36/far,M={a:m.a*s,b:m.b*s,c:m.c*s,d:m.d*s,s};M.e=w/2-M.a*r.mid[0]-M.c*r.mid[1];M.f=w/2-M.b*r.mid[0]-M.d*r.mid[1];
   render(x,M,w,w,1,{lines:true});x.setTransform(M.a,M.b,M.c,M.d,M.e,M.f);

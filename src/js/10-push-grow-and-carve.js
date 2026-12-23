@@ -40,6 +40,8 @@ function field(from,delta,R,M){
     }
     return [u,v];
   };
+  // (strips) mark the rows of the window, counted from its top edge, that any grab reaches: nowhere else moves
+  fn.rows=mark=>{for(let i=0;i<n4;i+=4)for(let y=Math.max(0,Math.floor(S4[i+1]-reach-Yo)-1),end=Math.min(mark.length-1,Math.ceil(S4[i+1]+reach-Yo)+1);y<=end;y++)mark[y]=1;};
   // could any point in the grid box x0..x1, y0..y1 move? (box tests only, with the repeat's wrap-round)
   fn.reaches=(x0,y0,x1,y1)=>{
     if(x1-x0>=G.W||y1-y0>=G.H)return true;
@@ -61,10 +63,18 @@ function push(from,to,start,R,M){
   f.steps=steps; // the strokes are moved through them when you let go (artPushed, 08b)
   const h=new Array(G.K),s=new Array(G.K);
   const now=S;S=start;
-  if(G.strip)for(let k=0;k<G.K;k++){
-    // (02e) each base cell at its place inside the row's window; what lies outside the window is air; the map is stored for the base cell itself
-    const sh=G.cells[k][1]>=G.bot?G.H:0,x=G.centres[k][0],y=G.centres[k][1]-sh,[u,v]=f(x,y),o=ownerAtIn(x-u,y-v);
-    s[k]=o.s;h[k]=o.s===AIR?I:comp(inv(lookup(G.cells[k][0],G.cells[k][1]-sh).g),o.t);
+  if(G.strip){
+    // (02e) each base cell at its place inside the row's window; what lies outside the window is air; the map is stored for the base cell itself.
+    // Rows no grab reaches stay as they were (a tall strip is mostly such rows). A map that comes out as it was keeps the old list.
+    const reached=new Uint8Array(G.H);for(const st of steps)st.rows(reached);
+    for(let k=0;k<G.K;k++){
+      const sh=G.cells[k][1]>=G.bot?G.H:0;
+      if(!reached[G.cells[k][1]-sh-G.top]){s[k]=start.s[k];h[k]=start.h[k];continue;}
+      const x=G.centres[k][0],y=G.centres[k][1]-sh,[u,v]=f(x,y),o=ownerAtIn(x-u,y-v);
+      s[k]=o.s;
+      if(o.s===AIR){h[k]=I;continue;}
+      const m=comp(inv(lookup(G.cells[k][0],G.cells[k][1]-sh).g),o.t);h[k]=same(m,start.h[k])?start.h[k]:m;
+    }
   }
   else for(let k=0;k<G.K;k++){
     const [x,y]=G.centres[k],[u,v]=f(x,y),o=ownerAt(x-u,y-v);
@@ -105,7 +115,11 @@ function paint(g,brushTile){
   // of sticking; if none of it can be kept, the step is undone, like a push.
   const fine=()=>!tooSmall(minCells(),was)&&(!keep||tidy())&&!(G.strip&&stripTouch());
   if(fine())return;
-  if(G.strip&&stripTouch())stripHit=true;
+  if(G.strip&&stripTouch()){
+    // (02e) the tile reached the window's edge: more air, and the same brush step again; at the end stop it says so
+    if(G.tall<STRIP.END){S.s=oldS;S.h=oldH;stripRaise();paint(g,brushTile);return;}
+    stripHit=true;
+  }
   if(was&&tooSmall(minCells(),was)&&!tooSmall(1))minHit=true;
   const upTo=n=>{S.s=oldS.slice();S.h=oldH.slice();for(let i=0;i<n;i++)assign(...done[i]);return fine();};
   let lo=0,hi=done.length-1;

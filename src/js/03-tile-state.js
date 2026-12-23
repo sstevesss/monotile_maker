@@ -3,8 +3,8 @@
 // which species and which copy owns it, so gaps and overlaps are impossible by construction.
 // G.cells[k] / G.centres[k]: base cell k and its centre; G.K: how many base cells there are.
 let S, G, table, lookup;
-function setup(N,sym){
-  GRID=gridOf(sym);G=GRID.groups[sym](N);G.N=N;G.sym=sym;
+function setup(N,sym,tall){
+  GRID=gridOf(sym);G=GRID.strip?GRID.groups[sym](N,tall||0):GRID.groups[sym](N);G.N=N;G.sym=sym;  // tall: a strip's extra air (02e)
   // the detail menu offers this grid's sizes
   const menu=$('detail');
   if(menu.dataset.grid!==GRID.name){menu.dataset.grid=GRID.name;menu.replaceChildren(...GRID.sizes.map(n=>new Option(n,n)));}
@@ -21,14 +21,14 @@ function fresh(N,sym,count){
   if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
   if(gridOf(sym).strip)count=1;  // a strip has one tile (02e)
   setup(N,sym);$('detail').value=N;
-  S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>G.fixed?k:count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};
+  S={N,sym,count,tall:0,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>G.fixed?k:count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};
   const shape=GRID.start&&GRID.start(G);if(shape)startTile(shape);
   if(G.strip)for(let k=0;k<G.K;k++)if(G.centres[k][1]>=N)S.s[k]=AIR;  // the upper half of the repeat is air (02e)
   pristine=copy(S);
 }
 // the tile as fresh() made it, so we can tell whether there is work to lose before replacing it
 let pristine=null;
-const edited=()=>!pristine||pristine.N!==S.N||pristine.sym!==S.sym||pristine.count!==S.count||changed(pristine);
+const edited=()=>!pristine||pristine.N!==S.N||pristine.sym!==S.sym||pristine.count!==S.count||pristine.tall!==S.tall||changed(pristine);
 // Lay the first tile out as the grid's starting shape: every cell whose centre lies inside belongs to the
 // central copy. Of all its copies (turned, mirrored, moved by whole repeats), the one whose middle is nearest
 // the middle of the view is used. Two tiles split it along the grid line nearest its middle, so both halves
@@ -46,8 +46,8 @@ function startTile({box:[u0,u1,v0,v1],inside,half}){
   if(new Set(got.map(o=>o.k)).size!==G.K)return;
   got.forEach(({k,g},i)=>{S.h[k]=inv(g);S.s[k]=S.count===2&&(half?half(pts[i][0],pts[i][1]):pts[i][0]>=split)?1:0;});
 }
-const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t),groups:groupsOf(t)});
-const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym)setup(S.N,S.sym);  // (the grid depends on nothing else)
+const copy=t=>({N:t.N,sym:t.sym,count:t.count,tall:t.tall||0,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t),groups:groupsOf(t)});
+const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym||G.strip&&G.tall!==S.tall)setup(S.N,S.sym,S.tall);  // (the grid depends on nothing else)
   $('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
   if(document.body.classList.contains('one')!==(S.count===1))queueMicrotask(showMode);};
 function owner(x,y){const {k,g}=lookup(x,y),s=S.s[k];return s===AIR?AIRO:{s,t:comp(g,S.h[k])};}   // (air, 02e: one shared answer)

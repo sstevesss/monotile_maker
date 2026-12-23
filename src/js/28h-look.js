@@ -66,7 +66,8 @@ function lookDown(e,s){
   if(t==='turn'){c.setPointerCapture(e.pointerId);lookSt.act={id:e.pointerId,s,ang,a:ang(q),turn:lookSt.rot[s]};c.style.cursor='grabbing';return;}
   if(t==='push'){
     if(lockedSay())return;const M=lookSt.M[s],g=lookTo(s,q);c.setPointerCapture(e.pointerId);lookSt.act={id:e.pointerId,s,push:true,q};say('');
-    drag={kind:'push',from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M,R:+$('lookSize').value*c.clientWidth*0.035,sizes:minOn()?tileSizes():null};return;
+    let orig=null;if(G.strip){orig=copy(S);stripRoom();}
+    drag={kind:'push',orig,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M,R:+$('lookSize').value*c.clientWidth*0.035,sizes:minOn()?tileSizes():null};return;
   }
   if(!lookOn(s,q)&&t!=='line'){$('lookSay').textContent='That is beside the tile. Click on the dark shape.';return;}
   if(t==='line'){c.setPointerCapture(e.pointerId);lookSt.act={id:e.pointerId,s,line:lookOn(s,q)?[[q]]:[],out:!lookOn(s,q)};lookAsk();return;}

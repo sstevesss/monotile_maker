@@ -2195,20 +2195,25 @@ for(const k of FIXED.kindKeys)$('sym').append(new Option(FIXED.names[k][0],k)); 
 // Base cells (x first, then y, for ever: files keep this order): the tile and the air above it, N x 3N of them, or N x 2N in a jump. A row's own WINDOW is
 // y in [G.top,G.bot): the row with N of air each side, one whole repeat high. Nothing done to row 0 reaches outside its window (push, grow, carve, smooth
 // only look inside it; outside it counts as air), so another row can never change this one. The tile may use the window except its edge rows (stripTouch).
+// NO HEIGHT LIMIT (reviews/18d-strips-height-plan.md): S.tall = e, a whole number (0 as above), adds e tile heights of air above and below:
+// H = (3+2e)N, window [-(1+e)N, (2+e)N); the jumps H = (4+2e)N, window [-(1+e)N, (3+e)N). The ops are the same at every e, so changing e (stripRegrown)
+// changes nothing on screen. The air grows by itself while the tile is worked (stripRoom, stripRaise, stripShrink); END is the end stop.
 const STRIP=(()=>{
+  // H(e) rows of a repeat N tiles high; a jump has a mirror under the tile, so its window reaches one N further down
+  const grid=(N,e,W,ops,jump)=>({W:W*N,H:((jump?4:3)+2*e)*N,top:-(1+e)*N,bot:((jump?3:2)+e)*N,ops,strip:true,jump,tall:e});
   const groups={
-    p111:N=>({W:N,H:3*N,top:-N,bot:2*N,ops:[I],strip:true}),
-    p1a1:N=>({W:2*N,H:3*N,top:-N,bot:2*N,ops:[I,[1,0,0,-1,N,N]],strip:true}),
+    p111:(N,e=0)=>grid(N,e,1,[I],false),
+    p1a1:(N,e=0)=>grid(N,e,2,[I,[1,0,0,-1,N,N]],false),
     // sidle: a mirror up each side; spinning hop: a half turn half way up each side; spinning sidle: a mirror up one side, a half turn on the other
-    p1m1:N=>({W:2*N,H:3*N,top:-N,bot:2*N,ops:[I,[-1,0,0,1,0,0]],strip:true}),
-    p112:N=>({W:2*N,H:3*N,top:-N,bot:2*N,ops:[I,[-1,0,0,-1,0,N]],strip:true}),
-    p2mg:N=>({W:4*N,H:3*N,top:-N,bot:2*N,ops:[I,[-1,0,0,1,0,0],[-1,0,0,-1,2*N,N],[1,0,0,-1,2*N,N]],strip:true}),
-    // the two jumps: a mirror runs along y = N, under the tile, so a row is the tile and its image (2N high, window [-N,3N)) and only the top is free
-    p11m:N=>({W:N,H:4*N,top:-N,bot:3*N,ops:[I,[1,0,0,-1,0,2*N]],strip:true}),
-    p2mm:N=>({W:2*N,H:4*N,top:-N,bot:3*N,ops:[I,[-1,0,0,1,0,0],[1,0,0,-1,0,2*N],[-1,0,0,-1,0,2*N]],strip:true})
+    p1m1:(N,e=0)=>grid(N,e,2,[I,[-1,0,0,1,0,0]],false),
+    p112:(N,e=0)=>grid(N,e,2,[I,[-1,0,0,-1,0,N]],false),
+    p2mg:(N,e=0)=>grid(N,e,4,[I,[-1,0,0,1,0,0],[-1,0,0,-1,2*N,N],[1,0,0,-1,2*N,N]],false),
+    // the two jumps: a mirror runs along y = N, under the tile, so a row is the tile and its image (2N high, window [-N,3N) at e = 0) and only the top is free
+    p11m:(N,e=0)=>grid(N,e,1,[I,[1,0,0,-1,0,2*N]],true),
+    p2mm:(N,e=0)=>grid(N,e,2,[I,[-1,0,0,1,0,0],[1,0,0,-1,0,2*N],[-1,0,0,-1,0,2*N]],true)
   };
   return {...SQUARE,
-    name:'strip',strip:true,groups,freeAngle:{},stretchy:{p111:true,p1a1:true,p1m1:true,p112:true,p2mg:true,p11m:true,p2mm:true},
+    name:'strip',strip:true,END:8,groups,freeAngle:{},stretchy:{p111:true,p1a1:true,p1m1:true,p112:true,p2mg:true,p11m:true,p2mm:true},
     names:{
       p111:['Slides along a strip','One tile slid along a line, again and again. The top and bottom are free: nothing is beyond them','Hop','p111','','','Conway: hop, ∞∞'],
       p1a1:['Flip-slides along a strip','The tile and its mirror image take turns along a line, each slid half a step. The top and bottom are free: nothing is beyond them','Step','p1a1','','','Conway: step, ∞x'],
@@ -2217,8 +2222,8 @@ const STRIP=(()=>{
       p2mg:['Strip of mirrors and half turns','Each tile meets its mirror image on one side and an upside-down tile on the other. The mirror side stays straight; the top and bottom are free','Spinning sidle','p2mg','','','Conway: spinning sidle, 2*∞'],
       p11m:['Strip mirrored underneath','Each tile has its mirror image right under it, along a line. The bottom is that mirror and stays straight; only the top is free to shape','Jump','p11m','','','Conway: jump, ∞*'],
       p2mm:['Strip mirrored both ways','Mirrored left to right and top to bottom. The sides and the bottom are mirrors and stay straight; only the top is free to shape','Spinning jump','p2mm','','','Conway: spinning jump, *22∞']},
-    // the tile's rows, then the air above it (at the end of the repeat). A 3N repeat has N rows of air below the tile too; a jump has none (that is the image's).
-    base(N,Gr){const out=[];for(let y=0;y<Gr.H;y++){if(Gr.H===4*N&&y>=N&&y<3*N)continue;for(let x=0;x<N;x++)out.push([x,y]);}return out;}
+    // the tile's rows, then the air above it (at the end of the repeat). A 3N repeat has the air below the tile too; a jump has none (that is the image's).
+    base(N,Gr){const out=[];for(let y=0;y<Gr.H;y++){if(Gr.jump&&y>=N&&y<Gr.bot)continue;for(let x=0;x<N;x++)out.push([x,y]);}return out;}
   };
 })();
 GRIDS.push(STRIP);
@@ -2233,28 +2238,78 @@ const stripShown=o=>o.s!==AIR&&stripRow(o.t)===0;
 // The tile must leave one cell of air at the edge rows of its window (they hold no tile): then no row can touch the next. A jump's window has
 // a mirror across its middle, so its last row is the image of its first, and only the first is among the base cells. True when the tile has reached one.
 function stripTouch(){
-  const N=G.N,first=G.K-N*N,last=G.bot-G.top===3*N?first-N:first;  // base cells: the air above (the window's top N rows) is last; before it, in a 3N repeat, the window's bottom row
+  const N=G.N,first=G.K+G.top*N,last=G.jump?first:first-N;  // base cells: the air above (the window's rows over the tile) is last; before it, in a 3N repeat, the window's bottom row
   for(let x=0;x<N;x++)if(S.s[first+x]!==AIR||S.s[last+x]!==AIR)return true;
   return false;
 }
-// base cell k at its place inside the row's window [G.top,G.bot) (the last N rows of base cells are the window's top N rows)
+// base cell k at its place inside the row's window [G.top,G.bot) (the last -G.top rows of base cells are the window's rows above the tile)
 function stripPlace(k){const c=G.cells[k];return c[1]>=G.bot?[c[0],c[1]-G.H]:c;}
 // the owner of a cell or point: anything outside the window is air (the rows are cut apart, 02e)
 function ownerIn(x,y){return G.strip&&(y<G.top||y>=G.bot)?AIRO:owner(x,y);}
 function ownerAtIn(x,y){return G.strip&&(y<G.top||y>=G.bot)?AIRO:ownerAt(x,y);}
+// ---------- no height limit: more or less air ----------
+// The design t (its grid set up or not) with e tile heights of extra air: a new state, the grid left set up for it. Every cell, outline, stroke and
+// pixel stays: the new window's cells take their owner from the same place in the old window (row 0's maps are the same at every e), the rest is air.
+function stripRegrown(t,e){
+  if(!G||G.N!==t.N||G.sym!==t.sym||G.tall!==(t.tall||0))setup(t.N,t.sym,t.tall);
+  if((t.tall||0)===e)return t;
+  const was=lookup,top=G.top,bot=G.bot;
+  setup(t.N,t.sym,e);
+  const s=new Array(G.K),h=new Array(G.K);
+  for(let k=0;k<G.K;k++){
+    const [x,y]=stripPlace(k);s[k]=AIR;h[k]=I;
+    if(y<top||y>=bot)continue;
+    const o=was(x,y);if(t.s[o.k]===AIR)continue;
+    const m=comp(inv(lookup(x,y).g),comp(o.g,t.h[o.k]));s[k]=t.s[o.k];h[k]=same(m,I)?I:same(m,t.h[o.k])?t.h[o.k]:m;
+  }
+  return {...t,tall:e,s,h};
+}
+// the rows [lo,hi) of cells the tile fills in its window, with those of its turned and mirrored copies in the row (S, on the grid set up)
+function stripSpan(){
+  let y0=Infinity,y1=-Infinity;
+  for(let k=0;k<G.K;k++)if(S.s[k]!==AIR){const y=stripPlace(k)[1];if(y<y0)y0=y;if(y+1>y1)y1=y+1;}
+  if(y0>y1)return [0,G.N];
+  let lo=Infinity,hi=-Infinity;
+  for(const op of G.ops)for(const y of [y0,y1]){const v=op[3]*y+op[5];if(v<lo)lo=v;if(v>hi)hi=v;}
+  return [lo,hi];
+}
+// the air the tile needs to have a whole tile height of it beyond itself
+function stripMargin(){
+  const [lo,hi]=stripSpan(),N=G.N;
+  return Math.min(STRIP.END,Math.max(0,Math.ceil(-lo/N),Math.ceil((hi-(G.jump?2:1)*N)/N)));
+}
+// before the tile is worked (a press, Smooth step): leave that margin, so most drags need no regrow
+function stripRoom(){
+  if(!G.strip)return;
+  const e=stripMargin();if(e>G.tall){S=stripRegrown(S,e);cache=null;}
+}
+// the tile reached the window's edge: one more tile height, for S and for the state at the press
+function stripRaise(){
+  const e=G.tall+1;
+  if(drag&&drag.start)drag.start=stripRegrown(drag.start,e);
+  S=stripRegrown(S,e);cache=null;
+}
+// after the work: back down to what the tile needs, so designs stay small
+function stripShrink(){
+  if(!G.strip||!G.tall)return;
+  const e=stripMargin();if(e<G.tall){S=stripRegrown(S,e);cache=null;}
+}
 // Air that the tile closes in (not joined to the open air above and below) becomes the tile round it. Open air is a piece that reaches an edge row of
 // the window (those hold no tile), or one that goes on for ever: followed through the repeat with its true place, it comes back to a cell it already has
 // by a slide or a flip-slide. Coming back by a mirror or a half turn says nothing: a shut-in piece may lie across one.
 function stripPockets(){
-  const K=G.K,N=G.N,first=K-N*N,last=G.bot-G.top===3*N?first-N:first,done=new Uint8Array(K),px=new Int32Array(K),py=new Int32Array(K),out=[];
+  const K=G.K,N=G.N,first=K+G.top*N,last=G.jump?first:first-N,done=new Uint8Array(K),px=new Int32Array(K),py=new Int32Array(K),out=[];
   const edge=k=>k>=first&&k<first+N||k>=last&&k<last+N;
+  // Only the air near the tile is walked: a row wholly above or below it is open air (it slides into itself), so a piece that gets there is open.
+  const [lo,hi]=stripSpan(),beyond=y=>y<lo-1||y>hi;
   for(let k0=0;k0<K;k0++){
-    if(S.s[k0]!==AIR||done[k0])continue;
-    const list=[k0],at=[G.cells[k0]];let open=edge(k0);done[k0]=1;px[k0]=at[0][0];py[k0]=at[0][1];
+    if(S.s[k0]!==AIR||done[k0]||beyond(stripPlace(k0)[1]))continue;
+    const list=[k0],at=[stripPlace(k0)];let open=edge(k0);done[k0]=1;px[k0]=at[0][0];py[k0]=at[0][1];
     for(let i=0;i<list.length;i++){
       const x=at[i][0],y=at[i][1];
       for(const [dx,dy] of D){
-        const X=x+dx,Y=y+dy,{k,g}=lookup(X,Y);if(S.s[k]!==AIR)continue;
+        const X=x+dx,Y=y+dy;if(beyond(Y)){open=true;continue;}
+        const {k,g}=lookup(X,Y);if(S.s[k]!==AIR)continue;
         if(done[k]){
           if((px[k]!==X||py[k]!==Y)&&!open){const t=comp(g,inv(lookup(px[k],py[k]).g));if(!same(comp(t,t),I))open=true;}
           continue;
@@ -2290,7 +2345,7 @@ var stripOn=false,stripBack=null;
 // so its middle is the mirror under the tile). Fit sets it to the middle of what is drawn. It is in the tile's own units, so zoom, Stretch, turning
 // and Detail keep it, and panX / panY stay the person's own dragging. One tile view centres the tile itself.
 var stripMidT=null,stripWasJump=false,stripAuto=null;
-const stripJump=()=>!!G&&!!G.strip&&G.bot-G.top===4*G.N;
+const stripJump=()=>!!G&&!!G.strip&&G.jump;
 // one: only the tile is shown. plain: without what Fit added (the colouring page)
 function stripViewY(one,plain){
   if(!G||!G.strip||one)return S.N/2;
@@ -2355,8 +2410,8 @@ function stripClosedExport(kind){
 // which species and which copy owns it, so gaps and overlaps are impossible by construction.
 // G.cells[k] / G.centres[k]: base cell k and its centre; G.K: how many base cells there are.
 let S, G, table, lookup;
-function setup(N,sym){
-  GRID=gridOf(sym);G=GRID.groups[sym](N);G.N=N;G.sym=sym;
+function setup(N,sym,tall){
+  GRID=gridOf(sym);G=GRID.strip?GRID.groups[sym](N,tall||0):GRID.groups[sym](N);G.N=N;G.sym=sym;  // tall: a strip's extra air (02e)
   // the detail menu offers this grid's sizes
   const menu=$('detail');
   if(menu.dataset.grid!==GRID.name){menu.dataset.grid=GRID.name;menu.replaceChildren(...GRID.sizes.map(n=>new Option(n,n)));}
@@ -2373,14 +2428,14 @@ function fresh(N,sym,count){
   if(count>1){const g=gridOf(sym).groups[sym](N);if(g.plain)sym=g.plain;}// kaleidoscopes have one tile only
   if(gridOf(sym).strip)count=1;  // a strip has one tile (02e)
   setup(N,sym);$('detail').value=N;
-  S={N,sym,count,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>G.fixed?k:count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};
+  S={N,sym,count,tall:0,h:Array.from({length:G.K},()=>I),s:Array.from({length:G.K},(_,k)=>G.fixed?k:count===2&&G.centres[k][0]>=N/2?1:0),paint:[null,null],art:NOART,layers:LAYER1,old:OLD1,groups:NOGROUPS};
   const shape=GRID.start&&GRID.start(G);if(shape)startTile(shape);
   if(G.strip)for(let k=0;k<G.K;k++)if(G.centres[k][1]>=N)S.s[k]=AIR;  // the upper half of the repeat is air (02e)
   pristine=copy(S);
 }
 // the tile as fresh() made it, so we can tell whether there is work to lose before replacing it
 let pristine=null;
-const edited=()=>!pristine||pristine.N!==S.N||pristine.sym!==S.sym||pristine.count!==S.count||changed(pristine);
+const edited=()=>!pristine||pristine.N!==S.N||pristine.sym!==S.sym||pristine.count!==S.count||pristine.tall!==S.tall||changed(pristine);
 // Lay the first tile out as the grid's starting shape: every cell whose centre lies inside belongs to the
 // central copy. Of all its copies (turned, mirrored, moved by whole repeats), the one whose middle is nearest
 // the middle of the view is used. Two tiles split it along the grid line nearest its middle, so both halves
@@ -2398,8 +2453,8 @@ function startTile({box:[u0,u1,v0,v1],inside,half}){
   if(new Set(got.map(o=>o.k)).size!==G.K)return;
   got.forEach(({k,g},i)=>{S.h[k]=inv(g);S.s[k]=S.count===2&&(half?half(pts[i][0],pts[i][1]):pts[i][0]>=split)?1:0;});
 }
-const copy=t=>({N:t.N,sym:t.sym,count:t.count,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t),groups:groupsOf(t)});
-const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym)setup(S.N,S.sym);  // (the grid depends on nothing else)
+const copy=t=>({N:t.N,sym:t.sym,count:t.count,tall:t.tall||0,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t),groups:groupsOf(t)});
+const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym||G.strip&&G.tall!==S.tall)setup(S.N,S.sym,S.tall);  // (the grid depends on nothing else)
   $('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
   if(document.body.classList.contains('one')!==(S.count===1))queueMicrotask(showMode);};
 function owner(x,y){const {k,g}=lookup(x,y),s=S.s[k];return s===AIR?AIRO:{s,t:comp(g,S.h[k])};}   // (air, 02e: one shared answer)
@@ -8562,6 +8617,8 @@ function field(from,delta,R,M){
     }
     return [u,v];
   };
+  // (strips) mark the rows of the window, counted from its top edge, that any grab reaches: nowhere else moves
+  fn.rows=mark=>{for(let i=0;i<n4;i+=4)for(let y=Math.max(0,Math.floor(S4[i+1]-reach-Yo)-1),end=Math.min(mark.length-1,Math.ceil(S4[i+1]+reach-Yo)+1);y<=end;y++)mark[y]=1;};
   // could any point in the grid box x0..x1, y0..y1 move? (box tests only, with the repeat's wrap-round)
   fn.reaches=(x0,y0,x1,y1)=>{
     if(x1-x0>=G.W||y1-y0>=G.H)return true;
@@ -8583,10 +8640,18 @@ function push(from,to,start,R,M){
   f.steps=steps; // the strokes are moved through them when you let go (artPushed, 08b)
   const h=new Array(G.K),s=new Array(G.K);
   const now=S;S=start;
-  if(G.strip)for(let k=0;k<G.K;k++){
-    // (02e) each base cell at its place inside the row's window; what lies outside the window is air; the map is stored for the base cell itself
-    const sh=G.cells[k][1]>=G.bot?G.H:0,x=G.centres[k][0],y=G.centres[k][1]-sh,[u,v]=f(x,y),o=ownerAtIn(x-u,y-v);
-    s[k]=o.s;h[k]=o.s===AIR?I:comp(inv(lookup(G.cells[k][0],G.cells[k][1]-sh).g),o.t);
+  if(G.strip){
+    // (02e) each base cell at its place inside the row's window; what lies outside the window is air; the map is stored for the base cell itself.
+    // Rows no grab reaches stay as they were (a tall strip is mostly such rows). A map that comes out as it was keeps the old list.
+    const reached=new Uint8Array(G.H);for(const st of steps)st.rows(reached);
+    for(let k=0;k<G.K;k++){
+      const sh=G.cells[k][1]>=G.bot?G.H:0;
+      if(!reached[G.cells[k][1]-sh-G.top]){s[k]=start.s[k];h[k]=start.h[k];continue;}
+      const x=G.centres[k][0],y=G.centres[k][1]-sh,[u,v]=f(x,y),o=ownerAtIn(x-u,y-v);
+      s[k]=o.s;
+      if(o.s===AIR){h[k]=I;continue;}
+      const m=comp(inv(lookup(G.cells[k][0],G.cells[k][1]-sh).g),o.t);h[k]=same(m,start.h[k])?start.h[k]:m;
+    }
   }
   else for(let k=0;k<G.K;k++){
     const [x,y]=G.centres[k],[u,v]=f(x,y),o=ownerAt(x-u,y-v);
@@ -8627,7 +8692,11 @@ function paint(g,brushTile){
   // of sticking; if none of it can be kept, the step is undone, like a push.
   const fine=()=>!tooSmall(minCells(),was)&&(!keep||tidy())&&!(G.strip&&stripTouch());
   if(fine())return;
-  if(G.strip&&stripTouch())stripHit=true;
+  if(G.strip&&stripTouch()){
+    // (02e) the tile reached the window's edge: more air, and the same brush step again; at the end stop it says so
+    if(G.tall<STRIP.END){S.s=oldS;S.h=oldH;stripRaise();paint(g,brushTile);return;}
+    stripHit=true;
+  }
   if(was&&tooSmall(minCells(),was)&&!tooSmall(1))minHit=true;
   const upTo=n=>{S.s=oldS.slice();S.h=oldH.slice();for(let i=0;i<n;i++)assign(...done[i]);return fine();};
   let lo=0,hi=done.length-1;
@@ -8638,6 +8707,7 @@ function paint(g,brushTile){
 // Each pixel joins whichever tile holds most of the area around it. The same rule applies
 // to every copy, so the result still tiles.
 function soften(){
+  const orig=copy(S);stripRoom();   // (strips: air round the tile first; orig is what Undo and a refusal go back to)
   const m=basis(0),ku=GRID.kernel||1,near=GRID.types.map(t=>GRID.near(m,2.5*ku,4*ku,t).map(([x,y,d])=>[x,y,Math.exp(-d*d/(4*ku*ku))]));
   const before=copy(S),h=S.h.slice(),sp=S.s.slice();
   // Each cell is looked at by about 40 neighbours, so its owner is worked out once and remembered, in a
@@ -8646,7 +8716,9 @@ function soften(){
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(let k=0;k<G.K;k++){const [x,y]=G.strip?stripPlace(k):G.cells[k];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
   const pad=GRID.pad||12,bx=x0-pad,by=y0-pad,bw=x1-x0+1+2*pad,bh=y1-y0+1+2*pad,seen=new Array(bw*bh),keys=[],ws=[],os=[];
+  const span=G.strip?stripSpan():null;   // (strips: air far from the tile stays air)
   for(let k=0;k<G.K;k++){
+    if(span&&S.s[k]===AIR){const y=stripPlace(k)[1];if(y<span[0]-pad||y>span[1]+pad)continue;}
     const [x,y]=G.strip?stripPlace(k):G.cells[k],mine=G.strip?tileKey(...(o=>[o.s,o.t])(ownerIn(x,y))):tileKey(S.s[k],S.h[k]),list=near[GRID.type(x,y)];keys.length=ws.length=os.length=0;
     for(let n=0;n<list.length;n++){
       const nx=x+list[n][0],ny=y+list[n][1],w=list[n][2],at=(ny-by)*bw+(nx-bx);let e=seen[at];
@@ -8658,13 +8730,13 @@ function soften(){
     h[k]=G.strip?(os[best].s===AIR?I.slice():comp(inv(lookup(x,y).g),os[best].t)):os[best].t.slice();sp[k]=os[best].s;
   }
   S.h=h;S.s=sp;
-  if($('one').checked&&!tidy()){load(before);say('Smoothing would have torn the tile, so nothing changed.');return;}
-  if(G.strip&&stripTouch()){load(before);say('Smoothing would have made the tile taller than this strip can go, so nothing changed.');return;}
-  if(!changed(before)){say('This is as smooth as a step can make it.');return;}
+  if($('one').checked&&!tidy()){load(orig);say('Smoothing would have torn the tile, so nothing changed.');return;}
+  if(G.strip&&stripTouch()){load(orig);say('Smoothing would have made the tile taller than this strip can go, so nothing changed.');return;}
+  if(!changed(before)){load(orig);say('This is as smooth as a step can make it.');return;}
   if(minOn()){const now=S;S=before;const was=tileSizes();S=now;
-    if(tooSmall(minCells(),was)){load(before);say('Smoothing would have made a tile smaller than a small brush, so nothing changed. '+MIN_SAY.split('. ')[1]);return;}}
-  cache=null;morphPaint(before);
-  say('');remember(before);refresh();
+    if(tooSmall(minCells(),was)){load(orig);say('Smoothing would have made a tile smaller than a small brush, so nothing changed. '+MIN_SAY.split('. ')[1]);return;}}
+  cache=null;morphPaint(before);stripShrink();
+  say('');remember(orig);refresh();
 }
 
 // ---------- matching edges, turning points and mirrors (shown when pointing at an edge) ----------
@@ -9748,7 +9820,7 @@ function fitBasis(sym,p){const b=GRID.basis((GRID.freeAngle[sym]?p.angle:GRID.an
 // run fn with S free to change; everything comes back afterwards
 function fitAside(fn){
   const was=S,pr=pristine,a=$('angle').value,s=$('stretch').value,r=$('rot').value;
-  try{return fn();}finally{$('angle').value=a;$('stretch').value=s;$('rot').value=r;setup(was.N,was.sym);S=was;pristine=pr;cache=null;}
+  try{return fn();}finally{$('angle').value=a;$('stretch').value=s;$('rot').value=r;setup(was.N,was.sym,was.tall);S=was;pristine=pr;cache=null;}
 }
 // how alike the tile on hand, as it is drawn, and the shape are: the area they share over the area of both
 function fitAlike(loops,which){
@@ -9836,7 +9908,7 @@ async function fitShow(){
 }
 // a card: the fitted tile in the middle of its pattern, with the shape as it was drawn over it
 function fitPaint(c,r,T){fitAside(()=>{
-  setup(r.tile.N,r.sym);S=copy(r.tile);$('angle').value=r.angle;$('stretch').value=r.stretch;$('rot').value=r.rot;cache=null;
+  setup(r.tile.N,r.sym,r.tile.tall);S=copy(r.tile);$('angle').value=r.angle;$('stretch').value=r.stretch;$('rot').value=r.rot;cache=null;
   const w=c.width,x=c.getContext('2d'),m=basis(r.rot);let far=1;for(const p of r.loops.flat()){const u=p[0]-r.mid[0],v=p[1]-r.mid[1];far=Math.max(far,Math.hypot(m.a*u+m.c*v,m.b*u+m.d*v));}
   const s=w*0.36/far,M={a:m.a*s,b:m.b*s,c:m.c*s,d:m.d*s,s};M.e=w/2-M.a*r.mid[0]-M.c*r.mid[1];M.f=w/2-M.b*r.mid[0]-M.d*r.mid[1];
   render(x,M,w,w,1,{lines:true});x.setTransform(M.a,M.b,M.c,M.d,M.e,M.f);
@@ -10572,9 +10644,12 @@ function shownNear(at,r){
 // the push in hand, carried on to g (also from Look, 28h, with its own view and reach)
 function pushTo(g){
   // with the minimum size switched on, a push that would squeeze a tile below it keeps the last shape that did not
-  const was=[S.s,S.h,S.paint],f=push(drag.from,g,drag.start,drag.R||pushRadius(drag.M),drag.M);
-  if(drag.sizes&&tooSmall(minCells(),drag.sizes)){S.s=was[0];S.h=was[1];S.paint=was[2];minHit=true;}
-  else if(G.strip&&stripTouch()){S.s=was[0];S.h=was[1];S.paint=was[2];stripHit=true;}   // the rows would touch: keep the last shape that did not (02e)
+  const was=copy(S),R=drag.R||pushRadius(drag.M);
+  let f=push(drag.from,g,drag.start,R,drag.M);
+  // (02e) a strip's tile reached the window's edge: more air, and the same push worked out again from the press
+  while(G.strip&&stripTouch()&&G.tall<STRIP.END){stripRaise();f=push(drag.from,g,drag.start,R,drag.M);}
+  if(drag.sizes&&tooSmall(minCells(),drag.sizes)){S.s=was.s;S.h=was.h;S.paint=was.paint;minHit=true;}
+  else if(G.strip&&stripTouch()){S=stripRegrown(was,G.tall);stripHit=true;}   // the end stop: keep the last shape that did not touch
   else drag.field=f;
 }
 function finish(){
@@ -10586,14 +10661,16 @@ function finish(){
   if(d.kind==='curve'){curveUp(d);return;}
   if(d.kind==='draw')paintUp(d);
   if(d.kind==='push'&&$('one').checked&&changed(d.start)){
-    if(!tidy()||G.strip&&stripTouch()){load(d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
-    else if(d.sizes&&tooSmall(minCells(),d.sizes)){load(d.start);say(MIN_SAY);}
+    if(!tidy()||G.strip&&stripTouch()){load(d.orig||d.start);say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
+    else if(d.sizes&&tooSmall(minCells(),d.sizes)){load(d.orig||d.start);say(MIN_SAY);}
     else if(d.field){cache=null;pushPaint(d.start,d.field);S.art=artPushed(d.start.art,d.field);}
   }
   // Grow and Carve leave the art where it is: cells a tile gains take the nearest colour, cells it loses take
   // their art with them (Push is the tool that moves art along)
   if((d.kind==='add'||d.kind==='remove')&&S.s.some((v,k)=>v!==d.start.s[k]||!same(S.h[k],d.start.h[k]))){cache=null;pushPaint(d.start,()=>[0,0]);}
-  if(changed(d.start))remember(d.start);
+  // (strips: Undo goes back to the state at the press, before any air was added; a drag that changed nothing goes back to it at once)
+  if(changed(d.start)){if(d.orig){stripShrink();remember(d.orig);}else remember(d.start);}
+  else if(d.orig&&d.orig.tall!==S.tall)load(d.orig);
   refresh();
 }
 // Pen: its pressure sets the size of the pencil, eraser and spray (light 0.4x to firm 1.6x), and a hand
@@ -10603,7 +10680,7 @@ let pressure=1,penAt=-1e9;
 var penUsed=false;
 function touchPans(e){return e.pointerType==='touch'&&penUsed&&$('fingerPan').checked;}
 // take back what the pointer on the drawing had started
-function dropStroke(){if(drag){if(drag.start)load(drag.start);drag=null;cache=null;}lasso=null;fadeUi(false);}
+function dropStroke(){if(drag){if(drag.start)load(drag.orig||drag.start);drag=null;cache=null;}lasso=null;fadeUi(false);}
 function letGo(){dropStroke();pointers.clear();pinch=null;redraw();}
 function penInfo(e){if(e.pointerType==='pen'){penUsed=true;penAt=performance.now();pressure=e.pressure>0?0.4+1.2*e.pressure:1;}else pressure=1;}
 // Every pen point (R4a): the browser hands over about one pointer position a frame and keeps the ones in between
@@ -10647,7 +10724,8 @@ cv.onpointerdown=e=>{
   if(kind==='draw'&&e.altKey&&paintTool!=='select'){chooseInk(pickAt(g));return;}
   // P9j: hold Ctrl and drag sideways to change the brush size (a big ring and the number show it)
   if(kind==='draw'&&(e.ctrlKey||e.metaKey)&&paintTool!=='select'){drag={kind:'size',at:pos(e),x:pos(e)[0],p0:val('pen')};redraw();return;}
-  drag={kind,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey};minHit=false;stripHit=false;
+  let orig=null;if(G.strip&&kind!=='draw'){orig=copy(S);stripRoom();}   // (strips: air to pull into; orig is what Undo goes back to)
+  drag={kind,orig,from:g,last:g,start:copy(S),owned:new Set(),brush,M:screen(),sizes:minOn()?tileSizes():null,shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey};minHit=false;stripHit=false;
   if(spiralOn()){drag.spAt=pos(e);spdAnchor(pos(e));spdTrackStart(pos(e));}
   if(kind==='draw'){if(paintTool!=='pick'&&paintTool!=='erase'&&paintTool!=='select')used(ink);paintDown(g);}else if(kind!=='push')paint(g,drag.brush);
   if(paintTool!=='pick'||kind!=='draw')fadeUi(true);
@@ -14932,7 +15010,8 @@ function lookDown(e,s){
   if(t==='turn'){c.setPointerCapture(e.pointerId);lookSt.act={id:e.pointerId,s,ang,a:ang(q),turn:lookSt.rot[s]};c.style.cursor='grabbing';return;}
   if(t==='push'){
     if(lockedSay())return;const M=lookSt.M[s],g=lookTo(s,q);c.setPointerCapture(e.pointerId);lookSt.act={id:e.pointerId,s,push:true,q};say('');
-    drag={kind:'push',from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M,R:+$('lookSize').value*c.clientWidth*0.035,sizes:minOn()?tileSizes():null};return;
+    let orig=null;if(G.strip){orig=copy(S);stripRoom();}
+    drag={kind:'push',orig,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M,R:+$('lookSize').value*c.clientWidth*0.035,sizes:minOn()?tileSizes():null};return;
   }
   if(!lookOn(s,q)&&t!=='line'){$('lookSay').textContent='That is beside the tile. Click on the dark shape.';return;}
   if(t==='line'){c.setPointerCapture(e.pointerId);lookSt.act={id:e.pointerId,s,line:lookOn(s,q)?[[q]]:[],out:!lookOn(s,q)};lookAsk();return;}
