@@ -354,6 +354,7 @@ async function hpViewMake(coarse){
   hpShown=made;$('hpSay').textContent=made.thin?hpThinSay(false):hpNothing();
   const c=$('hpCv');c.width=made.plan.W;c.height=made.plan.H;c.getContext('2d').drawImage(made.canvas,0,0);letGoCv(made.canvas);
   c.style.width=W/hpDpr()+'px';c.style.height=H/hpDpr()+'px';
+  $('hpWin').style.setProperty('--hpband',Math.ceil(made.plan.band/(half*hpDpr()))+'px');   // the How to look card stays under the dots
   hpViewOver();
 }
 function hpViewOver(){
@@ -383,13 +384,17 @@ $('hpWin').addEventListener('close',()=>{
   if(hpWasFull&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});hpWasFull=false;
   if($('xwin').open){xPreview();$('hpFull').focus();}
 });
-// Esc in real full screen only leaves full screen: that closes the window too
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&hpWasFull&&$('hpWin').open){hpWasFull=false;$('hpWin').close();}});
+// In real full screen the browser takes Esc itself and only leaves full screen (the page gets no key): with the card up, that puts the
+// card away and the window stays, covering the page; else it closes the window too
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&hpWasFull&&$('hpWin').open){hpWasFull=false;if($('hpHelp').hidden)$('hpWin').close();else hpGotIt();}});
 addEventListener('resize',()=>{if($('hpWin').open){hpSlider();hpViewAsk();}});
 for(const type of ['pointermove','pointerdown','keydown','focusin'])$('hpWin').addEventListener(type,hpWake);
 $('hpShut').onclick=()=>$('hpWin').close();
 $('hpHow').onclick=()=>hpHelp($('hpHelp').hidden);
-$('hpGot').onclick=()=>{try{localStorage.setItem('monotile-hidden-seen','1');}catch(e){}hpHelp(false);$('hpShut').focus();};
+function hpGotIt(){try{localStorage.setItem('monotile-hidden-seen','1');}catch(e){}hpHelp(false);$('hpShut').focus();}
+$('hpGot').onclick=hpGotIt;
+// Esc puts the How to look card away first; a second Esc closes the window
+$('hpWin').addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('hpHelp').hidden){e.preventDefault();e.stopPropagation();hpGotIt();}});
 $('hpSep').oninput=()=>{hpSet.sep=+$('hpSep').value;hpViewAsk(true);};
 $('hpSep').onchange=()=>{hpSet.sep=+$('hpSep').value;hpChanged();};
 $('hpFull').onclick=hpOpen;

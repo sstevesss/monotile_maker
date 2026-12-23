@@ -14098,6 +14098,33 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("hidden: Find anything finds it by its other names and opens it", all(found) and page.evaluate("[$('xwin').open,xKind]") == [True, "hidden"], found)
     close_export(page)
 
+    # -- Esc: the How to look card first, then the window; the card stays under the dots
+    close_export(page)
+    page.evaluate(_OPEN, "Cats")
+    page.evaluate("openExport()")
+    page.click('[data-x="hidden"]')
+    page.wait_for_timeout(400)
+    page.click("#hpFull")
+    page.wait_for_function("hpShown!==null", timeout=30000)
+    state = "[$('hpWin').open,!$('hpHelp').hidden]"
+    page.evaluate("hpHelp(true)")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+    first = page.evaluate(state)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(400)
+    second = page.evaluate(state)
+    check("hidden: Esc puts the How to look card away first, a second Esc closes the window", first == [True, False] and second[0] is False, [first, second])
+    page.click("#hpFull")
+    page.wait_for_function("hpShown!==null&&!!document.fullscreenElement", timeout=30000)
+    page.evaluate("hpHelp(true)")
+    page.evaluate("document.exitFullscreen()")   # (what the browser does with Esc in real full screen)
+    page.wait_for_timeout(500)
+    left = page.evaluate(state)
+    check("hidden: leaving real full screen with the card up puts the card away and keeps the window", left == [True, False], left)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+
     # -- words on narrow and wide pictures: broken over lines when that makes the letters bigger, less clearance when narrow
     words = page.evaluate("""()=>{const run=(W,H,P,t)=>{hpSet.hide='word';hpSet.word=t;const plan=hpPlan(W,H,P,0.76),s=hpShape(null,plan),m=hpMask(s,plan,1),d=m.getContext('2d').getImageData(0,0,m.width,m.height).data;
           let x0=1e9,x1=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>127){const x=(i/4)%m.width;x0=Math.min(x0,x);x1=Math.max(x1,x);}
@@ -14153,6 +14180,10 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         pp.evaluate("document.documentElement.requestFullscreen=undefined")   # (a window in real full screen cannot be turned from here)
         pp.click("#hpFull")
         pp.wait_for_function("hpShown!==null", timeout=30000)
+        pp.evaluate("hpHelp(true)")
+        card = pp.evaluate("[$('hpHelp').getBoundingClientRect().top,hpShown.plan.band/hpDpr(),$('hpHelp').getBoundingClientRect().bottom,innerHeight]")
+        check(f"hidden, phone {w} x {h}: the How to look card stays under the dots and on the screen", card[0] >= card[1] and card[2] <= card[3], card)
+        pp.evaluate("hpHelp(false)")
         lim = int(min(150, w / (5 if w <= 700 else 4)))
         sl = "[+$('hpSep').min,+$('hpSep').max,+$('hpSep').value,hpSet.sep]"
         pp.evaluate("hpSet.sep=120;hpControls()")
