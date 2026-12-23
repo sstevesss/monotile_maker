@@ -13584,6 +13584,18 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         page.mouse.click(*rg_at(1.6, 0.5))
         page.wait_for_timeout(80)
         check(f"rings {sym}: Select picks the stamp on the ring", page.evaluate("!!sel&&sel.ids?true:!!sel"), page.evaluate("!!sel"))
+        # words on the ring
+        paint_tool(page, "text")
+        n0 = page.evaluate("S.art.length")
+        page.mouse.click(*rg_at(3.3, 0.5))
+        page.wait_for_timeout(150)
+        page.keyboard.type("Hi")
+        page.evaluate("textDone(true)")
+        page.wait_for_timeout(80)
+        check(f"rings {sym}: words can be typed on the ring", page.evaluate("S.art.length") > n0 and page.evaluate("S.art[S.art.length-1].g.k") == "text")
+        page.keyboard.press("Control+z")
+        page.wait_for_timeout(80)
+        check(f"rings {sym}: Undo takes the words off again", page.evaluate("S.art.length") == n0)
         # a press outside the ring
         page.evaluate("sel=null;say('')")
         paint_tool(page, "pencil")
@@ -13621,6 +13633,17 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         # leaving the strip goes back to flat without a message; the flat strip's view is as it was
         page.evaluate("()=>{say('');$('sym').value='p4';$('sym').onchange();}")
         check(f"rings {sym}: going to another kind of repeat goes back to the flat view, quietly", page.evaluate("[spiral.on,$('spBar').hidden,spiral.kind!=='rings'||!spiral.dev,val('zoom')]")[:3] == [False, True, True], page.evaluate("[spiral.on,spiral.kind,$('status').textContent]"))
+    # a reload, and another kind of strip, with the ring on
+    page.evaluate("()=>{$('sym').value='p111';$('sym').onchange();spiralSet(true);spiral.rt=18;spiral.rimT=null;spiralSync();redraw();draw();}")
+    page.evaluate("()=>{setTool('paint');setPaintTool('pencil');}")
+    page.mouse.click(*rg_at(1.6, 0.5))
+    page.wait_for_timeout(1500)
+    page.reload()
+    page.wait_for_timeout(700)
+    check("rings: after a reload the design opens as the ring it was left in", page.evaluate("[spiral.on,G.sym,spiral.m*G.W/G.N]") == [True, "p111", 18], page.evaluate("[spiral.on,G.sym,spiral.m]"))
+    page.evaluate("()=>{$('sym').value='p2mm';$('sym').onchange();draw();}")
+    r = page.evaluate("()=>{const P=spPar(),q=spFromP(P,P.mid,spiral.rimT*S.N);return [spiral.on,spiral.m*G.W/G.N,Math.hypot(q[0]-P.mx,q[1]-P.my)/(P.R*P.z),spiral.rimSym]}")
+    check("rings: going from one kind of strip to another keeps the ring, with about as many tiles, put in place again", r[0] is True and 16 <= r[1] <= 20 and abs(r[2] - 0.88) < 0.01 and r[3] == "p2mm", r)
     # other views with the ring on; reading strictly; phones
     page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();spiralSet(true);$('sym').value='p111';$('sym').onchange();}")
     check("rings: entering a strip with the Curved view on goes back to flat", page.evaluate("[spiral.on,G.sym]") == [False, "p111"])
@@ -13642,6 +13665,91 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.set_viewport_size({"width": 809, "height": 850})
     page.evaluate("spiralSet(false);localStorage.clear()")
     check("no errors in the browser console (rings)", not errors, errors[:3])
+
+    # ----- strips: long pictures (phase 18d step 3): a border, tape or bookmark from the Share window; its size, its own size in the PNG, and ends that meet
+    import base64 as _b64, io as _io, struct as _st, zlib as _zl
+    from PIL import Image as _Im, ImageChops as _Ch
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    page.reload()
+    page.wait_for_timeout(500)
+
+    def _png(js):
+        return _Im.open(_io.BytesIO(_b64.b64decode(page.evaluate(js).split(",")[1]))).convert("RGBA")
+
+    for sym in ("p111", "p1a1", "p1m1", "p112", "p2mg", "p11m", "p2mm"):
+        page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();}")
+        page.evaluate("s=>{setTool('push');$('sym').value=s;$('sym').onchange();}", sym)
+        # a tall spike on top and a painted line across the join of two tiles
+        page.evaluate("""()=>{const N=S.N,R=()=>pushRadius(screen());for(const [a,b] of [[[.5,0],[.5,-.6]],[[.5,-.55],[.55,-1.3]]]){stripRoom();push([a[0]*N,a[1]*N],[b[0]*N,b[1]*N],copy(S),R(),screen());tidy();}stripShrink();cache=null;
+          setTool('paint');setPaintTool('pencil');setInk('#15161c');setSlider('pen',3);const q=(x,y)=>P(screen(),x*N,y*N),r=cv.getBoundingClientRect();window.__q=[q(.7,.5),q(1.35,.6)].map(p=>[p[0]+r.left,p[1]+r.top]);redraw();}""")
+        a, b = page.evaluate("__q")
+        page.mouse.move(*a)
+        page.mouse.down()
+        page.mouse.move(*b, steps=8)
+        page.mouse.up()
+        page.wait_for_timeout(60)
+        q = page.evaluate("()=>{lsRead(null);const q=lsPlan();return {W:q.W,H:q.H,hmm:q.hmm,wmm:q.wmm,tiles:q.tiles,u:q.u,dpi:q.dpi,per:q.per,n:G.W/G.N}}")
+        one = _png("(()=>lsCanvas(lsPlan(),1).toDataURL())()")
+        check(f"long {sym}: washi tape is 15 mm high and near 25 cm, a whole number of colour repeats ({q['tiles']} tiles, {round(q['wmm'])} mm, {q['W']} x {q['H']})",
+              q["hmm"] == 15 and q["dpi"] == 300 and q["H"] == 177 and one.size == (q["W"], q["H"]) and q["tiles"] % q["u"] == 0 and 180 < q["wmm"] < 330 and abs(q["W"] / q["H"] * 15 - q["wmm"]) < 0.5, q)
+        al = one.getchannel("A")
+        rows = [al.crop((0, y, q["W"], y + 1)).getextrema()[1] for y in range(q["H"])]
+        check(f"long {sym}: see-through where there is no tile, and nothing cut off (a hair of air above and below, the tile reaching close to both)",
+              rows[0] == 0 and rows[-1] == 0 and max(rows[1:5]) > 0 and max(rows[-5:-1]) > 0 and al.getextrema() == (0, 255), [rows[:5], rows[-5:]])
+        # two copies end to end: the joint is the same as the same place one colour repeat inside
+        two = _Im.new("RGBA", (2 * q["W"], q["H"]))
+        two.paste(one, (0, 0))
+        two.paste(one, (q["W"], 0))
+        step = q["W"] * q["u"] // q["tiles"]
+        d = _Ch.difference(two.crop((q["W"] - 4, 0, q["W"] + 4, q["H"])), two.crop((q["W"] - 4 - step, 0, q["W"] + 4 - step, q["H"])))
+        worst = max(e[1] for e in d.getextrema())
+        check(f"long {sym}: laid end to end the copies join: the joint looks like the same place inside the strip (worst difference {worst})", worst <= 12, worst)
+    # the window, the file and what is written in it
+    page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();openExport();}")
+    check("long: the Long strip line is only there for a strip", page.evaluate("getComputedStyle($('xStrip')).display") == "none")
+    page.evaluate("()=>{$('xwin').close();$('sym').value='p111';$('sym').onchange();openExport();}")
+    page.click("#xStrip")
+    page.wait_for_timeout(150)
+    text = page.evaluate("$('xInfo').textContent")
+    check("long: the window says how many tiles, the size in mm, and that the ends meet", " tiles, " in text and " x 15 mm. The ends meet, so copies can be laid end to end." in text, text)
+
+    def _get():
+        with page.expect_download(timeout=20000) as dl:
+            page.click("#xGo")
+        data = open(dl.value.path(), "rb").read()
+        chunks, i = {}, 8
+        while i < len(data):
+            n = _st.unpack(">I", data[i:i + 4])[0]
+            t = data[i + 4:i + 8].decode()
+            chunks.setdefault(t, data[i + 8:i + 8 + n])
+            assert _zl.crc32(data[i + 4:i + 8 + n]) == _st.unpack(">I", data[i + 8 + n:i + 12 + n])[0], t
+            i += 12 + n
+        return dl.value.suggested_filename, _Im.open(_io.BytesIO(data)), chunks
+
+    for made, high, long in (("washi", 15, 250), ("bookmark", 40, 150), ("page", 20, 190)):
+        page.select_option("#lsFor", made)
+        page.wait_for_timeout(150)
+        name, im, ch = _get()
+        x, y, unit = _st.unpack(">IIB", ch["pHYs"])
+        mm = (im.width / x * 1000, im.height / y * 1000)
+        check(f"long {made}: the file {name} is {high} mm high and about {long} mm long, and says so itself (pHYs {x} to the metre)",
+              x == y and unit == 1 and abs(mm[1] - high) < 0.1 and abs(mm[0] - long) < long * 0.2 and name == f"monotile-strip-{round(mm[0])}x{high}mm.png" and im.convert("RGBA").getpixel((1, 0))[3] == 0, [name, mm])
+    page.fill("#lsH", "25")
+    page.fill("#lsN", "7")
+    page.click("#lsBg [data-lsbg=white]")
+    page.wait_for_timeout(150)
+    got = page.evaluate("[lsSet.for,$('lsFor').value,lsPlan().hmm,lsPlan().tiles,lsPlan().u]")
+    name, im, ch = _get()
+    check("long: a typed height or number of tiles makes it My own size (tiles rounded so the ends meet); White puts white behind",
+          got[:3] == ["own", "own", 25] and got[3] % got[4] == 0 and name.endswith("x25mm.png") and im.convert("RGBA").getpixel((1, 0)) == (255, 255, 255, 255), [got, name])
+    page.fill("#lsH", "300")
+    page.fill("#lsN", "400")
+    page.wait_for_timeout(200)
+    big = page.evaluate("()=>{const q=lsPlan();return [q.W,q.H,q.dpi,$('xMaker').textContent]}")
+    check("long: a very big one gets fewer dots per inch (no side over 16,000 pixels, 100 million in all), and the window says so",
+          max(big[:2]) <= 16100 and big[0] * big[1] <= 1.02e8 and big[2] < 300 and "fewer than usual" in big[3], big)
+    page.evaluate("$('xwin').close();localStorage.clear()")
+    check("no errors in the browser console (long pictures)", not errors, errors[:3])
 
     # ----- every pen point (R4a): all the positions a pointer reported between two frames go into freehand lines
     page.evaluate("localStorage.clear()")

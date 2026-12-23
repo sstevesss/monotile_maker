@@ -32,7 +32,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 How it works in one line: a strip is an ordinary repeat whose rows are kept apart by cells of "air", and only row 0 is shown.
 1. **Step 2, the other five kinds:** built (above), with the Fit repair and the reworded limit sentence.
 2. **No height limit:** built (above).
-3. **Step 3:** strips as rings, long pictures for borders, washi tape and bookmarks. Curves, Two tiles, the Curved view, Fit my shape, Eight characters, Take it apart, 3D and the print kit are closed on strips with a plain sentence; open them one by one where it makes sense.
+3. **Step 3, rings and long pictures: built 2026-12-23, NOT pushed** (CODE-NOTES "Phase 18d step 3"). To try: Repeat, Strips; push a top; **Curved** (Tiles round, Tops inside); Share, **Long strip**. Weak: on a sideways phone the Push options cover the ring; a very tall tile gets many thin tiles on tape. Curves, Two tiles, Fit my shape, Eight characters, Take it apart, 3D and the print kit are closed on strips with a plain sentence; open them one by one where it makes sense.
 
 ## After that (order agreed with the owner; details in ROADMAP "Next ideas agreed")
 1. **Phase 19, Magic Eye pictures.** First a test picture (a cat hidden in the cats) that only the owner can judge by eye.

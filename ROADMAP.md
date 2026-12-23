@@ -179,6 +179,7 @@ In this order, cheapest and most useful first:
 
 ## Next ideas agreed (owner, 2026-12-20)
 **18d step 1 (strips: Hop and Step) built and pushed 2026-12-20.** **Step 2 (the other five kinds, all seven friezes) built 2026-12-23, not yet pushed** (`reviews/18d-strips-step2-plan.md`). Left: rings and long pictures (step 3).
+**Step 3 (rings and long pictures) built 2026-12-23, not pushed** (`reviews/18d-strips-step3-plan.md`, CODE-NOTES "Phase 18d step 3").
 Order, latest (owner agreed 2026-12-23): pen points and hairlines, strips, Magic Eye (19b), 20, lightning review (R4b), 21, R5, then 22 with 23 beside it. Earlier wording:
 Order (owner, 2026-12-21: gradients and text first if easy enough, the bauble kit later): I16 (gradients), then I15 step 1 (text), then strips (the last part of 18), then 19, then 20, then the maths review (R4), then 21, then 22 (bauble kit). Strips come first because rows and sideways repeats are also what 19 needs.
 
