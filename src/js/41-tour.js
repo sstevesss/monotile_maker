@@ -164,7 +164,7 @@ function tourStart(again){
   if(tour)return;
   hideHello();if(asking)answer(false);
   for(const d of document.querySelectorAll('dialog[open]'))d.close();
-  stopReplay();textDone(true);curveSettle();barePage(false);popsClose();say('');
+  stopReplay();textDone(true);curveSettle();barePage(false);popsClose();say('');$('breed').hidden=true;
   const own=again&&tourOwn();
   tour={step:0,phase:'',held:new Map(),own:null};
   try{

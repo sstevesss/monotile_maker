@@ -19,7 +19,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 - **R4a, every pen point and tiles without hairlines: built, tried by the owner ("looks great!") and pushed 2026-12-23.** Full checks 2026-12-23: 1,977 passed, 2 failed; both were the intended change at tile edges (old paintings: no changed pixel further than 1.5 px from an outline; reference re-recorded, the filled-tile limit reworded) and both parts pass now. The never-repeating editor keeps its hairline (CODE-NOTES R4a).
   To try: draw fast curves and straight lines with the pencil, Rope and vine; zoom in where tiles meet.
 - **Strips with no height limit: built and pushed 2026-12-23 (owner: "Push them live"); full checks 2,277 passed** (plan `reviews/18d-strips-height-plan.md`, CODE-NOTES "Phase 18d, strips with no height limit"). Picky look and fix pass done. To try: Strips, Hop, one long drag up; Fit; push again; paint the tip; Undo. Weak: repeated pushes on one tip make thin ragged spikes; one Smooth step shortens thin spikes a lot.
-- **Planned, not started (owner, 2026-12-23):** a first-time tour, ROADMAP phase 24; suggested just before phase 20.
+- **First-time tour (phase 24): built 2026-12-23, on this computer only, not pushed** (plan `reviews/24-tour-plan.md`, CODE-NOTES "Phase 24"). Needs: full checks, a picky look, the owner's try. Not tried: a real phone, a screen reader.
 - **Planned, not started (owner, 2026-12-22):** the lightning review, `reviews/R4b-lightning-review-plan.md`; before phase 21 (owner agreed 2026-12-23).
 
 ## Waiting for the owner (2026-12-22, all merged on `main`, no app code)

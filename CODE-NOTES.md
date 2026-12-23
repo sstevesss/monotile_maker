@@ -1149,3 +1149,16 @@ without one 1 to 2 ms slower (accepted). One joined path per colour was slower s
 under (`destination-over`) are far cleaner (hat, Penrose, kite, bee: no see-through or bright dots), but without a graphics card a
 full redraw at 1600 x 900 is much slower (hat 5 to 10 ms, Penrose 16 to 24, bee 7 to 12 at zoom 26); `lighter` itself is most of it.
 Spectre also needs a finer thinned outline there (`lighter(x,0.35/(s*k))` leaves slivers up to 0.35 px), which costs more again.
+
+## Phase 24: the first-time tour (plan `reviews/24-tour-plan.md`; file `41-tour.js`; `#tourCard`, `#tourDim`)
+- **Way in**: the welcome note (`#hello`): Show me round, No thanks, Show starter designs. Again: menu `data-menu=tour`, phone Menu `data-cmd=tour`, command `tour`. No new storage (`monotile-hello` as before).
+- **State**: `var tour` (null when none): `step` 1-4, `phase`, `rect` (the hole), `el` (the lit control), `snap` (the tile as the phase began). `tourView()` is the one table of what shows.
+  `tourTick` (every `TOUR_TICK` ms, only while a tour runs) reads what really happened: `changed(snap)`, `repNow()`, `repPop.hidden`, `spiralOn()`, the Menu sheet. No clicks are listened to.
+- **Dim**: `#tourDim` is the hole itself with a `200vmax` box-shadow, `pointer-events:none`. It lifts on the first pointer move of a drag (`tour.lifted`). No dim = nothing is blocked.
+- **Gate**: `tourGate` (00-basics) listens at window capture before every other listener; `tourPress` stops presses outside the hole (Undo, the card, `#ask`, `#status`, windows and the lit control pass),
+  swallows the click that follows, keeps pinch zoom for two blocked fingers (`held`, `zoomBy`), and has Esc and Tab. Only `isTrusted` events: `el.click()` from commands passes.
+- **Own design** (`tourStart(true)` with anything on screen, `tourOwn`): `galleryFlush` and the autosave written at once, then `tourKeep`; while `tourHolds`, `autosave`, `galleryFlush` and `keepDesign` do nothing.
+  `tourBack` restores tile, Undo, slots, view, theme, Curved and the never-repeating tab. A new field of a design's view state belongs in both.
+- **Other ways out**: `openNew`, `newDesign`, `openFile`, `openDesigns`, `galleryVersion`, `galleryDuplicate` call `tourAway()` first, so they act on the person's own design. Add it to any new way of replacing or saving the design.
+- The idea note and `touchTip` wait while `tour` is set.
+- Checks: part `first-time tour`.

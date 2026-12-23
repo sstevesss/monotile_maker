@@ -314,6 +314,8 @@ Owner: "new idea to add to roadmap, ball mode but with platonic solids".
 
 ## Added 2026-12-23 (owner)
 ### Phase 24: First-time tour (M)
+**Status (2026-12-23): built, not pushed.** Plan `reviews/24-tour-plan.md`.
+
 The owner's words: "First-time experience that walks through a few features: Switching patterns; Trying curved mode; Easy to turn off". And: "maybe it focuses on the thing it wants the user to click via a spotlight or visually blurring everything else".
 
 Planner's notes (suggestions, to settle in the plan):
