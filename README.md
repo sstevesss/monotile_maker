@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      █████████████████░░░  65 of 75 phases (87%)
+Overall      █████████████████░░░  65 of 76 phases (86%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens      done
 ✅ Palettes, matching edges, My designs, share links, export         done

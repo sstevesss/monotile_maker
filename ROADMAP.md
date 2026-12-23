@@ -127,6 +127,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | I16b | Gradients opened again: an older gradient gets its handles and colours back (double-click it with Select, or Edit gradient on the Select bar), edited where it lies | S | Owner 2026-12-21: "can we ever click off a gradient then reclick it to edit it as if it were freshly created again?" Built and pushed 2026-12-21 (CODE-NOTES "I16b"). A double-click with Fill was left out: its first click already makes a new fill |
 | 22 | Bauble kit: the Ball view saved as a flat cut-and-fold sheet (see "Added 2026-12-21" below) | M-L, research first | Added 2026-12-21 (owner). Not started. Later: after phase 21 |
 | 23 | Platonic solids: the Ball view's idea on a tetrahedron, cube, octahedron, dodecahedron and icosahedron (see "Added 2026-12-22" below) | M-L, scope first | Added 2026-12-22 (owner). Not started. Alongside phase 22 (owner agreed 2026-12-23) |
+| 24 | First-time tour: a short walk through a few features, one lit-up button at a time (see "Added 2026-12-23" below) | M | Added 2026-12-23 (owner). Not started. Suggested place: just before phase 20 |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
 agreed on 2026-12-04. Notes per phase are added below as each one finishes.
@@ -307,6 +308,17 @@ Owner: "new idea to add to roadmap, ball mode but with platonic solids".
   The turning points must lie on the solid's corners. It is about shapes, not tile colours: whether neighbours keep different colours is ours to check.
 - To look at next: Pawley, 1962 (plane patterns on polyhedra, cited there); Schattschneider and Walker, "M.C. Escher Kaleidocycles" (not opened). The Neandertal paper itself says nothing about solids; the nearest thing it
   cites is Kopczynski and Celinska-Kopczynska, "Conformal Mappings of the Hyperbolic Plane to Arbitrary Shapes", Bridges 2019, https://archive.bridgesmathart.org/2019/bridges2019-91.pdf (read, text only: flat silhouettes filled with Circle Limit patterns, nothing on solids).
+
+## Added 2026-12-23 (owner)
+### Phase 24: First-time tour (M)
+The owner's words: "First-time experience that walks through a few features: Switching patterns; Trying curved mode; Easy to turn off". And: "maybe it focuses on the thing it wants the user to click via a spotlight or visually blurring everything else".
+
+Planner's notes (suggestions, to settle in the plan):
+- Today's welcome note (`#hello`, 29b, shown once when nothing is saved) becomes the way in: "Show me round" or "No thanks".
+- Four steps at most, each done by the person on the real control, not read: push an edge; switch the pattern (Repeat); try Curved; where to find more (Find anything). The step moves on when they have done it.
+- Easy to turn off: a "Skip" that is always in sight, Escape too; it never comes back by itself, and the menu has "Show me round" to start it again.
+- Spotlight or blur: try both as a mockup. A dimmed page with a clear hole round the button is likely smoother; blurring a moving canvas can be slow, so time it. The lit control must be the real one and stay clickable, and the pattern must stay visible while Curved is tried.
+- Watch: phones (the controls sit in sheets), keyboard and screen readers, windows opening over the spotlight, people who ask for less motion, old saved designs left alone, and shared links (the tour must not cover the design that was sent).
 
 ## Chapter 2 (owner, 2026-12-19)
 - Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.
