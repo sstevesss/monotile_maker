@@ -14241,7 +14241,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     from PIL import Image as _Im, ImageFilter as _Fl
     sys.path.insert(0, str(ROOT / "tools"))
     from make_magic_eye_test import match as _match
-    from your_pictures import clear_pictures as _clear, busy_pictures as _busy, iou as _iou, flat as _flat, save as _psave
+    from your_pictures import clear_pictures as _clear, busy_pictures as _busy, drawings as _drawings, thin_rings as _rings, iou as _iou, flat as _flat, save as _psave
 
     def _fresh2(p=None):
         p = p or page
@@ -14290,16 +14290,10 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         check(f"your picture, {name}: shared area / joined area {v:.3f}", v > least.get(name, 0.95), v)
     # the busy ones are made (textures, shadows, close colours); the floors are what was measured, less a little
     floor = {"mug on wood": 0.95, "leaf on gravel": 0.95, "brown cat on dry grass": 0.95, "white cup on off-white cloth": 0.78,
-             "red star among clutter": 0.93, "head and shoulders": 0.95, "ball with the colours swapped over its ground": 0.0}
+             "red star among clutter": 0.93, "head and shoulders": 0.95, "ball with the colours swapped over its ground": 0.9}
     for name in busy:
         v = _give(name, busy)
-        if name.startswith("ball"):
-            # its lower half is the colour of the ground above it: shut inside the ball's edge, it now counts as a hole; Fill holes puts it back
-            page.click("#hpHoles")
-            s, w, h = page.evaluate(_MASK)
-            u = _iou(_b64.b64decode(s), w, h, busy[name][1])
-            check(f"your picture, made busy picture, {name}: {v:.3f} as found, {u:.3f} with Fill holes", v < 0.2 and u > 0.9, [v, u])
-        elif name in floor:
+        if name in floor:
             check(f"your picture, made busy picture, {name}: {v:.3f}", v > floor[name], v)
         else:
             said = page.evaluate("$('hpPicSay').textContent")
@@ -14379,7 +14373,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.click("#hpPicReset")
     wiped = page.evaluate("[hpPic.count,hpPic.strokes.length,hpPic.fill,$('hpPicUndo').disabled]")
     page.click("#hpPicUndo")
-    check("your picture: Undo brings back what Start again wiped, painting and switches", wiped == [ringed, 0, False, False] and page.evaluate("[Array.from(hpPic.mask).join(''),hpPic.strokes.length,hpPic.fill]") == had, wiped)
+    check("your picture: Undo brings back what Start again wiped, painting and switches", wiped == [ringed, 0, None, False] and page.evaluate("[Array.from(hpPic.mask).join(''),hpPic.strokes.length,hpPic.fill]") == had, wiped)
     page.click("#hpPicUndo")
     check("your picture: and Undo goes on to take the stroke back", page.evaluate("hpPic.strokes.length") == 0)
     _give("cat with white eyes", pics)
@@ -14404,6 +14398,26 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.wait_for_function(_DONE)
     q = page.evaluate("$('hpPicSay').textContent")
     check("your picture: a very small shape may not be the whole one, it says so", q == "This may not be the whole shape. Try How much, or paint with Add.", q)
+
+    # -- outline drawings become solid by themselves; the choice made then stays
+    lines = _drawings()
+    for name in lines:
+        v = _give(name, lines)
+        on = page.evaluate("$('hpHoles').getAttribute('aria-pressed')")
+        check(f"your picture, outline drawing, {name}: solid ({v:.3f}), Fill holes shown on", v > 0.95 and on == "true", [v, on])
+    _give("house with a window, lines 2%", lines)
+    solid = page.evaluate(count)
+    page.click("#hpHoles")
+    off = page.evaluate("[$('hpHoles').getAttribute('aria-pressed'),hpPic.count,(hpPic.amount=60,hpBuild(hpPic,true),hpPic.count<%d)]" % solid)
+    check("your picture: Fill holes switched off leaves the lines, and stays off when How much moves", off[0] == "false" and off[1] < solid * 0.6 and off[2], [solid, off])
+    for n in ("dark ring (hole kept)", "letter O", "bolt cut from a disc", "app icon"):
+        _give(n, pics)
+        check(f"your picture, {n}: not filled by itself", page.evaluate("$('hpHoles').getAttribute('aria-pressed')") == "false")
+    rings = _rings()
+    for pc, filled in ((6, True), (10, False)):
+        v = _give(pc, rings)
+        on = page.evaluate("$('hpHoles').getAttribute('aria-pressed')") == "true"
+        check(f"your picture, a ring with a {pc}% wall: {'filled' if on else 'its hole kept'} ({v:.3f} against the ring)", on == filled, [on, v])
 
     # -- a picture with nothing in it keeps the last shape
     had = page.evaluate("[Array.from(hpPic.mask).join(''),localStorage.getItem('monotile-hidden-picture')]")

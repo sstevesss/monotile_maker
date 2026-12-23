@@ -126,6 +126,34 @@ def busy_pictures():
     done("ball with the colours swapped over its ground", paste(shadow(bg, m, 18, 16, 9, 0.4), m, top, 1), m)
     return out
 
+def drawings():
+    """outline drawings, lines 1, 2 and 4% of the picture's width: name -> (bytes, truth: the thing solid, file name)"""
+    def house(d, f):
+        d.polygon([(130, 420), (130, 200), (320, 50), (510, 200), (510, 420)], fill=f)
+    def fish(d, f):
+        d.ellipse([(100, 120), (440, 360)], fill=f); d.polygon([(400, 240), (570, 110), (540, 240), (570, 370)], fill=f)
+    def cat_(d, f):
+        cat(d, f, 1.15, -50, -55)
+    out = {}
+    for what, draw in (("cat", cat_), ("house with a window", house), ("fish", fish)):
+        m = truth(draw)
+        for pc, px in ((1, 6), (2, 13), (4, 26)):
+            line = np.array(m) & ~np.array(m.filter(ImageFilter.MinFilter(2 * px + 1)))
+            im = paste(flat((255, 255, 255)), Image.fromarray(line), (20, 20, 20))
+            if what == "house with a window":
+                ImageDraw.Draw(im).rectangle([230, 250, 330, 330], outline=(20, 20, 20), width=px)
+            name = f"{what}, lines {pc}%"; out[name] = (save(im), m, name + ".png")
+    return out
+
+def thin_rings():
+    """rings whose wall is 6 and 10% of their width"""
+    out = {}
+    for pc in (6, 10):
+        w = 360 * pc // 100
+        m = aa(lambda d, f: (d.ellipse([(140, 60), (500, 420)], fill=f), d.ellipse([(140 + w, 60 + w), (500 - w, 420 - w)], fill=0)))
+        out[pc] = (save(paste(flat((255, 255, 255)), m, (20, 20, 20))), m, f"ring{pc}.png")
+    return out
+
 def iou(mask_bytes, w, h, truth_img):
     a = np.frombuffer(mask_bytes, np.uint8).reshape(h, w) > 0
     b = np.asarray(truth_img.resize((w, h), Image.BOX)) > 127

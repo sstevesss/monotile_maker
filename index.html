@@ -16917,6 +16917,7 @@ $('hpClear').onclick=()=>{hpSet.draw=[];hpChanged();};
 // https://doi.org/10.1109/TSMC.1979.4310076 (our own code). The shape, never the picture, is remembered on this computer.
 const HPP_SIDE=256,HPP_KEY='monotile-hidden-picture',HPP_MAX=20000,HPP_NONE='The app could not find a clear shape. Move How much, or paint it in with Add.';
 const HPP_HOLE=0.03;   // an enclosed background-coloured place is a hole when it is over this share of its part; smaller ones (eyes) are filled
+const HPP_LINE=0.045;   // lines thinner than twice this share of their part's longer side get lost in the picture
 const HPP_MAYBE='This may not be the whole shape. Try How much, or paint with Add.',HPP_KEPT='The app could not find a clear shape in that picture, so your last one is still here.';
 const HPP_LEAST=7;   // a smaller colour difference than this is not a shape (of CIELAB's steps, lightness counted 0.7)
 let hpPic,hpPicJob=0,hpPicRub=false,hpPicLine=null,hpPicAt=null,hpPicErr='',hpPicWait=0;
@@ -17023,9 +17024,11 @@ function hpFillHoles(m,w,h){
   return o;
 }
 // the shape at "How much" a (0 to 100, 50 the usual limit), tidied: little notches closed, the edge smoothed, specks dropped.
-// fill: no holes at all
+// fill: true, no holes at all; false, holes as found; else (not chosen) as found, but filled where only thin lines would be left
+// (src.filled says so)
 function hpCut(src,w,h,a,fill){
   const n=w*h,s=src.score;let m=new Uint8Array(n);
+  src.filled=false;
   if(src.alpha){const t=0.5+(50-a)/50*0.48;for(let i=0;i<n;i++)m[i]=s[i]>=t?1:0;}
   else{   // the background is what looks like the rim AND is joined to it (in a block: to what is round it)
     const t=src.best*2**((50-a)/25),core=src.core,from=[];for(let x=0;x<w;x++)from.push(x,(h-1)*w+x);for(let y=0;y<h;y++)from.push(y*w,y*w+w-1);
@@ -17035,8 +17038,11 @@ function hpCut(src,w,h,a,fill){
     const done=new Uint8Array(n),was=new Uint8Array(n);
     if(!fill)for(let i=0;i<n;i++)if(m[i]&&!was[i]){
       const part=hpFill(w,h,[i],j=>m[j],was,true);
-      for(const j of part)if(s[j]<=t&&!done[j]){const hole=hpFill(w,h,[j],k=>m[k]&&s[k]<=t,done,false);if(hole.length>HPP_HOLE*part.length)for(const k of hole)m[k]=2;}
-      for(const j of part)if(m[j]===2)m[j]=0;
+      const holes=[];
+      for(const j of part)if(s[j]<=t&&!done[j]){const hole=hpFill(w,h,[j],k=>m[k]&&s[k]<=t,done,false);if(hole.length>HPP_HOLE*part.length)holes.push(hole);}
+      if(!holes.length)continue;
+      for(const q of holes)for(const k of q)m[k]=0;
+      if(fill!==false&&part.length>=0.005*n)for(const q of hpThinWalled(m,part,holes,w,h)){for(const k of q)m[k]=1;src.filled=true;}
     }
   }
   m=hpGrow(hpGrow(m,w,h,2,true),w,h,2,false);
@@ -17045,7 +17051,33 @@ function hpCut(src,w,h,a,fill){
   if(src.core||src.never)for(let i=0;i<n;i++)if(src.core?!src.core[i]:src.never[i])o[i]=0;   // (what is see-through is never the shape)
   const seen=new Uint8Array(n);
   for(let i=0;i<n;i++)if(o[i]&&!seen[i]){const part=hpFill(w,h,[i],j=>o[j],seen,true);if(part.length<0.005*n)for(const j of part)o[j]=0;}
-  return fill?hpFillHoles(o,w,h):o;
+  return fill===true?hpFillHoles(o,w,h):o;
+}
+// how far every point is from the nearest point `at` says yes to (straight steps 1, slanting 1.41)
+function hpFar(w,h,at){
+  const v=new Float32Array(w*h).fill(1e9),from=(i,x,y,add)=>{if(x>=0&&y>=0&&x<w&&y<h&&v[y*w+x]+add<v[i])v[i]=v[y*w+x]+add;};
+  for(let i=0;i<v.length;i++)if(at(i))v[i]=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;from(i,x-1,y,1);from(i,x,y-1,1);from(i,x-1,y-1,1.41);from(i,x+1,y-1,1.41);}
+  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;from(i,x+1,y,1);from(i,x,y+1,1);from(i,x+1,y+1,1.41);from(i,x-1,y+1,1.41);}
+  return v;
+}
+// The holes (of part, its big holes open in m) whose walls are only thin lines, while the part with them filled is thick: those are an
+// outline drawing's, to be filled. Thick: what comes back when it is shrunk by HPP_LINE of the part's longer side and grown again. Hole by
+// hole, by the wall next to it, not by the hole's size: a wide ring has a big hole and still shows, and a solid tail or window beside a
+// thin line does not hide the line. (The thinnest width that shows, hpThin's, is about a twentieth of a shape's longer side)
+function hpThinWalled(m,part,holes,w,h){
+  let x0=w,y0=h,x1=0,y1=0;for(const i of part){const x=i%w,y=(i-x)/w;x0=Math.min(x0,x);x1=Math.max(x1,x+1);y0=Math.min(y0,y);y1=Math.max(y1,y+1);}
+  const r=Math.max(2,Math.round(HPP_LINE*Math.max(x1-x0,y1-y0))),W=x1-x0+2*r+2,H=y1-y0+2*r+2,to=i=>{const x=i%w;return ((i-x)/w-y0+r+1)*W+x-x0+r+1;};
+  const thick=a=>{const out=hpFar(W,H,i=>!a[i]),core=hpFar(W,H,i=>out[i]>r);return Uint8Array.from(a,(v,i)=>v&&core[i]<=r?1:0);};   // (round, as hpThin: a square would miss slanting walls)
+  const all=new Uint8Array(W*H),left=new Uint8Array(W*H);for(const i of part){all[to(i)]=1;if(m[i])left[to(i)]=1;}
+  let kept=0;for(const v of thick(all))kept+=v;
+  if(kept<0.5*part.length)return [];
+  const solid=thick(left);
+  return holes.filter(q=>{
+    const hole=new Uint8Array(W*H);for(const i of q)hole[to(i)]=1;
+    const d=hpFar(W,H,i=>hole[i]);let wall=0,good=0;for(let i=0;i<d.length;i++)if(left[i]&&d[i]<=r){wall++;good+=solid[i];}
+    return good<0.7*wall;
+  });
 }
 // does How much change anything here (by over a hundredth of the shape)?
 function hpMoves(src,w,h){
@@ -17054,7 +17086,7 @@ function hpMoves(src,w,h){
   return [0,100,25,75].some(a=>{const m=hpCut(src,w,h,a);let d=0;for(let i=0;i<m.length;i++)d+=m[i]^at[i];return d>least;});
 }
 
-// ----- the shape in hand: {w,h, src (null after a reload), stored, amount, swap, fill, strokes, before (Start again), base, mask, count, box, ink}
+// ----- the shape in hand: {w,h, src (null after a reload), stored, amount, swap, fill (null: not chosen), auto (holes filled by itself), strokes, before (Start again), base, mask, count, box, ink}
 // a round brush from (x0,y0) to (x1,y1)
 function hpStamp(p,l,x0,y0,x1,y1){
   const r=l.r,v=l.add?1:0,dx=x1-x0,dy=y1-y0,d2=dx*dx+dy*dy;
@@ -17071,12 +17103,13 @@ function hpMeasure(p){
 }
 // the guess (or the remembered shape), swapped or not, its holes filled or not, with the brush strokes over it
 function hpBuild(p,guess){
-  if(guess||!p.base){const b=p.src?hpCut(p.src,p.w,p.h,p.amount,p.fill):p.fill?hpFillHoles(p.stored,p.w,p.h):p.stored;p.base=p.swap?b.map(v=>1-v):b;}
+  if(guess||!p.base){const b=p.src?hpCut(p.src,p.w,p.h,p.amount,p.fill):p.fill?hpFillHoles(p.stored,p.w,p.h):p.stored;p.auto=!!(p.src&&p.src.filled);p.base=p.swap?b.map(v=>1-v):b;}
   p.mask=p.base.slice();
   for(const l of p.strokes){const q=l.pts;for(let i=0;i<q.length;i+=2){const j=Math.max(0,i-2);hpStamp(p,l,q[j],q[j+1],q[i],q[i+1]);}}
   hpMeasure(p);
 }
-const hpNewPic=(w,h,src,stored,faint)=>({w,h,src,stored,faint,amount:50,swap:false,fill:false,strokes:[],before:null,base:null,mask:null,count:0,box:null,ink:null});
+const hpHolesOn=p=>p.fill===null?p.auto:p.fill;
+const hpNewPic=(w,h,src,stored,faint)=>({w,h,src,stored,faint,amount:50,swap:false,fill:null,auto:false,strokes:[],before:null,base:null,mask:null,count:0,box:null,ink:null});
 
 // ----- remembered: the shape only, as run lengths ("w.h.off.on.off..." in base 36)
 function hpPack(m,w,h){
@@ -17135,9 +17168,9 @@ function hpPicShow(){
   const moves=!!(p.src&&p.src.moves);
   $('hpMuch').value=p.amount;$('hpMuch').disabled=!moves;
   $('hpMuch').title=$('hpMuchRow').title=moves?'Take in more or less of the picture':p.src?'How much makes no difference to this picture: its edges are sharp. Use Add and Rub out':'How much needs the picture itself, which is not kept: choose it again. Add and Rub out still work';
-  $('hpSwap').setAttribute('aria-pressed',p.swap);$('hpHoles').setAttribute('aria-pressed',p.fill);
+  $('hpSwap').setAttribute('aria-pressed',p.swap);$('hpHoles').setAttribute('aria-pressed',hpHolesOn(p));
   $('hpPicAdd').setAttribute('aria-pressed',!hpPicRub);$('hpPicRub').setAttribute('aria-pressed',hpPicRub);
-  $('hpPicUndo').disabled=!p.strokes.length&&!p.before;$('hpPicReset').disabled=!p.strokes.length&&!p.swap&&!p.fill&&p.amount===50;
+  $('hpPicUndo').disabled=!p.strokes.length&&!p.before;$('hpPicReset').disabled=!p.strokes.length&&!p.swap&&p.fill===null&&p.amount===50;
   $('hpPicReset').title=p.src?"Go back to the app's first guess: no brush strokes, no swap, holes as found. Undo brings your changes back":'Go back to the shape that was kept: no brush strokes, no swap, holes not filled. Undo brings your changes back';
 }
 // after a change of the shape: remembered, and the pictures made again
@@ -17190,7 +17223,7 @@ $('hpMuch').oninput=e=>{
 };
 $('hpMuch').onchange=e=>{e.stopPropagation();clearTimeout(hpPicWait);hpPicChanged();};
 $('hpSwap').onclick=()=>{const p=hpPic;if(!p)return;p.swap=!p.swap;for(const l of p.strokes)l.add=!l.add;hpBuild(p,true);hpPicChanged();};
-$('hpHoles').onclick=()=>{const p=hpPic;if(!p)return;p.fill=!p.fill;hpBuild(p,true);hpPicChanged();};
+$('hpHoles').onclick=()=>{const p=hpPic;if(!p)return;p.fill=!hpHolesOn(p);hpBuild(p,true);hpPicChanged();};
 $('hpPicAdd').onclick=$('hpPicRub').onclick=e=>{hpPicRub=e.currentTarget.id==='hpPicRub';hpPicShow();};
 $('hpPicSize').oninput=$('hpPicSize').onchange=e=>e.stopPropagation();
 // Undo takes back the last brush stroke; with none left, what Start again wiped
@@ -17199,7 +17232,7 @@ $('hpPicUndo').onclick=()=>{
   if(p.strokes.length){p.strokes.pop();hpBuild(p);}else if(p.before){Object.assign(p,p.before);p.before=null;hpBuild(p,true);}else return;
   hpPicChanged();
 };
-$('hpPicReset').onclick=()=>{const p=hpPic;if(!p)return;p.before={strokes:p.strokes,amount:p.amount,swap:p.swap,fill:p.fill};p.strokes=[];p.amount=50;p.swap=p.fill=false;hpBuild(p,true);hpPicChanged();};
+$('hpPicReset').onclick=()=>{const p=hpPic;if(!p)return;p.before={strokes:p.strokes,amount:p.amount,swap:p.swap,fill:p.fill};p.strokes=[];p.amount=50;p.swap=false;p.fill=null;hpBuild(p,true);hpPicChanged();};
 
 // the brush on the shape itself: mouse, finger or pen
 function hpPicXY(e){
