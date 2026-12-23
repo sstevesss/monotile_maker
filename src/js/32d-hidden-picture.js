@@ -63,6 +63,10 @@ function hpStrip(R,P,high){
     M={a:R.M.a*s/z,b:R.M.b*s/z,c:R.M.c*s/z,d:R.M.d*s/z,e:0,f:0,s:s/z};
   M.f=high/2/z-(M.b+M.d)*mid;M.e=-(M.a+M.c)*mid;
   const big=document.createElement('canvas');big.width=w;big.height=high*HP_K;const x=big.getContext('2d');
+  // as for a saved picture, the pattern's smallest slides are made whole pixels, so that copies facing the same way are drawn once
+  // (artFresh): several times faster. Only if the chosen slide still comes out at exactly one strip
+  {const W={a:M.a*dpr,b:M.b*dpr,c:M.c*dpr,d:M.d*dpr};wholePixels(W);const u=W.a*R.t[0]+W.c*R.t[1],v=W.b*R.t[0]+W.d*R.t[1];
+    if(Math.abs(Math.abs(u)-w)<1e-6&&Math.abs(v)<1e-6){M.a=W.a/dpr;M.b=W.b/dpr;M.c=W.c/dpr;M.d=W.d/dpr;M.f=high/2/z-(M.b+M.d)*mid;M.e=-(M.a+M.c)*mid;}}
   freshCache=new Map();freshPx=0;
   try{render(x,M,w/dpr,big.height/dpr,dpr,{lines:$('lines').checked,fresh:true});}
   finally{for(const t of freshCache.values())letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
@@ -178,9 +182,11 @@ function hpLink(dr,cen,P,d){
   // the first stretch, from x0 to the first point joined back to x0 (s0 long), holds the strip once over: what is linked to it then goes on
   // without a step, whatever the depth does in the middle
   let s0=P;for(let n=0;n<8;n++)s0=P-d*depth(x0+s0/2);
-  for(let x=x0;x<W;x++){const c=x+0.5;let s=P;for(let n=0;n<4;n++)s=P-d*depth(c-s/2);
+  let s=s0;   // (each point starts from its neighbour's distance)
+  for(let x=x0;x<W;x++){const c=x+0.5;for(let n=0;n<3;n++)s=P-d*depth(c-s/2);
     const u=c-s;cen[x]=u<x0?(c-x0)*P/s0:(u<x0+0.5?(u-x0)*P/s0:at(u))+P;}
-  for(let x=x0-1;x>=0;x--){const c=x+0.5;let s=P;for(let n=0;n<4;n++)s=P-d*depth(c+s/2);
+  s=s0;
+  for(let x=x0-1;x>=0;x--){const c=x+0.5;for(let n=0;n<3;n++)s=P-d*depth(c+s/2);
     cen[x]=at(c+s)-P;}
 }
 // ----- 7. where the pattern lies: a few places are tried on a small copy; the one where the edges of the shape stretch and squash the
@@ -220,22 +226,29 @@ function*hpWork(plan){
     for(let i=0;i<dots.length;i++){seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t^=t+Math.imul(t^t>>>7,61|t);const g=((t^t>>>14)>>>0)/4294967296;dots[i]=g<0.1?-1:g>0.9?1:0;}}
   const out=document.createElement('canvas');out.width=W;out.height=plan.H;const x=out.getContext('2d',{willReadFrequently:true});
   x.fillStyle='#fff';x.fillRect(0,0,W,plan.H);
-  const dr=new Float32Array(W),cen=new Float64Array(W),cum=[0,1,2].map(()=>new Float64Array(sw+1)),row=[0,1,2].map(()=>new Float32Array(sw)),
-    d=plan.d/128*P,STEP=Math.max(1,Math.round(400000/W));
+  const dr=new Float32Array(W),cen=new Float64Array(W),row=new Float32Array(sw*3),cum=new Float64Array(sw*3+3),
+    d=plan.d/128*P,STEP=Math.max(1,Math.round(400000/W)),x0=Math.max(0,Math.round(W/2-P/2)),one=Math.min(P,W);
   for(let y0=0;y0<Hb;y0+=STEP){
     const n=Math.min(STEP,Hb-y0),img=x.createImageData(W,n),px=img.data;
     for(let j=0;j<n;j++){
-      const y=y0+j;
+      const y=y0+j,line=j*W*4;
       // the strip's row, speckled, and its running totals
       const from=(y+dy)*sw*4,gr=dots?Math.floor(y/gh)*ng:0;
-      for(let u=0;u<sw;u++){const i=from+((u-dx+sw)%sw)*4,g=dots?dots[gr+Math.min(ng-1,Math.floor(u/HP_K/gh))]:0;
-        for(let c=0;c<3;c++){let v=st.data[i+c];if(g<0)v*=0.87;else if(g>0)v+=(255-v)*0.18;row[c][u]=v;cum[c][u+1]=cum[c][u]+v;}}
-      hpDepthRow(dp,plan,y,dr);hpLink(dr,cen,P,d);
-      let o=j*W*4;
-      for(let i=0;i<W;i++,o+=4){
+      for(let u=0,q=0;u<sw;u++,q+=3){const i=from+((u-dx+sw)%sw)*4,g=dots?dots[gr+Math.min(ng-1,Math.floor(u/HP_K/gh))]:0;
+        for(let c=0;c<3;c++){let v=st.data[i+c];if(g<0)v*=0.87;else if(g>0)v+=(255-v)*0.18;row[q+c]=v;cum[q+3+c]=cum[q+c]+v;}}
+      hpDepthRow(dp,plan,y,dr);let flat=true;for(let i=0;i<W;i++)if(dr[i]){flat=false;break;}
+      if(flat){   // no shape in this row: it is the strip, over and over
+        for(let i=0,o=line;i<one;i++,o+=4){let u=((i-x0)*HP_K)%sw;if(u<0)u+=sw;const q=u*3;px[o]=(row[q]+row[q+3])/2+0.5;px[o+1]=(row[q+1]+row[q+4])/2+0.5;px[o+2]=(row[q+2]+row[q+5])/2+0.5;px[o+3]=255;}
+        for(let have=one*4;have<W*4;have*=2)px.copyWithin(line+have,line,line+Math.min(have,W*4-have));
+        continue;
+      }
+      hpLink(dr,cen,P,d);
+      for(let i=0,o=line;i<W;i++,o+=4){
         let wd=i===0?cen[1]-cen[0]:i===W-1?cen[i]-cen[i-1]:(cen[i+1]-cen[i-1])/2;wd=(wd<0.5?0.5:wd>8?8:wd)*HP_K;   // (a squeezed place covers more of the strip, and all of it is averaged)
-        let a=(cen[i]*HP_K-wd/2)%sw;if(a<0)a+=sw;const b=a+wd,ia=a|0,over=b>=sw,bb=over?b-sw:b,ib=bb|0,fa=a-ia,fb=bb-ib;
-        for(let c=0;c<3;c++){const m=cum[c],r=row[c];px[o+c]=((over?m[sw]:0)+m[ib]+fb*r[ib]-m[ia]-fa*r[ia])/wd+0.5;}
+        let a=(cen[i]*HP_K-wd/2)%sw;if(a<0)a+=sw;const b=a+wd,ia=a|0,over=b>=sw,bb=over?b-sw:b,ib=bb|0,fa=a-ia,fb=bb-ib,qa=ia*3,qb=ib*3,end=sw*3,k=1/wd;
+        px[o]=((over?cum[end]:0)+cum[qb]+fb*row[qb]-cum[qa]-fa*row[qa])*k+0.5;
+        px[o+1]=((over?cum[end+1]:0)+cum[qb+1]+fb*row[qb+1]-cum[qa+1]-fa*row[qa+1])*k+0.5;
+        px[o+2]=((over?cum[end+2]:0)+cum[qb+2]+fb*row[qb+2]-cum[qa+2]-fa*row[qa+2])*k+0.5;
         px[o+3]=255;
       }
     }
