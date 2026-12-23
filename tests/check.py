@@ -11641,18 +11641,21 @@ with page_with_hooks(HOOK) as (page, errors):
             check(f"spiral {kind}: Undo takes the {t} back exactly", page.evaluate("JSON.stringify([S.h,S.s])") == before)
     page.click("[data-spkind=one]")
     check("spiral: the tile is still gap-free and symmetric after all that (the invariants)", page.evaluate(INVARIANTS) == [0, True, True, True])
-    # a brush stroke once round the middle: one recipe, no jump, and it ends exactly one V from where it began
+    # a brush stroke once round the middle: one recipe, no jump, and it ends exactly one V from where it began. On the flat pattern
+    # that is a straight line, so how many points are stored depends on how busy the computer is (R4a: points that add no shape are
+    # dropped, down to the two ends): what must hold is that every point lies on that line, going forward
     to_paint(page)
     paint_tool(page, "pencil")
     page.evaluate("setSlider('pen',1)")
     r0 = 95
     n = 120
     sp_drag([(cx + r0 * math.cos(2 * math.pi * i / n), cy + r0 * math.sin(2 * math.pi * i / n)) for i in range(n + 1)])
-    r = page.evaluate("""()=>{const a=S.art,g=a[a.length-1].g,p=g.p;let mx=0;for(let i=2;i<p.length;i+=2)mx=Math.max(mx,Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]));
-      return {recipes:new Set(a.map(r=>r.g)).size,pts:p.length/2,jump:mx,V:[spiral.m*G.W,spiral.n*G.H],d:[p[p.length-2]-p[0],p[p.length-1]-p[1]]};}""")
+    r = page.evaluate("""()=>{const a=S.art,g=a[a.length-1].g,p=g.p;const dx=p[p.length-2]-p[0],dy=p[p.length-1]-p[1],L=Math.hypot(dx,dy);let off=0,back=0,was=0;
+      for(let i=2;i<p.length;i+=2){const x=p[i]-p[0],y=p[i+1]-p[1],t=(x*dx+y*dy)/L;off=Math.max(off,Math.abs(x*dy-y*dx)/L);back=Math.max(back,was-t);was=t;}
+      return {recipes:new Set(a.map(r=>r.g)).size,pts:p.length/2,off,back,V:[spiral.m*G.W,spiral.n*G.H],d:[p[p.length-2]-p[0],p[p.length-1]-p[1]]};}""")
     V = r["V"]
     check("spiral: one brush stroke once round the middle is one recipe, with no jump along it, and ends exactly one V from its start",
-          r["recipes"] == 1 and r["pts"] == n + 1 and r["jump"] < 0.1 * math.hypot(*V) and abs(abs(r["d"][0]) - abs(V[0])) < 1e-6 and abs(abs(r["d"][1]) - abs(V[1])) < 1e-6, r)
+          r["recipes"] == 1 and 2 <= r["pts"] <= n + 1 and r["off"] < 0.01 * math.hypot(*V) and r["back"] < 0.001 * math.hypot(*V) and abs(abs(r["d"][0]) - abs(V[0])) < 1e-6 and abs(abs(r["d"][1]) - abs(V[1])) < 1e-6, r)
     page.keyboard.press("Control+z")
     page.wait_for_timeout(80)
     check("spiral: Undo takes the stroke back", page.evaluate("S.art.length") == 0)
