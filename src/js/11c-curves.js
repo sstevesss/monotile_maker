@@ -47,7 +47,7 @@ function curveShapes(){
 
 // ----- tracing: sides from the cells, then a few curves fitted to each -----
 function curveTopo(){
-  if(G.strip)return {why:'Curves are not ready for strips yet: the free top and bottom have no matching edge to follow. Push, Grow, Carve and Smooth step all work on a strip.'};
+  if(G.strip)return {why:'Curves are not ready for strips yet. Push, Grow, Carve and Smooth step all work on a strip.'};
   const sh=cellShapes(cellSig()),sd=[],lp=[],keys=new Map(),key=(s,l)=>s+'|'+l.map(p=>p[0]+','+p[1]).join(' ');
   for(let s=0;s<S.count;s++){
     if(sh[s].length!==1)return {why:'Curves need each tile in one piece, with no holes. Try a smooth step or Push first.'};

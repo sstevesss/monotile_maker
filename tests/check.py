@@ -10749,8 +10749,8 @@ with page_with_hooks(HOOK) as (page, errors):
              ("x31212", "Poker chips", "12-gons & triangles", "p6m"), ("x3464", "Picture frames", "Hex, square, triangle", "p6m"), ("x33336", "Windswept", "Hex & leaning triangle", "p6"),
              ("x33434", "Seesaw", "Tipped square, triangle", "p4g"), ("xcairo", "Cairo paving", "Pentagons in fours", "p4g"), ("xfloret", "Daisies", "Pentagons in sixes", "p6"), ("xkites", "Hex stars", "Kites in sixes", "p6m"),
              ("p111", "Hop", "Slides along a strip", "p111"), ("p1a1", "Step", "Flip-slides along a strip", "p1a1"),
-             ("p1m1", "Sidle", "Mirrors along a strip", "p1m1"), ("p112", "Spinning hop", "Half turns along a strip", "p112"), ("p2mg", "Spinning sidle", "Mirrors and half turns", "p2mg"),
-             ("p11m", "Jump", "Mirrored underneath", "p11m"), ("p2mm", "Spinning jump", "Mirrored both ways", "p2mm"),
+             ("p1m1", "Sidle", "Mirrors along a strip", "p1m1"), ("p112", "Spinning hop", "Half turns along a strip", "p112"), ("p2mg", "Spinning sidle", "Strip of mirrors and half turns", "p2mg"),
+             ("p11m", "Jump", "Strip mirrored underneath", "p11m"), ("p2mm", "Spinning jump", "Strip mirrored both ways", "p2mm"),
              ("pair:checker", "Harlequin", "Diamond checkerboard", "p1 · 2 tiles"), ("pair:squares", "Pythagoras", "Big & small squares", "p1 · 2 tiles"),
              ("pair:octagon", "Kepler tiling", "Octagons & squares", "p1 · 2 tiles"), ("pair:circles", "Sparkle", "Circles & stars", "p1 · 2 tiles"),
              ("pair:waves", "Ripple", "Wave strips", "p1 · 2 tiles"), ("pair:hexTri", "Corner cuts", "Hexagons & triangles", "p3 · 2 tiles"),
@@ -13166,6 +13166,31 @@ with page_with_hooks(HOOK) as (page, errors):
         fit = page.evaluate("()=>{const M=screen(),ys=[];for(const op of G.ops)for(const l of shapes()[0])for(const p of l.pts)ys.push(P(M,...ap(op,...p))[1]);return [Math.min(...ys)/cv.clientHeight,Math.max(...ys)/cv.clientHeight]}")
         check(f"strips {sym}: Fit puts the whole height of a tall spike on screen with air round it", 0.1 < fit[0] and fit[1] < 0.9 and abs(fit[0] + fit[1] - 1) < 0.02 and (fit[1] - fit[0] > 0.6 or page.evaluate("Math.abs(val('zoom')-Math.round(stripZoom()))<=1")), fit)
         page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();}")
+    # the view is centred on a point of the tile, so zoom, Stretch and One tile keep a jump's row in the middle; a jump opens with room above its top
+    MIDY = "y=>P(screen(),S.N/2,y*S.N)[1]-cv.clientHeight/2"
+    for sym in STRIPS:
+        page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();}")
+        page.evaluate("(sym)=>{setTool('push');$('sym').value=sym;$('sym').onchange();}", sym)
+        if sym in JUMPS:
+            room = page.evaluate("()=>{const M=screen(),top=P(M,S.N/2,0)[1]+cv.getBoundingClientRect().top;let bar=0;for(let y=0;y<cv.clientHeight/2;y++){const e=document.elementFromPoint(cv.clientWidth/2,y);if(e&&e!==cv)bar=y;}return (top-bar)/(S.N*M.d)}")
+            check(f"strips {sym}: on opening, about 0.8 of a tile fits between the bar at the top and the tile, to pull the top up into", 0.7 <= room <= 1.1, room)
+            off = []
+            for fit in (False, True):
+                for k in (0.5, 1, 2.5, 1):
+                    if fit:
+                        page.evaluate("k=>{setSlider('stretch',k);cache=null;$('view').click()}", k)
+                    for k2 in ((k, 1, 2.5) if fit else (k,)):
+                        page.evaluate("k=>{setSlider('stretch',k);cache=null;redraw()}", k2)
+                        off.append(page.evaluate(MIDY, 1))
+            check(f"strips {sym}: the row's middle stays in the middle of the screen at Stretch 0.5, 1 and 2.5, before Fit and after it (Fit at one Stretch, then another)", len(off) == 16 and max(map(abs, off)) < 2, max(map(abs, off)))
+            page.evaluate("()=>{setSlider('stretch',1);cache=null;redraw()}")
+        ones = []
+        for k in (1, 2.5):
+            page.evaluate("k=>{setSlider('stretch',k);cache=null;$('view').click();setView(true)}", k)
+            ones.append(page.evaluate(MIDY, 0.5))
+            page.evaluate("setView(false)")
+        check(f"strips {sym}: One tile view shows the tile in the middle of the screen", max(map(abs, ones)) < 2 and page.evaluate("panX===0&&panY===0"), ones)
+        page.evaluate("()=>{setSlider('stretch',1);cache=null;redraw()}")
     page.evaluate("()=>{$('sym').value='p2mm';$('sym').onchange();}")
     page.evaluate("localStorage.clear()")
     # closed features: each says one plain sentence and changes nothing

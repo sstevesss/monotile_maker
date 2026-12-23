@@ -17,7 +17,9 @@ function screen(){return spiralOn()?spiralScreen():flatScreen();}
 function flatScreen(){
   const M=basis(val('rot')),s=Math.min(cv.clientWidth,cv.clientHeight)*val('zoom')/100/S.N;
   const a=M.a*s,b=M.b*s,c=M.c*s,d=M.d*s,mid=S.N/2;
-  return {a,b,c,d,e:cv.clientWidth/2-(a+c)*mid+panX,f:cv.clientHeight/2-(b+d)*mid+panY,s};
+  // the lattice point at the screen's middle is the tile's middle, except that a strip may be centred higher or lower (stripViewY, 02e)
+  const cy=stripViewY(single),x=cy===mid?(a+c)*mid:a*mid+c*cy,y=cy===mid?(b+d)*mid:b*mid+d*cy;
+  return {a,b,c,d,e:cv.clientWidth/2-x+panX,f:cv.clientHeight/2-y+panY,s};
 }
 const P=(M,x,y)=>[M.a*x+M.c*y+M.e,M.b*x+M.d*y+M.f];
 // where a lattice point is really drawn: P(M,...) on the flat view; on the Spiral view (07b) the bent place, whatever M is. Overlays use PT for

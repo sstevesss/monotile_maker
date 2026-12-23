@@ -27,9 +27,9 @@ const STRIP=(()=>{
       p1a1:['Flip-slides along a strip','The tile and its mirror image take turns along a line, each slid half a step. The top and bottom are free: nothing is beyond them','Step','p1a1','','','Conway: step, ∞x'],
       p1m1:['Mirrors along a strip','The tile and its mirror image take turns along a line. The sides are mirrors and stay straight; the top and bottom are free','Sidle','p1m1','','','Conway: sidle, *∞∞'],
       p112:['Half turns along a strip','Every other tile along the line is turned upside down. The top and bottom are free: nothing is beyond them','Spinning hop','p112','','','Conway: spinning hop, 22∞'],
-      p2mg:['Mirrors and half turns','Each tile meets its mirror image on one side and an upside-down tile on the other. The mirror side stays straight; the top and bottom are free','Spinning sidle','p2mg','','','Conway: spinning sidle, 2*∞'],
-      p11m:['Mirrored underneath','Each tile has its mirror image right under it, along a line. The bottom is that mirror and stays straight; only the top is free to shape','Jump','p11m','','','Conway: jump, ∞*'],
-      p2mm:['Mirrored both ways','Mirrored left to right and top to bottom. The sides and the bottom are mirrors and stay straight; only the top is free to shape','Spinning jump','p2mm','','','Conway: spinning jump, *22∞']},
+      p2mg:['Strip of mirrors and half turns','Each tile meets its mirror image on one side and an upside-down tile on the other. The mirror side stays straight; the top and bottom are free','Spinning sidle','p2mg','','','Conway: spinning sidle, 2*∞'],
+      p11m:['Strip mirrored underneath','Each tile has its mirror image right under it, along a line. The bottom is that mirror and stays straight; only the top is free to shape','Jump','p11m','','','Conway: jump, ∞*'],
+      p2mm:['Strip mirrored both ways','Mirrored left to right and top to bottom. The sides and the bottom are mirrors and stay straight; only the top is free to shape','Spinning jump','p2mm','','','Conway: spinning jump, *22∞']},
     // the tile's rows, then the air above it (at the end of the repeat). A 3N repeat has N rows of air below the tile too; a jump has none (that is the image's).
     base(N,Gr){const out=[];for(let y=0;y<Gr.H;y++){if(Gr.H===4*N&&y>=N&&y<3*N)continue;for(let x=0;x<N;x++)out.push([x,y]);}return out;}
   };
@@ -98,12 +98,23 @@ function stripFill(){
 // Opening a strip puts the view right: level, the row in the middle, about six tiles across. What the view was comes back when you leave it
 // (the Disc does the same, 07b). fromFile: a design opened from a file keeps the view it was saved with.
 var stripOn=false,stripBack=null;
-// A jump's row is the tile and its image, so its middle is half a tile below the tile's: the view is moved by that (stripOff, screen pixels) and moved back.
-var stripOff=[0,0],stripHalf=0;
+// The view is centred on a lattice point (flatScreen, 05): the tile's middle, except that a strip may be centred higher or lower. stripMidT is the
+// height at the screen's middle, in tile heights from the tile's top; null is the usual place: the row's middle (a jump's row is the tile and its image,
+// so its middle is the mirror under the tile). Fit sets it to the middle of what is drawn. It is in the tile's own units, so zoom, Stretch, turning
+// and Detail keep it, and panX / panY stay the person's own dragging. One tile view centres the tile itself.
+var stripMidT=null,stripWasJump=false,stripAuto=null;
+const stripJump=()=>!!G&&!!G.strip&&G.bot-G.top===4*G.N;
+// one: only the tile is shown. plain: without what Fit added (the colouring page)
+function stripViewY(one,plain){
+  if(!G||!G.strip||one)return S.N/2;
+  return S.N*(plain||stripMidT===null?(stripJump()?1:0.5):stripMidT);
+}
+// a strip opens at its own zoom; while the person has not changed it, going between a jump and another strip changes it to that one's
+function stripOpenZoom(){setSlider('zoom',stripZoom());stripAuto=val('zoom');}
 function stripCentre(){
-  const half=G.strip&&G.bot-G.top===4*G.N?1:0;if(half===stripHalf)return;
-  panX-=stripOff[0];panY-=stripOff[1];stripHalf=half;stripOff=[0,0];
-  if(half){const M=flatScreen();stripOff=[-M.c*S.N/2,-M.d*S.N/2];panX+=stripOff[0];panY+=stripOff[1];}
+  const jump=stripJump();if(jump===stripWasJump)return;
+  stripWasJump=jump;stripMidT=null;
+  if(val('zoom')===stripAuto||jump&&val('zoom')>stripZoom())stripOpenZoom();
 }
 // Fit on a strip: the row in the middle and all of its height on screen (tall spikes too), with air round it; never closer than the opening view
 function stripFit(){
@@ -111,30 +122,32 @@ function stripFit(){
   for(const l of shapes()[0])for(const p of l.pts)for(const op of G.ops){const y=ap(op,p[0],p[1])[1];if(y<y0)y0=y;if(y>y1)y1=y;}
   const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight;
   setSlider('zoom',Math.min(stripZoom(),Math.floor(100*0.68*ch*S.N/(Math.min(cw,ch)*(y1-y0)*basis(0).d))));
-  const M=flatScreen(),dy=(y0+y1)/2-S.N/2;
-  stripHalf=G.bot-G.top===4*G.N?1:0;stripOff=[-M.c*dy,-M.d*dy];panX=stripOff[0];panY=stripOff[1];
+  stripMidT=(y0+y1)/2/S.N;panX=panY=0;
 }
 function stripSync(fromFile){
   if(!G||!S)return;
+  if(fromFile)stripMidT=null;
   if(G.strip&&!stripOn){
     stripOn=true;
     if(typeof spiral!=='undefined'&&spiral.on){spiral.on=false;spiralSync();say('The Curved view is switched off: it is not ready for strips yet.');}
-    stripOff=[0,0];stripHalf=0;
+    stripMidT=null;stripWasJump=stripJump();stripAuto=null;
     if(fromFile)stripBack={z:32,x:0,y:0,r:0};
-    else{stripBack={z:val('zoom'),x:panX,y:panY,r:val('rot')};panX=panY=0;setSlider('rot',0);setSlider('zoom',stripZoom());}
+    else{stripBack={z:val('zoom'),x:panX,y:panY,r:val('rot')};panX=panY=0;setSlider('rot',0);stripOpenZoom();}
   }else if(!G.strip&&stripOn){
-    stripOn=false;const b=stripBack;stripBack=null;stripOff=[0,0];stripHalf=0;
+    const b=stripBack;stripDrop();
     if(b){panX=b.x;panY=b.y;setSlider('rot',b.r);setSlider('zoom',b.z);}
     return;
   }
   if(stripOn)stripCentre();
 }
-// a plain design opened from a file after a strip: the strip's own centring goes with it
-function stripDrop(){stripOn=false;stripBack=null;panX-=stripOff[0];panY-=stripOff[1];stripOff=[0,0];stripHalf=0;}
-// the zoom that shows about six tiles across the screen (the slider counts the shorter side)
+// a plain design opened from a file after a strip: what the strip remembered goes with it
+function stripDrop(){stripOn=false;stripBack=null;stripMidT=null;stripAuto=null;}
+// the zoom that shows about six tiles across the screen (the slider counts the shorter side). A jump on a computer is opened smaller when needed,
+// so that about 0.8 of a tile fits above its top (and below its image) under the bars, which take about 130 px: there is room to pull the top up.
 function stripZoom(){
-  const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight,k=stretch();
-  return Math.max(10,Math.min(90,100*cw*Math.sqrt(k)/(6*Math.min(cw,ch))));
+  const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight,k=stretch(),across=100*cw*Math.sqrt(k)/(6*Math.min(cw,ch));
+  const room=stripJump()&&!phone()&&ch>500?100*(ch/2-130)/(1.8*Math.min(cw,ch)*Math.sqrt(k)):across;
+  return Math.max(10,Math.min(90,across,room));
 }
 // what is said when the tile meets the next row, and when a press lands on a row that is not shown
 const STRIP_SAY='That is as tall as this strip can go for now.';
