@@ -16,6 +16,14 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 
 ## In hand (2026-12-23)
 - **Phase 20b step 1 (the edge explains itself): built 2026-12-24, not pushed**; the owner has not tried it. CODE-NOTES "Phase 20b step 1", plan `reviews/20b-edges-speak-plan.md`.
+Fix pass after a fresh tester (2026-12-24), committed, not pushed:
+- Done: 1 false "back"; 2 Get mine back stays (`#mineBack`, `17-interface.js`); 3 true "nothing moved"; 4, 5 no second arrow
+  on Curved views; 7 arrows when a mirror side is nearer; 8 arrows linger 2 s with the first line (all `11b2-push-arrows.js`).
+- Open 6: `CODE-NOTES.md` and `reviews/20b-edges-speak-plan.md` still say the wrong thing about the tour (arrows DO show there; no text).
+- Open 9: Grow/Carve dot is put on the edge in code (`onEdge`, 11b2) but has no check; flashing tiny tabs on mirror-edge drags not looked into.
+- Open 4: no working check for the disc's single arrow (`tests/check.py`, phase 20b); look at it by eye.
+- Open, no check: tour arrows, arrows on strips (a try found none on p1m1, p2mg, p2mm: may be mirrors only), Get mine back with a photo, square to triangle, Carve.
+- Not run since: every part except `phase 20b`; drag timing (`tests/bench_real.py gpu`); `CODE-NOTES.md` not updated for this pass.
 - **Order now (2026-12-24):**
   1. **Tour (phase 24):** built and the newcomer's 13 findings fixed, pushed 2026-12-24.
   2. **"Your picture" (phase 19c): built, fix pass and pushed 2026-12-24; full checks 2,734 passed.** The owner has not tried it yet. CODE-NOTES "Hidden 3D pictures: Your picture".
