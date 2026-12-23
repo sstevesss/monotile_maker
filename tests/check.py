@@ -12907,7 +12907,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
     rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();
       const out={open:w.open,title:$('readTitle').textContent,n:a.length,bad:a.filter(x=>!x.href.startsWith('https://')||x.target!=='_blank'||!x.rel.includes('noopener')).length,hrefs:a.map(x=>x.getAttribute('href')),fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};return out;}""")
-    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 16 and rd["bad"] == 0 and rd["fits"], rd)
+    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 17 and rd["bad"] == 0 and rd["fits"], rd)
     page.keyboard.press("Escape")
     check("Esc closes it", page.evaluate("!$('readWin').open"))
     ways = page.evaluate("""()=>{const out=[];for(const s of ['[data-menu=read]','#more [data-cmd=read]','#repNoteRead','#spInfo']){const b=document.querySelector(s);b.click();out.push([s,$('readWin').open,!!b.title]);$('readWin').close();}return out;}""")
@@ -14233,6 +14233,249 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         pp.tap("#hpShut")
         ctx_.close()
     check("no errors in the browser console (hidden 3D picture)", not errors, errors[:3])
+
+    # ----- hidden 3D picture, your picture (phase 19c, reviews/19c-your-picture-plan.md): the shape found in drawn test pictures, every control by real mouse and touch, what is remembered
+    sys.path.insert(0, str(ROOT / "tests"))
+    import base64 as _b64, io as _io
+    import numpy as _np
+    from PIL import Image as _Im, ImageFilter as _Fl
+    sys.path.insert(0, str(ROOT / "tools"))
+    from make_magic_eye_test import match as _match
+    from your_pictures import clear_pictures as _clear, busy_pictures as _busy, iou as _iou, flat as _flat, save as _psave
+
+    def _fresh2(p=None):
+        p = p or page
+        p.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+        p.reload()
+        p.wait_for_timeout(400)
+
+    def _yours(p=None):
+        p = p or page
+        p.evaluate("openExport()")
+        p.click('[data-x="hidden"]')
+        p.select_option("#hpHide", "picture")
+        p.wait_for_timeout(300)
+
+    def _file(data, fn):
+        return [{"name": fn, "mimeType": "image/jpeg" if fn.endswith("jpg") else "image/png", "buffer": data}]
+
+    _DONE = "hpPic&&hpPic.mask&&!hpPicErr"
+    _MASK = "()=>{const m=hpPic.mask;let s='';for(let i=0;i<m.length;i+=32768)s+=String.fromCharCode(...m.subarray(i,i+32768));return [btoa(s),hpPic.w,hpPic.h]}"
+
+    def _give(name, pics, p=None):
+        p = p or page
+        data, truth, fn = pics[name]
+        p.evaluate("hpPic=null")
+        p.set_input_files("#hpFile", files=_file(data, fn))
+        p.wait_for_function(_DONE, timeout=30000)
+        s, w, h = p.evaluate(_MASK)
+        return _iou(_b64.b64decode(s), w, h, truth)
+
+    requests = []
+    page.on("request", lambda r: requests.append(r.url) if not r.url.startswith(("file:", "data:", "blob:")) else None)
+    _fresh2()
+    _yours()
+    q = page.evaluate("[$('xInfo').textContent,$('xGo').disabled,$('hpFull').disabled,$('hpPicBox').hidden,$('hpPicCv').hidden,$('hpPick').title,[...$('hpPicBox').querySelectorAll('button,input:not([type=file]),canvas')].filter(e=>!(e.title||e.closest('label')?.title)).length]")
+    check("your picture: before a picture it asks for one, nothing to save; the button says nothing is sent; every control has a tooltip",
+          q[0] == "Choose a picture first." and q[1:5] == [True, True, False, True] and "never sent" in q[5] and q[6] == 0, q)
+    pics, busy = _clear(), _busy()
+    with page.expect_file_chooser() as fc:
+        page.click("#hpPick")
+    fc.value.set_files(files=_file(pics["see-through star"][0], "a.png"))
+    page.wait_for_function(_DONE)
+    check("your picture: Choose a picture opens the file window and the shape appears", page.evaluate("[$('hpPicCv').hidden,hpPic.count>1000,$('xGo').disabled]") == [False, True, False])
+    least = {"tiny 32 x 24": 0.9}
+    for name in pics:
+        v = _give(name, pics)
+        check(f"your picture, {name}: shared area / joined area {v:.3f}", v > least.get(name, 0.95), v)
+    # the busy ones are made (textures, shadows, close colours); the floors are what was measured, less a little
+    floor = {"mug on wood": 0.95, "leaf on gravel": 0.95, "brown cat on dry grass": 0.95, "white cup on off-white cloth": 0.78,
+             "red star among clutter": 0.93, "head and shoulders": 0.95, "ball with the colours swapped over its ground": 0.9}
+    for name in busy:
+        v = _give(name, busy)
+        if name in floor:
+            check(f"your picture, made busy picture, {name}: {v:.3f}", v > floor[name], v)
+        else:
+            said = page.evaluate("$('hpPicSay').textContent")
+            check(f"your picture, made busy picture, {name}: {v:.3f}, too like its ground, and the app says it found no clear shape", v < 0.5 and said.startswith("The app could not find"), [v, said])
+    _give("noise and JPEG marks", pics)
+    ms = page.evaluate("()=>{const i=hpPic.faint.getContext('2d').getImageData(0,0,hpPic.w,hpPic.h).data,t=performance.now();hpCut(hpFind(i,hpPic.w,hpPic.h),hpPic.w,hpPic.h,50);const a=performance.now()-t,u=performance.now();hpCut(hpPic.src,hpPic.w,hpPic.h,70);return [a,performance.now()-u]}")
+    check(f"your picture: a guess takes {ms[0]:.0f} ms, a step of How much {ms[1]:.0f} ms (under 100)", max(ms) < 100, ms)
+
+    # -- the depth read back out of the finished picture, and with a photo in the design
+    page.click("#xClose")
+    page.evaluate(_OPEN, "Cats")
+    for look in ("gentle", "deep", "speck"):
+        _case("Cats", "picture", look)
+    page.evaluate(PH_ONE, [page.evaluate(PH_NOISE), "p1"])
+    _case("a design with a photo in it", "picture", "gentle")
+
+    # -- files that cannot be read, and pictures with nothing in them
+    _fresh2()
+    _yours()
+    _give("see-through star", pics)
+    had = page.evaluate("hpPic.count")
+    for data, fn, what in ((b"\x89PNG\r\n\x1a\nbroken", "b.png", "a broken file"), (b"", "e.jpg", "an empty file")):
+        page.set_input_files("#hpFile", files=_file(data, fn))
+        page.wait_for_function("hpPicErr===PHOTO_FAIL")
+        check(f"your picture, {what}: the same sentence as for photos, and the shape in hand is kept", page.evaluate("[$('hpPicSay').textContent===PHOTO_FAIL,hpPic.count]") == [True, had])
+    page.evaluate("hpPic=null")
+    page.set_input_files("#hpFile", files=_file(_psave(_flat((250, 250, 250))), "w.png"))
+    page.wait_for_function(_DONE)
+    page.wait_for_timeout(300)
+    q = page.evaluate("[hpPic.count,$('hpPicSay').textContent,$('xInfo').textContent,$('xGo').disabled,$('hpFull').disabled,localStorage.getItem('monotile-hidden-picture')]")
+    check("your picture, a blank one: says no clear shape was found, nothing to save", q[0] == 0 and q[1] == q[2] and "Move How much, or paint it in with Add" in q[1] and q[3:] == [True, True, None], q)
+
+    # -- the brush and the other controls by real mouse
+    def _at(fx, fy, p=None):
+        p = p or page
+        p.locator("#hpPicCv").scroll_into_view_if_needed()
+        b = p.locator("#hpPicCv").bounding_box()
+        return b["x"] + fx * b["width"], b["y"] + fy * b["height"]
+
+    def _stroke(a, b):
+        page.mouse.move(*_at(*a))
+        page.mouse.down()
+        page.mouse.move(*_at(*b), steps=8)
+        page.mouse.up()
+        page.wait_for_timeout(100)
+
+    count = "hpPic.count"
+    cell = "([x,y])=>hpPic.mask[Math.floor(y*hpPic.h)*hpPic.w+Math.floor(x*hpPic.w)]"
+    _stroke((0.3, 0.5), (0.7, 0.5))
+    q = page.evaluate("[hpPic.strokes.length,$('xGo').disabled,$('hpPicSay').textContent,(localStorage.getItem('monotile-hidden-picture')||'').length]")
+    check("your picture: Add paints a shape into a blank one, which can then be saved and is remembered", page.evaluate(cell, [0.5, 0.5]) == 1 and q[0] == 1 and not q[1] and q[2] == "" and 0 < q[3] <= 20000, q)
+    a = page.evaluate(count)
+    page.click("#hpPicRub")
+    _stroke((0.5, 0.3), (0.5, 0.7))
+    b = page.evaluate(count)
+    check("your picture: Rub out takes away along the brush", b < a and page.evaluate(cell, [0.5, 0.5]) == 0 and page.evaluate(cell, [0.35, 0.5]) == 1, [a, b])
+    page.click("#hpPicUndo")
+    check("your picture: Undo takes the last stroke back, and replaying the strokes gives exactly what was painted", page.evaluate(count) == a, [a, page.evaluate(count)])
+    size = page.locator("#hpPicSize").bounding_box()
+    page.mouse.click(size["x"] + size["width"] * 0.95, size["y"] + size["height"] / 2)
+    big = page.evaluate("+$('hpPicSize').value")
+    page.click("#hpPicAdd")
+    _stroke((0.5, 0.2), (0.5, 0.21))
+    check("your picture: the size slider makes the brush bigger", big > 25 and page.evaluate("hpPic.strokes.at(-1).r") == big, big)
+    page.click("#hpPicReset")
+    check("your picture: Start again goes back to the guess", page.evaluate("[hpPic.strokes.length,hpPic.count,hpPic.amount,hpPic.swap,$('hpPicUndo').disabled,$('hpPicReset').disabled]") == [0, 0, 50, False, True, True])
+
+    _give("white cup on off-white cloth", busy)
+    a = page.evaluate(count)
+    s = page.locator("#hpMuch")
+    s.scroll_into_view_if_needed()
+    s = s.bounding_box()
+    page.mouse.move(s["x"] + s["width"] * 0.5, s["y"] + s["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(s["x"] + s["width"] * 0.1, s["y"] + s["height"] / 2, steps=6)
+    mid = page.evaluate("[hpPic.amount,hpPic.count]")
+    page.mouse.up()
+    page.wait_for_timeout(300)
+    check("your picture: How much changes the shape while it is dragged", mid[0] < 25 and mid[1] < a, [a, mid])
+    page.click("#hpPicReset")
+    _stroke((0.05, 0.1), (0.1, 0.1))
+    before = page.evaluate("Array.from(hpPic.mask).join('')")
+    page.click("#hpSwap")
+    after = page.evaluate("Array.from(hpPic.mask).join('')")
+    pressed = page.evaluate("$('hpSwap').getAttribute('aria-pressed')")
+    page.click("#hpSwap")
+    check("your picture: Swap changes shape and background, painting and all, and back", pressed == "true" and all(x != y for x, y in zip(before, after)) and page.evaluate("Array.from(hpPic.mask).join('')") == before)
+
+    # -- kept: once on this device, never in the design or a link; after a reload; another design
+    page.click("#hpPicUndo")
+    kept = page.evaluate("[Array.from(hpPic.mask).join(''),localStorage.getItem('monotile-hidden-picture'),JSON.stringify(project().design),localStorage.getItem('monotile-export')]")
+    check(f"your picture: kept as a short text of its own ({len(kept[1])} characters), not in the design or the export settings",
+          len(kept[1]) <= 20000 and kept[1][:30] not in kept[2] + kept[3] and '"hide":"picture"' in kept[3], [len(kept[1])])
+    page.reload()
+    page.wait_for_timeout(500)
+    page.evaluate("openExport()")
+    page.wait_for_timeout(500)
+    q = page.evaluate("[hpSet.hide,Array.from(hpPic.mask).join(''),hpPic.faint,$('hpMuch').disabled,$('hpPicCv').hidden,$('xGo').disabled]")
+    check("your picture: after a reload the shape is there without the faint picture; How much is off", q == ["picture", kept[0], None, True, False, False], [q[0], q[2:]])
+    _stroke((0.05, 0.9), (0.2, 0.9))
+    check("your picture: the brush still works then, and Start again goes back to the remembered shape",
+          page.evaluate(cell, [0.1, 0.9]) == 1 and (page.click("#hpPicReset") or page.evaluate("Array.from(hpPic.mask).join('')")) == kept[0])
+    page.click("#xClose")
+    page.evaluate(_OPEN, "Suns")
+    _yours()
+    check("your picture: another design can hide the same shape", page.evaluate("Array.from(hpPic.mask).join('')") == kept[0])
+    bad = page.evaluate("()=>['', '5.5.1', '5.5.p.1', '999.2.a', '0.4.1', '2.2.1.1.1.1.1', '2.2.zzzzz', 'x', '2.2.-1.5', '256.256.'+'1.'.repeat(20000)].map(s=>hpUnpack(s)!==null)")
+    round_ = page.evaluate("()=>{const m=new Uint8Array(256*256);for(let i=0;i<m.length;i++)m[i]=i*7919%5<2?1:0;hpPic={w:256,h:256,mask:m,count:1};hpStore();const s=localStorage.getItem('monotile-hidden-picture'),u=hpUnpack(s);hpPic=undefined;return [s.length,!!u,u&&u.w]}")
+    check("your picture: a damaged text is ignored; a very speckled shape is still kept under 20000 characters, coarser", not any(bad) and round_[0] <= 20000 and round_[1] and round_[2] < 256, [bad, round_])
+    full = page.evaluate("""()=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error('full');};let ok=true;
+      try{hpPic=hpNewPic(4,4,null,new Uint8Array([0,1,1,0,1,1,1,1,0,1,1,0,0,0,0,0]),null);hpBuild(hpPic);hpStore();}catch(e){ok=false;}Storage.prototype.setItem=set;return [ok,localStorage.getItem('monotile-hidden-picture')];}""")
+    check("your picture: a full storage just means it is not remembered", full == [True, None], full)
+
+    # -- dropping and pasting: into this choice only
+    send = """([b,type,kind])=>{const d=new DataTransfer();d.items.add(new File([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],'p.png',{type}));
+      const e=kind==='drop'?new DragEvent('drop',{dataTransfer:d,bubbles:true,cancelable:true}):new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true});
+      (kind==='drop'?$('xwin'):document.body).dispatchEvent(e);}"""
+    star = _b64.b64encode(pics["see-through star"][0]).decode()
+    photos = "S.art.filter(r=>r.g.k==='photo').length"
+    for kind in ("drop", "paste"):
+        page.evaluate("hpPic=null")
+        page.evaluate(send, [star, "image/png", kind])
+        page.wait_for_function(_DONE)
+        check(f"your picture: {kind} with the window on this choice brings the picture here, not into the tile", page.evaluate(photos) == 0 and page.evaluate(count) > 1000)
+    page.select_option("#hpHide", "heart")
+    page.evaluate("hpPic=null")
+    for kind in ("drop", "paste"):
+        page.evaluate(send, [star, "image/png", kind])
+    page.wait_for_timeout(500)
+    check("your picture: on another choice a drop or paste does nothing, as before", page.evaluate("[hpPic," + photos + "]") == [None, 0])
+    page.click("#xClose")
+    page.evaluate(send, [star, "image/png", "paste"])
+    page.evaluate(send, [star, "image/png", "drop"])
+    page.wait_for_function(photos + "===1")
+    check("your picture: with the window shut a dropped picture goes into the tile, as before", page.evaluate("hpPic") is None)
+
+    # -- thin parts, the saved picture and full screen
+    _fresh2()
+    _yours()
+    _give("see-through star", pics)
+    page.evaluate("()=>{hpPic=hpNewPic(100,100,null,new Uint8Array(10000),null);hpBuild(hpPic);hpPic.strokes=[{add:true,r:1,pts:[5,5,95,95]}];hpBuild(hpPic);hpPicChanged();}")
+    page.wait_for_timeout(500)
+    q = page.evaluate("$('xMaker').textContent")
+    check("your picture: thin parts are warned about", "Try a bolder picture, or thicken it with Add." in q, q)
+    _give("see-through star", pics)
+    with page.expect_download(timeout=60000) as dl:
+        page.click("#xGo")
+    check("your picture: Save picture saves it", dl.value.suggested_filename == "monotile-hidden-picture-screen.png", dl.value.suggested_filename)
+    page.click("#hpFull")
+    page.wait_for_function("hpShown!==null", timeout=30000)
+    check("your picture: See it full screen shows it", page.evaluate("$('hpWin').open&&!!hpShown.shape"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+    page.evaluate("$('hpWin').open&&$('hpWin').close()")
+    page.wait_for_timeout(300)
+
+    # -- a phone, by finger
+    ctx_ = page.context.browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True, has_touch=True)
+    pp = ctx_.new_page()
+    perr = []
+    pp.on("pageerror", lambda e: perr.append(str(e)))
+    pp.on("request", lambda r: requests.append(r.url) if not r.url.startswith(("file:", "data:", "blob:")) else None)
+    pp.goto(page.url)
+    pp.wait_for_timeout(500)
+    _fresh2(pp)
+    _yours(pp)
+    v = _give("black cat on white", pics, pp)
+    small = pp.evaluate("[...$('hpPicBox').querySelectorAll('button,input:not([type=file])')].filter(e=>e.getBoundingClientRect().height<43.5).map(e=>e.id)")
+    cdp = ctx_.new_cdp_session(pp)
+    x0, y0 = _at(0.08, 0.2, pp)
+    top = pp.evaluate("$('xwin').scrollTop+$('xBody').scrollTop")
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": y0}]})
+    for i in range(1, 8):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x0 + i * 6, "y": y0 + i * 8}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    pp.wait_for_timeout(400)
+    q = pp.evaluate("[hpPic.strokes.length,(hpPic.strokes[0]||{pts:[]}).pts.length,$('xwin').scrollTop+$('xBody').scrollTop,$('hpPicCv').getBoundingClientRect().right<=innerWidth,hpPicAt]")
+    check("your picture, phone 390 x 844: the picture fits, 44 px controls, a finger paints without scrolling the window",
+          v > 0.95 and small == [] and q[0] == 1 and q[1] > 6 and q[2] == top and q[3] and q[4] is None and not perr, [v, small, q, top, perr])
+    ctx_.close()
+    check("your picture: nothing is asked of the network", not requests, requests[:3])
+    check("no errors in the browser console (your picture)", not errors, errors[:3])
 
     # ----- every pen point (R4a): all the positions a pointer reported between two frames go into freehand lines
     page.evaluate("localStorage.clear()")

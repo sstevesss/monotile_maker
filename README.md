@@ -93,7 +93,7 @@ Updated 2026-12-24 (the first-time tour live). The full plan, phase by phase, is
 - My designs: a gallery saved in your browser.
 - Share by link: the whole design is packed into the web address.
 - Export pictures (up to print size), colouring pages, SVG, 3D-printable STL files and project files.
-- Make a **Hidden 3D picture**: your pattern hides a heart, a word or your own drawing. Look through it and the shape floats out, full screen or printed.
+- Make a **Hidden 3D picture**: your pattern hides a heart, a word, your own drawing or the shape from a picture of yours. Look through it and the shape floats out, full screen or printed.
 - Works on phones and tablets too: two fingers zoom, a two-finger tap undoes and a three-finger tap redoes. Hold a finger still for a quick wheel of colours and brushes.
 
 Press `Ctrl+K` in the app to find anything by typing a word, and `?` to see the keyboard shortcuts or change them.
@@ -124,6 +124,7 @@ The people below did the hard thinking. They have no part in this project, and a
 - [Hyperbolization of Euclidean Ornaments](https://www.combinatorics.org/ojs/index.php/eljc/article/view/v16i2r12), Martin von Gagern and Jürgen Richter-Gebert, 2009. Turning a flat pattern into one that fits a disc. Our disc builds on this and on the next one.
 - [The Smooth Power of the “Neandertal Method”](https://arxiv.org/abs/2507.07569), Aaron Montag, Tim Reinhardt and Jürgen Richter-Gebert, 2025. A simple way to do it well, dot by dot.
 - [Displaying 3D Images: Algorithms for Single-Image Random-Dot Stereograms](https://researchcommons.waikato.ac.nz/handle/10289/47), Harold W. Thimbleby, Stuart Inglis and Ian H. Witten, IEEE Computer 27(10), 1994. How to make a picture that hides a shape, by joining the two points that the eyes see as one. Our Hidden 3D picture builds on this.
+- [A Threshold Selection Method from Gray-Level Histograms](https://doi.org/10.1109/TSMC.1979.4310076), Nobuyuki Otsu, IEEE Transactions on Systems, Man, and Cybernetics 9(1), 1979, 62-66. A neat way to part a picture in two. Finding the shape in Your picture builds on this.
 
 **If you want to know more**
 - [Escher in The Palace](https://www.escherinhetpaleis.nl/en/about-escher/escher-today), a museum in The Hague. About M. C. Escher, whose fish, birds and Circle Limit prints made patterns like these famous.

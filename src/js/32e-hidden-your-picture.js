@@ -106,7 +106,7 @@ function hpMeasure(p){
 function hpBuild(p,guess){
   if(guess||!p.base){const b=p.src?hpCut(p.src,p.w,p.h,p.amount):p.stored;p.base=p.swap?b.map(v=>1-v):b;}
   p.mask=p.base.slice();
-  for(const l of p.strokes){const q=l.pts;for(let i=0;i<q.length;i+=2)hpStamp(p,l,q[Math.max(0,i-2)],q[Math.max(0,i-1)],q[i],q[i+1]);}
+  for(const l of p.strokes){const q=l.pts;for(let i=0;i<q.length;i+=2){const j=Math.max(0,i-2);hpStamp(p,l,q[j],q[j+1],q[i],q[i+1]);}}
   hpMeasure(p);
 }
 const hpNewPic=(w,h,src,stored,faint)=>({w,h,src,stored,faint,amount:50,swap:false,strokes:[],base:null,mask:null,count:0,box:null,ink:null});
