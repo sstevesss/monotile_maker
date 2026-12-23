@@ -217,7 +217,7 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #xInfo{font-size:12.5px;margin:0;text-align:center}
 #lsH,#lsN{width:84px}#xOpts{display:flex;flex-direction:column;gap:8px}#xOpts p{font-size:12.5px;margin:0}
 #hpPicBox[hidden],#hpPicMore[hidden],#hpPicCv[hidden]{display:none!important}#hpPicSay:empty{display:none}#hpPicBox{display:flex;flex-direction:column;gap:6px}
-#hpPicWork{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}#hpPicCv{display:block;max-width:100%;max-height:240px;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair}#hpPicMore{display:flex;flex-direction:column;gap:6px;min-width:0}#hpSwap[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
+#hpPicWork{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}#hpPicCv{display:block;max-width:100%;max-height:240px;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair}#hpPicMore{display:flex;flex-direction:column;gap:6px;min-width:0}#hpSwap[aria-pressed=true],#hpHoles[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
 #xwin:has(#hpPicBox:not([hidden])) #xImg{max-height:max(200px,calc(100vh - 600px))}
 #hpPad{display:block;width:100%;max-width:240px;aspect-ratio:4/3;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair;margin-bottom:6px}#hpWordRow[hidden],#hpPadBox[hidden],#hpPlain[hidden]{display:none!important}#hpWord{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:inherit;min-width:0}#hpShow[aria-pressed=true],#hpShow2[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
 #hpWin{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#fff;color:var(--ink);overflow:hidden}
@@ -1063,7 +1063,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
           <div id="hpPicWork"><canvas id="hpPicCv" role="img" aria-label="The shape found: paint on it to change it" title="The shape found. Paint on it with your mouse, finger or pen: Add puts more in, Rub out takes away"></canvas>
             <div id="hpPicMore">
               <label class="row" id="hpMuchRow" title="Take in more or less of the picture">How much <input id="hpMuch" type="range" min="0" max="100" step="1" value="50"></label>
-              <div class="row"><button id="hpSwap" aria-pressed="false" title="The shape and the background change places">Swap</button>
+              <div class="row"><button id="hpSwap" aria-pressed="false" title="The shape and the background change places">Swap</button><button id="hpHoles" aria-pressed="false" title="Fill in every hole inside the shape">Fill holes</button>
                 <span class="seg" role="group" aria-label="Brush"><button id="hpPicAdd" aria-pressed="true" title="The brush adds to the shape">Add</button><button id="hpPicRub" aria-pressed="false" title="The brush takes away from the shape">Rub out</button></span></div>
               <label class="row" title="How big the brush is">Brush size <input id="hpPicSize" type="range" min="2" max="32" step="1" value="10" title="How big the brush is"></label>
               <div class="row"><button id="hpPicUndo" title="Take back the last brush stroke">Undo</button><button id="hpPicReset" title="Go back to the app's first guess: no brush strokes, no swap">Start again</button></div>

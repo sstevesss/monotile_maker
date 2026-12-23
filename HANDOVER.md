@@ -17,7 +17,9 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 ## In hand (2026-12-23)
 - **Order now (2026-12-24):**
   1. **Tour (phase 24):** built and the newcomer's 13 findings fixed, pushed 2026-12-24.
-  2. **"Your picture" (phase 19c):** planned only, `reviews/19c-your-picture-plan.md`. Build after the tour.
+  2. **"Your picture" (phase 19c): built and one fix pass done 2026-12-24, on this computer only, not pushed.** Full checks still to run. CODE-NOTES "Hidden 3D pictures: Your picture".
+     Known, left alone: shadows and colours close to the background; no painting by keyboard; on an upright phone the box and the preview are not both in view; never tried with real photos; a second tab keeps the last one's shape.
+     New with the hole rule: a drawing made of outlines now hides only its lines (Fill holes makes it solid); a shape half the background's colour can open into a ring (Fill holes puts it back).
   3. Owner, 2026-12-23: "push them both live once the checks pass" (each after its own fix pass and full checks).
 - **Strips step 2, all seven kinds: pushed 2026-12-23** (the owner, before going to work: "just push stuff as you deem fit"); the owner has not tried it yet. Picky look and fix pass done; full checks 2,183 passed (two parts needed their second run: a loaded computer). To try: Repeat, Strips; push tops; paint a letter; Fit after a tall spike. Weak: three long Carve strokes can cut Sidle and Spinning jump into islands; on a sideways phone a strip's top opens under the bars.
 - **R4a, every pen point and tiles without hairlines: built, tried by the owner ("looks great!") and pushed 2026-12-23.** Full checks 2026-12-23: 1,977 passed, 2 failed; both were the intended change at tile edges (old paintings: no changed pixel further than 1.5 px from an outline; reference re-recorded, the filled-tile limit reworded) and both parts pass now. The never-repeating editor keeps its hairline (CODE-NOTES R4a).

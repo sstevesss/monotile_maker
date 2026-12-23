@@ -54,7 +54,14 @@ def clear_pictures():
     y = np.linspace(0, 1, H)[:, None, None]; g = np.array([150, 200, 240]) * (1 - y) + np.array([235, 240, 250]) * y
     gr = Image.fromarray(np.repeat(g, W, 1).astype(np.uint8)); m = aa(disc); add("orange on soft gradient", paste(gr, m, (225, 120, 30)), m)
     m = aa(star); add("noise and JPEG marks", paste(noise((205, 200, 190), 14, 3), m, noise((60, 90, 150), 14, 4)), m, "JPEG", "jpg", quality=35)
-    m = aa(ring); add("ring (hole filled)", paste(flat((245, 245, 245)), m, (40, 60, 120)), aa(disc))
+    m = aa(ring); add("dark ring (hole kept)", paste(flat((245, 245, 245)), m, (40, 60, 120)), m)
+    letter = aa(lambda d, f: (d.ellipse([(220, 80), (420, 400)], fill=f), d.ellipse([(270, 140), (370, 340)], fill=0))); add("letter O", paste(flat((255, 255, 255)), letter, (20, 20, 20)), letter)
+    bolt = [(350, 100), (240, 260), (320, 260), (290, 380), (420, 210), (340, 210)]
+    m = aa(lambda d, f: (d.ellipse([(170, 90), (470, 390)], fill=f), d.polygon(bolt, fill=0)))
+    add("bolt cut from a disc", paste(flat((255, 255, 255)), m, (200, 30, 40)), m)
+    # an app icon: a rounded square with see-through corners, a white triangle on it
+    sq = aa(lambda d, f: d.rounded_rectangle([(100, 20), (540, 460)], 100, fill=f)); tri = aa(lambda d, f: d.polygon([(320, 100), (450, 370), (190, 370)], fill=f))
+    im = paste(flat((30, 120, 200)), tri, (255, 255, 255)).convert("RGBA"); im.putalpha(sq); add("app icon", im, tri)
     m = aa(two); add("two parts", paste(flat((240, 232, 220)), m, (60, 110, 60)), m)
     m = aa(edge); add("touching the edge", paste(flat((235, 235, 240)), m, (130, 30, 60)), m)
     m = aa(cat); ex = Image.Exif(); ex[274] = 6

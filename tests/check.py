@@ -14290,10 +14290,16 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         check(f"your picture, {name}: shared area / joined area {v:.3f}", v > least.get(name, 0.95), v)
     # the busy ones are made (textures, shadows, close colours); the floors are what was measured, less a little
     floor = {"mug on wood": 0.95, "leaf on gravel": 0.95, "brown cat on dry grass": 0.95, "white cup on off-white cloth": 0.78,
-             "red star among clutter": 0.93, "head and shoulders": 0.95, "ball with the colours swapped over its ground": 0.9}
+             "red star among clutter": 0.93, "head and shoulders": 0.95, "ball with the colours swapped over its ground": 0.0}
     for name in busy:
         v = _give(name, busy)
-        if name in floor:
+        if name.startswith("ball"):
+            # its lower half is the colour of the ground above it: shut inside the ball's edge, it now counts as a hole; Fill holes puts it back
+            page.click("#hpHoles")
+            s, w, h = page.evaluate(_MASK)
+            u = _iou(_b64.b64decode(s), w, h, busy[name][1])
+            check(f"your picture, made busy picture, {name}: {v:.3f} as found, {u:.3f} with Fill holes", v < 0.2 and u > 0.9, [v, u])
+        elif name in floor:
             check(f"your picture, made busy picture, {name}: {v:.3f}", v > floor[name], v)
         else:
             said = page.evaluate("$('hpPicSay').textContent")
@@ -14359,7 +14365,66 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     _stroke((0.5, 0.2), (0.5, 0.21))
     check("your picture: the size slider makes the brush bigger", big > 25 and page.evaluate("hpPic.strokes.at(-1).r") == big, big)
     page.click("#hpPicReset")
-    check("your picture: Start again goes back to the guess", page.evaluate("[hpPic.strokes.length,hpPic.count,hpPic.amount,hpPic.swap,$('hpPicUndo').disabled,$('hpPicReset').disabled]") == [0, 0, 50, False, True, True])
+    check("your picture: Start again goes back to the guess", page.evaluate("[hpPic.strokes.length,hpPic.count,hpPic.amount,hpPic.swap,$('hpPicUndo').disabled,$('hpPicReset').disabled]") == [0, 0, 50, False, False, True])
+
+    # -- Start again, then Undo; holes; How much; a small shape
+    _give("dark ring (hole kept)", pics)
+    ringed = page.evaluate(count)
+    check("your picture: a ring keeps its hole", page.evaluate(cell, [0.5, 0.51]) == 0)
+    page.click("#hpHoles")
+    q = page.evaluate("[$('hpHoles').getAttribute('aria-pressed'),hpPic.count]")
+    check("your picture: Fill holes fills it", q[0] == "true" and q[1] > ringed * 1.2 and page.evaluate(cell, [0.5, 0.51]) == 1, [ringed, q])
+    _stroke((0.05, 0.1), (0.15, 0.1))
+    had = page.evaluate("[Array.from(hpPic.mask).join(''),hpPic.strokes.length,hpPic.fill]")
+    page.click("#hpPicReset")
+    wiped = page.evaluate("[hpPic.count,hpPic.strokes.length,hpPic.fill,$('hpPicUndo').disabled]")
+    page.click("#hpPicUndo")
+    check("your picture: Undo brings back what Start again wiped, painting and switches", wiped == [ringed, 0, False, False] and page.evaluate("[Array.from(hpPic.mask).join(''),hpPic.strokes.length,hpPic.fill]") == had, wiped)
+    page.click("#hpPicUndo")
+    check("your picture: and Undo goes on to take the stroke back", page.evaluate("hpPic.strokes.length") == 0)
+    _give("cat with white eyes", pics)
+    check("your picture: small holes (a cat's eyes) are filled, so Fill holes adds nothing", page.evaluate("[hpPic.count,(hpPic.fill=true,hpBuild(hpPic,true),hpPic.count)]") and page.evaluate("new Set([hpPic.count]).size") == 1 and page.evaluate("(()=>{const a=hpPic.count;hpPic.fill=false;hpBuild(hpPic,true);return a-hpPic.count<0.002*hpPic.count;})()"))
+    _give("app icon", pics)
+    q = page.evaluate("()=>{const c=a=>hpCut(hpPic.src,hpPic.w,hpPic.h,a).reduce((s,v)=>s+v,0);return [!!hpPic.src.core,$('hpMuch').disabled,c(0),c(50),c(100),hpPic.mask[0]]}")
+    check("your picture, an app icon: the shape inside it, the see-through corners never part of it, How much works", q[0] and not q[1] and q[5] == 0 and len(set(q[2:5])) > 1, q)
+    for n in ("see-through star", "see-through ring"):
+        _give(n, pics)
+        check(f"your picture, {n}: its outline is still the shape", page.evaluate("!hpPic.src.core&&hpPic.src.alpha"))
+    hard = _Im.new("RGBA", (256, 192), (0, 0, 0, 0))
+    hard.paste((200, 30, 30, 255), (60, 40, 200, 150))
+    page.evaluate("hpPic=null;hpPicErr=''")
+    page.set_input_files("#hpFile", files=_file(_psave(hard), "h.png"))
+    page.wait_for_function(_DONE)
+    q = page.evaluate("[$('hpMuch').disabled,$('hpMuch').title]")
+    check("your picture: where How much makes no difference it is off, and says why", q[0] and "makes no difference" in q[1], q)
+    dot = _Im.new("RGB", (640, 480), (255, 255, 255))
+    dot.paste((0, 0, 0), (300, 200, 370, 270))
+    page.evaluate("hpPic=null;hpPicErr=''")
+    page.set_input_files("#hpFile", files=_file(_psave(dot), "d.png"))
+    page.wait_for_function(_DONE)
+    q = page.evaluate("$('hpPicSay').textContent")
+    check("your picture: a very small shape may not be the whole one, it says so", q == "This may not be the whole shape. Try How much, or paint with Add.", q)
+
+    # -- a picture with nothing in it keeps the last shape
+    had = page.evaluate("[Array.from(hpPic.mask).join(''),localStorage.getItem('monotile-hidden-picture')]")
+    page.set_input_files("#hpFile", files=_file(_psave(_flat((250, 250, 250))), "w.png"))
+    page.wait_for_function("hpPicErr===HPP_KEPT")
+    check("your picture: a picture with no shape keeps the last one, and says so",
+          page.evaluate("[Array.from(hpPic.mask).join(''),localStorage.getItem('monotile-hidden-picture')]") == had and "your last one is still here" in page.evaluate("$('hpPicSay').textContent"))
+
+    # -- SVG, drawn through an <img>: no script, nothing fetched
+    svg = lambda body, size: f'<svg xmlns="http://www.w3.org/2000/svg" {size}>{body}</svg>'.encode()
+    dots = '<ellipse cx="180" cy="150" rx="120" ry="80"/>'
+    evil = svg('<script>document.title="ran"</script><style>@import url(http://example.invalid/c.css);</style><image href="http://example.invalid/i.png" width="50" height="50"/>' + dots, 'width="10cm" height="7.5cm" onload="alert(1)"')
+    for what, data in (("with a size", svg(dots, 'width="400" height="300"')), ("with only a viewBox", svg(dots, 'viewBox="0 0 400 300"')), ("with a script and outside addresses", evil)):
+        page.evaluate("hpPic=null;hpPicErr=''")
+        page.set_input_files("#hpFile", files=[{"name": "a.svg", "mimeType": "image/svg+xml", "buffer": data}])
+        page.wait_for_function(_DONE)
+        q = page.evaluate("[hpPic.w,hpPic.count,document.title]")
+        check(f"your picture, an SVG {what}: drawn, {q[1]} points of shape", q[0] == 256 and q[1] > 3000 and q[2] != "ran", q)
+    page.set_input_files("#hpFile", files=[{"name": "a.svg", "mimeType": "image/svg+xml", "buffer": b"<svg><"}])
+    page.wait_for_function("hpPicErr.startsWith('This SVG')")
+    check("your picture: a broken SVG says to save it as a PNG", "Save it as a PNG first" in page.evaluate("$('hpPicSay').textContent"))
 
     _give("white cup on off-white cloth", busy)
     a = page.evaluate(count)
@@ -14391,6 +14456,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.wait_for_timeout(500)
     page.evaluate("openExport()")
     page.wait_for_timeout(500)
+    check("your picture: after a reload Start again says it goes back to the kept shape", page.evaluate("$('hpPicReset').title").startswith("Go back to the shape that was kept"))
     q = page.evaluate("[hpSet.hide,Array.from(hpPic.mask).join(''),hpPic.faint,$('hpMuch').disabled,$('hpPicCv').hidden,$('xGo').disabled]")
     check("your picture: after a reload the shape is there without the faint picture; How much is off", q == ["picture", kept[0], None, True, False, False], [q[0], q[2:]])
     _stroke((0.05, 0.9), (0.2, 0.9))
