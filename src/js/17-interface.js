@@ -347,7 +347,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();
   const at=pos(e);zoomAt(val('zoom')*Math.exp(-e.deltaY*0.001),toGrid(...at),at);},{passive:false});
 
 $('undo').onclick=undo;$('redo').onclick=redo;
-$('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);if(G&&G.strip&&!aperOn()){if(spiralOn())spRimFit();else stripFit();}spBallReset();if(spBallOn())spiralKeep();redraw();};
+$('view').onclick=()=>{panX=panY=0;setSlider('rot',0);setSlider('zoom',32);if(G&&G.strip&&!aperOn()){if(spiralOn())spRingFit();else stripFit();}spBallReset();if(spBallOn())spiralKeep();redraw();};
 // Before replacing work, ask first (Undo would bring it back too, but that is easy to miss)
 let asking=null;
 // R1: replacing work no longer asks: the design is kept in My designs first, and a note offers Undo.
@@ -364,7 +364,7 @@ $('askYes').onclick=()=>answer(true);$('askNo').onclick=()=>answer(false);
 // doing anything else means "keep mine", so the question never acts on a tile you have moved on from
 document.addEventListener('pointerdown',e=>{if(asking&&!e.target.closest('#ask'))answer(false);},true);
 $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced (Undo brings it back).',()=>{
-  const before=copy(S);tileMeta={};galleryForget('tiles'+S.count,true);fresh(S.N,S.sym,S.count);remember(before);refresh();});
+  const before=copy(S);tileMeta={};galleryForget('tiles'+S.count,true);fresh(S.N,S.sym,S.count);spRingFresh();remember(before);refresh();});
 // Each kind of repeat keeps its own tile (one set for one tile, one for two), so going back brings it back.
 // Kept for this visit only: autosave and files hold the tile on screen.
 const slots={};

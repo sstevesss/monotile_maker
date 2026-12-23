@@ -31,6 +31,7 @@ function syncControls(){
   }
   stripSync();gallerySync();syncLayers();if(popLent)repSync();if(typeof objSync==='function')objSync();
   document.body.toggleAttribute('data-locked',isLocked());lockTips();syncSculptBar();
+  {const t=G.strip?TIPS.soften.split('. For ')[0]:TIPS.soften;if($('soften').title!==t)$('soften').title=t;}   // (Curves are closed on strips)
   if(fixedWas!==!!(G&&G.fixed)){fixedWas=!!(G&&G.fixed);if(typeof syncPaintBar==='function'&&typeof paintTool!=='undefined')syncPaintBar();}   // the paint-mode switch shows only on an exact pattern
   for(const el of [$('detailSeg').parentNode,$('angle').closest('.sl'),$('stretch').closest('.sl')])if(el)el.classList.toggle('exactOff',!!(G&&G.fixed));   // an exact pattern has one size, one angle and no stretch (02d)
   if(isLocked()&&$('lockNote').textContent!==lockText())$('lockNote').textContent=lockText();

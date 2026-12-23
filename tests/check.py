@@ -13537,12 +13537,12 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         one = page.evaluate("""()=>{const P=spPar(),x=cv.getContext('2d'),dpr=cv.width/cv.clientWidth,T=spTable();
           const rad=y=>{const q=spFromP(P,P.mid,y);return Math.hypot(q[0]-P.mx,q[1]-P.my);},[lo,hi]=stripSpan(),ro=rad(lo),ri=rad(hi);
           let bad=0,n=0;for(let i=0;i<72;i++)for(const r of [ro+6,ro+30,ro*1.4,ri-6,ri*0.6,3]){const px=(P.mx+r*Math.sin(i/72*6.283))*dpr,py=(P.my-r*Math.cos(i/72*6.283))*dpr;
-            if(px<0||py<0||px>=cv.width||py>=cv.height)continue;n++;const d=x.getImageData(px|0,py|0,1,1).data;if(d[0]<250||d[1]<250||d[2]<250)bad++;}
+            if(px<0||py<0||px>=cv.width||py>=cv.height)continue;n++;const d=x.getImageData(px|0,py|0,1,1).data;if(Math.abs(d[0]-244)+Math.abs(d[1]-242)+Math.abs(d[2]-238)>6)bad++;}
           return [n,bad,ro,ri];}""")
         check(f"rings {sym}: there is one ring only: {one[0]} points inside the hole and outside the tiles are plain background", one[0] > 200 and one[1] == 0 and one[2] > one[3] > 10, one)
         seam = page.evaluate("""()=>new Promise(res=>{const P=spPar(),x=cv.getContext('2d'),W=cv.width,H=cv.height;draw();const a=x.getImageData(0,0,W,H).data;
           setSlider('rot',360/(spiral.m/spTable().PW));redraw();draw();const b=x.getImageData(0,0,W,H).data;setSlider('rot',0);redraw();draw();
-          let diff=0,col=0;for(let i=0;i<a.length;i+=4){if(a[i]<250||a[i+1]<250)col++;if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>60)diff++;}res([diff,col]);})""")
+          let diff=0,col=0;for(let i=0;i<a.length;i+=4){if(Math.abs(a[i]-244)+Math.abs(a[i+1]-242)+Math.abs(a[i+2]-238)>6)col++;if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>60)diff++;}res([diff,col]);})""")
         check(f"rings {sym}: turned by one colour repeat the ring looks the same, so there is no seam where the ends meet ({seam[0]} of {seam[1]} coloured pixels differ)", seam[1] > 3000 and seam[0] < seam[1] * 0.004, seam)
         # the air grows: nothing moves
         same_px = page.evaluate("""()=>{const x=cv.getContext('2d'),shot=()=>{redraw();draw();return cv.toDataURL();};const a=shot(),keep=copy(S),e=G.tall+1;S=stripRegrown(S,e);cache=null;const b=shot();load(keep);cache=null;const c=shot();return [a===b,a===c];}""")
@@ -13624,7 +13624,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         saved = page.evaluate("JSON.stringify(project())")
         want = page.evaluate("[spiral.m,spiral.sIn]")
         meta = json.loads(saved)["meta"]["spiral"]
-        check(f"rings {sym}: the file says rings, m and tops inside; the device's memory is untouched", meta == {"kind": "rings", "m": want[0], "n": 0, "on": True, "in": 1} and page.evaluate("localStorage.getItem('monotile-spiral')") == flat[3], [meta, flat[3]])
+        check(f"rings {sym}: the file says rings, m and tops inside; the device's memory is untouched", meta == {"kind": "rings", "m": want[0], "n": 0, "on": True, "in": 1, "own": 1} and page.evaluate("localStorage.getItem('monotile-spiral')") == flat[3], [meta, flat[3]])
         page.evaluate("()=>{spiralSet(false);$('sym').value='p1';$('sym').onchange();}")
         ok = page.evaluate("t=>openFile(t,'a')", saved)
         page.wait_for_timeout(150)
@@ -13657,6 +13657,88 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     pic = page.evaluate("""()=>{const c=spiralPicture(1600,1600),x=c.getContext('2d'),d=x.getImageData(0,0,1600,1600).data;let col=0;for(let i=0;i<d.length;i+=4)if(d[i]<250||d[i+2]<250)col++;
       const mid=x.getImageData(800,800,1,1).data,cor=x.getImageData(3,3,1,1).data;return [col/(1600*1600),mid[0],cor[0]];}""")
     check("rings: the saved picture is the ring: coloured in the band, plain in the middle and the corners", 0.15 < pic[0] < 0.75 and pic[1] == 255 and pic[2] == 255, pic)
+    # the saved picture holds the whole ring at every size, also with tops pushed out after it was put in place, tops inside, and on a phone
+    RG_CUT = """(()=>{const out=[];for(const [v] of XSIZES){const [W,H]=v==='screen'?[cv.width,cv.height]:v.split('x').map(Number),k=600/Math.max(W,H),w=Math.round(W*k),h=Math.round(H*k),
+      d=spiralPicture(w,h).getContext('2d').getImageData(0,0,w,h).data,col=(x,y)=>{const i=(y*w+x)*4;return d[i]<250||d[i+2]<250;};let edge=0,x0=w,x1=0,y0=h,y1=0;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(col(x,y)){if(x<2||y<2||x>=w-2||y>=h-2)edge++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+      out.push([v,edge,Math.max((x1-x0)/w,(y1-y0)/h)]);}return out;})()"""
+    page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();$('sym').value='p111';$('sym').onchange();spiralSet(true);$('view').click();}")
+    page.evaluate("()=>{const N=S.N;for(const k of [0,1]){stripRoom();push([N/2,-k*.6*N],[N/2,-(k*.6+.7)*N],copy(S),pushRadius(screen()),screen());tidy();}stripShrink();cache=null;redraw();draw();}")
+    rho = page.evaluate("()=>{const P=spPar();return Math.max(...spRowEnds().map(y=>{const q=spFromP(P,P.mid,y);return Math.hypot(q[0]-P.mx,q[1]-P.my)/(P.R*P.z)}))}")
+    for inside in (0, 1):
+        for w, h in ((809, 850), (390, 844)):
+            page.set_viewport_size({"width": w, "height": h})
+            page.wait_for_timeout(150)
+            page.evaluate("v=>{spTops(v);spiralSync();redraw();draw();}", inside)
+            cut = page.evaluate(RG_CUT)
+            check(f"rings: the saved picture holds the whole ring at all {len(cut)} sizes (tops {'inside' if inside else 'outside'}, screen {w} x {h}, tiles grown to {rho:.2f} of the rim's distance)",
+                  all(c[1] == 0 and c[2] > 0.8 for c in cut), [c for c in cut if not (c[1] == 0 and c[2] > 0.8)][:4])
+    page.set_viewport_size({"width": 809, "height": 850})
+    zoomed = page.evaluate("()=>{const col=()=>{const d=spiralPicture(400,400).getContext('2d').getImageData(0,0,400,400).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]<250||d[i+2]<250)n++;return n};spTops(0);const a=col();setSlider('zoom',20);const b=col();setSlider('zoom',48);const c=col();setSlider('zoom',32);return [a,b,c]}")
+    check("rings: a picture follows zooming in or out on purpose", zoomed[1] < 0.6 * zoomed[0] and zoomed[2] > 1.2 * zoomed[0], zoomed)
+    # a saved picture with the tops inside is the other way out
+    ends = page.evaluate("()=>{const f=v=>{spTops(v);const c=spiralPicture(800,800),d=c.getContext('2d');let out=0;for(let i=0;i<360;i++){const r=0.91*400,p=d.getImageData(400+r*Math.cos(i/57.3),400+r*Math.sin(i/57.3),1,1).data;if(p[0]<250||p[2]<250)out++;}return out};const r=[f(0),f(1)];spTops(0);return r}")
+    check("rings: in the saved picture the outer edge is spikes with tops outside and a full circle with tops inside", ends[0] < 200 and ends[1] > 340, ends)
+    # Fit re-picks Tiles round for a grown tile, but not a number chosen by hand, and never a drag
+    page.evaluate("()=>{$('sym').value='p1';$('sym').onchange();$('sym').value='p111';$('sym').onchange();delete tileMeta.spiral;spRingFresh();spiralSet(true);draw();}")
+    GROW = "()=>{const N=S.N;S=stripRegrown(S,6);const t=owner(0,0);for(let y=-1;y>=-3*N;y--)for(let x=12;x<20;x++)assign(x,y,t);cache=null;stripShrink();redraw();draw();}"
+    TR = "spiral.m*G.W/G.N"
+    a = page.evaluate(TR)
+    page.evaluate(GROW)
+    b = page.evaluate(TR)
+    page.click("#view")
+    c = page.evaluate("[" + TR + ",+$('spM').textContent,spAutoTiles()]")
+    check("rings: a tile that grew tall keeps the number while working, and Fit then puts more tiles round", a == 12 and b == 12 and c[0] >= 18 and c[1] == c[0], [a, b, c])
+    page.evaluate("()=>{spiral.rt=null;spiral.fixKey=null;$('round').click();spRingFresh();spiralSet(false);spiralSet(true);draw();}")
+    page.click("#spMm")
+    d = page.evaluate(TR)
+    page.evaluate(GROW)
+    page.click("#view")
+    check("rings: a number chosen with - or + stays at Fit, and the file says it was chosen", page.evaluate(TR) == d and page.evaluate("project().meta.spiral.own") == 1, [d, page.evaluate(TR)])
+    # New: the ring is put in place for the new tile, tiles picked afresh, tops outside
+    page.evaluate("()=>{spTops(1);spiralSync();draw();newPlain('1');}")
+    page.wait_for_timeout(100)
+    if page.evaluate("!$('ask').hidden"):
+        page.click("#askYes")
+    page.wait_for_timeout(150)
+    r = page.evaluate("()=>{draw();const P=spPar(),q=spFromP(P,P.mid,spRowEnds()[0]);return [spiral.on,G.sym,spiral.m*G.W/G.N,spiral.sIn,spiral.chosen,G.tall,Math.hypot(q[0]-P.mx,q[1]-P.my)/(P.R*P.z)]}")
+    check("rings: New with the ring on: a plain tile, fitted, 12 round, tops outside", r[:6] == [True, "p111", 12, 0, False, 0] and abs(r[6] - 0.88) < 0.01, r)
+    # the number chosen is kept across kinds of strip with the ring off
+    page.click("#spMp")
+    page.click("#spMp")
+    want = page.evaluate(TR)
+    page.evaluate("()=>{spiralSet(false);$('sym').value='p112';$('sym').onchange();spiralSet(true);draw();}")
+    got = page.evaluate(TR)
+    check("rings: changing the kind of strip with the ring off keeps the chosen number of tiles, to the nearest allowed", want > 12 and abs(got - want) <= 2, [want, got])
+    # Smooth step's words, and messages above the bar
+    tip = page.evaluate("$('soften').title")
+    check("rings: on a strip the Smooth step tooltip does not send you to Curves", "Curves" not in tip and "Smooth step" in tip, tip)
+    for w, h in ((809, 850), (844, 390), (390, 844)):
+        page.set_viewport_size({"width": w, "height": h})
+        page.wait_for_timeout(200)
+        r = page.evaluate("()=>{say('A message to see where it lands');const a=$('status').firstChild.getBoundingClientRect(),b=$('spBar').getBoundingClientRect();return [a.top,a.bottom,b.top,b.bottom]}")
+        check(f"rings: a message does not cover the ring bar at {w} x {h}", r[1] <= r[2] or r[0] >= r[3], r)
+    page.set_viewport_size({"width": 809, "height": 850})
+    page.evaluate("say('');spiralSet(false);$('sym').value='p1';$('sym').onchange();")
+    check("rings: off a strip the tooltip has Curves again", "Curves" in page.evaluate("$('soften').title"))
+    # night tiles: the ring's background is the flat strip's
+    page.evaluate("()=>{$('sym').value='p111';$('sym').onchange();$('night').checked=true;spiralSet(true);redraw();draw();}")
+    night = page.evaluate("[...cv.getContext('2d').getImageData(3,3,1,1).data.slice(0,3)]")
+    check("rings: with night tiles the ring stands on the same light page as the flat strip", night == [244, 242, 238], night)
+    page.evaluate("()=>{$('night').checked=false;redraw();draw();}")
+    # Eraser and Pick on the ring
+    page.evaluate("()=>{$('view').click();panX=-150;setTool('paint');setPaintTool('pencil');setInk('#15161c');setSlider('pen',5);redraw();draw();}")
+    rg_drag(rg_at(2.7, 0.5), rg_at(3.5, 0.5))
+    n0 = page.evaluate("S.art.length")
+    paint_tool(page, "erase")
+    rg_drag(rg_at(3.1, 0.1), rg_at(3.1, 0.9))
+    check("rings: the eraser rubs out on the ring", page.evaluate("S.art.length") > n0 and page.evaluate("!!S.art[S.art.length-1].g.e"), [n0])
+    page.evaluate("setInk('#ff00ff')")
+    paint_tool(page, "pick")
+    page.mouse.click(*rg_at(1.6, 0.5))
+    page.wait_for_timeout(80)
+    check("rings: Pick takes a tile's colour from the ring", page.evaluate("ink") != "#ff00ff", page.evaluate("ink"))
+    page.evaluate("()=>{S.art=NOART;artVer++;cache=null;panX=0;setTool('push');}")
     for w, h in ((390, 844), (844, 390)):
         page.set_viewport_size({"width": w, "height": h})
         page.wait_for_timeout(200)

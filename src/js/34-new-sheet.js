@@ -11,7 +11,7 @@ shutOutside($('newWin'));
 // what comes next is a new design: keep the one on screen and let go of its entry (Undo joins it up again)
 function newDesign(){
   galleryFlush();const key=galleryKey();galleryForget(key,true);
-  if(aperOn())aper.meta.name='';else tileMeta={};
+  if(aperOn())aper.meta.name='';else{tileMeta={};spRingFresh();}
   try{galleryBase[key]=gallerySig();}catch(e){}
 }
 function newPlain(kind){
