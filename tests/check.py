@@ -3476,7 +3476,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     tile = "JSON.stringify([S.sym,S.s,S.h])"
     # every control has a tooltip: on itself, or on the label or slider row around it (not the artwork itself)
     bare = page.evaluate("""()=>[...document.querySelectorAll('button,input,select,canvas')].filter(el=>{
-      if(el.type==='file'||el.hidden||el.closest('[hidden],#breed,#keys')||el.id==='c'||el.id==='ac'||el.id==='acOver'||el.id==='threadCv')return false;
+      if(el.type==='file'||el.hidden||el.closest('[hidden],#breed,#keys')||el.id==='c'||el.id==='ac'||el.id==='acOver'||el.id==='threadCv'||el.id==='hpCv')return false;
       return !(el.title||(el.closest('label,.sl,[title]')||{}).title);}).map(el=>el.id||el.dataset.tool||el.dataset.paint||el.textContent.trim().slice(0,20))""")
     check("every control has a tooltip", not bare, bare[:6])
     panels = {}
