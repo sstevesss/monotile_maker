@@ -15,15 +15,15 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 2. **I15 step 1, a Text tool: built, picky-artist pass and one fix pass done 2026-12-22, all 1,956 checks passed, pushed 2026-12-22.** CODE-NOTES "I15 step 1". Weak: Fit tile uses the tile's surrounding rectangle; Round looks like Plain on Windows; Text is hard to find on a phone. **Next: strips, below.**
 
 ## In hand (2026-12-23)
-- **PAUSED for the night, 2026-12-23 (owner: "pause at next point, im going to bed"). Pick up here:**
-  1. **Tour (phase 24):** built and the newcomer's 13 findings fixed, committed on this computer, NOT pushed. Next: all of `check.py`, then push.
+- **Order now (2026-12-24):**
+  1. **Tour (phase 24):** built and the newcomer's 13 findings fixed, pushed 2026-12-24.
   2. **"Your picture" (phase 19c):** planned only, `reviews/19c-your-picture-plan.md`. Build after the tour.
   3. Owner, 2026-12-23: "push them both live once the checks pass" (each after its own fix pass and full checks).
 - **Strips step 2, all seven kinds: pushed 2026-12-23** (the owner, before going to work: "just push stuff as you deem fit"); the owner has not tried it yet. Picky look and fix pass done; full checks 2,183 passed (two parts needed their second run: a loaded computer). To try: Repeat, Strips; push tops; paint a letter; Fit after a tall spike. Weak: three long Carve strokes can cut Sidle and Spinning jump into islands; on a sideways phone a strip's top opens under the bars.
 - **R4a, every pen point and tiles without hairlines: built, tried by the owner ("looks great!") and pushed 2026-12-23.** Full checks 2026-12-23: 1,977 passed, 2 failed; both were the intended change at tile edges (old paintings: no changed pixel further than 1.5 px from an outline; reference re-recorded, the filled-tile limit reworded) and both parts pass now. The never-repeating editor keeps its hairline (CODE-NOTES R4a).
   To try: draw fast curves and straight lines with the pencil, Rope and vine; zoom in where tiles meet.
 - **Strips with no height limit: built and pushed 2026-12-23 (owner: "Push them live"); full checks 2,277 passed** (plan `reviews/18d-strips-height-plan.md`, CODE-NOTES "Phase 18d, strips with no height limit"). Picky look and fix pass done. To try: Strips, Hop, one long drag up; Fit; push again; paint the tip; Undo. Weak: repeated pushes on one tip make thin ragged spikes; one Smooth step shortens thin spikes a lot.
-- **First-time tour (phase 24): built 2026-12-23, fix pass 2026-12-24, on this computer only, not pushed** (plan `reviews/24-tour-plan.md`, list `reviews/24-tour-fixes.md`, CODE-NOTES "Phase 24"). Needs: full checks, the owner's try. Not tried: a real phone, a screen reader.
+- **First-time tour (phase 24): built 2026-12-23, fix pass and pushed 2026-12-24 (owner: "push them both live once the checks pass"); full checks 2,641 passed** (plan `reviews/24-tour-plan.md`, list `reviews/24-tour-fixes.md`, CODE-NOTES "Phase 24"). The owner has not tried it yet. Not tried: a real phone, a screen reader.
 - **Planned, not started (owner, 2026-12-22):** the lightning review, `reviews/R4b-lightning-review-plan.md`; before phase 21 (owner agreed 2026-12-23).
 
 ## Waiting for the owner (2026-12-22, all merged on `main`, no app code)

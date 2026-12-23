@@ -127,7 +127,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | I16b | Gradients opened again: an older gradient gets its handles and colours back (double-click it with Select, or Edit gradient on the Select bar), edited where it lies | S | Owner 2026-12-21: "can we ever click off a gradient then reclick it to edit it as if it were freshly created again?" Built and pushed 2026-12-21 (CODE-NOTES "I16b"). A double-click with Fill was left out: its first click already makes a new fill |
 | 22 | Bauble kit: the Ball view saved as a flat cut-and-fold sheet (see "Added 2026-12-21" below) | M-L, research first | Added 2026-12-21 (owner). Not started. Later: after phase 21 |
 | 23 | Platonic solids: the Ball view's idea on a tetrahedron, cube, octahedron, dodecahedron and icosahedron (see "Added 2026-12-22" below) | M-L, scope first | Added 2026-12-22 (owner). Not started. Alongside phase 22 (owner agreed 2026-12-23) |
-| 24 | First-time tour: a short walk through a few features, one lit-up button at a time (see "Added 2026-12-23" below) | M | Added 2026-12-23 (owner). Not started. Suggested place: just before phase 20 |
+| 24 | First-time tour: a short walk through a few features, one lit-up button at a time (see "Added 2026-12-23" below) | M | Added 2026-12-23 (owner). Built and pushed 2026-12-24 |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
 agreed on 2026-12-04. Notes per phase are added below as each one finishes.
@@ -314,7 +314,7 @@ Owner: "new idea to add to roadmap, ball mode but with platonic solids".
 
 ## Added 2026-12-23 (owner)
 ### Phase 24: First-time tour (M)
-**Status (2026-12-23): built, not pushed.** Plan `reviews/24-tour-plan.md`.
+**Status: built, pushed 2026-12-24.** Plan `reviews/24-tour-plan.md`.
 
 The owner's words: "First-time experience that walks through a few features: Switching patterns; Trying curved mode; Easy to turn off". And: "maybe it focuses on the thing it wants the user to click via a spotlight or visually blurring everything else".
 

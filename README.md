@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      █████████████████░░░  67 of 76 phases (88%)
+Overall      █████████████████░░░  68 of 76 phases (89%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens      done
 ✅ Palettes, matching edges, My designs, share links, export         done
@@ -47,12 +47,12 @@ Overall      █████████████████░░░  67 of
 ⬜ A livelier Circle Limit disc                                      planned
 🔶 Bauble kit: the ball laid flat to cut and fold                    ready to build
 ⬜ Platonic solids: the pattern on a cube, a pyramid and friends      planned
-⬜ A first-time tour of a few features                                planned
+✅ A first-time tour of a few features                                done
 ✅ A finer triangle grid (12 straight directions)                    done
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-23 (hidden 3D pictures live). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-24 (the first-time tour live). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
