@@ -35,7 +35,7 @@ Overall      █████████████████░░░  65 of
 ✅ Spiral view: one centre, two centres or rings                     done
 ✅ Circle Limit disc and ball                                        done
 ✅ Further reading: credit for the ideas used                        done
-🔶 Strip patterns, with a free top and bottom                        all seven kinds (rings later)
+🔶 Strip patterns, with a free top and bottom                        all seven, any height (rings later)
 ✅ Gradients easier to colour (pick an end, then any colour)        done
 ✅ Old gradients opened again to edit (double-click, Edit gradient) done
 ✅ A Text tool with everyday fonts                                   done (letters as outlines later)
@@ -52,7 +52,7 @@ Overall      █████████████████░░░  65 of
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-23 (all seven kinds of strip; a first-time tour added to the plan). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-23 (strips with no height limit; a first-time tour added to the plan). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
