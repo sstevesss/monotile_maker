@@ -3,6 +3,19 @@
 Start here in a new conversation. `CLAUDE.md` is loaded by itself and has the rules; this file says where things stand and what is next.
 Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words, decisions, phases; finished ones in `ROADMAP-DONE.md`), `reviews/` (plans).
 
+## Cloud work over the holidays: bring this computer in line first (updated 2026-12-25)
+Kyle worked from a phone while away, so GitHub is ahead of the copy on the home computer. **For the local Claude Code session; delete this section once done.** This is the full list; the same section on the first branch below is older.
+- **Branch `claude/project-thread-jsyd3e` (this one), from `main` at `6264b63`: three repairs, app code.** Smooth step keeps two tiles their size, shorter share links, glow and soft edges on iPhone. CODE-NOTES "Three repairs from the second maths search".
+  Changed: `src/` (08b, 08g, 11, 20, 31, page.html), `index.html`, `tests/` (check.py, three fingerprint files), README and notes. Waiting for Kyle to try it and say yes; do not push it to `main` before that.
+- **Branch `claude/project-thread-fs8sop` (PR 1), from the same commit: the lightning review (R4b), notes and pictures only.** Kyle chose to leave it unmerged: ask before merging. Both branches change this section of `HANDOVER.md`: keep this one.
+- `git log --oneline 6264b63..origin/main` shows whether either has been merged since, and anything else that landed.
+- **How to sync without losing local work:**
+  1. `git status` and `git stash list`, then `git fetch origin`, then `git log --oneline origin/main..main` (commits only on this computer) and `git log --oneline main..origin/main` (commits only on GitHub).
+  2. Nothing uncommitted and no local-only commits: `git switch main`, `git pull --ff-only`.
+  3. Uncommitted work: commit it on a branch of its own first. Local-only commits on `main`: `git merge origin/main`, and tell Kyle what was merged.
+  4. Never `git reset --hard`, `git clean` or force-push to get in line. `research articles/` is meant to be only on this computer: leave it and never commit it.
+  5. If a merge touched `src/`, run `python build.py` and the checks.
+
 ## Where things stand
 - **Everything is on `main` and live** on GitHub Pages, R4a included (pushed 2026-12-23).
 - **Live this weekend:** photos in tiles; the **Curved** view (one centre, two centres, rings, ball, Circle Limit disc); **Further reading**; **strips, step 1** (Hop and Step, with a free top and bottom).

@@ -12907,7 +12907,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
     rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();
       const out={open:w.open,title:$('readTitle').textContent,n:a.length,bad:a.filter(x=>!x.href.startsWith('https://')||x.target!=='_blank'||!x.rel.includes('noopener')).length,hrefs:a.map(x=>x.getAttribute('href')),fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};return out;}""")
-    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 17 and rd["bad"] == 0 and rd["fits"], rd)
+    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 19 and rd["bad"] == 0 and rd["fits"], rd)
     page.keyboard.press("Escape")
     check("Esc closes it", page.evaluate("!$('readWin').open"))
     ways = page.evaluate("""()=>{const out=[];for(const s of ['[data-menu=read]','#more [data-cmd=read]','#repNoteRead','#spInfo']){const b=document.querySelector(s);b.click();out.push([s,$('readWin').open,!!b.title]);$('readWin').close();}return out;}""")
@@ -15224,6 +15224,69 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         check(f"no hairlines between tiles ({name}): no see-through dot, every dot close to its mix of the two colours (no tile fattened), none brighter than both",
               all(g["alpha"] >= 235 and g["off"] <= 80 and g["bright"] <= 40 for g in got) and sum(g["edges"] for g in got) > 500, got)
     check("no errors in the browser console (no hairlines)", not errors, errors[:3])
+
+    # ----- the three repairs, Smooth step with two tiles: both keep their size, in every kind of repeat
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(500)
+    sm = page.evaluate("""()=>{const R=[],done=new Set();let t=11;const r=()=>(t=(t*16807)%2147483647)/2147483647;
+      for(const g of GRIDS)for(const sym of Object.keys(g.groups)){const a=g.groups[sym](g.sizes[0]);if(a.fixed||a.strip||a.plain||done.has(sym))continue;done.add(sym);
+        fresh(g.sizes.includes(32)?32:g.sizes[1],sym,2);refresh();const M=screen();
+        for(let i=0;i<6;i++){const keep=copy(S),f=[r()*S.N,r()*S.N];push(f,[f[0]+(r()-.5)*S.N*.5,f[1]+(r()-.5)*S.N*.5],copy(S),50,M);if(!tidy())load(keep);}
+        const had=tileSizes()[1],edge=()=>shapes().length&&[0,1].reduce((n,s)=>{const own=new Set(tilePixels(s).map(c=>c.join()));for(const c of tilePixels(s))for(const [dx,dy] of GRID.steps(...c))if(!own.has((c[0]+dx)+','+(c[1]+dy)))n++;return n;},0),e0=edge();
+        let off=0,torn=0,n=0,last='';for(;n<40;n++){soften();const now=JSON.stringify([S.s,S.h]);if(now===last)break;last=now;off=Math.max(off,Math.abs(tileSizes()[1]-had));if(!whole())torn++;}
+        R.push([sym,had,off,torn,n,e0,edge()]);}
+      return R;}""")
+    check("Smooth step with two tiles: both keep their size to within one cell over up to 40 steps, in all 27 kinds, and never tear", len(sm) == 27 and all(x[2] <= 1 and x[3] == 0 for x in sm), [x for x in sm if x[2] > 1 or x[3]] or len(sm))
+    check("... it comes to rest, and the edges end up shorter", all(x[4] < 40 for x in sm) and all(x[6] <= x[5] for x in sm) and sum(x[6] for x in sm) < 0.9 * sum(x[5] for x in sm), [x for x in sm if x[4] >= 40 or x[6] > x[5]] or [sum(x[5] for x in sm), sum(x[6] for x in sm)])
+    check("no errors in the browser console (smooth step, two tiles)", not errors, errors[:3])
+
+    # ----- the three repairs, share links: number lists packed as steps; nothing lost, old links still open, damaged ones refused
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(500)
+    ln = page.evaluate("""async()=>{const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort()):x);
+      const out={n:0,wrong:[],oldWrong:[],dropped:[],now:0,before:0};
+      for(const st of [...STARTERS,...HOLIDAYS].filter(s=>s.d&&s.d.art)){openFile(JSON.stringify(starterSave(st)),'x');const l=await shareLink(),t=l.url.split('#d=')[1],d=project('none');
+        out.n++;if(l.dropped)out.dropped.push(st.name);
+        const read=async t=>{const w=JSON.parse(await linkUnsqueeze(t));w.design=expandDesign(w.design);return canon(w.design);},want=canon(JSON.parse(JSON.stringify(d.design)));
+        // (a link as they were made before: the plain JSON, squeezed)
+        const old=await linkSqueeze(JSON.stringify({app:d.app,v:d.v,mode:d.mode,design:compactDesign(d.design),meta:{name:''}}));
+        if(await read(t)!==want)out.wrong.push(st.name);if(await read(old)!==want)out.oldWrong.push(st.name);out.now+=t.length;out.before+=old.length;}
+      return out;}""")
+    check("share links: every ready painted design comes back exactly from its link, and from a link made the old way", ln["n"] > 15 and not ln["wrong"] and not ln["oldWrong"], ln)
+    check("... the links are at least 30% shorter than the old way, and none has to leave its painting out", ln["now"] < 0.7 * ln["before"] and not ln["dropped"], [ln["before"], ln["now"], ln["dropped"]])
+    lf = page.evaluate("""async()=>{let t=5,bad=0;const r=()=>(t=(t*16807)%2147483647)/2147483647;
+      for(let i=0;i<300;i++){const q=i%9,m=10**q,L=Array.from({length:1+(r()*60|0)},()=>i%10===9?r()*1e12:Math.round((r()-.5)*2000*m)/m),o={a:L,b:[{p:L,t:'~\\u0000 é'},[L,L]],c:null,d:[1,'x',3,4,5,6,7,8,9]};
+        if(await linkUnsqueeze(await linkSqueeze(...linkPack(o)))!==JSON.stringify(o))bad++;}
+      const by=new Uint8Array(await new Blob(linkPack({p:[1.5,2,3,4,5,6,7,8.25,9]})).arrayBuffer()),z=by.indexOf(0);let slipped=0;
+      for(let i=z+1;i<by.length;i++){try{linkUnpack(by.subarray(0,i));slipped++;}catch(e){}}
+      for(const more of [[...by,1],[...by.subarray(0,z+1),255,255,255,255,255,255,255,255,255,9]]){try{linkUnpack(Uint8Array.from(more));slipped++;}catch(e){}}
+      return [bad,slipped];}""")
+    check("share links: 300 made-up lists of every size and fineness come back exactly; a cut or padded list is refused", lf == [0, 0], lf)
+    check("no errors in the browser console (share links packed)", not errors, errors[:3])
+
+    # ----- the three repairs, blur by hand: where the browser has no canvas blur (Safari, iPhone), glow, shine and soft edges look the same
+    BLUR_ART = """()=>{fresh(32,'p4',1);setSlider('zoom',45);const line=(y,c,x)=>({s:0,T:I,g:{k:'line',c,w:1.6,p:Array.from({length:24},(_,i)=>[4+i,y+3*Math.sin(i/4)]).flat(),...x}});
+      const kinds={neon:{fx:'n',fs:.5},melted:{fx:'n',fs:.9,fc:.2},metal:{fx:'m',fs:.7,w:3},soft:{sf:1,w:3},both:{fx:'n',sf:.5,op:.6},rainbow:{sf:.8,w:4,mg:'rainbow'}},out={};
+      guides=false;for(const [n,x] of Object.entries(kinds)){S.art=[line(12,'#ff2090',x),line(22,'#2060ff',x)];refresh();draw();out[n]=ctx.getImageData(cv.width/2-150,cv.height/2-150,300,300).data.reduce((s,v)=>s+String.fromCharCode(v),'');}
+      return out;}"""
+    page.evaluate("localStorage.clear()")
+    bl = []
+    for take in (None, "delete CanvasRenderingContext2D.prototype.filter"):
+        bp = page.context.browser.new_page(viewport={"width": 900, "height": 800})
+        bp.on("pageerror", lambda e: errors.append(str(e)))
+        bp.add_init_script("window.noIdeaTip=1;try{localStorage.setItem('monotile-hello','seen')}catch(e){};" + (take or ""))
+        bp.goto((ROOT / "index.html").as_uri())
+        bp.wait_for_timeout(500)
+        bl.append([bp.evaluate("CAN_FILTER"), bp.evaluate(BLUR_ART)])
+        bp.close()
+    far = {}
+    for n, a in bl[0][1].items():
+        d = [abs(ord(x) - ord(y)) for x, y in zip(a, bl[1][1][n])]
+        far[n] = [max(d), round(sum(d) / len(d), 2)]
+    check("blur by hand: Neon, melted Neon, Metallic, soft edges and both together match the browser's own blur closely", bl[0][0] and not bl[1][0] and all(m <= 40 and avg <= 2.5 for m, avg in far.values()), far)
+    check("no errors in the browser console (blur by hand)", not errors, errors[:3])
 
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re

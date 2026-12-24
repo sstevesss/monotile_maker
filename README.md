@@ -125,6 +125,8 @@ The people below did the hard thinking. They have no part in this project, and a
 - [The Smooth Power of the “Neandertal Method”](https://arxiv.org/abs/2507.07569), Aaron Montag, Tim Reinhardt and Jürgen Richter-Gebert, 2025. A simple way to do it well, dot by dot.
 - [Displaying 3D Images: Algorithms for Single-Image Random-Dot Stereograms](https://researchcommons.waikato.ac.nz/handle/10289/47), Harold W. Thimbleby, Stuart Inglis and Ian H. Witten, IEEE Computer 27(10), 1994. How to make a picture that hides a shape, by joining the two points that the eyes see as one. Our Hidden 3D picture builds on this.
 - [A Threshold Selection Method from Gray-Level Histograms](https://doi.org/10.1109/TSMC.1979.4310076), Nobuyuki Otsu, IEEE Transactions on Systems, Man, and Cybernetics 9(1), 1979, 62-66. A neat way to part a picture in two. Finding the shape in Your picture builds on this.
+- [Auction Dynamics: A Volume Constrained MBO Scheme](https://ww3.math.ucla.edu/camreport/cam17-23.pdf), Matt Jacobs, Ekaterina Merkurjev and Selim Esedoğlu, Journal of Computational Physics 354, 2018. Smoothing shapes without letting one swallow another. Smooth step with two tiles builds on this.
+- [Bandwidth-Efficient Rendering](https://community.arm.com/cfs-file/__key/communityserver-blogs-components-weblogfiles/00-00-00-20-66/siggraph2015_2D00_mmg_2D00_marius_2D00_notes.pdf), Marius Bjørge, SIGGRAPH 2015 course notes. A quick way to blur: shrink the picture and enlarge it again. The glow on iPhones and iPads builds on this.
 
 **If you want to know more**
 - [Escher in The Palace](https://www.escherinhetpaleis.nl/en/about-escher/escher-today), a museum in The Hague. About M. C. Escher, whose fish, birds and Circle Limit prints made patterns like these famous.

@@ -1,6 +1,6 @@
 // ---------- share by link ----------
 // A link carries the whole design after '#', which browsers never send to the server:  page#d=<text>
-// <text> is base64url of the deflate-compressed JSON of the v3 wrapper (meta: the name only). Tile designs are
+// <text> is base64url of the deflate-compressed JSON of the wrapper (meta: the name only), its long lists of numbers packed (linkPack). Tile designs are
 // stored compactly, as the starters are (compactDesign / expandDesign, marked c:1). A painting that makes the link
 // longer than LINK_MAX characters is left out (the shape, colours and view still go), and the page says so.
 const LINK_MAX=8000,LINK_READ_MAX=400000,LINK_TEXT_MAX=20e6;
@@ -25,8 +25,46 @@ function expandDesign(d){
 }
 const linkB64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
-async function linkSqueeze(text){
-  const st=new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+// ----- lists of numbers in a link. A stroke is hundreds of points close together, so its list is written as the small steps from point
+// to point, in whole hundredths (or whatever the list needs), as bytes after the JSON with a 0 byte between (JSON never holds one).
+// In the JSON the list leaves {"~":1}. Only lists that come back exactly the same are written this way; links made before
+// (2026-12-25) hold plain JSON and open as ever. Each list: how many numbers, 2*(decimal places)+(1 if they are x,y pairs), the steps.
+const LINK_NUMS_MIN=8,LINK_NUMS_MAX=2e6;
+function stepsOf(v){
+  let q=0;for(;q<7;q++){const m=10**q;if(v.every(x=>Math.abs(x)<1e8&&Math.round(x*m)/m===x))break;}if(q===7)return null;
+  const m=10**q,put=(by,n)=>{while(n>127){by.push(n%128|128);n=Math.floor(n/128);}by.push(n);};let best=null;
+  for(const dim of v.length%2?[1]:[2,1]){
+    const by=[];put(by,v.length);put(by,2*q+dim-1);
+    for(let i=0;i<v.length;i++){const d=Math.round(v[i]*m)-(i<dim?0:Math.round(v[i-dim]*m));put(by,d<0?-2*d-1:2*d);}
+    if(!best||by.length<best.length)best=by;
+  }
+  return best;
+}
+function linkPack(o){
+  const out=[];
+  const walk=v=>{
+    if(!v||typeof v!=='object')return v;
+    if(Array.isArray(v)){if(v.length>=LINK_NUMS_MIN&&v.every(x=>typeof x==='number')){const by=stepsOf(v);if(by){out.push(by);return {'~':1};}}return v.map(walk);}
+    return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,walk(x)]));
+  };
+  const text=JSON.stringify(walk(o));return out.length?[text,Uint8Array.of(0),...out.map(b=>Uint8Array.from(b))]:[text];
+}
+// the JSON text with its lists put back; throws if the bytes do not fit it
+function linkUnpack(bytes){
+  const cut=bytes.indexOf(0),dec=new TextDecoder();if(cut<0)return dec.decode(bytes);
+  let at=cut+1,all=0;const bad=()=>{throw new Error('bad');};
+  const get=()=>{let n=0,f=1;for(;;){if(at>=bytes.length||f>2**49)bad();const b=bytes[at++];n+=(b&127)*f;if(b<128)return n;f*=128;}};
+  const o=JSON.parse(dec.decode(bytes.subarray(0,cut)),(k,v)=>{
+    if(!v||v['~']!==1)return v;
+    const n=get(),how=get(),dim=how%2+1,m=10**(how>>1),w=[];if(how>13||n>bytes.length-at||(all+=n)>LINK_NUMS_MAX)bad();
+    for(let i=0;i<n;i++){const e=get();w.push((i<dim?0:w[i-dim])+(e%2?-(e+1)/2:e/2));}
+    return w.map(x=>x/m);
+  });
+  if(at!==bytes.length)bad();return JSON.stringify(o);
+}
+// parts: texts and bytes, joined
+async function linkSqueeze(...parts){
+  const st=new Blob(parts).stream().pipeThrough(new CompressionStream('deflate-raw'));
   return linkB64(new Uint8Array(await new Response(st).arrayBuffer()));
 }
 // the text of a link, refusing anything that would unpack to more than LINK_TEXT_MAX bytes
@@ -35,15 +73,15 @@ async function linkUnsqueeze(t){
   const s=atob(t.replace(/-/g,'+').replace(/_/g,'/')),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
   const r=new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),parts=[];let n=0;
   for(;;){const {done,value}=await r.read();if(done)break;n+=value.length;if(n>LINK_TEXT_MAX){r.cancel();throw new Error('big');}parts.push(value);}
-  return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+  return linkUnpack(new Uint8Array(await new Blob(parts).arrayBuffer()));
 }
 // a link to what is on screen: {url, dropped (the painting was left out), long (over LINK_MAX even so)}
 async function shareLink(){
   const ap=aperOn(),w0=ap?aper.save():project('none'),photos=ap?0:picIdsOf(S.art).size;
   const w={app:w0.app,v:w0.v,mode:w0.mode,design:ap?w0.design:compactDesign(w0.design),meta:{name:w0.meta.name||''}};
-  let t=await linkSqueeze(JSON.stringify(w)),dropped=false;
+  let t=await linkSqueeze(...linkPack(w)),dropped=false;
   if(t.length>LINK_MAX&&!ap&&(w.design.paint.some(Boolean)||w.design.art)){
-    const {art,...rest}=w.design;w.design={...rest,pal:[],paint:[null,null]};t=await linkSqueeze(JSON.stringify(w));dropped=true;
+    const {art,...rest}=w.design;w.design={...rest,pal:[],paint:[null,null]};t=await linkSqueeze(...linkPack(w));dropped=true;
   }
   return {url:location.href.split('#')[0]+'#d='+t,dropped,photos,long:t.length>LINK_MAX};
 }

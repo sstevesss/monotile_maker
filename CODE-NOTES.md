@@ -1136,8 +1136,21 @@ A seventh choice under Hide (`hide:'picture'`): a picture from the person (Choos
 
 ## Further reading (I14, 2026-12-20)
 `#readWin` in `src/page.html` (plain markup, no data table): "Ideas this app builds on" (only what was really used) and "If you want to know more". Opened by `readOpen()` (35): the menu (`data-menu=read`), the phones' Menu and Find anything (`read`), the note on the Repeat cards (`#repNoteRead`) and the small i in the Curved
-bar (`#spInfo`, hidden at 700 px and narrower). In `MOVERS`. README has the same list: change both together (the check part `further reading` compares the links and counts 16). Every name, year and link was opened on 2026-12-20; the thesis title is the one on its title page ("Creation of...", the library record says "Creating").
+bar (`#spInfo`, hidden at 700 px and narrower). In `MOVERS`. README has the same list: change both together (the check part `further reading` compares the links and counts 19). Every name, year and link was opened on 2026-12-20; the thesis title is the one on its title page ("Creation of...", the library record says "Creating").
 A new idea used in the app gets an entry here (rule in CLAUDE.md).
+
+## Three repairs from the second maths search (2026-12-25, cloud)
+Check parts: "the three repairs, ..." (three of them).
+**Smooth step with two tiles (11).** The old rule let the bigger tile eat the smaller (up to a third of it in trials). Now, for `S.count===2`, each cell gets `lean` (its best vote from a copy of tile B minus the best from a copy of tile A)
+and `softenPair` gives B as many cells from the top of that ranking as it had. `tidy()` can move cells across, so the number asked for is corrected up to 5 times. When a step cuts a narrow neck, tidying would hand over everything beyond it:
+`cutNecks` lists the cells taken beside each loose bit, they are held as they were, and the step is tried again (up to 12 rounds). Accepted within 1% of the tile's cells; else the "torn" sentence. Measured, 27 kinds x 4 random starts: size exact in 107, one cell out in 1.
+One tile, strips and the fixed shapes: unchanged. Two-tile fingerprints re-recorded on purpose (only labels with two tiles changed). Source: Jacobs, Merkurjev and Esedoglu 2018 (read at the preprint: for two phases a sort does it).
+**Share links (31).** `linkPack(o)` takes every list of 8 or more plain numbers out of the JSON, leaves `{"~":1}` and writes it after a 0 byte as whole-number steps (varints; decimals 0 to 6, single or x,y pairs, whichever is shorter). A list that would not come back exactly stays
+in the JSON. `linkUnpack` (inside `linkUnsqueeze`, which still returns JSON text) puts them back and refuses bytes that do not fit. No 0 byte = an old link, read as before. Codes for brushes, palettes and gradients (33) are still plain. A page from before this change
+says a new link is damaged. Ready designs: 38% shorter on average; Easter eggs now fits.
+**Blur without canvas `filter` (08b).** Safari has it switched off, so Neon, Metallic and soft edges were drawn plain there (`SOFT_OK`, gone). All blurs go through `blurLay(c,src,box,...px)`: the browser's own where `CAN_FILTER`, else `handBlur` (halve n times, a small bell curve by
+`lighter` draws, double back; only `drawImage`). Within 6 of 255 of a true bell curve in Chromium and in WebKitGTK. A new effect that blurs must use `blurLay`, never `c.filter`. (Follow the thread, 08f, still sets `filter`; without it its glow is only a little less soft.)
+**Trying a Safari-type browser in the cloud container:** `apt-get install webkit2gtk-driver xvfb`, then WebKitWebDriver with MiniBrowser `--automation`. The same engine family as Safari, not the same drawing library or an iPhone.
 
 ## Every pen point, and tiles without hairlines (R4a; plan `reviews/R4a-pen-points-and-seams-plan.md`)
 **Pen points.** Freehand lines (pencil, eraser, vine, pattern brush), never-repeating doodles (27e) and the brush window's freehand

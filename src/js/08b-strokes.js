@@ -26,8 +26,8 @@ const r3=v=>Math.round(v*1000)/1000;
 // how see-through a stroke is laid on: its ink's own see-through times its opacity
 const opOf=g=>(g.gr?1:alphaOf(g.c))*(g.op||1);  // a gradient carries each colour's own see-through in its stops
 // soft edge: the solid core is SOFT_CORE narrower at full softness, blurred by SOFT_BLUR of the width (canvas blur is a
-// standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
-const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
+// standard deviation), so it reaches about (1+sf) times the width across
+const SOFT_CORE=0.5,SOFT_BLUR=0.25;
 const softCore=g=>g.sf?1-SOFT_CORE*g.sf:1;
 const reachW=(g,w)=>rawReach(g,w)+fxReach(g,w);
 const rawReach=(g,w)=>g.mg?(g.mg==='pat'?w*2.1*pbReach(g.pb)*Math.max(1,g.pl||1):w*3.6*Math.max(1,g.ls||1)):g.sf?w*(1+g.sf):w;
@@ -319,12 +319,50 @@ function neonCore(g,live){
 // bright middle melt into the glow; at 0 only light is left, for glowing dots and bars. Blurs in canvas pixels, 0 when crisp.
 const fxMelt=(m,g)=>g.fx==='n'&&g.fc!==undefined?(1-g.fc)*fxSize(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c)):0;
 const MELT=0.34,MELT_CORE=0.24;
+// ----- blurring. Safari (every browser on an iPhone or iPad) keeps the canvas's own blur switched off, so there the blur is made by hand.
+const CAN_FILTER=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
+// lay src's box b, blurred, onto c (identity transform; its alpha and blend apply). px: the blurs in canvas pixels, one after the other
+function blurLay(c,src,b,...px){
+  px=px.filter(p=>p>0);
+  if(!px.length||CAN_FILTER){c.filter=px.map(p=>`blur(${p}px)`).join(' ')||'none';c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';return;}
+  handBlur(c,src,b,Math.hypot(...px));
+}
+// The blur by hand: the picture is halved n times, blurred a little while small, and doubled back up. Halving first and doubling back
+// is the idea of the "dual filter" in Marius Bjorge, Bandwidth-Efficient Rendering (SIGGRAPH 2015 course notes, Arm); the small
+// blur in the middle is a plain bell curve, sized so that the whole comes to s. Each halving and doubling blurs a little by itself:
+// together (4^n-1)/3 square pixels, taken off here. Only drawImage is used, so the graphics chip does the work.
+const blurCvs=[];
+function blurCanvas(i,w,h){
+  const cv=blurCvs[i]||(blurCvs[i]=document.createElement('canvas'));w=Math.ceil(w)+1;h=Math.ceil(h)+1;
+  if(cv.width<w||cv.height<h){cv.width=Math.max(w,cv.width);cv.height=Math.max(h,cv.height);}
+  const x=cv.getContext('2d');x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,w,h);x.imageSmoothingEnabled=true;return x;
+}
+const blurTaps=new Map();
+// the bell curve as [offset, share] pairs; two neighbouring pixels are fetched by one draw placed between them
+function bellTaps(s){
+  s=Math.round(s*50)/50;let t=blurTaps.get(s);if(t)return t;
+  const R=Math.ceil(3*s),w=i=>Math.exp(-i*i/(2*s*s));t=[[0,w(0)]];
+  for(let i=1;i<=R;i+=2){const a=w(i),b=i<R?w(i+1):0,o=i+b/(a+b);t.push([o,a+b],[-o,a+b]);}
+  const sum=t.reduce((n,e)=>n+e[1],0);t=t.map(e=>[e[0],e[1]/sum]);blurTaps.set(s,t);return t;
+}
+function handBlur(c,src,b,s){
+  const n=Math.max(0,Math.floor(Math.log2(s/1.15))),W=b[2],H=b[3],k=2**n,small=Math.sqrt(Math.max(0.01,(s*s-(k*k-1)/3)/(k*k))),taps=bellTaps(small);
+  let from=src,fx=b[0],fy=b[1],w=W,h=H;
+  for(let i=1;i<=n;i++){const x=blurCanvas(i,w/2,h/2);x.drawImage(from,fx,fy,w,h,0,0,w/2,h/2);from=x.canvas;fx=fy=0;w/=2;h/=2;}
+  const t=blurCanvas(0,w,h);t.globalCompositeOperation='lighter';
+  for(const [o,a] of taps){t.globalAlpha=a;t.drawImage(from,fx,fy,w,h,o,0,w,h);}
+  const u=blurCanvas(n||1,w,h);u.globalCompositeOperation='lighter';
+  for(const [o,a] of taps){u.globalAlpha=a;u.drawImage(t.canvas,0,0,w,h,0,o,w,h);}
+  from=u.canvas;
+  for(let i=n-1;i>0;i--){const x=blurCanvas(i,w*2,h*2);x.drawImage(from,0,0,w,h,0,0,w*2,h*2);from=x.canvas;w*=2;h*=2;}
+  c.imageSmoothingEnabled=true;c.drawImage(from,0,0,w,h,b[0],b[1],W,H);
+}
 // lay a Neon stroke's bright middle on c (set to B-space): draw(ctx) draws it; melted, it goes through scratch canvas t
 function coreLay(c,t,m,g,b,a,draw){
   const px=fxMelt(m,g)*MELT_CORE;
   if(!px||!b){c.save();c.globalAlpha=a;draw(c);c.restore();return;}
   const x=t.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(b[0],b[1],b[2],b[3]);x.setTransform(m);draw(x);
-  c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=a;c.filter=`blur(${px.toFixed(2)}px)`;c.drawImage(t,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';c.restore();
+  c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=a;blurLay(c,t,b,+px.toFixed(2));c.restore();
 }
 const bandPats=new Map();let fxCanvas=null;
 // diagonal bands, period P canvas pixels: dark, a bright streak, clear, a softer shade (alpha from the shine)
@@ -344,7 +382,7 @@ function envRec(g,k){const o={k:'line',p:g.p,w:g.w*k,c:solidOf(g.c)};if(g.ws)o.w
 let glowCv=null;
 function glowPass(c,src,b,px){
   const d=Math.min(8,Math.max(1,px/4));
-  if(d<1.5){c.filter=`blur(${px.toFixed(2)}px)`;c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';return;}
+  if(d<1.5||!CAN_FILTER){blurLay(c,src,b,+px.toFixed(2));return;}   // (the blur by hand shrinks the picture itself)
   const w=Math.ceil(b[2]/d)+2,h=Math.ceil(b[3]/d)+2;
   if(!glowCv)glowCv=document.createElement('canvas');
   if(glowCv.width<w||glowCv.height<h){glowCv.width=Math.max(w,glowCv.width);glowCv.height=Math.max(h,glowCv.height);}
@@ -354,14 +392,14 @@ function glowPass(c,src,b,px){
 }
 // lay src's box b (canvas pixels) onto c (identity transform) with the stroke's effect; live: the lighter glow while drawing
 function fxLay(c,src,m,g,b,live,soft){
-  const blurS=soft?`blur(${softPx(m,g)}px) `:'',a0=c.globalAlpha;
+  const blurS=soft?softPx(m,g):0,a0=c.globalAlpha;
   if(g.fx==='n'){
     const R=fxGlow(m,g),melt=fxMelt(m,g)*MELT;
     for(const [k,al] of fxPasses(g,live)){c.globalAlpha=a0*al;glowPass(c,src,b,R*k);}
-    c.filter=(blurS+(melt?`blur(${melt.toFixed(2)}px)`:''))||'none';c.globalAlpha=a0;c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);
+    const lay=()=>blurLay(c,src,b,blurS,+melt.toFixed(2));c.globalAlpha=a0;lay();
     // (laid on again, fainter: blurring alone dims small dots)
-    if(melt){c.globalAlpha=a0*0.7*(1-g.fc);c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.globalAlpha=a0;}
-    c.filter='none';return;
+    if(melt){c.globalAlpha=a0*0.7*(1-g.fc);lay();c.globalAlpha=a0;}
+    return;
   }
   // Metallic: the bands only where the stroke is (source-atop), on a copy of its box
   if(!fxCanvas)fxCanvas=document.createElement('canvas');
@@ -371,14 +409,14 @@ function fxLay(c,src,m,g,b,live,soft){
   // the bands are fixed to the tile's own picture (so every copy shines alike), slanted
   const sc=Math.sqrt(Math.abs(m.a*m.d-m.b*m.c));pat.setTransform(new DOMMatrix([m.a/sc,m.b/sc,m.c/sc,m.d/sc,m.e,m.f]).rotate(-35));
   x.fillStyle=pat;x.fillRect(b[0],b[1],b[2],b[3]);x.globalCompositeOperation='source-over';
-  c.filter=blurS||'none';c.drawImage(fxCanvas,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';
+  blurLay(c,fxCanvas,b,blurS);
 }
 // Fill (fillAt) looks at one part of the picture: while it is set, only the (record, mirror image) pairs it says reach that part are drawn
 let drawNeed=null;
 function drawGroup(c,recs,B){
-  const g=recs[0].g,Js=innerMaps(),a=opOf(g),soft=g.sf&&SOFT_OK;
+  const g=recs[0].g,Js=innerMaps(),a=opOf(g),soft=g.sf;
   if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(c,g,comp(B,comp(J,r.T)),B,part);return;}
-  if(!g.e&&a>=1&&!soft&&!(g.fx&&SOFT_OK)){if(g.cs)drawPieces(c,g,recs,B,0,pointsOf(g));else for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(c,g,comp(B,comp(J,r.T)),B);return;}
+  if(!g.e&&a>=1&&!soft&&!g.fx){if(g.cs)drawPieces(c,g,recs,B,0,pointsOf(g));else for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(c,g,comp(B,comp(J,r.T)),B);return;}
   const W=c.canvas.width,H=c.canvas.height;
   if(!seeCanvas)seeCanvas=document.createElement('canvas');
   if(seeCanvas.width<W||seeCanvas.height<H){seeCanvas.width=Math.max(W,seeCanvas.width);seeCanvas.height=Math.max(H,seeCanvas.height);}
@@ -386,7 +424,7 @@ function drawGroup(c,recs,B){
   for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(t,g,comp(B,comp(J,r.T)),B);
   c.save();c.setTransform(1,0,0,1,0,0);
   if(g.e){c.globalCompositeOperation='destination-out';c.globalAlpha=g.op||1;}else c.globalAlpha=a;
-  if(g.fx&&SOFT_OK&&!g.e){
+  if(g.fx&&!g.e){
     const m=t.getTransform(),b=pixBox(m,g,recs,B,W,H);
     if(b)fxLay(c,seeCanvas,m,g,b,false,soft);
     c.restore();
@@ -398,7 +436,7 @@ function drawGroup(c,recs,B){
   if(soft){
     // blurred once, as a whole, over just the stroke's box (the box already reaches past the blur)
     const m=t.getTransform(),b=pixBox(m,g,recs,B,W,H);
-    if(b){c.filter=`blur(${softPx(m,g)}px)`;c.drawImage(seeCanvas,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);}
+    if(b)blurLay(c,seeCanvas,b,softPx(m,g));
   }else c.drawImage(seeCanvas,0,0,W,H,0,0,W,H);
   c.restore();
 }
@@ -724,7 +762,7 @@ function liveUpdate(e,art,i,s,B,grew){
   const sc=e.shown.getContext('2d');sc.setTransform(1,0,0,1,0,0);sc.globalAlpha=1;sc.globalCompositeOperation='source-over';
   sc.clearRect(0,0,W,H);sc.drawImage(e.canvas,0,0);
   if(g.e){sc.globalCompositeOperation='destination-out';sc.globalAlpha=g.op||1;}else sc.globalAlpha=opOf(g);
-  if(g.fx&&SOFT_OK&&!g.e){
+  if(g.fx&&!g.e){
     // P10: the stroke being drawn gets a lighter glow (one pass); the full one comes when it is let go
     const m=e.ctx.getTransform(),mine=art.slice(i).filter(r=>r.s===s);
     if(g.fx==='n'&&g.k==='line'&&!g.sf){
@@ -739,9 +777,9 @@ function liveUpdate(e,art,i,s,B,grew){
     // the bright middle shows while drawing too
     const core=g.fx==='n'?neonCore(g,true):null;
     if(core){if(g.fc!==undefined)sc.globalAlpha*=0.5+0.5*g.fc;sc.setTransform(m);for(const r of mine)for(const J of innerMaps())drawRec(sc,core,comp(B,comp(J,r.T)),B);sc.setTransform(1,0,0,1,0,0);}
-  }else if(g.sf&&SOFT_OK){
+  }else if(g.sf){
     const m=e.ctx.getTransform(),b=pixBox(m,g,art.slice(i).filter(r=>r.s===s),B,W,H);
-    if(b){sc.filter=`blur(${softPx(m,g)}px)`;sc.drawImage(e.liveCv,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);sc.filter='none';}
+    if(b)blurLay(sc,e.liveCv,b,softPx(m,g));
   }else sc.drawImage(e.liveCv,0,0);
   sc.globalAlpha=1;sc.globalCompositeOperation='source-over';
   return true;

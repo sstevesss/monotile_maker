@@ -1231,6 +1231,8 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
     <li><a href="https://arxiv.org/abs/2507.07569" target="_blank" rel="noopener" title="Opens in a new tab">The Smooth Power of the &ldquo;Neandertal Method&rdquo;</a> <span class="rdWho">Aaron Montag, Tim Reinhardt and J&uuml;rgen Richter-Gebert, 2025</span><br>A simple way to do it well, dot by dot.</li>
     <li><a href="https://researchcommons.waikato.ac.nz/handle/10289/47" target="_blank" rel="noopener" title="Opens in a new tab">Displaying 3D Images</a> <span class="rdWho">Thimbleby, Inglis and Witten, 1994</span><br>How to make a picture that hides a shape, by joining the two points that the eyes see as one. Our Hidden 3D picture builds on this.</li>
     <li><a href="https://doi.org/10.1109/TSMC.1979.4310076" target="_blank" rel="noopener" title="Opens in a new tab">A Threshold Selection Method from Gray-Level Histograms</a> <span class="rdWho">Nobuyuki Otsu, 1979</span><br>A neat way to part a picture in two. Finding the shape in Your picture builds on this.</li>
+    <li><a href="https://ww3.math.ucla.edu/camreport/cam17-23.pdf" target="_blank" rel="noopener" title="Opens in a new tab">Auction Dynamics: A Volume Constrained MBO Scheme</a> <span class="rdWho">Matt Jacobs, Ekaterina Merkurjev and Selim Esedo&#287;lu, 2018</span><br>Smoothing shapes without letting one swallow another. Smooth step with two tiles builds on this.</li>
+    <li><a href="https://community.arm.com/cfs-file/__key/communityserver-blogs-components-weblogfiles/00-00-00-20-66/siggraph2015_2D00_mmg_2D00_marius_2D00_notes.pdf" target="_blank" rel="noopener" title="Opens in a new tab">Bandwidth-Efficient Rendering</a> <span class="rdWho">Marius Bj&oslash;rge, 2015</span><br>A quick way to blur: shrink the picture and enlarge it again. The glow on iPhones and iPads builds on this.</li>
   </ul>
   <h3>If you want to know more</h3>
   <ul>
@@ -4475,8 +4477,8 @@ const r3=v=>Math.round(v*1000)/1000;
 // how see-through a stroke is laid on: its ink's own see-through times its opacity
 const opOf=g=>(g.gr?1:alphaOf(g.c))*(g.op||1);  // a gradient carries each colour's own see-through in its stops
 // soft edge: the solid core is SOFT_CORE narrower at full softness, blurred by SOFT_BLUR of the width (canvas blur is a
-// standard deviation), so it reaches about (1+sf) times the width across; browsers without canvas filters draw it hard
-const SOFT_CORE=0.5,SOFT_BLUR=0.25,SOFT_OK=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
+// standard deviation), so it reaches about (1+sf) times the width across
+const SOFT_CORE=0.5,SOFT_BLUR=0.25;
 const softCore=g=>g.sf?1-SOFT_CORE*g.sf:1;
 const reachW=(g,w)=>rawReach(g,w)+fxReach(g,w);
 const rawReach=(g,w)=>g.mg?(g.mg==='pat'?w*2.1*pbReach(g.pb)*Math.max(1,g.pl||1):w*3.6*Math.max(1,g.ls||1)):g.sf?w*(1+g.sf):w;
@@ -4768,12 +4770,50 @@ function neonCore(g,live){
 // bright middle melt into the glow; at 0 only light is left, for glowing dots and bars. Blurs in canvas pixels, 0 when crisp.
 const fxMelt=(m,g)=>g.fx==='n'&&g.fc!==undefined?(1-g.fc)*fxSize(g)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c)):0;
 const MELT=0.34,MELT_CORE=0.24;
+// ----- blurring. Safari (every browser on an iPhone or iPad) keeps the canvas's own blur switched off, so there the blur is made by hand.
+const CAN_FILTER=typeof CanvasRenderingContext2D!=='undefined'&&'filter' in CanvasRenderingContext2D.prototype;
+// lay src's box b, blurred, onto c (identity transform; its alpha and blend apply). px: the blurs in canvas pixels, one after the other
+function blurLay(c,src,b,...px){
+  px=px.filter(p=>p>0);
+  if(!px.length||CAN_FILTER){c.filter=px.map(p=>`blur(${p}px)`).join(' ')||'none';c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';return;}
+  handBlur(c,src,b,Math.hypot(...px));
+}
+// The blur by hand: the picture is halved n times, blurred a little while small, and doubled back up. Halving first and doubling back
+// is the idea of the "dual filter" in Marius Bjorge, Bandwidth-Efficient Rendering (SIGGRAPH 2015 course notes, Arm); the small
+// blur in the middle is a plain bell curve, sized so that the whole comes to s. Each halving and doubling blurs a little by itself:
+// together (4^n-1)/3 square pixels, taken off here. Only drawImage is used, so the graphics chip does the work.
+const blurCvs=[];
+function blurCanvas(i,w,h){
+  const cv=blurCvs[i]||(blurCvs[i]=document.createElement('canvas'));w=Math.ceil(w)+1;h=Math.ceil(h)+1;
+  if(cv.width<w||cv.height<h){cv.width=Math.max(w,cv.width);cv.height=Math.max(h,cv.height);}
+  const x=cv.getContext('2d');x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,w,h);x.imageSmoothingEnabled=true;return x;
+}
+const blurTaps=new Map();
+// the bell curve as [offset, share] pairs; two neighbouring pixels are fetched by one draw placed between them
+function bellTaps(s){
+  s=Math.round(s*50)/50;let t=blurTaps.get(s);if(t)return t;
+  const R=Math.ceil(3*s),w=i=>Math.exp(-i*i/(2*s*s));t=[[0,w(0)]];
+  for(let i=1;i<=R;i+=2){const a=w(i),b=i<R?w(i+1):0,o=i+b/(a+b);t.push([o,a+b],[-o,a+b]);}
+  const sum=t.reduce((n,e)=>n+e[1],0);t=t.map(e=>[e[0],e[1]/sum]);blurTaps.set(s,t);return t;
+}
+function handBlur(c,src,b,s){
+  const n=Math.max(0,Math.floor(Math.log2(s/1.15))),W=b[2],H=b[3],k=2**n,small=Math.sqrt(Math.max(0.01,(s*s-(k*k-1)/3)/(k*k))),taps=bellTaps(small);
+  let from=src,fx=b[0],fy=b[1],w=W,h=H;
+  for(let i=1;i<=n;i++){const x=blurCanvas(i,w/2,h/2);x.drawImage(from,fx,fy,w,h,0,0,w/2,h/2);from=x.canvas;fx=fy=0;w/=2;h/=2;}
+  const t=blurCanvas(0,w,h);t.globalCompositeOperation='lighter';
+  for(const [o,a] of taps){t.globalAlpha=a;t.drawImage(from,fx,fy,w,h,o,0,w,h);}
+  const u=blurCanvas(n||1,w,h);u.globalCompositeOperation='lighter';
+  for(const [o,a] of taps){u.globalAlpha=a;u.drawImage(t.canvas,0,0,w,h,0,o,w,h);}
+  from=u.canvas;
+  for(let i=n-1;i>0;i--){const x=blurCanvas(i,w*2,h*2);x.drawImage(from,0,0,w,h,0,0,w*2,h*2);from=x.canvas;w*=2;h*=2;}
+  c.imageSmoothingEnabled=true;c.drawImage(from,0,0,w,h,b[0],b[1],W,H);
+}
 // lay a Neon stroke's bright middle on c (set to B-space): draw(ctx) draws it; melted, it goes through scratch canvas t
 function coreLay(c,t,m,g,b,a,draw){
   const px=fxMelt(m,g)*MELT_CORE;
   if(!px||!b){c.save();c.globalAlpha=a;draw(c);c.restore();return;}
   const x=t.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(b[0],b[1],b[2],b[3]);x.setTransform(m);draw(x);
-  c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=a;c.filter=`blur(${px.toFixed(2)}px)`;c.drawImage(t,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';c.restore();
+  c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=a;blurLay(c,t,b,+px.toFixed(2));c.restore();
 }
 const bandPats=new Map();let fxCanvas=null;
 // diagonal bands, period P canvas pixels: dark, a bright streak, clear, a softer shade (alpha from the shine)
@@ -4793,7 +4833,7 @@ function envRec(g,k){const o={k:'line',p:g.p,w:g.w*k,c:solidOf(g.c)};if(g.ws)o.w
 let glowCv=null;
 function glowPass(c,src,b,px){
   const d=Math.min(8,Math.max(1,px/4));
-  if(d<1.5){c.filter=`blur(${px.toFixed(2)}px)`;c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';return;}
+  if(d<1.5||!CAN_FILTER){blurLay(c,src,b,+px.toFixed(2));return;}   // (the blur by hand shrinks the picture itself)
   const w=Math.ceil(b[2]/d)+2,h=Math.ceil(b[3]/d)+2;
   if(!glowCv)glowCv=document.createElement('canvas');
   if(glowCv.width<w||glowCv.height<h){glowCv.width=Math.max(w,glowCv.width);glowCv.height=Math.max(h,glowCv.height);}
@@ -4803,14 +4843,14 @@ function glowPass(c,src,b,px){
 }
 // lay src's box b (canvas pixels) onto c (identity transform) with the stroke's effect; live: the lighter glow while drawing
 function fxLay(c,src,m,g,b,live,soft){
-  const blurS=soft?`blur(${softPx(m,g)}px) `:'',a0=c.globalAlpha;
+  const blurS=soft?softPx(m,g):0,a0=c.globalAlpha;
   if(g.fx==='n'){
     const R=fxGlow(m,g),melt=fxMelt(m,g)*MELT;
     for(const [k,al] of fxPasses(g,live)){c.globalAlpha=a0*al;glowPass(c,src,b,R*k);}
-    c.filter=(blurS+(melt?`blur(${melt.toFixed(2)}px)`:''))||'none';c.globalAlpha=a0;c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);
+    const lay=()=>blurLay(c,src,b,blurS,+melt.toFixed(2));c.globalAlpha=a0;lay();
     // (laid on again, fainter: blurring alone dims small dots)
-    if(melt){c.globalAlpha=a0*0.7*(1-g.fc);c.drawImage(src,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.globalAlpha=a0;}
-    c.filter='none';return;
+    if(melt){c.globalAlpha=a0*0.7*(1-g.fc);lay();c.globalAlpha=a0;}
+    return;
   }
   // Metallic: the bands only where the stroke is (source-atop), on a copy of its box
   if(!fxCanvas)fxCanvas=document.createElement('canvas');
@@ -4820,14 +4860,14 @@ function fxLay(c,src,m,g,b,live,soft){
   // the bands are fixed to the tile's own picture (so every copy shines alike), slanted
   const sc=Math.sqrt(Math.abs(m.a*m.d-m.b*m.c));pat.setTransform(new DOMMatrix([m.a/sc,m.b/sc,m.c/sc,m.d/sc,m.e,m.f]).rotate(-35));
   x.fillStyle=pat;x.fillRect(b[0],b[1],b[2],b[3]);x.globalCompositeOperation='source-over';
-  c.filter=blurS||'none';c.drawImage(fxCanvas,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);c.filter='none';
+  blurLay(c,fxCanvas,b,blurS);
 }
 // Fill (fillAt) looks at one part of the picture: while it is set, only the (record, mirror image) pairs it says reach that part are drawn
 let drawNeed=null;
 function drawGroup(c,recs,B){
-  const g=recs[0].g,Js=innerMaps(),a=opOf(g),soft=g.sf&&SOFT_OK;
+  const g=recs[0].g,Js=innerMaps(),a=opOf(g),soft=g.sf;
   if(g.k==='stamp'&&g.kind==='eye'&&Js.length>1){for(let part=0;part<3;part++)for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(c,g,comp(B,comp(J,r.T)),B,part);return;}
-  if(!g.e&&a>=1&&!soft&&!(g.fx&&SOFT_OK)){if(g.cs)drawPieces(c,g,recs,B,0,pointsOf(g));else for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(c,g,comp(B,comp(J,r.T)),B);return;}
+  if(!g.e&&a>=1&&!soft&&!g.fx){if(g.cs)drawPieces(c,g,recs,B,0,pointsOf(g));else for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(c,g,comp(B,comp(J,r.T)),B);return;}
   const W=c.canvas.width,H=c.canvas.height;
   if(!seeCanvas)seeCanvas=document.createElement('canvas');
   if(seeCanvas.width<W||seeCanvas.height<H){seeCanvas.width=Math.max(W,seeCanvas.width);seeCanvas.height=Math.max(H,seeCanvas.height);}
@@ -4835,7 +4875,7 @@ function drawGroup(c,recs,B){
   for(const r of recs)for(const J of Js)if(!drawNeed||drawNeed(r,J))drawRec(t,g,comp(B,comp(J,r.T)),B);
   c.save();c.setTransform(1,0,0,1,0,0);
   if(g.e){c.globalCompositeOperation='destination-out';c.globalAlpha=g.op||1;}else c.globalAlpha=a;
-  if(g.fx&&SOFT_OK&&!g.e){
+  if(g.fx&&!g.e){
     const m=t.getTransform(),b=pixBox(m,g,recs,B,W,H);
     if(b)fxLay(c,seeCanvas,m,g,b,false,soft);
     c.restore();
@@ -4847,7 +4887,7 @@ function drawGroup(c,recs,B){
   if(soft){
     // blurred once, as a whole, over just the stroke's box (the box already reaches past the blur)
     const m=t.getTransform(),b=pixBox(m,g,recs,B,W,H);
-    if(b){c.filter=`blur(${softPx(m,g)}px)`;c.drawImage(seeCanvas,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);}
+    if(b)blurLay(c,seeCanvas,b,softPx(m,g));
   }else c.drawImage(seeCanvas,0,0,W,H,0,0,W,H);
   c.restore();
 }
@@ -5173,7 +5213,7 @@ function liveUpdate(e,art,i,s,B,grew){
   const sc=e.shown.getContext('2d');sc.setTransform(1,0,0,1,0,0);sc.globalAlpha=1;sc.globalCompositeOperation='source-over';
   sc.clearRect(0,0,W,H);sc.drawImage(e.canvas,0,0);
   if(g.e){sc.globalCompositeOperation='destination-out';sc.globalAlpha=g.op||1;}else sc.globalAlpha=opOf(g);
-  if(g.fx&&SOFT_OK&&!g.e){
+  if(g.fx&&!g.e){
     // P10: the stroke being drawn gets a lighter glow (one pass); the full one comes when it is let go
     const m=e.ctx.getTransform(),mine=art.slice(i).filter(r=>r.s===s);
     if(g.fx==='n'&&g.k==='line'&&!g.sf){
@@ -5188,9 +5228,9 @@ function liveUpdate(e,art,i,s,B,grew){
     // the bright middle shows while drawing too
     const core=g.fx==='n'?neonCore(g,true):null;
     if(core){if(g.fc!==undefined)sc.globalAlpha*=0.5+0.5*g.fc;sc.setTransform(m);for(const r of mine)for(const J of innerMaps())drawRec(sc,core,comp(B,comp(J,r.T)),B);sc.setTransform(1,0,0,1,0,0);}
-  }else if(g.sf&&SOFT_OK){
+  }else if(g.sf){
     const m=e.ctx.getTransform(),b=pixBox(m,g,art.slice(i).filter(r=>r.s===s),B,W,H);
-    if(b){sc.filter=`blur(${softPx(m,g)}px)`;sc.drawImage(e.liveCv,b[0],b[1],b[2],b[3],b[0],b[1],b[2],b[3]);sc.filter='none';}
+    if(b)blurLay(sc,e.liveCv,b,softPx(m,g));
   }else sc.drawImage(e.liveCv,0,0);
   sc.globalAlpha=1;sc.globalCompositeOperation='source-over';
   return true;
@@ -7490,8 +7530,8 @@ function aperRecipe(d,pts){
 let aperScratch=null;
 const I6=[1,0,0,1,0,0];
 function aperDrawRec(c,g){
-  const a=opOf(g),soft=g.sf&&SOFT_OK;
-  if(!g.e&&a>=1&&!soft&&!(g.fx&&SOFT_OK)){drawRec(c,g,I6,I6);return;}
+  const a=opOf(g),soft=g.sf;
+  if(!g.e&&a>=1&&!soft&&!g.fx){drawRec(c,g,I6,I6);return;}
   const W=c.canvas.width,H=c.canvas.height;
   if(!aperScratch)aperScratch=document.createElement('canvas');
   if(aperScratch.width<W||aperScratch.height<H){aperScratch.width=Math.max(W,aperScratch.width);aperScratch.height=Math.max(H,aperScratch.height);}
@@ -7499,14 +7539,13 @@ function aperDrawRec(c,g){
   t.setTransform(1,0,0,1,0,0);t.clearRect(0,0,W,H);t.setTransform(m);drawRec(t,g,I6,I6);
   c.save();c.setTransform(1,0,0,1,0,0);
   if(g.e){c.globalCompositeOperation='destination-out';c.globalAlpha=g.op||1;}else c.globalAlpha=a;
-  if(g.fx&&SOFT_OK&&!g.e){
+  if(g.fx&&!g.e){
     fxLay(c,aperScratch,m,g,b,false,soft);c.restore();
     const core=g.fx==='n'?neonCore(g):null;
     if(core)coreLay(c,aperScratch,m,g,b,a,x=>drawRec(x,core,I6,I6));
     return;
   }
-  if(soft)c.filter=`blur(${softPx(m,g)}px)`;
-  c.drawImage(aperScratch,0,0,W,H,0,0,W,H);c.filter='none';c.restore();
+  blurLay(c,aperScratch,b,soft?softPx(m,g):0);c.restore();
 }
 // a tile shape's doodles as SVG, as svgLayer (08c) writes a layer: es the bent doodles in order (rich ones carry their
 // recipe g; plain ones p, c, w), box [x0,y0,x1,y1] the tile's box in its own units, id a prefix for filter and mask ids
@@ -8929,6 +8968,10 @@ function paint(g,brushTile){
 // ---------- smooth step ----------
 // Each pixel joins whichever tile holds most of the area around it. The same rule applies
 // to every copy, so the result still tiles.
+// Two tiles: left to that rule alone, the bigger tile eats the smaller one a little at every step. So both keep their size: the
+// cells are ranked by how much more of their surroundings the second tile holds than the first, and the second tile gets as many
+// from the top of the list as it had. (The idea of keeping areas while smoothing by votes: Jacobs, Merkurjev and Esedoglu,
+// Auction dynamics, J. Comput. Phys. 354, 2018; with only two tiles it comes down to this ranking.)
 function soften(){
   const orig=copy(S);stripRoom();   // (strips: air round the tile first; orig is what Undo and a refusal go back to)
   const m=basis(0),ku=GRID.kernel||1,near=GRID.types.map(t=>GRID.near(m,2.5*ku,4*ku,t).map(([x,y,d])=>[x,y,Math.exp(-d*d/(4*ku*ku))]));
@@ -8938,7 +8981,8 @@ function soften(){
   // appear, so ties resolve as they always did.
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(let k=0;k<G.K;k++){const [x,y]=G.strip?stripPlace(k):G.cells[k];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  const pad=GRID.pad||12,bx=x0-pad,by=y0-pad,bw=x1-x0+1+2*pad,bh=y1-y0+1+2*pad,seen=new Array(bw*bh),keys=[],ws=[],os=[];
+  const pad=GRID.pad||12,bx=x0-pad,by=y0-pad,bw=x1-x0+1+2*pad,bh=y1-y0+1+2*pad,seen=new Array(bw*bh),keys=[],ws=[],os=[],pair=S.count===2;
+  const lean=pair?new Float64Array(G.K):null,first=[],second=[];   // (pairs: how far each cell leans to the second tile, and its best copy of each)
   const span=G.strip?stripSpan():null;   // (strips: air far from the tile stays air)
   for(let k=0;k<G.K;k++){
     if(span&&S.s[k]===AIR){const y=stripPlace(k)[1];if(y<span[0]-pad||y>span[1]+pad)continue;}
@@ -8948,12 +8992,17 @@ function soften(){
       if(!e){const o=ownerIn(nx,ny);e={o,key:tileKey(o.s,o.t)};seen[at]=e;}
       const j=keys.indexOf(e.key);if(j<0){keys.push(e.key);ws.push(w);os.push(e.o);}else ws[j]+=w;
     }
+    if(pair){
+      let a=-1,b=-1;
+      for(let i=0;i<keys.length;i++){if(keys[i]===mine)ws[i]+=1e-9;if(os[i].s===0){if(a<0||ws[i]>ws[a])a=i;}else if(b<0||ws[i]>ws[b])b=i;}
+      lean[k]=(b<0?0:ws[b])-(a<0?0:ws[a]);first[k]=a<0?null:os[a].t;second[k]=b<0?null:os[b].t;continue;
+    }
     const j=keys.indexOf(mine);let best=j,top=j<0?0:ws[j]+1e-9;
     for(let i=0;i<keys.length;i++)if(ws[i]>top){best=i;top=ws[i];}
     h[k]=G.strip?(os[best].s===AIR?I.slice():comp(inv(lookup(x,y).g),os[best].t)):os[best].t.slice();sp[k]=os[best].s;
   }
-  S.h=h;S.s=sp;
-  if($('one').checked&&!tidy()){load(orig);say('Smoothing would have torn the tile, so nothing changed.');return;}
+  if(!pair){S.h=h;S.s=sp;}
+  if(!(pair?softenPair(orig,lean,[first,second]):!$('one').checked||tidy())){load(orig);say('Smoothing would have torn the tile, so nothing changed.');return;}
   if(G.strip&&stripTouch()){load(orig);say('Smoothing would have made the tile taller than this strip can go, so nothing changed.');return;}
   if(!changed(before)){load(orig);say('This is as smooth as a step can make it.');return;}
   if(minOn()){const now=S;S=before;const was=tileSizes();S=now;
@@ -8961,7 +9010,37 @@ function soften(){
   cache=null;morphPaint(before);stripShrink();
   say('');remember(orig);refresh();
 }
-
+// Hand out the cells of a pair by rank (see above). Tidying up loose bits can move a few cells across, so the number asked for is
+// corrected a few times. Where a step cuts a narrow neck, tidying would hand everything beyond it to the other tile: then the neck
+// is held as it was and the step is tried again. False if no try leaves both tiles whole and (all but) their size.
+function softenPair(orig,lean,best){
+  const K=G.K,had=orig.s.reduce((n,v)=>n+v,0),tidies=$('one').checked;let keep=null,off=Infinity;
+  for(let hold=0;hold<12&&off;hold++){
+    const order=Float64Array.from(lean).sort();let ask=had,neck=null;
+    for(let go=0;go<5&&off;go++){
+      if(ask<1||ask>=K)break;
+      const cut=order[K-ask];let room=ask;const s=new Array(K).fill(0),h=new Array(K);
+      for(let k=0;k<K;k++)if(lean[k]>cut){s[k]=1;room--;}
+      for(const now of [1,0])for(let k=0;k<K&&room;k++)if(lean[k]===cut&&!s[k]&&orig.s[k]===now){s[k]=1;room--;}   // (equal: who has the cell keeps it)
+      for(let k=0;k<K;k++)h[k]=(best[s[k]][k]||orig.h[k]).slice();
+      S.s=s;S.h=h;if(tidies&&!neck)neck=cutNecks(orig);
+      if(tidies&&!tidy())break;
+      const gap=had-tileSizes()[1];if(Math.abs(gap)<off){off=Math.abs(gap);keep=[S.s,S.h];}
+      ask+=gap;
+    }
+    if(!off||!neck||!neck.size)break;
+    for(const k of neck){lean[k]=orig.s[k]?1e9:-1e9;best[orig.s[k]][k]=orig.h[k];}
+  }
+  if(!keep||off>K/100)return false;
+  [S.s,S.h]=keep;return true;
+}
+// the cells this step took from a tile right beside a bit that came loose from it
+function cutNecks(orig){
+  const out=new Set();
+  for(let s=0;s<S.count;s++)for(const c of components(s).slice(1))for(const [x,y] of c)for(const [dx,dy] of GRID.steps(x,y)){
+    const l=lookup(x+dx,y+dy),k=l.k;if(orig.s[k]===s&&same(comp(l.g,orig.h[k]),I)&&!(S.s[k]===s&&same(S.h[k],orig.h[k])))out.add(k);}
+  return out;
+}
 // ---------- matching edges, turning points and mirrors (shown when pointing at an edge) ----------
 // Each tile outline is split into sides at its junctions (where three or more tiles meet), so each side borders
 // exactly one neighbouring copy, (s2, t2) as seen from the central tile. That neighbour's map run backwards,
@@ -13063,7 +13142,7 @@ const TIPS={
   exportBtn:'Share and save: a link, pictures, prints, 3D files and project files',xSize:'How big the picture is, in pixels',xClose:'Close the export window (Esc)',xGo:'Save the file shown in the preview',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Variations of your tile, fitting a shape of your own, and replay',
   look:'Switch between light and dark',help:'Keyboard shortcuts',guides:'Hide or show the outlines, labels and mirror marks',zoomIn:'Zoom in',zoomOut:'Zoom out',zoomPct:'How big the pattern is shown',viewBtn:'Turn the view, show or hide outlines and mirror marks, and two effects for fun',
   fold:'Put the settings away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
-  soften:'Smooth step: evens out the tile\'s shape a little each click, trimming spikes and filling notches. For smooth curved edges instead of steps, use Curves',
+  soften:'Smooth step: evens out the tile\'s shape a little each click, trimming spikes and filling notches. With two tiles, both keep their size. For smooth curved edges instead of steps, use Curves',
   brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',minSize:'Stop Push, Grow, Carve and smoothing from squeezing a tile smaller than a small brush (size 3). Only with more than one tile',
   sym:'How the copies are placed: slid, turned or mirrored',
   family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
@@ -15735,7 +15814,7 @@ galleryStatus();
 var galleryBrought=Promise.all(['monotile','monotile-aper'].map(galleryBring));  // (a link in the address waits for this, 31)
 // ---------- share by link ----------
 // A link carries the whole design after '#', which browsers never send to the server:  page#d=<text>
-// <text> is base64url of the deflate-compressed JSON of the v3 wrapper (meta: the name only). Tile designs are
+// <text> is base64url of the deflate-compressed JSON of the wrapper (meta: the name only), its long lists of numbers packed (linkPack). Tile designs are
 // stored compactly, as the starters are (compactDesign / expandDesign, marked c:1). A painting that makes the link
 // longer than LINK_MAX characters is left out (the shape, colours and view still go), and the page says so.
 const LINK_MAX=8000,LINK_READ_MAX=400000,LINK_TEXT_MAX=20e6;
@@ -15760,8 +15839,46 @@ function expandDesign(d){
 }
 const linkB64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
-async function linkSqueeze(text){
-  const st=new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+// ----- lists of numbers in a link. A stroke is hundreds of points close together, so its list is written as the small steps from point
+// to point, in whole hundredths (or whatever the list needs), as bytes after the JSON with a 0 byte between (JSON never holds one).
+// In the JSON the list leaves {"~":1}. Only lists that come back exactly the same are written this way; links made before
+// (2026-12-25) hold plain JSON and open as ever. Each list: how many numbers, 2*(decimal places)+(1 if they are x,y pairs), the steps.
+const LINK_NUMS_MIN=8,LINK_NUMS_MAX=2e6;
+function stepsOf(v){
+  let q=0;for(;q<7;q++){const m=10**q;if(v.every(x=>Math.abs(x)<1e8&&Math.round(x*m)/m===x))break;}if(q===7)return null;
+  const m=10**q,put=(by,n)=>{while(n>127){by.push(n%128|128);n=Math.floor(n/128);}by.push(n);};let best=null;
+  for(const dim of v.length%2?[1]:[2,1]){
+    const by=[];put(by,v.length);put(by,2*q+dim-1);
+    for(let i=0;i<v.length;i++){const d=Math.round(v[i]*m)-(i<dim?0:Math.round(v[i-dim]*m));put(by,d<0?-2*d-1:2*d);}
+    if(!best||by.length<best.length)best=by;
+  }
+  return best;
+}
+function linkPack(o){
+  const out=[];
+  const walk=v=>{
+    if(!v||typeof v!=='object')return v;
+    if(Array.isArray(v)){if(v.length>=LINK_NUMS_MIN&&v.every(x=>typeof x==='number')){const by=stepsOf(v);if(by){out.push(by);return {'~':1};}}return v.map(walk);}
+    return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,walk(x)]));
+  };
+  const text=JSON.stringify(walk(o));return out.length?[text,Uint8Array.of(0),...out.map(b=>Uint8Array.from(b))]:[text];
+}
+// the JSON text with its lists put back; throws if the bytes do not fit it
+function linkUnpack(bytes){
+  const cut=bytes.indexOf(0),dec=new TextDecoder();if(cut<0)return dec.decode(bytes);
+  let at=cut+1,all=0;const bad=()=>{throw new Error('bad');};
+  const get=()=>{let n=0,f=1;for(;;){if(at>=bytes.length||f>2**49)bad();const b=bytes[at++];n+=(b&127)*f;if(b<128)return n;f*=128;}};
+  const o=JSON.parse(dec.decode(bytes.subarray(0,cut)),(k,v)=>{
+    if(!v||v['~']!==1)return v;
+    const n=get(),how=get(),dim=how%2+1,m=10**(how>>1),w=[];if(how>13||n>bytes.length-at||(all+=n)>LINK_NUMS_MAX)bad();
+    for(let i=0;i<n;i++){const e=get();w.push((i<dim?0:w[i-dim])+(e%2?-(e+1)/2:e/2));}
+    return w.map(x=>x/m);
+  });
+  if(at!==bytes.length)bad();return JSON.stringify(o);
+}
+// parts: texts and bytes, joined
+async function linkSqueeze(...parts){
+  const st=new Blob(parts).stream().pipeThrough(new CompressionStream('deflate-raw'));
   return linkB64(new Uint8Array(await new Response(st).arrayBuffer()));
 }
 // the text of a link, refusing anything that would unpack to more than LINK_TEXT_MAX bytes
@@ -15770,15 +15887,15 @@ async function linkUnsqueeze(t){
   const s=atob(t.replace(/-/g,'+').replace(/_/g,'/')),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
   const r=new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),parts=[];let n=0;
   for(;;){const {done,value}=await r.read();if(done)break;n+=value.length;if(n>LINK_TEXT_MAX){r.cancel();throw new Error('big');}parts.push(value);}
-  return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+  return linkUnpack(new Uint8Array(await new Blob(parts).arrayBuffer()));
 }
 // a link to what is on screen: {url, dropped (the painting was left out), long (over LINK_MAX even so)}
 async function shareLink(){
   const ap=aperOn(),w0=ap?aper.save():project('none'),photos=ap?0:picIdsOf(S.art).size;
   const w={app:w0.app,v:w0.v,mode:w0.mode,design:ap?w0.design:compactDesign(w0.design),meta:{name:w0.meta.name||''}};
-  let t=await linkSqueeze(JSON.stringify(w)),dropped=false;
+  let t=await linkSqueeze(...linkPack(w)),dropped=false;
   if(t.length>LINK_MAX&&!ap&&(w.design.paint.some(Boolean)||w.design.art)){
-    const {art,...rest}=w.design;w.design={...rest,pal:[],paint:[null,null]};t=await linkSqueeze(JSON.stringify(w));dropped=true;
+    const {art,...rest}=w.design;w.design={...rest,pal:[],paint:[null,null]};t=await linkSqueeze(...linkPack(w));dropped=true;
   }
   return {url:location.href.split('#')[0]+'#d='+t,dropped,photos,long:t.length>LINK_MAX};
 }
