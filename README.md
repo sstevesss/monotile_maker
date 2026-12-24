@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      █████████████████░░░  68 of 76 phases (89%)
+Overall      ██████████████████░░  69 of 76 phases (91%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens      done
 ✅ Palettes, matching edges, My designs, share links, export         done
@@ -43,7 +43,7 @@ Overall      █████████████████░░░  68 of
 ✅ Hidden 3D pictures (Magic Eye)                                    done
 ⬜ Explainers, and the app in a classroom                            planned
 🔶 Maths review: published ideas worth using                         search done, trials next
-⬜ Lightning review: sharper maths for bent pictures                 planned
+✅ Lightning review: sharper maths for bent pictures                 done
 ⬜ A livelier Circle Limit disc                                      planned
 🔶 Bauble kit: the ball laid flat to cut and fold                    ready to build
 ⬜ Platonic solids: the pattern on a cube, a pyramid and friends      planned
@@ -52,7 +52,7 @@ Overall      █████████████████░░░  68 of
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-24 (the first-time tour, and hiding the shape of your own picture). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-24 (the first-time tour, hiding the shape of your own picture, and the lightning review). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
