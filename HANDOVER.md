@@ -3,6 +3,17 @@
 Start here in a new conversation. `CLAUDE.md` is loaded by itself and has the rules; this file says where things stand and what is next.
 Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words, decisions, phases; finished ones in `ROADMAP-DONE.md`), `reviews/` (plans).
 
+## Cloud work over the holidays: bring this computer in line first (note from 2026-12-24)
+Kyle worked from a phone while away, so GitHub may be ahead of the copy on the home computer. **For the local Claude Code session; delete this section once done.**
+- **What was done in the cloud:** the lightning review (R4b) only. New: `reviews/R4b-lightning-review.md`, `mockups/lightning/`. Changed: `HANDOVER.md`, `ROADMAP.md`, `README.md`. **Not touched:** `src/`, `index.html`, `tests/`.
+- **Where:** branch `claude/project-thread-fs8sop`, which starts from `main` at `6264b63` ("Your picture pushed"). `git log --oneline 6264b63..origin/main` shows whether it has been merged, and anything else that landed since.
+- **How to sync without losing local work:**
+  1. `git status` and `git stash list`, then `git fetch origin`, then `git log --oneline origin/main..main` (commits only on this computer) and `git log --oneline main..origin/main` (commits only on GitHub).
+  2. Nothing uncommitted and no local-only commits: `git switch main`, `git pull --ff-only`.
+  3. Uncommitted work: commit it on a branch of its own first. Local-only commits on `main`: `git merge origin/main`, and tell Kyle what was merged.
+  4. Never `git reset --hard`, `git clean` or force-push to get in line. `research articles/` is meant to be only on this computer: leave it and never commit it.
+  5. If the merge touched `src/`, run `python build.py` and the checks. For the review alone neither is needed.
+
 ## Where things stand
 - **Everything is on `main` and live** on GitHub Pages, R4a included (pushed 2026-12-23).
 - **Live this weekend:** photos in tiles; the **Curved** view (one centre, two centres, rings, ball, Circle Limit disc); **Further reading**; **strips, step 1** (Hop and Step, with a free top and bottom).
@@ -26,7 +37,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
   To try: draw fast curves and straight lines with the pencil, Rope and vine; zoom in where tiles meet.
 - **Strips with no height limit: built and pushed 2026-12-23 (owner: "Push them live"); full checks 2,277 passed** (plan `reviews/18d-strips-height-plan.md`, CODE-NOTES "Phase 18d, strips with no height limit"). Picky look and fix pass done. To try: Strips, Hop, one long drag up; Fit; push again; paint the tip; Undo. Weak: repeated pushes on one tip make thin ragged spikes; one Smooth step shortens thin spikes a lot.
 - **First-time tour (phase 24): built 2026-12-23, fix pass and pushed 2026-12-24 (owner: "push them both live once the checks pass"); full checks 2,641 passed** (plan `reviews/24-tour-plan.md`, list `reviews/24-tour-fixes.md`, CODE-NOTES "Phase 24"). The owner has not tried it yet. Not tried: a real phone, a screen reader.
-- **Planned, not started (owner, 2026-12-22):** the lightning review, `reviews/R4b-lightning-review-plan.md`; before phase 21 (owner agreed 2026-12-23).
+- **Lightning review (R4b): done 2026-12-24 in the cloud, trials only, no app code.** Verdicts: `reviews/R4b-lightning-review.md`. Circle Limit in a heart or a drawn shape works (not long thin parts) and could be a phase; phases 21 and 23 can use our present short formula, and which arrangements join up depends on the design's own turns (table there).
 
 ## Waiting for the owner (2026-12-22, all merged on `main`, no app code)
 - **Hidden 3D picture (19b): built and pushed 2026-12-23 (owner: "push it live once the checks pass"); full checks 2,611 passed** (CODE-NOTES "Hidden 3D pictures"). Needs the owner's eyes: Share, Hidden 3D picture, See it full screen. Not tried: a real phone, real eyes, printing.
