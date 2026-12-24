@@ -329,7 +329,7 @@ Planner's notes (suggestions, to settle in the plan):
 ## Added 2026-12-25 (owner)
 ### Three repairs from the second maths search (S each)
 Owner: "Have a thread get to work on the repairs, and another doing a round 2 search as i want to be confident we've trawled for all we can".
-**Built 2026-12-25 in the cloud, on a branch; not on `main`, waiting for the owner to try.** Smooth step keeps two tiles their size; share links about 38% shorter; Neon, Metallic and soft edges on iPhone and iPad. CODE-NOTES "Three repairs from the second maths search". Not tested: a real iPhone.
+**Built 2026-12-25 in the cloud, on a branch; not on `main`, waiting for the owner to try.** Smooth step keeps two tiles their size; share links about 40% shorter; Neon, Metallic and soft edges on iPhone and iPad. CODE-NOTES "Three repairs from the second maths search". Not tested: a real iPhone.
 
 ## Chapter 2 (owner, 2026-12-19)
 - Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.
