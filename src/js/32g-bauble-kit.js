@@ -28,12 +28,14 @@ function bkShape(size,petals,cap,teeth){
   // more on a big ball, with some always near the equator, where gaps show
   const tl=[];
   if(teeth){
-    const count=Math.max(3,Math.floor(2*SC/22)),where=count===3?[-0.282,0.188,0.659]:Array.from({length:count},(_,k)=>-0.5+1.16*k/(count-1));
-    const long=Math.min(13,(where[1]-where[0])*SC*0.85),others=pet.slice(1).map(outline);
-    for(const f of where){
-      const s0=f*SC-long/2,s1=Math.min(SC,f*SC+long/2),t=psTooth(edge(pet[0],1,s1,s0,20),6,[...others,...tl.map(t=>t.rim)]);
-      if(t)tl.push({s0,s1,depth:t.depth,base:t.base,rim:t.rim});
-    }
+    const count=Math.max(3,Math.floor(2*SC/22)),others=pet.slice(1).map(outline);
+    const tooth=(f,long,taken)=>{const s0=f*SC-long/2,s1=Math.min(SC,f*SC+long/2),t=psTooth(edge(pet[0],1,s1,s0,20),6,[...others,...taken]);return t&&{s0,s1,depth:t.depth,base:t.base,rim:t.rim};};
+    let where=count===3?[-0.282,0.188,0.659]:Array.from({length:count},(_,k)=>-0.5+1.16*k/(count-1));
+    // on a small ball the petals lie too close together there for the lowest tooth: all start higher up, as low as one fits
+    let low=where[0];while(low<0.3&&!tooth(low,Math.min(13,(0.66-low)/(count-1)*SC*0.85),[]))low+=0.04;
+    if(low>where[0])where=where.map((f,k)=>low+(0.66-low)*k/(count-1));
+    const long=Math.min(13,(where[1]-where[0])*SC*0.85);
+    for(const f of where){const t=tooth(f,long,tl.map(t=>t.rim));if(t)tl.push(t);}
   }
   // a tooth of petal i is the first petal's, turned about the middle of the flower
   const turn=i=>{const a=i*2*HALF,c=Math.cos(a),s=Math.sin(a);return q=>[c*q[0]-s*q[1],s*q[0]+c*q[1]];};

@@ -12907,7 +12907,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
     rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();
       const out={open:w.open,title:$('readTitle').textContent,n:a.length,bad:a.filter(x=>!x.href.startsWith('https://')||x.target!=='_blank'||!x.rel.includes('noopener')).length,hrefs:a.map(x=>x.getAttribute('href')),fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};return out;}""")
-    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 17 and rd["bad"] == 0 and rd["fits"], rd)
+    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 19 and rd["bad"] == 0 and rd["fits"], rd)
     page.keyboard.press("Escape")
     check("Esc closes it", page.evaluate("!$('readWin').open"))
     ways = page.evaluate("""()=>{const out=[];for(const s of ['[data-menu=read]','#more [data-cmd=read]','#repNoteRead','#spInfo']){const b=document.querySelector(s);b.click();out.push([s,$('readWin').open,!!b.title]);$('readWin').close();}return out;}""")
@@ -13832,6 +13832,124 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
           max(big[:2]) <= 16100 and big[0] * big[1] <= 1.02e8 and big[2] < 300 and "fewer than usual" in big[3], big)
     page.evaluate("$('xwin').close();localStorage.clear()")
     check("no errors in the browser console (long pictures)", not errors, errors[:3])
+
+    # ----- paper bauble (phase 22, reviews/22-bauble-kit-plan.md): the Ball view's pattern on card: the geometry, the layout, the pattern's place, the PDF and SVG, the window
+    import base64 as _b64, re as _re, zlib as _zl, xml.etree.ElementTree as _ET
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    page.reload()
+    page.wait_for_timeout(500)
+    page.evaluate("()=>useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Cats'))")
+    geo = page.evaluate("""()=>{let len=0,gap=0,lid=0;
+      for(const N of BK_PETALS)for(const cap in BK_CUT){const q=bkShape(75,N,cap,true),{R,SC,pet}=q;
+        const space=(p,pt)=>{const x0=pt[0]-p.o[0],y0=pt[1]-p.o[1],s=x0*p.d[0]+y0*p.d[1],u=x0*p.e[0]+y0*p.e[1],x=R*Math.cos(s/R),f=p.lon;return [x*Math.cos(f)-u*Math.sin(f),x*Math.sin(f)+u*Math.cos(f),R*Math.sin(s/R)];};
+        const long=l=>l.slice(1).reduce((t,v,i)=>t+Math.hypot(v[0]-l[i][0],v[1]-l[i][1]),0);
+        for(const p of pet){const n=pet[(p.i+1)%N],a=q.edge(p,1,-SC,SC,200),b=q.edge(n,-1,-SC,SC,200);len=Math.max(len,Math.abs(long(a)-long(b)));
+          a.forEach((v,i)=>{gap=Math.max(gap,Math.hypot(...space(p,v).map((c,j)=>c-space(n,b[i])[j])));});}
+        for(const t of q.lidTabs)lid=Math.max(lid,Math.abs(Math.hypot(t.b[0]-t.a[0],t.b[1]-t.a[1])-2*q.w(SC)));}
+      return [len,gap,lid];}""")
+    check("bauble: neighbouring petal edges are the same length and, folded into space, the same line, and a lid side is a petal end (every petal count and cap)", max(geo) < 1e-6, geo)
+    lay = page.evaluate("""()=>{const bad=[];let n=0,tight=9,depth=9;
+      // its own measure of the room between two shapes: every corner of one against every side of the other
+      const room=(a,b,closedA)=>{let best=1e9;const side=(p,s,closed)=>{for(let i=closed?0:1;i<s.length;i++)best=Math.min(best,psSegDist(p,s[(i+s.length-1)%s.length],s[i]));};
+        for(const p of a){side(p,b,true);if(psInside(b,p))return -1;}for(const p of b){side(p,a,closedA);if(closedA&&psInside(a,p))return -1;}return best;};
+      for(const paper in PAPERS)for(const petals of [8,12,16])for(const cap in BK_CUT){const most=bkMost(petals,cap,true,paper);
+        for(const size of new Set([40,Math.min(75,most),most])){const q=bkLayout(size,petals,cap,true,paper),tag=[paper,petals,cap,size].join(),N=petals;n++;
+          if(!q.fits)bad.push(tag+' does not fit');
+          const all=[...q.flower,...q.lid,...q.boxes].flat();if(all.some(p=>p[0]<PS_MARGIN-1e-6||p[1]<PS_MARGIN-1e-6||p[0]>q.W-PS_MARGIN+1e-6||p[1]>q.H-PS_MARGIN+1e-6))bad.push(tag+' margin');
+          if(q.tl.length<3)bad.push(tag+' only '+q.tl.length+' teeth');
+          const petal=q.flower.slice(0,N),teeth=q.flower.slice(N);
+          teeth.forEach((t,k)=>{const own=Math.floor(k/q.tl.length),mid=t.slice(1,-1);
+            petal.forEach((p,i)=>{if(i!==own)tight=Math.min(tight,room(mid,p,false));});
+            teeth.forEach((o,j)=>{if(j!==k)tight=Math.min(tight,room(mid,o.slice(1,-1),false));});});
+          for(const t of q.tl)depth=Math.min(depth,t.depth);
+          for(const l of q.lid)for(const o of [...q.flower,...q.boxes])if(room(l,o,true)<BK_GAP-0.01)bad.push(tag+' lid touches');
+          for(const f of q.flower)for(const b of q.boxes)if(room(f,b,true)<BK_GAP-0.01)bad.push(tag+' words touch');}}
+      return {n,tight,depth,bad:bad.slice(0,5)};}""")
+    check(f"bauble: {lay['n']} layouts (every paper, 40 mm, 75 mm and the biggest): every tooth keeps 1 mm clear and is at least 2.5 mm deep, nothing touches or leaves the margin",
+          not lay["bad"] and lay["tight"] > 0.97 and lay["depth"] >= 2.5, lay)
+    for name, sym, angle in (("square", "p4", 90), ("triangle", "p6", 90), ("sheared", "p1", 60)):
+        off = page.evaluate("""([sym,angle])=>{fresh(sizeFor(sym,32),sym,1);$('sym').value=sym;setSlider('angle',angle);setSlider('rot',37);cache=null;refresh();
+          spiral.on=true;spiral.kind='ball';spiral.wm=6;spiral.wn=2;spiral.fixKey=null;spFix();const M=bkMap(),P=spPar();let worst=0,n=0;
+          for(let lat=-60;lat<=60;lat+=12)for(let lon=-180;lon<180;lon+=15){const la=lat*Math.PI/180,lo=lon*Math.PI/180,at=spBallFrom(P,-Math.asinh(Math.tan(la)),-lo);
+            if(at.far||Math.hypot(at[0]-P.mx,at[1]-P.my)>0.97*P.sc)continue;const a=spiralToGrid(at[0],at[1]),b=bkLattice(M,la,lo),d=[a[0]-b[0],a[1]-b[1]],V=P.Vl,j=Math.round((d[0]*V[0]+d[1]*V[1])/(V[0]*V[0]+V[1]*V[1]));
+            worst=Math.max(worst,Math.hypot(d[0]-j*V[0],d[1]-j*V[1]));n++;}
+          spiral.on=false;return [worst,n,M.m,M.n,P.rot];}""", [sym, angle])
+        check(f"bauble, {name} grid: a place on the ball gets the same spot of the pattern as in the Ball view, turned with the Rotate slider ({off[1]} places)", off[0] < 1e-6 and off[1] > 40 and off[4] > 0.6, off)
+    page.evaluate("()=>{setSlider('rot',0);setSlider('angle',90);useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Cats'));cache=null;refresh();bkRead({});}")
+    seam = page.evaluate("""()=>{const pg=bkPage(300,2,false),q=bkPlan(),cv=pg.pic.cv,x=cv.getContext('2d'),dpm=300/25.4,d=x.getImageData(0,0,cv.width,cv.height).data;
+      const dot=p=>{const i=(Math.floor((p[1]+q.mid[1])*dpm)*cv.width+Math.floor((p[0]+q.mid[0])*dpm))*4;return [d[i],d[i+1],d[i+2]];};let n=0,same=0,white=0;
+      for(const p of q.pet){const o=q.pet[(p.i+1)%q.N];for(let k=1;k<40;k++){const s=-q.SC+2*q.SC*k/40,w=q.w(s)-0.12,a=dot(q.at(p,s,w)),b=dot(q.at(o,s,-w));n++;
+        if(Math.max(...a.map((v,i)=>Math.abs(v-b[i])))<40)same++;if(Math.min(...a)>252)white++;}}
+      letGoCv(cv);return [same/n,white/n,n];}""")
+    check(f"bauble: the two sides of every seam show the same colour in the saved picture ({round(seam[0] * 100)}% of {seam[2]} places; the rest lie on a line of the pattern)", seam[0] > 0.88 and seam[1] < 0.05, seam)
+    before = page.evaluate("()=>JSON.stringify([{...spiral,cache:null},past.length])")
+    page.evaluate("()=>{openExport();}")
+    page.click('#xKinds [data-x="bauble"]')
+    page.wait_for_timeout(300)
+    info = page.evaluate("[$('xInfo').textContent,$('xGo').textContent,$('xImg').naturalWidth,$('xMaker').textContent]")
+    check("bauble: the window shows the sheet, says the size, petals and paper, and how to print it",
+          info[0] == "A ball 75 mm across, 12 petals, on one A4 page." and info[1] == "Save sheet" and info[2] > 0 and "Print at 100%" in info[3] and "Curved view's Ball" in info[3], info)
+    bare = page.evaluate("[...$('xOpts').querySelectorAll('[data-for~=bauble] :is(button,input,select)')].filter(e=>e.offsetParent&&!e.closest('[title]')).map(e=>e.id||e.outerHTML)")
+    check("bauble: every control has a tooltip", bare == [], bare)
+
+    def _save():
+        with page.expect_download(timeout=60000) as dl:
+            page.click("#xGo")
+        return dl.value.suggested_filename, open(dl.value.path(), "rb").read()
+
+    for paper, mm in (("a4", (210, 297)), ("letter", (215.9, 279.4)), ("a3", (297, 420))):
+        page.click(f'#bkPaper [data-bkpaper="{paper}"]')
+        name, data = _save()
+        xref = int(_re.search(rb"startxref\n(\d+)\n", data).group(1))
+        rows = _re.findall(rb"(\d{10}) 00000 n ", data[xref:])
+        offs = data[xref:xref + 4] == b"xref" and len(rows) > 6 and all(data[int(o):].startswith(f"{i + 1} 0 obj".encode()) for i, o in enumerate(rows))
+        box = [round(float(v) / 72 * 25.4, 1) for v in _re.search(rb"/MediaBox\[0 0 ([\d.]+) ([\d.]+)\]", data).groups()]
+        rule = []
+        for m in _re.finditer(rb"/Filter/FlateDecode/Length (\d+)>>\nstream\n", data):
+            body = _zl.decompress(data[m.end():m.end() + int(m.group(1))])
+            if b"/Im Do" in body:
+                scale = float(body.split()[1])
+                rule = [float(c) - float(a) for a, b, c, d in _re.findall(rb"([\d.]+) ([\d.]+) m ([\d.]+) ([\d.]+) l S", body) if b == d and abs(float(c) - float(a) - 100) < 1]
+        check(f"bauble {paper}: the PDF {name}: every offset in its table is right, the page is {mm} mm, the print check is 100.00 mm, printed unscaled",
+              data.startswith(b"%PDF-1.4") and offs and box == list(mm) and len(rule) == 1 and abs(rule[0] - 100) < 0.005 and abs(scale - 72 / 25.4) < 1e-4 and b"/PrintScaling/None" in data and name == f"monotile-bauble-{page.evaluate('bkPlan().size')}mm-{paper}.pdf", [name, box, rule, offs])
+        try:
+            import pypdfium2 as _pdf
+        except ImportError:
+            print("      (pypdfium2 is not here: not opened in a PDF reader)")
+        else:
+            doc = _pdf.PdfDocument(data)
+            im = doc[0].render(scale=1).to_pil().convert("RGB")
+            check(f"bauble {paper}: a PDF reader opens it: one page, with the pattern on it", len(doc) == 1 and len(set(im.resize((60, 80)).getdata())) > 40, len(doc))
+    page.click('#bkFile [data-bkfile="svg"]')
+    page.click('#bkPaper [data-bkpaper="a4"]')
+    name, data = _save()
+    root = _ET.fromstring(data)
+    check("bauble: the SVG parses, is 210 x 297 mm and carries the picture", root.get("width") == "210mm" and root.get("height") == "297mm" and b"data:image/png;base64," in data and name.endswith("-a4.svg"), [name, root.attrib])
+    page.fill("#xOpts [data-for=bauble] input[type=number]", "110")
+    page.wait_for_timeout(300)
+    big = page.evaluate("[bkSet.size,bkPlan().size,$('xMaker').textContent,$('xInfo').textContent]")
+    page.click('#bkPaper [data-bkpaper="a3"]')
+    page.wait_for_timeout(300)
+    a3 = page.evaluate("[bkSet.size,bkPlan().size]")
+    check("bauble: a size too big for the paper is made at the biggest, said so, and A3 gives more of it back",
+          big[0] == 110 and big[1] < 85 and f"The biggest ball on A4 with these choices is {big[1]} mm." in big[2] and f"A ball {big[1]} mm" in big[3] and a3[0] == 110 and a3[1] > 100, [big, a3])
+    page.select_option("#bkPetals", "16")
+    page.click('#bkCap [data-bkcap="large"]')
+    page.click("#bkTeeth")
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{xKeep();$('xwin').close();}")
+    after = page.evaluate("()=>JSON.stringify([{...spiral,cache:null},past.length])")
+    check("bauble: the window leaves the Curved view and Undo as they were", before == after, [before, after])
+    page.evaluate("()=>{bkRead({});xFor=null;openExport();}")
+    kept = page.evaluate("[xKind,bkSet]")
+    check("bauble: the settings come back with the design", kept[0] == "bauble" and kept[1] == {"size": 110, "petals": 16, "cap": "large", "teeth": False, "paper": "a3", "file": "svg"}, kept)
+    page.evaluate("()=>{$('xwin').close();$('sym').value='p111';$('sym').onchange();openExport();}")
+    page.click('#xKinds [data-x="bauble"]')
+    said = page.evaluate("[xKind,$('xDone').textContent]")
+    check("bauble: a strip says why not", said[0] != "bauble" and "not ready for strips" in said[1], said)
+    check("bauble: the never-repeating editor does not offer it, and Find any command does", page.evaluate("()=>{$('xwin').close();return COMMANDS.some(c=>c.id==='bauble')}") and page.evaluate("()=>{const b=document.querySelector('#xKinds [data-x=bauble]');return b.classList.contains('tiles-only')}"))
+    page.evaluate("$('xwin').close();localStorage.clear()")
+    check("no errors in the browser console (paper bauble)", not errors, errors[:3])
 
     # ----- hidden 3D picture (phase 19b, reviews/19b-hidden-picture-plan.md): depth worked back out of the finished picture, the repeat joins, every control by real mouse, a phone, what is remembered
     import base64 as _b64, io as _io, json as _json, time as _time, struct as _st
