@@ -46,7 +46,7 @@ Overall      █████████████████░░░  68 of
 ⬜ Lightning review: sharper maths for bent pictures                 planned
 ⬜ A livelier Circle Limit disc                                      planned
 🔶 Bauble kit: the ball laid flat to cut and fold                    ready to build
-🔶 Platonic solids: the pattern on a cube, a pyramid and friends      step 1 built, to try
+🔶 Platonic solids: the pattern on a cube, a pyramid and friends      look and draw on it, to try
 ✅ A first-time tour of a few features                                done
 ✅ A finer triangle grid (12 straight directions)                    done
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
