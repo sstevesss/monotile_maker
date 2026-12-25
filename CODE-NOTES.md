@@ -1134,9 +1134,21 @@ A seventh choice under Hide (`hide:'picture'`): a picture from the person (Choos
 - **Measured (2026-12-24)** on drawn pictures (`tests/your_pictures.py`): shared / joined area 0.985 to 0.997 for clear ones (tiny 32 x 24: 0.94). Made busy ones (not real photos): 0.97 to 0.99, white cup on off-white cloth 0.83 (its shadow comes with it), a grey cat among grey stones 0 (says it found nothing), a two-toned ball over a two-toned ground 0.94; drawn outlines of a cat, a house with a window and a fish with lines 1, 2 and 4% wide 0.97 to 0.999 (solid). A guess about 10 ms, a step of How much about 5 ms.
 - Checks: part `hidden 3D picture, your picture`.
 
+## Phase 22: the paper bauble (2026-12-25, on a branch; plan `reviews/22-bauble-kit-plan.md`, shape and reasons `reviews/22-bauble-research.md`)
+Share, **Paper bauble** (kind `bauble`; repeating tiles only, strips say why not in `xClosed`). One page: petals growing from the flat bottom end, teeth on the east side of each, a separate lid, steps, a 100 mm print check.
+- **`32f-paper-sheet.js`, the sheet maker**, knows nothing about balls: the solids' paper kit is meant to use it. A page is `{w,h,pic,items}` in mm, y down; item kinds are listed at the top of the file. `psSvg(page)`, `psPdf(pages)` (PDF written
+  by hand, picture lossless through `CompressionStream('deflate')`, Helvetica, Latin-1 words only, asks the reader not to scale). `psTooth(edge,depth,blockers,room)`: a glue tooth to the LEFT of the way the edge runs on the page, as deep as fits, null under 2.5 mm.
+  Cut and fold lines have a faint white band under them, for dark tiles.
+- **`32g-bauble-kit.js`**: `bkSet` (kept per design as `bk`), `bkShape` (pieces about their own middles), `bkLayout` (on the page, `fits`), `bkMost` (biggest ball for the paper: A4 75 mm, Letter 77, A3 108 with 12 petals and medium ends), `bkPlan` (the wished size is kept, the made one is at most that).
+- **Which way up**: the lid is the end the top of the flat pattern points to (`g` in `bkMap`), so cats hang the right way up. The Ball view itself may show them the other way: same ball turned end over end, never a mirror image.
+- **Repeats round**: the Ball view's own when its kind is the ball, or the design's saved one, else `spSnap('ball',6,2)`. `spiral` is only read.
+- **Picture**: `bkAtlas` draws one colour repeat without the graphics card (with halved copies for the shrunk places), `bkPaint` looks every dot of the sheet up in it: 300 dpi, 4 samples only at the edges of pieces. 1 mm of pattern spills over the cut lines and 0.8 mm onto the teeth. Preview 60 dpi.
+- **Numbers**: seam edges equal and the same line in space under 1e-6 mm; preview 60 to 80 ms, saving 4 to 5 s on A4 and 8 to 10 on A3 (cloud, no graphics card), PDFs 0.9 to 3 MB. A separate throwaway script folded saved sheets in 3D from their own dots: Cats and Snowflakes ran on over every seam, lid and bottom.
+- **Not tested**: real card, a real phone, Safari and Firefox, a PDF reader other than pypdfium2.
+
 ## Further reading (I14, 2026-12-20)
 `#readWin` in `src/page.html` (plain markup, no data table): "Ideas this app builds on" (only what was really used) and "If you want to know more". Opened by `readOpen()` (35): the menu (`data-menu=read`), the phones' Menu and Find anything (`read`), the note on the Repeat cards (`#repNoteRead`) and the small i in the Curved
-bar (`#spInfo`, hidden at 700 px and narrower). In `MOVERS`. README has the same list: change both together (the check part `further reading` compares the links and counts 16). Every name, year and link was opened on 2026-12-20; the thesis title is the one on its title page ("Creation of...", the library record says "Creating").
+bar (`#spInfo`, hidden at 700 px and narrower). In `MOVERS`. README has the same list: change both together (the check part `further reading` compares the links and counts them). Every name, year and link was opened on 2026-12-20; the thesis title is the one on its title page ("Creation of...", the library record says "Creating").
 A new idea used in the app gets an entry here (rule in CLAUDE.md).
 
 ## Every pen point, and tiles without hairlines (R4a; plan `reviews/R4a-pen-points-and-seams-plan.md`)

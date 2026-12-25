@@ -45,7 +45,7 @@ Overall      █████████████████░░░  68 of
 🔶 Maths review: published ideas worth using                         search done, trials next
 ⬜ Lightning review: sharper maths for bent pictures                 planned
 ⬜ A livelier Circle Limit disc                                      planned
-🔶 Bauble kit: the ball laid flat to cut and fold                    ready to build
+🔶 Bauble kit: the ball laid flat to cut and fold                    built, to be tried
 ⬜ Platonic solids: the pattern on a cube, a pyramid and friends      planned
 ✅ A first-time tour of a few features                                done
 ✅ A finer triangle grid (12 straight directions)                    done

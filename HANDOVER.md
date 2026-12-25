@@ -3,6 +3,27 @@
 Start here in a new conversation. `CLAUDE.md` is loaded by itself and has the rules; this file says where things stand and what is next.
 Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words, decisions, phases; finished ones in `ROADMAP-DONE.md`), `reviews/` (plans).
 
+## Cloud work over the holidays: bring this computer in line first (updated 2026-12-25)
+Kyle worked from a phone while away, so GitHub is ahead of the copy on the home computer. **For the local Claude Code session; delete this section once done.** Known on 25 December, 2:30 pm; other threads started on 25 December may have added branches of their own on their copies of this section (`git branch -r` lists them all).
+- **Branch `claude/project-thread-jsyd3e`, from `main` at `6264b63`: three repairs, app code.** Smooth step keeps two tiles their size, shorter share links, glow and soft edges on iPhone. CODE-NOTES "Three repairs from the second maths search".
+  Changed: `src/` (08b, 08g, 11, 20, 31, page.html), `index.html`, `tests/` (check.py, three fingerprint files), README and notes. Waiting for Kyle to try it and say yes; do not push it to `main` before that.
+- **Branch `claude/project-thread-fs8sop` (PR 1), from the same commit: the lightning review (R4b), notes and pictures only.** Kyle chose to leave it unmerged: ask before merging. Every branch changes this section of `HANDOVER.md`: keep one copy that lists them all.
+- **Branch `claude/project-thread-8jeg1q` , from the same commit: the Platonic solids (phase 23), app code.** Step 1, the Solid view (look, turn, save a picture), is built: `src/js/07c-solid.js`, plans `reviews/23-solids-plan.md` and `reviews/23-solids-step1-plan.md`, CODE-NOTES "Phase 23 step 1".
+  Reviewed, fixed and checked in full. **Next:** Kyle tries it (a copy of the built `index.html`). Do not push it to `main` before Kyle's yes. Then step 2 (draw on it) and step 3 (paper kit, agreed).
+- **Branch `claude/project-thread-6a3rw7` (this one), from the same commit: the paper bauble (phase 22), app code.** Share, **Paper bauble**: new files `src/js/32f-paper-sheet.js` (sheet maker, shared with the solids' step 3) and `32g-bauble-kit.js`;
+  small changes in 32, 35, `page.html`, `tests/check.py`, README; plan `reviews/22-bauble-kit-plan.md`, CODE-NOTES "Phase 22". Waiting for Kyle to try it and say yes; do not push it to `main` before that.
+- `git log --oneline 6264b63..origin/main` shows whether any has been merged since, and anything else that landed.
+- **How to sync without losing local work:**
+  1. `git status` and `git stash list`, then `git fetch origin`, then `git log --oneline origin/main..main` (commits only on this computer) and `git log --oneline main..origin/main` (commits only on GitHub).
+  2. Nothing uncommitted and no local-only commits: `git switch main`, `git pull --ff-only`.
+  3. Uncommitted work: commit it on a branch of its own first. Local-only commits on `main`: `git merge origin/main`, and tell Kyle what was merged.
+  4. Never `git reset --hard`, `git clean` or force-push to get in line. `research articles/` is meant to be only on this computer: leave it and never commit it.
+  5. If a merge touched `src/`, run `python build.py` and the checks.
+
+## Where things stand
+- **Everything is on `main` and live** on GitHub Pages, R4a included (pushed 2026-12-23).
+- **Live this weekend:** photos in tiles; the **Curved** view (one centre, two centres, rings, ball, Circle Limit disc); **Further reading**; **strips, step 1** (Hop and Step, with a free top and bottom).
+
 ## Where things stand
 - **Everything is on `main` and live** on GitHub Pages, R4a included (pushed 2026-12-23).
 - **Live this weekend:** photos in tiles; the **Curved** view (one centre, two centres, rings, ball, Circle Limit disc); **Further reading**; **strips, step 1** (Hop and Step, with a free top and bottom).
@@ -31,7 +52,7 @@ Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words,
 ## Waiting for the owner (2026-12-22, all merged on `main`, no app code)
 - **Hidden 3D picture (19b): built and pushed 2026-12-23 (owner: "push it live once the checks pass"); full checks 2,611 passed** (CODE-NOTES "Hidden 3D pictures"). Needs the owner's eyes: Share, Hidden 3D picture, See it full screen. Not tried: a real phone, real eyes, printing.
   Known: long words bend the pattern strongly (most with Deep); a design turned to an angle gets turned level; shapes are small on upright phones; never seen by real eyes in the app or on paper.
-- **Paper bauble (22):** cleared to build without the paper test (owner, 2026-12-23; `reviews/22-bauble-research.md`, "What makers say"). The owner may still fold `mockups/bauble-test.pdf`.
+- **Paper bauble (22): built 2026-12-25 on its branch (above), not on `main`.** To try: Share, Paper bauble, Save sheet, print at 100% on card. Nothing has been printed or folded in real card. Weak: the preview in the window is small; the pattern gets very fine in the middle of the two flat ends; saving takes 4 to 5 s.
 - **Maths review (R4):** `reviews/R4-maths-review.md` and `reviews/R4-wider-search.md`. Suggested first: every pen point, tiles without hairlines, then the push trial page (section 7). The owner's PDFs are in `research articles/`: never commit them.
 - **Before building on the spectre rules:** compare `21-spectre-layout.js` with Craig Kaplan's `spectre.js` (licence, credit).
 
@@ -46,7 +67,7 @@ How it works in one line: a strip is an ordinary repeat whose rows are kept apar
 2. **Phase 20, explainers and the classroom.** Starts with a panel of characters.
 3. **R4, the maths review.** Our own list of the app's maths, a big literature search, then trials. The owner fetches the PDFs we cannot open. Start it on a fresh weekly limit.
 4. **Phase 21, a livelier disc.** A "how many meet" slider, flowing between arrangements, swirl.
-5. **Phase 22, the bauble kit.** The ball laid flat in petals to cut and fold; research and a paper test first.
+5. **Phase 22, the bauble kit:** built, waiting for the owner (above).
 6. **Later:** I15 step 2 (text as outlines), photos that bend with the tile (phase 12 version B), the rest of phase 16 (two tiles of the same shape), more fine square kinds (a Kepler octagons pair, diagonal mirrors for pairs), chapter 2: three tiles.
 
 ## Known weak spots
