@@ -53,6 +53,7 @@ Kyle worked from a phone while away, so GitHub is ahead of the copy on the home 
 - **Hidden 3D picture (19b): built and pushed 2026-12-23 (owner: "push it live once the checks pass"); full checks 2,611 passed** (CODE-NOTES "Hidden 3D pictures"). Needs the owner's eyes: Share, Hidden 3D picture, See it full screen. Not tried: a real phone, real eyes, printing.
   Known: long words bend the pattern strongly (most with Deep); a design turned to an angle gets turned level; shapes are small on upright phones; never seen by real eyes in the app or on paper.
 - **Paper bauble (22): built 2026-12-25 on its branch (above), not on `main`.** To try: Share, Paper bauble, Save sheet, print at 100% on card. Nothing has been printed or folded in real card. Weak: the preview in the window is small; the pattern gets very fine in the middle of the two flat ends; saving takes 4 to 5 s.
+  Full checks in the cloud: the failures left (two card-name checks on a phone, and now and then a reload or autosave check) also fail on unchanged `main` there; none are the bauble's. Run them all once more at home before it goes live.
 - **Maths review (R4):** `reviews/R4-maths-review.md` and `reviews/R4-wider-search.md`. Suggested first: every pen point, tiles without hairlines, then the push trial page (section 7). The owner's PDFs are in `research articles/`: never commit them.
 - **Before building on the spectre rules:** compare `21-spectre-layout.js` with Craig Kaplan's `spectre.js` (licence, credit).
 
