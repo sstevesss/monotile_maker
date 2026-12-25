@@ -453,7 +453,27 @@ const solidDrawing=()=>!!drag&&drag.kind!=='pan';
 // a press on the solid: the drag's places are those of the face pressed (Corners keep theirs from click to click)
 function solidBegin(at){
   if(corners&&solid.chart)return;
+  solid.lift=false;solid.at=at;
   const P=spPar(),h=P.solid?solidHit(P,...at):null;solid.chart=h?{f:h.tri.t.f,M:I,last:null}:null;
+}
+// A freehand line that leaves the solid ends at its edge, as there is nothing to draw on, and a new one starts where the pointer
+// comes back with the button still down. solid.at: the pointer's last place; solid.lift: the pen is off. True: this move is dealt with
+function solidLift(e){
+  const at=hover,was=solid.at||at;solid.at=at;
+  // the last place on the solid on the way from a (on it) to b (off it)
+  const rim=(a,b)=>{for(let i=0;i<12;i++){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(solidOutside(m))b=m;else a=m;}return a;};
+  if(drag){
+    if(!freeLine()||!solidOutside(at))return false;
+    let on=was;for(const m of movesIn(e)){const q=pos(m);if(solidOutside(q)){if(!solidOutside(on))paintMove(toGrid(...rim(on,q)));break;}paintMove(toGrid(...q));on=q;}
+    finish();solid.lift=true;redraw();return true;
+  }
+  if(!solid.lift)return false;
+  if(!pointers.has(e.pointerId)){solid.lift=false;return false;}
+  if(solidOutside(at)){redrawHover();return true;}
+  solid.lift=false;const from=solidOutside(was)?rim(at,was):at;solidBegin(from);
+  const g=toGrid(...from);drag={kind:'draw',orig:null,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M:screen(),sizes:null,shift:e.shiftKey,alt:false,ctrl:false,spAt:from};
+  solidChart(solidPlan(),solid.chart.f,g);paintDown(g);if(from!==at)paintMove(toGrid(...at));
+  fadeUi(true);cache=null;redraw();return true;
 }
 const solidCharted=()=>!!solid.chart&&(!!drag||!!corners);
 // the lattice point of the face under the pointer (the edge of the nearest face when off the solid)

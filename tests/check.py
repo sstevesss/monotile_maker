@@ -12691,6 +12691,18 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         d0, o0 = design(), page.evaluate("spiral.o.join()")
         sdrag(pts["O"], [pts["O"][0] + 40, pts["O"][1] + 30])
         check(f"solid view, drawing ({sid}): a press beside the solid turns it and changes nothing", design() == d0 and page.evaluate("spiral.o.join()") != o0)
+    # a freehand line that leaves the solid and comes back: two lines, none along the edge between them
+    page.evaluate("()=>{fresh(32,'p4',1);cache=null;refresh();spKind('solid');spiralSet(true);solidPick('cube');spiralSync();setTool('paint');setPaintTool('pencil');redraw();draw();}")
+    mx, my, sc = page.evaluate("(()=>{const P=spPar(),r=cv.getBoundingClientRect();return [P.mx+r.left,P.my+r.top,P.sc]})()")
+    n0 = page.evaluate("[S.art.length,past.length]")
+    page.mouse.move(mx + 0.4 * sc, my + 0.1 * sc); page.mouse.down()
+    for x, y in ((0.6, 0.1), (0.75, 0.12), (1.2, 0.15), (1.2, 0.4), (0.7, 0.3), (0.5, 0.3)):
+        page.mouse.move(mx + x * sc, my + y * sc, steps=4)
+    page.mouse.up()
+    n1 = page.evaluate("[S.art.length,past.length,drag,!!solid.lift]")
+    page.mouse.move(mx + 0.4 * sc, my, steps=3)
+    n2 = page.evaluate("[S.art.length,past.length]")
+    check("solid view, drawing: a brush line that leaves the solid and comes back is two lines, with the pen off in between", n1[0] > n0[0] and n1[1:] == [n0[1] + 2, None, False] and n2 == n1[:2], [n0, n1, n2])
     # a push keeps the tiles' colours unless it brings two of one colour together, and neighbours still differ after many
     r = page.evaluate("""()=>{const out=[];for(const [sy,id] of [['p4','cube'],['p6','icosa'],['p6','dodeca'],['p3','octa'],['p2','tetra']]){
       const gr=GRIDS.find(g=>g.groups[sy]);spiralSet(false);fresh(gr.sizes[0],sy,1);cache=null;refresh();spKind('solid');spiralSet(true);solidPick(id);draw();setTool('push');

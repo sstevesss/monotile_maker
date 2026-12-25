@@ -1182,6 +1182,7 @@ A press **on** the solid uses the tool in hand; beside it, the Pan tool or two f
 - **Marks** (`solidOverlay`, from `draw`): matching edge, mirror lines and turn points of the hovered tile, brush and push rings, Corners.
 - **Speed**: while a tool is drawing, `solidPlan` keeps the tiles and colours (worked out again on letting go), and only the faces in sight are painted again, a step smaller and without mipmaps (`solidTexture` `only`, `into`). Software graphics, 1280x800, median ms a drag frame: cube 21, tetrahedron 30-46, icosahedron 46-61 (Snowflakes with the brush: icosahedron 61, octahedron 30); most of it is one `render` a face (about 3 ms each). Not measured on a graphics card.
 - **Room**: the settings bars show again. Upright phones make the solid narrower (clear of the side sliders); sideways phones put the bar on one line (scrolls) and the solid under it, about 115 px across.
+- **Off the solid** (`solidLift`): a freehand line ends at the edge of the solid and a new one (its own Undo step) starts where the pointer comes back.
 - **Colours stay** (`solidKept`, `solidColours(..., kept)`): after a change each tile takes the colour it had, clashing ones let go, a ring at a time, and only those are coloured again. A big push that brings many new tiles together still changes some. The colours so depend on what was done before; a design opened again starts afresh.
 - Checks: part `solid view, drawing`.
 

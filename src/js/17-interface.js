@@ -293,6 +293,7 @@ cv.onpointermove=e=>{
   if(e.pointerType==='touch'&&!pointers.has(e.pointerId))return;
   if(e.pointerType==='pen')penInfo(e);
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
+  if(spiralOn()&&spiral.kind==='solid'&&solidLift(e))return;   // (07c) a line that left the solid: the pen is off the paper
   const many=drag&&freeLine()?movesIn(e):null;   // (the Spiral view's tracking then follows point by point, below)
   if(drag&&drag.spT&&!many)spdTrackMove(hover);
   if(corners)corners.shift=e.shiftKey;
