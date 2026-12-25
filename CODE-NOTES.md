@@ -1162,6 +1162,8 @@ by more than 0.1 cell, the most 1.6 on fp6). A tolerance of 1e-9 gives the same 
 **`selfCrosses` (11c)** sorts the sides into boxes (chains in typed arrays) and compares only sides sharing one. Same answers.
 Measured in the cloud container, middle values, old to new: `relax` 18.4 to 7.3 ms (p1 at 64), 7.8 to 2.3 (p3 at 72); a whole Smooth step on a busy painting 68 to 62 and 102 to 96 ms (the rest is moving the strokes); Fit my shape, all 23 kinds, 1,436 to 1,174 ms;
 crossing test 0.28 to 0.03 ms at 300 points, 4.0 to 0.15 at 1,200.
+Full checks in the cloud: 2,742 passed, 4 failed. Two are the card names on a phone (they fail without this change too). Two are saved settings or a big autosave read back after a reload: both passed when run again alone, and checks beside them
+fail now and then in the same parts without this change.
 
 ## Every pen point, and tiles without hairlines (R4a; plan `reviews/R4a-pen-points-and-seams-plan.md`)
 **Pen points.** Freehand lines (pencil, eraser, vine, pattern brush), never-repeating doodles (27e) and the brush window's freehand
