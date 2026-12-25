@@ -1180,3 +1180,11 @@ Spectre also needs a finer thinned outline there (`lighter(x,0.35/(s*k))` leaves
   - Low windows have no Curved button: View, then the tick (`#viewSpiral`).
   - `tourEnd` sets `ideaUsed=0`, so the idea note's minute starts again.
 - Checks: part `first-time tour`.
+
+## R5: workarounds replaced (2026-12-25; the full ranked list is `reviews/R5-workarounds.md`)
+- **Bending without WebGL** (`bentPicture`, 08b): mesh pieces are clipped exactly and ADDED (`lighter`), as the tiles are (R4a). Right because the target mesh is a plain grid: only the source is bent, so pieces never overlap.
+- **`:root [hidden]{display:none!important}`** (top of `page.html`) is the one rule. Never write `#x[hidden]{display:none}` again. `:root` is there to beat `.phone-only{display:flex!important}`.
+- **`dragNoClick(el)`** (28): call it as a drag inside `el` ends; the one click that follows is dropped, a new `pointerdown` clears it. No waiting times.
+- **`galleryRename`** (30) waits for `galleryBusy` and reads the entry again, so a name never puts an older copy back. `lookNameIt` (28h) waits too, as an id exists before its entry is written.
+- **`bwCan`** (17e) grows only into wall pixels.
+- Checks: part `workarounds replaced`.

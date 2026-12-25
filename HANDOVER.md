@@ -3,6 +3,24 @@
 Start here in a new conversation. `CLAUDE.md` is loaded by itself and has the rules; this file says where things stand and what is next.
 Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words, decisions, phases; finished ones in `ROADMAP-DONE.md`), `reviews/` (plans).
 
+## Cloud work over the holidays: bring this computer in line first (updated 2026-12-25)
+Kyle worked from a phone while away, so GitHub is ahead of the copy on the home computer. **For the local Claude Code session; delete this section once done.** This is the full list; the same section on the other branches is older.
+- **Branch `claude/project-thread-jsyd3e`, from `main` at `6264b63`: three repairs, app code.** Smooth step keeps two tiles their size, shorter share links, glow and soft edges on iPhone. CODE-NOTES "Three repairs from the second maths search".
+  Changed: `src/` (08b, 08g, 11, 20, 31, page.html), `index.html`, `tests/` (check.py, three fingerprint files), README and notes. Waiting for Kyle to try it and say yes; do not push it to `main` before that.
+- **Branch `claude/project-thread-fs8sop` (PR 1), from the same commit: the lightning review (R4b), notes and pictures only.** Kyle chose to leave it unmerged: ask before merging. All these branches change this section of `HANDOVER.md`: keep this one.
+- **Branch `claude/project-thread-8jeg1q`, from the same commit: the Platonic solids (phase 23), app code.** Step 1, the Solid view (look, turn, save a picture), is built: `src/js/07c-solid.js`, plans `reviews/23-solids-plan.md` and `reviews/23-solids-step1-plan.md`, CODE-NOTES "Phase 23 step 1".
+  Paused 2026-12-25 for the usage limit. Its own checks pass. **Next:** review by hand, a picky look by a fresh agent, one fix pass, the full `check.py`, then a file for Kyle to try. Do not push it to `main` before Kyle's yes. Then step 2 (draw on it) and step 3 (paper kit, agreed).
+- **Branch `claude/project-thread-1f2yo3` (this one), from the same commit: the workaround review (R5), app code.** Five quick fixes replaced by proper ones; list and what is left: `reviews/R5-workarounds.md`, CODE-NOTES "R5: workarounds replaced".
+  Changed: `src/` (02d, 08b, 17e, 17i, 28, 28h, 30, 38, page.html), `index.html`, `tests/check.py` and notes. Waiting for Kyle to try it and say yes; do not push it to `main` before that. `src/` and `tests/` merge cleanly with the two app branches above (tried 2026-12-25); run `python build.py` after merging.
+- Other threads were at work on 2026-12-25 (faster Smooth and Fit, the bauble kit): look at `git branch -r` for newer `claude/project-thread-...` branches than these.
+- `git log --oneline 6264b63..origin/main` shows whether any has been merged since, and anything else that landed.
+- **How to sync without losing local work:**
+  1. `git status` and `git stash list`, then `git fetch origin`, then `git log --oneline origin/main..main` (commits only on this computer) and `git log --oneline main..origin/main` (commits only on GitHub).
+  2. Nothing uncommitted and no local-only commits: `git switch main`, `git pull --ff-only`.
+  3. Uncommitted work: commit it on a branch of its own first. Local-only commits on `main`: `git merge origin/main`, and tell Kyle what was merged.
+  4. Never `git reset --hard`, `git clean` or force-push to get in line. `research articles/` is meant to be only on this computer: leave it and never commit it.
+  5. If a merge touched `src/`, run `python build.py` and the checks.
+
 ## Where things stand
 - **Everything is on `main` and live** on GitHub Pages, R4a included (pushed 2026-12-23).
 - **Live this weekend:** photos in tiles; the **Curved** view (one centre, two centres, rings, ball, Circle Limit disc); **Further reading**; **strips, step 1** (Hop and Step, with a free top and bottom).
