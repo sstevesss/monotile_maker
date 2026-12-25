@@ -42,7 +42,7 @@ pattern's turning points. Four colours have always been enough. Designs that onl
 5. **Smallest size offered: 12 tiles** (icosahedron 60, p6m 20). With fewer, a tile can meet itself or show twice in one face, which would need colouring by piece, not by copy.
 
 ## Steps
-### Step 1: look, turn, save a picture (M)
+### Step 1: look, turn, save a picture (M): agreed by the owner 2026-12-25, plan `reviews/23-solids-step1-plan.md`
 - `07c-solid.js`: the five solids; turning points of the design (from `G.ops`, with `G.inner` for p4m and p6m); the plan for a size; unfolding; the colour table. `solid.js` is the pattern to follow, not to paste.
 - Seen from straight in front, as the Ball is, every face is a plain stretch of the flat pattern. So no new curved maths: turning (`spBallGrab`, `spBallMove`), zoom and shading come from the Ball.
 - Drawing: one flat picture per face from `render` with slot `'screen'` (all faces share one repeat picture), with the solid's colours handed to `colour()` as an option. One texture layer per face, so turning is only the graphics card's work.
@@ -52,8 +52,10 @@ pattern's turning points. Four colours have always been enough. Designs that onl
 ### Step 2: draw and sculpt on it (M)
 - The four doors in `07b` (to the lattice, from the lattice, flat window, nearest copy) answer per face: `spiralToGrid`, `spFromP`, `spiralWin`, `spNear`. A drag keeps the flat window of the face it began on. An outline or line crossing an edge bends there, so `spLine` splits at the edge.
 - Risks: marks and handles near an edge; strokes over a corner; **drawing speed on 20 faces** (Cogwheels and Snowflakes above were 4 to 7 times slower than the Ball's picture). Draw only faces in sight, and smaller during a drag, as the Disc does. Measure first.
-### Step 3: paper kit (S-M, after or with phase 22)
-- The solid unfolded: cut lines, dotted folds, glue tabs. Every edge is straight, so the trouble that ended Wrap it (tabs on the tile's own wiggly edges) does not arise.
+### Step 3: paper kit (S-M): NOT to be built until the owner says so
+- The owner, 2026-12-25: "Step 3 in the plan is dubious due to the regular lack of straight enough edges on custom tiles to place reliable tabs on them ... everything else sounds good though".
+- Answer given: the sheet is cut along the **solid's** edges, always straight, with the pattern printed across them (`mockups/solids/cut-out-sheet.jpg`: cube 7 tabs, icosahedron 11). No tab touches a tile's outline, unlike Wrap it. Waiting for the owner's word.
+- The solid unfolded: cut lines, dotted folds, glue tabs.
 - By simple sums, before leaving room for tabs, one A4 sheet holds a cube of about 6 cm, a tetrahedron of about 9 cm or an icosahedron of about 5 cm edge.
 - Shares page sizes, tabs and the PDF writer with phase 22. One paper test by the owner.
 
