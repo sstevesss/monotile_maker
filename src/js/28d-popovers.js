@@ -53,7 +53,7 @@ const POPS={
     :[$('viewSpiral').closest('label'),$('zoom').closest('.sl'),$('rot').closest('.sl'),$('viewGuides'),$('lines').closest('label'),$('mirrorMarks').closest('label'),$('viewFun'),$('jelly').closest('label'),$('morph').closest('label')]},
   rules:{box:'rulesPop',btn:'rulesBtn',take:()=>[$('one').closest('label'),$('minSize').closest('label'),$('smooth').closest('.sl'),$('straight').closest('label'),$('round')]},
   // preferences: how the app behaves, not the design. Opened by the Settings item of the menu, and stands where the menu stood
-  prefs:{box:'prefsPop',btn:'menuBtn',item:true,take:()=>[$('prefDraw'),...['fadeUi','ghosts','straighten'].map(i=>$(i).closest('label')),$('prefTouch'),...['wheelOn','fingerPan'].map(i=>$(i).closest('label'))]},
+  prefs:{box:'prefsPop',btn:'menuBtn',item:true,take:()=>[$('prefDraw'),...['fadeUi','ghosts','straighten'].map(i=>$(i).closest('label')),$('explainOn').closest('label'),$('prefTouch'),...['wheelOn','fingerPan'].map(i=>$(i).closest('label'))]},
   // what colour the tiles are: the four-colour button beside Repeat, on every size. Themes are cards (tilesSync), the rest is borrowed
   tiles:{box:'tilesPop',btn:'tilesBtn',take:()=>{tilesSync();return aperOn()?[$('aby').closest('label'),$('anight').closest('label')]:[$('mixRow'),$('nightRow')];}},
   // fitting a shape of your own, and replay. Variations open from the sculpt bar (28c); phones find them here too
@@ -161,6 +161,7 @@ for(const b of document.querySelectorAll('[data-menu]'))b.onclick=()=>{
   if(k==='ideas'){popBack();ideasOpen();return;}
   if(k==='tour'){popBack();tourStart(true);return;}
   if(k==='read'){popBack();readOpen();return;}
+  if(k==='explain'){popBack();explainOpen(null,$('menuBtn'));return;}
   popBack();
   if(k==='clear'){$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');}
   else $(k).click();
