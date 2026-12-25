@@ -12691,6 +12691,18 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         d0, o0 = design(), page.evaluate("spiral.o.join()")
         sdrag(pts["O"], [pts["O"][0] + 40, pts["O"][1] + 30])
         check(f"solid view, drawing ({sid}): a press beside the solid turns it and changes nothing", design() == d0 and page.evaluate("spiral.o.join()") != o0)
+    # a push keeps the tiles' colours unless it brings two of one colour together, and neighbours still differ after many
+    r = page.evaluate("""()=>{const out=[];for(const [sy,id] of [['p4','cube'],['p6','icosa'],['p6','dodeca'],['p3','octa'],['p2','tetra']]){
+      const gr=GRIDS.find(g=>g.groups[sy]);spiralSet(false);fresh(gr.sizes[0],sy,1);cache=null;refresh();spKind('solid');spiralSet(true);solidPick(id);draw();setTool('push');
+      const P=spPar(),kept=[],bad=[];let moved=0;
+      const fire=(t,x,y)=>cv.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,button:0,buttons:t==='pointerup'?0:1,pointerId:1,pointerType:'mouse',bubbles:true}));
+      for(let i=0;i<6;i++){
+        const a=solidPlan(),x=P.mx-0.2*P.sc+0.07*i*P.sc,y=P.my+0.05*P.sc,old=new Map();a.faces.forEach((F,f)=>{for(const [k,v] of F)old.set(f+k,a.col[v.label]);});
+        fire('pointerdown',x,y);for(let k=1;k<5;k++)fire('pointermove',x+3*k,y+2*k);fire('pointerup',x+12,y+8);draw();
+        const b=solidPlan();if(b!==a)moved++;let same=0,n=0;b.faces.forEach((F,f)=>{for(const [k,v] of F)if(old.has(f+k)){n++;same+=old.get(f+k)===b.col[v.label];}});
+        kept.push(same/n);let clash=0;b.nb.forEach((s,i)=>{for(const j of s)if(b.species[i]===b.species[j]&&b.col[i]===b.col[j])clash++;});bad.push(clash);}
+      out.push([id,moved,Math.min(...kept),kept.filter(v=>v===1).length,Math.max(...bad)]);}return out;}""")
+    check("solid view, drawing: a push keeps the tiles' colours (most pushes keep every one), and neighbours still differ, on all five solids", all(v[1] >= 3 and v[3] >= 3 and v[4] == 0 for v in r), r)
     check("no errors in the browser console (solid view, drawing)", not errors, errors[:3])
 
     # ----- solid view, kept, saved and shown (phase 23): kept on the device and in the design, read strictly, ignored by the page before it; the saved picture equals the screen; the bar, greyed shapes, the line and its button; phones

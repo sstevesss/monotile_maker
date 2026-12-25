@@ -263,26 +263,46 @@ function solidPlan(){
     for(const o of nbr[v.s].over)for(const p of o.mids){join(nb,f,v,o,ap(v.g,...p));}
     for(const o of nbr[v.s].corner)join(near,f,v,o,ap(v.g,...o.at));
   }});
-  const col=solidColours(nb,near,species);
+  const col=solidColours(nb,near,species,solidKept(faces,area,id,pl.n));
   solid.miss=0;solid.curKey=key;solid.made++;
   return solid.cur={id,base,pl,ch,links,n,faces,count:area.length,area,species,nb,col,tileArea:latArea,key};
 }
+// the colours the tiles had before this change (the same solid, size and pattern): each new tile takes that of the old one it covers most of.
+// -1: none. So a push does not shuffle the colours of tiles it did not bring together
+function solidKept(faces,area,id,n){
+  const o=solid.cur,k=solid.curKey;if(!o||!k||k[1]!==G||k[2]!==S.count||o.id!==id||o.pl.n!==n)return null;
+  const got=area.map(()=>new Map());
+  faces.forEach((m,f)=>{for(const [t,v] of m){const w=o.faces[f].get(t);if(!w)continue;const c=o.col[w.label],g=got[v.label];g.set(c,(g.get(c)||0)+Math.min(v.area,w.area));}});
+  return got.map(g=>{let b=-1,a=0;for(const [c,x] of g)if(x>a){a=x;b=c;}return b;});
+}
 // a colour number (0 to 3) for every tile: neighbours of one kind differ, the four used about evenly, and, where that can be had,
-// not the colour of a tile touching at a corner
-function solidColours(nb,near,sp){
+// not the colour of a tile touching at a corner. kept: colours to keep where neighbours allow it
+function solidColours(nb,near,sp,kept){
   const N=sp.length;
-  for(let K=4;K<=8;K++){
-    const c=new Array(N).fill(-1),cnt=new Array(K).fill(0);let steps=0;
-    const go=left=>{
-      if(!left)return true;if(++steps>20000)return false;
-      let b=-1,bs=-1;for(let i=0;i<N;i++)if(c[i]<0){let u=0;for(const j of nb[i])if(c[j]>=0&&sp[j]===sp[i])u|=1<<c[j];let bits=0;for(;u;u&=u-1)bits++;const sc=bits*1000+nb[i].size;if(sc>bs){bs=sc;b=i;}}
-      let used=0,soft=0;for(const j of nb[b])if(sp[j]===sp[b]&&c[j]>=0)used|=1<<c[j];for(const j of near[b])if(sp[j]===sp[b]&&c[j]>=0)soft|=1<<c[j];
-      for(const v of [...Array(K).keys()].sort((x,y)=>(soft>>x&1)-(soft>>y&1)||cnt[x]-cnt[y])){
-        if(used>>v&1)continue;c[b]=v;cnt[v]++;if(go(left-1))return true;c[b]=-1;cnt[v]--;}
-      return false;};
-    if(go(N))return c;
+  if(kept){
+    // the tiles that clash most let go of theirs, until none does; then only those are coloured
+    const c=kept.map(v=>v<4?v:-1),bad=i=>{let k=0;if(c[i]>=0)for(const j of nb[i])if(sp[j]===sp[i]&&c[j]===c[i])k++;return k;};
+    for(;;){let b=-1,m=0;for(let i=0;i<N;i++){const k=bad(i);if(k>m){m=k;b=i;}}if(b<0)break;c[b]=-1;}
+    // no way to colour those: their neighbours let go too, a ring at a time
+    for(let ring=0;ring<4;ring++){
+      const r=solidFill(nb,near,sp,4,c.slice(),2000);if(r)return r;
+      c.map((v,i)=>v<0?i:-1).forEach(i=>{if(i>=0)for(const j of nb[i])if(sp[j]===sp[i])c[j]=-1;});
+    }
   }
+  for(let K=4;K<=8;K++){const r=solidFill(nb,near,sp,K,new Array(N).fill(-1));if(r)return r;}
   return sp.map((_,i)=>i%4);
+}
+// colour the tiles that have none yet (-1 in c) with K colours; null: not found
+function solidFill(nb,near,sp,K,c,most=20000){
+  const N=sp.length,cnt=new Array(K).fill(0);let steps=0;for(const v of c)if(v>=0)cnt[v]++;
+  const go=left=>{
+    if(!left)return true;if(++steps>most)return false;
+    let b=-1,bs=-1;for(let i=0;i<N;i++)if(c[i]<0){let u=0;for(const j of nb[i])if(c[j]>=0&&sp[j]===sp[i])u|=1<<c[j];let bits=0;for(;u;u&=u-1)bits++;const sc=bits*1000+nb[i].size;if(sc>bs){bs=sc;b=i;}}
+    let used=0,soft=0;for(const j of nb[b])if(sp[j]===sp[b]&&c[j]>=0)used|=1<<c[j];for(const j of near[b])if(sp[j]===sp[b]&&c[j]>=0)soft|=1<<c[j];
+    for(const v of [...Array(K).keys()].sort((x,y)=>(soft>>x&1)-(soft>>y&1)||cnt[x]-cnt[y])){
+      if(used>>v&1)continue;c[b]=v;cnt[v]++;if(go(left-1))return true;c[b]=-1;cnt[v]--;}
+    return false;};
+  return go(c.filter(v=>v<0).length)?c:null;
 }
 // the colour of a tile on the solid
 function solidInk(s,k){
