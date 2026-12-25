@@ -3,6 +3,23 @@
 Start here in a new conversation. `CLAUDE.md` is loaded by itself and has the rules; this file says where things stand and what is next.
 Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words, decisions, phases; finished ones in `ROADMAP-DONE.md`), `reviews/` (plans).
 
+## Cloud work over the holidays: bring this computer in line first (updated 2026-12-25)
+Kyle worked from a phone while away, so GitHub is ahead of the copy on the home computer. **For the local Claude Code session; delete this section once done.** This is the full list; the same section on the other two branches is older.
+- **Branch `claude/project-thread-jsyd3e`, from `main` at `6264b63`: three repairs, app code.** Smooth step keeps two tiles their size, shorter share links, glow and soft edges on iPhone. CODE-NOTES "Three repairs from the second maths search".
+  Changed: `src/` (08b, 08g, 11, 20, 31, page.html), `index.html`, `tests/` (check.py, three fingerprint files), README and notes. Waiting for Kyle to try it and say yes; do not push it to `main` before that.
+- **Branch `claude/project-thread-fs8sop` (PR 1), from the same commit: the lightning review (R4b), notes and pictures only.** Kyle chose to leave it unmerged: ask before merging. Every holiday branch changes this section of `HANDOVER.md`: when merging, keep every branch's bullet.
+- **Branch `claude/project-thread-8jeg1q`, from the same commit: the Platonic solids (phase 23), app code.** Step 1, the Solid view (look, turn, save a picture), is built: `src/js/07c-solid.js`, plans `reviews/23-solids-plan.md` and `reviews/23-solids-step1-plan.md`, CODE-NOTES "Phase 23 step 1".
+  Reviewed, fixed and checked in full. **Next:** Kyle tries it (a copy of the built `index.html`). Do not push it to `main` before Kyle's yes. Then step 2 (draw on it) and step 3 (paper kit, agreed).
+- **Branch `claude/project-thread-jyccra`, from the same commit: the plan for phase 20 (explainers and the classroom), no app code.** `reviews/20-explainers-plan.md`, `reviews/20-panel/`, and `mockups/explainers.html` (six moving explainers in three voices; open it in a browser).
+  Waiting for Kyle to choose the voice and say yes. Then step 1 (the six explainers) can be built.
+- `git log --oneline 6264b63..origin/main` shows whether any has been merged since, and anything else that landed.
+- **How to sync without losing local work:**
+  1. `git status` and `git stash list`, then `git fetch origin`, then `git log --oneline origin/main..main` (commits only on this computer) and `git log --oneline main..origin/main` (commits only on GitHub).
+  2. Nothing uncommitted and no local-only commits: `git switch main`, `git pull --ff-only`.
+  3. Uncommitted work: commit it on a branch of its own first. Local-only commits on `main`: `git merge origin/main`, and tell Kyle what was merged.
+  4. Never `git reset --hard`, `git clean` or force-push to get in line. `research articles/` is meant to be only on this computer: leave it and never commit it.
+  5. If a merge touched `src/`, run `python build.py` and the checks.
+
 ## Where things stand
 - **Everything is on `main` and live** on GitHub Pages, R4a included (pushed 2026-12-23).
 - **Live this weekend:** photos in tiles; the **Curved** view (one centre, two centres, rings, ball, Circle Limit disc); **Further reading**; **strips, step 1** (Hop and Step, with a free top and bottom).
@@ -43,7 +60,7 @@ How it works in one line: a strip is an ordinary repeat whose rows are kept apar
 
 ## After that (order agreed with the owner; details in ROADMAP "Next ideas agreed")
 1. **Phase 19, Magic Eye pictures.** First a test picture (a cat hidden in the cats) that only the owner can judge by eye.
-2. **Phase 20, explainers and the classroom.** Starts with a panel of characters.
+2. **Phase 20, explainers and the classroom.** Planned 2026-12-25 with a panel (`reviews/20-explainers-plan.md`); waiting for the owner's yes.
 3. **R4, the maths review.** Our own list of the app's maths, a big literature search, then trials. The owner fetches the PDFs we cannot open. Start it on a fresh weekly limit.
 4. **Phase 21, a livelier disc.** A "how many meet" slider, flowing between arrangements, swirl.
 5. **Phase 22, the bauble kit.** The ball laid flat in petals to cut and fold; research and a paper test first.
