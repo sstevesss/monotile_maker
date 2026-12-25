@@ -1159,7 +1159,7 @@ under (`destination-over`) are far cleaner (hat, Penrose, kite, bee: no see-thro
 full redraw at 1600 x 900 is much slower (hat 5 to 10 ms, Penrose 16 to 24, bee 7 to 12 at zoom 26); `lighter` itself is most of it.
 Spectre also needs a finer thinned outline there (`lighter(x,0.35/(s*k))` leaves slivers up to 0.35 px), which costs more again.
 
-## Phase 23 step 1: the Solid view (2026-12-25, not pushed; plan `reviews/23-solids-step1-plan.md`, why `reviews/23-solids-plan.md`; file `07c-solid.js`)
+## Phase 23 step 1: the Solid view (built 2026-12-25, live the same day after the owner's yes; plan `reviews/23-solids-step1-plan.md`, why `reviews/23-solids-plan.md`; file `07c-solid.js`)
 A sixth kind in the Curved bar, `solid`: the pattern round a tetrahedron, cube, octahedron, icosahedron or dodecahedron. **Looking only.** The design, `S`, Undo and the flat exports do not know about it.
 - **State**: `spiral.so` (`tetra|cube|octa|icosa|dodeca`; the list `SP_SOLIDS` is in 07b, which reads what is remembered before 07c runs), `spiral.st2` (wished number of tiles), turn in `spiral.o` (a start turn per solid, `solidStart`). Everything else is in the object `solid`.
 - **Which fit** (`solidTurns`, `solidPlans`): turning points from `G.ops` (with `innerMaps()` for a kaleidoscope), corners only where the turn is a multiple of 2 (tetrahedron), 3 (octahedron), 4 (cube) or 6 (icosahedron, dodecahedron). One entry per number of tiles, least stretch first, exact ones only if there are any, else up to `SOLID_STRETCH` 1.10; 12 (icosahedron, dodecahedron 20) to 240 tiles. Exact shapes and strips: none. `solidAny` prefers a solid that needs no stretch.
