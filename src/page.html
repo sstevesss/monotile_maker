@@ -80,8 +80,8 @@ body.folded-panel #viewPill{right:12px}
 /* narrow or low windows (phones, upright and sideways): the kinds are icons only (44 px each), Flat view is a small x at the end of that row, the steppers are the second row */
 @media (max-width:700px),(max-height:500px){#spBar .spTxt{display:none}#spKind button{padding:6px 0;min-width:44px;justify-content:center;gap:0}#spOff{order:0;min-width:44px;padding:6px 0}#spOff .spX{display:block;margin:auto}#spKind{order:0}#spSolids{order:2}#spNone{order:3}#spBar .spStep{order:2}}
 @media (max-width:700px){#spBar .spBreak{display:block;flex-basis:100%;height:0;order:1}#spBar{gap:4px 10px}}   /* (the Whole pattern button of the view pill is the way out where it shows) */
-/* a solid is for looking (07c): the drawing settings are put away and the drawing tools are faint; Pan, Explore and the rest stay */
-body[data-solid]:not([data-aper]) :is(#sculptBar,#paintBar,#photoBar,#cBar,#phoneBar,.edge){display:none!important}body[data-solid]:not([data-aper]) #strip :is([data-st],[data-tool=paint],#sculptBtn,#dockErase,#paintTools button){opacity:.38}
+/* a solid (07c): what cannot be used on it yet is faint (Curves, Select, Text, the thread, photos) */
+body[data-solid]:not([data-aper]) :is([data-st=curve],[data-tool=curve],[data-paint=select],[data-paint=text],[data-paint=thread],#photoBtn){opacity:.38}body[data-solid]:not([data-aper]) :is(#cBar,#photoBar){display:none!important}
 @media (max-height:500px) and (max-width:700px){body[data-solid] #spBar{bottom:78px;max-width:calc(100vw - 150px);gap:2px 8px}}
 @media (max-height:500px) and (min-width:701px){body[data-solid] #spBar{left:calc(50% + 43px);max-width:calc(100vw - 102px);gap:4px 6px}body[data-solid] #spBar .spLbl{display:none}}
 h3{margin:6px 0 -4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}

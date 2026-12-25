@@ -261,13 +261,14 @@ cv.onpointerdown=e=>{
   // moving the view: the Pan tool, Space held down, or the middle mouse button
   if(e.button===5)penRub();
   // (the ball: a press outside it, or the Pan tool anywhere, turns it)
-  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)||spBallOn()&&spBallOutside(pos(e))){e.preventDefault();drag={kind:'pan',at:pos(e)};if(spBallOn())drag.ball=spBallGrab(pos(e));cv.style.cursor='grabbing';return;}
+  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)||spBallOn()&&spBallOutside(pos(e))){e.preventDefault();if(document.body.hasAttribute('data-solid')&&solidRefused()&&tool!=='pan')say(SOLID_FLAT_SAY);drag={kind:'pan',at:pos(e)};if(spBallOn())drag.ball=spBallGrab(pos(e));cv.style.cursor='grabbing';return;}
   if(lassoOn){lasso=[pos(e)];redraw();return;}
   if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (Pattern, under More settings) to edit.');return;}
   say('');
   if(SCULPT[tool]&&lockedSay())return;
   if(tool==='curve'){curveDown(pos(e));return;}
   if(spiralOn())hover=pos(e);   // the tangent map (07b) is taken at the press
+  if(spiralOn()&&spiral.kind==='solid')solidBegin(pos(e));   // (07c) the drag keeps to this face's places
   const g=toGrid(...pos(e)),kind=tool==='paint'?'draw':tool;
   let brush=ownerAt(g[0],g[1]);
   if(G.strip&&(brush.s===AIR?g[1]<G.top||g[1]>=G.bot:stripRow(brush.t)!==0)){say(STRIP_HIDDEN);return;}   // a strip's other rows are not shown (02e)
@@ -301,7 +302,7 @@ cv.onpointermove=e=>{
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
   if(drag&&drag.kind==='pan'&&drag.ball){spBallMove(drag.ball,hover);redraw();return;}
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
-  if(spiralOn()&&spiral.kind==='solid'){cv.style.cursor='grab';return;}   // (07c) nothing to point at on a solid
+  if(spiralOn()&&spiral.kind==='solid'&&!drag)cv.style.cursor=tool==='pan'||spaceHeld||solidOutside(hover)?'grab':'crosshair';   // (07c)
   if(drag&&drag.kind==='size'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(drag.p0*Math.exp((hover[0]-drag.x)/120)*100)/100)));redraw();return;}
   if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
   if(!drag&&tool==='curve')curveHover(hover);
