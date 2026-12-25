@@ -17529,7 +17529,10 @@ function bkItems(q){
     const turn=q.turn(p.i);
     for(const t of tl){
       const base=t.base.map(v=>at(turn(v))),rim=t.rim.map(v=>at(turn(v)));
-      tabs.push({k:'tab',pts:[...base,...rim.slice(1,-1).reverse()]});cut(rim);fold(base);
+      
+      // the grey starts 0.8 mm out, so the pattern's spill, not grey, shows where a seam gapes a hair
+      const out=Array.from({length:21},(_,j)=>{const s=t.s1-0.8+(t.s0-t.s1+1.6)*j/20;return at(q.at(p,s,q.w(s)+0.8));});
+      tabs.push({k:'tab',pts:[...out,...rim.slice(1,-1).reverse()]});cut(rim);fold(base);
     }
     // numbers never show on the finished ball: on the top tooth, or past the tip and off the piece
     const top=tl[tl.length-1];
@@ -17539,7 +17542,8 @@ function bkItems(q){
     }else{const [x,y]=at(q.at(p,SC+3.4,0));texts.push({k:'text',x,y,t:String(p.i+1),size:2.6,turn:heading(p.d)});}
   }
   q.lidTabs.forEach((t,k)=>{
-    const rim=t.rim.map(lm);tabs.push({k:'tab',pts:rim});cut(rim);fold([t.a,t.b].map(lm));
+    const rim=t.rim.map(lm),f=0.8/q.dep,mix=(a,b)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+    tabs.push({k:'tab',pts:[mix(rim[0],rim[1]),rim[1],rim[2],mix(rim[3],rim[2])]});cut(rim);fold([t.a,t.b].map(lm));
     const [x,y]=lm([t.mid[0]+t.o[0]*q.dep*0.5,t.mid[1]+t.o[1]*q.dep*0.5]);
     texts.push({k:'text',x,y,t:String(k+1),size:Math.min(2.5,q.dep*0.65,q.side*0.55),turn:Math.atan2(t.o[0],-t.o[1])*180/Math.PI+180});
   });
@@ -17556,8 +17560,10 @@ function bkRepeats(){
 // The flat plane is (a + ib) * k, one turn round being V = m repeats along the first side and n along the second (as spPar)
 function bkMap(){
   const r=bkRepeats();if(!r)return null;
-  const B=basis(0),u=r.m*G.W,v=r.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  return {...r,B,det:B.a*B.d-B.b*B.c,k:[V[1]/SP_TURN,-V[0]/SP_TURN],turn:val('rot')*Math.PI/180,mid:S.N/2};
+  // The Ball view may have either end up; here the lid is the end that the top of the flat pattern points to, so that cats hang the right
+  // way up. Going round the other way (-V) is the same ball turned end over end, never a mirror image.
+  const B=basis(0),g=B.a*r.m*G.W+B.c*r.n*G.H>0?-1:1,u=g*r.m*G.W,v=g*r.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
+  return {...r,g,B,det:B.a*B.d-B.b*B.c,k:[V[1]/SP_TURN,-V[0]/SP_TURN],turn:val('rot')*Math.PI/180,mid:S.N/2};
 }
 // the lattice point shown at a latitude (north positive) and longitude (east positive) of the ball
 function bkLattice(P,lat,lon){

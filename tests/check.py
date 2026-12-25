@@ -13871,7 +13871,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         off = page.evaluate("""([sym,angle])=>{fresh(sizeFor(sym,32),sym,1);$('sym').value=sym;setSlider('angle',angle);setSlider('rot',37);cache=null;refresh();
           spiral.on=true;spiral.kind='ball';spiral.wm=6;spiral.wn=2;spiral.fixKey=null;spFix();const M=bkMap(),P=spPar();let worst=0,n=0;
           for(let lat=-60;lat<=60;lat+=12)for(let lon=-180;lon<180;lon+=15){const la=lat*Math.PI/180,lo=lon*Math.PI/180,at=spBallFrom(P,-Math.asinh(Math.tan(la)),-lo);
-            if(at.far||Math.hypot(at[0]-P.mx,at[1]-P.my)>0.97*P.sc)continue;const a=spiralToGrid(at[0],at[1]),b=bkLattice(M,la,lo),d=[a[0]-b[0],a[1]-b[1]],V=P.Vl,j=Math.round((d[0]*V[0]+d[1]*V[1])/(V[0]*V[0]+V[1]*V[1]));
+            if(at.far||Math.hypot(at[0]-P.mx,at[1]-P.my)>0.97*P.sc)continue;const a=spiralToGrid(at[0],at[1]),b=M.g<0?bkLattice(M,-la,2*M.turn-lo):bkLattice(M,la,lo),d=[a[0]-b[0],a[1]-b[1]],V=P.Vl,j=Math.round((d[0]*V[0]+d[1]*V[1])/(V[0]*V[0]+V[1]*V[1]));
             worst=Math.max(worst,Math.hypot(d[0]-j*V[0],d[1]-j*V[1]));n++;}
           spiral.on=false;return [worst,n,M.m,M.n,P.rot];}""", [sym, angle])
         check(f"bauble, {name} grid: a place on the ball gets the same spot of the pattern as in the Ball view, turned with the Rotate slider ({off[1]} places)", off[0] < 1e-6 and off[1] > 40 and off[4] > 0.6, off)
