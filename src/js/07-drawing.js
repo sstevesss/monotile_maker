@@ -118,7 +118,7 @@ function render(c,M,W,H,dpr,opts={}){
       const q=ap(g,...l.chord[i]),t=Math.min(1,Math.max(0,(P(M,...q)[0]/W-0.2)/0.6)),r=ap(g,...p);
       return [q[0]+(r[0]-q[0])*t,q[1]+(r[1]-q[1])*t];})));
     const base=morph?null:g;drawn.push([base,path]);
-    set(base);c.fillStyle=opts.blank?'#fff':opts.dark||colour(s,g);c.fill(path);
+    set(base);c.fillStyle=opts.blank?'#fff':opts.dark||(opts.tint?opts.tint(s,g):colour(s,g));c.fill(path);
     if(opts.blank)continue;
     let t=1;if(morph){const q=ap(g,S.N/2,S.N/2);t=Math.min(1,Math.max(0,(P(M,...q)[0]/W-0.2)/0.6));}
     if(S.paint[s]&&!opts.dark)painted.push([s,g,base,path,t]);
@@ -186,6 +186,7 @@ function draw(hoverOnly){
       sceneKey=key;
     }else sceneKey=null;
   }
+  if(spv&&spiral.kind==='solid'){$('cBar').hidden=true;return;}   // (07c) a solid is for looking: no marks, handles or rings
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(!spv&&S.count===2&&guides&&$('lines').checked&&!$('morph').checked&&!hideLabels){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';

@@ -1,0 +1,562 @@
+// ---------- Phase 23 step 1: the Solid view (the flat pattern round a Platonic solid) ----------
+// A fifth way of bending, spiral.kind 'solid' (07b): looking only, nothing is drawn on a solid. The design, S, Undo and exports of
+// the flat tile do not know about it. Plan: reviews/23-solids-step1-plan.md, the why: reviews/23-solids-plan.md.
+// Which repeats go round which solid: B. G. Thomas and M. A. Hann, "Fundamental Principles Governing the Patterning of Polyhedra",
+// IASDR conference, Hong Kong. The dodecahedron, by way of the icosahedron inside it: B. G. Thomas and M. A. Hann, "Patterning by
+// Projection: Tiling the Dodecahedron and other Solids", Bridges 2008, pages 101-108,
+// https://archive.bridgesmathart.org/2008/bridges2008-101.html (no code came from either).
+//
+// How it works: each face of the solid is a triangle or square of the flat pattern whose corners are turning points of the right
+// order. Going from face to face (unfolding) the pattern carries on as in the flat view; where the faces close up again, the two
+// places differ by a symmetry of the pattern (the map T of that edge), so nothing breaks. Seen from straight in front every face
+// is a plain stretch of the flat pattern, so each face is one flat picture (render) stretched on by the graphics card.
+var solid={turns:null,turnsKey:null,plans:{},cur:null,curKey:null,gl:null,tex:null,soft:false,miss:0,noSnap:false,sig:'',made:0,none:false};
+// the solids: corners (radius 1), faces with their corners in the one turning sense for which cross(1-0, 2-0) points outward (seen
+// from outside they run clockwise on a screen whose y points down, so the pattern is not mirrored), and the turn order a corner needs
+var solidShapes=null;
+const SOLID_NAMES={tetra:'tetrahedron',cube:'cube',octa:'octahedron',icosa:'icosahedron',dodeca:'dodecahedron'};
+const SOLID_NEED={tetra:2,cube:4,octa:3,icosa:6,dodeca:6},SOLID_TURN_NAMES={2:'half',3:'third',4:'quarter',6:'sixth'};
+const SOLID_WISH={tetra:24,cube:24,octa:24,icosa:60,dodeca:60},SOLID_MIN={tetra:12,cube:12,octa:12,icosa:20,dodeca:20},SOLID_MAX=240,SOLID_STRETCH=1.10;
+const SOLID_FIT=0.98;
+// the turn each solid starts with (a quaternion, as the Ball's): three faces or more in sight and no face seen edge-on
+function solidStart(id){
+  const [yaw,tilt]={tetra:[-2.24,0.61],cube:[0.66,0.48],octa:[0.42,0.45],icosa:[0.28,0.36],dodeca:[0.28,0.36]}[id]||[0.3,0.45];
+  const a=[Math.cos(-yaw/2),0,Math.sin(-yaw/2),0],b=[Math.cos(tilt/2),Math.sin(tilt/2),0,0];return solidQMul(a,b);
+}
+function solidQMul([w,x,y,z],[w2,x2,y2,z2]){return [w*w2-x*x2-y*y2-z*z2,w*x2+x*w2+y*z2-z*y2,w*y2-x*z2+y*w2+z*x2,w*z2+x*y2-y*x2+z*w2];}
+const sdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],scross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+  ssub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],sunit=a=>{const l=Math.hypot(a[0],a[1],a[2]);return [a[0]/l,a[1]/l,a[2]/l];};
+function solidShape(id){
+  if(!solidShapes){
+    const tris=V=>{let min=1e9;for(let i=0;i<V.length;i++)for(let j=i+1;j<V.length;j++)min=Math.min(min,Math.hypot(...ssub(V[i],V[j])));
+      const near=(i,j)=>Math.abs(Math.hypot(...ssub(V[i],V[j]))-min)<1e-6,F=[];
+      for(let i=0;i<V.length;i++)for(let j=i+1;j<V.length;j++)for(let k=j+1;k<V.length;k++)if(near(i,j)&&near(j,k)&&near(i,k)){
+        F.push(sdot(scross(ssub(V[j],V[i]),ssub(V[k],V[i])),V[i])>0?[i,j,k]:[i,k,j]);}
+      return F;};
+    const T=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(sunit),O=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],
+      g=(1+Math.sqrt(5))/2,I0=[];
+    for(const s of [1,-1])for(const t of [1,-1])I0.push([0,s,t*g],[s,t*g,0],[t*g,0,s]);
+    const Ic=I0.map(sunit),C=[];for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1])C.push(sunit([x,y,z]));
+    const CF=[];for(let a=0;a<3;a++)for(const s of [-1,1]){const u=[0,0,0],w=[0,0,0];u[(a+1)%3]=1;w[(a+2)%3]=1;
+      CF.push(C.map((v,i)=>i).filter(i=>C[i][a]*s>0).sort((i,j)=>s*(Math.atan2(sdot(C[i],w),sdot(C[i],u))-Math.atan2(sdot(C[j],w),sdot(C[j],u)))));}
+    solidShapes={tetra:{V:T,F:tris(T)},cube:{V:C,F:CF},octa:{V:O,F:tris(O)},icosa:{V:Ic,F:tris(Ic)}};
+  }
+  return solidShapes[id==='dodeca'?'icosa':id];
+}
+// --- the pattern's turning points ------------------------------------------------------------------------------------------------
+// every operation of the pattern that keeps the side up (with the kaleidoscopes' inner turns)
+function solidOps(){return G.inner&&S.count===1?G.ops.flatMap(o=>innerMaps().map(j=>comp(o,j))):G.ops;}
+const solidPtKey=(x,y)=>Math.round(x*6)+','+Math.round(y*6);
+// the turning points within two repeats of the start: {x, y, o: the greatest order}. Exact shapes, strips: none
+function solidTurns(){
+  const key=[G,S.count,G.inner?S.h:0];
+  if(solid.turnsKey&&key.every((v,i)=>v===solid.turnsKey[i]))return solid.turns;
+  const out=new Map(),W=G.W,H=G.H,gcd=(a,b)=>b?gcd(b,a%b):a;
+  if(!G.fixed&&!G.strip)for(const o of solidOps()){
+    if(o[0]*o[3]-o[1]*o[2]!==1)continue;const n={'-2':2,'-1':3,0:4,1:6}[o[0]+o[3]];if(!n)continue;
+    const a=1-o[0],b=-o[2],c=-o[1],d=1-o[3],D=a*d-b*c;
+    for(let m=-4;m<=4;m++)for(let k=-4;k<=4;k++){
+      const e=o[4]+m*W,f=o[5]+k*H,x=(d*e-b*f)/D,y=(-c*e+a*f)/D;if(x<-2*W||x>2*W||y<-2*H||y>2*H)continue;
+      const id=solidPtKey(x,y),p=out.get(id);out.set(id,{x,y,o:p?p.o*n/gcd(p.o,n):n});}
+  }
+  solid.turnsKey=key;return solid.turns=[...out.values()].sort((p,q)=>p.y-q.y||p.x-q.x);
+}
+// the area of one tile where a cell edge is 1
+function solidTileArea(){const B=basis(0);return G.W*G.H*Math.abs(B.a*B.d-B.b*B.c)/(G.ops.length*S.count);}
+// how much the lattice triangle A B C is stretched to become a face (equilateral, or half a square): {k: 1 = not at all, D: twice its area}
+function solidStretchOf(M,A,B,C,quad){
+  const u=[M.a*(B.x-A.x)+M.c*(B.y-A.y),M.b*(B.x-A.x)+M.d*(B.y-A.y)],v=[M.a*(C.x-A.x)+M.c*(C.y-A.y),M.b*(C.x-A.x)+M.d*(C.y-A.y)],h=quad?[0,1]:[0.5,Math.sqrt(3)/2];
+  const D=u[0]*v[1]-u[1]*v[0];if(!(D>1e-9))return null;
+  const i=[v[1]/D,-v[0]/D,-u[1]/D,u[0]/D],J=[i[0]+h[0]*i[2],i[1]+h[0]*i[3],h[1]*i[2],h[1]*i[3]],s=J[0]*J[0]+J[1]*J[1]+J[2]*J[2]+J[3]*J[3],d=Math.abs(J[0]*J[3]-J[1]*J[2]),q=Math.sqrt(Math.max(0,s*s/4-d*d));
+  return {k:Math.sqrt((s/2+q)/(s/2-q)),D};
+}
+// the sizes a solid can be had in: [{n: tiles on it, k: stretch, A, B, C}], fewest first. Exact ones only if there are any
+function solidPlans(id){
+  const base=id==='dodeca'?'icosa':id;
+  if(G.fixed||G.strip)return [];
+  const key=[G,S.count,G.inner?S.h:0,angle(),stretch()];
+  const c=solid.plans[id];if(c&&c.key.every((v,i)=>v===key[i]))return c.list;
+  const all=solidTurns(),need=SOLID_NEED[id],pts=all.filter(p=>p.o%need===0),set=new Set(pts.map(p=>solidPtKey(p.x,p.y))),best=new Map();
+  if(pts.length){
+    const quad=base==='cube',nf=solidShape(base).F.length,M=basis(0),ta=solidTileArea(),det=M.a*M.d-M.b*M.c,
+      // the turn by 90 (cube) or 60 degrees, written in the lattice
+      th=(quad?90:60)*Math.PI/180,co=Math.cos(th),si=Math.sin(th),R=[co*M.a-si*M.b,si*M.a+co*M.b,co*M.c-si*M.d,si*M.c+co*M.d],
+      L=[(M.d*R[0]-M.c*R[1])/det,(-M.b*R[0]+M.a*R[1])/det,(M.d*R[2]-M.c*R[3])/det,(-M.b*R[2]+M.a*R[3])/det];
+    // one of each kind of turning point as the first corner, those near the middle of the tile
+    const mid=pts.slice().sort((a,b)=>Math.hypot(a.x-G.W/2,a.y-G.H/2)-Math.hypot(b.x-G.W/2,b.y-G.H/2)||a.y-b.y||a.x-b.x),first=new Map();
+    for(const p of mid){const k=solidPtKey(mod(p.x,G.W),mod(p.y,G.H));if(!first.has(k))first.set(k,p);}
+    const faces=(quad?6:nf/2)/ta;
+    const take=(A,B,C)=>{const r=solidStretchOf(M,A,B,C,quad);if(!r||r.k>SOLID_STRETCH)return;
+      const tiles=faces*r.D,n=Math.round(tiles);if(Math.abs(tiles-n)>1e-6||n<SOLID_MIN[id]||n>SOLID_MAX)return;
+      const k=r.k<1+1e-6?1:r.k,b=best.get(n);if(!b||k<b.k-1e-9)best.set(n,{n,k,A,B,C});};
+    for(const A of first.values())for(const B of pts){if(B===A)continue;
+      if(base==='tetra'){for(const C of pts)if(C!==A&&C!==B)take(A,B,C);continue;}
+      const dx=B.x-A.x,dy=B.y-A.y,C={x:A.x+L[0]*dx+L[2]*dy,y:A.y+L[1]*dx+L[3]*dy};
+      if(set.has(solidPtKey(C.x,C.y)))take(A,B,C);}
+  }
+  let list=[...best.values()].sort((a,b)=>a.n-b.n);
+  if(list.some(p=>p.k===1))list=list.filter(p=>p.k===1);
+  solid.plans[id]={key,list};return list;
+}
+function solidFits(id){return solidPlans(id).length>0;}
+// (one that needs no stretching, if there is one: a quarter-turn pattern starts on the cube, not a stretched tetrahedron)
+function solidAny(){return SP_SOLIDS.find(id=>solidFits(id)&&solidPlans(id)[0].k===1)||SP_SOLIDS.find(solidFits)||null;}
+// why a solid does not fit, in one sentence
+function solidWhy(id){
+  const name=SOLID_NAMES[id],need=SOLID_NEED[id];
+  if(G.fixed)return 'These exact shapes cannot go on a solid yet.';
+  const have=[...new Set(solidTurns().map(p=>p.o))].sort((a,b)=>a-b);
+  if(!have.length)return `The ${name} needs ${SOLID_TURN_NAMES[need]} turns, and this pattern only slides or flips.`;
+  if(!have.some(o=>o%need===0)){const l=have.map(o=>SOLID_TURN_NAMES[o]),t=l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0];
+    return `The ${name} needs ${SOLID_TURN_NAMES[need]} turns, and this pattern has only ${t} turns.`;}
+  return `The ${name} would stretch this pattern too much. A different Angle or Stretch may suit it.`;
+}
+// the line in the bar when nothing fits
+function solidNoneText(){
+  if(G.fixed)return 'These exact shapes cannot go on a solid yet.';
+  return solidTurns().length?'No solid fits this pattern as it is shaped.':'This pattern never turns, so it cannot go round a corner.';
+}
+// the chosen solid and size, kept good for the design on screen (from spFix). false: nothing fits
+function solidFix(){
+  if(!spiral.so||!solidFits(spiral.so)){const id=solidAny();if(!id)return false;const was=spiral.so;spiral.so=id;if(was)spiral.o=solidStart(id);}
+  return true;
+}
+function solidSize(){
+  const l=solidPlans(spiral.so),want=spiral.st2||SOLID_WISH[spiral.so];let best=l[0];
+  for(const p of l)if(Math.abs(p.n-want)<Math.abs(best.n-want))best=p;
+  return best;
+}
+function solidStep(d){
+  const l=solidPlans(spiral.so),i=l.indexOf(solidSize()),p=l[i+d];if(!p)return false;spiral.st2=p.n;return true;
+}
+function solidPick(id){
+  if(!solidFits(id)){say(solidWhy(id));return false;}
+  if(spiral.so!==id){spiral.so=id;spiral.st2=null;spiral.o=solidStart(id);}
+  return true;
+}
+// --- the faces, unfolded, and the tiles on the solid ---------------------------------------------------------------------------
+// lattice places of the corners of every face, unfolded from face 0, and for every edge of every face the face across it with the
+// map T that takes the pattern beyond the edge onto that face
+function solidUnfold(base,pl){
+  const s=solidShape(base),quad=base==='cube',n=quad?4:3,ch=[],p=o=>[o.x,o.y],links=s.F.map(()=>[]);
+  ch[0]=quad?[p(pl.A),p(pl.B),[pl.B.x+pl.C.x-pl.A.x,pl.B.y+pl.C.y-pl.A.y],p(pl.C)]:[p(pl.A),p(pl.B),p(pl.C)];
+  const todo=[0];
+  // the corners beyond edge i of face f, as they would be if the pattern carried straight on: [on, ..] in face g's order from jj
+  const beyond=(f,i,jj)=>{const c=ch[f],Pa=c[i],Pb=c[(i+1)%n],r=[];r[jj]=Pb;r[(jj+1)%n]=Pa;
+    if(quad){const q=c[(i+3)%4],d=[q[0]-Pa[0],q[1]-Pa[1]];r[(jj+2)%4]=[Pa[0]-d[0],Pa[1]-d[1]];r[(jj+3)%4]=[Pb[0]-d[0],Pb[1]-d[1]];}
+    else{const q=c[(i+2)%3];r[(jj+2)%3]=[Pa[0]+Pb[0]-q[0],Pa[1]+Pb[1]-q[1]];}
+    return r;};
+  const pairs=[];
+  while(todo.length){const f=todo.shift();for(let i=0;i<n;i++){
+    const a=s.F[f][i],b=s.F[f][(i+1)%n],g=s.F.findIndex((F,j)=>j!==f&&F.includes(a)&&F.includes(b)),jj=s.F[g].indexOf(b);
+    pairs.push([f,i,g,jj]);if(!ch[g]){ch[g]=beyond(f,i,jj);todo.push(g);}}}
+  for(const [f,i,g,jj] of pairs){
+    // T: affine, taking the corners beyond the edge (in f's chart) to g's own
+    const from=beyond(f,i,jj),A=solidAffine(from[0],from[1],from[2],ch[g][0],ch[g][1],ch[g][2]),T=[A[0],A[1],A[2],A[3],A[4],A[5]].map(v=>Math.abs(v-Math.round(v))<1e-6?Math.round(v):v);
+    links[f][i]={g,T};
+  }
+  return {ch,links,n};
+}
+// the affine map [a,b,c,d,e,f] (x' = a x + c y + e, y' = b x + d y + f) taking p0 p1 p2 to q0 q1 q2
+function solidAffine(p0,p1,p2,q0,q1,q2){
+  const ux=p1[0]-p0[0],uy=p1[1]-p0[1],vx=p2[0]-p0[0],vy=p2[1]-p0[1],D=ux*vy-uy*vx,Ux=q1[0]-q0[0],Uy=q1[1]-q0[1],Vx=q2[0]-q0[0],Vy=q2[1]-q0[1],
+    a=(Ux*vy-Vx*uy)/D,c=(Vx*ux-Ux*vx)/D,b=(Uy*vy-Vy*uy)/D,d=(Vy*ux-Uy*vx)/D;
+  return [a,b,c,d,q0[0]-a*p0[0]-c*p0[1],q0[1]-b*p0[0]-d*p0[1]];
+}
+// m, the map of a copy, as render would name it (a kaleidoscope tile is the same tile after its inner maps)
+function solidCanon(m){
+  const isOp=x=>G.ops.some(o=>o[0]===x[0]&&o[1]===x[1]&&o[2]===x[2]&&o[3]===x[3]&&mod(x[4]-o[4],G.W)===0&&mod(x[5]-o[5],G.H)===0);
+  if(G.inner&&S.count===1&&!isOp(m))for(const J of innerMaps()){const x=comp(m,J);if(isOp(x))return x;}
+  return m;
+}
+// signed area of the part of closed polygon pts (list of [x,y]) inside the convex polygon win
+function solidClipArea(pts,win){
+  let poly=pts;const n=win.length,turn=Math.sign((win[1][0]-win[0][0])*(win[2][1]-win[0][1])-(win[1][1]-win[0][1])*(win[2][0]-win[0][0]));
+  for(let e=0;e<n&&poly.length;e++){
+    const A=win[e],B=win[(e+1)%n],dx=B[0]-A[0],dy=B[1]-A[1],side=p=>turn*(dx*(p[1]-A[1])-dy*(p[0]-A[0])),out=[];
+    let prev=poly[poly.length-1],sp=side(prev);
+    for(const q of poly){const sq=side(q);
+      if(sp>=0!==sq>=0){const t=sp/(sp-sq);out.push([prev[0]+(q[0]-prev[0])*t,prev[1]+(q[1]-prev[1])*t]);}
+      if(sq>=0)out.push(q);prev=q;sp=sq;}
+    poly=out;
+  }
+  let a=0;for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length];a+=p[0]*q[1]-q[0]*p[1];}
+  return a/2;
+}
+function solidCross(a,b,loops){
+  // how much of segment a-b lies inside the loops (even-odd): the list of [t0, t1]
+  const ts=[0,1],dx=b[0]-a[0],dy=b[1]-a[1];
+  for(const l of loops)for(let i=0;i<l.length;i++){
+    const p=l[i],q=l[(i+1)%l.length],ex=q[0]-p[0],ey=q[1]-p[1],D=dx*ey-dy*ex;if(!D)continue;
+    const t=((p[0]-a[0])*ey-(p[1]-a[1])*ex)/D,u=((p[0]-a[0])*dy-(p[1]-a[1])*dx)/D;if(t>0&&t<1&&u>=0&&u<1)ts.push(t);}
+  ts.sort((x,y)=>x-y);const out=[];
+  for(let i=1;i<ts.length;i++){if(ts[i]-ts[i-1]<1e-9)continue;const m=(ts[i]+ts[i-1])/2,x=a[0]+dx*m,y=a[1]+dy*m;let inside=false;
+    for(const l of loops)for(let k=0,j=l.length-1;k<l.length;j=k++)if(l[k][1]>y!==l[j][1]>y&&x<(l[j][0]-l[k][0])*(y-l[k][1])/(l[j][1]-l[k][1])+l[k][0])inside=!inside;
+    if(inside)out.push([ts[i-1],ts[i]]);}
+  return out;
+}
+// the neighbours of the central copy of every tile: over a shared side of a cell (with the middles of the shared sides), and at corners
+function solidNeighbours(){
+  return [...Array(S.count).keys()].map(s=>{
+    const me={s,t:I},over=new Map(),corner=new Map();
+    for(const [x,y] of tilePixels(s)){
+      const c=GRID.centre(x,y);let edge=false;
+      for(const [dx,dy] of GRID.steps(x,y)){
+        const o=owner(x+dx,y+dy);if(o.s===AIR||is(o,me))continue;edge=true;
+        const k=tileKey(o.s,o.t),d=GRID.centre(x+dx,y+dy);if(!over.has(k))over.set(k,{s:o.s,t:o.t,mids:[]});
+        over.get(k).mids.push([(c[0]+d[0])/2,(c[1]+d[1])/2]);
+      }
+      if(edge)for(let a=0;a<8;a++){const p=[c[0]+1.6*Math.cos(a*Math.PI/4+0.1),c[1]+1.6*Math.sin(a*Math.PI/4+0.1)],o=ownerAt(p[0],p[1]);if(o.s!==AIR&&!is(o,me))corner.set(tileKey(o.s,o.t),{s:o.s,t:o.t,at:p});}
+    }
+    return {over:[...over.values()],corner:[...corner].filter(([k])=>!over.has(k)).map(v=>v[1])};
+  });
+}
+// everything about the chosen solid and size: the unfolding, the tiles on it and a colour number for each
+function solidPlan(){
+  const id=spiral.so,pl=solidSize(),base=id==='dodeca'?'icosa':id,key=[shapes(),G,S.count,angle(),stretch(),base,pl.n];
+  if(solid.curKey&&key.every((v,i)=>v===solid.curKey[i]))return solid.cur;
+  const u=solidUnfold(base,pl),{ch,links,n}=u,sh=shapes(),nf=ch.length,ta=solidTileArea(),B=basis(0),latArea=ta/Math.abs(B.a*B.d-B.b*B.c);
+  const faces=ch.map((c,f)=>{
+    const xs=c.map(p=>p[0]),ys=c.map(p=>p[1]),nodes=new Map();
+    for(const {s,g} of instancesBox(Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys))){
+      const loops=sh[s].map(l=>l.pts.map(p=>ap(g,...p)));
+      let a=0;for(const l of loops)a+=solidClipArea(l,c);a=Math.abs(a);
+      if(a>latArea*2e-4)nodes.set(tileKey(s,g),{s,g,loops,area:a,id:0});
+    }
+    return nodes;
+  });
+  const list=[];for(const m of faces)for(const v of m.values()){v.id=list.length;list.push(v);}
+  const par=list.map((_,i)=>i),find=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;};
+  // the same tile across an edge: the copy lies on both sides of it
+  faces.forEach((m,f)=>{const c=ch[f],mid=[c.reduce((t,p)=>t+p[0],0)/n,c.reduce((t,p)=>t+p[1],0)/n];
+    for(let e=0;e<n;e++){
+      const a=c[e],b=c[(e+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L;
+      if((mid[0]-a[0])*nx+(mid[1]-a[1])*ny>0){nx=-nx;ny=-ny;}   // (out of the face)
+      const {g:h,T}=links[f][e],off=k=>[[a[0]+nx*k,a[1]+ny*k],[b[0]+nx*k,b[1]+ny*k]];
+      for(const v of m.values()){
+        const w=faces[h].get(tileKey(v.s,solidCanon(comp(T,v.g))));if(!w)continue;
+        const inn=solidCross(...off(-1e-3),v.loops);if(!inn.length)continue;const out=solidCross(...off(1e-3),v.loops);
+        let both=0;for(const [p,q] of inn)for(const [r,t] of out)both+=Math.max(0,Math.min(q,t)-Math.max(p,r));
+        if(both*L>2e-3)par[find(v.id)]=find(w.id);
+      }
+    }
+  });
+  const num=new Map(),species=[],area=[];for(const v of list){const r=find(v.id);if(!num.has(r)){num.set(r,num.size);species.push(v.s);area.push(0);}v.label=num.get(r);area[v.label]+=v.area;}
+  // who touches whom
+  const nb=area.map(()=>new Set()),near=area.map(()=>new Set()),nbr=solidNeighbours();
+  // how far point p lies inside edge e of face c
+  const depth=(c,e,p)=>{const turn=Math.sign((c[1][0]-c[0][0])*(c[2][1]-c[0][1])-(c[1][1]-c[0][1])*(c[2][0]-c[0][0])),a=c[e],b=c[(e+1)%n];
+    return turn*((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1]);};
+  const join=(set,f,v,o,p)=>{   // copy v of face f and its neighbour o (of the central copy), touching at p
+    const d=links[f].map((_,e)=>depth(ch[f],e,p));if(d.some(x=>x<-0.3))return;
+    const t=solidCanon(comp(v.g,o.t)),across=e=>{const {g:h,T}=links[f][e];return faces[h].get(tileKey(o.s,solidCanon(comp(T,t))));},found=[faces[f].get(tileKey(o.s,t))];
+    // touching on an edge of the face: the neighbour is on the face across that edge
+    d.forEach((x,e)=>{if(x<0.3)found.push(across(e));});
+    if(!found.some(w=>w))found.push(links[f].map((_,e)=>across(e)).find(w=>w));
+    for(const w of found)if(w&&w.label!==v.label){set[v.label].add(w.label);set[w.label].add(v.label);}
+  };
+  faces.forEach((m,f)=>{for(const v of m.values()){
+    for(const o of nbr[v.s].over)for(const p of o.mids){join(nb,f,v,o,ap(v.g,...p));}
+    for(const o of nbr[v.s].corner)join(near,f,v,o,ap(v.g,...o.at));
+  }});
+  const col=solidColours(nb,near,species);
+  solid.miss=0;solid.curKey=key;solid.made++;
+  return solid.cur={id,base,pl,ch,links,n,faces,count:area.length,area,species,nb,col,tileArea:latArea,key};
+}
+// a colour number (0 to 3) for every tile: neighbours of one kind differ, the four used about evenly, and, where that can be had,
+// not the colour of a tile touching at a corner
+function solidColours(nb,near,sp){
+  const N=sp.length;
+  for(let K=4;K<=8;K++){
+    const c=new Array(N).fill(-1),cnt=new Array(K).fill(0);let steps=0;
+    const go=left=>{
+      if(!left)return true;if(++steps>20000)return false;
+      let b=-1,bs=-1;for(let i=0;i<N;i++)if(c[i]<0){let u=0;for(const j of nb[i])if(c[j]>=0&&sp[j]===sp[i])u|=1<<c[j];let bits=0;for(;u;u&=u-1)bits++;const sc=bits*1000+nb[i].size;if(sc>bs){bs=sc;b=i;}}
+      let used=0,soft=0;for(const j of nb[b])if(sp[j]===sp[b]&&c[j]>=0)used|=1<<c[j];for(const j of near[b])if(sp[j]===sp[b]&&c[j]>=0)soft|=1<<c[j];
+      for(const v of [...Array(K).keys()].sort((x,y)=>(soft>>x&1)-(soft>>y&1)||cnt[x]-cnt[y])){
+        if(used>>v&1)continue;c[b]=v;cnt[v]++;if(go(left-1))return true;c[b]=-1;cnt[v]--;}
+      return false;};
+    if(go(N))return c;
+  }
+  return sp.map((_,i)=>i%4);
+}
+// the colour of a tile on the solid
+function solidInk(s,k){
+  const list=S.count===1?MONO:COLS[s],c=list[k%list.length];
+  return nightOn()?mix(c,8,0.78):c;
+}
+// the tile of the solid that copy (s, g) is, seen in face f: in the face itself, else carried over the edges to where it is
+function solidLabel(p,f,s,g){
+  let v=p.faces[f].get(tileKey(s,g));if(v)return v.label;
+  let front=[[f,g]];const seen=new Set([f+':'+tileKey(s,g)]);
+  for(let depth=0;depth<3;depth++){
+    const next=[];
+    for(const [h,m] of front){
+      // the edges the copy lies beyond come first
+      const c=p.ch[h],mid=[c.reduce((t,q)=>t+q[0],0)/p.n,c.reduce((t,q)=>t+q[1],0)/p.n];
+      const pt=ap(m,...shapes()[s][0].pts[0]),mc=ap(m,...GRID.centre(...tilePixels(s)[0]||[0,0]));
+      const beyond=e=>{const a=c[e],b=c[(e+1)%p.n];let nx=-(b[1]-a[1]),ny=b[0]-a[0];const L=Math.hypot(nx,ny);if((mid[0]-a[0])*nx+(mid[1]-a[1])*ny>0){nx=-nx;ny=-ny;}
+        return Math.max(((pt[0]-a[0])*nx+(pt[1]-a[1])*ny)/L,((mc[0]-a[0])*nx+(mc[1]-a[1])*ny)/L);};
+      for(const e of [...Array(p.n).keys()].map(e=>[e,beyond(e)]).sort((a,b)=>b[1]-a[1]).map(a=>a[0])){
+        const {g:j,T}=p.links[h][e],m2=solidCanon(comp(T,m)),k=tileKey(s,m2);
+        v=p.faces[j].get(k);if(v)return v.label;
+        if(!seen.has(j+':'+k)){seen.add(j+':'+k);next.push([j,m2]);}
+      }
+    }
+    front=next;
+  }
+  return -1;
+}
+// render's tint for face f: M takes the lattice to a picture w x h
+function solidTint(p,f,M,w,h){
+  const known=new Map();
+  return (s,g)=>{
+    const k=tileKey(s,g);let ink=known.get(k);if(ink)return ink;
+    const l=solidLabel(p,f,s,g);
+    if(l>=0)ink=solidInk(s,p.col[l]);
+    else{
+      // only a miss if the copy reaches the face or its 8 px margin
+      const c=p.ch[f],mid=[c.reduce((t,q)=>t+q[0],0)/p.n,c.reduce((t,q)=>t+q[1],0)/p.n],
+        grown=c.map(q=>{const d=Math.hypot(M.a*(q[0]-mid[0])+M.c*(q[1]-mid[1]),M.b*(q[0]-mid[0])+M.d*(q[1]-mid[1])),e=1+8/d;return [mid[0]+(q[0]-mid[0])*e,mid[1]+(q[1]-mid[1])*e];});
+      let a=0;for(const lp of shapes()[s])a+=solidClipArea(lp.pts.map(q=>ap(g,...q)),grown);
+      if(Math.abs(a)>p.tileArea*2e-3)solid.miss++;
+      ink=solidInk(s,0);
+    }
+    known.set(k,ink);return ink;
+  };
+}
+// --- the face pictures -------------------------------------------------------------------------------------------------------
+// where face pictures put the corners: corner 0 at (8, 8), corner 1 at (8 + px, 8)
+function solidCorners(n,px){const h=px*Math.sqrt(3)/2;return n===3?[[8,8],[8+px,8],[8+px/2,8+h]]:[[8,8],[8+px,8],[8+px,8+px],[8,8+px]];}
+function solidSizeOf(p,px){return [Math.ceil(px)+16,Math.ceil(p.n===3?px*Math.sqrt(3)/2:px)+16];}
+// the map lattice -> picture for face f
+function solidFaceMap(p,f,px,dpr){
+  const c=p.ch[f],d=solidCorners(p.n,px),A=solidAffine(c[0],c[1],c[p.n-1],d[0],d[1],d[p.n-1]),B=basis(0);
+  return {a:A[0],b:A[1],c:A[2],d:A[3],e:A[4],f:A[5],s:Math.sqrt(Math.abs((A[0]*A[3]-A[1]*A[2])/(B.a*B.d-B.b*B.c)))/dpr};
+}
+// px nudged so that one repeat is a whole number of pixels, the same in every face (render's repeat picture rounds its size up,
+// and a different size would make it again for each face); and a hair under, so that rounding error does not add a pixel
+function solidSnap(p,px){
+  if(solid.noSnap)return px;
+  const M=solidFaceMap(p,0,px,1),w=Math.hypot(M.a,M.b)*G.W;
+  return px*Math.max(1,Math.round(w))/w*(1-2e-7);
+}
+function solidPaintFace(cvs,p,f,px,opts,dpr){
+  const [w,h]=solidSizeOf(p,px),M=solidFaceMap(p,f,px,dpr);
+  if(cvs.width!==w||cvs.height!==h){cvs.width=w;cvs.height=h;}
+  render(cvs.getContext('2d'),M,w,h,1,{...opts,tint:solidTint(p,f,M,w,h)});
+  return M;
+}
+// --- the mesh -------------------------------------------------------------------------------------------------------------------
+// triangles {f: face picture, n: outward normal, P: 3 corners (radius 1), L: their lattice places, C: their places as shares of the
+// face picture's corners [u, v] with the side = 1}. A dodecahedron: round each corner of the icosahedron a pentagon of ten triangles.
+function solidMesh(p){
+  if(p.mesh)return p.mesh;
+  const s=solidShape(p.base),out=[],unit=solidCorners(p.n,1).map(c=>[c[0]-8,c[1]-8]);
+  const tri=(f,N,P,w)=>{   // w: for each corner the weights of the face's corners
+    const mixOf=(list,ws)=>[0,1].map(k=>ws.reduce((t,v,i)=>t+v*list[i][k],0));
+    out.push({f,n:N,P,L:w.map(ws=>mixOf(p.ch[f],ws)),C:w.map(ws=>mixOf(unit,ws))});};
+  const at=(i,n)=>Array.from({length:n},(_,k)=>k===i?1:0);
+  if(p.id!=='dodeca'){
+    s.F.forEach((F,f)=>{const N=sunit(F.reduce((t,v)=>[t[0]+s.V[v][0],t[1]+s.V[v][1],t[2]+s.V[v][2]],[0,0,0]));
+      for(let i=1;i+1<F.length;i++)tri(f,N,[F[0],F[i],F[i+1]].map(v=>s.V[v]),[at(0,p.n),at(i,p.n),at(i+1,p.n)]);});
+  }else{
+    const mid=s.F.map(F=>sunit([0,1,2].map(k=>F.reduce((t,v)=>t+s.V[v][k],0)))),apo=sdot(mid[0],s.V[s.F[0][0]]);
+    s.V.forEach((N,v)=>{const ctr=N.map(x=>x*apo);
+      s.F.forEach((F,f)=>{const i=F.indexOf(v);if(i<0)return;
+        for(const j of [(i+1)%3,(i+2)%3]){
+          const g=s.F.findIndex((H,k)=>k!==f&&H.includes(v)&&H.includes(F[j])),e=mid[f].map((x,k)=>(x+mid[g][k])/2),half=at(i,3).map((x,k)=>(x+(k===j?1:0))/2);
+          tri(f,N,[ctr,mid[f],e],[at(i,3),[1/3,1/3,1/3],half]);
+        }
+      });
+    });
+  }
+  return p.mesh=out;
+}
+// view coordinates (x right, y down, z towards the eye) of a solid's point, with the turn O (rows; view -> solid)
+const solidView=(O,v)=>[O[0]*v[0]+O[3]*v[1]+O[6]*v[2],O[1]*v[0]+O[4]*v[1]+O[7]*v[2],O[2]*v[0]+O[5]*v[1]+O[8]*v[2]];
+// how light a face is (1, down to about 0.7), lit from the top left as the Ball is
+function solidLight(n,shade){const l=sunit([-0.45,-0.55,0.7]),d=Math.max(0,Math.min(1,sdot(n,l)/0.8));return shade?0.7+0.3*d:1;}
+// the front triangles on screen: {t, q: 3 screen points, z: depths}
+function solidFront(P){
+  const p=solidPlan(),out=[];
+  for(const t of solidMesh(p)){
+    if(!(solidView(P.O,t.n)[2]>1e-9))continue;
+    const v=t.P.map(x=>solidView(P.O,x));out.push({t,q:v.map(x=>[P.mx+x[0]*P.sc,P.my+x[1]*P.sc]),z:v.map(x=>x[2])});
+  }
+  return out;
+}
+function solidBary(a,b,c,x,y){
+  const D=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),v=((x-a[0])*(c[1]-a[1])-(y-a[1])*(c[0]-a[0]))/D,w=((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]))/D;
+  return [1-v-w,v,w];
+}
+// the front triangle under a screen point, or else the nearest one: {tri, w, inside}
+function solidHit(P,px,py){
+  let best=null,bm=-1e18;
+  for(const tri of solidFront(P)){const w=solidBary(...tri.q,px,py),m=Math.min(...w);if(m>bm){bm=m;best={tri,w,inside:m>=-1e-9};}if(m>=-1e-9)break;}
+  return best;
+}
+// the lattice point of the face under the pointer (the edge of the nearest face when off the solid)
+function solidToGrid(px,py){
+  const P=spPar();if(!P.solid)return spiralToGrid(px,py);   // (nothing fits the design now: the ball)
+  const h=solidHit(P,px,py);if(!h)return [0,0];
+  const w=h.w.map(v=>Math.max(0,v)),sum=w[0]+w[1]+w[2],L=h.tri.t.L;
+  return [0,1].map(k=>(w[0]*L[0][k]+w[1]*L[1][k]+w[2]*L[2][k])/sum);
+}
+// lattice -> screen, for a point inside a face in sight; else far
+function solidFrom(P,x,y){
+  for(const {t,q} of solidFront(P)){const w=solidBary(...t.L,x,y);if(Math.min(...w)>=-1e-7)return [0,1].map(k=>w[0]*q[0][k]+w[1]*q[1][k]+w[2]*q[2][k]);}
+  const out=[NaN,NaN];out.far=true;return out;
+}
+// the flat map of the face under a screen point (screen() and the windows of the tools: nothing draws with it on a solid)
+function solidScreen(at){
+  const P=spPar();if(!P.solid)return spiralScreen();
+  const p=at||hover||[P.mx,P.my],h=solidHit(P,p[0],p[1])||solidHit(P,P.mx,P.my);
+  if(!h)return flatScreen();
+  const {t,q}=h.tri,A=solidAffine(...t.L,...q),B=P.B,s=Math.sqrt(Math.abs((A[0]*A[3]-A[1]*A[2])/(B.a*B.d-B.b*B.c)));
+  return s>0&&isFinite(s)?{a:A[0],b:A[1],c:A[2],d:A[3],e:A[4],f:A[5],s}:flatScreen();
+}
+// --- turning ----------------------------------------------------------------------------------------------------------------
+// The place of the solid taken hold of stays under the pointer (an arcball on the sphere through that place). A place near the
+// middle of the picture is on a small sphere; dragged past its rim the turn simply carries on the same way.
+function solidGrab(at){
+  const P=spPar(),qx=(at[0]-P.mx)/P.sc,qy=(at[1]-P.my)/P.sc,h=solidHit(P,at[0],at[1]);
+  let z;
+  if(h&&h.inside)z=h.w[0]*h.tri.z[0]+h.w[1]*h.tri.z[1]+h.w[2]*h.tri.z[2];
+  else z=Math.sqrt(Math.max(0,1-qx*qx-qy*qy));
+  const r=Math.max(Math.hypot(qx,qy,z),0.2),g={o0:spiral.o.slice(),r,back:z<0?-1:1,lim:Math.max(0.95,Math.min(1,Math.hypot(qx,qy)/r))};
+  g.s0=solidOnBall(g,qx,qy);return g;
+}
+function solidOnBall(g,qx,qy){
+  const d=Math.hypot(qx,qy),k=d/g.r;if(d<1e-12)return [0,0,g.back];
+  const th=k<=g.lim?Math.asin(Math.min(1,k)):Math.asin(g.lim)+(k-g.lim),s=Math.sin(th);
+  return [qx/d*s,qy/d*s,Math.cos(th)*g.back];
+}
+function solidMove(g,at){
+  const P=spPar(),s1=solidOnBall(g,(at[0]-P.mx)/P.sc,(at[1]-P.my)/P.sc),s0=g.s0,d=sdot(s1,s0);
+  let qd=[1+d,s1[1]*s0[2]-s1[2]*s0[1],s1[2]*s0[0]-s1[0]*s0[2],s1[0]*s0[1]-s1[1]*s0[0]];
+  if(d<-0.999999)qd=[0,0,1,0];
+  const q=solidQMul(g.o0,qd),m=Math.hypot(...q);spiral.o=q.map(v=>v/m);
+}
+// --- drawing ----------------------------------------------------------------------------------------------------------------
+const SOLID_VS=`#version 300 es
+in vec3 aPos,aNormal,aTex;uniform mat3 uO;uniform vec2 uMid,uSize;uniform float uSc;out vec3 vTex;flat out float vLight;
+uniform float uShade;
+void main(){
+  vec3 n=aNormal*uO,v=aPos*uO;
+  if(!(n.z>1e-6)){gl_Position=vec4(2.0,2.0,2.0,1.0);vTex=vec3(0.0);vLight=0.0;return;}
+  vec2 p=uMid+v.xy*uSc;
+  vec3 L=normalize(vec3(-0.45,-0.55,0.7));vLight=mix(1.0,0.7+0.3*clamp(dot(n,L)/0.8,0.0,1.0),uShade);
+  vTex=aTex;gl_Position=vec4(p.x/uSize.x*2.0-1.0,1.0-p.y/uSize.y*2.0,0.0,1.0);
+}`;
+const SOLID_FS=`#version 300 es
+precision highp float;precision highp sampler2DArray;
+uniform sampler2DArray uTex;in vec3 vTex;flat in float vLight;out vec4 o;
+void main(){o=vec4(texture(uTex,vTex).rgb*vLight,1.0);}`;
+function solidGL(){
+  if(solid.gl)return solid.gl.gl.isContextLost()?null:solid.gl;
+  if(spFailed)return null;
+  try{
+    const c=document.createElement('canvas'),gl=c.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
+    if(!gl)throw 0;
+    const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
+    const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,SOLID_VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,SOLID_FS));gl.linkProgram(pr);
+    if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
+    const U={};for(const n of ['uO','uMid','uSize','uSc','uShade','uTex'])U[n]=gl.getUniformLocation(pr,n);
+    const vao=gl.createVertexArray(),buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    [['aPos',0],['aNormal',3],['aTex',6]].forEach(([n,off])=>{const l=gl.getAttribLocation(pr,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,36,off*4);});
+    c.addEventListener('webglcontextlost',e=>{e.preventDefault();solid.gl=null;solid.tex=null;if(spiralOn()){spiralOff();say('The graphics card let go of the Curved view, so the flat view is back.');}});
+    return solid.gl={c,gl,pr,U,vao,buf,an:gl.getExtension('EXT_texture_filter_anisotropic')};
+  }catch(err){spFailed=true;return null;}
+}
+// the face pictures as layers of one texture: paint(cvs, f) draws face f
+function solidTexture(g,p,px,opts,dpr){
+  const gl=g.gl,[w,h]=solidSizeOf(p,px),nf=p.ch.length,cvs=document.createElement('canvas'),tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.floor(Math.log2(Math.max(w,h)))+1,gl.RGBA8,w,h,nf);
+  for(let f=0;f<nf;f++){solidPaintFace(cvs,p,f,px,opts,dpr);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,f,w,h,1,gl.RGBA,gl.UNSIGNED_BYTE,cvs);}
+  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  if(g.an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,g.an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(g.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  cvs.width=cvs.height=1;
+  return {tex,px,w,h,p};
+}
+// draw the solid: view P, the canvas w x h pixels (dpr of them to a unit of P), the piece of the picture that starts at ox, oy
+function solidDraw(g,t,P,w,h,dpr,ox,oy){
+  const {gl,U}=g,p=t.p,mesh=solidMesh(p),data=new Float32Array(mesh.length*27),bg=rgbOf(spBg(P)).map(v=>v/255),d=solidCorners(p.n,t.px);
+  let k=0;
+  for(const tri of mesh)for(let i=0;i<3;i++){const c=tri.C[i];data.set([...tri.P[i],...tri.n,(8+c[0]*t.px)/t.w,(8+c[1]*t.px)/t.h,tri.f],k);k+=9;}
+  gl.viewport(0,0,w,h);gl.clearColor(bg[0],bg[1],bg[2],1);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(g.pr);gl.bindVertexArray(g.vao);gl.bindBuffer(gl.ARRAY_BUFFER,g.buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STREAM_DRAW);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t.tex);gl.uniform1i(U.uTex,0);
+  const O=P.O;gl.uniformMatrix3fv(U.uO,false,new Float32Array([O[0],O[3],O[6],O[1],O[4],O[7],O[2],O[5],O[8]]));
+  gl.uniform2f(U.uMid,P.mx-ox/dpr,P.my-oy/dpr);gl.uniform2f(U.uSize,w/dpr,h/dpr);gl.uniform1f(U.uSc,P.sc);gl.uniform1f(U.uShade,P.shade);
+  gl.drawArrays(gl.TRIANGLES,0,mesh.length*3);
+}
+// the length of a face's side on screen, in device pixels
+function solidNeed(p,P,dpr){const s=solidShape(p.base),F=s.F[0];return Math.hypot(...ssub(s.V[F[0]],s.V[F[1]]))*P.sc*dpr;}
+function solidScene(W,H,dpr){
+  const g=solidGL();
+  if(!g){spiralOff();say(spFailed?'The Curved view needs WebGL 2, and this browser or computer does not have it, so the flat view is back.':'The graphics card let go of the Curved view, so the flat view is back.');return false;}
+  const P=spPar();if(!P.solid){return spiralScene(W,H,dpr);}   // (nothing fits any more: the ball, with its line)
+  const p=solidPlan(),need=solidNeed(p,P,dpr),most=p.ch.length>8?768:1024,lines=guides&&$('lines').checked,key=[...sceneStateKey(),lines,p];
+  const t=solid.tex,same=t&&t.key.length===key.length&&t.key.every((v,i)=>v===key[i]);
+  // sides go in steps of root 2; drawn again when clearly sharper is needed, or much less will do
+  const step=Math.min(most,Math.max(64,2**(Math.ceil(Math.log2(need)*2)/2)));
+  if(!same||step>t.step&&need>t.step*1.1||step<t.step/2.5){
+    const nt=solidTexture(g,p,solidSnap(p,step),{lines,slot:'screen'},dpr);
+    if(t)g.gl.deleteTexture(t.tex);
+    solid.tex={...nt,step,key};
+  }
+  const w=cv.width,h=cv.height;
+  if(g.c.width!==w||g.c.height!==h){g.c.width=w;g.c.height=h;}
+  solidDraw(g,solid.tex,P,w,h,w/W,0,0);
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='copy';ctx.drawImage(g.c,0,0,cv.width,cv.height);ctx.globalCompositeOperation='source-over';
+  solidBarSync();
+  return true;
+}
+// a picture to save, W x H pixels (spiralPicture hands over): face pictures as sharp as asked, drawn in pieces of at most opts.tile a side
+function solidPicture(W,H,opts){
+  const g=solidGL();if(!g)return null;
+  const gl=g.gl,f=Math.min(W,H)/Math.min(cv.clientWidth||W,cv.clientHeight||H),P=spPar({cw:W,ch:H,f});if(!P.solid)return null;
+  const p=solidPlan(),need=solidNeed(p,P,1),most=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE)-32,p.ch.length>8?1536:2048),
+    px=solidSnap(p,Math.max(64,Math.min(most,need*1.25))),lines=opts.lines!==undefined?opts.lines:$('lines').checked;
+  freshCache=new Map();freshPx=0;let t;
+  // (lines the same width on the picture as on screen)
+  try{t=solidTexture(g,p,px,{lines,blank:false,morph:false,fresh:true},Math.max(1,px/need*f));}
+  finally{for(const c of freshCache.values())letGoCv(c);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
+  const out=document.createElement('canvas');out.width=W;out.height=H;const o=out.getContext('2d'),TS=opts.tile||2048;
+  for(let oy=0;oy<H;oy+=TS)for(let ox=0;ox<W;ox+=TS){
+    const tw=Math.min(TS,W-ox),th=Math.min(TS,H-oy);
+    if(g.c.width!==tw||g.c.height!==th){g.c.width=tw;g.c.height=th;}
+    solidDraw(g,t,P,tw,th,1,ox,oy);o.drawImage(g.c,ox,oy);
+  }
+  gl.deleteTexture(t.tex);
+  return out;
+}
+// --- the bar ------------------------------------------------------------------------------------------------------------------
+// what of the bar depends on the design: looked at after every new picture of the scene, as the design may change under the view
+function solidBarState(){return [spiral.so,solidSize().n,...SP_SOLIDS.map(id=>+solidFits(id))].join();}
+function solidBarSync(){if(solidBarState()!==solid.sig)setTimeout(()=>{if(spiral.on&&spiral.kind==='solid')spiralSync();},0);}
+function solidBar(){
+  const on=spiral.kind==='solid',P=on?solidSize():null;
+  $('spSolids').hidden=!on;
+  if(solid.none&&(solidAny()||spiral.on===false))solid.none=false;
+  $('spNone').hidden=!solid.none;if(solid.none)$('spNoneT').textContent=solidNoneText();
+  document.querySelectorAll('[data-spsolid]').forEach(b=>{const id=b.dataset.spsolid,fits=on&&solidFits(id);
+    b.setAttribute('aria-pressed',on&&id===spiral.so);b.setAttribute('aria-disabled',on&&!fits);
+    b.title=SOLID_TIPS[id]+(on&&!fits?'. '+solidWhy(id):'');});
+  if(!on)return;
+  const l=solidPlans(spiral.so),i=l.indexOf(P),k=Math.round((P.k-1)*100);
+  $('spArmsL').textContent='Tiles';$('spM').textContent=solidPlan().count;   // (a tile centred on a corner has less than its full size, so there can be a few more than the areas say)
+  const tip=k>0?`. Stretched ${k}% to fit`:P.k>1?'. Stretched a little to fit':'';
+  for(const [b,label,can] of [['spMm','Fewer tiles on the solid',i>0],['spMp','More tiles on the solid',i<l.length-1]]){$(b).title=label+tip;$(b).setAttribute('aria-label',label);$(b).disabled=!can;}
+  $('spArms').title=tip.slice(2);
+  solid.sig=solidBarState();
+}
+const SOLID_TIPS={tetra:'Tetrahedron: four triangles. Needs a pattern with half turns',cube:'Cube: six squares. Needs a pattern with quarter turns',
+  octa:'Octahedron: eight triangles. Needs a pattern with third turns',icosa:'Icosahedron: twenty triangles. Needs a pattern with sixth turns',
+  dodeca:'Dodecahedron: twelve pentagons. Needs a pattern with sixth turns'};
+document.querySelectorAll('[data-spsolid]').forEach(b=>{b.title=SOLID_TIPS[b.dataset.spsolid];b.onclick=()=>{if(solidPick(b.dataset.spsolid)){spiralSync();redraw();}};});
+$('spNoneGo').onclick=()=>{popOpen('repeat',true);};

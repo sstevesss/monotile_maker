@@ -8,7 +8,7 @@ Kyle worked from a phone while away, so GitHub is ahead of the copy on the home 
 - **Branch `claude/project-thread-jsyd3e`, from `main` at `6264b63`: three repairs, app code.** Smooth step keeps two tiles their size, shorter share links, glow and soft edges on iPhone. CODE-NOTES "Three repairs from the second maths search".
   Changed: `src/` (08b, 08g, 11, 20, 31, page.html), `index.html`, `tests/` (check.py, three fingerprint files), README and notes. Waiting for Kyle to try it and say yes; do not push it to `main` before that.
 - **Branch `claude/project-thread-fs8sop` (PR 1), from the same commit: the lightning review (R4b), notes and pictures only.** Kyle chose to leave it unmerged: ask before merging. All three branches change this section of `HANDOVER.md`: keep this one.
-- **Branch `claude/project-thread-8jeg1q` (this one), from the same commit: the scope of the Platonic solids (phase 23), notes and trial scripts only.** `reviews/23-solids-plan.md`, `mockups/solids/`. No app code, no checks needed.
+- **Branch `claude/project-thread-8jeg1q` (this one), from the same commit: the scope of the Platonic solids (phase 23), the Platonic solids.** Scope (`reviews/23-solids-plan.md`, `mockups/solids/`) and step 1, the Solid view in the Curved bar (app code: `07c-solid.js`; CODE-NOTES "Phase 23 step 1"). Waiting for Kyle to try it and say yes; do not push it to `main` before that.
 - `git log --oneline 6264b63..origin/main` shows whether any has been merged since, and anything else that landed.
 - **How to sync without losing local work:**
   1. `git status` and `git stash list`, then `git fetch origin`, then `git log --oneline origin/main..main` (commits only on this computer) and `git log --oneline main..origin/main` (commits only on GitHub).

@@ -110,7 +110,7 @@ function tourMoves(){
     flips?'see how some copies are flipped over this time.':'this time the copies only slide.';
 }
 // ----- what each moment shows: {n, text, el (a lit control) or tile (the middle tile), ring (a side to push), end}
-const TOUR_SHAPE={one:'as a spiral',two:'round two centres',rings:'in rings',ball:'on a ball',disc:'in a disc'};
+const TOUR_SHAPE={one:'as a spiral',two:'round two centres',rings:'in rings',ball:'on a ball',disc:'in a disc',solid:'on a solid'};
 const TOUR_MIRROR='This edge is a mirror, so it stays straight. Try another one.';
 function tourView(){
   const t=tour,f=t.phase,ph=phone();
@@ -256,7 +256,7 @@ function tourTick(){
 }
 // ----- their own design, put aside and brought back
 const tourOwn=()=>aperOn()||S.count!==1||S.sym!=='p1'||edited()||S.art.length>0||S.paint.some(Boolean)||past.length>0||spiralOn();
-const TOUR_SPIRAL=['kind','m','n','wm','wn','dsz','dst','o','rt','sIn','rimT','chosen','dev','metaSym'];
+const TOUR_SPIRAL=['kind','m','n','wm','wn','dsz','dst','o','rt','sIn','rimT','chosen','dev','metaSym','so','st2'];
 function tourKeep(){
   galleryFlush();
   // written now, so a reload in the middle of the tour finds it

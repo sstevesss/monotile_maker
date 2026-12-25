@@ -298,7 +298,7 @@ Owner: "put a plan in to review lightning method for all possible applications i
 - Ten places judged one by one. Best hopes: Circle Limit in any shape, and disc arrangements our short formula cannot reach. Also looked at: paint that follows the tile, the ball and solids, bending photos.
 - It includes a fair race against averaging (the Neandertal method) on the same heart and cat. No app code changes.
 ### Phase 23: Platonic solids (M-L, scope first)
-**Scope step done 2026-12-25: all five solids work. Plan, table of kinds and numbers: `reviews/23-solids-plan.md`.** Nothing built yet.
+**Scope step done 2026-12-25: all five solids work. Plan, table of kinds and numbers: `reviews/23-solids-plan.md`.** Step 1 (look, turn, save a picture) built 2026-12-25, not pushed: CODE-NOTES "Phase 23 step 1".
 Owner: "new idea to add to roadmap, ball mode but with platonic solids".
 - The idea: beside Ball in the Curved view, the pattern wrapped on one of the five solids, to turn round, draw on and save as a picture.
 - **First thoughts (Claude, not checked yet).** Faces are flat, so tiles need not stretch as they do on the ball; the question is whether the pattern joins up over the edges and round the corners.

@@ -481,7 +481,7 @@ function curveUp(d){
   redraw();
 }
 cv.addEventListener('dblclick',e=>{
-  if(!curveTool||curveLock)return;const h=curveHit(pos(e));
+  if(!curveTool||curveLock||spiralOn()&&spiral.kind==='solid')return;const h=curveHit(pos(e));
   if(h&&!h.curve&&h.j%3===0){cSel={i:h.i,j:h.j,s:cFocus.s,t:cFocus.t};curveRemove();}
 });
 // ----- arrow keys nudge the picked point or handle by a pixel (Shift: ten); the cells follow when nudging stops -----
