@@ -1642,8 +1642,10 @@ function bentPicture(e,s,f){
     if(q.every(k=>still[k])){calm.rect(T[q[0]][0],T[q[0]][1],T[q[2]][0]-T[q[0]][0],T[q[2]][1]-T[q[0]][1]);any=true;}
     else moving.push([q[0],q[1],q[2]],[q[0],q[2],q[3]]);
   }
+  // Two pieces each half cover a dot on the edge they share; ADDED ('lighter') the halves make exactly one, as with the tiles
+  // themselves (R4a, render 07). Right because the places drawn to are a plain grid (only what is read is bent), so no two overlap.
+  x.globalCompositeOperation='lighter';
   if(any){x.save();x.setTransform(...pic);x.clip(calm);x.setTransform(1,0,0,1,0,0);x.drawImage(src,0,0);x.restore();}
-  const grow=0.7/sc; // each moving triangle reaches a little over its neighbours, so no hairline gaps show
   for(const [a,b2,c] of moving){
     const t0=T[a],t1=T[b2],t2=T[c],s0=Sp[a],s1=Sp[b2],s2=Sp[c];
     // the map taking the source triangle onto the target one
@@ -1651,11 +1653,10 @@ function bentPicture(e,s,f){
     const px=t1[0]-t0[0],py=t1[1]-t0[1],qx=t2[0]-t0[0],qy=t2[1]-t0[1];
     const ia=vy/det,ib=-uy/det,ic=-vx/det,id=ux/det; // inverse of [u v]
     const m0=px*ia+qx*ib,m1=py*ia+qy*ib,m2=px*ic+qx*id,m3=py*ic+qy*id,m4=t0[0]-(m0*s0[0]+m2*s0[1]),m5=t0[1]-(m1*s0[0]+m3*s0[1]);
-    const cx=(t0[0]+t1[0]+t2[0])/3,cy=(t0[1]+t1[1]+t2[1])/3,out=p=>{const dx=p[0]-cx,dy=p[1]-cy,l=Math.hypot(dx,dy)||1;return [p[0]+dx/l*grow*1.5,p[1]+dy/l*grow*1.5];};
-    const e0=out(t0),e1=out(t1),e2=out(t2);
-    x.save();x.setTransform(...pic);x.beginPath();x.moveTo(e0[0],e0[1]);x.lineTo(e1[0],e1[1]);x.lineTo(e2[0],e2[1]);x.closePath();x.clip();
-    // only the patch of the picture this triangle takes from (a whole-picture copy per triangle was the slow part)
-    const g2=3*grow,bx0=Math.max(e.x0,Math.min(s0[0],s1[0],s2[0])-g2),by0=Math.max(e.y0,Math.min(s0[1],s1[1],s2[1])-g2);
+    x.save();x.setTransform(...pic);x.beginPath();x.moveTo(t0[0],t0[1]);x.lineTo(t1[0],t1[1]);x.lineTo(t2[0],t2[1]);x.closePath();x.clip();
+    // only the patch of the picture this triangle takes from, two pixels wider so its edge dots have all they blend (a
+    // whole-picture copy per triangle was the slow part)
+    const g2=2/sc,bx0=Math.max(e.x0,Math.min(s0[0],s1[0],s2[0])-g2),by0=Math.max(e.y0,Math.min(s0[1],s1[1],s2[1])-g2);
     const bx1=Math.min(e.x1,Math.max(s0[0],s1[0],s2[0])+g2),by1=Math.min(e.y1,Math.max(s0[1],s1[1],s2[1])+g2);
     if(bx1<=bx0||by1<=by0){x.restore();continue;}
     const px0=Math.floor((bx0-e.x0)*sc),py0=Math.floor((by0-e.y0)*sc),px1=Math.min(W,Math.ceil((bx1-e.x0)*sc)),py1=Math.min(H,Math.ceil((by1-e.y0)*sc));
@@ -1663,6 +1664,7 @@ function bentPicture(e,s,f){
     if(px1>px0&&py1>py0)x.drawImage(src,px0,py0,px1-px0,py1-py0,e.x0+px0/sc,e.y0+py0/sc,(px1-px0)/sc,(py1-py0)/sc);
     x.restore();
   }
+  x.globalCompositeOperation='source-over';
   bentPics[s]={e,n:e.n,list:e.list,src,cv};artVer++;
   return cv;
 }

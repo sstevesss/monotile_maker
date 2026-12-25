@@ -93,9 +93,12 @@ function lookUp(e){
   lookSync();
 }
 // the name goes to the design: at once if it is already kept in My designs, else when it first is
-function lookNameIt(name,again=true){
+async function lookNameIt(name){
   name=name.trim().slice(0,80);if(!name)return;const id=galleryCur[galleryKey()];if(!id){tileMeta.name=name;galleryStatus();return;}
-  galleryGet(id).then(e=>{if(e)return galleryRename(e,name).then(()=>galleryStatus());if(again)setTimeout(()=>{if(galleryCur[galleryKey()]===id)lookNameIt(name,false);},2000);}).catch(()=>{});
+  // (the design has its id before it is written: the writes under way come first, so the entry is there)
+  await galleryBusy;const e=await galleryGet(id).catch(()=>null);
+  if(e)await galleryRename(e,name);else if(galleryCur[galleryKey()]===id)tileMeta.name=name;   // (that write failed: Retry takes the name along)
+  galleryStatus();
 }
 [$('lookA'),$('lookB'),$('lookC')].forEach((c,i)=>{c.onpointerdown=e=>lookDown(e,lookSp(i));c.onpointermove=lookMove;c.onpointerup=c.onpointercancel=lookUp;});
 for(const b of document.querySelectorAll('[data-look-tool]'))b.onclick=()=>{lookSt.tool=b.dataset.lookTool;$('lookSay').textContent='';lookSync();};

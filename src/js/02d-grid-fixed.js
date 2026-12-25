@@ -170,7 +170,7 @@ const FIXED=(()=>{
         list=f.bk[Math.min(NB-1,Math.max(0,Math.floor(y/P*NB)))*NB+Math.min(NB-1,Math.max(0,Math.floor(x/P*NB)))];
       let best=null,bd=-Infinity;
       for(let i=0;i<list.length;i++){const c=list[i],d=depth(c.pts,x,y);if(d>=-EPS)return {s:c.s,t:[1,0,0,1,c.t[4]+m*P,c.t[5]+n*P]};if(d>bd){bd=d;best=c;}}
-      // (a point on an edge that rounding put just outside both: the nearest copy takes it, never nothing)
+      // (EPS takes in every point on an edge, checked; this is for places so far out, beyond ten million cells, that the numbers themselves are coarser)
       return {s:best.s,t:[1,0,0,1,best.t[4]+m*P,best.t[5]+n*P]};
     },
     key:(px,py)=>Math.floor(px)+','+Math.floor(py),

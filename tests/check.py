@@ -15197,6 +15197,53 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     tp.context.close()
     check("no errors in the browser console (first-time tour)", not tr_errs, tr_errs[:4])
 
+    # ----- workarounds replaced (R5): bending without a graphics card, hidden controls, the brush window's can, naming while saving, the click after a drag
+    r5 = page.context.browser.new_page(viewport={"width": 1400, "height": 900})
+    r5_errs = []
+    r5.on("pageerror", lambda e: r5_errs.append(str(e)))
+    r5.add_init_script("localStorage.setItem('monotile-hello','1')")
+    r5.goto(page.url.split("#")[0])
+    r5.wait_for_timeout(500)
+    # an even colour bent through a swirl must stay even: no line where two mesh pieces meet, solid or see-through
+    even = r5.evaluate("""()=>{const was=glb,out=[];glb=false;fresh(36,'p6',1);cache=null;
+      const swirl=(x,y)=>{const a=0.3*Math.exp(-((x-12)**2+(y-12)**2)/60);return [a*(y-12),-a*(x-12)];};
+      for(const al of [1,0.5]){const c=document.createElement('canvas');c.width=c.height=700;const x=c.getContext('2d');x.globalAlpha=al;x.fillStyle='#2050c0';x.fillRect(0,0,700,700);
+        bentPics.length=0;bentFor=null;const o=bentPicture({live:false,canvas:c,pk:0,n:1,x0:-2,y0:-2,x1:33,y1:33,sc:20},0,swirl);
+        const want=x.getImageData(5,5,1,1).data[3],d=o.getContext('2d').getImageData(60,60,580,580).data;let most=0;for(let i=3;i<d.length;i+=4)most=Math.max(most,Math.abs(d[i]-want));out.push(most);}
+      bentPics.length=0;bentFor=null;glb=was;return out;}""")
+    check("bending a painting without a graphics card leaves no lines where the mesh pieces meet, solid or half see-through (within 8 of 255)", max(even) <= 8, even)
+    # hidden means hidden, for every element there is, on a computer and on a phone
+    shown = []
+    for size in ({"width": 1400, "height": 900}, {"width": 390, "height": 844}):
+        r5.set_viewport_size(size)
+        shown += r5.evaluate("""()=>[...document.body.querySelectorAll('*')].filter(e=>{const w=e.hasAttribute('hidden');e.setAttribute('hidden','');
+          const on=getComputedStyle(e).display!=='none';if(!w)e.removeAttribute('hidden');return on;}).map(e=>e.localName+'#'+e.id)""")
+    r5.set_viewport_size({"width": 1400, "height": 900})
+    check("anything marked hidden is hidden, whatever display its own styles ask for", not shown, shown[:6])
+    # the brush window's can: a box drawn with a thin line, filled; the colour stays inside the line's outer edge
+    # (to a quarter of one of its pixels, 60 to the brush's width)
+    out = r5.evaluate("""()=>{const keep=[bw.art,bw.mode,bwDraw];const W=0.02,a=0.2583,b=1-a,t=a-0.5,u=0.5-a,e=W/2;
+      setSlider('bwLen',10);bw.mode='stamp';bw.art=[{k:'line',p:[a,t,b,t,b,u,a,u,a,t],w:W,c:'#000000'}];bwCan({clientX:-999,clientY:-999},[0.5,0],'#ff0000');
+      const f=bw.art.find(q=>q.k==='fill');bw.art=keep[0];bw.mode=keep[1];if(!f)return 'no fill';
+      let far=-1,near=1;for(const l of f.loops)for(let i=0;i<l.length;i+=2){const d=Math.max(a-l[i],l[i]-b,t-l[i+1],l[i+1]-u);far=Math.max(far,d);}return [far,e];}""")
+    check("the brush window's paint can fills up to a thin line and never shows past its far side", isinstance(out, list) and out[0] <= out[1] + 0.004 and out[0] > -out[1], out)
+    # a name given while the design is still being written lands on it, and does not put an older copy back
+    named = r5.evaluate("""async()=>{fresh(36,'p6',1);cache=null;refresh();galleryFlush();await galleryBusy;
+      const turn=()=>{const N=S.N;push([N/2,0],[N/2+3,4],copy(S),pushRadius(screen()),screen());tidy();cache=null;refresh();};
+      const id0=galleryCur[galleryKey()];if(id0){delete galleryCur[galleryKey()];delete galleryWritten[galleryKey()];}
+      turn();
+      galleryFlush();const id=galleryCur[galleryKey()];await lookNameIt('First name');const one=await galleryGet(id);
+      const old=await galleryGet(id),was=gallerySig();turn();const now=gallerySig();galleryFlush();await galleryRename(old,'Second name');await galleryBusy;const two=await galleryGet(id);
+      return [one&&one.name,two&&two.name,JSON.parse(two.data).meta.name==='Second name'&&gallerySig({w:JSON.parse(two.data)})===now&&now!==was,tileMeta.name];}""")
+    check("naming a design while it is being saved: the name lands at once, and the newest change stays", named == ["First name", "Second name", True, "Second name"], named)
+    # the click a drag leaves behind is dropped, the next real one is not, however soon it comes
+    clicks = r5.evaluate("""()=>{const d=document.createElement('div'),b=document.createElement('button');d.append(b);document.body.append(d);let n=0;const got=[];b.onclick=()=>{n++;};
+      const click=()=>b.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1})),press=()=>b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+      click();got.push(n);dragNoClick(d);click();got.push(n);click();got.push(n);dragNoClick(d);press();click();got.push(n);dragNoClick(d);b.click();got.push(n);dragNoClick(d);press();dispatchEvent(new PointerEvent('pointerup'));dispatchEvent(new PointerEvent('pointerup'));d.remove();return got;}""")
+    check("a drag is not a click: only the one click it leaves behind is dropped", clicks == [1, 1, 2, 3, 4], clicks)
+    check("workarounds replaced: no page errors", not r5_errs, r5_errs[:3])
+    r5.close()
+
     # ----- no hairlines between tiles (R4a job 2): the fills are added ('lighter'), with no line round a tile to hide seams
     page.evaluate("localStorage.clear()")
     page.reload()
