@@ -5,7 +5,7 @@
 // (grey, no line), {k:'ring', x, y, r}, {k:'text', x, y, t, size, turn, at:'start'|'middle', bold} (x, y: the middle of the
 // letters' height; turn in degrees, clockwise on the page).
 const PAPERS={a4:[210,297,'A4'],letter:[215.9,279.4,'Letter'],a3:[297,420,'A3']},PS_MARGIN=6;   // (home printers leave the rim white)
-const PS_CUT=0.25,PS_FOLD=0.45,PS_GAP=1.2,PS_UNDER=0.85,PS_THIN=0.2,PS_TAB='#e2e2de',PS_BASE=0.35;   // (PS_BASE: how far under the middle the letters stand, in sizes)
+const PS_CUT=0.25,PS_CASE=0.65,PS_FOLD=0.4,PS_GAP=1.2,PS_UNDER=0.85,PS_THIN=0.2,PS_TAB='#e2e2de',PS_BASE=0.35;   // (PS_BASE: how far under the middle the letters stand, in sizes)
 let psMeter=null;
 function psTextW(t,size,bold){
   psMeter=psMeter||document.createElement('canvas').getContext('2d');
@@ -21,7 +21,8 @@ function psSvg(page,as){
   if(p)out.push(`<image x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none" xlink:href="${p.cv.toDataURL(as||'image/png',0.85)}"/>`);
   const line=(d,w,more)=>`<path fill="none" stroke="#000" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${more||''} d="${d}"/>`;
   for(const it of page.items){
-    if(it.k==='cut')out.push(line(psPath(it.pts,it.close),PS_CUT));
+    if(it.k==='cut'){const d=psPath(it.pts,it.close);   // (a faint white band under it, so it shows on dark tiles)
+      out.push(`<path fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="${PS_CASE}" stroke-linecap="round" d="${d}"/>`,line(d,PS_CUT));}
     else if(it.k==='thin')out.push(line(psPath(it.pts,it.close),PS_THIN));
     else if(it.k==='fold'){const d=psPath(it.pts,it.close);
       out.push(`<path fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="${PS_UNDER}" stroke-linecap="round" d="${d}"/>`,line(d,PS_FOLD,` stroke-dasharray="0.001 ${PS_GAP}"`));}
@@ -44,7 +45,9 @@ function psStream(page){
   const path=(pts,close)=>pts.map((q,i)=>`${psNum(q[0])} ${psNum(q[1])} ${i?'l':'m'}`).join(' ')+(close?' h':'');
   if(p)o.push(`q ${p.w} 0 0 ${-p.h} ${p.x} ${p.y+p.h} cm /Im Do Q`);
   for(const it of page.items){
-    if(it.k==='cut'||it.k==='thin')o.push(`0 0 0 RG ${it.k==='cut'?PS_CUT:PS_THIN} w [] 0 d ${path(it.pts,it.close)} S`);
+    if(it.k==='cut'||it.k==='thin'){const d=path(it.pts,it.close);
+      if(it.k==='cut')o.push(`q /Faint gs 1 1 1 RG ${PS_CASE} w [] 0 d ${d} S Q`);
+      o.push(`0 0 0 RG ${it.k==='cut'?PS_CUT:PS_THIN} w [] 0 d ${d} S`);}
     else if(it.k==='fold'){const d=path(it.pts,it.close);
       o.push(`q /Faint gs 1 1 1 RG ${PS_UNDER} w [] 0 d ${d} S Q`,`0 0 0 RG ${PS_FOLD} w [0 ${PS_GAP}] 0 d ${d} S`);}
     else if(it.k==='tab')o.push(`${[1,3,5].map(i=>(parseInt(PS_TAB.slice(i,i+2),16)/255).toFixed(4)).join(' ')} rg ${path(it.pts,true)} f`);

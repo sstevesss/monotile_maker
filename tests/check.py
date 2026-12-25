@@ -13882,13 +13882,18 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         if(Math.max(...a.map((v,i)=>Math.abs(v-b[i])))<40)same++;if(Math.min(...a)>252)white++;}}
       letGoCv(cv);return [same/n,white/n,n];}""")
     check(f"bauble: the two sides of every seam show the same colour in the saved picture ({round(seam[0] * 100)}% of {seam[2]} places; the rest lie on a line of the pattern)", seam[0] > 0.88 and seam[1] < 0.05, seam)
+    # the lid (north, where the ball hangs) is where the top of the flat pattern points, however the pattern goes round
+    up = page.evaluate("""()=>['p1','p4','p6','pgg'].map(sym=>{fresh(sizeFor(sym,32),sym,1);$('sym').value=sym;cache=null;refresh();const M=bkMap(),a=bkLattice(M,0,0),b=bkLattice(M,0.1,0);
+      return M.B.b*(b[0]-a[0])+M.B.d*(b[1]-a[1]);})""")
+    check("bauble: the top of the pattern points to the lid, so cats hang the right way up", all(v < 0 for v in up), up)
+    page.evaluate("()=>{useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Cats'));cache=null;refresh();bkRead({});}")
     before = page.evaluate("()=>JSON.stringify([{...spiral,cache:null},past.length])")
     page.evaluate("()=>{openExport();}")
     page.click('#xKinds [data-x="bauble"]')
     page.wait_for_timeout(300)
     info = page.evaluate("[$('xInfo').textContent,$('xGo').textContent,$('xImg').naturalWidth,$('xMaker').textContent]")
     check("bauble: the window shows the sheet, says the size, petals and paper, and how to print it",
-          info[0] == "A ball 75 mm across, 12 petals, on one A4 page." and info[1] == "Save sheet" and info[2] > 0 and "Print at 100%" in info[3] and "Curved view's Ball" in info[3], info)
+          info[0] == "A ball 75 mm across, 12 petals, on one A4 page." and info[1] == "Save sheet" and info[2] > 0 and "Print at 100%" in info[3] and "goes round 6 times" in info[3], info)
     bare = page.evaluate("[...$('xOpts').querySelectorAll('[data-for~=bauble] :is(button,input,select)')].filter(e=>e.offsetParent&&!e.closest('[title]')).map(e=>e.id||e.outerHTML)")
     check("bauble: every control has a tooltip", bare == [], bare)
 

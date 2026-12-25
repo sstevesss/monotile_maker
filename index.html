@@ -17277,7 +17277,7 @@ $('hpPicCv').onpointerleave=()=>{if(!hpPicLine&&hpPicAt){hpPicAt=null;hpPicShow(
 // (grey, no line), {k:'ring', x, y, r}, {k:'text', x, y, t, size, turn, at:'start'|'middle', bold} (x, y: the middle of the
 // letters' height; turn in degrees, clockwise on the page).
 const PAPERS={a4:[210,297,'A4'],letter:[215.9,279.4,'Letter'],a3:[297,420,'A3']},PS_MARGIN=6;   // (home printers leave the rim white)
-const PS_CUT=0.25,PS_FOLD=0.45,PS_GAP=1.2,PS_UNDER=0.85,PS_THIN=0.2,PS_TAB='#e2e2de',PS_BASE=0.35;   // (PS_BASE: how far under the middle the letters stand, in sizes)
+const PS_CUT=0.25,PS_CASE=0.65,PS_FOLD=0.4,PS_GAP=1.2,PS_UNDER=0.85,PS_THIN=0.2,PS_TAB='#e2e2de',PS_BASE=0.35;   // (PS_BASE: how far under the middle the letters stand, in sizes)
 let psMeter=null;
 function psTextW(t,size,bold){
   psMeter=psMeter||document.createElement('canvas').getContext('2d');
@@ -17293,7 +17293,8 @@ function psSvg(page,as){
   if(p)out.push(`<image x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none" xlink:href="${p.cv.toDataURL(as||'image/png',0.85)}"/>`);
   const line=(d,w,more)=>`<path fill="none" stroke="#000" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${more||''} d="${d}"/>`;
   for(const it of page.items){
-    if(it.k==='cut')out.push(line(psPath(it.pts,it.close),PS_CUT));
+    if(it.k==='cut'){const d=psPath(it.pts,it.close);   // (a faint white band under it, so it shows on dark tiles)
+      out.push(`<path fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="${PS_CASE}" stroke-linecap="round" d="${d}"/>`,line(d,PS_CUT));}
     else if(it.k==='thin')out.push(line(psPath(it.pts,it.close),PS_THIN));
     else if(it.k==='fold'){const d=psPath(it.pts,it.close);
       out.push(`<path fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="${PS_UNDER}" stroke-linecap="round" d="${d}"/>`,line(d,PS_FOLD,` stroke-dasharray="0.001 ${PS_GAP}"`));}
@@ -17316,7 +17317,9 @@ function psStream(page){
   const path=(pts,close)=>pts.map((q,i)=>`${psNum(q[0])} ${psNum(q[1])} ${i?'l':'m'}`).join(' ')+(close?' h':'');
   if(p)o.push(`q ${p.w} 0 0 ${-p.h} ${p.x} ${p.y+p.h} cm /Im Do Q`);
   for(const it of page.items){
-    if(it.k==='cut'||it.k==='thin')o.push(`0 0 0 RG ${it.k==='cut'?PS_CUT:PS_THIN} w [] 0 d ${path(it.pts,it.close)} S`);
+    if(it.k==='cut'||it.k==='thin'){const d=path(it.pts,it.close);
+      if(it.k==='cut')o.push(`q /Faint gs 1 1 1 RG ${PS_CASE} w [] 0 d ${d} S Q`);
+      o.push(`0 0 0 RG ${it.k==='cut'?PS_CUT:PS_THIN} w [] 0 d ${d} S`);}
     else if(it.k==='fold'){const d=path(it.pts,it.close);
       o.push(`q /Faint gs 1 1 1 RG ${PS_UNDER} w [] 0 d ${d} S Q`,`0 0 0 RG ${PS_FOLD} w [0 ${PS_GAP}] 0 d ${d} S`);}
     else if(it.k==='tab')o.push(`${[1,3,5].map(i=>(parseInt(PS_TAB.slice(i,i+2),16)/255).toFixed(4)).join(' ')} rg ${path(it.pts,true)} f`);
@@ -17422,7 +17425,7 @@ function psWords(x,y,title,lines,size){
 // flat half width is w(s) = R tan(180/N) cos(s/R), s being the distance from the equator along the middle, and neighbouring
 // edges are exactly the same line. Worked out from the geometry; the same formula is at The Math Doctors, "Making a Sphere
 // from Flat Material" (https://www.themathdoctors.org/?p=4260).
-const BK_SIZE=[40,110],BK_PETALS=[8,10,12,14,16],BK_CUT={small:70,medium:65,large:58},BK_GAP=3,BK_BLEED=1,BK_DPI=300,BK_PRE=60,BK_SIDE=4096;
+const BK_SIZE=[40,110],BK_PETALS=[8,10,12,14,16],BK_CUT={small:70,medium:65,large:58},BK_GAP=3,BK_BLEED=1,BK_DPI=300,BK_PRE=60,BK_SIDE=4096,BK_TINY=5;
 let bkSet={size:75,petals:12,cap:'medium',teeth:true,paper:'a4',file:'pdf'};
 function bkRead(o){
   o=o&&typeof o==='object'?o:{};
@@ -17485,9 +17488,13 @@ function bkLayout(size,petals,cap,teeth,paper){
   // the print check at the lower left, the words above it
   const ry=H-M-4.5,ruler=[M+2,ry],size3=3.1,wide=Math.min(150,lidLeft-BK_GAP-M-1);
   const lines=[`Print at 100% ("Actual size"), on card of 160 to 200 gsm.`,
-    'Cut the solid lines. Fold the dotted ones back, away from the print.','Curl each petal over a pencil.',
-    teeth?'Glue the grey teeth under the next petal, from the bottom up.':'Tape the petals edge to edge inside, from the bottom up.',
-    'Thread a ribbon through the ring of the lid.','Glue the lid on, matching the numbers.','A bit of tape inside helps at the middle.'
+    'Cut the solid lines. Fold the dotted ones back, away from the print.',
+    'Write 1 on the back of petal 1, near its tip.','Curl each petal over a pencil, printed side out.',
+    'The middle of the flower is the bottom of the ball: start there and work up.',
+    teeth?'Glue the grey teeth behind the next petal.':'Tape the petals edge to edge on the inside.',
+    ...(teeth?['A bit of tape inside helps where the ball is widest.']:[]),
+    'Poke a hole at the small circle in the lid. Put a ribbon through and knot it inside.',
+    'Glue the lid on last, its grey flaps inside: flap 1 behind petal 1.'
   ].flatMap(t=>bkWrap(t,Math.max(40,wide),size3));
   const wy=ry-9-(size3*2+size3*1.4*(lines.length-1)),words=psWords(M+1,wy,'Paper bauble',lines,size3);
   const boxes=words.map(t=>{const x1=t.x+psTextW(t.t,t.size,t.bold),h=t.size*0.6;return [[t.x,t.y-h],[x1,t.y-h],[x1,t.y+h],[t.x,t.y+h]];});
@@ -17515,6 +17522,8 @@ function bkPlan(){
   if(!bkPlanned||bkPlanned.key!==key)bkPlanned={key,plan:{...bkLayout(size,s.petals,s.cap,s.teeth,s.paper),size,most}};
   return bkPlanned.plan;
 }
+// (turned every way, a bare 6 could be read as a 9)
+const bkNo=n=>n===6||n===9?n+'.':String(n);
 // the lines, teeth and words of a plan
 function bkItems(q){
   const {N,SC,pet,tl}=q,move=o=>p=>[p[0]+o[0],p[1]+o[1]],at=move(q.mid),lm=move(q.lidMid),tabs=[],lines=[],texts=[];
@@ -17538,14 +17547,14 @@ function bkItems(q){
     const top=tl[tl.length-1];
     if(q.teeth&&top){
       const s2=(top.s0+top.s1)/2,size=Math.min(2.6,top.depth*0.7),[x,y]=at(q.at(p,s2,q.w(s2)+top.depth*0.5));
-      texts.push({k:'text',x,y,t:String(p.i+1),size,turn:heading(p.d)});
-    }else{const [x,y]=at(q.at(p,SC+3.4,0));texts.push({k:'text',x,y,t:String(p.i+1),size:2.6,turn:heading(p.d)});}
+      texts.push({k:'text',x,y,t:bkNo(p.i+1),size,turn:heading(p.d)});
+    }else{const [x,y]=at(q.at(p,SC+3.4,0));texts.push({k:'text',x,y,t:bkNo(p.i+1),size:2.6,turn:heading(p.d)});}
   }
   q.lidTabs.forEach((t,k)=>{
     const rim=t.rim.map(lm),f=0.8/q.dep,mix=(a,b)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
     tabs.push({k:'tab',pts:[mix(rim[0],rim[1]),rim[1],rim[2],mix(rim[3],rim[2])]});cut(rim);fold([t.a,t.b].map(lm));
     const [x,y]=lm([t.mid[0]+t.o[0]*q.dep*0.5,t.mid[1]+t.o[1]*q.dep*0.5]);
-    texts.push({k:'text',x,y,t:String(k+1),size:Math.min(2.5,q.dep*0.65,q.side*0.55),turn:Math.atan2(t.o[0],-t.o[1])*180/Math.PI+180});
+    texts.push({k:'text',x,y,t:bkNo(k+1),size:Math.min(2.5,q.dep*0.65,q.side*0.55),turn:Math.atan2(t.o[0],-t.o[1])*180/Math.PI+180});
   });
   return [...tabs,...lines,{k:'ring',x:q.lidMid[0],y:q.lidMid[1],r:Math.min(1.2,q.HUB*0.2)},...texts,...q.words,...psRuler(q.ruler[0],q.ruler[1])];
 }
@@ -17676,7 +17685,8 @@ function bkPreview(){
   const q=bkPlan(),r=bkRepeats(),name=PAPERS[q.paper][2];
   const maker=[['Print at 100% on card of 160 to 200 gsm. Cutting takes half an hour or more.',false]];
   if(bkSet.size>q.most)maker.push([`The biggest ball on ${name} with these choices is ${q.most} mm.`,true]);
-  maker.push([r.own?`The pattern goes round as set in the Curved view's Ball (${r.m} repeats).`:`Set how many repeats go round in the Curved view's Ball (now ${r.m}).`,false]);
+  if(q.side<BK_TINY)maker.push([`Very fiddly: the flaps of the lid are only ${q.side.toFixed(1)} mm wide. A bigger ball or fewer petals is easier.`,true]);
+  maker.push([`The pattern goes round ${r.m} times${r.own?', as in your Ball view':''}. To change that, use Curved, then Ball.`,false]);
   return {svg,info:`A ball ${q.size} mm across, ${q.N} petals, on one ${name} page.`,maker};
 }
 function bkGo(){

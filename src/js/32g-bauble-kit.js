@@ -5,7 +5,7 @@
 // flat half width is w(s) = R tan(180/N) cos(s/R), s being the distance from the equator along the middle, and neighbouring
 // edges are exactly the same line. Worked out from the geometry; the same formula is at The Math Doctors, "Making a Sphere
 // from Flat Material" (https://www.themathdoctors.org/?p=4260).
-const BK_SIZE=[40,110],BK_PETALS=[8,10,12,14,16],BK_CUT={small:70,medium:65,large:58},BK_GAP=3,BK_BLEED=1,BK_DPI=300,BK_PRE=60,BK_SIDE=4096;
+const BK_SIZE=[40,110],BK_PETALS=[8,10,12,14,16],BK_CUT={small:70,medium:65,large:58},BK_GAP=3,BK_BLEED=1,BK_DPI=300,BK_PRE=60,BK_SIDE=4096,BK_TINY=5;
 let bkSet={size:75,petals:12,cap:'medium',teeth:true,paper:'a4',file:'pdf'};
 function bkRead(o){
   o=o&&typeof o==='object'?o:{};
@@ -68,9 +68,13 @@ function bkLayout(size,petals,cap,teeth,paper){
   // the print check at the lower left, the words above it
   const ry=H-M-4.5,ruler=[M+2,ry],size3=3.1,wide=Math.min(150,lidLeft-BK_GAP-M-1);
   const lines=[`Print at 100% ("Actual size"), on card of 160 to 200 gsm.`,
-    'Cut the solid lines. Fold the dotted ones back, away from the print.','Curl each petal over a pencil.',
-    teeth?'Glue the grey teeth under the next petal, from the bottom up.':'Tape the petals edge to edge inside, from the bottom up.',
-    'Thread a ribbon through the ring of the lid.','Glue the lid on, matching the numbers.','A bit of tape inside helps at the middle.'
+    'Cut the solid lines. Fold the dotted ones back, away from the print.',
+    'Write 1 on the back of petal 1, near its tip.','Curl each petal over a pencil, printed side out.',
+    'The middle of the flower is the bottom of the ball: start there and work up.',
+    teeth?'Glue the grey teeth behind the next petal.':'Tape the petals edge to edge on the inside.',
+    ...(teeth?['A bit of tape inside helps where the ball is widest.']:[]),
+    'Poke a hole at the small circle in the lid. Put a ribbon through and knot it inside.',
+    'Glue the lid on last, its grey flaps inside: flap 1 behind petal 1.'
   ].flatMap(t=>bkWrap(t,Math.max(40,wide),size3));
   const wy=ry-9-(size3*2+size3*1.4*(lines.length-1)),words=psWords(M+1,wy,'Paper bauble',lines,size3);
   const boxes=words.map(t=>{const x1=t.x+psTextW(t.t,t.size,t.bold),h=t.size*0.6;return [[t.x,t.y-h],[x1,t.y-h],[x1,t.y+h],[t.x,t.y+h]];});
@@ -98,6 +102,8 @@ function bkPlan(){
   if(!bkPlanned||bkPlanned.key!==key)bkPlanned={key,plan:{...bkLayout(size,s.petals,s.cap,s.teeth,s.paper),size,most}};
   return bkPlanned.plan;
 }
+// (turned every way, a bare 6 could be read as a 9)
+const bkNo=n=>n===6||n===9?n+'.':String(n);
 // the lines, teeth and words of a plan
 function bkItems(q){
   const {N,SC,pet,tl}=q,move=o=>p=>[p[0]+o[0],p[1]+o[1]],at=move(q.mid),lm=move(q.lidMid),tabs=[],lines=[],texts=[];
@@ -121,14 +127,14 @@ function bkItems(q){
     const top=tl[tl.length-1];
     if(q.teeth&&top){
       const s2=(top.s0+top.s1)/2,size=Math.min(2.6,top.depth*0.7),[x,y]=at(q.at(p,s2,q.w(s2)+top.depth*0.5));
-      texts.push({k:'text',x,y,t:String(p.i+1),size,turn:heading(p.d)});
-    }else{const [x,y]=at(q.at(p,SC+3.4,0));texts.push({k:'text',x,y,t:String(p.i+1),size:2.6,turn:heading(p.d)});}
+      texts.push({k:'text',x,y,t:bkNo(p.i+1),size,turn:heading(p.d)});
+    }else{const [x,y]=at(q.at(p,SC+3.4,0));texts.push({k:'text',x,y,t:bkNo(p.i+1),size:2.6,turn:heading(p.d)});}
   }
   q.lidTabs.forEach((t,k)=>{
     const rim=t.rim.map(lm),f=0.8/q.dep,mix=(a,b)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
     tabs.push({k:'tab',pts:[mix(rim[0],rim[1]),rim[1],rim[2],mix(rim[3],rim[2])]});cut(rim);fold([t.a,t.b].map(lm));
     const [x,y]=lm([t.mid[0]+t.o[0]*q.dep*0.5,t.mid[1]+t.o[1]*q.dep*0.5]);
-    texts.push({k:'text',x,y,t:String(k+1),size:Math.min(2.5,q.dep*0.65,q.side*0.55),turn:Math.atan2(t.o[0],-t.o[1])*180/Math.PI+180});
+    texts.push({k:'text',x,y,t:bkNo(k+1),size:Math.min(2.5,q.dep*0.65,q.side*0.55),turn:Math.atan2(t.o[0],-t.o[1])*180/Math.PI+180});
   });
   return [...tabs,...lines,{k:'ring',x:q.lidMid[0],y:q.lidMid[1],r:Math.min(1.2,q.HUB*0.2)},...texts,...q.words,...psRuler(q.ruler[0],q.ruler[1])];
 }
@@ -259,7 +265,8 @@ function bkPreview(){
   const q=bkPlan(),r=bkRepeats(),name=PAPERS[q.paper][2];
   const maker=[['Print at 100% on card of 160 to 200 gsm. Cutting takes half an hour or more.',false]];
   if(bkSet.size>q.most)maker.push([`The biggest ball on ${name} with these choices is ${q.most} mm.`,true]);
-  maker.push([r.own?`The pattern goes round as set in the Curved view's Ball (${r.m} repeats).`:`Set how many repeats go round in the Curved view's Ball (now ${r.m}).`,false]);
+  if(q.side<BK_TINY)maker.push([`Very fiddly: the flaps of the lid are only ${q.side.toFixed(1)} mm wide. A bigger ball or fewer petals is easier.`,true]);
+  maker.push([`The pattern goes round ${r.m} times${r.own?', as in your Ball view':''}. To change that, use Curved, then Ball.`,false]);
   return {svg,info:`A ball ${q.size} mm across, ${q.N} petals, on one ${name} page.`,maker};
 }
 function bkGo(){
