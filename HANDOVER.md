@@ -4,11 +4,16 @@ Start here in a new conversation. `CLAUDE.md` is loaded by itself and has the ru
 Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words, decisions, phases; finished ones in `ROADMAP-DONE.md`), `reviews/` (plans).
 
 ## Cloud work over the holidays: bring this computer in line first (updated 2026-12-25)
-Kyle worked from a phone while away, so GitHub is ahead of the copy on the home computer. **For the local Claude Code session; delete this section once done.** This is the full list; the same section on the first branch below is older.
-- **Branch `claude/project-thread-jsyd3e` (this one), from `main` at `6264b63`: three repairs, app code.** Smooth step keeps two tiles their size, shorter share links, glow and soft edges on iPhone. CODE-NOTES "Three repairs from the second maths search".
+Kyle worked from a phone while away, so GitHub is ahead of the copy on the home computer. **For the local Claude Code session; delete this section once done.** This is the full list; the same section on the other branches is older.
+- **Branch `claude/project-thread-jsyd3e`, from `main` at `6264b63`: three repairs, app code.** Smooth step keeps two tiles their size, shorter share links, glow and soft edges on iPhone. CODE-NOTES "Three repairs from the second maths search".
   Changed: `src/` (08b, 08g, 11, 20, 31, page.html), `index.html`, `tests/` (check.py, three fingerprint files), README and notes. Waiting for Kyle to try it and say yes; do not push it to `main` before that.
-- **Branch `claude/project-thread-fs8sop` (PR 1), from the same commit: the lightning review (R4b), notes and pictures only.** Kyle chose to leave it unmerged: ask before merging. Both branches change this section of `HANDOVER.md`: keep this one.
-- `git log --oneline 6264b63..origin/main` shows whether either has been merged since, and anything else that landed.
+- **Branch `claude/project-thread-fs8sop` (PR 1), from the same commit: the lightning review (R4b), notes and pictures only.** Kyle chose to leave it unmerged: ask before merging. All these branches change this section of `HANDOVER.md`: keep this one.
+- **Branch `claude/project-thread-8jeg1q`, from the same commit: the Platonic solids (phase 23), app code.** Step 1, the Solid view (look, turn, save a picture), is built: `src/js/07c-solid.js`, plans `reviews/23-solids-plan.md` and `reviews/23-solids-step1-plan.md`, CODE-NOTES "Phase 23 step 1".
+  Reviewed, fixed and checked in full. **Next:** Kyle tries it (a copy of the built `index.html`). Do not push it to `main` before Kyle's yes. Then step 2 (draw on it) and step 3 (paper kit, agreed).
+- **Branch `claude/project-thread-avasbu` (this one), built on top of `claude/project-thread-jsyd3e`: quicker sums, app code.** Smooth, Fit my shape and the outline crossing test do less work; nothing should look different. CODE-NOTES "Quicker sums".
+  Changed: `src/` (09, 11c, 13b, page.html), `index.html`, `tests/` (check.py, three fingerprint files), README and notes. It holds the three repairs too, so merging this one brings both. Do not push it to `main` before Kyle's yes.
+- Other cloud threads were also at work on 2026-12-25 (the solids, the paper bauble kit, a look at workarounds): `git branch -r` lists their branches, each with its own lines here.
+- `git log --oneline 6264b63..origin/main` shows whether any has been merged since, and anything else that landed.
 - **How to sync without losing local work:**
   1. `git status` and `git stash list`, then `git fetch origin`, then `git log --oneline origin/main..main` (commits only on this computer) and `git log --oneline main..origin/main` (commits only on GitHub).
   2. Nothing uncommitted and no local-only commits: `git switch main`, `git pull --ff-only`.

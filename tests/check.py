@@ -15311,7 +15311,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         for(let i=0;i<n;i++){const a=i/n*2*Math.PI,q=60+18*Math.sin(7*a)+6*Math.sin(23*a);let x=q*Math.cos(a)+k*Math.sin(f*a)+(i===1?far:0),y=q*Math.sin(a)+k*Math.cos(1.3*f*a);if(t%3===0){x=Math.round(x/9);y=Math.round(y/9);}p.push([x,y]);}
         const w=plain(p);yes+=w;if(selfCrosses(p)!==w)wrong++;}
       const big=Array.from({length:3000},(_,i)=>{const a=i/1500*Math.PI,q=60+5*Math.sin(40*a);return [q*Math.cos(a),q*Math.sin(a)];}),z=performance.now();selfCrosses(big);const ms=performance.now()-z;
-      return [wrong,yes,ms,selfCrosses([[0,0],[0,0],[0,0]])];}""")
+      return [wrong,yes,ms,selfCrosses([])||selfCrosses(Array(5).fill([0,0]))];}""")
     check("an outline crossing itself: the same answer as comparing every side with every other, on 3,000 outlines (smooth, on whole points, one long spike)", sc[0] == 0 and 500 < sc[1] < 2500 and sc[3] is False, sc)
     check("... and 3,000 points take under 15 ms", sc[2] < 15, sc[2])
     fl = page.evaluate("""()=>{const bad=[];let t=3;const r=()=>(t=(t*16807)%2147483647)/2147483647;

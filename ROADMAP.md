@@ -331,6 +331,10 @@ Planner's notes (suggestions, to settle in the plan):
 Owner: "Have a thread get to work on the repairs, and another doing a round 2 search as i want to be confident we've trawled for all we can".
 **Built 2026-12-25 in the cloud, on a branch; not on `main`, waiting for the owner to try.** Smooth step keeps two tiles their size; share links about 40% shorter; Neon, Metallic and soft edges on iPhone and iPad. CODE-NOTES "Three repairs from the second maths search". Not tested: a real iPhone.
 
+### Quicker sums (S)
+Items 2 to 4 of the search for faster methods (paint following a tile, Fit my shape's look-up, the crossing test); no visible change meant.
+**Built 2026-12-25 in the cloud, on branch `claude/project-thread-avasbu` on top of the three repairs; not on `main`, waiting for the owner.** CODE-NOTES "Quicker sums". Item 1, a push that flows, is not built: the owner has to try its feel first.
+
 ## Chapter 2 (owner, 2026-12-19)
 - Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.
 

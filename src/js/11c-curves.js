@@ -260,7 +260,7 @@ function pip(px,py,x,y,n){let c=false;for(let i=0,j=n-1;i<n;j=i++)if((y[i]>py)!=
 // a side crossing another part of the same outline
 // (the sides are sorted into boxes and only those sharing a box are compared, so twice the points is twice the work, not four times)
 function selfCrosses(pts){
-  const n=pts.length;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,len=0;
+  const n=pts.length;if(n<4)return false;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,len=0;
   for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n];if(a[0]<x0)x0=a[0];if(a[0]>x1)x1=a[0];if(a[1]<y0)y0=a[1];if(a[1]>y1)y1=a[1];len+=Math.hypot(a[0]-b[0],a[1]-b[1]);}
   const B=Math.max(2*len/n,(x1-x0)/200,(y1-y0)/200)||1,w=Math.floor((x1-x0)/B)+1;  // a box: two sides long, at most 201 each way
   const last=new Int32Array(w*(Math.floor((y1-y0)/B)+1)).fill(-1),next=[],side=[];  // each box's sides, as a chain from the last one put in

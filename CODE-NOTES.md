@@ -833,7 +833,7 @@ tested. **Do not push until the owner has tried it and said yes.** Sub-agents (S
 - Phase 2d done and pushed: faster smoothing, results bit-identical (all fingerprints
   unchanged). Owners are remembered per smoothing step, keys are numbers instead of text, and morphPaint's
   250 relaxation rounds run on typed arrays. `relax` (09) is the corner relaxation; 13 has an unrelated
-  local `relax`. An early stop in relax would save more but changes paint slightly (needs re-recording).
+  local `relax`. (The early stop in relax came on 2026-12-25: "Quicker sums".)
 - Side-by-side timing: keep the old page (`cmd /c "git show HEAD:index.html > file"`; PowerShell's `>`
   writes UTF-16) and run bench.py's MAIN script on old and new in turn, comparing medians.
 - Decisions: curves drive the cells (cells stay the source of truth); curve editing is the first big
@@ -1151,6 +1151,17 @@ says a new link is damaged. The 22 ready painted designs: 82,666 to 49,389 chara
 **Blur without canvas `filter` (08b).** Safari has it switched off, so Neon, Metallic and soft edges were drawn plain there (`SOFT_OK`, gone). All blurs go through `blurLay(c,src,box,...px)`: the browser's own where `CAN_FILTER`, else `handBlur` (halve n times, a small bell curve by
 `lighter` draws, double back; only `drawImage`). Within 6 of 255 of a true bell curve in Chromium and in WebKitGTK. A new effect that blurs must use `blurLay`, never `c.filter`. (Follow the thread, 08f, still sets `filter`; without it its glow is only a little less soft.)
 **Trying a Safari-type browser in the cloud container:** `apt-get install webkit2gtk-driver xvfb`, then WebKitWebDriver with MiniBrowser `--automation`. The same engine family as Safari, not the same drawing library or an iPhone.
+
+## Quicker sums (2026-12-25, cloud; items 2 to 4 of the search for faster methods)
+Check part: "quicker sums ...".
+**`relax` (09)**, how paint follows a changed tile (Smooth, Roundest, Curves, Fit on a painted tile): stops when a round moves nothing by more than `SETTLED` (1e-4 cell), at most 250 rounds as before; the overshoot factor comes from the number of inside corners
+instead of a fixed 1.7 (formula: Mahmoodi Darian 2025; estimating its r from the tile's size is our own step). Most of the saving is the early stop. The factor matters on big tiles: p1 at 64 had not settled to 1e-4 in 250 rounds and now does in about 170.
+Cells never change. Old pixel paintings: at most 159 of 589,824 dots differ (58 cases). Strokes: nearly all the same; where a push has squeezed many lines together, a few points of a few strokes land elsewhere (after 4 steps on a busy p6 painting, 8 of 200 strokes
+by more than 0.1 cell, the most 1.6 on fp6). A tolerance of 1e-9 gives the same scatter, so it is how touchy `forwardOf` is at folds, not the early stop. 26 fingerprints (`soften`, `roundest`) re-recorded on purpose.
+**`fitFind` (13b)** asks `table[GRID.wrap(...)[2]].k` for a cell's number; `lookup` also works out the copy, which the search threw away. The tiles found are the same (23 kinds x 5 seeds).
+**`selfCrosses` (11c)** sorts the sides into boxes (chains in typed arrays) and compares only sides sharing one. Same answers.
+Measured in the cloud container, middle values, old to new: `relax` 18.4 to 7.3 ms (p1 at 64), 7.8 to 2.3 (p3 at 72); a whole Smooth step on a busy painting 68 to 62 and 102 to 96 ms (the rest is moving the strokes); Fit my shape, all 23 kinds, 1,436 to 1,174 ms;
+crossing test 0.28 to 0.03 ms at 300 points, 4.0 to 0.15 at 1,200.
 
 ## Every pen point, and tiles without hairlines (R4a; plan `reviews/R4a-pen-points-and-seams-plan.md`)
 **Pen points.** Freehand lines (pencil, eraser, vine, pattern brush), never-repeating doodles (27e) and the brush window's freehand
