@@ -26,19 +26,28 @@ function anatomy(s){
   const ids=new Set(cs.map(c=>GRID.id(c[0],c[1])));
   return {px,set,ids,corners,mean};
 }
-// Blend the movement of the inside corners: 250 rounds, each moving every free corner well past the average
-// of its neighbours (over-relaxation), in a fixed order. Done on plain number arrays for speed; the sums are
-// taken in the same order as on the corner objects, so the result is exactly the same.
+// Blend the movement of the inside corners: rounds, each moving every free corner well past the average of its neighbours
+// (over-relaxation), in a fixed order, until nothing moves by more than SETTLED cells any more. Done on plain number arrays for speed.
+// How far past: the best factor is 2/(1+sqrt(1-r*r)), where r is how much of an error one round of plain averaging leaves
+// (H. Mahmoodi Darian, "The optimal relaxation parameter for the SOR method applied to the Poisson equation", 2025, arXiv 2501.09995).
+// r is estimated from the number of inside corners, as if the tile were round: a round shape settles slowest for its size,
+// so for any other shape the factor is a little high, which costs a few rounds and never the result.
+const SETTLED=1e-4;
 function relax(corners,free){
   const all=[...corners.values()],at=new Map(all.map((c,i)=>[c,i])),U=new Float64Array(all.length),V=new Float64Array(all.length);
   all.forEach((c,i)=>{U[i]=c.u;V[i]=c.v;});
   const F=free.length,me=new Int32Array(F),from=new Int32Array(F+1),nb=[];
   free.forEach((c,f)=>{me[f]=at.get(c);from[f]=nb.length;for(const m of c.near)nb.push(at.get(m));});from[F]=nb.length;
   const NB=Int32Array.from(nb);
-  for(let it=0;it<250;it++)for(let f=0;f<F;f++){
-    const i=me[f],a=from[f],b=from[f+1];let u=0,v=0;
-    for(let j=a;j<b;j++){u+=U[NB[j]];v+=V[NB[j]];}
-    U[i]+=1.7*(u/(b-a)-U[i]);V[i]+=1.7*(v/(b-a)-V[i]);
+  const r=Math.max(0,1-18.168/(4*F)),w=2/(1+Math.sqrt(1-r*r));  // (18.168: pi times the square of the first zero of the Bessel function J0)
+  for(let it=0,most=1;it<250&&most>SETTLED;it++){
+    most=0;
+    for(let f=0;f<F;f++){
+      const i=me[f],a=from[f],b=from[f+1];let u=0,v=0;
+      for(let j=a;j<b;j++){u+=U[NB[j]];v+=V[NB[j]];}
+      u=w*(u/(b-a)-U[i]);v=w*(v/(b-a)-V[i]);U[i]+=u;V[i]+=v;
+      if(u>most)most=u;else if(-u>most)most=-u;if(v>most)most=v;else if(-v>most)most=-v;
+    }
   }
   for(const f of free){const i=at.get(f);f.u=U[i];f.v=V[i];}
 }

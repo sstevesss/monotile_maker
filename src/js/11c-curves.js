@@ -258,13 +258,27 @@ function rigMove(r,x,q,sm){
 // ----- handing the cells over -----
 function pip(px,py,x,y,n){let c=false;for(let i=0,j=n-1;i<n;j=i++)if((y[i]>py)!==(y[j]>py)&&px<(x[j]-x[i])*(py-y[i])/(y[j]-y[i])+x[i])c=!c;return c;}
 // a side crossing another part of the same outline
+// (the sides are sorted into boxes and only those sharing a box are compared, so twice the points is twice the work, not four times)
 function selfCrosses(pts){
-  const n=pts.length;
-  for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
-    for(let j=i+2;j<n;j++){if(i===0&&j===n-1)continue;const c=pts[j],d=pts[(j+1)%n];
-      if(Math.max(c[0],d[0])<x0||Math.min(c[0],d[0])>x1||Math.max(c[1],d[1])<y0||Math.min(c[1],d[1])>y1)continue;
-      const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]),d1=o(a,b,c),d2=o(a,b,d),d3=o(c,d,a),d4=o(c,d,b);
-      if(((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0)))return true;}}
+  const n=pts.length;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,len=0;
+  for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n];if(a[0]<x0)x0=a[0];if(a[0]>x1)x1=a[0];if(a[1]<y0)y0=a[1];if(a[1]>y1)y1=a[1];len+=Math.hypot(a[0]-b[0],a[1]-b[1]);}
+  const B=Math.max(2*len/n,(x1-x0)/200,(y1-y0)/200)||1,w=Math.floor((x1-x0)/B)+1;  // a box: two sides long, at most 201 each way
+  const last=new Int32Array(w*(Math.floor((y1-y0)/B)+1)).fill(-1),next=[],side=[];  // each box's sides, as a chain from the last one put in
+  const turn=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  for(let i=0;i<n;i++){
+    const a=pts[i],b=pts[(i+1)%n],ax=Math.min(a[0],b[0]),bx=Math.max(a[0],b[0]),ay=Math.min(a[1],b[1]),by=Math.max(a[1],b[1]);
+    const X0=Math.floor((ax-x0)/B),X1=Math.floor((bx-x0)/B),Y0=Math.floor((ay-y0)/B),Y1=Math.floor((by-y0)/B);
+    for(let Y=Y0;Y<=Y1;Y++)for(let X=X0;X<=X1;X++){
+      const at=Y*w+X;
+      for(let e=last[at];e>=0;e=next[e]){
+        const j=side[e];if(j===i-1||(j===0&&i===n-1))continue;const c=pts[j],d=pts[(j+1)%n];
+        if(Math.max(c[0],d[0])<ax||Math.min(c[0],d[0])>bx||Math.max(c[1],d[1])<ay||Math.min(c[1],d[1])>by)continue;
+        const d1=turn(a,b,c),d2=turn(a,b,d),d3=turn(c,d,a),d4=turn(c,d,b);
+        if(((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0)))return true;
+      }
+      next.push(last[at]);side.push(i);last[at]=next.length-1;
+    }
+  }
   return false;
 }
 // An edge of a neighbouring copy crossing the tile's own outline: an overlap, even one thinner than a cell. Partner

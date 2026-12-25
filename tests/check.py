@@ -12907,7 +12907,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
     rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();
       const out={open:w.open,title:$('readTitle').textContent,n:a.length,bad:a.filter(x=>!x.href.startsWith('https://')||x.target!=='_blank'||!x.rel.includes('noopener')).length,hrefs:a.map(x=>x.getAttribute('href')),fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};return out;}""")
-    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 19 and rd["bad"] == 0 and rd["fits"], rd)
+    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 20 and rd["bad"] == 0 and rd["fits"], rd)
     page.keyboard.press("Escape")
     check("Esc closes it", page.evaluate("!$('readWin').open"))
     ways = page.evaluate("""()=>{const out=[];for(const s of ['[data-menu=read]','#more [data-cmd=read]','#repNoteRead','#spInfo']){const b=document.querySelector(s);b.click();out.push([s,$('readWin').open,!!b.title]);$('readWin').close();}return out;}""")
@@ -15287,6 +15287,39 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         far[n] = [max(d), round(sum(d) / len(d), 2)]
     check("blur by hand: Neon, melted Neon, Metallic, soft edges and both together match the browser's own blur closely", bl[0][0] and not bl[1][0] and all(m <= 40 and avg <= 2.5 for m, avg in far.values()), far)
     check("no errors in the browser console (blur by hand)", not errors, errors[:3])
+
+    # ----- quicker sums (2026-12-25): paint following a tile, Fit my shape's look-up and the outline crossing test give the answers of the plain way
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(500)
+    rx = page.evaluate("""()=>{const R=[],old=relax;let t=7;const r=()=>(t=(t*16807)%2147483647)/2147483647;
+      try{for(const g of GRIDS)for(const sym of Object.keys(g.groups)){const a=g.groups[sym](g.sizes[0]);if(a.fixed||a.strip||a.locked||a.plain)continue;
+        let got=null;
+        for(let go=0;go<20&&!got;go++){fresh(g.sizes[sym==='p1'?g.sizes.length-1:1],sym,1);const st=copy(S),N=S.N,f=[r()*N,r()*N],M=screen();push(f,[f[0]+(r()-.5)*N*.5,f[1]+(r()-.5)*N*.5],copy(S),pushRadius(M),M);if(!tidy())continue;
+          relax=(c,free)=>{old(c,free);got=[c,free];};tileWarps(st,[0]);relax=old;}
+        if(!got){R.push([sym,'no change']);continue;}
+        // (the settled answer: every inside corner is the average of its neighbours; plain rounds until that holds)
+        const [c,free]=got,was=free.map(q=>[q.u,q.v]);let k=0,m=1;
+        for(;k<20000&&m>1e-10;k++){m=0;for(const q of free){let u=0,v=0;for(const n of q.near){u+=n.u;v+=n.v;}u=1.9*(u/q.near.length-q.u);v=1.9*(v/q.near.length-q.v);q.u+=u;q.v+=v;m=Math.max(m,Math.abs(u),Math.abs(v));}}
+        R.push([sym,free.length,free.reduce((e,q,i)=>Math.max(e,Math.abs(q.u-was[i][0]),Math.abs(q.v-was[i][1])),0),m<=1e-10]);}}finally{relax=old;}
+      return R;}""")
+    check("paint following a changed tile: the movement inside the tile is settled to within 0.001 of a cell, in every kind of repeat", len(rx) > 20 and all(len(x) == 4 and x[3] and x[2] < 1e-3 for x in rx), [x for x in rx if len(x) != 4 or not x[3] or x[2] >= 1e-3] or len(rx))
+    sc = page.evaluate("""()=>{const plain=pts=>{const n=pts.length,o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+        for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){if(i===0&&j===n-1)continue;const a=pts[i],b=pts[(i+1)%n],c=pts[j],d=pts[(j+1)%n],d1=o(a,b,c),d2=o(a,b,d),d3=o(c,d,a),d4=o(c,d,b);if(d1*d2<0&&d3*d4<0)return true;}return false;};
+      const r=seeded(5);let wrong=0,yes=0;
+      for(let t=0;t<3000;t++){const n=3+Math.floor(r()*150),k=r()*12,f=3+Math.floor(r()*30),far=t%5?0:300,p=[];
+        for(let i=0;i<n;i++){const a=i/n*2*Math.PI,q=60+18*Math.sin(7*a)+6*Math.sin(23*a);let x=q*Math.cos(a)+k*Math.sin(f*a)+(i===1?far:0),y=q*Math.sin(a)+k*Math.cos(1.3*f*a);if(t%3===0){x=Math.round(x/9);y=Math.round(y/9);}p.push([x,y]);}
+        const w=plain(p);yes+=w;if(selfCrosses(p)!==w)wrong++;}
+      const big=Array.from({length:3000},(_,i)=>{const a=i/1500*Math.PI,q=60+5*Math.sin(40*a);return [q*Math.cos(a),q*Math.sin(a)];}),z=performance.now();selfCrosses(big);const ms=performance.now()-z;
+      return [wrong,yes,ms,selfCrosses([[0,0],[0,0],[0,0]])];}""")
+    check("an outline crossing itself: the same answer as comparing every side with every other, on 3,000 outlines (smooth, on whole points, one long spike)", sc[0] == 0 and 500 < sc[1] < 2500 and sc[3] is False, sc)
+    check("... and 3,000 points take under 15 ms", sc[2] < 15, sc[2])
+    fl = page.evaluate("""()=>{const bad=[];let t=3;const r=()=>(t=(t*16807)%2147483647)/2147483647;
+      for(const g of GRIDS)for(const sym of Object.keys(g.groups)){const a=g.groups[sym](g.sizes[0]);if(a.fixed||a.strip)continue;fresh(g.sizes[0],sym,1);
+        for(let i=0;i<200;i++){const c=GRID.cellAt((r()-.5)*6*G.W,(r()-.5)*6*G.H);if(table[GRID.wrap(c[0],c[1],G.W,G.H)[2]].k!==lookup(c[0],c[1]).k){bad.push(sym);break;}}}
+      return bad;}""")
+    check("Fit my shape's look-up names the same cell as lookup does, in every kind of repeat", not fl, fl)
+    check("no errors in the browser console (quicker sums)", not errors, errors[:3])
 
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re

@@ -1136,7 +1136,7 @@ A seventh choice under Hide (`hide:'picture'`): a picture from the person (Choos
 
 ## Further reading (I14, 2026-12-20)
 `#readWin` in `src/page.html` (plain markup, no data table): "Ideas this app builds on" (only what was really used) and "If you want to know more". Opened by `readOpen()` (35): the menu (`data-menu=read`), the phones' Menu and Find anything (`read`), the note on the Repeat cards (`#repNoteRead`) and the small i in the Curved
-bar (`#spInfo`, hidden at 700 px and narrower). In `MOVERS`. README has the same list: change both together (the check part `further reading` compares the links and counts 19). Every name, year and link was opened on 2026-12-20; the thesis title is the one on its title page ("Creation of...", the library record says "Creating").
+bar (`#spInfo`, hidden at 700 px and narrower). In `MOVERS`. README has the same list: change both together (the check part `further reading` compares the links and counts 20). Every name, year and link was opened on 2026-12-20; the thesis title is the one on its title page ("Creation of...", the library record says "Creating").
 A new idea used in the app gets an entry here (rule in CLAUDE.md).
 
 ## Three repairs from the second maths search (2026-12-25, cloud)

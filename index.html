@@ -1232,6 +1232,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
     <li><a href="https://researchcommons.waikato.ac.nz/handle/10289/47" target="_blank" rel="noopener" title="Opens in a new tab">Displaying 3D Images</a> <span class="rdWho">Thimbleby, Inglis and Witten, 1994</span><br>How to make a picture that hides a shape, by joining the two points that the eyes see as one. Our Hidden 3D picture builds on this.</li>
     <li><a href="https://doi.org/10.1109/TSMC.1979.4310076" target="_blank" rel="noopener" title="Opens in a new tab">A Threshold Selection Method from Gray-Level Histograms</a> <span class="rdWho">Nobuyuki Otsu, 1979</span><br>A neat way to part a picture in two. Finding the shape in Your picture builds on this.</li>
     <li><a href="https://ww3.math.ucla.edu/camreport/cam17-23.pdf" target="_blank" rel="noopener" title="Opens in a new tab">Auction Dynamics: A Volume Constrained MBO Scheme</a> <span class="rdWho">Matt Jacobs, Ekaterina Merkurjev and Selim Esedo&#287;lu, 2018</span><br>Smoothing shapes without letting one swallow another. Smooth step with two tiles builds on this.</li>
+    <li><a href="https://arxiv.org/abs/2501.09995" target="_blank" rel="noopener" title="Opens in a new tab">The optimal relaxation parameter for the SOR method applied to the Poisson equation</a> <span class="rdWho">Hossein Mahmoodi Darian, 2025</span><br>How far to overshoot so that repeated averaging settles soonest. How paint follows a changed tile uses its formula.</li>
     <li><a href="https://community.arm.com/cfs-file/__key/communityserver-blogs-components-weblogfiles/00-00-00-20-66/siggraph2015_2D00_mmg_2D00_marius_2D00_notes.pdf" target="_blank" rel="noopener" title="Opens in a new tab">Bandwidth-Efficient Rendering</a> <span class="rdWho">Marius Bj&oslash;rge, 2015</span><br>A quick way to blur: shrink the picture and enlarge it again. The glow on iPhones and iPads builds on this.</li>
   </ul>
   <h3>If you want to know more</h3>
@@ -8765,19 +8766,28 @@ function anatomy(s){
   const ids=new Set(cs.map(c=>GRID.id(c[0],c[1])));
   return {px,set,ids,corners,mean};
 }
-// Blend the movement of the inside corners: 250 rounds, each moving every free corner well past the average
-// of its neighbours (over-relaxation), in a fixed order. Done on plain number arrays for speed; the sums are
-// taken in the same order as on the corner objects, so the result is exactly the same.
+// Blend the movement of the inside corners: rounds, each moving every free corner well past the average of its neighbours
+// (over-relaxation), in a fixed order, until nothing moves by more than SETTLED cells any more. Done on plain number arrays for speed.
+// How far past: the best factor is 2/(1+sqrt(1-r*r)), where r is how much of an error one round of plain averaging leaves
+// (H. Mahmoodi Darian, "The optimal relaxation parameter for the SOR method applied to the Poisson equation", 2025, arXiv 2501.09995).
+// r is estimated from the number of inside corners, as if the tile were round: a round shape settles slowest for its size,
+// so for any other shape the factor is a little high, which costs a few rounds and never the result.
+const SETTLED=1e-4;
 function relax(corners,free){
   const all=[...corners.values()],at=new Map(all.map((c,i)=>[c,i])),U=new Float64Array(all.length),V=new Float64Array(all.length);
   all.forEach((c,i)=>{U[i]=c.u;V[i]=c.v;});
   const F=free.length,me=new Int32Array(F),from=new Int32Array(F+1),nb=[];
   free.forEach((c,f)=>{me[f]=at.get(c);from[f]=nb.length;for(const m of c.near)nb.push(at.get(m));});from[F]=nb.length;
   const NB=Int32Array.from(nb);
-  for(let it=0;it<250;it++)for(let f=0;f<F;f++){
-    const i=me[f],a=from[f],b=from[f+1];let u=0,v=0;
-    for(let j=a;j<b;j++){u+=U[NB[j]];v+=V[NB[j]];}
-    U[i]+=1.7*(u/(b-a)-U[i]);V[i]+=1.7*(v/(b-a)-V[i]);
+  const r=Math.max(0,1-18.168/(4*F)),w=2/(1+Math.sqrt(1-r*r));  // (18.168: pi times the square of the first zero of the Bessel function J0)
+  for(let it=0,most=1;it<250&&most>SETTLED;it++){
+    most=0;
+    for(let f=0;f<F;f++){
+      const i=me[f],a=from[f],b=from[f+1];let u=0,v=0;
+      for(let j=a;j<b;j++){u+=U[NB[j]];v+=V[NB[j]];}
+      u=w*(u/(b-a)-U[i]);v=w*(v/(b-a)-V[i]);U[i]+=u;V[i]+=v;
+      if(u>most)most=u;else if(-u>most)most=-u;if(v>most)most=v;else if(-v>most)most=-v;
+    }
   }
   for(const f of free){const i=at.get(f);f.u=U[i];f.v=V[i];}
 }
@@ -9478,13 +9488,27 @@ function rigMove(r,x,q,sm){
 // ----- handing the cells over -----
 function pip(px,py,x,y,n){let c=false;for(let i=0,j=n-1;i<n;j=i++)if((y[i]>py)!==(y[j]>py)&&px<(x[j]-x[i])*(py-y[i])/(y[j]-y[i])+x[i])c=!c;return c;}
 // a side crossing another part of the same outline
+// (the sides are sorted into boxes and only those sharing a box are compared, so twice the points is twice the work, not four times)
 function selfCrosses(pts){
-  const n=pts.length;
-  for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
-    for(let j=i+2;j<n;j++){if(i===0&&j===n-1)continue;const c=pts[j],d=pts[(j+1)%n];
-      if(Math.max(c[0],d[0])<x0||Math.min(c[0],d[0])>x1||Math.max(c[1],d[1])<y0||Math.min(c[1],d[1])>y1)continue;
-      const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]),d1=o(a,b,c),d2=o(a,b,d),d3=o(c,d,a),d4=o(c,d,b);
-      if(((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0)))return true;}}
+  const n=pts.length;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,len=0;
+  for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n];if(a[0]<x0)x0=a[0];if(a[0]>x1)x1=a[0];if(a[1]<y0)y0=a[1];if(a[1]>y1)y1=a[1];len+=Math.hypot(a[0]-b[0],a[1]-b[1]);}
+  const B=Math.max(2*len/n,(x1-x0)/200,(y1-y0)/200)||1,w=Math.floor((x1-x0)/B)+1;  // a box: two sides long, at most 201 each way
+  const last=new Int32Array(w*(Math.floor((y1-y0)/B)+1)).fill(-1),next=[],side=[];  // each box's sides, as a chain from the last one put in
+  const turn=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  for(let i=0;i<n;i++){
+    const a=pts[i],b=pts[(i+1)%n],ax=Math.min(a[0],b[0]),bx=Math.max(a[0],b[0]),ay=Math.min(a[1],b[1]),by=Math.max(a[1],b[1]);
+    const X0=Math.floor((ax-x0)/B),X1=Math.floor((bx-x0)/B),Y0=Math.floor((ay-y0)/B),Y1=Math.floor((by-y0)/B);
+    for(let Y=Y0;Y<=Y1;Y++)for(let X=X0;X<=X1;X++){
+      const at=Y*w+X;
+      for(let e=last[at];e>=0;e=next[e]){
+        const j=side[e];if(j===i-1||(j===0&&i===n-1))continue;const c=pts[j],d=pts[(j+1)%n];
+        if(Math.max(c[0],d[0])<ax||Math.min(c[0],d[0])>bx||Math.max(c[1],d[1])<ay||Math.min(c[1],d[1])>by)continue;
+        const d1=turn(a,b,c),d2=turn(a,b,d),d3=turn(c,d,a),d4=turn(c,d,b);
+        if(((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0)))return true;
+      }
+      next.push(last[at]);side.push(i);last[at]=next.length-1;
+    }
+  }
   return false;
 }
 // An edge of a neighbouring copy crossing the tile's own outline: an overlap, even one thinner than a cell. Partner
@@ -10137,12 +10161,12 @@ function fitAlike(loops,which){
 function fitFind(T,sym,N,count,which,seed=1){return fitAside(()=>{
   const rnd=seeded(seed*7919+sym.length*31+sym.charCodeAt(sym.length-1)),share=count>1?(which?1-shareA():shareA()):1,free=!!gridOf(sym).freeAngle[sym],str=stretchy(sym);
   const few=gridOf(sym).name===GRIDS[0].name?16:gridOf(sym).sizes[0];fresh(few,sym,count);
-  const limit=()=>Math.max(1,Math.round(G.K*share)),dots=T.dots(2*limit()),seen=new Int32Array(G.K);let turn=0;
+  const limit=()=>Math.max(1,Math.round(G.K*share)),dots=T.dots(2*limit()),seen=new Int32Array(G.K),wrap=GRID.wrap;let turn=0;  // (wrap and table: a cell's number alone, without working out which copy it is as lookup does)
   const scale=b=>Math.sqrt(T.area/(limit()*GRID.cellArea*Math.abs(b.a*b.d-b.b*b.c)));
   // how many of the tile's cells the shape covers when laid down this way
   const covers=p=>{
     const b=fitBasis(sym,p),s=scale(b)*(b.a*b.d-b.b*b.c),ia=b.d/s,ib=-b.b/s,ic=-b.c/s,id=b.a/s;let n=0;turn++;
-    for(let i=0;i<dots.length;i+=2){const c=GRID.cellAt(ia*dots[i]+ic*dots[i+1]+p.u*few,ib*dots[i]+id*dots[i+1]+p.v*few),k=lookup(c[0],c[1]).k;if(seen[k]!==turn){seen[k]=turn;n++;}}
+    for(let i=0;i<dots.length;i+=2){const c=GRID.cellAt(ia*dots[i]+ic*dots[i+1]+p.u*few,ib*dots[i]+id*dots[i+1]+p.v*few),k=table[wrap(c[0],c[1],G.W,G.H)[2]].k;if(seen[k]!==turn){seen[k]=turn;n++;}}
     return Math.min(1,n/limit());
   };
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),W=G.W/few,H=G.H/few,list=[];
