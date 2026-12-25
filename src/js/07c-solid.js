@@ -20,7 +20,7 @@ const SOLID_WISH={tetra:24,cube:24,octa:24,icosa:60,dodeca:60},SOLID_MIN={tetra:
 const SOLID_FIT=0.98;
 // the turn each solid starts with (a quaternion, as the Ball's): three faces or more in sight and no face seen edge-on
 function solidStart(id){
-  const [yaw,tilt]={tetra:[-2.24,0.61],cube:[0.66,0.48],octa:[0.42,0.45],icosa:[0.28,0.36],dodeca:[0.28,0.36]}[id]||[0.3,0.45];
+  const [yaw,tilt]={tetra:[-2.24,0.61],cube:[0.66,0.48],octa:[0.3,0.3],icosa:[0.28,0.36],dodeca:[0.28,0.36]}[id]||[0.3,0.45];
   const a=[Math.cos(-yaw/2),0,Math.sin(-yaw/2),0],b=[Math.cos(tilt/2),Math.sin(tilt/2),0,0];return solidQMul(a,b);
 }
 function solidQMul([w,x,y,z],[w2,x2,y2,z2]){return [w*w2-x*x2-y*y2-z*z2,w*x2+x*w2+y*z2-z*y2,w*y2-x*z2+y*w2+z*x2,w*z2+x*y2-y*x2+z*w2];}
@@ -213,7 +213,7 @@ function solidNeighbours(){
 }
 // everything about the chosen solid and size: the unfolding, the tiles on it and a colour number for each
 function solidPlan(){
-  const id=spiral.so,pl=solidSize(),base=id==='dodeca'?'icosa':id,key=[shapes(),G,S.count,angle(),stretch(),base,pl.n];
+  const id=spiral.so,pl=solidSize(),base=id==='dodeca'?'icosa':id,key=[shapes(),G,S.count,angle(),stretch(),id,pl.n];
   if(solid.curKey&&key.every((v,i)=>v===solid.curKey[i]))return solid.cur;
   const u=solidUnfold(base,pl),{ch,links,n}=u,sh=shapes(),nf=ch.length,ta=solidTileArea(),B=basis(0),latArea=ta/Math.abs(B.a*B.d-B.b*B.c);
   const faces=ch.map((c,f)=>{
@@ -375,8 +375,8 @@ function solidMesh(p){
 }
 // view coordinates (x right, y down, z towards the eye) of a solid's point, with the turn O (rows; view -> solid)
 const solidView=(O,v)=>[O[0]*v[0]+O[3]*v[1]+O[6]*v[2],O[1]*v[0]+O[4]*v[1]+O[7]*v[2],O[2]*v[0]+O[5]*v[1]+O[8]*v[2]];
-// how light a face is (1, down to about 0.7), lit from the top left as the Ball is
-function solidLight(n,shade){const l=sunit([-0.45,-0.55,0.7]),d=Math.max(0,Math.min(1,sdot(n,l)/0.8));return shade?0.7+0.3*d:1;}
+// how light a face is (1, down to about 0.65), lit from the top left as the Ball is
+function solidLight(n,shade){const l=sunit([-0.45,-0.55,0.7]),d=Math.max(0,Math.min(1,sdot(n,l)/0.8));return shade?0.65+0.35*d:1;}
 // the front triangles on screen: {t, q: 3 screen points, z: depths}
 function solidFront(P){
   const p=solidPlan(),out=[];
@@ -446,7 +446,7 @@ void main(){
   vec3 n=aNormal*uO,v=aPos*uO;
   if(!(n.z>1e-6)){gl_Position=vec4(2.0,2.0,2.0,1.0);vTex=vec3(0.0);vLight=0.0;return;}
   vec2 p=uMid+v.xy*uSc;
-  vec3 L=normalize(vec3(-0.45,-0.55,0.7));vLight=mix(1.0,0.7+0.3*clamp(dot(n,L)/0.8,0.0,1.0),uShade);
+  vec3 L=normalize(vec3(-0.45,-0.55,0.7));vLight=mix(1.0,0.65+0.35*clamp(dot(n,L)/0.8,0.0,1.0),uShade);
   vTex=aTex;gl_Position=vec4(p.x/uSize.x*2.0-1.0,1.0-p.y/uSize.y*2.0,0.0,1.0);
 }`;
 const SOLID_FS=`#version 300 es
@@ -542,8 +542,9 @@ function solidBarSync(){if(solidBarState()!==solid.sig)setTimeout(()=>{if(spiral
 function solidBar(){
   const on=spiral.kind==='solid',P=on?solidSize():null;
   $('spSolids').hidden=!on;
-  if(solid.none&&(solidAny()||spiral.on===false))solid.none=false;
-  $('spNone').hidden=!solid.none;if(solid.none)$('spNoneT').textContent=solidNoneText();
+  if(spiral.on===false)solid.none=false;
+  const none=solid.none&&!solidAny();   // (still wanted when something fits again: solidBack is on its way)
+  $('spNone').hidden=!none;if(none)$('spNoneT').textContent=solidNoneText();
   document.querySelectorAll('[data-spsolid]').forEach(b=>{const id=b.dataset.spsolid,fits=on&&solidFits(id);
     b.setAttribute('aria-pressed',on&&id===spiral.so);b.setAttribute('aria-disabled',on&&!fits);
     b.title=SOLID_TIPS[id]+(on&&!fits?'. '+solidWhy(id):'');});
@@ -559,4 +560,9 @@ const SOLID_TIPS={tetra:'Tetrahedron: four triangles. Needs a pattern with half 
   octa:'Octahedron: eight triangles. Needs a pattern with third turns',icosa:'Icosahedron: twenty triangles. Needs a pattern with sixth turns',
   dodeca:'Dodecahedron: twelve pentagons. Needs a pattern with sixth turns'};
 document.querySelectorAll('[data-spsolid]').forEach(b=>{b.title=SOLID_TIPS[b.dataset.spsolid];b.onclick=()=>{if(solidPick(b.dataset.spsolid)){spiralSync();redraw();}};});
+// Solid was asked for (or left) because nothing fitted, and now something does: go to it. Choosing another kind in between forgets the wish (spKind)
+function solidBack(){if(!spiral.on||!solid.none||!solidAny())return;spKind('solid');spiralSync();redraw();}
+// a drawing tool picked while a solid is on: it is in hand, but only the flat pattern can be drawn on
+const SOLID_FLAT_TOOLS='[data-st],[data-tool=paint],#sculptBtn,#dockErase,#paintTools button';
+$('strip').addEventListener('click',e=>{if(document.body.hasAttribute('data-solid')&&e.target.closest(SOLID_FLAT_TOOLS))say('To draw or sculpt, go back to the flat pattern first.');});
 $('spNoneGo').onclick=()=>{popOpen('repeat',true);};

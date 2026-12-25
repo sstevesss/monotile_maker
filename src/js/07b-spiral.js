@@ -147,9 +147,9 @@ var spFreeKey=null,spFreeVal=null;
 function spFree(){
   const bar=$('spBar');if(!spiral.on||bar.hidden)return null;
   const phone=matchMedia('(max-width:700px),(max-height:500px)').matches;
-  // (on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
+  // (a solid has no options bar; else on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
   const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone,spStrip()].join();
-  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?62:176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
+  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?62:spiral.kind==='solid'?70:176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
   return spFreeVal;
 }
 addEventListener('resize',()=>{spFreeKey=null;});
@@ -545,7 +545,7 @@ function spiralPicture(W,H,opts){
 function spiralScene(W,H,dpr){
   spFix();
   if(spiral.kind==='solid')return solidScene(W,H,dpr);
-  if(solid.none&&solidAny())setTimeout(spiralSync,0);
+  if(solid.none&&solidAny())setTimeout(solidBack,0);   // (07c)
   const g=spiralGL();
   if(!g){spiralOff();say(spFailed?'The Curved view needs WebGL 2, and this browser or computer does not have it, so the flat view is back.':'The graphics card let go of the Curved view, so the flat view is back.');return false;}
   const {gl,U}=g,P=spPar(),T=spTable(),at=spiralAtlas(P,dpr),sc=g.soft?0.5:1,w=Math.max(1,Math.round(cv.width*sc)),h=Math.max(1,Math.round(cv.height*sc));
@@ -592,7 +592,7 @@ function spFitSync(on){
   else if(!fit&&spFlat){const f=spFlat;spFlat=null;panX=f.x;panY=f.y;setSlider('zoom',f.z);}
 }
 function spiralSync(){
-  const on=!!spiral.on;$('spBar').hidden=!on;spFreeKey=null;spFitSync(on);
+  const on=!!spiral.on;$('spBar').hidden=!on;document.body.toggleAttribute('data-solid',on&&spiral.kind==='solid');spFreeKey=null;spFitSync(on);
   if(typeof viewSync==='function')viewSync();
   if(!on){solid.none=false;if(cv.style.cursor==='grab'&&tool!=='pan'&&!spaceHeld)cv.style.cursor='crosshair';spSayPlace();spiralKeep();return;}
   spFix();spFitSync(true);
@@ -670,6 +670,7 @@ function spiralOpen(r){
   if(aperOn())return;
   spiral.metaSym=G.sym;   // (whose ring the design's memory is: m repeats are not the same number of tiles in another kind of strip)
   if(!r){if(spStrip()){spSwap();spStripLoad(null);if(spiral.on){spFix();spiralSync();redraw();}}return;}   // (a strip opened with the ring on is put in place)
+  solid.none=false;   // (07c: a design with a view of its own does not go back to Solid)
   spApplying=true;
   try{spiralApply(r);if(r.on){if(spiral.on){spFix();spiralSync();redraw();}else spiralSet(true);}}   // (a design left flat never turns the view off: Two tiles and My designs open designs while it is on)
   finally{spApplying=false;}

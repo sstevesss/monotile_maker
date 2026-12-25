@@ -12680,8 +12680,30 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.wait_for_timeout(300)
     b = page.evaluate("[spiral.kind,$('spNone').hidden,$('spSolids').hidden]")
     check("solid view: a design that changes under a solid moves to the first that fits, and to the ball with the line when none does", a[0] == "solid" and a[1] != "cube" and a[2] == "true" and b == ["ball", False, True], [a, b])
+    page.evaluate("()=>{fresh(32,'p4',1);cache=null;refresh();}")
+    page.wait_for_timeout(300)
+    c = page.evaluate("[spiral.kind,spiral.so,$('spNone').hidden]")
+    page.evaluate("()=>{fresh(32,'p1',1);cache=null;refresh();}")
+    page.wait_for_timeout(300)
+    page.click("[data-spkind=rings]")
+    page.evaluate("()=>{fresh(32,'p4',1);cache=null;refresh();}")
+    page.wait_for_timeout(300)
+    d = page.evaluate("[spiral.kind,$('spNone').hidden]")
+    check("solid view: Solid comes back by itself with the next pattern that turns, unless another kind was picked meanwhile", [c[0], c[2]] == ["solid", True] and d == ["rings", True], [c, d])
+    r = page.evaluate("""()=>{const g=GRIDS.find(g=>g.groups.p6);fresh(g.sizes[0],'p6',1);cache=null;refresh();spKind('solid');spiral.st2=60;const o=[];
+      for(const id of ['icosa','dodeca','icosa']){solidPick(id);draw();const p=solidPlan(),fresh1=(solid.curKey=null,solidPlan());o.push(p.ch.length===fresh1.ch.length&&solidMesh(p).length===solidMesh(fresh1).length&&p.pl===fresh1.pl);}
+      const a=solidMesh((solidPick('icosa'),solidPlan())).length,b=solidMesh((solidPick('dodeca'),solidPlan())).length;return [o,a,b];}""")
+    check("solid view: going between the icosahedron and the dodecahedron shows each one, not the other", r[0] == [True] * 3 and r[1] != r[2], r)
+    page.evaluate("()=>{spiralSync();setTool('push');}")
+    seen = "[...document.querySelectorAll('#sculptBar,#paintBar,#cBar')].some(e=>getComputedStyle(e).display!=='none')"
+    on = page.evaluate(seen)
+    page.click("#strip [data-st=add]")
+    said = page.evaluate("$('status').textContent")
+    page.click("[data-spkind=ball]")
+    off = page.evaluate(seen)
+    check("solid view: the drawing settings are put away on a solid and back on the ball; picking a drawing tool says where to draw", [on, off] == [False, True] and "flat pattern" in said, [on, off, said])
     check("no errors in the browser console (solid view, kept)", not errors, errors[:3])
-    for (vw, vh, tag) in ((390, 844, "upright"), (844, 390, "sideways")):
+    for (vw, vh, tag) in ((390, 844, "upright"), (844, 390, "sideways"), (667, 375, "small, sideways")):
         tc = page.context.browser.new_context(viewport={"width": vw, "height": vh}, has_touch=True, is_mobile=True)
         tp = tc.new_page(); tperrs = []
         tp.on("pageerror", lambda e: tperrs.append(str(e)))
@@ -12693,7 +12715,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         tp.wait_for_timeout(500)
         r = tp.evaluate("""()=>{const bar=$('spBar').getBoundingClientRect(),P=spPar(),small=[...document.querySelectorAll('#spBar button')].filter(b=>b.offsetParent&&(b.getBoundingClientRect().width<39.5||b.getBoundingClientRect().height<43.5)).length;
           return {bar:[bar.left,bar.right,bar.top],cw:P.cw,solid:[P.mx-P.sc,P.mx+P.sc,P.my+P.sc],small,n:$('spM').textContent};}""")
-        check(f"solid view, phone {tag}: the bar is no wider than the window, its buttons are finger-sized and the solid is not under it", r["bar"][0] >= -0.5 and r["bar"][1] <= vw + 0.5 and r["small"] == 0 and r["solid"][2] <= r["bar"][2] and r["solid"][0] >= -1 and r["solid"][1] <= vw + 1, r)
+        check(f"solid view, phone {tag}: the bar is no wider than the window, its buttons are finger-sized and the solid is not under it", r["bar"][0] >= -0.5 and r["bar"][1] <= vw + 0.5 and r["small"] == 0 and r["solid"][2] <= r["bar"][2] and r["solid"][1] - r["solid"][0] > 80 and r["solid"][0] >= -1 and r["solid"][1] <= vw + 1, r)
         check(f"solid view: no errors in the browser console (phone {tag})", not tperrs, tperrs[:3])
         tc.close()
 
