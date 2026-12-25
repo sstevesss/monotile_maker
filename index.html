@@ -1046,6 +1046,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
       <button data-x="patsvg" title="What is on screen as a vector file" class="aper-only"><b>Pattern outline</b><small>SVG of what is on screen</small></button>
       <button data-x="3d" title="A solid tile or a cookie-cutter style wall, as an STL file for 3D printing"><b>3D print</b><small>STL in a zip</small></button>
       <button data-x="kit" title="Fill a laser sheet or a 3D printer bed with whole tiles: one cut file, or a 3D file with a colour for each kind of tile" class="tiles-only"><b>Print kit</b><small>Laser sheet or 3D print bed</small></button>
+      <button data-x="bauble" title="A sheet of card to print, cut, fold and glue into a ball with your pattern on it, like the Curved view's Ball" class="tiles-only"><b>Paper bauble</b><small>A ball to cut, fold and glue</small></button>
       <button data-x="link" title="A link that opens this design"><b>Link</b><small>Share it</small></button>
       <button data-x="project" title="Save the whole design to a file, or open one"><b>Project file</b><small>Save to open later</small></button>
     </div>
@@ -1085,6 +1086,12 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
         <div class="tiles-only" data-for="kit" data-kit="3d" data-slider="kitClear|Fit clearance (mm per edge)|0|0.6|0.05|0.15" title="Each tile is shrunk this much all round so printed tiles slide together. 0.1 to 0.2 suits most printers"></div>
         <div class="seg tiles-only" id="kitFile" data-for="kit" data-kit="3d" role="group" aria-label="Kind of 3D file"><button data-kitfile="3mf" aria-pressed="true" title="One file where each tile colour is its own part, ready for a multi-colour printer">Multi-colour (3MF)</button><button data-kitfile="stl" aria-pressed="false" title="One plain shape file (in a zip) with every tile in one colour">One colour (STL)</button></div>
         <p data-for="kit">Tiles stay 5 mm inside the sheet's edge. Only whole tiles are used.</p>
+        <div class="tiles-only" data-for="bauble" data-slider="bkSize|Ball size (mm)|40|110|1|75" title="How wide the finished ball is. A bigger one needs a bigger paper"></div>
+        <label class="row tiles-only" data-for="bauble" title="More petals make a rounder ball, and more cutting">Petals <select id="bkPetals" title="More petals make a rounder ball, and more cutting"><option>8</option><option>10</option><option selected>12</option><option>14</option><option>16</option></select></label>
+        <div class="row tiles-only" data-for="bauble"><span>Flat ends</span><span class="seg" id="bkCap" role="group" aria-label="Flat ends"><button data-bkcap="small" title="Small flat ends: a rounder ball, with longer petals">Small</button><button data-bkcap="medium" title="Flat ends of a middling size">Medium</button><button data-bkcap="large" title="Large flat ends: shorter petals, easier to glue">Large</button></span></div>
+        <label class="row tiles-only" data-for="bauble" title="Grey teeth on one side of each petal, to glue under the next one"><input type="checkbox" id="bkTeeth" checked title="Grey teeth on one side of each petal, to glue under the next one"> Glue teeth</label>
+        <div class="row tiles-only" data-for="bauble"><span>Paper</span><span class="seg" id="bkPaper" role="group" aria-label="Paper"><button data-bkpaper="a4" title="A4 paper, 210 x 297 mm">A4</button><button data-bkpaper="letter" title="US Letter paper, 216 x 279 mm">Letter</button><button data-bkpaper="a3" title="A3 paper, 297 x 420 mm: room for a bigger ball">A3</button></span></div>
+        <div class="seg tiles-only" id="bkFile" data-for="bauble" role="group" aria-label="Kind of file"><button data-bkfile="pdf" title="A page to print at 100%">PDF</button><button data-bkfile="svg" title="A vector file for drawing apps and cutting machines">SVG</button></div>
         <div class="seg" id="x3d" data-for="3d" role="group" aria-label="Kind of 3D print"><button data-solid="1" aria-pressed="true" title="A solid tile you can hold and fit together with others">Solid tile</button><button data-solid="0" aria-pressed="false" title="A thin wall around the outline, like a cookie cutter">Cutter</button></div>
         <div class="tiles-only" data-for="3d kit" data-kit="3d" data-slider="depth|Height (mm)|1|40|0.5|8"></div>
         <div class="aper-only" data-for="3d" data-slider="adepth|Height (mm)|1|40|0.5|8"></div>
@@ -15843,7 +15850,7 @@ const XSIZES=[['screen','Same as the window'],['1080x1080','Square post (1080 x 
   ['3840x2160','4K screen (3840 x 2160)'],['2480x3508','A4 page, upright (300 dpi)'],['3508x2480','A4 page, sideways (300 dpi)'],
   ['2550x3300','Letter page, upright (300 dpi)'],['3300x2550','Letter page, sideways (300 dpi)']];
 const XPAGES=XSIZES.slice(7);
-const XGO={hidden:'Save picture',strip:'Save picture',pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit'};
+const XGO={hidden:'Save picture',strip:'Save picture',pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit',bauble:'Save sheet'};
 let hpOff=false,xKind='pattern',xSolid=true,xQueued=false,xUrl=null,xSpiral=true;   // xSpiral: with the Spiral view on, the picture is the spiral one (the other choice is the flat pattern)
 const xSpiralPic=()=>xKind==='pattern'&&xSpiral&&spiralOn();
 const xPick={pattern:'screen',colouring:'2480x3508',hidden:'screen'};
@@ -15867,7 +15874,7 @@ for(const id of ['file','afile'])$(id).addEventListener('change',()=>$('xwin').c
 const xKinds=()=>[...$('xKinds').children].filter(b=>getComputedStyle(b).display!=='none');
 function xShow(){
   $('xStrip').style.display=G&&G.strip?'':'none';   // (the long picture: strips only, 32c)
-  if(!xKinds().some(b=>b.dataset.x===xKind)||G&&G.strip&&(xKind==='3d'||xKind==='kit')||xKind==='hidden'&&(aperOn()||G.strip))xKind='pattern';
+  if(!xKinds().some(b=>b.dataset.x===xKind)||G&&G.strip&&(xKind==='3d'||xKind==='kit'||xKind==='bauble')||xKind==='hidden'&&(aperOn()||G.strip))xKind='pattern';
   for(const b of $('xKinds').children){b.setAttribute('aria-checked',b.dataset.x===xKind);b.setAttribute('role','radio');}
   for(const el of $('xOpts').querySelectorAll('[data-for]'))el.style.display=el.dataset.for.split(' ').includes(xKind)?'':'none';
   if(xPick[xKind]){
@@ -15887,6 +15894,7 @@ function xShow(){
 // a hidden 3D picture needs a pattern that repeats sideways: not the never-repeating tiles, nor (yet) strips
 function xClosed(kind){
   if(stripClosedExport(kind))return true;
+  if(kind==='bauble'&&G&&G.strip&&!aperOn()){$('xDone').textContent='A paper bauble is not ready for strips yet.';return true;}
   if(kind!=='hidden'||!aperOn()&&!(G&&G.strip))return false;
   $('xDone').textContent=aperOn()?'A hidden 3D picture needs a pattern that repeats, so it is only for the repeating tiles.':'A hidden 3D picture is not ready for strips yet.';return true;
 }
@@ -15926,6 +15934,9 @@ function xDraw(){
     svg=X.patternSvg();info='What is on screen, as shapes that stay sharp at any size';
   }else if(xKind==='kit'){
     const k=kitPreview();svg=k.svg;info=k.info;maker=k.maker;
+  }else if(xKind==='bauble'){
+    const wait=picsPending();if(wait){$('xInfo').textContent='Getting the photos ready…';wait.then(xPreview);return;}
+    const q=bkPreview();svg=q.svg;info=q.info;maker=q.maker;
   }else{
     svg=ap?X.tileSvg():svgText();const [w,h]=xTileMm();
     info=xKind==='3d'?`${xSolid?'Solid tile':'Cutter'}, ${mmText(w,h)}, ${val(ap?'adepth':'depth')} mm tall`:`Printed at full size: ${mmText(w,h)}`;
@@ -15933,18 +15944,18 @@ function xDraw(){
   }
   if(spiralOn()&&['tile','svg','3d','kit','patsvg'].includes(xKind))maker=[...maker,['These are the flat tile: the Curved view only changes the pattern picture.',false]];
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
-  $('xGo').disabled=xKind==='kit'&&kitNone||xKind==='hidden'&&hpOff;
+  $('xGo').disabled=xKind==='kit'&&kitNone||xKind==='hidden'&&hpOff||xKind==='bauble'&&bkNone;
   img.src=src;$('xInfo').textContent=info;
   if(!ap&&['kit','3d'].includes(xKind)){const gone=[...(picIdsOf(S.art).size?['photos']:[]),...(hasText(S.art)?['words']:[])].join(' and ');
     if(gone)maker=[...maker,[gone[0].toUpperCase()+gone.slice(1)+' are left out: this file is only the shape of the tile.',false]];}
-  if(!ap&&['pattern','tile','svg','strip','hidden'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
+  if(!ap&&['pattern','tile','svg','strip','hidden','bauble'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
   $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }
 $('xGo').onclick=()=>{
   if(xKind==='kit'&&kitNone)return;
   xKeep();
   const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>{save(name,b);letGoCv(c);});
-  if(!ap&&(xKind==='pattern'||xKind==='colouring'||xKind==='tile'||xKind==='strip'||xKind==='hidden')){const w=picsPending();if(w){$('xDone').textContent='Getting the photos ready…';w.then(()=>$('xGo').onclick());return;}}   // (a photo not drawn yet is drawn first)
+  if(!ap&&(xKind==='pattern'||xKind==='colouring'||xKind==='tile'||xKind==='strip'||xKind==='hidden'||xKind==='bauble')){const w=picsPending();if(w){$('xDone').textContent='Getting the photos ready…';w.then(()=>$('xGo').onclick());return;}}   // (a photo not drawn yet is drawn first)
   if(xKind==='pattern'||xKind==='colouring'){
     const [W,H]=xPixels(),blank=xKind==='colouring';$('xDone').textContent='Making the picture…';
     setTimeout(()=>{
@@ -15957,6 +15968,7 @@ $('xGo').onclick=()=>{
   else if(xKind==='tile')png(ap?X.tileCanvas():tileCanvas(),ap?X.file()+'-tile.png':'monotile.png');
   else if(xKind==='svg')save(ap?X.file()+'-tile.svg':'monotile.svg',ap?X.tileSvg():svgText());
   else if(xKind==='kit')kitGo();
+  else if(xKind==='bauble'){if(!ap&&!G.strip)bkGo();else openExport();}
   else if(xKind==='patsvg')save(X.file()+'-pattern.svg',X.patternSvg());
   else if(xKind==='3d'){$('xDone').textContent='Building the 3D file…';if(ap)X.solid(!xSolid);else export3d(xSolid?'monotile-solid':'monotile-cutter');}
 };
@@ -16021,12 +16033,12 @@ function xLoad(){
   const q=o&&typeof o==='object'?o:xStart;
   xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;xSpiral=q.spiral!==false;
   for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=xList(k).some(z=>z[0]===v)?v:xStart.pick[k];}
-  kitRead(q.kit);lsRead(q.ls);hpRead(q.hp);
+  kitRead(q.kit);lsRead(q.ls);hpRead(q.hp);bkRead(q.bk);
   for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1','3'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
 }
 function xKeep(){
   const all=xAll(),key=xKey();xFor=key;delete all[key];
-  all[key]={kind:xKind,solid:xSolid,spiral:xSpiral,pick:{...xPick},kit:kitState(),ls:{...lsSet},hp:hpState(),v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+  all[key]={kind:xKind,solid:xSolid,spiral:xSpiral,pick:{...xPick},kit:kitState(),ls:{...lsSet},hp:hpState(),bk:{...bkSet},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
   const ks=Object.keys(all);for(const k of ks.slice(0,Math.max(0,ks.length-200)))delete all[k];
   try{localStorage.setItem('monotile-export',JSON.stringify(all));}catch(e){}
 }
@@ -17256,6 +17268,425 @@ $('hpPicCv').onpointerup=$('hpPicCv').onpointercancel=e=>{
   if(!hpPicLine||e.pointerId!==hpPicLine.id)return;hpPicLine=null;if(e.pointerType!=='mouse')hpPicAt=null;hpPicChanged();
 };
 $('hpPicCv').onpointerleave=()=>{if(!hpPicLine&&hpPicAt){hpPicAt=null;hpPicShow();}};
+// ---------- the sheet maker: paper things to print, cut and fold (phase 22, reviews/22-bauble-kit-plan.md) ----------
+// Shared with the solids' paper kit, so it knows nothing about balls or petals: the pieces arrive as plain polygons in
+// millimetres, y down. A page is plain data {w, h, pic, items}. pic is null or {cv, x, y, w, h}: a canvas laid over that
+// box in mm, opaque white where nothing is. items, in drawing order: {k:'cut'|'fold'|'thin', pts, close}, {k:'tab', pts}
+// (grey, no line), {k:'ring', x, y, r}, {k:'text', x, y, t, size, turn, at:'start'|'middle', bold} (x, y: the middle of the
+// letters' height; turn in degrees, clockwise on the page).
+const PAPERS={a4:[210,297,'A4'],letter:[215.9,279.4,'Letter'],a3:[297,420,'A3']},PS_MARGIN=6;   // (home printers leave the rim white)
+const PS_CUT=0.25,PS_FOLD=0.45,PS_GAP=1.2,PS_UNDER=0.85,PS_THIN=0.2,PS_TAB='#e2e2de',PS_BASE=0.35;   // (PS_BASE: how far under the middle the letters stand, in sizes)
+let psMeter=null;
+function psTextW(t,size,bold){
+  psMeter=psMeter||document.createElement('canvas').getContext('2d');
+  psMeter.font=(bold?'bold ':'')+'100px Helvetica, Arial, sans-serif';return psMeter.measureText(t).width*size/100;
+}
+const psNum=v=>+v.toFixed(3);
+const psPath=(pts,close)=>'M'+pts.map(p=>psNum(p[0])+' '+psNum(p[1])).join('L')+(close?'Z':'');
+const psXml=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+// one SVG at true size; `as` is the kind the picture is packed as (a preview may take the quicker 'image/jpeg')
+function psSvg(page,as){
+  const out=[`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${page.w}mm" height="${page.h}mm" viewBox="0 0 ${page.w} ${page.h}">`,
+    `<rect width="${page.w}" height="${page.h}" fill="#fff"/>`],p=page.pic;
+  if(p)out.push(`<image x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none" xlink:href="${p.cv.toDataURL(as||'image/png',0.85)}"/>`);
+  const line=(d,w,more)=>`<path fill="none" stroke="#000" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${more||''} d="${d}"/>`;
+  for(const it of page.items){
+    if(it.k==='cut')out.push(line(psPath(it.pts,it.close),PS_CUT));
+    else if(it.k==='thin')out.push(line(psPath(it.pts,it.close),PS_THIN));
+    else if(it.k==='fold'){const d=psPath(it.pts,it.close);
+      out.push(`<path fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="${PS_UNDER}" stroke-linecap="round" d="${d}"/>`,line(d,PS_FOLD,` stroke-dasharray="0.001 ${PS_GAP}"`));}
+    else if(it.k==='tab')out.push(`<path fill="${PS_TAB}" d="${psPath(it.pts,true)}"/>`);
+    else if(it.k==='ring')out.push(`<circle fill="none" stroke="#000" stroke-width="${PS_THIN}" cx="${psNum(it.x)}" cy="${psNum(it.y)}" r="${it.r}"/>`);
+    else if(it.k==='text')out.push(`<text font-family="Helvetica, Arial, sans-serif" font-size="${psNum(it.size)}"${it.bold?' font-weight="700"':''} fill="#111" text-anchor="${it.at==='start'?'start':'middle'}" transform="translate(${psNum(it.x)} ${psNum(it.y)}) rotate(${psNum(it.turn||0)})" y="${psNum(it.size*PS_BASE)}">${psXml(it.t)}</text>`);
+  }
+  out.push('</svg>');return out.join('');
+}
+// ----- PDF 1.4, written here (ISO 32000 names; no library): one page per page at true size, the picture kept exactly
+// Words are WinAnsiEncoding: anything outside Latin-1 would come out wrong, so it becomes '?'
+const psPdfText=t=>String(t).replace(/[^\x20-\x7e\xa0-\xff]/g,'?').replace(/[\\()]/g,'\\$&');
+const psBytes=s=>{const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i)&255;return b;};
+async function psDeflate(bytes){
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+}
+// the drawing instructions of one page; the first line turns the PDF's points, y up, into millimetres, y down
+function psStream(page){
+  const k=72/25.4,o=[`q ${(k).toFixed(6)} 0 0 ${(-k).toFixed(6)} 0 ${(page.h*k).toFixed(4)} cm`,'1 J 1 j'],p=page.pic;
+  const path=(pts,close)=>pts.map((q,i)=>`${psNum(q[0])} ${psNum(q[1])} ${i?'l':'m'}`).join(' ')+(close?' h':'');
+  if(p)o.push(`q ${p.w} 0 0 ${-p.h} ${p.x} ${p.y+p.h} cm /Im Do Q`);
+  for(const it of page.items){
+    if(it.k==='cut'||it.k==='thin')o.push(`0 0 0 RG ${it.k==='cut'?PS_CUT:PS_THIN} w [] 0 d ${path(it.pts,it.close)} S`);
+    else if(it.k==='fold'){const d=path(it.pts,it.close);
+      o.push(`q /Faint gs 1 1 1 RG ${PS_UNDER} w [] 0 d ${d} S Q`,`0 0 0 RG ${PS_FOLD} w [0 ${PS_GAP}] 0 d ${d} S`);}
+    else if(it.k==='tab')o.push(`${[1,3,5].map(i=>(parseInt(PS_TAB.slice(i,i+2),16)/255).toFixed(4)).join(' ')} rg ${path(it.pts,true)} f`);
+    else if(it.k==='ring'){const {x,y,r}=it,c=r*0.5523,n=psNum;   // (a circle as four curves)
+      o.push(`0 0 0 RG ${PS_THIN} w [] 0 d ${n(x+r)} ${n(y)} m ${n(x+r)} ${n(y+c)} ${n(x+c)} ${n(y+r)} ${n(x)} ${n(y+r)} c ${n(x-c)} ${n(y+r)} ${n(x-r)} ${n(y+c)} ${n(x-r)} ${n(y)} c ${n(x-r)} ${n(y-c)} ${n(x-c)} ${n(y-r)} ${n(x)} ${n(y-r)} c ${n(x+c)} ${n(y-r)} ${n(x+r)} ${n(y-c)} ${n(x+r)} ${n(y)} c S`);}
+    else if(it.k==='text'){const a=(it.turn||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),half=it.at==='start'?0:psTextW(it.t,it.size,it.bold)/2,down=it.size*PS_BASE,
+        x=it.x-half*c-down*s,y=it.y-half*s+down*c;
+      o.push(`BT 0.067 0.067 0.067 rg /${it.bold?'F2':'F1'} ${psNum(it.size)} Tf ${c.toFixed(5)} ${s.toFixed(5)} ${s.toFixed(5)} ${(-c).toFixed(5)} ${psNum(x)} ${psNum(y)} Tm (${psPdfText(it.t)}) Tj ET`);}
+  }
+  o.push('Q');return o.join('\n');
+}
+async function psPdf(pages){
+  const objs=[],add=v=>objs.push(v),parts=[],at=[];let len=0;
+  const put=b=>{if(typeof b==='string')b=psBytes(b);parts.push(b);len+=b.length;};
+  const stream=(dict,data)=>[`<<${dict}/Length ${data.length}>>\nstream\n`,data,'\nendstream'];
+  add('<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>');add('');   // (2: the page list, filled below)
+  for(const f of ['Helvetica','Helvetica-Bold'])add(`<</Type/Font/Subtype/Type1/BaseFont/${f}/Encoding/WinAnsiEncoding>>`);
+  add('<</Type/ExtGState/CA 0.6/ca 0.6>>');
+  const kids=[];
+  for(const page of pages){
+    const p=page.pic;let im=0;
+    if(p){const W=p.cv.width,H=p.cv.height,d=p.cv.getContext('2d').getImageData(0,0,W,H).data,rgb=new Uint8Array(W*H*3);
+      for(let i=0,j=0;i<d.length;i+=4){rgb[j++]=d[i];rgb[j++]=d[i+1];rgb[j++]=d[i+2];}
+      im=add(stream(`/Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/FlateDecode`,await psDeflate(rgb)));}
+    const cont=add(stream('/Filter/FlateDecode',await psDeflate(psBytes(psStream(page))))),k=72/25.4;
+    kids.push(add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${(page.w*k).toFixed(3)} ${(page.h*k).toFixed(3)}]/Contents ${cont} 0 R/Resources<</Font<</F1 3 0 R/F2 4 0 R>>/ExtGState<</Faint 5 0 R>>${im?`/XObject<</Im ${im} 0 R>>`:''}>>>>`));
+  }
+  objs[1]=`<</Type/Pages/Kids[${kids.map(k=>k+' 0 R').join(' ')}]/Count ${kids.length}>>`;
+  put('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');   // (bytes over 127 near the top: this file is binary)
+  objs.forEach((o,i)=>{at.push(len);put(`${i+1} 0 obj\n`);for(const b of Array.isArray(o)?o:[o])put(b);put('\nendobj\n');});
+  const xref=len;
+  put(`xref\n0 ${objs.length+1}\n0000000000 65535 f \n${at.map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${objs.length+1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+// ----- shapes -----
+function psSegDist(p,a,b){
+  const dx=b[0]-a[0],dy=b[1]-a[1],qx=p[0]-a[0],qy=p[1]-a[1],l=dx*dx+dy*dy,u=l?Math.max(0,Math.min(1,(qx*dx+qy*dy)/l)):0;
+  return Math.hypot(qx-dx*u,qy-dy*u);
+}
+function psInside(poly,p){
+  let c=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];
+    if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}
+  return c;
+}
+function psBox(pts){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}
+  return [x0,y0,x1,y1];
+}
+// is any point of the line pts within `room` of the polygon (or in it), or the polygon's corner within `room` of the line?
+function psNear(pts,poly,room,closed){
+  const a=psBox(pts),b=psBox(poly);if(a[0]>b[2]+room||b[0]>a[2]+room||a[1]>b[3]+room||b[1]>a[3]+room)return false;
+  for(const p of pts){if(psInside(poly,p))return true;for(let i=0,j=poly.length-1;i<poly.length;j=i++)if(psSegDist(p,poly[j],poly[i])<room)return true;}
+  for(const p of poly){
+    if(closed&&psInside(pts,p))return true;
+    for(let i=1;i<pts.length;i++)if(psSegDist(p,pts[i-1],pts[i])<room)return true;
+    if(closed&&psSegDist(p,pts[pts.length-1],pts[0])<room)return true;
+  }
+  return false;
+}
+function psCrosses(a,b,c,d){
+  const s=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  return s(a,b,c)*s(a,b,d)<-1e-12&&s(c,d,a)*s(c,d,b)<-1e-12;
+}
+// A glue tooth on the polyline `edge`. It grows to the LEFT of the way the edge runs, as seen on the page (y down): the
+// material it belongs to is on the right. Its sides slope in (by 0.8 of its depth) and its rim follows the edge. As deep
+// as fits, up to `depth` in steps of 0.25 mm, with `room` mm clear of every polygon in `blockers` and its rim not
+// crossing itself; null when less than 2.5 mm fits. {base: the edge, rim: from edge's first point to its last, depth}
+function psTooth(edge,depth,blockers,room=1){
+  const run=[0];for(let i=1;i<edge.length;i++)run.push(run[i-1]+Math.hypot(edge[i][0]-edge[i-1][0],edge[i][1]-edge[i-1][1]));
+  const L=run[run.length-1];if(!(L>0))return null;
+  const at=l=>{let i=1;while(i<edge.length-1&&run[i]<l)i++;const a=edge[i-1],b=edge[i],f=(l-run[i-1])/(run[i]-run[i-1]||1);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];};
+  for(let d=depth;d>=2.5-1e-9;d-=0.25){
+    const inset=Math.min(d*0.8,L*0.42),rim=[edge[0]],h=L/40;
+    for(let k=0;k<=12;k++){
+      const l=inset+(L-2*inset)*k/12,a=at(Math.max(0,l-h)),b=at(Math.min(L,l+h)),p=at(l),m=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+      rim.push([p[0]+(b[1]-a[1])/m*d,p[1]-(b[0]-a[0])/m*d]);
+    }
+    rim.push(edge[edge.length-1]);
+    const mid=rim.slice(1,-1);
+    if(blockers.some(q=>psNear(mid,q,room)))continue;
+    let knot=false;for(let i=1;i<rim.length&&!knot;i++)for(let j=i+2;j<rim.length;j++)if(psCrosses(rim[i-1],rim[i],rim[j-1],rim[j])){knot=true;break;}
+    if(!knot)return {base:edge,rim,depth:d};
+  }
+  return null;
+}
+// ----- things every sheet has -----
+// a 100 mm line to check that the print came out at full size
+function psRuler(x,y){
+  const out=[{k:'thin',pts:[[x,y],[x+100,y]]}],word=(dx,t)=>({k:'text',x:x+dx,y:y+2.8,t,size:2.8});
+  for(let i=0;i<=10;i++)out.push({k:'thin',pts:[[x+10*i,y-(i%5?1.8:3)],[x+10*i,y]]});
+  out.push(word(0,'0'),word(100,'100 mm'),word(50,'print check: this line must be 100 mm'));
+  return out;
+}
+// a heading and its lines, left edge at x, the heading's middle at y
+function psWords(x,y,title,lines,size){
+  return [{k:'text',x,y,t:title,size:size*1.7,at:'start',bold:true},...lines.map((t,i)=>({k:'text',x,y:y+size*2+size*1.4*i,t,size,at:'start'}))];
+}
+// ---------- the paper bauble (phase 22): the Ball view's pattern on a flat sheet of card that is cut, folded and glued ----------
+// Petals grow from a flat bottom cap, with glue teeth on one side of each and a separate flat lid (reviews/22-bauble-research.md;
+// the working model is tools/make_bauble_sheet.py). A petal is bent one way only, along its length, so it lies on a cylinder of
+// radius R that touches the ball down the petal's middle. Two such cylinders a petal apart cross in a flat curve, so the petal's
+// flat half width is w(s) = R tan(180/N) cos(s/R), s being the distance from the equator along the middle, and neighbouring
+// edges are exactly the same line. Worked out from the geometry; the same formula is at The Math Doctors, "Making a Sphere
+// from Flat Material" (https://www.themathdoctors.org/?p=4260).
+const BK_SIZE=[40,110],BK_PETALS=[8,10,12,14,16],BK_CUT={small:70,medium:65,large:58},BK_GAP=3,BK_BLEED=1,BK_DPI=300,BK_PRE=60,BK_SIDE=4096;
+let bkSet={size:75,petals:12,cap:'medium',teeth:true,paper:'a4',file:'pdf'};
+function bkRead(o){
+  o=o&&typeof o==='object'?o:{};
+  bkSet={size:typeof o.size==='number'&&isFinite(o.size)?Math.round(Math.min(BK_SIZE[1],Math.max(BK_SIZE[0],o.size))):75,
+    petals:BK_PETALS.includes(o.petals)?o.petals:12,cap:Object.hasOwn(BK_CUT,o.cap)?o.cap:'medium',teeth:o.teeth!==false,
+    paper:Object.hasOwn(PAPERS,o.paper)?o.paper:'a4',file:o.file==='svg'?'svg':'pdf'};
+  if($('bkSize'))setSlider('bkSize',bkSet.size);
+}
+// ----- the pieces, about the middle of the flower and of the lid -----
+function bkShape(size,petals,cap,teeth){
+  const R=size/2,N=petals,CUT=BK_CUT[cap]*Math.PI/180,HALF=Math.PI/N,SC=R*CUT,HUB=R*Math.cos(CUT),w=s=>R*Math.tan(HALF)*Math.cos(s/R),pet=[];
+  for(let i=0;i<N;i++){
+    const a=Math.PI/2+HALF-i*2*HALF,d=[Math.cos(a),-Math.sin(a)];
+    pet.push({i,o:[d[0]*(HUB+SC),d[1]*(HUB+SC)],d,e:[-d[1],d[0]],lon:i*2*HALF});
+  }
+  const at=(p,s,u)=>[p.o[0]+p.d[0]*s+p.e[0]*u,p.o[1]+p.d[1]*s+p.e[1]*u];
+  const edge=(p,side,s0,s1,n=60)=>Array.from({length:n+1},(_,k)=>{const s=s0+(s1-s0)*k/n;return at(p,s,side*w(s));});
+  const outline=p=>[...edge(p,-1,-SC,SC),...edge(p,1,SC,-SC)];
+  // the teeth of the first petal (every petal is the same, turned): three a seam at the model's share of the length,
+  // more on a big ball, with some always near the equator, where gaps show
+  const tl=[];
+  if(teeth){
+    const count=Math.max(3,Math.floor(2*SC/22)),where=count===3?[-0.282,0.188,0.659]:Array.from({length:count},(_,k)=>-0.5+1.16*k/(count-1));
+    const long=Math.min(13,(where[1]-where[0])*SC*0.85),others=pet.slice(1).map(outline);
+    for(const f of where){
+      const s0=f*SC-long/2,s1=Math.min(SC,f*SC+long/2),t=psTooth(edge(pet[0],1,s1,s0,20),6,[...others,...tl.map(t=>t.rim)]);
+      if(t)tl.push({s0,s1,depth:t.depth,base:t.base,rim:t.rim});
+    }
+  }
+  // a tooth of petal i is the first petal's, turned about the middle of the flower
+  const turn=i=>{const a=i*2*HALF,c=Math.cos(a),s=Math.sin(a);return q=>[c*q[0]-s*q[1],s*q[0]+c*q[1]];};
+  // the lid: seen from outside, side k fits the end of petal k (its longitude runs the other way round from the bottom cap's)
+  const rc=HUB/Math.cos(HALF),corner=Array.from({length:N},(_,k)=>{const a=-Math.PI/2+(2*k-1)*HALF;return [rc*Math.cos(a),-rc*Math.sin(a)];});
+  const side=2*HUB*Math.tan(HALF),dep=Math.min(5,Math.max(2.5,side*0.9)),inset=Math.min(2.6,side*0.28);
+  const lidTabs=corner.map((a,k)=>{
+    const b=corner[(k+1)%N],d=[(b[0]-a[0])/side,(b[1]-a[1])/side],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],o=[mid[0]/HUB,mid[1]/HUB];
+    return {a,b,o,mid,rim:[a,[a[0]+d[0]*inset+o[0]*dep,a[1]+d[1]*inset+o[1]*dep],[b[0]-d[0]*inset+o[0]*dep,b[1]-d[1]*inset+o[1]*dep],b]};
+  });
+  return {R,N,CUT,HALF,SC,HUB,w,at,edge,outline,pet,tl,turn,corner,side,dep,lidTabs,teeth};
+}
+// the lines of the instructions, broken to fit `wide` mm
+function bkWrap(text,wide,size){
+  const out=[];let line='';
+  for(const word of text.split(' ')){const next=line?line+' '+word:word;if(line&&psTextW(next,size)>wide){out.push(line);line=word;}else line=next;}
+  if(line)out.push(line);return out;
+}
+// where everything lies on the page; fits: false when something would touch or leave the margin
+function bkLayout(size,petals,cap,teeth,paper){
+  const Q=bkShape(size,petals,cap,teeth),{N,SC,pet}=Q,[W,H]=PAPERS[paper],M=PS_MARGIN;
+  // the flower: at the top, in the middle across
+  const flower=pet.map(Q.outline);
+  if(teeth)for(let i=0;i<N;i++)for(const t of Q.tl)flower.push(t.rim.map(Q.turn(i)));
+  else for(const p of pet){const c=Q.at(p,SC+3.4,0);flower.push([[c[0]-2,c[1]-2],[c[0]+2,c[1]-2],[c[0]+2,c[1]+2],[c[0]-2,c[1]+2]]);}   // (the numbers past the tips)
+  const fb=psBox(flower.flat()),mid=[W/2-(fb[0]+fb[2])/2,M-fb[1]],move=(o,q)=>[q[0]+o[0],q[1]+o[1]];
+  // the lid at the lower right
+  const lb=psBox(Q.lidTabs.flatMap(t=>t.rim)),lidMid=[W-M-lb[2],H-M-lb[3]],lid=Q.lidTabs.map(t=>t.rim.map(q=>move(lidMid,q)));
+  const lidLeft=lidMid[0]+lb[0];
+  // the print check at the lower left, the words above it
+  const ry=H-M-4.5,ruler=[M+2,ry],size3=3.1,wide=Math.min(150,lidLeft-BK_GAP-M-1);
+  const lines=[`Print at 100% ("Actual size"), on card of 160 to 200 gsm.`,
+    'Cut the solid lines. Fold the dotted ones back, away from the print.','Curl each petal over a pencil.',
+    teeth?'Glue the grey teeth under the next petal, from the bottom up.':'Tape the petals edge to edge inside, from the bottom up.',
+    'Thread a ribbon through the ring of the lid.','Glue the lid on, matching the numbers.','A bit of tape inside helps at the middle.'
+  ].flatMap(t=>bkWrap(t,Math.max(40,wide),size3));
+  const wy=ry-9-(size3*2+size3*1.4*(lines.length-1)),words=psWords(M+1,wy,'Paper bauble',lines,size3);
+  const boxes=words.map(t=>{const x1=t.x+psTextW(t.t,t.size,t.bold),h=t.size*0.6;return [[t.x,t.y-h],[x1,t.y-h],[x1,t.y+h],[t.x,t.y+h]];});
+  boxes.push([[M,ry-3],[M+109,ry-3],[M+109,ry+4.5],[M,ry+4.5]]);
+  const placed=flower.map(p=>p.map(q=>move(mid,q))),lidAll=Q.corner.map(q=>move(lidMid,q));
+  const inPage=p=>p.every(q=>q[0]>=M-1e-6&&q[0]<=W-M+1e-6&&q[1]>=M-1e-6&&q[1]<=H-M+1e-6);
+  const lidParts=[lidAll,...lid];
+  const fits=placed.every(inPage)&&lidParts.every(inPage)&&boxes.every(inPage)&&
+    !placed.some(f=>lidParts.some(l=>psNear(f,l,BK_GAP,true))||boxes.some(b=>psNear(f,b,BK_GAP,true)))&&
+    !lidParts.some(l=>boxes.some(b=>psNear(l,b,BK_GAP,true)));
+  return {...Q,W,H,paper,mid,lidMid,flower:placed,lid:lidParts,boxes,words,ruler,fits};
+}
+// the biggest ball this paper takes with these choices
+const bkMostOf=new Map();
+function bkMost(petals,cap,teeth,paper){
+  const key=[petals,cap,teeth,paper].join();let v=bkMostOf.get(key);
+  if(v===undefined){let lo=BK_SIZE[0],hi=BK_SIZE[1];
+    while(lo<hi){const m=Math.ceil((lo+hi)/2);if(bkLayout(m,petals,cap,teeth,paper).fits)lo=m;else hi=m-1;}
+    bkMostOf.set(key,v=lo);}
+  return v;
+}
+let bkPlanned=null;
+function bkPlan(){
+  const s=bkSet,most=bkMost(s.petals,s.cap,s.teeth,s.paper),size=Math.min(s.size,most),key=[size,s.petals,s.cap,s.teeth,s.paper].join();
+  if(!bkPlanned||bkPlanned.key!==key)bkPlanned={key,plan:{...bkLayout(size,s.petals,s.cap,s.teeth,s.paper),size,most}};
+  return bkPlanned.plan;
+}
+// the lines, teeth and words of a plan
+function bkItems(q){
+  const {N,SC,pet,tl}=q,move=o=>p=>[p[0]+o[0],p[1]+o[1]],at=move(q.mid),lm=move(q.lidMid),tabs=[],lines=[],texts=[];
+  const cut=pts=>lines.push({k:'cut',pts}),fold=pts=>lines.push({k:'fold',pts}),heading=d=>Math.atan2(d[0],-d[1])*180/Math.PI;
+  for(const p of pet){
+    cut(q.edge(p,-1,-SC,SC).map(at));
+    // the east side, without the stretches where a tooth grows
+    let s=-SC;for(const t of tl){if(t.s0-s>1e-6)cut(q.edge(p,1,s,t.s0).map(at));s=t.s1;}
+    if(SC-s>1e-6)cut(q.edge(p,1,s,SC).map(at));
+    cut([q.at(p,SC,-q.w(SC)),q.at(p,SC,q.w(SC))].map(at));
+    fold([q.at(p,-SC,-q.w(SC)),q.at(p,-SC,q.w(SC))].map(at));
+    const turn=q.turn(p.i);
+    for(const t of tl){
+      const base=t.base.map(v=>at(turn(v))),rim=t.rim.map(v=>at(turn(v)));
+      tabs.push({k:'tab',pts:[...base,...rim.slice(1,-1).reverse()]});cut(rim);fold(base);
+    }
+    // numbers never show on the finished ball: on the top tooth, or past the tip and off the piece
+    const top=tl[tl.length-1];
+    if(q.teeth&&top){
+      const s2=(top.s0+top.s1)/2,size=Math.min(2.6,top.depth*0.7),[x,y]=at(q.at(p,s2,q.w(s2)+top.depth*0.5));
+      texts.push({k:'text',x,y,t:String(p.i+1),size,turn:heading(p.d)});
+    }else{const [x,y]=at(q.at(p,SC+3.4,0));texts.push({k:'text',x,y,t:String(p.i+1),size:2.6,turn:heading(p.d)});}
+  }
+  q.lidTabs.forEach((t,k)=>{
+    const rim=t.rim.map(lm);tabs.push({k:'tab',pts:rim});cut(rim);fold([t.a,t.b].map(lm));
+    const [x,y]=lm([t.mid[0]+t.o[0]*q.dep*0.5,t.mid[1]+t.o[1]*q.dep*0.5]);
+    texts.push({k:'text',x,y,t:String(k+1),size:Math.min(2.5,q.dep*0.65,q.side*0.55),turn:Math.atan2(t.o[0],-t.o[1])*180/Math.PI+180});
+  });
+  return [...tabs,...lines,{k:'ring',x:q.lidMid[0],y:q.lidMid[1],r:Math.min(1.2,q.HUB*0.2)},...texts,...q.words,...psRuler(q.ruler[0],q.ruler[1])];
+}
+// ----- the pattern: the Ball view's own map, read from one drawing of the whole colour repeat -----
+// How many repeats go round: the Ball view's own when its kind is the ball (on, or remembered), else the usual. null: no good value.
+function bkRepeats(){
+  if(!G||G.strip)return null;
+  const mine=spiral.kind==='ball'&&!spiral.dev?[spiral.wm,spiral.wn]:tileMeta.spiral&&tileMeta.spiral.kind==='ball'?[tileMeta.spiral.m,tileMeta.spiral.n]:null;
+  const got=spSnap('ball',...(mine||SP_WISH.ball));
+  return got?{m:got[0],n:got[1],own:!!mine}:null;
+}
+// The flat plane is (a + ib) * k, one turn round being V = m repeats along the first side and n along the second (as spPar)
+function bkMap(){
+  const r=bkRepeats();if(!r)return null;
+  const B=basis(0),u=r.m*G.W,v=r.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
+  return {...r,B,det:B.a*B.d-B.b*B.c,k:[V[1]/SP_TURN,-V[0]/SP_TURN],turn:val('rot')*Math.PI/180,mid:S.N/2};
+}
+// the lattice point shown at a latitude (north positive) and longitude (east positive) of the ball
+function bkLattice(P,lat,lon){
+  const a=-Math.asinh(Math.tan(lat)),b=P.turn-lon,fx=P.k[0]*a-P.k[1]*b,fy=P.k[1]*a+P.k[0]*b,B=P.B;
+  return [(B.d*fx-B.c*fy)/P.det+P.mid,(-B.b*fx+B.a*fy)/P.det+P.mid];
+}
+// The drawing: one whole colour repeat in the lattice, wrapped round, so no longitudes run out; with halved copies for the
+// places near the caps, where the pattern shrinks. No graphics card. Kept while the design is the same (one for the preview).
+let bkKept=null;
+function bkAtlas(need,keep){
+  const T=spTable(),B=basis(0),l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),cap=Math.min(BK_SIDE/(T.PW*G.W*l1),BK_SIDE/(T.PH*G.H*l2)),
+    cellpx=Math.min(cap,2**(Math.ceil(Math.log2(Math.max(1,need))*2)/2)),lines=$('lines').checked,key=[...spAtlasKey(),G,lines,cellpx];
+  if(keep&&bkKept&&bkKept.key.length===key.length&&bkKept.key.every((v,i)=>v===key[i]))return bkKept;
+  const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*G.H)),w=T.PW*Wpx,h=T.PH*Hpx;
+  let c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true});
+  freshCache=new Map();freshPx=0;
+  try{render(x,spAtlasMap(Wpx,Hpx,T,[0,0],cellpx),w,h,1,{lines,blank:false,morph:false,fresh:true});}
+  finally{for(const t of freshCache.values())letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
+  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-over';x.fillStyle=nightOn()?'#0a0a0e':'#fff';x.fillRect(0,0,w,h);
+  const lv=[];
+  for(let l=0;l<3;l++){
+    const g=c.getContext('2d');lv.push({d:g.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height,sx:c.width/(T.PW*G.W),sy:c.height/(T.PH*G.H)});
+    const n=document.createElement('canvas');n.width=Math.max(1,c.width>>1);n.height=Math.max(1,c.height>>1);
+    n.getContext('2d',{willReadFrequently:true}).drawImage(c,0,0,n.width,n.height);letGoCv(c);c=n;
+  }
+  letGoCv(c);
+  const got={key,lv,cellpx};if(keep)bkKept=got;return got;
+}
+// The sheet's picture at `dpi` with `n` x `n` samples a dot. BK_BLEED mm of pattern spills past every cut line, so a shaky cut
+// shows no white; where two pieces are that close the nearer one wins.
+function bkPaint(q,P,dpi,n,keep){
+  const {R,N,CUT,HALF,SC,HUB,W,H,pet,mid,lidMid}=q,dpm=dpi/25.4,kk=Math.hypot(P.k[0],P.k[1]),TAN=Math.tan(HALF),STEP=2*HALF,TURN=2*Math.PI;
+  const A=bkAtlas(dpi/25.4*R/kk,keep),top=R*Math.sin(CUT);
+  const out=document.createElement('canvas');out.width=Math.round(W*dpm);out.height=Math.round(H*dpm);
+  const ctx=out.getContext('2d',{willReadFrequently:true}),img=ctx.createImageData(out.width,out.height),D=img.data;D.fill(255);
+  // the spot of the sheet (X, Y) as a place on the ball: its longitude, and the tangent of its latitude. over: mm outside its piece
+  let lon=0,tan=0,over=0;
+  const rim=HUB/Math.cos(HALF)+2*BK_BLEED,far=HUB+2*SC+BK_BLEED+1;
+  const petal=(p,qx,qy)=>{
+    const s=qx*p.d[0]+qy*p.d[1]-HUB-SC;if(s<-SC||s>SC+BK_BLEED)return;
+    const u=qx*p.e[0]+qy*p.e[1],c=Math.cos(s/R),o=Math.max(Math.abs(u)-R*TAN*c,s-SC);
+    if(o<over){over=o;const x=R*c;lon=p.lon+Math.atan2(u,x);tan=R*Math.sin(s/R)/Math.sqrt(x*x+u*u);}
+  };
+  // a flat cap: its middle is (0, 0), its corners' first side faces down the page
+  const flat=(hx,hy,isLid)=>{
+    const h=Math.sqrt(hx*hx+hy*hy);if(h>rim)return;
+    const l=isLid?Math.atan2(hy,hx)+Math.PI/2:Math.PI/2+HALF-Math.atan2(hy,hx),t=(((l+HALF)%STEP)+STEP)%STEP-HALF,o=h*Math.cos(t)-HUB;
+    if(o<over){over=o;lon=l;tan=(isLid?top:-top)/Math.max(h,1e-9);}
+  };
+  const find=(X,Y)=>{
+    over=BK_BLEED;
+    const lx=X-lidMid[0],ly=lidMid[1]-Y;flat(lx,ly,true);
+    const qx=X-mid[0],qy=Y-mid[1];
+    flat(qx,-qy,false);if(over<=0)return true;
+    if(qx*qx+qy*qy>far*far)return over<BK_BLEED;
+    const i=Math.round((Math.PI/2+HALF-Math.atan2(-qy,qx))/STEP);
+    for(let j=i-1;j<=i+1;j++){petal(pet[((j%N)+N)%N],qx,qy);if(over<=0)break;}
+    return over<BK_BLEED;
+  };
+  const near=(X,Y)=>{const d=1/dpm;return find(X-d,Y-d)||find(X+d,Y-d)||find(X-d,Y+d)||find(X+d,Y+d);};
+  const lv=A.lv,sub=1/(n*dpm);
+  let r=0,g=0,b=0;
+  const look=()=>{
+    const a=-Math.log(tan+Math.sqrt(tan*tan+1)),bb=P.turn-lon,fx=P.k[0]*a-P.k[1]*bb,fy=P.k[1]*a+P.k[0]*bb,B=P.B,
+      x=(B.d*fx-B.c*fy)/P.det+P.mid,y=(-B.b*fx+B.a*fy)/P.det+P.mid;
+    // the copy that has about one of its dots to a sample: the pattern is shrunk by cos(latitude) on the ball
+    const step=A.cellpx*kk/R*Math.sqrt(1+tan*tan)*sub,l=step<1.5?0:step<3?1:2,m=lv[l],w=m.w,h=m.h,d=m.d;
+    let u=x*m.sx-0.5,v=y*m.sy-0.5;u-=Math.floor(u/w)*w;v-=Math.floor(v/h)*h;
+    const i=u|0,j=v|0,du=u-i,dv=v-j,i1=i+1<w?i+1:0,j1=j+1<h?j+1:0,p=(j*w+i)*4,s=(j*w+i1)*4,t=(j1*w+i)*4,z=(j1*w+i1)*4,
+      e=(1-du)*(1-dv),f=du*(1-dv),gg=(1-du)*dv,hh=du*dv;
+    r+=d[p]*e+d[s]*f+d[t]*gg+d[z]*hh;g+=d[p+1]*e+d[s+1]*f+d[t+1]*gg+d[z+1]*hh;b+=d[p+2]*e+d[s+2]*f+d[t+2]*gg+d[z+2]*hh;
+  };
+  // only the dots an edge of a piece runs through take n x n samples: inside a piece the drawing is already smooth
+  const dot=0.75/dpm,all=n*n;
+  for(let j=0;j<out.height;j++)for(let i=0;i<out.width;i++){
+    const found=find((i+0.5)/dpm,(j+0.5)/dpm),t=(j*out.width+i)*4;
+    r=g=b=0;
+    if(found&&(n===1||over<-dot)){look();D[t]=r;D[t+1]=g;D[t+2]=b;continue;}
+    if(!found){
+      if(n===1)continue;
+      const X=(i+0.5)/dpm,Y=(j+0.5)/dpm,qx=X-mid[0],qy=Y-mid[1],lx=X-lidMid[0],ly=Y-lidMid[1];
+      if(qx*qx+qy*qy>far*far&&lx*lx+ly*ly>rim*rim||!near(X,Y))continue;
+    }
+    let hit=0;
+    for(let v=0;v<n;v++)for(let u=0;u<n;u++)if(find((i+(u+0.5)/n)/dpm,(j+(v+0.5)/n)/dpm)){look();hit++;}
+    if(!hit)continue;
+    const white=255*(all-hit);D[t]=(r+white)/all;D[t+1]=(g+white)/all;D[t+2]=(b+white)/all;
+  }
+  ctx.putImageData(img,0,0);
+  return out;
+}
+// one page for the sheet maker; null when the design has no good way round a ball
+function bkPage(dpi,n,keep){
+  const P=bkMap();if(!P)return null;
+  const q=bkPlan(),cv=bkPaint(q,P,dpi,n,keep);
+  return {w:q.W,h:q.H,pic:{cv,x:0,y:0,w:cv.width*25.4/dpi,h:cv.height*25.4/dpi},items:bkItems(q)};
+}
+// ----- in the Share window -----
+let bkNone=false;
+function bkShow(){
+  if(document.activeElement!==$('bkPetals'))$('bkPetals').value=bkSet.petals;
+  $('bkTeeth').checked=bkSet.teeth;
+  for(const [id,key,v] of [['bkCap','bkcap',bkSet.cap],['bkPaper','bkpaper',bkSet.paper],['bkFile','bkfile',bkSet.file]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset[key]===v);
+}
+function bkPreview(){
+  const page=bkPage(BK_PRE,1,true);bkNone=!page;bkShow();
+  if(!page)return {svg:null,info:'This design has no way to go round a ball without a seam of clashing colours.',maker:[]};
+  const svg=psSvg(page,'image/jpeg');letGoCv(page.pic.cv);
+  const q=bkPlan(),r=bkRepeats(),name=PAPERS[q.paper][2];
+  const maker=[['Print at 100% on card of 160 to 200 gsm. Cutting takes half an hour or more.',false]];
+  if(bkSet.size>q.most)maker.push([`The biggest ball on ${name} with these choices is ${q.most} mm.`,true]);
+  maker.push([r.own?`The pattern goes round as set in the Curved view's Ball (${r.m} repeats).`:`Set how many repeats go round in the Curved view's Ball (now ${r.m}).`,false]);
+  return {svg,info:`A ball ${q.size} mm across, ${q.N} petals, on one ${name} page.`,maker};
+}
+function bkGo(){
+  $('xDone').textContent='Making the sheet…';
+  setTimeout(async()=>{
+    const page=bkPage(BK_DPI,2,false);if(!page){$('xDone').textContent='';return;}
+    const name=`monotile-bauble-${bkPlan().size}mm-${bkSet.paper}.${bkSet.file}`;
+    try{save(name,bkSet.file==='svg'?new Blob([psSvg(page)],{type:'image/svg+xml'}):await psPdf([page]));}
+    catch(e){console.warn(e);$('xDone').textContent='This browser could not make the file.';}
+    letGoCv(page.pic.cv);
+  },30);
+}
+function bkPick(patch){bkSet={...bkSet,...patch};xPreview();}
+$('bkPetals').onchange=()=>bkPick({petals:+$('bkPetals').value});
+$('bkTeeth').onchange=()=>bkPick({teeth:$('bkTeeth').checked});
+$('bkCap').onclick=e=>{const b=e.target.closest('[data-bkcap]');if(b)bkPick({cap:b.dataset.bkcap});};
+$('bkPaper').onclick=e=>{const b=e.target.closest('[data-bkpaper]');if(b)bkPick({paper:b.dataset.bkpaper});};
+$('bkFile').onclick=e=>{const b=e.target.closest('[data-bkfile]');if(b)bkPick({file:b.dataset.bkfile});};
+// (the slider keeps the wished size, so a bigger paper gives it back)
+for(const t of ['input','change'])$('bkSize').closest('[data-for]').addEventListener(t,()=>{bkSet.size=Math.round(val('bkSize'));});
 // ---------- codes for brushes, palettes and gradients (R1 batch 2) ----------
 // A brush, a palette or a gradient travels as a link, page#x=<text>, or as the <text> alone (its code). <text> is packed
 // like a design link (linkSqueeze, 31): JSON {app:'monotile', share:'brush'|'palette'|'gradient', name, data}. Opening or
@@ -17534,6 +17965,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('open',G4,'Open a file','',()=>$(aperOn()?'aopen':'open').click(),{ed:'both',words:'load project backup import',at:'[data-menu=open]'});
   command('share',G4,'Share and save','ctrl+e',()=>openExport(),{any:1,open:1,ed:'both',was:'Export',words:'download print picture link png svg stl border tape bookmark frieze long strip',at:'#exportBtn'});
   command('hidden',G4,'Hidden 3D picture','',()=>{openExport();if(!xClosed('hidden')){xKind='hidden';xShow();}},{open:1,words:'magic eye stereogram autostereogram 3d hidden illusion float look through',tip:'A picture from your pattern: look through it and a shape floats out'});
+  command('bauble',G4,'Paper bauble','',()=>{openExport();if(!xClosed('bauble')){xKind='bauble';xShow();}},{open:1,words:'christmas ornament ball globe paper craft fold cut',tip:'A sheet of card to cut, fold and glue into a ball with your pattern on it'});
   command('again',G4,'Save the last kind of file again','ctrl+shift+e',()=>exportAgain(),{any:1,ed:'both',words:'export repeat download share',tip:'Saves the same kind of file as last time, with the same settings'});
   command('link',G4,'Copy a link to this design','',()=>{openExport();$('qLink').click();},{ed:'both',words:'share url send',at:'#qLink'});
   command('code',G4,'Add from a link or code','',()=>takeCode(),{ed:'both',words:'brush palette gradient paste import',tip:'Paste a link or code someone gave you: a design, brush, palette or gradient'});
