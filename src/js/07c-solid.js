@@ -448,16 +448,20 @@ function solidBeyond(p,f,e,q){
   const c=p.ch[f],turn=Math.sign((c[1][0]-c[0][0])*(c[2][1]-c[0][1])-(c[1][1]-c[0][1])*(c[2][0]-c[0][0])),a=c[e],b=c[(e+1)%p.n];
   return -turn*((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1]);
 }
-// lattice -> screen. The point is in the places of the drag (else of the face under the pointer): from that face it is carried over
-// the edges to the face it lies on. Far: that face is out of sight
+// lattice -> screen. The point is in the places of the drag (else of the face under the pointer): from there it goes in a straight
+// line, over the edges, to the face it lies on. Far: that face is out of sight. (Past a corner of the solid the two ways round do not
+// meet, as there is less than a full turn of surface there: the marks are broken there, solidRing and drawMatches)
 function solidFrom(P,x,y){
   const out=[NaN,NaN];out.far=true;
-  const p=solidPlan();let f,q=[x,y];
-  if(solidCharted()){f=solid.chart.f;q=ap(inv(solid.chart.M),x,y);}
-  else{const h=solidHit(P,...(hover||[P.mx,P.my]))||solidHit(P,P.mx,P.my);if(!h)return out;f=h.tri.t.f;}
+  const p=solidPlan();let f,q=[x,y],o;
+  const c=solid.chart;
+  if(solidCharted()&&c.last){f=c.f;const Mi=inv(c.M);q=ap(Mi,x,y);o=ap(Mi,...c.last);}
+  else{const h=solidHit(P,...(hover||[P.mx,P.my]))||solidHit(P,P.mx,P.my);if(!h)return out;f=h.tri.t.f;
+    const w=h.w.map(v=>Math.max(0,v)),sum=w[0]+w[1]+w[2],L=h.tri.t.L;o=[0,1].map(k=>(w[0]*L[0][k]+w[1]*L[1][k]+w[2]*L[2][k])/sum);}
   for(let i=0;i<8;i++){
-    let worst=1e-6,e=-1;for(let k=0;k<p.n;k++){const d=solidBeyond(p,f,k,q);if(d>worst){worst=d;e=k;}}
-    if(e<0)break;const l=p.links[f][e];q=ap(l.T,...q);f=l.g;
+    // the edge the line from o to q leaves the face by
+    let first=2,e=-1;for(let k=0;k<p.n;k++){const d=solidBeyond(p,f,k,q);if(d<=1e-6)continue;const d0=Math.min(0,solidBeyond(p,f,k,o)),t=d0/(d0-d);if(t<first){first=t;e=k;}}
+    if(e<0)break;const l=p.links[f][e];o=ap(l.T,o[0]+(q[0]-o[0])*first,o[1]+(q[1]-o[1])*first);q=ap(l.T,...q);f=l.g;
   }
   let best=null,bm=-1e-6;
   for(const tri of solidMesh(p))if(tri.f===f){const w=solidBary(...tri.L,...q),m=Math.min(...w);if(m>=bm){bm=m;best={tri,w};}}
@@ -533,9 +537,9 @@ function solidTexture(g,p,px,opts,dpr,only,into){
   gl.bindTexture(gl.TEXTURE_2D_ARRAY,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
   if(!into)gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.floor(Math.log2(Math.max(w,h)))+1,gl.RGBA8,w,h,nf);
   for(let f=0;f<nf;f++){if(only&&!only.has(f))continue;solidPaintFace(cvs,p,f,px,opts,dpr);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,f,w,h,1,gl.RGBA,gl.UNSIGNED_BYTE,cvs);}
-  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  if(!only)gl.generateMipmap(gl.TEXTURE_2D_ARRAY);   // (while drawing the pictures are about the size of the faces: none needed)
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,only?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   if(g.an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,g.an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(g.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   cvs.width=cvs.height=1;
   return {tex,px,w,h,p};
@@ -624,7 +628,7 @@ document.querySelectorAll('[data-spsolid]').forEach(b=>{b.title=SOLID_TIPS[b.dat
 // Solid was asked for (or left) because nothing fitted, and now something does: go to it. Choosing another kind in between forgets the wish (spKind)
 function solidBack(){if(!spiral.on||!solid.none||!solidAny())return;spKind('solid');spiralSync();redraw();}
 // Not yet on a solid: Curves, Select, Text, Follow the thread and photos. Picking one says so; a press with it turns the solid
-const SOLID_FLAT_TOOLS='[data-st=curve],[data-tool=curve],[data-paint=select],[data-paint=text],[data-paint=thread],#photoBtn';
+const SOLID_FLAT_TOOLS='[data-st=curve],[data-pst=curve],[data-tool=curve],[data-paint=select],[data-paint=text],[data-paint=thread],#photoBtn';
 const SOLID_FLAT_SAY='That one works on the flat pattern only: go back to it first.';
 const solidRefused=()=>tool==='curve'||tool==='paint'&&(paintTool==='select'||paintTool==='text');
 document.addEventListener('click',e=>{if(document.body.hasAttribute('data-solid')&&!document.body.dataset.aper&&e.target.closest(SOLID_FLAT_TOOLS))say(SOLID_FLAT_SAY);});
@@ -632,6 +636,12 @@ document.addEventListener('click',e=>{if(document.body.hasAttribute('data-solid'
 function solidOutside(at){
   if(solidRefused())return true;
   const P=spPar(),h=P.solid?solidHit(P,...at):null;return !(h&&h.inside);
+}
+// a circle of radius r (a flat window's pixels) round lattice point g, bent over the faces; broken where it cannot be drawn
+function solidRing(path,g,M,det,r){
+  let last=null;
+  for(let i=0;i<=64;i++){const t=i*Math.PI/32,x=r*Math.cos(t),y=r*Math.sin(t),q=spiralFrom(g[0]+(M.d*x-M.c*y)/det,g[1]+(-M.b*x+M.a*y)/det);
+    if(q.far){last=null;continue;}if(last&&Math.hypot(q[0]-last[0],q[1]-last[1])<Math.max(12,r*0.3))path.lineTo(q[0],q[1]);else path.moveTo(q[0],q[1]);last=q;}
 }
 // the marks on a solid: the edge that must match (Push, Grow, Carve), the brush ring and the corners so far, bent over the faces
 function solidOverlay(c,W,H){
@@ -643,9 +653,7 @@ function solidOverlay(c,W,H){
   if(!SCULPT[tool])return;
   if(guides&&!drag)drawMatches(c,M,hover);
   const r=tool==='push'?pushRadius(M):(bv()-0.5)*M.s+M.s/2,g=toGrid(...hover),det=M.a*M.d-M.b*M.c,path=new Path2D();
-  let pen=false;
-  for(let i=0;i<=48;i++){const t=i*Math.PI/24,x=r*Math.cos(t),y=r*Math.sin(t),q=spiralFrom(g[0]+(M.d*x-M.c*y)/det,g[1]+(-M.b*x+M.a*y)/det);
-    if(q.far){pen=false;continue;}if(pen)path.lineTo(q[0],q[1]);else path.moveTo(q[0],q[1]);pen=true;}
+  solidRing(path,g,M,det,r);
   c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=3;c.stroke(path);c.setLineDash([5,4]);c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke(path);c.setLineDash([]);
 }
 $('spNoneGo').onclick=()=>{popOpen('repeat',true);};

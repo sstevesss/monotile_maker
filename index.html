@@ -81,9 +81,10 @@ body.folded-panel #viewPill{right:12px}
 @media (max-width:700px),(max-height:500px){#spBar .spTxt{display:none}#spKind button{padding:6px 0;min-width:44px;justify-content:center;gap:0}#spOff{order:0;min-width:44px;padding:6px 0}#spOff .spX{display:block;margin:auto}#spKind{order:0}#spSolids{order:2}#spNone{order:3}#spBar .spStep{order:2}}
 @media (max-width:700px){#spBar .spBreak{display:block;flex-basis:100%;height:0;order:1}#spBar{gap:4px 10px}}   /* (the Whole pattern button of the view pill is the way out where it shows) */
 /* a solid (07c): what cannot be used on it yet is faint (Curves, Select, Text, the thread, photos) */
-body[data-solid]:not([data-aper]) :is([data-st=curve],[data-tool=curve],[data-paint=select],[data-paint=text],[data-paint=thread],#photoBtn){opacity:.38}body[data-solid]:not([data-aper]) :is(#cBar,#photoBar){display:none!important}
+body[data-solid]:not([data-aper]) :is([data-st=curve],[data-pst=curve],[data-tool=curve],[data-paint=select],[data-paint=text],[data-paint=thread],#photoBtn){opacity:.38}body[data-solid]:not([data-aper]) :is(#cBar,#photoBar){display:none!important}
 @media (max-height:500px) and (max-width:700px){body[data-solid] #spBar{bottom:78px;max-width:calc(100vw - 150px);gap:2px 8px}}
-@media (max-height:500px) and (min-width:701px){body[data-solid] #spBar{left:calc(50% + 43px);max-width:calc(100vw - 102px);gap:4px 6px}body[data-solid] #spBar .spLbl{display:none}}
+@media (max-height:500px) and (min-width:701px){body[data-solid] #spBar{left:calc(50% + 43px);max-width:calc(100vw - 102px);gap:4px 6px}body[data-solid] #spBar .spLbl{display:none}
+  body[data-solid]:not([data-aper]) :is(#sculptBar,#paintBar){flex-wrap:nowrap;overflow-x:auto;max-width:calc(100% - 164px)}body[data-solid] :is(#sculptBar,#paintBar) p{display:none}}   /* (one line, so the solid has room under it) */
 h3{margin:6px 0 -4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
 .sl{display:grid;grid-template-columns:1fr 70px;gap:2px 8px;align-items:center;font-size:13px}
 .sl span{grid-column:1/3}.sl input{width:100%;box-sizing:border-box;min-width:0}
@@ -3628,7 +3629,7 @@ function spPar(ov){
   spFix();
   if(!ov&&spiral.on&&(spiral.kind==='disc'||spiral.kind==='solid'||spStrip())&&(!spFlat||spFlat.S!==tileMeta))spFitSync(true);   // (a design opened while the Disc, or a strip's ring, is on opens fitted too)
   const strip=spStrip(),cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W*(strip&&spiral.sIn?-1:1),v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',sol=spiral.kind==='solid',fr0=ov?null:spFree(),fr=fr0&&(disc||sol||strip||fr0.phone)?fr0:null,R=fr&&(ball||disc||sol||strip)?Math.min(cw/2-((strip||sol)&&fr.phone&&cw<ch?40:0),fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null,
+  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',sol=spiral.kind==='solid',fr0=ov?null:spFree(),fr=fr0&&(disc||sol||strip||fr0.phone)?fr0:null,R=fr&&(ball||disc||sol||strip)?Math.min(cw/2-((strip||sol)&&fr.phone&&cw<ch?sol?60:40:0),fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null,
     k=[V[1]/SP_TURN,-V[0]/SP_TURN],det=B.a*B.d-B.b*B.c;
   // the height in the lattice where the angle's row lies at distance 1 (q units); a strip puts spiral.rimT on the circle at SP_RIM_AT
   let midY=S.N/2;
@@ -3652,8 +3653,10 @@ function spFree(){
   const bar=$('spBar');if(!spiral.on||bar.hidden)return null;
   const phone=matchMedia('(max-width:700px),(max-height:500px)').matches;
   // (on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
-  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone,spStrip()].join();
-  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?62:176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
+  // (a solid has its tool's settings bar above it: on a phone held sideways it starts below that bar)
+  let under=0;if(phone&&spiral.kind==='solid')for(const id of ['sculptBar','paintBar']){const e=$(id),b=e.getBoundingClientRect();if(!e.hidden&&b.height&&b.top<innerHeight/2)under=Math.max(under,Math.round(b.bottom)+2);}
+  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone,spStrip(),under].join();
+  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?Math.max(62,under):176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
   return spFreeVal;
 }
 addEventListener('resize',()=>{spFreeKey=null;});
@@ -4645,16 +4648,20 @@ function solidBeyond(p,f,e,q){
   const c=p.ch[f],turn=Math.sign((c[1][0]-c[0][0])*(c[2][1]-c[0][1])-(c[1][1]-c[0][1])*(c[2][0]-c[0][0])),a=c[e],b=c[(e+1)%p.n];
   return -turn*((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1]);
 }
-// lattice -> screen. The point is in the places of the drag (else of the face under the pointer): from that face it is carried over
-// the edges to the face it lies on. Far: that face is out of sight
+// lattice -> screen. The point is in the places of the drag (else of the face under the pointer): from there it goes in a straight
+// line, over the edges, to the face it lies on. Far: that face is out of sight. (Past a corner of the solid the two ways round do not
+// meet, as there is less than a full turn of surface there: the marks are broken there, solidRing and drawMatches)
 function solidFrom(P,x,y){
   const out=[NaN,NaN];out.far=true;
-  const p=solidPlan();let f,q=[x,y];
-  if(solidCharted()){f=solid.chart.f;q=ap(inv(solid.chart.M),x,y);}
-  else{const h=solidHit(P,...(hover||[P.mx,P.my]))||solidHit(P,P.mx,P.my);if(!h)return out;f=h.tri.t.f;}
+  const p=solidPlan();let f,q=[x,y],o;
+  const c=solid.chart;
+  if(solidCharted()&&c.last){f=c.f;const Mi=inv(c.M);q=ap(Mi,x,y);o=ap(Mi,...c.last);}
+  else{const h=solidHit(P,...(hover||[P.mx,P.my]))||solidHit(P,P.mx,P.my);if(!h)return out;f=h.tri.t.f;
+    const w=h.w.map(v=>Math.max(0,v)),sum=w[0]+w[1]+w[2],L=h.tri.t.L;o=[0,1].map(k=>(w[0]*L[0][k]+w[1]*L[1][k]+w[2]*L[2][k])/sum);}
   for(let i=0;i<8;i++){
-    let worst=1e-6,e=-1;for(let k=0;k<p.n;k++){const d=solidBeyond(p,f,k,q);if(d>worst){worst=d;e=k;}}
-    if(e<0)break;const l=p.links[f][e];q=ap(l.T,...q);f=l.g;
+    // the edge the line from o to q leaves the face by
+    let first=2,e=-1;for(let k=0;k<p.n;k++){const d=solidBeyond(p,f,k,q);if(d<=1e-6)continue;const d0=Math.min(0,solidBeyond(p,f,k,o)),t=d0/(d0-d);if(t<first){first=t;e=k;}}
+    if(e<0)break;const l=p.links[f][e];o=ap(l.T,o[0]+(q[0]-o[0])*first,o[1]+(q[1]-o[1])*first);q=ap(l.T,...q);f=l.g;
   }
   let best=null,bm=-1e-6;
   for(const tri of solidMesh(p))if(tri.f===f){const w=solidBary(...tri.L,...q),m=Math.min(...w);if(m>=bm){bm=m;best={tri,w};}}
@@ -4730,9 +4737,9 @@ function solidTexture(g,p,px,opts,dpr,only,into){
   gl.bindTexture(gl.TEXTURE_2D_ARRAY,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
   if(!into)gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.floor(Math.log2(Math.max(w,h)))+1,gl.RGBA8,w,h,nf);
   for(let f=0;f<nf;f++){if(only&&!only.has(f))continue;solidPaintFace(cvs,p,f,px,opts,dpr);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,f,w,h,1,gl.RGBA,gl.UNSIGNED_BYTE,cvs);}
-  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  if(!only)gl.generateMipmap(gl.TEXTURE_2D_ARRAY);   // (while drawing the pictures are about the size of the faces: none needed)
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,only?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   if(g.an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,g.an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(g.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   cvs.width=cvs.height=1;
   return {tex,px,w,h,p};
@@ -4821,7 +4828,7 @@ document.querySelectorAll('[data-spsolid]').forEach(b=>{b.title=SOLID_TIPS[b.dat
 // Solid was asked for (or left) because nothing fitted, and now something does: go to it. Choosing another kind in between forgets the wish (spKind)
 function solidBack(){if(!spiral.on||!solid.none||!solidAny())return;spKind('solid');spiralSync();redraw();}
 // Not yet on a solid: Curves, Select, Text, Follow the thread and photos. Picking one says so; a press with it turns the solid
-const SOLID_FLAT_TOOLS='[data-st=curve],[data-tool=curve],[data-paint=select],[data-paint=text],[data-paint=thread],#photoBtn';
+const SOLID_FLAT_TOOLS='[data-st=curve],[data-pst=curve],[data-tool=curve],[data-paint=select],[data-paint=text],[data-paint=thread],#photoBtn';
 const SOLID_FLAT_SAY='That one works on the flat pattern only: go back to it first.';
 const solidRefused=()=>tool==='curve'||tool==='paint'&&(paintTool==='select'||paintTool==='text');
 document.addEventListener('click',e=>{if(document.body.hasAttribute('data-solid')&&!document.body.dataset.aper&&e.target.closest(SOLID_FLAT_TOOLS))say(SOLID_FLAT_SAY);});
@@ -4829,6 +4836,12 @@ document.addEventListener('click',e=>{if(document.body.hasAttribute('data-solid'
 function solidOutside(at){
   if(solidRefused())return true;
   const P=spPar(),h=P.solid?solidHit(P,...at):null;return !(h&&h.inside);
+}
+// a circle of radius r (a flat window's pixels) round lattice point g, bent over the faces; broken where it cannot be drawn
+function solidRing(path,g,M,det,r){
+  let last=null;
+  for(let i=0;i<=64;i++){const t=i*Math.PI/32,x=r*Math.cos(t),y=r*Math.sin(t),q=spiralFrom(g[0]+(M.d*x-M.c*y)/det,g[1]+(-M.b*x+M.a*y)/det);
+    if(q.far){last=null;continue;}if(last&&Math.hypot(q[0]-last[0],q[1]-last[1])<Math.max(12,r*0.3))path.lineTo(q[0],q[1]);else path.moveTo(q[0],q[1]);last=q;}
 }
 // the marks on a solid: the edge that must match (Push, Grow, Carve), the brush ring and the corners so far, bent over the faces
 function solidOverlay(c,W,H){
@@ -4840,9 +4853,7 @@ function solidOverlay(c,W,H){
   if(!SCULPT[tool])return;
   if(guides&&!drag)drawMatches(c,M,hover);
   const r=tool==='push'?pushRadius(M):(bv()-0.5)*M.s+M.s/2,g=toGrid(...hover),det=M.a*M.d-M.b*M.c,path=new Path2D();
-  let pen=false;
-  for(let i=0;i<=48;i++){const t=i*Math.PI/24,x=r*Math.cos(t),y=r*Math.sin(t),q=spiralFrom(g[0]+(M.d*x-M.c*y)/det,g[1]+(-M.b*x+M.a*y)/det);
-    if(q.far){pen=false;continue;}if(pen)path.lineTo(q[0],q[1]);else path.moveTo(q[0],q[1]);pen=true;}
+  solidRing(path,g,M,det,r);
   c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=3;c.stroke(path);c.setLineDash([5,4]);c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke(path);c.setLineDash([]);
 }
 $('spNoneGo').onclick=()=>{popOpen('repeat',true);};
@@ -9756,7 +9767,7 @@ function drawMatches(c,M,at){
     const other=line(comp(t,inv(side.nb.t))),mid=a=>a[a.length>>1];
     if(Math.hypot(mid(other)[0]-mid(own)[0],mid(other)[1]-mid(own)[1])>1)lines.push(other);
   }
-  const stroke=(l,w,col)=>{c.beginPath();l.forEach((q,i)=>i&&!l[i-1].far?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.lineWidth=w;c.strokeStyle=col;c.stroke();};
+  const stroke=(l,w,col)=>{c.beginPath();l.forEach((q,i)=>i&&!l[i-1].far&&!(spiralOn()&&spiral.kind==='solid'&&Math.hypot(q[0]-l[i-1][0],q[1]-l[i-1][1])>60)?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.lineWidth=w;c.strokeStyle=col;c.stroke();};
   c.lineCap=c.lineJoin='round';
   for(const m of marks.mirrors){const a=PT(M,...ap(t,...m[0])),b=PT(M,...ap(t,...m[1])),ab=spiralOn()?spLine(ap(t,...m[0]),ap(t,...m[1])):[a,b];c.setLineDash([7,6]);stroke(ab,3.5,'rgba(0,0,0,.55)');stroke(ab,1.6,'#fff');c.setLineDash([]);}
   for(const l of lines){
@@ -11978,8 +11989,9 @@ function paintCursor1(c,M,W,H){
   // (the ball: the ring is a circle in the tangent window, drawn where it lies on the ball, so it squashes towards the rim)
   const ring=(p,rad)=>{
     if(spBallOn()&&!sizing&&!(spiral.kind==='disc'&&rad<0.1*spPar().sc)){const g0=toGrid(...at),det=M.a*M.d-M.b*M.c;
-      for(let i=0;i<=48;i++){const t=i*Math.PI/24,x=rad*Math.cos(t),y=rad*Math.sin(t),q=spiralFrom(g0[0]+(M.d*x-M.c*y)/det,g0[1]+(-M.b*x+M.a*y)/det);i&&!q.far?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);}
-      if(spiral.kind!=='solid')p.closePath();return;}
+      if(spiral.kind==='solid'){solidRing(p,g0,M,det,rad);return;}
+      for(let i=0;i<=48;i++){const t=i*Math.PI/24,x=rad*Math.cos(t),y=rad*Math.sin(t),q=spiralFrom(g0[0]+(M.d*x-M.c*y)/det,g0[1]+(-M.b*x+M.a*y)/det);i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);}
+      p.closePath();return;}
     p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};
   const look=(p,dash,a)=>{c.setLineDash([]);c.strokeStyle=`rgba(0,0,0,${0.45*a})`;c.lineWidth=3;c.stroke(p);
     c.setLineDash(dash);c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.5;c.stroke(p);c.setLineDash([]);};
@@ -15753,7 +15765,7 @@ repSync();syncPopBtns();showRecent();
 let eraseBack='pencil';
 function rightClick(at,aperiodic){
   if(aperiodic?!aperDoodling():$('morph').checked)return;
-  if(!aperiodic&&spiralOn()&&spiral.kind==='solid')return;   // (07c) a solid is for looking
+  if(!aperiodic&&spiralOn()&&spiral.kind==='solid')return;   // (07c) right click: not yet on a solid
   if(!aperiodic&&tool==='curve'){curveFlip(at);return;}
   if(!aperiodic&&(tool==='add'||tool==='remove')){const t=tool==='add'?'remove':'add';setTool(t);say(t==='add'?'Grow':'Carve');redraw();return;}
   if(!aperiodic&&tool!=='paint')return;

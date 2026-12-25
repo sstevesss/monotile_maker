@@ -124,7 +124,7 @@ function spPar(ov){
   spFix();
   if(!ov&&spiral.on&&(spiral.kind==='disc'||spiral.kind==='solid'||spStrip())&&(!spFlat||spFlat.S!==tileMeta))spFitSync(true);   // (a design opened while the Disc, or a strip's ring, is on opens fitted too)
   const strip=spStrip(),cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W*(strip&&spiral.sIn?-1:1),v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',sol=spiral.kind==='solid',fr0=ov?null:spFree(),fr=fr0&&(disc||sol||strip||fr0.phone)?fr0:null,R=fr&&(ball||disc||sol||strip)?Math.min(cw/2-((strip||sol)&&fr.phone&&cw<ch?40:0),fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null,
+  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',sol=spiral.kind==='solid',fr0=ov?null:spFree(),fr=fr0&&(disc||sol||strip||fr0.phone)?fr0:null,R=fr&&(ball||disc||sol||strip)?Math.min(cw/2-((strip||sol)&&fr.phone&&cw<ch?sol?60:40:0),fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null,
     k=[V[1]/SP_TURN,-V[0]/SP_TURN],det=B.a*B.d-B.b*B.c;
   // the height in the lattice where the angle's row lies at distance 1 (q units); a strip puts spiral.rimT on the circle at SP_RIM_AT
   let midY=S.N/2;
@@ -148,8 +148,10 @@ function spFree(){
   const bar=$('spBar');if(!spiral.on||bar.hidden)return null;
   const phone=matchMedia('(max-width:700px),(max-height:500px)').matches;
   // (on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
-  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone,spStrip()].join();
-  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?62:176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
+  // (a solid has its tool's settings bar above it: on a phone held sideways it starts below that bar)
+  let under=0;if(phone&&spiral.kind==='solid')for(const id of ['sculptBar','paintBar']){const e=$(id),b=e.getBoundingClientRect();if(!e.hidden&&b.height&&b.top<innerHeight/2)under=Math.max(under,Math.round(b.bottom)+2);}
+  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone,spStrip(),under].join();
+  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?Math.max(62,under):176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
   return spFreeVal;
 }
 addEventListener('resize',()=>{spFreeKey=null;});

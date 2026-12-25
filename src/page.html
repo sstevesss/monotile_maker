@@ -81,9 +81,10 @@ body.folded-panel #viewPill{right:12px}
 @media (max-width:700px),(max-height:500px){#spBar .spTxt{display:none}#spKind button{padding:6px 0;min-width:44px;justify-content:center;gap:0}#spOff{order:0;min-width:44px;padding:6px 0}#spOff .spX{display:block;margin:auto}#spKind{order:0}#spSolids{order:2}#spNone{order:3}#spBar .spStep{order:2}}
 @media (max-width:700px){#spBar .spBreak{display:block;flex-basis:100%;height:0;order:1}#spBar{gap:4px 10px}}   /* (the Whole pattern button of the view pill is the way out where it shows) */
 /* a solid (07c): what cannot be used on it yet is faint (Curves, Select, Text, the thread, photos) */
-body[data-solid]:not([data-aper]) :is([data-st=curve],[data-tool=curve],[data-paint=select],[data-paint=text],[data-paint=thread],#photoBtn){opacity:.38}body[data-solid]:not([data-aper]) :is(#cBar,#photoBar){display:none!important}
+body[data-solid]:not([data-aper]) :is([data-st=curve],[data-pst=curve],[data-tool=curve],[data-paint=select],[data-paint=text],[data-paint=thread],#photoBtn){opacity:.38}body[data-solid]:not([data-aper]) :is(#cBar,#photoBar){display:none!important}
 @media (max-height:500px) and (max-width:700px){body[data-solid] #spBar{bottom:78px;max-width:calc(100vw - 150px);gap:2px 8px}}
-@media (max-height:500px) and (min-width:701px){body[data-solid] #spBar{left:calc(50% + 43px);max-width:calc(100vw - 102px);gap:4px 6px}body[data-solid] #spBar .spLbl{display:none}}
+@media (max-height:500px) and (min-width:701px){body[data-solid] #spBar{left:calc(50% + 43px);max-width:calc(100vw - 102px);gap:4px 6px}body[data-solid] #spBar .spLbl{display:none}
+  body[data-solid]:not([data-aper]) :is(#sculptBar,#paintBar){flex-wrap:nowrap;overflow-x:auto;max-width:calc(100% - 164px)}body[data-solid] :is(#sculptBar,#paintBar) p{display:none}}   /* (one line, so the solid has room under it) */
 h3{margin:6px 0 -4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
 .sl{display:grid;grid-template-columns:1fr 70px;gap:2px 8px;align-items:center;font-size:13px}
 .sl span{grid-column:1/3}.sl input{width:100%;box-sizing:border-box;min-width:0}

@@ -81,7 +81,7 @@ function drawMatches(c,M,at){
     const other=line(comp(t,inv(side.nb.t))),mid=a=>a[a.length>>1];
     if(Math.hypot(mid(other)[0]-mid(own)[0],mid(other)[1]-mid(own)[1])>1)lines.push(other);
   }
-  const stroke=(l,w,col)=>{c.beginPath();l.forEach((q,i)=>i&&!l[i-1].far?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.lineWidth=w;c.strokeStyle=col;c.stroke();};
+  const stroke=(l,w,col)=>{c.beginPath();l.forEach((q,i)=>i&&!l[i-1].far&&!(spiralOn()&&spiral.kind==='solid'&&Math.hypot(q[0]-l[i-1][0],q[1]-l[i-1][1])>60)?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.lineWidth=w;c.strokeStyle=col;c.stroke();};
   c.lineCap=c.lineJoin='round';
   for(const m of marks.mirrors){const a=PT(M,...ap(t,...m[0])),b=PT(M,...ap(t,...m[1])),ab=spiralOn()?spLine(ap(t,...m[0]),ap(t,...m[1])):[a,b];c.setLineDash([7,6]);stroke(ab,3.5,'rgba(0,0,0,.55)');stroke(ab,1.6,'#fff');c.setLineDash([]);}
   for(const l of lines){

@@ -1174,6 +1174,16 @@ A sixth kind in the Curved bar, `solid`: the pattern round a tetrahedron, cube, 
 - **Checks**: parts `solid view ...`: every kind round every solid (edges by `ownerAt`, tile areas, colours by the drawn copies, misses), sculpted tiles, pixels and turning, kept and saved and bar and phones.
 - **Weak**: no drawing on a solid; on a slanted or stretched pattern two tiles touching only at a corner may share a colour; without a graphics card a turn is about 17 ms a frame (the Ball about 31); not tried on a graphics card or a real phone.
 
+## Phase 23 step 2: draw and sculpt on the solid (2026-12-25, not pushed; plan `reviews/23-solids-step2-plan.md`; mostly `07c-solid.js`)
+A press **on** the solid uses the tool in hand; beside it, the Pan tool or two fingers turn it (`solidOutside`, through `spBallOutside`). Where step 1 below says "looking only", this replaces it. Design, files and Undo are unchanged.
+- **Work**: Push, Grow, Carve, brush, eraser, vine and pattern brushes, spray, line and shapes, Corners, Fill, Pick, Stamp. **Not yet** (faint, `SOLID_FLAT_TOOLS`, a press turns the solid): Curves, Select, Text, the thread, photos; right click, long press, gradient handles (`gradEditable`), brush ghosts (there were none to give: `spInstances` is empty).
+- **The chart of a drag** (`solid.chart={f,M,last}`, `solidBegin`, `solidChart`): a drag keeps the lattice places of the face pressed. Over an edge with link `{g,T}` the map becomes `M∘inv(T)`; a face that is no neighbour goes by the shortest ways, the one landing nearest the last point. `toGrid` uses it while `drag` is on or Corners are being placed; hovering uses the face's own places.
+- **The way back** (`solidFrom`): a straight line from the chart's last point (else the point under the pointer) to the asked point, over the edges. So overlays bend over the faces. Past a corner of the solid the two ways round do not meet (under a full turn of surface), so rings are broken there (`solidRing`).
+- **Marks** (`solidOverlay`, from `draw`): matching edge, mirror lines and turn points of the hovered tile, brush and push rings, Corners.
+- **Speed**: while a tool is drawing, `solidPlan` keeps the tiles and colours (worked out again on letting go), and only the faces in sight are painted again, a step smaller and without mipmaps (`solidTexture` `only`, `into`). Software graphics, 1280x800, median ms a drag frame: cube 21, tetrahedron 30-46, icosahedron 46-60; most of it is one `render` a face (about 3 ms each). Not measured on a graphics card.
+- **Room**: the settings bars show again. Upright phones make the solid narrower (clear of the side sliders); sideways phones put the bar on one line (scrolls) and the solid under it, about 115 px across.
+- Checks: part `solid view, drawing`.
+
 ## Phase 24: the first-time tour (plan `reviews/24-tour-plan.md`; file `41-tour.js`; `#tourCard`, `#tourDim`)
 - **Way in**: the welcome note (`#hello`): Show me round, No thanks, Show starter designs. Again: menu `data-menu=tour`, phone Menu `data-cmd=tour`, command `tour`. No new storage (`monotile-hello` as before).
 - **State**: `var tour` (null when none): `step` 1-4, `phase`, `rect` (the hole), `el` (the lit control), `snap` (the tile as the phase began). `tourView()` is the one table of what shows.
