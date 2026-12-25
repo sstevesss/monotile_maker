@@ -52,9 +52,9 @@ pattern's turning points. Four colours have always been enough. Designs that onl
 ### Step 2: draw and sculpt on it (M)
 - The four doors in `07b` (to the lattice, from the lattice, flat window, nearest copy) answer per face: `spiralToGrid`, `spFromP`, `spiralWin`, `spNear`. A drag keeps the flat window of the face it began on. An outline or line crossing an edge bends there, so `spLine` splits at the edge.
 - Risks: marks and handles near an edge; strokes over a corner; **drawing speed on 20 faces** (Cogwheels and Snowflakes above were 4 to 7 times slower than the Ball's picture). Draw only faces in sight, and smaller during a drag, as the Disc does. Measure first.
-### Step 3: paper kit (S-M): NOT to be built until the owner says so
+### Step 3: paper kit (S-M): agreed by the owner 2026-12-25, after step 1 has been tried
 - The owner, 2026-12-25: "Step 3 in the plan is dubious due to the regular lack of straight enough edges on custom tiles to place reliable tabs on them ... everything else sounds good though".
-- Answer given: the sheet is cut along the **solid's** edges, always straight, with the pattern printed across them (`mockups/solids/cut-out-sheet.jpg`: cube 7 tabs, icosahedron 11). No tab touches a tile's outline, unlike Wrap it. Waiting for the owner's word.
+- Answer given: the sheet is cut along the **solid's** edges, always straight, with the pattern printed across them (`mockups/solids/cut-out-sheet.jpg`: cube 7 tabs, icosahedron 11). No tab touches a tile's outline, unlike Wrap it. The owner, 2026-12-25: "That 100% settles 3 for me".
 - The solid unfolded: cut lines, dotted folds, glue tabs.
 - By simple sums, before leaving room for tabs, one A4 sheet holds a cube of about 6 cm, a tetrahedron of about 9 cm or an icosahedron of about 5 cm edge.
 - Shares page sizes, tabs and the PDF writer with phase 22. One paper test by the owner.
