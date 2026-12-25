@@ -8631,6 +8631,8 @@ function textTakesInk(c){
 // while typing: the box of the words, dashed, and a faint "Your words" before there are any (draw, 07: over the picture)
 function textOverlay(c,M){
   const t=textEdit;if(!t)return;
+  // WORKAROUND: drawing notices here that the design was replaced under the words, and closes the box a moment later. Proper fix: whatever
+  // replaces the design closes the words first. Not done: about a dozen ways in, and no known fault (reviews/R5-workarounds.md, 5).
   if(S.art!==t.art||tool!=='paint'){setTimeout(()=>textDone(false),0);return;}
   const g=t.g||textNow(TEXT_PLACEHOLDER);if(!g)return;
   const Bi=invA(Bm()),o=ap(t.h,...g.o),lin=v=>linOf(t.h,linOf(Bi,v)),a=lin([g.F[0],g.F[1]]),b=lin([g.F[2],g.F[3]]);
@@ -13761,7 +13763,9 @@ const aper=(()=>{
       const v=mulT([k,0,0,k,0,0],mulT(m,q.t));return {q,v,as:{a:v[0],b:v[1],c:v[2],d:v[3],e:v[4],f:v[5]}};});
     for(const {q,as,v} of places){const c=fill(q);let g=groups.get(c);if(!g)groups.set(c,g=new Path2D());if(!clip||hits(q.k,v))g.addPath(paths[q.k],as);}
     for(const [c,g] of groups){a.fillStyle=c;a.fill(g);}
-    // a hairline in the fill colour hides the seams between neighbours
+    // WORKAROUND: a hairline in the fill colour hides the seams between neighbours (outlines off), and softens the edges by half a dot.
+    // Proper fix: add the fills ('lighter', as render in 07 does). Not done: 5 to 12 ms more a redraw without a graphics card. See
+    // reviews/R5-workarounds.md, 1: exact at rest and in saved pictures, this only while moving. The owner's choice.
     // lines one screen pixel wide or less are far quicker to draw, so use those when tiles are small
     a.lineJoin='round';a.lineWidth=s<14?1:lines?Math.max(1,k):0.8*k;
     for(const [c,g] of groups){a.strokeStyle=lines?'#15161c':c;a.stroke(g);}

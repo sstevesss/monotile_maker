@@ -292,6 +292,8 @@ function textTakesInk(c){
 // while typing: the box of the words, dashed, and a faint "Your words" before there are any (draw, 07: over the picture)
 function textOverlay(c,M){
   const t=textEdit;if(!t)return;
+  // WORKAROUND: drawing notices here that the design was replaced under the words, and closes the box a moment later. Proper fix: whatever
+  // replaces the design closes the words first. Not done: about a dozen ways in, and no known fault (reviews/R5-workarounds.md, 5).
   if(S.art!==t.art||tool!=='paint'){setTimeout(()=>textDone(false),0);return;}
   const g=t.g||textNow(TEXT_PLACEHOLDER);if(!g)return;
   const Bi=invA(Bm()),o=ap(t.h,...g.o),lin=v=>linOf(t.h,linOf(Bi,v)),a=lin([g.F[0],g.F[1]]),b=lin([g.F[2],g.F[3]]);

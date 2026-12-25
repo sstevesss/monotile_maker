@@ -1187,4 +1187,6 @@ Spectre also needs a finer thinned outline there (`lighter(x,0.35/(s*k))` leaves
 - **`dragNoClick(el)`** (28): call it as a drag inside `el` ends; the one click that follows is dropped, a new `pointerdown` clears it. No waiting times.
 - **`galleryRename`** (30) waits for `galleryBusy` and reads the entry again, so a name never puts an older copy back. `lookNameIt` (28h) waits too, as an id exists before its entry is written.
 - **`bwCan`** (17e) grows only into wall pixels.
-- Checks: part `workarounds replaced`.
+- Checks: part `workarounds replaced`. Full run 2026-12-25 in the cloud: 2,733 passed; the two phone card-name checks fail there on `main` too (fonts). "Too big for the autosave" fails now and then there: after a reload the test
+  browser sometimes has no localStorage at all (3 of 12 tries here, 2 of 12 on `main`).
+- Two comments carry `WORKAROUND:` now (27b, 08l); the other leftovers are in the list only, as their files were in other threads' hands.
