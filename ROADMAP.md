@@ -126,7 +126,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | I16 | Gradients easier to colour: picking a colour for an end did not take; a clear way to colour the end you picked (see "Added 2026-12-21" below) | S | Added 2026-12-21 (owner). **Built and pushed 2026-12-21** (owner tried it in Firefox: "looks great"; second try after the owner's video: the colour field and lightness bar now count too; reproduced: after a fill a palette colour changed the box but not the drawing, and the end handles did not highlight a colour; now they do, with a ring, a "Colours you choose go to" line and Choose colour; CODE-NOTES "I16") |
 | I16b | Gradients opened again: an older gradient gets its handles and colours back (double-click it with Select, or Edit gradient on the Select bar), edited where it lies | S | Owner 2026-12-21: "can we ever click off a gradient then reclick it to edit it as if it were freshly created again?" Built and pushed 2026-12-21 (CODE-NOTES "I16b"). A double-click with Fill was left out: its first click already makes a new fill |
 | 22 | Bauble kit: the Ball view saved as a flat cut-and-fold sheet (see "Added 2026-12-21" below) | M-L, research first | Added 2026-12-21 (owner). Not started. Later: after phase 21 |
-| 23 | Platonic solids: the Ball view's idea on a tetrahedron, cube, octahedron, dodecahedron and icosahedron (see "Added 2026-12-22" below) | M-L, scope first | Added 2026-12-22 (owner). Not started. Alongside phase 22 (owner agreed 2026-12-23) |
+| 23 | Platonic solids: the Ball view's idea on a tetrahedron, cube, octahedron, dodecahedron and icosahedron (see "Added 2026-12-22" below) | M-L, scope first | Added 2026-12-22 (owner). Scoped 2026-12-25 (`reviews/23-solids-plan.md`); the owner agreed to all three steps. Step 1 (look, turn, save a picture) live since 2026-12-25 (owner: "Yes, continue"). Left: step 2 draw on it, step 3 paper kit. Alongside phase 22 (owner agreed 2026-12-23) |
 | 24 | First-time tour: a short walk through a few features, one lit-up button at a time (see "Added 2026-12-23" below) | M | Added 2026-12-23 (owner). Built and pushed 2026-12-24 |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
@@ -298,6 +298,7 @@ Owner: "put a plan in to review lightning method for all possible applications i
 - Ten places judged one by one. Best hopes: Circle Limit in any shape, and disc arrangements our short formula cannot reach. Also looked at: paint that follows the tile, the ball and solids, bending photos.
 - It includes a fair race against averaging (the Neandertal method) on the same heart and cat. No app code changes.
 ### Phase 23: Platonic solids (M-L, scope first)
+**Scope step done 2026-12-25: all five solids work. Plan, table of kinds and numbers: `reviews/23-solids-plan.md`.** Step 1 (look, turn, save a picture) built and live 2026-12-25: CODE-NOTES "Phase 23 step 1".
 Owner: "new idea to add to roadmap, ball mode but with platonic solids".
 - The idea: beside Ball in the Curved view, the pattern wrapped on one of the five solids, to turn round, draw on and save as a picture.
 - **First thoughts (Claude, not checked yet).** Faces are flat, so tiles need not stretch as they do on the ball; the question is whether the pattern joins up over the edges and round the corners.
@@ -329,7 +330,7 @@ Planner's notes (suggestions, to settle in the plan):
 ## Added 2026-12-25 (owner)
 ### Three repairs from the second maths search (S each)
 Owner: "Have a thread get to work on the repairs, and another doing a round 2 search as i want to be confident we've trawled for all we can".
-**Built 2026-12-25 in the cloud, on a branch; not on `main`, waiting for the owner to try.** Smooth step keeps two tiles their size; share links about 40% shorter; Neon, Metallic and soft edges on iPhone and iPad. CODE-NOTES "Three repairs from the second maths search". Not tested: a real iPhone.
+**Built 2026-12-25 on branch `claude/project-thread-jsyd3e`; the owner said yes to going live, then paused all development before the last full checks. Not on `main` yet (see HANDOVER.md).** Smooth step keeps two tiles their size; share links about 40% shorter; Neon, Metallic and soft edges on iPhone and iPad. CODE-NOTES "Three repairs from the second maths search". Not tested: a real iPhone.
 
 ## Chapter 2 (owner, 2026-12-19)
 - Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.

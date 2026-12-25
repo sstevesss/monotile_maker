@@ -5,7 +5,8 @@
 // exactly V = m whole repeats along the first side and n along the second. Two centres: w = log((q + c) / (q - c)) with c = 0.47.
 // Rings: n = 0. V must also be a repeat of the colours (spGood asks colour() itself), or a seam of clashing colours would show.
 // Not saved with the design; off after a reload. Function declarations, as 05 and 07 call them before this file runs.
-var spiral={on:false,kind:'one',m:6,n:2,wm:6,wn:2,dsz:0,dst:1,dv:null,dj:null,dcfg:null,cache:null,fixKey:null,o:[Math.cos(0.225),Math.sin(0.225),0,0],shade:true};
+var spiral={on:false,kind:'one',m:6,n:2,wm:6,wn:2,dsz:0,dst:1,dv:null,dj:null,dcfg:null,cache:null,fixKey:null,o:[Math.cos(0.225),Math.sin(0.225),0,0],shade:true,so:null,st2:null};
+const SP_SOLIDS=['tetra','cube','octa','icosa','dodeca'];   // (07c; here because 07b reads what is remembered before 07c runs)
 function spiralOn(){return !!(spiral&&spiral.on)&&!document.body.dataset.aper;}
 const SP_TURN=Math.PI*2;
 // --- which V are good: the colours must come back after V -----------------------------------------------------------------
@@ -83,16 +84,31 @@ function spFix(){
     if(spiral.fixKey===k&&t.lists.rings.some(p=>p[0]===spiral.m))return;
     const b=spSnap('rings',spiral.rt/w,0);spiral.m=spiral.wm=b?b[0]:t.PW;spiral.n=spiral.wn=0;spiral.fixKey=k;return;
   }
+  if(spiral.kind==='solid'){   // (07c) a design that fits no solid: the ball, with a line in the bar saying why
+    if(solidFix())return;
+    spiral.kind='ball';spiral.o=SP_O0.slice();spiral.fixKey=null;solid.none=true;setTimeout(spiralSync,0);
+  }
   const t=spTable(),k=spiral.kind+':'+t.PW+','+t.PH+','+G.W+','+G.H;
   if(spiral.fixKey===k&&t.lists[spiral.kind].some(p=>p[0]===spiral.m&&p[1]===spiral.n))return;
   const b=spSnap(spiral.kind,spiral.wm,spiral.wn);if(b){spiral.m=b[0];spiral.n=b[1];}spiral.fixKey=k;
 }
 function spKind(kind){
+  if(kind==='solid'){   // (07c) nothing fits: the kind stays, and the bar says why
+    if(!solidAny()){solid.none=true;return;}
+    solid.none=false;if(spiral.kind==='solid')return;
+    spiral.kind='solid';spiral.fixKey=null;solidFix();spiral.o=solidStart(spiral.so);if(spiral.on)solidEnter();return;
+  }
+  solid.none=false;
   if(kind===spiral.kind)return;
+  if(spiral.kind==='solid')spiral.o=SP_O0.slice();
   if(kind==='rings'){spiral.wm=spiral.m;spiral.wn=0;}else if(spiral.kind==='rings'){spiral.wm=spiral.m;spiral.wn=SP_WISH.one[1];}
   spiral.kind=kind;spiral.fixKey=null;spFix();
 }
 // one step of Arms (m) or Twist (n) through the good values only; dir is 1 or -1. Returns false when there is none that way
+function solidEnter(){
+  if(textEdit)textDone(true);sel=null;corners=null;cSel=null;
+  say('Drag to turn it. To draw, go back to the flat pattern.');
+}
 function spStep(which,dir){
   spFix();const l=spTable().lists[spiral.kind],i=which==='m'?0:1,j=1-i,cur=[spiral.m,spiral.n];
   const c=l.filter(p=>(p[i]-cur[i])*dir>0);if(!c.length)return false;
@@ -106,9 +122,9 @@ function spStep(which,dir){
 // ov: a picture to be saved, {cw, ch, f}: its size in pixels and f, how much bigger than the screen's own units it is (the same view, filled out to its shape)
 function spPar(ov){
   spFix();
-  if(!ov&&spiral.on&&(spiral.kind==='disc'||spStrip())&&(!spFlat||spFlat.S!==tileMeta))spFitSync(true);   // (a design opened while the Disc, or a strip's ring, is on opens fitted too)
+  if(!ov&&spiral.on&&(spiral.kind==='disc'||spiral.kind==='solid'||spStrip())&&(!spFlat||spFlat.S!==tileMeta))spFitSync(true);   // (a design opened while the Disc, or a strip's ring, is on opens fitted too)
   const strip=spStrip(),cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W*(strip&&spiral.sIn?-1:1),v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',fr0=ov?null:spFree(),fr=fr0&&(disc||strip||fr0.phone)?fr0:null,R=fr&&(ball||disc||strip)?Math.min(cw/2-(strip&&fr.phone&&cw<ch?40:0),fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null,
+  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',sol=spiral.kind==='solid',fr0=ov?null:spFree(),fr=fr0&&(disc||sol||strip||fr0.phone)?fr0:null,R=fr&&(ball||disc||sol||strip)?Math.min(cw/2-((strip||sol)&&fr.phone&&cw<ch?40:0),fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null,
     k=[V[1]/SP_TURN,-V[0]/SP_TURN],det=B.a*B.d-B.b*B.c;
   // the height in the lattice where the angle's row lies at distance 1 (q units); a strip puts spiral.rimT on the circle at SP_RIM_AT
   let midY=S.N/2;
@@ -116,7 +132,7 @@ function spPar(ov){
   const P={cw,ch,R,z,mx:cw/2+panX*pf,my:(fr?fr.cy:ch/2)+panY*pf,disc,D,dv:disc?spdView():null,phi:disc?D.phi0+val('rot')*Math.PI/180:0,k,B,det,Vl:[u,v],
     rot:val('rot')*Math.PI/180,two:spiral.kind==='two',c:0.47,mid:S.N/2,midY,strip,
     // the ball (18c): sc is the pixels of the ball's radius (R*0.92 so the whole ball shows at Fit), O its turn (3x3, rows), shade 1 or 0
-    ball,sc:R*z*(ball?SP_BALL_FIT:disc?SPD_FIT:1),O:ball?spMat():null,shade:spiral.shade===false?0:1};
+    ball,sc:R*z*(ball?SP_BALL_FIT:disc?SPD_FIT:sol?SOLID_FIT:1),solid:sol,O:ball||sol?spMat():null,shade:spiral.shade===false?0:1};
   if(strip&&ov){P.saved=true;
     // A saved picture of a strip's ring: at 100% the whole ring (tiles grown past the outer circle too) fills the picture, whatever its
     // shape; zoom and pan are followed from there (pan in the same proportion as on screen).
@@ -131,9 +147,9 @@ var spFreeKey=null,spFreeVal=null;
 function spFree(){
   const bar=$('spBar');if(!spiral.on||bar.hidden)return null;
   const phone=matchMedia('(max-width:700px),(max-height:500px)').matches;
-  // (on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
+  // (a solid has no options bar; else on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
   const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone,spStrip()].join();
-  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?62:176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
+  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?62:spiral.kind==='solid'?70:176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
   return spFreeVal;
 }
 addEventListener('resize',()=>{spFreeKey=null;});
@@ -170,12 +186,14 @@ function spBallFrom(P,a,b){
   const q=[NaN,NaN];q.far=true;return q;
 }
 // turning the ball with the pointer (arcball): the ball point taken hold of stays under the pointer
-function spBallOutside(at){const P=spPar();return !!(P.ball||P.disc)&&Math.hypot(at[0]-P.mx,at[1]-P.my)>P.sc;}
+function spBallOutside(at){if(spiral.kind==='solid')return true;const P=spPar();   // (a solid: every press turns it)
+  return !!(P.ball||P.disc)&&Math.hypot(at[0]-P.mx,at[1]-P.my)>P.sc;}
 function spBallVec(P,at){const qx=(at[0]-P.mx)/P.sc,qy=(at[1]-P.my)/P.sc,r2=qx*qx+qy*qy;
   if(r2<=1)return [qx,qy,Math.sqrt(1-r2)];const r=Math.sqrt(r2);return [qx/r,qy/r,0];}
-function spBallGrab(at){if(spiral.kind==='disc')return spdGrab(at);return {o0:spiral.o.slice(),s0:spBallVec(spPar(),at)};}
+function spBallGrab(at){if(spiral.kind==='disc')return spdGrab(at);if(spiral.kind==='solid')return solidGrab(at);return {o0:spiral.o.slice(),s0:spBallVec(spPar(),at)};}
 function spBallMove(g,at){
   if(spiral.kind==='disc')return spdMove(g,at);
+  if(spiral.kind==='solid')return solidMove(g,at);
   const s1=spBallVec(spPar(),at),s0=g.s0,d=s1[0]*s0[0]+s1[1]*s0[1]+s1[2]*s0[2];
   let qd=[1+d,s1[1]*s0[2]-s1[2]*s0[1],s1[2]*s0[0]-s1[0]*s0[2],s1[0]*s0[1]-s1[1]*s0[0]];   // turns s1 onto s0
   if(d<-0.999999)qd=[0,0,1,0];
@@ -183,9 +201,9 @@ function spBallMove(g,at){
   const q=[w*w2-x*x2-y*y2-z*z2,w*x2+x*w2+y*z2-z*y2,w*y2-x*z2+y*w2+z*x2,w*z2+x*y2-y*x2+z*w2],m=Math.hypot(...q);
   spiral.o=q.map(v=>v/m);
 }
-// (the name is older than the disc: true for the two kinds a press outside turns, or moves, the picture)
-function spBallOn(){return spiralOn()&&(spiral.kind==='ball'||spiral.kind==='disc');}
-function spBallReset(){spiral.o=SP_O0.slice();spdReset();}
+// (the name is older than the disc: true for the kinds a press outside turns, or moves, the picture; a solid: any press)
+function spBallOn(){return spiralOn()&&(spiral.kind==='ball'||spiral.kind==='disc'||spiral.kind==='solid');}
+function spBallReset(){spiral.o=spiral.kind==='solid'&&spiral.so?solidStart(spiral.so):SP_O0.slice();spdReset();}
 // screen point -> w = (a, b) and the derivative dw/dq (complex) of the logarithm there
 function spW(P,px,py){
   if(P.ball)return spWBall(P,px,py);
@@ -203,6 +221,7 @@ function spLat(P,w){
 // the angle jumps by one V along a ray, and a stroke once round the centre has to stay one piece
 function spiralToGrid(px,py){
   if(spiral.kind==='disc')return spdToGrid(px,py);   // (the disc is one continuous map: no whole-V shifts)
+  if(spiral.kind==='solid')return solidToGrid(px,py);
   const P=spPar();let L=spLat(P,spW(P,px,py));
   if(drag&&drag.from&&drag.kind!=='pan'&&drag.kind!=='size'){
     const ref=drag.sp||drag.from,V=P.Vl,j=Math.round(((ref[0]-L[0])*V[0]+(ref[1]-L[1])*V[1])/(V[0]*V[0]+V[1]*V[1]));
@@ -217,6 +236,7 @@ const SP_TILE_MIN=12;
 function spTileEdge(){return Math.sqrt(G.K/S.count*GRID.cellArea);}   // a tile's edge in cell edges
 function spInstances(){
   const P=spPar();
+  if(P.solid)return [];
   if(P.disc){   // the disc: the copies round the place of the pointer (a few tiles each way), when a tile there is big enough to be worth a mark
     const at=spdRefTmp||hover||spdRef(P),o=spdEval(P,at[0],at[1]),te=spTileEdge();
     if(te*spdCell(P,at[0],at[1])<SP_TILE_MIN)return [];
@@ -230,9 +250,10 @@ function spInstances(){
   const pad=G.W+G.H;return instancesBox(x0-pad,x1+pad,y0-pad,y1+pad);
 }
 // the size of a cell, in screen pixels, at a screen point (the ghost rings of the brush grow and shrink with it)
-function spCellFn(){const P=spPar();if(P.disc)return (x,y)=>spdCell(P,x,y);const kk=Math.hypot(P.k[0],P.k[1]);return (x,y)=>{const w=spW(P,x,y);return 1/(kk*Math.hypot(w.dr,w.di)/w.sc);};}
+function spCellFn(){const P=spPar();if(P.solid){const s=solidScreen().s;return ()=>s;}if(P.disc)return (x,y)=>spdCell(P,x,y);const kk=Math.hypot(P.k[0],P.k[1]);return (x,y)=>{const w=spW(P,x,y);return 1/(kk*Math.hypot(w.dr,w.di)/w.sc);};}
 // the place for putting things in the view: beside the centre, or the middle of the screen when the centre is panned well away
 function spViewMid(){const P=spPar(),sc=P.sc,mid=[P.cw/2,P.ch/2];
+  if(P.solid)return [P.mx,P.my];
   if(P.disc){const q=[P.mx+0.25*sc,P.my];P.dv.anchor=spdU(P,q);return q;}   // (new things are put beside the middle, and that is where the tools look for them)
   if(P.ball){   // the ball: its middle, or a little to the side when a pole is there
     const pole=y=>{const X=P.O[3]*y,Y=P.O[4]*y,Z=P.O[5]*y;return Z>0?[P.mx+X*sc,P.my+Y*sc]:null;};
@@ -255,6 +276,7 @@ function spPoint(P){const p=(drag&&drag.spAt)||hover||(P.disc?[P.mx+0.5*P.sc,P.m
 // reach, brushPx, drag.M and holding to straighten all work as they do on the flat view.
 function spiralScreen(){
   if(spiral.kind==='disc')return spdScreen();
+  if(spiral.kind==='solid')return solidScreen();
   const P=spPar();let pt=spPoint(P),w=spW(P,pt[0],pt[1]);
   if(!(w.dr*w.dr+w.di*w.di<1e12)){pt=[P.cw/2+P.R*0.6,P.ch/2];w=spW(P,pt[0],pt[1]);}
   return spTangent(P,pt,w,spLat(P,w));
@@ -279,6 +301,7 @@ function spTangentF(P,pt,fx,L){
 // spiralFrom, tangent window: spiralWin, whole-period shift: spNear), and draw their own shader.
 function spFromP(P,x,y){
   if(P.disc)return spdFrom(P,x,y);
+  if(P.solid)return solidFrom(P,x,y);
   const k=P.k,B=P.B,mx=x-P.mid,my=y-P.midY,fx=B.a*mx+B.c*my,fy=B.b*mx+B.d*my,k2=k[0]*k[0]+k[1]*k[1];
   const a=(fx*k[0]+fy*k[1])/k2,b=(fy*k[0]-fx*k[1])/k2-P.rot,sc=P.sc;
   if(P.ball)return spBallFrom(P,a,b);
@@ -293,12 +316,14 @@ function spiralFrom(x,y){return spFromP(spPar(),x,y);}
 function spNear(g,ref){
   if(!spiralOn())return g;
   if(spiral.kind==='disc')return spdNear(g,ref);
+  if(spiral.kind==='solid')return g;
   const P=spPar(),V=P.Vl,j=Math.round(((ref[0]-g[0])*V[0]+(ref[1]-g[1])*V[1])/(V[0]*V[0]+V[1]*V[1]));
   return j?[g[0]+j*V[0],g[1]+j*V[1]]:g;
 }
 // the flat window at lattice point c: the tangent map there, taking c to where c is drawn
 function spiralWin(c){
   if(spiral.kind==='disc')return spdWin(c);
+  if(spiral.kind==='solid'){const q=solidFrom(spPar(),c[0],c[1]);return solidScreen(q.far?null:q);}
   const P=spPar(),pt=spFromP(P,c[0],c[1]);let w=spW(P,pt[0],pt[1]);
   if(!(w.dr*w.dr+w.di*w.di<1e12)||!isFinite(pt[0]+pt[1])){const q=[P.cw/2+P.R*0.6,P.ch/2];w=spW(P,q[0],q[1]);return spTangent(P,q,w,spLat(P,w));}
   return spTangent(P,pt,w,c);
@@ -307,6 +332,7 @@ function spiralWin(c){
 function spLine(a,b,out){
   const P=spPar();if(P.disc)return spdLine(P,a,b,out);
   const pa=spFromP(P,a[0],a[1]),pb=spFromP(P,b[0],b[1]);out=out||[pa];
+  if(P.solid){out.push(pb);return out;}
   if(P.ball&&(pa.far||pb.far)){   // the ball: the part on the far side is left out, the line stops at the rim
     if(pa.far&&pb.far){out.push(pb);return out;}
     let lo=pa.far?b:a,hi=pa.far?a:b;   // lo near, hi far
@@ -344,7 +370,7 @@ function spPath(p,pts,close,cont){
   if(close&&n>1){const seg=spLine(pts[n-1],pts[0],dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
 }
 // what the drawn spiral depends on, for the finished-scene copy (07): not the pointer, which only moves the tangent
-function spiralKey(){const P=spPar();return ['sp',spiral.kind,spiral.m,spiral.n,P.strip,P.strip?spBg(P):0,P.Vl[0],P.midY,P.sc,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[]),...(P.disc?[P.phi,P.D.bk,P.D.J0[0],P.D.J0[1],...P.dv.A,...P.dv.Hm,...P.dv.Ht]:[])];}
+function spiralKey(){const P=spPar();if(P.solid)return ['sp','solid',spiral.so,solidSize().n,P.sc,P.mx,P.my,P.cw,P.ch,P.shade,spBg(P),...P.O];return ['sp',spiral.kind,spiral.m,spiral.n,P.strip,P.strip?spBg(P):0,P.Vl[0],P.midY,P.sc,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[]),...(P.disc?[P.phi,P.D.bk,P.D.J0[0],P.D.J0[1],...P.dv.A,...P.dv.Hm,...P.dv.Ht]:[])];}
 // --- drawing -----------------------------------------------------------------------------------------------------------
 // 1. One colour period (PW x PH whole repeats) is drawn flat by render() into an atlas canvas, in lattice coordinates (so its left
 //    edge matches its right and its top its bottom). 2. WebGL2 gets it as a repeating, mipmapped texture, and a fragment shader does
@@ -495,7 +521,7 @@ function spSetUp(g,P,w,h,dpr,ox,oy,row){
 // screen's atlas is not touched); the picture is drawn in tiles of at most 2048 a side, each worked out from its place in the whole
 // picture, so there are no seams whatever the size. null when the graphics card cannot. opts.lines: draw the grid lines (default: the Lines switch); opts.tile: the side of a tile (the checks use others).
 function spiralPicture(W,H,opts){
-  opts=opts||{};const g=spiralGL();if(!g)return null;
+  opts=opts||{};spFix();if(spiral.kind==='solid')return solidPicture(W,H,opts);const g=spiralGL();if(!g)return null;
   const gl=g.gl,f=Math.min(W,H)/Math.min(cv.clientWidth||W,cv.clientHeight||H),P=spPar({cw:W,ch:H,f}),T=spTable(),B=P.B;
   const side=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192),l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,row=spRowSpan(T),LH=row[1],
     cap=Math.min(side/(LW*l1),side/(LH*l2)),need=Math.max(spNeed(P,1),1),cellpx=Math.max(1,Math.min(cap,Math.ceil(need*1.25)));
@@ -517,6 +543,9 @@ function spiralPicture(W,H,opts){
   return out;
 }
 function spiralScene(W,H,dpr){
+  spFix();
+  if(spiral.kind==='solid')return solidScene(W,H,dpr);
+  if(solid.none&&solidAny())setTimeout(solidBack,0);   // (07c)
   const g=spiralGL();
   if(!g){spiralOff();say(spFailed?'The Curved view needs WebGL 2, and this browser or computer does not have it, so the flat view is back.':'The graphics card let go of the Curved view, so the flat view is back.');return false;}
   const {gl,U}=g,P=spPar(),T=spTable(),at=spiralAtlas(P,dpr),sc=g.soft?0.5:1,w=Math.max(1,Math.round(cv.width*sc)),h=Math.max(1,Math.round(cv.height*sc));
@@ -550,23 +579,31 @@ function spiralSet(on){
   single=false;sel=null;threadOff();panX=panY=0;spiral.on=true;
   // (the design's own memory if it was written for this kind of strip; else what was last there: the number of tiles is kept across kinds)
   spSwap();if(spStrip()){if(spiral.metaSym===G.sym&&tileMeta.spiral)spStripLoad(tileMeta.spiral);else spiral.rimT=null;}   // (a strip's ring as this design left it, else picked, and put in place)
-  spFix();spiralSync();redraw();
+  spFix();if(spiral.kind==='solid')solidEnter();spiralSync();redraw();
 }
 // a tool the view cannot do: say so and go back to the flat view (the tool is still chosen)
 function spiralNeedsFlat(){if(!spiralOn())return;spiral.on=false;spiralSync();say(SP_FLAT_NEEDED);}
 // the Disc and the Ball open fitted (whole between the bars, zoom 100%); the flat zoom and pan come back when you leave them
 var spFlat=null;
 function spFitSync(on){
-  const fit=on&&(spiral.kind==='disc'||spStrip());
+  const fit=on&&(spiral.kind==='disc'||spiral.kind==='solid'||spStrip());
   if(fit&&spFlat&&spFlat.S!==tileMeta)spFlat=null;   // (another design was opened while the Disc was on: its own flat zoom is kept and it opens fitted too)
   if(fit&&!spFlat){spFlat={z:val('zoom'),x:panX,y:panY,S:tileMeta};panX=panY=0;setSlider('zoom',32);}
   else if(!fit&&spFlat){const f=spFlat;spFlat=null;panX=f.x;panY=f.y;setSlider('zoom',f.z);}
 }
 function spiralSync(){
-  const on=!!spiral.on;$('spBar').hidden=!on;spFreeKey=null;spFitSync(on);
+  const on=!!spiral.on;$('spBar').hidden=!on;document.body.toggleAttribute('data-solid',on&&spiral.kind==='solid');spFreeKey=null;spFitSync(on);
   if(typeof viewSync==='function')viewSync();
-  if(!on){spSayPlace();spiralKeep();return;}
-  spFix();const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings',strip=spStrip();
+  if(!on){solid.none=false;if(cv.style.cursor==='grab'&&tool!=='pan'&&!spaceHeld)cv.style.cursor='crosshair';spSayPlace();spiralKeep();return;}
+  spFix();spFitSync(true);
+  if(spiral.kind==='solid'){   // (07c) shapes and Tiles instead of Arms and Twist
+    for(const id of ['spTwist','spSize','spStyle','spTops'])$(id).hidden=true;
+    for(const id of ['spKind','spInfo','spArms'])$(id).hidden=false;
+    document.querySelectorAll('[data-spkind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.spkind==='solid'));
+    solidBar();spSayPlace();spiralKeep();return;
+  }
+  $('spArms').title='';solidBar();
+  const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings',strip=spStrip();
   // a strip's ring: Tiles round, Tops and the way back; nothing else to choose
   for(const id of ['spKind','spInfo','spTops'])$(id).hidden=id==='spTops'?!strip:strip;
   $('spArmsL').textContent=strip?'Tiles round':'Arms';
@@ -589,6 +626,7 @@ function spiralSync(){
 // Neither is in Undo, links do not carry it and the My designs picture stays flat.
 const SP_STORE='monotile-spiral';
 var spApplying=false;
+const spQuat=q=>Array.isArray(q)&&q.length===4&&q.every(v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<=1.0001)&&Math.abs(Math.hypot(...q)-1)<0.01;
 // strictly: null for anything that is not a good kind with whole m and n in range (a bad value is ignored, the design still opens)
 function spiralRead(o,strip){
   if(!o||typeof o!=='object'||Array.isArray(o))return null;
@@ -596,19 +634,26 @@ function spiralRead(o,strip){
   if(strip){   // a strip: rings only, up to SP_RT_MAX repeats round, and in:1 for tops inside
     if(k!=='rings'||n!==0||!Number.isInteger(m)||m<1||m>SP_RT_MAX)return null;
     return {kind:k,m,n,on:o.on===true,...(o.in===1?{in:1}:{}),...(o.own===1?{own:1}:{})};}
+  if(k==='solid'){   // (07c) an unknown solid refuses the note; a bad turn or number of tiles is left out
+    if(!SP_SOLIDS.includes(o.so)||!Number.isInteger(m)||!Number.isInteger(n)||m<1||m>12||n<-12||n>12)return null;
+    const r={kind:k,m,n,on:o.on===true,so:o.so},q=o.o;
+    if(spQuat(q))r.o=q.slice();
+    if(Number.isInteger(o.ti)&&o.ti>=1&&o.ti<=240)r.ti=o.ti;
+    return r;
+  }
   if(!['one','two','rings','ball','disc'].includes(k)||!Number.isInteger(m)||!Number.isInteger(n)||m<1||m>12||n<-12||n>12)return null;
   if(k==='rings'?n!==0:n===0)return null;
   const r={kind:k,m,n,on:o.on===true},q=o.o;
   // the ball's turn: four numbers of a unit quaternion; anything else is left out (the usual tilt)
-  if(k==='ball'&&Array.isArray(q)&&q.length===4&&q.every(v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<=1.0001)&&Math.abs(Math.hypot(...q)-1)<0.01)r.o=q.slice();
+  if(k==='ball'&&spQuat(q))r.o=q.slice();
   // the disc: its size (a place in the list of sizes, 0 to 15) and style (1 or 2); anything else is left out (the first size, style 1)
   if(k==='disc'){if(Number.isInteger(o.sz)&&o.sz>=0&&o.sz<=15)r.sz=o.sz;if(o.st===1||o.st===2)r.st=o.st;}
   return r;
 }
-function spiralApply(r){spSwap();if(spStrip()){spStripLoad(r);return;}if(r.kind==='ball')spiral.o=r.o?r.o.slice():SP_O0.slice();if(r.kind==='disc'){spiral.dsz=r.sz||0;spiral.dst=r.st||1;spdReset();}spiral.kind=r.kind;spiral.wm=spiral.m=r.m;spiral.wn=spiral.n=r.n;spiral.fixKey=null;}
+function spiralApply(r){spSwap();if(spStrip()){spStripLoad(r);return;}if(r.kind==='ball')spiral.o=r.o?r.o.slice():SP_O0.slice();else if(r.kind==='solid'){spiral.so=r.so;spiral.st2=r.ti||null;spiral.o=r.o?r.o.slice():solidStart(r.so);}else if(spiral.kind==='solid')spiral.o=SP_O0.slice();if(r.kind==='disc'){spiral.dsz=r.sz||0;spiral.dst=r.st||1;spdReset();}spiral.kind=r.kind;spiral.wm=spiral.m=r.m;spiral.wn=spiral.n=r.n;spiral.fixKey=null;}
 try{const r=spiralRead(JSON.parse(localStorage.getItem(SP_STORE)));if(r)spiralApply(r);}catch(e){}
 // the extra of one kind that is kept: the ball's turn, rounded to 4 places (a unit quaternion)
-function spOwn(){return spStrip()?{...(spiral.sIn?{in:1}:{}),...(spiral.chosen?{own:1}:{})}:spiral.kind==='ball'?{o:spiral.o.map(v=>Math.round(v*1e4)/1e4)}:spiral.kind==='disc'?{sz:spiral.dsz|0,st:spiral.dst===2?2:1}:{};}
+function spOwn(){return spStrip()?{...(spiral.sIn?{in:1}:{}),...(spiral.chosen?{own:1}:{})}:spiral.kind==='solid'?{o:spiral.o.map(v=>Math.round(v*1e4)/1e4),so:spiral.so,...(spiral.st2?{ti:spiral.st2}:{})}:spiral.kind==='ball'?{o:spiral.o.map(v=>Math.round(v*1e4)/1e4)}:spiral.kind==='disc'?{sz:spiral.dsz|0,st:spiral.dst===2?2:1}:{};}
 // from spiralSync: what the view is now, kept for the device and for the design on screen
 function spiralKeep(){
   if(spApplying||aperOn())return;
@@ -625,12 +670,13 @@ function spiralOpen(r){
   if(aperOn())return;
   spiral.metaSym=G.sym;   // (whose ring the design's memory is: m repeats are not the same number of tiles in another kind of strip)
   if(!r){if(spStrip()){spSwap();spStripLoad(null);if(spiral.on){spFix();spiralSync();redraw();}}return;}   // (a strip opened with the ring on is put in place)
+  solid.none=false;   // (07c: a design with a view of its own does not go back to Solid)
   spApplying=true;
   try{spiralApply(r);if(r.on){if(spiral.on){spFix();spiralSync();redraw();}else spiralSet(true);}}   // (a design left flat never turns the view off: Two tiles and My designs open designs while it is on)
   finally{spApplying=false;}
 }
 document.querySelectorAll('[data-spkind]').forEach(b=>{b.onclick=()=>{spKind(b.dataset.spkind);spiralSync();redraw();};});
-[['spMm','m',-1],['spMp','m',1],['spNm','n',-1],['spNp','n',1]].forEach(([id,w,d])=>{$(id).onclick=()=>{spStep(w,d);spiralSync();redraw();};});
+[['spMm','m',-1],['spMp','m',1],['spNm','n',-1],['spNp','n',1]].forEach(([id,w,d])=>{$(id).onclick=()=>{if(spiral.kind==='solid'){if(w==='m')solidStep(d);}else spStep(w,d);spiralSync();redraw();};});
 $('spOff').onclick=()=>spiralSet(false);
 document.querySelectorAll('[data-sptops]').forEach(b=>{b.onclick=()=>{spTops(+b.dataset.sptops);spiralSync();redraw();};});
 document.querySelector('[data-sptops="0"]').title='The tops of the tiles point away from the middle of the ring';document.querySelector('[data-sptops="1"]').title='The tops of the tiles point to the middle of the ring (turned round, not mirrored)';
@@ -640,6 +686,7 @@ document.querySelectorAll('[data-spstyle]').forEach(b=>{b.onclick=()=>{spiral.ds
 Object.assign(document.querySelector('[data-spkind=one]'),{title:'The pattern winds round one point in the middle'});
 Object.assign(document.querySelector('[data-spkind=two]'),{title:'The pattern flows from one point to another, like the lines round two magnets'});
 Object.assign(document.querySelector('[data-spkind=ball]'),{title:'The pattern is wrapped round a ball. Drag outside the ball (or use the Pan tool) to turn it'});
+Object.assign(document.querySelector('[data-spkind=solid]'),{title:'The pattern is wrapped round a cube or another solid with flat faces. Drag to turn it'});
 Object.assign(document.querySelector('[data-spkind=disc]'),{title:'The pattern is folded into a round disc whose tiles get smaller towards the edge, like the prints of Escher. Drag outside the disc (or use the Pan tool) to move around in it'});
 $('spSm').title='Fewer, bigger tiles in the disc';$('spSp').title='More, smaller tiles in the disc';
 document.querySelector('[data-spstyle="1"]').title='Many tiles meet in the middle, in a flower shape';document.querySelector('[data-spstyle="2"]').title='The same number of tiles meet everywhere';

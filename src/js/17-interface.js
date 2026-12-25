@@ -301,6 +301,7 @@ cv.onpointermove=e=>{
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
   if(drag&&drag.kind==='pan'&&drag.ball){spBallMove(drag.ball,hover);redraw();return;}
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
+  if(spiralOn()&&spiral.kind==='solid'){cv.style.cursor='grab';return;}   // (07c) nothing to point at on a solid
   if(drag&&drag.kind==='size'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(drag.p0*Math.exp((hover[0]-drag.x)/120)*100)/100)));redraw();return;}
   if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
   if(!drag&&tool==='curve')curveHover(hover);
@@ -336,7 +337,7 @@ cv.onpointerleave=()=>{hover=null;cAdd=null;redrawHover();};
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();}); // no auto-scroll on middle click
 // zoom so that lattice point g ends up at screen point at (the point under the fingers or the mouse stays put)
 function zoomAt(z,g,at,base){
-  if(spiralOn()&&spiral.kind==='disc'){setSlider('zoom',z);return;}   // the disc: plain size about the middle
+  if(spiralOn()&&(spiral.kind==='disc'||spiral.kind==='solid')){setSlider('zoom',z);return;}   // the disc and the solids: plain size about the middle
   if(spiralOn()){  // the Spiral view (07b): a plain magnification about the point under the pointer, which keeps it where it is
     const z0=base?base.z:val('zoom'),a0=base?base.m0:at;setSlider('zoom',z);const k=val('zoom')/z0,mx=cv.clientWidth/2+panX,my=cv.clientHeight/2+panY;
     panX=at[0]+(mx-a0[0])*k-cv.clientWidth/2;panY=at[1]+(my-a0[1])*k-cv.clientHeight/2;return;}

@@ -12452,7 +12452,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         check(f"at 1300 wide with {kind}, the Spiral bar and the view pill (One tile, Whole pattern, Spiral) do not touch", apart(bar, pill), [bar, pill])
     check("at 1300 wide the bar has no second Flat view button (the view pill's Whole pattern is the way out)", wide.evaluate("getComputedStyle($('spOff')).display") == "none")
     icons = wide.evaluate("[...document.querySelectorAll('#spKind button')].map(b=>[b.textContent.trim(),!!b.querySelector('svg use'),b.querySelector('svg use')&&b.querySelector('svg use').getAttribute('href'),!!document.querySelector(b.querySelector('svg use').getAttribute('href'))])")
-    check("the five kinds each have an icon beside their words", len(icons) == 5 and all(i[1] and i[3] and i[0] for i in icons), icons)
+    check("the six kinds each have an icon beside their words", len(icons) == 6 and all(i[1] and i[3] and i[0] for i in icons), icons)
     wide.click("[data-view=all]"); wide.wait_for_timeout(200)
     check("Whole pattern leaves the Spiral view, and the bar goes", wide.evaluate("[spiral.on,$('spBar').hidden]") == [False, True])
     words = wide.evaluate("[cmdById.get('spiral').title,document.querySelector('[data-view=spiral]').title,document.querySelector('#more [data-cmd=spiral]').title,$('viewSpiral').closest('label').title].join(' | ')")
@@ -12460,6 +12460,264 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     wide.close()
     check("no errors in the browser console (spiral wide)", not werrs, werrs[:3])
     check("no errors in the browser console (spiral finishing)", not errors, errors[:3])
+
+    # ----- solid view (phase 23): every kind of repeat round every solid: the same tile on both sides of every edge, tiles counted as areas say, colours differ, nothing missed
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    # what a solid and size must satisfy, measured apart from the plan's own sums: the edges by asking the pattern (ownerAt), the colours by sampling the drawn copies
+    SOLID_VERIFY = r"""()=>{window.solidVerify=(id,n)=>{
+     spiral.so=id;spiral.st2=n;solid.curKey=null;const p=solidPlan(),out={n:p.pl.n,count:p.count,k:p.pl.k,edge:0,edges:0,colour:0,pairs:0,miss:0,area:0};
+     const inside=(loops,x,y)=>{let r=false;for(const l of loops)for(let k=0,j=l.length-1;k<l.length;j=k++)if(l[k][1]>y!==l[j][1]>y&&x<(l[j][0]-l[k][0])*(y-l[k][1])/(l[j][1]-l[k][1])+l[k][0])r=!r;return r;};
+     const at=(f,x,y)=>{for(const v of p.faces[f].values())if(inside(v.loops,x,y))return v;return null;};
+     const compare=(v,w)=>{if(w.label!==v.label&&w.s===v.s){out.pairs++;if(solidInk(v.s,p.col[v.label])===solidInk(w.s,p.col[w.label]))out.colour++;}};
+     for(let f=0;f<p.ch.length;f++)for(let e=0;e<p.n;e++){const a=p.ch[f][e],b=p.ch[f][(e+1)%p.n],c=p.ch[f][(e+2)%p.n],{g:h,T}=p.links[f][e];
+       let nx=-(b[1]-a[1]),ny=b[0]-a[0];const L=Math.hypot(nx,ny);if((c[0]-a[0])*nx+(c[1]-a[1])*ny>0){nx=-nx;ny=-ny;}
+       for(let i=0;i<61;i++){const t=(i+0.42)/61,q=[a[0]+(b[0]-a[0])*t+nx/L*0.21+0.0137,a[1]+(b[1]-a[1])*t+ny/L*0.21-0.0219],o=ownerAt(...q),o2=ownerAt(...ap(T,...q));out.edges++;
+         if(o.s!==o2.s||tileKey(o2.s,o2.t)!==tileKey(o.s,solidCanon(comp(T,o.t))))out.edge++;
+         // the drawn copies on the two sides of the edge: one tile, or two of different colours (away from the face's corners)
+         if(i>2&&i<58){const m=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],v=at(f,m[0]-nx/L*0.15,m[1]-ny/L*0.15),w=at(h,...ap(T,m[0]+nx/L*0.15,m[1]+ny/L*0.15));// (not where three tiles or more meet: there the two looked at may only touch at a corner)
+           const around=()=>new Set([...Array(16).keys()].map(j=>{const z=ownerAt(m[0]+0.6*Math.cos(j*0.3927+0.1),m[1]+0.6*Math.sin(j*0.3927+0.1));return tileKey(z.s,z.t);})).size;
+           if(v&&w&&around()<3)compare(v,w);}}}
+     const M=26;for(let f=0;f<p.ch.length;f++){const c=p.ch[f],o=c[0],a=c[1],b=c[p.n-1],grid=new Map();
+       for(let j=0;j<=M;j++)for(let i=0;i<=(p.n===3?M-j:M);i++){const u=(i+0.31)/(M+1),w=(j+0.37)/(M+1);if(p.n===3&&u+w>0.995)continue;
+         const v=at(f,o[0]+(a[0]-o[0])*u+(b[0]-o[0])*w,o[1]+(a[1]-o[1])*u+(b[1]-o[1])*w);if(v)grid.set(i+','+j,v);}
+       for(const [k,v] of grid){const [i,j]=k.split(',').map(Number);for(const key of [(i+1)+','+j,i+','+(j+1)]){const w=grid.get(key);
+         // (not where the two only meet at a corner: at the point between them no third tile may be near)
+         const pt=(q)=>{const [x,y]=q.split(',').map(Number),u=(x+0.31)/(M+1),z=(y+0.37)/(M+1);return [o[0]+(a[0]-o[0])*u+(b[0]-o[0])*z,o[1]+(a[1]-o[1])*u+(b[1]-o[1])*z];};
+         const corner=()=>{let lo=pt(k),hi=pt(key);for(let t=0;t<30;t++){const m=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2];if(at(f,...m)===v)lo=m;else hi=m;}
+           for(let t=0;t<16;t++){const z=at(f,lo[0]+0.6*Math.cos(t*0.3927+0.1),lo[1]+0.6*Math.sin(t*0.3927+0.1));if(z&&z!==v&&z!==w)return true;}return false;};
+         if(w&&w.label!==v.label&&w.s===v.s&&!corner())compare(v,w);}}}
+     const cvs=document.createElement('canvas');solid.miss=0;for(let f=0;f<p.ch.length;f++)solidPaintFace(cvs,p,f,96,{lines:false},1);out.miss=solid.miss;
+     const tot=p.area.reduce((a,b)=>a+b,0);out.area=Math.abs(tot/p.tileArea/p.pl.n-1);
+     // one kind of tile: each has its full size, or (centred on a corner of the solid) the size less the part the corner leaves out
+     const cut=1-1/{tetra:2,cube:4,octa:3,icosa:6,dodeca:6}[id];
+     out.each=S.count===1?Math.max(...p.area.map(a=>Math.min(Math.abs(a/p.tileArea-1),Math.abs(a/p.tileArea-cut)))):0;
+     out.more=p.count-p.pl.n;return out;};}"""
+    page.evaluate(SOLID_VERIFY)
+    SOLID_KINDS = r"""()=>{const out=[];for(const g of GRIDS)for(const sym of Object.keys(g.groups)){const a=g.groups[sym](g.sizes[0]);for(const count of [1,2]){if(count>1&&(a.plain||a.fixed||a.strip))continue;out.push([sym,count]);}}return out;}"""
+    SOLID_MAP = r"""([sym,count,sculpted])=>{
+     const g=GRIDS.find(g=>g.groups[sym]),N=g.sizes[0];$('detail').value=N;$('sym').value=sym;fresh(N,sym,count);cache=null;setSlider('rot',0);
+     let moved=0;if(sculpted){let seed=31;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,M=screen(),R=pushRadius(M),was=S.s.join()+S.h.join();
+       for(let i=0;i<4;i++){const from=[rnd()*N,rnd()*N],to=[from[0]+(rnd()-0.5)*N*0.4,from[1]+(rnd()-0.5)*N*0.4],keep=copy(S);push(from,to,copy(S),R,M);if(!tidy())S=keep;cache=null;}moved=+(was!==S.s.join()+S.h.join());}
+     const fits=SP_SOLIDS.filter(solidFits),res=[];
+     for(const id of fits){const l=solidPlans(id);for(const p of l.length>1?[l[0],l[1]]:[l[0]])res.push([id,solidVerify(id,p.n)]);}
+     return {fits,res,moved};}"""
+    bad_kind = lambda v: v["edge"] or v["colour"] or v["miss"] or v["more"] < 0 or v["more"] > 4 or v["area"] > 0.002 or v["each"] > 0.02
+    WANT = {"p2": ["tetra"], "p4": ["tetra", "cube"], "p3": ["octa"], "p6": ["tetra", "octa", "icosa", "dodeca"], "p6m": ["tetra", "octa", "icosa", "dodeca"],
+            "p4g": ["tetra", "cube"], "p4m": ["tetra", "cube"], "p31m": ["octa"], "p3m1": ["octa"], "cmm": ["tetra"], "pgg": ["tetra"], "pmg": ["tetra"], "pmm": ["tetra"],
+            "p1": [], "pg": [], "pm": [], "cm": [], "tp1": [], "tpg": []}
+    kinds = page.evaluate(SOLID_KINDS)
+    wrong, fit_of, n_cases, pairs = [], {}, 0, 0
+    for sym, count in kinds:
+        r = page.evaluate(SOLID_MAP, [sym, count, False])
+        fit_of[(sym, count)] = r["fits"]
+        n_cases += len(r["res"])
+        pairs += sum(v["pairs"] for i, v in r["res"])
+        wrong += [[sym, count, i, v] for i, v in r["res"] if bad_kind(v)]
+    check(f"solid view: {n_cases} cases (every kind of repeat that fits, every solid it fits, two sizes): the same tile on both sides of every edge, tiles counted as the areas say, colours differ over every shared side ({pairs} pairs looked at), no misses",
+          n_cases > 60 and pairs > 20000 and not wrong, wrong[:6])
+    off = {f"{s}/{c}": [fit_of.get((s, c)), w] for s, w in WANT.items() for c in (1,) if fit_of.get((s, c)) != w}
+    check("solid view: each kind fits the solids its turns allow (quarter turns the cube, sixth turns the icosahedron and dodecahedron), slide-only and flip-only kinds none", not off, off)
+    none = [[s, c, f] for (s, c), f in fit_of.items() if f and (s.startswith("x") or s in ("p111", "p1a1", "p1m1", "p112", "p2mg", "p11m", "p2mm"))]
+    check("solid view: exact shapes and strips fit no solid", not none, none)
+    check("no errors in the browser console (solid view, kinds)", not errors, errors[:3])
+
+    # ----- solid view, sculpted tiles (phase 23): the same proof after pushing edges about at random, one and two tiles
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    page.evaluate(SOLID_VERIFY)
+    wrong, n_cases, moved = [], 0, 0
+    for sym, count in (("p2", 1), ("p4", 1), ("p4", 2), ("p3", 1), ("p3", 2), ("p6", 1), ("p6", 2), ("p4g", 2), ("qp4", 1), ("fp6", 2), ("tpgg", 1)):
+        r = page.evaluate(SOLID_MAP, [sym, count, True])
+        n_cases += len(r["res"])
+        moved += r["moved"]
+        wrong += [[sym, count, i, v] for i, v in r["res"] if bad_kind(v)]
+    check(f"solid view, sculpted: {n_cases} cases of tiles pushed about at random ({moved} designs changed): no break at any edge, tiles counted, colours differ, no misses", n_cases > 25 and moved >= 9 and not wrong, wrong[:6])
+    check("no errors in the browser console (solid view, sculpted)", not errors, errors[:3])
+
+    # ----- solid view, pixels and turning (phase 23): the screen shows each tile's colour, paper outside, not mirrored; turning keeps the held point under the pointer and makes no new face pictures; no tool changes the design
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    SOLID_PIX = r"""([sym,id])=>{
+     spiralSet(false);const g=GRIDS.find(g=>g.groups[sym]),N=g.sizes[0];$('detail').value=N;$('sym').value=sym;fresh(N,sym,1);cache=null;setSlider('rot',0);guides=false;
+     spKind('solid');solidPick(id);spiralSet(true);spiral.shade=false;hover=null;redraw();draw();
+     const w=cv.width,h=cv.height,dpr=w/cv.clientWidth,d=ctx.getImageData(0,0,w,h).data,P=spPar(),p=solidPlan();
+     let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+     const inside=(loops,x,y)=>{let r=false;for(const l of loops)for(let k=0,j=l.length-1;k<l.length;j=k++)if(l[k][1]>y!==l[j][1]>y&&x<(l[j][0]-l[k][0])*(y-l[k][1])/(l[j][1]-l[k][1])+l[k][0])r=!r;return r;};
+     const look=q=>{const hit=solidHit(P,...q);if(!hit||!hit.inside)return null;const L=solidToGrid(...q),f=hit.tri.t.f;for(const v of p.faces[f].values())if(inside(v.loops,...L))return {f,v,ink:solidInk(v.s,p.col[v.label])};return null;};
+     let n=0,bad=0,tries=0,outside=0,badOut=0;
+     while(n<100&&tries++<8000){const q=[Math.floor(P.mx+P.sc*(2*rnd()-1))+0.5,Math.floor(P.my+P.sc*(2*rnd()-1))+0.5],a=look(q);if(!a)continue;
+       if([[5,0],[-5,0],[0,5],[0,-5]].some(([dx,dy])=>{const b=look([q[0]+dx,q[1]+dy]);return !b||b.v!==a.v||b.f!==a.f;}))continue;n++;
+       const want=rgbOf(a.ink),i=(Math.floor(q[1]*dpr)*w+Math.floor(q[0]*dpr))*4;if(Math.max(...want.map((v,k)=>Math.abs(v-d[i+k])))>8)bad++;}
+     for(let k=0;k<40;k++){const t=k*0.157,q=[P.mx+P.sc*1.03*Math.cos(t),P.my+P.sc*1.03*Math.sin(t)];if(q[0]<0||q[1]<0||q[0]>=cv.clientWidth||q[1]>=cv.clientHeight)continue;outside++;
+       const i=(Math.floor(q[1]*dpr)*w+Math.floor(q[0]*dpr))*4;if(Math.min(d[i],d[i+1],d[i+2])<254)badOut++;}
+     // not mirrored: a turn in the lattice keeps its sense on every face in sight, as on the flat view
+     const fl=flatScreen(),det=fl.a*fl.d-fl.b*fl.c;let faces=0,mirrored=0;
+     for(const {t,q} of solidFront(P)){faces++;const sense=c=>(c[1][0]-c[0][0])*(c[2][1]-c[0][1])-(c[1][1]-c[0][1])*(c[2][0]-c[0][0]);if(!(sense(q)*sense(t.L)*det>0))mirrored++;}
+     // the arcball: the point of the solid taken hold of stays under the pointer
+     let worst=0,moves=0;const o0=spiral.o.slice();
+     for(let k=0;k<80;k++){spiral.o=o0.slice();const a=[P.mx+P.sc*0.5*(2*rnd()-1),P.my+P.sc*0.5*(2*rnd()-1)],hit=solidHit(P,...a);if(!hit||!hit.inside)continue;
+       const L=solidToGrid(...a),f=hit.tri.t.f,gr=solidGrab(a),b=[a[0]+40*(rnd()-0.5),a[1]+40*(rnd()-0.5)];if(Math.hypot(b[0]-P.mx,b[1]-P.my)/P.sc>0.93*gr.r)continue;
+       solidMove(gr,b);const t=solidMesh(p).find(t=>t.f===f&&Math.min(...solidBary(...t.L,...L))>=-1e-7),O=spMat(),v=t.P.map(x=>solidView(O,x)),ws=solidBary(...t.L,...L),
+         s=[0,1].map(i=>(i?P.my:P.mx)+P.sc*(ws[0]*v[0][i]+ws[1]*v[1][i]+ws[2]*v[2][i]));worst=Math.max(worst,Math.hypot(s[0]-b[0],s[1]-b[1]));moves++;}
+     spiral.o=o0;spiral.shade=true;redraw();draw();
+     return {n,bad,outside,badOut,faces,mirrored,worst,moves,count:p.count};}"""
+    for sym, sid in (("p4", "cube"), ("p6", "icosa"), ("p3", "octa"), ("p6m", "dodeca"), ("p2", "tetra")):
+        r = page.evaluate(SOLID_PIX, [sym, sid])
+        check(f"solid view {sid} ({sym}): {r['n']} points on the faces in sight show their tile's colour, paper outside, {r['faces']} triangles none mirrored, the held point stays under the pointer in {r['moves']} turns (worst {r['worst']:.0e} px)",
+              r["n"] >= 90 and r["bad"] == 0 and r["outside"] >= 20 and r["badOut"] == 0 and r["faces"] >= 2 and r["mirrored"] == 0 and r["moves"] >= 25 and r["worst"] < 1e-6, r)
+    page.evaluate("()=>{spiralSet(false);fresh(32,'p4',1);cache=null;refresh();guides=true;spKind('solid');spiralSet(true);}")
+    page.wait_for_timeout(300)
+    cx, cy = page.evaluate("()=>{const P=spPar(),r=cv.getBoundingClientRect();return [r.left+P.mx,r.top+P.my]}")
+    before = page.evaluate("[JSON.stringify(project().design),past.length,solid.made,spiral.o.join()]")
+    tools = []
+    for tool_js in ("setTool('push')", "setTool('add')", "setTool('remove')", "setTool('curve')", "setTool('paint');setPaintTool('pencil')", "setTool('paint');setPaintTool('fill')", "setTool('paint');setPaintTool('select')", "setTool('paint');setPaintTool('text')"):
+        page.evaluate("()=>{" + tool_js + "}")
+        o0 = page.evaluate("spiral.o.join()")
+        for button in ("left", "right"):
+            page.mouse.move(cx - 30, cy - 10)
+            page.mouse.down(button=button)
+            page.mouse.move(cx + 20, cy + 25, steps=5)
+            page.mouse.up(button=button)
+        page.mouse.dblclick(cx + 5, cy + 5)
+        tools.append([tool_js, page.evaluate("[JSON.stringify(project().design),past.length]") == before[:2], page.evaluate("spiral.o.join()") != o0])
+    check("solid view: dragging, right clicks and double clicks with Push, Grow, Carve, Curves, pencil, Fill, Select and Text turn the solid, change nothing in the design and add no Undo", all(t[1] and t[2] for t in tools), tools)
+    page.wait_for_timeout(300)
+    made = page.evaluate("()=>{draw();window.__tex=solid.tex.tex;return solid.made}")
+    for i in range(3):
+        page.mouse.move(cx - 60, cy)
+        page.mouse.down()
+        page.mouse.move(cx + 60, cy + 40, steps=8)
+        page.mouse.up()
+    r = page.evaluate("[solid.tex.tex===window.__tex,solid.made]")
+    check("solid view: turning makes no new face pictures and works out no new tiles", r == [True, made], [made, r])
+    z0 = page.evaluate("val('zoom')")
+    page.mouse.wheel(0, -300)
+    page.wait_for_timeout(200)
+    check("solid view: the wheel zooms about the middle", page.evaluate("val('zoom')") > z0 and page.evaluate("[panX,panY]") == [0, 0])
+    page.evaluate("$('view').click()")
+    page.wait_for_timeout(100)
+    check("solid view: Fit puts the usual turn and size back", page.evaluate("[val('zoom'),spiral.o.join()===solidStart(spiral.so).join()]") == [32, True])
+    check("no errors in the browser console (solid view, turning)", not errors, errors[:3])
+
+    # ----- solid view, kept, saved and shown (phase 23): kept on the device and in the design, read strictly, ignored by the page before it; the saved picture equals the screen; the bar, greyed shapes, the line and its button; phones
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    page.evaluate("()=>{fresh(32,'p4',1);cache=null;refresh();spKind('solid');spiralSet(true);}")
+    page.wait_for_timeout(200)
+    check("solid view: a quarter-turn pattern starts on the cube, the shapes that do not fit are greyed with a reason", page.evaluate("[spiral.so,[...document.querySelectorAll('[data-spsolid]')].map(b=>b.getAttribute('aria-disabled')),/needs third turns, and this pattern has only half and quarter turns/.test(document.querySelector('[data-spsolid=octa]').title),$('spArmsL').textContent,$('spTwist').hidden]") == ["cube", ["false", "false", "true", "true", "true"], True, "Tiles", True])
+    page.click("[data-spsolid=octa]", force=True)
+    check("solid view: pressing a greyed shape says why and keeps the solid", page.evaluate("[spiral.so,/octahedron needs third turns/.test($('status').textContent)]") == ["cube", True])
+    n0 = page.evaluate("+$('spM').textContent")
+    page.click("#spMp")
+    n1 = page.evaluate("+$('spM').textContent")
+    check("solid view: Tiles + goes to the next size", n0 == 24 and n1 == 48, [n0, n1])
+    page.evaluate("()=>{spBallMove(spBallGrab([420,330]),[470,350]);spiralSync();}")
+    st = page.evaluate("spiral.o.map(v=>Math.round(v*1e4)/1e4)")
+    dev = page.evaluate("JSON.parse(localStorage.getItem('monotile-spiral'))")
+    meta = page.evaluate("project().meta.spiral")
+    check("solid view: the solid, size and turn are kept on this device and in the design, version 4", [dev["kind"], dev["so"], dev["ti"], dev["o"], meta["so"], meta["ti"], meta["o"], page.evaluate("project().v")] == ["solid", "cube", 48, st, "cube", 48, st, 4], [dev, meta])
+    text = page.evaluate("JSON.stringify(project())")
+    page.wait_for_timeout(900)
+    page.reload()
+    page.wait_for_timeout(800)
+    check("solid view: after a reload the design opens on the same solid, size and turn", page.evaluate("[spiral.on,spiral.kind,spiral.so,solidSize().n,spiral.o.map(v=>Math.round(v*1e4)/1e4)]") == [True, "solid", "cube", 48, st])
+    res = {}
+    for name, v in (("unknown", {"so": "ball"}), ("nosolid", {"so": None}), ("badti", {"so": "cube", "ti": "many"}), ("bado", {"so": "cube", "o": [1, 1, 1, 1]})):
+        page.evaluate("()=>{spiralSet(false);fresh(32,'p1',1);cache=null;refresh();}")
+        o = json.loads(text)
+        o["meta"]["spiral"] = {"kind": "solid", "m": 6, "n": 2, "on": True, **v}
+        ok = page.evaluate("(t)=>openFile(t,'x.json')", json.dumps(o))
+        res[name] = [ok, page.evaluate("[spiral.on,spiral.so,spiral.st2,spiral.o.join()===solidStart('cube').join()]")]
+    check("solid view: an unknown solid refuses the note (the design opens flat); a bad size or turn is left out", res["unknown"][0] is True and res["unknown"][1][0] is False and res["nosolid"][1][0] is False and res["badti"][1][:3] == [True, "cube", None] and res["bado"][1] == [True, "cube", None, True], res)
+    import subprocess as _sp5, tempfile as _tf5, pathlib as _pl5
+    try:
+        before_solid = _sp5.run(["git", "show", "6264b63:index.html"], cwd=str(ROOT), capture_output=True, check=True).stdout
+    except Exception:
+        before_solid = b""
+    if before_solid and b"spBar" in before_solid:
+        _d5 = _pl5.Path(_tf5.mkdtemp()); (_d5 / "before-solid.html").write_bytes(before_solid)
+        old = page.context.browser.new_page(viewport={"width": 1000, "height": 800}); old_errs = []
+        old.on("pageerror", lambda e: old_errs.append(str(e)))
+        old.add_init_script("window.noIdeaTip=1;try{localStorage.setItem('monotile-hello','seen')}catch(e){}")
+        old.goto((_d5 / "before-solid.html").as_uri()); old.wait_for_timeout(500); old.evaluate("hideHello()")
+        old.evaluate("()=>{fresh(32,'p1',1);cache=null;refresh();}")
+        r_old = old.evaluate("(t)=>{const ok=openFile(t,'x.json');return [ok,S.sym,spiral.on]}", text)
+        old.close()
+        check("solid view: the page from before it (commit 6264b63) opens such a file flat, with no errors", r_old == [True, "p4", False] and not old_errs, [r_old, old_errs[:2]])
+    else:
+        check("(the commit before the solid view is not in this copy of the repository: nothing to compare)", True)
+    page.evaluate("()=>{spiralSet(false);fresh(32,'p4',1);cache=null;refresh();spKind('solid');spiralSet(true);}")
+    page.wait_for_timeout(300)
+    r = page.evaluate("""()=>{spiral.shade=false;hover=null;redraw();draw();const W=cv.width,H=cv.height,dpr=W/cv.clientWidth,pic=spiralPicture(W,H),pd=pic.getContext('2d').getImageData(0,0,W,H).data,sd=ctx.getImageData(0,0,W,H).data,
+       P=spPar(),Q=spPar({cw:W,ch:H,f:Math.min(W,H)/Math.min(cv.clientWidth,cv.clientHeight)});let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;let n=0,bad=0,tries=0;
+     const at=(d,x,y)=>{const i=(Math.floor(y)*W+Math.floor(x))*4;return [d[i],d[i+1],d[i+2]];},diff=(a,b)=>Math.max(...a.map((v,k)=>Math.abs(v-b[k]))),map=q=>[Q.mx+(q[0]-P.mx)*Q.sc/P.sc,Q.my+(q[1]-P.my)*Q.sc/P.sc];
+     while(n<80&&tries++<5000){const q=[P.mx+P.sc*(2*rnd()-1),P.my+P.sc*(2*rnd()-1)],c=at(sd,q[0]*dpr,q[1]*dpr);if(Math.min(...c)>250)continue;
+       if([[4,0],[-4,0],[0,4],[0,-4]].some(([x,y])=>diff(at(sd,(q[0]+x)*dpr,(q[1]+y)*dpr),c)>6))continue;n++;const m=map(q);if(diff(at(pd,...m),c)>14)bad++;}
+     spiral.shade=true;const a=spiralPicture(1400,1100,{tile:2048}),b=spiralPicture(1400,1100,{tile:500}),da=a.getContext('2d').getImageData(0,0,1400,1100).data,db=b.getContext('2d').getImageData(0,0,1400,1100).data;
+     let seam=0;for(let i=0;i<da.length;i++)if(Math.abs(da[i]-db[i])>8)seam++;return {n,bad,seam,size:[a.width,a.height]};}""")
+    check(f"solid view: the saved picture, at the window's size, shows what the screen shows at {r['n']} points, and in pieces it is the same as whole apart from scattered smoothed edge dots", r["n"] >= 60 and r["bad"] <= 1 and r["seam"] < 1400 and r["size"] == [1400, 1100], r)
+    open_export(page)
+    page.click('[data-x="pattern"]')
+    check("solid view: Share and save offers the curved picture", page.evaluate("[getComputedStyle($('xSp')).display!=='none',$('xSp').querySelector('[aria-pressed=true]').dataset.xsp]") == [True, "spiral"])
+    close_export(page)
+    page.evaluate("()=>{spiralSet(false);fresh(32,'p1',1);cache=null;refresh();spiral.kind='one';spiralSet(true);}")
+    page.click("[data-spkind=solid]")
+    r = page.evaluate("[spiral.kind,$('spNone').hidden,$('spNoneT').textContent]")
+    check("solid view: on a slide-only pattern Solid keeps the kind and shows a line in the bar", r == ["one", False, "This pattern never turns, so it cannot go round a corner."], r)
+    page.click("#spNoneGo")
+    check("solid view: 'Choose one that turns' opens Repeat", page.evaluate("$('repPop').hidden") is False)
+    page.evaluate("()=>{popsClose();spiralSet(false);fresh(32,'p4',1);cache=null;refresh();spKind('solid');spiralSet(true);}")
+    page.wait_for_timeout(300)
+    page.evaluate("()=>{const g=GRIDS.find(g=>g.groups.p6);fresh(g.sizes[0],'p6',1);cache=null;refresh();}")
+    page.wait_for_timeout(300)
+    a = page.evaluate("[spiral.kind,spiral.so,document.querySelector('[data-spsolid=cube]').getAttribute('aria-disabled')]")
+    page.evaluate("()=>{fresh(32,'p1',1);cache=null;refresh();}")
+    page.wait_for_timeout(300)
+    b = page.evaluate("[spiral.kind,$('spNone').hidden,$('spSolids').hidden]")
+    check("solid view: a design that changes under a solid moves to the first that fits, and to the ball with the line when none does", a[0] == "solid" and a[1] != "cube" and a[2] == "true" and b == ["ball", False, True], [a, b])
+    page.evaluate("()=>{fresh(32,'p4',1);cache=null;refresh();}")
+    page.wait_for_timeout(300)
+    c = page.evaluate("[spiral.kind,spiral.so,$('spNone').hidden]")
+    page.evaluate("()=>{fresh(32,'p1',1);cache=null;refresh();}")
+    page.wait_for_timeout(300)
+    page.click("[data-spkind=rings]")
+    page.evaluate("()=>{fresh(32,'p4',1);cache=null;refresh();}")
+    page.wait_for_timeout(300)
+    d = page.evaluate("[spiral.kind,$('spNone').hidden]")
+    check("solid view: Solid comes back by itself with the next pattern that turns, unless another kind was picked meanwhile", [c[0], c[2]] == ["solid", True] and d == ["rings", True], [c, d])
+    r = page.evaluate("""()=>{const g=GRIDS.find(g=>g.groups.p6);fresh(g.sizes[0],'p6',1);cache=null;refresh();spKind('solid');spiral.st2=60;const o=[];
+      for(const id of ['icosa','dodeca','icosa']){solidPick(id);draw();const p=solidPlan(),fresh1=(solid.curKey=null,solidPlan());o.push(p.ch.length===fresh1.ch.length&&solidMesh(p).length===solidMesh(fresh1).length&&p.pl===fresh1.pl);}
+      const a=solidMesh((solidPick('icosa'),solidPlan())).length,b=solidMesh((solidPick('dodeca'),solidPlan())).length;return [o,a,b];}""")
+    check("solid view: going between the icosahedron and the dodecahedron shows each one, not the other", r[0] == [True] * 3 and r[1] != r[2], r)
+    page.evaluate("()=>{spiralSync();setTool('push');}")
+    seen = "[...document.querySelectorAll('#sculptBar,#paintBar,#cBar')].some(e=>getComputedStyle(e).display!=='none')"
+    on = page.evaluate(seen)
+    page.click("#strip [data-st=add]")
+    said = page.evaluate("$('status').textContent")
+    page.click("[data-spkind=ball]")
+    off = page.evaluate(seen)
+    check("solid view: the drawing settings are put away on a solid and back on the ball; picking a drawing tool says where to draw", [on, off] == [False, True] and "flat pattern" in said, [on, off, said])
+    check("no errors in the browser console (solid view, kept)", not errors, errors[:3])
+    for (vw, vh, tag) in ((390, 844, "upright"), (844, 390, "sideways"), (667, 375, "small, sideways")):
+        tc = page.context.browser.new_context(viewport={"width": vw, "height": vh}, has_touch=True, is_mobile=True)
+        tp = tc.new_page(); tperrs = []
+        tp.on("pageerror", lambda e: tperrs.append(str(e)))
+        tp.add_init_script("window.noIdeaTip=1;try{localStorage.setItem('monotile-hello','seen')}catch(e){}")
+        tp.goto(page.url); tp.wait_for_timeout(500)
+        tp.evaluate("()=>{if(typeof hideHello==='function')hideHello();fresh(32,'p4',1);cache=null;refresh();spiralSet(true);}")
+        tp.wait_for_timeout(300)
+        tp.tap("[data-spkind=solid]")
+        tp.wait_for_timeout(500)
+        r = tp.evaluate("""()=>{const bar=$('spBar').getBoundingClientRect(),P=spPar(),small=[...document.querySelectorAll('#spBar button')].filter(b=>b.offsetParent&&(b.getBoundingClientRect().width<39.5||b.getBoundingClientRect().height<43.5)).length;
+          return {bar:[bar.left,bar.right,bar.top],cw:P.cw,solid:[P.mx-P.sc,P.mx+P.sc,P.my+P.sc],small,n:$('spM').textContent};}""")
+        check(f"solid view, phone {tag}: the bar is no wider than the window, its buttons are finger-sized and the solid is not under it", r["bar"][0] >= -0.5 and r["bar"][1] <= vw + 0.5 and r["small"] == 0 and r["solid"][2] <= r["bar"][2] and r["solid"][1] - r["solid"][0] > 80 and r["solid"][0] >= -1 and r["solid"][1] <= vw + 1, r)
+        check(f"solid view: no errors in the browser console (phone {tag})", not tperrs, tperrs[:3])
+        tc.close()
 
     # ----- ball view (phase 18c): the map is exact: way back at 200 points in four turns, derivatives, not mirrored, the seam, the window's size, the arcball keeps the point under the pointer
     def ball_page(pg, sym="p4", count=1, n=32):
@@ -12907,7 +13165,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
     rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();
       const out={open:w.open,title:$('readTitle').textContent,n:a.length,bad:a.filter(x=>!x.href.startsWith('https://')||x.target!=='_blank'||!x.rel.includes('noopener')).length,hrefs:a.map(x=>x.getAttribute('href')),fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};return out;}""")
-    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 19 and rd["bad"] == 0 and rd["fits"], rd)
+    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 21 and rd["bad"] == 0 and rd["fits"], rd)
     page.keyboard.press("Escape")
     check("Esc closes it", page.evaluate("!$('readWin').open"))
     ways = page.evaluate("""()=>{const out=[];for(const s of ['[data-menu=read]','#more [data-cmd=read]','#repNoteRead','#spInfo']){const b=document.querySelector(s);b.click();out.push([s,$('readWin').open,!!b.title]);$('readWin').close();}return out;}""")

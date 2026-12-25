@@ -46,13 +46,13 @@ Overall      █████████████████░░░  68 of
 ⬜ Lightning review: sharper maths for bent pictures                 planned
 ⬜ A livelier Circle Limit disc                                      planned
 🔶 Bauble kit: the ball laid flat to cut and fold                    ready to build
-⬜ Platonic solids: the pattern on a cube, a pyramid and friends      planned
+🔶 Platonic solids: the pattern on a cube, a pyramid and friends      look, turn and save done; drawing on it next
 ✅ A first-time tour of a few features                                done
 ✅ A finer triangle grid (12 straight directions)                    done
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-24 (the first-time tour, and hiding the shape of your own picture). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-25 (the pattern on solids to look at, two tiles that keep their size when smoothed, shorter links, and glow on iPhones). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
@@ -123,6 +123,8 @@ The people below did the hard thinking. They have no part in this project, and a
 - [Escher-like Spiral Tilings](https://isohedral.ca/escher-like-spiral-tilings/), Craig S. Kaplan, 2019. How to roll any repeating pattern into a spiral. Our spirals start from this idea.
 - [Hyperbolization of Euclidean Ornaments](https://www.combinatorics.org/ojs/index.php/eljc/article/view/v16i2r12), Martin von Gagern and Jürgen Richter-Gebert, 2009. Turning a flat pattern into one that fits a disc. Our disc builds on this and on the next one.
 - [The Smooth Power of the “Neandertal Method”](https://arxiv.org/abs/2507.07569), Aaron Montag, Tim Reinhardt and Jürgen Richter-Gebert, 2025. A simple way to do it well, dot by dot.
+- [Fundamental Principles Governing the Patterning of Polyhedra](https://www.sd.polyu.edu.hk/iasdr/proceeding/papers/Fundamental%20Principles%20Governing%20the%20Patterning%20of%20Polyhedra.pdf), B. G. Thomas and M. A. Hann, IASDR conference, Hong Kong. Which kinds of repeat go round which solid with flat faces. Our Solid view builds on this.
+- [Patterning by Projection: Tiling the Dodecahedron and other Solids](https://archive.bridgesmathart.org/2008/bridges2008-101.html), B. G. Thomas and M. A. Hann, Bridges 2008. If you want to know more: patterning the dodecahedron by way of the twenty-sided solid inside it.
 - [Displaying 3D Images: Algorithms for Single-Image Random-Dot Stereograms](https://researchcommons.waikato.ac.nz/handle/10289/47), Harold W. Thimbleby, Stuart Inglis and Ian H. Witten, IEEE Computer 27(10), 1994. How to make a picture that hides a shape, by joining the two points that the eyes see as one. Our Hidden 3D picture builds on this.
 - [A Threshold Selection Method from Gray-Level Histograms](https://doi.org/10.1109/TSMC.1979.4310076), Nobuyuki Otsu, IEEE Transactions on Systems, Man, and Cybernetics 9(1), 1979, 62-66. A neat way to part a picture in two. Finding the shape in Your picture builds on this.
 - [Auction Dynamics: A Volume Constrained MBO Scheme](https://ww3.math.ucla.edu/camreport/cam17-23.pdf), Matt Jacobs, Ekaterina Merkurjev and Selim Esedoğlu, Journal of Computational Physics 354, 2018. Smoothing shapes without letting one swallow another. Smooth step with two tiles builds on this.

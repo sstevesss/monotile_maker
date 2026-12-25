@@ -71,7 +71,7 @@ $('wheel').addEventListener('click',e=>{if(wheel&&performance.now()-wheel.let<35
 addEventListener('blur',()=>{wheelDrop();wheelClose();});
 for(const c of [cv,$('ac')])c.addEventListener('pointerdown',e=>{
   wheelUsed();const one=!wheelHold;wheelDrop();
-  if(e.pointerType!=='touch'||!one||heldDown.size>1||!$('wheelOn').checked||performance.now()-penAt<1000||lassoOn||$('morph').checked)return;
+  if(e.pointerType!=='touch'||!one||heldDown.size>1||!$('wheelOn').checked||performance.now()-penAt<1000||lassoOn||$('morph').checked||spiralOn()&&spiral.kind==='solid')return;
   // holding still means something else with these
   if(!aperOn()&&(tool==='curve'||tool==='paint'&&['pick','select','thread'].includes(paintTool)))return;
   const x=e.clientX,y=e.clientY,id=e.pointerId;

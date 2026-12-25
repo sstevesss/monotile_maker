@@ -4,11 +4,12 @@ Start here in a new conversation. `CLAUDE.md` is loaded by itself and has the ru
 Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words, decisions, phases; finished ones in `ROADMAP-DONE.md`), `reviews/` (plans).
 
 ## Cloud work over the holidays: bring this computer in line first (updated 2026-12-25)
-Kyle worked from a phone while away, so GitHub is ahead of the copy on the home computer. **For the local Claude Code session; delete this section once done.** This is the full list; the same section on the first branch below is older.
-- **Branch `claude/project-thread-jsyd3e` (this one), from `main` at `6264b63`: three repairs, app code.** Smooth step keeps two tiles their size, shorter share links, glow and soft edges on iPhone. CODE-NOTES "Three repairs from the second maths search".
-  Changed: `src/` (08b, 08g, 11, 20, 31, page.html), `index.html`, `tests/` (check.py, three fingerprint files), README and notes. Waiting for Kyle to try it and say yes; do not push it to `main` before that.
-- **Branch `claude/project-thread-fs8sop` (PR 1), from the same commit: the lightning review (R4b), notes and pictures only.** Kyle chose to leave it unmerged: ask before merging. Both branches change this section of `HANDOVER.md`: keep this one.
-- `git log --oneline 6264b63..origin/main` shows whether either has been merged since, and anything else that landed.
+Kyle worked from a phone while away, so GitHub is ahead of the copy on the home computer. **For the local Claude Code session; delete this section once done.** This is the full list; the same section on the other two branches is older.
+- **Three repairs, app code: on branch `claude/project-thread-jsyd3e`, NOT on `main` yet.** Kyle said yes to going live on 2026-12-25, then asked to pause all development. `main` (with the Solid view, `724e0ba`) is already merged in there. Left to do: one full `check.py` on that branch (stopped at 19 of about 150 parts; "exact shapes saving: the autosave..." failed once and was not looked at, it may be a flaky reload), then push to `main`. Smooth step keeps two tiles their size, shorter share links, glow and soft edges on iPhone. CODE-NOTES "Three repairs from the second maths search". Not tested: a real iPhone.
+- **Branch `claude/project-thread-fs8sop` (PR 1), from the same commit: the lightning review (R4b), notes and pictures only.** Kyle chose to leave it unmerged: ask before merging. All three branches change this section of `HANDOVER.md`: keep this one.
+- **Platonic solids (phase 23), app code. Step 1, the Solid view (look, turn, save a picture), is on `main` and live since 2026-12-25** (Kyle: "Yes, continue"): `src/js/07c-solid.js`, plans `reviews/23-solids-plan.md` and `reviews/23-solids-step1-plan.md`, CODE-NOTES "Phase 23 step 1".
+  Step 2 (draw on it) goes on, on branch `claude/project-thread-8jeg1q`: not on `main` before Kyle's yes. Then step 3 (paper kit, agreed). To do: read Thomas and Hann, "Patterning by Projection" (Bridges 2008) whole; until then Further reading only points to it.
+- `git log --oneline 6264b63..origin/main` shows whether any has been merged since, and anything else that landed.
 - **How to sync without losing local work:**
   1. `git status` and `git stash list`, then `git fetch origin`, then `git log --oneline origin/main..main` (commits only on this computer) and `git log --oneline main..origin/main` (commits only on GitHub).
   2. Nothing uncommitted and no local-only commits: `git switch main`, `git pull --ff-only`.
