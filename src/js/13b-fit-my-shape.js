@@ -39,12 +39,12 @@ function fitAlike(loops,which){
 function fitFind(T,sym,N,count,which,seed=1){return fitAside(()=>{
   const rnd=seeded(seed*7919+sym.length*31+sym.charCodeAt(sym.length-1)),share=count>1?(which?1-shareA():shareA()):1,free=!!gridOf(sym).freeAngle[sym],str=stretchy(sym);
   const few=gridOf(sym).name===GRIDS[0].name?16:gridOf(sym).sizes[0];fresh(few,sym,count);
-  const limit=()=>Math.max(1,Math.round(G.K*share)),dots=T.dots(2*limit()),seen=new Int32Array(G.K);let turn=0;
+  const limit=()=>Math.max(1,Math.round(G.K*share)),dots=T.dots(2*limit()),seen=new Int32Array(G.K),wrap=GRID.wrap;let turn=0;  // (wrap and table: a cell's number alone, without working out which copy it is as lookup does)
   const scale=b=>Math.sqrt(T.area/(limit()*GRID.cellArea*Math.abs(b.a*b.d-b.b*b.c)));
   // how many of the tile's cells the shape covers when laid down this way
   const covers=p=>{
     const b=fitBasis(sym,p),s=scale(b)*(b.a*b.d-b.b*b.c),ia=b.d/s,ib=-b.b/s,ic=-b.c/s,id=b.a/s;let n=0;turn++;
-    for(let i=0;i<dots.length;i+=2){const c=GRID.cellAt(ia*dots[i]+ic*dots[i+1]+p.u*few,ib*dots[i]+id*dots[i+1]+p.v*few),k=lookup(c[0],c[1]).k;if(seen[k]!==turn){seen[k]=turn;n++;}}
+    for(let i=0;i<dots.length;i+=2){const c=GRID.cellAt(ia*dots[i]+ic*dots[i+1]+p.u*few,ib*dots[i]+id*dots[i+1]+p.v*few),k=table[wrap(c[0],c[1],G.W,G.H)[2]].k;if(seen[k]!==turn){seen[k]=turn;n++;}}
     return Math.min(1,n/limit());
   };
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),W=G.W/few,H=G.H/few,list=[];
