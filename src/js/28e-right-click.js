@@ -8,6 +8,7 @@
 let eraseBack='pencil';
 function rightClick(at,aperiodic){
   if(aperiodic?!aperDoodling():$('morph').checked)return;
+  if(!aperiodic&&spiralOn()&&spiral.kind==='solid')return;   // (07c) a solid is for looking
   if(!aperiodic&&tool==='curve'){curveFlip(at);return;}
   if(!aperiodic&&(tool==='add'||tool==='remove')){const t=tool==='add'?'remove':'add';setTool(t);say(t==='add'?'Grow':'Carve');redraw();return;}
   if(!aperiodic&&tool!=='paint')return;
@@ -33,5 +34,5 @@ function curveFlip(at){
 }
 for(const id of ['c','ac']){
   $(id).addEventListener('contextmenu',e=>e.preventDefault());
-  $(id).addEventListener('pointerdown',e=>{if(e.button!==2||e.pointerType==='touch'||e.ctrlKey&&e.buttons===1)return;e.preventDefault();if(e.pointerType==='pen'){if(phone())wheelOpen(e.clientX,e.clientY);else ringSpring(e.clientX,e.clientY);}else rightClick(pos(e),id==='ac');});
+  $(id).addEventListener('pointerdown',e=>{if(e.button!==2||e.pointerType==='touch'||e.ctrlKey&&e.buttons===1)return;e.preventDefault();if(id==='c'&&spiralOn()&&spiral.kind==='solid')return;if(e.pointerType==='pen'){if(phone())wheelOpen(e.clientX,e.clientY);else ringSpring(e.clientX,e.clientY);}else rightClick(pos(e),id==='ac');});
 }

@@ -116,3 +116,13 @@ const K2={
 'Spiral disc':`<circle cx="24" cy="24" r="17.5" fill="none" stroke="var(--a)" stroke-width="3.6"/><path d="M24 24L24 6.5M24 24L8.8 32.8M24 24L39.2 32.8" fill="none" stroke="var(--b)" stroke-width="3" stroke-linecap="round"/><path d="M13.5 12.5C17 17 17 31 13.5 35.5M34.5 12.5C31 17 31 31 34.5 35.5" fill="none" stroke="var(--b)" stroke-width="2.4" stroke-linecap="round"/>`,
 'Spiral rings':[17,11,5].map((r,i)=>`<circle cx="24" cy="24" r="${r+2}" fill="none" stroke="var(--${i===1?'b':'a'})" stroke-width="3.6"/>`).join('')+dot(24,24,2.2,'b')};
 Object.assign(K,K2);
+// ---- phase 23: the Solid view and its five solids, drawn as their outline with the edges in front
+const sol=(out,lines,o)=>`<path d="${out}" fill="none" stroke="var(--a)" stroke-width="3.6" stroke-linejoin="round"/><path d="${lines}" fill="none" stroke="var(--b)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+Object.assign(K,{
+'Spiral solid':sol('M24 5L40.5 14.5V33.5L24 43L7.500 33.500V14.500Z','M7.5 14.5L24 24L40.500 14.500M24 24V43'),
+Tetrahedron:sol('M24 5.5L43 37L24 43L5 37Z','M24 5.5V43'),
+Cube:sol('M24 5L40.5 14.5V33.5L24 43L7.500 33.500V14.500Z','M7.5 14.5L24 24L40.500 14.500M24 24V43'),
+Octahedron:sol('M24 4L42 24L24 44L6 24Z','M6 24L24 30L42 24M24 4V30V44'),
+Icosahedron:sol('M24 4.500L41 14.200V33.800L24 43.500L7 33.800V14.200Z','M24 13L34 31H14ZM24 4.5V13M41 14.2L24 13L7 14.2L14 31L7 33.8M41 14.2L34 31L41 33.800M14 31L24 43.500L34 31'),
+Dodecahedron:sol('M24 4.500L35.500 8.200L42.600 18V30L35.500 39.800L24 43.500L12.500 39.800L5.400 30V18L12.500 8.200Z','M24 14L33.500 21L30 32H18L14.500 21ZM24 14V4.500M33.500 21L42.600 18M30 32L35.500 39.800M18 32L12.500 39.800M14.500 21L5.400 18')});
+
