@@ -12538,7 +12538,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check(f"solid view, sculpted: {n_cases} cases of tiles pushed about at random ({moved} designs changed): no break at any edge, tiles counted, colours differ, no misses", n_cases > 25 and moved >= 9 and not wrong, wrong[:6])
     check("no errors in the browser console (solid view, sculpted)", not errors, errors[:3])
 
-    # ----- solid view, pixels and turning (phase 23): the screen shows each tile's colour, paper outside, not mirrored; turning keeps the held point under the pointer and makes no new face pictures; no tool changes the design
+    # ----- solid view, pixels and turning (phase 23): the screen shows each tile's colour, paper outside, not mirrored; turning rolls the same way from everywhere, never runs out and makes no new face pictures; no tool changes the design
     page.evaluate("localStorage.clear()")
     page.reload()
     page.wait_for_timeout(400)
@@ -12558,18 +12558,12 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
      // not mirrored: a turn in the lattice keeps its sense on every face in sight, as on the flat view
      const fl=flatScreen(),det=fl.a*fl.d-fl.b*fl.c;let faces=0,mirrored=0;
      for(const {t,q} of solidFront(P)){faces++;const sense=c=>(c[1][0]-c[0][0])*(c[2][1]-c[0][1])-(c[1][1]-c[0][1])*(c[2][0]-c[0][0]);if(!(sense(q)*sense(t.L)*det>0))mirrored++;}
-     // the arcball: the point of the solid taken hold of stays under the pointer
-     let worst=0,moves=0;const o0=spiral.o.slice();
-     for(let k=0;k<80;k++){spiral.o=o0.slice();const a=[P.mx+P.sc*0.5*(2*rnd()-1),P.my+P.sc*0.5*(2*rnd()-1)],hit=solidHit(P,...a);if(!hit||!hit.inside)continue;
-       const L=solidToGrid(...a),f=hit.tri.t.f,gr=solidGrab(a),b=[a[0]+40*(rnd()-0.5),a[1]+40*(rnd()-0.5)];if(Math.hypot(b[0]-P.mx,b[1]-P.my)/P.sc>0.93*gr.r)continue;
-       solidMove(gr,b);const t=solidMesh(p).find(t=>t.f===f&&Math.min(...solidBary(...t.L,...L))>=-1e-7),O=spMat(),v=t.P.map(x=>solidView(O,x)),ws=solidBary(...t.L,...L),
-         s=[0,1].map(i=>(i?P.my:P.mx)+P.sc*(ws[0]*v[0][i]+ws[1]*v[1][i]+ws[2]*v[2][i]));worst=Math.max(worst,Math.hypot(s[0]-b[0],s[1]-b[1]));moves++;}
-     spiral.o=o0;spiral.shade=true;redraw();draw();
-     return {n,bad,outside,badOut,faces,mirrored,worst,moves,count:p.count};}"""
+     spiral.shade=true;redraw();draw();
+     return {n,bad,outside,badOut,faces,mirrored,count:p.count};}"""
     for sym, sid in (("p4", "cube"), ("p6", "icosa"), ("p3", "octa"), ("p6m", "dodeca"), ("p2", "tetra")):
         r = page.evaluate(SOLID_PIX, [sym, sid])
-        check(f"solid view {sid} ({sym}): {r['n']} points on the faces in sight show their tile's colour, paper outside, {r['faces']} triangles none mirrored, the held point stays under the pointer in {r['moves']} turns (worst {r['worst']:.0e} px)",
-              r["n"] >= 90 and r["bad"] == 0 and r["outside"] >= 20 and r["badOut"] == 0 and r["faces"] >= 2 and r["mirrored"] == 0 and r["moves"] >= 25 and r["worst"] < 1e-6, r)
+        check(f"solid view {sid} ({sym}): {r['n']} points on the faces in sight show their tile's colour, paper outside, {r['faces']} triangles none mirrored",
+              r["n"] >= 90 and r["bad"] == 0 and r["outside"] >= 20 and r["badOut"] == 0 and r["faces"] >= 2 and r["mirrored"] == 0, r)
     page.evaluate("()=>{spiralSet(false);fresh(32,'p4',1);cache=null;refresh();guides=true;spKind('solid');spiralSet(true);}")
     page.wait_for_timeout(300)
     cx, cy = page.evaluate("()=>{const P=spPar(),r=cv.getBoundingClientRect();return [r.left+P.mx,r.top+P.my]}")
@@ -12595,6 +12589,22 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         page.mouse.up()
     r = page.evaluate("[solid.tex.tex===window.__tex,solid.made]")
     check("solid view: turning makes no new face pictures and works out no new tiles", r == [True, made], [made, r])
+    # rolling (2026-12-30): the maths, in view places. The part nearest the eye goes the pointer's way, by the same angle wherever the press was
+    r = page.evaluate(r"""()=>{const P=spPar(),o0=spiral.o.slice(),out={dir:0,same:0,back:0,twist:0,runs:[]},near=()=>{const O=spMat();return [O[2],O[5],O[8]];};
+      const roll=(a,b,n=6)=>{const g=solidGrab(a);for(let k=1;k<=n;k++)solidMove(g,[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);return g;};
+      for(let k=0;k<12;k++){const t=k*Math.PI/6+0.1,d=[70*Math.cos(t),70*Math.sin(t)],want=70*SOLID_ROLL/P.sc;let first=null;
+        for(const at of [[P.mx,P.my],[P.mx+1.2*P.sc,P.my],[P.mx,P.my-1.3*P.sc],[P.mx-0.9*P.sc,P.my+0.9*P.sc]]){
+          spiral.o=o0.slice();const p=near(),g=roll(at,[at[0]+d[0],at[1]+d[1]]),v=solidView(spMat(),p);
+          out.dir=Math.max(out.dir,Math.abs(v[0]-Math.sin(want)*Math.cos(t)),Math.abs(v[1]-Math.sin(want)*Math.sin(t)),Math.abs(v[2]-Math.cos(want)));
+          if(first)out.same=Math.max(out.same,...spiral.o.map((x,i)=>Math.abs(x-first[i])));else first=spiral.o.slice();
+          for(let k=5;k>=0;k--)solidMove(g,[at[0]+d[0]*k/6,at[1]+d[1]*k/6]);out.back=Math.max(out.back,...spiral.o.map((x,i)=>Math.abs(x-o0[i])));}
+        // ten swipes one way: each turns it as far as the first
+        spiral.o=o0.slice();for(let i=0;i<10;i++){const p=near();roll([P.mx-d[0],P.my-d[1]],[P.mx+d[0],P.my+d[1]]);out.runs.push(Math.acos(Math.max(-1,Math.min(1,solidView(spMat(),p)[2])))-2*want);}}
+      // two fingers: a twist turns it by the twist's own angle, through the half turn too
+      for(const a of [0.4,-1.3,3,5]){spiral.o=o0.slice();const O=spMat(),p=[O[0],O[3],O[6]],g=solidGrab([P.mx,P.my],2.9);for(let k=1;k<=20;k++){const w=2.9+a*k/20;solidMove(g,[P.mx,P.my],Math.atan2(Math.sin(w),Math.cos(w)));}
+        const v=solidView(spMat(),p);out.twist=Math.max(out.twist,Math.abs(v[0]-Math.cos(a)),Math.abs(v[1]-Math.sin(a)),Math.abs(v[2]));}
+      out.runs=Math.max(...out.runs.map(Math.abs));spiral.o=o0;return out;}""")
+    check("solid view: a drag rolls the solid the pointer's way, equally from the middle and from beside it in 12 directions; there and back returns; ten swipes one way go on turning; a twist turns it by its own angle", max(r.values()) < 1e-9, r)
     z0 = page.evaluate("val('zoom')")
     page.mouse.wheel(0, -300)
     page.wait_for_timeout(200)
@@ -12833,6 +12843,35 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         r = tp.evaluate("""()=>{const bar=$('spBar').getBoundingClientRect(),P=spPar(),small=[...document.querySelectorAll('#spBar button')].filter(b=>b.offsetParent&&(b.getBoundingClientRect().width<39.5||b.getBoundingClientRect().height<43.5)).length;
           return {bar:[bar.left,bar.right,bar.top],cw:P.cw,solid:[P.mx-P.sc,P.mx+P.sc,P.my+P.sc],small,n:$('spM').textContent};}""")
         check(f"solid view, phone {tag}: the bar is no wider than the window, its buttons are finger-sized and the solid is not under it", r["bar"][0] >= -0.5 and r["bar"][1] <= vw + 0.5 and r["small"] == 0 and r["solid"][2] <= r["bar"][2] and r["solid"][1] - r["solid"][0] > 80 and r["solid"][0] >= -1 and r["solid"][1] <= vw + 1, r)
+        # touch: one finger beside it rolls it; two fingers on it twist, move and pinch, with Push in hand, and the design stays
+        tp.evaluate("()=>{setTool('push');spBallReset();redraw();}")
+        cdp = tc.new_cdp_session(tp)
+        def touch(kind, pts):
+            cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(pts)]})
+        mx, my, sc = tp.evaluate("(()=>{const P=spPar(),r=cv.getBoundingClientRect();return [r.left+P.mx,r.top+P.my,P.sc]})()")
+        whole = lambda: tp.evaluate("[JSON.stringify([S.s,S.h,S.art,S.paint]),past.length,Object.keys(project().design).filter(k=>k!=='view').map(k=>k+JSON.stringify(project().design[k])).join()]")   # (the zoom is kept with the design, in view)
+        d0, o0 = whole(), tp.evaluate("spiral.o.slice()")
+        side = [mx - 0.8 * sc, my - 0.8 * sc]
+        touch("touchStart", [side])
+        for k in range(1, 7):
+            touch("touchMove", [[side[0] + 10 * k, side[1]]])
+        touch("touchEnd", [])
+        tp.wait_for_timeout(100)
+        rolled = tp.evaluate("""([o,sc])=>{const now=spiral.o;spiral.o=o;const O=spMat(),p=[O[2],O[5],O[8]];spiral.o=now;const v=solidView(spMat(),p),a=60*SOLID_ROLL/sc;return Math.max(Math.abs(v[0]-Math.sin(a)),Math.abs(v[1]));}""", [o0, sc])
+        tp.evaluate("()=>{spBallReset();redraw();}")
+        z0 = tp.evaluate("val('zoom')")
+        import math as _m7
+        arm = 0.4 * sc
+        fingers = lambda a, m: [[mx + m * arm * _m7.cos(a), my + m * arm * _m7.sin(a)], [mx - m * arm * _m7.cos(a), my - m * arm * _m7.sin(a)]]
+        touch("touchStart", fingers(0, 1)[:1])
+        touch("touchStart", fingers(0, 1))
+        for k in range(1, 11):
+            touch("touchMove", fingers(0.1 * k, 1 + 0.02 * k))
+        touch("touchEnd", [])
+        tp.wait_for_timeout(100)
+        tw = tp.evaluate("""o=>{const now=spiral.o;spiral.o=o;const O=spMat(),p=[O[0],O[3],O[6]];spiral.o=now;const v=solidView(spMat(),p);return [Math.atan2(v[1],v[0]),v[2]];}""", o0)
+        z1 = tp.evaluate("val('zoom')")
+        check(f"solid view, phone {tag}: one finger beside the solid rolls it, two fingers twist it by their own angle and zoom it, and the design stays", rolled < 0.02 and abs(tw[0] - 1) < 0.05 and abs(tw[1]) < 0.05 and abs(z1 / z0 - 1.2) < 0.05 and whole() == d0, [rolled, tw, z0, z1])
         check(f"solid view: no errors in the browser console (phone {tag})", not tperrs, tperrs[:3])
         tc.close()
 

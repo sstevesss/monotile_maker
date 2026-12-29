@@ -259,7 +259,7 @@ cv.onpointerdown=e=>{
     dropStroke();
     const [a,b]=[...pointers.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid),m0:mid};
-    if(spBallOn())pinch.ball=spBallGrab(mid);   // the ball: two fingers turn it and zoom it
+    if(spBallOn())pinch.ball=spBallGrab(mid,Math.atan2(b[1]-a[1],b[0]-a[0]));   // the ball: two fingers turn it and zoom it
     redraw();return;}
   if(pointers.size>1)return;
   // moving the view: the Pan tool, Space held down, or the middle mouse button
@@ -302,7 +302,7 @@ cv.onpointermove=e=>{
   const many=drag&&freeLine()?movesIn(e):null;   // (the Spiral view's tracking then follows point by point, below)
   if(drag&&drag.spT&&!many)spdTrackMove(hover);
   if(corners)corners.shift=e.shiftKey;
-  if(pinch&&pinch.ball&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);spBallMove(pinch.ball,[(a[0]+b[0])/2,(a[1]+b[1])/2]);redraw();return;}
+  if(pinch&&pinch.ball&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);spBallMove(pinch.ball,[(a[0]+b[0])/2,(a[1]+b[1])/2],Math.atan2(b[1]-a[1],b[0]-a[0]));redraw();return;}
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
     zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2],pinch);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}

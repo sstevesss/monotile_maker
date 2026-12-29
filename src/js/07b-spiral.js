@@ -192,10 +192,11 @@ function spBallOutside(at){if(spiral.kind==='solid')return solidOutside(at);cons
   return !!(P.ball||P.disc)&&Math.hypot(at[0]-P.mx,at[1]-P.my)>P.sc;}
 function spBallVec(P,at){const qx=(at[0]-P.mx)/P.sc,qy=(at[1]-P.my)/P.sc,r2=qx*qx+qy*qy;
   if(r2<=1)return [qx,qy,Math.sqrt(1-r2)];const r=Math.sqrt(r2);return [qx/r,qy/r,0];}
-function spBallGrab(at){if(spiral.kind==='disc')return spdGrab(at);if(spiral.kind==='solid')return solidGrab(at);return {o0:spiral.o.slice(),s0:spBallVec(spPar(),at)};}
-function spBallMove(g,at){
+// tw: the angle of the line between two fingers (the solids turn by it as well)
+function spBallGrab(at,tw){if(spiral.kind==='disc')return spdGrab(at);if(spiral.kind==='solid')return solidGrab(at,tw);return {o0:spiral.o.slice(),s0:spBallVec(spPar(),at)};}
+function spBallMove(g,at,tw){
   if(spiral.kind==='disc')return spdMove(g,at);
-  if(spiral.kind==='solid')return solidMove(g,at);
+  if(spiral.kind==='solid')return solidMove(g,at,tw);
   const s1=spBallVec(spPar(),at),s0=g.s0,d=s1[0]*s0[0]+s1[1]*s0[1]+s1[2]*s0[2];
   let qd=[1+d,s1[1]*s0[2]-s1[2]*s0[1],s1[2]*s0[0]-s1[0]*s0[2],s1[0]*s0[1]-s1[1]*s0[0]];   // turns s1 onto s0
   if(d<-0.999999)qd=[0,0,1,0];

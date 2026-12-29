@@ -459,6 +459,7 @@ function solidBegin(at){
 // A freehand line that leaves the solid ends at its edge, as there is nothing to draw on, and a new one starts where the pointer
 // comes back with the button still down. solid.at: the pointer's last place; solid.lift: the pen is off. True: this move is dealt with
 function solidLift(e){
+  if(pinch){solid.lift=false;return false;}   // (a second finger came down: the pen stays off)
   const at=hover,was=solid.at||at;solid.at=at;
   // the last place on the solid on the way from a (on it) to b (off it)
   const rim=(a,b)=>{for(let i=0;i<12;i++){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(solidOutside(m))b=m;else a=m;}return a;};
@@ -518,26 +519,17 @@ function solidScreen(at){
   return s>0&&isFinite(s)?{a:A[0],b:A[1],c:A[2],d:A[3],e:A[4],f:A[5],s}:flatScreen();
 }
 // --- turning ----------------------------------------------------------------------------------------------------------------
-// The place of the solid taken hold of stays under the pointer (an arcball on the sphere through that place). A place near the
-// middle of the picture is on a small sphere; dragged past its rim the turn simply carries on the same way.
-function solidGrab(at){
-  const P=spPar(),qx=(at[0]-P.mx)/P.sc,qy=(at[1]-P.my)/P.sc,h=solidHit(P,at[0],at[1]);
-  let z;
-  if(h&&h.inside)z=h.w[0]*h.tri.z[0]+h.w[1]*h.tri.z[1]+h.w[2]*h.tri.z[2];
-  else z=Math.sqrt(Math.max(0,1-qx*qx-qy*qy));
-  const r=Math.max(Math.hypot(qx,qy,z),0.2),g={o0:spiral.o.slice(),r,back:z<0?-1:1,lim:Math.max(0.95,Math.min(1,Math.hypot(qx,qy)/r))};
-  g.s0=solidOnBall(g,qx,qy);return g;
-}
-function solidOnBall(g,qx,qy){
-  const d=Math.hypot(qx,qy),k=d/g.r;if(d<1e-12)return [0,0,g.back];
-  const th=k<=g.lim?Math.asin(Math.min(1,k)):Math.asin(g.lim)+(k-g.lim),s=Math.sin(th);
-  return [qx/d*s,qy/d*s,Math.cos(th)*g.back];
-}
-function solidMove(g,at){
-  const P=spPar(),s1=solidOnBall(g,(at[0]-P.mx)/P.sc,(at[1]-P.my)/P.sc),s0=g.s0,d=sdot(s1,s0);
-  let qd=[1+d,s1[1]*s0[2]-s1[2]*s0[1],s1[2]*s0[0]-s1[0]*s0[2],s1[0]*s0[1]-s1[1]*s0[0]];
-  if(d<-0.999999)qd=[0,0,1,0];
-  const q=solidQMul(g.o0,qd),m=Math.hypot(...q);spiral.o=q.map(v=>v/m);
+// Rolled, as a ball under a flat hand: every bit of the pointer's way turns the solid that way, about a line across it, wherever
+// the press began. So there is no top or bottom to get stuck at and no rim where the turn runs out (before 2026-12-25 the place
+// taken hold of stayed under the pointer, and a drag beside the solid could only spin it like a wheel). Two fingers twist it as well.
+const SOLID_ROLL=1.5;   // radians for a way as long as the solid's radius: about the pace of its nearest parts
+// tw: the angle of the line between two fingers, if there are two
+function solidGrab(at,tw){return {at:at.slice(),tw};}
+function solidMove(g,at,tw){
+  const dx=at[0]-g.at[0],dy=at[1]-g.at[1],d=Math.hypot(dx,dy);let q=spiral.o;
+  if(d>0){const h=d*SOLID_ROLL/spPar().sc/2,s=Math.sin(h)/d;q=solidQMul(q,[Math.cos(h),dy*s,-dx*s,0]);}
+  if(tw!==undefined){if(g.tw!==undefined){const a=Math.atan2(Math.sin(tw-g.tw),Math.cos(tw-g.tw))/2;q=solidQMul(q,[Math.cos(a),0,0,-Math.sin(a)]);}g.tw=tw;}
+  g.at=at.slice();const m=Math.hypot(...q);spiral.o=q.map(v=>v/m);
 }
 // --- drawing ----------------------------------------------------------------------------------------------------------------
 const SOLID_VS=`#version 300 es
