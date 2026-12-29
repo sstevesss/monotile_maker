@@ -11224,7 +11224,8 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("changing Detail on a big group sets the grid up only a few times", calls[0] <= 4, calls)
 
     # the kept outline and the layers' kept pictures are what drawing from nothing gives, to the pixel
-    RA_SAME = """()=>{artSettle();draw();const w=cv.width,h=cv.height,get=()=>ctx.getImageData(0,0,w,h).data,a=get(),o=JSON.stringify(shapes());
+    # (linger=null: the arrows that stay lit 2 s after a first push, 11b2, are marks on top, tied to one outline list; not what is compared here)
+    RA_SAME = """()=>{linger=null;artSettle();draw();const w=cv.width,h=cv.height,get=()=>ctx.getImageData(0,0,w,h).data,a=get(),o=JSON.stringify(shapes());
       reps.clear();cache=null;outlineMemo=null;draw();const b=get();let n=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])n++;return [n,o===JSON.stringify(shapes())];}"""
     bad = []
     for sym, n, count in (("p6", 36, 1), ("p6m", 36, 1), ("p4", 32, 2), ("p1", 32, 1), ("pgg", 32, 1)):
