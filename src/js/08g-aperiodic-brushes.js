@@ -44,8 +44,8 @@ function aperRecipe(d,pts){
 let aperScratch=null;
 const I6=[1,0,0,1,0,0];
 function aperDrawRec(c,g){
-  const a=opOf(g),soft=g.sf&&SOFT_OK;
-  if(!g.e&&a>=1&&!soft&&!(g.fx&&SOFT_OK)){drawRec(c,g,I6,I6);return;}
+  const a=opOf(g),soft=g.sf;
+  if(!g.e&&a>=1&&!soft&&!g.fx){drawRec(c,g,I6,I6);return;}
   const W=c.canvas.width,H=c.canvas.height;
   if(!aperScratch)aperScratch=document.createElement('canvas');
   if(aperScratch.width<W||aperScratch.height<H){aperScratch.width=Math.max(W,aperScratch.width);aperScratch.height=Math.max(H,aperScratch.height);}
@@ -53,14 +53,13 @@ function aperDrawRec(c,g){
   t.setTransform(1,0,0,1,0,0);t.clearRect(0,0,W,H);t.setTransform(m);drawRec(t,g,I6,I6);
   c.save();c.setTransform(1,0,0,1,0,0);
   if(g.e){c.globalCompositeOperation='destination-out';c.globalAlpha=g.op||1;}else c.globalAlpha=a;
-  if(g.fx&&SOFT_OK&&!g.e){
+  if(g.fx&&!g.e){
     fxLay(c,aperScratch,m,g,b,false,soft);c.restore();
     const core=g.fx==='n'?neonCore(g):null;
     if(core)coreLay(c,aperScratch,m,g,b,a,x=>drawRec(x,core,I6,I6));
     return;
   }
-  if(soft)c.filter=`blur(${softPx(m,g)}px)`;
-  c.drawImage(aperScratch,0,0,W,H,0,0,W,H);c.filter='none';c.restore();
+  blurLay(c,aperScratch,b,soft?softPx(m,g):0);c.restore();
 }
 // a tile shape's doodles as SVG, as svgLayer (08c) writes a layer: es the bent doodles in order (rich ones carry their
 // recipe g; plain ones p, c, w), box [x0,y0,x1,y1] the tile's box in its own units, id a prefix for filter and mask ids
