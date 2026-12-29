@@ -14331,6 +14331,161 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.evaluate("$('xwin').close();localStorage.clear()")
     check("no errors in the browser console (paper bauble)", not errors, errors[:3])
 
+    # ----- paper solid (phase 23 step 3, reviews/23-solids-step3-plan.md): the Solid view's pattern on card: folded back up by script, and the layout
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    page.reload()
+    page.wait_for_timeout(500)
+    folded = page.evaluate("""()=>{const out={worst:0,pairs:0,n:0,bad:[]},
+      // the angle between two faces of each solid, from the books, not from the app's corners
+      ANGLE={tetra:Math.acos(1/3),cube:Math.PI/2,octa:Math.acos(-1/3),icosa:Math.acos(-Math.sqrt(5)/3),dodeca:Math.acos(-1/Math.sqrt(5))};
+      const rot=(P,A,B,t)=>{const k=sunit(ssub(B,A)),v=ssub(P,A),c=Math.cos(t),s=Math.sin(t),x=scross(k,v),d=sdot(k,v)*(1-c);return [0,1,2].map(i=>A[i]+v[i]*c+x[i]*s+k[i]*d);};
+      for(const id of SP_SOLIDS)for(const paper in PAPERS)for(const a of [SK_MIN,skMost(id,paper)]){
+        const q=skLayout(id,a,paper),N=q.N,n=N.n,at=q.polys.map(c=>c.map(p=>[p[0],p[1],0]));out.n++;
+        // from the last face back: everything that hangs on face j turns with it about its fold
+        for(let j=at.length-1;j>0;j--){const F=N.faces[j],hang=new Set([j]);for(let i=j+1;i<at.length;i++)if(hang.has(N.faces[i].up))hang.add(i);
+          const A=q.polys[j][F.e0],B=q.polys[j][(F.e0+1)%n];for(const i of hang)at[i]=at[i].map(p=>rot(p,[A[0],A[1],0],[B[0],B[1],0],Math.PI-ANGLE[id]));}
+        const seen=new Map();N.free.forEach((v,k)=>{const l=seen.get(v.no)||[];l.push([k,at[v.j][v.e],at[v.j][(v.e+1)%n]]);seen.set(v.no,l);});
+        const tabs=new Set(q.tabs.map(t=>t.k));
+        for(const [no,l] of seen){out.pairs++;if(l.length!==2||tabs.has(l[0][0])===tabs.has(l[1][0]))out.bad.push([id,paper,a,no,'not one tab a pair']);
+          else out.worst=Math.max(out.worst,Math.hypot(...ssub(l[0][1],l[1][2])),Math.hypot(...ssub(l[0][2],l[1][1])));}
+      }return out;}""")
+    check(f"paper solid: folded up about its dotted lines, every glued edge meets the edge with its number, one tab a pair (5 solids, 3 papers, smallest and biggest: {folded['pairs']} pairs, worst {folded['worst']:.1e} mm)",
+          folded["worst"] < 1e-6 and folded["pairs"] == 6 * (3 + 7 + 5 + 11 + 19) and not folded["bad"], folded)
+    lay = page.evaluate("""()=>{const bad=[];let tight=99,deep=99,blunt=99,n=0;
+      const room=(a,b)=>{let best=1e9;for(const [s,t] of [[a,b],[b,a]])for(const p of s){if(psInside(t,p))return -1;for(let i=0;i<t.length;i++)best=Math.min(best,psSegDist(p,t[(i+t.length-1)%t.length],t[i]));}return best;};
+      for(const id of SP_SOLIDS)for(const paper in PAPERS){const most=skMost(id,paper);
+        for(const a of new Set([SK_MIN,Math.round((SK_MIN+most)/2),most])){const q=skLayout(id,a,paper),tag=[id,paper,a].join();n++;if(!q.fits){bad.push(tag+' does not fit');continue;}
+          const M=PS_MARGIN-1e-6,all=[...q.polys,...q.tabs.map(t=>t.rim),...q.blocks,...q.notes.map(t=>t.box)];
+          if(all.flat().some(p=>p[0]<M||p[1]<M||p[0]>q.W-M||p[1]>q.H-M))bad.push(tag+' margin');
+          const t2=q.tabs.map(t=>t.rim.slice(1,-1));
+          q.tabs.forEach((t,i)=>{deep=Math.min(deep,t.depth);q.polys.forEach((p,j)=>{if(j!==q.N.free[t.k].j)tight=Math.min(tight,room(t2[i],p));});t2.forEach((o,j)=>{if(j!==i)tight=Math.min(tight,room(t2[i],o));});});
+          for(const b of q.blocks)for(const s of all)if(s!==b&&room(b,s)<SK_GAP-0.01)bad.push(tag+' words touch');
+          for(const it of skItems(q))if(it.k==='text'){const w=psTextW(it.t,it.size,it.bold),x0=it.at==='start'?it.x:it.x-w/2;if(x0<M||x0+w>q.W-M)bad.push(tag+' long word '+it.t);
+            else if(it.at==='start'&&[...q.polys,...q.tabs.map(t=>t.rim)].some(s=>room([[x0,it.y-1],[x0+w,it.y-1],[x0+w,it.y+1],[x0,it.y+1]],s)<1))bad.push(tag+' word on the net '+it.t);}
+          if(a===most&&skLayout(id,a+1,paper).fits)bad.push(tag+' is not the biggest');
+        }}
+      return {n,tight,deep,bad:bad.slice(0,5)};}""")
+    check(f"paper solid: {lay['n']} layouts: tabs keep 1 mm clear of everything and are at least 2.5 mm deep, nothing touches or leaves the margin, the biggest is the biggest", not lay["bad"] and lay["tight"] > 0.97 and lay["deep"] >= 2.5, lay)
+    check("no errors in the browser console (paper solid, folding)", not errors, errors[:3])
+
+    # ----- paper solid, the pattern (phase 23 step 3): eight designs on every solid they fit: the finished picture runs on over every fold and glued edge
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    page.reload()
+    page.wait_for_timeout(500)
+    for name in ("Pinwheels", "Leaves", "Cogwheels", "Snowflakes", "Clover", "Star of David", "Rangoli", "Water lilies"):
+        got = page.evaluate("""name=>{useStarter([...STARTERS,...HOLIDAYS,...NEW_STARTERS].find(s=>s.name===name));cache=null;refresh();const res=[];
+          for(const id of SP_SOLIDS.filter(solidFits)){skRead({so:id,paper:'a4'});const pg=skPage(200),q=pg.q,N=q.N,n=N.n,cv=pg.pic.cv,dpm=200/25.4,d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
+            const dot=(x,y)=>{const u=x*dpm-0.5,v=y*dpm-0.5,i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,o=(j*cv.width+i)*4,w=cv.width*4;return [0,1,2].map(h=>(d[o+h]*(1-f)+d[o+4+h]*f)*(1-g)+(d[o+w+h]*(1-f)+d[o+w+4+h]*f)*g);};
+            // a place `s` along edge e of face j and `out` mm outside it
+            const spot=(j,e,s,out)=>{const c=q.polys[j],p=c[e],r=c[(e+1)%n];return dot(p[0]+(r[0]-p[0])*s+(r[1]-p[1])/q.a*out,p[1]+(r[1]-p[1])*s-(r[0]-p[0])/q.a*out);};
+            let seam=0,off=0,m=0,spill=0,k=0,white=0;const far=(a,b)=>Math.max(...a.map((v,i)=>Math.abs(v-b[i])));
+            const over=(j,e,g,ge)=>{for(let i=3;i<=57;i++){const s=i/60;m++;const a=spot(j,e,s,-0.08),like=mm=>[0,0.1,-0.1,0.2,-0.2,0.3,-0.3].some(d=>far(a,spot(g,ge,1-s+(mm+d)/q.a,-0.08))<40);if(like(0))seam++;if(like(3))off++;}};
+            N.faces.forEach((F,j)=>{if(F.up>=0){const [g,ge]=N.S0.link[F.f][F.e0];over(j,F.e0,F.up,ge);}});
+            for(const v of N.free){const w=N.free[v.mate];if(v.j<w.j)over(v.j,v.e,w.j,w.e);
+              for(let i=6;i<=54;i++){const s=i/60,a=spot(v.j,v.e,s,0.9),b=spot(w.j,w.e,1-s,-0.9);k++;if(far(a,b)<40)spill++;}}
+            // the right way round: the map from the lattice to the page turns the same way as the flat view's
+            const S0=N.S0,t=solidMesh(pg.p)[0],f=N.faces.findIndex(F=>sdot(S0.faces[F.f].N,t.n)>1-1e-6),c=t.P.map(P=>skAt(N.faces[f].lay,skLocal(S0,N.faces[f].f,P))),A=solidAffine(...t.L,...c),B=basis(0);
+            letGoCv(cv);res.push([id,seam/m,spill/k,(A[0]*A[3]-A[1]*A[2])*(B.a*B.d-B.b*B.c)>0,off/m,m]);}
+          return res;}""", name)
+        check(f"paper solid, {name}: the finished picture runs on over every fold and glued edge, and past each cut edge is what its partner has there ("
+              + ", ".join(f"{g[0]} {round(g[1] * 100)}% / {round(g[2] * 100)}%" for g in got) + f"; looked for 3 mm along instead: {round(min(g[4] for g in got) * 100)}%)",
+              got and all(g[1] > 0.98 and g[2] > 0.98 and g[3] for g in got) and min(g[4] - g[1] for g in got) < -0.07, got)
+    page.evaluate("$('xwin').close();localStorage.clear()")
+    check("no errors in the browser console (paper solid, the pattern)", not errors, errors[:3])
+
+    # ----- paper solid, the window (phase 23 step 3): the PDF and SVG, sizes and papers, what is remembered, phones, what it does not touch
+    import base64 as _b64, re as _re, zlib as _zl, xml.etree.ElementTree as _ET
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    page.reload()
+    page.wait_for_timeout(500)
+    page.evaluate("()=>{useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Pinwheels'));cache=null;refresh();skRead({});spiral.on=true;spKind('solid');solidPick('cube');spiralSync();redraw();}")
+    page.wait_for_timeout(400)
+    before = page.evaluate("()=>JSON.stringify([{...spiral,cache:null},past.length,solid.cur.col,solid.made])")
+    page.evaluate("()=>{openExport();}")
+    page.click('#xKinds [data-x="solidkit"]')
+    page.wait_for_timeout(400)
+    info = page.evaluate("[$('xInfo').textContent,$('xGo').textContent,$('xImg').naturalWidth,$('xMaker').textContent,skWhich()]")
+    check("paper solid: the window starts with the solid on screen, says its size, tabs and paper, and how to print it",
+          bool(_re.fullmatch(r"A cube with edges of (\d+) mm, \1 mm tall, 7 tabs, on one A4 page\.", info[0])) and info[1] == "Save sheet" and info[2] > 0 and "Print at 100%" in info[3] and info[4] == "cube", info)
+    bare = page.evaluate("[...$('xOpts').querySelectorAll('[data-for~=solidkit] :is(button,input,select)')].filter(e=>e.offsetParent&&!e.closest('[title]')).map(e=>e.id||e.outerHTML)")
+    check("paper solid: every control has a tooltip", bare == [], bare)
+    page.evaluate("document.querySelector('#skSolids [data-sksolid=icosa]').click()")   # (the test tool will not press a greyed button)
+    no = page.evaluate("[skWhich(),$('xDone').textContent,document.querySelector('[data-sksolid=icosa]').getAttribute('aria-disabled')]")
+    check("paper solid: one that cannot take the pattern is greyed and says why", no[0] == "cube" and "icosahedron needs sixth turns" in no[1] and no[2] == "true", no)
+    page.click('#skSolids [data-sksolid="tetra"]')
+    page.wait_for_timeout(300)
+    other = page.evaluate("[skWhich(),$('xInfo').textContent,$('xMaker').textContent]")
+    check("paper solid: another solid can be picked, and a stretched pattern says so", other[0] == "tetra" and other[1].startswith("A tetrahedron") and "stretched" in other[2], other)
+    page.click('#skSolids [data-sksolid="cube"]')
+
+    def _save():
+        with page.expect_download(timeout=60000) as dl:
+            page.click("#xGo")
+        return dl.value.suggested_filename, open(dl.value.path(), "rb").read()
+
+    for paper, mm in (("a4", (210, 297)), ("letter", (215.9, 279.4)), ("a3", (297, 420))):
+        page.click(f'#skPaper [data-skpaper="{paper}"]')
+        name, data = _save()
+        xref = int(_re.search(rb"startxref\n(\d+)\n", data).group(1))
+        rows = _re.findall(rb"(\d{10}) 00000 n ", data[xref:])
+        offs = data[xref:xref + 4] == b"xref" and len(rows) > 6 and all(data[int(o):].startswith(f"{i + 1} 0 obj".encode()) for i, o in enumerate(rows))
+        box = [round(float(v) / 72 * 25.4, 1) for v in _re.search(rb"/MediaBox\[0 0 ([\d.]+) ([\d.]+)\]", data).groups()]
+        side = page.evaluate("skPlan('cube').a")
+        rule, cuts = [], []
+        for m in _re.finditer(rb"/Filter/FlateDecode/Length (\d+)>>\nstream\n", data):
+            body = _zl.decompress(data[m.end():m.end() + int(m.group(1))])
+            if b"/Im Do" in body:
+                rule = [float(c) - float(a) for a, b, c, d in _re.findall(rb"([\d.]+) ([\d.]+) m ([\d.]+) ([\d.]+) l S", body) if b == d and abs(float(c) - float(a) - 100) < 1]
+                cuts = [max(abs(float(c) - float(a)), abs(float(d) - float(b))) for a, b, c, d in _re.findall(rb"0 0 0 RG 0\.25 w \[\] 0 d ([\d.]+) ([\d.]+) m ([\d.]+) ([\d.]+) l S", body)]
+        check(f"paper solid {paper}: the PDF {name}: every offset in its table is right, the page is {mm} mm, the print check 100.00 mm, the 7 plain edges {side}.00 mm, printed unscaled",
+              data.startswith(b"%PDF-1.4") and offs and box == list(mm) and len(rule) == 1 and abs(rule[0] - 100) < 0.005 and len(cuts) == 7 and all(abs(c - side) < 0.003 for c in cuts) and b"/PrintScaling/None" in data and name == f"monotile-cube-{side}mm-{paper}.pdf", [name, box, rule, cuts, offs])
+        try:
+            import pypdfium2 as _pdf
+        except ImportError:
+            print("      (pypdfium2 is not here: not opened in a PDF reader)")
+        else:
+            doc = _pdf.PdfDocument(data)
+            check(f"paper solid {paper}: a PDF reader opens it: one page, with the pattern on it", len(doc) == 1 and len(set(doc[0].render(scale=1).to_pil().convert("RGB").resize((60, 80)).getdata())) > 40, len(doc))
+    big = page.evaluate("skMost('cube','a3')")
+    page.fill("#skSizeN", str(big))
+    page.click('#skPaper [data-skpaper="a4"]')
+    page.wait_for_timeout(300)
+    wish = page.evaluate("[skSet.size,skPlan('cube').a,skMost('cube','a4'),$('xMaker').textContent]")
+    page.click('#skPaper [data-skpaper="a3"]')
+    page.wait_for_timeout(200)
+    back = page.evaluate("skPlan('cube').a")
+    page.click('#skPaper [data-skpaper="a4"]')
+    page.click("#skBig")
+    page.wait_for_timeout(200)
+    fit = page.evaluate("[skSet.size,$('skSizeN').value,$('xMaker').textContent]")
+    check("paper solid: a size too big for the paper is made at the biggest and says so, A3 gives it back, and Biggest that fits takes the biggest",
+          wish[0] == big and wish[1] == wish[2] < big and f"The biggest cube on one A4 page has edges of {wish[2]} mm; on A3, {big} mm." in wish[3] and back == big and fit[0] == 0 and fit[1] == str(wish[2]) and "biggest cube" not in fit[2], [big, wish, back, fit])
+    page.click('#skFile [data-skfile="svg"]')
+    name, data = _save()
+    root = _ET.fromstring(data)
+    check("paper solid: the SVG parses, is 210 x 297 mm and carries the picture", root.get("width") == "210mm" and root.get("height") == "297mm" and b"data:image/png;base64," in data and name.endswith("-a4.svg"), [name, root.attrib])
+    page.evaluate("()=>{skSet.size=41;xKeep();$('xwin').close();}")
+    after = page.evaluate("()=>JSON.stringify([{...spiral,cache:null},past.length,solid.cur.col,solid.made])")
+    check("paper solid: the window leaves the Solid view, its colours and Undo as they were", before == after, [before[:300], after[:300]])
+    kept = page.evaluate("()=>{skRead({});xFor=null;openExport();return [xKind,skSet];}")
+    check("paper solid: the settings come back with the design", kept[0] == "solidkit" and kept[1] == {"so": "cube", "seen": "cube", "size": 41, "paper": "a4", "file": "svg"}, kept)
+    page.set_viewport_size({"width": 390, "height": 800})
+    page.wait_for_timeout(300)
+    small = page.evaluate("[...$('xOpts').querySelectorAll('[data-for~=solidkit] :is(button,input)')].filter(e=>e.offsetParent).map(e=>[e.id||e.outerHTML.slice(0,60),e.getBoundingClientRect()]).filter(([n,r])=>r.height<43.5||r.width<43.5||r.right>390||r.left<0).map(v=>v[0])")
+    check("paper solid: on a phone every control is at least 44 px and in view", small == [], small)
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.evaluate("()=>{$('xwin').close();spiral.on=false;spiralSync();useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Cats'));cache=null;refresh();openExport();xKind='solidkit';xShow();}")
+    page.wait_for_timeout(300)
+    none = page.evaluate("[$('xInfo').textContent,$('xGo').disabled]")
+    check("paper solid: a design that only slides says why it cannot, and nothing can be saved", "never turns" in none[0] and none[1], none)
+    page.evaluate("()=>{$('xwin').close();$('sym').value='p111';$('sym').onchange();openExport();}")
+    page.click('#xKinds [data-x="solidkit"]')
+    said = page.evaluate("[xKind,$('xDone').textContent]")
+    check("paper solid: a strip says why not", said[0] != "solidkit" and "strip" in said[1], said)
+    check("paper solid: the never-repeating editor does not offer it, and Find any command does", page.evaluate("()=>{$('xwin').close();return COMMANDS.some(c=>c.id==='solidkit')&&document.querySelector('#xKinds [data-x=solidkit]').classList.contains('tiles-only')}"))
+    page.evaluate("$('xwin').close();localStorage.clear()")
+    check("no errors in the browser console (paper solid)", not errors, errors[:3])
+
     # ----- hidden 3D picture (phase 19b, reviews/19b-hidden-picture-plan.md): depth worked back out of the finished picture, the repeat joins, every control by real mouse, a phone, what is remembered
     import base64 as _b64, io as _io, json as _json, time as _time, struct as _st
     import numpy as _np
