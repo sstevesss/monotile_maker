@@ -15716,7 +15716,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         got = page.evaluate(during) if during else None
         page.mouse.up()
         page.wait_for_timeout(60)
-        return page.evaluate("$('status').textContent"), got
+        return page.evaluate("($('status').querySelector('span')||{textContent:''}).textContent"), got   # (the words, without a button beside them)
 
     # every kind of repeat with one tile: the second arrow's foot lies on the same tile's edge
     partners = page.evaluate("""()=>{const out={kinds:0,sides:0,none:0,bad:[]};
@@ -15963,14 +15963,71 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
         _, d = b_drag(x + nx * 9, y + ny * 9, 0, 2, """(()=>{const M=screen(),q=pushMarks(M).dots[0];let far=1e9;for(const l of shapes()[0]){const r=l.pts.map(p=>P(M,...ap(drag.info.t,...p)));r.forEach((a,n)=>{const b=r[(n+1)%r.length],dx=b[0]-a[0],dy=b[1]-a[1],u=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy||1)));far=Math.min(far,Math.hypot(q[0]-a[0]-u*dx,q[1]-a[1]-u*dy));});}return far;})()""")
         check(f"phase 20b fix 9: the {tool} dot sits on the edge", d is not None and d < 1, d)
-    for kind in ("one", "rings"):   # (disc: not checked, see HANDOVER)
-        b_set("p1")
-        page.evaluate("k=>{spiralSet(true);spiral.kind=k;cache=null;redraw();}", kind)
-        page.wait_for_timeout(300)
-        got = page.evaluate("(()=>{const c=cv.getBoundingClientRect(),at=d=>toGrid(c.left+c.width/2+d,c.top+c.height/2+20);return pushMarks(screen(),{kind:'push',info:{g:[1,0,0,1,-32,0]},spAt:[c.width/2+60,c.height/2+20],from:at(60),tip:at(110)})})()")
-        check(f"phase 20b fix 4, 5: {kind}: no second arrow on a Curved view", bool(got) and len(got["arrows"]) == 1, got)
-        page.evaluate("spiralSet(false)")
     check("no errors in the browser console (phase 20b)", not errors, errors[:3])
+
+    # ----- phase 20b, the second look (2026-12-30): the second arrow on Curved views and strips, arrows in the tour, Get mine back with a photo and layers
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    page.reload()
+    page.wait_for_timeout(500)
+    # Curved views: the second arrow starts on the pressed tile's own edge. The tile is followed pixel by pixel from the press, by the
+    # way back from screen to pattern, not by what drew the arrow. The disc shows one arrow only
+    for kind in ("one", "two", "rings", "ball", "disc"):
+        got = page.evaluate("""k=>{spiralSet(false);symChange('p4',1);setTool('push');const M0=screen(),R0=pushRadius(M0);push([S.N*.35,0],[S.N*.42,-S.N*.2],copy(S),R0,M0);tidy();cache=null;refresh();
+          spiralSet(true);spKind(k);const W=cv.clientWidth,H=cv.clientHeight,out={n:0,two:0,ok:0};let r=77;const rnd=()=>(r=r*16807%2147483647)/2147483647;
+          for(let t=0;t<3000&&out.n<12;t++){const at=[W*(.15+.7*rnd()),H*(.2+.6*rnd())];hover=at;const g=toGrid(...at);if(!isFinite(g[0]+g[1]))continue;const o=ownerAt(g[0],g[1]);
+            drag={kind:'push',from:g,brush:o,M:screen(),spAt:at,R:20};const i=drag.info=pushInfo(at,o,'push');drag.tip=toGrid(at[0]+14,at[1]+9);
+            const m=i.g&&i.other<=4&&!i.q?pushMarks(screen()):null;drag=null;hover=null;if(!m)continue;out.n++;if(m.arrows.length<2)continue;out.two++;if(k==='disc')continue;
+            const lift=(L,q)=>[L[0]+Math.round((q[0]-L[0])/G.W)*G.W,L[1]+Math.round((q[1]-L[1])/G.H)*G.H],own=(x,y,q)=>{const L=toGrid(x,y);if(!isFinite(L[0]+L[1]))return null;const l=lift(L,q);return is(ownerAt(l[0],l[1]),{s:i.s,t:i.t})?l:null;};
+            const seen=new Set(),q=[],[A,B]=m.arrows,Q=B[0],len=z=>Math.hypot(z[1][0]-z[0][0],z[1][1]-z[0][1]),room=4+6*Math.max(1,len(B)/len(A));
+            for(let d=0;d<10&&!q.length;d++)for(let a=0;a<16;a++){const x=Math.round((at[0]+d*Math.cos(a*.3927))/2),y=Math.round((at[1]+d*Math.sin(a*.3927))/2),l=own(x*2,y*2,g);if(l){q.push([x,y,l]);break;}}
+            let best=1e9;for(let h=0;h<q.length&&h<30000&&best>2;h++){const [x,y,l]=q[h];best=Math.min(best,Math.hypot(x*2-Q[0],y*2-Q[1]));for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const c=(x+dx)+','+(y+dy);if(!seen.has(c)){seen.add(c);const z=own((x+dx)*2,(y+dy)*2,l);if(z)q.push([x+dx,y+dy,z]);}}}
+            if(best<=room)out.ok++;}
+          spiralSet(false);return out;}""", kind)
+        good = got["two"] == 0 if kind == "disc" else got["two"] >= 8 and got["ok"] == got["two"]
+        check(f"phase 20b, Curved view {kind}: " + ("one arrow only" if kind == "disc" else "the second arrow is on the same tile's edge"), got["n"] == 12 and good, got)
+    # strips: arrows (dots) on every side that can move, by real mouse, with every sculpting tool
+    for sym in ("p111", "p1a1", "p112", "p2mg", "p11m"):
+        for tool in ("push", "add", "remove"):
+            b_set(sym)
+            page.evaluate("t=>setTool(t)", tool)
+            # (the first side that can move, brought to a clear spot of the canvas)
+            x, y, nx, ny, _ = page.evaluate("""js=>{const s=eval('('+js+')')(.3).find(s=>!s[4]),r=cv.getBoundingClientRect();const dx=r.left+r.width*.5-s[0],dy=r.top+r.height*.5-s[1];panX+=dx;panY+=dy;redraw();draw();return [s[0]+dx,s[1]+dy,s[2],s[3],false];}""", B_SIDES[:B_SIDES.rindex(".filter(")] + ";}")
+            k = -12 if tool == "remove" else 30
+            _, far = b_drag(x - nx * 2, y - ny * 2, nx * k, ny * k, """(()=>{const M=screen(),m=pushMarks(M);if(!m||(m.dots||m.arrows).length<2)return null;const Q=m.dots?m.dots[1]:m.arrows[1][0],now=S,c=cache;if(!m.dots){S=drag.start;cache=null;}
+              let far=1e9;for(const l of shapes()[0])l.pts.forEach((a,n)=>{const A=P(M,...ap(drag.info.t,...a)),B=P(M,...ap(drag.info.t,...l.pts[(n+1)%l.pts.length])),dx=B[0]-A[0],dy=B[1]-A[1],u=Math.max(0,Math.min(1,((Q[0]-A[0])*dx+(Q[1]-A[1])*dy)/(dx*dx+dy*dy||1)));far=Math.min(far,Math.hypot(Q[0]-A[0]-u*dx,Q[1]-A[1]-u*dy));});S=now;cache=c;return far;})()""")
+            check(f"phase 20b, strip {sym}, {tool}: the second mark is on the same tile's edge", far is not None and far < 4, far)
+    # the tour shows the arrows too, and says nothing about them
+    b_set("p1")
+    page.evaluate("tourStart()")
+    page.wait_for_timeout(500)
+    x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+    _, n = b_drag(x, y, nx * 45, ny * 45, "(pushMarks(screen())||{arrows:[]}).arrows.length")
+    page.evaluate("tourEnd()")
+    check("phase 20b: the tour shows both arrows", n == 2, n)
+    # Get mine back with a photo and a painted second layer, from square to triangle, fine and strip, by the real button
+    for sym, count, to in (("p4", 1, "p6"), ("p1", 1, "p3"), ("p6", 1, "p4"), ("p4", 2, "p6"), ("p1", 1, "p111")):
+        b_set(sym, count)
+        page.evaluate("lastMade=null;mineSync()")
+        x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+        b_drag(x, y, nx * 45, ny * 45)
+        page.evaluate("""async()=>{const c=document.createElement('canvas');c.width=40;c.height=30;const x=c.getContext('2d');x.fillStyle='#e33';x.fillRect(0,0,40,30);x.fillStyle='#3a3';x.fillRect(5,5,10,10);
+          const b=await new Promise(r=>c.toBlob(r));await photoImport(new File([b],'a.png',{type:'image/png'}));$('lyAdd').click();setTool('paint');setPaintTool('pencil');}""")
+        page.wait_for_timeout(200)
+        mid = page.evaluate("(()=>{const c=cv.getBoundingClientRect(),p=P(screen(),...GRID.centre(...tilePixels(0)[tilePixels(0).length>>1]));return [c.left+p[0],c.top+p[1]]})()")
+        b_drag(mid[0], mid[1], 25, 12)
+        page.evaluate("setTool('push')")
+        page.wait_for_timeout(100)
+        whole = "JSON.stringify([copy(S),val('angle'),val('stretch')])"
+        mine = json.loads(page.evaluate(whole))
+        page.evaluate("s=>pickRepeat(s)", to)
+        page.wait_for_timeout(100)
+        away = page.evaluate("S.sym")
+        page.click("#mineBack")
+        page.wait_for_timeout(100)
+        back = json.loads(page.evaluate(whole))
+        kinds = [r["g"]["k"] for r in mine[0]["art"]]
+        check(f"phase 20b: {sym} ({count}) to {to}: a photo and two layers come back too", away == to and back == mine and "photo" in str(kinds) and len(kinds) > 1 and len(mine[0]["layers"]) > 1, [away, kinds, len(mine[0]["layers"]), back == mine])
+    check("no errors in the browser console (phase 20b, the second look)", not errors, errors[:3])
 
     # ----- workarounds replaced (R5): bending without a graphics card, hidden controls, the brush window's can, naming while saving, the click after a drag
     r5 = page.context.browser.new_page(viewport={"width": 1400, "height": 900})

@@ -1249,18 +1249,23 @@ A press **on** the solid uses the tool in hand; beside it, the Pan tool or two f
 ## Phase 20b step 1: the edge explains itself, and no tile lost without a word (plan `reviews/20b-edges-speak-plan.md`; file `11b2-push-arrows.js`)
 - **Arrows**: at a Push, Grow or Carve press `pushInfo` (11b2) picks the tile copy (the outlined middle one if the press is on its edge), the nearest side, and `g = t o inv(nb.t) o inv(t)`
   into `drag.info`; `drag.tip` follows the pointer. `drawPushMarks` (from `draw()`, guides on) puts an arrow (Grow, Carve: dot) at the pointer and at its image under `g`.
+  A mirror side nearer than one that can move: the arrows stand on the moving side (`i.q`). Curved views: `comesOut` draws the second arrow at the true place of the image point (checked by following the
+  tile's pixels); on the disc only the first, as a lattice point shows in many places there (following the tile's inside was tried on 2026-12-30: wrong for 30 of 150 presses).
+  With the first line both stay lit for 2 s (`linger`). They show in the tour too; only the words are left out there.
   No `g` for a mirror side, the other shape of two, or a strip's free edge. Switch `#pushShow` (View, under Mirror marks; `monotile-pushshow`).
 - **Words** (`pushSays`, at the end of `finish`): one line per kind and visit after a stroke that changed cells; for a Push of 8 px or more that changed nothing, mirror side (and
   `lightSides`, 1.5 s), turning point, else "Nothing moved". Never in the tour; the smallest-size, strip and torn-tile messages win.
-- **Get mine back**: `symChange` offers it (`offerMine`, `sayButton` in 07) when a fresh tile replaces one with work (`mineNow`; `pickRepeat` hands over the design from before it
-  switched One/Two tiles). `remember`, `undo`, `redo` take it back (`offerGone`). A kept slot that was untouched sets `pristine` again.
+- **Why?** (`sayWhy`, 11b2): a small button beside the mirror message, opens the mirror card (42). Gone with the message, and off with the ? switch.
+- **Get mine back** (`#mineBack`, 17): `symChange` keeps the design in `lastMade` when a fresh tile replaces one with work (`mineNow`; `pickRepeat` hands over the design from before it
+  switched One/Two tiles). `mineSync` shows the button beside Undo, or in the top row of the open Repeat list; it goes once the new tile is changed. A kept slot that was untouched sets `pristine` again.
 - **Undo and the sliders**: a step that moves Angle or Stretch keeps them in `before.view` (`viewNow`): change of kind, One/Two tiles, pairs, Surprise me, opening a file. `viewWith`
   and `fitSet` handle only the keys a step has. Before this, Undo after square to triangle came back slanted.
 - **Colouring page**: `#xKeepDraw` (off, not saved) passes `keep` to `printCanvas`: strokes, stamps, words and photos on white, bucket fills and the old pixel painting left out.
 - Looked at and not reproduced (2026-12-24, nothing changed): Cookie blank in Eight characters (4 to 6 ms to make, eight pushes tried); the tour's light on the design's name (it follows
   the button within a look); Curved needing two taps in the tour. The idea note: 60 s after the first press on a first visit; it waits for drawing, dialogs, the tour and phones, but not
   for Eight characters or the Curved view, so it can come up over them.
-- Checks: part `phase 20b`.
+- Small tabs that flash while a long push starts on a mirror side: older than this phase (the page from before it changes the same cells in the same frames). The push folds a few cells over the mirror and letting go tidies them; left, as push results must not change.
+- Checks: parts `phase 20b`.
 
 
 ## R5: workarounds replaced (2026-12-25; the full ranked list is `reviews/R5-workarounds.md`)

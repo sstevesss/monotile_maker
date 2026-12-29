@@ -10,7 +10,7 @@ usual message place (`say`, 07), never a pop-up. No new sources are used.
    where the neighbour is the other shape, no second arrow (the other shape simply gives way). A strip's free edge: none. Use `PT` so Curved views are right.
    Length follows the drag up to a cap; same yellow and dark edge as the hover marks; gone on release. Grow and Carve: a dot at both places in place of an arrow.
    For a side that is its own partner (half turn in its middle) both arrows are on that side: right, and the point of it.
-2. **One line, the first time** a push on that kind really changes the tile (once per kind and visit, after release, not during the tour):
+2. **One line, the first time** a push on that kind really changes the tile (once per kind and visit, after release, not during the tour; the arrows themselves do show in the tour):
    "Add here, and the same amount comes off there. Your tile stays the same size." Two tiles: "What one shape gains, the other gives up."
    Strips' free edges: nothing.
 3. **When nothing moved**: on release of a Push of 8 px or more with S.h and S.s as at the start, say why, every time, only what is certain:
@@ -40,7 +40,7 @@ The old tile IS kept (`slots`), for this visit only; the page says nothing when 
 ## Checks (new part "phase 20b")
 Partner arrow equals the partner side for every kind in `GRIDS`' lists with one tile (the arrow's foot lies on the partner side within half a cell; loop over all kinds); area unchanged after pushes in the kinds the line is shown for;
 each "nothing moved" line in a kind where it is true and never when something moved; Get mine back returns an equal saved design (parsed) with angle and stretch, for square to triangle and back, two tiles, fixed kinds; Undo and Redo likewise; the
-switch; nothing said in the tour; no marks in exports. Drag timing before and after (`tests/bench_real.py`): p95 under 16 ms and no slower than the swing.
+switch; no words in the tour (the arrows show there); no marks in exports. Drag timing before and after (`tests/bench_real.py`): p95 under 16 ms and no slower than the swing.
 
 ## Later steps (phase 20)
 - Step 2: a letter and "Moved how?" (pick a copy, answer slide, turn, mirror, flip-and-slide, watch it travel); dares: foretell the bump, find the backwards R (mirror kinds only), back into the box.

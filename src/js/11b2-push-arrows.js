@@ -68,20 +68,26 @@ function onEdge(M,i,p){
   const q=PT(M,...best);
   return off<=1&&Math.hypot(q[0]-at[0],q[1]-at[1])<=reachNow(M,'add')?best:p;
 }
-// the arrows (dots) of a sculpt stroke: the ends on screen, one pair here and one where it comes out. On the Curved views
-// only the pair here: a lattice point shows in many places there and the second was often on the wrong one.
+// Where the same change comes out on screen, for lattice points a and b on the pressed side: their images under g, on the SAME
+// tile. The flat wall and the Curved views draw a lattice point in one place, so that is exact. Not on the disc, which draws it
+// in many: following the tile's inside from the finger was tried (2026-12-30) and was still wrong for 1 press in 5.
+function comesOut(M,d,a,b){
+  if(spiralOn()&&spiral.kind==='disc')return null;
+  const p=PT(M,...ap(d.info.g,...a)),q=b&&PT(M,...ap(d.info.g,...b)),seen=v=>!v.far&&isFinite(v[0]+v[1]);
+  return seen(p)&&(!b||seen(q))?[p,q]:null;   // (the far side of the ball: out of sight)
+}
+// the arrows (dots) of a sculpt stroke: the ends on screen, one pair here and one where it comes out
 function pushMarks(M,d=drag){
   const i=d&&d.info;if(!i||!i.g||!$('pushShow').checked)return null;
-  const flat=!spiralOn();
   if(d.kind!=='push'){
     const p=onEdge(M,i,d.tip||d.from);
-    return {dots:flat?[PT(M,...p),PT(M,...ap(i.g,...p))]:[PT(M,...p)]};
+    const o=comesOut(M,d,p);return {dots:o?[PT(M,...p),o[0]]:[PT(M,...p)]};
   }
   if(!d.tip)return null;
   const a=i.q||d.from,v=[d.tip[0]-d.from[0],d.tip[1]-d.from[1]],A=PT(M,...a),B=PT(M,a[0]+v[0],a[1]+v[1]),len=Math.hypot(B[0]-A[0],B[1]-A[1]);
   if(!(len>=6))return null;
   const f=Math.min(1,PUSH_ARROW/len),b=[a[0]+v[0]*f,a[1]+v[1]*f],arrows=[[A,PT(M,...b)]];   // (A: at the finger, or on the side that moves)
-  if(flat)arrows.push([PT(M,...ap(i.g,...a)),PT(M,...ap(i.g,...b))]);
+  const o=comesOut(M,d,a,b);if(o)arrows.push(o);
   return {arrows};
 }
 // the first time, the arrows stay lit and still for a moment beside the line that speaks of them
