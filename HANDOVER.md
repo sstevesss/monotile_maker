@@ -43,6 +43,14 @@ Kyle worked from a phone while away, so GitHub is ahead of the copy on the home 
   Reviewed, fixed and checked in full. **Next:** Kyle tries it (a copy of the built `index.html`). Do not push it to `main` before Kyle's yes. Then step 2 (draw on it) and step 3 (paper kit, agreed).
 - **Branch `claude/project-thread-6a3rw7` (this one), from the same commit: the paper bauble (phase 22), app code.** Share, **Paper bauble**: new files `src/js/32f-paper-sheet.js` (sheet maker, shared with the solids' step 3) and `32g-bauble-kit.js`;
   small changes in 32, 35, `page.html`, `tests/check.py`, README; plan `reviews/22-bauble-kit-plan.md`, CODE-NOTES "Phase 22". Waiting for Kyle to try it and say yes; do not push it to `main` before that.
+- **Branch `claude/project-thread-jsyd3e`, from `main` at `6264b63`: three repairs, app code.** Smooth step keeps two tiles their size, shorter share links, glow and soft edges on iPhone. CODE-NOTES "Three repairs from the second maths search".
+  Changed: `src/` (08b, 08g, 11, 20, 31, page.html), `index.html`, `tests/` (check.py, three fingerprint files), README and notes. Waiting for Kyle to try it and say yes; do not push it to `main` before that.
+- **Branch `claude/project-thread-fs8sop` (PR 1), from the same commit: the lightning review (R4b), notes and pictures only.** Kyle chose to leave it unmerged: ask before merging. Every holiday branch changes this section of `HANDOVER.md`: when merging, keep every branch's bullet.
+- **Branch `claude/project-thread-8jeg1q`, from the same commit: the Platonic solids (phase 23), app code.** Step 1, the Solid view (look, turn, save a picture), is built: `src/js/07c-solid.js`, plans `reviews/23-solids-plan.md` and `reviews/23-solids-step1-plan.md`, CODE-NOTES "Phase 23 step 1".
+  Reviewed, fixed and checked in full. **Next:** Kyle tries it (a copy of the built `index.html`). Do not push it to `main` before Kyle's yes. Then step 2 (draw on it) and step 3 (paper kit, agreed).
+- **Branch `claude/project-thread-jyccra`, from the same commit: phase 20 (explainers and the classroom): the plan, and step 1 as app code.** `reviews/20-explainers-plan.md`, `reviews/20-panel/`, and `mockups/explainers.html` (six moving explainers in three voices; open it in a browser).
+  Kyle chose the plain voice on 2026-12-25. Step 1, the six explainer cards, is built: `src/js/42-explain.js`, brief `reviews/20-explainers-step1-plan.md`, CODE-NOTES "Phase 20 step 1". Also changed: `src/` (07b, 28d, 35, page.html), `index.html`, `tests/check.py`.
+  Paused 2026-12-25 at 3 pm, as Kyle asked. Its own checks and the nearby parts pass; the whole `check.py` was not run. **Next:** review by hand, a picky look by a fresh agent (rough stair edges in the pictures, card size on phones, the thin flip), one fix pass, credit for de Bruijn in Further reading, the full `check.py`, then Kyle tries it. Do not push it to `main` before Kyle's yes.
 - `git log --oneline 6264b63..origin/main` shows whether any has been merged since, and anything else that landed.
 - **How to sync without losing local work:**
   1. `git status` and `git stash list`, then `git fetch origin`, then `git log --oneline origin/main..main` (commits only on this computer) and `git log --oneline main..origin/main` (commits only on GitHub).
@@ -105,7 +113,7 @@ How it works in one line: a strip is an ordinary repeat whose rows are kept apar
 
 ## After that (order agreed with the owner; details in ROADMAP "Next ideas agreed")
 1. **Phase 19, Magic Eye pictures.** First a test picture (a cat hidden in the cats) that only the owner can judge by eye.
-2. **Phase 20, explainers and the classroom.** Starts with a panel of characters.
+2. **Phase 20, explainers and the classroom.** Planned 2026-12-25 with a panel (`reviews/20-explainers-plan.md`); waiting for the owner's yes.
 3. **R4, the maths review.** Our own list of the app's maths, a big literature search, then trials. The owner fetches the PDFs we cannot open. Start it on a fresh weekly limit.
 4. **Phase 21, a livelier disc.** A "how many meet" slider, flowing between arrangements, swirl.
 5. **Phase 22, the bauble kit:** built, waiting for the owner (above).

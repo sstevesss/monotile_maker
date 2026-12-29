@@ -607,6 +607,7 @@ function spiralSync(){
   $('spArms').title='';solidBar();
   const l=spTable().lists[spiral.kind],rings=spiral.kind==='rings',strip=spStrip();
   // a strip's ring: Tiles round, Tops and the way back; nothing else to choose
+  $('explainBall').hidden=strip||spiral.kind!=='ball';
   for(const id of ['spKind','spInfo','spTops'])$(id).hidden=id==='spTops'?!strip:strip;
   $('spArmsL').textContent=strip?'Tiles round':'Arms';
   for(const [id,label,tip] of [['spMm','Fewer',TIPS.spMm],['spMp','More',TIPS.spMp]]){const t=strip?label+' tiles round the ring':tip;$(id).title=t;$(id).setAttribute('aria-label',strip?t:label+' arms');}
