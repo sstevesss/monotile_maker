@@ -126,10 +126,17 @@ function wouldPush(d,dx,dy){
   if($('one').checked&&!cellsSame(S,start))tidy();
   const r=!cellsSame(S,start);S=keep;cache=null;return r;
 }
+const MIRROR_SAY='This side is on a mirror, so it stays straight.';
+// a small Why? beside the message on screen: opens the card (42) that tells it with a picture. Goes when the message goes
+function sayWhy(kind){
+  if(!$('explainOn').checked)return;
+  const b=document.createElement('button');b.className='sayWhy';b.textContent='Why?';b.title='A small card with a moving picture of why';
+  b.onclick=()=>{say('');explainOpen(kind);};$('status').append(b);
+}
 // Why a push moved nothing: only what is certain
 function whyStill(d,i,up){
   const M=screen(),R=pushRadius(M),dx=up[0]-i.at[0],dy=up[1]-i.at[1];
-  if(i.mirror<=R&&i.mirror<=i.other+1)return 'This side is on a mirror, so it stays straight.'+(lightSides(i)?' Try another side.':'');
+  if(i.mirror<=R&&i.mirror<=i.other+1)return MIRROR_SAY+(lightSides(i)?' Try another side.':'');
   const across=()=>wouldPush(d,-dy,dx)||wouldPush(d,dy,-dx);
   // a turning point: pressed really near one, and a push the other way does not move it either
   if(i.s!==AIR&&symmetryMarks(i.s).turns.some(({p})=>{const q=PT(M,...ap(i.t,...p));return Math.hypot(q[0]-i.at[0],q[1]-i.at[1])<=Math.max(12,R/4);})&&!across())
@@ -148,7 +155,7 @@ function pushSays(d,up,told,moved){
   const i=d.info;if(!i||tour||told||d.saidMin||d.saidStrip||isLocked())return;
   if(!moved){
     if(d.kind!=='push'||Math.hypot(up[0]-i.at[0],up[1]-i.at[1])<8)return;
-    say(whyStill(d,i,up));return;
+    const why=whyStill(d,i,up);say(why);if(why.startsWith(MIRROR_SAY))sayWhy('mirror');return;
   }
   const key=S.sym+'|'+S.count;
   // (a strip's free top and bottom have no partner and change the tile's size: nothing is said there)

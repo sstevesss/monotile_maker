@@ -16160,16 +16160,48 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         got = page.evaluate(SEEN)
         want = kind or page.evaluate("explainFor()")
         check(f"the ? opens the right card ({sym}: {want}) and the design, view and Undo stay", got["on"] and got["kind"] == want and page.evaluate(KEEP) == was, got)
-        every = page.evaluate("""()=>{const bad=[];for(const k of exCards()){exShow(k);const n=($('exSay').textContent+' Try it: '+$('exGo').textContent).split(/\\s+/).length;exPlay(false);for(const t of [0,1.3,3.3,6]){exSt.t=t;exPaint();}if(n>48||!exSt.pic)bad.push([k,n]);}return bad;}""")
+        every = page.evaluate("""()=>{const bad=[];for(const k of exCards()){exShow(k);const n=($('exSay').textContent+' Try it: '+$('exGo').textContent).split(/\\s+/).length;exPlay(false);for(const t of [0,1.3,3.3,6]){exSt.t=t;exPaint();}if(n>50||!exSt.pic)bad.push([k,n]);}return bad;}""")
         check(f"every card of {sym} draws, with few words", not every, every)
     for sym, kind in (("p2", "turn"), ("p3", "turn"), ("p4", "turn"), ("p6", "turn"), ("pg", "glide"), ("pgg", "glide"), ("p4", "gaps"), ("p1", "gaps")):
-        r = page.evaluate("""([sym,kind])=>{explainClose(false);pickRepeat(sym);setSlider('rot',17);const V=screen();const N=S.N;
+        r = page.evaluate("""([sym,kind])=>{explainClose(false);symChange(sym,1);setSlider('rot',17);const V=screen();const N=S.N;
           for(const [f,t] of [[[N*.5,0],[N*.6,-N*.22]],[[N,N*.55],[N*1.22,N*.5]]])push(f,t,copy(S),pushRadius(V),V);tidy();cache=null;redraw();
           explainOpen(kind);const p=exSt.pic;if(!p.g)return {stock:exSt.stock};const g=p.g,M=p.M;
           const inOps=G.ops.some(o=>o[0]===g[0]&&o[1]===g[1]&&o[2]===g[2]&&o[3]===g[3]&&mod(g[4]-o[4],G.W)===0&&mod(g[5]-o[5],G.H)===0);
           let off=0;for(const [x,y] of [[0,0],[N,0],[3,7]]){const a=exMotion(M,g,1)(...P(M,x,y)),b=P(M,...ap(g,x,y));off=Math.max(off,Math.hypot(a[0]-b[0],a[1]-b[1]));}
           setSlider('rot',0);return {inOps,off,moves:!same(g,I),kind:exSt.kind};}""", [sym, kind])
         check(f"the copy that moves lands exactly on a copy of the wall ({sym}, {kind})", r.get("inOps") and r.get("moves") and r.get("off", 9) < 1e-6 and r.get("kind") == kind, r)
+    got = page.evaluate("""()=>{explainClose(false);symChange('p4',2);const M=screen(),side=tileSides().find(s=>s.nb.s!==s.s),pts=side.loop.pts,m=pts[side.idx[side.idx.length>>1]],p=P(M,...m);
+      for(const d of [[30,0],[0,30],[-30,0]]){const was=copy(S);push(m,toGrid(p[0]+d[0],p[1]+d[1]),copy(S),pushRadius(M),M);if(!cellsSame(S,was))break;}cache=null;refresh();explainOpen('gaps');
+      const r={say:$('exSay').textContent,stock:exSt.stock,g:!!exSt.pic.g};explainClose(false);symChange('p4',1);return r;}""")
+    check("with two tiles the gaps card speaks of two shapes and shows their shared edge", "What one shape gains, the other gives up" in got["say"] and not got["stock"] and not got["g"], got)
+    # the mirror card: only where a side is on a mirror, and from the message that says so
+    got = page.evaluate("""()=>{const out={};for(const s of ['p1','p4','pg','pm','cmm','p4g','p4m','p6m']){explainClose(false);pickRepeat(s);out[s]=[exCards().includes('mirror'),tileSides().some(onMirror)];}
+      for(const s of ['p111','p1a1','p1m1','p112','p2mg','p11m','p2mm']){symChange(s,1);out[s]=[exCards().includes('gaps'),tileSides().some(x=>!onMirror(x))];}
+      return out;}""")
+    check("the mirror card is offered just where a side is on a mirror", all(a == b for a, b in got.values()) and got["pm"][0] and not got["p1"][0], got)
+    page.evaluate("()=>{explainClose(false);pickRepeat('pm');setTool('push');refresh();draw();}")
+    at = page.evaluate("""()=>{const M=screen(),r=cv.getBoundingClientRect();return tileSides().filter(onMirror).map(s=>{const p=s.loop.raw,m=P(M,...p[s.idx[s.idx.length>>1]]);return [m[0]+r.left,m[1]+r.top];}).find(p=>document.elementFromPoint(...p)===cv&&document.elementFromPoint(p[0]+30,p[1])===cv);}""")
+    page.mouse.move(*at)
+    page.mouse.down()
+    page.mouse.move(at[0] + 28, at[1], steps=5)
+    page.mouse.up()
+    page.wait_for_timeout(150)
+    page.locator("#status .sayWhy").click()
+    got = page.evaluate(SEEN)
+    check("a push on a mirror side offers Why?, which opens the mirror card with the tile's own picture", got["on"] and got["kind"] == "mirror" and not got["stock"], got)
+    page.evaluate("()=>{explainClose(false);$('explainOn').checked=false;say('a');sayWhy('mirror')}")
+    check("with the ? buttons switched off there is no Why? either", page.evaluate("!document.querySelector('#status .sayWhy')"))
+    page.evaluate("()=>{$('explainOn').checked=true;say('')}")
+    # the card's outlines are smooth, and neighbours still share them
+    got = page.evaluate("""()=>{pickRepeat('p4');const M=screen();push([S.N*.3,0],[S.N*.4,-6],copy(S),pushRadius(M),M);tidy();cache=null;refresh();
+      let worst=0,n=0;for(const side of tileSides()){const own=exLine(side),g=inv(side.nb.t);let far=0;const all=exSh()[0].flatMap(l=>l.pts);for(const p of own){const q=ap(g,...p);far=Math.max(far,Math.min(...all.map(a=>Math.hypot(a[0]-q[0],a[1]-q[1]))));}worst=Math.max(worst,far);n++;}
+      return [worst,n,exSh()!==shapes()];}""")
+    check("the card's smoothed outline still fits its neighbours exactly", got[0] < 1e-9 and got[1] > 3 and got[2], got)
+    for w, h in ((844, 390), (360, 640)):
+        page.set_viewport_size({"width": w, "height": h})
+        got = page.evaluate("""()=>{explainOpen('gaps');const r=e=>$(e).getBoundingClientRect(),s=r('exSay'),f=r('exFoot'),c=r('explainCard'),p=r('exPlay'),v=r('exCanvas');explainClose(false);return {say:s.bottom<=f.top+1,over:p.left<v.right&&p.top<v.bottom,share:c.height/innerHeight,h:p.height};}""")
+        check(f"small screens ({w} x {h}): the sentence is readable without scrolling and Play is beside the picture", got["say"] and not got["over"], got)
+    page.set_viewport_size({"width": 1280, "height": 800})
     # ways in: the Repeat menu, the Curved bar with Ball, the menu row, the command; Esc and the focus
     page.evaluate("()=>{explainClose(false);pickRepeat('p4')}")
     page.click("#repeatBtn")

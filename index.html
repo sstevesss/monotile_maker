@@ -199,7 +199,10 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #exFoot{display:flex;gap:6px;align-items:flex-end;justify-content:space-between;position:sticky;bottom:0;background:var(--panel);padding:2px 0 12px}#exOthers{display:flex;flex-wrap:wrap;gap:6px}#exFoot button{border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--ink);padding:6px 10px;font:inherit;font-size:13px;white-space:nowrap}#exClose{font-weight:600}
 @media (min-width:701px){body:has(#spBar:not([hidden])) #explainCard{bottom:118px;max-height:calc(100% - 186px)}}
 @media (pointer:coarse),(max-width:700px){#exFoot button,#exPlay,#exMore summary{min-height:44px}#exPlay{width:44px;height:44px}.exq{min-width:44px;min-height:44px}#exMore summary{line-height:36px}}
-@media (max-width:700px){#explainCard{left:0;right:0;bottom:0;width:auto;max-height:50%;border-radius:16px 16px 0 0;z-index:8;font-size:13.5px;gap:6px}#exPic{width:auto;height:17vh;align-self:center}#explainCard h2{font-size:16px}}
+@media (max-width:700px){#explainCard{left:0;right:0;bottom:0;width:auto;max-height:50%;border-radius:16px 16px 0 0;z-index:8;font-size:13.5px;gap:6px}#exPic{width:auto;height:17vh;align-self:center}#explainCard h2{font-size:16px}#exOthers{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#exOthers button{flex:none}}
+/* phones, upright and sideways: the picture on the left, the question beside it with Play under it, so the card stays low */
+@media (max-width:700px),(max-height:500px){#explainCard{display:grid;grid-template-columns:min(44%,186px) 1fr;column-gap:12px;align-content:start}#explainCard>*{grid-column:1/-1}#exPic{display:contents}#exCanvas{grid-area:1/1/3/2;height:auto;aspect-ratio:3/2;border-radius:10px;background:#fff}#explainCard h2{grid-area:1/2/2/3}#exPlay{position:static;grid-area:2/2/3/3;justify-self:end;align-self:end;background:var(--chip);color:var(--ink);box-shadow:none}}
+@media (min-width:701px) and (max-height:500px){#explainCard{width:420px;font-size:13px;line-height:1.35;gap:5px 12px;padding-top:10px}#exOthers{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#exOthers button{flex:none}#explainCard h2{font-size:15px}}
 #tourCard{position:fixed;z-index:9;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column;gap:8px;outline:none;transition:left .25s,top .25s;max-height:calc(100% - 16px);overflow:auto}#tourCard:focus-visible{outline:2px solid var(--on)}
 #tourCount{color:var(--soft);font-size:12px}#tourText{margin:2px 0 0;color:var(--ink);font-size:14.5px;line-height:1.4}#tourCard .row{justify-content:flex-end;flex-wrap:wrap;gap:6px}#tourSkip{margin-right:auto;background:none;border-color:transparent;text-decoration:underline;padding-left:2px;padding-right:2px}#tourNext{background:none}
 #tourCard.under{opacity:.1;pointer-events:none}
@@ -1261,7 +1264,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
   <ul>
     <li><a href="https://cs.uwaterloo.ca/~csk/hat/" target="_blank" rel="noopener" title="Opens in a new tab">An aperiodic monotile</a> <span class="rdWho">Smith, Myers, Kaplan and Goodman-Strauss, 2023</span><br>The hat: the first single shape found that covers the plane but never repeats.</li>
     <li><a href="https://arxiv.org/abs/2305.17743" target="_blank" rel="noopener" title="Opens in a new tab">A chiral aperiodic monotile</a> <span class="rdWho">Smith, Myers, Kaplan and Goodman-Strauss, 2023</span><br>The spectre, which never needs its mirror image. Our hat and spectre patterns follow their rules.</li>
-    <li><a href="https://en.wikipedia.org/wiki/Penrose_tiling" target="_blank" rel="noopener" title="Opens in a new tab">Penrose tilings</a> <span class="rdWho">Roger Penrose, 1970s</span><br>The rhombs, and the kite and dart.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Penrose_tiling" target="_blank" rel="noopener" title="Opens in a new tab">Penrose tilings</a> <span class="rdWho">Roger Penrose, 1970s</span><br>The rhombs, and the kite and dart. The small picture on our card about patterns that never repeat draws the rhombs with five sets of parallel lines, an idea of N. G. de Bruijn (1981). We know it from this page and have not read his own paper.</li>
     <li><a href="https://en.wikipedia.org/wiki/Ammann%E2%80%93Beenker_tiling" target="_blank" rel="noopener" title="Opens in a new tab">Ammann and Beenker tilings</a> <span class="rdWho">Robert Ammann and F. P. M. Beenker</span><br>Patterns that never repeat, made of squares and rhombs.</li>
     <li><a href="https://en.wikipedia.org/wiki/Wallpaper_group" target="_blank" rel="noopener" title="Opens in a new tab">The 17 kinds of repeat</a> <span class="rdWho">Evgraf Fedorov, 1891</span><br>The proof that a repeating pattern can only repeat in 17 ways. The Repeat cards are sorted by them.</li>
     <li><a href="https://en.wikipedia.org/wiki/Harmonice_Mundi" target="_blank" rel="noopener" title="Opens in a new tab">Harmonice Mundi</a> <span class="rdWho">Johannes Kepler, 1619</span><br>His book on harmony, with a part on shapes that fit together. Some of the exact patterns in the app are in it.</li>
@@ -10162,10 +10165,17 @@ function wouldPush(d,dx,dy){
   if($('one').checked&&!cellsSame(S,start))tidy();
   const r=!cellsSame(S,start);S=keep;cache=null;return r;
 }
+const MIRROR_SAY='This side is on a mirror, so it stays straight.';
+// a small Why? beside the message on screen: opens the card (42) that tells it with a picture. Goes when the message goes
+function sayWhy(kind){
+  if(!$('explainOn').checked)return;
+  const b=document.createElement('button');b.className='sayWhy';b.textContent='Why?';b.title='A small card with a moving picture of why';
+  b.onclick=()=>{say('');explainOpen(kind);};$('status').append(b);
+}
 // Why a push moved nothing: only what is certain
 function whyStill(d,i,up){
   const M=screen(),R=pushRadius(M),dx=up[0]-i.at[0],dy=up[1]-i.at[1];
-  if(i.mirror<=R&&i.mirror<=i.other+1)return 'This side is on a mirror, so it stays straight.'+(lightSides(i)?' Try another side.':'');
+  if(i.mirror<=R&&i.mirror<=i.other+1)return MIRROR_SAY+(lightSides(i)?' Try another side.':'');
   const across=()=>wouldPush(d,-dy,dx)||wouldPush(d,dy,-dx);
   // a turning point: pressed really near one, and a push the other way does not move it either
   if(i.s!==AIR&&symmetryMarks(i.s).turns.some(({p})=>{const q=PT(M,...ap(i.t,...p));return Math.hypot(q[0]-i.at[0],q[1]-i.at[1])<=Math.max(12,R/4);})&&!across())
@@ -10184,7 +10194,7 @@ function pushSays(d,up,told,moved){
   const i=d.info;if(!i||tour||told||d.saidMin||d.saidStrip||isLocked())return;
   if(!moved){
     if(d.kind!=='push'||Math.hypot(up[0]-i.at[0],up[1]-i.at[1])<8)return;
-    say(whyStill(d,i,up));return;
+    const why=whyStill(d,i,up);say(why);if(why.startsWith(MIRROR_SAY))sayWhy('mirror');return;
   }
   const key=S.sym+'|'+S.count;
   // (a strip's free top and bottom have no partner and change the tile's size: nothing is said there)
@@ -20456,47 +20466,73 @@ function exGlide(){const f=exMaps(2).filter(exFlips);return f.length>0&&!f.some(
 function explainFor(){
   if(aperOn())return 'never';
   if(exBall())return 'ball';
-  return exGlide()?'glide':exTurns()>1?'turn':'gaps';
+  return exGlide()?'glide':exTurns()>1?'turn':exCards()[0];
 }
+// the sides of the tile that lie on a mirror (11b2)
+const exMirrors=()=>G.fixed?[]:tileSides().filter(onMirror);
+// can a push come out somewhere else on the tile? Not on a strip whose sides all lie on mirrors: only its top or bottom moves
+const exBites=()=>!G.strip||tileSides().some(s=>!onMirror(s));
 function exCards(){
   if(aperOn())return ['never'];
-  return ['gaps','k17',...(exTurns()>1?['turn']:[]),...(exGlide()?['glide']:[]),...(exBall()?['ball']:[])];
+  return [...(exBites()?['gaps']:[]),...(exMirrors().length?['mirror']:[]),...(exTurns()>1?['turn']:[]),...(exGlide()?['glide']:[]),'k17',...(exBall()?['ball']:[])];
 }
-// ----- the words -----
+// ----- the words (one wording per fact, and what never to say: reviews/20-one-plan.md) -----
 const EX_NUM={2:['half','Two'],3:['third','Three'],4:['quarter','Four'],6:['sixth','Six']};
 function exWords(kind){
   const locked=!aperOn()&&isLocked(),paint='Paint an eye, and see which way each copy looks.';
   if(kind==='gaps'&&locked)return {tab:'No gaps',q:'Why is there never a gap?',
-    say:'Every tile fits its neighbours edge to edge, over the whole wall, with no gap and no overlap. These shapes are fixed, so paint is how you change them.',go:paint,
-    more:'<p>The app keeps a map of the whole wall, made of tiny squares or triangles. Each one belongs to exactly one tile, so a gap has nowhere to appear.</p>'};
-  if(kind==='gaps'){const slides=G.ops.length===1;return {tab:'No gaps',q:'I only pulled one side. What moved the other?',
-    say:slides?'The bump you push out here is bitten out of the tile next door. Next door is the same tile, so yours gets that same bite on its other side.':'Every tile is a copy of yours. Push a bump into next door, and the same bite appears somewhere on your own tile.',
+    say:'The copies fill the whole wall, with no gap and no overlap. This shape is fixed, so paint is how you change it.',go:paint,
+    more:'<p>Each kind of repeat has shapes that fill the wall by following its rule. Here every side has to stay where it is, so the shape cannot be pushed.</p>'};
+  if(kind==='gaps'){
+    const map='<p>The app keeps a map of the whole wall, made of tiny squares or triangles. Each one belongs to exactly one tile. Pushing only changes who owns them, so a gap has nowhere to appear.</p>';
+    if(S.count>1)return {tab:'No gaps',q:'I only pushed one shape. Why did the other change?',
+      say:'The two shapes share this edge. What one shape gains, the other gives up, so there is never a gap.',
+      go:'Push a bump out of one shape, and find the bite in the other.',more:map};
+    if(G.strip)return {tab:'No gaps',q:'I only pulled one side. What moved the other?',
+      say:'Every tile in the strip is a copy of yours. Push a bump into next door, and the same bite comes out of your own tile. A free top or bottom touches nobody, so it just grows.',
+      go:'Push a side, then the top. Which one comes out somewhere else?',more:map};
+    const slides=G.ops.length===1;return {tab:'No gaps',q:slides?'I only pulled one side. What moved the other?':'I only pushed here. What moved over there?',
+    say:slides?'The bump you push out here is bitten out of the tile next door. Next door is the same tile, so yours gets that same bite on its opposite side.':'Every tile is a copy of yours. Push a bump into next door, and the same bite comes out of your own tile, so it stays the same size.',
     go:'Push a bump out, then look for the matching bite.',
-    more:'<p>The app keeps a map of the whole wall, made of tiny squares or triangles. Each one belongs to exactly one tile. Pushing only changes who owns them, so a gap has nowhere to appear.</p><p>With the other kinds of repeat the bite can turn up on a different side, turned or flipped, but it is always there.</p>'};}
+    more:map+(slides?'<p>Here every copy is slid, never turned or flipped. Mathematicians call a slide a translation. With other kinds of repeat the bite can come out on another side, or further along the same one.</p>':
+      '<p>Where the bite comes out depends on the kind of repeat: on another side, or further along the same one, and perhaps turned or flipped.</p>')};}
+  if(kind==='mirror')return {tab:'Mirror sides',q:'Why won’t this side move?',
+    say:'This side is on a mirror, so it stays straight. Push a bump out, and its reflection pushes one back at the same spot. Two tiles cannot both have it.',
+    go:locked?paint:exBites()?'Push a side that is not on a mirror. That one can move.':'Push the top instead. That one can move.',
+    more:'<p>Mathematicians call a mirror move a reflection. The mirror sides carry a small M while a sculpting tool is in hand.'+(locked?' Here every side is on a mirror, so the whole shape is fixed.':'')+'</p>'};
   if(kind==='turn'){const n=exTurns(),[part,many]=EX_NUM[n]||EX_NUM[2];return {tab:'The dots',q:`Why is there a ${n} on this dot?`,
-    say:`The whole wall turns around this dot. Give it a ${part} turn and every tile lands exactly on another one. ${many} of those bring you home.`,
-    go:locked?paint:'Push an edge near a numbered dot. Every arm round it grows at once.',
-    more:'<p>A 2 means half turns, a 3 thirds, a 6 sixths. There is never a 5: a wall that repeats in two directions cannot have fifth turns.</p><p><a href="https://en.wikipedia.org/wiki/Crystallographic_restriction_theorem" target="_blank" rel="noopener" title="Opens Wikipedia in a new tab">Why there is no 5</a></p>'};}
-  if(kind==='glide')return {tab:'Flip-slides',q:'Why is every other row back to front?',
-    say:'Each row is the row above, flipped over and slid down. Your footprints do the same: left, right, left, right.',go:paint,
-    more:'<p>A flip and a slide done as one move is called a glide reflection. A mirror keeps every side that lies on it straight. A flip-slide does not, so every side of this tile can still be pushed.</p>'};
+    say:`The whole wall can turn around this dot. Give it a ${part} turn and every tile lands exactly on a tile. ${many} of those bring you home.`,
+    go:locked?paint:'Push an edge near a numbered dot, and watch it change all the way round.',
+    more:'<p>A 2 means half turns, a 3 third turns, a 4 quarter turns and a 6 sixth turns. The shapes land on each other; the colours may not. Mathematicians call a turn a rotation.</p><p>There is never a 5: a flat pattern that repeats has no fifth turns. <a href="https://en.wikipedia.org/wiki/Crystallographic_restriction_theorem" target="_blank" rel="noopener" title="Opens Wikipedia in a new tab">Why there is no 5</a></p>'};}
+  if(kind==='glide')return {tab:'Flip-slides',q:'Why are some tiles back to front?',
+    say:'They were flipped over and slid along, in one move. Your footprints do the same: left, right, left, right.',go:paint,
+    more:'<p>A flip and a slide done as one move is called a glide reflection.'+(locked?'':' A side that lies on a mirror has to stay straight. This kind has no mirrors, so every side of the tile can be pushed.')+'</p>'};
   if(kind==='k17')return {tab:'Only 17?',q:'Only 17? I have made loads already.',
-    say:'You can make endless tile shapes. What runs out is the ways to lay out the copies: there are exactly 17.',
+    say:'You can make endless tile shapes. What runs out is the rules for repeating them over a flat wall: there are exactly 17.',
     go:'Look at a floor, a scarf or a brick wall. Can you find one with a turn in it?',
-    more:'<p>Evgraf Fedorov proved it in 1891. The Repeat menu has more than 17 cards because some of them start the same arrangement from another shape, and because strips and never-repeating patterns are different families.</p><p><a href="https://en.wikipedia.org/wiki/Wallpaper_group" target="_blank" rel="noopener" title="Opens Wikipedia in a new tab">The 17 kinds of repeat</a></p>'};
+    more:'<p>Evgraf Fedorov proved it in 1891. The Repeat menu has more than 17 cards: some use the same rule with another starting shape, and strips and never-repeating patterns are different families.</p><p>A card names the rule you start from. The finished wall can have more: plain squares made with Slides only can also be turned and mirrored.</p><p><a href="https://en.wikipedia.org/wiki/Wallpaper_group" target="_blank" rel="noopener" title="Opens Wikipedia in a new tab">The 17 kinds of repeat</a></p>'};
   if(kind==='never')return {tab:'Never repeats',q:'It is all the same few shapes. How can it never repeat?',
-    say:'Slide a copy of the pattern over itself. Big patches can agree (the coloured ones), but somewhere it always goes wrong, however far you slide.',
-    go:'Pick two patches that look alike, and follow them outwards until they differ.',
+    say:'Lay a copy on top and slide it. Slid anywhere else, bits match (the coloured ones). The whole pattern never does. Mathematicians proved it.',
+    go:'Pick two patches that look alike and face the same way. Follow them outwards until they differ.',
     more:'<p>The picture shows two diamonds found by Roger Penrose in the 1970s, with a rule about which edges may touch. In 2023 four people found one shape that does it alone, if some copies may be flipped over: the hat. Its relative, the spectre, needs no flipping.</p><p><a href="https://cs.uwaterloo.ca/~csk/hat/" target="_blank" rel="noopener" title="Opens the authors’ page in a new tab">The hat</a>, <a href="https://en.wikipedia.org/wiki/Penrose_tiling" target="_blank" rel="noopener" title="Opens Wikipedia in a new tab">Penrose tilings</a></p>'};
   return {tab:'The ball',q:'Why do the tiles shrink near the top of the ball?',
-    say:'A flat sheet cannot wrap a ball without stretching or shrinking somewhere. Here the corners stay square, so the tiles have to shrink.',
+    say:'A flat sheet cannot wrap a ball without stretching or shrinking somewhere. Here every corner keeps its angle, so the tiles have to change size.',
     go:'Drag beside the ball to turn it, and look down on the top. The bottom does the same.',
     more:'<p>Carl Friedrich Gauss proved in 1827 that no flat map of a ball can keep every distance true. Every map has to choose what to spoil.</p><p><a href="https://en.wikipedia.org/wiki/Theorema_Egregium" target="_blank" rel="noopener" title="Opens Wikipedia in a new tab">Gauss’s theorem</a></p>'};
 }
 // ----- geometry of the own-wall pictures -----
 const exPath=(x,pts)=>{pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();};
+// The outlines for the small pictures: the cells' stairs are averaged away with the app's own smoothing (06), which keeps
+// junctions and gives both neighbours the same line. Curves and exact shapes are smooth already.
+let exSm=null,exSmFor=null;
+function exSh(){
+  const sh=shapes();if(exSmFor===sh)return exSm;
+  exSmFor=sh;return exSm=G.fixed||sh[0].some(l=>l.edge)?sh:sh.map((_,s)=>outline(s,Math.max(val('smooth'),8)));
+}
+// a side of the tile (11b) as a line of the smoothed outline
+const exLine=side=>{const l=exSh()[side.s][shapes()[side.s].indexOf(side.loop)]||side.loop,p=l.edge||l.pts;return side.idx.map(i=>p[i]).filter(Boolean);};
 // the outline of the copy g of tile s on the card's picture
-function exLoops(x,M,s,g){for(const l of shapes()[s])exPath(x,l.pts.map(p=>P(M,...ap(g,...p))));}
+function exLoops(x,M,s,g){for(const l of exSh()[s])exPath(x,l.pts.map(p=>P(M,...ap(g,...p))));}
 // lattice -> picture, as lookPlace (28h) does: the view's turn, stretch and corner angle, with lattice point mid at the middle
 function exPlace(mid,w,h,tiles){
   const b=basis(val('rot')),area=G.K/S.count*GRID.cellArea*Math.abs(b.a*b.d-b.b*b.c),k=h/(tiles*Math.sqrt(area));
@@ -20505,14 +20541,16 @@ function exPlace(mid,w,h,tiles){
 const exMiddle=s=>{const p=shapes()[s].flatMap(l=>l.pts);return p.reduce((m,q)=>[m[0]+q[0]/p.length,m[1]+q[1]/p.length],[0,0]);};
 // what the lattice map g does on the picture, part way there: f turns, flips or slides it (a flip goes over first, then slides).
 // Returns a point map; at f = 0 nothing moves and at f = 1 it is exactly g.
-function exMotion(M,g,f){
+// mid (a point on the picture): a flip then swings over with a little depth about it, so it never looks like a squashed tile
+function exMotion(M,g,f,mid){
   const o=P(M,0,0),det=M.a*M.d-M.b*M.c,back=(x,y)=>[(M.d*(x-M.e)-M.c*(y-M.f))/det,(-M.b*(x-M.e)+M.a*(y-M.f))/det];
   const to=(x,y)=>P(M,...ap(g,...back(x,y))),t=to(0,0),u=to(1,0),a=u[0]-t[0],b=u[1]-t[1];
   if(exFlips(g)){
     const th=Math.atan2(b,a)/2,e=[Math.cos(th),Math.sin(th)],n=[-e[1],e[0]],sl=t[0]*e[0]+t[1]*e[1],off=(t[0]*n[0]+t[1]*n[1])/2;
-    const k=Math.cos(Math.PI*exE(f*1.8)),go=exE(f*1.8-.8)*sl;
-    const map=(x,y)=>{const al=x*e[0]+y*e[1]+go,pe=off+(y*n[1]+x*n[0]-off)*k;return [al*e[0]+pe*n[0],al*e[1]+pe*n[1]];};
-    map.axis=[[off*n[0],off*n[1]],e];return map;
+    const an=Math.PI*exE(f*1.8),k=Math.cos(an),go=exE(f*1.8-.8)*sl;
+    const am=mid?mid[0]*e[0]+mid[1]*e[1]:0,deep=mid&&an<Math.PI?Math.sin(an)/(M.s*Math.sqrt(G.K/S.count)*2.2):0;
+    const map=(x,y)=>{const r=y*n[1]+x*n[0]-off,z=deep?1/Math.max(.4,1-r*deep):1,al=am+(x*e[0]+y*e[1]-am)*z+go,pe=off+r*k*z;return [al*e[0]+pe*n[0],al*e[1]+pe*n[1]];};
+    map.side=Math.abs(k);map.axis=[[off*n[0],off*n[1]],e];return map;
   }
   const th=Math.atan2(b,a);
   if(Math.abs(th)<1e-9)return (x,y)=>[x+f*t[0],y+f*t[1]];
@@ -20523,7 +20561,7 @@ function exMotion(M,g,f){
 function exSide(){
   let best=null,bs=0;const u=Math.sqrt(G.K/S.count),far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   for(const side of tileSides()){
-    const src=side.loop.edge||side.loop.pts,pts=side.idx.map(i=>src[i]).filter(Boolean);if(pts.length<3)continue;
+    const pts=exLine(side);if(pts.length<3||(side.nb.s!==side.s)!==S.count>1)continue;   // (two tiles: an edge the two share)
     const a=pts[0],z=pts[pts.length-1],L=far(a,z)||1,g=inv(side.nb.t);
     if(exFlips(g)&&far(ap(side.nb.t,...a),a)<1e-6&&far(ap(side.nb.t,...z),z)<1e-6)continue;   // (on a mirror)
     const dev=pts.reduce((m,p)=>Math.max(m,Math.abs((z[0]-a[0])*(p[1]-a[1])-(z[1]-a[1])*(p[0]-a[0]))/L),0);if(dev<u*.07)continue;
@@ -20562,20 +20600,44 @@ function exCopies(M,w,h,pad){
 }
 // ----- the pictures: each is a function (x, w, h, t) that draws one moment -----
 const exEye=(x,a,b,r)=>{x.fillStyle='#fff';x.beginPath();x.arc(a,b,r,0,EX_TAU);x.fill();x.lineWidth=1;x.strokeStyle=EX_INK;x.stroke();x.fillStyle=EX_INK;x.beginPath();x.arc(a+r*.3,b,r*.55,0,EX_TAU);x.fill();};
+// the same eye, and a round dot, carried by a moving map (so a flip flips them too)
+const exRound=(x,map,c,r)=>{x.beginPath();for(let i=0;i<20;i++){const a=i*EX_TAU/20,q=map(c[0]+r*Math.cos(a),c[1]+r*Math.sin(a));i?x.lineTo(...q):x.moveTo(...q);}x.closePath();};
+const exEyeOn=(x,map,c,r)=>{x.fillStyle='#fff';exRound(x,map,c,r);x.fill();x.lineWidth=1;x.strokeStyle=EX_INK;x.stroke();x.fillStyle=EX_INK;exRound(x,map,[c[0]+r*.3,c[1]],r*.55);x.fill();};
+// white, a little darker while a flipping tile stands on its side (k: 1 flat, 0 on its side)
+const exShade=k=>{const v=Math.round(215+40*(k===undefined?1:k));return `rgb(${v},${v},${v-4})`;};
+const exStroke=(x,pts,glow=1)=>{x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineCap=x.lineJoin='round';x.lineWidth=7;x.strokeStyle=EX_INK;x.stroke();x.lineWidth=3.5;x.strokeStyle=glow<1?`rgba(255,210,63,${glow})`:'#ffd23f';x.stroke();};
+// a side on a mirror: a bump out of the tile, its reflection pushed back at the same spot, and neither can be
+function exMirror(w,h,dpr){
+  let best=null,bl=0;for(const side of exMirrors()){const p=side.loop.raw,a=p[side.idx[0]],b=p[side.idx[side.idx.length-1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>bl){bl=l;best={side,a,b};}}
+  if(!best)return null;
+  const {side,a,b}=best,m=[(a[0]+b[0])/2,(a[1]+b[1])/2],M=exPlace(m,w,h,2.1),wall=exWall(M,w,h,dpr,0),A=P(M,...a),B=P(M,...b),c=P(M,...exMiddle(side.s)),L=Math.hypot(B[0]-A[0],B[1]-A[1]),e=[(B[0]-A[0])/L,(B[1]-A[1])/L];
+  let n=[-e[1],e[0]];if((c[0]-A[0])*n[0]+(c[1]-A[1])*n[1]>0)n=[-n[0],-n[1]];   // (out of the tile)
+  const mid=P(M,...m),hi=Math.min(L*.36,h*.16),bump=(k,up)=>Array.from({length:41},(_,i)=>{const s=(i/40-.5)*.7,u=up*k*hi*Math.exp(-((s/.16)**2))*(1-(2*s/.7)**2);return [mid[0]+e[0]*s*L+n[0]*u,mid[1]+e[1]*s*L+n[1]*u];});
+  const arrow=(x,up,k)=>{const at=q=>[mid[0]+n[0]*up*q,mid[1]+n[1]*up*q];drawArrow(x,at(-hi*2.3),at(-hi*2.3+Math.max(8,hi*1.15*k)));};
+  return {still:1.6,g:side.nb.t,M,draw(x,t){t%=4.4;const k=exSeg(t,.6,1.5)*(1-exSeg(t,2.7,3.2))*(1+(t>1.5&&t<2.7?.05*Math.sin(t*28):0));
+    x.drawImage(wall,0,0,w,h);x.lineWidth=3;x.strokeStyle=EX_INK;x.beginPath();exLoops(x,M,side.s,I);x.stroke();
+    if(k>.02){const p=bump(k,1),q=bump(k,-1);x.beginPath();exPath(x,p.concat(q.slice().reverse()));x.fillStyle='#d6243f';x.globalAlpha=.8;x.fill();x.globalAlpha=1;x.lineWidth=2.5;x.strokeStyle='#fff';
+      for(const l of [p,q]){x.beginPath();l.forEach((v,i)=>i?x.lineTo(...v):x.moveTo(...v));x.stroke();}arrow(x,1,k);arrow(x,-1,k);}
+    x.beginPath();x.moveTo(A[0]-e[0]*(w+h),A[1]-e[1]*(w+h));x.lineTo(A[0]+e[0]*(w+h),A[1]+e[1]*(w+h));x.lineWidth=5;x.strokeStyle=EX_INK;x.stroke();x.setLineDash([9,7]);x.lineWidth=2.5;x.strokeStyle='#fff';x.stroke();x.setLineDash([]);}};
+}
 function exOwn(kind,w,h,dpr){
+  if(kind==='mirror')return exMirror(w,h,dpr);
   if(kind==='gaps'){
-    const f=exSide();if(!f)return null;const mid=f.pts[f.pts.length>>1],B=ap(f.g,...mid),M=exPlace([(mid[0]+B[0])/2,(mid[1]+B[1])/2],w,h,2.3),wall=exWall(M,w,h,dpr,0);
+    const f=exSide();if(!f)return null;
+    if(S.count>1){
+      const m=f.pts[f.pts.length>>1],M=exPlace(m,w,h,2.6),wall=exWall(M,w,h,dpr,0),line=f.pts.map(p=>P(M,...p));
+      return {still:1,M,draw(x,t){x.drawImage(wall,0,0,w,h);x.lineWidth=3;x.strokeStyle=EX_INK;x.beginPath();exLoops(x,M,f.side.s,I);exLoops(x,M,f.side.nb.s,f.side.nb.t);x.stroke();exStroke(x,line,.55+.45*Math.sin(t*2.5));}};
+    }const mid=f.pts[f.pts.length>>1],B=ap(f.g,...mid),M=exPlace([(mid[0]+B[0])/2,(mid[1]+B[1])/2],w,h,2.3),wall=exWall(M,w,h,dpr,0);
     const line=f.pts.map(p=>P(M,...p));
-    const stroke=(x,pts)=>{x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineCap=x.lineJoin='round';x.lineWidth=7;x.strokeStyle=EX_INK;x.stroke();x.lineWidth=3.5;x.strokeStyle='#ffd23f';x.stroke();};
     return {still:3.6,g:f.g,M,draw(x,t){t%=6;x.drawImage(wall,0,0,w,h);x.beginPath();exLoops(x,M,f.side.s,I);x.lineWidth=3;x.strokeStyle=EX_INK;x.stroke();
-      if(t<.4)return;stroke(x,line);const go=exSeg(t,1.2,3.2);if(t<1.2)return;const map=exMotion(M,f.g,go);stroke(x,line.map(p=>map(...p)));}};
+      if(t<.4)return;exStroke(x,line);const go=exSeg(t,1.2,3.2);if(t<1.2)return;const map=exMotion(M,f.g,go);exStroke(x,line.map(p=>map(...p)));}};
   }
   if(kind==='turn'){
     const f=exTurn();if(!f)return null;const M=exPlace(f.p,w,h,2.9),pad=Math.hypot(w,h)/2,wall=exWall(M,w,h,dpr,0),o=P(M,...f.p);
     const all=document.createElement('canvas'),side=Math.ceil(Math.hypot(w,h))+4;all.width=all.height=Math.round(side*dpr);const a=all.getContext('2d');
     a.setTransform(dpr,0,0,dpr,dpr*(side/2-o[0]),dpr*(side/2-o[1]));a.lineJoin='round';a.lineWidth=2;a.strokeStyle='#fff';for(const {s,g} of exCopies(M,w,h,pad)){a.beginPath();exLoops(a,M,s,g);a.stroke();}
     const step=exMotion(M,f.g,1),q=step(o[0]+1,o[1]),th=Math.atan2(q[1]-o[1],q[0]-o[0]);
-    const one=[].concat(...shapes()[0].map(l=>[l.pts.map(p=>P(M,...p))])),eye=P(M,...exMiddle(0)),r=Math.max(4,M.s*Math.sqrt(G.K/S.count)*.08);
+    const one=[].concat(...exSh()[0].map(l=>[l.pts.map(p=>P(M,...p))])),eye=P(M,...exMiddle(0)),r=Math.max(4,M.s*Math.sqrt(G.K/S.count)*.08);
     return {still:1.9,g:f.g,M,p:f.p,n:f.n,draw(x,t){const k=Math.floor(t/2.2),go=exSeg(t%2.2,.5,1.7),land=1-exSeg(t%2.2,.1,.5);
       x.drawImage(wall,0,0,w,h);
       x.save();x.translate(...o);x.rotate(go*th);x.globalAlpha=go>0&&go<1?.95:.95*land*(k>0?1:0);x.drawImage(all,-side/2,-side/2,side,side);x.restore();
@@ -20583,12 +20645,12 @@ function exOwn(kind,w,h,dpr){
       x.fillStyle=EX_INK;x.beginPath();x.arc(o[0],o[1],13,0,EX_TAU);x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font='700 16px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(f.n,o[0],o[1]+1);}};
   }
   const f=exSlide();if(!f)return null;const end=ap(f.g,...f.c),M=exPlace([(f.c[0]+end[0])/2,(f.c[1]+end[1])/2],w,h,3.2),wall=exWall(M,w,h,dpr,0);
-  const one=shapes()[0].map(l=>l.pts.map(p=>P(M,...p))),c=P(M,...f.c),r=Math.max(4,M.s*Math.sqrt(G.K/S.count)*.08),eye=[c[0]+r*1.6,c[1]-r*1.2];
-  return {still:3,g:f.g,M,draw(x,t){t%=5;const go=exSeg(t,.6,3),al=1-exSeg(t,4.3,4.8),map=exMotion(M,f.g,go);x.drawImage(wall,0,0,w,h);
+  const one=exSh()[0].map(l=>l.pts.map(p=>P(M,...p))),c=P(M,...f.c),r=Math.max(4,M.s*Math.sqrt(G.K/S.count)*.08),eye=[c[0]+r*1.6,c[1]-r*1.2];
+  return {still:3,g:f.g,M,draw(x,t){t%=5;const go=exSeg(t,.6,3),al=1-exSeg(t,4.3,4.8),map=exMotion(M,f.g,go,c);x.drawImage(wall,0,0,w,h);
     const [at,e]=map.axis,L=w+h,mid=(c[0]-at[0])*e[0]+(c[1]-at[1])*e[1];x.beginPath();x.moveTo(at[0]+e[0]*(mid-L),at[1]+e[1]*(mid-L));x.lineTo(at[0]+e[0]*(mid+L),at[1]+e[1]*(mid+L));
     x.lineWidth=4;x.strokeStyle=EX_INK;x.stroke();x.setLineDash([9,7]);x.lineWidth=2;x.strokeStyle='#fff';x.stroke();x.setLineDash([]);
-    x.save();x.globalAlpha=al*.9;x.beginPath();one.forEach(l=>exPath(x,l.map(p=>map(...p))));x.fillStyle='#fff';x.fill('evenodd');x.globalAlpha=al;x.lineWidth=2.5;x.strokeStyle=EX_INK;x.stroke();
-    exEye(x,...map(...eye),r);const q=map(...c);x.fillStyle=EX_INK;x.beginPath();x.arc(q[0],q[1],r*.45,0,EX_TAU);x.fill();x.restore();}};
+    x.save();x.globalAlpha=al*.9;x.beginPath();one.forEach(l=>exPath(x,l.map(p=>map(...p))));x.fillStyle=exShade(map.side);x.fill('evenodd');x.globalAlpha=al;x.lineWidth=2.5;x.strokeStyle=EX_INK;x.stroke();
+    exEyeOn(x,map,eye,r);x.fillStyle=EX_INK;exRound(x,map,c,r*.45);x.fill();x.restore();}};
 }
 // the mock-up's own tile, for a tile with nothing pushed yet
 function exStock(w,h){
@@ -20603,7 +20665,8 @@ function exStock(w,h){
     if(show>0){const B=run(s=>{const q=.17+.66*s;return [1+r(q),q];});x.globalAlpha=show;x.translate(-g,0);x.beginPath();exPath(x,B);x.fillStyle='#ffd58a';x.fill();x.lineWidth=.04;x.strokeStyle=EX_INK;x.setLineDash([.09,.07]);x.stroke();x.setLineDash([]);}
     x.restore();}};
 }
-// Penrose rhombs by de Bruijn's five sets of parallel lines (N. G. de Bruijn, 1981); corners are five whole numbers, so "the same
+// Penrose rhombs by de Bruijn's five sets of parallel lines (N. G. de Bruijn, "Algebraic theory of Penrose's non-periodic
+// tilings of the plane", 1981; we worked from Wikipedia's "Penrose tiling" and have not read his paper); corners are five whole numbers, so "the same
 // tile" is exact. Built on first use.
 let exPen=null;
 function exPenrose(){
@@ -20652,10 +20715,13 @@ const EX_17=['p1','p2','p3','p4','p6','pg','pgg','pm','cm','pmg','cmm','p4g','p3
 let exImgs=null;
 function ex17(w,h){
   exImgs=exImgs||EX_17.map(k=>{const i=new Image();i.onload=()=>{if(exSt.on&&exSt.kind==='k17')exPaint();};i.src=REPEAT_PICS[k];return i;});
-  return {still:0,draw(x,t){const now=Math.floor(t/1.1)%17,cw=(w-10)/6,ch=(h-30)/3;x.fillStyle='#fff';x.fillRect(0,0,w,h);
+  return {still:0,draw(x,t){const now=Math.floor(t/1.1)%17,cw=(w-10)/6,ch=(h-30)/3;x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle=EX_INK;x.textBaseline='alphabetic';
+    if(w<230){   // (a small card: one at a time, big enough to see)
+      const img=exImgs[now],d=h-22;if(img.complete&&img.naturalWidth)x.drawImage(img,(w-d)/2,2,d,d);
+      x.font='600 11px system-ui,sans-serif';x.textAlign='center';x.fillText((now+1)+' of 17: '+repInfo(EX_17[now]).name,w/2,h-6,w-8);return;}
     const put=(i,big)=>{const img=exImgs[i];if(!img.complete||!img.naturalWidth)return;const d=Math.min(cw,ch)*(big?1.18:.9),X=5+(i%6+.5)*cw,Y=4+(Math.floor(i/6)+.5)*ch;x.globalAlpha=big?1:.55;x.drawImage(img,X-d/2,Y-d/2,d,d);x.globalAlpha=1;};
     for(let i=0;i<17;i++)if(i!==now)put(i,false);put(now,true);
-    x.fillStyle=EX_INK;x.font='600 13px system-ui,sans-serif';x.textAlign='left';x.textBaseline='alphabetic';x.fillText((now+1)+'. '+repInfo(EX_17[now]).name,8,h-9);}};
+    x.fillStyle=EX_INK;x.font='600 13px system-ui,sans-serif';x.textAlign='left';x.textBaseline='alphabetic';x.fillText((now+1)+' of 17: '+repInfo(EX_17[now]).name,8,h-9);}};
 }
 // ----- the card -----
 // what a change of would call for a new card, and what would call for the wall to be drawn again
@@ -20664,7 +20730,7 @@ const exKey=(w,h,dpr)=>[exSt.kind,w,h,dpr,MONO.join(),nightOn(),aperOn()?'':[S.s
 let exShapes=null;
 function exBuild(){
   const c=$('exCanvas'),w=c.clientWidth,h=c.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!w||!h)return false;
-  const own=['gaps','turn','glide'].includes(exSt.kind),sh=own?shapes():null,key=exKey(w,h,dpr);
+  const own=['gaps','mirror','turn','glide'].includes(exSt.kind),sh=own?shapes():null,key=exKey(w,h,dpr);
   if(exSt.pic&&key===exSt.key&&sh===exShapes)return true;
   c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);let pic=null;
   try{pic=own?exOwn(exSt.kind,w,h,dpr):exSt.kind==='never'?exNever(w,h):exSt.kind==='ball'?exBallPic(w,h):ex17(w,h);}catch(err){console.warn('explain',err);}
