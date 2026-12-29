@@ -186,7 +186,7 @@ function draw(hoverOnly){
       sceneKey=key;
     }else sceneKey=null;
   }
-  if(spv&&spiral.kind==='solid'){$('cBar').hidden=true;return;}   // (07c) a solid is for looking: no marks, handles or rings
+  if(spv&&spiral.kind==='solid'){$('cBar').hidden=true;ctx.setTransform(dpr,0,0,dpr,0,0);solidOverlay(ctx,W,H);return;}   // (07c) its own marks: no handles
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(!spv&&S.count===2&&guides&&$('lines').checked&&!$('morph').checked&&!hideLabels){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';

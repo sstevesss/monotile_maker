@@ -8,7 +8,7 @@
 let eraseBack='pencil';
 function rightClick(at,aperiodic){
   if(aperiodic?!aperDoodling():$('morph').checked)return;
-  if(!aperiodic&&spiralOn()&&spiral.kind==='solid')return;   // (07c) a solid is for looking
+  if(!aperiodic&&spiralOn()&&spiral.kind==='solid')return;   // (07c) right click: not yet on a solid
   if(!aperiodic&&tool==='curve'){curveFlip(at);return;}
   if(!aperiodic&&(tool==='add'||tool==='remove')){const t=tool==='add'?'remove':'add';setTool(t);say(t==='add'?'Grow':'Carve');redraw();return;}
   if(!aperiodic&&tool!=='paint')return;

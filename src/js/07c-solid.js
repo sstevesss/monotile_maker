@@ -1,6 +1,7 @@
 // ---------- Phase 23 step 1: the Solid view (the flat pattern round a Platonic solid) ----------
-// A fifth way of bending, spiral.kind 'solid' (07b): looking only, nothing is drawn on a solid. The design, S, Undo and exports of
-// the flat tile do not know about it. Plan: reviews/23-solids-step1-plan.md, the why: reviews/23-solids-plan.md.
+// A fifth way of bending, spiral.kind 'solid' (07b). A press on the solid uses the tool in hand (step 2: a chart of the drag, below),
+// a press beside it turns it. The design, S, Undo and the exports of the flat tile do not know about the solid.
+// Plans: reviews/23-solids-step1-plan.md and 23-solids-step2-plan.md, the why: reviews/23-solids-plan.md.
 // Which repeats go round which solid: B. G. Thomas and M. A. Hann, "Fundamental Principles Governing the Patterning of Polyhedra",
 // IASDR conference, Hong Kong. The dodecahedron, by way of the icosahedron inside it: B. G. Thomas and M. A. Hann, "Patterning by
 // Projection: Tiling the Dodecahedron and other Solids", Bridges 2008, pages 101-108,
@@ -213,7 +214,10 @@ function solidNeighbours(){
 }
 // everything about the chosen solid and size: the unfolding, the tiles on it and a colour number for each
 function solidPlan(){
-  const id=spiral.so,pl=solidSize(),base=id==='dodeca'?'icosa':id,key=[shapes(),G,S.count,angle(),stretch(),id,pl.n];
+  const id=spiral.so,pl=solidSize(),base=id==='dodeca'?'icosa':id;
+  // while a tool is drawing, the tiles and their colours are kept (a push changes outlines, not who is where); worked out again on letting go
+  const was=solid.curKey;if(was&&solidDrawing()&&was[1]===G&&was[2]===S.count&&was[5]===id&&was[6]===pl.n)return solid.cur;
+  const key=[shapes(),G,S.count,angle(),stretch(),id,pl.n];
   if(solid.curKey&&key.every((v,i)=>v===solid.curKey[i]))return solid.cur;
   const u=solidUnfold(base,pl),{ch,links,n}=u,sh=shapes(),nf=ch.length,ta=solidTileArea(),B=basis(0),latArea=ta/Math.abs(B.a*B.d-B.b*B.c);
   const faces=ch.map((c,f)=>{
@@ -259,26 +263,46 @@ function solidPlan(){
     for(const o of nbr[v.s].over)for(const p of o.mids){join(nb,f,v,o,ap(v.g,...p));}
     for(const o of nbr[v.s].corner)join(near,f,v,o,ap(v.g,...o.at));
   }});
-  const col=solidColours(nb,near,species);
+  const col=solidColours(nb,near,species,solidKept(faces,area,id,pl.n));
   solid.miss=0;solid.curKey=key;solid.made++;
   return solid.cur={id,base,pl,ch,links,n,faces,count:area.length,area,species,nb,col,tileArea:latArea,key};
 }
+// the colours the tiles had before this change (the same solid, size and pattern): each new tile takes that of the old one it covers most of.
+// -1: none. So a push does not shuffle the colours of tiles it did not bring together
+function solidKept(faces,area,id,n){
+  const o=solid.cur,k=solid.curKey;if(!o||!k||k[1]!==G||k[2]!==S.count||o.id!==id||o.pl.n!==n)return null;
+  const got=area.map(()=>new Map());
+  faces.forEach((m,f)=>{for(const [t,v] of m){const w=o.faces[f].get(t);if(!w)continue;const c=o.col[w.label],g=got[v.label];g.set(c,(g.get(c)||0)+Math.min(v.area,w.area));}});
+  return got.map(g=>{let b=-1,a=0;for(const [c,x] of g)if(x>a){a=x;b=c;}return b;});
+}
 // a colour number (0 to 3) for every tile: neighbours of one kind differ, the four used about evenly, and, where that can be had,
-// not the colour of a tile touching at a corner
-function solidColours(nb,near,sp){
+// not the colour of a tile touching at a corner. kept: colours to keep where neighbours allow it
+function solidColours(nb,near,sp,kept){
   const N=sp.length;
-  for(let K=4;K<=8;K++){
-    const c=new Array(N).fill(-1),cnt=new Array(K).fill(0);let steps=0;
-    const go=left=>{
-      if(!left)return true;if(++steps>20000)return false;
-      let b=-1,bs=-1;for(let i=0;i<N;i++)if(c[i]<0){let u=0;for(const j of nb[i])if(c[j]>=0&&sp[j]===sp[i])u|=1<<c[j];let bits=0;for(;u;u&=u-1)bits++;const sc=bits*1000+nb[i].size;if(sc>bs){bs=sc;b=i;}}
-      let used=0,soft=0;for(const j of nb[b])if(sp[j]===sp[b]&&c[j]>=0)used|=1<<c[j];for(const j of near[b])if(sp[j]===sp[b]&&c[j]>=0)soft|=1<<c[j];
-      for(const v of [...Array(K).keys()].sort((x,y)=>(soft>>x&1)-(soft>>y&1)||cnt[x]-cnt[y])){
-        if(used>>v&1)continue;c[b]=v;cnt[v]++;if(go(left-1))return true;c[b]=-1;cnt[v]--;}
-      return false;};
-    if(go(N))return c;
+  if(kept){
+    // the tiles that clash most let go of theirs, until none does; then only those are coloured
+    const c=kept.map(v=>v<4?v:-1),bad=i=>{let k=0;if(c[i]>=0)for(const j of nb[i])if(sp[j]===sp[i]&&c[j]===c[i])k++;return k;};
+    for(;;){let b=-1,m=0;for(let i=0;i<N;i++){const k=bad(i);if(k>m){m=k;b=i;}}if(b<0)break;c[b]=-1;}
+    // no way to colour those: their neighbours let go too, a ring at a time
+    for(let ring=0;ring<4;ring++){
+      const r=solidFill(nb,near,sp,4,c.slice(),2000);if(r)return r;
+      c.map((v,i)=>v<0?i:-1).forEach(i=>{if(i>=0)for(const j of nb[i])if(sp[j]===sp[i])c[j]=-1;});
+    }
   }
+  for(let K=4;K<=8;K++){const r=solidFill(nb,near,sp,K,new Array(N).fill(-1));if(r)return r;}
   return sp.map((_,i)=>i%4);
+}
+// colour the tiles that have none yet (-1 in c) with K colours; null: not found
+function solidFill(nb,near,sp,K,c,most=20000){
+  const N=sp.length,cnt=new Array(K).fill(0);let steps=0;for(const v of c)if(v>=0)cnt[v]++;
+  const go=left=>{
+    if(!left)return true;if(++steps>most)return false;
+    let b=-1,bs=-1;for(let i=0;i<N;i++)if(c[i]<0){let u=0;for(const j of nb[i])if(c[j]>=0&&sp[j]===sp[i])u|=1<<c[j];let bits=0;for(;u;u&=u-1)bits++;const sc=bits*1000+nb[i].size;if(sc>bs){bs=sc;b=i;}}
+    let used=0,soft=0;for(const j of nb[b])if(sp[j]===sp[b]&&c[j]>=0)used|=1<<c[j];for(const j of near[b])if(sp[j]===sp[b]&&c[j]>=0)soft|=1<<c[j];
+    for(const v of [...Array(K).keys()].sort((x,y)=>(soft>>x&1)-(soft>>y&1)||cnt[x]-cnt[y])){
+      if(used>>v&1)continue;c[b]=v;cnt[v]++;if(go(left-1))return true;c[b]=-1;cnt[v]--;}
+    return false;};
+  return go(c.filter(v=>v<0).length)?c:null;
 }
 // the colour of a tile on the solid
 function solidInk(s,k){
@@ -396,17 +420,94 @@ function solidHit(P,px,py){
   for(const tri of solidFront(P)){const w=solidBary(...tri.q,px,py),m=Math.min(...w);if(m>bm){bm=m;best={tri,w,inside:m>=-1e-9};}if(m>=-1e-9)break;}
   return best;
 }
+// --- the chart of a drag (step 2) --------------------------------------------------------------------------------------------
+// Every face has its own lattice places. A drag keeps to the places of the face it began on: solid.chart = {f: the face the pointer
+// was last on, M: from that face's places to the drag's, last: the point last given}. Over an edge (links[f][e] = {g, T}: T takes
+// what lies beyond the edge onto face g) M goes on as M after the inverse of T. T is a symmetry of the pattern, so the point means
+// the same paint and the same tile edge, and a stroke over an edge is one line.
+function solidStep1(p,f,M,g){const l=p.links[f].find(l=>l.g===g);return l?comp(M,inv(l.T)):null;}
+// all the maps by the shortest ways from face f (map M) to face g
+function solidWays(p,f,M,g){
+  let front=[[f,M]];const seen=new Set([f]);
+  while(front.length){
+    const next=[],got=[];
+    for(const [h,m] of front)for(const l of p.links[h]){
+      if(seen.has(l.g))continue;const m2=comp(m,inv(l.T));
+      if(l.g===g)got.push(m2);else next.push([l.g,m2]);}
+    if(got.length)return got;
+    for(const [h] of next)seen.add(h);front=next;
+  }
+  return [];
+}
+// lattice point L of face g, in the places of the drag
+function solidChart(p,g,L){
+  const c=solid.chart;
+  if(c.f!==g){
+    const one=solidStep1(p,c.f,c.M,g),ways=one?[one]:solidWays(p,c.f,c.M,g),
+      off=m=>{const q=ap(m,...L);return c.last?Math.hypot(q[0]-c.last[0],q[1]-c.last[1]):0;};
+    if(ways.length){c.M=ways.reduce((a,b)=>off(b)<off(a)-1e-9?b:a);c.f=g;}
+  }
+  return c.last=ap(c.M,...L);
+}
+const solidDrawing=()=>!!drag&&drag.kind!=='pan';
+// a press on the solid: the drag's places are those of the face pressed (Corners keep theirs from click to click)
+function solidBegin(at){
+  if(corners&&solid.chart)return;
+  solid.lift=false;solid.at=at;
+  const P=spPar(),h=P.solid?solidHit(P,...at):null;solid.chart=h?{f:h.tri.t.f,M:I,last:null}:null;
+}
+// A freehand line that leaves the solid ends at its edge, as there is nothing to draw on, and a new one starts where the pointer
+// comes back with the button still down. solid.at: the pointer's last place; solid.lift: the pen is off. True: this move is dealt with
+function solidLift(e){
+  const at=hover,was=solid.at||at;solid.at=at;
+  // the last place on the solid on the way from a (on it) to b (off it)
+  const rim=(a,b)=>{for(let i=0;i<12;i++){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(solidOutside(m))b=m;else a=m;}return a;};
+  if(drag){
+    if(!freeLine()||!solidOutside(at))return false;
+    let on=was;for(const m of movesIn(e)){const q=pos(m);if(solidOutside(q)){if(!solidOutside(on))paintMove(toGrid(...rim(on,q)));break;}paintMove(toGrid(...q));on=q;}
+    finish();solid.lift=true;redraw();return true;
+  }
+  if(!solid.lift)return false;
+  if(!pointers.has(e.pointerId)){solid.lift=false;return false;}
+  if(solidOutside(at)){redrawHover();return true;}
+  solid.lift=false;const from=solidOutside(was)?rim(at,was):at;solidBegin(from);
+  const g=toGrid(...from);drag={kind:'draw',orig:null,from:g,last:g,start:copy(S),owned:new Set(),brush:ownerAt(g[0],g[1]),M:screen(),sizes:null,shift:e.shiftKey,alt:false,ctrl:false,spAt:from};
+  solidChart(solidPlan(),solid.chart.f,g);paintDown(g);if(from!==at)paintMove(toGrid(...at));
+  fadeUi(true);cache=null;redraw();return true;
+}
+const solidCharted=()=>!!solid.chart&&(!!drag||!!corners);
 // the lattice point of the face under the pointer (the edge of the nearest face when off the solid)
 function solidToGrid(px,py){
   const P=spPar();if(!P.solid)return spiralToGrid(px,py);   // (nothing fits the design now: the ball)
   const h=solidHit(P,px,py);if(!h)return [0,0];
-  const w=h.w.map(v=>Math.max(0,v)),sum=w[0]+w[1]+w[2],L=h.tri.t.L;
-  return [0,1].map(k=>(w[0]*L[0][k]+w[1]*L[1][k]+w[2]*L[2][k])/sum);
+  const w=h.w.map(v=>Math.max(0,v)),sum=w[0]+w[1]+w[2],L=h.tri.t.L,q=[0,1].map(k=>(w[0]*L[0][k]+w[1]*L[1][k]+w[2]*L[2][k])/sum);
+  return solidCharted()?solidChart(solidPlan(),h.tri.t.f,q):q;
 }
-// lattice -> screen, for a point inside a face in sight; else far
+// how far lattice point q lies beyond edge e of face f (in the lattice; negative: inside)
+function solidBeyond(p,f,e,q){
+  const c=p.ch[f],turn=Math.sign((c[1][0]-c[0][0])*(c[2][1]-c[0][1])-(c[1][1]-c[0][1])*(c[2][0]-c[0][0])),a=c[e],b=c[(e+1)%p.n];
+  return -turn*((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1]);
+}
+// lattice -> screen. The point is in the places of the drag (else of the face under the pointer): from there it goes in a straight
+// line, over the edges, to the face it lies on. Far: that face is out of sight. (Past a corner of the solid the two ways round do not
+// meet, as there is less than a full turn of surface there: the marks are broken there, solidRing and drawMatches)
 function solidFrom(P,x,y){
-  for(const {t,q} of solidFront(P)){const w=solidBary(...t.L,x,y);if(Math.min(...w)>=-1e-7)return [0,1].map(k=>w[0]*q[0][k]+w[1]*q[1][k]+w[2]*q[2][k]);}
-  const out=[NaN,NaN];out.far=true;return out;
+  const out=[NaN,NaN];out.far=true;
+  const p=solidPlan();let f,q=[x,y],o;
+  const c=solid.chart;
+  if(solidCharted()&&c.last){f=c.f;const Mi=inv(c.M);q=ap(Mi,x,y);o=ap(Mi,...c.last);}
+  else{const h=solidHit(P,...(hover||[P.mx,P.my]))||solidHit(P,P.mx,P.my);if(!h)return out;f=h.tri.t.f;
+    const w=h.w.map(v=>Math.max(0,v)),sum=w[0]+w[1]+w[2],L=h.tri.t.L;o=[0,1].map(k=>(w[0]*L[0][k]+w[1]*L[1][k]+w[2]*L[2][k])/sum);}
+  for(let i=0;i<8;i++){
+    // the edge the line from o to q leaves the face by
+    let first=2,e=-1;for(let k=0;k<p.n;k++){const d=solidBeyond(p,f,k,q);if(d<=1e-6)continue;const d0=Math.min(0,solidBeyond(p,f,k,o)),t=d0/(d0-d);if(t<first){first=t;e=k;}}
+    if(e<0)break;const l=p.links[f][e];o=ap(l.T,o[0]+(q[0]-o[0])*first,o[1]+(q[1]-o[1])*first);q=ap(l.T,...q);f=l.g;
+  }
+  let best=null,bm=-1e-6;
+  for(const tri of solidMesh(p))if(tri.f===f){const w=solidBary(...tri.L,...q),m=Math.min(...w);if(m>=bm){bm=m;best={tri,w};}}
+  if(!best||!(solidView(P.O,best.tri.n)[2]>1e-9))return out;
+  const s=best.tri.P.map(v=>solidView(P.O,v));
+  return [P.mx+P.sc*[0,1,2].reduce((t,k)=>t+best.w[k]*s[k][0],0),P.my+P.sc*[0,1,2].reduce((t,k)=>t+best.w[k]*s[k][1],0)];
 }
 // the flat map of the face under a screen point (screen() and the windows of the tools: nothing draws with it on a solid)
 function solidScreen(at){
@@ -470,14 +571,15 @@ function solidGL(){
   }catch(err){spFailed=true;return null;}
 }
 // the face pictures as layers of one texture: paint(cvs, f) draws face f
-function solidTexture(g,p,px,opts,dpr){
-  const gl=g.gl,[w,h]=solidSizeOf(p,px),nf=p.ch.length,cvs=document.createElement('canvas'),tex=gl.createTexture();
+// only: the faces to paint (a set), all if not given; into: a texture of the same size to paint them into
+function solidTexture(g,p,px,opts,dpr,only,into){
+  const gl=g.gl,[w,h]=solidSizeOf(p,px),nf=p.ch.length,cvs=document.createElement('canvas'),tex=into||gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D_ARRAY,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.floor(Math.log2(Math.max(w,h)))+1,gl.RGBA8,w,h,nf);
-  for(let f=0;f<nf;f++){solidPaintFace(cvs,p,f,px,opts,dpr);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,f,w,h,1,gl.RGBA,gl.UNSIGNED_BYTE,cvs);}
-  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  if(!into)gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.floor(Math.log2(Math.max(w,h)))+1,gl.RGBA8,w,h,nf);
+  for(let f=0;f<nf;f++){if(only&&!only.has(f))continue;solidPaintFace(cvs,p,f,px,opts,dpr);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,f,w,h,1,gl.RGBA,gl.UNSIGNED_BYTE,cvs);}
+  if(!only)gl.generateMipmap(gl.TEXTURE_2D_ARRAY);   // (while drawing the pictures are about the size of the faces: none needed)
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,only?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   if(g.an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,g.an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(g.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   cvs.width=cvs.height=1;
   return {tex,px,w,h,p};
@@ -503,11 +605,14 @@ function solidScene(W,H,dpr){
   const p=solidPlan(),need=solidNeed(p,P,dpr),most=p.ch.length>8?768:1024,lines=guides&&$('lines').checked,key=[...sceneStateKey(),lines,p];
   const t=solid.tex,same=t&&t.key.length===key.length&&t.key.every((v,i)=>v===key[i]);
   // sides go in steps of root 2; drawn again when clearly sharper is needed, or much less will do
-  const step=Math.min(most,Math.max(64,2**(Math.ceil(Math.log2(need)*2)/2)));
-  if(!same||step>t.step&&need>t.step*1.1||step<t.step/2.5){
-    const nt=solidTexture(g,p,solidSnap(p,step),{lines,slot:'screen'},dpr);
-    if(t)g.gl.deleteTexture(t.tex);
-    solid.tex={...nt,step,key};
+  // While a tool is drawing: smaller pictures, and only of the faces in sight (it does not turn meanwhile); all of them again on letting go
+  const part=solidDrawing()&&drag.kind!=='size';
+  const step=Math.min(most,Math.max(64,2**(Math.ceil(Math.log2(need)*2-(part?1:0))/2)));
+  if(!same||part||t.part||step>t.step&&need>t.step*1.1||step<t.step/2.5){
+    const px=solidSnap(p,step),reuse=part&&t&&t.part&&t.px===px&&t.p===p;
+    const nt=solidTexture(g,p,px,{lines,slot:'screen'},dpr,part?new Set(solidFront(P).map(q=>q.t.f)):null,reuse?t.tex:null);
+    if(t&&!reuse)g.gl.deleteTexture(t.tex);
+    solid.tex={...nt,step,key,part};
   }
   const w=cv.width,h=cv.height;
   if(g.c.width!==w||g.c.height!==h){g.c.width=w;g.c.height=h;}
@@ -562,7 +667,33 @@ const SOLID_TIPS={tetra:'Tetrahedron: four triangles. Needs a pattern with half 
 document.querySelectorAll('[data-spsolid]').forEach(b=>{b.title=SOLID_TIPS[b.dataset.spsolid];b.onclick=()=>{if(solidPick(b.dataset.spsolid)){spiralSync();redraw();}};});
 // Solid was asked for (or left) because nothing fitted, and now something does: go to it. Choosing another kind in between forgets the wish (spKind)
 function solidBack(){if(!spiral.on||!solid.none||!solidAny())return;spKind('solid');spiralSync();redraw();}
-// a drawing tool picked while a solid is on: it is in hand, but only the flat pattern can be drawn on
-const SOLID_FLAT_TOOLS='[data-st],[data-tool=paint],#sculptBtn,#dockErase,#paintTools button';
-$('strip').addEventListener('click',e=>{if(document.body.hasAttribute('data-solid')&&e.target.closest(SOLID_FLAT_TOOLS))say('To draw or sculpt, go back to the flat pattern first.');});
+// Not yet on a solid: Curves, Select, Text, Follow the thread and photos. Picking one says so; a press with it turns the solid
+const SOLID_FLAT_TOOLS='[data-st=curve],[data-pst=curve],[data-tool=curve],[data-paint=select],[data-paint=text],[data-paint=thread],#photoBtn';
+const SOLID_FLAT_SAY='That one works on the flat pattern only: go back to it first.';
+const solidRefused=()=>tool==='curve'||tool==='paint'&&(paintTool==='select'||paintTool==='text');
+document.addEventListener('click',e=>{if(document.body.hasAttribute('data-solid')&&!document.body.dataset.aper&&e.target.closest(SOLID_FLAT_TOOLS))say(SOLID_FLAT_SAY);});
+// a press or the pointer at this place turns the solid: beside it (or with a tool it cannot take)
+function solidOutside(at){
+  if(solidRefused())return true;
+  const P=spPar(),h=P.solid?solidHit(P,...at):null;return !(h&&h.inside);
+}
+// a circle of radius r (a flat window's pixels) round lattice point g, bent over the faces; broken where it cannot be drawn
+function solidRing(path,g,M,det,r){
+  let last=null;
+  for(let i=0;i<=64;i++){const t=i*Math.PI/32,x=r*Math.cos(t),y=r*Math.sin(t),q=spiralFrom(g[0]+(M.d*x-M.c*y)/det,g[1]+(-M.b*x+M.a*y)/det);
+    if(q.far){last=null;continue;}if(last&&Math.hypot(q[0]-last[0],q[1]-last[1])<Math.max(12,r*0.3))path.lineTo(q[0],q[1]);else path.moveTo(q[0],q[1]);last=q;}
+}
+// the marks on a solid: the edge that must match (Push, Grow, Carve), the brush ring and the corners so far, bent over the faces
+function solidOverlay(c,W,H){
+  if(!hover||lassoOn||spaceHeld||tool==='pan'||solidRefused()||drag&&drag.kind==='pan'){if(corners)cornersDraw(c,solidScreen());return;}
+  const P=spPar(),on=!solidOutside(hover),M=solidScreen();
+  if(corners)cornersDraw(c,M);
+  if(!on&&!drag)return;
+  if(tool==='paint'){paintCursor(c,M,W,H);return;}
+  if(!SCULPT[tool])return;
+  if(guides&&!drag)drawMatches(c,M,hover);
+  const r=tool==='push'?pushRadius(M):(bv()-0.5)*M.s+M.s/2,g=toGrid(...hover),det=M.a*M.d-M.b*M.c,path=new Path2D();
+  solidRing(path,g,M,det,r);
+  c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=3;c.stroke(path);c.setLineDash([5,4]);c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke(path);c.setLineDash([]);
+}
 $('spNoneGo').onclick=()=>{popOpen('repeat',true);};

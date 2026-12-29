@@ -130,6 +130,7 @@ function paintCursor1(c,M,W,H){
   // (the ball: the ring is a circle in the tangent window, drawn where it lies on the ball, so it squashes towards the rim)
   const ring=(p,rad)=>{
     if(spBallOn()&&!sizing&&!(spiral.kind==='disc'&&rad<0.1*spPar().sc)){const g0=toGrid(...at),det=M.a*M.d-M.b*M.c;
+      if(spiral.kind==='solid'){solidRing(p,g0,M,det,rad);return;}
       for(let i=0;i<=48;i++){const t=i*Math.PI/24,x=rad*Math.cos(t),y=rad*Math.sin(t),q=spiralFrom(g0[0]+(M.d*x-M.c*y)/det,g0[1]+(-M.b*x+M.a*y)/det);i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);}
       p.closePath();return;}
     p.moveTo(at[0]+rad,at[1]);p.arc(at[0],at[1],rad,0,2*Math.PI);};

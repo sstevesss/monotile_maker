@@ -87,7 +87,7 @@ function gradLoad(g){
   else if(g.gk==='r')gradRep=g.rp||'o';
   showGradBox();
 }
-function gradEditable(){return tool==='paint'&&paintTool==='fill'&&fillKind==='gradient'&&!!curGrad();}
+function gradEditable(){return !document.body.hasAttribute('data-solid')&&tool==='paint'&&paintTool==='fill'&&fillKind==='gradient'&&!!curGrad();}
 // the box takes up the last gradient's colours (when it reshapes that one), or the two colours it was following
 function ensureCustom(){
   if(gradSt)return;

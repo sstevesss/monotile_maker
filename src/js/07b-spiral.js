@@ -107,7 +107,7 @@ function spKind(kind){
 // one step of Arms (m) or Twist (n) through the good values only; dir is 1 or -1. Returns false when there is none that way
 function solidEnter(){
   if(textEdit)textDone(true);sel=null;corners=null;cSel=null;
-  say('Drag to turn it. To draw, go back to the flat pattern.');
+  say('Draw and sculpt on it. Drag beside it to turn it.');
 }
 function spStep(which,dir){
   spFix();const l=spTable().lists[spiral.kind],i=which==='m'?0:1,j=1-i,cur=[spiral.m,spiral.n];
@@ -124,7 +124,7 @@ function spPar(ov){
   spFix();
   if(!ov&&spiral.on&&(spiral.kind==='disc'||spiral.kind==='solid'||spStrip())&&(!spFlat||spFlat.S!==tileMeta))spFitSync(true);   // (a design opened while the Disc, or a strip's ring, is on opens fitted too)
   const strip=spStrip(),cw=ov?ov.cw:cv.clientWidth,ch=ov?ov.ch:cv.clientHeight,pf=ov?ov.f:1,B=basis(0),u=spiral.m*G.W*(strip&&spiral.sIn?-1:1),v=spiral.n*G.H,V=[B.a*u+B.c*v,B.b*u+B.d*v];
-  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',sol=spiral.kind==='solid',fr0=ov?null:spFree(),fr=fr0&&(disc||sol||strip||fr0.phone)?fr0:null,R=fr&&(ball||disc||sol||strip)?Math.min(cw/2-((strip||sol)&&fr.phone&&cw<ch?40:0),fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null,
+  const ball=spiral.kind==='ball',disc=spiral.kind==='disc',sol=spiral.kind==='solid',fr0=ov?null:spFree(),fr=fr0&&(disc||sol||strip||fr0.phone)?fr0:null,R=fr&&(ball||disc||sol||strip)?Math.min(cw/2-((strip||sol)&&fr.phone&&cw<ch?sol?60:40:0),fr.h/2):Math.min(cw,ch)/2,z=val('zoom')/32,D=disc?spdCfg():null,
     k=[V[1]/SP_TURN,-V[0]/SP_TURN],det=B.a*B.d-B.b*B.c;
   // the height in the lattice where the angle's row lies at distance 1 (q units); a strip puts spiral.rimT on the circle at SP_RIM_AT
   let midY=S.N/2;
@@ -147,9 +147,11 @@ var spFreeKey=null,spFreeVal=null;
 function spFree(){
   const bar=$('spBar');if(!spiral.on||bar.hidden)return null;
   const phone=matchMedia('(max-width:700px),(max-height:500px)').matches;
-  // (a solid has no options bar; else on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
-  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone,spStrip()].join();
-  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?62:spiral.kind==='solid'?70:176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
+  // (on a computer the top is a fixed 176 px: the top bars and the tallest options bar, so the disc does not move when the tool changes)
+  // (a solid has its tool's settings bar above it: on a phone held sideways it starts below that bar)
+  let under=0;if(phone&&spiral.kind==='solid')for(const id of ['sculptBar','paintBar']){const e=$(id),b=e.getBoundingClientRect();if(!e.hidden&&b.height&&b.top<innerHeight/2)under=Math.max(under,Math.round(b.bottom)+2);}
+  const key=[innerWidth,innerHeight,document.body.style.getPropertyValue('--sheetH'),spiral.kind,phone,spStrip(),under].join();
+  if(key!==spFreeKey){const r=bar.getBoundingClientRect(),top=phone?Math.max(62,under):176,bot=r.top-6;spFreeVal=bot-top>80&&r.height>0?{cy:(top+bot)/2,h:bot-top,phone}:null;spFreeKey=key;}
   return spFreeVal;
 }
 addEventListener('resize',()=>{spFreeKey=null;});
@@ -186,7 +188,7 @@ function spBallFrom(P,a,b){
   const q=[NaN,NaN];q.far=true;return q;
 }
 // turning the ball with the pointer (arcball): the ball point taken hold of stays under the pointer
-function spBallOutside(at){if(spiral.kind==='solid')return true;const P=spPar();   // (a solid: every press turns it)
+function spBallOutside(at){if(spiral.kind==='solid')return solidOutside(at);const P=spPar();
   return !!(P.ball||P.disc)&&Math.hypot(at[0]-P.mx,at[1]-P.my)>P.sc;}
 function spBallVec(P,at){const qx=(at[0]-P.mx)/P.sc,qy=(at[1]-P.my)/P.sc,r2=qx*qx+qy*qy;
   if(r2<=1)return [qx,qy,Math.sqrt(1-r2)];const r=Math.sqrt(r2);return [qx/r,qy/r,0];}
@@ -201,7 +203,7 @@ function spBallMove(g,at){
   const q=[w*w2-x*x2-y*y2-z*z2,w*x2+x*w2+y*z2-z*y2,w*y2-x*z2+y*w2+z*x2,w*z2+x*y2-y*x2+z*w2],m=Math.hypot(...q);
   spiral.o=q.map(v=>v/m);
 }
-// (the name is older than the disc: true for the kinds a press outside turns, or moves, the picture; a solid: any press)
+// (the name is older than the disc: true for the kinds a press outside turns, or moves, the picture)
 function spBallOn(){return spiralOn()&&(spiral.kind==='ball'||spiral.kind==='disc'||spiral.kind==='solid');}
 function spBallReset(){spiral.o=spiral.kind==='solid'&&spiral.so?solidStart(spiral.so):SP_O0.slice();spdReset();}
 // screen point -> w = (a, b) and the derivative dw/dq (complex) of the logarithm there
@@ -686,7 +688,7 @@ document.querySelectorAll('[data-spstyle]').forEach(b=>{b.onclick=()=>{spiral.ds
 Object.assign(document.querySelector('[data-spkind=one]'),{title:'The pattern winds round one point in the middle'});
 Object.assign(document.querySelector('[data-spkind=two]'),{title:'The pattern flows from one point to another, like the lines round two magnets'});
 Object.assign(document.querySelector('[data-spkind=ball]'),{title:'The pattern is wrapped round a ball. Drag outside the ball (or use the Pan tool) to turn it'});
-Object.assign(document.querySelector('[data-spkind=solid]'),{title:'The pattern is wrapped round a cube or another solid with flat faces. Drag to turn it'});
+Object.assign(document.querySelector('[data-spkind=solid]'),{title:'The pattern is wrapped round a cube or another solid with flat faces. Draw on it, or drag beside it to turn it'});
 Object.assign(document.querySelector('[data-spkind=disc]'),{title:'The pattern is folded into a round disc whose tiles get smaller towards the edge, like the prints of Escher. Drag outside the disc (or use the Pan tool) to move around in it'});
 $('spSm').title='Fewer, bigger tiles in the disc';$('spSp').title='More, smaller tiles in the disc';
 document.querySelector('[data-spstyle="1"]').title='Many tiles meet in the middle, in a flower shape';document.querySelector('[data-spstyle="2"]').title='The same number of tiles meet everywhere';
