@@ -136,6 +136,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('open',G4,'Open a file','',()=>$(aperOn()?'aopen':'open').click(),{ed:'both',words:'load project backup import',at:'[data-menu=open]'});
   command('share',G4,'Share and save','ctrl+e',()=>openExport(),{any:1,open:1,ed:'both',was:'Export',words:'download print picture link png svg stl border tape bookmark frieze long strip',at:'#exportBtn'});
   command('hidden',G4,'Hidden 3D picture','',()=>{openExport();if(!xClosed('hidden')){xKind='hidden';xShow();}},{open:1,words:'magic eye stereogram autostereogram 3d hidden illusion float look through',tip:'A picture from your pattern: look through it and a shape floats out'});
+  command('bauble',G4,'Paper bauble','',()=>{openExport();if(!xClosed('bauble')){xKind='bauble';xShow();}},{open:1,words:'christmas ornament ball globe paper craft fold cut',tip:'A sheet of card to cut, fold and glue into a ball with your pattern on it'});
   command('again',G4,'Save the last kind of file again','ctrl+shift+e',()=>exportAgain(),{any:1,ed:'both',words:'export repeat download share',tip:'Saves the same kind of file as last time, with the same settings'});
   command('link',G4,'Copy a link to this design','',()=>{openExport();$('qLink').click();},{ed:'both',words:'share url send',at:'#qLink'});
   command('code',G4,'Add from a link or code','',()=>takeCode(),{ed:'both',words:'brush palette gradient paste import',tip:'Paste a link or code someone gave you: a design, brush, palette or gradient'});

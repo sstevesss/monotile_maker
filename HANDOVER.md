@@ -35,6 +35,14 @@ Kyle worked from a phone while away, so GitHub is ahead of the copy on the home 
   Changed: `src/` (02d, 08b, 17e, 17i, 28, 28h, 30, 38, page.html), `index.html`, `tests/check.py` and notes. Waiting for Kyle to try it and say yes; do not push it to `main` before that. `src/` and `tests/` merge cleanly with every branch listed here, only this section of `HANDOVER.md` clashes (tried 2026-12-25, 2:30 pm); run `python build.py` after merging.
   To do: read Thomas and Hann, "Patterning by Projection" (Bridges 2008) whole; until then Further reading only points to it.
   Step 2, first part (Push, Grow, Carve, brushes, eraser, shapes, Stamp, Fill, Pick work on the solid), is on branch `claude/project-thread-8jeg1q`, not on `main` before Kyle's yes: CODE-NOTES "Phase 23 step 2", plan `reviews/23-solids-step2-plan.md`. **All development paused by Kyle 2026-12-25 (from 3 pm Sydney).** Next when it resumes: freer turning, plan `reviews/23-solids-turning-plan.md` (an untried patch beside it). Left of step 2: Select, Text, Curves, photos, right click, speed on 20 faces. From the picky look: rectangles and ellipses follow the screen, not the face (Kyle to choose); a stamp on a corner is cut into pieces. Then step 3 (paper kit, agreed), on the sheet maker `32f-paper-sheet.js` of branch `claude/project-thread-6a3rw7` (merge that branch first).
+Kyle worked from a phone while away, so GitHub is ahead of the copy on the home computer. **For the local Claude Code session; delete this section once done.** Known on 25 December, 2:30 pm; other threads started on 25 December may have added branches of their own on their copies of this section (`git branch -r` lists them all).
+- **Branch `claude/project-thread-jsyd3e`, from `main` at `6264b63`: three repairs, app code.** Smooth step keeps two tiles their size, shorter share links, glow and soft edges on iPhone. CODE-NOTES "Three repairs from the second maths search".
+  Changed: `src/` (08b, 08g, 11, 20, 31, page.html), `index.html`, `tests/` (check.py, three fingerprint files), README and notes. Waiting for Kyle to try it and say yes; do not push it to `main` before that.
+- **Branch `claude/project-thread-fs8sop` (PR 1), from the same commit: the lightning review (R4b), notes and pictures only.** Kyle chose to leave it unmerged: ask before merging. Every branch changes this section of `HANDOVER.md`: keep one copy that lists them all.
+- **Branch `claude/project-thread-8jeg1q` , from the same commit: the Platonic solids (phase 23), app code.** Step 1, the Solid view (look, turn, save a picture), is built: `src/js/07c-solid.js`, plans `reviews/23-solids-plan.md` and `reviews/23-solids-step1-plan.md`, CODE-NOTES "Phase 23 step 1".
+  Reviewed, fixed and checked in full. **Next:** Kyle tries it (a copy of the built `index.html`). Do not push it to `main` before Kyle's yes. Then step 2 (draw on it) and step 3 (paper kit, agreed).
+- **Branch `claude/project-thread-6a3rw7` (this one), from the same commit: the paper bauble (phase 22), app code.** Share, **Paper bauble**: new files `src/js/32f-paper-sheet.js` (sheet maker, shared with the solids' step 3) and `32g-bauble-kit.js`;
+  small changes in 32, 35, `page.html`, `tests/check.py`, README; plan `reviews/22-bauble-kit-plan.md`, CODE-NOTES "Phase 22". Waiting for Kyle to try it and say yes; do not push it to `main` before that.
 - `git log --oneline 6264b63..origin/main` shows whether any has been merged since, and anything else that landed.
 - **How to sync without losing local work:**
   1. `git status` and `git stash list`, then `git fetch origin`, then `git log --oneline origin/main..main` (commits only on this computer) and `git log --oneline main..origin/main` (commits only on GitHub).
@@ -42,6 +50,10 @@ Kyle worked from a phone while away, so GitHub is ahead of the copy on the home 
   3. Uncommitted work: commit it on a branch of its own first. Local-only commits on `main`: `git merge origin/main`, and tell Kyle what was merged.
   4. Never `git reset --hard`, `git clean` or force-push to get in line. `research articles/` is meant to be only on this computer: leave it and never commit it.
   5. If a merge touched `src/`, run `python build.py` and the checks.
+
+## Where things stand
+- **Everything is on `main` and live** on GitHub Pages, R4a included (pushed 2026-12-23).
+- **Live this weekend:** photos in tiles; the **Curved** view (one centre, two centres, rings, ball, Circle Limit disc); **Further reading**; **strips, step 1** (Hop and Step, with a free top and bottom).
 
 ## Where things stand
 - **Everything is on `main` and live** on GitHub Pages, R4a included (pushed 2026-12-23).
@@ -80,7 +92,8 @@ Fix pass after a fresh tester (2026-12-24), committed, not pushed:
 ## Waiting for the owner (2026-12-22, all merged on `main`, no app code)
 - **Hidden 3D picture (19b): built and pushed 2026-12-23 (owner: "push it live once the checks pass"); full checks 2,611 passed** (CODE-NOTES "Hidden 3D pictures"). Needs the owner's eyes: Share, Hidden 3D picture, See it full screen. Not tried: a real phone, real eyes, printing.
   Known: long words bend the pattern strongly (most with Deep); a design turned to an angle gets turned level; shapes are small on upright phones; never seen by real eyes in the app or on paper.
-- **Paper bauble (22):** cleared to build without the paper test (owner, 2026-12-23; `reviews/22-bauble-research.md`, "What makers say"). The owner may still fold `mockups/bauble-test.pdf`.
+- **Paper bauble (22): built 2026-12-25 on its branch (above), not on `main`.** To try: Share, Paper bauble, Save sheet, print at 100% on card. Nothing has been printed or folded in real card. Weak: the preview in the window is small; the pattern gets very fine in the middle of the two flat ends; saving takes 4 to 5 s.
+  Full checks in the cloud: the failures left (two card-name checks on a phone, and now and then a reload or autosave check) also fail on unchanged `main` there; none are the bauble's. Run them all once more at home before it goes live.
 - **Maths review (R4):** `reviews/R4-maths-review.md` and `reviews/R4-wider-search.md`. Suggested first: every pen point, tiles without hairlines, then the push trial page (section 7). The owner's PDFs are in `research articles/`: never commit them.
 - **Before building on the spectre rules:** compare `21-spectre-layout.js` with Craig Kaplan's `spectre.js` (licence, credit).
 
@@ -95,7 +108,7 @@ How it works in one line: a strip is an ordinary repeat whose rows are kept apar
 2. **Phase 20, explainers and the classroom.** Starts with a panel of characters.
 3. **R4, the maths review.** Our own list of the app's maths, a big literature search, then trials. The owner fetches the PDFs we cannot open. Start it on a fresh weekly limit.
 4. **Phase 21, a livelier disc.** A "how many meet" slider, flowing between arrangements, swirl.
-5. **Phase 22, the bauble kit.** The ball laid flat in petals to cut and fold; research and a paper test first.
+5. **Phase 22, the bauble kit:** built, waiting for the owner (above).
 6. **Later:** I15 step 2 (text as outlines), photos that bend with the tile (phase 12 version B), the rest of phase 16 (two tiles of the same shape), more fine square kinds (a Kepler octagons pair, diagonal mirrors for pairs), chapter 2: three tiles.
 
 ## Known weak spots

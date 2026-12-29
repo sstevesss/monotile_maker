@@ -47,6 +47,8 @@ Overall      █████████████████░░░  68 of
 ⬜ A livelier Circle Limit disc                                      planned
 🔶 Bauble kit: the ball laid flat to cut and fold                    ready to build
 🔶 Platonic solids: the pattern on a cube, a pyramid and friends      live; drawing on it, to try
+🔶 Bauble kit: the ball laid flat to cut and fold                    built, to be tried
+⬜ Platonic solids: the pattern on a cube, a pyramid and friends      planned
 ✅ A first-time tour of a few features                                done
 ✅ A finer triangle grid (12 straight directions)                    done
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
@@ -130,6 +132,7 @@ The people below did the hard thinking. They have no part in this project, and a
 - [Auction Dynamics: A Volume Constrained MBO Scheme](https://ww3.math.ucla.edu/camreport/cam17-23.pdf), Matt Jacobs, Ekaterina Merkurjev and Selim Esedoğlu, Journal of Computational Physics 354, 2018. Smoothing shapes without letting one swallow another. Smooth step with two tiles builds on this.
 - [The optimal relaxation parameter for the SOR method applied to the Poisson equation](https://arxiv.org/abs/2501.09995), Hossein Mahmoodi Darian, 2025. How far to overshoot so that repeated averaging settles soonest. How paint follows a changed tile uses its formula.
 - [Bandwidth-Efficient Rendering](https://community.arm.com/cfs-file/__key/communityserver-blogs-components-weblogfiles/00-00-00-20-66/siggraph2015_2D00_mmg_2D00_marius_2D00_notes.pdf), Marius Bjørge, SIGGRAPH 2015 course notes. A quick way to blur: shrink the picture and enlarge it again. The glow on iPhones and iPads builds on this.
+- [Globes, Balls, and Robots From a Desktop Printer!](https://www.instructables.com/Globes-Balls-and-Robots-from-a-Desktop-Printer/), Patrick Gaston (Zippityboomba), Instructables, 2015. His tests that 12 petals in card make a good ball, with tapered tabs and tape inside. Our Paper bauble builds on these.
 
 **If you want to know more**
 - [Escher in The Palace](https://www.escherinhetpaleis.nl/en/about-escher/escher-today), a museum in The Hague. About M. C. Escher, whose fish, birds and Circle Limit prints made patterns like these famous.
@@ -138,6 +141,7 @@ The people below did the hard thinking. They have no part in this project, and a
 - [An Algorithm to Generate Repeating Hyperbolic Patterns](https://www.d.umn.edu/~ddunham/dunisam07.pdf), Douglas Dunham. Drawing Circle Limit patterns by computer.
 - [Creation of Hyperbolic Ornaments](https://mediatum.ub.tum.de/1210572), Martin von Gagern, 2014. A whole book on drawing patterns on a disc, live.
 - [Autostereogram](https://doi.org/10.1117/12.19904), Christopher W. Tyler and Maureen B. Clarke, 1990. Where the single picture with a hidden shape in depth comes from.
+- [The Design of Globe Gores](https://cartographicperspectives.org/index.php/journal/article/download/cp42-strebe/pdf), Daan Strebe, Cartographic Perspectives, 2002. What shape the petals of a globe can be, and why none is perfect.
 
 ## For developers
 
