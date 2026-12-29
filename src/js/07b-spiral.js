@@ -319,14 +319,14 @@ function spiralFrom(x,y){return spFromP(spPar(),x,y);}
 function spNear(g,ref){
   if(!spiralOn())return g;
   if(spiral.kind==='disc')return spdNear(g,ref);
-  if(spiral.kind==='solid')return g;
+  if(spiral.kind==='solid')return solidNear(g,ref);
   const P=spPar(),V=P.Vl,j=Math.round(((ref[0]-g[0])*V[0]+(ref[1]-g[1])*V[1])/(V[0]*V[0]+V[1]*V[1]));
   return j?[g[0]+j*V[0],g[1]+j*V[1]]:g;
 }
 // the flat window at lattice point c: the tangent map there, taking c to where c is drawn
 function spiralWin(c){
   if(spiral.kind==='disc')return spdWin(c);
-  if(spiral.kind==='solid'){const q=solidFrom(spPar(),c[0],c[1]);return solidScreen(q.far?null:q);}
+  if(spiral.kind==='solid')return solidScreen(null,c);
   const P=spPar(),pt=spFromP(P,c[0],c[1]);let w=spW(P,pt[0],pt[1]);
   if(!(w.dr*w.dr+w.di*w.di<1e12)||!isFinite(pt[0]+pt[1])){const q=[P.cw/2+P.R*0.6,P.ch/2];w=spW(P,q[0],q[1]);return spTangent(P,q,w,spLat(P,w));}
   return spTangent(P,pt,w,c);
@@ -334,8 +334,8 @@ function spiralWin(c){
 // the screen points along the lattice segment a-b, bent: pieces are split until each is straight to within about half a pixel
 function spLine(a,b,out){
   const P=spPar();if(P.disc)return spdLine(P,a,b,out);
+  if(P.solid)return solidLine(P,a,b);
   const pa=spFromP(P,a[0],a[1]),pb=spFromP(P,b[0],b[1]);out=out||[pa];
-  if(P.solid){out.push(pb);return out;}
   if(P.ball&&(pa.far||pb.far)){   // the ball: the part on the far side is left out, the line stops at the rim
     if(pa.far&&pb.far){out.push(pb);return out;}
     let lo=pa.far?b:a,hi=pa.far?a:b;   // lo near, hi far
@@ -353,7 +353,9 @@ function spLine(a,b,out){
 }
 // the screen points along a run of lattice points (already close together), bent: only pieces that are not straight on screen are split
 function spPoly(pts){
-  const P=spPar(),pf=q=>spFromP(P,q[0],q[1]),out=[],ps=pts.map(pf);if(!pts.length)return out;out.push(ps[0]);
+  const P=spPar(),pf=q=>spFromP(P,q[0],q[1]),out=[],ps=pts.map(pf);if(!pts.length)return out;
+  if(P.solid){for(let i=0;i<pts.length;i++)i?out.push(...solidLine(P,pts[i-1],pts[i]).slice(1)):out.push(ps[0]);return out;}
+  out.push(ps[0]);
   const rec=(a,pa,b,pb,d)=>{
     if(d<7){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],pm=pf(m),lx=pb[0]-pa[0],ly=pb[1]-pa[1],L=Math.hypot(lx,ly);
       const dev=L>1e-9?Math.abs((pm[0]-pa[0])*ly-(pm[1]-pa[1])*lx)/L:Math.hypot(pm[0]-pa[0],pm[1]-pa[1]),mid=L>1e-9?((pm[0]-pa[0])*lx+(pm[1]-pa[1])*ly)/(L*L):0.5;
@@ -370,7 +372,7 @@ function spPath(p,pts,close,cont){
   const dsc=spiral.kind==='disc';let last=null;   // (the disc: each piece goes on from where the one before ended)
   for(let i=0;i<n;i++){const a=pts[i];if(i===0&&!cont){const q=spFromP(spPar(),a[0],a[1]);add(q);last=q;continue;}
     const prev=pts[i-1]||a,seg=spLine(prev,a,dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);if(seg.length>1)last=seg[seg.length-1];}
-  if(close&&n>1){const seg=spLine(pts[n-1],pts[0],dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
+  if(close&&n>1){const seg=spLine(pts[n-1],pts[0],dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);if(spiral.kind!=='solid')p.closePath();}
 }
 // what the drawn spiral depends on, for the finished-scene copy (07): not the pointer, which only moves the tangent
 function spiralKey(){const P=spPar();if(P.solid)return ['sp','solid',spiral.so,solidSize().n,P.sc,P.mx,P.my,P.cw,P.ch,P.shade,spBg(P),...P.O];return ['sp',spiral.kind,spiral.m,spiral.n,P.strip,P.strip?spBg(P):0,P.Vl[0],P.midY,P.sc,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[]),...(P.disc?[P.phi,P.D.bk,P.D.J0[0],P.D.J0[1],...P.dv.A,...P.dv.Hm,...P.dv.Ht]:[])];}

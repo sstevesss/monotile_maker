@@ -495,7 +495,7 @@ function curveUp(d){
   redraw();
 }
 cv.addEventListener('dblclick',e=>{
-  if(!curveTool||curveLock||spiralOn()&&spiral.kind==='solid')return;const h=curveHit(pos(e));
+  if(!curveTool||curveLock)return;const h=curveHit(pos(e));
   if(h&&!h.curve&&h.j%3===0){cSel={i:h.i,j:h.j,s:cFocus.s,t:cFocus.t};curveRemove();}
 });
 // ----- arrow keys nudge the picked point or handle by a pixel (Shift: ten); the cells follow when nudging stops -----
@@ -542,7 +542,7 @@ function curveDraw(c,M,W,H){
   const cls=new Map();cur.sd.forEach(([s,b],i)=>{const k=Math.min(i,b);if(!cls.has(k))cls.set(k,CURVE_COLS[cls.size%CURVE_COLS.length]);});
   c.lineCap=c.lineJoin='round';
   for(const i of cur.lp[cFocus.s]){
-    const l=spv?spPoly(f[i].pts.map(p=>ap(t,...p))):f[i].pts.map(Q);c.beginPath();l.forEach((q,k)=>k?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
+    const l=spv?spPoly(f[i].pts.map(p=>ap(t,...p))):f[i].pts.map(Q);c.beginPath();l.forEach((q,k)=>k&&!l[k-1].cut?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
     c.lineWidth=6;c.strokeStyle='rgba(20,20,30,.5)';c.stroke();c.lineWidth=cSel&&cSel.i===i?3.5:2.5;c.strokeStyle=cls.get(Math.min(i,cur.sd[i][1]));c.stroke();
   }
   // handles of the picked side
@@ -567,7 +567,7 @@ function curveDraw(c,M,W,H){
 const dprM=(M,g)=>{const d=window.devicePixelRatio||1,a=M.a*d,b=M.b*d,c2=M.c*d,dd=M.d*d,e=M.e*d,f=M.f*d;
   return [a*g[0]+c2*g[1],b*g[0]+dd*g[1],a*g[2]+c2*g[3],b*g[2]+dd*g[3],a*g[4]+c2*g[5]+e,b*g[4]+dd*g[5]+f];};
 function curveHover(at){
-  if(!at){cAdd=null;return;}
+  if(!at||spiralOn()&&spiral.kind==='solid'&&solidOutside(at)){cAdd=null;return;}
   curveFocus(at);const h=curveHit(at);cAdd=h&&h.curve?h.at:null;
   cv.style.cursor=h&&!h.curve?'move':h?'copy':'crosshair';
 }

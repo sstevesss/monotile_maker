@@ -328,8 +328,9 @@ var selFr=null;
 function selDown0(g){
   const s=selNow(),shift=!!drag.shift,spv=spiralOn();let M=drag.M;
   // the Spiral view: the press is taken in the copy of the box nearest it, and the sums are done in a flat window at the box (07b)
-  if(spv){if(s)g=spNear(g,s.c);drag.from=drag.last=drag.sp=g;M=drag.M=spiralWin(s?s.c:g);}
-  const p=P(M,...g),pt=spv?(spiral.kind==='disc'&&drag.spAt?drag.spAt:PT(M,...g)):p,pq=selFr?selEq(selFr,pt):p;   // pq: for the disc, the window place of the pixel pressed (sizing, turning, slanting work from it)   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
+  const sol=spv&&spiral.kind==='solid'&&drag.spAt;   // (a solid, 07c)
+  if(spv){if(s)g=spNear(g,sol?solidSelRef(s,sol):s.c);drag.from=drag.last=drag.sp=g;M=drag.M=spiralWin(s?s.c:g);}
+  const p=P(M,...g),pt=spv?((spiral.kind==='disc'||sol)&&drag.spAt?drag.spAt:PT(M,...g)):p,pq=selFr?selEq(selFr,pt):p;   // pq: for the disc, the window place of the pixel pressed (sizing, turning, slanting work from it)   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
   const start=s=>({items:s.items,old:s.old,c:s.c,u:s.u,v:s.v});
   const now=performance.now(),dbl=!!selLastTap&&now-selLastTap.t<=450&&Math.hypot(pt[0]-selLastTap.p[0],pt[1]-selLastTap.p[1])<=10;
   selLastTap={t:now,p:pt};selDot=null;
@@ -361,7 +362,7 @@ function selDown0(g){
     if(dbl&&!s.old&&selGradItem()){const hit=selHit(p,M);if(hit&&hit.g===s.items[0].g){selLastTap=null;drag.sel={mode:'none'};if(gradReopen(s.items[0]))gradReopenTap={t:now,p:pt};return;}}
     // hits are tested at the places drawn (true: pt); the sums use the window's places (cs, dots, sd with win = true; the same thing on the flat view)
     const tn=selTurnAt(s,M);
-    if(Math.hypot(pt[0]-tn.at[0],pt[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p:pq,base:start(s),pc:P(M,...s.c)};return;}
+    if(Math.hypot(pt[0]-tn.at[0],pt[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p:sol||pq,base:start(s),pc:P(M,...s.c)};return;}
     const cs=selCorners(s,M),dots=selDots(s,M),csW=spv?selCorners(s,M,true):cs,dotsW=spv?selDots(s,M,true):dots;
     // a dot and a box corner can lie close (a rectangle's corners): the nearer one wins
     let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(pt[0]-dots[i][0],pt[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
@@ -389,8 +390,9 @@ function selDown0(g){
 }
 function selMove(g){
   const d=drag.sel,M=drag.M;let q=P(M,...g);if(!d||d.mode==='none')return;
+  if(hover&&spiralOn()&&spiral.kind==='solid')q=solidPull(M,g,d.mode,hover);
   if(d.fr&&hover&&d.mode!=='move'&&d.mode!=='lasso')q=selEq(d.fr,hover);   // (the disc: the pointer's pixel, in the window)
-  if(d.mode==='lasso'){const l=d.pts[d.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=3){d.pts.push(q);if(d.tpts)d.tpts.push(PT(M,...g));}return;}
+  if(d.mode==='lasso'){const l=d.pts[d.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=3){d.pts.push(q);if(d.tpts)d.tpts.push(spiral.kind==='solid'&&hover?hover:PT(M,...g));}return;}
   const Ma=mArr(M),st=d.st||drag.start;
   if(d.mode==='slant'){
     // the side slides along itself by the drag's part along it (Ctrl: and out or in by the part across); the opposite side stays
@@ -430,6 +432,7 @@ function selMove(g){
     const c=Math.cos(a),s=Math.sin(a),[x,y]=d.pc;Sc=[c,s,-s,c,x-c*x+s*y,y-s*x-c*y];
   }
   selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,st,d);
+  if(sel&&spiralOn()&&spiral.kind==='solid')spiralWin(sel.c);   // (a solid: the pin goes along)
   if(selDisc()&&sel&&!sel.old)spdWin(sel.c);   // (the Disc: the pin follows the object a step at a time, never one long line across a doubled corner)
 }
 // the selection moved by A (grid units, from where the drag started)

@@ -265,7 +265,7 @@ cv.onpointerdown=e=>{
   // moving the view: the Pan tool, Space held down, or the middle mouse button
   if(e.button===5)penRub();
   // (the ball: a press outside it, or the Pan tool anywhere, turns it)
-  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)||spBallOn()&&spBallOutside(pos(e))){e.preventDefault();if(document.body.hasAttribute('data-solid')&&solidRefused()&&tool!=='pan')say(SOLID_FLAT_SAY);drag={kind:'pan',at:pos(e)};if(spBallOn())drag.ball=spBallGrab(pos(e));cv.style.cursor='grabbing';return;}
+  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)||spBallOn()&&spBallOutside(pos(e))){e.preventDefault();drag={kind:'pan',at:pos(e)};if(spBallOn())drag.ball=spBallGrab(pos(e));cv.style.cursor='grabbing';return;}
   if(lassoOn){lasso=[pos(e)];redraw();return;}
   if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (Pattern, under More settings) to edit.');return;}
   say('');
@@ -314,6 +314,7 @@ cv.onpointermove=e=>{
   if(!drag&&tool==='curve')curveHover(hover);
   if(drag)drag.shift=e.shiftKey;
   if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld){selAlt=e.altKey;cv.style.cursor=selCursor(hover);selHover(hover);}
+  if(spiralOn()&&spiral.kind==='solid'&&!drag&&solidOutside(hover))cv.style.cursor='grab';
   if(drag){
     const g=many?null:toGrid(...hover);
     if(drag.info)drag.tip=g;

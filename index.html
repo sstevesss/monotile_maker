@@ -82,8 +82,6 @@ body.folded-panel #viewPill{right:12px}
 /* narrow or low windows (phones, upright and sideways): the kinds are icons only (44 px each), Flat view is a small x at the end of that row, the steppers are the second row */
 @media (max-width:700px),(max-height:500px){#spBar .spTxt{display:none}#spKind button{padding:6px 0;min-width:44px;justify-content:center;gap:0}#spOff{order:0;min-width:44px;padding:6px 0}#spOff .spX{display:block;margin:auto}#spKind{order:0}#spSolids{order:2}#spNone{order:3}#spBar .spStep{order:2}}
 @media (max-width:700px){#explainBall{order:2}#spBar .spBreak{display:block;flex-basis:100%;height:0;order:1}#spBar{gap:4px 10px}}   /* (the Whole pattern button of the view pill is the way out where it shows) */
-/* a solid (07c): what cannot be used on it yet is faint (Curves, Select, Text, the thread, photos) */
-body[data-solid]:not([data-aper]) :is([data-st=curve],[data-pst=curve],[data-tool=curve],[data-paint=select],[data-paint=text],[data-paint=thread],#photoBtn){opacity:.38}body[data-solid]:not([data-aper]) :is(#cBar,#photoBar){display:none!important}
 @media (max-height:500px) and (max-width:700px){body[data-solid] #spBar{bottom:78px;max-width:calc(100vw - 150px);gap:2px 8px}}
 @media (max-height:500px) and (min-width:701px){body[data-solid] #spBar{left:calc(50% + 43px);max-width:calc(100vw - 102px);gap:4px 6px}body[data-solid] #spBar .spLbl{display:none}
   body[data-solid]:not([data-aper]) :is(#sculptBar,#paintBar){flex-wrap:nowrap;overflow-x:auto;max-width:calc(100% - 164px)}body[data-solid] :is(#sculptBar,#paintBar) p{display:none}}   /* (one line, so the solid has room under it) */
@@ -3052,7 +3050,7 @@ function draw(hoverOnly){
       sceneKey=key;
     }else sceneKey=null;
   }
-  if(spv&&spiral.kind==='solid'){$('cBar').hidden=true;ctx.setTransform(dpr,0,0,dpr,0,0);solidOverlay(ctx,W,H);return;}   // (07c) its own marks: no handles
+  if(spv&&spiral.kind==='solid'){ctx.setTransform(dpr,0,0,dpr,0,0);solidOverlay(ctx,W,H);return;}   // (07c) the marks, bent over the faces
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(!spv&&S.count===2&&guides&&$('lines').checked&&!$('morph').checked&&!hideLabels){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -3866,14 +3864,14 @@ function spiralFrom(x,y){return spFromP(spPar(),x,y);}
 function spNear(g,ref){
   if(!spiralOn())return g;
   if(spiral.kind==='disc')return spdNear(g,ref);
-  if(spiral.kind==='solid')return g;
+  if(spiral.kind==='solid')return solidNear(g,ref);
   const P=spPar(),V=P.Vl,j=Math.round(((ref[0]-g[0])*V[0]+(ref[1]-g[1])*V[1])/(V[0]*V[0]+V[1]*V[1]));
   return j?[g[0]+j*V[0],g[1]+j*V[1]]:g;
 }
 // the flat window at lattice point c: the tangent map there, taking c to where c is drawn
 function spiralWin(c){
   if(spiral.kind==='disc')return spdWin(c);
-  if(spiral.kind==='solid'){const q=solidFrom(spPar(),c[0],c[1]);return solidScreen(q.far?null:q);}
+  if(spiral.kind==='solid')return solidScreen(null,c);
   const P=spPar(),pt=spFromP(P,c[0],c[1]);let w=spW(P,pt[0],pt[1]);
   if(!(w.dr*w.dr+w.di*w.di<1e12)||!isFinite(pt[0]+pt[1])){const q=[P.cw/2+P.R*0.6,P.ch/2];w=spW(P,q[0],q[1]);return spTangent(P,q,w,spLat(P,w));}
   return spTangent(P,pt,w,c);
@@ -3881,8 +3879,8 @@ function spiralWin(c){
 // the screen points along the lattice segment a-b, bent: pieces are split until each is straight to within about half a pixel
 function spLine(a,b,out){
   const P=spPar();if(P.disc)return spdLine(P,a,b,out);
+  if(P.solid)return solidLine(P,a,b);
   const pa=spFromP(P,a[0],a[1]),pb=spFromP(P,b[0],b[1]);out=out||[pa];
-  if(P.solid){out.push(pb);return out;}
   if(P.ball&&(pa.far||pb.far)){   // the ball: the part on the far side is left out, the line stops at the rim
     if(pa.far&&pb.far){out.push(pb);return out;}
     let lo=pa.far?b:a,hi=pa.far?a:b;   // lo near, hi far
@@ -3900,7 +3898,9 @@ function spLine(a,b,out){
 }
 // the screen points along a run of lattice points (already close together), bent: only pieces that are not straight on screen are split
 function spPoly(pts){
-  const P=spPar(),pf=q=>spFromP(P,q[0],q[1]),out=[],ps=pts.map(pf);if(!pts.length)return out;out.push(ps[0]);
+  const P=spPar(),pf=q=>spFromP(P,q[0],q[1]),out=[],ps=pts.map(pf);if(!pts.length)return out;
+  if(P.solid){for(let i=0;i<pts.length;i++)i?out.push(...solidLine(P,pts[i-1],pts[i]).slice(1)):out.push(ps[0]);return out;}
+  out.push(ps[0]);
   const rec=(a,pa,b,pb,d)=>{
     if(d<7){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],pm=pf(m),lx=pb[0]-pa[0],ly=pb[1]-pa[1],L=Math.hypot(lx,ly);
       const dev=L>1e-9?Math.abs((pm[0]-pa[0])*ly-(pm[1]-pa[1])*lx)/L:Math.hypot(pm[0]-pa[0],pm[1]-pa[1]),mid=L>1e-9?((pm[0]-pa[0])*lx+(pm[1]-pa[1])*ly)/(L*L):0.5;
@@ -3917,7 +3917,7 @@ function spPath(p,pts,close,cont){
   const dsc=spiral.kind==='disc';let last=null;   // (the disc: each piece goes on from where the one before ended)
   for(let i=0;i<n;i++){const a=pts[i];if(i===0&&!cont){const q=spFromP(spPar(),a[0],a[1]);add(q);last=q;continue;}
     const prev=pts[i-1]||a,seg=spLine(prev,a,dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);if(seg.length>1)last=seg[seg.length-1];}
-  if(close&&n>1){const seg=spLine(pts[n-1],pts[0],dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);p.closePath();}
+  if(close&&n>1){const seg=spLine(pts[n-1],pts[0],dsc&&last&&isFinite(last[0]+last[1])?[last]:undefined);for(let k=1;k<seg.length;k++)add(seg[k]);if(spiral.kind!=='solid')p.closePath();}
 }
 // what the drawn spiral depends on, for the finished-scene copy (07): not the pointer, which only moves the tangent
 function spiralKey(){const P=spPar();if(P.solid)return ['sp','solid',spiral.so,solidSize().n,P.sc,P.mx,P.my,P.cw,P.ch,P.shade,spBg(P),...P.O];return ['sp',spiral.kind,spiral.m,spiral.n,P.strip,P.strip?spBg(P):0,P.Vl[0],P.midY,P.sc,P.cw,P.ch,P.mx,P.my,P.z,P.rot,P.B.a,P.B.b,P.B.c,P.B.d,...(P.ball?[P.shade,...P.O]:[]),...(P.disc?[P.phi,P.D.bk,P.D.J0[0],P.D.J0[1],...P.dv.A,...P.dv.Hm,...P.dv.Ht]:[])];}
@@ -4507,9 +4507,11 @@ function solidPlan(){
     for(const o of nbr[v.s].over)for(const p of o.mids){join(nb,f,v,o,ap(v.g,...p));}
     for(const o of nbr[v.s].corner)join(near,f,v,o,ap(v.g,...o.at));
   }});
+  // the same faces in the same places as before (only outlines or colours changed): what is pinned to them stays (p.at)
+  const o=solid.cur,at=o&&o.G===G&&o.id===id&&o.pl.n===pl.n&&JSON.stringify(o.ch)===JSON.stringify(ch)?o.at:{};
   const col=solidColours(nb,near,species,solidKept(faces,area,id,pl.n));
   solid.miss=0;solid.curKey=key;solid.made++;
-  return solid.cur={id,base,pl,ch,links,n,faces,count:area.length,area,species,nb,col,tileArea:latArea,key};
+  return solid.cur={at,G,id,base,pl,ch,links,n,faces,count:area.length,area,species,nb,col,tileArea:latArea,key};
 }
 // the colours the tiles had before this change (the same solid, size and pattern): each new tile takes that of the old one it covers most of.
 // -1: none. So a push does not shuffle the colours of tiles it did not bring together
@@ -4686,19 +4688,105 @@ function solidWays(p,f,M,g){
 // lattice point L of face g, in the places of the drag
 function solidChart(p,g,L){
   const c=solid.chart;
-  if(c.f!==g){
-    const one=solidStep1(p,c.f,c.M,g),ways=one?[one]:solidWays(p,c.f,c.M,g),
-      off=m=>{const q=ap(m,...L);return c.last?Math.hypot(q[0]-c.last[0],q[1]-c.last[1]):0;};
-    if(ways.length){c.M=ways.reduce((a,b)=>off(b)<off(a)-1e-9?b:a);c.f=g;}
-  }
+  if(c.f!==g){c.M=solidOver(p,c,g,L);c.f=g;}
   return c.last=ap(c.M,...L);
+}
+// the map for face g, coming from c = {f, M, last}, that puts its point L nearest c.last
+function solidOver(p,c,g,L){
+  if(c.f===g)return c.M;
+  const one=solidStep1(p,c.f,c.M,g),ways=one?[one]:solidWays(p,c.f,c.M,g),
+    off=m=>{const q=ap(m,...L);return c.last?Math.hypot(q[0]-c.last[0],q[1]-c.last[1]):0;};
+  return ways.length?ways.reduce((a,b)=>off(b)<off(a)-1e-9?b:a):c.M;
+}
+// The solid's own turns: going once round a corner of face f comes back to f with the pattern turned (there is less than a full turn
+// of surface there). The maps that do it, both ways round, for each corner of f
+function solidRound(p,f){
+  const all=p.round||(p.round=[]);if(all[f])return all[f];
+  const s=solidShape(p.base),out=[];
+  for(const v of s.F[f]){let h=f,from=-1,m=I;
+    do{const F=s.F[h],e=p.links[h].findIndex((l,k)=>l.g!==from&&(F[k]===v||F[(k+1)%p.n]===v)),l=p.links[h][e];m=comp(m,inv(l.T));from=h;h=l.g;}while(h!==f);
+    out.push(m,inv(m));}
+  return all[f]=out;
+}
+// c = {f, M, last}: the same point of the solid in the places nearest lattice point ref
+function solidNearest(p,c,ref){
+  const L=ap(inv(c.M),...c.last),off=m=>{const q=ap(m,...L);return Math.hypot(q[0]-ref[0],q[1]-ref[1]);};let M=c.M,d=off(M);
+  for(let i=0;i<4;i++){let b=null;for(const R of solidRound(p,c.f)){const m=comp(M,R),e=off(m);if(e<d-1e-6){d=e;b=m;}}if(!b)break;M=b;}
+  return {f:c.f,M,last:ap(M,...L)};
+}
+// --- the thing in hand (step 2, second part) ------------------------------------------------------------------------------------
+// Select's box, the words being typed, the tile whose points Curves shows and a gradient's handles are kept in lattice places. Any
+// symmetry of the pattern is as good as another there, so all that is needed is where on the solid those places lie:
+// solid.pin = {f, M, last: its middle}, like the chart of a drag. It stays while the solid is turned.
+function solidHeld(){
+  if(textEdit)return ap(textEdit.h,...textEdit.at);
+  if(tool==='curve'){if(!cFocus||cFocus.s>=S.count)return null;
+    const sh=shapes();if(solid.midOf!==sh){solid.midOf=sh;solid.mids=sh.map(l=>{const q=l[0].pts;let x=0,y=0;for(const p of q){x+=p[0];y+=p[1];}return [x/q.length,y/q.length];});}
+    return ap(cFocus.t,...solid.mids[cFocus.s]);}
+  if(tool!=='paint')return null;
+  if(paintTool==='select')return sel?sel.c:null;
+  if(paintTool==='fill'&&gradEditable()){const g=lastGrad.g.gr;return ap(lastGrad.t,(g[0]+g[2])/2,(g[1]+g[3])/2);}
+  return null;
+}
+// the pin, carried on to lattice point c: from where it was, or from the pointer's place when that is nearer (something new in hand,
+// or an object being moved); with neither near, from a face in sight that shows c
+function solidPin(p,c){
+  const was=solid.pin&&solid.pin.p===p.at?solid.pin:null,off=o=>o&&o.p===p.at&&o.last?Math.hypot(o.last[0]-c[0],o.last[1]-c[1]):Infinity,reach=solidReach(p);
+  const ptr=drag&&solid.chart?solid.chart:solid.seen,dp=off(ptr),dw=off(was);
+  if(dw===0)return was;
+  const moving=textDrag||drag&&drag.sel&&drag.sel.mode==='move';
+  let o=moving&&dp<reach?ptr:dw<=dp?was:ptr;
+  if(!(off(o)<reach))o=solidFind(p,c);
+  return solid.pin={...solidWalk(p,o,c),p:p.at};
+}
+// the length of a face's side in the lattice, about
+const solidReach=p=>{const c=p.ch[0];return Math.hypot(c[1][0]-c[0][0],c[1][1]-c[0][1]);};
+// from o = {f, M, last} in a straight line to lattice point c, over the edges: the face it lies on
+function solidWalk(p,o,c){
+  let f=o.f,M=o.M;const Mi=inv(M);let a=ap(Mi,...o.last),q=ap(Mi,...c);
+  for(let i=0;i<12;i++){
+    let first=2,e=-1;for(let k=0;k<p.n;k++){const d=solidBeyond(p,f,k,q);if(d<=1e-6)continue;const d0=Math.min(0,solidBeyond(p,f,k,a)),t=d0/(d0-d);if(t<first){first=t;e=k;}}
+    if(e<0)break;const l=p.links[f][e];a=ap(l.T,a[0]+(q[0]-a[0])*first,a[1]+(q[1]-a[1])*first);q=ap(l.T,...q);M=comp(M,inv(l.T));f=l.g;
+  }
+  return {f,M,last:[c[0],c[1]]};
+}
+// a face that shows lattice point c (moved by a symmetry of the pattern), the one nearest the middle of the picture
+function solidFind(p,c){
+  const O=spMat(),W=G.W,H=G.H;let best=null,bz=-9;
+  for(const op of solidOps()){if(op[0]*op[3]-op[1]*op[2]!==1)continue;
+    const b=ap(op,...c);
+    for(let f=0;f<p.ch.length;f++){const xs=p.ch[f].map(q=>q[0]),ys=p.ch[f].map(q=>q[1]);
+      for(let m=Math.ceil((Math.min(...xs)-b[0])/W);m<=Math.floor((Math.max(...xs)-b[0])/W);m++)for(let n=Math.ceil((Math.min(...ys)-b[1])/H);n<=Math.floor((Math.max(...ys)-b[1])/H);n++){
+        const q=[b[0]+m*W,b[1]+n*H],at=solidPlace(p,f,q);if(!at)continue;
+        const z=solidView(O,at.x)[2]-(solidView(O,at.t.n)[2]>0.2?0:2);if(z>bz){bz=z;best={f,M:inv([op[0],op[1],op[2],op[3],op[4]+m*W,op[5]+n*H]),last:[c[0],c[1]]};}}}
+  }
+  return best||{f:0,M:I,last:p.ch[0][0].slice()};
+}
+// lattice point q of face f on the solid itself: {t: the triangle, x: the place (radius 1)}; null if it is not on f
+function solidPlace(p,f,q){
+  let best=null,bm=-1e-6;
+  for(const t of solidMesh(p))if(t.f===f){const w=solidBary(...t.L,...q),m=Math.min(...w);if(m>=bm){bm=m;best={t,w};}}
+  return best&&{t:best.t,x:[0,1,2].map(i=>best.w[0]*best.t.P[0][i]+best.w[1]*best.t.P[1][i]+best.w[2]*best.t.P[2][i])};
+}
+// where marks and windows are reckoned from: the thing in hand, else the drag, else (null) the face under the pointer
+function solidFromWhere(p){
+  if(solid.org)return solid.org;
+  const h=solidHeld();if(h&&isFinite(h[0]+h[1]))return solidPin(p,h);
+  return solidCharted()&&solid.chart.last?solid.chart:null;
+}
+// (08e, 08l, 11c, 17d: spNear) the pointer's point g in the places nearest ref
+function solidNear(g,ref){
+  const p=solidPlan(),c=drag&&solid.chart?solid.chart:solid.seen;
+  if(!c||c.p!==p.at||!c.last||Math.hypot(c.last[0]-g[0],c.last[1]-g[1])>1e-6)return g;
+  const n=solidNearest(p,c,ref);c.M=n.M;return c.last=n.last;
 }
 const solidDrawing=()=>!!drag&&drag.kind!=='pan';
 // a press on the solid: the drag's places are those of the face pressed (Corners keep theirs from click to click)
 function solidBegin(at){
   if(corners&&solid.chart)return;
   solid.lift=false;solid.at=at;
-  const P=spPar(),h=P.solid?solidHit(P,...at):null;solid.chart=h?{f:h.tri.t.f,M:I,last:null}:null;
+  const P=spPar(),h=P.solid?solidHit(P,...at):null,p=P.solid?solidPlan():null,held=h&&solidHeld(),o=held?solidPin(p,held):null;
+  solid.chart=o?{f:o.f,M:o.M,last:o.last,p:p.at}:h?{f:h.tri.t.f,M:I,last:null,p:p.at}:null;   // (a press with something in hand: in the places of that)
 }
 // A freehand line that leaves the solid ends at its edge, as there is nothing to draw on, and a new one starts where the pointer
 // comes back with the button still down. solid.at: the pointer's last place; solid.lift: the pen is off. True: this move is dealt with
@@ -4726,7 +4814,9 @@ function solidToGrid(px,py){
   const P=spPar();if(!P.solid)return spiralToGrid(px,py);   // (nothing fits the design now: the ball)
   const h=solidHit(P,px,py);if(!h)return [0,0];
   const w=h.w.map(v=>Math.max(0,v)),sum=w[0]+w[1]+w[2],L=h.tri.t.L,q=[0,1].map(k=>(w[0]*L[0][k]+w[1]*L[1][k]+w[2]*L[2][k])/sum);
-  return solidCharted()?solidChart(solidPlan(),h.tri.t.f,q):q;
+  const p=solidPlan(),f=h.tri.t.f;if(solidCharted())return solidChart(p,f,q);
+  const held=solidHeld(),o=held?solidPin(p,held):null;solid.seen={f,M:o?solidOver(p,o,f,q):I,last:null,p:p.at};
+  return solid.seen.last=ap(solid.seen.M,...q);
 }
 // how far lattice point q lies beyond edge e of face f (in the lattice; negative: inside)
 function solidBeyond(p,f,e,q){
@@ -4737,30 +4827,44 @@ function solidBeyond(p,f,e,q){
 // line, over the edges, to the face it lies on. Far: that face is out of sight. (Past a corner of the solid the two ways round do not
 // meet, as there is less than a full turn of surface there: the marks are broken there, solidRing and drawMatches)
 function solidFrom(P,x,y){
-  const out=[NaN,NaN];out.far=true;
-  const p=solidPlan();let f,q=[x,y],o;
-  const c=solid.chart;
-  if(solidCharted()&&c.last){f=c.f;const Mi=inv(c.M);q=ap(Mi,x,y);o=ap(Mi,...c.last);}
-  else{const h=solidHit(P,...(hover||[P.mx,P.my]))||solidHit(P,P.mx,P.my);if(!h)return out;f=h.tri.t.f;
-    const w=h.w.map(v=>Math.max(0,v)),sum=w[0]+w[1]+w[2],L=h.tri.t.L;o=[0,1].map(k=>(w[0]*L[0][k]+w[1]*L[1][k]+w[2]*L[2][k])/sum);}
-  for(let i=0;i<8;i++){
-    // the edge the line from o to q leaves the face by
-    let first=2,e=-1;for(let k=0;k<p.n;k++){const d=solidBeyond(p,f,k,q);if(d<=1e-6)continue;const d0=Math.min(0,solidBeyond(p,f,k,o)),t=d0/(d0-d);if(t<first){first=t;e=k;}}
-    if(e<0)break;const l=p.links[f][e];o=ap(l.T,o[0]+(q[0]-o[0])*first,o[1]+(q[1]-o[1])*first);q=ap(l.T,...q);f=l.g;
-  }
-  let best=null,bm=-1e-6;
-  for(const tri of solidMesh(p))if(tri.f===f){const w=solidBary(...tri.L,...q),m=Math.min(...w);if(m>=bm){bm=m;best={tri,w};}}
-  if(!best||!(solidView(P.O,best.tri.n)[2]>1e-9))return out;
-  const s=best.tri.P.map(v=>solidView(P.O,v));
-  return [P.mx+P.sc*[0,1,2].reduce((t,k)=>t+best.w[k]*s[k][0],0),P.my+P.sc*[0,1,2].reduce((t,k)=>t+best.w[k]*s[k][1],0)];
+  const out=[NaN,NaN];out.far=out.cut=true;
+  const p=solidPlan();let o=solidFromWhere(p);
+  if(!o){const h=solidHit(P,...(hover||[P.mx,P.my]))||solidHit(P,P.mx,P.my);if(!h)return out;
+    const w=h.w.map(v=>Math.max(0,v)),sum=w[0]+w[1]+w[2],L=h.tri.t.L;o={f:h.tri.t.f,M:I,last:[0,1].map(k=>(w[0]*L[0][k]+w[1]*L[1][k]+w[2]*L[2][k])/sum)};}
+  const e=solidWalk(p,o,[x,y]),at=solidPlace(p,e.f,ap(inv(e.M),x,y));
+  if(!at||!(solidView(P.O,at.t.n)[2]>1e-9))return out;
+  const v=solidView(P.O,at.x);return [P.mx+P.sc*v[0],P.my+P.sc*v[1]];
 }
-// the flat map of the face under a screen point (screen() and the windows of the tools: nothing draws with it on a solid)
-function solidScreen(at){
+// the flat window of the face under a screen point (screen() and the sums of the tools: nothing draws with it on a solid): that face
+// seen straight from in front, at its true size and turned as it is on screen, so a square or words made in it are not slanted. The
+// point under `at` is where it is on screen. at: a screen point, or none: the pointer; c: a lattice point (spiralWin): the face it is on
+function solidScreen(at,c){
   const P=spPar();if(!P.solid)return spiralScreen();
-  const p=at||hover||[P.mx,P.my],h=solidHit(P,p[0],p[1])||solidHit(P,P.mx,P.my);
-  if(!h)return flatScreen();
-  const {t,q}=h.tri,A=solidAffine(...t.L,...q),B=P.B,s=Math.sqrt(Math.abs((A[0]*A[3]-A[1]*A[2])/(B.a*B.d-B.b*B.c)));
-  return s>0&&isFinite(s)?{a:A[0],b:A[1],c:A[2],d:A[3],e:A[4],f:A[5],s}:flatScreen();
+  const p=solidPlan(),B=P.B;let t=null,M=I,g,px;
+  const near=o=>o&&o.p===p.at&&o.last&&Math.hypot(o.last[0]-c[0],o.last[1]-c[1])<solidReach(p)?o:null;
+  if(c){const o=solidFromWhere(p)||near(solid.seen),q=solidFrom(P,c[0],c[1]);
+    if(o){const e=solidWalk(p,o,c),w=solidPlace(p,e.f,ap(inv(e.M),...c));if(w){t=w.t;M=e.M;g=c;px=q.far?[P.mx,P.my]:q;}}
+    else if(!q.far)return solidScreen(q);}
+  if(!t){const a=at||hover||[P.mx,P.my],h=solidHit(P,a[0],a[1])||solidHit(P,P.mx,P.my);if(!h)return flatScreen();
+    const w=h.w.map(v=>Math.max(0,v)),sum=w[0]+w[1]+w[2],o=solidFromWhere(p);t=h.tri.t;px=a;g=[0,1].map(k=>(w[0]*t.L[0][k]+w[1]*t.L[1][k]+w[2]*t.L[2][k])/sum);
+    if(o){M=solidOver(p,o,t.f,g);g=ap(M,...g);}}
+  const q=t.P.map(v=>{const x=solidView(P.O,v);return [x[0]*P.sc,x[1]*P.sc];}),L=t.L.map(v=>ap(M,...v)),A=solidAffine(...L,...q),det=B.a*B.d-B.b*B.c,
+    // the lattice's own basis taken out: a plain plane -> the screen; its nearest turn, and the size as nothing were tilted
+    a=(A[0]*B.d-A[2]*B.b)/det,b=(A[1]*B.d-A[3]*B.b)/det,u=(A[2]*B.a-A[0]*B.c)/det,d=(A[3]*B.a-A[1]*B.c)/det,
+    r=Math.atan2(b-u,a+d),h=(a*a+b*b+u*u+d*d)/2,s=Math.sqrt(h+Math.sqrt(Math.max(0,h*h-(a*d-b*u)**2))),co=s*Math.cos(r),si=s*Math.sin(r);
+  if(!(s>0&&isFinite(s)))return flatScreen();
+  const m={a:co*B.a-si*B.b,b:si*B.a+co*B.b,c:co*B.c-si*B.d,d:si*B.c+co*B.d,s,tilt:{a:A[0],b:A[1],c:A[2],d:A[3]}};
+  m.e=px[0]-m.a*g[0]-m.c*g[1];m.f=px[1]-m.b*g[0]-m.d*g[1];return m;
+}
+// the screen points along lattice segment a-b: a corner at every edge of the solid it goes over, and a break (NaN) where it is out of
+// sight or, past a corner of the solid, goes on somewhere else
+function solidLine(P,a,b){
+  const n=Math.max(2,Math.min(48,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/Math.max(0.5,solidReach(solidPlan())/24)))),out=[];let last=null;
+  const jump=12+3*P.sc*Math.hypot(b[0]-a[0],b[1]-a[1])/n/solidReach(solidPlan())*2;
+  for(let i=0;i<=n;i++){const q=solidFrom(P,a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n);
+    if(last&&!last.far&&!q.far&&Math.hypot(q[0]-last[0],q[1]-last[1])>jump)out.push(Object.assign([NaN,NaN],{far:true,cut:true}));
+    out.push(q);last=q;}
+  return out;
 }
 // --- turning ----------------------------------------------------------------------------------------------------------------
 // Rolled, as a ball under a flat hand: every bit of the pointer's way turns the solid that way, about a line across it, wherever
@@ -4903,29 +5007,51 @@ const SOLID_TIPS={tetra:'Tetrahedron: four triangles. Needs a pattern with half 
 document.querySelectorAll('[data-spsolid]').forEach(b=>{b.title=SOLID_TIPS[b.dataset.spsolid];b.onclick=()=>{if(solidPick(b.dataset.spsolid)){spiralSync();redraw();}};});
 // Solid was asked for (or left) because nothing fitted, and now something does: go to it. Choosing another kind in between forgets the wish (spKind)
 function solidBack(){if(!spiral.on||!solid.none||!solidAny())return;spKind('solid');spiralSync();redraw();}
-// Not yet on a solid: Curves, Select, Text, Follow the thread and photos. Picking one says so; a press with it turns the solid
-const SOLID_FLAT_TOOLS='[data-st=curve],[data-pst=curve],[data-tool=curve],[data-paint=select],[data-paint=text],[data-paint=thread],#photoBtn';
-const SOLID_FLAT_SAY='That one works on the flat pattern only: go back to it first.';
-const solidRefused=()=>tool==='curve'||tool==='paint'&&(paintTool==='select'||paintTool==='text');
-document.addEventListener('click',e=>{if(document.body.hasAttribute('data-solid')&&!document.body.dataset.aper&&e.target.closest(SOLID_FLAT_TOOLS))say(SOLID_FLAT_SAY);});
-// a press or the pointer at this place turns the solid: beside it (or with a tool it cannot take)
+// Select's round handle can stand out beside the solid: a press there is for the handle
+function solidOnHandle(at){
+  if(tool!=='paint'||paintTool!=='select'||!sel||lassoOn)return false;const t=selTurnAt(sel,null);return Math.hypot(at[0]-t.at[0],at[1]-t.at[1])<=SEL_HANDLE+2;
+}
+// a press or the pointer at this place turns the solid: beside it
 function solidOutside(at){
-  if(solidRefused())return true;
+  if(solidOnHandle(at))return false;
   const P=spPar(),h=P.solid?solidHit(P,...at):null;return !(h&&h.inside);
 }
 // a circle of radius r (a flat window's pixels) round lattice point g, bent over the faces; broken where it cannot be drawn
 function solidRing(path,g,M,det,r){
-  let last=null;
-  for(let i=0;i<=64;i++){const t=i*Math.PI/32,x=r*Math.cos(t),y=r*Math.sin(t),q=spiralFrom(g[0]+(M.d*x-M.c*y)/det,g[1]+(-M.b*x+M.a*y)/det);
-    if(q.far){last=null;continue;}if(last&&Math.hypot(q[0]-last[0],q[1]-last[1])<Math.max(12,r*0.3))path.lineTo(q[0],q[1]);else path.moveTo(q[0],q[1]);last=q;}
+  let last=null;const c=drag&&solid.chart?solid.chart:solid.seen;solid.org=c&&c.last?{...c}:null;   // (reckoned from the pointer, not from a thing in hand)
+  try{for(let i=0;i<=64;i++){const t=i*Math.PI/32,x=r*Math.cos(t),y=r*Math.sin(t),q=spiralFrom(g[0]+(M.d*x-M.c*y)/det,g[1]+(-M.b*x+M.a*y)/det);
+    if(q.far){last=null;continue;}if(last&&Math.hypot(q[0]-last[0],q[1]-last[1])<Math.max(12,r*0.3))path.lineTo(q[0],q[1]);else path.moveTo(q[0],q[1]);last=q;}}finally{solid.org=null;}
 }
-// the marks on a solid: the edge that must match (Push, Grow, Carve), the brush ring and the corners so far, bent over the faces
+// where Select takes the pointer to be in window M: where it is on the solid; with it off the solid, as far on again as it is past the edge.
+// For turning: the pointer's own pixel, as the round handle can be beside the solid
+function solidPull(M,g,mode,at){
+  const q=P(M,...g);if(mode==='turn')return at;if(!at||mode==='move'||mode==='lasso')return q;
+  const h=solidHit(spPar(),...at);if(!h||h.inside)return q;
+  const w=h.w.map(v=>Math.max(0,v)),sum=w[0]+w[1]+w[2],e=[0,1].map(k=>(w[0]*h.tri.q[0][k]+w[1]*h.tri.q[1][k]+w[2]*h.tri.q[2][k])/sum);
+  return [q[0]+at[0]-e[0],q[1]+at[1]-e[1]];
+}
+// the lattice place of Select's handle or dot under the pointer (else the middle of the box): the press is taken in the places nearest it
+function solidSelRef(s,at){
+  const l=[[-1,-1],[1,-1],[1,1],[-1,1],[0,-1],[1,0],[0,1],[-1,0]].map(([a,b])=>[s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]]);
+  if(!s.old&&s.items.length===1&&cornerish(s.items[0].g)){const q=cornersOf(s.items[0].g);for(let i=0;i<q.length;i+=2)l.push(ap(s.items[0].h,q[i],q[i+1]));}
+  let best=s.c,bd=SEL_HANDLE+2;for(const g of l){const q=spiralFrom(...g),d=Math.hypot(q[0]-at[0],q[1]-at[1]);if(d<bd){bd=d;best=g;}}
+  return best;
+}
+// the marks on a solid: the edge that must match (Push, Grow, Carve), the brush ring, the corners so far, and what is in hand (Select's
+// box, the words, Curves' points, a gradient's handles), bent over the faces
 function solidOverlay(c,W,H){
-  if(!hover||lassoOn||spaceHeld||tool==='pan'||solidRefused()||drag&&drag.kind==='pan'){if(corners)cornersDraw(c,solidScreen());return;}
-  const P=spPar(),on=!solidOutside(hover),M=solidScreen();
+  const M=solidScreen(),busy=lassoOn||spaceHeld;
+  if(tool==='curve'&&guides&&!isLocked())curveDraw(c,M,W,H);else if(!$('cBar').hidden)$('cBar').hidden=true;
+  if(tool==='paint'){
+    if(!busy)gradHandles(c,M);
+    if(paintTool==='select'&&!busy)selDraw(c,M);
+    if(objHover){toGrid(...viewMid());solid.org={...solid.seen};try{objDraw(c,M);}finally{solid.org=null;}}   // (the copy nearest the middle)
+  }
   if(corners)cornersDraw(c,M);
-  if(!on&&!drag)return;
-  if(tool==='paint'){paintCursor(c,M,W,H);return;}
+  if(textEdit)textOverlay(c,{...M,...M.tilt});
+  if(!hover||busy||tool==='pan'||tool==='curve'||drag&&drag.kind==='pan')return;
+  if(solidOutside(hover)&&!drag)return;
+  if(tool==='paint'){if(paintTool!=='select'&&!textEdit)paintCursor(c,M,W,H);return;}
   if(!SCULPT[tool])return;
   if(guides&&!drag)drawMatches(c,M,hover);
   const r=tool==='push'?pushRadius(M):(bv()-0.5)*M.s+M.s/2,g=toGrid(...hover),det=M.a*M.d-M.b*M.c,path=new Path2D();
@@ -6208,7 +6334,7 @@ function paintDown(g){
   drag.ink=paintTool==='erase'?'#000000':rb?rainbowHex():ink;
   if(paintTool==='poly'){cornersDown(g);return;}  // I8: Corners, a click for each (08i)
   // the handles of the last gradient fill (P6.5) are picked before a new fill
-  if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(PT(drag.M,...g));if(h){gradPickHandle(h);drag.gh=h;return;}}
+  if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(spiralOn()&&spiral.kind==='solid'&&drag.spAt||PT(drag.M,...g));if(h){gradPickHandle(h);drag.gh=h;return;}}
   // a press that belongs to the double press that opened an older gradient again (a quick click then a double-click is
   // three presses, the last landing after Select has handed over to Fill) is not a new fill (I16b)
   if(paintTool==='fill'&&gradReopenTap){const q=PT(drag.M,...g),t=gradReopenTap;gradReopenTap=null;
@@ -7802,8 +7928,9 @@ var selFr=null;
 function selDown0(g){
   const s=selNow(),shift=!!drag.shift,spv=spiralOn();let M=drag.M;
   // the Spiral view: the press is taken in the copy of the box nearest it, and the sums are done in a flat window at the box (07b)
-  if(spv){if(s)g=spNear(g,s.c);drag.from=drag.last=drag.sp=g;M=drag.M=spiralWin(s?s.c:g);}
-  const p=P(M,...g),pt=spv?(spiral.kind==='disc'&&drag.spAt?drag.spAt:PT(M,...g)):p,pq=selFr?selEq(selFr,pt):p;   // pq: for the disc, the window place of the pixel pressed (sizing, turning, slanting work from it)   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
+  const sol=spv&&spiral.kind==='solid'&&drag.spAt;   // (a solid, 07c)
+  if(spv){if(s)g=spNear(g,sol?solidSelRef(s,sol):s.c);drag.from=drag.last=drag.sp=g;M=drag.M=spiralWin(s?s.c:g);}
+  const p=P(M,...g),pt=spv?((spiral.kind==='disc'||sol)&&drag.spAt?drag.spAt:PT(M,...g)):p,pq=selFr?selEq(selFr,pt):p;   // pq: for the disc, the window place of the pixel pressed (sizing, turning, slanting work from it)   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
   const start=s=>({items:s.items,old:s.old,c:s.c,u:s.u,v:s.v});
   const now=performance.now(),dbl=!!selLastTap&&now-selLastTap.t<=450&&Math.hypot(pt[0]-selLastTap.p[0],pt[1]-selLastTap.p[1])<=10;
   selLastTap={t:now,p:pt};selDot=null;
@@ -7835,7 +7962,7 @@ function selDown0(g){
     if(dbl&&!s.old&&selGradItem()){const hit=selHit(p,M);if(hit&&hit.g===s.items[0].g){selLastTap=null;drag.sel={mode:'none'};if(gradReopen(s.items[0]))gradReopenTap={t:now,p:pt};return;}}
     // hits are tested at the places drawn (true: pt); the sums use the window's places (cs, dots, sd with win = true; the same thing on the flat view)
     const tn=selTurnAt(s,M);
-    if(Math.hypot(pt[0]-tn.at[0],pt[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p:pq,base:start(s),pc:P(M,...s.c)};return;}
+    if(Math.hypot(pt[0]-tn.at[0],pt[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p:sol||pq,base:start(s),pc:P(M,...s.c)};return;}
     const cs=selCorners(s,M),dots=selDots(s,M),csW=spv?selCorners(s,M,true):cs,dotsW=spv?selDots(s,M,true):dots;
     // a dot and a box corner can lie close (a rectangle's corners): the nearer one wins
     let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(pt[0]-dots[i][0],pt[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
@@ -7863,8 +7990,9 @@ function selDown0(g){
 }
 function selMove(g){
   const d=drag.sel,M=drag.M;let q=P(M,...g);if(!d||d.mode==='none')return;
+  if(hover&&spiralOn()&&spiral.kind==='solid')q=solidPull(M,g,d.mode,hover);
   if(d.fr&&hover&&d.mode!=='move'&&d.mode!=='lasso')q=selEq(d.fr,hover);   // (the disc: the pointer's pixel, in the window)
-  if(d.mode==='lasso'){const l=d.pts[d.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=3){d.pts.push(q);if(d.tpts)d.tpts.push(PT(M,...g));}return;}
+  if(d.mode==='lasso'){const l=d.pts[d.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=3){d.pts.push(q);if(d.tpts)d.tpts.push(spiral.kind==='solid'&&hover?hover:PT(M,...g));}return;}
   const Ma=mArr(M),st=d.st||drag.start;
   if(d.mode==='slant'){
     // the side slides along itself by the drag's part along it (Ctrl: and out or in by the part across); the opposite side stays
@@ -7904,6 +8032,7 @@ function selMove(g){
     const c=Math.cos(a),s=Math.sin(a),[x,y]=d.pc;Sc=[c,s,-s,c,x-c*x+s*y,y-s*x-c*y];
   }
   selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,st,d);
+  if(sel&&spiralOn()&&spiral.kind==='solid')spiralWin(sel.c);   // (a solid: the pin goes along)
   if(selDisc()&&sel&&!sel.old)spdWin(sel.c);   // (the Disc: the pin follows the object a step at a time, never one long line across a doubled corner)
 }
 // the selection moved by A (grid units, from where the drag started)
@@ -8527,7 +8656,7 @@ function cornersDraw(c,M){
   const shut=at&&n>=3&&Math.hypot(at[0]-pts[0][0],at[1]-pts[0][1])<=CORNER_SNAP;
   if(at&&!shut&&corners.shift)at=cornerSnap(M,at);
   const all=at&&!shut?pts.concat([at]):pts,path=new Path2D();
-  if(spv){const L=lat.slice();if(at&&!shut)L.push(spNear(toGrid(...at),lat[lat.length-1]));spPoly(L).forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));}   // the edges bend with the pattern
+  if(spv){const L=lat.slice();if(at&&!shut)L.push(spNear(toGrid(...at),lat[lat.length-1]));spPoly(L).forEach((q,i,l)=>i&&!l[i-1].cut?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));}   // the edges bend with the pattern
   else all.forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));
   c.save();c.lineCap=c.lineJoin='round';
   const col=inkLook(corners.c);
@@ -9400,7 +9529,7 @@ function textPlace(M){
   const t=textEdit,r=cv.getBoundingClientRect(),p=PT(M,...ap(t.h,...t.at)),x=r.left+p[0],y=r.top+p[1],ww=w.offsetWidth,wh=w.offsetHeight;
   if(phone()){
     w.style.left=Math.max(0,(innerWidth-ww)/2)+'px';w.style.top='6px';
-    const need=wh+60-y;if(need>0){panY+=need;redraw();}
+    const need=wh+60-y;if(need>0){panY+=need;t.down=need;redraw();}
     return;
   }
   const right=x<innerWidth/2+20;
@@ -9413,6 +9542,7 @@ function textDone(keep){
   const t=textEdit;if(!t)return;
   textEdit=null;textDrag=null;
   popReturn('text');$('textWin').close();colourPop(false);document.body.classList.remove('texting');
+  if(t.down&&spiralOn()&&spiral.kind==='solid')panY-=t.down;   // (07c: a solid cannot be moved by hand, so it goes back up)
   const g=t.g,same=S.art===t.art,kept=same&&keep&&t.dirty&&!!g&&S.art!==t.before.art;
   if(same&&keep&&t.typed&&g){   // these are now the settings last used on words
     textPrefs={ff:g.ff,b:g.b|0,i:g.i|0,al:g.al||'',lh:g.lh||TEXT_LH,op:g.op??1,fx:g.fx==='n'?'neon':g.fx==='m'?'metal':'flat',fs:t.fs,fc:t.fc,size:t.sized||textPrefs.size?textSlider(t.em):0};
@@ -9480,6 +9610,7 @@ function textOverlay(c,M){
     textPaint(c,g,{a:g.F[0],b:g.F[1],c:g.F[2],d:g.F[3],e:0,f:0});
   }
   c.restore();c.save();
+  if(spiralOn()&&spiral.kind==='solid'){const p=new Path2D();spPath(p,[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>[o[0]+x*a[0]+y*b[0],o[1]+x*a[1]+y*b[1]]),true);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=2.5;c.stroke(p);c.strokeStyle='#fff';c.lineWidth=1.2;c.setLineDash([4,4]);c.stroke(p);c.restore();return;}   // (07c: bent over the edges)
   c.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([x,y],i)=>{const p=PT(M,o[0]+x*a[0]+y*b[0],o[1]+x*a[1]+y*b[1]);i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);});c.closePath();
   c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=2.5;c.stroke();c.strokeStyle='#fff';c.lineWidth=1.2;c.setLineDash([4,4]);c.stroke();
   c.restore();
@@ -10682,7 +10813,7 @@ function curveUp(d){
   redraw();
 }
 cv.addEventListener('dblclick',e=>{
-  if(!curveTool||curveLock||spiralOn()&&spiral.kind==='solid')return;const h=curveHit(pos(e));
+  if(!curveTool||curveLock)return;const h=curveHit(pos(e));
   if(h&&!h.curve&&h.j%3===0){cSel={i:h.i,j:h.j,s:cFocus.s,t:cFocus.t};curveRemove();}
 });
 // ----- arrow keys nudge the picked point or handle by a pixel (Shift: ten); the cells follow when nudging stops -----
@@ -10729,7 +10860,7 @@ function curveDraw(c,M,W,H){
   const cls=new Map();cur.sd.forEach(([s,b],i)=>{const k=Math.min(i,b);if(!cls.has(k))cls.set(k,CURVE_COLS[cls.size%CURVE_COLS.length]);});
   c.lineCap=c.lineJoin='round';
   for(const i of cur.lp[cFocus.s]){
-    const l=spv?spPoly(f[i].pts.map(p=>ap(t,...p))):f[i].pts.map(Q);c.beginPath();l.forEach((q,k)=>k?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
+    const l=spv?spPoly(f[i].pts.map(p=>ap(t,...p))):f[i].pts.map(Q);c.beginPath();l.forEach((q,k)=>k&&!l[k-1].cut?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
     c.lineWidth=6;c.strokeStyle='rgba(20,20,30,.5)';c.stroke();c.lineWidth=cSel&&cSel.i===i?3.5:2.5;c.strokeStyle=cls.get(Math.min(i,cur.sd[i][1]));c.stroke();
   }
   // handles of the picked side
@@ -10754,7 +10885,7 @@ function curveDraw(c,M,W,H){
 const dprM=(M,g)=>{const d=window.devicePixelRatio||1,a=M.a*d,b=M.b*d,c2=M.c*d,dd=M.d*d,e=M.e*d,f=M.f*d;
   return [a*g[0]+c2*g[1],b*g[0]+dd*g[1],a*g[2]+c2*g[3],b*g[2]+dd*g[3],a*g[4]+c2*g[5]+e,b*g[4]+dd*g[5]+f];};
 function curveHover(at){
-  if(!at){cAdd=null;return;}
+  if(!at||spiralOn()&&spiral.kind==='solid'&&solidOutside(at)){cAdd=null;return;}
   curveFocus(at);const h=curveHit(at);cAdd=h&&h.curve?h.at:null;
   cv.style.cursor=h&&!h.curve?'move':h?'copy':'crosshair';
 }
@@ -12018,7 +12149,7 @@ cv.onpointerdown=e=>{
   // moving the view: the Pan tool, Space held down, or the middle mouse button
   if(e.button===5)penRub();
   // (the ball: a press outside it, or the Pan tool anywhere, turns it)
-  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)||spBallOn()&&spBallOutside(pos(e))){e.preventDefault();if(document.body.hasAttribute('data-solid')&&solidRefused()&&tool!=='pan')say(SOLID_FLAT_SAY);drag={kind:'pan',at:pos(e)};if(spBallOn())drag.ball=spBallGrab(pos(e));cv.style.cursor='grabbing';return;}
+  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)||spBallOn()&&spBallOutside(pos(e))){e.preventDefault();drag={kind:'pan',at:pos(e)};if(spBallOn())drag.ball=spBallGrab(pos(e));cv.style.cursor='grabbing';return;}
   if(lassoOn){lasso=[pos(e)];redraw();return;}
   if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (Pattern, under More settings) to edit.');return;}
   say('');
@@ -12067,6 +12198,7 @@ cv.onpointermove=e=>{
   if(!drag&&tool==='curve')curveHover(hover);
   if(drag)drag.shift=e.shiftKey;
   if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld){selAlt=e.altKey;cv.style.cursor=selCursor(hover);selHover(hover);}
+  if(spiralOn()&&spiral.kind==='solid'&&!drag&&solidOutside(hover))cv.style.cursor='grab';
   if(drag){
     const g=many?null:toGrid(...hover);
     if(drag.info)drag.tip=g;
@@ -12671,7 +12803,7 @@ function gradLoad(g){
   else if(g.gk==='r')gradRep=g.rp||'o';
   showGradBox();
 }
-function gradEditable(){return !document.body.hasAttribute('data-solid')&&tool==='paint'&&paintTool==='fill'&&fillKind==='gradient'&&!!curGrad();}
+function gradEditable(){return tool==='paint'&&paintTool==='fill'&&fillKind==='gradient'&&!!curGrad();}
 // the box takes up the last gradient's colours (when it reshapes that one), or the two colours it was following
 function ensureCustom(){
   if(gradSt)return;
@@ -12862,7 +12994,7 @@ function gradHandles(c,M){
     if(spv){  // a circle of the same size in the tile's own picture (a lattice ellipse), bent
       const A=ap(G.t,g.gr[0],g.gr[1]),Bp=ap(G.t,g.gr[2],g.gr[3]),Bs=Bm(),bi=invA(Bs),dx=Bp[0]-A[0],dy=Bp[1]-A[1],vx=Bs[0]*dx+Bs[2]*dy,vy=Bs[1]*dx+Bs[3]*dy,r=Math.hypot(vx,vy),ring=[];
       for(let k=0;k<=48;k++){const t=k/48*2*Math.PI,x=r*Math.cos(t),y=r*Math.sin(t);ring.push([A[0]+bi[0]*x+bi[2]*y,A[1]+bi[1]*x+bi[3]*y]);}
-      const pp=spPoly(ring);pp.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));}
+      const pp=spPoly(ring);pp.forEach((q,i)=>i&&!pp[i-1].cut?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));}
     else c.arc(a[0],a[1],Math.hypot(b[0]-a[0],b[1]-a[1]),0,2*Math.PI);
     c.setLineDash([2,5]);c.strokeStyle='rgba(255,255,255,.8)';c.stroke();c.setLineDash([]);}
   const st=stopsOf(g);
@@ -16174,7 +16306,6 @@ repSync();syncPopBtns();showRecent();
 let eraseBack='pencil';
 function rightClick(at,aperiodic){
   if(aperiodic?!aperDoodling():$('morph').checked)return;
-  if(!aperiodic&&spiralOn()&&spiral.kind==='solid')return;   // (07c) right click: not yet on a solid
   if(!aperiodic&&tool==='curve'){curveFlip(at);return;}
   if(!aperiodic&&(tool==='add'||tool==='remove')){const t=tool==='add'?'remove':'add';setTool(t);say(t==='add'?'Grow':'Carve');redraw();return;}
   if(!aperiodic&&tool!=='paint')return;
@@ -16200,7 +16331,7 @@ function curveFlip(at){
 }
 for(const id of ['c','ac']){
   $(id).addEventListener('contextmenu',e=>e.preventDefault());
-  $(id).addEventListener('pointerdown',e=>{if(e.button!==2||e.pointerType==='touch'||e.ctrlKey&&e.buttons===1)return;e.preventDefault();if(id==='c'&&spiralOn()&&spiral.kind==='solid')return;if(e.pointerType==='pen'){if(phone())wheelOpen(e.clientX,e.clientY);else ringSpring(e.clientX,e.clientY);}else rightClick(pos(e),id==='ac');});
+  $(id).addEventListener('pointerdown',e=>{if(e.button!==2||e.pointerType==='touch'||e.ctrlKey&&e.buttons===1)return;e.preventDefault();if(e.pointerType==='pen'){if(phone())wheelOpen(e.clientX,e.clientY);else ringSpring(e.clientX,e.clientY);}else rightClick(pos(e),id==='ac');});
 }
 // ---------- take it apart (Explore, I6): the tile as pieces of the plain shape it started as ----------
 // The plain shape (what fresh() makes) fills the plane with its copies too. Cut the tile along the edges of those copies: the bit
@@ -19644,7 +19775,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&wheel){e.stopPropagation();w
 addEventListener('blur',()=>{wheelDrop();wheelClose();});
 for(const c of [cv,$('ac')])c.addEventListener('pointerdown',e=>{
   wheelUsed();const one=!wheelHold;wheelDrop();
-  if(e.pointerType!=='touch'||!one||heldDown.size>1||!$('wheelOn').checked||performance.now()-penAt<1000||lassoOn||$('morph').checked||spiralOn()&&spiral.kind==='solid')return;
+  if(e.pointerType!=='touch'||!one||heldDown.size>1||!$('wheelOn').checked||performance.now()-penAt<1000||lassoOn||$('morph').checked)return;
   // holding still means something else with these
   if(!aperOn()&&(tool==='curve'||tool==='paint'&&['pick','select','thread'].includes(paintTool)))return;
   const x=e.clientX,y=e.clientY,id=e.pointerId;

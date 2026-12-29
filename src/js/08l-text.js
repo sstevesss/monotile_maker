@@ -224,7 +224,7 @@ function textPlace(M){
   const t=textEdit,r=cv.getBoundingClientRect(),p=PT(M,...ap(t.h,...t.at)),x=r.left+p[0],y=r.top+p[1],ww=w.offsetWidth,wh=w.offsetHeight;
   if(phone()){
     w.style.left=Math.max(0,(innerWidth-ww)/2)+'px';w.style.top='6px';
-    const need=wh+60-y;if(need>0){panY+=need;redraw();}
+    const need=wh+60-y;if(need>0){panY+=need;t.down=need;redraw();}
     return;
   }
   const right=x<innerWidth/2+20;
@@ -237,6 +237,7 @@ function textDone(keep){
   const t=textEdit;if(!t)return;
   textEdit=null;textDrag=null;
   popReturn('text');$('textWin').close();colourPop(false);document.body.classList.remove('texting');
+  if(t.down&&spiralOn()&&spiral.kind==='solid')panY-=t.down;   // (07c: a solid cannot be moved by hand, so it goes back up)
   const g=t.g,same=S.art===t.art,kept=same&&keep&&t.dirty&&!!g&&S.art!==t.before.art;
   if(same&&keep&&t.typed&&g){   // these are now the settings last used on words
     textPrefs={ff:g.ff,b:g.b|0,i:g.i|0,al:g.al||'',lh:g.lh||TEXT_LH,op:g.op??1,fx:g.fx==='n'?'neon':g.fx==='m'?'metal':'flat',fs:t.fs,fc:t.fc,size:t.sized||textPrefs.size?textSlider(t.em):0};
@@ -304,6 +305,7 @@ function textOverlay(c,M){
     textPaint(c,g,{a:g.F[0],b:g.F[1],c:g.F[2],d:g.F[3],e:0,f:0});
   }
   c.restore();c.save();
+  if(spiralOn()&&spiral.kind==='solid'){const p=new Path2D();spPath(p,[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>[o[0]+x*a[0]+y*b[0],o[1]+x*a[1]+y*b[1]]),true);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=2.5;c.stroke(p);c.strokeStyle='#fff';c.lineWidth=1.2;c.setLineDash([4,4]);c.stroke(p);c.restore();return;}   // (07c: bent over the edges)
   c.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([x,y],i)=>{const p=PT(M,o[0]+x*a[0]+y*b[0],o[1]+x*a[1]+y*b[1]);i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);});c.closePath();
   c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=2.5;c.stroke();c.strokeStyle='#fff';c.lineWidth=1.2;c.setLineDash([4,4]);c.stroke();
   c.restore();

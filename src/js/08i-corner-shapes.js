@@ -94,7 +94,7 @@ function cornersDraw(c,M){
   const shut=at&&n>=3&&Math.hypot(at[0]-pts[0][0],at[1]-pts[0][1])<=CORNER_SNAP;
   if(at&&!shut&&corners.shift)at=cornerSnap(M,at);
   const all=at&&!shut?pts.concat([at]):pts,path=new Path2D();
-  if(spv){const L=lat.slice();if(at&&!shut)L.push(spNear(toGrid(...at),lat[lat.length-1]));spPoly(L).forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));}   // the edges bend with the pattern
+  if(spv){const L=lat.slice();if(at&&!shut)L.push(spNear(toGrid(...at),lat[lat.length-1]));spPoly(L).forEach((q,i,l)=>i&&!l[i-1].cut?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));}   // the edges bend with the pattern
   else all.forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));
   c.save();c.lineCap=c.lineJoin='round';
   const col=inkLook(corners.c);
