@@ -9910,7 +9910,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     pop.click("#undo")
     back_art = pop.evaluate("S.art.length")
     check("the top-right menu clears the drawing, Undo brings it back, and Clear is off when nothing is painted",
-          [m[0] for m in menu] == ["Clear drawing", "Save a version", "Open a file", "Settings", menu[4][0], "Show me round", "Keyboard shortcuts", "Further reading", "Suggest an idea"] and all(m[1] and not m[2] for m in menu)
+          [m[0] for m in menu] == ["Clear drawing", "Save a version", "Open a file", "Settings", menu[4][0], "Show me round", "What am I looking at?", "Keyboard shortcuts", "Further reading", "Suggest an idea"] and all(m[1] and not m[2] for m in menu)
           and painted > 0 and cleared == [0, True, True] and empty and back_art == painted, [menu, painted, cleared, empty, back_art])
     pop.click("#menuBtn")
     pop.click('[data-menu="help"]')
@@ -13282,7 +13282,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
     rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();
       const out={open:w.open,title:$('readTitle').textContent,n:a.length,bad:a.filter(x=>!x.href.startsWith('https://')||x.target!=='_blank'||!x.rel.includes('noopener')).length,hrefs:a.map(x=>x.getAttribute('href')),fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};return out;}""")
-    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 21 and rd["bad"] == 0 and rd["fits"], rd)
+    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 24 and rd["bad"] == 0 and rd["fits"], rd)
     page.keyboard.press("Escape")
     check("Esc closes it", page.evaluate("!$('readWin').open"))
     ways = page.evaluate("""()=>{const out=[];for(const s of ['[data-menu=read]','#more [data-cmd=read]','#repNoteRead','#spInfo']){const b=document.querySelector(s);b.click();out.push([s,$('readWin').open,!!b.title]);$('readWin').close();}return out;}""")
