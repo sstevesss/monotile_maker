@@ -60,14 +60,13 @@ for(const t of ['pointermove','pointerup','pointercancel'])addEventListener(t,e=
   e.stopPropagation();const it=wheelAt(e.clientX,e.clientY);
   if(it!==wheel.at){if(wheel.at)wheel.at.b.classList.remove('on');if(it)it.b.classList.add('on');wheel.at=it;}
   if(t==='pointermove')return;
-  wheel.id=undefined;wheel.let=performance.now();if(t==='pointerup'&&it){wheelClose();it.go();}
+  // lifting the finger can also send a click; near an edge the wheel lies under the finger, so that click does not count (28)
+  wheel.id=undefined;dragNoClick($('wheel'));if(t==='pointerup'&&it){wheelClose();it.go();}
 },true);
 function wheelDrop(){if(wheelHold){clearTimeout(wheelHold.timer);wheelHold=null;}}
 // a press anywhere else puts it away (and does nothing more)
 addEventListener('pointerdown',e=>{if(wheel&&!e.target.closest('#wheel')){if(wheel.id===undefined)wheelClose();e.stopPropagation();e.preventDefault();}},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&wheel){e.stopPropagation();wheelClose();}},true);
-// lifting the finger can also send a click; near an edge the wheel lies under the finger, so that click does not count
-$('wheel').addEventListener('click',e=>{if(wheel&&performance.now()-wheel.let<350)e.stopPropagation();},true);
 addEventListener('blur',()=>{wheelDrop();wheelClose();});
 for(const c of [cv,$('ac')])c.addEventListener('pointerdown',e=>{
   wheelUsed();const one=!wheelHold;wheelDrop();

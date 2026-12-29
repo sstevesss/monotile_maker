@@ -1237,3 +1237,14 @@ A sixth kind in the Curved bar, `solid`: the pattern round a tetrahedron, cube, 
   the button within a look); Curved needing two taps in the tour. The idea note: 60 s after the first press on a first visit; it waits for drawing, dialogs, the tour and phones, but not
   for Eight characters or the Curved view, so it can come up over them.
 - Checks: part `phase 20b`.
+
+
+## R5: workarounds replaced (2026-12-25; the full ranked list is `reviews/R5-workarounds.md`)
+- **Bending without WebGL** (`bentPicture`, 08b): mesh pieces are clipped exactly and ADDED (`lighter`), as the tiles are (R4a). Right because the target mesh is a plain grid: only the source is bent, so pieces never overlap.
+- **`:root [hidden]{display:none!important}`** (top of `page.html`) is the one rule. Never write `#x[hidden]{display:none}` again. `:root` is there to beat `.phone-only{display:flex!important}`.
+- **`dragNoClick(el)`** (28): call it as a drag inside `el` ends; the one click that follows is dropped, a new `pointerdown` clears it. No waiting times.
+- **`galleryRename`** (30) waits for `galleryBusy` and reads the entry again, so a name never puts an older copy back. `lookNameIt` (28h) waits too, as an id exists before its entry is written.
+- **`bwCan`** (17e) grows only into wall pixels.
+- Checks: part `workarounds replaced`. Full run 2026-12-25 in the cloud: 2,733 passed; the two phone card-name checks fail there on `main` too (fonts). "Too big for the autosave" fails now and then there: after a reload the test
+  browser sometimes has no localStorage at all (3 of 12 tries here, 2 of 12 on `main`).
+- Two comments carry `WORKAROUND:` now (27b, 08l); the other leftovers are in the list only, as their files were in other threads' hands.

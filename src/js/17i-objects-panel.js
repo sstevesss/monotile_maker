@@ -186,8 +186,7 @@ $('objList').addEventListener('pointerdown',e=>{
       const g=d.r.g||d.r.gs[0],t=d.to.r.g||d.to.r.gs[0],out=objMoveTo(S.art,g,t,d.to.above);
       if(out!==S.art)objStep(()=>{S.art=out;});
     }
-    // a drag is not a click
-    if(d.on){const sw=ev2=>ev2.stopPropagation();list.addEventListener('click',sw,true);setTimeout(()=>list.removeEventListener('click',sw,true),60);}
+    if(d.on)dragNoClick(list);   // (28)
   };
   grip.addEventListener('pointermove',move);grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);
 });

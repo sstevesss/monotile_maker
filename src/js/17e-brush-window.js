@@ -299,8 +299,8 @@ function bwCan(e,p,col){
   const R=new Uint8Array(W*H),st=[sy*W+sx];R[sy*W+sx]=1;
   while(st.length){const j=st.pop(),x=j%W,y=(j-x)/W;
     for(const n of [x>0?j-1:-1,x<W-1?j+1:-1,y>0?j-W:-1,y<H-1?j+W:-1])if(n>=0&&!R[n]&&!wall[n]){R[n]=1;st.push(n);}}
-  // grow two pixels into the walls, so no hairline shows between the fill and its edges
-  for(let g=0;g<2;g++){const G=R.slice();for(let j=0;j<W*H;j++)if(!R[j]){const x=j%W;
+  // the fill lies under its walls (it goes in first), so it reaches two pixels in under them, and never out past a thin one
+  for(let g=0;g<2;g++){const G=R.slice();for(let j=0;j<W*H;j++)if(!R[j]&&wall[j]){const x=j%W;
     if((x>0&&R[j-1])||(x<W-1&&R[j+1])||(j>=W&&R[j-W])||(j<W*H-W&&R[j+W]))G[j]=1;}R.set(G);}
   const loops=traceRegion(R,W,H).map(l=>{const o=[];for(let j=0;j<l.length;j+=2){const u=(l[j]+0.5)/BW_R;o.push(r3(u<=1.5/BW_R?-0.02:u>=L-1.5/BW_R?L+0.02:u),r3(Math.min(0.5,Math.max(-0.5,(l[j+1]+0.5)/BW_R-0.5))));}return bwThin(o,true);}).filter(l=>l.length>=6);
   if(loops.length)bwSet([{k:'fill',loops,c:col}].concat(bw.art));

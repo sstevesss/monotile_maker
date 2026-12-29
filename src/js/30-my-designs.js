@@ -98,6 +98,8 @@ async function galleryCopy(e){
   }catch(err){gallerySay(GALLERY_FAIL);}
 }
 async function galleryRename(e,name){
+  // (the writes under way first, and the entry read again: a name put on an older copy would undo the last change)
+  await galleryBusy;e=await galleryGet(e.id).catch(()=>null)||e;
   name=name.trim().slice(0,80);if(!name||name===e.name){galleryShow();return;}
   try{
     const w=JSON.parse(e.data);w.meta={...w.meta,name};
