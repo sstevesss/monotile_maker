@@ -1296,18 +1296,23 @@ Share, **Paper solid** (kind `solidkit`; repeating tiles only; a strip says why 
 ## Phase 20b step 1: the edge explains itself, and no tile lost without a word (plan `reviews/20b-edges-speak-plan.md`; file `11b2-push-arrows.js`)
 - **Arrows**: at a Push, Grow or Carve press `pushInfo` (11b2) picks the tile copy (the outlined middle one if the press is on its edge), the nearest side, and `g = t o inv(nb.t) o inv(t)`
   into `drag.info`; `drag.tip` follows the pointer. `drawPushMarks` (from `draw()`, guides on) puts an arrow (Grow, Carve: dot) at the pointer and at its image under `g`.
+  A mirror side nearer than one that can move: the arrows stand on the moving side (`i.q`). Curved views: `comesOut` draws the second arrow at the true place of the image point (checked by following the
+  tile's pixels); on the disc only the first, as a lattice point shows in many places there (following the tile's inside was tried on 2026-12-30: wrong for 30 of 150 presses).
+  With the first line both stay lit for 2 s (`linger`). They show in the tour too; only the words are left out there.
   No `g` for a mirror side, the other shape of two, or a strip's free edge. Switch `#pushShow` (View, under Mirror marks; `monotile-pushshow`).
 - **Words** (`pushSays`, at the end of `finish`): one line per kind and visit after a stroke that changed cells; for a Push of 8 px or more that changed nothing, mirror side (and
   `lightSides`, 1.5 s), turning point, else "Nothing moved". Never in the tour; the smallest-size, strip and torn-tile messages win.
-- **Get mine back**: `symChange` offers it (`offerMine`, `sayButton` in 07) when a fresh tile replaces one with work (`mineNow`; `pickRepeat` hands over the design from before it
-  switched One/Two tiles). `remember`, `undo`, `redo` take it back (`offerGone`). A kept slot that was untouched sets `pristine` again.
+- **Why?** (`sayWhy`, 11b2): a small button beside the mirror message, opens the mirror card (42). Gone with the message, and off with the ? switch.
+- **Get mine back** (`#mineBack`, 17): `symChange` keeps the design in `lastMade` when a fresh tile replaces one with work (`mineNow`; `pickRepeat` hands over the design from before it
+  switched One/Two tiles). `mineSync` shows the button beside Undo, or in the top row of the open Repeat list; it goes once the new tile is changed. A kept slot that was untouched sets `pristine` again.
 - **Undo and the sliders**: a step that moves Angle or Stretch keeps them in `before.view` (`viewNow`): change of kind, One/Two tiles, pairs, Surprise me, opening a file. `viewWith`
   and `fitSet` handle only the keys a step has. Before this, Undo after square to triangle came back slanted.
 - **Colouring page**: `#xKeepDraw` (off, not saved) passes `keep` to `printCanvas`: strokes, stamps, words and photos on white, bucket fills and the old pixel painting left out.
 - Looked at and not reproduced (2026-12-24, nothing changed): Cookie blank in Eight characters (4 to 6 ms to make, eight pushes tried); the tour's light on the design's name (it follows
   the button within a look); Curved needing two taps in the tour. The idea note: 60 s after the first press on a first visit; it waits for drawing, dialogs, the tour and phones, but not
   for Eight characters or the Curved view, so it can come up over them.
-- Checks: part `phase 20b`.
+- Small tabs that flash while a long push starts on a mirror side: older than this phase (the page from before it changes the same cells in the same frames). The push folds a few cells over the mirror and letting go tidies them; left, as push results must not change.
+- Checks: parts `phase 20b`.
 
 
 ## R5: workarounds replaced (2026-12-25; the full ranked list is `reviews/R5-workarounds.md`)
@@ -1330,4 +1335,26 @@ Share, **Paper solid** (kind `solidkit`; repeating tiles only; a strip says why 
   flips or slides the moving copy and ends exactly on the lattice map `g`. No suitable side (nothing pushed): the mock-up's stock tile.
 - `exWatch` (every 250 ms while open) swaps the card when the repeat, editor or Ball changes and puts it away for a tour or a window, so no
   other file needs a hook. Frames: at most 30 a second, none during a drag, when hidden or in "only the drawing".
-- The Penrose picture (N. G. de Bruijn, 1981) is built on first use.
+- The Penrose picture (`exPenrose`, N. G. de Bruijn, 1981; both parts read where the card rests on them) is built on first use. Measured: 3,482 tiles, every
+  corner's index 1 to 4 as his section 5 says, every inner edge shared by exactly two tiles, thick to thin 1.618. Further reading has him under "builds on".
+- `mirror` card ("Why won't this side move?"): only on kinds with a real mirror; also behind "Why?" in the "This side is on a mirror" message
+  (`sayWhy`, 11b2; off with the "?" setting). `exMirror` / `exMirrors` pick the side, `exBites` says whether anything was pushed.
+- Outlines in the pictures are smoothed copies (`exSh`: `outline(s, max(smooth,8))`), never the design's own. A flip turns over in depth (`exMotion`'s
+  `mid`, shade `exShade`). Phones and sideways phones: picture left, question and Play right; the 17 kinds one at a time under 230 px.
+
+## Phase 20 step 2: a letter and Moved how? (`43-moved-how.js`)
+- A face of the explainer card, kind `how` (first in `exCards()`, so `explainFor()` skips it). `howSt` is null when off. Ways in: the card's
+  foot button, `#howBtn` in Explore, the command `movedHow`. `howStart` / `howStop` come from `exShow` / `explainClose`; `exWatch` calls `howWatch`.
+- On: flat whole pattern, own tile centred in the space bars and card leave free (`howFree`, `howFrame`, size from the outline, so exact shapes
+  work), A/B letters and the centre outline off. Off: zoom, pan, One tile and Curved go back (zoom and pan stay if the repeat was changed; a view
+  the person picked while it was on stays). `tourStart` closes it first. An autosave that wrote the temporary view is written again.
+- `draw()` (07) returns after `howDraw`, so no other marks are drawn. The R is our own polygon (`HOW_R`), stored per shape as lattice points at
+  the roomiest inside spot (`howHome`, kept per `shapes()` and view angle), so a copy's R is `ap(g, point)`. All Rs are one Path2D per view.
+- Presses on the canvas are taken by window capture listeners (`howGate`) that stop them: tap picks (`ownerAtIn`), drag pans, two fingers zoom
+  (our own pinch: the canvas never sees the first finger, so no stroke can be left behind). The wheel is left to the canvas.
+- After two testers (2026-12-30; about 47 rounds, no wrong answer): a picked copy under the card or a bar slides into the open (`howShow`, 0.3 s; a press
+  stops it); after an answer the true move has the blue plate (`.was`), a different guess only an edge; the tool's settings bar (`body.howOn`) and the
+  phones' edge sliders (`edgeWhat`, 37) are away; a flip-slide's line has an arrow along it (`exAlong`, 42), a mirror's has none; with more shapes the
+  card says when "your tile" changes. "Why?" after a push shows the side that was pushed (`exSt.near`).
+- `howKind(g)` is the answer. `howFits(s,g)` also finds moves that only fit the outline: `howSelf` (turns and flips of the outline onto itself,
+  tolerance 0.35 lattice units) composed with `g`.

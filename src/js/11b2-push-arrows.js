@@ -68,20 +68,26 @@ function onEdge(M,i,p){
   const q=PT(M,...best);
   return off<=1&&Math.hypot(q[0]-at[0],q[1]-at[1])<=reachNow(M,'add')?best:p;
 }
-// the arrows (dots) of a sculpt stroke: the ends on screen, one pair here and one where it comes out. On the Curved views
-// only the pair here: a lattice point shows in many places there and the second was often on the wrong one.
+// Where the same change comes out on screen, for lattice points a and b on the pressed side: their images under g, on the SAME
+// tile. The flat wall and the Curved views draw a lattice point in one place, so that is exact. Not on the disc, which draws it
+// in many: following the tile's inside from the finger was tried (2026-12-30) and was still wrong for 1 press in 5.
+function comesOut(M,d,a,b){
+  if(spiralOn()&&spiral.kind==='disc')return null;
+  const p=PT(M,...ap(d.info.g,...a)),q=b&&PT(M,...ap(d.info.g,...b)),seen=v=>!v.far&&isFinite(v[0]+v[1]);
+  return seen(p)&&(!b||seen(q))?[p,q]:null;   // (the far side of the ball: out of sight)
+}
+// the arrows (dots) of a sculpt stroke: the ends on screen, one pair here and one where it comes out
 function pushMarks(M,d=drag){
   const i=d&&d.info;if(!i||!i.g||!$('pushShow').checked)return null;
-  const flat=!spiralOn();
   if(d.kind!=='push'){
     const p=onEdge(M,i,d.tip||d.from);
-    return {dots:flat?[PT(M,...p),PT(M,...ap(i.g,...p))]:[PT(M,...p)]};
+    const o=comesOut(M,d,p);return {dots:o?[PT(M,...p),o[0]]:[PT(M,...p)]};
   }
   if(!d.tip)return null;
   const a=i.q||d.from,v=[d.tip[0]-d.from[0],d.tip[1]-d.from[1]],A=PT(M,...a),B=PT(M,a[0]+v[0],a[1]+v[1]),len=Math.hypot(B[0]-A[0],B[1]-A[1]);
   if(!(len>=6))return null;
   const f=Math.min(1,PUSH_ARROW/len),b=[a[0]+v[0]*f,a[1]+v[1]*f],arrows=[[A,PT(M,...b)]];   // (A: at the finger, or on the side that moves)
-  if(flat)arrows.push([PT(M,...ap(i.g,...a)),PT(M,...ap(i.g,...b))]);
+  const o=comesOut(M,d,a,b);if(o)arrows.push(o);
   return {arrows};
 }
 // the first time, the arrows stay lit and still for a moment beside the line that speaks of them
@@ -126,10 +132,18 @@ function wouldPush(d,dx,dy){
   if($('one').checked&&!cellsSame(S,start))tidy();
   const r=!cellsSame(S,start);S=keep;cache=null;return r;
 }
+const MIRROR_SAY='This side is on a mirror, so it stays straight.';
+// a small Why? beside the message on screen: opens the card (42) that tells it with a picture. Goes when the message goes
+// (at: where the push began, on the screen: the card then shows that side, on the tile it belongs to)
+function sayWhy(kind,at){
+  if(!$('explainOn').checked)return;
+  const b=document.createElement('button');b.className='sayWhy';b.textContent='Why?';b.title='A small card with a moving picture of why';
+  b.onclick=()=>{const g=at&&!spiralOn()?toGrid(...at):null,o=g&&ownerAtIn(...g);say('');explainOpen(kind,null,o&&o.s!==AIR?ap(inv(o.t),...g):null);};$('status').append(b);
+}
 // Why a push moved nothing: only what is certain
 function whyStill(d,i,up){
   const M=screen(),R=pushRadius(M),dx=up[0]-i.at[0],dy=up[1]-i.at[1];
-  if(i.mirror<=R&&i.mirror<=i.other+1)return 'This side is on a mirror, so it stays straight.'+(lightSides(i)?' Try another side.':'');
+  if(i.mirror<=R&&i.mirror<=i.other+1)return MIRROR_SAY+(lightSides(i)?' Try another side.':'');
   const across=()=>wouldPush(d,-dy,dx)||wouldPush(d,dy,-dx);
   // a turning point: pressed really near one, and a push the other way does not move it either
   if(i.s!==AIR&&symmetryMarks(i.s).turns.some(({p})=>{const q=PT(M,...ap(i.t,...p));return Math.hypot(q[0]-i.at[0],q[1]-i.at[1])<=Math.max(12,R/4);})&&!across())
@@ -148,7 +162,7 @@ function pushSays(d,up,told,moved){
   const i=d.info;if(!i||tour||told||d.saidMin||d.saidStrip||isLocked())return;
   if(!moved){
     if(d.kind!=='push'||Math.hypot(up[0]-i.at[0],up[1]-i.at[1])<8)return;
-    say(whyStill(d,i,up));return;
+    const why=whyStill(d,i,up);say(why);if(why.startsWith(MIRROR_SAY))sayWhy('mirror',i.at);return;
   }
   const key=S.sym+'|'+S.count;
   // (a strip's free top and bottom have no partner and change the tile's size: nothing is said there)

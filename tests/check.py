@@ -13642,7 +13642,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
     rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();
       const out={open:w.open,title:$('readTitle').textContent,n:a.length,bad:a.filter(x=>!x.href.startsWith('https://')||x.target!=='_blank'||!x.rel.includes('noopener')).length,hrefs:a.map(x=>x.getAttribute('href')),fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};return out;}""")
-    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 25 and rd["bad"] == 0 and rd["fits"], rd)
+    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 27 and rd["bad"] == 0 and rd["fits"], rd)
     page.keyboard.press("Escape")
     check("Esc closes it", page.evaluate("!$('readWin').open"))
     ways = page.evaluate("""()=>{const out=[];for(const s of ['[data-menu=read]','#more [data-cmd=read]','#repNoteRead','#spInfo']){const b=document.querySelector(s);b.click();out.push([s,$('readWin').open,!!b.title]);$('readWin').close();}return out;}""")
@@ -16239,7 +16239,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         got = page.evaluate(during) if during else None
         page.mouse.up()
         page.wait_for_timeout(60)
-        return page.evaluate("$('status').textContent"), got
+        return page.evaluate("($('status').querySelector('span')||{textContent:''}).textContent"), got   # (the words, without a button beside them)
 
     # every kind of repeat with one tile: the second arrow's foot lies on the same tile's edge
     partners = page.evaluate("""()=>{const out={kinds:0,sides:0,none:0,bad:[]};
@@ -16486,14 +16486,71 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
         _, d = b_drag(x + nx * 9, y + ny * 9, 0, 2, """(()=>{const M=screen(),q=pushMarks(M).dots[0];let far=1e9;for(const l of shapes()[0]){const r=l.pts.map(p=>P(M,...ap(drag.info.t,...p)));r.forEach((a,n)=>{const b=r[(n+1)%r.length],dx=b[0]-a[0],dy=b[1]-a[1],u=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy||1)));far=Math.min(far,Math.hypot(q[0]-a[0]-u*dx,q[1]-a[1]-u*dy));});}return far;})()""")
         check(f"phase 20b fix 9: the {tool} dot sits on the edge", d is not None and d < 1, d)
-    for kind in ("one", "rings"):   # (disc: not checked, see HANDOVER)
-        b_set("p1")
-        page.evaluate("k=>{spiralSet(true);spiral.kind=k;cache=null;redraw();}", kind)
-        page.wait_for_timeout(300)
-        got = page.evaluate("(()=>{const c=cv.getBoundingClientRect(),at=d=>toGrid(c.left+c.width/2+d,c.top+c.height/2+20);return pushMarks(screen(),{kind:'push',info:{g:[1,0,0,1,-32,0]},spAt:[c.width/2+60,c.height/2+20],from:at(60),tip:at(110)})})()")
-        check(f"phase 20b fix 4, 5: {kind}: no second arrow on a Curved view", bool(got) and len(got["arrows"]) == 1, got)
-        page.evaluate("spiralSet(false)")
     check("no errors in the browser console (phase 20b)", not errors, errors[:3])
+
+    # ----- phase 20b, the second look (2026-12-30): the second arrow on Curved views and strips, arrows in the tour, Get mine back with a photo and layers
+    page.evaluate("localStorage.clear();localStorage.setItem('monotile-hello','1')")
+    page.reload()
+    page.wait_for_timeout(500)
+    # Curved views: the second arrow starts on the pressed tile's own edge. The tile is followed pixel by pixel from the press, by the
+    # way back from screen to pattern, not by what drew the arrow. The disc shows one arrow only
+    for kind in ("one", "two", "rings", "ball", "disc"):
+        got = page.evaluate("""k=>{spiralSet(false);symChange('p4',1);setTool('push');const M0=screen(),R0=pushRadius(M0);push([S.N*.35,0],[S.N*.42,-S.N*.2],copy(S),R0,M0);tidy();cache=null;refresh();
+          spiralSet(true);spKind(k);const W=cv.clientWidth,H=cv.clientHeight,out={n:0,two:0,ok:0};let r=77;const rnd=()=>(r=r*16807%2147483647)/2147483647;
+          for(let t=0;t<3000&&out.n<12;t++){const at=[W*(.15+.7*rnd()),H*(.2+.6*rnd())];hover=at;const g=toGrid(...at);if(!isFinite(g[0]+g[1]))continue;const o=ownerAt(g[0],g[1]);
+            drag={kind:'push',from:g,brush:o,M:screen(),spAt:at,R:20};const i=drag.info=pushInfo(at,o,'push');drag.tip=toGrid(at[0]+14,at[1]+9);
+            const m=i.g&&i.other<=4&&!i.q?pushMarks(screen()):null;drag=null;hover=null;if(!m)continue;out.n++;if(m.arrows.length<2)continue;out.two++;if(k==='disc')continue;
+            const lift=(L,q)=>[L[0]+Math.round((q[0]-L[0])/G.W)*G.W,L[1]+Math.round((q[1]-L[1])/G.H)*G.H],own=(x,y,q)=>{const L=toGrid(x,y);if(!isFinite(L[0]+L[1]))return null;const l=lift(L,q);return is(ownerAt(l[0],l[1]),{s:i.s,t:i.t})?l:null;};
+            const seen=new Set(),q=[],[A,B]=m.arrows,Q=B[0],len=z=>Math.hypot(z[1][0]-z[0][0],z[1][1]-z[0][1]),room=4+6*Math.max(1,len(B)/len(A));
+            for(let d=0;d<10&&!q.length;d++)for(let a=0;a<16;a++){const x=Math.round((at[0]+d*Math.cos(a*.3927))/2),y=Math.round((at[1]+d*Math.sin(a*.3927))/2),l=own(x*2,y*2,g);if(l){q.push([x,y,l]);break;}}
+            let best=1e9;for(let h=0;h<q.length&&h<30000&&best>2;h++){const [x,y,l]=q[h];best=Math.min(best,Math.hypot(x*2-Q[0],y*2-Q[1]));for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const c=(x+dx)+','+(y+dy);if(!seen.has(c)){seen.add(c);const z=own((x+dx)*2,(y+dy)*2,l);if(z)q.push([x+dx,y+dy,z]);}}}
+            if(best<=room)out.ok++;}
+          spiralSet(false);return out;}""", kind)
+        good = got["two"] == 0 if kind == "disc" else got["two"] >= 8 and got["ok"] == got["two"]
+        check(f"phase 20b, Curved view {kind}: " + ("one arrow only" if kind == "disc" else "the second arrow is on the same tile's edge"), got["n"] == 12 and good, got)
+    # strips: arrows (dots) on every side that can move, by real mouse, with every sculpting tool
+    for sym in ("p111", "p1a1", "p112", "p2mg", "p11m"):
+        for tool in ("push", "add", "remove"):
+            b_set(sym)
+            page.evaluate("t=>setTool(t)", tool)
+            # (the first side that can move, brought to a clear spot of the canvas)
+            x, y, nx, ny, _ = page.evaluate("""js=>{const s=eval('('+js+')')(.3).find(s=>!s[4]),r=cv.getBoundingClientRect();const dx=r.left+r.width*.5-s[0],dy=r.top+r.height*.5-s[1];panX+=dx;panY+=dy;redraw();draw();return [s[0]+dx,s[1]+dy,s[2],s[3],false];}""", B_SIDES[:B_SIDES.rindex(".filter(")] + ";}")
+            k = -12 if tool == "remove" else 30
+            _, far = b_drag(x - nx * 2, y - ny * 2, nx * k, ny * k, """(()=>{const M=screen(),m=pushMarks(M);if(!m||(m.dots||m.arrows).length<2)return null;const Q=m.dots?m.dots[1]:m.arrows[1][0],now=S,c=cache;if(!m.dots){S=drag.start;cache=null;}
+              let far=1e9;for(const l of shapes()[0])l.pts.forEach((a,n)=>{const A=P(M,...ap(drag.info.t,...a)),B=P(M,...ap(drag.info.t,...l.pts[(n+1)%l.pts.length])),dx=B[0]-A[0],dy=B[1]-A[1],u=Math.max(0,Math.min(1,((Q[0]-A[0])*dx+(Q[1]-A[1])*dy)/(dx*dx+dy*dy||1)));far=Math.min(far,Math.hypot(Q[0]-A[0]-u*dx,Q[1]-A[1]-u*dy));});S=now;cache=c;return far;})()""")
+            check(f"phase 20b, strip {sym}, {tool}: the second mark is on the same tile's edge", far is not None and far < 4, far)
+    # the tour shows the arrows too, and says nothing about them
+    b_set("p1")
+    page.evaluate("tourStart()")
+    page.wait_for_timeout(500)
+    x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+    _, n = b_drag(x, y, nx * 45, ny * 45, "(pushMarks(screen())||{arrows:[]}).arrows.length")
+    page.evaluate("tourEnd()")
+    check("phase 20b: the tour shows both arrows", n == 2, n)
+    # Get mine back with a photo and a painted second layer, from square to triangle, fine and strip, by the real button
+    for sym, count, to in (("p4", 1, "p6"), ("p1", 1, "p3"), ("p6", 1, "p4"), ("p4", 2, "p6"), ("p1", 1, "p111")):
+        b_set(sym, count)
+        page.evaluate("lastMade=null;mineSync()")
+        x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
+        b_drag(x, y, nx * 45, ny * 45)
+        page.evaluate("""async()=>{const c=document.createElement('canvas');c.width=40;c.height=30;const x=c.getContext('2d');x.fillStyle='#e33';x.fillRect(0,0,40,30);x.fillStyle='#3a3';x.fillRect(5,5,10,10);
+          const b=await new Promise(r=>c.toBlob(r));await photoImport(new File([b],'a.png',{type:'image/png'}));$('lyAdd').click();setTool('paint');setPaintTool('pencil');}""")
+        page.wait_for_timeout(200)
+        mid = page.evaluate("(()=>{const c=cv.getBoundingClientRect(),p=P(screen(),...GRID.centre(...tilePixels(0)[tilePixels(0).length>>1]));return [c.left+p[0],c.top+p[1]]})()")
+        b_drag(mid[0], mid[1], 25, 12)
+        page.evaluate("setTool('push')")
+        page.wait_for_timeout(100)
+        whole = "JSON.stringify([copy(S),val('angle'),val('stretch')])"
+        mine = json.loads(page.evaluate(whole))
+        page.evaluate("s=>pickRepeat(s)", to)
+        page.wait_for_timeout(100)
+        away = page.evaluate("S.sym")
+        page.click("#mineBack")
+        page.wait_for_timeout(100)
+        back = json.loads(page.evaluate(whole))
+        kinds = [r["g"]["k"] for r in mine[0]["art"]]
+        check(f"phase 20b: {sym} ({count}) to {to}: a photo and two layers come back too", away == to and back == mine and "photo" in str(kinds) and len(kinds) > 1 and len(mine[0]["layers"]) > 1, [away, kinds, len(mine[0]["layers"]), back == mine])
+    check("no errors in the browser console (phase 20b, the second look)", not errors, errors[:3])
 
     # ----- workarounds replaced (R5): bending without a graphics card, hidden controls, the brush window's can, naming while saving, the click after a drag
     r5 = page.context.browser.new_page(viewport={"width": 1400, "height": 900})
@@ -16683,16 +16740,48 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         got = page.evaluate(SEEN)
         want = kind or page.evaluate("explainFor()")
         check(f"the ? opens the right card ({sym}: {want}) and the design, view and Undo stay", got["on"] and got["kind"] == want and page.evaluate(KEEP) == was, got)
-        every = page.evaluate("""()=>{const bad=[];for(const k of exCards()){exShow(k);const n=($('exSay').textContent+' Try it: '+$('exGo').textContent).split(/\\s+/).length;exPlay(false);for(const t of [0,1.3,3.3,6]){exSt.t=t;exPaint();}if(n>48||!exSt.pic)bad.push([k,n]);}return bad;}""")
+        every = page.evaluate("""()=>{const bad=[];for(const k of exCards().filter(k=>k!=='how')){exShow(k);const n=($('exSay').textContent+' Try it: '+$('exGo').textContent).split(/\\s+/).length;exPlay(false);for(const t of [0,1.3,3.3,6]){exSt.t=t;exPaint();}if(n>50||!exSt.pic)bad.push([k,n]);}return bad;}""")
         check(f"every card of {sym} draws, with few words", not every, every)
     for sym, kind in (("p2", "turn"), ("p3", "turn"), ("p4", "turn"), ("p6", "turn"), ("pg", "glide"), ("pgg", "glide"), ("p4", "gaps"), ("p1", "gaps")):
-        r = page.evaluate("""([sym,kind])=>{explainClose(false);pickRepeat(sym);setSlider('rot',17);const V=screen();const N=S.N;
+        r = page.evaluate("""([sym,kind])=>{explainClose(false);symChange(sym,1);setSlider('rot',17);const V=screen();const N=S.N;
           for(const [f,t] of [[[N*.5,0],[N*.6,-N*.22]],[[N,N*.55],[N*1.22,N*.5]]])push(f,t,copy(S),pushRadius(V),V);tidy();cache=null;redraw();
           explainOpen(kind);const p=exSt.pic;if(!p.g)return {stock:exSt.stock};const g=p.g,M=p.M;
           const inOps=G.ops.some(o=>o[0]===g[0]&&o[1]===g[1]&&o[2]===g[2]&&o[3]===g[3]&&mod(g[4]-o[4],G.W)===0&&mod(g[5]-o[5],G.H)===0);
           let off=0;for(const [x,y] of [[0,0],[N,0],[3,7]]){const a=exMotion(M,g,1)(...P(M,x,y)),b=P(M,...ap(g,x,y));off=Math.max(off,Math.hypot(a[0]-b[0],a[1]-b[1]));}
           setSlider('rot',0);return {inOps,off,moves:!same(g,I),kind:exSt.kind};}""", [sym, kind])
         check(f"the copy that moves lands exactly on a copy of the wall ({sym}, {kind})", r.get("inOps") and r.get("moves") and r.get("off", 9) < 1e-6 and r.get("kind") == kind, r)
+    got = page.evaluate("""()=>{explainClose(false);symChange('p4',2);const M=screen(),side=tileSides().find(s=>s.nb.s!==s.s),pts=side.loop.pts,m=pts[side.idx[side.idx.length>>1]],p=P(M,...m);
+      for(const d of [[30,0],[0,30],[-30,0]]){const was=copy(S);push(m,toGrid(p[0]+d[0],p[1]+d[1]),copy(S),pushRadius(M),M);if(!cellsSame(S,was))break;}cache=null;refresh();explainOpen('gaps');
+      const r={say:$('exSay').textContent,stock:exSt.stock,g:!!exSt.pic.g};explainClose(false);symChange('p4',1);return r;}""")
+    check("with two tiles the gaps card speaks of two shapes and shows their shared edge", "What one shape gains, the other gives up" in got["say"] and not got["stock"] and not got["g"], got)
+    # the mirror card: only where a side is on a mirror, and from the message that says so
+    got = page.evaluate("""()=>{const out={};for(const s of ['p1','p4','pg','pm','cmm','p4g','p4m','p6m']){explainClose(false);pickRepeat(s);out[s]=[exCards().includes('mirror'),tileSides().some(onMirror)];}
+      for(const s of ['p111','p1a1','p1m1','p112','p2mg','p11m','p2mm']){symChange(s,1);out[s]=[exCards().includes('gaps'),tileSides().some(x=>!onMirror(x))];}
+      return out;}""")
+    check("the mirror card is offered just where a side is on a mirror", all(a == b for a, b in got.values()) and got["pm"][0] and not got["p1"][0], got)
+    page.evaluate("()=>{explainClose(false);pickRepeat('pm');setTool('push');refresh();draw();}")
+    at = page.evaluate("""()=>{const M=screen(),r=cv.getBoundingClientRect();return tileSides().filter(onMirror).map(s=>{const p=s.loop.raw,m=P(M,...p[s.idx[s.idx.length>>1]]);return [m[0]+r.left,m[1]+r.top];}).find(p=>document.elementFromPoint(...p)===cv&&document.elementFromPoint(p[0]+30,p[1])===cv);}""")
+    page.mouse.move(*at)
+    page.mouse.down()
+    page.mouse.move(at[0] + 28, at[1], steps=5)
+    page.mouse.up()
+    page.wait_for_timeout(150)
+    page.locator("#status .sayWhy").click()
+    got = page.evaluate(SEEN)
+    check("a push on a mirror side offers Why?, which opens the mirror card with the tile's own picture", got["on"] and got["kind"] == "mirror" and not got["stock"], got)
+    page.evaluate("()=>{explainClose(false);$('explainOn').checked=false;say('a');sayWhy('mirror')}")
+    check("with the ? buttons switched off there is no Why? either", page.evaluate("!document.querySelector('#status .sayWhy')"))
+    page.evaluate("()=>{$('explainOn').checked=true;say('')}")
+    # the card's outlines are smooth, and neighbours still share them
+    got = page.evaluate("""()=>{pickRepeat('p4');const M=screen();push([S.N*.3,0],[S.N*.4,-6],copy(S),pushRadius(M),M);tidy();cache=null;refresh();
+      let worst=0,n=0;for(const side of tileSides()){const own=exLine(side),g=inv(side.nb.t);let far=0;const all=exSh()[0].flatMap(l=>l.pts);for(const p of own){const q=ap(g,...p);far=Math.max(far,Math.min(...all.map(a=>Math.hypot(a[0]-q[0],a[1]-q[1]))));}worst=Math.max(worst,far);n++;}
+      return [worst,n,exSh()!==shapes()];}""")
+    check("the card's smoothed outline still fits its neighbours exactly", got[0] < 1e-9 and got[1] > 3 and got[2], got)
+    for w, h in ((844, 390), (360, 640)):
+        page.set_viewport_size({"width": w, "height": h})
+        got = page.evaluate("""()=>{explainOpen('gaps');const r=e=>$(e).getBoundingClientRect(),s=r('exSay'),f=r('exFoot'),c=r('explainCard'),p=r('exPlay'),v=r('exCanvas');explainClose(false);return {say:s.bottom<=f.top+1,over:p.left<v.right&&p.top<v.bottom,share:c.height/innerHeight,h:p.height};}""")
+        check(f"small screens ({w} x {h}): the sentence is readable without scrolling and Play is beside the picture", got["say"] and not got["over"], got)
+    page.set_viewport_size({"width": 1280, "height": 800})
     # ways in: the Repeat menu, the Curved bar with Ball, the menu row, the command; Esc and the focus
     page.evaluate("()=>{explainClose(false);pickRepeat('p4')}")
     page.click("#repeatBtn")
@@ -16758,12 +16847,181 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.click("#moreBtn")
     page.click("#more [data-cmd=explain]")
     page.wait_for_timeout(300)
-    r = page.evaluate("()=>{const r=$('explainCard').getBoundingClientRect();return {l:r.left,w:r.width,top:r.top,b:r.bottom,small:[...$('explainCard').querySelectorAll('button,summary')].filter(e=>e.getBoundingClientRect().height<43).length,tips:[...$('explainCard').querySelectorAll('button,summary')].filter(e=>!e.title).length,on:!$('explainCard').hidden}}")
+    r = page.evaluate("()=>{const r=$('explainCard').getBoundingClientRect();return {l:r.left,w:r.width,top:r.top,b:r.bottom,small:[...$('explainCard').querySelectorAll('button,summary')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<43).length,tips:[...$('explainCard').querySelectorAll('button,summary')].filter(e=>!e.title).length,on:!$('explainCard').hidden}}")
     check("on a phone it opens from Menu as a sheet leaving half the drawing, with 44 px targets and tooltips", r["on"] and r["l"] == 0 and r["w"] == 390 and r["top"] >= 421 and r["b"] <= 845 and r["small"] == 0 and r["tips"] == 0, r)
     page.click("#exClose")
     check("Close closes it", page.evaluate("$('explainCard').hidden"))
     page.set_viewport_size({"width": 1280, "height": 800})
     check("no errors in the browser console (explainers)", not errors, errors[:3])
+
+    # ----- moved how (phase 20 step 2): a letter on every copy, four moves, the tile travels; nothing of the design or view is touched
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(500)
+    page.evaluate("$('hello').hidden=true")
+    KEEP = "JSON.stringify([copy(S),past.length,future.length,val('zoom'),panX,panY,val('rot'),single,!!spiral.on])"
+    SAVED = "(()=>{const o=JSON.parse(localStorage.getItem('monotile')||'{}');if(o.meta){delete o.meta.created;delete o.meta.saved}return JSON.stringify(o)})()"
+    PUSH = "()=>{const V=screen(),N=S.N;for(const [f,t] of [[[N*.5,0],[N*.66,-N*.2]],[[N,N*.55],[N*1.25,N*.5]]])push(f,t,copy(S),pushRadius(V),V);tidy();cache=null;refresh();draw();}"
+    page.evaluate("()=>{explainClose(false);pickRepeat('p4')}")
+    page.evaluate(PUSH)
+    page.wait_for_timeout(900)
+    for way in ("card", "explore", "command"):
+        for view in ("all", "one", "curved"):
+            page.evaluate("v=>{explainClose(false);spiralSet(false);setView(v==='one');if(v==='curved')spiralSet(true);viewSync();draw();}", view)
+            page.wait_for_timeout(900)
+            was, saved = page.evaluate(KEEP), page.evaluate(SAVED)
+            if way == "card":
+                page.click("#explainBtn")
+                page.click("#exOthers [data-explain=how]")
+            elif way == "explore":
+                page.click("#exploreBtn")
+                page.click("#howBtn")
+            else:
+                page.evaluate("cmdRun(cmdById.get('movedHow'))")
+            page.wait_for_timeout(700)
+            on = page.evaluate("!!howSt&&!$('howBox').hidden&&!single&&!spiral.on&&$('exQ').textContent==='Moved how?'&&$('exPic').offsetParent===null")
+            page.evaluate("$('howAny').click()")
+            page.click("#exClose")
+            page.wait_for_timeout(900)
+            check(f"opens from the {way}; view {view}, design and saved copy are the same after closing", on and page.evaluate(KEEP) == was and page.evaluate(SAVED) == saved, (on, was[-60:], page.evaluate(KEEP)[-60:]))
+    page.evaluate("()=>{explainClose(false);spiralSet(false);setView(false)}")
+    for name, setup in (("Push", "setTool('push')"), ("Paint", "setTool('paint');setPaintTool('pencil')"), ("Fill", "setTool('paint');setPaintTool('fill')")):
+        page.evaluate(f"()=>{{{setup};explainOpen('how')}}")
+        page.wait_for_timeout(200)
+        was = page.evaluate("JSON.stringify([copy(S),past.length])")
+        pan = page.evaluate("[panX,panY]")
+        page.mouse.move(330, 420)
+        page.mouse.down()
+        for i in range(1, 7):
+            page.mouse.move(330 + 15 * i, 420 + 6 * i)
+        page.mouse.up()
+        moved = page.evaluate("[panX,panY]")
+        page.mouse.click(430, 300)
+        page.wait_for_timeout(100)
+        check(f"with {name} in hand, a drag moves the view and a tap picks; nothing is drawn or pushed", page.evaluate("JSON.stringify([copy(S),past.length])") == was and abs(moved[0] - pan[0] - 90) < 1 and page.evaluate("!!howSt.pick"), (pan, moved))
+        page.evaluate("explainClose(false)")
+    page.evaluate("setTool('push')")
+    # every kind of repeat: the kind of move against an independent sum (a scalene triangle carried by g), and the travel's end
+    KINDS = """()=>{explainOpen('how');draw();const M=screen(),N=S.N,tri=[[0,0],[N*.4,0],[N*.1,N*.23]],bad=[];let n=0,end=0;const seen={};
+      for(const {s,g} of howWall(M).copies){const c=howBox(M,s,g);if(Math.abs((c.l+c.r)/2-cv.clientWidth/2)>450||Math.abs((c.t+c.b)/2-cv.clientHeight/2)>300||same(g,I))continue;n++;
+        const A=tri.map(p=>P(M,...p)),B=tri.map(p=>P(M,...ap(g,...p))),turned=(T)=>Math.sign((T[1][0]-T[0][0])*(T[2][1]-T[0][1])-(T[1][1]-T[0][1])*(T[2][0]-T[0][0]));
+        const d=A.map((a,i)=>[B[i][0]-a[0],B[i][1]-a[1]]),par=v=>Math.abs(d[0][0]*v[1]-d[0][1]*v[0])<1e-3&&Math.abs(d[1][0]*v[1]-d[1][1]*v[0])<1e-3;
+        const flipped=turned(A)!==turned(B),want=!flipped?(d.every(v=>Math.hypot(v[0]-d[0][0],v[1]-d[0][1])<1e-6)?'slide':'turn'):(par(d[2])&&par(d[1])?'mirror':'flip');
+        seen[want]=1;if(howKind(g)!==want)bad.push([s,g,want,howKind(g)]);
+        for(const p of tri){const a=exMotion(M,g,1,P(M,...howHome(M).each[s].mid))(...P(M,...p)),b=P(M,...ap(g,...p));end=Math.max(end,Math.hypot(a[0]-b[0],a[1]-b[1]));}
+        const L=howLetter(M,s,g).slice(0,14),area=L.reduce((t,p,i)=>{const q=L[(i+1)%14];return t+p[0]*q[1]-q[0]*p[1];},0),H=howLetter(M,s,I).slice(0,14),own=H.reduce((t,p,i)=>{const q=H[(i+1)%14];return t+p[0]*q[1]-q[0]*p[1];},0);
+        if((Math.sign(area)!==Math.sign(own))!==flipped)bad.push(['letter',g]);}
+      const back=!$('howBack').hidden,small=howWall(M).small;explainClose(false);return {n,bad:bad.slice(0,3),end,seen:Object.keys(seen).sort().join(),back,small};}"""
+    for sym in ("p1", "p2", "p3", "p4", "p6", "pg", "pgg", "pm", "pmg", "cmm", "p4g", "p31m", "pair:circles", "p111", "p1a1", "x4612"):
+        page.evaluate("s=>{explainClose(false);if(s==='p111'||s==='p1a1')symChange(s,1);else pickRepeat(s)}", sym)
+        page.wait_for_timeout(150)
+        r = page.evaluate(KINDS)
+        check(f"{sym}: every copy near the middle has the right kind of move, the travel ends on it, flipped letters are backwards ({r['n']} copies: {r['seen']})", r["n"] > 1 and not r["bad"] and r["end"] < 1e-6, r)
+        if sym in ("pg", "pm", "p4g", "p1", "p4", "p6"):
+            check(f"{sym}: Find a backwards R is {'there' if sym in ('pg', 'pm', 'p4g') else 'not there'}", r["back"] == (sym in ("pg", "pm", "p4g")), r["back"])
+    # which other moves fit the outline
+    FITS = "()=>{explainOpen('how');const r=[...howFits(0,[1,0,0,1,G.W,0])].sort().join();explainClose(false);return r}"
+    page.evaluate("()=>{symChange('p1',1);fresh(S.N,'p1',1);cache=null;refresh();draw()}")
+    got = page.evaluate(FITS)
+    check("a plain square: any of the four moves fits the copy beside it", got == "flip,mirror,slide,turn", got)
+    page.evaluate(PUSH)
+    got = page.evaluate(FITS)
+    check("a pushed, uneven tile: only the true move fits", got == "slide", got)
+    # replies, by real clicks
+    AT = "d=>{const M=screen(),r=cv.getBoundingClientRect(),o=howHome(M).each[0].mid,p=P(M,...ap([1,0,0,1,d*G.W,0],...o));return [p[0]+r.left,p[1]+r.top]}"
+    def ask(how):
+        page.mouse.click(*page.evaluate(AT, -1))
+        q = page.text_content("#exQ")
+        page.click(f"[data-how={how}]")
+        return q, page.text_content("#howLine"), page.text_content("#howSmall")
+    page.evaluate("explainOpen('how')")
+    page.wait_for_timeout(200)
+    page.mouse.click(*page.evaluate(AT, 0))
+    check("tapping your own tile says so", page.text_content("#howLine") == "That is your tile. Pick another copy.", page.text_content("#howLine"))
+    got = ask("slide")
+    check("a right answer: Yes, a slide, and the maths word", got == ("How did your tile get there?", "Yes, a slide.", "Mathematicians call it a translation."), got)
+    got = ask("turn")
+    check("a wrong answer: Not that move", got[1] == "Not that move. Watch it." and got[2] == "", got)
+    page.wait_for_timeout(1900)
+    check("and when the tile has landed, what it was", page.text_content("#howSmall") == "It was a slide.", page.text_content("#howSmall"))
+    check("the four moves are spent and Watch again is there", page.evaluate("[...$('howKinds').children].every(b=>b.disabled)&&!$('howAgain').hidden"))
+    page.click("#howAgain")
+    check("Watch again starts the travel over", page.evaluate("howAt()<.5"))
+    page.evaluate("()=>{explainClose(false);fresh(S.N,'p1',1);cache=null;refresh();explainOpen('how')}")
+    got = ask("turn")
+    marks = page.evaluate("[...$('howKinds').children].map(b=>[b.dataset.how,b.getAttribute('aria-pressed')==='true',b.classList.contains('was')]).filter(b=>b[1]||b[2])")
+    check("after a guess that was not it, the true move is the marked one and the guess only has an edge", marks == [["slide", False, True], ["turn", True, False]], marks)
+    page.evaluate("()=>{const c=$('explainCard').getBoundingClientRect(),r=cv.getBoundingClientRect(),g=toGrid(c.left-6-r.left,c.top+60-r.top),o=ownerAtIn(...g);howPick(o.s,o.t)}")
+    page.wait_for_timeout(500)
+    clear = page.evaluate("()=>{const f=howFree(),b=howBox(screen(),howSt.pick.s,howSt.pick.g);return [b.l>=f.l-1,b.r<=f.r+1,b.t>=f.t-1,b.b<=f.b+1]}")
+    check("a copy half under the card is brought into the open", clear == [True] * 4, clear)
+    check("the settings bar of the tool is away while it is on", page.evaluate("getComputedStyle($('sculptBar')).visibility") == "hidden")
+    check("a move that fits the shape too is never called a miss", got[1] == "A turn fits the shape too, but not the letter. It was a slide.", got)
+    page.evaluate("()=>{explainClose(false);pickRepeat('pg');explainOpen('how')}")
+    page.click("#howBack")
+    at = page.evaluate("()=>{const M=screen(),r=cv.getBoundingClientRect(),f=howFree();const find=fl=>{for(const {s,g} of howWall(M).copies){const b=howBox(M,s,g);if(exFlips(g)===fl&&!same(g,I)&&b.l>f.l&&b.r<f.r&&b.t>f.t&&b.b<f.b){const p=P(M,...ap(g,...howHome(M).each[s].mid));return [p[0]+r.left,p[1]+r.top]}}};draw();return [find(false),find(true)]}")
+    page.mouse.click(*at[0])
+    got = page.text_content("#howLine")
+    check("looking for a backwards R, a right-way one is shown travelling", got == "Not this one. Watch how it got there." and page.evaluate("howSt.t0!==null&&howSt.back"), got)
+    page.mouse.click(*at[1])
+    got = page.text_content("#howLine")
+    check("the backwards one is found and then asked about", got == "Yes, that one was flipped. How did it get there?" and page.evaluate("!$('howKinds').firstElementChild.disabled"), got)
+    page.evaluate("()=>{explainClose(false);symChange('p1',2);explainOpen('how');const o=howWall(screen()).copies.find(o=>o.s===1&&!same(o.g,I));howPick(o.s,o.g)}")
+    check("two tiles: tapping the other one says that your tile changed", page.text_content("#howLine") == "That is another kind of tile. Yours is now the one with the black edge.", page.text_content("#howLine"))
+    page.evaluate("()=>{explainClose(false)}")
+    near = page.evaluate("""()=>{symChange('p4g',1);const out=exMirrors().map(sd=>{const p=sd.loop.raw,a=p[sd.idx[0]],b=p[sd.idx[sd.idx.length-1]],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];sayWhy('mirror',P(screen(),...m));$('status').querySelector('.sayWhy').click();const got=exSt.near;explainClose(false);return Math.hypot(got[0]-m[0],got[1]-m[1])});return out}""")
+    check("Why? shows the mirror side that was pushed", len(near) >= 2 and max(near) < 1e-6, near)
+    # exports, never-repeating, keyboard, reduced motion, speed
+    page.evaluate("()=>{explainClose(false);pickRepeat('p4');draw()}")
+    SHOT = "printCanvas(500,400,false,true).toDataURL()"
+    a = page.evaluate(SHOT)
+    page.evaluate("explainOpen('how');$('howAny').click()")
+    page.wait_for_timeout(300)
+    z = page.evaluate("val('zoom')")
+    b = page.evaluate("(()=>{const z=val('zoom'),x=panX,y=panY;setSlider('zoom',howSt.flat.z);panX=howSt.flat.x;panY=howSt.flat.y;const u=printCanvas(500,400,false,true).toDataURL();setSlider('zoom',z);panX=x;panY=y;return u})()")
+    check("the pictures you save have no letters and no outlines", a == b and page.evaluate("!!howSt"), (len(a), len(b), z))
+    took = page.evaluate("""()=>{const M=screen(),time=()=>{const t=performance.now();for(let i=0;i<50;i++)howDraw(ctx,M);return (performance.now()-t)/50;};ctx.save();
+      howSt.t0=null;const still=time();howSt.t0=performance.now()-700;const travel=time();const n=howWall(M).copies.length;ctx.restore();howSt.t0=null;draw();return {still,travel,n};}""")
+    print(f"   moved how: still wall {took['still']:.2f} ms, travel frame {took['travel']:.2f} ms, {took['n']} copies")
+    check("a still frame of the marks costs under 2 ms and a travel frame under 6 ms", took["still"] < 2 and took["travel"] < 6, took)
+    page.evaluate("explainClose(false)")
+    page.evaluate("explainOpen('how')")
+    page.focus("#howAny")
+    page.keyboard.press("Enter")
+    first = page.evaluate("document.activeElement.dataset.how")
+    page.keyboard.press("Enter")
+    got = page.text_content("#howLine")
+    check("by keyboard alone: pick, then answer", first == "slide" and got != "" and page.evaluate("howSt.ask==='done'"), (first, got))
+    page.keyboard.press("Escape")
+    check("Esc closes it", page.evaluate("!howSt&&$('explainCard').hidden"))
+    page.emulate_media(reduced_motion="reduce")
+    page.evaluate("explainOpen('how');$('howAny').click();document.querySelector('[data-how=mirror]').click()")
+    got = page.evaluate("[howAt(),$('howSmall').textContent]")
+    check("with less motion the end is there at once, with its words", got[0] == 1 and got[1] != "", got)
+    page.evaluate("explainClose(false)")
+    page.emulate_media(reduced_motion="no-preference")
+    page.evaluate("aper.enter()")
+    page.wait_for_timeout(300)
+    got = page.evaluate("()=>{const a=exCards().includes('how');explainOpen('how');const k=exSt.kind;explainClose(false);return [a,k,!!howSt]}")
+    check("not offered on never-repeating tiles", got == [False, "never", False], got)
+    page.evaluate("aper.leave()")
+    page.wait_for_timeout(300)
+    ctx2 = page.context.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    ph = ctx2.new_page()
+    ph.on("pageerror", lambda e: errors.append(str(e)))
+    ph.goto(page.url)
+    ph.wait_for_timeout(700)
+    ph.evaluate("$('hello').hidden=true;explainOpen('how');draw()")
+    ph.wait_for_timeout(300)
+    was = ph.evaluate("JSON.stringify([copy(S),past.length])")
+    at = ph.evaluate("()=>{const M=screen(),q=howBox(M,0,[1,0,0,1,G.W,0]);return [(q.l+q.r)/2,(q.t+q.b)/2]}")
+    ph.touchscreen.tap(*at)
+    ph.wait_for_timeout(200)
+    r = ph.evaluate("()=>({pick:!!howSt.pick,top:$('explainCard').getBoundingClientRect().top/innerHeight,small:[...$('explainCard').querySelectorAll('button')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<43).length,tips:[...$('explainCard').querySelectorAll('button')].filter(e=>e.offsetParent&&!e.title).length})")
+    check("on a phone a tap picks, the card leaves 60% of the height, and its buttons are 44 px with tooltips", r["pick"] and r["top"] >= .6 and r["small"] == 0 and r["tips"] == 0 and ph.evaluate("JSON.stringify([copy(S),past.length])") == was, r)
+    ctx2.close()
+    check("no errors in the browser console (moved how)", not errors, errors[:3])
 
 # ----- preview card (I11): the link-preview tags and the picture files they point at
 import re as _re

@@ -177,7 +177,7 @@ function draw(hoverOnly){
   }
   const spv=spiralOn();
   if(!hit){
-    if(!spv)render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides,morph:$('morph').checked,single});
+    if(!spv)render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides&&!howSt,morph:$('morph').checked,single});
     else if(!spiralScene(W,H,dpr))return;
     if(key){  // a pointing frame: keep this scene for the next one
       if(!sceneCv)sceneCv=document.createElement('canvas');
@@ -197,6 +197,7 @@ function draw(hoverOnly){
     }
   }
   if(!spv&&lasso&&lasso.length){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();lasso.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
+  if(howSt&&!spv){$('cBar').hidden=true;howDraw(ctx,M);return;}   // 43: "Moved how?" shows its own marks and no others
   // pointing at an edge with Push, Grow or Carve shows the edge it must match, turning points and mirrors
   spdRefTmp=spdHoverRef();   // (the disc: the marks that follow the pointer are drawn at the places nearest to it, 07a)
   if(hover&&guides&&!drag&&!lassoOn&&!spaceHeld&&SCULPT[tool]&&tool!=='curve'&&!$('morph').checked)drawMatches(ctx,M,hover);

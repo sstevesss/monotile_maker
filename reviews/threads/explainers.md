@@ -20,3 +20,11 @@ Your files: `42-explain.js`, `11b2-push-arrows.js`, the parts of `17-interface.j
 Rules: build `src/` then `python build.py`, commit `index.html` with it; commit locally on your branch only, never push, never touch `main` or other worktrees. Run only the check parts for what you changed, never all of `check.py`: four sessions share this computer. If a check run changes `reviews/shots/spiral-25-phone-upright-after-touches.png`, restore it. Do not edit `HANDOVER.md`, `README.md` or `ROADMAP.md` (the main session does); notes go in `CODE-NOTES.md` under your phase only. Stop only processes you started.
 
 Done looks like: a branch with the jobs committed, your parts passing, and a final report in plain words: what the owner will see, exact steps to try it, numbers, what is not tested, what is weak, and any choice that is the owner's.
+
+## Finished 2026-12-30, except one timing
+All five jobs are done; de Bruijn's two papers were read and he is credited under "builds on" (page and README). Left for the main session:
+1. Drag timing old against new with nothing else running: `tests/bench_real.py gpu`, p95 under 16 ms. The computer stayed at 100% here, so it was not measured.
+2. Seen by the testers, older than this phase or outside it: the heading and X of the Repeat window scroll away; opening the Two tiles tab at once changes
+   the design (kept, but the way back is easy to miss); on Curved > Ball the top of the ball sits under the bars; little tabs flash while a mirror side is pushed;
+   no "?" in the phones' top bar (it is in the menu).
+3. The disc keeps one arrow (a second one was wrong for 30 of 150 presses).
