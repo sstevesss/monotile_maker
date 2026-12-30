@@ -5000,11 +5000,13 @@ function solidPlace(p,f,q){
   for(const t of solidMesh(p))if(t.f===f){const w=solidBary(...t.L,...q),m=Math.min(...w);if(m>=bm){bm=m;best={t,w};}}
   return best&&{t:best.t,x:[0,1,2].map(i=>best.w[0]*best.t.P[0][i]+best.w[1]*best.t.P[1][i]+best.w[2]*best.t.P[2][i])};
 }
+// a place found earlier, if it was found on the solid shown now: faces are numbered anew on another solid, size or pattern
+const solidLive=(p,o)=>o&&o.p===p.at?o:null;
 // where marks and windows are reckoned from: the thing in hand, else the drag, else (null) the face under the pointer
 function solidFromWhere(p){
   if(solid.org)return solid.org;
   const h=solidHeld();if(h&&isFinite(h[0]+h[1]))return solidPin(p,h);
-  return solidCharted()&&solid.chart.last?solid.chart:null;
+  const c=solidCharted()?solidLive(p,solid.chart):null;return c&&c.last?c:null;
 }
 // (08e, 08l, 11c, 17d: spNear) the pointer's point g in the places nearest ref
 function solidNear(g,ref){
@@ -5016,7 +5018,7 @@ function solidNear(g,ref){
 const solidDrawing=()=>!!drag&&drag.kind!=='pan';
 // a press on the solid: the drag's places are those of the face pressed (Corners keep theirs from click to click)
 function solidBegin(at){
-  if(corners&&solid.chart)return;
+  if(corners&&solidLive(solidPlan(),solid.chart))return;
   solid.lift=false;solid.at=at;
   const P=spPar(),h=P.solid?solidHit(P,...at):null,p=P.solid?solidPlan():null,held=h&&solidHeld(),o=held?solidPin(p,held):null;
   solid.chart=o?{f:o.f,M:o.M,last:o.last,p:p.at}:h?{f:h.tri.t.f,M:I,last:null,p:p.at}:null;   // (a press with something in hand: in the places of that)
@@ -5289,7 +5291,7 @@ function solidRing(path,g,M,det,r){
   const p=solidPlan(),s=solidShape(p.base),half=s.F.filter(F=>F.includes(0)).length*(p.n===3?Math.PI/3:Math.PI/2)/2,flat=(a,b)=>[M.a*(a[0]-b[0])+M.c*(a[1]-b[1]),M.b*(a[0]-b[0])+M.d*(a[1]-b[1])],
     behind=pt=>{if(!solid.org)return false;const o=solid.org,e=solidWalk(p,o,pt);
       return [e,o].some(k=>p.ch[k.f].some(c=>{const v=ap(k.M,...c),a=flat(g,v),b=flat(pt,v);return Math.abs(Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1]))>half+1e-3;}));};
-  let last=null;const c=drag&&solid.chart?solid.chart:solid.seen;solid.org=c&&c.last?{...c}:null;   // (reckoned from the pointer, not from a thing in hand)
+  let last=null;const c=solidLive(p,drag&&solid.chart?solid.chart:solid.seen);solid.org=c&&c.last?{...c}:null;   // (reckoned from the pointer, not from a thing in hand)
   try{for(let i=0;i<=64;i++){const t=i*Math.PI/32,x=r*Math.cos(t),y=r*Math.sin(t),pt=[g[0]+(M.d*x-M.c*y)/det,g[1]+(-M.b*x+M.a*y)/det],q=spiralFrom(...pt);
     if(q.far||behind(pt)){last=null;continue;}if(last&&Math.hypot(q[0]-last[0],q[1]-last[1])<Math.max(12,r*0.3))path.lineTo(q[0],q[1]);else path.moveTo(q[0],q[1]);last=q;}}finally{solid.org=null;}
 }
@@ -5316,7 +5318,7 @@ function solidOverlay(c,W,H){
   if(tool==='paint'){
     if(!busy)gradHandles(c,M);
     if(paintTool==='select'&&!busy)selDraw(c,M);
-    if(objHover){toGrid(...viewMid());solid.org={...solid.seen};try{objDraw(c,M);}finally{solid.org=null;}}   // (the copy nearest the middle)
+    if(objHover){toGrid(...viewMid());solid.org=solidLive(solidPlan(),solid.seen);try{objDraw(c,M);}finally{solid.org=null;}}   // (the copy nearest the middle)
   }
   if(corners)cornersDraw(c,M);
   if(textEdit)textOverlay(c,{...M,...M.tilt});

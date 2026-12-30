@@ -12876,6 +12876,32 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
           a["torn"] and all(isinstance(v, (int, float)) for q in a["c"] for v in q) and a["i"] >= 0 and not a["outside"] and abs(b2["w"] / a["w"] - 0.7) < 0.05 and page.evaluate("spiral.o.join()") == turn0 and design() == d0, [a, b2])
     page.set_viewport_size(seen)
     page.wait_for_timeout(150)
+    # another solid while the pointer was last on a face the new one does not have (owner, 2026-12-30: the tetrahedron stood still after the cube)
+    still, swaps = [], 0
+    for sym, ids in (("p4", ["cube", "tetra"]), ("p6", ["icosa", "tetra", "octa", "dodeca"])):
+        page.evaluate("s=>{sel=null;$('sym').value=s;$('sym').onchange();spKind('solid');redraw();}", sym)
+        for hand in ("push", "carve", "curve", "pencil", "select", "erase", "fill"):
+            page.evaluate("t=>{if(['push','carve','curve'].includes(t))setTool(t);else{setTool('paint');setPaintTool(t);}}", hand)
+            for was in ids:
+                for now in ids:
+                    if was == now:
+                        continue
+                    page.evaluate("id=>{solidPick(id);spiralSync();redraw();}", was)
+                    page.wait_for_timeout(20)
+                    # the pointer rests on the face with the highest number in sight
+                    q = page.evaluate("()=>{const P=spPar(),r=cv.getBoundingClientRect(),f=solidFront(P).map(q=>q.t).sort((a,b)=>b.f-a.f)[0],m=[0,1,2].map(i=>(f.P[0][i]+f.P[1][i]+f.P[2][i])/3),v=solidView(P.O,m);return [r.left+P.mx+v[0]*P.sc,r.top+P.my+v[1]*P.sc]}")
+                    page.mouse.move(*q)
+                    page.wait_for_timeout(20)
+                    page.evaluate("id=>{solidPick(id);spiralSync();redraw();}", now)
+                    n0, o0 = len(errors), page.evaluate("spiral.o.join()")
+                    page.evaluate("()=>{const P=spPar(),r=cv.getBoundingClientRect(),x=r.left+P.mx-P.sc*1.15,y=r.top+P.my;for(const [t,dx] of [['pointerdown',0],['pointermove',15],['pointermove',30]])cv.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:1,pointerType:'mouse',button:1,buttons:4,clientX:x+dx,clientY:y+dx/3}));}")
+                    page.wait_for_timeout(40)
+                    ok = page.evaluate("o=>spiral.o.join()!==o&&solid.tex.key[solid.tex.key.length-1]===solidPlan()", o0)
+                    page.evaluate("()=>cv.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1,pointerType:'mouse',button:1,buttons:0,clientX:400,clientY:400}))")
+                    swaps += 1
+                    if not ok or len(errors) > n0:
+                        still.append([hand, was, now, ok, errors[n0:n0 + 1]])
+    check(f"solid view, things in hand: {swaps} changes of solid with a tool in hand and the pointer last on the old one: the new one turns, no errors", swaps == 98 and not still, [swaps, still[:4], len(still)])
     check("no errors in the browser console (solid view, things in hand)", not errors, errors[:3])
 
     # ----- solid view, kept, saved and shown (phase 23): kept on the device and in the design, read strictly, ignored by the page before it; the saved picture equals the screen; the bar, greyed shapes, the line and its button; phones
