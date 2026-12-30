@@ -335,10 +335,11 @@ function solidLabel(p,f,s,g){
 }
 // render's tint for face f: M takes the lattice to a picture w x h
 function solidTint(p,f,M,w,h){
-  const known=new Map();
+  // the colour numbers are kept with the plan: it stands still while a tool draws, and looking them up again was most of a frame
+  const known=new Map(),labels=(p.labels||(p.labels=p.ch.map(()=>new Map())))[f];
   return (s,g)=>{
     const k=tileKey(s,g);let ink=known.get(k);if(ink)return ink;
-    const l=solidLabel(p,f,s,g);
+    let l=labels.get(k);if(l===undefined)labels.set(k,l=solidLabel(p,f,s,g));
     if(l>=0)ink=solidInk(s,p.col[l]);
     else{
       // only a miss if the copy reaches the face or its 8 px margin
@@ -663,7 +664,8 @@ function solidGL(){
     const vao=gl.createVertexArray(),buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
     [['aPos',0],['aNormal',3],['aTex',6]].forEach(([n,off])=>{const l=gl.getAttribLocation(pr,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,36,off*4);});
     c.addEventListener('webglcontextlost',e=>{e.preventDefault();solid.gl=null;solid.tex=null;if(spiralOn()){spiralOff();say('The graphics card let go of the Curved view, so the flat view is back.');}});
-    return solid.gl={c,gl,pr,U,vao,buf,an:gl.getExtension('EXT_texture_filter_anisotropic')};
+    const an=gl.getExtension('EXT_texture_filter_anisotropic');
+    return solid.gl={c,gl,pr,U,vao,buf,an,most:an?Math.min(16,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1};   // (asked once: an answer makes the page wait for the graphics card)
   }catch(err){spFailed=true;return null;}
 }
 // the face pictures as layers of one texture: paint(cvs, f) draws face f
@@ -672,13 +674,24 @@ function solidTexture(g,p,px,opts,dpr,only,into){
   const gl=g.gl,[w,h]=solidSizeOf(p,px),nf=p.ch.length,cvs=document.createElement('canvas'),tex=into||gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D_ARRAY,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
   if(!into)gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.floor(Math.log2(Math.max(w,h)))+1,gl.RGBA8,w,h,nf);
-  for(let f=0;f<nf;f++){if(only&&!only.has(f))continue;solidPaintFace(cvs,p,f,px,opts,dpr);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,f,w,h,1,gl.RGBA,gl.UNSIGNED_BYTE,cvs);}
+  for(let f=0;f<nf;f++){if(only&&!only.has(f))continue;solidPaintFace(cvs,p,f,px,opts,dpr);solidUpload(g,tex,cvs,f,w,h);}
   if(!only)gl.generateMipmap(gl.TEXTURE_2D_ARRAY);   // (while drawing the pictures are about the size of the faces: none needed)
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,only?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  if(g.an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,g.an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(g.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  if(g.an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,g.an.TEXTURE_MAX_ANISOTROPY_EXT,g.most);
   cvs.width=cvs.height=1;
   return {tex,px,w,h,p};
+}
+// canvas cvs into layer f of texture tex. By way of a plain texture: from a canvas straight into a layer the browser fetches the picture
+// from the graphics card and sends it back (about 2 ms a face), into a plain texture it is copied there, and so is the step to the layer
+function solidUpload(g,tex,cvs,f,w,h){
+  const gl=g.gl;let u=g.step;
+  if(!u)u=g.step={t:gl.createTexture(),fb:gl.createFramebuffer(),w:0,h:0};
+  gl.bindTexture(gl.TEXTURE_2D,u.t);
+  if(u.w!==w||u.h!==h){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);u.w=w;u.h=h;}
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,cvs);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,u.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,u.t,0);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY,tex);gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,f,0,0,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
 }
 // draw the solid: view P, the canvas w x h pixels (dpr of them to a unit of P), the piece of the picture that starts at ox, oy
 function solidDraw(g,t,P,w,h,dpr,ox,oy){
