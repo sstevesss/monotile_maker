@@ -19,3 +19,10 @@ Your files: `src/js/07c-solid.js`, the solid parts of `07b-spiral.js`, and small
 Rules: build `src/` then `python build.py`, commit `index.html` with it; commit locally on your branch only, never push, never touch `main` or other worktrees. Run only the check parts for what you changed (`python tests/check.py word`), never all of it: four sessions share this computer, so also re-run a failing timing check alone before believing it. If a check run changes `reviews/shots/spiral-25-phone-upright-after-touches.png`, restore it. Do not edit `HANDOVER.md`, `README.md` or `ROADMAP.md` (the main session does); put notes in `CODE-NOTES.md` under your phase only. Credit rule: "builds on" only for a source really read and used. Stop only processes you started.
 
 Done looks like: a branch with all four jobs committed, your parts passing, and a final report in plain words: what the owner will see, exact steps to try it, numbers, what is not tested, what is weak, and any choice that is the owner's.
+
+## Paused 2026-12-30 (5-hour limit): what is left
+Jobs 1, 2 and 3 are done and committed; the check parts for them pass.
+1. Job 4, the picky look: the sub-agent was stopped before it reported. Run it afresh (computer 1280x800, phones 390x844 and 844x390, changes nothing), then one fix pass, build, `python tests/check.py "solid view"`, commit.
+2. Known weak already: a selection box or photo reaching past a corner of the solid is drawn broken; on a computer the Words window covers part of the solid.
+3. Final report, with the owner's choices: a glide after a swipe, the same rolling for the Ball, the pace of rolling (`SOLID_ROLL`).
+4. For a later session, outside this brief: `07b-spiral.js` line 510 (the Ball) also asks the graphics card for its smoothing limit each time it makes its picture; the solid lost 6 ms a frame that way.
