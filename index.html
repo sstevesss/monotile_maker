@@ -6691,7 +6691,7 @@ const straightOn=()=>$('straighten').checked;
 function holdWatch(g){
   if(!straightOn()||(paintTool!=='pencil'&&paintTool!=='erase')||!drag.art)return;
   const at=P(drag.M,...g),h=drag.hold;
-  if(h&&Math.hypot(at[0]-h.at[0],at[1]-h.at[1])<HOLD_PX)return;
+  if(h&&Math.hypot(at[0]-h.at[0],at[1]-h.at[1])<HOLD_PX){h.g=g;return;}   // (a small creep still counts as held, but the line ends where the pointer is now)
   clearTimeout(drag.holdT);const d=drag;drag.hold={at,g};
   drag.holdT=setTimeout(()=>{
     if(drag!==d||!d.art||d.straight||!straightOn()||!straighten())return;   // the switch (or its key) may have gone off since

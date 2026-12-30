@@ -7856,6 +7856,12 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
           bar == ["Draw", True] and ln["k"] == "line" and ln["n"] == 2 and math.dist(ln["a"], wob[0]) < 2 and math.dist(ln["b"], wob[-1]) < 2
           and steps == 1 and ln2["n"] == 2 and math.dist(ln2["b"], (430, 400)) < 2, [bar, ln, steps, ln2])
 
+    # the pointer creeps on a few pixels as it comes to rest: the line ends where it stopped, not where the hold began
+    creep = wob + [(wob[-1][0] + 1.5, wob[-1][1]), (wob[-1][0] + 3, wob[-1][1]), (wob[-1][0] + 4, wob[-1][1])]
+    hold_stroke(creep)
+    page.mouse.up()
+    ln3 = page.evaluate(LAST)
+    check("P8: a line straightened after a small creep ends at the pointer", ln3["n"] == 2 and math.dist(ln3["b"], creep[-1]) < 1, ln3)
     # a rough circle that ends where it started becomes a circle (nearly round) or an ellipse
     def ring(cx, cy, rx, ry, n=36, noise=4):
         return [(cx + (rx + (noise if i % 3 == 0 else -noise / 2)) * math.cos(2 * math.pi * i / n),
