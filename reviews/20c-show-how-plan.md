@@ -48,3 +48,11 @@ Owner, word for word: "maybe a tasteful semi-opaque arrows is on the tile initia
 6. **Length.** Whole show 7 to 12 s: take the time from the present fast part and pauses, not from the slow moves.
 7. Reduced motion: the arrows are there with the copies, and the squiggle fades in whole.
 8. Speed as before: p95 of the drawing under 16 ms on Cats and Neon at 1280x800 without a graphics card. Keep arrows and strokes as one path for all copies, or a picture made once, not a path per copy per frame.
+
+## Third part: a mitten, and an ending that ends (owner, 2026-12-30, after trying it)
+Owner, word for word: "i like it but i think we need a different symbol that shows the direction and chirality, because the arrow makes me think the tile is going to rotate clockwise then it doesnt. also, the brush stroke at the end shouldnt linger (i know its likely because the little popup at the bottom appears prompting the user to interact with it, i dont think that should be a thing, just get rid of it)"
+
+1. **Mitten instead of the bent arrow**: fingers up, thumb to the right. Chosen from six drawn side by side (foot, mitten, hand, flag, R, shoe): it reads at 30 px, shows left and right at a glance and says nothing about moving. The open hand is the Pan tool's picture; a foot says walking.
+2. **It ends by itself.** Squiggle finished, held about 0.7 s, fades in about 0.5 s together with the words; then the view eases back if the show moved it, and everything is as before. No finished state, no Again, no "Why?", no cross: the words are a plain caption that takes no presses.
+3. During the show Esc, "?" or a press on the drawing ends it, as now. After it there is nothing to close, so every press is an ordinary one.
+4. **The cards** keep a door of their own: a row in the "..." menu and the phones' menu, and a search command: "Why does it work?" (opens `explainFor()`). "Show me" on the cards stays.
