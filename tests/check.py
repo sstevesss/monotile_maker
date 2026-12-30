@@ -16783,6 +16783,8 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         page.wait_for_timeout(100)
         was = page.evaluate(KEEP)
         page.click("#explainBtn")
+        page.evaluate("showSeek(99)")
+        page.click("#showWhy")
         page.wait_for_timeout(120)
         got = page.evaluate(SEEN)
         want = kind or page.evaluate("explainFor()")
@@ -16849,10 +16851,11 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.click("#exClose")
     page.click("#menuBtn")
     page.click("[data-menu=explain]")
-    a = page.evaluate(SEEN)
-    page.evaluate("()=>{explainClose(false);cmdRun(cmdById.get('explain'))}")
-    b = page.evaluate(SEEN)
-    check("the menu row and the command open it", a["on"] and b["on"], [a, b])
+    a = page.evaluate("!!showSt")
+    page.evaluate("()=>{showStop();cmdRun(cmdById.get('explain'))}")
+    b = page.evaluate("!!showSt")
+    page.evaluate("()=>{showStop();explainOpen()}")
+    check("the menu row and the command start the show", a and b, [a, b])
     # drawing goes on beside it
     was = page.evaluate("JSON.stringify([S.s,S.h])")
     at = page.evaluate("()=>{const M=screen(),p=P(M,S.N/2,0),r=cv.getBoundingClientRect();return [p[0]+r.left,p[1]+r.top]}")
@@ -16893,6 +16896,8 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.evaluate("$('hello').hidden=true")
     page.click("#moreBtn")
     page.click("#more [data-cmd=explain]")
+    page.evaluate("showSeek(99)")
+    page.click("#showWhy")
     page.wait_for_timeout(300)
     r = page.evaluate("()=>{const r=$('explainCard').getBoundingClientRect();return {l:r.left,w:r.width,top:r.top,b:r.bottom,small:[...$('explainCard').querySelectorAll('button,summary')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<43).length,tips:[...$('explainCard').querySelectorAll('button,summary')].filter(e=>!e.title).length,on:!$('explainCard').hidden}}")
     check("on a phone it opens from Menu as a sheet leaving half the drawing, with 44 px targets and tooltips", r["on"] and r["l"] == 0 and r["w"] == 390 and r["top"] >= 421 and r["b"] <= 845 and r["small"] == 0 and r["tips"] == 0, r)
@@ -16900,6 +16905,211 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("Close closes it", page.evaluate("$('explainCard').hidden"))
     page.set_viewport_size({"width": 1280, "height": 800})
     check("no errors in the browser console (explainers)", not errors, errors[:3])
+
+    # ----- show how (phase 20c): "?" plays the pattern being made: copies of the own tile travel to the other places; nothing of the design is touched
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(500)
+    page.evaluate("$('hello').hidden=true")
+    # every kind of repeat: every slow move ends on its copy, the words fit the map, and the show ends by itself in 7 to 11 s (the clock is driven)
+    HOW = """()=>{showStart();if(!showSt)return null;cancelAnimationFrame(showSt.raf);showSeek(.7);const st=showSt,o=st.geo.o,M=st.geo.M,det=M.a*M.d-M.b*M.c,bad=[];
+      const back=([x,y])=>[(M.d*(x-M.e)-M.c*(y-M.f))/det,(-M.b*(x-M.e)+M.a*(y-M.f))/det];let off=0;
+      for(const b of st.plan.beats){const mv=showMove(b.g),n=mv.legs.length,g=b.g;
+        for(const p of o.loops.all){const got=back(showAt(mv,n-1,1,...p)),want=ap(g,...back(p));off=Math.max(off,Math.hypot(got[0]-want[0],got[1]-want[1]));}
+        const flipped=g[0]*g[3]-g[1]*g[2]<0,slid=g[0]===1&&!g[1]&&!g[2]&&g[3]===1,g2=comp(g,g),twice=g2.every((v,i)=>v===I[i]),words=mv.legs.map(l=>l.type).join();
+        const ok=slid?words==='slide':flipped?words===(twice?'flip':'flip,slide'):words==='turn'||words==='slide,turn';
+        if(!ok)bad.push([g,words]);
+        const u=showPose(mv,.6);st.t=b.t0+b.d*.5;draw(true);showSay();const said=$('showWords').textContent;
+        if(said!==mv.legs.map(l=>l.type).join(', then ')||$('showWords').querySelectorAll('b').length!==1)bad.push(['words',said,words]);}
+      const beats=st.plan.beats.length,total=st.plan.total,copies=st.plan.beats.length+st.plan.flights.length+st.plan.ripple.length,all=showCopies(M,o).length;
+      st.t=0;st.last=null;st.paused=false;let now=0;while(showSt===st&&st.playing&&now<20000){showTick(now);now+=50;}
+      const done=st.done,took=(now-50)/1000,pill=!$('showAgain').hidden&&!$('showWhy').hidden&&$('showWords').textContent;showStop();
+      return {beats,total,took,off,bad:bad.slice(0,3),done,copies,all,pill};}"""
+    KEEPS = "JSON.stringify([S.s,S.h,S.art.length,S.sym,past.length,future.length,val('zoom'),panX,panY,val('rot'),single,!!spiral.on,$('morph').checked])"
+    # (the autosave without its time stamps)
+    SAVE = "(()=>{const o=JSON.parse(localStorage.getItem('monotile')||'{}');if(o.meta){delete o.meta.created;delete o.meta.saved}return JSON.stringify(o)})()"
+    kinds = page.evaluate("[...$('sym').options].map(o=>o.value)") + ["p111", "p1a1", "p1m1", "p112", "p2mg", "p11m", "p2mm"]
+    worst, short, long_ = 0, 99, 0
+    failed = []
+    for sym in kinds:
+        page.evaluate("s=>{showStop();if(/^p(111|1a1|1m1|112|2mg|11m|2mm)$/.test(s))symChange(s,1);else pickRepeat(s);}", sym)
+        page.wait_for_timeout(60)
+        r = page.evaluate(HOW)
+        if not r or r["bad"] or r["off"] > .01 or not r["done"] or not 7 <= r["total"] <= 11 or not 7 <= r["took"] <= 11.1 or r["beats"] < 1 or r["beats"] > 5 or r["copies"] != r["all"] or r["pill"] != "...and so on, for ever.":
+            failed.append([sym, r])
+        else:
+            worst, short, long_ = max(worst, r["off"]), min(short, r["total"]), max(long_, r["total"])
+    check(f"all {len(kinds)} kinds: every slow move ends on its copy (worst {worst:.1e} lattice units), its words fit the map, every copy on screen is reached, and it ends by itself after {short:.2f} to {long_:.2f} s", not failed, failed[:4])
+    PUSH = "()=>{const V=screen(),N=S.N;for(const [f,t] of [[[N*.5,0],[N*.66,-N*.2]],[[N,N*.55],[N*1.25,N*.5]]])push(f,t,copy(S),pushRadius(V),V);tidy();cache=null;refresh();draw();}"
+    TILE = "()=>{for(let i=0;i<3;i++){const p=showOwn(screen()).size;if(p<60||p>220){setSlider('zoom',val('zoom')*140/p);}}draw();}"
+    for sym in ("p1", "p4", "pg", "p6"):
+        page.evaluate("s=>{showStop();pickRepeat(s);setSlider('zoom',100);panX=panY=0}", sym)
+        page.evaluate(PUSH)
+        page.evaluate(TILE)
+        page.wait_for_timeout(900)
+        was, saved, pic = page.evaluate(KEEPS), page.evaluate(SAVE), page.evaluate("cv.toDataURL()")
+        page.click("#explainBtn")
+        page.wait_for_timeout(700)
+        kept = page.evaluate("[!showSt.moved,val('zoom')]")
+        last = page.evaluate("""()=>{const A=()=>ctx.getImageData(0,0,cv.width,cv.height).data;showSeek(showSt.plan.total-1e-4);const a=A();showSeek(99);draw();const b=A();let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>24)n++;return n/(a.length/4);}""")
+        same_ = page.evaluate("p=>cv.toDataURL()===p", pic)
+        page.click("#showClose")
+        page.wait_for_timeout(900)
+        check(f"{sym}: a tile of a good size keeps the person's view; the last frame has no jump to the ordinary picture; the end is that picture pixel for pixel; design, Undo, autosave and view are unchanged",
+              kept[0] and last < .002 and same_ and page.evaluate(KEEPS) == was and page.evaluate(SAVE) == saved, (kept, last, same_, page.evaluate(KEEPS) == was, page.evaluate(SAVE) == saved))
+    # a tile that is too big: the view moves for the show and comes back
+    page.evaluate("s=>{showStop();pickRepeat('p4');setSlider('zoom',260);panX=40;panY=-30}", "p4")
+    page.evaluate(PUSH)
+    page.wait_for_timeout(900)
+    was, saved = page.evaluate(KEEPS), page.evaluate(SAVE)
+    page.click("#explainBtn")
+    page.wait_for_timeout(900)
+    got = page.evaluate("[showSt.moved,showOwn(screen()).size,showSt.plan.beats.every(b=>{const c=showCopies(screen(),showOwn(screen())).find(c=>same(c.g,b.g));return c&&showIn(c.box,showFree())})]")
+    page.evaluate("showSeek(99)")
+    page.wait_for_timeout(700)
+    after = page.evaluate(KEEPS)
+    check("a tile too big to show is made 60 to 220 px with the places it goes in the open, and the view comes back at the end", got[0] and 60 <= got[1] <= 221 and got[2] and after == was, (got, after == was))
+    page.evaluate("showStop()")
+    page.wait_for_timeout(900)
+    check("and the saved copy is as it was", page.evaluate(SAVE) == saved)
+    # ways to end it
+    page.evaluate("()=>{showStop();pickRepeat('p4');setSlider('zoom',100);panX=panY=0}")
+    page.evaluate(PUSH)
+    page.click("#explainBtn")
+    page.wait_for_timeout(300)
+    page.keyboard.press("Escape")
+    check("Esc ends it", page.evaluate("!showSt&&$('showPill').hidden"))
+    page.click("#explainBtn")
+    page.click("#explainBtn")
+    check("pressing ? during it ends it", page.evaluate("!showSt&&$('showPill').hidden"))
+    for name, setup in (("Push", "setTool('push')"), ("Pencil", "setTool('paint');setPaintTool('pencil')")):
+        for when in ("during", "after"):
+            page.evaluate(f"()=>{{showStop();{setup};showStart()}}")
+            page.wait_for_timeout(200)
+            if when == "after":
+                page.evaluate("showSeek(99)")
+                page.wait_for_timeout(200)
+            was = page.evaluate("JSON.stringify([S.s,S.h,S.art.length,past.length])")
+            page.mouse.move(560, 420)
+            page.mouse.down()
+            for i in range(1, 7):
+                page.mouse.move(560 + 15 * i, 420 + 9 * i)
+            page.mouse.up()
+            page.wait_for_timeout(150)
+            check(f"a press on the drawing {when} the show, with {name} in hand, ends it and draws, pushes and selects nothing", page.evaluate("JSON.stringify([S.s,S.h,S.art.length,past.length])") == was and page.evaluate("!showSt&&!drag&&!sel"))
+    page.mouse.move(600, 430)
+    page.mouse.down()
+    page.mouse.move(660, 450, steps=5)
+    page.mouse.up()
+    check("the next press works as ever", page.evaluate("S.art.length") > 0)
+    page.evaluate("showStart()")
+    page.mouse.click(600, 430)
+    page.mouse.move(640, 460)
+    page.wait_for_timeout(150)
+    check("after the press that ended it, the pointer is followed again at once", page.evaluate("!!hover&&!showSt"))
+    page.evaluate("showStart()")
+    page.keyboard.press("o")
+    page.wait_for_timeout(400)
+    check("a change of view ends it", page.evaluate("!showSt&&single"))
+    page.evaluate("setView(false)")
+    for name, act in (("Undo", "undo()"), ("a repeat change", "pickRepeat('p6')"), ("a window opening", "readOpen()"), ("the Repeat menu", "$('repeatBtn').click()"), ("a tour", "tourStart(true)")):
+        page.evaluate("()=>{showStop();showStart()}")
+        page.wait_for_timeout(200)
+        page.evaluate(act)
+        page.wait_for_timeout(500)
+        check(f"{name} ends it", page.evaluate("!showSt&&$('showPill').hidden"), page.evaluate("!!showSt"))
+        page.evaluate("()=>{if($('readWin').open)$('readWin').close();popsClose();if(tour)tourEnd();setTool('push')}")
+    # two tiles travel together; a strip; One tile view, the curved view and Morph are put back
+    page.evaluate("()=>{symChange('p1',2);setSlider('zoom',80)}")
+    page.evaluate("showStart();showSeek(.7)")
+    got = page.evaluate("[showSt.geo.o.loops.length>=2,new Set(showSt.plan.beats.map(b=>b.g.join())).size===showSt.plan.beats.length]")
+    check("two tiles travel as one", got == [True, True], got)
+    page.evaluate("()=>{showStop();symChange('p111',1)}")
+    page.evaluate("showStart();showSeek(.7)")
+    got = page.evaluate("[showSt.plan.beats.length,showSt.plan.beats.concat(showSt.plan.flights,showSt.plan.ripple).every(b=>b.g[5]%G.H===0&&Math.abs(b.g[5])<G.H)]")
+    check("a strip: only the shown row is shown being made", got[0] >= 1 and got[1], got)
+    page.evaluate("showStop()")
+    for name, set_, test in (("One tile view", "setView(true)", "single"), ("the curved view", "spiralSet(true)", "spiral.on"), ("Morph", "$('morph').checked=true;redraw()", "$('morph').checked")):
+        page.evaluate("()=>{showStop();spiralSet(false);setView(false);$('morph').checked=false;pickRepeat('p4');setSlider('zoom',100);panX=panY=0;draw()}")
+        page.evaluate(f"()=>{{{set_};viewSync();draw()}}")
+        page.wait_for_timeout(900)
+        was = page.evaluate(KEEPS)
+        page.click("#explainBtn")
+        flat = page.evaluate("!single&&!spiral.on&&!$('morph').checked")
+        page.evaluate("showSeek(99)")
+        page.wait_for_timeout(300)
+        back = page.evaluate(test)
+        page.evaluate("showStop()")
+        check(f"{name}: flat and whole while it plays, then as it was", flat and back and page.evaluate(KEEPS) == was, (flat, back, page.evaluate(KEEPS), was))
+        page.click("#explainBtn")
+        page.wait_for_timeout(200)
+        page.keyboard.press("Escape")
+        check(f"{name}: also put back when ended early", page.evaluate(KEEPS) == was, page.evaluate(KEEPS))
+    page.evaluate("()=>{spiralSet(false);setView(false);$('morph').checked=false;pickRepeat('p4')}")
+    page.click("#explainBtn")
+    page.evaluate("showSeek(99)")
+    page.click("#showAgain")
+    again = page.evaluate("showSt.playing&&showSt.t<1")
+    page.evaluate("showSeek(99)")
+    page.click("#showWhy")
+    check("Again plays it over, and Why? opens the card", again and page.evaluate("!showSt&&!$('explainCard').hidden&&exSt.kind===explainFor()"))
+    page.click("#exShowMe")
+    check("the card's Show me puts the card away and plays", page.evaluate("!!showSt&&showSt.playing&&$('explainCard').hidden"))
+    page.evaluate("showStop()")
+    page.evaluate("()=>{spiralSet(true);spKind('ball');spiralSync();redraw()}")
+    page.wait_for_timeout(300)
+    page.click("#explainBtn")
+    got = page.evaluate("[!!showSt,exSt.kind,$('exShowMe').hidden]")
+    check("the Ball opens the card at once, without Show me", got == [False, "ball", True], got)
+    page.evaluate("()=>{explainClose(false);spiralSet(false);aper.enter()}")
+    page.wait_for_timeout(300)
+    page.click("#explainBtn")
+    got = page.evaluate("[!!showSt,exSt.kind,$('exShowMe').hidden]")
+    check("never-repeating tiles open the card at once, without Show me", got == [False, "never", True], got)
+    page.evaluate("()=>{explainClose(false);aper.leave()}")
+    page.wait_for_timeout(300)
+    # less motion: no travel, the copies fade in one kind at a time with the same words
+    page.emulate_media(reduced_motion="reduce")
+    page.evaluate("()=>{pickRepeat('pg');setSlider('zoom',100);panX=panY=0}")
+    page.evaluate("showStart()")
+    got = page.evaluate("""()=>{const out=[];for(const b of showSt.plan.beats){showSeek(b.t0+b.d*.9);out.push([$('showWords').textContent,(showSt.geo.done.get(b.g.join())||0)]);}let drawn=0;const d=ctx.drawImage.bind(ctx);ctx.drawImage=(...a)=>{if(a[0]===showSt.sprite)drawn++;d(...a);};showSeek(showSt.plan.beats[0].t0+.5);ctx.drawImage=d;return {out,drawn};}""")
+    check("with less motion nothing travels; the copies come in kind by kind with their words", got["drawn"] == 0 and len(got["out"]) >= 2 and all(o[1] == 1 and o[0] for o in got["out"]), got)
+    page.evaluate("showStop()")
+    page.emulate_media(reduced_motion="no-preference")
+    # speed: p6m with paint, frames all through the show (a pixel is read back so the drawing really happens)
+    page.evaluate("()=>{useStarter(STARTERS.find(s=>s.name==='Neon'))}")
+    page.wait_for_timeout(1500)
+    page.evaluate("showStart()")
+    took = page.evaluate("""()=>{showSeek(.7);const T=showSt.plan.total,list=[];for(let t=.7;t<T-.02;t+=1/30){const a=performance.now();showSt.t=t;draw(true);ctx.getImageData(5,5,1,1);list.push(performance.now()-a);}list.sort((a,b)=>a-b);
+      return {n:list.length,med:list[list.length>>1],p95:list[Math.floor(list.length*.95)],max:list[list.length-1]};}""")
+    print(f"   show how, painted p6m: {took['n']} frames, median {took['med']:.1f} ms, p95 {took['p95']:.1f} ms, worst {took['max']:.1f} ms")
+    check("frames during the show on painted p6m: p95 under 16 ms", took["p95"] < 16, took)
+    page.evaluate("showStop()")
+    for w, h in ((390, 844), (844, 390), (360, 640)):
+        ctx3 = page.context.browser.new_context(viewport={"width": w, "height": h}, has_touch=True, is_mobile=True)
+        ph = ctx3.new_page()
+        ph.on("pageerror", lambda e: errors.append(str(e)))
+        ph.goto(page.url)
+        ph.wait_for_timeout(700)
+        ph.evaluate("$('hello').hidden=true;showStart()")
+        PILL = """()=>{const q=$('showPill').getBoundingClientRect(),hit=['phoneBar','strip','sculptBar','paintBar','viewPill','undoPill','topLeft','topRight','paintTools'].filter(id=>{const e=$(id);if(!e||!e.getClientRects().length||getComputedStyle(e).visibility==='hidden')return false;const r=e.getBoundingClientRect();return r.width>0&&r.left<q.right-1&&r.right>q.left+1&&r.top<q.bottom-1&&r.bottom>q.top+1;});
+          return {in:q.left>=0&&q.right<=innerWidth&&q.top>=0&&q.bottom<=innerHeight,hit,small:[...$('showPill').querySelectorAll('button')].filter(e=>e.offsetParent&&(e.getBoundingClientRect().height<43||!e.title)).length}}"""
+        ph.wait_for_timeout(700)
+        a = ph.evaluate(PILL)
+        ph.evaluate("showSeek(99)")
+        ph.wait_for_timeout(400)
+        b = ph.evaluate(PILL)
+        check(f"{w} x {h}: the pill is on screen and clear of the bars, playing and after, with 44 px buttons", all(r["in"] and not r["hit"] and not r["small"] for r in (a, b)), (a, b))
+        ph.evaluate("showStop();showStart()")
+        ph.wait_for_timeout(300)
+        was = ph.evaluate("JSON.stringify([S.s,S.h,past.length])")
+        ph.touchscreen.tap(w // 2, h // 2)
+        ph.wait_for_timeout(200)
+        check(f"{w} x {h}: a tap ends it and changes nothing", ph.evaluate("!showSt") and ph.evaluate("JSON.stringify([S.s,S.h,past.length])") == was)
+        ctx3.close()
+    page.set_viewport_size({"width": 1280, "height": 800})
+    check("no errors in the browser console (show how)", not errors, errors[:3])
 
 
 # ----- preview card (I11): the link-preview tags and the picture files they point at

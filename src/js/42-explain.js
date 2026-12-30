@@ -308,7 +308,7 @@ function exPlay(on){
   if(on&&!exSt.raf){exSt.last=performance.now();exSt.raf=requestAnimationFrame(exTick);}
 }
 function exShow(kind){
-  exSt.kind=kind;exSt.sig=exSig();exSt.pic=null;exSt.t=0;const v=exWords(kind);
+  exSt.kind=kind;exSt.sig=exSig();$('exShowMe').hidden=kind==='never'||aperOn()||exBall();exSt.pic=null;exSt.t=0;const v=exWords(kind);
   $('exQ').textContent=v.q;$('exSay').textContent=v.say;$('exGo').textContent=v.go;$('exMoreText').innerHTML=v.more;$('exMore').open=false;
   $('exCanvas').setAttribute('aria-label','Moving picture: '+v.q);
   $('exOthers').replaceChildren(...exCards().filter(k=>k!==kind).map(k=>{const b=document.createElement('button'),o=exWords(k);b.dataset.explain=k;b.textContent=o.tab;b.title=o.q;b.onclick=()=>{exShow(k);$('explainCard').focus({preventScroll:true});};return b;}));
@@ -323,6 +323,7 @@ function exWatch(){
 }
 function explainOpen(kind,from,near){
   if(tour)return;
+  if(showSt)showStop();
   popsClose();if(phone()&&!folded())fold(true);
   exSt.from=from||null;exSt.near=near||null;exSt.on=true;$('explainCard').hidden=false;exShow(kind||explainFor());
   clearInterval(exSt.timer);exSt.timer=setInterval(exWatch,250);
@@ -335,7 +336,6 @@ function explainClose(back=true){
 }
 keepSwitch('explainOn','monotile-explain',()=>document.body.classList.toggle('noExplain',!$('explainOn').checked));
 document.body.classList.toggle('noExplain',!$('explainOn').checked);
-$('explainBtn').onclick=()=>explainOpen(null,$('explainBtn'));
 $('explain17').onclick=()=>explainOpen('k17',$('repeatBtn'));
 $('explainBall').onclick=()=>explainOpen('ball',$('explainBall'));
 $('exClose').onclick=()=>explainClose();

@@ -1347,3 +1347,21 @@ Share, **Paper solid** (kind `solidkit`; repeating tiles only; a strip says why 
 ## Phase 20 step 2, "Moved how?": built and taken out (2026-12-30)
 A letter on every copy and a guess at how the tile got there. The owner tried it: "rather dull in practice, it can be scrapped". File `43-moved-how.js`, its checks and its button in Explore are gone; they are in git at `fb79219` if ever wanted.
 
+## Phase 20c: the pattern shows how it is made (43-show-how.js)
+Brief and owner's words: `reviews/20c-show-how-plan.md`. "?", the `explain` command and both menu rows call `showPress`: the show, or the card at once on never-repeating
+tiles and the Ball (nothing true to play). The cards have "Show me" (`#exShowMe`). `#showPill` holds the words, then Again, Why?, cross.
+- **State** `showSt` (null, `.playing`, `.done`). `draw()` (07) calls `showDraw` after the finished scene and returns (before the A/B letters and marks), so the
+  design, Undo, autosave and exports are never touched. `showSig`/`showChanged` end it on any change of design, Undo, view mode, window, pop-up or tour.
+- **Per view** (`showBuild`, redone when `screen()` or the canvas size changes): a snapshot of the scene, a veil canvas with holes (`showPunch` removes more of it as a
+  copy lands; alpha is worked out so that repeated punches add up to k), and the own tile(s) cut out as a sprite. A frame is a few `drawImage` calls.
+- **Moves** (`showLegs`, screen space): a slide; a flip over the map's own line; flip then slide (glide axis); a turn about its point when that is within 0.6 tile
+  widths of the outline, else slide then turn about the middle. `showAt` ends the last leg exactly on the map (also in a stretched view). A flip is drawn in strips
+  (18, quick ones 8) for a little depth, clipped to the exactly bent outline.
+- **Which copies** (`showPick`): the nearest of each kind (slide, two turn amounts at most, flip, flip-slide), at most five. A flip-slide along a mirror line is left
+  out (`showMirrorLine`): it is only that mirror and a slide. Slides only: two, in different directions. Then six neighbours round the clock, then the ripple.
+- **Clock** `showPlan`: 7.6 to 10.4 s on every kind. `showSeek(t)` puts it anywhere and draws at once (checks and film strips use it).
+- **View** `showFrameView`: kept when the tile is 60 to 220 px and the targets are in the free space (`showFree`), else eased there and back. Curved, One tile
+  and Morph are flat while it plays and put back.
+- **Presses** (`showGate`, window capture): a press on the drawing while the show or its pill is up only ends it.
+- Reduced motion: no travel, the same order and words, the copies fade in. Checks: part `show how`. Draw time per frame, painted designs at 1280 x 800, no graphics
+  card: p95 7 to 13 ms (2026-12-30).
