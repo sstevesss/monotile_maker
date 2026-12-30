@@ -30,6 +30,7 @@ for(const id of ['file','afile'])$(id).addEventListener('change',()=>$('xwin').c
 // what each kind of export offers, for the editor on screen
 const xKinds=()=>[...$('xKinds').children].filter(b=>getComputedStyle(b).display!=='none');
 function xShow(){
+  $('xNo').hidden=true;
   $('xStrip').style.display=G&&G.strip?'':'none';   // (the long picture: strips only, 32c)
   if(!xKinds().some(b=>b.dataset.x===xKind)||G&&G.strip&&(xKind==='3d'||xKind==='kit'||xKind==='bauble'||xKind==='solidkit')||xKind==='hidden'&&(aperOn()||G.strip)||xKind==='tiles'&&aperOn())xKind='pattern';
   for(const b of $('xKinds').children){b.setAttribute('aria-checked',b.dataset.x===xKind);b.setAttribute('role','radio');}
@@ -50,10 +51,12 @@ function xShow(){
 }
 // a hidden 3D picture needs a pattern that repeats sideways: not the never-repeating tiles, nor (yet) strips
 function xClosed(kind){
+  $('xNo').hidden=true;
   if(stripClosedExport(kind))return true;
   if(kind==='bauble'&&G&&G.strip&&!aperOn()){$('xDone').textContent='A paper bauble is not ready for strips yet.';return true;}
   if(kind==='solidkit'&&G&&G.strip&&!aperOn()){$('xDone').textContent='A strip has nothing to go round a solid with.';return true;}
-  if(kind==='tiles'&&aperOn()){$('xDone').textContent='Cut-out tiles are not ready for never-repeating patterns yet.';return true;}
+  // (said under the choice itself: down by the Save button it reads as if it were about that)
+  if(kind==='tiles'&&aperOn()){$('xDone').textContent='';$('xNo').textContent='Cut-out tiles are not ready for never-repeating patterns yet.';$('xNo').hidden=false;return true;}
   if(kind!=='hidden'||!aperOn()&&!(G&&G.strip))return false;
   $('xDone').textContent=aperOn()?'A hidden 3D picture needs a pattern that repeats, so it is only for the repeating tiles.':'A hidden 3D picture is not ready for strips yet.';return true;
 }

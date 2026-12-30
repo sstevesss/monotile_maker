@@ -92,23 +92,131 @@ function tsPlaces(Q,W,H,shift){
   }
   return {M,box,places};
 }
-// one of each kind of move, as the show picks them (43), all ending inside the drawing
-function tsMoves(Q,pl){
-  const {M,box}=pl,o=showOwn(M),free={l:box[0],r:box[2],t:box[1],b:box[3]};
-  const copies=showCopies(M,o,0,PAPERS[tsSet.paper][0],PAPERS[tsSet.paper][1]).map(c=>{const b=tsBox(tsMap(showScreenMap(M,c.g),o.loops));return {...c,box:{l:b[0],t:b[1],r:b[2],b:b[3]}};}).filter(c=>showIn(c.box,free));
-  const p=showPick(M,o,free,copies);
-  return {o,picks:p.picks,keys:p.keys,home:showIn(o.box,free)};
+// ----- page 2's moves: at most three, one for each different word, the copies chosen so that the arrows can be read -----
+const tsTurnWord=g=>({2:'half turn',3:'third turn',4:'quarter turn',6:'sixth turn'})[turnOrder(g)]||'turn';
+// points every millimetre or so along a line
+const tsMarks=line=>line.flatMap((p,i)=>{if(!i)return [p];const a=line[i-1],n=Math.ceil(Math.hypot(p[0]-a[0],p[1]-a[1]))||1;return Array.from({length:n},(_,j)=>[a[0]+(p[0]-a[0])*(j+1)/n,a[1]+(p[1]-a[1])*(j+1)/n]);});
+// the move to one copy as it would be drawn, and how much is wrong with it; null when it cannot be drawn at all
+function tsMove(pl,o,c,cats,catR,turns){
+  const {M,box}=pl,cat=cats.start,mv=showLegs(M,c.g,o.loops,o.m,o.size),kind=mv.kind;
+  if(kind==='glide'&&showMirrorLine(c.g)||kind==='turn'&&turnOrder(c.g)!==turns)return null;   // (one turn: the smallest there is)
+  const to=ap(mv.A,...cat),others=cats.all.filter(p=>Math.hypot(p[0]-cat[0],p[1]-cat[1])>1&&Math.hypot(p[0]-to[0],p[1]-to[1])>1);
+  const inBox=p=>p[0]>=box[0]&&p[0]<=box[2]&&p[1]>=box[1]&&p[1]<=box[3],over=l=>tsMarks(l).filter(p=>!inBox(p)||others.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<catR*0.85)).length;
+  const trim=l=>{const room=Math.max(0,Math.min(catR,(tsLength(l)-7)/2));return tsTrim(l,room,room);};
+  const m={g:c.g,kind,legs:mv.legs.map(l=>l.type),leg:mv.legs[0],to,A:mv.A,d:c.d/o.size};
+  if(kind==='turn'){
+    // the place followed is the cat's; where that is all but on a turning point, one further out from it
+    let start=cat;const at=mv.legs[0];
+    if(mv.legs.length===1&&Math.hypot(cat[0]-at.c[0],cat[1]-at.c[1])<catR){const v=[o.m[0]-at.c[0],o.m[1]-at.c[1]],l=Math.hypot(...v)||1;start=[at.c[0]+v[0]/l*catR*1.5,at.c[1]+v[1]/l*catR*1.5];}
+    const path=from=>{const line=[from];mv.legs.forEach((leg,i)=>{const steps=leg.type==='turn'?36:1;for(let j=1;j<=steps;j++)line.push(showAt(mv,i,j/steps,...from));});return line;};
+    let line=trim(path(start)),bad=over(line);
+    // a plain turn may go round nearer the dot, or further out, so that its arrow does not run over a cat
+    if(mv.legs.length===1)for(const f of [0.6,1.3,0.45]){const l=path([at.c[0]+(start[0]-at.c[0])*f,at.c[1]+(start[1]-at.c[1])*f]);if(tsLength(l)<=2*catR+10)continue;const t=trim(l),b=over(t);if(b<bad){bad=b;line=t;}}
+    m.line=line;m.dot=mv.legs.find(l=>l.type==='turn').c;m.cost=bad*40+(mv.legs.length>1?600:0);
+  }else{   // (straight from cat to cat: a slide, and a flip over a line. Past a cat in the way, the arrow runs beside the cats)
+    const u=[to[0]-cat[0],to[1]-cat[1]],l=Math.hypot(...u)||1,n=[-u[1]/l,u[0]/l];let bs=Infinity;
+    for(const f of [0,1.35,-1.35,1.7,-1.7]){
+      const line=trim([cat,to].map(p=>[p[0]+n[0]*f*catR,p[1]+n[1]*f*catR])),s=over(line)*40+(f?15+Math.abs(f)*5:0);
+      if(s<bs){bs=s;m.line=line;}if(!f&&!s)break;
+    }
+    m.cost=bs;
+  }
+  if(tsLength(m.line)<6)return null;
+  if(kind==='flip'||kind==='glide'){
+    const [at,e]=mv.legs[0].axis,all=[...o.loops.all,...o.loops.all.map(p=>ap(mv.A,...p))].map(p=>(p[0]-at[0])*e[0]+(p[1]-at[1])*e[1]),lo=Math.min(...all)-5,hi=Math.max(...all)+5;
+    const line=more=>tsClip([at[0]+e[0]*(lo-more),at[1]+e[1]*(lo-more)],[at[0]+e[0]*(hi+more),at[1]+e[1]*(hi+more)],box);
+    m.axis=line(0);
+    if(!m.axis)return null;
+    // (a line along the tiles' edges is hidden under the thick ones: it runs on further, to be seen past them)
+    const own=tsMarks(m.axis),along=own.filter(p=>showEdgeDist(p,o.loops)<0.4).length;
+    if(along>own.length*0.2)m.axis=line(o.size);
+  }
+  m.marks=tsMarks(m.line);
+  return m;
 }
-function tsLayTwo(Q,W,H){
+// flip then slide: a small arrow that hops over the line, where the slide's own arrow cannot show the flip. Placed once all
+// the moves are chosen: near the start cat, clear of the cats, the arrows and the dots
+function tsHop(m,moves,cats,catR,box,size){
+  const [at,e]=m.leg.axis,n=[-e[1],e[0]],cat=cats.start,side=(cat[0]-at[0])*n[0]+(cat[1]-at[1])*n[1]<-0.5?-1:1,along=p=>(p[0]-at[0])*e[0]+(p[1]-at[1])*e[1];
+  const u0=along(m.axis[0]),u1=along(m.axis[1]),here=along(cat),marks=moves.flatMap(v=>v.marks.concat(v.dot?[v.dot]:[])),far=(p,list)=>list.reduce((d,q)=>Math.min(d,Math.hypot(p[0]-q[0],p[1]-q[1])),1e9);
+  let best=null,bs=Infinity;
+  for(let u=Math.min(u0,u1)+1;u<=Math.max(u0,u1)-1;u+=1.5)for(const way of [1,-1]){
+    const arc=[];for(let i=0;i<=20;i++){const th=Math.PI*i/20,r=side*5.5*Math.cos(th),v=u+way*5*Math.sin(th);arc.push([at[0]+e[0]*v+n[0]*r,at[1]+e[1]*v+n[1]*r]);}
+    if(!arc.every(p=>p[0]>=box[0]&&p[0]<=box[2]&&p[1]>=box[1]&&p[1]<=box[3]))continue;
+    const gone=along(m.to)-here,late=(u-here)*Math.sign(gone)>Math.abs(gone)/2;   // (the flip comes first, so not at the far end)
+    let s=Math.abs(u-here)*0.3+(way>0?0.1:0)+(late?40:0)+(Math.abs(u-here)>size?30:0);
+    for(const p of arc){if(far(p,cats.all)<catR+2.5)s+=8;const d=far(p,marks);if(d<6)s+=(6-d)*2.5;}
+    if(s<bs){bs=s;best=arc;}
+  }
+  return best;
+}
+// what is wrong with two moves drawn together: one place for both, one shaft, arrows on top of each other or on the other's mark
+function tsClash(a,b,start,catR){
+  if(Math.hypot(a.to[0]-b.to[0],a.to[1]-b.to[1])<1)return 1e6;
+  const dir=m=>{const p=m.line[0],q=m.line[Math.min(m.line.length-1,m.line.length>2?8:1)],v=[q[0]-p[0],q[1]-p[1]],l=Math.hypot(...v)||1;return [v[0]/l,v[1]/l];},u=dir(a),v=dir(b);
+  let s=u[0]*v[0]+u[1]*v[1]>0.82&&Math.hypot(a.line[0][0]-b.line[0][0],a.line[0][1]-b.line[0][1])<catR?500:0;
+  for(const p of a.marks){if(Math.hypot(p[0]-start[0],p[1]-start[1])<catR+2)continue;if(b.marks.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<2.6))s+=25;}
+  for(const [x,y] of [[a,b],[b,a]])if(x.dot&&y.marks.some(p=>Math.hypot(p[0]-x.dot[0],p[1]-x.dot[1])<3.5))s+=200;
+  return s;
+}
+// the moves to draw on the places pl: {o, moves, cost, home}
+function tsMoves(Q,pl){
+  const {M,box}=pl,o=showOwn(M),home=showIn(o.box,{l:box[0],r:box[2],t:box[1],b:box[3]});
+  const first=pl.places.find(p=>p.rep===0&&p.g.join()===I.join()),spot=Q.reps[0].spot;
+  if(!first)return {o,moves:[],cost:0,home:false};
+  const catR=spot.h*0.55,cats={start:ap(first.T,...spot.p),all:pl.places.map(p=>ap(p.T,...Q.reps[p.rep].spot.p))};
+  const copies=showCopies(M,o,0,PAPERS[tsSet.paper][0],PAPERS[tsSet.paper][1]).filter(c=>{const b=tsBox(tsMap(showScreenMap(M,c.g),o.loops));return showIn({l:b[0],t:b[1],r:b[2],b:b[3]},{l:box[0],r:box[2],t:box[1],b:box[3]});});
+  const turns=copies.reduce((n,c)=>showKind(c.g)==='turn'?Math.max(n,turnOrder(c.g)):n,0),by={slide:[],turn:[],flip:[],glide:[]};
+  for(const c of copies.sort((a,b)=>a.d-b.d)){const m=tsMove(pl,o,c,cats,catR,turns);if(m)by[m.kind].push(m);}
+  let kinds=Object.keys(by).filter(k=>by[k].length);
+  for(const k of kinds){by[k].forEach(m=>m.cost+=m.d*3);by[k].sort((a,b)=>a.cost-b.cost);by[k].length=Math.min(by[k].length,10);}
+  // three words at most, and flip then slide only where there is no plain flip. A move that cannot be drawn clear is left
+  // out (at this price), except where there are only slides: then two of them, in different directions
+  if(by.flip.length)kinds=kinds.filter(k=>k!=='glide');
+  const two=kinds.length===1&&kinds[0]==='slide',set=two?['slide','slide']:kinds,skip={slide:two?5000:250,turn:1000,flip:1000,glide:1000};
+  const memo=new Map(),clash=(a,b)=>{let m=memo.get(a);if(!m)memo.set(a,m=new Map());let v=m.get(b);if(v===undefined)m.set(b,v=tsClash(a,b,cats.start,catR));return v;};
+  let best=[],bs=Infinity;
+  const go=(i,got,s)=>{
+    if(s>=bs)return;
+    if(i===set.length){if(got.length){bs=s;best=got;}return;}
+    for(const m of by[set[i]]){
+      if(got.includes(m))continue;let v=s+m.cost;
+      for(const g of got){v+=clash(g,m);
+        if(two){const a=[g.to[0]-cats.start[0],g.to[1]-cats.start[1]],b=[m.to[0]-cats.start[0],m.to[1]-cats.start[1]];if(showSecondWay(a,b)==='')v+=1e6;}}
+      go(i+1,[...got,m],v);
+    }
+    if(!two||i)go(i+1,got,s+skip[set[i]]);   // (of two slides the first always stays)
+  };
+  go(0,[],0);
+  // two plain slides are read in turn: the second says which way it goes
+  const order=['slide','turn','flip','glide'],moves=best.slice().sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||a.d-b.d);
+  moves.forEach((m,n)=>{
+    m.words=m.legs.map(l=>l==='turn'?tsTurnWord(m.g):l).join(', then ');
+    if(m.kind==='glide'){m.hop=tsHop(m,moves,cats,catR,box,o.size);if(m.hop)m.marks=m.marks.concat(tsMarks(m.hop));}
+    if(n&&m.kind==='slide'&&moves[0].kind==='slide')m.words+=showSecondWay([moves[0].to[0]-cats.start[0],moves[0].to[1]-cats.start[1]],[m.to[0]-cats.start[0],m.to[1]-cats.start[1]]);
+  });
+  return {o,moves,cost:best.length?bs:0,home,cat:cats.start,catR,cats:cats.all};
+}
+function tsLayTwo(Q,W,H,down){
   const b=psBox(Q.all.flat(2)),w=b[2]-b[0],h=b[3]-b[1];let best=null,bs=-Infinity;
   for(const [x,y] of [[0,0],[.5,0],[0,.5],[.5,.5],[-.5,0],[0,-.5],[-.5,-.5],[.25,.25],[-.25,-.25]]){
-    const pl=tsPlaces(Q,W,H,[x*w,G.strip?0:y*h]),mv=tsMoves(Q,pl),s=(mv.home?1000:0)+mv.keys.length*100+mv.picks.length*10+pl.places.length/1000-Math.hypot(x,y)/100;
+    const pl=tsPlaces(Q,W,H,[x*w,G.strip?down||0:y*h]),mv=tsMoves(Q,pl),s=(mv.home?1e7:0)+mv.moves.length*1e5-Math.min(mv.cost,9e4)+pl.places.length*3-Math.hypot(x,y)*10;
     if(s>bs+1e-9){bs=s;best={...pl,...mv};}
   }
   return best;
 }
+// a strip: its row again down the page, as separate rows, about as many as the tiles fill
+const TS_ROW_GAP=7;
+function tsRows(Q,W,H,two,count){
+  const area=tsArea(W,H),b=psBox(two.places.flatMap(p=>[[p.box[0],p.box[1]],[p.box[2],p.box[3]]])),tall=b[3]-b[1];
+  const n=Math.max(1,Math.min(Math.floor((area[3]-area[1]+TS_ROW_GAP)/(tall+TS_ROW_GAP)),Math.floor(count/two.places.length)));
+  if(n===1)return two;
+  const top=(area[1]+area[3])/2-(n*tall+(n-1)*TS_ROW_GAP)/2,one=tsLayTwo(Q,W,H,top-b[1]),places=[];
+  for(let r=0;r<n;r++){const down=r*(tall+TS_ROW_GAP);for(const p of one.places)places.push({...p,row:r,T:comp([1,0,0,1,0,down],p.T),box:[p.box[0],p.box[1]+down,p.box[2],p.box[3]+down]});}
+  return {...one,places,cats:places.map(p=>ap(p.T,...Q.reps[p.rep].spot.p))};
+}
 // ----- page 1: rows of pieces -----
-const tsTiles=(W,H)=>[PS_MARGIN+0.4,PS_MARGIN+22,W-PS_MARGIN-0.4,H-PS_MARGIN-10];
+const tsTiles=(W,H,three)=>[PS_MARGIN+0.4,PS_MARGIN+(three?24:22),W-PS_MARGIN-0.4,H-PS_MARGIN-10];
 // the pieces in rows in the given order, or null when they do not all go on
 function tsPack(list,box){
   const wide=box[2]-box[0],rows=[{items:[],w:-TS_GAP,h:0}];
@@ -123,66 +231,92 @@ function tsPack(list,box){
   for(const r of rows){let x=box[0]+(wide-r.w)/2;for(const it of r.items){out.push({...it,x,y:y+(r.h-it.h)/2});x+=it.w+TS_GAP;}y+=r.h+TS_GAP;}
   return out;
 }
-// as many pieces as fit, each sort in about the share page 2 needs
+// as many pieces as fit, shared so that page 1 has to be printed as few times as can be
 function tsFill(Q,places,box){
   const sorts=new Map();for(const p of places){const key=p.rep*2+p.flip;sorts.set(key,(sorts.get(key)||0)+1);}
-  const keys=[...sorts.keys()].sort((a,b)=>a-b),total=places.length,size=keys.map(k=>{const b=tsBox(Q.reps[k>>1].loops);return {rep:k>>1,flip:!!(k&1),w:b[2]-b[0],h:b[3]-b[1]};});
+  const keys=[...sorts.keys()].sort((a,b)=>a-b),size=keys.map(k=>{const b=tsBox(Q.reps[k>>1].loops);return {rep:k>>1,flip:!!(k&1),w:b[2]-b[0],h:b[3]-b[1]};});
   if(!keys.length)return null;
   const most=Math.floor((box[2]-box[0]+TS_GAP)*(box[3]-box[1]+TS_GAP)/Math.min(...size.map(s=>(s.w+TS_GAP)*(s.h+TS_GAP))));
   for(let n=Math.min(most,400);n>=keys.length;n--){
     const count=keys.map(()=>1);
-    for(let i=keys.length;i<n;i++){let top=0,d=-Infinity;keys.forEach((k,j)=>{const v=sorts.get(k)/total*(i+1)-count[j];if(v>d){d=v;top=j;}});count[top]++;}
+    for(let i=keys.length;i<n;i++){let top=0,d=-Infinity;keys.forEach((k,j)=>{const v=sorts.get(k)/count[j];if(v>d){d=v;top=j;}});count[top]++;}
     const out=tsPack(count.flatMap((c,j)=>Array(c).fill(size[j])),box);if(out)return out;
   }
   return null;
 }
+// a very thin point: a corner where the two sides, 5 mm out from it, are still all but together, with the tile between them
+function tsTip(loops){
+  return loops.some(l=>{
+    const n=l.length,out=(i,way)=>{const v=l[i];for(let k=1,p=v;k<n;k++){const q=l[((i+k*way)%n+n)%n],d=Math.hypot(q[0]-v[0],q[1]-v[1]);
+      if(d>=5){const was=Math.hypot(p[0]-v[0],p[1]-v[1]),f=(5-was)/(d-was||1);return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];}p=q;}return null;};
+    return l.some((v,i)=>{const a=out(i,1),b=out(i,-1);if(!a||!b||Math.hypot(a[0]-b[0],a[1]-b[1])>=2)return false;
+      const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];return showInside(m,loops)&&showInside([(v[0]+m[0])/2,(v[1]+m[1])/2],loops);});
+  });
+}
+// is there a picture on the tile to match by?
+const tsPainted=()=>!!(S.paint.some(Boolean)&&!oldOf(S).hide)||shownLayers().some(L=>layerArt(S.art,L.id).length>0);
 // everything both pages are drawn from
 let tsKept=null;
 function tsPlan(){
-  const [W,H]=PAPERS[tsSet.paper],key=[shapes(),S.sym,val('rot'),angle(),stretch(),tsSet.size,tsSet.paper];
+  const [W,H]=PAPERS[tsSet.paper],key=[shapes(),S.sym,val('rot'),angle(),stretch(),tsSet.size,tsSet.paper,tsPainted()];
   if(tsKept&&tsKept.key.every((v,i)=>v===key[i]))return tsKept.plan;
-  const unit=tsShapes(1),sizes=unit.reps.map(r=>{const b=tsBox(r.loops);return [b[2]-b[0],b[3]-b[1]];}),box=tsTiles(W,H),area=tsArea(W,H),want=TS_SIZES[tsSet.size];
-  let k=want/Math.max(...sizes.map(([w,h])=>Math.sqrt(w*h)));
+  const unit=tsShapes(1),sizes=unit.reps.map(r=>{const b=tsBox(r.loops);return [b[2]-b[0],b[3]-b[1]];}),area=tsArea(W,H),want=TS_SIZES[tsSet.size];
+  const box=tsTiles(W,H);let k=want/Math.max(...sizes.map(([w,h])=>Math.sqrt(w*h)));
   const fit=Math.min(...sizes.flatMap(([w,h])=>[(box[2]-box[0])/w,(box[3]-box[1])/h]));
   const home=psBox(unit.all.flat(2)),room=Math.min((area[2]-area[0])/(home[2]-home[0]),(area[3]-area[1])/(home[3]-home[1]));
   let asked=k,Q,two,pieces;k=Math.min(k,fit,room);
-  for(let i=0;i<40;i++,k*=0.95){Q=tsShapes(k);two=tsLayTwo(Q,W,H);pieces=two&&two.home&&tsFill(Q,two.places,box);if(pieces)break;}
+  for(let i=0;i<40;i++,k*=0.95){Q=tsShapes(k);for(const r of Q.reps)r.spot=tsSpot(r.loops);two=tsLayTwo(Q,W,H);
+    // (three lines of words over the tiles only where there are both flipped tiles and more places than tiles)
+    pieces=two&&two.home&&tsFill(Q,two.places,box);
+    if(pieces&&G.strip){two=tsRows(Q,W,H,two,pieces.length);}
+    if(pieces&&two.places.some(p=>p.flip)&&tsPrints(pieces,two.places)>1){pieces=tsFill(Q,two.places,tsTiles(W,H,true));}
+    if(pieces)break;}
   if(!pieces)return null;
-  for(const r of Q.reps)r.spot=tsSpot(r.loops);
   for(const p of pieces){   // Q: the rep's outline to where the piece is printed
     const r=Q.reps[p.rep],b=tsBox(r.loops);p.Q=p.flip?[-1,0,0,1,p.x+b[2],p.y-b[1]]:[1,0,0,1,p.x-b[0],p.y-b[1]];p.loops=tsMap(p.Q,r.loops);
   }
   const necks=Q.reps.map(r=>thinnest(r.loops)).filter(v=>v!==null),b=tsBox(Q.reps[0].loops);
-  const plan={W,H,paper:tsSet.paper,...Q,...two,pieces,small:k<asked*0.999,wide:b[2]-b[0],tall:b[3]-b[1],neck:necks.length?Math.min(...necks):null,flips:pieces.some(p=>p.flip)};
+  const plan={W,H,paper:tsSet.paper,...Q,...two,pieces,small:k<asked*0.999,wide:b[2]-b[0],tall:b[3]-b[1],prints:tsPrints(pieces,two.places),sizes:Q.reps.map(r=>{const v=tsBox(r.loops);return [v[2]-v[0],v[3]-v[1]];}).sort((a,c)=>a[0]*a[1]-c[0]*c[1]),
+    tip:Q.reps.some(r=>tsTip(r.loops)),neck:necks.length?Math.min(...necks):null,flips:pieces.some(p=>p.flip)};
   tsKept={key,plan};return plan;
 }
 // ----- the two pages -----
 const tsLine=(pts,w,more)=>({k:'art',segs:pts.map((p,i)=>[i?'L':'M',p[0],p[1]]),w,...more});
 const tsLoops=(loops,w,more)=>({k:'art',segs:loops.flatMap(l=>[...l.map((p,i)=>[i?'L':'M',p[0],p[1]]),['Z']]),w,...more});
+// how many times page 1 has to be printed to fill every place on page 2, each sort of piece counted by itself
+function tsPrints(pieces,places){
+  const count=list=>list.reduce((m,p)=>m.set(p.rep*2+p.flip,(m.get(p.rep*2+p.flip)||0)+1),new Map()),have=count(pieces);
+  return Math.max(1,...[...count(places)].map(([k,n])=>Math.ceil(n/have.get(k))));
+}
+const tsMore=q=>q.prints>1?`Page 2 has ${q.places.length} places. Print page 1 ${q.prints===2?'twice':q.prints+' times'} to fill it.`:'';
 function tsFirst(q,paint){
   const M=PS_MARGIN,x=M+1,items=[{k:'text',x,y:M+4,t:'Name',size:5,at:'start',bold:true},tsLine([[x+15,M+6],[Math.min(q.W-M,x+110),M+6]],0.3)];
-  items.push({k:'text',x,y:M+12,t:paint?'Cut round each tile. Then lay them on page 2, cat on cat.':'Colour them if you like. Cut round each tile. Then lay them on page 2, cat on cat.',size:3.5,at:'start'});
-  if(q.flips)items.push({k:'text',x,y:M+17,t:'A tile marked "flipped" is a mirror image. It goes where the page needs one.',size:3.5,at:'start'});
+  const lines=[paint?'Cut round each tile. Then lay them on page 2, matching the picture.':'Colour them if you like. Cut round each tile. Then lay them on page 2, cat on cat.'];
+  if(q.flips)lines.push('A tile marked "flipped" is a mirror image. It goes where the page needs one.');
+  if(tsMore(q))lines.push(tsMore(q));
+  lines.forEach((t,i)=>items.push({k:'text',x,y:M+11.5+i*4.6,t,size:3.5,at:'start'}));
   for(const p of q.pieces){
     const spot=q.reps[p.rep].spot;
     for(const l of p.loops)items.push({k:'cut',pts:l,close:true});
-    items.push(...tsCatItems(spot,p.Q,true,paint));
+    if(!paint)items.push(...tsCatItems(spot,p.Q,true,false));
     if(p.flip){const at=ap(p.Q,...spot.word.p),size=spot.word.size;
       if(paint){const w=psTextW('flipped',size)/2+0.5,h=size/2+0.3;items.push(tsLoops([[[at[0]-w,at[1]-h],[at[0]+w,at[1]-h],[at[0]+w,at[1]+h],[at[0]-w,at[1]+h]]],0,{fill:'#ffffff'}));}
       items.push({k:'text',x:at[0],y:at[1],t:'flipped',size,flipped:true});}
   }
   items.push(...psRuler(Math.max(M+2,(q.W-100)/2),q.H-M-4.5));
-  return {w:q.W,h:q.H,pic:paint?tsPicture(q,paint):null,items};
+  return {w:q.W,h:q.H,pic:paint?tsPicture(q,paint,q.pieces.map(p=>({loops:p.loops,s:q.reps[p.rep].s,A:p.Q}))):null,items};
 }
 // each piece with the tile's own picture on it
-function tsPicture(q,dpi){
+// (veil: how much white goes over it, so that lines and words read on top)
+function tsPicture(q,dpi,list,veil){
   const d=dpi/25.4,c=document.createElement('canvas');c.width=Math.round(q.W*d);c.height=Math.round(q.H*d);const x=c.getContext('2d',{willReadFrequently:true});
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
-  for(const p of q.pieces){
-    const s=q.reps[p.rep].s;x.setTransform(d,0,0,d,0,0);const path=pathOf(p.loops);x.fillStyle=tileFill(s);x.fill(path,'evenodd');
-    x.save();x.clip(path,'evenodd');x.setTransform(...comp([d,0,0,d,0,0],comp(p.Q,[q.M.a,q.M.b,q.M.c,q.M.d,0,0])));oldDeco(x,s);
+  for(const p of list){
+    const s=p.s;x.setTransform(d,0,0,d,0,0);const path=pathOf(p.loops);x.fillStyle=tileFill(s);x.fill(path,'evenodd');
+    x.save();x.clip(path,'evenodd');x.setTransform(...comp([d,0,0,d,0,0],comp(p.A,[q.M.a,q.M.b,q.M.c,q.M.d,0,0])));oldDeco(x,s);
     for(const Ly of shownLayers()){x.globalAlpha=Ly.op;x.globalCompositeOperation=compOf(Ly.blend);artFresh(x,s,Ly.id);}x.restore();
   }
+  if(veil){x.setTransform(1,0,0,1,0,0);x.globalAlpha=veil;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.globalAlpha=1;}
   letGoCv(freshCv);return {cv:c,x:0,y:0,w:c.width/d,h:c.height/d};
 }
 // an arrow along the line pts: a white band under it, and a solid head
@@ -211,67 +345,50 @@ function tsTrim(pts,from,to){
   return cut(cut(pts,from).reverse(),to).reverse();
 }
 const tsLength=l=>l.reduce((t,p,i)=>i?t+Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1]):0,0);
-// the moves as they are drawn: {g, words, line: the arrow, label, dot, axis}
-function tsDrawn(q){
-  const {M,o,picks,box}=q,first=q.places.find(p=>p.rep===0&&p.g.join()===I.join()),spot=q.reps[0].spot,cat=ap(first.T,...spot.p),catR=spot.h*0.55,out=[];
-  const dests=picks.map(c=>ap(showScreenMap(M,c.g),...cat)),slides=picks.length===2&&picks.every(c=>c.kind==='slide');
-  picks.forEach((c,n)=>{
-    const mv=showLegs(M,c.g,o.loops,o.m,o.size);let words=showWordsOf(mv).join(', then ');
-    if(slides&&n){const [a,b]=picks.map(c=>[c.m[0]-o.m[0],c.m[1]-o.m[1]]);if((a[0]*b[0]+a[1]*b[1])/(Math.hypot(...a)*Math.hypot(...b)||1)<Math.cos(1))words+=' the other way';}
-    // the place followed is the cat's; where that is all but on a turning point, one further out from it
-    let start=cat,pre=cat;
-    for(const [i,leg] of mv.legs.entries())if(leg.type==='turn'){
-      const at=i?showAt(mv,0,1,...start):start,r=Math.hypot(at[0]-leg.c[0],at[1]-leg.c[1]);
-      if(r<catR){const v=[o.m[0]-leg.c[0],o.m[1]-leg.c[1]],l=Math.hypot(...v)||1;if(!i)start=[leg.c[0]+v[0]/l*catR*1.5,leg.c[1]+v[1]/l*catR*1.5];}
-    }
-    const m={g:c.g,kind:c.kind,words,legs:mv.legs.map(l=>l.type)},path=from=>{const line=[from];mv.legs.forEach((leg,i)=>{const steps=leg.type==='turn'?36:1;for(let j=1;j<=steps;j++)line.push(showAt(mv,i,j/steps,...from));});return line;};
-    let line=path(start);
-    // a plain turn may go round nearer the dot, or further out, so that its arrow does not run over another move's cat
-    if(mv.legs.length===1&&c.kind==='turn'){const at=mv.legs[0].c,others=dests.filter((_,i)=>i!==n),over=l=>l.filter(p=>others.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<catR*1.1)||p[0]<box[0]||p[0]>box[2]||p[1]<box[1]||p[1]>box[3]).length;
-      for(const f of [0.6,0.45,1.3]){const l=path([at[0]+(start[0]-at[0])*f,at[1]+(start[1]-at[1])*f]);if(tsLength(l)>2*catR+10&&over(l)<over(line))line=l;}}
-    for(const leg of mv.legs){
-      if(leg.type==='turn')m.dot=leg.c;
-      if(leg.type==='flip'){const [at,e]=leg.axis,all=[...o.loops.all,...o.loops.all.map(p=>ap(mv.A,...p))].map(p=>(p[0]-at[0])*e[0]+(p[1]-at[1])*e[1]),lo=Math.min(...all)-5,hi=Math.max(...all)+5;
-        m.axis=tsClip([at[0]+e[0]*lo,at[1]+e[1]*lo],[at[0]+e[0]*hi,at[1]+e[1]*hi],box);}
-    }
-    const room=Math.max(0,Math.min(catR,(tsLength(line)-7)/2));
-    m.line=tsTrim(line,room,room);m.to=ap(mv.A,...cat);out.push(m);
-  });
-  // the words: by the cat each move ends on, clear of the other words, the cats, the dots and the arrows
-  const size=4,taken=[...out.map(m=>m.to),cat].map(p=>[p[0]-catR*0.8,p[1]-catR*0.9,p[0]+catR*0.8,p[1]+catR*0.9]);
-  for(const m of out){if(m.dot)taken.push([m.dot[0]-2.2,m.dot[1]-2.2,m.dot[0]+2.2,m.dot[1]+2.2]);}
-  for(const m of out){const e=m.line[m.line.length-1];taken.push([e[0]-2.5,e[1]-2.5,e[0]+2.5,e[1]+2.5]);}   // (no words over an arrow's head)
-  // points every millimetre or so along the arrows
-  const marks=out.flatMap(m=>m.line.flatMap((p,i)=>{if(!i)return [p];const a=m.line[i-1],n=Math.ceil(Math.hypot(p[0]-a[0],p[1]-a[1]))||1;return Array.from({length:n},(_,j)=>[a[0]+(p[0]-a[0])*(j+1)/n,a[1]+(p[1]-a[1])*(j+1)/n]);}));
-  for(const m of out){
+// the words for the moves: by the cat each one ends on, clear of the other words, the cats, the dots and the arrows
+function tsDrawn(q,paint){
+  const {box,cat}=q,catR=paint?3:q.catR,size=4,   // (painted: no cats to keep clear of, the words sit close to the arrows' ends)
+    moves=q.moves.map(m=>({...m}));
+  const around=p=>[p[0]-catR*0.8,p[1]-catR*0.9,p[0]+catR*0.8,p[1]+catR*0.9],taken=[...moves.map(m=>m.to),cat].map(around),soft=paint?[]:q.cats.map(around);
+  const hits=(b,t)=>b[0]<t[2]+0.8&&t[0]<b[2]+0.8&&b[1]<t[3]+0.8&&t[1]<b[3]+0.8;
+  for(const m of moves){
+    if(m.dot)taken.push([m.dot[0]-2.2,m.dot[1]-2.2,m.dot[0]+2.2,m.dot[1]+2.2]);
+    for(const l of [m.line,m.hop]){if(l){const e=l[l.length-1];taken.push([e[0]-2.5,e[1]-2.5,e[0]+2.5,e[1]+2.5]);}}   // (no words over an arrow's head)
+    if(m.hop)taken.push(psBox(m.hop));
+  }
+  const marks=moves.flatMap(m=>m.marks);
+  for(const m of moves){
     const w=psTextW(m.words,size,true)+2.4,h=size+1.8;let best=null,bs=Infinity;
     for(let r=0;r<6&&bs>0;r++)for(const [ux,uy] of [[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]]){
       const x=m.to[0]+ux*(w/2+catR*0.6+r*3),y=m.to[1]+uy*(h/2+catR+r*3),b=[x-w/2,y-h/2,x+w/2,y+h/2];
       if(b[0]<box[0]||b[1]<box[1]||b[2]>box[2]||b[3]>box[3])continue;
       let s=r*0.3+(ux&&uy?0.15:0)+Math.abs(ux)*0.1;
-      for(const t of taken)if(b[0]<t[2]+0.8&&t[0]<b[2]+0.8&&b[1]<t[3]+0.8&&t[1]<b[3]+0.8)s+=20;
-      s+=marks.filter(p=>p[0]>b[0]-0.8&&p[0]<b[2]+0.8&&p[1]>b[1]-0.8&&p[1]<b[3]+0.8).length*0.2;
+      for(const t of taken)if(hits(b,t))s+=20;
+      for(const t of soft)if(hits(b,t))s+=1.5;
+      s+=marks.filter(p=>p[0]>b[0]-0.8&&p[0]<b[2]+0.8&&p[1]>b[1]-0.8&&p[1]<b[3]+0.8).length*0.6;
       if(s<bs){bs=s;best=b;}
     }
     if(!best)best=[box[0],box[1],box[0]+w,box[1]+h];
     m.label=best;taken.push(best);
   }
-  return out;
+  return moves;
 }
-function tsSecond(q){
-  const M=PS_MARGIN,x=M+1,moves=tsDrawn(q),dest=new Set(moves.map(m=>m.g.join())),home=I.join();
+function tsSecond(q,paint){
+  const M=PS_MARGIN,x=M+1,moves=tsDrawn(q,paint),dest=new Set(moves.map(m=>m.g.join())),home=I.join(),lit=p=>!p.row&&(p.g.join()===home||dest.has(p.g.join()));
   const items=[{k:'text',x,y:M+4,t:'How they go together',size:6,at:'start',bold:true},
-    {k:'text',x,y:M+11,t:'Lay your tiles on top, cat on cat. Start with the thick one.',size:3.5,at:'start'}];
+    {k:'text',x,y:M+11,t:`Lay your tiles on top, ${paint?'matching the picture':'cat on cat'}. Start with the thick one.`,size:3.5,at:'start'}];
   const thick=[];
   for(const p of q.places){
-    const loops=tsMap(p.T,q.reps[p.rep].loops),id=p.g.join();
+    const loops=tsMap(p.T,q.reps[p.rep].loops);
     items.push({...tsLoops(loops,0.25),place:p});
-    if(id===home)thick.push(tsLoops(loops,1.2));else if(dest.has(id))thick.push(tsLoops(loops,0.6));
+    if(lit(p))thick.push(tsLoops(loops,p.g.join()===home?1.2:0.6));
   }
-  items.push(...thick);
-  for(const p of q.places){const id=p.g.join();items.push(...tsCatItems(q.reps[p.rep].spot,p.T,id===home||dest.has(id)));}
-  for(const m of moves)if(m.axis)items.push(tsLine(m.axis,1.6,{ink:'#ffffff'}),tsLine(m.axis,0.6,{dash:[2.6,1.6]}));
-  for(const m of moves)items.push(...tsArrow(m.line));
+  // the lines to flip over go under the thick outlines and under the cats
+  for(const m of moves)if(m.axis)items.push(tsLine(m.axis,0.6,{dash:[2.6,1.6],axis:true}));
+  items.push(...thick.sort((a,b)=>a.w-b.w));
+  // (painted tiles are matched by their picture, so no cats at all: they would cover it, and read as part of it)
+  if(!paint)for(const p of q.places){const on=lit(p);items.push(...tsCatItems(q.reps[p.rep].spot,p.T,on,on));}
+  for(const m of moves){items.push(...tsArrow(m.line));if(m.hop)items.push(...tsArrow(m.hop));}
   for(const m of moves)if(m.dot)items.push({k:'art',segs:tsCircle(m.dot[0],m.dot[1],2.3),fill:'#ffffff',w:0},{k:'art',segs:tsCircle(m.dot[0],m.dot[1],1.6),fill:'#000000',w:0,dot:true});
   for(const m of moves){const [a,b,c,d]=m.label;items.push(tsLoops([[[a,b],[c,b],[c,d],[a,d]]],0.3,{fill:'#ffffff'}),{k:'text',x:(a+c)/2,y:(b+d)/2,t:m.words,size:4,bold:true,move:m});}
   // the foot says what the marks are
@@ -281,12 +398,14 @@ function tsSecond(q){
   let at=x,row=q.H-M-9;
   for(const [wide,word,draw] of keys){const need=wide+2+psTextW(word,3.4);
     if(at+need>q.W-M){at=x;row+=6;}items.push(...draw(at,row),{k:'text',x:at+wide+2,y:row,t:word,size:3.4,at:'start'});at+=need+8;}
-  return {w:q.W,h:q.H,pic:null,items,moves};
+  const pic=paint?tsPicture(q,paint,q.places.map(p=>({loops:tsMap(p.T,q.reps[p.rep].loops),s:q.reps[p.rep].s,A:p.T})),0.55):null;
+  return {w:q.W,h:q.H,pic,items,moves};
 }
 // the two pages; dpi: how fine the painting is, when it is printed
 function tsPages(dpi){
   const q=tsPlan();if(!q)return null;
-  return {q,pages:[tsFirst(q,$('tsPaint').checked?dpi:0),tsSecond(q)]};
+  const paint=$('tsPaint').checked&&tsPainted()?dpi:0;
+  return {q,pages:[tsFirst(q,paint),tsSecond(q,paint)]};
 }
 // ----- in the Share window -----
 let tsNone=false;
@@ -298,12 +417,17 @@ function tsPreview(){
   if(!made)return {svg:null,info:'This tile is too long and thin to print on this paper.',maker:[]};
   const {q,pages}=made,gap=8,W=q.W,name=PAPERS[q.paper][2];
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*2+gap}mm" height="${q.H}mm" viewBox="0 0 ${W*2+gap} ${q.H}">`+pages.map((p,i)=>psSvg(p,'image/jpeg').replace('<svg ',`<svg x="${i*(W+gap)}" `).replace(/width="[\d.]+mm" height="[\d.]+mm"/,`width="${W}" height="${q.H}"`)).join('')+'</svg>';
-  if(pages[0].pic)letGoCv(pages[0].pic.cv);
+  for(const p of pages)if(p.pic)letGoCv(p.pic.cv);
   const maker=[['Print at 100% ("Actual size"). Thin card is easier to lay than paper.',false]];
   if(q.small)maker.push([`${tsSet.size[0].toUpperCase()+tsSet.size.slice(1)} tiles do not fit on ${name}, so they are made as large as fits.`,true]);
   if(q.neck!==null&&q.neck<TS_NECK)maker.push([`Part of the tile is only ${Math.max(0.1,q.neck).toFixed(1)} mm wide and may tear.`+(tsSet.size==='large'?'':' Try a bigger size.'),true]);
   if(q.flips)maker.push(['Some tiles are printed flipped, because paper has a back.',false]);
-  return {svg,info:`${q.pieces.length} tiles to cut out, each ${Math.round(q.wide)} x ${Math.round(q.tall)} mm, and a page that shows how they go together. Two pages of ${name}.`,maker};
+  if(tsMore(q))maker.push([tsMore(q),false]);
+  const mm=([w,h])=>`${Math.round(w)} x ${Math.round(h)}`,least=q.sizes[0],most=q.sizes[q.sizes.length-1],mixed=Math.abs(most[0]-least[0])>1||Math.abs(most[1]-least[1])>1;
+  if(mixed&&Math.min(...q.sizes.map(v=>Math.min(...v)))<20)maker.push(['The smallest tiles are under 20 mm across, which is fiddly.'+(tsSet.size==='large'?(q.small&&q.paper!=='a3'?' Try A3 paper.':''):' Try Large, on A3 paper if you have it.'),true]);
+  if(q.tip)maker.push(['The tile has very thin points that will be hard to cut.',true]);
+  if($('tsPaint').checked&&!tsPainted())maker.push(['Nothing is painted yet, so the tiles have cats.',false]);
+  return {svg,info:`${q.pieces.length} tiles to cut out, ${mixed?`the biggest ${mm(most)} mm and the smallest ${mm(least)} mm`:`each ${Math.round(q.wide)} x ${Math.round(q.tall)} mm`}, and a page that shows how they go together. Two pages of ${name}.`,maker};
 }
 function tsGo(){
   $('xDone').textContent='Making the sheets…';
@@ -311,7 +435,7 @@ function tsGo(){
     const made=tsPages(TS_DPI);if(!made){$('xDone').textContent='';return;}
     try{save(`monotile-cut-out-tiles-${tsSet.size}-${tsSet.paper}.pdf`,await psPdf(made.pages));}
     catch(e){console.warn(e);$('xDone').textContent='This browser could not make the file.';}
-    if(made.pages[0].pic)letGoCv(made.pages[0].pic.cv);
+    for(const p of made.pages)if(p.pic)letGoCv(p.pic.cv);
   },30);
 }
 function tsPick(patch){tsSet={...tsSet,...patch};$('xDone').textContent='';xPreview();}

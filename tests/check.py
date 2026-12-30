@@ -14922,7 +14922,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         const at=ap(A,...eyeOf(pages[0].items,c1[k])),is=eyeOf(pages[1].items,c2[n]);if(Math.hypot(at[0]-is[0],at[1]-is[1])>0.6)catoff++;
       });
       // the middle of page 2 covered once
-      const home=psBox(q.places.filter(p=>p.g.join()===I.join()).flatMap(p=>tsMap(p.T,q.reps[p.rep].loops).flat()));
+      const home=psBox(q.places.filter(p=>!p.row&&p.g.join()===I.join()).flatMap(p=>tsMap(p.T,q.reps[p.rep].loops).flat()));
       const g=[home[0]+1,home[1]+1,home[2]-1,home[3]-1];let holes=0,twice=0,seen=0;
       for(let y=g[1];y<=g[3];y+=1.37)for(let x=g[0];x<=g[2];x+=1.37){
         let n=0,edge=false;for(const loops of polys){const b=psBox(loops.flat());if(x<b[0]-.3||x>b[2]+.3||y<b[1]-.3||y>b[3]+.3)continue;
@@ -14952,6 +14952,42 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
             r = page.evaluate(_measure, {"size": size, "paper": paper})
             check(f"cut-out tiles {size} on {paper}: about {mm} mm across, inside the margin, and the same shape as the tile outline export",
                   r["out"] == 0 and r["gap"] >= 4 and abs(r["across"] - mm) < 0.01 and r["ratio"] < 1e-6 and not r["small"] and r["holes"] == 0 and r["twice"] == 0, r)
+
+    # the words of the moves, the order things are drawn in, the prints and the shapes' sizes, all against the maps
+    got = page.evaluate("()=>[180,170,-170,160,120,90,60,20,10,0].map(d=>showSecondWay([1,0],[Math.cos(d*Math.PI/180),Math.sin(d*Math.PI/180)]))")
+    check("cut-out tiles: 'the other way' only within 15 degrees of straight back, 'a new way' for any other direction", got == [" the other way"] * 3 + [" a new way"] * 5 + [""] * 2, got)
+    _moves = """()=>{
+      tsSet={size:'medium',paper:'a4'};const made=tsPages(60),q=made.q,[p1,p2]=made.pages,moves=p2.moves,it=p2.items,bad=[];
+      const deg=g=>{const A=showScreenMap(q.M,g);return Math.round(Math.abs(Math.atan2(A[1],A[0]))*180/Math.PI);},name={180:'half turn',120:'third turn',90:'quarter turn',60:'sixth turn'};
+      for(const m of moves)if(m.legs.includes('turn')&&!m.words.endsWith(name[deg(m.g)]))bad.push(['turn',m.words,deg(m.g)]);
+      const slides=moves.filter(m=>m.kind==='slide').map(m=>{const A=showScreenMap(q.M,m.g);return [A[4],A[5]];});
+      if(slides.length===2){const [a,b]=slides,d=Math.acos((a[0]*b[0]+a[1]*b[1])/Math.hypot(...a)/Math.hypot(...b))*180/Math.PI,w=moves.filter(m=>m.kind==='slide')[1].words;
+        if(w!==(d>165?'slide the other way':'slide a new way'))bad.push(['slide',w,d]);}
+      const axes=it.flatMap((v,i)=>v.axis?[i]:[]),thick=it.findIndex(v=>v.k==='art'&&!v.place&&!v.axis&&v.w>=0.5),cat=it.findIndex(v=>v.cat),white=it.slice(0,cat).filter(v=>v.ink==='#ffffff'&&!v.fill&&v.segs.length===2).length;
+      if(axes.some(i=>i>thick||i>cat)||white)bad.push(['order',axes,thick,cat,white]);
+      // no arrow runs over a cat other than the two of its own move (beside the start and the end it may)
+      let over=0;for(const m of moves)for(const p of tsMarks(m.line))for(const c of q.cats)if(Math.hypot(c[0]-q.cat[0],c[1]-q.cat[1])>1&&Math.hypot(c[0]-m.to[0],c[1]-m.to[1])>1&&Math.hypot(p[0]-c[0],p[1]-c[1])<q.catR*0.8)over++;
+      const count=l=>l.reduce((s,p)=>(s[p.rep+','+p.flip]=(s[p.rep+','+p.flip]||0)+1,s),{}),have=count(q.pieces),need=count(q.places),n=q.prints;
+      const enough=Object.keys(need).every(k=>have[k]*n>=need[k]),least=n===1||Object.keys(need).some(k=>have[k]*(n-1)<need[k]);
+      const line=p1.items.filter(v=>v.k==='text'&&v.t.startsWith('Page 2 has')).map(v=>v.t);
+      return {bad,over,words:moves.map(m=>m.words),turns:moves.filter(m=>m.dot).length,dots:it.filter(v=>v.dot).length,hop:moves.filter(m=>m.kind==='glide').every(m=>m.hop),
+        n,enough,least,places:q.places.length,line}}"""
+    for what in ("Cats", "Pinwheels", "sym:pgg", "sym:pg", "Water lilies", "sym:p31m", "sym:p6m", "Suns", "sym:x4612", "sym:p111"):
+        _design(what)
+        r = page.evaluate(_moves)
+        said = [f"Page 2 has {r['places']} places. Print page 1 {'twice' if r['n'] == 2 else str(r['n']) + ' times'} to fill it."] if r["n"] > 1 else []
+        check(f"cut-out tiles, {what}: at most three moves ({', '.join(r['words'])}), turn and slide words true to the maps, one dot at most, flip lines under the thick outlines and cats, a small arrow over the line for flip then slide",
+              0 < len(r["words"]) <= 3 and r["bad"] == [] and r["turns"] <= 1 and r["dots"] == r["turns"] and r["hop"] and (what == "sym:x4612" or r["over"] == 0), r)
+        check(f"cut-out tiles, {what}: {r['places']} places, page 1 printed {r['n']} times fills every sort, one fewer does not, and page 1 says so", r["enough"] and r["least"] and r["line"] == said, r)
+    _design("sym:x4612")
+    page.evaluate("()=>{tsSet={size:'medium',paper:'a4'};openExport();xKind='tiles';xShow();}")
+    page.wait_for_timeout(500)
+    got = page.evaluate("[$('xInfo').textContent,$('xMaker').textContent,tsPlan().sizes]")
+    check("cut-out tiles: shapes of different sizes are told apart, and small ones get one line", "the biggest 50 x 50 mm and the smallest" in got[0] and "under 20 mm" in got[1] and min(got[2][0]) < 20, got)
+    got = page.evaluate("()=>{const t=[[0,0],[40,0],[40,20],[3,20],[0,45]],s=[[0,0],[40,0],[40,40],[0,40]];return [tsTip([[[0,0],[40,0],[0,8]]]),tsTip([s]),tsTip([t])]}")
+    check("cut-out tiles: a very thin point is found, a square's corners are not", got == [True, False, True], got)
+    page.evaluate("()=>$('xwin').close()")
+    _design("Cats")
 
     before = page.evaluate("()=>{autosave();return JSON.stringify([project('none').design,past.length,future.length])}")
     page.evaluate("()=>{tsSet={size:'medium',paper:'a4'};openExport();}")
@@ -14998,8 +15034,9 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.click("#tsPaint")
     page.wait_for_timeout(500)
     name, data = _save()
-    check("cut-out tiles: With my painting puts the tile's own picture on page 1 only, and is remembered",
-          data.count(b"/Subtype/Image") == 1 and page.evaluate("localStorage.getItem('monotile-tiles-paint')") == "on" and page.evaluate("tsPages(60).pages[0].pic!==null&&tsPages(60).pages[1].pic===null"), len(data))
+    got = page.evaluate("()=>{const p=tsPages(60).pages;return [p.map(v=>v.pic!==null),p.map(v=>v.items.filter(i=>i.cat).length),p.map(v=>v.items.some(i=>i.k==='text'&&i.t.includes('matching the picture')))]}")
+    check("cut-out tiles: With my painting puts the tile's own picture on both pages, takes the cats off, says to match the picture, and is remembered",
+          data.count(b"/Subtype/Image") == 2 and page.evaluate("localStorage.getItem('monotile-tiles-paint')") == "on" and got == [[True, True], [0, 0], [True, True]], [len(data), got])
     page.click("#tsPaint")
     page.click('#tsSize [data-tssize="large"]')
     page.wait_for_timeout(300)
@@ -15033,8 +15070,8 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.evaluate("()=>{xKind='tiles';openExport();}")
     page.wait_for_timeout(200)
     page.click('#xKinds [data-x="tiles"]')
-    said = page.evaluate("[aperOn(),xKind,$('xDone').textContent]")
-    check("cut-out tiles: the never-repeating editor offers it and says in one line why not", said[0] and said[1] != "tiles" and "never-repeating" in said[2], said)
+    said = page.evaluate("[aperOn(),xKind,$('xNo').textContent,$('xNo').getBoundingClientRect().top-document.querySelector('#xKinds [data-x=tiles]').getBoundingClientRect().bottom,$('xDone').textContent]")
+    check("cut-out tiles: the never-repeating editor offers it and says why not, right under the choice", said[0] and said[1] != "tiles" and "never-repeating" in said[2] and -1 <= said[3] < 20 and said[4] == "", said)
     page.evaluate("()=>{$('xwin').close();document.querySelector('[data-mode=\"1\"]').click();localStorage.clear()}")
     check("no errors in the browser console (cut-out tiles)", not errors, errors[:3])
 
@@ -17071,7 +17108,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         const ok=slid?words==='slide':flipped?words===(twice?'flip':'flip,slide'):words==='turn'||words==='slide,turn';
         if(!ok)bad.push([g,words]);
         const u=showPose(mv,.6);st.t=b.t0+b.d*.5;draw(true);showSay();const said=$('showWords').textContent;
-        if(said!==mv.legs.map(l=>l.type+(b.other?' the other way':'')).join(', then ')||$('showWords').querySelectorAll('b').length!==1)bad.push(['words',said,words]);}
+        if(said!==mv.legs.map(l=>l.type+(b.other||'')).join(', then ')||$('showWords').querySelectorAll('b').length!==1)bad.push(['words',said,words]);}
       const beats=st.plan.beats.length,total=st.plan.total,copies=st.plan.beats.length+st.plan.flights.length+st.plan.ripple.length,all=showCopies(M,o).length;
       st.t=0;st.last=null;st.paused=false;let now=0;let pill='';while(showSt===st&&now<20000){showTick(now);if(showSt===st)pill=$('showWords').textContent;now+=50;}
       const done=!showSt&&$('showPill').hidden,took=(now-50)/1000;showStop();
@@ -17282,7 +17319,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.evaluate("showStart()")
     got = page.evaluate("()=>{showSeek(.7);return showSt.plan.beats.map(b=>[b.d,b.other])}")
     second = page.evaluate("()=>{const b=showSt.plan.beats[1];showSeek(b.t0+b.d*.5);return $('showWords').textContent}")
-    check("Slides only: the second slide is quicker (1.0 s) and said to go the other way", len(got) == 2 and got[1][0] == 1 and got[0][0] > 1.2 and got[1][1] and second == "slide the other way", (got, second))
+    check("Slides only: the second slide is quicker (1.0 s) and, going off at a right angle on squares, said to go a new way", len(got) == 2 and got[1][0] == 1 and got[0][0] > 1.2 and got[1][1] == " a new way" and second == "slide a new way", (got, second))
     page.evaluate("showStop()")
     for sym in ("p1", "p4"):
         page.evaluate("s=>{showStop();pickRepeat(s);setSlider('zoom',100);panX=panY=0;draw()}", sym)

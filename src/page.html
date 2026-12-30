@@ -225,6 +225,7 @@ body.showLow :is(#sculptBar,#paintBar,#edgeBar,#paintTools,#strip,#phoneBar){vis
 #xKinds button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;border:0;background:none;border-radius:9px;padding:7px 10px}
 #xKinds button:hover{background:var(--chip)}#xKinds button[aria-checked=true]{background:var(--on);color:#fff}
 #xKinds small{font-size:11px;opacity:.75}
+#xNo{margin:0 0 2px;padding:0 10px;font-size:12px;color:var(--warn,#b3261e);max-width:200px}
 #xMain{display:flex;flex-direction:column;gap:10px;min-width:0}
 #xPreview{background:var(--chip);border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px}
 /* the hidden 3D picture: the window is wider and its preview takes the width there is, as far as the height allows */
@@ -1093,6 +1094,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
       <button data-x="bauble" title="A sheet of card to print, cut, fold and glue into a ball with your pattern on it, like the Curved view's Ball" class="tiles-only"><b>Paper bauble</b><small>A ball to cut, fold and glue</small></button>
       <button data-x="solidkit" title="A sheet of card to print, cut, fold and glue into a cube or one of four other solids, like the Curved view's Solid" class="tiles-only"><b>Paper solid</b><small>A cube and four more to fold</small></button>
       <button data-x="tiles" title="Two pages to print: your tile many times over to cut out with scissors, and a page that shows how the tiles go together"><b>Cut-out tiles</b><small>Cut out and lay them yourself</small></button>
+      <p id="xNo" role="status" hidden></p>
       <button data-x="link" title="A link that opens this design"><b>Link</b><small>Share it</small></button>
       <button data-x="project" title="Save the whole design to a file, or open one"><b>Project file</b><small>Save to open later</small></button>
     </div>

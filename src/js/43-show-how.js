@@ -42,6 +42,12 @@ function showAt(mv,i,f,x,y){
   return p;
 }
 const showWordsOf=mv=>mv.legs.map(l=>l.type);
+// what to add for the second of two slides going b after a (also on the sheet to cut out, 32i): 'the other way' only when it is
+// straight back (within about 15 degrees), 'a new way' for any other direction
+function showSecondWay(a,b){
+  const t=(a[0]*b[0]+a[1]*b[1])/(Math.hypot(...a)*Math.hypot(...b)||1),near=Math.cos(Math.PI/12);
+  return t<-near?' the other way':t<near?' a new way':'';
+}
 function showDist(p,own){
   if(showInside(p,own))return 0;
   let best=Infinity;
@@ -152,10 +158,10 @@ function showFlightPose(mv,u){const n=mv.legs.length,x=exE(u/.85)*n,i=Math.min(n
 function showPlan(){
   const st=showSt,p=showPick(screen()),o=p.o;
   const beats=p.picks.map(c=>({g:c.g,d:c.two?1.75:1.4,other:false}));
-  // slides only: the second one quicker, and said to go the other way if it really does
+  // slides only: the second one quicker, and said which way it goes
   if(p.picks.length===2&&p.picks.every(c=>c.kind==='slide')){
     const [a,b]=p.picks.map(c=>[c.m[0]-o.m[0],c.m[1]-o.m[1]]);
-    beats[0].d=1.5;beats[1].d=1;beats[1].other=(a[0]*b[0]+a[1]*b[1])/(Math.hypot(...a)*Math.hypot(...b)||1)<Math.cos(1);
+    beats[0].d=1.5;beats[1].d=1;beats[1].other=showSecondWay(a,b);
   }
   const chosen=new Set(beats.map(b=>b.g.join()));
   const rest=p.copies.filter(c=>!chosen.has(c.g.join())).sort((a,b)=>a.d-b.d);
@@ -569,7 +575,7 @@ function showSay(){
     let mv;if(st.geo)mv=showMove(b.g);else{const o=showOwn(screen());mv=showLegs(screen(),b.g,o.loops,o.m,o.size);}
     const words=showWordsOf(mv);
     const at=showPose(mv,Math.max(0,Math.min(1,(t-b.t0)/b.d))).i;
-    html=words.map((w,i)=>{const say_=b.other?w+' the other way':w;return i===at?'<b>'+say_+'</b>':say_;}).join(', then ');
+    html=words.map((w,i)=>{const say_=w+(b.other||'');return i===at?'<b>'+say_+'</b>':say_;}).join(', then ');
   }
   if(html!==st.said){st.said=html;$('showWords').innerHTML=html;showPlace();}
 }
