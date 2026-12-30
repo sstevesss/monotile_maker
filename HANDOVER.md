@@ -25,7 +25,7 @@ Local `main` = live `origin/main` (`724e0ba`, Solid view) + phase 20b step 1 (ar
 - Never `git reset --hard`, `git clean` or force-push to get in line. `research articles/` stays on this computer and is never committed.
 
 ## In hand (2026-12-31)
-- **Cut-out tiles (phase 20 step 4a): built on branch `cut-out-sheet`, not pushed; waiting for the owner to try it.** Share, Cut-out tiles: a two-page PDF. Plan `reviews/20d-cut-out-sheet-plan.md`, CODE-NOTES "Phase 20 step 4a". Picky look and one fix pass done; full checks on `fe08b77`: 3,182 passed, 533 s (after it one wording change, own part run). It also puts right words that are live now: the "?" show says "slide the other way" for slides that are not opposite.
+- **Cut-out tiles (phase 20 step 4a): built and pushed 2026-12-31 (owner: "push it").** Share, Cut-out tiles: a two-page PDF. Plan `reviews/20d-cut-out-sheet-plan.md`, CODE-NOTES "Phase 20 step 4a". Picky look and one fix pass done; full checks on `fe08b77`: 3,182 passed, 533 s (after it one wording change, own part run). It also puts right words in the "?" show, which said "slide the other way" for slides that are not opposite.
   Weak: painted sheets use one colouring only (all Cats orange); arrows cross small cats on exact shapes; nothing printed or cut out; painted exact shapes not checked place by place.
 
 ## Where things stand

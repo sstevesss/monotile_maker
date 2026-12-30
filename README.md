@@ -41,7 +41,7 @@ Overall      ██████████████████░░  70 of
 ✅ A Text tool with everyday fonts                                   done (letters as outlines later)
 ✅ Rounder freehand lines, and tiles without hairlines               done
 ✅ Hidden 3D pictures (Magic Eye)                                    done
-🔶 Explainers, and the app in a classroom                            "?" shows how a pattern is made; classroom parts next
+🔶 Explainers, and the app in a classroom                            "?" shows how a pattern is made; tiles to print and cut out
 🔶 Maths review: published ideas worth using                         search done, trials next
 ⬜ Lightning review: sharper maths for bent pictures                 planned
 ✅ A livelier Circle Limit disc                                      done
@@ -52,7 +52,7 @@ Overall      ██████████████████░░  70 of
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-31 (press "?" and the pattern shows how it is made, drawing on solids, paper solids and baubles to cut and fold, a livelier disc, and arrows that show where a push comes out). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-31 (tiles to print, cut out and lay; press "?" and the pattern shows how it is made, drawing on solids, paper solids and baubles to cut and fold, a livelier disc, and arrows that show where a push comes out). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
