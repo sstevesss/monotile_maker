@@ -1366,7 +1366,18 @@ tiles and the Ball (nothing true to play). The cards have "Show me" (`#exShowMe`
   out (`showMirrorLine`): it is only that mirror and a slide. Slides only: two, in different directions; the second takes 1.0 s and says "slide the other way" if it is
   more than a radian off the first. Then up to four quick copies in well-spread directions, each starting when the one before has mostly left the home tile
   (`showOverHome`), then the ripple.
-- **Clock** `showPlan`: 5.8 to 10.4 s. `showSeek(t)` puts it anywhere and draws at once (checks and film strips use it).
+- **Arrows** (`SHOW_ARROW`, our own bent polygon, never its own mirror image or a turn of itself): one per shape at its roomiest spot (`showRoom`), a third of
+  the tile at most. They are drawn into the own tile's sprite, so a travelling copy carries them (flip depth included). Places that have come back get them from
+  `showArrowLayer`: the full ones are one growing path (`geo.landed`), the ones still coming in are four paths by strength. Under 14 px the ripple leaves them out.
+- **Squiggle** (`SHOW_SQUIG`, `showSquigFit`): the biggest place for it inside shape A, clear of its own images under the kind's inner repeats (else it reads as a
+  blot). `showPaintMaps` gives the screen maps `g∘J` of every copy, as paint does (08b). `showPaintTo` strokes only the new piece, for all copies as one path, on two
+  layers (`st.under` the thin edge, `st.over` the ink). Colour (`showSquigColour`): the ink in hand if it is a real colour (not black or grey) and stands out from 75% of every sampled tile, else the clearest of `SHOW_CHEER`, else white or
+  near-black, with an edge of the other when neither does. It is only a picture: never in S, Undo, autosave or exports.
+- **After the end** `draw()` (07) calls `showDrawDone` (squiggle stays while the pill is up; rebuilt if the view moved). The cross, Esc and "?" fade it
+  (`showGhost`, 0.25 s, kept on the wall while the view slides back); a press that draws, a key, a tool or a window take it away at once.
+- **Clock** `showPlan`: `plan.wall` (5.6 to 10.1 s, the wall is back) then `SHOW_PAINTS` 1.65 s: arrows out 0.35 s, brush in 0.3 s, stroke 1.2 s. `showSeek(t)` puts it
+  anywhere and draws at once (checks and film strips use it).
+- **Speed**: veil punches are in fifths and batched by step (`showPunch`, `showPunched`), so a ripple is a few fills.
 - **View** `showFrameView`: kept when the tile is 60 to 220 px and the targets are in the free space (`showFree`), else eased there. The eased view, and the flat
   picture of a Curved, One tile or Morph view, are **held** while the finished pill is up; the cross, Esc and "?" slide them back and "Why?" puts them back at once; anything else done after the end keeps the view (`showOver`; `showStop('glide')`,
   `showGlide`). A zoom or pan of the person's own (seen as the view differing from what the show last set, `showMoved`) is never taken back.
@@ -1375,5 +1386,5 @@ tiles and the Ball (nothing true to play). The cards have "Show me" (`#exShowMe`
 - **Presses** (`showGate`, window capture): while it plays, a press on the drawing only ends it (a finger when it lifts, since a second one makes it a pinch, which
   is let through, as are the middle button and the wheel). After it has finished, a press closes the pill and does its normal work in the view on screen, except
   behind Curved, One tile or Morph, where the first press only closes it.
-- Reduced motion: no travel, the same order and words, the copies fade in. Checks: part `show how`. Draw time per frame, painted designs at 1280 x 800, no graphics
-  card: p95 about 7 to 13 ms (2026-12-30).
+- Reduced motion: no travel, the same order and words, the copies fade in with their arrows, and the squiggle fades in whole. Checks: part `show how`. Draw time per frame, painted designs at 1280 x 800, no graphics
+  card: p95 about 7 ms on Neon, 11 on Cats, 20 on Cogwheels (2026-12-30, one run).

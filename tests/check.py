@@ -16936,7 +16936,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         page.evaluate("s=>{showStop();if(/^p(111|1a1|1m1|112|2mg|11m|2mm)$/.test(s))symChange(s,1);else pickRepeat(s);}", sym)
         page.wait_for_timeout(60)
         r = page.evaluate(HOW)
-        if not r or r["bad"] or r["off"] > .01 or not r["done"] or not 5.5 <= r["total"] <= 11 or not 5.5 <= r["took"] <= 11.1 or r["beats"] < 1 or r["beats"] > 5 or r["copies"] != r["all"] or r["pill"] != "...and so on, for ever.":
+        if not r or r["bad"] or r["off"] > .01 or not r["done"] or not 7 <= r["total"] <= 12 or not 7 <= r["took"] <= 12.1 or r["beats"] < 1 or r["beats"] > 5 or r["copies"] != r["all"] or r["pill"] != "Paint one, and every copy follows.":
             failed.append([sym, r])
         else:
             worst, short, long_ = max(worst, r["off"]), min(short, r["total"]), max(long_, r["total"])
@@ -16953,10 +16953,10 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         page.wait_for_timeout(700)
         kept = page.evaluate("[!showSt.moved,val('zoom')]")
         last = page.evaluate("""()=>{const A=()=>ctx.getImageData(0,0,cv.width,cv.height).data;showSeek(showSt.plan.total-1e-4);const a=A();showSeek(99);draw();const b=A();let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>24)n++;return n/(a.length/4);}""")
-        same_ = page.evaluate("p=>cv.toDataURL()===p", pic)
         page.click("#showClose")
         page.wait_for_timeout(900)
-        check(f"{sym}: a tile of a good size keeps the person's view; the last frame has no jump to the ordinary picture; the end is that picture pixel for pixel; design, Undo, autosave and view are unchanged",
+        same_ = page.evaluate("p=>cv.toDataURL()===p", pic)
+        check(f"{sym}: a tile of a good size keeps the person's view; the last frame has no jump to the ordinary picture; once closed it is that picture pixel for pixel; design, Undo, autosave and view are unchanged",
               kept[0] and last < .002 and same_ and page.evaluate(KEEPS) == was and page.evaluate(SAVE) == saved, (kept, last, same_, page.evaluate(KEEPS) == was, page.evaluate(SAVE) == saved))
     # a tile that is too big: the view moves for the show and comes back
     page.evaluate("s=>{showStop();pickRepeat('p4');setSlider('zoom',260);panX=40;panY=-30}", "p4")
@@ -17143,6 +17143,51 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
           let worst=0;const see=()=>{worst=Math.max(worst,lum().sort((a,b)=>a-b)[at.length>>1]);};
           for(let t=T-1.2;t<T;t+=.02){showSeek(t);see();}showSeek(99);draw();see();showStop();return worst;}""")
         check(f"{sym}: the home outline stays black from before the end to the ordinary picture (palest {dark} of 765)", dark < 200, dark)
+    # arrows and the closing squiggle: only a picture
+    page.evaluate("()=>{showStop();explainClose(false);setTool('push');setSlider('zoom',100);panX=panY=0}")
+    for sym in ("p1", "p4", "pg", "pmm", "p6", "p111", "p4g"):
+        page.evaluate("s=>{showStop();if(s==='p111')symChange(s,1);else pickRepeat(s);setSlider('zoom',100);panX=panY=0;draw()}", sym)
+        page.evaluate(PUSH)
+        r = page.evaluate("""()=>{showStart();showSeek(.7);showSeek(99);draw();const st=showSt,q=st.geo.squig,M=st.geo.M,det=M.a*M.d-M.b*M.c,dpr=devicePixelRatio||1,o=st.geo.o;
+          const back=([x,y])=>[(M.d*(x-M.e)-M.c*(y-M.f))/det,(-M.b*(x-M.e)+M.a*(y-M.f))/det];
+          const d=st.over.getContext('2d').getImageData(0,0,st.over.width,st.over.height).data,W=st.over.width,H=st.over.height;let off=0,seen=0,miss=0;
+          for(const m of q.maps)for(let i=2;i<q.pts.length-2;i+=5){const p=ap(m.A,...q.pts[i]),want=ap(comp(m.g,m.J),...back(q.pts[i])),got=back(p);off=Math.max(off,Math.hypot(got[0]-want[0],got[1]-want[1]));
+            const x=Math.round(p[0]*dpr),y=Math.round(p[1]*dpr);if(x<0||y<0||x>=W||y>=H)continue;seen++;if(d[4*(y*W+x)+3]<200)miss++;}
+          const shape=shapes()[0].map(l=>l.pts.map(p=>P(M,...p))),inside=q.pts.every(p=>showInside(p,shape)&&showEdgeDist(p,shape)>=1);
+          const copies=showCopies(M,o).length,own=q.maps.length/innerMaps().length;showStop();return {off,seen,miss,inside,copies,own,w:q.w/o.size,ink:q.ink,arrows:st.geo.arrows.spots.length};}""")
+        check(f"{sym}: the squiggle stays inside the tile and every copy has the own tile's stroke under that copy's map ({r['seen']} points on {r['own']} tiles), with an arrow on the tile",
+              r["inside"] and r["off"] < 1e-6 and r["seen"] > 50 and r["miss"] <= r["seen"] * .002 and r["own"] == r["copies"] + 1 and r["arrows"] == 1, r)
+    page.evaluate("()=>{showStop();pickRepeat('p1');setSlider('zoom',100);panX=panY=0;draw()}")
+    page.evaluate("()=>{useStarter(STARTERS.find(s=>s.name==='Suns'))}")
+    page.wait_for_timeout(800)
+    r = page.evaluate("()=>{showStart();showSeek(.7);const n=showSt.geo.arrows.spots.length;showStop();return n}")
+    check("two tiles: one arrow on each", r == 2, r)
+    page.evaluate("()=>{pickRepeat('p4');setSlider('zoom',100);panX=panY=0;setTool('paint');setPaintTool('pencil')}")
+    page.evaluate(PUSH)
+    page.evaluate(TILE)
+    page.wait_for_timeout(900)
+    OUT = "JSON.stringify([S.s,S.h,S.art,past.length,future.length])+printCanvas(500,400,false,false,true).toDataURL()+tileCanvas().toDataURL()+svgText()+galleryThumb()"
+    out, saved, pic = page.evaluate(OUT), page.evaluate(SAVE), page.evaluate("cv.toDataURL()")
+    page.evaluate("()=>{showStart();showSeek(99);draw()}")
+    on = page.evaluate("p=>cv.toDataURL()!==p", pic)
+    page.evaluate("autosave()")
+    check("with the squiggle on screen, the design, Undo, the autosave and every export are what they were", on and page.evaluate(OUT) == out and page.evaluate(SAVE) == saved, (on, page.evaluate(OUT) == out, page.evaluate(SAVE) == saved))
+    page.click("#showClose")
+    page.wait_for_timeout(80)
+    fading = page.evaluate("!!showGhost")
+    page.wait_for_timeout(700)
+    check("closing the pill fades the squiggle away, and the drawing is the ordinary picture again", fading and page.evaluate("p=>!showGhost&&cv.toDataURL()===p", pic), fading)
+    page.evaluate("()=>{showStart();showSeek(99);draw()}")
+    page.mouse.move(560, 420)
+    page.mouse.down()
+    first = page.evaluate("()=>{draw();return [!showSt&&!showGhost,!!drag]}")
+    page.mouse.move(640, 470, steps=5)
+    page.mouse.up()
+    page.wait_for_timeout(300)
+    now = page.evaluate("cv.toDataURL()")
+    page.evaluate("()=>{hover=null;redraw();draw()}")
+    check("a press that goes on to draw takes the squiggle away at once, and only the real stroke is in the design", all(first) and page.evaluate("S.art.length") > 0 and page.evaluate("JSON.stringify([...new Set(S.art.map(e=>e.g))].length)") == "1", first)
+    page.evaluate("()=>{undo();setTool('push')}")
     # less motion: no travel, the copies fade in one kind at a time with the same words
     page.emulate_media(reduced_motion="reduce")
     page.evaluate("()=>{pickRepeat('pg');setSlider('zoom',100);panX=panY=0}")

@@ -3,7 +3,7 @@
 // flip then slide, slide then turn, turn) to the other places, which come back in full colour. It is drawn over the finished
 // picture by draw() (07) only: never part of the design, Undo, autosave or exports. Every move ends exactly on its lattice map g.
 var showSt=null;   // null: nothing; .playing while the show runs, .done once the pill only offers Again, Why? and the cross
-const SHOW_INK='#15161c',SHOW_AND_ON='...and so on, for ever.';
+const SHOW_INK='#15161c',SHOW_AND_ON='...and so on, for ever.',SHOW_PAINT='Paint one, and every copy follows.';
 // ----- what a copy's map is, and how a move of the screen is made of legs -----
 const showKind=g=>exFlips(g)?(same(comp(g,g),I)?'flip':'glide'):g[0]===1&&!g[1]&&!g[2]&&g[3]===1?'slide':'turn';
 // the lattice map g as a map of the screen
@@ -177,16 +177,163 @@ function showPlan(){
     for(let u=.04;u<1;u+=.04)if(showOverHome(mv,o,showFlightPose(mv,u))>.2)last=u;
     flights.push({g:c.g,t0:next,d:dur,quick:true});next+=dur*Math.max(.55,last+.05);
   }
-  let Q=flights.length?flights[flights.length-1].t0+dur-tq:0,R=1.6;
-  const max=10.4,min=5.8;let total=tq+Q+R+SHOW_TAIL;
+  let Q=flights.length?flights[flights.length-1].t0+dur-tq:0,R=1.3;
+  const max=10.1,min=5.6;let total=tq+Q+R+SHOW_TAIL;
   if(total>max){   // (too long: the slow ones give the time back)
     const sum=tq-SHOW_LEAD,k=Math.max(.6,(sum-(total-max))/sum),cut=sum*(1-k);let at=SHOW_LEAD;
     for(const b of beats){b.d*=k;b.t0=at;at+=b.d;}for(const f of flights)f.t0-=cut;tq-=cut;total-=cut;
   }else if(total<min){R+=min-total;total=min;}
   const tr=tq+Q,dmin=far.length?far[0].d:0,dmax=far.length?far[far.length-1].d:1;
   const ripple=far.map(c=>({g:c.g,t0:tr-.3+(c.d-dmin)/(dmax-dmin||1)*(R-.35),d:.35}));
-  st.plan={beats,flights,ripple,quickAt:tq,total,planned:new Set(p.copies.map(c=>c.g.join()))};
+  st.plan={beats,flights,ripple,quickAt:tq,wall:total,total:total+SHOW_PAINTS,planned:new Set(p.copies.map(c=>c.g.join()))};
 }
+// ----- the arrows: a bent one on the own tile (never like its own mirror image or a turn of itself), carried by every copy -----
+const SHOW_ARROW=(()=>{const p=new Path2D();   // (about 1 high: up from a round tail, round to the right, one head)
+  p.moveTo(-.425,.44);p.lineTo(-.425,-.02);p.arc(-.075,-.02,.35,Math.PI,1.5*Math.PI);p.lineTo(.035,-.37);p.lineTo(.035,-.49);p.quadraticCurveTo(.04,-.56,.11,-.52);
+  p.lineTo(.42,-.3);p.quadraticCurveTo(.48,-.255,.42,-.21);p.lineTo(.11,.01);p.quadraticCurveTo(.04,.05,.035,-.02);p.lineTo(.035,-.14);p.lineTo(-.075,-.14);
+  p.arc(-.075,-.02,.12,1.5*Math.PI,Math.PI,true);p.lineTo(-.195,.44);p.arc(-.31,.44,.115,0,Math.PI);p.closePath();return p;})();
+function showEdgeDist(p,loops){
+  let best=Infinity;
+  for(const l of loops)for(let i=0,j=l.length-1;i<l.length;j=i++){
+    const ax=l[j][0],ay=l[j][1],dx=l[i][0]-ax,dy=l[i][1]-ay;let u=((p[0]-ax)*dx+(p[1]-ay)*dy)/(dx*dx+dy*dy||1);u=u<0?0:u>1?1:u;
+    const ex=p[0]-ax-u*dx,ey=p[1]-ay-u*dy,d=ex*ex+ey*ey;if(d<best)best=d;
+  }
+  return Math.sqrt(best);
+}
+// the roomiest spot inside one shape, a little drawn to its middle: {p, d: how far it is from the edge}
+function showRoom(loops){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const l of loops)for(const [x,y] of l){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  const mx=(x0+x1)/2,my=(y0+y1)/2;let best={p:[mx,my],d:0},bw=0,sx=(x1-x0)/24,sy=(y1-y0)/24,ax=x0,ay=y0,n=24;
+  for(let pass=0;pass<3;pass++){
+    for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const p=[ax+i*sx,ay+j*sy];if(!showInside(p,loops))continue;const d=showEdgeDist(p,loops),w=d-.08*Math.hypot(p[0]-mx,p[1]-my);if(w>bw){bw=w;best={p,d};}}
+    ax=best.p[0]-sx;ay=best.p[1]-sy;sx/=4;sy/=4;n=8;
+  }
+  return best;
+}
+// the arrows of the own tile(s) as one path on the screen, and their height
+function showArrows(M,size){
+  const path=new Path2D(),spots=[];let u=0;
+  for(const ls of shapes()){
+    const loops=ls.map(l=>l.pts.map(p=>P(M,...p)));if(!loops.length||!loops[0].length)continue;
+    const at=showRoom(loops),h=Math.min(.95*at.d,.33*size);if(h<4)continue;
+    path.addPath(SHOW_ARROW,new DOMMatrix([h,0,0,h,at.p[0],at.p[1]]));spots.push({p:at.p,h,d:at.d});u=u?Math.min(u,h):h;
+  }
+  return {path,spots,u};
+}
+function showArrowDraw(c,path,a){
+  if(a<=0)return;
+  c.lineJoin='round';c.globalAlpha=.7*a;c.fillStyle='#fff';c.fill(path);c.globalAlpha=.5*a;c.lineWidth=1.4;c.strokeStyle=SHOW_INK;c.stroke(path);c.globalAlpha=1;
+}
+// ----- the squiggle: one lopsided loop and tail, painted on the own tile and on every copy at once -----
+const SHOW_SQUIG=[[-.5,.3],[-.3,.06],[-.06,-.14],[.14,-.34],[.06,-.47],[-.14,-.37],[-.14,-.13],[.02,.08],[.2,.15],[.34,.07],[.4,-.09],[.5,-.2]];
+// smooth points of it (a curve through the ones above), in units of its own size
+function showSquigUnit(){
+  const P_=SHOW_SQUIG,out=[];
+  for(let i=0;i<P_.length-1;i++){
+    const a=P_[Math.max(0,i-1)],b=P_[i],c=P_[i+1],d=P_[Math.min(P_.length-1,i+2)];
+    for(let k=0;k<8;k++){const t=k/8,t2=t*t,t3=t2*t;out.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t2+(3*b[j]-a[j]-3*c[j]+d[j])*t3)));}
+  }
+  out.push(P_[P_.length-1]);
+  const xs=out.map(p=>p[0]),ys=out.map(p=>p[1]),mx=(Math.min(...xs)+Math.max(...xs))/2,my=(Math.min(...ys)+Math.max(...ys))/2;
+  return out.map(([x,y])=>[x-mx,y-my]);
+}
+// the biggest place for it wholly inside the loops: {pts (screen), w (brush width), at (when the tip is at each point, 0 to 1)}.
+// apart: the maps of a kind's inner repeats on the screen. The stroke stays clear of its own images, so it reads as one stroke
+// and its repeats, not a blot.
+function showSquigFit(loops,size,apart){
+  const unit=showSquigUnit(),few=unit.filter((_,i)=>!(i%3)||i===unit.length-1);
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const l of loops)for(const [x,y] of l){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  const wide=k=>Math.min(size/19,k/8);
+  const fits=(cx,cy,k)=>{
+    const m=Math.max(1.5,wide(k)*.75),at=few.map(([x,y])=>[cx+k*x,cy+k*y]);
+    if(!at.every(p=>showInside(p,loops)&&showEdgeDist(p,loops)>=m))return false;
+    for(const A of apart)for(const q of at){const [x,y]=ap(A,...q);for(const p of at)if((p[0]-x)*(p[0]-x)+(p[1]-y)*(p[1]-y)<m*m*4)return false;}
+    return true;
+  };
+  const room=showRoom(loops),spots=[room.p];
+  const N=apart.length?16:10;for(let i=1;i<N;i++)for(let j=1;j<N;j++)spots.push([x0+i*(x1-x0)/N,y0+j*(y1-y0)/N]);
+  let best={k:0,c:room.p};
+  for(const [cx,cy] of spots){
+    if(!showInside([cx,cy],loops))continue;
+    const try_=best.k*1.04+2;if(!fits(cx,cy,try_))continue;
+    let lo=try_,hi=.56*size;if(fits(cx,cy,hi))lo=hi;else for(let i=0;i<6;i++){const m=(lo+hi)/2;if(fits(cx,cy,m))lo=m;else hi=m;}
+    best={k:lo,c:[cx,cy]};
+  }
+  if(!best.k){if(apart.length)return showSquigFit(loops,size,[]);best.k=Math.max(6,room.d*1.2);}   // (a sliver of a tile: as big as its roomiest spot)
+  const k=best.k*.94,pts=unit.map(([x,y])=>[best.c[0]+k*x,best.c[1]+k*y]),w=Math.max(2,wide(k));
+  // a hand slows at the bends
+  const at=[0];
+  for(let i=1;i<pts.length;i++){
+    const a=pts[Math.max(0,i-2)],b=pts[i-1],c=pts[i],u=[b[0]-a[0],b[1]-a[1]],v=[c[0]-b[0],c[1]-b[1]];
+    const bend=i>1?Math.abs(Math.atan2(u[0]*v[1]-u[1]*v[0],u[0]*v[0]+u[1]*v[1])):0;
+    at.push(at[i-1]+Math.hypot(...v)/k+bend*.18);
+  }
+  return {pts,w,at:at.map(t=>t/at[at.length-1])};
+}
+const showSegWide=(q,i)=>{const n=q.pts.length;return q.w*(.6+.4*Math.min(1,i/7))*(1+.16*Math.sin(i*.21))*(1-.5*Math.max(0,(i-n+14)/14));};
+// a colour that stands out against the tiles on screen: the ink in hand if it is a real colour (black, the ink a new page starts with, looks
+// like a scribbling-out), else the cheerful one that does so most, else white or near-black, with a thin edge of the other if neither does much
+const SHOW_CHEER=['#ff4f79','#1fc4b2','#ffd23f','#4f6df5'];
+function showSquigColour(snap,o,copies){
+  const dpr=window.devicePixelRatio||1,W=snap.width,H=snap.height,data=snap.getContext('2d').getImageData(0,0,W,H).data,cols=[];
+  const {l,r,t,b}=o.box,maps=[I,...copies.slice().sort((a,c)=>a.d-c.d).slice(0,6).map(c=>showScreenMap(screen(),c.g))];
+  for(let i=0;i<9;i++)for(let j=0;j<9;j++){
+    const p=[l+(i+.5)*(r-l)/9,t+(j+.5)*(b-t)/9];if(!showInside(p,o.loops))continue;
+    maps.forEach((A,m)=>{const q=ap(A,...p),x=Math.round(q[0]*dpr),y=Math.round(q[1]*dpr);if(x>=0&&y>=0&&x<W&&y<H){const k=4*(y*W+x);cols.push([data[k],data[k+1],data[k+2],m]);}});
+  }
+  const far=hex=>{const c=rgbOf(hex);return cols.map(d=>Math.hypot(.55*(c[0]-d[0]),.77*(c[1]-d[1]),.33*(c[2]-d[2])));};
+  // (how much of a tile it stands out from, on the tile where that is least: an average hides one bad tile)
+  const good=hex=>{const n=maps.map(()=>0),on=maps.map(()=>0);far(hex).forEach((d,i)=>{const m=cols[i][3];n[m]++;if(d>60)on[m]++;});return Math.min(1,...n.map((k,m)=>k?on[m]/k:1));},clear=hex=>far(hex).reduce((a,d)=>a+Math.min(d,110),0);
+  const mine=follows(ink)?null:solidOf(ink),rgb=mine&&rgbOf(mine),vivid=rgb&&Math.max(...rgb)-Math.min(...rgb)>60;
+  if(vivid&&good(mine)>=.75)return {ink:mine,edge:null};
+  const cheer=SHOW_CHEER.filter(c=>good(c)>=.75).sort((a,b)=>clear(b)-clear(a))[0];if(cheer)return {ink:cheer,edge:null};
+  const white=good('#ffffff'),dark=good(SHOW_INK),pick=white>dark?'#ffffff':SHOW_INK;
+  return {ink:pick,edge:Math.max(white,dark)>=.75?null:pick==='#ffffff'?SHOW_INK:'#ffffff'};
+}
+// the maps that carry a stroke on the own tile to every copy on screen, as paint does (08b: copies, and a kind's inner repeats)
+function showPaintMaps(M,copies){
+  const out=[];
+  for(const g of [I,...copies.map(c=>c.g)])for(const J of innerMaps()){const L=comp(g,J);out.push({g,J,A:showScreenMap(M,L)});}
+  return out;
+}
+// draw the stroke as far as k (0 to 1): only the piece that is new goes onto the two layers, for all copies as one path
+function showPaintTo(k){
+  const st=showSt,geo=st.geo,q=geo.squig,n=q.pts.length;
+  let to=q.done;while(to<n-1&&q.at[to+1]<=k)to++;
+  if(to<=q.done)return;
+  // (the piece that is new since the last frame as one line, so all the copies are one stroke call a layer)
+  const dpr=window.devicePixelRatio||1,wide=Math.max(1,q.w*.18);
+  for(let from=q.done;from<to;from+=6){
+    const end=Math.min(to,from+6),seg=new Path2D();seg.moveTo(...q.pts[from]);for(let i=from+1;i<=end;i++)seg.lineTo(...q.pts[i]);
+    const all=new Path2D();for(const m of q.maps)all.addPath(seg,new DOMMatrix(m.A));
+    const w=showSegWide(q,(from+end)>>1);
+    for(const [layer,col,extra] of [[st.under,q.edge,2*wide],[st.over,q.ink,0]]){
+      if(!col)continue;const x=layer.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.lineCap=x.lineJoin='round';x.lineWidth=w+extra;x.strokeStyle=col;x.stroke(all);
+    }
+  }
+  q.done=to;
+}
+// where the tip is at k
+function showTip(q,k){
+  let i=0;while(i<q.pts.length-2&&q.at[i+1]<=k)i++;
+  const f=Math.max(0,Math.min(1,(k-q.at[i])/(q.at[i+1]-q.at[i]||1))),a=q.pts[i],b=q.pts[i+1];
+  return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+}
+function showBrush(c,x,y,q,size,a){
+  if(a<=0)return;const w=Math.max(6,q.w),len=Math.max(34,size*.55);
+  c.save();c.globalAlpha=a;c.translate(x,y);c.rotate(.65);c.lineJoin='round';c.strokeStyle=SHOW_INK;c.lineWidth=1.4;
+  const part=(fill,f)=>{c.beginPath();f();c.closePath();c.fillStyle=fill;c.fill();c.stroke();};
+  part(q.ink,()=>{c.moveTo(0,1);c.quadraticCurveTo(w*.95,-w*.8,w*.5,-w*1.9);c.lineTo(-w*.5,-w*1.9);c.quadraticCurveTo(-w*.95,-w*.8,0,1);});
+  part('#c9ced6',()=>c.rect(-w*.55,-w*2.7,w*1.1,w*.8));
+  part('#d9a05b',()=>{c.moveTo(-w*.45,-w*2.7);c.quadraticCurveTo(-w*.75,-w*2.7-len*.6,-w*.2,-w*2.7-len);c.quadraticCurveTo(0,-w*2.9-len,w*.2,-w*2.7-len);c.quadraticCurveTo(w*.75,-w*2.7-len*.6,w*.45,-w*2.7);});
+  c.restore();
+}
+// (the two layers: the stroke, and its thin edge under it)
+const showLayers=(c,a)=>{const st=showSt;c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=a;if(st.geo.squig.edge)c.drawImage(st.under,0,0);c.drawImage(st.over,0,0);c.restore();};
+// when, after the wall is back: the arrows go (0 to .35 s), the squiggle grows (.3 to 1.5 s)
+const SHOW_HAND=.3,SHOW_STROKE=1.2,SHOW_PAINTS=1.65;
 // ----- drawing -----
 const showCanvas=(c,w,h)=>{if(!c)c=document.createElement('canvas');if(c.width!==w||c.height!==h){c.width=w;c.height=h;}return c;};
 // everything that belongs to one view: the picture, the pale veil with its holes, the tile's own picture cut out, the moves
@@ -197,18 +344,28 @@ function showBuild(c,M,key){
   const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#f4f2ee';v.fillStyle=bg;v.globalAlpha=.8;v.fillRect(0,0,W,H);v.globalAlpha=1;
   const o=showOwn(M),path=pathOf(o.loops),b=o.box,pad=3,bx=Math.floor((b.l-pad)*dpr),by=Math.floor((b.t-pad)*dpr),bw=Math.ceil((b.r+pad)*dpr)-bx,bh=Math.ceil((b.b+pad)*dpr)-by;
   st.sprite=showCanvas(st.sprite,Math.max(1,bw),Math.max(1,bh));const s=st.sprite.getContext('2d');s.setTransform(1,0,0,1,0,0);s.clearRect(0,0,bw,bh);s.save();
-  s.setTransform(dpr,0,0,dpr,-bx,-by);s.clip(path);s.setTransform(1,0,0,1,0,0);s.drawImage(st.snap,-bx,-by);s.restore();
-  st.geo={key,o,path,M,box:[bx/dpr,by/dpr,bw/dpr,bh/dpr],moves:new Map(),done:new Map(),
-    extra:showCopies(M,o).filter(c=>!st.plan.planned.has(c.g.join())).map(c=>c.g)};   // (the view moved: copies the plan never saw)
-  showPunch(I,1);
+  s.setTransform(dpr,0,0,dpr,-bx,-by);s.clip(path);s.setTransform(1,0,0,1,0,0);s.drawImage(st.snap,-bx,-by);
+  // (the arrows are part of the tile's picture, so they travel, turn over and land as one thing with it)
+  const arrows=showArrows(M,o.size);s.setTransform(dpr,0,0,dpr,-bx,-by);showArrowDraw(s,arrows.path,1);s.restore();
+  const copies=showCopies(M,o),squig={...showSquigFit(shapes()[0].map(l=>l.pts.map(p=>P(M,...p))),o.size,innerMaps().filter(J=>!same(J,I)).map(J=>showScreenMap(M,J))),...showSquigColour(st.snap,o,copies),maps:showPaintMaps(M,copies),done:0};
+  for(const k of ['under','over']){st[k]=showCanvas(st[k],W,H);const x=st[k].getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);}
+  st.geo={key,o,path,M,box:[bx/dpr,by/dpr,bw/dpr,bh/dpr],moves:new Map(),done:new Map(),gs:new Map(),punch:{},baked:new Set(),landed:new Path2D(),arrows,squig,
+    extra:copies.filter(c=>!st.plan.planned.has(c.g.join())).map(c=>c.g)};   // (the view moved: copies the plan never saw)
+  showPunch(I,1);showPunched();
 }
 const showMove=g=>{const geo=showSt.geo,k=g.join();let m=geo.moves.get(k);if(!m){m=showLegs(geo.M,g,geo.o.loops,geo.o.m,geo.o.size);geo.moves.set(k,m);}return m;};
-// let the finished picture through the veil at copy g, as far as k (0 to 1)
+// let the finished picture through the veil at copy g, as far as k (0 to 1, in fifths). showPunched does the work: all the
+// copies that take the same step together are one path, so a ripple over a hundred tiles is a few fills, not hundreds.
 function showPunch(g,k){
-  const st=showSt,done=st.geo.done,id=g.join(),was=done.get(id)||0;if(k<=was+1e-3)return;done.set(id,k);
-  const v=st.veil.getContext('2d'),dpr=window.devicePixelRatio||1,A=showScreenMap(st.geo.M,g);
-  v.setTransform(dpr,0,0,dpr,0,0);v.transform(...A);v.globalCompositeOperation='destination-out';v.globalAlpha=k>=1?1:1-(1-k)/(1-was);
-  v.fillStyle=v.strokeStyle='#000';v.lineJoin='round';v.lineWidth=1.6;v.fill(st.geo.path,'evenodd');v.stroke(st.geo.path);v.globalAlpha=1;v.globalCompositeOperation='source-over';
+  const geo=showSt.geo,id=g.join(),was=geo.done.get(id)||0;k=Math.ceil(Math.min(1,k)*5-1e-6)/5;if(k<=was+1e-3)return;geo.done.set(id,k);geo.gs.set(id,g);
+  const a=k>=1?1:1-(1-k)/(1-was),key=a.toFixed(3);
+  (geo.punch[key]||(geo.punch[key]=new Path2D())).addPath(geo.path,new DOMMatrix(showScreenMap(geo.M,g)));
+}
+function showPunched(){
+  const st=showSt,v=st.veil.getContext('2d'),dpr=window.devicePixelRatio||1,keys=Object.keys(st.geo.punch);if(!keys.length)return;
+  v.setTransform(dpr,0,0,dpr,0,0);v.globalCompositeOperation='destination-out';v.fillStyle=v.strokeStyle='#000';v.lineJoin='round';v.lineWidth=1.6;
+  for(const key of keys){v.globalAlpha=+key;v.fill(st.geo.punch[key],'evenodd');v.stroke(st.geo.punch[key]);}
+  v.globalAlpha=1;v.globalCompositeOperation='source-over';st.geo.punch={};
 }
 // how a beat stands at u (0 to 1 of its time): which leg, how far (with the lean back and the little overshoot), how lifted
 const SHOW_SPANS=[[[.22,.76]],[[.2,.47],[.53,.8]]];
@@ -289,6 +446,53 @@ function showHomeInk(t){
   }
   return k;
 }
+// the arrows on the own tile and on every place that has come back (finished ones are kept on a layer, drawn once)
+function showArrowLayer(c,t){
+  const st=showSt,geo=st.geo,plan=st.plan,A_=geo.arrows,out=1-exSeg(t,plan.wall,plan.wall+.35);
+  if(out<=0||!A_.u)return;
+  const home=I.join(),live=[],small=A_.u<14;
+  // (the arrows that are all there are one path, filled once; the ones still coming in go by how far they are)
+  if(small&&!geo.big)geo.big=new Set([...plan.beats,...plan.flights].map(x=>x.g.join()));
+  for(const [id,k] of geo.done){
+    if(id===home||geo.baked.has(id)||small&&!geo.big.has(id))continue;
+    const g=geo.gs.get(id),A=showScreenMap(geo.M,g);
+    if(k>=1){geo.baked.add(id);geo.landed.addPath(A_.path,new DOMMatrix(A));}else{const n=Math.min(3,k*4|0);(live[n]||(live[n]=new Path2D())).addPath(A_.path,new DOMMatrix(A));}
+  }
+  showArrowDraw(c,geo.landed,out);
+  live.forEach((p,n)=>showArrowDraw(c,p,(n+.5)/4*out));
+  showArrowDraw(c,A_.path,exSeg(t,.08,.4)*out);
+}
+// the squiggle and its brush, t seconds into the show
+function showPaintLayer(c,t){
+  const st=showSt,q=st.geo.squig,u=(t-st.plan.wall-SHOW_HAND)/SHOW_STROKE,calm=exCalm();
+  if(calm){const a=exSeg(t,st.plan.wall+.1,st.plan.wall+1);if(a>0){showPaintTo(1);showLayers(c,a);}return;}
+  if(t<=st.plan.wall)return;
+  const k=Math.max(0,Math.min(1,u));if(k>0){showPaintTo(k);showLayers(c,1);}
+  const a=exSeg(t,st.plan.wall,st.plan.wall+SHOW_HAND)*(1-exSeg(u,1.03,1.25));
+  if(a>0){const [x,y]=showTip(q,k),in_=1-exSeg(t,st.plan.wall,st.plan.wall+SHOW_HAND);showBrush(c,x+14*in_,y-18*in_,q,st.geo.o.size,a);}
+}
+// the finished pill is up: the squiggle stays (draw() of 07 calls this after the ordinary picture)
+function showDrawDone(c,M){
+  const st=showSt,key=[M.a,M.b,M.c,M.d,M.e,M.f,cv.width,cv.height].join();
+  if(!st.plan)return;
+  if(!st.geo||st.geo.key!==key)showBuild(c,M,key);   // (zoomed or moved since)
+  const dpr=window.devicePixelRatio||1;c.save();c.setTransform(dpr,0,0,dpr,0,0);showPaintTo(1);showLayers(c,1);c.restore();
+}
+// the pill was closed: the squiggle fades away, staying on the wall while the view slides back
+var showGhost=null;
+function showGhostDraw(c,M){
+  const g=showGhost,now=performance.now();if(g.t0===null)g.t0=now;const a=1-(now-g.t0)/250;
+  if(a<=0){showGhost=null;return;}
+  const dpr=window.devicePixelRatio||1,to=comp([M.a,M.b,M.c,M.d,M.e,M.f],g.back);
+  c.save();c.setTransform(dpr,0,0,dpr,0,0);c.transform(...to);c.scale(1/dpr,1/dpr);c.globalAlpha=a;for(const l of g.layers)c.drawImage(l,0,0);c.restore();
+  requestAnimationFrame(redraw);
+}
+function showGhostStart(){
+  const st=showSt,q=st.geo&&st.geo.squig,w=st.was;
+  if(!q||!q.done||exCalm()||w.single||w.spiral||w.morph)return;
+  const M=st.geo.M,det=M.a*M.d-M.b*M.c;
+  showGhost={t0:null,back:[M.d/det,-M.b/det,-M.c/det,M.a/det,(M.c*M.f-M.d*M.e)/det,(M.b*M.e-M.a*M.f)/det],layers:q.edge?[st.under,st.over]:[st.over]};
+}
 function showDraw(c,M){
   const st=showSt,key=[M.a,M.b,M.c,M.d,M.e,M.f,cv.width,cv.height].join();
   if(showChanged()){showOver();return;}
@@ -299,18 +503,20 @@ function showDraw(c,M){
   for(const b of plan.beats){const u=(t-b.t0)/b.d;if(u<=0)continue;if(calm)showPunch(b.g,exSeg(u,.1,.7));else if(t>=showLandOf(b)+SHOW_SWAP)showPunch(b.g,1);}
   for(const f of plan.flights){const u=(t-f.t0)/f.d;if(u<=0)continue;if(calm)showPunch(f.g,exSeg(u,0,1));else if(t>=f.t0+f.d*.86+SHOW_SWAP)showPunch(f.g,1);}
   for(const r of plan.ripple){const u=(t-r.t0)/r.d;if(u>0)showPunch(r.g,Math.min(1,u));}
-  for(const g of st.geo.extra)showPunch(g,exSeg(t,plan.quickAt,plan.total-SHOW_TAIL));
+  for(const g of st.geo.extra)showPunch(g,exSeg(t,plan.quickAt,plan.wall-SHOW_TAIL));
+  showPunched();
   // 2. the veil (it comes in at the start and goes right away at the end)
-  const va=exSeg(t,0,.4)*(1-exSeg(t,plan.total-SHOW_TAIL,plan.total));
-  c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=va;c.drawImage(st.veil,0,0);c.restore();
+  const va=exSeg(t,0,.4)*(1-exSeg(t,plan.wall-SHOW_TAIL,plan.wall));
+  if(va>0){c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=va;c.drawImage(st.veil,0,0);c.restore();}
   c.save();c.setTransform(dpr,0,0,dpr,0,0);
   // 3. the own tile's dark outline (the scene is drawn without it while the show plays): black to the very end; only its white rim goes, early
-  const fade=1-exSeg(t,plan.total-SHOW_TAIL,plan.total),ink=calm?1:showHomeInk(t);
+  const fade=1-exSeg(t,plan.wall-SHOW_TAIL,plan.wall),ink=calm?1:showHomeInk(t);
   c.lineJoin='round';
   if(ink>.01){
     c.globalAlpha=ink*exSeg(t,0,.3)*(1-exSeg(t,plan.quickAt,plan.quickAt+.6));c.lineWidth=7;c.strokeStyle='#fff';c.stroke(st.geo.path);
     c.globalAlpha=ink*(guides?1:fade);c.lineWidth=3;c.strokeStyle=SHOW_INK;c.stroke(st.geo.path);c.globalAlpha=1;
   }
+  showArrowLayer(c,t);
   // 4. the travelling copies, then the ring and the flash where one has just landed
   if(!calm){
     for(const f of plan.flights){
@@ -331,11 +537,12 @@ function showDraw(c,M){
       showFlash(c,mv,x);
     }
   }
+  showPaintLayer(c,t);
   c.restore();
 }
 // ----- the words -----
 function showSay(){
-  const st=showSt,plan=st.plan,t=st.done?plan.total:st.t;let html=SHOW_AND_ON;
+  const st=showSt,plan=st.plan,t=st.done?plan.total:st.t;let html=t<plan.wall?SHOW_AND_ON:SHOW_PAINT;
   if(t<plan.quickAt&&plan.beats.length){
     let b=plan.beats[0];for(const x of plan.beats)if(x.t0<=t)b=x;
     let mv;if(st.geo)mv=showMove(b.g);else{const o=showOwn(screen());mv=showLegs(screen(),b.g,o.loops,o.m,o.size);}
@@ -469,7 +676,7 @@ for(const type of SHOW_EVENTS)addEventListener(type,showGate,true);
 // ----- on and off -----
 function showStart(){
   if(showSt)showStop();
-  showGlideEnd();
+  showGhost=null;showGlideEnd();
   if(tour||drag||aperOn()||exBall())return;
   explainClose(false);popsClose();if(phone()&&!folded())fold(true);say('');
   if(document.activeElement&&document.activeElement.blur&&document.activeElement!==document.body&&!document.activeElement.closest('#showPill'))document.activeElement.blur();
@@ -478,11 +685,11 @@ function showStart(){
   spiralSet(false);if(single)setView(false);
   $('morph').checked=false;hover=null;cv.style.cursor='pointer';
   const flat=showViewNow();
-  showSt={was,flat,mine:flat,theirs:false,playing:true,done:false,t:0,last:null,raf:0,watch:0,paused:false,geo:null,plan:null,said:null,ease:null,moved:false,pillW:0,sig:null,snap:null,veil:null,sprite:null};
+  showSt={was,flat,mine:flat,theirs:false,playing:true,done:false,t:0,last:null,raf:0,watch:0,paused:false,geo:null,plan:null,said:null,ease:null,moved:false,pillW:0,sig:null,snap:null,veil:null,sprite:null,under:null,over:null};
   // (a sideways phone: the tool column and the bars give their room to the show)
   if(matchMedia('(max-height:500px)').matches)document.body.classList.add('showLow');
   // the pill as wide as it will be at the end, so that it takes its row at once
-  $('showPill').hidden=false;$('showAgain').hidden=$('showWhy').hidden=false;$('showWords').textContent=SHOW_AND_ON;$('showPill').style.bottom='';
+  $('showPill').hidden=false;$('showAgain').hidden=$('showWhy').hidden=false;$('showWords').textContent=SHOW_PAINT;$('showPill').style.bottom='';
   showSt.pillW=$('showPill').offsetWidth;$('showAgain').hidden=$('showWhy').hidden=true;$('showWords').textContent=' ';showPlace();
   edgeSync();
   showFrameView();showPlan();
@@ -496,6 +703,7 @@ function showStop(how){
   const st=showSt;if(!st)return;
   cancelAnimationFrame(st.raf);clearInterval(st.watch);showLowOff();showHold=null;
   const had=$('showPill').contains(document.activeElement);
+  if(how==='glide')showGhostStart();
   if(how!=='keep')showRestore(how==='glide');
   showSt=null;$('showPill').hidden=true;edgeSync();redraw();
   if(had){document.activeElement.blur();const b=[$('explainBtn'),$('menuBtn'),$('moreBtn')].find(e=>e&&e.offsetParent);if(b)b.focus();}
