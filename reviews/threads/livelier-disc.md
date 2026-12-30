@@ -21,3 +21,8 @@ Credit: Montag, Reinhardt and Richter-Gebert 2025 are in Further reading; add th
 Rules: build `src/` then `python build.py`, commit `index.html` with it; commit locally on your branch only, never push, never touch `main` or other worktrees. Run only the check parts for what you changed, never all of `check.py`: four sessions share this computer, so re-run a failing timing check alone before believing it. If a check run changes `reviews/shots/spiral-25-phone-upright-after-touches.png`, restore it. Do not edit `HANDOVER.md`, `README.md` (except the same link line as Further reading, which a check compares) or `ROADMAP.md` (the main session does); notes go in `CODE-NOTES.md` under your phase only. Stop only processes you started.
 
 Done looks like: a branch with it committed, your parts passing, and a final report in plain words: what the owner will see, exact steps to try it, numbers, what is not tested, what is weak, and any choice that is the owner's.
+
+## Left to do (paused 2026-12-30)
+- Slider, flow, credit link, notes and swirl scope are built. Since the last edits these parts passed: disc map, disc saving, spiral marks. Still to run: how many meet (both parts), disc tools, further reading, spiral Select and photos, spiral remembered, spiral phones, finishing touches, solid drawing, fresh build.
+- The picky look (one fresh Sonnet sub-agent, computer and phone) was stopped before it reported: start it again.
+- One fix pass after it, re-run the parts touched, last commit, final report to the owner.

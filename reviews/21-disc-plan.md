@@ -40,4 +40,31 @@ an older page ignores it and shows Many meet.
 
 ## 5. Flowing (21b)
 A number in between is always torn, so it is never drawn. Two tries, both made only of whole pictures: (a) cross-fade; (b) the new disc opens from
-the middle over the old one. Result: see the end.
+the middle over the old one. **Kept: (b).** In (a) the two pictures lie over each other half way and turn to mud: no tile can be read, which is as bad as
+torn. In (b) every dot of every frame belongs to one whole picture, and the eye follows the edge outwards. 420 ms, eased; a drag, a new size or
+another step ends it at once; with "less motion" asked for in the system there is none.
+
+## 6. The swirl (21c): scope only
+**What was asked:** drag a point and the pattern shears, still fitting. There are two honest ways to read that.
+
+1. **A true shear (not worth it).** The disc is made from one triangle, and a triangle with fixed corner angles cannot be sheared: there is only one of
+   it. A shear needs a bigger, looser piece with four turning points instead of three, so the design loses its quarter, third or sixth turns, and Cats, Hearts and
+   others would not fit at all. The map would no longer be one fitted row of ten numbers but one found afresh for every place of the pointer, and that
+   search has to finish inside a frame. New maths, new proofs, and only for plain and half-turn designs. Weeks, not days.
+2. **A whirl of the finished picture (possible, medium).** The disc is turned by an angle that is greatest in the middle and nothing at the rim, like
+   stirred coffee. Any smooth one-to-one bending keeps neighbours touching, so there can be no gap, for every kind and every step.
+   What it takes: one more bend before the map in the shader and the same in `spdRaw` (with its derivatives), and its exact way back. Drawing, picking and
+   Undo already go through those two doors, so they would follow. What does not come free: the view is no longer even in all directions, so the brush ring, the select box and
+   the grow and carve circles, all worked out as "a turn plus a size", would be off by the squash and need a fix each; and strong whirls draw tiles out into threads, so a
+   limit (about one full turn) is needed. One step of about the size of 21a, plus checks.
+
+**Worth it?** Not now. The first is far too dear for what it shows. The second is fun for a minute, but it breaks what makes the disc lovely (shapes keep their
+angles), and it is a novelty of the kind that has lost interest before. If it is wanted: build way 2 as a look-only play (hold and drag, springs back on letting go), which needs none of the tool work and is about a third of the job.
+
+## 7. Numbers
+- Joins: 615 combinations of ready design, size and step looked at once by script (every repeating design; first, second and last size; every step): no bad join, no colour that disagrees. The check keeps 8 designs of this.
+  Error of the map along the joining side: under 1e-12 of a repeat (the limit in the check is 1e-9).
+- Old steps, old page against new, 4 designs x 2 steps, 250,000 dots each: at most 28 dots differ, by at most 2 of 255.
+- Speed with a graphics card, 1600 x 1000 (gap between frames, 95 of 100 under): push and pan 16.7 to 16.8 ms, as before; the flow 16.7 ms. The pencil's hover, which was 67 to 83 ms on the disc before
+  this phase, is now 16.8 to 33 ms (the ghost rings' way back: longer steps, one try, given up in tiles too small to show a ring). Drawing: from 67 to 17 to 33 ms.
+- Found on the way: on a turned step a picked stroke could jump about 100 px at the first move of a drag (`spdHeld`, `spdRepick`); fixed, with a check.
