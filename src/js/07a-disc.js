@@ -393,6 +393,10 @@ function spdPinOf(P,g){   // the pin whose object point is nearest g (within a r
 // an object's own number as the view numbers it at the object's place
 function spdSeen(pin,x,y){return pin.op?ap(inv(pin.op),x,y):[x-pin.sh[0],y-pin.sh[1]];}
 function spdPinsClear(){if(spiral.dv)spiral.dv.pins=null;}
+// a point of a drag, numbered as the picked object is (the turn that spdNear found at the press, kept for the whole drag); whole repeats need nothing, they look the same
+function spdHeld(g){const t=drag&&drag.spT;return t&&t.op&&spiral.kind==='disc'?ap(t.op,g[0],g[1]):g;}
+// a press that lets go of the picked object and picks afresh: where a turn is left over the press was numbered on the old object's sheet, so it is numbered again as the view shows it
+function spdRepick(g){spdPinsClear();const t=drag&&drag.spT;if(!t||spiral.kind!=='disc'||spPar().D.k===1)return g;t.op=null;return t.L.slice();}
 function spdPinSet(P,pin,pt,L){const u=spdU(P,pt);if(pin){pin.p.u=u;pin.p.L=L.slice();return;}const a=P.dv.pins||(P.dv.pins=[]);a.push({u,L:L.slice()});if(a.length>6)a.shift();}
 // where an object is first put: where the pointer is (or was pressed), else the last press
 function spdMakeRef(P){
@@ -413,7 +417,7 @@ function spdFrom(P,gx,gy,ref,exact){
   for(const [,x,y] of c){const r=spdFrom1(P,x,y,ref,true);if(!r.far)return r;}
   return q;
 }
-function spdFrom1(P,gx,gy,ref,exact){
+function spdFrom1(P,gx,gy,ref,exact,small){   // (small, for the brush's ghost rings only, where any place that shows the point is right: longer steps, one try, given up where the way leads into tiles too small to carry a ring; small is that size, in lattice area a pixel)
   let r0=spdEval(P,ref[0],ref[1],SPD_RIM);const L0=[r0[0],r0[1]];
   const sx=exact?0:Math.round((L0[0]-gx)/G.W),sy=exact?0:Math.round((L0[1]-gy)/G.H),tx=gx+sx*G.W,ty=gy+sy*G.H;
   let px=ref[0],py=ref[1],r1=null,g1=I;const turn=P.D.k>1,start=turn?spdRaw(P,px,py,SPD_RIM):null;
@@ -426,16 +430,16 @@ function spdFrom1(P,gx,gy,ref,exact){
   // pixel length of the way: from the first-order guess, then as many steps as keep each under about 12 px
   const lim=P.sc*SPD_RIM;
   const guess=(()=>{const a=r0[2],b=r0[3],c=r0[4],d=r0[5],det=a*d-b*c;if(Math.abs(det)<1e-18)return 1e4;const ex=tx-L0[0],ey=ty-L0[1];return Math.hypot((d*ex-b*ey)/det,(-c*ex+a*ey)/det);})();
-  let S=Math.max(1,Math.min(400,Math.ceil(guess/10)));
-  for(let tries=0;tries<4;tries++){
-    px=ref[0];py=ref[1];let bad=false;if(turn){r1={at:[px,py],v:start};g1=I;}
+  let S=Math.max(1,Math.min(400,Math.ceil(guess/(small?30:10))));
+  for(let tries=0;tries<(small?1:4);tries++){
+    const near=0.03*dist/S;px=ref[0];py=ref[1];let bad=false;if(turn){r1={at:[px,py],v:start};g1=I;}
     for(let s=1;s<=S&&!bad;s++){
       const Tx=L0[0]+(tx-L0[0])*s/S,Ty=L0[1]+(ty-L0[1])*s/S;
       for(let it=0;it<4;it++){
         const o=see(),ex=Tx-o[0],ey=Ty-o[1],a=o[2],b=o[3],c=o[4],d=o[5],det=a*d-b*c;
-        if(!(Math.abs(det)>1e-20)){bad=true;break;}
+        if(!(Math.abs(det)>1e-20)||small&&Math.abs(det)>small){bad=true;break;}
         let dx=(d*ex-b*ey)/det,dy=(-c*ex+a*ey)/det;const m=Math.hypot(dx,dy);if(m>40){dx*=40/m;dy*=40/m;}
-        px+=dx;py+=dy;if(Math.hypot(ex,ey)<1e-10)break;
+        px+=dx;py+=dy;if(Math.hypot(ex,ey)<near)break;   // (on the way it only has to keep close to the path; the end is polished below)
         if(!isFinite(px+py)){bad=true;break;}
       }
       if(Math.hypot(px-P.mx,py-P.my)>P.sc*1.05){bad=true;}
@@ -449,8 +453,8 @@ function spdFrom1(P,gx,gy,ref,exact){
   const q=[NaN,NaN];q.far=true;return q;
 }
 // the places of a lattice point's copies (the whole-repeat shifts of it, k in -1..1 each way) as they lie near a reference: the brush's ghosts on the other places
-function spdGhostQs(L,at,pass){const P=spPar(),out=[];   // pass 0: the nearest, pass 1: the eight beside
-  for(let ky=-1;ky<=1;ky++)for(let kx=-1;kx<=1;kx++){if((kx||ky?1:0)!==pass)continue;const q=spdFrom(P,L[0]+kx*G.W,L[1]+ky*G.H,at,true);if(!q.far)out.push(q);}
+function spdGhostQs(L,at,pass){const P=spPar(),out=[],e=spTileEdge()/(SP_TILE_MIN*0.6),small=e*e;   // pass 0: the nearest, pass 1: the eight beside
+  for(let ky=-1;ky<=1;ky++)for(let kx=-1;kx<=1;kx++){if((kx||ky?1:0)!==pass)continue;const q=spdFrom1(P,L[0]+kx*G.W,L[1]+ky*G.H,at,true,small);if(!q.far)out.push(q);}
   return out;}
 // the lattice point's place nearest a reference, as a plain [x, y] (far: NaN)
 function spdFromP(P,x,y,ref){return spdFrom(P,x,y,ref);}

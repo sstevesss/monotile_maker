@@ -13279,7 +13279,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("the Curved picture of the disc is 1200 x 800, drawn inside the rim only", r is not None and r["w"] == 1200 and r["h"] == 800 and r["ink"] > 20000 and r["mid"][3] == 255, r)
     check("no errors in the browser console (disc saving)", not errors, errors[:3])
 
-    # ----- disc view, how many meet (phase 21, reviews/21-disc-plan.md): every step on offer joins up, tile colours too; drawing, Select, Push and Undo across a turned line; the slider, the flow, saving
+    # ----- disc view, how many meet (phase 21, reviews/21-disc-plan.md): every step on offer joins up, tile colours too
     page.evaluate("localStorage.clear()")
     page.reload()
     page.wait_for_timeout(300)
@@ -13310,6 +13310,13 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         check(f"disc {name}: all {len(res)} steps join up: the map's error under 1e-9 ({max(r['bc'] for r in res):.0e}), {sum(r['cuts'] for r in res)} places where the number jumps are all operations of the pattern ({max(r['worst'] for r in res):.0e}) and keep the tile colours",
               all(r["bc"] < 1e-9 and r["bad"] == 0 and r["col"] == 0 for r in res) and (max(r["k"] for r in res) == 1 or sum(r["cuts"] for r in res) > 20), [r for r in res if r["bad"] or r["col"] or r["bc"] > 1e-9][:3])
         check(f"disc {name}: the number shown is the number of tiles that meet in the middle", all(0 <= r["meet"] - r["seen"] <= (1 if r["k"] > 1 else 0) for r in res), [[r["p"], r["meet"], r["seen"]] for r in res])
+    page.evaluate("spiralSet(false)")
+    check("no errors in the browser console (how many meet)", not errors, errors[:3])
+
+    # ----- disc view, how many meet, in use (phase 21): drawing, Select, Push and Undo across a turned line; the slider, the flow, saving
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
     # real mouse, across the lines where a turn is made up for
     MEET_CUT = r"""(n)=>{const P=spPar(),out=[];for(const r of [0.45,0.38,0.31,0.52,0.25,0.18]){let a0=null,q0=null;for(let i=0;i<=2400&&out.length<n;i++){const a=i/2400*2*Math.PI,x=P.mx+P.sc*r*Math.cos(a),y=P.my+P.sc*r*Math.sin(a),A=spdRaw(P,x,y);
  if(a0&&Math.hypot(A[0]-a0[0],A[1]-a0[1])>4*Math.hypot(A[2],A[3],A[4],A[5])*Math.hypot(x-q0[0],y-q0[1])&&x>185&&x<470&&y>250&&y<P.my+P.sc*0.7&&out.every(q=>Math.hypot(q[0]-x,q[1]-y)>25)){const k=Math.abs(Math.cos(a))>0.7;out.push([x,y,k?0:1,k?1:0,P.mx,P.my]);}a0=A;q0=[x,y];}}return out;}"""
@@ -13323,13 +13330,13 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         page.mouse.up()
         page.wait_for_timeout(60)
     for name, p in (("Pinwheels", 5), ("Leaves", 10), ("Cogwheels", 7)):
-        page.evaluate("([n,p])=>{spiralSet(false);useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name===n));cache=null;refresh();spiral.dst=p;spiral.dsz=0;spKind('disc');spiralSet(true);spiral.dst=p;spdReset();spiralSync();setTool('paint');setPaintTool('pencil');setSlider('pen',1);panX=-110;redraw();}", [name, p])
+        page.evaluate("([n,p])=>{spiralSet(false);useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name===n));cache=null;refresh();spiral.dst=p;spiral.dsz=0;spKind('disc');spiralSet(true);spiral.dst=p;spdReset();spiralSync();setTool('paint');setPaintTool('pencil');setSlider('pen',1);$('straighten').checked=false;panX=-110;redraw();}", [name, p])
         page.wait_for_timeout(200)
         cuts = page.evaluate(MEET_CUT, 3)
-        off, grow, moved, joined, pan = [], [], [], [], []
+        off, grow, moved, joined, pan, modes = [], [], [], [], [], []
         for x, y, dx, dy, mx, my in cuts:
             page.evaluate("()=>{setTool('paint');setPaintTool('pencil')}")
-            pts = [(x + dx * t * 30 + dy * 3 * math.sin(t * 5), y + dy * t * 30 + dx * 3 * math.sin(t * 5)) for t in [i / 12 - 1 for i in range(25)]]
+            pts = [(x + dx * t * 30 + dy * 14 * math.sin(t * 5), y + dy * t * 30 + dx * 14 * math.sin(t * 5)) for t in [i / 12 - 1 for i in range(25)]]
             m_drag(pts)
             r = page.evaluate(r"""([a,b])=>{const g=S.art[S.art.length-1].g,p=g.p,n=p.length/2,rs=S.art.filter(r=>r.g===g);let len=0,mx=0;for(let i=1;i<n;i++){const d=Math.hypot(p[2*i]-p[2*i-2],p[2*i+1]-p[2*i-1]);len+=d;mx=Math.max(mx,d);}
               const best=(i,ref)=>{const o=ownerAt(...toGrid(...ref));let d=1e9;for(const rc of rs)for(const J of innerMaps()){const H=comp(o.t,comp(J,rc.T));spdRefTmp=ref;const v=spiralFrom(...ap(H,p[2*i],p[2*i+1]));spdRefTmp=null;const h=Math.hypot(v[0]-ref[0],v[1]-ref[1]);if(h<d)d=h;}return d;};return [mx/len,best(0,a),best(n-1,b)];}""", [list(pts[0]), list(pts[-1])])
@@ -13343,7 +13350,13 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
             L = math.hypot(mx - c[0], my - c[1]) or 1
             ex, ey = (mx - c[0]) / L, (my - c[1]) / L   # (towards the middle, a little to one side of it, so it stays well inside)
             ends = [(c[0] + i * 3 * ex - i * 2 * ey, c[1] + i * 3 * ey + i * 2 * ex) for i in range(13)]
-            m_drag(ends)
+            page.mouse.move(*ends[0])
+            page.mouse.down()
+            modes.append(page.evaluate("drag&&drag.sel&&drag.sel.mode"))
+            for q in ends[1:]:
+                page.mouse.move(*q)
+            page.mouse.up()
+            page.wait_for_timeout(60)
             g = page.evaluate(MEET_FR)
             grow.append(abs(g["u"] - f["u"]) + abs(g["v"] - f["v"]))
             moved.append(math.hypot(g["c"][0] - ends[-1][0], g["c"][1] - ends[-1][1]))
@@ -13355,8 +13368,28 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
             page.evaluate("()=>{selClear();spdReset();redraw();}")
             page.wait_for_timeout(40)
         check(f"disc {name}, {p} times round: {len(cuts)} strokes across a turned line stay in one piece (longest step {max(joined):.2f} of the stroke) with their ends under the pointer ({max(off):.2f} px)", len(cuts) >= 2 and max(joined) < 0.15 and max(off) < 1.0, [joined, off])
-        check(f"disc {name}, {p} times round: Select moves a stroke with the pointer (off by {max(moved):.1f} px) and keeps its size; Pan with it picked keeps it", max(moved) < 1.5 and max(grow) < 1e-9 and all(pan), [moved, grow, pan])
-        page.evaluate("()=>{setTool('push')}")
+        check(f"disc {name}, {p} times round: Select moves a stroke with the pointer (off by {max(moved):.1f} px) and keeps its size; Pan with it picked keeps it", max(moved) < 1.5 and max(grow) < 1e-9 and all(pan) and set(modes) == {"move"}, [moved, grow, pan, modes])
+        # as by hand: a press on another stroke while one is picked takes that one along, back where it began puts it back (a turned copy once jumped 100 px at the first move);
+        # the point pressed, moved as the box moved, must be a point the pattern shows under the pointer
+        page.evaluate("()=>{setTool('paint');setPaintTool('select')}")
+        jump, jm = [], []
+        for x, y, *_ in cuts + cuts:
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.evaluate("()=>{const t=drag.spT;window.__a={g:ap(t.op||I,...t.L),c:sel&&sel.c.slice()};}")
+            jm.append(page.evaluate("drag.sel&&drag.sel.mode"))
+            for i in range(1, 6):
+                page.mouse.move(x + i * 3, y + i * 2)
+            e = page.evaluate("""([x,y])=>{if(!sel||!__a.c)return 999;const w=spdRaw(spPar(),x,y),q=[__a.g[0]+sel.c[0]-__a.c[0],__a.g[1]+sel.c[1]-__a.c[1]];let e=1e9;
+              for(const op of solidOps()){const v=ap(op,w[0],w[1]),a=v[0]-q[0],b=v[1]-q[1];e=Math.min(e,Math.hypot(a-G.W*Math.round(a/G.W),b-G.H*Math.round(b/G.H))/Math.hypot(w[2],w[3],w[4],w[5]));}return e;}""", [x + 15, y + 10])
+            for i in range(4, -1, -1):
+                page.mouse.move(x + i * 3, y + i * 2)
+            if jm[-1] == "move":   # (a press on a handle of the box picked before sizes or slants that one)
+                jump.append(max(e, page.evaluate("Math.hypot(sel.c[0]-__a.c[0],sel.c[1]-__a.c[1])")))
+            page.mouse.up()
+            page.wait_for_timeout(30)
+        check(f"disc {name}, {p} times round: pressing one stroke after another takes each along, the point pressed under the pointer ({max(jump):.3f} px off at most)", len(jump) >= 4 and max(jump) < 0.5, [jump, jm])
+        page.evaluate("()=>{selClear();setTool('push')}")
         page.wait_for_timeout(100)
         n, ok = 0, True
         for x, y, *_ in cuts:
@@ -13369,6 +13402,10 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
                 page.wait_for_timeout(80)
             ok = ok and r[1] and page.evaluate("JSON.stringify([S.h,S.s])") == before
         check(f"disc {name}, {p} times round: Push across a turned line changes the tile ({n} of {len(cuts)}), leaves it whole, and Undo is exact", n > 0 and ok)
+    # the ghost rings under the pencil lie where the same point of the pattern shows, and the way back that finds them is right
+    r = page.evaluate("""()=>{const P=spPar(),bad=[];let n=0;for(let i=0;i<60;i++){const a=i*2.4,r=.1+.6*((i*.618)%1),at=[P.mx+P.sc*r*Math.cos(a),P.my+P.sc*r*Math.sin(a)],o=spdRaw(P,at[0],at[1]);
+      for(const J of G.ops){const L=ap(J,o[0],o[1]);for(const q of spdGhostQs(L,at,0)){n++;const w=spdRaw(P,q[0],q[1]);let e=1e9;for(const op of solidOps()){const v=ap(op,w[0],w[1]),x=v[0]-L[0],y=v[1]-L[1];e=Math.min(e,Math.hypot(x-G.W*Math.round(x/G.W),y-G.H*Math.round(y/G.H)));}if(e>1e-4)bad.push(e);}}}return [n,bad.length];}""")
+    check(f"the brush's ghost rings lie on copies of the same point ({r[0]} looked at)", r[0] > 100 and r[1] == 0, r)
     # the colour picker gives the colour that shows; the flat design keeps its own
     r = page.evaluate("""()=>{spiralSet(false);useStarter(STARTERS.find(s=>s.name==='Pinwheels'));cache=null;refresh();const flat=colour(0,G.ops[1]);spKind('disc');spiral.dst=5;spiral.dsz=0;spiralSet(true);spiral.dst=5;spdReset();let n=0,bad=0;
       for(const op of G.ops){const L=ap(op,S.N/2,S.N/2),o=ownerAt(...L);n++;if(spdInkAt(o.s,o.t)!==spdCfg().ink.tint(o.s,o.t))bad++;}const kinds=new Set(G.ops.map(o=>spdInkAt(0,o))).size;return [n,bad,colour(0,G.ops[1])===flat,kinds<4];}""")
@@ -13391,8 +13428,8 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("a design's note: mt 7 is read, a bad one is left out, and old notes (st 1 and 2) are read as they were", r == [[1, 7], [1, 0], [1, 0], [2, 0], [1, 0]], r)
     r = page.evaluate("""()=>{const s=JSON.parse(JSON.stringify(project()));s.meta.spiral={kind:'disc',m:6,n:2,on:true,sz:0,st:1,mt:7};spiralSet(false);const ok=openFile(JSON.stringify(s),'x.json');const a=[ok,spiral.on,spdCfg().p];useStarter(STARTERS.find(s=>s.name==='Cats'));cache=null;refresh();draw();return [...a,spdCfg().p,spdCfg().meet];}""")
     check("a file left at 7 opens at 7; a design without turns opened after it gets the nearest number it allows", r[:3] == [True, True, 7] and r[3] == 6 and r[4] == 3, r)
-    page.evaluate("()=>{spiralSet(false);localStorage.clear();}")
-    check("no errors in the browser console (how many meet)", not errors, errors[:3])
+    page.evaluate("()=>{spiralSet(false);$('straighten').checked=true;localStorage.clear();}")
+    check("no errors in the browser console (how many meet, in use)", not errors, errors[:3])
 
     # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
     rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();

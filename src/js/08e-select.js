@@ -329,7 +329,7 @@ function selDown0(g){
   const s=selNow(),shift=!!drag.shift,spv=spiralOn();let M=drag.M;
   // the Spiral view: the press is taken in the copy of the box nearest it, and the sums are done in a flat window at the box (07b)
   if(spv){if(s)g=spNear(g,s.c);drag.from=drag.last=drag.sp=g;M=drag.M=spiralWin(s?s.c:g);}
-  const p=P(M,...g),pt=spv?(spiral.kind==='disc'&&drag.spAt?drag.spAt:PT(M,...g)):p,pq=selFr?selEq(selFr,pt):p;   // pq: for the disc, the window place of the pixel pressed (sizing, turning, slanting work from it)   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
+  let p=P(M,...g);const pt=spv?(spiral.kind==='disc'&&drag.spAt?drag.spAt:PT(M,...g)):p,pq=selFr?selEq(selFr,pt):p;   // pq: for the disc, the window place of the pixel pressed (sizing, turning, slanting work from it)   // p: where the press is in the window (for the sums); pt: the true place (for hitting handles)
   const start=s=>({items:s.items,old:s.old,c:s.c,u:s.u,v:s.v});
   const now=performance.now(),dbl=!!selLastTap&&now-selLastTap.t<=450&&Math.hypot(pt[0]-selLastTap.p[0],pt[1]-selLastTap.p[1])<=10;
   selLastTap={t:now,p:pt};selDot=null;
@@ -379,7 +379,7 @@ function selDown0(g){
     if(selInside(s,M,pq)){drag.sel={mode:'move',p,base:start(s)};return;}
   }
   if(selBy==='lasso'&&paintLayer()!==0&&!shift){sel=null;drag.sel={mode:'lasso',pts:[p],tpts:[pt]};return;}
-  if(spv)spdPinsClear();   // (the disc: a new pick is put where the pointer is)
+  if(spv){const h=spdRepick(g);if(h!==g){g=drag.from=drag.last=drag.sp=h;M=drag.M=spiralWin(g);p=P(M,...g);}}   // (the disc: a new pick is put where the pointer is)
   selTap(p,M,shift);
   // a new pick on the Spiral view: the window moves to the picked thing (the box is made again there) and stays there for the drag
   if(spv&&sel&&!sel.old){M=drag.M=spiralWin(sel.c);sel={...sel,...selBox(sel.items,M)};}
@@ -388,7 +388,7 @@ function selDown0(g){
   if(sel&&!shift)drag.sel={mode:'move',p:P(M,...g),base:start(sel)};else drag.sel={mode:'none'};
 }
 function selMove(g){
-  const d=drag.sel,M=drag.M;let q=P(M,...g);if(!d||d.mode==='none')return;
+  g=spdHeld(g);const d=drag.sel,M=drag.M;let q=P(M,...g);if(!d||d.mode==='none')return;
   if(d.fr&&hover&&d.mode!=='move'&&d.mode!=='lasso')q=selEq(d.fr,hover);   // (the disc: the pointer's pixel, in the window)
   if(d.mode==='lasso'){const l=d.pts[d.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=3){d.pts.push(q);if(d.tpts)d.tpts.push(PT(M,...g));}return;}
   const Ma=mArr(M),st=d.st||drag.start;
