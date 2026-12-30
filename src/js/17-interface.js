@@ -91,7 +91,9 @@ function sizeSheet(h){
   if(h!==undefined){sheetH=Math.max(120,Math.min(sheetMost(),h));peeking=false;}if(!sheetH)sheetH=sheetHalf();
   const on=phone()&&!folded(),used=Math.max(120,Math.min(sheetMost(),peeking&&on?peekH():sheetH));
   $('side').style.height=phone()?used+'px':'';
-  document.body.style.setProperty('--sheetH',on?used+'px':'0px');
+  const now=on?used+'px':'0px',moved=document.body.style.getPropertyValue('--sheetH')!==now;
+  document.body.style.setProperty('--sheetH',now);
+  if(moved&&spiral.on)redraw();   // (the Curved view's shapes stand in the room that is free: spFree, 07b)
   const pages=$('pages'),more=on&&used<sheetMost()-10&&pages.scrollHeight>pages.clientHeight+($('pullUp').hidden?0:44)+4;
   if($('pullUp').hidden===more)$('pullUp').hidden=!more;
 }
@@ -259,13 +261,13 @@ cv.onpointerdown=e=>{
     dropStroke();
     const [a,b]=[...pointers.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:val('zoom'),px:panX,py:panY,g:toGrid(...mid),m0:mid};
-    if(spBallOn())pinch.ball=spBallGrab(mid);   // the ball: two fingers turn it and zoom it
+    if(spBallOn())pinch.ball=spBallGrab(mid,Math.atan2(b[1]-a[1],b[0]-a[0]));   // the ball: two fingers turn it and zoom it
     redraw();return;}
   if(pointers.size>1)return;
   // moving the view: the Pan tool, Space held down, or the middle mouse button
   if(e.button===5)penRub();
   // (the ball: a press outside it, or the Pan tool anywhere, turns it)
-  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)||spBallOn()&&spBallOutside(pos(e))){e.preventDefault();if(document.body.hasAttribute('data-solid')&&solidRefused()&&tool!=='pan')say(SOLID_FLAT_SAY);drag={kind:'pan',at:pos(e)};if(spBallOn())drag.ball=spBallGrab(pos(e));cv.style.cursor='grabbing';return;}
+  if(e.button===1||tool==='pan'||spaceHeld||touchPans(e)||spBallOn()&&spBallOutside(pos(e))){e.preventDefault();drag={kind:'pan',at:pos(e)};if(spBallOn())drag.ball=spBallGrab(pos(e));cv.style.cursor='grabbing';return;}
   if(lassoOn){lasso=[pos(e)];redraw();return;}
   if($('morph').checked){setSlider('zoom',val('zoom'));say('Turn off Metamorphosis (Pattern, under More settings) to edit.');return;}
   say('');
@@ -302,7 +304,7 @@ cv.onpointermove=e=>{
   const many=drag&&freeLine()?movesIn(e):null;   // (the Spiral view's tracking then follows point by point, below)
   if(drag&&drag.spT&&!many)spdTrackMove(hover);
   if(corners)corners.shift=e.shiftKey;
-  if(pinch&&pinch.ball&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);spBallMove(pinch.ball,[(a[0]+b[0])/2,(a[1]+b[1])/2]);redraw();return;}
+  if(pinch&&pinch.ball&&pointers.size===2){const [a,b]=[...pointers.values()];setSlider('zoom',pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);spBallMove(pinch.ball,[(a[0]+b[0])/2,(a[1]+b[1])/2],Math.atan2(b[1]-a[1],b[0]-a[0]));redraw();return;}
   if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];panX=pinch.px;panY=pinch.py;
     zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,pinch.g,[(a[0]+b[0])/2,(a[1]+b[1])/2],pinch);return;}
   if(lasso&&pointers.size){lasso.push(hover);redraw();return;}
@@ -314,6 +316,7 @@ cv.onpointermove=e=>{
   if(!drag&&tool==='curve')curveHover(hover);
   if(drag)drag.shift=e.shiftKey;
   if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld){selAlt=e.altKey;cv.style.cursor=selCursor(hover);selHover(hover);}
+  if(spiralOn()&&spiral.kind==='solid'&&!drag&&solidOutside(hover))cv.style.cursor='grab';
   if(drag){
     const g=many?null:toGrid(...hover);
     if(drag.info)drag.tip=g;

@@ -961,7 +961,7 @@ function paintDown(g){
   drag.ink=paintTool==='erase'?'#000000':rb?rainbowHex():ink;
   if(paintTool==='poly'){cornersDown(g);return;}  // I8: Corners, a click for each (08i)
   // the handles of the last gradient fill (P6.5) are picked before a new fill
-  if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(PT(drag.M,...g));if(h){gradPickHandle(h);drag.gh=h;return;}}
+  if(paintTool==='fill'&&fillKind==='gradient'&&guides&&gradEditable()){const h=gradHandleAt(spiralOn()&&spiral.kind==='solid'&&drag.spAt||PT(drag.M,...g));if(h){gradPickHandle(h);drag.gh=h;return;}}
   // a press that belongs to the double press that opened an older gradient again (a quick click then a double-click is
   // three presses, the last landing after Select has handed over to Fill) is not a new fill (I16b)
   if(paintTool==='fill'&&gradReopenTap){const q=PT(drag.M,...g),t=gradReopenTap;gradReopenTap=null;

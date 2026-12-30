@@ -87,7 +87,7 @@ function gradLoad(g){
   else if(g.gk==='r')gradRep=g.rp||'o';
   showGradBox();
 }
-function gradEditable(){return !document.body.hasAttribute('data-solid')&&tool==='paint'&&paintTool==='fill'&&fillKind==='gradient'&&!!curGrad();}
+function gradEditable(){return tool==='paint'&&paintTool==='fill'&&fillKind==='gradient'&&!!curGrad();}
 // the box takes up the last gradient's colours (when it reshapes that one), or the two colours it was following
 function ensureCustom(){
   if(gradSt)return;
@@ -278,7 +278,7 @@ function gradHandles(c,M){
     if(spv){  // a circle of the same size in the tile's own picture (a lattice ellipse), bent
       const A=ap(G.t,g.gr[0],g.gr[1]),Bp=ap(G.t,g.gr[2],g.gr[3]),Bs=Bm(),bi=invA(Bs),dx=Bp[0]-A[0],dy=Bp[1]-A[1],vx=Bs[0]*dx+Bs[2]*dy,vy=Bs[1]*dx+Bs[3]*dy,r=Math.hypot(vx,vy),ring=[];
       for(let k=0;k<=48;k++){const t=k/48*2*Math.PI,x=r*Math.cos(t),y=r*Math.sin(t);ring.push([A[0]+bi[0]*x+bi[2]*y,A[1]+bi[1]*x+bi[3]*y]);}
-      const pp=spPoly(ring);pp.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));}
+      const pp=spPoly(ring);pp.forEach((q,i)=>i&&!pp[i-1].cut?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));}
     else c.arc(a[0],a[1],Math.hypot(b[0]-a[0],b[1]-a[1]),0,2*Math.PI);
     c.setLineDash([2,5]);c.strokeStyle='rgba(255,255,255,.8)';c.stroke();c.setLineDash([]);}
   const st=stopsOf(g);

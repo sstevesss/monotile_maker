@@ -70,7 +70,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&wheel){e.stopPropagation();w
 addEventListener('blur',()=>{wheelDrop();wheelClose();});
 for(const c of [cv,$('ac')])c.addEventListener('pointerdown',e=>{
   wheelUsed();const one=!wheelHold;wheelDrop();
-  if(e.pointerType!=='touch'||!one||heldDown.size>1||!$('wheelOn').checked||performance.now()-penAt<1000||lassoOn||$('morph').checked||spiralOn()&&spiral.kind==='solid')return;
+  if(e.pointerType!=='touch'||!one||heldDown.size>1||!$('wheelOn').checked||performance.now()-penAt<1000||lassoOn||$('morph').checked)return;
   // holding still means something else with these
   if(!aperOn()&&(tool==='curve'||tool==='paint'&&['pick','select','thread'].includes(paintTool)))return;
   const x=e.clientX,y=e.clientY,id=e.pointerId;

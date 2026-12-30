@@ -186,7 +186,7 @@ function draw(hoverOnly){
       sceneKey=key;
     }else sceneKey=null;
   }
-  if(spv&&spiral.kind==='solid'){$('cBar').hidden=true;ctx.setTransform(dpr,0,0,dpr,0,0);solidOverlay(ctx,W,H);return;}   // (07c) its own marks: no handles
+  if(spv&&spiral.kind==='solid'){ctx.setTransform(dpr,0,0,dpr,0,0);solidOverlay(ctx,W,H);return;}   // (07c) the marks, bent over the faces
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(!spv&&S.count===2&&guides&&$('lines').checked&&!$('morph').checked&&!hideLabels){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';

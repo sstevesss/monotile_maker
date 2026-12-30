@@ -12538,7 +12538,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check(f"solid view, sculpted: {n_cases} cases of tiles pushed about at random ({moved} designs changed): no break at any edge, tiles counted, colours differ, no misses", n_cases > 25 and moved >= 9 and not wrong, wrong[:6])
     check("no errors in the browser console (solid view, sculpted)", not errors, errors[:3])
 
-    # ----- solid view, pixels and turning (phase 23): the screen shows each tile's colour, paper outside, not mirrored; turning keeps the held point under the pointer and makes no new face pictures; no tool changes the design
+    # ----- solid view, pixels and turning (phase 23): the screen shows each tile's colour, paper outside, not mirrored; turning rolls the same way from everywhere, never runs out and makes no new face pictures; no tool changes the design
     page.evaluate("localStorage.clear()")
     page.reload()
     page.wait_for_timeout(400)
@@ -12558,34 +12558,16 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
      // not mirrored: a turn in the lattice keeps its sense on every face in sight, as on the flat view
      const fl=flatScreen(),det=fl.a*fl.d-fl.b*fl.c;let faces=0,mirrored=0;
      for(const {t,q} of solidFront(P)){faces++;const sense=c=>(c[1][0]-c[0][0])*(c[2][1]-c[0][1])-(c[1][1]-c[0][1])*(c[2][0]-c[0][0]);if(!(sense(q)*sense(t.L)*det>0))mirrored++;}
-     // the arcball: the point of the solid taken hold of stays under the pointer
-     let worst=0,moves=0;const o0=spiral.o.slice();
-     for(let k=0;k<80;k++){spiral.o=o0.slice();const a=[P.mx+P.sc*0.5*(2*rnd()-1),P.my+P.sc*0.5*(2*rnd()-1)],hit=solidHit(P,...a);if(!hit||!hit.inside)continue;
-       const L=solidToGrid(...a),f=hit.tri.t.f,gr=solidGrab(a),b=[a[0]+40*(rnd()-0.5),a[1]+40*(rnd()-0.5)];if(Math.hypot(b[0]-P.mx,b[1]-P.my)/P.sc>0.93*gr.r)continue;
-       solidMove(gr,b);const t=solidMesh(p).find(t=>t.f===f&&Math.min(...solidBary(...t.L,...L))>=-1e-7),O=spMat(),v=t.P.map(x=>solidView(O,x)),ws=solidBary(...t.L,...L),
-         s=[0,1].map(i=>(i?P.my:P.mx)+P.sc*(ws[0]*v[0][i]+ws[1]*v[1][i]+ws[2]*v[2][i]));worst=Math.max(worst,Math.hypot(s[0]-b[0],s[1]-b[1]));moves++;}
-     spiral.o=o0;spiral.shade=true;redraw();draw();
-     return {n,bad,outside,badOut,faces,mirrored,worst,moves,count:p.count};}"""
+     spiral.shade=true;redraw();draw();
+     return {n,bad,outside,badOut,faces,mirrored,count:p.count};}"""
     for sym, sid in (("p4", "cube"), ("p6", "icosa"), ("p3", "octa"), ("p6m", "dodeca"), ("p2", "tetra")):
         r = page.evaluate(SOLID_PIX, [sym, sid])
-        check(f"solid view {sid} ({sym}): {r['n']} points on the faces in sight show their tile's colour, paper outside, {r['faces']} triangles none mirrored, the held point stays under the pointer in {r['moves']} turns (worst {r['worst']:.0e} px)",
-              r["n"] >= 90 and r["bad"] == 0 and r["outside"] >= 20 and r["badOut"] == 0 and r["faces"] >= 2 and r["mirrored"] == 0 and r["moves"] >= 25 and r["worst"] < 1e-6, r)
+        check(f"solid view {sid} ({sym}): {r['n']} points on the faces in sight show their tile's colour, paper outside, {r['faces']} triangles none mirrored",
+              r["n"] >= 90 and r["bad"] == 0 and r["outside"] >= 20 and r["badOut"] == 0 and r["faces"] >= 2 and r["mirrored"] == 0, r)
     page.evaluate("()=>{spiralSet(false);fresh(32,'p4',1);cache=null;refresh();guides=true;spKind('solid');spiralSet(true);}")
     page.wait_for_timeout(300)
     cx, cy = page.evaluate("()=>{const P=spPar(),r=cv.getBoundingClientRect();return [r.left+P.mx,r.top+P.my]}")
-    before = page.evaluate("[JSON.stringify(project().design),past.length,solid.made,spiral.o.join()]")
-    tools = []
-    for tool_js in ("setTool('curve')", "setTool('paint');setPaintTool('select')", "setTool('paint');setPaintTool('text')"):
-        page.evaluate("()=>{" + tool_js + "}")
-        o0 = page.evaluate("spiral.o.join()")
-        for button in ("left", "right"):
-            page.mouse.move(cx - 30, cy - 10)
-            page.mouse.down(button=button)
-            page.mouse.move(cx + 20, cy + 25, steps=5)
-            page.mouse.up(button=button)
-        page.mouse.dblclick(cx + 5, cy + 5)
-        tools.append([tool_js, page.evaluate("[JSON.stringify(project().design),past.length]") == before[:2], page.evaluate("spiral.o.join()") != o0])
-    check("solid view: dragging, right clicks and double clicks with Curves, Select and Text (still for the flat pattern) turn the solid, change nothing in the design and add no Undo", all(t[1] and t[2] for t in tools), tools)
+    page.evaluate("setTool('pan')")
     page.wait_for_timeout(300)
     made = page.evaluate("()=>{draw();window.__tex=solid.tex.tex;return solid.made}")
     for i in range(3):
@@ -12595,6 +12577,22 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         page.mouse.up()
     r = page.evaluate("[solid.tex.tex===window.__tex,solid.made]")
     check("solid view: turning makes no new face pictures and works out no new tiles", r == [True, made], [made, r])
+    # rolling (2026-12-30): the maths, in view places. The part nearest the eye goes the pointer's way, by the same angle wherever the press was
+    r = page.evaluate(r"""()=>{const P=spPar(),o0=spiral.o.slice(),out={dir:0,same:0,back:0,twist:0,runs:[]},near=()=>{const O=spMat();return [O[2],O[5],O[8]];};
+      const roll=(a,b,n=6)=>{const g=solidGrab(a);for(let k=1;k<=n;k++)solidMove(g,[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);return g;};
+      for(let k=0;k<12;k++){const t=k*Math.PI/6+0.1,d=[70*Math.cos(t),70*Math.sin(t)],want=70*SOLID_ROLL/P.sc;let first=null;
+        for(const at of [[P.mx,P.my],[P.mx+1.2*P.sc,P.my],[P.mx,P.my-1.3*P.sc],[P.mx-0.9*P.sc,P.my+0.9*P.sc]]){
+          spiral.o=o0.slice();const p=near(),g=roll(at,[at[0]+d[0],at[1]+d[1]]),v=solidView(spMat(),p);
+          out.dir=Math.max(out.dir,Math.abs(v[0]-Math.sin(want)*Math.cos(t)),Math.abs(v[1]-Math.sin(want)*Math.sin(t)),Math.abs(v[2]-Math.cos(want)));
+          if(first)out.same=Math.max(out.same,...spiral.o.map((x,i)=>Math.abs(x-first[i])));else first=spiral.o.slice();
+          for(let k=5;k>=0;k--)solidMove(g,[at[0]+d[0]*k/6,at[1]+d[1]*k/6]);out.back=Math.max(out.back,...spiral.o.map((x,i)=>Math.abs(x-o0[i])));}
+        // ten swipes one way: each turns it as far as the first
+        spiral.o=o0.slice();for(let i=0;i<10;i++){const p=near();roll([P.mx-d[0],P.my-d[1]],[P.mx+d[0],P.my+d[1]]);out.runs.push(Math.acos(Math.max(-1,Math.min(1,solidView(spMat(),p)[2])))-2*want);}}
+      // two fingers: a twist turns it by the twist's own angle, through the half turn too
+      for(const a of [0.4,-1.3,3,5]){spiral.o=o0.slice();const O=spMat(),p=[O[0],O[3],O[6]],g=solidGrab([P.mx,P.my],2.9);for(let k=1;k<=20;k++){const w=2.9+a*k/20;solidMove(g,[P.mx,P.my],Math.atan2(Math.sin(w),Math.cos(w)));}
+        const v=solidView(spMat(),p);out.twist=Math.max(out.twist,Math.abs(v[0]-Math.cos(a)),Math.abs(v[1]-Math.sin(a)),Math.abs(v[2]));}
+      out.runs=Math.max(...out.runs.map(Math.abs));spiral.o=o0;return out;}""")
+    check("solid view: a drag rolls the solid the pointer's way, equally from the middle and from beside it in 12 directions; there and back returns; ten swipes one way go on turning; a twist turns it by its own angle", max(r.values()) < 1e-9, r)
     z0 = page.evaluate("val('zoom')")
     page.mouse.wheel(0, -300)
     page.wait_for_timeout(200)
@@ -12718,6 +12716,168 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("solid view, drawing: a push keeps the tiles' colours (most pushes keep every one), and neighbours still differ, on all five solids", all(v[1] >= 3 and v[3] >= 3 and v[4] == 0 for v in r), r)
     check("no errors in the browser console (solid view, drawing)", not errors, errors[:3])
 
+    # ----- solid view, things in hand (phase 23 step 2, second part): Select, Text, Curves, photos, gradients and right click on a face, over an edge and after a turn; the sums behind them
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(400)
+    r = page.evaluate(r"""()=>{let n=0,bad=0,skew=0,at=0,find=0;let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+     for(const [sym,id] of [['p6','tetra'],['p4','cube'],['p6','octa'],['p6','icosa'],['p6','dodeca']]){
+      const g=GRIDS.find(g=>g.groups[sym]);spiralSet(false);$('detail').value=g.sizes[0];$('sym').value=sym;fresh(g.sizes[0],sym,1);cache=null;refresh();spKind('solid');spiralSet(true);solidPick(id);draw();const p=solidPlan(),P=spPar();
+      const alike=(a,b)=>{const o=ownerAt(...a),q=ownerAt(...b),l=ap(inv(o.t),...a),k=ap(inv(q.t),...b);return o.s===q.s&&innerMaps().some(J=>{const z=ap(J,...l);return Math.hypot(z[0]-k[0],z[1]-k[1])<1e-6;});};
+      for(let k=0;k<40;k++){
+       const q=[P.mx+P.sc*(1.6*rnd()-0.8),P.my+P.sc*(1.6*rnd()-0.8)];if(solidOutside(q))continue;n++;hover=q;const L=toGrid(...q),M=solidScreen();
+       // the window: the point is where it is on screen, and shapes made in it are not slanted (it is the flat view turned and sized)
+       const b=P.B,z=P2(M,L);at=Math.max(at,Math.hypot(z[0]-q[0],z[1]-q[1]));
+       const X=[(M.a*b.d-M.c*b.b)/P.det,(M.b*b.d-M.d*b.b)/P.det],Y=[(M.c*b.a-M.a*b.c)/P.det,(M.d*b.a-M.b*b.c)/P.det];skew=Math.max(skew,Math.abs(X[0]*Y[0]+X[1]*Y[1])/M.s/M.s,Math.abs(Math.hypot(...X)-Math.hypot(...Y))/M.s);
+       // once round a corner of the solid: the same paint
+       for(const R of solidRound(p,solidHit(P,...q).tri.t.f))if(!alike(L,ap(R,...L)))bad++;
+       // a place anywhere in the pattern is found on a face, on the same paint
+       const c=[L[0]+G.W*Math.round(9*rnd()-4)+3*rnd(),L[1]+G.H*Math.round(9*rnd()-4)],f=solidFind(p,c);if(!alike(c,ap(inv(f.M),...c))||!solidPlace(p,f.f,ap(inv(f.M),...c)))find++;}
+      hover=null;}
+     function P2(M,L){return P(M,...L);}
+     return {n,bad,skew,at,find};}""")
+    check(f"solid view, things in hand: at {r['n']} points of all five solids the window of the tools is true and not slanted, going round a corner of the solid gives the same paint, and any place of the pattern is found on a face", r["n"] > 100 and r["bad"] == 0 and r["find"] == 0 and r["skew"] < 1e-9 and r["at"] < 1e-6, r)
+    HAND = """()=>{const r=cv.getBoundingClientRect(),q=spiralFrom(...solidHeld());return [q[0]+r.left,q[1]+r.top]}"""
+    off = lambda a, b: max(abs(a[0] - b[0]), abs(a[1] - b[1]))
+    SQUARE = "(g=>{const a=g.F||[1,0,0,1];return Math.abs(a[0]*a[2]+a[1]*a[3])/(Math.hypot(a[0],a[1])*Math.hypot(a[2],a[3]))})"
+    for sym, sid in (("p4", "cube"), ("p6", "icosa")):
+        pts = page.evaluate(DRAW_PTS, [sym, sid])
+        A, B, E = pts["A"], pts["B"], pts["E"]
+        page.evaluate("()=>{setTool('paint');setPaintTool('rect');$('filled').checked=true;ink='#d0021b';setSlider('pen',1);redraw();}")
+        sdrag([E[0] - 24, E[1] - 18], [E[0] + 24, E[1] + 18])
+        square = page.evaluate(SQUARE + "(S.art[S.art.length-1].g)")
+        page.evaluate("()=>{setPaintTool('select');redraw();}")
+        d0, u0 = design(), page.evaluate("past.length")
+        page.mouse.click(*E)
+        page.wait_for_timeout(500)
+        picked = page.evaluate("!!sel&&sel.items.length===1") and design() == d0
+        c0 = page.evaluate(HAND)
+        goal = [c0[0] + (A[0] - E[0]) * 0.6, c0[1] + (A[1] - E[1]) * 0.6]
+        sdrag(c0, goal)
+        m1 = page.evaluate(HAND)
+        page.wait_for_timeout(500)
+        goal2 = [m1[0] + (B[0] - A[0]) * 0.8, m1[1] + (B[1] - A[1]) * 0.8]
+        sdrag(m1, goal2)
+        m2 = page.evaluate(HAND)
+        page.wait_for_timeout(500)
+        size = "Math.hypot(sel.items[0].g.F[0],sel.items[0].g.F[1])"
+        k0, t = page.evaluate(size), page.evaluate("()=>{const r=cv.getBoundingClientRect(),q=selTurnAt(sel,selWin()).at;return [q[0]+r.left,q[1]+r.top]}")
+        sdrag(t, [t[0] + 60, t[1] + 50])
+        turned = page.evaluate("[" + SQUARE + "(sel.items[0].g)," + size + "]")
+        o0 = page.evaluate("()=>{const p=solidPlan(),w=solidPlace(p,solidPin(p,sel.c).f,ap(inv(solid.pin.M),...sel.c));return w.x}")
+        d1 = design()
+        sdrag(pts["O"], [pts["O"][0] + 50, pts["O"][1] + 20])
+        o1 = page.evaluate("()=>{const p=solidPlan(),w=solidPlace(p,solidPin(p,sel.c).f,ap(inv(solid.pin.M),...sel.c));return w.x}")
+        steps = page.evaluate("past.length") - u0
+        for _ in range(steps):
+            page.evaluate("$('undo').click()")
+        check(f"solid view, things in hand ({sid}): a rectangle drawn over an edge is a true rectangle; Select picks it, moves it over edges to where the pointer lets go, turns it without slanting or sizing it; the box stays on its place when the solid turns; Undo is exact",
+              picked and square < 0.01 and off(m1, goal) < 0.6 and off(m2, goal2) < 0.6 and turned[0] < 0.01 and abs(turned[1] / k0 - 1) < 0.01 and off(o0, o1) < 1e-9 and d1 != d0 and steps == 3 and design() == d0,
+              [picked, square, m1, goal, m2, goal2, turned, k0, o0, o1, steps, design() == d0])
+        # words
+        pts = page.evaluate(DRAW_PTS, [sym, sid])
+        page.evaluate("()=>{sel=null;setTool('paint');setPaintTool('text');redraw();}")
+        page.wait_for_timeout(450)
+        d0, u0 = design(), page.evaluate("past.length")
+        press = [pts["E"][0] + (pts["A"][0] - pts["E"][0]) * 0.45 + 6, pts["E"][1] + (pts["A"][1] - pts["E"][1]) * 0.45 - 9]   # (clear of the half turn in the middle of an edge, where two copies lie on each other)
+        page.mouse.click(*press)
+        page.wait_for_timeout(150)
+        page.keyboard.type("Hello")
+        w0 = page.evaluate(HAND)
+        goal = [w0[0] + (pts["B"][0] - pts["A"][0]) * 0.8, w0[1] + (pts["B"][1] - pts["A"][1]) * 0.8]
+        sdrag(w0, goal)
+        w1 = page.evaluate(HAND)
+        page.keyboard.press("Control+Enter")
+        page.wait_for_timeout(100)
+        text = page.evaluate("[paintTool,!!sel&&sel.items[0].g.x," + "sel?" + SQUARE + "(sel.items[0].g):1,past.length]")
+        page.evaluate("$('undo').click()")
+        check(f"solid view, things in hand ({sid}): words are typed where the solid is pressed, dragged to where the pointer lets go, not slanted, one Undo step", off(w0, press) < 0.6 and off(w1, goal) < 0.6 and text[:2] == ["select", "Hello"] and text[2] < 0.01 and text[3] == u0 + 1 and design() == d0, [w0, press, w1, goal, text])
+        # Curves: a point added on a side, dragged, made sharp with a right click, nudged
+        page.evaluate("()=>{sel=null;setTool('curve');redraw();}")
+        page.mouse.move(*pts["A"])
+        page.wait_for_timeout(80)
+        d0, u0 = design(), page.evaluate("past.length")
+        m = page.evaluate("()=>{const c=curveNow(),r=cv.getBoundingClientRect(),P=spPar(),l=[];for(const i of c.lp[cFocus.s]){const q=spiralFrom(...ap(cFocus.t,...bezAt(...c.P[i].slice(0,4),0.4)));if(!q.far)l.push(q)}l.sort((a,b)=>Math.hypot(a[0]-P.mx,a[1]-P.my)-Math.hypot(b[0]-P.mx,b[1]-P.my));return [l[0][0]+r.left,l[0][1]+r.top]}")   # (the side nearest the middle: clear of the rim)
+        page.mouse.move(*m)
+        page.mouse.click(*m)
+        page.wait_for_timeout(500)
+        CP = "()=>{const c=curveNow(),r=cv.getBoundingClientRect(),q=spiralFrom(...ap(cSel.t,...c.P[cSel.i][cSel.j]));return [q[0]+r.left,q[1]+r.top]}"
+        p0 = page.evaluate(CP)
+        page.wait_for_timeout(100)
+        page.mouse.click(*p0, button="right")
+        sharp = page.evaluate("$('status').textContent")
+        sdrag(p0, [p0[0] + 9, p0[1] + 7])
+        p1, said = page.evaluate(CP), page.evaluate("$('status').textContent")
+        page.keyboard.press("ArrowRight")
+        page.wait_for_timeout(600)
+        p2 = page.evaluate(CP)
+        steps = page.evaluate("past.length") - u0
+        for _ in range(steps):
+            page.evaluate("$('undo').click()")
+        check(f"solid view, things in hand ({sid}): Curves adds a point where the side is pressed, a right click makes it sharp, a drag takes it along, an arrow key nudges it a pixel, Undo is exact", off(p0, m) < 1.5 and sharp == "Sharp point" and off(p1, [p0[0] + 9, p0[1] + 7]) < 0.6 and abs(p2[0] - p1[0] - 1) < 0.1 and steps == 4 and design() == d0, [m, p0, sharp, p1, said, p2, steps, design() == d0])
+        # a photo: into the tile in the middle, picked; a gradient: its handles
+        ph = page.evaluate("""async()=>{setTool('paint');setPaintTool('pencil');const c=document.createElement('canvas');c.width=60;c.height=40;const x=c.getContext('2d');x.fillStyle='#22aa44';x.fillRect(0,0,60,40);
+          const b=await new Promise(k=>c.toBlob(k)),ok=await photoImport(new File([b],'a.png',{type:'image/png'})),P=spPar(),q=spiralFrom(...sel.c),t=ownerAt(...sel.c),m=ownerAt(...toGrid(P.mx,P.my));
+          return [ok,paintTool,sel.items[0].g.k,!q.far&&Math.hypot(q[0]-P.mx,q[1]-P.my)<0.7*P.sc,past.length];}""")
+        page.evaluate("$('undo').click()")
+        check(f"solid view, things in hand ({sid}): a photo goes into the tile in the middle and is picked; Undo takes it away", ph[:4] == [True, "select", "photo", True] and design() == d0, ph)
+        page.evaluate("()=>{sel=null;setTool('paint');fillKind='gradient';setPaintTool('fill');ink='#d0021b';redraw();}")
+        a, z = [E[0] - 40, E[1] - 5], [E[0] + 40, E[1] + 12]
+        GH = "()=>{const r=cv.getBoundingClientRect();return gradHandlePts(screen()).filter(h=>h.k!=='s').map(h=>[h.p[0]+r.left,h.p[1]+r.top])}"
+        sdrag(a, z)
+        g0 = page.evaluate(GH)
+        page.wait_for_timeout(500)
+        sdrag(g0[1], [g0[1][0] - 12, g0[1][1] - 30])
+        g1 = page.evaluate(GH)
+        n = page.evaluate("S.art.length")
+        page.mouse.click(*pts["A"], button="right")
+        kind = page.evaluate("fillKind")
+        page.evaluate("()=>{setPaintTool('pencil');redraw();}")
+        page.mouse.click(*pts["A"], button="right")
+        rub = page.evaluate("paintTool")
+        page.mouse.click(*pts["A"], button="right")
+        check(f"solid view, things in hand ({sid}): a gradient's handles are where it was dragged and can be dragged on; right click swaps Fill's two kinds, and the brush with the eraser and back", off(g0[0], a) < 0.6 and off(g0[1], z) < 0.6 and off(g1[1], [z[0] - 12, z[1] - 30]) < 0.6 and off(g1[0], a) < 0.6 and [kind, rub, page.evaluate("paintTool")] == ["plain", "erase", "pencil"], [g0, a, z, g1, n, kind, rub])
+    # a click on any mark in sight picks that one (before 2026-12-30 a copy near the front), whatever was picked before
+    r = []
+    for sym, sid in (("p4", "cube"), ("p6", "icosa"), ("p6", "tetra")):
+        page.evaluate(DRAW_PTS, [sym, sid])
+        page.evaluate("()=>{sel=null;setTool('paint');setPaintTool('pencil');setSlider('pen',1);redraw();}")
+        o = page.evaluate("()=>{const r=cv.getBoundingClientRect(),P=spPar();return [r.left+P.mx-0.1*P.sc,r.top+P.my-0.05*P.sc]}")
+        sdrag(o, [o[0] + 24, o[1] - 4])
+        page.evaluate("()=>{setPaintTool('select');redraw();}")
+        spots = page.evaluate("""()=>{const it=S.art[S.art.length-1],V=spPar(),r=cv.getBoundingClientRect(),out=[];for(let y=-.8;y<.8;y+=.015)for(let x=-.8;x<.8;x+=.015){const q=[V.mx+x*V.sc,V.my+y*V.sc];
+          if(solidOutside(q)||document.elementFromPoint(r.left+q[0],r.top+q[1])!==cv)continue;const h=solidHit(V,...q);if(solidView(V.O,h.tri.t.n)[2]<.25||Math.min(...h.w)<.02)continue;hover=q;solid.chart=null;const g=toGrid(...q),M=solidScreen();const B=Bm(),o=ownerAt(...g),t=ap(inv(o.t),...g),on=S.art.some(r=>r.s===o.s&&hitRec(r.g,comp(B,r.T),B,[B[0]*t[0]+B[2]*t[1],B[1]*t[0]+B[3]*t[1]]));if(on&&!out.some(o=>Math.hypot(o[0]-r.left-q[0],o[1]-r.top-q[1])<45))out.push([r.left+q[0],r.top+q[1]]);}
+          hover=null;return out;}""")
+        for q in spots[:12]:
+            page.mouse.move(q[0] + 2, q[1])
+            page.mouse.click(*q)
+            page.wait_for_timeout(30)
+            r.append(page.evaluate("([x,y])=>{selLastTap=null;if(!sel)return 999;const r=cv.getBoundingClientRect(),c=PT(selWin(),...sel.c);return Math.round(Math.hypot(c[0]+r.left-x,c[1]+r.top-y))}", q))
+    check(f"solid view, things in hand: {len(r)} clicks on marks all over three solids, one after another, each put the box on the mark clicked", len(r) >= 12 and max(r) < 40, r)
+    # a box that reaches round a corner of the solid has a flat frame: all four corners show, a handle beside the solid can be taken, and one that does not reach round is bent as before
+    seen = page.viewport_size
+    page.set_viewport_size({"width": 1200, "height": 850})   # (room beside the solid)
+    page.wait_for_timeout(200)
+    r = page.evaluate(DRAW_PTS, ["p6", "icosa"])
+    TORN = """()=>{const r=cv.getBoundingClientRect(),M=selWin(),c=selCorners(sel,M),i=c.findIndex(q=>!solidHit(spPar(),...q).inside&&document.elementFromPoint(r.left+q[0],r.top+q[1])===cv);
+      return {torn:solidTorn(sel),c:c.map(q=>[q[0]+r.left,q[1]+r.top]),i,outside:i>=0&&solidOutside(c[i]),w:Math.hypot(...sel.u)}}"""
+    AT = "([dx,dy])=>{const P=spPar(),v=solidShape(solidPlan().base).V.map(v=>solidView(P.O,v)).filter(v=>v[2]>.2).sort((a,b)=>b[2]-a[2])[0],r=cv.getBoundingClientRect();return [r.left+P.mx+(v[0]+dx)*P.sc,r.top+P.my+(v[1]+dy)*P.sc]}"
+    page.evaluate("()=>{sel=null;setTool('paint');setPaintTool('rect');$('filled').checked=true;setSlider('pen',1.5);redraw();}")
+    sdrag(page.evaluate(AT, [-0.25, -0.2]), page.evaluate(AT, [0.35, 0.4]))
+    page.evaluate("()=>{setPaintTool('select');redraw();}")
+    page.mouse.click(*page.evaluate(AT, [0.07, 0.12]))
+    page.wait_for_timeout(500)
+    d0, a, turn0 = design(), page.evaluate(TORN), page.evaluate("spiral.o.join()")
+    h, m = a["c"][a["i"]], a["c"][(a["i"] + 2) % 4]
+    sdrag(h, [h[0] + (m[0] - h[0]) * 0.3, h[1] + (m[1] - h[1]) * 0.3])
+    b2 = page.evaluate(TORN)
+    page.evaluate("$('undo').click()")
+    check("solid view, things in hand: a box round a corner of the solid is drawn as one flat frame, and its corner beside the solid makes it smaller instead of turning the solid",
+          a["torn"] and all(isinstance(v, (int, float)) for q in a["c"] for v in q) and a["i"] >= 0 and not a["outside"] and abs(b2["w"] / a["w"] - 0.7) < 0.05 and page.evaluate("spiral.o.join()") == turn0 and design() == d0, [a, b2])
+    page.set_viewport_size(seen)
+    page.wait_for_timeout(150)
+    check("no errors in the browser console (solid view, things in hand)", not errors, errors[:3])
+
     # ----- solid view, kept, saved and shown (phase 23): kept on the device and in the design, read strictly, ignored by the page before it; the saved picture equals the screen; the bar, greyed shapes, the line and its button; phones
     page.evaluate("localStorage.clear()")
     page.reload()
@@ -12813,12 +12973,12 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     seen = "[...document.querySelectorAll('#sculptBar,#paintBar')].some(e=>getComputedStyle(e).display!=='none')"
     on = page.evaluate(seen)
     page.click("#strip [data-st=curve]")
-    said = page.evaluate("$('status').textContent")
+    said = page.evaluate("[tool,spiral.kind,spiralOn(),/flat pattern/.test($('status').textContent)]")
     page.click("[data-spkind=ball]")
     page.evaluate("()=>setTool('push')")
     page.wait_for_timeout(100)
     off = page.evaluate(seen)
-    check("solid view: the drawing settings show on a solid and on the ball; picking Curves says it works on the flat pattern", [on, off] == [True, True] and "flat pattern" in said, [on, off, said])
+    check("solid view: the drawing settings show on a solid and on the ball; picking Curves stays on the solid", [on, off] == [True, True] and said == ["curve", "solid", True, False], [on, off, said])
     check("no errors in the browser console (solid view, kept)", not errors, errors[:3])
     for (vw, vh, tag) in ((390, 844, "upright"), (844, 390, "sideways"), (667, 375, "small, sideways")):
         tc = page.context.browser.new_context(viewport={"width": vw, "height": vh}, has_touch=True, is_mobile=True)
@@ -12833,6 +12993,43 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         r = tp.evaluate("""()=>{const bar=$('spBar').getBoundingClientRect(),P=spPar(),small=[...document.querySelectorAll('#spBar button')].filter(b=>b.offsetParent&&(b.getBoundingClientRect().width<39.5||b.getBoundingClientRect().height<43.5)).length;
           return {bar:[bar.left,bar.right,bar.top],cw:P.cw,solid:[P.mx-P.sc,P.mx+P.sc,P.my+P.sc],small,n:$('spM').textContent};}""")
         check(f"solid view, phone {tag}: the bar is no wider than the window, its buttons are finger-sized and the solid is not under it", r["bar"][0] >= -0.5 and r["bar"][1] <= vw + 0.5 and r["small"] == 0 and r["solid"][2] <= r["bar"][2] and r["solid"][1] - r["solid"][0] > 80 and r["solid"][0] >= -1 and r["solid"][1] <= vw + 1, r)
+        # touch: one finger beside it rolls it; two fingers on it twist, move and pinch, with Push in hand, and the design stays
+        tp.evaluate("()=>{setTool('push');spBallReset();redraw();}")
+        cdp = tc.new_cdp_session(tp)
+        def touch(kind, pts):
+            cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(pts)]})
+        mx, my, sc = tp.evaluate("(()=>{const P=spPar(),r=cv.getBoundingClientRect();return [r.left+P.mx,r.top+P.my,P.sc]})()")
+        whole = lambda: tp.evaluate("[JSON.stringify([S.s,S.h,S.art,S.paint]),past.length,Object.keys(project().design).filter(k=>k!=='view').map(k=>k+JSON.stringify(project().design[k])).join()]")   # (the zoom is kept with the design, in view)
+        d0, o0 = whole(), tp.evaluate("spiral.o.slice()")
+        side = [mx - 0.8 * sc, my - 0.8 * sc]
+        touch("touchStart", [side])
+        for k in range(1, 7):
+            touch("touchMove", [[side[0] + 10 * k, side[1]]])
+        touch("touchEnd", [])
+        tp.wait_for_timeout(100)
+        rolled = tp.evaluate("""([o,sc])=>{const now=spiral.o;spiral.o=o;const O=spMat(),p=[O[2],O[5],O[8]];spiral.o=now;const v=solidView(spMat(),p),a=60*SOLID_ROLL/sc;return Math.max(Math.abs(v[0]-Math.sin(a)),Math.abs(v[1]));}""", [o0, sc])
+        tp.evaluate("()=>{spBallReset();redraw();}")
+        z0 = tp.evaluate("val('zoom')")
+        import math as _m7
+        arm = 0.4 * sc
+        fingers = lambda a, m: [[mx + m * arm * _m7.cos(a), my + m * arm * _m7.sin(a)], [mx - m * arm * _m7.cos(a), my - m * arm * _m7.sin(a)]]
+        touch("touchStart", fingers(0, 1)[:1])
+        touch("touchStart", fingers(0, 1))
+        for k in range(1, 11):
+            touch("touchMove", fingers(0.1 * k, 1 + 0.02 * k))
+        touch("touchEnd", [])
+        tp.wait_for_timeout(100)
+        # a finger held still on the solid opens the quick wheel, and nothing is drawn
+        tp.evaluate("()=>{setTool('paint');setPaintTool('pencil');redraw();}")
+        touch("touchStart", [[mx + 0.1 * sc, my + 0.2 * sc]])
+        tp.wait_for_timeout(900)
+        held = [tp.evaluate("!!wheel"), whole() == d0]
+        touch("touchEnd", [])
+        tp.evaluate("()=>{wheelClose();setTool('push');}")
+        check(f"solid view, phone {tag}: a finger held still on the solid opens the quick wheel and draws nothing", held == [True, True], held)
+        tw = tp.evaluate("""o=>{const now=spiral.o;spiral.o=o;const O=spMat(),p=[O[0],O[3],O[6]];spiral.o=now;const v=solidView(spMat(),p);return [Math.atan2(v[1],v[0]),v[2]];}""", o0)
+        z1 = tp.evaluate("val('zoom')")
+        check(f"solid view, phone {tag}: one finger beside the solid rolls it, two fingers twist it by their own angle and zoom it, and the design stays", rolled < 0.02 and abs(tw[0] - 1) < 0.05 and abs(tw[1]) < 0.05 and abs(z1 / z0 - 1.2) < 0.05 and whole() == d0, [rolled, tw, z0, z1])
         check(f"solid view: no errors in the browser console (phone {tag})", not tperrs, tperrs[:3])
         tc.close()
 
