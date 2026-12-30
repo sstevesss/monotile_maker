@@ -1187,7 +1187,7 @@ function pickAt(g){
       for(const J of innerMaps()){const hit=hitRec(r.g,comp(B,comp(J,r.T)),B,q,true);if(hit){if(hit==='erased')break find;return hit;}}}
   }
   const {s,t:tt,i}=probe(g),v=i>=0&&S.paint[s]&&!oldOf(S).hide?S.paint[s][i]:0;
-  return v?pal[v]:colour(s,tt).toLowerCase();
+  return v?pal[v]:(spdInkAt(s,tt)||colour(s,tt)).toLowerCase();
 }
 
 // ----- fill: worked out on pixels when you click, then kept as an outline -----

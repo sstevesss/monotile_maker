@@ -13476,10 +13476,173 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("the Curved picture of the disc is 1200 x 800, drawn inside the rim only", r is not None and r["w"] == 1200 and r["h"] == 800 and r["ink"] > 20000 and r["mid"][3] == 255, r)
     check("no errors in the browser console (disc saving)", not errors, errors[:3])
 
+    # ----- disc view, how many meet (phase 21, reviews/21-disc-plan.md): every step on offer joins up, tile colours too
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    # Each step: the map's error on the side BC; then along circles and lines the places where the lattice number jumps are halved down to the line itself, and the two numbers
+    # there must differ by an operation of the pattern (told by the derivatives too) that keeps the colour of every tile round about.
+    MEET_JOIN = r"""([name,sizes])=>{useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name===name));cache=null;refresh();spiral.on=false;spiral.dst=1;spiral.dsz=0;spKind('disc');spiralSet(true);const out=[];
+ for(const sz of sizes){spiral.dsz=sz;for(const [p,pf] of spdCfg().steps.map(s=>[s.p,spdCfg().t.pf])){spiral.dst=p===pf?2:p===2*pf?1:p;spdReset();const P=spPar(),D=P.D,t=D.t,F=[0,0,0,0];let bc=0,cuts=0,bad=0,col=0,worst=0;
+  const a0=Math.atan2(t.B[1]-t.cen[1],t.B[0]-t.cen[0]);let d=Math.atan2(t.C[1]-t.cen[1],t.C[0]-t.cen[0])-a0;d-=2*Math.PI*Math.round(d/2/Math.PI);for(let i=0;i<=300;i++){const a=a0+d*i/300,r=Math.sqrt(t.r2);spdF(t,t.cen[0]+r*Math.cos(a),t.cen[1]+r*Math.sin(a),F);bc=Math.max(bc,Math.abs(F[0]-1));}
+  const ink=(s,g)=>D.ink?D.ink.tint(s,g):colour(s,g),lin=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),ev=q=>spdRaw(P,q[0],q[1]),size=o=>Math.hypot(o[2],o[3],o[4],o[5]),paths=[];
+  for(const r of [0.01,0.1,0.35,0.6,0.85])paths.push([u=>[P.mx+P.sc*r*Math.cos(u*6.2832),P.my+P.sc*r*Math.sin(u*6.2832)],Math.min(900,Math.max(160,Math.ceil(r*P.sc*7)))]);
+  for(let i=0;i<4;i++){const a=i*1.7+0.3,b=a+2.6;paths.push([u=>[P.mx+P.sc*.9*(Math.cos(a)*(1-u)+Math.cos(b)*u),P.my+P.sc*.9*(Math.sin(a)*(1-u)+Math.sin(b)*u)],600]);}
+  for(const [f,n] of paths){let u0=1e-4,L0=ev(f(u0));for(let i=1;i<=n;i++){const u1=i/n,L1=ev(f(u1));
+    if(lin(L0,L1)>1.6*Math.max(size(L0),size(L1))*lin(f(u0),f(u1))+1e-9||lin(L0,L1)>0.4*Math.min(G.W,G.H)){let a=u0,b=u1,A=L0,B=L1;for(let k=0;k<44&&b-a>1e-13;k++){const m=(a+b)/2,Lm=ev(f(m));if(lin(A,Lm)>lin(Lm,B)){b=m;B=Lm;}else{a=m;A=Lm;}}
+      if(lin(A,B)>1e-3){cuts++;let h=null,he=1e9;for(const o of solidOps()){if(Math.hypot(o[0]*B[2]+o[2]*B[4]-A[2],o[0]*B[3]+o[2]*B[5]-A[3],o[1]*B[2]+o[3]*B[4]-A[4],o[1]*B[3]+o[3]*B[5]-A[5])>0.01*size(A))continue;
+         const q=ap(o,B[0],B[1]),u=Math.round((A[0]-q[0])/G.W)*G.W,v=Math.round((A[1]-q[1])/G.H)*G.H,e=Math.hypot(q[0]+u-A[0],q[1]+v-A[1]);if(e<he){he=e;h=comp([1,0,0,1,u,v],o);}}
+        if(!h||he>1e-5)bad++;else{worst=Math.max(worst,he);for(let i=0;i<10;i++){const w=ownerAt(B[0]+Math.cos(i*.7)*(1+i*G.N/10),B[1]+Math.sin(i*.7)*(1+i*G.N/10));if(ink(w.s,w.t)!==ink(w.s,solidCanon(comp(h,w.t)))){col++;break;}}}}}
+    u0=u1;L0=L1;}}
+  // the number shown is the number of tiles counted on a small circle round the middle of the disc
+  let meet=0,was=null,lt=null;{const rr=P.sc*D.t.rC*Math.pow(0.4/Math.hypot(D.Cc[0],D.Cc[2]),1/D.t.m);for(let i=0;i<=720;i++){const a=(i+.37)/720*2*Math.PI,o=ev([P.mx+rr*Math.cos(a),P.my+rr*Math.sin(a)]),w=ownerAt(o[0],o[1]);
+     // (a new tile where the owner changes and the number did not jump: a turned line that lies along a tile's edge hides one)
+     if(was&&!is(was,w)&&Math.hypot(o[0]-lt[0],o[1]-lt[1])<size(o)*rr*.02)meet++;was=w;lt=o;}}
+  out.push({sz,p,k:D.k,meet:D.meet,seen:meet,bc,cuts,bad,col,worst});}}
+ spiral.on=false;return out;}"""
+    for name, want in (("Cats", [6, 12, 18]), ("Hearts", [4, 8, 12]), ("Pinwheels", list(range(4, 13))), ("Clover", list(range(4, 13))), ("Leaves", [6, 8, 10, 12, 14, 16, 18]), ("Star of David", [6, 8, 10, 12, 14, 16, 18]), ("Cogwheels", list(range(6, 19))), ("Snowflakes", list(range(6, 19)))):
+        res = page.evaluate(MEET_JOIN, [name, [0, 1] if len(want) < 10 else [1]])
+        ps = sorted({r["p"] for r in res})
+        check(f"disc {name}: the steps are the ones its turns allow, {ps}", ps == want, [ps, want])
+        check(f"disc {name}: all {len(res)} steps join up: the map's error under 1e-9 ({max(r['bc'] for r in res):.0e}), {sum(r['cuts'] for r in res)} places where the number jumps are all operations of the pattern ({max(r['worst'] for r in res):.0e}) and keep the tile colours",
+              all(r["bc"] < 1e-9 and r["bad"] == 0 and r["col"] == 0 for r in res) and (max(r["k"] for r in res) == 1 or sum(r["cuts"] for r in res) > 20), [r for r in res if r["bad"] or r["col"] or r["bc"] > 1e-9][:3])
+        check(f"disc {name}: the number shown is the number of tiles that meet in the middle", all(0 <= r["meet"] - r["seen"] <= (1 if r["k"] > 1 else 0) for r in res), [[r["p"], r["meet"], r["seen"]] for r in res])
+    page.evaluate("spiralSet(false)")
+    check("no errors in the browser console (how many meet)", not errors, errors[:3])
+
+    # ----- disc view, how many meet, in use (phase 21): drawing, Select, Push and Undo across a turned line; the slider, the flow, saving
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(300)
+    # real mouse, across the lines where a turn is made up for
+    MEET_CUT = r"""(n)=>{const P=spPar(),out=[];for(const r of [0.45,0.38,0.31,0.52,0.25,0.18]){let a0=null,q0=null;for(let i=0;i<=2400&&out.length<n;i++){const a=i/2400*2*Math.PI,x=P.mx+P.sc*r*Math.cos(a),y=P.my+P.sc*r*Math.sin(a),A=spdRaw(P,x,y);
+ if(a0&&Math.hypot(A[0]-a0[0],A[1]-a0[1])>4*Math.hypot(A[2],A[3],A[4],A[5])*Math.hypot(x-q0[0],y-q0[1])&&x>185&&x<470&&y>250&&y<P.my+P.sc*0.7&&out.every(q=>Math.hypot(q[0]-x,q[1]-y)>25)){const k=Math.abs(Math.cos(a))>0.7;out.push([x,y,k?0:1,k?1:0,P.mx,P.my]);}a0=A;q0=[x,y];}}return out;}"""
+    MEET_FR = "()=>{const s=selNow();if(!s)return null;const M=selWin();return {c:selPt(M,false,...s.c),u:Math.hypot(...s.u),v:Math.hypot(...s.v)}}"
+
+    def m_drag(pts):
+        page.mouse.move(*pts[0])
+        page.mouse.down()
+        for q in pts[1:]:
+            page.mouse.move(*q)
+        page.mouse.up()
+        page.wait_for_timeout(60)
+    for name, p in (("Pinwheels", 5), ("Leaves", 10), ("Cogwheels", 7)):
+        page.evaluate("([n,p])=>{spiralSet(false);useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name===n));cache=null;refresh();spiral.dst=p;spiral.dsz=0;spKind('disc');spiralSet(true);spiral.dst=p;spdReset();spiralSync();setTool('paint');setPaintTool('pencil');setSlider('pen',1);$('straighten').checked=false;panX=-110;redraw();}", [name, p])
+        page.wait_for_timeout(200)
+        cuts = page.evaluate(MEET_CUT, 3)
+        off, grow, moved, joined, pan, modes = [], [], [], [], [], []
+        for x, y, dx, dy, mx, my in cuts:
+            page.evaluate("()=>{setTool('paint');setPaintTool('pencil')}")
+            pts = [(x + dx * t * 30 + dy * 14 * math.sin(t * 5), y + dy * t * 30 + dx * 14 * math.sin(t * 5)) for t in [i / 12 - 1 for i in range(25)]]
+            m_drag(pts)
+            r = page.evaluate(r"""([a,b])=>{const g=S.art[S.art.length-1].g,p=g.p,n=p.length/2,rs=S.art.filter(r=>r.g===g);let len=0,mx=0;for(let i=1;i<n;i++){const d=Math.hypot(p[2*i]-p[2*i-2],p[2*i+1]-p[2*i-1]);len+=d;mx=Math.max(mx,d);}
+              const best=(i,ref)=>{const o=ownerAt(...toGrid(...ref));let d=1e9;for(const rc of rs)for(const J of innerMaps()){const H=comp(o.t,comp(J,rc.T));spdRefTmp=ref;const v=spiralFrom(...ap(H,p[2*i],p[2*i+1]));spdRefTmp=null;const h=Math.hypot(v[0]-ref[0],v[1]-ref[1]);if(h<d)d=h;}return d;};return [mx/len,best(0,a),best(n-1,b)];}""", [list(pts[0]), list(pts[-1])])
+            joined.append(r[0])
+            off += r[1:]
+            page.evaluate("()=>{setPaintTool('select');objPick([S.art[S.art.length-1].g]);redraw();draw();}")
+            page.mouse.move(x, y)
+            page.wait_for_timeout(80)
+            f = page.evaluate(MEET_FR)
+            c = f["c"]
+            L = math.hypot(mx - c[0], my - c[1]) or 1
+            ex, ey = (mx - c[0]) / L, (my - c[1]) / L   # (towards the middle, a little to one side of it, so it stays well inside)
+            ends = [(c[0] + i * 3 * ex - i * 2 * ey, c[1] + i * 3 * ey + i * 2 * ex) for i in range(13)]
+            page.mouse.move(*ends[0])
+            page.mouse.down()
+            modes.append(page.evaluate("drag&&drag.sel&&drag.sel.mode"))
+            for q in ends[1:]:
+                page.mouse.move(*q)
+            page.mouse.up()
+            page.wait_for_timeout(60)
+            g = page.evaluate(MEET_FR)
+            grow.append(abs(g["u"] - f["u"]) + abs(g["v"] - f["v"]))
+            moved.append(math.hypot(g["c"][0] - ends[-1][0], g["c"][1] - ends[-1][1]))
+            page.keyboard.down("Space")
+            m_drag([(mx - 80 + i * 8, my + 40) for i in range(8)])
+            page.keyboard.up("Space")
+            h = page.evaluate(MEET_FR)
+            pan.append(h is not None and abs(h["u"] - g["u"]) < 1e-9)
+            page.evaluate("()=>{selClear();spdReset();redraw();}")
+            page.wait_for_timeout(40)
+        check(f"disc {name}, {p} times round: {len(cuts)} strokes across a turned line stay in one piece (longest step {max(joined):.2f} of the stroke) with their ends under the pointer ({max(off):.2f} px)", len(cuts) >= 2 and max(joined) < 0.15 and max(off) < 1.0, [joined, off])
+        check(f"disc {name}, {p} times round: Select moves a stroke with the pointer (off by {max(moved):.1f} px) and keeps its size; Pan with it picked keeps it", max(moved) < 1.5 and max(grow) < 1e-9 and all(pan) and set(modes) == {"move"}, [moved, grow, pan, modes])
+        # as by hand: a press on another stroke while one is picked takes that one along, back where it began puts it back (a turned copy once jumped 100 px at the first move);
+        # the point pressed, moved as the box moved, must be a point the pattern shows under the pointer
+        page.evaluate("()=>{setTool('paint');setPaintTool('select')}")
+        jump, jm = [], []
+        for x, y, *_ in cuts + cuts:
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.evaluate("()=>{const t=drag.spT;window.__a={g:ap(t.op||I,...t.L),c:sel&&sel.c.slice()};}")
+            jm.append(page.evaluate("drag.sel&&drag.sel.mode"))
+            for i in range(1, 6):
+                page.mouse.move(x + i * 3, y + i * 2)
+            e = page.evaluate("""([x,y])=>{if(!sel||!__a.c)return 999;const w=spdRaw(spPar(),x,y),q=[__a.g[0]+sel.c[0]-__a.c[0],__a.g[1]+sel.c[1]-__a.c[1]];let e=1e9;
+              for(const op of solidOps()){const v=ap(op,w[0],w[1]),a=v[0]-q[0],b=v[1]-q[1];e=Math.min(e,Math.hypot(a-G.W*Math.round(a/G.W),b-G.H*Math.round(b/G.H))/Math.hypot(w[2],w[3],w[4],w[5]));}return e;}""", [x + 15, y + 10])
+            for i in range(4, -1, -1):
+                page.mouse.move(x + i * 3, y + i * 2)
+            if jm[-1] == "move":   # (a press on a handle of the box picked before sizes or slants that one)
+                jump.append(max(e, page.evaluate("Math.hypot(sel.c[0]-__a.c[0],sel.c[1]-__a.c[1])")))
+            page.mouse.up()
+            page.wait_for_timeout(30)
+        check(f"disc {name}, {p} times round: pressing one stroke after another takes each along, the point pressed under the pointer ({max(jump):.3f} px off at most)", len(jump) >= 4 and max(jump) < 0.5, [jump, jm])
+        page.evaluate("()=>{selClear();setTool('push')}")
+        page.wait_for_timeout(100)
+        n, ok = 0, True
+        for x, y, *_ in cuts:
+            before = page.evaluate("JSON.stringify([S.h,S.s])")
+            m_drag([(x - 18 + i * 3, y - 9 + i * 1.5) for i in range(14)])
+            r = page.evaluate("[JSON.stringify([S.h,S.s]),whole()]")
+            if r[0] != before:
+                n += 1
+                page.keyboard.press("Control+z")
+                page.wait_for_timeout(80)
+            ok = ok and r[1] and page.evaluate("JSON.stringify([S.h,S.s])") == before
+        check(f"disc {name}, {p} times round: Push across a turned line changes the tile ({n} of {len(cuts)}), leaves it whole, and Undo is exact", n > 0 and ok)
+    # the ghost rings under the pencil lie where the same point of the pattern shows, and the way back that finds them is right
+    r = page.evaluate("""()=>{const P=spPar(),bad=[];let n=0;for(let i=0;i<60;i++){const a=i*2.4,r=.1+.6*((i*.618)%1),at=[P.mx+P.sc*r*Math.cos(a),P.my+P.sc*r*Math.sin(a)],o=spdRaw(P,at[0],at[1]);
+      for(const J of G.ops){const L=ap(J,o[0],o[1]);for(const q of spdGhostQs(L,at,0)){n++;const w=spdRaw(P,q[0],q[1]);let e=1e9;for(const op of solidOps()){const v=ap(op,w[0],w[1]),x=v[0]-L[0],y=v[1]-L[1];e=Math.min(e,Math.hypot(x-G.W*Math.round(x/G.W),y-G.H*Math.round(y/G.H)));}if(e>1e-4)bad.push(e);}}}return [n,bad.length];}""")
+    check(f"the brush's ghost rings lie on copies of the same point ({r[0]} looked at)", r[0] > 100 and r[1] == 0, r)
+    # the colour picker gives the colour that shows; the flat design keeps its own
+    r = page.evaluate("""()=>{spiralSet(false);useStarter(STARTERS.find(s=>s.name==='Pinwheels'));cache=null;refresh();const flat=colour(0,G.ops[1]);spKind('disc');spiral.dst=5;spiral.dsz=0;spiralSet(true);spiral.dst=5;spdReset();let n=0,bad=0;
+      for(const op of G.ops){const L=ap(op,S.N/2,S.N/2),o=ownerAt(...L);n++;if(spdInkAt(o.s,o.t)!==spdCfg().ink.tint(o.s,o.t))bad++;}const kinds=new Set(G.ops.map(o=>spdInkAt(0,o))).size;return [n,bad,colour(0,G.ops[1])===flat,kinds<4];}""")
+    check("on a turned step tiles that the turn swaps share a colour, and the design's own colours are not touched", r[1] == 0 and r[2] and r[3], r)
+    # the slider: real keys, the tooltip, one step at a time, a flow that never shows a number in between
+    page.evaluate("()=>{spiral.dst=1;spdReset();spiralSync();redraw();$('spMeet').focus();}")
+    r0 = page.evaluate("[$('spMeetN').textContent,$('spMeet').max,$('spMeet').getAttribute('aria-valuetext'),$('spStyle').title]")
+    page.keyboard.press("ArrowRight")
+    r1 = page.evaluate("[spdCfg().p,$('spMeetN').textContent,!!spdFlow]")
+    page.wait_for_timeout(700)
+    r2 = page.evaluate("[!!spdFlow,spdCfg().p,JSON.parse(localStorage.getItem('monotile-spiral'))]")
+    check("the slider moves one step with an arrow key, 8 to 9, and says how many meet", r0[0] == "8" and r0[1] == "8" and "8 tiles meet" in r0[2] and "quarter turns" in r0[3] and r1[:2] == [9, "9"], [r0, r1])
+    check("the change flows, and is over within 0.7 s", r1[2] and not r2[0] and r2[1] == 9, [r1, r2])
+    check("the step is kept: mt 9, and st 1 for an older page", r2[2].get("mt") == 9 and r2[2].get("st") == 1, r2[2])
+    # a picked object is not nudged by the slider's own keys; a mark for each step
+    r = page.evaluate("()=>{setTool('paint');setPaintTool('select');objPick([S.art[S.art.length-1].g]);$('spMeet').focus();return [!!sel,JSON.stringify(S.art),spdCfg().at,$('spMeetT').children.length===spdCfg().steps.length]}")
+    page.keyboard.press("ArrowLeft")
+    q = page.evaluate("()=>{const r=[JSON.stringify(S.art),spdCfg().at];selClear();setTool('push');return r}")
+    check("with an object picked, the arrow keys on the slider change the step and leave the object alone", r[0] and q[0] == r[1] and q[1] == r[2] - 1 and r[3], [r[0], r[2], q[1], r[3]])
+    # a stroke that once froze the page for a minute: the way back of a ghost ring ran off the disc and was halved for ever
+    n = page.evaluate("""()=>{spiralSet(false);useStarter(STARTERS.find(s=>s.name==='Leaves'));cache=null;refresh();spiral.dst=14;spiral.dsz=0;spKind('disc');spiralSet(true);spiral.dst=14;spdReset();const P=spPar(),w=spdWalk;let n=0,most=0;
+      spdWalk=function(...a){if(++n>5e5)throw new Error('runs away');return w.apply(this,a);};try{for(let i=0;i<40;i++){n=0;const a=i*2.4,r=.05+.85*((i*.618)%1),at=[P.mx+P.sc*r*Math.cos(a),P.my+P.sc*r*Math.sin(a)],o=spdRaw(P,at[0],at[1]);for(const J of G.ops)for(const p of [0,1])spdGhostQs(ap(J,o[0],o[1]),at,p);most=Math.max(most,n);}
+      const at=[677,443.1].map((v,k)=>k?P.my+(443.1-480)/294.88*P.sc:P.mx+(677-650)/294.88*P.sc),o=spdRaw(P,at[0],at[1]);for(const J of G.ops)for(let y=-2;y<3;y++)for(let x=-2;x<3;x++){n=0;const L=ap(J,o[0],o[1]);spdGhostQs([L[0]+x*G.W,L[1]+y*G.H],at,0);most=Math.max(most,n);}return most;}catch(e){return -1}finally{spdWalk=w;}}""")
+    check(f"Leaves, 14 times round: no ghost ring's way back runs away (at most {n} steps for a place)", 0 < n < 5e5, n)
+    page.evaluate("()=>{spiralSet(false);useStarter(STARTERS.find(s=>s.name==='Pinwheels'));cache=null;refresh();spKind('disc');spiralSet(true);}")
+    page.emulate_media(reduced_motion="reduce")
+    r = page.evaluate("()=>{spdSetMeet(5);return [!!spdFlow,spdCfg().p];}")
+    page.emulate_media(reduced_motion="no-preference")
+    check("with less motion asked for, the new number is there at once", r == [False, 5], r)
+    r = page.evaluate("""()=>{const o={kind:'disc',m:6,n:2,on:true,sz:1,st:1},t=[{...o,mt:7},{...o,mt:'7'},{...o,mt:99},{...o,st:2},o].map(v=>spiralRead(v));return t.map(v=>[v.st,v.mt||0]);}""")
+    check("a design's note: mt 7 is read, a bad one is left out, and old notes (st 1 and 2) are read as they were", r == [[1, 7], [1, 0], [1, 0], [2, 0], [1, 0]], r)
+    r = page.evaluate("""()=>{const s=JSON.parse(JSON.stringify(project()));s.meta.spiral={kind:'disc',m:6,n:2,on:true,sz:0,st:1,mt:7};spiralSet(false);const ok=openFile(JSON.stringify(s),'x.json');const a=[ok,spiral.on,spdCfg().p];useStarter(STARTERS.find(s=>s.name==='Cats'));cache=null;refresh();draw();return [...a,spdCfg().p,spdCfg().meet];}""")
+    check("a file left at 7 opens at 7; a design without turns opened after it gets the nearest number it allows", r[:3] == [True, True, 7] and r[3] == 6 and r[4] == 3, r)
+    page.evaluate("()=>{spiralSet(false);$('straighten').checked=true;localStorage.clear();}")
+    check("no errors in the browser console (how many meet, in use)", not errors, errors[:3])
+
     # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
     rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();
       const out={open:w.open,title:$('readTitle').textContent,n:a.length,bad:a.filter(x=>!x.href.startsWith('https://')||x.target!=='_blank'||!x.rel.includes('noopener')).length,hrefs:a.map(x=>x.getAttribute('href')),fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};return out;}""")
-    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 24 and rd["bad"] == 0 and rd["fits"], rd)
+    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 25 and rd["bad"] == 0 and rd["fits"], rd)
     page.keyboard.press("Escape")
     check("Esc closes it", page.evaluate("!$('readWin').open"))
     ways = page.evaluate("""()=>{const out=[];for(const s of ['[data-menu=read]','#more [data-cmd=read]','#repNoteRead','#spInfo']){const b=document.querySelector(s);b.click();out.push([s,$('readWin').open,!!b.title]);$('readWin').close();}return out;}""")

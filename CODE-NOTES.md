@@ -1109,6 +1109,20 @@ All seven Conway friezes now: add `p1m1` Sidle (`*∞∞`), `p112` Spinning hop 
 - Speed (2026-12-22, 989 x 900, five runs, 8 strokes plus 10 texts against 10 stamps): push drag p95 4.2 against 4.1 ms (slides only),
   9.6 against 10.0 ms (quarter turns with mirrors); pan 0.4 ms both.
 
+## Phase 21: how many meet, on the disc (2026-12-30, on a branch; plan and proof `reviews/21-disc-plan.md`; file `07a-disc.js`)
+- **The slider** (`#spMeet` in `#spStyle`, `spdMeetBar`, `spdSetMeet`) takes the place of Many meet / Even. `spdSteps` lists the steps a design allows: p times round the corner, pf (4 or 6) to 3 pf, kept only if the
+  left-over turn p/pf is one of the design's own operations there (`spdTurnOk`). The number shown is the tiles that really meet (`D.meet`: arcs at the place x p/pf), not p: Cats show 3, 6, 9.
+- `spiral.dst`: 1 = 2 pf (was Many meet), 2 = pf (was Even), 5 and up = p itself. `spdWant(pf)` turns it into p, the nearest a design allows. Saved as `st` (1 or 2) plus `mt` (p) on the device and in `meta.spiral`; an older page ignores `mt`.
+- **The map** for any p: `spdNew` + `spdFit`, z^m times ten fitted numbers, m = p/pf (`t.rn` set). The old four tables keep their own path (`t.rn` 0), number for number. The shader's `uDP` is (p, m, rn).
+- **Turned steps** (`D.k` > 1): the raw lattice number (`spdRaw`) jumps by an operation of the pattern along a line out of each corner. A **sheet** is that operation: `spdSheet(P,a,b)` finds the one between two numbers of a place,
+  `spdWalk` carries it along a straight pixel line. Way out, way back, pins (`.op`) and drags (`drag.spT.op`) all carry one. A tool that keeps a picked thing's number and also reads the raw pointer in a drag must pass the pointer through `spdHeld` (Select's move does);
+  a press that drops the old pick and makes a new one goes through `spdRepick`.
+- **Tile colours** on turned steps: `spdInk` gives tiles the turn carries into one another one colour (`spdFamilies`), through `render`'s `opts.tint`; `spdInkAt` is what the picker reads. The design's colours are not touched.
+- **The flow** (`spdFlow`, `spdFlowFrom`, `spdFlowAt`, 420 ms): the new disc opens from the middle over a snapshot of the old. Only whole pictures, never a number in between.
+- `spdFrom1` follows its path loosely (3% of a step) and polishes the end: the same places to 0.01 px, about 1.8 times faster. Its last argument (`small`) is for the brush's ghosts only.
+- Weak: with three times round, the very middle is soft (the picture is stretched without limit there), and tile outlines meet there in a dark smudge.
+- A place that is not a number must never reach `spdWalk` (it halves the way for ever and froze the page): `see()` in `spdFrom1` turns it away. The slider keeps its own arrow keys (`onkeydown`), or Select would nudge the picked object.
+
 ## Hidden 3D pictures (phase 19b; plan `reviews/19b-hidden-picture-plan.md`; file `32d-hidden-picture.js`)
 Share, **Hidden 3D picture** (kind `hidden`, repeating tiles only; strips and never-repeating tiles say why not, `xClosed` in 32). A single-picture stereogram made from the design. Credit: Thimbleby, Inglis and Witten 1994 (comment in the file, Further reading, README); nothing copied from the paper's program.
 - **The repeat** (`hpSlides`, `hpRepeat`): every slide of the tiling (G.ops pure slides plus whole G.W, G.H, up to 8 each way) that brings every tile back with its colour (`colour()` asked on a 6 x 6 block; paint goes with the copy). The shortest one at least 1.2 tiles long (tile = square root of one tile's area), and among those within 15% of it the one **nearest to level in the current view**; the view is then turned so it is level (Stretch and the current turn are kept, the Curved view is not used).
