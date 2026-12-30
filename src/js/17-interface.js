@@ -91,7 +91,9 @@ function sizeSheet(h){
   if(h!==undefined){sheetH=Math.max(120,Math.min(sheetMost(),h));peeking=false;}if(!sheetH)sheetH=sheetHalf();
   const on=phone()&&!folded(),used=Math.max(120,Math.min(sheetMost(),peeking&&on?peekH():sheetH));
   $('side').style.height=phone()?used+'px':'';
-  document.body.style.setProperty('--sheetH',on?used+'px':'0px');
+  const now=on?used+'px':'0px',moved=document.body.style.getPropertyValue('--sheetH')!==now;
+  document.body.style.setProperty('--sheetH',now);
+  if(moved&&spiral.on)redraw();   // (the Curved view's shapes stand in the room that is free: spFree, 07b)
   const pages=$('pages'),more=on&&used<sheetMost()-10&&pages.scrollHeight>pages.clientHeight+($('pullUp').hidden?0:44)+4;
   if($('pullUp').hidden===more)$('pullUp').hidden=!more;
 }

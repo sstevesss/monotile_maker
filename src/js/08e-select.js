@@ -121,7 +121,9 @@ const selPt=(M,win,x,y)=>win?P(M,x,y):selDisc()&&sel&&!sel.old?selFlat(M,x,y):PT
 // at the object's pinned middle, turned and sized as the object is there, but never under 56 px nor over 60% of the disc (both scaled evenly: f).
 // Handles are hit at the frame's own pixels; turning, sizing and slanting are worked out in the window from the pointer's pixels as ratios to where the
 // handle was pressed (selEq: the window place that matches a pixel of the frame), so a frame bigger or smaller than the object still gives the right answer.
-const selDisc=()=>spiral.kind==='disc'&&spiralOn();
+// A solid (07c) borrows this frame for a box that reaches round one of its corners: there the box cannot lie on the faces in one piece.
+// During a drag that began with it, it stays.
+const selDisc=()=>spiralOn()&&(spiral.kind==='disc'||spiral.kind==='solid'&&!!sel&&!sel.old&&(drag&&drag.sel&&drag.sel.fr?true:solidTorn(sel)));
 var selCenKey=null,selCenVal=null;
 function selCen(s,M){const k=s.c[0]+','+s.c[1];if(selCenKey&&selCenKey.M===M&&selCenKey.k===k)return selCenVal;const v=PT(M,...s.c);selCenKey={M,k};selCenVal=v;return v;}
 function selFrameF(s,M){
@@ -150,7 +152,7 @@ function selGridAt(s,at){return spiral.kind==='disc'&&spiralOn()?spdAtObj(at,s.c
 // a closed box outline (the box's corners joined by short pieces that bend with the pattern)
 function selBoxPath(s,M,p){
   p=p||new Path2D();
-  if(!spiralOn()||selDisc()){const cs=selCorners(s,M);p.moveTo(...cs[0]);for(const x of cs.slice(1))p.lineTo(...x);p.closePath();return p;}
+  if(!spiralOn()||selDisc()&&(spiral.kind==='disc'||s.c===sel.c)){const cs=selCorners(s,M);p.moveTo(...cs[0]);for(const x of cs.slice(1))p.lineTo(...x);p.closePath();return p;}
   const L=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[s.c[0]+a*s.u[0]+b*s.v[0],s.c[1]+a*s.u[1]+b*s.v[1]]);
   spPath(p,L,true);return p;
 }
@@ -362,7 +364,7 @@ function selDown0(g){
     if(dbl&&!s.old&&selGradItem()){const hit=selHit(p,M);if(hit&&hit.g===s.items[0].g){selLastTap=null;drag.sel={mode:'none'};if(gradReopen(s.items[0]))gradReopenTap={t:now,p:pt};return;}}
     // hits are tested at the places drawn (true: pt); the sums use the window's places (cs, dots, sd with win = true; the same thing on the flat view)
     const tn=selTurnAt(s,M);
-    if(Math.hypot(pt[0]-tn.at[0],pt[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p:sol||pq,base:start(s),pc:P(M,...s.c)};return;}
+    if(Math.hypot(pt[0]-tn.at[0],pt[1]-tn.at[1])<=SEL_HANDLE+2){drag.sel={mode:'turn',p:selFr?pq:sol||pq,base:start(s),pc:P(M,...s.c)};return;}
     const cs=selCorners(s,M),dots=selDots(s,M),csW=spv?selCorners(s,M,true):cs,dotsW=spv?selDots(s,M,true):dots;
     // a dot and a box corner can lie close (a rectangle's corners): the nearer one wins
     let di=-1,dd=SEL_DOT;for(let i=0;i<dots.length;i++){const d=Math.hypot(pt[0]-dots[i][0],pt[1]-dots[i][1]);if(d<=dd){dd=d;di=i;}}
@@ -380,7 +382,7 @@ function selDown0(g){
     if(selInside(s,M,pq)){drag.sel={mode:'move',p,base:start(s)};return;}
   }
   if(selBy==='lasso'&&paintLayer()!==0&&!shift){sel=null;drag.sel={mode:'lasso',pts:[p],tpts:[pt]};return;}
-  if(spv)spdPinsClear();   // (the disc: a new pick is put where the pointer is)
+  if(spv){spdPinsClear();solid.pin=null;}   // (the disc and the solids: a new pick is put where the pointer is)
   selTap(p,M,shift);
   // a new pick on the Spiral view: the window moves to the picked thing (the box is made again there) and stays there for the drag
   if(spv&&sel&&!sel.old){M=drag.M=spiralWin(sel.c);sel={...sel,...selBox(sel.items,M)};}
@@ -433,7 +435,7 @@ function selMove(g){
   }
   selApply(comp(invA(Ma),comp(Sc,Ma)),d.base,st,d);
   if(sel&&spiralOn()&&spiral.kind==='solid')spiralWin(sel.c);   // (a solid: the pin goes along)
-  if(selDisc()&&sel&&!sel.old)spdWin(sel.c);   // (the Disc: the pin follows the object a step at a time, never one long line across a doubled corner)
+  if(spiralOn()&&spiral.kind==='disc'&&sel&&!sel.old)spdWin(sel.c);   // (the Disc: the pin follows the object a step at a time, never one long line across a doubled corner)
 }
 // the selection moved by A (grid units, from where the drag started)
 // d (a drag): the moved strokes are kept live at the end of the list while dragging (drawn on their own over the ready

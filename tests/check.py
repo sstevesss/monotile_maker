@@ -12761,7 +12761,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         m2 = page.evaluate(HAND)
         page.wait_for_timeout(500)
         size = "Math.hypot(sel.items[0].g.F[0],sel.items[0].g.F[1])"
-        k0, t = page.evaluate(size), page.evaluate("()=>{const r=cv.getBoundingClientRect(),q=selTurnAt(sel,null).at;return [q[0]+r.left,q[1]+r.top]}")
+        k0, t = page.evaluate(size), page.evaluate("()=>{const r=cv.getBoundingClientRect(),q=selTurnAt(sel,selWin()).at;return [q[0]+r.left,q[1]+r.top]}")
         sdrag(t, [t[0] + 60, t[1] + 50])
         turned = page.evaluate("[" + SQUARE + "(sel.items[0].g)," + size + "]")
         o0 = page.evaluate("()=>{const p=solidPlan(),w=solidPlace(p,solidPin(p,sel.c).f,ap(inv(solid.pin.M),...sel.c));return w.x}")
@@ -12837,6 +12837,45 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         rub = page.evaluate("paintTool")
         page.mouse.click(*pts["A"], button="right")
         check(f"solid view, things in hand ({sid}): a gradient's handles are where it was dragged and can be dragged on; right click swaps Fill's two kinds, and the brush with the eraser and back", off(g0[0], a) < 0.6 and off(g0[1], z) < 0.6 and off(g1[1], [z[0] - 12, z[1] - 30]) < 0.6 and off(g1[0], a) < 0.6 and [kind, rub, page.evaluate("paintTool")] == ["plain", "erase", "pencil"], [g0, a, z, g1, n, kind, rub])
+    # a click on any mark in sight picks that one (before 2026-12-30 a copy near the front), whatever was picked before
+    r = []
+    for sym, sid in (("p4", "cube"), ("p6", "icosa"), ("p6", "tetra")):
+        page.evaluate(DRAW_PTS, [sym, sid])
+        page.evaluate("()=>{sel=null;setTool('paint');setPaintTool('pencil');setSlider('pen',1);redraw();}")
+        o = page.evaluate("()=>{const r=cv.getBoundingClientRect(),P=spPar();return [r.left+P.mx-0.1*P.sc,r.top+P.my-0.05*P.sc]}")
+        sdrag(o, [o[0] + 24, o[1] - 4])
+        page.evaluate("()=>{setPaintTool('select');redraw();}")
+        spots = page.evaluate("""()=>{const it=S.art[S.art.length-1],V=spPar(),r=cv.getBoundingClientRect(),out=[];for(let y=-.8;y<.8;y+=.015)for(let x=-.8;x<.8;x+=.015){const q=[V.mx+x*V.sc,V.my+y*V.sc];
+          if(solidOutside(q)||document.elementFromPoint(r.left+q[0],r.top+q[1])!==cv)continue;const h=solidHit(V,...q);if(solidView(V.O,h.tri.t.n)[2]<.25||Math.min(...h.w)<.02)continue;hover=q;solid.chart=null;const g=toGrid(...q),M=solidScreen();const B=Bm(),o=ownerAt(...g),t=ap(inv(o.t),...g),on=S.art.some(r=>r.s===o.s&&hitRec(r.g,comp(B,r.T),B,[B[0]*t[0]+B[2]*t[1],B[1]*t[0]+B[3]*t[1]]));if(on&&!out.some(o=>Math.hypot(o[0]-r.left-q[0],o[1]-r.top-q[1])<45))out.push([r.left+q[0],r.top+q[1]]);}
+          hover=null;return out;}""")
+        for q in spots[:12]:
+            page.mouse.move(q[0] + 2, q[1])
+            page.mouse.click(*q)
+            page.wait_for_timeout(30)
+            r.append(page.evaluate("([x,y])=>{selLastTap=null;if(!sel)return 999;const r=cv.getBoundingClientRect(),c=PT(selWin(),...sel.c);return Math.round(Math.hypot(c[0]+r.left-x,c[1]+r.top-y))}", q))
+    check(f"solid view, things in hand: {len(r)} clicks on marks all over three solids, one after another, each put the box on the mark clicked", len(r) >= 12 and max(r) < 40, r)
+    # a box that reaches round a corner of the solid has a flat frame: all four corners show, a handle beside the solid can be taken, and one that does not reach round is bent as before
+    seen = page.viewport_size
+    page.set_viewport_size({"width": 1200, "height": 850})   # (room beside the solid)
+    page.wait_for_timeout(200)
+    r = page.evaluate(DRAW_PTS, ["p6", "icosa"])
+    TORN = """()=>{const r=cv.getBoundingClientRect(),M=selWin(),c=selCorners(sel,M),i=c.findIndex(q=>!solidHit(spPar(),...q).inside&&document.elementFromPoint(r.left+q[0],r.top+q[1])===cv);
+      return {torn:solidTorn(sel),c:c.map(q=>[q[0]+r.left,q[1]+r.top]),i,outside:i>=0&&solidOutside(c[i]),w:Math.hypot(...sel.u)}}"""
+    AT = "([dx,dy])=>{const P=spPar(),v=solidShape(solidPlan().base).V.map(v=>solidView(P.O,v)).filter(v=>v[2]>.2).sort((a,b)=>b[2]-a[2])[0],r=cv.getBoundingClientRect();return [r.left+P.mx+(v[0]+dx)*P.sc,r.top+P.my+(v[1]+dy)*P.sc]}"
+    page.evaluate("()=>{sel=null;setTool('paint');setPaintTool('rect');$('filled').checked=true;setSlider('pen',1.5);redraw();}")
+    sdrag(page.evaluate(AT, [-0.25, -0.2]), page.evaluate(AT, [0.35, 0.4]))
+    page.evaluate("()=>{setPaintTool('select');redraw();}")
+    page.mouse.click(*page.evaluate(AT, [0.07, 0.12]))
+    page.wait_for_timeout(500)
+    d0, a, turn0 = design(), page.evaluate(TORN), page.evaluate("spiral.o.join()")
+    h, m = a["c"][a["i"]], a["c"][(a["i"] + 2) % 4]
+    sdrag(h, [h[0] + (m[0] - h[0]) * 0.3, h[1] + (m[1] - h[1]) * 0.3])
+    b2 = page.evaluate(TORN)
+    page.evaluate("$('undo').click()")
+    check("solid view, things in hand: a box round a corner of the solid is drawn as one flat frame, and its corner beside the solid makes it smaller instead of turning the solid",
+          a["torn"] and all(isinstance(v, (int, float)) for q in a["c"] for v in q) and a["i"] >= 0 and not a["outside"] and abs(b2["w"] / a["w"] - 0.7) < 0.05 and page.evaluate("spiral.o.join()") == turn0 and design() == d0, [a, b2])
+    page.set_viewport_size(seen)
+    page.wait_for_timeout(150)
     check("no errors in the browser console (solid view, things in hand)", not errors, errors[:3])
 
     # ----- solid view, kept, saved and shown (phase 23): kept on the device and in the design, read strictly, ignored by the page before it; the saved picture equals the screen; the bar, greyed shapes, the line and its button; phones

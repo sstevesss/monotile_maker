@@ -227,7 +227,8 @@ function textPlace(M){
     const need=wh+60-y;if(need>0){panY+=need;t.down=need;redraw();}
     return;
   }
-  const right=x<innerWidth/2+20;
+  // (a solid is in the middle with more room at its right, as the tools are at the left: there, unless the spot is under it)
+  const right=x<(spiralOn()&&spiral.kind==='solid'?innerWidth-ww-40:innerWidth/2+20);
   w.style.left=Math.max(8,right?innerWidth-ww-12:Math.min(150,innerWidth-ww-8))+'px';
   w.style.top=Math.max(8,Math.min(innerHeight-wh-12,y-wh/2))+'px';
   textClear();
@@ -305,8 +306,8 @@ function textOverlay(c,M){
     textPaint(c,g,{a:g.F[0],b:g.F[1],c:g.F[2],d:g.F[3],e:0,f:0});
   }
   c.restore();c.save();
-  if(spiralOn()&&spiral.kind==='solid'){const p=new Path2D();spPath(p,[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>[o[0]+x*a[0]+y*b[0],o[1]+x*a[1]+y*b[1]]),true);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=2.5;c.stroke(p);c.strokeStyle='#fff';c.lineWidth=1.2;c.setLineDash([4,4]);c.stroke(p);c.restore();return;}   // (07c: bent over the edges)
-  c.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([x,y],i)=>{const p=PT(M,o[0]+x*a[0]+y*b[0],o[1]+x*a[1]+y*b[1]);i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);});c.closePath();
+  if(spiralOn()&&spiral.kind==='solid'&&!solidTorn({c:o,u:a,v:b})){const p=new Path2D();spPath(p,[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>[o[0]+x*a[0]+y*b[0],o[1]+x*a[1]+y*b[1]]),true);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=2.5;c.stroke(p);c.strokeStyle='#fff';c.lineWidth=1.2;c.setLineDash([4,4]);c.stroke(p);c.restore();return;}   // (07c: bent over the edges)
+  c.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([x,y],i)=>{const L=[o[0]+x*a[0]+y*b[0],o[1]+x*a[1]+y*b[1]],p=spiralOn()&&spiral.kind==='solid'?P(M,...L):PT(M,...L);i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);});c.closePath();
   c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=2.5;c.stroke();c.strokeStyle='#fff';c.lineWidth=1.2;c.setLineDash([4,4]);c.stroke();
   c.restore();
 }

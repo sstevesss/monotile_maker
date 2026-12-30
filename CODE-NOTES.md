@@ -1234,7 +1234,11 @@ A press **on** the solid uses the tool in hand; beside it, the Pan tool or two f
   canvas fetches the picture back from the graphics card (18 to 26 ms): `solidUpload` goes by way of a plain texture and `copyTexSubImage3D`; (3) `getParameter` each frame waits for the card (6 ms): asked once, `g.most`. RTX 4070 SUPER,
   1600x1000, work p95 a drag frame, before / after: icosahedron push 61 / 7, brush 36 / 8, painted push 55 / 10, painted brush 51 / 7, moving a selection 51 / 6; dodecahedron push 88 / 8, brush 89 / 9, painted push 108 / 13. Frames p95 16.8 ms (every screen
   refresh). Without a graphics card still slow: icosahedron 97 to 74 at worst, 71 to 45 for a push. Pictures compared pixel by pixel with the page before: the same.
-- **Weak**: a selection box or photo that reaches past a corner of the solid is drawn broken; on a computer the Words window covers part of the solid.
+- **Round a corner of the solid**: `solidTorn(box)` tells whether a box cannot lie on the faces in one piece. Then Select uses the Disc's flat frame (`selDisc`, `selFlat`, `selEq`, 08e) and the words a straight box; `solidOnHandle` lets every
+  handle beside the solid be taken. The brush and push rings leave out what is nearer the other way round (`solidRing`: past half of the surface at that corner).
+- **At the press itself `solid.chart.last` is null**: use `solid.seen` (`solidPin`). Before that a click with Select put the box on some copy near the front. A new thing in hand drops the old pin (`solid.pinOf`; Select clears it by hand).
+- **Room**: the Words window goes to the right of a solid (clear of it from 1280 px wide, 30 px over its rim at 1000). `sizeSheet` (17) draws again when a phone's sheet changes height: ball and solid stood in the old room.
+- **Weak**: phones are cramped (sideways the solid is about 130 px across, smaller than Select's handles); while words are being typed the first drag beside the solid closes them, the second one turns it.
 - Checks: parts `solid view, drawing`, `solid view, kept ...` (rolling, twist, touch, long press) and `solid view, things in hand ...`.
 
 ## Phase 24: the first-time tour (plan `reviews/24-tour-plan.md`; file `41-tour.js`; `#tourCard`, `#tourDim`)
