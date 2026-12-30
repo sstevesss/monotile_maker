@@ -1,6 +1,6 @@
 """Make the small pictures of the Repeat library in src/js/28b-repeat-pictures.js.
 Run from the repo root:  python tools/make_repeats.py   then  python build.py
-The app's own maths draws each kind of repeat, as cut paper: one gently shaped tile, its copies, and a little bird on each, so
+The app's own maths draws each kind of repeat, as cut paper: one gently shaped tile, its copies, and a little sitting cat on each, so
 turns and flips show. The colour says which way up a copy is: warm colours are only slid or turned, blue ones are flipped over.
 Kaleidoscopes also show the wedges inside the tile. These and the starting pairs are drawings (SVG), sharp at any size; the
 never-repeating tilings have too many shapes for that and are pictures (WebP). --sheet FILE saves them all on one picture."""
@@ -11,17 +11,32 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "src" / "js" / "28b-repeat-pictures.js"
 SIZE = 184  # the never-repeating ones, twice the size they show at
 
+# The mark on every copy: a sitting cat (chosen by the owner, 2026-12-30), flat, in a box from -32 to 32. The app's show draws the same
+# cat (SHOW_SIGN in src/js/43-show-how.js); a check holds the two strings equal.
+SIGN = '<path fill="#2d3038" d="M-6 28 L-19 28 C-31 27-32 10-24 4 C-20 1-15 4-17 8 C-22 11-22 19-15 20 C-14 8-8-1 1-6 C-1-11 0-16 2-19 L2-31 L11-24 L17-24 L25-31 L26-17 C29-11 27-4 20-1 C23 8 22 18 21 22 L26 23 C29 24 29 28 25 28 Z"/><circle cx="19" cy="-13" r="3" fill="#fffaf0"/>'
+
 # per kind of repeat: rot = turned so its mirrors stand straight, at = what the picture is centred on (else the middle of the
-# tile), zoom = how many tiles across, mk = size of the bird
+# tile), zoom = how many tiles across, mk = size of the cat
 LOOK = {
     "rot": {"p3m1": 15, "p6m": 15, "p31m": 15, "fp31m": 15},
     "at": {"p6m": "corner", "p3m1": "corner", "p4m": "star", "qp4m": "star", "p31m": "corner", "fp31m": "corner", "p6": "six", "fp6": "six", "fp6m": "six", "p11m": "row", "p2mm": "row"},
     "zoom": {"p111": 4, "p1a1": 4, "p1m1": 4, "p112": 4, "p2mg": 4, "p11m": 4, "p2mm": 4, "p6m": 1.5, "p3m1": 2.5, "p4m": 1.98, "qp4m": 1.98, "p31m": 2.75, "fp31m": 2.75, "p6": 3, "fp6": 3, "fp6m": 3},
     "mk": {"p6m": 0.95, "p4m": 0.95, "qp4m": 0.95, "p31m": 0.9, "fp31m": 0.9},
-    "exact": {"span": 1.5, "bird": 1.0, "spans": {"x31212": 2.0, "x33336": 1.6}},
+    "exact": {"span": 1.5, "sign": 1.0, "spans": {"x31212": 2.0, "x33336": 1.6}},
     "tol": 1.2, "ms": 0.56, "gap": 2.6, "str": 0.45, "smooth": 14,
-    "mark": '<path fill="#2d3038" d="M-9 5C-8-1-5-3-1-3C-1-7 5-8.5 7-5L10-3.6L7-2.4C7.6 3 4 6.5-1 6.5C-4 6.5-5 5-9 5Z"/><circle cx="4" cy="-4" r="1.1" fill="#fff"/>',
+    "mark": '<g transform="scale(0.34) translate(0 1.5)">' + SIGN + '</g>',   # (about 20 units wide and tall, its middle on the middle)
 }
+# the cat is kept inside its tile or wedge: fit(Q,start,cap) gives [place, scale], the start place at the wanted scale where that fits,
+# else the place of Q where the biggest cat fits. (.34 and 1.5: the same as LOOK["mark"].)
+FIT = r"""
+  const RING=[[2,-31],[25,-31],[29,-8],[28,26],[6,28],[-19,28],[-30,18],[-23,3],[-6,-4],[6,-10],[13,-27]].map(([x,y])=>[.34*x,.34*(y+1.5)]);
+  const inP=(x,y,Q)=>{let c=false;for(let i=0,j=Q.length-1;i<Q.length;j=i++){const a=Q[i],b=Q[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
+  const room=(p,Q,cap)=>{const ok=k=>RING.every(r=>inP(p[0]+1.08*k*r[0],p[1]+1.08*k*r[1],Q));if(ok(cap))return cap;let lo=0,hi=cap;for(let i=0;i<9;i++){const m=(lo+hi)/2;if(ok(m))lo=m;else hi=m;}return lo;};
+  const fit=(Q,start,cap)=>{let best=start,k=room(start,Q,cap);if(k>=cap*.97)return [start,k];
+    const xs=Q.map(p=>p[0]),ys=Q.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;
+    for(let i=1;i<28;i++)for(let j=1;j<28;j++){const p=[x0+w*i/28,y0+h*j/28];if(!inP(p[0],p[1],Q))continue;const r=room(p,Q,cap);if(r>k*1.03){k=r;best=p;}}
+    return [best,k];};
+"""
 REPEAT = r"""([sym,O])=>{
   const g=gridOf(sym),N=g.sizes[2];$('sym').value=sym;fresh(N,sym,1);setSlider('angle',GRID.angle||90);syncAngle();setSlider("smooth",0);cache=null;
   cache=null;
@@ -43,7 +58,7 @@ REPEAT = r"""([sym,O])=>{
   // the mark, upright in the middle of the piece
   const mm=inner.length>1?(()=>{let best=0,bp=mid(P);const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
       for(let i=0;i<40;i++)for(let j=0;j<40;j++){const p=[Math.min(...xs)+(Math.max(...xs)-Math.min(...xs))*i/39,Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*j/39];let d=1e9,ins=false;P.forEach((a,k)=>{const b=P[(k+1)%P.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);d=Math.min(d,Math.abs((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))/l);if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])ins=!ins;});if(ins&&d>best){best=d;bp=p;}}return bp;})():tm;
-  const piece=Math.sqrt(area(P)),ms=piece*(O.ms)*(O.mk[sym]||1)/20;
+  const piece=Math.sqrt(area(P)),[mc,ms]=fit(P,mm,piece*(O.ms)*(O.mk[sym]||1)/20);
   const z=(O.zoom[sym]||3)*Math.sqrt(area(tileP))/100;
   // what the picture is centred on: the tile, the point most mirrors meet at, or the nearest point with sixth turns round it
   const near=l=>l.sort((a,b)=>Math.hypot(a[0]-tm[0],a[1]-tm[1])-Math.hypot(b[0]-tm[0],b[1]-tm[1]))[0];
@@ -55,17 +70,17 @@ REPEAT = r"""([sym,O])=>{
   const mulR=(p,q)=>[p[0]*q[0]+p[2]*q[1],p[1]*q[0]+p[3]*q[1],p[0]*q[2]+p[2]*q[3],p[1]*q[2]+p[3]*q[3],p[0]*q[4]+p[2]*q[5]+p[4],p[1]*q[4]+p[3]*q[5]+p[5]];
   const R=z*75,U=[];const seen=new Set();
   // (a strip: its one row only, with empty space above and below)
-  for(let m=-6;m<=6;m++)for(let n=G.strip?0:-6;n<=(G.strip?0:6);n++)for(const op of G.ops){const r=real(comp([1,0,0,1,m*G.W,n*G.H],op));for(const j of inner){const t=mulR(r,j),c=[t[0]*mm[0]+t[2]*mm[1]+t[4],t[1]*mm[0]+t[3]*mm[1]+t[5]];
+  for(let m=-6;m<=6;m++)for(let n=G.strip?0:-6;n<=(G.strip?0:6);n++)for(const op of G.ops){const r=real(comp([1,0,0,1,m*G.W,n*G.H],op));for(const j of inner){const t=mulR(r,j),c=[t[0]*mm[0]+t[2]*mm[1]+t[4],t[1]*mm[0]+t[3]*mm[1]+t[5]];   // (which copies show goes by the middle, not by where the cat sits)
     if(Math.abs(c[0]-at[0])<R+piece*.6&&Math.abs(c[1]-at[1])<R+piece*.6)U.push([t,r]);}}
   const all=[...new Set(U.map(u=>turn(u[0]).join()))].map(k=>{const [f,a]=k.split(',');return [f==='true',+a];}).sort((a,b)=>a[1]-b[1]);
   const base=turn([1,0,0,1,0,0]);const col=t=>{const [f,a]=turn(t),l=all.filter(q=>q[0]===f);return (f?cool:warm)[l.findIndex(q=>q[1]===a)%6];};
   const tf=t=>'matrix('+t.map((v,i)=>i<4?+v.toFixed(3):n1(v)).join(' ')+')',gap=n1(z*(O.gap));
-  let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[at[0]-z*50,at[1]-z*50,z*100,z*100].map(n1).join(' ')}"><defs><g id="t"><path d="${path(P)}" stroke="#fff" stroke-width="${inner.length>1?n1(gap*.45):gap}" stroke-linejoin="round"/><g transform="translate(${n1(mm[0])} ${n1(mm[1])}) scale(${+ms.toFixed(3)})">${O.mark}</g></g></defs>`;
+  let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[at[0]-z*50,at[1]-z*50,z*100,z*100].map(n1).join(' ')}"><defs><g id="t"><path d="${path(P)}" stroke="#fff" stroke-width="${inner.length>1?n1(gap*.45):gap}" stroke-linejoin="round"/><g transform="translate(${n1(mc[0])} ${n1(mc[1])}) scale(${+ms.toFixed(3)})">${O.mark}</g></g></defs>`;
   for(const [t] of U)h+=`<use href="#t" transform="${tf(t)}" fill="${col(t)}"/>`;
   if(inner.length>1){const sn=new Set();for(const [,r] of U){const k=tf(r);if(sn.has(k))continue;sn.add(k);h+=`<path d="${path(tileP)}" transform="${k}" fill="none" stroke="#fff" stroke-width="${gap}"/>`;}}
   return h+'</svg>';
 }"""
-# an exact-shapes kind (the fixed shapes of 02d): every copy near the middle of the repeat, each with its bird; the shapes are drawn as they are
+# an exact-shapes kind (the fixed shapes of 02d): every copy near the middle of the repeat, each with its cat; the shapes are drawn as they are
 EXACT = r"""([sym,O])=>{
   const N=FIXED.pOf(sym);$('sym').value=sym;fresh(N,sym,FIXED.countOf(sym));setSlider('angle',GRID.angle||90);syncAngle();setSlider("smooth",0);cache=null;
   const B=basis(0),to=p=>[B.a*p[0]+B.c*p[1],B.b*p[0]+B.d*p[1]],polys=G.polys;
@@ -75,13 +90,13 @@ EXACT = r"""([sym,O])=>{
   const pal={0:['#e8973a'],1:['#3f86bd','#9cc9e4'],2:['#f4c667','#cfa24a','#f9dfa6']},fam=['#e8973a','#3f86bd','#f4c667'];
   const shade=(k)=>sym==='x4612'?pal[k.shape][k.j%pal[k.shape].length]:[fam[k.shape],mix(fam[k.shape],0,.2),mix(fam[k.shape],255,.28),mix(fam[k.shape],0,.38),mix(fam[k.shape],255,.5),mix(fam[k.shape],0,.5),mix(fam[k.shape],255,.68),mix(fam[k.shape],0,.62)][k.c];
   const seen=new Map(),cs=FIXED.copiesIn(-N,-N,N,N,seen);let h='';
-  const bird=(x,y,k)=>sym==='x4612'?`<g transform="translate(${n1(x)} ${n1(y)}) scale(${(k).toFixed(3)})">${O.mark}</g>`:`<use href="#b" transform="translate(${n1(x)} ${n1(y)}) scale(${(k).toFixed(3)})"/>`;   // (the new ones draw the bird once and use it, so a picture is smaller)
+  const cat=(x,y,k)=>`<use href="#b" transform="translate(${n1(x)} ${n1(y)}) scale(${(k).toFixed(3)})"/>`;   // (drawn once and used, so a picture is smaller)
   for(const o of cs){
     const k=G.kinds[o.s],Q=polys[o.s].map(p=>to(ap(o.t,p[0],p[1])));
     let cx=0,cy=0;for(const q of Q){cx+=q[0];cy+=q[1];}cx/=Q.length;cy/=Q.length;
-    h+=`<path d="${path(Q)}" fill="${shade(k)}" stroke="#fff" stroke-width="${n1(side*.032)}" stroke-linejoin="round"/>`+bird(cx,cy,Math.sqrt(ar(Q))*O.ms*(O.exact.bird||1)/20);
+    h+=`<path d="${path(Q)}" fill="${shade(k)}" stroke="#fff" stroke-width="${n1(side*.032)}" stroke-linejoin="round"/>`+cat(...(([p,k])=>[p[0],p[1],k])(fit(Q,[cx,cy],Math.sqrt(ar(Q))*O.ms*(O.exact.sign||1)/20)));
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[c12[0]-side/2,c12[1]-side/2,side,side].map(n1).join(' ')}">`+(sym==='x4612'?'':`<defs><g id="b">${O.mark}</g></defs>`)+h+'</svg>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[c12[0]-side/2,c12[1]-side/2,side,side].map(n1).join(' ')}">`+`<defs><g id="b">${O.mark}</g></defs>`+h+'</svg>';
 }"""
 TWO = r"""([sym,O])=>{
   // the kind's two-tile start: tile A in warm colours, tile B in cool ones; a mirrored copy is a lighter shade of its own tile's colour
@@ -97,7 +112,7 @@ TWO = r"""([sym,O])=>{
     let m=0,M=0;Q.forEach((p,i)=>{const d=Math.hypot(p[0]-Q[0][0],p[1]-Q[0][1]);if(d>M){M=d;m=i;}});const R=[...Q,Q[0]];Q=R;return [...far(0,m),...far(m,R.length-1).slice(1)].slice(0,-1);};
   const PS=sh.map(l=>thin(l[0].pts.map(to),O.tol)),MS=PS.map(mid),AR=PS.map(area),tileP=PS[0].concat(PS[1]);
   const tm=[(MS[0][0]*AR[0]+MS[1][0]*AR[1])/(AR[0]+AR[1]),(MS[0][1]*AR[0]+MS[1][1]*AR[1])/(AR[0]+AR[1])];
-  const piece=Math.sqrt(AR[0]+AR[1])*.7,ms=piece*(O.ms)*(O.mk[sym]||1)/20,z=(O.zoom[sym]||3)*Math.sqrt(AR[0]+AR[1])/100;
+  const piece=Math.sqrt(AR[0]+AR[1])*.7,cats=PS.map((Q,i)=>fit(Q,MS[i],piece*(O.ms)*(O.mk[sym]||1)/20)),z=(O.zoom[sym]||3)*Math.sqrt(AR[0]+AR[1])/100;
   const near=l=>l.sort((a,b)=>Math.hypot(a[0]-tm[0],a[1]-tm[1])-Math.hypot(b[0]-tm[0],b[1]-tm[1]))[0];
   const spins=()=>{const o=[];for(let m=-3;m<=3;m++)for(let n=-3;n<=3;n++)for(const op of G.ops){const r=real(comp([1,0,0,1,m*G.W,n*G.H],op));if(r[0]*r[3]-r[1]*r[2]<0||Math.abs(r[0]-.5)>1e-6)continue;
     const p=1-r[0],q=-r[2],u=-r[1],v=1-r[3],k=p*v-q*u;o.push([(r[4]*v-q*r[5])/k,(p*r[5]-u*r[4])/k]);}return near(o);};
@@ -110,7 +125,7 @@ TWO = r"""([sym,O])=>{
   const all=[...new Set(U.map(u=>turn(u).join()))].map(k=>{const [f,a]=k.split(',');return [f==='true',+a];}).sort((a,b)=>a[1]-b[1]);
   const col=(t,s)=>{const [f,a]=turn(t),l=all.filter(q=>q[0]===f);return pal[s][f?1:0][l.findIndex(q=>q[1]===a)%4];};
   const tf=t=>t[0]===1&&!t[1]&&!t[2]&&t[3]===1?'translate('+n1(t[4])+' '+n1(t[5])+')':'matrix('+t.map((v,i)=>i<4?+v.toFixed(3):n1(v)).join(' ')+')',gap=n1(z*(O.gap));
-  let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[at[0]-z*50,at[1]-z*50,z*100,z*100].map(n1).join(' ')}"><defs>`+PS.map((P,i)=>`<g id="t${i}"><path d="${path(P)}" stroke="#fff" stroke-width="${gap}" stroke-linejoin="round"/><g transform="translate(${n1(MS[i][0])} ${n1(MS[i][1])}) scale(${+ms.toFixed(3)})">${O.mark}</g></g>`).join('')+'</defs>';
+  let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[at[0]-z*50,at[1]-z*50,z*100,z*100].map(n1).join(' ')}"><defs>`+PS.map((P,i)=>`<g id="t${i}"><path d="${path(P)}" stroke="#fff" stroke-width="${gap}" stroke-linejoin="round"/><g transform="translate(${n1(cats[i][0][0])} ${n1(cats[i][0][1])}) scale(${+cats[i][1].toFixed(3)})">${O.mark}</g></g>`).join('')+'</defs>';
   for(const s of [0,1]){const by={};for(const t of U)(by[col(t,s)]=by[col(t,s)]||[]).push(t);   // one group for each colour
     for(const c in by)h+=`<g fill="${c}">`+by[c].map(t=>`<use href="#t${s}" transform="${tf(t)}"/>`).join('')+'</g>';}
   return h+'</svg>';
@@ -145,6 +160,8 @@ APER = r"""async([kind,size,paper])=>{
     if(e.getAttribute('stroke')==='#15161c'){e.setAttribute('stroke','#fff');e.setAttribute('stroke-width',+e.getAttribute('stroke-width')*5);e.setAttribute('stroke-linejoin','round');}}
   const im=new Image();im.src='data:image/svg+xml,'+encodeURIComponent(new XMLSerializer().serializeToString(d));await im.decode();
   const c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(im,0,0,size,size);return c.toDataURL('image/webp',0.75);}"""
+
+REPEAT, EXACT, TWO = (js.replace("=>{", "=>{" + FIT, 1) for js in (REPEAT, EXACT, TWO))
 
 with sync_playwright() as p:
     page = p.chromium.launch().new_page(viewport={"width": 1100, "height": 850})

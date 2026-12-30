@@ -49,7 +49,7 @@ for(const b of document.querySelectorAll('#more [data-cmd]'))b.onclick=()=>{cons
 const EDGE={edgeA:{},edgeB:{}};
 // which settings they hold, for the tool in hand: [setting, label, how the bubble shows it]
 function edgeWhat(){
-  if(showSt&&showSt.playing)return [];   // (43: they would lie over the copies, and no tool is in use)
+  if(showSt)return [];   // (43: they would lie over the copies, and no tool is in use)
   if(cmdPainting()){const t=paintTool;return t==='fill'?[['tol','Tolerance'],['op','Opacity']]:t==='pick'||t==='select'||t==='thread'?[]:t==='stamp'?[['pen','Size']]:[['pen','Size'],['op','Opacity']];}
   return aperOn()?($('akind').value==='hat'&&document.body.dataset.adraw==='push'?[['ahat','Shape']]:[]):tool==='push'?[['brush','Size'],['strength','Strength']]:tool==='add'||tool==='remove'?[['brush','Size']]:[];
 }

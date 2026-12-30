@@ -159,7 +159,7 @@ function sceneKeyNow(M,W,H,dpr){
 // what the picture itself depends on, not where it is looked at (the Spiral view's atlas, 07b, is kept by this alone)
 function sceneStateKey(){
   return [shapes(),S,S.art,S.layers,S.old,S.paint,S.paint.map(a=>a?a.stamp:0).join(),artVer,MONO,MONO.join(),COLS,
-    nightOn(),guides,$('lines').checked,$('morph').checked,single,S.count,S.N,G.W,G.H,G.ops,hideLabels,artJobs.size,!!drag&&drag.kind!=='pan',!!(showSt&&showSt.playing)];   // (turning the ball or moving the view changes nothing in the picture itself)
+    nightOn(),guides,$('lines').checked,$('morph').checked,single,S.count,S.N,G.W,G.H,G.ops,hideLabels,artJobs.size,!!drag&&drag.kind!=='pan',!!showSt];   // (turning the ball or moving the view changes nothing in the picture itself)
 }
 function draw(hoverOnly){
   showZoom();
@@ -177,7 +177,7 @@ function draw(hoverOnly){
   }
   const spv=spiralOn();
   if(!hit){
-    if(!spv)render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides&&!(showSt&&showSt.playing),morph:$('morph').checked,single});
+    if(!spv)render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides&&!showSt,morph:$('morph').checked,single});
     else if(!spiralScene(W,H,dpr))return;
     if(key){  // a pointing frame: keep this scene for the next one
       if(!sceneCv)sceneCv=document.createElement('canvas');
@@ -188,8 +188,7 @@ function draw(hoverOnly){
   }
   if(spv&&spiral.kind==='solid'){ctx.setTransform(dpr,0,0,dpr,0,0);solidOverlay(ctx,W,H);return;}   // (07c) the marks, bent over the faces
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  if(showSt&&showSt.playing&&!spv){$('cBar').hidden=true;showDraw(ctx,M);return;}
-  if(!spv){if(showSt&&showSt.done)showDrawDone(ctx,M);else if(showGhost)showGhostDraw(ctx,M);}   // 43: the show has its own marks and no others
+  if(showSt&&!spv){$('cBar').hidden=true;showDraw(ctx,M);return;}
   if(!spv&&S.count===2&&guides&&$('lines').checked&&!$('morph').checked&&!hideLabels){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(let s=0;s<2;s++){

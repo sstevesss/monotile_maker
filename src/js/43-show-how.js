@@ -2,7 +2,7 @@
 // "?" plays a short show on the wall itself: all but the person's own tile goes pale, and copies of that tile travel (slide, flip,
 // flip then slide, slide then turn, turn) to the other places, which come back in full colour. It is drawn over the finished
 // picture by draw() (07) only: never part of the design, Undo, autosave or exports. Every move ends exactly on its lattice map g.
-var showSt=null;   // null: nothing; .playing while the show runs, .done once the pill only offers Again, Why? and the cross
+var showSt=null;   // the show while it runs, else null: it ends by itself and leaves nothing behind
 const SHOW_INK='#15161c',SHOW_AND_ON='...and so on, for ever.',SHOW_PAINT='Paint one, and every copy follows.';
 // ----- what a copy's map is, and how a move of the screen is made of legs -----
 const showKind=g=>exFlips(g)?(same(comp(g,g),I)?'flip':'glide'):g[0]===1&&!g[1]&&!g[2]&&g[3]===1?'slide':'turn';
@@ -187,11 +187,14 @@ function showPlan(){
   const ripple=far.map(c=>({g:c.g,t0:tr-.3+(c.d-dmin)/(dmax-dmin||1)*(R-.35),d:.35}));
   st.plan={beats,flights,ripple,quickAt:tq,wall:total,total:total+SHOW_PAINTS,planned:new Set(p.copies.map(c=>c.g.join()))};
 }
-// ----- the arrows: a bent one on the own tile (never like its own mirror image or a turn of itself), carried by every copy -----
-const SHOW_ARROW=(()=>{const p=new Path2D();   // (about 1 high: up from a round tail, round to the right, one head)
-  p.moveTo(-.425,.44);p.lineTo(-.425,-.02);p.arc(-.075,-.02,.35,Math.PI,1.5*Math.PI);p.lineTo(.035,-.37);p.lineTo(.035,-.49);p.quadraticCurveTo(.04,-.56,.11,-.52);
-  p.lineTo(.42,-.3);p.quadraticCurveTo(.48,-.255,.42,-.21);p.lineTo(.11,.01);p.quadraticCurveTo(.04,.05,.035,-.02);p.lineTo(.035,-.14);p.lineTo(-.075,-.14);
-  p.arc(-.075,-.02,.12,1.5*Math.PI,Math.PI,true);p.lineTo(-.195,.44);p.arc(-.31,.44,.115,0,Math.PI);p.closePath();return p;})();
+// ----- the sign: a sitting cat (chosen by the owner, 2026-12-30), one on the own tile, upright and facing right (it shows which way up and
+// which way round at once, and says nothing about moving), carried by every copy -----
+// The app's one drawing of it, in a box from -32 to 32. tools/make_repeats.py (SIGN) draws the same cat on the Repeat menu's pictures;
+// a check holds the two strings equal.
+const SHOW_SIGN='<path fill="#2d3038" d="M-6 28 L-19 28 C-31 27-32 10-24 4 C-20 1-15 4-17 8 C-22 11-22 19-15 20 C-14 8-8-1 1-6 C-1-11 0-16 2-19 L2-31 L11-24 L17-24 L25-31 L26-17 C29-11 27-4 20-1 C23 8 22 18 21 22 L26 23 C29 24 29 28 25 28 Z"/><circle cx="19" cy="-13" r="3" fill="#fffaf0"/>';
+const SHOW_SIGN_BODY=new Path2D(SHOW_SIGN.match(/ d="([^"]+)"/)[1]),SHOW_SIGN_EYE=(()=>{const [x,y,r]=['cx','cy','r'].map(a=>+SHOW_SIGN.match(new RegExp(' '+a+'="([^"]+)"'))[1]),p=new Path2D();p.arc(x,y,r,0,2*Math.PI);return p;})();
+const [SHOW_SIGN_DARK,SHOW_SIGN_PALE]=SHOW_SIGN.match(/#\w+/g);
+const SHOW_SIGN_MID=[0,-1.5],SHOW_SIGN_WIDE=57,SHOW_SIGN_TALL=59;   // (its middle and size in the drawing's units)
 function showEdgeDist(p,loops){
   let best=Infinity;
   for(const l of loops)for(let i=0,j=l.length-1;i<l.length;j=i++){
@@ -211,20 +214,46 @@ function showRoom(loops){
   }
   return best;
 }
-// the arrows of the own tile(s) as one path on the screen, and their height
-function showArrows(M,size){
-  const path=new Path2D(),spots=[];let u=0;
+// how much goes on in the picture under a sign of height h at p (the spread of its brightness): an eye scores high, plain fur low
+function showBusy(snap,p,h){
+  const dpr=window.devicePixelRatio||1,w=h*SHOW_SIGN_WIDE/SHOW_SIGN_TALL,x=Math.max(0,Math.round((p[0]-w/2)*dpr)),y=Math.max(0,Math.round((p[1]-h/2)*dpr));
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*dpr));c.height=Math.max(1,Math.round(h*dpr));
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(snap,-x,-y);   // (read from a copy: reading snap itself would slow every frame after)
+  const d=g.getImageData(0,0,c.width,c.height).data;let n=0,sum=0,sq=0;
+  for(let i=0;i<d.length;i+=4){const v=.3*d[i]+.59*d[i+1]+.11*d[i+2];n++;sum+=v;sq+=v*v;}
+  return Math.sqrt(Math.max(0,sq/n-(sum/n)**2));
+}
+// where the sign of one shape goes: {p, h}. In the roomiest spot, about 42% of the tile tall, smaller if it would cross the edge;
+// a little higher or lower where that covers clearly less of the picture (an eye, say) at the same size.
+function showSignSpot(loops,size,snap){
+  const at=showRoom(loops),ring=[[2,-31],[25,-31],[29,-8],[28,28],[-19,28],[-30,18],[-23,3],[-6,-4],[24,10],[13,-27]];
+  const fits=(p,h)=>{const k=h/SHOW_SIGN_TALL;return ring.every(([x,y])=>showInside([p[0]+k*(x-SHOW_SIGN_MID[0]),p[1]+k*(y-SHOW_SIGN_MID[1])],loops));};
+  let h=Math.min(.42*size,2.4*at.d);for(let i=0;i<8&&!fits(at.p,h);i++)h*=.9;
+  let best={p:at.p,h},busy=showBusy(snap,at.p,h);const limit=busy*.7;
+  for(const f of [.2,-.2,.4,-.4,.6,-.6]){
+    const p=[at.p[0],at.p[1]+f*h];if(!fits(p,h)||showEdgeDist(p,loops)<.75*at.d)continue;
+    const b=showBusy(snap,p,h);if(b<limit&&b<busy){busy=b;best={p,h};}
+  }
+  return best;
+}
+// the signs of the own tile(s) on the screen, as two paths (bodies, eyes), with the width of the pale edge
+function showSigns(M,size,snap){
+  const body=new Path2D(),eye=new Path2D(),spots=[];let u=0;
   for(const ls of shapes()){
     const loops=ls.map(l=>l.pts.map(p=>P(M,...p)));if(!loops.length||!loops[0].length)continue;
-    const at=showRoom(loops),h=Math.min(.95*at.d,.33*size);if(h<4)continue;
-    path.addPath(SHOW_ARROW,new DOMMatrix([h,0,0,h,at.p[0],at.p[1]]));spots.push({p:at.p,h,d:at.d});u=u?Math.min(u,h):h;
+    const at=showSignSpot(loops,size,snap);if(at.h<14)continue;
+    const k=at.h/SHOW_SIGN_TALL,m=[k,0,0,k,at.p[0]-k*SHOW_SIGN_MID[0],at.p[1]-k*SHOW_SIGN_MID[1]];
+    body.addPath(SHOW_SIGN_BODY,new DOMMatrix(m));eye.addPath(SHOW_SIGN_EYE,new DOMMatrix(m));spots.push({p:at.p,h:at.h,m});u=u?Math.min(u,at.h):at.h;
   }
-  return {path,spots,u};
+  return {body,eye,spots,u,edge:Math.max(2,4.5*u/SHOW_SIGN_TALL)};   // (at least 1 px of it shows)
 }
-function showArrowDraw(c,path,a){
+// dark with a pale eye, as in the Repeat menu, and a soft pale edge under it so that it reads on dark tiles too; about 85% there
+// (edge and fill are laid one after the other, so the fill is a touch stronger to keep the edge from greying it)
+function showSignDraw(c,b,edge,a){
   if(a<=0)return;
-  c.lineJoin='round';c.globalAlpha=.7*a;c.fillStyle='#fff';c.fill(path);c.globalAlpha=.5*a;c.lineWidth=1.4;c.strokeStyle=SHOW_INK;c.stroke(path);c.globalAlpha=1;
+  c.lineJoin='round';c.globalAlpha=.85*a;c.lineWidth=edge;c.strokeStyle=SHOW_SIGN_PALE;c.stroke(b.body);c.globalAlpha=.92*a;c.fillStyle=SHOW_SIGN_DARK;c.fill(b.body);c.globalAlpha=a;c.fillStyle=SHOW_SIGN_PALE;c.fill(b.eye);c.globalAlpha=1;
 }
+const showSignAdd=(to,from,A)=>{const m=new DOMMatrix(A);to.body.addPath(from.body,m);to.eye.addPath(from.eye,m);};
 // ----- the squiggle: one lopsided loop and tail, painted on the own tile and on every copy at once -----
 const SHOW_SQUIG=[[-.5,.3],[-.3,.06],[-.06,-.14],[.14,-.34],[.06,-.47],[-.14,-.37],[-.14,-.13],[.02,.08],[.2,.15],[.34,.07],[.4,-.09],[.5,-.2]];
 // smooth points of it (a curve through the ones above), in units of its own size
@@ -332,8 +361,9 @@ function showBrush(c,x,y,q,size,a){
 }
 // (the two layers: the stroke, and its thin edge under it)
 const showLayers=(c,a)=>{const st=showSt;c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=a;if(st.geo.squig.edge)c.drawImage(st.under,0,0);c.drawImage(st.over,0,0);c.restore();};
-// when, after the wall is back: the arrows go (0 to .35 s), the squiggle grows (.3 to 1.5 s)
-const SHOW_HAND=.3,SHOW_STROKE=1.2,SHOW_PAINTS=1.65;
+// when, after the wall is back: the signs go (0 to .35 s), the squiggle grows (.3 to 1.5 s), is held, and fades with the words
+const SHOW_HAND=.3,SHOW_STROKE=1.2,SHOW_HOLD=.7,SHOW_OUT=.5,SHOW_PAINTS=SHOW_HAND+SHOW_STROKE+SHOW_HOLD+SHOW_OUT;
+const showFade=t=>1-exSeg(t,showSt.plan.total-SHOW_OUT,showSt.plan.total);
 // ----- drawing -----
 const showCanvas=(c,w,h)=>{if(!c)c=document.createElement('canvas');if(c.width!==w||c.height!==h){c.width=w;c.height=h;}return c;};
 // everything that belongs to one view: the picture, the pale veil with its holes, the tile's own picture cut out, the moves
@@ -345,11 +375,11 @@ function showBuild(c,M,key){
   const o=showOwn(M),path=pathOf(o.loops),b=o.box,pad=3,bx=Math.floor((b.l-pad)*dpr),by=Math.floor((b.t-pad)*dpr),bw=Math.ceil((b.r+pad)*dpr)-bx,bh=Math.ceil((b.b+pad)*dpr)-by;
   st.sprite=showCanvas(st.sprite,Math.max(1,bw),Math.max(1,bh));const s=st.sprite.getContext('2d');s.setTransform(1,0,0,1,0,0);s.clearRect(0,0,bw,bh);s.save();
   s.setTransform(dpr,0,0,dpr,-bx,-by);s.clip(path);s.setTransform(1,0,0,1,0,0);s.drawImage(st.snap,-bx,-by);
-  // (the arrows are part of the tile's picture, so they travel, turn over and land as one thing with it)
-  const arrows=showArrows(M,o.size);s.setTransform(dpr,0,0,dpr,-bx,-by);showArrowDraw(s,arrows.path,1);s.restore();
+  // (the signs are part of the tile's picture, so they travel, turn over and land as one thing with it)
+  const signs=showSigns(M,o.size,st.snap);s.setTransform(dpr,0,0,dpr,-bx,-by);showSignDraw(s,signs,signs.edge,1);s.restore();
   const copies=showCopies(M,o),squig={...showSquigFit(shapes()[0].map(l=>l.pts.map(p=>P(M,...p))),o.size,innerMaps().filter(J=>!same(J,I)).map(J=>showScreenMap(M,J))),...showSquigColour(st.snap,o,copies),maps:showPaintMaps(M,copies),done:0};
   for(const k of ['under','over']){st[k]=showCanvas(st[k],W,H);const x=st[k].getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);}
-  st.geo={key,o,path,M,box:[bx/dpr,by/dpr,bw/dpr,bh/dpr],moves:new Map(),done:new Map(),gs:new Map(),punch:{},baked:new Set(),landed:new Path2D(),arrows,squig,
+  st.geo={key,o,path,M,box:[bx/dpr,by/dpr,bw/dpr,bh/dpr],moves:new Map(),done:new Map(),gs:new Map(),punch:{},baked:new Set(),landed:{body:new Path2D(),eye:new Path2D()},signs,squig,
     extra:copies.filter(c=>!st.plan.planned.has(c.g.join())).map(c=>c.g)};   // (the view moved: copies the plan never saw)
   showPunch(I,1);showPunched();
 }
@@ -446,56 +476,42 @@ function showHomeInk(t){
   }
   return k;
 }
-// the arrows on the own tile and on every place that has come back (finished ones are kept on a layer, drawn once)
-function showArrowLayer(c,t){
-  const st=showSt,geo=st.geo,plan=st.plan,A_=geo.arrows,out=1-exSeg(t,plan.wall,plan.wall+.35);
+// the signs on the own tile and on every place that has come back (finished ones are one path)
+function showSignLayer(c,t){
+  const st=showSt,geo=st.geo,plan=st.plan,A_=geo.signs,out=1-exSeg(t,plan.wall,plan.wall+.35);
   if(out<=0||!A_.u)return;
-  const home=I.join(),live=[],small=A_.u<14;
-  // (the arrows that are all there are one path, filled once; the ones still coming in go by how far they are)
+  const home=I.join(),live=[],small=A_.u<24;let fresh=null;
+  // (each sign that is all there is drawn once, onto a layer of its own: a path that grew would be traced again every frame.
+  // The ones still coming in go by how far they are.)
   if(small&&!geo.big)geo.big=new Set([...plan.beats,...plan.flights].map(x=>x.g.join()));
   for(const [id,k] of geo.done){
     if(id===home||geo.baked.has(id)||small&&!geo.big.has(id))continue;
     const g=geo.gs.get(id),A=showScreenMap(geo.M,g);
-    if(k>=1){geo.baked.add(id);geo.landed.addPath(A_.path,new DOMMatrix(A));}else{const n=Math.min(3,k*4|0);(live[n]||(live[n]=new Path2D())).addPath(A_.path,new DOMMatrix(A));}
+    if(k>=1){geo.baked.add(id);showSignAdd(geo.landed,A_,A);showSignAdd(fresh||(fresh={body:new Path2D(),eye:new Path2D()}),A_,A);}else{const n=Math.min(3,k*4|0);showSignAdd(live[n]||(live[n]={body:new Path2D(),eye:new Path2D()}),A_,A);}
   }
-  showArrowDraw(c,geo.landed,out);
-  live.forEach((p,n)=>showArrowDraw(c,p,(n+.5)/4*out));
-  showArrowDraw(c,A_.path,exSeg(t,.08,.4)*out);
+  if(fresh){
+    if(!geo.layer){
+      const e=document.createElement('canvas'),dpr=window.devicePixelRatio||1;e.width=cv.width;e.height=cv.height;
+      geo.layer=e.getContext('2d');geo.layer.setTransform(dpr,0,0,dpr,0,0);
+    }
+    showSignDraw(geo.layer,fresh,A_.edge,1);
+  }
+  if(geo.layer){c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=out;c.drawImage(geo.layer.canvas,0,0);c.restore();}
+  live.forEach((p,n)=>showSignDraw(c,p,A_.edge,(n+.5)/4*out));
+  showSignDraw(c,A_,A_.edge,exSeg(t,.08,.4)*out);
 }
 // the squiggle and its brush, t seconds into the show
 function showPaintLayer(c,t){
   const st=showSt,q=st.geo.squig,u=(t-st.plan.wall-SHOW_HAND)/SHOW_STROKE,calm=exCalm();
-  if(calm){const a=exSeg(t,st.plan.wall+.1,st.plan.wall+1);if(a>0){showPaintTo(1);showLayers(c,a);}return;}
+  if(calm){const a=exSeg(t,st.plan.wall+.1,st.plan.wall+1)*showFade(t);if(a>0){showPaintTo(1);showLayers(c,a);}return;}
   if(t<=st.plan.wall)return;
-  const k=Math.max(0,Math.min(1,u));if(k>0){showPaintTo(k);showLayers(c,1);}
+  const k=Math.max(0,Math.min(1,u));if(k>0){showPaintTo(k);showLayers(c,showFade(t));}
   const a=exSeg(t,st.plan.wall,st.plan.wall+SHOW_HAND)*(1-exSeg(u,1.03,1.25));
   if(a>0){const [x,y]=showTip(q,k),in_=1-exSeg(t,st.plan.wall,st.plan.wall+SHOW_HAND);showBrush(c,x+14*in_,y-18*in_,q,st.geo.o.size,a);}
 }
-// the finished pill is up: the squiggle stays (draw() of 07 calls this after the ordinary picture)
-function showDrawDone(c,M){
-  const st=showSt,key=[M.a,M.b,M.c,M.d,M.e,M.f,cv.width,cv.height].join();
-  if(!st.plan)return;
-  if(!st.geo||st.geo.key!==key)showBuild(c,M,key);   // (zoomed or moved since)
-  const dpr=window.devicePixelRatio||1;c.save();c.setTransform(dpr,0,0,dpr,0,0);showPaintTo(1);showLayers(c,1);c.restore();
-}
-// the pill was closed: the squiggle fades away, staying on the wall while the view slides back
-var showGhost=null;
-function showGhostDraw(c,M){
-  const g=showGhost,now=performance.now();if(g.t0===null)g.t0=now;const a=1-(now-g.t0)/250;
-  if(a<=0){showGhost=null;return;}
-  const dpr=window.devicePixelRatio||1,to=comp([M.a,M.b,M.c,M.d,M.e,M.f],g.back);
-  c.save();c.setTransform(dpr,0,0,dpr,0,0);c.transform(...to);c.scale(1/dpr,1/dpr);c.globalAlpha=a;for(const l of g.layers)c.drawImage(l,0,0);c.restore();
-  requestAnimationFrame(redraw);
-}
-function showGhostStart(){
-  const st=showSt,q=st.geo&&st.geo.squig,w=st.was;
-  if(!q||!q.done||exCalm()||w.single||w.spiral||w.morph)return;
-  const M=st.geo.M,det=M.a*M.d-M.b*M.c;
-  showGhost={t0:null,back:[M.d/det,-M.b/det,-M.c/det,M.a/det,(M.c*M.f-M.d*M.e)/det,(M.b*M.e-M.a*M.f)/det],layers:q.edge?[st.under,st.over]:[st.over]};
-}
 function showDraw(c,M){
   const st=showSt,key=[M.a,M.b,M.c,M.d,M.e,M.f,cv.width,cv.height].join();
-  if(showChanged()){showOver();return;}
+  if(showChanged()){showStop();return;}
   const dpr=window.devicePixelRatio||1,t=st.t,plan=st.plan,calm=exCalm();
   if(!st.geo||st.geo.key!==key||t<st.geo.t)showBuild(c,M,key);
   st.geo.t=t;
@@ -516,7 +532,7 @@ function showDraw(c,M){
     c.globalAlpha=ink*exSeg(t,0,.3)*(1-exSeg(t,plan.quickAt,plan.quickAt+.6));c.lineWidth=7;c.strokeStyle='#fff';c.stroke(st.geo.path);
     c.globalAlpha=ink*(guides?1:fade);c.lineWidth=3;c.strokeStyle=SHOW_INK;c.stroke(st.geo.path);c.globalAlpha=1;
   }
-  showArrowLayer(c,t);
+  showSignLayer(c,t);
   // 4. the travelling copies, then the ring and the flash where one has just landed
   if(!calm){
     for(const f of plan.flights){
@@ -542,7 +558,8 @@ function showDraw(c,M){
 }
 // ----- the words -----
 function showSay(){
-  const st=showSt,plan=st.plan,t=st.done?plan.total:st.t;let html=t<plan.wall?SHOW_AND_ON:SHOW_PAINT;
+  const st=showSt,plan=st.plan,t=st.t;let html=t<plan.wall?SHOW_AND_ON:SHOW_PAINT;
+  $('showPill').style.opacity=showFade(t);   // (the words go with the squiggle)
   if(t<plan.quickAt&&plan.beats.length){
     let b=plan.beats[0];for(const x of plan.beats)if(x.t0<=t)b=x;
     let mv;if(st.geo)mv=showMove(b.g);else{const o=showOwn(screen());mv=showLegs(screen(),b.g,o.loops,o.m,o.size);}
@@ -566,22 +583,22 @@ function showPlace(){
 const showSig=()=>[S.sym,S.count,past.length,future.length,shapes(),S.art,(S.art||[]).length,S.s,aperOn(),single,!!spiral.on,$('morph').checked];
 const showChanged=()=>{const a=showSt.sig,b=showSig();return tour!==null&&!!tour||!!document.querySelector('dialog[open]')||!!popNow()||b.some((v,i)=>v!==a[i]);};
 function showTick(now){
-  const st=showSt;if(!st||!st.playing)return;st.raf=0;
-  if(showChanged()){showOver();return;}
+  const st=showSt;if(!st)return;st.raf=0;
+  if(showChanged()){showStop();return;}
   if(!st.paused){const dt=st.last===null?0:Math.min(.1,(now-st.last)/1000);st.t+=dt;}
   st.last=now;
   if(st.ease&&showMoved(st.mine)){st.ease=null;st.theirs=true;}   // (zoomed or moved by hand: theirs from now on)
   if(st.ease){   // the view slides to where the show reads well, at the start
     const k=exE(st.t/.5),a=st.flat,b=st.ease;showView({z:a.z*Math.pow(b.z/a.z,k),x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});st.mine=showViewNow();if(k>=1)st.ease=null;
   }else redrawHover();
-  if(st.t>=st.plan.total){showFinish();return;}
+  if(st.t>=st.plan.total){showStop('glide');return;}   // (the end: the view slides back and everything is as before)
   showSay();st.raf=requestAnimationFrame(showTick);
 }
 // put the clock at t seconds and draw at once (the checks use it: no real waiting)
 function showSeek(t){
-  const st=showSt;if(!st||!st.playing)return;st.paused=true;st.t=Math.max(0,t);
+  const st=showSt;if(!st)return;st.paused=true;st.t=Math.max(0,t);
   if(st.ease){if(showMoved(st.mine))st.theirs=true;else{showView(st.ease);st.mine=showViewNow();}st.ease=null;draw();}
-  if(st.t>=st.plan.total){showFinish();draw();return;}
+  if(st.t>=st.plan.total){showStop('glide');draw();return;}
   draw(true);showSay();
 }
 // ----- the view -----
@@ -601,10 +618,13 @@ function showGlide(to,done){
   };
   b.raf=requestAnimationFrame(step);
 }
-function showGlideEnd(){   // (a press or a new show: there at once)
+function showGlideHalt(){   // (a press: the slide stops where it is, and the press works on what is on screen)
+  const b=showBack;if(!b)return;showBack=null;cancelAnimationFrame(b.raf);b.done();
+}
+function showGlideEnd(){   // (a new show: there at once)
   const b=showBack;if(!b)return;showBack=null;cancelAnimationFrame(b.raf);if(!showMoved(b.mine))showView(b.to);b.done();
 }
-// what goes back when the pill goes: the views the show took away (curved, one tile, morph) and the person's zoom and place
+// what goes back when the show goes: the views the show took away (curved, one tile, morph) and the person's zoom and place
 function showRestore(glide){
   const st=showSt,w=st.was;
   $('morph').checked=w.morph;cv.style.cursor=w.cursor;
@@ -623,18 +643,9 @@ function showRestore(glide){
   if(!back)after();else if(glide&&!exCalm())showGlide(st.flat,after);else{showView(st.flat);after();}
 }
 const showLowOff=()=>document.body.classList.remove('showLow');
-function showFinish(){
-  const st=showSt;if(!st||!st.playing)return;
-  st.playing=false;st.done=true;cancelAnimationFrame(st.raf);st.raf=0;st.t=st.plan.total;st.ease=null;
-  // (the view, and the flat picture of a curved, one-tile or morph view, are held until the pill is closed)
-  showSay();showLowOff();cv.style.cursor=st.was.cursor;$('showAgain').hidden=$('showWhy').hidden=false;showPlace();redraw();
-  edgeSync();st.sig=showSig();clearInterval(st.watch);st.watch=setInterval(()=>{if(showSt===st&&showChanged())showOver();},250);
-}
-// something else was done (a key, a tool, a window): after the end the view stays where it is on screen
-function showOver(){const w=showSt.was;showStop(showSt.done&&!w.single&&!w.spiral&&!w.morph?'keep':undefined);}
 // ----- presses -----
 // While the show plays, a press on the drawing only ends it (a finger when it lifts, as a second one makes it a pinch).
-// The middle button and the wheel move the view as ever. After it has finished, a press closes the pill and does its own work.
+// The middle button and the wheel move the view as ever. Once it is over, every press is an ordinary one.
 let showEat=null,showEatMenu=false;   // a press that only ended the show: its moves, release and menu reach nothing either
 let showHold=null;                    // the finger that is down during the show: {id, p}
 const showPass=new Set();             // pointers that move the view while the show plays
@@ -645,52 +656,47 @@ function showGate(e){
     if(e.target!==cv)return;
     if(showEat!==null&&e.pointerType==='touch'&&!e.isPrimary){stop();return;}
     showEat=null;
-    if(!showSt){showGlideEnd();return;}
+    if(!showSt){showGlideHalt();return;}
     if(e.button===1){showPass.add(id);return;}
-    if(showSt.playing){
-      if(e.pointerType==='touch'){
-        if(showHold){   // a second finger: the two zoom and move the view (17), and the show goes on
-          pointers.set(showHold.id,showHold.p);try{cv.setPointerCapture(showHold.id);}catch(err){}
-          showPass.add(showHold.id);showPass.add(id);showHold=null;return;
-        }
-        stop();if(!showPass.size){showHold={id,p:pos(e)};try{cv.setPointerCapture(id);}catch(err){}}
-        return;
+    if(e.pointerType==='touch'){
+      if(showHold){   // a second finger: the two zoom and move the view (17), and the show goes on
+        pointers.set(showHold.id,showHold.p);try{cv.setPointerCapture(showHold.id);}catch(err){}
+        showPass.add(showHold.id);showPass.add(id);showHold=null;return;
       }
-    }else{
-      const w=showSt.was;
-      if(!w.single&&!w.spiral&&!w.morph){showStop('keep');return;}   // (the press does its own work, in the view on screen)
+      stop();if(!showPass.size){showHold={id,p:pos(e)};try{cv.setPointerCapture(id);}catch(err){}}
+      return;
     }
     stop();showEat=id;showEatMenu=e.button===2;showStop('glide');
     return;
   }
-  if(type==='contextmenu'||type==='dblclick'){if(e.target===cv&&(showSt&&showSt.playing||showEatMenu)){stop();showEatMenu=false;}return;}
+  if(type==='contextmenu'||type==='dblclick'){if(e.target===cv&&(showSt||showEatMenu)){stop();showEatMenu=false;}return;}
   const over=type!=='pointermove';
   if(showPass.has(id)){if(over)showPass.delete(id);return;}
   if(showHold&&showHold.id===id){stop();if(over){showHold=null;if(type==='pointerup')showStop('glide');}return;}
   const eaten=id===showEat;
   if(eaten&&over)showEat=null;
-  if(e.target===cv&&(showSt&&showSt.playing||eaten))stop();
+  if(e.target===cv&&(showSt||eaten))stop();
 }
 const SHOW_EVENTS=['pointerdown','pointermove','pointerup','pointercancel','contextmenu','dblclick'];
 for(const type of SHOW_EVENTS)addEventListener(type,showGate,true);
 // ----- on and off -----
 function showStart(){
   if(showSt)showStop();
-  showGhost=null;showGlideEnd();
+  showGlideEnd();
   if(tour||drag||aperOn()||exBall())return;
   explainClose(false);popsClose();if(phone()&&!folded())fold(true);say('');
-  if(document.activeElement&&document.activeElement.blur&&document.activeElement!==document.body&&!document.activeElement.closest('#showPill'))document.activeElement.blur();
+  if(document.activeElement&&document.activeElement.blur&&document.activeElement!==document.body)document.activeElement.blur();
   curveSettle();textDone(true);stopReplay();
   const was={z:val('zoom'),x:panX,y:panY,single,spiral:!!spiral.on,sym:S.sym,count:S.count,morph:$('morph').checked,saved:localStorage.getItem('monotile'),cursor:cv.style.cursor};
   spiralSet(false);if(single)setView(false);
   $('morph').checked=false;hover=null;cv.style.cursor='pointer';
   const flat=showViewNow();
-  showSt={was,flat,mine:flat,theirs:false,playing:true,done:false,t:0,last:null,raf:0,watch:0,paused:false,geo:null,plan:null,said:null,ease:null,moved:false,pillW:0,sig:null,snap:null,veil:null,sprite:null,under:null,over:null};
+  showSt={was,flat,mine:flat,theirs:false,t:0,last:null,raf:0,paused:false,geo:null,plan:null,said:null,ease:null,moved:false,pillW:0,sig:null,snap:null,veil:null,sprite:null,under:null,over:null};
   // (a sideways phone: the tool column and the bars give their room to the show)
   if(matchMedia('(max-height:500px)').matches)document.body.classList.add('showLow');
-  // the pill as wide as it will be at the end, so that it takes its row at once
-  $('showPill').hidden=false;$('showAgain').hidden=$('showWhy').hidden=false;$('showWords').textContent=SHOW_PAINT;$('showPill').style.bottom='';
-  showSt.pillW=$('showPill').offsetWidth;$('showAgain').hidden=$('showWhy').hidden=true;$('showWords').textContent=' ';showPlace();
+  // the caption as wide as its longest words, so that it takes its row at once
+  $('showPill').hidden=false;$('showPill').style.opacity=1;$('showWords').textContent=SHOW_PAINT;$('showPill').style.bottom='';
+  showSt.pillW=$('showPill').offsetWidth;$('showWords').textContent=' ';showPlace();
   edgeSync();
   showFrameView();showPlan();
   const to=showViewNow();
@@ -698,15 +704,12 @@ function showStart(){
   showSt.mine=showViewNow();
   showSt.sig=showSig();showSay();redraw();showSt.raf=requestAnimationFrame(showTick);
 }
-// how: 'keep' leaves the view as it is; 'glide' slides back to the person's view; else it is back at once
+// how: 'glide' slides back to the person's view (the end, Esc, "?", a press); else it is back at once
 function showStop(how){
   const st=showSt;if(!st)return;
-  cancelAnimationFrame(st.raf);clearInterval(st.watch);showLowOff();showHold=null;
-  const had=$('showPill').contains(document.activeElement);
-  if(how==='glide')showGhostStart();
-  if(how!=='keep')showRestore(how==='glide');
+  cancelAnimationFrame(st.raf);showLowOff();showHold=null;
+  showRestore(how==='glide');
   showSt=null;$('showPill').hidden=true;edgeSync();redraw();
-  if(had){document.activeElement.blur();const b=[$('explainBtn'),$('menuBtn'),$('moreBtn')].find(e=>e&&e.offsetParent);if(b)b.focus();}
 }
 // the "?" button, the command and the menu rows: play, or end what is playing; where there is nothing true to play, the card
 function showPress(from){
@@ -716,9 +719,6 @@ function showPress(from){
   showStart();
 }
 $('explainBtn').onclick=()=>showPress($('explainBtn'));
-$('showClose').onclick=()=>showStop('glide');
-$('showAgain').onclick=()=>{showStop();showStart();};
-$('showWhy').onclick=()=>{showStop();explainOpen(null,$('explainBtn'));};
 $('exShowMe').onclick=()=>{explainClose(false);showStart();};
 addEventListener('resize',()=>{if(showSt)showPlace();});
 addEventListener('keydown',e=>{

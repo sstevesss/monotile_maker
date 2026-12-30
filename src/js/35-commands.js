@@ -145,6 +145,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('find',G5,'Find any command','ctrl+k /',()=>cmdOpen(),{any:1,ed:'both',words:'search palette everything',at:'#findBtn'});
   command('tour',G5,'Show me round','',()=>tourStart(true),{ed:'both',open:1,words:'tour help start learn introduction first steps guide',tip:'A short look round: four things to try. A design on screen comes back afterwards',at:'[data-menu=tour]'});
   command('explain',G5,'What am I looking at?','',()=>showPress($('explainBtn')),{ed:'both',open:1,words:'help why what explain how maths show animation move slide turn flip',tip:'Watch how your tile gets to every other place',at:'[data-menu=explain]'});
+  command('why',G5,'Why does it work?','',()=>explainOpen(null,$('explainBtn')),{ed:'both',open:1,words:'why does it work explain reason maths card gaps mirror turn',tip:'A small card about why the pattern repeats as it does',at:'[data-menu=why]'});
   command('keys',G5,'Keyboard shortcuts, and changing them','?',()=>keysOpen(),{ed:'both',words:'help hotkeys bindings list',at:'#help,[data-menu=help]'});
   command('prefs',G5,'Settings','',()=>prefsOpen(),{ed:'both',open:1,words:'preferences options fade ghost cursors straighten wheel finger pen',at:'[data-menu=prefs]'});
   command('ideas',G5,'Suggest an idea','',()=>ideasOpen(),{ed:'both',words:'feedback suggestion feature request wish github discussion vote bug problem',at:'[data-menu=ideas]'});

@@ -592,7 +592,7 @@ again after). `POPS` (fx, layers, magic, repeat) + `colourPop` + `galOpen`: a po
 placeholders) and returns them on closing, so ids stay unique and phones keep their sheets. `.folded-only` shows only while the panel is
 away. Esc closes and focuses the button (`popBack`, capture listener). Repeat library: `#repeatBtn` in the top bar, `REP_GROUPS`, keys
 `p4` / `pair:circles` / `aper:spectre`, `pickRepeat`, `repSync` (from syncControls, syncAkind, the mode observer). Its pictures are
-`28b-repeat-pictures.js`, made by `tools/make_repeats.py` (SVG from the app's own maps, cut-paper look, a bird on each copy: warm = slid or turned, blue = flipped over, one colour per way up; `LOOK` holds each kind's centre and zoom; never-repeating ones are WebP; since I9 (2026-12-18) every picture is the kind's STRAIGHT starting tile: `fresh()` with smoothing 0 and no character, outline simplified with `LOOK.tol` (1.2, so cell staircases become true corners; 0.15 for a pair whose exact curve `shapes()` returns), so people find the curves by pushing; a new kind of repeat needs a run of it and a place in `REP_GROUPS`; a check
+`28b-repeat-pictures.js`, made by `tools/make_repeats.py` (SVG from the app's own maps, cut-paper look, a sitting cat on each copy: warm = slid or turned, blue = flipped over, one colour per way up; `LOOK` holds each kind's centre and zoom; never-repeating ones are WebP; since I9 (2026-12-18) every picture is the kind's STRAIGHT starting tile: `fresh()` with smoothing 0 and no character, outline simplified with `LOOK.tol` (1.2, so cell staircases become true corners; 0.15 for a pair whose exact curve `shapes()` returns), so people find the curves by pushing; a new kind of repeat needs a run of it and a place in `REP_GROUPS`; a check
 says so). `#patternBtn` is phone-only now; More settings in the library opens the Pattern page. `#brushLib` = the brush library button
 (plain brushes, stamps, pattern brushes in `#brushGal`). Curves' controls sit in `#sculptBar` while the panel is away (`curveMoved`).
 `showMode` toggles its body classes (it used to wipe the others, `folded-panel` included). tests/common.py opens the panel for
@@ -895,7 +895,9 @@ colours, no touching copies match), `qp4m` (ops `closure(2N,2N,[quarter turn, mi
 two tiles cut along the grid line x = 0.7 N). Detail sizes 16/32/64 as for the square grid (the Detail tooltip's "N triangles along each side of the repeat" is only roughly true here).
 **Names** (`names`, three each): qp4 "Fine quarter turns" / Whirligig / p4 / 442; qp4d "Diamond quarter turns" / Argyle / p4 / 442; qp4m "Fine 8-way kaleidoscope" / Compass rose / p4m (no "paint":
 its mirrors are real) / *442. Cards in `src/page.html` (qp4, qp4d after fp6; qp4m after p4m; ids `fcq`, `fcd` are unique), `REP_GROUPS` (qp4, qp4d after fp6 in Slide and turn; qp4m after p4m),
-pictures by `tools/make_repeats.py` (qp4m looks like p4m: `LOOK` has `star`, zoom, bird size), hidden `#sym` options appended by 02c. `MIRROR_SYMS` in check.py has `qp4m`.
+pictures by `tools/make_repeats.py` (qp4m looks like p4m: `LOOK` has `star`, zoom, mark size), hidden `#sym` options appended by 02c. `MIRROR_SYMS` in check.py has `qp4m`.
+The mark on every copy of these pictures is the sitting cat (`SIGN` in tools/make_repeats.py, the show's `SHOW_SIGN`); `FIT` there moves or shrinks it so that
+it stays inside its tile or wedge.
 **Brush:** `brushUnit` stays 1 on purpose. The screen scale is `s = view * zoom / S.N`, so at one Detail level a lattice unit is the same number of pixels on every grid, and brush circle,
 push reach and pen are already the square grid's width at the same Detail and zoom (checked within 5%, and a real painted line measured). (The fine triangle grid needs `bu()` because its sizes
 54/90/180 differ from the triangle grid's 18/36/72.) The tile itself is 0.7 of the view across for qp4 (T = N/sqrt 2), so the brush is about 1.4 times larger next to the tile than on p4.
@@ -951,7 +953,7 @@ Only with `?fixed=kepler` (or `window.FIXED_GRID`; `FIXED_ON`). Opens Kepler's 4
 - **`02d-grid-fixed.js` is data-driven**: `KINDS[sym]={P,ang,turn,n,make(P)}` with `make` returning shapes, places (op, polygon), `shade` rule and `words` (the shape names for exports). The seven new ones come from `DEF` plus `sketchKind` (build by listing the tiles round a vertex; duals by taking centroids). `build(sym)` is memoised and holds polys, kinds (`{shape,op,j,c,cl}`), twins, turns (6 for 60 degree kinds, 4 for the square one), buckets. `cur()` is the kind of the open design, `x4612` when none; code that reads a FILE for another kind passes the sym (`artRead(o,count,sym)`, `FIXED.recordsOf(o,md,sym)`, `FIXED.ownerAt(x,y,info)`), otherwise twins are made with the wrong kind's rule.
 - **Colours**: `COLS[shape][c]` has eight shades. Kepler keeps `c=j`. Others: greedy, a place gets the first shade not used by a touching place (two copies touch when they share two corners) of the same shape. A shape that touches its own translates (Poker chips' 12-gons) gets `k.cl=[a,b,k,shades]`: the copy at repeat (m,n) takes `shades[(a m+b n) mod k]` (three shades). `info.selfTouch` is true only if no such class exists. Also used by `tileFill` (07) and `make_repeats.py`.
 - **Small fixes done first** (own commit with step 2): the sculpt tool makes way for the last paint tool on a locked kind and comes back after, a capital C in the card note, the Look window shows one canvas per shape (class `multi`, not `two`).
-- **Pictures**: `tools/make_repeats.py --only x31212,x3464,x33336,x33434,xcairo,xfloret,xkites` (bird drawn once with `<defs>`/`<use>`); each 4-11 KB.
+- **Pictures**: `tools/make_repeats.py --only x31212,x3464,x33336,x33434,xcairo,xfloret,xkites` (the mark drawn once with `<defs>`/`<use>`); each 4-11 KB.
 - **Checks**: three new parts, "exact shapes, all eight: geometry, colours and the library cards", "...every paint mode by real mouse and by pixels", "...files, share link, autosave, the small fixes and the Look window". The old card-list, tab and Look checks were extended; the sculpt bar check now expects the paint tool on a locked tile.
 - **Weak**: at 320 px wide two plain names wrap to three lines; Daisies, Hex stars and Cairo paving use one colour family with up to six shades.
 - **Speed and size (2026-12-19, headless, 989 x 900)**: 300 small strokes, then a 40-move drag: frame p95 / max in ms: Clock faces Matching 3.3/10.7, Spin 3.9/11.1; Poker chips Spin 4.3/10.2; Windswept (9 tiles, 8,424 records) Spin 8.4/11.0, Matching 5.1/9.1; Daisies Spin 6.1/9.8; all under the 16 ms target. A saved design of 300 strokes is 38-59k characters and the same in Matching and Spin (one record per orbit). Page 2,022,860 to 2,095,824 characters (+73 KB: seven pictures of 4-11 KB each, the kinds' data and checks). Pictures of every kind in every mode: `reviews/shots/exact-modes-<key>.png`.
@@ -1348,9 +1350,10 @@ Share, **Paper solid** (kind `solidkit`; repeating tiles only; a strip says why 
 A letter on every copy and a guess at how the tile got there. The owner tried it: "rather dull in practice, it can be scrapped". File `43-moved-how.js`, its checks and its button in Explore are gone; they are in git at `fb79219` if ever wanted.
 
 ## Phase 20c: the pattern shows how it is made (43-show-how.js)
-Brief and owner's words: `reviews/20c-show-how-plan.md`. "?", the `explain` command and both menu rows call `showPress`: the show, or the card at once on never-repeating
-tiles and the Ball (nothing true to play). The cards have "Show me" (`#exShowMe`). `#showPill` holds the words, then Again, Why?, cross.
-- **State** `showSt` (null, `.playing`, `.done`). `draw()` (07) calls `showDraw` after the finished scene and returns (before the A/B letters and marks), so the
+Brief and owner's words: `reviews/20c-show-how-plan.md`. "?", the `explain` command and both menu rows call `showPress`: the show, or the card at once on never-repeating tiles and the Ball (nothing true to
+play). The cards have "Show me" (`#exShowMe`) and their own door: "Why does it work?" (menu rows `why`, command `why`). The show **ends by itself**; there is
+no finished state. `#showPill` is only a caption (`pointer-events:none`).
+- **State** `showSt` (null while no show). `draw()` (07) calls `showDraw` after the finished scene and returns (before the A/B letters and marks), so the
   design, Undo, autosave and exports are never touched. `showSig`/`showChanged` end it on any change of design, Undo, view mode, window, pop-up or tour.
 - **Per view** (`showBuild`, redone when `screen()` or the canvas size changes): a snapshot of the scene, a veil canvas with holes (`showPunch` removes more of it as a
   copy lands; alpha is worked out so that repeated punches add up to k), and the own tile(s) cut out as a sprite. A frame is a few `drawImage` calls.
@@ -1366,25 +1369,26 @@ tiles and the Ball (nothing true to play). The cards have "Show me" (`#exShowMe`
   out (`showMirrorLine`): it is only that mirror and a slide. Slides only: two, in different directions; the second takes 1.0 s and says "slide the other way" if it is
   more than a radian off the first. Then up to four quick copies in well-spread directions, each starting when the one before has mostly left the home tile
   (`showOverHome`), then the ripple.
-- **Arrows** (`SHOW_ARROW`, our own bent polygon, never its own mirror image or a turn of itself): one per shape at its roomiest spot (`showRoom`), a third of
-  the tile at most. They are drawn into the own tile's sprite, so a travelling copy carries them (flip depth included). Places that have come back get them from
-  `showArrowLayer`: the full ones are one growing path (`geo.landed`), the ones still coming in are four paths by strength. Under 14 px the ripple leaves them out.
+- **The sign** (`SHOW_SIGN`: a sitting cat, chosen by the owner on 2026-12-30 from the panel's drawings; the same string as `SIGN` in tools/make_repeats.py,
+  which puts it flat on the Repeat menu's pictures; a check holds them equal): one per shape, upright, about 42% of the tile tall in the roomiest spot
+  (`showSignSpot`), a little higher or lower when that covers clearly less of the picture (`showBusy`, an eye say), left out under 14 px; dark, pale eye, pale
+  edge of at least 1 px, about 85% there. Drawn into the own tile's sprite, so a travelling copy carries it. Places that have come back get it from
+  `showSignLayer`: the full ones are drawn once onto a layer (`geo.layer`), the ones still coming in are four by strength. Under 24 px the ripple leaves it out.
 - **Squiggle** (`SHOW_SQUIG`, `showSquigFit`): the biggest place for it inside shape A, clear of its own images under the kind's inner repeats (else it reads as a
   blot). `showPaintMaps` gives the screen maps `g∘J` of every copy, as paint does (08b). `showPaintTo` strokes only the new piece, for all copies as one path, on two
   layers (`st.under` the thin edge, `st.over` the ink). Colour (`showSquigColour`): the ink in hand if it is a real colour (not black or grey) and stands out from 75% of every sampled tile, else the clearest of `SHOW_CHEER`, else white or
   near-black, with an edge of the other when neither does. It is only a picture: never in S, Undo, autosave or exports.
-- **After the end** `draw()` (07) calls `showDrawDone` (squiggle stays while the pill is up; rebuilt if the view moved). The cross, Esc and "?" fade it
-  (`showGhost`, 0.25 s, kept on the wall while the view slides back); a press that draws, a key, a tool or a window take it away at once.
-- **Clock** `showPlan`: `plan.wall` (5.6 to 10.1 s, the wall is back) then `SHOW_PAINTS` 1.65 s: arrows out 0.35 s, brush in 0.3 s, stroke 1.2 s. `showSeek(t)` puts it
-  anywhere and draws at once (checks and film strips use it).
+- **The end** (`showTick` at `plan.total`): `showStop('glide')`: everything goes, the view slides back unless the person moved it (`showGlide`), Curved,
+  One tile and Morph come back at once. Esc and "?" do the same early; a press during the show only ends it. A press while the view is still sliding stops it
+  there (`showGlideHalt`) and works on what is on screen.
+- **Clock** `showPlan`: `plan.wall` (5.6 to 10.1 s, the wall is back) then `SHOW_PAINTS` 2.7 s: cats out 0.35 s, brush in 0.3 s, stroke 1.2 s, held 0.7 s,
+  squiggle and words fade 0.5 s (`showFade`). `showSeek(t)` puts it anywhere and draws at once (checks and film strips use it).
 - **Speed**: veil punches are in fifths and batched by step (`showPunch`, `showPunched`), so a ripple is a few fills.
-- **View** `showFrameView`: kept when the tile is 60 to 220 px and the targets are in the free space (`showFree`), else eased there. The eased view, and the flat
-  picture of a Curved, One tile or Morph view, are **held** while the finished pill is up; the cross, Esc and "?" slide them back and "Why?" puts them back at once; anything else done after the end keeps the view (`showOver`; `showStop('glide')`,
-  `showGlide`). A zoom or pan of the person's own (seen as the view differing from what the show last set, `showMoved`) is never taken back.
+- **View** `showFrameView`: kept when the tile is 60 to 220 px and the targets are in the free space (`showFree`), else eased there; back at the end. A zoom
+  or pan of the person's own (seen as the view differing from what the show last set, `showMoved`) is never taken back.
 - **Sideways phone** (`max-height:500px`): `body.showLow` hides the tool column and bars while it plays. The pill is measured at its final width (`pillW`) from the
   start so it does not move.
-- **Presses** (`showGate`, window capture): while it plays, a press on the drawing only ends it (a finger when it lifts, since a second one makes it a pinch, which
-  is let through, as are the middle button and the wheel). After it has finished, a press closes the pill and does its normal work in the view on screen, except
-  behind Curved, One tile or Morph, where the first press only closes it.
-- Reduced motion: no travel, the same order and words, the copies fade in with their arrows, and the squiggle fades in whole. Checks: part `show how`. Draw time per frame, painted designs at 1280 x 800, no graphics
+- **Presses** (`showGate`, window capture): while it plays, a press on the drawing only ends it (a finger when it lifts, since a second one makes it a pinch,
+  which is let through, as are the middle button and the wheel). Once it is over every press is an ordinary one.
+- Reduced motion: no travel, the same order and words, the copies fade in with their cats, and the squiggle fades in whole. Checks: part `show how`. Draw time per frame, painted designs at 1280 x 800, no graphics
   card: p95 about 7 ms on Neon, 11 on Cats, 20 on Cogwheels (2026-12-30, one run).

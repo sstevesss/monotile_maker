@@ -163,6 +163,7 @@ for(const b of document.querySelectorAll('[data-menu]'))b.onclick=()=>{
   if(k==='tour'){popBack();tourStart(true);return;}
   if(k==='read'){popBack();readOpen();return;}
   if(k==='explain'){popBack();showPress($('menuBtn'));return;}
+  if(k==='why'){popBack();explainOpen(null,$('menuBtn'));return;}
   popBack();
   if(k==='clear'){$(aperOn()?'aclear':'clear').click();say((aperOn()?'Doodles':'Drawing')+' cleared. Undo brings '+(aperOn()?'them':'it')+' back.');}
   else $(k).click();
