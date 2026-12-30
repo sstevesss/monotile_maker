@@ -63,9 +63,9 @@ function exWords(kind){
     go:'Look at a floor, a scarf or a brick wall. Can you find one with a turn in it?',
     more:'<p>Evgraf Fedorov proved it in 1891. The Repeat menu has more than 17 cards: some use the same rule with another starting shape, and strips and never-repeating patterns are different families.</p><p>A card names the rule you start from. The finished wall can have more: plain squares made with Slides only can also be turned and mirrored.</p><p><a href="https://en.wikipedia.org/wiki/Wallpaper_group" target="_blank" rel="noopener" title="Opens Wikipedia in a new tab">The 17 kinds of repeat</a></p>'};
   if(kind==='never')return {tab:'Never repeats',q:'It is all the same few shapes. How can it never repeat?',
-    say:'Lay a copy on top and slide it. Slid anywhere else, bits match (the coloured ones). The whole pattern never does. Mathematicians proved it.',
+    say:'Lay a copy on top and slide it. At some spots many tiles match (the coloured ones). The whole pattern never does, wherever you slide it. Mathematicians proved it.',
     go:'Pick two patches that look alike and face the same way. Follow them outwards until they differ.',
-    more:'<p>The picture shows two diamonds found by Roger Penrose in the 1970s, with a rule about which edges may touch. In 2023 four people found one shape that does it alone, if some copies may be flipped over: the hat. Its relative, the spectre, needs no flipping.</p><p><a href="https://cs.uwaterloo.ca/~csk/hat/" target="_blank" rel="noopener" title="Opens the authors’ page in a new tab">The hat</a>, <a href="https://en.wikipedia.org/wiki/Penrose_tiling" target="_blank" rel="noopener" title="Opens Wikipedia in a new tab">Penrose tilings</a></p>'};
+    more:'<p>The picture shows two diamonds found by Roger Penrose in the 1970s, with a rule about which edges may touch. In 2023 four people found one shape that does it alone, if some copies may be flipped over: the hat. Its relative, the spectre, needs no flipping.</p><p>N. G. de Bruijn showed in 1981 that five sets of parallel lines give this pattern, and why it can never repeat. Our picture is made his way.</p><p><a href="https://cs.uwaterloo.ca/~csk/hat/" target="_blank" rel="noopener" title="Opens the authors’ page in a new tab">The hat</a>, <a href="https://en.wikipedia.org/wiki/Penrose_tiling" target="_blank" rel="noopener" title="Opens Wikipedia in a new tab">Penrose tilings</a>, <a href="https://doi.org/10.1016/1385-7258(81)90016-0" target="_blank" rel="noopener" title="Opens the paper’s page in a new tab. It is written for mathematicians">de Bruijn’s paper</a></p>'};
   return {tab:'The ball',q:'Why do the tiles shrink near the top of the ball?',
     say:'A flat sheet cannot wrap a ball without stretching or shrinking somewhere. Here every corner keeps its angle, so the tiles have to change size.',
     go:'Drag beside the ball to turn it, and look down on the top. The bottom does the same.',
@@ -217,8 +217,10 @@ function exStock(w,h){
     x.restore();}};
 }
 // Penrose rhombs by de Bruijn's five sets of parallel lines (N. G. de Bruijn, "Algebraic theory of Penrose's non-periodic
-// tilings of the plane", 1981; we worked from Wikipedia's "Penrose tiling" and have not read his paper); corners are five whole numbers, so "the same
-// tile" is exact. Built on first use.
+// tilings of the plane" I and II, Indagationes Mathematicae 84, 1981, doi 10.1016/1385-7258(81)90016-0 and 90017-2; read: part I sections 1, 4 and 5, part II
+// sections 9 and 16). A tile for every crossing of two lines (his 4.2 to 5.2); the five shifts `g` add up to 0 (4.1) and no three lines meet, which his Theorem
+// 5.1 asks for. Corners are five whole numbers, so "the same tile" is exact. Why no slide `V` ever fits everywhere, and why its `per` (V with the angles doubled)
+// says how much fits: II, section 16: `per` would have to be 0, and that is only so for V = 0. Built on first use.
 let exPen=null;
 function exPenrose(){
   if(exPen)return exPen;

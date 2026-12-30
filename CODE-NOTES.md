@@ -1288,7 +1288,12 @@ A press **on** the solid uses the tool in hand; beside it, the Pan tool or two f
   flips or slides the moving copy and ends exactly on the lattice map `g`. No suitable side (nothing pushed): the mock-up's stock tile.
 - `exWatch` (every 250 ms while open) swaps the card when the repeat, editor or Ball changes and puts it away for a tour or a window, so no
   other file needs a hook. Frames: at most 30 a second, none during a drag, when hidden or in "only the drawing".
-- The Penrose picture (N. G. de Bruijn, 1981) is built on first use.
+- The Penrose picture (`exPenrose`, N. G. de Bruijn, 1981; both parts read where the card rests on them) is built on first use. Measured: 3,482 tiles, every
+  corner's index 1 to 4 as his section 5 says, every inner edge shared by exactly two tiles, thick to thin 1.618. Further reading has him under "builds on".
+- `mirror` card ("Why won't this side move?"): only on kinds with a real mirror; also behind "Why?" in the "This side is on a mirror" message
+  (`sayWhy`, 11b2; off with the "?" setting). `exMirror` / `exMirrors` pick the side, `exBites` says whether anything was pushed.
+- Outlines in the pictures are smoothed copies (`exSh`: `outline(s, max(smooth,8))`), never the design's own. A flip turns over in depth (`exMotion`'s
+  `mid`, shade `exShade`). Phones and sideways phones: picture left, question and Play right; the 17 kinds one at a time under 230 px.
 
 ## Phase 20 step 2: a letter and Moved how? (`43-moved-how.js`)
 - A face of the explainer card, kind `how` (first in `exCards()`, so `explainFor()` skips it). `howSt` is null when off. Ways in: the card's
