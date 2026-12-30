@@ -12,11 +12,11 @@ const SK_NETS={
   icosa:{turn:15,map:10,net:[[0,1],[1,2],[2,1],[3,2],[4,1],[5,2],[6,1],[7,2],[8,1],[0,2],[2,2],[4,2],[6,2],[8,2],[1,1],[3,1],[5,1],[7,1],[9,1]]},
   dodeca:{turn:0,map:8,net:[[0,0],[0,1],[0,2],[0,3],[0,4],[1,2],[6,3],[7,1],[7,2],[7,3],[7,4]]}
 };
-let skSet={so:'',seen:'',size:0,paper:'a4',file:'pdf'};   // (so '': the one on screen; seen: what was on screen when so was picked; size 0: as big as fits)
+let skSet={so:'',seen:'',size:0,folds:true,paper:'a4',file:'pdf'};   // (so '': the one on screen; seen: what was on screen when so was picked; size 0: as big as fits)
 function skRead(o){
   o=o&&typeof o==='object'?o:{};
   skSet={so:SP_SOLIDS.includes(o.so)?o.so:'',seen:typeof o.seen==='string'?o.seen:'',size:typeof o.size==='number'&&isFinite(o.size)&&o.size>0?Math.round(Math.max(SK_MIN,Math.min(300,o.size))):0,
-    paper:Object.hasOwn(PAPERS,o.paper)?o.paper:'a4',file:o.file==='svg'?'svg':'pdf'};
+    folds:o.folds!==false,paper:Object.hasOwn(PAPERS,o.paper)?o.paper:'a4',file:o.file==='svg'?'svg':'pdf'};
 }
 const skSeen=()=>spiral.on&&spiral.kind==='solid'&&spiral.so||'';
 // which solid: the one picked here, else the one on screen, else the one the design was last seen on, else the first that fits; null: none does
@@ -105,12 +105,13 @@ function skTabs(N,a){
   return best;
 }
 const skBox=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
-const SK_STEPS=['Print at 100% ("Actual size"), on card of 160 to 200 gsm.',
-  'Go over the dotted lines with an empty pen and a ruler, so they fold sharply.',
-  'Cut the solid lines. The grey tabs stay on.',
-  'Fold every dotted line back, away from the print.',
+const SK_STEPS=['Print at 100% ("Actual size") on card, 160 to 200 gsm.',
+  'Press along the dotted lines with an empty pen and a ruler, so they fold sharply.',
+  'Cut the solid lines; the grey tabs stay on. As you cut an edge, pencil its number on the back. Keep the map.',
+  'Fold back along every dotted line, away from the print.',
   'Glue each tab behind the edge with the same number, from 1 up. The map shows where each number goes.',
-  'Hold each one until it grips. The last side closes like a lid.'];
+  'Hold each one until it grips. The last ones are the fiddliest: press from outside.'];
+const SK_ENDS='The dots at both ends show where to fold: lay the ruler from one to the other and press with an empty pen.';
 // which 2 mm squares of the page lie within SK_GAP of the shapes, summed up so that any box is asked in one go
 function skRoom(shapes,W,H){
   const C=2,w=Math.ceil(W/C),h=Math.ceil(H/C),on=new Uint8Array(w*h),far=SK_GAP+C*Math.SQRT1_2,sum=new Int32Array((w+1)*(h+1));
@@ -122,23 +123,26 @@ function skRoom(shapes,W,H){
   return {free:(x,y,bw,bh)=>{const x0=Math.floor(x/C),y0=Math.floor(y/C),x1=Math.min(w,Math.ceil((x+bw)/C)),y1=Math.min(h,Math.ceil((y+bh)/C)),k=w+1;return !(sum[y1*k+x1]-sum[y0*k+x1]-sum[y1*k+x0]+sum[y0*k+x0]);}};
 }
 // a group of words: its lines and its height
-function skText(id,wide){const lines=SK_STEPS.flatMap((t,i)=>bkWrap((i+1)+'. '+t,wide-1,3.1));return {lines,w:Math.max(psTextW('Paper '+SOLID_NAMES[id],3.1*1.7,true),...lines.map(t=>psTextW(t,3.1)))+1,h:3.1*2+3.1*1.4*(lines.length-1)+4.5};}
+function skText(id,wide){const lines=SK_STEPS.flatMap((t,i)=>{if(i===1&&!skSet.folds)t=SK_ENDS;if(i===3&&!skSet.folds)t='Fold back along every pressed line, away from the print.';return bkWrap((i+1)+'. '+t,wide-1,3.1);});return {lines,w:Math.max(psTextW('Paper '+SOLID_NAMES[id],3.1*1.7,true),...lines.map(t=>psTextW(t,3.1)))+1,h:3.1*2+3.1*1.4*(lines.length-1)+4.5};}
 // where everything lies on the page with edges of `a` mm; fits: false when there is not the room
 function skLayout(id,a,paper){
   const N=skNet(id),[W,H]=PAPERS[paper],M=PS_MARGIN,none={fits:false,W,H},wide=b=>b[2]-b[0]>W-2*M||b[3]-b[1]>H-2*M;
   if(wide(psBox(N.faces.flatMap(F=>F.pts)).map(v=>v*a)))return none;
   const T=skTabs(N,a),[x0,y0,x1,y1]=T.box;if(T.least<2.5||wide(T.box))return none;
   // the little map
-  const mb=psBox(N.faces.flatMap(F=>F.pts)),ms=SK_NETS[id].map,map={w:Math.max((mb[2]-mb[0])*ms,34),h:(mb[3]-mb[1])*ms+6};
-  for(const mx of [(W-x0-x1)/2,M-x0,W-M-x1]){
-    const mid=[mx,M-y0],on=p=>[p[0]+mid[0],p[1]+mid[1]],polys=T.polys.map(p=>p.map(on)),tabs=T.tabs.map(t=>({...t,base:t.base.map(on),rim:t.rim.map(on)}));
+  const mb=psBox(N.faces.flatMap(F=>F.pts)),ms=SK_NETS[id].map,mapOf=f=>({f,w:Math.max((mb[2]-mb[0])*ms*f,34),h:(mb[3]-mb[1])*ms*f+6}),SLIDE=5.5;
+  // (as high as it goes, or a little lower or further in, so that every number beside an edge has a place)
+  for(const [mx,my] of [0,SLIDE].flatMap(d=>[(W-x0-x1)/2,M-x0,W-M-x1,M-x0+SLIDE,W-M-x1-SLIDE].map(x=>[x,M-y0+d]))){
+    if(mx+x0<M-1e-6||mx+x1>W-M+1e-6||my+y1>H-M+1e-6)continue;
+    const mid=[mx,my],on=p=>[p[0]+mid[0],p[1]+mid[1]],polys=T.polys.map(p=>p.map(on)),tabs=T.tabs.map(t=>({...t,base:t.base.map(on),rim:t.rim.map(on)}));
     const solidParts=[...polys,...tabs.map(t=>t.rim)];
     // the numbers beside the plain edges, off the piece, where there is room for them
     const notes=[];
-    for(const t of tabs){const v=N.free[N.free[t.k].mate],p=on([v.a[0]*a,v.a[1]*a]),q=on([v.b[0]*a,v.b[1]*a]),nx=(q[1]-p[1])/a,ny=-(q[0]-p[0])/a;
-      for(const s of [0.5,0.4,0.6,0.3,0.7,0.2,0.8,0.12,0.88]){const c=[p[0]+(q[0]-p[0])*s+nx*3.6,p[1]+(q[1]-p[1])*s+ny*3.6],b=skBox(c[0]-1.7,c[1]-1.4,3.4,2.8);
+    let place=0;for(const t of tabs){const v=N.free[N.free[t.k].mate],p=on([v.a[0]*a,v.a[1]*a]),q=on([v.b[0]*a,v.b[1]*a]),nx=(q[1]-p[1])/a,ny=-(q[0]-p[0])/a;
+      const n0=notes.length;for(const [s,o] of [3.6,3].flatMap(o=>[0.5,0.4,0.6,0.3,0.7,0.2,0.8,0.12,0.88].map(s=>[s,o]))){const c=[p[0]+(q[0]-p[0])*s+nx*o,p[1]+(q[1]-p[1])*s+ny*o],b=skBox(c[0]-1.7,c[1]-1.4,3.4,2.8);
         if(b[0][0]<M||b[2][0]>W-M||b[0][1]<M||b[2][1]>H-M||solidParts.some(s=>psNear(b,s,0.5,true)))continue;
-        notes.push({x:c[0],y:c[1],no:v.no,box:b});break;}}
+        notes.push({x:c[0],y:c[1],no:v.no,box:b});break;}if(notes.length===n0)break;place++;}
+    if(place<tabs.length)continue;
     // the ruler, the words and the map: from the bottom up, at the left, the right or the middle
     const room=skRoom([...solidParts,...notes.map(n=>n.box)],W,H),blocks=[];
     const put=(w,h)=>{
@@ -148,24 +152,25 @@ function skLayout(id,a,paper){
     let words=null,mp=null;
     for(const wide of [150,118,96,80,64,52,44]){
       const t=skText(id,wide),keep=blocks.length,b=put(t.w,t.h);if(!b)continue;
-      mp=put(map.w,map.h);if(mp){words={...t,x:b[0][0],y:b[0][1]};break;}
+      for(const f of [1.6,1.3,1]){const m=mapOf(f);mp=put(m.w,m.h);if(mp){mp.f=f;words={...t,x:b[0][0],y:b[0][1]};break;}}
+      if(mp)break;
       blocks.length=keep;
     }
     if(!words)continue;
-    return {id,a,N,W,H,paper,mid,polys,tabs,notes,blocks,words,ruler:[r[0][0]+2,r[0][1]+3],map:{x:mp[0][0]-mb[0]*ms,y:mp[0][1]+6-mb[1]*ms,left:mp[0][0],top:mp[0][1],s:ms},least:T.least,fits:true};
+    return {id,a,N,W,H,paper,mid,polys,tabs,notes,blocks,words,ruler:[r[0][0]+2,r[0][1]+3],map:{x:mp[0][0]-mb[0]*ms*mp.f,y:mp[0][1]+6-mb[1]*ms*mp.f,left:mp[0][0],top:mp[0][1],s:ms*mp.f,f:mp.f},least:T.least,fits:true};
   }
   return none;
 }
 // the longest edge this paper takes
 const skMostOf=new Map();
 function skMost(id,paper){
-  const key=id+paper;let v=skMostOf.get(key);
+  const key=id+paper+skSet.folds;let v=skMostOf.get(key);
   if(v===undefined){let lo=SK_MIN,hi=300;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(skLayout(id,m,paper).fits)lo=m;else hi=m-1;}skMostOf.set(key,v=lo);}
   return v;
 }
 let skPlanned=null;
 function skPlan(id){
-  const most=skMost(id,skSet.paper),a=Math.min(skSet.size||most,most),key=[id,a,skSet.paper].join();
+  const most=skMost(id,skSet.paper),a=Math.min(skSet.size||most,most),key=[id,a,skSet.paper,skSet.folds].join();
   if(!skPlanned||skPlanned.key!==key)skPlanned={key,plan:{...skLayout(id,a,skSet.paper),most}};
   return skPlanned.plan;
 }
@@ -187,8 +192,10 @@ function skItems(q){
   const m=q.map,on=p=>[m.x+p[0]*m.s,m.y+p[1]*m.s];
   texts.push({k:'text',x:m.left,y:m.top+1.6,t:'Map of the numbers',size:3.1,at:'start',bold:true});
   for(const F of N.faces)cuts.push({k:'thin',pts:F.pts.map(on),close:true});
-  for(const v of N.free){const p=on(v.a),e=on(v.b),d=1.7/m.s;texts.push({k:'text',x:(p[0]+e[0])/2-(e[1]-p[1])*d,y:(p[1]+e[1])/2+(e[0]-p[0])*d,t:bkNo(v.no),size:2});}
-  return [...tabs,...folds,...cuts,...texts,...psWords(q.words.x,q.words.y+2.7,'Paper '+SOLID_NAMES[q.id],q.words.lines,3.1),...psRuler(q.ruler[0],q.ruler[1])];
+  for(const v of N.free){const p=on(v.a),e=on(v.b),d=1.7*m.f/m.s;texts.push({k:'text',x:(p[0]+e[0])/2-(e[1]-p[1])*d,y:(p[1]+e[1])/2+(e[0]-p[0])*d,t:bkNo(v.no),size:2.1*m.f});}
+  // (without lines across the pattern: a few dots at both ends of each fold)
+  const ends=skSet.folds?folds:folds.flatMap(({pts:[p,e]})=>{const l=Math.hypot(e[0]-p[0],e[1]-p[1]),d=[(e[0]-p[0])/l*2.5,(e[1]-p[1])/l*2.5];return [{k:'fold',pts:[p,[p[0]+d[0],p[1]+d[1]]]},{k:'fold',pts:[e,[e[0]-d[0],e[1]-d[1]]]}];});
+  return [...tabs,...ends,...cuts,...texts,...psWords(q.words.x,q.words.y+2.7,'Paper '+SOLID_NAMES[q.id],q.words.lines,3.1),...psRuler(q.ruler[0],q.ruler[1])];
 }
 // ----- the picture -----
 // every face picture of the pattern p with sides of about px dots, and `rim` dots more all round: {d, w, h, M: lattice -> dots}
@@ -223,8 +230,10 @@ function skKeptFaces(q,p,px,rim){
   return skKept.pics;
 }
 function skPaint(q,p,dpi,keep){
-  const dpm=dpi/25.4,{N,a}=q,n=N.n,iv=solidShape('icosa'),edge=q.id==='dodeca'?a*Math.hypot(...ssub(iv.V[iv.F[0][0]],iv.V[iv.F[0][1]]))/N.S0.L:a,big=keep?skMost(q.id,'a3')/a:1;
-  const px=solidSnap(p,Math.max(48,edge*big*dpm*(keep?1:SK_FINE))),rim=Math.ceil(SK_BLEED*2*px/(keep?edge*SK_MIN/a:edge))+4,pics=keep?skKeptFaces(q,p,px,rim):skFaces(p,px,rim);
+  // side: a face picture's side for edges of 1 mm (the dodecahedron's pictures are the icosahedron's faces inside it)
+  const dpm=dpi/25.4,{N,a}=q,n=N.n,iv=solidShape('icosa'),side=q.id==='dodeca'?Math.hypot(...ssub(iv.V[iv.F[0][0]],iv.V[iv.F[0][1]]))/N.S0.L:1;
+  // (a little finer than the sheet, where that costs little; the preview's are always as for the biggest solid, so that they can be kept)
+  const want=(keep?skMost(q.id,'a3'):a)*side*dpm,px=solidSnap(p,Math.max(48,keep?want:Math.max(want,Math.min(want*SK_FINE,1000)))),rim=Math.ceil(SK_BLEED*2*px/((keep?SK_MIN:a)*side))+4,pics=keep?skKeptFaces(q,p,px,rim):skFaces(p,px,rim);
   const out=document.createElement('canvas');out.width=Math.round(q.W*dpm);out.height=Math.round(q.H*dpm);
   const ctx=out.getContext('2d',{willReadFrequently:true}),img=ctx.createImageData(out.width,out.height),D=img.data,Wp=out.width,Hp=out.height;D.fill(255);
   const near=new Uint8Array(Wp*Hp).fill(255);   // (how far outside its face a dot of spill is: where two spills meet the nearer one wins)
@@ -263,9 +272,10 @@ let skNone=false;
 function skShow(id){
   for(const b of $('skSolids').children){const o=b.dataset.sksolid,fits=!G.strip&&solidFits(o);b.setAttribute('aria-pressed',o===id);b.setAttribute('aria-disabled',!fits);b.title=SK_TIPS[o]+(fits||G.strip?'':'. '+solidWhy(o));}
   for(const [i,key,v] of [['skPaper','skpaper',skSet.paper],['skFile','skfile',skSet.file]])for(const b of $(i).children)b.setAttribute('aria-pressed',b.dataset[key]===v);
-  if(!id)return;
-  // the slider goes as far as this solid does on the biggest paper; a size that was typed or kept stays wished for
-  const top=skMost(id,'a3'),v=skSet.size||skMost(id,skSet.paper);for(const i of ['skSize','skSizeN'])$(i).max=top;
+  for(const el of $('xOpts').querySelectorAll('[data-for=solidkit]'))if(xKind==='solidkit'&&!el.contains($('skSolids')))el.style.display=id?'':'none';
+  $('skName').textContent=id?SOLID_NAMES[id].replace(/^./,c=>c.toUpperCase()):'';$('skFolds').checked=skSet.folds;if(!id)return;
+  // the slider goes as far as this solid does on this paper; a bigger wish, from a bigger paper, is kept
+  const top=skMost(id,skSet.paper),v=Math.min(skSet.size||top,top);for(const i of ['skSize','skSizeN'])$(i).max=top;
   $('skSize').value=v;if(document.activeElement!==$('skSizeN'))$('skSizeN').value=$('skSize').value;
   $('skBig').setAttribute('aria-pressed',!skSet.size);
 }
@@ -273,9 +283,10 @@ function skShow(id){
 const SK_TALL={tetra:0.8165,cube:1,octa:0.8165,icosa:1.5115,dodeca:2.2270};
 function skPreview(){
   const id=skWhich();skNone=!id;skShow(id);
-  if(!id)return {svg:null,info:solidNoneText()+' Another kind of repeat, one that turns, can.',maker:[]};
+  if(!id)return {svg:null,info:solidNoneText()+' Pick a repeat that turns (the button at the top left), or a design such as Pinwheels under New.',maker:[]};
   const page=skPage(SK_PRE,true),q=page.q,svg=psSvg(page,'image/jpeg'),name=PAPERS[q.paper][2],what=SOLID_NAMES[id],maker=[['Print at 100% on card of 160 to 200 gsm.',false]];letGoCv(page.pic.cv);
   if(skSet.size>q.most)maker.push([`The biggest ${what} on one ${name} page has edges of ${q.most} mm`+(q.paper!=='a3'?`; on A3, ${skMost(id,'a3')} mm.`:'.'),true]);
+  else if(q.a===q.most&&q.paper!=='a3')maker.push([`That is the biggest on ${name}. A3 takes ${skMost(id,'a3')} mm.`,false]);
   if(q.a<25)maker.push(['Very fiddly: a bigger one is easier to glue.',true]);
   if(page.p.pl.k>1.005)maker.push([`The pattern is stretched ${Math.round((page.p.pl.k-1)*100)}% to fit this solid.`,false]);
   maker.push([`${page.p.count} tiles go round it. To change that, use Curved, then Solid.`,false]);
@@ -294,6 +305,7 @@ function skGo(){
 const SK_TIPS={tetra:'Tetrahedron: four triangles, the quickest to make',cube:'Cube: six squares',octa:'Octahedron: eight triangles',icosa:'Icosahedron: twenty triangles',dodeca:'Dodecahedron: twelve pentagons, the most gluing'};
 function skPick(patch){skSet={...skSet,...patch};$('xDone').textContent='';xPreview();}
 $('skSolids').onclick=e=>{const b=e.target.closest('[data-sksolid]');if(!b)return;const id=b.dataset.sksolid;if(!solidFits(id)){$('xDone').textContent=solidWhy(id);return;}skPick({so:id,seen:skSeen()});};
+$('skFolds').onchange=()=>skPick({folds:$('skFolds').checked});
 $('skBig').onclick=()=>skPick({size:0});
 $('skPaper').onclick=e=>{const b=e.target.closest('[data-skpaper]');if(b)skPick({paper:b.dataset.skpaper});};
 $('skFile').onclick=e=>{const b=e.target.closest('[data-skfile]');if(b)skPick({file:b.dataset.skfile});};

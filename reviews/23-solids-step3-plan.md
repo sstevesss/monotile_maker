@@ -24,3 +24,7 @@ two sides of every glued edge and on the tabs agree; five solids, several kinds 
 
 ## Sources
 Nothing new read or used: the solids' own sources are credited with step 1, tabs as in phase 22.
+
+## After the picky look (2026-12-30)
+Fixed: numbers beside edges were dropped near the margin (now every one has a place); a step to pencil them on the back; bigger map where there is room; the size box shows what is made; a way on when no solid fits; the solid's name in the window;
+dotted lines across the pattern can be left out. Left: 6. and 9. marked with a dot, as on the bauble; Save needs scrolling in a low window; heavy glowing designs save slowly on A3.

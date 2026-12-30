@@ -14356,6 +14356,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
       for(const id of SP_SOLIDS)for(const paper in PAPERS){const most=skMost(id,paper);
         for(const a of new Set([SK_MIN,Math.round((SK_MIN+most)/2),most])){const q=skLayout(id,a,paper),tag=[id,paper,a].join();n++;if(!q.fits){bad.push(tag+' does not fit');continue;}
           const M=PS_MARGIN-1e-6,all=[...q.polys,...q.tabs.map(t=>t.rim),...q.blocks,...q.notes.map(t=>t.box)];
+          if(q.notes.length!==q.N.free.length/2)bad.push(tag+' a number without a place');
           if(all.flat().some(p=>p[0]<M||p[1]<M||p[0]>q.W-M||p[1]>q.H-M))bad.push(tag+' margin');
           const t2=q.tabs.map(t=>t.rim.slice(1,-1));
           q.tabs.forEach((t,i)=>{deep=Math.min(deep,t.depth);q.polys.forEach((p,j)=>{if(j!==q.N.free[t.k].j)tight=Math.min(tight,room(t2[i],p));});t2.forEach((o,j)=>{if(j!==i)tight=Math.min(tight,room(t2[i],o));});});
@@ -14464,14 +14465,21 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     name, data = _save()
     root = _ET.fromstring(data)
     check("paper solid: the SVG parses, is 210 x 297 mm and carries the picture", root.get("width") == "210mm" and root.get("height") == "297mm" and b"data:image/png;base64," in data and name.endswith("-a4.svg"), [name, root.attrib])
+    ends = page.evaluate("()=>{const n=()=>skItems(skPlan('cube')).filter(i=>i.k==='fold').map(i=>Math.hypot(i.pts[1][0]-i.pts[0][0],i.pts[1][1]-i.pts[0][1]));const a=n();$('skFolds').click();const b=n();return [a.length,b.length,Math.max(...b),skItems(skPlan('cube')).some(i=>i.t&&i.t.includes('dots at both'))];}")
+    check("paper solid: without lines across the pattern only 2.5 mm of dots stay at both ends of each fold, and the steps say so", ends[0] == 12 and ends[1] == 24 and abs(ends[2] - 2.5) < 1e-6 and ends[3], ends)
+    page.fill("#skSizeN", "999")
+    page.press("#skSizeN", "Tab")
+    page.wait_for_timeout(200)
+    typed = page.evaluate("[$('skSizeN').value,skPlan('cube').a,skMost('cube','a4')]")
+    check("paper solid: after typing a silly size the box shows the size that is made", int(typed[0]) == typed[1] == typed[2], typed)
     page.evaluate("()=>{skSet.size=41;xKeep();$('xwin').close();}")
     after = page.evaluate("()=>JSON.stringify([{...spiral,cache:null},past.length,solid.cur.col,solid.made])")
     check("paper solid: the window leaves the Solid view, its colours and Undo as they were", before == after, [before[:300], after[:300]])
     kept = page.evaluate("()=>{skRead({});xFor=null;openExport();return [xKind,skSet];}")
-    check("paper solid: the settings come back with the design", kept[0] == "solidkit" and kept[1] == {"so": "cube", "seen": "cube", "size": 41, "paper": "a4", "file": "svg"}, kept)
+    check("paper solid: the settings come back with the design", kept[0] == "solidkit" and kept[1] == {"so": "cube", "seen": "cube", "size": 41, "folds": False, "paper": "a4", "file": "svg"}, kept)
     page.set_viewport_size({"width": 390, "height": 800})
     page.wait_for_timeout(300)
-    small = page.evaluate("[...$('xOpts').querySelectorAll('[data-for~=solidkit] :is(button,input)')].filter(e=>e.offsetParent).map(e=>[e.id||e.outerHTML.slice(0,60),e.getBoundingClientRect()]).filter(([n,r])=>r.height<43.5||r.width<43.5||r.right>390||r.left<0).map(v=>v[0])")
+    small = page.evaluate("[...$('xOpts').querySelectorAll('[data-for~=solidkit] :is(button,input)')].filter(e=>e.offsetParent).map(e=>[e.id||e.outerHTML.slice(0,60),(e.type==='checkbox'?e.parentNode:e).getBoundingClientRect()]).filter(([n,r])=>r.height<43.5||r.width<43.5||r.right>390||r.left<0).map(v=>v[0])")
     check("paper solid: on a phone every control is at least 44 px and in view", small == [], small)
     page.set_viewport_size({"width": 1280, "height": 800})
     page.evaluate("()=>{$('xwin').close();spiral.on=false;spiralSync();useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name==='Cats'));cache=null;refresh();openExport();xKind='solidkit';xShow();}")
