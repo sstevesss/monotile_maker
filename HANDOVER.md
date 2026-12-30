@@ -1,4 +1,4 @@
-# Handover (2026-12-23)
+# Handover (2026-12-30)
 
 Start here in a new conversation. `CLAUDE.md` is loaded by itself and has the rules; this file says where things stand and what is next.
 Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words, decisions, phases; finished ones in `ROADMAP-DONE.md`), `reviews/` (plans).
@@ -11,12 +11,16 @@ Local `main` = live `origin/main` (`724e0ba`, Solid view) + phase 20b step 1 (ar
 | Three repairs (Smooth step keeps two tiles their size, shorter links, glow on iPhone) | `...-jsyd3e` | Its notes say the owner said yes on 25 December |
 | Quicker sums | `...-avasbu` | Not tried by the owner |
 | Workarounds replaced (R5) | `...-1f2yo3` | Not tried; what is left: `reviews/R5-workarounds.md`, two need the owner's choice |
-| Drawing on the solids (23 step 2, first part) | `...-8jeg1q` | Not tried; left: Select, Text, Curves, photos, right click, freer turning (`reviews/23-solids-turning-plan.md`) |
+| Solids: every tool but Follow the thread, freer turning, speed (23 step 2, finished) | `...-8jeg1q`, then `solids-tools-885a13` | Not tried. Weak: cramped on phones; slow without a graphics card. Owner to choose: glide after a swipe, Ball rolling the same way, pace |
 | Paper bauble (22) | `...-6a3rw7` | Not tried; needs one paper test |
-| Six explainer cards (20 step 1, plain voice chosen by the owner) | `...-jyccra` | Not looked over yet; plan `reviews/20-explainers-plan.md` |
+| Explainer cards, "Moved how?" and the letter R (20 steps 1 and 2) | `...-jyccra`, then `explainers-a82c5b` | Not tried; one plan now: `reviews/20-one-plan.md` |
+| Paper solid, cut and fold (23 step 3) | `solids-paper-250c13` | Not tried; nothing folded in real card. Test sheet `mockups/paper-solid-cube-pinwheels-a4.pdf` |
+| Livelier disc: How many meet slider, opening from the middle (21a, 21b) | `livelier-disc-df47c7` | Not tried; plan `reviews/21-disc-plan.md`. Swirl (21c): advised against. Owner to choose: stop the slider sooner? |
 | Arrows, why nothing moved, Get mine back (20b step 1) | this computer | Not tried; plan `reviews/20b-edges-speak-plan.md` |
+- **Full checks on the joined copy with all four threads in it (2026-12-30, `b8b943f`): 3,102 passed, 0 failed, 837 s.** Tried by eye at computer and phone size. Next: the owner tries it, then a yes, then push.
+- `timeout` in front of a check or timing kills the browser and shows as "Page crashed" or "Target crashed": not a fault of the page.
 - Not merged: `...-fs8sop` (PR 1), the lightning review R4b, notes and pictures only: the owner chose to leave it. Its answer: Circle Limit in any shape is worth a phase; more disc arrangements yes, with a short formula; nothing else needs it.
-- Two plans exist for phase 20, each from its own panel. They fit: the arrows show, the cards tell when asked. One plan is to be made of them.
+- Papers: all nine the owner fetched are in `research articles/`. Read: de Bruijn I and II, Thomas and Hann, Chang and others. Still to read: Thimbleby (check the hidden 3D pictures), then Frisken, Milenkovic, Chen and Weber, Sederberg.
 - Never `git reset --hard`, `git clean` or force-push to get in line. `research articles/` stays on this computer and is never committed.
 
 ## Where things stand
@@ -32,14 +36,7 @@ Local `main` = live `origin/main` (`724e0ba`, Solid view) + phase 20b step 1 (ar
 
 ## In hand (2026-12-23)
 - **Phase 20b step 1 (the edge explains itself): built 2026-12-24, not pushed**; the owner has not tried it. CODE-NOTES "Phase 20b step 1", plan `reviews/20b-edges-speak-plan.md`.
-Fix pass after a fresh tester (2026-12-24), committed, not pushed:
-- Done: 1 false "back"; 2 Get mine back stays (`#mineBack`, `17-interface.js`); 3 true "nothing moved"; 4, 5 no second arrow
-  on Curved views; 7 arrows when a mirror side is nearer; 8 arrows linger 2 s with the first line (all `11b2-push-arrows.js`).
-- Open 6: `CODE-NOTES.md` and `reviews/20b-edges-speak-plan.md` still say the wrong thing about the tour (arrows DO show there; no text).
-- Open 9: Grow/Carve dot is put on the edge in code (`onEdge`, 11b2) but has no check; flashing tiny tabs on mirror-edge drags not looked into.
-- Open 4: no working check for the disc's single arrow (`tests/check.py`, phase 20b); look at it by eye.
-- Open, no check: tour arrows, arrows on strips (a try found none on p1m1, p2mg, p2mm: may be mirrors only), Get mine back with a photo, square to triangle, Carve.
-- Not run since: every part except `phase 20b`; drag timing (`tests/bench_real.py gpu`); `CODE-NOTES.md` not updated for this pass.
+  Its open list was worked through by the explainers thread (CODE-NOTES "Phase 20b step 1"). Left alone: the disc keeps one arrow; small tabs flash while a mirror side is pushed (older).
 - **Order now (2026-12-24):**
   1. **Tour (phase 24):** built and the newcomer's 13 findings fixed, pushed 2026-12-24.
   2. **"Your picture" (phase 19c): built, fix pass and pushed 2026-12-24; full checks 2,734 passed.** The owner has not tried it yet. CODE-NOTES "Hidden 3D pictures: Your picture".

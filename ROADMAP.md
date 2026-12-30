@@ -245,8 +245,8 @@ Owner: "maybe chuck another review into the roadmap, this time a maths review. w
 
 ### Phase 21: a livelier disc (M, in steps; after R4, which may change how)
 From a play with the authors' own playground (https://mathvisuals.org/Hyperbolization/, Opus 2026-12-20), which the owner asked about. Credit: Montag, Reinhardt and Richter-Gebert 2025 (already in Further reading; add the playground link).
-- **21a, "how many meet" as a slider (S-M)** in place of Many meet and Even, moving in steps that fit the design. Try our short series on more corner shapes first; where it fails, their settling method (each dot moves to the middle of its neighbours until all is still).
-- **21b, flow between arrangements (S)**: ours jumps; theirs flows because the old answer is the first guess for the new one.
+- **21a, "how many meet" as a slider (S-M)** (built 2026-12-30, joined copy, not pushed) in place of Many meet and Even, moving in steps that fit the design. Try our short series on more corner shapes first; where it fails, their settling method (each dot moves to the middle of its neighbours until all is still).
+- **21b, flow between arrangements (S)** (built 2026-12-30: the new disc opens from the middle over the old one): ours jumps; theirs flows because the old answer is the first guess for the new one.
 - **21c, swirl (L, scope first)**: drag a point on the disc and the pattern shears while still fitting. The most playful thing there, and the hardest: drawing and selecting must follow the twist.
 - For phase 20: fade from the picture to a black and white checkerboard of the hidden triangles, and the slowed-down net that relaxes into shape, as explainers.
 
