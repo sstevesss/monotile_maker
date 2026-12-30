@@ -123,7 +123,7 @@ re-recording a check.
 - Functions that earlier files call during start-up (in 06b, 17b, 17d, 28 and others) are function declarations or `var`:
   keep them so.
 - Leaving a design by any way out must call `galleryFlush()` first.
-- `single` (One tile view) and `guides` only change `draw()`, never exports.
+- `single` (One tile view) only changes `draw()`, never exports. `guides` (the eye button) too, except that outlines hidden on screen stay out of saved pictures (owner, 2026-12-31).
 - Exports: `save()` uses the claude.ai downloads feature when present and a normal browser download otherwise. Keep both paths.
 - The little tile creature with eyes is the tab icon and a mascot: playful places only, never the drawing tools. An icon
   button in use gets `--plate` with a 3 px `--on` bar, never solid blue.
