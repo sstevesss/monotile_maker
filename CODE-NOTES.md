@@ -1289,3 +1289,16 @@ A press **on** the solid uses the tool in hand; beside it, the Pan tool or two f
 - `exWatch` (every 250 ms while open) swaps the card when the repeat, editor or Ball changes and puts it away for a tour or a window, so no
   other file needs a hook. Frames: at most 30 a second, none during a drag, when hidden or in "only the drawing".
 - The Penrose picture (N. G. de Bruijn, 1981) is built on first use.
+
+## Phase 20 step 2: a letter and Moved how? (`43-moved-how.js`)
+- A face of the explainer card, kind `how` (first in `exCards()`, so `explainFor()` skips it). `howSt` is null when off. Ways in: the card's
+  foot button, `#howBtn` in Explore, the command `movedHow`. `howStart` / `howStop` come from `exShow` / `explainClose`; `exWatch` calls `howWatch`.
+- On: flat whole pattern, own tile centred in the space bars and card leave free (`howFree`, `howFrame`, size from the outline, so exact shapes
+  work), A/B letters and the centre outline off. Off: zoom, pan, One tile and Curved go back (zoom and pan stay if the repeat was changed; a view
+  the person picked while it was on stays). `tourStart` closes it first. An autosave that wrote the temporary view is written again.
+- `draw()` (07) returns after `howDraw`, so no other marks are drawn. The R is our own polygon (`HOW_R`), stored per shape as lattice points at
+  the roomiest inside spot (`howHome`, kept per `shapes()` and view angle), so a copy's R is `ap(g, point)`. All Rs are one Path2D per view.
+- Presses on the canvas are taken by window capture listeners (`howGate`) that stop them: tap picks (`ownerAtIn`), drag pans, two fingers zoom
+  (our own pinch: the canvas never sees the first finger, so no stroke can be left behind). The wheel is left to the canvas.
+- `howKind(g)` is the answer. `howFits(s,g)` also finds moves that only fit the outline: `howSelf` (turns and flips of the outline onto itself,
+  tolerance 0.35 lattice units) composed with `g`.
