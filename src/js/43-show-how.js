@@ -62,9 +62,9 @@ function showOwn(M){
   return {loops,m:[sx/all.length,sy/all.length],box:{l,r,t,b},size:Math.sqrt((r-l)*(b-t))||1};
 }
 // the maps of the copies on screen, each once, with where the copy's middle and box are
-function showCopies(M,o,pad=20){
+function showCopies(M,o,pad=20,w=cv.clientWidth,h=cv.clientHeight){
   const out=[],seen=new Set();
-  for(const {g} of exCopies(M,cv.clientWidth,cv.clientHeight,pad)){
+  for(const {g} of exCopies(M,w,h,pad)){
     const k=g.join();if(seen.has(k))continue;seen.add(k);
     if(same(g,I))continue;
     const A=showScreenMap(M,g),m=ap(A,...o.m),a=ap(A,o.box.l,o.box.t),b=ap(A,o.box.r,o.box.t),c=ap(A,o.box.l,o.box.b),d=ap(A,o.box.r,o.box.b);
@@ -93,8 +93,7 @@ function showMirrorLine(g){
   const q=m.map(Math.round);
   return G.ops.some(o=>o[0]===q[0]&&o[1]===q[1]&&o[2]===q[2]&&o[3]===q[3]&&mod(q[4]-o[4],G.W)===0&&mod(q[5]-o[5],G.H)===0);
 }
-function showPick(M){
-  const o=showOwn(M),f=showFree(),copies=showCopies(M,o);
+function showPick(M,o=showOwn(M),f=showFree(),copies=showCopies(M,o)){   // (the sheet to cut out, 32i, gives its own tile, room and copies)
   for(const c of copies){
     const mv=showLegs(M,c.g,o.loops,o.m,o.size);c.kind=mv.kind;c.two=mv.legs.length>1;c.key=c.kind==='turn'?'turn'+turnOrder(c.g):c.kind;
     c.inside=showIn(c.box,f);
@@ -225,10 +224,15 @@ function showBusy(snap,p,h){
 }
 // where the sign of one shape goes: {p, h}. In the roomiest spot, about 42% of the tile tall, smaller if it would cross the edge;
 // a little higher or lower where that covers clearly less of the picture (an eye, say) at the same size.
-function showSignSpot(loops,size,snap){
+// how big a sign fits in the roomiest spot of the shape: about 42% of the tile tall, smaller where it would cross the edge
+function showSignFit(loops,size){
   const at=showRoom(loops),ring=[[2,-31],[25,-31],[29,-8],[28,28],[-19,28],[-30,18],[-23,3],[-6,-4],[24,10],[13,-27]];
   const fits=(p,h)=>{const k=h/SHOW_SIGN_TALL;return ring.every(([x,y])=>showInside([p[0]+k*(x-SHOW_SIGN_MID[0]),p[1]+k*(y-SHOW_SIGN_MID[1])],loops));};
   let h=Math.min(.42*size,2.4*at.d);for(let i=0;i<8&&!fits(at.p,h);i++)h*=.9;
+  return {at,h,fits};
+}
+function showSignSpot(loops,size,snap){
+  const {at,h,fits}=showSignFit(loops,size);
   let best={p:at.p,h},busy=showBusy(snap,at.p,h);const limit=busy*.7;
   for(const f of [.2,-.2,.4,-.4,.6,-.6]){
     const p=[at.p[0],at.p[1]+f*h];if(!fits(p,h)||showEdgeDist(p,loops)<.75*at.d)continue;

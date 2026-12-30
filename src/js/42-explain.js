@@ -149,10 +149,23 @@ function exCopies(M,w,h,pad){
   return instancesBox(Math.min(...c.map(p=>p[0])),Math.max(...c.map(p=>p[0])),Math.min(...c.map(p=>p[1])),Math.max(...c.map(p=>p[1])));
 }
 // ----- the pictures: each is a function (x, w, h, t) that draws one moment -----
-const exEye=(x,a,b,r)=>{x.fillStyle='#fff';x.beginPath();x.arc(a,b,r,0,EX_TAU);x.fill();x.lineWidth=1;x.strokeStyle=EX_INK;x.stroke();x.fillStyle=EX_INK;x.beginPath();x.arc(a+r*.3,b,r*.55,0,EX_TAU);x.fill();};
-// the same eye, and a round dot, carried by a moving map (so a flip flips them too)
-const exRound=(x,map,c,r)=>{x.beginPath();for(let i=0;i<20;i++){const a=i*EX_TAU/20,q=map(c[0]+r*Math.cos(a),c[1]+r*Math.sin(a));i?x.lineTo(...q):x.moveTo(...q);}x.closePath();};
-const exEyeOn=(x,map,c,r)=>{x.fillStyle='#fff';exRound(x,map,c,r);x.fill();x.lineWidth=1;x.strokeStyle=EX_INK;x.stroke();x.fillStyle=EX_INK;exRound(x,map,[c[0]+r*.3,c[1]],r*.55);x.fill();};
+// The sitting cat (SHOW_SIGN, 43: the app's one sign for which way round a tile is), carried by a moving map, so a flip
+// mirrors it and a turn turns it. Its curves are cut into short lines once, so that any map can move them.
+let exCatPts=null;
+function exCatUnit(){
+  if(exCatPts)return exCatPts;
+  const body=[];for(const s of sheetCat()[0]){const p=body[body.length-1];if(s[0]==='M'||s[0]==='L')body.push([s[1],s[2]]);
+    else if(s[0]==='C')for(let i=1;i<=8;i++){const t=i/8,u=1-t;body.push([0,1].map(k=>u*u*u*p[k]+3*u*u*t*s[1+k]+3*u*t*t*s[3+k]+t*t*t*s[5+k]));}}
+  const [,x,y,r]=sheetCat()[1],eye=Array.from({length:16},(_,i)=>[x+r*Math.cos(i*EX_TAU/16),y+r*Math.sin(i*EX_TAU/16)]);
+  return exCatPts={body,eye};
+}
+// spot: {p: its middle, h: its height} on the picture, before the map
+function exCat(x,map,{p,h}){
+  const k=h/SHOW_SIGN_TALL,{body,eye}=exCatUnit(),lay=pts=>{x.beginPath();exPath(x,pts.map(([a,b])=>map(p[0]+k*(a-SHOW_SIGN_MID[0]),p[1]+k*(b-SHOW_SIGN_MID[1]))));};
+  lay(body);x.lineJoin='round';x.lineWidth=Math.max(2,4.5*k);x.strokeStyle=SHOW_SIGN_PALE;x.stroke();x.fillStyle=SHOW_SIGN_DARK;x.fill();lay(eye);x.fillStyle=SHOW_SIGN_PALE;x.fill();
+}
+// where it sits on the card's own tile, whose outline on the picture is `loops`
+const exCatSpot=(M,loops)=>{const f=showSignFit(loops,M.s*Math.sqrt(G.K/S.count*GRID.cellArea));return {p:f.at.p,h:f.h};};
 // white, a little darker while a flipping tile stands on its side (k: 1 flat, 0 on its side)
 const exShade=k=>{const v=Math.round(215+40*(k===undefined?1:k));return `rgb(${v},${v},${v-4})`;};
 const exStroke=(x,pts,glow=1)=>{x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineCap=x.lineJoin='round';x.lineWidth=7;x.strokeStyle=EX_INK;x.stroke();x.lineWidth=3.5;x.strokeStyle=glow<1?`rgba(255,210,63,${glow})`:'#ffd23f';x.stroke();};
@@ -190,20 +203,20 @@ function exOwn(kind,w,h,dpr){
     const all=document.createElement('canvas'),side=Math.ceil(Math.hypot(w,h))+4;all.width=all.height=Math.round(side*dpr);const a=all.getContext('2d');
     a.setTransform(dpr,0,0,dpr,dpr*(side/2-o[0]),dpr*(side/2-o[1]));a.lineJoin='round';a.lineWidth=2;a.strokeStyle='#fff';for(const {s,g} of exCopies(M,w,h,pad)){a.beginPath();exLoops(a,M,s,g);a.stroke();}
     const step=exMotion(M,f.g,1),q=step(o[0]+1,o[1]),th=Math.atan2(q[1]-o[1],q[0]-o[0]);
-    const one=[].concat(...exSh()[0].map(l=>[l.pts.map(p=>P(M,...p))])),eye=P(M,...exMiddle(0)),r=Math.max(4,M.s*Math.sqrt(G.K/S.count)*.08);
-    return {still:1.9,g:f.g,M,p:f.p,n:f.n,draw(x,t){const k=Math.floor(t/2.2),go=exSeg(t%2.2,.5,1.7),land=1-exSeg(t%2.2,.1,.5);
+    const one=[].concat(...exSh()[0].map(l=>[l.pts.map(p=>P(M,...p))])),cat=exCatSpot(M,one);
+    return {still:1.9,g:f.g,M,p:f.p,n:f.n,cat,draw(x,t){const k=Math.floor(t/2.2),go=exSeg(t%2.2,.5,1.7),land=1-exSeg(t%2.2,.1,.5);
       x.drawImage(wall,0,0,w,h);
       x.save();x.translate(...o);x.rotate(go*th);x.globalAlpha=go>0&&go<1?.95:.95*land*(k>0?1:0);x.drawImage(all,-side/2,-side/2,side,side);x.restore();
-      x.save();x.translate(...o);x.rotate((k%f.n+go)*th);x.translate(-o[0],-o[1]);x.globalAlpha=.9;x.beginPath();one.forEach(l=>exPath(x,l));x.fillStyle='#fff';x.fill('evenodd');x.globalAlpha=1;x.lineWidth=2.5;x.strokeStyle=EX_INK;x.stroke();exEye(x,eye[0],eye[1],r);x.restore();
+      x.save();x.translate(...o);x.rotate((k%f.n+go)*th);x.translate(-o[0],-o[1]);x.globalAlpha=.9;x.beginPath();one.forEach(l=>exPath(x,l));x.fillStyle='#fff';x.fill('evenodd');x.globalAlpha=1;x.lineWidth=2.5;x.strokeStyle=EX_INK;x.stroke();exCat(x,(a,b)=>[a,b],cat);x.restore();
       x.fillStyle=EX_INK;x.beginPath();x.arc(o[0],o[1],13,0,EX_TAU);x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font='700 16px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(f.n,o[0],o[1]+1);}};
   }
   const f=exSlide();if(!f)return null;const end=ap(f.g,...f.c),M=exPlace([(f.c[0]+end[0])/2,(f.c[1]+end[1])/2],w,h,3.2),wall=exWall(M,w,h,dpr,0);
-  const one=exSh()[0].map(l=>l.pts.map(p=>P(M,...p))),c=P(M,...f.c),r=Math.max(4,M.s*Math.sqrt(G.K/S.count)*.08),eye=[c[0]+r*1.6,c[1]-r*1.2];
-  return {still:3,g:f.g,M,draw(x,t){t%=5;const go=exSeg(t,.6,3),al=1-exSeg(t,4.3,4.8),map=exMotion(M,f.g,go,c);x.drawImage(wall,0,0,w,h);
+  const one=exSh()[0].map(l=>l.pts.map(p=>P(M,...p))),c=P(M,...f.c),cat=exCatSpot(M,one);
+  return {still:3,g:f.g,M,cat,draw(x,t){t%=5;const go=exSeg(t,.6,3),al=1-exSeg(t,4.3,4.8),map=exMotion(M,f.g,go,c);x.drawImage(wall,0,0,w,h);
     const [at,e]=map.axis,L=w+h,mid=(c[0]-at[0])*e[0]+(c[1]-at[1])*e[1];x.beginPath();x.moveTo(at[0]+e[0]*(mid-L),at[1]+e[1]*(mid-L));x.lineTo(at[0]+e[0]*(mid+L),at[1]+e[1]*(mid+L));
     x.lineWidth=4;x.strokeStyle=EX_INK;x.stroke();x.setLineDash([9,7]);x.lineWidth=2;x.strokeStyle='#fff';x.stroke();x.setLineDash([]);exAlong(x,M,f.g,f.c,[at,e]);
     x.save();x.globalAlpha=al*.9;x.beginPath();one.forEach(l=>exPath(x,l.map(p=>map(...p))));x.fillStyle=exShade(map.side);x.fill('evenodd');x.globalAlpha=al;x.lineWidth=2.5;x.strokeStyle=EX_INK;x.stroke();
-    exEyeOn(x,map,eye,r);x.fillStyle=EX_INK;exRound(x,map,c,r*.45);x.fill();x.restore();}};
+    exCat(x,map,cat);x.restore();}};
 }
 // the mock-up's own tile, for a tile with nothing pushed yet
 function exStock(w,h){

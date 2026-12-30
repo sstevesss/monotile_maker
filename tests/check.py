@@ -14886,6 +14886,158 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.evaluate("$('xwin').close();localStorage.clear()")
     check("no errors in the browser console (paper solid)", not errors, errors[:3])
 
+    # ----- cut-out tiles (phase 20 step 4a, reviews/20d-cut-out-sheet-plan.md): the two pages, true size, nothing overlapping or outside, page 2 covered by page 1's tiles, the window, the cards' cat
+    import re as _re, zlib as _zl, math as _m
+    page.set_viewport_size({"width": 1280, "height": 800})
+
+    def _design(what):
+        if what.startswith("sym:"):
+            page.evaluate("s=>{$('sym').value=s;$('sym').onchange();cache=null;refresh();}", what[4:])
+        else:
+            page.evaluate("n=>{useStarter([...STARTERS,...HOLIDAYS].find(s=>s.name===n));cache=null;refresh();}", what)
+        page.wait_for_timeout(150)
+
+    # the two pages measured in the page itself
+    _measure = """o=>{
+      Object.assign(tsSet,{size:o.size,paper:o.paper});const made=tsPages(60),q=made.q,[W,H]=PAPERS[o.paper],M=PS_MARGIN,pages=made.pages;
+      let out=0,at=null;const bad=(x,y,it)=>{if(x<M-1e-6||y<M-1e-6||x>W-M+1e-6||y>H-M+1e-6){out++;at=at||[it&&it.k,it&&(it.t||it.w),x,y];}};
+      for(const pg of pages)for(const it of pg.items){
+        if(it.pts)for(const p of it.pts)bad(p[0],p[1],it);
+        if(it.segs){const h=(it.w||0)/2;for(const s of it.segs)for(let i=1;i<s.length;i+=2){bad(s[i]-h,s[i+1]-h,it);bad(s[i]+h,s[i+1]+h,it);}}
+        if(it.k==='text'){const w=psTextW(it.t,it.size,it.bold),x0=it.at==='start'?it.x:it.x-w/2;bad(x0,it.y-it.size/2,it);bad(x0+w,it.y+it.size/2,it);}
+      }
+      // page 1: the nearest two tiles
+      let gap=1e9;const P1=q.pieces.map(p=>({p,b:psBox(p.loops.flat())}));
+      for(let i=0;i<P1.length;i++)for(let j=i+1;j<P1.length;j++){const a=P1[i],b=P1[j];
+        const far=Math.max(a.b[0]-b.b[2],b.b[0]-a.b[2],a.b[1]-b.b[3],b.b[1]-a.b[3]);gap=Math.min(gap,far);}
+      // every place is a piece of page 1 moved there without being turned over, and its outline is the one drawn on page 2
+      let rigid=0,nosort=0,drawn=0,catoff=0;const lines=pages[1].items.filter(i=>i.place),polys=[];
+      const eyeOf=(items,i)=>{const b=psBox(items[i].segs.flatMap(s=>s.length>1?[[s[s.length-2],s[s.length-1]]]:[])),e=psBox(items[i+1].segs.flatMap(s=>s.length>1?[[s[s.length-2],s[s.length-1]]]:[]));return [(e[0]+e[2])/2,(e[1]+e[3])/2];};
+      const cats=pg=>pg.items.flatMap((it,i)=>it.cat?[i]:[]),c1=cats(pages[0]),c2=cats(pages[1]);
+      q.places.forEach((pl,n)=>{
+        const k=q.pieces.findIndex(p=>p.rep===pl.rep&&p.flip===pl.flip);if(k<0){nosort++;return;}
+        const A=comp(pl.T,inv(q.pieces[k].Q));if(Math.abs(A[0]*A[3]-A[1]*A[2]-1)>1e-6||Math.abs(A[0]*A[0]+A[1]*A[1]-1)>1e-6||Math.abs(A[0]*A[2]+A[1]*A[3])>1e-6)rigid++;
+        const loops=q.pieces[k].loops.map(l=>l.map(p=>ap(A,...p)));polys.push(loops);
+        const it=lines[n],flat=loops.flat(),segs=it.segs.filter(s=>s[0]!=='Z');if(segs.length!==flat.length||segs.some((s,i)=>Math.hypot(s[1]-flat[i][0],s[2]-flat[i][1])>1e-6))drawn++;
+        const at=ap(A,...eyeOf(pages[0].items,c1[k])),is=eyeOf(pages[1].items,c2[n]);if(Math.hypot(at[0]-is[0],at[1]-is[1])>0.6)catoff++;
+      });
+      // the middle of page 2 covered once
+      const home=psBox(q.places.filter(p=>p.g.join()===I.join()).flatMap(p=>tsMap(p.T,q.reps[p.rep].loops).flat()));
+      const g=[home[0]+1,home[1]+1,home[2]-1,home[3]-1];let holes=0,twice=0,seen=0;
+      for(let y=g[1];y<=g[3];y+=1.37)for(let x=g[0];x<=g[2];x+=1.37){
+        let n=0,edge=false;for(const loops of polys){const b=psBox(loops.flat());if(x<b[0]-.3||x>b[2]+.3||y<b[1]-.3||y>b[3]+.3)continue;
+          if(showInside([x,y],loops))n++;if(showEdgeDist([x,y],loops)<0.25){edge=true;break;}}
+        if(edge)continue;seen++;if(!n)holes++;if(n>1)twice++;
+      }
+      // the cats: wholly inside their tiles, and mirrored on the flipped ones only
+      let outcat=0,hand=0;q.pieces.forEach((p,i)=>{const it=pages[0].items[c1[i]],pts=it.segs.flatMap(s=>s.length>1?[[s[s.length-2],s[s.length-1]]]:[]);
+        if(!pts.every(v=>showInside(v,p.loops)))outcat++;const b=psBox(pts),side=eyeOf(pages[0].items,c1[i])[0]-(b[0]+b[2])/2;if((side<0)!==p.flip)hand++;});
+      const words=pages[1].moves.map(m=>{const d=m.g[0]*m.g[3]-m.g[1]*m.g[2],plain=m.g[0]===1&&!m.g[1]&&!m.g[2]&&m.g[3]===1;
+        return (d<0)===m.words.startsWith('flip')&&plain===m.words.startsWith('slide')&&!m.words.includes('turn')===!m.legs.includes('turn')&&(d>0&&!plain)===m.legs.includes('turn')?'':m.words+' '+m.g;}).filter(Boolean);
+      const b=psBox(q.pieces[0].loops.flat()),u=flat(1).parts[0];
+      return {at,pages:pages.length,size:pages.map(p=>[p.w,p.h]),out,gap,rigid,nosort,drawn,catoff,holes,twice,seen,outcat,hand,words,moves:pages[1].moves.map(m=>m.words),keys:q.keys,
+        n:q.pieces.length,flips:q.pieces.filter(p=>p.flip).length,mirrors:q.places.some(p=>p.flip),groupflips:G.ops.some(o=>o[0]*o[3]-o[1]*o[2]<0),
+        wide:b[2]-b[0],tall:b[3]-b[1],ratio:Math.abs((b[2]-b[0])/(b[3]-b[1])-u.w/u.h),across:Math.sqrt(q.wide*q.tall),small:q.small}}"""
+    _kinds = [("Cats", False), ("Pinwheels", False), ("sym:pgg", True), ("Water lilies", True), ("Leaves", False), ("Suns", False), ("sym:p111", False), ("sym:x4612", False), ("sym:x31212", False), ("sym:p6m", True)]
+    for what, flips in _kinds:
+        _design(what)
+        r = page.evaluate(_measure, {"size": "medium", "paper": "a4"})
+        check(f"cut-out tiles, {what}: two A4 pages, nothing outside the margin, {r['n']} tiles at least 4 mm apart, each cat wholly inside, and page 2 is page 1's tiles laid down (never turned over) with no gap or overlap in the middle",
+              r["pages"] == 2 and r["size"] == [[210, 297], [210, 297]] and r["out"] == 0 and r["n"] > 1 and r["gap"] >= 4 and r["outcat"] == 0 and not r["rigid"] and not r["nosort"] and not r["drawn"] and not r["catoff"] and r["seen"] > 200 and r["holes"] == 0 and r["twice"] == 0, r)
+        check(f"cut-out tiles, {what}: flipped tiles only where the pattern has flips, their cat mirrored, and the words agree with the moves ({', '.join(r['moves'])})",
+              (r["flips"] > 0) == flips and r["mirrors"] == flips and r["groupflips"] >= flips and r["hand"] == 0 and r["words"] == [] and len(r["moves"]) > 0, r)
+    _design("Cats")
+    for size, mm in (("small", 35), ("medium", 50), ("large", 70)):
+        for paper in ("letter", "a3"):
+            r = page.evaluate(_measure, {"size": size, "paper": paper})
+            check(f"cut-out tiles {size} on {paper}: about {mm} mm across, inside the margin, and the same shape as the tile outline export",
+                  r["out"] == 0 and r["gap"] >= 4 and abs(r["across"] - mm) < 0.01 and r["ratio"] < 1e-6 and not r["small"] and r["holes"] == 0 and r["twice"] == 0, r)
+
+    before = page.evaluate("()=>{autosave();return JSON.stringify([project('none').design,past.length,future.length])}")
+    page.evaluate("()=>{tsSet={size:'medium',paper:'a4'};openExport();}")
+    page.click('#xKinds [data-x="tiles"]')
+    page.wait_for_timeout(500)
+    info = page.evaluate("[xKind,$('xInfo').textContent,$('xGo').textContent,$('xImg').naturalWidth,$('xMaker').textContent]")
+    check("cut-out tiles: the window offers it, shows both pages, says how many, how big and the paper, and to print at 100%",
+          info[0] == "tiles" and bool(_re.fullmatch(r"\d+ tiles to cut out, each \d+ x \d+ mm, and a page that shows how they go together\. Two pages of A4\.", info[1])) and info[2] == "Save sheet" and info[3] > 0 and "Print at 100%" in info[4], info)
+    bare = page.evaluate("[...$('xOpts').querySelectorAll('[data-for~=tiles] :is(button,input,select)'),...$('xKinds').querySelectorAll('[data-x=tiles]')].filter(e=>e.offsetParent&&!e.closest('[title]')).map(e=>e.id||e.outerHTML)")
+    check("cut-out tiles: every control has a tooltip", bare == [], bare)
+
+    def _save():
+        with page.expect_download(timeout=60000) as dl:
+            page.click("#xGo")
+        return dl.value.suggested_filename, open(dl.value.path(), "rb").read()
+
+    for paper, mm in (("a4", (210, 297)), ("letter", (215.9, 279.4)), ("a3", (297, 420))):
+        page.click(f'#tsPaper [data-tspaper="{paper}"]')
+        page.wait_for_timeout(200)
+        t0 = __import__("time").time()
+        name, data = _save()
+        took = __import__("time").time() - t0
+        xref = int(_re.search(rb"startxref\n(\d+)\n", data).group(1))
+        rows = _re.findall(rb"(\d{10}) 00000 n ", data[xref:])
+        offs = data[xref:xref + 4] == b"xref" and all(data[int(o):].startswith(f"{i + 1} 0 obj".encode()) for i, o in enumerate(rows))
+        boxes = [[round(float(v) / 72 * 25.4, 1) for v in b] for b in _re.findall(rb"/MediaBox\[0 0 ([\d.]+) ([\d.]+)\]", data)]
+        rule, cuts, scales = [], [], []
+        for m in _re.finditer(rb"/Filter/FlateDecode/Length (\d+)>>\nstream\n", data):
+            body = _zl.decompress(data[m.end():m.end() + int(m.group(1))])
+            sc = _re.match(rb"q ([\d.]+) ", body)
+            if not sc:
+                continue
+            scales.append(float(sc.group(1)))
+            rule += [float(c) - float(a) for a, b, c, d in _re.findall(rb"0 0 0 RG 0\.2 w \[\] 0 d ([\d.]+) ([\d.]+) m ([\d.]+) ([\d.]+) l S", body) if b == d and abs(float(c) - float(a) - 100) < 1]
+            for path in _re.findall(rb"0 0 0 RG 0\.25 w \[\] 0 d ([\d. mlh]+?) S", body):
+                pts = [(float(x), float(y)) for x, y in _re.findall(rb"([\d.]+) ([\d.]+) [ml]", path)]
+                cuts.append((max(p[0] for p in pts) - min(p[0] for p in pts), max(p[1] for p in pts) - min(p[1] for p in pts)))
+        said = page.evaluate("[tsPlan().wide,tsPlan().tall,tsPlan().pieces.length]")
+        check(f"cut-out tiles {paper}: the PDF {name} ({len(data) // 1000} KB, {took:.1f} s): two pages of {mm} mm, printed unscaled, the print check 100.00 mm and all {said[2]} cutting lines {said[0]:.1f} x {said[1]:.1f} mm, true to 0.1 mm",
+              data.startswith(b"%PDF-1.4") and offs and boxes == [list(mm)] * 2 and len(rule) == 1 and abs(rule[0] - 100) < 0.005 and all(abs(s - 72 / 25.4) < 1e-4 for s in scales) and len(scales) == 2 and b"/PrintScaling/None" in data
+              and len(cuts) == said[2] and all(abs(w - said[0]) < 0.1 and abs(h - said[1]) < 0.1 for w, h in cuts) and name == f"monotile-cut-out-tiles-medium-{paper}.pdf", [name, boxes, rule, len(cuts), said])
+    page.click('#tsPaper [data-tspaper="a4"]')
+    check("cut-out tiles: one paper for the three kits", page.evaluate("()=>{$('tsPaper').querySelector('[data-tspaper=letter]').click();const a=[tsSet.paper,bkSet.paper,skSet.paper];$('tsPaper').querySelector('[data-tspaper=a4]').click();return a}") == ["letter"] * 3)
+    page.click("#tsPaint")
+    page.wait_for_timeout(500)
+    name, data = _save()
+    check("cut-out tiles: With my painting puts the tile's own picture on page 1 only, and is remembered",
+          data.count(b"/Subtype/Image") == 1 and page.evaluate("localStorage.getItem('monotile-tiles-paint')") == "on" and page.evaluate("tsPages(60).pages[0].pic!==null&&tsPages(60).pages[1].pic===null"), len(data))
+    page.click("#tsPaint")
+    page.click('#tsSize [data-tssize="large"]')
+    page.wait_for_timeout(300)
+    after = page.evaluate("()=>JSON.stringify([project('none').design,past.length,future.length])")
+    check("cut-out tiles: the design, Undo and Redo are as they were", before == after, [before[:200], after[:200]])
+    kept = page.evaluate("()=>{xKeep();$('xwin').close();tsRead({});xFor=null;openExport();return [xKind,tsSet];}")
+    check("cut-out tiles: the settings come back with the design", kept == ["tiles", {"size": "large", "paper": "a4"}], kept)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(300)
+    small = page.evaluate("[...$('xOpts').querySelectorAll('[data-for~=tiles] :is(button,input)')].filter(e=>e.offsetParent).map(e=>[e.id||e.outerHTML.slice(0,60),(e.type==='checkbox'?e.parentNode:e).getBoundingClientRect()]).filter(([n,r])=>r.height<43.5||r.width<43.5||r.right>390||r.left<0).map(v=>v[0])")
+    check("cut-out tiles: on a phone every control is at least 44 px and in view", small == [], small)
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _design("sym:p6m")
+    thin = page.evaluate("()=>{$('xwin').close();const real=thinnest;thinnest=()=>3;tsKept=null;openExport();xKind='tiles';xShow();return new Promise(r=>setTimeout(()=>{thinnest=real;tsKept=null;r($('xMaker').textContent)},300))}")
+    check("cut-out tiles: a narrow neck gets one plain line", "only 3.0 mm wide" in thin, thin)
+
+    # the cards' cat goes with the card's own map
+    page.evaluate("$('xwin').close()")
+    for what, kind in (("sym:pgg", "glide"), ("Pinwheels", "turn")):
+        _design(what)
+        off = page.evaluate("""k=>{const c=document.createElement('canvas');c.width=600;c.height=400;const x=c.getContext('2d'),pic=exOwn(k,600,400,1),real=exCat,got=[];
+          exCat=(x,map,spot)=>{const T=x.getTransform(),at=map(...spot.p);got.push([T.a*at[0]+T.c*at[1]+T.e,T.b*at[0]+T.d*at[1]+T.f]);real(x,map,spot);};
+          try{pic.draw(x,k==='turn'?1.95:4.0);}finally{exCat=real;}
+          const M=pic.M,det=M.a*M.d-M.b*M.c,[px,py]=pic.cat.p,l=[(M.d*(px-M.e)-M.c*(py-M.f))/det,(-M.b*(px-M.e)+M.a*(py-M.f))/det],want=P(M,...ap(pic.g,...l));
+          return got.length===1?Math.hypot(got[0][0]-want[0],got[0][1]-want[1]):-1}""", kind)
+        check(f"cut-out tiles: the {kind} card carries the sitting cat to where its map takes it", 0 <= off < 0.01, off)
+    page.evaluate("()=>{$('xwin').close();}")
+    check("cut-out tiles: Find any command has it", page.evaluate("COMMANDS.some(c=>c.id==='tiles')"))
+    page.evaluate("aper.enter()")
+    page.wait_for_timeout(500)
+    page.evaluate("()=>{xKind='tiles';openExport();}")
+    page.wait_for_timeout(200)
+    page.click('#xKinds [data-x="tiles"]')
+    said = page.evaluate("[aperOn(),xKind,$('xDone').textContent]")
+    check("cut-out tiles: the never-repeating editor offers it and says in one line why not", said[0] and said[1] != "tiles" and "never-repeating" in said[2], said)
+    page.evaluate("()=>{$('xwin').close();document.querySelector('[data-mode=\"1\"]').click();localStorage.clear()}")
+    check("no errors in the browser console (cut-out tiles)", not errors, errors[:3])
+
     # ----- hidden 3D picture (phase 19b, reviews/19b-hidden-picture-plan.md): depth worked back out of the finished picture, the repeat joins, every control by real mouse, a phone, what is remembered
     import base64 as _b64, io as _io, json as _json, time as _time, struct as _st
     import numpy as _np

@@ -231,6 +231,8 @@ body.showLow :is(#sculptBar,#paintBar,#edgeBar,#paintTools,#strip,#phoneBar){vis
 #xwin:has([data-x=hidden][aria-checked=true]){width:min(1100px,calc(100% - 24px))}
 #xwin:has([data-x=hidden][aria-checked=true]) #xImg{width:100%;height:auto;max-height:max(220px,calc(100vh - 440px));background:none}
 #xImg{max-width:100%;height:220px;object-fit:contain;display:block;background-image:conic-gradient(#0001 25%,#0000 0 50%,#0001 0 75%,#0000 0);background-size:14px 14px}
+#xwin:has([data-x=tiles][aria-checked=true]) #xImg{width:100%;height:auto;max-height:clamp(220px,calc(100vh - 430px),440px)}
+@media (pointer:coarse),(max-width:700px){#tsSize button,#tsPaper button{min-width:44px;min-height:44px}label:has(>#tsPaint){min-height:44px}}
 #xwin:has([data-x=solidkit][aria-checked=true]) #xImg{height:clamp(220px,calc(100vh - 470px),440px)}
 #xOpts .row:has(#skSolids),label:has(>#skFolds){flex-wrap:wrap}#skSolids button{min-width:38px;min-height:34px;display:flex;align-items:center;justify-content:center}#skSolids button[aria-disabled=true]{opacity:.35}#skBig[aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:var(--line);box-shadow:inset 0 -3px 0 var(--on)}
 @media (pointer:coarse),(max-width:700px){#skSolids button,#skPaper button,#skFile button,#skBig{min-width:44px;min-height:44px}[data-for=solidkit].sl input,label:has(>#skFolds){min-height:44px}}
@@ -1090,6 +1092,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
       <button data-x="kit" title="Fill a laser sheet or a 3D printer bed with whole tiles: one cut file, or a 3D file with a colour for each kind of tile" class="tiles-only"><b>Print kit</b><small>Laser sheet or 3D print bed</small></button>
       <button data-x="bauble" title="A sheet of card to print, cut, fold and glue into a ball with your pattern on it, like the Curved view's Ball" class="tiles-only"><b>Paper bauble</b><small>A ball to cut, fold and glue</small></button>
       <button data-x="solidkit" title="A sheet of card to print, cut, fold and glue into a cube or one of four other solids, like the Curved view's Solid" class="tiles-only"><b>Paper solid</b><small>A cube and four more to fold</small></button>
+      <button data-x="tiles" title="Two pages to print: your tile many times over to cut out with scissors, and a page that shows how the tiles go together"><b>Cut-out tiles</b><small>Cut out and lay them yourself</small></button>
       <button data-x="link" title="A link that opens this design"><b>Link</b><small>Share it</small></button>
       <button data-x="project" title="Save the whole design to a file, or open one"><b>Project file</b><small>Save to open later</small></button>
     </div>
@@ -1142,6 +1145,9 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
         <div class="row tiles-only" data-for="solidkit"><span>Paper</span><span class="seg" id="skPaper" role="group" aria-label="Paper"><button data-skpaper="a4" title="A4 paper, 210 x 297 mm">A4</button><button data-skpaper="letter" title="US Letter paper, 216 x 279 mm">Letter</button><button data-skpaper="a3" title="A3 paper, 297 x 420 mm: room for a bigger solid">A3</button></span></div>
         <label class="row tiles-only" data-for="solidkit" title="Off: only a few dots at both ends of each fold, so no dotted lines show on the finished solid"><input type="checkbox" id="skFolds" checked title="Off: only a few dots at both ends of each fold, so no dotted lines show on the finished solid"> Dotted lines across the pattern</label>
         <div class="row tiles-only" data-for="solidkit"><span>File</span><span class="seg" id="skFile" role="group" aria-label="Kind of file"><button data-skfile="pdf" title="A page to print at 100%">PDF</button><button data-skfile="svg" title="A vector file for drawing apps and cutting machines">SVG</button></span></div>
+        <div class="row tiles-only" data-for="tiles"><span>Size</span><span class="seg" id="tsSize" role="group" aria-label="Size of the tiles"><button data-tssize="small" title="Tiles about 35 mm across: many on a page">Small</button><button data-tssize="medium" title="Tiles about 50 mm across">Medium</button><button data-tssize="large" title="Tiles about 70 mm across: easiest to cut">Large</button></span></div>
+        <label class="row tiles-only" data-for="tiles" title="Off: plain outlines to colour in. On: each tile is printed with its own colour and painting"><input type="checkbox" id="tsPaint" title="Off: plain outlines to colour in. On: each tile is printed with its own colour and painting"> With my painting</label>
+        <div class="row tiles-only" data-for="tiles"><span>Paper</span><span class="seg" id="tsPaper" role="group" aria-label="Paper"><button data-tspaper="a4" title="A4 paper, 210 x 297 mm">A4</button><button data-tspaper="letter" title="US Letter paper, 216 x 279 mm">Letter</button><button data-tspaper="a3" title="A3 paper, 297 x 420 mm: room for more tiles">A3</button></span></div>
         <div class="seg" id="x3d" data-for="3d" role="group" aria-label="Kind of 3D print"><button data-solid="1" aria-pressed="true" title="A solid tile you can hold and fit together with others">Solid tile</button><button data-solid="0" aria-pressed="false" title="A thin wall around the outline, like a cookie cutter">Cutter</button></div>
         <div class="tiles-only" data-for="3d kit" data-kit="3d" data-slider="depth|Height (mm)|1|40|0.5|8"></div>
         <div class="aper-only" data-for="3d" data-slider="adepth|Height (mm)|1|40|0.5|8"></div>
@@ -17448,7 +17454,7 @@ const XSIZES=[['screen','Same as the window'],['1080x1080','Square post (1080 x 
   ['3840x2160','4K screen (3840 x 2160)'],['2480x3508','A4 page, upright (300 dpi)'],['3508x2480','A4 page, sideways (300 dpi)'],
   ['2550x3300','Letter page, upright (300 dpi)'],['3300x2550','Letter page, sideways (300 dpi)']];
 const XPAGES=XSIZES.slice(7);
-const XGO={hidden:'Save picture',strip:'Save picture',pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit',bauble:'Save sheet',solidkit:'Save sheet'};
+const XGO={hidden:'Save picture',strip:'Save picture',pattern:'Save picture',colouring:'Save page',tile:'Save picture',svg:'Save SVG',patsvg:'Save SVG',['3d']:'Save 3D file',kit:'Save kit',bauble:'Save sheet',solidkit:'Save sheet',tiles:'Save sheet'};
 let hpOff=false,xKind='pattern',xSolid=true,xQueued=false,xUrl=null,xSpiral=true;   // xSpiral: with the Spiral view on, the picture is the spiral one (the other choice is the flat pattern)
 const xSpiralPic=()=>xKind==='pattern'&&xSpiral&&spiralOn();
 const xPick={pattern:'screen',colouring:'2480x3508',hidden:'screen'};
@@ -17472,7 +17478,7 @@ for(const id of ['file','afile'])$(id).addEventListener('change',()=>$('xwin').c
 const xKinds=()=>[...$('xKinds').children].filter(b=>getComputedStyle(b).display!=='none');
 function xShow(){
   $('xStrip').style.display=G&&G.strip?'':'none';   // (the long picture: strips only, 32c)
-  if(!xKinds().some(b=>b.dataset.x===xKind)||G&&G.strip&&(xKind==='3d'||xKind==='kit'||xKind==='bauble'||xKind==='solidkit')||xKind==='hidden'&&(aperOn()||G.strip))xKind='pattern';
+  if(!xKinds().some(b=>b.dataset.x===xKind)||G&&G.strip&&(xKind==='3d'||xKind==='kit'||xKind==='bauble'||xKind==='solidkit')||xKind==='hidden'&&(aperOn()||G.strip)||xKind==='tiles'&&aperOn())xKind='pattern';
   for(const b of $('xKinds').children){b.setAttribute('aria-checked',b.dataset.x===xKind);b.setAttribute('role','radio');}
   for(const el of $('xOpts').querySelectorAll('[data-for]'))el.style.display=el.dataset.for.split(' ').includes(xKind)?'':'none';
   if(xPick[xKind]){
@@ -17494,6 +17500,7 @@ function xClosed(kind){
   if(stripClosedExport(kind))return true;
   if(kind==='bauble'&&G&&G.strip&&!aperOn()){$('xDone').textContent='A paper bauble is not ready for strips yet.';return true;}
   if(kind==='solidkit'&&G&&G.strip&&!aperOn()){$('xDone').textContent='A strip has nothing to go round a solid with.';return true;}
+  if(kind==='tiles'&&aperOn()){$('xDone').textContent='Cut-out tiles are not ready for never-repeating patterns yet.';return true;}
   if(kind!=='hidden'||!aperOn()&&!(G&&G.strip))return false;
   $('xDone').textContent=aperOn()?'A hidden 3D picture needs a pattern that repeats, so it is only for the repeating tiles.':'A hidden 3D picture is not ready for strips yet.';return true;
 }
@@ -17539,6 +17546,9 @@ function xDraw(){
   }else if(xKind==='solidkit'){
     const wait=picsPending();if(wait){$('xInfo').textContent='Getting the photos ready…';wait.then(xPreview);return;}
     const q=skPreview();svg=q.svg;info=q.info;maker=q.maker;
+  }else if(xKind==='tiles'){
+    const wait=picsPending();if(wait){$('xInfo').textContent='Getting the photos ready…';wait.then(xPreview);return;}
+    const q=tsPreview();svg=q.svg;info=q.info;maker=q.maker;
   }else{
     svg=ap?X.tileSvg():svgText();const [w,h]=xTileMm();
     info=xKind==='3d'?`${xSolid?'Solid tile':'Cutter'}, ${mmText(w,h)}, ${val(ap?'adepth':'depth')} mm tall`:`Printed at full size: ${mmText(w,h)}`;
@@ -17546,18 +17556,18 @@ function xDraw(){
   }
   if(spiralOn()&&['tile','svg','3d','kit','patsvg'].includes(xKind))maker=[...maker,['These are the flat tile: the Curved view only changes the pattern picture.',false]];
   if(svg){xUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));src=xUrl;}
-  $('xGo').disabled=xKind==='kit'&&kitNone||xKind==='hidden'&&hpOff||xKind==='bauble'&&bkNone||xKind==='solidkit'&&skNone;
+  $('xGo').disabled=xKind==='kit'&&kitNone||xKind==='hidden'&&hpOff||xKind==='bauble'&&bkNone||xKind==='solidkit'&&skNone||xKind==='tiles'&&tsNone;
   if(src)img.src=src;else img.removeAttribute('src');img.style.display=src?'':'none';$('xInfo').textContent=info;
   if(!ap&&['kit','3d'].includes(xKind)){const gone=[...(picIdsOf(S.art).size?['photos']:[]),...(hasText(S.art)?['words']:[])].join(' and ');
     if(gone)maker=[...maker,[gone[0].toUpperCase()+gone.slice(1)+' are left out: this file is only the shape of the tile.',false]];}
-  if(!ap&&['pattern','tile','svg','strip','hidden','bauble','solidkit'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
+  if(!ap&&['pattern','tile','svg','strip','hidden','bauble','solidkit','tiles'].includes(xKind)){const n=hiddenCount();if(n)maker=[...maker,[`${n} hidden object${n===1?' is':'s are'} left out.`,false]];}
   $('xMaker').replaceChildren(...maker.flatMap(([t,warn],i)=>{const s=document.createElement('span');s.textContent=t;if(warn)s.className='warn';return i?[document.createElement('br'),s]:[s];}));
 }
 $('xGo').onclick=()=>{
   if(xKind==='kit'&&kitNone)return;
   xKeep();
   const ap=aperOn(),X=ap?aper.exports:null,png=(c,name)=>c.toBlob(b=>{save(name,b);letGoCv(c);});
-  if(!ap&&(xKind==='pattern'||xKind==='colouring'||xKind==='tile'||xKind==='strip'||xKind==='hidden'||xKind==='bauble'||xKind==='solidkit')){const w=picsPending();if(w){$('xDone').textContent='Getting the photos ready…';w.then(()=>$('xGo').onclick());return;}}   // (a photo not drawn yet is drawn first)
+  if(!ap&&(xKind==='pattern'||xKind==='colouring'||xKind==='tile'||xKind==='strip'||xKind==='hidden'||xKind==='bauble'||xKind==='solidkit'||xKind==='tiles')){const w=picsPending();if(w){$('xDone').textContent='Getting the photos ready…';w.then(()=>$('xGo').onclick());return;}}   // (a photo not drawn yet is drawn first)
   if(xKind==='pattern'||xKind==='colouring'){
     const [W,H]=xPixels(),blank=xKind==='colouring';$('xDone').textContent='Making the picture…';
     setTimeout(()=>{
@@ -17572,6 +17582,7 @@ $('xGo').onclick=()=>{
   else if(xKind==='kit')kitGo();
   else if(xKind==='bauble'){if(!ap&&!G.strip)bkGo();else openExport();}
   else if(xKind==='solidkit'){if(!ap&&!G.strip&&skWhich())skGo();else openExport();}
+  else if(xKind==='tiles'){if(!ap)tsGo();else openExport();}
   else if(xKind==='patsvg')save(X.file()+'-pattern.svg',X.patternSvg());
   else if(xKind==='3d'){$('xDone').textContent='Building the 3D file…';if(ap)X.solid(!xSolid);else export3d(xSolid?'monotile-solid':'monotile-cutter');}
 };
@@ -17636,12 +17647,12 @@ function xLoad(){
   const q=o&&typeof o==='object'?o:xStart;
   xKind=typeof q.kind==='string'&&$('xKinds').querySelector(`[data-x="${CSS.escape(q.kind)}"]`)?q.kind:'pattern';xSolid=q.solid!==false;xSpiral=q.spiral!==false;
   for(const k in xPick){const v=q.pick&&q.pick[k];xPick[k]=xList(k).some(z=>z[0]===v)?v:xStart.pick[k];}
-  kitRead(q.kit);lsRead(q.ls);hpRead(q.hp);bkRead(q.bk);skRead(q.sk);
+  kitRead(q.kit);lsRead(q.ls);hpRead(q.hp);bkRead(q.bk);skRead(q.sk);tsRead(q.ts);
   for(const i of X_IDS){const v=q.v&&q.v[i];if(i==='which')$(i).value=['both','0','1','3'].includes(v)?v:'both';else setSlider(i,Number.isFinite(+v)&&v!==undefined&&v!==''?+v:+xStart.v[i]);}
 }
 function xKeep(){
   const all=xAll(),key=xKey();xFor=key;delete all[key];
-  all[key]={kind:xKind,solid:xSolid,spiral:xSpiral,pick:{...xPick},kit:kitState(),ls:{...lsSet},hp:hpState(),bk:{...bkSet},sk:{...skSet},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
+  all[key]={kind:xKind,solid:xSolid,spiral:xSpiral,pick:{...xPick},kit:kitState(),ls:{...lsSet},hp:hpState(),bk:{...bkSet},sk:{...skSet},ts:{...tsSet},v:Object.fromEntries(X_IDS.map(i=>[i,$(i).value]))};
   const ks=Object.keys(all);for(const k of ks.slice(0,Math.max(0,ks.length-200)))delete all[k];
   try{localStorage.setItem('monotile-export',JSON.stringify(all));}catch(e){}
 }
@@ -18876,7 +18887,9 @@ $('hpPicCv').onpointerleave=()=>{if(!hpPicLine&&hpPicAt){hpPicAt=null;hpPicShow(
 // millimetres, y down. A page is plain data {w, h, pic, items}. pic is null or {cv, x, y, w, h}: a canvas laid over that
 // box in mm, opaque white where nothing is. items, in drawing order: {k:'cut'|'fold'|'thin', pts, close}, {k:'tab', pts}
 // (grey, no line), {k:'ring', x, y, r}, {k:'text', x, y, t, size, turn, at:'start'|'middle', bold} (x, y: the middle of the
-// letters' height; turn in degrees, clockwise on the page).
+// letters' height; turn in degrees, clockwise on the page), {k:'art', segs, fill, w, dash}: a free shape, segs a list of
+// ['M',x,y], ['L',x,y], ['C',x1,y1,x2,y2,x,y] and ['Z']; fill a colour '#rrggbb' or none; a line w mm wide (0: none), black unless ink is another '#rrggbb';
+// dash [on, off] in mm, or none.
 const PAPERS={a4:[210,297,'A4'],letter:[215.9,279.4,'Letter'],a3:[297,420,'A3']},PS_MARGIN=6;   // (home printers leave the rim white)
 const PS_CUT=0.25,PS_CASE=0.65,PS_FOLD=0.4,PS_GAP=1.2,PS_UNDER=0.85,PS_THIN=0.2,PS_TAB='#e2e2de',PS_BASE=0.35;   // (PS_BASE: how far under the middle the letters stand, in sizes)
 let psMeter=null;
@@ -18886,6 +18899,8 @@ function psTextW(t,size,bold){
 }
 const psNum=v=>+v.toFixed(3);
 const psPath=(pts,close)=>'M'+pts.map(p=>psNum(p[0])+' '+psNum(p[1])).join('L')+(close?'Z':'');
+const psSegs=segs=>segs.map(s=>s[0]+s.slice(1).map(psNum).join(' ')).join('');
+const psRgb=hex=>[1,3,5].map(i=>(parseInt(hex.slice(i,i+2),16)/255).toFixed(4)).join(' ');
 const psXml=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // one SVG at true size; `as` is the kind the picture is packed as (a preview may take the quicker 'image/jpeg')
 function psSvg(page,as){
@@ -18899,6 +18914,7 @@ function psSvg(page,as){
     else if(it.k==='thin')out.push(line(psPath(it.pts,it.close),PS_THIN));
     else if(it.k==='fold'){const d=psPath(it.pts,it.close);
       out.push(`<path fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="${PS_UNDER}" stroke-linecap="round" d="${d}"/>`,line(d,PS_FOLD,` stroke-dasharray="0.001 ${PS_GAP}"`));}
+    else if(it.k==='art')out.push(`<path fill="${it.fill||'none'}" fill-rule="evenodd"${it.w?` stroke="${it.ink||'#000'}" stroke-width="${it.w}" stroke-linejoin="round" stroke-linecap="${it.dash?'butt':'round'}"${it.dash?` stroke-dasharray="${it.dash.join(' ')}"`:''}`:''} d="${psSegs(it.segs)}"/>`);
     else if(it.k==='tab')out.push(`<path fill="${PS_TAB}" d="${psPath(it.pts,true)}"/>`);
     else if(it.k==='ring')out.push(`<circle fill="none" stroke="#000" stroke-width="${PS_THIN}" cx="${psNum(it.x)}" cy="${psNum(it.y)}" r="${it.r}"/>`);
     else if(it.k==='text')out.push(`<text font-family="Helvetica, Arial, sans-serif" font-size="${psNum(it.size)}"${it.bold?' font-weight="700"':''} fill="#111" text-anchor="${it.at==='start'?'start':'middle'}" transform="translate(${psNum(it.x)} ${psNum(it.y)}) rotate(${psNum(it.turn||0)})" y="${psNum(it.size*PS_BASE)}">${psXml(it.t)}</text>`);
@@ -18923,6 +18939,8 @@ function psStream(page){
       o.push(`0 0 0 RG ${it.k==='cut'?PS_CUT:PS_THIN} w [] 0 d ${d} S`);}
     else if(it.k==='fold'){const d=path(it.pts,it.close);
       o.push(`q /Faint gs 1 1 1 RG ${PS_UNDER} w [] 0 d ${d} S Q`,`0 0 0 RG ${PS_FOLD} w [0 ${PS_GAP}] 0 d ${d} S`);}
+    else if(it.k==='art'){const n=psNum,d=it.segs.map(s=>s[0]==='M'?`${n(s[1])} ${n(s[2])} m`:s[0]==='L'?`${n(s[1])} ${n(s[2])} l`:s[0]==='C'?`${s.slice(1).map(n).join(' ')} c`:'h').join(' ');
+      o.push(`q ${it.fill?psRgb(it.fill)+' rg ':''}${it.w?`${psRgb(it.ink||'#000000')} RG ${it.w} w [${it.dash?it.dash.join(' '):''}] 0 d ${it.dash?'0 J ':''}`:''}${d} ${it.fill?it.w?'B*':'f*':'S'} Q`);}
     else if(it.k==='tab')o.push(`${[1,3,5].map(i=>(parseInt(PS_TAB.slice(i,i+2),16)/255).toFixed(4)).join(' ')} rg ${path(it.pts,true)} f`);
     else if(it.k==='ring'){const {x,y,r}=it,c=r*0.5523,n=psNum;   // (a circle as four curves)
       o.push(`0 0 0 RG ${PS_THIN} w [] 0 d ${n(x+r)} ${n(y)} m ${n(x+r)} ${n(y+c)} ${n(x+c)} ${n(y+r)} ${n(x)} ${n(y+r)} c ${n(x-c)} ${n(y+r)} ${n(x-r)} ${n(y+c)} ${n(x-r)} ${n(y)} c ${n(x-r)} ${n(y-c)} ${n(x-c)} ${n(y-r)} ${n(x)} ${n(y-r)} c ${n(x+c)} ${n(y-r)} ${n(x+r)} ${n(y-c)} ${n(x+r)} ${n(y)} c S`);}
@@ -19304,7 +19322,7 @@ function bkPick(patch){bkSet={...bkSet,...patch};xPreview();}
 $('bkPetals').onchange=()=>bkPick({petals:+$('bkPetals').value});
 $('bkTeeth').onchange=()=>bkPick({teeth:$('bkTeeth').checked});
 $('bkCap').onclick=e=>{const b=e.target.closest('[data-bkcap]');if(b)bkPick({cap:b.dataset.bkcap});};
-$('bkPaper').onclick=e=>{const b=e.target.closest('[data-bkpaper]');if(b)bkPick({paper:b.dataset.bkpaper});};
+$('bkPaper').onclick=e=>{const b=e.target.closest('[data-bkpaper]');if(b){kitPaper(b.dataset.bkpaper);bkPick({});}};
 $('bkFile').onclick=e=>{const b=e.target.closest('[data-bkfile]');if(b)bkPick({file:b.dataset.bkfile});};
 // (the slider keeps the wished size, so a bigger paper gives it back)
 for(const t of ['input','change'])$('bkSize').closest('[data-for]').addEventListener(t,()=>{bkSet.size=Math.round(val('bkSize'));});
@@ -19617,10 +19635,331 @@ function skPick(patch){skSet={...skSet,...patch};$('xDone').textContent='';xPrev
 $('skSolids').onclick=e=>{const b=e.target.closest('[data-sksolid]');if(!b)return;const id=b.dataset.sksolid;if(!solidFits(id)){$('xDone').textContent=solidWhy(id);return;}skPick({so:id,seen:skSeen()});};
 $('skFolds').onchange=()=>skPick({folds:$('skFolds').checked});
 $('skBig').onclick=()=>skPick({size:0});
-$('skPaper').onclick=e=>{const b=e.target.closest('[data-skpaper]');if(b)skPick({paper:b.dataset.skpaper});};
+$('skPaper').onclick=e=>{const b=e.target.closest('[data-skpaper]');if(b){kitPaper(b.dataset.skpaper);skPick({});}};
 $('skFile').onclick=e=>{const b=e.target.closest('[data-skfile]');if(b)skPick({file:b.dataset.skfile});};
 // (a wish bigger than this paper takes is kept, so a bigger paper gives it back)
 for(const t of ['input','change'])$('skSize').closest('[data-for]').addEventListener(t,()=>{const v=Math.round(val('skSize'));if(isFinite(v)&&v>=SK_MIN)skSet.size=v;});
+// ---------- cut-out tiles (phase 20 step 4a, reviews/20d-cut-out-sheet-plan.md): the tile many times over to cut out, and how they go together ----------
+// Two pages for the sheet maker (32f), lengths in mm, y down. Page 1: separate copies with a cutting line and the sitting cat (SHOW_SIGN, 43).
+// Page 2: the pattern at the same size in thin lines, with one of each kind of move picked and named as the show does (43). Only reads the design.
+// A "piece" is what is cut out: a shape (rep) as it is, or its mirror image (flip). A "place" is where one lies on page 2: {rep, flip, T}, T
+// the map from the rep's own outline to the page. rep outlines are the tile's own, at lattice -> mm with no shift.
+const TS_SIZES={small:35,medium:50,large:70},TS_GAP=4.5,TS_NECK=4,TS_DPI=300,TS_PRE=60;
+let tsSet={size:'medium',paper:'a4'};
+function tsRead(o){o=o&&typeof o==='object'?o:{};tsSet={size:Object.hasOwn(TS_SIZES,o.size)?o.size:'medium',paper:Object.hasOwn(PAPERS,o.paper)?o.paper:'a4'};}
+// one paper for all three kits: a printer has one
+function kitPaper(p){bkSet={...bkSet,paper:p};skSet={...skSet,paper:p};tsSet={...tsSet,paper:p};}
+// ----- the cat as plain shapes: [the body's segments, ['O', x, y, r] the eye], in SHOW_SIGN's own units -----
+var tsCat=null;
+function sheetCat(){
+  if(tsCat)return tsCat;
+  const d=SHOW_SIGN.match(/ d="([^"]+)"/)[1].match(/[MLCZ]|-?\d*\.?\d+/g),segs=[],len={M:2,L:2,C:6,Z:0};
+  for(let i=0,c='';i<d.length;){if(/[MLCZ]/.test(d[i]))c=d[i++];const n=len[c];segs.push([c,...d.slice(i,i+n).map(Number)]);i+=n;}
+  return tsCat=[segs,['O',...['cx','cy','r'].map(a=>+SHOW_SIGN.match(new RegExp(' '+a+'="([^"]+)"'))[1])]];
+}
+const tsMapSegs=(segs,A)=>segs.map(s=>{const out=[s[0]];for(let i=1;i<s.length;i+=2)out.push(...ap(A,s[i],s[i+1]));return out;});
+function tsCircle(x,y,r){const c=r*0.5523;return [['M',x+r,y],['C',x+r,y+c,x+c,y+r,x,y+r],['C',x-c,y+r,x-r,y+c,x-r,y],['C',x-r,y-c,x-c,y-r,x,y-r],['C',x+c,y-r,x+r,y-c,x+r,y],['Z']];}
+// the cat at spot {p, h} carried by the map A, solid or in outline
+function tsCatItems(spot,A,solid,halo){
+  const [segs,eye]=sheetCat(),k=spot.h/SHOW_SIGN_TALL,B=comp(A,[k,0,0,k,spot.p[0]-k*SHOW_SIGN_MID[0],spot.p[1]-k*SHOW_SIGN_MID[1]]),body=tsMapSegs(segs,B),dot=tsMapSegs(tsCircle(eye[1],eye[2],solid?eye[3]:eye[3]*0.75),B);
+  const out=halo?[{k:'art',segs:body,w:1.1,ink:'#ffffff'}]:[];
+  out.push(solid?{k:'art',segs:body,fill:'#000000',w:0,cat:true}:{k:'art',segs:body,fill:'#ffffff',w:0.3,cat:true},{k:'art',segs:dot,fill:solid?'#ffffff':'#000000',w:0});
+  return out;
+}
+// ----- geometry -----
+const tsMap=(A,loops)=>loops.map(l=>l.map(p=>ap(A,p[0],p[1])));
+const tsBox=loops=>psBox(loops.flat());
+const tsDet=A=>A[0]*A[3]-A[1]*A[2];
+// the map that lays outline R on outline Q, both one shape: a turn where one will do, else a mirror image; null when neither fits
+function tsIso(R,Q){
+  const a=R[0],b=Q[0],n=a.length;if(R.length!==1||Q.length!==1||b.length!==n)return null;
+  const mid=l=>l.reduce((m,p)=>[m[0]+p[0]/n,m[1]+p[1]/n],[0,0]),ca=mid(a),cb=mid(b),far=Math.hypot(a[0][0]-ca[0],a[0][1]-ca[1]);
+  for(const flip of [1,-1]){
+    let best=null,turn=9;
+    for(let o=0;o<n;o++){
+      const x=a[0][0]-ca[0],y=(a[0][1]-ca[1])*flip,u=b[o][0]-cb[0],v=b[o][1]-cb[1];if(Math.abs(Math.hypot(u,v)-far)>0.05)continue;
+      const th=Math.atan2(v,u)-Math.atan2(y,x),C=Math.cos(th),Sn=Math.sin(th),A=[C,Sn,-Sn*flip,C*flip,0,0];
+      A[4]=cb[0]-A[0]*ca[0]-A[2]*ca[1];A[5]=cb[1]-A[1]*ca[0]-A[3]*ca[1];
+      if(a.every((p,i)=>{const q=ap(A,p[0],p[1]),w=b[((o+i*flip)%n+n)%n];return Math.abs(q[0]-w[0])<0.05&&Math.abs(q[1]-w[1])<0.05;})){
+        const t=Math.abs(Math.atan2(Sn,C));if(t<turn-1e-9){turn=t;best=A;}}
+    }
+    if(best)return best;
+  }
+  return null;
+}
+// the shapes at k mm to a unit: {M, reps: the shapes to cut, of[s]: which of them tile s is, iso[s]: how it lies}
+function tsShapes(k){
+  const b=basis(val('rot')),M={a:b.a*k,b:b.b*k,c:b.c*k,d:b.d*k,e:0,f:0,s:k},all=shapes().map(ls=>ls.map(l=>l.pts.map(p=>P(M,...p)))),reps=[],of=[],iso=[];
+  const add=s=>{of[s]=reps.length;iso[s]=I;reps.push({s,loops:all[s]});};
+  for(const s of exportKinds())if(all[s].length)add(s);
+  all.forEach((loops,s)=>{
+    if(of[s]!==undefined||!loops.length)return;
+    for(let r=0;r<reps.length;r++){const A=G.fixed&&G.kinds[reps[r].s].shape===G.kinds[s].shape&&tsIso(reps[r].loops,loops);if(A){of[s]=r;iso[s]=A;return;}}
+    add(s);
+  });
+  return {M,all,reps,of,iso};
+}
+// the cat on a shape, wholly inside it, and room for the word "flipped" beside it
+function tsSpot(loops){
+  const b=tsBox(loops),fit=showSignFit(loops,Math.sqrt((b[2]-b[0])*(b[3]-b[1]))),body=exCatUnit().body;let h=fit.h;
+  const inside=(p,room)=>showInside(p,loops)&&showEdgeDist(p,loops)>=room;
+  for(let i=0;i<40;i++){
+    const k=h/SHOW_SIGN_TALL,at=([x,y])=>[fit.at.p[0]+k*(x-SHOW_SIGN_MID[0]),fit.at.p[1]+k*(y-SHOW_SIGN_MID[1])];
+    if(body.every(p=>inside(at(p),0.6))){
+      const cat=psBox(body.map(at));
+      for(const size of [3,2.6,2.2]){
+        const w=psTextW('flipped',size)+0.4,hh=size;let best=null,bd=Infinity;
+        for(let x=b[0]+w/2;x<=b[2]-w/2;x+=1)for(let y=b[1]+hh/2;y<=b[3]-hh/2;y+=1){
+          if(x+w/2>cat[0]-0.6&&x-w/2<cat[2]+0.6&&y+hh/2>cat[1]-0.6&&y-hh/2<cat[3]+0.6)continue;
+          const d=Math.hypot(x-fit.at.p[0],(y-fit.at.p[1])*1.3+(y<fit.at.p[1]?4:0));if(d>=bd)continue;
+          if([-0.5,0,0.5].every(i=>[-0.5,0.5].every(j=>inside([x+i*w,y+j*hh],0.5)))){bd=d;best=[x,y];}
+        }
+        if(best)return {p:fit.at.p,h,word:{p:best,size}};
+      }
+      if(h<=8)return {p:fit.at.p,h,word:{p:[fit.at.p[0],cat[3]+1.6],size:2.2}};
+    }
+    h*=0.92;
+  }
+  return {p:fit.at.p,h,word:{p:fit.at.p,size:2.2}};
+}
+// ----- page 2's places and moves -----
+const tsArea=(W,H)=>[PS_MARGIN+1.3,PS_MARGIN+16,W-PS_MARGIN-1.3,H-PS_MARGIN-15];   // (the pattern's room on page 2; 1.3: thick lines and arrow casings stay inside the margin)
+function tsPlaces(Q,W,H,shift){
+  const box=tsArea(W,H),home=psBox(Q.all.flat(2)),e=(box[0]+box[2])/2-(home[0]+home[2])/2+shift[0],f=(box[1]+box[3])/2-(home[1]+home[3])/2+shift[1],M={...Q.M,e,f},places=[];
+  for(const {s,g} of exCopies(M,W,H,0)){
+    if(Q.of[s]===undefined)continue;
+    const T=comp(showScreenMap(M,g),comp([1,0,0,1,e,f],Q.iso[s])),b=tsBox(tsMap(T,Q.reps[Q.of[s]].loops));
+    if(b[0]>=box[0]-1e-6&&b[1]>=box[1]-1e-6&&b[2]<=box[2]+1e-6&&b[3]<=box[3]+1e-6)places.push({s,g,rep:Q.of[s],flip:tsDet(T)<0,T,box:b});
+  }
+  return {M,box,places};
+}
+// one of each kind of move, as the show picks them (43), all ending inside the drawing
+function tsMoves(Q,pl){
+  const {M,box}=pl,o=showOwn(M),free={l:box[0],r:box[2],t:box[1],b:box[3]};
+  const copies=showCopies(M,o,0,PAPERS[tsSet.paper][0],PAPERS[tsSet.paper][1]).map(c=>{const b=tsBox(tsMap(showScreenMap(M,c.g),o.loops));return {...c,box:{l:b[0],t:b[1],r:b[2],b:b[3]}};}).filter(c=>showIn(c.box,free));
+  const p=showPick(M,o,free,copies);
+  return {o,picks:p.picks,keys:p.keys,home:showIn(o.box,free)};
+}
+function tsLayTwo(Q,W,H){
+  const b=psBox(Q.all.flat(2)),w=b[2]-b[0],h=b[3]-b[1];let best=null,bs=-Infinity;
+  for(const [x,y] of [[0,0],[.5,0],[0,.5],[.5,.5],[-.5,0],[0,-.5],[-.5,-.5],[.25,.25],[-.25,-.25]]){
+    const pl=tsPlaces(Q,W,H,[x*w,G.strip?0:y*h]),mv=tsMoves(Q,pl),s=(mv.home?1000:0)+mv.keys.length*100+mv.picks.length*10+pl.places.length/1000-Math.hypot(x,y)/100;
+    if(s>bs+1e-9){bs=s;best={...pl,...mv};}
+  }
+  return best;
+}
+// ----- page 1: rows of pieces -----
+const tsTiles=(W,H)=>[PS_MARGIN+0.4,PS_MARGIN+22,W-PS_MARGIN-0.4,H-PS_MARGIN-10];
+// the pieces in rows in the given order, or null when they do not all go on
+function tsPack(list,box){
+  const wide=box[2]-box[0],rows=[{items:[],w:-TS_GAP,h:0}];
+  for(const it of list){
+    let r=rows[rows.length-1];
+    if(r.w+TS_GAP+it.w>wide+1e-6){r={items:[],w:-TS_GAP,h:0};rows.push(r);}
+    if(it.w>wide+1e-6)return null;
+    r.items.push(it);r.w+=TS_GAP+it.w;r.h=Math.max(r.h,it.h);
+  }
+  const tall=rows.reduce((t,r)=>t+r.h+TS_GAP,-TS_GAP);if(tall>box[3]-box[1]+1e-6)return null;
+  let y=box[1];const out=[];
+  for(const r of rows){let x=box[0]+(wide-r.w)/2;for(const it of r.items){out.push({...it,x,y:y+(r.h-it.h)/2});x+=it.w+TS_GAP;}y+=r.h+TS_GAP;}
+  return out;
+}
+// as many pieces as fit, each sort in about the share page 2 needs
+function tsFill(Q,places,box){
+  const sorts=new Map();for(const p of places){const key=p.rep*2+p.flip;sorts.set(key,(sorts.get(key)||0)+1);}
+  const keys=[...sorts.keys()].sort((a,b)=>a-b),total=places.length,size=keys.map(k=>{const b=tsBox(Q.reps[k>>1].loops);return {rep:k>>1,flip:!!(k&1),w:b[2]-b[0],h:b[3]-b[1]};});
+  if(!keys.length)return null;
+  const most=Math.floor((box[2]-box[0]+TS_GAP)*(box[3]-box[1]+TS_GAP)/Math.min(...size.map(s=>(s.w+TS_GAP)*(s.h+TS_GAP))));
+  for(let n=Math.min(most,400);n>=keys.length;n--){
+    const count=keys.map(()=>1);
+    for(let i=keys.length;i<n;i++){let top=0,d=-Infinity;keys.forEach((k,j)=>{const v=sorts.get(k)/total*(i+1)-count[j];if(v>d){d=v;top=j;}});count[top]++;}
+    const out=tsPack(count.flatMap((c,j)=>Array(c).fill(size[j])),box);if(out)return out;
+  }
+  return null;
+}
+// everything both pages are drawn from
+let tsKept=null;
+function tsPlan(){
+  const [W,H]=PAPERS[tsSet.paper],key=[shapes(),S.sym,val('rot'),angle(),stretch(),tsSet.size,tsSet.paper];
+  if(tsKept&&tsKept.key.every((v,i)=>v===key[i]))return tsKept.plan;
+  const unit=tsShapes(1),sizes=unit.reps.map(r=>{const b=tsBox(r.loops);return [b[2]-b[0],b[3]-b[1]];}),box=tsTiles(W,H),area=tsArea(W,H),want=TS_SIZES[tsSet.size];
+  let k=want/Math.max(...sizes.map(([w,h])=>Math.sqrt(w*h)));
+  const fit=Math.min(...sizes.flatMap(([w,h])=>[(box[2]-box[0])/w,(box[3]-box[1])/h]));
+  const home=psBox(unit.all.flat(2)),room=Math.min((area[2]-area[0])/(home[2]-home[0]),(area[3]-area[1])/(home[3]-home[1]));
+  let asked=k,Q,two,pieces;k=Math.min(k,fit,room);
+  for(let i=0;i<40;i++,k*=0.95){Q=tsShapes(k);two=tsLayTwo(Q,W,H);pieces=two&&two.home&&tsFill(Q,two.places,box);if(pieces)break;}
+  if(!pieces)return null;
+  for(const r of Q.reps)r.spot=tsSpot(r.loops);
+  for(const p of pieces){   // Q: the rep's outline to where the piece is printed
+    const r=Q.reps[p.rep],b=tsBox(r.loops);p.Q=p.flip?[-1,0,0,1,p.x+b[2],p.y-b[1]]:[1,0,0,1,p.x-b[0],p.y-b[1]];p.loops=tsMap(p.Q,r.loops);
+  }
+  const necks=Q.reps.map(r=>thinnest(r.loops)).filter(v=>v!==null),b=tsBox(Q.reps[0].loops);
+  const plan={W,H,paper:tsSet.paper,...Q,...two,pieces,small:k<asked*0.999,wide:b[2]-b[0],tall:b[3]-b[1],neck:necks.length?Math.min(...necks):null,flips:pieces.some(p=>p.flip)};
+  tsKept={key,plan};return plan;
+}
+// ----- the two pages -----
+const tsLine=(pts,w,more)=>({k:'art',segs:pts.map((p,i)=>[i?'L':'M',p[0],p[1]]),w,...more});
+const tsLoops=(loops,w,more)=>({k:'art',segs:loops.flatMap(l=>[...l.map((p,i)=>[i?'L':'M',p[0],p[1]]),['Z']]),w,...more});
+function tsFirst(q,paint){
+  const M=PS_MARGIN,x=M+1,items=[{k:'text',x,y:M+4,t:'Name',size:5,at:'start',bold:true},tsLine([[x+15,M+6],[Math.min(q.W-M,x+110),M+6]],0.3)];
+  items.push({k:'text',x,y:M+12,t:paint?'Cut round each tile. Then lay them on page 2, cat on cat.':'Colour them if you like. Cut round each tile. Then lay them on page 2, cat on cat.',size:3.5,at:'start'});
+  if(q.flips)items.push({k:'text',x,y:M+17,t:'A tile marked "flipped" is a mirror image. It goes where the page needs one.',size:3.5,at:'start'});
+  for(const p of q.pieces){
+    const spot=q.reps[p.rep].spot;
+    for(const l of p.loops)items.push({k:'cut',pts:l,close:true});
+    items.push(...tsCatItems(spot,p.Q,true,paint));
+    if(p.flip){const at=ap(p.Q,...spot.word.p),size=spot.word.size;
+      if(paint){const w=psTextW('flipped',size)/2+0.5,h=size/2+0.3;items.push(tsLoops([[[at[0]-w,at[1]-h],[at[0]+w,at[1]-h],[at[0]+w,at[1]+h],[at[0]-w,at[1]+h]]],0,{fill:'#ffffff'}));}
+      items.push({k:'text',x:at[0],y:at[1],t:'flipped',size,flipped:true});}
+  }
+  items.push(...psRuler(Math.max(M+2,(q.W-100)/2),q.H-M-4.5));
+  return {w:q.W,h:q.H,pic:paint?tsPicture(q,paint):null,items};
+}
+// each piece with the tile's own picture on it
+function tsPicture(q,dpi){
+  const d=dpi/25.4,c=document.createElement('canvas');c.width=Math.round(q.W*d);c.height=Math.round(q.H*d);const x=c.getContext('2d',{willReadFrequently:true});
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  for(const p of q.pieces){
+    const s=q.reps[p.rep].s;x.setTransform(d,0,0,d,0,0);const path=pathOf(p.loops);x.fillStyle=tileFill(s);x.fill(path,'evenodd');
+    x.save();x.clip(path,'evenodd');x.setTransform(...comp([d,0,0,d,0,0],comp(p.Q,[q.M.a,q.M.b,q.M.c,q.M.d,0,0])));oldDeco(x,s);
+    for(const Ly of shownLayers()){x.globalAlpha=Ly.op;x.globalCompositeOperation=compOf(Ly.blend);artFresh(x,s,Ly.id);}x.restore();
+  }
+  letGoCv(freshCv);return {cv:c,x:0,y:0,w:c.width/d,h:c.height/d};
+}
+// an arrow along the line pts: a white band under it, and a solid head
+function tsArrow(pts){
+  const n=pts.length,b=pts[n-1];let i=n-2;while(i>0&&Math.hypot(b[0]-pts[i][0],b[1]-pts[i][1])<1.5)i--;
+  const u=[b[0]-pts[i][0],b[1]-pts[i][1]],l=Math.hypot(...u)||1;u[0]/=l;u[1]/=l;
+  const at=(back,side)=>[b[0]-u[0]*back-u[1]*side,b[1]-u[1]*back+u[0]*side],head=[b,at(4.2,2.2),at(4.2,-2.2)],shaft=[...pts.slice(0,-1).filter(p=>(b[0]-p[0])*u[0]+(b[1]-p[1])*u[1]>3.6||Math.hypot(b[0]-p[0],b[1]-p[1])>6),at(3.6,0)];
+  return [tsLine(shaft,2.4,{ink:'#ffffff'}),tsLoops([head],1.6,{ink:'#ffffff'}),tsLine(shaft,0.9,{arrow:true}),tsLoops([head],0,{fill:'#000000'})];
+}
+// the line a-b cut to the box; null when it misses
+function tsClip(a,b,box){
+  let t0=0,t1=1;const d=[b[0]-a[0],b[1]-a[1]];
+  for(const [p,q] of [[-d[0],a[0]-box[0]],[d[0],box[2]-a[0]],[-d[1],a[1]-box[1]],[d[1],box[3]-a[1]]]){
+    if(Math.abs(p)<1e-12){if(q<0)return null;continue;}const t=q/p;if(p<0)t0=Math.max(t0,t);else t1=Math.min(t1,t);
+  }
+  return t0<t1?[[a[0]+d[0]*t0,a[1]+d[1]*t0],[a[0]+d[0]*t1,a[1]+d[1]*t1]]:null;
+}
+// the line pts with `from` mm off its start and `to` mm off its end
+function tsTrim(pts,from,to){
+  const cut=(list,room)=>{
+    const a=list[0];let i=1;while(i<list.length&&Math.hypot(list[i][0]-a[0],list[i][1]-a[1])<=room)i++;
+    if(i>=list.length)return list;const p=list[i-1],q=list[i];let lo=0,hi=1;
+    for(let k=0;k<20;k++){const m=(lo+hi)/2;if(Math.hypot(p[0]+(q[0]-p[0])*m-a[0],p[1]+(q[1]-p[1])*m-a[1])>room)hi=m;else lo=m;}
+    return [[p[0]+(q[0]-p[0])*hi,p[1]+(q[1]-p[1])*hi],...list.slice(i)];
+  };
+  return cut(cut(pts,from).reverse(),to).reverse();
+}
+const tsLength=l=>l.reduce((t,p,i)=>i?t+Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1]):0,0);
+// the moves as they are drawn: {g, words, line: the arrow, label, dot, axis}
+function tsDrawn(q){
+  const {M,o,picks,box}=q,first=q.places.find(p=>p.rep===0&&p.g.join()===I.join()),spot=q.reps[0].spot,cat=ap(first.T,...spot.p),catR=spot.h*0.55,out=[];
+  const dests=picks.map(c=>ap(showScreenMap(M,c.g),...cat)),slides=picks.length===2&&picks.every(c=>c.kind==='slide');
+  picks.forEach((c,n)=>{
+    const mv=showLegs(M,c.g,o.loops,o.m,o.size);let words=showWordsOf(mv).join(', then ');
+    if(slides&&n){const [a,b]=picks.map(c=>[c.m[0]-o.m[0],c.m[1]-o.m[1]]);if((a[0]*b[0]+a[1]*b[1])/(Math.hypot(...a)*Math.hypot(...b)||1)<Math.cos(1))words+=' the other way';}
+    // the place followed is the cat's; where that is all but on a turning point, one further out from it
+    let start=cat,pre=cat;
+    for(const [i,leg] of mv.legs.entries())if(leg.type==='turn'){
+      const at=i?showAt(mv,0,1,...start):start,r=Math.hypot(at[0]-leg.c[0],at[1]-leg.c[1]);
+      if(r<catR){const v=[o.m[0]-leg.c[0],o.m[1]-leg.c[1]],l=Math.hypot(...v)||1;if(!i)start=[leg.c[0]+v[0]/l*catR*1.5,leg.c[1]+v[1]/l*catR*1.5];}
+    }
+    const m={g:c.g,kind:c.kind,words,legs:mv.legs.map(l=>l.type)},path=from=>{const line=[from];mv.legs.forEach((leg,i)=>{const steps=leg.type==='turn'?36:1;for(let j=1;j<=steps;j++)line.push(showAt(mv,i,j/steps,...from));});return line;};
+    let line=path(start);
+    // a plain turn may go round nearer the dot, or further out, so that its arrow does not run over another move's cat
+    if(mv.legs.length===1&&c.kind==='turn'){const at=mv.legs[0].c,others=dests.filter((_,i)=>i!==n),over=l=>l.filter(p=>others.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<catR*1.1)||p[0]<box[0]||p[0]>box[2]||p[1]<box[1]||p[1]>box[3]).length;
+      for(const f of [0.6,0.45,1.3]){const l=path([at[0]+(start[0]-at[0])*f,at[1]+(start[1]-at[1])*f]);if(tsLength(l)>2*catR+10&&over(l)<over(line))line=l;}}
+    for(const leg of mv.legs){
+      if(leg.type==='turn')m.dot=leg.c;
+      if(leg.type==='flip'){const [at,e]=leg.axis,all=[...o.loops.all,...o.loops.all.map(p=>ap(mv.A,...p))].map(p=>(p[0]-at[0])*e[0]+(p[1]-at[1])*e[1]),lo=Math.min(...all)-5,hi=Math.max(...all)+5;
+        m.axis=tsClip([at[0]+e[0]*lo,at[1]+e[1]*lo],[at[0]+e[0]*hi,at[1]+e[1]*hi],box);}
+    }
+    const room=Math.max(0,Math.min(catR,(tsLength(line)-7)/2));
+    m.line=tsTrim(line,room,room);m.to=ap(mv.A,...cat);out.push(m);
+  });
+  // the words: by the cat each move ends on, clear of the other words, the cats, the dots and the arrows
+  const size=4,taken=[...out.map(m=>m.to),cat].map(p=>[p[0]-catR*0.8,p[1]-catR*0.9,p[0]+catR*0.8,p[1]+catR*0.9]);
+  for(const m of out){if(m.dot)taken.push([m.dot[0]-2.2,m.dot[1]-2.2,m.dot[0]+2.2,m.dot[1]+2.2]);}
+  for(const m of out){const e=m.line[m.line.length-1];taken.push([e[0]-2.5,e[1]-2.5,e[0]+2.5,e[1]+2.5]);}   // (no words over an arrow's head)
+  // points every millimetre or so along the arrows
+  const marks=out.flatMap(m=>m.line.flatMap((p,i)=>{if(!i)return [p];const a=m.line[i-1],n=Math.ceil(Math.hypot(p[0]-a[0],p[1]-a[1]))||1;return Array.from({length:n},(_,j)=>[a[0]+(p[0]-a[0])*(j+1)/n,a[1]+(p[1]-a[1])*(j+1)/n]);}));
+  for(const m of out){
+    const w=psTextW(m.words,size,true)+2.4,h=size+1.8;let best=null,bs=Infinity;
+    for(let r=0;r<6&&bs>0;r++)for(const [ux,uy] of [[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]]){
+      const x=m.to[0]+ux*(w/2+catR*0.6+r*3),y=m.to[1]+uy*(h/2+catR+r*3),b=[x-w/2,y-h/2,x+w/2,y+h/2];
+      if(b[0]<box[0]||b[1]<box[1]||b[2]>box[2]||b[3]>box[3])continue;
+      let s=r*0.3+(ux&&uy?0.15:0)+Math.abs(ux)*0.1;
+      for(const t of taken)if(b[0]<t[2]+0.8&&t[0]<b[2]+0.8&&b[1]<t[3]+0.8&&t[1]<b[3]+0.8)s+=20;
+      s+=marks.filter(p=>p[0]>b[0]-0.8&&p[0]<b[2]+0.8&&p[1]>b[1]-0.8&&p[1]<b[3]+0.8).length*0.2;
+      if(s<bs){bs=s;best=b;}
+    }
+    if(!best)best=[box[0],box[1],box[0]+w,box[1]+h];
+    m.label=best;taken.push(best);
+  }
+  return out;
+}
+function tsSecond(q){
+  const M=PS_MARGIN,x=M+1,moves=tsDrawn(q),dest=new Set(moves.map(m=>m.g.join())),home=I.join();
+  const items=[{k:'text',x,y:M+4,t:'How they go together',size:6,at:'start',bold:true},
+    {k:'text',x,y:M+11,t:'Lay your tiles on top, cat on cat. Start with the thick one.',size:3.5,at:'start'}];
+  const thick=[];
+  for(const p of q.places){
+    const loops=tsMap(p.T,q.reps[p.rep].loops),id=p.g.join();
+    items.push({...tsLoops(loops,0.25),place:p});
+    if(id===home)thick.push(tsLoops(loops,1.2));else if(dest.has(id))thick.push(tsLoops(loops,0.6));
+  }
+  items.push(...thick);
+  for(const p of q.places){const id=p.g.join();items.push(...tsCatItems(q.reps[p.rep].spot,p.T,id===home||dest.has(id)));}
+  for(const m of moves)if(m.axis)items.push(tsLine(m.axis,1.6,{ink:'#ffffff'}),tsLine(m.axis,0.6,{dash:[2.6,1.6]}));
+  for(const m of moves)items.push(...tsArrow(m.line));
+  for(const m of moves)if(m.dot)items.push({k:'art',segs:tsCircle(m.dot[0],m.dot[1],2.3),fill:'#ffffff',w:0},{k:'art',segs:tsCircle(m.dot[0],m.dot[1],1.6),fill:'#000000',w:0,dot:true});
+  for(const m of moves){const [a,b,c,d]=m.label;items.push(tsLoops([[[a,b],[c,b],[c,d],[a,d]]],0.3,{fill:'#ffffff'}),{k:'text',x:(a+c)/2,y:(b+d)/2,t:m.words,size:4,bold:true,move:m});}
+  // the foot says what the marks are
+  const keys=[[5,'the start',(x,y)=>[tsLoops([[[x,y-1.8],[x+5,y-1.8],[x+5,y+1.8],[x,y+1.8]]],1.2)]],[9,'where the tile goes',(x,y)=>tsArrow([[x,y],[x+9,y]])]];
+  if(moves.some(m=>m.dot))keys.push([4,'turn about this dot',(x,y)=>[{k:'art',segs:tsCircle(x+2,y,1.6),fill:'#000000',w:0}]]);
+  if(moves.some(m=>m.axis))keys.push([9,'flip over this line',(x,y)=>[tsLine([[x,y],[x+9,y]],0.6,{dash:[2.6,1.6]})]]);
+  let at=x,row=q.H-M-9;
+  for(const [wide,word,draw] of keys){const need=wide+2+psTextW(word,3.4);
+    if(at+need>q.W-M){at=x;row+=6;}items.push(...draw(at,row),{k:'text',x:at+wide+2,y:row,t:word,size:3.4,at:'start'});at+=need+8;}
+  return {w:q.W,h:q.H,pic:null,items,moves};
+}
+// the two pages; dpi: how fine the painting is, when it is printed
+function tsPages(dpi){
+  const q=tsPlan();if(!q)return null;
+  return {q,pages:[tsFirst(q,$('tsPaint').checked?dpi:0),tsSecond(q)]};
+}
+// ----- in the Share window -----
+let tsNone=false;
+function tsShow(){
+  for(const [id,key,v] of [['tsSize','tssize',tsSet.size],['tsPaper','tspaper',tsSet.paper]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset[key]===v);
+}
+function tsPreview(){
+  tsShow();const made=tsPages(TS_PRE);tsNone=!made;
+  if(!made)return {svg:null,info:'This tile is too long and thin to print on this paper.',maker:[]};
+  const {q,pages}=made,gap=8,W=q.W,name=PAPERS[q.paper][2];
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*2+gap}mm" height="${q.H}mm" viewBox="0 0 ${W*2+gap} ${q.H}">`+pages.map((p,i)=>psSvg(p,'image/jpeg').replace('<svg ',`<svg x="${i*(W+gap)}" `).replace(/width="[\d.]+mm" height="[\d.]+mm"/,`width="${W}" height="${q.H}"`)).join('')+'</svg>';
+  if(pages[0].pic)letGoCv(pages[0].pic.cv);
+  const maker=[['Print at 100% ("Actual size"). Thin card is easier to lay than paper.',false]];
+  if(q.small)maker.push([`${tsSet.size[0].toUpperCase()+tsSet.size.slice(1)} tiles do not fit on ${name}, so they are made as large as fits.`,true]);
+  if(q.neck!==null&&q.neck<TS_NECK)maker.push([`Part of the tile is only ${Math.max(0.1,q.neck).toFixed(1)} mm wide and may tear.`+(tsSet.size==='large'?'':' Try a bigger size.'),true]);
+  if(q.flips)maker.push(['Some tiles are printed flipped, because paper has a back.',false]);
+  return {svg,info:`${q.pieces.length} tiles to cut out, each ${Math.round(q.wide)} x ${Math.round(q.tall)} mm, and a page that shows how they go together. Two pages of ${name}.`,maker};
+}
+function tsGo(){
+  $('xDone').textContent='Making the sheets…';
+  setTimeout(async()=>{
+    const made=tsPages(TS_DPI);if(!made){$('xDone').textContent='';return;}
+    try{save(`monotile-cut-out-tiles-${tsSet.size}-${tsSet.paper}.pdf`,await psPdf(made.pages));}
+    catch(e){console.warn(e);$('xDone').textContent='This browser could not make the file.';}
+    if(made.pages[0].pic)letGoCv(made.pages[0].pic.cv);
+  },30);
+}
+function tsPick(patch){tsSet={...tsSet,...patch};$('xDone').textContent='';xPreview();}
+$('tsSize').onclick=e=>{const b=e.target.closest('[data-tssize]');if(b)tsPick({size:b.dataset.tssize});};
+$('tsPaper').onclick=e=>{const b=e.target.closest('[data-tspaper]');if(b){kitPaper(b.dataset.tspaper);tsPick({});}};
+try{if(localStorage.getItem('monotile-tiles-paint')==='on')$('tsPaint').checked=true;}catch(e){}
+keepSwitch('tsPaint','monotile-tiles-paint');   // (the window redraws from its own change listener)
 // ---------- codes for brushes, palettes and gradients (R1 batch 2) ----------
 // A brush, a palette or a gradient travels as a link, page#x=<text>, or as the <text> alone (its code). <text> is packed
 // like a design link (linkSqueeze, 31): JSON {app:'monotile', share:'brush'|'palette'|'gradient', name, data}. Opening or
@@ -19901,6 +20240,7 @@ function command(id,group,name,keys,run,o={}){COMMANDS.push({id,group,name,keys:
   command('hidden',G4,'Hidden 3D picture','',()=>{openExport();if(!xClosed('hidden')){xKind='hidden';xShow();}},{open:1,words:'magic eye stereogram autostereogram 3d hidden illusion float look through',tip:'A picture from your pattern: look through it and a shape floats out'});
   command('bauble',G4,'Paper bauble','',()=>{openExport();if(!xClosed('bauble')){xKind='bauble';xShow();}},{open:1,words:'christmas ornament ball globe paper craft fold cut',tip:'A sheet of card to cut, fold and glue into a ball with your pattern on it'});
   command('solidkit',G4,'Paper solid','',()=>{openExport();if(!xClosed('solidkit')){xKind='solidkit';xShow();}},{open:1,words:'cube tetrahedron octahedron icosahedron dodecahedron dice net paper craft fold cut glue platonic',tip:'A sheet of card to cut, fold and glue into a cube or one of four other solids, with your pattern on it'});
+  command('tiles',G4,'Cut-out tiles','',()=>{openExport();if(!xClosed('tiles')){xKind='tiles';xShow();}},{open:1,words:'print cut scissors tiles paper jigsaw puzzle classroom teacher colouring sitting cat moves',tip:'Two pages to print: your tile many times over to cut out, and how the tiles go together'});
   command('again',G4,'Save the last kind of file again','ctrl+shift+e',()=>exportAgain(),{any:1,ed:'both',words:'export repeat download share',tip:'Saves the same kind of file as last time, with the same settings'});
   command('link',G4,'Copy a link to this design','',()=>{openExport();$('qLink').click();},{ed:'both',words:'share url send',at:'#qLink'});
   command('code',G4,'Add from a link or code','',()=>takeCode(),{ed:'both',words:'brush palette gradient paste import',tip:'Paste a link or code someone gave you: a design, brush, palette or gradient'});
@@ -21331,10 +21671,23 @@ function exCopies(M,w,h,pad){
   return instancesBox(Math.min(...c.map(p=>p[0])),Math.max(...c.map(p=>p[0])),Math.min(...c.map(p=>p[1])),Math.max(...c.map(p=>p[1])));
 }
 // ----- the pictures: each is a function (x, w, h, t) that draws one moment -----
-const exEye=(x,a,b,r)=>{x.fillStyle='#fff';x.beginPath();x.arc(a,b,r,0,EX_TAU);x.fill();x.lineWidth=1;x.strokeStyle=EX_INK;x.stroke();x.fillStyle=EX_INK;x.beginPath();x.arc(a+r*.3,b,r*.55,0,EX_TAU);x.fill();};
-// the same eye, and a round dot, carried by a moving map (so a flip flips them too)
-const exRound=(x,map,c,r)=>{x.beginPath();for(let i=0;i<20;i++){const a=i*EX_TAU/20,q=map(c[0]+r*Math.cos(a),c[1]+r*Math.sin(a));i?x.lineTo(...q):x.moveTo(...q);}x.closePath();};
-const exEyeOn=(x,map,c,r)=>{x.fillStyle='#fff';exRound(x,map,c,r);x.fill();x.lineWidth=1;x.strokeStyle=EX_INK;x.stroke();x.fillStyle=EX_INK;exRound(x,map,[c[0]+r*.3,c[1]],r*.55);x.fill();};
+// The sitting cat (SHOW_SIGN, 43: the app's one sign for which way round a tile is), carried by a moving map, so a flip
+// mirrors it and a turn turns it. Its curves are cut into short lines once, so that any map can move them.
+let exCatPts=null;
+function exCatUnit(){
+  if(exCatPts)return exCatPts;
+  const body=[];for(const s of sheetCat()[0]){const p=body[body.length-1];if(s[0]==='M'||s[0]==='L')body.push([s[1],s[2]]);
+    else if(s[0]==='C')for(let i=1;i<=8;i++){const t=i/8,u=1-t;body.push([0,1].map(k=>u*u*u*p[k]+3*u*u*t*s[1+k]+3*u*t*t*s[3+k]+t*t*t*s[5+k]));}}
+  const [,x,y,r]=sheetCat()[1],eye=Array.from({length:16},(_,i)=>[x+r*Math.cos(i*EX_TAU/16),y+r*Math.sin(i*EX_TAU/16)]);
+  return exCatPts={body,eye};
+}
+// spot: {p: its middle, h: its height} on the picture, before the map
+function exCat(x,map,{p,h}){
+  const k=h/SHOW_SIGN_TALL,{body,eye}=exCatUnit(),lay=pts=>{x.beginPath();exPath(x,pts.map(([a,b])=>map(p[0]+k*(a-SHOW_SIGN_MID[0]),p[1]+k*(b-SHOW_SIGN_MID[1]))));};
+  lay(body);x.lineJoin='round';x.lineWidth=Math.max(2,4.5*k);x.strokeStyle=SHOW_SIGN_PALE;x.stroke();x.fillStyle=SHOW_SIGN_DARK;x.fill();lay(eye);x.fillStyle=SHOW_SIGN_PALE;x.fill();
+}
+// where it sits on the card's own tile, whose outline on the picture is `loops`
+const exCatSpot=(M,loops)=>{const f=showSignFit(loops,M.s*Math.sqrt(G.K/S.count*GRID.cellArea));return {p:f.at.p,h:f.h};};
 // white, a little darker while a flipping tile stands on its side (k: 1 flat, 0 on its side)
 const exShade=k=>{const v=Math.round(215+40*(k===undefined?1:k));return `rgb(${v},${v},${v-4})`;};
 const exStroke=(x,pts,glow=1)=>{x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineCap=x.lineJoin='round';x.lineWidth=7;x.strokeStyle=EX_INK;x.stroke();x.lineWidth=3.5;x.strokeStyle=glow<1?`rgba(255,210,63,${glow})`:'#ffd23f';x.stroke();};
@@ -21372,20 +21725,20 @@ function exOwn(kind,w,h,dpr){
     const all=document.createElement('canvas'),side=Math.ceil(Math.hypot(w,h))+4;all.width=all.height=Math.round(side*dpr);const a=all.getContext('2d');
     a.setTransform(dpr,0,0,dpr,dpr*(side/2-o[0]),dpr*(side/2-o[1]));a.lineJoin='round';a.lineWidth=2;a.strokeStyle='#fff';for(const {s,g} of exCopies(M,w,h,pad)){a.beginPath();exLoops(a,M,s,g);a.stroke();}
     const step=exMotion(M,f.g,1),q=step(o[0]+1,o[1]),th=Math.atan2(q[1]-o[1],q[0]-o[0]);
-    const one=[].concat(...exSh()[0].map(l=>[l.pts.map(p=>P(M,...p))])),eye=P(M,...exMiddle(0)),r=Math.max(4,M.s*Math.sqrt(G.K/S.count)*.08);
-    return {still:1.9,g:f.g,M,p:f.p,n:f.n,draw(x,t){const k=Math.floor(t/2.2),go=exSeg(t%2.2,.5,1.7),land=1-exSeg(t%2.2,.1,.5);
+    const one=[].concat(...exSh()[0].map(l=>[l.pts.map(p=>P(M,...p))])),cat=exCatSpot(M,one);
+    return {still:1.9,g:f.g,M,p:f.p,n:f.n,cat,draw(x,t){const k=Math.floor(t/2.2),go=exSeg(t%2.2,.5,1.7),land=1-exSeg(t%2.2,.1,.5);
       x.drawImage(wall,0,0,w,h);
       x.save();x.translate(...o);x.rotate(go*th);x.globalAlpha=go>0&&go<1?.95:.95*land*(k>0?1:0);x.drawImage(all,-side/2,-side/2,side,side);x.restore();
-      x.save();x.translate(...o);x.rotate((k%f.n+go)*th);x.translate(-o[0],-o[1]);x.globalAlpha=.9;x.beginPath();one.forEach(l=>exPath(x,l));x.fillStyle='#fff';x.fill('evenodd');x.globalAlpha=1;x.lineWidth=2.5;x.strokeStyle=EX_INK;x.stroke();exEye(x,eye[0],eye[1],r);x.restore();
+      x.save();x.translate(...o);x.rotate((k%f.n+go)*th);x.translate(-o[0],-o[1]);x.globalAlpha=.9;x.beginPath();one.forEach(l=>exPath(x,l));x.fillStyle='#fff';x.fill('evenodd');x.globalAlpha=1;x.lineWidth=2.5;x.strokeStyle=EX_INK;x.stroke();exCat(x,(a,b)=>[a,b],cat);x.restore();
       x.fillStyle=EX_INK;x.beginPath();x.arc(o[0],o[1],13,0,EX_TAU);x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font='700 16px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(f.n,o[0],o[1]+1);}};
   }
   const f=exSlide();if(!f)return null;const end=ap(f.g,...f.c),M=exPlace([(f.c[0]+end[0])/2,(f.c[1]+end[1])/2],w,h,3.2),wall=exWall(M,w,h,dpr,0);
-  const one=exSh()[0].map(l=>l.pts.map(p=>P(M,...p))),c=P(M,...f.c),r=Math.max(4,M.s*Math.sqrt(G.K/S.count)*.08),eye=[c[0]+r*1.6,c[1]-r*1.2];
-  return {still:3,g:f.g,M,draw(x,t){t%=5;const go=exSeg(t,.6,3),al=1-exSeg(t,4.3,4.8),map=exMotion(M,f.g,go,c);x.drawImage(wall,0,0,w,h);
+  const one=exSh()[0].map(l=>l.pts.map(p=>P(M,...p))),c=P(M,...f.c),cat=exCatSpot(M,one);
+  return {still:3,g:f.g,M,cat,draw(x,t){t%=5;const go=exSeg(t,.6,3),al=1-exSeg(t,4.3,4.8),map=exMotion(M,f.g,go,c);x.drawImage(wall,0,0,w,h);
     const [at,e]=map.axis,L=w+h,mid=(c[0]-at[0])*e[0]+(c[1]-at[1])*e[1];x.beginPath();x.moveTo(at[0]+e[0]*(mid-L),at[1]+e[1]*(mid-L));x.lineTo(at[0]+e[0]*(mid+L),at[1]+e[1]*(mid+L));
     x.lineWidth=4;x.strokeStyle=EX_INK;x.stroke();x.setLineDash([9,7]);x.lineWidth=2;x.strokeStyle='#fff';x.stroke();x.setLineDash([]);exAlong(x,M,f.g,f.c,[at,e]);
     x.save();x.globalAlpha=al*.9;x.beginPath();one.forEach(l=>exPath(x,l.map(p=>map(...p))));x.fillStyle=exShade(map.side);x.fill('evenodd');x.globalAlpha=al;x.lineWidth=2.5;x.strokeStyle=EX_INK;x.stroke();
-    exEyeOn(x,map,eye,r);x.fillStyle=EX_INK;exRound(x,map,c,r*.45);x.fill();x.restore();}};
+    exCat(x,map,cat);x.restore();}};
 }
 // the mock-up's own tile, for a tile with nothing pushed yet
 function exStock(w,h){
@@ -21590,9 +21943,9 @@ function showOwn(M){
   return {loops,m:[sx/all.length,sy/all.length],box:{l,r,t,b},size:Math.sqrt((r-l)*(b-t))||1};
 }
 // the maps of the copies on screen, each once, with where the copy's middle and box are
-function showCopies(M,o,pad=20){
+function showCopies(M,o,pad=20,w=cv.clientWidth,h=cv.clientHeight){
   const out=[],seen=new Set();
-  for(const {g} of exCopies(M,cv.clientWidth,cv.clientHeight,pad)){
+  for(const {g} of exCopies(M,w,h,pad)){
     const k=g.join();if(seen.has(k))continue;seen.add(k);
     if(same(g,I))continue;
     const A=showScreenMap(M,g),m=ap(A,...o.m),a=ap(A,o.box.l,o.box.t),b=ap(A,o.box.r,o.box.t),c=ap(A,o.box.l,o.box.b),d=ap(A,o.box.r,o.box.b);
@@ -21621,8 +21974,7 @@ function showMirrorLine(g){
   const q=m.map(Math.round);
   return G.ops.some(o=>o[0]===q[0]&&o[1]===q[1]&&o[2]===q[2]&&o[3]===q[3]&&mod(q[4]-o[4],G.W)===0&&mod(q[5]-o[5],G.H)===0);
 }
-function showPick(M){
-  const o=showOwn(M),f=showFree(),copies=showCopies(M,o);
+function showPick(M,o=showOwn(M),f=showFree(),copies=showCopies(M,o)){   // (the sheet to cut out, 32i, gives its own tile, room and copies)
   for(const c of copies){
     const mv=showLegs(M,c.g,o.loops,o.m,o.size);c.kind=mv.kind;c.two=mv.legs.length>1;c.key=c.kind==='turn'?'turn'+turnOrder(c.g):c.kind;
     c.inside=showIn(c.box,f);
@@ -21753,10 +22105,15 @@ function showBusy(snap,p,h){
 }
 // where the sign of one shape goes: {p, h}. In the roomiest spot, about 42% of the tile tall, smaller if it would cross the edge;
 // a little higher or lower where that covers clearly less of the picture (an eye, say) at the same size.
-function showSignSpot(loops,size,snap){
+// how big a sign fits in the roomiest spot of the shape: about 42% of the tile tall, smaller where it would cross the edge
+function showSignFit(loops,size){
   const at=showRoom(loops),ring=[[2,-31],[25,-31],[29,-8],[28,28],[-19,28],[-30,18],[-23,3],[-6,-4],[24,10],[13,-27]];
   const fits=(p,h)=>{const k=h/SHOW_SIGN_TALL;return ring.every(([x,y])=>showInside([p[0]+k*(x-SHOW_SIGN_MID[0]),p[1]+k*(y-SHOW_SIGN_MID[1])],loops));};
   let h=Math.min(.42*size,2.4*at.d);for(let i=0;i<8&&!fits(at.p,h);i++)h*=.9;
+  return {at,h,fits};
+}
+function showSignSpot(loops,size,snap){
+  const {at,h,fits}=showSignFit(loops,size);
   let best={p:at.p,h},busy=showBusy(snap,at.p,h);const limit=busy*.7;
   for(const f of [.2,-.2,.4,-.4,.6,-.6]){
     const p=[at.p[0],at.p[1]+f*h];if(!fits(p,h)||showEdgeDist(p,loops)<.75*at.d)continue;

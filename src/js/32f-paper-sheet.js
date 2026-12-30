@@ -3,7 +3,9 @@
 // millimetres, y down. A page is plain data {w, h, pic, items}. pic is null or {cv, x, y, w, h}: a canvas laid over that
 // box in mm, opaque white where nothing is. items, in drawing order: {k:'cut'|'fold'|'thin', pts, close}, {k:'tab', pts}
 // (grey, no line), {k:'ring', x, y, r}, {k:'text', x, y, t, size, turn, at:'start'|'middle', bold} (x, y: the middle of the
-// letters' height; turn in degrees, clockwise on the page).
+// letters' height; turn in degrees, clockwise on the page), {k:'art', segs, fill, w, dash}: a free shape, segs a list of
+// ['M',x,y], ['L',x,y], ['C',x1,y1,x2,y2,x,y] and ['Z']; fill a colour '#rrggbb' or none; a line w mm wide (0: none), black unless ink is another '#rrggbb';
+// dash [on, off] in mm, or none.
 const PAPERS={a4:[210,297,'A4'],letter:[215.9,279.4,'Letter'],a3:[297,420,'A3']},PS_MARGIN=6;   // (home printers leave the rim white)
 const PS_CUT=0.25,PS_CASE=0.65,PS_FOLD=0.4,PS_GAP=1.2,PS_UNDER=0.85,PS_THIN=0.2,PS_TAB='#e2e2de',PS_BASE=0.35;   // (PS_BASE: how far under the middle the letters stand, in sizes)
 let psMeter=null;
@@ -13,6 +15,8 @@ function psTextW(t,size,bold){
 }
 const psNum=v=>+v.toFixed(3);
 const psPath=(pts,close)=>'M'+pts.map(p=>psNum(p[0])+' '+psNum(p[1])).join('L')+(close?'Z':'');
+const psSegs=segs=>segs.map(s=>s[0]+s.slice(1).map(psNum).join(' ')).join('');
+const psRgb=hex=>[1,3,5].map(i=>(parseInt(hex.slice(i,i+2),16)/255).toFixed(4)).join(' ');
 const psXml=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // one SVG at true size; `as` is the kind the picture is packed as (a preview may take the quicker 'image/jpeg')
 function psSvg(page,as){
@@ -26,6 +30,7 @@ function psSvg(page,as){
     else if(it.k==='thin')out.push(line(psPath(it.pts,it.close),PS_THIN));
     else if(it.k==='fold'){const d=psPath(it.pts,it.close);
       out.push(`<path fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="${PS_UNDER}" stroke-linecap="round" d="${d}"/>`,line(d,PS_FOLD,` stroke-dasharray="0.001 ${PS_GAP}"`));}
+    else if(it.k==='art')out.push(`<path fill="${it.fill||'none'}" fill-rule="evenodd"${it.w?` stroke="${it.ink||'#000'}" stroke-width="${it.w}" stroke-linejoin="round" stroke-linecap="${it.dash?'butt':'round'}"${it.dash?` stroke-dasharray="${it.dash.join(' ')}"`:''}`:''} d="${psSegs(it.segs)}"/>`);
     else if(it.k==='tab')out.push(`<path fill="${PS_TAB}" d="${psPath(it.pts,true)}"/>`);
     else if(it.k==='ring')out.push(`<circle fill="none" stroke="#000" stroke-width="${PS_THIN}" cx="${psNum(it.x)}" cy="${psNum(it.y)}" r="${it.r}"/>`);
     else if(it.k==='text')out.push(`<text font-family="Helvetica, Arial, sans-serif" font-size="${psNum(it.size)}"${it.bold?' font-weight="700"':''} fill="#111" text-anchor="${it.at==='start'?'start':'middle'}" transform="translate(${psNum(it.x)} ${psNum(it.y)}) rotate(${psNum(it.turn||0)})" y="${psNum(it.size*PS_BASE)}">${psXml(it.t)}</text>`);
@@ -50,6 +55,8 @@ function psStream(page){
       o.push(`0 0 0 RG ${it.k==='cut'?PS_CUT:PS_THIN} w [] 0 d ${d} S`);}
     else if(it.k==='fold'){const d=path(it.pts,it.close);
       o.push(`q /Faint gs 1 1 1 RG ${PS_UNDER} w [] 0 d ${d} S Q`,`0 0 0 RG ${PS_FOLD} w [0 ${PS_GAP}] 0 d ${d} S`);}
+    else if(it.k==='art'){const n=psNum,d=it.segs.map(s=>s[0]==='M'?`${n(s[1])} ${n(s[2])} m`:s[0]==='L'?`${n(s[1])} ${n(s[2])} l`:s[0]==='C'?`${s.slice(1).map(n).join(' ')} c`:'h').join(' ');
+      o.push(`q ${it.fill?psRgb(it.fill)+' rg ':''}${it.w?`${psRgb(it.ink||'#000000')} RG ${it.w} w [${it.dash?it.dash.join(' '):''}] 0 d ${it.dash?'0 J ':''}`:''}${d} ${it.fill?it.w?'B*':'f*':'S'} Q`);}
     else if(it.k==='tab')o.push(`${[1,3,5].map(i=>(parseInt(PS_TAB.slice(i,i+2),16)/255).toFixed(4)).join(' ')} rg ${path(it.pts,true)} f`);
     else if(it.k==='ring'){const {x,y,r}=it,c=r*0.5523,n=psNum;   // (a circle as four curves)
       o.push(`0 0 0 RG ${PS_THIN} w [] 0 d ${n(x+r)} ${n(y)} m ${n(x+r)} ${n(y+c)} ${n(x+c)} ${n(y+r)} ${n(x)} ${n(y+r)} c ${n(x-c)} ${n(y+r)} ${n(x-r)} ${n(y+c)} ${n(x-r)} ${n(y)} c ${n(x-r)} ${n(y-c)} ${n(x-c)} ${n(y-r)} ${n(x)} ${n(y-r)} c ${n(x+c)} ${n(y-r)} ${n(x+r)} ${n(y-c)} ${n(x+r)} ${n(y)} c S`);}

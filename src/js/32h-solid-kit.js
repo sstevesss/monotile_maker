@@ -307,7 +307,7 @@ function skPick(patch){skSet={...skSet,...patch};$('xDone').textContent='';xPrev
 $('skSolids').onclick=e=>{const b=e.target.closest('[data-sksolid]');if(!b)return;const id=b.dataset.sksolid;if(!solidFits(id)){$('xDone').textContent=solidWhy(id);return;}skPick({so:id,seen:skSeen()});};
 $('skFolds').onchange=()=>skPick({folds:$('skFolds').checked});
 $('skBig').onclick=()=>skPick({size:0});
-$('skPaper').onclick=e=>{const b=e.target.closest('[data-skpaper]');if(b)skPick({paper:b.dataset.skpaper});};
+$('skPaper').onclick=e=>{const b=e.target.closest('[data-skpaper]');if(b){kitPaper(b.dataset.skpaper);skPick({});}};
 $('skFile').onclick=e=>{const b=e.target.closest('[data-skfile]');if(b)skPick({file:b.dataset.skfile});};
 // (a wish bigger than this paper takes is kept, so a bigger paper gives it back)
 for(const t of ['input','change'])$('skSize').closest('[data-for]').addEventListener(t,()=>{const v=Math.round(val('skSize'));if(isFinite(v)&&v>=SK_MIN)skSet.size=v;});

@@ -283,7 +283,7 @@ function bkPick(patch){bkSet={...bkSet,...patch};xPreview();}
 $('bkPetals').onchange=()=>bkPick({petals:+$('bkPetals').value});
 $('bkTeeth').onchange=()=>bkPick({teeth:$('bkTeeth').checked});
 $('bkCap').onclick=e=>{const b=e.target.closest('[data-bkcap]');if(b)bkPick({cap:b.dataset.bkcap});};
-$('bkPaper').onclick=e=>{const b=e.target.closest('[data-bkpaper]');if(b)bkPick({paper:b.dataset.bkpaper});};
+$('bkPaper').onclick=e=>{const b=e.target.closest('[data-bkpaper]');if(b){kitPaper(b.dataset.bkpaper);bkPick({});}};
 $('bkFile').onclick=e=>{const b=e.target.closest('[data-bkfile]');if(b)bkPick({file:b.dataset.bkfile});};
 // (the slider keeps the wished size, so a bigger paper gives it back)
 for(const t of ['input','change'])$('bkSize').closest('[data-for]').addEventListener(t,()=>{bkSet.size=Math.round(val('bkSize'));});
