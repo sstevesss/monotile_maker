@@ -20,13 +20,13 @@ function howSegDist(p,loops){
   return Math.sqrt(best);
 }
 const howInside=([x,y],loops)=>{let c=false;for(const l of loops)for(let i=0,j=l.length-1;i<l.length;j=i++)if((l[i][1]>y)!==(l[j][1]>y)&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])c=!c;return c;};
-// the point inside furthest from the outline: {p, d}
+// the point inside furthest from the outline, the one nearest the middle where several are as good: {p, d}
 function howRoom(loops){
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(const l of loops)for(const [x,y] of l){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  let best={p:[(x0+x1)/2,(y0+y1)/2],d:0},sx=(x1-x0)/32,sy=(y1-y0)/32,ax=x0,ay=y0,n=32;
+  const mx=(x0+x1)/2,my=(y0+y1)/2;let best={p:[mx,my],d:0,w:0},sx=(x1-x0)/32,sy=(y1-y0)/32,ax=x0,ay=y0,n=32;
   for(let pass=0;pass<3;pass++){
-    for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const p=[ax+i*sx,ay+j*sy];if(!howInside(p,loops))continue;const d=howSegDist(p,loops);if(d>best.d+1e-9)best={p,d};}
+    for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const p=[ax+i*sx,ay+j*sy];if(!howInside(p,loops))continue;const d=howSegDist(p,loops),w=d-.02*Math.hypot(p[0]-mx,p[1]-my);if(w>best.w+1e-9)best={p,d,w};}
     ax=best.p[0]-sx;ay=best.p[1]-sy;sx/=4;sy/=4;n=8;
   }
   return best;
@@ -129,6 +129,7 @@ function howTravel(c,M,w){
     const flip=exMotion(M,g,1),[at,e]=flip.axis,m=(mid[0]-at[0])*e[0]+(mid[1]-at[1])*e[1],L=cv.clientWidth+cv.clientHeight,line=new Path2D();
     line.moveTo(at[0]+e[0]*(m-L),at[1]+e[1]*(m-L));line.lineTo(at[0]+e[0]*(m+L),at[1]+e[1]*(m+L));
     c.lineWidth=5;c.strokeStyle='#15161c';c.stroke(line);c.setLineDash([9,7]);c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke(line);c.setLineDash([]);
+    if(kind==='flip')exAlong(c,M,g,one.mid,flip.axis);
   }
 }
 function howTick(){
@@ -142,11 +143,11 @@ function howGo(){cancelAnimationFrame(howSt.raf);howSt.t0=performance.now();howT
 function howSay(q,line,small=''){
   $('exQ').textContent=q;$('howLine').textContent=line;$('howSmall').textContent=small;
   const asking=!!howSt.pick&&howSt.ask==='moved',had=$('howKinds').contains(document.activeElement);
-  for(const b of $('howKinds').children){b.disabled=!asking;if(howSt.ask!=='done'||howSt.back)b.removeAttribute('aria-pressed');}
+  for(const b of $('howKinds').children){b.disabled=!asking;if(howSt.ask!=='done'||howSt.back){b.removeAttribute('aria-pressed');b.classList.remove('was');}}
   if(had&&!asking)$('howAny').focus({preventScroll:true});
   $('howAgain').hidden=howSt.ask!=='done';
 }
-const howIntro=()=>howSay('Moved how?','Every copy is your tile, moved. Tap one, then say how it got there.');
+const howIntro=()=>howSay('Moved how?',(shapes().length>1?'Each copy is one of your tiles, moved.':'Every copy is your tile, moved.')+' Tap one, then say how it got there.');
 // the design's shape changed (Undo, a push by key): forget the picked copy
 function howFresh(){
   if(howSt.sh===shapes())return;
@@ -154,20 +155,26 @@ function howFresh(){
 }
 function howPick(s,g){
   howFresh();cancelAnimationFrame(howSt.raf);howSt.raf=0;howSt.t0=null;howSt.said='';
-  howSt.own=s;   // (two or more shapes: the one tapped is "your tile" from now on)
-  if(same(g,I)){howSt.pick=null;howSt.ask='';howSay('Moved how?','That is your tile. Pick another copy.');redraw();return;}
-  howSt.pick={s,g};
-  if(howSt.back&&!exFlips(g)){howSt.ask='done';for(const x of $('howKinds').children)x.removeAttribute('aria-pressed');howSay('Moved how?','Not this one. Watch how it got there.');howGo();return;}
+  const other=s!==howSt.own;howSt.own=s;   // (two or more shapes: the one tapped is "your tile" from now on)
+  if(same(g,I)){howSt.pick=null;howSt.ask='';howSay('Moved how?','That is your tile. Pick another copy.');howShow(s,g);redraw();return;}
+  howSt.pick={s,g};howShow(s,g);
+  if(howSt.back&&!exFlips(g)){howSt.ask='done';howSay('Moved how?','Not this one. Watch how it got there.');howGo();return;}
   const found=howSt.back;howSt.back=false;howSt.ask='moved';
-  howSay('How did your tile get there?',found?'Yes, that one was flipped. How did it get there?':'');redraw();
+  howSay('How did your tile get there?',found?'Yes, that one was flipped. How did it get there?':other?'That is another kind of tile. Yours is now the one with the black edge.':'');redraw();
+}
+// slide the view until the whole copy is clear of the card and the bars
+function howShow(s,g){
+  const f=howFree(),q=howBox(screen(),s,g),by=(a,b,l,r)=>b-a>r-l?(l+r-a-b)/2:a<l?l-a:b>r?r-b:0,dx=by(q.l,q.r,f.l,f.r),dy=by(q.t,q.b,f.t,f.b),h=howSt;
+  cancelAnimationFrame(h.pan);h.pan=0;if(!dx&&!dy)return;
+  const x=panX,y=panY,t0=performance.now(),step=()=>{if(howSt!==h)return;const f=exCalm()?1:exE((performance.now()-t0)/300);panX=x+dx*f;panY=y+dy*f;redraw();h.pan=f<1?requestAnimationFrame(step):0;};step();
 }
 function howAnswer(b){
   const pick=howSt&&howSt.pick;if(!pick||howSt.ask!=='moved')return;
   const {s,g}=pick,kind=howKind(g),name=howName(g);howSt.ask='done';
   if(b===kind)howSay('How did your tile get there?',`Yes, a ${name}.`,`Mathematicians call it a ${HOW_MATHS[kind]}.`);
-  else if(howFits(s,g).has(b))howSay('How did your tile get there?',`A ${HOW_WORD[b]} fits the shape too. The letter shows it was a ${name}.`);
+  else if(howFits(s,g).has(b))howSay('How did your tile get there?',`A ${HOW_WORD[b]} fits the shape too, but not the letter. It was a ${name}.`);
   else{howSay('How did your tile get there?','Not that move. Watch it.');howSt.said=`It was a ${name}.`;}
-  for(const x of $('howKinds').children)x.setAttribute('aria-pressed',x.dataset.how===b);
+  for(const x of $('howKinds').children){x.setAttribute('aria-pressed',x.dataset.how===b);x.classList.toggle('was',x.dataset.how===kind);}   // (was: the true move, marked as the right one)
   howGo();
 }
 // the space of the drawing that the bars and the card leave free, in the canvas's own pixels
@@ -215,6 +222,7 @@ function howGate(e){
     if(e.target!==cv)return;e.preventDefault();e.stopPropagation();popsClose();
     if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
     try{cv.setPointerCapture(e.pointerId);}catch(err){}
+    cancelAnimationFrame(howSt.pan);howSt.pan=0;
     const p=pos(e);at.set(e.pointerId,{p,from:p,tap:e.button===0&&!at.size});
     if(at.size===2){const [a,b]=[...at.values()];a.tap=b.tap=false;const m=[(a.p[0]+b.p[0])/2,(a.p[1]+b.p[1])/2];
       howSt.pinch={d:Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1])||1,z:val('zoom'),x:panX,y:panY,g:toGrid(...m),m0:m};}
@@ -239,7 +247,7 @@ function howGate(e){
   howPick(o.s,o.t);
 }
 const HOW_EVENTS=['pointerdown','pointermove','pointerup','pointercancel','contextmenu','dblclick'];
-function howResize(){if(howSt&&!aperOn())howFrame();}
+function howResize(){if(!howSt||aperOn())return;howFrame();if(howSt.pick)howShow(howSt.pick.s,howSt.pick.g);}
 // ----- on and off -----
 function howStart(){
   if(howSt||aperOn())return;
@@ -247,13 +255,13 @@ function howStart(){
   spiralSet(false);const flat={z:val('zoom'),x:panX,y:panY};
   if(single)setView(false);
   $('morph').checked=false;hideLabels=true;hover=null;cv.style.cursor='pointer';
-  howSt={was,flat,sym:S.sym,count:S.count,sh:shapes(),own:0,pick:null,ask:'',back:false,said:'',t0:null,raf:0,home:null,wall:null,seen:{},pointers:new Map(),pinch:null};
+  howSt={was,flat,sym:S.sym,count:S.count,sh:shapes(),own:0,pick:null,ask:'',back:false,said:'',t0:null,raf:0,pan:0,home:null,wall:null,seen:{},pointers:new Map(),pinch:null};
   for(const t of HOW_EVENTS)addEventListener(t,howGate,true);
   addEventListener('resize',howResize);
-  howIntro();howFrame();
+  document.body.classList.add('howOn');edgeSync();howIntro();howFrame();
 }
 function howStop(){
-  const h=howSt;if(!h)return;howSt=null;cancelAnimationFrame(h.raf);
+  const h=howSt;if(!h)return;howSt=null;document.body.classList.remove('howOn');cancelAnimationFrame(h.raf);cancelAnimationFrame(h.pan);edgeSync();
   for(const t of HOW_EVENTS)removeEventListener(t,howGate,true);
   removeEventListener('resize',howResize);
   const w=h.was,unchanged=!aperOn()&&S.sym===w.sym&&S.count===w.count;

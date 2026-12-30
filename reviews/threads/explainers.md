@@ -21,10 +21,10 @@ Rules: build `src/` then `python build.py`, commit `index.html` with it; commit 
 
 Done looks like: a branch with the jobs committed, your parts passing, and a final report in plain words: what the owner will see, exact steps to try it, numbers, what is not tested, what is weak, and any choice that is the owner's.
 
-## Paused 2026-12-30: what is left
-Done and committed: job 1 (`reviews/20-one-plan.md`), job 2 (cards, mirror card, "Why?"), job 3 (arrows) except its timing. Job 4 is a work-in-progress commit: it builds and the page starts without errors, nothing more has been looked at.
-1. "Moved how?" (`43-moved-how.js`, plan `reviews/20-moved-how-plan.md`): the builder was stopped before its report. Read its changes (also the line in `41-tour.js`, not in the plan), run its check part, look at the pictures, time its frames.
-2. Run again on a quieter computer: check part `first-time tour` (page crashes and time-outs under full load; the untouched starting commit failed there too, so not known to be ours), then `phase 20b`, `explainers`, `command`, `further reading`.
-3. Drag timing old against new, with nothing else running: `tests/bench_real.py gpu`, p95 under 16 ms. Not measured yet.
-4. Job 5: two fresh testers (a 12-year-old, a classroom assistant), then one fix pass.
-5. For the main session: README's Penrose line in Further reading should get the same de Bruijn sentence as `page.html`. The disc keeps one arrow (the second was wrong for 30 of 150 presses). Tabs that flash on mirror sides are older; left.
+## Finished 2026-12-30, except one timing
+All five jobs are done; de Bruijn's two papers were read and he is credited under "builds on" (page and README). Left for the main session:
+1. Drag timing old against new with nothing else running: `tests/bench_real.py gpu`, p95 under 16 ms. The computer stayed at 100% here, so it was not measured.
+2. Seen by the testers, older than this phase or outside it: the heading and X of the Repeat window scroll away; opening the Two tiles tab at once changes
+   the design (kept, but the way back is easy to miss); on Curved > Ball the top of the ball sits under the bars; little tabs flash while a mirror side is pushed;
+   no "?" in the phones' top bar (it is in the menu).
+3. The disc keeps one arrow (a second one was wrong for 30 of 150 presses).

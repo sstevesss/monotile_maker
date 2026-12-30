@@ -48,9 +48,9 @@ function exWords(kind){
     more:map+(slides?'<p>Here every copy is slid, never turned or flipped. Mathematicians call a slide a translation. With other kinds of repeat the bite can come out on another side, or further along the same one.</p>':
       '<p>Where the bite comes out depends on the kind of repeat: on another side, or further along the same one, and perhaps turned or flipped.</p>')};}
   if(kind==='mirror')return {tab:'Mirror sides',q:'Why won’t this side move?',
-    say:'This side is on a mirror, so it stays straight. Push a bump out, and its reflection pushes one back at the same spot. Two tiles cannot both have it.',
+    say:'This side is on a mirror, so it stays straight. Push a bump out, and its reflection pushes one back at the same spot. That spot cannot belong to both tiles.',
     go:locked?paint:exBites()?'Push a side that is not on a mirror. That one can move.':'Push the top instead. That one can move.',
-    more:'<p>Mathematicians call a mirror move a reflection. The mirror sides carry a small M while a sculpting tool is in hand.'+(locked?' Here every side is on a mirror, so the whole shape is fixed.':'')+'</p>'};
+    more:'<p>Mathematicians call a mirror move a reflection. With Push in hand, point at your tile: every mirror side shows a small M.'+(locked?' Here every side is on a mirror, so the whole shape is fixed.':'')+'</p>'};
   if(kind==='turn'){const n=exTurns(),[part,many]=EX_NUM[n]||EX_NUM[2];return {tab:'The dots',q:`Why is there a ${n} on this dot?`,
     say:`The whole wall can turn around this dot. Give it a ${part} turn and every tile lands exactly on a tile. ${many} of those bring you home.`,
     go:locked?paint:'Push an edge near a numbered dot, and watch it change all the way round.',
@@ -63,9 +63,9 @@ function exWords(kind){
     go:'Look at a floor, a scarf or a brick wall. Can you find one with a turn in it?',
     more:'<p>Evgraf Fedorov proved it in 1891. The Repeat menu has more than 17 cards: some use the same rule with another starting shape, and strips and never-repeating patterns are different families.</p><p>A card names the rule you start from. The finished wall can have more: plain squares made with Slides only can also be turned and mirrored.</p><p><a href="https://en.wikipedia.org/wiki/Wallpaper_group" target="_blank" rel="noopener" title="Opens Wikipedia in a new tab">The 17 kinds of repeat</a></p>'};
   if(kind==='never')return {tab:'Never repeats',q:'It is all the same few shapes. How can it never repeat?',
-    say:'Lay a copy on top and slide it. At some spots many tiles match (the coloured ones). The whole pattern never does, wherever you slide it. Mathematicians proved it.',
+    say:'Lay a copy on top and slide it. At a good spot, many tiles match (the coloured ones). The whole pattern never does, wherever else you slide it. Mathematicians proved it.',
     go:'Pick two patches that look alike and face the same way. Follow them outwards until they differ.',
-    more:'<p>The picture shows two diamonds found by Roger Penrose in the 1970s, with a rule about which edges may touch. In 2023 four people found one shape that does it alone, if some copies may be flipped over: the hat. Its relative, the spectre, needs no flipping.</p><p>N. G. de Bruijn showed in 1981 that five sets of parallel lines give this pattern, and why it can never repeat. Our picture is made his way.</p><p><a href="https://cs.uwaterloo.ca/~csk/hat/" target="_blank" rel="noopener" title="Opens the authors’ page in a new tab">The hat</a>, <a href="https://en.wikipedia.org/wiki/Penrose_tiling" target="_blank" rel="noopener" title="Opens Wikipedia in a new tab">Penrose tilings</a>, <a href="https://doi.org/10.1016/1385-7258(81)90016-0" target="_blank" rel="noopener" title="Opens the paper’s page in a new tab. It is written for mathematicians">de Bruijn’s paper</a></p>'};
+    more:'<p>The picture shows two diamonds found by Roger Penrose in the 1970s, with a rule about which edges may touch. In 2023 four people found one shape that does it alone, if some copies may be flipped over: the hat. Its relative, the spectre, needs no flipping.</p><p>N. G. de Bruijn showed in 1981 that five sets of parallel lines give this pattern, which is another way to see why it never repeats. Our picture is made his way.</p><p><a href="https://cs.uwaterloo.ca/~csk/hat/" target="_blank" rel="noopener" title="Opens the authors’ page in a new tab">The hat</a>, <a href="https://en.wikipedia.org/wiki/Penrose_tiling" target="_blank" rel="noopener" title="Opens Wikipedia in a new tab">Penrose tilings</a>, <a href="https://doi.org/10.1016/1385-7258(81)90016-0" target="_blank" rel="noopener" title="Opens the paper’s page in a new tab. It is written for mathematicians">de Bruijn’s paper</a></p>'};
   return {tab:'The ball',q:'Why do the tiles shrink near the top of the ball?',
     say:'A flat sheet cannot wrap a ball without stretching or shrinking somewhere. Here every corner keeps its angle, so the tiles have to change size.',
     go:'Drag beside the ball to turn it, and look down on the top. The bottom does the same.',
@@ -157,9 +157,12 @@ const exEyeOn=(x,map,c,r)=>{x.fillStyle='#fff';exRound(x,map,c,r);x.fill();x.lin
 // white, a little darker while a flipping tile stands on its side (k: 1 flat, 0 on its side)
 const exShade=k=>{const v=Math.round(215+40*(k===undefined?1:k));return `rgb(${v},${v},${v-4})`;};
 const exStroke=(x,pts,glow=1)=>{x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineCap=x.lineJoin='round';x.lineWidth=7;x.strokeStyle=EX_INK;x.stroke();x.lineWidth=3.5;x.strokeStyle=glow<1?`rgba(255,210,63,${glow})`:'#ffd23f';x.stroke();};
+// the slide of a flip-slide: an arrow along its line (a mirror's line has none), for the lattice point c moved by g
+function exAlong(x,M,g,c,[at,e]){const on=q=>{const p=P(M,...q),k=(p[0]-at[0])*e[0]+(p[1]-at[1])*e[1];return [at[0]+e[0]*k,at[1]+e[1]*k];};drawArrow(x,on(c),on(ap(g,...c)));}
 // a side on a mirror: a bump out of the tile, its reflection pushed back at the same spot, and neither can be
 function exMirror(w,h,dpr){
-  let best=null,bl=0;for(const side of exMirrors()){const p=side.loop.raw,a=p[side.idx[0]],b=p[side.idx[side.idx.length-1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>bl){bl=l;best={side,a,b};}}
+  // (the side that was pushed, when "Why?" asked; else the longest)
+  const o=exSt.near;let best=null,bl=-Infinity;for(const side of exMirrors()){const p=side.loop.raw,a=p[side.idx[0]],b=p[side.idx[side.idx.length-1]],l=!o?Math.hypot(b[0]-a[0],b[1]-a[1]):-Math.hypot((a[0]+b[0])/2-o[0],(a[1]+b[1])/2-o[1]);if(l>bl){bl=l;best={side,a,b};}}
   if(!best)return null;
   const {side,a,b}=best,m=[(a[0]+b[0])/2,(a[1]+b[1])/2],M=exPlace(m,w,h,2.1),wall=exWall(M,w,h,dpr,0),A=P(M,...a),B=P(M,...b),c=P(M,...exMiddle(side.s)),L=Math.hypot(B[0]-A[0],B[1]-A[1]),e=[(B[0]-A[0])/L,(B[1]-A[1])/L];
   let n=[-e[1],e[0]];if((c[0]-A[0])*n[0]+(c[1]-A[1])*n[1]>0)n=[-n[0],-n[1]];   // (out of the tile)
@@ -199,7 +202,7 @@ function exOwn(kind,w,h,dpr){
   const one=exSh()[0].map(l=>l.pts.map(p=>P(M,...p))),c=P(M,...f.c),r=Math.max(4,M.s*Math.sqrt(G.K/S.count)*.08),eye=[c[0]+r*1.6,c[1]-r*1.2];
   return {still:3,g:f.g,M,draw(x,t){t%=5;const go=exSeg(t,.6,3),al=1-exSeg(t,4.3,4.8),map=exMotion(M,f.g,go,c);x.drawImage(wall,0,0,w,h);
     const [at,e]=map.axis,L=w+h,mid=(c[0]-at[0])*e[0]+(c[1]-at[1])*e[1];x.beginPath();x.moveTo(at[0]+e[0]*(mid-L),at[1]+e[1]*(mid-L));x.lineTo(at[0]+e[0]*(mid+L),at[1]+e[1]*(mid+L));
-    x.lineWidth=4;x.strokeStyle=EX_INK;x.stroke();x.setLineDash([9,7]);x.lineWidth=2;x.strokeStyle='#fff';x.stroke();x.setLineDash([]);
+    x.lineWidth=4;x.strokeStyle=EX_INK;x.stroke();x.setLineDash([9,7]);x.lineWidth=2;x.strokeStyle='#fff';x.stroke();x.setLineDash([]);exAlong(x,M,f.g,f.c,[at,e]);
     x.save();x.globalAlpha=al*.9;x.beginPath();one.forEach(l=>exPath(x,l.map(p=>map(...p))));x.fillStyle=exShade(map.side);x.fill('evenodd');x.globalAlpha=al;x.lineWidth=2.5;x.strokeStyle=EX_INK;x.stroke();
     exEyeOn(x,map,eye,r);x.fillStyle=EX_INK;exRound(x,map,c,r*.45);x.fill();x.restore();}};
 }
@@ -324,10 +327,10 @@ function exWatch(){
   if(exSt.sig!==exSig()){exShow(exSt.kind==='k17'&&!aperOn()?'k17':explainFor());return;}
   if(!exSt.play)exPaint();else if(exShapes&&shapes()!==exShapes)exPaint();
 }
-function explainOpen(kind,from){
+function explainOpen(kind,from,near){
   if(tour)return;
   popsClose();if(phone()&&!folded())fold(true);
-  exSt.from=from||null;exSt.on=true;$('explainCard').hidden=false;exShow(kind||explainFor());
+  exSt.from=from||null;exSt.near=near||null;exSt.on=true;$('explainCard').hidden=false;exShow(kind||explainFor());
   clearInterval(exSt.timer);exSt.timer=setInterval(exWatch,250);
   $('explainCard').scrollTop=0;$('explainCard').focus({preventScroll:true});
 }

@@ -134,10 +134,11 @@ function wouldPush(d,dx,dy){
 }
 const MIRROR_SAY='This side is on a mirror, so it stays straight.';
 // a small Why? beside the message on screen: opens the card (42) that tells it with a picture. Goes when the message goes
-function sayWhy(kind){
+// (at: where the push began, on the screen: the card then shows that side, on the tile it belongs to)
+function sayWhy(kind,at){
   if(!$('explainOn').checked)return;
   const b=document.createElement('button');b.className='sayWhy';b.textContent='Why?';b.title='A small card with a moving picture of why';
-  b.onclick=()=>{say('');explainOpen(kind);};$('status').append(b);
+  b.onclick=()=>{const g=at&&!spiralOn()?toGrid(...at):null,o=g&&ownerAtIn(...g);say('');explainOpen(kind,null,o&&o.s!==AIR?ap(inv(o.t),...g):null);};$('status').append(b);
 }
 // Why a push moved nothing: only what is certain
 function whyStill(d,i,up){
@@ -161,7 +162,7 @@ function pushSays(d,up,told,moved){
   const i=d.info;if(!i||tour||told||d.saidMin||d.saidStrip||isLocked())return;
   if(!moved){
     if(d.kind!=='push'||Math.hypot(up[0]-i.at[0],up[1]-i.at[1])<8)return;
-    const why=whyStill(d,i,up);say(why);if(why.startsWith(MIRROR_SAY))sayWhy('mirror');return;
+    const why=whyStill(d,i,up);say(why);if(why.startsWith(MIRROR_SAY))sayWhy('mirror',i.at);return;
   }
   const key=S.sym+'|'+S.count;
   // (a strip's free top and bottom have no partner and change the tile's size: nothing is said there)

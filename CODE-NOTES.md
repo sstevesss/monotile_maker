@@ -1305,5 +1305,9 @@ A press **on** the solid uses the tool in hand; beside it, the Pan tool or two f
   the roomiest inside spot (`howHome`, kept per `shapes()` and view angle), so a copy's R is `ap(g, point)`. All Rs are one Path2D per view.
 - Presses on the canvas are taken by window capture listeners (`howGate`) that stop them: tap picks (`ownerAtIn`), drag pans, two fingers zoom
   (our own pinch: the canvas never sees the first finger, so no stroke can be left behind). The wheel is left to the canvas.
+- After two testers (2026-12-30; about 47 rounds, no wrong answer): a picked copy under the card or a bar slides into the open (`howShow`, 0.3 s; a press
+  stops it); after an answer the true move has the blue plate (`.was`), a different guess only an edge; the tool's settings bar (`body.howOn`) and the
+  phones' edge sliders (`edgeWhat`, 37) are away; a flip-slide's line has an arrow along it (`exAlong`, 42), a mirror's has none; with more shapes the
+  card says when "your tile" changes. "Why?" after a push shows the side that was pushed (`exSt.near`).
 - `howKind(g)` is the answer. `howFits(s,g)` also finds moves that only fit the outline: `howSelf` (turns and flips of the outline onto itself,
   tolerance 0.35 lattice units) composed with `g`.
