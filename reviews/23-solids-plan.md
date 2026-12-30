@@ -65,13 +65,23 @@ Step 1 needs nothing from phase 22. Step 3 and the bauble share the sheet maker:
 ## Left out on purpose (the owner keeps the novel ideas for when they are home)
 - One creature that folds into a solid ("New ideas chained from the research", idea 4): joins at step 3, as the net's outline.
 - A round ball with the solids' symmetry and no pinched poles (R4b, L4): the same corners and colours, another map from face to ball.
-- A dodecahedron without bent lines (an angle-keeping wedge), and a dodecahedron or octahedron from quarter-turn patterns (Thomas and Hann, 2008, project them from a cube). Not tried.
+- A dodecahedron without bent lines (an angle-keeping wedge), and a dodecahedron or octahedron from quarter-turn patterns (Thomas and Hann, 2008, project them from a cube; list under Sources). Not tried.
 
 ## Sources
 - B. G. Thomas and M. A. Hann, "Fundamental Principles Governing the Patterning of Polyhedra", IASDR, Hong Kong (year still to confirm). Link in ROADMAP phase 23. Which kinds fit which solid. Our check agrees for the first four solids and adds the stretched tetrahedra.
 - B. G. Thomas and M. A. Hann, "Patterning by Projection: Tiling the Dodecahedron and other Solids", Bridges 2008, pages 101 to 108, https://archive.bridgesmathart.org/2008/bridges2008-101.html . Their second way, from an icosahedron inside, is the dodecahedron here.
-  Known through a web summary only, since the cloud machine cannot open the file: read it whole before crediting it as "builds on".
-- They cite D. Schattschneider and W. Walker, "M.C. Escher Kaleidocycles", for the Cairo pentagon way. Book, not opened.
+  Read whole on 2026-12-30 (the owner's copy), so credited as "builds on". The same: an icosahedron inside with its corners at the middles of the pentagons, its pattern carried outwards, for sixth-turn patterns (p6, p6mm).
+  Ours differs in one thing: they say "projected outwards" and give no formula; `solidMesh` stretches each of the ten triangles of a pentagon evenly. Corners, middles and edges land where a projection from the middle of the solid puts them; between those, distances differ a little.
+  Their table for the other solids agrees with ours; the stretched tetrahedra from quarter turns are our addition. They credit the idea of projecting (from a cube) to Schattschneider and Walker.
+- They cite D. Schattschneider and W. Walker, "M.C. Escher Kaleidocycles", for the Cairo pentagon way (3rd ed., Tarquin, 1982, pages 26-27). Book, not opened.
+- Worth having later, from the 2008 paper (none tried):
+  1. Octahedron from quarter-turn patterns (p4, p4mm, p4gm): the cube's pattern carried inwards. Pinwheels, Clover, Argyle and Water lilies would gain a solid.
+  2. Dodecahedron from quarter-turn patterns (p4, p4gm; not p4mm): outwards from a cube inside. Best with tiles near Cairo pentagons, one to a face.
+  3. Icosahedron from p4 and p4gm: by way of that dodecahedron, so projected twice and bent more.
+  4. Cube from third- and sixth-turn patterns (p3, p31m, p3m1, p6, p6mm): outwards from an octahedron inside. Leaves and Cogwheels on a cube.
+  5. A sixth solid, the cuboctahedron (8 triangles, 6 squares), from a patterned cube or octahedron; the truncated solids the same way.
+  6. A Cairo pentagon starter design.
+  1 and 4 look cheapest: the unfolding exists, only a mesh like the dodecahedron's is new. All bend the pattern at places inside a face.
 - No code came from anywhere.
 
 ## Not tested
