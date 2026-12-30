@@ -24,6 +24,10 @@ Local `main` = live `origin/main` (`724e0ba`, Solid view) + phase 20b step 1 (ar
 - Papers: all nine the owner fetched are in `research articles/`. Read: de Bruijn I and II, Thomas and Hann, Chang and others. Still to read: Thimbleby (check the hidden 3D pictures), then Frisken, Milenkovic, Chen and Weber, Sederberg.
 - Never `git reset --hard`, `git clean` or force-push to get in line. `research articles/` stays on this computer and is never committed.
 
+## In hand (2026-12-31)
+- **Cut-out tiles (phase 20 step 4a): built on branch `cut-out-sheet`, not pushed; waiting for the owner to try it.** Share, Cut-out tiles: a two-page PDF. Plan `reviews/20d-cut-out-sheet-plan.md`, CODE-NOTES "Phase 20 step 4a". Picky look and one fix pass done; full checks on `fe08b77`: 3,182 passed, 533 s (after it one wording change, own part run). It also puts right words that are live now: the "?" show says "slide the other way" for slides that are not opposite.
+  Weak: painted sheets use one colouring only (all Cats orange); arrows cross small cats on exact shapes; nothing printed or cut out; painted exact shapes not checked place by place.
+
 ## Where things stand
 - **Everything is on `main` and live** on GitHub Pages, R4a included (pushed 2026-12-23).
 - **Live this weekend:** photos in tiles; the **Curved** view (one centre, two centres, rings, ball, Circle Limit disc); **Further reading**; **strips, step 1** (Hop and Step, with a free top and bottom).

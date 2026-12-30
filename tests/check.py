@@ -14975,7 +14975,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     for what in ("Cats", "Pinwheels", "sym:pgg", "sym:pg", "Water lilies", "sym:p31m", "sym:p6m", "Suns", "sym:x4612", "sym:p111"):
         _design(what)
         r = page.evaluate(_moves)
-        said = [f"Page 2 has {r['places']} places. Print page 1 {'twice' if r['n'] == 2 else str(r['n']) + ' times'} to fill it."] if r["n"] > 1 else []
+        said = [f"Page 2 has {r['places']} places. Print page 1 {dict(zip(range(2, 7), ['twice', 'three times', 'four times', 'five times', 'six times'])).get(r['n'], str(r['n']) + ' times')} to fill it."] if r["n"] > 1 else []
         check(f"cut-out tiles, {what}: at most three moves ({', '.join(r['words'])}), turn and slide words true to the maps, one dot at most, flip lines under the thick outlines and cats, a small arrow over the line for flip then slide",
               0 < len(r["words"]) <= 3 and r["bad"] == [] and r["turns"] <= 1 and r["dots"] == r["turns"] and r["hop"] and (what == "sym:x4612" or r["over"] == 0), r)
         check(f"cut-out tiles, {what}: {r['places']} places, page 1 printed {r['n']} times fills every sort, one fewer does not, and page 1 says so", r["enough"] and r["least"] and r["line"] == said, r)

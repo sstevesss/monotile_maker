@@ -229,6 +229,7 @@ teacher's point of view: `reviews/R1-experience.md` (the teacher's parts) and `r
   what the spiral, the ball and the disc do to the pattern (and why a flat map of a ball must stretch), how a Magic Eye picture works.
 - **20c, small challenges (M)**: "Make a tile with a quarter turn", "Find every turning point", "Which kind of repeat is this?", "Can you make two tiles that fit?". The app can check most answers itself. Hints before answers, no scores against other people.
 - **20d, for the teacher (M)**: a link that opens one set task with nothing else in the way (the `#class` idea from R1), a way to hand work in (a named link or file), printable sheets (colouring page, cut-out tiles, answers), and a one-page guide with lesson ideas.
+  - **Cut-out tiles, the printable sheet: built 2026-12-31, not pushed**, waiting for the owner to try it (`reviews/20d-cut-out-sheet-plan.md`). The dares wait: too like "Moved how?", which the owner found dull.
 - Rules: no accounts and nothing collected about pupils; works on slow laptops, tablets and by keyboard; readable words, with the proper maths word beside the plain one; every fact checked against a source; explainers can be switched off and never interrupt drawing.
 - Best tried with one real teacher or class before 20c and 20d are finished.
 

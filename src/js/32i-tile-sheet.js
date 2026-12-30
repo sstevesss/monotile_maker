@@ -288,7 +288,7 @@ function tsPrints(pieces,places){
   const count=list=>list.reduce((m,p)=>m.set(p.rep*2+p.flip,(m.get(p.rep*2+p.flip)||0)+1),new Map()),have=count(pieces);
   return Math.max(1,...[...count(places)].map(([k,n])=>Math.ceil(n/have.get(k))));
 }
-const tsMore=q=>q.prints>1?`Page 2 has ${q.places.length} places. Print page 1 ${q.prints===2?'twice':q.prints+' times'} to fill it.`:'';
+const tsMore=q=>q.prints>1?`Page 2 has ${q.places.length} places. Print page 1 ${['','','twice','three times','four times','five times','six times'][q.prints]||q.prints+' times'} to fill it.`:'';
 function tsFirst(q,paint){
   const M=PS_MARGIN,x=M+1,items=[{k:'text',x,y:M+4,t:'Name',size:5,at:'start',bold:true},tsLine([[x+15,M+6],[Math.min(q.W-M,x+110),M+6]],0.3)];
   const lines=[paint?'Cut round each tile. Then lay them on page 2, matching the picture.':'Colour them if you like. Cut round each tile. Then lay them on page 2, cat on cat.'];
