@@ -16921,7 +16921,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         const ok=slid?words==='slide':flipped?words===(twice?'flip':'flip,slide'):words==='turn'||words==='slide,turn';
         if(!ok)bad.push([g,words]);
         const u=showPose(mv,.6);st.t=b.t0+b.d*.5;draw(true);showSay();const said=$('showWords').textContent;
-        if(said!==mv.legs.map(l=>l.type).join(', then ')||$('showWords').querySelectorAll('b').length!==1)bad.push(['words',said,words]);}
+        if(said!==mv.legs.map(l=>l.type+(b.other?' the other way':'')).join(', then ')||$('showWords').querySelectorAll('b').length!==1)bad.push(['words',said,words]);}
       const beats=st.plan.beats.length,total=st.plan.total,copies=st.plan.beats.length+st.plan.flights.length+st.plan.ripple.length,all=showCopies(M,o).length;
       st.t=0;st.last=null;st.paused=false;let now=0;while(showSt===st&&st.playing&&now<20000){showTick(now);now+=50;}
       const done=st.done,took=(now-50)/1000,pill=!$('showAgain').hidden&&!$('showWhy').hidden&&$('showWords').textContent;showStop();
@@ -16936,7 +16936,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         page.evaluate("s=>{showStop();if(/^p(111|1a1|1m1|112|2mg|11m|2mm)$/.test(s))symChange(s,1);else pickRepeat(s);}", sym)
         page.wait_for_timeout(60)
         r = page.evaluate(HOW)
-        if not r or r["bad"] or r["off"] > .01 or not r["done"] or not 7 <= r["total"] <= 11 or not 7 <= r["took"] <= 11.1 or r["beats"] < 1 or r["beats"] > 5 or r["copies"] != r["all"] or r["pill"] != "...and so on, for ever.":
+        if not r or r["bad"] or r["off"] > .01 or not r["done"] or not 5.5 <= r["total"] <= 11 or not 5.5 <= r["took"] <= 11.1 or r["beats"] < 1 or r["beats"] > 5 or r["copies"] != r["all"] or r["pill"] != "...and so on, for ever.":
             failed.append([sym, r])
         else:
             worst, short, long_ = max(worst, r["off"]), min(short, r["total"]), max(long_, r["total"])
@@ -16966,13 +16966,42 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.click("#explainBtn")
     page.wait_for_timeout(900)
     got = page.evaluate("[showSt.moved,showOwn(screen()).size,showSt.plan.beats.every(b=>{const c=showCopies(screen(),showOwn(screen())).find(c=>same(c.g,b.g));return c&&showIn(c.box,showFree())})]")
+    VIEW = "[val('zoom'),panX,panY]"
+    shown = page.evaluate(VIEW)
     page.evaluate("showSeek(99)")
-    page.wait_for_timeout(700)
-    after = page.evaluate(KEEPS)
-    check("a tile too big to show is made 60 to 220 px with the places it goes in the open, and the view comes back at the end", got[0] and 60 <= got[1] <= 221 and got[2] and after == was, (got, after == was))
-    page.evaluate("showStop()")
     page.wait_for_timeout(900)
-    check("and the saved copy is as it was", page.evaluate(SAVE) == saved)
+    check("a tile too big to show is made 60 to 220 px with the places it goes in the open, and that view is held while the finished pill is up", got[0] and 60 <= got[1] <= 221 and got[2] and page.evaluate(VIEW) == shown and page.evaluate("showSt.done"), (got, shown, page.evaluate(VIEW)))
+    page.click("#showClose")
+    page.wait_for_timeout(120)
+    mid = page.evaluate(VIEW)
+    page.wait_for_timeout(900)
+    check("the cross slides the view back to where it was, and the saved copy is as it was", mid != shown and page.evaluate(KEEPS) == was and page.evaluate(SAVE) == saved, (mid, page.evaluate(VIEW)))
+    for name, close in (("Esc", lambda: page.keyboard.press("Escape")), ("?", lambda: page.click("#explainBtn")), ("Why?", lambda: page.click("#showWhy"))):
+        page.click("#explainBtn")
+        page.evaluate("showSeek(99)")
+        close()
+        page.wait_for_timeout(900)
+        check(f"{name} on the finished pill brings the view back", page.evaluate(KEEPS) == was, page.evaluate(VIEW))
+        page.evaluate("explainClose(false)")
+    # the person's own zoom and pan are never taken back
+    for when in ("during", "after"):
+        page.evaluate("()=>{setSlider('zoom',260);panX=40;panY=-30}")
+        page.click("#explainBtn")
+        page.wait_for_timeout(900)
+        if when == "after":
+            page.evaluate("showSeek(99)")
+        page.mouse.move(600, 420)
+        page.mouse.wheel(0, 200)
+        page.wait_for_timeout(150)
+        page.mouse.down(button="middle")
+        page.mouse.move(660, 450, steps=4)
+        page.mouse.up(button="middle")
+        page.wait_for_timeout(150)
+        theirs = page.evaluate(VIEW)
+        on = page.evaluate("!!showSt")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(900)
+        check(f"wheel and middle drag {when} the show move the view without ending it, and that view is kept", on and theirs[0] != 260 and page.evaluate(VIEW) == theirs and page.evaluate("!showSt&&!drag"), (on, theirs, page.evaluate(VIEW)))
     # ways to end it
     page.evaluate("()=>{showStop();pickRepeat('p4');setSlider('zoom',100);panX=panY=0}")
     page.evaluate(PUSH)
@@ -16983,25 +17012,36 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.click("#explainBtn")
     page.click("#explainBtn")
     check("pressing ? during it ends it", page.evaluate("!showSt&&$('showPill').hidden"))
+    STATE = "JSON.stringify([S.s,S.h,S.art.length,past.length])"
+    def stroke():
+        page.mouse.move(560, 420)
+        page.mouse.down()
+        for i in range(1, 7):
+            page.mouse.move(560 + 15 * i, 420 + 9 * i)
+        page.mouse.up()
+        page.wait_for_timeout(150)
     for name, setup in (("Push", "setTool('push')"), ("Pencil", "setTool('paint');setPaintTool('pencil')")):
-        for when in ("during", "after"):
-            page.evaluate(f"()=>{{showStop();{setup};showStart()}}")
-            page.wait_for_timeout(200)
-            if when == "after":
-                page.evaluate("showSeek(99)")
-                page.wait_for_timeout(200)
-            was = page.evaluate("JSON.stringify([S.s,S.h,S.art.length,past.length])")
-            page.mouse.move(560, 420)
-            page.mouse.down()
-            for i in range(1, 7):
-                page.mouse.move(560 + 15 * i, 420 + 9 * i)
-            page.mouse.up()
-            page.wait_for_timeout(150)
-            check(f"a press on the drawing {when} the show, with {name} in hand, ends it and draws, pushes and selects nothing", page.evaluate("JSON.stringify([S.s,S.h,S.art.length,past.length])") == was and page.evaluate("!showSt&&!drag&&!sel"))
-    page.mouse.move(600, 430)
-    page.mouse.down()
-    page.mouse.move(660, 450, steps=5)
-    page.mouse.up()
+        page.evaluate(f"()=>{{showStop();{setup};showStart()}}")
+        page.wait_for_timeout(200)
+        was = page.evaluate(STATE)
+        stroke()
+        check(f"a press on the drawing during the show, with {name} in hand, ends it and draws, pushes and selects nothing", page.evaluate(STATE) == was and page.evaluate("!showSt&&!drag&&!sel"))
+        page.evaluate("()=>{setSlider('zoom',260);panX=40;panY=-30;showStart()}")
+        page.wait_for_timeout(900)
+        page.evaluate("showSeek(99)")
+        page.wait_for_timeout(200)
+        was, view = page.evaluate(STATE), page.evaluate("[val('zoom'),panX,panY]")
+        stroke()
+        page.wait_for_timeout(700)
+        check(f"the first press after it has finished closes the pill and works as usual ({name}), in the view on screen", page.evaluate(STATE) != was and page.evaluate("!showSt&&$('showPill').hidden") and page.evaluate("[val('zoom'),panX,panY]") == view, (view, page.evaluate("[val('zoom'),panX,panY]")))
+        page.evaluate("()=>{undo();setSlider('zoom',100);panX=panY=0}")
+    page.evaluate("()=>{setTool('push');setView(true);showStart()}")
+    page.evaluate("showSeek(99)")
+    was = page.evaluate(STATE)
+    stroke()
+    check("with One tile view behind it, the first press after only closes it, and the view is put back", page.evaluate(STATE) == was and page.evaluate("!showSt&&single"))
+    page.evaluate("()=>{setView(false);setTool('paint');setPaintTool('pencil')}")
+    stroke()
     check("the next press works as ever", page.evaluate("S.art.length") > 0)
     page.evaluate("showStart()")
     page.mouse.click(600, 430)
@@ -17039,12 +17079,15 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         flat = page.evaluate("!single&&!spiral.on&&!$('morph').checked")
         page.evaluate("showSeek(99)")
         page.wait_for_timeout(300)
+        held = page.evaluate("!single&&!spiral.on&&!$('morph').checked")
+        page.click("#showClose")
+        page.wait_for_timeout(900)
         back = page.evaluate(test)
-        page.evaluate("showStop()")
-        check(f"{name}: flat and whole while it plays, then as it was", flat and back and page.evaluate(KEEPS) == was, (flat, back, page.evaluate(KEEPS), was))
+        check(f"{name}: flat and whole while it plays and while the pill is up, then as it was", flat and held and back and page.evaluate(KEEPS) == was, (flat, back, page.evaluate(KEEPS), was))
         page.click("#explainBtn")
         page.wait_for_timeout(200)
         page.keyboard.press("Escape")
+        page.wait_for_timeout(900)
         check(f"{name}: also put back when ended early", page.evaluate(KEEPS) == was, page.evaluate(KEEPS))
     page.evaluate("()=>{spiralSet(false);setView(false);$('morph').checked=false;pickRepeat('p4')}")
     page.click("#explainBtn")
@@ -17069,6 +17112,37 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("never-repeating tiles open the card at once, without Show me", got == [False, "never", True], got)
     page.evaluate("()=>{explainClose(false);aper.leave()}")
     page.wait_for_timeout(300)
+    # the quick part: never more than one copy lying over more than half of the home tile; the home outline black to the end
+    bad, worst = [], 0
+    for sym in ("p1", "p4", "pg", "pmm", "p6", "p4g", "p6m", "p111"):
+        page.evaluate("s=>{showStop();explainClose(false);if(s==='p111')symChange(s,1);else pickRepeat(s);setSlider('zoom',100);panX=panY=0;draw()}", sym)
+        page.evaluate(PUSH)
+        r = page.evaluate("""()=>{showStart();showSeek(.7);const o=showSt.geo.o,x=document.createElement('canvas').getContext('2d'),{l,r,t,b}=o.box,home=pathOf(o.loops),pts=[];
+          for(let i=0;i<24;i++)for(let j=0;j<24;j++){const q=[l+(i+.5)*(r-l)/24,t+(j+.5)*(b-t)/24];if(x.isPointInPath(home,...q,'evenodd'))pts.push(q);}
+          let most=0,all=0;const P_=showSt.plan;for(let s=P_.quickAt-.1;s<P_.total;s+=1/60){let over=0,n=0;for(const f of P_.flights){const u=(s-f.t0)/f.d;if(u<=0||s>=f.t0+f.d*.86+.04)continue;
+              const mv=showMove(f.g),p=showFlightPose(mv,u),path=pathOf(o.loops.map(lp=>lp.map(v=>showAt(mv,p.i,p.f,v[0],v[1]))));n++;if(pts.filter(q=>x.isPointInPath(path,...q,'evenodd')).length>pts.length/2)over++;}most=Math.max(most,over);all=Math.max(all,n);}
+          const k=P_.flights.length;showStop();return {k,most,all};}""")
+        worst = max(worst, r["all"])
+        if r["most"] > 1 or r["k"] > 4:
+            bad.append([sym, r])
+    check(f"the quick part: at most four copies, never more than one of them over more than half of the home tile (at most {worst} in the air at once)", not bad, bad)
+    page.evaluate("()=>{showStop();pickRepeat('p1');setSlider('zoom',100);panX=panY=0}")
+    page.evaluate(PUSH)
+    page.evaluate("showStart()")
+    got = page.evaluate("()=>{showSeek(.7);return showSt.plan.beats.map(b=>[b.d,b.other])}")
+    second = page.evaluate("()=>{const b=showSt.plan.beats[1];showSeek(b.t0+b.d*.5);return $('showWords').textContent}")
+    check("Slides only: the second slide is quicker (1.0 s) and said to go the other way", len(got) == 2 and got[1][0] == 1 and got[0][0] > 1.2 and got[1][1] and second == "slide the other way", (got, second))
+    page.evaluate("showStop()")
+    for sym in ("p1", "p4"):
+        page.evaluate("s=>{showStop();pickRepeat(s);setSlider('zoom',100);panX=panY=0;draw()}", sym)
+        page.evaluate(PUSH)
+        page.evaluate("showStart()")
+        dark = page.evaluate("""()=>{showSeek(.7);const o=showSt.geo.o,dpr=devicePixelRatio||1,T=showSt.plan.total;
+          const at=o.loops[0].filter((v,i)=>!(i%Math.max(1,o.loops[0].length>>4)));
+          const lum=()=>at.map(v=>{const d=ctx.getImageData(Math.round(v[0]*dpr),Math.round(v[1]*dpr),1,1).data;return d[0]+d[1]+d[2];});
+          let worst=0;const see=()=>{worst=Math.max(worst,lum().sort((a,b)=>a-b)[at.length>>1]);};
+          for(let t=T-1.2;t<T;t+=.02){showSeek(t);see();}showSeek(99);draw();see();showStop();return worst;}""")
+        check(f"{sym}: the home outline stays black from before the end to the ordinary picture (palest {dark} of 765)", dark < 200, dark)
     # less motion: no travel, the copies fade in one kind at a time with the same words
     page.emulate_media(reduced_motion="reduce")
     page.evaluate("()=>{pickRepeat('pg');setSlider('zoom',100);panX=panY=0}")
@@ -17096,10 +17170,17 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         PILL = """()=>{const q=$('showPill').getBoundingClientRect(),hit=['phoneBar','strip','sculptBar','paintBar','viewPill','undoPill','topLeft','topRight','paintTools'].filter(id=>{const e=$(id);if(!e||!e.getClientRects().length||getComputedStyle(e).visibility==='hidden')return false;const r=e.getBoundingClientRect();return r.width>0&&r.left<q.right-1&&r.right>q.left+1&&r.top<q.bottom-1&&r.bottom>q.top+1;});
           return {in:q.left>=0&&q.right<=innerWidth&&q.top>=0&&q.bottom<=innerHeight,hit,small:[...$('showPill').querySelectorAll('button')].filter(e=>e.offsetParent&&(e.getBoundingClientRect().height<43||!e.title)).length}}"""
         ph.wait_for_timeout(700)
+        BARS = "[...document.querySelectorAll('#sculptBar,#paintBar,#strip,#paintTools,#phoneBar')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>e.id)"
+        shown, size, bars, row = ph.evaluate(BARS), ph.evaluate("showOwn(screen()).size"), None, ph.evaluate("$('showPill').getBoundingClientRect().bottom")
         a = ph.evaluate(PILL)
         ph.evaluate("showSeek(99)")
         ph.wait_for_timeout(400)
         b = ph.evaluate(PILL)
+        bars = ph.evaluate(BARS)
+        if h <= 500:
+            check(f"{w} x {h}: the tool column and bars are away while it plays and back at the end, and the tile is at least 60 px ({size:.0f})", not shown and bars and size >= 60, (shown, bars, size))
+        else:
+            check(f"{w} x {h}: the pill takes its row at the start and stays in it", abs(ph.evaluate("$('showPill').getBoundingClientRect().bottom") - row) < 1, (row, ph.evaluate("$('showPill').getBoundingClientRect().bottom")))
         check(f"{w} x {h}: the pill is on screen and clear of the bars, playing and after, with 44 px buttons", all(r["in"] and not r["hit"] and not r["small"] for r in (a, b)), (a, b))
         ph.evaluate("showStop();showStart()")
         ph.wait_for_timeout(300)
@@ -17107,6 +17188,21 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         ph.touchscreen.tap(w // 2, h // 2)
         ph.wait_for_timeout(200)
         check(f"{w} x {h}: a tap ends it and changes nothing", ph.evaluate("!showSt") and ph.evaluate("JSON.stringify([S.s,S.h,past.length])") == was)
+        if w == 390:
+            ph.evaluate("showStop();setSlider('zoom',100);showStart()")
+            ph.wait_for_timeout(900)
+            was, z = ph.evaluate("JSON.stringify([S.s,S.h,past.length])"), ph.evaluate("val('zoom')")
+            cdp = ctx3.new_cdp_session(ph)
+            def touch(kind, pts):
+                cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i} for i, x, y in pts]})
+                ph.wait_for_timeout(40)
+            touch("touchStart", [(1, 150, 400)])
+            touch("touchStart", [(1, 150, 400), (2, 250, 400)])
+            for d in (20, 45, 70):
+                touch("touchMove", [(1, 150 - d, 400), (2, 250 + d, 400)])
+            touch("touchEnd", [])
+            ph.wait_for_timeout(200)
+            check("two fingers during the show zoom the view without ending it or changing the design", ph.evaluate("!!showSt&&!drag&&!pointers.size") and float(ph.evaluate("val('zoom')")) > float(z) and ph.evaluate("JSON.stringify([S.s,S.h,past.length])") == was, (z, ph.evaluate("val('zoom')"), ph.evaluate("!!showSt")))
         ctx3.close()
     page.set_viewport_size({"width": 1280, "height": 800})
     check("no errors in the browser console (show how)", not errors, errors[:3])

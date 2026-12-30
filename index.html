@@ -196,6 +196,7 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #exPic{position:relative;aspect-ratio:3/2;width:100%;background:#fff;border-radius:10px;overflow:hidden}#exCanvas{display:block;width:100%;height:100%}#exPlay{position:absolute;right:6px;bottom:6px;width:36px;height:36px;padding:0;border:0;border-radius:8px;background:#fffd;color:#20222a;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px #0004}#exPlay .ic{width:18px;height:18px}
 #explainCard h2{font-size:17px;line-height:1.25;margin:2px 0 0;text-wrap:balance}#explainCard p{margin:0}#exTry{color:var(--soft)}#exTry b{color:var(--ink)}#exMore summary{cursor:pointer;font-weight:600;color:var(--on);padding:4px 0}#exMoreText p+p{margin-top:8px}#exMoreText a{color:var(--on)}#exMoreText{padding-top:4px}
 #exFoot::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:18px;background:linear-gradient(transparent,var(--panel));pointer-events:none}#exMore{padding-bottom:12px}#exFoot{display:flex;gap:6px;align-items:flex-end;justify-content:space-between;position:sticky;bottom:0;background:var(--panel);padding:2px 0 12px}#exOthers{display:flex;flex-wrap:wrap;gap:6px}#exFoot button{border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--ink);padding:6px 10px;font:inherit;font-size:13px;white-space:nowrap}#exClose{font-weight:600}
+body.showLow :is(#sculptBar,#paintBar,#edgeBar,#paintTools,#strip,#phoneBar){visibility:hidden}
 #showPill{z-index:7;left:50%;bottom:12px;transform:translateX(-50%);gap:6px;padding:4px 6px 4px 16px;max-width:calc(100% - 16px);box-sizing:border-box;color:var(--ink);white-space:nowrap}#showWords{margin:0;font-size:17px;min-width:8em;text-align:center}#showWords b{font-weight:800;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px;text-decoration-color:var(--on)}#showPill button{min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--ink);font:inherit;font-size:14px;padding:0 10px;display:flex;align-items:center;justify-content:center}
 @media (pointer:coarse),(max-width:700px){#showPill button{min-width:44px;min-height:44px}}
 @media (min-width:701px){body:has(#spBar:not([hidden])) #explainCard{bottom:118px;max-height:calc(100% - 186px)}}
@@ -3041,7 +3042,7 @@ function sceneKeyNow(M,W,H,dpr){
 // what the picture itself depends on, not where it is looked at (the Spiral view's atlas, 07b, is kept by this alone)
 function sceneStateKey(){
   return [shapes(),S,S.art,S.layers,S.old,S.paint,S.paint.map(a=>a?a.stamp:0).join(),artVer,MONO,MONO.join(),COLS,
-    nightOn(),guides,$('lines').checked,$('morph').checked,single,S.count,S.N,G.W,G.H,G.ops,hideLabels,artJobs.size,!!drag&&drag.kind!=='pan'];   // (turning the ball or moving the view changes nothing in the picture itself)
+    nightOn(),guides,$('lines').checked,$('morph').checked,single,S.count,S.N,G.W,G.H,G.ops,hideLabels,artJobs.size,!!drag&&drag.kind!=='pan',!!(showSt&&showSt.playing)];   // (turning the ball or moving the view changes nothing in the picture itself)
 }
 function draw(hoverOnly){
   showZoom();
@@ -3059,7 +3060,7 @@ function draw(hoverOnly){
   }
   const spv=spiralOn();
   if(!hit){
-    if(!spv)render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides,morph:$('morph').checked,single});
+    if(!spv)render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides&&!(showSt&&showSt.playing),morph:$('morph').checked,single});
     else if(!spiralScene(W,H,dpr))return;
     if(key){  // a pointing frame: keep this scene for the next one
       if(!sceneCv)sceneCv=document.createElement('canvas');
@@ -21550,7 +21551,7 @@ function showLegs(M,g,own,m,size){
     const th=Math.atan2(A[1],A[0])/2,e=[Math.cos(th),Math.sin(th)],n=[-e[1],e[0]],sl=A[4]*e[0]+A[5]*e[1],off=(A[4]*n[0]+A[5]*n[1])/2;
     let R=1,am=m[0]*e[0]+m[1]*e[1];for(const [x,y] of own.all)R=Math.max(R,Math.abs(x*n[0]+y*n[1]-off));
     legs.push({type:'flip',e,n,off,am,R,axis:[[off*n[0],off*n[1]],e],map:(f,x,y)=>{
-      const r=x*n[0]+y*n[1]-off,an=Math.PI*f,k=Math.cos(an),z=1/(1-r*Math.sin(an)*.22/R),al=am+(x*e[0]+y*e[1]-am)*z,pe=off+r*k*z;
+      const r=x*n[0]+y*n[1]-off,an=Math.PI*f,k=Math.cos(an),z=1/(1-r*Math.sin(an)*.36/R),al=am+(x*e[0]+y*e[1]-am)*z,pe=off+r*k*z;
       return [al*e[0]+pe*n[0],al*e[1]+pe*n[1]];}});
     if(kind==='glide')legs.push(slide(e[0]*sl,e[1]*sl));
   }
@@ -21660,28 +21661,55 @@ function showFrameView(){
 }
 // ----- the timing: slow beats, then the neighbours quickly, then the rest of the wall in a ripple -----
 const SHOW_LEAD=.6,SHOW_TAIL=.35;
+// how much of the home tile (0 to 1) lies under the copy, the move mv being at pose p
+function showOverHome(mv,o,p){
+  if(!o.samples){
+    const {l,r,t,b}=o.box,out=[];
+    for(let i=0;i<20;i++)for(let j=0;j<20;j++){const q=[l+(i+.5)*(r-l)/20,t+(j+.5)*(b-t)/20];if(showInside(q,o.loops))out.push(q);}
+    o.samples=out;
+  }
+  const loops=o.loops.map(lp=>lp.map(v=>showAt(mv,p.i,p.f,v[0],v[1])));
+  let n=0;for(const q of o.samples)if(showInside(q,loops))n++;
+  return n/(o.samples.length||1);
+}
+// where a quick copy is at u (0 to 1 of its time)
+function showFlightPose(mv,u){const n=mv.legs.length,x=exE(u/.85)*n,i=Math.min(n-1,x|0);return {i,f:Math.max(0,Math.min(1,x-i)),lift:.35*Math.sin(Math.PI*Math.max(0,Math.min(1,u))),squash:0};}
 function showPlan(){
   const st=showSt,p=showPick(screen()),o=p.o;
-  const beats=p.picks.map(c=>({g:c.g,d:c.two?1.75:1.4}));
+  const beats=p.picks.map(c=>({g:c.g,d:c.two?1.75:1.4,other:false}));
+  // slides only: the second one quicker, and said to go the other way if it really does
+  if(p.picks.length===2&&p.picks.every(c=>c.kind==='slide')){
+    const [a,b]=p.picks.map(c=>[c.m[0]-o.m[0],c.m[1]-o.m[1]]);
+    beats[0].d=1.5;beats[1].d=1;beats[1].other=(a[0]*b[0]+a[1]*b[1])/(Math.hypot(...a)*Math.hypot(...b)||1)<Math.cos(1);
+  }
   const chosen=new Set(beats.map(b=>b.g.join()));
   const rest=p.copies.filter(c=>!chosen.has(c.g.join())).sort((a,b)=>a.d-b.d);
-  // (six at most, one after another round the clock, so that they fan out instead of piling up)
-  const turnOf=c=>Math.atan2(c.m[1]-o.m[1],c.m[0]-o.m[0]);
-  const near=rest.filter(c=>c.d<2.1*o.size).slice(0,6).sort((a,b)=>turnOf(a)-turnOf(b)),flying=new Set(near);
-  const far=rest.filter(c=>!flying.has(c));
-  let Q=1.4,R=1.6,sum=beats.reduce((s,b)=>s+b.d,0);const min=7.6,max=10.4,fixed=SHOW_LEAD+SHOW_TAIL;
-  if(fixed+Q+R+sum<min){
-    const add=Math.min(min-fixed-Q-R-sum,beats.length*2-sum);if(add>0){for(const b of beats)b.d+=add/beats.length;sum+=add;}
-    if(fixed+Q+R+sum<min){const more=(min-fixed-Q-R-sum)/2;Q+=more;R+=more;}
-  }else if(fixed+Q+R+sum>max){
-    Q=1.2;R=1.4;const k=Math.min(1,(max-fixed-Q-R)/sum);for(const b of beats)b.d*=k;sum*=k;
+  // four quick ones, each to a direction as far from the others as can be
+  const turnOf=c=>Math.atan2(c.m[1]-o.m[1],c.m[0]-o.m[0]),apart=(a,b)=>{const d=Math.abs(turnOf(a)-turnOf(b));return Math.min(d,2*Math.PI-d);};
+  const cands=rest.filter(c=>c.d<2.1*o.size),near=[];
+  while(near.length<4&&near.length<cands.length){
+    let top=null,bs=-Infinity;
+    for(const c of cands){if(near.includes(c))continue;const sc=(near.length?Math.min(...near.map(n=>apart(n,c))):0)-.15*c.d/o.size+(c.inside?0:-9);if(sc>bs){bs=sc;top=c;}}
+    near.push(top);
   }
+  const flying=new Set(near),far=rest.filter(c=>!flying.has(c));
   let t=SHOW_LEAD;for(const b of beats){b.t0=t;t+=b.d;}
-  const tq=t,dur=.55,step=near.length>1?(Q-dur)/(near.length-1):0;
-  const flights=near.map((c,i)=>({g:c.g,t0:tq+i*step,d:dur,quick:true}));
+  // each starts only when the one before has mostly left the home tile
+  const M=screen(),dur=.55,flights=[];let tq=t,next=t;
+  for(const c of near){
+    const mv=showLegs(M,c.g,o.loops,o.m,o.size);let last=0;
+    for(let u=.04;u<1;u+=.04)if(showOverHome(mv,o,showFlightPose(mv,u))>.2)last=u;
+    flights.push({g:c.g,t0:next,d:dur,quick:true});next+=dur*Math.max(.55,last+.05);
+  }
+  let Q=flights.length?flights[flights.length-1].t0+dur-tq:0,R=1.6;
+  const max=10.4,min=5.8;let total=tq+Q+R+SHOW_TAIL;
+  if(total>max){   // (too long: the slow ones give the time back)
+    const sum=tq-SHOW_LEAD,k=Math.max(.6,(sum-(total-max))/sum),cut=sum*(1-k);let at=SHOW_LEAD;
+    for(const b of beats){b.d*=k;b.t0=at;at+=b.d;}for(const f of flights)f.t0-=cut;tq-=cut;total-=cut;
+  }else if(total<min){R+=min-total;total=min;}
   const tr=tq+Q,dmin=far.length?far[0].d:0,dmax=far.length?far[far.length-1].d:1;
   const ripple=far.map(c=>({g:c.g,t0:tr-.3+(c.d-dmin)/(dmax-dmin||1)*(R-.35),d:.35}));
-  st.plan={beats,flights,ripple,quickAt:tq,total:tr+R+SHOW_TAIL};
+  st.plan={beats,flights,ripple,quickAt:tq,total,planned:new Set(p.copies.map(c=>c.g.join()))};
 }
 // ----- drawing -----
 const showCanvas=(c,w,h)=>{if(!c)c=document.createElement('canvas');if(c.width!==w||c.height!==h){c.width=w;c.height=h;}return c;};
@@ -21694,7 +21722,8 @@ function showBuild(c,M,key){
   const o=showOwn(M),path=pathOf(o.loops),b=o.box,pad=3,bx=Math.floor((b.l-pad)*dpr),by=Math.floor((b.t-pad)*dpr),bw=Math.ceil((b.r+pad)*dpr)-bx,bh=Math.ceil((b.b+pad)*dpr)-by;
   st.sprite=showCanvas(st.sprite,Math.max(1,bw),Math.max(1,bh));const s=st.sprite.getContext('2d');s.setTransform(1,0,0,1,0,0);s.clearRect(0,0,bw,bh);s.save();
   s.setTransform(dpr,0,0,dpr,-bx,-by);s.clip(path);s.setTransform(1,0,0,1,0,0);s.drawImage(st.snap,-bx,-by);s.restore();
-  st.geo={key,o,path,M,box:[bx/dpr,by/dpr,bw/dpr,bh/dpr],moves:new Map(),done:new Map()};
+  st.geo={key,o,path,M,box:[bx/dpr,by/dpr,bw/dpr,bh/dpr],moves:new Map(),done:new Map(),
+    extra:showCopies(M,o).filter(c=>!st.plan.planned.has(c.g.join())).map(c=>c.g)};   // (the view moved: copies the plan never saw)
   showPunch(I,1);
 }
 const showMove=g=>{const geo=showSt.geo,k=g.join();let m=geo.moves.get(k);if(!m){m=showLegs(geo.M,g,geo.o.loops,geo.o.m,geo.o.size);geo.moves.set(k,m);}return m;};
@@ -21706,14 +21735,22 @@ function showPunch(g,k){
   v.fillStyle=v.strokeStyle='#000';v.lineJoin='round';v.lineWidth=1.6;v.fill(st.geo.path,'evenodd');v.stroke(st.geo.path);v.globalAlpha=1;v.globalCompositeOperation='source-over';
 }
 // how a beat stands at u (0 to 1 of its time): which leg, how far (with the lean back and the little overshoot), how lifted
+const SHOW_SPANS=[[[.22,.76]],[[.2,.47],[.53,.8]]];
 function showPose(mv,u){
-  const n=mv.legs.length,ramp=(a,b)=>exSeg(u,a,b);
-  const spans=n>1?[[.2,.47],[.53,.8]]:[[.22,.76]];
+  const n=mv.legs.length,ramp=(a,b)=>exSeg(u,a,b),spans=SHOW_SPANS[n-1];
   let i=0;while(i<n-1&&u>=spans[i+1][0])i++;
   const [a,b]=spans[i];let f=Math.max(0,Math.min(1,(u-a)/(b-a)));f=f*f*(3-2*f);
   if(i===0)f-=.045*ramp(.07,.19)*(1-ramp(a,a+(b-a)*.45));
-  if(i===n-1)f+=.045*ramp(a+(b-a)*.55,b)*(1-ramp(b,b+.11));
-  return {i,f,lift:ramp(0,.18)*(1-ramp(b+.02,b+.13)),squash:u>b+.08?Math.sin(Math.PI*Math.min(1,(u-b-.08)/.12))*.035:0,land:b+.05};
+  if(i===n-1)f+=.045*ramp(a+(b-a)*.55,b)*(1-ramp(b,b+.08));
+  return {i,f,lift:ramp(0,.18)*(1-ramp(b,b+.09)),squash:u>b?Math.sin(Math.PI*Math.min(1,(u-b)/.09))*.03:0};
+}
+// landing: a short pale flash, under which the copy takes its new colour (x: seconds since it landed)
+const SHOW_SWAP=.04,SHOW_FLASH=.16;
+const showLandOf=b=>b.t0+b.d*(SHOW_SPANS[showMove(b.g).legs.length-1].slice(-1)[0][1]+.09);
+const showFlashAt=x=>x<0||x>=SHOW_FLASH?0:.85*(x<SHOW_SWAP?x/SHOW_SWAP:1-(x-SHOW_SWAP)/(SHOW_FLASH-SHOW_SWAP));
+function showFlash(c,mv,x){
+  const a=showFlashAt(x);if(a<=0)return;
+  c.save();c.transform(...mv.A);c.globalAlpha=a;c.fillStyle='#fff';c.fill(showSt.geo.path,'evenodd');c.restore();
 }
 // the tile at pose p: its own picture, carried along (a flip in strips, for a little depth), with its dark outline
 function showTraveller(c,mv,p,alpha,quick){
@@ -21731,7 +21768,7 @@ function showTraveller(c,mv,p,alpha,quick){
     c.transform(a,b,cc,d,u[0]-a*o.m[0]-cc*o.m[1],u[1]-b*o.m[0]-d*o.m[1]);c.drawImage(st.sprite,bx,by,bw,bh);
   }else{
     // strips along the line the tile turns over on, each with the straight map that fits its middle
-    const {e,n,off}=leg,N=quick?8:18;
+    const {e,n,off}=leg,N=quick?12:32;
     // (the tile's own places in front of this leg: a flip is always the first leg)
     let lo=Infinity,hi=-Infinity,al=Infinity,ar=-Infinity;
     for(const [x,y] of o.loops.all){const r=x*n[0]+y*n[1],a=x*e[0]+y*e[1];if(r<lo)lo=r;if(r>hi)hi=r;if(a<al)al=a;if(a>ar)ar=a;}
@@ -21746,7 +21783,8 @@ function showTraveller(c,mv,p,alpha,quick){
   }
   c.restore();
   if(face<.999){c.fillStyle=`rgba(10,10,30,${.34*(1-face)})`;c.fill(path,'evenodd');}
-  c.lineJoin='round';c.lineWidth=quick?3.5:6;c.strokeStyle='rgba(255,255,255,.9)';c.stroke(path);c.lineWidth=quick?1.8:3;c.strokeStyle=SHOW_INK;c.stroke(path);
+  const thin=Math.max(.2,face*face);   // (a flip seen edge-on must not turn into a thick black bar)
+  c.lineJoin='round';c.lineWidth=(quick?3.5:6)*thin;c.strokeStyle='rgba(255,255,255,.9)';c.stroke(path);c.lineWidth=(quick?1.8:3)*thin;c.strokeStyle=SHOW_INK;c.stroke(path);
   c.restore();
 }
 // the line a flip turns over on, and the dot a turn goes round
@@ -21754,40 +21792,67 @@ function showMarks(c,mv,p,a){
   const o=showSt.geo.o,leg=mv.legs[p.i];c.save();c.globalAlpha=a;c.lineCap='round';
   if(leg.type==='flip'){
     const {e,n,off}=leg;let lo=Infinity,hi=-Infinity;const end=ap(mv.A,...o.m);
-    for(const [x,y] of o.loops.all.concat([end])){const v=x*e[0]+y*e[1];if(v<lo)lo=v;if(v>hi)hi=v;}
-    const pt=v=>[e[0]*v+n[0]*off,e[1]*v+n[1]*off],A=pt(lo-26),B=pt(hi+26);
-    c.beginPath();c.moveTo(...A);c.lineTo(...B);c.lineWidth=5;c.strokeStyle=SHOW_INK;c.stroke();c.setLineDash([9,8]);c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke();
+    for(const [x,y] of o.loops.all){const v=x*e[0]+y*e[1];if(v<lo)lo=v;if(v>hi)hi=v;}
+    const more=Math.max(30,.5*(hi-lo)),pt=v=>[e[0]*v+n[0]*off,e[1]*v+n[1]*off],A=pt(lo-more),B=pt(hi+more);
+    c.beginPath();c.moveTo(...A);c.lineTo(...B);c.lineWidth=8;c.strokeStyle=SHOW_INK;c.stroke();c.lineWidth=4;c.strokeStyle='#ffd23f';c.stroke();
   }else if(leg.type==='turn'){
     c.beginPath();c.arc(leg.c[0],leg.c[1],7,0,EX_TAU);c.fillStyle=SHOW_INK;c.fill();c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke();
   }
   c.restore();
 }
+// how clearly the copies of the beats have left home (0: one is still on it, and the home outline would look like a printing slip)
+function showHomeInk(t){
+  const st=showSt,o=st.geo.o;let k=1;
+  for(const b of st.plan.beats){
+    const u=(t-b.t0)/b.d;if(u<=0||u>=1||t>=showLandOf(b))continue;
+    const mv=showMove(b.g),p=showPose(mv,u);let d=0,n=0;
+    for(let i=0;i<o.loops.all.length;i+=Math.max(1,o.loops.all.length>>5)){const v=o.loops.all[i],q=showAt(mv,p.i,p.f,v[0],v[1]);d+=Math.hypot(q[0]-v[0],q[1]-v[1]);n++;}
+    const moved=d/n/o.size;
+    // (before it has set off; a copy that has left and is on its way does not count)
+    if(u<.55)k=Math.min(k,u<.08?1-exSeg(u,.02,.08):exSeg(moved,.18,.45));
+  }
+  return k;
+}
 function showDraw(c,M){
   const st=showSt,key=[M.a,M.b,M.c,M.d,M.e,M.f,cv.width,cv.height].join();
-  if(showChanged()){showStop();return;}
+  if(showChanged()){showOver();return;}
   const dpr=window.devicePixelRatio||1,t=st.t,plan=st.plan,calm=exCalm();
   if(!st.geo||st.geo.key!==key||t<st.geo.t)showBuild(c,M,key);
   st.geo.t=t;
   // 1. what has landed by now lets the picture through
-  for(const b of plan.beats){const u=(t-b.t0)/b.d;if(u<=0)continue;const n=showMove(b.g).legs.length,from=calm?.1:(n>1?.85:.81);showPunch(b.g,exSeg(u,from,calm?.7:from+.15));}
-  for(const f of plan.flights){const u=(t-f.t0)/f.d;if(u>0)showPunch(f.g,calm?exSeg(u,0,1):exSeg(u,.82,1.1));}
+  for(const b of plan.beats){const u=(t-b.t0)/b.d;if(u<=0)continue;if(calm)showPunch(b.g,exSeg(u,.1,.7));else if(t>=showLandOf(b)+SHOW_SWAP)showPunch(b.g,1);}
+  for(const f of plan.flights){const u=(t-f.t0)/f.d;if(u<=0)continue;if(calm)showPunch(f.g,exSeg(u,0,1));else if(t>=f.t0+f.d*.86+SHOW_SWAP)showPunch(f.g,1);}
   for(const r of plan.ripple){const u=(t-r.t0)/r.d;if(u>0)showPunch(r.g,Math.min(1,u));}
+  for(const g of st.geo.extra)showPunch(g,exSeg(t,plan.quickAt,plan.total-SHOW_TAIL));
   // 2. the veil (it comes in at the start and goes right away at the end)
   const va=exSeg(t,0,.4)*(1-exSeg(t,plan.total-SHOW_TAIL,plan.total));
   c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=va;c.drawImage(st.veil,0,0);c.restore();
   c.save();c.setTransform(dpr,0,0,dpr,0,0);
-  // 3. the own tile's dark outline
-  const fade=1-exSeg(t,plan.total-SHOW_TAIL,plan.total);
-  c.globalAlpha=exSeg(t,0,.3)*fade;c.lineJoin='round';c.lineWidth=7;c.strokeStyle='#fff';c.stroke(st.geo.path);c.lineWidth=3.5;c.strokeStyle=SHOW_INK;c.stroke(st.geo.path);c.globalAlpha=1;
-  // 4. the travelling copies, and the ring where one has just landed
+  // 3. the own tile's dark outline (the scene is drawn without it while the show plays): black to the very end; only its white rim goes, early
+  const fade=1-exSeg(t,plan.total-SHOW_TAIL,plan.total),ink=calm?1:showHomeInk(t);
+  c.lineJoin='round';
+  if(ink>.01){
+    c.globalAlpha=ink*exSeg(t,0,.3)*(1-exSeg(t,plan.quickAt,plan.quickAt+.6));c.lineWidth=7;c.strokeStyle='#fff';c.stroke(st.geo.path);
+    c.globalAlpha=ink*(guides?1:fade);c.lineWidth=3;c.strokeStyle=SHOW_INK;c.stroke(st.geo.path);c.globalAlpha=1;
+  }
+  // 4. the travelling copies, then the ring and the flash where one has just landed
   if(!calm){
-    for(const f of plan.flights){const u=(t-f.t0)/f.d;if(u<=0||u>=1.1)continue;const mv=showMove(f.g),n=mv.legs.length,x=exE(u/.85)*n,i=Math.min(n-1,x|0);
-      showTraveller(c,mv,{i,f:Math.min(1,x-i),lift:.35*Math.sin(Math.PI*Math.min(1,u)),squash:0},exSeg(u,0,.3)*(1-exSeg(u,.82,1.1)),true);}
+    for(const f of plan.flights){
+      const u=(t-f.t0)/f.d,x=t-(f.t0+f.d*.86);if(u<=0||x>=SHOW_FLASH)continue;const mv=showMove(f.g);
+      if(x<SHOW_SWAP)showTraveller(c,mv,showFlightPose(mv,u),1,true);
+      showFlash(c,mv,x);
+    }
     for(const b of plan.beats){
-      const u=(t-b.t0)/b.d;if(u<=0||u>=1.35)continue;const mv=showMove(b.g),p=showPose(mv,Math.min(1,u)),a=1-exSeg(u,p.land+.02,p.land+.16);
-      if(u>p.land+.02){const k=exSeg(u,p.land+.02,p.land+.45),q=ap(mv.A,...st.geo.o.m),s=1+.13*k;c.save();c.translate(q[0],q[1]);c.scale(s,s);c.translate(-q[0],-q[1]);c.transform(...mv.A);
-        c.globalAlpha=(1-k)*.9;c.lineWidth=5*(1-k)+1.5;c.strokeStyle=SHOW_INK;c.stroke(st.geo.path);c.restore();}
-      if(a>.01){showMarks(c,mv,p,exSeg(u,.05,.18)*a);showTraveller(c,mv,p,a,false);if(mv.legs[p.i].type==='turn')showMarks(c,mv,p,a);}
+      const u=(t-b.t0)/b.d;if(u<=0)continue;const mv=showMove(b.g),x=t-showLandOf(b);if(x>.5)continue;
+      if(x>0){const k=exE(x/.5),q=ap(mv.A,...st.geo.o.m),s=1+.1*k;c.save();c.translate(q[0],q[1]);c.scale(s,s);c.translate(-q[0],-q[1]);c.transform(...mv.A);
+        c.globalAlpha=(1-k)*.45;c.lineWidth=1.5;c.strokeStyle=SHOW_INK;c.stroke(st.geo.path);c.restore();}
+      if(x<SHOW_SWAP){
+        const p=showPose(mv,Math.min(1,u)),turn=mv.legs[p.i].type==='turn',a=exSeg(u,.05,.18);
+        if(!turn&&mv.legs[p.i].type!=='flip')showMarks(c,mv,p,a);
+        showTraveller(c,mv,p,1,false);
+        if(mv.legs[p.i].type!=='slide')showMarks(c,mv,p,a);   // (the mirror line and the dot lie on top)
+      }
+      showFlash(c,mv,x);
     }
   }
   c.restore();
@@ -21800,7 +21865,7 @@ function showSay(){
     let mv;if(st.geo)mv=showMove(b.g);else{const o=showOwn(screen());mv=showLegs(screen(),b.g,o.loops,o.m,o.size);}
     const words=showWordsOf(mv);
     const at=showPose(mv,Math.max(0,Math.min(1,(t-b.t0)/b.d))).i;
-    html=words.map((w,i)=>i===at?'<b>'+w+'</b>':w).join(', then ');
+    html=words.map((w,i)=>{const say_=b.other?w+' the other way':w;return i===at?'<b>'+say_+'</b>':say_;}).join(', then ');
   }
   if(html!==st.said){st.said=html;$('showWords').innerHTML=html;showPlace();}
 }
@@ -21809,7 +21874,7 @@ function showPlace(){
   const e=$('showPill');if(e.hidden)return;e.style.bottom='';let bottom=12;
   for(let pass=0;pass<2;pass++)for(const id of ['phoneBar','sculptBar','paintBar','viewPill','undoPill','spBar','strip','paintTools','edgeBar']){
     const b=$(id);if(!b||!b.getClientRects().length||getComputedStyle(b).visibility==='hidden')continue;
-    const q=b.getBoundingClientRect(),w=e.offsetWidth,l=(innerWidth-w)/2,h=e.offsetHeight,t=innerHeight-bottom-h;
+    const q=b.getBoundingClientRect(),w=showSt&&showSt.pillW||e.offsetWidth,l=(innerWidth-w)/2,h=e.offsetHeight,t=innerHeight-bottom-h;
     if(q.right>l&&q.left<l+w&&q.bottom>t&&q.top<t+h&&q.top>innerHeight/2)bottom=innerHeight-q.top+8;
   }
   e.style.bottom=bottom+'px';
@@ -21819,11 +21884,12 @@ const showSig=()=>[S.sym,S.count,past.length,future.length,shapes(),S.art,(S.art
 const showChanged=()=>{const a=showSt.sig,b=showSig();return tour!==null&&!!tour||!!document.querySelector('dialog[open]')||!!popNow()||b.some((v,i)=>v!==a[i]);};
 function showTick(now){
   const st=showSt;if(!st||!st.playing)return;st.raf=0;
-  if(showChanged()){showStop();return;}
+  if(showChanged()){showOver();return;}
   if(!st.paused){const dt=st.last===null?0:Math.min(.1,(now-st.last)/1000);st.t+=dt;}
   st.last=now;
+  if(st.ease&&showMoved(st.mine)){st.ease=null;st.theirs=true;}   // (zoomed or moved by hand: theirs from now on)
   if(st.ease){   // the view slides to where the show reads well, at the start
-    const k=exE(st.t/.5),a=st.flat,b=st.ease;setSlider('zoom',a.z*Math.pow(b.z/a.z,k));panX=a.x+(b.x-a.x)*k;panY=a.y+(b.y-a.y)*k;if(k>=1)st.ease=null;redraw();
+    const k=exE(st.t/.5),a=st.flat,b=st.ease;showView({z:a.z*Math.pow(b.z/a.z,k),x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});st.mine=showViewNow();if(k>=1)st.ease=null;
   }else redrawHover();
   if(st.t>=st.plan.total){showFinish();return;}
   showSay();st.raf=requestAnimationFrame(showTick);
@@ -21831,51 +21897,95 @@ function showTick(now){
 // put the clock at t seconds and draw at once (the checks use it: no real waiting)
 function showSeek(t){
   const st=showSt;if(!st||!st.playing)return;st.paused=true;st.t=Math.max(0,t);
-  if(st.ease){setSlider('zoom',st.ease.z);panX=st.ease.x;panY=st.ease.y;st.ease=null;draw();}
+  if(st.ease){if(showMoved(st.mine))st.theirs=true;else{showView(st.ease);st.mine=showViewNow();}st.ease=null;draw();}
   if(st.t>=st.plan.total){showFinish();draw();return;}
   draw(true);showSay();
 }
-// the views the show took away (curved, one tile, morph) and, if the view was moved, where the person had it
-function showRestore(glide){
-  const st=showSt,w=st.was;if(st.restored)return;st.restored=true;
-  $('morph').checked=w.morph;cv.style.cursor=w.cursor;
-  const modes=w.single||w.spiral;
-  const after=()=>{if(localStorage.getItem('monotile')!==w.saved&&!timer)autosave();};
-  // (a view the person chose meanwhile stays as they chose it)
-  if(spiralOn()||single){redraw();after();return;}
-  const unchanged=!aperOn()&&S.sym===w.sym&&S.count===w.count;
-  const flat=()=>{if(unchanged&&st.moved){setSlider('zoom',st.flat.z);panX=st.flat.x;panY=st.flat.y;}
-    if(w.single)setView(true);
-    else if(w.spiral&&!aperOn()){spiralSet(true);if(unchanged){setSlider('zoom',w.z);panX=w.x;panY=w.y;}}
-    viewSync();redraw();after();};
-  if(!glide||modes||!st.moved||!unchanged||exCalm()){flat();return;}
-  const from={z:val('zoom'),x:panX,y:panY},to=st.flat;let t0=null,mine=from;
+// ----- the view -----
+const showViewNow=()=>({z:val('zoom'),x:panX,y:panY});
+const showView=v=>{setSlider('zoom',v.z);panX=v.x;panY=v.y;redraw();};
+const showMoved=v=>val('zoom')!==v.z||panX!==v.x||panY!==v.y;
+// the way back to where the person was, as a slide; anything they do meanwhile keeps the view as they have it
+var showBack=null;
+function showGlide(to,done){
+  const from=showViewNow(),b={to,done,raf:0,mine:from};let t0=null;showBack=b;
   const step=now=>{
-    if(val('zoom')!==mine.z||panX!==mine.x||panY!==mine.y){st.back=null;after();return;}   // (the person moved it: theirs now)
+    if(showBack!==b)return;
+    if(showMoved(b.mine)){showBack=null;done();return;}
     if(t0===null)t0=now;const k=exE((now-t0)/450);
-    setSlider('zoom',k>=1?to.z:from.z*Math.pow(to.z/from.z,k));panX=k>=1?to.x:from.x+(to.x-from.x)*k;panY=k>=1?to.y:from.y+(to.y-from.y)*k;mine={z:val('zoom'),x:panX,y:panY};redraw();
-    if(k<1)st.back=requestAnimationFrame(step);else{st.back=null;after();}
+    showView(k>=1?to:{z:from.z*Math.pow(to.z/from.z,k),x:from.x+(to.x-from.x)*k,y:from.y+(to.y-from.y)*k});b.mine=showViewNow();
+    if(k<1)b.raf=requestAnimationFrame(step);else{showBack=null;done();}
   };
-  st.back=requestAnimationFrame(step);
+  b.raf=requestAnimationFrame(step);
 }
+function showGlideEnd(){   // (a press or a new show: there at once)
+  const b=showBack;if(!b)return;showBack=null;cancelAnimationFrame(b.raf);if(!showMoved(b.mine))showView(b.to);b.done();
+}
+// what goes back when the pill goes: the views the show took away (curved, one tile, morph) and the person's zoom and place
+function showRestore(glide){
+  const st=showSt,w=st.was;
+  $('morph').checked=w.morph;cv.style.cursor=w.cursor;
+  const theirs=st.theirs||showMoved(st.mine);
+  const after=()=>{if(localStorage.getItem('monotile')!==w.saved&&!timer)autosave();};
+  // (a view chosen meanwhile stays)
+  if(spiralOn()||single){redraw();after();return;}
+  const unchanged=!aperOn()&&S.sym===w.sym&&S.count===w.count,back=unchanged&&st.moved&&!theirs;
+  if(w.single||w.spiral){
+    if(back)showView(st.flat);
+    if(w.single)setView(true);
+    else if(!aperOn()){spiralSet(true);if(unchanged&&!theirs){setSlider('zoom',w.z);panX=w.x;panY=w.y;}}
+    viewSync();redraw();after();return;
+  }
+  redraw();
+  if(!back)after();else if(glide&&!exCalm())showGlide(st.flat,after);else{showView(st.flat);after();}
+}
+const showLowOff=()=>document.body.classList.remove('showLow');
 function showFinish(){
   const st=showSt;if(!st||!st.playing)return;
-  st.playing=false;st.done=true;cancelAnimationFrame(st.raf);st.raf=0;st.t=st.plan.total;
-  showSay();showRestore(!st.paused);$('showAgain').hidden=$('showWhy').hidden=false;showPlace();redraw();
-  edgeSync();st.sig=showSig();clearInterval(st.watch);st.watch=setInterval(()=>{if(showSt===st&&showChanged())showStop();},250);
+  st.playing=false;st.done=true;cancelAnimationFrame(st.raf);st.raf=0;st.t=st.plan.total;st.ease=null;
+  // (the view, and the flat picture of a curved, one-tile or morph view, are held until the pill is closed)
+  showSay();showLowOff();cv.style.cursor=st.was.cursor;$('showAgain').hidden=$('showWhy').hidden=false;showPlace();redraw();
+  edgeSync();st.sig=showSig();clearInterval(st.watch);st.watch=setInterval(()=>{if(showSt===st&&showChanged())showOver();},250);
 }
-// ----- presses: during the show, and on its pill afterwards, a press on the drawing only ends it -----
-let showEat=null,showEatMenu=false;   // the press that ended the show: its moves, release and menu reach nothing either
+// something else was done (a key, a tool, a window): after the end the view stays where it is on screen
+function showOver(){const w=showSt.was;showStop(showSt.done&&!w.single&&!w.spiral&&!w.morph?'keep':undefined);}
+// ----- presses -----
+// While the show plays, a press on the drawing only ends it (a finger when it lifts, as a second one makes it a pinch).
+// The middle button and the wheel move the view as ever. After it has finished, a press closes the pill and does its own work.
+let showEat=null,showEatMenu=false;   // a press that only ended the show: its moves, release and menu reach nothing either
+let showHold=null;                    // the finger that is down during the show: {id, p}
+const showPass=new Set();             // pointers that move the view while the show plays
 function showGate(e){
-  const type=e.type,stop=()=>{e.preventDefault();e.stopPropagation();};
+  const type=e.type,stop=()=>{e.preventDefault();e.stopPropagation();},id=e.pointerId;
   if(type==='pointerdown'){
-    showEat=null;showEatMenu=false;
-    if(showSt&&e.target===cv){stop();showEat=e.pointerId;showEatMenu=e.button===2;showStop();}
+    showEatMenu=false;
+    if(e.target!==cv)return;
+    if(showEat!==null&&e.pointerType==='touch'&&!e.isPrimary){stop();return;}
+    showEat=null;
+    if(!showSt){showGlideEnd();return;}
+    if(e.button===1){showPass.add(id);return;}
+    if(showSt.playing){
+      if(e.pointerType==='touch'){
+        if(showHold){   // a second finger: the two zoom and move the view (17), and the show goes on
+          pointers.set(showHold.id,showHold.p);try{cv.setPointerCapture(showHold.id);}catch(err){}
+          showPass.add(showHold.id);showPass.add(id);showHold=null;return;
+        }
+        stop();if(!showPass.size){showHold={id,p:pos(e)};try{cv.setPointerCapture(id);}catch(err){}}
+        return;
+      }
+    }else{
+      const w=showSt.was;
+      if(!w.single&&!w.spiral&&!w.morph){showStop('keep');return;}   // (the press does its own work, in the view on screen)
+    }
+    stop();showEat=id;showEatMenu=e.button===2;showStop('glide');
     return;
   }
-  if(type==='contextmenu'||type==='dblclick'){if(e.target===cv&&(showSt||showEatMenu)){stop();showEatMenu=false;}return;}
-  const eaten=e.pointerId===showEat;
-  if(eaten&&type!=='pointermove')showEat=null;
+  if(type==='contextmenu'||type==='dblclick'){if(e.target===cv&&(showSt&&showSt.playing||showEatMenu)){stop();showEatMenu=false;}return;}
+  const over=type!=='pointermove';
+  if(showPass.has(id)){if(over)showPass.delete(id);return;}
+  if(showHold&&showHold.id===id){stop();if(over){showHold=null;if(type==='pointerup')showStop('glide');}return;}
+  const eaten=id===showEat;
+  if(eaten&&over)showEat=null;
   if(e.target===cv&&(showSt&&showSt.playing||eaten))stop();
 }
 const SHOW_EVENTS=['pointerdown','pointermove','pointerup','pointercancel','contextmenu','dblclick'];
@@ -21883,6 +21993,7 @@ for(const type of SHOW_EVENTS)addEventListener(type,showGate,true);
 // ----- on and off -----
 function showStart(){
   if(showSt)showStop();
+  showGlideEnd();
   if(tour||drag||aperOn()||exBall())return;
   explainClose(false);popsClose();if(phone()&&!folded())fold(true);say('');
   if(document.activeElement&&document.activeElement.blur&&document.activeElement!==document.body&&!document.activeElement.closest('#showPill'))document.activeElement.blur();
@@ -21890,40 +22001,45 @@ function showStart(){
   const was={z:val('zoom'),x:panX,y:panY,single,spiral:!!spiral.on,sym:S.sym,count:S.count,morph:$('morph').checked,saved:localStorage.getItem('monotile'),cursor:cv.style.cursor};
   spiralSet(false);if(single)setView(false);
   $('morph').checked=false;hover=null;cv.style.cursor='pointer';
-  const flat={z:val('zoom'),x:panX,y:panY};
-  showSt={was,flat,playing:true,done:false,t:0,last:null,raf:0,watch:0,paused:false,geo:null,plan:null,said:null,ease:null,moved:false,restored:false,back:null,sig:null,snap:null,veil:null,sprite:null};
-  $('showPill').hidden=false;$('showAgain').hidden=$('showWhy').hidden=true;$('showWords').textContent=' ';showPlace();
+  const flat=showViewNow();
+  showSt={was,flat,mine:flat,theirs:false,playing:true,done:false,t:0,last:null,raf:0,watch:0,paused:false,geo:null,plan:null,said:null,ease:null,moved:false,pillW:0,sig:null,snap:null,veil:null,sprite:null};
+  // (a sideways phone: the tool column and the bars give their room to the show)
+  if(matchMedia('(max-height:500px)').matches)document.body.classList.add('showLow');
+  // the pill as wide as it will be at the end, so that it takes its row at once
+  $('showPill').hidden=false;$('showAgain').hidden=$('showWhy').hidden=false;$('showWords').textContent=SHOW_AND_ON;$('showPill').style.bottom='';
+  showSt.pillW=$('showPill').offsetWidth;$('showAgain').hidden=$('showWhy').hidden=true;$('showWords').textContent=' ';showPlace();
   edgeSync();
   showFrameView();showPlan();
-  const to={z:val('zoom'),x:panX,y:panY};
-  if(to.z!==flat.z||to.x!==flat.x||to.y!==flat.y){showSt.moved=true;if(!exCalm()){showSt.ease=to;setSlider('zoom',flat.z);panX=flat.x;panY=flat.y;}}
+  const to=showViewNow();
+  if(to.z!==flat.z||to.x!==flat.x||to.y!==flat.y){showSt.moved=true;if(!exCalm()){showSt.ease=to;showView(flat);}}
+  showSt.mine=showViewNow();
   showSt.sig=showSig();showSay();redraw();showSt.raf=requestAnimationFrame(showTick);
 }
-function showStop(){
+// how: 'keep' leaves the view as it is; 'glide' slides back to the person's view; else it is back at once
+function showStop(how){
   const st=showSt;if(!st)return;
-  cancelAnimationFrame(st.raf);cancelAnimationFrame(st.back||0);clearInterval(st.watch);
+  cancelAnimationFrame(st.raf);clearInterval(st.watch);showLowOff();showHold=null;
   const had=$('showPill').contains(document.activeElement);
-  if(!st.restored)showRestore(false);
-  else if(st.back){st.back=null;if(!spiralOn()&&!single){setSlider('zoom',st.flat.z);panX=st.flat.x;panY=st.flat.y;}}
+  if(how!=='keep')showRestore(how==='glide');
   showSt=null;$('showPill').hidden=true;edgeSync();redraw();
   if(had){document.activeElement.blur();const b=[$('explainBtn'),$('menuBtn'),$('moreBtn')].find(e=>e&&e.offsetParent);if(b)b.focus();}
 }
 // the "?" button, the command and the menu rows: play, or end what is playing; where there is nothing true to play, the card
 function showPress(from){
-  if(showSt){showStop();return;}
+  if(showSt){showStop('glide');return;}
   if(tour)return;
   if(aperOn()||exBall()){explainOpen(null,from);return;}
   showStart();
 }
 $('explainBtn').onclick=()=>showPress($('explainBtn'));
-$('showClose').onclick=()=>showStop();
+$('showClose').onclick=()=>showStop('glide');
 $('showAgain').onclick=()=>{showStop();showStart();};
 $('showWhy').onclick=()=>{showStop();explainOpen(null,$('explainBtn'));};
 $('exShowMe').onclick=()=>{explainClose(false);showStart();};
 addEventListener('resize',()=>{if(showSt)showPlace();});
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||!showSt||e.defaultPrevented||asking||wheel||tour||popNow()||document.querySelector('dialog[open]')||e.target.type==='text')return;
-  e.stopPropagation();e.preventDefault();showStop();
+  e.stopPropagation();e.preventDefault();showStop('glide');
 },true);
 </script>
 </body>

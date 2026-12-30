@@ -1354,14 +1354,26 @@ tiles and the Ball (nothing true to play). The cards have "Show me" (`#exShowMe`
   design, Undo, autosave and exports are never touched. `showSig`/`showChanged` end it on any change of design, Undo, view mode, window, pop-up or tour.
 - **Per view** (`showBuild`, redone when `screen()` or the canvas size changes): a snapshot of the scene, a veil canvas with holes (`showPunch` removes more of it as a
   copy lands; alpha is worked out so that repeated punches add up to k), and the own tile(s) cut out as a sprite. A frame is a few `drawImage` calls.
+  Copies that only came into view after the plan was made (the person zoomed out) are in `geo.extra` and fade in with the ripple.
 - **Moves** (`showLegs`, screen space): a slide; a flip over the map's own line; flip then slide (glide axis); a turn about its point when that is within 0.6 tile
-  widths of the outline, else slide then turn about the middle. `showAt` ends the last leg exactly on the map (also in a stretched view). A flip is drawn in strips
-  (18, quick ones 8) for a little depth, clipped to the exactly bent outline.
+  widths of the outline, else slide then turn about the middle. `showAt` ends the last leg exactly on the map (also in a stretched view).
+- **A flip** is drawn in strips along the mirror line (32, quick ones 12) so the near edge grows and the far edge shrinks, clipped to the exactly bent outline. Its
+  outline thins with `cos` so edge-on is not a black bar. The mirror line (yellow on dark, half a tile past each end) is drawn over the copy, as is the turn dot.
+- **Landing** (`showLandOf`, `showFlash`): 0.04 s after it lands a short pale flash covers the copy, the true colour is under it. No cross-fade between the two (mud).
+- **Home outline** stays dark to the end; only its white rim goes, early in the quick part. `showHomeInk` hides it while a slow copy is setting off, so it does not
+  look like a printing slip.
 - **Which copies** (`showPick`): the nearest of each kind (slide, two turn amounts at most, flip, flip-slide), at most five. A flip-slide along a mirror line is left
-  out (`showMirrorLine`): it is only that mirror and a slide. Slides only: two, in different directions. Then six neighbours round the clock, then the ripple.
-- **Clock** `showPlan`: 7.6 to 10.4 s on every kind. `showSeek(t)` puts it anywhere and draws at once (checks and film strips use it).
-- **View** `showFrameView`: kept when the tile is 60 to 220 px and the targets are in the free space (`showFree`), else eased there and back. Curved, One tile
-  and Morph are flat while it plays and put back.
-- **Presses** (`showGate`, window capture): a press on the drawing while the show or its pill is up only ends it.
+  out (`showMirrorLine`): it is only that mirror and a slide. Slides only: two, in different directions; the second takes 1.0 s and says "slide the other way" if it is
+  more than a radian off the first. Then up to four quick copies in well-spread directions, each starting when the one before has mostly left the home tile
+  (`showOverHome`), then the ripple.
+- **Clock** `showPlan`: 5.8 to 10.4 s. `showSeek(t)` puts it anywhere and draws at once (checks and film strips use it).
+- **View** `showFrameView`: kept when the tile is 60 to 220 px and the targets are in the free space (`showFree`), else eased there. The eased view, and the flat
+  picture of a Curved, One tile or Morph view, are **held** while the finished pill is up; the cross, Esc and "?" slide them back and "Why?" puts them back at once; anything else done after the end keeps the view (`showOver`; `showStop('glide')`,
+  `showGlide`). A zoom or pan of the person's own (seen as the view differing from what the show last set, `showMoved`) is never taken back.
+- **Sideways phone** (`max-height:500px`): `body.showLow` hides the tool column and bars while it plays. The pill is measured at its final width (`pillW`) from the
+  start so it does not move.
+- **Presses** (`showGate`, window capture): while it plays, a press on the drawing only ends it (a finger when it lifts, since a second one makes it a pinch, which
+  is let through, as are the middle button and the wheel). After it has finished, a press closes the pill and does its normal work in the view on screen, except
+  behind Curved, One tile or Morph, where the first press only closes it.
 - Reduced motion: no travel, the same order and words, the copies fade in. Checks: part `show how`. Draw time per frame, painted designs at 1280 x 800, no graphics
-  card: p95 7 to 13 ms (2026-12-30).
+  card: p95 about 7 to 13 ms (2026-12-30).

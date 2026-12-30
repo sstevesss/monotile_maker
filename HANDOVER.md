@@ -13,7 +13,7 @@ Local `main` = live `origin/main` (`724e0ba`, Solid view) + phase 20b step 1 (ar
 | Workarounds replaced (R5) | `...-1f2yo3` | Not tried; what is left: `reviews/R5-workarounds.md`, two need the owner's choice |
 | Solids: every tool but Follow the thread, freer turning, speed (23 step 2, finished) | `...-8jeg1q`, then `solids-tools-885a13` | Not tried. Weak: cramped on phones; slow without a graphics card. Owner to choose: glide after a swipe, Ball rolling the same way, pace |
 | Paper bauble (22) | `...-6a3rw7` | Not tried; needs one paper test |
-| Explainer cards (20 step 1) | `...-jyccra`, then `explainers-a82c5b` | Owner: "neat"; asked for an explainer mode (the spots light up with their question beside them, a click opens the card): proposed, waiting for the yes. "Moved how?" tried and scrapped by the owner |
+| Explainer cards (20 step 1) | `...-jyccra`, then `explainers-a82c5b` | Owner: "neat"; then asked instead for an animation of how the tile gets to each other tile: built 2026-12-30 (`43-show-how.js`, plan `reviews/20c-show-how-plan.md`), waiting for them to try it. "Moved how?" tried and scrapped by the owner |
 | Paper solid, cut and fold (23 step 3) | `solids-paper-250c13` | Not tried; nothing folded in real card. Test sheet `mockups/paper-solid-cube-pinwheels-a4.pdf` |
 | Livelier disc: How many meet slider, opening from the middle (21a, 21b) | `livelier-disc-df47c7` | Not tried; plan `reviews/21-disc-plan.md`. Swirl (21c): advised against. Owner to choose: stop the slider sooner? |
 | Arrows, why nothing moved, Get mine back (20b step 1) | this computer | Not tried; plan `reviews/20b-edges-speak-plan.md` |
