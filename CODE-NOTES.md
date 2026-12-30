@@ -1120,7 +1120,8 @@ All seven Conway friezes now: add `p1m1` Sidle (`*∞∞`), `p112` Spinning hop 
 - **Tile colours** on turned steps: `spdInk` gives tiles the turn carries into one another one colour (`spdFamilies`), through `render`'s `opts.tint`; `spdInkAt` is what the picker reads. The design's colours are not touched.
 - **The flow** (`spdFlow`, `spdFlowFrom`, `spdFlowAt`, 420 ms): the new disc opens from the middle over a snapshot of the old. Only whole pictures, never a number in between.
 - `spdFrom1` follows its path loosely (3% of a step) and polishes the end: the same places to 0.01 px, about 1.8 times faster. Its last argument (`small`) is for the brush's ghosts only.
-- Weak: with three times round, the very middle is soft (the picture is stretched without limit there).
+- Weak: with three times round, the very middle is soft (the picture is stretched without limit there), and tile outlines meet there in a dark smudge.
+- A place that is not a number must never reach `spdWalk` (it halves the way for ever and froze the page): `see()` in `spdFrom1` turns it away. The slider keeps its own arrow keys (`onkeydown`), or Select would nudge the picked object.
 
 ## Hidden 3D pictures (phase 19b; plan `reviews/19b-hidden-picture-plan.md`; file `32d-hidden-picture.js`)
 Share, **Hidden 3D picture** (kind `hidden`, repeating tiles only; strips and never-repeating tiles say why not, `xClosed` in 32). A single-picture stereogram made from the design. Credit: Thimbleby, Inglis and Witten 1994 (comment in the file, Further reading, README); nothing copied from the paper's program.

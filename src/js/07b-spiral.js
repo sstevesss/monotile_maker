@@ -690,8 +690,9 @@ document.querySelector('[data-sptops="0"]').title='The tops of the tiles point a
 // the disc: Size (the list of cells, spdSizes) and how many meet (spdSteps, 07a); either one starts the view again from the middle
 [['spSm',-1],['spSp',1]].forEach(([id,d])=>{$(id).onclick=()=>{const D=spdCfg();spiral.dsz=Math.max(0,Math.min(D.count-1,D.idx+d));spdReset();spiralSync();redraw();};});
 $('spMeet').oninput=()=>{const D=spdCfg(),s=D.steps[+$('spMeet').value];if(!s||s.p===D.p)return;spdSetMeet(s.p);spiralSync();redraw();};
+$('spMeet').onkeydown=e=>{if(/^(Arrow|Home$|End$|Page)/.test(e.key))e.stopPropagation();};   // (the slider's own keys: a picked object must not be nudged by them)
 function spdMeetBar(D){
-  const r=$('spMeet'),ks=new Set(D.steps.map(s=>s.k)),turn=[6,4,3,2].find(k=>ks.has(k));r.max=D.steps.length-1;r.value=D.at;$('spMeetN').textContent=D.meet;r.setAttribute('aria-valuetext',D.meet+' tiles meet in the middle');
+  const r=$('spMeet'),ks=new Set(D.steps.map(s=>s.k)),turn=[6,4,3,2].find(k=>ks.has(k));if(+r.max!==D.steps.length-1||!$('spMeetT').children.length)$('spMeetT').innerHTML=D.steps.map((s,i)=>'<option value="'+i+'"></option>').join('');r.max=D.steps.length-1;r.value=D.at;$('spMeetN').textContent=D.meet;r.setAttribute('aria-valuetext',D.meet+' tiles meet in the middle');
   $('spStyle').title='How many tiles meet in the middle of the disc. '+(D.steps[0].p===D.t.pf?'All the way left the same number meets everywhere. ':'')+(turn?'Only the numbers that fit without a cut are here: this pattern has '+SOLID_TURN_NAMES[turn]+' turns.':'Only the numbers that fit without a cut are here. A pattern that turns has more of them.');
 }
 Object.assign(document.querySelector('[data-spkind=one]'),{title:'The pattern winds round one point in the middle'});

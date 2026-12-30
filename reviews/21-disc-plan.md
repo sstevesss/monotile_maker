@@ -68,3 +68,24 @@ angles), and it is a novelty of the kind that has lost interest before. If it is
 - Speed with a graphics card, 1600 x 1000 (gap between frames, 95 of 100 under): push and pan 16.7 to 16.8 ms, as before; the flow 16.7 ms. The pencil's hover, which was 67 to 83 ms on the disc before
   this phase, is now 16.8 to 33 ms (the ghost rings' way back: longer steps, one try, given up in tiles too small to show a ring). Drawing: from 67 to 17 to 33 ms.
 - Found on the way: on a turned step a picked stroke could jump about 100 px at the first move of a drag (`spdHeld`, `spdRepick`); fixed, with a check.
+- The fix pass after the picky look: Leaves at 14 could freeze the page for a minute or crash the tab (a place that was not a number, halved for ever); the slider's arrow keys nudged a picked object; the slider was
+  16 px high on phones, now 44; it has a mark for each stop. The new checks fail on the page before the fix.
+- Left as they are: at the high steps a dark smudge where the tile outlines meet (they are part of the stretched picture; 12 on Leaves always had a small one) and big hubs in the middle.
+
+## 8. Read afterwards: Chang, Gotsman and Hormann 2026
+"Real-Time Conformal Maps and Parameterizations", Computer Graphics Forum, https://doi.org/10.1111/cgf.70310. Read whole except the appendices; nothing of it is used, so no Further reading entry.
+
+**What it does.** It fills both shapes with small triangles and works out beforehand, for every corner of them, how strongly each bit of the edge "is felt" there. After that, choosing which inside point and which edge point go where gives the
+angle-keeping map between the shapes at once. It never passes through a disc, which is where long thin parts get crushed.
+
+**What they measured** (C++, Apple M3 laptop). Getting ready: gingerbread man 0.12 s (500 edge points), heart 1.6 s (1000), maple leaf 33 s (3200, out of memory). A change of point: 0.06 to 0.4 ms for the edge, 0.8 to 23 ms for the inside.
+On a narrow V it looks the same as the true answer where three rivals fail. The error falls about as 1 / edge points (seen in their tests, not proved).
+
+**For us (my judgement, nothing tried):**
+- **Flow between arrangements: no.** That is a change of the pattern's own triangle, not of the outline, and our ten numbers are already far more exact.
+- **Swirl: no.** All its maps keep angles; on the disc they are just the pan we have. A shear is exactly what it cannot do.
+- **Circle Limit in any shape: a part of it, perhaps.** We cannot skip the disc, because our pattern lives there. But the same stored numbers give a good map centred on *any* point, so also one centred in a cat's tail. That is the
+  "second map in the tail" that review L1 named as a possible full cure. It would also let the owner drag the pattern about inside the shape. Joining the maps is still our own work: from one to the next is a pan of the disc, tracked exactly.
+- **What speaks against it.** Between the small triangles the map is straight pieces, so tiny tiles at the edge would show kinks, and its accuracy (about that of L1's "averaging") is below the lightning fit's on a heart.
+  The stored numbers are big: by my sum about 50 MB for the gingerbread man and 700 MB for the heart as they set it up, so we would have to stay near 300 to 500 edge points. It also needs a mesh maker and a solver, written by us or a library.
+- **Cost, a guess:** a try-out on the cat's tail is a small job of its own; the whole feature is about as big as L1 was judged. **Advice:** if L1 is built, keep the lightning fit for plain shapes and try this only for tails.

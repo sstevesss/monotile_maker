@@ -422,7 +422,8 @@ function spdFrom1(P,gx,gy,ref,exact,small){   // (small, for the brush's ghost r
   const sx=exact?0:Math.round((L0[0]-gx)/G.W),sy=exact?0:Math.round((L0[1]-gy)/G.H),tx=gx+sx*G.W,ty=gy+sy*G.H;
   let px=ref[0],py=ref[1],r1=null,g1=I;const turn=P.D.k>1,start=turn?spdRaw(P,px,py,SPD_RIM):null;
   // the map at (px, py); where a turn is left over, on the sheet that goes on from the last place looked at
-  const see=()=>{const o=spdEval(P,px,py,1.2);if(!turn)return o;if(Math.hypot(px-P.mx,py-P.my)>P.sc*0.9995){o[0]=NaN;return o;}
+  const see=()=>{const o=spdEval(P,px,py,1.2);if(!turn)return o;if(!(Math.hypot(px-P.mx,py-P.my)<=P.sc*0.9995)){o[0]=NaN;return o;}   // (a place that is not a number too: the walk would halve it for ever)
+   
     const rb=[o[0],o[1],o[2],o[3],o[4],o[5]],g=r1?spdWalk(P,r1.at,r1.v,g1,[px,py],rb,1.2,0):g1,q=ap(g,rb[0],rb[1]);r1={at:[px,py],v:rb};g1=g;
     return [q[0],q[1],g[0]*rb[2]+g[2]*rb[4],g[0]*rb[3]+g[2]*rb[5],g[1]*rb[2]+g[3]*rb[4],g[1]*rb[3]+g[3]*rb[5]];};
   const dist=Math.hypot(tx-L0[0],ty-L0[1]);

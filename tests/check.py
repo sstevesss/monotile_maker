@@ -13420,6 +13420,17 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("the slider moves one step with an arrow key, 8 to 9, and says how many meet", r0[0] == "8" and r0[1] == "8" and "8 tiles meet" in r0[2] and "quarter turns" in r0[3] and r1[:2] == [9, "9"], [r0, r1])
     check("the change flows, and is over within 0.7 s", r1[2] and not r2[0] and r2[1] == 9, [r1, r2])
     check("the step is kept: mt 9, and st 1 for an older page", r2[2].get("mt") == 9 and r2[2].get("st") == 1, r2[2])
+    # a picked object is not nudged by the slider's own keys; a mark for each step
+    r = page.evaluate("()=>{setTool('paint');setPaintTool('select');objPick([S.art[S.art.length-1].g]);$('spMeet').focus();return [!!sel,JSON.stringify(S.art),spdCfg().at,$('spMeetT').children.length===spdCfg().steps.length]}")
+    page.keyboard.press("ArrowLeft")
+    q = page.evaluate("()=>{const r=[JSON.stringify(S.art),spdCfg().at];selClear();setTool('push');return r}")
+    check("with an object picked, the arrow keys on the slider change the step and leave the object alone", r[0] and q[0] == r[1] and q[1] == r[2] - 1 and r[3], [r[0], r[2], q[1], r[3]])
+    # a stroke that once froze the page for a minute: the way back of a ghost ring ran off the disc and was halved for ever
+    n = page.evaluate("""()=>{spiralSet(false);useStarter(STARTERS.find(s=>s.name==='Leaves'));cache=null;refresh();spiral.dst=14;spiral.dsz=0;spKind('disc');spiralSet(true);spiral.dst=14;spdReset();const P=spPar(),w=spdWalk;let n=0,most=0;
+      spdWalk=function(...a){if(++n>5e5)throw new Error('runs away');return w.apply(this,a);};try{for(let i=0;i<40;i++){n=0;const a=i*2.4,r=.05+.85*((i*.618)%1),at=[P.mx+P.sc*r*Math.cos(a),P.my+P.sc*r*Math.sin(a)],o=spdRaw(P,at[0],at[1]);for(const J of G.ops)for(const p of [0,1])spdGhostQs(ap(J,o[0],o[1]),at,p);most=Math.max(most,n);}
+      const at=[677,443.1].map((v,k)=>k?P.my+(443.1-480)/294.88*P.sc:P.mx+(677-650)/294.88*P.sc),o=spdRaw(P,at[0],at[1]);for(const J of G.ops)for(let y=-2;y<3;y++)for(let x=-2;x<3;x++){n=0;const L=ap(J,o[0],o[1]);spdGhostQs([L[0]+x*G.W,L[1]+y*G.H],at,0);most=Math.max(most,n);}return most;}catch(e){return -1}finally{spdWalk=w;}}""")
+    check(f"Leaves, 14 times round: no ghost ring's way back runs away (at most {n} steps for a place)", 0 < n < 5e5, n)
+    page.evaluate("()=>{spiralSet(false);useStarter(STARTERS.find(s=>s.name==='Pinwheels'));cache=null;refresh();spKind('disc');spiralSet(true);}")
     page.emulate_media(reduced_motion="reduce")
     r = page.evaluate("()=>{spdSetMeet(5);return [!!spdFlow,spdCfg().p];}")
     page.emulate_media(reduced_motion="no-preference")
