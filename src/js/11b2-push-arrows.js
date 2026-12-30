@@ -24,7 +24,7 @@ function sideFar(M,at,pts,t){
 const reachNow=(M,kind)=>kind==='push'?pushRadius(M):(bv()-0.5)*M.s+M.s/2;
 // What the press was on, for the copy o of the tile under it: the nearest mirror side and the nearest other side, and the
 // map g to where the same change comes out (null: no partner, or the other shape takes it, or a mirror)
-function pushInfo(at,o,kind){
+function pushInfo(at,o,kind,late){
   const M=screen(),reach=Math.max(8,M.s*0.8,reachNow(M,kind));
   // a press on an edge is between two tiles: the outlined tile in the middle is meant if the press is on its edge
   const outline=(s,t)=>Math.min(...shapes()[s].map(l=>sideFar(M,at,l.pts.concat([l.pts[0]]),t)));
@@ -45,8 +45,17 @@ function pushInfo(at,o,kind){
   if(near&&info.other<=reach&&(!G.strip||Math.min(info.other,info.mirror)<=outline(o.s,o.t)+4)&&near.nb.s===near.s)info.g=comp(o.t,comp(inv(near.nb.t),inv(o.t)));
   // (a mirror side is nearer than the side that moves: the arrows stand on the moving side, at its point nearest the finger,
   // as the finger's own place would come out off this tile)
-  if(info.g&&info.mirror<info.other)info.q=nearestOn(M,at,near.idx.map(i=>(near.loop.edge||near.loop.pts)[i]),o.t);
+  if(info.g&&(late||info.mirror<info.other))info.q=nearestOn(M,at,near.idx.map(i=>(near.loop.edge||near.loop.pts)[i]),o.t);
   return info;
+}
+// A drag that began inside the tile, out of reach of every side: the side is looked for where the drag has got to, once the tile has
+// changed, on the outline it had at the press. A few looks at most, a little way apart, as each works the outlines out anew
+function pushLate(d){
+  const i=d.info;if(i.g||i.s===AIR||(d.looks||0)>=5||!$('pushShow').checked)return;
+  const at=PT(screen(),...d.tip),was=d.lookAt||i.at;if(Math.hypot(at[0]-was[0],at[1]-was[1])<6||cellsSame(S,d.start))return;
+  d.looks=(d.looks||0)+1;d.lookAt=at;
+  const keep=S,c=cache;S=d.start;cache=null;
+  try{const l=pushInfo(at,{s:i.s,t:i.t},d.kind,true);if(l.g&&l.s===i.s){i.g=l.g;i.t=l.t;i.q=l.q;}}finally{S=keep;cache=c;}
 }
 // the lattice point of a line on copy t nearest screen point at
 function nearestOn(M,at,pts,t){

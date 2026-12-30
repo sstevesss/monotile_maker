@@ -293,7 +293,6 @@ function tourBack(k){
 function tourStart(again){
   if(tour)return;
   hideHello();if(asking)answer(false);
-  if(howSt)explainClose(false);   // (43: its view is put back before the tour keeps the design and view)
   for(const d of document.querySelectorAll('dialog[open]'))d.close();
   stopReplay();textDone(true);curveSettle();barePage(false);popsClose();say('');$('breed').hidden=true;
   const own=again&&tourOwn();

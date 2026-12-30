@@ -332,6 +332,7 @@ cv.onpointermove=e=>{
       drag.last=g;
     }
     if(drag.kind!=='draw')cache=null;
+    if(drag.info&&drag.tip)pushLate(drag);   // (11b2: the drag has reached a side)
     if(minHit){minHit=false;if(!drag.saidMin){drag.saidMin=true;say(MIN_SAY);}}
     if(stripHit){stripHit=false;if(!drag.saidStrip){drag.saidStrip=true;say(STRIP_SAY);}}
   }

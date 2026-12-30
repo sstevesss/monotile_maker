@@ -16,7 +16,7 @@ function exGlide(){const f=exMaps(2).filter(exFlips);return f.length>0&&!f.some(
 function explainFor(){
   if(aperOn())return 'never';
   if(exBall())return 'ball';
-  return exGlide()?'glide':exTurns()>1?'turn':exCards().find(k=>k!=='how');
+  return exGlide()?'glide':exTurns()>1?'turn':exCards()[0];
 }
 // the sides of the tile that lie on a mirror (11b2)
 const exMirrors=()=>G.fixed?[]:tileSides().filter(onMirror);
@@ -24,13 +24,12 @@ const exMirrors=()=>G.fixed?[]:tileSides().filter(onMirror);
 const exBites=()=>!G.strip||tileSides().some(s=>!onMirror(s));
 function exCards(){
   if(aperOn())return ['never'];
-  return ['how',...(exBites()?['gaps']:[]),...(exMirrors().length?['mirror']:[]),...(exTurns()>1?['turn']:[]),...(exGlide()?['glide']:[]),'k17',...(exBall()?['ball']:[])];
+  return [...(exBites()?['gaps']:[]),...(exMirrors().length?['mirror']:[]),...(exTurns()>1?['turn']:[]),...(exGlide()?['glide']:[]),'k17',...(exBall()?['ball']:[])];
 }
 // ----- the words (one wording per fact, and what never to say: reviews/20-one-plan.md) -----
 const EX_NUM={2:['half','Two'],3:['third','Three'],4:['quarter','Four'],6:['sixth','Six']};
 function exWords(kind){
   const locked=!aperOn()&&isLocked(),paint='Paint an eye, and see which way each copy looks.';
-  if(kind==='how')return {tab:'Moved how?',q:'Moved how?',say:'',go:'',more:''};   // (43: its own body)
   if(kind==='gaps'&&locked)return {tab:'No gaps',q:'Why is there never a gap?',
     say:'The copies fill the whole wall, with no gap and no overlap. This shape is fixed, so paint is how you change it.',go:paint,
     more:'<p>Each kind of repeat has shapes that fill the wall by following its rule. Here every side has to stay where it is, so the shape cannot be pushed.</p>'};
@@ -293,7 +292,7 @@ function exBuild(){
   exSt.stock=!pic;exSt.pic=pic||exStock(w,h);exSt.key=key;exShapes=sh;return true;
 }
 function exPaint(){
-  if(!exSt.on||drag||exSt.kind==='how'||!exBuild())return;
+  if(!exSt.on||drag||!exBuild())return;
   const c=$('exCanvas'),x=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=c.width/w;
   x.setTransform(d,0,0,d,0,0);x.globalAlpha=1;x.fillStyle='#fff';x.fillRect(0,0,w,h);exSt.pic.draw(x,exSt.play||exSt.t?exSt.t:exSt.pic.still);
 }
@@ -309,21 +308,16 @@ function exPlay(on){
   if(on&&!exSt.raf){exSt.last=performance.now();exSt.raf=requestAnimationFrame(exTick);}
 }
 function exShow(kind){
-  if(kind==='how'&&aperOn())kind='never';
-  if(kind!=='how')howStop();
   exSt.kind=kind;exSt.sig=exSig();exSt.pic=null;exSt.t=0;const v=exWords(kind);
   $('exQ').textContent=v.q;$('exSay').textContent=v.say;$('exGo').textContent=v.go;$('exMoreText').innerHTML=v.more;$('exMore').open=false;
   $('exCanvas').setAttribute('aria-label','Moving picture: '+v.q);
   $('exOthers').replaceChildren(...exCards().filter(k=>k!==kind).map(k=>{const b=document.createElement('button'),o=exWords(k);b.dataset.explain=k;b.textContent=o.tab;b.title=o.q;b.onclick=()=>{exShow(k);$('explainCard').focus({preventScroll:true});};return b;}));
-  const how=kind==='how';$('explainCard').classList.toggle('how',how);$('howBox').hidden=!how;
-  if(how){exPlay(false);cancelAnimationFrame(exSt.raf);exSt.raf=0;howStart();exSt.sig=exSig();return;}   // (43: no picture here; the wall itself is the picture)
   exPlay(!exCalm());exPaint();
 }
 // another design, repeat or editor, a tour or a window: swap the card or put it away
 function exWatch(){
   if(!exSt.on||drag)return;
   if(tour||document.querySelector('dialog[open]')){explainClose(false);return;}
-  if(exSt.kind==='how'){howWatch();return;}
   if(exSt.sig!==exSig()){exShow(exSt.kind==='k17'&&!aperOn()?'k17':explainFor());return;}
   if(!exSt.play)exPaint();else if(exShapes&&shapes()!==exShapes)exPaint();
 }
@@ -337,7 +331,6 @@ function explainOpen(kind,from,near){
 function explainClose(back=true){
   if(!exSt.on)return;const had=$('explainCard').contains(document.activeElement);
   exSt.on=false;$('explainCard').hidden=true;clearInterval(exSt.timer);cancelAnimationFrame(exSt.raf);exSt.raf=0;exSt.pic=null;exShapes=null;
-  howStop();
   if(had){document.activeElement.blur();if(back){const b=[exSt.from,$('explainBtn'),$('menuBtn'),$('moreBtn')].find(e=>e&&e.offsetParent);if(b)b.focus();}}
 }
 keepSwitch('explainOn','monotile-explain',()=>document.body.classList.toggle('noExplain',!$('explainOn').checked));

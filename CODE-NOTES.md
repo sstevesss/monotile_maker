@@ -1250,6 +1250,7 @@ A press **on** the solid uses the tool in hand; beside it, the Pan tool or two f
   refresh). Without a graphics card still slow: icosahedron 97 to 74 at worst, 71 to 45 for a push. Pictures compared pixel by pixel with the page before: the same.
 - **Round a corner of the solid**: `solidTorn(box)` tells whether a box cannot lie on the faces in one piece. Then Select uses the Disc's flat frame (`selDisc`, `selFlat`, `selEq`, 08e) and the words a straight box; `solidOnHandle` lets every
   handle beside the solid be taken. The brush and push rings leave out what is nearer the other way round (`solidRing`: past half of the surface at that corner).
+- **`solidLive(p,o)`** (2026-12-30): a remembered place (`seen`, `chart`, `pin`) holds a face number of the plan it was found on. Ask through this gate, or another solid with fewer faces fails on every frame (the tetrahedron stood still after the cube).
 - **At the press itself `solid.chart.last` is null**: use `solid.seen` (`solidPin`). Before that a click with Select put the box on some copy near the front. A new thing in hand drops the old pin (`solid.pinOf`; Select clears it by hand).
 - **Room**: the Words window goes to the right of a solid (clear of it from 1280 px wide, 30 px over its rim at 1000). `sizeSheet` (17) draws again when a phone's sheet changes height: ball and solid stood in the old room.
 - **Weak**: phones are cramped (sideways the solid is about 130 px across, smaller than Select's handles); while words are being typed the first drag beside the solid closes them, the second one turns it.
@@ -1294,6 +1295,7 @@ Share, **Paper solid** (kind `solidkit`; repeating tiles only; a strip says why 
 - Checks: part `first-time tour`.
 
 ## Phase 20b step 1: the edge explains itself, and no tile lost without a word (plan `reviews/20b-edges-speak-plan.md`; file `11b2-push-arrows.js`)
+- **A drag that begins deep in the tile** (`pushLate`, 2026-12-30): `drag.info` is worked out at the press, so a push that only later reached a side showed no arrows (16 of 189 random pushes that changed the tile). It now looks again from where the drag has got to, on the outline at the press, five times at most.
 - **Arrows**: at a Push, Grow or Carve press `pushInfo` (11b2) picks the tile copy (the outlined middle one if the press is on its edge), the nearest side, and `g = t o inv(nb.t) o inv(t)`
   into `drag.info`; `drag.tip` follows the pointer. `drawPushMarks` (from `draw()`, guides on) puts an arrow (Grow, Carve: dot) at the pointer and at its image under `g`.
   A mirror side nearer than one that can move: the arrows stand on the moving side (`i.q`). Curved views: `comesOut` draws the second arrow at the true place of the image point (checked by following the
@@ -1342,19 +1344,6 @@ Share, **Paper solid** (kind `solidkit`; repeating tiles only; a strip says why 
 - Outlines in the pictures are smoothed copies (`exSh`: `outline(s, max(smooth,8))`), never the design's own. A flip turns over in depth (`exMotion`'s
   `mid`, shade `exShade`). Phones and sideways phones: picture left, question and Play right; the 17 kinds one at a time under 230 px.
 
-## Phase 20 step 2: a letter and Moved how? (`43-moved-how.js`)
-- A face of the explainer card, kind `how` (first in `exCards()`, so `explainFor()` skips it). `howSt` is null when off. Ways in: the card's
-  foot button, `#howBtn` in Explore, the command `movedHow`. `howStart` / `howStop` come from `exShow` / `explainClose`; `exWatch` calls `howWatch`.
-- On: flat whole pattern, own tile centred in the space bars and card leave free (`howFree`, `howFrame`, size from the outline, so exact shapes
-  work), A/B letters and the centre outline off. Off: zoom, pan, One tile and Curved go back (zoom and pan stay if the repeat was changed; a view
-  the person picked while it was on stays). `tourStart` closes it first. An autosave that wrote the temporary view is written again.
-- `draw()` (07) returns after `howDraw`, so no other marks are drawn. The R is our own polygon (`HOW_R`), stored per shape as lattice points at
-  the roomiest inside spot (`howHome`, kept per `shapes()` and view angle), so a copy's R is `ap(g, point)`. All Rs are one Path2D per view.
-- Presses on the canvas are taken by window capture listeners (`howGate`) that stop them: tap picks (`ownerAtIn`), drag pans, two fingers zoom
-  (our own pinch: the canvas never sees the first finger, so no stroke can be left behind). The wheel is left to the canvas.
-- After two testers (2026-12-30; about 47 rounds, no wrong answer): a picked copy under the card or a bar slides into the open (`howShow`, 0.3 s; a press
-  stops it); after an answer the true move has the blue plate (`.was`), a different guess only an edge; the tool's settings bar (`body.howOn`) and the
-  phones' edge sliders (`edgeWhat`, 37) are away; a flip-slide's line has an arrow along it (`exAlong`, 42), a mirror's has none; with more shapes the
-  card says when "your tile" changes. "Why?" after a push shows the side that was pushed (`exSt.near`).
-- `howKind(g)` is the answer. `howFits(s,g)` also finds moves that only fit the outline: `howSelf` (turns and flips of the outline onto itself,
-  tolerance 0.35 lattice units) composed with `g`.
+## Phase 20 step 2, "Moved how?": built and taken out (2026-12-30)
+A letter on every copy and a guess at how the tile got there. The owner tried it: "rather dull in practice, it can be scrapped". File `43-moved-how.js`, its checks and its button in Explore are gone; they are in git at `fb79219` if ever wanted.
+

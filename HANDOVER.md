@@ -13,11 +13,12 @@ Local `main` = live `origin/main` (`724e0ba`, Solid view) + phase 20b step 1 (ar
 | Workarounds replaced (R5) | `...-1f2yo3` | Not tried; what is left: `reviews/R5-workarounds.md`, two need the owner's choice |
 | Solids: every tool but Follow the thread, freer turning, speed (23 step 2, finished) | `...-8jeg1q`, then `solids-tools-885a13` | Not tried. Weak: cramped on phones; slow without a graphics card. Owner to choose: glide after a swipe, Ball rolling the same way, pace |
 | Paper bauble (22) | `...-6a3rw7` | Not tried; needs one paper test |
-| Explainer cards, "Moved how?" and the letter R (20 steps 1 and 2) | `...-jyccra`, then `explainers-a82c5b` | Not tried; one plan now: `reviews/20-one-plan.md` |
+| Explainer cards (20 step 1) | `...-jyccra`, then `explainers-a82c5b` | Owner: "neat"; asked for an explainer mode (the spots light up with their question beside them, a click opens the card): proposed, waiting for the yes. "Moved how?" tried and scrapped by the owner |
 | Paper solid, cut and fold (23 step 3) | `solids-paper-250c13` | Not tried; nothing folded in real card. Test sheet `mockups/paper-solid-cube-pinwheels-a4.pdf` |
 | Livelier disc: How many meet slider, opening from the middle (21a, 21b) | `livelier-disc-df47c7` | Not tried; plan `reviews/21-disc-plan.md`. Swirl (21c): advised against. Owner to choose: stop the slider sooner? |
 | Arrows, why nothing moved, Get mine back (20b step 1) | this computer | Not tried; plan `reviews/20b-edges-speak-plan.md` |
 - **Full checks on the joined copy with all four threads in it (2026-12-30, `b8b943f`): 3,102 passed, 0 failed, 837 s.** Tried by eye at computer and phone size. Next: the owner tries it, then a yes, then push.
+- **Owner tried it 2026-12-30:** disc "really cool", cube turns well, paper solid "adorable", Get mine back works. Fixed after it: the tetrahedron stood still after the cube; no arrows when a push began deep in the tile. Parts run since: phase 20b, explain, command, tour, solid view, tooltip, all passed; the full run is still to be repeated before a push.
 - `timeout` in front of a check or timing kills the browser and shows as "Page crashed" or "Target crashed": not a fault of the page.
 - Not merged: `...-fs8sop` (PR 1), the lightning review R4b, notes and pictures only: the owner chose to leave it. Its answer: Circle Limit in any shape is worth a phase; more disc arrangements yes, with a short formula; nothing else needs it.
 - Papers: all nine the owner fetched are in `research articles/`. Read: de Bruijn I and II, Thomas and Hann, Chang and others. Still to read: Thimbleby (check the hidden 3D pictures), then Frisken, Milenkovic, Chen and Weber, Sederberg.
