@@ -9,7 +9,7 @@ the same time, so the pattern always fits. Then you paint on it, and the paintin
 ## Progress
 
 ```
-Overall      █████████████████░░░  68 of 76 phases (89%)
+Overall      ██████████████████░░  70 of 76 phases (92%)
 
 ✅ Foundations: save format, tests, new layout, phones and pens      done
 ✅ Palettes, matching edges, My designs, share links, export         done
@@ -41,18 +41,18 @@ Overall      █████████████████░░░  68 of
 ✅ A Text tool with everyday fonts                                   done (letters as outlines later)
 ✅ Rounder freehand lines, and tiles without hairlines               done
 ✅ Hidden 3D pictures (Magic Eye)                                    done
-⬜ Explainers, and the app in a classroom                            planned
+🔶 Explainers, and the app in a classroom                            "?" shows how a pattern is made; classroom parts next
 🔶 Maths review: published ideas worth using                         search done, trials next
 ⬜ Lightning review: sharper maths for bent pictures                 planned
-⬜ A livelier Circle Limit disc                                      planned
-🔶 Platonic solids: the pattern on a cube, a pyramid and friends      live; drawing on it, to try
-🔶 Bauble kit: the ball laid flat to cut and fold                    built, to be tried
+✅ A livelier Circle Limit disc                                      done
+✅ Platonic solids: draw on a cube, a pyramid and friends            done, with a sheet to cut and fold
+🔶 Bauble kit: the ball laid flat to cut and fold                    in the app, to be folded in real card
 ✅ A first-time tour of a few features                                done
 ✅ A finer triangle grid (12 straight directions)                    done
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-25 (the pattern on solids to look at, two tiles that keep their size when smoothed, shorter links, and glow on iPhones). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-31 (press "?" and the pattern shows how it is made, drawing on solids, paper solids and baubles to cut and fold, a livelier disc, and arrows that show where a push comes out). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 

@@ -1,11 +1,11 @@
-# Handover (2026-12-30)
+# Handover (2026-12-31)
 
 Start here in a new conversation. `CLAUDE.md` is loaded by itself and has the rules; this file says where things stand and what is next.
 Detail: `CODE-NOTES.md` (how everything works), `ROADMAP.md` (the owner's words, decisions, phases; finished ones in `ROADMAP-DONE.md`), `reviews/` (plans).
 
-## Everything joined in one copy (2026-12-30)
+## Pushed live 2026-12-31 (owner: "push the update live"): everything joined
 The owner is back. All cloud branches of 24 and 25 December plus this computer's own work are merged, locally only, on branch **`all-together`** (folder `.claude/worktrees/all-together`), cut from local `main`.
-Local `main` = live `origin/main` (`724e0ba`, Solid view) + phase 20b step 1 (arrows, Get mine back); nothing of it pushed yet. **Nothing below goes live before the owner has tried it and said yes.**
+Local `main` = live `origin/main` (`724e0ba`, Solid view) + phase 20b step 1 (arrows, Get mine back); all of it went live together on 2026-12-31. The table says what the owner had not tried by then.
 | What | Came from | State |
 |---|---|---|
 | Three repairs (Smooth step keeps two tiles their size, shorter links, glow on iPhone) | `...-jsyd3e` | Its notes say the owner said yes on 25 December |
@@ -13,11 +13,11 @@ Local `main` = live `origin/main` (`724e0ba`, Solid view) + phase 20b step 1 (ar
 | Workarounds replaced (R5) | `...-1f2yo3` | Not tried; what is left: `reviews/R5-workarounds.md`, two need the owner's choice |
 | Solids: every tool but Follow the thread, freer turning, speed (23 step 2, finished) | `...-8jeg1q`, then `solids-tools-885a13` | Not tried. Weak: cramped on phones; slow without a graphics card. Owner to choose: glide after a swipe, Ball rolling the same way, pace |
 | Paper bauble (22) | `...-6a3rw7` | Not tried; needs one paper test |
-| Explainer cards (20 step 1) | `...-jyccra`, then `explainers-a82c5b` | Owner: "neat"; then asked instead for an animation of how the tile gets to each other tile: built 2026-12-30 (`43-show-how.js`, plan `reviews/20c-show-how-plan.md`), waiting for them to try it. "Moved how?" tried and scrapped by the owner |
+| Explainer cards (20 step 1) | `...-jyccra`, then `explainers-a82c5b` | Owner: "neat"; then asked instead for an animation of how the tile gets to each other tile: built 2026-12-30 (`43-show-how.js`, plan `reviews/20c-show-how-plan.md`), live, with the sitting cat as its sign. "Moved how?" tried and scrapped by the owner |
 | Paper solid, cut and fold (23 step 3) | `solids-paper-250c13` | Not tried; nothing folded in real card. Test sheet `mockups/paper-solid-cube-pinwheels-a4.pdf` |
 | Livelier disc: How many meet slider, opening from the middle (21a, 21b) | `livelier-disc-df47c7` | Not tried; plan `reviews/21-disc-plan.md`. Swirl (21c): advised against. Owner to choose: stop the slider sooner? |
 | Arrows, why nothing moved, Get mine back (20b step 1) | this computer | Not tried; plan `reviews/20b-edges-speak-plan.md` |
-- **Full checks on the joined copy (2026-12-30, `657adc6`, with the "?" animation and the sitting cat): 3,117 passed, 763 s.** One part failed once and passed alone ("holding a tool's key uses it only while held": it depends on timing). Next: the owner's yes, then push (README Progress, HANDOVER, ROADMAP first).
+- **Full checks on the joined copy (2026-12-30, `657adc6`, with the "?" animation and the sitting cat): 3,117 passed, 763 s.** One part failed once and passed alone ("holding a tool's key uses it only while held": it depends on timing). Pushed 2026-12-31.
 - **Owner tried it 2026-12-30:** disc "really cool", cube turns well, paper solid "adorable", Get mine back works. Fixed after it: the tetrahedron stood still after the cube; no arrows when a push began deep in the tile. Parts run since: phase 20b, explain, command, tour, solid view, tooltip, all passed. Tried the "?" animation too: liked it; asked for a sign other than the bent arrow and no popup at the end; both done (the sitting cat, chosen from the panel's drawings), the last version not tried yet.
 - `timeout` in front of a check or timing kills the browser and shows as "Page crashed" or "Target crashed": not a fault of the page.
 - Not merged: `...-fs8sop` (PR 1), the lightning review R4b, notes and pictures only: the owner chose to leave it. Its answer: Circle Limit in any shape is worth a phase; more disc arrangements yes, with a short formula; nothing else needs it.
