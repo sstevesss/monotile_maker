@@ -191,6 +191,7 @@ function keepSwitch(id,key,after){
 }
 keepSwitch('fadeUi','monotile-fade');
 keepSwitch('minSize','monotile-minsize');
+keepSwitch('cLines','monotile-lines');
 // Mirror marks (the small M on mirror edges) and ghost cursors while painting (P4)
 keepSwitch('ghosts','monotile-ghosts',()=>redraw());
 keepSwitch('mirrorMarks','monotile-mirrors',()=>redraw());
@@ -316,7 +317,7 @@ cv.onpointermove=e=>{
   if(drag&&drag.kind==='pan'){panX+=hover[0]-drag.at[0];panY+=hover[1]-drag.at[1];drag.at=hover;redraw();return;}
   if(spiralOn()&&spiral.kind==='solid'&&!drag)cv.style.cursor=tool==='pan'||spaceHeld||solidOutside(hover)?'grab':'crosshair';   // (07c)
   if(drag&&drag.kind==='size'){setSlider('pen',Math.min(6,Math.max(0.3,Math.round(drag.p0*Math.exp((hover[0]-drag.x)/120)*100)/100)));redraw();return;}
-  if(drag&&drag.kind==='curve'){curveMove(hover);redraw();return;}
+  if(drag&&drag.kind==='curve'){cAlt=e.altKey;curveMove(hover);redraw();return;}
   if(!drag&&tool==='curve')curveHover(hover);
   if(drag)drag.shift=e.shiftKey;
   if(!drag&&tool==='paint'&&paintTool==='select'&&!spaceHeld){selAlt=e.altKey;cv.style.cursor=selCursor(hover);selHover(hover);}

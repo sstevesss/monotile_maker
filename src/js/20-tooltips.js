@@ -38,8 +38,8 @@ const TIPS={
   sculptBtn:'Sculpt: push, grow or carve the tile, or shape it with curves (1, 2, 3, 4). The icon shows which one is picked',
   cSmooth:'Make the curve run smoothly through the picked point (its two handles stay in line). Right-clicking the point switches it too',cSharp:'Let the curve turn a corner at the picked point (each handle moves on its own). Right-clicking the point switches it too',
   cRemove:'Remove the picked point; its partners go too (Delete, or double-click a point)',cStraight:'Make the picked edge, and its partner, a straight line',
-  cTidy:'Go back to the fewest points that keep the shape',cCells:'Show the outline of the cells the curve hands out, under the curve',
-  cLock:'Stop clicks from adding points and stop points being removed. Dragging and nudging still work',
+  cTidy:'Go back to the fewest points that keep the shape',cLines:'A point added to a straight side makes a corner, and a dragged corner is pulled gently to level, upright, steps of 15 degrees and equal lengths. A straight side shows no handles while this is on: switch it off to bend one',cCells:'Show the outline of the cells the curve hands out, under the curve',
+  cLock:'No adding or removing: stop clicks from adding points and stop points being removed. Dragging and nudging still work',
   cbSmooth:'Make the curve run smoothly through this point',cbSharp:'Let the curve turn a corner at this point',cbRemove:'Remove this point and its partners',patternBtn:'Pattern: how copies repeat, detail, tile colours and more',
   mixBase:'Pick a colour to start from. Matching tile colours are made from it',mixKind:'How the colours go together: opposites on the colour wheel, close neighbours, three evenly spaced, earthy and muted, or soft pastels',
   mixGo:'Make a random set of matching tile colours',helloStarters:'Open New, where the ready-made designs are',helloOk:'Close this note. It will not show again'

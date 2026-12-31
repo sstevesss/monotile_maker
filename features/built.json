@@ -441,6 +441,10 @@
 "how": "changes"
 },
 {
+"from": "straight-sides",
+"how": "part of"
+},
+{
 "from": "locked-shape",
 "how": "blocks"
 },
@@ -515,10 +519,10 @@
 {
 "computer": "bar at the top (a sculpt tool in hand)",
 "id": "cLock",
-"label": "Lock points (no adding or removing)",
+"label": "Lock points",
 "phone": "Sculpt sheet (Sculpt button)",
 "start": "off",
-"tip": "Stop clicks from adding points and stop points being removed. Dragging and nudging still work"
+"tip": "No adding or removing: stop clicks from adding points and stop points being removed. Dragging and nudging still work"
 },
 {
 "computer": "bar by a picked curve point",
@@ -598,6 +602,58 @@
 },
 "where": "computer: tool strip on the left (Curves), its buttons in the bar at the top; phone: Sculpt, then Curves",
 "words": "bezier nodes vector pen handles smooth exact edge, precise shape, add point, corner point, smooth curve by hand, drag points, anchors"
+},
+{
+"back": [],
+"checks": [
+"straight sides"
+],
+"commandKeys": [],
+"controls": [
+{
+"computer": "bar at the top (a sculpt tool in hand)",
+"id": "cLines",
+"label": "Straight lines",
+"phone": "Sculpt sheet (Sculpt button)",
+"start": "on",
+"tip": "A point added to a straight side makes a corner, and a dragged corner is pulled gently to level, upright, steps of 15 degrees and equal lengths. A straight side shows no handles while this is on: switch it off to bend one"
+}
+],
+"does": "In Curves a straight side stays straight while its corners move, a point added to it makes a sharp corner, and a dragged corner is pulled gently to level, upright, 15 degree steps and equal lengths.",
+"extra": "",
+"files": [
+"11d-straight.js"
+],
+"fn": [
+"keptStraight",
+"snapCorner",
+"relayStraight"
+],
+"gotcha": "Straight sides show no handles while it is on: switch it off to bend one. Alt drags a corner without the pull. A push still drops the curve.",
+"group": 0,
+"id": "straight-sides",
+"kept": "remembered on this device (monotile-lines)",
+"kind": "setting",
+"links": [
+{
+"how": "part of",
+"to": "curves"
+}
+],
+"name": "Straight lines (Curves)",
+"notes": [
+"**Straight sides (26 step 1"
+],
+"places": {
+"computer": [
+"bar at the top (a sculpt tool in hand)"
+],
+"phone": [
+"Sculpt sheet (Sculpt button)"
+]
+},
+"where": "computer: the bar at the top with Curves in hand; phone: Sculpt, then Curves",
+"words": "straight edge, crisp sharp corners, exact lines, snap angle, 45 degrees 60 degrees, picket arrow brick, level upright, guide line, ruler, wavy line by mistake, hairline past the corner"
 },
 {
 "back": [

@@ -245,8 +245,9 @@ function rigMove(r,x,q,sm){
     if(j===last)hs.push(slotOf(r,r.next[i],1));
     const done=new Set([r.root[x]]),old=hs.map(y=>rigPos(r,y));
     hs.forEach((y,k)=>{if(done.has(r.root[y]))return;done.add(r.root[y]);rigSet(r,y,[old[k][0]+dx,old[k][1]+dy]);});
+    if(r.keep)relayStraight(r); // straight pieces stay straight (11d)
   }else{
-    rigSet(r,x,q);
+    rigSet(r,x,mirrorClamp(r,x,q));
     const a=j%3===1?j-1:j+1,o=j%3===1?j-2:j+2;
     if(a>0&&a<last&&sm[i][a/3]&&r.root[x+(o-j)]!==r.root[x]){
       const A=rigPos(r,x+(a-j)),h=rigPos(r,x),O=rigPos(r,x+(o-j)),L=Math.hypot(O[0]-A[0],O[1]-A[1]),v=[h[0]-A[0],h[1]-A[1]],l=Math.hypot(v[0],v[1]);
@@ -344,7 +345,7 @@ function cellsFor(cur){
 const CURVE_UNDONE='That would make the tiles overlap or cross themselves, so it went back.';
 // make cur the tile's curve, handing the cells over; one Undo step. False (and nothing changed) if it cannot be.
 function curveApply(cur){
-  const before=copy(S),os=S.s,oh=S.h,r=cellsFor(cur);
+  const before=copy(S),os=S.s,oh=S.h,r=doublesBack(cur)&&!(S.curve&&doublesBack(S.curve))?null:cellsFor(cur);
   if(r){S.s=r.s;S.h=r.h;}
   if(!r||[...Array(S.count).keys()].some(s=>!S.s.includes(s))||!whole()&&!tidy()){
     S.s=os;S.h=oh;cache=null;redraw();say(CURVE_UNDONE);return false;}
@@ -372,7 +373,7 @@ function curveHit(at){
   const M=screen(),t=cFocus.t,near=phone()?22:10,d2=(p)=>{const q=PT(M,...ap(t,...p));return (q[0]-at[0])**2+(q[1]-at[1])**2;};
   // handles of the picked side first, then points and corners, then the curve itself
   if(cSel&&cSel.s===cFocus.s&&same(cSel.t,t)&&cur.P[cSel.i]){let best=null,bd=near*near;
-    cur.P[cSel.i].forEach((p,j)=>{if(j%3){const e=d2(p);if(e<bd){bd=e;best={i:cSel.i,j};}}});if(best)return best;}
+    cur.P[cSel.i].forEach((p,j)=>{if(j%3&&handleShown(cur,cSel.i,j)){const e=d2(p);if(e<bd){bd=e;best={i:cSel.i,j};}}});if(best)return best;}
   let best=null,bd=near*near;
   for(const i of cur.lp[cFocus.s])cur.P[i].forEach((p,j)=>{if(j%3===0){const e=d2(p);if(e<bd-1e-6){bd=e;best={i,j};}}});
   if(best)return best;
@@ -410,7 +411,8 @@ function curveAddAt(h){
     let lastK=-1,lastT=1;
     for(let [k,t] of l){if(k===lastK)t/=lastT;lastK=k;lastT=t;
       const [A,B,C,D]=p.slice(3*k,3*k+4),ab=lerp(A,B,t),bc=lerp(B,C,t),cd=lerp(C,D,t),abc=lerp(ab,bc,t),bcd=lerp(bc,cd,t),m=lerp(abc,bcd,t);
-      p.splice(3*k,4,A,ab,abc,m,bcd,cd,D);f.splice(k+1,0,true);}
+      // with Straight lines on, a point put on a straight piece is a corner between two straight sides
+      p.splice(3*k,4,A,ab,abc,m,bcd,cd,D);f.splice(k+1,0,!(linesOn()&&pieceStraight([A,B,C,D],0)));}
     P[a]=p;sm[a]=f;
   }
   curveKeep({...cur,P,sm});
@@ -426,7 +428,11 @@ function curveRemove(){
   const r=rigOf(cur);if(r.fixed.has(r.root[slotOf(r,cSel.i,cSel.j)])){say('That point sits on a turning point, so it stays.');return;}
   const per=new Map();for(const [a,j] of pointOrbit(cur,cSel.i,cSel.j)){if(!per.has(a))per.set(a,[]);per.get(a).push(j);}
   const P=cur.P.slice(),sm=cur.sm.slice();
-  for(const [a,l] of per){const p=P[a].slice(),f=sm[a].slice();l.sort((x,y)=>y-x);for(const j of l){p.splice(j-1,3);f.splice(j/3,1);}P[a]=p;sm[a]=f;}
+  for(const [a,l] of per){const p=P[a].slice(),f=sm[a].slice();l.sort((x,y)=>y-x);for(const j of l){
+    const lines=linesOn()&&pieceStraight(p,j/3-1)&&pieceStraight(p,j/3);
+    p.splice(j-1,3);f.splice(j/3,1);
+    if(lines)p.splice(j-3,4,...bezLine(p[j-3],p[j])); // two straight sides lose their corner: one straight side
+  }P[a]=p;sm[a]=f;}
   if(curveApply({...cur,P,sm}))cSel=null;curveUi();
 }
 function curveSmooth(on){
@@ -453,6 +459,8 @@ function curveTidy(){
     // finer points along each side, so the new curve follows the old closely
     const out=[p[0]];for(let k=0;k+3<p.length;k+=3)for(let n=1;n<=24;n++)out.push(bezAt(p[k],p[k+1],p[k+2],p[k+3],n/24));return out;});
   const nc=curveFit(cur.sd,cur.lp,dense,0.3);
+  // sides made of straight lines only are as they should be: a fit would round their corners
+  cur.P.forEach((p,i)=>{for(let k=0;3*k+3<p.length;k++)if(!pieceStraight(p,k))return;nc.P[i]=p;nc.sm[i]=cur.sm[i];});
   if(nc.P.every((p,i)=>p.length===cur.P[i].length)){say('Already as few points as the shape needs.');return;}
   if(rigOf(nc).bad){say('Tidy up could not keep this shape.');return;}
   cSel=null;curveApply(nc);curveUi();
@@ -472,6 +480,7 @@ function curveDown(at){
     cSel={i:h.i,j:h.j,s:cFocus.s,t:cFocus.t};
     const r=rigCopy(rigOf(cur)),x=slotOf(r,h.i,h.j);
     if(h.j%3===0&&r.fixed.has(r.root[x]))say('That point sits on a turning point, so it stays put. Its handles still move.');
+    if(h.j%3===0)r.keep=keptStraight(r,cur,x);
     drag.x=x;drag.rig=r;drag.cur0=cur;drag.t=cFocus.t;cLive={d:drag,cur};fadeUi(true);
     drag.ref=ap(cFocus.t,...cur.P[h.i][h.j]);   // the Spiral view: where the point is on the plane, so the pointer's lattice point is taken in the copy nearest it
   }else if(h){drag.tap={...h,time:performance.now()};}
@@ -483,9 +492,10 @@ function curveMove(at){
   if(Math.hypot(at[0]-d.at[0],at[1]-d.at[1])>5){d.moved=true;d.tap=null;}
   if(d.x===undefined||!d.moved)return;
   let g=toGrid(...at);if(spiralOn()&&d.ref){g=spNear(g,d.ref);d.ref=g;}   // (each step is taken nearest the last, so a long drag round the centre stays one piece)
-  const q=ap(inv(d.t),g[0],g[1]);
+  let q=ap(inv(d.t),g[0],g[1]);d.guides=null;
+  if(linesOn()&&!cAlt&&d.rig.keep&&!spiralOn()){const s=snapCorner(d.rig,d.cur0,d.x,d.t,q);q=s.q;d.guides=s.guides;}
   rigMove(d.rig,d.x,q,d.cur0.sm);
-  cLive={d,cur:rigCurve(d.rig,d.cur0)};cache=null;
+  cLive={d,cur:lineCurve(d.rig,d.cur0)};cache=null;
 }
 function curveUp(d){
   const live=cLive&&cLive.d===d?cLive.cur:null;cLive=null;cache=null;
@@ -502,9 +512,9 @@ cv.addEventListener('dblclick',e=>{
 let nudgeTimer=0;
 function curveNudge(dx,dy){
   const cur=cNudge?cNudge.cur0:curveNow();if(!cur||!cSel||!cur.P[cSel.i]||!cur.P[cSel.i][cSel.j])return;
-  if(!cNudge)cNudge={cur0:cur,rig:rigCopy(rigOf(cur)),live:cur};
+  if(!cNudge){const r0=rigCopy(rigOf(cur));if(cSel.j%3===0)r0.keep=keptStraight(r0,cur,slotOf(r0,cSel.i,cSel.j));cNudge={cur0:cur,rig:r0,live:cur};}
   const r=cNudge.rig,x=slotOf(r,cSel.i,cSel.j),M=screen(),at0=ap(cSel.t,...rigPos(r,x)),p=PT(M,...at0),g=spNear(toGrid(p[0]+dx,p[1]+dy),at0);
-  rigMove(r,x,ap(inv(cSel.t),g[0],g[1]),cur.sm);cNudge.live=rigCurve(r,cur);cache=null;redraw();
+  rigMove(r,x,ap(inv(cSel.t),g[0],g[1]),cur.sm);cNudge.live=lineCurve(r,cur);cache=null;redraw();
   clearTimeout(nudgeTimer);nudgeTimer=setTimeout(curveSettle,450);
 }
 function curveSettle(){clearTimeout(nudgeTimer);if(!cNudge)return;const n=cNudge;cNudge=null;cache=null;curveApply(n.live);}
@@ -548,7 +558,7 @@ function curveDraw(c,M,W,H){
   // handles of the picked side
   if(cSel&&cSel.s===cFocus.s&&same(cSel.t,t)){
     const p=cur.P[cSel.i].map(Q);
-    for(let j=0;j<p.length;j++)if(j%3){const a=p[j%3===1?j-1:j+1];
+    for(let j=0;j<p.length;j++)if(j%3&&handleShown(cur,cSel.i,j)){const a=p[j%3===1?j-1:j+1];
       c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(p[j][0],p[j][1]);c.lineWidth=1.2;c.strokeStyle='rgba(255,255,255,.9)';c.stroke();
       c.beginPath();c.arc(p[j][0],p[j][1],4,0,7);c.fillStyle=cSel.j===j?'#ffd23f':'#fff';c.fill();c.lineWidth=1.5;c.strokeStyle='#15161c';c.stroke();}
   }
@@ -559,6 +569,7 @@ function curveDraw(c,M,W,H){
     c.beginPath();if(corner)c.rect(q[0]-5,q[1]-5,10,10);else c.arc(q[0],q[1],5.5,0,7);
     c.fillStyle=picked?'#ffd23f':stuck?'#15161c':'#fff';c.fill();c.lineWidth=2;c.strokeStyle=stuck?'#fff':'#15161c';c.stroke();
   });
+  if(cLive&&drag===cLive.d&&drag.guides)drawGuides(c,drag.guides);
   // where a click adds a point
   if(cAdd&&!curveLock&&!drag){c.beginPath();c.arc(cAdd[0],cAdd[1],7,0,7);c.fillStyle='rgba(255,255,255,.85)';c.fill();c.lineWidth=1.5;c.strokeStyle='#15161c';c.stroke();
     c.beginPath();c.moveTo(cAdd[0]-4,cAdd[1]);c.lineTo(cAdd[0]+4,cAdd[1]);c.moveTo(cAdd[0],cAdd[1]-4);c.lineTo(cAdd[0],cAdd[1]+4);c.stroke();}

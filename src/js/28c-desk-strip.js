@@ -33,7 +33,7 @@ var sculptMoved=null,curveMoved=null,edgeMoved=null;
   r.title='Smooth or straighten edges, keep tiles in one piece, or go back to the roundest tile';
   $('sculptBar').append(...sculptMoved.map(m=>m[0]),r,hint);
   // Curves (batch 4): while the panel is away its controls are in the bar too
-  curveMoved=[$('cSmooth').parentNode,$('cRemove').parentNode,$('cTidy'),$('cCells').closest('label'),$('cLock').closest('label')].map(el=>{
+  curveMoved=[$('cSmooth').parentNode,$('cRemove').parentNode,$('cTidy'),$('cLines').closest('label'),$('cCells').closest('label'),$('cLock').closest('label')].map(el=>{
     const ph=document.createComment('curves bar');el.before(ph);return [el,ph];});
   // never-repeating tiles (batch 5): #edgeBar holds the edge and hat settings while Push is in hand and the panel is away
   edgeMoved=[$('ashape').parentNode,$('adel').parentNode,$('ahat').closest('.sl'),document.querySelector('[data-angle]').parentNode].map(el=>{
@@ -41,7 +41,7 @@ var sculptMoved=null,curveMoved=null,edgeMoved=null;
 }
 const BAR_HINTS={push:'Push: drag an edge or area; every copy follows.',add:'Grow: start inside a tile and drag outwards.',
   remove:'Carve: start inside a tile and drag over it.',
-  curve:'Curves: drag a point or handle. Click an edge to add a point, double-click one to remove it. Arrow keys nudge the picked one.'};
+  curve:'Curves: drag a point or handle. Click an edge to add a point, double-click one to remove it. Arrow keys nudge the picked one. Hold Alt to drag a corner without the pull.'};
 function syncSculptBar(){
   if(!sculptMoved)return;
   const inSheet=phone(),bar=$('sculptBar'),home=sculptMoved.length&&sculptMoved[0][0].parentNode!==bar;

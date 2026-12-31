@@ -4977,6 +4977,125 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.wait_for_timeout(300)
     page.keyboard.press("1")
 
+    # ----- straight sides (26 step 1): in Curves a straight side stays straight while its corners move, with a gentle pull to tidy places
+    page.evaluate("localStorage.setItem('monotile-hello','seen');$('detail').value=32;$('sym').value='pmg';fresh(32,'pmg',1);past=[];future=[];refresh();setSlider('zoom',22);panX=panY=0")
+    page.keyboard.press("4")
+    page.mouse.move(640, 420)
+    page.wait_for_timeout(150)
+    # every piece of the tile's curve: [how far its handles are off the line (px), where along it they sit, its angle (degrees), its length]
+    SIDES = """()=>{const c=curveNow(),M=screen(),out=[];for(const i of c.lp[0]){const p=c.P[i];for(let k=0;k+3<p.length;k+=3){
+      const [a,b,d,z]=[0,1,2,3].map(n=>P(M,...p[k+n])),v=[z[0]-a[0],z[1]-a[1]],L=Math.hypot(...v);
+      const h=[b,d].map(q=>[Math.abs((q[0]-a[0])*v[1]-(q[1]-a[1])*v[0])/L,((q[0]-a[0])*v[0]+(q[1]-a[1])*v[1])/L/L]);
+      out.push([Math.max(h[0][0],h[1][0]),[h[0][1],h[1][1]],Math.atan2(v[1],v[0])*180/Math.PI,L]);}}return out;}"""
+    CORNERS = """()=>{draw();const c=curveNow(),M=screen();return c.lp[cFocus.s].map(i=>({i,q:P(M,...ap(cFocus.t,...c.P[i][0]))}))}"""
+    straight = lambda r: all(o[0] < 0.05 and -0.001 < t < 1.001 for o in r for t in o[1])
+    off15 = lambda a: abs(a / 15 - round(a / 15)) * 15
+    cor = page.evaluate(CORNERS)
+    bl = max(cor, key=lambda o: o["q"][1] - o["q"][0])["q"]
+    past0 = page.evaluate("past.length")
+
+    def sdrag_(x, y, dx, dy, alt=False, up=True):
+        page.mouse.move(x, y)
+        page.mouse.down()
+        if alt:
+            page.keyboard.down("Alt")
+        for k in range(1, 11):
+            page.mouse.move(x + dx * k / 10, y + dy * k / 10)
+        if up:
+            page.mouse.up()
+        if alt:
+            page.keyboard.up("Alt")
+        page.wait_for_timeout(80)
+
+    wide = max(o["q"][0] for o in cor) - min(o["q"][0] for o in cor)
+    sdrag_(bl[0], bl[1], 2, -wide / 2 - 2, up=False)   # 2 px past 45 degrees: the pull takes it
+    guides = page.evaluate("drag&&drag.guides?drag.guides.length:0")
+    page.mouse.up()
+    page.wait_for_timeout(80)
+    r = page.evaluate(SIDES)
+    slants = [o[2] for o in r if off15(o[2]) < 0.01 and abs(o[2]) % 90 > 1]
+    check("straight sides: a corner of the plain pmg tile dragged: every side truly straight, the slant caught at a step of 15 degrees with a guide line shown, one Undo step",
+          straight(r) and len(slants) >= 2 and all(abs(off) < 0.01 for off in (o[2] % 45 for o in r if abs(o[2]) % 90 > 1) for off in [min(off, 45 - off)]) and guides >= 1 and page.evaluate("past.length") == past0 + 1 and page.evaluate("whole()"), [guides, r])
+    pts = "curveFlats(curveNow()).map(f=>f.pts.map(q=>q.map(v=>v.toFixed(4))))"
+    a = page.evaluate(f"JSON.stringify({pts})")
+    page.evaluate("undo()")
+    back = page.evaluate("!S.curve")
+    page.evaluate("redo()")
+    check("straight sides: Undo gives the plain tile back and Redo the same points", back and page.evaluate(f"JSON.stringify({pts})") == a)
+    mx = page.evaluate("setSlider('smooth',+$('smooth').max),cache=null,shapes(),0")
+    same_ = page.evaluate(f"JSON.stringify({pts})") == a
+    svg = page.evaluate("svgText()")
+    ends = page.evaluate("(()=>{const c=curveNow();return c.lp[0].map(i=>c.P[i][0])})()")
+    found = page.evaluate("""([svg,ends])=>{const nums=[...svg.matchAll(/(-?\\d+(?:\\.\\d+)?)[ ,](-?\\d+(?:\\.\\d+)?)/g)].map(m=>[+m[1],+m[2]]);
+      const loop=curveLoop(curveNow(),0);return ends.every(e=>loop.some(p=>Math.hypot(p[0]-e[0],p[1]-e[1])<1e-6))&&nums.length>ends.length}""", [svg, ends])
+    check("straight sides: Smooth edges at its most leaves them as they are, and the outline drawn and exported goes through the exact corner points", same_ and found)
+    txt = page.evaluate("JSON.stringify(project())")
+    was = page.evaluate("JSON.stringify(curveSave(S.curve))")
+    page.evaluate("t=>{S.curve=null;cache=null;openProject(JSON.parse(t))}", txt)
+    check("straight sides: kept in a file as they are", page.evaluate("!!S.curve&&JSON.stringify(curveSave(S.curve))") == was)
+    page.evaluate("setTool('curve');setSlider('zoom',22);panX=panY=0")
+    # a corner on a straight side, then dragged: two straight sides and a sharp corner
+    spot = page.evaluate("""()=>{draw();const c=curveNow(),M=screen(),t=cFocus.t;const l=c.lp[cFocus.s].map(i=>({i,a:P(M,...ap(t,...c.P[i][0])),z:P(M,...ap(t,...c.P[i][c.P[i].length-1]))}))
+      .filter(o=>Math.abs(o.a[1]-o.z[1])<2).sort((a,b)=>a.a[1]-b.a[1])[0];return [l.a[0]+(l.z[0]-l.a[0])*0.25,l.a[1]]}""")
+    n0 = len(page.evaluate(SIDES))
+    page.mouse.click(*spot)
+    page.wait_for_timeout(80)
+    sharp = page.evaluate("!!cSel&&!S.curve.sm[cSel.i][cSel.j/3]")
+    sdrag_(spot[0], spot[1], 4, -55)
+    r = page.evaluate(SIDES)
+    check("straight sides: a point added to a straight side is a corner, and dragging it gives two straight sides", sharp and len(r) > n0 and straight(r), [sharp, n0, r])
+    handles = page.evaluate("cSel?curveNow().P[cSel.i].filter((p,j)=>j%3&&handleShown(curveNow(),cSel.i,j)).length:-1")
+    check("straight sides: with Straight lines on a straight side shows no handles", handles == 0, handles)
+    before_n = page.evaluate("JSON.stringify(curveSave(S.curve))")
+    for _ in range(5):
+        page.keyboard.press("Shift+ArrowUp")
+    page.wait_for_timeout(700)
+    r = page.evaluate(SIDES)
+    check("straight sides: arrow keys move the corner and the sides stay straight", straight(r) and page.evaluate("JSON.stringify(curveSave(S.curve))") != before_n, r)
+    page.click("#cTidy")
+    r2 = page.evaluate(SIDES)
+    check("straight sides: Tidy up leaves sides made of straight lines alone", len(r2) == len(r) and straight(r2), [len(r), len(r2)])
+    # Alt lets the corner go past the pull
+    cor = page.evaluate(CORNERS)
+    bl = max(cor, key=lambda o: o["q"][1] - o["q"][0])["q"]
+    sdrag_(bl[0], bl[1], 2, 33, alt=True, up=False)
+    g = page.evaluate("drag&&drag.guides?drag.guides.length:0")
+    page.mouse.up()
+    check("straight sides: with Alt held nothing pulls and no guide line shows", g == 0 and straight(page.evaluate(SIDES)), g)
+    # a corner dragged far along its mirror side: no handle runs past a corner (the old hairlines), and nothing doubles back
+    page.evaluate("$('detail').value=32;fresh(32,'pmg',1);setSlider('smooth',0);past=[];future=[];refresh();setSlider('zoom',22);panX=panY=0;setTool('curve')")
+    page.mouse.move(640, 420)
+    cor = page.evaluate(CORNERS)
+    bl = max(cor, key=lambda o: o["q"][1] - o["q"][0])["q"]
+    high = max(o["q"][1] for o in cor) - min(o["q"][1] for o in cor)
+    sdrag_(bl[0], bl[1], 0, -high * 0.88)
+    r = page.evaluate(SIDES)
+    check("straight sides: a corner dragged almost the whole way up its mirror side leaves no hairline", straight(r) and not page.evaluate("doublesBack(curveNow())") and page.evaluate("!!S.curve"), r)
+    COVER = """()=>{const polys=curvePolys(S.curve);let bad=0,seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+      for(let i=0;i<4000;i++){const c=[rnd()*G.W,rnd()*G.H];let hits=0;for(let s=0;s<S.count;s++)for(const op of G.ops)for(let m=-3;m<=3;m++)for(let n=-3;n<=3;n++){
+        const q=ap(inv(comp([1,0,0,1,m*G.W,n*G.H],op)),...c);if(pip(q[0],q[1],polys[s].x,polys[s].y,polys[s].n))hits++;}if(hits!==1)bad++;}return bad;}"""
+    cov = page.evaluate(COVER)
+    check("straight sides: the copies leave no gaps and no overlaps", cov == 0, cov)
+    # a corner added and removed again leaves the straight side it was put on
+    page.evaluate("$('detail').value=32;fresh(32,'pmg',1);past=[];future=[];refresh();setSlider('zoom',22);panX=panY=0;setTool('curve')")
+    page.mouse.move(640, 420)
+    spot = page.evaluate("""()=>{draw();const c=curveNow(),M=screen(),t=cFocus.t,i=c.lp[cFocus.s].find(i=>Math.abs(c.P[i][0][1]-c.P[i][c.P[i].length-1][1])<0.01),p=c.P[i];return P(M,...ap(t,...lerp(p[0],p[3],0.5)))}""")
+    page.mouse.click(*spot)
+    page.wait_for_timeout(80)
+    sdrag_(spot[0], spot[1], 0, -40)
+    page.click("#cRemove")
+    r = page.evaluate(SIDES)
+    check("straight sides: removing the corner again gives the one straight side back", len(r) == 6 and straight(r), r)
+    # the switch off: a smooth point dragged on a straight side bends it, as before
+    page.evaluate("$('cLines').click()")
+    spot = page.evaluate("""()=>{draw();const c=curveNow(),M=screen(),t=cFocus.t,i=c.lp[cFocus.s].find(i=>Math.abs(c.P[i][0][1]-c.P[i][c.P[i].length-1][1])<0.01),p=c.P[i];return P(M,...ap(t,...lerp(p[0],p[3],0.5)))}""")
+    page.mouse.click(*spot)
+    page.wait_for_timeout(80)
+    sdrag_(spot[0], spot[1], 0, -40)
+    check("straight sides: with Straight lines off an added point is smooth and bends the side", not straight(page.evaluate(SIDES)))
+    page.evaluate("$('cLines').click();setTool('push')")
+    page.evaluate("localStorage.removeItem('monotile-lines')")
+
     # ----- aperiodic editor
     page.evaluate("$('amode').click()")
     for kind in ["spectre", "hat", "penrose", "kite", "ab", "bee"]:
@@ -12826,7 +12945,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         steps = page.evaluate("past.length") - u0
         for _ in range(steps):
             page.evaluate("$('undo').click()")
-        check(f"solid view, things in hand ({sid}): Curves adds a point where the side is pressed, a right click makes it sharp, a drag takes it along, an arrow key nudges it a pixel, Undo is exact", off(p0, m) < 1.5 and sharp == "Sharp point" and off(p1, [p0[0] + 9, p0[1] + 7]) < 0.6 and abs(p2[0] - p1[0] - 1) < 0.1 and steps == 4 and design() == d0, [m, p0, sharp, p1, said, p2, steps, design() == d0])
+        check(f"solid view, things in hand ({sid}): Curves adds a point where the side is pressed (a corner, on a straight side), a right click makes it smooth, a drag takes it along, an arrow key nudges it a pixel, Undo is exact", off(p0, m) < 1.5 and sharp == "Smooth point" and off(p1, [p0[0] + 9, p0[1] + 7]) < 0.6 and abs(p2[0] - p1[0] - 1) < 0.1 and steps == 4 and design() == d0, [m, p0, sharp, p1, said, p2, steps, design() == d0])
         # a photo: into the tile in the middle, picked; a gradient: its handles
         ph = page.evaluate("""async()=>{setTool('paint');setPaintTool('pencil');const c=document.createElement('canvas');c.width=60;c.height=40;const x=c.getContext('2d');x.fillStyle='#22aa44';x.fillRect(0,0,60,40);
           const b=await new Promise(k=>c.toBlob(k)),ok=await photoImport(new File([b],'a.png',{type:'image/png'})),P=spPar(),q=spiralFrom(...sel.c),t=ownerAt(...sel.c),m=ownerAt(...toGrid(P.mx,P.my));
