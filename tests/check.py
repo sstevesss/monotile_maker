@@ -6,7 +6,7 @@ the helpers and values it uses from earlier parts by itself, but not what those 
 Use  python tests/check.py --record  ONLY after a deliberate change to how pushing behaves, and
      python tests/check.py --record-more  ONLY after a deliberate change to smoothing, the brush, fitting,
      outlines, colours, resizing or how painted art moves (it re-records tests/golden_more.json)."""
-import contextlib, hashlib, json, math, random, re, sys, urllib.parse
+import contextlib, hashlib, json, math, os, random, re, sys, urllib.parse
 from common import FIRST_VISIT, REAL_SMOOTH, ROOT, TESTS, page_with_hooks
 
 if "--one" not in sys.argv and not any(a.startswith("--record") for a in sys.argv):
@@ -18360,6 +18360,15 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
             check("two fingers during the show zoom the view without ending it or changing the design", ph.evaluate("!!showSt&&!drag&&!pointers.size") and float(ph.evaluate("val('zoom')")) > float(z) and ph.evaluate("JSON.stringify([S.s,S.h,past.length])") == was, (z, ph.evaluate("val('zoom')"), ph.evaluate("!!showSt")))
         ctx3.close()
     page.set_viewport_size({"width": 1280, "height": 800})
+    # ----- feature map (features/map.json): every control and command has a node, and all it names exists
+    import subprocess as _sp
+    _fm = _sp.run([sys.executable, str(ROOT / "tools" / "make_features.py"), "--check"], capture_output=True, text=True, encoding="utf-8",
+                  errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+    check("feature map: every control and command is in features/map.json, what it names exists, and FEATURES.md and built.json are fresh",
+          _fm.returncode == 0, "\n" + (_fm.stdout + _fm.stderr)[-3000:])
+    _fa = _sp.run([sys.executable, str(ROOT / "tools" / "feature.py"), "jagged", "edges"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    check("feature map: tools/feature.py answers a question in everyday words", _fa.returncode == 0 and _fa.stdout.startswith("Smooth edges"), _fa.stdout[:300] + _fa.stderr[-500:])
+
     check("no errors in the browser console (show how)", not errors, errors[:3])
 
 

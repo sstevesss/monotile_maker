@@ -1502,3 +1502,12 @@ as wedges beside it.
   `underMarks`). A half-filled tile always fails that test, so it takes the slow path after every push (about 40 ms with 20 fills).
 - Characters keep their own rule (`artStays`); `tilePicture`, `spreadNearest` and `marksBefore` are shared.
 - Not followed: the slider itself moving (the pour covers it), fills saved earlier until one of the edits above, `FIXED`.
+
+## The feature map (2026-12-31; plan `reviews/25-feature-map-plan.md`; files `features/map.json`, `tools/make_features.py`, `tools/feature.py`)
+`python tools/feature.py your own words` says what deals with something: where it is on a computer and a phone, start and range, whether it is remembered, traps, files, notes, checks and links both ways. `FEATURES.md` is the same map as a list to search.
+- **The source** is `features/map.json`, written by hand, one node per feature (not one per button). `features/built.json` and `FEATURES.md` are made by `python tools/make_features.py` (build `index.html` first) and committed with it; never edit them.
+- **To add or change a feature**: write or correct its node, run `python tools/make_features.py`, then `python tests/check.py "feature map"`. The check names every control with an id, command, kind of file and localStorage key that no node holds.
+- **A node**: `id`, `group` (number in `groups`), `name` (as on screen), `kind` (tool, setting, view, export, window, idea, store), `does` (one sentence, proved from the code or these notes), `words` (what people would call it or complain about), and as needed `controls`, `where`, `files` (file numbers), `fn` (functions in those files), `notes` (the start of a line in this file: a heading or a paragraph), `checks` (a word in a check title), `gotcha`, `kept`, `keys` (localStorage), `links` (`{to, how}`; `how` is one of changes, does not change, needs, blocks, part of, instead of, undone by, saved in).
+- **`controls`** takes an element id (a slider counts once, under its own id), `cmd:` and a command id, or a selector such as `[data-x=pattern]` for buttons without an id. A control that is no feature goes in `ignored` with a reason (`key:` before a `monotile...` name that is no storage key).
+- **`where`** is only for what cannot be read from the page: buttons without ids (the tool strip), hidden lists, and the way through the Menu on phones. Where each control with an id sits, and its start, range and tooltip, are read from the running page (fresh profile, past the welcome note, 1280 x 850 and 390 x 844).
+
