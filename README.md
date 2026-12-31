@@ -52,7 +52,7 @@ Overall      ██████████████████░░  70 of
 🔶 A finer square grid (8 straight directions)                       step 1: three new kinds
 ```
 
-Updated 2026-12-31 (a livelier first screen, and a Surprise me that makes little creatures; your tile is kept when you change how it repeats; tiles to print, cut out and lay; press "?" and the pattern shows how it is made, drawing on solids, paper solids and baubles to cut and fold, a livelier disc, and arrows that show where a push comes out). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
+Updated 2026-12-31 (pushed edges come out smooth from the start, and fills follow them; a livelier first screen, and a Surprise me that makes little creatures; your tile is kept when you change how it repeats; tiles to print, cut out and lay; press "?" and the pattern shows how it is made, drawing on solids, paper solids and baubles to cut and fold, a livelier disc, and arrows that show where a push comes out). The full plan, phase by phase, is in [ROADMAP.md](ROADMAP.md).
 
 ## What you can do
 
