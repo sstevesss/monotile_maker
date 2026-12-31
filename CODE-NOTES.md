@@ -1441,3 +1441,23 @@ no finished state. `#showPill` is only a caption (`pointer-events:none`).
   which is let through, as are the middle button and the wheel). Once it is over every press is an ordinary one.
 - Reduced motion: no travel, the same order and words, the copies fade in with their cats, and the squiggle fades in whole. Checks: part `show how`. Draw time per frame, painted designs at 1280 x 800, no graphics
   card: p95 about 7 ms on Neon, 11 on Cats, 20 on Cogwheels (2026-12-30, one run).
+
+## The first screen, and Surprise me (2026-12-31; plan `reviews/20g-first-screen-plan.md`; files `18b-surprise.js`, `44-first-screen.js`)
+- **`surpriseTile(rnd,count)`** (18b) is the one maker of a surprise, for the button (18) and the first screen. A kind from `SURPRISE_KINDS` (p6, fp6 and p31m
+  were tried: at the usual zoom their tiles are too small and busy), 75 or 90 degrees where the angle is free, smoothing 14, two `mutate(4,rnd)`, a character
+  (14b) from `SURPRISE_CHARS` (Pebble comes out nearly plain), colours from `SURPRISE_COLOURS` (never Greyscale or Paper). A try is turned down if the character
+  does not fit, the edge ends near the plain tile (`SURPRISE_FAR`) or, when eyes are wanted, a tile has no room; after `SURPRISE_TRIES` it falls back to random
+  changes alone. It changes state and sliders only: Undo, saving and redraw are the caller's. Every choice comes from `rnd` (`mutate` takes it too), so a seed
+  gives the same tile on every screen (nothing depends on zoom or size).
+- **Eyes** are ordinary `eye` stamps on Look's layer (`lookPut`, the part of `lookMark` without the Undo step), three surprises in four. `eyeSpot` searches the
+  upright outline for the biggest pair (at most 0.12 of the tile's width) that keeps a quarter of its size clear of the edge, near the middle and a little above.
+- **Undo** of a surprise puts Smooth back with Angle and Stretch (`before.view`, `fitSet`). Colours are not undone (as before).
+- **First screen** (44): runs last, when the welcome note is showing (29b's condition; a design link has put the note away by then). `FIRST_SEED` picks the
+  creature. It is no Undo step; `firstHolds()` (asked by `autosave`) keeps it out of the autosave and, through `galleryBase`, out of My designs until
+  `gallerySig` changes. `pristine` is set to it, so opening something does not ask about it or claim to have kept it. `firstDrop` (Plain tile, `tourStart`)
+  puts the plain squares back. Closing the note stores `monotile-hello` as before, so a reload after closing but before any change gives plain squares.
+- **Growing**: sides slide from the straight chords to the curve by writing `cache` (as `chShow`), then the eyes pop in (`S.art` scaled). The first two frames
+  are not counted; a gap over 150 ms, a hidden page, any press, key or wheel ends it at once. Reduced motion: none.
+- **Note**: bottom middle on a computer; beside the size sliders on a phone; at the right on a phone on its side.
+- **Checks**: part `first screen and surprise`. The other checks start past the first screen (`past_first`, tests/common.py); one that needs a first visit sets
+  `sessionStorage.firstVisit` and reloads.

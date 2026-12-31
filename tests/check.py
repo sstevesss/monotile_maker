@@ -7,7 +7,7 @@ Use  python tests/check.py --record  ONLY after a deliberate change to how pushi
      python tests/check.py --record-more  ONLY after a deliberate change to smoothing, the brush, fitting,
      outlines, colours, resizing or how painted art moves (it re-records tests/golden_more.json)."""
 import contextlib, hashlib, json, math, random, re, sys, urllib.parse
-from common import ROOT, TESTS, page_with_hooks
+from common import FIRST_VISIT, ROOT, TESTS, page_with_hooks
 
 if "--one" not in sys.argv and not any(a.startswith("--record") for a in sys.argv):
     import parts
@@ -2974,7 +2974,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.wait_for_timeout(900)
     page.evaluate("$('surprise').click()")
     page.wait_for_timeout(1000)
-    check("photos with Surprise me: the new design has no photo and its picture is no longer kept", page.evaluate("S.art.length")==0 and page.evaluate("localStorage.getItem('monotile-pics')") in ("{}", None), page.evaluate("localStorage.getItem('monotile-pics')"))
+    check("photos with Surprise me: the new design has no photo (only its own eyes) and its picture is no longer kept", page.evaluate("S.art.every(r=>r.g.k==='stamp')") and page.evaluate("localStorage.getItem('monotile-pics')") in ("{}", None), page.evaluate("localStorage.getItem('monotile-pics')"))
     fresh_photo()
     page.click("#newBtn")
     page.click('[data-new="1"]')
@@ -3820,7 +3820,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.wait_for_timeout(300)
 
     # ----- phase 5: colour mixes, inks that follow the tile colour, the welcome note, starter designs
-    page.evaluate("localStorage.clear()")
+    page.evaluate("sessionStorage.setItem('firstVisit','1');localStorage.clear()")
     page.reload()
     page.wait_for_timeout(400)
     hello = page.is_visible("#hello")
@@ -3829,6 +3829,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.reload()
     page.wait_for_timeout(400)
     check("the welcome note shows on a first visit, goes away when you do something else, and stays away", hello and gone and not page.is_visible("#hello"), [hello, gone])
+    page.evaluate("sessionStorage.removeItem('firstVisit')")
     mixes = page.evaluate("""()=>['opposite','neighbours','three','earthy','soft'].map(k=>{$('mixBase').value='#3a6ea5';$('mixKind').value=k;applyMix();
         return [$('theme').value,MONO.length,new Set(MONO).size,MONO.every(c=>/^#[0-9a-f]{6}$/.test(c))];})""")
     check("each kind of mix makes four different tile colours and picks My mix", all(m == ["My mix", 4, 4, True] for m in mixes), mixes)
@@ -15944,7 +15945,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         p = c.new_page()
         p.on("pageerror", lambda e: tr_errs.append(str(e)))
         p.on("console", lambda m: m.type == "error" and tr_errs.append(m.text))
-        p.add_init_script("window.noIdeaTip=1")
+        p.add_init_script(FIRST_VISIT + ";window.noIdeaTip=1")
         p.goto(page.url.split("#")[0])
         p.wait_for_function("typeof galleryReady!=='undefined'&&galleryReady")
         if tour:
@@ -17429,6 +17430,185 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
       S.art=[{s:0,T:[1,0,0,1,0,0],g:{k:'line',c:'#e11d48',w:1,p:[2,2,9,12]}}];cache=null;const hidden=has();$('lines').checked=true;const shown=has();$('lines').checked=was;return [plain,hidden,shown];}""")
     check("visitor fixes 6: with outlines hidden the plain Tile outline keeps its line; a painted tile follows the eye", got == [True, False, True], got)
     v6_start()
+
+    # ----- first screen and surprise (reviews/20g): a first visit opens on a creature; Surprise me draws creatures worth a big button
+    # 60 seeds with one tile and 30 with two: every point covered exactly once, cells agree, eyes inside their tile, bright colours, no strip or locked kind
+    FS_MANY = r"""([from,n,count])=>{const bad=[],kinds={},most={ms:0};let eyed=0,fallback=0,seed=from*7+1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+      if(S.count!==count)$('modes').querySelector(`[data-mode="${count}"]`).click();
+      for(let i=from;i<from+n;i++){const t0=performance.now(),r=surpriseTile(seeded(i),count);most.ms=Math.max(most.ms,performance.now()-t0);kinds[r.sym]=1;if(!r.name)fallback++;
+        const g=G;if(g.fixed||g.strip||isLocked()||S.count!==count)bad.push([i,'kind',r.sym]);
+        if(!SURPRISE_COLOURS.includes($('theme').value))bad.push([i,'colours',$('theme').value]);
+        if(!whole()&&$('one').checked)bad.push([i,'pieces']);
+        const sh=shapes().map(ls=>ls.map(l=>l.pts.flat()));let miss=0;
+        for(let k=0;k<120;k++){const c=[rnd()*S.N*3-S.N,rnd()*S.N*3-S.N];let hits=0;
+          for(let s=0;s<S.count;s++)for(const op of g.ops)for(let m=-4;m<=4;m++)for(let q=-4;q<=4;q++){const p=ap(inv(comp([1,0,0,1,m*g.W,q*g.H],op)),...c);if(insideLoops(p[0],p[1],sh[s]))hits++;}
+          if(hits!==1)miss++;}
+        if(miss>1)bad.push([i,'cover',miss]);
+        const art=S.art;if(art.length){eyed++;if(art.length!==2*count||new Set(art.map(a=>a.s)).size!==count||!art.every(a=>a.g.kind==='eye'&&a.g.own===1))bad.push([i,'marks',art.length]);
+          for(const a of art){const b=basis(val('rot')),o=[b.a*a.g.o[0]+b.c*a.g.o[1],b.b*a.g.o[0]+b.d*a.g.o[1]],e=Math.hypot(a.g.F[0],a.g.F[1]),loops=uprightLoops(a.s);
+            if(!insideLoops(o[0],o[1],loops)||edgeDistance(o[0],o[1],loops)<1.1*e)bad.push([i,'eye over the edge',edgeDistance(o[0],o[1],loops)/e]);}}
+      }
+      return {bad,eyed,fallback,kinds:Object.keys(kinds),ms:Math.round(most.ms)};}"""
+    FS_STATE = "JSON.stringify([S.sym,S.count,S.s,S.h,artSave(S.art),$('theme').value,val('smooth'),val('angle')])"
+    FS_PLAIN = "S.sym==='p1'&&S.count===1&&!edited()&&!S.art.length&&$('theme').value==='Classic'&&val('smooth')!==14"
+    FS_STORED = "[localStorage.getItem('monotile'),localStorage.getItem('monotile-gallery')]"
+    FS_CARDS = "async()=>{galleryFlush();await galleryBusy;return (await galleryAll()).length;}"
+    fs_errors, fs_ctx = [], []
+
+    def fs_open(width=1366, height=768, url=None, **k):
+        # a context of its own is a browser nobody has used: its first page is a first visit
+        c = page.context.browser.new_context(viewport={"width": width, "height": height}, **k)
+        c.add_init_script(FIRST_VISIT + ";window.noIdeaTip=1")
+        fs_ctx.append(c)
+        p = c.new_page()
+        p.on("pageerror", lambda e: fs_errors.append(str(e)))
+        p.on("console", lambda m: m.type == "error" and fs_errors.append(m.text))
+        p.goto(url or page.url)
+        p.wait_for_timeout(400)
+        return p
+
+    def fs_settle(p):
+        p.wait_for_function("!firstSt||!firstSt.grow", timeout=8000)
+
+    fs = fs_open()
+    fs_settle(fs)
+    same_again = fs.evaluate("()=>{const a=[],t=s=>{surpriseTile(seeded(s),1);return JSON.stringify([S.sym,S.s,S.h,artSave(S.art),$('theme').value]);};for(const s of [3,17,29]){const x=t(s);t(s+1);a.push(x===t(s));}return a;}")
+    check("first screen: a seed gives the same surprise every time", same_again == [True] * 3, same_again)
+    for count, n, least in ((1, 60, 35), (2, 30, 17)):
+        r = fs.evaluate(FS_MANY, [1, n, count])
+        check(f"surprise: {n} seeds, {count} tile(s): no gaps or overlaps, eyes on each tile and inside it, bright colours, never a strip or locked kind",
+              not r["bad"] and r["eyed"] >= least and r["eyed"] < n and r["fallback"] <= 2 and len(r["kinds"]) >= 6, r)
+    fs.context.close()
+
+    fs = fs_open()
+    growing = fs.evaluate("!!(firstSt&&firstSt.grow)")
+    fs_settle(fs)
+    first = fs.evaluate(FS_STATE)
+    look = fs.evaluate("[!$('hello').hidden,past.length,S.art.length,!!S.curve,edited()]")
+    fs.wait_for_timeout(2600)
+    stored = [fs.evaluate(FS_STORED), fs.evaluate(FS_CARDS)]
+    check("first screen: a first visit opens on the creature, growing, with the note; no Undo step, nothing stored",
+          growing and look == [True, 0, 2, True, False] and stored == [[None, None], 0], [growing, look, stored])
+    fs.reload()
+    fs.wait_for_timeout(400)
+    fs_settle(fs)
+    check("first screen: a reload before any change shows the same first screen", fs.evaluate(FS_STATE) == first and fs.is_visible("#hello"))
+    # one drag keeps it and works
+    at = fs.evaluate("()=>{const M=screen(),r=cv.getBoundingClientRect(),p=shapes()[0][0].pts.map(q=>P(M,...q)).reduce((m,q)=>q[0]>m[0]?q:m);return [r.left+p[0],r.top+p[1]];}")
+    fs.mouse.move(at[0], at[1])
+    fs.mouse.down()
+    fs.mouse.move(at[0] + 30, at[1] + 8, steps=6)
+    fs.mouse.up()
+    fs.wait_for_timeout(2600)
+    drag = [fs.is_visible("#hello"), fs.evaluate("past.length"), fs.evaluate(FS_STATE) != first, fs.evaluate("!!localStorage.getItem('monotile')"), fs.evaluate(FS_CARDS)]
+    fs.evaluate("undo()")
+    fs.wait_for_timeout(200)
+    check("first screen: one drag on the pattern closes the note, pushes the creature, keeps it in My designs, and Undo gives it back",
+          drag == [False, 1, True, True, 1] and fs.evaluate(FS_STATE) == first, drag)
+    fs.reload()
+    fs.wait_for_timeout(500)
+    check("first screen: on a later visit there is no note and the design is the stored one", not fs.is_visible("#hello") and fs.evaluate("!firstSt") and fs.evaluate("S.art.length") == 2)
+    fs.context.close()
+
+    FS_TILE = "JSON.stringify([S.sym,S.count,S.s,S.h,artSave(S.art),val('smooth'),val('angle')])"  # (Undo leaves the colours, as before)
+    fs = fs_open()
+    fs_settle(fs)
+    first = fs.evaluate(FS_TILE)
+    seen = [first]
+    for _ in range(5):
+        fs.click("#helloSurprise")
+        seen.append(fs.evaluate(FS_TILE))
+    five = [fs.is_visible("#hello"), fs.evaluate("past.length"), fs.evaluate("$('status').textContent"), fs.locator("#again").count(), len(set(seen)), fs.evaluate(FS_CARDS)]
+    fs.keyboard.press("Control+z")
+    fs.wait_for_timeout(150)
+    one_back = [fs.evaluate(FS_TILE) == seen[4], fs.is_visible("#hello")]
+    for _ in range(4):
+        fs.keyboard.press("Control+z")
+        fs.wait_for_timeout(100)
+    check("first screen: Surprise me five times keeps the note, says nothing, adds nothing to My designs, one Undo step each (smoothing and all)",
+          five == [True, 5, "", 0, 6, 0] and one_back == [True, True] and fs.evaluate(FS_TILE) == first, [five, one_back, fs.evaluate(FS_TILE) == first])
+    fs.click("#helloSurprise")
+    shown = fs.evaluate(FS_TILE)
+    fs.click("#helloOk")
+    fs.wait_for_timeout(200)
+    plain = [fs.is_visible("#hello"), fs.evaluate("S.sym==='p1'&&!edited()&&!S.art.length")]
+    fs.evaluate("undo()")
+    fs.wait_for_timeout(150)
+    check("first screen: Plain tile after a surprise gives plain squares, and Undo brings the surprise back", plain == [False, True] and fs.evaluate(FS_TILE) == shown, plain)
+    fs.context.close()
+
+    fs = fs_open()
+    fs_settle(fs)
+    fs.keyboard.press("Escape")
+    fs.wait_for_timeout(1000)
+    check("first screen: Escape closes the note; the creature stays and nothing is stored",
+          not fs.is_visible("#hello") and fs.evaluate("S.art.length") == 2 and fs.evaluate(FS_STORED) == [None, None])
+    fs.context.close()
+
+    fs = fs_open()
+    fs_settle(fs)
+    fs.click("#helloOk")
+    fs.wait_for_timeout(1000)
+    plain = [fs.is_visible("#hello"), fs.evaluate(FS_PLAIN), fs.evaluate("past.length"), fs.evaluate(FS_STORED)]
+    fs.reload()
+    fs.wait_for_timeout(500)
+    check("first screen: Plain tile gives the plain squares with no Undo step and nothing stored; the note stays away",
+          plain == [False, True, 0, [None, None]] and not fs.is_visible("#hello"), plain)
+    fs.context.close()
+
+    fs = fs_open()
+    fs.click("#helloTour")
+    fs.wait_for_timeout(500)
+    tour_ = [fs.evaluate("!!tour&&!tour.own"), fs.evaluate(FS_PLAIN), fs.is_visible("#tourCard")]
+    check("first screen: Show me round starts from the plain squares", tour_ == [True] * 3, tour_)
+    fs.context.close()
+
+    fs = fs_open()
+    fs_settle(fs)
+    fs.click("#helloStarters")
+    fs.wait_for_timeout(300)
+    opened = [fs.evaluate("$('newWin').open"), fs.is_visible("#hello")]
+    fs.locator("#starters button").first.click()
+    fs.wait_for_timeout(2600)
+    got = [fs.evaluate("$('ask').hidden"), fs.evaluate(FS_CARDS), "earlier design" in fs.evaluate("$('status').textContent")]
+    check("first screen: Ready-made designs opens New; a starter opens without asking and the creature is not filed in My designs",
+          opened == [True, False] and got == [True, 0, False], [opened, got])
+    link = fs.evaluate("shareLink().then(r=>r.url)")
+    sym = fs.evaluate("S.sym")
+    fs.context.close()
+    fs = fs_open(url=link)
+    fs.wait_for_timeout(600)
+    check("first screen: a shared link on a first visit shows the link's design, not the creature", fs.evaluate("!firstSt&&$('hello').hidden") and fs.evaluate("S.sym") == sym,
+          [fs.evaluate("S.sym"), sym])
+    fs.context.close()
+
+    fs = fs_open(reduced_motion="reduce")
+    check("first screen: with reduced motion the creature is there at once, eyes and all", fs.evaluate("!!firstSt&&!firstSt.grow&&S.art.length===2"))
+    fs.context.close()
+
+    # the growing ends at once on a key, and the key still does its job
+    fs = fs_open()
+    was = fs.evaluate("()=>{if(!firstSt.grow)firstGrow(S.curve);return !!firstSt.grow;}")
+    fs.keyboard.press("2")
+    grown = fs.evaluate("[!firstSt||!firstSt.grow,S.art.length]")
+    check("first screen: a key ends the growing at once", was and grown == [True, 2], [was, grown])
+    fs.context.close()
+
+    # where the note lies: never over the middle tile; on the phone not over the size sliders either
+    FS_PLACE = """()=>{const M=screen(),c=cv.getBoundingClientRect(),h=$('hello').getBoundingClientRect(),p=shapes()[0].flatMap(l=>l.pts).map(q=>P(M,...q));
+      const over=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom,box={left:c.left+Math.min(...p.map(q=>q[0])),right:c.left+Math.max(...p.map(q=>q[0])),top:c.top+Math.min(...p.map(q=>q[1])),bottom:c.top+Math.max(...p.map(q=>q[1]))};
+      const sl=[...[$('edgeA'),$('edgeB')]].map(e=>e.getBoundingClientRect()).filter(r=>r.width);
+      return [over(h,box),sl.some(r=>over(h,r)),Math.round($('helloSurprise').getBoundingClientRect().height),h.left>=0&&h.right<=innerWidth&&h.top>=0&&h.bottom<=innerHeight,
+        [...$('hello').querySelectorAll('button')].every(b=>b.title)];}"""
+    places = {}
+    for w, h, touch in ((1366, 768, False), (1280, 800, False), (390, 844, True), (844, 390, True)):
+        fs = fs_open(w, h, has_touch=touch, is_mobile=touch)
+        fs_settle(fs)
+        places[f"{w}x{h}"] = fs.evaluate(FS_PLACE)
+        fs.context.close()
+    check("first screen: at four sizes the note is on the screen, clear of the middle tile and the size sliders, its big button at least 48 high, every button with a tooltip",
+          all(v[0] is False and v[1] is False and v[2] >= 48 and v[3] and v[4] for v in places.values()), places)
+    check("first screen: no errors on the pages", not fs_errors, fs_errors[:5])
 
     # ----- explainers (phase 20): the "?" card: which card, its ways in, its moving picture, and that nothing of the design is touched
     page.set_viewport_size({"width": 1280, "height": 800})

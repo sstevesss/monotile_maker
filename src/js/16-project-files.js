@@ -142,4 +142,4 @@ function keepLocal(item,text,key){
 }
 let saveTimer;
 function autosaveWrite(){try{keepLocal('monotile',JSON.stringify(project('light')),'tiles'+S.count);picKeep('monotile',picIdsOf(S.art));}catch(e){}}
-function autosave(){clearTimeout(saveTimer);if(timer||tourHolds)return;galleryAuto();saveTimer=setTimeout(autosaveWrite,600);}
+function autosave(){clearTimeout(saveTimer);if(timer||tourHolds||firstHolds())return;galleryAuto();saveTimer=setTimeout(autosaveWrite,600);}

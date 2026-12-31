@@ -2,19 +2,13 @@
 for(const name of Object.keys(THEMES))$('theme').append(new Option(name));
 $('theme').onchange=()=>{useTheme($('theme').value);autosave();redraw();};
 const pickOne=a=>a[Math.random()*a.length|0];
-$('surprise').onclick=()=>{
+// quiet (the welcome note's button, 44): no message under it
+$('surprise').onclick=how=>{
   stopReplay();
-  const before=copy(S);before.view=viewNow();{
-    // a fixed-shape kind (every edge a mirror) is only picked with two tiles, where it can be sculpted;
-    // kaleidoscopes have one tile only
-    const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups).filter(s=>{const k=g.groups[s](g.sizes[0]);return !k.fixed&&!k.strip&&(before.count>1?!k.inner:!k.locked);})));
-    $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,before.count);
-    if(!isFree(sym))setSlider('angle',GRID.angle);else setSlider('angle',pickOne([60,75,90]));
-    setSlider('stretch',stretchy(sym)?pickOne([1,1,0.7,1.4]):1);syncAngle();
-    for(let i=0;i<4;i++){const was=copy(S);if(!mutate(5))load(was);}
-  }
-  remember(before);
-  useTheme($('theme').value=pickOne(Object.keys(THEMES)));setSlider('smooth',pickOne([0,6,14]));refresh();
+  const before=copy(S);before.view={...viewNow(),smooth:val('smooth')};
+  surpriseTile(Math.random,before.count);
+  remember(before);refresh();
+  if(how&&how.quiet){say('');return;}
   say('Here you go. Undo gets your old tile back.',true);
   const b=document.createElement('button');b.id='again';b.textContent='Another';b.title='Make another surprise';b.onclick=()=>$('surprise').click();$('status').append(' ',b);
 };

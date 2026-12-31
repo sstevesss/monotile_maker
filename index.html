@@ -188,8 +188,9 @@ body.drawing #ring,body.drawing #ringDot{opacity:.15;pointer-events:none;transit
 #status span{display:inline-block;background:var(--ui);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow)}
 #status button{pointer-events:auto;margin-left:6px;border:1px solid var(--line);background:var(--ui);border-radius:20px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);min-height:32px}
 #ask{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;gap:10px;align-items:center}
-#hello{position:fixed;z-index:4;left:50%;top:64px;transform:translateX(-50%);width:min(430px,calc(100% - 20px));box-sizing:border-box;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-#hello p{color:var(--ink);font-size:13.5px}#hello .row{justify-content:flex-end;flex-wrap:wrap}#helloTour{background:var(--on);border-color:var(--on);color:#fff}
+#hello{position:fixed;z-index:4;left:50%;bottom:62px;transform:translateX(-50%);width:min(540px,calc(100% - 20px));box-sizing:border-box;background:var(--ui);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:10px 16px;display:flex;flex-direction:column;gap:8px}
+#hello p{color:var(--ink);font-size:13.5px;text-align:center;text-wrap:balance}#hello .row{justify-content:center;flex-wrap:wrap;gap:6px}#hello .row button{font-size:13px;padding-left:9px;padding-right:9px}
+#hello #helloSurprise{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;font-size:17px;font-weight:700;border-radius:12px;background:var(--on);border-color:var(--on);color:#fff}#helloSurprise .ic{width:30px;height:30px}
 #tourDim{position:fixed;z-index:8;pointer-events:none;border-radius:16px;box-shadow:0 0 0 3px #fff,0 0 0 200vmax rgba(15,18,30,.55);transition:left .25s,top .25s,width .25s,height .25s}
 .exq{font-weight:700;min-width:32px}#explain17{display:inline-flex;vertical-align:middle}body.noExplain .exq{display:none!important}
 #explainCard{position:fixed;z-index:4;right:12px;bottom:64px;width:330px;box-sizing:border-box;max-height:calc(100% - 132px);overflow:auto;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px 12px 0;font-size:14px;line-height:1.45;background:var(--panel);color:var(--ink)}#explainCard[hidden]{display:none}#explainCard:focus{outline:none}#explainCard>*{flex:none}
@@ -211,6 +212,8 @@ body.showLow :is(#sculptBar,#paintBar,#edgeBar,#paintTools,#strip,#phoneBar){vis
 #tourDot{position:fixed;z-index:8;pointer-events:none;width:30px;height:30px;margin:-18px 0 0 -18px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px var(--on),inset 0 0 0 2px var(--on);animation:tourDot 1.2s ease-in-out infinite}@keyframes tourDot{50%{transform:scale(1.3)}}
 #tourCard.nudge{animation:tourNudge .4s}@keyframes tourNudge{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
 @media (max-width:700px),(pointer:coarse){#tourCard button,#hello button{min-height:44px}}
+@media (max-width:700px){#hello{left:62px;right:8px;top:64px;bottom:auto;transform:none;width:auto;padding:12px 10px}#hello .row button{flex:1 1 auto}}   /* (beside the size sliders, above the middle tile) */
+@media (min-width:701px) and (max-height:500px){#hello{left:auto;right:8px;bottom:62px;transform:none;width:250px;padding:10px;gap:8px}#hello .row button{flex:1 1 auto}}   /* (a phone on its side: beside the middle tile) */
 @media (prefers-reduced-motion:reduce){#tourDim,#tourCard{transition:none}#tourDot{animation:none}#tourCard.nudge{animation:none;border-color:var(--on);box-shadow:0 0 0 3px var(--on)}}
 #starters,#moreStarters,#holidays{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .foldH{margin:8px 0 0}.foldBtn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;padding:4px 4px 4px 0;background:none;border:0;border-radius:8px;font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;text-align:left;cursor:pointer}.foldBtn:hover{background:var(--chip)}.foldBtn .ic{width:18px;height:18px;transition:transform .18s}.foldBtn[aria-expanded=false] .ic{transform:rotate(-90deg)}.foldBody{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .2s,opacity .2s,visibility 0s}.foldBody>div{min-height:0;overflow:hidden}.foldBody[data-shut]{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .2s,opacity .2s,visibility 0s .2s}@media (prefers-reduced-motion:reduce){.foldBtn .ic,.foldBody,.foldBody[data-shut]{transition:none}}
@@ -1068,8 +1071,9 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
 
 <div id="status" role="status"></div>
 <button id="showAll" hidden title="Bring the buttons and panels back">Show buttons</button>
-<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Change one tile and every copy changes with it. Want a quick look round? It takes about a minute.</p>
-  <div class="row"><button id="helloStarters" title="Ready-made designs to start from">Show starter designs</button><button id="helloOk" title="Close this note and start making">No thanks</button><button id="helloTour" title="Four things to try, about a minute. Skip it at any moment">Show me round</button></div></div>
+<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Every tile here is the same tile. Change one and they all change.</p>
+  <button id="helloSurprise" title="Make another creature like this: a new shape and new colours. Press it as often as you like"><svg class="ic"><use href="#i-surprise"/></svg>Surprise me</button>
+  <div class="row"><button id="helloTour" title="Four things to try, about a minute. Skip it at any moment">Show me round</button><button id="helloStarters" title="Ready-made designs to start from">Ready-made designs</button><button id="helloOk" title="Close this note and start from plain squares">Plain tile</button></div></div>
 <div id="tourDim" hidden></div>
 <div id="tourDot" hidden></div>
 <div id="tourCard" role="dialog" aria-label="A look round" aria-describedby="tourText" tabindex="-1" hidden>
@@ -11605,7 +11609,7 @@ function fitFind(T,sym,N,count,which,seed=1){return fitAside(()=>{
 // ----- the window (#fitWin): the shape first, then every kind of repeat, the closest first -----
 var fitSt={shape:null,run:0,list:[]};
 const fitLook=()=>({angle:val('angle'),stretch:val('stretch'),rot:val('rot')});
-function fitSet(v){for(const k of ['angle','stretch','rot'])if(k in v)setSlider(k,v[k]);}
+function fitSet(v){for(const k of ['angle','stretch','rot','smooth'])if(k in v)setSlider(k,v[k]);}
 function fitOpen(mask){
   if(stripNo('Fit my shape')||lockedSay())return;
   const T=fitShape(mask);if(!T){say('That shape is too small or blank. Try a solid shape.');return;}
@@ -11655,10 +11659,10 @@ function fitTake(r){
   mineSync();
 }
 // ---------- random changes (Surprise me), replay ----------
-function mutate(strength){
+function mutate(strength,rnd=Math.random){
   const M={...basis(val('rot')),s:1},N=S.N; // push measures in screen units (S.N*M.s): without s it moves nothing
   for(let i=0;i<1+Math.ceil(strength/3);i++){
-    const from=[Math.random()*N,Math.random()*N],a=Math.random()*7,R=N*(0.18+Math.random()*0.22),len=R*(0.15+strength*0.05);
+    const from=[rnd()*N,rnd()*N],a=rnd()*7,R=N*(0.18+rnd()*0.22),len=R*(0.15+strength*0.05);
     const st=copy(S),f=push(from,[from[0]+Math.cos(a)*len,from[1]+Math.sin(a)*len],st,R,M);S.art=artPushed(st.art,f);
   }
   if($('one').checked)return tidy();
@@ -12202,7 +12206,7 @@ function keepLocal(item,text,key){
 }
 let saveTimer;
 function autosaveWrite(){try{keepLocal('monotile',JSON.stringify(project('light')),'tiles'+S.count);picKeep('monotile',picIdsOf(S.art));}catch(e){}}
-function autosave(){clearTimeout(saveTimer);if(timer||tourHolds)return;galleryAuto();saveTimer=setTimeout(autosaveWrite,600);}
+function autosave(){clearTimeout(saveTimer);if(timer||tourHolds||firstHolds())return;galleryAuto();saveTimer=setTimeout(autosaveWrite,600);}
 // ---------- interface ----------
 let peeking=true,tool='push',shown='Shape',drag=null,spaceHeld=false,guides=true,single=false,hover=null,lassoOn=false,lasso=null,ink='#000000',pinch=null,paintTool='pencil',beforePick='pencil',recent=[];
 const pointers=new Map();
@@ -14535,19 +14539,13 @@ objReady=true;
 for(const name of Object.keys(THEMES))$('theme').append(new Option(name));
 $('theme').onchange=()=>{useTheme($('theme').value);autosave();redraw();};
 const pickOne=a=>a[Math.random()*a.length|0];
-$('surprise').onclick=()=>{
+// quiet (the welcome note's button, 44): no message under it
+$('surprise').onclick=how=>{
   stopReplay();
-  const before=copy(S);before.view=viewNow();{
-    // a fixed-shape kind (every edge a mirror) is only picked with two tiles, where it can be sculpted;
-    // kaleidoscopes have one tile only
-    const sym=pickOne(GRIDS.flatMap(g=>Object.keys(g.groups).filter(s=>{const k=g.groups[s](g.sizes[0]);return !k.fixed&&!k.strip&&(before.count>1?!k.inner:!k.locked);})));
-    $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,before.count);
-    if(!isFree(sym))setSlider('angle',GRID.angle);else setSlider('angle',pickOne([60,75,90]));
-    setSlider('stretch',stretchy(sym)?pickOne([1,1,0.7,1.4]):1);syncAngle();
-    for(let i=0;i<4;i++){const was=copy(S);if(!mutate(5))load(was);}
-  }
-  remember(before);
-  useTheme($('theme').value=pickOne(Object.keys(THEMES)));setSlider('smooth',pickOne([0,6,14]));refresh();
+  const before=copy(S);before.view={...viewNow(),smooth:val('smooth')};
+  surpriseTile(Math.random,before.count);
+  remember(before);refresh();
+  if(how&&how.quiet){say('');return;}
   say('Here you go. Undo gets your old tile back.',true);
   const b=document.createElement('button');b.id='again';b.textContent='Another';b.title='Make another surprise';b.onclick=()=>$('surprise').click();$('status').append(' ',b);
 };
@@ -14614,6 +14612,108 @@ function printCanvas(width,height,blank,fresh,keep){
   return c;
 }
 
+// ---------- Surprise me: a tile worth a big button (reviews/20g) ----------
+// surpriseTile(rnd,count) puts a new creature on screen: a kind of repeat that takes curves well, two mild random changes,
+// one of the characters (14b) for smooth sides, bright colours and, three times in four, two eyes in the roomiest part of
+// each tile. Every choice comes from rnd, so a seeded one gives the same tile again. It only changes the state and the
+// sliders: the Undo step, saving and redrawing are the caller's (18, and the first screen, 44).
+const SURPRISE_KINDS=['p1','p2','p3','p4','pg','pgg','p4g','tp1','tp2','fp3'];   // (p6, fp6 and p31m tried: tiles too small and busy at the usual zoom)
+const SURPRISE_CHARS=['Ribbon','Ribbon','Octopus','Octopus','Cookie','Cookie','Cushion','Cushion','Zigzag'];
+const SURPRISE_COLOURS=['Classic','Ocean','Sunset','Neon','Forest','Pastel'];
+const SURPRISE_TRIES=6;
+// how far (as a share of the tile's width, on average along the edge) a result must be from the plain tile
+const SURPRISE_FAR=0.035;
+// the kinds that can be drawn at all with this many tiles: never a strip or a locked kind
+const surpriseCan=(s,count)=>{const g=gridOf(s);if(!g||!g.groups[s])return false;const k=g.groups[s](g.sizes[0]);return !k.fixed&&!k.strip&&(count>1?!k.inner:!k.locked);};
+// the outlines of tile s as seen on screen at zoom 1 (turned with the view): flat lists x,y,x,y...
+function uprightLoops(s){const b=basis(val('rot'));return shapes()[s].map(l=>l.pts.flatMap(([x,y])=>[b.a*x+b.c*y,b.b*x+b.d*y]));}
+// how far the point is from the nearest edge of these loops
+function edgeDistance(x,y,loops){
+  let best=Infinity;
+  for(const l of loops)for(let i=0,n=l.length,j=n-2;i<n;j=i,i+=2){
+    const ax=l[j],ay=l[j+1],dx=l[i]-ax,dy=l[i+1]-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))),u=x-ax-t*dx,v=y-ay-t*dy,d=u*u+v*v;
+    if(d<best)best=d;
+  }
+  return Math.sqrt(best);
+}
+const insideLoops=(x,y,loops)=>loops.reduce((c,l)=>c!==polyHas(x,y,l),false);
+// Two eyes side by side, upright, for tile s: {x,y,r} (the middle between them and the eye size, as seen on screen at
+// zoom 1), or null if the tile has no room. Each eye keeps clear of the edge by a quarter of its size again.
+function eyeSpot(s,size){
+  const loops=uprightLoops(s);
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const l of loops)for(let i=0;i<l.length;i+=2){x0=Math.min(x0,l[i]);x1=Math.max(x1,l[i]);y0=Math.min(y0,l[i+1]);y1=Math.max(y1,l[i+1]);}
+  const n=36,step=Math.max(x1-x0,y1-y0)/n,pts=[];let far=0,mx=0,my=0,in_=0;
+  for(let y=y0+step/2;y<y1;y+=step)for(let x=x0+step/2;x<x1;x+=step)if(insideLoops(x,y,loops)){
+    const d=edgeDistance(x,y,loops);mx+=x;my+=y;in_++;pts.push([x,y,d]);far=Math.max(far,d);}
+  if(!in_)return null;
+  // the face: a little above the middle of the tile
+  const fx=mx/in_,fy=my/in_-0.08*size,most=0.12*size,apart=1.03,room=1.25;
+  const fits=(x,y,r)=>[-1,1].every(k=>{const ex=x+k*apart*r;return insideLoops(ex,y,loops)&&edgeDistance(ex,y,loops)>=room*r;});
+  const can=[];let best=0;
+  for(const [x,y,d] of pts){
+    if(d<0.35*far)continue;   // (between the two eyes the middle may be narrow, but not this narrow)
+    let lo=0,hi=most;if(fits(x,y,most))lo=most;else for(let i=0;i<7;i++){const m=(lo+hi)/2;if(fits(x,y,m))lo=m;else hi=m;}
+    if(lo>0){can.push([x,y,lo]);best=Math.max(best,lo);}
+  }
+  if(best<0.055*size)return null;
+  let pick=null,near=Infinity;
+  for(const [x,y,r] of can){if(r<0.9*best)continue;const d=Math.hypot(x-fx,y-fy);if(d<near){near=d;pick={x,y,r};}}
+  return pick;
+}
+// eyes on every tile (ordinary marks, as Look makes them, 28h); false if one of the tiles has no room
+function surpriseEyes(rnd){
+  const spots=[];
+  for(let s=0;s<S.count;s++){const q=eyeSpot(s,tileSize());if(!q)return false;spots.push(q);}
+  const M={...basis(val('rot')),e:0,f:0,s:1};
+  spots.forEach(({x,y,r},s)=>{
+    const look=rnd()*7,small=rnd()<0.5?0:1;
+    lookPut([0,1].map(i=>{const q=i===small?r*0.86:r;return {k:'stamp',kind:'eye',c:'#000000',o:toGridM(M,x+(i?1:-1)*r*1.03,y).map(r3),F:screenFrame(M,q,0,0,q).map(r3),a:r3(look)};}),s);
+  });
+  return true;
+}
+// a plain tile of a kind with the sliders set for it
+function surpriseStart(sym,count,angle,stretch,smooth){
+  $('sym').value=sym;fresh(sizeFor(sym,+$('detail').value),sym,count);
+  setSlider('angle',angle);setSlider('stretch',stretch);setSlider('smooth',smooth);syncAngle();cache=null;
+}
+// how far the tile's edge now is from these loops, on average, as a share of its width
+function surpriseFar(plain){
+  let sum=0,n=0;
+  for(let s=0;s<S.count;s++)for(const l of uprightLoops(s))for(let i=0;i<l.length;i+=2){sum+=edgeDistance(l[i],l[i+1],plain[s]);n++;}
+  return n?sum/n/tileSize():0;
+}
+function surpriseTile(rnd,count){
+  count=count===2?2:1;
+  const pick=a=>a[rnd()*a.length|0],eyes=rnd()<0.75,kinds=SURPRISE_KINDS.filter(s=>surpriseCan(s,count));
+  const change=n=>{const was=copy(S);if(!mutate(n,rnd))load(was);cache=null;};
+  let out=null,tries=0;
+  while(!out&&tries<SURPRISE_TRIES){
+    tries++;
+    const sym=pick(kinds),name=pick(SURPRISE_CHARS);
+    surpriseStart(sym,count,90,1,14);
+    setSlider('angle',isFree(sym)?pick([75,90,90]):GRID.angle);cache=null;
+    const plain=Array.from({length:S.count},(_,s)=>uprightLoops(s));
+    change(4);change(4);
+    const kid=characterOf(name,0.55+0.35*rnd(),1+(rnd()*999|0));
+    if(!kid)continue;
+    load(kid.tile);cache=null;
+    if(surpriseFar(plain)<SURPRISE_FAR)continue;
+    if(eyes&&!surpriseEyes(rnd)&&tries<SURPRISE_TRIES)continue;
+    out={sym,name,tries,eyes:!!S.art.length,from:kid.from,to:kid.to};
+  }
+  if(!out){
+    // nothing took a character: a tile made of random changes alone, from any kind
+    const sym=pick(GRIDS.flatMap(g=>Object.keys(g.groups)).filter(s=>surpriseCan(s,count)));
+    surpriseStart(sym,count,90,stretchy(sym)?pick([1,1,0.7,1.4]):1,pick([0,6,14]));
+    setSlider('angle',isFree(sym)?pick([60,75,90]):GRID.angle);cache=null;
+    for(let i=0;i<4;i++)change(5);
+    if(eyes)surpriseEyes(rnd);
+    out={sym,name:'',tries,eyes:!!S.art.length};
+  }
+  cache=null;useTheme($('theme').value=pick(SURPRISE_COLOURS));
+  return out;
+}
 // ---------- one tile or two ----------
 const kept={},keptDoc={},keptSig={};
 // the design each mode had last, so switching back brings it back
@@ -16859,15 +16959,17 @@ function lookOpen(){
   stopReplay();popsClose();if(drag)return;lookSt.rot=Array(16).fill(+val('rot'));lookSt.on=0;lookSt.M=[];lookSt.turned=false;lookSt.act=null;lookSt.tool='turn';
   $('lookName').value='';$('lookName').placeholder=S.count===2?'Such as: Fish and birds':'Such as: Grumpy cat';$('lookSay').textContent='';$('look_').showModal();lookSync();lookDraw();
 }
-// add marks (recipes) to the layer of marks, as one Undo step; own: each stays on its own tile (08b)
-function lookMark(list,s){
-  const before=copy(S),was=curLayer;let ly=lookLayer();
+// add marks (recipes) to the layer of marks; own: each stays on its own tile (08b). lookPut leaves Undo to the caller (18b)
+function lookPut(list,s){
+  const was=curLayer;let ly=lookLayer();
   if(!ly){if(layersOf(S).length<LAYERS_MAX){ly=layerAdd();layerChange(ly.id,{});layersSet(layersOf(S).map(L=>L.id===ly.id?mkLayer(L.id,LOOK_LAYER):L));layerMove(ly.id,layersOf(S).length-1);curLayer=was;}else ly=layersOf(S).at(-1);}
   else if(ly.hide)layerChange(ly.id,{hide:false});
   let art=S.art||NOART;for(const g of list){const gg=ly.id===1?{...g,own:1}:{...g,ly:ly.id,own:1};
     art=art.concat(G.fixed?FIXED.recordsOf({s,t:I},'i').map(r=>({s:r.s,T:r.T,g:gg})):[{s,T:I,g:gg}]);}   // (an exact pattern: the mark is on every placement of the shape)
-  S.art=art;remember(before);lookAfter();
+  S.art=art;
 }
+// as one Undo step (in the Look window)
+function lookMark(list,s){const before=copy(S);lookPut(list,s);remember(before);lookAfter();}
 function lookAfter(){refresh();lookSync();lookAsk();}
 function lookAt(e){const r=e.currentTarget.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
 function lookTurn(s,v){v=((v+180)%360+360)%360-180;lookSt.rot[s]=Math.round(v*10)/10;lookSt.turned=true;$('lookRot').value=lookSt.rot[s];lookAsk();}
@@ -20343,7 +20445,7 @@ for(const b of $('newWin').querySelectorAll('[data-new]'))b.onclick=()=>newPlain
 function newHere(id){$('newWin').close();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();newDesign();$(id).click();}
 {
   const was=$('surprise').onclick;
-  $('surprise').onclick=()=>{if($('newWin').open){$('newWin').close();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();}newDesign();was();
+  $('surprise').onclick=how=>{if($('newWin').open){$('newWin').close();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();}newDesign();was(how);
     // like a starter, a surprise is kept once you change it, so trying ten does not fill My designs
     try{galleryBase[galleryKey()]=gallerySig();}catch(e){}};
   for(const id of ['starters','moreStarters','holidays'])$(id).addEventListener('click',e=>{if(e.target.closest('button'))$('newWin').close();},true);
@@ -21691,6 +21793,7 @@ function tourBack(k){
 function tourStart(again){
   if(tour)return;
   hideHello();if(asking)answer(false);
+  firstDrop();   // (44: the tour's words fit the plain squares, not the first screen's creature)
   if(showSt)showStop();   // (43: its view is put back before the tour keeps the design and view)
   for(const d of document.querySelectorAll('dialog[open]'))d.close();
   stopReplay();textDone(true);curveSettle();barePage(false);popsClose();say('');$('breed').hidden=true;
@@ -22884,6 +22987,86 @@ addEventListener('keydown',e=>{
   if(e.key!=='Escape'||!showSt||e.defaultPrevented||asking||wheel||tour||popNow()||document.querySelector('dialog[open]')||e.target.type==='text')return;
   e.stopPropagation();e.preventDefault();showStop('glide');
 },true);
+// ---------- the first screen (reviews/20g) ----------
+// A first visit (the welcome note's own condition, 29b; not a link with a design) opens on a creature instead of on plain
+// squares: the same one every time (FIRST_SEED), grown out of straight sides, the eyes popping in at the end. It is nobody's
+// design yet: no Undo step, not saved, not in My designs, until something about it changes (firstHolds, asked by autosave);
+// then it is like any other. var: autosave is asked while the page starts.
+var firstSt=null;   // {sig: the creature as it was made, grow: the running animation}
+var firstPlain=null;   // what a first visit would have shown without the creature
+const FIRST_SEED=3,GROW_MS=900,POP_MS=260;
+const stillPlease=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+// is the creature still untouched? Then nothing is stored.
+function firstHolds(){
+  if(!firstSt)return false;
+  if(firstSt.grow||gallerySig()===firstSt.sig)return true;
+  firstSt=null;return false;
+}
+// show what is on screen without any of it counting as a change
+function firstShow(){$('family').value='';cache=null;photoRefill();redraw();showMode();syncControls();mineSync();}
+// Plain tile and the tour: an untouched creature goes, and the page is as it was before it
+function firstDrop(){
+  firstGrown();
+  if(!firstHolds())return false;
+  firstSt=null;firstSquares();firstShow();return true;
+}
+// the plain squares back, with their colours and sliders; not yet a change of anyone's
+function firstSquares(){
+  const p=firstPlain;load(p.tile);pristine=p.pristine;useTheme($('theme').value=p.theme);for(const id of ['angle','stretch','smooth'])setSlider(id,p[id]);
+  cache=null;galleryBase[galleryKey()]=gallerySig();
+}
+// straight to the end of the growing (a press, a key, a hidden page, a slow frame)
+function firstGrown(){
+  const g=firstSt&&firstSt.grow;if(!g)return;
+  cancelAnimationFrame(g.id);firstSt.grow=null;S.art=g.art;cache=null;redraw();
+}
+// the sides slide from straight to curved (as the characters' window does, 14b), then the eyes pop in
+function firstGrow(to){
+  const art=S.art,flat=curveFlats(to),Z=flat.map(f=>evenly(f.pts,90)[0]),A=flat.map(f=>evenly([f.pts[0],f.pts[f.pts.length-1]],90)[0]);
+  const at=e=>to.lp.map(l=>{const pts=l.flatMap(i=>A[i].slice(1).map((p,j)=>lerp(p,Z[i][j+1],e)));return {pts,chord:pts,raw:pts,js:[]};});
+  const g=firstSt.grow={art,id:0};let t0=0,last=0,settle=2;   // (the first frames of a page are slow whatever is drawn: the clock starts after them)
+  S.art=NOART;cache=[at(0)];redraw();
+  const step=t=>{
+    if(!firstSt||firstSt.grow!==g)return;
+    if(settle){settle--;g.id=requestAnimationFrame(step);return;}
+    if(!t0)t0=last=t;
+    if(t-last>150||document.hidden){firstGrown();return;}
+    last=t;const x=(t-t0)/GROW_MS,u=(t-t0-GROW_MS)/POP_MS;
+    if(x<1){const e=x*x*(3-2*x);cache=[at(e)];}
+    else if(u<1){
+      // out a little past full size, then back
+      const k=Math.max(0.05,1+2.7*(u-1)**3+1.7*(u-1)**2);cache=null;
+      S.art=art.map(r=>({...r,g:{...r.g,F:r.g.F.map(v=>v*k)}}));
+    }else{firstGrown();return;}
+    redraw();g.id=requestAnimationFrame(step);
+  };
+  g.id=requestAnimationFrame(step);
+}
+function firstStart(){
+  if($('hello').hidden||aperOn()||edited())return;
+  firstPlain={tile:copy(S),pristine,theme:$('theme').value,angle:val('angle'),stretch:val('stretch'),smooth:val('smooth')};
+  const got=surpriseTile(seeded(FIRST_SEED),1);
+  pristine=copy(S);   // (nothing of anyone's to lose yet)
+  firstShow();
+  firstSt={sig:gallerySig(),grow:null};galleryBase[galleryKey()]=firstSt.sig;
+  if(got.to&&!stillPlease()&&!document.hidden)firstGrow(got.to);
+}
+// any press or key ends the growing at once, before it does anything else
+for(const type of ['pointerdown','keydown','wheel'])addEventListener(type,firstGrown,{capture:true,passive:true});
+addEventListener('visibilitychange',firstGrown,true);
+// the note's buttons
+$('helloSurprise').onclick=()=>{
+  firstGrown();$('surprise').onclick({quiet:true});
+  if(!stillPlease())cv.animate([{opacity:0.3},{opacity:1}],{duration:260,easing:'ease-out'});
+};
+$('helloOk').onclick=()=>{
+  // after surprises: the plain squares as one more Undo step
+  if(!firstDrop()&&firstPlain&&(edited()||S.art.length)){
+    const before=copy(S);before.view={...viewNow(),smooth:val('smooth')};newDesign();firstSquares();remember(before);refresh();
+  }
+  hideHello();
+};
+firstStart();
 </script>
 </body>
 </html>

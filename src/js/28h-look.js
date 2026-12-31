@@ -47,15 +47,17 @@ function lookOpen(){
   stopReplay();popsClose();if(drag)return;lookSt.rot=Array(16).fill(+val('rot'));lookSt.on=0;lookSt.M=[];lookSt.turned=false;lookSt.act=null;lookSt.tool='turn';
   $('lookName').value='';$('lookName').placeholder=S.count===2?'Such as: Fish and birds':'Such as: Grumpy cat';$('lookSay').textContent='';$('look_').showModal();lookSync();lookDraw();
 }
-// add marks (recipes) to the layer of marks, as one Undo step; own: each stays on its own tile (08b)
-function lookMark(list,s){
-  const before=copy(S),was=curLayer;let ly=lookLayer();
+// add marks (recipes) to the layer of marks; own: each stays on its own tile (08b). lookPut leaves Undo to the caller (18b)
+function lookPut(list,s){
+  const was=curLayer;let ly=lookLayer();
   if(!ly){if(layersOf(S).length<LAYERS_MAX){ly=layerAdd();layerChange(ly.id,{});layersSet(layersOf(S).map(L=>L.id===ly.id?mkLayer(L.id,LOOK_LAYER):L));layerMove(ly.id,layersOf(S).length-1);curLayer=was;}else ly=layersOf(S).at(-1);}
   else if(ly.hide)layerChange(ly.id,{hide:false});
   let art=S.art||NOART;for(const g of list){const gg=ly.id===1?{...g,own:1}:{...g,ly:ly.id,own:1};
     art=art.concat(G.fixed?FIXED.recordsOf({s,t:I},'i').map(r=>({s:r.s,T:r.T,g:gg})):[{s,T:I,g:gg}]);}   // (an exact pattern: the mark is on every placement of the shape)
-  S.art=art;remember(before);lookAfter();
+  S.art=art;
 }
+// as one Undo step (in the Look window)
+function lookMark(list,s){const before=copy(S);lookPut(list,s);remember(before);lookAfter();}
 function lookAfter(){refresh();lookSync();lookAsk();}
 function lookAt(e){const r=e.currentTarget.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
 function lookTurn(s,v){v=((v+180)%360+360)%360-180;lookSt.rot[s]=Math.round(v*10)/10;lookSt.turned=true;$('lookRot').value=lookSt.rot[s];lookAsk();}

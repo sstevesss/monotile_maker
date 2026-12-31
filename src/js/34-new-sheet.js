@@ -27,7 +27,7 @@ for(const b of $('newWin').querySelectorAll('[data-new]'))b.onclick=()=>newPlain
 function newHere(id){$('newWin').close();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();newDesign();$(id).click();}
 {
   const was=$('surprise').onclick;
-  $('surprise').onclick=()=>{if($('newWin').open){$('newWin').close();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();}newDesign();was();
+  $('surprise').onclick=how=>{if($('newWin').open){$('newWin').close();if(aperOn())$('modes').querySelector('[data-mode="1"]').click();}newDesign();was(how);
     // like a starter, a surprise is kept once you change it, so trying ten does not fill My designs
     try{galleryBase[galleryKey()]=gallerySig();}catch(e){}};
   for(const id of ['starters','moreStarters','holidays'])$(id).addEventListener('click',e=>{if(e.target.closest('button'))$('newWin').close();},true);

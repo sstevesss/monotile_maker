@@ -1,8 +1,8 @@
 // ---------- random changes (Surprise me), replay ----------
-function mutate(strength){
+function mutate(strength,rnd=Math.random){
   const M={...basis(val('rot')),s:1},N=S.N; // push measures in screen units (S.N*M.s): without s it moves nothing
   for(let i=0;i<1+Math.ceil(strength/3);i++){
-    const from=[Math.random()*N,Math.random()*N],a=Math.random()*7,R=N*(0.18+Math.random()*0.22),len=R*(0.15+strength*0.05);
+    const from=[rnd()*N,rnd()*N],a=rnd()*7,R=N*(0.18+rnd()*0.22),len=R*(0.15+strength*0.05);
     const st=copy(S),f=push(from,[from[0]+Math.cos(a)*len,from[1]+Math.sin(a)*len],st,R,M);S.art=artPushed(st.art,f);
   }
   if($('one').checked)return tidy();
