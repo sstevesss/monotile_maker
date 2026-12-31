@@ -67,7 +67,7 @@ def search(nodes, query):
         if not got:
             continue
         score = sum(x * r for x, r in zip(h, rare)) * (got / len(q)) ** 1.5
-        if whole in (" ".join(tokens(n["name"])), n["id"]):
+        if whole in (" ".join(tokens(n["name"])), " ".join(tokens(n["id"]))):
             score += 1000
         out.append((score, n))
     out.sort(key=lambda x: -x[0])
@@ -120,7 +120,10 @@ def full(n, names, q=()):
         out += ["  Controls:"] + lines
     tip = next((c["tip"] for c in n["controls"] if c["tip"]), "")
     if tip:
-        out.append(f"  Tooltip: {tip[:200]}")
+        if len(tip) > 220:  # whole sentences or words only
+            cut = tip[:220]
+            tip = cut[:cut.rfind(". ") + 1] or cut[:cut.rfind(" ")] + " ..."
+        out.append(f"  Tooltip: {tip}")
     if n.get("kept"):
         out.append(f"  Remembered: {n['kept']}")
     if n.get("gotcha"):

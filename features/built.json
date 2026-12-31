@@ -159,7 +159,7 @@
 }
 ],
 "where": "computer: tool strip on the left; phone: Sculpt (bottom bar), then Push",
-"words": "sculpt shape bend stretch drag deform change the shape, painting moved, art distorted"
+"words": "sculpt shape bend stretch drag deform change the shape, painting moved, art distorted, reshape the tile, pull a side, make bumps"
 },
 {
 "back": [
@@ -257,7 +257,7 @@
 }
 ],
 "where": "computer: tool strip on the left; phone: Sculpt (bottom bar), then Grow",
-"words": "add bigger expand enlarge one part, take cells, sculpt shape"
+"words": "add bigger expand enlarge one part, take cells, sculpt shape, fatter, add a lump, make this bit bigger"
 },
 {
 "back": [
@@ -335,7 +335,7 @@
 }
 ],
 "where": "computer: tool strip on the left; phone: Sculpt (bottom bar), then Carve",
-"words": "remove cut away smaller shrink bite notch part, sculpt shape"
+"words": "remove cut away smaller shrink bite notch part, sculpt shape, take a chunk out, make a notch, trim, make thinner"
 },
 {
 "back": [],
@@ -394,7 +394,7 @@
 "see": "the whole tile moves when I push one spot"
 }
 ],
-"words": "reach radius area wide narrow push moves too much too little"
+"words": "reach radius area wide narrow push moves too much too little, sculpting circle too big, fine detail, size of the push circle"
 },
 {
 "back": [],
@@ -436,7 +436,7 @@
 "Sculpt sheet (Sculpt button)"
 ]
 },
-"words": "sensitivity too fast too slow push overshoots weak strong"
+"words": "sensitivity too fast too slow push overshoots weak strong, jumps too far, barely moves, gentler"
 },
 {
 "back": [
@@ -601,7 +601,7 @@
 ]
 },
 "where": "computer: tool strip on the left (Curves), its buttons in the bar at the top; phone: Sculpt, then Curves",
-"words": "bezier nodes vector pen handles smooth exact edge, precise shape, add point, corner point"
+"words": "bezier nodes vector pen handles smooth exact edge, precise shape, add point, corner point, smooth curve by hand, drag points, anchors"
 },
 {
 "back": [
@@ -679,7 +679,7 @@
 "Sculpt sheet (Sculpt button)"
 ]
 },
-"words": "jagged ragged bumpy rough spiky noisy messy edge, clean up shape, simplify, soften"
+"words": "jagged ragged bumpy rough spiky noisy messy edge, clean up shape, simplify, soften, tidy a messy side, soften once, scraggly"
 },
 {
 "back": [
@@ -775,7 +775,7 @@
 "see": "the edge is jagged, stair-stepped or pixelated"
 }
 ],
-"words": "jagged jaggy staircase stair stepped pixelated blocky serrated teeth zigzag rough edge outline, sharp corners rounded off, anti-alias"
+"words": "jagged jaggy staircase stair stepped pixelated blocky serrated teeth zigzag rough edge outline, sharp corners rounded off, anti-alias, jaggies, rough outline, pixel steps"
 },
 {
 "back": [],
@@ -827,7 +827,7 @@
 "Sculpt sheet (Sculpt button)"
 ]
 },
-"words": "wavy wobbly crooked wonky line that should be straight"
+"words": "wavy wobbly crooked wonky line that should be straight, make a side straight, ruler edge, bent by mistake"
 },
 {
 "back": [],
@@ -851,7 +851,7 @@
 "fn": [
 "tidy"
 ],
-"gotcha": "Also decides whether painted strokes follow a push: with it off they stay where they were (seen in the running page 2026-12-31; probably a bug).",
+"gotcha": "Also decides whether painted strokes follow a push: with it off they stay where they were, and nothing says so.",
 "group": 0,
 "id": "keep-one-piece",
 "kind": "setting",
@@ -890,7 +890,7 @@
 "Sculpt sheet (Sculpt button)"
 ]
 },
-"words": "islands fragments detached bits loose pieces, tile broke apart, torn"
+"words": "islands fragments detached bits loose pieces, tile broke apart, torn, tile split in two, crumbs, broke into pieces"
 },
 {
 "back": [],
@@ -960,7 +960,7 @@
 "Sculpt sheet (Sculpt button)"
 ]
 },
-"words": "tile disappeared vanished shrunk away too small, will not get smaller, minimum, stops pushing"
+"words": "tile disappeared vanished shrunk away too small, will not get smaller, minimum, stops pushing, squashed, sliver, too thin, squeezed to nothing"
 },
 {
 "back": [
@@ -989,9 +989,13 @@
 "does": "Replaces your shape with the roundest tile for these settings.",
 "extra": "Reset to roundest plain start again circle",
 "files": [
+"12-fit-to-a-target-shape.js",
 "17-interface.js"
 ],
-"gotcha": "One Undo step, no question asked. The message says the earlier design is kept in My designs, but the entry there becomes the round tile (tried 2026-12-31: a bug).",
+"fn": [
+"roundest"
+],
+"gotcha": "One Undo step, no question asked. The message says the earlier design is kept in My designs, but that entry becomes the round tile too.",
 "group": 0,
 "id": "reset-round",
 "kind": "tool",
@@ -1032,7 +1036,7 @@
 "see": "Reset to roundest threw away my shape"
 }
 ],
-"words": "start the shape again, undo all sculpting, plain circle hexagon, mess, too complicated"
+"words": "start the shape again, undo all sculpting, plain circle hexagon, mess, too complicated, start over, unsculpt, original shape"
 },
 {
 "back": [
@@ -1084,7 +1088,8 @@
 ],
 "phone": []
 },
-"words": "where is the smoothing slider, edge options, shape settings"
+"where": "computer: Edges and rules on the bar above a sculpt tool; phone: no pop-up, the same settings are on the Sculpt sheet",
+"words": "where is the smoothing slider, edge options, shape settings, edge settings, sculpt options"
 },
 {
 "back": [
@@ -1153,7 +1158,7 @@
 "View sheet (Menu, Move and view)"
 ]
 },
-"words": "which edge moves with this one, highlighted coloured side, partner, M letter dot on the edge, numbers on the tile"
+"words": "which edge moves with this one, highlighted coloured side, partner, M letter dot on the edge, numbers on the tile, why does this side match, linked sides, coloured line"
 },
 {
 "back": [],
@@ -1202,7 +1207,8 @@
 "View sheet (Menu, Move and view)"
 ]
 },
-"words": "nothing happens, edge will not move, why did the other side change, opposite side moves by itself, arrows"
+"since": "phase 20b",
+"words": "nothing happens, edge will not move, why did the other side change, opposite side moves by itself, arrows, yellow arrows, other side moves too"
 },
 {
 "back": [
@@ -1242,7 +1248,7 @@
 "computer": [],
 "phone": []
 },
-"words": "edge will not move, stuck side, cannot bend, stays straight, nothing happens when I drag"
+"words": "edge will not move, stuck side, cannot bend, stays straight, nothing happens when I drag, frozen side, flat side, mirror line"
 },
 {
 "back": [
@@ -1332,7 +1338,7 @@
 }
 ],
 "where": "Repeat library, Unsculptables tab",
-"words": "cannot sculpt reshape push grow carve, buttons greyed out disabled locked, unsculptables, fixed shape"
+"words": "cannot sculpt reshape push grow carve, buttons greyed out disabled locked, unsculptables, fixed shape, will not sculpt, sides are fixed, padlock"
 },
 {
 "back": [
@@ -1351,6 +1357,10 @@
 {
 "from": "strips",
 "how": "blocks"
+},
+{
+"from": "ab-labels",
+"how": "part of"
 }
 ],
 "checks": [
@@ -1405,7 +1415,7 @@
 }
 ],
 "where": "the One tile / Two tiles tabs at the top of the Repeat library",
-"words": "second shape pair, mode tabs at the top, A and B letters"
+"words": "second shape pair, mode tabs at the top, A and B letters, two different pieces, AB tiles, second tile"
 },
 {
 "back": [],
@@ -1460,7 +1470,7 @@
 ]
 },
 "where": "Repeat library, Two tiles tab",
-"words": "checkerboard family preset two shapes start"
+"words": "checkerboard family preset two shapes start, ready made two piece set, octagon and square"
 },
 {
 "back": [
@@ -1510,7 +1520,7 @@
 "Repeat library (Repeat button)"
 ]
 },
-"words": "one tile bigger than the other, proportion balance ratio, make A larger B smaller"
+"words": "one tile bigger than the other, proportion balance ratio, make A larger B smaller, unequal halves, small B piece"
 },
 {
 "back": [
@@ -1537,6 +1547,10 @@
 {
 "from": "fit-shape",
 "how": "changes"
+},
+{
+"from": "get-mine-back",
+"how": "part of"
 }
 ],
 "checks": [
@@ -1610,13 +1624,6 @@
 "label": "Unsculptables",
 "phone": "top left of the screen",
 "tip": "Tiles whose shape is fixed: the kaleidoscopes and the exact-shape tilings. You cannot sculpt them, but every paint tool works"
-},
-{
-"computer": "Repeat library",
-"id": "mineBack",
-"label": "Get mine back",
-"phone": "Undo buttons",
-"tip": "Go back to the tile you had, as it was"
 }
 ],
 "does": "The library of kinds of repeat, with picture cards, tabs, search, Detail, corner angle and Stretch.",
@@ -1687,12 +1694,11 @@
 "Repeat library",
 "Repeat library (Repeat button)",
 "bottom bar",
-"top left of the screen",
-"Undo buttons"
+"top left of the screen"
 ]
 },
 "where": "computer: the kind's name at the top left; phone: Repeat (bottom bar)",
-"words": "symmetry wallpaper group tessellation type layout rotate flip mirror slide glide, choose pattern kind"
+"words": "symmetry wallpaper group tessellation type layout rotate flip mirror slide glide, choose pattern kind, kind of repeat, pattern type, tiling, arrange the copies"
 },
 {
 "back": [],
@@ -1735,7 +1741,7 @@
 "phone": []
 },
 "where": "Repeat library, Unsculptables or Two tiles tab",
-"words": "mandala symmetrical painting reflected inside, dashed lines in the tile, stroke appears many times"
+"words": "mandala symmetrical painting reflected inside, dashed lines in the tile, stroke appears many times, half and half, draw one side only, mirror image, reflection, symmetric drawing"
 },
 {
 "back": [
@@ -1776,7 +1782,7 @@
 "phone": []
 },
 "where": "Repeat library, Unsculptables tab",
-"words": "perfect polygons crisp straight sides archimedean hexagon square dodecagon, no pixel steps"
+"words": "perfect polygons crisp straight sides archimedean hexagon square dodecagon, no pixel steps, true polygons, ruler straight, Cairo, Kepler"
 },
 {
 "back": [],
@@ -1819,7 +1825,8 @@
 "see": "my stroke is cut off at the shape, or lands on many shapes"
 }
 ],
-"words": "paint stops at the edge, stroke cut off, shows on other shapes, clock faces poker chips"
+"where": "exact shapes only: on the paint settings bar (phone: the Paint sheet)",
+"words": "paint stops at the edge, stroke cut off, shows on other shapes, clock faces poker chips, paint crosses shapes, inside flow matching spin"
 },
 {
 "back": [
@@ -1891,7 +1898,7 @@
 }
 ],
 "where": "Repeat library, One tile tab, Strips group",
-"words": "border frieze ribbon band washi bookmark one row, single line pattern, footprints"
+"words": "border frieze ribbon band washi bookmark one row, single line pattern, footprints, long border, one row pattern, edging"
 },
 {
 "back": [],
@@ -1955,7 +1962,7 @@
 }
 ],
 "where": "computer: Coarse, Medium, Fine in the Repeat library; phone: Repeat (bottom bar)",
-"words": "resolution pixels finer coarser, blocky jagged steps, more precise"
+"words": "resolution pixels finer coarser, blocky jagged steps, more precise, squares too big, fine coarse"
 },
 {
 "back": [
@@ -2029,7 +2036,7 @@
 "see": "Corner angle is greyed out"
 }
 ],
-"words": "slant skew shear diamond rhombus lean tilt the tiles, longer thinner tiles, italic"
+"words": "slant skew shear diamond rhombus lean tilt the tiles, longer thinner tiles, italic, slanted grid, lean the pattern, angle of corners"
 },
 {
 "back": [
@@ -2120,7 +2127,7 @@
 "see": "Stretch is greyed out"
 }
 ],
-"words": "make tiles longer taller wider narrower, squash elongate rectangle, aspect ratio, proportions"
+"words": "make tiles longer taller wider narrower, squash elongate rectangle, aspect ratio, proportions, wider or taller, squish, pull the proportions"
 },
 {
 "back": [
@@ -2183,7 +2190,7 @@
 "phone": []
 },
 "where": "computer: any paint tool on the tool strip; phone: Brush (bottom bar)",
-"words": "draw doodle decorate colour in, shows in every tile, mirrored writing, decoration"
+"words": "draw doodle decorate colour in, shows in every tile, mirrored writing, decoration, add colour to the tile, draw on it, pattern on the pieces"
 },
 {
 "back": [
@@ -2279,7 +2286,7 @@
 ]
 },
 "where": "computer: tool strip on the left (Brush); phone: Brush (bottom bar)",
-"words": "pencil pen marker freehand line scribble draw"
+"words": "pencil pen marker freehand line scribble draw, draw a line, doodle"
 },
 {
 "back": [],
@@ -2300,7 +2307,7 @@
 "tip": "How many speckles each move sprays"
 }
 ],
-"does": "Sprays dots that build up where you linger.",
+"does": "Sprays dots as you move; going slowly or back over a place builds them up (a still pointer adds none).",
 "extra": "",
 "files": [
 "08b-strokes.js",
@@ -2328,7 +2335,7 @@
 ]
 },
 "where": "the Speckle button among the brush styles on the paint settings bar",
-"words": "spray airbrush spatter dots texture grain"
+"words": "spray airbrush spatter dots texture grain, spray can, grainy"
 },
 {
 "back": [],
@@ -2391,7 +2398,7 @@
 "Paint sheet (Brush, then All settings)"
 ]
 },
-"words": "line too thick too thin, bigger smaller brush, width, pressure"
+"words": "line too thick too thin, bigger smaller brush, width, pressure, thickness, fat line, thin line"
 },
 {
 "back": [],
@@ -2421,6 +2428,7 @@
 "17b-paint-panel.js",
 "08b-strokes.js"
 ],
+"gotcha": "Stamps ignore it.",
 "group": 2,
 "id": "opacity",
 "kind": "setting",
@@ -2452,7 +2460,7 @@
 "see": "my paint is faint or see-through"
 }
 ],
-"words": "see-through transparent faint pale washed out, cannot see my paint, alpha"
+"words": "see-through transparent faint pale washed out, cannot see my paint, alpha, faint paint, ghostly, barely visible"
 },
 {
 "back": [],
@@ -2508,7 +2516,7 @@
 "see": "the line lags behind the pointer"
 }
 ],
-"words": "wobbly shaky jittery lines, stabiliser, lag behind the pointer"
+"words": "wobbly shaky jittery lines, stabiliser, lag behind the pointer, shaky hand, smoother lines"
 },
 {
 "back": [],
@@ -2572,7 +2580,7 @@
 "see": "my line suddenly became straight or a circle"
 }
 ],
-"words": "line snaps jumps changes by itself, perfect circle, straight ruler, wobbly"
+"words": "line snaps jumps changes by itself, perfect circle, straight ruler, wobbly, my line jumped, auto straight"
 },
 {
 "back": [
@@ -2666,7 +2674,7 @@
 }
 ],
 "where": "computer: tool strip on the left (Eraser); phone: Eraser (bottom bar)",
-"words": "rub out remove delete part of a drawing mistake"
+"words": "rub out remove delete part of a drawing mistake, rubber, undo part of a line, get rid of a mark"
 },
 {
 "back": [
@@ -2767,7 +2775,7 @@
 }
 ],
 "where": "computer: tool strip on the left (Fill); phone: Brush, then the Paint sheet",
-"words": "bucket paint flood colour a region, leaks, gap left unfilled, white sliver wedge at the edge"
+"words": "bucket paint flood colour a region, leaks, gap left unfilled, white sliver wedge at the edge, paint bucket, fill an area, colour leaked, white gap"
 },
 {
 "back": [
@@ -2884,7 +2892,7 @@
 "tip": "Change this gradient again: its handles come back and the Colour box shows its colours (or double-click it)"
 }
 ],
-"does": "A fill that blends between colours, straight, round or sweeping, with handles to drag on the pattern.",
+"does": "A fill that blends between colours: straight, round or sweeping, once, repeated or back and forth, with handles to drag on the pattern.",
 "extra": "",
 "files": [
 "08d-gradients.js",
@@ -2894,7 +2902,7 @@
 "gradEdit",
 "gradReopen"
 ],
-"gotcha": "To change an older gradient, pick it with Select and press Edit gradient.",
+"gotcha": "To change an older gradient, double-click it with Select or press Edit gradient. In kaleidoscopes only Round and Sweep.",
 "group": 2,
 "id": "gradient",
 "kept": "saved gradients are kept on this device (monotile-gradients)",
@@ -2920,7 +2928,8 @@
 "Paint sheet (Brush, then All settings)"
 ]
 },
-"words": "blend fade two colours ombre rainbow sunset, colour did not change, edit gradient"
+"where": "Fill, then Gradient (right-click swaps plain and gradient)",
+"words": "blend fade two colours ombre rainbow sunset, colour did not change, edit gradient, blend colours"
 },
 {
 "back": [
@@ -2991,7 +3000,7 @@
 "08i-corner-shapes.js",
 "08b-strokes.js"
 ],
-"gotcha": "Shift snaps angles to 15 degree steps in Polygon, Star and Corners.",
+"gotcha": "Shift snaps the angle in Polygon, Star and Corners to 15 degree steps, and makes the Triangle and Rounded rectangle boxes square.",
 "group": 2,
 "id": "shapes",
 "kind": "tool",
@@ -3020,7 +3029,7 @@
 ]
 },
 "where": "computer: tool strip on the left (Shapes); phone: Brush, then the Paint sheet",
-"words": "circle square geometric line star polygon hexagon outline or filled solid"
+"words": "circle square geometric line star polygon hexagon outline or filled solid, draw a circle, draw a square, draw a straight line"
 },
 {
 "back": [
@@ -3048,7 +3057,7 @@
 "tip": "Which stamp to place"
 }
 ],
-"does": "Click to place a googly eye, smile, heart or star, or a stamp of your own.",
+"does": "Click to place a googly eye, smile, heart or star. A stamp of your own (made in Make a brush) is picked in the brush library.",
 "extra": "Stamp sticker eye smile heart star",
 "files": [
 "08b-strokes.js",
@@ -3065,7 +3074,7 @@
 },
 {
 "how": "undone by",
-"to": "eyes-off"
+"to": "undo"
 }
 ],
 "name": "Stamp",
@@ -3081,7 +3090,7 @@
 ]
 },
 "where": "computer: tool strip on the left (Stamp), its four stamps on the paint settings bar; phone: Paint sheet",
-"words": "sticker eyes face emoji creature"
+"words": "sticker eyes face emoji creature, googly eyes, add a face"
 },
 {
 "back": [
@@ -3215,10 +3224,15 @@
 }
 ],
 "where": "computer: tool strip on the left (Text); phone: Paint sheet",
-"words": "words letters writing label name font bold italic, backwards mirrored writing"
+"words": "words letters writing label name font bold italic, backwards mirrored writing, type a word, write my name, lettering"
 },
 {
-"back": [],
+"back": [
+{
+"from": "drop-file",
+"how": "instead of"
+}
+],
 "checks": [
 "photos, recipe",
 "photos, files",
@@ -3264,7 +3278,7 @@
 "photoPick",
 "photoFill"
 ],
-"gotcha": "Photos are left out of share links; save a project file to send them.",
+"gotcha": "Photos are left out of share links; save a project file to send them. At most 8 different photos in a design.",
 "group": 2,
 "id": "photo",
 "kind": "tool",
@@ -3294,7 +3308,7 @@
 "brush library"
 ]
 },
-"words": "image upload jpg png camera import picture my cat face background"
+"words": "image upload jpg png camera import picture my cat face background, put a picture in, upload my photo, image in the tile"
 },
 {
 "back": [
@@ -3372,12 +3386,16 @@
 "brush library"
 ]
 },
-"words": "decorative border chain rope leaves magic brush library gallery"
+"words": "decorative border chain rope leaves magic brush library gallery, vine, hearts, ants, decorative line"
 },
 {
 "back": [
 {
 "from": "share-code",
+"how": "changes"
+},
+{
+"from": "drop-file",
 "how": "changes"
 }
 ],
@@ -3659,7 +3677,7 @@
 "Make a brush window"
 ]
 },
-"words": "custom brush design own stamp svg import export flip spin petals"
+"words": "custom brush design own stamp svg import export flip spin petals, make my own stamp, draw a brush, import svg"
 },
 {
 "back": [],
@@ -3756,7 +3774,7 @@
 "magicEdit",
 "showMagicBox"
 ],
-"gotcha": "Acts on the last magic stroke only.",
+"gotcha": "Acts on the last magic stroke only, and shows only while a magic brush is in hand.",
 "group": 2,
 "id": "magic-reshape",
 "kind": "tool",
@@ -3783,7 +3801,7 @@
 "Paint sheet (Brush, then All settings)"
 ]
 },
-"words": "adjust afterwards leaf size spacing shuffle bend dots, stroke too wide"
+"words": "adjust afterwards leaf size spacing shuffle bend dots, stroke too wide, fix the vine, fewer leaves, change the last decoration"
 },
 {
 "back": [
@@ -3864,7 +3882,7 @@
 }
 ],
 "where": "computer: tool strip on the left (Select); phone: Paint sheet",
-"words": "grab drag drawing around, wrong place, rotate scale reposition, pick up, edit corners"
+"words": "grab drag drawing around, wrong place, rotate scale reposition, pick up, edit corners, move a drawing, resize, rotate a sticker, pick it up"
 },
 {
 "back": [],
@@ -3915,6 +3933,7 @@
 "fn": [
 "copyNow"
 ],
+"gotcha": "The Old painting cannot be copied, only strokes.",
 "group": 3,
 "id": "clipboard",
 "kept": "the clipboard is kept on this device (monotile-clip)",
@@ -3938,7 +3957,7 @@
 "Paint sheet (Brush, then All settings)"
 ]
 },
-"words": "clone move drawing to another design, ctrl+c ctrl+v"
+"words": "clone move drawing to another design, ctrl+c ctrl+v, copy and paste, duplicate a drawing, make another one"
 },
 {
 "back": [
@@ -4038,7 +4057,8 @@
 "Objects list"
 ]
 },
-"words": "hide one drawing, invisible object, disappeared behind something, names, order front back"
+"where": "computer: key L, Find anything, or Objects on the paint settings bar; phone: Brush, then the Objects button above the bottom bar",
+"words": "hide one drawing, invisible object, disappeared behind something, names, order front back, hidden drawings, find what I hid, show again, list of my drawings, unhide"
 },
 {
 "back": [],
@@ -4172,7 +4192,7 @@
 "Objects list"
 ]
 },
-"words": "drawing is underneath, covered hidden behind another, stacking order z-order"
+"words": "drawing is underneath, covered hidden behind another, stacking order z-order, bring to front, send to back, on top"
 },
 {
 "back": [],
@@ -4230,7 +4250,7 @@
 "Objects list"
 ]
 },
-"words": "join combine several strokes move together, split apart"
+"words": "join combine several strokes move together, split apart, stick together, move as one, ungroup"
 },
 {
 "back": [
@@ -4356,7 +4376,7 @@
 "Paint sheet (Brush, then All settings)"
 ]
 },
-"words": "hide part of the drawing, invisible paint, blend multiply screen overlay, above below"
+"words": "hide part of the drawing, invisible paint, blend multiply screen overlay, above below, separate sheets, draw underneath, hide a layer"
 },
 {
 "back": [
@@ -4409,7 +4429,7 @@
 "Paint sheet (Brush, then All settings)"
 ]
 },
-"words": "delete all paint wipe empty remove everything, drawing gone"
+"words": "delete all paint wipe empty remove everything, drawing gone, rub everything out, start the painting again"
 },
 {
 "back": [
@@ -4522,7 +4542,7 @@
 "colour picker"
 ]
 },
-"words": "ink pick a colour swatches recent hex picker eyedropper, change paint colour"
+"words": "ink pick a colour swatches recent hex picker eyedropper, change paint colour, colour picker, palette, hex code, change the ink"
 },
 {
 "back": [
@@ -4566,7 +4586,8 @@
 "computer": [],
 "phone": []
 },
-"words": "paint colour differs per tile, shade tint, changes when theme changes"
+"where": "the colour picker, the last four swatches under From your tiles (marked - and +)",
+"words": "paint colour differs per tile, shade tint, changes when theme changes, lighter and darker ink, different on each copy, shading"
 },
 {
 "back": [],
@@ -4615,7 +4636,7 @@
 ]
 },
 "where": "computer: tool strip on the left (Pick), and the dropper in the colour picker",
-"words": "eyedropper dropper sample match copy a colour"
+"words": "eyedropper dropper sample match copy a colour, get that exact colour"
 },
 {
 "back": [],
@@ -4674,7 +4695,7 @@
 "see": "the colour keeps changing as I draw"
 }
 ],
-"words": "multicolour changing colours cycle"
+"words": "multicolour changing colours cycle, colours change along the line, multicoloured"
 },
 {
 "back": [
@@ -4771,7 +4792,7 @@
 "see": "new lines glow or look like metal"
 }
 ],
-"words": "glow light shiny gold silver copper shine, blurry halo, night sign"
+"words": "glow light shiny gold silver copper shine, blurry halo, night sign, neon, metallic, glowing"
 },
 {
 "back": [
@@ -4894,7 +4915,7 @@
 }
 ],
 "where": "'Tile colours' button at the top left: themes are cards there",
-"words": "theme background colour of tiles recolour pastel greyscale paper, ugly colours, change tile colour"
+"words": "theme background colour of tiles recolour pastel greyscale paper, ugly colours, change tile colour, recolour the tiles, colour theme"
 },
 {
 "back": [
@@ -4904,7 +4925,7 @@
 },
 {
 "from": "light-dark",
-"how": "instead of"
+"how": "does not change"
 }
 ],
 "checks": [
@@ -4985,7 +5006,7 @@
 "see": "all the tiles went dark"
 }
 ],
-"words": "dark tiles black background, everything went dark, neon does not glow"
+"words": "dark tiles black background, everything went dark, neon does not glow, tiles went black, glow in the dark"
 },
 {
 "back": [
@@ -5091,7 +5112,7 @@
 }
 ],
 "where": "computer: the eye, bottom right; phone: Menu, Hide or show outlines",
-"words": "eye button lines gone missing outlines marks letters clutter clean view"
+"words": "eye button lines gone missing outlines marks letters clutter clean view, where did the lines go, hide outlines, hide letters"
 },
 {
 "back": [
@@ -5171,7 +5192,7 @@
 "see": "no lines in my saved picture"
 }
 ],
-"words": "black borders around tiles in my saved picture, remove lines, grid lines, seams"
+"words": "black borders around tiles in my saved picture, remove lines, grid lines, seams, lines in my picture, no black lines"
 },
 {
 "back": [
@@ -5228,7 +5249,8 @@
 ],
 "phone": []
 },
-"words": "display options where is rotate and zoom"
+"where": "computer: View, bottom right; phone: Menu, Move and view",
+"words": "display options where is rotate and zoom, display menu, rotate and zoom controls"
 },
 {
 "back": [
@@ -5345,7 +5367,7 @@
 }
 ],
 "where": "computer: view buttons bottom right and Pan on the tool strip; phone: pinch, two fingers, and the Fit button",
-"words": "lost my tile, drawing went off screen, blank screen, too big too small, too close far away, centre reset view, scroll move around"
+"words": "lost my tile, drawing went off screen, blank screen, too big too small, too close far away, centre reset view, scroll move around, move the view, lost off screen, bigger, smaller, fit"
 },
 {
 "back": [
@@ -5425,7 +5447,7 @@
 "see": "the pattern is crooked or tilted, on screen and in saved pictures"
 }
 ],
-"words": "rotate tilt angle sideways upside down crooked"
+"words": "rotate tilt angle sideways upside down crooked, turn the screen, sideways view, level it"
 },
 {
 "back": [
@@ -5476,7 +5498,7 @@
 }
 ],
 "where": "computer: One tile / Whole pattern, bottom right; phone: Menu",
-"words": "single tile alone isolate, pattern disappeared, only one shape left on screen"
+"words": "single tile alone isolate, pattern disappeared, only one shape left on screen, see just one piece, the others vanished"
 },
 {
 "back": [
@@ -5528,7 +5550,8 @@
 "see": "all the buttons disappeared"
 }
 ],
-"words": "all buttons vanished disappeared menus gone, full screen clean screenshot focus"
+"where": "key F or Find anything; phone: Menu, Find anything, or Hide all on the quick wheel",
+"words": "all buttons vanished disappeared menus gone, full screen clean screenshot focus, toolbars gone, only the drawing"
 },
 {
 "back": [],
@@ -5576,7 +5599,7 @@
 "see": "the pattern is wobbling"
 }
 ],
-"words": "animation wiggle moving shaking"
+"words": "animation wiggle moving shaking, wobble, jiggle, bouncy"
 },
 {
 "back": [],
@@ -5641,7 +5664,7 @@
 "see": "the pattern changes shape from left to right and I cannot edit"
 }
 ],
-"words": "morph transition escher, editing is paused, cannot draw"
+"words": "morph transition escher, editing is paused, cannot draw, tiles changing shape across the screen, Escher morph, frozen editing"
 },
 {
 "back": [
@@ -5774,7 +5797,8 @@
 "Look window"
 ]
 },
-"words": "see a creature animal face silhouette imagine what it looks like, name my tile"
+"since": "I6",
+"words": "see a creature animal face silhouette imagine what it looks like, name my tile, what does it look like, give it a face, name it"
 },
 {
 "back": [
@@ -5913,6 +5937,7 @@
 "Curved view bar"
 ]
 },
+"since": "2026-12-20, phases 18a and 18b",
 "trouble": [
 {
 "do": "Press Flat view; the design has not changed.",
@@ -5920,7 +5945,7 @@
 }
 ],
 "where": "computer: Curved, bottom right; phone: Menu",
-"words": "spiral swirl roll ring circle wreath plate arms twist, picture looks bent warped"
+"words": "spiral swirl roll ring circle wreath plate arms twist, picture looks bent warped, bent picture"
 },
 {
 "back": [],
@@ -5969,7 +5994,8 @@
 "Curved view bar"
 ]
 },
-"words": "globe sphere planet 3d round"
+"where": "turn on Curved, then Ball on the Curved view bar",
+"words": "globe sphere planet 3d round, wrap round a ball"
 },
 {
 "back": [],
@@ -6037,7 +6063,9 @@
 "Curved view bar"
 ]
 },
-"words": "hyperbolic escher circle limit infinite, tiny tiles at the edge"
+"since": "2026-12-30, phase 21",
+"where": "turn on Curved, then Disc on the Curved view bar",
+"words": "hyperbolic escher circle limit infinite, tiny tiles at the edge, fading to the rim"
 },
 {
 "back": [
@@ -6096,7 +6124,8 @@
 "Curved view bar"
 ]
 },
-"words": "3d cube dice platonic wrap box, shape greyed out, does not fit"
+"since": "2026-12-25, phase 23",
+"words": "3d cube dice platonic wrap box, shape greyed out, does not fit, wrap on a cube, faces"
 },
 {
 "back": [
@@ -6186,7 +6215,7 @@
 ]
 },
 "where": "the Never repeating tab at the top of the Repeat library",
-"words": "aperiodic einstein non-periodic, other tab, my design is gone after switching"
+"words": "aperiodic einstein non-periodic, other tab, my design is gone after switching, einstein tile, Penrose, no repeat"
 },
 {
 "back": [],
@@ -6280,7 +6309,7 @@
 "never-repeating sheet"
 ]
 },
-"words": "bend spectre penrose side dots, red dashed limit, cannot drag further, edge detail"
+"words": "bend spectre penrose side dots, red dashed limit, cannot drag further, edge detail, change the Penrose edge, bendy side"
 },
 {
 "back": [],
@@ -6322,7 +6351,7 @@
 "never-repeating sheet"
 ]
 },
-"words": "einstein morph slider proportions"
+"words": "einstein morph slider proportions, hat to turtle, shape slider"
 },
 {
 "back": [],
@@ -6377,7 +6406,8 @@
 "Paint sheet (Brush, then All settings)"
 ]
 },
-"words": "paint draw on spectre penrose decorate"
+"where": "on never-repeating tiles: the Doodle tool in the tool strip (phone: the bottom bar)",
+"words": "paint draw on spectre penrose decorate, draw on the hat, decorate Penrose"
 },
 {
 "back": [],
@@ -6429,7 +6459,7 @@
 "'Tile colours' pop-up"
 ]
 },
-"words": "spectre colours theme which tile is which colour"
+"words": "spectre colours theme which tile is which colour, recolour the Penrose tiles, which is which"
 },
 {
 "back": [
@@ -6495,7 +6525,7 @@
 "see": "my work is gone after reopening"
 }
 ],
-"words": "lost my work, closed the tab, refresh, is it saved, design gone, browser storage, disappeared, vanished"
+"words": "lost my work, closed the tab, refresh, is it saved, design gone, browser storage, disappeared, vanished, closed by accident, does it save, came back different"
 },
 {
 "back": [
@@ -6538,6 +6568,10 @@
 {
 "from": "new",
 "how": "saved in"
+},
+{
+"from": "get-mine-back",
+"how": "does not change"
 }
 ],
 "checks": [
@@ -6624,7 +6658,7 @@
 }
 ],
 "where": "computer: My designs, top right; phone: Menu, My designs",
-"words": "gallery lost tile find my old design, where did it go, vanished, deleted by mistake, history of saves, disappeared, vanished"
+"words": "gallery lost tile find my old design, where did it go, vanished, deleted by mistake, history of saves, disappeared, vanished, saved designs, old work, find yesterday's tile"
 },
 {
 "back": [],
@@ -6686,7 +6720,7 @@
 ]
 },
 "where": "computer: Ctrl+S, the Menu, or the My designs window; phone: Menu, Save a version",
-"words": "save copy snapshot checkpoint branch ctrl+s, keep before trying something"
+"words": "save copy snapshot checkpoint branch ctrl+s, keep before trying something, keep a copy, before I experiment"
 },
 {
 "back": [],
@@ -6712,6 +6746,7 @@
 "fn": [
 "galleryRestore"
 ],
+"gotcha": "Holds designs only: your own brushes, palettes, gradients and settings are not in it.",
 "group": 8,
 "id": "backup",
 "kind": "export",
@@ -6737,7 +6772,7 @@
 "My designs window"
 ]
 },
-"words": "export everything move to another computer safe copy"
+"words": "export everything move to another computer safe copy, save everything, new computer, move my designs"
 },
 {
 "back": [
@@ -6850,10 +6885,15 @@
 "Share window"
 ]
 },
-"words": "save to disk download json send to someone keep forever"
+"words": "save to disk download json send to someone keep forever, download my design, send a file, keep on disk"
 },
 {
-"back": [],
+"back": [
+{
+"from": "drop-file",
+"how": "instead of"
+}
+],
 "checks": [
 "old saves"
 ],
@@ -6941,7 +6981,7 @@
 ]
 },
 "where": "the Menu, the New window or the Share window (Project file)",
-"words": "load import restore, file will not open, damaged, newer version"
+"words": "load import restore, file will not open, damaged, newer version, open a saved file, import design"
 },
 {
 "back": [
@@ -7079,7 +7119,7 @@
 }
 ],
 "where": "computer: New, top right; phone: Menu (top left), New",
-"words": "start again fresh blank empty, starter examples, holiday wrapping paper christmas, reset"
+"words": "start again fresh blank empty, starter examples, holiday wrapping paper christmas, reset, new design, start fresh, templates"
 },
 {
 "back": [
@@ -7105,6 +7145,10 @@
 },
 {
 "from": "paint",
+"how": "undone by"
+},
+{
+"from": "stamp",
 "how": "undone by"
 },
 {
@@ -7255,7 +7299,7 @@
 "see": "Undo does nothing after reopening the page"
 }
 ],
-"words": "mistake go back ctrl+z restore what I had"
+"words": "mistake go back ctrl+z restore what I had, oops, redo, take that back"
 },
 {
 "back": [
@@ -7390,7 +7434,7 @@
 ]
 },
 "where": "computer: Share, top right; phone: Share (bottom bar)",
-"words": "print download export get it out of the app, save as image, printer paper"
+"words": "print download export get it out of the app, save as image, printer paper, save picture, send it out"
 },
 {
 "back": [
@@ -7485,7 +7529,7 @@
 "Share window"
 ]
 },
-"words": "image wallpaper png screenshot post download photo of my design, blurry, resolution"
+"words": "image wallpaper png screenshot post download photo of my design, blurry, resolution, save as image, low quality"
 },
 {
 "back": [
@@ -7523,7 +7567,7 @@
 "32-export-window.js",
 "18-extras.js"
 ],
-"gotcha": "Keep my drawing keeps lines, stamps and words but leaves out colour fills.",
+"gotcha": "Keep my drawing keeps lines, stamps, words and photos but leaves out bucket fills and the Old painting.",
 "group": 9,
 "id": "colouring-page",
 "kind": "export",
@@ -7545,7 +7589,7 @@
 "Share window"
 ]
 },
-"words": "print colour in worksheet children classroom coloring sheet"
+"words": "print colour in worksheet children classroom coloring sheet, pencils, paper, colour in by hand, crayons, outline printout"
 },
 {
 "back": [
@@ -7633,7 +7677,7 @@
 "see": "I want the whole painted pattern as SVG"
 }
 ],
-"words": "vector cricut silhouette laser cutter inkscape illustrator trace"
+"words": "vector cricut silhouette laser cutter inkscape illustrator trace, vector file, cutting machine"
 },
 {
 "back": [
@@ -7741,7 +7785,7 @@
 "Share window"
 ]
 },
-"words": "stl cookie cutter printer slicer physical tile"
+"words": "stl cookie cutter printer slicer physical tile, 3D print"
 },
 {
 "back": [
@@ -7842,7 +7886,8 @@
 "Share window"
 ]
 },
-"words": "laser cut many tiles real puzzle acrylic wood 3mf"
+"since": "2026-12-17, phase 11",
+"words": "laser cut many tiles real puzzle acrylic wood 3mf, laser cutter, many pieces, puzzle from wood"
 },
 {
 "back": [
@@ -7905,7 +7950,8 @@
 "Share window"
 ]
 },
-"words": "print paper scissors jigsaw puzzle classroom teacher craft by hand"
+"since": "2026-12-31, phase 20",
+"words": "print paper scissors jigsaw puzzle classroom teacher craft by hand, print and cut with scissors, paper pieces"
 },
 {
 "back": [
@@ -7982,7 +8028,8 @@
 "Share window"
 ]
 },
-"words": "christmas ornament decoration paper craft globe sphere print"
+"since": "2026-12-25, phase 22",
+"words": "christmas ornament decoration paper craft globe sphere print, tree decoration, paper ball, Christmas craft"
 },
 {
 "back": [
@@ -8041,7 +8088,7 @@
 "skPlanOf",
 "skLayout"
 ],
-"gotcha": "Needs a kind with turns that fit a solid; not for strips.",
+"gotcha": "Repeating tiles only, not strips or exact shapes, and only kinds with turns that fit a solid.",
 "group": 9,
 "id": "solid-kit",
 "kind": "export",
@@ -8063,7 +8110,8 @@
 "Share window"
 ]
 },
-"words": "print box dice net papercraft gift platonic"
+"since": "2026-12-30, phase 23",
+"words": "print box dice net papercraft gift platonic, paper cube, fold and glue box"
 },
 {
 "back": [
@@ -8139,7 +8187,7 @@
 "Share window"
 ]
 },
-"words": "tape bookmark border print frieze banner"
+"words": "tape bookmark border print frieze banner, washi tape, long thin picture"
 },
 {
 "back": [
@@ -8361,7 +8409,8 @@
 "hidden picture, full screen"
 ]
 },
-"words": "stereogram magic eye illusion look through float, cannot see it, print"
+"since": "phase 19b",
+"words": "stereogram magic eye illusion look through float, cannot see it, print, secret picture"
 },
 {
 "back": [
@@ -8401,7 +8450,7 @@
 "openLink",
 "linkPack"
 ],
-"gotcha": "Photos are left out, and a very big painting is dropped from the link.",
+"gotcha": "Photos are always left out. Over 8,000 characters a tile design drops all its painting (and its own colours) and says so; if it is still longer, the app warns that chat apps may cut it. Never-repeating designs drop nothing.",
 "group": 8,
 "id": "share-link",
 "kind": "export",
@@ -8430,11 +8479,19 @@
 },
 "trouble": [
 {
-"do": "Links leave out photos and very big paintings: send a project file.",
+"do": "Links never carry photos, and drop the painting over 8,000 characters: send a project file (Share, Project file).",
 "see": "the painting or photo is missing from the link"
+},
+{
+"do": "Mostly painted strokes (every point is stored). Fewer strokes shorten it, or send a project file.",
+"see": "the link is very long"
+},
+{
+"do": "It was probably cut short. Nothing was changed; ask for it again, or for the project file.",
+"see": "a link does not open: it says it is damaged or incomplete"
 }
 ],
-"words": "url send to a friend web address, photo missing from link, link too long, painting dropped"
+"words": "url send to a friend web address, photo missing from link, link too long, painting dropped, send a link, share with a friend, link broken"
 },
 {
 "back": [],
@@ -8541,12 +8598,16 @@
 "New window"
 ]
 },
-"words": "import shared brush palette paste code"
+"words": "import shared brush palette paste code, paste a code, someone sent me a brush, import palette"
 },
 {
 "back": [
 {
 "from": "tour",
+"how": "part of"
+},
+{
+"from": "first-creature",
 "how": "part of"
 }
 ],
@@ -8591,7 +8652,7 @@
 "44-first-screen.js",
 "29b-welcome-and-starters.js"
 ],
-"gotcha": "The note shows only when there is no saved work.",
+"gotcha": "The note shows only when there is no saved work. It comes back on a reload until you change something, press Escape or use one of its three small buttons.",
 "group": 10,
 "id": "welcome",
 "kind": "window",
@@ -8609,12 +8670,16 @@
 "welcome note"
 ]
 },
-"words": "first time start screen popup, creature with eyes when opening"
+"words": "first time start screen popup, creature with eyes when opening, welcome popup, first screen, starting note"
 },
 {
 "back": [
 {
 "from": "eyes-off",
+"how": "part of"
+},
+{
+"from": "first-creature",
 "how": "part of"
 }
 ],
@@ -8685,15 +8750,10 @@
 "see": "Surprise me replaced my tile"
 }
 ],
-"words": "random generate inspire idea lucky"
+"words": "random generate inspire idea lucky, random tile, give me an idea, roll the dice"
 },
 {
-"back": [
-{
-"from": "stamp",
-"how": "undone by"
-}
-],
+"back": [],
 "checks": [
 "first screen and surprise"
 ],
@@ -8733,7 +8793,8 @@
 "computer": [],
 "phone": []
 },
-"words": "remove the eyes googly face take eyes away"
+"where": "the No eyes button beside Another, after Surprise me; or Find anything while there are eyes (phone: Menu, Find anything)",
+"words": "remove the eyes googly face take eyes away, remove eyes, no face, delete the eyes"
 },
 {
 "back": [
@@ -8787,7 +8848,7 @@
 ]
 },
 "where": "computer: Explore on the tool strip; phone: Menu, Explore",
-"words": "more things to do with my tile"
+"words": "more things to do with my tile, fun extras, play menu"
 },
 {
 "back": [
@@ -8898,13 +8959,14 @@
 "Eight characters window"
 ]
 },
+"since": "I6",
 "trouble": [
 {
 "do": "Press Back in that window, or Undo.",
 "see": "Eight characters changed my tile"
 }
 ],
-"words": "variations mutations breed alternatives random shapes"
+"words": "variations mutations breed alternatives random shapes, mutate, eight versions"
 },
 {
 "back": [
@@ -8999,7 +9061,8 @@
 "Take it apart window"
 ]
 },
-"words": "puzzle dissection proof same area animation pieces"
+"since": "I6",
+"words": "puzzle dissection proof same area animation pieces, pieces fly apart, why same area"
 },
 {
 "back": [
@@ -9127,13 +9190,14 @@
 "New window"
 ]
 },
+"since": "I6",
 "trouble": [
 {
 "do": "Get mine back beside Undo returns your old tile.",
 "see": "Fit my shape changed the kind of repeat"
 }
 ],
-"words": "make a tile like a cat horse silhouette, trace upload match"
+"words": "make a tile like a cat horse silhouette, trace upload match, shape it like an animal, outline of a picture"
 },
 {
 "back": [],
@@ -9155,7 +9219,7 @@
 "fn": [
 "replay"
 ],
-"gotcha": "Only this visit: history is not kept over a reload. No check covers it.",
+"gotcha": "Only this visit and only the last 150 steps; history is not kept over a reload. Repeating tiles only. No check covers it.",
 "group": 10,
 "id": "replay",
 "kind": "view",
@@ -9178,7 +9242,7 @@
 "Explore pop-up"
 ]
 },
-"words": "timelapse film replay animation of how I made it"
+"words": "timelapse film replay animation of how I made it, watch how I made it"
 },
 {
 "back": [
@@ -9228,7 +9292,7 @@
 }
 ],
 "where": "computer: key t or Find anything (no button on the strip); phone: Paint sheet",
-"words": "connected lines loop maze glow pulse"
+"words": "connected lines loop maze glow pulse, follow the line, connected path, glowing loop"
 },
 {
 "back": [],
@@ -9310,7 +9374,8 @@
 "welcome note"
 ]
 },
-"words": "tutorial help learn guide, screen dimmed, cannot click, buttons blocked"
+"since": "phase 24",
+"words": "tutorial help learn guide, screen dimmed, cannot click, buttons blocked, how do I start, screen went dim"
 },
 {
 "back": [
@@ -9348,7 +9413,7 @@
 "showPress",
 "showStop"
 ],
-"gotcha": "A press on the drawing only ends it; it never changes the design.",
+"gotcha": "A press on the drawing only ends it; it never changes the design. On never-repeating tiles and on the Ball, ? opens an explainer card instead.",
 "group": 10,
 "id": "explain-show",
 "kind": "view",
@@ -9371,8 +9436,9 @@
 "explainer card"
 ]
 },
+"since": "phase 20c",
 "where": "computer: the ? at the top left; phone: Menu, What am I looking at?",
-"words": "help explain animation question mark cats travelling, how does it tile"
+"words": "help explain animation question mark cats travelling, how does it tile, how does it repeat"
 },
 {
 "back": [],
@@ -9445,7 +9511,8 @@
 "explainer card"
 ]
 },
-"words": "maths reason theory wallpaper groups explanation"
+"since": "phase 20",
+"words": "maths reason theory wallpaper groups explanation, why does it work, maths explanation"
 },
 {
 "back": [],
@@ -9475,7 +9542,9 @@
 "computer": [],
 "phone": []
 },
-"words": "credits sources authors who made this references"
+"since": "2026-12-20",
+"where": "computer: the three dots, top right; phone: Menu, Further reading",
+"words": "credits sources authors who made this references, who invented this"
 },
 {
 "back": [],
@@ -9498,6 +9567,7 @@
 "fn": [
 "ideasOpen"
 ],
+"gotcha": "A small note offering it comes up once, a minute after the first press of a first visit.",
 "group": 10,
 "id": "ideas",
 "kind": "tool",
@@ -9514,7 +9584,7 @@
 "the idea note"
 ]
 },
-"words": "feedback bug report feature request contact"
+"words": "feedback bug report feature request contact, suggest something, report a problem"
 },
 {
 "back": [
@@ -9578,7 +9648,7 @@
 ]
 },
 "where": "computer: the magnifying glass, top right; phone: Menu, Find anything",
-"words": "search where is the button, cannot find an option, command palette"
+"words": "search where is the button, cannot find an option, command palette, where is it, command list"
 },
 {
 "back": [],
@@ -9648,7 +9718,7 @@
 "see": "a keyboard shortcut does nothing"
 }
 ],
-"words": "hotkeys shortcut pressed a key by accident, keyboard does nothing, rebind"
+"words": "hotkeys shortcut pressed a key by accident, keyboard does nothing, rebind, keyboard shortcuts, change a key"
 },
 {
 "back": [
@@ -9713,7 +9783,7 @@
 ]
 },
 "where": "computer: the three dots, top right; phone: the three lines, top left",
-"words": "three lines hamburger more options"
+"words": "three lines hamburger more options, three dots"
 },
 {
 "back": [
@@ -9756,7 +9826,8 @@
 "computer": [],
 "phone": []
 },
-"words": "preferences options"
+"where": "computer: the three dots, top right, then Settings; phone: Menu, Settings",
+"words": "preferences options, turn things off"
 },
 {
 "back": [],
@@ -9804,7 +9875,7 @@
 "Settings (in the Menu)"
 ]
 },
-"words": "menus disappear when drawing, toolbar vanishes, see-through buttons"
+"words": "menus disappear when drawing, toolbar vanishes, see-through buttons, toolbar disappears while drawing, faded menus"
 },
 {
 "back": [
@@ -9861,7 +9932,7 @@
 "Settings (in the Menu)"
 ]
 },
-"words": "extra rings circles following my pointer"
+"words": "extra rings circles following my pointer, circles following the mouse, copies of my pointer"
 },
 {
 "back": [
@@ -9899,7 +9970,7 @@
 "to": "tile-colours"
 },
 {
-"how": "instead of",
+"how": "does not change",
 "to": "night-tiles"
 },
 {
@@ -9915,7 +9986,7 @@
 "phone": []
 },
 "where": "computer: the three dots, top right; phone: Menu, Light or dark",
-"words": "dark mode theme of the interface white screen too bright"
+"words": "dark mode theme of the interface white screen too bright, theme of the buttons"
 },
 {
 "back": [],
@@ -10065,7 +10136,9 @@
 "hot ring's edit card"
 ]
 },
-"words": "radial wheel favourites quick palette circle on the screen"
+"since": "I5",
+"where": "computer: Q, or the ring button bottom right; phone: not offered, hold a finger still for the quick wheel",
+"words": "radial wheel favourites quick palette circle on the screen, favourite tools, ring of buttons, quick switch"
 },
 {
 "back": [
@@ -10125,7 +10198,7 @@
 }
 ],
 "where": "the drawing itself",
-"words": "tool changed by itself, suddenly erasing, secondary mouse button"
+"words": "tool changed by itself, suddenly erasing, secondary mouse button, switched to eraser, swapped tool"
 },
 {
 "back": [
@@ -10157,7 +10230,7 @@
 "tip": "After a pen has touched the drawing, one finger moves the view instead of drawing. The pen draws"
 }
 ],
-"does": "Pinch zooms, two fingers pan, a still finger or pen button opens a wheel of colours, brushes and Undo.",
+"does": "Pinch zooms, two fingers pan, a two-finger tap undoes; a finger held still opens a wheel of colours, brushes and Undo. A pen's side button opens the wheel on a phone and the hot ring on a bigger screen.",
 "extra": "",
 "files": [
 "38-touch-and-pen.js",
@@ -10166,7 +10239,7 @@
 "fn": [
 "wheelOpen"
 ],
-"gotcha": "Not tested on real devices.",
+"gotcha": "Not tested on real devices. The wheel does not open with Curves, Pick, Select or Follow the thread in hand.",
 "group": 11,
 "id": "touch",
 "kept": "remembered on this device (monotile-wheel, monotile-fingerpan)",
@@ -10193,7 +10266,8 @@
 "Settings (in the Menu)"
 ]
 },
-"words": "tablet ipad stylus pressure touch screen long press, finger draws instead of moving, accidental undo"
+"where": "touch screens only: hold a finger still on the drawing. A mouse has no wheel: use the hot ring (Q). Its two switches are in Settings",
+"words": "tablet ipad stylus pressure touch screen long press, finger draws instead of moving, accidental undo, long press wheel, two finger tap"
 },
 {
 "back": [],
@@ -10281,7 +10355,7 @@
 ]
 },
 "where": "Sculpt opens the sculpt sheet; Brush then All settings the paint sheet; Repeat the Repeat library; Share the Share window; Menu has New, My designs, Explore, Curved view, Move and view, Settings, Find anything.",
-"words": "mobile small screen bottom sheet cramped where is the button on my phone"
+"words": "mobile small screen bottom sheet cramped where is the button on my phone, on mobile, where are the buttons"
 },
 {
 "back": [
@@ -10444,7 +10518,7 @@
 "computer": [],
 "phone": []
 },
-"words": "pixels grid data model, staircase, gap overlap"
+"words": "pixels grid data model, staircase, gap overlap, building blocks, no gaps no overlaps"
 },
 {
 "back": [
@@ -10578,7 +10652,7 @@
 "computer": [],
 "phone": []
 },
-"words": "edge shape border contour"
+"words": "edge shape border contour, border of the tile, edge line"
 },
 {
 "back": [
@@ -10708,6 +10782,7 @@
 "artSave",
 "moveArt"
 ],
+"gotcha": "Old saves: upgradeSave (16) turns them into today's wrapper, artRead (08b) reads strokes strictly. Push/smoothing (09), Select, Objects, clipboard, SVG (08c, its own writer) and Follow the thread read stroke data; picture, cut-out, print sheets, long strip, hidden 3D and Curved view only draw it (the colouring page leaves out bucket fills).",
 "group": 12,
 "id": "paint-strokes",
 "kind": "idea",
@@ -10778,7 +10853,7 @@
 "computer": [],
 "phone": []
 },
-"words": "recipes vector paint, drawing moved or distorted after changing the shape"
+"words": "recipes vector paint, drawing moved or distorted after changing the shape, drawing data, moved after push, saved strokes"
 },
 {
 "back": [],
@@ -10793,7 +10868,7 @@
 "08-paint-layers.js",
 "08a-layers.js"
 ],
-"gotcha": "The eraser rubs it out only when there is one layer.",
+"gotcha": "The eraser rubs it out when the design has only one layer, or while Old painting is the row picked in Layers.",
 "group": 12,
 "id": "old-painting",
 "kind": "idea",
@@ -10811,7 +10886,203 @@
 "computer": [],
 "phone": []
 },
-"words": "old saved file blurry paint, layer 0"
+"words": "old saved file blurry paint, layer 0, paint from an old file, pixel painting"
+},
+{
+"back": [],
+"commandKeys": [],
+"controls": [],
+"does": "What makes the app slow or jerky, and what helps.",
+"extra": "",
+"files": [],
+"gotcha": "Figures are from a headless browser without a graphics card (2026-12-31). Detail made little difference there; layers were not measured.",
+"group": 5,
+"id": "speed",
+"kind": "idea",
+"links": [],
+"name": "Speed: what slows it down",
+"places": {
+"computer": [],
+"phone": []
+},
+"trouble": [
+{
+"do": "Every stroke moves and redraws with a push: 60 strokes about doubled the time per drag step, Neon a bit more. Remove strokes you do not need, or shape first and paint after.",
+"see": "pushing is slow or jerky after lots of painting"
+},
+{
+"do": "More copies to draw (a full redraw went from 3 to 9 ms at 10% zoom): zoom in.",
+"see": "slow when zoomed far out"
+},
+{
+"do": "Without a graphics card it draws at half size while you drag and is far slower: turn Curved off to work.",
+"see": "Curved view is slow or blurry while dragging"
+},
+{
+"do": "The fills are refitted to the new edge (about 40 ms with 20 fills).",
+"see": "a short pause after letting go of a push on a tile with bucket fills"
+}
+],
+"words": "slow, jerky, laggy, stutters, freezes, performance, sluggish, choppy, heavy"
+},
+{
+"back": [],
+"commandKeys": [],
+"controls": [
+{
+"computer": "Repeat library",
+"id": "mineBack",
+"label": "Get mine back",
+"phone": "Undo buttons",
+"tip": "Go back to the tile you had, as it was"
+}
+],
+"does": "After a new kind of repeat replaces a tile you worked on, a button puts yours back.",
+"extra": "",
+"files": [
+"17-interface.js",
+"04-history.js"
+],
+"fn": [
+"mineBack",
+"mineSync"
+],
+"gotcha": "Stays for five edits of the new kind. Not on never-repeating tiles or during the tour. Yours is also in My designs.",
+"group": 1,
+"id": "get-mine-back",
+"kind": "tool",
+"links": [
+{
+"how": "part of",
+"to": "repeat-library"
+},
+{
+"how": "does not change",
+"to": "my-designs"
+}
+],
+"name": "Get mine back",
+"places": {
+"computer": [
+"Repeat library"
+],
+"phone": [
+"Undo buttons"
+]
+},
+"where": "beside Undo, bottom left; while the Repeat library is open, at its top",
+"words": "lost my tile after changing kind, changed pattern type, bring back my shape, switched repeat, my drawing is gone"
+},
+{
+"back": [],
+"commandKeys": [],
+"controls": [],
+"does": "Drag a file onto the page: a saved design opens (a backup adds its designs), a picture goes into the tile as a photo, an SVG opens Make a brush.",
+"extra": "",
+"files": [
+"17f-brush-svg.js",
+"16-project-files.js",
+"08k-photos.js"
+],
+"fn": [
+"svgFile",
+"photoImport",
+"openFile"
+],
+"group": 8,
+"id": "drop-file",
+"kind": "tool",
+"links": [
+{
+"how": "instead of",
+"to": "open-file"
+},
+{
+"how": "instead of",
+"to": "photo"
+},
+{
+"how": "changes",
+"to": "own-brush"
+}
+],
+"name": "Drop a file on the page",
+"places": {
+"computer": [],
+"phone": []
+},
+"trouble": [
+{
+"do": "A window is open (only Make a brush and the hidden-picture Your picture box take drops): close it first.",
+"see": "dropping a file does nothing"
+}
+],
+"where": "computer: drag the file from your folders onto the drawing",
+"words": "drag and drop, drag a picture in, drop an image, drop a file, pull a file onto the window"
+},
+{
+"back": [],
+"commandKeys": [],
+"controls": [],
+"does": "With two tiles, an A and a B mark which tile is which. On screen only, never in saved pictures.",
+"extra": "",
+"files": [
+"07-drawing.js"
+],
+"gotcha": "Not shown in the Curved view or Metamorphosis. Moves below an eye stamp so it does not sit on it.",
+"group": 0,
+"id": "ab-labels",
+"kind": "view",
+"links": [
+{
+"how": "part of",
+"to": "two-tiles"
+}
+],
+"name": "The letters A and B",
+"places": {
+"computer": [],
+"phone": []
+},
+"where": "shown by itself with two tiles; the eye button hides it (with the outlines)",
+"words": "A and B letters on the tiles, remove the letters, labels, which tile is which"
+},
+{
+"back": [],
+"commandKeys": [],
+"controls": [],
+"does": "A first visit opens on the same creature every time: its sides grow from straight to curved, then the eyes pop in.",
+"extra": "",
+"files": [
+"44-first-screen.js"
+],
+"fn": [
+"firstStart",
+"firstGrow",
+"firstHolds"
+],
+"gotcha": "Not saved, and no Undo step, until something changes. Any press or key ends the growing; reduced motion skips it.",
+"group": 10,
+"id": "first-creature",
+"kind": "view",
+"links": [
+{
+"how": "part of",
+"to": "welcome"
+},
+{
+"how": "part of",
+"to": "surprise"
+}
+],
+"name": "The creature of a first visit",
+"places": {
+"computer": [],
+"phone": []
+},
+"since": "2026-12-31",
+"where": "only on a first visit (no saved work)",
+"words": "creature when I open it, growing animation, eyes popping in, start screen monster"
 }
 ]
 }
