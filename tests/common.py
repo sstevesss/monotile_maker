@@ -12,6 +12,10 @@ PAST_FIRST = ("try{const past=()=>{if(!sessionStorage.getItem('firstVisit')&&!lo
               "!localStorage.getItem('monotile-hello'))localStorage.setItem('monotile-hello','1')};past();"
               "const clear=Storage.prototype.clear;Storage.prototype.clear=function(){clear.call(this);if(this===localStorage)past();}}catch(e){}")
 # for a page that is to be a first visit: once, before its first load, the mark is taken off again
+# A new tile starts with Smooth edges at 8. The recorded results (tests/golden_*.json) and the checks written before that are
+# about tiles at 0, so every page starts them there. A check about the real start runs REAL_SMOOTH on it and reloads.
+SMOOTH_0 = "try{if(!sessionStorage.getItem('realSmooth'))window.smoothStart=0}catch(e){}"
+REAL_SMOOTH = "sessionStorage.setItem('realSmooth','1')"
 FIRST_VISIT = ("try{if(!sessionStorage.getItem('firstVisit')){sessionStorage.setItem('firstVisit','1');"
                "localStorage.removeItem('monotile-hello')}}catch(e){}")
 
@@ -23,11 +27,13 @@ def past_first(browser):
     def context(*a, **k):
         c = new_context(*a, **k)
         c.add_init_script(PAST_FIRST)
+        c.add_init_script(SMOOTH_0)
         return c
 
     def one(*a, **k):
         p = new_page(*a, **k)
         p.add_init_script(PAST_FIRST)
+        p.add_init_script(SMOOTH_0)
         return p
     browser.new_context, browser.new_page = context, one
 

@@ -379,7 +379,7 @@ $('askYes').onclick=()=>answer(true);$('askNo').onclick=()=>answer(false);
 // doing anything else means "keep mine", so the question never acts on a tile you have moved on from
 document.addEventListener('pointerdown',e=>{if(asking&&!e.target.closest('#ask'))answer(false);},true);
 $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced (Undo brings it back).',()=>{
-  galleryForget('tiles'+S.count,true);const before=copy(S);tileMeta={};fresh(S.N,S.sym,S.count);spRingFresh();lastMade=null;remember(before);refresh();});
+  galleryForget('tiles'+S.count,true);const before=copy(S);before.view=viewNow();tileMeta={};fresh(S.N,S.sym,S.count);setSlider('smooth',smoothNew());spRingFresh();lastMade=null;remember(before);refresh();});
 // Each kind of repeat keeps its own tile (one set for one tile, one for two), so going back brings it back.
 // Kept for this visit only: autosave and files hold the tile on screen.
 const slots={};

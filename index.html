@@ -2766,8 +2766,8 @@ function remember(before){
 }
 function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);remember(before);refresh();}
 // A step that moved the view sliders (a change of kind moves the corner angle and stretch, Fit my shape turns the view as
-// well) keeps what they were in `view`, so Undo and Redo put them back with the tile. Ordinary steps have no `view`.
-const viewNow=()=>({angle:val('angle'),stretch:val('stretch')});
+// well, Smooth step and a new plain tile may turn Smooth edges up) keeps what they were in `view`, so Undo and Redo put them back with the tile. Ordinary steps have no `view`.
+const viewNow=()=>({angle:val('angle'),stretch:val('stretch'),smooth:val('smooth')});
 // (a step that changes the tile colours with the design keeps them in its view too: a person's own mix as well)
 const themeNow=()=>({name:$('theme').value,mix:THEMES[MY_MIX]});
 function themeBack(t){if(t.mix)keepMix(t.mix);useTheme($('theme').value=t.name);inkPreviews();}
@@ -2809,6 +2809,11 @@ function viewMid(){return spiralOn()?spViewMid():[(cv.clientWidth||innerWidth)/2
 const dist=(M,u,v)=>Math.hypot(M.a*u+M.c*v,M.b*u+M.d*v);
 
 // ---------- outlines and smoothing ----------
+// A new tile's edge is drawn smoothed this many times (the slider Smooth edges), so a push does not show the cells' steps.
+// Anything saved keeps the number it was made with, and one saved without a number means 0 (openProject, 16).
+// var and a function: openProject and the start-up code ask early. (window.smoothStart: the checks' recordings start at 0.)
+var SMOOTH_START=8;
+function smoothNew(){return window.smoothStart??SMOOTH_START;}
 // Vertices where three or more tiles meet stay fixed; the rest are averaged along the edge.
 // Both neighbours see the same edge, so smoothed tiles still fit exactly.
 function outline(s,smooth){
@@ -2825,9 +2830,7 @@ function outline(s,smooth){
     const first=next.keys().next().value;let k=first,pts=[];
     do{const list=next.get(k),b=list.pop();if(!list.length)next.delete(k);pts.push(b);k=b+'';}while(k!==first);
     const fixed=pts.map(junction),n=pts.length;
-    const raw=pts;pts=pts.slice();
-    for(let it=0;it<smooth;it++)pts=pts.map((p,i)=>{if(fixed[i])return p;const a=pts[(i+n-1)%n],c=pts[(i+1)%n];
-      return [(a[0]+2*p[0]+c[0])/4,(a[1]+2*p[1]+c[1])/4];});
+    const raw=pts;pts=smoothed(raw,fixed,smooth);
     // chord = where each point would sit if the edge between two junctions were straight
     const chord=pts.slice(),js=[...pts.keys()].filter(i=>fixed[i]);
     js.forEach((j,x)=>{const end=js[(x+1)%js.length],len=mod(end-j,n)||n;
@@ -2844,6 +2847,21 @@ function outline(s,smooth){
     loops.push({pts,chord,raw,js}); // raw: before smoothing; js: junctions, where three or more tiles meet
   }
   return loops;
+}
+// every point but the fixed ones moved `times` times towards the middle of its two neighbours. This runs in every frame of
+// a push, so it works in two flat lists and makes the points once, at the end (a fixed point stays the very same one).
+function smoothed(raw,fixed,times){
+  if(!times)return raw.slice();
+  const n=raw.length;let a=new Float64Array(2*n),b=new Float64Array(2*n);
+  for(let i=0;i<n;i++){a[2*i]=raw[i][0];a[2*i+1]=raw[i][1];}
+  b.set(a);
+  const free=[];for(let i=0;i<n;i++)if(!fixed[i])free.push(i);
+  for(let it=0;it<times;it++){
+    for(const i of free){const p=2*i,l=i?p-2:2*n-2,r=i<n-1?p+2:0;
+      b[p]=(a[l]+2*a[p]+a[r])/4;b[p+1]=(a[l+1]+2*a[p+1]+a[r+1])/4;}
+    const t=a;a=b;b=t;
+  }
+  return raw.map((p,i)=>fixed[i]?p:[a[2*i],a[2*i+1]]);
 }
 let cache=null;
 // with a curve in use (Curves, 11c) the outline is the curve's
@@ -10242,11 +10260,14 @@ function soften(){
   if(!pair){S.h=h;S.s=sp;}
   if(!(pair?softenPair(orig,lean,[first,second]):!$('one').checked||tidy())){load(orig);say('Smoothing would have torn the tile, so nothing changed.');return;}
   if(G.strip&&stripTouch()){load(orig);say('Smoothing would have made the tile taller than this strip can go, so nothing changed.');return;}
-  if(!changed(before)){load(orig);say('This is as smooth as a step can make it.');return;}
+  // the drawn line may still show the cells' steps (Smooth edges set low): the press turns it up too, in the same Undo step
+  const steps=val('smooth')<smoothNew(),turnUp=()=>{orig.view={smooth:val('smooth')};setSlider('smooth',smoothNew());};
+  if(!changed(before)){load(orig);if(!steps){say('This is as smooth as it gets.');return;}
+    turnUp();remember(orig);refresh();say('Smooth edges turned up, so the steps no longer show. Undo brings them back.');return;}
   if(minOn()){const now=S;S=before;const was=tileSizes();S=now;
     if(tooSmall(minCells(),was)){load(orig);say('Smoothing would have made a tile smaller than a small brush, so nothing changed. '+MIN_SAY.split('. ')[1]);return;}}
   cache=null;morphPaint(before);stripShrink();
-  say('');remember(orig);refresh();
+  say('');if(steps)turnUp();remember(orig);refresh();
 }
 // Hand out the cells of a pair by rank (see above). Tidying up loose bits can move a few cells across, so the number asked for is
 // corrected a few times. Where a step cuts a narrow neck, tidying would hand everything beyond it to the other tile: then the neck
@@ -12173,6 +12194,7 @@ function openProject(saved){
   $('straight').checked=p.straight===true;cache=null;
   if(p.curve)S.curve=curveRead(p.curve); // a curve that no longer ties together is left out
   setSlider('stretch',1); // designs from before Stretch are not stretched
+  setSlider('smooth',0);  // and one saved without a number for Smooth edges was drawn with none
   $('night').checked=!!(p.view&&p.view.night===1);  // P10: night tiles only when saved with the design
   for(const [id,v] of Object.entries(p.view||{}))if(id!=='night'&&$(id)&&num(v))setSlider(id,v);
   if(G.strip)stripSync(true);else if(stripOn)stripDrop();  // a strip opened from a file keeps its own view (02e)
@@ -12193,11 +12215,11 @@ function openFile(text,name){
     if(w.mode==='aperiodic')aper.open(w);
     else{
       // a design with the other number of tiles switches mode: the one on screen is kept for its own mode
-      const before=copy(S),angle0=val('angle'),stretch0=val('stretch'),theme=$('theme').value,mixWas=THEMES[MY_MIX],straight=$('straight').checked,mine=w.design.count!==S.count?JSON.stringify(project('light')):null;
-      try{openProject(w);}catch(e){load(before);if(mixWas)keepMix(mixWas);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
+      const before=copy(S),angle0=val('angle'),stretch0=val('stretch'),smooth0=val('smooth'),theme=$('theme').value,mixWas=THEMES[MY_MIX],straight=$('straight').checked,mine=w.design.count!==S.count?JSON.stringify(project('light')):null;
+      try{openProject(w);}catch(e){load(before);fitSet({angle:angle0,stretch:stretch0,smooth:smooth0});if(mixWas)keepMix(mixWas);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
       if(mine){keepDesign(before.count,mine);keptDoc[before.count]=before[DOC];keptSig[before.count]=galleryMarkOf(before[DOC]);}
       if(G.fixed&&!(before.count>2)){slots[before.count+before.sym]={t:before,angle:angle0,stretch:stretch0,sig:galleryMarkOf(before[DOC])};cameFrom={count:before.count,sym:before.sym};}  // One tile / Two tiles lead back to it (17)
-      aper.leave();before.view={angle:angle0,stretch:stretch0,theme:{name:theme,mix:mixWas}};remember(before);refresh();
+      aper.leave();before.view={angle:angle0,stretch:stretch0,smooth:smooth0,theme:{name:theme,mix:mixWas}};remember(before);refresh();
     }
     say('Opened '+name);return true;
   }catch(e){if(gWas){galleryCur[gk]=gWas;galleryKeep();}if(gLost)galleryLost[gk]=gLost;else delete galleryLost[gk];gallerySync();say(e&&e.message==='pics'?'That file has a picture this page cannot use (it is not a plain PNG, JPEG or WebP, or it is too big), so it was not opened.':'That file could not be opened. It may be damaged.');return false;}
@@ -12600,7 +12622,7 @@ $('askYes').onclick=()=>answer(true);$('askNo').onclick=()=>answer(false);
 // doing anything else means "keep mine", so the question never acts on a tile you have moved on from
 document.addEventListener('pointerdown',e=>{if(asking&&!e.target.closest('#ask'))answer(false);},true);
 $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced (Undo brings it back).',()=>{
-  galleryForget('tiles'+S.count,true);const before=copy(S);tileMeta={};fresh(S.N,S.sym,S.count);spRingFresh();lastMade=null;remember(before);refresh();});
+  galleryForget('tiles'+S.count,true);const before=copy(S);before.view=viewNow();tileMeta={};fresh(S.N,S.sym,S.count);setSlider('smooth',smoothNew());spRingFresh();lastMade=null;remember(before);refresh();});
 // Each kind of repeat keeps its own tile (one set for one tile, one for two), so going back brings it back.
 // Kept for this visit only: autosave and files hold the tile on screen.
 const slots={};
@@ -14555,7 +14577,7 @@ const pickOne=a=>a[Math.random()*a.length|0];
 // quiet (the welcome note's button, 44): no message under it
 $('surprise').onclick=how=>{
   stopReplay();
-  const before=copy(S);before.view={...viewNow(),smooth:val('smooth'),theme:themeNow()};
+  const before=copy(S);before.view={...viewNow(),theme:themeNow()};
   surpriseTile(Math.random,before.count);
   remember(before);refresh();surpriseSig=gallerySig();
   if(how&&how.quiet){say('');return;}
@@ -14805,7 +14827,7 @@ function setMode(count){
     if(kept[count]&&keptDoc[count]!==undefined){
       // (its entry may have moved on since: then the newest of it, never the old copy in that entry)
       S[DOC]=keptDoc[count];const c=galleryFresh({t:S,sig:keptSig[count]});
-      if(!c)galleryNewDoc();else if(c.t!==S){load(c.t);setSlider('angle',c.angle);setSlider('stretch',c.stretch);$('sym').value=S.sym;$('detail').value=S.N;syncAngle();cache=null;}
+      if(!c)galleryNewDoc();else if(c.t!==S){load(c.t);setSlider('angle',c.angle);setSlider('stretch',c.stretch);setSlider('smooth',c.smooth);$('sym').value=S.sym;$('detail').value=S.N;syncAngle();cache=null;}
     }}
   catch(e){tileMeta={};fresh(before.N,before.sym,count);
     if(!tooBig['monotile-mode'+count])galleryNewDoc();  // (too big for localStorage: galleryBring puts it back below, in its entry)
@@ -14826,7 +14848,7 @@ const TIPS={
   exportBtn:'Share and save: a link, pictures, prints, 3D files and project files',xSize:'How big the picture is, in pixels',xClose:'Close the export window (Esc)',xGo:'Save the file shown in the preview',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Variations of your tile, fitting a shape of your own, and replay',
   look:'Switch between light and dark',help:'Keyboard shortcuts',guides:'Hide or show the outlines, labels and mirror marks',zoomIn:'Zoom in',zoomOut:'Zoom out',zoomPct:'How big the pattern is shown',viewBtn:'Turn the view, show or hide outlines and mirror marks, and two effects for fun',
   fold:'Put the settings away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
-  soften:'Smooth step: evens out the tile\'s shape a little each click, trimming spikes and filling notches. With two tiles, both keep their size. For smooth curved edges instead of steps, use Curves',
+  soften:'Smooth step: evens out the tile\'s shape a little each click, trimming spikes and filling notches, and turns Smooth edges up if the edge still shows steps. With two tiles, both keep their size. For curves you can move point by point, use Curves',
   brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',minSize:'Stop Push, Grow, Carve and smoothing from squeezing a tile smaller than a small brush (size 3). Only with more than one tile',
   sym:'How the copies are placed: slid, turned or mirrored',
   family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
@@ -14905,8 +14927,10 @@ Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assi
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of shapes instead of only outlining them'});
 document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=spiral]').title='Bend the pattern into a spiral, a ball or a disc (a strip into a ring) that you can still draw, push and select on, and save as a picture';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
 
-fresh(32,'p1',1);syncAngle();
-try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}
+fresh(32,'p1',1);syncAngle();setSlider('smooth',smoothNew());
+try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);setSlider('smooth',smoothNew());}
+// a plain tile left at no smoothing looks the same with it (its sides are straight), and its first push then comes out clean
+if(!val('smooth')&&plainNow())setSlider('smooth',smoothNew());
 setTool('push');setView(false);showMode();
 new ResizeObserver(redraw).observe($('main'));
 
@@ -21836,7 +21860,7 @@ function tourKeep(){
   galleryStore();
   return {aper:aperOn(),akind:$('akind').value,S:copy(S),meta:tileMeta,past,future,slots:{...slots},cameFrom,pristine,
     theme:$('theme').value,mix:THEMES[MY_MIX],night:$('night').checked,straight:$('straight').checked,
-    view:['angle','stretch','rot','zoom'].map(id=>[id,val(id)]),pan:[panX,panY],single,tool,
+    view:['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)]),pan:[panX,panY],single,tool,
     spiralOn:spiral.on,spiral:Object.fromEntries(TOUR_SPIRAL.map(k=>[k,spiral[k]])),spStore:localStorage.getItem(SP_STORE),
     gal:[galleryCur,galleryBase,galleryWritten,galleryLost,galleryDoc,galleryShut].map(o=>({...o}))};
 }
@@ -21879,7 +21903,7 @@ function tourStart(again){
     spiralSet(false);$('morph').checked=false;if(phone()&&!folded())fold(true);
     if(own){
       fresh(32,'p1',1);tileMeta={};spRingFresh();past=[];future=[];cache=null;
-      load(S);setSlider('angle',90);setSlider('stretch',1);setSlider('rot',0);setSlider('zoom',32);panX=panY=0;showMode();
+      load(S);setSlider('smooth',smoothNew());setSlider('angle',90);setSlider('stretch',1);setSlider('rot',0);setSlider('zoom',32);panX=panY=0;showMode();
     }
     if(single)setView(false);
     setTool('push');if(own){refresh();showRedo(false);}
@@ -22044,7 +22068,7 @@ const exPath=(x,pts)=>{pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[
 let exSm=null,exSmFor=null;
 function exSh(){
   const sh=shapes();if(exSmFor===sh)return exSm;
-  exSmFor=sh;return exSm=G.fixed||sh[0].some(l=>l.edge)?sh:sh.map((_,s)=>outline(s,Math.max(val('smooth'),8)));
+  exSmFor=sh;return exSm=G.fixed||sh[0].some(l=>l.edge)?sh:sh.map((_,s)=>outline(s,Math.max(val('smooth'),SMOOTH_START)));
 }
 // a side of the tile (11b) as a line of the smoothed outline
 const exLine=side=>{const l=exSh()[side.s][shapes()[side.s].indexOf(side.loop)]||side.loop,p=l.edge||l.pts;return side.idx.map(i=>p[i]).filter(Boolean);};
@@ -23142,8 +23166,8 @@ $('helloOk').onclick=()=>{
 firstStart();
 // the plain squares as one more Undo step (the note's Plain tile; the tour after surprises, 41)
 function plainStep(){
-  const before=copy(S);before.view={...viewNow(),smooth:val('smooth'),theme:themeNow()};newDesign();
-  if(firstPlain)firstSquares();else{surpriseStart('p1',S.count,90,1,+$('smooth').defaultValue);galleryBase[galleryKey()]=gallerySig();}
+  const before=copy(S);before.view={...viewNow(),theme:themeNow()};newDesign();
+  if(firstPlain)firstSquares();else{surpriseStart('p1',S.count,90,1,smoothNew());galleryBase[galleryKey()]=gallerySig();}
   remember(before);refresh();
 }
 </script>

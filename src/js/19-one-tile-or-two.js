@@ -23,7 +23,7 @@ function setMode(count){
     if(kept[count]&&keptDoc[count]!==undefined){
       // (its entry may have moved on since: then the newest of it, never the old copy in that entry)
       S[DOC]=keptDoc[count];const c=galleryFresh({t:S,sig:keptSig[count]});
-      if(!c)galleryNewDoc();else if(c.t!==S){load(c.t);setSlider('angle',c.angle);setSlider('stretch',c.stretch);$('sym').value=S.sym;$('detail').value=S.N;syncAngle();cache=null;}
+      if(!c)galleryNewDoc();else if(c.t!==S){load(c.t);setSlider('angle',c.angle);setSlider('stretch',c.stretch);setSlider('smooth',c.smooth);$('sym').value=S.sym;$('detail').value=S.N;syncAngle();cache=null;}
     }}
   catch(e){tileMeta={};fresh(before.N,before.sym,count);
     if(!tooBig['monotile-mode'+count])galleryNewDoc();  // (too big for localStorage: galleryBring puts it back below, in its entry)

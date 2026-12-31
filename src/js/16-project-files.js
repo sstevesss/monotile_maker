@@ -97,6 +97,7 @@ function openProject(saved){
   $('straight').checked=p.straight===true;cache=null;
   if(p.curve)S.curve=curveRead(p.curve); // a curve that no longer ties together is left out
   setSlider('stretch',1); // designs from before Stretch are not stretched
+  setSlider('smooth',0);  // and one saved without a number for Smooth edges was drawn with none
   $('night').checked=!!(p.view&&p.view.night===1);  // P10: night tiles only when saved with the design
   for(const [id,v] of Object.entries(p.view||{}))if(id!=='night'&&$(id)&&num(v))setSlider(id,v);
   if(G.strip)stripSync(true);else if(stripOn)stripDrop();  // a strip opened from a file keeps its own view (02e)
@@ -117,11 +118,11 @@ function openFile(text,name){
     if(w.mode==='aperiodic')aper.open(w);
     else{
       // a design with the other number of tiles switches mode: the one on screen is kept for its own mode
-      const before=copy(S),angle0=val('angle'),stretch0=val('stretch'),theme=$('theme').value,mixWas=THEMES[MY_MIX],straight=$('straight').checked,mine=w.design.count!==S.count?JSON.stringify(project('light')):null;
-      try{openProject(w);}catch(e){load(before);if(mixWas)keepMix(mixWas);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
+      const before=copy(S),angle0=val('angle'),stretch0=val('stretch'),smooth0=val('smooth'),theme=$('theme').value,mixWas=THEMES[MY_MIX],straight=$('straight').checked,mine=w.design.count!==S.count?JSON.stringify(project('light')):null;
+      try{openProject(w);}catch(e){load(before);fitSet({angle:angle0,stretch:stretch0,smooth:smooth0});if(mixWas)keepMix(mixWas);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
       if(mine){keepDesign(before.count,mine);keptDoc[before.count]=before[DOC];keptSig[before.count]=galleryMarkOf(before[DOC]);}
       if(G.fixed&&!(before.count>2)){slots[before.count+before.sym]={t:before,angle:angle0,stretch:stretch0,sig:galleryMarkOf(before[DOC])};cameFrom={count:before.count,sym:before.sym};}  // One tile / Two tiles lead back to it (17)
-      aper.leave();before.view={angle:angle0,stretch:stretch0,theme:{name:theme,mix:mixWas}};remember(before);refresh();
+      aper.leave();before.view={angle:angle0,stretch:stretch0,smooth:smooth0,theme:{name:theme,mix:mixWas}};remember(before);refresh();
     }
     say('Opened '+name);return true;
   }catch(e){if(gWas){galleryCur[gk]=gWas;galleryKeep();}if(gLost)galleryLost[gk]=gLost;else delete galleryLost[gk];gallerySync();say(e&&e.message==='pics'?'That file has a picture this page cannot use (it is not a plain PNG, JPEG or WebP, or it is too big), so it was not opened.':'That file could not be opened. It may be damaged.');return false;}

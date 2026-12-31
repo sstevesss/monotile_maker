@@ -1,4 +1,9 @@
 // ---------- outlines and smoothing ----------
+// A new tile's edge is drawn smoothed this many times (the slider Smooth edges), so a push does not show the cells' steps.
+// Anything saved keeps the number it was made with, and one saved without a number means 0 (openProject, 16).
+// var and a function: openProject and the start-up code ask early. (window.smoothStart: the checks' recordings start at 0.)
+var SMOOTH_START=8;
+function smoothNew(){return window.smoothStart??SMOOTH_START;}
 // Vertices where three or more tiles meet stay fixed; the rest are averaged along the edge.
 // Both neighbours see the same edge, so smoothed tiles still fit exactly.
 function outline(s,smooth){
@@ -15,9 +20,7 @@ function outline(s,smooth){
     const first=next.keys().next().value;let k=first,pts=[];
     do{const list=next.get(k),b=list.pop();if(!list.length)next.delete(k);pts.push(b);k=b+'';}while(k!==first);
     const fixed=pts.map(junction),n=pts.length;
-    const raw=pts;pts=pts.slice();
-    for(let it=0;it<smooth;it++)pts=pts.map((p,i)=>{if(fixed[i])return p;const a=pts[(i+n-1)%n],c=pts[(i+1)%n];
-      return [(a[0]+2*p[0]+c[0])/4,(a[1]+2*p[1]+c[1])/4];});
+    const raw=pts;pts=smoothed(raw,fixed,smooth);
     // chord = where each point would sit if the edge between two junctions were straight
     const chord=pts.slice(),js=[...pts.keys()].filter(i=>fixed[i]);
     js.forEach((j,x)=>{const end=js[(x+1)%js.length],len=mod(end-j,n)||n;
@@ -34,6 +37,21 @@ function outline(s,smooth){
     loops.push({pts,chord,raw,js}); // raw: before smoothing; js: junctions, where three or more tiles meet
   }
   return loops;
+}
+// every point but the fixed ones moved `times` times towards the middle of its two neighbours. This runs in every frame of
+// a push, so it works in two flat lists and makes the points once, at the end (a fixed point stays the very same one).
+function smoothed(raw,fixed,times){
+  if(!times)return raw.slice();
+  const n=raw.length;let a=new Float64Array(2*n),b=new Float64Array(2*n);
+  for(let i=0;i<n;i++){a[2*i]=raw[i][0];a[2*i+1]=raw[i][1];}
+  b.set(a);
+  const free=[];for(let i=0;i<n;i++)if(!fixed[i])free.push(i);
+  for(let it=0;it<times;it++){
+    for(const i of free){const p=2*i,l=i?p-2:2*n-2,r=i<n-1?p+2:0;
+      b[p]=(a[l]+2*a[p]+a[r])/4;b[p+1]=(a[l+1]+2*a[p+1]+a[r+1])/4;}
+    const t=a;a=b;b=t;
+  }
+  return raw.map((p,i)=>fixed[i]?p:[a[2*i],a[2*i+1]]);
 }
 let cache=null;
 // with a curve in use (Curves, 11c) the outline is the curve's

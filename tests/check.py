@@ -7,7 +7,7 @@ Use  python tests/check.py --record  ONLY after a deliberate change to how pushi
      python tests/check.py --record-more  ONLY after a deliberate change to smoothing, the brush, fitting,
      outlines, colours, resizing or how painted art moves (it re-records tests/golden_more.json)."""
 import contextlib, hashlib, json, math, random, re, sys, urllib.parse
-from common import FIRST_VISIT, ROOT, TESTS, page_with_hooks
+from common import FIRST_VISIT, REAL_SMOOTH, ROOT, TESTS, page_with_hooks
 
 if "--one" not in sys.argv and not any(a.startswith("--record") for a in sys.argv):
     import parts
@@ -17715,6 +17715,74 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("first screen: a shared link on a first visit does not offer to bring yours back", "Opened the shared design" in said and "yours back" not in said, said)
     fs.context.close()
     check("first screen: no errors on the pages", not fs_errors, fs_errors[:5])
+
+    # ----- clean edges (reviews/20h): a new tile starts with Smooth edges at 8, old designs keep theirs, Smooth step turns it up
+    page.evaluate("localStorage.clear();" + REAL_SMOOTH)
+    page.reload()
+    page.wait_for_timeout(500)
+    val_ = "+document.getElementById('smooth').value"
+    check("clean edges: a new tile starts with Smooth edges at 8", page.evaluate(val_) == 8)
+    ce = page.evaluate("""()=>{const bad=[],flat=[];let n=0,seed=5,most=0,before=0;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+      // the sharpest turn of a drawn side, in degrees, leaving out the corners where three or more tiles meet and the points next to them
+      const turn=times=>{const b=basis(0),to=p=>[b.a*p[0]+b.c*p[1],b.b*p[0]+b.d*p[1]];let all=0,sum=0,count=0;
+        for(let s=0;s<S.count;s++)for(const l of outline(s,times)){const P=l.pts.map(to),m=P.length,J=new Set(l.js);
+          for(let i=0;i<m;i++){if([i,(i+1)%m,(i+m-1)%m].some(k=>J.has(k)))continue;const a=P[(i+m-1)%m],p=P[i],c=P[(i+1)%m],u=[p[0]-a[0],p[1]-a[1]],v=[c[0]-p[0],c[1]-p[1]];
+            const q=Math.abs(Math.atan2(u[0]*v[1]-u[1]*v[0],u[0]*v[0]+u[1]*v[1]))*180/Math.PI;sum+=q>80;count++;}}
+        return [sum,count];};
+      // how far any drawn point is from where the cells put it
+      const moved=()=>{let d=0;for(let s=0;s<S.count;s++)for(const l of outline(s,SMOOTH_START))l.pts.forEach((p,i)=>d=Math.max(d,Math.hypot(p[0]-l.raw[i][0],p[1]-l.raw[i][1])));return d;};
+      // every point of the plain tile lies exactly where the cells put it, or on the straight line its side already is
+      const plain=()=>{let d=0;for(let s=0;s<S.count;s++){const A=outline(s,0),B=outline(s,SMOOTH_START);
+        B.forEach((l,i)=>{const R=A[i].pts,m=R.length;for(const p of l.pts){let near=Infinity;for(let k=0;k<m;k++){const a=R[k],c=R[(k+1)%m],dx=c[0]-a[0],dy=c[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
+          near=Math.min(near,Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy));}d=Math.max(d,near);}});}return d;};
+      for(const g of GRIDS.filter(g=>g.name!=='fixed'))for(const sym of Object.keys(g.groups))for(const count of [1,2])for(const N of g.sizes){
+        const k=g.groups[sym](g.sizes[0]);if(count>1&&(k.inner||g.strip||k.plain))continue;
+        fresh(N,sym,count);cache=null;const tag=[g.name,sym,count,N].join(' ');
+        // (one plain pair has no straight side to keep: in the two-tile fine flip-slides kind the cells make the shared side a zigzag, drawn so at 0)
+        const off=(sym==='fp31m'&&count===2)?0:plain();if(off>1e-9)flat.push([tag,+off.toFixed(3)]);
+        if(N!==g.sizes[1]||k.fixed||k.locked)continue;n++;
+        const M=screen(),R=pushRadius(M);
+        for(let i=0;i<3;i++){const f=[rnd()*N,rnd()*N];push(f,[f[0]+(rnd()-.5)*N*.5,f[1]+(rnd()-.5)*N*.5],copy(S),R,M);tidy();}
+        cache=null;const a=turn(0),z=turn(SMOOTH_START);before+=a[0]/a[1];most+=z[0]/z[1];
+        // the drawn areas still add up to the tile, and the cells are still one each
+        let area=0;for(let s=0;s<count;s++)for(const l of outline(s,SMOOTH_START))l.pts.forEach((p,i)=>{const q=l.pts[(i+1)%l.pts.length];area+=(p[0]*q[1]-q[0]*p[1])/2;});
+        if(!g.strip&&Math.abs(area/(G.K*GRID.cellArea)-1)>0.01)bad.push([tag,'area',+(area/(G.K*GRID.cellArea)).toFixed(3)]);
+        if(!g.strip){let gaps=0;const loops=[...Array(count).keys()].map(s=>outline(s,SMOOTH_START).map(l=>l.pts.flat()));
+          for(let i=0;i<60;i++){const c=[rnd()*N*2-N/2,rnd()*N*2-N/2];let hits=0;for(let s=0;s<count;s++)for(const op of G.ops)for(let m=-4;m<=4;m++)for(let j=-4;j<=4;j++){const q=ap(inv(comp([1,0,0,1,m*G.W,j*G.H],op)),...c);if(insideLoops(q[0],q[1],loops[s]))hits++;}
+            if(hits!==1)gaps++;}
+          if(gaps)bad.push([tag,'gaps',gaps]);}
+      }
+      return {n,bad:bad.slice(0,8),flat:flat.slice(0,8),nflat:flat.length,before:before/n,after:most/n};}""")
+    check("clean edges: plain tiles stay exactly straight, on every kind and detail", not ce["nflat"], ce["flat"])
+    check("clean edges: three pushes on every kind leave no right-angle steps (turns over 80 degrees), no gaps or overlaps", ce["n"] > 40 and not ce["bad"] and ce["after"] < 0.01 < ce["before"], ce)
+    # old things keep their look: a file, an autosave and packed links without a number mean 0
+    old = page.evaluate("""async()=>{const out={};fresh(32,'pgg',1);setSlider('smooth',8);const M=screen();push([28,12],[36,12],copy(S),pushRadius(M),M);tidy();cache=null;refresh();
+      const full=project('none'),bare=JSON.parse(JSON.stringify(full));delete bare.design.view.smooth;
+      openFile(JSON.stringify(bare),'x');out.file=val('smooth');out.look=JSON.stringify(shapes().map(l=>l.map(x=>x.pts)))===JSON.stringify([outline(0,0).map(x=>x.pts)]);
+      undo();out.undo=val('smooth');redo();out.redo=val('smooth');
+      const zero=JSON.parse(JSON.stringify(full));zero.design.view.smooth=0;
+      for(const [name,w] of [['link0',zero],['linkNone',bare]]){const t=await linkSqueeze(...linkPack({app:w.app,v:w.v,mode:w.mode,design:compactDesign(w.design),meta:{name:''}}));
+        setSlider('smooth',8);const o=JSON.parse(await linkUnsqueeze(t));o.design=expandDesign(o.design);openProject(o);out[name]=val('smooth');}
+      out.bare=JSON.stringify(bare);return out;}""")
+    check("clean edges: a file saved without a number for Smooth edges opens at 0 and draws its cells; Undo and Redo bring each back", old["file"] == 0 and old["look"] and old["undo"] == 8 and old["redo"] == 0, {k: v for k, v in old.items() if k != "bare"})
+    check("clean edges: packed links made at 0, or without the number, open at 0", old["link0"] == 0 and old["linkNone"] == 0, [old["link0"], old["linkNone"]])
+    page.evaluate("t=>{localStorage.setItem('monotile',t);window.onbeforeunload=null;Storage.prototype.setItem=function(){}}", old["bare"])
+    page.reload()
+    page.wait_for_timeout(500)
+    check("clean edges: an old autosave of a pushed tile stays at 0", page.evaluate(val_) == 0)
+    new = page.evaluate("""async()=>{const out={start:val('smooth')};newPlain('1');out.fresh=val('smooth');undo();out.undo=val('smooth');redo();out.redo=val('smooth');
+      setSlider('smooth',0);newPlain('2');out.two=val('smooth');return out;}""")
+    check("clean edges: New after an old design starts at 8, and Undo gives the old design its 0 back", new["fresh"] == 8 and new["undo"] == 0 and new["redo"] == 8 and new["two"] == 8, new)
+    page.evaluate("()=>{const p=project();p.design.view.smooth=0;localStorage.clear();fresh(32,'p1',1);setSlider('smooth',0);const q=project();localStorage.setItem('monotile',JSON.stringify(q));Storage.prototype.setItem=function(){}}")
+    page.reload()
+    page.wait_for_timeout(500)
+    check("clean edges: a plain tile left at 0 starts at 8", page.evaluate(val_) == 8)
+    ss = page.evaluate("""()=>{const out={};newPlain('1');const M=screen();push([28,12],[36,12],copy(S),pushRadius(M),M);tidy();cache=null;setSlider('smooth',0);past=[];
+      $('soften').click();out.up=val('smooth');out.steps=past.length;const cells=JSON.stringify([S.s,S.h]);undo();out.back=val('smooth');redo();out.again=val('smooth')+(JSON.stringify([S.s,S.h])===cells?0:100);
+      for(let i=0;i<60&&!$('status').textContent.startsWith('This is as smooth');i++)$('soften').click();out.said=$('status').textContent;const n=past.length;$('soften').click();out.no=past.length-n;
+      setSlider('smooth',2);$('soften').click();out.only=[val('smooth'),past.length-n];undo();out.only.push(val('smooth'));return out;}""")
+    check("clean edges: Smooth step turns Smooth edges up to 8 in the same Undo step", ss["up"] == 8 and ss["steps"] == 1 and ss["back"] == 0 and ss["again"] == 8, ss)
+    check("... when nothing more can be done it says so and adds no step; with only the line left to do, it does that", ss["said"].startswith("This is as smooth as it gets.") and ss["no"] == 0 and ss["only"] == [8, 1, 2], ss)
 
     # ----- explainers (phase 20): the "?" card: which card, its ways in, its moving picture, and that nothing of the design is touched
     page.set_viewport_size({"width": 1280, "height": 800})

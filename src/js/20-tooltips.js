@@ -6,7 +6,7 @@ const TIPS={
   exportBtn:'Share and save: a link, pictures, prints, 3D files and project files',xSize:'How big the picture is, in pixels',xClose:'Close the export window (Esc)',xGo:'Save the file shown in the preview',share:'Copy a link that opens this design. The design travels inside the link; nothing is uploaded',designsBtn:'Your saved designs, kept in this browser: save, open, rename, copy and delete',gSaveNew:'Keep what is on screen as a new design, leaving the one it came from as it was',gUndoBtn:'Put the deleted design back',exploreBtn:'Variations of your tile, fitting a shape of your own, and replay',
   look:'Switch between light and dark',help:'Keyboard shortcuts',guides:'Hide or show the outlines, labels and mirror marks',zoomIn:'Zoom in',zoomOut:'Zoom out',zoomPct:'How big the pattern is shown',viewBtn:'Turn the view, show or hide outlines and mirror marks, and two effects for fun',
   fold:'Put the settings away',askYes:'Replace it (Undo still brings it back)',askNo:'Keep what you have',
-  soften:'Smooth step: evens out the tile\'s shape a little each click, trimming spikes and filling notches. With two tiles, both keep their size. For smooth curved edges instead of steps, use Curves',
+  soften:'Smooth step: evens out the tile\'s shape a little each click, trimming spikes and filling notches, and turns Smooth edges up if the edge still shows steps. With two tiles, both keep their size. For curves you can move point by point, use Curves',
   brush:'How big an area Push, Grow and Carve affect',strength:'How far Push moves the tile for each bit you drag. 1 follows the pointer',one:'Stop edits from breaking a tile into separate bits',minSize:'Stop Push, Grow, Carve and smoothing from squeezing a tile smaller than a small brush (size 3). Only with more than one tile',
   sym:'How the copies are placed: slid, turned or mirrored',
   family:'Start from a known two-tile pattern. This replaces the current pair; Undo brings it back',
@@ -85,8 +85,10 @@ Object.assign($('popClose'),{title:'Close the colour picker (Esc)'});Object.assi
 Object.assign($('hex'),{title:'The colour as a hex code, such as #2e5eaa'});Object.assign($('filled'),{title:'Fill the inside of shapes instead of only outlining them'});
 document.querySelector('[data-view=one]').title='Show only the tile itself';document.querySelector('[data-view=spiral]').title='Bend the pattern into a spiral, a ball or a disc (a strip into a ring) that you can still draw, push and select on, and save as a picture';document.querySelector('[data-view=all]').title='Show the whole repeating pattern';
 
-fresh(32,'p1',1);syncAngle();
-try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);}
+fresh(32,'p1',1);syncAngle();setSlider('smooth',smoothNew());
+try{const p=localStorage.getItem('monotile');if(p)openProject(JSON.parse(p));}catch(e){fresh(32,'p1',1);setSlider('smooth',smoothNew());}
+// a plain tile left at no smoothing looks the same with it (its sides are straight), and its first push then comes out clean
+if(!val('smooth')&&plainNow())setSlider('smooth',smoothNew());
 setTool('push');setView(false);showMode();
 new ResizeObserver(redraw).observe($('main'));
 

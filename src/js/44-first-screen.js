@@ -79,7 +79,7 @@ $('helloOk').onclick=()=>{
 firstStart();
 // the plain squares as one more Undo step (the note's Plain tile; the tour after surprises, 41)
 function plainStep(){
-  const before=copy(S);before.view={...viewNow(),smooth:val('smooth'),theme:themeNow()};newDesign();
-  if(firstPlain)firstSquares();else{surpriseStart('p1',S.count,90,1,+$('smooth').defaultValue);galleryBase[galleryKey()]=gallerySig();}
+  const before=copy(S);before.view={...viewNow(),theme:themeNow()};newDesign();
+  if(firstPlain)firstSquares();else{surpriseStart('p1',S.count,90,1,smoothNew());galleryBase[galleryKey()]=gallerySig();}
   remember(before);refresh();
 }

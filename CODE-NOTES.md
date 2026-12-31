@@ -1471,3 +1471,18 @@ no finished state. `#showPill` is only a caption (`pointer-events:none`).
 - **Note**: bottom middle on a computer; beside the size sliders on a phone; at the right on a phone on its side. It sits first in the page, so Tab reaches it early.
 - **Checks**: part `first screen and surprise`. The other checks start past the first screen (`past_first`, tests/common.py); one that needs a first visit sets
   `sessionStorage.firstVisit` and reloads.
+
+## Clean edges after a push (2026-12-31; plan `reviews/20h-clean-edges-plan.md`; files `06`, `11`, `16`, `20-tooltips`)
+- The staircase was only the drawing: the slider Smooth edges started at 0. `SMOOTH_START` (8, file `06`) is where a new tile starts;
+  `smoothNew()` reads it (the checks set `window.smoothStart=0`, `tests/common.py`, so the recordings made at 0 still hold; a check of
+  the real start runs `REAL_SMOOTH` and reloads). It is set at start-up (`20`), Reset / New / Plain tile (`17`), the first screen's
+  fallback (`44`) and the tour's fresh tile (`41`). The "?" card draws with at least `SMOOTH_START`.
+- **Saved things keep theirs.** `openProject` sets 0 first, so a file, autosave or link without a number draws its cells as before.
+  Only a plain untouched tile restored at 0 is raised (its sides are straight, so it looks the same).
+- A change of repeat or of One/Two tiles leaves the slider alone (whether 0 was chosen is not known).
+- `viewNow()` now holds `smooth`, so Undo and Redo of a change of kind, New, Reset and opening a file put it back.
+- Smooth step (`11`) also turns the slider up to the start value when it is lower, in the same Undo step (`orig.view`).
+- `smoothed()` (`06`) does the passes in two flat lists and makes the points once; same numbers as before.
+- One plain pair has no straight side to keep: two-tile fine flip-slides (`fp31m`): its shared side is a zigzag of cells (drawn so at 0),
+  and is drawn as a gentle bow at 8.
+- Fine grids at their largest detail can still show small teeth where the cells themselves make real notches.

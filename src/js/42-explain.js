@@ -77,7 +77,7 @@ const exPath=(x,pts)=>{pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[
 let exSm=null,exSmFor=null;
 function exSh(){
   const sh=shapes();if(exSmFor===sh)return exSm;
-  exSmFor=sh;return exSm=G.fixed||sh[0].some(l=>l.edge)?sh:sh.map((_,s)=>outline(s,Math.max(val('smooth'),8)));
+  exSmFor=sh;return exSm=G.fixed||sh[0].some(l=>l.edge)?sh:sh.map((_,s)=>outline(s,Math.max(val('smooth'),SMOOTH_START)));
 }
 // a side of the tile (11b) as a line of the smoothed outline
 const exLine=side=>{const l=exSh()[side.s][shapes()[side.s].indexOf(side.loop)]||side.loop,p=l.edge||l.pts;return side.idx.map(i=>p[i]).filter(Boolean);};

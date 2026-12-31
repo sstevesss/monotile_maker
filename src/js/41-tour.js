@@ -264,7 +264,7 @@ function tourKeep(){
   galleryStore();
   return {aper:aperOn(),akind:$('akind').value,S:copy(S),meta:tileMeta,past,future,slots:{...slots},cameFrom,pristine,
     theme:$('theme').value,mix:THEMES[MY_MIX],night:$('night').checked,straight:$('straight').checked,
-    view:['angle','stretch','rot','zoom'].map(id=>[id,val(id)]),pan:[panX,panY],single,tool,
+    view:['angle','stretch','rot','zoom','smooth'].map(id=>[id,val(id)]),pan:[panX,panY],single,tool,
     spiralOn:spiral.on,spiral:Object.fromEntries(TOUR_SPIRAL.map(k=>[k,spiral[k]])),spStore:localStorage.getItem(SP_STORE),
     gal:[galleryCur,galleryBase,galleryWritten,galleryLost,galleryDoc,galleryShut].map(o=>({...o}))};
 }
@@ -307,7 +307,7 @@ function tourStart(again){
     spiralSet(false);$('morph').checked=false;if(phone()&&!folded())fold(true);
     if(own){
       fresh(32,'p1',1);tileMeta={};spRingFresh();past=[];future=[];cache=null;
-      load(S);setSlider('angle',90);setSlider('stretch',1);setSlider('rot',0);setSlider('zoom',32);panX=panY=0;showMode();
+      load(S);setSlider('smooth',smoothNew());setSlider('angle',90);setSlider('stretch',1);setSlider('rot',0);setSlider('zoom',32);panX=panY=0;showMode();
     }
     if(single)setView(false);
     setTool('push');if(own){refresh();showRedo(false);}

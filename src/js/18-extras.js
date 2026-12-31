@@ -5,7 +5,7 @@ const pickOne=a=>a[Math.random()*a.length|0];
 // quiet (the welcome note's button, 44): no message under it
 $('surprise').onclick=how=>{
   stopReplay();
-  const before=copy(S);before.view={...viewNow(),smooth:val('smooth'),theme:themeNow()};
+  const before=copy(S);before.view={...viewNow(),theme:themeNow()};
   surpriseTile(Math.random,before.count);
   remember(before);refresh();surpriseSig=gallerySig();
   if(how&&how.quiet){say('');return;}
