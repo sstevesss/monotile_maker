@@ -79,7 +79,10 @@ function galleryDocSync(key){
   if(r&&r.meta)tileMeta=r.meta;else if(!id)tileMeta={...tileMeta,name:undefined};
   galleryState='';galleryKeep();if(id)galleryRename_(id);gallerySync();
 }
-function galleryStore(){try{localStorage.setItem('monotile-gallery',JSON.stringify(galleryCur));}catch(e){}}
+// galleryStored: the link as this tab last read or wrote it. Never compared with the storage itself: another tab's link there
+// would look like a change of ours, and this tab would write its design over the one being drawn in the other.
+let galleryStored={...galleryCur};
+function galleryStore(){galleryStored={...galleryCur};try{localStorage.setItem('monotile-gallery',JSON.stringify(galleryCur));}catch(e){}}
 // The stored link and the stored design change together, so a reload never finds one without the other: both are written
 // once the step that moved the link is done. Nothing of the link is stored during the tour (its tile is not the person's).
 let galleryKeeping=false;
@@ -90,8 +93,7 @@ function galleryKeep(){
   queueMicrotask(()=>{
     galleryKeeping=false;if(tourHolds)return;
     // (only a link that goes or changes needs the design written with it: a new link is for the design already stored)
-    let was={};try{was=JSON.parse(localStorage.getItem('monotile-gallery'))||{};}catch(e){}
-    if(!timer&&Object.keys(was).some(k=>was[k]!==galleryCur[k])){clearTimeout(saveTimer);autosaveWrite();}
+    if(!timer&&Object.keys(galleryStored).some(k=>galleryStored[k]!==galleryCur[k])){clearTimeout(saveTimer);autosaveWrite();}
     galleryStore();
   });
 }
