@@ -128,6 +128,7 @@ S = one short session. M = about 2-3 x S. L = about 5 x S. XL = about 10 x S, ov
 | 23 | Platonic solids: the Ball view's idea on a tetrahedron, cube, octahedron, dodecahedron and icosahedron (see "Added 2026-12-22" below) | M-L, scope first | Added 2026-12-22 (owner). Scoped 2026-12-25 (`reviews/23-solids-plan.md`); the owner agreed to all three steps. Step 1 (look, turn, save a picture) live since 2026-12-25 (owner: "Yes, continue"). The first part of step 2 (Push, Grow, Carve, brushes, eraser, shapes, Stamp, Fill, Pick on the solid) built, waiting for the owner to try, not live. Left of step 2: Select, Text, Curves, photos, right click. Then step 3, the paper kit, on the bauble's sheet maker (`32f-paper-sheet.js`, branch `claude/project-thread-6a3rw7`). Alongside phase 22 (owner agreed 2026-12-23) |
 | 22 | Bauble kit: the Ball view saved as a flat cut-and-fold sheet (see "Added 2026-12-21" below) | M-L, research first | Added 2026-12-21 (owner). Built 2026-12-25 on branch `claude/project-thread-6a3rw7`, waiting for the owner to try it; plan `reviews/22-bauble-kit-plan.md`. Not done: seams lined up with mirror lines, a page to colour in, domed ends |
 | 24 | First-time tour: a short walk through a few features, one lit-up button at a time (see "Added 2026-12-23" below) | M | Added 2026-12-23 (owner). Built and pushed 2026-12-24 |
+| 26 | Pentagons: a set with all 15 families of tiling pentagon, the owner's picket first (see "Added 2027-01-01" below) | L, in steps | Added 2027-01-01 (owner: "Add it"); after the dashed lines (`reviews/26-crisp-edges-plan.md`, step 2) |
 
 The full plan, with causes of the two bugs and the trade-offs for curves and new tiling types, was
 agreed on 2026-12-04. Notes per phase are added below as each one finishes.
@@ -342,6 +343,18 @@ Owner: "Have a thread get to work on the repairs, and another doing a round 2 se
 ### Quicker sums (S)
 Items 2 to 4 of the search for faster methods (paint following a tile, Fit my shape's look-up, the crossing test); no visible change meant.
 **Built 2026-12-25 in the cloud, on branch `claude/project-thread-avasbu` on top of the three repairs; not on `main`, waiting for the owner.** CODE-NOTES "Quicker sums". Item 1, a push that flows, is not built: the owner has to try its feel first.
+
+## Added 2027-01-01 (owner)
+### Phase 26: Pentagons (L, in steps; after the dashed lines)
+Owner: "have we got all the pentagonal tilings?", then "Add it". Today there are two, both fixed shapes to paint: Cairo paving (`xcairo`) and Daisies (`xfloret`).
+Facts below are from memory (2027-01-01): **check each at its source before building or crediting.**
+- 15 families of convex pentagon tile the plane; a computer-assisted proof (M. Rao, 2017) says there are no more. Family 15: Mann, McLoud-Mann and Von Derau, 2015.
+- Families 1 to 5 can be laid with every tile in a matching position, which is how the editor works; 6 to 15 need one shape in two or three kinds of position that no symmetry swaps.
+Steps:
+1. The owner's picket (family 1; with the right proportions the third of the trio with Cairo and Daisies) and a good example of each of families 1 to 5, as starting shapes to adjust with straight sides and dashed lines. Find out which kind of repeat each needs, and which keep their rule while a corner moves.
+2. Families 6 to 15 as exact shapes to paint, the way `02d-grid-fixed.js` does it. Settle first: whether each one's corners fit that way of storing shapes, or need rounding (then say so; no gaps either way).
+3. Together as one **Pentagons** set in the Repeat library, each with a short note (family, who found it, when), credits in Further reading and README. Useful for teachers and for the owner's talk.
+Overlaps phase 16's "same shape, placed two ways": plan them together. Sculpting families 6 to 15 is phase 16's job, not this one's.
 
 ## Chapter 2 (owner, 2026-12-19)
 - Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.
