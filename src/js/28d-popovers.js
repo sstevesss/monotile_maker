@@ -297,7 +297,7 @@ function pickRepeat(key){
   }
   }finally{repPicking=false;mineHold=false;
     // (a pair is picked without symChange: the tile it took the place of is on offer too)
-    if(mineBefore&&mineBefore.work&&!aperOn()&&a==='pair'&&plainNow()){lastMade=mineBefore;sayNewKind(galleryDocs.get(mineBefore.t[DOC])?.id);mineSync();}
+    if(mineBefore&&mineBefore.work&&!aperOn()&&a==='pair'&&plainNow()){lastMade=mineHeld(mineBefore);sayNewKind(galleryDocs.get(mineBefore.t[DOC])?.id);mineSync();}
     mineBefore=null;mineSync();}
   repSync();
 }

@@ -261,6 +261,7 @@ function tourKeep(){
   galleryFlush();
   // written now, so a reload in the middle of the tour finds it
   clearTimeout(saveTimer);try{keepLocal('monotile',JSON.stringify(project('light')),'tiles'+S.count);picKeep('monotile',picIdsOf(S.art));}catch(e){}
+  galleryStore();
   return {aper:aperOn(),akind:$('akind').value,S:copy(S),meta:tileMeta,past,future,slots:{...slots},cameFrom,pristine,
     theme:$('theme').value,mix:THEMES[MY_MIX],night:$('night').checked,straight:$('straight').checked,
     view:['angle','stretch','rot','zoom'].map(id=>[id,val(id)]),pan:[panX,panY],single,tool,

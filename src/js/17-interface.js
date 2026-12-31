@@ -385,6 +385,8 @@ const slots={};
 // Get mine back (phase 20b): while a kind picked in the Repeat list is being set up, the design that was on screen
 let mineBefore=null;
 // the design on screen, worth bringing back if it is not a plain untouched one
+// (taken as its entry holds it, once it has been left)
+const mineHeld=m=>{m.sig=galleryMarkOf(m.t[DOC]);return m;};
 const mineNow=()=>{galleryTag();return {sym:S.sym,count:S.count,t:copy(S),...viewNow(),work:!plainNow()};};
 // is the tile on screen just as its kind starts: nothing painted, and the shape of a fresh one (or of an untouched pair)
 function plainNow(){
@@ -404,9 +406,11 @@ function mineSync(){
   if(b.parentNode!==home)home.insertBefore(b,list?home.lastElementChild:null);
 }
 function mineBack(){
-  const m=lastMade;if(!m)return;
+  if(!lastMade)return;
   galleryFlush();galleryTag();  // (what was made on this kind stays in My designs)
-  slots[m.count+m.sym]={t:m.t,angle:m.angle,stretch:m.stretch};say('');
+  let m=galleryFresh(lastMade);
+  if(!m){m=lastMade;m.t[DOC]=++galleryDocN;}  // (its entry went on to another kind: yours comes back as a design of its own)
+  slots[m.count+m.sym]={t:m.t,angle:m.angle,stretch:m.stretch,sig:m.sig};say('');
   if(m.sym===S.sym&&m.count===S.count){const before=copy(S);before.view=viewNow();load(m.t);fitSet(m);remember(before);refresh();}
   else symChange(m.sym,m.count);
   lastMade=null;showMode();mineSync();
@@ -429,8 +433,8 @@ function symChange(v,count){
   const mine=mineBefore||mineNow();
   if(isFixedSym(v)&&!G.fixed)cameFrom={count:S.count,sym:S.sym};
   stopReplay();const leftIn=galleryLeave();  // the design leaving is kept in its own entry (30)
-  const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);before.view=viewNow();
-  slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch'),plain:plainNow()};
+  const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=galleryFresh(slots[cnt+v]),wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);before.view=viewNow();
+  slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch'),plain:plainNow(),sig:galleryMarkOf(before[DOC])};
   if(kept){load(kept.t);if(kept.plain)pristine=copy(S);}else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);galleryNewDoc();}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square
@@ -441,17 +445,17 @@ function symChange(v,count){
   // an untouched tile kept from before counts as a fresh one: nothing of the person's is "back"
   const blank=!kept||kept.plain,held=mineHold;
   mineHold=true;remember(before);mineHold=held;
-  if(!blank)lastMade=null;else if(mine.work)lastMade=mine;
+  if(!blank)lastMade=null;else if(mine.work)lastMade=mineHeld(mine);
   refresh();galleryStart();
   if(blank&&mine.work&&!tour)sayNewKind(leftIn);else say(!blank?'Your earlier tile for this type is back.':'');
 }
 // a kind just set up that is in no entry: it counts as changed from here on
 function galleryStart(){if(!galleryCur[galleryKey()]&&!tour)galleryBase[galleryKey()]=gallerySig();}
 // "Yours is kept" only when the write of the tile left behind is known to have worked
-function sayNewKind(id){
-  say('New kind, fresh shape.');const s=$('status').firstChild;if(!id)return;
+function sayNewKind(id,first='New kind, fresh shape.'){
+  say(first);const s=$('status').firstChild;if(!id)return;
   Promise.resolve(galleryBusy).then(()=>galleryGet(id)).then(e=>{
-    if(e&&!galleryBad.has(id)&&s.isConnected)say('New kind, fresh shape. Yours is kept in My designs.');}).catch(()=>{});
+    if(e&&!galleryBad.has(id)&&s.isConnected)say(first+' Yours is kept in My designs.');}).catch(()=>{});
 }
 $('detail').onchange=()=>{const before=copy(S);mineHold=plainNow();   // (another detail of an untouched tile is no edit: Get mine back stays)
   if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);mineHold=false;refresh();return;}{

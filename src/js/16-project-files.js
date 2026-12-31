@@ -119,8 +119,8 @@ function openFile(text,name){
       // a design with the other number of tiles switches mode: the one on screen is kept for its own mode
       const before=copy(S),angle0=val('angle'),stretch0=val('stretch'),theme=$('theme').value,mixWas=THEMES[MY_MIX],straight=$('straight').checked,mine=w.design.count!==S.count?JSON.stringify(project('light')):null;
       try{openProject(w);}catch(e){load(before);if(mixWas)keepMix(mixWas);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
-      if(mine)keepDesign(before.count,mine);
-      if(G.fixed&&!(before.count>2)){slots[before.count+before.sym]={t:before,angle:angle0,stretch:stretch0};cameFrom={count:before.count,sym:before.sym};}  // One tile / Two tiles lead back to it (17)
+      if(mine){keepDesign(before.count,mine);keptDoc[before.count]=before[DOC];keptSig[before.count]=galleryMarkOf(before[DOC]);}
+      if(G.fixed&&!(before.count>2)){slots[before.count+before.sym]={t:before,angle:angle0,stretch:stretch0,sig:galleryMarkOf(before[DOC])};cameFrom={count:before.count,sym:before.sym};}  // One tile / Two tiles lead back to it (17)
       aper.leave();before.view={angle:angle0,stretch:stretch0};remember(before);refresh();
     }
     say('Opened '+name);return true;
@@ -141,4 +141,5 @@ function keepLocal(item,text,key){
   }
 }
 let saveTimer;
-function autosave(){clearTimeout(saveTimer);if(timer||tourHolds)return;galleryAuto();saveTimer=setTimeout(()=>{try{keepLocal('monotile',JSON.stringify(project('light')),'tiles'+S.count);picKeep('monotile',picIdsOf(S.art));}catch(e){}},600);}
+function autosaveWrite(){try{keepLocal('monotile',JSON.stringify(project('light')),'tiles'+S.count);picKeep('monotile',picIdsOf(S.art));}catch(e){}}
+function autosave(){clearTimeout(saveTimer);if(timer||tourHolds)return;galleryAuto();saveTimer=setTimeout(autosaveWrite,600);}

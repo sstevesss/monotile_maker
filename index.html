@@ -2765,8 +2765,8 @@ function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);reme
 // well) keeps what they were in `view`, so Undo and Redo put them back with the tile. Ordinary steps have no `view`.
 const viewNow=()=>({angle:val('angle'),stretch:val('stretch')});
 const viewWith=b=>{const c=copy(S);if(b.view)c.view=Object.fromEntries(Object.keys(b.view).map(k=>[k,val(k)]));return c;};
-function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(true);}
-function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(future.length>0);}
+function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();galleryStepOut(b,future);future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(true);}
+function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();galleryStepOut(b);past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(future.length>0);}
 
 // ---------- geometry ----------
 const val=id=>+$(id).value;
@@ -11639,13 +11639,20 @@ function fitPaint(c,r,T){fitAside(()=>{
 });}
 function fitTake(r){
   $('fitWin').close();stopReplay();
+  // another kind (or another Detail: the painting cannot move along) is a new design, with the Repeat list's promise: the
+  // old one stays in its entry, and Get mine back
+  const other=r.sym!==S.sym||r.tile.N!==S.N,mine=other?mineNow():null,leftIn=other?galleryLeave():null;
   const before=copy(S);before.view=fitLook();
-  if(r.sym!==S.sym)slots[S.count+S.sym]={t:copy(S),angle:before.view.angle,stretch:before.view.stretch};
-  load(r.tile);fitSet(r);syncAngle();
+  if(r.sym!==S.sym)slots[S.count+S.sym]={t:copy(S),angle:before.view.angle,stretch:before.view.stretch,plain:plainNow(),sig:galleryMarkOf(before[DOC])};
+  load(r.tile);if(other)galleryNewDoc();fitSet(r);syncAngle();
   // the same kind and detail: the painting moves along with the tile, as before; another kind starts clean, like choosing it
   if(before.sym===S.sym&&before.N===S.N){S.paint=before.paint.slice();S.art=before.art;S.layers=before.layers;S.old=before.old;S.groups=before.groups;cache=null;morphPaint(before);}else tileMeta={};
-  remember(before);refresh();
-  say(`${repInfo(r.sym).name}: ${Math.round(r.alike*100)}% the same as your shape. ${r.count>1?'The other tile fills the gaps. ':''}Undo brings your old tile back.`);
+  const held=mineHold;if(other)mineHold=true;remember(before);mineHold=held;
+  // (the shape drawn is the person's own work: it is kept without waiting for a first change)
+  if(other){if(mine.work)lastMade=mineHeld(mine);galleryTag();galleryBase[galleryKey()]='';}
+  refresh();
+  sayNewKind(leftIn,`${repInfo(r.sym).name}: ${Math.round(r.alike*100)}% the same as your shape. ${r.count>1?'The other tile fills the gaps. ':''}Undo brings your old tile back.`);
+  mineSync();
 }
 // ---------- random changes (Surprise me), replay ----------
 function mutate(strength){
@@ -11985,7 +11992,7 @@ function svgText(){
     // the painting: the Old painting as a picture, then the strokes as shapes (P1c), in the tile's B-space, cut to the tile
     const B=Bm(),ol=oldOf(S),old=a&&!ol.hide?`<image${ol.op<1?` opacity="${f3(ol.op)}"`:''} href="${layerCanvas(a).toDataURL()}" x="${-1.5*S.N}" y="${-1.5*S.N}" width="${4*S.N}" height="${4*S.N}" style="image-rendering:pixelated" transform="matrix(${B.join(' ')})"/>`:'';
     const tb=tileBoxB(p.s,B),pad=0.1*Math.max(tb[2]-tb[0],tb[3]-tb[1])+2,box=[tb[0]-pad,tb[1]-pad,tb[2]+pad,tb[3]+pad];
-    return `<path d="${dPath(p.loops)}" fill="${tileFill(p.s)}"${linesShown()?' stroke="#15161c" stroke-width="0.2"':''}/>`+
+    return `<path d="${dPath(p.loops)}" fill="${tileFill(p.s)}"${linesShown()||!(a||artHas(p.s))?' stroke="#15161c" stroke-width="0.2"':''}/>`+
       (a||artHas(p.s)?`<clipPath id="c${p.s}"><path d="${dPath(p.loops)}"/></clipPath><g clip-path="url(#c${p.s})">`+
         `<g transform="matrix(${comp(p.matrix,invA(B)).map(f3).join(' ')})">${artHas(p.s)?svgArt(p.s,B,old,box,'m'+p.s):old}</g></g>`:'');
   }).join('');
@@ -12172,8 +12179,8 @@ function openFile(text,name){
       // a design with the other number of tiles switches mode: the one on screen is kept for its own mode
       const before=copy(S),angle0=val('angle'),stretch0=val('stretch'),theme=$('theme').value,mixWas=THEMES[MY_MIX],straight=$('straight').checked,mine=w.design.count!==S.count?JSON.stringify(project('light')):null;
       try{openProject(w);}catch(e){load(before);if(mixWas)keepMix(mixWas);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
-      if(mine)keepDesign(before.count,mine);
-      if(G.fixed&&!(before.count>2)){slots[before.count+before.sym]={t:before,angle:angle0,stretch:stretch0};cameFrom={count:before.count,sym:before.sym};}  // One tile / Two tiles lead back to it (17)
+      if(mine){keepDesign(before.count,mine);keptDoc[before.count]=before[DOC];keptSig[before.count]=galleryMarkOf(before[DOC]);}
+      if(G.fixed&&!(before.count>2)){slots[before.count+before.sym]={t:before,angle:angle0,stretch:stretch0,sig:galleryMarkOf(before[DOC])};cameFrom={count:before.count,sym:before.sym};}  // One tile / Two tiles lead back to it (17)
       aper.leave();before.view={angle:angle0,stretch:stretch0};remember(before);refresh();
     }
     say('Opened '+name);return true;
@@ -12194,7 +12201,8 @@ function keepLocal(item,text,key){
   }
 }
 let saveTimer;
-function autosave(){clearTimeout(saveTimer);if(timer||tourHolds)return;galleryAuto();saveTimer=setTimeout(()=>{try{keepLocal('monotile',JSON.stringify(project('light')),'tiles'+S.count);picKeep('monotile',picIdsOf(S.art));}catch(e){}},600);}
+function autosaveWrite(){try{keepLocal('monotile',JSON.stringify(project('light')),'tiles'+S.count);picKeep('monotile',picIdsOf(S.art));}catch(e){}}
+function autosave(){clearTimeout(saveTimer);if(timer||tourHolds)return;galleryAuto();saveTimer=setTimeout(autosaveWrite,600);}
 // ---------- interface ----------
 let peeking=true,tool='push',shown='Shape',drag=null,spaceHeld=false,guides=true,single=false,hover=null,lassoOn=false,lasso=null,ink='#000000',pinch=null,paintTool='pencil',beforePick='pencil',recent=[];
 const pointers=new Map();
@@ -12582,6 +12590,8 @@ const slots={};
 // Get mine back (phase 20b): while a kind picked in the Repeat list is being set up, the design that was on screen
 let mineBefore=null;
 // the design on screen, worth bringing back if it is not a plain untouched one
+// (taken as its entry holds it, once it has been left)
+const mineHeld=m=>{m.sig=galleryMarkOf(m.t[DOC]);return m;};
 const mineNow=()=>{galleryTag();return {sym:S.sym,count:S.count,t:copy(S),...viewNow(),work:!plainNow()};};
 // is the tile on screen just as its kind starts: nothing painted, and the shape of a fresh one (or of an untouched pair)
 function plainNow(){
@@ -12601,9 +12611,11 @@ function mineSync(){
   if(b.parentNode!==home)home.insertBefore(b,list?home.lastElementChild:null);
 }
 function mineBack(){
-  const m=lastMade;if(!m)return;
+  if(!lastMade)return;
   galleryFlush();galleryTag();  // (what was made on this kind stays in My designs)
-  slots[m.count+m.sym]={t:m.t,angle:m.angle,stretch:m.stretch};say('');
+  let m=galleryFresh(lastMade);
+  if(!m){m=lastMade;m.t[DOC]=++galleryDocN;}  // (its entry went on to another kind: yours comes back as a design of its own)
+  slots[m.count+m.sym]={t:m.t,angle:m.angle,stretch:m.stretch,sig:m.sig};say('');
   if(m.sym===S.sym&&m.count===S.count){const before=copy(S);before.view=viewNow();load(m.t);fitSet(m);remember(before);refresh();}
   else symChange(m.sym,m.count);
   lastMade=null;showMode();mineSync();
@@ -12626,8 +12638,8 @@ function symChange(v,count){
   const mine=mineBefore||mineNow();
   if(isFixedSym(v)&&!G.fixed)cameFrom={count:S.count,sym:S.sym};
   stopReplay();const leftIn=galleryLeave();  // the design leaving is kept in its own entry (30)
-  const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);before.view=viewNow();
-  slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch'),plain:plainNow()};
+  const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=galleryFresh(slots[cnt+v]),wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);before.view=viewNow();
+  slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch'),plain:plainNow(),sig:galleryMarkOf(before[DOC])};
   if(kept){load(kept.t);if(kept.plain)pristine=copy(S);}else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);galleryNewDoc();}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square
@@ -12638,17 +12650,17 @@ function symChange(v,count){
   // an untouched tile kept from before counts as a fresh one: nothing of the person's is "back"
   const blank=!kept||kept.plain,held=mineHold;
   mineHold=true;remember(before);mineHold=held;
-  if(!blank)lastMade=null;else if(mine.work)lastMade=mine;
+  if(!blank)lastMade=null;else if(mine.work)lastMade=mineHeld(mine);
   refresh();galleryStart();
   if(blank&&mine.work&&!tour)sayNewKind(leftIn);else say(!blank?'Your earlier tile for this type is back.':'');
 }
 // a kind just set up that is in no entry: it counts as changed from here on
 function galleryStart(){if(!galleryCur[galleryKey()]&&!tour)galleryBase[galleryKey()]=gallerySig();}
 // "Yours is kept" only when the write of the tile left behind is known to have worked
-function sayNewKind(id){
-  say('New kind, fresh shape.');const s=$('status').firstChild;if(!id)return;
+function sayNewKind(id,first='New kind, fresh shape.'){
+  say(first);const s=$('status').firstChild;if(!id)return;
   Promise.resolve(galleryBusy).then(()=>galleryGet(id)).then(e=>{
-    if(e&&!galleryBad.has(id)&&s.isConnected)say('New kind, fresh shape. Yours is kept in My designs.');}).catch(()=>{});
+    if(e&&!galleryBad.has(id)&&s.isConnected)say(first+' Yours is kept in My designs.');}).catch(()=>{});
 }
 $('detail').onchange=()=>{const before=copy(S);mineHold=plainNow();   // (another detail of an untouched tile is no edit: Get mine back stays)
   if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);mineHold=false;refresh();return;}{
@@ -14603,7 +14615,7 @@ function printCanvas(width,height,blank,fresh,keep){
 }
 
 // ---------- one tile or two ----------
-const kept={},keptDoc={};
+const kept={},keptDoc={},keptSig={};
 // the design each mode had last, so switching back brings it back
 function keepDesign(count,text){if(tourHolds)return;kept[count]=text;keepLocal('monotile-mode'+count,text,'tiles'+count);}
 function showMode(){
@@ -14618,12 +14630,17 @@ function setMode(count){
     stopReplay();galleryFlush();$('sym').value=cameFrom&&cameFrom.count===count?cameFrom.sym:'p1';
     symChange($('sym').value,count);syncAngle();showMode();refresh();return;
   }
-  stopReplay();if(!aperOn()){galleryFlush();galleryTag();keptDoc[S.count]=S[DOC];}
+  stopReplay();if(!aperOn()){galleryFlush();galleryTag();keptDoc[S.count]=S[DOC];keptSig[S.count]=galleryMarkOf(S[DOC]);}
   if(!mineHold)lastMade=null;
   keepDesign(S.count,JSON.stringify(project('light')));picKeep('monotile-mode'+S.count,picIdsOf(S.art));
   const before=copy(S);before.view=viewNow();let saved=kept[count];
   if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}
-  try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;if(kept[count])S[DOC]=keptDoc[count];}
+  try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;
+    if(kept[count]&&keptDoc[count]!==undefined){
+      // (its entry may have moved on since: then the newest of it, never the old copy in that entry)
+      S[DOC]=keptDoc[count];const c=galleryFresh({t:S,sig:keptSig[count]});
+      if(!c)galleryNewDoc();else if(c.t!==S){load(c.t);setSlider('angle',c.angle);setSlider('stretch',c.stretch);$('sym').value=S.sym;$('detail').value=S.N;syncAngle();cache=null;}
+    }}
   catch(e){tileMeta={};fresh(before.N,before.sym,count);
     if(!tooBig['monotile-mode'+count])galleryNewDoc();  // (too big for localStorage: galleryBring puts it back below, in its entry)
     $('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}
@@ -15812,7 +15829,7 @@ const aper=(()=>{
   const clips=()=>shape.map((s,i)=>`<clipPath id="t${i}"><path d="${dPath([s.def])}"/></clipPath>`).join('');
   function tileSvg(){
     const k=val('amm'),{parts,w,h}=oneEach(k);
-    const body=parts.map(p=>`<g transform="matrix(${p.matrix.map(f3).join(' ')})"><path d="${dPath([shape[p.i].def])}" fill="${sample(p.i)}"${$('alines').checked?` stroke="#15161c" stroke-width="${f3(0.2/k)}"`:''}/>${svgInk(p.i,'t'+p.i)}</g>`).join('');
+    const body=parts.map(p=>`<g transform="matrix(${p.matrix.map(f3).join(' ')})"><path d="${dPath([shape[p.i].def])}" fill="${sample(p.i)}"${$('alines').checked||!ink(p.i).length?` stroke="#15161c" stroke-width="${f3(0.2/k)}"`:''}/>${svgInk(p.i,'t'+p.i)}</g>`).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${f3(w)}mm" height="${f3(h)}mm" viewBox="0 0 ${f3(w)} ${f3(h)}"><defs>${clips()}</defs>${body}</svg>`;
   }
   function patternSvg(){
@@ -16549,7 +16566,7 @@ function pickRepeat(key){
   }
   }finally{repPicking=false;mineHold=false;
     // (a pair is picked without symChange: the tile it took the place of is on offer too)
-    if(mineBefore&&mineBefore.work&&!aperOn()&&a==='pair'&&plainNow()){lastMade=mineBefore;sayNewKind(galleryDocs.get(mineBefore.t[DOC])?.id);mineSync();}
+    if(mineBefore&&mineBefore.work&&!aperOn()&&a==='pair'&&plainNow()){lastMade=mineHeld(mineBefore);sayNewKind(galleryDocs.get(mineBefore.t[DOC])?.id);mineSync();}
     mineBefore=null;mineSync();}
   repSync();
 }
@@ -17058,7 +17075,52 @@ function galleryDocSync(key){
   if(r&&r.meta)tileMeta=r.meta;else if(!id)tileMeta={...tileMeta,name:undefined};
   galleryState='';galleryKeep();if(id)galleryRename_(id);gallerySync();
 }
-function galleryKeep(){try{localStorage.setItem('monotile-gallery',JSON.stringify(galleryCur));}catch(e){}}
+function galleryStore(){try{localStorage.setItem('monotile-gallery',JSON.stringify(galleryCur));}catch(e){}}
+// The stored link and the stored design change together, so a reload never finds one without the other: both are written
+// once the step that moved the link is done. Nothing of the link is stored during the tour (its tile is not the person's).
+let galleryKeeping=false;
+function galleryKeep(){
+  if(tourHolds)return;
+  if(!galleryReady){galleryStore();return;}
+  if(galleryKeeping)return;galleryKeeping=true;
+  queueMicrotask(()=>{
+    galleryKeeping=false;if(tourHolds)return;
+    // (only a link that goes or changes needs the design written with it: a new link is for the design already stored)
+    let was={};try{was=JSON.parse(localStorage.getItem('monotile-gallery'))||{};}catch(e){}
+    if(!timer&&Object.keys(was).some(k=>was[k]!==galleryCur[k])){clearTimeout(saveTimer);autosaveWrite();}
+    galleryStore();
+  });
+}
+// The rule (reviews/20f): a copy of a design kept in memory (a kind's own tile, the other mode's, Get mine back) whose
+// entry has moved on since it was taken is never joined to that entry again. galleryNow: what each entry was last given
+// or opened as, this visit. A copy carries `sig`, the state it was taken as.
+const galleryNow=new Map();
+function galleryNote(id,sig){galleryNow.set(id,{sig,t:copy(S),sym:S.sym,count:S.count,...viewNow()});}
+function galleryIdOf(d){
+  for(const k in galleryDoc)if(galleryDoc[k]===d)return galleryCur[k];
+  return (galleryDocs.get(d)||{}).id;
+}
+// the state a design's entry holds as the design stands now (or as first seen, if it never changed)
+function galleryMarkOf(d){
+  for(const k in galleryDoc)if(galleryDoc[k]===d)return galleryWritten[k]??galleryBase[k];
+  const r=galleryDocs.get(d);return r&&(r.sig??r.base);
+}
+// The copy c, or if its entry has moved on: the newest of that entry (the same kind only), or null (start afresh)
+function galleryFresh(c){
+  if(!c||c.t[DOC]===undefined)return c;
+  const id=galleryIdOf(c.t[DOC]),now=id&&galleryNow.get(id);
+  if(!now||now.sig===c.sig||galleryGone_.has(id))return c;
+  return now.sym===c.t.sym&&now.count===c.t.count?{...c,t:now.t,angle:now.angle,stretch:now.stretch,sig:now.sig,plain:false}:null;
+}
+// Undo or Redo is about to leave this design for another (a change of kind or a replacement): its entry is given the
+// furthest of it. Undo passes the states ahead (Redo's pile), so it writes the latest one, not the first one it got back
+// to. Redo writes the state on screen.
+function galleryStepOut(b,ahead){
+  if(!galleryReady||tourHolds||aperOn()||b[DOC]===undefined||S[DOC]===undefined||b[DOC]===S[DOC])return;
+  if(!ahead){galleryFlush();return;}
+  const far=ahead.find(x=>x[DOC]===S[DOC]);if(!far)return;
+  const keep=S,was=pristine;load(far);cache=null;galleryFlush();S=keep;pristine=was;setup(keep.N,keep.sym,keep.tall);cache=null;
+}
 // a small picture of what is on screen: the tile editor draws the pattern afresh, the aperiodic one is cropped
 function galleryThumb(){
   const t=document.createElement('canvas'),W=160;t.width=t.height=W;const c=t.getContext('2d');
@@ -17100,7 +17162,7 @@ async function galleryOpen(e){
   galleryFlush();try{await galleryBusy;e=await galleryGet(e.id)||e;}catch(err){}
   const go=()=>{
     const w=JSON.parse(e.data),key=w.mode==='aperiodic'?'aper':'tiles'+w.design.count;
-    if(openFile(e.data,'"'+e.name+'"')){galleryCur[key]=e.id;galleryKeep();galleryBase[key]=galleryWritten[key]=gallerySig();galleryPending='';galleryStatus('saved');galleryShow();}
+    if(openFile(e.data,'"'+e.name+'"')){galleryCur[key]=e.id;galleryKeep();galleryBase[key]=galleryWritten[key]=gallerySig();if(key!=='aper'){galleryTag();galleryNote(e.id,galleryWritten[key]);}galleryPending='';galleryStatus('saved');galleryShow();}
   };
   // a tile design replaces the tile of its own count: ask first if that one has been changed
   let same=false;try{const w=JSON.parse(e.data);same=w.mode==='tiles'&&w.design&&w.design.count===S.count;}catch(err){}
@@ -17132,10 +17194,11 @@ function galleryDelete(e){
   ask(`Delete "${e.name}" from My designs?`,async()=>{
     try{
       // the design on screen stops being kept there (a later change makes a new entry)
-      for(const k in galleryCur)if(galleryCur[k]===e.id){galleryForget(k);delete galleryLost[k];galleryBase[k]=gallerySig();}
+      const held=[];
+      for(const k in galleryCur)if(galleryCur[k]===e.id){held.push([k,galleryDoc[k],galleryWritten[k]]);galleryForget(k);delete galleryLost[k];galleryBase[k]=gallerySig();}
       galleryGone_.add(e.id);await galleryDel(e.id);
       clearTimeout(galleryGone&&galleryGone.timer);
-      galleryGone={e,timer:setTimeout(()=>{galleryGone=null;$('gUndo').hidden=true;},10000)};
+      galleryGone={e,held,timer:setTimeout(()=>{galleryGone=null;$('gUndo').hidden=true;},10000)};
       $('gUndoText').textContent=`Deleted "${e.name}".`;$('gUndo').hidden=false;
       galleryShow();
     }catch(err){gallerySay(GALLERY_FAIL);}
@@ -17143,7 +17206,10 @@ function galleryDelete(e){
 }
 $('gUndoBtn').onclick=async()=>{
   const g=galleryGone;if(!g)return;clearTimeout(g.timer);galleryGone=null;$('gUndo').hidden=true;
-  try{await galleryPut(g.e);galleryGone_.delete(g.e.id);gallerySay('"'+g.e.name+'" is back');galleryShow();}catch(err){gallerySay(GALLERY_FAIL);}
+  try{await galleryPut(g.e);galleryGone_.delete(g.e.id);
+    // the design that was on screen is in it again (else its next change would make a second card)
+    for(const [k,d,sig] of g.held)if(!galleryCur[k]&&galleryDoc[k]===d){galleryCur[k]=g.e.id;galleryWritten[k]=galleryBase[k]=sig;}
+    galleryKeep();gallerySync();gallerySay('"'+g.e.name+'" is back');galleryShow();}catch(err){gallerySay(GALLERY_FAIL);}
 };
 const galleryWhen=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'});};
 // fill the page: the Save buttons, then one card per entry, newest first
@@ -17225,8 +17291,8 @@ function galleryFlush(){
   if(!galleryReady||timer||tourHolds)return null;
   const key=galleryKey();let sig,gd;galleryPending='';galleryDocSync(key);
   try{gd=galleryDesign();sig=gallerySig(gd);}catch(e){return null;}  // (the design is packed once, for the check and for the entry)
+  if(galleryRelink(key,sig)&&galleryWritten[key]===sig)return null;
   let id=galleryCur[key];
-  if(galleryRelink(key,sig))return null;
   if(galleryBase[key]===undefined){galleryBase[key]=sig;galleryStatus();return null;}
   if(!id){
     if(sig===galleryBase[key])return null;
@@ -17235,6 +17301,7 @@ function galleryFlush(){
   // the picture, the design and the entry's id are settled now, before anything changes
   const now=galleryEntry(null,'',gd);id=id||now.id;
   galleryCur[key]=id;galleryKeep();galleryWritten[key]=sig;
+  if(key!=='aper'){galleryTag();galleryNote(id,sig);}
   const job=(async()=>{
     const old=await galleryGet(id).catch(()=>null);
     const name=old?old.name:(key==='aper'?aper.meta.name:tileMeta.name)||await galleryNewName();
@@ -17262,7 +17329,8 @@ function galleryRelink(key,sig){
     if(aperOn())aper.meta.name='';else tileMeta={};
     galleryState='';gallerySync();return true;
   }
-  galleryCur[key]=lost.id;galleryKeep();galleryWritten[key]=galleryBase[key]=sig;
+  // (the entry may hold another state by now, after Undo went further back: then this one is written to it again)
+  galleryCur[key]=lost.id;galleryKeep();galleryBase[key]=sig;galleryWritten[key]=(galleryNow.get(lost.id)||{sig}).sig;
   if(S&&S[DOC]!==undefined&&key!=='aper'){galleryDoc[key]=S[DOC];delete galleryShut[key];}
   if(prev)galleryLost[key]=prev;else delete galleryLost[key];
   galleryRename_(lost.id);galleryStatus('saved');gallerySync();return true;
@@ -21588,6 +21656,7 @@ function tourKeep(){
   galleryFlush();
   // written now, so a reload in the middle of the tour finds it
   clearTimeout(saveTimer);try{keepLocal('monotile',JSON.stringify(project('light')),'tiles'+S.count);picKeep('monotile',picIdsOf(S.art));}catch(e){}
+  galleryStore();
   return {aper:aperOn(),akind:$('akind').value,S:copy(S),meta:tileMeta,past,future,slots:{...slots},cameFrom,pristine,
     theme:$('theme').value,mix:THEMES[MY_MIX],night:$('night').checked,straight:$('straight').checked,
     view:['angle','stretch','rot','zoom'].map(id=>[id,val(id)]),pan:[panX,panY],single,tool,

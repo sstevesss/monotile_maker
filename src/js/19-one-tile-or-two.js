@@ -1,5 +1,5 @@
 // ---------- one tile or two ----------
-const kept={},keptDoc={};
+const kept={},keptDoc={},keptSig={};
 // the design each mode had last, so switching back brings it back
 function keepDesign(count,text){if(tourHolds)return;kept[count]=text;keepLocal('monotile-mode'+count,text,'tiles'+count);}
 function showMode(){
@@ -14,12 +14,17 @@ function setMode(count){
     stopReplay();galleryFlush();$('sym').value=cameFrom&&cameFrom.count===count?cameFrom.sym:'p1';
     symChange($('sym').value,count);syncAngle();showMode();refresh();return;
   }
-  stopReplay();if(!aperOn()){galleryFlush();galleryTag();keptDoc[S.count]=S[DOC];}
+  stopReplay();if(!aperOn()){galleryFlush();galleryTag();keptDoc[S.count]=S[DOC];keptSig[S.count]=galleryMarkOf(S[DOC]);}
   if(!mineHold)lastMade=null;
   keepDesign(S.count,JSON.stringify(project('light')));picKeep('monotile-mode'+S.count,picIdsOf(S.art));
   const before=copy(S);before.view=viewNow();let saved=kept[count];
   if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}
-  try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;if(kept[count])S[DOC]=keptDoc[count];}
+  try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;
+    if(kept[count]&&keptDoc[count]!==undefined){
+      // (its entry may have moved on since: then the newest of it, never the old copy in that entry)
+      S[DOC]=keptDoc[count];const c=galleryFresh({t:S,sig:keptSig[count]});
+      if(!c)galleryNewDoc();else if(c.t!==S){load(c.t);setSlider('angle',c.angle);setSlider('stretch',c.stretch);$('sym').value=S.sym;$('detail').value=S.N;syncAngle();cache=null;}
+    }}
   catch(e){tileMeta={};fresh(before.N,before.sym,count);
     if(!tooBig['monotile-mode'+count])galleryNewDoc();  // (too big for localStorage: galleryBring puts it back below, in its entry)
     $('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}

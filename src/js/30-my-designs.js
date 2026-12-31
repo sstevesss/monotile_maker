@@ -79,7 +79,52 @@ function galleryDocSync(key){
   if(r&&r.meta)tileMeta=r.meta;else if(!id)tileMeta={...tileMeta,name:undefined};
   galleryState='';galleryKeep();if(id)galleryRename_(id);gallerySync();
 }
-function galleryKeep(){try{localStorage.setItem('monotile-gallery',JSON.stringify(galleryCur));}catch(e){}}
+function galleryStore(){try{localStorage.setItem('monotile-gallery',JSON.stringify(galleryCur));}catch(e){}}
+// The stored link and the stored design change together, so a reload never finds one without the other: both are written
+// once the step that moved the link is done. Nothing of the link is stored during the tour (its tile is not the person's).
+let galleryKeeping=false;
+function galleryKeep(){
+  if(tourHolds)return;
+  if(!galleryReady){galleryStore();return;}
+  if(galleryKeeping)return;galleryKeeping=true;
+  queueMicrotask(()=>{
+    galleryKeeping=false;if(tourHolds)return;
+    // (only a link that goes or changes needs the design written with it: a new link is for the design already stored)
+    let was={};try{was=JSON.parse(localStorage.getItem('monotile-gallery'))||{};}catch(e){}
+    if(!timer&&Object.keys(was).some(k=>was[k]!==galleryCur[k])){clearTimeout(saveTimer);autosaveWrite();}
+    galleryStore();
+  });
+}
+// The rule (reviews/20f): a copy of a design kept in memory (a kind's own tile, the other mode's, Get mine back) whose
+// entry has moved on since it was taken is never joined to that entry again. galleryNow: what each entry was last given
+// or opened as, this visit. A copy carries `sig`, the state it was taken as.
+const galleryNow=new Map();
+function galleryNote(id,sig){galleryNow.set(id,{sig,t:copy(S),sym:S.sym,count:S.count,...viewNow()});}
+function galleryIdOf(d){
+  for(const k in galleryDoc)if(galleryDoc[k]===d)return galleryCur[k];
+  return (galleryDocs.get(d)||{}).id;
+}
+// the state a design's entry holds as the design stands now (or as first seen, if it never changed)
+function galleryMarkOf(d){
+  for(const k in galleryDoc)if(galleryDoc[k]===d)return galleryWritten[k]??galleryBase[k];
+  const r=galleryDocs.get(d);return r&&(r.sig??r.base);
+}
+// The copy c, or if its entry has moved on: the newest of that entry (the same kind only), or null (start afresh)
+function galleryFresh(c){
+  if(!c||c.t[DOC]===undefined)return c;
+  const id=galleryIdOf(c.t[DOC]),now=id&&galleryNow.get(id);
+  if(!now||now.sig===c.sig||galleryGone_.has(id))return c;
+  return now.sym===c.t.sym&&now.count===c.t.count?{...c,t:now.t,angle:now.angle,stretch:now.stretch,sig:now.sig,plain:false}:null;
+}
+// Undo or Redo is about to leave this design for another (a change of kind or a replacement): its entry is given the
+// furthest of it. Undo passes the states ahead (Redo's pile), so it writes the latest one, not the first one it got back
+// to. Redo writes the state on screen.
+function galleryStepOut(b,ahead){
+  if(!galleryReady||tourHolds||aperOn()||b[DOC]===undefined||S[DOC]===undefined||b[DOC]===S[DOC])return;
+  if(!ahead){galleryFlush();return;}
+  const far=ahead.find(x=>x[DOC]===S[DOC]);if(!far)return;
+  const keep=S,was=pristine;load(far);cache=null;galleryFlush();S=keep;pristine=was;setup(keep.N,keep.sym,keep.tall);cache=null;
+}
 // a small picture of what is on screen: the tile editor draws the pattern afresh, the aperiodic one is cropped
 function galleryThumb(){
   const t=document.createElement('canvas'),W=160;t.width=t.height=W;const c=t.getContext('2d');
@@ -121,7 +166,7 @@ async function galleryOpen(e){
   galleryFlush();try{await galleryBusy;e=await galleryGet(e.id)||e;}catch(err){}
   const go=()=>{
     const w=JSON.parse(e.data),key=w.mode==='aperiodic'?'aper':'tiles'+w.design.count;
-    if(openFile(e.data,'"'+e.name+'"')){galleryCur[key]=e.id;galleryKeep();galleryBase[key]=galleryWritten[key]=gallerySig();galleryPending='';galleryStatus('saved');galleryShow();}
+    if(openFile(e.data,'"'+e.name+'"')){galleryCur[key]=e.id;galleryKeep();galleryBase[key]=galleryWritten[key]=gallerySig();if(key!=='aper'){galleryTag();galleryNote(e.id,galleryWritten[key]);}galleryPending='';galleryStatus('saved');galleryShow();}
   };
   // a tile design replaces the tile of its own count: ask first if that one has been changed
   let same=false;try{const w=JSON.parse(e.data);same=w.mode==='tiles'&&w.design&&w.design.count===S.count;}catch(err){}
@@ -153,10 +198,11 @@ function galleryDelete(e){
   ask(`Delete "${e.name}" from My designs?`,async()=>{
     try{
       // the design on screen stops being kept there (a later change makes a new entry)
-      for(const k in galleryCur)if(galleryCur[k]===e.id){galleryForget(k);delete galleryLost[k];galleryBase[k]=gallerySig();}
+      const held=[];
+      for(const k in galleryCur)if(galleryCur[k]===e.id){held.push([k,galleryDoc[k],galleryWritten[k]]);galleryForget(k);delete galleryLost[k];galleryBase[k]=gallerySig();}
       galleryGone_.add(e.id);await galleryDel(e.id);
       clearTimeout(galleryGone&&galleryGone.timer);
-      galleryGone={e,timer:setTimeout(()=>{galleryGone=null;$('gUndo').hidden=true;},10000)};
+      galleryGone={e,held,timer:setTimeout(()=>{galleryGone=null;$('gUndo').hidden=true;},10000)};
       $('gUndoText').textContent=`Deleted "${e.name}".`;$('gUndo').hidden=false;
       galleryShow();
     }catch(err){gallerySay(GALLERY_FAIL);}
@@ -164,7 +210,10 @@ function galleryDelete(e){
 }
 $('gUndoBtn').onclick=async()=>{
   const g=galleryGone;if(!g)return;clearTimeout(g.timer);galleryGone=null;$('gUndo').hidden=true;
-  try{await galleryPut(g.e);galleryGone_.delete(g.e.id);gallerySay('"'+g.e.name+'" is back');galleryShow();}catch(err){gallerySay(GALLERY_FAIL);}
+  try{await galleryPut(g.e);galleryGone_.delete(g.e.id);
+    // the design that was on screen is in it again (else its next change would make a second card)
+    for(const [k,d,sig] of g.held)if(!galleryCur[k]&&galleryDoc[k]===d){galleryCur[k]=g.e.id;galleryWritten[k]=galleryBase[k]=sig;}
+    galleryKeep();gallerySync();gallerySay('"'+g.e.name+'" is back');galleryShow();}catch(err){gallerySay(GALLERY_FAIL);}
 };
 const galleryWhen=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'});};
 // fill the page: the Save buttons, then one card per entry, newest first
@@ -246,8 +295,8 @@ function galleryFlush(){
   if(!galleryReady||timer||tourHolds)return null;
   const key=galleryKey();let sig,gd;galleryPending='';galleryDocSync(key);
   try{gd=galleryDesign();sig=gallerySig(gd);}catch(e){return null;}  // (the design is packed once, for the check and for the entry)
+  if(galleryRelink(key,sig)&&galleryWritten[key]===sig)return null;
   let id=galleryCur[key];
-  if(galleryRelink(key,sig))return null;
   if(galleryBase[key]===undefined){galleryBase[key]=sig;galleryStatus();return null;}
   if(!id){
     if(sig===galleryBase[key])return null;
@@ -256,6 +305,7 @@ function galleryFlush(){
   // the picture, the design and the entry's id are settled now, before anything changes
   const now=galleryEntry(null,'',gd);id=id||now.id;
   galleryCur[key]=id;galleryKeep();galleryWritten[key]=sig;
+  if(key!=='aper'){galleryTag();galleryNote(id,sig);}
   const job=(async()=>{
     const old=await galleryGet(id).catch(()=>null);
     const name=old?old.name:(key==='aper'?aper.meta.name:tileMeta.name)||await galleryNewName();
@@ -283,7 +333,8 @@ function galleryRelink(key,sig){
     if(aperOn())aper.meta.name='';else tileMeta={};
     galleryState='';gallerySync();return true;
   }
-  galleryCur[key]=lost.id;galleryKeep();galleryWritten[key]=galleryBase[key]=sig;
+  // (the entry may hold another state by now, after Undo went further back: then this one is written to it again)
+  galleryCur[key]=lost.id;galleryKeep();galleryBase[key]=sig;galleryWritten[key]=(galleryNow.get(lost.id)||{sig}).sig;
   if(S&&S[DOC]!==undefined&&key!=='aper'){galleryDoc[key]=S[DOC];delete galleryShut[key];}
   if(prev)galleryLost[key]=prev;else delete galleryLost[key];
   galleryRename_(lost.id);galleryStatus('saved');gallerySync();return true;

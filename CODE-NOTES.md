@@ -1352,6 +1352,22 @@ Share, **Cut-out tiles** (kind `tiles`, command `tiles`). A PDF of two pages: th
 - The Repeat group of kinds with flips is **With flips** (searching "mirrors" still finds them).
 
 
+**Second pass (2026-12-31): nothing remembered writes over newer work** (checks: "visitor fixes 6"):
+- **Remembered copies** (`slots`, `lastMade`, `kept`/`keptDoc`/`keptSig`) carry `sig`, the state their entry held when
+  they were taken (`galleryMarkOf`). `galleryNow` (30) is what each entry was last written or opened as this visit.
+  `galleryFresh(copy)`: if the entry moved on, hand back its newest state (same kind), else null (a fresh shape; Get mine
+  back then returns yours as a design of its own). So an old copy is never joined to that entry again. `galleryRelink`
+  writes the entry again if it holds another state than the one walked back to.
+- **Undo/Redo out of a design** (`galleryStepOut`, called in 04): Redo writes the state being left; Undo writes the latest
+  state of the design being left (found in `future`), not the first one it got back to.
+- **Fit my shape** (`fitTake`, 13b) to another kind (or Detail) leaves the old entry like the Repeat list does, offers Get
+  mine back, and keeps the fitted tile at once as its own entry.
+- **The stored link** (`monotile-gallery`): `galleryKeep` writes it in a microtask together with the design's autosave
+  (`autosaveWrite`, 16), and not at all while the tour holds the person's design (`galleryStore` is the bare write).
+- **Delete, then Undo** in that window joins the design on screen to the entry again.
+- **Tile outline SVG** (15, 27f): a tile with nothing painted on it keeps its line with the outlines hidden; a painted or
+  doodled one follows the eye.
+
 ## R5: workarounds replaced (2026-12-25; the full ranked list is `reviews/R5-workarounds.md`)
 - **Bending without WebGL** (`bentPicture`, 08b): mesh pieces are clipped exactly and ADDED (`lighter`), as the tiles are (R4a). Right because the target mesh is a plain grid: only the source is bent, so pieces never overlap.
 - **`:root [hidden]{display:none!important}`** (top of `page.html`) is the one rule. Never write `#x[hidden]{display:none}` again. `:root` is there to beat `.phone-only{display:flex!important}`.

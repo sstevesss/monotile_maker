@@ -121,11 +121,18 @@ function fitPaint(c,r,T){fitAside(()=>{
 });}
 function fitTake(r){
   $('fitWin').close();stopReplay();
+  // another kind (or another Detail: the painting cannot move along) is a new design, with the Repeat list's promise: the
+  // old one stays in its entry, and Get mine back
+  const other=r.sym!==S.sym||r.tile.N!==S.N,mine=other?mineNow():null,leftIn=other?galleryLeave():null;
   const before=copy(S);before.view=fitLook();
-  if(r.sym!==S.sym)slots[S.count+S.sym]={t:copy(S),angle:before.view.angle,stretch:before.view.stretch};
-  load(r.tile);fitSet(r);syncAngle();
+  if(r.sym!==S.sym)slots[S.count+S.sym]={t:copy(S),angle:before.view.angle,stretch:before.view.stretch,plain:plainNow(),sig:galleryMarkOf(before[DOC])};
+  load(r.tile);if(other)galleryNewDoc();fitSet(r);syncAngle();
   // the same kind and detail: the painting moves along with the tile, as before; another kind starts clean, like choosing it
   if(before.sym===S.sym&&before.N===S.N){S.paint=before.paint.slice();S.art=before.art;S.layers=before.layers;S.old=before.old;S.groups=before.groups;cache=null;morphPaint(before);}else tileMeta={};
-  remember(before);refresh();
-  say(`${repInfo(r.sym).name}: ${Math.round(r.alike*100)}% the same as your shape. ${r.count>1?'The other tile fills the gaps. ':''}Undo brings your old tile back.`);
+  const held=mineHold;if(other)mineHold=true;remember(before);mineHold=held;
+  // (the shape drawn is the person's own work: it is kept without waiting for a first change)
+  if(other){if(mine.work)lastMade=mineHeld(mine);galleryTag();galleryBase[galleryKey()]='';}
+  refresh();
+  sayNewKind(leftIn,`${repInfo(r.sym).name}: ${Math.round(r.alike*100)}% the same as your shape. ${r.count>1?'The other tile fills the gaps. ':''}Undo brings your old tile back.`);
+  mineSync();
 }

@@ -21,7 +21,7 @@
   const clips=()=>shape.map((s,i)=>`<clipPath id="t${i}"><path d="${dPath([s.def])}"/></clipPath>`).join('');
   function tileSvg(){
     const k=val('amm'),{parts,w,h}=oneEach(k);
-    const body=parts.map(p=>`<g transform="matrix(${p.matrix.map(f3).join(' ')})"><path d="${dPath([shape[p.i].def])}" fill="${sample(p.i)}"${$('alines').checked?` stroke="#15161c" stroke-width="${f3(0.2/k)}"`:''}/>${svgInk(p.i,'t'+p.i)}</g>`).join('');
+    const body=parts.map(p=>`<g transform="matrix(${p.matrix.map(f3).join(' ')})"><path d="${dPath([shape[p.i].def])}" fill="${sample(p.i)}"${$('alines').checked||!ink(p.i).length?` stroke="#15161c" stroke-width="${f3(0.2/k)}"`:''}/>${svgInk(p.i,'t'+p.i)}</g>`).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${f3(w)}mm" height="${f3(h)}mm" viewBox="0 0 ${f3(w)} ${f3(h)}"><defs>${clips()}</defs>${body}</svg>`;
   }
   function patternSvg(){

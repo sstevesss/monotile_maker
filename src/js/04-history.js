@@ -39,6 +39,6 @@ function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);reme
 // well) keeps what they were in `view`, so Undo and Redo put them back with the tile. Ordinary steps have no `view`.
 const viewNow=()=>({angle:val('angle'),stretch:val('stretch')});
 const viewWith=b=>{const c=copy(S);if(b.view)c.view=Object.fromEntries(Object.keys(b.view).map(k=>[k,val(k)]));return c;};
-function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(true);}
-function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(future.length>0);}
+function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();galleryStepOut(b,future);future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(true);}
+function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();galleryStepOut(b);past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(future.length>0);}
 

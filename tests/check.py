@@ -17242,10 +17242,10 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     got = page.evaluate("""()=>{symChange('p4',1);const pic=()=>printCanvas(400,300,false,true).toDataURL(),svg=()=>svgText().includes('stroke="#15161c"'),page_=()=>printCanvas(400,300,true,true).toDataURL();
       const on=pic(),onSvg=svg(),col=page_();$('lines').checked=false;const none=pic();$('lines').checked=true;toggleGuides();const off=pic(),offSvg=svg(),col2=page_();toggleGuides();
       return [on!==off,off===none,onSvg,offSvg,col===col2,pic()===on];}""")
-    check("visitor fixes 3: with the eye off a saved picture has no outline pixels, with it on it has; the tile SVG follows; the colouring page stays outlined", got == [True, True, True, False, True, True], got)
+    check("visitor fixes 3: with the eye off a saved picture has no outline pixels, with it on it has; the plain Tile outline SVG keeps its line (fixes 6); the colouring page stays outlined", got == [True, True, True, True, True, True], got)
     got = page.evaluate("""()=>{pickRepeat('aper:spectre');popsClose();const a=()=>[aper.exports.patternSvg().includes('stroke="#15161c"'),aper.exports.tileSvg().includes('stroke="#15161c"')];
       const on=a();$('guides').click();const off=a();$('guides').click();return [on,off];}""")
-    check("visitor fixes 3: the never-repeating SVGs follow the eye too", got == [[True, True], [False, False]], got)
+    check("visitor fixes 3: the never-repeating pattern SVG follows the eye; the plain Tile outline keeps its line (fixes 6)", got == [[True, True], [False, True]], got)
 
     # 4: no blank boxes among the eight
     page.evaluate("()=>{localStorage.clear();localStorage.setItem('monotile-hello','1')}")
@@ -17270,6 +17270,165 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
           "With flips|blue ones are flipped over; an edge on a mirror line stays straight" in heads and set(flips) <= set(found) and not any(h.startswith("With mirrors") for h in heads), [heads, sorted(set(flips) - set(found))])
     page.evaluate("popsClose()")
     check("no errors in the browser console (visitor fixes 3 to 5)", not errors, errors[:3])
+
+    # ----- visitor fixes 6 (reviews/20f, the second pass): nothing remembered writes over newer work
+    V_CARDS = """async()=>{galleryFlush();await galleryBusy;return (await galleryAll()).map(e=>{const d=JSON.parse(e.data).design;return [e.id,d.sym,(d.art&&d.art.r||[]).length,JSON.stringify([d.s,d.h])];});}"""
+    V_PAINT = """()=>{const b=copy(S),n=S.art.length;S.art=S.art.concat([{s:0,T:[1,0,0,1,0,0],g:{k:'line',c:'#e11d48',w:1,p:[2+n,2,9+n,12]}}]);remember(b);cache=null;refresh();}"""
+
+    def v_paint(n=1):
+        for _ in range(n):
+            page.evaluate(V_PAINT)
+
+    def v_card(rows, i):
+        return next((r for r in rows if r[0] == i), None)
+
+    def v_open(i):
+        page.evaluate("async i=>{await galleryOpen(await galleryGet(i));if(!$('ask').hidden)answer(true);}", i)
+        page.wait_for_timeout(200)
+
+    def v6_start():
+        v_start()
+        page.wait_for_function("galleryReady")
+
+    def v_two():
+        # entry 1: a painted Slides tile; entry 2: Quarter turns
+        v6_start()
+        v_edit()
+        v_paint()
+        one = v_cards()[0][0]
+        v_pick("p4")
+        v_edit()
+        two = [r for r in v_cards() if r[0] != one][0][0]
+        return one, two
+
+    def v_cards():
+        return page.evaluate(V_CARDS)
+
+    # 1: the kind's own tile is older than its entry by now
+    one, two = v_two()
+    v_open(one)
+    v_paint(3)
+    newest = v_card(v_cards(), one)
+    v_open(two)
+    v_pick("p1")
+    got = page.evaluate("S.art.length")
+    v_paint()
+    after = v_cards()
+    check("visitor fixes 6: going back to a kind gives the newest of that design, and painting adds to it",
+          got == newest[2] == 4 and v_card(after, one)[2] == 5 and len(after) == 2, [got, newest[2], v_card(after, one)[2], len(after)])
+    # the same for Get mine back
+    v6_start()
+    v_edit()
+    one = v_cards()[0][0]
+    v_pick("p4")
+    v_open(one)
+    v_paint(3)
+    v_pick("p6")
+    page.evaluate("()=>{lastMade={sym:'p1',count:1,t:slots['1p1'].t,angle:90,stretch:1,work:true,sig:''};const c=copy(lastMade.t);c.art=[];lastMade.t=c;mineSync();}")
+    page.evaluate("mineBack()")
+    page.wait_for_timeout(150)
+    v_paint()
+    after = v_cards()
+    check("visitor fixes 6: an out-of-date Get mine back never writes over the entry's newer work", v_card(after, one)[2] == 4, [r[2] for r in after])
+
+    # 2: Undo back into the first design, a pause, Redo out of it: its entry holds what was left
+    v6_start()
+    v_edit()
+    page.wait_for_timeout(100)
+    v_cards()
+    v_paint(3)
+    one = v_cards()[0]
+    v_pick("p4")
+    v_edit()
+    for _ in range(4):
+        page.evaluate("undo()")
+    page.wait_for_timeout(2600)
+    rolled = v_card(v_cards(), one[0])[2]
+    for _ in range(4):
+        page.evaluate("redo()")
+        page.wait_for_timeout(80)
+    page.wait_for_timeout(2600)
+    after = v_cards()
+    check("visitor fixes 6: after Undo into a design, a pause and Redo out of it, its entry holds what was left",
+          rolled < 3 and v_card(after, one[0])[2] == 3 and len(after) == 2, [rolled, [r[2] for r in after]])
+    # and Undo out of the second design does not leave its blank first state in its entry
+    v6_start()
+    v_edit()
+    one = v_cards()[0][0]
+    v_pick("p4")
+    v_edit()
+    v_paint(3)
+    two = [r for r in v_cards() if r[0] != one][0]
+    for _ in range(3):
+        page.evaluate("undo()")
+    page.wait_for_timeout(2600)
+    for _ in range(3):
+        page.evaluate("undo()")
+    page.wait_for_timeout(2600)
+    after = v_cards()
+    check("visitor fixes 6: Undo out of a design leaves its entry holding its furthest state",
+          v_card(after, two[0])[2] == 3 and len(after) == 2 and page.evaluate("S.sym") == "p1", [[r[2] for r in after], page.evaluate("S.sym")])
+
+    # 3: Fit my shape has the Repeat list's promise
+    v6_start()
+    v_edit()
+    v_paint()
+    one = v_cards()[0]
+    mine = page.evaluate(V_NOW)
+    page.evaluate("()=>fitTake({sym:'p4',tile:fitAside(()=>{fresh(S.N,'p4',1);return copy(S);}),angle:90,stretch:1,rot:0,alike:0.9,count:1})")
+    page.wait_for_timeout(200)
+    after = v_cards()
+    said = v_status()
+    check("visitor fixes 6: Fit my shape keeps the old tile in its entry, the fitted one gets its own, and the note says so",
+          len(after) == 2 and v_card(after, one[0]) == one and "Yours is kept in My designs." in said, [[r[1:3] for r in after], said])
+    offered = page.locator("#mineBack").is_visible()
+    if offered:
+        page.evaluate("mineBack()")
+        page.wait_for_timeout(150)
+    check("visitor fixes 6: Get mine back returns the tile Fit my shape replaced", offered and page.evaluate(V_NOW) == mine, offered)
+
+    # 4: the stored link and the stored design change together
+    V_STORED = """async k=>{pickRepeat(k);await 0;return [JSON.parse(localStorage.getItem('monotile')).design.sym,localStorage.getItem('monotile-gallery')];}"""
+    v6_start()
+    v_edit()
+    v_cards()
+    page.wait_for_timeout(900)
+    got = page.evaluate(V_STORED, "p4")
+    check("visitor fixes 6: right after a change of kind the stored design and its link are both the new ones", got == ["p4", "{}"], got)
+    v6_start()
+    v_edit()
+    one = v_cards()[0][0]
+    page.wait_for_timeout(900)
+    page.evaluate("tourStart(true)")
+    page.wait_for_timeout(200)
+    got = page.evaluate(V_STORED, "p4")
+    v_edit()
+    page.wait_for_timeout(900)
+    page.reload()
+    page.wait_for_timeout(700)
+    v_paint()
+    after = v_cards()
+    check("visitor fixes 6: a change of kind in the tour stores nothing; after a reload your design is still in its entry",
+          got[0] == "p1" and one in got[1] and len(after) == 1 and after[0][0] == one, [got, len(after)])
+
+    # 5: delete the design on screen, Undo, paint: one card
+    v6_start()
+    v_edit()
+    one = v_cards()[0][0]
+    page.evaluate("async i=>{galleryDelete(await galleryGet(i));answer(true);}", one)
+    page.wait_for_timeout(300)
+    page.evaluate("$('gUndoBtn').onclick()")
+    page.wait_for_timeout(300)
+    v_paint()
+    after = v_cards()
+    check("visitor fixes 6: delete the design on screen, Undo, paint: still one card", len(after) == 1 and after[0][0] == one and after[0][2] == 1, [r[1:3] for r in after])
+
+    # 6: the Tile outline file keeps its line with the outlines hidden; a painted one follows the eye
+    v6_start()
+    got = page.evaluate("""()=>{const has=()=>svgText().includes('stroke="#15161c"'),was=$('lines').checked;$('lines').checked=false;const plain=has();
+      S.art=[{s:0,T:[1,0,0,1,0,0],g:{k:'line',c:'#e11d48',w:1,p:[2,2,9,12]}}];cache=null;const hidden=has();$('lines').checked=true;const shown=has();$('lines').checked=was;return [plain,hidden,shown];}""")
+    check("visitor fixes 6: with outlines hidden the plain Tile outline keeps its line; a painted tile follows the eye", got == [True, False, True], got)
+    v6_start()
 
     # ----- explainers (phase 20): the "?" card: which card, its ways in, its moving picture, and that nothing of the design is touched
     page.set_viewport_size({"width": 1280, "height": 800})
