@@ -49,3 +49,10 @@ Checks for 1, 3, 5, 6, 7 in "straight sides".
 
 # Step 1b: a push keeps the straight sides it did not touch
 Not by tracing again after the push, but by pushing the exact outline itself: a push is a movement of points that is nothing outside the brush and agrees on partner sides. So cut the sides where the brush reaches, move those points by the push's own exact steps (`pushCarry`), leave the rest as it is, hand out the cells from the new outline (`cellsFor`), keep `S.curve`. Untouched sides and corners then stay exact; the touched part becomes a curve with few points. To settle first: speed in the drag, a push that would tear the tile, a corner where three tiles meet inside the brush, Grow and Carve (they add and remove cells: they may go on dropping the curve, and say so).
+
+## Left over from the second pass (2027-01-01)
+- **A stamp inside a bucket fill shows slivers of tile colour after a corner moves** (scratchpad `straight2/i1-z.png`): the stamp keeps its shape, the hole the fill left round it bends. Idea: a hole that belongs to a stamp moves with the stamp, unbent; or the fill is poured again under it. Do it before step 2, which moves far more paint.
+- Very hard drags on dented tiles can fold paint over itself (up to about 9% of sample points outside the tile; `fold-p6.png`, `fold-pg.png`).
+- One sweep still jumps 5.8 px per px of pointer at a catch (aim: about 2).
+- An old error, also on the live page: `outline()` "Cannot read properties of undefined (reading 'pop')" in random sweeps.
+- Two browser tab crashes in the builder's timing script, cause not found; 131 more hard drags and two runs of the same script gave none.
