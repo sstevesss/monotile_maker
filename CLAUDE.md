@@ -98,6 +98,7 @@ re-recording a check.
 ## Publishing
 Commit and, once the owner has said yes, push to `main` (GitHub Pages serves it). A separate copy was published as a claude.ai artifact
 during earlier chat sessions; pushing here does not update that copy.
+`.claude/settings.json` refuses hand edits of `index.html` and makes every `git push` ask the owner first (owner, 2026-12-31). Never go around either.
 
 ## When this conversation is summarised
 Keep: the branch and last commit, what the owner has and has not said yes to, checks that failed and why, agents still running, and the

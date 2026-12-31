@@ -4,4 +4,5 @@ tools/_starter_*.png
 .claude/*
 !.claude/launch.json
 !.claude/rules/
+!.claude/settings.json
 /research articles/
