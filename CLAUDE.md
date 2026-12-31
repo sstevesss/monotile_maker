@@ -8,6 +8,14 @@ are). This file keeps only what every session needs. Before changing an area, se
 (`08b`, `17e`) or its function names, and read that section. When you finish a step, add its detail there, and only a rule
 that every session needs here.
 
+**Look in the feature map first (a must; owner, 2026-12-31).** Before planning, searching the code or calling something a fault, run
+`python tools/feature.py <the owner's own words>` (for example `jagged edges`). It says what already deals with it, where it is, its start
+value, what else follows from it, its trouble and fix, the files and the checks. Ask by a feature's id for that one alone.
+- It misses about one question in ten and then says so or answers beside the point: search the code as well then, and add what was missing.
+- A step that adds or changes a feature is not finished until its node in `features/map.json` is right (then `python tools/make_features.py`;
+  how: CODE-NOTES "The feature map"). The check "feature map" catches a missing control, never a sentence that is no longer true.
+- Every brief for a builder or reviewer tells them to do the same.
+
 **`index.html` is built, never edited by hand.** Edit the pieces in `src/`, then run `python build.py`.
 - `src/page.html`: markup, styles and controls, with one marker line where the code goes.
 - `src/js/NN-name.js`: the code, one file per section, joined in file-name order into the page's single

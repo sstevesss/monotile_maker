@@ -42,7 +42,7 @@ const TIPS={
   cLock:'Stop clicks from adding points and stop points being removed. Dragging and nudging still work',
   cbSmooth:'Make the curve run smoothly through this point',cbSharp:'Let the curve turn a corner at this point',cbRemove:'Remove this point and its partners',patternBtn:'Pattern: how copies repeat, detail, tile colours and more',
   mixBase:'Pick a colour to start from. Matching tile colours are made from it',mixKind:'How the colours go together: opposites on the colour wheel, close neighbours, three evenly spaced, earthy and muted, or soft pastels',
-  mixGo:'Make a random set of matching tile colours',helloStarters:'Open Explore, where the starter designs are',helloOk:'Close this note. It will not show again'
+  mixGo:'Make a random set of matching tile colours',helloStarters:'Open New, where the ready-made designs are',helloOk:'Close this note. It will not show again'
 };
 for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;if(el.closest('label,.sl'))el.title=tip;}
 for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the tile; the art moves with it',add:'Grow: drag outwards from a tile to spread it; the art stays put',remove:'Carve: drag over a tile to give some to its neighbour; the art stays put',curve:'Curves: drag points and handles; the matching edges follow',

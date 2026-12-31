@@ -17868,6 +17868,57 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.reload()
     check("clean edges: the page is handed on starting at 0 again, as the recordings need", page.evaluate("smoothNew()") == 0 and page.evaluate(val_) == 0)
 
+    # ----- three faults found by the feature map (2026-12-31): Reset to roundest keeps the old design, the painting goes with a push that may break the tile, true tooltip
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.wait_for_timeout(500)
+    TF_SETUP = """(one)=>{fresh(32,'p1',1);tileMeta={};galleryNewDoc();past=[];future=[];setTool('push');$('one').checked=one;setSlider('brush',5);setSlider('zoom',32);
+      const g=Object.freeze({k:'line',p:[4,16,10,16,16,16],w:1,c:'#123456'});S.art=recordsFor(g);cache=null;refresh();
+      const M=screen(),r=cv.getBoundingClientRect(),a=P(M,1,16),b=P(M,7,16);return [a[0]+r.left,a[1]+r.top,b[0]+r.left,b[1]+r.top];}"""
+    TF_LINE = "()=>{const g=S.art.find(r=>r.g.k==='line').g;return [g.p[0],g.p[1]];}"
+    went = {}
+    for one in (True, False):
+        x0, y0, x1, y1 = page.evaluate(TF_SETUP, one)
+        cells = page.evaluate("cellSig()")
+        page.mouse.move(x0, y0)
+        page.mouse.down()
+        page.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, steps=4)
+        page.mouse.move(x1, y1, steps=4)
+        page.mouse.up()
+        page.wait_for_timeout(150)
+        went[one] = [page.evaluate("cellSig()") != cells, page.evaluate(TF_LINE)[0] - 4]
+    check("a push carries the painting along, with Keep each tile in one piece on and off alike",
+          all(v[0] and v[1] > 1 for v in went.values()) and abs(went[True][1] - went[False][1]) < 0.5, went)
+    page.keyboard.press("Control+z")
+    check("... and Undo puts the painting back", abs(page.evaluate(TF_LINE)[0] - 4) < 1e-6, page.evaluate(TF_LINE))
+    page.evaluate("$('one').checked=true")
+    page.evaluate(TF_SETUP, True)
+    new_tile(page)
+    x0, y0, x1, y1 = page.evaluate("""()=>{$('one').checked=true;setTool('push');setSlider('brush',5);const M=screen(),r=cv.getBoundingClientRect(),a=P(M,1,16),b=P(M,8,18);
+      return [a[0]+r.left,a[1]+r.top,b[0]+r.left,b[1]+r.top];}""")
+    page.mouse.move(x0, y0)
+    page.mouse.down()
+    page.mouse.move(x1, y1, steps=6)
+    page.mouse.up()
+    page.wait_for_timeout(300)
+    TF_ALL = "()=>galleryAll().then(l=>l.map(e=>[e.id,JSON.stringify(e.design||e.data||e.save||e)]))"
+    page.evaluate("()=>galleryFlush()")
+    old = page.evaluate("[galleryCur[galleryKey()],cellSig()]")
+    page.evaluate("$('round').click()")
+    said = page.inner_text("#status")
+    page.evaluate("()=>galleryFlush()")
+    page.wait_for_timeout(300)
+    now = page.evaluate("[galleryCur[galleryKey()],cellSig()]")
+    ids = [e[0] for e in page.evaluate(TF_ALL)]
+    check("Reset to roundest: the round tile is a design of its own and the old one is really kept in My designs, as the note says",
+          "kept in My designs" in said and old[0] in ids and now[0] != old[0] and now[1] != old[1], [said, old, now, ids])
+    page.keyboard.press("Control+z")
+    page.evaluate("()=>galleryFlush()")
+    page.wait_for_timeout(200)
+    back = page.evaluate("[galleryCur[galleryKey()],cellSig()]")
+    check("... and Undo goes back to the old design in its own entry", back == old, [back, old])
+    check("the welcome note's Ready-made designs button says it opens New", "Open New" in page.get_attribute("#helloStarters", "title"), page.get_attribute("#helloStarters", "title"))
+
     # ----- explainers (phase 20): the "?" card: which card, its ways in, its moving picture, and that nothing of the design is touched
     page.set_viewport_size({"width": 1280, "height": 800})
     page.evaluate("localStorage.clear()")

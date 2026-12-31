@@ -21,7 +21,7 @@ Search it, or ask: `python tools/feature.py your own words`.
 
 ## The tile and its edges
 
-- **Push** (push): Drag to bend and stretch an edge of the tile; the matching edges follow and the paint moves with it (strokes only while Keep each tile in one piece is on). Push strength starts 1.5 (0.5 to 4). Files 10, 17.
+- **Push** (push): Drag to bend and stretch an edge of the tile; the matching edges and the painting follow. Push strength starts 1.5 (0.5 to 4). Files 10, 17. Watch: A push lets a hand-edited curve (Curves) go; Undo brings it back. A side on a mirror line cannot be bent.
 - **Grow** (grow): Drag outwards from a tile to spread it cell by cell; the paint stays where it is. Brush size starts 6 (1 to 12). Files 10. Watch: Unlike Push, paint does not move with Grow or Carve; only a bucket fill that reached the edge is stretched to reach the new one.
 - **Carve** (carve): Drag over a tile to give some of it to its neighbour; the paint stays where it is. Files 10. Watch: With one tile the tile keeps its size: what is carved from one copy goes to another. Strips are the exception, where it can carve into the empty air.
 - **Brush size (sculpt)** (brush-size-sculpt): How big an area Push, Grow and Carve affect. Brush size starts 6 (1 to 12). Files 17, 10. Also: reach radius area wide narrow push moves too much too little, sculpting circle too big, fine detail, size of the push circle.
@@ -30,9 +30,9 @@ Search it, or ask: `python tools/feature.py your own words`.
 - **Smooth step** (smooth-step): Each click evens out the tile's shape a little, trimming spikes and filling notches, and turns Smooth edges up to 8 if it was lower. Files 11.
 - **Smooth edges** (smooth-edges): Rounds off the drawn line of the tile's edges on screen and in exports; a new tile starts at 8. Smooth edges starts 8 (0 to 40). Files 06. Watch: At 0 the edges show the cell steps: that is the slider, not a fault. A file saved without a number opens at 0.
 - **Straighten near-straight edges** (straighten-edges): Draws edges that are within about a pixel of straight as truly straight lines. Files 06, 16. Watch: Only the drawing changes; the cells do not.
-- **Keep each tile in one piece** (keep-one-piece): Stops edits from breaking a tile into separate bits. Files 03, 14. Watch: Also decides whether painted strokes follow a push: with it off they stay where they were, and nothing says so.
+- **Keep each tile in one piece** (keep-one-piece): Stops edits from breaking a tile into separate bits. Files 03, 14. Watch: With it off a push may leave a tile in bits; the painting follows either way (since 2026-12-31).
 - **Keep every tile at least brush size** (min-size): Stops Push, Grow, Carve and smoothing from squeezing a tile smaller than a small brush. Files 03. Watch: Only counts when there is more than one tile.
-- **Reset to roundest** (reset-round): Replaces your shape with the roundest tile for these settings. Files 12, 17. Watch: One Undo step, no question asked. The message says the earlier design is kept in My designs, but that entry becomes the round tile too.
+- **Reset to roundest** (reset-round): Replaces your shape with the roundest tile for these settings. Files 12, 17. Watch: One Undo step, no question asked. The round tile becomes a design of its own; the old one stays in My designs (since 2026-12-31).
 - **Edges and rules** (rules-popup): A pop-up with the edge settings: keep in one piece, minimum size, Smooth edges, straighten and Reset to roundest. Files 28d, 28c. Also: where is the smoothing slider, edge options, shape settings, edge settings, sculpt options.
 - **Matching edge, turning points and mirror marks** (sculpt-marks): With a sculpt tool, pointing at an edge shows the edge it must match, numbered turning points, mirror lines and a small M on mirror edges. Files 11b. Watch: Drawn on screen only, never in saved pictures.
 - **Show where a push comes out** (push-arrows): While you push, grow or carve, arrows or dots show where the same change comes out on the tile, and a line says why nothing moved. Files 11b2.
@@ -112,7 +112,7 @@ Search it, or ask: `python tools/feature.py your own words`.
 ## Curved views
 
 - **Curved view (spiral)** (curved-view): Bends the flat pattern into a spiral, ball, disc or solid (a strip into a ring) that you can draw on and save as a picture. Files 07b. Watch: The design is not changed: Flat view brings the pattern back.
-- **Ball view** (ball): The pattern on a turnable ball; drag beside it to turn it, on it to use the tool in hand. Files 07b. Watch: Turning the ball is not in Undo; Fit resets the turn. Also: globe sphere planet 3d round, wrap round a ball.
+- **Ball view** (ball): The pattern on a turnable ball; drag beside it to turn it, on it to use the tool in hand. Files 07b. Watch: Turning the ball is not in Undo; Fit resets the turn. Not for strips (they become a ring). Also: globe sphere planet 3d round, wrap round a ball.
 - **Disc view (circle limit)** (disc): The pattern shrinking toward the rim of a disc, with a slider for how many tiles meet. spMeet starts 1 (0 to 3). Files 07a, 07b. Watch: Near the rim tiles are smaller than a pixel: zoom in before drawing there.
 - **Solid view** (solid): The pattern wrapped round a tetrahedron, cube, octahedron, icosahedron or dodecahedron, to turn and draw on. Files 07c. Watch: A solid is greyed when the kind of repeat has no turns that fit it; exact shapes and strips have none. It picks its own colours.
 
@@ -128,7 +128,7 @@ Search it, or ask: `python tools/feature.py your own words`.
 
 - **Autosave: what is kept after a reload** (autosave): The design on screen is kept in this browser as you work and comes back after a reload; each editor and tile count has its own copy. Files 16, 30.
 - **My designs** (my-designs): A gallery of your designs kept in this browser: open, rename, duplicate, delete with Undo, and save versions. Files 30. Watch: A design becomes an entry only once it has been changed. Entries live in this browser only.
-- **Save a version and Duplicate** (save-version): Save a version keeps a copy of this moment; Duplicate keeps the old design and carries on in a new copy. Files 30. Also: save copy snapshot checkpoint branch ctrl+s, keep before trying something, keep a copy, before I experiment.
+- **Save a version and Duplicate** (save-version): Save a version keeps a copy of this moment; Duplicate keeps the old design and carries on in a new copy. Files 30.
 - **Back up all designs** (backup): Saves every design in My designs as one file; opening that file adds them back. Files 30, 16. Watch: Holds designs only: your own brushes, palettes, gradients and settings are not in it.
 - **Project file** (saved-file): Saves the whole design, paint and photos included, to a file that can be opened again. Files 16, 32. Also: save to disk download json send to someone keep forever, download my design, send a file, keep on disk.
 - **Open a file** (open-file): Opens a saved project or a backup, in whichever editor it belongs to. Files 16. Watch: A newer, foreign or damaged file changes nothing and says why. Also: load import restore, file will not open, damaged, newer version, open a saved file, import design.
@@ -173,7 +173,7 @@ Search it, or ask: `python tools/feature.py your own words`.
 ## Keys, settings and devices
 
 - **Find anything** (find): Type a word (Ctrl+K or /) to find and run any command, kind, brush, colour theme or setting. Files 36, 35. Also: search where is the button, cannot find an option, command palette, where is it, command list.
-- **Keyboard shortcuts** (keys): Lists every key and lets you change them or turn single keys off. Files 35. Watch: Keys wait while a window or a question is open. Also: hotkeys shortcut pressed a key by accident, keyboard does nothing, rebind, keyboard shortcuts, change a key.
+- **Keyboard shortcuts** (keys): Lists every key and lets you change them or turn single keys off. Files 35. Watch: Keys wait while a window or a question is open. The same list (COMMANDS) feeds the keys, this window, Find anything, the keys named in tooltips (keyTips) and the menu.
 - **Menu** (menu): Clear drawing, save a version, open a file, settings, light or dark, tour, help, reading and the ideas board. Files 28d, 28. Also: three lines hamburger more options, three dots.
 - **Settings** (settings): How the app behaves: fade buttons while drawing, ghost cursors, straighten, ? buttons, finger and pen options. Files 28d, 28c. Also: preferences options, turn things off.
 - **Fade buttons while drawing** (fade-buttons): Buttons and panels fade while you push, grow, carve, paint or doodle. Files 17. Also: menus disappear when drawing, toolbar vanishes, see-through buttons, toolbar disappears while drawing, faded menus.

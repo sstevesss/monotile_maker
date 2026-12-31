@@ -43,8 +43,10 @@ function recentre(){
     if(shift[0]===1&&shift[3]===1)S.h=S.h.map((h,k)=>S.s[k]===s?comp(h,shift):h);
   }
 }
-function roundest(){
+// begin: done right after the state for Undo is taken (the button makes the round tile a design of its own)
+function roundest(begin){
   commit(()=>{
+    if(begin)begin();
     if(G.strip){S={...S,...stripStart()};return;}   // growing a round shape would fill the air round a strip (02e)
     const N=S.N,M=screen();
     if(S.count===1){const c=[N/2,N/2];grow((x,y)=>-dist(M,x-c[0],y-c[1]),GRID.cellAt(c[0],c[1]));return;}

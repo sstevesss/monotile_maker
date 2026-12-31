@@ -81,7 +81,7 @@
 "tip": "How far Push moves the tile for each bit you drag. 1 follows the pointer"
 }
 ],
-"does": "Drag to bend and stretch an edge of the tile; the matching edges follow and the paint moves with it (strokes only while Keep each tile in one piece is on).",
+"does": "Drag to bend and stretch an edge of the tile; the matching edges and the painting follow.",
 "extra": "Push bend stretch drag edge Sculpt",
 "files": [
 "10-push-grow-and-carve.js",
@@ -152,10 +152,6 @@
 {
 "do": "One tile view only takes strokes starting on the shown tile; Metamorphosis pauses all editing.",
 "see": "dragging on a copy does nothing, or nothing can be edited"
-},
-{
-"do": "Keep each tile in one piece is off (Edges and rules): switch it on; Undo puts the push back.",
-"see": "my painting stayed behind when I pushed"
 }
 ],
 "where": "computer: tool strip on the left; phone: Sculpt (bottom bar), then Push",
@@ -851,7 +847,7 @@
 "fn": [
 "tidy"
 ],
-"gotcha": "Also decides whether painted strokes follow a push: with it off they stay where they were, and nothing says so.",
+"gotcha": "With it off a push may leave a tile in bits; the painting follows either way (since 2026-12-31).",
 "group": 0,
 "id": "keep-one-piece",
 "kind": "setting",
@@ -875,10 +871,6 @@
 {
 "how": "part of",
 "to": "rules-popup"
-},
-{
-"how": "changes",
-"to": "paint-strokes"
 }
 ],
 "name": "Keep each tile in one piece",
@@ -995,7 +987,7 @@
 "fn": [
 "roundest"
 ],
-"gotcha": "One Undo step, no question asked. The message says the earlier design is kept in My designs, but that entry becomes the round tile too.",
+"gotcha": "One Undo step, no question asked. The round tile becomes a design of its own; the old one stays in My designs (since 2026-12-31).",
 "group": 0,
 "id": "reset-round",
 "kind": "tool",
@@ -1019,6 +1011,10 @@
 {
 "how": "changes",
 "to": "paint-strokes"
+},
+{
+"how": "saved in",
+"to": "my-designs"
 }
 ],
 "name": "Reset to roundest",
@@ -1032,7 +1028,7 @@
 },
 "trouble": [
 {
-"do": "Press Undo at once: My designs does not keep the old shape.",
+"do": "Press Undo, or open it from My designs.",
 "see": "Reset to roundest threw away my shape"
 }
 ],
@@ -3308,6 +3304,7 @@
 "brush library"
 ]
 },
+"where": "computer: Photo on the paint settings bar; phone: Brush, then All settings; or drop the file on the page",
 "words": "image upload jpg png camera import picture my cat face background, put a picture in, upload my photo, image in the tile"
 },
 {
@@ -3882,7 +3879,7 @@
 }
 ],
 "where": "computer: tool strip on the left (Select); phone: Paint sheet",
-"words": "grab drag drawing around, wrong place, rotate scale reposition, pick up, edit corners, move a drawing, resize, rotate a sticker, pick it up"
+"words": "grab drag drawing around, wrong place, rotate scale reposition, pick up, edit corners, move a drawing, resize, rotate a sticker, pick it up, move one thing I drew, shift an object"
 },
 {
 "back": [],
@@ -5972,7 +5969,7 @@
 "spBallGrab",
 "spBallReset"
 ],
-"gotcha": "Turning the ball is not in Undo; Fit resets the turn.",
+"gotcha": "Turning the ball is not in Undo; Fit resets the turn. Not for strips (they become a ring).",
 "group": 6,
 "id": "ball",
 "kind": "view",
@@ -6530,6 +6527,10 @@
 {
 "back": [
 {
+"from": "reset-round",
+"how": "saved in"
+},
+{
 "from": "two-tiles",
 "how": "saved in"
 },
@@ -6719,8 +6720,14 @@
 "My designs window"
 ]
 },
+"trouble": [
+{
+"do": "Open it from My designs, if you saved a version (Ctrl+S) or duplicated then; nothing else keeps old moments past a reload.",
+"see": "I want to go back to an earlier version"
+}
+],
 "where": "computer: Ctrl+S, the Menu, or the My designs window; phone: Menu, Save a version",
-"words": "save copy snapshot checkpoint branch ctrl+s, keep before trying something, keep a copy, before I experiment"
+"words": "save copy snapshot checkpoint branch ctrl+s, keep before trying something, keep a copy, before I experiment, go back to an earlier version, last week, old version"
 },
 {
 "back": [],
@@ -7056,7 +7063,7 @@
 "id": "helloStarters",
 "label": "Ready-made designs",
 "phone": "welcome note",
-"tip": "Open Explore, where the starter designs are"
+"tip": "Open New, where the ready-made designs are"
 },
 {
 "computer": "welcome note",
@@ -7529,7 +7536,13 @@
 "Share window"
 ]
 },
-"words": "image wallpaper png screenshot post download photo of my design, blurry, resolution, save as image, low quality"
+"trouble": [
+{
+"do": "The app has no such export (2026-12-31): the pattern picture is a view cut at its edges.",
+"see": "I need one picture that repeats with no seam, for fabric, a t-shirt or wallpaper"
+}
+],
+"words": "image wallpaper png screenshot post download photo of my design, blurry, resolution, save as image, low quality, t-shirt, fabric, wallpaper with no seam, seamless repeat"
 },
 {
 "back": [
@@ -8636,7 +8649,7 @@
 "id": "helloStarters",
 "label": "Ready-made designs",
 "phone": "welcome note",
-"tip": "Open Explore, where the starter designs are"
+"tip": "Open New, where the ready-made designs are"
 },
 {
 "computer": "welcome note",
@@ -9691,7 +9704,7 @@
 "keysOpen",
 "keyTake"
 ],
-"gotcha": "Keys wait while a window or a question is open.",
+"gotcha": "Keys wait while a window or a question is open. The same list (COMMANDS) feeds the keys, this window, Find anything, the keys named in tooltips (keyTips) and the menu.",
 "group": 11,
 "id": "keys",
 "kept": "changed keys remembered on this device (monotile-keys)",
@@ -10674,10 +10687,6 @@
 },
 {
 "from": "smooth-step",
-"how": "changes"
-},
-{
-"from": "keep-one-piece",
 "how": "changes"
 },
 {

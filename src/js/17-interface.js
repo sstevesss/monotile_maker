@@ -221,14 +221,15 @@ function finish(){
   if(d.kind==='curve'){curveUp(d);return;}
   if(d.kind==='draw')paintUp(d);
   let told=false;
-  if(d.kind==='push'&&$('one').checked&&changed(d.start)){
-    if(!tidy()||G.strip&&stripTouch()){load(d.orig||d.start);told=true;say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
+  if(d.kind==='push'&&changed(d.start)){
+    if(!$('one').checked);   // the tile may come apart: nothing to put right
+    else if(!tidy()||G.strip&&stripTouch()){load(d.orig||d.start);told=true;say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
     else if(d.sizes&&tooSmall(minCells(),d.sizes)){load(d.orig||d.start);told=true;say(MIN_SAY);}
-    else if(d.field){cache=null;pushPaint(d.start,d.field);S.art=artPushed(d.start.art,d.field);}
+    if(!told&&d.field){cache=null;pushPaint(d.start,d.field);S.art=artPushed(d.start.art,d.field);}   // the painting goes with the push
   }
   // bucket fills that met the edge follow to the new line (a push moved them; Grow and Carve leave them where they are)
   if((d.kind==='push'&&d.field&&!told||d.kind==='add'||d.kind==='remove')&&!cellsSame(S,d.start)){
-    cache=null;fillsFollow(d.start,d.kind==='push'&&$('one').checked?pushCarry(d.field):null);}
+    cache=null;fillsFollow(d.start,d.kind==='push'?pushCarry(d.field):null);}
   // Grow and Carve leave the art where it is: cells a tile gains take the nearest colour, cells it loses take
   // their art with them (Push is the tool that moves art along)
   if((d.kind==='add'||d.kind==='remove')&&S.s.some((v,k)=>v!==d.start.s[k]||!same(S.h[k],d.start.h[k]))){cache=null;pushPaint(d.start,()=>[0,0]);}
@@ -478,7 +479,8 @@ $('detail').onchange=()=>{const before=copy(S);mineHold=plainNow();   // (anothe
 $('angle').addEventListener('change',autosave);$('stretch').addEventListener('change',autosave);
 // Angle and Stretch change what shape a tile has on screen but are not Undo steps: a photo covering its tile covers it again quietly
 for(const id of ['angle','angleN','stretch','stretchN'])$(id).addEventListener('change',()=>{refresh();});
-$('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',roundest);
+$('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',()=>{
+  galleryForget('tiles'+S.count,true);tileMeta={};roundest(galleryNewDoc);});   // (yours stays in its own entry of My designs)
 $('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');if($('morph').checked)spiralSet(false);redraw();};
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);if(lassoOn)popOpen('explore',false);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};

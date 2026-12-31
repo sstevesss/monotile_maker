@@ -11355,8 +11355,10 @@ function recentre(){
     if(shift[0]===1&&shift[3]===1)S.h=S.h.map((h,k)=>S.s[k]===s?comp(h,shift):h);
   }
 }
-function roundest(){
+// begin: done right after the state for Undo is taken (the button makes the round tile a design of its own)
+function roundest(begin){
   commit(()=>{
+    if(begin)begin();
     if(G.strip){S={...S,...stripStart()};return;}   // growing a round shape would fill the air round a strip (02e)
     const N=S.N,M=screen();
     if(S.count===1){const c=[N/2,N/2];grow((x,y)=>-dist(M,x-c[0],y-c[1]),GRID.cellAt(c[0],c[1]));return;}
@@ -12616,14 +12618,15 @@ function finish(){
   if(d.kind==='curve'){curveUp(d);return;}
   if(d.kind==='draw')paintUp(d);
   let told=false;
-  if(d.kind==='push'&&$('one').checked&&changed(d.start)){
-    if(!tidy()||G.strip&&stripTouch()){load(d.orig||d.start);told=true;say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
+  if(d.kind==='push'&&changed(d.start)){
+    if(!$('one').checked);   // the tile may come apart: nothing to put right
+    else if(!tidy()||G.strip&&stripTouch()){load(d.orig||d.start);told=true;say('That push would have torn the tile, so it was undone. Try a smaller drag or less push strength.');}
     else if(d.sizes&&tooSmall(minCells(),d.sizes)){load(d.orig||d.start);told=true;say(MIN_SAY);}
-    else if(d.field){cache=null;pushPaint(d.start,d.field);S.art=artPushed(d.start.art,d.field);}
+    if(!told&&d.field){cache=null;pushPaint(d.start,d.field);S.art=artPushed(d.start.art,d.field);}   // the painting goes with the push
   }
   // bucket fills that met the edge follow to the new line (a push moved them; Grow and Carve leave them where they are)
   if((d.kind==='push'&&d.field&&!told||d.kind==='add'||d.kind==='remove')&&!cellsSame(S,d.start)){
-    cache=null;fillsFollow(d.start,d.kind==='push'&&$('one').checked?pushCarry(d.field):null);}
+    cache=null;fillsFollow(d.start,d.kind==='push'?pushCarry(d.field):null);}
   // Grow and Carve leave the art where it is: cells a tile gains take the nearest colour, cells it loses take
   // their art with them (Push is the tool that moves art along)
   if((d.kind==='add'||d.kind==='remove')&&S.s.some((v,k)=>v!==d.start.s[k]||!same(S.h[k],d.start.h[k]))){cache=null;pushPaint(d.start,()=>[0,0]);}
@@ -12873,7 +12876,8 @@ $('detail').onchange=()=>{const before=copy(S);mineHold=plainNow();   // (anothe
 $('angle').addEventListener('change',autosave);$('stretch').addEventListener('change',autosave);
 // Angle and Stretch change what shape a tile has on screen but are not Undo steps: a photo covering its tile covers it again quietly
 for(const id of ['angle','angleN','stretch','stretchN'])$(id).addEventListener('change',()=>{refresh();});
-$('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',roundest);
+$('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',()=>{
+  galleryForget('tiles'+S.count,true);tileMeta={};roundest(galleryNewDoc);});   // (yours stays in its own entry of My designs)
 $('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');if($('morph').checked)spiralSet(false);redraw();};
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);if(lassoOn)popOpen('explore',false);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
@@ -15039,7 +15043,7 @@ const TIPS={
   cLock:'Stop clicks from adding points and stop points being removed. Dragging and nudging still work',
   cbSmooth:'Make the curve run smoothly through this point',cbSharp:'Let the curve turn a corner at this point',cbRemove:'Remove this point and its partners',patternBtn:'Pattern: how copies repeat, detail, tile colours and more',
   mixBase:'Pick a colour to start from. Matching tile colours are made from it',mixKind:'How the colours go together: opposites on the colour wheel, close neighbours, three evenly spaced, earthy and muted, or soft pastels',
-  mixGo:'Make a random set of matching tile colours',helloStarters:'Open Explore, where the starter designs are',helloOk:'Close this note. It will not show again'
+  mixGo:'Make a random set of matching tile colours',helloStarters:'Open New, where the ready-made designs are',helloOk:'Close this note. It will not show again'
 };
 for(const [id,tip] of Object.entries(TIPS)){const el=$(id);(el.closest('label,.sl')||el).title=tip;if(el.closest('label,.sl'))el.title=tip;}
 for(const [t,tip] of Object.entries({push:'Push: drag to bend and stretch the tile; the art moves with it',add:'Grow: drag outwards from a tile to spread it; the art stays put',remove:'Carve: drag over a tile to give some to its neighbour; the art stays put',curve:'Curves: drag points and handles; the matching edges follow',
