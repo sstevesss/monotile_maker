@@ -17784,6 +17784,85 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("clean edges: Smooth step turns Smooth edges up to 8 in the same Undo step", ss["up"] == 8 and ss["steps"] == 1 and ss["back"] == 0 and ss["again"] == 8, ss)
     check("... when nothing more can be done it says so and adds no step; with only the line left to do, it does that", ss["said"].startswith("This is as smooth as it gets.") and ss["no"] == 0 and ss["only"] == [8, 1, 2], ss)
 
+    # bucket fills follow the drawn line (reviews/20h, second pass): pixels wholly inside tile 0 that no fill covers, 1000 across
+    miss = """()=>{const B=Bm(),sh=shapes()[0],all=sh.flatMap(l=>l.pts).map(p=>[B[0]*p[0]+B[2]*p[1],B[1]*p[0]+B[3]*p[1]]);
+      let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[u,v]of all){x0=Math.min(x0,u);y0=Math.min(y0,v);x1=Math.max(x1,u);y1=Math.max(y1,v);}
+      const k=1000/Math.max(x1-x0,y1-y0),c=document.createElement('canvas');c.width=Math.ceil((x1-x0)*k)+4;c.height=Math.ceil((y1-y0)*k)+4;const x=c.getContext('2d',{willReadFrequently:true});
+      const bits=draw=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(k,0,0,k,2-x0*k,2-y0*k);x.transform(B[0],B[1],B[2],B[3],0,0);draw();return x.getImageData(0,0,c.width,c.height).data;};
+      const t=bits(()=>x.fill(pathOf(sh.map(l=>l.pts)))),f=bits(()=>{for(const r of S.art)if(r.g.k==='fill'&&r.s===0)for(const J of innerMaps()){const X=comp(J,r.T);x.fill(pathOf(r.g.loops.map(l=>{const o=[];for(let i=0;i<l.length;i+=2)o.push(ap(X,l[i],l[i+1]));return o;})),'evenodd');}});
+      let m=0,n=0;for(let i=3;i<t.length;i+=4)if(t[i]===255){n++;if(f[i]<8)m++;}return m/n;}"""
+    pts = """()=>{const M=screen(),r=cv.getBoundingClientRect();return shapes()[0][0].pts.map(p=>{const q=PT(M,p[0],p[1]);return [q[0]+r.left,q[1]+r.top];});}"""
+
+    def fe_tile(sym, count):
+        page.evaluate("([s,c])=>{const k=GRIDS.find(g=>s in g.groups);fresh(k.sizes[1],s,c);setSlider('smooth',8);past=[];future=[];setTool('push');refresh();}", [sym, count])
+        page.wait_for_timeout(150)
+
+    def fe_drag(a, d):
+        page.mouse.move(*a)
+        page.mouse.down()
+        page.mouse.move(a[0] + d[0], a[1] + d[1], steps=6)
+        page.wait_for_timeout(120)
+        page.mouse.up()
+        page.wait_for_timeout(200)
+
+    def fe_push():
+        for i, d in ((1, (45, 35)), (3, (-45, 35)), (5, (35, -45))):
+            p = page.evaluate(pts)
+            fe_drag(p[len(p) * i // 8], d)
+
+    def fe_fill(dx=0, dy=0):
+        page.evaluate("setTool('paint');setPaintTool('fill')")
+        p = page.evaluate(pts)
+        page.mouse.click(sum(q[0] for q in p) / len(p) + dx, sum(q[1] for q in p) / len(p) + dy)
+        page.wait_for_timeout(200)
+
+    def fe_slide():
+        out = []
+        for v in (0, 40, 8):
+            page.evaluate("v=>{setSlider('smooth',v);$('smooth').dispatchEvent(new Event('input'));}", v)
+            page.wait_for_timeout(100)
+            out.append(page.evaluate(miss))
+        return out
+    pushed, slid = {}, {}
+    for sym, count in (("p1", 1), ("p6", 1), ("fp6", 1), ("qp4d", 1), ("p1a1", 1), ("p1", 2)):
+        fe_tile(sym, count)
+        fe_fill()
+        page.evaluate("setTool('push')")
+        art = page.evaluate("JSON.stringify(S.art)")
+        fe_push()
+        pushed[sym, count] = round(page.evaluate(miss), 5)
+        slid[sym, count] = [round(v, 5) for v in fe_slide()]
+    check("clean edges: fill, then three pushes: the fill still reaches the line, on every grid and with two tiles", max(pushed.values()) < 0.0001, pushed)
+    check("... and the slider Smooth edges at 0, 40 and 8 again shows (all but) no tile colour", max(max(v) for v in slid.values()) < 0.0005, slid)
+    fe_tile("p4", 1)
+    page.evaluate("window.reach0=reachLoops;reachLoops=()=>[];setSlider('smooth',0)")   # a fill as it was poured before: two pixels past the line
+    page.evaluate("setTool('push')")
+    fe_push()
+    page.evaluate("setSlider('smooth',0);cache=null;redraw()")
+    fe_fill()
+    page.evaluate("reachLoops=window.reach0;past=[];setTool('push')")
+    art = page.evaluate("JSON.stringify(S.art)")
+    page.click("#soften")
+    page.wait_for_timeout(400)
+    got = [page.evaluate(miss), page.evaluate("val('smooth')"), page.evaluate("past.length"), page.evaluate("JSON.stringify(S.art)") != art]
+    page.evaluate("undo()")
+    got.append(page.evaluate("JSON.stringify(S.art)") == art)
+    check("clean edges: a fill saved before grows with Smooth step, in the same Undo step, and Undo is exact", got[0] < 0.0005 and got[1:] == [8, 1, True, True], got)
+    fe_tile("p1", 1)
+    page.evaluate("setSlider('smooth',0);setTool('paint');setPaintTool('line');setSlider('pen',1)")
+    p = page.evaluate(pts)
+    cx, cy = sum(q[0] for q in p) / len(p), sum(q[1] for q in p) / len(p)
+    fe_drag((cx, cy - 200), (0, 400))
+    fe_fill(-60, -60)
+    half = [page.evaluate(miss)]
+    page.evaluate("setTool('push')")
+    page.click("#soften")
+    page.wait_for_timeout(400)
+    half.append(page.evaluate(miss))
+    fe_push()
+    half.append(page.evaluate(miss))
+    check("clean edges: half a tile filled stays half after Smooth step and pushes", all(0.25 < v < 0.75 for v in half), half)
+
     # (the page is shared with the parts after this one: they start at 0 again)
     page.evaluate("sessionStorage.removeItem('realSmooth');localStorage.clear()")
     page.reload()

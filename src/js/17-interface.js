@@ -226,6 +226,9 @@ function finish(){
     else if(d.sizes&&tooSmall(minCells(),d.sizes)){load(d.orig||d.start);told=true;say(MIN_SAY);}
     else if(d.field){cache=null;pushPaint(d.start,d.field);S.art=artPushed(d.start.art,d.field);}
   }
+  // bucket fills that met the edge follow to the new line (a push moved them; Grow and Carve leave them where they are)
+  if((d.kind==='push'&&d.field&&!told||d.kind==='add'||d.kind==='remove')&&!cellsSame(S,d.start)){
+    cache=null;fillsFollow(d.start,d.kind==='push'&&$('one').checked?pushCarry(d.field):null);}
   // Grow and Carve leave the art where it is: cells a tile gains take the nearest colour, cells it loses take
   // their art with them (Push is the tool that moves art along)
   if((d.kind==='add'||d.kind==='remove')&&S.s.some((v,k)=>v!==d.start.s[k]||!same(S.h[k],d.start.h[k]))){cache=null;pushPaint(d.start,()=>[0,0]);}

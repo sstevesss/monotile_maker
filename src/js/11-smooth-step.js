@@ -40,11 +40,11 @@ function soften(){
   // the drawn line may still show the cells' steps (Smooth edges set low): the press turns it up too, in the same Undo step
   const steps=val('smooth')<smoothNew(),turnUp=()=>{orig.view={smooth:val('smooth')};setSlider('smooth',smoothNew());};
   if(!changed(before)){load(orig);if(!steps){say('This is as smooth as it gets.');return;}
-    turnUp();remember(orig);refresh();say('Smooth edges turned up, so the steps no longer show. Undo brings them back.');return;}
+    turnUp();cache=null;fillsFollow(orig);remember(orig);refresh();say('Smooth edges turned up, so the steps no longer show. Undo brings them back.');return;}
   if(minOn()){const now=S;S=before;const was=tileSizes();S=now;
     if(tooSmall(minCells(),was)){load(orig);say('Smoothing would have made a tile smaller than a small brush, so nothing changed. '+MIN_SAY.split('. ')[1]);return;}}
-  cache=null;morphPaint(before);stripShrink();
-  say('');if(steps)turnUp();remember(orig);refresh();
+  cache=null;const carry=morphPaint(before);if(steps)turnUp();cache=null;fillsFollow(before,carry);stripShrink();
+  say(steps?'Smoother, and Smooth edges turned up. Undo brings both back.':'');remember(orig);refresh();
 }
 // Hand out the cells of a pair by rank (see above). Tidying up loose bits can move a few cells across, so the number asked for is
 // corrected a few times. Where a step cuts a narrow neck, tidying would hand everything beyond it to the other tile: then the neck

@@ -348,7 +348,7 @@ function curveApply(cur){
   if(r){S.s=r.s;S.h=r.h;}
   if(!r||[...Array(S.count).keys()].some(s=>!S.s.includes(s))||!whole()&&!tidy()){
     S.s=os;S.h=oh;cache=null;redraw();say(CURVE_UNDONE);return false;}
-  S.curve={...cur,sig:cellSig()};cache=null;morphPaint(before);remember(before);refresh();return true;
+  S.curve={...cur,sig:cellSig()};cache=null;fillsFollow(before,morphPaint(before));remember(before);refresh();return true;
 }
 // a change to the points that leaves the shape as it is (adding a point, Sharp): no cells move
 function curveKeep(cur){const before=copy(S);S.curve={...cur,sig:cellSig()};cache=null;remember(before);refresh();}

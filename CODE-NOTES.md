@@ -1486,3 +1486,19 @@ no finished state. `#showPill` is only a caption (`pointer-events:none`).
 - One plain pair has no straight side to keep: two-tile fine flip-slides (`fp31m`): its shared side is a zigzag of cells (drawn so at 0),
   and is drawn as a gentle bow at 8.
 - Fine grids at their largest detail can still show small teeth where the cells themselves make real notches.
+
+### Bucket fills follow the drawn line (second pass; files `08b`, `14b`, `04`, `09`, `11`, `11c`, `17`)
+A fill is stored as outlines, so when the drawn line moved by itself (the slider, the corners after a push) the tile's colour showed
+as wedges beside it.
+- **Pouring** (`fillAt`): the area is carried out past the tile to the lines the slider can draw (`reachLoops`: Smooth edges 0 and its
+  most), each outside pixel taking after the nearest pixel of the tile (`pourPast`), so half a tile stays half. The tile trims it.
+  A gradient measures its default run across the tight area (`drag.grad.near`). Exact shapes and a curve: two pixels, as before.
+- **Afterwards** (`fillsFollow(before, carry)`, `14b`): after a push, Grow, Carve, Smooth step, Curves or `commit`, in the same Undo
+  step. `before` is the state before the edit; `carry` is where the edit moved a point (`pushCarry`; for a morph what `morphPaint`
+  returns). What the fills had left unpainted moves with the edit (`leftOut`; strips thinner than two cells do not count); every other
+  part of the tile without a fill takes the fill nearest to it. It does not use the old outline carried forward: a hard push tears
+  that away from the cells (tried first).
+- **Cheap when nothing is needed:** only the line drawn now is tested (`isPointInPath`, and points under a mark are excused,
+  `underMarks`). A half-filled tile always fails that test, so it takes the slow path after every push (about 40 ms with 20 fills).
+- Characters keep their own rule (`artStays`); `tilePicture`, `spreadNearest` and `marksBefore` are shared.
+- Not followed: the slider itself moving (the pour covers it), fills saved earlier until one of the edits above, `FIXED`.

@@ -1215,6 +1215,35 @@ function fillReach(B,bx0,by0,bx1,by1){
     return false;
   };
 }
+// The other lines the slider Smooth edges can draw for tile s (its least and most). A bucket fill that meets the edge is
+// poured out to the furthest of them, so it still meets the edge when the slider moves; the tile trims the rest.
+// Exact shapes and a curve in use have one line only.
+function reachLoops(s){return G.fixed||S.curve?[]:[outline(s,0),outline(s,+$('smooth').max)];}
+// Outlines of the pixel region R (from x0,y0 in B-space, k pixels to the unit), as a recipe's loops
+function regionLoops(R,W,H,x0,y0,k,Bi){
+  return traceRegion(R,W,H).map(l=>{const out=[];for(let i=0;i<l.length;i+=2){const bx=x0+(l[i]+0.5)/k,by=y0+(l[i+1]+0.5)/k;out.push(r3(Bi[0]*bx+Bi[2]*by),r3(Bi[1]*bx+Bi[3]*by));}return out;});
+}
+// The area R found inside the tile, carried out past its edge as far as the lines in "reach" go: a pixel outside takes
+// after the tile's pixel nearest to it, so half a tile filled stays half. Only pixels outside the tile are added.
+// The same pixel grid with more round it: {R, W, H, x0, y0}.
+function pourPast(R,inside,W,H,x0,y0,k,B,reach){
+  let x1=x0,y1=y0,x2=x0+W/k,y2=y0+H/k;
+  for(const o of reach)for(const l of o)for(const p of l.pts){const x=B[0]*p[0]+B[2]*p[1],y=B[1]*p[0]+B[3]*p[1];
+    if(x<x1)x1=x;if(x>x2)x2=x;if(y<y1)y1=y;if(y>y2)y2=y;}
+  const L=Math.ceil((x0-x1)*k)+3,T=Math.ceil((y0-y1)*k)+3,V=L+Math.max(W,Math.ceil((x2-x0)*k)+3),Z=T+Math.max(H,Math.ceil((y2-y0)*k)+3);
+  fillCv.width=V;fillCv.height=Z;
+  const x=fillCv.getContext('2d',{willReadFrequently:true});
+  x.setTransform(k,0,0,k,L-x0*k,T-y0*k);x.transform(B[0],B[1],B[2],B[3],0,0);x.fillStyle=x.strokeStyle='#000';
+  const Bi=invA(B);x.lineWidth=3/k*Math.hypot(Bi[0],Bi[1]);x.lineJoin='round';
+  for(const o of reach){const p=pathOf(o.map(l=>l.pts));x.fill(p);x.stroke(p);}
+  const may=x.getImageData(0,0,V,Z).data,R2=new Uint8Array(V*Z),tile=new Uint8Array(V*Z),seen=new Uint8Array(V*Z);
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const at=(j+T)*V+i+L;R2[at]=R[j*W+i];tile[at]=seen[at]=inside[j*W+i];}
+  let q=[];for(let i=0;i<V*Z;i++)if(tile[i])q.push(i);
+  const from=new Uint8Array(V*Z);for(const i of q)from[i]=R2[i];
+  while(q.length){const next=[];for(const i of q){const X=i%V;for(const n of [X?i-1:-1,X<V-1?i+1:-1,i-V,i+V])
+    if(n>=0&&n<V*Z&&!seen[n]&&may[4*n+3]>127){seen[n]=1;from[n]=from[i];if(from[n])R2[n]=1;next.push(n);}}q=next;}
+  return {R:R2,W:V,H:Z,x0:x0-L/k,y0:y0-T/k};
+}
 function fillAt(g,c){
   const o=ownerAt(g[0],g[1]),s=o.s,B=Bm(),tq=ap(inv(o.t),g[0],g[1]),q=[B[0]*tq[0]+B[2]*tq[1],B[1]*tq[0]+B[3]*tq[1]];
   const tb=tileBoxB(s,B),pad=1,x0=tb[0]-pad,y0=tb[1]-pad,bw=tb[2]-tb[0]+2*pad,bh=tb[3]-tb[1]+2*pad;
@@ -1266,9 +1295,11 @@ function fillAt(g,c){
   for(let ring=0;ring<2;ring++){const add=[];
     for(let j=0;j<W*H;j++)if(!R[j]&&!inside[j]){const px=j%W;if((px&&R[j-1])||(px<W-1&&R[j+1])||(j>=W&&R[j-W])||(j<W*H-W&&R[j+W]))add.push(j);}
     for(const j of add)R[j]=1;}
-  const Bi=invA(B),loops=traceRegion(R,W,H).map(l=>{const out=[];for(let i=0;i<l.length;i+=2){const bx=x0+(l[i]+0.5)/k,by=y0+(l[i+1]+0.5)/k;out.push(r3(Bi[0]*bx+Bi[2]*by),r3(Bi[1]*bx+Bi[3]*by));}return out;});
+  const Bi=invA(B),reach=reachLoops(s),wide=reach.length?pourPast(R,inside,W,H,x0,y0,k,B,reach):{R,W,H,x0,y0};
+  const loops=regionLoops(wide.R,wide.W,wide.H,wide.x0,wide.y0,k,Bi);
   if(!loops.length)return;
-  if(grad){drag.grad={s,t:o.t,loops,at:tq,M:drag.M};gradTo(g);return;}
+  // (a gradient's run is measured across the area as it shows, not across what reaches past the tile)
+  if(grad){drag.grad={s,t:o.t,loops,near:reach.length?regionLoops(R,W,H,x0,y0,k,Bi):loops,at:tq,M:drag.M};gradTo(g);return;}
   drag.art=null;strokeBegin(withLook({k:'fill',c,loops}));delete drag.art.g.live;
   drag.art.recs.push(...(G.fixed?FIXED.markRecs(s,drag.art.g):[{s,T:I,g:drag.art.g}]));S.art=drag.start.art.concat(drag.art.recs);
 }
@@ -1283,7 +1314,7 @@ function gradTo(gp){
     // no drag. Straight: top to bottom of the area as it looks on screen (mirrored: from the press down). Round and sweep:
     // out to the far edge of the area (a sweep starts upwards)
     let y0=Infinity,y1=-Infinity,far=0;const B=Bm(),Bi=invA(B);
-    for(const l of d.loops)for(let i=0;i<l.length;i+=2){const q=P(M,...ap(d.t,l[i],l[i+1]));if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];
+    for(const l of d.near)for(let i=0;i<l.length;i+=2){const q=P(M,...ap(d.t,l[i],l[i+1]));if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];
       const dx=l[i]-a[0],dy=l[i+1]-a[1];far=Math.max(far,Math.hypot(B[0]*dx+B[2]*dy,B[1]*dx+B[3]*dy));}
     const at=(x,y)=>ap(inv(d.t),...toGridM(M,x,y));
     if(kind==='l'){const top=at(pa[0],y0),bot=at(pa[0],y1);gr=[top[0],top[1],bot[0],bot[1]];}
@@ -1613,11 +1644,14 @@ function forwardOf(back,rounds=24){
     return [px,py];
   };
 }
-// Push: the push is made of short pushes (f.steps); each is undone exactly, first to last
+// where a push takes a point: f.steps are the short pushes it is made of, each undone exactly, first to last
+function pushCarry(f){
+  const steps=f.steps.map(st=>forwardOf(st,20));
+  return (x,y)=>{let q=[x,y];for(const st of steps)q=st(q[0],q[1]);return q;};
+}
 function artPushed(art,f){
   if(!art||!art.length||!f||!f.steps)return art||NOART;
-  const steps=f.steps.map(st=>forwardOf(st,20));
-  const exact=(x,y)=>{let q=[x,y];for(const st of steps)q=st(q[0],q[1]);return q;};
+  const exact=pushCarry(f);
   // The movement repeats with the pattern, so it is worked out once on a grid of half cells over one repeat (each point
   // when first needed) and blended in between: the cost no longer grows with the number of strokes.
   const h=0.5,nx=Math.max(1,Math.round(G.W/h)),ny=Math.max(1,Math.round(G.H/h)),hx=G.W/nx,hy=G.H/ny;
@@ -1644,8 +1678,9 @@ function artPushed(art,f){
   return moveArt(art,fwd,true);
 }
 // Smoothing, fit, Curves and the rest: each tile's movement (tileWarps, 09), in its own coordinates, carried to every copy
-function artMorphed(art,by){
-  if(![...by.values()].some(Boolean))return art;
+// where the movement takes a point, or null when no tile changed
+function morphFwd(by){
+  if(![...by.values()].some(Boolean))return null;
   const back=(px,py)=>{
     const o=ownerAt(px,py),w=by.get(o.s);if(!w)return [0,0];
     const t=o.t,q=ap(inv(t),px,py),c=GRID.cellAt(q[0],q[1]),vals=[];
@@ -1653,7 +1688,7 @@ function artMorphed(art,by){
     const d=GRID.blend(c[0],c[1],q[0],q[1],vals);
     return [t[0]*d[0]+t[2]*d[1],t[1]*d[0]+t[3]*d[1]];
   };
-  return moveArt(art,forwardOf(back));
+  return forwardOf(back);
 }
 // While a push is being dragged, the ready picture is bent through a coarse mesh (cheap) instead; the strokes themselves
 // move once, when you let go. Parts of the mesh the push does not reach are drawn in one go.

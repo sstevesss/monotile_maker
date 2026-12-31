@@ -84,8 +84,9 @@ function morphPaint(before){
   // the tiles that need it: with paint (the Old painting), or with strokes (every tile, as strokes cross tile edges)
   const which=[...Array(before.paint.length).keys()].filter(t=>(legacy&&before.paint[t])||(strokes&&t<S.count));
   const warps=tileWarps(before,which),by=new Map(which.map((t,i)=>[t,warps[i]]));
-  if(strokes)S.art=artMorphed(before.art,by);
-  if(!legacy)return;
+  const carry=strokes?morphFwd(by):null;   // (handed back for fillsFollow)
+  if(carry)S.art=moveArt(before.art,carry);
+  if(!legacy)return carry;
   const k=layerScale(),off=1.5*S.N;
   S.paint=before.paint.map((old,t)=>{
     const w=old?by.get(t):null;if(!old||!w)return old;
@@ -104,4 +105,5 @@ function morphPaint(before){
     if(!a.some(v=>v))return null;
     a.stamp=++stampCount;return a;
   });
+  return carry;
 }

@@ -120,6 +120,28 @@ function stretchedCells(k,seed){
   }
   return null;
 }
+// ----- bucket fills and a tile whose edge changed: the parts Characters (artStays) and every other edit (fillsFollow) share
+// a picture in pixels, "most" across at the most, big enough for all these outlines (lists of loops)
+function tilePicture(outlines,B,most){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const sh of outlines)for(const l of sh)for(const p of l.pts){const x=B[0]*p[0]+B[2]*p[1],y=B[1]*p[0]+B[3]*p[1];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  x0--;y0--;const k=Math.min(16,most/Math.max(x1-x0+1,y1-y0+1)),W=Math.ceil((x1-x0+1)*k),H=Math.ceil((y1-y0+1)*k),c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d',{willReadFrequently:true});
+  // what "draw" paints, as 1s and 0s
+  const bits=draw=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(k,0,0,k,-x0*k,-y0*k);x.transform(...B,0,0);draw();const d=x.getImageData(0,0,W,H).data,o=new Uint8Array(W*H);for(let i=0;i<o.length;i++)o[i]=d[4*i+3]>127?1:0;return o;};
+  return {k,x0,y0,W,H,c,x,bits};
+}
+// each pixel takes the nearest source: spread outwards from the pixels of q (src[i]=i), over those of "is" and "was" and two
+// pixels past them, so a fill meets the outline without a gap
+function spreadNearest(src,q,is,was,W){
+  const past=new Uint8Array(src.length);
+  while(q.length){const next=[];for(const i of q){const X=i%W;for(const n of [X?i-1:-1,X<W-1?i+1:-1,i-W,i+W])if(n>=0&&n<src.length&&src[n]<0){const p=is[n]?0:past[i]+1;if(p>2&&!was[n])continue;past[n]=p;src[n]=src[i];next.push(n);}}q=next;}
+}
+// the marks (not fills, not the eraser) made before place "at" in the art, as they lie in tile s
+function marksBefore(art,at,s){
+  const out=[],seen=new Set();for(let i=0;i<at;i++){const g=art[i].g;if(g.k!=='fill'&&!g.e&&!seen.has(g)){seen.add(g);for(const q of recordsFor(g))if(q.s===s)out.push(q);}}
+  return out;
+}
 // A character redraws the tile's edge, so the painting stays where it is in the pattern and the edge changes round it (carrying
 // it along, as smoothing does, blew marks up or shrank them where arms grow out). Only a bucket fill follows: what a tile gains
 // takes the fill of the nearest part of the tile as it was. oldSh: the outlines before; S: the tile now
@@ -128,11 +150,7 @@ function artStays(art,oldSh){
   // per tile kind, a picture of the tile in pixels: for each one of the new tile, the nearest one of the old
   const mapOf=s=>{
     if(maps[s])return maps[s];
-    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
-    for(const sh of [oldSh,now])for(const l of sh[s])for(const p of l.pts){const x=B[0]*p[0]+B[2]*p[1],y=B[1]*p[0]+B[3]*p[1];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
-    x0--;y0--;const k=Math.min(16,900/Math.max(x1-x0+1,y1-y0+1)),W=Math.ceil((x1-x0+1)*k),H=Math.ceil((y1-y0+1)*k),c=document.createElement('canvas');c.width=W;c.height=H;
-    const x=c.getContext('2d',{willReadFrequently:true});
-    const bits=draw=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(k,0,0,k,-x0*k,-y0*k);x.transform(...B,0,0);draw();const d=x.getImageData(0,0,W,H).data,o=new Uint8Array(W*H);for(let i=0;i<o.length;i++)o[i]=d[4*i+3]>127?1:0;return o;};
+    const {k,x0,y0,W,H,c,x,bits}=tilePicture([oldSh[s],now[s]],B,900);
     const was=bits(()=>x.fill(pathOf(oldSh[s].map(l=>l.pts)))),is=bits(()=>x.fill(pathOf(now[s].map(l=>l.pts)))),src=new Int32Array(W*H).fill(-1);
     // (spread outwards from the old tile, and two pixels past the new one, so a fill meets the outline without a gap)
     // what lies under a mark is no guide to the fill round it: those spots take theirs from beside the mark as well
@@ -141,8 +159,7 @@ function artStays(art,oldSh){
     let under=null;if(full&&marks.length){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(k,0,0,k,-x0*k,-y0*k);drawRun(x,marks,0,marks.length,s,B);
       const d=x.getImageData(0,0,W,H).data;under=i=>!full[i]&&(d[4*i+3]>0||d[4*i+7]>0||d[4*i-1]>0||d[4*(i+W)+3]>0||d[4*(i-W)+3]>0);}
     let q=[];for(let i=0;i<src.length;i++)if(was[i]&&!(under&&under(i))){src[i]=i;q.push(i);}
-    let past=new Uint8Array(W*H);
-    while(q.length){const next=[];for(const i of q){const X=i%W;for(const n of [X?i-1:-1,X<W-1?i+1:-1,i-W,i+W])if(n>=0&&n<src.length&&src[n]<0){const p=is[n]?0:past[i]+1;if(p>2&&!is[n]&&!was[n])continue;past[n]=p;src[n]=src[i];next.push(n);}}q=next;}
+    spreadNearest(src,q,is,was,W);
     return maps[s]={k,x0,y0,W,H,bits,was,is,src,c,x};
   };
   const bucket=(r,at)=>{
@@ -151,13 +168,111 @@ function artStays(art,oldSh){
     for(let i=0;i<R.length;i++){if(m.was[i])R[i]=F[i];else if(m.src[i]>=0&&F[m.src[i]]){R[i]=1;if(m.is[i]&&!F[i])more=true;}}
     if(!more)return r.g; // it gained nothing: the tile trims it
     // it stays clear of marks made before it, as it did when it was poured
-    const first=[],seen=new Set();for(let i=0;i<at;i++){const g=art[i].g;if(g.k!=='fill'&&!g.e&&!seen.has(g)){seen.add(g);for(const q of recordsFor(g))if(q.s===r.s)first.push(q);}}
+    const first=marksBefore(art,at,r.s);
     if(first.length){const x=m.x;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,m.H);x.setTransform(k,0,0,k,-m.x0*k,-m.y0*k);drawRun(x,first,0,first.length,r.s,B);
       const d=x.getImageData(0,0,W,m.H).data;for(let i=0;i<R.length;i++)if(!m.was[i]&&d[4*i+3]>200)R[i]=0;}
     const Ti=inv(T),out=traceRegion(R,W,m.H).map(l=>{const o=[];for(let i=0;i<l.length;i+=2){const bx=m.x0+(l[i]+0.5)/k,by=m.y0+(l[i+1]+0.5)/k,q=ap(Ti,Bi[0]*bx+Bi[2]*by,Bi[1]*bx+Bi[3]*by);o.push(r3(q[0]),r3(q[1]));}return o;});
     return out.length?Object.freeze({...r.g,loops:out}):r.g;
   };
   const a=moveArt(art,(x,y)=>[x,y],true,bucket);for(const m of maps)if(m)letGoCv(m.c);return a;
+}
+// the outlines of a saved state of this same grid
+function outlinesOf(t){
+  const now=S,kept=cache;S=t;cache=null;const out=shapes();S=now;cache=kept;return out;
+}
+// After the tile's edge changed (a push, Grow, Carve, Smooth step, Curves): bucket fills that met the edge grow to the new
+// line, in the same Undo step. before: the state before the edit; carry(x,y): where the edit took a point of it (a push
+// moves the painting with it), none when the painting stayed put. Fills poured since 2026-12-31 reach far enough past the
+// edge that they seldom need it.
+// The rule: what the fills had left unpainted goes where the edit took it, and every other part of the tile with no fill
+// takes the fill nearest to it. So a whole fill stays whole however hard the push, half a tile filled stays half, and a
+// fill that stopped short of the edge stays where it was.
+function fillsFollow(before,carry){
+  const art=S.art||NOART,was=before.art||NOART;
+  if(G.fixed||before.N!==S.N||before.sym!==S.sym||before.count!==S.count||(before.tall||0)!==(S.tall||0)||!art.some(r=>r.g.k==='fill'))return;
+  // the edit keeps the fills and their order, so the n-th fill now is the n-th fill before
+  const olds=was.filter(r=>r.g.k==='fill'),at=[...art.keys()].filter(i=>art[i].g.k==='fill');if(olds.length!==at.length)return;
+  const uses=new Map();for(const i of at)uses.set(art[i].g,(uses.get(art[i].g)||0)+1);
+  const oldSh=outlinesOf(before),now=shapes(),Js=innerMaps(),B=Bm(),x=document.createElement('canvas').getContext('2d');let out=null;
+  // a fill (with its mirror images in a kaleidoscope) as a path, and its box
+  const shape=r=>{const path=new Path2D(),box=[Infinity,Infinity,-Infinity,-Infinity];
+    for(const J of Js){const X=comp(J,r.T);for(const l of r.g.loops){for(let i=0;i<l.length;i+=2){const q=ap(X,l[i],l[i+1]);i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]);
+      if(q[0]<box[0])box[0]=q[0];if(q[1]<box[1])box[1]=q[1];if(q[0]>box[2])box[2]=q[0];if(q[1]>box[3])box[3]=q[1];}path.closePath();}}
+    return {path,box,rule:Js.length>1?'nonzero':'evenodd'};};
+  const holds=(list,p)=>list.some(f=>p[0]>=f.box[0]&&p[0]<=f.box[2]&&p[1]>=f.box[1]&&p[1]<=f.box[3]&&x.isPointInPath(f.path,p[0],p[1],f.rule));
+  for(let s=0;s<S.count;s++){
+    const mine=at.map((i,n)=>({i,n,r:art[i]})).filter(f=>f.r.s===s&&!f.r.g.hd&&uses.get(f.r.g)===1);
+    if(!mine.length)continue;
+    for(const f of mine)Object.assign(f,shape(f.r));
+    // nothing to do when the fills still hold every point of the line (but where a mark lies over it), or never met it
+    const bare=[];for(const l of now[s])for(const p of l.pts)if(!holds(mine,p))bare.push(p);
+    if(!bare.length||underMarks(bare,art,mine[mine.length-1].i,s,now[s],B))continue;
+    const then=mine.map(f=>shape(olds[f.n]));if(!oldSh[s].some(l=>l.pts.some(p=>holds(then,p))))continue;
+    const all=[now[s],...reachLoops(s)],pic=tilePicture([oldSh[s],...all],B,450),{k,x0,y0,W,H,bits}=pic,N=W*H;
+    // one fill's pixels, read only where its box is: [pixel numbers]
+    const fill=f=>{
+      const xs=[],ys=[];for(const [u,v] of [[0,1],[2,1],[0,3],[2,3]]){const p=[f.box[u],f.box[v]];xs.push((B[0]*p[0]+B[2]*p[1]-x0)*k);ys.push((B[1]*p[0]+B[3]*p[1]-y0)*k);}
+      const i0=Math.max(0,Math.floor(Math.min(...xs))-1),j0=Math.max(0,Math.floor(Math.min(...ys))-1),w=Math.min(W,Math.ceil(Math.max(...xs))+1)-i0,h=Math.min(H,Math.ceil(Math.max(...ys))+1)-j0;
+      if(w<=0||h<=0)return [];
+      pic.x.setTransform(1,0,0,1,0,0);pic.x.clearRect(i0,j0,w,h);pic.x.setTransform(k,0,0,k,-x0*k,-y0*k);pic.x.transform(...B,0,0);pic.x.fill(f.path,f.rule);
+      const d=pic.x.getImageData(i0,j0,w,h).data,out=[];for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[4*(j*w+i)+3]>127)out.push((j+j0)*W+i+i0);
+      return out;
+    };
+    const is=bits(()=>{for(const sh of all)pic.x.fill(pathOf(sh.map(l=>l.pts)));});
+    const top=new Int16Array(N);mine.forEach((f,m)=>{f.px=fill(f);for(const i of f.px)top[i]=m+1;});
+    // under a mark nothing is added, and it is no guide to the fill round it
+    const marks=marksBefore(art,mine[mine.length-1].i,s);let under=null;
+    if(marks.length){bits(()=>{});pic.x.setTransform(k,0,0,k,-x0*k,-y0*k);drawRun(pic.x,marks,0,marks.length,s,B);const d=pic.x.getImageData(0,0,W,H).data;under=i=>d[4*i+3]>100;}
+    const U=leftOut(pic,bits(()=>pic.x.fill(pathOf(oldSh[s].map(l=>l.pts)))),then,carry,B);
+    const src=new Int32Array(N).fill(-1),q=[];for(let i=0;i<N;i++)if(is[i]&&(top[i]||U[i])&&!(under&&under(i))){src[i]=i;q.push(i);}
+    spreadNearest(src,q,is,is,W);
+    const add=new Int16Array(N);for(let i=0;i<N;i++)if(is[i]&&!top[i]&&!U[i]&&src[i]>=0&&!(under&&under(i)))add[i]=top[src[i]];
+    // a fill grows only for more than the odd pixel along its rim
+    const count=new Int32Array(mine.length+1);for(let i=W;i<N-W;i++){const a=add[i];if(a&&add[i-1]===a&&add[i+1]===a&&add[i-W]===a&&add[i+W]===a)count[a]++;}
+    const Bi=invA(B),more=[];for(let i=0;i<N;i++){const a=add[i];if(a)(more[a]||(more[a]=[])).push(i);}
+    mine.forEach((f,m)=>{
+      if(count[m+1]<4)return;
+      // traced on a picture of its own, just big enough
+      const px=f.px.concat(more[m+1]||[]);let i0=W,j0=H,i1=0,j1=0;for(const i of px){const u=i%W,v=(i-u)/W;if(u<i0)i0=u;if(u>i1)i1=u;if(v<j0)j0=v;if(v>j1)j1=v;}
+      const w=i1-i0+3,h=j1-j0+3,R=new Uint8Array(w*h);for(const i of px){const u=i%W;R[((i-u)/W-j0+1)*w+u-i0+1]=1;}
+      const Ti=inv(f.r.T),loops=traceRegion(R,w,h).map(l=>{const o=[];for(let i=0;i<l.length;i+=2){const bx=x0+(l[i]+i0-0.5)/k,by=y0+(l[i+1]+j0-0.5)/k,p=ap(Ti,Bi[0]*bx+Bi[2]*by,Bi[1]*bx+Bi[3]*by);o.push(r3(p[0]),r3(p[1]));}return o;});
+      if(loops.length){out=out||art.slice();out[f.i]={s:f.r.s,T:f.r.T,g:Object.freeze({...f.r.g,loops})};}
+    });
+    letGoCv(pic.c);
+  }
+  if(out)S.art=out;
+}
+// is every one of these points of tile s under one of the marks made before place "at" (or right beside it)?
+function underMarks(points,art,at,s,line,B){
+  const marks=marksBefore(art,at,s);if(!marks.length)return false;
+  const pic=tilePicture([line],B,450),{k,x0,y0,W,H,x}=pic;
+  x.setTransform(k,0,0,k,-x0*k,-y0*k);drawRun(x,marks,0,marks.length,s,B);
+  const d=x.getImageData(0,0,W,H).data;letGoCv(pic.c);
+  return points.every(p=>{
+    const u=Math.floor((B[0]*p[0]+B[2]*p[1]-x0)*k),v=Math.floor((B[1]*p[0]+B[3]*p[1]-y0)*k);
+    for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(d[4*((v+j)*W+u+i)+3]>100)return true;
+    return false;
+  });
+}
+// What the fills had left unpainted of the tile before, on the picture of the tile now (1 = unpainted). Slivers thinner
+// than two cells are not counted: they are where a fill poured earlier missed the line, not a part left out on purpose.
+function leftOut(pic,was,then,carry,B){
+  const {k,x0,y0,W,H,bits}=pic,N=W*H,gap=was.slice(),Bi=invA(B);
+  const F=bits(()=>{for(const f of then)pic.x.fill(f.path,f.rule);});for(let i=0;i<N;i++)if(F[i])gap[i]=0;
+  // the pixels within d steps of those in "from", going only over those of "may"
+  const grown=(from,may,d)=>{
+    const out=from.slice();let q=[];for(let i=0;i<N;i++)if(out[i])q.push(i);
+    for(;d>0&&q.length;d--){const next=[];for(const i of q){const X=i%W;for(const n of [X?i-1:-1,X<W-1?i+1:-1,i-W,i+W])if(n>=0&&n<N&&!out[n]&&(!may||may[n])){out[n]=1;next.push(n);}}q=next;}
+    return out;
+  };
+  // worn away by one cell from its rim, then grown back inside what there was
+  const none=new Uint8Array(N);if(!gap.includes(1))return none;
+  const d=Math.max(2,Math.round(k*Math.sqrt(GRID.cellArea*Math.abs(B[0]*B[3]-B[1]*B[2])))),near=grown(gap.map(v=>1-v),null,d),deep=near.map(v=>1-v);
+  if(!deep.includes(1))return none;
+  const kept=grown(deep,gap,d+1);
+  if(!carry)return kept;
+  const moved=traceRegion(kept,W,H).map(l=>{const o=[];for(let i=0;i<l.length;i+=2){const bx=x0+(l[i]+0.5)/k,by=y0+(l[i+1]+0.5)/k;o.push(carry(Bi[0]*bx+Bi[2]*by,Bi[1]*bx+Bi[3]*by));}return o;});
+  return bits(()=>pic.x.fill(pathOf(moved),'evenodd'));
 }
 // how many times longer than wide the tiles are (from the spread of their cells)
 function longness(){
