@@ -25,6 +25,9 @@ Local `main` = live `origin/main` (`724e0ba`, Solid view) + phase 20b step 1 (ar
 - Never `git reset --hard`, `git clean` or force-push to get in line. `research articles/` stays on this computer and is never committed.
 
 ## In hand (2026-12-31)
+- **Visitor fixes: pushed 2026-12-31 (owner: "push it live once the checks pass").** A change of repeat keeps the old tile in My designs (Fit my shape too), Get mine back lasts five edits, hidden outlines stay out of saved pictures, words in empty character boxes, "With flips". Plan `reviews/20f-visitor-fixes-plan.md`, CODE-NOTES "Fixes after the three visitors". Full checks: 3,226 passed on `ff2a22a`, 816 s; "while pushing, the painting bends with the tile" (tpgg) failed first in two full runs running and passed alone both times: look at it.
+  The owner had not tried it. Weak: the eight characters still replace the shape in the same entry (Undo or Go back only); after a reload, going back to a kind gives a fresh tile (the work is in My designs); a very hard push on never-repeating sides pinches corners into an X (nothing crosses).
+  Next, the owner's choice: livelier first screen, staircase edges (list in ROADMAP phase 20).
 - **Cut-out tiles (phase 20 step 4a): built and pushed 2026-12-31 (owner: "push it").** Share, Cut-out tiles: a two-page PDF. Plan `reviews/20d-cut-out-sheet-plan.md`, CODE-NOTES "Phase 20 step 4a". Picky look and one fix pass done; full checks on `fe08b77`: 3,182 passed, 533 s (after it one wording change, own part run). It also puts right words in the "?" show, which said "slide the other way" for slides that are not opposite.
   Weak: painted sheets use one colouring only (all Cats orange); arrows cross small cats on exact shapes; nothing printed or cut out; painted exact shapes not checked place by place.
 

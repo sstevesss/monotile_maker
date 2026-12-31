@@ -13,7 +13,7 @@ Live app at `1f7a6d1`. Robin, 13 (laptop, "make something to hang up, hand somet
 - Saved pictures follow the Tile outlines box, not the eye button, so outlines hidden on screen come back in the file, over the paint.
 - Repeat list, "With mirrors: blue ones are flipped over; mirror edges stay straight" holds pg, pgg, tpg, tpgg, tpgg2, which have no mirror lines. "With flips" is true.
 - "New kind, fresh shape" is covered by the open Repeat panel.
-- Never repeating: after one push on a Spectre (390x844: Repeat, Never repeating, close, drag 215,470 to 250,440 to 270,400, zoom in) sides cross where tiles meet. `fits` (27a) tests one tile's outline against itself; the shorter arms round a corner are let through.
+- Never repeating: after one push on a Spectre (390x844: Repeat, Never repeating, close, drag 215,470 to 250,440 to 270,400, zoom in) sides cross where tiles meet. **Wrong, measured since:** nothing crosses; four tiles meet at one point there and a hard push pinches them into an X.
 ## Said, not checked
 - Tapping the picture to close the Repeat panel also paints. After swiping the phone menu the first tap may do nothing (may be the test tool). Panels stay open after a pick on a phone.
 - Slide, turn, flip without translation, rotation, reflection beside them; "same size" for same area; the "?" show cannot be paused; "Suggest an idea" pops up early and leads to GitHub.
