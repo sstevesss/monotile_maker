@@ -34,3 +34,18 @@ Every kind: which black points can go where, against the list above; after three
 Feature map: nodes for straight sides and dashed lines, `curves`, `stretch`, `corner-angle` brought up to date.
 Must not change: how saved designs open and look; the tile's cells as the source of truth; fingerprints.
 Not known yet: speed inside the app, two tiles, the drag on a real phone.
+
+# Step 1, second pass, after the picky look (2027-01-01)
+Pictures: scratchpad `straight-look/`. Good: one drag makes the half picket, 0 gaps, exact in the SVG, old curves open pixel-identical, no flicker.
+1. **A painted line goes wavy when a corner moves** (`m4.png`). Curves carries the painting by where whole cells went (`morphPaint`, `morphFwd`), so it wobbles by a cell. A curve edit knows the exact outline before and after: carry points by that. Inside a tile, a point keeps its place relative to the outline's corners (mean value coordinates: M. S. Floater, "Mean value coordinates", Computer Aided Geometric Design 20, 2003; K. Hormann and M. S. Floater, "Mean value coordinates for arbitrary planar polygons", ACM Transactions on Graphics 25, 2006). On the shared line both neighbours give the same answer, so a mark across an edge stays whole, and a change that is only a stretch comes out as exactly that. Write our own code from the formula; credit in Further reading, README and a comment (check both sources first). Step 2 uses the same map. Same for fills and gradients; stamps keep their size.
+2. **Bending a side must be findable.** With Straight lines on, dragging the middle of a straight side does nothing and says nothing. Say it at that moment ("Straight lines is on: click to add a corner, or switch it off to bend this side"), and let the hint line name the switch. The same on a phone.
+3. **Dragged too far:** holes and overlaps show during the drag, then everything jumps back. The corner stops at the last good place while the pointer goes on, softly, and letting go keeps that place.
+4. **Guides:** clear on top of a coloured side: light line with a dark rim, past both ends, and a small mark at what it matches.
+5. **Straighten edge with a corner picked:** straightens both its sides (one Undo step); with a side picked, that side.
+6. Alt pressed or let go while the mouse is still takes effect at once.
+7. **The pull:** catches jump up to 8.6 px. Ease in and out: within the range the corner leans towards the catch and meets it, so no step is larger than about 2 px per px of pointer.
+8. After a push that dropped straight sides, say so with Undo: "The push made the straight sides ordinary again. Undo brings them back." (Until step 1b.)
+Checks for 1, 3, 5, 6, 7 in "straight sides".
+
+# Step 1b: a push keeps the straight sides it did not touch
+Not by tracing again after the push, but by pushing the exact outline itself: a push is a movement of points that is nothing outside the brush and agrees on partner sides. So cut the sides where the brush reaches, move those points by the push's own exact steps (`pushCarry`), leave the rest as it is, hand out the cells from the new outline (`cellsFor`), keep `S.curve`. Untouched sides and corners then stay exact; the touched part becomes a curve with few points. To settle first: speed in the drag, a push that would tear the tile, a corner where three tiles meet inside the brush, Grow and Carve (they add and remove cells: they may go on dropping the curve, and say so).
