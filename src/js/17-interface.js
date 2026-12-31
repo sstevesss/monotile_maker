@@ -37,7 +37,7 @@ function syncPage(){
 const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art moves with it.',
   add:'Start inside a tile and drag outwards: it spreads wherever the brush goes, taking the area from the tile next to it. The art stays put.',
   remove:'Start inside a tile and drag over it to carve: the area goes to the nearest tile next to it. The art stays put.',
-  curve:'Drag a point or handle: the matching edge follows. Click the edge to add a point; double-click a point to remove it.'};
+  curve:'Drag a point or handle: the matching edge follows. Click the edge to add a point; double-click a point to remove it. With Straight lines on, straight sides stay straight; switch it off to bend one.'};
 // pages that are not a tool's own settings
 const AWAY=['Pattern','More'];
 // Push, Grow and Carve are one tool, Sculpt: its button shows the icon of the one picked last
@@ -240,6 +240,8 @@ function finish(){
   else if(d.orig&&d.orig.tall!==S.tall)load(d.orig);
   refresh();
   if(d.info&&d.up)pushSays(d,d.up,told,moved);
+  // (26: a push still lets the whole curve go, straight sides too, until it can push the exact outline)
+  if(d.kind==='push'&&!told&&d.start.curve&&!cellsSame(S,d.start)&&hasStraight(d.start.curve))say('The push made the straight sides ordinary again. Undo brings them back.');
 }
 // Pen: its pressure sets the size of the pencil, eraser and spray (light 0.4x to firm 1.6x), and a hand
 // resting on the screen while the pen is in use is ignored.

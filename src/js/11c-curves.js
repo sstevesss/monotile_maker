@@ -345,11 +345,19 @@ function cellsFor(cur){
 const CURVE_UNDONE='That would make the tiles overlap or cross themselves, so it went back.';
 // make cur the tile's curve, handing the cells over; one Undo step. False (and nothing changed) if it cannot be.
 function curveApply(cur){
-  const before=copy(S),os=S.s,oh=S.h,r=doublesBack(cur)&&!(S.curve&&doublesBack(S.curve))?null:cellsFor(cur);
+  const old=curveNow(),before=copy(S),os=S.s,oh=S.h,r=doublesBack(cur)&&!(S.curve&&doublesBack(S.curve))?null:cellsFor(cur);
   if(r){S.s=r.s;S.h=r.h;}
   if(!r||[...Array(S.count).keys()].some(s=>!S.s.includes(s))||!whole()&&!tidy()){
     S.s=os;S.h=oh;cache=null;redraw();say(CURVE_UNDONE);return false;}
-  S.curve={...cur,sig:cellSig()};cache=null;fillsFollow(before,morphPaint(before));remember(before);refresh();return true;
+  S.curve={...cur,sig:cellSig()};cache=null;fillsFollow(before,curveFollow(before,old,cur));remember(before);refresh();return true;
+}
+// would letting go here be accepted? (the same tests as curveApply, nothing changed)
+function curveOk(cur,mayBack){
+  if(!mayBack&&doublesBack(cur))return false;
+  const r=cellsFor(cur);if(!r)return false;
+  const os=S.s,oh=S.h;S.s=r.s;S.h=r.h;cache=null;
+  const ok=[...Array(S.count).keys()].every(s=>S.s.includes(s))&&(whole()||tidy());
+  S.s=os;S.h=oh;cache=null;return ok;
 }
 // a change to the points that leaves the shape as it is (adding a point, Sharp): no cells move
 function curveKeep(cur){const before=copy(S);S.curve={...cur,sig:cellSig()};cache=null;remember(before);refresh();}
@@ -445,14 +453,32 @@ function curveSmooth(on){
   rigSet(r,x-1,[A[0]-v[0]/l*la,A[1]-v[1]/l*la]);if(r.root[x+1]!==r.root[x-1])rigSet(r,x+1,[A[0]+v[0]/l*lb,A[1]+v[1]/l*lb]);
   curveApply({...rigCurve(r,cur),sm});curveUi();
 }
+// Straighten edge: with a corner picked, both sides that meet there; with a handle or a smooth point picked, the side it
+// is on. A side runs from one sharp point to the next, so the smooth points in between go and the corners stay.
 function curveStraighten(){
   const cur=curveNow();if(!cur||!cSel||!cur.P[cSel.i])return;
-  const P=cur.P.slice(),sm=cur.sm.slice(),q=[cSel.i],done=new Set();
-  P[cSel.i]=bezLine(cur.P[cSel.i][0],cur.P[cSel.i][cur.P[cSel.i].length-1]);
-  while(q.length){const a=q.pop();if(done.has(a))continue;done.add(a);sm[a]=[false,false];
-    const [s,b,g,rev]=cur.sd[a];if(!done.has(b)){P[b]=(rev?P[a].slice().reverse():P[a]).map(p=>ap(g,p[0],p[1]));q.push(b);}}
-  if(curveApply({...cur,P,sm}))cSel={...cSel,j:Math.min(cSel.j,3)};curveUi();
+  const i=cSel.i,j=cSel.j,r=rigOf(cur),n=a=>(cur.P[a].length-1)/3,m=j/3;
+  const corner=j%3===0&&(m===0||m===n(i)||!cur.sm[i][m]);
+  const q=!corner?[[i,Math.min(Math.floor(m),n(i)-1)]]
+    :m===0?[[r.prev[i],n(r.prev[i])-1],[i,0]]:m===n(i)?[[i,m-1],[r.next[i],0]]:[[i,m-1],[i,m]];
+  // the run of pieces round each, and the same run on every side tied to it
+  const runs=new Map(),todo=q.map(([a,k])=>{let from=k,to=k+1;while(from>0&&cur.sm[a][from])from--;while(to<n(a)&&cur.sm[a][to])to++;return [a,from,to];});
+  while(todo.length){
+    const [a,from,to]=todo.pop();if(!runs.has(a))runs.set(a,new Map());if(runs.get(a).has(from))continue;runs.get(a).set(from,to);
+    const [s,b,g,rev]=cur.sd[a];todo.push(rev?[b,n(b)-to,n(b)-from]:[b,from,to]);
+  }
+  const P=cur.P.slice(),sm=cur.sm.slice();
+  for(const [a,l] of runs){const p=P[a].slice(),f=sm[a].slice();
+    for(const [from,to] of [...l].sort((x,y)=>y[0]-x[0])){p.splice(3*from,3*(to-from)+1,...bezLine(p[3*from],p[3*to]));f.splice(from+1,to-from-1);f[from]=f[from+1]=false;}
+    P[a]=p;sm[a]=f;}
+  if(JSON.stringify(P)===JSON.stringify(cur.P)){say(corner?'Both sides here are straight already.':'That side is straight already.');return;}
+  // the picked corner stays picked (its place in the list may have moved down)
+  const at=cur.P[i][corner?j:3*todoFrom(runs,i,m)];
+  if(curveApply({...cur,P,sm})){let best=0,bd=Infinity;
+    S.curve.P[i].forEach((p,k)=>{const d=(p[0]-at[0])**2+(p[1]-at[1])**2;if(k%3===0&&d<bd-1e-9){bd=d;best=k;}});cSel={...cSel,j:best};}
+  curveUi();
 }
+const todoFrom=(runs,i,m)=>Math.max(0,...[...runs.get(i).keys()].filter(k=>k<=m));
 function curveTidy(){
   const cur=curveNow();if(!cur||curveLock)return;
   const dense=cur.P.map(p=>{
@@ -483,19 +509,33 @@ function curveDown(at){
     if(h.j%3===0)r.keep=keptStraight(r,cur,x);
     drag.x=x;drag.rig=r;drag.cur0=cur;drag.t=cFocus.t;cLive={d:drag,cur};fadeUi(true);
     drag.ref=ap(cFocus.t,...cur.P[h.i][h.j]);   // the Spiral view: where the point is on the plane, so the pointer's lattice point is taken in the copy nearest it
-  }else if(h){drag.tap={...h,time:performance.now()};}
+  }else if(h){drag.tap={...h,time:performance.now()};drag.straight=linesOn()&&pieceStraight(cur.P[h.i],h.k);}
   else cSel=null;
   curveUi();redraw();
 }
 function curveMove(at){
   const d=drag;
-  if(Math.hypot(at[0]-d.at[0],at[1]-d.at[1])>5){d.moved=true;d.tap=null;}
+  if(Math.hypot(at[0]-d.at[0],at[1]-d.at[1])>5){d.moved=true;d.tap=null;
+    if(d.straight){d.straight=false;say(curveLock?'Straight lines is on: switch it off to bend this side.':
+      `Straight lines is on: ${phone()?'tap':'click'} to add a corner, or switch it off to bend this side.`);}}
   if(d.x===undefined||!d.moved)return;
   let g=toGrid(...at);if(spiralOn()&&d.ref){g=spNear(g,d.ref);d.ref=g;}   // (each step is taken nearest the last, so a long drag round the centre stays one piece)
   let q=ap(inv(d.t),g[0],g[1]);d.guides=null;
   if(linesOn()&&!cAlt&&d.rig.keep&&!spiralOn()){const s=snapCorner(d.rig,d.cur0,d.x,d.t,q);q=s.q;d.guides=s.guides;}
-  rigMove(d.rig,d.x,q,d.cur0.sm);
-  cLive={d,cur:lineCurve(d.rig,d.cur0)};cache=null;
+  dragTo(d,q);
+}
+// Move the dragged point to q, or as far towards it as the tiles still fit: dragged too far it stops at the last good
+// place while the pointer goes on, and letting go keeps that place.
+function dragTo(d,q){
+  if(d.free===undefined){d.mayBack=!!S.curve&&doublesBack(S.curve);d.free=!curveOk(d.cur0,d.mayBack);}  // (a curve that was never good is not held back)
+  const at=q=>{const r=rigCopy(d.rig);rigMove(r,d.x,q,d.cur0.sm);const cur=lineCurve(r,d.cur0);return d.free||curveOk(cur,d.mayBack)?{r,cur}:null;};
+  let hit=at(q);
+  if(!hit){
+    let lo=rigPos(d.rig,d.x),hi=q;d.guides=null;
+    for(let n=0;n<6;n++){const m=lerp(lo,hi,0.5),h=at(m);if(h){hit=h;lo=m;}else hi=m;}
+  }
+  if(hit){d.rig=hit.r;cLive={d,cur:hit.cur};}
+  cache=null;
 }
 function curveUp(d){
   const live=cLive&&cLive.d===d?cLive.cur:null;cLive=null;cache=null;
@@ -514,7 +554,9 @@ function curveNudge(dx,dy){
   const cur=cNudge?cNudge.cur0:curveNow();if(!cur||!cSel||!cur.P[cSel.i]||!cur.P[cSel.i][cSel.j])return;
   if(!cNudge){const r0=rigCopy(rigOf(cur));if(cSel.j%3===0)r0.keep=keptStraight(r0,cur,slotOf(r0,cSel.i,cSel.j));cNudge={cur0:cur,rig:r0,live:cur};}
   const r=cNudge.rig,x=slotOf(r,cSel.i,cSel.j),M=screen(),at0=ap(cSel.t,...rigPos(r,x)),p=PT(M,...at0),g=spNear(toGrid(p[0]+dx,p[1]+dy),at0);
-  rigMove(r,x,ap(inv(cSel.t),g[0],g[1]),cur.sm);cNudge.live=lineCurve(r,cur);cache=null;redraw();
+  const next=rigCopy(r);rigMove(next,x,ap(inv(cSel.t),g[0],g[1]),cur.sm);
+  const moved=lineCurve(next,cur);if(curveOk(moved,!!S.curve&&doublesBack(S.curve))){cNudge.rig=next;cNudge.live=moved;}
+  cache=null;redraw();
   clearTimeout(nudgeTimer);nudgeTimer=setTimeout(curveSettle,450);
 }
 function curveSettle(){clearTimeout(nudgeTimer);if(!cNudge)return;const n=cNudge;cNudge=null;cache=null;curveApply(n.live);}

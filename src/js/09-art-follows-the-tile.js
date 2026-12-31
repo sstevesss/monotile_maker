@@ -86,10 +86,15 @@ function morphPaint(before){
   const warps=tileWarps(before,which),by=new Map(which.map((t,i)=>[t,warps[i]]));
   const carry=strokes?morphFwd(by):null;   // (handed back for fillsFollow)
   if(carry)S.art=moveArt(before.art,carry);
-  if(!legacy)return carry;
+  if(legacy)pixelFollow(before,before.paint.map((_,t)=>by.get(t)));
+  return carry;
+}
+// The old pixel painting redrawn in the tiles that changed: warps[t] is the old and new anatomy with each new corner's
+// movement (tileWarps, or Curves' own, 11e), or nothing where the tile's painting stays.
+function pixelFollow(before,warps){
   const k=layerScale(),off=1.5*S.N;
   S.paint=before.paint.map((old,t)=>{
-    const w=old?by.get(t):null;if(!old||!w)return old;
+    const w=old?warps[t]:null;if(!old||!w)return old;
     const {o,n}=w;
     const a=new Uint8Array(L*L),done=new Uint8Array(L*L),edge=[];
     for(const [cx,cy] of n.px){
@@ -105,5 +110,4 @@ function morphPaint(before){
     if(!a.some(v=>v))return null;
     a.stamp=++stampCount;return a;
   });
-  return carry;
 }

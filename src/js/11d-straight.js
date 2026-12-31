@@ -60,10 +60,10 @@ function doublesBack(cur){
 }
 // ----- pulling a dragged corner to level, upright, steps of 15 degrees and equal lengths -----
 // q: where the pointer puts point x (lattice, the tile's own frame); t: the copy it is dragged on. Everything is measured
-// on the screen. Each thing that can be caught is one line of places for q (a.dq=b); at most two are taken together.
+// on the screen. Each thing that can be caught is one line of places for q (a.dq=b).
 // Returns the place to use and the guide lines to draw.
 function snapCorner(r,cur,x,t,q){
-  const M=screen(),near=phone()?12:6,probe=p=>{const c=rigCopy(r);rigMove(c,x,p,cur.sm);return c;};
+  const M=screen(),near=phone()?16:8,probe=p=>{const c=rigCopy(r);rigMove(c,x,p,cur.sm);return c;};
   const C=[probe(q),probe([q[0]+1,q[1]]),probe([q[0],q[1]+1])];
   // where slot y is on the screen, and how it moves with q
   const see=y=>{const [p,a,b]=C.map(c=>P(M,...ap(t,...rigPos(c,y))));return {p,J:[[a[0]-p[0],a[1]-p[1]],[b[0]-p[0],b[1]-p[1]]]};};
@@ -72,7 +72,8 @@ function snapCorner(r,cur,x,t,q){
   const i=r.side[x],j=r.idx[x],last=cur.P[i].length-1,kept=new Set(r.keep.map(([a,k])=>a+':'+k)),ends=[];
   const after=j<last?[i,j/3,3]:[r.next[i],0,3],before=j>0?[i,j/3-1,0]:[r.prev[i],(cur.P[r.prev[i]].length-4)/3,0];
   for(const [a,k,e] of [after,before])if(kept.has(a+':'+k))ends.push(see(slotOf(r,a,3*k+e)));
-  if(!ends.length)return {q,guides:[]};
+  const none=[];none.marks=[];
+  if(!ends.length)return {q,guides:none};
   // the other corners and straight sides of this tile that stay where they are
   const others=[],lens=[];
   for(const a of cur.lp[cur.sd[i][0]])for(let k=0;3*k+3<cur.P[a].length;k++){
@@ -80,7 +81,11 @@ function snapCorner(r,cur,x,t,q){
     if(still(A))others.push(A.p);
     if(still(A)&&still(Z)&&kept.has(a+':'+k))lens.push({a:A.p,z:Z.p,L:Math.hypot(Z.p[0]-A.p[0],Z.p[1]-A.p[1])});
   }
-  const lines=[],add=(a,b,g)=>{const n=a[0]*a[0]+a[1]*a[1];if(Math.sqrt(n)<0.02*big)return;const d=[a[0]*b/n,a[1]*b/n],cost=move(d);if(cost<near)lines.push({a,b,d,cost,g});};
+  // distances are how far the corner would move on the screen: G measures a change of q that way (the tiny extra keeps a
+  // corner on a mirror, which can only move one way, from dividing by nothing)
+  const g00=X.J[0][0]**2+X.J[0][1]**2,g11=X.J[1][0]**2+X.J[1][1]**2,g01=X.J[0][0]*X.J[1][0]+X.J[0][1]*X.J[1][1],tiny=1e-9*(g00+g11);
+  const G0=g00+tiny,G1=g11+tiny,gd=G0*G1-g01*g01;
+  const lines=[],add=(a,b,g)=>{if(Math.hypot(...a)<0.02*big)return;const h=[(G1*a[0]-g01*a[1])/gd,(G0*a[1]-g01*a[0])/gd],n=a[0]*h[0]+a[1]*h[1],d=[h[0]*b/n,h[1]*b/n],cost=move(d);if(cost<near)lines.push({a,b,d,n,cost,g});};
   ends.forEach((E,e)=>{
     const v=[E.p[0]-X.p[0],E.p[1]-X.p[1]],V=[0,1].map(n=>[E.J[n][0]-X.J[n][0],E.J[n][1]-X.J[n][1]]),L=Math.hypot(...v);if(L<2*near)return;
     const ang=Math.round(Math.atan2(v[1],v[0])/(Math.PI/12))*Math.PI/12,u=[Math.cos(ang),Math.sin(ang)],cross=w=>u[0]*w[1]-u[1]*w[0];
@@ -89,37 +94,52 @@ function snapCorner(r,cur,x,t,q){
     for(const l of lens)add([w[0]*V[0][0]+w[1]*V[0][1],w[0]*V[1][0]+w[1]*V[1][1]],l.L-L,{kind:'len',e,l});
   });
   for(const o of others)for(const ax of [0,1])add([X.J[0][ax],X.J[1][ax]],o[ax]-X.p[ax],{kind:'level',o});
-  lines.sort((a,b)=>a.cost-b.cost);
-  let took=[],dq=[0,0];
-  if(lines.length){
-    const A=lines[0];took=[A];dq=A.d;
-    for(const B of lines.slice(1)){
-      const det=A.a[0]*B.a[1]-A.a[1]*B.a[0];if(Math.abs(det)<0.2*Math.hypot(...A.a)*Math.hypot(...B.a))continue;
-      const d=[(A.b*B.a[1]-B.b*A.a[1])/det,(A.a[0]*B.b-B.a[0]*A.b)/det];
-      if(move(d)<1.5*near){took.push(B);dq=d;break;}
-    }
-  }else{
-    // nothing caught: a corner close to a grid point takes it
-    const p=rigPos(C[0],x),g=ap(t,...p),n=[Math.round(g[0]),Math.round(g[1])],a=P(M,...g),b=P(M,...n);
-    if(Math.hypot(a[0]-b[0],a[1]-b[1])<Math.min(near/2,0.3*M.s))return {q:ap(inv(t),...n),guides:[]};
-    return {q,guides:[]};
+  // Each catch pulls with a strength that is all but endless within half the range and fades to nothing at its edge; the
+  // place taken is the one that answers them all best against staying under the pointer. One catch alone: the corner is
+  // on it within half the range, then leans towards it, never moving more than twice as far as the pointer. Two that
+  // cross: it goes to where they meet, as gently. Of two that conflict, the much nearer one has its way.
+  const eased=(c,r)=>c<=r/2?1:c>=r?0:(r-c)/c;
+  let m00=G0,m01=g01,m11=G1,r0=0,r1=0,W=0;
+  for(const l of lines){
+    const w=eased(l.cost,near);W=Math.max(W,w);
+    const s=w/(1-w+1e-7*(l.cost+0.1)**4)/l.n,[x,y]=l.a;
+    m00+=s*x*x;m01+=s*x*y;m11+=s*y*y;r0+=s*x*l.b;r1+=s*y*l.b;
   }
-  // every catch that holds at the place taken shows its line (two can fall together)
-  for(const l of lines){const r0=l.b-l.a[0]*dq[0]-l.a[1]*dq[1],n=l.a[0]*l.a[0]+l.a[1]*l.a[1];if(!took.includes(l)&&move([l.a[0]*r0/n,l.a[1]*r0/n])<0.5)took.push(l);}
-  const at=y=>[y.p[0]+y.J[0][0]*dq[0]+y.J[1][0]*dq[1],y.p[1]+y.J[0][1]*dq[0]+y.J[1][1]*dq[1]],here=at(X),guides=[];
+  const md=m00*m11-m01*m01;let dq=[(m11*r0-m01*r1)/md,(m00*r1-m01*r0)/md];
+  // a corner close to a grid point takes it, in the same gentle way, where no line is pulling
+  if(W<1){
+    const p=rigPos(C[0],x),g=ap(t,...p),n=[Math.round(g[0]),Math.round(g[1])],a=P(M,...g),b=P(M,...n);
+    const w=(1-W)*eased(Math.hypot(a[0]-b[0],a[1]-b[1]),Math.min(near/2,0.3*M.s));
+    if(w){const to=ap(inv(t),...n);dq=[dq[0]+w*(to[0]-q[0]),dq[1]+w*(to[1]-q[1])];}
+  }
+  // every catch that holds at the place taken shows its line and marks what it matches
+  const took=lines.filter(l=>Math.abs(l.b-l.a[0]*dq[0]-l.a[1]*dq[1])/Math.sqrt(l.n)<0.5);
+  const at=y=>[y.p[0]+y.J[0][0]*dq[0]+y.J[1][0]*dq[1],y.p[1]+y.J[0][1]*dq[0]+y.J[1][1]*dq[1]],here=at(X),guides=[];guides.marks=[];
   // a line along a side, carried on a little past both its ends; a short stroke across a side of an equal length
   const along=(a,z)=>{const L=Math.hypot(z[0]-a[0],z[1]-a[1])||1,u=[(z[0]-a[0])/L*36,(z[1]-a[1])/L*36];guides.push([[a[0]-u[0],a[1]-u[1]],[z[0]+u[0],z[1]+u[1]]]);};
-  const tick=(a,z)=>{const L=Math.hypot(z[0]-a[0],z[1]-a[1])||1,n=[-(z[1]-a[1])/L*9,(z[0]-a[0])/L*9],m=lerp(a,z,0.5);guides.push([[m[0]-n[0],m[1]-n[1]],[m[0]+n[0],m[1]+n[1]]]);};
+  const tick=(a,z)=>{const L=Math.hypot(z[0]-a[0],z[1]-a[1])||1,n=[-(z[1]-a[1])/L*11,(z[0]-a[0])/L*11],m=lerp(a,z,0.5);guides.push([[m[0]-n[0],m[1]-n[1]],[m[0]+n[0],m[1]+n[1]]]);};
   for(const {g} of took){
-    if(g.kind==='way')along(here,at(ends[g.e]));
-    else if(g.kind==='level')along(g.o,here);
+    if(g.kind==='way'){along(here,at(ends[g.e]));guides.marks.push(at(ends[g.e]));}
+    else if(g.kind==='level'){along(g.o,here);guides.marks.push(g.o);}
     else{tick(g.l.a,g.l.z);tick(here,at(ends[g.e]));}
   }
   return {q:[q[0]+dq[0],q[1]+dq[1]],guides};
 }
+// a light line with a dark rim, so that it shows on any tile colour, and a ring on the corner it is matched to
 function drawGuides(c,guides){
   c.save();c.lineCap='round';
-  for(const [w,col] of [[3,'rgba(20,20,30,.6)'],[1,'#7ff6ff']]){c.lineWidth=w;c.strokeStyle=col;c.beginPath();
-    for(const [a,z] of guides){c.moveTo(a[0],a[1]);c.lineTo(z[0],z[1]);}c.stroke();}
+  for(const [w,col] of [[6,'rgba(15,15,25,.85)'],[2.2,'#fffbe0']]){c.lineWidth=w;c.strokeStyle=col;c.beginPath();
+    for(const [a,z] of guides){c.moveTo(a[0],a[1]);c.lineTo(z[0],z[1]);}
+    for(const [x,y] of guides.marks){c.moveTo(x+9,y);c.arc(x,y,9,0,7);}
+    c.stroke();}
   c.restore();
+}
+// Alt pressed or let go while the mouse is still counts at once, not at the next move
+for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{
+  if(e.key!=='Alt'||!drag||drag.kind!=='curve'||drag.x===undefined)return;
+  e.preventDefault();cAlt=type==='keydown';curveMove(hover);redraw();},true);
+// has the curve straight sides of its own (a side on a mirror line stays straight whatever happens)
+function hasStraight(cur){
+  const r=rigOf(cur);
+  return cur.P.some((p,i)=>{for(let k=0;3*k+3<p.length;k++)if(!pieceOnMirror(r,i,k)&&pieceStraight(p,k))return true;return false;});
 }

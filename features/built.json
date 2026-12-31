@@ -499,7 +499,7 @@
 "id": "cStraight",
 "label": "Straighten edge",
 "phone": "Sculpt sheet (Sculpt button)",
-"tip": "Make the picked edge, and its partner, a straight line"
+"tip": "Make the picked side, and its partner, a straight line. With a corner picked, both sides that meet there"
 },
 {
 "computer": "bar at the top (a sculpt tool in hand)",
@@ -546,17 +546,20 @@
 "tip": "Remove this point and its partners"
 }
 ],
-"does": "Edit the tile's edges as points and handles; the matching edges follow and the cells are handed out to suit the curve.",
+"does": "Edit the tile's edges as points and handles; the matching edges follow, the cells are handed out to suit the curve, and the painting keeps its place inside the outline.",
 "extra": "Curves points handles edge node pen sculpt",
 "files": [
-"11c-curves.js"
+"11c-curves.js",
+"11e-curve-carry.js"
 ],
 "fn": [
 "curveTopo",
 "cellsFor",
-"curveNow"
+"curveNow",
+"curveFollow",
+"curveCarry"
 ],
-"gotcha": "A curve counts only while the cells stay as they were: a push, Grow or Carve drops it (Undo brings it back). Lock points stops adding and removing.",
+"gotcha": "A curve counts only while the cells stay as they were: a push, Grow or Carve drops it (Undo brings it back). Lock points stops adding and removing. The painting moves when you let go. A tile pinched very hard can fold paint over itself. Line width follows the stretch.",
 "group": 0,
 "id": "curves",
 "kind": "tool",
@@ -601,7 +604,7 @@
 ]
 },
 "where": "computer: tool strip on the left (Curves), its buttons in the bar at the top; phone: Sculpt, then Curves",
-"words": "bezier nodes vector pen handles smooth exact edge, precise shape, add point, corner point, smooth curve by hand, drag points, anchors"
+"words": "bezier nodes vector pen handles smooth exact edge, precise shape, add point, corner point, smooth curve by hand, drag points, anchors, paint follows the corner, painting stretches with the tile, wavy painted line after moving a point, mean value coordinates"
 },
 {
 "back": [],
@@ -617,19 +620,30 @@
 "phone": "Sculpt sheet (Sculpt button)",
 "start": "on",
 "tip": "A point added to a straight side makes a corner, and a dragged corner is pulled gently to level, upright, steps of 15 degrees and equal lengths. A straight side shows no handles while this is on: switch it off to bend one"
+},
+{
+"computer": "bar at the top (a sculpt tool in hand)",
+"id": "cStraight",
+"label": "Straighten edge",
+"phone": "Sculpt sheet (Sculpt button)",
+"tip": "Make the picked side, and its partner, a straight line. With a corner picked, both sides that meet there"
 }
 ],
-"does": "In Curves a straight side stays straight while its corners move, a point added to it makes a sharp corner, and a dragged corner is pulled gently to level, upright, 15 degree steps and equal lengths.",
+"does": "In Curves a straight side stays straight while its corners move, a point added to it makes a sharp corner, and a dragged corner is pulled gently to level, upright, 15 degree steps and equal lengths, with a light guide line and a ring on what it matches. Straighten edge with a corner picked straightens both its sides.",
 "extra": "",
 "files": [
-"11d-straight.js"
+"11d-straight.js",
+"11c-curves.js"
 ],
 "fn": [
 "keptStraight",
 "snapCorner",
-"relayStraight"
+"relayStraight",
+"curveStraighten",
+"hasStraight",
+"dragTo"
 ],
-"gotcha": "Straight sides show no handles while it is on: switch it off to bend one. Alt drags a corner without the pull. A push still drops the curve.",
+"gotcha": "Straight sides show no handles while it is on: switch it off to bend one (dragging its middle says so). Alt drags a corner without the pull, also while the mouse is still. A corner dragged too far stops at the last place where the tiles still fit. A push still drops the curve, and says so.",
 "group": 0,
 "id": "straight-sides",
 "kept": "remembered on this device (monotile-lines)",
@@ -653,7 +667,7 @@
 ]
 },
 "where": "computer: the bar at the top with Curves in hand; phone: Sculpt, then Curves",
-"words": "straight edge, crisp sharp corners, exact lines, snap angle, 45 degrees 60 degrees, picket arrow brick, level upright, guide line, ruler, wavy line by mistake, hairline past the corner"
+"words": "straight edge, crisp sharp corners, exact lines, snap angle, 45 degrees 60 degrees, picket arrow brick, level upright, guide line, ruler, wavy line by mistake, hairline past the corner, straighten both sides, cannot bend a side, dragging a side does nothing, guide hard to see, corner jumps or snaps too hard, corner stops while dragging, straight sides lost after a push"
 },
 {
 "back": [

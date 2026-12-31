@@ -1416,7 +1416,8 @@ function movePath(p,fwd,closed,extra,pre){
     const mx=(ax+bx)/2,my=(ay+by)/2,len=Math.hypot(bx-ax,by-ay);
     if(depth<6&&len>0.5&&out.length<8*ptsCap){  // (no more than 4 times the budget before thinning)
       const qm=fwd(mx,my);
-      if(Math.hypot(qm[0]-(qa[0]+qb[0])/2,qm[1]-(qa[1]+qb[1])/2)>BEND){
+      // (fwd.fine, Curves: a long piece is cut whatever its middle does, or one that bends both ways, an S, stays a chord)
+      if(Math.hypot(qm[0]-(qa[0]+qb[0])/2,qm[1]-(qa[1]+qb[1])/2)>BEND||len>fwd.fine){
         const tm=(t0+t1)/2;seg(ax,ay,qa,mx,my,qm,depth+1,i,t0,tm);add(qm,i,tm);seg(mx,my,qm,bx,by,qb,depth+1,i,tm,t1);
       }
     }

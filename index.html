@@ -1306,6 +1306,8 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
     <li><a href="https://doi.org/10.1109/TSMC.1979.4310076" target="_blank" rel="noopener" title="Opens in a new tab">A Threshold Selection Method from Gray-Level Histograms</a> <span class="rdWho">Nobuyuki Otsu, 1979</span><br>A neat way to part a picture in two. Finding the shape in Your picture builds on this.</li>
     <li><a href="https://ww3.math.ucla.edu/camreport/cam17-23.pdf" target="_blank" rel="noopener" title="Opens in a new tab">Auction Dynamics: A Volume Constrained MBO Scheme</a> <span class="rdWho">Matt Jacobs, Ekaterina Merkurjev and Selim Esedo&#287;lu, 2018</span><br>Smoothing shapes without letting one swallow another. Smooth step with two tiles builds on this.</li>
     <li><a href="https://arxiv.org/abs/2501.09995" target="_blank" rel="noopener" title="Opens in a new tab">The optimal relaxation parameter for the SOR method applied to the Poisson equation</a> <span class="rdWho">Hossein Mahmoodi Darian, 2025</span><br>How far to overshoot so that repeated averaging settles soonest. How paint follows a changed tile uses its formula.</li>
+    <li><a href="https://doi.org/10.1016/S0167-8396(03)00002-5" target="_blank" rel="noopener" title="Opens in a new tab">Mean value coordinates</a> <span class="rdWho">Michael S. Floater, 2003</span><br>A way to say where a point sits inside a shape, so that it keeps its place when the shape changes. How paint follows a corner moved with Curves builds on this and on the next one.</li>
+    <li><a href="https://doi.org/10.1145/1183287.1183295" target="_blank" rel="noopener" title="Opens in a new tab">Mean value coordinates for arbitrary planar polygons</a> <span class="rdWho">Kai Hormann and Michael S. Floater, 2006</span><br>The same for any shape, dents and all.</li>
     <li><a href="https://community.arm.com/cfs-file/__key/communityserver-blogs-components-weblogfiles/00-00-00-20-66/siggraph2015_2D00_mmg_2D00_marius_2D00_notes.pdf" target="_blank" rel="noopener" title="Opens in a new tab">Bandwidth-Efficient Rendering</a> <span class="rdWho">Marius Bj&oslash;rge, 2015</span><br>A quick way to blur: shrink the picture and enlarge it again. The glow on iPhones and iPads builds on this.</li>
 
     <li><a href="https://www.instructables.com/Globes-Balls-and-Robots-from-a-Desktop-Printer/" target="_blank" rel="noopener" title="Opens in a new tab">Globes, Balls, and Robots From a Desktop Printer!</a> <span class="rdWho">Patrick Gaston (Zippityboomba), 2015</span><br>His tests that 12 petals in card make a good ball, with tapered tabs and tape inside. Our Paper bauble builds on these.</li>
@@ -7102,7 +7104,8 @@ function movePath(p,fwd,closed,extra,pre){
     const mx=(ax+bx)/2,my=(ay+by)/2,len=Math.hypot(bx-ax,by-ay);
     if(depth<6&&len>0.5&&out.length<8*ptsCap){  // (no more than 4 times the budget before thinning)
       const qm=fwd(mx,my);
-      if(Math.hypot(qm[0]-(qa[0]+qb[0])/2,qm[1]-(qa[1]+qb[1])/2)>BEND){
+      // (fwd.fine, Curves: a long piece is cut whatever its middle does, or one that bends both ways, an S, stays a chord)
+      if(Math.hypot(qm[0]-(qa[0]+qb[0])/2,qm[1]-(qa[1]+qb[1])/2)>BEND||len>fwd.fine){
         const tm=(t0+t1)/2;seg(ax,ay,qa,mx,my,qm,depth+1,i,t0,tm);add(qm,i,tm);seg(mx,my,qm,bx,by,qb,depth+1,i,tm,t1);
       }
     }
@@ -10108,10 +10111,15 @@ function morphPaint(before){
   const warps=tileWarps(before,which),by=new Map(which.map((t,i)=>[t,warps[i]]));
   const carry=strokes?morphFwd(by):null;   // (handed back for fillsFollow)
   if(carry)S.art=moveArt(before.art,carry);
-  if(!legacy)return carry;
+  if(legacy)pixelFollow(before,before.paint.map((_,t)=>by.get(t)));
+  return carry;
+}
+// The old pixel painting redrawn in the tiles that changed: warps[t] is the old and new anatomy with each new corner's
+// movement (tileWarps, or Curves' own, 11e), or nothing where the tile's painting stays.
+function pixelFollow(before,warps){
   const k=layerScale(),off=1.5*S.N;
   S.paint=before.paint.map((old,t)=>{
-    const w=old?by.get(t):null;if(!old||!w)return old;
+    const w=old?warps[t]:null;if(!old||!w)return old;
     const {o,n}=w;
     const a=new Uint8Array(L*L),done=new Uint8Array(L*L),edge=[];
     for(const [cx,cy] of n.px){
@@ -10127,7 +10135,6 @@ function morphPaint(before){
     if(!a.some(v=>v))return null;
     a.stamp=++stampCount;return a;
   });
-  return carry;
 }
 // ---------- push, grow and carve ----------
 const pushRadius=M=>Math.max(2,bv()*1.8)*M.s;
@@ -11043,11 +11050,19 @@ function cellsFor(cur){
 const CURVE_UNDONE='That would make the tiles overlap or cross themselves, so it went back.';
 // make cur the tile's curve, handing the cells over; one Undo step. False (and nothing changed) if it cannot be.
 function curveApply(cur){
-  const before=copy(S),os=S.s,oh=S.h,r=doublesBack(cur)&&!(S.curve&&doublesBack(S.curve))?null:cellsFor(cur);
+  const old=curveNow(),before=copy(S),os=S.s,oh=S.h,r=doublesBack(cur)&&!(S.curve&&doublesBack(S.curve))?null:cellsFor(cur);
   if(r){S.s=r.s;S.h=r.h;}
   if(!r||[...Array(S.count).keys()].some(s=>!S.s.includes(s))||!whole()&&!tidy()){
     S.s=os;S.h=oh;cache=null;redraw();say(CURVE_UNDONE);return false;}
-  S.curve={...cur,sig:cellSig()};cache=null;fillsFollow(before,morphPaint(before));remember(before);refresh();return true;
+  S.curve={...cur,sig:cellSig()};cache=null;fillsFollow(before,curveFollow(before,old,cur));remember(before);refresh();return true;
+}
+// would letting go here be accepted? (the same tests as curveApply, nothing changed)
+function curveOk(cur,mayBack){
+  if(!mayBack&&doublesBack(cur))return false;
+  const r=cellsFor(cur);if(!r)return false;
+  const os=S.s,oh=S.h;S.s=r.s;S.h=r.h;cache=null;
+  const ok=[...Array(S.count).keys()].every(s=>S.s.includes(s))&&(whole()||tidy());
+  S.s=os;S.h=oh;cache=null;return ok;
 }
 // a change to the points that leaves the shape as it is (adding a point, Sharp): no cells move
 function curveKeep(cur){const before=copy(S);S.curve={...cur,sig:cellSig()};cache=null;remember(before);refresh();}
@@ -11143,14 +11158,32 @@ function curveSmooth(on){
   rigSet(r,x-1,[A[0]-v[0]/l*la,A[1]-v[1]/l*la]);if(r.root[x+1]!==r.root[x-1])rigSet(r,x+1,[A[0]+v[0]/l*lb,A[1]+v[1]/l*lb]);
   curveApply({...rigCurve(r,cur),sm});curveUi();
 }
+// Straighten edge: with a corner picked, both sides that meet there; with a handle or a smooth point picked, the side it
+// is on. A side runs from one sharp point to the next, so the smooth points in between go and the corners stay.
 function curveStraighten(){
   const cur=curveNow();if(!cur||!cSel||!cur.P[cSel.i])return;
-  const P=cur.P.slice(),sm=cur.sm.slice(),q=[cSel.i],done=new Set();
-  P[cSel.i]=bezLine(cur.P[cSel.i][0],cur.P[cSel.i][cur.P[cSel.i].length-1]);
-  while(q.length){const a=q.pop();if(done.has(a))continue;done.add(a);sm[a]=[false,false];
-    const [s,b,g,rev]=cur.sd[a];if(!done.has(b)){P[b]=(rev?P[a].slice().reverse():P[a]).map(p=>ap(g,p[0],p[1]));q.push(b);}}
-  if(curveApply({...cur,P,sm}))cSel={...cSel,j:Math.min(cSel.j,3)};curveUi();
+  const i=cSel.i,j=cSel.j,r=rigOf(cur),n=a=>(cur.P[a].length-1)/3,m=j/3;
+  const corner=j%3===0&&(m===0||m===n(i)||!cur.sm[i][m]);
+  const q=!corner?[[i,Math.min(Math.floor(m),n(i)-1)]]
+    :m===0?[[r.prev[i],n(r.prev[i])-1],[i,0]]:m===n(i)?[[i,m-1],[r.next[i],0]]:[[i,m-1],[i,m]];
+  // the run of pieces round each, and the same run on every side tied to it
+  const runs=new Map(),todo=q.map(([a,k])=>{let from=k,to=k+1;while(from>0&&cur.sm[a][from])from--;while(to<n(a)&&cur.sm[a][to])to++;return [a,from,to];});
+  while(todo.length){
+    const [a,from,to]=todo.pop();if(!runs.has(a))runs.set(a,new Map());if(runs.get(a).has(from))continue;runs.get(a).set(from,to);
+    const [s,b,g,rev]=cur.sd[a];todo.push(rev?[b,n(b)-to,n(b)-from]:[b,from,to]);
+  }
+  const P=cur.P.slice(),sm=cur.sm.slice();
+  for(const [a,l] of runs){const p=P[a].slice(),f=sm[a].slice();
+    for(const [from,to] of [...l].sort((x,y)=>y[0]-x[0])){p.splice(3*from,3*(to-from)+1,...bezLine(p[3*from],p[3*to]));f.splice(from+1,to-from-1);f[from]=f[from+1]=false;}
+    P[a]=p;sm[a]=f;}
+  if(JSON.stringify(P)===JSON.stringify(cur.P)){say(corner?'Both sides here are straight already.':'That side is straight already.');return;}
+  // the picked corner stays picked (its place in the list may have moved down)
+  const at=cur.P[i][corner?j:3*todoFrom(runs,i,m)];
+  if(curveApply({...cur,P,sm})){let best=0,bd=Infinity;
+    S.curve.P[i].forEach((p,k)=>{const d=(p[0]-at[0])**2+(p[1]-at[1])**2;if(k%3===0&&d<bd-1e-9){bd=d;best=k;}});cSel={...cSel,j:best};}
+  curveUi();
 }
+const todoFrom=(runs,i,m)=>Math.max(0,...[...runs.get(i).keys()].filter(k=>k<=m));
 function curveTidy(){
   const cur=curveNow();if(!cur||curveLock)return;
   const dense=cur.P.map(p=>{
@@ -11181,19 +11214,33 @@ function curveDown(at){
     if(h.j%3===0)r.keep=keptStraight(r,cur,x);
     drag.x=x;drag.rig=r;drag.cur0=cur;drag.t=cFocus.t;cLive={d:drag,cur};fadeUi(true);
     drag.ref=ap(cFocus.t,...cur.P[h.i][h.j]);   // the Spiral view: where the point is on the plane, so the pointer's lattice point is taken in the copy nearest it
-  }else if(h){drag.tap={...h,time:performance.now()};}
+  }else if(h){drag.tap={...h,time:performance.now()};drag.straight=linesOn()&&pieceStraight(cur.P[h.i],h.k);}
   else cSel=null;
   curveUi();redraw();
 }
 function curveMove(at){
   const d=drag;
-  if(Math.hypot(at[0]-d.at[0],at[1]-d.at[1])>5){d.moved=true;d.tap=null;}
+  if(Math.hypot(at[0]-d.at[0],at[1]-d.at[1])>5){d.moved=true;d.tap=null;
+    if(d.straight){d.straight=false;say(curveLock?'Straight lines is on: switch it off to bend this side.':
+      `Straight lines is on: ${phone()?'tap':'click'} to add a corner, or switch it off to bend this side.`);}}
   if(d.x===undefined||!d.moved)return;
   let g=toGrid(...at);if(spiralOn()&&d.ref){g=spNear(g,d.ref);d.ref=g;}   // (each step is taken nearest the last, so a long drag round the centre stays one piece)
   let q=ap(inv(d.t),g[0],g[1]);d.guides=null;
   if(linesOn()&&!cAlt&&d.rig.keep&&!spiralOn()){const s=snapCorner(d.rig,d.cur0,d.x,d.t,q);q=s.q;d.guides=s.guides;}
-  rigMove(d.rig,d.x,q,d.cur0.sm);
-  cLive={d,cur:lineCurve(d.rig,d.cur0)};cache=null;
+  dragTo(d,q);
+}
+// Move the dragged point to q, or as far towards it as the tiles still fit: dragged too far it stops at the last good
+// place while the pointer goes on, and letting go keeps that place.
+function dragTo(d,q){
+  if(d.free===undefined){d.mayBack=!!S.curve&&doublesBack(S.curve);d.free=!curveOk(d.cur0,d.mayBack);}  // (a curve that was never good is not held back)
+  const at=q=>{const r=rigCopy(d.rig);rigMove(r,d.x,q,d.cur0.sm);const cur=lineCurve(r,d.cur0);return d.free||curveOk(cur,d.mayBack)?{r,cur}:null;};
+  let hit=at(q);
+  if(!hit){
+    let lo=rigPos(d.rig,d.x),hi=q;d.guides=null;
+    for(let n=0;n<6;n++){const m=lerp(lo,hi,0.5),h=at(m);if(h){hit=h;lo=m;}else hi=m;}
+  }
+  if(hit){d.rig=hit.r;cLive={d,cur:hit.cur};}
+  cache=null;
 }
 function curveUp(d){
   const live=cLive&&cLive.d===d?cLive.cur:null;cLive=null;cache=null;
@@ -11212,7 +11259,9 @@ function curveNudge(dx,dy){
   const cur=cNudge?cNudge.cur0:curveNow();if(!cur||!cSel||!cur.P[cSel.i]||!cur.P[cSel.i][cSel.j])return;
   if(!cNudge){const r0=rigCopy(rigOf(cur));if(cSel.j%3===0)r0.keep=keptStraight(r0,cur,slotOf(r0,cSel.i,cSel.j));cNudge={cur0:cur,rig:r0,live:cur};}
   const r=cNudge.rig,x=slotOf(r,cSel.i,cSel.j),M=screen(),at0=ap(cSel.t,...rigPos(r,x)),p=PT(M,...at0),g=spNear(toGrid(p[0]+dx,p[1]+dy),at0);
-  rigMove(r,x,ap(inv(cSel.t),g[0],g[1]),cur.sm);cNudge.live=lineCurve(r,cur);cache=null;redraw();
+  const next=rigCopy(r);rigMove(next,x,ap(inv(cSel.t),g[0],g[1]),cur.sm);
+  const moved=lineCurve(next,cur);if(curveOk(moved,!!S.curve&&doublesBack(S.curve))){cNudge.rig=next;cNudge.live=moved;}
+  cache=null;redraw();
   clearTimeout(nudgeTimer);nudgeTimer=setTimeout(curveSettle,450);
 }
 function curveSettle(){clearTimeout(nudgeTimer);if(!cNudge)return;const n=cNudge;cNudge=null;cache=null;curveApply(n.live);}
@@ -11384,10 +11433,10 @@ function doublesBack(cur){
 }
 // ----- pulling a dragged corner to level, upright, steps of 15 degrees and equal lengths -----
 // q: where the pointer puts point x (lattice, the tile's own frame); t: the copy it is dragged on. Everything is measured
-// on the screen. Each thing that can be caught is one line of places for q (a.dq=b); at most two are taken together.
+// on the screen. Each thing that can be caught is one line of places for q (a.dq=b).
 // Returns the place to use and the guide lines to draw.
 function snapCorner(r,cur,x,t,q){
-  const M=screen(),near=phone()?12:6,probe=p=>{const c=rigCopy(r);rigMove(c,x,p,cur.sm);return c;};
+  const M=screen(),near=phone()?16:8,probe=p=>{const c=rigCopy(r);rigMove(c,x,p,cur.sm);return c;};
   const C=[probe(q),probe([q[0]+1,q[1]]),probe([q[0],q[1]+1])];
   // where slot y is on the screen, and how it moves with q
   const see=y=>{const [p,a,b]=C.map(c=>P(M,...ap(t,...rigPos(c,y))));return {p,J:[[a[0]-p[0],a[1]-p[1]],[b[0]-p[0],b[1]-p[1]]]};};
@@ -11396,7 +11445,8 @@ function snapCorner(r,cur,x,t,q){
   const i=r.side[x],j=r.idx[x],last=cur.P[i].length-1,kept=new Set(r.keep.map(([a,k])=>a+':'+k)),ends=[];
   const after=j<last?[i,j/3,3]:[r.next[i],0,3],before=j>0?[i,j/3-1,0]:[r.prev[i],(cur.P[r.prev[i]].length-4)/3,0];
   for(const [a,k,e] of [after,before])if(kept.has(a+':'+k))ends.push(see(slotOf(r,a,3*k+e)));
-  if(!ends.length)return {q,guides:[]};
+  const none=[];none.marks=[];
+  if(!ends.length)return {q,guides:none};
   // the other corners and straight sides of this tile that stay where they are
   const others=[],lens=[];
   for(const a of cur.lp[cur.sd[i][0]])for(let k=0;3*k+3<cur.P[a].length;k++){
@@ -11404,7 +11454,11 @@ function snapCorner(r,cur,x,t,q){
     if(still(A))others.push(A.p);
     if(still(A)&&still(Z)&&kept.has(a+':'+k))lens.push({a:A.p,z:Z.p,L:Math.hypot(Z.p[0]-A.p[0],Z.p[1]-A.p[1])});
   }
-  const lines=[],add=(a,b,g)=>{const n=a[0]*a[0]+a[1]*a[1];if(Math.sqrt(n)<0.02*big)return;const d=[a[0]*b/n,a[1]*b/n],cost=move(d);if(cost<near)lines.push({a,b,d,cost,g});};
+  // distances are how far the corner would move on the screen: G measures a change of q that way (the tiny extra keeps a
+  // corner on a mirror, which can only move one way, from dividing by nothing)
+  const g00=X.J[0][0]**2+X.J[0][1]**2,g11=X.J[1][0]**2+X.J[1][1]**2,g01=X.J[0][0]*X.J[1][0]+X.J[0][1]*X.J[1][1],tiny=1e-9*(g00+g11);
+  const G0=g00+tiny,G1=g11+tiny,gd=G0*G1-g01*g01;
+  const lines=[],add=(a,b,g)=>{if(Math.hypot(...a)<0.02*big)return;const h=[(G1*a[0]-g01*a[1])/gd,(G0*a[1]-g01*a[0])/gd],n=a[0]*h[0]+a[1]*h[1],d=[h[0]*b/n,h[1]*b/n],cost=move(d);if(cost<near)lines.push({a,b,d,n,cost,g});};
   ends.forEach((E,e)=>{
     const v=[E.p[0]-X.p[0],E.p[1]-X.p[1]],V=[0,1].map(n=>[E.J[n][0]-X.J[n][0],E.J[n][1]-X.J[n][1]]),L=Math.hypot(...v);if(L<2*near)return;
     const ang=Math.round(Math.atan2(v[1],v[0])/(Math.PI/12))*Math.PI/12,u=[Math.cos(ang),Math.sin(ang)],cross=w=>u[0]*w[1]-u[1]*w[0];
@@ -11413,39 +11467,175 @@ function snapCorner(r,cur,x,t,q){
     for(const l of lens)add([w[0]*V[0][0]+w[1]*V[0][1],w[0]*V[1][0]+w[1]*V[1][1]],l.L-L,{kind:'len',e,l});
   });
   for(const o of others)for(const ax of [0,1])add([X.J[0][ax],X.J[1][ax]],o[ax]-X.p[ax],{kind:'level',o});
-  lines.sort((a,b)=>a.cost-b.cost);
-  let took=[],dq=[0,0];
-  if(lines.length){
-    const A=lines[0];took=[A];dq=A.d;
-    for(const B of lines.slice(1)){
-      const det=A.a[0]*B.a[1]-A.a[1]*B.a[0];if(Math.abs(det)<0.2*Math.hypot(...A.a)*Math.hypot(...B.a))continue;
-      const d=[(A.b*B.a[1]-B.b*A.a[1])/det,(A.a[0]*B.b-B.a[0]*A.b)/det];
-      if(move(d)<1.5*near){took.push(B);dq=d;break;}
-    }
-  }else{
-    // nothing caught: a corner close to a grid point takes it
-    const p=rigPos(C[0],x),g=ap(t,...p),n=[Math.round(g[0]),Math.round(g[1])],a=P(M,...g),b=P(M,...n);
-    if(Math.hypot(a[0]-b[0],a[1]-b[1])<Math.min(near/2,0.3*M.s))return {q:ap(inv(t),...n),guides:[]};
-    return {q,guides:[]};
+  // Each catch pulls with a strength that is all but endless within half the range and fades to nothing at its edge; the
+  // place taken is the one that answers them all best against staying under the pointer. One catch alone: the corner is
+  // on it within half the range, then leans towards it, never moving more than twice as far as the pointer. Two that
+  // cross: it goes to where they meet, as gently. Of two that conflict, the much nearer one has its way.
+  const eased=(c,r)=>c<=r/2?1:c>=r?0:(r-c)/c;
+  let m00=G0,m01=g01,m11=G1,r0=0,r1=0,W=0;
+  for(const l of lines){
+    const w=eased(l.cost,near);W=Math.max(W,w);
+    const s=w/(1-w+1e-7*(l.cost+0.1)**4)/l.n,[x,y]=l.a;
+    m00+=s*x*x;m01+=s*x*y;m11+=s*y*y;r0+=s*x*l.b;r1+=s*y*l.b;
   }
-  // every catch that holds at the place taken shows its line (two can fall together)
-  for(const l of lines){const r0=l.b-l.a[0]*dq[0]-l.a[1]*dq[1],n=l.a[0]*l.a[0]+l.a[1]*l.a[1];if(!took.includes(l)&&move([l.a[0]*r0/n,l.a[1]*r0/n])<0.5)took.push(l);}
-  const at=y=>[y.p[0]+y.J[0][0]*dq[0]+y.J[1][0]*dq[1],y.p[1]+y.J[0][1]*dq[0]+y.J[1][1]*dq[1]],here=at(X),guides=[];
+  const md=m00*m11-m01*m01;let dq=[(m11*r0-m01*r1)/md,(m00*r1-m01*r0)/md];
+  // a corner close to a grid point takes it, in the same gentle way, where no line is pulling
+  if(W<1){
+    const p=rigPos(C[0],x),g=ap(t,...p),n=[Math.round(g[0]),Math.round(g[1])],a=P(M,...g),b=P(M,...n);
+    const w=(1-W)*eased(Math.hypot(a[0]-b[0],a[1]-b[1]),Math.min(near/2,0.3*M.s));
+    if(w){const to=ap(inv(t),...n);dq=[dq[0]+w*(to[0]-q[0]),dq[1]+w*(to[1]-q[1])];}
+  }
+  // every catch that holds at the place taken shows its line and marks what it matches
+  const took=lines.filter(l=>Math.abs(l.b-l.a[0]*dq[0]-l.a[1]*dq[1])/Math.sqrt(l.n)<0.5);
+  const at=y=>[y.p[0]+y.J[0][0]*dq[0]+y.J[1][0]*dq[1],y.p[1]+y.J[0][1]*dq[0]+y.J[1][1]*dq[1]],here=at(X),guides=[];guides.marks=[];
   // a line along a side, carried on a little past both its ends; a short stroke across a side of an equal length
   const along=(a,z)=>{const L=Math.hypot(z[0]-a[0],z[1]-a[1])||1,u=[(z[0]-a[0])/L*36,(z[1]-a[1])/L*36];guides.push([[a[0]-u[0],a[1]-u[1]],[z[0]+u[0],z[1]+u[1]]]);};
-  const tick=(a,z)=>{const L=Math.hypot(z[0]-a[0],z[1]-a[1])||1,n=[-(z[1]-a[1])/L*9,(z[0]-a[0])/L*9],m=lerp(a,z,0.5);guides.push([[m[0]-n[0],m[1]-n[1]],[m[0]+n[0],m[1]+n[1]]]);};
+  const tick=(a,z)=>{const L=Math.hypot(z[0]-a[0],z[1]-a[1])||1,n=[-(z[1]-a[1])/L*11,(z[0]-a[0])/L*11],m=lerp(a,z,0.5);guides.push([[m[0]-n[0],m[1]-n[1]],[m[0]+n[0],m[1]+n[1]]]);};
   for(const {g} of took){
-    if(g.kind==='way')along(here,at(ends[g.e]));
-    else if(g.kind==='level')along(g.o,here);
+    if(g.kind==='way'){along(here,at(ends[g.e]));guides.marks.push(at(ends[g.e]));}
+    else if(g.kind==='level'){along(g.o,here);guides.marks.push(g.o);}
     else{tick(g.l.a,g.l.z);tick(here,at(ends[g.e]));}
   }
   return {q:[q[0]+dq[0],q[1]+dq[1]],guides};
 }
+// a light line with a dark rim, so that it shows on any tile colour, and a ring on the corner it is matched to
 function drawGuides(c,guides){
   c.save();c.lineCap='round';
-  for(const [w,col] of [[3,'rgba(20,20,30,.6)'],[1,'#7ff6ff']]){c.lineWidth=w;c.strokeStyle=col;c.beginPath();
-    for(const [a,z] of guides){c.moveTo(a[0],a[1]);c.lineTo(z[0],z[1]);}c.stroke();}
+  for(const [w,col] of [[6,'rgba(15,15,25,.85)'],[2.2,'#fffbe0']]){c.lineWidth=w;c.strokeStyle=col;c.beginPath();
+    for(const [a,z] of guides){c.moveTo(a[0],a[1]);c.lineTo(z[0],z[1]);}
+    for(const [x,y] of guides.marks){c.moveTo(x+9,y);c.arc(x,y,9,0,7);}
+    c.stroke();}
   c.restore();
+}
+// Alt pressed or let go while the mouse is still counts at once, not at the next move
+for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{
+  if(e.key!=='Alt'||!drag||drag.kind!=='curve'||drag.x===undefined)return;
+  e.preventDefault();cAlt=type==='keydown';curveMove(hover);redraw();},true);
+// has the curve straight sides of its own (a side on a mirror line stays straight whatever happens)
+function hasStraight(cur){
+  const r=rigOf(cur);
+  return cur.P.some((p,i)=>{for(let k=0;3*k+3<p.length;k++)if(!pieceOnMirror(r,i,k)&&pieceStraight(p,k))return true;return false;});
+}
+// ---------- curves: the painting goes exactly where the outline goes ----------
+// A change to a curve says exactly where every point of the outline went. A point inside a tile keeps its place relative
+// to that outline: its mean value coordinates, weights on the outline's points found from how they are seen from it
+// (M. S. Floater, "Mean value coordinates", Computer Aided Geometric Design 20, 2003; for any polygon without crossings,
+// dents included, K. Hormann and M. S. Floater, "Mean value coordinates for arbitrary planar polygons", ACM Transactions
+// on Graphics 25, 2006). Written here from the formula. On a shared side both neighbours use the same pairs of points, so
+// they give the same answer and a mark across it stays whole; a change that only stretches comes out as exactly that.
+
+// how many short lines curveFlats cut each curve of a side into (a side and its partner are cut alike)
+function flatSteps(f){const n=[];for(const t of f.kt.slice(1)){const k=Math.ceil(t-1e-9)-1;n[k]=(n[k]||0)+1;}return n;}
+// side i before (a) and after (b) as matched points [was, now], lattice units, without the last one
+function sideMatch(a,b,i,B){
+  const p=a.P[i],q=b.P[i],r=rigOf(a),na=flatSteps(curveFlats(a)[i]),nb=flatSteps(curveFlats(b)[i]),out=[];
+  const np=(p.length-1)/3,nq=(q.length-1)/3,piece=(c,k)=>c.slice(3*k,3*k+4);
+  const alike=(k,m)=>piece(p,k).every((v,x)=>Math.abs(v[0]-q[3*m+x][0])+Math.abs(v[1]-q[3*m+x][1])<1e-6);
+  // one curve with one curve: by the way along it where it is a straight line, else by its own parameter
+  const pair=(k,m)=>{
+    const mir=pieceOnMirror(r,i,k),A=piece(p,k),Z=piece(q,m),sa=pieceStraight(A,0,mir),sz=pieceStraight(Z,0,mir),n=sa&&sz?1:Math.max(na[k],nb[m]);
+    for(let j=0;j<n;j++){const u=j/n;out.push([sa?lerp(A[0],A[3],u):bezAt(...A,u),sz?lerp(Z[0],Z[3],u):bezAt(...Z,u)]);}
+  };
+  if(np===nq){for(let k=0;k<np;k++)pair(k,k);return out;}
+  // points added or taken away: the curves alike at both ends stay with each other, what lies between goes by length
+  let lead=0,tail=0;while(lead<Math.min(np,nq)&&alike(lead,lead))lead++;
+  while(tail<Math.min(np,nq)-lead&&alike(np-1-tail,nq-1-tail))tail++;
+  for(let k=0;k<lead;k++)pair(k,k);
+  const run=(c,from,to,steps)=>{
+    const pts=[c[3*from]];for(let k=from;k<to;k++){const A=piece(c,k);for(let j=1;j<=steps[k];j++)pts.push(bezAt(...A,j/steps[k]));}
+    const L=[0];for(let j=1;j<pts.length;j++){const x=pts[j][0]-pts[j-1][0],y=pts[j][1]-pts[j-1][1];L.push(L[j-1]+Math.hypot(B[0]*x+B[2]*y,B[1]*x+B[3]*y));}
+    const all=L[L.length-1]||1;return {pts,at:L.map(v=>v/all)};
+  };
+  const O=run(p,lead,np-tail,na),N=run(q,lead,nq-tail,nb);
+  const on=(R,f)=>{let j=1;while(j<R.at.length-1&&R.at[j]<f)j++;const d=R.at[j]-R.at[j-1];return lerp(R.pts[j-1],R.pts[j],d>0?(f-R.at[j-1])/d:0);};
+  let last=-1;
+  for(const f of O.at.concat(N.at).sort((x,y)=>x-y)){if(f-last<1e-9||f>1-1e-9)continue;last=f;out.push([on(O,f),on(N,f)]);}
+  for(let k=0;k<tail;k++)pair(np-tail+k,nq-tail+k);
+  return out;
+}
+// each tile's outline before and after: its points (the old ones as a polygon, also in screen shape for the weights) and
+// how far each one went
+function carryLoops(a,b){
+  const B=Bm();
+  return a.lp.map(list=>{
+    const pairs=[];for(const i of list)for(const m of sideMatch(a,b,i,B))pairs.push(m);
+    const n=pairs.length,L={n,x:new Float64Array(n),y:new Float64Array(n),bx:new Float64Array(n),by:new Float64Array(n),du:new Float64Array(n),dv:new Float64Array(n),
+      still:true,box:[Infinity,-Infinity,Infinity,-Infinity]};
+    pairs.forEach(([o,z],k)=>{L.x[k]=o[0];L.y[k]=o[1];L.bx[k]=B[0]*o[0]+B[2]*o[1];L.by[k]=B[1]*o[0]+B[3]*o[1];L.du[k]=z[0]-o[0];L.dv[k]=z[1]-o[1];
+      if(Math.abs(L.du[k])>1e-7||Math.abs(L.dv[k])>1e-7)L.still=false;
+      const x=L.box;x[0]=Math.min(x[0],o[0]);x[1]=Math.max(x[1],o[0]);x[2]=Math.min(x[2],o[1]);x[3]=Math.max(x[3],o[1]);});
+    return L;
+  });
+}
+// how far the point (x,y) of a tile goes (its own frame): the outline's movements, blended by the mean value weights
+function meanMove(L,x,y){
+  if(L.still)return [0,0];
+  const B=Bm(),px=B[0]*x+B[2]*y,py=B[1]*x+B[3]*y,n=L.n,{bx,by,du,dv}=L;
+  let U=0,V=0,W=0;
+  // for each line of the outline: tan of half the angle it is seen under (signed), shared by the points at its two ends
+  let ax=bx[n-1]-px,ay=by[n-1]-py,ra=Math.hypot(ax,ay),before=0,first=0;
+  if(ra<1e-7)return [du[n-1],dv[n-1]];
+  const tans=new Float64Array(n),rad=new Float64Array(n);
+  for(let k=0,j=n-1;k<n;j=k++){
+    const cx=bx[k]-px,cy=by[k]-py,rc=Math.hypot(cx,cy);
+    if(rc<1e-7)return [du[k],dv[k]];
+    const A=ax*cy-ay*cx,D=ax*cx+ay*cy,rr=ra*rc;
+    if(D<0&&Math.abs(A)<1e-9*rr)return [(rc*du[j]+ra*du[k])/(ra+rc),(rc*dv[j]+ra*dv[k])/(ra+rc)];   // on the line itself
+    tans[j]=D>0?A/(rr+D):(rr-D)/A;rad[k]=rc;ax=cx;ay=cy;ra=rc;
+  }
+  for(let k=0,j=n-1;k<n;j=k++){const w=(tans[j]+tans[k])/rad[k];U+=w*du[k];V+=w*dv[k];W+=w;}
+  return [U/W,V/W];
+}
+// The change from curve a to curve b as a movement of the whole plane, or null when nothing moved: the point is found in
+// the one copy whose old outline holds it (tested a hair to one side, as cellsFor does) and moved within that tile.
+function curveCarry(a,b){
+  const loops=carryLoops(a,b);if(loops.every(L=>L.still))return null;
+  const W=G.W,H=G.H,ops=loops.map(L=>G.ops.map(op=>{
+    const x=L.box,c=[ap(op,x[0],x[2]),ap(op,x[1],x[2]),ap(op,x[0],x[3]),ap(op,x[1],x[3])];
+    return {op,iop:inv(op),bx:[Math.min(...c.map(p=>p[0])),Math.max(...c.map(p=>p[0])),Math.min(...c.map(p=>p[1])),Math.max(...c.map(p=>p[1]))]};}));
+  let last=null;
+  const holds=(c,hx,hy)=>{const L=loops[c.s],q=ap(c.inv,hx,hy);return pip(q[0],q[1],L.x,L.y,L.n);};
+  const find=(hx,hy)=>{
+    if(last&&holds(last,hx,hy))return last;
+    for(let s=0;s<loops.length;s++){const L=loops[s],[x0,x1,y0,y1]=L.box;
+      for(const {op,iop,bx} of ops[s])
+        for(let m=Math.ceil((hx-bx[1])/W);m<=Math.floor((hx-bx[0])/W);m++)
+          for(let n=Math.ceil((hy-bx[3])/H);n<=Math.floor((hy-bx[2])/H);n++){
+            const q=ap(iop,hx-m*W,hy-n*H);
+            if(q[0]<x0||q[0]>x1||q[1]<y0||q[1]>y1||!pip(q[0],q[1],L.x,L.y,L.n))continue;
+            const t=comp([1,0,0,1,m*W,n*H],op);return last={s,t,inv:inv(t)};
+          }
+    }
+    return null;   // only if the old outlines did not cover the plane (a damaged file): the point stays
+  };
+  const carry=(x,y)=>{
+    const c=find(x+CELL_HAIR[0],y+CELL_HAIR[1]);if(!c)return [x,y];
+    const q=ap(c.inv,x,y),d=meanMove(loops[c.s],q[0],q[1]),t=c.t;
+    return [x+t[0]*d[0]+t[2]*d[1],y+t[1]*d[0]+t[3]*d[1]];
+  };
+  carry.fine=2;  // cells: longer pieces of a line are cut before they are moved (08b movePath)
+  return carry;
+}
+// The painting goes with a change of curve from a to b (S holds the new cells; before: the state before). The strokes move
+// by the map above, stamps keeping their size. The old pixel painting is redrawn in each tile that changed cells, every
+// corner of the new cells looking up where it came from (the same weights, taken from the new outline back to the old).
+// Returns the map, for the bucket fills (14b).
+function curveFollow(before,a,b){
+  if(!a||a.lp.length!==b.lp.length)return morphPaint(before);
+  const fwd=before.sym===S.sym&&before.count===S.count&&before.N===S.N&&S.art===before.art&&(before.art||NOART).length?curveCarry(a,b):null;
+  if(fwd)S.art=moveArt(before.art,fwd,true);
+  S.paint=before.paint;
+  if(before.paint.some(p=>p)&&before.sym===S.sym&&before.count===S.count){
+    const back=carryLoops(b,a);
+    pixelFollow(before,before.paint.map((p,t)=>{
+      if(!p||t>=S.count)return null;
+      const now=S;S=before;const o=anatomy(t);S=now;const n=anatomy(t);
+      if(!n.px.length||!o.px.length||n.px.length===o.px.length&&n.px.every(c=>o.set.has(pairKey(c[0],c[1]))))return null;
+      for(const c of n.corners.values()){const d=meanMove(back[t],c.x,c.y);c.u=-d[0];c.v=-d[1];}
+      return {o,n};
+    }));
+  }
+  return fwd;
 }
 // ---------- fit to a target shape ----------
 // Grow a tile cell by cell, always taking the best-scoring neighbour whose matching set is unused.
@@ -12571,7 +12761,7 @@ function syncPage(){
 const HINTS={push:'Drag any edge or area. Every copy moves to match, and the art moves with it.',
   add:'Start inside a tile and drag outwards: it spreads wherever the brush goes, taking the area from the tile next to it. The art stays put.',
   remove:'Start inside a tile and drag over it to carve: the area goes to the nearest tile next to it. The art stays put.',
-  curve:'Drag a point or handle: the matching edge follows. Click the edge to add a point; double-click a point to remove it.'};
+  curve:'Drag a point or handle: the matching edge follows. Click the edge to add a point; double-click a point to remove it. With Straight lines on, straight sides stay straight; switch it off to bend one.'};
 // pages that are not a tool's own settings
 const AWAY=['Pattern','More'];
 // Push, Grow and Carve are one tool, Sculpt: its button shows the icon of the one picked last
@@ -12774,6 +12964,8 @@ function finish(){
   else if(d.orig&&d.orig.tall!==S.tall)load(d.orig);
   refresh();
   if(d.info&&d.up)pushSays(d,d.up,told,moved);
+  // (26: a push still lets the whole curve go, straight sides too, until it can push the exact outline)
+  if(d.kind==='push'&&!told&&d.start.curve&&!cellsSame(S,d.start)&&hasStraight(d.start.curve))say('The push made the straight sides ordinary again. Undo brings them back.');
 }
 // Pen: its pressure sets the size of the pencil, eraser and spray (light 0.4x to firm 1.6x), and a hand
 // resting on the screen while the pen is in use is ignored.
@@ -15176,7 +15368,7 @@ const TIPS={
   lyAdd:'Add an empty layer above the highlighted one, and paint on it',lyMerge:'Join the highlighted layer into the one below it (its opacity and blend mode are given up)',lyDel:'Delete the highlighted layer and what is painted on it (asks first)',ghosts:'While painting, faint circles on every other copy show where the same paint lands. G hides all guides at once',pushShow:'While you push, grow or carve, show arrows or dots where the same change comes out on your tile',mirrorMarks:'Show a small M in the middle of each mirror edge (an edge that has to stay straight). G hides all guides at once',
   sculptBtn:'Sculpt: push, grow or carve the tile, or shape it with curves (1, 2, 3, 4). The icon shows which one is picked',
   cSmooth:'Make the curve run smoothly through the picked point (its two handles stay in line). Right-clicking the point switches it too',cSharp:'Let the curve turn a corner at the picked point (each handle moves on its own). Right-clicking the point switches it too',
-  cRemove:'Remove the picked point; its partners go too (Delete, or double-click a point)',cStraight:'Make the picked edge, and its partner, a straight line',
+  cRemove:'Remove the picked point; its partners go too (Delete, or double-click a point)',cStraight:'Make the picked side, and its partner, a straight line. With a corner picked, both sides that meet there',
   cTidy:'Go back to the fewest points that keep the shape',cLines:'A point added to a straight side makes a corner, and a dragged corner is pulled gently to level, upright, steps of 15 degrees and equal lengths. A straight side shows no handles while this is on: switch it off to bend one',cCells:'Show the outline of the cells the curve hands out, under the curve',
   cLock:'No adding or removing: stop clicks from adding points and stop points being removed. Dragging and nudging still work',
   cbSmooth:'Make the curve run smoothly through this point',cbSharp:'Let the curve turn a corner at this point',cbRemove:'Remove this point and its partners',patternBtn:'Pattern: how copies repeat, detail, tile colours and more',
@@ -16735,7 +16927,7 @@ var sculptMoved=null,curveMoved=null,edgeMoved=null;
 }
 const BAR_HINTS={push:'Push: drag an edge or area; every copy follows.',add:'Grow: start inside a tile and drag outwards.',
   remove:'Carve: start inside a tile and drag over it.',
-  curve:'Curves: drag a point or handle. Click an edge to add a point, double-click one to remove it. Arrow keys nudge the picked one. Hold Alt to drag a corner without the pull.'};
+  curve:'Curves: drag a point or handle. Click an edge to add a point, double-click one to remove it. Arrow keys nudge the picked one. With Straight lines on, straight sides stay straight: switch it off to bend one. Hold Alt to drag a corner without the pull.'};
 function syncSculptBar(){
   if(!sculptMoved)return;
   const inSheet=phone(),bar=$('sculptBar'),home=sculptMoved.length&&sculptMoved[0][0].parentNode!==bar;

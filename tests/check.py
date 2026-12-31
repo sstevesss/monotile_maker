@@ -5096,6 +5096,129 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.evaluate("$('cLines').click();setTool('push')")
     page.evaluate("localStorage.removeItem('monotile-lines')")
 
+    # second pass of the same part (2027-01-01): the painting by the exact outline, stopping at the limit, straighten, Alt, the pull, the messages
+    def tile_(sym="pmg"):
+        page.evaluate("s=>{$('cLines').checked=true;$('detail').value=32;$('sym').value=s;fresh(32,s,1);past=[];future=[];refresh();setSlider('smooth',0);setSlider('zoom',22);panX=panY=0;setTool('curve')}", sym)
+        page.mouse.move(640, 420)
+        page.wait_for_timeout(100)
+
+    def low_left_():
+        return max(page.evaluate(CORNERS), key=lambda o: o["q"][1] - o["q"][0])["q"]
+
+    def mid_side_():
+        return page.evaluate("""()=>{draw();const c=curveNow(),M=screen(),t=cFocus.t,i=c.lp[cFocus.s].find(i=>Math.abs(c.P[i][0][1]-c.P[i][c.P[i].length-1][1])<0.01),p=c.P[i];return P(M,...ap(t,...lerp(p[0],p[3],0.55)))}""")
+
+    tile_()
+    box = page.evaluate("""()=>{const M=screen(),c=curveNow(),t=cFocus.t,a=c.lp[cFocus.s].map(i=>P(M,...ap(t,...c.P[i][0])));
+      return [Math.min(...a.map(q=>q[0])),Math.min(...a.map(q=>q[1])),Math.max(...a.map(q=>q[0])),Math.max(...a.map(q=>q[1]))]}""")
+    bx, by, bw, bh = box[0], box[1], box[2] - box[0], box[3] - box[1]
+    page.evaluate("setTool('paint');setPaintTool('line');setInk('#000000');setSlider('pen',1.2)")
+    sdrag_(bx + 0.1 * bw, by + 0.55 * bh, 0.8 * bw, 0.3 * bh)
+    page.evaluate("setPaintTool('stamp');$('stampKind').value='star';setSlider('pen',1.4)")
+    page.mouse.click(bx + 0.6 * bw, by + 0.5 * bh)
+    page.evaluate("setTool('curve')")
+    page.mouse.move(640, 420)
+    art_ = "JSON.stringify([...new Set(S.art.map(r=>r.g))])"
+    a0 = page.evaluate(art_)
+    c = low_left_()
+    page.mouse.move(*c)
+    page.mouse.down()
+    for dy in (-30, -60, -90, -45, 0):
+        page.mouse.move(c[0], c[1] + dy)
+    page.mouse.up()
+    page.wait_for_timeout(80)
+    check("straight sides: a corner dragged out and back leaves the painting exactly as it was", page.evaluate(art_) == a0)
+    page.evaluate("window.__old=curveNow()")
+    sdrag_(c[0], c[1], 0, -90)
+    wob = page.evaluate("""a0=>{const o=JSON.parse(a0).find(g=>g.k==='line').p,g=S.art.map(r=>r.g).find(g=>g.k==='line'),p=g.p,f=curveCarry(__old,curveNow());let off=0,worst=0;
+      for(let k=0;k<=100;k++){const w=f(o[0]+(o[2]-o[0])*k/100,o[1]+(o[3]-o[1])*k/100);let d=1e9;
+        for(let i=2;i<p.length;i+=2){const ax=p[i-2],ay=p[i-1],dx=p[i]-ax,dy=p[i+1]-ay,t=Math.max(0,Math.min(1,((w[0]-ax)*dx+(w[1]-ay)*dy)/(dx*dx+dy*dy)));d=Math.min(d,Math.hypot(w[0]-ax-t*dx,w[1]-ay-t*dy));}off=Math.max(off,d);}
+      for(let i=2;i+2<p.length;i+=2){let d=Math.atan2(p[i+3]-p[i+1],p[i+2]-p[i])-Math.atan2(p[i+1]-p[i-1],p[i]-p[i-2]);d-=2*Math.PI*Math.round(d/2/Math.PI);worst=Math.max(worst,Math.abs(d)*180/Math.PI);}
+      return [p.length/2,off,worst,JSON.stringify(p)!==JSON.stringify(o)]}""", a0)
+    check("straight sides: a straight painted line goes where the outline takes it, within a tenth of a cell, with no waves (no bend over 12 degrees)", wob[3] and wob[1] < 0.1 and wob[2] < 12, wob)
+    props = page.evaluate("""()=>{const a=__old,b=curveNow(),f=curveCarry(a,b);let eq=0,across=0;
+      for(let k=0;k<200;k++){const q=[(k*0.6180339)%1*G.W,(k*0.7548777)%1*G.H],g=comp([1,0,0,1,G.W,-G.H],G.ops[k%G.ops.length]),u=f(...ap(g,...q)),v=ap(g,...f(...q));eq=Math.max(eq,Math.hypot(u[0]-v[0],u[1]-v[1]));}
+      for(const fl of curveFlats(a))for(let k=1;k<fl.pts.length;k++){const u=fl.pts[k-1],v=fl.pts[k],m=lerp(u,v,0.37),l=Math.hypot(v[0]-u[0],v[1]-u[1]),n=[(u[1]-v[1])/l*1e-5,(v[0]-u[0])/l*1e-5];
+        const x=f(m[0]+n[0],m[1]+n[1]),y=f(m[0]-n[0],m[1]-n[1]);across=Math.max(across,Math.hypot(x[0]-y[0],x[1]-y[1]));}
+      const A=q=>[1.3*q[0]+0.4*q[1]+2,0.1*q[0]+0.8*q[1]-1],L=carryLoops(a,{...a,P:a.P.map(p=>p.map(A))})[0];let lean=0;
+      for(let k=0;k<100;k++){const q=[(k*0.6180339)%1*32,(k*0.7548777)%1*32],d=meanMove(L,...q),w=A(q);lean=Math.max(lean,Math.hypot(q[0]+d[0]-w[0],q[1]+d[1]-w[1]));}
+      return [eq,across,lean]}""")
+    check("straight sides: the map behind it agrees on every copy, is whole across every side, and turns a stretch and lean into exactly that", props[0] < 1e-9 and props[1] < 0.01 and props[2] < 1e-9, props)
+    # dragged far past the others: every frame on the way is a tiling, and letting go keeps what is shown
+    tile_()
+    c = low_left_()
+    page.mouse.move(*c)
+    page.mouse.down()
+    good = []
+    for i in range(1, 16):
+        page.mouse.move(c[0], c[1] - i * 28)
+        good.append(page.evaluate("!!cellsFor(curveNow())&&!doublesBack(curveNow())"))
+    shown = page.evaluate("JSON.stringify(curveSave(curveNow()).P)")
+    page.mouse.up()
+    page.wait_for_timeout(80)
+    check("straight sides: a corner dragged too far stops at the last good place: no holes on the way, and letting go keeps it",
+          all(good) and page.evaluate("!!S.curve&&JSON.stringify(curveSave(S.curve).P)") == shown, good)
+    # Straighten edge with a corner picked: both sides that meet there
+    tile_("p4")
+    page.evaluate("$('cLines').checked=false")
+    for k in (0, 1):
+        m = page.evaluate("""k=>{draw();const M=screen(),c=curveNow(),t=cFocus.t,i=c.lp[cFocus.s][k];return P(M,...ap(t,...bezAt(...c.P[i].slice(0,4),0.5)))}""", k)
+        page.mouse.click(*m)
+        page.wait_for_timeout(60)
+        sdrag_(m[0], m[1], 22, 20)
+    page.evaluate("$('cLines').checked=true")
+    corner = page.evaluate("""()=>{draw();const M=screen(),c=curveNow(),t=cFocus.t,i=c.lp[cFocus.s][1];return P(M,...ap(t,...c.P[i][0]))}""")
+    BENT = "curveNow().lp[0].slice(0,2).filter(i=>curveNow().P[i].length>4||!pieceStraight(curveNow().P[i],0)).length"
+    bent = page.evaluate(BENT)
+    page.mouse.click(*corner)
+    n = page.evaluate("past.length")
+    page.click("#cStraight")
+    check("straight sides: Straighten edge with a corner picked straightens both its sides, in one Undo step",
+          bent == 2 and page.evaluate(BENT) == 0 and page.evaluate("past.length") == n + 1 and page.evaluate("whole()"), [bent, page.evaluate(BENT)])
+    # Alt while the mouse is still
+    tile_()
+    c = low_left_()
+    sdrag_(c[0], c[1], 0, -90, up=False)
+    at_ = "[drag.guides?drag.guides.length:0,rigPos(drag.rig,drag.x)[1]]"
+    on = page.evaluate(at_)
+    page.keyboard.down("Alt")
+    off = page.evaluate(at_)
+    page.keyboard.up("Alt")
+    again = page.evaluate(at_)
+    page.mouse.up()
+    check("straight sides: Alt pressed or let go while the mouse is still counts at once", on[0] > 0 and off[0] == 0 and off[1] != on[1] and again == on, [on, off, again])
+    # the pull: no leaps, and still right on the catch near it
+    tile_()
+    c = low_left_()
+    page.mouse.move(*c)
+    page.mouse.down()
+    ys, hit = [], 0
+    for i in range(1, 121):
+        page.mouse.move(c[0], c[1] - i)
+        v = page.evaluate("[P(screen(),...ap(drag.t,...rigPos(drag.rig,drag.x)))[1],drag.guides?drag.guides.length:0]")
+        ys.append(v[0])
+        hit += 1 if v[1] else 0
+    page.mouse.up()
+    step = max(abs(a - b) for a, b in zip(ys[8:], ys[9:]))
+    check("straight sides: the pull eases in and out: the corner never moves more than about 2 pixels for 1 of the pointer (under 4), and still catches", step < 4 and hit > 10, [step, hit])
+    # a drag on the middle of a straight side says why nothing happens
+    tile_()
+    m = mid_side_()
+    n = page.evaluate("past.length")
+    sdrag_(m[0], m[1], 0, 40)
+    said = page.evaluate("$('status').textContent")
+    check("straight sides: dragging the middle of a straight side changes nothing and says so, naming the switch", "Straight lines is on" in said and "add a corner" in said and page.evaluate("past.length") == n, said)
+    # a push that lets the straight sides go says so
+    tile_()
+    c = low_left_()
+    sdrag_(c[0], c[1], 0, -90)
+    page.evaluate("setTool('push')")
+    m = page.evaluate("""()=>{const M=screen(),c=S.curve,t=I,i=c.lp[0].find(i=>{const p=c.P[i],a=P(M,...p[0]),z=P(M,...p[p.length-1]);return Math.abs(a[0]-z[0])>20&&Math.abs(a[1]-z[1])>20});
+      return P(M,...ap(t,...lerp(c.P[i][0],c.P[i][3],0.6)))}""")
+    sdrag_(m[0], m[1], -30, 12)
+    said = page.evaluate("$('status').textContent")
+    check("straight sides: a push that lets the straight sides go says so, with Undo", "made the straight sides ordinary again" in said and "Undo" in said, said)
+
     # ----- aperiodic editor
     page.evaluate("$('amode').click()")
     for kind in ["spectre", "hat", "penrose", "kite", "ab", "bee"]:
@@ -13799,7 +13922,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     # ----- further reading (I14): the window of credits, its ways in, its links, and the same list in README
     rd = page.evaluate("""()=>{readOpen();const w=$('readWin'),a=[...w.querySelectorAll('li a')],r=w.getBoundingClientRect();
       const out={open:w.open,title:$('readTitle').textContent,n:a.length,bad:a.filter(x=>!x.href.startsWith('https://')||x.target!=='_blank'||!x.rel.includes('noopener')).length,hrefs:a.map(x=>x.getAttribute('href')),fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};return out;}""")
-    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 27 and rd["bad"] == 0 and rd["fits"], rd)
+    check("Further reading opens with both parts, every link is https and opens in a new tab, and the window fits", rd["open"] and rd["title"] == "Further reading" and rd["n"] == 29 and rd["bad"] == 0 and rd["fits"], rd)
     page.keyboard.press("Escape")
     check("Esc closes it", page.evaluate("!$('readWin').open"))
     ways = page.evaluate("""()=>{const out=[];for(const s of ['[data-menu=read]','#more [data-cmd=read]','#repNoteRead','#spInfo']){const b=document.querySelector(s);b.click();out.push([s,$('readWin').open,!!b.title]);$('readWin').close();}return out;}""")
