@@ -24,3 +24,14 @@ Cells, layouts, saved data shape, old designs' look, the never-repeating editor,
 
 ## Finished
 Built; parts run: clean edges, smooth, curves, my designs, share link, project files, first screen, visitor fixes, tour, cut-out, svg, export, strips, two tiles, phone, tooltip. Pictures: the six pushes of `edges/push.py` before and after, N = 16/32/64, the drag itself halfway. CODE-NOTES. Not committed.
+
+# Second pass, after the picky look (2026-12-31)
+Pictures: scratchpad `edges-look/` (`sheet_l.png`: fill then push, new / main at 8 / main at 0; `sheet_k.png`; `sheet_f.png`).
+**Cause:** a bucket fill stores the outline it was poured into plus two picture points (08b, "reach a little past the tile's outline"). When the drawn line moves by itself (Smooth edges, or the corners after a push, which are fixed points of the smoothing), the fill does not follow, and the tile's colour shows as wedges at corners and slivers along sides. On main too at 8, but 8 is now what everyone gets.
+1. **A fill that reaches the tile's edge means "up to the edge".** Pour it further past the outline there (a few cells, measured from how far the line can move between Smooth 0 and 40 on every kind and Detail), only over points outside the tile, never into another part of the same tile. The tile trims it, so nothing shows. This covers the slider both ways without touching the painting.
+2. **Fills already saved** have no such margin: a push, Grow, Carve, Tidy and Smooth step let them grow to the new line, inside the same Undo step. `artStays` (14b) already does this for the characters (`again` in `moveArt`): share that one piece of code, do not write a second. For a push the "outline before" is the old one carried by the push. A fill that stopped at a mark inside the tile, or was half a tile, must stay where it was poured.
+3. Same for gradient fills and exact shapes if they show it; look first.
+4. **Smooth step says so** when it turned the slider up and moved cells too: "Smoother, and Smooth edges turned up. Undo brings both back."
+5. Look at what the tester did not reach, all at the real start of 8, and fix what is wrong: Grow, Carve, Curves; two tiles; a strip; gradient, Speckle, eraser at the edge; a tap just inside and just outside an edge; PNG at high size, print kit, Curved view, a solid; Detail 16 and 64.
+Checks, in "clean edges": fill, then push on one kind per grid, count points of the tile's own colour inside the filled tile (none); the same for the slider 8 to 0 to 40, and for an old filled design after Smooth step; a half fill stays a half; Undo exact. Push release time with 20 fills, before and after (no more than 10% slower at the median).
+Must not change: how any saved design looks when opened; fingerprints.
